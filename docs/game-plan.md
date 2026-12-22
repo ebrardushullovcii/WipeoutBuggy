@@ -249,4 +249,4 @@ Build it in Unreal on the PC:
 
 **What it should answer:** are driving, fighting and pausing to build fun together?
 
-The older buggy, tower and map models are still in the other AI chat. They need to be downloaded from there if we want to use them.
+The older buggy, tower, enemy and map models won't be used, not even as a style reference. They were early prototypes, and the game needs new and much better art.

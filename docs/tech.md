@@ -15,7 +15,7 @@
 - Both machines have 16 GB of memory. Epic recommends 32 GB on Mac, and 32 GB is the first upgrade to consider for the PC.
 - Unreal 5.8 and 5.9 reportedly include an experimental plugin from Epic that lets AI agents control the editor. It has no remote access, so the agent has to run on the PC too.
 - Unreal and Blender aren't in the Mac's Applications folder. The PC hasn't been checked for them.
-- The older buggy, tower and map models are still in another AI chat and need to be downloaded from there.
+- The older prototype models are saved on the Mac, outside this repo. They won't be used in the game.
 
 ## Sources
 
