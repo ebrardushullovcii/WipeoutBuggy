@@ -161,8 +161,9 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 - Pause any time. The camera lifts to an eagle-eye view, and you click squares to build or upgrade.
 - Towers go in set areas near the roads and base. They're very tall next to your car.
 - Building is instant.
-- Upgrades split into 2 paths. For example, a freezer becomes a wide blizzard or one strong ice beam.
-- Two fully upgraded towers side by side can merge into one huge tower with both powers.
+- Each tower has 2 upgrade paths with 6 tiers each. You can take one path all the way, plus up to 2 tiers of the other.
+- Every tier changes how the tower looks, with a big transformation at tiers 3 and 6.
+- Two tier 6 towers side by side can merge into one huge tower with both powers. That's rare in a normal round, so it's mostly for endless mode.
 - Some big towers take more squares but do more.
 - Some surfers can knock out some towers. A knocked-out tower stops working until you repair it.
 
@@ -173,6 +174,44 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 - **Giant fan:** blows flyers down and gives your car extra air
 - **Lightning tower:** zaps groups, and hits wet surfers harder
 - **Decoy:** a tough tower that attracts surfers and wastes their time
+
+### Upgrades
+
+| Water cannon | Flood: push crowds | Pressure: hurt strong enemies |
+|---|---|---|
+| Tier 1 | Wider spray | Longer range |
+| Tier 2 | Soapy water, surfers slide farther | More damage |
+| Tier 3 | Twin barrels | A jet that cuts through a line |
+| Tier 4 | Blasts become rolling waves | Boiling water |
+| Tier 5 | Monster waves | Hits the strongest enemy from far away |
+| Tier 6 | **Tsunami Machine:** floods the whole road | **Boss Melter:** gets stronger the longer it hits |
+
+| Freezer | Blizzard: slow everyone | Ice beam: stop one enemy |
+|---|---|---|
+| Tier 1 | Slows more | Longer range |
+| Tier 2 | Icy roads | Longer freeze |
+| Tier 3 | Giant snowballs | A constant beam |
+| Tier 4 | Snowmen that block the road | Frozen enemies take double damage |
+| Tier 5 | Nonstop snowstorm | Frozen enemies explode into ice |
+| Tier 6 | **Ice Age:** freezes the whole map for a few seconds | **Absolute Zero:** freezes bosses, and you can smash them with your car |
+
+| Giant fan | Hurricane: blow them away | Tailwind: help your car and towers |
+|---|---|---|
+| Tier 1 | Longer reach | Fills your boost |
+| Tier 2 | Stronger push | Much higher jumps nearby |
+| Tier 3 | Lifts small surfers | Pulls flyers down |
+| Tier 4 | Sends out a tornado | A wind tunnel that shoots your car across the map |
+| Tier 5 | Two tornadoes that chase crowds | Nearby towers reach farther |
+| Tier 6 | **Category 6:** throws a whole road of surfers into the sea | **Flying Circus:** your car can fly for a few seconds |
+
+| Lightning tower | Storm: hit groups | Overcharge: raw power |
+|---|---|---|
+| Tier 1 | More damage | Fires faster |
+| Tier 2 | Jumps between surfers | Stuns |
+| Tier 3 | Wet surfers shock everyone near them | One huge bolt |
+| Tier 4 | A storm cloud over the road | Nearby towers fire faster |
+| Tier 5 | Clouds over every nearby road | Charges your car as you drive past |
+| Tier 6 | **Big Bang:** one strike hits every surfer on the map | **Mega Battery:** saves up power all wave, then lets it all out |
 
 **Unlock later**
 
@@ -217,6 +256,8 @@ The first map is a **hilly coast**: green hills and cliffs, with a beach where s
 
 Maps are big, with rolling natural hills. They shouldn't be flat with ramps on top, and they shouldn't be one big mountain to climb either. You can drive over most of the land in any direction, and rock and cliffs are only accents. The way to the next map is visible, like a locked bridge that opens when you win.
 
+Falling into a gorge or off the edge should never feel like a punishment. There's always a quick and obvious way back.
+
 **Hidden around the map**
 
 - Loot on rooftops, cliffs and islands that need a good jump
@@ -241,6 +282,7 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 
 - **Main buggy:** yellow-orange and teal, number 05, with huge knobbly tires, a roof surfboard, a cooler, a life ring and a rubber duck on the hood.
 - **Car faces:** small hints only. Headlights that feel like eyes and a grille that hints at a grin, but still a cool car.
+- **Drivers:** Nana Nitro and Captain Crumbs are done. Each driver needs a head or hat you can recognize from behind, because the seat hides the rest.
 - **Surfers:** the basic surfer and the tower breaker are approved as they are. Big heads, hands and feet, bold faces and bright beachwear. All other enemies and bosses follow this style.
 - **Towers:** every tower is a character with cartoon eyes and its own mood. The water cannon is approved as it is and sets the style for the rest. It's almost 15 meters tall, about seven times the buggy.
 - **Making models:** ready-made packs for trees, rocks and props, and custom work for cars, towers and surfers.
@@ -261,7 +303,7 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 ## Still to decide
 
 - What repairing a tower costs, and whether you must drive to it
-- The two upgrade paths for each tower
+- The two upgrade paths for the decoy and the towers you unlock later
 - What each pair of merged towers becomes
 - Each car's favorite ground, tower bonus and unique trick
 - The unlock challenge for each driver
