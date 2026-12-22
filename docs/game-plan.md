@@ -216,6 +216,14 @@ A race is its own level between two maps. Beat the surfer gang to the next water
 - **Points:** stylish hits earn garage points
 - **Route:** a clear track with better paths to find, but no skipping most of it
 
+## Art style
+
+Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky shapes, bright colors, worn paint and lots of small details.
+
+- **Main buggy:** yellow-orange and teal, number 05, with huge knobbly tires, a roof surfboard, a cooler, a life ring and a rubber duck on the hood.
+- **Faces:** small hints only. Headlights that feel like eyes and a grille that hints at a grin, but still a cool car.
+- **Making models:** ready-made packs for trees, rocks and props, and custom work for cars, towers and surfers.
+
 ## Later
 
 - Car-only survival mode with no towers
