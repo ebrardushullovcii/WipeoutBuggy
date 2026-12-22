@@ -240,8 +240,9 @@ A race is its own level between two maps. Beat the surfer gang to the next water
 Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky shapes, bright colors, worn paint and lots of small details.
 
 - **Main buggy:** yellow-orange and teal, number 05, with huge knobbly tires, a roof surfboard, a cooler, a life ring and a rubber duck on the hood.
-- **Faces:** small hints only. Headlights that feel like eyes and a grille that hints at a grin, but still a cool car.
+- **Car faces:** small hints only. Headlights that feel like eyes and a grille that hints at a grin, but still a cool car.
 - **Surfers:** the basic surfer and the tower breaker are approved as they are. Big heads, hands and feet, bold faces and bright beachwear. All other enemies and bosses follow this style.
+- **Towers:** every tower is a character with cartoon eyes and its own mood. The water cannon is approved as it is and sets the style for the rest. It's almost 15 meters tall, about seven times the buggy.
 - **Making models:** ready-made packs for trees, rocks and props, and custom work for cars, towers and surfers.
 
 ## Later
