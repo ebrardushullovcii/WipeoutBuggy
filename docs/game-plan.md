@@ -23,13 +23,13 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 3. The next map unlocks, and you can replay any map you've unlocked.
 4. The last map is the biggest dam, where you fight the surfer king riding the ultimate wave.
 
-**You keep:** map progress, garage points, car upgrades from the garage, and unlocked cars and towers.
+**You keep:** map progress, garage points, car upgrades from the garage, and unlocked cars, drivers and towers.
 
 **You lose when a round ends:** the towers you built, and the weapons and effects you found.
 
 ## Playing a map
 
-- Pick a car and 4 types of tower to bring.
+- Pick a car, a driver and 4 types of tower to bring.
 - You start each wave yourself.
 - Surfers come down 1 road at first, growing to 4 as the waves go on.
 - There's a boss halfway through and a bigger one on the last wave.
@@ -136,6 +136,25 @@ Each car has its own starting weapon, handling, favorite ground, tower bonus and
 | Ice cream truck | Music attracts surfers | Loud speakers |
 
 **Garage:** spend points on engine, suspension, tires and armor. Each level is a small improvement, so the weapons you find are still what make you powerful.
+
+## Drivers
+
+You pick a driver and a car separately, and any driver can use any car. Each driver has one small bonus, around 10%, that nudges your build without deciding it.
+
+| Driver | Who they are | Bonus |
+|---|---|---|
+| Nana Nitro (starter) | A speed-obsessed grandma in racing goggles | Boost lasts longer |
+| Big Tuna | A fisherman whose gear is all too large | Bigger projectiles |
+| DJ Coconut | Wears a coconut as a helmet and never stops dancing | Faster firing |
+| Captain Crumbs | A seagull in a captain's hat who can barely reach the wheel | Picks up XP from farther away |
+| Pinchy | A crab steering with both claws | Higher chance of critical hits |
+| Professor Puddle | A scientist in a leaking diving suit | Trails, tornadoes and pets last longer |
+| Tina Torque | A mechanic who fixes everything with tape | The car takes less damage |
+| Lucky Lou | A lost tourist with a camera and a terrible sunburn | Better loot |
+| Sir Floats | A knight in pool-float armor | Ignores the first hit of every wave |
+| Kevin the intern | Has no idea what's going on | A different random bonus every round |
+
+**Unlocking:** new drivers come from funny challenges, like landing 50 tricks or beating a boss without repairs.
 
 ## Towers
 
@@ -244,6 +263,7 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 - The two upgrade paths for each tower
 - What each pair of merged towers becomes
 - Each car's favorite ground, tower bonus and unique trick
+- The unlock challenge for each driver
 - How many maps there are in total
 
 ## First playable test
