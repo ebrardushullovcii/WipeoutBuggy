@@ -1,0 +1,252 @@
+# Wipeout Buggy: game plan
+
+*Working title. "Wipeout" is also an existing racing game, so check the name before release.*
+
+**In one line:** Megabonk in a buggy, with towers you build around the map.
+
+Surfers want to break open your giant water tank to make the ultimate wave. You drive a buggy that keeps getting more ridiculous, while your towers hold the places you can't be.
+
+**Inspirations:** Megabonk and Vampire Survivors (weapons and chaos), Bloons (maps, waves and towers), Beach Buggy Racing (look and races), Hill Climb Racing (hills and garage).
+
+## The basics
+
+- **Platform:** PC first
+- **Players:** solo first, co-op maybe later
+- **Map length:** about 20 minutes, around 15 waves
+- **Difficulty:** easy, medium or hard for each map, with better rewards for harder ones
+- **Tone:** silly wipeouts with splashes and foam, no blood
+
+## How you progress
+
+1. Beat a map.
+2. Win the race to the next one.
+3. The next map unlocks, and you can replay any map you've unlocked.
+4. The last map is the biggest dam, where you fight the surfer king riding the ultimate wave.
+
+**You keep:** map progress, garage points, car upgrades from the garage, and unlocked cars and towers.
+
+**You lose when a round ends:** the towers you built, and the weapons and effects you found.
+
+## Playing a map
+
+- Pick a car and 4 types of tower to bring.
+- You start each wave yourself.
+- Surfers come down 1 road at first, growing to 4 as the waves go on.
+- There's a boss halfway through and a bigger one on the last wave.
+- **Win:** clear all the waves.
+- **Lose:** the water tank or your car is destroyed.
+- **Endless:** optional after winning. It gives garage points and records, and can't undo your win.
+
+A minimap shows the crowds, and arrows on the edge of the screen point to danger.
+
+## Driving
+
+- Fun, bouncy arcade driving over big hills.
+- **Moves:** boost, drift and air tricks. Landing tricks fills your boost, and bigger tricks fill more.
+- **Ground:** rock, sand and mud each change how the car drives.
+- **Ramming** slows you down, so you can't just plow through a crowd. Giant mode is the exception for small surfers.
+- **Repairs:** the base has a drive-thru garage only you can enter. It takes a few seconds, and the surfers keep attacking.
+
+## Car weapons
+
+Weapons fire automatically. They only come from loot, where you pick 1 of 3.
+
+You can carry **6 weapons and 6 effects**. Two maxed weapons plus the right effect merge into a super weapon, which frees up a weapon slot.
+
+### Weapons
+
+- **Personal wave:** surfers ride it and take damage
+- **Fire trail:** boosting burns the ground
+- **Meteor landing:** jumps end in a blast, and higher jumps make bigger ones
+- **Ghost cars:** copies repeat your last few seconds of driving and shooting
+- **Roof tower:** a mini version of one of your towers on your car
+- **Loud speakers:** a shockwave on every beat
+- **Tornado drift:** drifting in circles makes a tornado
+- **Harpoon chain:** hooks surfers and drags them behind you
+- **Lightning link:** electricity between your car and nearby towers
+- **Coconut mortar:** bombs the biggest crowd
+- **Saw wheels:** blades cut anyone beside you
+- **Frost exhaust:** freezes whoever chases you
+- **Boomerang surfboard:** flies out and comes back
+- **Laser headlights:** burn everything ahead
+
+### Silly weapons
+
+- **Shark pack:** sharks swim through the ground around you
+- **Beach ball:** bounces between surfers and grows with every hit
+- **Seagull swarm:** dives at surfers and sometimes brings XP
+- **Giant octopus:** slaps everything from your roof
+- **Black hole drain:** sucks surfers down
+- **Rubber duck army:** follows you and explodes near surfers
+- **UFO:** lifts surfers and drops them on others
+- **Crab crew:** runs out and pinches ankles
+- **Disco ball:** surfers stop to dance
+- **Sunscreen slick:** surfers slip and slide
+- **Bubble blower:** floats surfers away
+- **Whale drop:** a whale falls from the sky
+- **Inflatable flamingo:** pecks everything nearby
+
+### Effects
+
+- **More at once:** extra projectiles, sharks, ducks and so on
+- **Bigger area:** waves, blasts and trails cover more ground
+- **Faster firing:** weapons go off more often
+- **Longer lasting:** trails, tornadoes and pets stay longer
+- **Bounce:** shots jump to more surfers
+- **Critical hits:** a chance for big damage
+- **Speed is power:** faster driving means more damage
+- **Air time:** more damage while you're in the air
+- **Giant mode:** a bigger car that crushes small surfers
+- **Lucky:** better choices and more rare loot
+- **Magnet:** pulls in XP
+- **Big tank:** more boost
+- **Armor:** take less damage
+- **Chain reaction:** beaten surfers may explode
+- **Last stand:** stronger when you're nearly wrecked
+
+### Super weapons
+
+| Super weapon | Weapon 1 | Weapon 2 | Effect needed |
+|---|---|---|---|
+| Fire tornado | Fire trail | Tornado drift | Longer lasting |
+| Sharknado | Shark pack | Tornado drift | More at once |
+| Meteor shower | Meteor landing | Coconut mortar | Air time |
+| Ghost army | Ghost cars | Roof tower | Longer lasting |
+| Tsunami | Personal wave | Whale drop | Bigger area |
+| Kraken | Giant octopus | Harpoon chain | Giant mode |
+| Dance floor | Disco ball | Loud speakers | Bigger area |
+| Storm grid | Lightning link | Laser headlights | Bounce |
+| Alien abduction | UFO | Black hole drain | Magnet |
+| Nuclear ducks | Rubber duck army | Bubble blower | Chain reaction |
+| Pinball | Beach ball | Boomerang surfboard | Bounce |
+| Crab bombers | Seagull swarm | Crab crew | Faster firing |
+| Slip and slide | Sunscreen slick | Frost exhaust | Speed is power |
+| Flamingo blender | Inflatable flamingo | Saw wheels | Critical hits |
+
+## Cars
+
+Each car has its own starting weapon, handling, favorite ground, tower bonus and unique trick.
+
+| Car | Feel | Starting weapon |
+|---|---|---|
+| Buggy | All-rounder | Personal wave |
+| Motorcycle | Very fast and weak | Fire trail |
+| Monster truck | Slow and tough | Meteor landing |
+| Tow truck | Heavy, drags crowds | Harpoon chain |
+| Ice cream truck | Music attracts surfers | Loud speakers |
+
+**Garage:** spend points on engine, suspension, tires and armor. Each level is a small improvement, so the weapons you find are still what make you powerful.
+
+## Towers
+
+- Pause any time. The camera lifts to an eagle-eye view, and you click squares to build or upgrade.
+- Towers go in set areas near the roads and base. They're very tall next to your car.
+- Building is instant.
+- Upgrades split into 2 paths. For example, a freezer becomes a wide blizzard or one strong ice beam.
+- Two fully upgraded towers side by side can merge into one huge tower with both powers.
+- Some big towers take more squares but do more.
+- Some surfers can knock out some towers. A knocked-out tower stops working until you repair it.
+
+**First towers**
+
+- **Water cannon:** pushes crowds back
+- **Freezer:** slows or freezes surfers
+- **Giant fan:** blows flyers down and gives your car extra air
+- **Lightning tower:** zaps groups, and hits wet surfers harder
+- **Decoy:** a tough tower that attracts surfers and wastes their time
+
+**Unlock later**
+
+- **Whirlpool:** traps surfers on the road
+- **Ramp tower:** shoots, and your car can launch off it
+- **Lighthouse:** burns surfers and makes other towers reach farther
+- **Lifeguard post:** sends lifeguards to block the road and repair towers
+
+## XP
+
+There's no money. XP builds and upgrades towers, and never upgrades your car.
+
+- **Your XP:** a little from every kill, plus more from driving over drops. Spend it on any tower.
+- **Tower XP:** each tower fills its own bar by fighting, then gets a free upgrade.
+- **The choice:** wait for the free upgrade, or spend your own XP to get it sooner.
+
+## Enemies
+
+By default surfers go for the water tank and towers. Attack them and they can turn on you, so you can pull them away.
+
+**Types**
+
+- **Basic surfers:** big crowds. Their boards change with the map: surf, sand or snow.
+- **Tower breakers:** ignore you and knock out towers
+- **Car hunters:** fast, and only chase you
+- **Flyers:** kite surfers who skip the roads
+- **Crowd carriers:** burst into lots of small surfers
+
+**Bosses**
+
+- **Surf van:** drops off surfers and tries to ram you
+- **Kite captain:** flies between roads, so you need jumps or fans to bring him down
+- **Board giant:** uses his board as a shield and smashes towers
+- **Shark rider:** dives underground and pops up next to towers
+- **Surfer king:** the final boss
+
+By the last waves there should be hundreds of surfers and effects everywhere.
+
+## Maps and exploring
+
+The first map is a **hilly coast**: green hills and cliffs, with a beach where surfers land by ship. Later ideas are a desert canyon, a muddy jungle and a snowy mountain.
+
+Maps are big, with natural hills instead of a flat map full of ramps. The way to the next map is visible, like a locked bridge that opens when you win.
+
+**Hidden around the map**
+
+- Loot on rooftops, cliffs and islands that need a good jump
+- Risky shrines: survive a challenge for a strong reward
+- Shortcuts like tunnels and cannons
+- Secret cars or towers you find once and keep
+
+The best loot appears during waves and disappears after a while, so getting it is a risk.
+
+## Races
+
+A race is its own level between two maps. Beat the surfer gang to the next water tank to unlock that map.
+
+- **Ways to fight:** ram them off the road, land on them, use pickups, or drop parts of the track on them. They can hurt you too.
+- **Items:** water balloon, banana board, mini wave and seagull thief
+- **Points:** stylish hits earn garage points
+- **Route:** a clear track with better paths to find, but no skipping most of it
+
+## Later
+
+- Car-only survival mode with no towers
+- Co-op, maybe
+
+## My guesses, not your decisions
+
+1. Towers earn XP from damage dealt, not last hits, so your car can't steal their upgrades. Towers that slow surfers earn XP when others damage them.
+2. Losing or getting wrecked in a race just means trying again.
+3. You get some garage points even when you lose a map.
+4. Garage points also unlock new cars and towers.
+5. The camera sits behind the car while you drive.
+
+## Still to decide
+
+- What repairing a tower costs, and whether you must drive to it
+- The two upgrade paths for each tower
+- What each pair of merged towers becomes
+- Each car's favorite ground, tower bonus and unique trick
+- How many maps there are in total
+
+## First playable test
+
+Build it in Unreal on the PC:
+
+- One hilly map with a water tank
+- The buggy with its personal wave
+- Two towers: water cannon and freezer
+- Basic surfers and five waves
+- Pausing to build from the eagle-eye view
+
+**What it should answer:** are driving, fighting and pausing to build fun together?
+
+The older buggy, tower and map models are still in the other AI chat. They need to be downloaded from there if we want to use them.

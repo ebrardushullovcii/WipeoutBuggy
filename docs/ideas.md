@@ -1,0 +1,42 @@
+# Idea box
+
+Ideas that came up but aren't in the [game plan](game-plan.md).
+
+## Gameplay
+
+- **Wave as bait:** surfers can't resist the personal wave, so they leave the road to ride it. A funny way to pull them off the water tank.
+- **Jump button:** hop over crowds and reach hidden places. Not picked with boost, drift and air tricks.
+- **Build time for big towers:** small towers are instant, huge ones take a while. Instant was picked for all towers.
+- **Secret merge recipes:** only certain tower pairs work, and you discover them by trying.
+- **Tricks that power up weapons:** huge tricks make weapons stronger for a few seconds.
+- **Early start bonus:** extra XP for starting the next wave quickly.
+
+## Races
+
+- **Beat the clock:** the next tank is under attack and you have to arrive before it breaks.
+- **Survive the road:** everyone is trying to wreck you, and you just have to make it.
+- **Head start:** a great race gives you extra XP or a free weapon on the next map.
+
+## Cars
+
+- **Tow truck:** a wrecking ball swinging on a chain, as another take on the harpoon chain.
+- **Ice cream truck:** music attracts surfers, then exploding ice cream.
+
+## After the ending
+
+- **Harder versions:** every map opens again with new rules and better rewards.
+- **Endless milestones:** reach certain waves to unlock unique cars, towers or looks.
+- **Car looks:** paint, wheels and silly decorations in the garage.
+
+## Other enemy themes
+
+Surfers attacking a water tank won. The others were:
+
+- Raccoons, seagulls and bears attacking a giant burger stand
+- Wind-up toys or robots attacking a power station
+- Zombies attacking the last gas station
+
+## Other names
+
+- Surf's Down
+- Tank Defense
