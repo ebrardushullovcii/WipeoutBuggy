@@ -162,7 +162,7 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 - Towers go in set areas near the roads and base. They're very tall next to your car.
 - Building is instant.
 - Each tower has 2 upgrade paths with 6 tiers each. You can take one path all the way, plus up to 2 tiers of the other.
-- Every tier changes how the tower looks, with a big transformation at tiers 3 and 6.
+- Every tier changes how the tower looks, with a big transformation at tiers 3 and 6. The smaller tiers should also be easy to tell apart from far away.
 - Two tier 6 towers side by side can merge into one huge tower with both powers. That's rare in a normal round, so it's mostly for endless mode.
 - Some big towers take more squares but do more.
 - Some surfers can knock out some towers. A knocked-out tower stops working until you repair it.
@@ -170,7 +170,7 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 **First towers**
 
 - **Water cannon:** pushes crowds back
-- **Freezer:** slows or freezes surfers
+- **Freezer (Brain Freeze):** slows or freezes surfers
 - **Giant fan:** blows flyers down and gives your car extra air
 - **Lightning tower:** zaps groups, and hits wet surfers harder
 - **Decoy:** a tough tower that attracts surfers and wastes their time
