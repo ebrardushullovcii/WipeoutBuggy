@@ -215,7 +215,7 @@ By the last waves there should be hundreds of surfers and effects everywhere.
 
 The first map is a **hilly coast**: green hills and cliffs, with a beach where surfers land by ship. Later ideas are a desert canyon, a muddy jungle and a snowy mountain.
 
-Maps are big, with natural hills instead of a flat map full of ramps. The way to the next map is visible, like a locked bridge that opens when you win.
+Maps are big, with rolling natural hills. They shouldn't be flat with ramps on top, and they shouldn't be one big mountain to climb either. You can drive over most of the land in any direction, and rock and cliffs are only accents. The way to the next map is visible, like a locked bridge that opens when you win.
 
 **Hidden around the map**
 
