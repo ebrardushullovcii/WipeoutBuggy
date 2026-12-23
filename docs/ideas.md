@@ -11,6 +11,8 @@ Ideas that came up but aren't in the [game plan](game-plan.md).
 - **Tricks that power up weapons:** huge tricks make weapons stronger for a few seconds.
 - **Early start bonus:** extra XP for starting the next wave quickly.
 
+Small surprises during a wave, places for the coast, hats for the water tank and the next two maps have [their own page](more-surprises.md).
+
 ## F1 test menu
 
 The menu keeps growing, see [AGENTS.md](../AGENTS.md). Ideas for more:
