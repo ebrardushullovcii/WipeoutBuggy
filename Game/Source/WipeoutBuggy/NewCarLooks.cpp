@@ -33,7 +33,10 @@ namespace NewCarLooks
 	static float Soft(float A) { A = FMath::Clamp(A, 0.f, 1.f); return A * A * (3.f - 2.f * A); }
 	static FVector ToBody(const FVector& Art) { return FVector(Art.X * 100., -Art.Y * 100., Art.Z * 100.); }
 
-	// ---- the places of the lawnmower and the bumper car are those of the finished models. The others are measured from the sizes in docs/new-cars.md
+	/** A turn from a .blend, where it is w, x, y, z. The body's axes are the art's with ahead and behind changed over. */
+	static FQuat ToBody(const TArray<TSharedPtr<FJsonValue>>& Q) { return FQuat(-Q[1]->AsNumber(), Q[2]->AsNumber(), -Q[3]->AsNumber(), Q[0]->AsNumber()); }
+
+	// ---- all places are those of the finished models, besides the dragster's, which is measured from the sizes in docs/new-cars.md
 	static const FPlain& Plain(FName Car)
 	{
 		static const TMap<FName, FPlain> All = {
@@ -54,15 +57,18 @@ namespace NewCarLooks
 					{ "Canopy", "Pole", FVector(.49, .21, 2.24), { { Cube, Red, FVector::ZeroVector, FVector(120, 110, 6) }, { Cube, Cream, FVector(0, 0, 4), FVector(40, 112, 4) } } },
 					{ "Bell", "Canopy", FVector(.49, .21, 2.115), { { Cone, Gold, FVector(0, 0, -10), FVector(22, 22, 20) } } } }, Cream } },
 			{ "SwanBoat", { {
-					{ Ball, White, FVector(0, 0, 66), FVector(200, 430, 100) }, { Cube, Wood, FVector(0, -20, 96), FVector(120, 50, 10) }, { Cube, Wood, FVector(0, -46, 124), FVector(120, 8, 50) }, { Tube, Orange, FVector(0, -172, 108), FVector(70, 70, 14), Along } },
-				{ { "Neck_1", NAME_None, FVector(0, -1.75, 1.0), { { Tube, White, FVector(0, 0, 32), FVector(36, 36, 74) } } },
-					{ "Neck_2", "Neck_1", FVector(0, -1.75, 1.65), { { Tube, White, FVector(0, 0, 30), FVector(30, 30, 68) } } },
-					{ "Neck_3", "Neck_2", FVector(0, -1.75, 2.25), { { Tube, White, FVector(0, 0, 20), FVector(26, 26, 44) }, { Ball, White, FVector(0, 10, 50), FVector(48, 62, 46) }, { Ball, Black, FVector(20, 26, 58), FVector(9, 9, 9) }, { Ball, Black, FVector(-20, 26, 58), FVector(9, 9, 9) } } },
-					{ "Beak", "Neck_3", FVector(0, -2.10, 2.70), { { Cone, Orange, FVector(0, 20, 0), FVector(22, 14, 46), FRotator(0, 0, 90) } } },
-					{ "Wing_L", NAME_None, FVector(.92, .2, .95), { { Cube, White, FVector(3, -30, 0), FVector(8, 190, 70) }, { Cube, White, FVector(4, -95, 22), FVector(7, 90, 46) } } },
-					{ "Wing_R", NAME_None, FVector(-.92, .2, .95), { { Cube, White, FVector(-3, -30, 0), FVector(8, 190, 70) }, { Cube, White, FVector(-4, -95, 22), FVector(7, 90, 46) } } },
-					{ "Pedals", NAME_None, FVector(0, -.75, .8), { { Cube, Orange, FVector(16, 14, 0), FVector(18, 10, 4) }, { Cube, Orange, FVector(-16, -14, 0), FVector(18, 10, 4) }, { Tube, Steel, FVector::ZeroVector, FVector(5, 5, 50), Across } } },
-					{ "Tail", NAME_None, FVector(0, 2.0, .95), { { Cone, White, FVector(0, -14, 20), FVector(60, 30, 60), FRotator(0, 0, -35) } } } }, Orange } },
+					{ Ball, White, FVector(0, 0, 84), FVector(200, 470, 92) }, { Tube, White, FVector(0, 172, 134), FVector(44, 44, 74) }, { Cube, Wood, FVector(0, -20, 96), FVector(120, 50, 10) }, { Cube, Wood, FVector(0, -46, 124), FVector(120, 8, 50) }, { Tube, Orange, FVector(0, -238, 92), FVector(60, 60, 14), Along } },
+				{ { "Neck_1", NAME_None, FVector(0, -1.727, 1.671), { { Tube, White, FVector(0, 0, 16), FVector(38, 38, 40) } } },
+					{ "Neck_2", "Neck_1", FVector(0, -1.663, 1.958), { { Tube, White, FVector(0, 0, 14), FVector(33, 33, 36) } } },
+					{ "Neck_3", "Neck_2", FVector(0, -1.550, 2.224), { { Ball, White, FVector(0, 12, 40), FVector(46, 57, 47) } } },
+					{ "Lid_L", "Neck_3", FVector(-.148, -1.812, 2.672), { { Ball, Black, FVector(0, 4, 0), FVector(12, 12, 12) } } },
+					{ "Lid_R", "Neck_3", FVector(.148, -1.812, 2.672), { { Ball, Black, FVector(0, 4, 0), FVector(12, 12, 12) } } },
+					{ "Beak", "Neck_3", FVector(0, -1.87, 2.535), { { Cone, Orange, FVector(0, 26, -2), FVector(22, 14, 50), FRotator(0, 0, 90) } } },
+					{ "Crown", "Neck_3", FVector(0, -1.625, 2.815), { { Cone, Gold, FVector(0, 0, 10), FVector(26, 26, 24) } } },
+					{ "Wing_L", NAME_None, FVector(-1.142, -.4, 1.0), { { Cube, White, FVector(-3, -60, 14), FVector(8, 150, 54) }, { Cube, White, FVector(-4, -120, 30), FVector(7, 80, 40) } } },
+					{ "Wing_R", NAME_None, FVector(1.142, -.4, 1.0), { { Cube, White, FVector(3, -60, 14), FVector(8, 150, 54) }, { Cube, White, FVector(4, -120, 30), FVector(7, 80, 40) } } },
+					{ "Pedals", NAME_None, FVector(0, -.68, 1.235), { { Cube, Orange, FVector(16, 14, 0), FVector(18, 10, 4) }, { Cube, Orange, FVector(-16, -14, 0), FVector(18, 10, 4) }, { Tube, Steel, FVector::ZeroVector, FVector(5, 5, 50), Across } } },
+					{ "Tail", NAME_None, FVector(0, 1.62, 1.25), { { Cone, White, FVector(0, -14, 20), FVector(60, 30, 60), FRotator(0, 0, -35) } } } }, Orange } },
 			{ "Dragster", { {
 					{ Cube, Black, FVector(0, -40, 70), FVector(84, 300, 34) }, { Cube, Pink, FVector(0, -30, 90), FVector(70, 120, 24) }, { Cube, Steel, FVector(0, -238, 126), FVector(170, 30, 6) } },
 				{ { "Nose", NAME_None, FVector(0, 1.55, .85), { { Cube, Pink, FVector(0, 300, -22), FVector(46, 230, 24) }, { Cone, Pink, FVector(0, 440, -24), FVector(44, 24, 70), FRotator(0, 0, 90) }, { Cube, Black, FVector(0, 300, -8), FVector(12, 230, 6) } } },
@@ -72,12 +78,13 @@ namespace NewCarLooks
 					{ "SunHat", "Engine", FVector(0, 1.05, 1.72), { { Tube, Straw, FVector::ZeroVector, FVector(84, 84, 4) }, { Ball, Straw, FVector(0, 0, 4), FVector(46, 46, 34) } } },
 					{ "Umbrella", NAME_None, FVector(0, 2.55, 1.0), { { Tube, Steel, FVector(0, -70, 0), FVector(5, 5, 140), Along }, { Cone, Pink, FVector(0, -122, 0), FVector(230, 230, 46), FRotator(0, 0, -90) }, { Cone, White, FVector(0, -126, 0), FVector(120, 120, 42), FRotator(0, 0, -90) } } } }, Pink } },
 			{ "StretchLimo", { {
-					{ Cube, White, FVector(0, 0, 74), FVector(184, 640, 52) }, { Cube, Black, FVector(0, 60, 116), FVector(156, 300, 40) }, { Cube, White, FVector(0, 60, 138), FVector(160, 304, 8) }, { Cube, Gold, FVector(0, 0, 60), FVector(190, 644, 6) }, { Tube, White, FVector(0, -190, 106), FVector(150, 150, 26) } },
-				{ { "TubWater", NAME_None, FVector(0, 1.90, 1.16), { { Tube, Water, FVector::ZeroVector, FVector(132, 132, 6), FRotator::ZeroRotator, .3f } } },
-					{ "CarpetRoll", NAME_None, FVector(0, -3.32, .72), { { Tube, Red, FVector::ZeroVector, FVector(44, 44, 170), Across }, { Tube, Gold, FVector::ZeroVector, FVector(12, 12, 184), Across } } },
-					{ "Flag_L", NAME_None, FVector(.84, -2.75, 1.0), { { Tube, Gold, FVector(0, 0, 20), FVector(3, 3, 40) }, { Cube, Violet, FVector(0, -15, 32), FVector(2, 30, 18) } } },
-					{ "Flag_R", NAME_None, FVector(-.84, -2.75, 1.0), { { Tube, Gold, FVector(0, 0, 20), FVector(3, 3, 40) }, { Cube, Violet, FVector(0, -15, 32), FVector(2, 30, 18) } } },
-					{ "Plant", NAME_None, FVector(.72, 2.85, 1.0), { { Tube, Orange, FVector(0, 0, 14), FVector(30, 30, 28) }, { Ball, Green, FVector(0, 0, 56), FVector(56, 56, 66) } } } }, Gold } } };
+					{ Cube, White, FVector(0, 0, 74), FVector(184, 640, 52) }, { Cube, Black, FVector(0, 60, 116), FVector(156, 300, 40) }, { Cube, White, FVector(0, 60, 138), FVector(160, 304, 8) }, { Cube, Gold, FVector(0, 0, 60), FVector(190, 644, 6) }, { Tube, White, FVector(0, -204, 118), FVector(140, 140, 30) } },
+				{ { "TubWater", NAME_None, FVector(0, 2.04, 1.355), { { Tube, Water, FVector::ZeroVector, FVector(114, 114, 6), FRotator::ZeroRotator, .3f } } },
+					{ "Famous", "TubWater", FVector(0, 2.04, 1.355), { { Ball, Cream, FVector(0, 0, 14), FVector(28, 28, 30) }, { Cube, Black, FVector(0, 14, 18), FVector(26, 5, 7) } } },
+					{ "CarpetRoll", NAME_None, FVector(0, -3.125, .45), { { Tube, Red, FVector::ZeroVector, FVector(30, 30, 168), Across }, { Tube, Gold, FVector::ZeroVector, FVector(6, 6, 180), Across } } },
+					{ "Flag_L", NAME_None, FVector(1.0, -2.62, 1.19), { { Tube, Gold, FVector(0, 0, 20), FVector(3, 3, 40) }, { Cube, Violet, FVector(0, -15, 32), FVector(2, 30, 18) } } },
+					{ "Flag_R", NAME_None, FVector(-1.0, -2.62, 1.19), { { Tube, Gold, FVector(0, 0, 20), FVector(3, 3, 40) }, { Cube, Violet, FVector(0, -15, 32), FVector(2, 30, 18) } } },
+					{ "Plant", NAME_None, FVector(.50, 2.80, 1.29), { { Tube, Orange, FVector(0, 0, 14), FVector(30, 30, 28) }, { Ball, Green, FVector(0, 0, 56), FVector(56, 56, 66) } } } }, Gold } } };
 		static const FPlain None{};
 		const FPlain* P = All.Find(Car);
 		return P ? *P : None;
@@ -146,26 +153,29 @@ void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car)
 	USceneComponent* Body = Car.GetBody();
 
 	// ---- where the parts of the real model stand, and which ones there are
+	L.bPlain = !NewCarLooks::Load(Model.Folder, TEXT("Body"));
 	for (const NewCarLooks::FStand& S : Plain.Parts) { FPart& P = L.Parts.AddDefaulted_GetRef(); P.Name = S.Name; P.Parent = S.Parent; P.At = S.At; }
 	FString Text;
 	TSharedPtr<FJsonObject> Root;
 	const TSharedPtr<FJsonObject>* Rests = nullptr;
-	if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / FString::Printf(TEXT("Data/cars/%s.json"), *Model.Name.ToString()))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root && Root->TryGetObjectField(TEXT("parts"), Rests))
+	if (!L.bPlain && FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / FString::Printf(TEXT("Data/cars/%s.json"), *Model.Name.ToString()))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root && Root->TryGetObjectField(TEXT("parts"), Rests))
 		for (const auto& R : (*Rests)->Values)
 		{
 			const FString Name(*R.Key);
-			if (Name.StartsWith(TEXT("Wheel_")) || Name.StartsWith(TEXT("Caliper_")) || Name.StartsWith(TEXT("Axle_"))) continue; // the pawn moves those itself
+			// The pawn moves the wheels itself, and the axles, springs and links in the car's own list.
+			if (Name.StartsWith(TEXT("Wheel_")) || Name.StartsWith(TEXT("Caliper_")) || Model.Parts.ContainsByPredicate([&Name](const FCarPart& X) { return Name == X.Mesh; })) continue;
 			const TSharedPtr<FJsonObject>& J = R.Value->AsObject();
 			const TArray<TSharedPtr<FJsonValue>>& At = J->GetArrayField(TEXT("at"));
 			FPart* P = L.Find(FName(*Name));
 			if (!P) { P = &L.Parts.AddDefaulted_GetRef(); P->Name = FName(*Name); }
 			P->At = FVector(At[0]->AsNumber(), At[1]->AsNumber(), At[2]->AsNumber());
+			const TArray<TSharedPtr<FJsonValue>>* Turned = nullptr;
+			if (J->TryGetArrayField(TEXT("turn"), Turned) && Turned->Num() == 4) P->Rest = NewCarLooks::ToBody(*Turned);
 			const FString Parent = J->GetStringField(TEXT("parent"));
 			P->Parent = (*Rests)->HasField(Parent) ? FName(*Parent) : NAME_None; // the others hang on the empty that holds the whole car
 		}
 
 	// ---- the car itself
-	L.bPlain = !NewCarLooks::Load(Model.Folder, TEXT("Body"));
 	if (L.bPlain)
 	{
 		// The first part carries the plain body as well, so it goes away with it. It never moves, unlike the real parts.
@@ -197,7 +207,7 @@ void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car)
 				P.Is = NewCarLooks::Joint(Car, To);
 				if (const NewCarLooks::FStand* S = L.bPlain ? Plain.Parts.FindByPredicate([&P](const NewCarLooks::FStand& X) { return X.Name == P.Name; }) : nullptr) for (const FToyBit& B : S->Bits) NewCarLooks::Shape(Car, P.Is.Get(), B);
 			}
-			P.Is->SetRelativeLocation(NewCarLooks::ToBody(P.At - (On ? On->At : FVector::ZeroVector)));
+			L.Set(P.Name, FQuat::Identity);
 		}
 
 	// ---- two rows of light bulbs that blink in turns. Their glow is a number of the material
@@ -217,12 +227,26 @@ void FNewCarLooks::Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car)
 				}
 }
 
+FVector FNewCarLooks::Hangs(const FPart& P)
+{
+	const FPart* On = P.Parent.IsNone() ? nullptr : Find(P.Parent);
+	return On ? On->Rest.UnrotateVector(NewCarLooks::ToBody(P.At - On->At)) : NewCarLooks::ToBody(P.At);
+}
+
 void FNewCarLooks::Set(FName Name, const FQuat& Turn, const FVector& Off, const FVector& Scale)
 {
 	const FPart* P = Find(Name);
 	if (!P || !P->Is.IsValid()) return;
+	// Some parts are turned at rest, and so is what hangs on them. The turn from here comes on top, in the axes of the car.
 	const FPart* On = P->Parent.IsNone() ? nullptr : Find(P->Parent);
-	P->Is->SetRelativeTransform(FTransform(Turn, NewCarLooks::ToBody(P->At - (On ? On->At : FVector::ZeroVector)) + Off, Scale));
+	const FQuat Back = On ? On->Rest.Inverse() : FQuat::Identity;
+	P->Is->SetRelativeTransform(FTransform(Back * Turn * P->Rest, Hangs(*P) + Back.RotateVector(Off), Scale));
+}
+
+void FNewCarLooks::SetWhole(FName Name, const FQuat& Turn)
+{
+	const FPart* P = Find(Name);
+	if (P && P->Is.IsValid()) P->Is->SetRelativeTransform(FTransform(Turn, Hangs(*P)));
 }
 
 void FNewCarLooks::Move(ABuggyPawn& Pawn, float Dt, const float (&Up)[4], const float (&Turned)[4])
@@ -335,18 +359,53 @@ void FNewCarLooks::MoveBumper(ABuggyPawn& Pawn, float Dt)
 void FNewCarLooks::MoveSwan(ABuggyPawn& Pawn, float Dt)
 {
 	using namespace NewCarLooks;
+	// All limits and the order of the wings are from pose() in art/swan-boat/source/place.py. Inside them nothing touches.
 	const FNewCarMoves& M = FNewCarMoves::Get();
-	Wings = FMath::FInterpTo(Wings, FMath::Max(M.Wings, FNewCarTry::Wings), Dt, 9.f);
-	const float Open = Soft(Wings), Wild = FNewCarTry::Wild, Beat = FMath::Sin(Clock * 17.f) * 32.f * Open * FNewCarTry::Flap;
-	// Folded they lie flat on its sides. They fold out first and flap then.
-	Set("Wing_L", Turn(Ahead, 78.f * Open - Beat) * Turn(Upward, -14.f * Open));
-	Set("Wing_R", Turn(Ahead, -78.f * Open + Beat) * Turn(Upward, 14.f * Open));
-	// Each piece of the neck goes a bit farther than the one below it. In the air it stretches ahead.
-	const float Nod = 2.f * FMath::Sin(Clock * 2.3f) * Wild, Ahead1 = -14.f * Open;
-	for (const FName Piece : { FName("Neck_1"), FName("Neck_2"), FName("Neck_3") }) Set(Piece, Turn(Aside, 6.f * Sway.X * Wild * -1.f + Nod + Ahead1) * Turn(Ahead, -7.f * Sway.Y * Wild));
-	Set("Beak", Turn(Aside, Open > .5f ? -12.f + 10.f * FMath::Sin(Clock * 14.f) : -4.f * FMath::Max(0.f, FMath::Sin(Clock * 1.1f) - .8f) * 5.f));
-	Set("Pedals", FQuat(Aside, -Spun * 2.5f)); // far too fast
-	Set("Tail", Turn(Upward, 9.f * FMath::Sin(Clock * 7.f) * Wild));
+	const FBuggyState& B = Pawn.GetState();
+	const float Wild = FNewCarTry::Wild, Speed = FMath::Min(FMath::Abs(B.ForwardSpeed) / 1500.f, 1.f), Want = FMath::Max(M.Wings, FNewCarTry::Wings);
+	const auto Within = [](float A, float Most) { return FMath::Clamp(A, -Most, Most); };
+
+	// ---- the wings swing out like doors, lie down, and only then they flap. Back the other way around
+	Beat = FMath::FInterpConstantTo(Beat, Want > .95f && Wings > .95f ? 1.f : 0.f, Dt, 4.f);
+	Wings = FMath::FInterpConstantTo(Wings, Beat > .05f ? 1.f : Want, Dt, 1.85f);
+	Beats = FMath::Fmod(Beats + Dt * 2.f * PI / .6f, 4.f * PI);
+	const float Out = Soft(Wings / .72f), Lies = Soft((Wings - .39f) / .61f), Wobble = Beat * FMath::Sin(Beats * .5f) * Wild;
+	for (const float S : { -1.f, 1.f }) // L is at -X in the art, which is the driver's right
+	{
+		const bool bLeft = S < 0.f;
+		const float Phase = Beats + (bLeft ? 0.f : .35f); // never quite together
+		const float Flaps = FMath::Clamp(Beat * (6.f + 27.f * FNewCarTry::Flap * FMath::Sin(Phase)), -22.f, 34.f), Bend = Within(Beat * 18.f * FNewCarTry::Flap * FMath::Sin(Phase - 1.1f), 24.f);
+		if (bPlain) { Set(bLeft ? "Wing_L" : "Wing_R", Turn(Ahead, S * (78.f * Out + Flaps)) * Turn(Upward, S * 14.f * Out)); continue; }
+		SetWhole(bLeft ? "Wing_L" : "Wing_R", Turn(Upward, -S * (90.f - FMath::Max(90.f * Out, 3.5f))) * Turn(Ahead, -S * (Flaps + 3.f * (1.f - Out))) * Turn(Aside, 90.f * Lies - 90.f));
+		SetWhole(bLeft ? "WingTip_L" : "WingTip_R", Turn(Upward, -S * 24.f * (1.f - Out)) * Turn(Ahead, -S * Bend));
+	}
+
+	// ---- the neck looks into a curve a moment too late, and each piece goes farther than the one below it
+	Look = FMath::FInterpTo(Look, FMath::Clamp(B.SteerAngle / 20.f, -1.f, 1.f), Dt, 2.6f);
+	const auto Neck = [](float Right, float Lift) { return Turn(Upward, Right) * Turn(Aside, Lift); };
+	const float Idle = 2.f * FMath::Sin(Clock * 2.3f) * Wild, Loose = -5.f * Sway.X * Wild;
+	Set("Neck_1", Neck(Within(12.f * Look - 7.f * Wobble, 16.f), Within(Idle + Loose + Beat * (4.f * FMath::Sin(Beats) - 7.f), 9.f)));
+	Set("Neck_2", Neck(Within(12.f * Look + 5.f * Wobble, 16.f), FMath::Clamp(Idle + Loose + 13.f * Beat, -8.f, 13.f)));
+	Set("Neck_3", Neck(Within(22.f * Look + 8.f * Wobble + 5.f * FMath::Sin(Clock * .7f) * Wild, 28.f), Within(Loose + 6.f * Beat, 14.f)) * Turn(Ahead, Within(9.f * Wobble - 8.f * Sway.Y * Wild, 16.f)));
+
+	// ---- the face: insulted most of the time, with a slow blink, and shocked in the air
+	const int32 Face = FNewCarTry::Face;
+	if ((Blink -= Dt) < -.5f) Blink = FMath::FRandRange(2.f, 6.f);
+	const bool bAir = B.GroundedWheels == 0 && B.AirTime > .25f;
+	const float Shut = Face == 1 ? 0.f : Face == 2 ? 55.f : Face == 3 ? -25.f : Face == 4 ? -22.f : bAir || Wings > .3f ? -22.f : Blink < 0.f ? 55.f * FMath::Sin(-Blink * 2.f * PI) : 0.f;
+	// Each lid turns about the slanted line between the corners of its eye.
+	static const FVector Slant(.6551, -.6737, .3420);
+	Set("Lid_R", FQuat(Slant, FMath::DegreesToRadians(-Shut)));
+	Set("Lid_L", FQuat(FVector(Slant.X, -Slant.Y, -Slant.Z), FMath::DegreesToRadians(-Shut)));
+	Set("Beak", Turn(Aside, -(Face == 4 ? 24.f : Face ? 0.f : FMath::Max(24.f * Out, 20.f * FMath::Max(0.f, FMath::Sin(Clock * 1.1f) - .8f)))));
+	Set("Crown", Turn(Ahead, Within(16.f * Wobble - 12.f * Sway.Y * Wild, 16.f)) * Turn(Aside, Within(8.f * Beat * FMath::Abs(FMath::Sin(Beats)) - 9.f * Sway.X * Wild, 16.f)));
+
+	// ---- and what drags behind. The pedals turn all the time and far too fast, though nobody touches them
+	Pedal = FMath::Fmod(Pedal + Dt * 2.f * PI * (2.f + 3.f * Speed) * FNewCarTry::Pedals, 2.f * PI);
+	Set("Pedals", FQuat(Aside, -Pedal));
+	Set("Tail", Turn(Upward, Within(9.f * FMath::Sin(Clock * 7.f) * Wild + 9.f * Wobble, 18.f)) * Turn(Aside, -16.f * Beat));
+	Set("Sign", Turn(Ahead, Within(13.f * Sway.Y * Wild + 6.f * Wobble, 13.f)) * Turn(Aside, -FMath::Clamp((10.f * Speed - 12.f * Sway.X) * Wild, 0.f, 30.f)));
+	Set("Rope", Turn(Upward, Within((-16.f * Sway.Y + 4.f * Speed * FMath::Sin(Clock * 5.f)) * Wild + 10.f * Wobble, 22.f)));
 }
 
 void FNewCarLooks::MoveDragster(ABuggyPawn& Pawn, float Dt)
@@ -376,13 +435,16 @@ void FNewCarLooks::MoveLimo(ABuggyPawn& Pawn, float Dt)
 	using namespace NewCarLooks;
 	const FNewCarMoves& M = FNewCarMoves::Get();
 	const float Want = FMath::Min(M.Roll, 1.f - FNewCarTry::Unrolled), Wild = FNewCarTry::Wild, Speed = FMath::Min(FMath::Abs(Pawn.GetState().ForwardSpeed) / 1500.f, 1.f);
+	const auto Within = [](float A, float Most) { return FMath::Clamp(A, -Most, Most); };
 	Roll = FMath::FInterpConstantTo(Roll, Want, Dt, 1.8f);
-	const float Thin = FMath::Lerp(.3f, 1.f, Roll);
+	const float Thin = FMath::Sqrt(.048f + .952f * FMath::Clamp(Roll, 0.f, 1.f)); // as much carpet as is left, around its gold rod
 	Set("CarpetRoll", FQuat(Aside, (Roll - 1.f) * 22.f), FVector::ZeroVector, FVector(1.f, Thin, Thin));
-	// The water stays level a moment longer than the tub does.
-	Set("TubWater", Turn(Aside, 9.f * Sway.X * Wild) * Turn(Ahead, 11.f * Sway.Y * Wild), FVector(0, 0, .8f * FMath::Sin(Clock * 6.f) * Wild));
-	Set("Flag_L", Turn(Aside, -8.f * Sway.X) * Turn(Upward, (6.f + 14.f * Speed) * FMath::Sin(Clock * (6.f + 14.f * Speed)) * Wild));
-	Set("Flag_R", Turn(Aside, -8.f * Sway.X) * Turn(Upward, (6.f + 14.f * Speed) * FMath::Sin(Clock * (6.f + 14.f * Speed) + 1.f) * Wild));
-	Set("Plant", Turn(Aside, -12.f * Sway.X * Wild) * Turn(Ahead, -12.f * Sway.Y * Wild));
+	// The water stays level a moment longer than the tub does, and the star goes along.
+	Set("TubWater", Turn(Ahead, Within(8.f * Sway.Y * Wild + .8f * FMath::Sin(Clock * 5.f), 8.f)) * Turn(Aside, Within(7.f * Sway.X * Wild + .8f * FMath::Sin(Clock * 4.3f), 8.f)));
+	if (const FPart* Star = Find("Famous"); Star && Star->Is.IsValid()) Star->Is->SetVisibility(FNewCarTry::bFamous, true);
+	const auto Flag = [&](float Later) { return Turn(Upward, Within((6.f + 14.f * Speed) * FMath::Sin(Clock * (6.f + 14.f * Speed) + Later) * Wild - 20.f * Sway.Y, 60.f)); };
+	Set("Flag_L", Flag(0.f));
+	Set("Flag_R", Flag(1.f));
+	Set("Plant", Turn(Ahead, Within(-12.f * Sway.Y * Wild, 14.f)) * Turn(Aside, Within(-12.f * Sway.X * Wild, 14.f)));
 }
 #endif

@@ -1,6 +1,6 @@
 // Shape and feel of the five newest cars. Their other numbers are in data/cars.csv, their tricks in NewCarTricks.cpp and their moving parts in NewCarLooks.cpp.
-// The lawnmower and the bumper car have the places of their finished models, from art/lawnmower and art/bumper-car. The other three use the sizes from
-// docs/new-cars.md, so look at them again once their models are done: wheels, Seat, Exhaust, Hull and Box.
+// The four finished ones have the places of their models, from the README of each in art. The dragster uses the sizes from docs/new-cars.md, so look at it
+// again once its model is done: wheels, Seat, Exhaust, Hull and Box.
 #include "CarsNew.h"
 
 #if defined(WB_NEW_CARS) // from CarModels.h, once docs/new-car-code/hooks.patch is in
@@ -19,6 +19,11 @@ namespace
 			C.Radius[i] = R;
 		}
 	}
+	/** The axle between two wheels, by the name every car's art gives it. */
+	void Axles(FCarModel& C)
+	{
+		for (int32 A = 0; A < 2; ++A) C.Parts.Add({ A ? TEXT("Axle_R") : TEXT("Axle_F"), ECarPart::Axle, FVector(0, C.Wheels[A * 2].X * -.01, C.Wheels[A * 2].Z * .01), FVector::ZeroVector, A });
+	}
 }
 
 FCarModel MakeLawnmower()
@@ -30,6 +35,7 @@ FCarModel MakeLawnmower()
 	C.Hull = FVector(150, 62, 26); C.Inertia = FVector(1.7f, 1.3f, 1.2f);
 	C.Roof = FVector(-20, 0, 66); C.RoofSize = FVector2f(44, 62);
 	Wheels(C, 0.62f, -0.95f, 0.30f, 0.72f, 0.85f, 0.48f);
+	Axles(C);
 	C.Seat = FVector(0, -30, 0);
 	C.Exhaust = FVector(-168, 34, -20);
 	C.FlameSize = 0.75f; C.DustSize = 0.8f; C.EnginePitch = 1.45f;
@@ -82,15 +88,20 @@ FCarModel MakeSwanBoat()
 	C.HullHeight = 80.f; C.Mass = 700.f; C.CentreOfMass = -24.f;
 	C.Hull = FVector(195, 88, 32); C.Inertia = FVector(1.4f, 1.3f, 1.3f);
 	C.Roof = FVector(-20, 0, 62); C.RoofSize = FVector2f(46, 74);
-	Wheels(C, 0.85f, -1.35f, 0.32f, 0.85f, 1.35f, 0.32f);
-	C.Exhaust = FVector(-215, 45, -20);
+	Wheels(C, 0.72f, -1.32f, 0.26f, 0.72f, 1.32f, 0.26f);
+	C.Seat = FVector(-22, 0, 24);
+	C.Exhaust = FVector(-235, 45, -14);
 	C.FlameSize = 0.9f; C.EnginePitch = 1.7f;
-	C.Box = FVector2f(220, 120);
+	C.Box = FVector2f(236, 128);
+	C.PartSize = 0.62f;
 	C.bFloats = true;
+#if WB_NEW_CARS > 1
+	C.Draft = 50.f; // the hull starts 39 cm above the ground
+#endif
 	C.Feel = [](UBuggyTuning& T)
 	{
 		// A boat on furniture wheels: it slides wide, and once it swings it keeps swinging. On water it finally drives the way it was meant to.
-		T.SteerAngleSlow = 34.f; T.SteerResponse *= 0.8f; T.TurnIn *= 0.72f; T.GripStiffness *= 0.6f;
+		T.SteerAngleSlow = 28.f; T.SteerResponse *= 0.8f; T.TurnIn *= 0.72f; T.GripStiffness *= 0.6f;
 		T.DriftSnap *= 0.75f; T.DriftSwitchSeconds *= 1.2f; T.DriftBrake *= 0.7f;
 		T.LeanAmount *= 1.2f; T.TravelUp = 0.12f; T.TravelDown = 0.14f; T.SpringHz = 1.5f; T.Bounciness = 1.25f;
 		T.Water.TopSpeed = 1.15f; T.Water.Accel = 1.f; T.Water.Drag = FMath::Min(T.Water.Drag, T.Dirt.Drag);
@@ -132,16 +143,35 @@ FCarModel MakeStretchLimo()
 	C.HullHeight = 88.f; C.Mass = 1500.f; C.CentreOfMass = -34.f;
 	C.Hull = FVector(285, 84, 26); C.Inertia = FVector(1.4f, 1.1f, 1.1f);
 	C.Roof = FVector(0, 0, 58); C.RoofSize = FVector2f(44, 72);
-	Wheels(C, 0.95f, -2.25f, 0.48f, 0.95f, 2.05f, 0.48f);
-	C.Exhaust = FVector(-325, 60, -30);
+	Wheels(C, 0.95f, -2.15f, 0.48f, 0.95f, 2.15f, 0.48f);
+	Axles(C);
+	for (int32 A = 0; A < 2; ++A)
+	{
+		const double Y = A ? 1.0 : -1.0; // the front is at -Y in the art
+		C.Parts.Add({ A ? TEXT("Shaft_R") : TEXT("Shaft_F"), ECarPart::Stretch, FVector(0, Y * 1.25, 0.47), FVector(0, Y * 1.81, 0.49), A });
+		for (int32 S = 0; S < 2; ++S)
+		{
+			const double X = S ? 1.0 : -1.0; // L is at -X
+			static const TCHAR* Names[4][4] = { { TEXT("Spring_FL"), TEXT("ShockTop_FL"), TEXT("ShockRod_FL"), TEXT("Link_FL") }, { TEXT("Spring_FR"), TEXT("ShockTop_FR"), TEXT("ShockRod_FR"), TEXT("Link_FR") },
+				{ TEXT("Spring_RL"), TEXT("ShockTop_RL"), TEXT("ShockRod_RL"), TEXT("Link_RL") }, { TEXT("Spring_RR"), TEXT("ShockTop_RR"), TEXT("ShockRod_RR"), TEXT("Link_RR") } };
+			const TCHAR* const* N = Names[A * 2 + S];
+			const FVector Top(X * 0.42, Y * 2.03, 0.93), Low(X * 0.40, Y * 2.03, 0.50);
+			C.Parts.Add({ N[0], ECarPart::Stretch, Top, Low, A });
+			C.Parts.Add({ N[1], ECarPart::Aim, Top, Low, A });
+			C.Parts.Add({ N[2], ECarPart::AimLow, Top, Low, A });
+			C.Parts.Add({ N[3], ECarPart::Stretch, FVector(X * 0.34, Y * 1.25, 0.43), FVector(X * 0.44, Y * 2.07, 0.38), A });
+		}
+	}
+	C.Seat = FVector(80, 0, 0);
+	C.Exhaust = FVector(-334, 72, -22); // two gold trumpets
 	C.FlameSize = 1.2f; C.DustSize = 1.2f; C.EnginePitch = 0.85f;
 	C.Box = FVector2f(330, 115); C.WaveSize = 1.3f;
 	C.Feel = [](UBuggyTuning& T)
 	{
 		// Long and soft. It needs a wide turn, and in a drift the back end swings out much farther than anybody expects.
-		T.SteerAngleSlow = 35.f; T.SteerResponse *= 0.75f; T.TurnIn *= 0.75f;
+		T.SteerAngleSlow = 30.f; T.SteerResponse *= 0.75f; T.TurnIn *= 0.75f;
 		T.DriftAngle *= 1.2f; T.DriftSnap *= 0.85f; T.DriftSwitchSeconds *= 1.2f;
-		T.LeanAmount *= 1.25f; T.TravelUp = 0.20f; T.TravelDown = 0.22f; T.SpringHz = 1.35f;
+		T.LeanAmount *= 1.25f; T.TravelUp = 0.15f; T.TravelDown = 0.20f; T.SpringHz = 1.45f;
 		T.FlipRate *= 0.8f; T.FlipBuild *= 0.7f; T.HillHelp = FMath::Max(T.HillHelp, 0.7f);
 		T.CamDistance *= 1.2f; T.CamHeight *= 1.08f; T.CamTurn *= 0.9f;
 	};

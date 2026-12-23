@@ -118,7 +118,7 @@ namespace NewCarPages
 		Line(P, FNewCarTry::PoleLean, "BumperPoleLean", TEXT("Look: how far the pole leans, 0 lets it swing"), TEXT("°"), 1, 0, 30, 0);
 		Line(P, FNewCarTry::PoleWay, "BumperPoleWay", TEXT("Look: which way, 0 is ahead and 90 is right"), TEXT("°"), 15, 0, 360, 0);
 		Flag(P, FNewCarTry::bBulbs, "BumperBulbs", TEXT("Look: light bulbs"));
-		Flag(P, FNewCarTry::bRacks, "BumperRacks", TEXT("Look: all weapon racks, on the lawnmower too"));
+		Flag(P, FNewCarTry::bRacks, "BumperRacks", TEXT("Look: all weapon racks, on the lawnmower and the swan too"));
 		Flag(P, FNewCarTry::bBoard, "NewCarsBoard", TEXT("Look: surfboard under it, on all five new cars"));
 		Flag(P, FNewCarTry::bGhost, "NewCarsGhost", TEXT("Look: its ghost 7 m behind it, on all five new cars"));
 	}, Works);
@@ -135,7 +135,10 @@ namespace NewCarPages
 		Line(P, Car, TEXT("TowerBonusRadius"), TEXT("Long neck: how close they have to be"), TEXT("m"), 5, 0, 200, 0);
 		Rest(P, Me, Car);
 		Line(P, FNewCarTry::Wings, "SwanWings", TEXT("Look: wings open"), TEXT("%"), 10, 0, 100, 0);
-		Line(P, FNewCarTry::Flap, "SwanFlap", TEXT("Look: how hard they flap"), TEXT("%"), 10, 0, 300, 0);
+		Line(P, FNewCarTry::Flap, "SwanFlap", TEXT("Look: how hard they flap"), TEXT("%"), 10, 0, 100, 0);
+		P.Choice(TEXT("Look: its face"), "SwanFace", [] { return TArray<FString>{ TEXT("Whatever fits"), TEXT("Insulted"), TEXT("Eyes shut"), TEXT("Shocked"), TEXT("Honk") }; }, [] { return FNewCarTry::Face; }, [](int32 To) { FNewCarTry::Face = To; }).Starts(0);
+		Line(P, FNewCarTry::Pedals, "SwanPedals", TEXT("Look: how fast it pedals"), TEXT("%"), 10, 0, 300, 0);
+		Flag(P, FNewCarTry::bLilyPad, "SwanLilyPad", TEXT("On water: rides on its lily pad with the frog, and sinks when it is slow"));
 	}, Works);
 
 	static FTunePageMaker Dragster(TEXT("Dragster"), 47, [](FTunePage& P, UTunePanel& Panel)
@@ -169,6 +172,7 @@ namespace NewCarPages
 		Line(P, Car, TEXT("TowerBonusRadius"), TEXT("VIP tower: how close it has to be"), TEXT("m"), 5, 0, 200, 0);
 		Rest(P, Me, Car);
 		Line(P, FNewCarTry::Unrolled, "LimoUnrolled", TEXT("Look: carpet rolled off its roll"), TEXT("%"), 10, 0, 100, 0);
+		Flag(P, FNewCarTry::bFamous, "LimoFamous", TEXT("Look: the star in the hot tub"));
 	}, Works);
 }
 #endif

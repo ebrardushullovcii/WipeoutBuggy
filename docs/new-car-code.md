@@ -4,6 +4,8 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 
 **This code has never been compiled in Unreal.** A normal compiler read all of it with the game's real headers and hand-written stand-ins for the engine, with the patch below in place. The new files have no errors or warnings, and the patch adds no errors to the changed files. The five tricks and tower bonuses also ran in a small test world with the real numbers. Nobody has seen any of it move yet, and Unreal may still complain in the first build.
 
+**Where it stands:** `hooks.patch` is already in `next` (PR 155). What's left is the small [second patch](#second-patch-the-finished-swan-and-limo) below.
+
 **All five cars are off for players.** `Ready` is False in `data/cars.csv` and `data/car_extras.csv`, so they only show up through F1. The driving of the older cars doesn't change.
 
 ## What's new
@@ -15,7 +17,8 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 | `NewCars.h`, `.cpp` | Tower bonuses, favorite grounds, and what is always on: the bumper car's bounce, the limo's sweep, the swan's glide |
 | `NewCarTricks.cpp` | The five tricks |
 | `NewCarPages.cpp` | The five F1 pages |
-| `docs/new-car-code/hooks.patch` | Every line for existing files |
+| `docs/new-car-code/hooks.patch` | Every line for existing files, already in |
+| `docs/new-car-code/baled-and-afloat.patch` | The second patch, see below |
 | `data` and `sim` | The numbers, already in the tables. The simulation knows the new tricks and bonuses |
 
 The code files are in `Game/Source/WipeoutBuggy`. Until the patch is in, they're empty for the compiler. So merging this alone changes nothing you can feel.
@@ -25,7 +28,7 @@ The code files are in `Game/Source/WipeoutBuggy`. Until the patch is in, they're
 1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-car-code/hooks.patch`. It fits `next` at `48379817`.
 2. Run `node sim/check-data.mjs`. Without the patch it misses 25 sounds, with it everything fits.
 3. Build. All five cars drive from their F1 pages now, as plain shapes.
-4. Merge the lawnmower (PR 143) and the bumper car (PR 146), and import them. Their export lines, surfboards, ghosts, hay bale and racks come from the thread that exports the new models.
+4. Import the four finished models. Their export lines, surfboards, ghosts, hay bale and racks are in the import scripts already.
 5. When a car is good, set `Ready` to True in `cars.csv` and `car_extras.csv`.
 
 If a file has moved on too far, these are the lines by hand. The exact text is in the patch.
@@ -47,6 +50,24 @@ If a file has moved on too far, these are the lines by hand. The exact text is i
 | `WeaponSawWheels.cpp`, `WeaponBubbleWrap.cpp`, `WeaponGhostCars.cpp` | sizes and the ghost's name | the new cars |
 | `SoundBoard.cpp` | `Cues` | sounds borrowed from other things |
 | `how-to-run.md` | the F1 table | the five pages |
+
+## Second patch: the finished swan and limo
+
+`git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-car-code/baled-and-afloat.patch`
+
+The new files work with and without it. With it:
+
+| File | What changes |
+|---|---|
+| `CarModels.h` | `WB_NEW_CARS` is 2, and boats have a `Draft` |
+| `WaterSkin.cpp` | The swan floats with its hull in the water, wheels 50 cm deep. F1 can put it on its lily pad instead |
+| `Crowd.h`, `Crowd.cpp` | The move `Baled`, for the clip `Surfer_Baled`. A tied surfer rolls along with his hay bale |
+| `finale_cars.csv` | How high the swan and the limo stand on their surfboards |
+| `how-to-run.md` | The new F1 lines |
+
+The swan and the limo now have the sizes, wheels, springs, seats and moving parts of their finished models. Each moving part was compared with the code in `art/swan-boat/source/place.py` and with the limits in the limo's README, in ten poses: they agree to less than a tenth of a millimetre.
+
+The red carpet itself is still made of flat pieces, because they bend with the ground and the model `Carpet` is stiff. The roll with everybody in it is the real `CarpetBurrito`.
 
 ## The numbers
 
@@ -81,7 +102,7 @@ Each car has an F1 page: **Lawnmower**, **Bumper car**, **Swan boat**, **Dragste
 1. **Older cars first:** a lap in the buggy feels exactly like before, and the giant fan flies as high as before.
 2. **Each new car:** drive, drift, flip, boost, turn over, recover. Boost goes where the nose points. All four wheels touch the ground.
 3. **Bumper car:** walls, towers and big enemies at 5, 10 and 20 m/s. It bounces and never gets stuck or flies off.
-4. **Swan:** into the water slowly and fast, stop there, and drive out again. Glide over a cliff, against a wall and into the sea.
+4. **Swan:** wings open and fold without cutting into anything. Into the water slowly and fast, stop there, and drive out again. The hull is in the water, not the driver. Glide over a cliff, against a wall and into the sea.
 5. **Dragster:** the brake on a slope, on a bridge and beside a wall. It must not tip over.
 6. **Limo:** the carpet over a hilltop, at a cliff and at the water.
 7. **In the middle of each trick:** pause, switch cars, restart, lose. Nobody stays stuck on a carpet or in a bale.
@@ -99,20 +120,18 @@ Each car has an F1 page: **Lawnmower**, **Bumper car**, **Swan boat**, **Dragste
 | Dragster | `dragster` | Huge, uneven rumble that shakes even when it stands still. Also an umbrella that pops open |
 | Stretch limo | `limo` | Deep, soft and almost quiet, with music from the inside. Also a carpet that rolls out and camera clicks |
 
-**Models.** The swan, dragster and limo have none yet. Their wheels, seat, exhaust, body size and the ducks' places (`duck_places.csv`) come from the plan, so measure them again on the finished models. The lawnmower and the bumper car have their real sizes. Moving parts are found by name, and the names are at the top of each car in `NewCarLooks.cpp`.
+**Models.** Only the dragster has none yet. Its wheels, seat, exhaust, body size and the duck's place (`duck_places.csv`) come from the plan, so measure them again on the finished model. Moving parts are found by name, and the names are at the top of each car in `NewCarLooks.cpp`. Shape keys don't come along in the import: the flags and the tub water only turn, and the bumper car's ring and the grass bag are squeezed instead.
 
-**Weapon places.** The lawnmower's and the bumper car's `places.json` are used as they are. The other three use the buggy's places, moved to fit. Weapons on the bumper car's canopy don't sway with the pole yet.
+**Weapon places.** The four finished cars use their own `places.json`, and the racks under a weapon show by themselves. The dragster uses the buggy's places, moved to fit. Weapons on the bumper car's canopy don't sway with the pole yet.
 
 **Pictures.** The menu wants `car-lawnmower`, `car-bumper-car`, `car-swan-boat`, `car-dragster` and `car-stretch-limo`, and the garage a `side-…` and a `photo-…` picture for each, with a line in `Views`. Until then the garage shows the buggy from the side.
-
-**The hay bale** shows a plain bale with a head and two feet until `HayBale` is in `finale.json`. `Surfer_Baled` isn't used yet.
 
 **The disco ball** isn't in the game yet, so the limo starts without a weapon.
 
 ## Decided while writing
 
 - **The bumper car keeps 90% of its speed** when it bounces, only from 2.5 m/s on, and never twice within a moment. The number is in F1.
-- **The swan floats at any speed.** It comes up by itself from up to 1.5 m below the surface.
+- **The swan floats at any speed.** It comes up by itself from up to 1.5 m below the surface. Water that's less than half a metre deep counts as ground for it.
 - **Tricks spare flyers in the air,** like the belly flop does.
 - **Nobody is ever kept.** Whoever is in a bale or a carpet is let go when the round ends, the car changes or the trick is cut short.
 - **A landing's text** shows the boost without the extra from the favorite ground.
