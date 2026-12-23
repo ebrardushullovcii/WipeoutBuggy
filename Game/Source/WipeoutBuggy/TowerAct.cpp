@@ -4,10 +4,18 @@
 #include "TowerActor.h"
 
 TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeGurgle(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeWhistler(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeMax(ATowerActor& Tower);
 
 TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
 {
 	if (Tower.Info->Name == "RampTower") return MakeKicker(Tower);
+	if (Tower.Info->Name == "Whirlpool") return MakeGurgle(Tower);
+	if (Tower.Info->Name == "Lighthouse") return MakeGlare(Tower);
+	if (Tower.Info->Name == "LifeguardPost") return MakeWhistler(Tower);
+	if (Tower.Info->Name == "MaxVolume") return MakeMax(Tower);
 	return nullptr;
 }
 
@@ -242,7 +250,7 @@ namespace TowerFit
 	FTransform Stand(const ARoundGame& Round, const FTowerSite& S, FName Type)
 	{
 		FTransform Out(FRotator(0, S.Yaw, 0), S.Where);
-		if (Type != "RampTower") return Out;
+		if (Type != "RampTower" && Type != "LifeguardPost") return Out; // both have a way through
 		const UWorld* W = Round.GetWorld();
 		// She looks at the closest road, because that's where she kicks.
 		FVector Road = FVector::ForwardVector; float Near = 1e9f;

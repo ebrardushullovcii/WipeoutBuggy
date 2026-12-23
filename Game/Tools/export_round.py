@@ -111,11 +111,17 @@ def when():
         found = {}; exec(compile(open(rules, encoding='utf8').read(), rules, 'exec'), found)
         for a, b in legal:
             for n in found['visible'](a, b): out.setdefault(n, []).append(f'{a}{b}')
-    if name == 'RampTower':
+    if name in ('RampTower', 'LifeguardPost'):
         t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['parts']}
         for mix, on in t['visible'].items():
             for n in on: out[n].append(mix.replace(',', ''))
-    if name == 'Decoy': out = json.load(open(table, encoding='utf8'))['when']
+    if name in ('Decoy', 'Whirlpool'): out = json.load(open(table, encoding='utf8'))['when']
+    if name == 'Lighthouse':
+        t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['extra']}
+        for a, b in legal:
+            on = set(t['base'] + t['pivots'])
+            for key in [f'S{i}' for i in range(1, a + 1)] + [f'L{i}' for i in range(1, b + 1)]: on |= set(t['tiers'][key]['show']); on -= set(t['tiers'][key]['hide'])
+            for n in on: out.setdefault(n, []).append(f'{a}{b}')
     return out
 
 
@@ -143,8 +149,8 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
 
 if kind.startswith('tower:') or kind == 'tank':
     ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
-    todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X']; done = set()
-    lods = lighter() if name in ('RampTower', 'Decoy') else {}
+    todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X' or (o.type == 'EMPTY' and o.name in shows)]; done = set()
+    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost') else {}
     if lods:
         # Shapes to bump into. Blocks are written as points, the ramp as a mesh.
         solid = [o for o in todo if o.get('collision')]; todo = [o for o in todo if o.name in shows]

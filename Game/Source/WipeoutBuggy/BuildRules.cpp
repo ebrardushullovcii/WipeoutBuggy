@@ -8,6 +8,7 @@
 #include "TowerAct.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
+#include "WhistlerAct.h"
 
 bool FBuildRules::Knows(const ARoundGame& Round) { return Round.Crowd() && Round.Crowd()->Grid.IsLoaded(); }
 int32 FBuildRules::Most(const ARoundGame& Round) { return FMath::Max(MostTowers, Round.Map().OwnSites); }
@@ -79,6 +80,7 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& At, FName
 	for (int32 k = 0; k < 16; ++k) Open += Grid.CanWalk(At + FVector2f(FMath::Cos(k * PI / 8.f), FMath::Sin(k * PI / 8.f)) * 800.f);
 	if (Open < 11) return No(TEXT("Too tight, nobody could get past"));
 	if (const ABuggyPawn* Car = Round.Car(); Car && FVector::Dist2D(Car->GetActorLocation(), Out.Where) < 650.f) return No(TEXT("Your car is in the way"));
+	if (!FWhistler::Room(Round, Type)) return No(TEXT("One post for each beach is enough"));
 	FTowerSite Site;
 	Site.Where = Out.Where; Site.Yaw = Out.Yaw; Site.Base = Out.Base; Site.bAdded = true;
 	if (!TowerFit::Fits(Round, Site, Type)) return No(TEXT("The ramp needs level ground"));

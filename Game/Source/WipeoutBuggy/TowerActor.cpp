@@ -1,4 +1,5 @@
 #include "TowerActor.h"
+#include "WhistlerAct.h"
 #include "TowerAct.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -268,7 +269,7 @@ void ATowerActor::Feed(float Xp)
 void ATowerActor::HurtTower(float Damage)
 {
 	if (bOut) return;
-	Health -= Damage * Stat("DamageTaken", 1.f);
+	Health -= Damage * Stat("DamageTaken", 1.f) * FWhistler::Jackets(*this);
 	Kick = FMath::Max(Kick, 0.5f);
 	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); Round->TowerOut(*this); }
 }

@@ -15,3 +15,4 @@ Driver_LuckyLou,Driver,LuckyLou,PlacesInOneRound,8,Redwater,Visit 8 hidden place
 Driver_CaptainCrumbs,Driver,CaptainCrumbs,DropsInOneRound,500,Dam,Pick up 500 XP drops in one round
 Driver_BigTuna,Driver,BigTuna,BossLandings,1,Dam,Land on a boss
 Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a map with at most one visit to the garage
+Tower_MaxVolume,Tower,MaxVolume,Stars,5,Coast,

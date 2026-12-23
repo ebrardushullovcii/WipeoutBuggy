@@ -36,6 +36,19 @@ namespace
 			{ "KickerCoach", { { TEXT("ramp_coach") } } }, { "KickerNut", { { TEXT("ramp_shoot") } } }, { "KickerNutLand", { { TEXT("ramp_coconut") } } }, { "KickerLaunch", { { TEXT("ramp_launch") } } }, { "KickerHoop", { { TEXT("ramp_hoop") } } },
 			{ "KickerOoh", { { TEXT("ramp_ooh") } } }, { "KickerTeam", { { TEXT("ramp_team") } } }, { "KickerLand", { { TEXT("ramp_fire_land") } } }, { "KickerScore", { { TEXT("ramp_score") } } }, { "KickerTen", { { TEXT("ramp_perfect") } } }, { "KickerOuch", { { TEXT("ramp_cover_eyes") } } },
 			{ "KickerKick", { { TEXT("ramp_kick") } } }, { "KickerOneTwo", { { TEXT("ramp_one_two") } } }, { "KickerGold", { { TEXT("ramp_golden") } } }, { "KickerOut", { { TEXT("ramp_knocked") } } },
+			// ---- Gurgle, the whirlpool
+			{ "GurgleFlush", { { TEXT("whirlpool_flush") } } }, { "GurgleClose", { { TEXT("whirlpool_close") } } }, { "GurgleDab", { { TEXT("whirlpool_dab") } } }, { "GurgleSwallow", { { TEXT("whirlpool_swallow") } } }, { "GurgleBurp", { { TEXT("whirlpool_burp") } } },
+			{ "GurgleOffended", { { TEXT("whirlpool_offended") } } }, { "GurgleGulp", { { TEXT("whirlpool_gulp") } } }, { "GurgleLaugh", { { TEXT("whirlpool_laugh") } } }, { "GurgleGeyser", { { TEXT("whirlpool_geyser") } } },
+			{ "GurgleMaelstrom", { { TEXT("whirlpool_maelstrom") } } }, { "GurgleRoyal", { { TEXT("whirlpool_royal") } } }, { "GurgleOut", { { TEXT("whirlpool_knocked") } } },
+			// ---- Glare, the lighthouse
+			{ "GlareVoice", { { TEXT("lighthouse_voice") } } }, { "GlareBurn", { { TEXT("lighthouse_burn") } } }, { "GlareLit", { { TEXT("lighthouse_lit") } } }, { "GlareHorn", { { TEXT("lighthouse_horn") } } }, { "GlareNoon", { { TEXT("lighthouse_noon") } } }, { "GlareOut", { { TEXT("lighthouse_knocked") } } },
+			// ---- Whistler, the lifeguard post
+			{ "WhistlerWhistle", { { TEXT("lifeguard_whistle") } } }, { "WhistlerVoice", { { TEXT("lifeguard_voice") } } }, { "WhistlerGuard", { { TEXT("lifeguard_guard") } } }, { "WhistlerSlowmo", { { TEXT("lifeguard_slowmo") } } }, { "WhistlerFlop", { { TEXT("lifeguard_flop") } } },
+			{ "WhistlerRing", { { TEXT("lifeguard_ring") } } }, { "WhistlerRingHit", { { TEXT("lifeguard_ring_hit") } } }, { "WhistlerRepair", { { TEXT("lifeguard_repair") } } }, { "WhistlerTaxi", { { TEXT("lifeguard_taxi") } } },
+			{ "WhistlerHunk", { { TEXT("lifeguard_hunk") } } }, { "WhistlerRescue", { { TEXT("lifeguard_rescue") } } }, { "WhistlerOut", { { TEXT("lifeguard_knocked") } } },
+			// ---- Max Volume
+			{ "MaxTalks", { { TEXT("max_talks") } } }, { "MaxPoints", { { TEXT("max_points") } } }, { "MaxBand", { { TEXT("max_band") } } }, { "MaxFlips", { { TEXT("max_flips") } } }, { "MaxTapeThrow", { { TEXT("max_tape_throw") } } }, { "MaxTapeLands", { { TEXT("max_tape_lands") } } },
+			{ "MaxTapePlays", { { TEXT("max_tape_plays") } } }, { "MaxPodcast", { { TEXT("max_podcast") } } }, { "MaxKeynote", { { TEXT("max_keynote") } } }, { "MaxOnAir", { { TEXT("max_on_air") } } }, { "MaxOut", { { TEXT("max_knocked") } } }, { "MaxRevives", { { TEXT("max_revives") } } },
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
@@ -129,7 +142,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f } }; // the music steps back this long
+	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f } }; // the music steps back this long
 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
 }
 

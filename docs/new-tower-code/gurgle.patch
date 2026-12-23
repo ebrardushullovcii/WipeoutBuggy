@@ -1,0 +1,217 @@
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index f8a1335..879bc8a 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -36,6 +36,10 @@ namespace
+ 			{ "KickerCoach", { { TEXT("ramp_coach") } } }, { "KickerNut", { { TEXT("ramp_shoot") } } }, { "KickerNutLand", { { TEXT("ramp_coconut") } } }, { "KickerLaunch", { { TEXT("ramp_launch") } } }, { "KickerHoop", { { TEXT("ramp_hoop") } } },
+ 			{ "KickerOoh", { { TEXT("ramp_ooh") } } }, { "KickerTeam", { { TEXT("ramp_team") } } }, { "KickerLand", { { TEXT("ramp_fire_land") } } }, { "KickerScore", { { TEXT("ramp_score") } } }, { "KickerTen", { { TEXT("ramp_perfect") } } }, { "KickerOuch", { { TEXT("ramp_cover_eyes") } } },
+ 			{ "KickerKick", { { TEXT("ramp_kick") } } }, { "KickerOneTwo", { { TEXT("ramp_one_two") } } }, { "KickerGold", { { TEXT("ramp_golden") } } }, { "KickerOut", { { TEXT("ramp_knocked") } } },
++			// ---- Gurgle, the whirlpool
++			{ "GurgleFlush", { { TEXT("whirlpool_flush") } } }, { "GurgleClose", { { TEXT("whirlpool_close") } } }, { "GurgleDab", { { TEXT("whirlpool_dab") } } }, { "GurgleSwallow", { { TEXT("whirlpool_swallow") } } }, { "GurgleBurp", { { TEXT("whirlpool_burp") } } },
++			{ "GurgleOffended", { { TEXT("whirlpool_offended") } } }, { "GurgleGulp", { { TEXT("whirlpool_gulp") } } }, { "GurgleLaugh", { { TEXT("whirlpool_laugh") } } }, { "GurgleGeyser", { { TEXT("whirlpool_geyser") } } },
++			{ "GurgleMaelstrom", { { TEXT("whirlpool_maelstrom") } } }, { "GurgleRoyal", { { TEXT("whirlpool_royal") } } }, { "GurgleOut", { { TEXT("whirlpool_knocked") } } },
+ 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
+ 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
+ 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
+@@ -119,7 +123,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
+ 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
+ 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
+ 	if (Event == "PinballFire") BumperStep = 0;
+-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f } }; // the music steps back this long
++	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f } }; // the music steps back this long
+ 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerAct.cpp b/Game/Source/WipeoutBuggy/TowerAct.cpp
+index f06a522..d7ab13e 100644
+--- a/Game/Source/WipeoutBuggy/TowerAct.cpp
++++ b/Game/Source/WipeoutBuggy/TowerAct.cpp
+@@ -4,10 +4,12 @@
+ #include "TowerActor.h"
+ 
+ TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower);
++TSharedPtr<FTowerAct> MakeGurgle(ATowerActor& Tower);
+ 
+ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ {
+ 	if (Tower.Info->Name == "RampTower") return MakeKicker(Tower);
++	if (Tower.Info->Name == "Whirlpool") return MakeGurgle(Tower);
+ 	return nullptr;
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerLooks.inl b/Game/Source/WipeoutBuggy/TowerLooks.inl
+index a0019b0..5840b3b 100644
+--- a/Game/Source/WipeoutBuggy/TowerLooks.inl
++++ b/Game/Source/WipeoutBuggy/TowerLooks.inl
+@@ -5,3 +5,4 @@
+ 	{ TEXT("GiantFan"), TEXT("gusto"), TEXT("03"), TEXT("Blows flyers down, lifts your car"), { TEXT("Wind"), TEXT("Car help"), TEXT("Reach") }, { 3, 2, 3 }, { { TEXT("Blow them away"), 0x1D3349, { { 3, 2, 5 }, { 5, 2, 5 }, { 6, 2, 6 }, { 8, 2, 7 }, { 9, 2, 8 }, { 10, 3, 10 } } }, { TEXT("Help car and towers"), 0x0C8784, { { 3, 4, 3 }, { 3, 6, 3 }, { 5, 6, 5 }, { 5, 8, 5 }, { 6, 8, 7 }, { 6, 10, 8 } } } } },
+ 	{ TEXT("LightningTower"), TEXT("livewire"), TEXT("04"), TEXT("Zaps groups, loves wet surfers"), { TEXT("Damage"), TEXT("Speed"), TEXT("Targets") }, { 3, 3, 2 }, { { TEXT("Hit groups"), 0x6656D6, { { 5, 3, 2 }, { 5, 3, 5 }, { 6, 4, 7 }, { 7, 5, 8 }, { 8, 6, 9 }, { 10, 6, 10 } } }, { TEXT("Raw power"), 0xF24A22, { { 3, 5, 2 }, { 4, 5, 2 }, { 8, 4, 2 }, { 8, 6, 2 }, { 9, 7, 3 }, { 10, 9, 8 } } } } },
+ 	{ TEXT("RampTower"), TEXT("ramp"), TEXT("07"), TEXT("Her ramp makes you fly"), { TEXT("Damage"), TEXT("Jumps"), TEXT("Reach") }, { 2, 4, 4 }, { { TEXT("You're the weapon"), 0xE86A1C, { { 3, 6, 4 }, { 4, 7, 4 }, { 6, 7, 4 }, { 7, 8, 4 }, { 8, 9, 4 }, { 10, 10, 4 } } }, { TEXT("She's the weapon"), 0x3C9A3A, { { 2, 4, 5 }, { 4, 4, 5 }, { 6, 4, 6 }, { 7, 4, 7 }, { 8, 4, 7 }, { 10, 4, 10 } } } } },
++	{ TEXT("Whirlpool"), TEXT("whirlpool"), TEXT("06"), TEXT("Pulls surfers together"), { TEXT("Pull"), TEXT("Damage"), TEXT("Reach") }, { 3, 1, 3 }, { { TEXT("Big whirlpools"), 0x2B86DC, { { 5, 2, 3 }, { 6, 3, 3 }, { 8, 3, 3 }, { 8, 4, 3 }, { 9, 5, 3 }, { 10, 8, 4 } } }, { TEXT("Down the drain"), 0x6656D6, { { 3, 3, 3 }, { 3, 3, 3 }, { 4, 6, 3 }, { 4, 8, 4 }, { 4, 9, 4 }, { 4, 10, 4 } } } } },
+diff --git a/Game/Tools/Import-Art.ps1 b/Game/Tools/Import-Art.ps1
+index 77fd58e..2b43f4c 100644
+--- a/Game/Tools/Import-Art.ps1
++++ b/Game/Tools/Import-Art.ps1
+@@ -63,7 +63,7 @@ if ($Only -in 'all', 'round') {
+   # One after the other: these files carry large textures and the PC has 16 GB.
+   $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'
+     'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'
+-    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; tank = 'water-tank\water-tank.blend'
++    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; tank = 'water-tank\water-tank.blend'
+     weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend'; snowman = 'freezer\freezer.blend' }
+   foreach ($kind in $pieces.Keys) {
+     Write-Host "Exporting $kind from Blender..."
+diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
+index 1261041..f300ff5 100644
+--- a/Game/Tools/build_round.py
++++ b/Game/Tools/build_round.py
+@@ -195,7 +195,7 @@ def make_crowd():
+     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
+ 
+ 
+-TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower'}  # and the folder in the art, if it comes with moves
++TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower'}  # and the folder in the art, if it comes with moves
+ 
+ 
+ def tower_mesh(src, dest, p, mats):
+@@ -242,9 +242,9 @@ def make_moves():
+         m = json.load(open(os.path.join(ART, folder, 'moves.json'), encoding='utf8')); moves = {}
+         if 'clips' in m:
+             for n, c in m['clips'].items():
+-                parts = {p: dict(loc=[place(v) for v in k['loc']], rot=[turn(*v) for v in k['rot']], **({'size': [[1, 1, round(v, 4)] for v in k['stretch_z']]} if 'stretch_z' in k else {})) for p, k in c['parts'].items()}
++                parts = {p: dict(loc=[place(v) for v in k['loc']], rot=[turn(*v) for v in k['rot']], **({'size': [[1, 1, round(v, 4)] for v in k['stretch_z']]} if 'stretch_z' in k else {'size': k['size']} if 'size' in k else {})) for p, k in c['parts'].items()}
+                 moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=n == 'KnockedOut', parts=parts, show=c.get('show', {}), hide=c.get('hide', {}), tilt=c.get('tilt', []))
+-            done[tower] = dict(fps=m['fps'], moves=moves, support=[[x * 100, -y * 100] for x, y in m['support']], ball=m['ball_radius'] * 100)
++            done[tower] = dict(fps=m['fps'], moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
+         else:
+             fps = 30
+             for n, c in m['moves'].items():
+@@ -322,7 +322,7 @@ def make_sounds():
+     dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); rows = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
+     # Only what the game plays: every sound named in the code, in all its versions.
+     used = set(); code = os.path.join(ROOT, 'Source', 'WipeoutBuggy')
+-    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
++    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp', 'GurgleAct.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
+     files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
+     todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
+     import_files(todo, dest)
+diff --git a/Game/Tools/export_round.py b/Game/Tools/export_round.py
+index bb68b5e..aeb3aa8 100644
+--- a/Game/Tools/export_round.py
++++ b/Game/Tools/export_round.py
+@@ -115,7 +115,7 @@ def when():
+         t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['parts']}
+         for mix, on in t['visible'].items():
+             for n in on: out[n].append(mix.replace(',', ''))
+-    if name == 'Decoy': out = json.load(open(table, encoding='utf8'))['when']
++    if name in ('Decoy', 'Whirlpool'): out = json.load(open(table, encoding='utf8'))['when']
+     return out
+ 
+ 
+@@ -144,7 +144,7 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
+ if kind.startswith('tower:') or kind == 'tank':
+     ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
+     todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X']; done = set()
+-    lods = lighter() if name in ('RampTower', 'Decoy') else {}
++    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool') else {}
+     if lods:
+         # Shapes to bump into. Blocks are written as points, the ramp as a mesh.
+         solid = [o for o in todo if o.get('collision')]; todo = [o for o in todo if o.name in shows]
+diff --git a/data/README.md b/data/README.md
+index 6ad2ead..8fb2506 100644
+--- a/data/README.md
++++ b/data/README.md
+@@ -382,7 +382,8 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
+ | `RocketEvery`, `…Radius`, `…Damage`, `RocketRamSkip` | It lands on the biggest crowd on the map. Every ram saves this many seconds |
+ | `PoolCount`, `…Radius`, `…Seconds`, `…Dps` | Whirlpools. They pull surfers and kites to the middle and hold them. Heavy ones are only slowed |
+ | `HoldsBig`, `DizzySeconds` | Carriers and breakers are held too. Afterward surfers walk the wrong way |
+-| `StirDamage`, `StirRadius` | Extra damage and size while you drift within 20 m |
++| `StirDamage`, `StirRadius`, `StirReach` | Extra damage and size while you drift, and how close you have to be |
++| `BigSlow` | How much slower the big ones get who are too heavy to be held |
+ | `FlushBelow` | Surfers in a whirlpool below this share of their health are gone at once. Not bosses |
+ | `GeyserDamage`, `GeyserRadius` | The blast where someone was flushed |
+ | `GulpEvery`, `GulpDamage` | Hits the strongest surfer in reach |
+diff --git a/data/tower_stats.csv b/data/tower_stats.csv
+index 95b9700..80bba15 100644
+--- a/data/tower_stats.csv
++++ b/data/tower_stats.csv
+@@ -225,23 +225,33 @@ Whirlpool_Base_0_Range,Whirlpool,Base,0,Range,Set,36
+ Whirlpool_Base_0_PoolCount,Whirlpool,Base,0,PoolCount,Set,1
+ Whirlpool_Base_0_PoolRadius,Whirlpool,Base,0,PoolRadius,Set,5
+ Whirlpool_Base_0_PoolSeconds,Whirlpool,Base,0,PoolSeconds,Set,3
++Whirlpool_Base_0_BigSlow,Whirlpool,Base,0,BigSlow,Set,0.4
+ Whirlpool_Base_0_PoolDps,Whirlpool,Base,0,PoolDps,Set,21
+ Whirlpool_SpinCycle_1_PoolRadius,Whirlpool,SpinCycle,1,PoolRadius,Set,6.5
+ Whirlpool_SpinCycle_1_PoolDps,Whirlpool,SpinCycle,1,PoolDps,Add,10
++Whirlpool_SpinCycle_1_WornDamageTaken,Whirlpool,SpinCycle,1,WornDamageTaken,Set,1.25
++Whirlpool_SpinCycle_1_WornSeconds,Whirlpool,SpinCycle,1,WornSeconds,Set,4
++Whirlpool_SpinCycle_2_StirReach,Whirlpool,SpinCycle,2,StirReach,Set,20
+ Whirlpool_SpinCycle_2_StirDamage,Whirlpool,SpinCycle,2,StirDamage,Set,1
+ Whirlpool_SpinCycle_2_StirRadius,Whirlpool,SpinCycle,2,StirRadius,Set,1.3
+ Whirlpool_SpinCycle_2_PoolDps,Whirlpool,SpinCycle,2,PoolDps,Add,18
+ Whirlpool_SpinCycle_3_PoolCount,Whirlpool,SpinCycle,3,PoolCount,Set,2
+ Whirlpool_SpinCycle_3_PoolDps,Whirlpool,SpinCycle,3,PoolDps,Multiply,2.8
+ Whirlpool_SpinCycle_4_DizzySeconds,Whirlpool,SpinCycle,4,DizzySeconds,Set,3
++Whirlpool_SpinCycle_4_DizzyDamage,Whirlpool,SpinCycle,4,DizzyDamage,Set,120
+ Whirlpool_SpinCycle_4_PoolDps,Whirlpool,SpinCycle,4,PoolDps,Multiply,2.5
+ Whirlpool_SpinCycle_5_HoldsBig,Whirlpool,SpinCycle,5,HoldsBig,Set,1
++Whirlpool_SpinCycle_5_WashesArmor,Whirlpool,SpinCycle,5,WashesArmor,Set,1
++Whirlpool_SpinCycle_5_WornDamageTaken,Whirlpool,SpinCycle,5,WornDamageTaken,Set,1.5
+ Whirlpool_SpinCycle_5_PoolRadius,Whirlpool,SpinCycle,5,PoolRadius,Set,8.5
++Whirlpool_SpinCycle_5_DizzyDamage,Whirlpool,SpinCycle,5,DizzyDamage,Multiply,2
+ Whirlpool_SpinCycle_5_PoolDps,Whirlpool,SpinCycle,5,PoolDps,Multiply,2.1
+ Whirlpool_SpinCycle_6_MaelstromEvery,Whirlpool,SpinCycle,6,MaelstromEvery,Set,16
+ Whirlpool_SpinCycle_6_MaelstromSeconds,Whirlpool,SpinCycle,6,MaelstromSeconds,Set,6
+ Whirlpool_SpinCycle_6_MaelstromRadius,Whirlpool,SpinCycle,6,MaelstromRadius,Set,18
+ Whirlpool_SpinCycle_6_MaelstromDps,Whirlpool,SpinCycle,6,MaelstromDps,Set,560
++Whirlpool_SpinCycle_6_MaelstromDamageTaken,Whirlpool,SpinCycle,6,MaelstromDamageTaken,Set,2
++Whirlpool_SpinCycle_6_DizzyDamage,Whirlpool,SpinCycle,6,DizzyDamage,Multiply,2
+ Whirlpool_SpinCycle_6_PoolDps,Whirlpool,SpinCycle,6,PoolDps,Multiply,1.4
+ Whirlpool_Plughole_1_PoolDps,Whirlpool,Plughole,1,PoolDps,Multiply,1.6
+ Whirlpool_Plughole_2_WetSeconds,Whirlpool,Plughole,2,WetSeconds,Set,7
+diff --git a/data/tower_upgrades.csv b/data/tower_upgrades.csv
+index 1a20741..a9b328f 100644
+--- a/data/tower_upgrades.csv
++++ b/data/tower_upgrades.csv
+@@ -59,12 +59,12 @@ Decoy_Stuntman_3,Decoy,Stuntman,3,Wobble man,220,Topples onto the crowd and boun
+ Decoy_Stuntman_4,Decoy,Stuntman,4,Ten-ton bottom,400,Swings both ways and flattens more
+ Decoy_Stuntman_5,Decoy,Stuntman,5,Firework shorts,650,Every landing sets off fireworks and burns
+ Decoy_Stuntman_6,Decoy,Stuntman,6,Blockbuster,1000,Rockets into the sky and lands on the biggest crowd on the map. Ramming it makes that happen sooner
+-Whirlpool_SpinCycle_1,Whirlpool,SpinCycle,1,Wider bowl,60,Bigger whirlpools
++Whirlpool_SpinCycle_1,Whirlpool,SpinCycle,1,Wider bowl,60,Bigger whirlpools and whoever comes out takes more damage from everything
+ Whirlpool_SpinCycle_2,Whirlpool,SpinCycle,2,Stir it up,110,Drift next to a whirlpool and it spins faster and wider
+ Whirlpool_SpinCycle_3,Whirlpool,SpinCycle,3,Double flush,220,Two whirlpools at once
+-Whirlpool_SpinCycle_4,Whirlpool,SpinCycle,4,Dizzy,400,Surfers come out dizzy and stagger back the way they came
+-Whirlpool_SpinCycle_5,Whirlpool,SpinCycle,5,Heavy duty,650,Crowd carriers and tower breakers get stuck too
+-Whirlpool_SpinCycle_6,Whirlpool,SpinCycle,6,Maelstrom,1000,A giant whirlpool swallows the whole road
++Whirlpool_SpinCycle_4,Whirlpool,SpinCycle,4,Dizzy,400,Dizzy surfers swing their boards around and hit each other
++Whirlpool_SpinCycle_5,Whirlpool,SpinCycle,5,Heavy duty,650,The big ones get stuck too and their armor gets washed off
++Whirlpool_SpinCycle_6,Whirlpool,SpinCycle,6,Maelstrom,1000,Swallows a whole road and everything hurts twice as much in there
+ Whirlpool_Plughole_1,Whirlpool,Plughole,1,Strong pull,60,Hurts more
+ Whirlpool_Plughole_2,Whirlpool,Plughole,2,Soaked,110,Everyone comes out soaking wet
+ Whirlpool_Plughole_3,Whirlpool,Plughole,3,Plughole,220,Surfers who are nearly beaten go straight down the drain
+diff --git a/data/towers.csv b/data/towers.csv
+index 3312d65..2379ba2 100644
+--- a/data/towers.csv
++++ b/data/towers.csv
+@@ -4,7 +4,7 @@ Freezer,Freezer,60,100,1,Blizzard,IceBeam,Slows crowds and freezes the one in fr
+ GiantFan,Giant fan,60,100,1,Hurricane,Tailwind,Blows flyers down and gives your car extra air,True
+ LightningTower,Lightning tower,70,90,1,Storm,Overcharge,Zaps groups and hits wet surfers harder,True
+ Decoy,Decoy,60,420,1,Superstar,Stuntman,Pretends to be the water tank so surfers waste their time on it,False
+-Whirlpool,Whirlpool,65,100,1,SpinCycle,Plughole,Opens a whirlpool in the road that pulls surfers together and holds them,False
++Whirlpool,Whirlpool,65,100,1,SpinCycle,Plughole,Opens a whirlpool in the road that pulls surfers together and holds them,True
+ RampTower,Ramp tower,65,110,1,StuntShow,Kickboxer,Shoots at surfers and your car can launch off it,True
+ Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,False
+ LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,False
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 5fd60cc..0148ea1 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -104,6 +104,7 @@ Blue lines differ from the default.
+ | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
+ | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave |
+ | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
++| Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how often he burps |
+ | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

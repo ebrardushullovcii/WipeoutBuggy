@@ -7,6 +7,7 @@
 #include "Profile.h"
 #include "LootField.h"
 #include "LootScreen.h"
+#include "MaxAct.h"
 #include "Misc/PackageName.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -149,8 +150,9 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 			}
 		}
 		else if (bGhostFree && Chosen.IsValid()) { if (Ghost.IsValid()) Ghost->Destroy(); Ghost = nullptr; GhostType = NAME_None; bGhostFree = false; }
-		if (Ghost.IsValid()) { Ghost->Animate(Dt, true); Round->Fx()->Disc(Ghost->GetActorLocation(), Ghost->Range(), Mustard, .22f); }
-		if (Chosen.IsValid()) Round->Fx()->Disc(Chosen->GetActorLocation(), Chosen->Range(), Mustard, .16f);
+		if (Ghost.IsValid()) { Ghost->Animate(Dt, true); Round->Fx()->Disc(Ghost->GetActorLocation(), FMax::Reach(*Ghost), Mustard, .22f); }
+		if (Chosen.IsValid()) Round->Fx()->Disc(Chosen->GetActorLocation(), FMax::Reach(*Chosen), Mustard, .16f);
+		FMax::Preview(*Round, Ghost.Get(), Chosen.Get(), Dt);
 		const float Turn = -FMath::DegreesToRadians(20.f);
 		const FVector2f Go = PanBy * Dt * Zoom * 0.62f;
 		if (!PanBy.IsZero()) bFollow = false;
@@ -932,6 +934,17 @@ void SRoundScreens::Reach(const FPainter& P) const
 void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, bool bAllowed) const
 {
 	const FRoadMap& M = Round->Map();
+	const auto Label = [&](const FString& S, bool bGood)
+	{
+		FVector2f Mid;
+		if (!bAllowed || !Project(Where + FVector(0, 0, 60), Mid)) return;
+		const float SW = Measure(S, Font(EFont::Bold, 27)).X;
+		const FVector2f At(FMath::Clamp(Mid.X - SW * .5f - 26, 20.f, W - SW - 72), FMath::Clamp(Mid.Y + 48, 220.f, H - 400));
+		P.Plate(bGood ? EPlate::Navy : EPlate::Red, At, { SW + 52, 58 });
+		P.Text(S, At + FVector2f(26, 11), EFont::Bold, 27);
+	};
+	// He reaches towers, not roads.
+	if (const FString S = FMax::Promise(*Round, Where, Kind); !S.IsEmpty()) { Label(S, FMax::Worth(*Round, Where, Kind) > 0.f); return; }
 	const FDataRow* Row = FGameData::Get().Table("tower_stats").Find(FName(*(Kind.ToString() + TEXT("_Base_0_Range"))));
 	if (!Row) return;
 	const float Far = Row->Num("Value") * 100.f;
@@ -973,14 +986,10 @@ void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, b
 		Flush();
 	}
 	const FTowerInfo* I = FGameData::Get().Tower(Kind);
-	FVector2f Mid;
-	if (!bAllowed || !I || !Project(Where + FVector(0, 0, 60), Mid)) return;
+	if (!I) return;
 	const FString S = Free ? FString::Printf(TEXT("%s sees %d of %d surfers"), *I->DisplayName, Seen, People.Num()) : Metres && Later ? FString::Printf(TEXT("%s: %d m of road, %d m more later"), *I->DisplayName, Metres, Later) : Metres ? FString::Printf(TEXT("%s: %d m of road"), *I->DisplayName, Metres)
 		: Later ? FString::Printf(TEXT("%s: no road yet, %d m later"), *I->DisplayName, Later) : FString::Printf(TEXT("%s reaches no road from here"), *I->DisplayName);
-	const float SW = Measure(S, Font(EFont::Bold, 27)).X;
-	const FVector2f At(FMath::Clamp(Mid.X - SW * .5f - 26, 20.f, W - SW - 72), FMath::Clamp(Mid.Y + 48, 220.f, H - 400));
-	P.Plate((Free ? Seen : Metres + Later) ? EPlate::Navy : EPlate::Red, At, { SW + 52, 58 });
-	P.Text(S, At + FVector2f(26, 11), EFont::Bold, 27);
+	Label(S, (Free ? Seen : Metres + Later) > 0);
 }
 
 void SRoundScreens::Cards(FPainter& P)
