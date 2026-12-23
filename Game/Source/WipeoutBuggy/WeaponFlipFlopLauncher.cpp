@@ -42,7 +42,7 @@ public:
 	static inline FTrickNumber ClapEvery = FTrickNumber(TEXT("ClapEvery"), 4.f); // s
 	static inline FTrickNumber ClapReach = FTrickNumber(TEXT("ClapReach"), 2.6f); // m
 	static inline FTrickNumber ClapHit = FTrickNumber(TEXT("ClapHit"), 2.5f); // damage, as a share of one slap
-	static inline FTrickNumber ClapSize = FTrickNumber(TEXT("ClapSize"), 1.f);
+	static inline FTrickNumber ClapSize = FTrickNumber(TEXT("ClapSize"), 0.8f);
 
 	virtual TArray<FName> Pieces() const override { return { "Shoe_Box", "Centipede", "Mates_Box", "Mates_Centipede", "FlipFlop_1", "FlipFlop_2", "FlipFlop_3", "FlipFlop_4", "Slap_Star", "Sole_Mates" }; }
 	virtual void Clear() override { Forget(); Flops.Reset(); Pairs.Reset(); Shown.Reset(); NextPair = 0; }
@@ -85,7 +85,7 @@ public:
 		{
 			if (!F.bOut || ++Seen > FlopsSeen) continue;
 			// It turns over and over in the way it flies.
-			const float Size = 1.55f * Grown(F.W, 0.6f) * (F.bLeaves ? FMath::Max(1.f - F.T / LeaveFor, 0.05f) : 1.f);
+			const float Size = 1.4f * Grown(F.W, 0.6f) * (F.bLeaves ? FMath::Max(1.f - F.T / LeaveFor, 0.05f) : 1.f);
 			const FQuat Turn = FPropArt::Facing(YawAlong(F.To - F.From)) * FQuat(FVector::ForwardVector, -FMath::DegreesToRadians(F.Spin));
 			Put(Colors[F.Color], FTransform(Turn, Place(F), FVector(Size)), NAME_None, 0.f, &F.Memo);
 		}
@@ -193,7 +193,7 @@ private:
 		if (Shown.Num() < StarsSeen)
 		{
 			Shown.Add(T);
-			Show("Slap_Star", "Slap_Hit", FTransform(FRotator(0, Dice().FRandRange(0.f, 360.f), 0), At + Skyward(25), FVector(Grown(W, 0.6f))), ClipSeconds("Slap_Star", "Slap_Hit"), 0.05f);
+			Show("Slap_Star", "Slap_Hit", FTransform(FRotator(0, Dice().FRandRange(0.f, 360.f), 0), At + Skyward(25), FVector(0.75f * Grown(W, 0.6f))), ClipSeconds("Slap_Star", "Slap_Hit"), 0.05f);
 			Say("flop_slap", At, 1.f, Pitch);
 		}
 		if (FSurfer* S = Who(Id))

@@ -8,10 +8,10 @@ def gun(M):
  put(piece(W['Squirt_Water'],'Water_Level',9),t@T((0,.075,.265)));put(piece(W['Squirt_Fish'],'Fish_Fire',5),t@T((0,.075,.265+.281*.75),s=.96))
 car(at,yaw(-d),(1.0,1.35,1.30),gun);cam=on(p+d*6.6+n*3.0,3.7);LINE=[]
 for q,L in ROWS:
- q=on(q,1.0);D_=(q-NOZ).normalized();k=(q-NOZ).length;put(piece(W['Water_Jet'],'Jet_Run',3),toward(D_,NOZ,(1.15,L/10,1.15)));LINE.append((NOZ,D_,L))
+ q=on(q,1.0);D_=(q-NOZ).normalized();k=(q-NOZ).length;put(piece(W['Water_Jet'],'Jet_Run',3),toward(D_,NOZ,(1.3,L/10,1.3)));LINE.append((NOZ,D_,L))
  for i,x in enumerate((0,1.7,3.6,5.6,7.9)):
   if k+x>L:break
-  c=NOZ+D_*(k+x);stand(c,(('Surfer_Blasted',1),('Surfer_Swatted',1),('Surfer_Blasted',4),('Surfer_Shiver',5),('Surfer_Swatted',5))[i],look=at);g=on(c,1.0);g.z=max(c.z,g.z-.25);put(piece(W['Jet_Splash'],'Splash_Loop',3+2*i),toward(-D_,g-D_*.28,1.25))
+  c=NOZ+D_*(k+x);stand(c,(('Surfer_Blasted',1),('Surfer_Swatted',1),('Surfer_Blasted',4),('Surfer_Shiver',5),('Surfer_Swatted',5))[i],look=at);g=on(c,1.0);g.z=max(c.z,g.z-.25);put(piece(W['Jet_Splash'],'Splash_Loop',3+2*i),toward(-D_,g-D_*.28,.85))
 def clear(q):
  for o,D_,L in LINE:
   h=V((D_.x,D_.y,0)).normalized();w=(q-o);w.z=0;a=w.dot(h)

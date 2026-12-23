@@ -39,7 +39,7 @@ public:
 	static inline FTrickNumber TubSeats = FTrickNumber(TEXT("TubSeats"), 9.f);
 	static inline FTrickNumber TubReach = FTrickNumber(TEXT("TubReach"), 5.f); // m, for seats and for the burst
 	static inline FTrickNumber TubBurst = FTrickNumber(TEXT("TubBurst"), 6.f); // damage, as a share of one kernel
-	static inline FTrickNumber TubSize = FTrickNumber(TEXT("TubSize"), 1.f);
+	static inline FTrickNumber TubSize = FTrickNumber(TEXT("TubSize"), 0.85f);
 
 	virtual TArray<FName> Pieces() const override { return { "Popcorn_Cart", "Popcorn_Cob", "Movie_Cart", "Movie_Cob", "Kernel", "Pop_Burst", "Movie_Tub" }; }
 	virtual void Clear() override { Forget(); Kernels.Reset(); Tubs.Reset(); Shown.Reset(); NextTub = NextCrunch = 0; }
@@ -73,7 +73,7 @@ public:
 		{
 			if (!K.bOut || ++Seen > KernelsSeen) continue;
 			const FVector D = K.To - K.From;
-			Put("Kernel", FTransform(Along(D), Place(K), FVector(1.6f * Grown(K.W, 0.65f))), "Kernel_Fly", Round01(K.T, ClipSeconds("Kernel", "Kernel_Fly")), &K.Memo);
+			Put("Kernel", FTransform(Along(D), Place(K), FVector(1.35f * Grown(K.W, 0.65f))), "Kernel_Fly", Round01(K.T, ClipSeconds("Kernel", "Kernel_Fly")), &K.Memo);
 		}
 		for (FTub& B : Tubs) DrawTub(B);
 		if (!PartShown()) return;
@@ -156,7 +156,7 @@ private:
 		{
 			// Its popcorn flies about as far as it hurts.
 			Shown.Add(T);
-			Show("Pop_Burst", "Pop_Burst", FTransform(FRotator(0, Dice().FRandRange(0.f, 360.f), 0), At, FVector(W.Radius / 100.f * FMath::Lerp(0.75f, 1.f, FMath::Min(W.Look, 1.f)))), ClipSeconds("Pop_Burst", "Pop_Burst"), 0.05f);
+			Show("Pop_Burst", "Pop_Burst", FTransform(FRotator(0, Dice().FRandRange(0.f, 360.f), 0), At, FVector(W.Radius / 100.f * 0.62f)), ClipSeconds("Pop_Burst", "Pop_Burst"), 0.05f);
 			Say("popcorn_pop", At, 1.f, Dice().FRandRange(0.92f, 1.1f));
 		}
 		TArray<int32> Hit;
@@ -177,7 +177,7 @@ private:
 	void DropTub(const FShot& W)
 	{
 		const TArray<FSurfer*> List = Near(CarAt(), W.Reach, W);
-		const FSurfer* S = Choose(List, 14, [this](const FSurfer& O) { return float(Around(O.Flat(), 500.f)) - (Crowd().InAir(O) ? 100.f : 0.f); });
+		const FSurfer* S = Choose(List, 14, [this](const FSurfer& O) { return float(Around(O.Flat(), 500.f)) * (OnTheRoad(O.Pos) ? 0.4f : 1.f) - (Crowd().InAir(O) ? 100.f : 0.f); });
 		if ((!S || Crowd().InAir(*S)) && !Always()) return;
 		FTub B;
 		B.W = W;

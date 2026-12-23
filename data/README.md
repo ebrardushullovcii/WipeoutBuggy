@@ -321,11 +321,11 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 
 **"Leads to" on the loot screen.** Look up the offered weapon or effect in `Weapon1`, `Weapon2`, `EffectNeeded` and `Effect2` of `super_weapons`. Only show rows that are `Ready`, or players will chase something they can't get.
 
-**Mini evolutions.** A weapon at `WeaponMaxLevel` learns a new trick as soon as an effect that opens one of its merges has `EvolutionEffectLevel`. That effect isn't in `weapon_evolutions`, so the tables can't disagree: it's always `EffectNeeded` or `Effect2` of a merge with that weapon. `DamageShare` multiplies the damage of the last level. With `Ready` at `False` the weapon doesn't change, but it still counts as evolved for merging.
+**Mini evolutions.** A weapon at `WeaponMaxLevel` learns a new trick as soon as an effect that opens one of its merges has `EvolutionEffectLevel`. That effect isn't in `weapon_evolutions`, so the tables can't disagree: it's always `EffectNeeded` or `Effect2` of a merge with that weapon. Only a weapon without any merge names its effect there, in `Effect`. For all others it's `None`. `DamageShare` multiplies the damage of the last level. With `Ready` at `False` the weapon doesn't change, but it still counts as evolved for merging.
 
 **Merging.** Both weapons evolved, plus the effect at `EffectLevelNeeded`. It never happens by itself: `MergeWaitSeconds` after the second one evolved, the next chest asks, and whoever says no is asked again by the one after that. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
 
-**`Pattern`** says how a weapon works, so 41 weapons need only 10 pieces of code:
+**`Pattern`** says how a weapon works, so 44 weapons need only 13 pieces of code:
 
 | Pattern | What happens every `Interval` seconds |
 |---|---|
@@ -338,6 +338,9 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 | `Storm` | Starts `Count` storms of size `Radius` that chase crowds at 6 m/s |
 | `Blast` | Hits everyone within `Radius` of the car. `Count` above 1 also hits nearby crowds. Damage grows with air time: × seconds in the air ÷ 1.1 |
 | `Link` | Hits everyone within `Radius` of the lines between the car and its `Count` nearest towers within `Reach`. `Bounces` 1 also links each tower to its closest neighbor |
+| `Spray` | One shot at the closest surfer and `Count` - 1 at others inside `ArcDegrees` around him. Each hits everyone within `Radius` |
+| `Jet` | Hits everyone in a line of length `Reach` and half-width `Radius` through the closest surfer. A second jet goes for the closest one outside the first |
+| `Chain` | `Count` shots at the closest surfers. Each jumps `Bounces` times to the closest one it hasn't hit yet, at most `Radius` away |
 | `Ghost` | `Count` ghosts drive where the car was, each `Seconds` behind the last, and hit everyone within `Radius` |
 
 **`Trigger`** says when a weapon works:
@@ -373,6 +376,10 @@ The simulation works out hits right away, so it never waits for a ball or tornad
 | Disco ball | 1 | 8 | 1 |
 | Harpoon chain | 4 | 14 | 8 |
 | Giant octopus, arms | 4 | 7 | 8 |
+| Popcorn cannon, kernels | 8 | 45 | 30 |
+| Popcorn cannon, pops | 8 | 45 | 14 |
+| Squirt gun, jets | 2 | 5 | 5 |
+| Flip-flop launcher | 8 | 35 | 14 |
 | Pinball | 25 | 176 | 8 |
 | Tsunami, rings | 2 | 16 | 3 |
 | Sharknado | 6 | 36 | 8 |

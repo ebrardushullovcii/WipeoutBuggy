@@ -139,6 +139,16 @@ Many tricks carry, tie up or lead surfers. Without a limit, that could stop a wh
 | **Inflatable flamingo:** Gulp | Pecks one surfer at a time | **It swallows them.** You see them squeak down the neck. When it's full, it burps them out over the crowd | A flamingo stretched into the shape of its lunch | Model: a neck and belly that bulge |
 | **Saw wheels:** Loose Screws | Straight blades beside the car | **The saw fish let go.** Every few seconds they roll off in four directions, turn around and clip back on | Each fish has bent its saw into a full circle and rolls along as a huge blade, very dizzy | Part: round blade |
 
+### The three steady weapons
+
+Made by agents, not seen by the owner yet. They have no merge, so the effect comes from `Effect` in `weapon_evolutions`.
+
+| Weapon | Effect | Normally | The new trick | What you see |
+|---|---|---|---|---|
+| **Popcorn cannon:** Movie Night | Chain reaction | Kernels pop on whoever is closest | **A giant tub lands in the crowd.** Up to nine surfers sit down and eat. After 4 seconds the whole tub pops | A tub with eyes, taller than any surfer, and a circle of surfers who chew |
+| **Squirt gun:** Fire Drill | Grudge | A jet goes through everybody in a row | **The hose gets away.** When it gets crowded around the car, the jet swings around once and knocks everybody over | The goldfish wears a fire chief's helmet |
+| **Flip-flop launcher:** Sole Mates | Bounce | A flip-flop jumps from surfer to surfer | **The left one finds the right one.** Where a flip-flop ends its trip, a giant pair claps together | Two soles in love, taller than any surfer, and somebody in between |
+
 ### What they need
 
 | | How many | Which |

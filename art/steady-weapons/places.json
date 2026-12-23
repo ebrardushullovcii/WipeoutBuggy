@@ -1,7 +1,7 @@
 {
- "note": "These three stand wherever a part that needs at least as much room may stand, on every car. Game/Tools/extra_places.py turns this into places. first: the best ones to see from behind. move: how far to shift it on one car so its foot stands on the metal.",
+ "note": "These three stand wherever a part that needs at least as much room may stand, on every car. Game/Tools/extra_places.py turns this into places. first: where you see it from behind and it does not hide the road. move: how far to shift it on one car so its foot stands on the metal.",
  "parts": {
-  "CornCart": {"weapon": "Popcorn cannon", "like": "Octopus", "first": ["Roof", "Canopy", "Pallet", "Shelf above", "Tail rack", "Trunk", "Behind the left back wheel"],
+  "CornCart": {"weapon": "Popcorn cannon", "like": "Octopus", "first": ["Rear wing, middle", "Shelf above", "Tail rack", "Trunk", "Rear", "Behind", "Bed rail", "Left hip", "Left running board"],
    "move": {"buggy": {"Left rear fender": [-0.1, -0.15, 0], "Right rear fender": [0.1, -0.15, 0]}}},
   "FishStand": {"weapon": "Squirt gun", "like": "IroningBoard", "first": ["Left rear", "Bed rail, left", "Left corner", "Beside the tail, left", "Behind the left back wheel", "Rim crate, left"],
    "move": {"buggy": {"Left rear fender": [-0.16, -0.17, -0.04], "Right rear fender": [0.16, -0.11, -0.04]}}},

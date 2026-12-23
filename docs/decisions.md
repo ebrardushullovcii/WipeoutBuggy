@@ -59,7 +59,8 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Car weapons · 23 December 2026
 
-- 27 weapons and 15 effects. You carry 6 of each. They fire by themselves and only come from loot, where you pick 1 of 3.
+- 27 weapons and 15 effects, and three steady ones on the way, see the next line. You carry 6 of each. They fire by themselves and only come from loot, where you pick 1 of 3.
+- **New: three consistent weapons that shoot the closest target** (23 December, 21:19). One with bullets that spread over an area, one that goes through, and one that bounces from target to target. Which ones exactly was left to us, see [below](#decided-by-agents-not-confirmed-by-the-owner).
 - **New: every weapon gets a mini evolution.** It happens at the last level, and only with the right effect, the same one the weapon needs for merging. It adds something new to see and a new ability, not just more of the same.
 - **New: the mini evolutions are a go, as crazy as these two:** the beach ball becomes a giant sticky ball that rolls up surfers and then bursts, and the disco ball makes surfers follow the car in a conga line, so you can lead them past your towers. All 27 get made in that style. The owner hasn't seen the other 25 one by one and can still veto any of them. The full list is coming as `docs/weapon-evolutions.md`.
 - **New: merging two weapons is something crazy.** It's a huge jump, clearly above a mini evolution, and it changes the whole round, because it takes a lot to get there. It has special effects of its own. Every weapon keeps a way to merge.
@@ -177,6 +178,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Animals on the maps:** only a few at a time, always near the car. They startle and get away but never get hurt, slow anybody down or give XP. All in [animals.md](animals.md).
 - **The dam's finale:** every number and second of it, five garage points for each ring and passenger, that the rounds with fewer waves drain the lake at the same share of the round, that cars surf from 9 m/s on, and that the ending always wins on the king's last hit. All of it is in [finale-code.md](finale-code.md) and can be tried in F1.
 - **The storm tide and Redwater's flood:** when they come and go to the second, that surfers wade up to 0.9 m and swim in deeper water, that new surfers wait until the water is up, that chests and XP float, and that both come back every fifth wave in endless. All of it is in [moving-water.md](moving-water.md) and can be tried in F1.
+- **The three steady weapons:** that they are a popcorn cannon, a squirt gun and a flip-flop launcher, all their numbers and jokes, and their mini evolutions Movie Night, Fire Drill and Sole Mates. They have no merge yet, although every weapon should keep a way to merge. The suggestion is the popcorn cannon with the flip-flop launcher and the squirt gun with the fire trail. Until then, `Effect` in `weapon_evolutions` says which effect evolves them. All of it is in [the weapons' README](../art/steady-weapons/README.md) and can be tried in F1.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open

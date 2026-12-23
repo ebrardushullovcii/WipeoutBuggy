@@ -61,6 +61,13 @@ protected:
 	/** Where a shot starts: this point on the top, or a bit above the other place. */
 	FVector Muzzle(float Up, const FVector& OnTop) const { return FromCar() ? TopNow(Up).TransformPosition(OnTop) : CarAt() + Skyward(150); }
 	static float Round01(float Time, float Long) { return FMath::Fmod(FMath::Max(Time, 0.f), FMath::Max(Long, 0.05f)); }
+	/** Straight ahead of the car, where something big would hide the road. */
+	bool OnTheRoad(const FVector& At) const
+	{
+		const FVector D = At - CarAt(), Way = Ahead().GetSafeNormal2D();
+		const double Far = D | Way;
+		return Far > 0. && Far < 4000. && FMath::Abs(D.X * Way.Y - D.Y * Way.X) < 450.;
+	}
 	/** Projectiles and splashes are small at level 1, too, but never so small that nobody sees them. */
 	static float Grown(const FShot& W, float Small) { return FMath::Lerp(Small, 1.f, FMath::Clamp(W.Look, 0.f, 1.f)) * FMath::Max(W.Look, 1.f); }
 };

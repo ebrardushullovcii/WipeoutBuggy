@@ -181,7 +181,7 @@ PopcornCannon_TubStays,PopcornCannon,TubStays,4
 PopcornCannon_TubSeats,PopcornCannon,TubSeats,9
 PopcornCannon_TubReach,PopcornCannon,TubReach,5
 PopcornCannon_TubBurst,PopcornCannon,TubBurst,6
-PopcornCannon_TubSize,PopcornCannon,TubSize,1
+PopcornCannon_TubSize,PopcornCannon,TubSize,0.85
 SquirtGun_JetShare,SquirtGun,JetShare,0.88
 SquirtGun_HoseEvery,SquirtGun,HoseEvery,8
 SquirtGun_HoseReach,SquirtGun,HoseReach,11
@@ -193,4 +193,4 @@ FlipFlopLauncher_SlapShare,FlipFlopLauncher,SlapShare,0.88
 FlipFlopLauncher_ClapEvery,FlipFlopLauncher,ClapEvery,4
 FlipFlopLauncher_ClapReach,FlipFlopLauncher,ClapReach,2.6
 FlipFlopLauncher_ClapHit,FlipFlopLauncher,ClapHit,2.5
-FlipFlopLauncher_ClapSize,FlipFlopLauncher,ClapSize,1
+FlipFlopLauncher_ClapSize,FlipFlopLauncher,ClapSize,0.8

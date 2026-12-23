@@ -97,9 +97,9 @@ public:
 	{
 		const float Runs = Round01(Clock(), ClipSeconds("Water_Jet", "Jet_Run"));
 		int32 Seen = 0;
-		for (FJet& J : Jets) if (++Seen <= JetsSeen) DrawJet(J.From, J.To, J.Long, 0.6f + 1.5f * Set.Look, Runs, J.Memo);
-		if (Hose.T >= 0.f) DrawJet(Hose.From, Hose.To, 1.0e6f, 3.6f, Runs, Hose.Memo);
-		for (FWet& P : Wet) Put("Jet_Splash", FTransform(Along(CarAt() + Skyward(120) - P.At), P.At, FVector(1.15f * Grown(Set, 0.6f))), "Splash_Loop", Round01(Clock() + 0.07f * (P.Id % 7), ClipSeconds("Jet_Splash", "Splash_Loop")), &P.Memo);
+		for (FJet& J : Jets) if (++Seen <= JetsSeen) DrawJet(J.From, J.To, J.Long, 0.45f + 0.85f * Set.Look, Runs, J.Memo);
+		if (Hose.T >= 0.f) DrawJet(Hose.From, Hose.To, 1.0e6f, 2.4f, Runs, Hose.Memo);
+		for (FWet& P : Wet) Put("Jet_Splash", FTransform(Along(CarAt() + Skyward(120) - P.At), P.At, FVector(0.8f * Grown(Set, 0.6f))), "Splash_Loop", Round01(Clock() + 0.07f * (P.Id % 7), ClipSeconds("Jet_Splash", "Splash_Loop")), &P.Memo);
 		if (!PartShown()) return;
 
 		const bool bDrill = IsOn(), bOn = Shining() || Hose.T >= 0.f;
