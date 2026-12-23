@@ -144,6 +144,7 @@ PIECES.update({
 })
 # The surprises. The chest, what falls out of it and the sand stand on the same spot. The hats all bounce the same way.
 PIECES['runaway-chest'] = dict(RunawayChest={}, Spill=dict(shadow=0), Sand=dict(shadow=0))
+PIECES['dustin'] = dict(Dustin={})
 PIECES['tank-hats'] = {'Hat_' + n: dict(root=f'Hat_{n}_Rig') for n in ('SunHat', 'IceCreamCone', 'MoonCheese', 'CowboyHat', 'Cactus', 'SharkFin', 'HardHat', 'ShowerCap', 'Crown')}
 # The new cars' ghosts, in the same three patterns as the others
 for n, file in dict(Lawnmower='lawnmower', BumperCar='bumper-car', SwanBoat='swan-boat', StretchLimo='stretch-limo', Dragster='dragster').items():

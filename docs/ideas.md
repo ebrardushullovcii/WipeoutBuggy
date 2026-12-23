@@ -9,7 +9,7 @@ Ideas that came up but aren't in the [game plan](game-plan.md).
 - **Build time for big towers:** small towers are instant, huge ones take a while. Instant was picked for all towers.
 - **Secret merge recipes:** only certain tower pairs work, and you discover them by trying.
 - **Tricks that power up weapons:** huge tricks make weapons stronger for a few seconds.
-- **Early start bonus:** extra XP for starting the next wave quickly.
+- **Early start bonus:** extra XP for starting the next wave quickly. Fits even better since waves [come by themselves](nonstop-waves.md), because Enter only skips the last seconds.
 
 Small surprises during a wave, places for the coast, and hats for the water tank have [their own page](more-surprises.md). So do [the next five maps](next-maps.md).
 

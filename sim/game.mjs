@@ -3,7 +3,7 @@
 import { bounce, carWith, garage, groundMap, surface, tuning } from './car.mjs';
 import { RUN, busy, runsBack, carAndTowers, guarded, merge, rescue, runGuards, runMerged, runPools } from './more-towers.mjs';
 import { gap, swingAtCar } from './attacks.mjs'; import { ducksHitBack, fullest, grownBall, heaviest, pick, thickest } from './taste.mjs';
-import * as roam from './roam.mjs'; import { flyMelons, rollsBack, throwsMelons } from './specials.mjs';
+import * as dustin from './dustin.mjs'; import * as roam from './roam.mjs'; import { flyMelons, rollsBack, throwsMelons } from './specials.mjs';
 import { barSpeed, extras, favorite, guards, runExtras, surfOver, vip } from './car-extras.mjs';
 export const DT = 0.25;
 export const GUESS = {
@@ -74,7 +74,7 @@ export class Round {
     if (!loose.has(c.Damping)) loose.set(c.Damping, Math.max(0, bounce(TUNING, c) - SETTLED)); this.car.loose = loose.get(c.Damping);
     const key = c.SoftGroundSlowdown + ' ' + c.SoftGroundGrip; if (!surfaces.has(key)) surfaces.set(key, Object.fromEntries(['Dirt', 'Grass', 'Sand', 'Mud', 'Water'].map(k => [k, surface(TUNING, c, k)]))); this.surfaces = surfaces.get(key);
     this.car.hp = this.car.max; this.refreshCar();
-    this.beside = this.map.roads.map(() => []); roam.setup(this);
+    this.beside = this.map.roads.map(() => []); roam.setup(this); dustin.setup(this);
     for (const k of Object.keys(this)) if (k in Round.prototype) throw new Error(`Round.${k} is a function and a value`);
   }
   // ---------- car numbers ----------
@@ -116,7 +116,7 @@ export class Round {
     const l = rows.at(-1), n = wave - rows.length; return {hp: l.HealthMultiplier * this.R.EndlessHealthGrowth**n, dmg: l.DamageMultiplier * this.R.EndlessDamageGrowth**n, roads: l.RoadsOpen, chests: l.MapChests, count: this.R.EndlessCountGrowth**n, grow: this.R.EndlessHealthGrowth**n};
   }
   startWave(n) {
-    this.wave = n; this.snacks = 0; roam.newWave(this); const sc = this.scale(n), last = this.scaling.length;
+    this.wave = n; this.snacks = 0; roam.newWave(this); dustin.newWave(this); const sc = this.scale(n), last = this.scaling.length;
     let rows;
     if (n <= last) rows = this.d.waves.filter(w => w.Mode === this.mode && w.Wave === n);
     else { // endless: five waves in turns, and later both bosses together
@@ -422,8 +422,9 @@ export class Round {
   }
   swept(x0, y0, r) { const c = this.car, dx = c.x-x0, dy = c.y-y0, l = dx*dx + dy*dy || 1e-9, out = []; for (const e of this.enemies) { if (e.dead || e.hidden) continue; const f = Math.max(0, Math.min(1, ((e.x-x0)*dx + (e.y-y0)*dy)/l)), x = x0 + dx*f - e.x, y = y0 + dy*f - e.y; if (x*x + y*y < r*r) out.push(e); } return out; }
   pickUp() {
+    dustin.step(this);
     const c = this.car, r = c.s.PickupRadius**2, t = this.t; let n = 0;
-    for (const p of this.drops) { if (D2(p, c) < r) { if (p.snack) { c.hp = Math.min(c.max, c.hp + c.max*c.s.SnackHeal); this.stats.snacks = (this.stats.snacks ?? 0) + 1; continue; } this.xp += p.xp; this.stats.xpDrop += p.xp; this.stats.dropsTaken++; } else if (p.until > t) this.drops[n++] = p; else this.stats.xpLost += p.xp; } this.drops.length = n;
+    for (const p of this.drops) { if (D2(p, c) < r) { if (p.snack) { c.hp = Math.min(c.max, c.hp + c.max*c.s.SnackHeal); this.stats.snacks = (this.stats.snacks ?? 0) + 1; continue; } this.xp += p.xp; this.stats.xpDrop += p.xp; this.stats.dropsTaken++; } else if (p.until > t) this.drops[n++] = p; else { this.stats.xpLost += p.xp; dustin.faded(this, p.xp); } } this.drops.length = n;
     n = 0; for (const p of this.chests) { if (D2(p, c) < 25 && t >= c.busyUntil) { if (p.jump && this.rand() > (this.o.jumps ?? 0.45 + 0.5*this.skill())) { c.busyUntil = t + 4; this.chests[n++] = p; continue; } this.stats.chests++; this.brain.pickLoot(this); } else if (p.until > t) this.chests[n++] = p; } this.chests.length = n;
   }
   garage() { const c = this.car; if (this.t >= c.repairReady && dist(c, this.map.tank) < 6) { c.busyUntil = this.t + this.R.RepairSeconds * c.base.RepairTime; c.repairReady = c.busyUntil + this.R.RepairCooldown; c.hp = c.max; c.goal = null; this.stats.repairs++; } }
@@ -460,15 +461,17 @@ export class Round {
   crowned() { return this.map.info.EndBossEndsRound && !this.queue.some(q => this.d.enemy[q.type].Kind === 'Boss') && !this.enemies.some(e => e.boss); }
   play(extraWaves = 0) {
     const last = this.d.wave_scaling.filter(w => w.Mode === this.mode).length;
+    // Waves come by themselves, as in the game. The option nonstop has other numbers ({rest, left}), and false is the setting where the player starts each wave.
+    const nonstop = this.o.nonstop === false ? null : {rest: this.R.NonstopNextSeconds, left: this.R.NonstopShareLeft, ...this.o.nonstop};
     this.brain.between?.(this);
     for (let n = 1; n <= last + extraWaves; n++) {
       const t0 = this.t, tank0 = this.tank, xp0 = this.stats.xpKill + this.stats.xpDrop, car0 = this.stats.car, ram0 = this.stats.by.Ram ?? 0, tw0 = this.stats.tower, k0 = this.stats.kills, hits0 = this.stats.carHits, tb0 = {...this.stats.tankBy}, hb0 = {...this.stats.hurtBy}; this.stats.peak = 0; this.stats.most = {}; const earn0 = this.towers.map(t => [t, t.earned, t.a + t.b]);
       if (this.o.give?.wave === n) { for (const w of this.o.give.drop ?? []) delete this.car.weapons[w]; Object.assign(this.car.weapons, this.o.give.weapons); this.refreshCar(); }
-      this.startWave(n); const stop = this.o.nonstop, few = stop?.left && n !== last ? Math.floor(stop.left*this.queue.reduce((q, g) => q + g.k, 0)) : 0;
+      this.startWave(n); const stop = nonstop, few = stop?.left && n !== last ? Math.floor(stop.left*this.queue.reduce((q, g) => q + g.k, 0)) : 0;
       while (!this.over && !this.clear() && !(few && !this.queue.length && this.enemies.length <= few && !this.enemies.some(e => e.boss)) && !(n === last && this.crowned())) { this.step(); if (this.t - t0 > 400) { this.over = 'stuck'; } }
       this.stats.waves.push({n, sec: this.t - t0, tankLost: tank0 - Math.max(0, this.tank), xp: this.stats.xpKill + this.stats.xpDrop - xp0, car: this.stats.car - car0, ram: (this.stats.by.Ram ?? 0) - ram0, purse: this.xp, tankBy: grew(this.stats.tankBy, tb0), hurtBy: grew(this.stats.hurtBy, hb0), tower: this.stats.tower - tw0, kills: this.stats.kills - k0, peak: this.stats.peak, carHits: this.stats.carHits - hits0, towers: this.towers.length, top: Math.max(0, ...this.towers.map(t => Math.max(t.a, t.b))), tank: this.tank, hp: this.car.hp, earned: earn0.map(([t, e, u]) => [u, t.earned - e]), most: this.stats.most, pairs: this.pairs(), own: {...this.car.weapons}, supers: this.d.super_weapons.filter(s => this.car.weapons[s.Name]).length});
       if (this.over) break; if (n === last) { this.won = true; this.queue = []; this.enemies = []; }
-      for (let i = 0; i < (stop?.rest ?? this.o.rest ?? 25)/DT; i++) this.step(); // collects leftovers. When players start the next wave themselves, they repair the car and the towers first. With nonstop waves nobody waits for that
+      for (let i = 0; i < (stop?.rest ?? this.o.rest ?? 25)/DT; i++) this.step(); // collects leftovers. Whoever starts the waves by hand takes the time to repair the car and the towers first. With nonstop waves nobody gets that
       if (!stop && this.o.rest !== 0) { this.car.hp = this.car.max; for (const tw of this.towers) if (tw.ko) { tw.ko = false; tw.hp = this.d.tower[tw.type].Health; } }
       this.brain.between?.(this); if (this.over) break;
     }

@@ -37,7 +37,9 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New: the name stays Wipeout Buggy.** This is settled, so don't bring it up again.
 - Surfers attack a giant water tank. You drive a car with weapons and build towers. Silly wipeouts, no blood.
 - PC first and solo first. Phones and co-op are maybes for later.
-- About 15 waves and 20 minutes per map, on easy, medium or hard. You start each wave yourself.
+- About 15 waves and 20 minutes per map, on easy, medium or hard.
+- **New: waves come by themselves,** one after the other. You don't decide when, because this should be more active than a normal tower defense. Starting each wave yourself stays as a setting. How it works: [nonstop-waves.md](nonstop-waves.md).
+- **New: once in a while, something lies on the map that collects all the XP,** at a random place and not too often.
 - You lose when the tank or your car is destroyed. The only exception is the lifeguard tower's rescue, see [towers](#towers-and-items--23-december-2026).
 - **New: you can lose, and that's fine.** Preparing well is part of the skill.
 - The car matters, but playing mostly with the car, mostly with towers or with both should all work.
@@ -176,6 +178,8 @@ What's decided about the game, and what's still open. Read this before you chang
 - **What opens when:** a plan for the first 10 hours and a ranked list of ideas, such as new cars that arrive half upgraded and weapons that come in three groups, are only suggestions so far, in [progression.md](progression.md).
 - **Animals on the maps:** only a few at a time, always near the car. They startle and get away but never get hurt, slow anybody down or give XP. All in [animals.md](animals.md).
 - **The dam's finale:** every number and second of it, five garage points for each ring and passenger, that the rounds with fewer waves drain the lake at the same share of the round, that cars surf from 9 m/s on, and that the ending always wins on the king's last hit. All of it is in [finale-code.md](finale-code.md) and can be tried in F1.
+- **Nonstop waves:** 20 seconds before the first wave, 6 between two, that the next one comes when a tenth is left and never while a boss is alive, and what happened to everything that used to need the break. All of it is in [nonstop-waves.md](nonstop-waves.md) and can be changed in F1.
+- **Dustin, the vacuum cleaner that brings in all the XP:** who he is, that he comes from wave 3 on and about three times a round, waits 60 seconds beside a road, and also brings back half of the XP that had already faded. All of it is in [surprises-code.md](surprises-code.md#dustin) and can be changed in F1.
 - **The storm tide and Redwater's flood:** when they come and go to the second, that surfers wade up to 0.9 m and swim in deeper water, that new surfers wait until the water is up, that chests and XP float, and that both come back every fifth wave in endless. All of it is in [moving-water.md](moving-water.md) and can be tried in F1.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 

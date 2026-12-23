@@ -34,8 +34,8 @@ FILES.update({n: 'super-weapons/' + n for n in ('sharknado', 'fire-tornado', 'kr
 FILES.update({n: f'super-weapons-cloud/{n}/{n}' for n in ('alien-abduction', 'crab-bombers', 'flamingo-blender', 'slip-and-slide')})
 FILES.update({'grown-up': 'super-weapons-cloud/ghost-army-grown-up/grown-up', 'tough-coast': 'new-enemies/tough-coast'})
 FILES.update({n: f'super-weapons-cloud/{d}/{n}' for d, n in (('slip-and-slide', 'surfer-bob'), ('flamingo-blender', 'surfer-ballet'), ('crab-bombers', 'surfer-crab'))})
-# The surprises: a chest that runs away, and what the water tank wears
-FILES.update({'runaway-chest': 'finds/runaway-chest/runaway-chest', 'tank-hats': 'tank-hats/tank-hats'})
+# The surprises: a chest that runs away, the vacuum cleaner that brings in all XP, and what the water tank wears
+FILES.update({'runaway-chest': 'finds/runaway-chest/runaway-chest', 'dustin': 'finds/dustin/dustin', 'tank-hats': 'tank-hats/tank-hats'})
 # The new cars' ghosts, and what a surfer does inside a hay bale
 FILES.update({'lawnmower-ghost': 'lawnmower/lawnmower-ghost', 'bumper-car-ghost': 'bumper-car/bumper-car-ghost', 'surfer-baled': 'lawnmower/surfer-baled'})
 FILES.update({'swan-boat-ghost': 'swan-boat/swan-boat-ghost', 'stretch-limo-ghost': 'stretch-limo/limo-ghost', 'red-carpet': 'stretch-limo/red-carpet', 'dragster-ghost': 'dragster/dragster-ghost'})

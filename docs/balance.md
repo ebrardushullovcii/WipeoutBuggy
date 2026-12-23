@@ -36,6 +36,22 @@ An average player on medium wins about 50 of 100 on Redwater and the dam. With t
 
 **Towers:** an average player leaned on one tower with one path. With the new numbers all paths of the five finished towers win 67 to 83 of 100 (24 rounds each, so ±9). Before, the storm lightning tower was 18 points above the average, its other path 22 points and the ramp tower 19 below. The lifeguard post's Rescue is still too strong and needs another look before it comes into the game. The simulation can't judge Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha, because it doesn't know what they do.
 
+## Dustin, the XP vacuum
+
+[Dustin](surprises-code.md#dustin) collects all the XP on the map and half of what had already faded. Average player on medium on the coast, new car, nonstop waves:
+
+| For each round | Without him | With him | With all of the faded XP |
+|---|---:|---:|---:|
+| XP from kills | 3,144 | 3,074 | 3,016 |
+| XP from stars the player picks up | 1,657 | 1,627 | 1,536 |
+| XP from Dustin | | **944** | 1,789 |
+| He comes, and gets reached | | 2.4 and 2.1 times | 2.6 and 2.3 times |
+| **Rounds won** | 70 of 100 | 70 of 100 | 63 of 100 |
+
+The first two are 100 rounds, the last one 40, so luck moves the wins by about 5 and 8 points. **One visit brings about 440 XP, and a round has about 18% more than without him.** That didn't change how many rounds are won, so he's a nice moment and not a must. With all of the faded XP he'd bring more than the stars you pick up yourself, and collecting them wouldn't matter any more. That's why it's half.
+
+`DUSTIN=off node sim/balance.mjs` leaves him out, and `DUSTIN=1` brings back all of it.
+
 ## The buggy: new, today and full
 
 | | New | Today (26 of 40 levels) | Full |
@@ -288,7 +304,7 @@ Today's buggy has 120 rounds behind each number, the others 75, so differences u
 - **The king ends more rounds than any other wave,** as he should. Only a new buggy on hard mostly loses earlier, often in waves 6 and 11.
 - **Close tower squares matter most.** On the first layout, players won 27% on medium. With the same waves and closer squares it was 53%. Shorter roads and the flooded squares made no measurable difference.
 - **The round is won when the king falls,** even with surfers left. He reaches his road at second 15 and then needs about 142 seconds to the tank. The whole finale is in [its own plan](../art/map-dam/finale.md).
-- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. It falls right after the wave before, so you can already build there in the break. 28 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
+- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. It falls right after the wave before, so you can already build there while the next wave counts down. 28 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
 - **King Kelvin** was agreed with whoever is modelling him. He warns with three plunges, then a wave rolls 35 m down his road, and you can jump over it. Hits from behind him, on the pink plug, do double damage. Below a third of his health he gets angry: a wave every 10 seconds instead of 16, and 8 surfers per drop instead of 5.
 - **His normal hits are weak on purpose.** He reaches 13 m, so he hits often. With his first numbers, those hits alone decided most lost finales.
 
