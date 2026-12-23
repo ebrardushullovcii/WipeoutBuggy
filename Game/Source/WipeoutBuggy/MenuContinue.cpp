@@ -107,6 +107,7 @@ void SMenuScreens::SaveAndLeave()
 bool SMenuScreens::KeepForLater()
 {
 	FRoundSave& Saved = FRoundSave::Get();
+	if (Saved.HasGuest()) return true; // a round from a report or a test. The player's own one is safe in its file
 	if (!CanWait()) { if (Round && Saved.IsOf(*Round)) Saved.Forget(); return false; }
 	if (FRoundSave::CanKeep(*Round)) Saved.Keep(*Round, Me());
 	return true;
