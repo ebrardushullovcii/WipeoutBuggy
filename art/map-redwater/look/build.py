@@ -52,6 +52,7 @@ for j in range(11):a=j*tau/11+.3;put('Evening cloud %d'%(j%3),cos(a)*(900+60*(j%
 import glob
 mats={m.name:m for m in (clay,paint,wood,stone,brass)};PIECE={}
 for f in sorted(glob.glob('pieces/*/*.blend')):
+ if os.path.basename(os.path.dirname(f))=='the-drop':continue                 # models for The Drop: the game shows them during the event, they don't stand on the map
  with db.libraries.load(os.path.abspath(f)) as (have,want):want.objects=list(have.objects)
  for o in want.objects:
   if o.type!='MESH':continue

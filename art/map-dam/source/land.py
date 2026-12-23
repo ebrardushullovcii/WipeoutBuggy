@@ -131,7 +131,28 @@ fits=[]
 for i,(a,b) in enumerate(cones+barges):                                # fair ground under everything that throws you
  R=13. if i<len(cones) else 24.;r=np.hypot(X-a,Y-b);m=r<R;q=np.linalg.lstsq(np.c_[X[m]-a,Y[m]-b,np.ones(m.sum())],Z[m],rcond=None)[0];q[:2]*=min(1,.16/max(1e-6,hypot(q[0],q[1])))
  Z+=ease(R+10,R-.5,r)*ease(1.5,8,pad)*ease(6,11,D)*(q[0]*(X-a)+q[1]*(Y-b)+q[2]-Z);fits.append((a,b,float(q[2]),float(q[0]),float(q[1])))
-Z=np.maximum(Z,1.8);slope=np.hypot(*np.gradient(Z))
+Z=np.maximum(Z,1.8)
+# ---- All ground a car can reach is drivable, the lake floor included: nothing too steep, no sharp feet. The rule for every map, measured by map-coast/source/steep.py
+import drivable
+def side_run(x0,x1,y0,y1,side):
+ """Metres in front of a roof's edge, and whether that is in front of the roof and not beside it."""
+ ns=side in 'NS';q=X if ns else Y;a,b=(x0,x1) if ns else (y0,y1);return {'N':Y-y1,'S':y0-Y,'E':X-x1,'W':x0-X}[side],(q>a+.4)&(q<b-.4)
+indoors=np.zeros(Z.shape,bool);keep=pinned|(D<4)|((A<3)&(abs(S)>32))|(cross<4)|(np.hypot(X,Y)<20)|((abs(S)<5)&(Y<OY))|((abs(X-(chute[0]+chute[1])/2)<.6)&(Y>chute[2]-16)&(Y<chute[3]-2))
+for x,y,_,_ in houses:indoors|=(abs(X-x)<5.9)&(abs(Y-y)<5.9)
+banks_=np.zeros(Z.shape,bool)
+for g in gates:                                                        # under each bridge the passage stays, and what the deck hides counts as indoors
+ v=abs(np.radians(ANG-g)*rad);deck_=(v<GATE_W/2)&(abs(S)<GATE_L/2-.6);hid=deck_&(Z>CREST-.6);indoors|=hid;keep|=deck_&~hid&(v<v0-2)&((abs(S)<GATE_L/2-4)|(v<v0-9))|((v>v0-.2)&(v<GATE_W/2+7)&(abs(S)<GATE_L/2+np.where((abs(g)<30)&(S<0),.4,1.2))&(Y<OY));banks_|=(v<46)&(abs(S)<44)&(Y<OY)      # the shoulders stay level with the deck
+for x,y in cones:keep|=np.hypot(X-x,Y-y)<12.6
+for x,y in barges:keep|=np.hypot(X-x,Y-y)<19
+for a,b,q in ((*catch,8),(*pond,8),(*wheel,14),(*bigplug,8)):keep|=np.hypot(X-a,Y-b)<q
+for name,x,y,z,turn in marks:
+ if name in feet:t=radians(turn);u=(X-x)*cos(t)+(Y-y)*sin(t);v=(Y-y)*cos(t)-(X-x)*sin(t);a,b,c,e=feet[name];keep|=(u>a)&(u<b)&(v>c)&(v<e)
+for x0,x1,y0,y1,side,z in banks+fronts:run,front=side_run(x0,x1,y0,y1,side);keep|=(run>-.5)&(run<7)&front                # the last metres before a roof
+gx_,gy_=X[0].astype(float),Y[:,0].astype(float);raw=Z.copy()
+Z,_=drivable.make(Z,gx_,gy_,(keep|banks_)&~indoors,indoors,steep=.66,deep=-99.)
+Z,_=drivable.make(Z,gx_,gy_,(keep|~banks_)&~indoors,indoors,steep=.74,deep=-99.)                    # beside a bridge as steep as the rule allows: the flatter the bank, the wider the strip where the deck's end is in the way
+moved=Z-raw;slope=np.hypot(*np.gradient(Z))
+print('made drivable: %.0f m2 changed, up to %+.1f and %+.1f m'%((abs(moved)>.05).sum(),moved.max(),moved.min()))
 labels=[g.name for g in groups]+['square %d'%i for i,q in enumerate(sites,1) if not q[-1]]
 uneven=[(n,round(float(abs(Z[edge<=.75]-h).max()),2)) for n,edge,h in zip(labels,regions,levels) if abs(Z[edge<=.75]-h).max()>.001];assert not uneven,uneven
 # ---- Paint: green shores, a pale tide mark for every stage, a blue-green lake floor, light concrete

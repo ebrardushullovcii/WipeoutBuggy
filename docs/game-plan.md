@@ -131,6 +131,8 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 - **Chain reaction:** beaten surfers may explode
 - **Last stand:** stronger when you're nearly wrecked
 
+**Five more are planned,** so that it's 20. Which ones is our suggestion, not the owner's choice: [more-effects.md](more-effects.md).
+
 ### Mini evolutions
 
 Every weapon changes once more at its last level, but only with the right effect. That's the same effect it needs for merging. You always see something new, and it can do something it couldn't do before, like a fireball that turns into a flamethrower. The black hole drain and the UFO, for example, appear in random places, not only on roads, and stay there. Evolved, they roam around. Merging is the much bigger step on top, and what comes out depends on the partner. The list for all 27 weapons is being worked out.

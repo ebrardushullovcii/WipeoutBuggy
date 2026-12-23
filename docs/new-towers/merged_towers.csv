@@ -1,0 +1,9 @@
+Name,DisplayName,Tower1,Tower2,Every,WholeRoad,Radius,OnlyWet,Damage,HoldSeconds,PushBack,Wet,Lures,BoostFill,What,Ready
+ItchyJumper,The Itchy Jumper,UrchinNursery,ShirtCannon,7,False,50,False,5600,2.5,0,False,False,0,A whole crowd gets woolly jumpers full of spines and hops into each other,False
+Mortgage,The Mortgage,HermitCrab,Bank,8,False,50,False,7800,1.5,0,False,False,0,A house falls on the biggest crowd. Whoever is under it leaves their XP,False
+PassportPlease,"Passport, Please",Signpost,LifeguardPost,8,True,0,False,4200,3,120,False,False,0,A border gate. Everyone queues up and nobody has a passport,False
+Dodgeball,Dodgeball,ShirtCannon,RampTower,7,False,50,False,7000,0,60,False,False,0,Half the crowd gets shirts and throws the other half into the sea. Jump over them for a second ball,False
+MoneyLaundering,Money Laundering,Bank,WaterCannon,8,True,0,False,5200,0,80,True,False,0,A washing drum rolls through the crowd and every XP on the map flies out to you,False
+LighthouseKeeper,The Lighthouse Keeper,HermitCrab,Lighthouse,7,False,60,False,6500,0,0,False,False,0,He finally has a house with a view. The beam sweeps twice as far and he stamps where it points,False
+MusicalChairs,Musical Chairs,UrchinNursery,Decoy,9,False,50,False,8200,3,0,False,True,0,A crowd dances around a ring of chairs. The music stops and all of the chairs are urchins,False
+WrongHarbor,The Wrong Harbor,Signpost,Lighthouse,8,True,0,False,4800,4,0,False,False,0,A crowd walks round and round into the beam in single file,False

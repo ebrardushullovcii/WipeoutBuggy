@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-713 effects in 2398 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+911 effects in 3055 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -12,6 +12,7 @@
 - **Loudness** is in LUFS and is already in the file. Play everything at volume 1.0 and the mix is right. Effects are measured on their loudest 0.4 s, loops and music as a whole.
 - **At once** is the most copies that may play. When it's full, skip the new one, and keep the ones closest to the camera.
 - **Gap** is the shortest time between two starts of the same sound, over all sources together.
+- **`GroupGapMs`** in `sounds.csv` is the time since *any* sound of the same Group started. Skip the sound if it's shorter. It's 0 for almost everything, and 4000 for the drivers' lines, so nobody has to remember that.
 - **Pitch** is the random change for each play.
 - **!** marks sounds that must always be heard. They may push out others.
 - `sounds.csv` has the same facts for import.
@@ -92,6 +93,17 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Wall of Sound | A round doof, 80 to 200 Hz | Every second beat |
 | Nest Egg | Cracking shells and a whistle, 700 Hz to 2 kHz | In groups |
 | Bubble Wrap | Soap skin, 300 to 900 Hz, with tiny pops | When you're attacked |
+| Bouncy Whale | A snore in a bubble, 90 to 400 Hz | Long |
+| Day Out | Squeaky booties, 700 Hz to 1.6 kHz | Rare |
+| Gift Wrap | Paper and a dog, with complaints from inside, 300 to 900 Hz | Long |
+| Grabby Water | Two slaps of water, 200 to 900 Hz | Every 2.5 s |
+| Hall of Mirrors | Six glass notes in a row, 900 Hz to 2.4 kHz | Every 0.5 s |
+| It's Catching | Sneezes, 700 Hz to 2 kHz, and a squeaky nose | In groups |
+| Juggling Act | A drum roll and a hand every 0.5 s | Long |
+| Spare Sheets | A flap and a small high BOO, 500 Hz to 1.1 kHz | Every 1 s |
+| Static Cling | A wooden peg that bites, 600 Hz to 1.8 kHz | Every 0.5 s |
+| Strike! | A rolling ball, 90 to 350 Hz, and wooden pins | In groups |
+| Synchronised Sharks | A music box, one snap, six splashes | Every 5 s |
 
 Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
 
@@ -176,6 +188,33 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
 
+## The two big events
+
+Every second is in the notes of the table. **All of it is 2D unless the note says otherwise.**
+
+**Storm tide on the coast** (group "Storm tide"), after wave 10:
+
+| When | Play |
+|---|---|
+| Waves 4, 7 and 10 end | `barry_puffs` 01, 02, 03, on Barry |
+| Second 0 | `tide_ooh` and `tide_rises`. He sits down at second 14, where the file ends |
+| Wave 11 | `tide_wave_loop` on each big wave for 9 s, then `tide_wave_breaks`. `tide_sweep` for each surfer you sweep off, `tide_munch` about every 10 s |
+| Wave 11 is beaten: second 0 | `tide_score`. 01 is 3 points, 08 is 10 points |
+| 1.5 | `tide_laughs`, and `popcorn_lands` for each piece |
+| 3 to 13 | `tide_falls`, then `barry_deflates` |
+
+**The Drop in Redwater** (group "The Drop"):
+
+| When | Play |
+|---|---|
+| Wave 8, the boss lands a hit | `flood_wobbles`, on the tap |
+| Second 0 | `flood_plip`. Fade the music out before it, and **keep everything quiet until second 3.** The silence is the joke |
+| 3 to 17 | `flood_rises` |
+| 15 and 18 | `regatta_wakes`, `regatta_starts` |
+| Wave 9 | `regatta_loop` on the three closest boats, started together with `Rower_Row`, one stroke per 1.2 s. `regatta_knocks`, `regatta_head`, `regatta_chest`, `regatta_jump`, `river_splash` when they happen |
+| Wave 9 is beaten: 0 to 11 | `flood_slurps`, the pop is at 11.0 s |
+| 11.5 | `flood_hiccup` |
+
 ## Car tricks
 
 - **Belly flop:** `flop_falls`, `flop_lands`, 0.25 s later `flop_judges`, and `flop_judges_leave` at the end. They replace the truck's own landing sounds.
@@ -185,9 +224,24 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 - **Crowd surfing:** `crowdsurf_up`, `crowdsurf_loop`, `crowdsurf_down`.
 - `trick_ready` when the button can be used again.
 
+## Merge effects
+
+One for each super weapon, on top of the sounds it already has. The Use text starts with the weapon.
+
+- **They come at 0 s of the effect**, 2D when the whole map is affected (`bigone_siren`, `bigone_wave`, `moon_…`, `drop_…`), otherwise in 3D.
+- **Counting up:** `smoothie_glass` 1 to 12, `pitstop_part` 1 to 5 and `foamparty_goes` 1 to 8 climb, so you hear how far it is.
+- **On the music:** start `drop_build_up` on a bar. It's two bars long, and `drop_drops` is on the next one.
+- **If an effect is switched off** in the F1 menu, its sounds are off, too.
+
 ## Merged towers
 
-`towers_merge` when two become one. Each of the four has one attack in a single file (`speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack`) that starts on frame 1 of its clip and includes everything that happens in it. For everything the two towers could do before, keep their own sounds.
+`towers_merge` when two become one. For everything the two towers could do before, keep their own sounds. All twelve work the same way:
+
+1. **The attack is one single file.** It starts on frame 1 of the attack clip and includes everything that happens in it, so there's nothing to line up: `speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack` and so on. For Dunk Tank, Wacky Walter, Bug Zapper and Free Samples: `dunk_attack`, `walter_slaps`, `zapper_attack`, `samples_attack`.
+2. **The four with Big Phony** also throw the handbag. `dunk_bag`, `walter_bag`, `zapper_bag` and `samples_bag` start with the throw clip, then `bag_flies`.
+3. **`_knocked`** starts with the KnockedOut clip.
+4. **The surfers' own sounds** (`dunk_wet`, `walter_look`, `zapper_lured`, `samples_lick`, `samples_stuck`, `samples_free`) are for a few of them, not for all. The table has the limits.
+5. **`walter_loop` and `zapper_loop`** run while the tower stands there, and stop during an attack.
 
 ## Big Phony's bag, and things you throw
 
@@ -197,7 +251,7 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 ## The drivers
 
-`<driver>_start`, `_boost`, `_jump`, `_ouch`, `_win` and `_lose` for all ten, always 2D and only for the one at the wheel. **Never more than one at a time, and at least 4 s apart**, except for `_ouch`. They are meant to be missed when they're gone, so rather play too few than too many. The names are the ones of the folders in `art/drivers`, with Kevin as `kevin`.
+`<driver>_start`, `_boost`, `_jump`, `_ouch`, `_win` and `_lose` for all ten, always 2D and only for the one at the wheel. **Never more than one at a time, and at least 4 s apart**, except for `_ouch`. The table says so in `GroupGapMs`. They are meant to be missed when they're gone, so rather play too few than too many. The names are the ones of the folders in `art/drivers`, with Kevin as `kevin`.
 
 ## The race
 
@@ -517,6 +571,48 @@ The speeds and distances are proposals.
 | `wrap_grows` **!** | Bubble Wrap: a bubble swells up around your car. Fragile. Driver inside. | 2 | no | 1.5 s | -21.5 | 1 | 1500 ms | ±3% | On frame 1 of Wrap_Grow, 24 frames a second |
 | `wrap_hit` **!** | Bubble Wrap: a surfer bounces off. A few of the little bubbles pop, and he enjoyed that. | 8 | no | 0.7 s | -24 | 2 | 150 ms | ±7% | On frame 1 of Wrap_Hit, he is thrown back from frame 8. It replaces car_hit, because it doesn't hurt |
 | `wrap_bursts` **!** | Bubble Wrap: one last deep breath, and BANG. Everybody close by floats off in a bubble of their own. | 3 | no | 1.8 s | -19 | 1 | 1500 ms | ±4% | On frame 1 of Wrap_Burst, it goes off on frame 5 |
+| `bouncy_rolls` | Bouncy Whale: she rolls onto her back, pops on her sleep mask, and is gone. | 2 | no | 2.0 s | -22.5 | 1 | 1000 ms | ±3% | 1.7 s after Bouncy_Drop starts, that's 0.7 s after whale_flop. The mask is on after 0.7 s |
+| `bouncy_snore_loop` **!** | Bouncy Whale: six seconds of sleep, with a bubble as big as your car. | 1 | yes | 4.0 s | -26 | 1 | - | - | With Bouncy_Nap_Loop, one snore every 2 s. In 3D on her, up to 80 m: here's your trampoline |
+| `bouncy_jump` **!** | Bouncy Whale: your car lands on her belly. Boiiing! | 3 | no | 1.6 s | -19 | 1 | 400 ms | ±4% | On frame 1 of Bouncy_Boing when it's the car. The deepest point is frame 5, then you fly |
+| `bouncy_bounce` | Bouncy Whale: a surfer bounces off her. | 7 | no | 0.6 s | -26 | 2 | 180 ms | ±7% | On Bouncy_Boing for a surfer, at most twice a second |
+| `bouncy_wakes` | Bouncy Whale: the bubble bursts, she wakes up, and remembers she has an audience. | 2 | no | 1.6 s | -23 | 1 | 1000 ms | ±3% | On frame 1 of Bouncy_WakeUp, the bubble bursts at 0.3 s. whale_exit at 1.4 s |
+| `dayout_lands` | Day Out: a baby tower lets go of the car, lands on the nappy, and takes out the bottle. | 5 | no | 1.6 s | -24.5 | 2 | 250 ms | ±7% | On frame 1 of Day_Hop, it lands on frame 11. For the shots use baby_fire |
+| `dayout_walk_loop` | Day Out: a baby toddles after the car. It won't catch it. | 1 | yes | 4.0 s | -29.5 | 2 | - | - | In 3D on the baby. Two steps per 0.5 s, like Day_Walk |
+| `dayout_carry` | Day Out: both arms up. Carry me! | 4 | no | 0.8 s | -26 | 1 | 1500 ms | ±6% | On Day_Up. When it's back in its seat play baby_babble |
+| `gift_laps` | Gift Wrap: the dog runs round a whole group. Twice. They don't see it coming. | 3 | no | 1.2 s | -24 | 2 | 400 ms | ±5% | From the bite until the chain is used up, 1.2 s for two laps |
+| `gift_ties` | Gift Wrap: paper, chain, and a bow. Pop! | 4 | no | 1.4 s | -22.5 | 2 | 400 ms | ±5% | On frame 1 of Bundle_Tie, the bow pops up on frame 16 |
+| `gift_drag_loop` | Gift Wrap: you drag the parcel along behind you. It complains. | 1 | yes | 5.0 s | -27.5 | 2 | - | - | In 3D on the parcel, instead of harpoon_drag_loop. The second one at pitch 1.1 |
+| `gift_opens` | Gift Wrap: the paper flies up, and so does everybody. Return to sea! | 3 | no | 1.6 s | -21 | 2 | 500 ms | ±5% | On frame 1 of Bundle_Open, everybody is flung out on frame 8 |
+| `grabby_rises` | Grabby Water: two giant hands of water come up beside the car. | 3 | no | 1.0 s | -24 | 1 | 600 ms | ±4% | On frame 1 of Hands_Rise, 0.7 s |
+| `grabby_grabs` **!** | Grabby Water: they reach out, SLAP down behind everybody, and rake them into a heap. Squeeze, squeeze. | 4 | no | 2.7 s | -20.5 | 1 | 800 ms | ±4% | On frame 1 of Hands_Grab, the whole 2.5 s in one file. Instead of personal_wave_big |
+| `grabby_dizzy` | Grabby Water: a surfer sits in the heap and counts starfish. | 6 | no | 1.0 s | -27.5 | 2 | 350 ms | ±7% | With Surfer_Dizzy, for one or two of them |
+| `grabby_sinks` | Grabby Water: the hands fall apart. | 3 | no | 0.7 s | -26.5 | 1 | 500 ms | ±5% | On frame 1 of Hands_Sink |
+| `mirrors_beam` | Hall of Mirrors: the beam jumps from surfer to surfer. Ping, ping, ping, ping, ping! | 7 | no | 0.6 s | -24 | 2 | 250 ms | - | On frame 1 of MirrorAnt_Flash, together with laser_loop. One colour and one note per jump, 0.055 s apart: let the stretches of the beam appear in the same rhythm. Tuned, no random pitch |
+| `mirrors_flip` | Hall of Mirrors: enough admiring. The ants turn their mirrors to the front. | 3 | no | 0.4 s | -28 | 1 | 800 ms | ±5% | On frame 1 of MirrorAnt_Flip |
+| `mirrors_dazzled` | Hall of Mirrors: a surfer fixes his hair, and the beam comes back. Ooh... AAH. | 6 | no | 0.9 s | -27 | 3 | 160 ms | ±8% | When the beam leaves him, with Surfer_Dazzled |
+| `catching_achoo` | It's Catching: a frozen surfer. Aah... aaah... TSCHI. Out comes a germ with a woolly hat. | 7 | no | 1.4 s | -25 | 3 | 180 ms | ±8% | On frame 1 of Surfer_Achoo, the sneeze is on frame 17. frost_sneeze stays with the snowman |
+| `catching_leap` | It's Catching: the germ hops on to the next nose. | 5 | no | 0.9 s | -27 | 3 | 150 ms | ±8% | On frame 1 of Germ_Leap, off the ground on frame 7, down on frame 20 |
+| `catching_nose` | It's Catching: he rubs noses three times. Squeak, squeak, squeak, and the next one is frozen. | 6 | no | 1.0 s | -26 | 3 | 200 ms | ±7% | On frame 1 of Germ_Nose, the surfer freezes on frame 12 |
+| `catching_melt` | It's Catching: now the germ has a cold of his own, and sneezes himself to bits. His hat sails down. | 5 | no | 1.4 s | -24.5 | 2 | 200 ms | ±7% | On frame 1 of Germ_Melt, he bursts on frame 18 |
+| `juggle_paper` **!** | Juggling Act: for the first time, the octopus puts his newspaper down. And folds a hat. | 2 | no | 2.1 s | -21.5 | 1 | 2000 ms | ±3% | On frame 1 of Juggler_PaperDown, 1.9 s, right after evolve |
+| `juggle_loop` **!** | Juggling Act: three surfers in the air, a hand every half second, and a drum roll. | 1 | yes | 6.0 s | -24.5 | 1 | - | - | With Juggle_L, Juggle_R and Juggle_Surfers, all from frame 1. 6 s, two rounds, and exactly four bars of the battle music |
+| `juggle_grab` | Juggling Act: a long arm picks the next one. | 5 | no | 1.1 s | -26 | 1 | 300 ms | ±7% | On frame 1 of Arm_Grab, the hand closes on frame 13 |
+| `juggle_throw` | Juggling Act: he has had enough of that one. Wheee, and into the others. | 5 | no | 1.4 s | -22.5 | 1 | 300 ms | ±6% | On frame 1 of Arm_Throw, he lets go on frame 13 |
+| `spare_catch` | Spare Sheets: a sheet lands on him. Now it's dark, and he's a ghost. | 6 | no | 1.2 s | -26 | 3 | 200 ms | ±7% | On frame 1 of Spare_Catch, the sheet lands on frame 12 |
+| `spare_boo` | Spare Sheets: BOO! But a small one, and in flip-flops. | 7 | no | 0.8 s | -25.5 | 2 | 180 ms | ±8% | On frame 1 of Spare_Boo, BOO on frame 6. Higher and squeakier than ghost_boo |
+| `spare_run_loop` | Spare Sheets: a small ghost in flip-flops looks for company. | 1 | yes | 4.0 s | -31 | 2 | - | - | In 3D on the closest one. Two steps per 0.5 s, like Spare_Run |
+| `spare_vanish` | Spare Sheets: nobody home. Only his flip-flops are left. | 4 | no | 0.9 s | -27.5 | 2 | 200 ms | ±7% | On frame 1 of Spare_Vanish |
+| `cling_poof` **!** | Static Cling: the cat goes POOF. Now she is a ball, and it's your fault. | 2 | no | 1.2 s | -20.5 | 1 | 2000 ms | ±3% | On frame 1 of Fluff_Puff, right after evolve. Then link_loop as before, at pitch 0.9 |
+| `cling_peg` | Static Cling: a clothes peg bites, and another one hangs on the line. | 8 | no | 0.9 s | -25 | 3 | 110 ms | ±8% | On frame 1 of Peg_Snap, it bites on frame 7. Instead of link_zap |
+| `cling_drop` | Static Cling: the line breaks. Plop, plop, plop. | 5 | no | 0.8 s | -25.5 | 3 | 80 ms | ±8% | On frame 1 of Surfer_Plop, one for each, not all at once |
+| `strike_lane` | Strike!: squirt, clack-clack-clack, there's a bowling lane. | 3 | no | 0.8 s | -26.5 | 1 | 500 ms | ±5% | On frame 1 of Lane_Land, for each new stretch, not for each tile |
+| `strike_ball` | Strike!: whoever slips is the ball. He rolls, and says so. | 6 | no | 1.3 s | -25.5 | 2 | 250 ms | ±7% | When a surfer slips, with Ball_Pop and Surfer_Bowl. Instead of slick_slip |
+| `strike_pin` | Strike!: he knocks somebody over. Klock. | 8 | no | 0.3 s | -25.5 | 4 | 60 ms | ±8% | For each surfer the ball hits |
+| `strike_sign` **!** | STRIKE! In very big letters. | 4 | no | 1.5 s | -20 | 1 | 1200 ms | - | On frame 1 of Strike_Pop, when one ball gets a whole group. Also for CountBall_Strike |
+| `synchro_pool` | Synchronised Sharks: a round pool opens around a group. No running. Biting OK. | 3 | no | 1.2 s | -22.5 | 1 | 800 ms | ±4% | On frame 1 of Pool_Open, 1 s |
+| `synchro_loop` **!** | Synchronised Sharks: music for a water ballet. They have been taking classes. | 1 | yes | 6.0 s | -25 | 1 | - | - | In 3D on the pool while they circle. 6 s, four bars of the battle music |
+| `synchro_leap` **!** | Synchronised Sharks: a whistle, a leap, one SNAP, and six splashes at once. A flower! | 4 | no | 1.9 s | -19.5 | 1 | 800 ms | ±3% | On frame 1 of Synchro_Leap, the jaws snap on frame 16, they're back in the water on frame 27 |
+| `synchro_close` | Synchronised Sharks: somebody pulls the plug. The show is over. | 3 | no | 0.9 s | -27 | 1 | 800 ms | ±5% | On frame 1 of Pool_Close |
 
 ### Super weapons
 
@@ -587,6 +683,37 @@ The speeds and distances are proposals.
 | `slide_score` | Slip and slide: the vampire pumps, and gives it a 13. Like everything else. | 5 | no | 2.3 s | -25 | 1 | 5000 ms | ±4% | On frame 1 of Judges_Score. Pumps on frames 4, 16 and 28, the 13 is up on frame 44 |
 | `slide_judge_sneeze` **!** | Slip and slide: aah... aaah... CHOO. The snowman's cards fly up, and all three come back. | 5 | no | 1.8 s | -21.5 | 1 | 4000 ms | ±4% | On frame 1 of Judges_Sneeze, the sneeze is on frame 17. Sometimes instead of slide_freeze |
 | `slide_melt` | Slip and slide: the run sags and sinks into the road. | 4 | no | 0.9 s | -30 | 1 | 1500 ms | ±5% | On frame 1 of IceRun_Melt, for a whole stretch |
+| `storm_lump` | Storm grid: a tower with nothing to do sends its shot through the wool. Glup... it comes out of another tower. | 5 | no | 0.7 s | -26.5 | 3 | 150 ms | ±7% | When a shot goes in. The pop at 0.62 s is where it comes out: if the way takes longer, delay the tower's own shot sound instead |
+| `bouncer_closes` **!** | Kraken: the Bouncer. Two giant arms stand at one landing place, and a rope clicks shut. Not with those flip-flops. | 2 | no | 2.1 s | -19.5 | 1 | - | ±3% | At the start of a wave, in 3D at the landing place that closes, and quietly for everybody |
+| `bouncer_no` | Kraken: the Bouncer turns somebody away. You're not on the list. | 5 | no | 1.0 s | -24.5 | 1 | 1500 ms | ±5% | When a group is turned round there, not for each surfer |
+| `bigone_siren` **!** | Tsunami: the Big One. A siren over the whole beach. You may be looking the other way, so listen. | 1 | no | 4.5 s | -15 | 1 | - | - | 2D, 3 s before the wave comes. bigone_wave starts at 3.0 s |
+| `bigone_wave` **!** | Tsunami: the Big One. A wave as wide as the map with ten giant Flos on it takes everybody back to the beach. They love it. | 1 | no | 6.0 s | -12.5 | 1 | - | - | 2D while the wave crosses the map, about 5 s. Turn the music down by 6 dB |
+| `bigone_lands` **!** | Tsunami: the Big One puts everybody down in one big heap. They look around. | 2 | no | 2.3 s | -17 | 1 | - | ±3% | When they land, in 3D on the heap |
+| `sitter_rises` **!** | Ghost army: the Babysitter. Six babies climb on top of each other under one quilt and pretend to be a grown-up. | 2 | no | 2.2 s | -19.5 | 1 | - | ±3% | When it stands up, every 20 s |
+| `sitter_loop` **!** | Ghost army: the Babysitter stands guard. Hm-hm. Very grown-up. | 1 | yes | 6.0 s | -26 | 1 | - | - | In 3D on it for 12 s. The weapons that fire out of its sleeve keep their own sounds |
+| `sitter_falls` **!** | Ghost army: the Babysitter falls apart. BOO-HOO! And everybody runs. | 2 | no | 2.4 s | -16 | 1 | - | ±3% | After 12 s, when everybody within 24 m runs. The BOO is at 0.35 s |
+| `mum_tidies` | Alien abduction: Mum tidies up. Pots, noodles and oven gloves fly up into her bag. And not another word. | 7 | no | 1.0 s | -24.5 | 2 | 400 ms | ±6% | Each time she takes a layer off somebody, once per group |
+| `mum_tidies_boss` **!** | Alien abduction: Mum takes the hat off a boss. In this house we don't wear hats at the table. | 2 | no | 1.8 s | -19 | 1 | 2000 ms | ±3% | When a boss loses something, and takes 35% more damage for 12 s |
+| `pitstop_part` **!** | Crab bombers: they bolt something onto a boss. Wheel, wheel, wheel, wheel, and a rear wing. | 5, step up | no | 1.0 s | -19.5 | 1 | 300 ms | - | 1 to 4 for the wheels, 5 for the wing, then pitstop_go. The notes climb, so you hear how far they are |
+| `pitstop_go` **!** | Crab bombers: GO! The boss is a racing car now, and drives home. Backwards. | 2 | no | 2.2 s | -15.5 | 1 | 1000 ms | ±3% | After the fifth part. Then pitstop_loop on him until he stops |
+| `pitstop_loop` **!** | Crab bombers: a boss on four wheels, straight through his own surfers. | 1 | yes | 4.0 s | -20.5 | 1 | - | - | In 3D on the boss for 120 m. For everybody he hits use bomber_kart now and then. Then pitstop_stops |
+| `pitstop_stops` **!** | Crab bombers: the wheels come off. The boss sits there and wonders how he got home. | 2 | no | 2.1 s | -18.5 | 1 | 1000 ms | ±3% | Where he stops. He is dizzy for 3 s |
+| `smoothie_glass` | Flamingo blender: Smoothie. One more glass is full. The jug holds twelve. | 12, step up | no | 0.9 s | -23.5 | 1 | 400 ms | - | By how full the jug is: 1 for the first glass, 12 when it's full. It climbs like water in a jug, so you hear how much you have |
+| `smoothie_pour` **!** | Flamingo blender: Smoothie. All of it goes over the boss. Fruit, flip-flops and sunscreen. | 2 | no | 2.8 s | -15 | 1 | - | ±3% | When the jug pours over a boss, it hits him at 0.45 s |
+| `foamparty_patch` | Nuclear ducks: Foam party. A patch of foam stays behind. | 6 | no | 0.8 s | -27 | 2 | 250 ms | ±7% | When a patch lands, after nuke_boom |
+| `foamparty_wade_loop` | Nuclear ducks: Foam party. A crowd wades through a bubble bath. | 1 | yes | 5.0 s | -30 | 1 | - | - | In 3D on the closest patch with surfers in it |
+| `foamparty_goes` **!** | Nuclear ducks: Foam party. Something heavy steps in, and one patch after the other goes up. | 8, step up | no | 0.8 s | -20.5 | 4 | 80 ms | - | One for each patch in a chain, 1 for the first, stay on 8 after that. The notes climb |
+| `bobrun_catches` | Slip and slide: your own bobsleigh run. Somebody steps in, and off he goes in a coffin. | 6 | no | 1.1 s | -24.5 | 2 | 250 ms | ±7% | When the run catches somebody. Then slide_bob_loop on the coffin |
+| `moat_loop` **!** | Sharknado: the tank has a moat. Fins cut through the grass, round and round. | 1 | yes | 8.0 s | -28 | 1 | - | - | In 3D on the tank while sharks are there. From 3 sharks volume 0.5, from 24 volume 1.0 |
+| `moat_bite` | Sharknado: a shark jumps out of the lawn and bites. | 8 | no | 0.9 s | -24 | 3 | 120 ms | ±8% | On each bite, the jaws snap at 0.18 s |
+| `moon_starts` **!** | Meteor shower: Moon gravity. Everybody's feet leave the ground. Slowly. | 1 | no | 2.5 s | -18 | 1 | - | - | 2D, every 30 s. Then moon_loop for 8 s |
+| `moon_loop` **!** | Meteor shower: Moon gravity. Hop... hop... hop. | 1 | yes | 8.0 s | -24.5 | 1 | - | - | 2D for 8 s. It's one full round, so start it once and let it run out. Put a low-pass at 1500 Hz on the battle music meanwhile, if you can |
+| `moon_ends` **!** | Meteor shower: Moon gravity is over. Plonk. All of them. | 1 | no | 0.9 s | -19.5 | 1 | - | - | 2D, 0.4 s before it ends |
+| `drop_build_up` **!** | Dance floor: the Drop. Three seconds in which everybody knows what is coming. | 1 | no | 2.9 s | -16.5 | 1 | - | - | Exactly 3.0 s, two bars of the battle music: start it on a bar, with Star_BuildUp. Fade the battle music down by 9 dB over it. Then drop_drops on the next bar |
+| `drop_drops` **!** | Dance floor: the Drop. Everything you own fires at once, and the whole map jumps. | 2 | no | 1.6 s | -12.5 | 1 | - | - | On the bar after drop_build_up, together with the hit of Bass_Drop. Instead of the sounds of all the towers and weapons that fire, or it's only noise. Battle music back to full right away |
+| `ole_throw` **!** | Fire tornado: she spins your car round and throws it across the map. OLE! | 2 | no | 2.4 s | -15 | 1 | 1000 ms | ±2% | When she catches your car. She lets go at 0.72 s |
+| `ole_lands` **!** | Fire tornado: your car lands in the middle of the crowd. Thank you, thank you. | 2 | no | 1.9 s | -15 | 1 | 1000 ms | ±3% | On the landing, instead of the car's own landing sound |
+| `jackpot` **!** | Pinball: JACKPOT! The reels go wild, every bell rings, and a chest pops out in front of you. | 1 | no | 4.2 s | -14 | 1 | - | - | At 2,500 hits. The chest pops out at 2.4 s, that's chest_appear and included here. Turn the music down by 6 dB for 3 s |
 
 ### Loot
 
@@ -661,6 +788,50 @@ The speeds and distances are proposals.
 | `tough_hit_pot` | A tough one, step 2: a hit on the cooking pot. BONG. | 8 | no | 0.4 s | -25 | 3 | 90 ms | ±7% | Instead of surfer_bonk, as long as he wears step 2. The more often you hear it, the more you should bring something bigger |
 | `tough_off` **!** | A tough one loses his gear: pot, grate and noodles, all over the road. | 4 | no | 0.9 s | -22.5 | 2 | 250 ms | ±6% | When he drops from step 2 to 1. For step 1 to none use tough_off_small |
 | `tough_off_small` | A tough one loses his water wings. Mother won't be happy. | 4 | no | 0.7 s | -24.5 | 2 | 250 ms | ±6% | When he drops from step 1 to none |
+| `lullaby_song` **!** | The lullaby singer: three seconds of the softest song in the world. If he gets to the end, your tower is asleep. | 3 | no | 3.1 s | -18.5 | 1 | 1000 ms | - | Exactly the 3.0 s of his song, in 3D on him, up to 120 m: you have to hear this one. Stop it in 0.05 s when he's interrupted and play lullaby_broken. The long high note begins at 2.2 s |
+| `lullaby_broken` **!** | The lullaby singer is interrupted. Twang. He has to start again. | 4 | no | 0.6 s | -21 | 1 | 600 ms | ±5% | When he's hit hard, stunned, frozen or pushed away while he sings |
+| `lullaby_sleeps` **!** | A tower falls asleep. A very big yawn, and a nightcap. | 3 | no | 1.9 s | -18.5 | 1 | 800 ms | ±3% | In 3D on the tower and quietly for everybody, on the last note. Then lullaby_snore_loop on the tower |
+| `lullaby_snore_loop` **!** | A tower is asleep and snores. Drive past to wake it up. | 1 | yes | 5.0 s | -24 | 2 | - | - | In 3D on the sleeping tower for 12 s, up to 100 m, so you can find it. The second one at pitch 1.12 |
+| `lullaby_wakes` **!** | The tower is awake again. Hm? What? I wasn't asleep! | 3 | no | 1.2 s | -19 | 1 | 500 ms | ±4% | When you drive past, or after 12 s |
+| `lullaby_down` | The lullaby singer is beaten. His moon falls on him, he hugs it, and sleeps. | 2 | no | 1.6 s | -23 | 1 | 500 ms | ±5% | When he's beaten |
+| `melon_throw` | The melon dad: one finger in the wind, a very long breath, and hup. | 4 | no | 1.3 s | -23 | 1 | 1000 ms | ±5% | In 3D on him, up to 90 m. The melon leaves his hands at 0.75 s, then melon_flies |
+| `melon_flies` **!** | A melon is in the air, on its way to your tank. You have two seconds. | 3 | no | 2.0 s | -20 | 2 | 400 ms | - | 2.0 s from his hands to the tank, in 3D on the melon and also quietly for everybody. Then melon_tank, or melon_lands when it's thrown at you |
+| `melon_tank` **!** | A melon hits the water tank. BONK, splosh. | 5 | no | 0.8 s | -17.5 | 1 | 150 ms | ±5% | Instead of tank_hit, for everybody. It's how you notice that somebody throws from far away |
+| `melon_lands` | A melon lands where you just were. Splotch. | 5 | no | 0.6 s | -21 | 2 | 150 ms | ±7% | When it hits the ground. If it hits you, car_hit on top |
+| `melon_cheer` | The melon dad: a perfect throw, again. He celebrates alone. | 3 | no | 1.1 s | -26 | 1 | 2500 ms | ±5% | After a hit, with Dad_Cheer |
+| `melon_down` | The melon dad is beaten: all his melons roll out, and he sits down on the last one. | 3 | no | 1.5 s | -21 | 1 | 500 ms | ±5% | With Dad_Down |
+| `hitch_hey` **!** | The hitchhiker: hello! Are you going to the tank? | 5 | no | 0.7 s | -23 | 1 | 2500 ms | ±5% | In 3D on him when you come within 20 m and are slow enough. Faster than 13 m/s he can't get on |
+| `hitch_on` **!** | The hitchhiker is on your car. Thank you so much! | 4 | no | 1.0 s | -19.5 | 1 | 300 ms | ±4% | 2D when he lands on the car. The pitch goes down with each one: 1.0, 0.94, 0.88 and 0.82 for the fourth, because the car gets heavier |
+| `hitch_ride_loop` **!** | The hitchhikers enjoy the ride. A pan clatters, somebody hums. | 1 | yes | 6.0 s | -26.5 | 1 | - | - | 2D while at least one sits on the car. Volume 0.6 for one, 1.0 for four. A flip, a drift or a hard landing gets rid of them |
+| `hitch_thanks` **!** | The hitchhiker: this is me. Thanks for the lift! And now he hits your tank. | 3 | no | 1.4 s | -19.5 | 1 | 500 ms | ±4% | When he hops off, 25 m from the tank. It should make you say 'oh no' |
+| `hitch_off` **!** | The hitchhiker is thrown off, and his tent unfolds over him. | 5 | no | 1.2 s | -20.5 | 2 | 150 ms | ±6% | On a flip, a drift or a hard landing, once per hitchhiker |
+| `twins_loop` | The get-along twins argue. You pushed me! No, YOU pushed ME! | 1 | yes | 6.0 s | -27.5 | 1 | - | - | In 3D on the closest pair |
+| `twins_one_down` **!** | One twin is beaten. He hangs in the shirt. Four seconds, then the other one wakes him up! | 3 | no | 0.7 s | -20 | 1 | 300 ms | ±4% | When one of the two is beaten, then twins_waking starts right away |
+| `twins_waking` **!** | The get-along twins: he drags his brother along and shakes him, faster and faster. SLAP. Awake again. | 2 | no | 4.7 s | -20 | 1 | 500 ms | - | Exactly the 4.0 s until the slap: a clock you can hear. In 3D on them, up to 80 m. If you beat the second one in time, stop it in 0.05 s and play twins_hug |
+| `twins_hug` **!** | Both twins are beaten. They look at each other. And hug. | 3 | no | 1.8 s | -20 | 1 | 400 ms | ±4% | When both are beaten within the 4 seconds |
+| `comber_loop` **!** | The beachcomber: bip... bip.. bip. His detector has found your XP. | 1 | yes | 4.0 s | -26.5 | 1 | - | - | In 3D on the closest one. Pitch 0.85 with an empty sack, up to 1.2 when it's almost full |
+| `comber_scoop` | The beachcomber puts your XP into his sack. Yours! | 5 | no | 0.4 s | -24.5 | 1 | 350 ms | ±6% | Each time he picks something up. For you it should sound like a small loss |
+| `comber_full` **!** | The beachcomber: the sack is full. He looks around. And runs. | 3 | no | 1.3 s | -20 | 1 | 800 ms | ±4% | When the sack is full and he turns round. In 3D and quietly for everybody: chase him! |
+| `comber_flees_loop` **!** | The beachcomber runs home with everything you've earned. | 1 | yes | 3.6 s | -23.5 | 1 | - | - | In 3D on him, up to 120 m. He's gone after about 30 s |
+| `comber_bursts` **!** | The beachcomber is caught. The sack bursts, and there's a bit more in it than he took. | 3 | no | 1.6 s | -17.5 | 1 | 500 ms | ±4% | When he's beaten with something in the sack. Then the normal xp sounds |
+| `worrier_dresses` | The worried mum puts water wings on somebody. Nobody goes surfing without water wings! | 6 | no | 1.1 s | -23 | 1 | 600 ms | ±5% | When the gear appears, once for the group. Beat her first |
+| `worrier_down` | The worried mum is beaten. The bag tips over her, and now she wears everything herself. | 2 | no | 2.5 s | -21.5 | 1 | 500 ms | ±5% | On frame 1 of Mum_Down. The bag is over her on frame 25, the tissue waves from frame 55 |
+| `worrier_spits` | The worried mum spits on a tissue and wipes a surfer's face. Hold still! | 4 | no | 1.8 s | -25 | 1 | 900 ms | ±6% | On frame 1 of Mum_Spit. She wipes from frame 28 to 46 |
+| `worrier_swings` | The worried mum hits you with the bag that says JUST IN CASE. | 3 | no | 1.3 s | -22 | 1 | 400 ms | ±6% | On frame 1 of Mum_Attack, she hits on frame 19 |
+| `sneak_loop` **!** | The cardboard sneak: tip, toe, tip, toe. Trees don't do that. | 1 | yes | 6.0 s | -28.5 | 1 | - | - | In 3D on the closest one within 35 m, while he still has his cardboard. It's the only hint |
+| `sneak_caught` **!** | The cardboard sneak is caught. The tree falls over, and there he stands in his underpants. | 4 | no | 1.3 s | -20 | 1 | 300 ms | ±5% | When the cardboard is knocked away. From now on towers see him |
+| `builder_loop` **!** | The sandcastle builder digs. In eight seconds he opens a hotel. | 1 | yes | 4.0 s | -23.5 | 1 | - | - | In 3D on him for the 8 s, up to 90 m. Pitch from 0.9 to 1.2 over that time |
+| `builder_opens` **!** | The sandcastle builder's hotel is open. Ding! Five stars, minus four. | 2 | no | 1.5 s | -18 | 1 | 800 ms | ±3% | When the castle is finished, in 3D and quietly for everybody. Then builder_guest every 5 s until you drive through it |
+| `builder_guest` | A guest checks out of the sandcastle. Straight away. | 5 | no | 0.5 s | -24 | 1 | 600 ms | ±6% | On each small surfer who comes out |
+| `builder_breaks` **!** | You drive through the sandcastle. Checkout time. | 4 | no | 0.9 s | -17.5 | 1 | 400 ms | ±4% | When the car goes through it |
+| `builder_cries` | The sandcastle builder sees his life's work break. | 3 | no | 1.3 s | -23.5 | 1 | 1000 ms | ±5% | With Build_Cry, 0.5 s after builder_breaks |
+| `balloon_pops` **!** | The balloon seller: one balloon less. | 8, step up | no | 0.3 s | -23.5 | 3 | 60 ms | - | By how many are gone: 1 for the first, 8 for the last. It climbs, so you hear how far he is |
+| `balloon_loop` **!** | The balloon seller floats by. Balloons rub against each other, and he has regrets. | 1 | yes | 5.0 s | -28 | 1 | - | - | In 3D on the closest one |
+| `balloon_falls` **!** | The balloon seller: no balloons left. He looks down. | 3 | no | 1.6 s | -20 | 1 | 500 ms | ±5% | After the last pop. From 4 m up he lands after 0.9 s: that's in here, together with the hat |
+| `tire_loop` **!** | The tire roller: round and round and round, and he regrets every one. | 1 | yes | 4.6 s | -24 | 2 | - | - | In 3D on him, pitch with his speed. One turn is 1.15 s at 6.5 m/s. The second one at pitch 1.1 |
+| `tire_rammed` **!** | You ram the tire roller. STRIKE, back through his friends. | 5 | no | 1.0 s | -17.5 | 1 | 300 ms | ±5% | When you hit him. For everybody he knocks over use strike_pin |
+| `tire_falls` | The tire roller falls over, like a coin. He sees stars, and the inside of a tire. | 3 | no | 1.8 s | -22 | 1 | 400 ms | ±5% | With Tire_Wobble, then he's dizzy for 3 s and takes more damage |
+| `tire_tank` **!** | The tire roller crashes into the water tank. | 3 | no | 0.8 s | -17.5 | 1 | 300 ms | ±5% | Instead of tank_hit |
 
 ### Tower breakers
 
@@ -751,6 +922,24 @@ The speeds and distances are proposals.
 | `king_puddle_loop` | He sits in his puddle and waves shyly. The crab in his wig waves, too. | 1 | yes | 7.2 s | -30 | 1 | - | - | With Puddle_Wave, 7.2 s, three rounds of the clip. In 3D, up to 40 m |
 | `king_float_loop` **!** | He drifts past in his seahorse swim ring and pretends that was the plan. | 1 | yes | 8.0 s | -27 | 1 | - | - | With Float, 8 s, four rounds of the clip. In 3D on him |
 
+### Max Volume
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `max_talks` | Max Volume believes in somebody. No words, but you feel better. | 8 | no | 1.3 s | -23 | 1 | 3500 ms | ±4% | When something changes: he is built, upgraded, or a tower near him gets better. And once when you drive past within 20 m, at most every 12 s. Otherwise he only moves his mouth |
+| `max_points` | Max Volume points at a tower. YOU! And it gets a sweatband. | 5 | no | 0.8 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of Point. max_band goes on the tower itself |
+| `max_band` | A tower puts on its sweatband. Snap. | 5 | no | 0.3 s | -24 | 3 | 120 ms | ±6% | In 3D on each tower that gets the band, and when its boost goes up for a while |
+| `max_flips` | Max Volume turns a sheet on his flip chart. The next one is even truer. | 4 | no | 0.4 s | -28 | 1 | 800 ms | ±6% | On frame 1 of Flip |
+| `max_tape_throw` | Max Volume throws you a cassette. Motivation, volume 1. Click, clack. | 4 | no | 1.1 s | -23.5 | 1 | 1000 ms | ±5% | On frame 1 of TapeThrow, it leaves his hand at 0.5 s |
+| `max_tape_lands` **!** | The cassette lands on your roof. The deck shuts, and the reels turn. | 4 | no | 1.1 s | -21 | 1 | 800 ms | ±4% | When the tape is on the car, 2D. For the box set play it once, not three times |
+| `max_tape_plays` | A tower listens to your tape. It has never heard anything so true. | 4 | no | 1.0 s | -24 | 2 | 300 ms | ±5% | In 3D on the tower that gets the tape, then max_band |
+| `max_podcast` | Max Volume speaks very softly, for once, very close to the microphone. | 4 | no | 1.1 s | -27 | 1 | 4000 ms | ±4% | Every 10 s from Podcast on, when he sends a tape by himself |
+| `max_keynote` **!** | Maximum Volume! He leans back, breathes in, and turns himself all the way up. | 1 | no | 6.1 s | -15 | 1 | - | - | On frame 1 of Keynote, 6 s. The needle hits MAX at 1.15 s, that's when the boost starts. Turn the music down by 4 dB |
+| `max_on_air` **!** | Live on Air: finger on his ear, the sign lights up, and every tower on the map hears him. | 2 | no | 1.9 s | -17 | 1 | 1000 ms | ±3% | On frame 1 of OnAir, when you drive past. Then max_tape_plays on the two closest towers only |
+| `max_knocked` **!** | Max Volume is knocked out. His battery runs down in the middle of a word. You... can... d... | 1 | no | 4.0 s | -16.5 | 1 | - | - | On frame 1 of KnockedOut, 4 s |
+| `max_revives` **!** | Max Volume jumps up and finishes the word. ...IT! | 1 | no | 1.0 s | -17 | 1 | - | - | On frame 1 of Revive, 1.2 s, together with tower_repair_done |
+| `max_baby` | Roof tower: Max's baby is a baby monitor with a tie. It tells your weapons that they're wonderful. | 5 | no | 1.0 s | -28.5 | 1 | 6000 ms | ±5% | Now and then while it sits on the car. At level 5 play two of them 0.15 s apart, the second at pitch 1.12 |
+
 ### Speed Trap
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -786,6 +975,117 @@ The speeds and distances are proposals.
 | `frankenfridge_melt` | A snowman is done, and melts. Boots, nose and hat stay behind. | 4 | no | 1.3 s | -26 | 2 | 300 ms | ±6% | When a snowman is finished |
 | `frankenfridge_bump` | Please do not bump. They just fell asleep. | 3 | no | 1.4 s | -22.5 | 1 | 1500 ms | ±4% | On frame 1 of Bump, the door swings open at 0.30 s |
 | `frankenfridge_knocked` **!** | Frankenfridge is knocked out. Now both halves are asleep. | 1 | no | 2.7 s | -16 | 1 | - | - | On frame 1 of KnockedOut. For his own two attacks use the bolt_ sounds with Zap and freezer_breath with Chill |
+
+### Snow Globe
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `globe_attack` **!** | Gusto blows ten tourists into the globe, and for the first time ever the penguin is wide awake. It shakes. It throws. It pours. | 2 | no | 6.7 s | -16.5 | 1 | - | ±2% | On frame 1 of SnowGlobe_Attack, the whole 6.5 s in one file. Gusto blows from frame 18, the five shakes start on frame 87, they fall out from frame 145 |
+| `globe_trapped` | A surfer in a snow globe of his own knocks on the glass. | 6 | no | 0.8 s | -26 | 3 | 200 ms | ±7% | With Surfer_Trapped, for a few of them. When the globe pops use globe_pops |
+| `globe_pops` | The small globe pops. A bit of snow, and off he goes. | 5 | no | 0.5 s | -25 | 3 | 100 ms | ±8% | When his time in the globe is up |
+| `globe_jiggle` | The penguin holds the globe like a job it hates, and gives it a little jiggle. | 3 | no | 1.1 s | -29 | 1 | 4000 ms | ±5% | On frame 60 of SnowGlobe_Idle, now and then |
+| `globe_knocked` **!** | The Snow Globe is knocked out. Hat off, eyes closed. | 1 | no | 2.5 s | -16 | 1 | - | - | On frame 1 of SnowGlobe_KnockedOut |
+
+### Car Wash
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `carwash_attack` **!** | A slap on Riptide's head, water marsch, and the big brush leaves for the road. Everybody gets the full program. | 2 | no | 5.2 s | -16.5 | 1 | - | ±2% | On frame 1 of CarWash_Attack, the whole 5 s in one file. The brush leaves on frame 24: start carwash_brush_loop on it |
+| `carwash_wash` **!** | You drive through: shower, brushes, dryer, free wax, and a full boost. | 3 | no | 2.6 s | -17 | 1 | 1500 ms | ±2% | On frame 1 of CarWash_Wash. The boost fills on frame 30: the three notes are for it, so skip boost_full |
+| `carwash_brush_loop` **!** | The big brush rolls down the road and takes everybody back to the beach. | 1 | yes | 5.0 s | -23 | 1 | - | - | In 3D on the brush. One turn per second, like Sweeper_Roll. Out over 0.5 s |
+| `carwash_scrubbed` | A surfer rides backwards on his board, washes his hair, and sings. | 7 | no | 1.1 s | -26.5 | 3 | 250 ms | ±7% | With Surfer_Scrubbed, for a few of them |
+| `carwash_knocked` **!** | The Car Wash is knocked out. The foam collapses, the moustache droops. | 1 | no | 2.5 s | -16 | 1 | - | - | On frame 1 of CarWash_KnockedOut |
+
+### Eel of Fortune
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `eel_spin` **!** | Spin the wheel! It ticks, it slows down, it stands on TOASTER... and slips to SHOCK. | 2 | no | 6.0 s | -16.5 | 1 | - | - | On frame 1 of EelOfFortune_Spin, the whole 6 s in one file. The shock is on frame 120. For the wet surfers use link_zap |
+| `eel_host` | Livewire talks to the audience. He has waited for this his whole life. | 5 | no | 1.5 s | -27 | 1 | 5000 ms | ±5% | Now and then, with EelOfFortune_Idle |
+| `eel_knocked` **!** | The Eel of Fortune is knocked out. The show is cancelled. | 1 | no | 2.4 s | -16 | 1 | - | - | On frame 1 of EelOfFortune_KnockedOut, the wheel rolls to a stop |
+
+### Bad Hair Day
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `hairday_attack` **!** | The switch slides from COOL to OOPS. Full wind, the hair stands on end, BOOM, and both of them laugh. | 2 | no | 5.0 s | -16.5 | 1 | - | ±2% | On frame 1 of BadHairDay_Attack, the whole 5 s in one file. The boom is on frame 41 |
+| `hairday_cling` | Five surfers stick together and zap each other. Three times a second. | 6 | no | 0.7 s | -24.5 | 3 | 160 ms | ±6% | On frame 1 of Surfer_Cling, one for each clump |
+| `hairday_knocked` **!** | Bad Hair Day is knocked out. No power, no volume. | 1 | no | 2.4 s | -16 | 1 | - | - | On frame 1 of BadHairDay_KnockedOut |
+
+### Dunk Tank
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `dunk_attack` **!** | A ball hits the target, the seat drops, he runs on nothing, and falls. SPLASH. He stays dry. You don't. | 2 | no | 5.7 s | -16 | 1 | - | ±2% | On frame 1 of Dunk_Attack, the whole 5.5 s in one file. The ball hits on frame 20, he lands in the water on frame 52: that's when the wave leaves and everybody gets wet |
+| `dunk_bag` | The handbag jumps out of the tank, dripping. | 3 | no | 1.6 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of Dunk_Bag, it's on its way after 0.70 s. Then bag_flies |
+| `dunk_wet` | A surfer lands on his backside and shakes himself like a wet dog. That was not the deal. | 6 | no | 1.4 s | -25.5 | 3 | 150 ms | ±7% | On frame 1 of Surfer_Dunked, he shakes himself from frame 25 |
+| `dunk_knocked` **!** | The Dunk Tank is knocked out. The ring loses its air, and down he goes. HIM 1. | 1 | no | 3.2 s | -16 | 1 | - | - | On frame 1 of Dunk_KnockedOut, 3 s |
+
+### Wacky Walter
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `walter_loop` **!** | Wacky Walter dances. Everything must go! Nobody can look away. | 1 | yes | 4.0 s | -26 | 1 | - | - | In 3D on the closest one, up to 80 m. 4 s like Walter_Idle: he folds up at 2.05 s and shoots up again |
+| `walter_slaps` **!** | Wacky Walter winds up, takes a very deep breath, and slaps a whole crowd into the sea. | 3 | no | 4.7 s | -16 | 1 | - | ±2% | On frame 1 of Walter_Attack. The hand hits the ground on frame 44 and sweeps until 50 |
+| `walter_bag` **!** | Wacky Walter throws the handbag from thirty-seven metres up. Free delivery! | 2 | no | 2.2 s | -20.5 | 1 | 1500 ms | ±3% | On frame 1 of Walter_Throw, he lets go on frame 31. Then bag_flies |
+| `walter_look` | A surfer looks up. And up. And starts to dance like him. | 6 | no | 1.0 s | -26.5 | 2 | 250 ms | ±7% | On frame 1 of Surfer_Look, for a few of them |
+| `walter_knocked` **!** | Wacky Walter is knocked out. Thirty-eight metres of him come down, one after the other. | 1 | no | 2.9 s | -16 | 1 | - | - | On frame 1 of Walter_KnockedOut |
+
+### Bug Zapper
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `zapper_loop` **!** | The Bug Zapper: a violet light with a heartbeat. Ooh, pretty. | 1 | yes | 4.0 s | -27 | 1 | - | - | In 3D on the lamp, up to 80 m. 4 s like BugZapper_Idle. It should sound like something you want to go to |
+| `zapper_lured` | A surfer has seen the light. Ooooh. | 7 | no | 0.9 s | -26.5 | 2 | 250 ms | ±7% | On frame 1 of Surfer_LightWalk, for a few of them |
+| `zapper_attack` **!** | Big Phony can't resist. He reaches out, he touches the lamp. BZZZZT. For everybody. | 2 | no | 5.5 s | -15.5 | 1 | - | ±2% | On frame 1 of BugZapper_Attack, the whole 5.5 s in one file. He touches it on frame 33, the zap is from 36 to 78 |
+| `zapper_bag` | The lid flips open, and the handbag shoots out of the lamp, glowing. | 3 | no | 1.4 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of BugZapper_BagThrow, it's off on frame 14. Then bag_flies |
+| `zapper_knocked` **!** | The Bug Zapper is knocked out. The light flickers and goes out. His second opera death today. | 1 | no | 3.0 s | -16 | 1 | - | - | On frame 1 of BugZapper_KnockedOut, the sign falls on frame 28 |
+
+### Free Samples
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `samples_attack` **!** | Free samples! Everybody has a lick. The penguin pulls the cord without looking up, and there they hang by their tongues. | 2 | no | 7.0 s | -16.5 | 1 | - | ±2% | On frame 1 of FreeSamples_Attack, the whole 6.8 s in one file. They're frozen on frame 36, the ice lets go on frame 186 |
+| `samples_lick` | A surfer has a free lick. Mmh! | 6 | no | 0.7 s | -27 | 2 | 180 ms | ±7% | With Surfer_Lick, for a few of them |
+| `samples_stuck` | A surfer hangs by his tongue. Hepp! Hepp me! | 7 | no | 0.9 s | -25.5 | 3 | 250 ms | ±7% | With Surfer_LickStuck, now and then. When it comes off use samples_free |
+| `samples_free` | Thwip! The tongue is back. It has a new length. | 6 | no | 0.4 s | -25 | 4 | 60 ms | ±8% | On frame 1 of Surfer_LickFree |
+| `samples_bag` | The freezer door swings open, and the drawer kicks a frozen handbag out. | 3 | no | 1.6 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of FreeSamples_BagThrow, it's off on frame 16. For FreeSamples_BagReady nothing. Then bag_flies |
+| `samples_knocked` **!** | Free Samples is knocked out. The wig melts, he faints with a hand on his forehead. Sold out. | 1 | no | 3.3 s | -16 | 1 | - | - | On frame 1 of FreeSamples_KnockedOut, the sign falls on frame 28 |
+
+### Storm tide
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `tide_ooh` **!** | Storm tide: the moon stands up. OOOOOH. Even if you look the other way, you know that something is happening. | 1 | no | 3.7 s | -15 | 1 | - | - | Second 0, right after wave 10. 2D, from the north-east. Let the gulls fly up at the same time |
+| `tide_rises` **!** | Storm tide: the sea comes up six metres, because the moon wants a better seat. | 1 | no | 14.6 s | -20.5 | 1 | - | - | Seconds 0 to 14, slowly at first. 2D. At second 14 he sits down, that's at the end of this file |
+| `tide_wave_loop` **!** | Storm tide: a big wave with sixteen surfers on it. They have waited all their lives, and they're terrible. | 1 | yes | 6.0 s | -21 | 2 | - | - | In 3D on the wave, for the two closest, 9 s until it lands. The second one at pitch 1.08. Then tide_wave_breaks |
+| `tide_wave_breaks` **!** | Storm tide: the wave breaks, and sixteen surfers land on the grass. | 4 | no | 2.4 s | -17.5 | 2 | 400 ms | ±5% | When it reaches the shore, 3.5 s apart |
+| `tide_sweep` **!** | Storm tide: you sweep a surfer off his wave. He was just getting good. | 6 | no | 0.8 s | -20.5 | 3 | 120 ms | ±7% | For each one you sweep off at 9 m/s or more |
+| `tide_munch` | Storm tide: far away the moon eats popcorn. Loudly. | 4 | no | 2.4 s | -28 | 1 | 6000 ms | ±5% | During wave 11, about every 10 s, from the north-east |
+| `tide_score` **!** | Storm tide: the moon holds up a card with your score. 3 to 10 points. | 8, by points | no | 1.7 s | -17.5 | 1 | - | - | Second 0 when wave 11 is beaten. Version 1 is 3 points, version 8 is 10 points. Then tide_laughs at 1.5 s |
+| `tide_laughs` **!** | Storm tide: the moon laughs so hard that his popcorn flies all over the island. | 2 | no | 3.9 s | -15 | 1 | - | - | 1.5 s after tide_score. The popcorn rains from second 0.3 of it: popcorn_lands for each piece |
+| `popcorn_lands` | Storm tide: a giant piece of popcorn lands. It's worth XP. | 7 | no | 0.4 s | -24 | 4 | 70 ms | ±8% | For each piece that lands. In water at pitch 0.8 |
+| `tide_falls` **!** | Storm tide: the moon shuffles back, and the sea goes with him. | 1 | no | 10.7 s | -21 | 1 | - | - | Seconds 3 to 13 after wave 11 is beaten. 2D |
+| `barry_puffs` | Barry the puffer fish is the island's barometer. He puffs up a little more. BREEZY, UH-OH, BATH TIME. | 3, step up | no | 1.1 s | -23 | 1 | - | - | After waves 4, 7 and 10, in 3D on him in front of the garage |
+| `barry_deflates` **!** | Barry lets out all his air. Fine weather again. | 1 | no | 2.4 s | -20.5 | 1 | - | - | When the sea is down again, second 13, in 3D on him |
+
+### The Drop
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `flood_wobbles` | The Drop: the fat drop on the giant tap wobbles. Not yet. | 3 | no | 1.3 s | -26 | 1 | 1500 ms | ±4% | In wave 8, each time the boss lands a hit. In 3D on the tap, up to 200 m |
+| `flood_plip` **!** | The Drop: after 115 years it falls. Plip. And then: nothing. | 1 | no | 3.9 s | -15.5 | 1 | - | - | Second 0, when the drop lets go. It lands at 1.7 s, that's frame 1 of Drop_Crown, and the last small droplet falls back at 3.17 s. Fade all music out before, and keep everything quiet until second 3: the silence belongs to it |
+| `flood_rises` **!** | The Drop: it was a very concentrated drop. The ground rumbles, and then the whole desert goes under. | 1 | no | 15.0 s | -19 | 1 | - | - | Seconds 3 to 17. 2D. The river fills in the last 3 s. regatta_wakes comes at second 15, regatta_starts at 18 |
+| `regatta_wakes` **!** | The Drop: eight skeletons sit up in their boats, look left, look right, stretch, and grab their oars. | 1 | no | 3.0 s | -20 | 1 | - | - | Second 15, on frame 1 of Rower_Sit_Up, once for all eight. They take the oars at 2.9 s, right before the pistol |
+| `regatta_starts` **!** | The Drop: the starting pistol. Click. ...Click. They go anyway. | 1 | no | 1.9 s | -17.5 | 1 | - | - | Second 18, when the flag says NOW! |
+| `regatta_loop` **!** | The Drop: a skeleton rows by. Clack, splash, creak. He couldn't be happier. | 1 | yes | 6.0 s | -21.5 | 3 | - | - | In 3D on a boat, for the three closest, always at pitch 1.0. Five strokes of 1.2 s, exactly like Rower_Row: start it on frame 1 of the move, the blades go in on frame 3. If a crew rows at half the rate, leave it out |
+| `regatta_knocks` | The Drop: a boat goes through the surfers in the river. Sorry! We have waited 115 years! | 6 | no | 0.8 s | -21.5 | 3 | 200 ms | ±7% | When a boat pushes surfers aside, once per group |
+| `regatta_head` **!** | The Drop: you bump into a boat, and its rower loses his head. He catches it, puts it on the wrong way round, and turns it. | 5 | no | 2.1 s | -20.5 | 2 | 300 ms | ±5% | On frame 1 of Rower_Bonk. The head flies off on frame 5, he catches it on frame 32 and turns it from 48, the hat lands on 51 |
+| `regatta_chest` **!** | The Drop: you catch up with a boat, and the rower throws you his chest. | 3 | no | 2.1 s | -18 | 1 | 400 ms | ±4% | On frame 1 of Rower_Toss, within 4 m of a boat with a chest. It leaves his hands on frame 20. Let it land in your car 0.5 s later, at 1.13 s, then the normal chest sounds |
+| `regatta_jump` **!** | The Drop: you drive up a boat's wave and fly over it. Eight skulls look up. | 3 | no | 0.9 s | -21 | 1 | 800 ms | ±4% | When you take off behind a boat |
+| `river_splash` | The Drop: surfers have come to a desert for water, and here it is. They splash like children. | 6 | no | 1.1 s | -25 | 2 | 350 ms | ±7% | When a group reaches the river and stops for 3 s |
+| `flood_slurps` **!** | The Drop: the tap wants its water back. All of it, through a straw. | 1 | no | 11.7 s | -17 | 1 | - | - | Seconds 0 to 11 when wave 9 is beaten. The last bit goes in with a pop at 11.0 s, then flood_hiccup |
+| `flood_hiccup` **!** | The Drop: the tap hiccups. Next drop: tomorrow. | 1 | no | 1.3 s | -18.5 | 1 | - | - | Second 11.5. One tiny new drop hangs there |
 
 ### Giant dam
 
@@ -844,6 +1144,13 @@ The speeds and distances are proposals.
 | `grandpa_shouts` **!** | Grandpa's Nap: he takes a very deep breath. QUIET!! | 3 | no | 2.6 s | -14 | 1 | 1000 ms | ±2% | On frame 1 of Grandpa_Shout, the shout starts on frame 21 and throws everybody back. Turn the music down by 6 dB for 1 s |
 | `grandpa_folds` | Grandpa's Nap: he folds his chair and catches his finger, as always. | 3 | no | 1.3 s | -24 | 1 | 800 ms | ±4% | On frame 1 of Grandpa_Fold, 1.3 s |
 | `grandpa_stomps_loop` **!** | Grandpa's Nap: he stomps off with everything under his arm. In his day... | 1 | yes | 6.4 s | -25 | 1 | - | - | With Grandpa_Stomp, two steps per 0.8 s. Fade out over 1 s as he leaves |
+| `goat_waits_loop` | The angry goat: he sits on the springboard, chews on a beach towel, and doesn't suspect a thing. | 1 | yes | 3.2 s | -29.5 | 1 | - | - | While you aim, with Goat_Hold, on top of board_bends_loop |
+| `goat_flies` **!** | The angry goat: now he suspects something. | 3 | no | 1.5 s | -23.5 | 1 | 500 ms | ±4% | From frame 4 of Board_Fling until he lands |
+| `goat_lands` **!** | The angry goat lands on four feet, shakes himself, and is furious. | 3 | no | 1.0 s | -20.5 | 1 | 500 ms | ±4% | On frame 4 of Goat_Land, when all four feet touch the ground |
+| `goat_run_loop` **!** | The angry goat gallops. Somebody is going to be sorry. | 1 | yes | 3.2 s | -25.5 | 1 | - | - | In 3D on him, with Goat_Run, 0.533 s per jump at 14 m/s |
+| `goat_butts` **!** | The angry goat: BONK, and back where you came from. | 9 | no | 1.1 s | -21 | 2 | 200 ms | ±7% | On frame 1 of Goat_Butt, he hits on frame 6 |
+| `goat_mad` | The angry goat: nobody there? He scrapes the ground and looks around. | 4 | no | 1.3 s | -24 | 1 | 1500 ms | ±5% | With Goat_Mad, now and then |
+| `goat_leaves` | The angry goat: one last look at everybody. He spits out a thread and trots off. | 2 | no | 1.6 s | -23 | 1 | 1500 ms | ±4% | On frame 1 of Goat_Leave, 1.5 s, then he pops away |
 
 ### Things to find
 
@@ -1208,9 +1515,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `demo_storm.py`, `page.py` | Demo mixes, page and tables |

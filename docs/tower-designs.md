@@ -1,6 +1,6 @@
 # Tower designs
 
-One page for each of the five newer towers. All five are decided, see the [game plan](game-plan.md). **Number 10, Max Volume the support tower, has his own page: [max-volume.md](max-volume.md).** The rules below count for him too. For these five, what each tier does is in `data/tower_upgrades.csv`, and the numbers are in `data/tower_stats.csv`.
+One page for each of the five newer towers. All five are decided, see the [game plan](game-plan.md). **Number 10, Max Volume the support tower, has his own page: [max-volume.md](max-volume.md).** Numbers 11 to 15 are suggestions by agents and are in [new-towers.md](new-towers.md). The rules below count for him too. For these five, what each tier does is in `data/tower_upgrades.csv`, and the numbers are in `data/tower_stats.csv`.
 
 | | Tower | Who it is | Silhouette in one word | Your car's part |
 |---|---|---|---|---|

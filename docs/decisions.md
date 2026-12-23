@@ -6,7 +6,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 23 December 2026, 18:45, after the owner played the version from 18:17. Lines marked **new** come from that day's talks and beat everything older.*
+*Last updated: 23 December 2026, 19:20, after the owner played the version from 18:17. Lines marked **new** come from that day's talks and beat everything older.*
 
 ## Decided by the owner
 
@@ -24,7 +24,9 @@ What's decided about the game, and what's still open. Read this before you chang
    | Drivers | 10 | 10 |
    | Bosses | 5 | 5 |
 
-3. **Only after that, more maps:** 7 to 10 in total, with a race between each of them, so 6 to 9 races.
+3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
+
+**No balancing for now.** The owner loves the game so far and knows that it isn't balanced yet. Agents fix what's broken or no fun, but don't spend rounds on numbers until he asks for it.
 
 **Mini evolutions** can go in as soon as agents like them. The owner gives feedback once they're in the game. The same goes for small upgrades: build them, don't wait.
 
@@ -75,6 +77,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Towers and items · 23 December 2026
 
+- **New: you can build towers nearly anywhere,** not only on the marked squares. Which limits that needs is up to us, see [below](#decided-by-agents-not-confirmed-by-the-owner).
 - You can pause at any time to build, and building is instant. You bring 4 kinds of towers.
 - Each tower has two paths with 6 tiers: one all the way, plus up to 2 tiers of the other.
 - Paying XP for an upgrade resets that tower's own bar.
@@ -90,6 +93,8 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Driving and cars · 23 December 2026
 
+- **New: boost pushes where the car's nose points,** also in the air. Nose up makes you fly up, nose down makes you dive. It doesn't just throw you straight ahead.
+- **New, for now: his own camera is the standard.** It's farther back (8.4 m), higher (4.7 m) and wider (90 degrees), follows a little slower (80%) and widens less at speed (60%). The old one stays as a choice in F1.
 - **The driving is approved** as it was in the third test version. That's a buggy with 60 to 70% of its upgrades, so a new one is clearly weaker.
 - Ramming slows you down. **New:** driving fast into small surfers flattens them and costs you only a little. Getting stuck in a crowd hurts a lot.
 - Five cars. Each has one trick, and all tricks share one button.
@@ -97,19 +102,20 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Maps · 23 December 2026
 
+- **New, for now: livelier nature.** The waves are twice as high as before and the wind in the plants is three times as strong, the way he set them in F1.
 - Three maps to start with: the coast, Redwater and the giant dam. **New:** more maps and races keep coming after the dam.
 - Maps are playgrounds for jumping: rolling hills, flat roofs, wide ramps that work from every side, few things in the way, and nothing to get trapped in.
 - **New: everything the car can reach is drivable, on every map.** Only houses and real walls are steep. All other ground gets a slope the car drives up without bouncing off or flipping, also right beside a house, and you can still jump from the hills onto the roofs. A check measures the slope of all the ground, so no steep spot slips through.
 - **New: the coast looks and feels great the way it is now.** Only its steep spots change.
 - All of Redwater gets the look of its first finished corner.
 - Four risky shrines and two secrets to find.
-- Cars can surf on all water. This was picked, but see [still open](#still-open).
+- **New: cars can surf on all water, on every map.** That's settled now.
 - **New:** the dam's autumn look stays.
 - The dam's last wave has everything: the four old bosses come back weakened, the lake floods back twice, you collect things on a last ride you can't fail, and the dam bursts.
 
 ### Progress and endless mode · 23 December 2026
 
-- **New: only winning the race opens the next map.** Losing it several times doesn't.
+- **New: only winning the race opens the next map.** Losing it several times doesn't, and it takes no stars on top.
 - **New: the same rule opens every map.** The dam is a map like any other, with no rule of its own. It's only the last one for now, because more will follow.
 - Every map has four stars: for winning on easy, medium and hard, and for five waves of endless. Stars open the extra towers. Cars cost garage points.
 - **New: somebody who only plays on easy can reach the dam.**
@@ -150,6 +156,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
 - **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
 - **Merging two towers** costs 1,500 XP.
+- **Building anywhere:** not in water, on steep ground, inside houses or right beside another tower, and never so that the car or the surfers can't get past. You see the tower in green or red before you build it, and a short reason when it's red. At most 35 towers, as many as there are squares today. The squares stay as good places. Two towers that could merge snap to the right distance from each other, about 18 m, because the merged models are made for that.
 - **Max Volume** raises damage and nothing else, because no other tower does that for its neighbours. The best boost counts and boosts never add up. Two merged towers join the twelve for him, one with Gurgle and one with Kicker, so every team of four still has a pair that can merge. All of it is in [max-volume.md](max-volume.md).
 - **Endless:** you can sell towers for all their XP and build every kind you've unlocked. Replaced effects also restart at level 1. Super weapons can't be picked directly.
 - **Items:** a tap drops one behind the car, holding shows an arc and a ring, and letting go throws it. The ring finds the thickest crowd by itself. Items are on the mouse buttons, on Q and E, and on LB and RB, so RB no longer drifts, only B and X. The catapult is a springboard. All of this and every number is in [road-items.md](road-items.md) and can change after playing.
@@ -158,6 +165,10 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Losing:** after a lost race you just try again. A lost map still gives some garage points.
 - **Bosses:** which one comes on which map.
 - **The ten new enemies** that make it 20: which ones, their numbers, their waves and the order to build them, all in [new-enemies.md](new-enemies.md). Nobody has played with them yet.
+- **Five new towers** that make it 15: Auntie Ouch (traps that wait), Sublet (walks to the enemies), Tank Topps (makes surfers fight for you), Norbert (sends them the long way) and Clamantha (saves your XP). Which five, their numbers, looks, upgrades and merges are in [new-towers.md](new-towers.md). Nobody has played with them yet. With 15 towers not every team of four can merge any more, so eight more merged towers are suggested there.
+- **The five new effects** that make it 20: which ones, their numbers, and a second effect that opens nine of the merges, all in [more-effects.md](more-effects.md). Nobody has played with them yet.
+- **Small surprises:** a chest that runs away, six jokes in the middle of a wave, hats for the water tank and places for the coast are only ideas so far, in [more-surprises.md](more-surprises.md).
+- **What opens when:** a plan for the first 10 hours and a ranked list of ideas, such as new cars that arrive half upgraded and weapons that come in three groups, are only suggestions so far, in [progression.md](progression.md).
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open
@@ -176,12 +187,11 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Difficulty and progress**
 - Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
-- Whether opening the next map also takes a number of stars, on top of the won race. Whatever it is, it's the same for every map.
-- Which version of the first minute feels best.
+- Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
+- What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
 
 **Maps**
-- Whether surfing on all water stays. It was picked, then asked again without an answer. Try it in the game first.
 - Whether the dam has the right number of jokes.

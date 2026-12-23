@@ -1,0 +1,516 @@
+diff --git a/data/merged_towers.csv b/data/merged_towers.csv
+index 98cbc84..b1adddd 100644
+--- a/data/merged_towers.csv
++++ b/data/merged_towers.csv
+@@ -13,3 +13,11 @@ FlumeOfDoom,Flume of Doom,Whirlpool,RampTower,7,False,50,False,7500,1.5,100,True
+ SpeedTrap,Speed Trap,Lighthouse,LifeguardPost,8,True,0,False,6000,4,0,False,False,0,NO RUNNING! She takes the photo and he writes the ticket. A whole road stops and looks guilty,False
+ GoWithTheFlow,Go With the Flow,MaxVolume,Whirlpool,7,False,50,False,6500,3,0,True,True,0,Surfers drift down a giant whirlpool with their eyes closed. Drift around it to turn it faster,False
+ GoodCoachBadCoach,"Good Coach, Bad Coach",MaxVolume,RampTower,7,False,50,False,8000,1,80,False,False,0,Half the crowd runs left and half runs right. Jump off the ramp to motivate every tower,False
++ItchyJumper,The Itchy Jumper,UrchinNursery,ShirtCannon,7,False,50,False,5600,2.5,0,False,False,0,A whole crowd gets woolly jumpers full of spines and hops into each other,False
++Mortgage,The Mortgage,HermitCrab,Bank,8,False,50,False,7800,1.5,0,False,False,0,A house falls on the biggest crowd. Whoever is under it leaves their XP,False
++PassportPlease,"Passport, Please",Signpost,LifeguardPost,8,True,0,False,4200,3,120,False,False,0,A border gate. Everyone queues up and nobody has a passport,False
++Dodgeball,Dodgeball,ShirtCannon,RampTower,7,False,50,False,7000,0,60,False,False,0,Half the crowd gets shirts and throws the other half into the sea. Jump over them for a second ball,False
++MoneyLaundering,Money Laundering,Bank,WaterCannon,8,True,0,False,5200,0,80,True,False,0,A washing drum rolls through the crowd and every XP on the map flies out to you,False
++LighthouseKeeper,The Lighthouse Keeper,HermitCrab,Lighthouse,7,False,60,False,6500,0,0,False,False,0,He finally has a house with a view. The beam sweeps twice as far and he stamps where it points,False
++MusicalChairs,Musical Chairs,UrchinNursery,Decoy,9,False,50,False,8200,3,0,False,True,0,A crowd dances around a ring of chairs. The music stops and all of the chairs are urchins,False
++WrongHarbor,The Wrong Harbor,Signpost,Lighthouse,8,True,0,False,4800,4,0,False,False,0,A crowd walks round and round into the beam in single file,False
+diff --git a/data/tower_stats.csv b/data/tower_stats.csv
+index 2c4845e..0a7cbe4 100644
+--- a/data/tower_stats.csv
++++ b/data/tower_stats.csv
+@@ -441,3 +441,230 @@ MaxVolume_Audiobook_5_TapeDamage,MaxVolume,Audiobook,5,TapeDamage,Set,0.75
+ MaxVolume_Audiobook_6_LiveEvery,MaxVolume,Audiobook,6,LiveEvery,Set,25
+ MaxVolume_Audiobook_6_LiveSeconds,MaxVolume,Audiobook,6,LiveSeconds,Set,12
+ MaxVolume_Audiobook_6_TapeDamage,MaxVolume,Audiobook,6,TapeDamage,Set,1
++UrchinNursery_Base_0_Range,UrchinNursery,Base,0,Range,Set,36
++UrchinNursery_Base_0_NapEvery,UrchinNursery,Base,0,NapEvery,Set,1.5
++UrchinNursery_Base_0_NapCount,UrchinNursery,Base,0,NapCount,Set,1
++UrchinNursery_Base_0_NapMost,UrchinNursery,Base,0,NapMost,Set,24
++UrchinNursery_Base_0_NapSeconds,UrchinNursery,Base,0,NapSeconds,Set,60
++UrchinNursery_Base_0_NapRadius,UrchinNursery,Base,0,NapRadius,Set,4
++UrchinNursery_Base_0_RollReach,UrchinNursery,Base,0,RollReach,Set,4
++UrchinNursery_Base_0_Damage,UrchinNursery,Base,0,Damage,Set,92
++UrchinNursery_Base_0_HopSeconds,UrchinNursery,Base,0,HopSeconds,Set,1
++UrchinNursery_Base_0_LiftCount,UrchinNursery,Base,0,LiftCount,Set,8
++UrchinNursery_Base_0_LiftReach,UrchinNursery,Base,0,LiftReach,Set,14
++UrchinNursery_Playtime_1_NapEvery,UrchinNursery,Playtime,1,NapEvery,Set,1.1
++UrchinNursery_Playtime_1_NapMost,UrchinNursery,Playtime,1,NapMost,Set,36
++UrchinNursery_Playtime_2_Range,UrchinNursery,Playtime,2,Range,Add,12
++UrchinNursery_Playtime_2_Damage,UrchinNursery,Playtime,2,Damage,Add,22
++UrchinNursery_Playtime_3_NapCount,UrchinNursery,Playtime,3,NapCount,Set,3
++UrchinNursery_Playtime_3_NapMost,UrchinNursery,Playtime,3,NapMost,Set,45
++UrchinNursery_Playtime_3_HopNext,UrchinNursery,Playtime,3,HopNext,Set,1
++UrchinNursery_Playtime_3_Damage,UrchinNursery,Playtime,3,Damage,Multiply,1.8
++UrchinNursery_Playtime_4_RollReach,UrchinNursery,Playtime,4,RollReach,Set,7
++UrchinNursery_Playtime_4_Damage,UrchinNursery,Playtime,4,Damage,Multiply,2
++UrchinNursery_Playtime_5_TankRing,UrchinNursery,Playtime,5,TankRing,Set,30
++UrchinNursery_Playtime_5_NapMost,UrchinNursery,Playtime,5,NapMost,Set,60
++UrchinNursery_Playtime_5_Damage,UrchinNursery,Playtime,5,Damage,Multiply,2.1
++UrchinNursery_Playtime_6_SchoolEvery,UrchinNursery,Playtime,6,SchoolEvery,Set,20
++UrchinNursery_Playtime_6_SchoolCount,UrchinNursery,Playtime,6,SchoolCount,Set,40
++UrchinNursery_Playtime_6_SchoolRadius,UrchinNursery,Playtime,6,SchoolRadius,Set,22
++UrchinNursery_Playtime_6_SchoolDamage,UrchinNursery,Playtime,6,SchoolDamage,Set,1500
++UrchinNursery_Playtime_6_Damage,UrchinNursery,Playtime,6,Damage,Multiply,1.8
++UrchinNursery_SharpLessons_1_Damage,UrchinNursery,SharpLessons,1,Damage,Add,26
++UrchinNursery_SharpLessons_2_LimpSlow,UrchinNursery,SharpLessons,2,LimpSlow,Set,0.35
++UrchinNursery_SharpLessons_2_LimpSeconds,UrchinNursery,SharpLessons,2,LimpSeconds,Set,4
++UrchinNursery_SharpLessons_2_Damage,UrchinNursery,SharpLessons,2,Damage,Add,36
++UrchinNursery_SharpLessons_3_SisterEvery,UrchinNursery,SharpLessons,3,SisterEvery,Set,12
++UrchinNursery_SharpLessons_3_SisterHits,UrchinNursery,SharpLessons,3,SisterHits,Set,14
++UrchinNursery_SharpLessons_3_SisterRadius,UrchinNursery,SharpLessons,3,SisterRadius,Set,4.5
++UrchinNursery_SharpLessons_3_SisterDamage,UrchinNursery,SharpLessons,3,SisterDamage,Set,260
++UrchinNursery_SharpLessons_3_Damage,UrchinNursery,SharpLessons,3,Damage,Multiply,1.7
++UrchinNursery_SharpLessons_4_SisterGrow,UrchinNursery,SharpLessons,4,SisterGrow,Set,0.12
++UrchinNursery_SharpLessons_4_SisterDamage,UrchinNursery,SharpLessons,4,SisterDamage,Multiply,2
++UrchinNursery_SharpLessons_4_Damage,UrchinNursery,SharpLessons,4,Damage,Multiply,1.6
++UrchinNursery_SharpLessons_5_HopsBig,UrchinNursery,SharpLessons,5,HopsBig,Set,1
++UrchinNursery_SharpLessons_5_SisterDamage,UrchinNursery,SharpLessons,5,SisterDamage,Multiply,2
++UrchinNursery_SharpLessons_5_SisterHits,UrchinNursery,SharpLessons,5,SisterHits,Set,20
++UrchinNursery_SharpLessons_5_Damage,UrchinNursery,SharpLessons,5,Damage,Multiply,2
++UrchinNursery_SharpLessons_6_SitEvery,UrchinNursery,SharpLessons,6,SitEvery,Set,16
++UrchinNursery_SharpLessons_6_SitRadius,UrchinNursery,SharpLessons,6,SitRadius,Set,9
++UrchinNursery_SharpLessons_6_SitSeconds,UrchinNursery,SharpLessons,6,SitSeconds,Set,3
++UrchinNursery_SharpLessons_6_SitDamage,UrchinNursery,SharpLessons,6,SitDamage,Set,9000
++UrchinNursery_SharpLessons_6_SisterDamage,UrchinNursery,SharpLessons,6,SisterDamage,Multiply,1.8
++UrchinNursery_SharpLessons_6_Damage,UrchinNursery,SharpLessons,6,Damage,Multiply,1.8
++HermitCrab_Base_0_Range,HermitCrab,Base,0,Range,Set,60
++HermitCrab_Base_0_WalkSpeed,HermitCrab,Base,0,WalkSpeed,Set,6
++HermitCrab_Base_0_Damage,HermitCrab,Base,0,Damage,Set,58
++HermitCrab_Base_0_Interval,HermitCrab,Base,0,Interval,Set,2
++HermitCrab_Base_0_SplashRadius,HermitCrab,Base,0,SplashRadius,Set,5
++HermitCrab_Base_0_FollowSeconds,HermitCrab,Base,0,FollowSeconds,Set,12
++HermitCrab_Base_0_FollowReach,HermitCrab,Base,0,FollowReach,Set,6
++HermitCrab_PropertyLadder_1_Damage,HermitCrab,PropertyLadder,1,Damage,Add,35
++HermitCrab_PropertyLadder_2_BurnShare,HermitCrab,PropertyLadder,2,BurnShare,Set,0.4
++HermitCrab_PropertyLadder_2_BurnSeconds,HermitCrab,PropertyLadder,2,BurnSeconds,Set,3
++HermitCrab_PropertyLadder_2_Damage,HermitCrab,PropertyLadder,2,Damage,Add,25
++HermitCrab_PropertyLadder_3_SplashRadius,HermitCrab,PropertyLadder,3,SplashRadius,Set,8.5
++HermitCrab_PropertyLadder_3_Damage,HermitCrab,PropertyLadder,3,Damage,Multiply,1.7
++HermitCrab_PropertyLadder_4_PotEvery,HermitCrab,PropertyLadder,4,PotEvery,Set,1
++HermitCrab_PropertyLadder_4_PotRange,HermitCrab,PropertyLadder,4,PotRange,Set,22
++HermitCrab_PropertyLadder_4_PotRadius,HermitCrab,PropertyLadder,4,PotRadius,Set,4
++HermitCrab_PropertyLadder_4_PotDamage,HermitCrab,PropertyLadder,4,PotDamage,Set,260
++HermitCrab_PropertyLadder_4_Damage,HermitCrab,PropertyLadder,4,Damage,Multiply,1.8
++HermitCrab_PropertyLadder_5_BigDamage,HermitCrab,PropertyLadder,5,BigDamage,Set,3
++HermitCrab_PropertyLadder_5_PotDamage,HermitCrab,PropertyLadder,5,PotDamage,Multiply,2
++HermitCrab_PropertyLadder_5_Damage,HermitCrab,PropertyLadder,5,Damage,Multiply,2
++HermitCrab_PropertyLadder_6_HotelEvery,HermitCrab,PropertyLadder,6,HotelEvery,Set,15
++HermitCrab_PropertyLadder_6_HotelHolds,HermitCrab,PropertyLadder,6,HotelHolds,Set,30
++HermitCrab_PropertyLadder_6_HotelSeconds,HermitCrab,PropertyLadder,6,HotelSeconds,Set,3
++HermitCrab_PropertyLadder_6_HotelDamage,HermitCrab,PropertyLadder,6,HotelDamage,Set,5000
++HermitCrab_PropertyLadder_6_PotDamage,HermitCrab,PropertyLadder,6,PotDamage,Multiply,1.8
++HermitCrab_PropertyLadder_6_Damage,HermitCrab,PropertyLadder,6,Damage,Multiply,2
++HermitCrab_AlwaysMoving_1_WalkSpeed,HermitCrab,AlwaysMoving,1,WalkSpeed,Set,9
++HermitCrab_AlwaysMoving_1_Damage,HermitCrab,AlwaysMoving,1,Damage,Add,15
++HermitCrab_AlwaysMoving_2_Range,HermitCrab,AlwaysMoving,2,Range,Add,25
++HermitCrab_AlwaysMoving_2_Damage,HermitCrab,AlwaysMoving,2,Damage,Add,30
++HermitCrab_AlwaysMoving_3_WalkSpeed,HermitCrab,AlwaysMoving,3,WalkSpeed,Set,14
++HermitCrab_AlwaysMoving_3_RollDamage,HermitCrab,AlwaysMoving,3,RollDamage,Set,170
++HermitCrab_AlwaysMoving_3_RollRadius,HermitCrab,AlwaysMoving,3,RollRadius,Set,4
++HermitCrab_AlwaysMoving_3_Damage,HermitCrab,AlwaysMoving,3,Damage,Multiply,1.5
++HermitCrab_AlwaysMoving_4_FollowSeconds,HermitCrab,AlwaysMoving,4,FollowSeconds,Set,25
++HermitCrab_AlwaysMoving_4_FollowDamage,HermitCrab,AlwaysMoving,4,FollowDamage,Set,0.5
++HermitCrab_AlwaysMoving_4_RollDamage,HermitCrab,AlwaysMoving,4,RollDamage,Multiply,1.8
++HermitCrab_AlwaysMoving_4_Damage,HermitCrab,AlwaysMoving,4,Damage,Multiply,1.7
++HermitCrab_AlwaysMoving_5_MateCount,HermitCrab,AlwaysMoving,5,MateCount,Set,3
++HermitCrab_AlwaysMoving_5_MateDamage,HermitCrab,AlwaysMoving,5,MateDamage,Set,420
++HermitCrab_AlwaysMoving_5_MateRadius,HermitCrab,AlwaysMoving,5,MateRadius,Set,4
++HermitCrab_AlwaysMoving_5_RollDamage,HermitCrab,AlwaysMoving,5,RollDamage,Multiply,1.8
++HermitCrab_AlwaysMoving_5_Damage,HermitCrab,AlwaysMoving,5,Damage,Multiply,1.7
++HermitCrab_AlwaysMoving_6_ShipEvery,HermitCrab,AlwaysMoving,6,ShipEvery,Set,12
++HermitCrab_AlwaysMoving_6_ShipRadius,HermitCrab,AlwaysMoving,6,ShipRadius,Set,14
++HermitCrab_AlwaysMoving_6_ShipDamage,HermitCrab,AlwaysMoving,6,ShipDamage,Set,4500
++HermitCrab_AlwaysMoving_6_MateDamage,HermitCrab,AlwaysMoving,6,MateDamage,Multiply,1.8
++HermitCrab_AlwaysMoving_6_RollDamage,HermitCrab,AlwaysMoving,6,RollDamage,Multiply,1.6
++HermitCrab_AlwaysMoving_6_Damage,HermitCrab,AlwaysMoving,6,Damage,Multiply,1.7
++ShirtCannon_Base_0_Range,ShirtCannon,Base,0,Range,Set,40
++ShirtCannon_Base_0_Interval,ShirtCannon,Base,0,Interval,Set,3
++ShirtCannon_Base_0_TeamMost,ShirtCannon,Base,0,TeamMost,Set,3
++ShirtCannon_Base_0_TeamSeconds,ShirtCannon,Base,0,TeamSeconds,Set,10
++ShirtCannon_Base_0_TeamHit,ShirtCannon,Base,0,TeamHit,Set,0.35
++ShirtCannon_Base_0_TeamRadius,ShirtCannon,Base,0,TeamRadius,Set,2.5
++ShirtCannon_Base_0_TeamEndShare,ShirtCannon,Base,0,TeamEndShare,Set,0.5
++ShirtCannon_Base_0_FollowReach,ShirtCannon,Base,0,FollowReach,Set,25
++ShirtCannon_TeamSpirit_1_TeamMost,ShirtCannon,TeamSpirit,1,TeamMost,Set,5
++ShirtCannon_TeamSpirit_1_Interval,ShirtCannon,TeamSpirit,1,Interval,Set,2.2
++ShirtCannon_TeamSpirit_2_TeamSeconds,ShirtCannon,TeamSpirit,2,TeamSeconds,Set,14
++ShirtCannon_TeamSpirit_3_ShirtCount,ShirtCannon,TeamSpirit,3,ShirtCount,Set,3
++ShirtCannon_TeamSpirit_3_TeamMost,ShirtCannon,TeamSpirit,3,TeamMost,Set,8
++ShirtCannon_TeamSpirit_4_TeamRadius,ShirtCannon,TeamSpirit,4,TeamRadius,Set,3.5
++ShirtCannon_TeamSpirit_4_TeamHit,ShirtCannon,TeamSpirit,4,TeamHit,Set,0.42
++ShirtCannon_TeamSpirit_5_HandDown,ShirtCannon,TeamSpirit,5,HandDown,Set,1
++ShirtCannon_TeamSpirit_5_TeamMost,ShirtCannon,TeamSpirit,5,TeamMost,Set,11
++ShirtCannon_TeamSpirit_6_HomeEvery,ShirtCannon,TeamSpirit,6,HomeEvery,Set,30
++ShirtCannon_TeamSpirit_6_HomeShirts,ShirtCannon,TeamSpirit,6,HomeShirts,Set,12
++ShirtCannon_TeamSpirit_6_HomeStop,ShirtCannon,TeamSpirit,6,HomeStop,Set,2.5
++ShirtCannon_TeamSpirit_6_TeamMost,ShirtCannon,TeamSpirit,6,TeamMost,Set,18
++ShirtCannon_StarSigning_1_TeamHit,ShirtCannon,StarSigning,1,TeamHit,Set,0.5
++ShirtCannon_StarSigning_2_TeamSeconds,ShirtCannon,StarSigning,2,TeamSeconds,Set,13
++ShirtCannon_StarSigning_2_TeamHit,ShirtCannon,StarSigning,2,TeamHit,Set,0.6
++ShirtCannon_StarSigning_3_CaptainHit,ShirtCannon,StarSigning,3,CaptainHit,Set,3
++ShirtCannon_StarSigning_3_CaptainSeconds,ShirtCannon,StarSigning,3,CaptainSeconds,Set,25
++ShirtCannon_StarSigning_3_TeamMost,ShirtCannon,StarSigning,3,TeamMost,Set,4
++ShirtCannon_StarSigning_4_TeamBig,ShirtCannon,StarSigning,4,TeamBig,Set,1
++ShirtCannon_StarSigning_4_TeamMost,ShirtCannon,StarSigning,4,TeamMost,Set,6
++ShirtCannon_StarSigning_4_TeamHit,ShirtCannon,StarSigning,4,TeamHit,Set,0.7
++ShirtCannon_StarSigning_5_TrophySeconds,ShirtCannon,StarSigning,5,TrophySeconds,Set,2
++ShirtCannon_StarSigning_5_TeamMost,ShirtCannon,StarSigning,5,TeamMost,Set,8
++ShirtCannon_StarSigning_5_Interval,ShirtCannon,StarSigning,5,Interval,Set,2.5
++ShirtCannon_StarSigning_5_TeamHit,ShirtCannon,StarSigning,5,TeamHit,Set,0.75
++ShirtCannon_StarSigning_6_BossEvery,ShirtCannon,StarSigning,6,BossEvery,Set,40
++ShirtCannon_StarSigning_6_BossSeconds,ShirtCannon,StarSigning,6,BossSeconds,Set,6
++ShirtCannon_StarSigning_6_BossHit,ShirtCannon,StarSigning,6,BossHit,Set,0.012
++ShirtCannon_StarSigning_6_TeamMost,ShirtCannon,StarSigning,6,TeamMost,Set,12
++ShirtCannon_StarSigning_6_TeamHit,ShirtCannon,StarSigning,6,TeamHit,Set,0.85
++Signpost_Base_0_Range,Signpost,Base,0,Range,Set,40
++Signpost_Base_0_PointEvery,Signpost,Base,0,PointEvery,Set,6
++Signpost_Base_0_PointCount,Signpost,Base,0,PointCount,Set,10
++Signpost_Base_0_PointLength,Signpost,Base,0,PointLength,Set,35
++Signpost_Base_0_PointMost,Signpost,Base,0,PointMost,Set,2
++Signpost_Base_0_ArrowSeconds,Signpost,Base,0,ArrowSeconds,Set,15
++Signpost_Base_0_ArrowReach,Signpost,Base,0,ArrowReach,Set,14
++Signpost_Base_0_Damage,Signpost,Base,0,Damage,Set,34
++Signpost_Base_0_Interval,Signpost,Base,0,Interval,Set,1.5
++Signpost_Base_0_SplashRadius,Signpost,Base,0,SplashRadius,Set,3.5
++Signpost_ScenicRoute_1_PointCount,Signpost,ScenicRoute,1,PointCount,Set,18
++Signpost_ScenicRoute_1_Damage,Signpost,ScenicRoute,1,Damage,Add,12
++Signpost_ScenicRoute_2_PointLength,Signpost,ScenicRoute,2,PointLength,Set,50
++Signpost_ScenicRoute_2_Damage,Signpost,ScenicRoute,2,Damage,Add,16
++Signpost_ScenicRoute_3_LapSeconds,Signpost,ScenicRoute,3,LapSeconds,Set,7
++Signpost_ScenicRoute_3_LapRadius,Signpost,ScenicRoute,3,LapRadius,Set,5
++Signpost_ScenicRoute_3_Damage,Signpost,ScenicRoute,3,Damage,Multiply,2
++Signpost_ScenicRoute_4_FileSeconds,Signpost,ScenicRoute,4,FileSeconds,Set,6
++Signpost_ScenicRoute_4_PointEvery,Signpost,ScenicRoute,4,PointEvery,Set,5
++Signpost_ScenicRoute_4_Damage,Signpost,ScenicRoute,4,Damage,Multiply,1.8
++Signpost_ScenicRoute_5_PointBig,Signpost,ScenicRoute,5,PointBig,Set,1
++Signpost_ScenicRoute_5_PointCount,Signpost,ScenicRoute,5,PointCount,Set,30
++Signpost_ScenicRoute_5_Damage,Signpost,ScenicRoute,5,Damage,Multiply,1.9
++Signpost_ScenicRoute_6_KnotEvery,Signpost,ScenicRoute,6,KnotEvery,Set,25
++Signpost_ScenicRoute_6_KnotRadius,Signpost,ScenicRoute,6,KnotRadius,Set,60
++Signpost_ScenicRoute_6_KnotSeconds,Signpost,ScenicRoute,6,KnotSeconds,Set,8
++Signpost_ScenicRoute_6_Damage,Signpost,ScenicRoute,6,Damage,Multiply,2
++Signpost_RushHour_1_Damage,Signpost,RushHour,1,Damage,Add,26
++Signpost_RushHour_2_SlipSeconds,Signpost,RushHour,2,SlipSeconds,Set,0.8
++Signpost_RushHour_2_Damage,Signpost,RushHour,2,Damage,Add,34
++Signpost_RushHour_3_BusEvery,Signpost,RushHour,3,BusEvery,Set,8
++Signpost_RushHour_3_BusLength,Signpost,RushHour,3,BusLength,Set,40
++Signpost_RushHour_3_BusWidth,Signpost,RushHour,3,BusWidth,Set,5
++Signpost_RushHour_3_BusDamage,Signpost,RushHour,3,BusDamage,Set,520
++Signpost_RushHour_3_Damage,Signpost,RushHour,3,Damage,Multiply,1.6
++Signpost_RushHour_4_StopSeconds,Signpost,RushHour,4,StopSeconds,Set,2
++Signpost_RushHour_4_StopRadius,Signpost,RushHour,4,StopRadius,Set,9
++Signpost_RushHour_4_BusDamage,Signpost,RushHour,4,BusDamage,Multiply,1.7
++Signpost_RushHour_4_Damage,Signpost,RushHour,4,Damage,Multiply,1.6
++Signpost_RushHour_5_BusWidth,Signpost,RushHour,5,BusWidth,Set,8
++Signpost_RushHour_5_BusDamage,Signpost,RushHour,5,BusDamage,Multiply,2
++Signpost_RushHour_5_BusBig,Signpost,RushHour,5,BusBig,Set,2.5
++Signpost_RushHour_5_Damage,Signpost,RushHour,5,Damage,Multiply,1.7
++Signpost_RushHour_6_RushEvery,Signpost,RushHour,6,RushEvery,Set,20
++Signpost_RushHour_6_RushBuses,Signpost,RushHour,6,RushBuses,Set,6
++Signpost_RushHour_6_RushRadius,Signpost,RushHour,6,RushRadius,Set,20
++Signpost_RushHour_6_RushDamage,Signpost,RushHour,6,RushDamage,Set,3800
++Signpost_RushHour_6_BusDamage,Signpost,RushHour,6,BusDamage,Multiply,1.8
++Signpost_RushHour_6_Damage,Signpost,RushHour,6,Damage,Multiply,1.7
++Bank_Base_0_Range,Bank,Base,0,Range,Set,40
++Bank_Base_0_VaultMost,Bank,Base,0,VaultMost,Set,120
++Bank_Base_0_Interest,Bank,Base,0,Interest,Set,0.1
++Bank_Base_0_PayReach,Bank,Base,0,PayReach,Set,14
++Bank_Base_0_Damage,Bank,Base,0,Damage,Set,60
++Bank_Base_0_Interval,Bank,Base,0,Interval,Set,3
++Bank_Base_0_SplashRadius,Bank,Base,0,SplashRadius,Set,5
++Bank_Base_0_SnapReach,Bank,Base,0,SnapReach,Set,14
++Bank_Savings_1_Range,Bank,Savings,1,Range,Add,15
++Bank_Savings_2_VaultMost,Bank,Savings,2,VaultMost,Set,300
++Bank_Savings_3_Interest,Bank,Savings,3,Interest,Set,0.3
++Bank_Savings_3_Damage,Bank,Savings,3,Damage,Multiply,3
++Bank_Savings_4_CouponShare,Bank,Savings,4,CouponShare,Set,0.1
++Bank_Savings_4_CouponRadius,Bank,Savings,4,CouponRadius,Set,50
++Bank_Savings_4_Damage,Bank,Savings,4,Damage,Multiply,2
++Bank_Savings_5_RainyRepairs,Bank,Savings,5,RainyRepairs,Set,1
++Bank_Savings_5_RainyRadius,Bank,Savings,5,RainyRadius,Set,50
++Bank_Savings_5_VaultMost,Bank,Savings,5,VaultMost,Set,500
++Bank_Savings_5_Damage,Bank,Savings,5,Damage,Multiply,2.5
++Bank_Savings_6_DividendMost,Bank,Savings,6,DividendMost,Set,400
++Bank_Savings_6_Damage,Bank,Savings,6,Damage,Multiply,2.5
++Bank_LoanShark_1_Damage,Bank,LoanShark,1,Damage,Add,50
++Bank_LoanShark_2_CreditMost,Bank,LoanShark,2,CreditMost,Set,150
++Bank_LoanShark_2_Damage,Bank,LoanShark,2,Damage,Add,60
++Bank_LoanShark_3_SharkEvery,Bank,LoanShark,3,SharkEvery,Set,4
++Bank_LoanShark_3_SharkReach,Bank,LoanShark,3,SharkReach,Set,45
++Bank_LoanShark_3_SharkDamage,Bank,LoanShark,3,SharkDamage,Set,1500
++Bank_LoanShark_3_SharkXp,Bank,LoanShark,3,SharkXp,Set,1
++Bank_LoanShark_4_CreditMost,Bank,LoanShark,4,CreditMost,Set,400
++Bank_LoanShark_4_SharkDamage,Bank,LoanShark,4,SharkDamage,Multiply,2
++Bank_LoanShark_5_RepoCount,Bank,LoanShark,5,RepoCount,Set,3
++Bank_LoanShark_5_RepoTaken,Bank,LoanShark,5,RepoTaken,Set,1.5
++Bank_LoanShark_5_RepoSeconds,Bank,LoanShark,5,RepoSeconds,Set,4
++Bank_LoanShark_5_SharkDamage,Bank,LoanShark,5,SharkDamage,Multiply,2.2
++Bank_LoanShark_6_TakeEvery,Bank,LoanShark,6,TakeEvery,Set,15
++Bank_LoanShark_6_TakeShare,Bank,LoanShark,6,TakeShare,Set,0.1
++Bank_LoanShark_6_TakeBossShare,Bank,LoanShark,6,TakeBossShare,Set,0.03
++Bank_LoanShark_6_SharkDamage,Bank,LoanShark,6,SharkDamage,Multiply,2.2
+diff --git a/data/tower_upgrades.csv b/data/tower_upgrades.csv
+index 3f73d20..0e4047f 100644
+--- a/data/tower_upgrades.csv
++++ b/data/tower_upgrades.csv
+@@ -119,3 +119,63 @@ MaxVolume_Audiobook_3,MaxVolume,Audiobook,3,Box set,220,Three tapes per stop and
+ MaxVolume_Audiobook_4,MaxVolume,Audiobook,4,In-car audio,400,Pick up a tape and your own weapons hit harder
+ MaxVolume_Audiobook_5,MaxVolume,Audiobook,5,Podcast,650,He sends the busiest tower a tape by himself
+ MaxVolume_Audiobook_6,MaxVolume,Audiobook,6,Live on Air,1000,Drive past and every tower on the map hears him
++UrchinNursery_Playtime_1,UrchinNursery,Playtime,1,Bigger class,60,"More urchins, and they lie down sooner"
++UrchinNursery_Playtime_2,UrchinNursery,Playtime,2,Field trip,110,They walk farther before their nap
++UrchinNursery_Playtime_3,UrchinNursery,Playtime,3,Hopscotch,220,"Three at a time, and whoever hops lands on the next one"
++UrchinNursery_Playtime_4,UrchinNursery,Playtime,4,Recess,400,A bell rings and urchins roll to the nearest surfer
++UrchinNursery_Playtime_5,UrchinNursery,Playtime,5,Sleepover,650,They also nap around the water tank
++UrchinNursery_Playtime_6,UrchinNursery,Playtime,6,School's Out,1000,Every 20 seconds the whole school rolls through the thickest crowd
++UrchinNursery_SharpLessons_1,UrchinNursery,SharpLessons,1,Extra pointy,60,Steps hurt more
++UrchinNursery_SharpLessons_2,UrchinNursery,SharpLessons,2,Splinters,110,Whoever stepped on one limps for a while
++UrchinNursery_SharpLessons_3,UrchinNursery,SharpLessons,3,Big Sister,220,One giant urchin that is not used up by the first step
++UrchinNursery_SharpLessons_4,UrchinNursery,SharpLessons,4,Growing pains,400,Big Sister hurts more with every step
++UrchinNursery_SharpLessons_5,UrchinNursery,SharpLessons,5,Steel toecaps,650,"Breakers and carriers hop too, and gear does not help"
++UrchinNursery_SharpLessons_6,UrchinNursery,SharpLessons,6,Please Sit Down,1000,A giant beanbag waits under the strongest enemy. It is not a beanbag
++HermitCrab_PropertyLadder_1,HermitCrab,PropertyLadder,1,Door knocker,60,His claw hits harder
++HermitCrab_PropertyLadder_2,HermitCrab,PropertyLadder,2,Housewarming,110,Hot coals set everyone around him on fire
++HermitCrab_PropertyLadder_3,HermitCrab,PropertyLadder,3,Beach villa,220,He sits down on them with a whole villa
++HermitCrab_PropertyLadder_4,HermitCrab,PropertyLadder,4,Nosy neighbors,400,Two old lobsters throw flowerpots from the balcony
++HermitCrab_PropertyLadder_5,HermitCrab,PropertyLadder,5,Extension,650,Flattens breakers and carriers
++HermitCrab_PropertyLadder_6,HermitCrab,PropertyLadder,6,Grand Hotel,1000,Surfers check in at the front door and leave through the laundry chute
++HermitCrab_AlwaysMoving_1,HermitCrab,AlwaysMoving,1,Running shoes,60,He runs instead of walking
++HermitCrab_AlwaysMoving_2,HermitCrab,AlwaysMoving,2,Long lease,110,He goes farther from home
++HermitCrab_AlwaysMoving_3,HermitCrab,AlwaysMoving,3,Camper van,220,He drives and runs people over on the way
++HermitCrab_AlwaysMoving_4,HermitCrab,AlwaysMoving,4,House keys,400,He follows your car longer and hits harder while he does
++HermitCrab_AlwaysMoving_5,HermitCrab,AlwaysMoving,5,Flatmates,650,Three small crabs go to other crowds
++HermitCrab_AlwaysMoving_6,HermitCrab,AlwaysMoving,6,Worldwide Shipping,1000,He mails himself under the thickest crowd anywhere on the map
++ShirtCannon_TeamSpirit_1,ShirtCannon,TeamSpirit,1,Bigger squad,60,Five team members at once
++ShirtCannon_TeamSpirit_2,ShirtCannon,TeamSpirit,2,Extra starch,110,Shirts last longer
++ShirtCannon_TeamSpirit_3,ShirtCannon,TeamSpirit,3,Triple shirt,220,Three shirts per shot
++ShirtCannon_TeamSpirit_4,ShirtCannon,TeamSpirit,4,Pompoms,400,The team hits everyone around them
++ShirtCannon_TeamSpirit_5,ShirtCannon,TeamSpirit,5,Hand-me-downs,650,"When a shirt comes off, the nearest surfer puts it on"
++ShirtCannon_TeamSpirit_6,ShirtCannon,TeamSpirit,6,Home Game,1000,"Every 30 seconds twelve shirts at once, and the crowd does the wave"
++ShirtCannon_StarSigning_1,ShirtCannon,StarSigning,1,Size XL,60,Team members hit harder
++ShirtCannon_StarSigning_2,ShirtCannon,StarSigning,2,Shin pads,110,Team members last longer and hit harder
++ShirtCannon_StarSigning_3,ShirtCannon,StarSigning,3,Team captain,220,One captain who hits much harder and stays longer
++ShirtCannon_StarSigning_4,ShirtCannon,StarSigning,4,Size XXXL,400,Shirts fit breakers and carriers now
++ShirtCannon_StarSigning_5,ShirtCannon,StarSigning,5,Trophy cabinet,650,Everyone a team member beats adds time to the shirt
++ShirtCannon_StarSigning_6,ShirtCannon,StarSigning,6,Transfer of the Century,1000,Signs a boss for a few seconds. He hits his own crowd
++Signpost_ScenicRoute_1,Signpost,ScenicRoute,1,Group ticket,60,Bigger groups follow the sign
++Signpost_ScenicRoute_2,Signpost,ScenicRoute,2,Scenic view,110,The detour gets longer
++Signpost_ScenicRoute_3,Signpost,ScenicRoute,3,Roundabout,220,They walk round in a circle first
++Signpost_ScenicRoute_4,Signpost,ScenicRoute,4,Guided tour,400,"They come out in single file, all looking the same way"
++Signpost_ScenicRoute_5,Signpost,ScenicRoute,5,Coach parties,650,Breakers and carriers follow the sign too
++Signpost_ScenicRoute_6,Signpost,ScenicRoute,6,Spaghetti Junction,1000,Every 25 seconds everybody near him drives in circles
++Signpost_RushHour_1,Signpost,RushHour,1,Heavy signs,60,Falling signs hurt more
++Signpost_RushHour_2,Signpost,RushHour,2,Wet paint,110,Surfers slip on the white line
++Signpost_RushHour_3,Signpost,RushHour,3,The Number 9,220,A bus drives along the arrow and takes nobody along
++Signpost_RushHour_4,Signpost,RushHour,4,Request stop,400,They wait for the bus in one neat heap
++Signpost_RushHour_5,Signpost,RushHour,5,Double-decker,650,A wider bus that flattens the big ones too
++Signpost_RushHour_6,Signpost,RushHour,6,Rush Hour,1000,Buses from every side drive through the thickest crowd
++Bank_Savings_1,Bank,Savings,1,Long gloves,60,She collects from farther away
++Bank_Savings_2,Bank,Savings,2,Bigger vault,110,Room for more savings
++Bank_Savings_3,Bank,Savings,3,Gold card,220,Much more interest
++Bank_Savings_4,Bank,Savings,4,Coupons,400,Upgrades for towers near her cost less
++Bank_Savings_5,Bank,Savings,5,Rainy day fund,650,Repairs one knocked-out tower near her for free in each wave
++Bank_Savings_6,Bank,Savings,6,Dividend Day,1000,After each wave the least upgraded tower gets its next upgrade for free
++Bank_LoanShark_1,Bank,LoanShark,1,Small print,60,The shell shuts harder
++Bank_LoanShark_2,Bank,LoanShark,2,Credit,110,You may go below zero
++Bank_LoanShark_3,Bank,LoanShark,3,The loan shark,220,He visits the strongest enemy and bites
++Bank_LoanShark_4,Bank,LoanShark,4,Better credit,400,You may go much further below zero
++Bank_LoanShark_5,Bank,LoanShark,5,Repo men,650,"Takes gear and boards away. No gear, no protection"
++Bank_LoanShark_6,Bank,LoanShark,6,Hostile Takeover,1000,Every 15 seconds he takes a tenth of the strongest enemy
+diff --git a/data/towers.csv b/data/towers.csv
+index 017bed4..5ccee73 100644
+--- a/data/towers.csv
++++ b/data/towers.csv
+@@ -9,3 +9,8 @@ RampTower,Ramp tower,65,110,1,StuntShow,Kickboxer,Shoots at surfers and your car
+ Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,False
+ LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,False
+ MaxVolume,Max Volume,65,110,1,BigTalk,Audiobook,Talks other towers into hitting harder and never shoots,False
++UrchinNursery,Auntie Ouch,60,90,1,Playtime,SharpLessons,Lays sleeping urchins in the sand before anyone arrives. Whoever steps on one hops away,False
++HermitCrab,Sublet,70,160,1,PropertyLadder,AlwaysMoving,Leaves his square and walks to the enemies,False
++ShirtCannon,Tank Topps,65,100,1,TeamSpirit,StarSigning,Shoots free shirts. Whoever wears one fights for you,False
++Signpost,Norbert,60,100,1,ScenicRoute,RushHour,"Sends surfers the long way, past your other towers",False
++Bank,Clamantha,65,120,1,Savings,LoanShark,Collects XP you would lose and pays it back with interest,False
+diff --git a/data/unlocks.csv b/data/unlocks.csv
+index 97c39c0..7ea1df7 100644
+--- a/data/unlocks.csv
++++ b/data/unlocks.csv
+@@ -16,3 +16,8 @@ Driver_CaptainCrumbs,Driver,CaptainCrumbs,DropsInOneRound,500,Dam,Pick up 500 XP
+ Driver_BigTuna,Driver,BigTuna,BossLandings,1,Dam,Land on a boss
+ Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a map with at most one visit to the garage
+ Tower_MaxVolume,Tower,MaxVolume,Stars,5,Coast,
++Tower_UrchinNursery,Tower,UrchinNursery,Stars,4,Coast,
++Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,
++Tower_ShirtCannon,Tower,ShirtCannon,Stars,7,Coast,
++Tower_Signpost,Tower,Signpost,Stars,9,Coast,
++Tower_Bank,Tower,Bank,Stars,11,Coast,
+diff --git a/sim/game.mjs b/sim/game.mjs
+index b8ffa0e..edb9a6a 100644
+--- a/sim/game.mjs
++++ b/sim/game.mjs
+@@ -2,7 +2,7 @@
+ // All balance numbers come from data/. Constants in GUESS describe driving and crowds, which only the real game can measure.
+ import { bounce, carWith, garage, groundMap, surface, tuning } from './car.mjs';
+ import { RUN, busy, carAndTowers, guarded, merge, rescue, runGuards, runMerged, runPools } from './more-towers.mjs';
+-import * as roam from './roam.mjs';
++import * as roam from './roam.mjs'; import { NEW, betweenWaves, runNaps, strays } from './new-towers.mjs';
+ import { barSpeed, extras, favorite, guards, runExtras, surfOver } from './car-extras.mjs';
+ export const DT = 0.25;
+ export const GUESS = {
+@@ -163,7 +163,7 @@ export class Round {
+     if (isCar && s.ExplodeChance && this.rand() < s.ExplodeChance) this.blast(e, 4 * (1 + s.Area), e.max * s.ExplodeHealthShare, 'ChainReaction', true, true);
+     if (this.t < e.frozenUntil && e.shatter) this.blast(e, e.shatter.r, e.max * e.shatter.share, e.shatter.by, false);
+   }
+-  near(p, r) { const out = [], q = r*r, px = p.x, py = p.y, all = this.enemies; for (let i = 0; i < all.length; i++) { const e = all[i], x = e.x-px; if (x > r || x < -r) continue; const y = e.y-py; if (x*x + y*y <= q && !e.dead && !e.hidden) out.push(e); } return out; }
++  near(p, r, all2) { const out = [], q = r*r, px = p.x, py = p.y, all = this.enemies; for (let i = 0; i < all.length; i++) { const e = all[i], x = e.x-px; if (x > r || x < -r) continue; const y = e.y-py; if (x*x + y*y <= q && !e.dead && !e.hidden && !e.mate) out.push(e); } return out; }
+   blast(p, r, dmg, src, isCar, flyers = true) { for (const e of this.near(p, r)) if (flyers || !this.inAir(e)) this.hit(e, dmg, src, isCar); }
+   inAir(e) { return e.fly && this.t >= e.downUntil; }
+   push(e, m, tw) { if (this.t < e.pushRest || this.inAir(e) && tw?.type !== 'GiantFan') return; const p = m * e.b.PushTaken; if (p <= 0) return; e.pushRest = this.t + this.R.PushRestSeconds; if (e.fly) { const t = this.map.tank, l = dist(e, t) || 1; e.x += (e.x-t.x)/l*p; e.y += (e.y-t.y)/l*p; } else roam.shove(this, e, p); this.control(e, tw); }
+@@ -182,6 +182,7 @@ export class Round {
+     if (e.boss) this.bossMoves(e); if (this.roam && !e.free && e.s >= e.leaveAt && !e.offRoad && !e.fly) roam.goFree(this, e); if (e.hidden) { e.s += b.Speed*DT; this.place(e); return; }
+     if (t < e.stopUntil) return;
+     const v = b.Speed * (t < e.slowUntil ? 1 - e.slow : 1) * DT * (e.fly && t < e.downUntil ? 0.6 : 1); e.atk -= DT; if (this.roam?.touch && roam.touch(this, e)) return;
++    if ((e.mate || e.trip || e.signed) && strays(this, e, v)) return;
+     if (e.lure && busy(this, e, v)) return; if (t < e.dizzyUntil && !e.offRoad) { roam.shove(this, e, v*0.7); this.place(e); return; }
+     // Following the music. They want ice cream, so they don't attack anyone meanwhile
+     if (t < e.lureUntil) { const q = dist(e, c); if (q < c.base.LureRadius*1.6) { e.offRoad = true; e.target = null; if (q > 3) { e.x += (c.x-e.x)/q*Math.min(v, q); e.y += (c.y-e.y)/q*Math.min(v, q); } return; } e.lureUntil = 0; }
+@@ -259,6 +260,7 @@ export class Round {
+     if (tw.type === 'MaxVolume') { if (!tw.ko) maxThink(this, tw); return; }
+     tw.rate = tw.rate0*1 && this.t < (tw.tapeUntil ?? 0) ? Math.max(tw.rate0, 1 + (tw.tapeRate ?? 0)) : tw.rate0;
+     if (tw.ko) return; const s = tw.s, t = this.t, range = s.Range * tw.reach; tw.cd -= DT * tw.rate;
++    if (NEW[tw.type]) return NEW[tw.type](this, tw, this.near(tw, range));
+     if (RUN[tw.type]) { if (t < (tw.hotUntil ?? 0)) tw.cd -= DT*tw.hot; return RUN[tw.type](this, tw, this.near(tw, range)); }
+     const rate = tw.rate, steady = s.BeamRampPerSecond || s.BeamDps || s.IceRoadSlow || s.StormDps || s.BossFreezeSeconds;
+     if (tw.type === 'GiantFan') tw.cd = Math.max(tw.cd, -1);
+@@ -419,7 +421,7 @@ export class Round {
+     while (this.queue.length && this.queue[0].t <= this.t && this.enemies.length < this.R.MostEnemiesAlive) { const g = this.queue.shift(); let pack; for (let i = 0; i < g.k; i++) { if (this.roam && i % this.roam.pack === 0) pack = {}; this.spawn(g.type, g.road, this.rand()*6, (this.rand()-0.5)*2*GUESS.laneHalfWidth, this.wave, null, pack); } }
+     while (this.chestPlan?.length && this.chestPlan[0].t <= this.t) { const p = this.chestPlan.shift(); this.chests.push({...p.spot, until: this.t + this.R.ChestSeconds, jump: true}); this.stats.chestsSeen++; }
+     const n = this.enemies.length; for (let i = 0; i < n; i++) if (!this.enemies[i].dead) this.moveEnemy(this.enemies[i]);
+-    for (const tw of this.towers) this.runTower(tw); if (this.tornadoes.length) this.runTornadoes(); if (this.pools.length) runPools(this); if (this.guards.length) runGuards(this); if (this.merged.length) runMerged(this);
++    for (const tw of this.towers) this.runTower(tw); if (this.tornadoes.length) this.runTornadoes(); if (this.pools.length) runPools(this); if (this.guards.length) runGuards(this); if (this.merged.length) runMerged(this); if (this.naps?.length) runNaps(this);
+     if (this.brain) { this.moveCar(this.brain.drive(this)); this.music(); this.snowball(); this.runWeapons(); if (this.zones.length) this.runZones(); this.pickUp(); this.brain.think(this); }
+     let k = 0; for (const e of this.enemies) if (!e.dead) this.enemies[k++] = e; this.enemies.length = k; this.stats.peak = Math.max(this.stats.peak, k); if (this.t % 1 === 0) this.look();
+   }
+@@ -442,7 +444,7 @@ export class Round {
+       this.stats.waves.push({n, sec: this.t - t0, tankLost: tank0 - Math.max(0, this.tank), xp: this.stats.xpKill + this.stats.xpDrop - xp0, car: this.stats.car - car0, tower: this.stats.tower - tw0, kills: this.stats.kills - k0, peak: this.stats.peak, carHits: this.stats.carHits - hits0, towers: this.towers.length, top: Math.max(0, ...this.towers.map(t => Math.max(t.a, t.b))), tank: this.tank, hp: this.car.hp, earned: earn0.map(([t, e, u]) => [u, t.earned - e]), most: this.stats.most, pairs: this.pairs(), own: {...this.car.weapons}, supers: this.d.super_weapons.filter(s => this.car.weapons[s.Name]).length});
+       if (this.over) break; if (n === last) { this.won = true; this.queue = []; this.enemies = []; }
+       for (let i = 0; i < 8/DT; i++) this.step(); // collects leftovers, then starts the next wave
+-      this.brain.between?.(this); if (this.over) break;
++      betweenWaves(this); this.brain.between?.(this); if (this.over) break;
+     }
+     return {won: !!this.won, over: this.over, wave: this.wave, minutes: this.t/60, stats: this.stats, towers: this.towers.map(t => ({type: t.type, a: t.a, b: t.b, earned: t.earned})), weapons: this.car.weapons, effects: this.car.effects, tank: Math.max(0, this.tank), picks: this.brain.picks, xp: this.xp};
+   }
+diff --git a/sim/new-towers-run.mjs b/sim/new-towers-run.mjs
+new file mode 100644
+index 0000000..3a005d0
+--- /dev/null
++++ b/sim/new-towers-run.mjs
+@@ -0,0 +1,12 @@
++// Teams of four with one of the five suggested towers, against the four towers of today. N rounds per map and player, S shifts the seeds, ONLY picks groups: N=13 S=100 node sim/new-towers-run.mjs
++import fs from 'node:fs'; import {runAll} from './pool.mjs';
++const N = +(process.env.N ?? 10), S = +(process.env.S ?? 0), mean = (l, f) => l.reduce((n, r) => n + (f(r) || 0), 0)/(l.length || 1), OLD = ['WaterCannon', 'Freezer', 'GiantFan', 'LightningTower'], FIVE = ['UrchinNursery', 'HermitCrab', 'ShirtCannon', 'Signpost', 'Bank'];
++const range = fs.readFileSync('docs/enemies-off-road/new-tower-numbers.csv', 'utf8').trim().split('\n').slice(1).map(l => l.split(',')).map(l => ['tower_stats', l[0], 'Value', +l[7]]);
++const groups = {today: () => OLD, 'three of today': i => OLD.filter((_, k) => k !== i % 4)}; for (const n of FIVE) groups[n] = i => [n, ...OLD.filter((_, k) => k !== i % 4)]; groups['four new'] = i => FIVE.filter((_, k) => k !== i % 5);
++const jobs = [], key = [], only = process.env.ONLY?.split(',');
++for (const g in groups) if (!only || only.includes(g)) for (const [map, healthMult] of [['Coast', 2.5], ['Redwater', 2.1], ['Dam', 1.7]]) for (const style of ['mixed', 'tower']) for (let i = S; i < S + N; i++) {
++  const team = groups[g](i), types = Object.fromEntries([...OLD, ...FIVE].map(n => [n, team.includes(n) ? 1 : 0]));
++  jobs.push({map, style, healthMult: healthMult*(+process.env.HARDER || 1), difficulty: 'Hard', garage: 'today', ready: '15', seed: 9000 + i*17, roam: {share: 0.75, type: {SmallSurfer: 0.75, TowerBreaker: 0.75}}, tweak: range, brain: {types}}); key.push(g); }
++const R = await runAll(jobs, 4), out = {};
++for (const k of new Set(key)) { const l = R.filter((_, i) => key[i] === k), s = f => mean(l, r => f(r.stats)), mine = r => FIVE.includes(k) ? (r.stats.by[k] ?? 0)/r.stats.tower/(r.towers.filter(t => t.type === k).length/r.towers.length || 1) : 0;
++  console.log(k.padEnd(16), l.length, 'wins', (100*mean(l, r => +!!r.won)).toFixed(0) + '%', 'waves', mean(l, r => r.wave).toFixed(1), 'tank', mean(l, r => r.tank).toFixed(0), 'ko', s(s => s.knocked).toFixed(1), 'damage per tower against the average', mean(l, mine).toFixed(2), 'xp lost', s(s => s.xpLost).toFixed(0), 'xp got', s(s => s.xpKill + s.xpDrop).toFixed(0), Object.entries({steps: 0, lifts: 0, followed: 0, shirts: 0, trips: 0, arrows: 0, banked: 0, interest: 0, sharkXp: 0, dividend: 0}).map(([n]) => [n, s(s => s[n] ?? 0)]).filter(x => x[1] >= 0.05).map(x => x[0] + ' ' + x[1].toFixed(1)).join(', ')); }
+diff --git a/sim/new-towers.mjs b/sim/new-towers.mjs
+new file mode 100644
+index 0000000..dc7a9cf
+--- /dev/null
++++ b/sim/new-towers.mjs
+@@ -0,0 +1,68 @@
++// Trial: the five suggested towers in docs/new-towers.md. game.mjs and more-towers.mjs call these.
++import { DT } from './game.mjs'; import * as roam from './roam.mjs';
++const D2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2, dist = (a, b) => Math.sqrt(D2(a, b)), TAU = 2*Math.PI, light = e => e.b.PushTaken >= 0.8 && !e.boss;
++const live = l => l.filter(e => !e.dead && !e.hidden), strongest = l => l.reduce((a, b) => !a || b.hp > a.hp ? b : a, null), ground = (g, l) => live(l).filter(e => !e.fly);
++const crowd = (g, r, tries = 14) => g.cluster(g.map.tank, 999, r, tries), home = tw => ({x: tw.site.x, y: tw.site.y}), add = (g, k, n = 1) => { g.stats[k] = (g.stats[k] ?? 0) + n; };
++const splash = (g, tw, l) => { const s = tw.s; if (tw.cd > 0) return; const e = g.first(live(l), tw); if (!e) return; tw.cd = s.Interval; for (const k of g.near(e, s.SplashRadius)) g.hit(k, s.Damage, tw); };
++// Where people walk near a point: along the open roads and, without roads, along the ways to the tank
++function ways(g, p, r) { const roads = g.scale(Math.max(1, g.wave)).roads, out = []; if (g.roam) { for (const w of roam.traffic(g, roads)) for (const q of w) if (D2(q, p) < r*r) out.push(q); } else for (let i = 0; i < roads; i++) { const R = g.map.roads[i]; for (let k = 0; k <= R.len; k += 3) if ((R.px[k]-p.x)**2 + (R.py[k]-p.y)**2 < r*r) out.push({x: R.px[k], y: R.py[k]}); } return out; }
++const lie = (g, tw, x, y, o = {}) => { (g.naps ??= []).push({x, y, tw, r: tw.s.NapRadius, until: g.t + tw.s.NapSeconds, ready: g.t + 1, hits: 1, ...o}); };
++
++export const NEW = {
++  UrchinNursery(g, tw) { const s = tw.s, t = g.t, c = g.car, mine = (g.naps ?? []).filter(n => n.tw === tw && !n.big), key = [Math.floor(g.wave), s.Range*tw.reach, s.TankRing].join();
++    if (tw.wayKey !== key) { tw.wayKey = key; tw.ways = ways(g, tw, s.Range*tw.reach); tw.tankWays = s.TankRing ? ways(g, g.map.tank, s.TankRing) : []; }
++    if (g.every(tw, 'nap', s.NapEvery/tw.rate)) for (let i = 0; i < s.NapCount && mine.length + i < s.NapMost; i++) { const l = tw.tankWays.length && i % 3 === 2 ? tw.tankWays : tw.ways; if (!l.length) break; let best = null, far = -1; for (let k = 0; k < 4; k++) { const p = l[Math.floor(g.rand()*l.length)], q = {x: p.x + (g.rand()-0.5)*8, y: p.y + (g.rand()-0.5)*8}; let m = 1e9; for (const n of mine) m = Math.min(m, D2(n, q)); if (m > far) { far = m; best = q; } } lie(g, tw, best.x, best.y); }
++    if (s.SisterEvery && !(g.naps ?? []).some(n => n.tw === tw && n.big) && tw.ways.length && g.every(tw, 'sis', s.SisterEvery)) { const e = g.cluster(tw, s.Range*tw.reach, 8), p = e ?? tw.ways[Math.floor(g.rand()*tw.ways.length)]; lie(g, tw, p.x, p.y, {big: true, r: s.SisterRadius, hits: s.SisterHits, dmg: s.SisterDamage, next: 0}); }
++    if (D2(c, tw) < s.LiftReach**2 && !(c.kids > 0) && mine.length && g.every(tw, 'lift', 12)) { c.kids = s.LiftCount; c.kidsOf = tw; add(g, 'lifts'); }
++    if (c.kids > 0 && c.kidsOf === tw && (c.drift > 0 || c.landed <= t && c.landed > t - DT) && g.near(c, 20).length > 3 && g.every(tw, 'drop', 0.25)) { c.kids--; lie(g, tw, c.x + (g.rand()-0.5)*4, c.y + (g.rand()-0.5)*4); }
++    if (s.SchoolEvery && g.enemies.length > 8 && g.every(tw, 'school', s.SchoolEvery/tw.rate)) { const e = crowd(g, s.SchoolRadius); if (e) { const l = ground(g, g.near(e, s.SchoolRadius)); for (let i = 0; i < s.SchoolCount && l.length; i++) { const k = l[i % l.length]; if (!k.dead) step(g, tw, k, s.SchoolDamage*(i < l.length ? 1 : 0.5)); } } }
++    if (s.SitEvery && g.every(tw, 'sit', 1) && t >= (tw.sitAt ?? 0)) { const e = strongest(ground(g, g.near(tw, s.Range*tw.reach + 10))); if (e && e.max > 100) { tw.sitAt = t + s.SitEvery/tw.rate; for (const k of g.near(e, s.SitRadius)) if (!g.inAir(k)) { g.stop(k, s.SitSeconds, tw, false, k.boss); g.hit(k, s.SitDamage*(k === e ? 1 : 0.4), tw); } } } },
++  HermitCrab(g, tw) { const s = tw.s, t = g.t, c = g.car, h = home(tw), leash = s.Range*tw.reach, follow = t < (tw.followUntil ?? 0) && D2(c, h) < (leash*1.6)**2, k = 1 + (follow ? s.FollowDamage ?? 0 : 0);
++    if (D2(c, tw) < s.FollowReach**2 && g.enemies.length && g.every(tw, 'keys', s.FollowSeconds + 15)) { tw.followUntil = t + s.FollowSeconds; add(g, 'followed'); }
++    if (g.every(tw, 'look', 0.7)) { let best = null, m = 1e9; for (const e of g.near(h, leash)) { if (e.fly) continue; let n = 0; for (const o of g.near(e, s.SplashRadius)) n++; const v = roam.left(g, e) + dist(e, tw)*0.8 - 6*Math.min(n, 12); if (v < m) { m = v; best = e; } } tw.prey = best; }
++    const goal = follow ? {x: c.x, y: c.y} : tw.prey && !tw.prey.dead ? tw.prey : h, q = dist(goal, tw), stop = goal === h ? 0.2 : s.SplashRadius*0.5; if (q > stop) { const v = Math.min(q, s.WalkSpeed*(follow ? 1.4 : 1)*DT); tw.x += (goal.x-tw.x)/q*v; tw.y += (goal.y-tw.y)/q*v; add(g, 'crabWalk', v); }
++    if (s.RollDamage && q > stop) for (const e of g.near(tw, s.RollRadius)) if (!g.inAir(e) && t >= (e.rolled ?? 0)) { e.rolled = t + 1; g.hit(e, s.RollDamage*k, tw); }
++    if (tw.cd <= 0) { const l = ground(g, g.near(tw, s.SplashRadius)); if (l.length) { tw.cd = s.Interval; for (const e of l) { const d = s.Damage*k*(light(e) || e.boss ? 1 : s.BigDamage ?? 1); if (s.BurnShare && !(t < e.burnUntil && e.burn > d*s.BurnShare)) { e.burn = d*s.BurnShare; e.burnUntil = t + s.BurnSeconds; e.burnBy = tw; } g.hit(e, d, tw); } } }
++    if (s.PotEvery && g.every(tw, 'pot', s.PotEvery/tw.rate)) { const e = g.cluster(tw, s.PotRange, s.PotRadius, 4); if (e) g.blast(e, s.PotRadius, s.PotDamage*k, tw, false); }
++    if (s.HotelEvery && g.near(tw, 12).length > 4 && g.every(tw, 'hotel', s.HotelEvery/tw.rate)) { let n = s.HotelHolds; for (const e of ground(g, g.near(tw, 14))) if (n > 0 && !e.boss) { n--; g.stop(e, s.HotelSeconds, tw, false, true); g.hit(e, s.HotelDamage, tw); } }
++    if (s.MateCount && g.every(tw, 'mates', 1.5/tw.rate)) for (let i = 0; i < s.MateCount; i++) { const e = g.cluster(h, leash, s.MateRadius, 2); if (e) g.blast(e, s.MateRadius, s.MateDamage, tw, false, false); }
++    if (s.ShipEvery && !follow && g.enemies.length > 6 && g.every(tw, 'ship', s.ShipEvery/tw.rate)) { const e = crowd(g, s.ShipRadius); if (e && !e.fly) { tw.x = e.x; tw.y = e.y; g.blast(e, s.ShipRadius, s.ShipDamage, tw, false); tw.prey = null; add(g, 'shipped'); } } },
++  ShirtCannon(g, tw, l) { const s = tw.s, t = g.t, team = g.team = (g.team ?? []).filter(e => !e.dead && e.mate); let n = 0, cap = false; for (const m of team) if (m.mate.tw === tw) { n++; if (m.mate.cap) cap = true; }
++    const can = e => !e.dead && !e.boss && !e.mate && !e.wore && (light(e) || s.TeamBig), put = (e, sec = s.TeamSeconds) => { e.mate = {tw, until: t + sec, hit: s.TeamHit}; e.target = null; e.burnUntil = 0; if (s.CaptainHit && !cap) { cap = true; e.mate.cap = true; e.mate.until = t + s.CaptainSeconds; e.mate.hit *= s.CaptainHit; } e.wore = true; if (e.fly) g.ground(e, s.CaptainSeconds ?? s.TeamSeconds + 4); team.push(e); add(g, 'shirts'); };
++    tw.put = put; if (s.HomeEvery && l.length > 10 && g.every(tw, 'match', s.HomeEvery/tw.rate)) { for (const e of g.near(tw, s.Range*tw.reach)) g.stop(e, s.HomeStop, tw); let k = s.HomeShirts; for (const e of l.filter(can)) if (k > 0 && n < s.TeamMost) { k--; n++; put(e); } }
++    if (tw.cd <= 0 && n < s.TeamMost) { const c = l.filter(can); if (c.length > 1) { tw.cd = s.Interval; for (let i = 0; i < (s.ShirtCount ?? 1) && n < s.TeamMost; i++) { let best = null, m = -1; for (let k = 0; k < 6; k++) { const e = c[Math.floor(g.rand()*c.length)]; if (!can(e)) continue; const v = (s.TeamBig ? e.max : 1)*(1 + g.near(e, 6).length); if (v > m) { m = v; best = e; } } if (best) { n++; put(best); } } } }
++    if (s.BossEvery) { const b = live(l).find(e => e.boss); if (b && g.every(tw, 'sign', s.BossEvery)) b.signed = {until: t + s.BossSeconds, tw}; for (const b of g.enemies) if (b.signed?.tw === tw && t < b.signed.until && !b.dead) { for (const k of g.near(b, 9)) if (k !== b) g.hit(k, b.max*s.BossHit*4*DT, tw); g.stop(b, 0.3, tw, false, true); } } },
++  Signpost(g, tw, l) { const s = tw.s, t = g.t, c = g.car; splash(g, tw, l);
++    if (D2(c, tw) < s.ArrowReach**2 && c.v > 5 && g.every(tw, 'arrow', 5)) { tw.way = {x: c.dx, y: c.dy}; tw.wayUntil = t + s.ArrowSeconds; add(g, 'arrows'); }
++    const can = e => !e.dead && !e.fly && !e.boss && !e.trip && (e.trips ?? 0) < s.PointMost && !(e.read?.has(tw)) && (light(e) || e.b.Kind === 'Small' || s.PointBig) && dist(e, g.map.tank) > 28;
++    // Which way: past as many other towers as possible, and never closer to the tank
++    const best = e => { if (t < (tw.wayUntil ?? 0) && dist({x: e.x + tw.way.x*20, y: e.y + tw.way.y*20}, g.map.tank) > dist(e, g.map.tank) - 8) return tw.way; let d = null, m = -1; for (let k = 0; k < 12; k++) { const a = k/12*TAU, x = Math.cos(a), y = Math.sin(a); if (dist({x: e.x + x*s.PointLength*0.5, y: e.y + y*s.PointLength*0.5}, g.map.tank) < dist(e, g.map.tank)*0.95) continue; let v = 0.01; for (const q of [0.3, 0.6, 1]) { const p = {x: e.x + x*s.PointLength*q, y: e.y + y*s.PointLength*q}; for (const o of g.towers) if (o !== tw && !o.ko && o.s.Range && D2(o, p) < (o.s.Range*o.reach)**2) v += (1 + o.a + o.b); } if (v > m) { m = v; d = {x, y}; } } return d; };
++    const go = (e, dir, lap) => { e.trip = {dir, left: lap ? 0 : s.PointLength, lap: lap || (s.LapSeconds ?? 0), at: {x: e.x, y: e.y}, tw}; e.trips = (e.trips ?? 0) + 1; (e.read ??= new Set()).add(tw); if (s.FileSeconds) e.fileUntil = t + s.FileSeconds + 6; if (s.SlipSeconds) g.stop(e, s.SlipSeconds, tw); add(g, 'trips'); };
++    if (g.every(tw, 'point', s.PointEvery/tw.rate)) { const m = g.cluster(tw, s.Range*tw.reach, 9, 8); if (m && !m.fly) { const dir = best(m); if (dir) { let n = s.PointCount; for (const e of g.near(m, 12)) if (n > 0 && can(e)) { n--; go(e, dir); } } } }
++    if (s.KnotEvery && l.length > 6 && g.every(tw, 'knot', s.KnotEvery/tw.rate)) for (const e of ground(g, g.near(tw, s.KnotRadius))) if (!e.boss && !e.trip) go(e, {x: 1, y: 0}, s.KnotSeconds);
++    const bus = (from, dir, len, dmg) => { const to = {x: from.x + dir.x*len, y: from.y + dir.y*len}; for (const e of g.line(from, to, len, s.BusWidth)) if (!g.inAir(e)) { g.stop(e, 0.8, tw); g.hit(e, dmg*(light(e) || e.boss ? 1 : s.BusBig ?? 1), tw); } };
++    if (s.BusEvery && l.length > 2 && g.every(tw, 'bus', s.BusEvery/tw.rate)) { const m = g.cluster(tw, s.Range*tw.reach, 5, 8); if (m) { if (s.StopRadius) for (const e of ground(g, g.near(m, s.StopRadius))) if (!e.boss) { g.stop(e, s.StopSeconds, tw); e.x += (m.x-e.x)*0.5; e.y += (m.y-e.y)*0.5; } const q = dist(m, tw) || 1, d = {x: (m.x-tw.x)/q, y: (m.y-tw.y)/q}; bus(tw, d, Math.max(s.BusLength, q + 10), s.BusDamage); } }
++    if (s.RushEvery && g.enemies.length > 8 && g.every(tw, 'rush', s.RushEvery/tw.rate)) { const m = crowd(g, s.RushRadius); if (m) for (let i = 0; i < s.RushBuses; i++) { const a = i/s.RushBuses*Math.PI, d = {x: Math.cos(a), y: Math.sin(a)}; bus({x: m.x - d.x*s.RushRadius, y: m.y - d.y*s.RushRadius}, d, 2*s.RushRadius, s.RushDamage/2); } } },
++  Bank(g, tw, l) { const s = tw.s, t = g.t, c = g.car; tw.vault ??= 0; if (tw.cd <= 0) { const n = live(g.near(tw, s.SnapReach)); if (n.length) { tw.cd = s.Interval; const e = g.first(n, tw); for (const k of g.near(e, s.SplashRadius)) g.hit(k, s.Damage, tw); } }
++    if (g.every(tw, 'grab', 1)) { const r2 = (s.Range*tw.reach)**2; for (const p of g.drops) if (tw.vault < s.VaultMost && D2(p, tw) < r2 && p.until - t < 6 && p.until > t) { p.until = -1; g.stats.xpLost -= p.xp; const x = Math.min(p.xp, s.VaultMost - tw.vault); tw.vault += x; add(g, 'banked', x); g.feed(tw, x); } }
++    if (D2(c, tw) < s.PayReach**2 && tw.vault > 0 && g.every(tw, 'pay', 5)) pay(g, tw);
++    if (s.SharkEvery && g.every(tw, 'shark', s.SharkEvery/tw.rate)) { const e = strongest(g.near(tw, s.SharkReach)); if (e) { g.hit(e, s.SharkDamage, tw); g.xp += s.SharkXp; add(g, 'sharkXp', s.SharkXp); if (s.RepoCount) for (const k of g.near(e, 8).slice(0, s.RepoCount)) { k.litUntil = t + s.RepoSeconds; k.litTaken = Math.max(k.litTaken, s.RepoTaken); } } }
++    if (s.TakeEvery && g.enemies.length && g.every(tw, 'take', s.TakeEvery)) { const e = strongest(live(g.enemies)); if (e) g.hit(e, e.max*(e.boss ? s.TakeBossShare : s.TakeShare) + 0, tw); } },
++};
++const pay = (g, tw) => { const x = tw.vault*(1 + tw.s.Interest); g.xp += x; add(g, 'paidBack', x); add(g, 'interest', x - tw.vault); tw.vault = 0; };
++export function betweenWaves(g) { for (const tw of g.towers) if (tw.type === 'Bank' && !tw.ko) { const s = tw.s; if (tw.vault > 0) pay(g, tw); if (s.DividendMost) { let b = null; for (const o of g.towers) if (!o.ko && !o.free && (!b || o.a + o.b < b.a + b.b) && o.a + o.b < 8) b = o; if (b) { const u = g.brain.nextFree(g, b), cost = u && g.brain.cost(g, u); if (u && cost <= s.DividendMost) { b[u.p]++; g.refreshTowers(); add(g, 'dividend', cost); } } } } }
++function step(g, tw, e, dmg) { const s = tw.s; g.hit(e, dmg, tw); add(g, 'steps'); if (e.dead) return; if (light(e) || e.b.Kind === 'Small' || s.HopsBig && !e.boss) g.stop(e, s.HopSeconds, tw); if (s.LimpSlow) g.chill(e, s.LimpSlow, s.LimpSeconds, tw); }
++// Urchins in the sand
++export function runNaps(g) { const t = g.t; let k = 0; for (const n of g.naps) { if (n.until <= t || n.tw.ko && n.tw.gone) continue; const s = n.tw.s;
++    if (t >= n.ready && t >= (n.next ?? 0)) { const at = g.near(n, n.big ? n.r : 1.6).filter(e => !g.inAir(e)); if (at.length) { if (n.big) { n.next = t + 0.5; for (const e of at) if (n.hits > 0) { n.hits--; step(g, n.tw, e, n.dmg); n.dmg *= 1 + (s.SisterGrow ?? 0); } } else { n.hits = 0; for (const e of g.near(n, n.r)) if (!g.inAir(e)) step(g, n.tw, e, s.Damage); if (s.HopNext) { let b = null, q = 49; for (const o of g.naps) if (o !== n && !o.big && o.hits > 0) { const z = D2(o, n); if (z < q) { q = z; b = o; } } if (b) for (const e of g.near(n, n.r)) if (light(e)) { e.x += (b.x-e.x)*0.6; e.y += (b.y-e.y)*0.6; if (!e.free) e.offRoad = true; } } } }
++      else if (s.RollReach && !n.big) { let b = null, q = s.RollReach**2; for (const e of g.near(n, s.RollReach)) if (!g.inAir(e)) { const z = D2(e, n); if (z < q) { q = z; b = e; } } if (b) { const l = Math.sqrt(q); n.x += (b.x-n.x)/l*Math.min(l, 6*DT); n.y += (b.y-n.y)/l*Math.min(l, 6*DT); } } }
++    if (n.hits > 0) g.naps[k++] = n; } g.naps.length = k; }
++// True while somebody wears a shirt or follows a sign
++export function strays(g, e, v) { const t = g.t;
++  if (e.signed && t < e.signed.until) return true;
++  if (e.mate) { const m = e.mate, s = m.tw.s; if (t >= m.until || m.tw.ko) { e.mate = null; g.team = g.team.filter(x => x !== e); g.hit(e, e.max*s.TeamEndShare, m.tw); if (!e.dead) g.stop(e, 1.5, m.tw); if (s.HandDown && !m.second) { const n = g.near(e, 10).find(k => k !== e && !k.mate && !k.wore && !k.fly && !k.boss && light(k)); if (n) { n.mate = {...m, second: true, until: t + s.TeamSeconds}; n.wore = true; g.team.push(n); add(g, 'shirts'); } } return true; }
++    e.offRoad = true; const c = g.car; if (!m.foe || m.foe.dead || m.foe.mate || D2(m.foe, e) > 900) { m.foe = null; if (((t*4 + e.off*3 | 0) & 1) === 0) { let q = 625; for (const k of g.near(e, 25)) if (k !== e && !k.mate && !g.inAir(k)) { const z = D2(k, e); if (z < q) { q = z; m.foe = k; } } } }
++    const lead = D2(c, e) < s.FollowReach**2 && D2(c, e) > 36 && (!m.foe || D2(m.foe, e) > 16), p = lead ? c : m.foe; if (p) { const q = dist(p, e); if (q > 1.6) { const d = Math.min(q, 6*DT); e.x += (p.x-e.x)/q*d; e.y += (p.y-e.y)/q*d; } }
++    if (m.foe && D2(m.foe, e) < 9) for (const k of s.TeamRadius > 2 ? g.near(m.foe, s.TeamRadius) : [m.foe]) if (!k.mate && !k.dead) { g.hit(k, e.max*m.hit*DT, m.tw); if (k.dead && s.TrophySeconds) m.until = Math.min(t + 25, m.until + s.TrophySeconds); } return true; }
++  if (e.trip) { const p = e.trip; g.control(e, p.tw); if (p.lap > 0) { p.lap -= DT; const r = p.tw.s.LapRadius ?? 5, a = t*v/DT/r + e.off; e.x += (p.at.x + Math.cos(a)*r - e.x)*0.3; e.y += (p.at.y + Math.sin(a)*r - e.y)*0.3; return true; } if (p.left > 0) { const f = g.field, x = e.x + p.dir.x*v, y = e.y + p.dir.y*v; if (g.roam && f.at(x, y) < 0) { e.trip = null; return false; } p.left -= v; e.x = x; e.y = y; return true; } e.trip = null; if (g.roam) { e.free = true; e.offRoad = false; e.gate = -1; } else e.offRoad = true; }
++  return false; }
+diff --git a/sim/players.mjs b/sim/players.mjs
+index bf22142..daf1d0d 100644
+--- a/sim/players.mjs
++++ b/sim/players.mjs
+@@ -21,7 +21,8 @@ export class Brain {
+   // A thoughtful player looks at how fast each tower fills its bar: wait if it will be full within a wave, otherwise pay.
+   waits(g, tw) { const bar = g.bar(tw); if (this.o.rush?.includes(g.wave + 1)) return false; if (this.o.fixed !== undefined || this.o.waitAt !== undefined || this.waitPlan) return tw.bar / bar >= this.waitAt; return bar - tw.bar <= Math.max(tw.last ?? 0, tw.earned - (tw.mark ?? 0)) * (this.o.patience ?? 1); }
+   // ---------- building ----------
+-  cost(g, u) { return g.d.tower_upgrades.find(x => x.Tower === u.tw.type && x.Path === g.d.tower[u.tw.type][u.p === 'a' ? 'PathA' : 'PathB'] && x.Tier === u.tw[u.p] + 1)?.XpCost ?? Infinity; }
++  cost(g, u) { return this.price(g, u)*(1 - Math.max(0, ...g.towers.map(t => t.s.CouponShare && t !== u.tw && !t.ko && d2(t, u.tw) < t.s.CouponRadius**2 ? t.s.CouponShare : 0))); }
++  price(g, u) { return g.d.tower_upgrades.find(x => x.Tower === u.tw.type && x.Path === g.d.tower[u.tw.type][u.p === 'a' ? 'PathA' : 'PathB'] && x.Tier === u.tw[u.p] + 1)?.XpCost ?? Infinity; }
+   next(g, tw) {
+     const m = this.path[tw.type], o = m === 'a' ? 'b' : 'a', cap = Math.min(6, this.o.maxTier?.[tw.type + '.' + m] ?? this.o.maxTierAll ?? 6);
+     if (tw[m] >= 3 && tw[o] < Math.min(2, this.o.maxTierAll ?? 2) && !this.o.noOff) return {tw, p: o};
+@@ -60,7 +61,7 @@ export class Brain {
+     const w = g.wave + 1, open = g.scale(w).roads, goal = Math.min(cap, 1 + w*this.st.perWave), bare = !g.roam && [...Array(open).keys()].some(r => !g.towers.some(t => t.site.near[r].d < 25));
+     if (g.towers.length < cap && (g.towers.length < goal || bare)) {
+       let type = !g.towers.length && this.first ? this.first : null;
+-      if (!type) { const n = t => g.towers.filter(x => x.type === t).length; let top = -1; for (const t of this.kinds) { if (!this.likeT[t.Name]) continue; const v = this.likeT[t.Name] / (1 + n(t.Name)) * (!g.towers.length && t.Name === 'GiantFan' && !this.o.types ? 0.2 : 1); if (v > top) { top = v; type = t.Name; } } }
++      if (!type) { const n = t => g.towers.filter(x => x.type === t).length; let top = -1; for (const t of this.kinds) { if (!this.likeT[t.Name] || t.Name === 'Bank' && (w < 6 || g.towers.filter(x => x.type === 'Bank').length >= (this.o.banks ?? 1))) continue; const v = this.likeT[t.Name] / (1 + n(t.Name)) * (!g.towers.length && t.Name === 'GiantFan' && !this.o.types ? 0.2 : 1); if (v > top) { top = v; type = t.Name; } } }
+       const site = this.site(g, type); if (site) return this.saved = {site, type, cost: g.d.tower[type].BuildXp};
+     }
+     const mine = g.towers.filter(t => t.type === 'MaxVolume').length, plan = this.o.max ?? [];
