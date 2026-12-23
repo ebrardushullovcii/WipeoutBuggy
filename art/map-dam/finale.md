@@ -35,7 +35,7 @@ It falls **right after a wave is beaten**, not when the next one starts. So it's
 
 | | Rule |
 | --- | --- |
-| **Surfers** | None are alive between waves. Roads never go below the lake of their stage, so nobody walks through water. Kite surfers fly over whichever is higher, land or lake |
+| **Surfers** | None are alive between waves. Roads never go below the lake of their stage. Surfers who leave the road have to walk around the water. Kite surfers fly over whichever is higher, land or lake |
 | **Towers** | None can ever stand under water. A square can be built on once its ground is above the lake: `dry_from_wave` on the marker, `FromWave` in the data. Before that it shows as a pale outline under water with "from wave 4" |
 | **Your car** | A falling lake can't hurt or reset it, the water only gets shallower. If it stands on a roof or an island, it can simply drive down afterwards |
 | **XP drops** | They float. Each frame, put them on the ground or the lake, whichever is higher |

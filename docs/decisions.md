@@ -100,7 +100,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **How agents read two of the new answers.** The owner has been asked whether they're right.
 
-- **The dam needs no stars at all,** only a won race. The data still asks for 4.
+- **The dam needs no stars at all,** only a win on Redwater and a won race.
 - **Chests pause the game in endless too,** instead of leveling your weakest item without a stop.
 
 **Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.

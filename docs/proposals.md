@@ -2,11 +2,11 @@
 
 The details behind the decisions in the [game plan](game-plan.md).
 
-**Decided on 23 December 2026:** all five towers (A), one trick button per car (B), the shrines and secrets (D), the driver unlocks (E), and unlocking with stars, points and challenges (F). The game has **three maps**: the hilly coast, the red canyon and the giant dam.
+**Decided on 23 December 2026:** all five towers (A), one trick button per car (B), the shrines and secrets (D), the driver unlocks (E), and unlocking with stars, points and challenges (F). The game starts with **three maps**: the hilly coast, the red canyon and the giant dam. More follow later.
 
 **Also decided:** the twelve merged towers (C), more may follow later, and four very different jobs for four tower paths that used to be alike (H).
 
-**Still open:** the numbers for endless mode (G).
+Endless mode (G) got its rules later, see [endless.md](endless.md). What's still open is in [decisions.md](decisions.md#still-open).
 
 ## The idea behind the towers
 

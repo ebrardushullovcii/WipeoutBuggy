@@ -1,6 +1,6 @@
 # Wipeout Buggy: game plan
 
-*Working title. "Wipeout" is also an existing racing game, so check the name before release.*
+**What's decided is in [decisions.md](decisions.md), and the newest decision wins.** This plan has the details behind it.
 
 **In one line:** Megabonk in a buggy, with towers you build around the map.
 
@@ -133,7 +133,7 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 
 ### Mini evolutions
 
-Every weapon changes once more at its last level, but only with the right effect. That's the same effect it needs for merging. You always see something new, and it can do something it couldn't do before, like a fireball that turns into a flamethrower. The black hole drain and the UFO normally stay in one spot, for example, and evolved they roam around. Merging is the much bigger step on top, and what comes out depends on the partner. The list for all 27 weapons is being worked out.
+Every weapon changes once more at its last level, but only with the right effect. That's the same effect it needs for merging. You always see something new, and it can do something it couldn't do before, like a fireball that turns into a flamethrower. The black hole drain and the UFO, for example, appear in random places, not only on roads, and stay there. Evolved, they roam around. Merging is the much bigger step on top, and what comes out depends on the partner. The list for all 27 weapons is being worked out.
 
 ### Super weapons
 
@@ -286,8 +286,8 @@ There's no money. XP builds and upgrades towers, and never upgrades your car.
 
 ## Knowing what's going on
 
-- **Before a wave:** two or three small pictures show who's coming, and on which road.
-- **While you choose a square:** the piece of road the tower would reach lights up.
+- **Before a wave:** two or three small pictures show who's coming, and from which side.
+- **While you choose a square:** the ground the tower would reach lights up.
 - **After a wave:** two lines say what got through to the tank and what helped most. The same after a loss.
 
 ## Enemies
@@ -299,7 +299,7 @@ By default surfers go for the water tank. Attack them and they can turn on you, 
 - **Most surfers walk freely.** They start at one of the four places, spread out, and find their own way.
 - **Their goal stays your water tank.** Only car hunters go for you. Big ones like tower breakers head for the tank too, and only turn on a tower when they come close to it, much closer than the tower can shoot. Things that draw them in, like Big Phony or Nana's Handbag, only distract those who come near.
 - **A few basic ones stay on the road.** That keeps it easy to read, above all in the first waves.
-- **Some strong ones need a fixed path.** That's their weakness, and your towers can be ready for them.
+- **Maybe some strong ones need a fixed path** as their weakness. That's still open.
 - **Towers and weapons get new ranges and numbers for this.** Today's are temporary. Big Phony, the decoy, reaches much farther.
 
 **Types**
@@ -407,7 +407,7 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 
 ## Still to decide
 
-- The last details of endless mode, see [endless mode](endless.md)
+- Everything that's still open is listed in [decisions.md](decisions.md#still-open)
 
 ## First playable test
 
