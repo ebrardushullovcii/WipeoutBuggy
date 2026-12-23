@@ -46,11 +46,12 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	if (!bMoved) return;
 	bMoved = false;
 	const int32 Used = Puffs.Num();
+	static const FTransform OutOfSight(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001));
 	if (GetInstanceCount() < Used)
 	{
 		// A good deal at once, because the list gets rebuilt every time it grows.
 		TArray<FTransform> More;
-		More.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), FMath::Max(Used - GetInstanceCount(), 32));
+		More.Init(OutOfSight, FMath::Max(Used - GetInstanceCount(), 32));
 		AddInstances(More, false, true, false);
 	}
 	// Those that were shown last time and aren't any more have to go out of sight. The ones after them already are.
@@ -60,7 +61,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	Where.Reset(); Looks.Reset();
 	for (int32 i = 0; i < Touch; ++i)
 	{
-		if (i >= Used) { Where.Emplace(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001)); continue; }
+		if (i >= Used) { Where.Add(OutOfSight); continue; }
 		const FPuff& P = Puffs[i];
 		const float A = P.Age / P.Life;
 		// Solid bits pop in and shrink away. Dust swells and thins out instead.
