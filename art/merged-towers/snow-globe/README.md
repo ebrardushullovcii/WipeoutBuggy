@@ -120,7 +120,7 @@ One repair: in the finished fan, the yellow tassels of the scarf float in the ai
 - On every fourth frame of all clips, neither face touches the glass, the arms sink in 0.3 m at most and the mittens 0.6 m where they grip it. The middle of every tourist stays at least 0.9 m inside the glass until the hat is off.
 - All six looks play both surfer clips in the pictures on the coast.
 
-**Not done:** Unreal is not tested. The clips for the surfers don't cover the big enemies, so those can only be damaged for now. The rubber arm wrinkles a little when the penguin waits for the globe to come down.
+**Not done:** Unreal is not tested. The clips for the surfers don't cover the big enemies. Theirs are in [big-enemy-moves](../../big-enemy-moves#snow-globe). The rubber arm wrinkles a little when the penguin waits for the globe to come down.
 
 ## Rebuild
 
