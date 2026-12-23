@@ -88,7 +88,7 @@ void UWaterStarter::OnWorldBeginPlay(UWorld& World)
 {
 	Super::OnWorldBeginPlay(World);
 	const ADriveMap* Map = nullptr;
-	for (TActorIterator<ADriveMap> It(&World); It; ++It) { Map = *It; break; }
+	if (TActorIterator<ADriveMap> It(&World); It) { Map = *It; }
 	if (!Map) return;
 	World.SpawnActor<AMovingWater>();
 	const FWaterRise* Rise = AMovingWater::RiseOf(ADriveMap::NameOf(&World));
@@ -116,7 +116,7 @@ AMovingWater::AMovingWater()
 
 AMovingWater* AMovingWater::Get(const UWorld* World)
 {
-	if (World) for (TActorIterator<AMovingWater> It(World); It; ++It) return *It;
+	if (World) if (TActorIterator<AMovingWater> It(World); It) return *It;
 	return nullptr;
 }
 
@@ -124,7 +124,7 @@ void AMovingWater::BeginPlay()
 {
 	Super::BeginPlay();
 	DryZ = SwimZ = GooseZ = Nowhere;
-	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) { Map = *It; break; }
+	if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }
 	Sea = ASea::Get(GetWorld());
 	Look = Cast<UMaterialParameterCollection>(FSoftObjectPath(TEXT("/Game/Art/Materials/MPC_Water.MPC_Water")).TryLoad());
 	if (!Map) return;
@@ -186,7 +186,7 @@ void AMovingWater::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!Map) return;
-	if (!Round) for (TActorIterator<ARoundGame> It(GetWorld()); It; ++It) { Round = *It; AddTickPrerequisiteActor(Round); break; }
+	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; AddTickPrerequisiteActor(Round); }
 
 	if (Rise)
 	{

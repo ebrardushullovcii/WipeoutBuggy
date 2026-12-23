@@ -56,7 +56,7 @@ AFxStrips* AFxStrips::Get(const UObject* Where)
 	UWorld* W = Where ? Where->GetWorld() : nullptr;
 	if (!W || !W->IsGameWorld() || W->bIsTearingDown) return nullptr;
 	if (AFxStrips* S = Last.Get(); S && S->GetWorld() == W) return S;
-	for (TActorIterator<AFxStrips> It(W); It; ++It) { Last = *It; return *It; }
+	if (TActorIterator<AFxStrips> It(W); It) { Last = *It; return *It; }
 	Last = W->SpawnActor<AFxStrips>();
 	return Last.Get();
 }
