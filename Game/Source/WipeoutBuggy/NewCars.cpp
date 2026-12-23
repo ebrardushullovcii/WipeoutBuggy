@@ -327,7 +327,16 @@ void FNewCars::Draw(ARoundGame& Round, FPropArt& Art)
 		}
 		B.Pool.Begin();
 	}
-	if (Trick) Trick->Draw(Round, Art);
+	if (Trick)
+	{
+		// The hay bale is painted in its points, so it's in the same list as the boards, which keeps that paint. Never deleted, because models can't be let go after the engine.
+		static FPropArt& Painted = *new FPropArt;
+		static TWeakObjectPtr<AActor> Holder;
+		if (Holder.Get() != Round.Fx()) { Holder = Round.Fx(); Painted.Setup(Round.Fx(), TEXT("finale.json")); }
+		Painted.Begin();
+		Trick->Draw(Round, Painted);
+		Painted.End();
+	}
 
 	const NewCars::FMemory& M = NewCars::Memory();
 	const double Now = Round.Crowd()->Clock();
