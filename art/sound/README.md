@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-553 effects in 1917 files and 16 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+554 effects in 1918 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -929,6 +929,7 @@ The speeds and distances are proposals.
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
 | `beach_loop` | The quiet beach under everything, also behind menus. | 1 | yes | 60.0 s | -38 | 1 | - | - | 2D. For a wide beach play it twice, left and right, the second one started 23 s in |
 | `redwater_loop` | Redwater: hot wind in the canyon, sand on the move, an old mine that creaks. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the second map, with the same rules |
+| `dam_loop` | The giant dam: a cold lake in autumn, wind in the birches, leaves on concrete, a crow. Far below something drips. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the third map, with the same rules. When the lake is empty, use it at half volume |
 
 ## Music
 
@@ -944,6 +945,11 @@ The speeds and distances are proposals.
 | `music_redwater_3_tune` | Redwater, layer 3: the guitar, and somebody whistling. | yes | 72.0 s | -23.5 | 160, E with an F | Like music_battle_3_tune |
 | `music_redwater_4_wild` | Redwater, layer 4: fast picking, organ, castanets. | yes | 72.0 s | -25.5 | 160, E with an F | Like music_battle_4_wild |
 | `music_redwater_5_boss` | Redwater, extra layer while a boss is there: shell horns, giant drums, an anvil, the grumpy choir. | yes | 72.0 s | -24.0 | 160, E with an F | Like music_battle_5_boss |
+| `music_dam_1_groove` | The giant dam, layer 1: a bass walking down the stairs, a harpsichord made of guitar strings, and drops falling in a concrete hall. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove, only on the third map |
+| `music_dam_2_drive` | The giant dam, layer 2: the surf beat with a guard of honour, kettle drums, polite applause. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
+| `music_dam_3_tune` | The giant dam, layer 3: a tune that struts. In the middle the title theme peeks through, with two recorders. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
+| `music_dam_4_wild` | The giant dam, layer 4: the harpsichord goes wild, organ, rolling toms. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
+| `music_dam_5_boss` | The giant dam, extra layer while a boss is there: shell horns, big kettle drums, and a court that says 'aah' because it has to. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss. For King Kelvin it stays on until he falls |
 | `music_build` | The building view and the time between waves. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, exactly as long as the battle layers, on the same beat and scale |
 | `music_title` | The title screen, the garage and picking a map. | yes | 60.0 s | -19.0 | 128, G major | 32 bars. Starts light and grows, so it can begin at any time |
 | `music_race` | Races. | yes | 64.0 s | -18.5 | 180, A minor | 48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s |

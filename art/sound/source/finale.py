@@ -3,6 +3,7 @@ from effects import *
 from effects import _thunk, _pop, _flap, _caw, _tank
 from band import tom
 from bosses import horns, quake
+from cars import rattle
 from king import big_water, fanfare, royal
 from racing import creak, people
 from weapons import rubber, tuba, whistle
@@ -21,6 +22,34 @@ def far(x, cut=900, wet=.6, extra=1.2):
 def rumble(r, d, e=1.0, lo=45, hi=150):
     n = secs(d)
     return hp(lp(white(r, n), hi, 3), lo, 2) * 5 * e
+
+
+@fx("dam_loop", "Background", "The giant dam: a cold lake in autumn, wind in the birches, leaves on concrete, a crow. Far below something drips.", 1, -38, 1, loop=True,
+    note="Instead of beach_loop on the third map, with the same rules. When the lake is empty, use it at half volume")
+def _(r, i):
+    d = 60.0
+    n = secs(d)
+    t = tline(d)
+    x = np.zeros(n)
+    at = 0.0
+    while at < d - 4:                                              # wind in the leaves comes and goes
+        w = r.uniform(6, 10)
+        e = env([(0, 0), (w * .4, .8), (w * .6, 1), (w, 0)], w, 1.4)
+        m = secs(w)
+        add_wrapped(x, bp(foam(r, m, 55, .8, -.5), 1300, 4300) * e ** 1.5 * .38 + svf(pink(r, m, -1.1), 330 + 380 * e, .9)[0] * e * .8, at, r.uniform(.5, 1))
+        at += r.uniform(5, 8)
+    x += .30 * loop_of(lambda s: bp(pink(r, secs(s), -1.3), 60, 420), d, 3)
+    for k in range(26):                                            # the lake laps at the wall
+        l = r.uniform(.9, 1.6)
+        add_wrapped(x, bp(foam(r, secs(l), 90, .6, -.9), 260, 1300) * np.sin(np.pi * tline(l) / l) ** 1.5, 60 / 26 * k + r.uniform(0, .8), r.uniform(.4, .9))
+        if k % 3 == 0: add_wrapped(x, plop(r, r.uniform(280, 520), .11, 1.4), 60 / 26 * k + r.uniform(.3, 1.4), .5)
+    y = np.zeros(n)
+    for k in range(17): add_wrapped(y, plop(r, r.uniform(900, 1700), .05, 1.8), 60 / 17 * k + r.uniform(0, 1.9), r.uniform(.3, .7))      # drops, in a very big concrete room
+    for at, f in ((13.5, 520), (14.1, 500), (39.0, 560), (39.55, 530), (40.2, 510)):      # a crow has an opinion
+        add_wrapped(y, lp(say(r, [(0, "a"), (.28, "a")], [(0, f * .9), (.06, f * 1.1), (.28, f * .85)], [(0, 0), (.03, 1), (.2, .8), (.28, 0)], .29, 1.05, .5, trill=.95, trill_hz=62), 3000), at, .8)
+    for at in (22.0, 51.0): add_wrapped(y, rattle(r, 1.3, 13, lambda k: bp(white(r, secs(.03)), 1500, 4200) * np.exp(-tline(.03) / .006)), at, .5)      # dry leaves run over the road
+    z = np.concatenate([y, y])
+    return loop_filter(x, lambda y: hp(y, 55, 2)) + (.6 * z + 1.0 * signal.fftconvolve(z, VALLEY())[:len(z)])[n:]
 
 
 # ================================================================ the falling lake
