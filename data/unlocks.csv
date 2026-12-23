@@ -1,6 +1,6 @@
 Name,Kind,Unlocks,Needs,Amount,OpensWith,What
 Race_Redwater,Race,Redwater,Stars,1,Coast,The race from the coast. Win it to open Redwater
-Race_Dam,Race,Dam,Stars,5,Redwater,The race from Redwater. Win it to open the giant dam
+Race_Dam,Race,Dam,Stars,4,Redwater,The race from Redwater. Win it to open the giant dam
 Tower_Decoy,Tower,Decoy,Stars,1,Coast,Your first win on any map
 Tower_RampTower,Tower,RampTower,Stars,3,Coast,
 Tower_Whirlpool,Tower,Whirlpool,Stars,6,Coast,

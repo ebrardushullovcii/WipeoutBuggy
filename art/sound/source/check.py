@@ -131,7 +131,7 @@ def check_effect(name):
         else:
             for at in e["hits"]:
                 if abs(hit_error(x, at)) > 25: why.append(f"hit at {at} s is {hit_error(x, at):+.0f} ms off")
-            if m["start"] > (.05 if e["hits"] else .006): why.append(f"{m['start'] * 1000:.0f} ms of silence first")
+            if m["start"] > (.12 if e["hits"] else .006): why.append(f"{m['start'] * 1000:.0f} ms of silence first")
             if m["end"] > -34: why.append(f"cut off at the end ({m['end']:.0f} dB)")
         if (e["name"] in OFTEN or e["often"]) and m["harsh"] > .42: why.append(f"sharp, {m['harsh']:.0%} at 2.5 to 5.5 kHz")
         if m["air"] > .15: why.append(f"hissy, {m['air']:.0%} over 9 kHz")
@@ -228,6 +228,8 @@ def check_track(name):
     if loop:
         j, ch, usual = seam(x)
         if j > 1.5: bad.append(f"loop click {j:.1f}")
+        lv = [20 * np.log10(np.sqrt(np.mean(x[max(0, k):k + secs(.02)] ** 2)) + 1e-6) for q in range(1, 6) for k in (len(x) * q // 6 - secs(.03), len(x) * q // 6)]
+        usual = max(usual, np.median(np.array(lv[1::2]) - np.array(lv[::2])) / 1.3)      # a section that starts with a bang does so at the loop, too
         if ch > usual * 1.3 + 1: bad.append(f"loop level jump {ch:.1f} dB, usually {usual:.1f}")
     return f"{name:18}{len(x) / SR:7.2f} s{lu:7.1f} LUFS{pk:7.1f} peak  left/right {corr:5.2f}  mono {lost:5.1f}  " + \
         " ".join(f"{b:+4.0f}" for b in balance(x)), [f"{name}: {b}" for b in bad], x

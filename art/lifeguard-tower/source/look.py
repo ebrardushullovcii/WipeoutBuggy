@@ -16,7 +16,7 @@ def put(a,b,loc=O,turn=0,pose=None):
   c=P[n].copy();bpy.context.scene.collection.objects.link(c);m[n]=c;c.hide_render=False
  for n,c in m.items():
   if P[n].parent:c.parent=m[P[n].parent.name]
- m['LP_Base'].location=loc;m['LP_Base'].rotation_euler.z=radians(turn)
+ m['LP_Base'].location=loc;m['LP_Base'].rotation_mode='XYZ';m['LP_Base'].rotation_euler.z=radians(turn)
  if pose:moves.apply(m,*pose)
  return m
 def hide_all():
@@ -29,7 +29,7 @@ if __name__=='__main__':
  L=[tuple(map(int,t.split(','))) for t in os.getenv('SHOW','0,0').split(';')];gap=float(os.getenv('GAP','15'));pose=os.getenv('POSE');pose=(pose.split(':')[0],float(pose.split(':')[1])) if pose else None
  MV=[(q.split(':')[0],float(q.split(':')[1])) for q in os.environ['MOVES'].split(';')] if os.getenv('MOVES') else None
  if MV:L=L*len(MV) if len(L)==1 else L
- for i,(a,b) in enumerate(L):q=MV[i] if MV else pose;put(a,b,X*(i-(len(L)-1)/2)*gap,float(os.getenv('TURN','0')),q)
+ for i,(a,b) in enumerate(L if os.getenv('ONLY')!='none' else []):q=MV[i] if MV else pose;put(a,b,X*(i-(len(L)-1)/2)*gap,float(os.getenv('TURN','0')),q)
  if os.getenv('CREW'):exec(open('crew.py').read(),globals());crew(os.environ['CREW'])
  if os.getenv('NOTOWER'):[setattr(o,'hide_render',True) for o in bpy.data.objects if o.name.startswith('LP_')]
  if os.getenv('CAR'):

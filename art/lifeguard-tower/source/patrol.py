@@ -53,9 +53,9 @@ for s in(1,-1):
  rod((s*2.85,-1.95,DECK_Z),(s*2.85,-1.95,DECK_Z+1.5),.09,steel,8)
 done('P3_Gym',(0,0,DECK_Z),'LP_Platform')
 # 4 belly flop: a diving board that bends under a very round sea lion
-DB=V((3.2,.6,DECK_Z+.35));C=[DB+V((5.3*t,-.55*t,.12*t-1.25*t**2.4)) for t in[i/12 for i in range(13)]];rows=[]
+DB=V((3.2,.6,DECK_Z+.35));C=[DB+V((5.3*t,-.55*t,.12*t-1.75*t**2.3)) for t in[i/12 for i in range(13)]];rows=[]
 for i,c in enumerate(C):w=(C[min(i+1,12)]-C[max(i-1,0)]).normalized();sd=Z.cross(w).normalized();up=w.cross(sd);rows.append([c+sd*a+up*b for a,b in((-.72,-.07),(.72,-.07),(.72,.07),(-.72,.07))])
-join(rows,teal,4,False,colors=lambda i,j:cream if i==2 and j%4==3 else teal);e_=C[10]+Z*.05;posed('round',e_,82,clip=None,pose_={'upperarm.L':(-20,-62,0),'upperarm.R':(-20,62,0),'chest':(-6,0,0),'head':(-6,0,-30)},k=1.25,fine=.6)
+join(rows,teal,4,False,colors=lambda i,j:cream if i==2 and j%4==3 else teal);e_=C[10]+Z*.05;C_TIP=C[12];posed('round',e_,82,clip=None,pose_={'upperarm.L':(-20,-62,0),'upperarm.R':(-20,62,0),'chest':(-6,0,0),'head':(-6,0,-30)},k=2.1,fine=.55)
 done('P4_Board',DB,'LP_Platform')
 for y in(-.75,.75):timber_(DB+V((1.0,y,-.95)),DB+V((.9,y,.0)),(.2,.2))
 timber_(DB+V((-.6,0,-.42)),DB+V((1.25,0,-.95)),(.9,.2),red);rod(DB+V((.92,-.95,-.16)),DB+V((.92,.95,-.16)),.17,steel,12)
@@ -81,10 +81,21 @@ for x in(-1.9,1.9):pipe([p+V((x,0,.5)),p+V((x,.05,1.2))],.05,steel,5)
 done('P5_Sign',p,'LP_Platform')
 # 6 the Big Hunk: he stands up on his tail flippers like a trained seal, with the chair on his back
 bare('P6_Body','LP_Torso',7.95)
-# one thick tail, curving down beside the way through, with a double flipper on the ground
-T_=catmull([(.9,.05,7.75),(-.9,.10,7.15),(-2.75,.20,6.55),(-4.05,.20,5.05),(-4.50,.15,3.30),(-4.55,.10,1.75),(-4.60,.05,.62)],6);RR=smooth1([1.95,2.15,1.85,1.45,1.16,.92,.74],6)
-pipe(T_,RR,skin,26,colors=lambda i,j:shorts if j<9 else skindark if j>31 else skin,mod=lambda i,a:1-(.10*exp(-(((i%5)-2)/.75)**2) if i>9 else 0)*(1+.3*sin(tau*a*2+i)));w=(T_[10]-T_[8]).normalized();ring(T_[9],w,RR[9]*1.0,.13,cream,28,6)
-for d in(-1,1):fan((-4.75,d*.25,.42),(-.42,d,-.04),(1,d*.42,0),3.3,1.50,.36,skindark,5)
+# the splits, like a gymnast: one broad tail flipper on each side of the way through, flat side to the front
+for s in(1,-1):
+ T_=catmull([(s*.6,.10,7.25),(s*2.2,.10,6.95),(s*3.75,.08,5.85),(s*4.75,.0,4.25),(s*5.35,-.10,2.60),(s*5.85,-.20,1.15),(s*6.30,-.30,.16)],5);k_=len(T_);A_=smooth1([1.05,1.12,1.0,.96,1.22,1.85,2.35],5);B2=smooth1([1.55,1.45,1.05,.72,.50,.36,.20],5);n_=30;R=[]
+ for i,c in enumerate(T_):
+  w=(T_[min(i+1,k_-1)]-T_[max(i-1,0)]).normalized();u=w.cross(Y).normalized();t=i/(k_-1);g_=max(0,(t-.45)/.55);r_=[]
+  for m in range(n_):
+   x=cos(tau*m/n_);y=sin(tau*m/n_);web=abs(cos(x*pi*2.5));f=1-.09*exp(-(((i%4)-1.5)/.6)**2)*(t<.62)*(t>.2);r_.append(c+u*A_[i]*x*f+Y*B2[i]*y*f*(1-.55*web*g_)+w*(.62*web**.8-.36*x*x)*g_**2*1.1)
+  R.append(r_)
+ for r_ in R:
+  for m in range(n_):r_[m].z=max(r_[m].z,.03)
+ join(R[::-1] if s>0 else [r_[::-1] for r_ in R[::-1]],skin,n_,colors=lambda i,j:red if k_-2-j<9 else skindark if k_-2-j>21 else skin)
+ pipe([c+(c-T_[9]).normalized()*.05 for c in R[9]],.13,cream,6,True)
+ for q_ in range(5):x=(q_-2)/2.6;c=T_[-3]+(T_[-3]-T_[-4]).normalized().cross(Y).normalized()*A_[-3]*x;ball(c+F*(B2[-3]*.8+.10)+Z*(.18-.25*abs(x)),(.12,.10,.12),rub,6,4)
+soft([((0,.12,7.12),(2.9,1.75,.92)),((0,.05,7.55),(2.6,2.2,.7))],red,.26,4)                                     # the shorts, stretched to the limit
+for x in(-1.3,-.65,0,.65,1.3):pipe(onto(catmull([V((x*.6,-3,7.5)),V((x*1.1,-2.4,6.6)),V((x*1.5,-.4,5.9))],3),.0),.035,reddark,4)
 done('P6_Tail',(0,.10,7.4),'LP_Base')
 muscle_arm('P6_',-1,(-4.55,-1.35,14.6),(-7,-1.2,10.2),(.4,-1,0),1.18,.95)
 muscle_arm('P6_',1,(5.75,-1.75,14.0),(5.6,-1.0,9.0),(-.2,-1,.3),1.25,.95)
