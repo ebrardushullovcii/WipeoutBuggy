@@ -1,14 +1,13 @@
 #pragma once
 
-#include "RoundGame.h"
-#include "WeaponMerge.h"
+#include "WeaponWear.h"
 
 /**
  * For merged weapons that send a boss back along his road: Slip and slide a little, Crab bombers a lot.
  * Crowd().Push() can't do it. The Surfer king takes no push at all, and the others only a small part of it.
  * This is the one place where a weapon asks for S.Road. Once surfers leave the roads, only GoBack() has to change.
  */
-class FSendBackAct : public FMergeAct
+class FSendBackAct : public FWearAct
 {
 protected:
 	/** Left is in metres, Speed in metres a second. */
