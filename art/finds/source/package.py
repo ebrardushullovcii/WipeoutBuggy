@@ -10,7 +10,7 @@ FILES = {      # module, picture size, how much bigger things are while baking (
     'leap-of-shame': ('leap', 4096, 1, dict(Gull_Head=4.5, Gull_Beak=4, Gull_Body=3.5, Gull_Wing_L=3, Gull_Wing_R=3, Gull_Tip_L=3, Gull_Tip_R=3, Gull_Feet=3, Gull_Lid_L=4, Gull_Lid_R=4)),
     'shopping-cart': ('cart', 4096, 1.2, dict(Cart_Cockpit=.8, Cart_Handle=2.2, Cart_Flyer=2.6, **{'Receipt_Paper_%02d' % i: 2 for i in range(1, 11)})),
     'gnorman': ('gnome', 2048, 3.2, dict(Gnorman_Head=2, Gnorman_Hat=1.2, Gnorman_Base=.7, Gnorman_Sign=1.6))}
-LOOSE = {'Cart', 'Bricks', 'Pole'}      # driven by the game part by part, like the other cars. No skeleton
+LOOSE = {'Cart', 'Racks', 'Bricks', 'Pole'}      # driven by the game part by part, like the other cars. No skeleton
 LIGHT = (.36, .11)
 
 

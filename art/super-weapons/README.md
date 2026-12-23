@@ -1,6 +1,6 @@
 # Wipeout Buggy · Super weapons
 
-Six so far. Each has its own `.blend` and `.glb`, an icon and two pictures on the coast map.
+Ten super weapons, each with its own `.blend` and `.glb`, an icon and a picture on the coast map. The design for an eleventh, Slip and slide, is in `source/slip_and_slide.md`.
 
 | Super weapon | Parents | The joke |
 |---|---|---|
@@ -10,15 +10,26 @@ Six so far. Each has its own `.blend` and `.glb`, an icon and two pictures on th
 | **Nuclear ducks** | Rubber duck army + bubble blower | Bath bombs. A giant duck in a shower cap floats in inside a soap bubble with its own bath plug in its beak, like a pin. It spits the plug out, swells up in three gulps and becomes an even bigger duck made of foam. The surfers leave squeaky clean, calmly shampooing in mid-air |
 | **Meteor shower** | Meteor landing + coconut mortar | Flaming giant coconuts, each hanging on to a tiny cocktail umbrella as if it were a parachute. They land as cocktails: the lid flies off, a straw and a bigger umbrella spring out. And after all this time a T-rex finally gets to throw them |
 | **Fire tornado** | Fire trail + tornado drift | A flamenco dancer in a skirt of flames, so hot that she has to fan herself, with flip-flops for castanets. When her time is up, she goes out with a deep curtsy. Surfers near her cannot stand still |
+| **Kraken** | Giant octopus + harpoon chain | "Walk the dog" is a yo-yo trick, so giant octopus arms play yo-yo with giant dachshunds. A dog flies out rolled up on his chain, lands, gallops through the crowd with surfers riding on his long back, and gets reeled in again. The octopus sits on the kennel and reads KRAKEN SEEN: "NOTHING UNUSUAL," SAYS OCTOPUS |
+| **Dance floor** | Disco ball + loud speakers | The bass drops: a giant, bored largemouth bass falls out of the sky onto a glowing floor. He is a fish out of water, so he flops. Everybody takes it for the new dance and copies him |
+| **Ghost army** | Ghost cars + roof tower | A ghost says BOO, a baby says BOO-HOO. The ghosts of your buggy are baby buggies: six haunted prams on off-road tyres, each with a giant baby of one of your towers under a blankie that is too short. The pacifier pops out and hits somebody, then the crying starts. On the car, the ironing ghost has been moved to the night shift |
+| **Storm grid** | Lightning link + laser headlights | A cat and a light can only end in one thing: the laser pointer. The ants aim it, and a thundercloud with the face of the cat on your car, as big as a bus, hunts the red dot over the crowd. Her lightning wool ties all towers together |
 
-| In action | From the building view |
+| | |
 |---|---|
-| ![Pinball](renders/pinball.png) | ![From above](renders/pinball-from-above.png) |
-| ![Tsunami](renders/tsunami.png) | ![From above](renders/tsunami-from-above.png) |
-| ![Sharknado](renders/sharknado.png) | ![From above](renders/sharknado-from-above.png) |
-| ![Nuclear ducks](renders/nuclear-ducks.png) | ![From above](renders/nuclear-ducks-from-above.png) |
-| ![Meteor shower](renders/meteor-shower.png) | ![From above](renders/meteor-shower-from-above.png) |
-| ![Fire tornado](renders/fire-tornado.png) | ![From above](renders/fire-tornado-from-above.png) |
+| ![Pinball](renders/pinball.png) | ![Tsunami](renders/tsunami.png) |
+| ![Sharknado](renders/sharknado.png) | ![Nuclear ducks](renders/nuclear-ducks.png) |
+| ![Meteor shower](renders/meteor-shower.jpg) | ![Fire tornado](renders/fire-tornado.jpg) |
+| ![Kraken](renders/kraken.png) | ![Dance floor](renders/dance-floor.png) |
+| ![Ghost army](renders/ghost-army.png) | ![Storm grid](renders/storm-grid.png) |
+
+Five of them also from the building view:
+
+![Pinball from above](renders/pinball-from-above.png)
+![Tsunami from above](renders/tsunami-from-above.png)
+![Sharknado from above](renders/sharknado-from-above.png)
+![Nuclear ducks from above](renders/nuclear-ducks-from-above.png)
+![Kraken from above](renders/kraken-from-above.png)
 
 One unit is one metre, Z is up and everything faces −Y, like the buggy. In the GLB, up is +Y and forward is +Z. Every piece has its own root empty. The roots stand in a row for inspection, so set the root position when spawning. Icons are in `icons/`, 512 × 512, transparent. The gold and teal seal behind them marks a super weapon. `finish_icon.py` draws it, so all 14 can share it.
 
@@ -35,15 +46,29 @@ All clips run at 30 fps, stay in place and loop on a copy of frame 1, unless the
 | `FloWave` | One tenth of the ring: `FloWave_Water` and `FloWave_Flo` | 6,926 / 2,281 / 727 | 13 | `Flo_StadiumWave`, 24 |
 | `WaveKid` | The approved surfer carried off on his board | 6,072 / 2,063 / 910 | 5 | `WaveKid_Ride`, 24 |
 | `TsunamiFlippers` | Car part | 5,656 / 1,808 / 508 | 7 | `Flippers_Wave`, 30, once |
-| `Sharknado` | Tornado, canopy, five sharks, three empty seats. 5 m to the sharks, 14 m tall | 16,038 / 5,112 / 1,420 | 28 | `Sharknado_Loop`, 48. `Sharknado_Appear` and `_Vanish`, 30, once |
-| `SharkWasher` | Car part. `SharkWasher_HitchArms` (600) only for its place at the back | 2,938 / 1,013 / 352 | 5 | `SharkWasher_Idle`, 48. `SharkWasher_Spin`, 24 |
+| `Sharknado` | Tornado, canopy, five sharks, three empty seats. 5 m to the sharks, 14 m tall | 16,038 / 5,111 / 1,400 | 28 | `Sharknado_Loop`, 48. `Sharknado_Appear` and `_Vanish`, 30, once |
+| `SharkWasher` | Car part. `SharkWasher_HitchArms` (600) only for its place at the back | 2,938 / 1,013 / 345 | 5 | `SharkWasher_Idle`, 48. `SharkWasher_Spin`, 24 |
 | `BathDuck` | Duck, 3 m tall, swells to about 7 m. `BathDuck_Bubble` is a second, see-through mesh | 3,598 / 1,150 / 356, bubble 856 / 385 / 154 | 10 | `Duck_Float`, 48. `Duck_Fuse`, 41, once |
 | `FoamDuck` | The blast: foam ring of 7.5 m and a duck of foam | 8,984 / 2,510 / 1,147 | 11 | `FoamDuck_Boom`, 42, once |
 | `BathTub` | Car part | 3,984 / 1,295 / 435 | 7 | `BathTub_Idle`, 48. `BathTub_Fire`, 30, once |
-| `CocoMeteor` | Coconut, 4.2 m, with everything it needs to become a drink | 6,505 / 1,907 / 549 | 13 | `Coco_Fall`, 24. `Coco_Land`, 59, once |
-| `RexMortar` | Car part | 6,946 / 2,080 / 690 | 11 | `RexMortar_Idle`, 48. `RexMortar_Fire`, 32, once |
-| `FireTornado` | Dancer, 6 m to the hem, 14 m tall | 13,546 / 4,045 / 1,185 | 21 | `FireTornado_Loop`, 48. `FireTornado_Appear` and `_Vanish`, 30, once |
-| `SauceDancer` | Car part | 4,240 / 1,398 / 466 | 8 | `SauceDancer_Idle`, 48. `SauceDancer_Dance`, 24 |
+| `CocoMeteor` | Coconut, 4.2 m, with everything it needs to become a drink | 6,505 / 1,907 / 532 | 13 | `Coco_Fall`, 24. `Coco_Land`, 59, once |
+| `RexMortar` | Car part | 6,946 / 2,080 / 683 | 11 | `RexMortar_Idle`, 48. `RexMortar_Fire`, 32, once |
+| `FireTornado` | Dancer, 6 m to the hem, 14 m tall | 13,546 / 4,045 / 1,157 | 21 | `FireTornado_Loop`, 48. `FireTornado_Appear` and `_Vanish`, 30, once |
+| `SauceDancer` | Car part | 4,240 / 1,398 / 465 | 8 | `SauceDancer_Idle`, 48. `SauceDancer_Dance`, 24 |
+| `KrakenArm` | Arm, pool, chain and dog. The arm is 12 m tall, the dog 10 m long, the middle of the hit is 10 m in front of the arm | 11,840 / 3,788 / 1,420 | 33 | `Kraken_WalkTheDog`, 60, once |
+| `KrakenKennel` | Car part | 15,348 / 4,599 / 1,514 | 30 | `KrakenKennel_Read`, 72. `KrakenKennel_Throw`, 29, once |
+| `MegaBass` | The fish with his ring of level lights, 9 m | 7,326 / 2,342 / 771 | 16 | `Bass_Drop`, 90, once. `Bass_Worm`, 24 |
+| `DiscoStar` | The armadillo as a golden disco ball, 8 m | 10,290 / 2,872 / 902 | 11 | `Star_Party`, 90. `Star_Appear`, 24, and `Star_Vanish`, 20, once |
+| `DanceTile_1` to `_5` | One light-up tile, 2.6 m, in five colours | 70 / 68 / 30 | – | – |
+| `DJBooth` | Car part. `DJBooth_RoofArms` (416) only for its place on the edge of the roof | 13,944 / 4,413 / 1,785 | 21 | `DJBooth_Groove`, 48. `DJBooth_Drop`, 29, once |
+| `GhostPram` | One ghost: `Pram_Mesh`, `GhostFace_Mesh` and one of `Blankie_1` to `_6`. 6.8 m tall. The baby is `Baby_<tower>` from `last-weapons/roof-tower` | 9,210 / 3,401 / 1,215 | 21 | `Ghost_March`, 24. `Ghost_BooHoo`, 18. `Ghost_Appear`, 18, and `Ghost_Vanish`, 20, once |
+| `Pacifier` | What hits, 1.5 m | 716 / 286 / 114 | – | `Pacifier_Fly`, 12 |
+| `BooHoo` | The two words and a ring of tears, 16 m in radius | 2,404 / 1,202 / 528 | 4 | `BooHoo_Pop`, 21, once |
+| `NightShift` | Car part | 7,518 / 2,479 / 819 | 25 | `NightShift_Rock`, 72. `NightShift_Panic`, 18 |
+| `StormCat` | The thundercloud, 6 m long without the tail | 16,012 / 5,099 / 1,586 | 22 | `Storm_Chase`, 16. `Storm_Pounce`, 46, `Storm_Appear`, 25, and `Storm_Vanish`, 24, once |
+| `Wool_A` to `_C` | 8 m of lightning wool, three shapes that take turns | 296 / 148 / 62 | – | `Wool_Crackle`, 6 |
+| `WoolBall`, `RedDot`, `Laser_Line` | The ball of wool, 3 m. The dot, 4 m. One metre of beam | 4,212 / 1,474 / 913, 406 / 243 / 162, 36 / 34 / 34 | – | `WoolBall_Roll`, 24. `Dot_Jitter`, 12 |
+| `LaserCat` | Car part | 17,254 / 5,483 / 1,859 | 31 | `LaserCat_Aim`, 48. `LaserCat_Zap`, 12 |
 
 **Lighter versions.** The .blend holds the lighter meshes as `<piece>_LOD1` and `_LOD2`, on the same skeleton. `<name>-lod1.glb` and `<name>-lod2.glb` have them without clips, like the other enemies and the crowd.
 
@@ -59,6 +84,10 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 | Nuclear ducks | 2 s | 8 ducks and 6 foam ducks | 2 ducks and 1 foam duck full, the rest LOD1 | about 40,000 |
 | Meteor shower | 2.2 s | 7 coconuts | 2 full, 5 LOD1 | about 25,000 |
 | Fire tornado | 5 s | 4 | 1 full, 3 LOD1 | about 25,000 |
+| Kraken | 1 s | 12 arms. Each needs 2 s, so start 6 to 8 per throw and keep the rest for later | 2 full, 6 LOD1, 4 LOD2 | about 50,000 |
+| Dance floor | 3 s | 1 fish, 1 disco star, 120 tiles as instances | full | about 26,000 |
+| Ghost army | 0.6 s | 6 ghosts, each with a baby in its LOD1 | 2 full, 4 LOD1 | about 45,000 |
+| Storm grid | 0.4 s | 1 cat, 1 ball, 1 dot, 10 links with about 50 pieces of wool as instances | full, wool beyond 45 m LOD1 | about 35,000 |
 
 - As a rule: full up to 20 m, LOD1 up to 45 m, LOD2 beyond, and never more full ones than in the table.
 - The car part is always LOD1 while driving. The full one is for the garage and the merge screen.
@@ -87,7 +116,7 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 
 - Scale evenly by `Radius` ÷ 5. Move the root towards the crowd and turn it slowly so the face looks at the camera. The ride itself turns inside the clip.
 - Attach caught surfers to `catch_1`, `catch_2` and `catch_3` with `Surfer_SwingRide`. The bone is the middle of the seat, so put the surfer's hips 0.4 m above it. Everyone else in reach plays `Surfer_Spun` from `more-weapons`.
-- `SharkWasher` sits at (0, 0.28, 2.18), the washing machine's place. Pinball needs the whole roof. With both, put the washer at the back of the car at (0, 2.27, 0.47) and show `SharkWasher_HitchArms`, which stay hidden on the roof. The shark pack's bucket is gone by then. Spin while a tornado is out.
+- `SharkWasher` sits at (0, 0.28, 2.18), the washing machine's place. Pinball needs the whole roof. With both, put the washer at the back of the car at (−0.20, 2.40, 0.47) and show `SharkWasher_HitchArms`, which stay hidden on the roof. The shark pack's bucket is gone by then. Spin while a tornado is out.
 - Scroll U of the water texture so the wind keeps turning between frames.
 
 ## Nuclear ducks in the game
@@ -109,11 +138,44 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 - Scale evenly by `Radius` ÷ 6. Move the root towards the crowd and keep her face roughly towards the camera. Skirt and wind turn inside the clip.
 - Surfers within about 1.5 times her radius play `Surfer_Flamenco` before the fire gets them. Start them at different points of the loop.
 - Her wind uses `M_Super_Water` with a fire texture. Scroll U.
-- `SauceDancer` sits at (−0.56, 1.835, 0.78), clamped to the right exhaust. The roof stays free. Play the dance while a tornado is out.
+- `SauceDancer` sits at (−0.56, 1.835, 0.78), clamped to the right exhaust. Other places: the left exhaust (0.56, 1.835, 0.78) or the middle of the hood (0, −1.02, 1.25). The roof stays free. Play the dance while a tornado is out.
+
+## Kraken in the game
+
+- `KrakenArm`: the origin is the pool the arm comes out of, and the dog lands 10 m further along −Y. Put the pool 10 m from the crowd it should hit, best beside the road with the dog running across it, so the arm never hides him. `Kraken_WalkTheDog` lasts exactly 2 seconds: out of the ground by frame 7, hit on frame 15, gallop until 36, reeled in by 44, a bow, gone on frame 60.
+- The hit covers `Radius` around the point 10 m ahead. For other radii scale evenly by `Radius` ÷ 4.
+- `seat_1` to `seat_3` are places on the dog's back. Put surfers there with `Surfer_DogRide` between frame 15 and 36 and throw them off with `Surfer_BassDrop`. The others jump out of his way.
+- `KrakenKennel` sits at (0, 1.60, 1.505), turned 180°, on the rear wing. Other places: rear bumper (0, 2.36, 0.47), turned 180°, or front bumper (0, −2.10, 0.60), both with `KrakenKennel_HitchArms`, or the middle of the hood (0, −1.07, 1.045), the right rear fender (−1.04, 1.06, 1.31) or the left one (1.04, 1.06, 1.31), all three turned 180°. It needs one of them next to Pinball or Fire tornado. Play `Throw` with every volley, `Read` otherwise.
+- With giant mode, 1.25 times the size still looks right.
+
+## Dance floor in the game
+
+- Every 3 seconds `MegaBass` falls on the thickest crowd with `Bass_Drop`. Frame 16 is the hit and the loudest beat of the music. From frame 34 to 72 he flops, then he flicks himself out of the picture. Scale him by `Reach` ÷ 17, that is 1.3.
+- Everyone within `Reach` who is not beaten plays `Surfer_Worm`, all turned the same way as the fish and started on the same frame. Those near the hit fly off with `Surfer_BassDrop`. Tower breakers can keep `Breaker_Ballet`.
+- `DiscoStar` hangs about 15 m up over the scene as long as the weapon is active. `Star_Party` has the same length as `Bass_Drop`: start both together, and he points down exactly when the bass lands.
+- `DanceTile_1` to `_5`: lay them out like a chessboard, 2.75 m apart, up to 22 m around the car, tilted with the ground. Every second field stays free, so road and grass remain visible. Let a wave of brightness run outwards from the fish on every beat.
+- `DJBooth` sits at (−0.80, 0.13, 2.00), turned 180°, on the right edge of the roof with `DJBooth_RoofArms`. Other places: the middle of the hood (0, −1.02, 1.045), turned 180°, without the arms, or the left edge of the roof (0.80, 0.13, 2.00), not turned, with the arms. On frame 11 of `Drop` the paw hits the button.
+
+## Ghost army in the game
+
+- Six `GhostPram` follow the car's old track in a column, half a second apart. Each has another blankie: show `Blankie_1` to `_6` and hide the other five. Turn the wheels faster than in the clip if the car is faster than 6 m/s.
+- Put a baby of the player's own towers on the bone `seat`, 7.3 times its size on the roof, with `Baby_Suck`. Its LOD1 is enough, most of it is under the blankie. Hide it on frame 5 of `Ghost_Vanish`.
+- `Ghost_BooHoo` lasts exactly 0.6 seconds and loops. The pacifier leaves on frame 5: start `Pacifier_Shot` there. BOO is on frame 6, HOO from 10 to 15. Let the six start one after the other, 3 frames apart, or it is only noise.
+- `BooHoo` stands on the ground under a ghost, faces the camera and shows who is crying. One or two at a time are enough. The ring has a radius of 16 m, scale it by `Radius` ÷ 16.
+- Surfers near a ghost play `Surfer_Spooked` or `Surfer_Aww` from `last-weapons/surfer-last`.
+- `NightShift` sits at (0, 0.30, 2.18), turned 180°, in the middle of the roof. Other places, all turned 180° unless noted: the hood (0, −1.10, 1.045), the rear wing (0, 1.76, 1.505), the rear bumper (0, 2.46, 0.50), the front bumper (0, −2.40, 0.60), the running boards (∓1.62, 0, 0.42), turned ∓90°, and the rear fenders (±1.16, 1.46, 1.34). `Rock` plays while nobody is near, `Panic` has the same beat as `Ghost_BooHoo`.
+
+## Storm grid in the game
+
+- The dot jumps to the thickest crowd. Put `StormCat` with its origin on the dot and −Y in the direction of her jump: `Storm_Pounce` starts 13 m behind it, leaves the ground on frame 18, and both paws hit the dot on frame 27. Then she looks for it. For longer ways play `Storm_Chase` and move the root, about 9 m per loop.
+- Links: put `Wool` pieces end to end from tower to tower, from the car to the nearest two, and from the ball to one. They point along −Y. Stretch Y a little so that a whole number fits, and give neighbours a different start frame and turn about Y.
+- `Laser_Line` runs from the pointer on the car to the dot. Stretch Y to the distance.
+- Surfers in the wool play `Surfer_Zapped` with the X-ray bodies from `last-weapons/surfer-last`. The crackling needs the same calm option as the lightning link.
+- `LaserCat` sits at (0, 0.30, 2.18) in the middle of the roof and looks ahead, so you see her tail and her bottom getting ready. Other places, never turned: the hood (0, −1.15, 1.045), the edge of the rear wing (0, 1.98, 1.53), the rear bumper (0, 2.50, 0.50), the front bumper (0, −2.45, 0.60), the running boards (±1.62, 0, 0.42) and the rear fenders (±1.16, 1.46, 1.34). The roof is taken when the beach ball or the boomerang is on board. Play `Zap` while the storm is out.
 
 ## What happens to the surfers
 
-`surfer-super.blend` and `.glb` have five clips on the surfer's own skeleton. That skeleton is identical in `surfers/animated` and `surfers/crowd` (checked: 0.000 m difference in every joint), so all six looks can play them. Hide the board.
+`surfer-super.blend` and `.glb` have eight clips on the surfer's own skeleton. That skeleton is identical in `surfers/animated` and `surfers/crowd` (checked: 0.000 m difference in every joint), so all six looks can play them. Hide the board.
 
 | Clip | For | Root |
 |---|---|---|
@@ -122,6 +184,9 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 | `Surfer_SwingRide`, 24 | Sharknado seats | Middle of the body |
 | `Surfer_Shampoo`, 24, with `Extra_Shampoo` | Nuclear ducks | Middle of the body |
 | `Surfer_Flamenco`, 24 | Fire tornado | On the ground |
+| `Surfer_DogRide`, 14 | Kraken, on the dog's back | Where he sits |
+| `Surfer_Worm`, 24 | Dance floor. Lies on his belly, head towards −Y | On the ground |
+| `Surfer_BassDrop`, 24 | Thrown up by the drop and still posing | Middle of the body |
 
 `Extra_BeachBall` (1,038 triangles, 120 light) and `Extra_Shampoo` (1,540, 320 light) are skinned to the same skeleton. Add them as a second mesh that follows the surfer's pose. Raise the foam by 5 to 10 cm for the looks with tall hair or hats. The tower breaker, car hunter, kite surfer, small surfers and crowd carrier have other skeletons and need clips of their own.
 
@@ -130,24 +195,21 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 ![Pinball machine with the other weapons](renders/pinball-on-the-buggy.png)
 ![Flippers with the other weapons](renders/tsunami-on-the-buggy.png)
 ![Shark in the washing machine with the other weapons](renders/sharknado-on-the-buggy.png)
-![Pufferfish in the tub with the other weapons](renders/nuclear-ducks-on-the-buggy.png)
-![T-rex on the mortar with the other weapons](renders/meteor-shower-on-the-buggy.png)
-![Dancing hot sauce with the other weapons](renders/fire-tornado-on-the-buggy.png)
 
-`mount.py check` tests every frame against the parts of the first ten weapons, the driver and every mortar direction in 30° steps. No part touches anything. `pairs.py` does the same for the parts of any two super weapons. Only Pinball and Sharknado want the same place, see above.
+`mount.py check` tests every frame against the parts of the first ten weapons, the driver and every mortar direction in 30° steps. At its first place no part touches anything, except `LaserCat` with the parts of the beach ball and the boomerang. `pairs.py` does the same for the parts of any two of the first six, and `sets.py` tries every possible set of six weapons with all parts, places and clips: all 655,825 sets fit. Not tested there: the super weapons together with the last four weapons. On the hood, the parts of Ghost army and Storm grid lean against the roll cage.
 
 ## Materials
 
-`M_Super_Paint`, `M_Super_Glow` and `M_Super_Glass` share one 4096 colour map and one 4096 roughness/metal map in all files, so load them once. `M_Super_Water` has a 2048 water map of its own, or a 1024 fire map in the fire tornado. `M_Flo` is Belly Flo's own paint at 2048. `M_Surfer` is the surfers' own material. Dust, swooshes, stars, spray and foam lines on the ground are staging and not in the files.
+`M_Super_Paint`, `M_Super_Glow` and `M_Super_Glass` share one 4096 colour map and one 4096 roughness/metal map in all files, so load them once. `M_Super_Water` has a 2048 water map of its own, or a 1024 fire map in the fire tornado. Kraken and Dance floor share a second pair of maps in the same way (`M_Super2_Paint`, `M_Super2_Glow`), which also holds the paint of their parents. Ghost army and Storm grid share a third pair (`M_Super3_Paint`, `M_Super3_Glow`). `M_Flo` is Belly Flo's own paint at 2048. `M_Surfer` is the surfers' own material. Dust, swooshes, stars, spray and foam lines on the ground are staging and not in the files.
 
 ## Checks and rebuild
 
-`verify.py` imports each GLB again and compares triangles, materials, weights and every clip with the .blend. All passed. `film.py` films every clip, and every film was looked at as a row of pictures. **Unreal is not tested yet** and there are no collision shapes.
+`verify.py` imports each GLB again and compares triangles, materials, weights and every clip with the .blend. All passed. `strip.py` shows a clip as a row of pictures, `film.py` as a film. The clips of the first eight and the main clips of the last two were looked at that way. **Unreal is not tested yet** and there are no collision shapes.
 
 Run from this folder. The paint script needs Pillow and NumPy.
 
 ```sh
-python source/paint.py
+python source/paint.py                    # paint2.py for Kraken and Dance floor, paint3.py for Ghost army and Storm grid
 ./source/run.sh package.py pinball        # or another name. Writes the .blend and three .glb files
 ./source/run.sh verify.py none pinball
 ./source/run.sh film.py pinball           # films into work/film
