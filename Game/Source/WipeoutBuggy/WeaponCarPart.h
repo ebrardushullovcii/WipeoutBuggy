@@ -75,4 +75,8 @@ namespace WeaponClips
 	template <class E> constexpr E FlatOnWrap() { if constexpr (requires { E::FlatOnWrap; }) return E::FlatOnWrap; else return E::Num; }
 	template <class E> constexpr E Conga() { if constexpr (requires { E::Conga; }) return E::Conga; else return E::Num; }
 	template <class E> constexpr E CongaFirst() { if constexpr (requires { E::CongaFirst; }) return E::CongaFirst; else return E::Num; }
+	template <class E> constexpr E Juggled() { if constexpr (requires { E::Juggled; }) return E::Juggled; else return E::Num; }
+	template <class E> constexpr E Thrown() { if constexpr (requires { E::Thrown; }) return E::Thrown; else return E::Num; }
+	template <class E> constexpr E Huddled() { if constexpr (requires { E::Huddled; }) return E::Huddled; else return E::Num; }
+	template <class E> constexpr E Wrapped() { if constexpr (requires { E::Wrapped; }) return E::Wrapped; else return E::Num; }
 }
