@@ -103,6 +103,12 @@ public:
 	/** How big weapons look, all of them and one by one. 1 is what weapon_levels.csv says. */
 	static inline float SizeAll = 1.f;
 	static inline TMap<FName, float> SizeOf;
+	/** How hard and how far each weapon hits, next to what weapon_levels.csv says. */
+	static inline TMap<FName, float> DamageOf, AreaOf;
+	/** How much of Bigger area also shows on models that are drawn as big as their hits. 0: they stay the same, 1: they grow just as much. The hits always grow fully. */
+	static inline float AreaLook = 0.5f;
+	/** The whale drop as it was on 23 December, to compare. */
+	static inline bool bOldWhale = false;
 	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
 	float LookOf(FName Weapon) const;
 	/** 0: the personal wave as in weapon_levels.csv. 1: it comes less often and hits harder, to compare how that feels. */

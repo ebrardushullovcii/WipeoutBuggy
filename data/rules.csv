@@ -61,3 +61,7 @@ ChainCloseSeconds,2.2,seconds,From the first step until the ring is closed. That
 ChainHoldSeconds,1.5,seconds,How long a closed ring holds the car
 ChainHoldHits,0.35,hits,Damage of a closed ring as a share of one hit from every surfer in it
 ChainRestSeconds,12,seconds,Then the chain can try again
+WhaleBelly,0.6,share,Whoever is within this share of a whale's ring lies under her belly and takes all the damage
+WhaleEdgeDamage,0.3,share,The splash around her does this much of the damage
+WhaleCalfSize,0.6,share,Every whale after the first is a calf this big
+WhaleCalfDamage,0.5,share,And she hits this hard

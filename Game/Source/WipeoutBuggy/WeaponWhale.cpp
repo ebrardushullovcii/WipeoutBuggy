@@ -1,15 +1,14 @@
-#include "FxField.h"
-#include "WeaponAct.h"
+#include "WeaponBellyFlop.h"
 #include "WeaponBouncyWhale.h"
 
 /**
  * Whale drop, and the example for a weapon in its own file. WeaponAct.h explains how to write a new one.
- * A whale falls out of the sky onto the heaviest group, presses everybody under her flat, takes a bow and leaves.
+ * A whale falls out of the sky onto the heaviest group, presses everybody under her flat, takes a bow and leaves. Her size and the belly flop itself are in WeaponBellyFlop.h.
  */
-class FWhaleAct : public FWeaponAct
+class FWhaleAct : public FBellyFlopAct
 {
 	/** One whale. T is her own clock: she waits below 0, falls from 0 to 1, and is gone at 5.2. */
-	struct FWhale { FShot W; FVector To; int32 Target = 0; float T = -0.4f, Yaw = 0; bool bSeen = true, bLanded = false, bFalling = false, bLeft = false; FPropMemo Memo; };
+	struct FWhale { FShot W; FVector To; int32 Target = 0; float T = -0.4f, Yaw = 0; bool bCalf = false, bSeen = true, bLanded = false, bFalling = false, bLeft = false; FPropMemo Memo; };
 	TArray<FWhale> Whales;
 	static constexpr int32 MostSeen = 3;
 
@@ -25,17 +24,12 @@ public:
 		bool bAny = false;
 		for (int32 i = 0; i < W.Count; ++i)
 		{
-			// Her taste: the group that can take the most, so the big ones first. The mortar counts heads.
-			const FSurfer* S = Choose(Near(CarFlat(), W.Reach, W), i ? 5 : 14, [&](const FSurfer& O)
-			{
-				float Sum = 0.f;
-				for (const FSurfer* V : Near(O.Flat(), W.Radius, W)) Sum += V->Health;
-				return Sum;
-			});
+			const FShot One = OneOf(W, i);
+			const FSurfer* S = Heaviest(One, i ? 5 : 14);
 			if (!S) break;
 			bAny = true;
 			FWhale B;
-			B.W = W; B.Target = S->Id; B.To = Lead(*S, 1.4f); B.T = -0.4f - 0.7f * i;
+			B.W = One; B.bCalf = i > 0; B.Target = S->Id; B.To = Lead(*S, 1.4f); B.T = -0.4f - 0.7f * i;
 			B.Yaw = YawAlong(CarAt() - B.To); // she looks at you
 			B.bSeen = Out++ < MostSeen; // more than three still do their damage, but nobody could make them out
 			Whales.Add(MoveTemp(B));
@@ -56,7 +50,7 @@ public:
 			if (B.T >= 2.97f && !B.bLeft) { B.bLeft = true; if (B.bSeen) Say("WhaleExit", B.To); }
 			if (B.T < 1.f || B.bLanded) continue;
 			B.bLanded = true;
-			Flop(FWhale(B)); // a copy, because a hit can end the round and clear the list
+			Flop(B.W, B.To, B.Yaw, B.bSeen, B.bCalf);
 		}
 		Whales.RemoveAll([](const FWhale& B) { return B.T > 5.2f; });
 	}
@@ -66,41 +60,25 @@ public:
 		for (FWhale& B : Whales)
 		{
 			if (!B.bSeen) continue;
-			// Ring and shadow show the area that counts. Only she herself starts small and grows with the levels.
-			const float Size = B.W.Radius / 800.f;
-			if (B.T < 1.f && B.T > -0.3f)
-			{
-				Put("Warning_Ring", FTransform(OnSlope(B.To, 0.f) * FQuat(FVector::UpVector, Clock() * 0.6f), B.To + Skyward(22), FVector(Size)), NAME_None, 0.f, nullptr, FMath::Clamp((B.T + 0.3f) * 6.f, 0.f, 1.f));
-				Put("Whale_Shadow", FTransform(OnSlope(B.To, B.Yaw), B.To + Skyward(18), FVector(Size * FMath::Lerp(0.2f, 1.f, FMath::Clamp(B.T, 0.f, 1.f)))));
-			}
-			if (B.T >= 0.f) Put("Whale", FTransform(FPropArt::Facing(B.Yaw), B.To, FVector(Size * B.W.Look)), "Whale_Drop", B.T, &B.Memo);
+			Marks(B.W, B.To, B.Yaw, B.T);
+			if (B.T >= 0.f) Put("Whale", FTransform(FPropArt::Facing(B.Yaw), B.To, FVector(BodySize(B.W))), "Whale_Drop", B.T, &B.Memo);
 		}
-	}
-
-private:
-	void Flop(const FWhale& B)
-	{
-		const FVector2f P(B.To.X, B.To.Y);
-		for (FSurfer* S : Near(P, B.W.Radius, B.W))
-		{
-			FBlow Blow;
-			// Under her belly they go flat. At the edge the splash throws them.
-			if (FVector2f::Distance(S->Flat(), P) < B.W.Radius * 0.72f) Blow.bFlat = true;
-			else { Blow.End = ESurferClip::Blasted; Blow.Kick = (S->Pos - B.To).GetSafeNormal2D() * 900. + Skyward(Dice().FRandRange(900.f, 1400.f)); }
-			Strike(*S, B.W.Damage, B.W, Blow);
-		}
-		if (B.bSeen)
-		{
-			const float Size = B.W.Radius / 800.f;
-			// A small whale makes a small splash.
-			Show("Splash", "Splash_Burst", FTransform(FPropArt::Facing(B.Yaw), B.To, FVector(Size * FMath::Lerp(0.35f, 1.f, FMath::Min(B.W.Look, 1.f)))), 1.2f, 0.2f);
-			Show("Whale_Puddle", NAME_None, FTransform(OnSlope(B.To, B.Yaw), B.To + Skyward(14), FVector(Size)), 7.f, 1.5f);
-			Fx().Splash(B.To, 2.6f); Fx().Splash(B.To, 2.2f);
-			Fx().Ring(B.To, B.W.Radius * 1.25f, Froth, 0.5f);
-		}
-		Say("WhaleFlop", B.To);
-		Shake(B.To, 0.95f);
 	}
 };
 
 static TWeaponAct<TEvolvingAct<FWhaleAct, FBouncyWhaleAct>> WhaleDrop(TEXT("WhaleDrop"), TEXT("Whales"));
+
+static FTunePageMaker WhaleLines(TEXT("Weapon strength"), 45, [](FTunePage& P, UTunePanel&)
+{
+	P.Choice(TEXT("Whale drop"), "WhaleVersion", [] { return TArray<FString>{ TEXT("New: smaller, and the edge only splashes"), TEXT("As it was on 23 December") }; }, [] { return AArsenal::bOldWhale ? 1 : 0; }, [](int32 I) { AArsenal::bOldWhale = I == 1; }).Starts(0);
+	// These show the new whale's numbers even while the old one falls, or the old ones would be saved for her.
+	const auto Line = [&P](const TCHAR* Text, const TCHAR* Unit, FName Key, FWhaleNumber& N, double Least, double Most)
+	{
+		FWhaleNumber* It = &N;
+		P.Number(Text, Unit, Key, 5, Least, Most, 0, [It] { return (It->Mine >= 0.f ? It->Mine : It->Usual()) * 100.0; }, [It](double V) { It->Mine = FMath::IsNearlyEqual(float(V / 100.0), It->Usual(), 0.001f) ? -1.f : float(V / 100.0); }).Starts(FMath::RoundToDouble(N.Usual() * 100.0));
+	};
+	Line(TEXT("New whale: how much of the ring is under her belly"), TEXT("%"), "WhaleBelly", FBellyFlopAct::Belly, 20, 100);
+	Line(TEXT("New whale: damage of the splash around her"), TEXT("%"), "WhaleEdge", FBellyFlopAct::Edge, 0, 100);
+	Line(TEXT("New whale: size of the calves, all whales after the first"), TEXT("%"), "WhaleCalfSize", FBellyFlopAct::CalfSize, 30, 100);
+	Line(TEXT("New whale: damage of the calves"), TEXT("%"), "WhaleCalfDamage", FBellyFlopAct::CalfDamage, 0, 100);
+}, FTricks::Shown);

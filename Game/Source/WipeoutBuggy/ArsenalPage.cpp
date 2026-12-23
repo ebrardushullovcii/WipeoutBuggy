@@ -154,5 +154,20 @@ namespace ArsenalPage
 		};
 		for (const auto& W : All) Slider(W.Key, W.Value);
 		for (const FWeaponActMaker* M : FWeaponActMaker::All()) for (const FDataRow& R : FGameData::Get().Table("weapons").Rows) if (R.Cells[0] == M->Weapon) Slider(*R.Text("DisplayName"), M->Weapon);
+		P.Number(TEXT("How much Bigger area also makes them look bigger. The hits always grow fully"), TEXT("%"), "AreaLook", 10, 0, 100, 0, [] { return AArsenal::AreaLook * 100.0; }, [](double V) { AArsenal::AreaLook = float(V / 100.0); }).Starts(50);
 	}, Shown);
+
+	/** One line per weapon and super weapon, 100 is what weapon_levels.csv says. */
+	static void Shares(FTunePage& P, const TCHAR* Key, TMap<FName, float>& Of, double Most)
+	{
+		TMap<FName, float>* Mine = &Of;
+		for (const FDataRow& R : FGameData::Get().Table("weapons").Rows)
+		{
+			const FName Name(*R.Cells[0]);
+			P.Number(*((R.Text("Kind") == TEXT("Super") ? TEXT("SUPER: ") : TEXT("")) + R.Text("DisplayName")), TEXT("%"), FName(*(Key + Name.ToString())), 5, 0, Most, 0, [Mine, Name] { const float* S = Mine->Find(Name); return S ? *S * 100.0 : 100.0; }, [Mine, Name](double V) { Mine->Add(Name, float(V / 100.0)); }).Starts(100);
+		}
+	}
+
+	static FTunePageMaker StrengthLines(TEXT("Weapon strength"), 45, [](FTunePage& P, UTunePanel&) { Shares(P, TEXT("Damage"), AArsenal::DamageOf, 500); }, Shown);
+	static FTunePageMaker AreaLines(TEXT("Weapon areas"), 45, [](FTunePage& P, UTunePanel&) { Shares(P, TEXT("Area"), AArsenal::AreaOf, 300); }, Shown);
 }

@@ -474,17 +474,35 @@ FShot AArsenal::MakeShot(FName Weapon) const
 		Heavy[i].Damage = Slow[i][0]; Heavy[i].Interval = Slow[i][1]; Heavy[i].Push = Slow[i][2];
 		W.L = &Heavy[i];
 	}
+	const bool bWasWhale = bOldWhale && Weapon == "WhaleDrop";
+	if (bWasWhale)
+	{
+		// Damage, seconds, radius and size per level on 23 December. Count, reach and stop haven't changed.
+		static const float Was[5][4] = { { 29, 10.f, 8.f, 0.5f }, { 55, 9.5f, 8.5f, 0.62f }, { 125, 9.f, 9.5f, 0.75f }, { 140, 8.f, 10.5f, 0.88f }, { 140, 7.5f, 11.5f, 1.f } };
+		static FWeaponLevelInfo Old[5];
+		const int32 i = FMath::Clamp(W.L->Level, 1, 5) - 1;
+		Old[i] = *W.L;
+		Old[i].Damage = Was[i][0]; Old[i].Interval = Was[i][1]; Old[i].Radius = Was[i][2]; Old[i].Size = Was[i][3];
+		W.L = &Old[i];
+	}
 	const FPower& P = Load.Power;
-	const float Area = 1.f + P.Area + FGlare::CarArea(Now());
+	const float Bigger = 1.f + P.Area + FGlare::CarArea(Now()), *OwnArea = AreaOf.Find(Weapon), *OwnDamage = DamageOf.Find(Weapon), Area = Bigger * (OwnArea ? *OwnArea : 1.f);
 	const auto Longer = [&](const TCHAR* Stat) { return W.Info && W.Info->LongerStat == FName(Stat) ? 1.f + P.Duration * W.Info->LongerShare : 1.f; };
 	W.Count = W.L->Count + P.ExtraCount;
 	W.Reach = W.L->Reach * Area * Longer(TEXT("Reach")) * 100.f;
 	W.Radius = W.L->Radius * Area * 100.f;
-	W.Damage = W.L->Damage * Longer(TEXT("Damage")) * (1.f + (W.Info ? W.Info->MoreDamage : 0.f) * P.ExtraCount) * DamageScale;
+	W.Damage = W.L->Damage * Longer(TEXT("Damage")) * (1.f + (W.Info ? W.Info->MoreDamage : 0.f) * P.ExtraCount) * DamageScale * (OwnDamage ? *OwnDamage : 1.f);
 	W.Seconds = W.L->Seconds * Longer(TEXT("Seconds"));
 	W.Bounces = FMath::RoundToInt(W.L->Bounces * Longer(TEXT("Bounces")));
 	W.Look = LookOf(Weapon);
 	W.bEvolved = Load.IsEvolved(Weapon);
+	if (bWasWhale) W.Look *= W.L->Size / FMath::Max(FGameData::Get().Weapon(Weapon, W.L->Level).Size, 0.01f);
+	else
+	{
+		// These are drawn as big as they hit. With Bigger area a whale or a tornado would fill the whole screen, so the picture grows less than the hit.
+		static const TSet<FName> AsBigAsTheyHit = { "BeachBall", "BoomerangSurfboard", "TornadoDrift", "BlackHoleDrain", "UFO", "Pinball", "FireTornado", "Sharknado", "MeteorShower", "Kraken", "AlienAbduction" };
+		if (Weapon == "WhaleDrop" || (!W.bEvolved && AsBigAsTheyHit.Contains(Weapon))) W.Look *= FMath::Pow(FMath::Max(Bigger, 0.1f), AreaLook - 1.f);
+	}
 	if (W.bEvolved) W.Damage *= FLoadout::EvolvedDamage(Weapon);
 	// The effect a weapon needs for its merge has to be worth something before the merge, too.
 	if (W.Info && W.Info->Pattern == "Ball") W.Bounces += P.ExtraHits; // balls don't pass hits on, they jump more often instead
