@@ -121,6 +121,19 @@ AArtInstances::AArtInstances()
 	RootComponent->SetMobility(EComponentMobility::Static);
 }
 
+void AArtInstances::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+	if (!GetWorld() || !GetWorld()->IsGameWorld()) return;
+	TInlineComponentArray<UInstancedStaticMeshComponent*> All(this);
+	for (UInstancedStaticMeshComponent* C : All)
+	{
+		// Cache_loot, Cache_base, Cache_gold_glints and Salvage_prize. New imports leave them out already, see Tools/export_art.py.
+		const FString Name = C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : FString();
+		if (Name.StartsWith(TEXT("Cache_")) || Name.StartsWith(TEXT("Salvage_"))) C->DestroyComponent();
+	}
+}
+
 void AArtInstances::AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where, FName Collision, float CullDistance, bool bShadow)
 {
 	if (!Mesh || Where.IsEmpty()) return;
