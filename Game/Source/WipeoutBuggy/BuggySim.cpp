@@ -364,7 +364,8 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		State.bDrifting = false;
 		DriftExit = 0.f;
 		State.SlipAngle = 0.f;
-		if (State.bBoosting)
+		// In a flip that is short on time it waits while the nose points down, or it would drive the car into the ground.
+		if (State.bBoosting && !(bTrickHeld && Fwd.Z < 0.0 && (BoostInFlips == 2 || (BoostInFlips == 1 && bHurry))))
 		{
 			// Like a rocket: wherever the nose points, up to the same top speed as on the ground. Even a heavy car has to beat gravity.
 			const float Push = FMath::Max(T.BoostAccel, T.Gravity * 1.7f) * T.BoostAir, Climb = FMath::Max((float)Fwd.Z, 0.f);
@@ -510,12 +511,14 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		const float Turned = State.AirFlips * Gas, Done = FMath::FloorToFloat(Turned + 0.04f), Part = Turned - Done;
 		const float Left = (1.f - Part) * 2.f * PI, Time = FMath::Max(GroundEta - 0.2f, 0.04f);
 		const float First = FMath::Max(T.FlipRate, 2.f * PI / FMath::Max(T.FlipMinAir - 0.2f, 0.3f) * 1.04f), More = T.FlipRate * 1.45f;
-		const bool bBusy = Part > 0.08f || (Done <= 0.f && float(Spin | Right) * Gas > 0.4f && Left / Time < First * 1.25f), bStarts = Left / Time <= (Done > 0.f ? More : First), bAnother = (Left + 2.f * PI) / Time <= More;
+		// Busy means in the middle of a turn that started, not merely tilted: a nose that is down a bit must not begin one that no longer fits.
+		const bool bBusy = (Part > 0.08f && (bTrickHeld || !bOnlyWhatFits)) || (Done <= 0.f && float(Spin | Right) * Gas > 0.4f && Left / Time < First * 1.25f), bStarts = Left / Time <= (Done > 0.f ? More : First), bAnother = (Left + 2.f * PI) / Time <= More;
 		// The last stretch belongs to the levelling below, which matches the ground, unless another turn follows.
 		bFlip = bBusy ? Left > 1.25f || bAnother : bStarts;
 		FlipSpeed = FMath::Clamp((bAnother ? Left + 2.f * PI : Left) / Time, T.FlipRate, FMath::Max(T.FlipRate, 7.5f));
 	}
 	bTrickHeld = bFlip;
+	bHurry = bFlip && FlipSpeed > T.FlipRate * 1.45f;
 	if (bFlip)
 	{
 		// It eases in by itself. The other key stops a turn quicker than it built up.
