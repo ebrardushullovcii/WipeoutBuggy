@@ -64,6 +64,10 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 	}
 	Out.Where.Z = High; Out.Base = High - Low > 10.f ? High - Low : 0.f;
 	if (!Grid.IsInside(At)) return No(TEXT("Off the map"));
+	const FVector2f D = At - Map.Tank;
+	if (D.Size() < FromTank * 100.f) return No(TEXT("Too close to the tank"));
+	// Both ways out of the garage stay free.
+	if (FMath::Abs(D.X) < 1000.f && FMath::Abs(D.Y) < 4000.f) return No(TEXT("Keep the garage free"));
 	// Surfers can wade, so walking is fine in shallow water. Building isn't.
 	if (Low < Grid.Water()) return No(TEXT("Not in the water"));
 	if (bBlocked) return No(High - Low > Uneven * 100.f ? TEXT("Too steep") : TEXT("Something is in the way"));
@@ -77,10 +81,6 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 		if (FVector::Dist2D(T->GetActorLocation(), Out.Where) < Room || (T->Site && FVector::Dist2D(T->Site->Where, Out.Where) < Room)) return No(TEXT("Too close to another tower"));
 	}
 	if (Round.Crowd()->Special.IsCastle(At, 900.f)) return No(TEXT("A sandcastle is in the way"));
-	const FVector2f D = At - Map.Tank;
-	if (D.Size() < FromTank * 100.f) return No(TEXT("Too close to the tank"));
-	// Both ways out of the garage stay free.
-	if (FMath::Abs(D.X) < 1000.f && FMath::Abs(D.Y) < 4000.f) return No(TEXT("Keep the garage free"));
 	for (const FRoad& R : Map.Roads)
 	{
 		if (FVector2f::Distance(R.Points[0], At) < FromShips * 100.f) return No(TEXT("Too close to where surfers land"));
