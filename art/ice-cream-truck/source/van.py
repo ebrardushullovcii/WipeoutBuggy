@@ -155,6 +155,7 @@ def shell():
         co = np.empty(len(me.vertices) * 3, F); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); g = np.stack([sample(ax, own, co + np.eye(3, dtype=F)[i] * h) - sample(ax, own, co - np.eye(3, dtype=F)[i] * h) for i in range(3)], 1); g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-5)
         vn = np.empty(len(co) * 3, F); me.vertices.foreach_get('normal', vn); vn = vn.reshape(-1, 3); bad = (g * vn).sum(1) < .35; g[bad] = vn[bad]; me.normals_split_custom_set_from_vertices(g)
         me.materials.append(P['dark']); ct = np.empty(len(me.polygons) * 3, F); me.polygons.foreach_get('center', ct); ct = ct.reshape(-1, 3); X_ = (ct[:, 0], ct[:, 1], ct[:, 2]); dk = np.min([w(X_) for w in wells], 0) < .02
+        nr = np.empty(len(me.polygons) * 3, F); me.polygons.foreach_get('normal', nr); nr = nr.reshape(-1, 3); dk &= ~((nr[:, 0] * np.sign(ct[:, 0]) > .35) & (np.abs(ct[:, 0]) > np.where(ct[:, 1] < 0, FX, RX)))          # the outer skin keeps its paint right up to the arch
         dk |= np.array([inside(CABIN, p) for p in ct]) | (ct[:, 2] < .475); me.polygons.foreach_set('material_index', dk.astype(np.int32)); out.append(ob)
     return out
 
@@ -253,7 +254,7 @@ def organ(m):
         for s in (-1, 1):
             p, d, L, r = pipe_line(i, s); m.lathe(p, d, [(-.03, .055), (.01, .062), (.035, .048)], P['gold'], 14); m.lathe(p, d, [(.02, .030), (L - .13, r * .80)], P['cone'], 20, False)
             m.lathe(p, d, [(L - .15, r * .80), (L - .135, r * .97), (L - .02, r * 1.10), (L, r * 1.08), (L - .005, r * .92), (L - .10, r * .80)], P['cone'], 20, False); m.lathe(p, d, [(L - .10, r * .82), (L - .099, 0)], P['dark'], 14)
-            m.lathe(p, d, [(L * .42, r * .40), (L * .43, r * .47), (L * .47, r * .50), (L * .48, r * .43)], P['cream'], 16, closed=True)
+            w = lambda q: .030 + (r * .80 - .030) * (q - .02) / (L - .15); m.lathe(p, d, [(q, w(q) + h) for q, h in ((L * .42, -.006), (L * .43, .009), (L * .475, .009), (L * .485, -.006))], P['cream'], 18, closed=True)
     # the ticket window
     b = BOX; m.box(b, (.285, .062, .165), P['serving'], .03)
     for s in (-1, 1): m.tube([(s * .17, b.y, 1.63), (s * .17, b.y, b.z - .15)], .022, P['gold'], 8)
