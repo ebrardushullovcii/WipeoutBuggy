@@ -76,7 +76,7 @@ Measured with the camera numbers in the game, on flat ground. Surfers are counte
 | Far and high, the usual one | 0.2% | 3 to 4% | 3 to 8% up to 10 m, none from 15 m on |
 | Closer and lower | 0.6% | 6% | 5 to 18% up to 30 m, none at 50 m |
 
-So the usual camera needs nothing. If the closer one should get a see-through neck, no new part is needed: fade `Neck_1`, `Neck_2`, `Neck_3`, `Beak`, `Lid_L`, `Lid_R` and `Crown` together and leave `Body` alone. `Body` is closed under the neck, so there is no hole. They share the material `Swan_Body`, so the faded paint has to be set on these seven parts only.
+So the usual camera needs nothing. If the closer one should get a see-through neck, no new part is needed: fade `Neck_1`, `Neck_2`, `Neck_3`, `Beak`, `Lid_L`, `Lid_R` and `Crown` together and leave `Body` alone. `Body` is closed under the neck, so there is no hole. The crown uses `Swan_Running` and the other six `Swan_Body`, like the hull, so set the faded paint on these seven parts only.
 
 ### The trick: Ugly Takeoff
 
