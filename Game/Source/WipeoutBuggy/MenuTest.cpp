@@ -17,6 +17,7 @@
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundTest.h"
 #include "SignKit.h"
 #include "UnrealClient.h"
 
@@ -96,6 +97,16 @@ void AMenuTest::Fill()
 			{ TEXT("kevin"), 1.f, [this] { Menu->Pick.Driver = "Kevin"; Menu->StartRound(); }, [this] { return Round->DriverName() == "Kevin" && Round->ActingDriver() != "Kevin" && Menu->Goals.Notes.Num() == 1; } } };
 		// Everybody once, in the seat.
 		for (const FName Who : FChallenges::Everyone()) Stops.Add({ TEXT("seat_") + Who.ToString(), .5f, [this, Who] { Round->SwapDriver(Who); }, [this, Who] { return Round->DriverName() == Who && UProfile::InGame("Driver", Who); } });
+		return;
+	}
+	if (Name == TEXT("real"))
+	{
+		Stops = {
+			{ TEXT("start"), 2.f, [this] { Menu->Open(EMenu::Towers); Then([this] { Menu->StartRound(); }); }, [this] { return !Menu->IsOpen() && Round->HasSetup(); } },
+			{ TEXT("played"), 900.f, [this] { ARoundTest* Driver = GetWorld()->SpawnActor<ARoundTest>(); Driver->bGuest = true; Driver->Begin(TEXT("mixed")); }, [this] { return Round->IsOver(); }, true, true },
+			{ TEXT("end"), 6.f, [] {}, [this] { return Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet; } },
+			{ TEXT("result"), 5.f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); if (Me().NewDrivers().Num()) Menu->Greeted(Me().NewDrivers()[0]); }, [this] { return Menu->Current() == EMenu::Result && Me().Points() == UProfile::PointsFor(UProfile::Read(*Round, "Coast"), Round->GetPhase() == ERoundPhase::Won) && Round->News.Kills > 100; } },
+			{ TEXT("garage"), 1.5f, [this] { Menu->Open(EMenu::Garage); }, Is(EMenu::Garage) } };
 		return;
 	}
 	if (Name == TEXT("film"))
@@ -258,7 +269,7 @@ void AMenuTest::Tick(float)
 	if (At >= 0)
 	{
 		FStop& S = Stops[At];
-		if (Now - Since < S.Seconds) return;
+		if (Now - Since < S.Seconds && !(S.bUntil && S.Check && S.Check())) return;
 		if (!bShotTaken)
 		{
 			const bool bGood = !S.Check || S.Check();

@@ -4,6 +4,7 @@
 .EXAMPLE
   .\Test-Menus.ps1                        # everything, two side by side. Needs about 6 GB of free memory
   .\Test-Menus.ps1 -Tests tour -Size 1280x720
+  .\Test-Menus.ps1 -Tests real   # a whole round from the menu, played to the end. Takes minutes
   .\Test-Menus.ps1 -Tests film -Video D:\menus.mp4   # films the way from the title into a round, and back to the garage
   .\Test-Menus.ps1 -Tests save,load,damaged    # saving, a second start, and a broken file
 #>
@@ -24,12 +25,13 @@ function Start-Menu([string]$t) {
     if ($t -eq 'damaged') { $f = "$dir\Profile.json"; $text = Get-Content $f -Raw; Set-Content $f $text.Substring(0, [int]($text.Length / 2)) -NoNewline }
     $a += "-ProfileDir=$dir"
   }
+  if ($t -eq 'real') { $a += '-benchmark', '-UseFixedTimeStep', '-FPS=30' }
   if ($t -eq 'film') { $a += '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-MenuVideo=$Video", "-FFmpeg=$FFmpeg" }
   $log = Join-Path $Game "Saved\Logs\menus-$Tag-$t.log"
   if (Test-Path $log) { Remove-Item $log }
   $job = if ($Exe) { Start-Tool $Exe ($a + "-abslog=$log") "menus-$t" }
   else { Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" (@($Project, '-game') + $a + "-abslog=$log") "menus-$t" }
-  [pscustomobject]@{ Test = $t; Process = $job.Process; Log = $log; Until = (Get-Date).AddMinutes($(if ($t -eq 'film') { 15 } else { 4 })); Tries = 1 }
+  [pscustomobject]@{ Test = $t; Process = $job.Process; Log = $log; Until = (Get-Date).AddMinutes($(if ($t -in 'film', 'real') { 20 } else { 4 })); Tries = 1 }
 }
 
 function Test-Result($Job) {

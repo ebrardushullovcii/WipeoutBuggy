@@ -17,6 +17,7 @@ class UProfile;
  * -MenuTest=hurry    from the title to driving with Enter only, and how long that takes
  * -MenuTest=save     plays, buys and changes settings   -MenuTest=load   a second start that has to find all of it   -MenuTest=damaged   the same after the file was broken
  * -MenuTest=drivers  every challenge, one after the other, and the entrances afterwards
+ * -MenuTest=real     a whole round from the menu, played by the test driver, and what the end of it says. Takes minutes
  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
  */
@@ -31,7 +32,7 @@ public:
 	virtual void Tick(float Dt) override;
 
 private:
-	struct FStop { FString Name; float Seconds; TFunction<void()> Do; TFunction<bool()> Check; bool bShot = true; };
+	struct FStop { FString Name; float Seconds; TFunction<void()> Do; TFunction<bool()> Check; bool bShot = true; /** Goes on as soon as the check says yes, but gives up after the seconds. */ bool bUntil = false; };
 	/** One after the other, with a painted frame in between, the way fingers do it. */
 	void Press(const FKey& K);
 	void Point(FName Spot);
