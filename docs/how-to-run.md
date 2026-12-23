@@ -179,9 +179,13 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
 | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
+| Repeat the check of a waiting version | `.\Build.ps1 -Check` |
+| Take a version although it failed its check | `.\Build.ps1 -Swap -Anyway` |
 | Open the editor | `Game\WipeoutBuggy.uproject` |
 
 Importing never edits the `art` folder. It exports from Blender into `Game\ArtCache`, then rebuilds `Game\Content`. Git ignores both folders because the import makes them. Don't edit anything in `Content` by hand, since the next import replaces it.
+
+A new version has to drive and play by itself before it replaces the one on the desktop. What it checks, and where logs and crash files are kept, is in [version-check.md](version-check.md).
 
 If scripts are blocked, start them with `powershell -ExecutionPolicy Bypass -File .\Build.ps1`.
 
