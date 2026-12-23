@@ -1,4 +1,4 @@
-"""Measures the three pieces: python check.py        Stops with an error if anything is off.
+"""Measures the pieces: python check.py        Stops with an error if anything is off.
 
 Names, origins, triangles, paint, front faces, a GLB there and back, the lighter versions, and the race's own rules: the free opening under both arches, the plain shapes'
 outer size, nothing in the way of the last jump, and only the right names are solid."""
@@ -6,7 +6,7 @@ import os,sys,re
 HERE=os.path.dirname(os.path.abspath(__file__));sys.dont_write_bytecode=True;sys.path.insert(0,HERE)
 import importlib.util as iu
 s=iu.spec_from_file_location('pieces_check',os.path.join(HERE,'../../map-dam/pieces/check.py'));c=iu.module_from_spec(s);s.loader.exec_module(c);np=c.np;ok=c.ok
-c.PIECES=HERE;c.MATERIALS|={'Redwater enamel','Redwater cedar','Redwater brass','Redwater stone','Lagoon • ripples','Ice • backlit'}
+c.PIECES=HERE;c.MATERIALS|={'Redwater enamel','Redwater cedar','Redwater brass','Redwater stone','Lagoon • ripples','Ice • backlit','Pigment • canyon'}
 SOLID=re.compile('trestle|quay|boathouse|tank|light|ship|derby')        # source/solids.py
 def measure(file,models,below=()):
  import bpy
@@ -42,4 +42,29 @@ N={'Timber face 3':(10000,(80,28,27)),'Spillway • falls 2':(1500,(52,7,17)),'R
 S=measure('spillway',N)
 for n in S:ok(n+': solid only if it should be',bool(SOLID.search(n.lower()))==('trestle' in n))
 seen('spillway',S,flying);A=np.concatenate([points(*S[n]) for n in S]);x,y,z=A.T;path=np.interp(y,[-30,0,3.2,22.7,26,60],[-2.8,-.15,-.15,-8.45,-8.45,-17.6]);q=A[(abs(x)<30)&(y>-30)&(y<60)&(z>path)]
-ok('nothing over the road, the lip, the gap or the landing, 30 m to each side',len(q)==0,'highest %.2f m at the lip, %.2f m at the far side'%tuple(z[(abs(x)<30)&(y>a)&(y<b)].max() for a,b in ((0,4),(20,27))));c.done()
+ok('nothing over the road, the lip, the gap or the landing, 30 m to each side',len(q)==0,'highest %.2f m at the lip, %.2f m at the far side'%tuple(z[(abs(x)<30)&(y>a)&(y<b)].max() for a,b in ((0,4),(20,27))))
+# ---- track: the last plain spots
+G='Dam derby • gate';BIG=[f'{n} {k+1}' for n,m in (('Slope rocks',8),('Hill grass',4),('Road edge',8)) for k in range(m)]
+T={'Kick 4 • deck':(2400,(31,31,6)),'Kick 4 • trim':(1400,(31,31,6)),'Course sign':(4000,(10.2,1.6,10)),'Course sign.001':(3200,(9.6,1.6,9.6)),'PASS_Post':(150,(.29,.29,1.86)),G:(800,(3.1,27.1,35.5)),'Dam gate • winches':(3200,(3.4,27.8,5)),'LOCK • rising barrier':(560,(1.3,21.1,8.8)),'Dam sign':(500,(.4,17.1,2.7)),'Open Pipe • planks':(4600,(240,240,9)),**{n:(26000,(1600,1600,90)) for n in BIG}}
+S=measure('track',T,tuple(T))
+import bpy;sys.path.insert(0,os.path.join(HERE,'../source'));import route as R;from scipy.spatial import cKDTree
+with bpy.data.libraries.load(os.path.join(HERE,'../race-canyon.blend')) as (a,b):b.meshes=['Kick 4 • deck','PASS_Post',G,'Course sign','Open Pipe • boardwalk']
+old={m.name.split('.0')[0]:np.array([v.co for v in m.vertices]) for m in b.meshes};deck=S['Kick 4 • deck'][0];d=lambda a,b:cKDTree(b).query(a)[0].max()
+ok('Kick 4: the shape you drive on is the plain one',max(d(deck,old['Kick 4 • deck']),d(old['Kick 4 • deck'],deck))<1e-3)
+def over(P,Q):e,i=cKDTree(Q[:,:2]).query(P[:,:2]);return P[:,2]-Q[i,2],e
+U=np.linspace(-15,15,121);J=R.jumps[3][0];ramp=np.array([[*R.cross(a,u)[:2],R.ramp_z(3,a,u)] for a in np.linspace(J-20,J,81) for u in U],float);h=over(S['Kick 4 • trim'][0],ramp)[0];ok('Kick 4: nothing on it is higher than 15 cm',h.max()<.15,round(float(h.max()),3))
+D=R.cutlen(1);plank=np.array([R.short(1,l,k*float(R.shortcut_width(1,l))) for l in np.arange(0,D,.5) for k in np.linspace(-1,1,61)],float);h=over(S['Open Pipe • planks'][0],plank)[0];ok('Open Pipe: the new planks lie 0 to 12 cm above the plain ones',h.min()>-.03 and h.max()<.12,(round(float(h.min()),3),round(float(h.max()),3)))
+g=points(*S[G]);ok('the dam\'s gate: as big as the plain one, same opening',np.abs(np.r_[g.min(0)-old[G].min(0),g.max(0)-old[G].max(0)]).max()<.02 and abs(g[(g[:,2]<33.9)&(g[:,2]>0)][:,1]).min()>10.45,'opening %.2f m'%(2*abs(g[(g[:,2]<33.9)][:,1]).min()))
+W,Hw=[],[]
+for a in np.arange(0,R.L,1.):x,y,_=R.line(a);W.append((x,y,R.grade(a)));Hw.append(float(R.shoulder(a)))
+for k in (0,1):
+ for l in np.arange(0,R.cutlen(k),1.):W.append(R.short(k,l));Hw.append(float(R.shortcut_width(k,l)))
+W,Hw=np.array(W,float),np.array(Hw);tree=cKDTree(W[:,:2])
+for n in BIG:
+ P=S[n][0];worst=99
+ for p,near in zip(P,tree.query_ball_point(P[:,:2],26)):
+  q=[i for i in near if -.6<p[2]-W[i,2]<9]
+  if q:worst=min(worst,min(np.hypot(*(W[i,:2]-p[:2]))-Hw[i] for i in q))
+ ok(n+': stays off the road and the shortcuts','edge' in n or worst>.8,'%.2f m from the shoulder'%worst)
+for n in S:ok(n+': solid only if it should be',bool(SOLID.search(n.lower()))==(n==G))
+c.done()
