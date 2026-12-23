@@ -67,7 +67,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 - **Gulls** pick their own places to sit. `ABirds::Scare(where, reach)` sends them up, for example for an explosion. Any pawn that comes close does it too.
 - **Plants** come from the `art/plants` folder: one mesh each with three lighter versions for the distance, all in one material that sways in one breeze. Trees stop the car with their trunk only. A map places them by name, like `Palm_00_LOD0`.
 - **What stops the car** is written on the pieces of the map as `solid`, 1 or 0. Things lower than `lowest_obstacle_m` never do.
-- **Looks:** `water`, `gulls`, `wind` and `plants_seen_m` in `map_settings.json`, then `Import-Art.ps1 -Only look`.
+- **Looks:** `water`, `gulls`, `wind` and `plants` in `map_settings.json`, then `Import-Art.ps1 -Only look`.
 
 ## Still to add
 

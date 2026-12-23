@@ -1,0 +1,5 @@
+source/work/
+source/maps/
+__pycache__/
+*.glb
+*.blend1

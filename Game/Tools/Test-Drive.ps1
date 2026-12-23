@@ -4,14 +4,16 @@
 .EXAMPLE
   .\Test-Drive.ps1                       # everything, about two minutes, no window
   .\Test-Drive.ps1 -Runs 'gorge_*+drift' # some of it
+  .\Test-Drive.ps1 -Map Redwater         # another map, with its own routes from Tests/drives-Redwater.json
   .\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4   # film it, with sound
   .\Test-Drive.ps1 -Runs 'water_*' -Shots 1.5          # a picture every 1.5 seconds, in Saved\DriveTests\shots
 #>
-param([string]$Runs = 'all', [string]$Tag = 'last', [string]$Video, [double]$Shots, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT)
+param([string]$Runs = 'all', [string]$Map = 'Coast', [string]$Tag = 'last', [string]$Video, [double]$Shots, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Engine = Find-Engine $Engine
 $a = @($Project, '-game', '-unattended', '-nosplash', '-nosound', '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-DriveTest=$Runs", "-DriveTag=$Tag")
+if ($Map -ne 'Coast') { $a = @($a[0], "/Game/Maps/$Map") + $a[1..($a.Count - 1)] + "-DriveFile=$(Join-Path $Game "Tests\drives-$Map.json")" }
 if ($Video) {
   $raw = [IO.Path]::ChangeExtension($Video, 'raw.mp4')
   $a += '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080', "-DriveVideo=$raw", "-FFmpeg=$FFmpeg"

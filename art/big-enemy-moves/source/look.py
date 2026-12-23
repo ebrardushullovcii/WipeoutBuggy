@@ -1,4 +1,5 @@
 """Light, camera and finished characters in the saved clips, for pictures.py and film.py."""
+import json
 import sys
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from rigs import *
@@ -39,10 +40,10 @@ def sheet(images, cols, path):
 
 
 class Actor(Rig):
-    """A finished character who plays the clips of guilty.blend, carry-off.blend and wrestling.blend, or his own old ones."""
+    """A finished character who plays the clips of the .blend files in this folder, or his own old ones."""
     def __init__(self, who, at=(0, 0, 0), turned=0):
         super().__init__(who)
-        for f in ('guilty', 'carry-off', 'wrestling'):
+        for f in ('guilty', 'carry-off', 'wrestling', 'snow-globe', 'car-wash', 'free-samples'):
             with bpy.data.libraries.load('%s/%s.blend' % (HOME, f)) as (src, dst): dst.actions = [a for a in src.actions if a.startswith(who + '_')]
             self.actions.update({a.name.split('.')[0][len(who) + 1:]: a for a in dst.actions})
         self.stand(at, turned)
@@ -66,3 +67,31 @@ def moment(*who):
     """(actor, clip, t) for everybody. Each can be at a different moment."""
     for a, clip, t in who: a.play(clip, t)
     for a, _, _ in who: a.put(a.keep)
+
+
+class Thing:
+    """Something from one of the merged towers: SurferGlobe with its glass, SurferFoam, SampleCone, SampleIce. Can hang on a bone, with the numbers from moves.json."""
+    def __init__(self, file, *names):
+        with bpy.data.libraries.load('%s/merged-towers/%s.blend' % (ART, file)) as (src, dst): dst.objects = list(names)
+        self.parts = dst.objects
+        for o in self.parts:
+            bpy.context.scene.collection.objects.link(o)
+            o.parent, o.matrix_parent_inverse, o.hide_render = None, Matrix(), False
+            if o.name.startswith('SurferGlobe_Glass'):                 # clear enough to see who's in there, also with few samples
+                m = bpy.data.materials.new('glass'); m.use_nodes = True
+                b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value, b.inputs['Alpha'].default_value, b.inputs['Roughness'].default_value = (.80, .93, 1, 1), .07, .04
+                o.data.materials.clear(); o.data.materials.append(m)
+
+    def at(self, matrix):
+        for o in self.parts: o.matrix_world = matrix
+
+    def on(self, a, how):
+        """Call it after moment()."""
+        bpy.context.view_layer.update()
+        rest = shift(how['at']) @ turn(*how['turn']).to_4x4() @ Matrix.Scale(how['scale'], 4)
+        self.at(a.arm.matrix_world @ a.arm.pose.bones[how['bone']].matrix @ a.B0[how['bone']].inverted() @ rest)
+
+
+def small_globe(): return Thing('snow-globe/snow-globe', 'SurferGlobe', 'SurferGlobe_Glass')
+def foam_hat(): return Thing('car-wash/surfer-scrubbed', 'SurferFoam')
+def sample(): return Thing('free-samples/free-samples', 'SampleCone', 'SampleIce')

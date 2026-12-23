@@ -26,7 +26,9 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// It's Catching, Hall of Mirrors and Finders Keepers
 	Achoo, Admire, Dazzled, Robbed, ChaseBoard, ChaseFist,
 	// Slip and slide, Flamingo blender and Crab bombers
-	BobRide, CamelSpin, Pirouette, Kart, PitStop, Num };
+	BobRide, CamelSpin, Pirouette, Kart, PitStop,
+	// Whoever stepped on one of Auntie Ouch's children
+	Hop, Num };
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash };
 
 /** Who caused some damage: the car's weapon, or a tower by its index in the round. */

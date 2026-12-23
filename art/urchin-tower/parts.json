@@ -1,0 +1,3191 @@
+{
+ "units": "metres, Z up, front -Y, origin on the ground in the middle",
+ "rule": "A part shows if both paths show it. Start with base, apply Playtime 1 upwards, then Sharp lessons 1 upwards. A part that one path has hidden stays hidden. visible has the answer for every mix.",
+ "base": [
+  "AO_Ground",
+  "AO_Fence",
+  "AO_Days",
+  "AO_Plate",
+  "AO_Hooks",
+  "AO_Body",
+  "AO_Legs",
+  "AO_Eye_L",
+  "AO_Eye_R",
+  "AO_Lid_L",
+  "AO_Lid_R",
+  "AO_LidLow_L",
+  "AO_LidLow_R",
+  "AO_Brow_L",
+  "AO_Brow_R",
+  "AO_Glasses",
+  "AO_Mouth",
+  "AO_Mouth_Oh",
+  "AO_Child",
+  "AO_UpArm_L",
+  "AO_Arm_L",
+  "AO_UpArm_R",
+  "AO_Arm_R",
+  "AO_Apron",
+  "AO_Chair",
+  "AO_Slide",
+  "AO_Bun",
+  "AO_Spines",
+  "AO_Spines_BackL",
+  "AO_Spines_BackR",
+  "AO_Spines_Limp"
+ ],
+ "playtime": {
+  "1": {
+   "show": [
+    "P1_Bunk"
+   ],
+   "hide": [
+    "AO_Spines_BackR"
+   ]
+  },
+  "2": {
+   "show": [
+    "P2_Rope"
+   ],
+   "hide": []
+  },
+  "3": {
+   "show": [
+    "P3_Frame",
+    "P3_Hopscotch",
+    "P3_Slide",
+    "P3_SlideLegs"
+   ],
+   "hide": [
+    "AO_Slide"
+   ]
+  },
+  "4": {
+   "show": [
+    "P4_Bell",
+    "P4_Clapper",
+    "P4_Pole"
+   ],
+   "hide": [
+    "AO_Spines_BackL"
+   ]
+  },
+  "5": {
+   "show": [
+    "P5_Tent"
+   ],
+   "hide": []
+  },
+  "6": {
+   "show": [
+    "P6_Bell",
+    "P6_Children",
+    "P6_School",
+    "P6_Sign",
+    "P6_Slide",
+    "P6_Tower"
+   ],
+   "hide": [
+    "P3_Frame",
+    "P3_Slide",
+    "P3_SlideLegs",
+    "P4_Bell",
+    "P4_Clapper",
+    "P4_Pole",
+    "P5_Tent"
+   ]
+  }
+ },
+ "sharp_lessons": {
+  "1": {
+   "show": [
+    "S1_Sharpener",
+    "S1_Spines",
+    "S1_Spines_BackL",
+    "S1_Spines_BackR",
+    "S1_Spines_Limp"
+   ],
+   "hide": [
+    "AO_Spines",
+    "AO_Spines_BackL",
+    "AO_Spines_BackR",
+    "AO_Spines_Limp"
+   ]
+  },
+  "2": {
+   "show": [
+    "S2_Arm_L",
+    "S2_Arm_R",
+    "S2_UpArm_L",
+    "S2_UpArm_R"
+   ],
+   "hide": [
+    "AO_Arm_L",
+    "AO_Arm_R",
+    "AO_UpArm_L",
+    "AO_UpArm_R"
+   ]
+  },
+  "3": {
+   "show": [
+    "S3_Band",
+    "S3_Crest",
+    "S3_Crest_Limp",
+    "S3_Sister",
+    "S3_SisterLids",
+    "S3_SisterPhone"
+   ],
+   "hide": [
+    "AO_Bun",
+    "S1_Spines",
+    "S1_Spines_BackL",
+    "S1_Spines_BackR",
+    "S1_Spines_Limp"
+   ]
+  },
+  "4": {
+   "show": [
+    "S4_Chart"
+   ],
+   "hide": []
+  },
+  "5": {
+   "show": [
+    "S5_Crest",
+    "S5_Crest_Limp",
+    "S5_Shoes"
+   ],
+   "hide": [
+    "S3_Crest",
+    "S3_Crest_Limp"
+   ]
+  },
+  "6": {
+   "show": [
+    "S6_Arm_L",
+    "S6_Arm_R",
+    "S6_Beanbag",
+    "S6_Cap",
+    "S6_Crest",
+    "S6_Crest_Limp",
+    "S6_Desks",
+    "S6_Gown",
+    "S6_Seat",
+    "S6_UpArm_L",
+    "S6_UpArm_R"
+   ],
+   "hide": [
+    "AO_Apron",
+    "AO_Chair",
+    "S1_Sharpener",
+    "S2_Arm_L",
+    "S2_Arm_R",
+    "S2_UpArm_L",
+    "S2_UpArm_R",
+    "S3_Band",
+    "S3_Sister",
+    "S3_SisterLids",
+    "S3_SisterPhone",
+    "S5_Crest",
+    "S5_Crest_Limp",
+    "S5_Shoes"
+   ]
+  }
+ },
+ "AO_Lift_height": {
+  "0,0": 0.0,
+  "0,1": 0.0,
+  "0,2": 0.0,
+  "0,3": 0.0,
+  "0,4": 0.0,
+  "0,5": 0.0,
+  "0,6": 6.7,
+  "1,0": 0.0,
+  "1,1": 0.0,
+  "1,2": 0.0,
+  "1,3": 0.0,
+  "1,4": 0.0,
+  "1,5": 0.0,
+  "1,6": 6.7,
+  "2,0": 0.0,
+  "2,1": 0.0,
+  "2,2": 0.0,
+  "2,3": 0.0,
+  "2,4": 0.0,
+  "2,5": 0.0,
+  "2,6": 6.7,
+  "3,0": 7.2,
+  "3,1": 7.2,
+  "3,2": 7.2,
+  "4,0": 7.2,
+  "4,1": 7.2,
+  "4,2": 7.2,
+  "5,0": 7.2,
+  "5,1": 7.2,
+  "5,2": 7.2,
+  "6,0": 11.0,
+  "6,1": 11.0,
+  "6,2": 11.0
+ },
+ "visible": {
+  "0,0": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "AO_Bun",
+   "AO_Spines",
+   "AO_Spines_BackL",
+   "AO_Spines_BackR",
+   "AO_Spines_Limp"
+  ],
+  "0,1": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_BackL",
+   "S1_Spines_BackR",
+   "S1_Spines_Limp",
+   "S1_Sharpener"
+  ],
+  "0,2": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_BackL",
+   "S1_Spines_BackR",
+   "S1_Spines_Limp",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R"
+  ],
+  "0,3": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R",
+   "S3_Crest",
+   "S3_Crest_Limp",
+   "S3_Band",
+   "S3_Sister",
+   "S3_SisterLids",
+   "S3_SisterPhone"
+  ],
+  "0,4": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R",
+   "S3_Crest",
+   "S3_Crest_Limp",
+   "S3_Band",
+   "S3_Sister",
+   "S3_SisterLids",
+   "S3_SisterPhone",
+   "S4_Chart"
+  ],
+  "0,5": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R",
+   "S3_Band",
+   "S3_Sister",
+   "S3_SisterLids",
+   "S3_SisterPhone",
+   "S4_Chart",
+   "S5_Crest",
+   "S5_Crest_Limp",
+   "S5_Shoes"
+  ],
+  "0,6": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Slide",
+   "S4_Chart",
+   "S6_Desks",
+   "S6_Seat",
+   "S6_Gown",
+   "S6_Crest",
+   "S6_Crest_Limp",
+   "S6_Cap",
+   "S6_UpArm_L",
+   "S6_Arm_L",
+   "S6_UpArm_R",
+   "S6_Arm_R",
+   "S6_Beanbag"
+  ],
+  "1,0": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "AO_Bun",
+   "AO_Spines",
+   "AO_Spines_BackL",
+   "AO_Spines_Limp",
+   "P1_Bunk"
+  ],
+  "1,1": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_BackL",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "S1_Sharpener"
+  ],
+  "1,2": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_BackL",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R"
+  ],
+  "1,3": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "P1_Bunk",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R",
+   "S3_Crest",
+   "S3_Crest_Limp",
+   "S3_Band",
+   "S3_Sister",
+   "S3_SisterLids",
+   "S3_SisterPhone"
+  ],
+  "1,4": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "P1_Bunk",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R",
+   "S3_Crest",
+   "S3_Crest_Limp",
+   "S3_Band",
+   "S3_Sister",
+   "S3_SisterLids",
+   "S3_SisterPhone",
+   "S4_Chart"
+  ],
+  "1,5": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "P1_Bunk",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R",
+   "S3_Band",
+   "S3_Sister",
+   "S3_SisterLids",
+   "S3_SisterPhone",
+   "S4_Chart",
+   "S5_Crest",
+   "S5_Crest_Limp",
+   "S5_Shoes"
+  ],
+  "1,6": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Slide",
+   "P1_Bunk",
+   "S4_Chart",
+   "S6_Desks",
+   "S6_Seat",
+   "S6_Gown",
+   "S6_Crest",
+   "S6_Crest_Limp",
+   "S6_Cap",
+   "S6_UpArm_L",
+   "S6_Arm_L",
+   "S6_UpArm_R",
+   "S6_Arm_R",
+   "S6_Beanbag"
+  ],
+  "2,0": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "AO_Bun",
+   "AO_Spines",
+   "AO_Spines_BackL",
+   "AO_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope"
+  ],
+  "2,1": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_BackL",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "S1_Sharpener"
+  ],
+  "2,2": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_BackL",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R"
+  ],
+  "2,3": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "P1_Bunk",
+   "P2_Rope",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R",
+   "S3_Crest",
+   "S3_Crest_Limp",
+   "S3_Band",
+   "S3_Sister",
+   "S3_SisterLids",
+   "S3_SisterPhone"
+  ],
+  "2,4": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "P1_Bunk",
+   "P2_Rope",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R",
+   "S3_Crest",
+   "S3_Crest_Limp",
+   "S3_Band",
+   "S3_Sister",
+   "S3_SisterLids",
+   "S3_SisterPhone",
+   "S4_Chart"
+  ],
+  "2,5": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Slide",
+   "P1_Bunk",
+   "P2_Rope",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R",
+   "S3_Band",
+   "S3_Sister",
+   "S3_SisterLids",
+   "S3_SisterPhone",
+   "S4_Chart",
+   "S5_Crest",
+   "S5_Crest_Limp",
+   "S5_Shoes"
+  ],
+  "2,6": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Slide",
+   "P1_Bunk",
+   "P2_Rope",
+   "S4_Chart",
+   "S6_Desks",
+   "S6_Seat",
+   "S6_Gown",
+   "S6_Crest",
+   "S6_Crest_Limp",
+   "S6_Cap",
+   "S6_UpArm_L",
+   "S6_Arm_L",
+   "S6_UpArm_R",
+   "S6_Arm_R",
+   "S6_Beanbag"
+  ],
+  "3,0": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "AO_Spines",
+   "AO_Spines_BackL",
+   "AO_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Frame",
+   "P3_Slide",
+   "P3_SlideLegs",
+   "P3_Hopscotch"
+  ],
+  "3,1": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_BackL",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Frame",
+   "P3_Slide",
+   "P3_SlideLegs",
+   "P3_Hopscotch",
+   "S1_Sharpener"
+  ],
+  "3,2": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_BackL",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Frame",
+   "P3_Slide",
+   "P3_SlideLegs",
+   "P3_Hopscotch",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R"
+  ],
+  "4,0": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "AO_Spines",
+   "AO_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Frame",
+   "P3_Slide",
+   "P3_SlideLegs",
+   "P3_Hopscotch",
+   "P4_Pole",
+   "P4_Bell",
+   "P4_Clapper"
+  ],
+  "4,1": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Frame",
+   "P3_Slide",
+   "P3_SlideLegs",
+   "P3_Hopscotch",
+   "P4_Pole",
+   "P4_Bell",
+   "P4_Clapper",
+   "S1_Sharpener"
+  ],
+  "4,2": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Frame",
+   "P3_Slide",
+   "P3_SlideLegs",
+   "P3_Hopscotch",
+   "P4_Pole",
+   "P4_Bell",
+   "P4_Clapper",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R"
+  ],
+  "5,0": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "AO_Spines",
+   "AO_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Frame",
+   "P3_Slide",
+   "P3_SlideLegs",
+   "P3_Hopscotch",
+   "P4_Pole",
+   "P4_Bell",
+   "P4_Clapper",
+   "P5_Tent"
+  ],
+  "5,1": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Frame",
+   "P3_Slide",
+   "P3_SlideLegs",
+   "P3_Hopscotch",
+   "P4_Pole",
+   "P4_Bell",
+   "P4_Clapper",
+   "P5_Tent",
+   "S1_Sharpener"
+  ],
+  "5,2": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Frame",
+   "P3_Slide",
+   "P3_SlideLegs",
+   "P3_Hopscotch",
+   "P4_Pole",
+   "P4_Bell",
+   "P4_Clapper",
+   "P5_Tent",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R"
+  ],
+  "6,0": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "AO_Spines",
+   "AO_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Hopscotch",
+   "P6_School",
+   "P6_Sign",
+   "P6_Slide",
+   "P6_Children",
+   "P6_Tower",
+   "P6_Bell"
+  ],
+  "6,1": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_UpArm_L",
+   "AO_Arm_L",
+   "AO_UpArm_R",
+   "AO_Arm_R",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Hopscotch",
+   "P6_School",
+   "P6_Sign",
+   "P6_Slide",
+   "P6_Children",
+   "P6_Tower",
+   "P6_Bell",
+   "S1_Sharpener"
+  ],
+  "6,2": [
+   "AO_Ground",
+   "AO_Fence",
+   "AO_Days",
+   "AO_Plate",
+   "AO_Hooks",
+   "AO_Body",
+   "AO_Legs",
+   "AO_Eye_L",
+   "AO_Eye_R",
+   "AO_Lid_L",
+   "AO_Lid_R",
+   "AO_LidLow_L",
+   "AO_LidLow_R",
+   "AO_Brow_L",
+   "AO_Brow_R",
+   "AO_Glasses",
+   "AO_Mouth",
+   "AO_Mouth_Oh",
+   "AO_Child",
+   "AO_Apron",
+   "AO_Chair",
+   "AO_Bun",
+   "S1_Spines",
+   "S1_Spines_Limp",
+   "P1_Bunk",
+   "P2_Rope",
+   "P3_Hopscotch",
+   "P6_School",
+   "P6_Sign",
+   "P6_Slide",
+   "P6_Children",
+   "P6_Tower",
+   "P6_Bell",
+   "S1_Sharpener",
+   "S2_UpArm_L",
+   "S2_Arm_L",
+   "S2_UpArm_R",
+   "S2_Arm_R"
+  ]
+ },
+ "triangles": {
+  "0,0": [
+   30718,
+   11517,
+   4024
+  ],
+  "0,1": [
+   35230,
+   12085,
+   4190
+  ],
+  "0,2": [
+   36490,
+   12589,
+   4344
+  ],
+  "0,3": [
+   38257,
+   14691,
+   5039
+  ],
+  "0,4": [
+   39522,
+   15196,
+   5196
+  ],
+  "0,5": [
+   40454,
+   16484,
+   5586
+  ],
+  "0,6": [
+   44657,
+   18088,
+   5855
+  ],
+  "1,0": [
+   35529,
+   13781,
+   4641
+  ],
+  "1,1": [
+   39641,
+   14349,
+   4807
+  ],
+  "1,2": [
+   40901,
+   14853,
+   4961
+  ],
+  "1,3": [
+   44311,
+   17111,
+   5773
+  ],
+  "1,4": [
+   45576,
+   17616,
+   5930
+  ],
+  "1,5": [
+   46508,
+   18904,
+   6320
+  ],
+  "1,6": [
+   50711,
+   20508,
+   6589
+  ],
+  "2,0": [
+   39611,
+   15413,
+   5132
+  ],
+  "2,1": [
+   43723,
+   15981,
+   5298
+  ],
+  "2,2": [
+   44983,
+   16485,
+   5452
+  ],
+  "2,3": [
+   48393,
+   18743,
+   6264
+  ],
+  "2,4": [
+   49658,
+   19248,
+   6421
+  ],
+  "2,5": [
+   50590,
+   20536,
+   6811
+  ],
+  "2,6": [
+   54793,
+   22140,
+   7080
+  ],
+  "3,0": [
+   48913,
+   19133,
+   6279
+  ],
+  "3,1": [
+   53025,
+   19701,
+   6445
+  ],
+  "3,2": [
+   54285,
+   20205,
+   6599
+  ],
+  "4,0": [
+   49479,
+   19670,
+   6381
+  ],
+  "4,1": [
+   53223,
+   20238,
+   6547
+  ],
+  "4,2": [
+   54483,
+   20742,
+   6701
+  ],
+  "5,0": [
+   53103,
+   21110,
+   6809
+  ],
+  "5,1": [
+   56847,
+   21678,
+   6975
+  ],
+  "5,2": [
+   58107,
+   22182,
+   7129
+  ],
+  "6,0": [
+   63361,
+   25249,
+   8103
+  ],
+  "6,1": [
+   67105,
+   25817,
+   8269
+  ],
+  "6,2": [
+   68365,
+   26321,
+   8423
+  ]
+ },
+ "parts": {
+  "AO_Root": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": false
+  },
+  "AO_Ground": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Fence": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Days": {
+   "parent": "AO_Root",
+   "position": [
+    2.9,
+    -3.62,
+    0.1
+   ],
+   "pivot_on_the_base_tower": [
+    2.9,
+    -3.62,
+    0.1
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Plate": {
+   "parent": "AO_Root",
+   "position": [
+    -2.75,
+    -3.62,
+    0.1
+   ],
+   "pivot_on_the_base_tower": [
+    -2.75,
+    -3.62,
+    0.1
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Hooks": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Slide": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Lift": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": false
+  },
+  "AO_Rock": {
+   "parent": "AO_Lift",
+   "position": [
+    0.0,
+    0.2,
+    0.12
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.2,
+    0.12
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": false
+  },
+  "AO_Chair": {
+   "parent": "AO_Rock",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.2,
+    0.12
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Body": {
+   "parent": "AO_Rock",
+   "position": [
+    0.0,
+    -0.05,
+    3.08
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    3.2
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Apron": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Legs": {
+   "parent": "AO_Rock",
+   "position": [
+    0.0,
+    -2.1,
+    3.58
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    -1.9,
+    3.7
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Eye_L": {
+   "parent": "AO_Body",
+   "position": [
+    1.12,
+    -2.87,
+    4.1
+   ],
+   "pivot_on_the_base_tower": [
+    1.12,
+    -2.72,
+    7.3
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Lid_L": {
+   "parent": "AO_Body",
+   "position": [
+    1.12,
+    -2.87,
+    4.1
+   ],
+   "pivot_on_the_base_tower": [
+    1.12,
+    -2.72,
+    7.3
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_LidLow_L": {
+   "parent": "AO_Body",
+   "position": [
+    1.12,
+    -2.87,
+    4.1
+   ],
+   "pivot_on_the_base_tower": [
+    1.12,
+    -2.72,
+    7.3
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Brow_L": {
+   "parent": "AO_Body",
+   "position": [
+    0.8216,
+    -2.4165,
+    5.4473
+   ],
+   "pivot_on_the_base_tower": [
+    0.8216,
+    -2.2665,
+    8.6473
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Eye_R": {
+   "parent": "AO_Body",
+   "position": [
+    -1.12,
+    -2.87,
+    4.1
+   ],
+   "pivot_on_the_base_tower": [
+    -1.12,
+    -2.72,
+    7.3
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Lid_R": {
+   "parent": "AO_Body",
+   "position": [
+    -1.12,
+    -2.87,
+    4.1
+   ],
+   "pivot_on_the_base_tower": [
+    -1.12,
+    -2.72,
+    7.3
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_LidLow_R": {
+   "parent": "AO_Body",
+   "position": [
+    -1.12,
+    -2.87,
+    4.1
+   ],
+   "pivot_on_the_base_tower": [
+    -1.12,
+    -2.72,
+    7.3
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Brow_R": {
+   "parent": "AO_Body",
+   "position": [
+    -0.8216,
+    -2.4165,
+    5.4473
+   ],
+   "pivot_on_the_base_tower": [
+    -0.8216,
+    -2.2665,
+    8.6473
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Glasses": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    -4.07,
+    3.7
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    -3.92,
+    6.9
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Mouth": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    -3.237,
+    2.5332
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    -3.087,
+    5.7332
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Mouth_Oh": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    -3.1376,
+    2.3528
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    -2.9876,
+    5.5528
+   ],
+   "scale_at_rest": 0.001,
+   "mesh": true
+  },
+  "AO_Bun": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    -0.05,
+    6.25
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.1,
+    9.45
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Spines": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Spines_BackR": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Spines_BackL": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Spines_Limp": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 0.001,
+   "mesh": true
+  },
+  "S1_Spines": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S1_Spines_BackR": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S1_Spines_BackL": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S1_Spines_Limp": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 0.001,
+   "mesh": true
+  },
+  "AO_UpArm_L": {
+   "parent": "AO_Body",
+   "position": [
+    3.05,
+    -1.2,
+    3.55
+   ],
+   "pivot_on_the_base_tower": [
+    3.05,
+    -1.05,
+    6.75
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Arm_L": {
+   "parent": "AO_UpArm_L",
+   "position": [
+    1.7,
+    -0.5,
+    -1.0
+   ],
+   "pivot_on_the_base_tower": [
+    4.75,
+    -1.55,
+    5.75
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_UpArm_R": {
+   "parent": "AO_Body",
+   "position": [
+    -3.05,
+    -1.2,
+    3.55
+   ],
+   "pivot_on_the_base_tower": [
+    -3.05,
+    -1.05,
+    6.75
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Arm_R": {
+   "parent": "AO_UpArm_R",
+   "position": [
+    -1.6,
+    -1.3,
+    -0.8
+   ],
+   "pivot_on_the_base_tower": [
+    -4.65,
+    -2.35,
+    5.95
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "AO_Child": {
+   "parent": "AO_Rock",
+   "position": [
+    0.0,
+    -0.2,
+    -0.12
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 0.001,
+   "mesh": true
+  },
+  "P1_Bunk": {
+   "parent": "AO_Lift",
+   "position": [
+    -3.0,
+    3.2,
+    0.1
+   ],
+   "pivot_on_the_base_tower": [
+    -3.0,
+    3.2,
+    0.1
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P2_Rope": {
+   "parent": "AO_Rock",
+   "position": [
+    0.0,
+    -3.3,
+    5.13
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    -3.1,
+    5.25
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P3_Frame": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P3_Hopscotch": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P3_Slide": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P3_SlideLegs": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P4_Pole": {
+   "parent": "AO_Lift",
+   "position": [
+    3.55,
+    3.45,
+    0.1
+   ],
+   "pivot_on_the_base_tower": [
+    3.55,
+    3.45,
+    0.1
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P4_Bell": {
+   "parent": "P4_Pole",
+   "position": [
+    2.2,
+    -2.1,
+    15.25
+   ],
+   "pivot_on_the_base_tower": [
+    5.75,
+    1.35,
+    15.35
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P4_Clapper": {
+   "parent": "P4_Bell",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    5.75,
+    1.35,
+    15.35
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P5_Tent": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P6_School": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P6_Sign": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    -4.25,
+    10.55
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    -4.25,
+    10.55
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P6_Slide": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P6_Children": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P6_Tower": {
+   "parent": "AO_Root",
+   "position": [
+    5.35,
+    3.15,
+    11.0
+   ],
+   "pivot_on_the_base_tower": [
+    5.35,
+    3.15,
+    11.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "P6_Bell": {
+   "parent": "P6_Tower",
+   "position": [
+    0.0,
+    0.0,
+    10.5
+   ],
+   "pivot_on_the_base_tower": [
+    5.35,
+    3.15,
+    21.5
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S1_Sharpener": {
+   "parent": "AO_Rock",
+   "position": [
+    3.9,
+    0.55,
+    5.28
+   ],
+   "pivot_on_the_base_tower": [
+    3.9,
+    0.75,
+    5.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S2_UpArm_L": {
+   "parent": "AO_Body",
+   "position": [
+    3.05,
+    -1.2,
+    3.55
+   ],
+   "pivot_on_the_base_tower": [
+    3.05,
+    -1.05,
+    6.75
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S2_Arm_L": {
+   "parent": "S2_UpArm_L",
+   "position": [
+    1.7,
+    -0.5,
+    -1.0
+   ],
+   "pivot_on_the_base_tower": [
+    4.75,
+    -1.55,
+    5.75
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S2_UpArm_R": {
+   "parent": "AO_Body",
+   "position": [
+    -3.05,
+    -1.2,
+    3.55
+   ],
+   "pivot_on_the_base_tower": [
+    -3.05,
+    -1.05,
+    6.75
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S2_Arm_R": {
+   "parent": "S2_UpArm_R",
+   "position": [
+    -1.6,
+    -1.3,
+    -0.8
+   ],
+   "pivot_on_the_base_tower": [
+    -4.65,
+    -2.35,
+    5.95
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S3_Crest": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S3_Crest_Limp": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 0.001,
+   "mesh": true
+  },
+  "S3_Band": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    -0.05,
+    6.25
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.1,
+    9.45
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S3_Sister": {
+   "parent": "AO_Rock",
+   "position": [
+    1.02,
+    -4.45,
+    4.1
+   ],
+   "pivot_on_the_base_tower": [
+    1.02,
+    -4.25,
+    4.22
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S3_SisterLids": {
+   "parent": "S3_Sister",
+   "position": [
+    0.0,
+    -1.28,
+    1.37
+   ],
+   "pivot_on_the_base_tower": [
+    1.02,
+    -5.53,
+    5.59
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S3_SisterPhone": {
+   "parent": "S3_Sister",
+   "position": [
+    0.0,
+    -1.0,
+    0.75
+   ],
+   "pivot_on_the_base_tower": [
+    1.02,
+    -5.25,
+    4.97
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S4_Chart": {
+   "parent": "AO_Lift",
+   "position": [
+    3.8,
+    3.2,
+    0.1
+   ],
+   "pivot_on_the_base_tower": [
+    3.8,
+    3.2,
+    0.1
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S5_Crest": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S5_Crest_Limp": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 0.001,
+   "mesh": true
+  },
+  "S5_Shoes": {
+   "parent": "AO_Lift",
+   "position": [
+    -3.8,
+    1.6,
+    0.1
+   ],
+   "pivot_on_the_base_tower": [
+    -3.8,
+    1.6,
+    0.1
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S6_Desks": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S6_Seat": {
+   "parent": "AO_Rock",
+   "position": [
+    0.0,
+    -0.2,
+    -0.12
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S6_Gown": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S6_Crest": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S6_Crest_Limp": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.0,
+    3.2
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.15,
+    6.4
+   ],
+   "scale_at_rest": 0.001,
+   "mesh": true
+  },
+  "S6_Cap": {
+   "parent": "AO_Body",
+   "position": [
+    0.0,
+    0.2,
+    12.55
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    0.35,
+    15.75
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S6_UpArm_L": {
+   "parent": "AO_Body",
+   "position": [
+    3.05,
+    -1.2,
+    3.55
+   ],
+   "pivot_on_the_base_tower": [
+    3.05,
+    -1.05,
+    6.75
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S6_Arm_L": {
+   "parent": "S6_UpArm_L",
+   "position": [
+    1.7,
+    -0.5,
+    -1.0
+   ],
+   "pivot_on_the_base_tower": [
+    4.75,
+    -1.55,
+    5.75
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S6_UpArm_R": {
+   "parent": "AO_Body",
+   "position": [
+    -3.05,
+    -1.2,
+    3.55
+   ],
+   "pivot_on_the_base_tower": [
+    -3.05,
+    -1.05,
+    6.75
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S6_Arm_R": {
+   "parent": "S6_UpArm_R",
+   "position": [
+    -1.6,
+    -1.3,
+    -0.8
+   ],
+   "pivot_on_the_base_tower": [
+    -4.65,
+    -2.35,
+    5.95
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  },
+  "S6_Beanbag": {
+   "parent": "AO_Root",
+   "position": [
+    0.0,
+    -2.75,
+    2.7
+   ],
+   "pivot_on_the_base_tower": [
+    0.0,
+    -2.75,
+    2.7
+   ],
+   "scale_at_rest": 1.0,
+   "mesh": true
+  }
+ },
+ "collision": {
+  "AO_Col_Lawn": {
+   "shape": "convex",
+   "parent": "AO_Root",
+   "when": "always"
+  },
+  "AO_Col_Chair": {
+   "shape": "convex",
+   "parent": "AO_Lift",
+   "when": "always, goes up with AO_Lift"
+  },
+  "AO_Col_Body": {
+   "shape": "convex",
+   "parent": "AO_Lift",
+   "when": "always, goes up with AO_Lift"
+  },
+  "P1_Col_Bunk": {
+   "shape": "convex",
+   "parent": "AO_Lift",
+   "when": "Playtime 1 to 6, goes up with AO_Lift"
+  },
+  "P3_Col_Frame": {
+   "shape": "convex",
+   "parent": "AO_Root",
+   "when": "Playtime 3 to 5"
+  },
+  "P6_Col_School": {
+   "shape": "convex",
+   "parent": "AO_Root",
+   "when": "Playtime 6"
+  },
+  "P6_Col_Tower": {
+   "shape": "convex",
+   "parent": "AO_Root",
+   "when": "Playtime 6"
+  },
+  "S6_Col_Desks": {
+   "shape": "convex",
+   "parent": "AO_Root",
+   "when": "Sharp lessons 6"
+  },
+  "S4_Col_Chart": {
+   "shape": "convex",
+   "parent": "AO_Lift",
+   "when": "Sharp lessons 4 to 6, goes up with AO_Lift"
+  },
+  "S5_Col_Shoes": {
+   "shape": "convex",
+   "parent": "AO_Lift",
+   "when": "Sharp lessons 5, goes up with AO_Lift"
+  }
+ },
+ "child_leaves": {
+  "at": [
+   0,
+   -5.0,
+   3.05
+  ],
+  "parent": "AO_Lift",
+  "move": "send",
+  "seconds": 0.9
+ },
+ "slide_path": [
+  [
+   5.04,
+   -0.0,
+   6.9
+  ],
+  [
+   4.9969,
+   -0.6579,
+   6.7725
+  ],
+  [
+   4.8683,
+   -1.3044,
+   6.6454
+  ],
+  [
+   4.6564,
+   -1.9287,
+   6.5185
+  ],
+  [
+   4.3648,
+   -2.52,
+   6.3918
+  ],
+  [
+   3.9985,
+   -3.0682,
+   6.2655
+  ],
+  [
+   3.5638,
+   -3.5638,
+   6.1395
+  ],
+  [
+   3.0682,
+   -3.9985,
+   6.0138
+  ],
+  [
+   2.52,
+   -4.3648,
+   5.8883
+  ],
+  [
+   1.9287,
+   -4.6564,
+   5.7632
+  ],
+  [
+   1.3044,
+   -4.8683,
+   5.6385
+  ],
+  [
+   0.6579,
+   -4.9969,
+   5.514
+  ],
+  [
+   -0.0,
+   -5.04,
+   5.3899
+  ],
+  [
+   -0.6579,
+   -4.9969,
+   5.2661
+  ],
+  [
+   -1.3044,
+   -4.8683,
+   5.1426
+  ],
+  [
+   -1.9287,
+   -4.6564,
+   5.0195
+  ],
+  [
+   -2.52,
+   -4.3648,
+   4.8968
+  ],
+  [
+   -3.0682,
+   -3.9985,
+   4.7744
+  ],
+  [
+   -3.5638,
+   -3.5638,
+   4.6525
+  ],
+  [
+   -3.9775,
+   -3.0521,
+   4.5308
+  ],
+  [
+   -4.3016,
+   -2.4835,
+   4.4096
+  ],
+  [
+   -4.5457,
+   -1.8829,
+   4.2888
+  ],
+  [
+   -4.7072,
+   -1.2613,
+   4.1684
+  ],
+  [
+   -4.7848,
+   -0.6299,
+   4.0485
+  ],
+  [
+   -4.7787,
+   0.0,
+   3.9289
+  ],
+  [
+   -4.6906,
+   0.6175,
+   3.8098
+  ],
+  [
+   -4.5236,
+   1.2121,
+   3.6912
+  ],
+  [
+   -4.2822,
+   1.7737,
+   3.5731
+  ],
+  [
+   -3.9721,
+   2.2933,
+   3.4554
+  ],
+  [
+   -3.6001,
+   2.7625,
+   3.3382
+  ],
+  [
+   -3.174,
+   3.174,
+   3.2216
+  ],
+  [
+   -2.7025,
+   3.522,
+   3.1055
+  ],
+  [
+   -2.1948,
+   3.8015,
+   2.9899
+  ],
+  [
+   -1.6606,
+   4.0091,
+   2.875
+  ],
+  [
+   -1.11,
+   4.1427,
+   2.7606
+  ],
+  [
+   -0.5531,
+   4.2016,
+   2.6468
+  ],
+  [
+   0.0,
+   4.1863,
+   2.5337
+  ],
+  [
+   0.5396,
+   4.0988,
+   2.4213
+  ],
+  [
+   1.0563,
+   3.9423,
+   2.3096
+  ],
+  [
+   1.5414,
+   3.7213,
+   2.1986
+  ],
+  [
+   1.9868,
+   3.4413,
+   2.0884
+  ],
+  [
+   2.3854,
+   3.1087,
+   1.9791
+  ],
+  [
+   2.7309,
+   2.7309,
+   1.8706
+  ],
+  [
+   3.0182,
+   2.3159,
+   1.763
+  ],
+  [
+   3.2432,
+   1.8725,
+   1.6564
+  ],
+  [
+   3.4029,
+   1.4095,
+   1.5509
+  ],
+  [
+   3.4952,
+   0.9365,
+   1.4465
+  ],
+  [
+   3.5183,
+   0.4632,
+   1.3434
+  ],
+  [
+   3.4678,
+   0.0,
+   1.2416
+  ],
+  [
+   3.3907,
+   -0.4464,
+   1.1414
+  ],
+  [
+   3.3035,
+   -0.8852,
+   1.0429
+  ],
+  [
+   3.1597,
+   -1.3088,
+   0.9463
+  ],
+  [
+   2.9618,
+   -1.71,
+   0.852
+  ],
+  [
+   2.7133,
+   -2.082,
+   0.7606
+  ],
+  [
+   2.4183,
+   -2.4183,
+   0.6728
+  ],
+  [
+   2.082,
+   -2.7133,
+   0.5903
+  ],
+  [
+   1.71,
+   -2.9618,
+   0.52
+  ],
+  [
+   0.91,
+   -3.5818,
+   0.46
+  ],
+  [
+   0.26,
+   -4.0818,
+   0.45
+  ]
+ ],
+ "sleeping_cap": {
+  "parent": "AO_Body",
+  "position": [
+   0,
+   -0.35,
+   5.75
+  ],
+  "tilt_forward_degrees": 22.8,
+  "opening_radius": 2.15,
+  "height": 3.6,
+  "hide": [
+   "AO_Bun"
+  ]
+ }
+}

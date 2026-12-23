@@ -450,7 +450,7 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `NapEvery`, `NapCount`, `NapMost`, `NapSeconds` | Auntie Ouch: how often she sends urchins out, how many at once, how many may lie there, and how long they sleep |
 | `NapRadius`, `HopSeconds` | How wide one stings, and how long people hop |
 | `RollReach`, `HopNext`, `TankRing` | How far they roll towards somebody, whether people hop on to the next one, and how close to the tank they also lie |
-| `LiftCount`, `LiftReach` | How many ride on your bumper, and how close you have to pass |
+| `LiftCount`, `LiftReach` | How many ride on your bumper, 3 at most, and how close you have to pass |
 | `SchoolEvery`, `SchoolCount`, `SchoolRadius`, `SchoolDamage` | School's out: how often, how many, how wide, and how hard |
 | `LimpSlow`, `LimpSeconds`, `HopsBig` | How much slower they limp and for how long, and whether big ones hop too |
 | `SisterEvery`, `SisterHits`, `SisterRadius`, `SisterDamage`, `SisterGrow` | The big sister: how often she comes, how many steps she takes, how wide, how hard, and how much more with every step |

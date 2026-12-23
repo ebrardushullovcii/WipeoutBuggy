@@ -75,6 +75,8 @@ public:
 	TArray<FWaveGroup> InWave(const TArray<FWaveGroup>& Planned) const;
 	/** Beaten for good. Opens the sack, lets go of the twin and so on. */
 	void Beaten(FSurfer& S, const FDamageFrom& From);
+	/** How high somebody who flies is above the ground, in cm. The balloon seller sinks with every balloon. */
+	float FliesAt(const FSurfer& S, float Usual) const;
 	/** The car drives into this one with this speed in cm/s. True if that is all that happens: no damage to the car, and no slowing down. */
 	bool Rammed(FSurfer& S, const FVector2f& Speed);
 	/** Sleeping towers do nothing. */
@@ -118,6 +120,10 @@ public:
 	int32 ExposeAll();
 	/** The closest hitchhiker within 30 m jumps onto the car, however fast it is. */
 	bool JumpOnNow();
+	/** The closest tire roller within 60 m rolls away, as if the car had hit him. */
+	bool RamNow();
+	/** The closest balloon seller loses one balloon. */
+	bool PopNow();
 	FString Say() const;
 
 private:
@@ -169,7 +175,10 @@ private:
 		float Force = 1.f;
 		// Tire roller
 		FVector2f Way = FVector2f::ZeroVector;
-		float Left = 0.f, Slope = 0.f, Turned = 0.f;
+		float Left = 0.f, Slope = 0.f;
+		/** How far the tire has turned, in tenths of a turn, and where it was then. */
+		float Turned = 0.f;
+		FVector2f Rolled = FVector2f::ZeroVector;
 		TSet<int32> Bowled;
 
 		/** Which movement of their own they show instead of the crowd's, since when, and what was there before. Asked is from the F1 menu. */
@@ -293,8 +302,15 @@ private:
 	/** The place on the car, which way she looks there, and how big she is. */
 	FTransform SeatOf(const FJob& J) const;
 	void Bowl(FSurfer& S, FJob& J);
+	void TurnTire(const FSurfer& S, FJob& J) const;
+	/** Which movement fits what he is doing, with the tire or without it. */
+	FName RollerClip(const FSurfer& S, const FJob& J, double& Time) const;
+	void LoseTire(const FSurfer& S, FJob& J);
 	float Pop(FSurfer& S, FJob& J, const FDamageFrom& From);
 	int32 Balloons(const FSurfer& S) const;
+	/** Which movement fits, in the air and pulled down. */
+	FName BalloonClip(const FSurfer& S, double& Time) const;
+	void ShowPop(const FSurfer& S, int32 Which);
 	void PairUp();
 	void RunTwins();
 	void KeepTogether(FSurfer& Lead, FJob& JL, FSurfer& Other, FJob& JO);

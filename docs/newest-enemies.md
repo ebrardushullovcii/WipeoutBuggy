@@ -17,11 +17,11 @@ Until the second patch is in, the new files compile to nothing and the game stay
 
 Then:
 
-1. **Art and sounds.** The first five models and the sounds are on `main`, not on `towers`. Merge `main` first. The sneak, the hitchhiker and the beachcomber are finished in pull requests 127, 128 and 130. Without them, a normal surfer stands in and stays silent.
+1. **Art and sounds.** The first five models and the sounds are on `main`, not on `towers`. Merge `main` first. The sneak, the hitchhiker, the beachcomber, the tire roller and the balloon seller are finished in pull requests 127, 128, 130, 141 and 147. Without them, a normal surfer stands in and stays silent.
 2. **Data.** The patch adds ten rows to `data/enemies.csv`. The table on `package-c` has four more columns. There, end each of the ten rows with `,True,0,1,1`.
 3. **Build,** then `Game\Tools\Import-Enemies.ps1`. It also bakes the weapons' things again, because melons, castles and the nightcap share their picture.
 
-If an older version of the second patch is in already, take it out before you put this one in:
+If an older version of the second patch is in already, take it out before you put this one in. Write the commit it came from instead of `7261f491`:
 
 ```
 git show 7261f491:docs/newest-enemies/hooks.patch > old.patch
@@ -56,11 +56,11 @@ If the files have changed too much for the patch, here is every line by its plac
 | `Crowd.h` | Top | `#include "SpecialEnemies.h"` and `#define WITH_SPECIAL_ENEMIES 1`, which switches the new files on |
 | | Class | `FSpecialEnemies Special;`, `Leave`, `BackToRoad` and `HasModel` |
 | `Arsenal.h`, `Arsenal.cpp` | New `PartLabels` | Which weapon sits where on the car, so the hitchhiker finds a free place |
-| `Crowd.cpp` | `Ways` | How wide the eight with a model are, and how long they lie there |
+| `Crowd.cpp` | `Ways` | How wide the ten are, when their hit lands, and how long they lie there |
 | | End of `Setup`, `Clear`, `Spawn` | `Special.Setup(...)`, `Special.Clear()`, `Special.Spawned(S)` |
 | | `PickLook` | Counts a look only as far as there are looks |
 | | `Advance` | `Special.Advance(Dt)` after `Newer.Advance`, and `Special.After(Dt)` once everyone has moved |
-| | `Move` | `Special.Pace(S)` in the usual speed, and `if (Special.Move(S, Dt, Pace, Away)) return;` before `MoveTricked` |
+| | `Move` | `Special.FliesAt(...)` around `KiteHeight`, so the balloon seller sinks. `Special.Pace(S)` in the usual speed, and `if (Special.Move(S, Dt, Pace, Away)) return;` before `MoveTricked` |
 | | `Swing` | The shouts of mum, tire roller and the others |
 | | `Hurt` | `Special.Takes(...)` around `Newer.Takes`, and nobody is beaten whom `Special.Saves(S)` |
 | | `Draw` | `BeginDraw` and `EndDraw` around it. For each surfer `Stand`, `SeenAt`, `Pose` and `Carry` |
@@ -74,9 +74,9 @@ If the files have changed too much for the patch, here is every line by its plac
 | `TowerAct.cpp` | `Cluster` | Skips whoever `Hides` |
 | `GameData.cpp` | `Load` | `enemy_moves`. The game also starts without it |
 | `SoundBoard.cpp` | The list of sounds | 35 new ones |
-| `RoundScreens.cpp` | `Edges`, `EnemyIcon`, `Many` | Arrows to melons, castles and sleeping towers far away, eight pictures, and no second s on "twins" |
+| `RoundScreens.cpp` | `Edges`, `EnemyIcon`, `Many` | Arrows to melons, castles and sleeping towers far away, ten pictures, and no second s on "twins" |
 | | `Banner` | Shows only who really comes, and newcomers before the others |
-| `bake_props.py` | `PIECES`, `LOOPS` | Melons, castles, nightcap, snoring, the sneak's cardboard and the hitchhiker's tent |
+| `bake_props.py` | `PIECES`, `LOOPS` | Melons, castles, nightcap, snoring, the sneak's cardboard, the hitchhiker's tent, a loose tire and burst balloons |
 | `data/enemies.csv`, `data/waves.csv`, `data/README.md`, `how-to-run.md` | | The ten rows, their waves, the new table, and the F1 pages |
 
 ## Who does what
@@ -97,27 +97,20 @@ All ten still want the tank, and hit the car when it's close, each with its own 
 - **Cardboard sneak.** Towers don't aim at him, but what they fire at others still hits. When a car comes within 18 m he stands still and plays a tree. Within 4 m it knocks the cardboard away, which stays there for 6 s, and he runs on in his underwear. At the tank he hits with the tree first.
 - **Hitchhiker.** Waves, and jumps onto a slow car. Up to 4 ride along, and each makes it slower. A big jump or a long drift throws her off, onto others if you aim well, and she puts up her tent. At the tank she says thank you.
 - **Sandcastle builder.** Builds one hotel, and 12 small surfers come out one by one. Drive through it fast to break it.
-- **Balloon seller.** Every hit pops one of 8 balloons. After the last one he falls on whoever is below.
+- **Balloon seller.** Floats 4 m high. Every hit pops one of 8 balloons, and he sinks 35 cm. After the last one he falls on whoever is below, and his hat comes down after him.
 - **Lullaby singer.** Sings for 3 s, and the tower sleeps for 12 s with a nightcap on. Drive past to wake it.
 - **Get-along twins.** Beat both within 4 s, or the second wakes the first with a slap. The health comes back on frame 38, with the slap.
-- **Tire roller.** Ram him, and he rolls back and knocks others over. Then he's dizzy for a moment.
+- **Tire roller.** Ram him, and he rolls backwards and knocks others over. Then the tire falls over, he's dizzy for 3 s, and climbs back in. The tire turns exactly as far as he rolls.
 
-## When a model is finished
+## Models
 
-Eight are in. The balloon seller and the tire roller are missing. For each of them:
+All ten have theirs. To add or change one:
 
 1. One line in `FILES` of `export_enemies.py`, for the three maps.
 2. One line in `JOBS` of `bake_enemies.py`: its file, its body, which of its movements stand for `Run`, `Attack`, `Hit`, `Idle` and `Wipeout`, and what it carries.
 3. Its picture as `art/screens/img/icons/enemy-<name>.png`, and its name in `EnemyIcon`.
 
-The code then uses the model by itself. These are the names it looks for. Whatever is missing is skipped:
-
-| Enemy | Movements | Things it carries | Things of their own |
-|---|---|---|---|
-| Balloon seller | `Float_Pop`, `Float_Last` | `Balloon1` to `Balloon8` | `BalloonPop` |
-| Tire roller | `Tire_Wobble`, `Tire_Dizzy`, `Tire_Up` | `Goods` | |
-
-If the finished model calls something differently, rename it in `JOBS`.
+Whatever is missing is skipped, and a normal surfer with a few simple shapes stands in.
 
 ## Chosen here, easy to change
 
@@ -129,12 +122,13 @@ If the finished model calls something differently, rename it in `JOBS`.
 - **The worried mum is 1.25 times as big** as a normal surfer. The number is in the table.
 
 - **The hitchhiker rides where the art says,** from `places.json` beside her model: two to seven places on each car, and never where a weapon part is. When you pick a weapon for her place, she moves over. Places that would hide the road are off, with a switch in F1.
+- **A short stop or ice leaves the tire roller standing.** Only a stop longer than 2.5 s makes him fall over.
+- **While the tire roller dances or spins** because of a weapon, his tire is hidden, and so are the balloon seller's balloons. Those movements would swing them around like a surfboard.
 - **The beachcomber stands still while he digs,** because his movement for it is made that way.
 
 ## Not in yet
 
 - **Two places on the motorcycle** need luggage racks that it doesn't have yet. With "also sits where she hides the road" they are used anyway.
-- **Without his detector,** the beachcomber's lamp goes out, but the detector stays in his hand.
 - **In a few weapon movements** what the sneak carries disappears for a moment, because those hide the surfboard.
 - **Sounds that loop,** such as digging, balloons and snoring, don't play.
 - **Weapons that take things.** `Special.Rob(S)` is ready, but no weapon calls it. F1 can try it out.
@@ -145,7 +139,7 @@ If the finished model calls something differently, rename it in `JOBS`.
 - **Every new file and the changed `Crowd.cpp`** against the project's real headers, with stand-ins for Unreal's. The one error left is in a line of `Crowd.cpp` that was there before, and comes from the stand-ins.
 - **In a small test world** with the game's real surfer code on flat ground: each job by itself, with and without models, the hitchhiker's places on all five cars, the switches for the waves, and 450 at once for 4 minutes with random hits. No crash, no memory error, nobody left over.
 - **Speed there:** 600 surfers take 0.60 ms per step with drawing. With 150 special ones among them, 0.88 ms.
-- **Export and bake** with Blender 5.3 on the real art of all eight models. Drawn from the result, bodies, things, castle and nightcap sit right.
-- **`node sim/check-data.mjs`** only misses the 35 sounds, which are on `main`, and the picture of the tire roller, which comes with his model.
+- **Export and bake** with Blender 5.3 on the real art of all ten models. Drawn from the result, bodies, things, castle and nightcap sit right.
+- **`node sim/check-data.mjs`** only misses the 35 sounds, which are on `main`.
 - **The rounds of the simulator** run with the new waves. It treats the ten as normal surfers with their health and speed, so it says nothing about their jobs.
 - **Only read, not run:** `Arsenal.cpp`, `RoundGame.cpp`, `RoundScreens.cpp`, `TowerActor.cpp`, `TowerAct.cpp`, `SoundBoard.cpp`, the PowerShell scripts, and the import into Unreal.

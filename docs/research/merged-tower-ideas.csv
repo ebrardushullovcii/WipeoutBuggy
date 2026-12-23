@@ -1,0 +1,37 @@
+Name,DisplayName,Tower1,Tower2,Every,WholeRoad,Radius,OnlyWet,Damage,HoldSeconds,PushBack,Wet,Lures,BoostFill,What,Ready
+CarWash,Car Wash,WaterCannon,GiantFan,7,True,0,False,5200,0,120,True,False,1,Giant brushes sweep a whole road back to the beach,False
+SnowballEffect,Snowball Effect,Freezer,Decoy,7,True,0,False,9000,1,120,False,False,0,Big Phony falls over in the snow and rolls down the road as a giant snowball. Surfers stick to it legs waving until it bursts on the beach,False
+SnowGlobe,Snow Globe,Freezer,GiantFan,6,False,50,False,14000,4,0,False,False,0,Traps everyone nearby in a glass ball and shakes it,False
+DunkTank,Dunk Tank,WaterCannon,Decoy,6,False,45,False,9000,2,0,True,True,0,Surfers queue to dunk him and get dunked themselves,False
+WackyWalter,Wacky Walter,GiantFan,Decoy,6.5,False,45,False,5400,0,150,False,False,0,The dancing tube man slaps everyone who stares into the sea,False
+EelOfFortune,Eel of Fortune,WaterCannon,LightningTower,8,False,0,True,3200,0.6,0,False,False,0,A game show wheel. Every wet surfer on the map gets a shock,False
+Frankenfridge,Frankenfridge,Freezer,LightningTower,6.5,True,0,False,8500,1.5,0,False,False,0,Its snowmen wake up and march down the road hugging people,False
+BugZapper,Bug Zapper,LightningTower,Decoy,8,False,50,False,4400,0,0,False,True,0,Ooh pretty light. Bzzt,False
+BadHairDay,Bad Hair Day,GiantFan,LightningTower,5.5,False,55,False,5000,1,0,False,False,0,A hair dryer on maximum. Surfers get so charged that they stick together,False
+SlushieMachine,Slushie Machine,WaterCannon,Freezer,8,True,0,False,5200,4,0,True,False,0,A road full of blue slush everyone stuck to the waist,False
+FlumeOfDoom,Flume of Doom,Whirlpool,RampTower,7,False,50,False,7500,1.5,100,True,True,0,A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top,False
+SpeedTrap,Speed Trap,Lighthouse,LifeguardPost,8,True,0,False,6000,4,0,False,False,0,NO RUNNING! She takes the photo he writes the ticket. A whole road stops and looks guilty,False
+BouncyCastle,Bouncy Castle,GiantFan,RampTower,6,False,45,False,7000,2,0,False,False,0,A castle blows up over the road. Everyone in it bounces higher every time,False
+OnlyToilet,The Only Toilet on the Beach,Decoy,Whirlpool,7,False,50,False,6500,2,0,True,True,0,A whole road suddenly really has to go. They queue with crossed legs and whoever gets in is flushed,False
+WhoopeeCushion,Whoopee Cushion,GiantFan,Whirlpool,7,False,50,False,6500,0,150,False,True,0,A pink cushion as big as a house. Surfers sit down for a rest. Pffft,False
+LaserPointer,Laser Pointer,LightningTower,Lighthouse,6,False,55,False,7500,1,0,False,True,0,It turns out surfers are cats. They all chase the red dot and crash into each other,False
+Shark,SHARK!,Decoy,LifeguardPost,8,True,0,False,4500,0,140,False,False,0,Big Phony wears a plywood fin and Whistler screams. The whole road runs back,False
+Pinata,Piñata,Decoy,RampTower,6.5,False,45,False,11000,1.5,0,False,True,0,He hangs over the ramp full of sweets. Surfers fight over what falls out,False
+ShrunkInTheWash,Shrunk in the Wash,WaterCannon,Whirlpool,7,False,50,False,11000,2,0,True,True,0,They go in big and come out tiny,False
+ClosingTime,Closing Time,Decoy,Lighthouse,7.5,True,0,False,8500,5,0,False,False,0,A cardboard sunset. Surfers yawn lie down and sleep on the road,False
+FaceOff,Face-Off,Freezer,Whirlpool,6,False,50,False,11000,3,0,False,False,0,The whirlpool freezes solid. Surfers slide around on their bellies,False
+RedLight,"Red Light, Green Light",Freezer,Lighthouse,8,True,0,False,8000,5,0,False,False,0,When the eye opens whoever moves turns to ice,False
+SkiJump,Ski Jump,Freezer,RampTower,8,True,0,False,6500,1.5,0,False,False,0,The ramp becomes a ski jump,False
+BlackTie,Black Tie Event,Freezer,LifeguardPost,6.5,True,0,False,9000,1,40,False,False,0,Forty penguins in bow ties slide down the road on their bellies,False
+ShakeWell,Shake Well,WaterCannon,RampTower,7,True,0,False,5200,0,80,True,False,0,A soda bottle 20 m high,False
+PotOfGold,Pot of Gold,WaterCannon,Lighthouse,7,False,55,False,9500,3,0,True,False,0,A rainbow lands on the biggest crowd and they all stare,False
+LocalsOnly,Locals Only,WaterCannon,LifeguardPost,7,True,0,False,5500,1,60,True,False,0,Sea lions take the surfers' boards and ride a wave down the road much better than they ever did,False
+EyeInTheSky,Eye in the Sky,GiantFan,Lighthouse,6,False,60,False,6500,0,0,False,False,0,She becomes a hot-air balloon on a rope,False
+BeachVolleyball,Beach Volleyball,GiantFan,LifeguardPost,6,False,50,False,10000,0,40,False,False,0,Two giant sea lions one net across the road. The surfers are the ball,False
+CakeMixer,Cake Mixer,LightningTower,Whirlpool,7,False,50,False,6000,2,0,False,True,0,Two beaters whisk the road into pink batter with surfers in it,False
+JumpStart,Jump Start,LightningTower,RampTower,6,False,55,False,5500,0.6,0,False,False,0,Jumper cables on the ramp,False
+Clear,CLEAR!,LightningTower,LifeguardPost,8,True,0,False,3500,1,0,False,False,0,Two giant paddles shock the road and knocked-out towers nearby wake up,False
+Chicken,You Are a Chicken,Whirlpool,Lighthouse,6.5,False,50,False,8000,1,70,False,False,0,The eye becomes a spiral. Hypnotised surfers cluck and wander back,False
+LazyRiver,Lazy River,Whirlpool,LifeguardPost,7,False,50,False,5500,4,0,True,True,0,Surfers float round and round on rubber rings and never arrive,False
+ShadowPuppets,Shadow Puppets,RampTower,Lighthouse,6,False,55,False,7500,1,0,False,False,0,She lights you from below,False
+Seesaw,Seesaw,RampTower,LifeguardPost,6,False,45,False,11000,0,40,False,False,0,A seesaw across the road. Surfers stand on one end the walrus sits on the other,False

@@ -97,5 +97,264 @@
   "pushes_away": 116,
   "lifeguard_done": 126,
   "end": 150
+ },
+ "attached": "bone, and the place, turn (degrees, XYZ) and scale of the thing's own origin in the character's space while he stands in his rest pose. Put it there in the rest pose and let it follow the bone.",
+ "snow-globe": {
+  "frames": {
+   "Shaken": 24,
+   "Trapped": 60,
+   "Souvenir": 120
+  },
+  "loops": [
+   "Shaken",
+   "Trapped",
+   "Souvenir"
+  ],
+  "shaken": "The origin is the middle of the body.",
+  "globe_scale": {
+   "tower-breaker": 1.4,
+   "crowd-carrier": 1.75,
+   "car-hunter": 1.75,
+   "kite-surfer": 2.05,
+   "small-surfer": 0.6
+  },
+  "middle_of_body": {
+   "tower-breaker": 1.4,
+   "crowd-carrier": 1.75,
+   "car-hunter": 1.45,
+   "kite-surfer": 1.75,
+   "small-surfer": 0.6
+  },
+  "souvenir_globe": {
+   "board-giant": {
+    "bone": "hand_R",
+    "at": [
+     -4.774,
+     -0.51,
+     5.413
+    ],
+    "turn": [
+     152.6,
+     -18.7,
+     -68.0
+    ],
+    "scale": 1.45
+   },
+   "surf-van": {
+    "bone": "shaka",
+    "at": [
+     -0.05,
+     2.3,
+     7.75
+    ],
+    "turn": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 1.62
+   },
+   "kite-captain": {
+    "bone": "head",
+    "at": [
+     0.0,
+     -0.02,
+     2.72
+    ],
+    "turn": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 1.18
+   },
+   "shark-rider": {
+    "bone": "head",
+    "at": [
+     0.0,
+     -6.95,
+     4.02
+    ],
+    "turn": [
+     29.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 0.95
+   },
+   "surfer-king": {
+    "bone": "hand.L",
+    "at": [
+     3.914,
+     -0.938,
+     8.296
+    ],
+    "turn": [
+     -41.4,
+     -109.3,
+     56.0
+    ],
+    "scale": 1.0
+   }
+  }
+ },
+ "car-wash": {
+  "frames": {
+   "Scrubbed": 32,
+   "Wash": 64
+  },
+  "loops": [
+   "Scrubbed",
+   "Wash"
+  ],
+  "foam": {
+   "tower-breaker": {
+    "bone": "head",
+    "at": [
+     0.0,
+     -0.424,
+     1.89
+    ],
+    "turn": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 1.55
+   },
+   "crowd-carrier": {
+    "bone": "head",
+    "at": [
+     0.03,
+     -0.1,
+     3.24
+    ],
+    "turn": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 1.15
+   },
+   "car-hunter": {
+    "bone": "beak",
+    "at": [
+     0.0,
+     -1.67,
+     1.43
+    ],
+    "turn": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 0.85
+   },
+   "kite-surfer": {
+    "bone": "head",
+    "at": [
+     0.0,
+     -0.02,
+     1.56
+    ],
+    "turn": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 1.0
+   },
+   "small-surfer": {
+    "bone": "head",
+    "at": [
+     0.0,
+     0.03,
+     0.44
+    ],
+    "turn": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 0.8
+   },
+   "board-giant": {
+    "bone": "head",
+    "at": [
+     0.0,
+     -1.05,
+     9.85
+    ],
+    "turn": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 6.0
+   },
+   "surf-van": {
+    "bone": "chassis",
+    "at": [
+     0.0,
+     -1.0,
+     6.404
+    ],
+    "turn": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 4.4
+   },
+   "shark-rider": {
+    "bone": "head",
+    "at": [
+     0.0,
+     -4.4,
+     4.65
+    ],
+    "turn": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "scale": 2.8
+   }
+  }
+ },
+ "free-samples": {
+  "frames": {
+   "Lick": 30,
+   "LickStuck": 120,
+   "LickFree": 25,
+   "Refuse": 89
+  },
+  "loops": [
+   "Lick",
+   "LickStuck"
+  ],
+  "tongue": "SurferTongue at the same place as the enemy, clip Tongue_<clip>_<enemy> on the same frame.",
+  "stands_from": {
+   "tower-breaker": {
+    "sample_cone": 2.37,
+    "big_phony": 6.42
+   },
+   "crowd-carrier": {
+    "sample_cone": 2.42,
+    "big_phony": 6.75
+   },
+   "car-hunter": {
+    "sample_cone": 4.03,
+    "big_phony": 7.95
+   },
+   "kite-surfer": {
+    "sample_cone": 1.9,
+    "big_phony": 5.82
+   },
+   "small-surfer": {
+    "sample_cone": 1.58,
+    "big_phony": 5.52
+   }
+  }
  }
 }

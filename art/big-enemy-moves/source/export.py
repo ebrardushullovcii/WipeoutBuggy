@@ -1,13 +1,16 @@
-"""Writes one GLB per skeleton from the three finished .blend files, a few seconds in all. They aren't in Git.
+"""Writes one GLB per skeleton from the finished .blend files, a few seconds in all. They aren't in Git.
 
 python export.py                    guilty-<enemy>.glb, carry-off-muscle.glb, carry-off-crowd-carrier.glb, wrestling-<boss>.glb
+                                    and one per skeleton for snow-globe, car-wash and free-samples, and free-samples-SurferTongue.glb
+python export.py car-wash           only that file
 """
 import os
+import sys
 
 import bpy
 
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILES = ('guilty', 'carry-off', 'wrestling')
+FILES = ('guilty', 'carry-off', 'wrestling', 'snow-globe', 'car-wash', 'free-samples')
 
 
 def export(f, who):
@@ -27,6 +30,6 @@ def export(f, who):
 
 
 if __name__ == '__main__':
-    for f in FILES:
+    for f in sys.argv[1:] or FILES:
         bpy.ops.wm.open_mainfile(filepath='%s/%s.blend' % (HOME, f))
         for who in [o.name for o in bpy.data.objects if o.type == 'ARMATURE']: export(f, who)
