@@ -1,0 +1,8 @@
+{
+ "hero-buggy": {"view": [38, 16, 9.5], "parts": ["Flamingo", "SawFish", "Snowman", "Ant_L", "BabySeat", "MumPhone"]},
+ "monster-truck": {"view": [-38, 16, 13], "parts": ["Rex", "Tuba", "BathTub", "LaserCat", "BabySeat", "CrabTower"]},
+ "ice-cream-truck": {"view": [38, 18, 12.5], "parts": ["Octopus", "PinballMachine", "HotSauce", "SauceDancer", "BabySeat", "Washer"]},
+ "tow-truck": {"view": [-38, 18, 12.5], "parts": ["DuckDispenser", "KrakenKennel", "Mortar", "DJBooth", "BabySeat", "Speakers"]},
+ "motorcycle": {"view": [-38, 16, 7.5], "parts": ["Arcade", "FryBox", "Catcher", "WhaleSignal", "BabySeat", "Toolbox"]},
+ "shopping-cart": {"view": [38, 16, 11.5], "parts": ["IroningBoard", "NightShift", "Podium", "Coffin", "BabySeat", "MusicBlender"]}
+}
