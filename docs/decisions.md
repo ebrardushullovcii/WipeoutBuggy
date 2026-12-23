@@ -39,6 +39,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - 27 weapons and 15 effects. You carry 6 of each. They fire by themselves and only come from loot, where you pick 1 of 3.
 - **New: every weapon gets a mini evolution.** It happens at the last level, and only with the right effect, the same one the weapon needs for merging. It adds something new to see and a new ability, not just more of the same.
+- **New: the mini evolutions are a go, as crazy as these two:** the beach ball becomes a giant sticky ball that rolls up surfers and then bursts, and the disco ball makes surfers follow the car in a conga line, so you can lead them past your towers. All 27 get made in that style. The owner hasn't seen the other 25 one by one and can still veto any of them. The full list is coming as `docs/weapon-evolutions.md`.
 - **New: merging two weapons is something crazy.** It's a huge jump, clearly above a mini evolution, and it changes the whole round, because it takes a lot to get there. It has special effects of its own. Every weapon keeps a way to merge.
 - **New: no extra limit on merged weapons.** The six places are the limit. A merge needs two weapons, so you can carry at most five merged ones plus one with a mini evolution. In a normal round there won't be time for that many, and endless only comes after you win.
 - **New: the black hole drain and the UFO** appear in random places, not only on roads, and stay there. Evolved, they roam around.
@@ -118,6 +119,7 @@ What's decided about the game, and what's still open. Read this before you chang
 **Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.
 
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
+- **All 14 weapon merges stay.** The owner has heard this suggestion and hasn't objected. Dropping one would mean finding its weapons a new partner, because every weapon keeps a way to merge.
 - **Kicker:** flips make her shoot faster from the start, not only after her second upgrade.
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
 - **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
@@ -142,9 +144,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 **Towers, weapons and items**
 - The support tower: what it looks like, what exactly it boosts and by how much, how far it reaches and what it costs.
 - Whether more towers should heal or strengthen others, besides the support tower.
-- Which mini evolution each weapon gets. There are suggestions for all 27, but none is picked.
 - How much stronger each merged weapon gets, in numbers.
-- Whether all 14 weapon merges stay. Every weapon should keep one, so dropping a merge means finding its weapons a new partner.
 - Which road items come after the first two.
 
 **Difficulty and progress**
