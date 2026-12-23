@@ -26,8 +26,8 @@ namespace
 		{
 			const FRaceCut& C = T.Cuts[c];
 			const float To = L + Ahead;
-			if (To <= C.Length) return T.At(To, FMath::Clamp(Lane, -0.5f, 0.5f), c);
-			return T.At(C.End + To - C.Length, FMath::Clamp(Lane, -2.f, 2.f));
+			if (To <= C.Length) return T.At(To, FMath::Clamp(Lane, 1.8f - T.HalfAt(To, c), T.HalfAt(To, c) - 1.8f), c);
+			return T.At(C.End + To - C.Length, FMath::Clamp(Lane, -6.f, 6.f));
 		}
 		return T.At(P.S + Ahead, Lane);
 	}
@@ -85,7 +85,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	const bool bCalm = !bToCut && !bOnCut && ToLip > 45.f && T.GapAt(P.S, 25.f) < 0 && S.GroundedWheels >= 3;
 	B.SlipTime -= Dt;
 	if (B.SlipTime <= 0.f) B.Slip = FRaceBrain::ESlip::None;
-	if (B.Slip == FRaceBrain::ESlip::None && bCalm && Race.GetClock() > 6.f && B.Dice.FRand() < Who.Slips * Dt / 60.f)
+	if (B.Slip == FRaceBrain::ESlip::None && bCalm && Race.GetClock() > 6.f && B.Dice.FRand() < Who.Slips * (Me.bPlayer ? 1.f : ARaceDirector::RivalMistakes) * Dt / 60.f)
 	{
 		const float R = B.Dice.FRand();
 		B.Slip = R < 0.45f ? FRaceBrain::ESlip::Wide : R < 0.75f ? FRaceBrain::ESlip::Lift : FRaceBrain::ESlip::Wobble;
@@ -135,7 +135,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 		if (B.FightRest <= 0.f && bCalm && Race.GetClock() > 5.f)
 		{
 			B.FightRest = B.Dice.FRandRange(1.2f, 3.2f);
-			if (B.Dice.FRand() < Who.Fight)
+			if (B.Dice.FRand() < Who.Fight * (Me.bPlayer ? 1.f : ARaceDirector::RivalFight))
 			{
 				float Best = 1e9f;
 				for (const FRacer& O : Race.GetRacers())
@@ -185,7 +185,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 
 	if (B.Slip == FRaceBrain::ESlip::Wide) Want = B.SlipSide * (P.Half + 1.5f);
 	if (ToLip < 34.f) Want = FMath::Clamp(Want, -Edge * 0.6f, Edge * 0.6f);
-	if (bToCut || bOnCut) Want = 0.f;
+	if (bToCut || bOnCut) Want = FMath::Clamp(Want, -3.6f, 3.6f);
 	Want = FMath::Clamp(Want, -Edge - (B.Slip == FRaceBrain::ESlip::Wide ? 3.f : 0.f), Edge + (B.Slip == FRaceBrain::ESlip::Wide ? 3.f : 0.f));
 	B.Lane = FMath::FInterpConstantTo(B.Lane, Want, Dt, bCharge ? 9.f : 5.5f);
 

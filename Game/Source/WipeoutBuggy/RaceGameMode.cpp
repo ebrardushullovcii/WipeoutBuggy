@@ -1,17 +1,24 @@
 #include "RaceGameMode.h"
 #include "Engine/World.h"
+#include "RaceController.h"
 #include "RaceDirector.h"
-#include "RaceHud.h"
 #include "RaceTest.h"
 
-ARaceGameMode::ARaceGameMode()
+void ARaceGameMode::InitGame(const FString& MapName, const FString& Options, FString& Error)
 {
-	HUDClass = ARaceHud::StaticClass();
+	// Not the drive mode's own version, which would start a tower round here.
+	AGameModeBase::InitGame(MapName, Options, Error);
+	FString Drive;
+	const bool bDrive = FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Drive);
+	PlayerControllerClass = bDrive ? APlayerController::StaticClass() : ARaceController::StaticClass();
+	if (!bDrive) HUDClass = nullptr;
 }
 
 void ARaceGameMode::StartPlay()
 {
 	Super::StartPlay();
+	// Test drives have the track to themselves.
+	if (FString Drive; FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Drive)) return;
 	Director = GetWorld()->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
 	int32 Races = 0;
 	ARaceTest* Test = nullptr;

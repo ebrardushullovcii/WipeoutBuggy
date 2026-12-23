@@ -8,14 +8,14 @@
   .\Test-Race.ps1 -Races 1 -Video D:\race.mp4 -Film 0-60
 #>
 param([int]$Races = 4, [ValidateSet('average', 'careful', 'good', 'none')][string]$Player = 'average', [int]$Seed = 1, [string]$Tag = 'last', [string]$Set, [double]$Car = 1,
-  [string]$Video, [string]$Film, [string]$Shots, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT)
+  [string]$Video, [string]$Film, [string]$Shots, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT,
+  [int]$From, [string]$Art = $(if ($env:WB_ART) { $env:WB_ART } else { Join-Path $PSScriptRoot '..\..\art' }))
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
-. (Join-Path $PSScriptRoot 'Wait-Turn.ps1')
 $Engine = Find-Engine $Engine
-Wait-Turn -FreeGB 4
 $a = @($Project, '/Game/Maps/SaltRush', '-game', '-unattended', '-nosplash', '-nosound', '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-RaceTest=$Races", "-RacePlayer=$Player", "-RaceSeed=$Seed", "-RaceTag=$Tag")
 if ($Set) { $a += "-RaceSet=$Set" }
+if ($From) { $a += "-RaceFrom=$From" }
 if ($Car -ne 1) { $a += "-RaceCar=$Car" }
 if ($Video -or $Shots) { $a += '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080' } else { $a += '-nullrhi' }
 if ($Shots) { $a += "-RaceShots=$Shots" }
@@ -24,8 +24,10 @@ $job = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $a "race-
 $job.Process.WaitForExit()
 python -X utf8 (Join-Path $PSScriptRoot 'race_report.py') $Tag
 if ($Video) {
-  & $FFmpeg -y -loglevel error -i $raw -i ([IO.Path]::ChangeExtension($raw, 'wav')) -c:v libx264 -preset medium -crf 21 -maxrate 8M -bufsize 16M -pix_fmt yuv420p -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 160k -movflags +faststart -shortest $Video
+  $mix = [IO.Path]::ChangeExtension($raw, 'mix.wav')
+  python -X utf8 (Join-Path $PSScriptRoot 'race_mix.py') ([IO.Path]::ChangeExtension($raw, 'csv')) ([IO.Path]::ChangeExtension($raw, 'wav')) $mix (Join-Path $Art 'sound')
+  & $FFmpeg -y -loglevel error -i $raw -i $mix -c:v libx264 -preset medium -crf 21 -maxrate 8M -bufsize 16M -pix_fmt yuv420p -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 160k -movflags +faststart -shortest $Video
   if ($LASTEXITCODE) { throw 'Could not finish the video.' }
-  Remove-Item $raw, ([IO.Path]::ChangeExtension($raw, 'wav'))
+  Remove-Item $raw, $mix, ([IO.Path]::ChangeExtension($raw, 'wav')), ([IO.Path]::ChangeExtension($raw, 'csv'))
   Write-Host "Video: $Video"
 }

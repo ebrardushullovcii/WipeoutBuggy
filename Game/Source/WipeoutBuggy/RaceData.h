@@ -29,7 +29,8 @@ struct FRaceItemRow
 struct FRacePointRow
 {
 	FString Title, Call;
-	int32 Points = 0;
+	/** How many stylish hits it counts as. Each pays what garage_points.csv says. */
+	int32 Hits = 0;
 };
 
 /** The numbers from data/race_*.csv. Read again at every start, so a change only needs a new race. */

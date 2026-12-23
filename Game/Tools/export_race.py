@@ -19,18 +19,14 @@ STEP = 2.0  # metres between the samples of the driving line
 # ---------------------------------------------------------------- track
 def race_role(coll, name):
     c, low = coll[:2], name.lower()
-    if c == '01': return 'ground' if 'headlands' in low else 'apron'
+    if c == '01': return 'ground'
     if c == '02': return 'road'
-    if c == '03': return 'effect' if 'falls' in low else 'water'
     if c == '04': return 'solid'
-    if c == '05': return 'foliage' if 'myrtle' in low else 'palm'
-    if c == '06': return 'foliage' if 'ironstone' not in low else 'pebble'
-    if c == '07':
-        if re.search('trestle|quay|boathouse|tank|light|ship|derby', low): return 'solid'
-        return 'prop'
-    if c == '08': return 'knock' if low.startswith('drum') else 'prop'
+    if c == '06': return 'pebble' if 'scatter' in low or 'stone' in low else 'foliage'
+    if c == '07': return 'solid' if re.match('breakaway|duck derby|boathouse|sunbreak light|redwater|reef runner', low) else 'prop'
+    if c == '08': return 'knock' if low.startswith('fly_') else 'prop'
     if c == '09': return 'drop'
-    return 'sky'
+    return 'prop'
 
 
 def paint_surfaces(me):
@@ -63,54 +59,63 @@ def ribbon(name, rows, slot, verts, faces, slots):
 def do_track():
     sys.path.insert(0, os.path.join(os.path.dirname(bpy.data.filepath), 'source'))
     import route as R
-    meshes, places, used = {}, [], {}
+    meshes, places, used, falls = {}, [], {}, []
     for coll in scene.collection.children:
         if coll.name[:2] in ('10', '11', '13'): continue
         for o in coll.all_objects:
             if o.type != 'MESH' or o.hide_render: continue
-            me = o.data
+            me, water = o.data, wet(o)
+            # The game makes its own sea, foam, birds and item boxes.
+            if water == 'skip' or me.name.startswith('Box') or coll.name[:2] == '12' or (coll.name[:2] == '03' and 'curtain' not in me.name): continue
+            if water == 'falls' or coll.name[:2] == '03':
+                me, info = make_falls(o, f'Race_falls_{len(falls) + 1}'); falls.append(info)
+                meshes[me.name] = dict(file=me.name, role='falls', material='')
+                places.append(dict(mesh=me.name, role='falls', name=me.name, matrix=np.eye(4).tolist())); continue
+            if '_LOD0' in me.name:  # a shared plant, exported once by export_plants.py
+                places.append(dict(mesh=me.name.split('_LOD0')[0], role='plant', name=o.name, matrix=[list(r) for r in o.matrix_world])); continue
             if me.name not in meshes:
                 s = slug(me.name)
                 while s in used: s += '_b'
                 used[s] = 1
-                r = race_role(coll.name, me.name)
-                info = dict(file=s, role=r, material=me.materials[0].name if me.materials and me.materials[0] else '')
-                if r == 'palm': info['trunk'] = trunk(me)
-                meshes[me.name] = info
+                meshes[me.name] = dict(file=s, role=race_role(coll.name, me.name), material=me.materials[0].name if me.materials and me.materials[0] else '')
             places.append(dict(mesh=meshes[me.name]['file'], role=meshes[me.name]['role'], name=o.name, matrix=[list(r) for r in o.matrix_world]))
 
     # ---- One smooth driving surface under the planks and tyre marks, so nothing small can trip a wheel.
     verts, faces, slots = [], [], []
-    def across(a, w, n, wood):
+    lanes = []
+    for i in (0, 1):
+        x0, y0, t0 = (float(v) for v in R.line(R.cuts[i][0])); lanes.append((x0, y0, t0, float(R.cutlen(i))))
+    def under_piers(x, y, z):
+        """The road's shoulder dips below a shortcut's planks where the two run side by side."""
+        for i, (x0, y0, t0, d) in enumerate(lanes):
+            l = (x - x0) * math.cos(t0) + (y - y0) * math.sin(t0); v = (x - x0) * math.sin(t0) - (y - y0) * math.cos(t0)
+            if 2 < l < d - 2 and abs(v) < R.shortcut_width(i, l) + 2.2: z = min(z, float(R.short(i, l)[2]) - .14)
+        return z
+    def across(a, us, wood=None):
         x, y, t = R.line(a)
         out = []
-        for u in np.linspace(-w, w, n):
-            z = R.grade(a) if wood else R.surface(a, u)
-            out.append((x + math.sin(t) * u, y - math.cos(t) * u, z))
+        for u in us:
+            px, py = x + math.sin(t) * u, y - math.cos(t) * u
+            z = float(R.ramp_z(wood, a, u) if wood is not None else R.surface(a, u))
+            out.append((px, py, z if abs(u) < 8 else under_piers(px, py, z)))
         return out
-    decks = [(p - 20, p) for p, *_ in R.jumps]
-    sand = [(-37, 362), (400, 992), (1024, 1636), (1672, R.L + 30)]
-    for a0, a1 in sand:
-        st = np.linspace(a0, a1, math.ceil(a1 - a0) + 1)
-        ribbon('sand', [across(a, R.width(a), 13, False) for a in st], 0, verts, faces, slots)
-    for a0, a1 in decks:
-        w = R.width(a1)
-        ribbon('deck', [across(a, w, 7, True) for a in np.linspace(a0, a1, 41)], 1, verts, faces, slots)
+    edges = [-37] + [v for p, _, _, _, gap in R.jumps for v in (p - 20, p + gap)] + [float(R.L) + 30]
+    for a0, a1 in zip(edges[::2], edges[1::2]):
+        # Two metres past the shoulder it meets the ground, which is level with the road there.
+        ribbon('sand', [across(a, np.linspace(-1, 1, 27) * (float(R.shoulder(a)) + 2)) for a in np.linspace(a0, a1, math.ceil(a1 - a0) + 1)], 0, verts, faces, slots)
+    for j, (p, *_) in enumerate(R.jumps):
+        for us, slot in ((np.linspace(-15, 15, 13), 1), (np.linspace(-27, -15, 6), 0), (np.linspace(15, 27, 6), 0)):
+            ribbon('deck', [across(a, us, j) for a in np.linspace(p - 20, p, 41)], slot, verts, faces, slots)
     cuts = []
     for i in (0, 1):
-        d = R.cutlen(i); r = 2.42 if i == 0 else 2.02
-        half = lambda l: r + .94 * float(R.ease(45, 6, min(l, d - l)))
-        l0, l1 = d * 27 / 324, d * 297 / 324
-        rows = [[R.short(i, l0 - 1.4, u) for u in np.linspace(-half(l0), half(l0), 5)]]
-        rows[0] = [(x, y, z - .32) for x, y, z in rows[0]]
-        for l in np.linspace(l0, l1, 160): rows.append([(p[0], p[1], p[2] + .005) for p in (R.short(i, l, u) for u in np.linspace(-half(l), half(l), 5))])
-        end = [R.short(i, l1 + 1.4, u) for u in np.linspace(-half(l1), half(l1), 5)]
-        rows.append([(x, y, z - .32) for x, y, z in end])
-        ribbon('pier', rows, 1, verts, faces, slots)
+        d = R.cutlen(i); half = lambda l: float(R.shortcut_width(i, l))
+        rows = [[(p[0], p[1], p[2]) for p in (R.short(i, l, u) for u in np.linspace(-half(l), half(l), 7))] for l in np.linspace(0, d, 187)]
+        lip = lambda l, at: [(p[0], p[1], p[2] - .3) for p in (R.short(i, l, u) for u in np.linspace(-half(at), half(at), 7))]
+        ribbon('pier', [lip(-1.5, 0)] + rows + [lip(d + 1.5, d)], 1, verts, faces, slots)
         ls = np.arange(0, d + .01, STEP)
         cuts.append(dict(start=float(R.cuts[i][0]), end=float(R.cuts[i][1]), length=float(d),
                          points=[[float(v) for v in R.short(i, l)] for l in ls], half=[half(l) for l in ls]))
-    me = bpy.data.meshes.new('Track_solid'); me.from_pydata(verts, [], faces); me.update()
+    me = bpy.data.meshes.new('Track_solid'); me.from_pydata([tuple(float(c) for c in v) for v in verts], [], faces); me.update()
     for nm in ('Solid_Dirt', 'Solid_Wood'): me.materials.append(bpy.data.materials.new(nm))
     me.polygons.foreach_set('material_index', np.array(slots, np.int32)); me.update()
     meshes[me.name] = dict(file='Track_solid', role='track_solid', material='Solid_Dirt')
@@ -146,7 +151,8 @@ def do_track():
     bpy.context.window.scene = bpy.data.scenes.new('Export')
     for name, info in meshes.items():
         me = bpy.data.meshes[name]
-        if info['role'] in ('ground', 'apron'): report[info['file']] = paint_surfaces(me)
+        if info['role'] == 'ground': report[info['file']] = paint_surfaces(me)
+        if info['role'] == 'solid' and (n := face_up(me)): print('UPSIDE DOWN', name, n, 'faces turned round')
         t = temp_scene_object(info['file'], me)
         painted = 'Dye' in me.color_attributes
         if painted:
@@ -171,10 +177,10 @@ def do_track():
     st = np.arange(-46, R.L + 60, STEP)
     x, y, t = R.line(st)
     route = dict(step=STEP, first=float(st[0]), length=float(R.L), points=np.stack([x, y, R.grade(st)], 1).tolist(), heading=t.tolist(),
-                 half=R.width(st).tolist(), bank=np.asarray(R.bank(st)).tolist(), cuts=cuts,
+                 half=R.racing(st).tolist(), shoulder=R.shoulder(st).tolist(), bank=np.asarray(R.bank(st)).tolist(), cuts=cuts,
                  jumps=[dict(lip=float(p), gap=float(g)) for p, _, _, _, g in R.jumps], bridges=[657., 818., 1470.])
     with open(os.path.join(out, 'layout.json'), 'w') as f:
-        json.dump(dict(meshes=meshes, places=places, shaders=shaders, markers=marks, suns=suns, route=route, ground=report), f)
+        json.dump(dict(meshes=meshes, places=places, shaders=shaders, markers=marks, suns=suns, route=route, ground=report, falls=falls), f)
     print('RACE', len(meshes), 'meshes', len(places), 'placements', report)
 
 

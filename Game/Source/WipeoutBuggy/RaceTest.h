@@ -36,5 +36,8 @@ private:
 	TArray<float> Shots, Sound;
 	float NextNote = 0.f, FilmFrom = -100.f, FilmTo = 1e6f, Near = 0.f, NearAll = 0.f;
 	double Started = 0.0;
+	int32 Frames = 0;
+	FString Cues;
+	bool bPlaced = false;
 	FILE* Pipe = nullptr;
 };

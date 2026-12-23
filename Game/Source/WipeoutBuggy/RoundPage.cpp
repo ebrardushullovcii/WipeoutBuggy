@@ -2,6 +2,7 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "GameData.h"
+#include "RaceGameMode.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
@@ -49,9 +50,9 @@ namespace RoundPage
 		P.Action(TEXT("Start the round over"), [G] { if (ARoundGame* R = G()) R->Restart(); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });
 
-	static FTunePageMaker Volumes(TEXT("Round sound"), 51, [](FTunePage& P, UTunePanel&)
+	static FTunePageMaker Volumes(TEXT("Music and effects"), 51, [](FTunePage& P, UTunePanel&)
 	{
 		P.Number(TEXT("Music"), TEXT("%"), "MusicVolume", 10, 0, 200, 0, [] { return USoundBoard::MusicVolume * 100.0; }, [](double V) { USoundBoard::MusicVolume = V / 100.0; }).Starts(100);
-		P.Number(TEXT("Surfers, towers and signals"), TEXT("%"), "EffectVolume", 10, 0, 200, 0, [] { return USoundBoard::EffectVolume * 100.0; }, [](double V) { USoundBoard::EffectVolume = V / 100.0; }).Starts(100);
-	}, [](UWorld* W) { return Round(W) != nullptr; });
+		P.Number(TEXT("Surfers, towers, rivals and signals"), TEXT("%"), "EffectVolume", 10, 0, 200, 0, [] { return USoundBoard::EffectVolume * 100.0; }, [](double V) { USoundBoard::EffectVolume = V / 100.0; }).Starts(100);
+	}, [](UWorld* W) { return Round(W) || (W && W->GetAuthGameMode<ARaceGameMode>()); });
 }

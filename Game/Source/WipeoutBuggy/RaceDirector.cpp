@@ -1,6 +1,7 @@
 #include "RaceDirector.h"
 #include "Animation/AnimSequence.h"
 #include "BuggyPawn.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -8,11 +9,15 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
+#include "GameData.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/PlatformProcess.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "PuffField.h"
 #include "RaceRival.h"
 #include "RaceSound.h"
@@ -23,6 +28,10 @@ namespace
 	const FQuat Art(FRotator(0, -90, 0));
 	template <class T> T* Load(const TCHAR* Path) { return Cast<T>(FSoftObjectPath(Path).TryLoad()); }
 	float R(FName Name) { return FRaceData::Get().Rule(Name); }
+	/** What races pay, from the same table as rounds. */
+	float Pay(FName Name) { return FGameData::Get().Table("garage_points").Get(Name).Num("Points"); }
+	/** Won races and best times. Kept outside the game's folder, so a new version never loses them. */
+	FString RecordFile() { return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), TEXT("SaltRush.txt")); }
 }
 
 ARaceDirector::ARaceDirector()
@@ -32,9 +41,6 @@ ARaceDirector::ARaceDirector()
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
 	Puffs = CreateDefaultSubobject<UPuffField>("Puffs");
 	Puffs->SetupAttachment(RootComponent);
-	Sound = CreateDefaultSubobject<URaceSound>("Sound");
-	Sound->SetupAttachment(RootComponent);
-	Sound->bAutoActivate = true;
 	auto Many = [this](const TCHAR* Name)
 	{
 		auto* C = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
@@ -89,6 +95,7 @@ void ARaceDirector::BeginPlay()
 	const FRaceData& Data = FRaceData::Get();
 	for (const FRaceRivalRow& Row : Data.Rivals)
 	{
+		if (Racers.Num() >= RivalCount) break;
 		FActorSpawnParameters Spawn;
 		Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		const FTransform At = Track->Grid.IsValidIndex(Row.Grid - 1) ? Track->Grid[Row.Grid - 1] : FTransform::Identity;
@@ -129,6 +136,10 @@ void ARaceDirector::BeginPlay()
 		for (const FRacer& Y : Racers) if (Y.Id != X.Id) Rest.Add(Y.Actor());
 		if (X.bPlayer) X.Car->SetOthers(Rest); else X.Rival->SetOthers(Rest);
 	}
+	if (PlayerId >= 0) Racers[PlayerId].Car->SoundScale = 0.4f; // 8 dB down, as the sound guide asks
+	if (FString Text; FFileHelper::LoadFileToString(Text, *RecordFile())) Best = FCString::Atof(*Text);
+	Sound = NewObject<URaceSound>(this);
+	Sound->Begin(this);
 	Restart();
 }
 
@@ -174,8 +185,11 @@ void ARaceDirector::Restart()
 	Dice.Initialize(Seed ? Seed + Runs : FMath::Rand());
 	Phase = ERacePhase::Count;
 	Clock = -R("CountSeconds") - 0.7f;
-	Score = GaragePoints = 0;
-	ScoreAge = CallAge = 99.f;
+	Score = StyleHits = GaragePoints = 0;
+	ScoreAge = CallAge = PlaceAge = HurtAge = UsedAge = 99.f;
+	bNewBest = bTried = false;
+	Final.Reset();
+	if (Sound) Sound->Rewind();
 	Wipe = WrongWay = DoneAge = 0.f;
 	FirstFinish = GasAge = -1.f;
 	bFlying = false;
@@ -210,16 +224,13 @@ void ARaceDirector::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.1f);
-	const float Was = Clock;
 	Clock += Dt;
-	ScoreAge += Dt; CallAge += Dt;
+	ScoreAge += Dt; CallAge += Dt; PlaceAge += Dt; HurtAge += Dt; UsedAge += Dt;
 	for (FRaceFeed& F : Feed) F.Age += Dt;
 	Feed.RemoveAll([](const FRaceFeed& F) { return F.Age > 3.5f; });
 
-	if (Phase == ERacePhase::Count && Was < 0.f && FMath::FloorToInt(Was) != FMath::FloorToInt(Clock) && Clock > -R("CountSeconds") - 0.1f && Clock < 0.f) Sound->Play(ERaceNoise::Beep);
 	if (Phase == ERacePhase::Count && Clock >= 0.f)
 	{
-		Sound->Play(ERaceNoise::Go);
 		Phase = ERacePhase::Race;
 		for (FRacer& X : Racers) if (X.Rival) X.Rival->bHold = false; else X.Car->bHold = false;
 		if (PlayerId >= 0 && GasAge >= 0.f && GasAge < R("StartWindow"))
@@ -240,7 +251,7 @@ void ARaceDirector::Tick(float Dt)
 	MoveBridges(Dt);
 	MakeWarnings();
 	MakeEffects(Dt);
-	Motors();
+	Sound->FollowRace(Dt);
 
 	if (Phase == ERacePhase::Race)
 	{
@@ -262,7 +273,7 @@ void ARaceDirector::Look()
 		// Off the side of a pier
 		if (Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS < Track->Cuts[Old.Cut].Length - 14.f && X.Pos.Z < Track->At(Old.CutS, 0.f, Old.Cut).Z - 150.f)
 			StartFall(X, Old.CutS + 3.f, 0.f, Old.Cut, TEXT("fell off the shortcut"));
-		else if (Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS > Track->Cuts[Old.Cut].Length - 14.f && X.bPlayer) Award("Shortcut");
+		else if (Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS > Track->Cuts[Old.Cut].Length - 14.f && X.bPlayer) Award("Shortcut", FString(), TEXT("Clean"));
 	}
 }
 
@@ -274,6 +285,7 @@ void ARaceDirector::Rank(float Dt)
 	{
 		FRacer& X = Racers[Order[i]];
 		if (i + 1 < X.Place && Clock > 4.f) ++X.Overtakes;
+		if (X.bPlayer && X.Place != i + 1) PlaceAge = 0.f;
 		X.Place = i + 1;
 	}
 }
@@ -305,7 +317,7 @@ void ARaceDirector::PlayerKeys(float Dt)
 		const bool bGas = Me.Car->GetInput().Throttle > 0.5f;
 		GasAge = bGas ? (GasAge < 0.f ? 0.f : GasAge + Dt) : -1.f;
 	}
-	if (Phase == ERacePhase::Race && !Me.bFinished && Pressed({ EKeys::E, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_LeftShoulder })) UseItem(Me);
+	if (Phase == ERacePhase::Race && !Me.bFinished && Pressed({ EKeys::E, EKeys::Gamepad_FaceButton_Left })) UseItem(Me);
 }
 
 void ARaceDirector::Drive(float Dt)
@@ -314,7 +326,7 @@ void ARaceDirector::Drive(float Dt)
 	float Middle = 0.f;
 	if (PlayerId >= 0) Middle = Racers[PlayerId].Spot.S;
 	else { for (const FRacer& X : Racers) Middle += X.Spot.S; Middle /= FMath::Max(Racers.Num(), 1); }
-	const float Near = R("PackNear"), Far = R("PackFar"), Help = R("PackHelp"), Hold = R("PackHold"), Level = R("LevelPace");
+	const float Near = R("PackNear"), Far = R("PackFar"), Help = R("PackHelp") * CatchUp, Hold = R("PackHold") * CatchUp, Level = R("LevelPace") * RivalSpeed;
 
 	for (FRacer& X : Racers)
 	{
@@ -402,7 +414,8 @@ void ARaceDirector::StartFall(FRacer& X, float S, float U, int32 Cut, const TCHA
 	X.Troubles.Add(FString::Printf(TEXT("%s at %.0f m, %.1f m to the side"), Why, X.Spot.S, X.Spot.U));
 	X.Fall = R("FallSeconds");
 	X.BackS = S; X.BackU = U; X.BackCut = Cut;
-	Noise(X.Pos.Z < 250.f ? ERaceNoise::Splash : ERaceNoise::Whoosh, X.Pos);
+	if (X.Pos.Z < 250.f) Noise("race_wave_hit", X.Pos);
+	else if (X.Rival && X.HitAge < 3.f) Bang(X, TEXT("off"));
 	if (X.Pos.Z < 250.f) Splash(FVector(X.Pos.X, X.Pos.Y, 10), 1.3f, Foam, 34);
 	else Bits(X.Pos, 1.f, Dust, 14, 300.f);
 	if (X.HitBy == PlayerId && PlayerId >= 0 && !X.bPlayer && X.HitAge < 3.f) { Award("Shove", NameOf(X.Id) + TEXT(" is gone")); X.HitBy = -1; }
@@ -465,49 +478,61 @@ void ARaceDirector::EndRace()
 	if (PlayerId < 0) return;
 	const FRacer& Me = Racers[PlayerId];
 	Rank(0.f);
-	Sound->Play(Racers[PlayerId].Place == 1 ? ERaceNoise::Win : ERaceNoise::Lose);
-	const int32 Place = Racers[PlayerId].Place;
-	const float Rate = R("GaragePointsPerPoint");
+	const int32 Place = Me.Place;
+	Final = GetOrder();
+	Sound->Finish(Place == 1 && Me.bFinished);
 	int32 Total = 0;
-	const auto Line = [&](const FString& Text, float Points)
-	{
-		const int32 P = FMath::RoundToInt(Points * Rate);
-		if (P > 0) { ResultLines.Add({ Text, P }); Total += P; }
-	};
+	const auto Line = [&](const FString& Text, int32 Points) { ResultLines.Add({ Text, Points }); Total += Points; };
+	const auto Clock2 = [](float T) { return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
 	if (Me.bFinished)
 	{
-		if (Place == 1) Line(TEXT("Winning"), R("WinPoints"));
-		else if (Place <= 3) Line(Place == 2 ? TEXT("Second place") : TEXT("Third place"), R(Place == 2 ? FName("SecondPoints") : FName("ThirdPoints")));
-		else Line(TEXT("Finishing at all"), R("FinishPoints"));
+		bNewBest = !bTried && (Best <= 0.f || Me.Time < Best);
+		ResultLines.Add({ bNewBest && Best > 0.f ? TEXT("Your time, a new record!") : Best > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(Best)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
+		if (Place == 1) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
+		if (bNewBest) { Best = Me.Time; if (!IsTest()) Remember(); }
 	}
-	Line(TEXT("Style hits"), Score);
-	if (Me.bFinished && Me.Time < R("FastSeconds")) Line(FString::Printf(TEXT("Fast finish: %d:%02d"), (int32)Me.Time / 60, (int32)Me.Time % 60), R("FastPoints"));
+	Line(FString::Printf(TEXT("Style hits: %d of %d"), FMath::Min(StyleHits, FMath::RoundToInt(Pay("RaceMostStyleHits"))), FMath::RoundToInt(Pay("RaceMostStyleHits"))), Score);
 	GaragePoints = Total;
 }
 
-void ARaceDirector::Noise(ERaceNoise What, const FVector& Where, float Volume, float Pitch)
+void ARaceDirector::Remember() { FFileHelper::SaveStringToFile(FString::SanitizeFloat(Best), *RecordFile()); }
+
+void ARaceDirector::Noise(FName What, const FVector& Where, float Volume, float Pitch)
 {
-	if (PlayerId < 0) return;
-	const float D = FVector::Dist(Where, Racers[PlayerId].Pos) * 0.01f;
-	Sound->Play(What, Volume / (1.f + FMath::Square(D / 22.f)), Pitch);
+	if (PlayerId >= 0 && Sound) Sound->Say(What, &Where, Volume, Pitch);
 }
 
-void ARaceDirector::Motors()
+void ARaceDirector::Bang(const FRacer& Rival, const TCHAR* How) { Noise(*FString::Printf(TEXT("ram_%s_%s"), URaceSound::Kind(Rival.Type.Name), How), Rival.Pos); }
+
+int32 ARaceDirector::StyleMost() const { return FMath::RoundToInt(Pay("RaceStyleHit") * Pay("RaceMostStyleHits")); }
+
+void ARaceDirector::GiveItem(ERaceItem Item) { if (PlayerId >= 0) { Racers[PlayerId].Item = Item; Racers[PlayerId].ItemAge = 0.f; } }
+void ARaceDirector::WipeOutPlayer() { if (PlayerId >= 0 && Phase == ERacePhase::Race && Racers[PlayerId].Down <= 0.f && Racers[PlayerId].Fall <= 0.f) WipeOut(Racers[PlayerId], FVector(0, 0, 300)); }
+
+void ARaceDirector::StartFrom(float S)
 {
-	if (PlayerId < 0) return;
-	// The three nearest rivals are heard, the rest are too far or drowned out.
-	TArray<TPair<float, int32>, TInlineAllocator<8>> Near;
-	for (const FRacer& X : Racers) if (X.Rival) Near.Add({ (float)FVector::Dist(X.Pos, Racers[PlayerId].Pos) * 0.01f, X.Id });
-	Near.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });
-	for (int32 m = 0; m < 3; ++m)
+	Restart();
+	bTried = true; // a shorter race sets no records
+	if (S < 1.f) return;
+	Phase = ERacePhase::Race;
+	Clock = S / 19.f;
+	static const float Ahead[7] = { 8, 14, 20, 26, -8, -14, -20 };
+	int32 k = 0;
+	for (FRacer& X : Racers)
 	{
-		URaceSound::FMotor& Motor = Sound->Motors[m];
-		if (!Near.IsValidIndex(m)) { Motor.Volume = 0.f; continue; }
-		const FRacer& X = Racers[Near[m].Value];
-		Motor.Kind = X.Type.Name == "Board" ? 0 : X.Type.Name == "Boat" ? 2 : 1;
-		Motor.Rev = FMath::Clamp((float)X.Vel.Size() / 2600.f + (X.State().bBoosting ? 0.25f : 0.f) + (Phase == ERacePhase::Count ? 0.15f + 0.15f * FMath::Sin(Clock * 5.f + X.Id) : 0.f), 0.1f, 1.3f);
-		Motor.Volume = X.Down > 0.f || X.Fall > 0.f ? 0.f : 1.f / (1.f + FMath::Square(Near[m].Key / 9.f));
+		const int32 i = X.bPlayer ? -1 : k++;
+		const float At = FMath::Clamp(S + (i < 0 ? 0.f : Ahead[i % 7]), 1.f, Track->Length - 30.f), U = i < 0 ? 0.f : i % 2 ? 4.f : -4.f;
+		FVector Dir;
+		const FVector P = Track->At(At, U, -1, &Dir);
+		X.PutAt(P + FVector(0, 0, 20), Dir, 17.f);
+		X.Pos = P; X.Vel = Dir * 1700.f;
+		X.Spot = FTrackSpot(); X.Spot.S = At;
+		Track->Follow(P + FVector(0, 0, 80), X.Spot);
+		X.Mark = X.Spot.S; X.Brain.Lane = U;
+		if (X.Rival) X.Rival->bHold = false; else X.Car->bHold = false;
 	}
+	const TArray<int32> Order = GetOrder();
+	for (int32 i = 0; i < Order.Num(); ++i) Racers[Order[i]].Place = i + 1;
 }
 
 // ---------------------------------------------------------------- hits
@@ -530,7 +555,7 @@ void ARaceDirector::Touch(ARaceRival* Rival, AActor* Other, const FVector& Point
 		if (Hit(*Under, Over->Id, Under->bPlayer ? 20.f : 200.f, FVector(0, 0, 50), 1.1f, "Stomp", Count))
 		{
 			Over->Knock(FVector(0, 0, 520.f - Over->Vel.Z * 0.6f), 0.f, 1.f);
-			Noise(ERaceNoise::Splash, Point); Noise(ERaceNoise::Bonk, Point, 1.f, 0.8f);
+			Bang(A->bPlayer || (!Under->bPlayer && Under == B) ? *B : *A, TEXT("hit"));
 			Splash(Point, 1.1f, Foam);
 		}
 		return;
@@ -554,7 +579,7 @@ void ARaceDirector::Touch(ARaceRival* Rival, AActor* Other, const FVector& Point
 	const FVector Shove = (FMath::Lerp(Way, Side, Along * 0.75f)).GetSafeNormal2D();
 	const float SpinS = Power > R("RamSpin") ? FMath::Clamp(Power / 7.f, 0.8f, 1.4f) : 0.f;
 	int32 Count = 0;
-	Noise(ERaceNoise::Bonk, Point, FMath::Clamp(Power / 6.f, 0.15f, 1.f), FMath::FRandRange(0.9f, 1.15f) * (By.Type.Name == "Boat" ? 0.75f : 1.f));
+	Bang(By.bPlayer ? To : By, Closing > 12.f ? TEXT("off") : Closing > 5.f ? TEXT("hit") : TEXT("light"));
 	if (Power > 1.2f && Hit(To, By.Id, By.Type.RamDamage * FMath::Clamp(Power / 5.f, 0.35f, 1.8f), Shove * FMath::Min(Power, 11.f) * 100.f + FVector(0, 0, FMath::Min(Power, 8.f) * 28.f), SpinS, Power > 3.f ? FName("Ram") : NAME_None, Count))
 		Bits(Point, 0.5f + Power * 0.08f, FMath::RandBool() ? Mustard : Dust, 8 + FMath::Min(Power, 10.f), 240.f);
 }
@@ -563,7 +588,8 @@ bool ARaceDirector::Hit(FRacer& V, int32 By, float Damage, const FVector& Push, 
 {
 	if (Phase != ERacePhase::Race || V.Down > 0.f || V.Fall > 0.f || V.bFinished) return false;
 	if (V.Mercy > 0.f) return false;
-	V.Health -= Damage;
+	if (!V.bPlayer || !bEndlessHealth || IsTest()) V.Health -= Damage;
+	if (V.bPlayer) { HurtAge = 0.f; if (Damage > 5.f) Noise("car_hit", V.Pos); }
 	V.HitBy = By; V.HitAge = 0.f;
 	++V.HitsTaken;
 	if (SpinSeconds > 0.f || Damage > 8.f) V.Mercy = V.bPlayer ? R("MercySeconds") + SpinSeconds : 0.7f + SpinSeconds;
@@ -583,8 +609,6 @@ bool ARaceDirector::Hit(FRacer& V, int32 By, float Damage, const FVector& Push, 
 	if (By == PlayerId && PlayerId >= 0 && !V.bPlayer && Points != NAME_None)
 	{
 		Award(Points, bOut ? NameOf(V.Id) + TEXT(" wiped out") : NameOf(V.Id));
-		if (Victims == 2) Award("Double");
-		if (Victims == 3) Award("Triple");
 		if (Points == "Ram" && bOut) { Call = TEXT("WIPEOUT!"); CallSub = NameOf(V.Id) + TEXT(" went flying"); CallAge = 0.f; }
 		if (Points == "Bridge") CallSub = Victims == 1 ? TEXT("1 racer flattened") : FString::Printf(TEXT("%d racers flattened"), Victims);
 	}
@@ -599,7 +623,8 @@ void ARaceDirector::WipeOut(FRacer& X, const FVector& Push)
 	X.BackU = 0.f;
 	X.BackCut = X.Spot.Cut;
 	X.Mercy = X.Down + 1.f;
-	Noise(ERaceNoise::Scream, X.Pos, 0.9f, X.Rival ? (X.Type.Name == "Boat" ? 0.62f : X.Type.Name == "Board" ? 1.15f : 0.95f) + X.Id * 0.02f : 1.f);
+	if (X.Rival) Bang(X, TEXT("off")); else Noise("car_wrecked", X.Pos);
+	if (X.Spot.S < 90.f || X.Spot.S > Track->Length - 90.f) Noise("race_crowd_ooh", X.Pos);
 	if (X.Rival) X.Rival->Wipeout(Push);
 	else
 	{
@@ -609,20 +634,30 @@ void ARaceDirector::WipeOut(FRacer& X, const FVector& Push)
 	Splash(X.Pos, 1.2f, Foam, 30);
 }
 
-void ARaceDirector::Award(FName Key, const FString& Sub)
+void ARaceDirector::Award(FName Key, const FString& Sub, const FString& Worth)
 {
 	const FRacePointRow* Row = FRaceData::Get().Points.Find(Key);
 	if (!Row) return;
-	Award(Row->Title, Row->Points);
 	if (!Row->Call.IsEmpty()) { Call = Row->Call; CallSub = Sub; CallAge = 0.f; }
-}
-
-void ARaceDirector::Award(const FString& Text, int32 Points)
-{
-	Score += Points;
-	ScoreAge = 0.f;
-	Sound->Play(ERaceNoise::Points, 0.8f, 1.f + 0.12f * Feed.Num());
-	Feed.Insert({ Text, Points, 0.f }, 0);
+	int32 Won = 0;
+	if (Row->Hits > 0)
+	{
+		const int32 Before = Score;
+		StyleHits += Row->Hits;
+		Score = FMath::Min(FMath::RoundToInt(StyleHits * Pay("RaceStyleHit")), StyleMost());
+		Won = Score - Before;
+		ScoreAge = 0.f;
+	}
+	// Several victims of the same thing share a line.
+	if (Row->Hits > 0 && Feed.Num() && Feed[0].Key == Key && Feed[0].Age < 0.7f)
+	{
+		FRaceFeed& F = Feed[0];
+		++F.Count; F.Age = 0.f;
+		F.Text = FString::Printf(TEXT("%s, %d hits"), *Row->Title, F.Count);
+		if (Won) F.Worth = FString::Printf(TEXT("+%d"), FCString::Atoi(*F.Worth) + Won);
+		return;
+	}
+	Feed.Insert({ Row->Title, Row->Hits <= 0 ? Worth : Won ? FString::Printf(TEXT("+%d"), Won) : FString(TEXT("Full!")), 0.f, Key }, 0);
 	if (Feed.Num() > 3) Feed.SetNum(3);
 }
 
@@ -631,7 +666,7 @@ void ARaceDirector::Landed(FRacer& X, const FBuggyLanding& L)
 	if (Phase != ERacePhase::Race || X.bFinished) return;
 	const int32 Tricks = FMath::FloorToInt(FMath::Abs(L.Flips) + 0.3f) + FMath::FloorToInt(FMath::Abs(L.Spins) + 0.3f);
 	if (!L.bClean || !Tricks) return;
-	if (X.bPlayer) Award(Tricks > 1 ? FString::Printf(TEXT("%d tricks"), Tricks) : FString(TEXT("Trick")), FRaceData::Get().Points.FindRef("Trick").Points * Tricks);
+	if (X.bPlayer) Award("Trick", FString(), TEXT("Boost"));
 	else X.AddBoost(0.25f * Tricks);
 }
 
@@ -798,7 +833,8 @@ void ARaceDirector::UseItem(FRacer& X)
 	default: return;
 	}
 	if (T.Look) T.Look->SetWorldLocation(T.Pos);
-	Noise(T.Kind == ERaceItem::Gull ? ERaceNoise::Squawk : T.Kind == ERaceItem::Wave ? ERaceNoise::Whoosh : ERaceNoise::Throw, X.Pos);
+	Noise(T.Kind == ERaceItem::Gull ? "race_gull_call" : T.Kind == ERaceItem::Wave ? "race_wave_roll" : T.Kind == ERaceItem::Banana ? "race_banana_drop" : "race_balloon_throw", X.Pos);
+	if (X.bPlayer) UsedAge = 0.f;
 	Things.Add(T);
 }
 
@@ -817,9 +853,9 @@ void ARaceDirector::MoveItems(float Dt)
 		if (B.Away <= 0.f && Phase == ERacePhase::Race) for (FRacer& X : Racers)
 		{
 			if (X.bFinished || X.Fall > 0.f || X.Down > 0.f || FVector::DistSquared2D(X.Pos, B.Pos) > FMath::Square(210.f) || FMath::Abs(X.Pos.Z - B.Pos.Z) > 220.f) continue;
-			B.Away = R("BoxSeconds");
+			B.Away = R("BoxSeconds") * BoxWait;
 			X.AddBoost(R("BoxBoost"));
-			Noise(ERaceNoise::Pickup, B.Pos, X.bPlayer ? 1.f : 0.35f);
+			Noise("race_item_box", B.Pos, X.bPlayer ? 1.f : 0.35f);
 			Bits(B.Pos, 0.8f, Mustard, 10, 420.f); Bits(B.Pos, 0.7f, Red, 8, 420.f);
 			if (X.Item == ERaceItem::None)
 			{
@@ -863,7 +899,7 @@ void ARaceDirector::MoveItems(float Dt)
 			if (K >= 1.f)
 			{
 				Splash(T.Pos, 1.5f, Water, 44);
-				Noise(ERaceNoise::Splash, T.Pos);
+				Noise("race_balloon_burst", T.Pos);
 				for (FRacer& X : Racers)
 					if (X.Id != T.Owner && FVector::Dist(X.Pos, T.Pos) < Row.Radius * 100.f)
 						Hit(X, T.Owner, Row.Damage, (X.Pos - T.Pos).GetSafeNormal2D() * 260.f + FVector(0, 0, 240), Row.SpinSeconds, "Balloon", T.Victims);
@@ -880,7 +916,7 @@ void ARaceDirector::MoveItems(float Dt)
 				if (X.Fall > 0.f || X.Down > 0.f || X.bFinished || (X.Id == T.Owner && T.Age < 1.5f)) continue;
 				if (FVector::Dist2D(X.Pos, T.Pos) > Row.Radius * 100.f || FMath::Abs(X.Pos.Z - T.Pos.Z) > 190.f) continue;
 				Bits(T.Pos, 0.8f, Mustard, 12, 380.f);
-				Noise(ERaceNoise::Slip, T.Pos);
+				Noise("race_banana_slip", T.Pos);
 				Hit(X, X.Id == T.Owner ? -1 : T.Owner, Row.Damage, X.Spot.Right * (X.Spot.U > 0 ? -120.f : 120.f), Row.SpinSeconds, "Banana", T.Victims);
 				Drop(T);
 				break;
@@ -903,7 +939,7 @@ void ARaceDirector::MoveItems(float Dt)
 				if (X.Id == T.Owner || T.Hit.Contains(X.Id) || X.Spot.Cut >= 0 || FMath::Abs(X.Spot.S - T.S) > 2.6f || FMath::Abs(X.Spot.U - T.U) > Row.Radius || X.Spot.Above > 2.6f) continue;
 				T.Hit.Add(X.Id);
 				const float Side = X.Spot.U >= T.U ? 1.f : -1.f;
-				if (Hit(X, T.Owner, Row.Damage, X.Spot.Right * Side * 420.f + FVector(0, 0, 520), Row.SpinSeconds, "Wave", T.Victims)) { Splash(X.Pos, 1.f, Water, 24); Noise(ERaceNoise::Splash, X.Pos, 0.9f, 1.2f); }
+				if (Hit(X, T.Owner, Row.Damage, X.Spot.Right * Side * 420.f + FVector(0, 0, 520), Row.SpinSeconds, "Wave", T.Victims)) { Splash(X.Pos, 1.f, Water, 24); Noise("race_wave_hit", X.Pos); }
 			}
 			if (T.Age > T.Life || T.S > Track->Length + 10.f) { Splash(T.Pos, 0.9f, Foam, 18); Drop(T); }
 			break;
@@ -925,7 +961,7 @@ void ARaceDirector::MoveItems(float Dt)
 				if (T.Stage == 0)
 				{
 					T.Stage = 1;
-					Noise(ERaceNoise::Squawk, Goal.Pos, 1.f, 1.15f);
+					Noise("race_gull_grab", Goal.Pos);
 					Bits(Goal.Pos + FVector(0, 0, 150), 0.6f, FLinearColor::White, 14, 220.f);
 					if (Goal.Item != ERaceItem::None) { T.Victims = (int32)Goal.Item; Goal.Item = ERaceItem::None; }
 					else { T.Victims = 0; Goal.AddBoost(-0.45f); }
@@ -937,6 +973,7 @@ void ARaceDirector::MoveItems(float Dt)
 				{
 					if (T.Victims && Me.Item == ERaceItem::None) { Me.Item = (ERaceItem)T.Victims; Me.ItemAge = 0.f; }
 					else Me.AddBoost(0.45f);
+					if (Me.bPlayer) Noise("race_gull_laugh", Me.Pos);
 					Drop(T);
 				}
 			}
@@ -953,6 +990,8 @@ void ARaceDirector::MoveItems(float Dt)
 
 void ARaceDirector::MoveBridges(float Dt)
 {
+	const bool bOn = bDropBridges || IsTest();
+	for (int32 i = 0; i < Bridges.Num(); ++i) Plates[i]->SetVisibility(bOn && Bridges[i].Stage == FRaceBridge::EStage::Ready);
 	const float Creak = R("BridgeWarn"), FallS = R("BridgeFall"), Reach = R("BridgeReach");
 	for (int32 i = 0; i < Bridges.Num(); ++i)
 	{
@@ -963,7 +1002,7 @@ void ARaceDirector::MoveBridges(float Dt)
 		B.Time += Dt;
 		if (B.Stage == FRaceBridge::EStage::Ready)
 		{
-			if (Phase != ERacePhase::Race) continue;
+			if (Phase != ERacePhase::Race || !bOn) continue;
 			for (const FRacer& X : Racers)
 			{
 				if (FMath::Abs(X.Spot.S - (At - 6.f)) > 2.f || FMath::Abs(X.Spot.U - PlateLane(i)) > 2.7f || X.Spot.Above > 1.8f || X.Down > 0.f || X.Fall > 0.f) continue;
@@ -971,7 +1010,7 @@ void ARaceDirector::MoveBridges(float Dt)
 				B.Time = 0.f;
 				B.By = X.Id;
 				Plates[i]->SetVisibility(false);
-				Noise(ERaceNoise::Creak, Span->GetActorLocation());
+				Noise("bridge_creak", Span->GetActorLocation());
 				Bits(Plates[i]->GetComponentLocation(), 0.8f, Red, 12, 300.f);
 				Bits(Span->GetActorLocation(), 0.8f, Plank, 10, 60.f);
 				break;
@@ -985,7 +1024,7 @@ void ARaceDirector::MoveBridges(float Dt)
 		{
 			const float Shake = FMath::Sin(B.Time * 90.f) * 6.f;
 			Span->SetActorLocation(B.Home.GetLocation() + FVector(Shake, -Shake, Shake * 0.5f));
-			if (B.Time > Creak) { B.Stage = FRaceBridge::EStage::Fall; B.Time = 0.f; }
+			if (B.Time > Creak) { B.Stage = FRaceBridge::EStage::Fall; B.Time = 0.f; Sound->Hush("bridge_creak", 0.15f); Noise("bridge_fall", B.Home.GetLocation()); }
 		}
 		else if (B.Stage == FRaceBridge::EStage::Fall)
 		{
@@ -997,7 +1036,8 @@ void ARaceDirector::MoveBridges(float Dt)
 			{
 				B.Stage = FRaceBridge::EStage::Gone;
 				B.Time = 0.f;
-				Noise(ERaceNoise::Crash, B.Home.GetLocation(), 1.2f);
+				Sound->Hush("bridge_fall", 0.05f);
+				Noise("bridge_crash", B.Home.GetLocation());
 				for (int32 k = -3; k <= 3; ++k)
 				{
 					const FVector Spot = Track->At(At, k * 2.3f) + FVector(0, 0, 60);
@@ -1015,9 +1055,9 @@ void ARaceDirector::MoveBridges(float Dt)
 			{
 				if (X.Id == B.By || B.Hit.Contains(X.Id) || FMath::Abs(X.Spot.S - At) > Reach || X.Spot.Above > 4.f) continue;
 				B.Hit.Add(X.Id);
-				if (Hit(X, B.By, X.bPlayer ? R("BridgeDamage") : 200.f, X.Spot.Right * FMath::FRandRange(-250.f, 250.f) - X.Vel * 0.6f, 1.3f, "Bridge", B.Victims)) Bits(X.Pos, 1.f, Plank, 12, 400.f);
+				if (Hit(X, B.By, X.bPlayer ? R("BridgeDamage") : 200.f, X.Spot.Right * FMath::FRandRange(-250.f, 250.f) - X.Vel * 0.6f, 1.3f, "Bridge", B.Victims)) { Bits(X.Pos, 1.f, Plank, 12, 400.f); Noise("bridge_flat", X.Pos); }
 			}
-			if (!B.bEscaped && PlayerId >= 0 && B.By != PlayerId && Racers[PlayerId].Spot.S > At + Reach && Racers[PlayerId].Spot.S < At + 16.f) { B.bEscaped = true; Award("Escape"); }
+			if (!B.bEscaped && PlayerId >= 0 && B.By != PlayerId && Racers[PlayerId].Spot.S > At + Reach && Racers[PlayerId].Spot.S < At + 16.f) { B.bEscaped = true; Award("Escape", FString(), TEXT("Phew")); }
 		}
 	}
 }

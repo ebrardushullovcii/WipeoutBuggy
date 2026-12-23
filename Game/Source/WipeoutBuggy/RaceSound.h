@@ -1,41 +1,43 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Components/SynthComponent.h"
-#include <atomic>
+#include "SoundBoard.h"
 #include "RaceSound.generated.h"
 
-enum class ERaceNoise : uint8 { Beep, Go, Pickup, Throw, Splash, Bonk, Slip, Creak, Crash, Squawk, Points, Whoosh, Scream, Win, Lose, Count };
+class ARaceDirector;
 
-/** The race's sounds, made in code like the engine: lights, items, bumps, bridges, and the seven rivals' motors. */
+/** The race's sounds and music from the art repo, in the order its sound guide asks for. */
 UCLASS()
-class URaceSound : public USynthComponent
+class URaceSound : public USoundBoard
 {
 	GENERATED_BODY()
 
 public:
-	/** Volume 0 to 1. Pitch 1 is normal. */
-	void Play(ERaceNoise Noise, float Volume = 1.f, float Pitch = 1.f);
-
-	/** The nearest rivals: how loud, how fast they rev and what they sound like (0 board, 1 kart, 2 boat). */
-	struct FMotor { std::atomic<float> Volume{ 0.f }, Rev{ 0.3f }; std::atomic<int32> Kind{ 0 }; };
-	FMotor Motors[3];
-
-	void Render(TArray<float>& Out, int32 Num, int32 SampleRate) { Rate = SampleRate; const int32 At = Out.AddZeroed(Num); OnGenerateAudio(Out.GetData() + At, Num); }
-
-protected:
-	virtual bool Init(int32& SampleRate) override;
-	virtual int32 OnGenerateAudio(float* Out, int32 Num) override;
+	void Begin(ARaceDirector* InRace);
+	/** A sound by its name in sounds.csv. With a place it comes from there. */
+	void Say(FName Name, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f) { Start(Name, At, Volume, Pitch); }
+	void Hush(FName Name, float Seconds);
+	/** Lights, music, motors, whoever rushes past, and the crowds at both ends. */
+	void FollowRace(float Dt);
+	/** Back to silence for the next start. */
+	void Rewind();
+	void Finish(bool bWon);
+	/** "dart", "float" or "tug", as the files are named. */
+	static const TCHAR* Kind(FName Type);
+	/** For films: what loops are playing right now. */
+	struct FTone { FString File; float Volume = 0.f, Pitch = 1.f, Pan = 0.f; };
+	void Tones(TArray<FTone>& Out) const;
 
 private:
-	struct FVoice { ERaceNoise Noise = ERaceNoise::Beep; float Volume = 0.f, Pitch = 1.f, Time = 0.f, Phase = 0.f, Phase2 = 0.f, Low = 0.f, Low2 = 0.f; };
-	float Sample(FVoice& V, float Dt, bool& bDone);
-	float White();
+	void Loop2(FName Name, float Want, float Pitch, float Dt, float Rate);
 
-	FCriticalSection Guard;
-	TArray<FVoice> Waiting;
-	TArray<FVoice> Voices;
-	float Rate = 48000.f;
-	uint32 Seed = 4711;
-	float MotorPhase[3] = {}, MotorVolume[3] = {}, MotorRev[3] = {}, MotorLow[3] = {};
+	UPROPERTY() TObjectPtr<ARaceDirector> Race;
+	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Motors;
+	UPROPERTY() TObjectPtr<USoundAttenuation> Near;
+	TArray<FTone> Motor;
+	TArray<float> Passed;
+	TMap<FName, float> LoopPitch;
+	float Final = -1.f, FinalPitch = 1.f, DoneFor = -1.f;
+	int32 LastPlace = 8;
+	bool bCounted = false, bMusic = false;
 };

@@ -1,10 +1,12 @@
 #include "RaceTest.h"
 #include "Audio.h"
 #include "BuggyPawn.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameViewportClient.h"
 #include "EngineSound.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -75,13 +77,28 @@ void ARaceTest::Film()
 		if (!Pipe) { UE_LOG(LogTemp, Error, TEXT("RaceTest: cannot start %s"), *FFmpeg); Video.Reset(); return; }
 	}
 	fwrite(Pixels.GetData(), sizeof(FColor), Pixels.Num(), Pipe);
-	if (const FRacer* Me = Race->GetPlayer())
+	if (const FRacer* Me = Race->GetPlayer()) Me->Car->GetSound()->Render(Sound, 48000 / Rate, 48000);
+	const float T = float(Frames++) / Rate;
+	if (Frames % 3 == 1 && Race->GetSound())
 	{
-		TArray<float> Extra;
-		Me->Car->GetSound()->Render(Sound, 48000 / Rate, 48000);
-		Race->GetSound()->Render(Extra, 48000 / Rate, 48000);
-		for (int32 i = 0; i < Extra.Num(); ++i) Sound[Sound.Num() - Extra.Num() + i] += Extra[i];
+		TArray<URaceSound::FTone> Tones;
+		Race->GetSound()->Tones(Tones);
+		for (const URaceSound::FTone& X : Tones) Cues += FString::Printf(TEXT("%.3f,loop,%s,%.3f,%.3f,%.2f\n"), T, *X.File, X.Volume, X.Pitch, X.Pan);
 	}
+	if (!USoundBoard::Heard) USoundBoard::Heard = [this, Rate](const FString& File, const FVector* At, float Volume, float Pitch)
+	{
+		float Pan = 0.f;
+		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+		if (At && Cam)
+		{
+			const FVector To = *At - Cam->GetCameraLocation();
+			const float Far = To.Size() * 0.01f;
+			if (Far > 120.f) return;
+			Volume *= FMath::Pow(10.f, -FMath::Max(Far - 15.f, 0.f) / 105.f * 60.f / 20.f);
+			Pan = To.GetSafeNormal() | FRotationMatrix(Cam->GetCameraRotation()).GetUnitAxis(EAxis::Y);
+		}
+		Cues += FString::Printf(TEXT("%.3f,once,%s,%.3f,%.3f,%.2f\n"), float(Frames) / Rate, *File, Volume, Pitch, Pan);
+	};
 #endif
 }
 
@@ -90,6 +107,7 @@ void ARaceTest::EndPlay(const EEndPlayReason::Type Reason)
 #if PLATFORM_WINDOWS
 	if (Pipe) { _pclose(Pipe); Pipe = nullptr; }
 #endif
+	USoundBoard::Heard = nullptr;
 	Super::EndPlay(Reason);
 }
 
@@ -112,6 +130,7 @@ void ARaceTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!Race || Race->GetRacers().IsEmpty()) return;
+	if (float From = 0.f; !bPlaced && FParse::Value(FCommandLine::Get(), TEXT("RaceFrom="), From)) { bPlaced = true; Race->StartFrom(From); return; }
 	const float T = Race->GetClock();
 	if (Shots.Num() && T >= Shots[0])
 	{
@@ -169,6 +188,7 @@ void ARaceTest::Tick(float Dt)
 		TArray<uint8> Wav;
 		SerializeWaveFile(Wav, (const uint8*)Pcm.GetData(), Pcm.Num() * 2, 1, 48000);
 		FFileHelper::SaveArrayToFile(Wav, *FPaths::ChangeExtension(Video, TEXT("wav")));
+		FFileHelper::SaveStringToFile(TEXT("time,kind,file,volume,pitch,pan\n") + Cues, *FPaths::ChangeExtension(Video, TEXT("csv")));
 	}
 	SetActorTickEnabled(false);
 	FPlatformMisc::RequestExit(false);

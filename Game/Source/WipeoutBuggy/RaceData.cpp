@@ -76,7 +76,7 @@ void FRaceData::Load()
 			R.Front = N(G, TEXT("FrontWeight")); R.Middle = N(G, TEXT("MiddleWeight")); R.Back = N(G, TEXT("BackWeight"));
 		}
 	});
-	Read(TEXT("race_points"), [this](FGet G) { Points.Add(*G(TEXT("Name")), { G(TEXT("DisplayName")), G(TEXT("Call")), (int32)N(G, TEXT("Points")) }); });
+	Read(TEXT("race_points"), [this](FGet G) { Points.Add(*G(TEXT("Name")), { G(TEXT("DisplayName")), G(TEXT("Call")), (int32)N(G, TEXT("StyleHits")) }); });
 	Read(TEXT("race_rules"), [this](FGet G) { Rules.Add(*G(TEXT("Name")), N(G, TEXT("Value"))); });
 	// For balancing: -RaceSet=LevelPace:1.02,PackHold:0.05 changes rules without touching the file.
 	FString Set;

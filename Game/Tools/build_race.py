@@ -1,16 +1,16 @@
 """Rebuilds /Game/Art/Race and /Game/Maps/SaltRush from ArtCache. Run by Import-Race.ps1 inside the Unreal editor.
 
-Stages (environment variable WB_RACE, comma separated): track, rivals, items, map, hud
+Stages (environment variable WB_RACE, comma separated): track, rivals, items, screens, map
 Uses the helpers and master materials of build_content.py, so that has to have run once.
 """
 import os
 os.environ['WB_STAGES'] = 'none'
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_content.py'), encoding='utf8').read(), 'build_content.py', 'exec'))
 
-STAGES = os.environ.get('WB_RACE', 'track,rivals,items,map').split(',')
+STAGES = os.environ.get('WB_RACE', 'track,rivals,items,screens,map').split(',')
 RACE = '/Game/Art/Race'
 LAYOUT = lambda: json.load(open(os.path.join(CACHE, 'race_track', 'layout.json'), encoding='utf8'))
-RECIPE = 3  # raise this when the import settings below change
+RECIPE = 4  # raise this when the import settings below change
 
 
 def props(o, **kw):
@@ -21,7 +21,7 @@ def props(o, **kw):
 def race_materials(layout):
     for name, s in layout['shaders'].items():
         low = name.lower()
-        parent = 'M_Water' if 'ripples' in low else 'M_Falls' if 'ice' in low else 'M_Leaf' if 'canopy' in low else 'M_Painted'
+        parent = 'M_Leaf' if 'canopy' in low else 'M_Painted'
         surf = name.split('_')[1].split('.')[0] if name.startswith('Ground_') else 'Wood' if 'cedar' in low else 'Dirt'
         mi = fresh('MI_' + clean(name), RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/{parent}'))
@@ -53,12 +53,13 @@ def make_track():
     if todo: say('importing', len(todo), 'of', len(new), 'pieces')
     for name, mesh in (import_meshes('race_track', dest, todo) if todo else {}).items():
         role = info[name]['role']
-        for i, s in enumerate(mesh.get_editor_property('static_materials')):
+        if role == 'falls': mesh.set_material(0, EAL.load_asset(MATS + '/M_Falls'))
+        for i, s in enumerate([] if role == 'falls' else mesh.get_editor_property('static_materials')):
             label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
             mi = EAL.load_asset(f'{RACE}/Materials/MI_{clean(label)}') or EAL.load_asset(f'{RACE}/Materials/MI_{clean(info[name]["material"])}')
             if not mi: raise RuntimeError(f'no material for {name}: {label}')
             mesh.set_material(i, mi)
-        nanite(mesh, role not in ('water', 'track_solid', 'plate'), role in SOLID)
+        nanite(mesh, role not in ('falls', 'track_solid', 'plate'), role in SOLID)
         body = mesh.get_editor_property('body_setup')
         if role in SOLID: body.set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         else:
@@ -102,15 +103,27 @@ def make_items():
     import_skinned('race_items', 'Seagull', RACE + '/Seagull', 'Gull', ('Gull_Fly', 'Gull_Grab'))
 
 
-def make_hud():
-    """The approved race HUD pieces, made by race_hud_art.py."""
-    folder = os.path.join(CACHE, 'race_hud')
-    files = [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith('.png')]
-    import_files(files, RACE + '/Hud')
-    for f in files:
-        t = EAL.load_asset(f'{RACE}/Hud/{os.path.basename(f)[:-4]}')
-        props(t, compression_settings=ue.TextureCompressionSettings.TC_EDITOR_ICON, mip_gen_settings=ue.TextureMipGenSettings.TMGS_NO_MIPMAPS, lod_group=ue.TextureGroup.TEXTUREGROUP_UI, never_stream=True, srgb=True)
-    say('hud', len(files), 'pictures')
+def make_screens_and_sounds():
+    """The seven rivals' faces and the race's sounds. Item pictures, signs and the other sounds come with the round."""
+    TEX = ue.TextureCompressionSettings
+    folder = os.path.join(CACHE, 'race_screens'); faces = [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith('.png')]
+    import_files(faces, '/Game/Art/Screens')
+    for f in faces:
+        t = EAL.load_asset('/Game/Art/Screens/' + os.path.basename(f)[:-4])
+        props(t, srgb=True, compression_settings=TEX.TC_EDITOR_ICON, lod_group=ue.TextureGroup.TEXTUREGROUP_UI, never_stream=True, mip_gen_settings=ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+    # Only what the race plays: every sound named in RaceSound.cpp, in all its versions.
+    src = os.path.join(os.environ['WB_ART'], 'sound'); dest = '/Game/Art/Sound'
+    used = set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(ROOT, 'Source', 'WipeoutBuggy', 'RaceSound.cpp'), encoding='utf8').read()))
+    files = [os.path.join(src, d, f) for d in ('effects', 'music') for f in sorted(os.listdir(os.path.join(src, d))) if f.endswith('.wav') and re.sub(r'(_\d\d)?\.wav$', '', f) in used]
+    todo = [f for f in files if not EAL.does_asset_exist(f'{dest}/{os.path.basename(f)[:-4]}')]
+    if todo: import_files(todo, dest)
+    table = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
+    loops = {l.split(',')[0] for l in table.splitlines() if l.split(',')[3:4] == ['True']}
+    for f in todo:
+        n = os.path.basename(f)[:-4]
+        if n in loops: EAL.load_asset(f'{dest}/{n}').set_editor_property('looping', True)
+    data = os.path.join(ROOT, 'Content', 'Data'); os.makedirs(data, exist_ok=True); open(os.path.join(data, 'sounds.csv'), 'w', encoding='utf8').write(table)
+    say('faces', len(faces), 'sounds', len(files), 'of which new', len(todo))
 
 
 def make_race_map():
@@ -133,30 +146,29 @@ def make_race_map():
         return a
 
     mesh_of = {n: EAL.load_asset(f'{RACE}/Track/{n}') for n in info}
-    batches, trunks, spans = {}, [], []
+    batches, plants, spans = {}, {}, []
     for p in layout['places']:
-        role, mesh, t = p['role'], mesh_of[p['mesh']], transform(p['matrix'])
-        if role in ('ground', 'apron', 'road', 'water', 'effect', 'track_solid'):
-            a = place(mesh, t, p['name'], 'BlockAll' if role in ('ground', 'track_solid') else 'NoCollision', shadow=role in ('ground', 'road'))
+        role, mesh, t = p['role'], mesh_of.get(p['mesh']), transform(p['matrix'])
+        if role in ('ground', 'road', 'track_solid'):
+            a = place(mesh, t, p['name'], 'NoCollision' if role == 'road' else 'BlockAll', shadow=role != 'track_solid')
             if role == 'track_solid': a.set_actor_hidden_in_game(True)
+            if role == 'ground': low, high = a.get_actor_bounds(False); low, high = low - high, low + high
+        elif role == 'falls': place_falls(next(f for f in layout['falls'] if f['mesh'] == p['mesh']), mesh, place)
+        elif role == 'plant': plants.setdefault(p['mesh'], []).append(t)
         elif role == 'drop':
             spans.append((p['name'], place(mesh, t, p['name'], 'NoCollision', move=True)))
         elif role == 'knock':
             a = place(mesh, t, p['name'], 'PhysicsActor', move=True); c = a.static_mesh_component
-            c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 35, True); a.set_editor_property('tags', ['Drum'])
-        else:
-            batches.setdefault((p['mesh'], role), []).append(t)
-            if role == 'palm':
-                k = info[p['mesh']]['trunk']
-                a, b = (t.transform_location(ue.Vector(v[0] * 100, -v[1] * 100, v[2] * 100)) for v in (k['a'], k['b']))
-                r = k['r'] * 100 * t.scale3d.z
-                trunks.append(ue.Transform((a + b) * .5, ue.MathLibrary.make_rot_from_z(b - a), ue.Vector(r / 50, r / 50, max((b - a).length(), 150) / 100)))
-    held = spawn(ue.ArtInstances, 'Plants, rocks and props')
+            c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 5 if 'Cone' in p['mesh'] else 14, True); a.set_editor_property('tags', ['Drum'])
+        else: batches.setdefault((p['mesh'], role), []).append(t)
+    held = spawn(ue.ArtInstances, 'Rocks and props')
     for (name, role), ts in sorted(batches.items()):
-        cull = look['small_plant_distance'] * 100 if role in ('foliage', 'pebble') and 'myrtle' not in name.lower() else 0
-        held.add_batch(mesh_of[name], ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull, role != 'sky' and not re.search('oats|Shingle', name))
-    posts = spawn(ue.ArtInstances, 'Trunks'); posts.set_actor_hidden_in_game(True)
-    posts.add_batch(EAL.load_asset('/Engine/BasicShapes/Cylinder'), trunks, 'InvisibleWallDynamic', 0, False)
+        cull = look['small_plant_distance'] * 100 if role in ('foliage', 'pebble') else 0
+        held.add_batch(mesh_of[name], ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull, True)
+    place_plants(plants, held, spawn)
+    more = ue.Vector(9000, 9000, 0)  # rocks stand in the sea beyond the ground too
+    place_sea(layout['falls'], [], low - more, high + more, spawn)
+    place_birds(SETTINGS['gulls'], spawn)
 
     # ---- What the race needs to know about the track
     r, marks = layout['route'], layout['markers']
@@ -175,10 +187,10 @@ def make_race_map():
     make_light(layout['suns'][0]['matrix'], spawn, place)
     ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world().get_world_settings().set_editor_property('default_game_mode', ue.RaceGameMode)
     levels.save_current_level()
-    say('race map', len(layout['places']), 'placements,', len(batches), 'batches,', len(trunks), 'trunks,', len(spans), 'bridges,', len(resets), 'resets')
+    say('race map', len(layout['places']), 'placements,', len(batches), 'batches,', sum(map(len, plants.values())), 'plants,', len(spans), 'bridges,', len(resets), 'resets')
 
 
-for stage, fn in (('track', make_track), ('rivals', make_rivals), ('items', make_items), ('hud', make_hud), ('map', make_race_map)):
+for stage, fn in (('track', make_track), ('rivals', make_rivals), ('items', make_items), ('screens', make_screens_and_sounds), ('map', make_race_map)):
     if stage not in STAGES: continue
     try:
         fn()

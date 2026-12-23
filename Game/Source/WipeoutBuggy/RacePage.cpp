@@ -1,0 +1,59 @@
+// The race's page of the F1 menu, and the way to the race from the coast.
+#include "Kismet/GameplayStatics.h"
+#include "RaceController.h"
+#include "RaceDirector.h"
+#include "RaceGameMode.h"
+#include "RaceTrack.h"
+#include "TunePanel.h"
+
+namespace RacePage
+{
+	static ARaceDirector* Race(const UWorld* W)
+	{
+		const ARaceGameMode* M = W ? W->GetAuthGameMode<ARaceGameMode>() : nullptr;
+		return M ? M->GetDirector() : nullptr;
+	}
+	struct FPlace { const TCHAR* Name; float S; };
+	static const FPlace Places[] = { { TEXT("The start"), 0 }, { TEXT("Needle Pier, first shortcut"), 58 }, { TEXT("Glass Falls jump"), 325 }, { TEXT("First bridge"), 600 }, { TEXT("Second bridge"), 765 },
+		{ TEXT("Dry wash jump"), 955 }, { TEXT("Flume Nine, second shortcut"), 1165 }, { TEXT("Third bridge"), 1410 }, { TEXT("Twin arches jump"), 1600 }, { TEXT("The last 200 metres"), 1725 } };
+	static const TCHAR* Items[] = { TEXT("Water balloon"), TEXT("Banana board"), TEXT("Mini wave"), TEXT("Seagull thief") };
+	static int32 From = 0, Item = 0;
+
+	static FTunePageMaker Page(TEXT("Race"), 38, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		const auto G = [Me] { return Race(Me->World()); };
+		const auto Share = [&P](const TCHAR* Name, FName Key, double Most, float& Value)
+		{
+			float* V = &Value;
+			P.Number(Name, TEXT("%"), Key, 5, 0, Most, 0, [V] { return *V * 100.0; }, [V](double New) { *V = New / 100.0; }).Starts(100).EveryCar();
+		};
+		P.Choice(TEXT("Start from (Enter)"), NAME_None, [] { TArray<FString> L; for (const FPlace& X : Places) L.Add(X.Name); return L; }, [] { return From; }, [](int32 I) { From = I; })
+			.OnEnter([G] { if (ARaceDirector* R = G()) R->StartFrom(Places[From].S); });
+		P.Choice(TEXT("Take an item (Enter)"), NAME_None, [] { TArray<FString> L; for (const TCHAR* X : Items) L.Add(X); return L; }, [] { return Item; }, [](int32 I) { Item = I; })
+			.OnEnter([G, Me] { if (ARaceDirector* R = G()) { R->GiveItem((ERaceItem)(Item + 1)); Me->Say(FString(Items[Item]) + TEXT(": press E")); } });
+		Share(TEXT("How fast the rivals are"), "RaceSpeed", 130, ARaceDirector::RivalSpeed);
+		Share(TEXT("How much they fight"), "RaceFight", 300, ARaceDirector::RivalFight);
+		Share(TEXT("How many mistakes they make"), "RaceMistakes", 500, ARaceDirector::RivalMistakes);
+		Share(TEXT("How much the pack waits and catches up"), "RaceCatchUp", 300, ARaceDirector::CatchUp);
+		Share(TEXT("How long item boxes stay away"), "RaceBoxes", 400, ARaceDirector::BoxWait);
+		P.Number(TEXT("Rivals, from the next race on"), TEXT(""), "RaceRivals", 1, 0, 7, 0, [] { return (double)ARaceDirector::RivalCount; }, [](double V) { ARaceDirector::RivalCount = FMath::RoundToInt(V); }).Starts(7).EveryCar();
+		P.Switch(TEXT("Bridges can be dropped"), "RaceBridges", [] { return ARaceDirector::bDropBridges; }, [](bool b) { ARaceDirector::bDropBridges = b; });
+		P.Switch(TEXT("Your life ring never runs out"), NAME_None, [] { return ARaceDirector::bEndlessHealth; }, [](bool b) { ARaceDirector::bEndlessHealth = b; });
+		P.Action(TEXT("Wipe out right now"), [G] { if (ARaceDirector* R = G()) R->WipeOutPlayer(); });
+		P.Action(TEXT("Race again"), [G, Me]
+		{
+			// Another number of rivals needs a fresh level. Everything else starts at once.
+			ARaceDirector* R = G();
+			if (R && R->GetRacers().Num() != ARaceDirector::RivalCount + 1) UGameplayStatics::OpenLevel(Me->World(), TEXT("/Game/Maps/SaltRush"));
+			else if (R) R->Restart();
+		});
+		P.Action(TEXT("Back to the coast"), [Me] { UGameplayStatics::OpenLevel(Me->World(), TEXT("/Game/Maps/Coast")); });
+	}, [](UWorld* W) { return Race(W) != nullptr; });
+
+	static FTunePageMaker Way(TEXT("Go racing"), 38, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		P.Action(TEXT("Drive the first race: Salt Rush"), [Me] { UGameplayStatics::OpenLevel(Me->World(), TEXT("/Game/Maps/SaltRush")); }, [] { return FString(TEXT("Press Enter")); });
+	}, [](UWorld* W) { return !Race(W); });
+}

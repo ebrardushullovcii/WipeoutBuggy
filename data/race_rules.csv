@@ -23,11 +23,4 @@ PackFar,160,m,Rivals this far away get the full help or holdup
 PackHelp,0.06,share,Top speed rivals gain when far behind the player
 PackHold,0.075,share,Top speed rivals lose when far ahead of the player
 LevelPace,1,times,Speed of all rivals. The main difficulty number
-WinPoints,500,style points,
-SecondPoints,250,style points,
-ThirdPoints,150,style points,
-FinishPoints,50,style points,For finishing at all
-FastSeconds,95,seconds,Beat this time for the fast finish points
-FastPoints,200,style points,
-GaragePointsPerPoint,0.05,share,Style points turn into garage points at this rate
 GiveUpSeconds,40,seconds,The race ends this long after the first one finishes

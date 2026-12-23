@@ -1,14 +1,12 @@
-Name,DisplayName,Call,Points
-Ram,Ram,,50
-Shove,Off the road,ROAD HOG!,150
-Stomp,Landed on,SPLASH LANDING!,250
-Balloon,Balloon hit,BULLSEYE!,100
-Banana,Banana slip,BANANA SPLIT!,100
-Wave,Wave hit,SURF'S UP!,100
-Gull,Stolen,MINE NOW!,100
-Bridge,Bridge drop,BRIDGE DROP!,300
-Double,Double hit,,100
-Triple,Triple hit,,150
-Escape,Clean escape,,100
-Trick,Trick,,50
-Shortcut,Shortcut,,50
+Name,DisplayName,Call,StyleHits
+Ram,Ram,,1
+Shove,Off the road,ROAD HOG!,1
+Stomp,Landed on,SPLASH LANDING!,1
+Balloon,Balloon hit,BULLSEYE!,1
+Banana,Banana hit,BANANA SPLIT!,1
+Wave,Wave hit,SURF'S UP!,1
+Gull,Stolen,MINE NOW!,1
+Bridge,Bridge drop,BRIDGE DROP!,1
+Escape,Clean escape,,0
+Trick,Trick,,0
+Shortcut,Shortcut,,0

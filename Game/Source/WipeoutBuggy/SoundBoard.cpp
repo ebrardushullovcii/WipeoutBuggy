@@ -53,6 +53,12 @@ namespace
 void USoundBoard::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
+	Open(InRound, false);
+}
+
+void USoundBoard::Open(AActor* InPlace, bool bRace)
+{
+	Place = InPlace;
 	Far = NewObject<USoundAttenuation>(this);
 	Far->Attenuation.AttenuationShapeExtents = FVector(1500.f);
 	Far->Attenuation.FalloffDistance = 10500.f;
@@ -73,7 +79,8 @@ void USoundBoard::Setup(ARoundGame* InRound)
 	{
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
-		if (Name.IsEmpty() || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_"))) continue;
+		if (Name.IsEmpty() || (Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || Name == TEXT("beach_loop") || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume")))) continue;
 		FSound S;
 		const int32 N = FCString::Atoi(*Cell(CVersions));
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
@@ -101,13 +108,13 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume)
 void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch, float Delay)
 {
 	FSound* S = Find(Name);
-	if (!S || !Round || !GEngine || !GEngine->UseSound()) return;
+	if (!S || !Place || !GEngine || (!GEngine->UseSound() && !Heard)) return;
 	const double Now = FPlatformTime::Seconds();
 	if (Now - S->Started < S->Gap) return;
 	// In the building view the world is quiet.
-	if (At && Round->IsBuilding()) return;
+	if (At && Round && Round->IsBuilding()) return;
 	FVector Ear = FVector::ZeroVector;
-	if (const APlayerController* PC = Round->GetWorld()->GetFirstPlayerController()) if (PC->PlayerCameraManager) Ear = PC->PlayerCameraManager->GetCameraLocation();
+	if (const APlayerController* PC = Place->GetWorld()->GetFirstPlayerController()) if (PC->PlayerCameraManager) Ear = PC->PlayerCameraManager->GetCameraLocation();
 	const double Away = At ? FVector::Dist(*At, Ear) : 0.0;
 	if (Away > 12000.0) return;
 
@@ -133,11 +140,13 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
 	S->Last = Pick; S->Started = Now;
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
-	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Round, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume, Tone, 0.f, Far)
-		: UGameplayStatics::SpawnSound2D(Round, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume : EffectVolume), Tone, 0.f, nullptr, false, true);
+	if (Heard) Heard(S->Files[Pick]->GetName(), At, Volume, Tone);
+	if (!GEngine->UseSound()) return;
+	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume, Tone, 0.f, Far)
+		: UGameplayStatics::SpawnSound2D(Place, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume : EffectVolume), Tone, 0.f, nullptr, false, true);
 	if (!C) return;
 	C->bIsUISound = !At; // these keep playing while the game is paused for building
-	if (Delay > 0.f) { C->Stop(); C->bAutoDestroy = true; FTimerHandle T; TWeakObjectPtr<UAudioComponent> W = C; Round->GetWorld()->GetTimerManager().SetTimer(T, [W] { if (W.IsValid()) W->Play(); }, Delay, false); }
+	if (Delay > 0.f) { C->Stop(); C->bAutoDestroy = true; FTimerHandle T; TWeakObjectPtr<UAudioComponent> W = C; Place->GetWorld()->GetTimerManager().SetTimer(T, [W] { if (W.IsValid()) W->Play(); }, Delay, false); }
 	S->Now.Add(C);
 }
 
@@ -152,7 +161,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 	{
 		if (Level <= 0.f) return;
 		S->Files[0]->bLooping = true;
-		C = UGameplayStatics::SpawnSound2D(Round, S->Files[0], FMath::Max(Level, 0.001f), 1.f, 0.f, nullptr, false, false);
+		C = UGameplayStatics::SpawnSound2D(Place, S->Files[0], FMath::Max(Level, 0.001f), 1.f, 0.f, nullptr, false, false);
 		if (!C) return;
 		C->bIsUISound = true;
 	}

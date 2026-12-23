@@ -8,7 +8,6 @@
 class UInstancedStaticMeshComponent;
 class UPuffField;
 class URaceSound;
-enum class ERaceNoise : uint8;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
 struct FBuggyLanding;
@@ -16,7 +15,7 @@ struct FBuggyLanding;
 enum class ERacePhase : uint8 { Count, Race, Done };
 
 /** A line in the list of points on the right. */
-struct FRaceFeed { FString Text; int32 Points = 0; float Age = 0.f; };
+struct FRaceFeed { FString Text; FString Worth; float Age = 0.f; FName Key; int32 Count = 1; };
 
 /** An arrow at the edge of the screen: something is about to happen to you. */
 struct FRaceWarning
@@ -28,7 +27,7 @@ struct FRaceWarning
 	FString Tag;
 };
 
-struct FRaceResultLine { FString Text; int32 Points = 0; };
+struct FRaceResultLine { FString Text; int32 Points = 0; FString Plain; };
 
 /** Balloons, bananas, waves and gulls that are out in the world. */
 struct FRaceThing
@@ -64,6 +63,17 @@ public:
 
 	/** Puts everyone back on the grid and starts the lights. Takes no loading. */
 	void Restart();
+	/** For trying things out: everyone is on the move around this station already. */
+	void StartFrom(float S);
+	void GiveItem(ERaceItem Item);
+	void WipeOutPlayer();
+	/** From the F1 menu, all as shares of normal. */
+	static inline float RivalSpeed = 1.f, RivalFight = 1.f, RivalMistakes = 1.f, CatchUp = 1.f, BoxWait = 1.f;
+	static inline int32 RivalCount = 7;
+	static inline bool bEndlessHealth = false, bDropBridges = true;
+	/** Pays garage points for ramming and dropping things on rivals, up to a limit. */
+	int32 StyleMost() const;
+	bool IsTest() const { return bBot || bBenched; }
 
 	// ---- For the drivers
 	const ARaceTrack* GetTrack() const { return Track; }
@@ -82,7 +92,14 @@ public:
 	// ---- For the screen
 	ERacePhase GetPhase() const { return Phase; }
 	const FRacer* GetPlayer() const { return PlayerId >= 0 ? &Racers[PlayerId] : nullptr; }
+	/** Garage points from stylish hits so far. */
 	int32 GetScore() const { return Score; }
+	float GetPlaceAge() const { return PlaceAge; }
+	float GetHurtAge() const { return HurtAge; }
+	float GetItemAge() const { return UsedAge; }
+	const TArray<int32>& GetFinal() const { return Final; }
+	float GetBest() const { return Best; }
+	bool IsNewBest() const { return bNewBest; }
 	float GetScoreAge() const { return ScoreAge; }
 	const TArray<FRaceFeed>& GetFeed() const { return Feed; }
 	const TArray<FRaceWarning>& GetWarnings() const { return Warnings; }
@@ -127,14 +144,15 @@ private:
 	/** Someone is hurt. Returns false if they were safe. */
 	bool Hit(FRacer& Victim, int32 By, float Damage, const FVector& Push, float SpinSeconds, FName Points, int32& Victims);
 	void WipeOut(FRacer& R, const FVector& Push);
-	void Award(FName Key, const FString& Sub = FString());
-	void Award(const FString& Text, int32 Points);
+	/** A line on the right, and garage points if this kind of hit pays. */
+	void Award(FName Key, const FString& Sub = FString(), const FString& Worth = FString());
+	void Remember();
 	void Landed(FRacer& R, const FBuggyLanding& L);
 	void Splash(const FVector& At, float Size, const FLinearColor& Color, int32 Count = 26);
 	void Bits(const FVector& At, float Size, const FLinearColor& Color, int32 Count, float Up);
-	/** Louder when it happens near the player. */
-	void Noise(ERaceNoise What, const FVector& Where, float Volume = 1.f, float Pitch = 1.f);
-	void Motors();
+	void Noise(FName What, const FVector& Where, float Volume = 1.f, float Pitch = 1.f);
+	/** The bump, squeal or clang that belongs to this rival. How is "light", "hit" or "off". */
+	void Bang(const FRacer& Rival, const TCHAR* How);
 	UStaticMeshComponent* TakeProp(UStaticMesh* Mesh);
 	void Drop(FRaceThing& T);
 	FRacer* ByActor(const AActor* A);
@@ -165,7 +183,10 @@ private:
 
 	ERacePhase Phase = ERacePhase::Count;
 	float Clock = 0.f, ScoreAge = 99.f, CallAge = 99.f, Wipe = 0.f, WrongWay = 0.f, DoneAge = 0.f, FirstFinish = -1.f, GasAge = -1.f, BounceClock = 0.f;
-	int32 PlayerId = -1, Score = 0, GaragePoints = 0, Runs = 0;
+	int32 PlayerId = -1, Score = 0, StyleHits = 0, GaragePoints = 0, Runs = 0;
+	float PlaceAge = 99.f, HurtAge = 99.f, UsedAge = 99.f, Best = 0.f;
+	bool bNewBest = false, bTried = false;
+	TArray<int32> Final;
 	FString Call, CallSub;
 	bool bBot = false, bBenched = false, bFlying = false;
 	FRaceRivalRow BotRow;

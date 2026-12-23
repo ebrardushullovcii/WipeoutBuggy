@@ -1,128 +1,146 @@
 #include "RaceSound.h"
+#include "BuggyPawn.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/AudioComponent.h"
+#include "Engine/Engine.h"
+#include "Kismet/GameplayStatics.h"
+#include "RaceDirector.h"
+#include "RaceRival.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundWave.h"
 
-namespace
-{
-	constexpr float Turn = 2.f * PI;
-	float Tone(float& Phase, float Hz, float Dt) { Phase = FMath::Frac(Phase + Hz * Dt); return FMath::Sin(Phase * Turn); }
-	float Horn(float& Phase, float Hz, float Dt) { Phase = FMath::Frac(Phase + Hz * Dt); return FMath::Tanh(FMath::Sin(Phase * Turn) * 2.2f) * 0.8f; }
-	/** A short tune: one note after the other. */
-	float Tune(TConstArrayView<float> Notes, float Each, float Time) { return Notes[FMath::Clamp((int32)(Time / Each), 0, Notes.Num() - 1)]; }
-}
+// Names for the import, which only takes what is written here:
+// "race_countdown" "music_race" "music_title" "race_item_box" "race_balloon_throw" "race_balloon_burst" "race_banana_drop" "race_banana_slip" "race_wave_roll" "race_wave_hit"
+// "race_gull_call" "race_gull_grab" "race_gull_laugh" "bridge_creak" "bridge_fall" "bridge_crash" "bridge_flat" "race_overtake" "race_overtaken" "race_final" "race_final_loop"
+// "race_finish_win" "race_finish_lose" "race_crowd_loop" "race_crowd_cheer" "race_crowd_ooh" "dart_engine_loop" "float_engine_loop" "tug_engine_loop" "dart_pass" "float_pass" "tug_pass"
+// "ram_dart_light" "ram_dart_hit" "ram_dart_off" "ram_float_light" "ram_float_hit" "ram_float_off" "ram_tug_light" "ram_tug_hit" "ram_tug_off" "car_hit" "car_wrecked" "beach_loop"
+// "ui_hop" "ui_click" "ui_pause" "ui_resume"
 
-bool URaceSound::Init(int32& SampleRate)
-{
-	NumChannels = 1;
-	Rate = SampleRate;
-	return true;
-}
+const TCHAR* URaceSound::Kind(FName Type) { return Type == "Board" ? TEXT("dart") : Type == "Boat" ? TEXT("tug") : TEXT("float"); }
 
-float URaceSound::White()
+void URaceSound::Begin(ARaceDirector* InRace)
 {
-	Seed = Seed * 1664525u + 1013904223u;
-	return (int32)Seed / 2147483648.f;
-}
-
-void URaceSound::Play(ERaceNoise Noise, float Volume, float Pitch)
-{
-	if (Volume < 0.02f) return;
-	FScopeLock Lock(&Guard);
-	if (Waiting.Num() > 24) return;
-	FVoice& V = Waiting.AddDefaulted_GetRef();
-	V.Noise = Noise; V.Volume = FMath::Min(Volume, 1.2f); V.Pitch = Pitch;
-}
-
-float URaceSound::Sample(FVoice& V, float Dt, bool& bDone)
-{
-	const float T = V.Time;
-	const float P = V.Pitch;
-	V.Time += Dt;
-	const auto Until = [&](float End) { bDone = T > End; };
-	const auto Fade = [T](float K) { return FMath::Exp(-T * K); };
-	switch (V.Noise)
+	Race = InRace;
+	Open(InRace, true);
+	Near = NewObject<USoundAttenuation>(this);
+	Near->Attenuation.AttenuationShapeExtents = FVector(500.f);
+	Near->Attenuation.FalloffDistance = 4500.f;
+	Near->Attenuation.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound;
+	for (const FRacer& X : Race->GetRacers())
 	{
-	case ERaceNoise::Beep: Until(0.35f); return Horn(V.Phase, 392.f * P, Dt) * FMath::Min(T * 80.f, 1.f) * FMath::Clamp((0.3f - T) * 12.f, 0.f, 1.f) * 0.30f;
-	case ERaceNoise::Go: Until(0.95f); return (Horn(V.Phase, 784.f, Dt) + Horn(V.Phase2, 587.f, Dt) * 0.6f) * FMath::Min(T * 80.f, 1.f) * FMath::Clamp((0.9f - T) * 3.f, 0.f, 1.f) * 0.22f;
-	case ERaceNoise::Pickup: Until(0.45f); { static const float N[] = { 659, 880, 1109, 1319 }; return (Tone(V.Phase, Tune(N, 0.06f, T) * P, Dt) + 0.3f * Tone(V.Phase2, Tune(N, 0.06f, T) * 2.f, Dt)) * Fade(6.f) * 0.22f; }
-	case ERaceNoise::Throw: Until(0.4f); V.Low += (White() - V.Low) * (0.05f + 0.25f * T); return V.Low * FMath::Sin(FMath::Min(T / 0.38f, 1.f) * PI) * 0.8f;
-	case ERaceNoise::Splash:
-	{
-		Until(0.9f);
-		V.Low += (White() - V.Low) * (0.35f * Fade(3.f) + 0.03f); V.Low2 += (V.Low - V.Low2) * 0.5f;
-		return (V.Low2 * Fade(4.f) * 0.95f + Tone(V.Phase, (190.f - 130.f * FMath::Min(T * 5.f, 1.f)) * P, Dt) * Fade(14.f) * 0.5f);
-	}
-	case ERaceNoise::Bonk: Until(0.4f); V.Low += (White() - V.Low) * 0.2f; return (Tone(V.Phase, (150.f + 160.f * Fade(30.f)) * P, Dt) * Fade(13.f) + V.Low * Fade(40.f)) * 0.55f;
-	case ERaceNoise::Slip: Until(0.9f); return Tone(V.Phase, (500.f + 900.f * T + 90.f * FMath::Sin(T * 60.f)) * P, Dt) * FMath::Sin(FMath::Min(T / 0.85f, 1.f) * PI) * 0.16f;
-	case ERaceNoise::Creak: Until(0.45f); V.Low += (White() - V.Low) * 0.4f; return FMath::Tanh((Tone(V.Phase, 70.f + 40.f * FMath::Sin(T * 40.f), Dt) + V.Low * 0.4f) * 3.f) * Fade(4.f) * 0.3f;
-	case ERaceNoise::Crash:
-	{
-		Until(1.6f);
-		V.Low += (White() - V.Low) * (0.25f * Fade(5.f) + 0.02f);
-		const float Planks = FMath::Frac(T * 17.f + FMath::Sin(T * 9.f)) < 0.25f ? White() * 0.35f * Fade(3.5f) : 0.f;
-		return FMath::Tanh((V.Low * 2.2f * Fade(2.6f) + Tone(V.Phase, 62.f * (0.5f + 0.5f * Fade(4.f)), Dt) * Fade(4.f) + Planks) * 1.4f) * 0.75f;
-	}
-	case ERaceNoise::Squawk:
-	{
-		Until(0.75f);
-		const float K = FMath::Frac(T / 0.25f);
-		return FMath::Tanh((Tone(V.Phase, (1250.f - 520.f * K) * P, Dt) + 0.5f * Tone(V.Phase2, (2500.f - 1040.f * K) * P, Dt)) * 2.5f) * FMath::Sin(FMath::Min(K * 1.2f, 1.f) * PI) * 0.15f;
-	}
-	case ERaceNoise::Points: Until(0.22f); return Tone(V.Phase, 988.f * P, Dt) * Fade(16.f) * 0.16f;
-	case ERaceNoise::Whoosh: Until(0.6f); V.Low += (White() - V.Low) * 0.09f; return V.Low * FMath::Sin(FMath::Min(T / 0.6f, 1.f) * PI) * 1.1f;
-	case ERaceNoise::Scream: // a cartoon "waaah" falling away
-		Until(1.1f);
-		return FMath::Tanh((Tone(V.Phase, (720.f - 330.f * T + 28.f * FMath::Sin(T * 48.f)) * P, Dt) + 0.45f * Tone(V.Phase2, (1440.f - 660.f * T) * P, Dt)) * 1.8f) * FMath::Min(T * 25.f, 1.f) * FMath::Clamp((1.05f - T) * 1.6f, 0.f, 1.f) * 0.13f;
-	case ERaceNoise::Win:
-	{
-		Until(1.9f);
-		static const float N[] = { 523, 659, 784, 1047, 784, 1047, 1319, 1319, 1319 };
-		return (Horn(V.Phase, Tune(N, 0.13f, T), Dt) + 0.5f * Horn(V.Phase2, Tune(N, 0.13f, T) * 0.75f, Dt)) * FMath::Clamp((1.85f - T) * 2.f, 0.f, 1.f) * 0.2f;
-	}
-	case ERaceNoise::Lose:
-	{
-		Until(1.7f);
-		static const float N[] = { 392, 370, 349, 330, 330 };
-		return Horn(V.Phase, Tune(N, 0.32f, T) * (1.f + 0.012f * FMath::Sin(T * 34.f)), Dt) * FMath::Clamp((1.65f - T) * 2.f, 0.f, 1.f) * 0.2f;
-	}
-	default: bDone = true; return 0.f;
+		Passed.Add(-10.f);
+		Motor.AddDefaulted();
+		Motors.Add(nullptr);
+		if (!X.Rival) continue;
+		const FString Name = FString(Kind(X.Type.Name)) + TEXT("_engine_loop");
+		FSound* S = Find(*Name);
+		if (!S) continue;
+		Motor.Last().File = Name;
+		if (!GEngine || !GEngine->UseSound()) continue;
+		S->Files[0]->bLooping = true;
+		Motors.Last() = UGameplayStatics::SpawnSoundAttached(S->Files[0], X.Rival->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 0.01f, 1.f, FMath::FRandRange(0.f, 3.5f), Near);
 	}
 }
 
-int32 URaceSound::OnGenerateAudio(float* Out, int32 Num)
+void URaceSound::Hush(FName Name, float Seconds)
 {
+	if (FSound* S = Find(Name)) for (const TWeakObjectPtr<UAudioComponent>& C : S->Now) if (C.IsValid() && C->IsPlaying()) C->FadeOut(Seconds, 0.f);
+}
+
+void URaceSound::Rewind()
+{
+	for (const FName N : { FName("race_countdown"), FName("race_final"), FName("race_finish_win"), FName("race_finish_lose") }) Hush(N, 0.1f);
+	for (const FName N : { FName("music_race"), FName("race_final_loop"), FName("music_title") }) { Loop(N, 0.f, 1.f, 100.f); }
+	Final = DoneFor = -1.f; FinalPitch = 1.f;
+	LastPlace = 8;
+	bCounted = bMusic = false;
+}
+
+void URaceSound::Loop2(FName Name, float Want, float Pitch, float Dt, float Rate)
+{
+	Loop(Name, Want, Dt, Rate);
+	LoopPitch.Add(Name, Pitch);
+	if (const TObjectPtr<UAudioComponent>* C = Loops.Find(Name)) if (*C) (*C)->SetPitchMultiplier(Pitch);
+}
+
+void URaceSound::Finish(bool bWon)
+{
+	DoneFor = 0.f;
+	Hush("race_final", 0.06f);
+	Say(bWon ? "race_finish_win" : "race_finish_lose");
+	const FVector End = Race->GetTrack()->At(Race->GetTrack()->Length);
+	Say("race_crowd_cheer", &End, bWon ? 1.f : 0.6f);
+}
+
+void URaceSound::FollowRace(float Dt)
+{
+	if (!Race || !Race->GetTrack() || All.IsEmpty()) return;
+	const float Clock = Race->GetClock();
+	const ERacePhase Phase = Race->GetPhase();
+	const FRacer* Me = Race->GetPlayer();
+
+	// ---- The start. The music comes in on the same beat as GO, three seconds into the countdown.
+	if (Phase == ERacePhase::Count && !bCounted && Clock >= -3.f) { bCounted = true; Say("race_countdown"); }
+	if (Phase == ERacePhase::Race && !bMusic)
 	{
-		FScopeLock Lock(&Guard);
-		for (const FVoice& V : Waiting) { if (Voices.Num() > 15) Voices.RemoveAt(0); Voices.Add(V); }
-		Waiting.Reset();
+		bMusic = true;
+		if (Clock < 1.f) { const FVector Gate = Race->GetTrack()->At(0.f); Say("race_crowd_cheer", &Gate); }
 	}
-	const float Dt = 1.f / Rate;
-	const float Ease = 1.f - FMath::Exp(-9.f * Dt);
-	float Vol[3], Rev[3];
-	int32 Kind[3];
-	for (int32 m = 0; m < 3; ++m) { Vol[m] = Motors[m].Volume.load(); Rev[m] = Motors[m].Rev.load(); Kind[m] = Motors[m].Kind.load(); }
-	for (int32 i = 0; i < Num; ++i)
+
+	// ---- The last 300 metres
+	if (Phase == ERacePhase::Race && Me && !Me->bFinished)
 	{
-		float Mix = 0.f;
-		for (int32 v = Voices.Num() - 1; v >= 0; --v)
-		{
-			bool bDone = false;
-			Mix += Sample(Voices[v], Dt, bDone) * Voices[v].Volume;
-			if (bDone) Voices.RemoveAtSwap(v, EAllowShrinking::No);
-		}
-		for (int32 m = 0; m < 3; ++m)
-		{
-			MotorVolume[m] += (Vol[m] - MotorVolume[m]) * Ease;
-			MotorRev[m] += (Rev[m] - MotorRev[m]) * Ease;
-			if (MotorVolume[m] < 0.004f) continue;
-			// Boards hiss and whine, flamingos putter, boats grumble.
-			const float Hz = Kind[m] == 0 ? 150.f + 260.f * MotorRev[m] : Kind[m] == 1 ? 62.f + 110.f * MotorRev[m] : 30.f + 52.f * MotorRev[m];
-			MotorPhase[m] = FMath::Frac(MotorPhase[m] + Hz * Dt * 0.5f);
-			const float A = MotorPhase[m] * Turn;
-			const float N = White();
-			MotorLow[m] += (N - MotorLow[m]) * (Kind[m] == 0 ? 0.30f : 0.08f);
-			float S = Kind[m] == 0 ? MotorLow[m] * 0.8f + FMath::Sin(A * 4.f) * 0.10f : Kind[m] == 1 ? FMath::Tanh((FMath::Sin(A * 2.f) + FMath::Sin(A) * 0.7f) * 2.f) * 0.35f + MotorLow[m] * 0.2f : FMath::Tanh((FMath::Sin(A * 2.f) + 0.8f * FMath::Sin(A) + 0.5f * FMath::Sin(A * 3.f)) * 2.4f) * 0.42f;
-			Mix += S * MotorVolume[m] * 0.16f;
-		}
-		Out[i] = FMath::Tanh(Mix);
+		const float Left = Race->GetTrack()->Length - Me->Spot.S;
+		const float Bar = 4.f / 3.f;
+		if (Final < 0.f && Left < 300.f && Left > 30.f && FMath::Fmod(Clock, Bar) < Dt * 1.5f) { Final = 0.f; Say("race_final"); }
 	}
-	return Num;
+	if (Final >= 0.f && Phase == ERacePhase::Race) { Final += Dt; FinalPitch = FMath::Min(FinalPitch + Dt * 0.015f, 1.03f); }
+	if (DoneFor >= 0.f) DoneFor += Dt;
+	const bool bRace = Phase == ERacePhase::Race && bMusic;
+	Loop2("music_race", bRace ? 1.f : 0.f, FinalPitch, Dt, bRace ? 100.f : 6.f);
+	Loop2("race_final_loop", bRace && Final > 2.667f ? 1.f : 0.f, FinalPitch, Dt, 100.f);
+	Loop2("music_title", DoneFor > 4.f ? 0.8f : 0.f, 1.f, Dt, 1.f);
+	Loop2("beach_loop", 0.7f, 1.f, Dt, 1.f);
+	if (!Me) return;
+
+	// ---- The crowds at the start and the finish
+	const float ToGate = FVector::Dist(Me->Pos, Race->GetTrack()->At(0.f)) * 0.01f, ToEnd = FVector::Dist(Me->Pos, Race->GetTrack()->At(Race->GetTrack()->Length)) * 0.01f;
+	Loop2("race_crowd_loop", FMath::Square(FMath::Clamp((90.f - FMath::Min(ToGate, ToEnd)) / 65.f, 0.f, 1.f)), 1.f, Dt, 1.5f);
+
+	// ---- Places won and lost
+	if (bRace && Clock > 3.f && Me->Fall <= 0.f && Me->Place != LastPlace)
+	{
+		Say(Me->Place < LastPlace ? "race_overtake" : "race_overtaken", nullptr, Me->Place == 1 ? 1.2f : 1.f);
+	}
+	LastPlace = Me->Place;
+
+	// ---- Seven motors, louder when they come from behind, and a rush of air when somebody passes fast
+	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(Race, 0);
+	const FVector Eye = Cam ? Cam->GetCameraLocation() : Me->Pos;
+	const FRotationMatrix View(Cam ? Cam->GetCameraRotation() : FRotator::ZeroRotator);
+	for (const FRacer& X : Race->GetRacers())
+	{
+		if (!X.Rival || !Motor.IsValidIndex(X.Id)) continue;
+		FTone& T = Motor[X.Id];
+		const FVector To = X.Pos - Eye;
+		const float Far = To.Size() * 0.01f, Speed = X.Vel.Size() * 0.01f;
+		const bool bBehind = (To | View.GetUnitAxis(EAxis::X)) < 0.f;
+		const float Rev = Phase == ERacePhase::Count ? 0.78f + 0.09f * FMath::Max(FMath::Sin(Clock * 4.f + X.Id * 1.7f), 0.f) : FMath::GetMappedRangeValueClamped(FVector2f(0, 20), FVector2f(0.75f, 1.f), Speed) + (X.State().bBoosting ? 0.2f : 0.f);
+		T.Pitch = FMath::FInterpTo(T.Pitch, Rev * (0.91f + 0.03f * X.Id), Dt, 6.f);
+		const float Loud = X.Down > 0.f || X.Fall > 0.f ? 0.f : (bBehind ? 1.55f : 1.f) * EffectVolume;
+		T.Volume = Loud * FMath::Square(FMath::Clamp(1.f - (Far - 5.f) / 45.f, 0.f, 1.f));
+		T.Pan = To.GetSafeNormal() | View.GetUnitAxis(EAxis::Y);
+		if (UAudioComponent* C = Motors[X.Id]) { C->SetVolumeMultiplier(FMath::Max(Loud, 0.001f)); C->SetPitchMultiplier(T.Pitch); }
+
+		if (!bRace || X.Fall > 0.f || Me->Fall > 0.f) continue;
+		const float Ds = X.Spot.S - Me->Spot.S, Dv = ((X.Vel | X.Spot.Dir) - (Me->Vel | Me->Spot.Dir)) * 0.01f;
+		const float Meet = FMath::Abs(Dv) > 4.f ? -Ds / Dv : -1.f;
+		if (Meet > 0.f && Meet < 0.75f && Clock - Passed[X.Id] > 2.5f && FMath::Abs(X.Spot.U - Me->Spot.U) < 12.f) { Passed[X.Id] = Clock; Say(*(FString(Kind(X.Type.Name)) + TEXT("_pass")), &X.Pos); }
+	}
+}
+
+void URaceSound::Tones(TArray<FTone>& Out) const
+{
+	for (const TPair<FName, float>& L : LoopLevel) if (L.Value > 0.001f) Out.Add({ L.Key.ToString(), L.Value, LoopPitch.FindRef(L.Key), 0.f });
+	for (int32 i = 0; i < Motor.Num(); ++i) if (Motor[i].Volume > 0.004f) { FTone T = Motor[i]; T.File += FString::Printf(TEXT("#%d"), i); Out.Add(T); }
 }

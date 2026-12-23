@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "DriveGameMode.h"
-#include "GameFramework/HUD.h"
 #include "RaceGameMode.generated.h"
 
 class ARaceDirector;
@@ -14,7 +13,7 @@ class ARaceGameMode : public ADriveGameMode
 	GENERATED_BODY()
 
 public:
-	ARaceGameMode();
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& Error) override;
 	virtual void StartPlay() override;
 	ARaceDirector* GetDirector() const { return Director; }
 
