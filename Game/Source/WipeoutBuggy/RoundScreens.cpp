@@ -214,7 +214,7 @@ bool SRoundScreens::Project(const FVector& World, FVector2f& Out) const
 int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
 	SRoundScreens* Me = const_cast<SRoundScreens*>(this);
-	if (!Round || !Round->Car() || Round->bQuiet || Owner->Menu() && Owner->Menu()->IsOpen()) return Layer;
+	if (!Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;
 	Lens = MakeLens();
 	ON_SCOPE_EXIT { Lens.Reset(); };
 	FPainter P(Out, Geo, Layer, Owner->UsingGamepad());

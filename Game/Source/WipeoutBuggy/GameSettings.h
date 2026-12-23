@@ -68,7 +68,7 @@ public:
 	FKey KeyOf(EAct A, bool bPad) const { return Keys[(int32)A][bPad ? 1 : 0]; }
 	/** Which action has it already. Count when nobody does. */
 	EAct Holder(const FKey& K, bool bPad) const;
-	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || bPad && (A == EAct::Left || A == EAct::Right); }
+	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || (bPad && (A == EAct::Left || A == EAct::Right)); }
 	/** Whether an action does anything in a race. Building, waves, tricks and throwing only exist in a round, so those may share a button with the race. */
 	static bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Count; }
 	/** Buttons the race has for itself. The one list for the main menu, the race's own settings and the race. */
