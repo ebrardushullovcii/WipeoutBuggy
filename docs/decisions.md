@@ -67,7 +67,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New, for now:** you can build at most as many lifeguard towers as the map has entrances for enemies, so four on a map with four. More playing will show whether that's balanced.
 - The fan's lift: surfers get a short break before they're thrown up again.
 - Two finished towers side by side can merge. There are 12 merged towers, mostly for endless.
-- **New: you drop items from the car.** You bring two kinds to each map, next to your four towers. Each has its own button and works where the car is, within 3 seconds. The plan is being written, so don't build them before it's there.
+- **New: you throw items from the car,** like with a catapult. You see where they'll land, and each item has its own reach. You bring two kinds to each map, next to your four towers, and each has its own button. The plan is being written, so don't build them before it's there.
 - **New: Big Phony is the taunt tower. He throws Nana's Handbag** into the thickest crowd near him, and surfers stop to fight over it. The bag is no longer an item of its own. His plan is being written, so don't change how he draws surfers in before it's there.
 
 ### Driving and cars · 23 December 2026

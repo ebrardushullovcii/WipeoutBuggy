@@ -221,7 +221,7 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 
 ### Items
 
-You bring two kinds to every map, next to your four towers, and **drop them from the car.** Each has its own button and works right where you are, within 3 seconds. So you're the one who brings help to where the towers are weak.
+You bring two kinds to every map, next to your four towers, and **throw them from the car,** like with a catapult. Each has its own button and its own reach, and you see where it will land. So you're the one who brings help to where the towers are weak.
 
 **The plan is being written, so please don't build them yet.** The first idea:
 
