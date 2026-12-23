@@ -49,7 +49,7 @@ Metres, Z up, facing −Y, 30 fps. Origins are on the ground, under the belly. G
 
 ## For the game code
 
-- **Size.** At scale 1 the ring's outer edge is the 8 m hit radius, and her flippers span 16.1 m, so she fills it. Scale whale, ring, shadow, puddle and splash together by `radius / 8`. At 11.5 m that is 1.4375. Leave the squashed surfers at 1.
+- **Size.** At scale 1 the ring's outer edge is the 8 m hit radius, and her flippers span 16.1 m, so she fills it. Ring and splash scale by `radius / 8`. She, her shadow and her puddle scale by that times `Size` in `weapon_levels.csv`, so she's 6 m wide at level 1 and 12.8 m at level 5. [Why she's smaller than planned](../../docs/weapon-strength.md). Leave the squashed surfers at 1.
 - **Ring.** Turn it slowly. Its words and arrows repeat four times, so one always reads the right way up.
 - **Shadow.** Scale it from 0.2 to 1 during the fall. Its nose points to −Y, like hers.
 - **Hills.** Ring, shadow and puddle are even round grids. Drop each vertex onto the ground plus about 6 cm, or use the PNGs as decals (17.28 m across at scale 1).

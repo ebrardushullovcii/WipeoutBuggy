@@ -68,7 +68,9 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **Enemy health** = `Health` × the wave's `HealthMultiplier` × the difficulty. Bosses use `BossHealth` instead of `EnemyHealth`. Damage works the same way.
 
-**Weapon size.** `Size` in `weapon_levels` is how big a weapon looks: 1 is the full size from the pictures. Every weapon starts small and grows with each level. It says nothing about how far it hits, that is `Radius` and `Reach`. Super weapons start at their `Size` and grow with every wave after the merge.
+**Weapon size.** `Size` in `weapon_levels` is how big a weapon looks: 1 is the full size from the pictures. Every weapon starts small and grows with each level. It says nothing about how far it hits, that is `Radius` and `Reach`. Whales, tornadoes, drains and a few more are drawn as big as they hit, times `Size`. With Bigger area these pictures only grow by the square root of what the hit grows, so they don't cover the road. Super weapons start at their `Size` and grow with every wave after the merge.
+
+**The whale has two circles.** Whoever is within `WhaleBelly` of her `Radius` lies under her and takes all the `Damage`. Around it, out to `Radius`, the splash throws people and does `WhaleEdgeDamage` of it. Only the first whale of a shot is big. Every other one, from level 5 or More at once, is a calf with `WhaleCalfSize` and `WhaleCalfDamage`. These four are in `rules.csv`. Why: [weapon-strength.md](../docs/weapon-strength.md)
 
 **Tougher surfers you can recognize.** Enemies with `HealthGrows` `False` ignore the wave's `HealthMultiplier`. Only the difficulty and endless mode make them tougher. That's how basic surfers come in three steps, and a wave gets harder by mixing in more of the tough ones:
 

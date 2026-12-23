@@ -1,0 +1,84 @@
+# The whale, and weapons that are too much
+
+Suggestion by agents after the owner played on 23 December 2026: the whale was insanely big, took everybody out in one hit and did it too often. Only the new whale and the limit for balls are built. **Nothing here has been tried in the game yet,** the numbers come from the simulation.
+
+![Level 5 with Bigger area and More at once, before and after](weapon-strength/level-5-both-effects.jpg)
+
+## Why the whale was too much
+
+Three things multiplied:
+
+1. **She was drawn as big as her hit,** and Bigger area made both grow. At level 5 with Bigger area 3 she was 38 m from flipper to flipper. That covered the whole view, as in the picture.
+2. **More at once added whales of full size.** With level 3 of it, five came down in one shot.
+3. **The whole ring did full damage,** also 11 m away from her.
+
+She was always like that. The version the owner played already had smaller whales at low levels, and nothing about her had changed since.
+
+| Level | Width before | Width now | Ring before | Ring now | Damage before | Damage now | Every, before | Now |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 8.1 m | 6.0 m | 16 m | 10 m | 29 | 28 | 10 s | 10 s |
+| 2 | 10.6 m | 7.2 m | 17 m | 11 m | 55 | 50 | 9.5 s | 9.5 s |
+| 3 | 14.3 m | 8.5 m | 19 m | 12 m | 125 | 150 | 9 s | 9 s |
+| 4 | 18.6 m | 10.5 m | 21 m | 13.6 m | 140 | 190 | 8 s | 8.5 s |
+| 5 | 23.1 m | 12.8 m | 23 m | 15 m | 140 | 250 | 7.5 s | 8 s |
+| 5, with Bigger area 3 | 38 m | 16.5 m | 38 m | 24.8 m | | | | |
+
+## What's different now
+
+- **Under her belly it's still a whale.** Whoever is within 60% of the ring takes all the damage, and that got higher from level 3 on. So she's the weapon against big ones, not against everybody.
+- **The edge only splashes.** It throws people and does 30% of the damage.
+- **Only the first whale is big.** Every other one is her calf: 60% of the size, half the damage, a higher voice and a smaller shake.
+- **Bigger area shows less than it hits.** The picture grows by the square root. The same goes for tornadoes, drains, saucers, boards and six merged weapons.
+
+In the simulation, on medium with surfers off the roads:
+
+| | Beaten per shot | Fresh surfers beaten in one hit | Damage in three waves |
+|---|---|---|---|
+| Level 1 | 2.1 → 1.0 | 55 → 30% | 17,000 → 10,000 |
+| Level 3 | 2.7 → 1.9 | 80 → 68% | 58,000 → 41,000 |
+| Level 5 | 3.3 → 2.4 | 48 → 34% | 120,000 → 85,000 |
+| Level 1 with both effects | 6.2 → 2.3 | 62 → 35% | 73,000 → 25,000 |
+| Level 5 with both effects | 7.1 → 4.3 | 55 → 41% | 268,000 → 172,000 |
+
+**To compare in the game:** F1, page **Weapon strength,** line **Whale drop.** It switches between the new whale and the one from 23 December right away.
+
+## The other weapons
+
+Measured in 3,000 simulated rounds with random weapons on hard, before and with the suggestions below, and on their own in the middle of a crowd. In the ranking, crab crew (+11 points of winning) and lightning link (−13) are clearly out of line, and coconut mortar (−5 and −9) is weak. Everything else is within 7 points of the average. With all changes together an average player wins 63 of 100 rounds on medium, the same as before (150 rounds each, with the new waves).
+
+The whale didn't lose her worth: +2 before and +6 now, which is the same within luck. She's better against big ones and worse against crowds.
+
+**Too big**
+
+| Weapon | What's wrong | Suggestion |
+|---|---|---|
+| Beach ball | Bigger area and an old ball together made it 23 m wide | **Built:** no ball gets wider than 11 m. The line is on the F1 page Weapon habits |
+| Meteor landing | Six blasts of 30 m with both effects, up to 28 people in one landing | Radius 5, 5.4, 5.8, 6.4 and 7 m instead of 6 to 9 |
+| Alien abduction | With Bigger area the ship is 23 m wide and 26 m high | **Built:** 18 m wide, because the picture grows less. The hit stays |
+| Walkies, the evolved tornado | With Bigger area 21 m high, right beside the car | **Built:** 17 m |
+| Walkabout, the evolved drain | With Bigger area the pool is 21 m wide and he's 11 m tall | Leave it for now. It's a final form, and he walks away from the car |
+
+**Too strong**
+
+| Weapon | What's wrong | Suggestion |
+|---|---|---|
+| Seagull swarm | Most damage of all at level 5, never misses and hits from 31 m away | At level 5: damage 65 instead of 75, six gulls instead of seven, every 1.0 s instead of 0.9 |
+| UFO | Number three, and lifts whole groups | At level 4 and 5 every 2.8 s instead of 2.7 and 2.5. At level 5 radius 3.2 m instead of 3.6 |
+| Crab crew | Wins the most rounds of all, +11 and +12 points in two runs. The crabs always hold somebody, from three at level 1 to nine at level 5 | Damage 54, 56 and 62 instead of 65, 65 and 75 from level 3 on |
+| Storm grid | In an endless crowd 38 times the damage of its two weapons, the others 2 to 13 times. In whole rounds it isn't out of line | Leave it. Watch it in endless |
+
+**Too weak**
+
+| Weapon | What's wrong | Suggestion |
+|---|---|---|
+| Shark pack | Its damage hardly grows after level 2, so at level 5 it did a third of what others do | Damage 16, 19 and 22 instead of 13 from level 3 on |
+| Lightning link, coconut mortar, fire trail | Near the bottom of the ranking | Look at them when the towers' numbers are done, because lightning link needs towers |
+
+The other weapons, evolutions and merges aren't out of line. No evolution is wider than 13 m at level 5 without Bigger area. Merged weapons beat 41 to 93% of fresh surfers in one hit, but they come late and should.
+
+## What this doesn't tell
+
+- The simulation knows neither how crowded the screen feels nor how funny the calf is. That needs a round in the game.
+- It guesses how well people aim, and each weapon was measured in only 4 to 12 rounds. Differences under a quarter mean little.
+- `sim/` learns the belly and the calves with the balance changes. Until then it thinks that the whole ring does full damage.
+- Sizes of evolutions come from their models and the code, not from the game.

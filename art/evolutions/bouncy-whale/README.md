@@ -56,12 +56,12 @@ The `.blend` holds the lighter meshes as `<piece>_LOD1` and `_LOD2`, on the same
 
 ## In the game
 
-- **Size.** Scale her evenly by `Radius` ÷ 8, like the old whale. Level 5 is 1.4375. Leave the surfers at 1.
+- **Size.** Scale her evenly by `Radius` ÷ 8 × `Size`, like the whale drop. Level 5 is 0.8. Leave the surfers at 1.
 - **Surfers bounce off.** Whoever walks into her flies away in an arc with `Surfer_Boing`, for about a second, and gets up as usual. Play `Bouncy_Boing` for the first one, then at most twice a second.
-- **The car jumps.** The top of her belly is 4.8 m up at scale 1, so 6.9 m at level 5. Her flippers lie on the ground like ramps, and from there to the belly it goes up at about 40 degrees on average. The mesh is too bumpy to drive on. Use a simple smooth shape instead: a ramp over each flipper and a flat dome on top. On the dome, throw the car straight up, keep its speed, and play `Bouncy_Boing`. Frame 5 is the deepest point, frame 10 the push. This is also a real jump for `MeteorLanding` and `AirTime`.
+- **The car jumps.** The top of her belly is 4.8 m up at scale 1, so 3.8 m at level 5. Her flippers lie on the ground like ramps, and from there to the belly it goes up at about 40 degrees on average. The mesh is too bumpy to drive on. Use a simple smooth shape instead: a ramp over each flipper and a flat dome on top. On the dome, throw the car straight up, keep its speed, and play `Bouncy_Boing`. Frame 5 is the deepest point, frame 10 the push. This is also a real jump for `MeteorLanding` and `AirTime`.
 - **Head and bubble** are no ramp. The bubble hangs in front of her nose and may burst when the car drives through: scale the bones `bubble` and `bubble_top` to 0.001 until the loop starts again.
 - **Direction.** Point her nose at the player, so the mask shows. Then her flippers are left and right.
-- **How many at once.** Level 5 drops two every 7.5 seconds, and each one now stays for 13 seconds. That makes up to four. My suggestion: only one of the two takes a nap, the other does her usual drop. Use the full mesh for the closest one and LOD1 for the others. This isn't measured in Unreal.
+- **How many at once.** Level 5 drops her and a calf every 8 seconds, and whoever naps stays for 13 seconds. Only she takes a nap, the calf does her usual drop. Use the full mesh for the closest one and LOD1 for the others. This isn't measured in Unreal.
 - **Naps on a road** may block it for the car. Everyone else bounces off, so no surfer gets stuck behind her.
 
 ## Materials

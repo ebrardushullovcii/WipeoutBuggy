@@ -73,6 +73,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 |---|---|
 | [data/README.md](../data/README.md) | What every table and column means. Read it before you change a CSV |
 | [balance.md](balance.md) | Why the numbers are what they are, and how to run the simulation in `sim` |
+| [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
 
 ## Art and sound
 
