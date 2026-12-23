@@ -16,7 +16,10 @@
 #include "Misc/Parse.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "Items.h"
+#include "Misc/App.h"
 #include "TunePanel.h"
+#include "Widgets/SViewport.h"
 #include "Widgets/SWeakWidget.h"
 #include "Engine/GameInstance.h"
 #include "TunePanel.h"
@@ -102,6 +105,18 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		const bool bEsc = Args.Key == EKeys::Escape, bMenuKey = Args.Key == EKeys::Gamepad_Special_Right;
 		if (bDown && (bEsc || bMenuKey) && !Round->IsOver() && !(bEsc && Round->IsBuilding() && Panel && Panel->HasSomethingOpen())) { Menus->PauseGame(); return true; }
 	}
+	if (Round && Panel && Round->Items() && !Panel->IsModal() && !Round->IsOver() && (bDown || Args.Event == IE_Released))
+	{
+		// The mouse buttons always throw. The settings only know keys.
+		const FKey& K = Args.Key;
+		const auto Is = [&](EAct A) { return K == Set.KeyOf(A, false) || K == Set.KeyOf(A, true); };
+		const int32 Slot = K == EKeys::LeftMouseButton || Is(EAct::Item1) ? 0 : K == EKeys::RightMouseButton || Is(EAct::Item2) ? 1 : INDEX_NONE;
+		if (Slot != INDEX_NONE)
+		{
+			if (bDown) Round->Items()->Press(Slot, K); else Round->Items()->Release(Slot, K);
+			return true;
+		}
+	}
 	if (bDown && Round && Panel)
 	{
 		const FKey& K = Args.Key;
@@ -148,6 +163,7 @@ void ARoundController::PlayerTick(float Dt)
 	Super::PlayerTick(Dt);
 	if (!Round || !Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
+	AimItem(Real, !Panel->IsModal() && !(Menus && Menus->IsOpen()));
 	const bool bBuild = Round->IsBuilding(), bStop = bBuild || Round->IsPaused();
 	if (bBuild && !bWasBuilding) Panel->Opened();
 	bWasBuilding = bBuild;
@@ -208,6 +224,36 @@ void ARoundController::PlayerTick(float Dt)
 	}
 	else { StepWait = 0.f; bDrag = false; }
 	MoveView(Real);
+}
+
+void ARoundController::AimItem(float Dt, bool bMayAim)
+{
+	AItemThrower* T = Round->Items();
+	if (!T) return;
+	if (!bMayAim) T->Cancel();
+	FVector2f Nudge = FVector2f::ZeroVector;
+	if (T->IsAiming())
+	{
+		const FVector2f Pad(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY));
+		if (Pad.Size() > .2f) Nudge += Pad * AItemThrower::StickSpeed * 100.f * Dt;
+	}
+	// Tests run beside somebody who works on this computer, so those leave the mouse alone.
+	FSlateApplication& App = FSlateApplication::Get();
+	const TSharedPtr<SViewport> View = GetWorld()->GetGameViewport() ? GetWorld()->GetGameViewport()->GetGameViewportWidget() : nullptr;
+	const bool bMouse = T->IsAiming() && !T->HeldByPad() && !FApp::IsUnattended() && View && App.IsActive();
+	if (bMouse)
+	{
+		const FGeometry& G = View->GetCachedGeometry();
+		const FVector2D Middle = FVector2D(G.LocalToAbsolute(G.GetLocalSize() * .5f)).RoundToVector();
+		if (bMouseHeld) { const FVector2D By = App.GetCursorPos() - Middle; Nudge += FVector2f(By.X, -By.Y) * 1.5f * AItemThrower::MouseScale; }
+		else MouseWas = App.GetCursorPos();
+		App.SetCursorPos(Middle);
+	}
+	else if (bMouseHeld && App.IsActive()) App.SetCursorPos(MouseWas);
+	bMouseHeld = bMouse;
+	if (AItemThrower::bFlipped) Nudge.Y = -Nudge.Y;
+	T->Aim(Nudge, Dt);
+	if (const float Want = T->IsAiming() ? AItemThrower::AimTime : 1.f; Want != SeenAim) { SeenAim = Want; UGameplayStatics::SetGlobalTimeDilation(this, FGameSettings::Live.Speed * UTunePanel::TimeScale * Want); }
 }
 
 void ARoundController::MoveView(float Dt)

@@ -38,3 +38,7 @@ EndlessBossEvery,5,waves,Same as the number of steps in endless_waves
 EndlessBothBossesFrom,10,waves,From this endless wave on the boss waves bring the halfway boss as well
 MergeXp,1500,XP,Price to merge two finished neighbours in endless mode
 StarsForRace,1,stars,Stars you need on a map before the race to the next one opens. The same for every map. With 1 any win is enough
+ItemTapSeconds,0.2,seconds,Letting go of an item's button sooner than this drops it right behind the car
+ItemFlightSeconds,0.7,seconds,Time in the air of a thrown item before the distance is added
+ItemFlightSpeed,50,m/s,Every metre of a throw adds one over this in seconds
+ItemAimAngle,35,degrees,The ring looks for a crowd up to this far to either side of where the camera looks

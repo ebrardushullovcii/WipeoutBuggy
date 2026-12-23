@@ -9,6 +9,7 @@
 #include "EngineUtils.h"
 #include "FxField.h"
 #include "Kismet/GameplayStatics.h"
+#include "Items.h"
 #include "LootField.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -65,6 +66,8 @@ void ARoundGame::BeginPlay()
 	Surfers->Setup(this, &Roads);
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
 	Weapons->Setup(this);
+	Thrower = GetWorld()->SpawnActor<AItemThrower>();
+	Thrower->Setup(this);
 	Chests = GetWorld()->SpawnActor<ALootField>();
 	Chests->Setup(this);
 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
@@ -127,6 +130,7 @@ void ARoundGame::Restart()
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
 	ResetTrick();
+	Thrower->Reset();
 	News = FRoundNews(); Story = FWaveStory(); TankWas.Reset(); DoneWas.Reset();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
@@ -223,6 +227,7 @@ void ARoundGame::StartWave()
 	// In a version without loot the first weapon levels up by itself.
 	if (W.StartingWeaponLevel > WeaponLevel() && WeaponLevel() > 0) SetWeaponLevel(W.StartingWeaponLevel);
 	Chests->PlanWave(W.Chests);
+	Thrower->Fill();
 	for (ATowerActor* T : Towers) { T->Charge = 0.f; T->bReleased = false; }
 	for (ATowerActor* T : Towers) { T->EarnedLastWave = T->Earned - T->EarnedAtWaveStart; T->EarnedAtWaveStart = T->Earned; }
 	News.WaveStarted = Now;
@@ -295,6 +300,7 @@ void ARoundGame::Fight(float Dt)
 	}
 	Weapons->Advance(Dt);
 	Trick.Advance(*this, Dt);
+	Thrower->Advance(Dt);
 	if (bRunning && !IsOver()) Chests->Advance(Dt);
 	MoveWaters(Dt);
 	MoveTornadoes(Dt);

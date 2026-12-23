@@ -8,7 +8,7 @@
 class UWorld;
 
 /** Things a key or button can do. The order is the one on the settings page. */
-enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Build, Wave, Reset, Menu, Count };
+enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Reset, Menu, Count };
 
 /** One line of the settings screen. */
 struct FSettingRow

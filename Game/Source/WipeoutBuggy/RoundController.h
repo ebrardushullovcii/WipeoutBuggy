@@ -46,6 +46,11 @@ private:
 	bool bPadNow = false, bWasBuilding = false, bWasStopped = false, bWasPicking = false;
 	float Lift = 0.f, StepWait = 0.f, Dragged = 0.f;
 	bool bDrag = false;
+	/** Moves the ring while an item is held: the mouse stays in one place meanwhile, so it never meets the edge of the window. */
+	void AimItem(float Dt, bool bMayAim);
+	bool bMouseHeld = false;
+	float SeenAim = 1.f;
+	FVector2D MouseWas = FVector2D::ZeroVector;
 	FVector2D Mouse = FVector2D::ZeroVector;
 	FVector SkyAt = FVector::ZeroVector;
 	FVector2f SkyShift = FVector2f::ZeroVector;

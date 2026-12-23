@@ -9,7 +9,10 @@
 | Gas, brake and reverse | W, S | RT, LT |
 | Steer | A, D | Left stick |
 | Boost | Shift | A |
-| Brake, and drift with steering | Space | B, X or RB |
+| Brake, and drift with steering | Space | B or X |
+| Throw item 1. Hold to aim, let go to throw, tap to drop it behind you | Left mouse button or Q | LB |
+| Throw item 2 | Right mouse button or E | RB |
+| Move the ring while you aim | Mouse | Right stick |
 | The car's trick, crowd surfing for the buggy | F | Press the right stick (R3) |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
@@ -106,6 +109,7 @@ Blue lines differ from the default.
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
 | Weapon habits | Old and new side by side: whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
 | Trick | Crowd surfing or the belly flop on any car, how long and how hard, how much rest in between |
+| Items | Boxes to throw for now: how far, how big the ring is, how long they fly, how soon the next one is ready, how the ring finds crowds and how fast it moves, slow motion while aiming, RB for drifting again |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
 | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
 | Sound | How loud the engine, music and everything else is |
