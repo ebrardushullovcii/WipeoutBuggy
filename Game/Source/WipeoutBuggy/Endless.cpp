@@ -194,7 +194,7 @@ bool AEndless::Move(ATowerActor& T, int32 Site)
 	if (!CanSwap() || !Round->Towers.Contains(&T) || !Round->Map().Sites.IsValidIndex(Site) || Round->TowerAt(Site) || MergedTowers::IsMerged(T)) return false;
 	const FTowerSite& S = Round->Map().Sites[Site];
 	const FName Kind = T.Info->Name;
-	if (Round->IsCrowded(Site, Kind) || !TowerFit::Fits(*Round, S, Kind) || !ADamFinale::IsDry(*Round, Site)) return false;
+	if (Round->IsCrowded(Site, Kind, &T) || !TowerFit::Fits(*Round, S, Kind) || !ADamFinale::IsDry(*Round, Site)) return false;
 	if (ATowerActor* Whole = MergedTowers::Whole(*Round, T)) MergedTowers::Split(*Round, *Whole);
 	// A new one takes its place in the list. Ramps, blocks on slopes and people of their own don't come along when a tower is only pushed somewhere else.
 	ATowerActor* New = Round->GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), Round->Stand(Site, Kind));
