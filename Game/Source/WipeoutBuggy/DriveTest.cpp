@@ -1,6 +1,9 @@
 #include "DriveTest.h"
 #include "BuggyPawn.h"
 #include "EngineSound.h"
+#include "EngineUtils.h"
+#include "MapActors.h"
+#include "Sea.h"
 #include "TunePanel.h"
 #include "Dom/JsonObject.h"
 #include "Kismet/GameplayStatics.h"
@@ -70,6 +73,13 @@ void ADriveTest::Begin(const FString& Names)
 		}
 	}
 	if (Names == TEXT("buttons")) { bButtons = true; return; }
+	// -DriveWater=-50 puts the water at this height in metres, for example to drive over the dry floor of the giant dam's lake
+	float Water = 0.f;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DriveWater="), Water))
+	{
+		for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) It->WaterLevel = Water * 100.f;
+		if (ASea* Sea = ASea::Get(GetWorld())) Sea->SetLevel(Water * 100.f);
+	}
 	bShow = FParse::Param(FCommandLine::Get(), TEXT("DriveShow"));
 	FString Text, File = FPaths::ProjectDir() / TEXT("Tests/drives.json");
 	FParse::Value(FCommandLine::Get(), TEXT("DriveFile="), File);
