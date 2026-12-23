@@ -1,4 +1,4 @@
-"""Reads what kind of ground lies where on a map, and how high it is, so the simulation knows what tires and hills are worth.
+"""Reads what kind of ground lies where on a map, so the simulation knows what tires are worth.
 Uses the same rules as the game's own export, so sand here is sand there. Never saves the map.
 Use: blender -b --factory-startup -t 2 -P sim/read-ground.py -- <map.blend> sim/ground-coast.json"""
 import bpy, json, os, sys
@@ -25,5 +25,5 @@ near = p[:, 2] > top[j, i] - 1.5  # what you drive on, not what lies under a bri
 votes = np.zeros((h, w, 4)); np.add.at(votes, (j[near], i[near], k[near]), 1)
 z, n = np.zeros((h, w)), np.zeros((h, w)); np.add.at(z, (j[near], i[near]), p[near, 2]); np.add.at(n, (j[near], i[near]), 1); z /= np.maximum(n, 1)
 rows = [''.join('.' if not votes[r, c].any() else 'W' if z[r, c] < 0 else 'GDSM'[votes[r, c].argmax()] for c in range(w)) for r in range(h)]
-json.dump(dict(cell=CELL, x0=int(x0)*CELL, y0=int(y0)*CELL, letters='G grass, D dirt, S sand, M mud, W water, . off the map', rows=rows, height=[[round(float(v), 1) for v in r] for r in z]), open(target, 'w'))
+json.dump(dict(cell=CELL, x0=int(x0)*CELL, y0=int(y0)*CELL, letters='G grass, D dirt, S sand, M mud, W water, . off the map', rows=rows), open(target, 'w'))
 print('RESULT', w, 'x', h, seen, {c: sum(r.count(c) for r in rows) for c in 'GDSMW.'}, 'z', z.min(), z.max())
