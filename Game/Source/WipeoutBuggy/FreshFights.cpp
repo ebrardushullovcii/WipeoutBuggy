@@ -555,7 +555,8 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 				Crowd->AddInstanceComponent(R);
 				Ramp = R;
 			}
-			Litter.Last().At = S.Pos - FVector(F.X, F.Y, 0) * (bBig ? 900.f : 600.f);
+			const FVector2f Behind = S.Flat() - F * (bBig ? 900.f : 600.f);
+			Litter.Last().At = FVector(Behind.X, Behind.Y, Crowd->Ground(Behind, S.Pos.Z + 300.f));
 			Ramp->SetWorldScale3D(bBig ? FVector(9.8, 9.2, .4) : FVector(6.6, 5.9, .4));
 			Ramp->SetWorldLocationAndRotation(Litter.Last().At + FVector(0, 0, bBig ? 112 : 72), FRotator(-15., S.Yaw, 0.), false, nullptr, ETeleportType::TeleportPhysics);
 			Ramp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
