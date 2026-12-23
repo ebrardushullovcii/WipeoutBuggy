@@ -29,4 +29,5 @@ void ARaceGameMode::StartPlay()
 	if (Races) return;
 	FGameSettings::Get().Start(GetWorld()); // the player's volume, view and buttons
 	ARaceFlight::Begin(Director);
+	if (FParse::Param(FCommandLine::Get(), TEXT("RaceLook"))) ARaceTest::Look(GetWorld());
 }

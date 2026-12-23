@@ -17,7 +17,10 @@
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
+#include "InputKeyEventArgs.h"
+#include "RaceSettings.h"
 #include "RaceSound.h"
+#include "RaceTrack.h"
 #include "RoundController.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
@@ -218,6 +221,42 @@ void ARaceTest::Tick(float Dt)
 	}
 	SetActorTickEnabled(false);
 	if (!FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) FPlatformMisc::RequestExit(false);
+}
+
+void ARaceTest::Look(UWorld* World)
+{
+	struct FStep { float Wait; const TCHAR* Name; TFunction<void(ARaceController&, ARaceDirector&)> Do; };
+	const TSharedRef<TArray<FStep>> Steps = MakeShared<TArray<FStep>>(TArray<FStep>{
+		{ 1.5f, TEXT("flight1"), [](ARaceController&, ARaceDirector&) {} },
+		{ 1.5f, TEXT("flight2"), [](ARaceController&, ARaceDirector&) {} },
+		{ 6.f, nullptr, [](ARaceController& C, ARaceDirector&) { C.Stop(true); } },
+		{ 1.f, TEXT("pause"), [](ARaceController&, ARaceDirector&) {} },
+		{ .5f, nullptr, [](ARaceController& C, ARaceDirector&) { FRaceSettings::OpenNow(&C); } },
+		{ 1.f, TEXT("settings1"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::E, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("settings2"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::E, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("settings3"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("pause_again"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("three_two_one"), [](ARaceController&, ARaceDirector&) {} },
+		{ 3.f, nullptr, [](ARaceController& C, ARaceDirector& R) { UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), C.IsStopped() || C.IsPaused() ? TEXT("WRONG still paused") : TEXT("ok    goes on after the pause")); R.StartFrom(R.GetTrack()->Length - 32.f); } },
+		{ 5.5f, TEXT("winner1"), [](ARaceController&, ARaceDirector& R) { UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), R.GetPhase() == ERacePhase::Done ? TEXT("ok    over the line") : TEXT("WRONG not finished")); } },
+		{ 4.f, TEXT("winner2"), [](ARaceController& C, ARaceDirector&) { C.Again(); } },
+		{ 2.f, TEXT("again"), [](ARaceController&, ARaceDirector&) {} } });
+	const TSharedRef<int32> At = MakeShared<int32>(0);
+	const TSharedRef<double> Next = MakeShared<double>(FPlatformTime::Seconds() + (*Steps)[0].Wait + 1.0);
+	// In real seconds, because half of it happens while the race stands still.
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Steps, At, Next, W = TWeakObjectPtr<UWorld>(World)](float)
+	{
+		if (FPlatformTime::Seconds() < *Next) return true;
+		ARaceController* C = W.IsValid() ? Cast<ARaceController>(W->GetFirstPlayerController()) : nullptr;
+		if (!C || !C->GetRace() || *At >= Steps->Num()) { UE_LOG(LogTemp, Display, TEXT("RaceLook: finished after %d of %d steps"), *At, Steps->Num()); FPlatformMisc::RequestExit(false); return false; }
+		const FStep& S = (*Steps)[*At];
+		// The picture first, what comes next a moment later.
+		if (S.Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/menu_") + S.Name + TEXT(".png")), true, false); UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), S.Name); }
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Steps, I = *At, W](float) { if (ARaceController* Now = W.IsValid() ? Cast<ARaceController>(W->GetFirstPlayerController()) : nullptr; Now && Now->GetRace()) (*Steps)[I].Do(*Now, *Now->GetRace()); return false; }), .35f);
+		++*At;
+		*Next = FPlatformTime::Seconds() + .35 + (Steps->IsValidIndex(*At) ? (*Steps)[*At].Wait : 1.f);
+		return true;
+	}));
 }
 
 void ARaceTest::Trip(UWorld* Coast)
