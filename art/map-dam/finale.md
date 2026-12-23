@@ -131,7 +131,7 @@ Zero is the moment he is beaten. His clip is `Wipeout`.
 - **Your keys still work, but you can't fail.** A and D slide the board up to 8 m to each side, W and S do flips off the dam.
 - **There are things to collect:** rings on the water and surfers who want a lift, about one every 2 seconds, left and right of the path. Each gives extra garage points, and the postcard shows how many you got. Missing them costs nothing.
 - Holding a key for a second skips to the postcard. After the first win it can be skipped right away.
-- Put one of his own waves (`kings-wave`, 18 m wide) under the board, facing the way you ride. So it looks like a wave everywhere, also where the flood is flat.
+- Put his low wave ([`kings-ride-wave`](../bosses/surfer-king#the-wave-under-his-board), 15 m wide) under the board, facing the way you ride. The one he throws at you is too tall and comes up through the deck. So it looks like a wave everywhere, also where the flood is flat.
 
 **The water**
 
@@ -163,7 +163,7 @@ Zero is the moment he is beaten. His clip is `Wipeout`.
 
 Decided for every map, not only this one. Nothing of it has been tried in the game yet, so the numbers are starting values.
 
-- **On:** above 9 m/s, a surfboard flips under the wheels and the water carries the car like ground. In shallow water nothing changes.
+- **On:** above 9 m/s, a surfboard ([`car-boards`](../car-boards)) flips under the wheels and the water carries the car like ground. In shallow water nothing changes.
 - **Off:** below 7 m/s the car sinks, and is put back on shore as today.
 - **Feel:** slippery, with wide drifts and a wake. Boost and jumps work. A car that lands from a jump above 9 m/s surfs right away.
 - **Code:** in `BuggySim`, a wheel whose ground lies under water takes the water's surface as its ground while surfing. A wheel over water too deep to find any ground needs the same. `ABuggyPawn::WatchForTrouble` measures `WaterDepth`, which must be 0 while surfing, and must not save safe spots on the water.
@@ -176,7 +176,7 @@ Decided for every map, not only this one. Nothing of it has been tried in the ga
 | --- | --- |
 | **Sounds** | Dam horn, the king's sip and burp, falling lake (14 s), far wave rumble in five steps, two-note crown theme, plug pop, wave break, whirlpool, badly played fanfare, camera click. The king's own sounds don't exist yet either |
 | **Music** | The ride, 34 seconds, ending on a chord at the postcard |
-| **Models** | Rings and surfers for the last ride, cracks and water jets for the bursting dam, a surfboard under the car. A foam front for the breaking wave, a whirlpool for the Plughole. His golden board and his plug come with the king |
+| **Models** | Rings and surfers for the last ride, cracks and water jets for the bursting dam. A foam front for the breaking wave, a whirlpool for the Plughole. His golden board and his plug come with the king |
 | **Pictures** | Two postcards |
 
 **For the F1 menu:** lake level, a button for each stage, height of the king's wave, his health in thirds, "beat the king" and "lose the tank", and the speed of the last ride. Also one button for each old boss, "flood now" and the flood's height, things to collect on or off, and "burst the dam". On the driving page: surfing on or off, the speeds where it starts and ends, and how slippery it is.
