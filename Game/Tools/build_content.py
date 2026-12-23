@@ -135,7 +135,7 @@ def make_water_materials():
     m.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_SINGLE_LAYER_WATER)
     m.set_editor_property('tangent_space_normal', False)
     shared = dict(Pos=small(g, place(g)), T=g.node('Time'), Eye=small(g, g.node('CameraPositionWS')), Floor=picture(g, 'Floor'), Box=rgba(g, 'Box', (0, 0, 0, 0)),
-                  Ripples=picture(g, 'Ripples'), Wake=rgba(g, 'Wake', (0, 0, 0, 0)), Open=g.scalar('Open', 0), Tall=g.scalar('Tall', 1))
+                  Ripples=picture(g, 'Ripples'), Wake=rgba(g, 'Wake', (0, 0, 0, 0)), Open=g.scalar('Open', 0), Tall=g.scalar('Tall', 1), Hole=rgba(g, 'Hole', (0, 0, 0, 0)))
     g.out(code(g, ('sea_shared.hlsl', 'sea_move.hlsl'), shared, 3), 'WORLD_POSITION_OFFSET')
     n = code(g, ('sea_shared.hlsl', 'sea_look.hlsl'), dict(shared, Murk=g.scalar('Murk', 1), Waves=picture(g, 'Waves'), SceneZ=g.node('SceneDepthWithoutWater'), PixelZ=g.node('PixelDepth'), ToEye=g.node('CameraVectorWS'),
              Sun=g.vector('Sun', (.5, .5, .7, 0)), Sun1=g.vector('SunColor', (1, .9, .7, 0)), Stream=g.vector('Stream', (0, 0, 0, 0)), Look=rgba(g, 'Look', look['color_depth_sparkle_sky'])), 3,
@@ -247,6 +247,15 @@ def place_birds(count, spawn):
     for part, name in (('flying', 'Gull_Fly'), ('sitting', 'Gull_Sit')): b.get_editor_property(part).set_static_mesh(EAL.load_asset(f'{dest}/{name}'))
 
 
+def water_height(g):
+    """The height of the water in cm. MovingWater.cpp changes it during a round, for every material at once."""
+    c = fresh('MPC_Water', MATS, ue.MaterialParameterCollection, ue.MaterialParameterCollectionFactoryNew())
+    if not c.get_editor_property('scalar_parameters'):
+        p = ue.CollectionScalarParameter(); p.set_editor_property('parameter_name', 'SeaLevel'); p.set_editor_property('default_value', SETTINGS['water_level_m'] * 100)
+        c.set_editor_property('scalar_parameters', [p])
+    return g.node('CollectionParameter', collection=c, parameter_name='SeaLevel')
+
+
 def make_painted(names):
     """Painted: rocks, wood, enamel, soil, foliage. Differences are parameters. M_Thin is the paint of a house the camera looks through."""
     for name in names:
@@ -279,7 +288,7 @@ def make_painted(names):
                 g.out(solid, 'OPACITY_MASK')
             g.out(g.op('Normalize', g.add(g.node('VertexNormalWS'), bump)), 'NORMAL')
             # Whatever stands in the sea is dark and shiny up to where the waves reach. The edge wobbles, so it never looks drawn.
-            high = g.op('Subtract', g.mask(g.node('WorldPosition'), 'b'), g.scalar('SeaLevel', SETTINGS['water_level_m'] * 100))
+            high = g.op('Subtract', g.mask(g.node('WorldPosition'), 'b'), water_height(g))
             line = g.add(g.scalar('WetHeight', 0), g.mul(g.mask(a, 'r'), g.scalar('WetHeight', 0)))
             wet = g.mul(g.op('Saturate', g.op('Divide', g.op('Subtract', line, high), g.num(45))), g.op('Saturate', g.scalar('WetHeight', 0)))
             col = g.mul(col, g.lerp(g.num(1), g.num(.42), wet))

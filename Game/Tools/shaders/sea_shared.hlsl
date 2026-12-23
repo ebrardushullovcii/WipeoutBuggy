@@ -21,6 +21,8 @@ struct FSea
 	}
 	// Calm near the beach and in the river, alive farther out
 	float Calm(float4 F) { return lerp(.10, 1, smoothstep(2, 55, F.y)) * (1 - .8 * saturate(length(F.zw))); }
+	// How far the surface drops inside the hole of the Plughole. Hole: its middle, how wide and how deep. Zero wide means there is none.
+	float Hollow(float4 Hole, float2 P) { return Hole.z > .1 ? Hole.w * (1 - smoothstep(Hole.z, Hole.z + 3, length(P - Hole.xy))) : 0; }
 	// Waves that come in and run up the sand
 	float Beach(float4 F, float T, float N) { return frac(F.y / 8.5 + T / 5.4 + N); }
 	float Near(float4 F) { return smoothstep(18, 5, F.y) * (1 - saturate(length(F.zw) * 1.5)); }
