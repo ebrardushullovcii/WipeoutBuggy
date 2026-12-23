@@ -12,7 +12,7 @@ It needs [the dam's finale](finale-code.md) (PR 117) first. That one brought the
 |---|---|
 | `WaterClock.h` | When the water comes and goes. Only arithmetic, no engine |
 | `MovingWater.h`, `MovingWater.cpp` | Moves the water, holds the surfers back, lets things float, keeps the car's reset points dry, the hole for the Plughole, and the F1 page "Moving water" |
-| `data/map_events.csv` | Wave, height, seconds and sounds of the storm tide and the flood |
+| `data/map_events.csv` | Wave, height, seconds and sounds of the storm tide and the flood. Rows with `Show` as their `Kind` belong to [the newer maps](map-tricks.md) |
 | `data/floating_things.csv` | Which pieces of the map float, and how deep they lie in the water |
 
 Nothing has to be placed in a level. Redwater has no sea of its own, so it gets one by itself when the map starts. It lies 7 m below the ground and is hidden until the flood.

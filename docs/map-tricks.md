@@ -1,0 +1,134 @@
+# The tricks of the new maps: how to put them into the game
+
+**Suggested by agents, 23 December 2026.** The owner asked for the code, to find out while driving whether each trick is fun. He hasn't picked the numbers. What each trick should feel like is in [next-maps.md](next-maps.md) and in the README of each gray map.
+
+**This code has never been compiled in Unreal, and nobody has played it.** A normal compiler read all of it with the game's real headers and a hand-written stand-in for the engine, with and without the patch below, for Windows and for the editor too. It found no errors in it. Expect a few things to fix in the first build. See [what was checked](#what-was-checked).
+
+**The maps we already have stay the same.** A trick only starts on its own map, and on every other one each line of the patch multiplies by 1 or adds 0.
+
+## What's new
+
+| File | What's in it |
+|---|---|
+| `MapTrick.h`, `.cpp` | What all tricks share: the big event's clock, plain shapes, solid moving pieces, sliding, and the questions the rest of the game asks |
+| `MapForces.h` | What a map does to the car: a pull, a moving floor, less gravity, less grip, floating |
+| `MapEventClock.h` | When a big event is seen coming, runs and is over. Only arithmetic, no engine |
+| `MapTables.h`, `.cpp` | Reads the three tables below, and makes F1 lines out of them |
+| `ShipTrick.cpp`, `CornTrick.cpp`, `AirportTrick.cpp`, `MoonTrick.cpp`, `SkiTrick.cpp` | One map each, with its F1 page at the end |
+| `CornField.h`, `.cpp`, `CornLanes.h` | Corn that stands or lies flat, and the ways surfers take through it. A race can use it without a round |
+| `data/map_tricks.csv` | Every number, with its line in the F1 menu |
+| `data/map_zones.csv` | The places on each map |
+| `data/corn-cells.bin.gz` | Where corn grows, from `art/map-corn` |
+
+The code files are in `Game/Source/WipeoutBuggy`. Nothing has to be placed in a level.
+
+## Hook it in
+
+```
+git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-maps-code/hooks.patch
+```
+
+Everything builds without it too. The tricks then run without what they need from other files:
+
+| File | What the patch adds | Without it |
+|---|---|---|
+| `BuggySim`, `BuggyPawn` | The car feels leaning, belts, ice and the moon, and the camera leans and goes back | The car drives as always |
+| `Crowd`, `CrowdWalk` | Surfers slide, sled, ride belts, follow lanes, fall slowly and get buried | They walk as always |
+| `RoundGame`, `LootField` | XP and chests slide on the ship, golden chests from the combine | They stay where they are |
+| `MapActors`, `KickerAct` | Springboards and Kicker still throw you to the right place on the moon | You fly too far |
+| `RoundScreens` | Lanes, belts and full slopes on the small map | They aren't shown |
+| `MovingWater` | Skips the big events that aren't water | Must come together with the table |
+| `data/map_events.csv` | The five big events | They don't exist, and neither do their F1 lines |
+
+A map only plays its trick when its level is called `Ship`, `Corn`, `Airport`, `Moon` or `Ski`, as in the map pull requests [150](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/150), [153](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/153), [165](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/165), [166](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/166) and [168](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/168).
+
+## The big events
+
+One row in `data/map_events.csv` for each. The storm tide and The Drop are the first two and work as before.
+
+| Column | What it means |
+|---|---|
+| `Kind` | `Water` for the two floods, which use the columns about water. `Show` for the others, which use the ones below |
+| `Title` | Its name in the F1 menu |
+| `Wave`, `EndlessEvery` | The wave it comes in, and every how many extra waves in endless. 0 is never |
+| `WarningWaves` | So many waves before, you can see it coming. Never a pop-up |
+| `StartSecond`, `Seconds` | When it starts after its wave does, and how long it lasts at most |
+| `Chests` | How many chests you can get out of it |
+
+It ends early when its wave is over. In a round that is picked up later, what it left behind is there: the combine's two lanes, for example.
+
+## The five tricks
+
+**The first line of every page is "Start the big event now".** All numbers are live and can be reset.
+
+### Ship
+
+- **The deck leans** every 45 seconds, to one side and then the other. The picture leans, the car gets pulled down the deck, crowds get faster or slower, and stunned surfers, XP, chests, loungers and beach balls slide.
+- **The rail bounces you back** where it's closed, and the net throws you on deck again.
+- **The Ice Cube,** wave 10: seen on the horizon one wave earlier. It slides from side to side, knocks surfers over and breaks after five bumps or when its time is up.
+
+### Corn
+
+- **Corn lies flat where you drive** and stands up again after two waves.
+- **Surfers follow your lanes** if a lane is worth it. For every place on the map it knows the cheapest way to the tank, where a metre in standing corn counts as 3.5. So there are no dead ends and nobody gets trapped. It's worked out next to the game, at most once a second.
+- **The Harvest,** wave 9: a combine drives across the map and back. What it mows stays flat, and whoever gets in comes out as a hay bale. Its back is a ramp. It leaves two golden chests.
+- **Looks:** 21,000 patches in blocks of 24 m, with three levels of detail. Until the plants from PR 150 are imported, they're plain boxes.
+
+### Airport
+
+- **Belts carry everybody to the tank.** Drive over a button and that belt runs backward for 10 seconds. Surfers sit down and ride back. Then the button rests for 40 seconds.
+- **Flight 9,** wave 11: a plane lands on the runway, stops across the road and stays. Surfers queue at it for a while, and suitcases fall out. With `ground-airport-flight9.bin.gz` from PR 168 surfers walk around it from then on.
+
+### Moon
+
+- **40% gravity in the air** for the car, normal gravity on the ground, so driving there stays the same. Flips only start on jumps of 4 seconds or longer, and the camera goes back.
+- **Over the edge** you come back in on the other side. Off, it throws you back in.
+- **WHY,** wave 9: gravity is gone for 10 seconds. Everybody floats, and the fall hurts surfers.
+
+### Ski valley
+
+- **Land on a full slope** after 1.3 seconds in the air and its snow comes down. It buries surfers for 5 seconds and takes half their health. Bosses only stumble. You can surf on it. The slope is full again two waves later.
+- **Live lines for the avalanches:** how wide they are, how much health they take, how long they bury, after how many waves a slope is full again, how fast they are, and how long a jump it takes.
+- **Surfers sled** at 6 m/s wherever it goes down, and the rink is slippery.
+- **The Snowman's head,** wave 10: crooked one wave earlier. It rolls around the valley, grows, and up to 40 surfers stick to it. Ram it to send it somewhere else. It bursts after one and a half laps or eight bumps, with a chest for every 15 surfers on it.
+
+## Places
+
+`data/map_zones.csv` is in metres of the map project, like all map tables. The game turns Y around.
+
+| `Kind` | What the columns mean there |
+|---|---|
+| `RailGap` | A gap in the ship's rail with its `Width` |
+| `IceCube` | From where to where the cube slides |
+| `Pool` | A closed pool, along its middle |
+| `HarvestPath` | One straight piece of the combine's way, `There` or `Back` in `Label` |
+| `Belt` | On road `Road`, from `FromM` to `ToM` metres after its start |
+| `BeltButton` | Belongs to the belt with the same `Label` |
+| `Runway`, `PlaneStop` | Where the plane lands and where it stops |
+| `Slope` | From the crack at the top to the foot, with its width |
+| `Ice` | The rink, along its middle |
+| `SnowHead`, `SnowRing` | Where the snowman stands, and the middle of the head's round with its radius in `Width` |
+| `Edge` | The box around the moon's edge, which is an ellipse |
+| `Lever`, `LooseChest` | What surfers queue at, and what floats at WHY |
+
+`X` and `Y` are 0 where a kind doesn't use them.
+
+## Add a trick or a number
+
+- **A number:** a row in `map_tricks.csv`, an `FMapValue` in the map's file, and its name in the list at the end of that file. That also makes its F1 line.
+- **Another map:** a new file with a class made from `FMapTrick` and an `FMapTrickMaker` with the level's name.
+
+## What was checked
+
+- **All tables fit:** every number in the code has its row and its F1 line, and the other way around. `node sim/check-data.mjs` and `node sim/load.mjs` find nothing.
+- **The event clock** ran on its own: once per round, seen one wave earlier, endless, picked up later, and by hand in any wave.
+- **The ways through the corn** match the simulator from PR 150 to 13 cm, on the real ground, with up to 40 drives.
+- **Not checked:** everything you can see, hear or feel, how fast it runs with thousands of surfers, and whether it's fun.
+
+## Not built yet
+
+- The UFO's judges and crop circles, and the farm's signs
+- The airport's departure board, and a real clip for sitting. They stand still in their idle pose for now
+- Surfers who sit in chairlifts
+- A rule that nobody builds on the runway
+- Real models for the cube, the combine, the plane and the snowman's head. They're made of plain shapes

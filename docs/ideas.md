@@ -23,6 +23,7 @@ The menu keeps growing, see [AGENTS.md](../AGENTS.md). Ideas for more:
 - **World:** time of day, waves, wind
 - **Vehicles:** every vehicle, driver and upgrade level
 - **Fighting:** dropping in 10, 50 or 300 surfers, any weapon at any level, any tower at any tier for free, skipping to a wave, health that never runs out
+- **The new maps:** a ghost of the way the combine or the snowman's head will take, 1,000 surfers on one belt or one slope, and any map's trick on any other map
 
 ## Races
 
