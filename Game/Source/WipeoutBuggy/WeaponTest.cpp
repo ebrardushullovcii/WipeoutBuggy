@@ -1,0 +1,238 @@
+#include "WeaponTest.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Kismet/GameplayStatics.h"
+#include "LootField.h"
+#include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "RoundScreens.h"
+#include "TowerActor.h"
+#include "UnrealClient.h"
+
+AWeaponTest::AWeaponTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PrePhysics;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+}
+
+AWeaponTest::FItem AWeaponTest::Parse(const FString& S)
+{
+	FItem I;
+	int32 Cut = S.Len();
+	while (Cut > 0 && FChar::IsDigit(S[Cut - 1])) --Cut;
+	I.Weapon = FName(*S.Left(Cut));
+	if (Cut < S.Len()) I.Level = FCString::Atoi(*S.Mid(Cut));
+	return I;
+}
+
+ARoundController* AWeaponTest::Player() const { return Cast<ARoundController>(GetWorld()->GetFirstPlayerController()); }
+
+void AWeaponTest::Begin(const FString& What)
+{
+	const TCHAR* L = FCommandLine::Get();
+	FParse::Value(L, TEXT("WeaponTag="), Tag); FParse::Value(L, TEXT("Surfers="), Surfers); FParse::Value(L, TEXT("Crowd="), Crowd); FParse::Value(L, TEXT("Each="), Seconds); FParse::Value(L, TEXT("Shots="), Every);
+	FString Text, FFmpeg;
+	TArray<FString> List;
+	if (FParse::Value(L, TEXT("Effects="), Text)) { Text.ParseIntoArray(List, TEXT("+")); for (const FString& S : List) Effects.Add(Parse(S)); }
+	Text = TEXT("PersonalWave+SharkPack+BeachBall+CoconutMortar+RubberDuckArmy+BoomerangSurfboard");
+	FParse::Value(L, TEXT("Mix="), Text);
+	Text.ParseIntoArray(List, TEXT("+")); for (const FString& S : List) Mix.Add(Parse(S));
+	if (FParse::Value(L, TEXT("WeaponVideo="), Text) && FParse::Value(L, TEXT("FFmpeg="), FFmpeg)) Tape.Start(Text, FFmpeg);
+	Dice.Initialize(11);
+	Mode = What == TEXT("loot") || What == TEXT("chaos") || What == TEXT("parts") ? What : FString();
+	if (Mode.Len()) return;
+	if (What == TEXT("all"))
+	{
+		for (const TCHAR* W : { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("WhaleDrop"), TEXT("LoudSpeakers"), TEXT("DiscoBall"), TEXT("HarpoonChain"), TEXT("GiantOctopus") })
+			for (const int32 Level : { 1, 5 }) Items.Add({ W, Level });
+		Items.Add({ "Tsunami", 1 }); Items.Add({ "Pinball", 1 });
+		return;
+	}
+	What.ParseIntoArray(List, TEXT("+"));
+	for (const FString& S : List) Items.Add(Parse(S));
+}
+
+void AWeaponTest::Shot(const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("WeaponTests/%s/%s.png"), *Tag, *Name), true, false); }
+
+void AWeaponTest::KeepCrowd(int32 Count, float Near)
+{
+	// Whoever is beaten is replaced a bit up the road, so there is always a crowd around the car.
+	const FRoad& R = Round->Map().Roads[Road];
+	const float Me = R.Closest(FVector2f(Car->GetActorLocation().X, Car->GetActorLocation().Y));
+	for (int32 i = Round->Crowd()->Alive(); i < Count; ++i)
+		Round->Crowd()->Spawn("Surfer", Road, FMath::Clamp(Me + Dice.FRandRange(-Near, Near), 2.f, R.Length() - 20.f), Dice.FRandRange(-450.f, 450.f), 3.f, 1.f);
+}
+
+void AWeaponTest::Next()
+{
+	if (At >= 0 && Items.IsValidIndex(At))
+	{
+		float Sum = 0.f; for (const TPair<FName, float>& D : Round->Arms()->Dealt) Sum += D.Value;
+		Lines.Add(FString::Printf(TEXT("%s %d: %.0f damage, %d wiped out in %.0f s"), *Items[At].Weapon.ToString(), Items[At].Level, Sum, Round->News.Kills, Clock));
+		UE_LOG(LogTemp, Display, TEXT("WeaponTest: %s"), *Lines.Last());
+	}
+	if (++At >= Items.Num()) { Finish(); return; }
+	Round->Restart();
+	Round->bEndlessHealth = true;
+	if (Player()) Player()->Watch.Reset();
+	FLoadout& Load = Round->Arms()->Load;
+	Load.Weapons.Reset();
+	Load.Give(Items[At].Weapon, Items[At].Level);
+	for (const FItem& E : Effects) Load.Give(E.Weapon, E.Level);
+	Round->Arms()->Refresh();
+	const FRoad& R = Round->Map().Roads[Road];
+	const float Along = R.Length() * 0.27f;
+	const FVector2f P = R.At(Along), F = -R.Forward(Along);
+	Car->PlaceAt(FVector(P.X, P.Y, Round->Arms()->Floor(P, 2600.f)), FVector(F.X, F.Y, 0), 6.f);
+	Car->bAutoDrive = true;
+	Clock = 0.f; NextShot = 1.f; NextToss = 1.2f; bAbove = false; Taken = 0;
+	KeepCrowd(Crowd, 38.f);
+}
+
+void AWeaponTest::Drive(float Dt)
+{
+	const FName W = Items.IsValidIndex(At) ? Items[At].Weapon : NAME_None;
+	const FRoad& R = Round->Map().Roads[Road];
+	const FVector C = Car->GetActorLocation();
+	const FVector2f Me(C.X, C.Y);
+	// Up and down a stretch of road, right through them.
+	const float Mid = R.Length() * 0.27f, Here = R.Closest(Me);
+	if (Step == 0) Step = -1;
+	if (Here < Mid - 28.f) Step = 1; else if (Here > Mid + 28.f) Step = -1;
+	const FVector2f To = R.At(FMath::Clamp(Here + Step * 14.f, 1.f, R.Length() - 1.f), 220.f * FMath::Sin(Clock * 0.9f));
+	const float Turn = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y - Me.Y, To.X - Me.X)));
+	FBuggyInput In;
+	const float Speed = Car->GetState().Velocity.Size2D() / 100.f;
+	In.Steer = FMath::Clamp(Turn / 22.f, -1.f, 1.f);
+	In.Throttle = Speed < 9.f ? 0.8f : FMath::Abs(Turn) > 60.f ? 0.f : 0.15f;
+	if (W == "FireTrail" || Mode == TEXT("chaos")) { In.bBoost = FMath::Fmod(Clock, 3.f) < 1.6f && FMath::Abs(Turn) < 40.f; if (In.bBoost) { In.Throttle = 1.f; Car->AddBoost(0.02f); } }
+	if (W == "TornadoDrift") { In.bDrift = true; In.Steer = 1.f; In.Throttle = 1.f; }
+	if (W == "MeteorLanding" && Clock > NextToss) { NextToss = Clock + 2.6f; const FVector V = Car->GetActorForwardVector().GetSafeNormal2D() * 900.; Car->Toss(V + FVector(0, 0, 900)); }
+	Car->AutoInput = In;
+}
+
+void AWeaponTest::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	if (!Round) if (const ARoundController* C = Player()) Round = C->GetRound();
+	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Round || !Car || !Round->Crowd() || !Round->Arms()) return;
+	const float Real = FApp::GetDeltaTime();
+	if (Rest > 0.f) { Rest -= Real; if (Rest > 0.f) return; }
+	if (!bReady)
+	{
+		bReady = true;
+		if (Player() && Player()->Screens()) Player()->Screens()->ToggleHelp(); // the list of keys would cover the crowd
+		if (Mode.IsEmpty()) Next();
+		else if (Mode == TEXT("chaos"))
+		{
+			Round->bEndlessHealth = true;
+			Round->Xp = 100000;
+			static const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+			for (int32 i = 0; i < Round->Map().Sites.Num() && Round->AllTowers().Num() < 9; i += 2) if (ATowerActor* T = Round->Build(i, Types[(i / 2) % 4])) for (int32 k = 0; k < 6; ++k) Round->PayUpgrade(*T, (i / 4) % 2);
+			Round->Arms()->Load.Weapons.Reset();
+			for (const FItem& M : Mix) Round->Arms()->Load.Give(M.Weapon, M.Level);
+			for (const FItem& E : Effects) Round->Arms()->Load.Give(E.Weapon, E.Level);
+			Round->Arms()->Refresh();
+			Road = 0;
+			const FRoad& R = Round->Map().Roads[Road];
+			const FVector2f P = R.At(R.Length() * 0.27f), F = -R.Forward(R.Length() * 0.27f);
+			Car->PlaceAt(FVector(P.X, P.Y, Round->Arms()->Floor(P, 2600.f)), FVector(F.X, F.Y, 0), 6.f);
+			Car->bAutoDrive = true;
+		}
+	}
+	Clock += Real;
+	if (Tape.IsOn()) Tape.Frame(GetWorld());
+	if (Mode == TEXT("loot") || Mode == TEXT("parts")) { Loot(Dt); return; }
+	if (Mode == TEXT("chaos"))
+	{
+		KeepCrowd(Surfers, 95.f);
+		Drive(Dt);
+		// Saving a picture stops the game for a moment, so the frames right after one don't count.
+		if (Quiet > 0) --Quiet;
+		else if (Clock > 4.f) { Frames.Add(Real * 1000.f); if (Real > 0.04f) UE_LOG(LogTemp, Display, TEXT("WeaponTest slow frame: %.0f ms at %.1f s"), Real * 1000.f, Clock); }
+		if (Every > 0.f && Clock > NextShot + 4.f) { NextShot += Every; Quiet = 15; Shot(FString::Printf(TEXT("chaos_%02d"), Taken++)); }
+		if (Clock < Seconds + 6.f) return;
+		Frames.Sort();
+		const auto Q = [&](float A) { return 1000.f / Frames[FMath::Clamp(FMath::FloorToInt(Frames.Num() * A), 0, Frames.Num() - 1)]; };
+		Lines.Add(FString::Printf(TEXT("chaos: %d alive, %d towers, median %.1f fps, slowest 1%% %.1f fps, worst frame %.1f ms"), Round->Crowd()->Alive(), Round->AllTowers().Num(), Q(0.5f), Q(0.99f), Frames.Last()));
+		UE_LOG(LogTemp, Display, TEXT("WeaponTest %s"), *Lines.Last());
+		Finish();
+		return;
+	}
+	if (!Items.IsValidIndex(At)) return;
+	KeepCrowd(Crowd, 38.f);
+	Drive(Dt);
+	// The last third from above, about as high as a tower
+	bAbove = Clock > Seconds * 0.66f;
+	if (bAbove && Player()) Player()->Watch = FTransform(FRotator(-51, 45, 0), Car->GetActorLocation() + FVector(-1300, -1300, 2300));
+	if (Every > 0.f && Clock >= NextShot) { NextShot += Every; Shot(FString::Printf(TEXT("%s%d_%s_%02d"), *Items[At].Weapon.ToString(), Items[At].Level, bAbove ? TEXT("above") : TEXT("seat"), Taken++)); }
+	if (Clock >= Seconds) Next();
+}
+
+void AWeaponTest::Loot(float Dt)
+{
+	struct FStop { const TCHAR* Name; float Wait; TFunction<void()> Do; };
+	SRoundScreens* S = Player() ? Player()->Screens() : nullptr;
+	if (!S) return;
+	const auto Press = [S](const FKey& K) { S->Press(K); };
+	const auto Carry = [this](TConstArrayView<const TCHAR*> List)
+	{
+		FLoadout& L = Round->Arms()->Load;
+		L.Weapons.Reset(); L.Effects.Reset();
+		for (const TCHAR* W : List) { const FItem I = Parse(W); L.Give(I.Weapon, I.Level); }
+		Round->Arms()->Refresh();
+	};
+	const TArray<FStop> LootStops = {
+		{ TEXT("slots"), 1.f, [Carry] { Carry({ TEXT("PersonalWave2"), TEXT("SharkPack4"), TEXT("BiggerArea2"), TEXT("FasterFiring3") }); } },
+		{ TEXT("chest_falling"), 0.5f, [this] { const FVector P = Car->GetActorLocation() + Car->GetActorForwardVector() * 1100.; Round->Loot()->Drop(FVector(P.X, P.Y, Round->Arms()->Floor(FVector2f(P.X, P.Y), P.Z)), false); } },
+		{ TEXT("chest_waiting"), 1.6f, [] {} },
+		{ TEXT("signs_opening"), 0.62f, [this] { Round->Loot()->Open(); } },
+		{ TEXT("signs"), 0.8f, [] {} },
+		{ TEXT("signs_step"), 0.4f, [S] { S->Step({ 1, 0 }); } },
+		{ TEXT("chosen"), 0.45f, [Press] { Press(EKeys::One); } },
+		{ TEXT("on_the_car"), 1.6f, [] {} },
+		{ TEXT("nearly_super"), 1.7f, [this, Carry] { Carry({ TEXT("PersonalWave4"), TEXT("BeachBall5"), TEXT("BoomerangSurfboard5"), TEXT("SharkPack2"), TEXT("BiggerArea2") }); Round->Loot()->Open(); for (int32 i = 0; i < 400 && !Round->Loot()->Offers().ContainsByPredicate([](const FOffer& O) { return O.bCompletes; }); ++i) Round->Loot()->Open(); } },
+		{ TEXT("merge_flying"), 1.62f, [this, Press] { const TArray<FOffer>& O = Round->Loot()->Offers(); const int32 i = O.IndexOfByPredicate([](const FOffer& X) { return X.bCompletes; }); Press(i == 1 ? EKeys::Two : i == 2 ? EKeys::Three : EKeys::One); } },
+		{ TEXT("merge"), 1.7f, [] {} },
+		{ TEXT("super_on_the_car"), 1.8f, [Press] { Press(EKeys::Enter); } },
+	};
+	const TArray<FStop> PartStops = {
+		{ TEXT("first_six"), 1.5f, [Carry] { Carry({ TEXT("PersonalWave5"), TEXT("SharkPack5"), TEXT("BeachBall5"), TEXT("CoconutMortar5"), TEXT("RubberDuckArmy5"), TEXT("BoomerangSurfboard5") }); } },
+		{ TEXT("second_six"), 1.5f, [Carry] { Carry({ TEXT("TornadoDrift5"), TEXT("BubbleBlower5"), TEXT("MeteorLanding5"), TEXT("FireTrail5"), TEXT("WhaleDrop5"), TEXT("LoudSpeakers5") }); } },
+		{ TEXT("third_six"), 1.5f, [Carry] { Carry({ TEXT("DiscoBall5"), TEXT("HarpoonChain5"), TEXT("GiantOctopus5"), TEXT("LoudSpeakers5"), TEXT("BubbleBlower5"), TEXT("MeteorLanding5") }); } },
+		{ TEXT("supers"), 1.5f, [Carry] { Carry({ TEXT("Pinball1"), TEXT("Tsunami1"), TEXT("SharkPack5"), TEXT("RubberDuckArmy5") }); } },
+		{ TEXT("giant"), 2.5f, [Carry] { Carry({ TEXT("PersonalWave5"), TEXT("SharkPack5"), TEXT("GiantMode3") }); } },
+	};
+	const TArray<FStop>& Stops = Mode == TEXT("parts") ? PartStops : LootStops;
+	Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
+	// Before the first wave, so nobody is around. Parts are seen from behind and from the front.
+	const int32 Views = Mode == TEXT("parts") ? 2 : 1;
+	const int32 i = Step / (1 + Views), Beat = Step % (1 + Views);
+	if (i >= Stops.Num()) { Finish(); return; }
+	if (Mode == TEXT("parts"))
+	{
+		Round->bQuiet = true;
+		const float Yaw = Car->GetActorRotation().Yaw + (Beat == 2 ? 35.f : 150.f);
+		const FVector C = Car->GetActorLocation() + FVector(0, 0, 90);
+		const FVector Eye = C + FRotator(0, Yaw, 0).Vector() * (620. * Car->GetSize()) + FVector(0, 0, 260);
+		if (Player()) Player()->Watch = FTransform((C - Eye).Rotation(), Eye);
+	}
+	if (Beat == 0) { Stops[i].Do(); ++Step; Clock = 0.f; return; }
+	if (Clock < (Beat == 1 ? Stops[i].Wait : 0.6f)) return;
+	Shot(FString::Printf(TEXT("%s_%02d_%s%s"), *Mode, i, Stops[i].Name, Views == 1 ? TEXT("") : Beat == 1 ? TEXT("_back") : TEXT("_front")));
+	++Step; Clock = 0.f;
+}
+
+void AWeaponTest::Finish()
+{
+	Tape.Stop();
+	FFileHelper::SaveStringArrayToFile(Lines, *(FPaths::ProjectSavedDir() / TEXT("WeaponTests") / Tag / TEXT("numbers.txt")));
+	UE_LOG(LogTemp, Display, TEXT("WeaponTest: done"));
+	SetActorTickEnabled(false);
+	FPlatformMisc::RequestExit(false);
+}

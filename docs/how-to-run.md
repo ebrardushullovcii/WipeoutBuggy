@@ -87,7 +87,10 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Go racing | Drive the first race, from the coast |
 | Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how many rivals there are, bridges, endless life |
-| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, any level of the personal wave, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
+| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
+| Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+| Effects | Every effect at any level |
+| Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
 | Sound | How loud the engine, music and everything else is |
 
 The new and the fully upgraded buggy have fixed numbers from `data/README.md`. Only today's buggy can be changed, except for the camera, which counts for all three.

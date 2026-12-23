@@ -27,7 +27,7 @@ public:
 	/** For films made without speakers: every sound that would start, so it can be mixed in afterwards. */
 	static inline TFunction<void(const FString& File, const FVector* At, float Volume, float Pitch)> Heard;
 	/** At a place in the world, or everywhere when there is none. */
-	void Play(FName Event, const FVector* At = nullptr, float Volume = 1.f);
+	void Play(FName Event, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f);
 	/** Loops and music follow what is going on. */
 	void Follow(float Dt);
 
@@ -42,7 +42,7 @@ protected:
 		TArray<TWeakObjectPtr<UAudioComponent>> Now;
 	};
 	FSound* Find(FName Name);
-	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f);
+	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
 	void Loop(FName Name, float Want, float Dt, float Rate = 3.f);
 	void Music(float Dt);
 
@@ -55,7 +55,7 @@ protected:
 	TMap<FName, float> LoopLevel;
 	TMap<FName, FSound> All;
 	bool bCrit = false;
-	int32 XpStep = 0;
+	int32 XpStep = 0, BumperStep = 0;
 	double XpAt = -100.0, LayerOpened[4] = {}, MusicFrom = -1.0;
 	float DuckTime = 0.f;
 };

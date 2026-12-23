@@ -2,8 +2,8 @@
 // Use: node sim/rounds.mjs [rounds each] [Easy,Medium,Hard] [Normal|Playtest] [table] [skill 0 to 1]
 import {runAll} from './pool.mjs';
 const [N0, diffs = 'Easy,Medium,Hard', mode = 'Normal', table, skill = '0.5'] = process.argv.slice(2), N = +N0 || 12, t0 = Date.now(), jobs = [], key = [];
-// The first playtest has no loot and only two towers. TIERS=0 also takes away tower upgrades.
-const playtest = mode === 'Playtest' ? {chests: false, brain: {types: {WaterCannon: 1, Freezer: 1}, maxTierAll: process.env.TIERS ? +process.env.TIERS : undefined}} : {};
+// TIERS=0 takes away tower upgrades in the 5-wave version.
+const playtest = mode === 'Playtest' && process.env.TIERS ? {brain: {maxTierAll: +process.env.TIERS}} : {};
 for (const difficulty of diffs.split(',')) for (const style of ['car', 'mixed', 'tower']) for (let s = 0; s < N; s++) { jobs.push({difficulty, style, seed: s*7+1, mode, skill: +skill, ...playtest}); key.push(difficulty.padEnd(7) + style); }
 const res = await runAll(jobs), groups = Object.groupBy(res.map((r, i) => ({r, k: key[i]})), x => x.k);
 for (const [k, l] of Object.entries(groups)) {

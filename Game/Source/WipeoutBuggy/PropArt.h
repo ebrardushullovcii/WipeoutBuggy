@@ -1,0 +1,52 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "InstancePool.h"
+
+/** Where a thing was in the last frame, so fast movers blur and sharpen correctly. Every moving thing keeps one. */
+struct FPropMemo
+{
+	FTransform At;
+	float Frame = 0.f;
+	uint64 Seen = 0;
+};
+
+/**
+ * The animated pieces of the weapons: sharks, ducks, whales, the parts on the car. Like the surfers they are instances that a small picture of bone
+ * movements bends on the graphics card, so a hundred ducks cost one draw call. Names and clips come from Content/Data/props.json, see Tools/bake_props.py.
+ */
+class FPropArt
+{
+public:
+	/** Reads the list. The models then load in the background, so nothing has to stop the game when it shows up for the first time. */
+	void Setup(AActor* InOwner);
+	bool Has(FName Piece) const { return Pieces.Contains(Piece); }
+	/** Loads a piece ahead of its first show, for example while the loot screen is open. */
+	void Need(FName Piece);
+	void Begin();
+	void End();
+	/** Shows a piece for one frame. Time is in seconds into the clip. The transform is that of the art, which faces +Y: see Facing. */
+	void Put(FName Piece, const FTransform& At, FName Clip = NAME_None, float Time = 0.f, FPropMemo* Memo = nullptr, float Fade = 1.f, float Flash = 0.f);
+	/** Length of a clip in seconds. */
+	float Seconds(FName Piece, FName Clip) const;
+	/** A named place on a piece at that moment, such as the seat in a tornado, in the piece's own space. */
+	FTransform Spot(FName Piece, FName Name, FName Clip = NAME_None, float Time = 0.f) const;
+	/** Turns the art so that its face looks along this yaw. */
+	static FQuat Facing(float Yaw) { return FQuat(FRotator(0, Yaw - 90.f, 0)); }
+
+private:
+	struct FClip { float Start = 0, Count = 1, Fps = 30; bool bLoop = false; };
+	struct FPiece
+	{
+		TMap<FName, FClip> Clips;
+		FName First;
+		TMap<FName, TMap<FName, TArray<FTransform>>> Spots;
+		FInstancePool Pool;
+		FString Mesh;
+		bool bShadow = true, bAsked = false;
+	};
+	float Frame(const FPiece& P, FName Clip, float Time) const;
+	TMap<FName, FPiece> Pieces;
+	AActor* Owner = nullptr;
+	TSharedPtr<struct FStreamableHandle> Loading;
+};
