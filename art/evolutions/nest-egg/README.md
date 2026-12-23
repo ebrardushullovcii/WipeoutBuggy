@@ -29,7 +29,14 @@ All three are in `nest-egg.blend`. Each has one skeleton with stiff parts, one m
 
 ### Where the sergeant sits
 
-`DuckDispenser` stays where it is, on the right rear fender at (−0.93, 1.02, 1.31). `BroodNest` goes on top of it at **(−0.93, 1.20, 2.34), turned 180°, size 0.8**, so she looks back at you. There she clears the car, the driver and every place of every other weapon and super weapon, through all her clips. `source/fit.py` checks it.
+`DuckDispenser` stays where it is, on the right rear fender at (−0.93, 1.02, 1.31). `BroodNest` goes on top of it at **(−0.93, 1.20, 2.34), turned 180°, size 0.8**, so she looks back at you.
+
+**The rule for every car:** 1.03 m above the foot of the gumball machine and 0.18 m further back, at size 0.8, always turned toward the player. On the motorcycle all of it times 0.62, like every part there. [places.json](places.json) has her position for every place of the gumball machine on all six cars.
+
+- **`also_blocked_by`** in that list names parts that only get in *her* way. While the ducks are evolved, count them like `blocked_by`, in both directions. On the buggy and the monster truck there are none.
+- **Motorcycle:** leave out the right side rack. There she touches Nana and Lucky Lou.
+- **All 2,543,728 possible sets of six still fit on every car** with her on top, tested like in [car-places](../../car-places). The super weapons are included.
+- When the ducks evolve in the middle of a round, another part may have to move.
 
 **Hide the buggy's little flag** (`Beach pennant`) while she's there. It would go right through her, and already touches the gumball machine today.
 
@@ -70,7 +77,8 @@ The icon is [icons/nest-egg.png](icons/nest-egg.png).
 
 - Smoke, sand and feathers aren't modelled. The landing and the hatching want a small puff.
 - Not yet imported into Unreal. Opened again as `.blend` and as GLB in Blender, every clip was the same.
-- The sergeant is only placed on the buggy. The other cars need their own height.
+- From the chase camera, the sergeant hides up to a quarter of the road on the buggy, just inside the limit for car parts. If that bothers you while driving, make her smaller first.
+- She has only been looked at on the buggy. On the other cars her place is tested, but not seen.
 
 ## Build it again
 
@@ -80,7 +88,7 @@ Needs Blender 5.3 as the Python module `bpy`, NumPy and Pillow. In `source`:
 python paint.py                  # the two maps
 python package.py nest-egg       # nest-egg.blend, and a GLB that Git ignores
 python verify.py nest-egg        # compares both files, clip by clip
-python fit.py                    # does the sergeant touch anything on the car?
+python fit.py                    # does the sergeant touch anything, on any car?
 python closeups.py nest-egg      # close-ups, into work
 python stage.py nest-egg nest-egg   # the picture on the coast
 ```

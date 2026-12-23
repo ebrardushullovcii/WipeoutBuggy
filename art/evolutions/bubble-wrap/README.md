@@ -39,10 +39,11 @@ It's sized for the buggy. The big ones would stick out of it, so scale the root.
 | Buggy | 1 |
 | Motorcycle | 0.8 |
 | Monster truck | 1.25 |
-| Tow truck | 1.4 |
+| Tow truck | 1.45 |
 | Ice cream truck | 1.3 |
+| Shopping cart | 1 |
 
-Move the surfer out by the same factor, but don't scale him.
+Move the surfer out by the same factor, but don't scale him. Weapons that stand far out may poke through the skin.
 
 ## Clips
 
