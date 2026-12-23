@@ -204,7 +204,7 @@ The first playtest has the surf van halfway and the board giant at the end. Toge
 Change any of these if they feel wrong:
 
 - A new buggy does 62 km/h instead of 60, because 60 lost too many rounds on medium.
-- Today's buggy gets 130 health instead of the 100 in the data so far, and a full one 160. A new one keeps 100, because with less it lost most rounds on medium.
+- Today's buggy gets 130 health instead of the 100 in the data so far, and a full one 160. A new one keeps 100, because with 90 it only won about half its rounds on medium.
 - Tires and suspension cost 40% less than engine and armor.
 - Tires also give more boost from drifting, better brakes and corner grip, because sand and mud alone are too rare on the coast.
 - Today's buggy has engine and armor at level 7, and suspension and tires at level 6.
