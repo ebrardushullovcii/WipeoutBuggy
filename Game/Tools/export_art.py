@@ -265,6 +265,7 @@ def do_map():
         for o in coll.all_objects:
             if o.type != 'MESH' or o.hide_render:
                 continue
+            if slug(o.data.name).startswith(('Cache_', 'Salvage_')): continue  # painted chests that show where loot can land. The game drops real ones there
             me, water = o.data, wet(o)
             if water == 'skip': continue
             if water == 'geyser':
