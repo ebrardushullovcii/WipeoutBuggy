@@ -367,14 +367,18 @@ def import_meshes(folder, dest, names=None):
     """Imports each GLB into its own Parts folder, then moves the mesh to dest/<file name>. Its textures and materials stay in Parts."""
     src = os.path.join(CACHE, folder)
     done = {}
-    for f in sorted(os.listdir(src)):
-        if not f.endswith('.glb') or (names and f[:-4] not in names): continue
+    files = [f for f in sorted(os.listdir(src)) if f.endswith('.glb') and (not names or f[:-4] in names)]
+    # An import leaves pictures alone that are already there, and a new model would wear the old paint. So everything old goes first.
+    for f in files:
+        if EAL.does_asset_exist(f'{dest}/{f[:-4]}'): EAL.delete_asset(f'{dest}/{f[:-4]}')
+    for f in files:
+        if EAL.does_directory_exist(f'/Game/Art/Parts/{folder}/{f[:-4]}'): EAL.delete_directory(f'/Game/Art/Parts/{folder}/{f[:-4]}')
+    for f in files:
         name = f[:-4]; tmp = f'/Game/Art/Parts/{folder}/{name}'
         import_files([os.path.join(src, f)], tmp)
         meshes = [EAL.load_asset(p) for p in EAL.list_assets(tmp) if EAL.find_asset_data(p).asset_class_path.asset_name == 'StaticMesh']
         if not meshes: raise RuntimeError('no mesh in ' + f)
         mesh, full = meshes[0], f'{dest}/{name}'
-        if EAL.does_asset_exist(full): EAL.delete_asset(full)
         if not EAL.rename_asset(mesh.get_path_name(), full): raise RuntimeError('cannot move ' + name)
         done[name] = EAL.load_asset(full)
     return done

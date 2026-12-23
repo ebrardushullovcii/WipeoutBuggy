@@ -211,7 +211,7 @@ void ADriveTest::StartRun()
 	const TArray<TSharedPtr<FJsonValue>>* Things;
 	if (Run->TryGetArrayField(TEXT("props"), Things)) PlaceProps(*Things);
 	StandTime = 0.f; Stands = 0; StartHops = Car->TotalHops; GasAtTakeoff = 1.f;
-	CamJumps = CamInside = 0; CamWorst = 0.f; CamSpots.Reset(); LastCam = FVector::ZeroVector; CamRecoveries = Car->Recoveries;
+	CamJumps = CamInside = 0; CamWorst = 0.f; CamNear = 1e9f; CamNearBy.Reset(); CamSpots.Reset(); LastCam = FVector::ZeroVector; CamRecoveries = Car->Recoveries;
 	WeaveSide = 1.f; WeaveClock = Num(Run, TEXT("weave"), 0) * 0.5f; WeaveWorst = WeaveSum = 0.f; SlowestWeave = 1000.f; Weaves = 0; bWeaveDone = bWeaveStraight = true; WeaveStraight = 0.f;
 	Leg = 1; DriftHold = 0.f; Clock = 0.f; NextShot = 0.4f; bAir = false; TrickClock = -1.f; bBoostNow = false;
 	Limit = Num(Run, TEXT("time"), 20);
@@ -445,6 +445,7 @@ void ADriveTest::Tick(float Dt)
 	{
 		const float Moved = FVector::Dist(Cam, LastCam) / FMath::Max(Dt * 60.f, 0.5f);
 		CamWorst = FMath::Max(CamWorst, Moved);
+		if (const float Near = Cam.Size(); Near < CamNear) { CamNear = Near; CamNearBy = FString::Printf(TEXT("%.1f m at %.0f, %.0f after %.1f s, because of %s"), Near / 100, At.X / 100, -At.Y / 100, Clock, *Car->CamBlock); }
 		const bool bJump = Moved > 75.f;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(CameraCheck), false, Car);
 		Q.AddIgnoredComponents(Car->SeenThrough()); // looking through a house on purpose
@@ -487,7 +488,7 @@ void ADriveTest::EndRun(const TCHAR* Why)
 	R->SetNumberField(TEXT("hops"), Car->TotalHops - StartHops);
 	R->SetNumberField(TEXT("camera_jumps"), CamJumps);
 	R->SetNumberField(TEXT("camera_inside"), CamInside);
-	R->SetNumberField(TEXT("camera_worst_cm"), R2(CamWorst));
+	R->SetNumberField(TEXT("camera_worst_cm"), R2(CamWorst)); R->SetStringField(TEXT("camera_nearest"), CamNearBy);
 	for (const FString& C : CamSpots) Where.Add(MakeShared<FJsonValueString>(C));
 	R->SetArrayField(TEXT("troubles"), Where);
 	if (Weaves) { R->SetNumberField(TEXT("weaves"), Weaves); R->SetNumberField(TEXT("weave_straight"), R2(WeaveStraight / Weaves)); R->SetNumberField(TEXT("weave_seconds"), R2(WeaveSum / Weaves)); R->SetNumberField(TEXT("weave_worst"), R2(WeaveWorst)); R->SetNumberField(TEXT("weave_slowest"), R2(SlowestWeave)); }

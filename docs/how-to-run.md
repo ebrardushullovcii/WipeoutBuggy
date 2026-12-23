@@ -77,6 +77,10 @@ In the building view, the mouse, the arrow keys or the left stick pick things. E
 
 F1 opens a menu for trying things out while you play. Changes work right away.
 
+**With the mouse:** click a page, a line or a value. Numbers have a slider to drag, and − and + that keep going while you hold them. The wheel scrolls, or changes the value it's over. The round arrow resets a line, and "Reset this page" the whole page. The game keeps running and you keep driving with the keyboard.
+
+**With the keys:**
+
 | Key | What it does |
 |---|---|
 | Tab | Next page |
@@ -87,7 +91,7 @@ F1 opens a menu for trying things out while you play. Changes work right away.
 | Backspace | Reset everything |
 | F2 | Switch between your three saved setups, also while the menu is closed |
 
-Keep driving with W, A, S and D while it's open. Blue lines differ from the default.
+Blue lines differ from the default.
 
 | Page | What's on it |
 |---|---|

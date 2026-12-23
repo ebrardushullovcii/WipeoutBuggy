@@ -19,6 +19,8 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "TowerActor.h"
+#include "TunePanel.h"
+#include "Engine/GameInstance.h"
 #include "UnrealClient.h"
 
 namespace
@@ -112,6 +114,7 @@ void ARoundTest::Tick(float Dt)
 		NextShot = Clock + ShotEvery;
 	}
 	if (Now == TEXT("crowd")) { Crowd(Dt); return; }
+	if (Now == TEXT("f1")) { ClickMenu(Dt); return; }
 	if (Now == TEXT("tour") || Now == TEXT("enemies") || Now == TEXT("cars")) { Tour(Dt); return; }
 
 	const bool bFights = Round->GetPhase() == ERoundPhase::Fighting;
@@ -444,6 +447,27 @@ void ARoundTest::Crowd(float Dt)
 	R->SetNumberField(TEXT("median_fps"), R1(1000.f / At(0.5f))); R->SetNumberField(TEXT("low_1_fps"), R1(1000.f / At(0.99f))); R->SetNumberField(TEXT("worst_ms"), R1(Frames.Last()));
 	Report.Add(MakeShared<FJsonValueObject>(R));
 	bPlaying = false; Rest = 1.f;
+}
+
+// ---------------------------------------------------------------- the F1 menu with the mouse
+
+void ARoundTest::ClickMenu(float Dt)
+{
+	UTunePanel* F1 = GetGameInstance()->GetSubsystem<UTunePanel>();
+	Car->bAutoDrive = true;
+	Car->AutoInput = FBuggyInput();
+	Car->AutoInput.Throttle = 0.5f; Car->AutoInput.Steer = 0.6f; // the game goes on behind it
+	Round->bEndlessHealth = true;
+	NextDecision += FApp::GetDeltaTime();
+	if (NextDecision < 0.5f) return;
+	NextDecision = 0.f;
+	const auto Take = [this](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("RoundTests/shots/%s_%02d_%s.png"), *Tag, TourStep, *Name), true, false); };
+	// Three beats per page: open it, click through it, take the picture.
+	const int32 Which = TourStep / 3, Beat = TourStep % 3;
+	if (Beat == 0 && F1->ShowPage(Which).IsEmpty()) { UE_LOG(LogTemp, Display, TEXT("RoundTest f1: %d pages, the car drove on at %.1f m/s"), Which, Car->GetState().Velocity.Size() / 100.f); bPlaying = false; Rest = 1.f; TourStep = 0; return; }
+	if (Beat == 1) { FString Said; const bool bGood = F1->CheckMouse(Said); UE_LOG(LogTemp, Display, TEXT("RoundTest f1 %s: %s"), bGood ? TEXT("OK") : TEXT("WRONG"), *Said); }
+	if (Beat == 2) Take(TEXT("f1"));
+	++TourStep;
 }
 
 // ---------------------------------------------------------------- a look at every screen

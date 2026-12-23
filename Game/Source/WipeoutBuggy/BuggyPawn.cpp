@@ -1019,11 +1019,12 @@ void ABuggyPawn::MoveCamera(float Dt)
 		return 1.f;
 	};
 	float House = 1.f;
-	const float Pull = Room(FVector::ZeroVector, 35.f, 0.2f, House);
+	const float Closest = FMath::Max(0.2f, 0.2f + 0.0035f * (Shape->Hull.X - 158.f)); // a long truck needs more, or the camera ends up in its bed
+	const float Pull = Room(FVector::ZeroVector, 35.f, Closest, House);
 	// Look a quarter of a second ahead too, and start moving in gently before a wall forces it.
 	const FVector Next = Vel * 0.25f;
 	float Soon = 1.f;
-	if (!bCutCamera && !GetWorld()->LineTraceTestByChannel(Aim, Aim + Next, ECC_Camera, Q)) Soon = Room(Next, 60.f, 0.3f, House);
+	if (!bCutCamera && !GetWorld()->LineTraceTestByChannel(Aim, Aim + Next, ECC_Camera, Q)) Soon = Room(Next, 60.f, FMath::Max(0.3f, Closest), House);
 	Soon = FMath::Min(Soon, House);
 	CamPull = Pull < CamPull ? FMath::FInterpTo(CamPull, Pull, Dt, 18.f) : Soon < CamPull ? FMath::FInterpTo(CamPull, Soon, Dt, 6.f) : FMath::FInterpTo(CamPull, FMath::Min(Pull, Soon), Dt, 2.5f);
 	Eye = FMath::Lerp(Aim, Eye, CamPull);

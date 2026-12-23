@@ -6,7 +6,7 @@
   "wind": 1.0,
   "plants_seen_m": { "Dune": 95, "Oats": 110, "Poppy": 120, "Heliconia": 240, "Agave": 240, "Myrtle": 300 },
   "edge_margin_m": 6,
-  "camera_sees_through": "Town_house|Salt_Rush_arch|Wind_pump|Sunbreak_Light|Derby_far_grid",
+  "camera_sees_through": "Town_house|Roof_wedge|Roof_bridge|Salt_Rush_arch|Wind_pump|Sunbreak_Light|Derby_far_grid",
   "lowest_obstacle_m": 0.55,
   "geyser_launch_mps": [7.3, 0, 17.2],
   "look": {

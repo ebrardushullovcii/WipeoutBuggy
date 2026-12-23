@@ -93,14 +93,10 @@ void AArsenal::LoadPlaces()
 	// The list names weapons the way people read them, so match on that.
 	TMap<FString, FName> Names;
 	for (const FDataRow& R : FGameData::Get().Table("weapons").Rows) Names.Add(R.Text("DisplayName"), FName(*R.Cells[0]));
-	for (const auto& P : Root->GetObjectField(TEXT("parts"))->Values)
+	const auto Read = [](const FJsonObject& From, FPartLook& Look)
 	{
-		const TSharedPtr<FJsonObject>& J = P.Value->AsObject();
-		const FName* Weapon = Names.Find(J->GetStringField(TEXT("weapon")));
-		if (!Weapon) continue;
-		FPartLook& Look = Looks.AddDefaulted_GetRef();
-		Look.Weapon = *Weapon; Look.Part = FName(*P.Key);
-		for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("places")))
+		Look.Places.Reset();
+		for (const TSharedPtr<FJsonValue>& V : From.GetArrayField(TEXT("places")))
 		{
 			const TSharedPtr<FJsonObject>& S = V->AsObject();
 			const TArray<TSharedPtr<FJsonValue>>& At = S->GetArrayField(TEXT("at"));
@@ -111,10 +107,32 @@ void AArsenal::LoadPlaces()
 			Place.Where = S->GetStringField(TEXT("name"));
 			for (const TSharedPtr<FJsonValue>& B : S->GetArrayField(TEXT("blocked_by"))) Place.Blocked.Add(B->AsString());
 		}
+	};
+	for (const auto& P : Root->GetObjectField(TEXT("parts"))->Values)
+	{
+		const TSharedPtr<FJsonObject>& J = P.Value->AsObject();
+		const FName* Weapon = Names.Find(J->GetStringField(TEXT("weapon")));
+		if (!Weapon) continue;
+		FPartLook& Look = Looks.AddDefaulted_GetRef();
+		Look.Weapon = *Weapon; Look.Part = FName(*P.Key);
+		Read(*J, Look);
 	}
-	// That list is for the buggy. Other cars bring one place of their own for every part, named Spot_ in their model.
+	// That list is for the buggy. A finished car brings a list of its own, just like it.
 	const FCarModel* Car = Round->Car() ? &Round->Car()->Model() : nullptr;
 	if (!Car || Car->Name == "Buggy") return;
+	Root.Reset(); Text.Reset();
+	const TSharedPtr<FJsonObject>* Parts = nullptr;
+	if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / FString::Printf(TEXT("Data/cars/%s_places.json"), *Car->Name.ToString()))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root && Root->TryGetObjectField(TEXT("parts"), Parts))
+	{
+		for (FPartLook& Look : Looks)
+		{
+			const TSharedPtr<FJsonObject>* Mine = nullptr;
+			if ((*Parts)->TryGetObjectField(Look.Part.ToString(), Mine)) Read(**Mine, Look);
+			else UE_LOG(LogTemp, Warning, TEXT("Weapons: no place for %s on %s"), *Look.Part.ToString(), *Car->Name.ToString());
+		}
+		return;
+	}
+	// The others have one place for every part, named Spot_ in their model.
 	const TSharedPtr<FJsonObject>* Spots = nullptr;
 	Root.Reset(); Text.Reset();
 	if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / FString::Printf(TEXT("Data/cars/%s.json"), *Car->Name.ToString()))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root) Root->TryGetObjectField(TEXT("spots"), Spots);

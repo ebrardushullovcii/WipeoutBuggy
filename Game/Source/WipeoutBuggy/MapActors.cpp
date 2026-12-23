@@ -69,6 +69,7 @@ void AArtInstances::AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where,
 	C->SetMobility(EComponentMobility::Static);
 	C->SetStaticMesh(Mesh);
 	C->SetCollisionProfileName(Collision);
+	if (bLevels) C->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); // a palm passing by shouldn't yank the view
 	C->SetCanEverAffectNavigation(false);
 	C->SetGenerateOverlapEvents(false);
 	C->SetCastShadow(bShadow);
