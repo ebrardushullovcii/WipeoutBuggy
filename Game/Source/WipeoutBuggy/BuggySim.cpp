@@ -286,7 +286,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			const float Yaw = SpinTurn * 2.f * SpinTime / FMath::Square(SpinLength);
 			Spin += Normal * ((Yaw - (Spin | Normal)) * FMath::Min(16.f * Dt, 1.f));
 			Body.SetW(Spin);
-			Force -= FVector::VectorPlaneProject(Vel, Normal).GetSafeNormal() * (FMath::Min((float)Vel.Size() / Dt, 7.f * M) * Mass * Contact);
+			Force -= FVector::VectorPlaneProject(Vel, Normal).GetSafeNormal() * (FMath::Min((float)Vel.Size() / Dt, 7.f * Metre) * Mass * Contact);
 		}
 		else if (State.bDrifting)
 		{

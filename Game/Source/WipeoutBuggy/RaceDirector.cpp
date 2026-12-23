@@ -137,7 +137,7 @@ void ARaceDirector::BeginPlay()
 		if (X.bPlayer) X.Car->SetOthers(Rest); else X.Rival->SetOthers(Rest);
 	}
 	if (PlayerId >= 0) Racers[PlayerId].Car->SoundScale = 0.4f; // 8 dB down, as the sound guide asks
-	if (FString Text; FFileHelper::LoadFileToString(Text, *RecordFile())) Best = FCString::Atof(*Text);
+	if (FString Text; FFileHelper::LoadFileToString(Text, *RecordFile())) BestTime = FCString::Atof(*Text);
 	Sound = NewObject<URaceSound>(this);
 	Sound->Begin(this);
 	Restart();
@@ -486,16 +486,16 @@ void ARaceDirector::EndRace()
 	const auto Clock2 = [](float T) { return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
 	if (Me.bFinished)
 	{
-		bNewBest = !bTried && (Best <= 0.f || Me.Time < Best);
-		ResultLines.Add({ bNewBest && Best > 0.f ? TEXT("Your time, a new record!") : Best > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(Best)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
+		bNewBest = !bTried && (BestTime <= 0.f || Me.Time < BestTime);
+		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
 		if (Place == 1) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
-		if (bNewBest) { Best = Me.Time; if (!IsTest()) Remember(); }
+		if (bNewBest) { BestTime = Me.Time; if (!IsTest()) Remember(); }
 	}
 	Line(FString::Printf(TEXT("Style hits: %d of %d"), FMath::Min(StyleHits, FMath::RoundToInt(Pay("RaceMostStyleHits"))), FMath::RoundToInt(Pay("RaceMostStyleHits"))), Score);
 	GaragePoints = Total;
 }
 
-void ARaceDirector::Remember() { FFileHelper::SaveStringToFile(FString::SanitizeFloat(Best), *RecordFile()); }
+void ARaceDirector::Remember() { FFileHelper::SaveStringToFile(FString::SanitizeFloat(BestTime), *RecordFile()); }
 
 void ARaceDirector::Noise(FName What, const FVector& Where, float Volume, float Pitch)
 {

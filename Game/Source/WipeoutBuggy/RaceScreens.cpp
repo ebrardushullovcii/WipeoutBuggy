@@ -45,7 +45,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		// A wave washes over the screen while the car is put back.
 		const float K = Race->GetWipe(), Top = H * (1.f - K) - 60.f;
 		P.Fill({ 0, Top + 40 }, { W, H + 200 }, Water);
-		for (int32 i = 0; i < 26; ++i) P.Circle({ i * W / 25.f, Top + 50.f + 14.f * FMath::Sin(i * 1.9f + Now * 9.0) }, 52, i % 2 ? WaterLight : Foam);
+		for (int32 i = 0; i < 26; ++i) P.Circle({ i * W / 25.f, Top + 50.f + 14.f * FMath::Sin(i * 1.9f + (float)Now * 9.f) }, 52, i % 2 ? WaterLight : Foam);
 	}
 	if (Race->GetPhase() != ERacePhase::Done) Racing(P);
 	else if (Race->GetDoneAge() > 1.2f) Result(P);

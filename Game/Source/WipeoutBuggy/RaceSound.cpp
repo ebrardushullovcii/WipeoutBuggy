@@ -123,12 +123,12 @@ void URaceSound::FollowRace(float Dt)
 		if (!X.Rival || !Motor.IsValidIndex(X.Id)) continue;
 		FTone& T = Motor[X.Id];
 		const FVector To = X.Pos - Eye;
-		const float Far = To.Size() * 0.01f, Speed = X.Vel.Size() * 0.01f;
+		const float Dist = To.Size() * 0.01f, Speed = X.Vel.Size() * 0.01f;
 		const bool bBehind = (To | View.GetUnitAxis(EAxis::X)) < 0.f;
 		const float Rev = Phase == ERacePhase::Count ? 0.78f + 0.09f * FMath::Max(FMath::Sin(Clock * 4.f + X.Id * 1.7f), 0.f) : FMath::GetMappedRangeValueClamped(FVector2f(0, 20), FVector2f(0.75f, 1.f), Speed) + (X.State().bBoosting ? 0.2f : 0.f);
 		T.Pitch = FMath::FInterpTo(T.Pitch, Rev * (0.91f + 0.03f * X.Id), Dt, 6.f);
 		const float Loud = X.Down > 0.f || X.Fall > 0.f ? 0.f : (bBehind ? 1.55f : 1.f) * EffectVolume;
-		T.Volume = Loud * FMath::Square(FMath::Clamp(1.f - (Far - 5.f) / 45.f, 0.f, 1.f));
+		T.Volume = Loud * FMath::Square(FMath::Clamp(1.f - (Dist - 5.f) / 45.f, 0.f, 1.f));
 		T.Pan = To.GetSafeNormal() | View.GetUnitAxis(EAxis::Y);
 		if (UAudioComponent* C = Motors[X.Id]) { C->SetVolumeMultiplier(FMath::Max(Loud, 0.001f)); C->SetPitchMultiplier(T.Pitch); }
 
