@@ -56,13 +56,36 @@ These come by themselves once the map tricks are in. Without them, the bosses fi
 |---|---|
 | Lord Thermidor | `Thermidor_Butter` (10 m wide), `Thermidor_Band` (the rubber band of a claw), `Thermidor_Tray`, `Thermidor_BowTie`. The last two sit on normal surfers |
 | Big Brenda | `Brenda_Egg`, `Brenda_Egg_Cracked` (their middle at 0), `Brenda_Shell`, `Brenda_Omelette`, `Brenda_Feather`, and `Brenda_Judge` with his clip `Judge`, who takes her rosette while she loses |
-| Excess Baggage | `Baggage_Case` (around a tower), `Baggage_Flying`, `Baggage_Sock`, `Baggage_Shell_Big`, `Baggage_Shell_Middle` |
+| Excess Baggage | `Baggage_Case` (around a tower), `Baggage_Flying`, `Baggage_Sock`, `Baggage_Shell_Big`, `Baggage_Shell_Middle` (both are ramps), and `Granny` with her leash and the clip `Granny_Fetch`, who comes for it at the end |
 | Cuckoo Klaus | `Klaus_Hand_Big`, `Klaus_Hand_Small` (they point up, and 0 is the middle of the face), `Klaus_Number_Seven`, `Klaus_Spring` |
 | Planet Gouda | `Gouda_Ring_` and then `Cheese_A`, `Cheese_B`, `Cheese_C`, `DeckChair`, `ParkingMeter`, `Surfer`, `PedalBoat`, `Popcorn`, `Satellite`, `Goldfish`. Also `Gouda_Ring_Crumbs`, a straight 5 m strip that fills the circle between them |
 
 **Lord Thermidor beaten:** in step 3 the hidden trolley waits 60 m behind him. Set the bounds of that mesh by hand, or he may switch to his simpler versions at the wrong distance.
 
+**All five models were opened and compared with the code** on 23 December: every clip and loose piece that the code asks for is there, and sizes, reach and the frames of the hits fit. They're in pull requests 187, 188, 190, 192 and 195.
+
 **Klaus's hands** show the real time to the next strike, so they can't be part of a baked movement. The code hangs them on his face, measured from the place of his hat. If they sit wrong, two lines on his F1 page move them.
+
+## For the export
+
+What the baking scripts have to know about these five. The numbers were read from the finished files.
+
+- **Keep the clip names.** The code asks for `Roll`, `Tick`, `Bounce_Walk` and `Walk` by these names, so nothing goes into `NAMES`.
+- **Loops:** `Roll`, `Slide_L`, `Slide_R`, `Belly_Loop`, `Bath_Loop`, `Stare_Loop`, `Tick`, `Stopped`, `Bounce_Walk`, `Inhale_Loop`, `Air`, `Float`, `Tiny_Loop`, `Belt`, `Timber_Loop`, `Mid_Roll`, `Mid_Stunned`, `Small_Run`, `Small_Hang`, `Small_Stunned`, `Souvenir`, `Wash`, `Mid_Souvenir`, `Mid_Wash`, and `Walk` and `Stunned` as before. `Cuckoo` is no loop, the code starts it again for each punch.
+- **Looks:** four each, `#*0` to `#*3`. **The suitcase is different:** its plasters are called `EB_D1_S0_Big`, `EB_D1_S1_Middle` and `EB_D1_S2_Small`, and `#*1` would put all three on the middle one. Leave them out of looks 0 to 3, and add looks 4, 5 and 6: the same as 0, 1 and 2 with their own plasters. Without looks 4 to 6 the game simply shows no plasters.
+- **Bones scale unevenly** in Gouda (`squash`, `belly`) and Klaus (`arm_1` to `arm_4`), and small parts hide by shrinking to almost 0. The bake keeps whole matrices, so that works as long as nothing drops the scale keys.
+
+**Places,** at rest, in metres and Blender's axes. They're for `HATS` in `bake_reactions.py` and for `moves.json`. Klaus needs his hat place with **no nod**, because the hands of the clock hang on it. The suitcase's hat, foam and globe are those of the big one, and the middle one has its own in `Mid_Point_…`.
+
+| | Hat: bone and place | Foam: bone and place | Globe: bone and place, size | From The Big Hunk |
+|---|---|---|---|---:|
+| LordThermidor | `head` 0, −0.25, 9.72 | `chest` 0, −1.30, 6.50 | `claw_L` 4.54, −0.96, 9.78, size 1.45. This is the middle of the glass ball | 7.5 m |
+| BigBrenda | `comb` 0, −3.95, 12.05 | `head` 0, −4.00, 12.10 | `root` 0, −1.70, 0, size 0.8 | 7 m |
+| ExcessBaggage | `big_lid` −2.90, 0.71, 12.72 | `big_lid` 0, 0.88, 12.61 | `big_arm3_L` 5.95, −1.70, 1.50 | 6.5 m |
+| CuckooKlaus | `case` 0, 0.07, 15.15 | `roof` 0, −1.60, 13.60 | `cuckoo` 0, −1.77, 12.12 | 6 m |
+| PlanetGouda | `crown` 0, −0.60, 14.00 | `crown` 0, 0, 14.00 | `jaw` 0, −6.00, 5.75, size 0.55 | 8.5 m |
+
+**Loose pieces:** everything in the table above from `thermidor-props`, `brenda-props`, `brenda-judge`, `baggage-props`, `klaus-props` and `gouda-props`, baked into `Content/Data/boss_props.json` and not into `props.json`. Only two have bones: `Brenda_Judge` hangs on `BJ_Rig` and `Granny` with `Granny_Leash` on `Granny_Rig`. In the files the pieces lie side by side, and each one's origin is where the code expects it.
 
 ## What's checked
 

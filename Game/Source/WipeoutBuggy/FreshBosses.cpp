@@ -92,7 +92,7 @@ void FFreshBosses::Clear()
 	Feels = FBossForces();
 	if (ABuggyPawn* C = bFelt ? Car() : nullptr) C->SetBoss(Feels);
 	bFelt = false;
-	if (Ramp.IsValid()) Ramp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	for (TWeakObjectPtr<UStaticMeshComponent>& Ramp : Ramps) if (Ramp.IsValid()) Ramp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
 FFreshBosses::FMind* FFreshBosses::Find(const FSurfer& S) { return Minds.Find(S.Id); }
@@ -302,6 +302,12 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 		M.Stage = Stage;
 	}
 	S.Model = M.Stage;
+	// A suitcase that has lost half of its own health wears plasters: looks 4 to 6, if the art has them.
+	if (M.Who == EFreshBoss::Baggage && S.Kind && Crowd->Kind(S).Looks.Num() > 6)
+	{
+		const float Big = Num(M.Who, TEXT("BigUntil"), .5f), Middle = Num(M.Who, TEXT("MiddleUntil"), .18f);
+		if (S.Health < S.MaxHealth * .5f * (M.Stage == 0 ? 1.f + Big : M.Stage == 1 ? Big + Middle : Middle)) S.Model = 4 + M.Stage;
+	}
 
 	// Stopped by a tower, or somebody has got hold of him. What he does while he's helpless goes on.
 	if (Now() < S.StopUntil && !M.bDown)
@@ -485,10 +491,20 @@ void FFreshBosses::Pose(FSurfer& S, float& A, float& B, float& Blend)
 	case ESurferClip::Run: case ESurferClip::Idle: case ESurferClip::Cheer:
 		Want = Walks;
 		if (M.Who == EFreshBoss::Clock) Time = M.Step;
+		if (M.Who == EFreshBoss::Baggage && M.Stage > 0) Time /= 1.6; // the crowd already plays them as fast as it can
 		break;
-	case ESurferClip::Attack: Want = FName(*(Size + TEXT("Attack"))); Time = S.SwingTime; break;
+	case ESurferClip::Attack: 
+		Want = FName(*(Size + TEXT("Attack"))); Time = S.SwingTime;
+		// All three suitcases hit at the same moment, so the quicker ones begin later.
+		if (M.Who == EFreshBoss::Baggage && M.Stage > 0) Time = FMath::Max(Time - (M.Stage == 1 ? 8. : 22.) / 30., 0.);
+		break;
 	case ESurferClip::Dazed: case ESurferClip::Hit: Want = FName(*(Size + TEXT("Stunned"))); break;
-	default: break; // the moves for the merged towers are the crowd's own
+	// The moves for the merged towers are the crowd's own. Only the suitcases inside the big one need theirs.
+	case ESurferClip::Souvenir: if (M.Who == EFreshBoss::Baggage && M.Stage > 0) Want = M.Stage == 1 ? "Mid_Souvenir" : "Small_Stunned"; break;
+	case ESurferClip::Wash: if (M.Who == EFreshBoss::Baggage && M.Stage > 0) Want = M.Stage == 1 ? "Mid_Wash" : "Small_Stunned"; break;
+	case ESurferClip::Refuse: if (M.Who == EFreshBoss::Baggage && M.Stage > 0) Want = M.Stage == 1 ? "Mid_Refuse" : "Small_Stunned"; break;
+	case ESurferClip::Wrestled: if (M.Who == EFreshBoss::Baggage && M.Stage > 0) Want = M.Stage == 1 ? "Mid_Wrestled" : "Small_Stunned"; break;
+	default: break;
 	}
 	const FOwnMove* Own = Want.IsNone() ? nullptr : Dress->Move(S.Info->Name, Want);
 	if (!Own) { M.Shown = NAME_None; M.Frame = B; return; }

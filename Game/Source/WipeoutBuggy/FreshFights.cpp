@@ -115,7 +115,7 @@ void FFreshBosses::MeetsCar(FSurfer& S)
 	float Long = 300.f, Wide = 260.f, High = 900.f;
 	switch (M.Who)
 	{
-	case EFreshBoss::Lobster: Long = 450.f; Wide = 300.f; break;
+	case EFreshBoss::Lobster: Long = 480.f; Wide = 330.f; break;
 	case EFreshBoss::Baggage: Long = M.Stage == 0 ? 250.f : M.Stage == 1 ? 170.f : 80.f; Wide = M.Stage == 0 ? 475.f : M.Stage == 1 ? 300.f : 130.f; High = M.Stage == 2 ? 240.f : 700.f; break;
 	case EFreshBoss::Clock: Long = 200.f; Wide = 330.f; High = 400.f; break;
 	case EFreshBoss::Mouse: Long = Wide = 480.f; break;
@@ -538,35 +538,34 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 			Round->Fx()->Burst(S.Pos + FVector(0, 0, 400), 30, 900.f, bBig ? Leather : FLinearColor(.1f, .5f, .8f), Pink);
 			// The empty one stays as a ramp for a while.
 			Litter.Add({ bBig ? FName("Baggage_Shell_Big") : FName("Baggage_Shell_Middle"), S.Pos, S.Yaw, Now(), Now() + N(TEXT("ShellSeconds"), 60.f), bBig ? 450.f : 300.f, bBig ? Leather : FLinearColor(.1f, .5f, .8f) });
-			if (bBig)
+			// Flat at the front, 2.6 and 1.8 m high at the back: a board that leans by 15 degrees and sits half in the ground. It lies behind him, so the next one has room.
+			TWeakObjectPtr<UStaticMeshComponent>& Ramp = Ramps[bBig ? 0 : 1];
+			if (!Ramp.IsValid())
 			{
-				if (!Ramp.IsValid())
-				{
-					UStaticMeshComponent* R = NewObject<UStaticMeshComponent>(Crowd);
-					R->SetMobility(EComponentMobility::Movable);
-					R->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
-					R->SetVisibility(false);
-					R->SetCanEverAffectNavigation(false);
-					R->SetCollisionObjectType(ECC_WorldDynamic);
-					R->SetCollisionResponseToAllChannels(ECR_Ignore);
-					R->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
-					R->RegisterComponent();
-					Crowd->AddInstanceComponent(R);
-					Ramp = R;
-				}
-				// Flat at the front, 2.3 m high at the back: a board of 9 x 8.5 m that leans by 15 degrees and sits half in the ground.
-				Ramp->SetWorldScale3D(FVector(9., 8.5, .4));
-				Ramp->SetWorldLocationAndRotation(S.Pos - FVector(F.X, F.Y, 0) * 900.f + FVector(0, 0, 95), FRotator(-15., S.Yaw, 0.), false, nullptr, ETeleportType::TeleportPhysics);
-				Ramp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-				Litter.Last().At = S.Pos - FVector(F.X, F.Y, 0) * 900.f;
+				UStaticMeshComponent* R = NewObject<UStaticMeshComponent>(Crowd);
+				R->SetMobility(EComponentMobility::Movable);
+				R->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+				R->SetVisibility(false);
+				R->SetCanEverAffectNavigation(false);
+				R->SetCollisionObjectType(ECC_WorldDynamic);
+				R->SetCollisionResponseToAllChannels(ECR_Ignore);
+				R->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+				R->RegisterComponent();
+				Crowd->AddInstanceComponent(R);
+				Ramp = R;
 			}
+			Litter.Last().At = S.Pos - FVector(F.X, F.Y, 0) * (bBig ? 900.f : 600.f);
+			Ramp->SetWorldScale3D(bBig ? FVector(9.8, 9.2, .4) : FVector(6.6, 5.9, .4));
+			Ramp->SetWorldLocationAndRotation(Litter.Last().At + FVector(0, 0, bBig ? 112 : 72), FRotator(-15., S.Yaw, 0.), false, nullptr, ETeleportType::TeleportPhysics);
+			Ramp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 			++M.Stage;
 			S.Model = M.Stage;
 		}
 		if (M.Time >= 59.f * Art30) { Over(S, M); FromHere(S); }
 		return true;
 	}
-	if (Ramp.IsValid() && Ramp->GetCollisionEnabled() != ECollisionEnabled::NoCollision && !Litter.ContainsByPredicate([](const FLitter& L) { return L.Piece == "Baggage_Shell_Big"; })) Ramp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	for (int32 i = 0; i < 2; ++i)
+		if (Ramps[i].IsValid() && Ramps[i]->GetCollisionEnabled() != ECollisionEnabled::NoCollision && !Litter.ContainsByPredicate([i](const FLitter& L) { return L.Piece == (i ? FName("Baggage_Shell_Middle") : FName("Baggage_Shell_Big")); })) Ramps[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (M.Stage < 2 && S.Health <= S.MaxHealth * (N(M.Stage ? TEXT("MiddleUntil") : TEXT("BigUntil"), M.Stage ? .18f : .5f) + .002f))
 	{
 		Do(S, M, M.Stage ? FName("Burst_2") : FName("Burst_1"));
@@ -844,7 +843,7 @@ FTransform FFreshBosses::RingPlane(const FSurfer& S, const FMind& M, bool bSecon
 	const float Apart = InFirst(M) < M.Ring.Num() ? (bSecond ? 40.f : -40.f) : 0.f;
 	const float Low = FMath::DegreesToRadians(S.Yaw + Num(M.Who, TEXT("RingLowSide"), 0.f) + Apart);
 	Wide = Num(M.Who, TEXT("RingWide"), 12.5f) * 100.f * (M.Does == "Float" ? 1.5f : 1.f);
-	return FTransform(FQuat(FVector(-FMath::Sin(Low), FMath::Cos(Low), 0), FMath::DegreesToRadians(Num(M.Who, TEXT("RingTilt"), 25.f))), S.Pos + FVector(0, 0, 640));
+	return FTransform(FQuat(FVector(-FMath::Sin(Low), FMath::Cos(Low), 0), FMath::DegreesToRadians(Num(M.Who, TEXT("RingTilt"), 25.f))), S.Pos + FVector(0, 0, 700)); // the middle of the ball
 }
 
 FVector FFreshBosses::RingAt(const FSurfer& S, const FMind& M, int32 Piece) const
@@ -1094,6 +1093,8 @@ void FFreshBosses::DrawFights()
 		const FMind& M = P.Value;
 		// The farmer's judge takes her rosette. From frame 60 on he has it and she doesn't, so he runs exactly with her last clip.
 		if (M.Who == EFreshBoss::Hen && S->bDead && bArt && Art.Has("Brenda_Judge", "Judge")) Art.Put("Brenda_Judge", FTransform(FPropArt::Facing(S->Yaw), S->Pos, FVector(S->Size)), "Judge", S->MoodTime);
+		// An old lady comes for the last suitcase. She walks in her clip, from the same spot and at the same moment.
+		if (M.Who == EFreshBoss::Baggage && S->bDead && bArt && Art.Has("Granny", "Granny_Fetch")) Art.Put("Granny", FTransform(FPropArt::Facing(S->Yaw), S->Pos, FVector(S->Size)), "Granny_Fetch", S->MoodTime);
 		if (M.Who == EFreshBoss::Hen && !S->bDead)
 		{
 			if (M.Does == "Stare_In" || M.Does == "Stare_Loop")

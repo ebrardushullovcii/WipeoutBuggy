@@ -209,7 +209,7 @@ private:
 	FBossForces Feels;
 	bool bFelt = false;
 	/** The empty trunk is a ramp. */
-	TWeakObjectPtr<UStaticMeshComponent> Ramp;
+	TWeakObjectPtr<UStaticMeshComponent> Ramps[2];
 	FPropArt Art;
 	bool bArt = false;
 	FRandomStream Dice;
