@@ -6,7 +6,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 23 December 2026, after that afternoon's talks about the whole game. Lines marked **new** come from those talks and beat everything older.*
+*Last updated: 23 December 2026, 18:45, after the owner played the version from 18:17. Lines marked **new** come from that day's talks and beat everything older.*
 
 ## Decided by the owner
 
@@ -99,6 +99,8 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - Three maps to start with: the coast, Redwater and the giant dam. **New:** more maps and races keep coming after the dam.
 - Maps are playgrounds for jumping: rolling hills, flat roofs, wide ramps that work from every side, few things in the way, and nothing to get trapped in.
+- **New: everything the car can reach is drivable, on every map.** Only houses and real walls are steep. All other ground gets a slope the car drives up without bouncing off or flipping, also right beside a house, and you can still jump from the hills onto the roofs. A check measures the slope of all the ground, so no steep spot slips through.
+- **New: the coast looks and feels great the way it is now.** Only its steep spots change.
 - All of Redwater gets the look of its first finished corner.
 - Four risky shrines and two secrets to find.
 - Cars can surf on all water. This was picked, but see [still open](#still-open).
@@ -119,6 +121,12 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - Like Beach Buggy Racing, but more modern and with more detail. The first prototypes are not a reference.
 - Approved: the main buggy, the basic surfer and the tower breaker, the mixed crowd, the water cannon as the style for all towers, the list of drivers, the four newer enemies, the screens, the title and logo, and the first set of sounds.
+
+### Menus · 23 December 2026
+
+- **New: a mouse pointer you can see, everywhere the mouse can do something:** in every menu, while building, at chests and on the end screen. Everything there can be clicked.
+- **New: first the map, then the difficulty, then driver and car.** Picking a map leads straight to the difficulty, and the arrow keys and the gamepad only walk through the three choices there.
+- **New: settings don't ask after every step.** You pick what you want from a list and press one button. Only then the game asks once whether you want to keep it.
 
 ### F1 test menu · 23 December 2026
 
