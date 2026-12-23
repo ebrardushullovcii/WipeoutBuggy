@@ -1,0 +1,154 @@
+# Playing whole rounds without Unreal
+
+**Built by agents, 23 December 2026.** The owner asked for a deep harness: place enemies and towers, simulate rounds, see what does more damage and how often you win.
+
+It plays **the game's own C++** from `Game/Source`, with the real maps, physics and tables, on a small stand-in for Unreal in `harness/engine`. Nothing is rewritten, so new enemies, towers and weapons count as soon as their code is in the game. It runs on any Linux machine in the cloud, never on the owner's PC.
+
+## Start here
+
+```
+sudo apt-get install -y clang make xz-utils          only if clang is missing
+python3 harness/harness.py run harness/scenarios/first-look.txt
+```
+
+The first start compiles the game, about two minutes. After that, four cores play 30 to 40 rounds of five to eight waves a minute, and about 8 full rounds of 15 waves.
+
+| Command | What you get |
+|---|---|
+| `run file.txt` | Plays it and prints the results. `-n 100` sets the rounds, `-w` adds every wave, `--json out.json` writes the numbers |
+| `show file.txt` | The same results again, without playing |
+| `draw file.txt` | Pictures from above of the key moments, and a film page you can scrub through |
+| `real file.txt` | The same starts as files for the real game, and later the comparison |
+| `names enemies` | What enemies, towers, weapons, cars and so on are called |
+
+- **Same seed, same round.** Rounds you've played are kept, so asking for 100 after 40 plays only 60 more. New code or new tables play everything again.
+- **The maps** are too big for Git. In a cloud thread they unpack themselves from the project's shared folder, `harness/maps`. When a map changes, export it again with `sim/drive/export_world.py`, which comes with the driving test's pull request, and point `HARNESS_MAPS` at the folder.
+- **Two versions of the game:** check out the other one next to yours and set `HARNESS_REPO`, `HARNESS_BUILD` and `HARNESS_RUNS` to folders of its own.
+
+## A scenario
+
+A small text file. Every line is optional, `#` starts a comment.
+
+```
+name: Is the storm tower too strong late?
+map: Coast
+difficulty: Hard
+waves: 8-15
+player: mixed, skill 0.6
+tower: LightningTower 0/4 on square 3
+weapon: SharkPack 3
+rounds: 100
+
+[now]
+[weaker]
+set: tower_stats.LightningTower_*_Damage.Value = *0.8
+```
+
+**`[name]` starts a variant.** It has everything above it plus its own lines, and every variant is compared with the first one.
+**`sweep: player = mixed | car | tower`** makes one variant for each value. It works for tables too: `sweep: enemies.Surfer.Health = *1 | *1.5 | *2`. Two sweeps play every mix.
+
+### The round
+
+| Line | Means |
+|---|---|
+| `waves: 8`, `5-15`, `all`, `endless 10`, `test` | Up to wave 8, from 5 to 15, all 15, ten endless waves after them, or the short test list |
+| `map`, `difficulty`, `car`, `driver` | As in the tables. `garage: 0`, `1` or `2` is a new garage, about two thirds, or everything |
+| `bring: WaterCannon Freezer` | The tower kinds for this round |
+| `xp`, `tank`, `health` | What you start with. Tank and health in percent |
+| `tower: WaterCannon 3/2 at 47 135` | Path a 3 and path b 2, anywhere on the map, or `on square 3`. The game's own rules decide whether it fits |
+| `merge: 1 and 2`, `upgrade: 2 to 3/2`, `knock: 1` | With the first, second and so on tower of the file |
+| `weapon: SharkPack 3`, `effect: MoreAtOnce 1`, `drop: name` | Weapons and effects with their level, and items on the ground |
+| `enemies: 30 Surfer on road 1 at 100` | 100 metres down that road, or `near 20 -40`. `health 50` at the end changes theirs |
+| `place: 32 60 90` | The car at x, y, looking to 90 degrees |
+| `wave 9: 60 Surfer in groups of 10 on road 1 from 0 over 10` | Your own wave. The first line for a wave throws out what was in it |
+| `seconds: 60` | Stop then |
+
+### Different numbers
+
+- `set: enemies.Surfer.Health = 50`, or `*1.5`, `+10`, `-10%`. `*` in a row's name means every row.
+- `data: folder` takes a whole folder of changed tables, for example the ones from a pull request. The path starts at the scenario file.
+- **The garage replaces numbers of the car.** `cars.Buggy.RamDamage` alone does nothing once `garage_stats` has a row for it. The results say so when a change did nothing at all.
+
+### In the middle of a round
+
+`before wave 5:`, `in wave 6 after 30:` or `after 120:`, then nearly any line from above: `in wave 6 after 30: set enemies.TowerBreaker.Speed = *1.5`. Also `f1` for a line of the F1 menu, `clear`, `player` and `photo name`.
+
+### Who plays
+
+It's the game's own test robot, and you can bend it.
+
+| Player | What it does |
+|---|---|
+| `mixed`, `car`, `tower`, `idle` | The game's own four: a bit of everything, mostly weapons, mostly towers, nothing |
+| `rammer`, `driver`, `builder` | Only rams, only drives and fights, only builds |
+| `beginner`, `expert` | Less and more skill. The beginner also builds and chooses carelessly |
+
+**They play towards the owner's target** for the end of a map: about 30 towers, half of them fully upgraded and the rest about half, and on the car about 4 evolved weapons or 1 or 2 merged ones. `mixed` builds up to 30 towers over the round, brings all of them to half first and then finishes 15. It saves up for expensive upgrades, puts its cards into 4 weapons and takes the effects that evolve them. `tower` and `expert` do the same with 35 towers. `towers 24, towers per wave 1.5, full towers 8, weapons 3` changes the plan, and `weapons 0` leaves the shopping to the game's own robot. `car` and `beginner` have no plan and stop at 12 and 18 towers. `like the game's robot: yes` plays exactly like the robot in Unreal, which stops at 9.
+
+Add numbers to any of them: `player: mixed, skill 0.4, fight 0.5, keep away 6, chests 0.3, careless 0.3`. Or tastes: `likes SharkPack`, `avoids WhaleDrop`, `builds only Freezer GiantFan`, `path WaterCannon b`.
+
+### Races
+
+```
+race: SaltRush
+player: good
+rounds: 40
+```
+
+`SaltRush` or `PipeDream`, against all seven rivals. The driver is the game's own stand-in for a player: `average`, `careful`, `good`, `steady` (just drives) or `none`. `speed: 0.79` is a slower car, like a new one without upgrades, and `rivals: 3` leaves some at home. `set`, `data`, variants and sweeps work as for rounds, for example with `race_rules` and `race_rivals`. You get wins, places, times, falls, shortcuts and the spots where cars get into trouble. Nothing else from the lists above works in a race, and there are no pictures of it yet.
+
+## Reading the results
+
+- **The range is what counts.** "Won 9 of 12" can mean anything from 47% to 91%. Telling 50% from 60% takes about 400 rounds for each side.
+- **"Not chance"** means 95% sure. With many variants and many numbers, one in twenty looks sure by accident, so play a surprise again with `--seed 1000`.
+- With fewer than 8 rounds everything is called a hint.
+- **`-w` shows every wave:** who got to the tank on which road, what the tank lost to whom, and how many fell in the last fifth of their road. If nobody gets that far, the tank isn't in danger.
+- **"Against the target"** shows how close the end of the round is to what the owner wants (see "Who plays"). Full means a path at 6, half at least 3 upgrades, low fewer. The line below it compares what the towers are worth with what the target costs at these prices. `-w` shows how it grows from wave to wave. A weapon counts as evolved once it's at its last level with the right effect, also while its new trick isn't switched on in the game.
+- **Damage for each XP a tower is worth** also depends on where it stands and what else shoots there. For a fair duel, use a fixed crowd as in `tower-duel.txt`.
+
+## Is it the real game?
+
+| | Harness | Real game |
+|---|---|---|
+| Surfers beaten, Medium and Hard | 784 and 862 | 784 and 862 |
+| All damage together, Medium | 111,712 | 111,712 |
+| XP, seconds, speed, drift, air, what tank and car lost | | all in the same range |
+
+That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on an earlier version of 23 December. **Eight are few,** so win rates aren't proven to be equal yet. The two sides can't match shot by shot, because Unreal's physics rounds differently.
+
+**To compare again** on the Mac, or on the PC while the owner isn't playing: `harness.py real harness/scenarios/against-unreal.txt` writes the starts and prints the Unreal command for each variant. Put the reports next to it and run the same line with `--results report-1.json report-2.json ...`.
+
+## Covered
+
+- **Coast, Redwater and the dam**, all 15 waves, bosses included, and endless
+- **All 26 enemies, 15 towers and 41 weapons** were each tried once, also those that aren't switched on in the game yet
+- Levels and paths, merged towers, effects, evolutions, merged weapons, chests, choices, repairs, building on slopes
+- The three cars whose code is in the game, all drivers' bonuses, garage levels
+- Starting at any wave, changing anything halfway
+- Both races with all rivals, items, shortcuts and falling bridges
+
+## Not covered yet
+
+- **Races against the real game.** They run from start to finish, but no result from Unreal exists here to compare them with
+- **A whole playthrough** from the first round to the last map, with the garage growing on the way
+- **Sound, pictures and speed.** Nothing is drawn, so it can't say how something looks or how fast it runs
+- **The towers' solid shape:** cars drive through towers here
+- **A person.** The robot doesn't get scared, distracted or better. It shows what's stronger, not what's fun
+- **Finales and boss moves** play, but nobody has compared them with the real game
+- Fire trail, lightning link and tornado drift did nothing in the one-by-one test, because they need boost, a tower or a drift
+
+## When it stops compiling
+
+New game code sometimes uses a part of Unreal for the first time. `harness.py build` then names it, and the small engine has to learn it:
+
+| Where | What |
+|---|---|
+| `engine/Core.h`, `CoreMath.h`, `Files.h` | Strings, lists, JSON, vectors, files |
+| `engine/Engine.h` | Actors, components, world, timers |
+| `engine/Physics.h` | Rigid bodies, rays and sweeps against the map's triangles |
+| `engine/Slate.h` | Screens, which do nothing |
+| `Stage.cpp` | Puts a map together like the level in the game |
+| `Rounds.cpp` | Plays one job and writes what happened |
+| `scenario.py`, `results.py`, `draw.py`, `real.py` | Scenario files, statistics, pictures, the comparison |
+
+**Give the stand-in the same behaviour as Unreal, or let it fail loudly.** A quiet wrong answer costs more than a missing function.
