@@ -127,7 +127,7 @@ void ACrowd::MoveSmash(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 	const float Time = S.Boss.Time, Lands = Kind(S).Lands, Length = ClipSeconds(S, ESurferClip::Attack);
 	if (Was <= 0.f)
 	{
-		static const TMap<FName, FName> Sounds = { { "BoardGiant", "TinySmash" }, { "KiteCaptain", "CaptainSwoop" }, { "SharkRider", "SharkBite" }, { "SurferKing", "KingAttack" } };
+		static const TMap<FName, FName> Sounds = { { "BoardGiant", "TinySmash" }, { "KiteCaptain", "CaptainSwoop" }, { "SharkRider", "SharkRiderBite" }, { "SurferKing", "KingAttack" } };
 		if (const FName* Sound = Sounds.Find(S.Info->Name)) Round->Noise(*Sound, S.Pos);
 	}
 	Play(S, ESurferClip::Attack);
