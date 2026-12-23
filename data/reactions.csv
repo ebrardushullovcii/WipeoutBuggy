@@ -1,0 +1,16 @@
+Name,DisplayName,State1,State2,DamageShare,NeighborShare,Radius,BossShare,Ready,What
+Popsicle,Popsicle,Wet,Cold,0.1,0.04,4,0.015,True,He freezes into a giant ice pop and bursts over the ones beside him
+Geyser,Geyser,Wet,Hot,0.1,0.04,4,0.015,True,A fountain of steam shoots him up
+CongaShock,Conga Shock,Wet,Zappy,0.1,0.04,4,0.015,True,A bolt hops to up to five others and they all dance
+BubbleTrouble,Bubble Trouble,Wet,Floaty,0.1,0.04,4,0.015,True,He drifts away in a bubble that pops over the crowd
+BellyFlop,Belly Flop,Wet,Bonked,0.1,0.04,4,0.015,True,His splash knocks everybody over
+IceCrack,Ice Crack,Cold,Hot,0.1,0.04,4,0.015,True,The ice bursts and cubes fly everywhere
+BrainFreeze,Brain Freeze,Cold,Zappy,0.1,0.04,4,0.015,True,Stars circle his head and everybody near him stops
+HailYes,Hail Yes,Cold,Floaty,0.1,0.04,4,0.015,True,A little cloud drops hail on his friends
+Curling,Curling,Cold,Bonked,0.1,0.04,4,0.015,True,He slides back down the road and knocks others over
+Popcorn,Popcorn,Hot,Zappy,0.1,0.04,4,0.015,True,He pops up three times and the others hop along
+HotAirBalloon,Hot Air Balloon,Hot,Floaty,0.1,0.04,4,0.015,True,His shorts puff up and he drops onto the crowd
+HotPotato,Hot Potato,Hot,Bonked,0.1,0.04,4,0.015,True,They toss him from one to the next
+Thundercloud,Thundercloud,Zappy,Floaty,0.1,0.04,4,0.015,True,A small angry cloud follows him and zaps his neighbours
+MagneticPersonality,Magnetic Personality,Zappy,Bonked,0.1,0.04,4,0.015,True,Everybody nearby sticks to him in a big ball
+HomeRun,Home Run,Floaty,Bonked,0.1,0.04,4,0.015,True,If it beats him he flies far out over the sea

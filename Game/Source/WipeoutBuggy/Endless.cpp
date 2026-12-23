@@ -1,0 +1,266 @@
+// The rules of endless mode: replacing weapons, selling and moving towers, both paths to tier 6. The reactions are in EndlessReactions.cpp.
+#include "Endless.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "EndlessScreen.h"
+#include "Engine/GameViewportClient.h"
+#include "FxField.h"
+#include "GameData.h"
+#include "Profile.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
+#include "Widgets/SWeakWidget.h"
+
+namespace
+{
+	TArray<TWeakObjectPtr<AEndless>> Everyone;
+	/** What counts when data/endless.csv isn't there. The numbers of docs/endless.md. */
+	const TMap<FName, float>& Usual()
+	{
+		static const TMap<FName, float> Map = { { "StateSeconds", 4.f }, { "ReactionRestSeconds", 0.75f }, { "EndlessOffPathTiers", 6.f }, { "EndlessRefundShare", 1.f }, { "EndlessFullChestXp", 40.f },
+			{ "EndlessFullChestHealth", 25.f }, { "ReplacedLevel", 1.f }, { "ChainSeconds", 2.f }, { "NameSeconds", 1.6f }, { "NameWithin", 60.f }, { "MostReactions", 24.f } };
+		return Map;
+	}
+	float FromTable(FName Name)
+	{
+		const FDataRow* R = FGameData::Get().Table("endless").Find(Name);
+		if (R) return R->Num("Value");
+		const float* V = Usual().Find(Name);
+		return V ? *V : 0.f;
+	}
+}
+
+AEndless::AEndless() { RootComponent = CreateDefaultSubobject<USceneComponent>("Root"); }
+
+void AEndless::Setup(ARoundGame* InRound)
+{
+	Round = InRound;
+	Everyone.RemoveAll([](const TWeakObjectPtr<AEndless>& E) { return !E.IsValid(); });
+	Everyone.Add(this);
+	Dice.Initialize(InRound->Seed() + 977);
+}
+
+void AEndless::EndPlay(const EEndPlayReason::Type Reason)
+{
+	Everyone.Remove(this);
+	CloseScreen();
+	Super::EndPlay(Reason);
+}
+
+AEndless* AEndless::Of(const ARoundGame* Game)
+{
+	if (Game) for (const TWeakObjectPtr<AEndless>& E : Everyone) if (AEndless* Me = E.Get(); Me && Me->Round.Get() == Game) return Me;
+	return nullptr;
+}
+
+double AEndless::Now() const { return Round->Crowd()->Clock(); }
+
+// ---------------------------------------------------------------- numbers
+
+float AEndless::Num(FName Name)
+{
+	const float* Mine = Changed.Find(Name);
+	return Mine ? *Mine : FromTable(Name);
+}
+
+void AEndless::SetNum(FName Name, float To)
+{
+	// Back at the table's number means the table counts again, also after somebody edits it.
+	if (FMath::IsNearlyEqual(FromTable(Name), To, 0.0001f)) Changed.Remove(Name); else Changed.Add(Name, To);
+}
+
+// ---------------------------------------------------------------- the round
+
+void AEndless::NewRound()
+{
+	Serial = Round->Serial;
+	Marks.Reset(); Sparks.Reset(); Shows.Reset(); Places.Reset(); Swaps.Reset(); Worth.Reset(); Looks.Reset();
+	Shout = FReactionShout(); Seen = 0; LastReaction = -100; Tidied = 0; Trying = EReaction::Num;
+	ReadTables();
+	if (Panel) Panel->Open(false);
+}
+
+void AEndless::Advance(float Dt)
+{
+	if (!Round) return;
+	if (Serial != Round->Serial) NewRound();
+	if (!Panel) MakeScreen();
+	StateFor = Num("StateSeconds"); RestFor = Num("ReactionRestSeconds");
+	if (Round->IsEndless())
+	{
+		// Whatever went into a super weapon may be picked and found again.
+		if (FLoadout& Load = Round->Arms()->Load; Load.Merged.Num()) Load.Merged.Reset();
+		if (Round->GetPhase() != ERoundPhase::Ready) Swaps.Reset();
+	}
+	Play(Dt);
+}
+
+void AEndless::MakeScreen()
+{
+	ARoundController* C = Cast<ARoundController>(GetWorld()->GetFirstPlayerController());
+	UGameViewportClient* V = GetWorld()->GetGameViewport();
+	if (!C || C->GetRound() != Round.Get() || !V) return;
+	SAssignNew(Panel, SEndlessScreen, C);
+	SAssignNew(Holder, SWeakWidget).PossiblyNullContent(Panel);
+	V->AddViewportWidgetContent(Holder.ToSharedRef(), 10); // over the round's own screens, which came first, and under the menus with 11
+	Panel->Listen(true);
+}
+
+void AEndless::CloseScreen()
+{
+	if (Panel) { Panel->Open(false); Panel->Listen(false); }
+	if (Holder && GetWorld()) if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
+	Holder.Reset(); Panel.Reset();
+}
+
+bool AEndless::WantsMouse(const ARoundGame* Game)
+{
+	const AEndless* E = Of(Game);
+	return E && E->Panel && E->Panel->IsOpen();
+}
+
+// ---------------------------------------------------------------- towers
+
+void AEndless::AddKinds(const ARoundGame* Game, TArray<FName>& Kinds)
+{
+	const FGameData& D = FGameData::Get();
+	const UProfile* Me = Game->HasSetup() ? UProfile::Get(Game) : nullptr;
+	for (const FName K : D.TowerOrder)
+		if (const FTowerInfo* I = D.Tower(K); I && I->bReady && (!Me || Me->CanUse("Tower", K))) Kinds.AddUnique(K);
+}
+
+int32 AEndless::SideTiers(const ARoundGame* Game, int32 Usually)
+{
+	return Game && Game->IsEndless() && bBothPaths ? FMath::RoundToInt(Num("EndlessOffPathTiers")) : Usually;
+}
+
+FIntPoint AEndless::LookOf(const ARoundGame* Game, const ATowerActor& T)
+{
+	const FIntPoint Real(T.Tier[0], T.Tier[1]);
+	AEndless* E = Of(Game);
+	if (!E) return Real;
+	// The first path to go past tier 2 leads, until one of them is finished. That one stays.
+	FPathLook& L = E->Looks.FindOrAdd(&T);
+	for (int32 p = 0; p < 2 && !L.bFinished; ++p)
+	{
+		if (T.Tier[p] >= 6) { L.Main = p; L.bFinished = true; }
+		else if (L.Main == INDEX_NONE && T.Tier[p] > 2) L.Main = p;
+	}
+	if (T.Tier[0] <= 2 || T.Tier[1] <= 2) return Real;
+	// The car drives through the fan's wind tunnel, so once it's there it has to be seen.
+	const int32 Main = T.Info->Name == "GiantFan" && T.Tier[1] >= 4 ? 1 : FMath::Max(L.Main, 0);
+	return Main == 0 ? FIntPoint(Real.X, 2) : FIntPoint(2, Real.Y);
+}
+
+void AEndless::AddWorth(const ATowerActor& T, int32 Xp) { Worth.FindOrAdd(&T) += Xp; }
+
+int32 AEndless::Refund(const ATowerActor& T) const
+{
+	float Paid = T.Info->BuildXp + Worth.FindRef(&T);
+	for (int32 p = 0; p < 2; ++p) for (int32 i = 0; i < FMath::Min(T.Tier[p], 6); ++i) Paid += T.Info->Upgrades[p][i].XpCost;
+	return FMath::RoundToInt(Paid * Num("EndlessRefundShare"));
+}
+
+bool AEndless::Sell(ATowerActor& T)
+{
+	if (!CanSwap() || !Round->Towers.Contains(&T)) return false;
+	const FVector At = T.GetActorLocation();
+	Round->Xp += Refund(T);
+	Round->News.XpGained = Now();
+	Worth.Remove(&T); Looks.Remove(&T);
+	// Towers go by their place in the list, so shots, storms and the last launch must not point at the one that moves up.
+	Round->Fx()->Clear(); Round->Tornadoes.Reset(); Round->Waters.Reset(); Round->LaunchedBy = INDEX_NONE;
+	Round->Towers.Remove(&T); T.Destroy();
+	for (int32 i = 0; i < Round->Towers.Num(); ++i) Round->Towers[i]->Index = i;
+	Round->LinkTowers();
+	Round->Fx()->Confetti(At + FVector(0, 0, 500.f), 30);
+	Round->Noise2D("XpLarge");
+	return true;
+}
+
+bool AEndless::Move(ATowerActor& T, int32 Site)
+{
+	if (!CanSwap() || !Round->Towers.Contains(&T) || !Round->Map().Sites.IsValidIndex(Site) || Round->TowerAt(Site)) return false;
+	const FTowerSite& S = Round->Map().Sites[Site];
+	Round->Fx()->Clear(); Round->Tornadoes.Reset(); Round->Waters.Reset();
+	T.Site = &S;
+	T.SetActorLocationAndRotation(S.Where, FRotator(0, S.Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+	Round->LinkTowers();
+	Round->Fx()->Confetti(S.Where + FVector(0, 0, 500.f), 30);
+	Round->Noise2D("Build");
+	return true;
+}
+
+void AEndless::FullChest(ARoundGame* Game)
+{
+	if (!Game->IsEndless()) { Game->HealCar(25.f); return; }
+	const int32 More = FMath::RoundToInt(Num("EndlessFullChestXp"));
+	Game->HealCar(Num("EndlessFullChestHealth"));
+	Game->Xp += More;
+	Game->News.XpEarned += More;
+	Game->News.XpGained = Game->Crowd()->Clock();
+}
+
+// ---------------------------------------------------------------- replacing
+
+bool AEndless::CanSwap() const { return Round && Round->IsEndless() && Round->GetPhase() == ERoundPhase::Ready && !Round->IsPicking() && Round->Car(); }
+
+TArray<FName> AEndless::Choices(bool bEffect) const
+{
+	TArray<FName> Out;
+	if (!Round) return Out;
+	const FLoadout& Load = Round->Arms()->Load;
+	if (bEffect)
+	{
+		// Effects have no Ready column today. When they get one, it counts.
+		const FDataTableFile& T = FGameData::Get().Table("effects");
+		const bool bAsk = T.Columns.Contains("Ready");
+		for (const FName N : Load.EffectNames()) if (!Load.EffectLevel(N) && (!bAsk || T.Get(N).Flag("Ready"))) Out.Add(N);
+	}
+	else for (const FName N : Load.WeaponNames()) if (const FWeaponInfo* I = Load.Weapon(N); I && I->bReady && !I->bSuper && !Load.WeaponLevel(N)) Out.Add(N);
+	return Out;
+}
+
+bool AEndless::Replace(FName Old, FName New)
+{
+	if (!CanSwap() || Old == New) return false;
+	FLoadout& Load = Round->Arms()->Load;
+	const bool bEffect = Load.Effect(Old) != nullptr;
+	if (!Choices(bEffect).Contains(New)) return false;
+	TArray<FCarried>& In = bEffect ? Load.Effects : Load.Weapons;
+	FCarried* Slot = In.FindByPredicate([Old](const FCarried& C) { return C.Name == Old; });
+	if (!Slot) return false;
+	Swaps.Add({ Old, New, Slot->Level, bEffect });
+	const int32 Level = FMath::Clamp(FMath::RoundToInt(Num("ReplacedLevel")), 1, bEffect ? 3 : FLoadout::MostWeaponLevel(New));
+	// In the same place, so nothing else moves on the car. Giving it what it already has adds everything up again.
+	*Slot = { New, Level };
+	Load.Give(New, Level);
+	if (bEffect) Round->Arms()->Refresh(); else Round->Arms()->Welcome(New);
+	Round->Noise2D("LootChoose");
+	return true;
+}
+
+bool AEndless::CanUndo() const
+{
+	if (!CanSwap() || Swaps.IsEmpty()) return false;
+	// A chest between two waves can have merged it, or brought the old one back.
+	const FSwap& S = Swaps.Last();
+	const FLoadout& Load = Round->Arms()->Load;
+	return S.bEffect ? Load.EffectLevel(S.New) > 0 && !Load.EffectLevel(S.Old) : Load.WeaponLevel(S.New) > 0 && !Load.WeaponLevel(S.Old);
+}
+
+bool AEndless::Undo()
+{
+	if (!CanUndo()) return false;
+	const FSwap S = Swaps.Pop();
+	FLoadout& Load = Round->Arms()->Load;
+	TArray<FCarried>& In = S.bEffect ? Load.Effects : Load.Weapons;
+	FCarried* Slot = In.FindByPredicate([&S](const FCarried& C) { return C.Name == S.New; });
+	if (!Slot) return false;
+	*Slot = { S.Old, S.Level };
+	Load.Give(S.Old, S.Level);
+	if (S.bEffect) Round->Arms()->Refresh(); else Round->Arms()->Welcome(S.Old);
+	Round->Noise2D("Click");
+	return true;
+}

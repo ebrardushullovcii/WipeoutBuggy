@@ -1,0 +1,12 @@
+Name,Value,Unit,What
+StateSeconds,4,seconds,How long wet or cold or hot stays on a surfer
+ReactionRestSeconds,0.75,seconds,A surfer gets at most one reaction in this time
+MostReactions,24,reactions,More than this at once still hurt but only the damage counts
+ChainSeconds,2,seconds,Reactions this close together count as in a row
+NameSeconds,1.6,seconds,How long the big name of a reaction stays
+NameWithin,60,m,Only reactions this close to the car show their name
+ReplacedLevel,1,level,Level of a weapon or an effect that replaces another one
+EndlessOffPathTiers,6,tiers,How far the second path of a tower goes in endless
+EndlessRefundShare,1,share,Part of the XP that comes back when you sell a tower
+EndlessFullChestXp,40,XP,What a chest gives when nothing is left to improve
+EndlessFullChestHealth,25,health,Goes to the car together with that XP

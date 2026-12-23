@@ -4,6 +4,8 @@
 
 The waves, points and stars stay as they are in the [proposals](proposals.md#g--endless-mode).
 
+The code is written but not hooked in yet, see [endless-code.md](endless-code.md).
+
 **In one sentence:** after a win you can swap anything between waves, towers can finish both paths, and mixed weapons and towers set off silly reactions.
 
 ## The rules

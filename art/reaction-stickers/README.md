@@ -44,7 +44,7 @@ One sticker for each of the fifteen reactions in [endless mode](../../docs/endle
 - **In the album.** Not decided yet. The album has 24 places for super weapons and merged towers. Suggestion: a page of its own that fills up the first time each reaction happens.
 - **F1 menu, Endless page:** "Set off a reaction on the surfers ahead" should show the sticker too, so all fifteen can be checked without playing for them.
 - File names are the reactions' names in small letters with dashes.
-- `../icons/source/to_screens.py` doesn't know this folder yet. Add `'reaction-stickers/icons'` to its list when the screens need them.
+- `../icons/source/to_screens.py` copies them into the screens' pictures, so they come in with the next import of the round.
 
 ## Weak spots
 
