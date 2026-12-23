@@ -415,7 +415,7 @@ def materials(g, used, out, pictures, notes):
 
 if __name__ == '__main__':
     src, out = sys.argv[1:3]
-    places = os.path.join(out, 'columns.json'); before = json.load(open(places)) if os.path.exists(places) else {}
+    kept = os.path.join(out, 'columns.json'); before = json.load(open(kept)) if os.path.exists(kept) else {}
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
     pieces, frames, pictures, notes, shapes = {}, {}, {}, {}, {}
@@ -446,6 +446,6 @@ if __name__ == '__main__':
             for v in p['at']['TEXCOORD_1']: v += x
             for v in p['at']['TEXCOORD_3']: v[:, 0] += x
         save(os.path.join(out, 'pieces', name + '.glb'), prims)
-    exr(os.path.join(out, 'props.exr'), sheet); json.dump(columns, open(places, 'w'), indent=0)
+    exr(os.path.join(out, 'props.exr'), sheet); json.dump(columns, open(kept, 'w'), indent=0)
     json.dump(dict(pieces=pieces), open(os.path.join(out, 'props.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
     print('props.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')
