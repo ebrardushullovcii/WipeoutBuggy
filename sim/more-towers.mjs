@@ -161,6 +161,7 @@ export function runMerged(g) {
   }
 }
 export function merge(g) {
-  if (!g.o.merge) return; const free = g.towers.filter(t => !t.merged && Math.max(t.a, t.b) >= 6);
-  for (const a of free) for (const b of free) { if (a === b || a.merged || b.merged || !a.site.group || a.site.group !== b.site.group || D2(a.site, b.site) > 500) continue; const info = g.d.merged_towers?.find(m => m.Tower1 === a.type && m.Tower2 === b.type || m.Tower1 === b.type && m.Tower2 === a.type); if (!info) continue; a.merged = b.merged = true; g.merged.push({towers: [a, b], info, next: g.t + 3}); g.stats.merged = (g.stats.merged ?? 0) + 1; }
+  // o.merge: any time and for free, for tests. Otherwise only in endless mode, for MergeXp.
+  const paid = !g.o.merge; if (paid && !(g.wave > g.scaling?.length && g.xp >= g.R.MergeXp)) return; const free = g.towers.filter(t => !t.merged && Math.max(t.a, t.b) >= 6);
+  for (const a of free) for (const b of free) { if (a === b || a.merged || b.merged || !a.site.group || a.site.group !== b.site.group || D2(a.site, b.site) > 500) continue; const info = g.d.merged_towers?.find(m => m.Tower1 === a.type && m.Tower2 === b.type || m.Tower1 === b.type && m.Tower2 === a.type); if (!info) continue; if (paid) { if (g.xp < g.R.MergeXp) return; g.xp -= g.R.MergeXp; } (g.stats.mergedNames ??= []).push(info.Name); a.merged = b.merged = true; g.merged.push({towers: [a, b], info, next: g.t + 3}); g.stats.merged = (g.stats.merged ?? 0) + 1; }
 }

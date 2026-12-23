@@ -190,7 +190,7 @@ They only show up when the map opens, so there are always a few to work on and n
 
 ### F4 · A sticker album
 
-**The first time you get each of the 14 super weapons, you get its sticker and 100 garage points.** Later the ten merged towers join them. It costs almost nothing to build and gives the late game something to look forward to, when maps, towers and drivers are done.
+**The first time you get each of the 14 super weapons or merge each of the ten pairs of towers, you get a sticker and 100 garage points.** It costs almost nothing to build and gives the late game something to look forward to, when maps, towers and drivers are done.
 
 ### F5 · The shopping cart's wheels
 
@@ -200,14 +200,14 @@ One on each of the three maps, and the fourth in the Salt Rush race, on the risk
 
 From 12 simulated save games of an average player. An evening is one round of about 30 minutes, plus a race or the garage.
 
-| After | Rounds | Stars | Maps | Extra towers | New drivers | New cars | Buggy levels (of 40) | Levels on other cars | Stickers (of 14) |
+| After | Rounds | Stars | Maps | Extra towers | New drivers | New cars | Buggy levels (of 40) | Levels on other cars | Stickers (of 24) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 hour | 2 | 3 | 1 to 2 | 1 to 2 | 2 | 0 | 13 | 0 | 0 to 1 |
-| 3 hours | 5 | 7 to 8 | 3 | 3 to 4 | 5 | 1 | 20 | 3 | 3 |
-| 10 hours | 18 | 12 | 3 | 5 | 8 | 2 | 30 | 24 | 7 |
-| 20 hours | 38 | 12 | 3 | 5 | 9 | 3 | 37 | 56 | 10 |
+| 1 hour | 2 | 2 to 3 | 1 to 2 | 1 | 1 to 2 | 0 | 12 | 0 | 1 |
+| 3 hours | 5 | 7 | 3 | 3 | 5 | 1 | 19 | 2 | 3 |
+| 10 hours | 17 | 12 | 3 | 5 | 8 to 9 | 2 | 30 | 24 | 8 |
+| 20 hours | 35 | 12 | 3 | 5 | 9 | 3 | 37 | 55 | 12 |
 
-- **Something new in 9 of 10 evenings** during the first five hours. From hour 5 to 10 it's about every second evening, and later every fourth.
+- **Something new in 9 of 10 evenings** during the first five hours. From hour 5 to 10 it's about every second evening, and later 3 of 10. The longest wait is about six evenings.
 - **With garage levels, 9 of 10 evenings bring something,** all the way to hour 20.
 - **The first five hours are the fullest:** all three maps, nearly all towers, most drivers and the first car. After that it's cars, stickers, the secrets and records in endless mode.
 - **The ice cream truck comes after about 20 hours,** if you also upgrade your other cars. Whoever saves for it gets it much sooner.
@@ -224,7 +224,7 @@ After a win you can stay. Your win is safe.
 - **How long people last:** usually 11 to 14 extra waves, about 20 to 25 minutes. One in ten gets past 17. Nearly everyone gets wrecked in the end, the tank rarely bursts.
 - **The fourth star** takes five extra waves, including the boss.
 - **Points:** 16 for each extra wave and 80 for every fifth, times the difficulty. That's about as much per minute as a new round, so you stay because it's fun, not because you have to.
-- **This is where towers merge (C).** Two finished towers next to each other usually exist from about wave 15 to 20 on, so just when endless begins. Merging costs 1,500 XP. Buggy-focused players have thousands of XP left by then and nothing to spend them on, so it gives them a goal too.
+- **This is where towers merge (C).** Two finished towers next to each other usually exist from about wave 15 to 20 on, so just when endless begins. Merging costs 1,500 XP. Buggy-focused players have thousands of XP left by then and nothing to spend them on, so it gives them a goal too. It's a show more than an advantage: a typical player lasts no longer with it, only the best tenth gets 2 to 4 waves further.
 
 ## What it costs to build
 

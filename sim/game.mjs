@@ -123,7 +123,7 @@ export class Round {
       }
     }
     if (sc.weapon) { const w = this.car.base.StartingWeapon; if (this.car.weapons[w]) this.car.weapons[w] = Math.max(this.car.weapons[w], sc.weapon); }
-    this.queue.sort((a, b) => a.t - b.t); this.waveStart = this.t; this.car.shield = this.car.s.IgnoreFirstHit ? 1 : 0;
+    merge(this); this.queue.sort((a, b) => a.t - b.t); this.waveStart = this.t; this.car.shield = this.car.s.IgnoreFirstHit ? 1 : 0;
     for (const tw of this.towers) { tw.charge = 0; tw.released = false; }
     const spots = [...this.map.chests]; this.chestPlan = [];
     if (this.o.chests !== false) for (let i = 0; i < sc.chests; i++) this.chestPlan.push({t: this.t + this.R.ChestFirstSecond + i*this.R.ChestEverySeconds, spot: spots.splice(Math.floor(this.rand()*spots.length), 1)[0]});
