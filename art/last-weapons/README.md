@@ -1,16 +1,18 @@
 # Wipeout Buggy · The last four weapons
 
-Sunscreen slick, lightning link, ghost cars and roof tower complete the 27 car weapons. The sunscreen slick and the lightning link are finished, the other two follow one at a time.
+Sunscreen slick, lightning link, ghost cars and roof tower complete the 27 car weapons. Sunscreen slick, lightning link and ghost cars are finished, the roof tower follows.
 
 One unit is one metre, Z is up, everything faces −Y like the buggy, 24 fps. Positions are in Blender axes. No downloaded models or generated images were used.
 
 ![The vampire on the roof, and everybody who followed him](renders/sunscreen-slick.jpg)
 ![The cat between two towers, and everybody who walked into it](renders/lightning-link.jpg)
+![The buggy meets its own three ghosts](renders/ghost-cars.jpg)
 
 ## The jokes
 
 - **Sunscreen slick.** A vampire has booked a beach holiday. One ray of sun and he starts to smoke, so he pumps sunscreen like mad, and all of it lands on the road. His deckchair is a coffin, his parasol has bat wing edges. The number on the bottle grows with the level: SPF 5, 50, 500, 5000, and then infinity. The surfers slide like penguins. The tower breaker is covered in oil, so he does what everybody covered in oil does: he poses.
 - **Lightning link.** Rub a cat with a balloon and see what happens. One balloon sticks to her for every tower she is linked to. Her fur stands on end, her tail is bent like a lightning bolt, and the sign says DO NOT PET. At the other end a paw of lightning holds on to the tower, and it kneads. The sparks that run along the wire look like mice, because to a cat everything does. The surfers light up as X-rays, and one has swallowed a goldfish. The tower breaker has a whole rubber duck in there. He takes the shock for a hair dryer.
+- **Ghost cars.** What is a ghost? Somebody under a bed sheet. So your car's ghosts are cars under bed sheets, with two eye holes cut by hand. The sheet is too short, so the wheels stick out. The first ghost gets the good white sheet, the second one grandma's roses, and for the third only the picnic cloth was left. From behind you can read the washing instructions, and baby ghosts come out of the exhaust. On your car, a ghost in a sleeping cap irons the sheet he is wearing. The tower breaker covers his eyes: if he can't see the ghost, the ghost can't see him.
 
 ## Pieces
 
@@ -22,13 +24,19 @@ Each weapon has a `.blend` with everything, and three GLB files: the full one, `
 | | `Slick` | One tile of the trail | 966 | 328 | 95 |
 | | `Slick_Sun` | A sun somebody drew in the cream | 1,016 | 344 | 100 |
 | | `Glob` | What flies out of the bottle, and its splash | 1,840 | 622 | 175 |
-| Lightning link | `Cat` | On the car, 21 bones. With all four balloons | 12,896 | 4,377 | 1,254 |
+| Lightning link | `Cat` | On the car, 17 bones. With all four balloons | 12,896 | 4,377 | 1,254 |
 | | `Bolt` | Two metres of lightning, per colour and shape | 314 | 105 | 26 |
 | | `Link_Paw` | Paw and one balloon, 7 bones | 3,486 | 1,184 | 343 |
 | | `Spark_Mouse` | A spark, 7 bones | 848 | 288 | 84 |
 | | `XRay_Surfer`, `XRay_Breaker` | Bodies for the X-ray, in the reaction files | 5,432, 5,668 | | |
+| Ghost cars | `IroningBoard` | On the car, 15 bones. At level 5 | 5,248 | 1,778 | 521 |
+| | `Ghost_Buggy` | Sheet, eyes and tag, 6 bones | 6,453 | 2,193 | 648 |
+| | `Ghost_Motorcycle` | The same for Scorchfin | 3,794 | 1,288 | 384 |
+| | `Ghost_Monster` | The same for Cannonball | 6,453 | 2,192 | 642 |
+| | `Ghost_Puff` | Baby ghost from the exhaust | 584 | 198 | 57 |
+| | `Boo` | The word and a ring of sheet on the ground | 1,622 | 549 | 147 |
 
-All four share one 2048 colour map and one 2048 roughness/metal map (green is roughness, blue is metal).
+All four share one 2048 colour map and one 2048 roughness/metal map (green is roughness, blue is metal). The bed sheets have their own 1024 maps, which tile.
 
 ## Sunscreen slick
 
@@ -95,6 +103,31 @@ A tower keeps its colour as long as it stays linked. `Link_Spot` at the tip of t
 
 **X-ray.** While a surfer plays `Surfer_Zapped`, swap him with `XRay_Surfer_Body` and `XRay_Surfer_Bones` every two frames. They hang on the same skeleton, so all six looks of the crowd can use them. The tower breaker has his own, `XRay_Breaker_Body` and `XRay_Breaker_Bones`. For players who don't like flashing, show the X-ray all the time instead.
 
+## Ghost cars
+
+**On the car.** `Fold_1` to `Fold_3` are the clean sheets in the laundry basket, one for each ghost: one at levels 1 and 2, two at 3 and 4, three at 5.
+
+**The ghosts.** Each `Ghost_…` has its origin where the car has its own, so put it exactly where the car was.
+
+- Show the car's own wheels underneath, in their lightest version, and nothing else of the car. They turn and steer as they did then.
+- **Three sheets.** Give the material `M_Weapons6_Sheet_White` another map for the second and third ghost: `source/maps/Sheet_Roses.png` and `Sheet_Picnic.png`. `Sheet_White.png` is already in the file.
+- All ghosts have the same six bones: `root`, `top`, `front`, `back`, `left`, `right`. The clips are named the same but fit each car, so use the ones from its own skeleton. The last four can also follow the wind and the steering.
+- Start `Ghost_Puff` at `Puff_Spot_…` about every half second, and mirror every second one to the other exhaust.
+- **When a ghost shoots,** play `Ghost_Boo`, and put a `Boo` on it when it scares somebody. `Boo_Ring` is 4 m in radius: Radius ÷ 4. `Boo_Word` always faces the camera.
+
+| Clip | Frames | What happens |
+|---|---:|---|
+| `Ironing_Loop` | 73 | Loop. To and fro over his own hem, a puff of steam at each end |
+| `Ironing_Boo` | 25 | A new ghost sets off: he throws one arm up. Start `Ghost_Appear` on frame 8 |
+| `Ghost_Appear` | 19 | The sheet comes down from above and lands on nothing |
+| `Ghost_Drift` | 49 | Loop, while driving |
+| `Ghost_Boo` | 17 | Rears up, hits on frame 6 |
+| `Ghost_Vanish` | 21 | Nobody home: the sheet falls flat on the road. Hide the wheels on frame 1 and the sheet on the last one |
+| `Puff_Rise` | 25 | Leaves the exhaust towards +Y and dissolves |
+| `Boo_Pop` | 17 | Full size on frame 4 (word) and 9 (ring) |
+
+**A new car** needs a sheet of its own. Add it to `source/cars.py` and to `GC` in `source/ghosts.py` (eyes, hem, tag), then run `drape.py <car>`, which drops a cloth on the model, and `package.py ghosts`. The ice cream truck and the tow truck still need theirs.
+
 ## Reactions
 
 `surfer-last` has the clips for the surfer's own 20-bone skeleton, `breaker-last` those for the tower breaker. Use the clips on the characters already in the game, not the meshes in these files. Hide the surfer's board, on the crowd by shrinking the bone `board` to zero. The root is on the ground.
@@ -106,6 +139,8 @@ A tower keeps its colour as long as it stays linked. `Link_Spot` at the tip of t
 | `Surfer_Skate` | 17 | Loop, for slowed surfers. The feet run and he stays where he is |
 | `Surfer_Zapped` | 13 | Loop, in the lightning. Everything straight out |
 | `Surfer_Frazzled` | 31 | Once, after the shock. Sways, twitches one last time on frame 19 |
+| `Surfer_Spooked` | 33 | Loop, near a ghost. Jumps up on frame 5, lands on 16, then bites his nails with knocking knees |
+| `Breaker_CantSeeMe` | 49 | Loop, near a ghost. Both hands over his eyes, one careful look on frame 19 |
 | `Breaker_Blowdry` | 49 | Loop, in the lightning. Combs his hair back |
 | `Breaker_Pose` | 97 | Loop. Three bodybuilder poses while he glides past. He turns once, so don't spin him |
 
@@ -129,6 +164,7 @@ Git ignores GLB files. To write them again, run `package.py` for the weapon, fro
 ```sh
 ./run.sh package.py sunscreen      # writes the .blend, the .glb and the two lighter ones
 ./run.sh check.py sunscreen        # imports the GLB again and compares it
+./run.sh drape.py buggy            # drops the bed sheet on a car, needed before package.py ghosts
 ./run.sh surfers.py save           # surfer-last, and breakers.py save for breaker-last
 ./run.sh check.py surfers          # or breakers
 ./run.sh sweep.py Coffin           # the space a part needs, and then places.py tests every set of six

@@ -50,6 +50,22 @@ def frazzled(arm,f):
  # afterwards: stands there, smokes a little, sways, one last twitch. Plays once
  t=f-1;w=sin(t*.35)*max(0,1-t/30);tw=sin(t*3)*(1 if 17<t<21 else 0)
  pose(arm,(4,6*w+3*tw,4*w),(.02*w,0,-.03),(6,4*w,0),(10,4*w,0),(12,8*w,6*tw),ua=((-.42,-.10,-.90),(.42,-.10,-.90+.3*abs(tw))),fa=((-.30,-.30,-.90),(.34+.3*tw,-.34,-.86+.5*abs(tw))),th=((-.10,-.22,-.96),(.10,-.22,-.96)),ca=((-.10,.26,-.95),(.10,.26,-.95)),foot=((0,0,14),(0,0,-14)))
+# ---- ghost cars
+def spooked(arm,f):
+ # jumps, hangs in the air with everything stretched out, lands with knocking knees and both hands at his mouth. Loops until the ghost is past
+ t=(f-1)%32;j=sin(t*2.2)
+ air=dict(body=(-10,0,0),at=(0,0,.0),spine=(-6,0,0),chest=(-10,0,0),head=(-14,0,0),ua=((-.72,-.10,.76),(.72,-.10,.76)),fa=((-.50,-.10,.92),(.50,-.10,.92)),hand=((0,115,0),(0,-115,0)),th=((-.72,-.10,-.62),(.72,-.10,-.62)),ca=((-.62,.10,-.72),(.62,.10,-.72)),foot=((30,0,-26),(30,0,26)))
+ cow=dict(body=(12,0,0),at=(0,0,-.10),spine=(8,0,0),chest=(12,0,0),head=(-12,0,0),ua=((-.74,-.42,-.42),(.74,-.42,-.42)),fa=((.16,-.30,.94),(-.16,-.30,.94)),hand=((0,115,0),(0,-115,0)),th=((.10,-.46,-.88),(-.10,-.46,-.88)),ca=((-.22,.48,-.84),(.22,.48,-.84)),foot=((6,0,16),(6,0,-16)))
+ k=keyed(t,(0,cow),(3,dict(cow,at=(0,0,-.22))),(7,air),(12,air),(17,cow),(32,cow))
+ if t>16 or t<2:k=dict(k,th=((.10+.07*j,-.46,-.88),(-.10+.07*j,-.46,-.88)),ca=((-.22-.07*j,.48,-.84),(.22-.07*j,.48,-.84)),head=(-12,0,4*j))
+ pose(arm,**k)
+def scare(f):t=(f-1)%32;return .55*max(0,sin(pi*(t-3)/13)) if 3<t<16 else 0
+# ---- roof tower
+def aww(arm,f):
+ # it has booties. Hands folded at one cheek, one foot up, sways
+ a=tau*(f-1)/48;q=sin(a);j=.5+.5*sin(2*a)
+ pose(arm,(-2,8*q,6*q),(.05*q,0,-.02),(2,-5*q,0),(4,-6*q,4*q),(6,14*q,10+5*q),ua=((-.46,-.72,-.30),(.42,-.74,-.30)),fa=((.66,-.44,.56),(-.30,-.52,.76)),hand=((0,100,0),(0,-120,0)),
+  th=((-.12,-.16,-.97),(.12,-.10,-.98)),ca=((-.02,.16,-.98),(.10,.95*max(0,q)+.10,-.90+.75*max(0,q))),foot=((0,0,-6),(50*max(0,q),0,6)))
 def xray(arm,kin,name,snack):
  # his skeleton on a black body. The body is his own shape, made simple. snack(b, belly) puts his last meal inside
  kin=[o for o in kin if 'oard' not in o.name];dg=bpy.context.evaluated_depsgraph_get();J={b.name:(b.head_local.copy(),b.tail_local.copy()) for b in arm.data.bones};P={}
@@ -99,12 +115,12 @@ def goldfish(b,p,k):
 def extra(arm):
  global COL
  materials();COL=bpy.context.scene.collection;xray(arm,[o for o in bpy.data.objects if o.type=='MESH' and o.parent==arm],'XRay_Surfer',goldfish)
-CLIPS={'Surfer_Slip':(25,slip,1),'Surfer_Slide':(25,slide,1),'Surfer_Skate':(17,skate,1),'Surfer_Zapped':(13,zapped,1),'Surfer_Frazzled':(31,frazzled,1)}
+CLIPS={'Surfer_Slip':(25,slip,1),'Surfer_Slide':(25,slide,1),'Surfer_Skate':(17,skate,1),'Surfer_Zapped':(13,zapped,1),'Surfer_Frazzled':(31,frazzled,1),'Surfer_Spooked':(33,spooked,1),'Surfer_Aww':(49,aww,1)}
 FILE='surfer-last';ONCE=('Surfer_Slip','Surfer_Frazzled');LOOPS=tuple(c for c in CLIPS if c not in ONCE);LIMIT={'Kip':12000};FREE=()
 PRE='surf';MASTER='/surfers/surfer.blend';VIEW=2.6;MID=.9
 def flight(f):return .62*max(0,sin(pi*(f-5)/8)) if 5<f<13 else .10*max(0,sin(pi*(f-15)/5)) if 15<f<20 else 0
 # clips that touch the ground, and how high the lowest point is in each frame
-GROUND={'Surfer_Slip':flight,'Surfer_Slide':lambda f:0,'Surfer_Skate':lambda f:.02*abs(sin(2*tau*(f-1)/16)),'Breaker_Pose':lambda f:0,'Surfer_Zapped':lambda f:.10+.03*abs(sin(tau*(f-1)/12)),'Surfer_Frazzled':lambda f:0,'Breaker_Blowdry':lambda f:0}
+GROUND={'Surfer_Slip':flight,'Surfer_Slide':lambda f:0,'Surfer_Skate':lambda f:.02*abs(sin(2*tau*(f-1)/16)),'Breaker_Pose':lambda f:0,'Surfer_Zapped':lambda f:.10+.03*abs(sin(tau*(f-1)/12)),'Surfer_Frazzled':lambda f:0,'Breaker_Blowdry':lambda f:0,'Surfer_Spooked':scare,'Breaker_CantSeeMe':lambda f:0,'Surfer_Aww':lambda f:0,'Breaker_Coochie':lambda f:0}
 def lowest(arm):
  import numpy as np
  bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();z=9
