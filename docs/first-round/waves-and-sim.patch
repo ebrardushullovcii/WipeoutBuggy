@@ -1,0 +1,117 @@
+diff --git a/data/rules.csv b/data/rules.csv
+index 5df50a3..124b37c 100644
+--- a/data/rules.csv
++++ b/data/rules.csv
+@@ -37,3 +37,5 @@ EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave
+ EndlessBossEvery,5,waves,Same as the number of steps in endless_waves
+ EndlessBothBossesFrom,10,waves,From this endless wave on the boss waves bring the halfway boss as well
+ MergeXp,1500,XP,Price to merge two finished neighbours in endless mode
++FirstRoundStartShare1,0.4,share of the road,"In the very first round, surfers of wave 1 start this far along the road, so the first one falls within 10 seconds"
++FirstRoundStartShare2,0.2,share of the road,The same for wave 2
+diff --git a/data/wave_scaling.csv b/data/wave_scaling.csv
+index fc3ecd9..9eb8954 100644
+--- a/data/wave_scaling.csv
++++ b/data/wave_scaling.csv
+@@ -49,3 +49,8 @@ D12,Dam,12,4,9.86,1.95,1,2,0,Heavy wave
+ D13,Dam,13,4,12.48,2.02,1,2,0,Air raid and a goose stampede
+ D14,Dam,14,4,15.68,2.1,1,3,0,The last bit of water. Everybody at once
+ D15,Dam,15,4,17.92,2.15,1,3,0,The surfer king on the ultimate wave
++F01,First,1,1,0.433,0.3,0.4,0,0,Just drive
++F02,First,2,1,0.52,0.35,0.6,1,0,More of them
++F03,First,3,2,1.3,0.5,0.6,2,0,Two roads at once
++F04,First,4,2,2.3,0.8,0.7,2,0,Kite surfers
++F05,First,5,2,3,1,1,2,0,The surf van
+diff --git a/data/waves.csv b/data/waves.csv
+index c170d0d..d640f47 100644
+--- a/data/waves.csv
++++ b/data/waves.csv
+@@ -130,3 +130,11 @@ D15_Carrier,Dam,15,CrowdCarrier,14,2,0,10,39
+ D15_Kite,Dam,15,KiteSurfer,12,3,0,18,32
+ D15_Breaker,Dam,15,TowerBreaker,12,2,0,22,26
+ D15_Hunter,Dam,15,CarHunter,13,2,0,34,20
++F01_Surfer,First,1,Surfer,30,6,0,0,10
++F02_Surfer,First,2,Surfer,60,8,0,0,16
++F03_Surfer,First,3,Surfer,90,9,0,0,20
++F04_Surfer,First,4,Surfer,110,9,0,0,26
++F04_Kite,First,4,KiteSurfer,6,3,0,10,12
++F04_Small,First,4,SmallSurfer,30,10,0,8,14
++F05_Boss,First,5,SurfVan,1,1,1,4,1
++F05_Surfer,First,5,Surfer,140,10,0,0,34
+diff --git a/sim/check-data.mjs b/sim/check-data.mjs
+index ec27282..af6cb18 100644
+--- a/sim/check-data.mjs
++++ b/sim/check-data.mjs
+@@ -121,7 +121,7 @@ const inGame = (kind, all) => { const m = new RegExp(`Kind == K${kind}\\)\\s*ret
+ const drivers = [...(/const FFile Files\[\][\s\S]*?};/.exec(code['Challenges.cpp'] ?? '')?.[0] ?? '').matchAll(/\{ "(\w+)", TEXT/g)].map(m => m[1]);
+ if (!drivers.length) skipped.push('which drivers are in the game already, because the list in Challenges.cpp looks different now');
+ const live = {maps: inGame('Map', 'maps'), cars: new Set(['Buggy', ...table('car_extras').filter(r => r.Ready === true).map(r => r.Car)]), drivers: new Set(drivers)};
+-const modes = new Set(['Playtest', ...table('maps').filter(m => live.maps.has(m.Name)).map(m => m.WaveMode)]);
++const modes = new Set(['Playtest', 'First', ...table('maps').filter(m => live.maps.has(m.Name)).map(m => m.WaveMode)]);
+ live.enemies = new Set(table('waves').filter(w => modes.has(w.Mode)).map(w => w.Enemy).concat(table('maps').filter(m => live.maps.has(m.Name)).flatMap(m => [m.MidBoss, m.EndBoss])));
+ for (const e of table('enemies')) if (live.enemies.has(e.Name)) live.enemies.add(e.BurstInto);
+ for (const t of ['weapons', 'super_weapons', 'towers', 'merged_towers', 'car_extras']) live[t] = new Set(table(t).filter(r => r.Ready === true).map(r => r.Name));
+@@ -164,7 +164,7 @@ for (const [t, name] of Object.entries(ROWNAMES)) for (const r of table(t)) need
+ const points = (t, r, c, all, to, unfinished) => { if (!r[c] && r[c] !== 0 || new Set(all).has(r[c])) return; const close = typo(r[c], all);
+   if (unfinished && close === undefined) say(todo, at(t, r), `${c} "${r[c]}" doesn't exist in ${to} yet.`, `Add it to ${to} before this row is Ready.`);
+   else need(false, at(t, r), `${c} "${r[c]}" isn't in ${to}.`, close !== undefined ? `Did you mean "${close}"?` : didYouMean(r[c], all)); };
+-const parts = ['Engine', 'Suspension', 'Tires', 'Armor'], allModes = ['Playtest', ...new Set(table('maps').map(m => m.WaveMode))], bosses = table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name);
++const parts = ['Engine', 'Suspension', 'Tires', 'Armor'], allModes = ['Playtest', 'First', ...new Set(table('maps').map(m => m.WaveMode))], bosses = table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name);
+ for (const m of table('merged_towers')) for (const c of ['Tower1', 'Tower2']) points('merged_towers', m, c, names('towers'), 'towers', !m.Ready);
+ for (const c of table('car_extras')) if (!c.Ready) points('car_extras', c, 'Car', names('cars'), 'cars', true);
+ for (const t of ['garage_upgrades', 'garage_stats']) for (const r of table(t)) { points(t, r, 'Car', names('cars'), 'cars'); points(t, r, 'Part', parts, 'the four parts'); need(r.Level >= 1 && r.Level <= 10, at(t, r), `Level ${r.Level} doesn't exist.`, 'Parts have levels 1 to 10.'); }
+diff --git a/sim/first.mjs b/sim/first.mjs
+new file mode 100644
+index 0000000..c1ac782
+--- /dev/null
++++ b/sim/first.mjs
+@@ -0,0 +1,15 @@
++// The very first round, and what happens when a new player skips something. The first tower only comes after wave 1, like in the lessons. Use: node sim/first.mjs [rounds each]
++import { runAll } from './pool.mjs';
++const N = +process.argv[2] || 40, jobs = [];
++const cases = [
++  ['Easy, never played, mostly drives', {style: 'car'}], ['Easy, never played, drives and builds', {}], ['Easy, never played, mostly builds', {style: 'tower'}],
++  ['Medium, never played', {difficulty: 'Medium'}],
++  ['Never opens a chest', {chests: false}], ['One tower only', {style: 'car', brain: {towerCap: 1}}], ['Never builds', {style: 'car', brain: {noTowers: true}}],
++  ['Parks the car, builds towers', {brain: {parked: true}}], ['Does nothing at all', {brain: {parked: true, noTowers: true}}],
++];
++for (const [, o] of cases) for (let i = 0; i < N; i++) jobs.push({difficulty: 'Easy', style: 'mixed', skill: 0, garage: 'new', mode: 'First', seed: 900 + i*13, ...o, brain: {towersFrom: 1, ...o.brain}});
++const res = await runAll(jobs), avg = l => l.length ? l.reduce((a, b) => a + b, 0)/l.length : NaN, middle = l => l.sort((a, b) => a - b)[l.length >> 1];
++cases.forEach(([name], k) => {
++  const R = res.slice(k*N, (k+1)*N), per = f => [1, 2, 3, 4, 5].map(n => avg(R.flatMap(r => r.stats.waves.filter(w => w.n === n)).map(f))).map(x => isNaN(x) ? '-' : x.toFixed(0)).join('/');
++  console.log(`${name.padEnd(38)} win ${(R.filter(r => r.won).length/N*100).toFixed(0).padStart(3)}%  ${avg(R.map(r => r.minutes)).toFixed(1)} min  first wipeout after ${middle(R.map(r => r.stats.firstKill ?? 999)).toFixed(0)} s  seconds per wave ${per(w => w.sec)}  tank lost ${per(w => w.tankLost)}  towers ${per(w => w.towers)}`);
++});
+diff --git a/sim/game.mjs b/sim/game.mjs
+index d4989fb..c0fab80 100644
+--- a/sim/game.mjs
++++ b/sim/game.mjs
+@@ -151,7 +151,7 @@ export class Round {
+   feed(tw, xp) { if (tw.free || tw.ko) return; const bar = this.bar(tw); if (bar === Infinity) return; if (this.car.extra) xp *= barSpeed(this, tw); tw.bar += xp; tw.earned += xp; if (tw.bar >= bar) { tw.bar -= bar; tw.free = 1; } }
+   bar(tw) { return tw.a + tw.b >= 6 + this.R.OffPathTiers ? Infinity : this.d.tower_bars[tw.a + tw.b].BarXp; }
+   kill(e, src, isCar) {
+-    e.dead = true; const b = e.b; this.xp += b.KillXp*e.xp; this.stats.xpKill += b.KillXp*e.xp; this.stats.kills++;
++    e.dead = true; this.stats.firstKill ??= this.t - this.waveStart; const b = e.b; this.xp += b.KillXp*e.xp; this.stats.xpKill += b.KillXp*e.xp; this.stats.kills++;
+     if (this.rand() < b.DropChance*e.xp) if (isCar && (src === 'SeagullSwarm' || src === 'CrabBombers')) { this.xp += b.DropXp; this.stats.xpDrop += b.DropXp; } else this.drops.push({x: e.x, y: e.y, xp: b.DropXp, until: this.t + this.R.XpDropSeconds});
+     if (isCar && e.type === 'CarHunter') this.stats.knights++;
+     const n = e.boss ? this.R.BossChests : this.rand() < b.ChestChance ? 1 : 0;
+@@ -407,7 +407,7 @@ export class Round {
+   // ---------- one step ----------
+   step() {
+     this.t += DT; this.hitters = 0;
+-    while (this.queue.length && this.queue[0].t <= this.t && this.enemies.length < this.R.MostEnemiesAlive) { const g = this.queue.shift(); for (let i = 0; i < g.k; i++) this.spawn(g.type, g.road, this.rand()*6, (this.rand()-0.5)*2*GUESS.laneHalfWidth, this.wave); }
++    while (this.queue.length && this.queue[0].t <= this.t && this.enemies.length < this.R.MostEnemiesAlive) { const g = this.queue.shift(), ahead = this.mode === 'First' ? this.R[`FirstRoundStartShare${this.wave}`] ?? 0 : 0; for (let i = 0; i < g.k; i++) this.spawn(g.type, g.road, this.rand()*6 + ahead*this.map.roads[g.road].len, (this.rand()-0.5)*2*GUESS.laneHalfWidth, this.wave); }
+     while (this.chestPlan?.length && this.chestPlan[0].t <= this.t) { const p = this.chestPlan.shift(); this.chests.push({...p.spot, until: this.t + this.R.ChestSeconds, jump: true}); this.stats.chestsSeen++; }
+     const n = this.enemies.length; for (let i = 0; i < n; i++) if (!this.enemies[i].dead) this.moveEnemy(this.enemies[i]);
+     for (const tw of this.towers) this.runTower(tw); if (this.tornadoes.length) this.runTornadoes(); if (this.pools.length) runPools(this); if (this.guards.length) runGuards(this); if (this.merged.length) runMerged(this);
+diff --git a/sim/players.mjs b/sim/players.mjs
+index a0a5b12..7b04d07 100644
+--- a/sim/players.mjs
++++ b/sim/players.mjs
+@@ -38,7 +38,7 @@ export class Brain {
+   }
+   shop(g) {
+     this.wave = g.wave;
+-    if (this.o.noTowers) return; const cap = this.o.towerCap ?? this.st.towers;
++    if (this.o.noTowers || g.wave < (this.o.towersFrom ?? 0)) return; const cap = this.o.towerCap ?? this.st.towers;
+     for (let i = 0; i < 40; i++) {
+       let did = false;
+       for (const tw of g.towers) if (tw.free) { const u = this.nextFree(g, tw); tw.free = 0; if (u) { g.stats.freeXp += this.cost(g, u); tw[u.p]++; g.stats.free++; g.refreshTowers(); did = true; } }
