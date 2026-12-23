@@ -19,6 +19,9 @@ struct FMenuHooks
 {
 	/** Starts the race that opens this map. When it's over, call UProfile::FinishRace and SMenuScreens::Open(EMenu::Map). */
 	static inline TFunction<void(UWorld*, FName OpensMap)> Race;
+	/** Whether the race that opens this map is in the game yet. */
+	static inline TFunction<bool(FName OpensMap)> HasRace;
+	static bool Races(FName OpensMap) { return Race && (!HasRace || HasRace(OpensMap)); }
 };
 
 /**
@@ -29,6 +32,9 @@ struct FMenuHooks
 class SMenuScreens : public SLeafWidget
 {
 public:
+	/** What a freshly loaded map opens with. A race sets it before it leads back here, and then it's the title again. */
+	static inline EMenu FirstPage = EMenu::Title;
+
 	SLATE_BEGIN_ARGS(SMenuScreens) {}
 	SLATE_END_ARGS()
 	void Construct(const FArguments&, ARoundController* InOwner);

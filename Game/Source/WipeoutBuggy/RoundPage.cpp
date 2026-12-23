@@ -3,6 +3,7 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "RaceGameMode.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
@@ -62,7 +63,7 @@ namespace RoundPage
 	static FTunePageMaker Volumes(TEXT("Sound"), 51, [](FTunePage& P, UTunePanel&)
 	{
 		P.Number(TEXT("Music"), TEXT("%"), "MusicVolume", 10, 0, 200, 0, [] { return USoundBoard::MusicVolume * 100.0; }, [](double V) { USoundBoard::MusicVolume = V / 100.0; }).Starts(100);
-		P.Number(TEXT("Surfers, towers and signals"), TEXT("%"), "EffectVolume", 10, 0, 200, 0, [] { return USoundBoard::EffectVolume * 100.0; }, [](double V) { USoundBoard::EffectVolume = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Surfers, towers, rivals and signals"), TEXT("%"), "EffectVolume", 10, 0, 200, 0, [] { return USoundBoard::EffectVolume * 100.0; }, [](double V) { USoundBoard::EffectVolume = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Pause between two lines of a driver"), TEXT("s"), "DriverPause", 0.5, 0, 30, 1, [] { return USoundBoard::DriverPause; }, [](double V) { USoundBoard::DriverPause = V; }).Starts(4);
-	}, [](UWorld* W) { return Round(W) != nullptr; });
+	}, [](UWorld* W) { return Round(W) || (W && W->GetAuthGameMode<ARaceGameMode>()); });
 }

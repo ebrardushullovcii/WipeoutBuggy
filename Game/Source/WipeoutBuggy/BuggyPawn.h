@@ -61,7 +61,7 @@ public:
 	const UBuggyTuning& Tuning() const;
 	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
 	void Wear(const TCHAR* Mesh, const FVector& At);
-	void ForgetKeys() { Wanted = FBuggyInput(); }
+	void ForgetKeys() { Wanted = FBuggyInput(); bBoostOn = bBoostHeld = false; }
 	/** Whether somebody is driving right now, or just sitting there. */
 	bool IsTouched() const { const FBuggyInput& I = bAutoDrive ? AutoInput : Wanted; return FMath::Abs(I.Throttle) > .1f || FMath::Abs(I.Steer) > .1f || I.bBoost || I.bDrift; }
 	/** Who sits behind the wheel, by the name in data/drivers.csv. */
@@ -99,6 +99,19 @@ public:
 	/** Back to the last good bit of ground. */
 	void Recover(const TCHAR* Why = TEXT("asked"));
 	void AddBoost(float Amount);
+
+	// ---- For races
+	/** Shoves the car by a change of speed in cm/s and, if asked, spins it out. */
+	void Knock(const FVector& Push, float SpinSeconds = 0.f, float Side = 1.f);
+	/** Decides where the car goes when it needs putting back. Return false to use the normal way. */
+	TFunction<bool(const TCHAR* Why)> OnRecover;
+	void SetOthers(const TArray<const AActor*>& Racers);
+	/** Waiting for the start: the engine revs, the car stays. */
+	bool bHold = false;
+	const FBuggyInput& GetInput() const { return bAutoDrive ? AutoInput : Wanted; }
+	UPuffField* GetPuffs() const { return Puffs; }
+	/** Shakes the camera, 0 to 1. */
+	void Jolt(float Power) { CamKick = FMath::Max(CamKick, Power); }
 
 	/** Lets a test or a replay drive instead of the player. */
 	bool bAutoDrive = false;
@@ -198,6 +211,7 @@ private:
 	FVector CamFocus = FVector::ZeroVector;
 	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f, CamLift = 0.f;
 	bool bCutCamera = true;
+	TArray<const AActor*> RacersNearby;
 	struct FThinWall { TWeakObjectPtr<UStaticMeshComponent> Is; float Seen = 1.f, Hold = 0.f; };
 	TArray<FThinWall> Thin;
 };

@@ -11,4 +11,5 @@
 /.vsconfig
 *.sln
 *.slnx
+/Data/
 __pycache__/

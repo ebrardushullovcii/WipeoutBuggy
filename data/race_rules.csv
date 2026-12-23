@@ -1,0 +1,27 @@
+Name,Value,Unit,What
+CountSeconds,3,seconds,Lights before the start
+StartWindow,0.35,seconds,Press gas within this long before GO for a flying start
+StartBoost,0.35,share,Boost for a flying start
+CarHealth,100,health,The player's life ring. At zero the car wipes out and comes back with a full ring
+MercySeconds,1.6,seconds,After a hit nothing else can hurt you for this long
+WipeoutSeconds,2.2,seconds,From a wipeout to being back on the road
+RespawnSpeed,15,m/s,Speed after being put back on the road
+FallSeconds,0.55,seconds,From falling off to being back on the road
+RamMinSpeed,3,m/s,Slower bumps are just bumps
+RamPush,0.75,share,Sideways speed given per m/s of a ram after counting both weights
+RamSpin,6.5,m/s,A shove this hard spins the other one out
+BoostRam,1.5,times,Ramming while boosting hits this much harder
+HitBoost,0.15,share,Boost for landing a hit
+BoxBoost,0.08,share,Boost from every item box
+BoxSeconds,4,seconds,Until an item box comes back
+BridgeWarn,0.2,seconds,The bridge creaks before it falls
+BridgeFall,0.55,seconds,How long it falls
+BridgeDamage,35,health,
+BridgeReach,4.4,m,Half the length of road it hits
+PackNear,8,m,Rivals this close to the player drive at their own pace
+PackFar,80,m,Rivals this far away get the full help or holdup
+PackHelp,0.08,share,Top speed rivals gain when far behind the player
+PackHold,0.22,share,Top speed rivals lose when far ahead of the player
+PackLag,34,m,The pack gathers this far behind the player
+LevelPace,0.86,times,Speed of all rivals. The main difficulty number
+GiveUpSeconds,40,seconds,The race ends this long after the first one finishes

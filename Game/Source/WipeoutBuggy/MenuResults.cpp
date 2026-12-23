@@ -207,7 +207,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 	const int32 Can = Me().CanAfford(Pick.Car);
 	struct FCard { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; };
 	const FName Onward = Pick.Map == "Coast" ? FName("Redwater") : FName("Dam");
-	const bool bRace = FMenuHooks::Race && Me().IsRaceOpen(Onward) && !Me().Owns("Map", Onward);
+	const bool bRace = FMenuHooks::Races(Onward) && Me().IsRaceOpen(Onward) && !Me().Owns("Map", Onward);
 	const FCard Cards[2] = {
 		bRace
 			? FCard{ EPlate::Red, TEXT("race-start"), FString(TEXT("Race to ")) + (Onward == "Dam" ? TEXT("the giant dam") : TEXT("Redwater")), TEXT("Beat the surfer gang there to open the next map."), TEXT("Move on"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
@@ -267,7 +267,7 @@ FString SMenuScreens::OpensText(FName Unlock) const
 {
 	const FDataRow& R = FGameData::Get().Table("unlocks").Get(Unlock);
 	if (R.Name("Kind") == "Tower") return TEXT("New tower: ") + FGameData::Get().Table("towers").Get(R.Name("Unlocks")).Text("DisplayName") + (UProfile::InGame("Tower", R.Name("Unlocks")) ? TEXT("") : TEXT(", coming soon"));
-	return FString(TEXT("The race to ")) + (R.Name("Unlocks") == "Dam" ? TEXT("the giant dam") : TEXT("Redwater")) + (FMenuHooks::Race ? TEXT(" is open") : TEXT(", coming soon"));
+	return FString(TEXT("The race to ")) + (R.Name("Unlocks") == "Dam" ? TEXT("the giant dam") : TEXT("Redwater")) + (FMenuHooks::Races(R.Name("Unlocks")) ? TEXT(" is open") : TEXT(", coming soon"));
 }
 
 void SMenuScreens::StarRow(const FPainter& P, FVector2f At, float Size, int32 Has, int32 Had, float T) const

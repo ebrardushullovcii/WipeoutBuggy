@@ -20,16 +20,20 @@ class USoundBoard : public UObject
 
 public:
 	void Setup(ARoundGame* InRound);
+	/** Reads the table and loads either the race's sounds or everyone else's. */
+	void Open(AActor* InPlace, bool bRace);
 	/** From the F1 menu. */
 	static inline float MusicVolume = 1.f, EffectVolume = 1.f;
 	/** At least this many seconds between two lines of a driver. Only a cry of pain comes right away. */
 	static inline float DriverPause = 4.f;
+	/** For films made without speakers: every sound that would start, so it can be mixed in afterwards. */
+	static inline TFunction<void(const FString& File, const FVector* At, float Volume, float Pitch)> Heard;
 	/** At a place in the world, or everywhere when there is none. */
 	void Play(FName Event, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f);
 	/** Loops and music follow what is going on. */
 	void Follow(float Dt);
 
-private:
+protected:
 	struct FSound
 	{
 		TArray<TObjectPtr<USoundWave>> Files;
@@ -48,6 +52,8 @@ private:
 	void Music(float Dt);
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
+	/** Whose world the sounds play in. */
+	UPROPERTY() TObjectPtr<AActor> Place;
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> Keep;
 	UPROPERTY() TObjectPtr<USoundAttenuation> Far;
 	UPROPERTY() TMap<FName, TObjectPtr<UAudioComponent>> Loops;

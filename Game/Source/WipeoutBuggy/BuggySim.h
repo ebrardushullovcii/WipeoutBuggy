@@ -71,6 +71,8 @@ public:
 	float Radii[4] = { 49.f, 49.f, 57.f, 57.f };
 	const UWorld* World = nullptr;
 	const AActor* Self = nullptr;
+	/** Other racers. Their roofs don't count as ground for the wheels. */
+	TArray<const AActor*> Others;
 	float WaterLevel = 0.f;
 
 	void Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
@@ -79,6 +81,9 @@ public:
 	bool TakeLanding(FBuggyLanding& Out);
 	void AddBoost(float Amount) { State.Boost = FMath::Clamp(State.Boost + Amount, 0.f, 1.f); }
 	void ClearAir();
+	/** Hit by something: whole turns on the spot while it keeps sliding forward, with no control until it ends. */
+	void SpinOut(float Seconds, int32 Turns, float Side) { SpinTime = SpinLength = Seconds; SpinTurn = Turns * 2.f * PI * (Side < 0 ? -1.f : 1.f); }
+	bool IsSpinning() const { return SpinTime > 0.f; }
 	/** Multiplies the car's speed along the ground, for running into things. */
 	void ScaleSpeed(float By, float Least) { SpeedScale *= By; SpeedFloor = Least; }
 	/** The body touched something. The normal points away from what it hit. */
@@ -110,6 +115,7 @@ private:
 	bool bBailed = false;
 	float DriftSide = 1.f;
 	float DriftExit = 0.f;
+	float SpinTime = 0.f, SpinLength = 1.f, SpinTurn = 0.f;
 	float OtherWay = 0.f; // seconds the player has steered against the slide
 	float DriftLean = 1.f; // where the weight is while sliding, from -1 left to 1 right
 	FVector WallNormal = FVector::ZeroVector;
