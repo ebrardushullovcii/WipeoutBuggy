@@ -106,6 +106,7 @@ namespace ArsenalPage
 	static FTunePageMaker TasteLines(TEXT("Weapon habits"), 44, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
+		P.Choice(TEXT("Personal wave"), "WaveBeat", [] { return TArray<FString>{ TEXT("Every 3.5 s"), TEXT("Every 5 s, hits harder") }; }, [] { return AArsenal::WaveBeat; }, [](int32 I) { AArsenal::WaveBeat = I; }).Starts(0);
 		P.Switch(TEXT("Every weapon picks its own targets (off: anyone in reach)"), "WeaponTastes", [] { return AArsenal::bTastes; }, [](bool b) { AArsenal::bTastes = b; }).Starts(0);
 		P.Switch(TEXT("Surfers who get blown away knock others over"), "Bowling", [] { return AArsenal::bBowling; }, [](bool b) { AArsenal::bBowling = b; }).Starts(0);
 		P.Switch(TEXT("Rubber ducks burst when somebody hits you"), "DucksHitBack", [] { return AArsenal::bDucksHitBack; }, [](bool b) { AArsenal::bDucksHitBack = b; }).Starts(0);

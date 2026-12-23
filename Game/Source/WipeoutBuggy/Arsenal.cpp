@@ -359,6 +359,16 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	FShot W;
 	W.Info = Load.Weapon(Weapon);
 	W.L = &FGameData::Get().Weapon(Weapon, FMath::Max(Load.WeaponLevel(Weapon), 1));
+	if (WaveBeat && Weapon == "PersonalWave")
+	{
+		// Damage, seconds and push per level. The other version from the film of the first minute.
+		static const float Slow[5][3] = { { 24, 5.f, 2.f }, { 38, 4.8f, 2.5f }, { 43, 4.6f, 3.f }, { 46, 4.4f, 4.f }, { 49, 4.2f, 5.f } };
+		static FWeaponLevelInfo Heavy[5];
+		const int32 i = FMath::Clamp(W.L->Level, 1, 5) - 1;
+		Heavy[i] = *W.L;
+		Heavy[i].Damage = Slow[i][0]; Heavy[i].Interval = Slow[i][1]; Heavy[i].Push = Slow[i][2];
+		W.L = &Heavy[i];
+	}
 	const FPower& P = Load.Power;
 	const float Area = 1.f + P.Area;
 	const auto Longer = [&](const TCHAR* Stat) { return W.Info && W.Info->LongerStat == FName(Stat) ? 1.f + P.Duration * W.Info->LongerShare : 1.f; };
@@ -368,6 +378,10 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.Damage = W.L->Damage * Longer(TEXT("Damage")) * (1.f + (W.Info ? W.Info->MoreDamage : 0.f) * P.ExtraCount) * DamageScale;
 	W.Seconds = W.L->Seconds * Longer(TEXT("Seconds"));
 	W.Look = LookOf(Weapon);
+	// The effect a weapon needs for its merge has to be worth something before the merge, too.
+	if (W.Info && W.Info->Pattern == "Ball") W.Bounces += P.ExtraHits; // balls don't pass hits on, they jump more often instead
+	if (Weapon == "GiantOctopus" || Weapon == "HarpoonChain") { const float Big = FMath::Max(P.CarSize, 1.f); W.Radius *= Big; W.Reach *= Big; W.Look *= Big; } // a giant car has giant arms and a giant dog
+	if (Weapon == "CoconutMortar" && P.AirDamage > 0.f && (Airborne() || Now() < Landed + 1.5)) W.Count += FMath::Max(FMath::RoundToInt(P.AirDamage), 1); // a jump shakes more coconuts loose
 	W.Bounces = FMath::RoundToInt(W.L->Bounces * Longer(TEXT("Bounces")));
 	return W;
 }

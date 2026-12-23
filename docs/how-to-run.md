@@ -99,7 +99,7 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
-| Weapon habits | Old and new side by side: whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
+| Weapon habits | Old and new side by side: how often the personal wave comes and how hard it hits, whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
 | Weapon sizes | How big weapons look, all at once or one by one. It changes nothing about how far they hit |
 | Progress | Garage points, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
 | Sound | How loud the engine, music and everything else is |

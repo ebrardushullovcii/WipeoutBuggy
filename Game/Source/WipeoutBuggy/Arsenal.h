@@ -95,6 +95,8 @@ public:
 	static inline TMap<FName, float> SizeOf;
 	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
 	float LookOf(FName Weapon) const;
+	/** 0: the personal wave as in weapon_levels.csv. 1: it comes less often and hits harder, to compare how that feels. */
+	static inline int32 WaveBeat = 0;
 	/** Whoever gets blown away takes others along. */
 	static inline bool bBowling = false;
 	/** Ducks also burst when somebody hits the car. */
