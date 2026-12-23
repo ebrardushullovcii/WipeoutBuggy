@@ -44,9 +44,9 @@ In the simulation, on medium with surfers off the roads:
 
 ## The other weapons
 
-Measured in 3,000 simulated rounds with random weapons on hard, before and with the suggestions below, and on their own in the middle of a crowd. In the ranking, crab crew (+11 points of winning) and lightning link (−13) are clearly out of line, and coconut mortar (−5 and −9) is weak. Everything else is within 7 points of the average. With all changes together an average player wins 63 of 100 rounds on medium, the same as before (150 rounds each, with the new waves).
+Measured in 3,000 simulated rounds with random weapons on hard, before and with the suggestions below, and on their own in the middle of a crowd. In the ranking, crab crew (+11 points of winning) and lightning link (−13) are clearly out of line, and coconut mortar (−5 and −9) is weak. Everything else is within 9 points of the average. With all changes together an average player wins 63 of 100 rounds on medium, the same as before (150 rounds each, with the new waves).
 
-The whale didn't lose her worth: +2 before and +6 now, which is the same within luck. She's better against big ones and worse against crowds.
+The whale didn't lose her worth: +2 before and +6 now, which is the same within luck. Under her belly she hits harder than before from level 3 on, but she no longer clears whole crowds.
 
 **Too big**
 
@@ -65,7 +65,7 @@ The whale didn't lose her worth: +2 before and +6 now, which is the same within 
 | Seagull swarm | Most damage of all at level 5, never misses and hits from 31 m away | At level 5: damage 65 instead of 75, six gulls instead of seven, every 1.0 s instead of 0.9 |
 | UFO | Number three, and lifts whole groups | At level 4 and 5 every 2.8 s instead of 2.7 and 2.5. At level 5 radius 3.2 m instead of 3.6 |
 | Crab crew | Top of the ranking three times (+11, +12, +11), and a sixth less damage changed nothing. But when players pick crabs early in a normal round, they win 21 of 100, and 22 with another weapon instead (350 rounds each) | Leave them for now, and look again after the first real rounds |
-| Storm grid | In an endless crowd 38 times the damage of its two weapons, the others 2 to 13 times. In whole rounds it isn't out of line | Leave it. Watch it in endless |
+| Storm grid | In an endless crowd 38 times the damage of its two weapons, the others up to 13 times. In whole rounds it isn't out of line | Leave it. Watch it in endless |
 
 **Too weak**
 
@@ -74,7 +74,7 @@ The whale didn't lose her worth: +2 before and +6 now, which is the same within 
 | Shark pack | Its damage hardly grows after level 2, so at level 5 it did a third of what others do | Damage 16, 19 and 22 instead of 13 from level 3 on |
 | Lightning link, coconut mortar, fire trail | Near the bottom of the ranking | Look at them when the towers' numbers are done, because lightning link needs towers |
 
-The other weapons, evolutions and merges aren't out of line. No evolution is wider than 13 m at level 5 without Bigger area. Merged weapons beat 41 to 93% of fresh surfers in one hit, but they come late and should.
+The other weapons and merges aren't out of line. **How strong the evolutions are wasn't measured,** because the simulation doesn't know them, only how big they are. No evolution is wider than 13 m at level 5 without Bigger area. Merged weapons beat 41 to 93% of fresh surfers in one hit, but they come late and should.
 
 ## What this doesn't tell
 
