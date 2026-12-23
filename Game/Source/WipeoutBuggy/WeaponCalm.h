@@ -99,9 +99,9 @@ public:
 		if (bOn && FDriversView::bFade)
 		{
 			const double Near = FVector::Dist(Eye, At.TransformPosition(Box.GetClosestPointTo(From)));
-			if (Near < 450.) Fade *= FMath::GetMappedRangeValueClamped(FVector2f(100.f, 450.f), FVector2f(Least.Now(), 1.f), float(Near));
+			if (Near < 450.) Fade = FMath::Min(Fade, FMath::GetMappedRangeValueClamped(FVector2f(100.f, 450.f), FVector2f(Least.Now(), 1.f), float(Near)));
 		}
-		const float Solid = FMath::Min(Fade, 1.f) * Thin(Piece);
+		const float Thinness = Thin(Piece);
 		float Hides = 0.f;
 		uint32 Which = 0;
 		for (int32 i = 0; i < Rows * 3; ++i)
@@ -112,8 +112,8 @@ public:
 			Which |= 1u << i; Hides += Counts[i];
 		}
 		if (Hides < 0.004f) return Fade;
-		for (int32 k = 0; k < Tries; ++k) for (int32 i = 0; i < Rows * 3; ++i) if (Which >> i & 1u) Clear[k][i] *= 1.f - 0.98f * Solid * Steps[k];
-		return Fade * Keep;
+		for (int32 k = 0; k < Tries; ++k) for (int32 i = 0; i < Rows * 3; ++i) if (Which >> i & 1u) Clear[k][i] *= 1.f - 0.98f * FMath::Min(Fade, Steps[k]) * Thinness;
+		return FMath::Min(Fade, Keep);
 	}
 
 	void End()
