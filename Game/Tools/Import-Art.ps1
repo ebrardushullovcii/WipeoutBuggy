@@ -8,7 +8,7 @@
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
 #>
 param(
-  [ValidateSet('all', 'map', 'car', 'driver', 'round', 'look')][string]$Only = 'all',
+  [ValidateSet('all', 'map', 'plants', 'car', 'driver', 'round', 'look')][string]$Only = 'all',
   [string]$Art = (Join-Path $PSScriptRoot '..\..\..\WipeoutBuggy-art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
   [string]$Engine = $env:UE_ROOT
@@ -50,10 +50,17 @@ if ($Only -in 'all', 'round') {
 if ($Only -ne 'look' -and -not (Test-Path "$cache\noise.png")) {
   $jobs += Start-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
 }
+$jobs += Start-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_water.py'), '--', $cache) 'water'
+$jobs += Start-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_birds.py'), '--', $cache) 'birds'
+if ($Only -in 'all', 'map', 'plants') {
+  $out = Join-Path $cache 'plants'
+  if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+  $jobs += Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art 'plants'), $cache) 'export-plants'
+}
 $jobs | ForEach-Object { Wait-Tool $_ }
 
 $env:WB_ART = $Art
-$env:WB_STAGES = @{ all = 'materials,car,driver,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; map = 'materials,meshes,map'; car = 'car'; driver = 'driver'; look = 'materials,map' }[$Only]
+$env:WB_STAGES = @{ all = 'materials,plants,car,driver,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; driver = 'driver'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 if ($env:WB_STAGES -match 'driver') {
   $old = Join-Path $Game 'Content\Art\Driver'

@@ -6,6 +6,7 @@
 #include "BuggyPawn.generated.h"
 
 class ADriveMap;
+class ASea;
 class UBoxComponent;
 class UCameraComponent;
 class UCapsuleComponent;
@@ -103,8 +104,11 @@ private:
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Driver;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
+	/** Dust and smoke: soft clouds instead of solid bits. */
+	UPROPERTY() TObjectPtr<UPuffField> Dust;
 	UPROPERTY() TObjectPtr<UEngineSound> Sound;
 	UPROPERTY() TObjectPtr<ADriveMap> Map;
+	UPROPERTY() TObjectPtr<ASea> Sea;
 	UPROPERTY() TObjectPtr<UBuggyTuning> Own;
 
 	UPROPERTY() TObjectPtr<UInputMappingContext> Keys;

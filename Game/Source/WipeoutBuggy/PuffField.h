@@ -18,6 +18,8 @@ struct FPuff
 	float Glow = 0.f;
 	float Solid = 1.f; // below 1 it is see-through
 	float Age = 0.f;
+	/** Tumbling, in degrees a second. */
+	FRotator Turn = FRotator::ZeroRotator;
 };
 
 /** Chunky dust, splash and flame bits in the same faceted style as the map's painted spray. One draw call. */
