@@ -6,6 +6,7 @@
 #include "BuggyPawn.generated.h"
 
 class ADriveMap;
+class ASea;
 class UBoxComponent;
 class UCameraComponent;
 class UCapsuleComponent;
@@ -42,6 +43,8 @@ public:
 	/** Rolls the car to a spot and keeps it there, for the garage. */
 	void HoldAt(const FVector& Where) { bHeld = true; HoldSpot = Where; }
 	void LetGo() { bHeld = false; }
+	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now. */
+	void SetAir(float Gravity, bool bFly);
 	/** Gives this car its own driving numbers, starting from today's defaults. */
 	void SetTuning(TFunctionRef<void(UBuggyTuning&)> Change);
 	/** Back to the shared numbers, which the F1 panel can change while driving. */
@@ -103,8 +106,11 @@ private:
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Driver;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
+	/** Dust and smoke: soft clouds instead of solid bits. */
+	UPROPERTY() TObjectPtr<UPuffField> Dust;
 	UPROPERTY() TObjectPtr<UEngineSound> Sound;
 	UPROPERTY() TObjectPtr<ADriveMap> Map;
+	UPROPERTY() TObjectPtr<ASea> Sea;
 	UPROPERTY() TObjectPtr<UBuggyTuning> Own;
 
 	UPROPERTY() TObjectPtr<UInputMappingContext> Keys;

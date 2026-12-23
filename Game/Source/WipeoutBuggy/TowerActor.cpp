@@ -1,4 +1,5 @@
 #include "TowerActor.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
@@ -15,7 +16,7 @@
 
 namespace
 {
-	const FName WaterCannon("WaterCannon"), Freezer("Freezer");
+	const FName WaterCannon("WaterCannon"), Freezer("Freezer"), GiantFan("GiantFan"), LightningTower("LightningTower");
 
 	/** Which parts of the model are visible, from the art's own tables. */
 	TSet<FName> CannonModules(int32 F, int32 P)
@@ -67,6 +68,15 @@ namespace
 ATowerActor::ATowerActor()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	// Only the car bumps into towers. The camera and the surfers don't care.
+	Block = CreateDefaultSubobject<UCapsuleComponent>("Block");
+	Block->SetupAttachment(RootComponent);
+	Block->SetCapsuleSize(270.f, 700.f);
+	Block->SetRelativeLocation(FVector(0, 0, 690.f));
+	Block->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Block->SetCollisionObjectType(ECC_WorldDynamic);
+	Block->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Block->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
 }
 
 void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSite, int32 InIndex)
@@ -76,6 +86,7 @@ void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSit
 	Index = InIndex;
 	Info = FGameData::Get().Tower(Type);
 	Health = MaxHealth = Info->Health;
+	Dice.Initialize(InRound->Seed() + InIndex * 31 + 7);
 	Stats = FGameData::Get().TowerStats(Type, 0, 0);
 	LoadPieces();
 	ShowTiers(0, 0);
@@ -103,6 +114,8 @@ void ATowerActor::LoadPieces()
 		P.Name = FName(*Name);
 		P.Module = FName(*O->GetStringField(TEXT("module")));
 		P.Pivot = Vec(O, TEXT("pivot"));
+		const TArray<TSharedPtr<FJsonValue>>* Tiers;
+		if (O->TryGetArrayField(TEXT("when"), Tiers)) { for (const TSharedPtr<FJsonValue>& T : *Tiers) P.When.Add(FCString::Atoi(*T->AsString())); if (P.When.IsEmpty()) P.When.Add(-1); }
 		P.SpinAxis = Vec(O, TEXT("spin"));
 		const TArray<TSharedPtr<FJsonValue>>* Q;
 		if (O->TryGetArrayField(TEXT("rest"), Q) && Q->Num() == 4) P.Rest = FQuat((*Q)[0]->AsNumber(), (*Q)[1]->AsNumber(), (*Q)[2]->AsNumber(), (*Q)[3]->AsNumber());
@@ -138,8 +151,12 @@ void ATowerActor::LoadPieces()
 
 void ATowerActor::ShowTiers(int32 A, int32 B)
 {
-	const TSet<FName> On = Info->Name == WaterCannon ? CannonModules(A, B) : FreezerModules(A, B);
-	for (FPiece& P : Pieces) P.Part->SetVisibility(On.Contains(P.Module), false);
+	const TSet<FName> On = Info->Name == WaterCannon ? CannonModules(A, B) : Info->Name == Freezer ? FreezerModules(A, B) : TSet<FName>();
+	for (FPiece& P : Pieces) P.Part->SetVisibility(P.When.Num() ? P.When.Contains(A * 10 + B) : On.Contains(P.Module), false);
+	// The wind tunnel is there to drive through.
+	Block->SetCollisionEnabled(Index != INDEX_NONE && !(Info->Name == GiantFan && B >= 4) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	// From Tailwind 2 on, the fan's neck is a spring and lifts his head.
+	if (Info->Name == GiantFan && YawPiece != INDEX_NONE) Pieces[YawPiece].Part->SetRelativeLocation(Pieces[YawPiece].Pivot + FVector(0, 0, B >= 2 ? 190.f : 0.f));
 }
 
 void ATowerActor::SetGhost(bool bGhost, bool bAllowed)
@@ -260,6 +277,7 @@ int32 ATowerActor::BusiestRoad(float Within) const
 FVector ATowerActor::Muzzle() const
 {
 	const bool bCannon = Info->Name == WaterCannon;
+	if (Info->Name == LightningTower) return GetActorTransform().TransformPosition(FVector(0, 0, Tier[0] >= 6 ? 2145.f : Tier[1] >= 3 ? 1650.f : 1450.f));
 	const USceneComponent* P = PitchPiece != INDEX_NONE ? Pieces[PitchPiece].Part.Get() : RootComponent.Get();
 	// The models face +Y in Unreal.
 	return P->GetComponentTransform().TransformPosition(FVector(0, bCannon ? 640.f : 230.f, bCannon ? 40.f : 0.f));
@@ -274,10 +292,13 @@ void ATowerActor::Think(float Dt)
 		OutTime += Dt;
 		return;
 	}
-	Cooldown -= Dt;
+	Cooldown -= Dt * Rate;
 	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
 	TArray<FSurfer*> InRange = Round->Crowd()->Gather(Me, Range());
-	if (Info->Name == WaterCannon) ThinkCannon(Dt, InRange); else ThinkFreezer(Dt, InRange);
+	if (Info->Name == WaterCannon) ThinkCannon(Dt, InRange);
+	else if (Info->Name == Freezer) ThinkFreezer(Dt, InRange);
+	else if (Info->Name == GiantFan) ThinkFan(Dt, InRange);
+	else ThinkLightning(Dt, InRange);
 }
 
 void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
@@ -287,7 +308,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 	const FDamageFrom Me{ Index, NAME_None };
 	const float Wet = Stat("WetSeconds"), Damage = Stat("Damage"), PushBy = Stat("Push"), Slide = Stat("SlideSeconds"), Burn = Stat("BurnShare");
 
-	if (Stat("RoadFloodEvery") > 0.f && InRange.Num() && Every("flood", Stat("RoadFloodEvery")))
+	if (Stat("RoadFloodEvery") > 0.f && InRange.Num() && Every("flood", Stat("RoadFloodEvery") / Rate))
 	{
 		FRollingWave W;
 		W.Road = BusiestRoad(40.f); W.From = W.At = Round->Map().Roads[W.Road].Length() - 8.f; W.To = 0.f; W.Speed = 48.f; W.Size = 2.1f;
@@ -303,7 +324,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		if (!T) { T = Strongest(InRange); if (!T) return; LockId = T->Id; Ramp = 1.f; }
 		AimAt(T->Pos + FVector(0, 0, 80));
 		Ramp = FMath::Min(Stat("BeamMostRamp"), Ramp + Stat("BeamRampPerSecond") * Dt);
-		const float D = Damage / Stat("Interval", 1.5f) * Ramp * Dt;
+		const float D = Damage / Stat("Interval", 1.5f) * Rate * Ramp * Dt;
 		const FVector End = T->Pos + FVector(0, 0, 70);
 		Round->Fx()->Beam(Muzzle(), End, 55.f + 30.f * Ramp, FLinearColor(1.f, 0.42f, 0.08f), 2.f + Ramp);
 		Round->Fx()->Beam(Muzzle(), End, 26.f + 12.f * Ramp, FLinearColor(1.f, 0.95f, 0.7f), 5.f);
@@ -393,7 +414,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 		S.ShatterShare = Stat("ShatterShare"); S.ShatterRadius = Stat("ShatterRadius");
 	};
 
-	if (Stat("IceAgeEvery") > 0.f && C->Alive() > 8 && Every("age", Stat("IceAgeEvery")))
+	if (Stat("IceAgeEvery") > 0.f && C->Alive() > 8 && Every("age", Stat("IceAgeEvery") / Rate))
 	{
 		for (FSurfer& S : C->Surfers) if (!S.bDead) Freeze(S, Stat("IceAgeSeconds"), !S.Info->bBoss);
 		Round->IceAge(GetActorLocation());
@@ -402,15 +423,15 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 		for (FSurfer* S : InRange)
 		{
 			if (Stat("IceRoadSlow") > 0.f) C->Chill(*S, Stat("IceRoadSlow"), 0.5f, Index);
-			if (Stat("StormDps") > 0.f) C->Hurt(*S, Stat("StormDps") * Dt, Me);
+			if (Stat("StormDps") > 0.f) C->Hurt(*S, Stat("StormDps") * Dt * Rate, Me);
 		}
-	if (Stat("SnowmanEvery") > 0.f && InRange.Num() > 3 && Every("man", Stat("SnowmanEvery")))
+	if (Stat("SnowmanEvery") > 0.f && InRange.Num() > 3 && Every("man", Stat("SnowmanEvery") / Rate))
 	{
 		int32 Left = FMath::RoundToInt(Stat("SnowmanHolds"));
 		TArray<FSurfer*> Row = InRange;
 		Row.Sort([](const FSurfer& A, const FSurfer& B) { return A.Along > B.Along; });
 		if (Row.Num()) Round->PlaceSnowmen(Row[0]->Road, Row[0]->Along + 1.5f, Stat("SnowmanSeconds"));
-		for (FSurfer* S : Row) if (Left > 0 && !S->bDead) { --Left; C->Stop(*S, Stat("SnowmanSeconds"), false, Index, !S->Info->bBoss); }
+		for (FSurfer* S : Row) if (Left > 0 && !S->bDead && !S->Info->bFlies) { --Left; C->Stop(*S, Stat("SnowmanSeconds"), false, Index, !S->Info->bBoss); }
 	}
 	if (InRange.IsEmpty()) { LockId = INDEX_NONE; return; }
 	if (Stat("BeamDps") > 0.f)
@@ -424,7 +445,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 			Round->Fx()->Beam(Muzzle(), End, 60.f, FLinearColor(0.25f, 0.75f, 1.f), 2.f);
 			Round->Fx()->Beam(Muzzle(), End, 26.f, FLinearColor(0.9f, 0.98f, 1.f), 5.f);
 			Freeze(*T, 0.4f, !T->Info->bBoss);
-			C->Hurt(*T, Stat("BeamDps") * Dt, Me);
+			C->Hurt(*T, Stat("BeamDps") * Dt * Rate, Me);
 		}
 	}
 	if (Cooldown > 0.f) return;
@@ -475,6 +496,7 @@ void ATowerActor::Animate(float Dt, bool bPaused)
 	const float Shrink = Squash < 0.12f ? Squash / 0.12f : 1.f;
 	RootComponent->SetRelativeScale3D(FVector((1.f + Pop * 0.16f) * Shrink, (1.f + Pop * 0.16f) * Shrink, (1.f - Pop * 0.2f) * Shrink));
 	if (bPaused) return;
+	DrawGusts(Dt);
 	Clock += Dt;
 	Kick = FMath::Max(Kick - Dt * 4.f, 0.f);
 

@@ -83,6 +83,11 @@ public:
 	void Scrape(const FVector& Away) { bScraped = true; WallNormal = Away; WallTime = 0.12f; }
 
 	FBuggyState State;
+	/** Share of gravity that counts while no wheel touches the ground. */
+	float AirGravity = 1.f;
+	/** The flying circus: gas pushes, steering turns, and the car keeps this height. */
+	bool bFly = false;
+	float FlyZ = 0.f;
 
 private:
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);

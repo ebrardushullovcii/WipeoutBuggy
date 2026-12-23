@@ -32,7 +32,10 @@ struct FEnemyInfo
 	float Health = 20, Speed = 4, TankDamage = 4, TowerDamage = 2, CarDamage = 1.5f, AttackSeconds = 1.5f, AttackRange = 2;
 	float TowerAttackChance = 0, TurnsOnCarChance = 0, PushTaken = 1, SlowTaken = 1, RamSpeedLoss = 0.1f, RamHurtsCar = 0.4f;
 	float KillXp = 1, DropChance = 0, DropXp = 0, TowerXp = 4;
-	bool bFlies = false, bBoss = false;
+	bool bFlies = false, bBoss = false, bHuntsCar = false;
+	/** Who jumps out when this one is beaten, and how many. */
+	FName BurstInto;
+	int32 BurstCount = 0;
 };
 
 struct FWaveGroup
@@ -48,6 +51,8 @@ struct FWaveInfo
 	float HealthMultiplier = 1, DamageMultiplier = 1;
 	FString Theme;
 	TArray<FWaveGroup> Groups;
+	/** A last burst of the same enemies at the end of a wave, if it has one. */
+	const FWaveGroup* Rush() const { return Groups.Num() > 1 && Groups.Last().Enemy == Groups[0].Enemy ? &Groups.Last() : nullptr; }
 };
 
 struct FUpgradeInfo
@@ -62,6 +67,8 @@ struct FTowerInfo
 	FString DisplayName, What;
 	int32 BuildXp = 60;
 	float Health = 100;
+	/** Has its model and its rules in the game. Rows without the Ready column count as ready. */
+	bool bReady = true;
 	FName Paths[2];
 	FUpgradeInfo Upgrades[2][6];
 };
@@ -108,7 +115,8 @@ public:
 	const FWeaponLevelInfo& Weapon(FName Name, int32 Level) const;
 	const FDataTableFile& Table(FName Name) const;
 
-	TArray<FWaveInfo> Waves(FName Mode) const;
+	/** The bosses are the ones that belong to this map. */
+	TArray<FWaveInfo> Waves(FName Mode, FName MapName = "Coast") const;
 
 	TMap<FName, FEnemyInfo> Enemies;
 	TMap<FName, FTowerInfo> Towers;

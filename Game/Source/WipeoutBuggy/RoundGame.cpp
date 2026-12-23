@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "Birds.h"
 #include "BuggyPawn.h"
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
@@ -24,6 +25,8 @@ void ARoundGame::BeginPlay()
 	FString Given;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Difficulty="), Given)) Difficulty = FName(*Given);
 	RoundSeed = FMath::Rand();
+	FParse::Value(FCommandLine::Get(), TEXT("Towers="), KindsInPlay);
+	FParse::Value(FCommandLine::Get(), TEXT("Waves="), Mode);
 	FParse::Value(FCommandLine::Get(), TEXT("Seed="), RoundSeed);
 	Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	Surfers = GetWorld()->SpawnActor<ACrowd>();
@@ -55,16 +58,21 @@ void ARoundGame::BeginPlay()
 void ARoundGame::Restart()
 {
 	FGameData::Reload(); // so an edited CSV counts from the next round on
-	SetBuilding(false);
+	bBuilding = bMenu = false; Waiting = 0.f;
+	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
 	Waves = D.Waves(Mode);
+	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+	for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
+	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
+	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
 	// New, today's at about two thirds of its upgrades, or everything. Today's drives with the numbers in BuggyTuning.h and whatever the F1 panel says.
 	static const TMap<FName, int32> Levels[3] = { {}, { { "Engine", 7 }, { "Suspension", 6 }, { "Tires", 6 }, { "Armor", 7 } }, { { "Engine", 10 }, { "Suspension", 10 }, { "Tires", 10 }, { "Armor", 10 } } };
 	CarInfo = D.Car("Buggy", Levels[CarStage]);
 	if (Buggy) { if (CarStage == 1) Buggy->UseUsualTuning(); else Buggy->SetTuning([this](UBuggyTuning& T) { CarInfo.Drive(T); }); }
 	Dice.Initialize(RoundSeed);
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
-	Towers.Reset(); Queue.Reset(); CarWaves.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
+	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); CarWaves.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
 	Surfers->Clear(); Effects->Clear();
 	News = FRoundNews();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
@@ -134,19 +142,25 @@ void ARoundGame::StartWave()
 	}
 	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At < B.At; });
 	if (W.StartingWeaponLevel) WaveLevel = FMath::Max(WaveLevel, W.StartingWeaponLevel);
+	for (ATowerActor* T : Towers) { T->Charge = 0.f; T->bReleased = false; }
 	for (ATowerActor* T : Towers) { T->EarnedLastWave = T->Earned - T->EarnedAtWaveStart; T->EarnedAtWaveStart = T->Earned; }
 	News.WaveStarted = Now;
 	News.WaveKills = 0;
 	WaveClock = Now;
 	Noise2D("WaveStart");
 	if (WaveNow > 1 && W.RoadsOpen > Waves[WaveNow - 2].RoadsOpen) Noise2D("RoadOpen", 0.8f);
-	RushAt = W.Groups.Num() > 1 && WaveNow == Waves.Num() ? Now + W.Groups.Last().StartSecond : 0.0;
+	RushAt = W.Rush() && WaveNow == Waves.Num() ? Now + W.Rush()->StartSecond : 0.0;
 }
 
 void ARoundGame::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (Waiting > 0.f)
+	{
+		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
+		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu); }
+	}
 	const bool bPaused = GetWorld()->IsPaused();
 	if (!bPaused)
 	{
@@ -189,9 +203,10 @@ void ARoundGame::Fight(float Dt)
 	if (bRunning)
 	{
 		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt);
-		if (Buggy) { DriveIntoSurfers(Dt); FireWave(Dt); Garage(Dt); ParkAtTowers(Dt); }
+		if (Buggy) { DriveIntoSurfers(Dt); FireWave(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
 	}
 	MoveWaters(Dt);
+	MoveTornadoes(Dt);
 	MoveDrops(Dt);
 	for (FJet& J : Jets) J.Time += Dt;
 	Jets.RemoveAll([](const FJet& J) { return J.Time > 0.3f; });
@@ -243,7 +258,7 @@ void ARoundGame::SkipTo(int32 WaveNumber)
 	Phase = ERoundPhase::Ready;
 }
 
-void ARoundGame::DropSurfers(int32 Count)
+void ARoundGame::DropSurfers(int32 Count, FName Enemy)
 {
 	if (!Buggy || IsOver()) return;
 	const FVector C = Buggy->GetActorLocation();
@@ -259,7 +274,7 @@ void ARoundGame::DropSurfers(int32 Count)
 	const FVector2f W = Roads.Roads[Road].Forward(Along);
 	const float Way = F.X * W.X + F.Y * W.Y >= 0.f ? 1.f : -1.f, Long = FMath::Max(Count * 0.28f, 6.f), Length = Roads.Roads[Road].Length();
 	for (int32 i = 0; i < Count; ++i)
-		Surfers->Spawn("Surfer", Road, FMath::Clamp(Along + Way * (24.f + Dice.FRand() * Long), 1.f, Length - 18.f), Dice.FRandRange(-450.f, 450.f), DifficultyInfo().EnemyHealth, DifficultyInfo().EnemyDamage);
+		Surfers->Spawn(Enemy, Road, FMath::Clamp(Along + Way * (24.f + Dice.FRand() * Long), 1.f, Length - 18.f), Dice.FRandRange(-450.f, 450.f), DifficultyInfo().EnemyHealth, DifficultyInfo().EnemyDamage);
 }
 
 void ARoundGame::SetWeaponLevel(int32 Level)
@@ -288,6 +303,7 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 	// The shorter path first, or the longer one would close it.
 	const int32 First = TierA <= TierB ? 0 : 1, Want[2] = { TierA, TierB };
 	for (const int32 Path : { First, 1 - First }) while (T->Tier[Path] < Want[Path] && T->CanUpgrade(Path)) T->Upgrade(Path);
+	LinkTowers();
 	return T;
 }
 
@@ -296,7 +312,9 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 {
 	(From.IsCar() ? News.CarDamage : News.TowerDamage) += Real;
-	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f) Noise("WaterHit", S.Pos);
+	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
+	const FName* Cry = Ouch.Find(S.Info->Name);
+	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
 	const float Share = Real / FMath::Max(S.MaxHealth, 0.01f) * S.Info->TowerXp;
 	if (ATowerActor* T = Tower(From.Tower)) T->Feed(Share);
 	if (S.HeldBy != INDEX_NONE && S.HeldBy != From.Tower && Surfers->Clock() < S.HeldUntil)
@@ -312,8 +330,12 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	Xp += Whole; XpBank -= Whole;
 	if (Dice.FRand() < S.Info->DropChance) Drops.Add({ S.Pos, S.Info->DropXp, 0.f, -1.f, S.Pos });
 	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
-	Noise("Wipeout", S.Pos);
+	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" } };
+	const FName* End = Ends.Find(S.Info->Name);
+	Noise(End ? *End : FName("Wipeout"), S.Pos);
 }
+
+void ARoundGame::Splash(const FVector& At, float Size) { Effects->Splash(At, Size); }
 
 void ARoundGame::HurtTank(float Damage, const FVector& From)
 {
@@ -364,7 +386,7 @@ FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
 }
 
 void ARoundGame::TowerReady(ATowerActor& T) { ++News.FreeUpgrades; Effects->Confetti(T.GetActorLocation() + FVector(0, 0, 1500.f), 14); Noise("TowerFree", T.GetActorLocation()); }
-void ARoundGame::TowerOut(ATowerActor& T) { ++News.KnockedOut; Effects->Foam(T.GetActorLocation() + FVector(0, 0, 500.f), 1.6f); Noise("TowerOut", T.GetActorLocation()); }
+void ARoundGame::TowerOut(ATowerActor& T) { LinkTowers(); ++News.KnockedOut; Effects->Foam(T.GetActorLocation() + FVector(0, 0, 500.f), 1.6f); Noise("TowerOut", T.GetActorLocation()); }
 
 int32 ARoundGame::TowerBeside(int32 Road, float Along) const
 {
@@ -390,10 +412,12 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 	const FVector2f Box = ACrowd::CarBox();
 	const FDamageFrom Ram{ INDEX_NONE, "Ram" };
 	int32 Bumps = 0;
+	for (int32 i = 0; i < Surfers->Surfers.Num(); ++i) if (Surfers->Surfers[i].Info->bBoss) Surfers->BossMeetsCar(Surfers->Surfers[i]);
 	for (FSurfer* S : Surfers->Gather(C, 340.f))
 	{
+		if (S->Info->bBoss) continue;
 		const FVector L = Inv.InverseTransformPosition(S->Pos);
-		if (S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || FMath::Abs(L.X) > Box.X + 40.f || FMath::Abs(L.Y) > Box.Y + 40.f || L.Z < -230.f || L.Z > 120.f) continue;
+		if (S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || FMath::Abs(L.X) > Box.X + 40.f || FMath::Abs(L.Y) > Box.Y + 40.f || L.Z < -230.f || L.Z > (S->Info->bFlies ? 230.f : 120.f)) continue;
 		if (Speed > CarInfo.RamMinSpeed * 0.8f && Now >= S->RammedUntil)
 		{
 			S->RammedUntil = Now + 0.8;
@@ -434,13 +458,13 @@ void ARoundGame::FireWave(float Dt)
 	{
 		bool bAny = false;
 		Surfers->Near(FVector2f(At.X, At.Y), L.Reach * 100.f + 150.f, [&](FSurfer&) { bAny = true; });
-		NextWaveShot = Now + (bAny ? L.Interval : 0.2f);
+		NextWaveShot = Now + (bAny ? L.Interval / (1.f + (Now < ChargedUntil ? ChargeRate : 0.f)) : 0.2f);
 		if (bAny)
 		{
 			FCarWave W;
 			W.Yaw = Buggy->GetActorRotation().Yaw;
 			W.At = At; W.CarVel = Buggy->GetState().Velocity;
-			W.Arc = L.Arc; W.Reach = L.Reach * 100.f; W.Front = 150.f; W.Count = L.Count; W.Damage = L.Damage; W.Push = L.Push;
+			W.Arc = L.Arc; W.Reach = L.Reach * 100.f; W.Front = 150.f; W.Count = L.Count; W.Damage = L.Damage * (Now < FlyUntil ? FlyDamage : 1.f); W.Push = L.Push;
 			CarWaves.Add(MoveTemp(W));
 			News.WeaponFired = Now;
 			Noise(WaveLevel >= 3 ? "PersonalWaveBig" : "PersonalWave", At);
@@ -516,12 +540,25 @@ void ARoundGame::ParkAtTowers(float Dt)
 		const bool bNear = FVector::Dist2D(T->GetActorLocation(), Buggy->GetActorLocation()) < 950.f && Speed < 6.f;
 		if (bNear && T->ParkTime <= 0.f) Noise("TowerPark", T->GetActorLocation());
 		T->ParkTime = bNear ? T->ParkTime + Dt : FMath::Max(T->ParkTime - Dt, 0.f);
-		if (T->ParkTime >= Rule("DriveRepairSeconds")) { T->Repair(); Effects->Confetti(T->GetActorLocation() + FVector(0, 0, 900.f), 24); Noise("TowerRepair", T->GetActorLocation()); }
+		if (T->ParkTime >= Rule("DriveRepairSeconds")) { T->Repair(); LinkTowers(); Effects->Confetti(T->GetActorLocation() + FVector(0, 0, 900.f), 24); Noise("TowerRepair", T->GetActorLocation()); }
 	}
 }
 
 void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 {
+	if (LaunchedBy != INDEX_NONE && L.AirTime > 0.8f)
+	{
+		// Out of the wind tunnel comes a landing nobody forgets.
+		if (const ATowerActor* T = Tower(LaunchedBy))
+		{
+			const FVector At = Buggy->GetActorLocation();
+			const float R = T->Stat("LaunchBlastRadius", 10.f) * 100.f;
+			for (FSurfer* S : Surfers->Gather(FVector2f(At.X, At.Y), R)) Surfers->Hurt(*S, T->Stat("LaunchBlastDamage"), { LaunchedBy, NAME_None });
+			Effects->Ring(At, R, FLinearColor(0.9f, 0.98f, 1.f), 0.45f); Effects->Splash(At, 1.8f); Effects->Foam(At, 1.4f);
+			Noise("CannonSplash", At, 1.4f);
+		}
+		LaunchedBy = INDEX_NONE;
+	}
 	const int32 Flips = FMath::FloorToInt(FMath::Abs(L.Flips) + 0.3f);
 	if (!L.bClean || (Flips == 0 && L.AirTime < 1.4f)) return;
 	static const TCHAR* Times[] = { TEXT(""), TEXT(""), TEXT("Double "), TEXT("Triple "), TEXT("Quad ") };
@@ -533,6 +570,92 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 	if (Flips) ++News.TricksLanded;
 	if (Earned > News.BestTrickWorth) { News.BestTrickWorth = Earned; News.BestTrick = Name; }
 	Noise2D("Trick");
+}
+
+void ARoundGame::LinkTowers()
+{
+	for (ATowerActor* T : Towers)
+	{
+		T->Reach = T->Rate = 1.f;
+		for (const ATowerActor* H : Towers)
+		{
+			const float Within = H->Stat("AllyRadius") * 100.f;
+			if (H == T || H->IsKnockedOut() || Within <= 0.f || FVector::Dist2D(H->GetActorLocation(), T->GetActorLocation()) > Within) continue;
+			T->Reach = FMath::Max(T->Reach, 1.f + H->Stat("AllyRange"));
+			T->Rate = FMath::Max(T->Rate, 1.f + H->Stat("AllyFireRate"));
+		}
+	}
+}
+
+void ARoundGame::TowersHelpCar(float Dt)
+{
+	const FVector At = Buggy->GetActorLocation();
+	const double Now = Surfers->Clock();
+	float Jump = 0.f;
+	for (ATowerActor* T : Towers)
+	{
+		if (T->IsKnockedOut()) continue;
+		const float Away = FVector::Dist2D(T->GetActorLocation(), At) / 100.f;
+		if (Away < T->Stat("HelpRadius"))
+		{
+			Jump = FMath::Max(Jump, T->Stat("JumpBonus"));
+			if (T->Stat("BoostFill") > 0.f && Buggy->GetState().Boost < 0.95f && T->Every("boost", T->Stat("BoostEvery"))) { Buggy->AddBoost(T->Stat("BoostFill")); Noise("FanBoost", At); Effects->Ring(At, 420.f, FLinearColor(0.3f, 0.95f, 0.85f), 0.4f); }
+			if (T->Stat("FlySeconds") > 0.f && Now >= FlyReady && Phase == ERoundPhase::Fighting)
+			{
+				FlyReady = Now + T->Stat("FlyEvery"); FlyUntil = Now + T->Stat("FlySeconds"); FlyDamage = T->Stat("FlyDamage", 1.f);
+				Noise2D("FanCircus");
+			}
+		}
+		if (T->Stat("LaunchSpeed") > 0.f && Away < 4.2f && Buggy->GetState().GroundedWheels > 1 && Buggy->GetState().Velocity.Size2D() > 500.f && T->Every("launch", T->Stat("LaunchEvery")))
+		{
+			// Driving through the tunnel shoots the car out the way it was going.
+			const FVector Way = Buggy->GetState().Velocity.GetSafeNormal2D();
+			const float V = T->Stat("LaunchSpeed") * 100.f;
+			Buggy->LaunchFrom(Way * V * 0.68f + FVector(0, 0, V * 0.44f), At);
+			LaunchedBy = T->Index;
+			Noise("FanLaunch", At);
+		}
+		if (T->Stat("CarChargeSeconds") > 0.f && Away < 25.f && T->Every("charge", T->Stat("CarChargeEvery")))
+		{
+			ChargedUntil = Now + T->Stat("CarChargeSeconds"); ChargeRate = T->Stat("CarChargeFireRate");
+			T->Zap(T->GetActorLocation() + FVector(0, 0, 1000.f), At + FVector(0, 0, 90.f), 70.f, FLinearColor(1.f, 0.8f, 0.25f), 0.5f);
+			Noise("BoltCharge", At);
+		}
+	}
+	const bool bFlying = Now < FlyUntil;
+	Buggy->SetAir(1.f / (1.f + Jump), bFlying);
+	if (bFlying && FMath::FRand() < Dt * 40.f) Effects->Confetti(At - Buggy->GetActorForwardVector() * 180., 1);
+	if (Now < ChargedUntil && FMath::FRand() < Dt * 16.f) Effects->Bolt(At + FMath::VRand() * 170., At + FMath::VRand() * 170., 14.f, FLinearColor(1.f, 0.85f, 0.35f), FMath::Rand());
+}
+
+void ARoundGame::MoveTornadoes(float Dt)
+{
+	const double Now = Surfers->Clock();
+	for (FTornado& T : Tornadoes)
+	{
+		T.Spin += Dt * 7.f;
+		if (T.bChases)
+		{
+			const FSurfer* To = nullptr; float Best = FMath::Square(3000.f);
+			Surfers->Near(T.At, 3000.f, [&](FSurfer& S) { const float D = FVector2f::DistSquared(S.Flat(), T.At); if (D > FMath::Square(300.f) && D < Best) { Best = D; To = &S; } });
+			if (To) T.At += (To->Flat() - T.At).GetSafeNormal() * 600.f * Dt;
+		}
+		else { T.Along = FMath::Max(T.Along - 4.f * Dt, 0.f); T.At = Roads.Roads[T.Road].At(T.Along); }
+		for (FSurfer* S : Surfers->Gather(T.At, T.Radius))
+		{
+			if (!S->bDead && S->Mood != ESurferMood::Fly && S->Info->PushTaken >= 0.8f && Dice.FRand() < Dt * 3.f)
+			{
+				// Round and round and out
+				const FVector2f D = (S->Flat() - T.At).GetSafeNormal();
+				Surfers->KnockDown(*S, FVector(-D.Y * 620.f + D.X * 160.f, D.X * 620.f + D.Y * 160.f, 760.f));
+			}
+			Surfers->Stop(*S, 0.5f, false, T.Tower);
+			Surfers->Hurt(*S, T.Dps * Dt, { T.Tower, NAME_None });
+		}
+		const float Fade = FMath::Clamp(float(T.Until - Now) * 2.f, 0.f, 1.f);
+		Effects->Tornado(FVector(T.At.X, T.At.Y, Surfers->Ground(T.At, 1500.f)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, T.Spin);
+	}
+	Tornadoes.RemoveAll([Now](const FTornado& T) { return Now >= T.Until; });
 }
 
 // ---------------------------------------------------------------- water, ice and stars
@@ -549,7 +672,7 @@ void ARoundGame::MoveWaters(float Dt)
 		const FDamageFrom Me{ W.Tower, NAME_None };
 		for (FSurfer& S : Surfers->Surfers)
 		{
-			if (S.bDead || S.Road != W.Road || W.Done.Contains(S.Id)) continue;
+			if (S.bDead || S.Road != W.Road || Surfers->InAir(S) || W.Done.Contains(S.Id)) continue;
 			// Surfers off chasing the car are out of the water's way.
 			if (S.Along > Was + 1.5f || S.Along < W.At - 1.f || FVector2f::Distance(S.Flat(), R.At(S.Along)) > 900.f) continue;
 			W.Done.Add(S.Id);
@@ -570,7 +693,8 @@ void ARoundGame::DrawWater()
 	for (const FCarWave& W : CarWaves)
 	{
 		const float A = W.Front / W.Reach;
-		const float Size = FMath::Clamp(W.Front / 520.f, 0.35f, 2.6f), Rise = FMath::Clamp(FMath::Min(A * 5.f, (1.f + 500.f / W.Reach - A) * 2.6f), 0.f, 1.f);
+		// Low enough to look over: the crowd behind it is what the player wants to see.
+		const float Size = FMath::Clamp(W.Front / 700.f, 0.3f, 1.5f) * WaveSizeShown, Rise = FMath::Clamp(FMath::Min(A * 5.f, (1.f + 500.f / W.Reach - A) * 2.6f), 0.f, 1.f);
 		const auto Put = [&](float Yaw)
 		{
 			const FVector F = FRotator(0, Yaw, 0).Vector();
@@ -654,7 +778,13 @@ void ARoundGame::PlaceSnowmen(int32 Road, float Along, float Seconds)
 	Noise("Snowmen", FVector(P.X, P.Y, 1000.f));
 }
 
-void ARoundGame::Noise(FName Sound, const FVector& At, float Volume) { if (Sounds) Sounds->Play(Sound, &At, Volume); }
+void ARoundGame::Noise(FName Sound, const FVector& At, float Volume)
+{
+	if (Sounds) Sounds->Play(Sound, &At, Volume);
+	// Loud things send the seagulls up. The number is how far they hear it, in metres.
+	static const TMap<FName, float> Loud = { { "PersonalWave", 16.f }, { "PersonalWaveBig", 24.f }, { "CannonShot", 14.f }, { "CannonWave", 24.f }, { "FanGust", 26.f }, { "FanTornado", 40.f }, { "Lightning", 22.f }, { "TowerOut", 45.f }, { "CarrierBurst", 25.f }, { "VanRam", 35.f }, { "VanDown", 60.f }, { "TinyStep", 18.f }, { "TinySmash", 45.f }, { "TinyDown", 60.f } };
+	if (const float* Reach = Loud.Find(Sound)) for (TActorIterator<ABirds> B(GetWorld()); B; ++B) B->Scare(At, *Reach * 100.f);
+}
 void ARoundGame::Noise2D(FName Sound, float Volume) { if (Sounds) Sounds->Play(Sound, nullptr, Volume); }
 
 // ---------------------------------------------------------------- building
@@ -662,9 +792,26 @@ void ARoundGame::Noise2D(FName Sound, float Volume) { if (Sounds) Sounds->Play(S
 void ARoundGame::SetBuilding(bool bOn)
 {
 	if (bOn && IsOver()) return;
+	const bool bWas = bBuilding || bMenu;
 	if (bOn != bBuilding) Noise2D(bOn ? "BuildOpen" : "BuildClose");
 	bBuilding = bOn;
-	UGameplayStatics::SetGamePaused(this, bOn);
+	Hold(bWas);
+}
+
+void ARoundGame::SetPaused(bool bOn)
+{
+	const bool bWas = bBuilding || bMenu;
+	if (bOn != bMenu) Noise2D(bOn ? "BuildOpen" : "BuildClose");
+	bMenu = bOn;
+	Hold(bWas);
+}
+
+void ARoundGame::Hold(bool bWas)
+{
+	const bool bStop = bBuilding || bMenu;
+	// Coming back into a fight, the world waits for 3, 2, 1, so you can see the crowd before it moves.
+	Waiting = !bStop && bWas && bCountDown && Phase == ERoundPhase::Fighting && Surfers && Surfers->Alive() ? 1.8f : 0.f;
+	UGameplayStatics::SetGamePaused(this, bStop || Waiting > 0.f);
 }
 
 ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
@@ -686,6 +833,7 @@ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
 	ATowerActor* T = GetWorld()->SpawnActor<ATowerActor>(S.Where, FRotator(0, S.Yaw, 0));
 	T->Build(this, Type, &S, Towers.Num());
 	Towers.Add(T);
+	LinkTowers();
 	Xp -= T->Info->BuildXp;
 	Effects->Confetti(S.Where + FVector(0, 0, 500.f), 30);
 	Noise2D("Build");
@@ -698,6 +846,7 @@ bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path)
 	Xp -= T.Price(Path);
 	T.Bar = 0.f; // paying empties the bar
 	T.Upgrade(Path);
+	LinkTowers();
 	++News.Paid;
 	Effects->Confetti(T.GetActorLocation() + FVector(0, 0, 1200.f), 36);
 	Noise2D(T.Tier[Path] == 6 ? "UpgradeTop" : T.Tier[Path] == 3 ? "UpgradeMain" : "Upgrade");
@@ -709,6 +858,7 @@ bool ARoundGame::FreeUpgrade(ATowerActor& T, int32 Path)
 	if (!T.bFree || T.IsKnockedOut() || !T.CanUpgrade(Path)) return false;
 	T.bFree = false; T.Bar = 0.f;
 	T.Upgrade(Path);
+	LinkTowers();
 	++News.Free;
 	Effects->Confetti(T.GetActorLocation() + FVector(0, 0, 1200.f), 36);
 	Noise2D(T.Tier[Path] == 6 ? "UpgradeTop" : T.Tier[Path] == 3 ? "UpgradeMain" : "Upgrade");
@@ -722,6 +872,7 @@ bool ARoundGame::PayRepair(ATowerActor& T)
 	if (!T.IsKnockedOut() || Xp < RepairPrice(T)) return false;
 	Xp -= RepairPrice(T);
 	T.Repair();
+	LinkTowers();
 	Noise2D("TowerRepairPaid");
 	return true;
 }
@@ -733,7 +884,7 @@ bool ARoundGame::HasAffordable() const
 		if (T->IsKnockedOut()) { if (Xp >= RepairPrice(*T)) return true; continue; }
 		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Xp >= T->Price(p))) return true;
 	}
-	if (Towers.Num() < Roads.Sites.Num()) for (FName N : { FName("WaterCannon"), FName("Freezer") }) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Xp >= I->BuildXp) return true;
+	if (Towers.Num() < Roads.Sites.Num()) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Xp >= I->BuildXp) return true;
 	return false;
 }
 

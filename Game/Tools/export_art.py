@@ -6,8 +6,9 @@ Run through Import-Art.ps1, or directly:
 Never saves the .blend. Everything is found by collection, name pattern and vertex colour,
 so a newer version of the map can be exported without editing this script.
 """
-import bpy, sys, os, re, json, unicodedata
+import bpy, sys, os, re, json, math, unicodedata
 import numpy as np
+from mathutils import Vector
 
 kind, out = sys.argv[sys.argv.index('--') + 1:][:2]
 out = os.path.join(os.path.abspath(out), kind)
@@ -102,7 +103,7 @@ def trunk(me):
     """The lower part of a tree trunk as a leaning post: base, top and radius in metres."""
     co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
     pts = []
-    for h in np.linspace(0, (.42 if me.name.startswith('Coconut') else .2) * co[:, 2].max(), 5):
+    for h in np.linspace(0, (.42 if me.name.startswith(('Coconut', 'Palm')) else .2) * co[:, 2].max(), 5):
         near = co[np.abs(co[:, 2] - h) < .35]
         near = near[np.hypot(*(near[:, :2] - np.median(near[:, :2], 0)).T) < .6] if len(near) else near
         if len(near): pts.append([*near[:, :2].mean(0), h])
@@ -111,7 +112,7 @@ def trunk(me):
     return dict(a=[float(v) for v in pts[0]], b=[float(v) for v in pts[-1]], r=.24)
 
 
-NOT_SOLID = re.compile(r'foundation|link_|link |pennant|sail |stake|bend|knots|berth|cache|glint|salvage|float|parasol|wayfinder|foam|falls|spring|star|crab|spray|flag', re.I)
+NOT_SOLID = re.compile(r'foundation|link_|link |pennant|sail |stake|bend|knots|berth|cache|glint|salvage|float|parasol|wayfinder|foam|falls|spring|star|crab|spray|flag|^link|^foundation', re.I)
 
 
 def role(coll, name, me):
@@ -120,7 +121,6 @@ def role(coll, name, me):
     if c == '12': return 'tank' if re.search('base|garage|door|frame|pipe|column', low) else 'tank_trim'
     if low.startswith('lock'): return 'gate'
     if c == '02':
-        if any('ripples' in m.name for m in me.materials if m): return 'water'
         return 'prop' if 'float' in low else 'effect'
     if c == '04': return 'palm'
     if c == '03': return 'solid'
@@ -128,6 +128,66 @@ def role(coll, name, me):
     if c == '09': return 'backdrop'
     if low.startswith('drum'): return 'knock'
     return 'prop' if NOT_SOLID.search(name) else 'solid'
+
+
+def wet(ob):
+    """What a piece of painted water turns into. The sea itself, its foam and the birds are made by the game, which moves them."""
+    mats = ' '.join(m.name.lower() for m in ob.data.materials if m)
+    if 'trigger_radius_m' in ob: return 'geyser'
+    if ob.data.name.startswith('Tern'): return 'skip'
+    if 'ripples' not in mats and 'ice' not in mats: return None
+    z = [(ob.matrix_world @ Vector(c)).z for c in ob.bound_box]
+    if 'ripples' in mats: return 'pool' if min(z) > 2 else 'skip'
+    return 'falls' if max(z) - min(z) > 6 else 'skip'
+
+
+def make_falls(ob, name):
+    """One clean sheet of falling water through the painted one. UV 0 is metres across and down, UV 1 the same from 0 to 1."""
+    me = ob.data
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    m = np.array(ob.matrix_world); co = co @ m[:3, :3].T + m[:3, 3]
+    # Only the long strands count, not the droplets and foam balls around them.
+    ed = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2)
+    label = np.arange(len(co))
+    while True:
+        low = label.copy()
+        np.minimum.at(low, ed[:, 0], label[ed[:, 1]]); np.minimum.at(low, ed[:, 1], label[ed[:, 0]]); low = low[low]
+        if (low == label).all(): break
+        label = low
+    top, bot = np.full(len(co), -1e9), np.full(len(co), 1e9)
+    np.maximum.at(top, label, co[:, 2]); np.minimum.at(bot, label, co[:, 2])
+    p = co[(top - bot)[label] > .5 * (co[:, 2].max() - co[:, 2].min())]
+    mid = p.mean(0); hi = p[p[:, 2] > np.percentile(p[:, 2], 90)].mean(0); lo = p[p[:, 2] < np.percentile(p[:, 2], 25)].mean(0)
+    face = np.array([lo[0] - hi[0], lo[1] - hi[1], 0]); face /= np.linalg.norm(face)
+    across = np.array([-face[1], face[0], 0])
+    a, b = (p - mid) @ across, (p - mid) @ face
+    order = np.argsort(b); levels = np.linspace(b.min(), b.max(), 34)
+    height = np.interp(levels, b[order], np.convolve(np.pad(p[order, 2], 40, 'edge'), np.ones(81) / 81, 'valid'))
+    height = np.minimum.accumulate(height); height[-1] = min(height[-1], p[:, 2].min())
+    left, right = np.percentile(a, .5) - .35, np.percentile(a, 99.5) + .35
+    # Extra rows where it drops steeply, so the sheet stays smooth.
+    step = np.concatenate([[0], np.cumsum(np.hypot(np.diff(levels), np.diff(height)))])
+    even = np.linspace(0, step[-1], 44); levels, height = np.interp(even, step, levels), np.interp(even, step, height)
+    cols, width = 40, right - left
+    v, uv0, uv1, f = [], [], [], []
+    for r in range(len(even)):
+        for c in range(cols + 1):
+            s = c / cols
+            q = mid + across * (left + width * s) + face * (levels[r] + .45 * math.sin(math.pi * s) * min(even[r] / 3, 1)); q[2] = height[r]
+            v.append(q.tolist()); uv0.append((width * s, even[r])); uv1.append((s, even[r] / even[-1]))
+    for r in range(len(even) - 1):
+        for c in range(cols):
+            i = r * (cols + 1) + c; f.append((i, i + 1, i + cols + 2, i + cols + 1))
+    out_ = bpy.data.meshes.new(name); out_.from_pydata(v, [], f); out_.update()
+    if sum((np.array(q.normal) @ face) for q in out_.polygons) < 0: out_.flip_normals()
+    for layer, src in (('UVMap', uv0), ('Part', uv1)):
+        lay = out_.uv_layers.new(name=layer)
+        for lp in out_.loops: lay.data[lp.index].uv = (src[lp.vertex_index][0], 1 - src[lp.vertex_index][1])
+    out_.polygons.foreach_set('use_smooth', np.ones(len(f), bool))
+    out_.materials.append(bpy.data.materials.new('Falling water'))
+    P = lambda b_, z_: [float(x) for x in (*(mid + across * (left + right) / 2 + face * b_)[:2], z_)]
+    print('FALLS', name, 'width', round(float(width), 1), 'height', round(float(height[0] - height[-1]), 1))
+    return out_, dict(mesh=name, top=P(levels[0], height[0]), foot=P(levels[-1], height[-1]), across=across.tolist(), face=face.tolist(), width=float(width))
 
 
 class Land:
@@ -158,7 +218,7 @@ def low_things_are_scenery(places, meshes, land, least):
     """Nothing lower than this may stop the car, so it loses its collision. Decks and ramps are meant to be driven on and stay."""
     byfile = {i['file']: n for n, i in meshes.items()}; n = 0; shape = {}
     for p in places:
-        if p['role'] != 'solid' or re.search('causeway|pier|deck|ship|arch|grid', p['mesh'], re.I): continue
+        if p['role'] != 'solid' or re.search('causeway|pier|deck|ship|arch|grid|kicker|house', p['mesh'], re.I): continue
         me = bpy.data.meshes[byfile[p['mesh']]]; m = np.array(p['matrix'])
         if me.name not in shape: shape[me.name] = np.array([v.co[:] for v in me.vertices])
         w = shape[me.name] @ m[:3, :3].T + m[:3, 3]
@@ -166,8 +226,19 @@ def low_things_are_scenery(places, meshes, land, least):
     print('LOW', n, 'solid things are too low to matter')
 
 
+def face_up(me):
+    """Decks and roofs that were built upside down can be driven through, because only the side you see is solid. Turns every
+    face round that looks down with nothing of the same piece above it."""
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    bad = [p for p in me.polygons if p.normal.z < -.25 and not tree.ray_cast(p.center + Vector((0, 0, .004)), (0, 0, 1))[0]]
+    for p in bad: p.flip()
+    me.update()
+    return len(bad)
+
+
 def do_map():
-    meshes, places, used, report = {}, [], {}, {}
+    meshes, places, used, report, falls = {}, [], {}, {}, []
     # The tank arrives as dozens of parts sharing one large texture. Two joined pieces are enough to drive around.
     for coll in [c for c in scene.collection.children if c.name[:2] == '12']:
         groups = {}
@@ -192,20 +263,28 @@ def do_map():
         for o in coll.all_objects:
             if o.type != 'MESH' or o.hide_render:
                 continue
-            me = o.data
+            me, water = o.data, wet(o)
+            if water == 'skip': continue
+            if water == 'geyser':
+                places.append(dict(mesh='', role='geyser', matrix=[list(r) for r in o.matrix_world], trigger_radius_m=float(o['trigger_radius_m']))); continue
+            if water == 'falls':
+                me, info = make_falls(o, f'Falls_{len(falls) + 1}'); falls.append(info)
+                meshes[me.name] = dict(file=me.name, role='falls', material='')
+                places.append(dict(mesh=me.name, role='falls', matrix=np.eye(4).tolist())); continue
+            if '_LOD0' in me.name:  # a shared plant, exported once by export_plants.py
+                places.append(dict(mesh=me.name.split('_LOD0')[0], role='plant', matrix=[list(r) for r in o.matrix_world])); continue
             if me.name not in meshes:
                 s = slug(me.name)
                 while s in used: s += '_b'
                 used[s] = 1
-                r = role(coll.name, me.name, me)
+                r = 'pool' if water == 'pool' else role(coll.name, me.name, me)
+                # Newer maps say themselves what stops the car.
+                if 'solid' in o and r in ('solid', 'solid_far', 'prop', 'foliage', 'palm'): r = 'solid' if o['solid'] else 'prop' if r in ('solid', 'solid_far') else r
                 info = dict(file=s, role=r, material=me.materials[0].name if me.materials and me.materials[0] else '')
                 if r == 'palm': info['trunk'] = trunk(me)
                 meshes[me.name] = info
             m = o.matrix_world
-            place = dict(mesh=meshes[me.name]['file'], role=role(coll.name, me.name, me), matrix=[list(r) for r in m])
-            if 'trigger_radius_m' in o:
-                place.update(role='geyser', trigger_radius_m=float(o['trigger_radius_m']))
-            places.append(place)
+            places.append(dict(mesh=meshes[me.name]['file'], role=meshes[me.name]['role'], matrix=[list(r) for r in m]))
     tune = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'map_settings.json'), encoding='utf8'))
     ground = next(n for n, i in meshes.items() if i['role'] == 'ground')
     land = Land(bpy.data.meshes[ground])
@@ -216,6 +295,7 @@ def do_map():
     for name, info in meshes.items():
         me = bpy.data.meshes[name]
         if info['role'] in ('ground', 'skin'): report[info['file']] = classify(me)
+        if info['role'] == 'solid' and (n := face_up(me)): print('UPSIDE DOWN', name, n, 'faces turned round')
         t = temp_scene_object(info['file'], me)
         painted = 'Dye' in me.color_attributes
         if painted:
@@ -237,7 +317,7 @@ def do_map():
     suns = [dict(matrix=[list(r) for r in o.matrix_world], energy=o.data.energy, color=list(o.data.color))
             for o in scene.objects if o.type == 'LIGHT' and o.data.type == 'SUN']
     with open(os.path.join(out, 'layout.json'), 'w') as f:
-        json.dump(dict(meshes=meshes, places=places, shaders=shaders, markers=marks, cameras=cams, suns=suns, ground=report), f)
+        json.dump(dict(meshes=meshes, places=places, shaders=shaders, markers=marks, cameras=cams, suns=suns, ground=report, falls=falls), f)
     print('MAP', len(meshes), 'meshes', len(places), 'placements', report)
 
 

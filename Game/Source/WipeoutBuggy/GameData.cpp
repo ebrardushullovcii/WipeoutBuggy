@@ -82,7 +82,7 @@ bool FGameData::Load(const FString& From)
 {
 	for (const TCHAR* Name : { TEXT("rules"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
 		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("maps"), TEXT("map_roads"),
-		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats") })
+		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("boss_moves") })
 	{
 		TArray<FString> Lines;
 		if (!FFileHelper::LoadFileToStringArray(Lines, *(From / Name + TEXT(".csv"))) || Lines.Num() < 2) { UE_LOG(LogTemp, Error, TEXT("Game data: %s.csv is missing or empty"), Name); return false; }
@@ -108,13 +108,15 @@ bool FGameData::Load(const FString& From)
 		E.AttackSeconds = R.Num("AttackSeconds"); E.AttackRange = R.Num("AttackRange"); E.TowerAttackChance = R.Num("TowerAttackChance"); E.TurnsOnCarChance = R.Num("TurnsOnCarChance");
 		E.PushTaken = R.Num("PushTaken"); E.SlowTaken = R.Num("SlowTaken"); E.RamSpeedLoss = R.Num("RamSpeedLoss"); E.RamHurtsCar = R.Num("RamHurtsCar");
 		E.KillXp = R.Num("KillXp"); E.DropChance = R.Num("DropChance"); E.DropXp = R.Num("DropXp"); E.TowerXp = R.Num("TowerXp");
-		E.bFlies = R.Flag("Flies"); E.bBoss = R.Text("Kind") == TEXT("Boss");
+		E.bFlies = R.Flag("Flies"); E.bBoss = R.Text("Kind") == TEXT("Boss"); E.bHuntsCar = R.Text("FirstTarget") == TEXT("Car");
+		if (R.Text("BurstInto") != TEXT("None")) { E.BurstInto = R.Name("BurstInto"); E.BurstCount = R.Int("BurstCount"); }
 		Enemies.Add(E.Name, E);
 	}
 	for (const FDataRow& R : Files["towers"].Rows)
 	{
 		FTowerInfo T;
 		T.Name = FName(*R.Cells[0]); T.DisplayName = R.Text("DisplayName"); T.What = R.Text("What"); T.BuildXp = R.Int("BuildXp"); T.Health = R.Num("Health");
+		T.bReady = !R.Columns->Contains("Ready") || R.Flag("Ready");
 		T.Paths[0] = R.Name("PathA"); T.Paths[1] = R.Name("PathB");
 		for (const FDataRow& U : Files["tower_upgrades"].Rows)
 		{
@@ -196,9 +198,11 @@ TMap<FName, float> FGameData::TowerStats(FName Tower, int32 TierA, int32 TierB) 
 	return Out;
 }
 
-TArray<FWaveInfo> FGameData::Waves(FName Mode) const
+TArray<FWaveInfo> FGameData::Waves(FName Mode, FName MapName) const
 {
 	TArray<FWaveInfo> Out;
+	const FDataRow* Place = Table("maps").Find(MapName);
+	const auto Who = [Place](FName Enemy) { return Place && (Enemy == "MidBoss" || Enemy == "EndBoss") ? Place->Name(Enemy) : Enemy; };
 	for (const FDataRow& R : Table("wave_scaling").Rows)
 	{
 		if (R.Name("Mode") != Mode) continue;
@@ -207,7 +211,7 @@ TArray<FWaveInfo> FGameData::Waves(FName Mode) const
 		W.StartingWeaponLevel = R.Int("StartingWeaponLevel"); W.Theme = R.Text("Theme");
 		for (const FDataRow& G : Table("waves").Rows)
 			if (G.Name("Mode") == Mode && G.Int("Wave") == W.Number)
-				W.Groups.Add({ G.Name("Enemy"), G.Int("Count"), FMath::Max(G.Int("GroupSize"), 1), G.Int("Road"), G.Num("StartSecond"), G.Num("OverSeconds") });
+				W.Groups.Add({ Who(G.Name("Enemy")), G.Int("Count"), FMath::Max(G.Int("GroupSize"), 1), G.Int("Road"), G.Num("StartSecond"), G.Num("OverSeconds") });
 		Out.Add(MoveTemp(W));
 	}
 	Out.Sort([](const FWaveInfo& A, const FWaveInfo& B) { return A.Number < B.Number; });

@@ -38,6 +38,16 @@ struct FCarWave
 	TSet<int32> Done;
 };
 
+/** A tornado from the giant fan. */
+struct FTornado
+{
+	FVector2f At = FVector2f::ZeroVector;
+	int32 Road = 0, Tower = INDEX_NONE;
+	float Along = 0, Radius = 500, Dps = 0, Spin = 0;
+	double Until = 0;
+	bool bChases = false;
+};
+
 struct FXpDrop
 {
 	FVector At = FVector::ZeroVector;
@@ -76,6 +86,14 @@ public:
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
 	void SetBuilding(bool bOn);
+	/** The pause menu. */
+	void SetPaused(bool bOn);
+	bool IsPaused() const { return bMenu; }
+	/** After a pause in the middle of a fight the world waits a moment: what is left of 3, 2, 1. Zero when it runs. */
+	float CountDown() const { return Waiting; }
+	/** From the F1 menu. */
+	static inline bool bCountDown = true;
+	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
 	ATowerActor* Build(int32 Site, FName Type);
 	bool PayUpgrade(ATowerActor& T, int32 Path);
@@ -87,11 +105,19 @@ public:
 	/** Clears the island and gets this wave ready. */
 	void SkipTo(int32 WaveNumber);
 	/** Puts a crowd on the closest road, just ahead of the car. */
-	void DropSurfers(int32 Count);
+	const FCarInfo& CarStats() const { return CarInfo; }
+	void Splash(const FVector& At, float Size);
+	void DropSurfers(int32 Count, FName Enemy = "Surfer");
+	/** Sends nobody else this wave, so it ends with whoever is here. */
+	void SkipQueue() { Queue.Reset(); }
 	void SetWeaponLevel(int32 Level);
 	/** A tower with these tiers on the closest square, whatever stood there before. */
 	ATowerActor* FreeTower(FName Type, int32 TierA, int32 TierB);
 	bool bEndlessHealth = false;
+	/** The first so many of the four towers can be built. */
+	int32 KindsInPlay = 4;
+	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
+	static inline FName Mode = "Playtest";
 	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }
 
 	// ---- called by surfers and towers
@@ -153,6 +179,12 @@ public:
 	int32 GaragePoints() const;
 	const TArray<FXpDrop>& Stars() const { return Drops; }
 
+	int32 QueueLeft() const { return Queue.Num(); }
+	/** The tower kinds of this round, in the order of their numbers. */
+	const TArray<FName>& TowerKinds() const { return Kinds; }
+	/** Towers help each other: longer reach and faster fire. Call after any change. */
+	void LinkTowers();
+	TArray<FTornado> Tornadoes;
 	int32 Xp = 0;
 	FRoundNews News;
 	/** -Round plays by itself; the screens read this to stay out of the way. */
@@ -167,6 +199,12 @@ private:
 	void MoveDrops(float Dt);
 	void Garage(float Dt);
 	void ParkAtTowers(float Dt);
+	void TowersHelpCar(float Dt);
+	void MoveTornadoes(float Dt);
+	TArray<FName> Kinds;
+	double ChargedUntil = 0, FlyUntil = 0, FlyReady = 0;
+	float ChargeRate = 0, FlyDamage = 1;
+	int32 LaunchedBy = INDEX_NONE;
 	void CheckEnd();
 	void Lose(bool bCar);
 	void DrawWater();
@@ -182,9 +220,11 @@ private:
 	FRoadMap Roads;
 	TArray<FWaveInfo> Waves;
 	FCarInfo CarInfo;
-	FName Difficulty = "Medium", Mode = "Playtest";
+	FName Difficulty = "Medium";
 	ERoundPhase Phase = ERoundPhase::Ready;
-	bool bBuilding = false, bWrecked = false;
+	bool bBuilding = false, bWrecked = false, bMenu = false;
+	float Waiting = 0;
+	void Hold(bool bWas);
 	int32 WaveNow = 0, WaveSize = 0, RoundSeed = 1, WaveLevel = 1, CarStage = 1;
 	TArray<FGroup> Queue;
 	double WaveClock = 0, RushAt = 0;

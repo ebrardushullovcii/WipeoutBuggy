@@ -64,7 +64,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 	FVector Vel = Body.V();
 	FVector Spin = Body.W();
 	const float Mass = Body.M();
-	const float G = T.Gravity * Metre;
+	const float G = T.Gravity * (bAirborne ? AirGravity : 1.f) * Metre;
 
 	// World gravity is applied by the engine; make up the difference if the tuning asks for more or less.
 	Body.AddForce(FVector(0, 0, -(G - 981.f) * Mass));
@@ -352,6 +352,18 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		State.SlipAngle = 0.f;
 		if (State.bBoosting) Force += Fwd * (T.BoostAirAccel * Metre * Mass);
 	}
+	if (bFly)
+	{
+		// Like a plane on rails: hold the height, push along the nose, and turn the flight with the steering.
+		const float Rise = FMath::Clamp((FlyZ - (float)Pos.Z) * 5.f - (float)Vel.Z * 3.2f, -16.f * Metre, 30.f * Metre);
+		Force.Z += (Rise + G) * Mass;
+		if (Grounded == 0)
+		{
+			const FVector Nose = FVector(Fwd.X, Fwd.Y, 0).GetSafeNormal().RotateAngleAxis(In.Steer * 50.f, FVector::UpVector);
+			const FVector Want = Nose * ((In.Throttle < -0.1f ? 0.35f : 1.f) * (State.bBoosting ? 30.f : 23.f) * Metre);
+			Force += FVector(Want.X - Vel.X, Want.Y - Vel.Y, 0) * (1.6f * Mass);
+		}
+	}
 
 	// ---- Tipping over sideways. With one side up on a bank or thrown up by a bump, look a moment ahead at where the roll is
 	// going. A lean is fine and stays loose; past that the roll is slowed and turned round, harder the further it goes.
@@ -449,7 +461,7 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		for (float Time = 0.f; Time < 3.6f; Time += 0.12f)
 		{
 			const float Next = Time + 0.12f;
-			const FVector To = Pos + Vel * Next - FVector(0, 0, 0.5f * T.Gravity * Metre * Next * Next);
+			const FVector To = Pos + Vel * Next - FVector(0, 0, 0.5f * T.Gravity * AirGravity * Metre * Next * Next);
 			FHitResult Hit;
 			if (World->LineTraceSingleByChannel(Hit, From, To - FVector(0, 0, 60), ECC_Vehicle, Query))
 			{
@@ -469,7 +481,7 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 	const float Rolling = FMath::Abs(float(Spin | Right));
 	bool bFlip = false;
 	float FlipSpeed = 0.f;
-	if (Gas != 0.f && !bBailed && State.AirTime + GroundEta >= T.FlipMinAir)
+	if (Gas != 0.f && !bBailed && !bFly && State.AirTime + GroundEta >= T.FlipMinAir)
 	{
 		const float Turned = State.AirFlips * Gas, Done = FMath::FloorToFloat(Turned + 0.04f), Part = Turned - Done;
 		const float Left = (1.f - Part) * 2.f * PI, Time = FMath::Max(GroundEta - 0.2f, 0.04f);

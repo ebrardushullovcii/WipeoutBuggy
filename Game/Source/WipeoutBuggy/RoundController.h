@@ -26,6 +26,8 @@ public:
 	/** Screen pixels for one design pixel. The design is 1080 high. */
 	float ViewScale() const;
 	SRoundScreens* Screens() const { return Panel.Get(); }
+	/** A camera that stands somewhere and looks, for tests and films. */
+	TOptional<FTransform> Watch;
 
 private:
 	void MoveView(float Dt);
@@ -34,8 +36,9 @@ private:
 	UPROPERTY() TObjectPtr<ACameraActor> Sky;
 	TSharedPtr<SRoundScreens> Panel;
 	TSharedPtr<SWidget> Holder;
-	bool bPadNow = false, bWasBuilding = false;
-	float Lift = 0.f, StepWait = 0.f;
+	bool bPadNow = false, bWasBuilding = false, bWasStopped = false;
+	float Lift = 0.f, StepWait = 0.f, Dragged = 0.f;
+	bool bDrag = false;
 	FVector2D Mouse = FVector2D::ZeroVector;
 	FVector SkyAt = FVector::ZeroVector;
 	FVector2f SkyShift = FVector2f::ZeroVector;

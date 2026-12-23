@@ -4,6 +4,7 @@
 #include "Crowd.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "RoundGame.h"
 #include "Serialization/Csv/CsvParser.h"
@@ -26,12 +27,21 @@ namespace
 			{ "CannonShot", { { TEXT("cannon_shot") } } }, { "CannonSplash", { { TEXT("cannon_splash") } } }, { "CannonWave", { { TEXT("cannon_wave") } } }, { "CannonJet", { { TEXT("cannon_jet") } } }, { "CannonFlood", { { TEXT("cannon_flood") } } },
 			{ "FreezerShot", { { TEXT("freezer_breath") } } }, { "FreezeHit", { { TEXT("freezer_freeze") }, { TEXT("surfer_voice_cold"), .2f } } }, { "IceBurst", { { TEXT("freezer_shatter") } } },
 			{ "Snowmen", { { TEXT("freezer_snowball_throw") } } }, { "SnowballHit", { { TEXT("freezer_snowball_hit") } } }, { "IceAge", { { TEXT("freezer_ice_age") } } },
+			{ "FanGust", { { TEXT("fan_gust") } } }, { "FanLift", { { TEXT("fan_lift"), .4f } } }, { "FanTornado", { { TEXT("fan_tornado_start") } } }, { "FanCategory6", { { TEXT("fan_category6") } } }, { "FanBoost", { { TEXT("fan_boost") } } }, { "FanLaunch", { { TEXT("fan_launch") } } }, { "FanCircus", { { TEXT("fan_circus_start") } } },
+			{ "Lightning", { { TEXT("bolt_zap") } } }, { "LightningBig", { { TEXT("bolt_big") } } }, { "LightningCloud", { { TEXT("bolt_cloud") } } }, { "BigBang", { { TEXT("bolt_big_bang") } } }, { "Battery", { { TEXT("bolt_battery_fire") } } }, { "BoltCharge", { { TEXT("bolt_charge_car") } } },
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
 			{ "WaveStart", { { TEXT("wave_start") } } }, { "LastRush", { { TEXT("wave_last_rush") } } }, { "RoadOpen", { { TEXT("road_open") } } }, { "WaveClear", { { TEXT("wave_clear") } } },
 			{ "DuckHop", { { TEXT("ui_hop") } } }, { "Click", { { TEXT("ui_click") } } }, { "BuildOpen", { { TEXT("ui_pause") } } }, { "BuildClose", { { TEXT("ui_resume") } } },
 			{ "TowerRepair", { { TEXT("tower_repair_done") } } }, { "TowerRepairPaid", { { TEXT("tower_repair_paid") } } }, { "TowerPark", { { TEXT("tower_repair_park") } } }, { "Denied", { { TEXT("ui_denied") } } }, { "TowerFree", { { TEXT("xp_large"), 1.f, 1.12f } } }, { "TowerOut", { { TEXT("tower_knocked") } } }, { "Trick", { { TEXT("xp_large") } } },
+			{ "SmallHit", { { TEXT("small_voice_hurt"), .3f } } }, { "SmallDown", { { TEXT("small_wipeout") }, { TEXT("small_voice_wipeout"), .3f } } }, { "SmallAttack", { { TEXT("small_slap") } } },
+			{ "BreakerHit", { { TEXT("breaker_hit") }, { TEXT("breaker_voice_hurt"), .25f } } }, { "BreakerDown", { { TEXT("breaker_wipeout") } } }, { "BreakerAttack", { { TEXT("breaker_smash") } } },
+			{ "GooseHit", { { TEXT("goose_hit") } } }, { "GooseDown", { { TEXT("goose_wipeout") } } }, { "GooseAttack", { { TEXT("goose_bite") } } }, { "GooseHonk", { { TEXT("goose_honk") } } },
+			{ "KiteHit", { { TEXT("kite_hit") } } }, { "KiteDown", { { TEXT("kite_fall") } } }, { "KiteCrash", { { TEXT("kite_crash") } } }, { "KiteAttack", { { TEXT("kite_attack") } } },
+			{ "CarrierHit", { { TEXT("carrier_hit") } } }, { "CarrierBurst", { { TEXT("carrier_burst") } } }, { "CarrierAttack", { { TEXT("carrier_attack") } } },
+			{ "VanArrives", { { TEXT("van_entrance") } } }, { "VanHorn", { { TEXT("van_horn") } } }, { "VanDoorsOpen", { { TEXT("van_doors_open") } } }, { "VanDrop", { { TEXT("van_drop") } } }, { "VanDoorsClose", { { TEXT("van_doors_close") } } }, { "VanRam", { { TEXT("van_ram") } } }, { "VanRamHit", { { TEXT("van_ram_hit") } } }, { "VanHit", { { TEXT("van_hit") } } }, { "VanWeak", { { TEXT("van_hit_weak") } } }, { "VanDown", { { TEXT("van_breakdown") } } },
+			{ "TinyArrives", { { TEXT("tiny_entrance") } } }, { "TinyStep", { { TEXT("tiny_step") } } }, { "TinyBlock", { { TEXT("tiny_block") } } }, { "TinyHurt", { { TEXT("tiny_hurt") } } }, { "TinyHit", { { TEXT("tiny_hit") } } }, { "TinySmash", { { TEXT("tiny_smash") } } }, { "TinyDown", { { TEXT("tiny_wipeout") } } },
 			{ "Win", { { TEXT("music_win") } } }, { "Lose", { { TEXT("music_lose"), 1.f, 1.f, 1.8f } } },
 		};
 		return Map;
@@ -69,6 +79,7 @@ void USoundBoard::Setup(ARoundGame* InRound)
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
 		{
 			const FString File = N > 1 ? FString::Printf(TEXT("%s_%02d"), *Name, v) : Name;
+			if (!FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) continue; // the table lists far more than a round needs
 			if (USoundWave* W = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File)).TryLoad())) { S.Files.Add(W); Keep.Add(W); }
 		}
 		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool();
@@ -186,7 +197,7 @@ void USoundBoard::Music(float Dt)
 		Wild += N / 100.f;
 	}
 	const float From[4] = { 0.f, .15f, .4f, .75f };
-	const bool bRush = Round->Wave() == Round->WaveCount() && Round->WaveInfo() && Round->WaveInfo()->Groups.Num() > 1 && Since > Round->WaveInfo()->Groups.Last().StartSecond;
+	const bool bRush = Round->Wave() == Round->WaveCount() && Round->WaveInfo() && Round->WaveInfo()->Rush() && Since > Round->WaveInfo()->Rush()->StartSecond;
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const bool bOpen = bFight && Since > 2.05 && (i == 0 || bRush || Wild >= From[i]);
@@ -195,6 +206,7 @@ void USoundBoard::Music(float Dt)
 		const float Level = Round->IsOver() ? 0.f : Round->IsBuilding() ? 0.001f : bHeld ? 1.f : 0.001f;
 		Loop(Layers[i], Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
+	Loop("music_battle_5_boss", Round->Crowd()->Boss() && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
 	// The calm tune plays while building and between waves, once the all clear has rung out.
 	const bool bCalm = Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0);
 	Loop("music_build", bCalm ? Duck : 0.f, Dt, 1.7f);

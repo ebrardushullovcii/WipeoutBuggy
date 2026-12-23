@@ -1,6 +1,6 @@
 # How to run it
 
-**Just play:** double-click **Wipeout Buggy** on the PC's desktop. It opens straight into driving. Alt+F4 closes it, Alt+Enter switches between full screen and a window.
+**Just play:** double-click **Wipeout Buggy** on the PC's desktop. It opens straight into a round. Alt+F4 closes it, Alt+Enter switches between full screen and a window.
 
 ## Controls
 
@@ -12,14 +12,43 @@
 | Brake, and drift with steering | Space | X or RB |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
-| Back on track | R | Y |
-| Show or hide controls | H | Menu |
+| Back on track | R | D-pad up |
+| Start the wave | Enter | View |
+| Build and upgrade towers | B | Y |
+| Difficulty and buggy, before the first wave | 1, 2 | D-pad left, right |
+| Pause, start over, leave | Esc | Menu |
+| Show or hide controls | H | |
 | Menu for trying things out | F1 | |
 | Next setup | F2 | |
 
 The arrow keys work too. Landing flips and holding drifts fill the boost bar. A drift also slows you down, so you can brake into a bend with it. Keep Space held and steer the other way to swing from one drift into the next.
 
 Hold W or S over a big jump and the car flips by itself, also when you were holding it since the ground. It only starts a turn it can finish, so small hops stay level and holding W never ends on the roof. Let go and it straightens out. The other key stops the turn. Space does nothing in the air. To swap the direction of the flips, set `bGasFlipsForward=False` in `Game\Config\DefaultBuggy.ini`.
+
+## A round
+
+Surfers come off the ships and walk to the water tank. Keep it from bursting for 5 waves. More roads open in waves 3, 4 and 5.
+
+- **Start each wave yourself** with Enter, when you're ready.
+- **Your buggy** sends out a wave of its own whenever surfers are close. Driving into them works too, but it slows you down and hurts a little.
+- **Towers:** B stops time and lifts the camera. Pick a square, then a tower. Every tower has two paths with 6 upgrades. Only one path can go past 2.
+- **Two ways to upgrade:** pay with XP, or wait until the tower has filled its own bar by fighting. Paying empties that bar.
+- **Damaged buggy:** drive into the garage under the tank. It takes a few seconds.
+- **Knocked-out tower:** park next to it, or pay.
+
+The short list of 5 waves only has normal surfers. Switch to all 15 waves on the Round page of the F1 menu to meet the rest:
+
+- **Small surfers:** quick and weak.
+- **Tower breakers:** go for your towers and leave you alone.
+- **Car hunters:** only want you. They're fast but run in wide curves, so turn sharply to shake them off.
+- **Kite surfers:** fly straight to the tank. Jump into them, or let the giant fan blow them down.
+- **Crowd carriers:** nine small surfers in one coat. They all jump out when you beat it.
+- **Surf van:** the boss halfway. It stops to let surfers out, and it rams you. When it stops turning, get out of its way.
+- **Board giant:** the last boss. His board takes most of the damage from the front. Ram him from behind to stun him.
+
+You lose when the tank is empty or the buggy is wrecked.
+
+In the building view, the mouse, the arrow keys or the left stick pick things. Enter or A confirms, Esc or B goes back. Drag, W A S D or the right stick move the view, and the mouse wheel or the triggers zoom.
 
 ## The F1 menu
 
@@ -39,10 +68,11 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 
 | Page | What's on it |
 |---|---|
+| World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Driving | New, today's or fully upgraded buggy, the three setups, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
-| Round | Endless health, skip to a wave, drop in surfers, any level of the personal wave, free towers at any tier, XP |
+| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, any level of the personal wave, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
 | Sound | How loud the engine, music and everything else is |
 
 The new and the fully upgraded buggy have fixed numbers from `data/README.md`. Only today's buggy can be changed, except for the camera, which counts for all three.
@@ -67,9 +97,11 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 |---|---|
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
+| Only the plants changed | `.\Import-Art.ps1 -Only plants` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
+| Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
 | Open the editor | `Game\WipeoutBuggy.uproject` |
 
 Importing never edits the `art` folder. It exports from Blender into `Game\ArtCache`, then rebuilds `Game\Content`. Git ignores both folders because the import makes them. Don't edit anything in `Content` by hand, since the next import replaces it.
@@ -82,4 +114,4 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 
 ## Test the driving
 
-`.\Test-Drive.ps1` drives every jump, road and way out of the gorge, plus some careless random driving, and prints what happened. No window needed. `.\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4` films it.
+`.\Test-Drive.ps1` drives every jump, road and way out of the gorge, plus some careless random driving, and prints what happened. No window needed. `.\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4` films it. `-Runs 'water_*' -Shots 1.5` saves pictures of the beach, the gorge and the open sea.

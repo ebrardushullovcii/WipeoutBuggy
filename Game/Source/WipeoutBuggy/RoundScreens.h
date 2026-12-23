@@ -30,8 +30,17 @@ public:
 	void Opened();
 	/** Where the build camera should look, and how close. */
 	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
-	void ToggleHelp() { bHelp = !bHelp; HelpFade = 1.f; }
+	void ToggleHelp() { bHelp = bHelpAsked = !bHelp; HelpFade = 1.f; }
 	void Pan(FVector2f By) { PanBy = By; }
+	/** Pulls the building view along with the mouse, in screen pixels. */
+	void Drag(FVector2f Pixels);
+	/** Below 1 goes closer. */
+	void ZoomBy(float Times) { Zoom = FMath::Clamp(Zoom * Times, 7000.f, 52000.f); }
+	/** How far away the building view starts, in metres. From the F1 menu. */
+	static inline float StartZoom = 260.f;
+	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
+	static inline bool bSlimSign = true;
+	bool IsMapOpen() const;
 
 	/** For tests: open a certain state. */
 	void Select(ATowerActor* T, int32 Path);
@@ -41,6 +50,8 @@ private:
 	void Drive(Sign::FPainter& P);
 	void WaveSign(const Sign::FPainter& P) const;
 	void TankBar(const Sign::FPainter& P) const;
+	void BossBar(const Sign::FPainter& P);
+	float ShownBoss = 1.f;
 	void Minimap(const Sign::FPainter& P) const;
 	void CarCorner(const Sign::FPainter& P) const;
 	void WeaponCorner(const Sign::FPainter& P) const;
@@ -57,6 +68,9 @@ private:
 	void Choice(Sign::FPainter& P, ATowerActor& T, FVector2f At);
 	void TierSix(const Sign::FPainter& P);
 
+	void Pause(Sign::FPainter& P);
+	/** What the pause menu asks about: 0 nothing, 1 starting over, 2 quitting. */
+	int32 Asking = 0;
 	void Won(Sign::FPainter& P);
 	void Lost(Sign::FPainter& P);
 	float Line(const Sign::FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right) const;
@@ -71,7 +85,7 @@ private:
 	bool Project(const FVector& World, FVector2f& Out) const;
 	FString TowerNumber(FName Type) const;
 	FString TowerPicture(FName Type, int32 Path, int32 Tier) const;
-	const FLinearColor& PathColor(FName Type, int32 Path) const;
+	FLinearColor PathColor(FName Type, int32 Path) const;
 
 	TWeakObjectPtr<ARoundController> Owner;
 	ARoundGame* Round = nullptr;
@@ -80,7 +94,9 @@ private:
 	double Now = 0;
 
 	float ShownBoost = 0, ShownXp = 0, ShownTank = 1, LagTank = 1, HelpFade = 1, OpenedAt = 0;
-	bool bHelp = true;
+	bool bHelp = true, bHelpAsked = false; // asked for with H: then it stays
+	/** The sign of the waiting wave: 1 is big, 0 is the slim line that leaves the road free. */
+	float SignSize = 1.f, StoodFor = 0.f;
 	int32 LastWeapon = 1;
 	double WeaponNews = -100;
 	int32 LastPhase = 0;
@@ -97,6 +113,8 @@ private:
 	FName GhostType;
 	int32 GhostSite = INDEX_NONE;
 	FVector LookAt = FVector::ZeroVector;
+	float Zoom = 26000.f;
+	bool bFollow = false; // the view follows the choice made with keys
 	FVector2f PanBy = FVector2f::ZeroVector;
 	bool bMouse = false;
 	FName ShakeWhat;
