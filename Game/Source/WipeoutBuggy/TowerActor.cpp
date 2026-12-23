@@ -115,11 +115,12 @@ void ATowerActor::EndPlay(const EEndPlayReason::Type Reason)
 void ATowerActor::SetBase()
 {
 	if (Under) { Parts.RemoveAll([this](const TObjectPtr<USceneComponent>& P) { return P.Get() == Under.Get(); }); Under->DestroyComponent(); Under = nullptr; }
-	// The ramp only goes where it's level. A merged tower stands on what its two halves have.
-	if (!Site || Site->Base <= 0.f || !Info || Info->Name == "RampTower" || MergedTowers::Info(Info->Name).IsSet()) return;
-	// The top is at its feet, so nobody floats on a slope. One with a way through may stand a little lower than its place.
-	Under = FTowerBase::Make(*this, Foot, Site->Base - (Site->Where.Z - Foot.GetLocation().Z));
-	Keep(Under);
+	if (!Site || !Info || bBaseHidden) return;
+	// A merged tower gets a wide one, or it stands on what its two halves have.
+	if (MergedTowers::Info(Info->Name).IsSet()) { if (WideDrop > 0.f) Under = FTowerBase::Make(*this, Foot, WideDrop, true); }
+	// The top is at its feet, so nobody floats on a slope. One with a way through may stand a little lower than its place. The ramp only goes where it's level.
+	else if (Site->Base > 0.f && Info->Name != "RampTower") Under = FTowerBase::Make(*this, Foot, Site->Base - (Site->Where.Z - Foot.GetLocation().Z));
+	if (Under) Keep(Under);
 }
 
 float ATowerActor::Girth() const { return Act ? Act->Girth : 520.f; }

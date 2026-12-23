@@ -6,6 +6,7 @@
 #include "GameData.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "TowerBase.h"
 
 namespace
 {
@@ -155,11 +156,15 @@ namespace MergedTowers
 		// A little too deep looks better than floating. But squares on a slope have blocks under them, and it stands on those.
 		const bool bBlocks = One.Site->Base > 0.f || Two.Site->Base > 0.f;
 		const float Lower = FMath::Min((float)One.GetActorLocation().Z, (float)Two.GetActorLocation().Z);
-		const FVector Stand(Where.X, Where.Y, bBlocks ? Lower : FMath::Min(Lower, Floor));
 		const FRotator Facing(0, FMath::RadiansToDegrees(FMath::Atan2(Front.Y, Front.X)) - 90., 0); // the front is +Y
+		// Where it's steeper, one wide base goes under the whole model instead. Not with Kicker, because nobody could reach her ramp up there.
+		float Top = 0.f, Drop = 0.f;
+		const bool bWide = bBlocks && FMergedArt::Has(M->Name) && One.Info->Name != "RampTower" && Two.Info->Name != "RampTower" && FTowerBase::Needs(Round, M->Name, FVector2f(Where.X, Where.Y), Facing.Yaw, Top, Drop);
+		const FVector Stand(Where.X, Where.Y, bWide ? Top : bBlocks ? Lower : FMath::Min(Lower, Floor));
 
 		ATowerActor* Tower = Round.GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), FTransform(Facing, Stand));
 		if (!Tower) return nullptr;
+		Tower->WideDrop = bWide ? Drop : 0.f;
 		// The square of the first one. It comes later in the list, so whoever asks for that square still gets the tower itself.
 		Tower->Build(&Round, M->Name, One.Site, Round.AllTowers().Num());
 		if (!Tower->Character()) { UE_LOG(LogTemp, Error, TEXT("Merged towers: FTowerAct::For() doesn't call MakeMerged yet, see docs/merged-towers.md")); Tower->Destroy(); return nullptr; }
@@ -220,7 +225,13 @@ void FMergedAct::Join(ATowerActor& One, ATowerActor& Two)
 	if (ABuggyPawn* Car = R.Car())
 	{
 		const FVector In = Here.InverseTransformPosition(Car->GetActorLocation());
-		if (FMath::Abs(In.X) < 1700. && FMath::Abs(In.Y) < 900. && (Merge.Ramp > 1.f || FMath::Abs(In.X) > Merge.Gate * 0.5 - 250.)) Car->PlaceAt(Here.TransformPosition(FVector(0, 2400, 200)), Here.GetRotation().GetRightVector());
+		if (FMath::Abs(In.X) < (T.WideDrop > 0.f ? 2100. : 1700.) && FMath::Abs(In.Y) < 900. && (T.WideDrop > 0.f || Merge.Ramp > 1.f || FMath::Abs(In.X) > Merge.Gate * 0.5 - 250.))
+		{
+			FVector To = Here.TransformPosition(FVector(0, 2400, 200));
+			// On a slope the ground there is somewhere else.
+			if (T.WideDrop > 0.f) To.Z = C->Grid.HeightAt(FVector2f(To.X, To.Y)) + 200.f;
+			Car->PlaceAt(To, Here.GetRotation().GetRightVector());
+		}
 	}
 	// The world may stand still while the player builds, so it has to be there at once.
 	Art.Begin(); Art.Put(Merge.Name, Here, Play, &Memo); Art.End();
@@ -230,8 +241,9 @@ void FMergedAct::Hide(bool bOn)
 {
 	for (const TWeakObjectPtr<ATowerActor>& Half : Halves)
 	{
-		const ATowerActor* Tower = Half.Get();
+		ATowerActor* Tower = Half.Get();
 		if (!Tower) continue;
+		Tower->HideBase(bOn && T.WideDrop > 0.f); // one wide base for both
 		for (const ATowerActor::FPiece& P : Tower->Pieces) if (P.Part) P.Part->SetHiddenInGame(bOn);
 		if (Tower->Pieces.Num()) continue;
 		// Max Volume is made of plain shapes until his model is imported. What stands still by itself is the block on a slope.
@@ -354,7 +366,7 @@ void FMergedAct::TryClip(FName Clip) { if (!T.IsKnockedOut()) PlayClip(Clip); }
 
 bool FMergedAct::Way(FVector& Start, FVector& Heading) const
 {
-	if (Merge.Gate <= 0.f || !bArt) return false;
+	if (Merge.Gate <= 0.f || !bArt || T.WideDrop > 0.f) return false; // on a wide base the way through is up in the air
 	Heading = -T.GetActorRightVector();
 	Start = T.GetActorLocation() + T.GetActorRightVector() * 3000. + FVector(0, 0, 200);
 	return true;

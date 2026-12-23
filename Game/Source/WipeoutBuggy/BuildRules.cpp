@@ -142,6 +142,7 @@ namespace BuildPage
 			return TArray<FString>{ Own, TEXT("The coast's"), TEXT("Redwater's"), TEXT("The dam's"), TEXT("A plain block") };
 		}, [] { return FTowerBase::Shown; }, [G](int32 I) { FTowerBase::Shown = I; if (const ARoundGame* R = G()) FTowerBase::Renew(*R); }).Starts(0);
 		P.Number(TEXT("They stand above the ground by (next towers)"), TEXT("cm"), "BuildBaseLift", 2, 0, 60, 0, [] { return FTowerBase::Lift; }, [](double V) { FTowerBase::Lift = V; }).Starts(12);
+		P.Switch(TEXT("One wide base under merged towers (next merge)"), "BuildBaseWide", [] { return FTowerBase::bWide; }, [](bool b) { FTowerBase::bWide = b; });
 		P.Action(TEXT("Build a freezer on the steepest place around the car"), [G] { if (ARoundGame* R = G()) Steepest(*R); }, [] { return Found; });
 		P.Action(TEXT("5,000 XP for towers"), [G] { if (ARoundGame* R = G()) R->Xp += 5000; }, [G] { const ARoundGame* R = G(); return R ? FString::Printf(TEXT("%d towers, you have %d"), R->AllTowers().Num(), R->Xp) : FString(); });
 	}, [](UWorld* W) { const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; return C && C->GetRound(); });
