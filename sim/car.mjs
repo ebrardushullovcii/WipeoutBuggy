@@ -25,7 +25,8 @@ const SOFT = {Sand: 1, Mud: 1, Water: 1}; // tires only change these
 // How one kind of ground drives with this car's tires. Never less than half, so mud doesn't stop a new car.
 export function surface(T, c, kind) { const s = T[kind], k = SOFT[kind] ? c.SoftGroundSlowdown : 1; return {TopSpeed: Math.max(0.5, 1 - (1 - s.TopSpeed)*k), Accel: Math.max(0.5, 1 - (1 - s.Accel)*k), Grip: s.Grip * (SOFT[kind] ? c.SoftGroundGrip : 1)}; }
 export function groundMap(name) {
-  const m = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, `ground-${name.toLowerCase()}.json`)));
+  const file = path.join(import.meta.dirname, `ground-${name.toLowerCase()}.json`); if (!fs.existsSync(file)) return () => 'Dirt'; // a map that is still being built
+  const m = JSON.parse(fs.readFileSync(file));
   return (x, y) => LETTER[m.rows[Math.floor((y - m.y0)/m.cell)]?.[Math.floor((x - m.x0)/m.cell)] ?? 'W'];
 }
 // Drives straight on flat ground. Returns seconds and metres until `done` says stop.

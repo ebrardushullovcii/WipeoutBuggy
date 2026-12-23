@@ -2,9 +2,11 @@
 
 The details behind the decisions in the [game plan](game-plan.md).
 
-**Decided on 23 December 2026:** all five towers (A), one trick button per car (B), the shrines and secrets (D) and the driver unlocks (E). The game has **three maps**: the hilly coast, the red canyon and the giant dam.
+**Decided on 23 December 2026:** all five towers (A), one trick button per car (B), the shrines and secrets (D), the driver unlocks (E), and unlocking with stars, points and challenges (F). The game has **three maps**: the hilly coast, the red canyon and the giant dam.
 
-**Still open:** the merged towers (C), and how towers get unlocked (F), because that plan was made for five maps. The shopping cart's four wheels (D5) also need new places on three maps.
+**Also decided:** the twelve merged towers (C). More may follow later.
+
+**Still open:** the numbers for endless mode (G), and one clear job for each of four similar tower paths (H).
 
 ## The idea behind the towers
 
@@ -107,6 +109,10 @@ Both towers keep everything they had and get one new power together.
 | **C8** | Snow Globe | Freezer + fan | A souvenir with real tourists inside | Traps everyone nearby and shakes them |
 | **C9** | Bad Hair Day | Fan + lightning | A hair dryer set to maximum | Surfers get so charged that they stick together and zap each other |
 | **C10** | Slushie Machine | Water cannon + freezer | Flavor: blue | A road full of slush, and everyone stuck to the waist |
+| **C11** | Flume of Doom | Whirlpool + ramp tower | You must be this tall to ride | A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top |
+| **C12** | Speed Trap | Lighthouse + lifeguard post | NO RUNNING! She takes the photo, he writes the ticket | A whole road stops and looks guilty |
+
+With these twelve, every set of four towers has at least one pair that can merge.
 
 ## D · Things to find
 
@@ -121,7 +127,7 @@ Both towers keep everything they had and get one new power together.
 
 **Secrets**
 
-- **D5 · A shopping cart** as a secret car. Its four wheels are hidden, one on each of the first four maps. One wheel always squeaks and pulls to the left.
+- **D5 · A shopping cart** as a secret car. Its four wheels are hidden, see [F5](#f5--the-shopping-carts-wheels). One wheel always squeaks and pulls to the left.
 - **D6 · Gnorman the garden gnome** as a secret tower. He's one meter tall, costs 1 XP and does nothing at all. Until a boss walks past.
 
 ## E · Drivers
@@ -138,11 +144,119 @@ Both towers keep everything they had and get one new power together.
 | **E8** | Lucky Lou | Get properly lost: visit 8 hidden places in one round |
 | **E9** | Tina Torque | Win a map with at most one visit to the garage |
 
-## F · How towers and cars get unlocked
+## F · How everything gets unlocked
 
-- **F1 · Towers come with maps.** Beat one of the first four maps and a new tower joins you: ramp tower, lighthouse, whirlpool, lifeguard post. The decoy is there from the start.
-- **F2 · Cars cost garage points,** like the two that already have a price: motorcycle 2,000, monster truck 3,000, tow truck 4,000, ice cream truck 5,000.
-- **F3 · Try before you buy:** you can always drive a locked car around the garage yard.
+**Stars open the way, garage points buy cars and upgrades, and challenges bring the drivers.** Made for about 45 minutes at a time, which is one round, a race or a challenge, and a visit to the garage.
+
+### F1 · Stars
+
+Each map has four stars, so there are 12:
+
+| Star | How |
+|---|---|
+| ★ | Win on easy |
+| ★ | Win on medium |
+| ★ | Win on hard |
+| ★ | Survive 5 waves of endless mode after a win, on any difficulty |
+
+A win on a harder difficulty also gives you the easier stars. So nobody has to play easy first.
+
+| Stars | What you get |
+|---:|---|
+| 1 | **Big Phony, the decoy,** and the race to Redwater opens |
+| 3 | **Kicker, the ramp tower** |
+| 5 | The race to the giant dam opens |
+| 6 | **Gurgle, the whirlpool** |
+| 8 | **Whistler, the lifeguard post** |
+| 10 | **Glare, the lighthouse** |
+
+- **On the first day there are exactly four towers.** You bring all of them and have nothing to choose. The choice starts with your first win.
+- **Why the dam needs 5 stars:** without that, an average player reached the finale after an hour and a half. Now it takes about two and a half.
+- **Only playing on easy isn't quite enough.** Coast and Redwater give 4 stars that way. For the dam you need one win on medium. By then the buggy is well upgraded, and medium is much easier.
+
+### F2 · Cars cost garage points
+
+Motorcycle 2,000, monster truck 3,000, tow truck 4,000, ice cream truck 5,000. Every car has its own 40 garage levels.
+
+**Try before you buy:** you can always drive a locked car around the garage yard.
+
+### F3 · Every map brings three driver challenges
+
+They only show up when the map opens, so there are always a few to work on and never nine at once.
+
+| Coast | Redwater | Giant dam |
+|---|---|---|
+| Professor Puddle: 10 dives into the sea | Sir Floats: 50 knights | Captain Crumbs: 500 XP drops in one round |
+| Kevin: do nothing for a wave | DJ Coconut: 6 jumps in a row | Big Tuna: land on a boss |
+| Pinchy: 10 minutes of drifting | Lucky Lou: 8 hidden places | Tina Torque: win with one garage visit |
+
+- **Sir Floats needs a small change:** the car's weapons have to count too. By ramming alone, a player knocks off one knight in about ten rounds. With weapons, 50 take about two rounds.
+- **Captain Crumbs is just right:** a normal round has about 400 drops, and one in ten gets past 550.
+- **Tina Torque is the hardest one.** With a new car it works in about 1 of 14 rounds, with a well upgraded one in 1 of 3 to 5.
+
+### F4 · A sticker album
+
+**The first time you get each of the 14 super weapons or merge each of the twelve pairs of towers, you get a sticker and 100 garage points.** It costs almost nothing to build and gives the late game something to look forward to, when maps, towers and drivers are done.
+
+### F5 · The shopping cart's wheels
+
+One on each of the three maps, and the fourth in the Salt Rush race, on the riskiest shortcut.
+
+### What a player has, and when
+
+From 12 simulated save games of an average player. An evening is one round of about 30 minutes, plus a race or the garage.
+
+| After | Rounds | Stars | Maps | Extra towers | New drivers | New cars | Buggy levels (of 40) | Levels on other cars | Stickers (of 24) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 hour | 2 | 2 to 3 | 1 to 2 | 1 | 1 to 2 | 0 | 12 | 0 | 1 |
+| 3 hours | 5 | 7 | 3 | 3 | 5 | 1 | 19 | 2 | 3 |
+| 10 hours | 17 | 11 to 12 | 3 | 5 | 8 to 9 | 2 | 29 | 23 | 7 |
+| 20 hours | 35 | 12 | 3 | 5 | 9 | 3 | 37 | 52 | 12 |
+
+- **Something new in 9 of 10 evenings** during the first five hours. From hour 5 to 10 it's about every second evening, and later 3 of 10. The longest wait is about six evenings.
+- **With garage levels, 9 of 10 evenings bring something,** all the way to hour 20.
+- **The first five hours are the fullest:** all three maps, nearly all towers, most drivers and the first car. After that it's cars, stickers, the secrets and records in endless mode.
+- **The ice cream truck comes after about 20 hours,** if you also upgrade your other cars. Whoever saves for it gets it much sooner.
+- **Beginners and very good players hardly differ,** because beginners lose more but still earn points. Someone who mostly plays on easy reaches the dam after about 6 hours instead of 2, and ends up with 9 stars and four of the five towers.
+
+**What these numbers don't know:** how long people really pause to build (I add a quarter to every round), how often they win a race, and how fast they manage the challenges that can't be simulated: Kevin, Professor Puddle, DJ Coconut, Lucky Lou and Big Tuna.
+
+## G · Endless mode
+
+After a win you can stay. Your win is safe.
+
+- **Five waves in turns:** air raid, everything at once, heavy wave, everything at once, and the final boss again. From the tenth extra wave on, the halfway boss comes along with him.
+- **Every wave is harder than the one before:** 16% more health, 5% more surfers and 8% more damage. At most 450 surfers are on the map.
+- **How long people last:** usually 11 to 14 extra waves, about 20 to 25 minutes. One in ten gets past 17. Nearly everyone gets wrecked in the end, the tank rarely bursts.
+- **The fourth star** takes five extra waves, including the boss.
+- **Points:** 16 for each extra wave and 80 for every fifth, times the difficulty. That's about as much per minute as a new round, so you stay because it's fun, not because you have to.
+- **This is where towers merge (C).** Two finished towers next to each other usually exist from about wave 15 to 20 on, so just when endless begins. Merging costs 1,500 XP. Buggy-focused players have thousands of XP left by then and nothing to spend them on, so it gives them a goal too. It's a show more than an advantage: a typical player lasts no longer with it, only the best tenth gets 2 to 4 waves further.
+
+## H · Four paths, four jobs
+
+Blizzard, Superstar, Spin cycle and Beach patrol all do the same today: they hold a crowd in place. So it hardly matters which one you pick. **Suggestion: each one gets a single job that none of the others can do.** Names, looks and most tiers stay.
+
+| | Path | Its one job | Pick it when |
+|---|---|---|---|
+| **H1** | Blizzard (freezer) | **Slow, over a long stretch.** Nobody stops, but everybody crawls | your towers need more time and stand far apart |
+| **H2** | Superstar (decoy) | **Off the road.** They leave the road and lose time, and nobody walks past your other towers meanwhile | a road has too little defense, or the tank is in danger |
+| **H3** | Spin cycle (whirlpool) | **Packed tight.** It holds them only briefly, but squeezes them into one spot | you have things that hit an area: mortar, water cannon, a landing |
+| **H4** | Beach patrol (lifeguards) | **Holding the line.** A wall in one place that also stops the big ones | carriers, leaders and bosses come through |
+
+**What would change**
+
+| | Today | New |
+|---|---|---|
+| **Blizzard 4,** Snowmen | They block the road for 4 seconds | They stand along the road and breathe cold. The icy stretch gets three times as long |
+| **Blizzard 6,** Ice Age | Freezes the whole map for 5 seconds | The whole map is icy for 8 seconds. Everyone crawls, on every road |
+| **Superstar 3,** Paparazzi | The flash stuns everyone around it | The flash blinds them, and they walk the wrong way for 2 seconds, away from the road |
+| **Spin cycle,** all tiers | Holds a crowd for 3 seconds | Holds it for 1.5 seconds, but packs it twice as tightly. Whoever is inside takes 25% more damage from anything that hits an area |
+| **Spin cycle 4,** Dizzy | They stagger back the way they came | They come out in one tight bunch and stay together for 4 seconds |
+| **Beach patrol** | Holds the line already | Stays as it is, and is the only path of the four that really stops anyone |
+
+- **The Freezer still freezes:** its other path, Ice beam, keeps the freezing for single strong ones. So its two paths feel different too.
+- **They work well together:** Spin cycle packs a crowd, Beach patrol keeps it there. Blizzard and Superstar both buy time, but on different roads.
+- **Not simulated yet.** If you like the four jobs, I'll work out the numbers.
 
 ## What it costs to build
 

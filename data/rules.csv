@@ -25,6 +25,7 @@ TowerAssistShare,0.35,share,Tower XP a tower gets from damage others do to enemi
 MostSlow,0.7,share,Slows never stack past this
 PushRestSeconds,2.5,seconds,After a push a surfer cannot be pushed again for this long
 StunRestSeconds,2.5,seconds,After a freeze or stun a surfer cannot be stopped again for this long
+DecoyRestSeconds,12,seconds,After a decoy has fooled a surfer no decoy can fool that one again for this long
 OffPathTiers,2,tiers,Most tiers you can take on the second path
 RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause view as a share of its build price
 DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and it is repaired for free
@@ -33,4 +34,6 @@ MostEnemiesAlive,450,enemies,Later groups wait on the ship when this many are al
 EndlessHealthGrowth,1.16,multiplier,Enemy health per endless wave
 EndlessCountGrowth,1.05,multiplier,Enemy count per endless wave
 EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave
-EndlessBossEvery,5,waves,
+EndlessBossEvery,5,waves,Same as the number of steps in endless_waves
+EndlessBothBossesFrom,10,waves,From this endless wave on the boss waves bring the halfway boss as well
+MergeXp,1500,XP,Price to merge two finished neighbours in endless mode

@@ -1,0 +1,140 @@
+{
+ "note": "The organ. at is in seconds, scoop is the number in Scoop_1 to Scoop_8. The loop starts over after length.",
+ "length": 5.334,
+ "hop_seconds": 0.42,
+ "hop_height_m": 0.3,
+ "wobble_seconds": 0.18,
+ "wobble_height_m": 0.045,
+ "notes": [
+  {
+   "at": 0.0,
+   "scoop": 4,
+   "pitch": "A5"
+  },
+  {
+   "at": 0.167,
+   "scoop": 2,
+   "pitch": "E5"
+  },
+  {
+   "at": 0.333,
+   "scoop": 3,
+   "pitch": "F#5"
+  },
+  {
+   "at": 0.5,
+   "scoop": 6,
+   "pitch": "C#6"
+  },
+  {
+   "at": 0.75,
+   "scoop": 5,
+   "pitch": "B5"
+  },
+  {
+   "at": 0.917,
+   "scoop": 4,
+   "pitch": "A5"
+  },
+  {
+   "at": 1.334,
+   "scoop": 5,
+   "pitch": "B5"
+  },
+  {
+   "at": 1.5,
+   "scoop": 3,
+   "pitch": "F#5"
+  },
+  {
+   "at": 1.667,
+   "scoop": 4,
+   "pitch": "A5"
+  },
+  {
+   "at": 1.834,
+   "scoop": 7,
+   "pitch": "E6"
+  },
+  {
+   "at": 2.084,
+   "scoop": 6,
+   "pitch": "C#6"
+  },
+  {
+   "at": 2.25,
+   "scoop": 5,
+   "pitch": "B5"
+  },
+  {
+   "at": 2.667,
+   "scoop": 4,
+   "pitch": "A5"
+  },
+  {
+   "at": 2.834,
+   "scoop": 2,
+   "pitch": "E5"
+  },
+  {
+   "at": 3.001,
+   "scoop": 3,
+   "pitch": "F#5"
+  },
+  {
+   "at": 3.167,
+   "scoop": 6,
+   "pitch": "C#6"
+  },
+  {
+   "at": 3.417,
+   "scoop": 8,
+   "pitch": "F#6"
+  },
+  {
+   "at": 3.584,
+   "scoop": 7,
+   "pitch": "E6"
+  },
+  {
+   "at": 3.834,
+   "scoop": 6,
+   "pitch": "C#6"
+  },
+  {
+   "at": 4.001,
+   "scoop": 5,
+   "pitch": "B5"
+  },
+  {
+   "at": 4.167,
+   "scoop": 6,
+   "pitch": "C#6"
+  },
+  {
+   "at": 4.334,
+   "scoop": 5,
+   "pitch": "B5"
+  },
+  {
+   "at": 4.501,
+   "scoop": 3,
+   "pitch": "F#5"
+  },
+  {
+   "at": 4.751,
+   "scoop": 2,
+   "pitch": "E5"
+  },
+  {
+   "at": 4.834,
+   "scoop": 1,
+   "pitch": "C#5"
+  },
+  {
+   "at": 5.084,
+   "scoop": 4,
+   "pitch": "A5"
+  }
+ ]
+}

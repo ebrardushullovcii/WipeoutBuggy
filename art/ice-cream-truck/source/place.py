@@ -50,7 +50,7 @@ def pose(O, lift=(0, 0, 0, 0), steer=0, spin=0, banana=0, hop=(0,) * 8, drum=0, 
             a, b = m(SPRING_T[e]), AX @ m(SPRING_B[e]); stretch('Spring_' + n, a, b, COIL); stretch('ShockTop_' + n, a, b); O['ShockRod_' + n].matrix_world = T(b) @ aim(a, b); stretch('Link_' + n, m(LINK_A[e]), AX @ m(LINK_B[e]), LINK)
     O['Banana'].rotation_euler.x = radians(banana); O['Tomorrow'].rotation_euler.x = radians(flap); O['Drum'].rotation_euler.x = radians(drum)
     for i, k in enumerate((100, 10, 1)): O['Reel_%d' % (i + 1)].rotation_euler.x = radians(36 * (number // k % 10))
-    for k, (i, s) in enumerate(NOTE_PIPE): O['Scoop_%d' % (k + 1)].matrix_world = cone_top(i, s) @ T((0, 0, hop[k]))
+    for k, (i, s) in enumerate(NOTE_PIPE): M = cone_top(i, s); O['Scoop_%d' % (k + 1)].matrix_world = T(M.col[2].to_3d() * min(hop[k], .05) + Z * max(0, hop[k] - .05)) @ M          # out of the cone, then straight up
     bpy.context.view_layer.update()
 
 

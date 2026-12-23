@@ -1,0 +1,120 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "SafeFile.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "Profile.generated.h"
+
+class ARoundGame;
+
+/** What a player brings to a round. Remembered, so the next one starts with a few presses of Enter. */
+struct FMenuPick
+{
+	FName Map = "Coast", Difficulty = "Medium", Driver = "NanaNitro", Car = "Buggy";
+	TArray<FName> Towers;
+};
+
+/** How a round ended, in the words of data/garage_points.csv. */
+struct FRoundResult
+{
+	FName Map = "Coast", Difficulty = "Medium";
+	/** Waves cleared, and how many the round has. More than that is endless. */
+	int32 Cleared = 0, Waves = 0;
+	bool bWon = false, bMidBoss = false, bEndBoss = false;
+	int32 Kills = 0, Flips = 0;
+	float Seconds = 0;
+};
+
+struct FPay
+{
+	int32 Points = 0, Before = 0;
+	bool bFirstWin = false, bBestWave = false, bBestTime = false;
+};
+
+/** The next level of a part in the garage. */
+struct FGarageOffer
+{
+	FName Part;
+	/** The level it would become, 0 when it's finished. */
+	int32 Level = 0, Cost = 0;
+	FString What;
+};
+
+/** Everything the player keeps between rounds. Saved the moment it changes, see SafeFile.h. */
+UCLASS()
+class UProfile : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	static UProfile* Get(const UObject* Anything);
+	static const TArray<FName>& Parts();
+	static constexpr int32 MostLevels = 10;
+
+	// ---- points and the garage
+	int32 Points() const { return Bank; }
+	int32 Level(FName Car, FName Part) const;
+	/** All parts of a car, the way FGameData::Car wants them. */
+	TMap<FName, int32> Levels(FName Car) const;
+	FGarageOffer Offer(FName Car, FName Part) const;
+	/** The cheapest thing to buy next, whether you have the points or not. */
+	FGarageOffer Cheapest(FName Car) const;
+	int32 CanAfford(FName Car) const;
+	bool Buy(FName Car, FName Part);
+
+	// ---- what is open. "In the game" means it can really be used, whatever the player owns
+	bool Owns(FName Kind, FName Name) const;
+	static bool InGame(FName Kind, FName Name);
+	bool CanUse(FName Kind, FName Name) const { return InGame(Kind, Name) && Owns(Kind, Name); }
+	void Unlock(FName Kind, FName Name);
+	bool HasWon(FName Map, FName Difficulty = NAME_None) const;
+	/** Best wave and fastest win, 0 when there is none. */
+	int32 BestWave(FName Map, FName Difficulty) const;
+	float BestSeconds(FName Map, FName Difficulty) const;
+	/** Rounds started from the menu. 0 means the player is new. */
+	int32 Rounds() const { return Played; }
+
+	// ---- earning
+	FPay FinishRound(const FRoundResult& R);
+	/** For the race: pays, and the first win opens the next map. */
+	FPay FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits);
+	static int32 PointsFor(const FRoundResult& R, bool bFirstWin);
+	/** Reads a round that is over, or that the player leaves. */
+	static FRoundResult Read(const ARoundGame& Round, FName Map);
+
+	const FMenuPick& Loadout() const { return Choice; }
+	void Choose(const FMenuPick& L);
+
+	// ---- for the F1 menu
+	void SetPoints(int32 To);
+	void UnlockEverything();
+	void WinMap(FName Map, FName Difficulty);
+	/** Starts from nothing. The old file stays in the folder under another name. */
+	void StartFresh();
+
+	/** Something the player should know about the file, shown once on the title. */
+	FString Notice;
+	/** Goes up with every change, so screens can react. */
+	int32 Changes = 0;
+
+private:
+	void Save();
+	void ReadAll();
+	void Fix();
+
+	TUniquePtr<FSafeFile> File;
+	/** The file as it was read. Things this version doesn't know stay in it. */
+	TSharedPtr<FJsonObject> Raw;
+
+	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0;
+	float Seconds = 0;
+	TMap<FName, TMap<FName, int32>> Garage;
+	/** By kind: Car, Driver, Tower, Map. */
+	TMap<FName, TSet<FName>> Open;
+	struct FRecord { bool bWon = false; int32 Wave = 0; float Seconds = 0; };
+	/** By map and difficulty. */
+	TMap<FName, TMap<FName, FRecord>> Records;
+	TSet<FName> RacesWon;
+	FMenuPick Choice;
+};

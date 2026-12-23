@@ -1,9 +1,13 @@
-Name,Map,Road,DisplayName,LengthM,BuggyDriveM
-Coast_1,Coast,1,Shipwreck,346.6,259.9
-Coast_2,Coast,2,Beacon,230,238.7
-Coast_3,Coast,3,Orchard,296.2,286.7
-Coast_4,Coast,4,High Tide,277.6,204.4
-Redwater_1,Redwater,1,Salt Flats,298.7,298.7
-Redwater_2,Redwater,2,Kiln Bend,305.6,305.6
-Redwater_3,Redwater,3,Old Mine,326.8,326.8
-Redwater_4,Redwater,4,North Rim,243.2,243.2
+Name,Map,Road,DisplayName,LengthM,BuggyDriveM,StartZ
+Coast_1,Coast,1,Shipwreck,346.6,259.9,15
+Coast_2,Coast,2,Beacon,230,238.7,15
+Coast_3,Coast,3,Orchard,296.2,286.7,15
+Coast_4,Coast,4,High Tide,277.6,204.4,15
+Redwater_1,Redwater,1,Salt Flats,298.7,298.7,6.7
+Redwater_2,Redwater,2,Kiln Bend,305.6,305.6,11.24
+Redwater_3,Redwater,3,Old Mine,326.8,326.8,4.66
+Redwater_4,Redwater,4,North Rim,243.2,243.2,6.77
+Dam_1,Dam,1,Boat House,355.8,355.8,20.81
+Dam_2,Dam,2,Fish Ladder,336.2,336.2,15.83
+Dam_3,Dam,3,Sunken Town,306.4,306.4,10.77
+Dam_4,Dam,4,King's Road,341.8,341.8,5.82

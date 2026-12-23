@@ -238,6 +238,52 @@ Each number is 90 to 120 rounds, so luck moves it by up to 5 points.
 
 **Not in the simulation:** the cannon, the arches, the mine and the height of the mesas. The extra time in the air is only an estimate from the map's own test drives.
 
+## The giant dam
+
+The last map, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
+
+| | Medium | Hard |
+|---|---:|---:|
+| New buggy | 43% | 12% |
+| Every part at level 5 | 69% | 40% |
+| **Today's buggy** | **79%** | **49%** |
+| Full buggy | 87% | 63% |
+| *Redwater, today's buggy* | *90%* | *71%* |
+
+Today's buggy has 120 rounds behind each number, the others 75, so differences under about 10 points can be luck.
+
+- **Every car can win it.** Upgraded as far as today's buggy, on medium: monster truck 88%, ice cream truck 85%, tow truck 78%, motorcycle 70%. Those are 60 rounds each.
+- **The king ends more rounds than any other wave,** as he should. Only a new buggy on hard mostly loses earlier, often in waves 6 and 11.
+- **Close tower squares matter most.** On the first layout, players won 27% on medium. With the same waves and closer squares it was 53%. Shorter roads and the flooded squares made no measurable difference.
+- **The round is won when the king falls,** even with surfers left. He reaches his road at second 15 and then needs about 142 seconds to the tank. The whole finale is in [its own plan](../art/map-dam/finale.md).
+- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. It falls right after the wave before, so you can already build there in the break. 28 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
+- **King Kelvin** was agreed with whoever is modelling him. He warns with three plunges, then a wave rolls 35 m down his road, and you can jump over it. Hits from behind him, on the pink plug, do double damage. Below a third of his health he gets angry: a wave every 10 seconds instead of 16, and 8 surfers per drop instead of 5.
+- **His normal hits are weak on purpose.** He reaches 13 m, so he hits often. With his first numbers, those hits alone decided most lost finales.
+
+## A change to the simulated player
+
+**The simulated player now drives back when the tank is being hit.** Before, they ignored a few kites at the tank if a bigger crowd was somewhere else. How quickly people really react decides a lot, so here are both. Today's buggy, average player:
+
+| Wins | Medium, drives back | Medium, doesn't | Hard, drives back | Hard, doesn't |
+|---|---:|---:|---:|---:|
+| Coast | 97% | 89% | 86% | 70% |
+| Redwater | 90% | 87% | 71% | 64% |
+| Giant dam | 79% | 56% | 49% | 27% |
+
+The tables further up are from before this change, so they belong to "doesn't". The giant dam's own table belongs to "drives back".
+
+## The first rounds from the real game
+
+Three rounds on the coast on medium, one for each way of playing, all won by the game's test driver. Three rounds are far too few to change numbers, but they show where the simulation is right and where it isn't.
+
+- **Nearly the same:** XP, number of towers and crowd sizes in each wave, speed, boosting and drifting.
+- **Kites hurt the tank more in the game:** 473 and 587 health in two of the three rounds. The simulated player who drives back loses over 400 in at most 5% of rounds, the one who doesn't in up to 43%. The test driver has no rule for driving back, so that fits.
+- **The buggy does less of the damage in the game:** 24 to 35%, against 31 to 64% in the simulation. The reason isn't found yet.
+- **The buggy gets hit less in the game:** 133 to 195 damage, against 200 to 330. One reason is a bug that keeps car hunters from hitting a moving car. But hunters do only about 12 of that in the simulation, so there must be more.
+- **Rounds take longer in the game,** by up to a quarter.
+
+**Are waves 10 to 15 too easy?** The three rounds lost no tank health there. That's normal: in 48 to 83% of simulated rounds it's the same, depending on how you play. Still, nearly all lost rounds are lost in these waves.
+
 ## The 5-wave version
 
 It now has loot: 2, 2, 3, 4 and 4 chests in its waves, all four towers, and only basic surfers. It takes about 8 minutes without pauses.
@@ -328,6 +374,87 @@ Boost used to fill in about 14 seconds in the simulation. In the game a normal d
 - **Coconut mortar** is a bit weaker. Ducks, octopus, bubbles, tornado and disco ball are a bit stronger. Nuclear ducks is stronger.
 - **Air time, Speed is power and Big tank** needed no change. Each adds 4 to 5 points on hard at level 2. Big tank takes the time spent boosting from 6 to 16%.
 
+## The five new towers
+
+They're suggestions and not in the game yet, see [proposals.md](proposals.md). Everything here is on hard with today's buggy and 11 weapons, a third of the rounds for each way of playing.
+
+### Which four do you bring?
+
+All 126 ways to bring 4 of the 9 towers, 24 rounds each. On average they win 70%.
+
+| Tower | Sets with it | Sets without it | Path A | Path B |
+|---|---:|---:|---|---|
+| Water cannon | 75% | 67% | Flood 69% | Pressure 84% |
+| **Decoy** | 74% | 68% | Superstar 74% | Stuntman 74% |
+| Lightning tower | 72% | 69% | Storm 73% | Overcharge 72% |
+| Giant fan | 71% | 70% | Hurricane 72% | Tailwind 70% |
+| Freezer | 70% | 70% | Blizzard 68% | Ice beam 73% |
+| **Lighthouse** | 69% | 71% | Searchlight 66% | Lookout 76% |
+| **Whirlpool** | 68% | 72% | Spin cycle 67% | Plughole 70% |
+| **Lifeguard post** | 68% | 73% | Beach patrol 60% | Rescue 76% |
+| **Ramp tower** | 67% | 73% | Stunt show 72% | Kickboxer 64% |
+
+- **No must-have.** The water cannon and the decoy help most, by 8 and 6 points.
+- **No dud.** 24 rounds are mostly luck, so the four best and the four worst sets were played again, 120 rounds each. The best win 70 to 78%, the worst 54 to 67%.
+- **Weakest set found:** freezer, giant fan, ramp tower and lifeguard post, with 54%. It has little plain damage.
+- **On medium** the sets win 87% on average. Only the water cannon moves that by more than 3 points, by 6.
+
+### One tower in the lead, and one tower alone
+
+The leading tower is built three times as often as three others. 60 rounds each, so 6 points either way are luck.
+
+| Tower | Path A leads | Path B leads | Only this tower |
+|---|---:|---:|---:|
+| Decoy | 68% | 75% | 58% |
+| Whirlpool | 72% | 80% | 57% |
+| Ramp tower | 75% | 65% | 42% |
+| Lighthouse | 67% | 82% | 30% |
+| Lifeguard post | 52% | 83% | 50% |
+| Water cannon | 63% | 85% | 70% |
+| Freezer | 63% | 75% | 53% |
+| Giant fan | 68% | 75% | 38% |
+| Lightning tower | 70% | 72% | 65% |
+
+- **The lighthouse is a team player** and weak alone, like the giant fan.
+- **Beach patrol is the weakest new path.** If it feels weak in the game too, raise `GuardDamage` first.
+
+### What testing changed
+
+- **Whirlpool, decoy and lifeguards couldn't touch kite surfers** at first, and lost nearly every round alone by wave 7. Now whirlpools and life rings pull kites down, and the decoy fools them.
+- **The decoy never had a crowd.** Surfers gave up or were beaten on the way over. Now he attracts them from farther away, they sprint, and their time only starts when they arrive. He also topples toward the biggest bunch instead of always toward the road.
+- **The Big Hunk did nothing,** because his own lifeguards stood in front of him. Now he steps right into the crowd.
+
+### Merged towers
+
+Two tier 6 towers side by side against a very tough crowd. How much more damage a second the team does when they merge:
+
+| Merged tower | More damage | Merged tower | More damage |
+|---|---:|---|---:|
+| Car Wash | 33% | Frankenfridge | 8% |
+| Eel of Fortune | 25% | Dunk Tank | 5% |
+| Bug Zapper | 21% | Snow Globe | 4% |
+| Bad Hair Day | 21% | Wacky Walter | 4% |
+| Slushie Machine | 17% | Free Samples | 3% |
+
+The ones on the right mostly stop surfers or throw them back, which this test doesn't count. None of them was tested in whole endless rounds.
+
+### Car tricks, tower bonuses and favorite ground
+
+| 90 rounds each | Without | With | Tricks a round |
+|---|---:|---:|---:|
+| Buggy | 81% | 73% | 26 |
+| Motorcycle | 70% | 63% | 32 |
+| Monster truck | 76% | 80% | 10 |
+
+Differences this small can be luck, so all we know is that they don't make a car too strong. Falling over during a wheelie isn't in the simulation.
+
+### My choices, not yours
+
+- Prices, tiers and tower XP work exactly like on the first four towers.
+- After being fooled, a surfer can't fall for any decoy for 12 seconds.
+- Merging is free.
+- The helicopter brings a wrecked car back once every four waves.
+
 ## On screen at once
 
 The most at one moment on hard, with a full buggy and 15 weapons. In 95 of 100 rounds it stays below the first number. The second is the highest of 75 rounds.
@@ -395,7 +522,7 @@ The first playtest has the surf van halfway and the board giant at the end. Toge
 
 **Drivers:** 63 to 90% on hard, against 73% without one. That's mostly luck of 60 rounds each. Tina Torque at 90% is the only one that might be too strong.
 
-**Endless:** after a win, players last about 6 to 9 more waves.
+**Endless:** after a win, players last about 11 to 14 more waves. More in the [proposals](proposals.md#g--endless-mode).
 
 ## My choices, not yours
 
@@ -430,7 +557,8 @@ Change any of these if they feel wrong:
 5. **How often people jump, flip and drift.** The rewards are the game's, but how often a normal player earns them is a guess. Fire trail, tornado drift and the motorcycle depend on it most.
 6. **The 12 weapons without models.** Their damage was only matched on a test crowd.
 7. **Storm grid and ghost army.** They do 0.8 and 1.2 times the damage of the two weapons they replace. The others do 1.2 to 3.7 times. Both depend on where you drive, so I'd judge them in the game.
-8. **Merged towers** aren't in the simulation, because the plan doesn't say yet what each pair becomes.
+8. **Merged towers.** Only measured on a test crowd, because simulated players almost never get two linked tier 6 towers.
+9. **The new towers' car tricks.** How often you really ram the decoy, drift around a whirlpool or take the ramp is a guess. The simulation has no real ramp, it just sends the car into the air when it drives past.
 
 A simulation also can't tell whether driving is fun, whether a crowd is readable, or whether pausing to build breaks the flow. It knows the kind of ground everywhere, but ignores hills and obstacles.
 
@@ -459,17 +587,21 @@ The values to paste in are in [data/README.md](../data/README.md#what-each-level
 
 The PC needs Node 22 or newer and nothing else. Run these from the repo folder. They use two cores at low priority. `WORKERS=3` uses three, `MAP=Redwater` plays on the second map, `READY=11` or `READY=15` plays with that many weapons whatever the `Ready` column says, `ALL=1` offers all 27, and `CAR=new`, `today`, `full` or levels like `10-0-0-5` pick the car (engine, suspension, tires, armor).
 
-1. `node sim/load.mjs` checks the files. Run it after every edit.
+1. `node sim/check-data.mjs` checks that all tables, pictures and sounds fit together, and says how to fix what doesn't. Run it after every edit. With `todo` behind it, it also lists what a row still needs before it can be `Ready`. It includes the rules of `sim/load.mjs`, which every simulation checks when it starts.
 2. `node sim/cars.mjs 40` gives the win rates of a new, today's and full buggy. Add `Motorcycle`, `MonsterTruck`, `TowTruck` or `IceCreamTruck` for the others.
 3. `node sim/feel.mjs` shows what you notice at each garage level.
 4. `node sim/progress.mjs 5` plays whole careers and counts the rounds until a car is full.
 5. `node sim/rounds.mjs 100` gives more details per way of playing. Add `Hard Normal table` for a wave-by-wave table.
 6. `node sim/playtest.mjs` checks the 5-wave version.
-7. `node sim/check.mjs paths 60` compares the tower paths. Use `wait`, `bosses`, `drivers`, `garage`, `tiers`, `super`, `effects`, `weapons`, `skill`, `extremes` or `endless` in place of `paths`.
+7. `node sim/check.mjs paths 60` compares the paths of the towers that are `Ready`. Use `wait`, `bosses`, `drivers`, `garage`, `tiers`, `super`, `effects`, `weapons`, `skill`, `extremes` or `endless` in place of `paths`.
 8. `node sim/supers.mjs` compares each super weapon with the two weapons it replaces.
 9. `READY=15 node sim/picks.mjs 60` shows who gets which weapon and super weapon, and `node sim/gift.mjs 40` what each weapon is worth.
 10. `READY=11 node sim/habits.mjs 14 Motorcycle` compares ways of driving, and `node sim/screen.mjs` counts what is on screen.
-11. If the map changes, run `sim/read-map.py` and `sim/read-ground.py` in Blender, then `node sim/import-map.mjs`. Each file starts with the exact command. A new map also needs a row in `maps` and its own waves.
+11. `node sim/sets.mjs alone 20` plays with one kind of tower only, `paths 20 Hard 1/4` lets one tower and path lead, `merge 6` measures merged towers and `extras 30` the cars' tricks and bonuses. These use towers that aren't `Ready` too.
+12. `node sim/sets.mjs sets 8 Hard 1/12` to `12/12` plays all 126 ways to bring 4 of the 9 towers, in parts of about a minute. `node sim/sets.mjs sum` adds them up. Empty `sim/out` first if the numbers changed.
+13. `TOWERS=all TOUGH=14 node sim/lab.mjs towers 6` shows what each tier adds.
+14. `node sim/evenings.mjs 8 average` plays whole save games evening by evening and shows when what gets unlocked.
+15. If the map changes, run `sim/read-map.py` and `sim/read-ground.py` in Blender, then `node sim/import-map.mjs`. Each file starts with the exact command. A new map also needs a row in `maps` and its own waves.
 
 ## Next
 

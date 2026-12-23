@@ -47,6 +47,15 @@ struct FXpDrop
 	FVector FlyFrom = FVector::ZeroVector;
 };
 
+/** What the menus give a round. Without one, so in tests, a round picks for itself. */
+struct FRoundSetup
+{
+	FName Map = "Coast", Difficulty = "Medium", Car = "Buggy", Driver = "NanaNitro";
+	/** Garage levels by part. */
+	TMap<FName, int32> Levels;
+	TArray<FName> Towers;
+};
+
 /** Things the screens react to. */
 struct FRoundNews
 {
@@ -59,6 +68,8 @@ struct FRoundNews
 	FVector TankHitFrom = FVector::ZeroVector;
 	int32 TowerHitIndex = INDEX_NONE;
 	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
+	/** Who did it, by kind of enemy. Ramming someone counts extra, as "Surfer rammed". */
+	TMap<FString, float> TankBy, CarBy;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 };
 
@@ -75,6 +86,13 @@ public:
 
 	// ---- what a player can do
 	void Restart();
+	/** Counts from the next Restart() on. */
+	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = true; Difficulty = S.Difficulty; }
+	bool HasSetup() const { return bSetup; }
+	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
+	uint8 Mood = 0;
+	FName DifficultyName() const { return Difficulty; }
+	const TArray<FWaveInfo>& AllWaves() const { return Waves; }
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
 	void SetBuilding(bool bOn);
@@ -98,6 +116,8 @@ public:
 	void SkipTo(int32 WaveNumber);
 	/** Puts a crowd on the closest road, just ahead of the car. */
 	const FCarInfo& CarStats() const { return CarInfo; }
+	/** Health and ramming follow when the car is switched in the middle of a round. */
+	void TakeCar();
 	void Splash(const FVector& At, float Size);
 	void DropSurfers(int32 Count, FName Enemy = "Surfer");
 	/** Sends nobody else this wave, so it ends with whoever is here. */
@@ -116,10 +136,10 @@ public:
 	// ---- called by surfers and towers
 	void SurferHurt(FSurfer& S, float Real, const FDamageFrom& From);
 	void SurferBeaten(FSurfer& S, const FDamageFrom& From);
-	void HurtTank(float Damage, const FVector& From);
+	void HurtTank(float Damage, const FVector& From, const FString& By = TEXT("Other"));
 	void HurtTower(int32 Index, float Damage);
 	void SwingAtCar(FSurfer& S);
-	void HurtCar(float Damage);
+	void HurtCar(float Damage, const FString& By = TEXT("Other"));
 	void Roll(const FRollingWave& W) { Waters.Add(W); }
 	void Jet(const FVector& From, const FVector& To, bool bHot);
 	void IceBurst(const FVector& At, float RadiusMetres);
@@ -209,6 +229,10 @@ private:
 	float ChargeRate = 0, FlyDamage = 1;
 	int32 LaunchedBy = INDEX_NONE;
 	void CheckEnd();
+	/** The car from the garage, with the driver's bonus and whatever the F1 menu changed. */
+	FRoundSetup Setup;
+	bool bSetup = false;
+	int32 SeenTuning = -1;
 	void Lose(bool bCar);
 	void DrawWater();
 	void CarLanded(const struct FBuggyLanding& L, float Earned);

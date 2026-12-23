@@ -25,7 +25,7 @@ def flam():
  # foot pump at the back right, hose to his valve, sign towards the player
  b.on(T((.17,.15,.03)));b.lathe([(.075,0),(.078,.018)],'yellow',14);[b.lathe([(.060,.018+.016*i),(.072,.026+.016*i),(.060,.034+.016*i)],'red',14,cap=False) for i in range(3)];b.lathe([(.078,.066),(.078,.082),(0,.084)],'yellow',14);b.M=b.stack.pop()
  b.tube([(.10,.17,.045),(.02,.215,.05),(-.05,.24,.16),(-.02,.235,.30),(0,.215,.40)],.013,'ink',6,sm=4)
- b.tube([(-.20,.19,.02),(-.20,.19,.27)],.010,'wood',6);b.prism([(-.115,-.058),(.115,-.058),(.115,.058),(-.115,.058)],.014,'cantswim','red',.004,BACK((-.185,.205,.265))@T(r=(0,0,-5)),art=('cantswim',-.115,-.058,.115,.058))
+ b.tube([(.20,-.20,.02),(.20,-.20,.25)],.010,'wood',6);b.prism([(-.115,-.058),(.115,-.058),(.115,.058),(-.115,.058)],.014,'cantswim','red',.004,FRONT((.175,-.216,.235))@T(r=(0,0,-5)),art=('cantswim',-.115,-.058,.115,.058))
  # one leg, because flamingos. A fat inflated one with rolls, toes glued to the plate
  b.bone='leg';b.lathe([(.040,.035),(.050,.07),(.036,.10),(.050,.135),(.036,.165),(.050,.20),(.036,.23),(.046,.27)],'pinkdk',12,T((0,.02,0)));[b.tube([(0,.02,.045),(.11*sin(a),.02-.11*cos(a),.040)],[.036,.024],'pinkdk',8,ends=True) for a in(0,-.75,.75)]
  b.bone='body';b.ball((0,.035,.43),(.205,.250,.170),'feather',22,13,uv=lambda u,v:(u*2%1.0 if 0<u<1 else u,v));b.tube([(0,.24,.46),(0,.33,.53),(0,.37,.60)],[(.085,.05),(.075,.035),(.03,.012)],'pinkdk',10,sm=2,ends=True)
@@ -36,7 +36,9 @@ def flam():
  b.bone='duck';b.tube([(0,-.27,.42),(0,-.325,.50)],[.05,.045],'yellow',10);b.ball((0,-.335,.555),(.070,.072,.066),'yellow',12,8);b.ball((0,-.408,.545),(.036,.036,.014),'orange',8,4);[b.ball((s*.034,-.390,.580),(.012,.010,.015),'ink',6,4) for s in(-1,1)]
  # small useless wings with arm floats
  for s,n in((1,'wing.L'),(-1,'wing.R')):b.bone=n;b.tube([(s*.17,.03,.505),(s*.27,.06,.495),(s*.36,.115,.470)],[(.060,.040),(.066,.032),(.022,.012)],'pink',10,up=Z,sm=2,ends=True);b.tube([(s*.225,.045,.500),(s*.300,.080,.487)],[(.082,.066),(.080,.064)],'orange',12,up=Z,ends=True);b.ring((0,0,0),.074,.010,'yellow',12,5,M=aim((s*.262,.062,.494),(s,.42,-.12)))
- b.make('Flamingo_Mesh',None,rig=rig,sharp=60)
+ b.make('Flamingo_Mesh',None,rig=rig,sharp=60);R_=B()
+ for x in(-.15,.15):R_.tube([(x,-.12,-.013),(x,.40,-.013),(x,.545,-.020)],.024,'steel',8,ends=True);R_.ring((0,0,0),.066,.020,'chrome',14,6,M=frame(Y,Z,X,(x,.60,-.020)))
+ R_.make('Flamingo_HitchArms',cb)
  for j,x in((1,0),(2,.115),(3,-.115)):
   b=B();k=1.0 if j==1 else .86;n1,n2,h='neck%d_1'%j,'neck%d_2'%j,'head%d'%j;P=catmull([(x*.6,-.07,.50),(x,-.155,.62),(x*1.1,-.165,.72),(x*1.35,-.09,.80),(x*1.55,-.035,.88),(x*1.9,-.05,.98),(x*2,-.08,1.04)],2);m=len(P)-1
   r=[(.080-.020*i/m)*k*(1+.10*sin(i*2.6)) for i in range(m+1)];w=[{n1:1-smoothstep(.40,.62,i/m),n2:smoothstep(.40,.62,i/m)*(1-smoothstep(.70,.9,i/m)),h:smoothstep(.70,.9,i/m)} for i in range(m+1)];w=[{a:c for a,c in q.items() if c>0} for q in w];b.tube(P,r,'pink',12,ws=w);b.bone=h;headmesh(b,(x*2,-.09,1.075),k);b.make('Flamingo_Head_%d'%j,None,rig=rig,sharp=60)
@@ -67,8 +69,8 @@ def longneck():
   for g,c in((j-1,max(0,.5-u)),(j,1-abs(u-.5)),(j+1,max(0,u-.5))):
    if c>0:nm='n%d'%(max(0,g)+1) if g<n else 'head';q[nm]=q.get(nm,0)+c
   w.append(q)
- b.tube(P,r,lambda i,j:'pinklt' if (i//2)%2 else 'pink',14,ws=w);b.bone='head';headmesh(b,(0,-6.55,.02),2.05);[b.ring((0,-y,0),.150-.045*y/6.4+.022,.030,'white',14,6,M=I4) if 0 else 0 for y in(1,)];b.make('PeckNeck_Mesh',None,rig=rig,sharp=60)
- e=empty('PeckNeck_Beak',None,size=.2);e.parent=rig;e.parent_type='BONE';e.parent_bone='head';e.matrix_world=Matrix.Translation((0,-7.1,-.38))
+ b.tube(P,r,lambda i,j:'pinklt' if (i//2)%2 else 'pink',14,ws=w);b.bone='head';headmesh(b,(0,-6.58,.04),3.0);[b.ring((0,-y,0),.150-.045*y/6.4+.022,.030,'white',14,6,M=I4) if 0 else 0 for y in(1,)];b.make('PeckNeck_Mesh',None,rig=rig,sharp=60)
+ e=empty('PeckNeck_Beak',None,size=.2);e.parent=rig;e.parent_type='BONE';e.parent_bone='head';e.matrix_world=Matrix.Translation((0,-7.42,-.52))
  def bend(sc,fold,down,side,hd,wave=0,ph=0):
   # sc: how long, fold: S shape near the body, down: total droop in degrees. The bones only move apart and turn, nothing is scaled:
   # each one turns about the middle of its own piece, and the skin between two pieces follows both
@@ -81,8 +83,11 @@ def longneck():
   t=f-1;sc=ease([(0,.06),(1.5,.10),(6,1.0),(7,.97),(11,.45),(14,.06)],t);fo=ease([(0,.55),(2,.6),(5,.06),(6,0),(9,.10),(14,.55)],t);dn=ease([(0,-10),(3,-26),(6,16),(8,17),(14,-6)],t);h=ease([(0,0),(3,-40),(5,-46),(6,34),(7,40),(9,-14),(14,0)],t);return bend(sc,fo,dn,0,h,6*max(0,sin(pi*(t-7)/7)),t*1.4)
  def hover(f):a=tau*(f-1)/48;return bend(.42,.32,-20,16*sin(a),8*sin(2*a)-6,3,a)
  absclip(rig,'Neck_Hover',49,hover);absclip(rig,'Neck_Peck',15,peck);return root
-SPOTS={'Flamingo':[((0,.28,2.18),180,'Roof, middle')]}
+SPOTS={'Flamingo':[((0,.28,2.18),180,'Roof, middle'),((0,-1.02,1.045),180,'Hood, middle'),((0,1.62,1.505),180,'Rear wing, middle'),((0,2.38,.50),180,'Rear bumper')]}
 INSPECT={'PeckNeck':(3,3,.4)}
 FILE='inflatable-flamingo';LOOPS=('Flamingo_Idle','Neck_Hover');LIMIT={'Flamingo_Mesh':7000}
 def build():
  collection('Inflatable flamingo');return [flam(),longneck()]
+def icon_scene():
+ # head, goggles, duck ring. One head is enough at 64 pixels
+ r=bpy.data.objects['Flamingo'];play('Flamingo_Idle');bpy.context.scene.frame_set(1);P_=bpy.data.objects['Flamingo_Rig'].pose.bones;P_['head1'].scale=(1.75,)*3;r.rotation_euler.z=radians(24);show([r]);[setattr(bpy.data.objects[n],'hide_render',True) for n in('Flamingo_Head_2','Flamingo_Head_3','Flamingo_HitchArms')];return [bpy.data.objects['Flamingo_Mesh'],bpy.data.objects['Flamingo_Head_1']],0,8

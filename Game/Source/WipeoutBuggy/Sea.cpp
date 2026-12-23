@@ -294,6 +294,8 @@ void ASea::Step()
 
 void ASea::Show()
 {
+	// Test drives run without graphics. Then nobody picks the picture up or frees it, and a long test filled the whole memory.
+	if (!RippleMap || !RippleMap->GetResource()) return;
 	const int32 Bytes = Side * Side * sizeof(FFloat16Color);
 	FFloat16Color* Out = static_cast<FFloat16Color*>(FMemory::Malloc(Bytes));
 	for (int32 y = 0; y < Side; ++y) for (int32 x = 0; x < Side; ++x)

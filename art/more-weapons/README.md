@@ -1,11 +1,13 @@
-# Wipeout Buggy · Twelve more weapons
+# Wipeout Buggy · Sixteen more weapons
 
-Tornado drift, bubble blower, meteor landing, fire trail, loud speakers, disco ball, harpoon chain, giant octopus, UFO, black hole drain, seagull swarm and crab crew. Each has its own `.blend` and `.glb`, an icon and a picture on the coast map. `surfer-actions` and `breaker-actions` hold what they do to the approved surfer and tower breaker.
+Tornado drift, bubble blower, meteor landing, fire trail, loud speakers, disco ball, harpoon chain, giant octopus, UFO, black hole drain, seagull swarm, crab crew, inflatable flamingo, saw wheels, frost exhaust and laser headlights. Each has its own `.blend` and `.glb`, an icon and a picture on the coast map. `surfer-actions` and `breaker-actions` hold what they do to the approved surfer and tower breaker.
 
 One unit is one metre, Z is up, everything faces −Y like the buggy, 24 fps. Positions below are in Blender axes. No downloaded models or generated images were used.
 
 ![Six weapons on the buggy, and the hot sauce on the motorcycle](renders/on-the-cars.png)
 ![The newer four, first places on the left, second and third on the right](renders/on-the-cars-2.png)
+![UFO, drain, gulls and crabs in all kinds of places](renders/on-the-cars-3.png)
+
 The second places of the first four are in [renders/second-places.png](renders/second-places.png).
 
 ## The jokes
@@ -22,45 +24,63 @@ The second places of the first four are in [renders/second-places.png](renders/s
 - **Black hole drain.** The beach is a bathtub and somebody pulled the plug. Something lives down there, and it burps. On the car a walrus tries to have a bath, and every drain takes his water with it. The tower breaker is too wide for the hole, so he becomes the plug.
 - **Seagull swarm.** Gulls only want your fries, so the buggy throws fries at surfers. These are the greedy ones: round, with a checkered napkin and ketchup on the beak. Their boss sits in the fry box under the sign DO NOT FEED THE GULLS.
 - **Crab crew.** Pinchy is a racing driver, and a racing driver has a pit crew. They live in the toolbox, wear team caps, and take every ankle for a wheel nut. The king is the crew chief, crowned with a wheel nut and spark plugs. The tower breaker, of all people, is scared of them.
+- **Inflatable flamingo.** A pool toy that cannot swim. He wears goggles, arm floats and a duck swim ring, and floats above the water on a single leg. Every peck lets the air out of him, and a foot pump brings it back. He grows a second and a third head with the levels.
+- **Saw wheels.** Saw fish already have a saw on their nose, so nobody had to build anything. One is clamped into every hub by the tail, and all four are terribly dizzy. The saw gets longer with every level.
+- **Frost exhaust.** A snowman with a cold sits on the warm exhaust, with an ice bag, a thermometer and a box of tissues. He looks back and sneezes at everybody who drives up too close. The germs in the cloud are up to something.
+- **Laser headlights.** For a hundred years children burned ants with a magnifying glass. The ants remember. Two of them stand on the headlights with a glass of their own, and the surfers scurry about on all fours.
 
 ## Places on the car
 
-| Weapon | Part | First | Second | Third |
-|---|---|---|---|---|
-| Personal wave | `WaveTaps` | Both sills<br>(1.12, 0.02, 0.72) | – | – |
-| Shark pack | `ChumBucket` | Tow hitch<br>(0, 1.98, 0.44), turned 180° | – | – |
-| Beach ball | `BeachBlaster` | Roof, front<br>(0, -0.42, 2.13) | – | – |
-| Coconut mortar | `Mortar` | Left rear fender<br>(0.93, 1.02, 1.31) | – | – |
-| Rubber duck army | `DuckDispenser` | Right rear fender<br>(-0.93, 1.02, 1.31) | – | – |
-| Boomerang surfboard | `Catcher` | Roof, rear<br>(0, 1, 2.24) | – | – |
-| Whale drop | `WhaleSignal` | Left front fender<br>(0.86, -1.2, 1.14) | – | – |
-| Tornado drift | `Washer` | Roof, middle<br>(0, 0.28, 2.18) | Passenger seat<br>(0.33, 0.04, 0.96), turned 180° | – |
-| Bubble blower | `Tuba` | Right front fender<br>(-0.76, -1.24, 1.165), turned 32° | Right edge of the roof<br>(-0.8, 0.26, 2), turned 180° | – |
-| Meteor landing | `Rex` | Rear wing, middle<br>(0.07, 1.72, 1.505), turned 180° | Hood, middle<br>(0, -1.06, 1.035) | – |
-| Fire trail | `HotSauce` | Right exhaust<br>(-0.56, 1.835, 0.78) | Left exhaust<br>(0.56, 1.835, 0.78) | – |
-| Loud speakers | `Speakers` | Left edge of the roof<br>(0.89, -0.1, 2) | Hood, middle<br>(0, -1.02, 1.045) | – |
-| Disco ball | `Podium` | Right edge of the roof<br>(-0.8, 0.13, 2), turned 180° | Hood, middle<br>(0, -1.02, 1.045), turned 180° | Front bumper<br>(0, -2.08, 0.6), turned 180° |
-| Harpoon chain | `Kennel` | Rear wing, middle<br>(0, 1.6, 1.505), turned 180° | Passenger seat<br>(0.33, 0.04, 0.96), turned 180° | Front bumper<br>(0, -2.08, 0.6) |
-| Giant octopus | `Octopus` | Roof, middle<br>(0, 0.35, 2.18), turned 180° | Hood, middle<br>(0, -1.02, 1.045), turned 180° | Passenger seat<br>(0.33, -0.06, 0.96) |
-| UFO | `Arcade` | Rear bumper<br>(0, 2.37, 0.5) | Passenger seat<br>(0.33, 0.04, 0.93) | Right running board<br>(-1.45, -0.02, 0.42), turned 90° |
-| Black hole drain | `Tub` | Rear bumper<br>(0, 2.42, 0.5) | Hood, middle<br>(0, -1.02, 1.045), turned 180° | Front bumper<br>(0, -2.08, 0.6), turned 180° |
-| Seagull swarm | `FryBox` | Rear bumper<br>(0, 2.38, 0.5) | Rear wing, middle<br>(0.09, 1.62, 1.505) | Left running board<br>(1.5, -0.02, 0.42), turned -90° |
-| Crab crew | `Toolbox` | Rear bumper<br>(0, 2.4, 0.5) | Passenger seat<br>(0.33, -0.02, 0.96), turned -90° | Front bumper<br>(0, -2.08, 0.6), turned 180° |
-| Pinball | `PinballMachine` | Whole roof<br>(0, 0.3, 2.18) | – | – |
-| Tsunami | `TsunamiFlippers` | Both sills<br>(0, 0, 0) | – | – |
-| Sharknado | `SharkWasher` | Roof, middle<br>(0, 0.28, 2.18) | Rear bumper<br>(0, 2.27, 0.47) | – |
-| Nuclear ducks | `BathTub` | Right rear fender<br>(-1.04, 1.06, 1.31), turned 180° | – | – |
-| Meteor shower | `RexMortar` | Left rear fender<br>(1.02, 1.04, 1.31) | – | – |
-| Fire tornado | `SauceDancer` | Right exhaust<br>(-0.56, 1.835, 0.78) | – | – |
+| Weapon | Part | First | Second | Third | Fourth |
+|---|---|---|---|---|---|
+| Personal wave | `WaveTaps` | Both sills<br>(1.12, 0.02, 0.72) | – | – | – |
+| Shark pack | `ChumBucket` | Tow hitch<br>(0, 1.98, 0.44), turned 180° | – | – | – |
+| Beach ball | `BeachBlaster` | Roof, front<br>(0, -0.42, 2.13) | – | – | – |
+| Coconut mortar | `Mortar` | Left rear fender<br>(0.93, 1.02, 1.31) | – | – | – |
+| Rubber duck army | `DuckDispenser` | Right rear fender<br>(-0.93, 1.02, 1.31) | – | – | – |
+| Boomerang surfboard | `Catcher` | Roof, rear<br>(0, 1, 2.24) | – | – | – |
+| Whale drop | `WhaleSignal` | Left front fender<br>(0.86, -1.2, 1.14) | – | – | – |
+| Tornado drift | `Washer` | Roof, middle<br>(0, 0.28, 2.18) | Passenger seat<br>(0.33, 0.04, 0.96), turned 180° | – | – |
+| Bubble blower | `Tuba` | Right front fender<br>(-0.76, -1.24, 1.165), turned 32° | Right edge of the roof<br>(-0.8, 0.26, 2), turned 180° | – | – |
+| Meteor landing | `Rex` | Rear wing, middle<br>(0.07, 1.72, 1.505), turned 180° | Hood, middle<br>(0, -1.06, 1.035) | Front bumper<br>(0, -2.3, 0.6) | – |
+| Fire trail | `HotSauce` | Right exhaust<br>(-0.56, 1.835, 0.78) | Left exhaust<br>(0.56, 1.835, 0.78) | – | – |
+| Loud speakers | `Speakers` | Left edge of the roof<br>(0.89, -0.1, 2) | Hood, middle<br>(0, -1.02, 1.045) | – | – |
+| Disco ball | `Podium` | Right edge of the roof<br>(-0.8, 0.13, 2), turned 180° | Hood, middle<br>(0, -1.02, 1.045), turned 180° | Front bumper<br>(0, -2.3, 0.6), turned 180° | – |
+| Harpoon chain | `Kennel` | Rear wing, middle<br>(0, 1.6, 1.505), turned 180° | Passenger seat<br>(0.33, 0.04, 0.96), turned 180° | Front bumper<br>(0, -2.3, 0.6) | – |
+| Giant octopus | `Octopus` | Roof, middle<br>(0, 0.35, 2.18), turned 180° | Hood, middle<br>(0, -1.02, 1.045), turned 180° | Passenger seat<br>(0.33, -0.06, 0.96) | – |
+| UFO | `Arcade` | Rear bumper<br>(0, 2.37, 0.5) | Passenger seat<br>(0.33, 0.04, 0.93) | Right running board<br>(-1.45, -0.02, 0.42), turned 90° | – |
+| Black hole drain | `Tub` | Rear bumper<br>(0, 2.42, 0.5) | Hood, middle<br>(0, -1.02, 1.045), turned 180° | Front bumper<br>(0, -2.3, 0.6), turned 180° | – |
+| Seagull swarm | `FryBox` | Rear bumper<br>(0, 2.38, 0.5) | Rear wing, middle<br>(0.09, 1.62, 1.505) | Left running board<br>(1.5, -0.02, 0.42), turned -90° | – |
+| Crab crew | `Toolbox` | Rear bumper<br>(0, 2.4, 0.5) | Passenger seat<br>(0.33, -0.02, 0.96), turned -90° | Front bumper<br>(0, -2.3, 0.6), turned 180° | – |
+| Inflatable flamingo | `Flamingo` | Roof, middle<br>(0, 0.28, 2.18), turned 180° | Hood, middle<br>(0, -1.02, 1.045), turned 180° | Rear wing, middle<br>(0, 1.62, 1.505), turned 180° | Rear bumper<br>(0, 2.38, 0.5), turned 180° |
+| Saw wheels | `SawFish` | All four hubs<br>(0, 0, 0) | – | – | – |
+| Frost exhaust | `Snowman` | Left exhaust<br>(0.56, 1.835, 0.78) | Right exhaust<br>(-0.56, 1.835, 0.78) | – | – |
+| Laser headlights | `Ant_L` | Both headlights<br>(0.493, -1.709, 0.953) | – | – | – |
+| Pinball | `PinballMachine` | Whole roof<br>(0, 0.3, 2.18) | – | – | – |
+| Tsunami | `TsunamiFlippers` | Both sills<br>(0, 0, 0) | – | – | – |
+| Sharknado | `SharkWasher` | Roof, middle<br>(0, 0.28, 2.18) | Rear bumper<br>(-0.2, 2.4, 0.47) | – | – |
+| Nuclear ducks | `BathTub` | Right rear fender<br>(-1.04, 1.06, 1.31), turned 180° | – | – | – |
+| Meteor shower | `RexMortar` | Left rear fender<br>(1.02, 1.04, 1.31) | – | – | – |
+| Fire tornado | `SauceDancer` | Right exhaust<br>(-0.56, 1.835, 0.78) | – | – | – |
 
 +X is the car's left. Turns are about Z. `places.json` has the same list, with what blocks what, for the game.
 
 **How to use it.** Give each part its first place that nothing blocks. If a new part finds no place, move the others. `solve()` in `source/places.py` is the whole rule, and there is always an answer.
 
-**Checked.** `source/places.py` sweeps every part through all its clips, and the mortar through a full turn, on real triangles against the car, Nana and every other part. Then it tries all 92,172 possible sets of six, with the parts of all six super weapons. A super weapon never meets its own parents, because they are gone for the round. **Every set fits.** Add each new part to `source/place_list.py` and run it again, it takes a few minutes. Parts that have not changed are remembered in `work/sweeps`. `source/probe.py` tries out new positions.
+**Checked.** `source/places.py` sweeps every part through all its clips, and the mortar through a full turn, on real triangles against the car, Nana and every other part. Then it tries all 298,042 possible sets of six, with the parts of all six super weapons. A super weapon never meets its own parents, because they are gone for the round. **Every set fits.** Add each new part to `source/place_list.py` and run it again, it takes a few minutes. Parts that have not changed are remembered in `work/sweeps`. `source/probe.py` tries out new positions.
 
+- **Saw wheels, frost exhaust and laser headlights on every car.** `source/vehicles.py` tests them on the buggy, the motorcycle and Cannonball, with a driver. On the buggy and Cannonball the front wheels are also steered and all wheels moved up and down, on the motorcycle everything stands straight. Turn the saw fish at −X by 180°.
+
+| | Buggy | Motorcycle | Cannonball |
+|---|---|---|---|
+| `SawFish`, front | (±1.19, −1.045, 0.493) | (±0.335, −0.985, 0.41), size 0.7 | (±1.74, −1.42, 0.93) |
+| `SawFish`, rear | (±1.225, 1.04, 0.569) | (±0.42, 0.845, 0.495), size 0.7 | (±1.74, 1.42, 0.93) |
+| `Snowman` | (±0.56, 1.835, 0.78) | (±0.467, 1.284, 0.962), turned (18°, 0, ∓4.1°), then 0.05 along the pipe, size 0.9 | (±0.56, 2.60, 1.41) |
+| `Ant_L`, `Ant_R` | (±0.493, −1.709, 0.953) | (±0.174, −1.045, 1.093), size 0.68 | (±1.0, −2.685, 2.0), size 1.25 |
+
+- The second snowman only has room while the hot sauce or the sauce dancer is not on the right exhaust.
 - **Motorcycle** (`source/fit.py fire` checks it): `HotSauce` goes on the right burner at (−0.467, 1.284, 0.962), turned (18°, 0, 4.1°), or on the left one at (0.467, 1.284, 0.962), turned (18°, 0, −4.1°). The clamp grips both kinds of pipe.
-- `*_RoofArms` belong to the places on the edge of the roof (tuba second, speakers and podium first). `SharkWasher_HitchArms` belongs to its place on the rear bumper. `*_BumperArms` belong to the front bumper (podium, kennel, tub and toolbox third). `*_HitchArms` belong to the rear bumper and the running boards. Hide them everywhere else.
+- `*_RoofArms` belong to the places on the edge of the roof (tuba second, speakers and podium first). `SharkWasher_HitchArms` belongs to its place on the rear bumper. `*_BumperArms` belong to the front bumper (podium, kennel, Rex, tub and toolbox third). `*_HitchArms` belong to the rear bumper and the running boards. Hide them everywhere else.
 - The kennel's kick when it fires and the dog's return reach past its own space for a moment and were left out of the test.
 - The tow truck and the ice cream truck have no models yet. The speakers and the kennel only need a flat spot of 0.6 × 0.6 m.
 
@@ -85,10 +105,16 @@ The second places of the first four are in [renders/second-places.png](renders/s
 | | `Fry` | 194 | | |
 | Crab crew | `Crab`, 11 bones | 4,422 | `Toolbox` | 6,738 |
 | | `CrabKing`, 12 bones | 5,074 | | |
+| Inflatable flamingo | `PeckNeck`, 10 bones | 3,322 | `Flamingo`, 15 bones | 10,154 |
+| Saw wheels | `HalfBoards` | 488 | `SawFish`, four times | 3,058 |
+| Frost exhaust | `FrostCloud`, one slice | 6,908 | `Snowman`, 8 bones | 4,244 |
+| | `IceBlock` | 928 | | |
+| Laser headlights | `LaserBeam` | 1,872 | `Ant_L` and `Ant_R`, 9 bones each | 9,324 |
+| | `BurnSpot` | 722 | | |
 
-Each bracket of the newest four adds 496.
+Each bracket of the arcade machine, tub, fry box and toolbox adds 496.
 
-The first four share one 2048 colour map and one 2048 roughness/metal map (green is roughness, blue is metal). The next four share a second pair in the same layout, and the newest four a third. The tornado also uses a 512 wind map that tiles. Materials: paint, glow, glass, wind, at most three per file.
+The first four share one 2048 colour map and one 2048 roughness/metal map (green is roughness, blue is metal). The next four share a second pair in the same layout, UFO, drain, gulls and crabs a third, and the last four a fourth. The tornado also uses a 512 wind map that tiles. Materials: paint, glow, glass, wind, at most three per file.
 
 ## What the game code needs
 
@@ -111,6 +137,12 @@ The first four share one 2048 colour map and one 2048 roughness/metal map (green
 | `Fry` | 1 m long | 1 |
 | `Crab` | 0.6 m across the claws | 1.25 reads better from the game camera |
 | `CrabKing` | 1.9 times a crab | 1 |
+| `PeckNeck` | 7.3 m to the beak, which lands 1.5 m lower | Distance ÷ 7.3 |
+| `SawFish` | The saw starts 0.77 m from the hub and is 1 m long | Only X of `SawFish_Nose`: Reach − distance of the hub from the middle of the car − 0.77 |
+| `FrostCloud` | A slice of 28°, 10 m long | Reach ÷ 10, and one slice per 28° of `ArcDegrees` |
+| `IceBlock` | Fits the surfer | 1.55 for the tower breaker |
+| `LaserBeam` | 24 m long, 0.6 m to each side | Y: Reach ÷ 24. X and Z: Radius |
+| `BurnSpot` | 1 m radius | Radius |
 
 **Clips.** Loops end on a copy of their first frame.
 
@@ -142,6 +174,15 @@ The first four share one 2048 colour map and one 2048 roughness/metal map (green
 | `FryBox_Guard`, `FryBox_Toss` | 73, 24 | The fry leaves the spoon on frame 5 |
 | `Crab_Run`, `_Pinch`, `_Hold`, `_Cheer` | 9, 13, 13, 25 | Runs towards +X, because crabs do. Snaps shut on frame 7. The king has the same four as `King_…` |
 | `Toolbox_Peek`, `Toolbox_Out` | 97, 30 | Drawers fly open. The crabs jump out on frames 4 and 7 |
+| `Flamingo_Idle`, `Flamingo_Peck` | 73, 16 | Start Peck together with `Neck_Peck` |
+| `Neck_Hover`, `Neck_Peck` | 49, 15 | The beak hits on frame 7 |
+| `Saw_Rest`, `_Start`, `_Spin` | 73, 25, 9 | One turn per loop. Speed it up from level 4 |
+| `Half_Fly`, `Half_Drift` | 21, 25 | A board that was cut. Drift belongs to `Surfer_Sawn` |
+| `Snowman_Sniffle`, `Snowman_Sneeze` | 73, 29 | Start `Frost_Blast` on frame 11 of the sneeze |
+| `Frost_Blast` | 21 | Full reach on frame 9 |
+| `Ice_Grow`, `_Shake`, `_Burst` | 10, 25, 18 | The block breaks on frame 4 of Burst |
+| `Ant_L_Aim`, `Ant_L_Got_One` | 49, 25 | The right ant has the same as `Ant_R_…` |
+| `Beam_On`, `Burn_Loop` | 13, 13 | Loops |
 
 **Middle four, in more detail**
 
@@ -149,16 +190,24 @@ The first four share one 2048 colour map and one 2048 roughness/metal map (green
 - `HarpoonDog`: the origin is the chain ring on his back, his nose is 1.9 m ahead. While dragging, put him between surfer and car with his nose on the surfer. Fill the way to the kennel with `Chain_Meter`, one per metre, stretched a little to fit. Its links repeat without a break.
 - `OctoArm`: the origin is where it leaves the octopus, at `Arm_Spot`, and the swatter lands 2.4 m lower at size 1. For other sizes, tip the arm up by (2.4 × scale − height above the target) ÷ (9 × scale) radians. One arm per `Count`.
 
-**Newest four, in more detail**
+**UFO, drain, gulls and crabs, in more detail**
 
 - `UFO_Grip` follows the claw. Hang the surfer on it with `Surfer_Clawed`, whose root is the top of his head. The tower breaker stays on the ground on tiptoe with `Breaker_Clawed`, and the UFO strains above him.
 - `Drain` lies on the slope. Surfers circle it with `Surfer_Swirled`, −Y towards the hole, and then play `Surfer_Flushed` once with the root in the middle of the hole. Hide them on its last frame. The tower breaker plays `Breaker_Stuck` in the middle.
 - `Gull_XP` is the purple star in the beak. Show it only when that gull brings XP. A `Fry` over each target makes the dive easy to read.
 - Hold the crab at the bone `foot.R` of `Surfer_Pinched`.
 
-**Surfers.** `surfer-actions` has fifteen loops on the surfer's own 20-bone skeleton: `Surfer_Spun`, `_Bubble`, `_Dropped`, `_Blasted`, `_HotFeet`, `_Loud`, `_Dance_Point`, `_Dance_Swim`, `_Dance_Twist`, `_Dragged`, `_Swatted`, `_Clawed`, `_Swirled`, `_Pecked` and `_Pinched`, and `Surfer_Flushed`, which plays once. They play the same on all six looks of the mixed crowd (`source/crowd_try.py` checks it). Use the clips on the surfers already in the game, not the mesh in this file. Hide the board, on the crowd by shrinking the bone `board` to zero. Spun, Bubble, Dropped and Blasted have their root at the middle of the body, for free flight. Clawed, Swirled and Flushed are described above. The others have it on the ground.
+**Last four, in more detail**
 
-`breaker-actions` is the same for the tower breaker: `Breaker_Headbang` (loud speakers), `Breaker_Ballet` (disco ball), `Breaker_Dragged` and `Breaker_Swatted`. He also has one for each of the first four: `Breaker_Spun`, `Breaker_Bubble` (inside `Bubble` at size 1.5 playing `Bubble_Strain`), `Breaker_Blasted` and `Breaker_HotFeet`, and four for the newest: `Breaker_Clawed`, `Breaker_Stuck`, `Breaker_Pecked` and `Breaker_Pinched`.
+- `Flamingo` shows `Flamingo_Head_1` first, `_2` from level 3 and `_3` at level 5. Every pecking head gets a `PeckNeck` at its `Neck_Spot_…`, turned towards the target, and its small head on the car is hidden meanwhile.
+- `SawFish` turns with the wheel's steering and rides with it, but does not spin with it. It has its own spin. Turn the ones on the right side of the car (−X) by 180°.
+- `Snowman` sits on the left exhaust and on both at level 5. `Surfer_Shiver` is for slowed surfers, `Surfer_Frozen` with `IceBlock` for the ones that stop.
+- `Ant_L_Beam` and `Ant_R_Beam` are the middle of each glass. Start the beam there. One beam in the middle between the two is enough until level 5.
+- Beams, cloud and burning ground need real light and particles in the game.
+
+**Surfers.** `surfer-actions` has nineteen loops on the surfer's own 20-bone skeleton: `Surfer_Spun`, `_Bubble`, `_Dropped`, `_Blasted`, `_HotFeet`, `_Loud`, `_Dance_Point`, `_Dance_Swim`, `_Dance_Twist`, `_Dragged`, `_Swatted`, `_Clawed`, `_Swirled`, `_Pecked`, `_Pinched`, `_Sawn`, `_Shiver`, `_Frozen` and `_Scurry`. `Surfer_Flushed` and `Surfer_Bonked` play once. They play the same on all six looks of the mixed crowd (`source/crowd_try.py` checks it). Use the clips on the surfers already in the game, not the mesh in this file. Hide the board, on the crowd by shrinking the bone `board` to zero. Spun, Bubble, Dropped and Blasted have their root at the middle of the body, for free flight. Clawed, Swirled and Flushed are described above. The others have it on the ground.
+
+`breaker-actions` is the same for the tower breaker: `Breaker_Headbang` (loud speakers), `Breaker_Ballet` (disco ball), `Breaker_Dragged` and `Breaker_Swatted`. He also has one for each of the first four: `Breaker_Spun`, `Breaker_Bubble` (inside `Bubble` at size 1.5 playing `Bubble_Strain`), `Breaker_Blasted` and `Breaker_HotFeet`, and for the next eight: `Breaker_Clawed`, `Breaker_Stuck`, `Breaker_Pecked`, `Breaker_Pinched`, and for the last four `Breaker_Bonked`, `Breaker_Sawn`, `Breaker_Shiver`, `Breaker_Frozen` and `Breaker_Tan`.
 
 - Both Dragged loops move towards +Y, seat first. Loud and Headbang are one beat long, so stretch them like the fish.
 
@@ -185,7 +234,7 @@ Exhaust fire, dust and scenery are staging. Wind, fire and soap need real effect
 
 ## Export and rebuild
 
-Git ignores GLB files. To write all fourteen from the `.blend` files, on any machine:
+Git ignores GLB files. To write all eighteen from the `.blend` files, on any machine:
 
 ```sh
 blender -b --factory-startup -P source/export.py
@@ -194,12 +243,14 @@ blender -b --factory-startup -P source/export.py
 To rebuild from the scripts, from `source/`, with Blender 5.3.1:
 
 ```sh
-./run.sh package.py tornado     # or bubble, meteor, fire, speakers, disco, harpoon, octopus, ufo, drain, gulls, crabs: writes the .blend and .glb
+./run.sh package.py tornado     # or bubble, meteor, fire, speakers, disco, harpoon, octopus, ufo, drain, gulls, crabs, flamingo, saws, frost, ants: writes the .blend and .glb
 ./run.sh surfers.py save        # surfer-actions, and breakers.py save for breaker-actions
 ./run.sh check.py tornado       # imports the GLB again and compares it, also: surfers, breakers
 ./run.sh places.py              # all parts, all places, all sets of six, writes places.json
 ./run.sh icon.py tornado && python finish_icon.py tornado-drift
 ./run.sh shot.py tornado-drift 100 32 renders
+./run.sh shot.py tornado-drift scene && ./run.sh draft.py tornado-drift   # only a quick, small picture
+./run.sh vehicles.py            # hubs, exhausts and headlights on buggy, motorcycle and Cannonball
 ```
 
-`run.sh` runs at low priority with three threads, and queues in a shared line for heavy jobs if the machine has one. On Windows use `blender -b --factory-startup -t 3 -P script.py -- args`. `paint.py`, `paint_b.py` and `paint_c.py` redraw the maps and need Pillow, NumPy and Mac fonts, but the finished maps are included. Pictures read the sibling art folders and never write to them. On 16 GB, render one picture at a time.
+`run.sh` runs at low priority with three threads, and queues in a shared line for heavy jobs if the machine has one. On Windows use `blender -b --factory-startup -t 3 -P script.py -- args`. `paint.py`, `paint_b.py`, `paint_c.py` and `paint_d.py` redraw the maps and need Pillow, NumPy and Mac fonts, but the finished maps are included. Pictures read the sibling art folders and never write to them. On 16 GB, render one picture at a time.

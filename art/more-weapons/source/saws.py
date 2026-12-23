@@ -65,3 +65,6 @@ INSPECT={'HalfBoards':(0,2.6,0)}
 FILE='saw-wheels';LOOPS=('Saw_Spin','Saw_Rest','Half_Drift');LIMIT={}
 def build():
  collection('Saw wheels');return [fish(),halves()]
+def icon_scene():
+ # short saw, big dizzy eyes
+ r=bpy.data.objects['SawFish'];play('Saw_Spin');bpy.context.scene.frame_set(1);bpy.data.objects['SawFish_Nose'].scale.x=.62;r.rotation_euler=(radians(20),radians(24),radians(-14));show([r]);bpy.data.objects['SawFish_Stars'].hide_render=True;return [o for o in r.children_recursive if o.type=='MESH' and 'Stars' not in o.name],0,30

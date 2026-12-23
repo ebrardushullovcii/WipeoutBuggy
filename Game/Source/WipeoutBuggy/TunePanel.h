@@ -27,9 +27,12 @@ public:
 	/** Returns true when the key was for the panel. */
 	bool Key(const FKey& K, bool bRepeat = false);
 	static FString File();
-	/** 0 a new buggy, 1 today's with the player's own changes, 2 one with every upgrade. The numbers come from data/README.md. */
+	/** 0 a new car, 1 today's with the player's own changes, 2 one with every upgrade. The numbers come from data/cars.csv. */
 	void PickCar(int32 Which);
 	int32 PickedCar() const { return Car; }
+	/** Which car the numbers are for, by its name in data/cars.csv. The car calls this itself when it is switched. */
+	void ShowVehicle(FName Which);
+	FName Vehicle() const { return Showing; }
 	/** One of three sets of driving and camera numbers. */
 	void PickSetup(int32 Which);
 	int32 PickedSetup() const { return Setup; }
@@ -46,6 +49,11 @@ public:
 	void Save();
 	double Field(FName Name) const;
 	void SetField(FName Name, double Value, bool bAnyCar);
+	/** The number as the game came, and a counter that goes up with every change. */
+	double PlainField(FName Name) const;
+	/** Adds what the player changed about the driving to a car the garage has put together: each change counts as a share, so 10% faster stays 10% faster on any level. */
+	void AddChanges(UBuggyTuning& Into) const;
+	int32 Version = 0;
 
 private:
 	bool Changed(const FTuneLine& L) const;
@@ -57,16 +65,19 @@ private:
 	void Open(bool bOn);
 	void Draw();
 	bool Tick(float Dt);
+	/** Remembers what the player changed on this car, and fills in all numbers for the picked car, stage and setup. */
 	void KeepSetup();
-	void UseSetup();
+	void UseNumbers();
 
 	TArray<FTunePage> Pages;
 	int32 Page = 0, Picked = 0, Car = 1, Setup = 0;
-	/** Per setup: what differs from the defaults, by key. */
-	TMap<FName, double> Setups[3];
-	/** Today's buggy as it was when the panel switched to another car, and the untouched defaults. */
-	UPROPERTY() TObjectPtr<UBuggyTuning> Mine;
-	UPROPERTY() TObjectPtr<UBuggyTuning> Plain;
+	FName Showing = "Buggy"; // the car whose numbers are in use
+	/** Per car and setup: what differs from that car's own numbers, by key. */
+	struct FSetups { TMap<FName, double> Of[3]; };
+	TMap<FName, FSetups> Cars;
+	/** Today's numbers of the car that is showing, before the player's changes. */
+	TMap<FName, double> Untouched;
+	TMap<FName, double>& Mine() { return Cars.FindOrAdd(Showing).Of[Setup]; }
 	bool bOpen = false;
 	TSharedPtr<SWidget> Panel, Note;
 	TSharedPtr<class FTuneKeys> Keys;

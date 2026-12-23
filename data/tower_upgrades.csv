@@ -47,3 +47,63 @@ LightningTower_Overcharge_3,LightningTower,Overcharge,3,One huge bolt,220,One hu
 LightningTower_Overcharge_4,LightningTower,Overcharge,4,Power lines,400,Nearby towers fire faster
 LightningTower_Overcharge_5,LightningTower,Overcharge,5,Drive-by charge,650,Drive past to supercharge your weapons
 LightningTower_Overcharge_6,LightningTower,Overcharge,6,Mega Battery,1000,"Saves up power all wave, then lets it all out"
+Decoy_Superstar_1,Decoy,Superstar,1,Spotlights,60,Fools surfers from farther away
+Decoy_Superstar_2,Decoy,Superstar,2,Autographs,110,Surfers queue for longer and more of them fit
+Decoy_Superstar_3,Decoy,Superstar,3,Paparazzi,220,A movie star now. Camera flashes stun and hurt everyone around it
+Decoy_Superstar_4,Decoy,Superstar,4,Fan club,400,Goose knights fall for it too and leave you alone
+Decoy_Superstar_5,Decoy,Superstar,5,Souvenir shop,650,Fooled surfers drop XP around it. Drive over to collect it
+Decoy_Superstar_6,Decoy,Superstar,6,World Premiere,1000,A whole road walks off to see the show
+Decoy_Stuntman_1,Decoy,Stuntman,1,Boxing gloves,60,Whoever pokes it gets punched
+Decoy_Stuntman_2,Decoy,Stuntman,2,Crash helmet,110,Takes a lot less damage and has room for more fans
+Decoy_Stuntman_3,Decoy,Stuntman,3,Wobble man,220,Topples onto the crowd and bounces back up. Ram it to set it off right away
+Decoy_Stuntman_4,Decoy,Stuntman,4,Ten-ton bottom,400,Swings both ways and flattens more
+Decoy_Stuntman_5,Decoy,Stuntman,5,Firework shorts,650,Every landing sets off fireworks and burns
+Decoy_Stuntman_6,Decoy,Stuntman,6,Blockbuster,1000,Rockets into the sky and lands on the biggest crowd on the map. Ramming it makes that happen sooner
+Whirlpool_SpinCycle_1,Whirlpool,SpinCycle,1,Wider bowl,60,Bigger whirlpools
+Whirlpool_SpinCycle_2,Whirlpool,SpinCycle,2,Stir it up,110,Drift next to a whirlpool and it spins faster and wider
+Whirlpool_SpinCycle_3,Whirlpool,SpinCycle,3,Double flush,220,Two whirlpools at once
+Whirlpool_SpinCycle_4,Whirlpool,SpinCycle,4,Dizzy,400,Surfers come out dizzy and stagger back the way they came
+Whirlpool_SpinCycle_5,Whirlpool,SpinCycle,5,Heavy duty,650,Crowd carriers and tower breakers get stuck too
+Whirlpool_SpinCycle_6,Whirlpool,SpinCycle,6,Maelstrom,1000,A giant whirlpool swallows the whole road
+Whirlpool_Plughole_1,Whirlpool,Plughole,1,Strong pull,60,Hurts more
+Whirlpool_Plughole_2,Whirlpool,Plughole,2,Soaked,110,Everyone comes out soaking wet
+Whirlpool_Plughole_3,Whirlpool,Plughole,3,Plughole,220,Surfers who are nearly beaten go straight down the drain
+Whirlpool_Plughole_4,Whirlpool,Plughole,4,Big gulp,400,Swallows the strongest surfer nearby
+Whirlpool_Plughole_5,Whirlpool,Plughole,5,Blocked pipes,650,Everyone who goes down comes back up as a geyser
+Whirlpool_Plughole_6,Whirlpool,Plughole,6,Royal Flush,1000,Flushes even a boss back to the start of the road
+RampTower_StuntShow_1,RampTower,StuntShow,1,Springy ramp,60,Launches you higher and farther
+RampTower_StuntShow_2,RampTower,StuntShow,2,Score cards,110,Every flip off the ramp makes it shoot faster for a while
+RampTower_StuntShow_3,RampTower,StuntShow,3,Ring of fire,220,Jump through the burning hoop and land with a fiery blast
+RampTower_StuntShow_4,RampTower,StuntShow,4,Ooooh!,400,Surfers stop and stare while you fly over
+RampTower_StuntShow_5,RampTower,StuntShow,5,Stunt team,650,Three stunt buggies jump with you and land on other crowds
+RampTower_StuntShow_6,RampTower,StuntShow,6,Perfect Ten,1000,Every flip makes the landing blast bigger
+RampTower_Kickboxer_1,RampTower,Kickboxer,1,Better aim,60,Shoots farther
+RampTower_Kickboxer_2,RampTower,Kickboxer,2,Heavy coconuts,110,Hits harder
+RampTower_Kickboxer_3,RampTower,Kickboxer,3,Bowling kick,220,Kicks a surfer down the road into everyone behind
+RampTower_Kickboxer_4,RampTower,Kickboxer,4,One-two,400,Two kicks at once
+RampTower_Kickboxer_5,RampTower,Kickboxer,5,Heavy bowling,650,"Kicks breakers and carriers too, and they hit twice as hard"
+RampTower_Kickboxer_6,RampTower,Kickboxer,6,Golden Boot,1000,Kicks the strongest one down the entire road
+Lighthouse_Searchlight_1,Lighthouse,Searchlight,1,Brighter bulb,60,Burns hotter
+Lighthouse_Searchlight_2,Lighthouse,Searchlight,2,Follow spot,110,The beam follows your car and burns whoever is near it
+Lighthouse_Searchlight_3,Lighthouse,Searchlight,3,Magnifying glass,220,Focuses the light into one very hot spot
+Lighthouse_Searchlight_4,Lighthouse,Searchlight,4,Sunburn,400,Burning surfers set fire to each other
+Lighthouse_Searchlight_5,Lighthouse,Searchlight,5,Second eye,650,One beam follows you and the other watches the road
+Lighthouse_Searchlight_6,Lighthouse,Searchlight,6,High Noon,1000,Turns into a small sun and everyone around burns
+Lighthouse_Lookout_1,Lighthouse,Lookout,1,Binoculars,60,Nearby towers reach farther
+Lighthouse_Lookout_2,Lighthouse,Lookout,2,Signal flags,110,Helps towers farther away
+Lighthouse_Lookout_3,Lighthouse,Lookout,3,Caught in the light,220,Lit surfers take more damage from everything
+Lighthouse_Lookout_4,Lighthouse,Lookout,4,High beams,400,Your weapons cover more ground near it
+Lighthouse_Lookout_5,Lighthouse,Lookout,5,Foghorn,650,One honk and every nearby tower shoots again at once
+Lighthouse_Lookout_6,Lighthouse,Lookout,6,All-Seeing Eye,1000,Every tower on the map reaches much farther
+LifeguardPost_BeachPatrol_1,LifeguardPost,BeachPatrol,1,Double shift,60,A third lifeguard
+LifeguardPost_BeachPatrol_2,LifeguardPost,BeachPatrol,2,Tough swim caps,110,Lifeguards last much longer
+LifeguardPost_BeachPatrol_3,LifeguardPost,BeachPatrol,3,Muscle Beach,220,Huge lifeguards who can hold big surfers too
+LifeguardPost_BeachPatrol_4,LifeguardPost,BeachPatrol,4,Belly flop,400,Every lifeguard arrives with a belly flop
+LifeguardPost_BeachPatrol_5,LifeguardPost,BeachPatrol,5,Beach closed,650,Lifeguards on every nearby road at once
+LifeguardPost_BeachPatrol_6,LifeguardPost,BeachPatrol,6,The Big Hunk,1000,One gigantic lifeguard blocks a whole road. Even bosses
+LifeguardPost_Rescue_1,LifeguardPost,Rescue,1,First aid kit,60,Repairs faster and keeps nearby towers healthy
+LifeguardPost_Rescue_2,LifeguardPost,Rescue,2,Taxi!,110,Drive past and two lifeguards hop on. They jump off at the next crowd
+LifeguardPost_Rescue_3,LifeguardPost,Rescue,3,Pit stop,220,Drive past and it patches up your car. Throws much bigger rescue rings
+LifeguardPost_Rescue_4,LifeguardPost,Rescue,4,Life jackets,400,Nearby towers take half the damage
+LifeguardPost_Rescue_5,LifeguardPost,Rescue,5,Rescue helicopter,650,Drops rings and repairs towers anywhere on the map
+LifeguardPost_Rescue_6,LifeguardPost,Rescue,6,Nobody Gets Left Behind,1000,Wrecked? The helicopter brings you back once every few waves

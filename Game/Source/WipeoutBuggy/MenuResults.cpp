@@ -1,0 +1,266 @@
+// The pause menu and the end of a round. See MenuScreens.h.
+#include "MenuScreens.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "LootScreen.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+
+using namespace Sign;
+
+namespace
+{
+	const FKeyName KeyHome{ TEXT("Esc"), TEXT("B") };
+	FString ClockOf(float Seconds) { const int32 S = FMath::RoundToInt(Seconds); return FString::Printf(TEXT("%d:%02d"), S / 60, S % 60); }
+	FString Few(int32 N, const TCHAR* One, const TCHAR* Many) { return FString::Printf(TEXT("%s %s"), *Number(N), N == 1 ? One : Many); }
+}
+
+// ---------------------------------------------------------------- pause
+
+void SMenuScreens::PauseGame(bool bGone)
+{
+	if (IsOpen() || !Round || Round->IsOver()) return;
+	bWasBuilding = Round->IsBuilding();
+	Open(EMenu::Pause);
+	if (!bGone) return;
+	FAsk Q;
+	Q.Title = TEXT("Your gamepad is gone!");
+	Q.Text = TEXT("Plug it back in and press any button. Or go on with mouse and keyboard.");
+	Q.No = TEXT("Use the keyboard"); Q.NoKey = TEXT("Enter"); Q.NoPad = TEXT("A"); Q.bPad = true;
+	Q.OnNo = [this] { Resume(); };
+	Ask(MoveTemp(Q));
+}
+
+void SMenuScreens::Resume()
+{
+	Open(EMenu::None);
+}
+
+/** Leaving counts as a lost round: the waves that are done still pay. */
+void SMenuScreens::LeaveRound()
+{
+	if (Round->Wave() > 0 && !Round->IsOver()) Me().FinishRound(UProfile::Read(*Round, Pick.Map));
+	bPaidOut = false;
+	Round->Mood = 2; // quietly, the menu is next
+	Round->Restart();
+}
+
+void SMenuScreens::SaveUnfinished()
+{
+	// Nothing was cleared, so there is nothing to keep, and it isn't a round worth counting.
+	if (Round && !CoversWorld() && !Round->IsOver() && !Round->bQuiet && UProfile::Read(*Round, Pick.Map).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Pick.Map));
+}
+
+void SMenuScreens::Pause(FPainter& P)
+{
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .5f));
+	const int32 Left = Round->SurfersLeft();
+	const FString Note = Round->Wave() == 0 ? FString(TEXT("The surfers haven't landed yet"))
+		: Round->GetPhase() == ERoundPhase::Ready ? FString::Printf(TEXT("%d of %d waves done"), Round->Wave(), Round->WaveCount())
+		: FString::Printf(TEXT("Wave %d of %d. %s waiting politely"), Round->Wave(), Round->WaveCount(), *Few(Left, TEXT("surfer is"), TEXT("surfers are")));
+	const float TW = FMath::Max(Measure(TEXT("TIME OUT!"), Font(EFont::Sign, 42)).X, Measure(Note, Font(EFont::Bold, 26)).X) + 76;
+	P.Plate(EPlate::Navy, { (W - TW) * .5f, -20 }, { TW, 134 });
+	P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
+	P.Text(Note, { W * .5f, 66 }, EFont::Bold, 26, Cream, EAlign::Center);
+
+	const FKeyName Build = FGameSettings::Get().Hint(EAct::Build);
+	const int32 Worth = UProfile::PointsFor(UProfile::Read(*Round, Pick.Map), false), Done = UProfile::Read(*Round, Pick.Map).Cleared;
+	const FString Lose = TEXT("This round: your towers and your XP."), Stays = Worth ? FString::Printf(TEXT("%s garage points for the %s you cleared."), *Number(Worth), *Few(Done, TEXT("wave"), TEXT("waves"))) : FString(TEXT("Everything in your garage."));
+	float Y = 234;
+	Y = Plank(P, "Resume", 58, Y, 430, bWasBuilding ? TEXT("Keep building") : TEXT("Keep driving"), [this] { Resume(); }, true, EPlate::Mustard, FString(), nullptr, 360);
+	if (!Round->IsPicking()) Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : &Build);
+	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
+	Y = Plank(P, "Restart", 58, Y, 430, TEXT("Start over"), [this, Lose, Stays]
+	{
+		FAsk Q;
+		Q.Title = TEXT("Start this round over?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Start over"); Q.No = TEXT("Keep playing");
+		Q.OnYes = [this] { LeaveRound(); StartRound(); };
+		Ask(MoveTemp(Q));
+	});
+	Plank(P, "LeaveRound", 58, Y, 430, TEXT("Leave round"), [this, Lose, Stays]
+	{
+		FAsk Q;
+		Q.Title = TEXT("Leave the tank alone?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Leave"); Q.No = TEXT("Keep playing");
+		Q.OnYes = [this] { LeaveRound(); Open(EMenu::Garage); };
+		Ask(MoveTemp(Q));
+	});
+
+	// Beside it: how to drive. The keys are the player's own.
+	const FVector2f At(548, 186), Size(W - 582, H - 230);
+	P.Plate(EPlate::Rivets, At, Size);
+	P.Text(TEXT("How to drive this thing"), At + FVector2f(46, 34), EFont::Sign, 34, Mustard);
+	const FGameSettings& S = FGameSettings::Get();
+	struct FLine { TArray<EAct> Acts; const TCHAR* What; };
+	const FLine Lines[] = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
+		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") } };
+	const float Col = (Size.X - 132) * .5f;
+	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Lines); ++i)
+	{
+		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 104 + (i / 2) * 76);
+		float X = 0;
+		for (const EAct A : Lines[i].Acts) { if (P.bPad && A == EAct::Right) continue; X += P.Key(S.Hint(A), R + FVector2f(X, 10)) + 10; }
+		X = FMath::Max(X + 8, 176.f);
+		const float Room = Col - X, TW2 = Measure(Lines[i].What, Font(EFont::Bold, 30)).X;
+		P.Text(Lines[i].What, R + FVector2f(X, 12), EFont::Bold, FMath::Min(30.f, 30.f * Room / FMath::Max(TW2, 1.f)));
+		for (float x = 0; x < Col; x += 9) P.Fill(R + FVector2f(x, 66), { 4, 4 }, Hex(0xFBF0D0, .25f), 2);
+	}
+	P.Text(TEXT("Good to know"), At + FVector2f(46, 440), EFont::Sign, 34, Mustard);
+	const TPair<const TCHAR*, const TCHAR*> Tips[] = { { TEXT("air-time"), TEXT("Land a trick to fill your boost. Bigger tricks fill more.") }, { TEXT("driver-tina-torque"), TEXT("Drive through the tank's garage to fix your car.") }, { TEXT("garage-bolt"), TEXT("Every cleared wave pays garage points, even when you lose.") } };
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const FVector2f T = At + FVector2f(46, 500 + i * 104);
+		P.Fill(T, { Size.X - 92, 90 }, NavyLight, 12);
+		P.Image(Tips[i].Key, T + FVector2f(22, 8), { 74, 74 });
+		P.Text(Tips[i].Value, T + FVector2f(118, 26), EFont::Bold, 30);
+	}
+}
+
+// ---------------------------------------------------------------- the end of a round
+
+void SMenuScreens::Result(FPainter& P)
+{
+	if (Last.bWon) ResultWon(P); else ResultLost(P);
+	// Not before "Try again" is there, or the duck would sit down here and Enter would lead away.
+	if (Now - PageAt < (Last.bWon ? .76 : .5)) return;
+	const FVector2f At(Last.bWon ? W - 326 : 30, 28);
+	Button(P, "Home", EPlate::Cream, At, { 296, 66 }, TEXT("Main menu"), 26, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, &KeyHome, true, true);
+}
+
+/** The six weapons and effects you ended up with, and which weapon did the most. */
+void SMenuScreens::Found(FPainter& P, FVector2f At, bool bBelow)
+{
+	const AArsenal* Arms = Round->Arms();
+	if (!Arms) return;
+	FLootScreen::Slots(P, *Round, At.X + 544.f, At.Y + 206.f, Now);
+	float Sum = 0.f, Most = 0.f; FName Best;
+	for (const TPair<FName, float>& D : Arms->Dealt) { Sum += D.Value; if (D.Value > Most) { Most = D.Value; Best = D.Key; } }
+	const FWeaponInfo* Info = Arms->Load.Weapon(Best);
+	if (!Info || Most <= 0.f) return;
+	const FVector2f T = bBelow ? At + FVector2f(0, 190) : At - FVector2f(344, 0), Size = bBelow ? FVector2f(516, 116) : FVector2f(332, 178);
+	P.Plate(EPlate::Navy, T, Size);
+	P.Image(FLootScreen::Icon(Best), T + (bBelow ? FVector2f(20, 16) : FVector2f(20, 14)), { 84, 84 });
+	const float Room = Size.X - 140.f, NW = Measure(Info->DisplayName, Font(EFont::Sign, 28)).X;
+	P.Text(TEXT("Did the most"), T + FVector2f(120, 18), EFont::Bold, 26);
+	P.Text(Info->DisplayName, T + FVector2f(120, 52), EFont::Sign, FMath::Min(28.f, 28.f * Room / FMath::Max(NW, 1.f)), Mustard);
+	if (!bBelow) P.Wrapped(FString::Printf(TEXT("%d%% of your car's damage"), FMath::RoundToInt(Most / Sum * 100.f)), T + FVector2f(24, 112), Size.X - 48.f, EFont::Bold, 26);
+}
+
+void SMenuScreens::ResultWon(FPainter& P)
+{
+	const float T = Now - PageAt;
+	float Y, An; Drop(T / .75f, Y, An);
+	const FPainter S = P.Group({ W * .5f - 488, -14 + Y }, { 976, 206 }, 1, An, { .5f, -1.1f });
+	S.Rope(120, 0); S.Rope(838, 0); S.Plate(EPlate::Rivets, { 0, 0 }, { 976, 206 });
+	S.Text(TEXT("THE TANK LIVES!"), { 488, 24 }, EFont::Sign, 92, Mustard, EAlign::Center);
+	S.Text(FString::Printf(TEXT("All %d waves sent home soaking wet"), Last.Waves), { 488, 138 }, EFont::Bold, 34, Cream, EAlign::Center);
+	P.Layer = S.Layer;
+
+	const FDifficultyInfo& D = Round->DifficultyInfo();
+	if (const float A = EaseOut((T - .5f) / .35f); A > 0.f)
+	{
+		const FPainter Q = P.Faded(A); const FVector2f At(40, 232 + (1 - A) * 60);
+		Q.Plate(EPlate::Navy, At, { 560, Pay.bFirstWin || Pay.bBestTime ? 440.f : 386.f });
+		FVector2f L = At + FVector2f(32, 26);
+		L.Y += Dotted(Q, L, 496, TEXT("Surfers wiped out"), Number(Last.Kills));
+		L.Y += Dotted(Q, L, 496, TEXT("Water saved"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Round->TankShare() * 100)));
+		L.Y += Dotted(Q, L, 496, TEXT("Your time"), ClockOf(Last.Seconds));
+		L.Y += Dotted(Q, L, 496, D.DisplayName + TEXT(" difficulty"), FString::Printf(TEXT("×%s"), *FString::SanitizeFloat(D.GaragePoints, 0)));
+		const int32 Shown = FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .9f, 0.f, 1.f));
+		Q.Text(TEXT("Garage points"), L + FVector2f(0, 18), EFont::Sign, 30);
+		Q.Text(TEXT("+") + Number(Shown), L + FVector2f(436, 4), EFont::Black, 54, Mustard, EAlign::Right); Bolt(Q, L + FVector2f(446, 12), 50);
+		if (Pay.bFirstWin || Pay.bBestTime) Q.Text(Pay.bFirstWin ? FString::Printf(TEXT("First win on %s!"), *D.DisplayName) : FString(TEXT("Your fastest win yet!")), L + FVector2f(248, 84), EFont::Sign, 27, Mustard, EAlign::Center);
+		FPainter R = P.Faded(A);
+		Found(R, { W - 556, 232 + (1 - A) * 60 }, true);
+		P.Layer = FMath::Max(Q.Layer, R.Layer);
+	}
+
+	// Left: onward. Right: something to spend the points on, or once more.
+	static const FName Order[] = { "Easy", "Medium", "Hard" };
+	const int32 I = FMath::Max(MakeArrayView(Order).Find(Last.Difficulty), 0);
+	const bool bHardest = I == 2;
+	const FDifficultyInfo* Harder = FGameData::Get().Difficulties.Find(Order[FMath::Min(I + 1, 2)]);
+	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
+	const int32 Can = Me().CanAfford(Pick.Car);
+	struct FCard { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; };
+	const auto Again = [this] { StartRound(); };
+	const FCard Cards[2] = {
+		FMenuHooks::Race && !Me().Owns("Map", "Redwater")
+			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to Redwater"), TEXT("Beat the surfer gang there to open the next map."), TEXT("Move on"), { TEXT("1"), TEXT("A") }, [this] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), "Redwater"); } }
+			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : TEXT("Now try ") + (Harder ? Harder->DisplayName : FString()), bHardest ? TEXT("Can you save more water, or be faster?") : TEXT("Bigger crowds that hit harder, and more garage points."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
+				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
+		Can > 0
+			? FCard{ EPlate::Teal, TEXT("garage"), TEXT("To the garage"), FString::Printf(TEXT("You can afford %s. %s %d is waiting."), Can == 1 ? TEXT("an upgrade") : TEXT("upgrades"), *Offer.Part.ToString(), Offer.Level), TEXT("Spend it all"), { TEXT("2"), TEXT("X") }, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } }
+			: FCard{ EPlate::Teal, TEXT("build-clean-5"), TEXT("Play again"), Offer.Level ? FString::Printf(TEXT("Only %s points to go for %s %d."), *Number(Offer.Cost - Me().Points()), *Offer.Part.ToString(), Offer.Level) : FString(TEXT("Put your towers somewhere else and see what happens.")), TEXT("One more round"), { TEXT("2"), TEXT("X") }, Again } };
+	const float Cw = (W - 80 - 32) * .5f;
+	for (int32 i = 0; i < 2; ++i)
+	{
+		const float B = EaseOut((T - .75f - i * .13f) / .35f);
+		if (B <= 0.f) continue;
+		const FName Id = i ? FName("Second") : FName("First");
+		const FVector2f At(40 + i * (Cw + 32), H - 340 + (1 - B) * 60), Size(Cw, 300);
+		const FPainter Q = P.Faded(B);
+		if (On(Id)) Q.FocusRing(At, Size);
+		Q.Plate(Cards[i].Kind, At, Size);
+		// The pictures are wider than the frame, so only their middle shows.
+		Q.Fill(At + FVector2f(10, 10), { 348, 280 }, Ink, 11);
+		{
+			static TMap<FString, TSharedPtr<FSlateBrush>> Shots;
+			TSharedPtr<FSlateBrush>& Shot = Shots.FindOrAdd(Cards[i].Shot);
+			if (!Shot) { Shot = MakeShared<FSlateBrush>(*Picture(Cards[i].Shot)); Shot->SetUVRegion(FBox2f(FVector2f(.11f, 0), FVector2f(.89f, 1))); }
+			FSlateDrawElement::MakeBox(Q.Out, ++Q.Layer, Q.Geo.ToPaintGeometry(FVector2f(340, 272), FSlateLayoutTransform(At + FVector2f(14, 14))), Shot.Get(), ESlateDrawEffect::None, FLinearColor(1, 1, 1, Q.Fade));
+		}
+		const float TW = Measure(Cards[i].Title, Font(EFont::Sign, 42)).X;
+		Q.Text(Cards[i].Title, At + FVector2f(384, 26), EFont::Sign, FMath::Min(42.f, 42.f * (Cw - 410) / FMath::Max(TW, 1.f)));
+		Q.Wrapped(Cards[i].What, At + FVector2f(384, 88), Cw - 410, EFont::Bold, 29);
+		const float KW = Q.Key(Cards[i].K, At + FVector2f(384, 226)); Q.Text(Cards[i].Go, At + FVector2f(398 + KW, 230), EFont::ExtraBold, 28);
+		P.Layer = Q.Layer;
+		Add(Id, At, Size, Cards[i].Act);
+	}
+}
+
+void SMenuScreens::ResultLost(FPainter& P)
+{
+	const float T = Now - PageAt;
+	const bool bCar = Round->LostByCar(), bCalm = FGameSettings::Live.bCalm;
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .42f * FMath::Min(T * 3.f, 1.f)));
+	const float R = EaseOut(T / .5f);
+	if (bCar)
+	{
+		for (int32 i = 0; i < 3; ++i) { const float A = bCalm ? .4f : FMath::Frac(Now / 2.4 + i / 3.); P.Circle({ 330.f + i * 170, H - 480 - A * 420 }, (70 + 25 * i) * (.4f + A * 1.3f), Hex(0x33424F, .8f * (1 - A))); }
+		P.Image(TEXT("buggy"), { 60, H - 30 - 769 + (1 - R) * 60 }, { 900, 769 }, FLinearColor::White, 172);
+	}
+	else P.Image(TEXT("tank-3"), { -190, H + 60 - 702 + (1 - R) * 60 }, { 1420, 702 });
+
+	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
+	const int32 Can = Me().CanAfford(Pick.Car);
+	float Y, An; Drop(T / .75f, Y, An);
+	const FVector2f At(W - 920, 56);
+	const FPainter S = P.Group(At + FVector2f(0, Y), { 860, 806 }, 1, An, { .5f, -.25f });
+	S.Rope(130, 0); S.Rope(712, 0); S.Plate(EPlate::Navy, { 0, 0 }, { 860, 806 });
+	for (const FVector2f& O : { FVector2f(-6, 0), FVector2f(6, 0), FVector2f(0, -6), FVector2f(0, 6), FVector2f(-4, -4), FVector2f(4, 4), FVector2f(-4, 4), FVector2f(4, -4) }) S.Text(TEXT("WIPEOUT!"), FVector2f(50, 30) + O, EFont::Sign, 108, Cream);
+	S.Text(TEXT("WIPEOUT!"), { 50, 30 }, EFont::Sign, 108, Red);
+	const FString Why = bCar ? FString::Printf(TEXT("Your car got wrecked on wave %d of %d."), Round->Wave(), Last.Waves) : FString::Printf(TEXT("The tank burst on wave %d of %d."), Round->Wave(), Last.Waves);
+	float L = 168 + S.Wrapped(Why, { 50, 168 }, 764, EFont::Sign, FMath::Min(36.f, 36.f * 750.f / FMath::Max(Measure(Why, Font(EFont::Sign, 36)).X, 1.f))) + 14;
+	L += Dotted(S, { 50, L }, 760, TEXT("Surfers wiped out"), Number(Last.Kills));
+	L += Dotted(S, { 50, L }, 760, TEXT("Waves cleared"), FString::FromInt(Last.Cleared) + (Pay.bBestWave && Last.Cleared > 0 ? TEXT(", your best") : TEXT("")));
+	S.Text(TEXT("You keep"), { 50, L + 18 }, EFont::Sign, 30);
+	S.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); Bolt(S, { 760, L + 12 }, 50);
+	L += 84;
+	// What the points are good for, so the next round starts in your head right here.
+	S.Fill({ 50, L }, { 760, 116 }, Ink, 12);
+	const bool bTip = !Offer.Level || Pay.Points == 0;
+	S.Image(bTip ? (bCar ? TEXT("driver-tina-torque") : TEXT("enemy-surfer")) : *(FString(TEXT("part-")) + Offer.Part.ToString().ToLower()), { 66, L + 16 }, { 84, 84 });
+	const FString Tip = !bTip && Can > 0 ? FString::Printf(TEXT("%s %d is waiting in the garage, and you can afford it."), *Offer.Part.ToString(), Offer.Level)
+		: !bTip ? FString::Printf(TEXT("Only %s points to go for %s %d in the garage."), *Number(Offer.Cost - Me().Points()), *Offer.Part.ToString(), Offer.Level)
+		: bCar ? FString(TEXT("Drive through the tank's garage to fix your car. It takes a few seconds, even mid-wave.")) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
+	S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);
+	L += 182; // room for the duck
+	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
+		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 262, [this] { StartRound(); } },
+		{ "Second", TEXT("Change towers"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); } },
+		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };
+	P.Layer = S.Layer;
+	if (T < .5f) return;
+	Found(P, { W - 576, 884 }, false);
+	for (const auto& B : Row) Button(P, B.Id, B.Kind, At + FVector2f(B.X, L), { B.Wide, 92 }, B.Text, 27, B.Act);
+}

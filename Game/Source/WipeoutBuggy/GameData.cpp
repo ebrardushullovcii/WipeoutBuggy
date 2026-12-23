@@ -1,4 +1,5 @@
 #include "GameData.h"
+#include "CarModels.h"
 #include "BuggyTuning.h"
 #include "HAL/FileManager.h"
 #include "Misc/CommandLine.h"
@@ -51,7 +52,9 @@ FString FGameData::Folder()
 {
 	FString Given;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DataDir="), Given)) return Given;
-	// On the PC where the game is made, the repo's own data folder wins, so an edited CSV works without packaging again.
+	// A packaged game brings its own copy, so nobody's work on the numbers can change a finished version. -DataDir= still reads another folder.
+	// While developing, the repo's data folder counts, so an edited CSV works at once.
+#if WITH_EDITOR
 	FString Up = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
 	for (int32 i = 0; i < 6; ++i)
 	{
@@ -59,6 +62,7 @@ FString FGameData::Folder()
 		Up = FPaths::GetPath(Up.EndsWith(TEXT("/")) ? Up.LeftChop(1) : Up);
 		if (Up.IsEmpty()) break;
 	}
+#endif
 	return FPaths::ProjectContentDir() / TEXT("Data");
 }
 
@@ -82,7 +86,7 @@ bool FGameData::Load(const FString& From)
 {
 	for (const TCHAR* Name : { TEXT("rules"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
 		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
-		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("boss_moves") })
+		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("boss_moves") })
 	{
 		TArray<FString> Lines;
 		if (!FFileHelper::LoadFileToStringArray(Lines, *(From / Name + TEXT(".csv"))) || Lines.Num() < 2) { UE_LOG(LogTemp, Error, TEXT("Game data: %s.csv is missing or empty"), Name); return false; }
@@ -233,6 +237,7 @@ FCarInfo FGameData::Car(FName Name, const TMap<FName, int32>& Levels) const
 	C.Health = Get(TEXT("Health"), C.Health); C.RamDamage = Get(TEXT("RamDamage"), C.RamDamage); C.RamMinSpeed = Get(TEXT("RamMinSpeed"), C.RamMinSpeed);
 	C.PickupRadius = Get(TEXT("PickupRadius"), C.PickupRadius); C.RepairTime = Get(TEXT("RepairTime"), 1.f);
 	C.StartingWeapon = R->Name("StartingWeapon");
+	C.Name = Name; C.RamSlowdown = Get(TEXT("RamSlowdown"), 1.f); C.RamDamageTaken = Get(TEXT("RamDamageTaken"), 1.f);
 	return C;
 }
 
@@ -258,4 +263,5 @@ void FCarInfo::Drive(UBuggyTuning& T) const
 		S->Accel = FMath::Max(1.f - (1.f - S->Accel) * Slow, 0.5f);
 		S->Grip *= Grip;
 	}
+	if (const FCarModel& Model = FCarModel::Of(Name); Model.Feel) Model.Feel(T);
 }

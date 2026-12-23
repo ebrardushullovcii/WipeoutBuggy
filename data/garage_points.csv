@@ -5,10 +5,11 @@ MidBoss,40,boss,
 EndBoss,80,boss,
 Win,100,round,
 FirstWinOnMap,150,once,Once per map and difficulty
-EndlessWave,12,wave,Endless waves
-EndlessEveryFive,40,five waves,Bonus at every fifth endless wave
+EndlessWave,16,wave,Endless waves
+EndlessEveryFive,80,five waves,Bonus at every fifth endless wave
 RaceFirstWin,250,once,First win of each race
 RaceWin,20,race,Every win. Replays too
 RaceFinish,10,race,Also when you lose
 RaceStyleHit,4,hit,Ramming or landing on a rival and dropping things on them
 RaceMostStyleHits,10,hits,A limit and not points. Later hits in the same race pay nothing
+NewSticker,100,once,The first time you get a super weapon or merge a pair of towers

@@ -11,9 +11,9 @@ const d2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;
 export class Brain {
   constructor(g, style, o = {}) {
     this.st = {...STYLES[style], ...o.style}; this.style = style; this.o = o; this.picks = []; this.rand = g.rand; this.nextDecision = 0; this.nextShop = 0; this.goal = null; this.log = [];
-    const r = this.rand; this.path = {}; for (const t of g.d.towers) this.path[t.Name] = o.paths?.[t.Name] ?? (r() < 0.5 ? 'a' : 'b');
+    const r = this.rand; this.path = {}; const kinds = this.kinds = g.d.towers.filter(t => t.Ready || o.types?.[t.Name]); for (const t of kinds) this.path[t.Name] = o.paths?.[t.Name] ?? (r() < 0.5 ? 'a' : 'b');
     this.likeW = {}; for (const w of g.d.weapons) this.likeW[w.Name] = 0.7 + 0.6*r(); this.likeE = {}; for (const e of g.d.effects) this.likeE[e.Name] = 0.7 + 0.6*r();
-    this.likeT = {}; for (const t of g.d.towers) this.likeT[t.Name] = (o.types ? (o.types[t.Name] ?? 0) : (this.st.types[t.Name] ?? 1)) * (0.5 + r());
+    this.likeT = {}; for (const t of kinds) this.likeT[t.Name] = (o.types ? (o.types[t.Name] ?? 0) : (this.st.types[t.Name] ?? 1)) * (0.5 + r());
     this.waitPlan = o.waitPlan ?? null; this.flat = o.waitAt ?? 0.5; this.first = o.first;
   }
   // How full a bar must be before this player waits. A plan can differ for waves 1 to 5, 6 to 10 and 11 onward.
@@ -31,7 +31,8 @@ export class Brain {
   site(g, type) {
     const range = g.d.tower_stats.find(s => s.Tower === type && s.Tier === 0 && s.Stat === 'Range').Value, open = g.scale(Math.min(g.wave + 1, 999)).roads;
     const have = g.map.roads.map((_, r) => g.towers.filter(t => t.site.near[r].d < 25).length); let best = null, top = 0;
-    for (const s of g.map.sites) { if (g.towers.some(t => t.site === s)) continue; let v = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d < range) { const p = n.s / g.map.roads[r].len; v += Math.sqrt(range*range - n.d*n.d) / range * (0.5 + p) / (0.6 + have[r]); } }
+    for (const s of g.map.sites) { if (g.towers.some(t => t.site === s) || s.from > g.wave + (this.pause ? 1 : 0)) continue; let v = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d < range) { const p = n.s / g.map.roads[r].len; v += Math.sqrt(range*range - n.d*n.d) / range * (0.5 + p) / (0.6 + have[r]); } }
+      if (this.o.neighbors && s.group && g.towers.some(t => t.site.group === s.group && t.type !== type && d2(t, s) < 500)) v *= 3; // wants to merge them later
       for (const t of g.towers) if (d2(t, s) < 1600 && t.type !== type) v *= 1.06; v *= 0.85 + 0.3*this.rand(); if (v > top) { top = v; best = s; } }
     return best;
   }
@@ -52,14 +53,14 @@ export class Brain {
     const w = g.wave + 1, open = g.scale(w).roads, goal = Math.min(cap, 1 + w*this.st.perWave), bare = [...Array(open).keys()].some(r => !g.towers.some(t => t.site.near[r].d < 25));
     if (g.towers.length < cap && (g.towers.length < goal || bare)) {
       let type = !g.towers.length && this.first ? this.first : null;
-      if (!type) { const n = t => g.towers.filter(x => x.type === t).length; let top = -1; for (const t of g.d.towers) { if (!this.likeT[t.Name]) continue; const v = this.likeT[t.Name] / (1 + n(t.Name)) * (!g.towers.length && t.Name === 'GiantFan' && !this.o.types ? 0.2 : 1); if (v > top) { top = v; type = t.Name; } } }
+      if (!type) { const n = t => g.towers.filter(x => x.type === t).length; let top = -1; for (const t of this.kinds) { if (!this.likeT[t.Name]) continue; const v = this.likeT[t.Name] / (1 + n(t.Name)) * (!g.towers.length && t.Name === 'GiantFan' && !this.o.types ? 0.2 : 1); if (v > top) { top = v; type = t.Name; } } }
       const site = this.site(g, type); if (site) return this.saved = {site, type, cost: g.d.tower[type].BuildXp};
     }
     let best = null, top = 0;
     for (const tw of g.towers) { if (tw.ko || tw.free) continue; const u = this.next(g, tw); if (!u) continue; if (this.waits(g, tw)) continue; const cost = this.cost(g, u), busy = 0.4 + tw.earned / 400, v = busy * (1 + 0.5*tw[u.p]) / Math.sqrt(cost) * (0.7 + 0.6*this.rand()); if (v > top) { top = v; best = {...u, cost}; } }
     return this.saved = best;
   }
-  between(g) { for (const tw of g.towers) { tw.last = tw.earned - (tw.mark ?? 0); tw.mark = tw.earned; } this.saved = null; this.shop(g); }
+  between(g) { for (const tw of g.towers) { tw.last = tw.earned - (tw.mark ?? 0); tw.mark = tw.earned; } this.saved = null; this.pause = true; this.shop(g); this.pause = false; } // the lake falls right after a wave, so the next wave's squares are dry already
   think(g) { if (g.t >= this.nextShop) { this.nextShop = g.t + 14 - 6*g.skill(); this.shop(g); } }
   // ---------- driving ----------
   drive(g) {
@@ -89,11 +90,13 @@ export class Brain {
       const p = front/len, late = p > 0.8 ? 3 : p > 0.6 ? 1.6 : 1; danger = Math.max(danger, late*n/20); const eta = Math.sqrt((x/n-c.x)**2 + (y/n-c.y)**2)/v;
       const backed = g.towers.some(tw => !tw.ko && d2(tw, {x: x/n, y: y/n}) < 900); const want = st.fight + (1 - st.fight) * (p > 0.72 ? 1.3 : backed ? 0.7 : 0.05); offer(want * late * Math.min(3, 0.6 + n/12) / (1 + eta/12) * (hurt ? 0.5 : 1), {x: x/n, y: y/n, orbit: hurt ? 13 : st.keepAway ?? 7});
     }
-    const fl = g.enemies.filter(e => e.fly && d2(e, tank) < 8000); if (fl.length) offer((0.5 + fl.length/8)*(st.fight*0.5 + 0.5), {x: fl[0].x, y: fl[0].y, orbit: 5});
+    const fl = g.enemies.filter(e => e.fly && d2(e, tank) < 8000); if (fl.length) { const at = fl.filter(e => d2(e, tank) < 1000); offer((0.5 + fl.length/8)*(st.fight*0.5 + 0.5) + (at.length ? (1 + g.skill())*(this.o.alarm ?? 1) : 0), {x: (at[0] ?? fl[0]).x, y: (at[0] ?? fl[0]).y, orbit: 5}); } // the game warns when somebody is at the tank
     if (st.fight > 0.5) for (const e of g.enemies) if (e.boss && !e.hidden) offer(1.2, {x: e.x, y: e.y, orbit: e.fly ? 5 : 10}); // a jump right next to a flying boss brings him down
     if (g.drops.length) for (let i = 0; i < 5; i++) { const p = g.drops[Math.floor(this.rand()*g.drops.length)]; let xp = 0; for (const o of g.drops) if (d2(o, p) < 225) xp += o.xp; const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.xp * Math.min(3, xp/25) / (1 + eta/6) / (1 + danger*0.3), p); }
     if (st.fight < 1 && !g.towers.every(tw => !tw.ko)) for (const tw of g.towers) if (tw.ko && g.xp < 30) offer(1, tw);
     for (const tw of g.towers) if (tw.ko && d2(tw, c) < 100) { tw.near = (tw.near ?? 0) + 1.1 - 0.7*g.skill(); if (tw.near >= g.R.DriveRepairSeconds) { tw.ko = false; tw.near = 0; tw.hp = g.d.tower[tw.type].Health; } }
+    // A decoy that is ready to be rammed, with a crowd in front of it
+    for (const tw of g.towers) if (tw.s.RamSwing && !tw.ko && tw.spot && t + Math.sqrt(d2(tw, c))/v >= (tw.timers.ram ?? 0)) { const n = tw.spot.n; if (n > 3) offer((this.o.rams ?? 1) * (0.4 + 0.6*st.fight) * Math.min(3, 0.6 + n/12) / (1 + Math.sqrt(d2(tw, c))/v/8) * (hurt ? 0.4 : 1), {x: tw.spot.x, y: tw.spot.y}); }
     this.goal = best;
   }
   // ---------- loot ----------
