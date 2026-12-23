@@ -100,7 +100,7 @@ void ARoundTest::Begin(const FString& Names)
 void ARoundTest::StartRound()
 {
 	Now = Plan[Index];
-	Style = Now == TEXT("car") ? FStyle{ 5, 0.35f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 15, 1.f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 9, 0.6f, 0.8f, 0.7f, 7.f };
+	Style = Now == TEXT("car") ? FStyle{ 12, 0.8f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 35, 2.5f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 30, 2.f, 0.8f, 0.7f, 7.f };
 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
 	FRandomStream More(Dice.GetCurrentSeed() ^ 77); // so rounds with only the first four go on as they always did
 	for (int32 i = 4; i < 15; ++i) { MainPath[i] = More.RandRange(0, 1); Like[i] = 0.5f + More.FRand(); }

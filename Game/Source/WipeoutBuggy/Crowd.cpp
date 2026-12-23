@@ -858,6 +858,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
+	if (!From.IsCar() && From.Item.IsNone()) Damage *= ARoundGame::TowerPower;
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	Damage = Special.Takes(S, Newer.Takes(S, Damage, From), From);
 	const float Real = FMath::Min(S.Health, Damage);

@@ -140,7 +140,7 @@ public:
 	void SwapDriver(FName Name);
 	static inline bool bDriverBonus = true;
 	/** From the F1 menu: how many surfers come, and how much more they take. 1 is what the data says. */
-	static inline float MoreSurfers = 1.f, TougherSurfers = 1.f, TougherBosses = 1.f;
+	static inline float MoreSurfers = 1.f, TougherSurfers = 1.f, TougherBosses = 1.f, TowerPower = 1.f;
 	/** How many may be on the map at once. 0 takes MostEnemiesAlive from data/rules.csv. */
 	static inline int32 MostAtOnce = 0;
 	static int32 MostAlive() { return MostAtOnce > 0 ? MostAtOnce : FMath::RoundToInt(FGameData::Get().Rule("MostEnemiesAlive")); }

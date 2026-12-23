@@ -5,7 +5,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } 
 const root = path.join(import.meta.dirname, '..'), file = path.join(root, 'data/balance_before.csv'), BEFORE = '92bf371b6e72'; // next, right before the balancing
 const rows = t => t.trim().split(/\r?\n/).map(l => [...l.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map(m => m[1]?.replaceAll('""', '"') ?? m[2])), cell = v => /[",]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
 const rowsKept = fs.existsSync(file) ? rows(fs.readFileSync(file, 'utf8')).slice(1) : [], why = new Map(rowsKept.map(r => [r[0], r[6]])), kept = new Map(rowsKept.map(r => [r[0], r[4]])), from = process.argv[2] ?? BEFORE, out = [];
-export const TABLES = ['difficulties', 'enemies', 'maps', 'wave_scaling', 'waves', 'weapon_levels', 'towers', 'tower_stats', 'tower_upgrades', 'rules', 'loot', 'effects', 'enemy_moves', 'super_weapons', 'cars', 'garage_points', 'garage_stats', 'tower_bars', 'endless', 'garage_upgrades', 'unlocks'];
+export const TABLES = ['difficulties', 'enemies', 'maps', 'wave_scaling', 'waves', 'weapon_levels', 'towers', 'merged_towers', 'tower_stats', 'tower_upgrades', 'rules', 'loot', 'effects', 'enemy_moves', 'super_weapons', 'cars', 'garage_points', 'garage_stats', 'tower_bars', 'endless', 'garage_upgrades', 'unlocks'];
 for (const t of TABLES) {
   const [head, ...now] = rows(fs.readFileSync(path.join(root, 'data', t + '.csv'), 'utf8')), [oldHead, ...old] = rows(execFileSync('git', ['show', `${from}:data/${t}.csv`], {cwd: root, encoding: 'utf8', maxBuffer: 1e8})), was = new Map(old.map(r => [r[0], r]));
   const add = (r, c, v) => { const name = `${t}_${r[0]}_${head[c]}`; out.push([name, t, r[0], head[c], v, r[c], why.get(name) ?? '']); };

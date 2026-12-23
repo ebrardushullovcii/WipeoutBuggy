@@ -1,7 +1,9 @@
 // The page of the F1 menu for how hard a round is: the numbers from before the balancing, and quick ways to make it easier or harder.
+#include "Arsenal.h"
 #include "GameData.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "TowerActor.h"
 #include "TunePanel.h"
 
 namespace BalancePage
@@ -14,6 +16,35 @@ namespace BalancePage
 	static void Share(FTunePage& P, const TCHAR* Text, FName Key, float& Value)
 	{
 		P.Number(Text, TEXT("%"), Key, 10, 10, 500, 0, [&Value] { return Value * 100.0; }, [&Value](double V) { Value = float(V / 100.0); }).Starts(100);
+	}
+
+	/** What a good round looks like before its last wave: 30 towers, half of them finished and the rest halfway, and four finished weapons. */
+	static void EndOfMap(ARoundGame* R)
+	{
+		if (!R || !R->Car() || R->Map().Sites.IsEmpty()) return;
+		if (R->IsOver()) R->Restart();
+		const FGameData& D = FGameData::Get();
+		const TArray<FName> Kinds = R->TowerKinds();
+		const int32 Sites = R->Map().Sites.Num();
+		// Steps of 11 spread them over all roads. No map has a multiple of 11 squares.
+		for (int32 i = 0; i < Sites && R->AllTowers().Num() < 30 && Kinds.Num(); ++i)
+		{
+			const int32 Site = i * 11 % Sites, N = R->AllTowers().Num();
+			const FName Kind = Kinds[N % Kinds.Num()];
+			if (R->TowerAt(Site)) continue;
+			R->Xp += D.Tower(Kind)->BuildXp;
+			ATowerActor* T = R->Build(Site, Kind);
+			if (!T) { R->Xp -= D.Tower(Kind)->BuildXp; continue; }
+			const int32 Main = N / Kinds.Num() % 2, Tiers = N % 2 ? 3 : 6, Side = N % 2 ? 1 : 2;
+			while (T->Tier[1 - Main] < Side && T->CanUpgrade(1 - Main)) T->Upgrade(1 - Main);
+			while (T->Tier[Main] < Tiers && T->CanUpgrade(Main)) T->Upgrade(Main);
+		}
+		R->LinkTowers();
+		FLoadout& L = R->Arms()->Load;
+		for (const TCHAR* W : { TEXT("SharkPack"), TEXT("RubberDuckArmy"), TEXT("BubbleBlower"), TEXT("BoomerangSurfboard") }) L.Give(W, 5);
+		for (const TCHAR* E : { TEXT("MoreAtOnce"), TEXT("ChainReaction"), TEXT("Bounce") }) L.Give(E, 1);
+		R->Arms()->Refresh();
+		R->SkipTo(R->WaveCount());
 	}
 
 	static FTunePageMaker Page(TEXT("Balance"), 40, [](FTunePage& P, UTunePanel& Panel)
@@ -34,5 +65,7 @@ namespace BalancePage
 		}).Starts(FGameData::Get().Rule("MostEnemiesAlive"));
 		Share(P, TEXT("Health of everyone who lands from now on"), "TougherSurfers", ARoundGame::TougherSurfers);
 		Share(P, TEXT("Health of the next boss"), "TougherBosses", ARoundGame::TougherBosses);
+		Share(P, TEXT("How hard towers hit"), "TowerPower", ARoundGame::TowerPower);
+		P.Action(TEXT("Try the end of a map: 30 towers, 4 finished weapons and the last wave"), [Me] { EndOfMap(Round(Me->World())); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d towers"), R ? R->AllTowers().Num() : 0); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });
 }
