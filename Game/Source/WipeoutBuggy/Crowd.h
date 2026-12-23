@@ -180,7 +180,7 @@ public:
 	static constexpr int32 TrailsDrawn = 3;
 	/** The way somebody came from, for pushing them back. */
 	FVector2f Uphill(const FSurfer& S) const;
-	float SpeedScale = 1.f;
+	inline static float SpeedScale = 1.f;
 	/** Everybody hits the car while it is within reach of their own attack, not only those who are after it. How hard, as a share. */
 	inline static bool bAllHitCar = true;
 	inline static float CarHitPower = 1.f;
