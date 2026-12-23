@@ -172,6 +172,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **The next five maps:** which ones, their order, tricks, events and races are only suggestions so far, in [next-maps.md](next-maps.md): a cruise ship, a corn field, an airport, a ski valley and the moon. Building waits until the first three maps and both races are finished.
 - **What opens when:** a plan for the first 10 hours and a ranked list of ideas, such as new cars that arrive half upgraded and weapons that come in three groups, are only suggestions so far, in [progression.md](progression.md).
 - **Animals on the maps:** only a few at a time, always near the car. They startle and get away but never get hurt, slow anybody down or give XP. All in [animals.md](animals.md).
+- **The dam's finale:** every number and second of it, five garage points for each ring and passenger, that the rounds with fewer waves drain the lake at the same share of the round, that cars surf from 9 m/s on, and that the ending always wins on the king's last hit. All of it is in [finale-code.md](finale-code.md) and can be tried in F1.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open

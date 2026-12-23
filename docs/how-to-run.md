@@ -137,6 +137,8 @@ Blue lines differ from the default.
 | Trick | Any car's trick on any car, how long and how hard, how much rest in between |
 | More tricks | The wheelie, the hammer throw and the dropped scoop: do one right now, skip to its next part, how high, how wild, how many surfers and how far they fly |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
+| Surfing | Whether cars surf on water, never, only when the lake floods back or everywhere, from which speed on, and the boards under the wheels |
+| Dam finale | Only on the giant dam, and only once it is [hooked in](finale-code.md): let the lake fall, start the last wave, put the king on his road, flood the lake, bring back an old boss, both endings from any moment, the bursting dam, the Plughole, a postcard of right now, and the numbers behind them |
 | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
 | Endless | Start endless right now, the swap screen, all 15 reactions on the surfers near the car, how strong they are, how long wet or cold lasts, the big names, both paths of a tower to tier 6, what comes back when you sell one |
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
@@ -171,6 +173,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
 | Only the animals changed | `.\Import-Wildlife.ps1` |
 | New splashes, fire, smoke or lightning in `art/effects` | `.\Import-Art.ps1 -Only effects` |
+| The dam's finale | `.\Import-Finale.ps1 -Baked finale-baked.zip`, see [finale-code.md](finale-code.md) |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the race track, rivals or items | `.\Import-Race.ps1` |
 | Changed the code | `.\Build.ps1` |

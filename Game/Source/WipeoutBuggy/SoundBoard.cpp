@@ -123,7 +123,15 @@ USoundBoard::FSound* USoundBoard::Find(FName Name) { return All.Find(Name); }
 
 void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch)
 {
-	if (const TArray<FCue>* List = Cues().Find(Event))
+	if (bOwnEnd && (Event == "Win" || Event == "Lose")) return;
+	const TArray<FCue>* List = Cues().Find(Event);
+	if (!List)
+	{
+		FString Name = Event.ToString(), Which;
+		if (Name.Split(TEXT("#"), &Name, &Which)) if (FSound* S = Find(FName(*Name))) S->Next = FMath::Max(FCString::Atoi(*Which) - 1, 0);
+		Start(FName(*Name), At, Volume, Pitch);
+	}
+	else
 		for (const FCue& C : *List) if (C.Chance >= 1.f || FMath::FRand() < C.Chance) Start(C.Sound, At, Volume * C.Volume, C.Pitch * Pitch, C.Delay, C.From);
 	if (!Cues().Contains(Event)) Start(Event, At, Volume, Pitch, 0.f, 0.f); // no cue: the sound with that name
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
@@ -184,6 +192,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	else if (const int32* Step = FSoundStep::Now.Find(Name)) Pick = FMath::Clamp(*Step - 1, 0, S->Files.Num() - 1); // the weapon says how high
 	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
 	else if (Name == "scoop_shrinks") Pick = FMath::Min(S->Last == 0 ? 1 : 0, S->Files.Num() - 1); // half eaten, then nearly gone
+	else if (S->Next >= 0) { Pick = S->Next % S->Files.Num(); S->Next = -1; }
 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
 	if (const int32 Step = AFinds::StepOf(Name); Step >= 0) Pick = FMath::Min(Step, S->Files.Num() - 1);
 	S->Last = Pick; S->Started = Now;
@@ -246,13 +255,14 @@ void USoundBoard::Follow(float Dt)
 	// Weapons and the closest chest say what should hum. The world is quiet while it stands still.
 	const bool bStill = Round->GetWorld()->IsPaused();
 	if (Round->Arms()) for (const TPair<FName, float>& L : Round->Arms()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
+	for (const TPair<FName, float>& L : Extra) Loop(L.Key, bStill ? 0.f : L.Value, Dt, 2.f);
 	Music(Dt);
 }
 
 void USoundBoard::Music(float Dt)
 {
 	DuckTime = FMath::Max(DuckTime - Dt, 0.f);
-	const float Duck = AFinds::bHush ? 0.f : Round->IsPicking() ? .4f : DuckTime > 0.f ? .55f : 1.f;
+	const float Duck = AFinds::bHush ? 0.f : Hush * (Round->IsPicking() ? .4f : DuckTime > 0.f ? .55f : 1.f);
 	const bool bFight = Round->GetPhase() == ERoundPhase::Fighting;
 	const double Now = Round->Crowd()->Clock(), Since = Now - Round->News.WaveStarted;
 	float Wild = Now - Round->News.TankHit < 5.0 ? .3f : 0.f;
@@ -272,7 +282,7 @@ void USoundBoard::Music(float Dt)
 		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood ? 0.001f : bHeld ? 1.f : 0.001f;
 		Loop(Layers[i], Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
-	Loop("music_battle_5_boss", Round->Crowd()->Boss() && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
+	Loop("music_battle_5_boss", (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
 	// The calm tune plays while building and between waves, once the all clear has rung out.
 	const bool bCalm = Round->Mood == 1 || Round->Mood == 0 && (Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0));
 	// The start of a round is three seconds of that same tune, so it begins right after.

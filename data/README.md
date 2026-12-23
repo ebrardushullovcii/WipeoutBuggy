@@ -51,6 +51,10 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `secret_towers`, `secret_cars` | What you have to find first: Gnorman, and the shopping cart, which copies the numbers of the car in `Like` |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
 | `wildlife` | One animal that lives on a map: how many, how shy and how fast. See [the animals](../docs/animals.md) |
+| `finale` | One number of the giant dam's finale, see [finale-code.md](../docs/finale-code.md) |
+| `finale_stages`, `finale_bosses` | How high the lake and the king's wave stand from that wave on, and one old boss who comes back |
+| `finale_tracks`, `finale_ride`, `finale_king_path` | One moment of the wave's and the lake's way in the endings, of the last ride, and of the king's way down |
+| `finale_things`, `finale_seats`, `finale_cars` | One ring or passenger of the last ride, one seat on the golden board, and how high one car stands on it |
 | `ground-*.bin.gz` | Where surfers can walk on each map, and how far it is to the tank. Made by `art/map-coast/source/grid.py`, see [Walking grids](#walking-grids) |
 
 ## How the numbers combine
