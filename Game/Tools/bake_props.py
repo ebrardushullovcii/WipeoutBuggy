@@ -31,6 +31,10 @@ PIECES = {
     'inflatable-flamingo': dict(Flamingo=dict(but=['Flamingo_Head_2', 'Flamingo_Head_3'])),
     'whale': dict(Whale={}), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
     'marks': dict(Warning_Ring=dict(shadow=0), Whale_Shadow=dict(shadow=0), Whale_Puddle=dict(shadow=0)),
+    'ufo': dict(UFO=dict(spots=['UFO_Grip']), Arcade=dict(but=['Arcade_HitchArms']), Arcade_HitchArms=dict(root='Arcade', only=['Arcade_HitchArms'], clips=0)),
+    'crab-crew': dict(Crab={}, CrabKing={}, Toolbox=dict(but=['Toolbox_HitchArms', 'Toolbox_BumperArms']), Toolbox_HitchArms=dict(root='Toolbox', only=['Toolbox_HitchArms'], clips=0), Toolbox_BumperArms=dict(root='Toolbox', only=['Toolbox_BumperArms'], clips=0)),
+    # The vampire and his five bottles are drawn by WeaponSunscreen.cpp, so nothing here is called Coffin like in places.json.
+    'sunscreen-slick': dict(Slick=dict(shadow=0, lod=1), Slick_Sun=dict(shadow=0, lod=1), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
     # Ghost cars: every sheet in three patterns. The ironing board's second and third sheet come one by one, with the levels.
@@ -45,7 +49,7 @@ PIECES = {
     'tower-babies': dict(**{'Baby_' + n: dict(root=f'Baby_{n}_Rig', spots=['Shot_Spot_' + n]) for n in ('Glare', 'Gurgle')}, **{'Shot_' + n: dict(root='^Shot_' + n, shadow=0) for n in ('Glare', 'Gurgle')}),
     'saw-wheels': dict(SawFish_Fish=dict(root='SawFish', but=['SawFish_Nose']), SawFish_Saw=dict(root='SawFish', only=['SawFish_Nose']), HalfBoards=dict(shadow=0)),
 }
-LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave')
+LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek')
 ONCE = {'Flippers_Wave'}
 
 

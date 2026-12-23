@@ -275,7 +275,7 @@ void AArsenal::DrawParts(float Dt)
 		Props.Put(L->Part, At, Clip, Time, &G->Memo[0]);
 		// Some places need their own bracket.
 		const FString& Where = L->Places[FMath::Clamp(G->Place, 0, L->Places.Num() - 1)].Where;
-		const TCHAR* Bracket = Where.Contains(TEXT("edge of the roof")) ? TEXT("_RoofArms") : Where.Contains(TEXT("Front bumper")) ? TEXT("_BumperArms") : nullptr;
+		const TCHAR* Bracket = Where.Contains(TEXT("edge of the roof")) ? TEXT("_RoofArms") : Where.Contains(TEXT("Front bumper")) ? TEXT("_BumperArms") : Where.Contains(TEXT("Rear bumper")) || Where.Contains(TEXT("running board")) ? TEXT("_HitchArms") : nullptr;
 		if (Bracket) Props.Put(FName(*(L->Part.ToString() + Bracket)), At, NAME_None, 0.f, &G->Memo[1]);
 	}
 }
