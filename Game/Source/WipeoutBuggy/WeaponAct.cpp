@@ -26,6 +26,12 @@ FQuat FWeaponAct::OnSlope(const FVector& At, float Yaw) const { return Arms->OnS
 
 FSurfer* FWeaponAct::Who(int32 Id) const { return Arms->Who(Id); }
 TArray<FSurfer*> FWeaponAct::Near(const FVector2f& At, float Radius, const FShot& W) const { return Arms->Near(At, Radius, W); }
+TArray<FSurfer*> FWeaponAct::Near(const FVector& At, float Radius, const FShot& W) const
+{
+	TArray<FSurfer*> Out = Arms->Near(FVector2f(At.X, At.Y), Radius, W);
+	Out.RemoveAll([&](const FSurfer* S) { return FMath::Abs(S->Pos.Z - At.Z) > (Arms->Crowd->InAir(*S) ? 900. : 450.); });
+	return Out;
+}
 FSurfer* FWeaponAct::Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score) const { return Arms->Choose(List, Tries, Score); }
 FSurfer* FWeaponAct::Any(const TArray<FSurfer*>& List) const { return Arms->Any(List); }
 int32 FWeaponAct::Around(const FVector2f& At, float Radius) const { return Arms->Around(At, Radius); }
