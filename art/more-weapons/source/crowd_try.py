@@ -1,4 +1,4 @@
-# Plays every surfer reaction on all six looks of the mixed crowd: same bones and rest pose, same movement, feet on the ground. One picture of all
+# Plays every surfer reaction on all six looks of the mixed crowd: same bones and rest pose, same movement, feet on the ground. `crowd_try.py picture` also draws one picture of all
 import os;exec(open(os.path.dirname(os.path.abspath(__file__))+'/kit.py').read())
 ART=os.path.dirname(ROOT);bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;D=bpy.data;S.world=D.worlds.new('w')
 def bring(path,keep):
@@ -22,4 +22,5 @@ for j,a in enumerate(sorted(acts,key=lambda a:a.name)):
  for i,o in enumerate(ms):
   m=D.meshes.new_from_object(o.evaluated_get(dg));g={b.name:b.index for b in o.vertex_groups};q=D.objects.new('try',m);S.collection.objects.link(q);z=min((v.co.z for v in m.vertices if v.co.length>.02),default=0);low.setdefault(a.name,[]).append(round(z,2));q.location=(i*1.9+(j//6)*12.4,0,-(j%6)*2.35+(1.0 if a.name.split('_')[1] in('Spun','Bubble','Dropped','Blasted') else 0));q.rotation_euler.z=radians(18)
 for o in list(A)+list(B_):o.hide_render=True
-print('RESULT lowest points',low);print('RESULT worst bone difference %.4f'%worst,'PROBLEMS',bad);studio();snapshot('crowd_try',0,6,(10.9,0,-5.0),14.6,(1700,1000),8)
+print('RESULT lowest points',low);print('RESULT worst bone difference %.4f'%worst,'PROBLEMS',bad)
+if 'picture' in ARGS:studio();snapshot('crowd_try',0,6,(10.9,0,-5.0),14.6,(1700,1000),8)
