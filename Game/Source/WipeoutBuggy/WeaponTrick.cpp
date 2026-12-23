@@ -2,6 +2,7 @@
 #include "WeaponTrick.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "TunePanel.h"
 
 bool FTricks::Shown(UWorld* W)
 {
