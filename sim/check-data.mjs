@@ -3,7 +3,7 @@
 //      node sim/check-data.mjs todo    also lists what isn't finished yet, for example before you set a row to Ready
 // load.mjs has the rules the simulation can't run without. They come first here and aren't repeated below.
 // Rows with Ready False, and everything the game doesn't offer yet, never count as a mistake just because something is missing.
-import fs from 'node:fs'; import path from 'node:path'; import { load, read } from './load.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { load, read } from './load.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..'), DATA = path.join(ROOT, 'data'), CODE = path.join(ROOT, 'Game/Source/WipeoutBuggy'), ART = path.join(ROOT, 'art');
 const mistakes = [], todo = [], skipped = [];
@@ -289,5 +289,17 @@ else {
     const events = new Set([...cues.matchAll(/\{ "(\w+)", \{ \{/g)].map(m => m[1]));
     for (const [f, c] of Object.entries(code)) c.split('\n').forEach((l, i) => { for (const [, call] of l.matchAll(/\bNoise(?:2D)?\(([^;]*);/g)) { const first = call.split(/,(?![^(]*\))/)[0].replace(/\w+\("\w+"\)\s*[<>=]/g, ''); for (const [, e] of first.matchAll(/"(\w+)"/g)) need(events.has(e), `Game/Source/WipeoutBuggy/${f} line ${i + 1}`, `It plays "${e}", but SoundBoard.cpp has no sound for that, so nothing is heard.`, typo(e, events) ? `Did you mean "${typo(e, events)}"?` : 'Add it to Cues() in SoundBoard.cpp, or remove the call.'); } });
   }
+}
+// ---------------------------------------------------------------- the maps' ground
+
+// Everything a car can reach has to be drivable. grid.py measures that before it writes a walking grid, and notes which files passed.
+const passed = JSON.parse(text(path.join(DATA, 'ground-checked.json')) || '{}'), print = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+for (const m of table('maps')) {
+  const name = `ground-${m.Name.toLowerCase()}.bin.gz`, grid = path.join(DATA, name), ok = passed[m.Name], again = `Run art/map-coast/source/grid.py ${m.Name} again, with the map's newest solid shapes. It says which places are too steep.`;
+  if (!fs.existsSync(grid)) { missing('maps', m, `It has no walking grid, data/${name}.`, again); continue; }
+  if (!ok) { need(false, `data/${name}`, "Nobody has checked that a car can drive on all of this map's ground.", again); continue; }
+  need(print(grid) === ok.grid, `data/${name}`, "It isn't the grid that passed the check for steep ground.", again);
+  const file = path.join(ROOT, ok.map); if (!fs.existsSync(file)) skipped.push(`whether ${ok.map} is the map that was checked for steep ground, because it isn't there`);
+  else need(print(file) === ok.mapFile, ok.map, 'It has changed since its ground was checked for steep places.', again);
 }
 finish();
