@@ -1,0 +1,4 @@
+#!/bin/zsh
+cd "${0:A:h}"
+PCT=$1 SPP=$2 VIEWS=$3 OUT=${4:-source/work} blender -b -t 5 -P shoot.py > work/$3.log 2>&1
+tail -18 work/$3.log

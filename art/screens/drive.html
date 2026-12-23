@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Wipeout Buggy · Driving</title><link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/hud.css">
+<style>
+.world>img.bg{animation:road 7s ease-in-out infinite}@keyframes road{0%,100%{transform:translate(-50%,-50%) scale(1.03)}25%{transform:translate(-50.300%,-50.500%) scale(1.035) rotate(.25deg)}60%{transform:translate(-49.700%,-49.600%) scale(1.045) rotate(-.2deg)}}
+.shot .world>img.bg{animation:none}
+/* these two renders have the car off centre; the real chase camera keeps it in the middle */
+.world>img.bg.mid{width:120%;height:120%;left:41%;top:46%}
+.drive.boosting .world>img.bg{animation:rush .16s infinite}@keyframes rush{50%{transform:translate(-50%,-50.300%) scale(1.09)}}
+.banner{left:50%;top:186px;width:980px;margin-left:-490px;padding:20px 34px 26px;text-align:center;animation:drop .75s both;transform-origin:50% -300px}.banner.up{animation:up .4s forwards}@keyframes up{to{transform:translateY(-720px)}}
+.banner .big{font-size:112px;color:var(--mus);margin:16px 0 2px}.banner .sub{font-size:44px;display:flex;justify-content:center;align-items:center;gap:16px}.flag{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:50%;font:400 32px Sign;color:var(--ink);box-shadow:0 0 0 4px var(--ink),0 0 0 8px var(--cream)}
+.banner .en{display:flex;justify-content:center;gap:54px;margin:16px 0 18px}
+.ready{margin:22px auto 0;padding:16px 26px 18px;width:560px}.ready .t{font:400 38px/1.1 Sign}.ready .en{display:flex;gap:34px;margin:10px 0 14px}.ready .rd{display:flex;align-items:center;gap:14px;font:800 30px Road;margin:0 0 16px 6px}.ready .flag{width:44px;height:44px;font-size:24px;box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--cream)}.ready .chip img{width:62px}.ready .chip .num{font-size:38px}
+.boss{margin:24px auto 0;width:620px;padding:12px 18px 16px 104px}.boss img{position:absolute;left:-14px;top:-22px;width:122px;z-index:3}.boss .t{font:400 30px/1.2 Sign;white-space:nowrap}.boss .bar{height:26px;background:var(--ink);border-radius:7px;overflow:hidden;box-shadow:0 0 0 4px var(--ink)}.boss .bar i{display:block;height:100%;background:var(--red);border-right:5px solid var(--cream)}
+.newy{right:60px;bottom:280px;width:480px;text-align:center}.newy img{width:300px;margin:0 auto -26px;animation:slam .4s both}.newy .paint{font-size:54px;animation:slam .35s .12s both}.newy p{font:900 32px Road;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;color:var(--mus);margin-top:12px;animation:rise .3s .3s both}
+.rep{left:50%;bottom:64px;transform:translateX(-50%);width:640px;padding:20px 30px 24px}.rep .bar{height:34px;background:var(--ink);border-radius:9px;overflow:hidden;margin-top:12px}.rep .bar i{display:block;height:100%;background:repeating-linear-gradient(-55deg,var(--mus) 0 20px,#ffd166 20px 40px)}
+.fly{position:absolute;width:44px;z-index:9;pointer-events:none}
+</style><body><script src="js/mapdata.js"></script><script src="js/ui.js"></script><script>
+const T=[[0],[1],[4],[8],[11],[16],[22],[24],[30]];
+const D={
+normal:{bg:'drive',wave:3,left:46,all:80,tank:92,hp:88,boost:62,xp:340,roads:1,w:[['personal-wave',2],['rubber-duck-army',1]],e:[['bigger-area',1]],crowd:[[0,.5,24],[0,.68,14],[0,.86,8]],tw:[[0],[7]],car:[56,-4,190],edges:[{a:246,icon:'enemy-surfer',n:14}],build:1},
+ready:{bg:'tank',wave:8,left:0,all:1,tank:84,hp:100,boost:100,xp:1240,roads:3,w:FULLW.slice(0,4),e:FULLE.slice(0,3),crowd:[],tw:T.slice(0,6),car:[28,60,0],ready:1,build:2},
+start:{bg:'drive-open',wave:8,left:186,all:186,tank:84,hp:100,boost:100,xp:1240,roads:3,w:FULLW.slice(0,4),e:FULLE.slice(0,3),crowd:[[2,.02,60],[0,.02,60],[1,.02,40]],tw:T.slice(0,6),car:[-30,40,-70],banner:1},
+late:{bg:'late',wave:14,left:412,all:520,tank:58,hp:54,boost:38,xp:12480,roads:4,w:FULLW,e:FULLE,crowd:[[0,.95,120],[0,.7,60],[1,.9,80],[1,.5,40],[2,.96,90],[2,.6,50],[3,.8,80],[3,.4,50]],tw:[[0],[1],[2],[3],[4],[8],[11,1],[16],[22],[24],[30]],car:[28,48,0],loot:9,edges:[{a:285,icon:'enemy-breaker',n:23,kind:'hit',tag:'Hitting tower'},{a:90,icon:'enemy-carrier',n:3},{a:180,icon:'chest',kind:'loot',tag:'14 s'}]},
+critical:{bg:'attack',wave:14,left:387,all:520,tank:12,hp:22,boost:9,xp:85,roads:4,w:FULLW,e:EFF2,crowd:[[0,.98,150],[1,.97,120],[2,.96,90],[3,.9,80]],tw:[[0],[1,1],[2,1],[3],[8],[16],[24]],car:[60,58,-60],edges:[{a:322,icon:'driver-tina-torque',kind:'home',tag:'Repairs'},{a:90,icon:'enemy-breaker',n:41,kind:'hit',tag:'Hitting tank'},{a:170,icon:'enemy-hunter',n:4,kind:'hit',tag:'Chasing you'}]},
+boss:{bg:'drive-open',wave:8,left:64,all:186,tank:71,hp:76,boost:80,xp:920,roads:3,w:FULLW.slice(0,5),e:EFF3,crowd:[[2,.5,30],[0,.6,20],[1,.7,14]],tw:T.slice(0,6),car:[-30,40,-70],boss:['enemy-boss-van','Surf van',64],edges:[{a:72,icon:'enemy-boss-van',kind:'hit',tag:'Boss'},{a:288,icon:'enemy-small',n:27}]},
+giant:{bg:'late',wave:15,left:287,all:560,tank:44,hp:61,boost:34,xp:9310,roads:4,w:FULLW,e:EFF2,crowd:[[0,.95,120],[1,.7,60],[2,.8,60],[3,.6,47]],tw:T,car:[28,48,0],boss:['enemy-boss','Board giant',82],edges:[{a:300,icon:'enemy-boss',kind:'hit',tag:'Boss'},{a:72,icon:'enemy-flyer',n:9}]},
+trick:{bg:'drive-jump',wave:5,left:71,all:120,tank:88,hp:80,boost:46,xp:610,roads:2,w:FULLW.slice(0,3),e:FULLE.slice(0,2),crowd:[[0,.4,30],[1,.7,26]],tw:T.slice(0,4),car:[4,-20,90],trick:1},
+weapon:{bg:'drive',wave:5,left:58,all:120,tank:88,hp:80,boost:71,xp:655,roads:2,w:[['personal-wave',3],['rubber-duck-army',2],['shark-pack',1]],e:FULLE.slice(0,2),crowd:[[0,.6,30],[1,.7,26]],tw:T.slice(0,4),car:[56,-4,190],neww:1},
+repair:{bg:'garage',wave:11,left:203,all:320,tank:47,hp:41,boost:55,xp:1890,roads:4,w:FULLW.slice(0,5),e:FULLE.slice(0,5),crowd:[[0,.8,80],[1,.8,50],[2,.7,40],[3,.6,30]],tw:T,car:[28,86,0],rep:1,edges:[{a:88,icon:'enemy-surfer',n:58}]}};
+/* the same moments in the 5-wave version: only surfers, and the personal wave levels up by itself */
+const PW=n=>({w:[['personal-wave',n]],e:[],loot:null}),D5={
+normal:{...PW(1),wave:2,left:21,all:38,xp:45,build:0},
+ready:{...PW(2),wave:4,xp:165,tank:97,tw:T.slice(0,4)},
+start:{...PW(2),wave:4,left:150,all:150,xp:165,tank:97,tw:T.slice(0,4)},
+late:{...PW(3),wave:5,left:252,all:290,tank:81,xp:88,tw:T.slice(0,6),edges:[{a:285,icon:'enemy-surfer',n:58,kind:'hit',tag:'Hitting tower'},{a:90,icon:'enemy-surfer',n:96}]},
+rush:{...PW(3),bg:'drive-open',wave:5,left:131,all:290,tank:74,hp:62,boost:100,xp:120,roads:4,crowd:[[0,.02,20],[1,.02,20],[2,.02,20],[3,.02,20],[2,.8,40]],tw:T.slice(0,6),car:[-30,40,-70],banner:2},
+critical:{...PW(3),wave:5,left:187,all:290,edges:[{a:322,icon:'driver-tina-torque',kind:'home',tag:'Repairs'},{a:90,icon:'enemy-surfer',n:41,kind:'hit',tag:'Hitting tank'}]},
+trick:{...PW(2),wave:3,left:52,all:88,xp:61},
+weapon:{...PW(3),wave:4,left:144,all:150,xp:170,roads:3},
+repair:{...PW(3),wave:4,left:77,all:150,xp:92,roads:3,tw:T.slice(0,5),tank:90}};
+let d,tick;
+const en=n=>W5?enemyChip('surfer','×'+n):enemyChip('surfer','×160')+enemyChip('breaker','×22')+enemyChip('flyer','×4');
+const road=`<span class="flag" style="background:var(--r3)">3</span>Orchard road opens`;
+function hud(){return `
+<div class="abs hudtl"><div class="wave plate red"><div class="a"><div class="lbl">WAVE</div><b>${d.wave}</b><small>/${WAVES}</small></div><div class="b"><img src="${ICON('enemy-surfer')}"><div>${d.ready?'<b class="sign" style="font-size:32px;line-height:74px">CLEAR!</b>':`<b class="num left">${d.left}</b><span class="lbl">LEFT</span>`}</div><div class="bar"><i style="width:${d.left/d.all*100}%"></i></div></div></div></div>
+<div class="abs hudtc"><div id="tank">${tank(d.tank)}</div>
+${mood(d.tank)==2?'<div class="tagline plate red" data-hide>TANK IS LEAKING!</div>':''}
+${d.ready?`<div class="ready plate" data-ready><div class="t">Wave ${d.wave} is waiting</div><div class="en">${en(150)}</div><div class="rd">${road}</div><div class="row" style="gap:16px;font-size:30px">${key('Enter','View')} Bring them on</div></div>`:''}
+${d.boss?`<div class="boss plate"><img src="${ICON(d.boss[0])}"><div class="t">${d.boss[1]}</div><div class="bar"><i style="width:${d.boss[2]}%"></i></div></div>`:''}</div>
+<div class="abs hudtr">${minimap({roads:d.roads,crowd:d.crowd,towers:d.tw,car:d.car,loot:d.loot})}</div>
+<div class="abs hudbl">${d.build?`<div class="prompt plate teal">${key('B','Y')} Build: ${d.build} upgrade${d.build>1?'s':''} ready</div>`:''}
+<div class="me">${lifeRing(d.hp,'nana-nitro')}<div class="stack"><div class="xp">${STAR}<b class="num lined" id="xp">${fmt(d.xp)}</b></div>${board(d.boost)}</div></div></div>
+<div class="abs hudbr">${W5?slot1(d.w[0]):slots(d.w,d.e)}</div>
+${(d.edges||[]).map(edge).join('')}
+${mood(d.tank)==2?'<div class="vig"></div>':''}
+${d.banner?banner():''}
+${d.trick?'<div class="call"><span class="paint" style="--f:#FDB92A">DOUBLE BACKFLIP!</span><p>+45 boost</p></div>':''}
+${d.neww?`<div class="abs newy"><img src="${ICON(newOne())}"><div class="paint">${W5?d.w[0][1]==2?'HARDER WAVE!':'SECOND WAVE!':'SHARK PACK!'}</div><p>${W5?d.w[0][1]==2?'Level 2: hits harder':'Level 3: one behind you too':'Sharks swim around your car'}</p></div>`:''}
+${d.rep?`<div class="abs rep plate teal"><div class="row" style="justify-content:space-between"><span class="sign" style="font-size:36px">Fixing your buggy</span><span class="num" style="font-size:40px">2 s</span></div><div class="bar"><i style="width:55%"></i></div></div>`:''}`}
+const newOne=()=>W5?'personal-wave':'shark-pack';
+function banner(){return `<div class="abs banner plate" data-hide><span class="rope" style="left:120px"></span><span class="rope" style="right:120px"></span><div class="haz"></div><div class="big sign">${d.banner==2?'LAST RUSH!':'WAVE '+d.wave}</div><div class="sub sign">${d.banner==2?'One more ship, all for the tank':road}</div><div class="en">${en(d.banner==2?60:150)}</div><div class="haz"></div></div>`}
+function setBoost(v){d.boost=clamp(v,0,100);const f=$('.bfill',stage);if(f){f.style.transform=`scaleX(${d.boost/100})`;$('.board',stage).classList.toggle('full',d.boost>=99)}}
+function gain(n){d.xp+=n;const im=document.createElement('div');im.className='fly';im.innerHTML=STAR;stage.append(im);const t=box($('.xp .star',stage)),x=stage.W*(.42+Math.random()*.16),y=stage.H*(.5+Math.random()*.12);im.animate([{transform:`translate(${x}px,${y}px) scale(.6)`},{transform:`translate(${x-80}px,${y-120}px) scale(1.2)`,offset:.35},{transform:`translate(${t.x+16}px,${t.y+16}px) scale(.8)`}],{duration:620,easing:'ease-in'}).onfinish=()=>{im.remove();const e=$('#xp');if(!e)return;e.textContent=fmt(d.xp);$('.xp .star',stage).animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],160)}}
+function hitTank(n){d.tank=clamp(d.tank-n,0,100);const w=$('#tank');if(!w)return;const b=$('.tbar b',w);if(!$('.m'+mood(d.tank),w))w.innerHTML=tank(d.tank);else{$('.tfill',w).style.width=$('.tlag',w).style.width=d.tank+'%';b.textContent=Math.round(d.tank)+'%'}}
+function render(s){const k=s=='resume'?'late':s;d=JSON.parse(JSON.stringify({...D[k],...(W5&&D5[k])}));stage.innerHTML=`<div class="world"><img class="bg${/late|tank/.test(d.bg)?' mid':''}" src="img/bg/${d.bg}.jpg"></div>`+hud();
+if(s=='resume'){countIn(()=>{keep=1;go('late')});return}if(SHOT)return;let n=0;tick=setInterval(()=>{n++;if(d.left>6&&!d.ready&&!d.banner){d.left-=Math.random()<.6?1:0;const l=$('.left',stage);if(l){l.textContent=d.left;$('.wave .bar i',stage).style.width=d.left/d.all*100+'%'}if(n%3==0)gain(5)}
+const sl=$$('.slot[data-n]',stage).filter(e=>!e.classList.contains('sm'));if(sl.length&&!d.ready){const e=sl[n%sl.length];e.classList.remove('fire');void e.offsetWidth;e.classList.add('fire')}
+if(!holding)setBoost(d.boost+.6);if(n%9==0&&['late','critical'].includes(state)&&d.tank>4)hitTank(1)},260);
+if(d.banner)setTimeout(()=>{const b=$('.banner',stage);b&&b.classList.add('up');if(b)setTimeout(()=>{b.remove();d.banner=0},420)},2600);
+if(d.neww)setTimeout(async()=>{const i=$('.newy img',stage);if(!i)return;const a=box(i),t=box($(`.slot[data-n=${newOne()}]`,stage));$$('.newy .paint,.newy p',stage).forEach(e=>e.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'}));i.style.animation='none';i.animate([{transform:'none'},{transform:`translate(${t.x+t.w/2-a.x-a.w/2}px,${t.y+t.h/2-a.y-a.h/2}px) scale(.28)`}],{duration:380,easing:'cubic-bezier(.6,0,.8,.4)',fill:'forwards'}).onfinish=()=>{const n=$('.newy',stage);n&&n.remove();const s=$(`.slot[data-n=${newOne()}]`,stage);s&&s.classList.add('fire')}},1500);
+if(d.trick)setTimeout(()=>{setBoost(d.boost+45);const c=$('.call',stage);setTimeout(()=>c&&c.remove(),700)},700)}
+let holding=0,keep=0;const pause=()=>nav('pause.html#round');const tricks=['BARREL ROLL!','DOUBLE BACKFLIP!','NANA SPIN!','DUCK DIVE!'];
+function trick(){const n=[20,45,30,15],i=Math.floor(Math.random()*4);$$('.call',stage).forEach(e=>e.remove());stage.insertAdjacentHTML('beforeend',`<div class="call"><span class="paint" style="--f:#FDB92A">${tricks[i]}</span><p>+${n[i]} boost</p></div>`);setTimeout(()=>setBoost(d.boost+n[i]),250);const c=$$('.call',stage).pop();setTimeout(()=>c.remove(),950)}
+addEventListener('keydown',e=>{if(e.key=='Shift'&&!holding&&d){holding=setInterval(()=>{setBoost(d.boost-3);stage.classList.toggle('boosting',d.boost>0)},60)}});addEventListener('keyup',e=>{if(e.key=='Shift'){clearInterval(holding);holding=0;stage.classList.remove('boosting')}});
+const startW=()=>{if(state=='ready')go('start')};
+boot({name:'drive',both:1,hud:1,render,stop:()=>clearInterval(tick),layout:placeEdges,keys:{Escape:pause,'pad:Menu':pause,Enter:startW,'pad:View':startW,B:()=>nav('build.html'),'pad:Y':()=>nav('build.html'),T:trick,'pad:RB':trick,L:()=>W5||nav('loot.html')},
+states:[['normal','Early wave'],['ready','Between waves'],['start','Wave starts'],['late',W5?'All four roads':'400 enemies, full slots'],['rush','Last rush',5],['critical','Tank critical'],['boss','Boss',15],['giant','Last boss',15],['trick','Trick landed'],['weapon',W5?'Wave levels up':'New weapon'],['repair','Repairs'],['resume','Back from a pause']]});
+</script></html>
