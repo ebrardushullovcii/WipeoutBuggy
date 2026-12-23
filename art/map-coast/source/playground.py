@@ -163,6 +163,12 @@ for n,p,t,lens in seats.views(height):
 bad=[o.name for c0 in (cliff,green,low,hardware,mark,sea) for o in c0.objects if o.type=='MESH' and o.data.name[-4:-3]=='.' and o.data.name[-3:].isdigit() and not o.data.name.startswith('Skerry')];assert not bad,bad
 s.camera=data.objects['overview'];bpy.ops.outliner.orphans_purge(do_recursive=True)
 data.libraries.write(os.path.abspath('work/play-kit.blend'),{o for o in data.objects if o.data and o.type=='MESH' and o.data.name in ('Town house 0','Town house 1','Town house 2','Roof bridge','Roof wedge 18','Roof wedge 18 low','Roof wedge 8','Beach-ball kicker','Reef runner • landing ship','Reef runner • sail and pennants','The stitch • causeway','Regatta pennants','Salt Rush • departure pier')},compress=True)
+# The arrows of this sign were mirrored once and look backwards, so the game would only show a black board
+for m in bpy.data.meshes:
+ if m.name.split('.')[0]=='Bend 0':
+  for f in m.polygons:
+   if f.center.y<-.13 and f.normal.y>.5:f.flip()
+  m.update()
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.getenv('SAVE_AS','map-coast.blend')),compress=True)
 print('objects',{c.name:len(c.objects) for c in s.collection.children},'seconds',round(time.time()-t0))

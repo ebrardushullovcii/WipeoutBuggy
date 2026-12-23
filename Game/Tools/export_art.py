@@ -10,9 +10,10 @@ import bpy, sys, os, re, json, math, unicodedata
 import numpy as np
 from mathutils import Vector
 
-kind, out = sys.argv[sys.argv.index('--') + 1:][:2]
+kind, out, *more = sys.argv[sys.argv.index('--') + 1:]
 kind, _, who = kind.partition(':')
-out = os.path.join(os.path.abspath(out), 'drivers', who) if who else os.path.join(os.path.abspath(out), kind)
+# For a map: its name, unless it's the coast
+out = os.path.join(os.path.abspath(out), 'drivers', who) if who else os.path.join(os.path.abspath(out), f'map-{more[0]}' if kind == 'map' and more else kind)
 os.makedirs(out, exist_ok=True)
 source = scene = bpy.context.scene
 

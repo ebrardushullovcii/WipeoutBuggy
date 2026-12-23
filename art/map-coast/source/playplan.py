@@ -13,8 +13,8 @@ houses=town+village
 hollows=[(112,180,161,221),(-125,-73,60,90)]
 # Banks onto the roofs: x0, x1, y0, y1 of the block, side it climbs from, roof height, how far out the curve starts.
 # One smooth curve from the hill to the roof edge, flat enough at the top that a car stays on the roof.
-banks=[(122,158,209,221,'N',12.8,32),(124,172,161,173,'S',9.4,20),(148,172,185,197,'E',10.8,34),(146,158,209,221,'E',12.8,34),
-       (-111,-87,84,96,'N',12.8,23),(-93,-81,60,72,'E',10.8,32),(-117,-81,60,72,'S',10.8,27)]
+banks=[(122,158,209,221,'N',12.8,32),(124,172,161,173,'S',9.4,20),(148,172,185,195.2,'E',10.8,34),(146,158,209,221,'E',12.8,34),
+       (-111,-87,84,96,'N',12.8,23),(-93,-81,60,70.4,'E',10.8,32),(-117,-81,60,72,'S',10.8,27),(-117,-81,60,69,'W',10.8,30)]
 # Launch humps at the north edge of the lower roofs: x, y of the block's middle, roof height, hump width. The rest of the edge stays flat.
 # The southern town row has flatter ones ('low'), so a fast car lands on the middle roof instead of flying past it.
 wedges=[(128,191,10.8,18),(160,191,10.8,18),(136,167,9.4,18,' low'),(160,167,9.4,18,' low'),(-105,66,10.8,18),(-87,66,10.8,8)]
