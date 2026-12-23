@@ -6,7 +6,6 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 | Package | What | Size |
 |---|---|---:|
-| **`tools.patch`** | **All changes to the import scripts that `next` doesn't have yet, in one patch. Apply it first** | |
 | **`newest/ArtCache`** | Tank Topps with his shirts, Clamantha with Mr. Please, Sublet with the three small crabs, Norbert with his buses, the lawnmower, the bumper car, the swan boat, the stretch limo, the bases for slopes, and what merged towers do to big enemies | 476 MB |
 | **`merged-towers/ArtCache`** | All fourteen merged towers, already baked, now with Max Volume's two, the foam hats and the frozen tongues | 771 MB |
 | **`finale`** | `finale-baked.zip`, now with Pipe Dream's three surprises: the bathtub, the sneaking firs, and the dam's guard with his paper barrier | 86 MB |
@@ -18,22 +17,21 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 | `auntie-ouch/ArtCache` | Auntie Ouch, her children, Big Sister, the beanbag and the hop | 66 MB |
 | `animals/ArtCache` | Vulture, heron, beaver, tumbleweed and gopher, already baked | 6 MB |
 
-**There is only one patch now.** `tools.patch` fits `next` at `5af304e4`. The six older ones are gone: five are already in `next`, and the one for the chest and the hats is part of the new one.
+**No patch is needed any more.** `next` has all changes to the import scripts since `d2b86586`, and all the art they read.
 
 Nothing here starts Blender. The import lines start Unreal.
 
 ## The newest batch
 
-**1. Merge the art first.** The import reads moves and weapon places from it: PR 151 (Tank Topps), 154 (Clamantha), 158 (Sublet), 160 (Norbert), 135 (Pipe Dream's surprises, for the places beside the road), 145 at `613216bc` or later (big enemies), 134 (bases), 143, 146, 156 and 157 (cars), 149 and 140 (chest and hats).
+**1. Use `next` at `d2b86586` or newer.** The import reads moves and weapon places from its `art` folder.
 
 **2. Fetch and copy.** From the top folder of the repo, in PowerShell. Nothing gets checked out:
 
 ```
 git fetch origin claude/project-thread-05kvdb
-git archive -o Game\Saved\export.tar FETCH_HEAD game-export/tools.patch game-export/newest game-export/merged-towers game-export/finale game-export/surprises
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/newest game-export/merged-towers game-export/finale game-export/surprises
 tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
 Remove-Item Game\Saved\export.tar
-git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\tools.patch
 Copy-Item Game\Saved\newest\ArtCache\*, Game\Saved\surprises\ArtCache\*, Game\Saved\merged-towers\ArtCache\* Game\ArtCache -Recurse -Force
 ```
 
@@ -76,6 +74,7 @@ Copy-Item Game\Saved\newest\ArtCache\*, Game\Saved\surprises\ArtCache\*, Game\Sa
 
 - **Kip in the bathtub** is a piece of his own. Draw him at the tub's place with the same clip and frame, and he sits in it. His size and seat are already in.
 - **Where the surprises stand** is in `bathtub.json`, `sneaking-forest.json` and `toll-booth.json` in `art/race-canyon/pieces`. The race itself comes from PR 132. The surprises aren't in its folder, so importing one leaves the other alone.
+- **The big enemies' moves at the lifeguards,** being carried off and wrestling, aren't baked, because no tower's code plays them yet. Their files are already in `art/big-enemy-moves`.
 - **Norbert's `Drive`** isn't in his art file. The export makes it from the numbers in his README: half a second, one turn of the wheels for 4.8 m, the body goes 6 cm up and down and rolls 1.5 degrees. His lift of 4.6 m at Rush hour 6 isn't in the parts either, so the code has to do it.
 - **Some car parts are turned at rest.** `turn` in `car.json` isn't zero for the swan's `Wing_*` and `WingTip_*` and for the limo's springs, shocks, links and shafts. A part has to start from that turn, or the wings point the wrong way.
 - **Shape keys don't come along,** like for all cars. The limo's flags and tub water have some, so the code has to move those parts itself.
@@ -118,7 +117,7 @@ tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
 Copy-Item Game\Saved\max-volume\ArtCache\* Game\ArtCache -Recurse -Force
 ```
 
-- **Merge PR 137 first.** The import reads his moves from `art/speaker-tower/moves.json`.
+- The import reads his moves from `art/speaker-tower/moves.json`.
 - Then `.\Import-Art.ps1 -Only round -NoBlender`.
 - **For the code:** his cassette, his sweatband and the drop of sweat are pieces that no tier shows: `X_Cassette` with two reels, `X_Band` and `X_Sweat`. All ten sheets of the flip chart show at once until the code picks one. From Big Talk 5 on, `MV_Legs` and `B3_Sign` go 4 m up.
 
@@ -198,7 +197,7 @@ cd Game\Tools
 
 The moves of Gurgle and Whistler aren't here: the import reads them from `moves.json` in `art`. Glare's moves are in `GlareAct.cpp`.
 
-Made with Blender 5.3.1. The newest batch uses the scripts of `next` at `5af304e4` with `tools.patch`, and the art of PR 134 at `a97d706b`, 143 at `880bba60`, 145 at `613216bc`, 146 at `519160a8`, 151 at `1eb3ac1e`, 154 at `8a6aff7d`, 156 at `41e285a0`, 157 at `b674182a`, 158 at `817fadd9`, 160 at `3f8b1a4d`, and 135 at `bd8acda4` for the surprises. The earlier packages were made with `next` at `5be26f86` (1 to 3) and `2e21c4d9` (the others). The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
+Made with Blender 5.3.1. The newest batch uses the scripts that `next` has since `d2b86586`, and the art of PR 134 at `a97d706b`, 143 at `880bba60`, 145 at `613216bc`, 146 at `519160a8`, 151 at `1eb3ac1e`, 154 at `8a6aff7d`, 156 at `41e285a0`, 157 at `b674182a`, 158 at `817fadd9`, 160 at `3f8b1a4d`, and 135 at `bd8acda4` for the surprises. The earlier packages were made with `next` at `5be26f86` (1 to 3) and `2e21c4d9` (the others). The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
 
 ## Checked
 
@@ -219,6 +218,6 @@ Everything was loaded back in and compared with its `.blend`:
 - **Shirts:** on five kinds of enemies in 24 poses each, within 1.6 mm.
 - **Merged towers:** all fourteen baked again together. The first twelve towers' files came out the same as before. Foam and tongues match in all 18 clips. In the lightest versions of a few towers, single parts are 0.3 to 1.3 m off the middle of the full ones, because thinning took triangles away.
 - **Bakes:** weapons, crowd, shirts, merged towers and finale all ran through with everything in. The 490 pieces that were there before move exactly as they did, and `props.exr` is 291 x 7,999.
-- **`tools.patch`** applies to a clean `next` at `5af304e4`, and all scripts compile in Python.
+- **The scripts** in `next` at `d2b86586` have every line that this export was made with.
 
 **Not checked:** the import in Unreal, and the PowerShell lines on Windows.
