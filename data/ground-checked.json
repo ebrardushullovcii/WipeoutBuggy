@@ -1,0 +1,23 @@
+{
+ "Coast": {
+  "grid": "bf0eea4730df0feba0ed67423f93b102041a8721ab4895aa75ab1d587f85b1fc",
+  "map": "art/map-coast/map-coast.blend",
+  "mapFile": "afda125ae1058d091448534dab9c272555ec43ffadb1bf5c1acca4c726e02627",
+  "steepOnPurpose": [
+   "rock walls of the gorge",
+   "end of the gorge wall under the bridge"
+  ]
+ },
+ "Dam": {
+  "grid": "506e816b1300aeebbc3a39de374e747e6311b5b7c7e67048220e778f127cf150",
+  "map": "art/map-dam/map-dam.blend",
+  "mapFile": "5aaa3a66e390ca59ff4da7d16cd151610147354898e0ee0213d652b325cda680",
+  "steepOnPurpose": []
+ },
+ "Redwater": {
+  "grid": "fa446f16b7b3db9d405baa014ff94840712b28512222e3c2694abd56e130090e",
+  "map": "art/map-redwater/redwater-look.blend",
+  "mapFile": "2e65f5d690758f9bba07a526a0a08f890df31b3211612f0f81cd796b037b3840",
+  "steepOnPurpose": []
+ }
+}

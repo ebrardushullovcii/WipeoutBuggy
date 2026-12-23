@@ -23,6 +23,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `unlocks` | One thing you unlock, and what it takes |
 | `wave_scaling` | One wave: open roads, enemy health and damage, `XpMultiplier`, chests on the map |
 | `enemies`, `boss_moves` | One enemy, and one number of a boss's special move |
+| `boss_tips` | One boss and the line about what helps, for the screens |
 | `water_tank` | One look of the tank, used from that share of health down |
 | `cars` | One car as you get it, before any upgrades |
 | `car_extras` | One car's favorite ground, tower bonus and unique trick |
@@ -44,6 +45,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 ## How the numbers combine
 
 **Enemy health** = `Health` × the wave's `HealthMultiplier` × the difficulty. Bosses use `BossHealth` instead of `EnemyHealth`. Damage works the same way.
+
+**Weapon size.** `Size` in `weapon_levels` is how big a weapon looks: 1 is the full size from the pictures. Every weapon starts small and grows with each level. It says nothing about how far it hits, that is `Radius` and `Reach`. Super weapons start at their `Size` and grow with every wave after the merge.
 
 **Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Playtest` for the 5-wave version. For the full game, take the map's `WaveMode` from `maps`: `Normal` is the coast and `Redwater` is Redwater. `wave_scaling` works the same way. `MidBoss` and `EndBoss` are looked up in `maps`. `MapChests` is how many chests appear on the map. `StartingWeaponLevel` can level the personal wave up by itself, for a version without loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
 
@@ -152,7 +155,7 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `Needs` | Counts |
 |---|---|
 | `Stars` | All stars together |
-| `Win` | Only for races: how many stars you need on the map in `OpensWith`. With 1, any win there is enough |
+| `StarsForRace` | Only for races, and the same for all of them: the rule `StarsForRace` in `rules` says how many stars you need on the map in `OpensWith`. `Amount` stays 0 |
 | `SeaDives`, `DriftSeconds`, `KnightsRammed`, `BossLandings` | Over all rounds. Knights beaten by the car's weapons count too |
 | `DropsInOneRound`, `PlacesInOneRound` | In one round |
 | `JumpsInARow` | Jumps with less than 4 seconds between landing and takeoff |
@@ -260,7 +263,7 @@ Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. How y
 
 ### Car extras
 
-Suggestions, not in the game yet. `sim/car-extras.mjs` shows exactly how they work.
+Decided. `Ready` means the car is in the game and can be bought. Crowd surfing and the belly flop are in the game, the other tricks, favorite grounds and tower bonuses follow. `sim/car-extras.mjs` shows how the simulation plays them.
 
 - **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. It never changes speed or grip.
 - **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck.
@@ -422,6 +425,8 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 ## Walking grids
 
 One file per map, for the game and the simulation. Don't edit them: run `art/map-coast/source/grid.py` again when a map changes. Gzipped, little-endian, no padding.
+
+**Only drivable maps get one.** Before it writes a grid, `grid.py` measures all the ground a car can reach. If a place is too steep, it names it and writes nothing. What's steep on purpose stands with its reason in `art/map-<name>/source/steep-<name>.json`. `ground-checked.json` remembers which grid and which map file passed, and `sim/check-data.mjs` reports a map that wasn't checked or has changed since. So run `grid.py` last, once the map's .blend is saved and cleaned.
 
 1. **Header, 32 bytes:** the letters `WBGR`, then int32 each: version (1), width, height, cell size in cm (100), x0 and y0 in cm, number of water stages.
 2. **Heights:** width x height int16, in cm. The floor people walk on, without roofs and tree crowns. Where a road crosses a bridge, that's the bridge.

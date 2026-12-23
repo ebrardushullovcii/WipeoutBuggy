@@ -24,6 +24,8 @@ public:
 	void Open(AActor* InPlace, bool bRace);
 	/** From the F1 menu. */
 	static inline float MusicVolume = 1.f, EffectVolume = 1.f;
+	/** At least this many seconds between two lines of a driver. Only a cry of pain comes right away. */
+	static inline float DriverPause = 4.f;
 	/** For films made without speakers: every sound that would start, so it can be mixed in afterwards. */
 	static inline TFunction<void(const FString& File, const FVector* At, float Volume, float Pitch)> Heard;
 	/** At a place in the world, or everywhere when there is none. */
@@ -38,6 +40,9 @@ protected:
 		bool bLoop = false, bAlways = false;
 		int32 Most = 3, Last = -1;
 		float Gap = 0.f, Pitch = 0.f;
+		/** Sounds that belong together. GroupGap: how long after any of them this one has to wait. */
+		FName Group;
+		float GroupGap = 0.f;
 		double Started = -100.0;
 		TArray<TWeakObjectPtr<UAudioComponent>> Now;
 	};
@@ -54,6 +59,8 @@ protected:
 	UPROPERTY() TMap<FName, TObjectPtr<UAudioComponent>> Loops;
 	TMap<FName, float> LoopLevel;
 	TMap<FName, FSound> All;
+	/** Groups whose sounds wait for each other, and when the last one of each started. */
+	TMap<FName, double> Groups;
 	bool bCrit = false;
 	int32 XpStep = 0, BumperStep = 0;
 	double XpAt = -100.0, LayerOpened[4] = {}, MusicFrom = -1.0;

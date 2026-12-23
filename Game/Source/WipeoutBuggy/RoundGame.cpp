@@ -18,6 +18,12 @@
 #include "TowerActor.h"
 #include "TunePanel.h"
 
+FName ARoundGame::WaveList(FName Map)
+{
+	const FName Own = Mode == "Normal" ? FGameData::Get().Table("maps").Get(Map).Name("WaveMode") : NAME_None;
+	return Own.IsNone() ? Mode : Own;
+}
+
 FName ARoundGame::MapName() const { return ADriveMap::NameOf(GetWorld()); }
 
 ARoundGame::ARoundGame()
@@ -35,6 +41,9 @@ void ARoundGame::BeginPlay()
 	if (FParse::Value(FCommandLine::Get(), TEXT("Difficulty="), Given)) Difficulty = FName(*Given);
 	RoundSeed = FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("Towers="), KindsInPlay);
+	// Players get all 15 waves. Test runs keep the short list, unless they ask for the long one.
+	FString Test;
+	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) || FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Test) || FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test)) Mode = "Playtest";
 	FParse::Value(FCommandLine::Get(), TEXT("Waves="), Mode);
 	FParse::Value(FCommandLine::Get(), TEXT("Seed="), RoundSeed);
 	Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -99,6 +108,7 @@ void ARoundGame::TakeCar()
 		else Buggy->SetTuning([this, Panel, bGarage](UBuggyTuning& T) { CarInfo.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
 	}
 	MaxHealth = CarInfo.Health; Health = MaxHealth * Share;
+	if (Trick.CarName() != Car) ResetTrick();
 }
 
 void ARoundGame::Restart()
@@ -107,7 +117,7 @@ void ARoundGame::Restart()
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
-	Waves = D.Waves(Mode, MapName());
+	Waves = D.Waves(WaveList(MapName()), MapName());
 	UsualWaves = Waves.Num(); bEndless = false;
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	if (bSetup && Setup.Towers.Num()) Kinds = Setup.Towers; // the four picked in the menu
@@ -115,18 +125,20 @@ void ARoundGame::Restart()
 	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
 	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
 	++Serial;
-	Acting = DriverName();
-	if (Acting == "Kevin") { TArray<FName> Others; for (const FDataRow& R : D.Table("drivers").Rows) if (const FName Who(*R.Cells[0]); Who != "Kevin") Others.Add(Who); if (Others.Num()) Acting = Others[FMath::RandHelper(Others.Num())]; }
+	Acting = WhoActs(DriverName());
 	// The menu says which car. Without it, so in tests, it stays the one that's there.
-	if (bSetup && Buggy) Buggy->DriveThis(Setup.Car);
+	if (bNewSetup && Buggy) Buggy->DriveThis(Setup.Car);
+	bNewSetup = false;
 	TakeCar();
 	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
 	Dice.Initialize(RoundSeed);
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
+	Roads.ForgetAdded();
 	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
+	ResetTrick();
 	News = FRoundNews(); Story = FWaveStory(); TankWas.Reset(); DoneWas.Reset();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
@@ -141,6 +153,12 @@ void ARoundGame::Restart()
 	if (Mood < 2) { Noise2D("RoundStart"); News.Began = GetWorld()->GetRealTimeSeconds(); }
 }
 
+void ARoundGame::ResetTrick()
+{
+	if (Buggy) Buggy->SetSurfing(false);
+	Trick.Reset(Buggy ? Buggy->Model().Name : FName("Buggy"));
+}
+
 void ARoundGame::SeatDriver()
 {
 	if (Buggy) Buggy->SetDriver(DriverName());
@@ -151,9 +169,18 @@ void ARoundGame::SeatDriver()
 	bShield = bSetup && bDriverBonus && Bonus.Name("Stat") == "IgnoreFirstHit";
 }
 
+FName ARoundGame::WhoActs(FName Driver)
+{
+	// Kevin tries out somebody else's bonus every round.
+	if (Driver != "Kevin") return Driver;
+	TArray<FName> Others;
+	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) if (const FName Who(*R.Cells[0]); Who != "Kevin") Others.Add(Who);
+	return Others.Num() ? Others[FMath::RandHelper(Others.Num())] : Driver;
+}
+
 void ARoundGame::SwapDriver(FName Name)
 {
-	Setup.Driver = Acting = Name;
+	Setup.Driver = Name; Acting = WhoActs(Name);
 	if (bSetup) TakeCar();
 	SeatDriver();
 }
@@ -247,7 +274,7 @@ void ARoundGame::Tick(float Dt)
 	{
 		// Slow frames are cut into steps, so fast waves never skip a surfer.
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
-		for (int32 i = 0; i < Steps; ++i) Fight(Dt / Steps);
+		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(Dt / Steps);
 	}
 	for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
 	if (WaterTank) WaterTank->Animate(Dt, *this);
@@ -288,7 +315,8 @@ void ARoundGame::Fight(float Dt)
 		if (Buggy) { DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
 	}
 	Weapons->Advance(Dt);
-	if (bRunning) Chests->Advance(Dt);
+	Trick.Advance(*this, Dt);
+	if (bRunning && !IsOver()) Chests->Advance(Dt);
 	MoveWaters(Dt);
 	MoveTornadoes(Dt);
 	MoveDrops(Dt);
@@ -358,6 +386,7 @@ void ARoundGame::FreeCar()
 	bInGarage = false; RepairTime = 0.f;
 	ChargedUntil = FlyUntil = 0; LaunchedBy = INDEX_NONE;
 	if (WaterTank) WaterTank->SetGarageBusy(false);
+	Trick.Drop(*this);
 	if (!Buggy) return;
 	Buggy->LetGo();
 	Buggy->SetAir(1.f, false);
@@ -405,6 +434,13 @@ void ARoundGame::SkipTo(int32 WaveNumber)
 	Phase = ERoundPhase::Ready;
 }
 
+void ARoundGame::LandSurfers(int32 Count)
+{
+	if (IsOver()) return;
+	const int32 Road = Dice.RandRange(0, Roads.Roads.Num() - 1);
+	for (int32 i = 0; i < Count; ++i) Surfers->Spawn("Surfer", Road, Dice.FRand() * 12.f, Dice.FRandRange(-500.f, 500.f), DifficultyInfo().EnemyHealth, DifficultyInfo().EnemyDamage);
+}
+
 void ARoundGame::DropSurfers(int32 Count, FName Enemy)
 {
 	if (!Buggy || IsOver()) return;
@@ -440,8 +476,10 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 	{
 		// Towers go by their place in the list, so the old one's place is closed properly.
 		Effects->Clear(); // shots in the air still belong to it
+		const int32 Gone = Old->Index;
 		Towers.Remove(Old); Old->Destroy();
 		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Index = i;
+		Surfers->ForgetTower(Gone);
 	}
 	Xp += I->BuildXp;
 	ATowerActor* T = Build(Best, Type);
@@ -477,7 +515,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	News.XpEarned += S.Info->KillXp * XpShare();
 	const int32 Whole = FMath::FloorToInt(XpBank);
 	Xp += Whole; XpBank -= Whole;
-	if (Dice.FRand() < S.Info->DropChance * XpShare()) Drops.Add({ S.Pos, S.Info->DropXp, 0.f, -1.f, S.Pos });
+	if (Dice.FRand() < S.Info->DropChance * XpShare()) { const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? Weapons->Floor(S.Flat(), S.Pos.Z) : S.Pos.Z); Drops.Add({ Down, S.Info->DropXp, 0.f, -1.f, Down }); }
 	// Now and then somebody carried a chest. Bosses always do.
 	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Dice.FRand() < S.Info->ChestChance * XpShare() ? 1 : 0;
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z)), false); }
@@ -520,7 +558,7 @@ void ARoundGame::HurtCar(float Damage, const FString& By)
 {
 	if (IsOver() || Damage <= 0.f) return;
 	Damage *= FMath::Max(1.f + Weapons->Power().DamageTaken, 0.2f);
-	if (bShield && Damage > 1.f)
+	if (bShield && Damage > 0.2f) // early surfers do less than 1
 	{
 		// A knight in pool floats doesn't feel the first one.
 		bShield = false;
@@ -593,6 +631,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 		if (S->Info->bBoss) continue;
 		const FVector L = Inv.InverseTransformPosition(S->Pos);
 		if (S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || S->Mood == ESurferMood::Held || Now < S->FlatUntil || FMath::Abs(L.X) > Box.X + 40.f || FMath::Abs(L.Y) > Box.Y + 40.f || L.Z < -230.f || L.Z > (S->Info->bFlies ? 230.f : 120.f)) continue;
+		if (Trick.Meets(*this, *S)) continue;
 		if (Speed > CarInfo.RamMinSpeed * 0.8f && Now >= S->RammedUntil)
 		{
 			S->RammedUntil = Now + 0.8;
@@ -667,6 +706,7 @@ void ARoundGame::ParkAtTowers(float Dt)
 void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 {
 	Weapons->CarLanded(L.AirTime);
+	Trick.Landed(*this, L);
 	++News.Landings; News.LastAir = L.AirTime;
 	if (LaunchedBy != INDEX_NONE && L.AirTime > 0.8f)
 	{
@@ -937,10 +977,33 @@ ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
 	return nullptr;
 }
 
+bool ARoundGame::IsCrowded(int32 SiteIndex) const
+{
+	const FTowerSite& S = Roads.Sites[SiteIndex];
+	if (S.bAdded) return false; // the rules looked already
+	for (const ATowerActor* T : Towers) if (T->Site->bAdded && FVector::Dist2D(T->Site->Where, S.Where) < FBuildRules::FromTowers * 100.f - 1.f) return true;
+	return false;
+}
+
 bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
-	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Xp >= I->BuildXp && !IsOver();
+	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && !IsCrowded(SiteIndex) && Towers.Num() < FBuildRules::Most(*this) && Xp >= I->BuildXp && !IsOver();
+}
+
+ATowerActor* ARoundGame::BuildAt(const FBuildSpot& Spot, FName Type)
+{
+	const FTowerInfo* I = FGameData::Get().Tower(Type);
+	if (!I || Xp < I->BuildXp || IsOver() || !FBuildRules::bAnywhere || !FBuildRules::Knows(*this)) return nullptr;
+	// Things may have moved since somebody pointed there.
+	const FBuildSpot Now = FBuildRules::Check(*this, FVector2f(Spot.Where.X, Spot.Where.Y), Type);
+	if (!Now.bOk) return nullptr;
+	const int32 At = Roads.AddSite(Now.Where, Now.Yaw, Now.Base);
+	if (At == INDEX_NONE) return nullptr;
+	ATowerActor* T = Build(At, Type);
+	// A free place without a tower must never stay in the list.
+	if (!T) Roads.Sites.SetNum(At, EAllowShrinking::No);
+	return T;
 }
 
 ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
@@ -1001,7 +1064,7 @@ bool ARoundGame::HasAffordable() const
 		if (T->IsKnockedOut()) { if (Xp >= RepairPrice(*T)) return true; continue; }
 		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Xp >= T->Price(p))) return true;
 	}
-	if (Towers.Num() < Roads.Sites.Num()) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Xp >= I->BuildXp) return true;
+	if (Towers.Num() < FBuildRules::Most(*this)) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Xp >= I->BuildXp) return true;
 	return false;
 }
 

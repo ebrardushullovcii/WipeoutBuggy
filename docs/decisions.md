@@ -51,7 +51,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New:** a tower or item that attracts enemies only distracts those within its reach. The decoy, Big Phony, needs a longer reach than today.
 - **New:** weapons and towers, ranges included, get rebalanced around all this.
 - **New: you have to prepare for the final boss.** That takes a few strong weapons against a single target. A build made only for crowds may lose to it. The game shows which boss is coming from the start of the round, so you have time to get ready.
-- **New: every enemy attacks the car when it's in range,** not only car hunters. Each one uses its own attack, with its own range and damage, just like against the tank or a tower. So some hurt a lot and some only a little. Touching them does no extra damage by itself.
+- **New: every enemy attacks the car when it's in range,** not only car hunters. Each one uses its own attack, with its own range and damage, just like against the tank or a tower. So some hurt a lot and some only a little. Touching them does no extra damage by itself. *Exception by an agent:* kite surfers in the air don't hit the car, because they hang high above it and the car can't reach them either. On the ground they do.
 - If you attack surfers, they can turn on you, so you can pull them away.
 - Rubber surfers shrug off small hits, leaders carry a chest, chains of surfers form a ring around the car, and some waves have one theme. Tough ones wear gear you can recognize from far away.
 
@@ -168,6 +168,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Five new towers** that make it 15: Auntie Ouch (traps that wait), Sublet (walks to the enemies), Tank Topps (makes surfers fight for you), Norbert (sends them the long way) and Clamantha (saves your XP). Which five, their numbers, looks, upgrades and merges are in [new-towers.md](new-towers.md). Nobody has played with them yet. With 15 towers not every team of four can merge any more, so eight more merged towers are suggested there.
 - **The five new effects** that make it 20: which ones, their numbers, and a second effect that opens nine of the merges, all in [more-effects.md](more-effects.md). Nobody has played with them yet.
 - **Small surprises:** a chest that runs away, six jokes in the middle of a wave, hats for the water tank and places for the coast are only ideas so far, in [more-surprises.md](more-surprises.md).
+- **The next five maps:** which ones, their order, tricks, events and races are only suggestions so far, in [next-maps.md](next-maps.md): a cruise ship, a corn field, an airport, a ski valley and the moon. Building waits until the first three maps and both races are finished.
 - **What opens when:** a plan for the first 10 hours and a ranked list of ideas, such as new cars that arrive half upgraded and weapons that come in three groups, are only suggestions so far, in [progression.md](progression.md).
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 

@@ -333,7 +333,12 @@ def do_car():
                                           width=float(o.dimensions.x)) for o in wheels})
     for o in wheels + calipers:
         t = temp_scene_object(o.name, o.data); export([t], o.name); bpy.data.objects.remove(t)
-    body = [o for o in parts if o not in wheels and o not in calipers]
+    # The buggy takes its surfboard off the roof for crowd surfing, so that stays a piece of its own.
+    board = [o for o in parts if o.name == 'Surfboard']
+    for o in board:
+        me = o.data.copy(); me.transform(o.matrix_world)
+        t = temp_scene_object('Surfboard', me); export([t], 'Surfboard'); bpy.data.objects.remove(t)
+    body = [o for o in parts if o not in wheels and o not in calipers and o not in board]
     copies = []
     for o in body:
         me = o.data.copy(); me.transform(o.matrix_world)

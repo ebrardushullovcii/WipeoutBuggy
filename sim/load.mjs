@@ -22,7 +22,7 @@ export function read() {
     const [head, ...rows] = parse(fs.readFileSync(path.join(DIR, f), 'utf8')), seen = new Set();
     d[f.slice(0, -4)] = rows.map((r, i) => {
       if (r.length !== head.length) problems.push(`${f} line ${i+2}: ${r.length} cells, expected ${head.length}`);
-      if (seen.has(r[0])) problems.push(`${f}: the name ${r[0]} is used twice`); seen.add(r[0]);
+      if (head[0] === 'Name' && seen.has(r[0])) problems.push(`${f}: the name ${r[0]} is used twice`); seen.add(r[0]);
       return Object.fromEntries(head.map((h, k) => [h, value(r[k])]));
     });
   }

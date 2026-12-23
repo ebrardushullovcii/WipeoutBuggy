@@ -21,7 +21,7 @@ namespace
 		for (const FName Idle : { FName("calm"), FName("hud"), FName("danger"), FName("speed"), FName("vib"), FName("ctr") }) if (Key == Idle) return false;
 		return true;
 	}
-	bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Count; }
+	bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Count; }
 
 	/** Buttons the race has for itself. They can't be changed, and nothing else may take them. */
 	struct FOwnButton { const TCHAR* Name; FKeyName Shown; TArray<FKey> Keys; };

@@ -42,8 +42,8 @@ void SMenuScreens::Resume()
 /** Leaving counts as a lost round: the waves that are done still pay. */
 void SMenuScreens::LeaveRound()
 {
-	if (Round->IsEndless() && !Round->IsOver()) Me().FinishEndless(Pick.Map, Round->DifficultyName(), Round->ExtraCleared());
-	else if (Round->Wave() > 0 && !Round->IsOver()) Me().FinishRound(UProfile::Read(*Round, Pick.Map));
+	if (Round->IsEndless() && !Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared());
+	else if (Round->Wave() > 0 && !Round->IsOver()) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
 	bPaidOut = false;
 	Round->Mood = 2; // quietly, the menu is next
 	Round->Restart();
@@ -53,8 +53,8 @@ void SMenuScreens::SaveUnfinished()
 {
 	Me().Keep(); // challenges count, however the round ends
 	// Nothing was cleared, so there is nothing to keep, and it isn't a round worth counting.
-	if (Round && Round->IsEndless()) { if (!Round->IsOver()) Me().FinishEndless(Pick.Map, Round->DifficultyName(), Round->ExtraCleared()); return; }
-	if (Round && !CoversWorld() && !Round->IsOver() && !Round->bQuiet && UProfile::Read(*Round, Pick.Map).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Pick.Map));
+	if (Round && Round->IsEndless()) { if (!Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()); return; }
+	if (Round && !CoversWorld() && !Round->IsOver() && !Round->bQuiet && UProfile::Read(*Round, Round->MapName()).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
 }
 
 void SMenuScreens::Pause(FPainter& P)
@@ -71,7 +71,7 @@ void SMenuScreens::Pause(FPainter& P)
 
 	const FKeyName Build = FGameSettings::Get().Hint(EAct::Build);
 	const bool bExtra = Round->IsEndless();
-	const int32 Worth = bExtra ? UProfile::PointsForExtra(Round->ExtraCleared(), Round->DifficultyName()) : UProfile::PointsFor(UProfile::Read(*Round, Pick.Map), false), Done = bExtra ? Round->ExtraCleared() : UProfile::Read(*Round, Pick.Map).Cleared;
+	const int32 Worth = bExtra ? UProfile::PointsForExtra(Round->ExtraCleared(), Round->DifficultyName()) : UProfile::PointsFor(UProfile::Read(*Round, Round->MapName()), false), Done = bExtra ? Round->ExtraCleared() : UProfile::Read(*Round, Round->MapName()).Cleared;
 	const FString Lose = TEXT("This round: your towers and your XP."), Stays = Worth ? FString::Printf(TEXT("%s garage points for the %s you cleared."), *Number(Worth), *Few(Done, TEXT("wave"), TEXT("waves"))) : FString(TEXT("Everything in your garage."));
 	float Y = 234;
 	Y = Plank(P, "Resume", 58, Y, 430, bWasBuilding ? TEXT("Keep building") : TEXT("Keep driving"), [this] { Resume(); }, true, EPlate::Mustard, FString(), nullptr, 360);
@@ -99,11 +99,11 @@ void SMenuScreens::Pause(FPainter& P)
 	const FGameSettings& S = FGameSettings::Get();
 	struct FLine { TArray<EAct> Acts; const TCHAR* What; };
 	const FLine Lines[] = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
-		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") } };
+		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") } };
 	const float Col = (Size.X - 132) * .5f;
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Lines); ++i)
 	{
-		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 104 + (i / 2) * 76);
+		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 104 + (i / 2) * 64);
 		float X = 0;
 		for (const EAct A : Lines[i].Acts) { if (P.bPad && A == EAct::Right) continue; X += P.Key(S.Hint(A), R + FVector2f(X, 10)) + 10; }
 		X = FMath::Max(X + 8, 176.f);
@@ -166,8 +166,8 @@ void SMenuScreens::ResultWon(FPainter& P)
 	if (const float A = EaseOut((T - .5f) / .35f); A > 0.f)
 	{
 		const FPainter Q = P.Faded(A); const FVector2f At(40, 232 + (1 - A) * 60);
-		Q.Plate(EPlate::Navy, At, { 560, 480.f });
-		FVector2f L = At + FVector2f(32, 26);
+		Q.Plate(EPlate::Navy, At, { 560, 486.f });
+		FVector2f L = At + FVector2f(32, 20);
 		L.Y += Dotted(Q, L, 496, TEXT("Surfers wiped out"), Number(Last.Kills));
 		L.Y += Dotted(Q, L, 496, TEXT("Water saved"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Round->TankShare() * 100)));
 		L.Y += Dotted(Q, L, 496, TEXT("Your time"), ClockOf(Last.Seconds));
@@ -175,7 +175,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 		const int32 Shown = FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .9f, 0.f, 1.f));
 		Q.Text(TEXT("Garage points"), L + FVector2f(0, 18), EFont::Sign, 30);
 		Q.Text(TEXT("+") + Number(Shown), L + FVector2f(436, 4), EFont::Black, 54, Mustard, EAlign::Right); Bolt(Q, L + FVector2f(446, 12), 50);
-		StarRow(Q, L + FVector2f(248, 116), 58, Pay.Stars, Pay.StarsBefore, T - 1.1f);
+		StarRow(Q, L + FVector2f(248, 108), 56, Pay.Stars, Pay.StarsBefore, T - 1.1f);
 		FPainter R = P.Faded(A);
 		Found(R, { W - 556, 232 + (1 - A) * 60 }, true);
 		// What the new stars opened, right under the title.
@@ -206,14 +206,14 @@ void SMenuScreens::ResultWon(FPainter& P)
 	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
 	const int32 Can = Me().CanAfford(Pick.Car);
 	struct FCard { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; };
-	const FName Onward = Pick.Map == "Coast" ? FName("Redwater") : FName("Dam");
+	const FName Onward = Round->MapName() == "Coast" ? FName("Redwater") : FName("Dam");
 	const bool bRace = FMenuHooks::Races(Onward) && Me().IsRaceOpen(Onward) && !Me().Owns("Map", Onward);
 	const FCard Cards[2] = {
 		bRace
 			? FCard{ EPlate::Red, TEXT("race-start"), FString(TEXT("Race to ")) + (Onward == "Dam" ? TEXT("the giant dam") : TEXT("Redwater")), TEXT("Beat the surfer gang there to open the next map."), TEXT("Move on"), { TEXT("1"), TEXT("A") }, [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : TEXT("Now try ") + (Harder ? Harder->DisplayName : FString()), bHardest ? TEXT("Can you save more water, or be faster?") : TEXT("Bigger crowds that hit harder, for the next star."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") },
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
-		FCard{ EPlate::Teal, TEXT("attack"), TEXT("Endless tide"), Me().StarsOn(Pick.Map) & 8 ? FString::Printf(TEXT("Keep going with this car and these towers. Your record: %s extra waves."), *Number(Me().BestExtra(Pick.Map))) : FString(TEXT("Keep going with this car and these towers. Your win is safe, and five more waves bring a star.")), TEXT("Stay for more points"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
+		FCard{ EPlate::Teal, TEXT("attack"), TEXT("Endless tide"), Me().StarsOn(Round->MapName()) & 8 ? FString::Printf(TEXT("Keep going with this car and these towers. Your record: %s extra waves."), *Number(Me().BestExtra(Round->MapName()))) : FString(TEXT("Keep going with this car and these towers. Your win is safe, and five more waves bring a star.")), TEXT("Stay for more points"), { TEXT("2"), TEXT("X") }, [this] { Stay(); } } };
 	// The garage is always one key away, and glows when there is something to buy.
 	if (T > 1.1f)
 	{
@@ -250,7 +250,8 @@ void SMenuScreens::ResultWon(FPainter& P)
 void SMenuScreens::SkipToEndless()
 {
 	if (!Round || Round->IsEndless() || IsOpen() && Page != EMenu::Result) return;
-	if (Round->GetPhase() != ERoundPhase::Won) { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); Round->CheckEnd(); }
+	// The win pays, also when a lost round was just paid out. And nothing starts while somebody builds.
+	if (Round->GetPhase() != ERoundPhase::Won) { Round->SetBuilding(false); bPaidOut = false; Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); Round->CheckEnd(); }
 	Watch(0.f); // pays for the win
 	Stay();
 }

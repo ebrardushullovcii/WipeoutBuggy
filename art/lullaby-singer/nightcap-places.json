@@ -1,0 +1,252 @@
+{
+ "units": "metres and degrees, Blender's axes: Z up, front -Y",
+ "use": "Make nightcap a child of 'node' with 'position', 'rotation' and 'scale'. 'on_the_tower' is the same place measured on the plain tower. Take the entry with the highest tier the tower owns on each path (a = first path, b = second), and of those two the higher one on the tower. Without a match use 'plain'. 'shut_eyes' turns eyelids about their own X, in degrees, those of them that show. 'hide' lists parts to hide while it sleeps.",
+ "zzz": {
+  "scale": 2.6,
+  "above_the_opening": "1.75 x the scale of the cap, straight up in the world",
+  "turn": "only around Z, front (-Y) to the camera"
+ },
+ "towers": {
+  "water-cannon": {
+   "plain": {
+    "node": "RT_Tilt_X",
+    "position": [0.0, 0.9, 1.53],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 1.75,
+    "on_the_tower": [0, 0.9, 13.55]
+   },
+   "b5": {
+    "node": "RT_Tilt_X",
+    "position": [0.0, 0.5, 5.28],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 1.75,
+    "on_the_tower": [0, 0.5, 17.3]
+   },
+   "b6": {
+    "node": "RT_Tilt_X",
+    "position": [0.0, 0.0, 10.18],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.0,
+    "on_the_tower": [0, 0, 22.2]
+   },
+   "shut_eyes": {},
+   "hide": []
+  },
+  "freezer": {
+   "plain": {
+    "node": "Core_Penguin_Yaw",
+    "position": [0.0, 0.15, 4.99],
+    "rotation": [6.0, 0.0, 0.0],
+    "scale": 2.15,
+    "on_the_tower": [0, 0.15, 13.0]
+   },
+   "a6": {
+    "node": "Core_Penguin_Yaw",
+    "position": [0.0, -1.1, 13.39],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.2,
+    "on_the_tower": [0, -1.1, 21.4]
+   },
+   "shut_eyes": {},
+   "hide": ["Cap_Beanie"]
+  },
+  "giant-fan": {
+   "plain": {
+    "node": "GF_Tilt",
+    "position": [0.0, -0.8, 8.57],
+    "rotation": [13.0, 0.0, 0.0],
+    "scale": 2.05,
+    "on_the_tower": [0, -0.8, 14.1]
+   },
+   "a6": {
+    "node": "GF_Tilt",
+    "position": [0.0, 0.3, 13.37],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.4,
+    "on_the_tower": [0, 0.3, 18.9]
+   },
+   "b6": {
+    "node": "GF_Tilt",
+    "position": [0.0, -0.2, 14.17],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.2,
+    "on_the_tower": [0, -0.2, 19.7]
+   },
+   "shut_eyes": {},
+   "hide": []
+  },
+  "lightning-tower": {
+   "plain": {
+    "node": "LW_Head",
+    "position": [0.0, -0.05, 3.45],
+    "rotation": [13.0, 0.0, 0.0],
+    "scale": 2.6,
+    "on_the_tower": [0, -0.05, 12.2]
+   },
+   "a3": {
+    "node": "LW_Head",
+    "position": [0.0, 0.0, 6.35],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.6,
+    "on_the_tower": [0, 0, 15.1]
+   },
+   "a5": {
+    "node": "LW_Head",
+    "position": [0.0, 0.0, 8.65],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.4,
+    "on_the_tower": [0, 0, 17.4]
+   },
+   "a6": {
+    "node": "LW_Head",
+    "position": [0.0, 0.0, 13.15],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 1.9,
+    "on_the_tower": [0, 0, 21.9]
+   },
+   "shut_eyes": {},
+   "hide": []
+  },
+  "decoy-tower": {
+   "plain": {
+    "node": "BP_Body",
+    "position": [0.0, 0.0, 11.7],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 3.3,
+    "on_the_tower": [0, 0, 11.7]
+   },
+   "a4": {
+    "node": "A4_Balloon",
+    "position": [0.0, -0.05, 7.75],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 3.0,
+    "on_the_tower": [0, -0.95, 23.9]
+   },
+   "a6": {
+    "node": "A6_Statue",
+    "position": [0.0, 0.05, 9.25],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.7,
+    "on_the_tower": [0, -0.4, 23.0]
+   },
+   "shut_eyes": {
+    "BP_Lid_L": 55,
+    "BP_Lid_R": 55
+   },
+   "hide": []
+  },
+  "ramp-tower": {
+   "plain": {
+    "node": "KK_Head",
+    "position": [0.0, 0.15, 2.65],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 1.6,
+    "on_the_tower": [0, 0.2, 15.4]
+   },
+   "shut_eyes": {
+    "KK_Lid_L": 68,
+    "KK_Lid_R": 68
+   },
+   "hide": []
+  },
+  "lighthouse-tower": {
+   "plain": {
+    "node": "GL_Pitch",
+    "position": [0.0, 0.15, 1.55],
+    "rotation": [6.0, 0.0, 0.0],
+    "scale": 2.35,
+    "on_the_tower": [0, 0.15, 15.75]
+   },
+   "a6": {
+    "node": "GL_Pitch",
+    "position": [0.0, 0.0, 4.5],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.2,
+    "on_the_tower": [0, 0, 18.7]
+   },
+   "b3": {
+    "node": "GL_Pitch",
+    "position": [0.0, -0.6, 4.6],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.3,
+    "on_the_tower": [0, -0.6, 18.8]
+   },
+   "b6": {
+    "node": "GL_Pitch",
+    "position": [0.0, 0.15, 1.55],
+    "rotation": [6.0, 0.0, 0.0],
+    "scale": 2.35,
+    "on_the_tower": [0, 0.15, 15.75]
+   },
+   "shut_eyes": {
+    "GL_LidTop": 40,
+    "GL_LidBottom": -22,
+    "S4_LidTop": 40,
+    "S4_LidBottom": -22,
+    "S6_LidTop": 40,
+    "S6_LidBottom": -22
+   },
+   "hide": []
+  },
+  "whirlpool-tower": {
+   "plain": {
+    "node": "GU_Lid",
+    "position": [0.0, -3.439, 3.895],
+    "rotation": [17.0, 0.0, 0.0],
+    "scale": 1.95,
+    "on_the_tower": [0, -0.1, 11.75]
+   },
+   "a3": {
+    "node": "GU_Body",
+    "position": [0.0, 2.95, 16.2],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.4,
+    "on_the_tower": [0, 2.95, 16.2]
+   },
+   "a6": {
+    "node": "GU_Body",
+    "position": [0.0, 1.6, 17.4],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 2.4,
+    "on_the_tower": [0, 1.6, 17.4]
+   },
+   "b6": {
+    "node": "GU_Lid",
+    "position": [-0.1, -3.794, 6.766],
+    "rotation": [17.0, 0.0, 0.0],
+    "scale": 2.1,
+    "on_the_tower": [-0.1, 0.4, 14.6]
+   },
+   "shut_eyes": {
+    "GU_Upper_L": 60,
+    "GU_Upper_R": 60,
+    "C3_Upper_L_L": 60,
+    "C3_Upper_L_R": 60,
+    "C3_Upper_R_L": 60,
+    "C3_Upper_R_R": 60
+   },
+   "hide": []
+  },
+  "lifeguard-tower": {
+   "plain": {
+    "node": "LP_Head",
+    "position": [0.0, -0.1, 2.35],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 1.6,
+    "on_the_tower": [0, 0, 14.95]
+   },
+   "b6": {
+    "node": "R6_Pad",
+    "position": [0.0, -0.3, 4.8],
+    "rotation": [0.0, 0.0, 0.0],
+    "scale": 1.7,
+    "on_the_tower": [0, -0.1, 21.6]
+   },
+   "shut_eyes": {
+    "LP_Lid_L": 60,
+    "LP_Lid_R": 60
+   },
+   "hide": []
+  }
+ }
+}
