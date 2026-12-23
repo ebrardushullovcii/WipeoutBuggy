@@ -765,7 +765,9 @@ void ARoundGame::Garage(float Dt)
 {
 	const FVector2f T = Roads.Tank;
 	const FVector At = Buggy->GetActorLocation();
-	const bool bInside = FMath::Abs(At.X - T.X) < 330.f && FMath::Abs(At.Y - T.Y) < 620.f && At.Z < 2100.f;
+	// The tank stands at another height on every map: 17 m on the coast, 8 m in Redwater, 26 m on the dam. Whoever is on its roof isn't in the garage.
+	const double Floor = WaterTank ? WaterTank->GetActorLocation().Z : At.Z;
+	const bool bInside = FMath::Abs(At.X - T.X) < 330.f && FMath::Abs(At.Y - T.Y) < 620.f && At.Z > Floor - 200.f && At.Z < Floor + 400.f;
 	const double Now = Surfers->Clock();
 	const bool bNeeds = Health < MaxHealth - 0.5f && Now >= RepairReady;
 	if (bInside && bNeeds && !bInGarage)
