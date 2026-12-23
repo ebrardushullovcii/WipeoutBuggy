@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Wipeout Buggy · Title</title><link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/hud.css"><link rel="stylesheet" href="css/menu.css">
+<style>
+.pic{position:absolute;left:50%;bottom:0;width:1920px;height:1080px;transform-origin:50% 100%;transform:translateX(-50%) scale(var(--z,1))}.pic img{position:absolute}.pic .b{inset:0;width:100%;height:100%}
+.pic .car{left:var(--cx);top:var(--cy);width:var(--cw);transform-origin:45% 70%;animation:rev 1.15s ease-in-out infinite}@keyframes rev{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-9px) rotate(-.5deg)}55%{transform:translateY(-3px) rotate(.3deg)}78%{transform:translateY(-11px) rotate(.5deg)}}
+.pic .car.honk{animation:honk .5s var(--out)}@keyframes honk{30%{transform:translateY(-52px) rotate(-2.5deg) scale(1.03)}65%{transform:translateY(6px) scale(1.02,.97)}}
+.pic .car.go{animation:charge .62s cubic-bezier(.6,0,.9,.5) forwards}@keyframes charge{25%{transform:translate(30px,14px) scale(.96)}100%{transform:translate(-620px,240px) scale(3.1) rotate(-4deg)}}
+.wash{position:absolute;inset:-10% -10%;z-index:80;background:var(--water);border-top:44px solid var(--cream);transform:translateY(125%);animation:wash .42s .3s cubic-bezier(.5,0,.6,1) forwards}@keyframes wash{to{transform:translateY(0)}}
+.hon{position:absolute;right:560px;bottom:470px;font-size:84px;--f:#FDB92A;transform:rotate(-8deg);z-index:6}.hon span{display:block;animation:slam .3s both}
+.lg{left:40px;top:20px;width:806px;z-index:4;transform-origin:50% 0;animation:logoin .8s var(--out) both}@keyframes logoin{0%{transform:translateY(-480px) rotate(-3deg)}60%{transform:translateY(22px) rotate(1.6deg)}80%{transform:translateY(-8px) rotate(-.6deg)}100%{transform:none}}
+.lg svg{display:block;width:100%;overflow:visible}.lg-eye{transition:transform .18s var(--out)}.lg.wink .lg-eye{transform:scaleY(.08)!important}.lg-eye{transform-box:fill-box;transform-origin:center}.lg-ring{transform-box:fill-box;transform-origin:center;animation:float 3.2s ease-in-out infinite}@keyframes float{50%{transform:translateY(5px) rotate(9deg)}}
+/* no entrance again when a sign closes */
+.still .lg,.still .menu{animation:none}
+/* planks hang from the logo */
+.menu.few{top:462px;gap:24px}
+.foot{left:58px;bottom:26px;display:flex;gap:14px;align-items:center;font:800 26px Road}.foot .lined{-webkit-text-stroke-width:8px}
+.ver{right:30px;bottom:24px;font:800 26px Road}
+/* credits */
+.cr{left:50%;top:50%;width:1180px;transform:translate(-50%,-50%);padding:42px 56px 40px}.cr h1{font:400 66px/1 Sign;color:var(--mus)}.cr .g{display:grid;grid-template-columns:300px 1fr;gap:16px 26px;margin:26px 0 68px;font-size:29px;line-height:1.2}.cr .g b{font-weight:800;color:var(--mus)}
+</style><body><script src="js/ui.js"></script><script src="js/menu.js"></script><script src="js/logo.js"></script><script>
+/* where the car layer sits in the 2560 x 1440 picture, from work/title-layers.py */
+const CAR=[1053,758,1507,682];
+const px=n=>n*.75+'px';let to=[];const later=(f,t)=>to.push(setTimeout(f,t));
+function base(back){const I=[plank('play','Play',{big:1,auto:1,nx:back?'Next: race to Redwater':''})];if(back)I.push(plank('garage','Garage',{r:`<small>${BOLT}640</small>`}));I.push(plank('settings','Settings'),plank('credits','Credits'),plank('quit','Quit'));
+return `<div class="world"><div class="pic" style="--cx:${px(CAR[0])};--cy:${px(CAR[1])};--cw:${px(CAR[2])}"><img class="b" src="img/bg/title.jpg"><img class="car" src="img/props/title-car.png"></div></div>
+<div class="abs lg">${LOGO}</div><div class="abs menu ${back?'':'few'}">${I.join('')}</div>
+<div class="abs foot">${key('H','Y')}<span class="lined">Honk</span></div><div class="abs ver lined">${W5?'First playtest, 5 waves':'Version 0.1'}</div>`}
+const credits=()=>`<div class="abs cr plate riv" data-modal><h1>Credits</h1><div class="g"><b>Game</b><span>Ebrar</span><b>Lettering</b><span>Bowlby One by Vernon Adams, SIL Open Font License</span><b>Text</b><span>Barlow by Jeremy Tribby, SIL Open Font License</span><b>Icons</b><span>Some icons made by Lorc and Delapouite, game-icons.net, CC BY 3.0, recolored and outlined.</span><b>Special thanks</b><span>A rubber duck, for holding on.</span></div><div class="btn plate cream" style="align-self:flex-start" data-f data-auto data-m="back">${key('Esc','B')}Back</div></div>`;
+let open=null;
+function show(html){open=1;$$('.menu,.foot',stage).forEach(e=>e.dataset.hide='');stage.insertAdjacentHTML('beforeend',`<div class="dimmer"></div>${html}`);paintKeys();bind();focus($('[data-modal] [data-auto]'),1)}
+function hide(){const was=state;go(ret);focus($(`[data-m="${was}"]`)||$('[data-auto]'),1)}
+let ret=W5?'first':'back',seen=0;
+function render(s){open=null;const back=W5?0:s=='first'?0:s=='back'?1:ret=='back';if(s=='first'||s=='back')ret=s;stage.innerHTML=base(back);if(seen)stage.classList.add('still');seen=1;bind();
+if(s=='quit')show(ask({t:'Leaving already?',d:'The surfers will think they won.',yes:['Quit','quitnow'],no:['Stay','back']}));if(s=='credits')show(credits());
+if(!SHOT)later(function w(){const l=$('.lg');if(!l)return;l.classList.add('wink');later(()=>{const l=$('.lg');l&&l.classList.remove('wink')},130);later(w,2600+Math.random()*3200)},2200)}
+/* the eyes in the logo watch the duck */
+setInterval(()=>{const t=cur&&cur.isConnected?box(cur):null;$$('.lg-eye',stage).forEach(e=>{const b=box(e);if(!t)return;const dx=t.x+t.w*.5-b.x-b.w/2,dy=t.y-40-b.y-b.h/2,l=Math.hypot(dx,dy)||1;e.style.transform=`translate(${dx/l*17}px,${dy/l*17}px)`})},120);
+function honk(){const c=$('.car',stage);if(!c||open)return;c.classList.remove('honk');void c.offsetWidth;c.classList.add('honk');$$('.hon',stage).forEach(e=>e.remove());stage.insertAdjacentHTML('beforeend',`<div class="hon paint"><span>${['HONK!','QUACK!','HONK HONK!'][Math.floor(Math.random()*3)]}</span></div>`);const h=$('.hon',stage);later(()=>{h.remove();c.classList.remove('honk')},800)}
+function play(){if($('.wash'))return;$('.car',stage).className='car go';stage.insertAdjacentHTML('beforeend','<div class="wash"></div>');later(()=>nav('prep.html#map'),760)}
+function bind(){$$('[data-m]',stage).forEach(e=>{if(e.bound)return;e.bound=1;act(e,()=>({play,garage:()=>nav('prep.html#garage'),settings:()=>nav('settings.html?from=title#comfort'),credits:()=>go('credits'),quit:()=>go('quit'),back:hide,quitnow:()=>{stage.innerHTML='<div class="bye paint">See you at the tank!</div>';cur=null;moveDuck();later(()=>go(ret),1400)}})[e.dataset.m]())})}
+const esc=()=>open?hide():go('quit');
+boot({name:'title',both:1,render,stop:()=>{to.forEach(clearTimeout);to=[]},layout:()=>{const p=$('.pic');p&&p.style.setProperty('--z',Math.max(stage.W/1920,stage.H/1080))},keys:{Escape:esc,'pad:B':esc,H:honk,'pad:Y':honk},
+states:[['back','Title',15],['first',W5?'Title':'First start'],['quit','Quit?'],['credits','Credits']]});
+stage.addEventListener('click',e=>{if(e.target.closest('.car'))honk()});
+</script></html>

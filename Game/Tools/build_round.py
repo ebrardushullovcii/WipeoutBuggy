@@ -4,7 +4,7 @@ Every stage remembers what it imported last time (ArtCache/round.json) and only 
 """
 import glob, shutil
 
-ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', '..', 'WipeoutBuggy-art'))
+ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', 'art'))
 DATA = os.path.join(ROOT, 'Content', 'Data')
 MEMO = os.path.join(CACHE, 'round.json')
 TEX = ue.TextureCompressionSettings

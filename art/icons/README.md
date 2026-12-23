@@ -1,0 +1,58 @@
+# Wipeout Buggy · Icons
+
+![All icons, old and new](overview.png)
+
+40 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
+
+**The rule that keeps rows apart:** weapons have eyes. Effects are things with a gag and never do. Garage parts are the buggy's real parts, each tested by the rubber duck from its hood.
+
+| Effect | What you see |
+|---|---|
+| Longer lasting | An hourglass that can't run out, because a clothespin holds its neck shut |
+| Bounce | A flip-flop with far too much suspension |
+| Critical hits | Hit so hard that the dentures left without their owner |
+| Lucky | Three lucky leaves and one of cardboard and crayon, held on by plasters |
+| Magnet | A surfer who dived into dry sand. Red legs and steel boots make the horseshoe, XP stars stick to it |
+| Big tank | A fuel can served as a cocktail |
+| Armor | One surfer tried. The shield remembers the shape |
+| Chain reaction | Barbecue sausages on a fuse. One goes off, they all go off |
+| Last stand | The health ring from the driving screen, half eaten and flexing |
+
+| Others | What you see | Name in `screens/img/icons` |
+|---|---|---|
+| `kite-surfer` | The manta ray kite from below | `enemy-flyer` |
+| `car-hunter` | The goose charging at you, knight on top | `enemy-hunter` |
+| `crowd-carrier` | The coat, the mustache and the kids looking out | `enemy-carrier` |
+| `small-surfer` | Grinning under their own board | `enemy-small` |
+| `surf-van`, `board-giant` | The van's grumpy face, and Tiny behind the NOPE board | `enemy-boss-van`, `enemy-boss` |
+| `part-engine`, `-suspension`, `-tires`, `-armor` | Flaming motor, shock, tire, and the nose with a knight's visor. The duck wears a saucepan | same |
+| `surfer`, `tower-breaker` | Heads of the two approved models | `enemy-surfer`, `enemy-breaker` |
+| `nana-nitro`, `captain-crumbs`, `big-tuna`, `dj-coconut`, `pinchy`, `professor-puddle`, `tina-torque`, `lucky-lou` | Eight drivers, cut at the collar | `driver-…` |
+| `…-worried` | The same driver when the car is nearly wrecked. Same place and size, so the two swap without a jump | `driver-…-worried` |
+| `repair` | The wrench sign over the tank's garage, drawn in code by `source/repair.py` | same |
+| `motorcycle`, `monster-truck` | Scorchfin 77 and Cannonball | `car-…` |
+
+**The worried faces** are made by `source/worried.py` in memory. The driver files stay as they are. It turns the brows until their inner ends are up, paints an open, trembling mouth with clear skin around it, and adds sweat. DJ Coconut opens both eyes and Big Tuna stops winking.
+
+**The surfer's mouth.** `surfers/surfer.blend` still has the first painted face, with teeth that touch the nose. The sticker uses the corrected face of the animated surfer, `surfers/crowd/source/maps/surfer-face.png`.
+
+## Tower pictures
+
+![All 48 tiers, large and in a board tile](towers-overview.png)
+
+`source/towers.py` renders all 48 tiers and the 4 plain towers from the tower models with one camera, one light and one scale. For every tier it also renders only the parts that tier adds. `source/towers_finish.py` puts both together for the upgrade board and Unreal. Sizes and rules are in `screens/README.md` under Building.
+
+## Make them again
+
+Needs Blender 5.3.1 and Python with Pillow and NumPy. A picture takes about a second. The sibling folders are only read.
+
+```sh
+cd source
+zsh run.sh effects.py            # or cast.py, parts.py, towers.py (RESUME=1 continues after a stop). ONLY="lucky magnet" for some, PX=360 SPP=8 for a quick look
+python finish.py                 # trims, grades and adds the edge -> ../<name>.png
+python look.py /tmp/look.png lucky magnet   # 300 px on teal, 58 px on navy and grass, also in gray
+python to_screens.py             # copies all finished icons of the repo into the screens at 256 px
+python overview.py
+```
+
+`WORRIED=1 ONLY=pinchy zsh run.sh cast.py` renders both faces of a driver. `DEV=CPU` leaves the graphics chip alone. On Windows run `blender -b --factory-startup -t 3 -P effects.py` directly. It then renders on the CPU. Raw pictures go to `work/`, which git ignores.

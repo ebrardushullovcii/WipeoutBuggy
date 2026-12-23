@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Rebuilds all game content from the private art repo. Run it again whenever the art changes.
+  Rebuilds all game content from the art folder. Run it again whenever the art changes.
 .EXAMPLE
   .\Import-Art.ps1                 # everything
   .\Import-Art.ps1 -Only map       # just the map: export, meshes and level

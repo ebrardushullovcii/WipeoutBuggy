@@ -6,6 +6,14 @@ Megabonk in a buggy, with towers you build around the map. Surfers want to break
 
 **Status:** the first playable part is done: driving the buggy around the coast map. Waves, towers and car weapons come next.
 
+## What's where
+
+- `Game`: the Unreal project
+- `art`: Blender files, pictures, sounds and screens. [Overview](art/README.md)
+- `data`: the game's numbers. `sim`: the round simulation that tests them.
+
+**License:** all rights reserved, see [LICENSE](LICENSE). Look around and fork it on GitHub, but ask before using anything. Fonts and icons made by others keep their own licenses, listed in the [credits](art/screens/CREDITS.md).
+
 ## Docs
 
 - [Working on this project](AGENTS.md): standing preferences, like always growing the F1 test menu.

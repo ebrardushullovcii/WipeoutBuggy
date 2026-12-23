@@ -1,0 +1,6 @@
+print(counts,sum(counts.values()))
+me=bpy.data.meshes.new('Coconut | Suit & pilot');me.from_pydata(verts,[],faces);me.update()
+o=bpy.data.objects.new('DJ Coconut',me);s.collection.objects.link(o);me.materials.append(mat)
+uv=me.uv_layers.new(name='Satin');uv.data.foreach_set('uv',[v for p in uvs for v in p]);me.polygons.foreach_set('use_smooth',[True]*len(faces))
+exec(open('source/pose.py').read())
+if os.getenv('RENDER'):exec(open('source/render.py').read())

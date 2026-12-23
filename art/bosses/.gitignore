@@ -1,0 +1,4 @@
+# baked maps are packed in the .blend files
+source/maps/surf-van_*.png
+source/maps/board-giant_*.png
+renders/damage-*.png

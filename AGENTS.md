@@ -17,3 +17,8 @@ So whenever you add or change something you can see, hear or feel in the game, a
 ## Where things are
 
 [docs/game-plan.md](docs/game-plan.md) holds the decisions about the game. If the docs disagree, it wins.
+
+## This repo is public
+
+- **Working notes stay out of Git.** Write them in a file called `NOTES.md` or `DESIGN.md`, or in a folder called `notes`. Git ignores these everywhere. What others need to know belongs in a README.
+- **Run `git config core.hooksPath .githooks` once per clone.** It stops commits with private folder paths, font files or working notes.

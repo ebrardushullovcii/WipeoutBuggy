@@ -12,7 +12,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `BuggyPawn` | The car: input, camera, tricks, recovery, effects and sound. |
 | `BuggyTuning` + `Config/DefaultBuggy.ini` | Every driving number, in metres and seconds. |
 | `MapActors` | `ADriveMap` (bounds, water level, start, recovery points), `AGeyser`, `AArtInstances`. |
-| `DriveGameMode`, `DriveHud` | Starts the drive. The HUD is simple Slate, waiting to be replaced by the approved screens in the art repo. |
+| `DriveGameMode`, `DriveHud` | Starts the drive. The HUD is simple Slate, waiting to be replaced by the approved screens in the `art` folder. |
 | `PuffField` | Dust, spray and flames in one draw call. |
 | `Sea` + `Tools/shaders/sea_*.hlsl` | All water: colors, swell, foam, rivers, wakes, spray and waterfall mist. |
 | `Birds` | The seagulls. |
@@ -43,7 +43,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 
 - **Surfer roads:** the four road curves are exported to `Game/ArtCache/map/layout.json` under `markers` > `SurferPath_01` to `04`, but not placed in the level yet. Add them in `make_map()`, for example as spline actors.
 - **Marker details:** properties such as a square's route, group and size are in the same file and aren't copied to the level yet.
-- **The tank:** it is imported as two joined meshes for driving. The game version, with damage states and moving doors, should come from the `water-tank` folder in the art repo and replace those.
+- **The tank:** it is imported as two joined meshes for driving. The game version, with damage states and moving doors, should come from the `water-tank` folder in the `art` folder and replace those.
 - **New art:** add a stage to `export_art.py` and `build_content.py`. Never import by hand, because `Content` is rebuilt and isn't in Git.
 
 ## Rules that will save you time

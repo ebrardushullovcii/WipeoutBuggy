@@ -31,15 +31,19 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 | `drivers` | One driver |
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
-| `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast, copied from the map project |
+| `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
 
 ## How the numbers combine
 
 **Enemy health** = `Health` × the wave's `HealthMultiplier` × the difficulty. Bosses use `BossHealth` instead of `EnemyHealth`. Damage works the same way.
 
-**Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Normal` or `Playtest`. `MidBoss` and `EndBoss` are looked up in `maps`. In playtest rows, `StartingWeaponLevel` levels the personal wave up by itself, because that version has no loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
+**Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Playtest` for the 5-wave version. For the full game, take the map's `WaveMode` from `maps`: `Normal` is the coast and `Redwater` is Redwater. `wave_scaling` works the same way. `MidBoss` and `EndBoss` are looked up in `maps`. In playtest rows, `StartingWeaponLevel` levels the personal wave up by itself, because that version has no loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
 
 **Endless.** After the last wave, repeat waves 13 and 14, with the last wave every fifth time. Multiply by the three `Endless…Growth` rules once per extra wave.
+
+**Kite captain.** Every `SwitchRoadSeconds` he picks an open road at random. If it's another one, he flies there on a slant at his normal speed and arrives `SwitchForward` meters closer to the tank. The wait starts again when he gets there. Within 20 m of the tank he stays.
+
+**Bringing flyers down.** A fan brings a flyer down for its `GroundSeconds`. So does your car when it takes off within 7 m of it, for 4 seconds. On the ground every weapon hits it fully.
 
 **Tower numbers.** Start with the tower's `Tier` 0 rows in `tower_stats`. Then apply the rows of every owned upgrade, path A first and then path B, each from tier 1 up. `Set` replaces the number, `Add` adds and `Multiply` multiplies. A number that isn't there is off.
 
@@ -96,9 +100,29 @@ The rest belongs to the round, not the driving:
 | `RamSlowdown` | Multiplies the enemy's `RamSpeedLoss`. The car never drops below `RamMinSpeed` from ramming |
 | `RamDamageTaken` | Multiplies the enemy's `RamHurtsCar` |
 | `RepairTime` | Multiplies `RepairSeconds` |
+| `DragMost`, `DragTime`, `DragGrab` | For the harpoon chain: how many surfers hang on it at once, how many times longer they do, and how close others must be to get caught. See [below](#dragging-and-music) |
+| `LureRadius`, `LureSeconds` | For the ice cream truck's music: how far it reaches, and how long a surfer follows. 0 means no music |
 | `UnlockCost` | The price of the car in garage points |
 
 `BoostRefillSeconds` is gone. Boost only fills through tricks and drifts, as in the driving.
+
+### Dragging and music
+
+**Harpoon chain, on any car.** It aims for kite surfers and tower breakers first, then for anyone.
+
+1. Everyone it hits hangs behind the car for the level's `StopSeconds` × the car's `DragTime`, until `DragMost` surfers are on the chain. The rest only take the damage. Bosses can't be dragged.
+2. **The dragging hurts, not the hook.** While the car drives faster than 5 m/s, everyone on the chain takes the level's `Damage` × `DragDamageShare` each second.
+3. **On the tow truck the chain grows.** Everyone within `DragGrab` meters of it gets caught too, until it's full, and hangs on about as long as the others. On other cars `DragGrab` is 0. Flyers in the air are only caught by the hook.
+4. On the chain they can't attack, and they forget the tower they were busy with. A kite surfer is down on the ground.
+5. When it lets go, they walk back to where they left their road and go on from there. A kite surfer flies on from where it lands. So the farther you pull them, the more time you win.
+
+**Music, only on the ice cream truck.** It always plays and doesn't take a weapon slot.
+
+1. Everyone on foot within `LureRadius` who's on the way to the tank leaves the road and follows the truck for `LureSeconds`. They walk at their normal speed, stop 3 m away and don't attack anyone. Tower breakers, car hunters, kite surfers and bosses don't care.
+2. It ends early when the truck is more than 1.6 × `LureRadius` away. Then they walk back to their road.
+3. After that they ignore the music for `LureRestSeconds`.
+
+Surfers who were made angry by a hit attack as usual once they stop following.
 
 **Points for a round.** Add up the rows without `Race` in `garage_points` and multiply by the difficulty's `GaragePoints`. `RoundPlayed` counts once wave 1 is cleared, so even a quick loss buys a first level.
 
@@ -188,7 +212,7 @@ Mud=(Grip=0.55,Accel=0.88,TopSpeed=0.87,Drag=3.2,Rumble=1.1)
 Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)
 ```
 
-`node sim/feel.mjs` shows what a player notices at each level, and `node sim/feel.mjs Motorcycle` or `MonsterTruck` does the same for the other cars.
+`node sim/feel.mjs` shows what a player notices at each level, and `node sim/feel.mjs TowTruck` does the same for another car.
 
 ## Weapons
 
@@ -226,7 +250,7 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 
 **Longer lasting** multiplies the number named in `LongerLastingStat` by (1 + bonus × `LongerLastingShare`). **More at once** adds to `Count`. Weapons without a count get `MoreAtOnceDamage` more damage per extra instead, and the personal wave also gets a 20% wider arc.
 
-**Special cases.** The roof tower's damage is in its own rows, but it should act like the tower it copies, such as making surfers wet or slowing them. XP from surfers beaten by the seagull swarm or crab bombers goes straight to you.
+**Special cases.** The harpoon chain drags whoever it hits, see [above](#dragging-and-music). The roof tower's damage is in its own rows, but it should act like the tower it copies, such as making surfers wet or slowing them. XP from surfers beaten by the seagull swarm or crab bombers goes straight to you.
 
 ## How much is on screen
 
