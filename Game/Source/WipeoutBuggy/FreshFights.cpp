@@ -266,9 +266,9 @@ bool FFreshBosses::Lobster(FSurfer& S, FMind& M, float Dt)
 		const FVector2f Look = T ? FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) - S.Flat() : To;
 		Settle(S, Dt);
 		if (M.Time < 30.f * Art30) TurnTo(S, Look, 90.f, Dt);
-		if (M.Time < 39.f * Art30) Mark(M, 4.f, N(TEXT("SnipReach"), 12.f), 2.5f, M.Time / (39.f * Art30));
+		if (M.Time < 39.f * Art30) Mark(M, 4.f, N(TEXT("SnipReach"), 10.f), 2.5f, M.Time / (39.f * Art30));
 		if (Frame(M, 14.f) || Frame(M, 26.f)) Round->Noise("ThermidorClack", S.Pos);
-		if (Frame(M, 40.f)) Strike(S, 4.f, N(TEXT("SnipReach"), 12.f), 2.5f, N(TEXT("SnipDamage"), 16.f), 900.f, N(TEXT("SnipTower"), 45.f), "ThermidorSnip");
+		if (Frame(M, 40.f)) Strike(S, 4.f, N(TEXT("SnipReach"), 10.f), 2.5f, N(TEXT("SnipDamage"), 16.f), 900.f, N(TEXT("SnipTower"), 45.f), "ThermidorSnip");
 		if (M.Time >= 71.f * Art30) { ++M.Strikes; Over(S, M); M.Rest.Add("Snip", M.Stage == 2 && M.Strikes % 2 ? 0.05f : N(TEXT("SnipEvery"), 5.f)); }
 		return true;
 	}
@@ -298,8 +298,8 @@ bool FFreshBosses::Lobster(FSurfer& S, FMind& M, float Dt)
 	const bool bWalks = ACrowd::IsWalking(S);
 	if (Wants(M, "Ring", bWalks && M.Stage > 0)) { Do(S, M, "Ring"); M.Rest.Add("Ring", N(TEXT("RingEvery"), 22.f)); return true; }
 	if (Wants(M, "Butter", bWalks && To.Size() < 4500.f && S.Along > 12.f)) { Do(S, M, "Butter"); M.Rest.Add("Butter", N(TEXT("ButterEvery"), 15.f)); return true; }
-	const bool bCarClose = CarDown() && To.Size() < N(TEXT("SnipReach"), 12.f) * 100.f + 100.f;
-	if (Wants(M, "Snip", bCarClose || (bWalks && ClosestTower(S.Pos, 13.f, false)))) { Do(S, M, "Snip"); return true; }
+	const bool bCarClose = CarDown() && To.Size() < N(TEXT("SnipReach"), 10.f) * 100.f + 100.f;
+	if (Wants(M, "Snip", bCarClose || (bWalks && ClosestTower(S.Pos, N(TEXT("SnipReach"), 10.f) + 1.f, false)))) { Do(S, M, "Snip"); return true; }
 	return false;
 }
 
@@ -1082,7 +1082,7 @@ void FFreshBosses::DrawFights()
 			if (!W.bDead && W.Lure == WaitersCall)
 			{
 				Show("Thermidor_Tray", W.Pos + FVector(0, 0, 205), FPropArt::Facing(W.Yaw), 1.f, 45.f, FLinearColor(.75f, .8f, .85f), true);
-				if (bArt && Art.Has("Thermidor_BowTie")) Art.Put("Thermidor_BowTie", FTransform(FPropArt::Facing(W.Yaw), W.Pos + FVector(0, 0, 118)));
+				if (bArt && Art.Has("Thermidor_BowTie")) Art.Put("Thermidor_BowTie", FTransform(FPropArt::Facing(W.Yaw), W.Pos + FVector(Forward(W).X * 8.f, Forward(W).Y * 8.f, 125.f)));
 			}
 
 	for (const TPair<int32, FMind>& P : Minds)

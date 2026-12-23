@@ -42,7 +42,7 @@ LordThermidor_RollButter,LordThermidor,RollButter,2,Times the distance he rolls 
 LordThermidor_RollBroken,LordThermidor,RollBroken,1.5,Times the distance he rolls below a third of his health
 LordThermidor_RollDamage,LordThermidor,RollDamage,60,Damage to every surfer he rolls over
 LordThermidor_SnipEvery,LordThermidor,SnipEvery,5,Seconds between two snips
-LordThermidor_SnipReach,LordThermidor,SnipReach,12,How far a snip reaches (m)
+LordThermidor_SnipReach,LordThermidor,SnipReach,10,How far a snip reaches (m). His claw gets exactly 10 m
 LordThermidor_SnipDamage,LordThermidor,SnipDamage,16,Damage to the car if the claw hits
 LordThermidor_SnipTower,LordThermidor,SnipTower,45,Damage to every tower the claw hits
 LordThermidor_ButterEvery,LordThermidor,ButterEvery,15,Pours a puddle of melted butter this often in seconds

@@ -28,7 +28,7 @@ He was the catch of the day in 1987. Nobody dared to order him, so he grew, and 
 
 | Attack | You see it coming | What happens |
 |---|---|---|
-| **Snip** | One claw goes up and clacks twice, 1.3 s | It snaps shut 12 m in front of him, 5 m wide. 16 damage and a toss. 45 to a tower |
+| **Snip** | One claw goes up and clacks twice, 1.3 s | It snaps shut 10 m in front of him, 5 m wide. 16 damage and a toss. 45 to a tower |
 | **Butter** | He tips the gravy boat, 1.2 s. Every 15 s | A golden puddle, 10 m wide, for 10 s. Cars slide on it, surfers slide forward on it. He rolls twice as far on it, so it helps you too |
 | **Room service**, below 66% | He rings the bell three times, 1.5 s. Every 22 s | Six waiters run to him with trays. Each one who arrives heals him by 1%, but never back over the two thirds or the third he is already below. Stop them |
 
@@ -81,7 +81,7 @@ He was the catch of the day in 1987. Nobody dared to order him, so he grew, and 
 | `Stunned` | 60, loop | Upright, spiral eyes, feelers droop |
 | `Wipeout` | 180 | The end from above. **Switch to step 3 on frame 70**, when the lid falls. It lifts on frame 140 |
 
-**Separate models,** named in the game `Thermidor_Butter`, `Thermidor_Tray` and `Thermidor_BowTie` (for the waiters): `butter` (a flat golden puddle, 10 m, 600 triangles), `waiter-tray` (a small tray with a lid that a normal surfer holds, 500), `rubber-band` (snapped, to fly away, 200).
+**Separate models,** named in the game `Thermidor_Butter`, `Thermidor_Band`, and `Thermidor_Tray` and `Thermidor_BowTie` for the waiters: `butter` (a flat golden puddle, 10 m, 600 triangles), `waiter-tray` (a small tray with a lid that a normal surfer holds, 500), `rubber-band` (snapped, to fly away, 200).
 
 **At the towers**
 

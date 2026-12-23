@@ -23,7 +23,7 @@ namespace
 	/** What the game knows about each of them besides the numbers. Lands is when a hit on the tank counts, Breaks when he changes to his last look, Lasts when he is gone, all as frames of the art. */
 	struct FFreshKind { const TCHAR* Name; EFreshBoss Who; float Lands, Breaks, Lasts, Entrance, Stride; const TCHAR* Arrives; const TCHAR* Beaten; };
 	const FFreshKind FreshKinds[] = {
-		{ TEXT("LordThermidor"), EFreshBoss::Lobster, 34.f, 70.f, 180.f, 110.f, 0.f, TEXT("ThermidorArrives"), TEXT("ThermidorBeaten") },
+		{ TEXT("LordThermidor"), EFreshBoss::Lobster, 34.f, 70.f, 300.f, 110.f, 0.f, TEXT("ThermidorArrives"), TEXT("ThermidorBeaten") },
 		{ TEXT("BigBrenda"), EFreshBoss::Hen, 32.f, 60.f, 190.f, 110.f, 3.4f, TEXT("BrendaArrives"), TEXT("BrendaBeaten") },
 		{ TEXT("ExcessBaggage"), EFreshBoss::Baggage, 36.f, 30.f, 170.f, 110.f, 2.25f, TEXT("BaggageArrives"), TEXT("BaggageBeaten") },
 		{ TEXT("CuckooKlaus"), EFreshBoss::Clock, 32.f, 96.f, 200.f, 120.f, 0.f, TEXT("KlausArrives"), TEXT("KlausBeaten") },
@@ -274,7 +274,16 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 	{
 		const float Share = S.Health / FMath::Max(S.MaxHealth, 1.f);
 		const int32 Stage = Share > 0.66f ? 0 : Share > 0.33f ? 1 : 2;
-		if (Stage > M.Stage) { Round->FoamPuff(S.Pos + FVector(0, 0, 400), 2.5f); S.Flash = 1.f; }
+		if (Stage > M.Stage)
+		{
+			Round->FoamPuff(S.Pos + FVector(0, 0, 400), 2.5f); S.Flash = 1.f;
+			// The rubber band around a claw snaps and lands beside him: first the big one on his left, then the other.
+			if (M.Who == EFreshBoss::Lobster) for (int32 Claw = M.Stage; Claw < Stage; ++Claw)
+			{
+				const FVector2f F = Forward(S), At = S.Flat() + (F * 1.f + FVector2f(F.Y, -F.X) * (Claw ? -9.f : 9.f)) * 100.f;
+				Litter.Add({ "Thermidor_Band", FVector(At.X, At.Y, Crowd->Ground(At, S.Pos.Z + 200.f) + 50.f), S.Yaw + 40.f, Now(), Now() + 15., 90.f, FLinearColor(.05f, .2f, .8f) });
+			}
+		}
 		M.Stage = Stage;
 	}
 	S.Model = M.Stage;
@@ -440,6 +449,8 @@ void FFreshBosses::Pose(FSurfer& S, float& A, float& B, float& Blend)
 	{
 		Want = "Wipeout"; Time = S.MoodTime;
 		if (M.Who == EFreshBoss::Mouse && Time * 30. >= Kind.Breaks) { Time -= Kind.Breaks / 30.f; Want = Time < 2. ? FName("Tiny_Land") : FName("Tiny_Loop"); }
+		// He finally has a tank of his own, and stays in it for a moment.
+		if (M.Who == EFreshBoss::Lobster && Time >= 6. && Dress->Move(S.Info->Name, "Bath_Loop")) { Time -= 6.f; Want = "Bath_Loop"; }
 	}
 	else if (!M.Clip.IsNone()) { Want = M.Clip; Time = M.ClipTime; }
 	else switch (S.Clip)
