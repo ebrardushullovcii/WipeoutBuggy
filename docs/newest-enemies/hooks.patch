@@ -516,13 +516,11 @@ index dbeb4b9d..66b46d5e 100644
  KiteCaptain,Kite captain,Boss,800,3.4,28,10,12,2.5,6,Tank,0,1,True,0.2,0.4,0.6,8,False,60,1,120,160,1,KiteSurfer,6
  BoardGiant,Board giant,Boss,3200,2.6,55,60,20,2.5,6,Tower,1,0.5,False,0.05,0.35,0.9,12,False,80,1,150,220,1,None,0
 diff --git a/data/waves.csv b/data/waves.csv
-index c170d0da..04976198 100644
+index c170d0da..dfd294c0 100644
 --- a/data/waves.csv
 +++ b/data/waves.csv
-@@ -44,6 +44,52 @@ P03_Surfer,Playtest,3,Surfer,176,11,0,0,30
- P04_Surfer,Playtest,4,Surfer,150,8,0,0,38
- P05_Surfer,Playtest,5,Surfer,230,9,0,0,46
- P05_Rush,Playtest,5,Surfer,60,8,0,46,10
+@@ -1,4 +1,50 @@
+ Name,Mode,Wave,Enemy,Count,GroupSize,Road,StartSecond,OverSeconds
 +N09_Beachcomber,Normal,9,Beachcomber,3,1,0,8,25
 +N10_Beachcomber,Normal,10,Beachcomber,4,1,0,8,25
 +N11_MelonDad,Normal,11,MelonDad,4,1,0,8,25
@@ -569,9 +567,9 @@ index c170d0da..04976198 100644
 +D14_Twins,Dam,14,Twins,14,1,0,8,25
 +D14_WorriedMum,Dam,14,WorriedMum,6,1,0,8,25
 +D15_Builder,Dam,15,Builder,3,1,0,8,25
- R01_Surfer,Redwater,1,Surfer,60,7,0,0,19
- R02_Surfer,Redwater,2,Surfer,99,9,0,0,24
- R03_Surfer,Redwater,3,Surfer,84,8,0,0,26
+ N01_Surfer,Normal,1,Surfer,54,7,0,0,18
+ N02_Surfer,Normal,2,Surfer,90,9,0,0,23
+ N03_Surfer,Normal,3,Surfer,84,8,0,0,26
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
 index 217b45eb..f3162800 100644
 --- a/docs/how-to-run.md

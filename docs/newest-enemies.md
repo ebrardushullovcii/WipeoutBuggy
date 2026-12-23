@@ -38,7 +38,7 @@ The patch puts all ten in `data/waves.csv`. In every map a player meets only one
 | Redwater | Cardboard sneak 6, hitchhiker 7, sandcastle builder 9, balloon seller 11 | 8, 10, 12 to 15, with those from the coast |
 | Dam | Worried mum 6, twins 7, lullaby singer 9 | 5, 8, 10 to 15, with those from before |
 
-**The four newer ones are in the waves of `package-c`.** Its `enemies.csv`, `rules.csv` and `waves.csv` belong together, so they come once those are in: on the coast tough ones with noodles in wave 3, the leader in 4, the pot in 6, chains in 7 and rubber in 10. The ten fit around them. Both only add rows to `waves.csv`, in different places.
+**The four newer ones are in the waves of `package-c`.** Its `enemies.csv`, `rules.csv` and `waves.csv` belong together, so they come once those are in: on the coast tough ones with noodles in wave 3, the leader in 4, the pot in 6, chains in 7 and rubber in 10. The ten fit around them. The rows of the ten are at the top of `waves.csv`, so both fit together without a conflict.
 
 The numbers are a first version. Nobody has balanced them.
 
