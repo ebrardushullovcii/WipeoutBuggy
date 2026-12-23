@@ -21,11 +21,12 @@ buggy=bpy.data.collections['HERO BUGGY']
 with bpy.data.libraries.load(os.path.abspath('riding-actions.blend')) as (src,dst):dst.actions=src.actions[:]
 riders={}
 p=bpy.context.preferences.addons['cycles'].preferences
-p.compute_device_type='OPTIX';p.get_devices()
-for dev in p.devices:dev.use=dev.type=='OPTIX'
+import sys;KIND='METAL' if sys.platform=='darwin' else 'OPTIX'
+p.compute_device_type=KIND;p.get_devices()
+for dev in p.devices:dev.use=dev.type==KIND
 s.render.engine='CYCLES';s.cycles.device='GPU'
 s.cycles.samples=int(os.getenv('SPP','4'));s.cycles.use_denoising=True
-s.cycles.denoiser='OPTIX'
+s.cycles.denoiser='OPTIX' if KIND=='OPTIX' else 'OPENIMAGEDENOISE'
 s.cycles.max_bounces=4
 s.render.resolution_percentage=int(os.getenv('PCT','44'));s.render.resolution_x=1600;s.render.resolution_y=1000
 s.render.image_settings.file_format='PNG'
