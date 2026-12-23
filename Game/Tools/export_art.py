@@ -354,10 +354,11 @@ def do_everybody(rig, skin, drive, ride):
     """One skeleton, two loops: behind a wheel and on the motorcycle."""
     for a in list(bpy.data.actions):
         if a not in (drive, ride): bpy.data.actions.remove(a)
-    drive.name, ride.name = 'Drive', 'Ride'
+    drive.name = 'Drive'
+    if ride: ride.name = 'Ride'
     rig.animation_data_create()
     for t in list(rig.animation_data.nla_tracks): rig.animation_data.nla_tracks.remove(t)
-    for a in (ride, drive):
+    for a in filter(None, (ride, drive)):
         a.use_fake_user = True; rig.animation_data.action = a
         if a.slots: rig.animation_data.action_slot = a.slots[0]
     scene.frame_start, scene.frame_end = 1, 49
@@ -370,7 +371,7 @@ def do_driver():
     skin = [o for o in scene.objects if o.type == 'MESH' and (o.parent == rig or o.find_armature() == rig)]
     # Nana's is called Nitro_Drive, everybody else's ends with Drive too.
     act = bpy.data.actions.get('Nitro_Drive') or next(a for a in bpy.data.actions if a.name.endswith('Drive'))
-    if who: return do_everybody(rig, skin, act, next(a for a in bpy.data.actions if a.name.endswith('Ride')))
+    if who: return do_everybody(rig, skin, act, next((a for a in bpy.data.actions if a.name.endswith('Ride')), None)) # Captain Crumbs has none yet
     for a in list(bpy.data.actions):
         if a != act: bpy.data.actions.remove(a)
     rig.animation_data_create(); rig.animation_data.action = act
