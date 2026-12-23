@@ -90,6 +90,7 @@ void ARoundGame::Restart()
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
+	ResetTrick();
 	News = FRoundNews();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
@@ -126,6 +127,12 @@ void ARoundGame::TuneCar()
 		CarInfo.Drive(T);
 		for (int32 i = 0; i < 5; ++i) *Direct[i] *= Share[i];
 	});
+}
+
+void ARoundGame::ResetTrick()
+{
+	if (Buggy) Buggy->SetSurfing(false);
+	Trick.Reset(bSetup ? Setup.Car : FName("Buggy"));
 }
 
 void ARoundGame::SeatDriver()
@@ -269,6 +276,7 @@ void ARoundGame::Fight(float Dt)
 		if (Buggy) { DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
 	}
 	Weapons->Advance(Dt);
+	Trick.Advance(*this, Dt);
 	if (bRunning) Chests->Advance(Dt);
 	MoveWaters(Dt);
 	MoveTornadoes(Dt);
@@ -498,6 +506,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 		if (S->Info->bBoss) continue;
 		const FVector L = Inv.InverseTransformPosition(S->Pos);
 		if (S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || S->Mood == ESurferMood::Held || Now < S->FlatUntil || FMath::Abs(L.X) > Box.X + 40.f || FMath::Abs(L.Y) > Box.Y + 40.f || L.Z < -230.f || L.Z > (S->Info->bFlies ? 230.f : 120.f)) continue;
+		if (Trick.Meets(*this, *S)) continue;
 		if (Speed > CarInfo.RamMinSpeed * 0.8f && Now >= S->RammedUntil)
 		{
 			S->RammedUntil = Now + 0.8;
@@ -572,6 +581,7 @@ void ARoundGame::ParkAtTowers(float Dt)
 void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 {
 	Weapons->CarLanded(L.AirTime);
+	Trick.Landed(*this, L);
 	++News.Landings; News.LastAir = L.AirTime;
 	if (LaunchedBy != INDEX_NONE && L.AirTime > 0.8f)
 	{

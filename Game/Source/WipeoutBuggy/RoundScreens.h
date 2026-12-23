@@ -96,6 +96,7 @@ private:
 	ARoundGame* Round = nullptr;
 	mutable Sign::FSpots Spots;
 	FLootScreen Loot;
+	mutable int32 SeenRefused = 0;
 	float W = 1920, H = 1080, Scale = 1, Dt = 0, HudScale = 1;
 	double Now = 0;
 

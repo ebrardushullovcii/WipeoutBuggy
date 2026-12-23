@@ -341,6 +341,21 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 		P.Text(S, A + FVector2f(34 + KW, 19), EFont::ExtraBold, 28, Free || Broken ? Ink : Cream);
 	}
 
+	// The trick button: full when it's ready, and it empties while the car surfs.
+	const FCarTrick& Trick = Round->Trick;
+	if (Trick.Exists() && !Round->IsOver())
+	{
+		if (SeenRefused != Trick.Refused) { SeenRefused = Trick.Refused; const_cast<SRoundScreens*>(this)->Shake("Trick"); }
+		const float Full = Trick.Charge(); const bool bReady = Full >= 1.f && !Trick.IsOn();
+		const FString S = Trick.Title();
+		const float KW = FPainter::KeyWidth(HintFor(EAct::Trick), P.bPad), TW = Measure(S, Font(EFont::ExtraBold, 28)).X, Wide = KW + TW + 58;
+		const FVector2f A(26 + ShakeOf("Trick"), H - 26 - 208 - 22 - 78 - 86);
+		P.Plate(bReady ? EPlate::Teal : EPlate::Navy, A, { Wide, 74 });
+		if (!bReady) P.Fill(A + FVector2f(8, 8), { FMath::Max((Wide - 16) * Full, 4.f), 58 }, Trick.IsOn() ? Mustard : NavyLight, 9);
+		P.Key(HintFor(EAct::Trick), A + FVector2f(20, 14));
+		P.Text(S, A + FVector2f(34 + KW, 19), EFont::ExtraBold, 28, Trick.IsOn() && Full > .5f ? Ink : Cream);
+	}
+
 	// Trick call, by the boost bar it fills
 	const float T = Round->Crowd()->Clock() - Round->News.Trick;
 	if (T < 1.6f)
@@ -586,7 +601,7 @@ void SRoundScreens::Help(const FPainter& P) const
 	const FString Gas = FString(Set.Hint(EAct::Go).Key) + TEXT(" ") + Set.Hint(EAct::Brake).Key, GasPad = FString(Set.Hint(EAct::Go).Pad) + TEXT(" ") + Set.Hint(EAct::Brake).Pad, Turn = FString(Set.Hint(EAct::Left).Key) + TEXT(" ") + Set.Hint(EAct::Right).Key;
 	const struct { FKeyName K; const TCHAR* What; } Rows[] = {
 		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, TEXT("L") }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
-		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
+		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
 	const FVector2f At(30, 196);
 	// The longest key and the longest line decide how wide it gets, also with a gamepad's labels.
 	float Keys = 0, Words = 0;

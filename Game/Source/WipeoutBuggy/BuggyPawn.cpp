@@ -66,6 +66,10 @@ ABuggyPawn::ABuggyPawn()
 	Body->SetRelativeLocationAndRotation(FVector(0, 0, -HullHeight), ArtTurn);
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	Board = CreateDefaultSubobject<UStaticMeshComponent>("Board");
+	Board->SetupAttachment(Body);
+	Board->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	Driver = CreateDefaultSubobject<USkeletalMeshComponent>("Driver");
 	Driver->SetupAttachment(Body);
 	Driver->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -121,6 +125,7 @@ void ABuggyPawn::BeginPlay()
 
 	const FString Car(CarPath);
 	Body->SetStaticMesh(Load<UStaticMesh>(Car + TEXT("Body.Body")));
+	Board->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *(Car + TEXT("Surfboard.Surfboard")), nullptr, LOAD_NoWarn | LOAD_Quiet));
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const FString Name(WheelNames[i]);
@@ -585,6 +590,19 @@ void ABuggyPawn::MoveParts(float Dt)
 	const FQuat Art(FRotator(0, -90, 0));
 	Size = FMath::FInterpTo(Size, WantSize, Dt, 5.f);
 	if (FMath::Abs(Size - Body->GetRelativeScale3D().X) > 0.0005f) Body->SetRelativeScale3D(FVector(Size));
+	// Crowd surfing: the car goes up, and the board flies over the hood and slides in under the wheels.
+	Surfed = FMath::FInterpConstantTo(Surfed, bSurfing ? 1.f : 0.f, Dt, 3.2f);
+	Swing = Surfed > 0.f ? Swing + Dt : 0.f;
+	const float Eased = Surfed * Surfed * (3.f - 2.f * Surfed), Lift = 128.f * Eased + 7.f * Eased * FMath::Sin(Swing * 5.3f);
+	Body->SetRelativeLocationAndRotation(FVector(0, 0, -HullHeight + Lift), FRotator(1.6f * Eased * FMath::Sin(Swing * 3.1f), 0, 2.6f * Eased * FMath::Sin(Swing * 4.1f)).Quaternion() * Art);
+	{
+		// On the roof the piece sits where the art has it. Its middle is there, in cm.
+		static const FVector Roof(0, -47.5, 211.5), Under(0, 0, -9);
+		const float Grow = FMath::Lerp(1.f, 1.7f, Eased);
+		const FQuat Flip(FVector::ForwardVector, Eased * 2.f * PI);
+		const FVector Middle = FMath::Lerp(Roof, Under, Eased) + FVector(0, -330.f, 60.f) * FMath::Sin(Eased * PI);
+		Board->SetRelativeTransform(FTransform(Flip, Middle - Flip.RotateVector(Roof * Grow), FVector(Grow)));
+	}
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const FBuggyWheelState& W = State.Wheels[i];
@@ -592,7 +610,7 @@ void ABuggyPawn::MoveParts(float Dt)
 		const FQuat Steer(FVector::UpVector, i < 2 ? FMath::DegreesToRadians(State.SteerAngle) : 0.f);
 		const FVector At = Sim.Mounts[i] + FVector(0, 0, FMath::Clamp(W.Lift, 0.f, (T.TravelDown + T.TravelUp) * 100.f + 4.f) - T.TravelDown * 100.f);
 		// Everything grows from the ground up.
-		const FVector Big(At.X * Size, At.Y * Size, (At.Z + HullHeight) * Size - HullHeight);
+		const FVector Big(At.X * Size, At.Y * Size, (At.Z + HullHeight) * Size - HullHeight + Lift);
 		Wheels[i]->SetRelativeTransform(FTransform(Steer * FQuat(FVector::RightVector, WheelTurn[i]) * Art, Big, FVector(Size)));
 		Calipers[i]->SetRelativeTransform(FTransform(Steer * Art, Big, FVector(Size)));
 	}

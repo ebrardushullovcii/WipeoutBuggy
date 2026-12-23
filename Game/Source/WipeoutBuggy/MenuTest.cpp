@@ -99,6 +99,27 @@ void AMenuTest::Fill()
 		for (const FName Who : FChallenges::Everyone()) Stops.Add({ TEXT("seat_") + Who.ToString(), .5f, [this, Who] { Round->SwapDriver(Who); }, [this, Who] { return Round->DriverName() == Who && UProfile::InGame("Driver", Who); } });
 		return;
 	}
+	if (Name == TEXT("tricks"))
+	{
+		const auto Go = [this](float Throttle) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; };
+		// A crowd in front of the hood, close enough to be there in a second.
+		const auto Crowd = [this] { const FVector C = Round->Car()->GetActorLocation(), F = Round->Car()->GetActorForwardVector(); int32 i = 0; for (FSurfer& S : Round->Crowd()->Surfers) { const FVector To = C + F * (900. + 110. * (i / 5)) + FVector(-F.Y, F.X, 0) * (i % 5 - 2) * 95.; S.Pos = FVector(To.X, To.Y, Round->Crowd()->Ground(FVector2f(To.X, To.Y), C.Z)); S.HoldUntil = 0; ++i; } };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Trick.Exists() && Round->Trick.Charge() >= 1.f; } },
+			{ TEXT("on_the_road"), 1.2f, [this, Go] { Round->bEndlessHealth = true; const FVector2f T = Round->Map().Tank; Round->Car()->PlaceAt(FVector(T.X, T.Y - 3200., 400.), FVector(0, -1, 0)); Round->StartWave(); Round->SkipQueue(); Round->DropSurfers(40); Go(0.f); }, [this] { return Round->SurfersLeft() >= 40; }, false },
+			{ TEXT("board_out"), .22f, [this, Go, Crowd] { Crowd(); Go(1.f); Press(EKeys::F); KillsWas = Round->News.Kills; ChestTime = Round->CarHealth(); }, [this] { return Round->Trick.IsOn(); } },
+			{ TEXT("surfing"), 1.1f, [] {}, [this] { return Round->Trick.IsOn(); } },
+			{ TEXT("surfed"), 1.2f, [] {}, [this] { int32 Carried = 0; for (const FSurfer& S : Round->Crowd()->Surfers) Carried += S.TrickUse == Round->Trick.Used; UE_LOG(LogTemp, Display, TEXT("MENU: %d carried the car, %d beaten, %.0f km/h"), Carried, Round->News.Kills - KillsWas, Round->Car()->GetState().Velocity.Size2D() * .036); return Carried + Round->News.Kills - KillsWas >= 5 && Round->CarHealth() >= ChestTime; } },
+			{ TEXT("board_back"), 3.2f, [Go] { Go(0.f); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Charge() < .5f; } },
+			{ TEXT("too_early"), .3f, [this] { KillsWas = Round->Trick.Refused; Press(EKeys::F); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Refused == KillsWas + 1; } },
+			{ TEXT("gamepad"), .4f, [this] { Round->Trick.MakeReady(); Press(EKeys::Gamepad_LeftShoulder); }, [this] { return Round->Trick.IsOn(); }, false },
+			{ TEXT("flop_ground"), .4f, [this] { FCarTrick::Forced = "BellyFlop"; Round->ResetTrick(); KillsWas = Round->Trick.Refused; Press(EKeys::F); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Refused == KillsWas + 1; }, false },
+			{ TEXT("flop_air"), .75f, [this, Crowd] { Round->SkipQueue(); Round->DropSurfers(40); Crowd(); const FVector F = Round->Car()->GetActorForwardVector(); KillsWas = Round->News.Kills; Round->Car()->Toss(FVector(F.X * 1100., F.Y * 1100., 1250.)); }, [this] { return Round->Car()->GetState().GroundedWheels == 0; }, false },
+			{ TEXT("flop"), .45f, [this] { Press(EKeys::F); }, [this] { return Round->Trick.Used > 0 && !Round->Trick.IsOn(); } },
+			{ TEXT("flop_done"), 1.2f, [] {}, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d beaten by the flop"), Round->News.Kills - KillsWas); return Round->Car()->GetState().GroundedWheels > 2; } },
+			{ TEXT("own_again"), .3f, [this] { FCarTrick::Forced = NAME_None; Round->ResetTrick(); }, [this] { return FString(Round->Trick.Title()) == TEXT("Crowd surf"); }, false } };
+		return;
+	}
 	if (Name == TEXT("real"))
 	{
 		Stops = {

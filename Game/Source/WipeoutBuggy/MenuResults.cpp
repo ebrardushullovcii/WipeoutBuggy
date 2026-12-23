@@ -93,11 +93,11 @@ void SMenuScreens::Pause(FPainter& P)
 	const FGameSettings& S = FGameSettings::Get();
 	struct FLine { TArray<EAct> Acts; const TCHAR* What; };
 	const FLine Lines[] = { { { EAct::Go }, TEXT("Go. Hold it in the air to flip") }, { { EAct::Left, EAct::Right }, TEXT("Steer") }, { { EAct::Brake }, TEXT("Brake and reverse") }, { { EAct::Boost }, TEXT("Boost") },
-		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") } };
+		{ { EAct::Drift }, TEXT("Brake. With steering: drift") }, { { EAct::Trick }, Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { { EAct::Build }, TEXT("Build towers") }, { { EAct::Wave }, TEXT("Start the next wave") }, { { EAct::Reset }, TEXT("Back on track") } };
 	const float Col = (Size.X - 132) * .5f;
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Lines); ++i)
 	{
-		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 104 + (i / 2) * 76);
+		const FVector2f R = At + FVector2f(46 + (i % 2) * (Col + 40), 104 + (i / 2) * 64);
 		float X = 0;
 		for (const EAct A : Lines[i].Acts) { if (P.bPad && A == EAct::Right) continue; X += P.Key(S.Hint(A), R + FVector2f(X, 10)) + 10; }
 		X = FMath::Max(X + 8, 176.f);

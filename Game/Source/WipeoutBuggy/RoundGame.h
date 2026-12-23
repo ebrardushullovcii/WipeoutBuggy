@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CarTrick.h"
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
@@ -165,6 +166,9 @@ public:
 	void Noise2D(FName Sound, float Volume = 1.f);
 
 	// ---- for weapons and loot
+	/** The car's trick button. */
+	FCarTrick Trick;
+	void ResetTrick();
 	AArsenal* Arms() const { return Weapons; }
 	ALootField* Loot() const { return Chests; }
 	/** The world stands still while the player picks 1 of 3. */

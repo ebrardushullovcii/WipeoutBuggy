@@ -120,6 +120,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		else if (!Round->IsOver())
 		{
 			if (K == Set.KeyOf(EAct::Build, false) || K == Set.KeyOf(EAct::Build, true)) { Round->SetBuilding(true); return true; }
+			if (K == Set.KeyOf(EAct::Trick, false) || K == Set.KeyOf(EAct::Trick, true)) { Round->Trick.Press(*Round); return true; }
 			if (K == Set.KeyOf(EAct::Wave, false) || K == Set.KeyOf(EAct::Wave, true)) { if (Round->CanStartWave()) Round->StartWave(); return true; }
 			if (Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == 0 && !Round->HasSetup())
 			{

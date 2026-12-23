@@ -250,7 +250,7 @@ Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. `Chal
 
 ### Car extras
 
-Suggestions, not in the game yet. `sim/car-extras.mjs` shows exactly how they work.
+Decided. The tricks of the cars marked `Ready` are in the game, the favorite grounds and tower bonuses follow. `sim/car-extras.mjs` shows how the simulation plays them.
 
 - **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. It never changes speed or grip.
 - **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck.

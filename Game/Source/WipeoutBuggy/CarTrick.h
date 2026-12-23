@@ -1,0 +1,47 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class ARoundGame;
+struct FBuggyLanding;
+struct FSurfer;
+
+/**
+ * One trick button, and every car does something else with it. Numbers and words are in data/car_extras.csv.
+ * The driving itself never changes: a trick only decides what happens to the crowd around the car.
+ */
+class FCarTrick
+{
+public:
+	/** A new round, or another car. */
+	void Reset(FName Car);
+	/** The button. False when the trick isn't ready, or this is no place for it. */
+	bool Press(ARoundGame& Round);
+	void Advance(ARoundGame& Round, float Dt);
+	/** A surfer is where the car is. True when the trick deals with it, so nobody gets rammed. */
+	bool Meets(ARoundGame& Round, FSurfer& S);
+	void Landed(ARoundGame& Round, const FBuggyLanding& L);
+
+	bool Exists() const { return !Kind.IsNone(); }
+	bool IsOn() const { return bOn; }
+	/** Refills from 0 to 1. While the trick runs it empties. */
+	float Charge() const;
+	const TCHAR* Title() const;
+	/** Changes when somebody pressed too early, so the sign can shake. */
+	int32 Refused = 0;
+	int32 Used = 0;
+
+	/** For the F1 menu. */
+	static inline FName Forced;
+	static inline float RestScale = 1.f, LengthScale = 1.f, PowerScale = 1.f;
+	void MakeReady() { Rest = 0.f; }
+
+private:
+	void Stop(ARoundGame& Round);
+	float Share(const FSurfer& S) const;
+
+	FName Kind, Car;
+	float Every = 16.f, Seconds = 4.f, Radius = 9.f, HealthShare = .4f, BossShare = .03f;
+	float Rest = 0.f, Left = 0.f, Beat = 0.f;
+	bool bOn = false;
+};

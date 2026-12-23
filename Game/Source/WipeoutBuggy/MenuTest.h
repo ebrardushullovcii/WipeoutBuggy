@@ -18,6 +18,7 @@ class UProfile;
  * -MenuTest=save     plays, buys and changes settings   -MenuTest=load   a second start that has to find all of it   -MenuTest=damaged   the same after the file was broken
  * -MenuTest=drivers  every challenge, one after the other, and the entrances afterwards
  * -MenuTest=real     a whole round from the menu, played by the test driver, and what the end of it says. Takes minutes
+ * -MenuTest=tricks   the trick button: crowd surfing and the belly flop, with a crowd in the way
  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
  */
@@ -47,6 +48,7 @@ private:
 	int32 Rest = 0;
 	FFilmTape Tape;
 	double Film = 0, Picking = 0;
+	int32 KillsWas = 0;
 	float ChestTime = 0, Left2 = 0;
 	bool bDrive = false;
 	int32 At = -1, Failed = 0;

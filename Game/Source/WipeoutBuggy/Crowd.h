@@ -57,6 +57,8 @@ struct FSurfer
 	/** While held, whoever holds them sets the position. HotUntil: hopping over burning ground. FlatUntil: pressed flat, drawn by the weapon. */
 	double HoldUntil = 0, HotUntil = 0, FlatUntil = 0;
 	/** What they do while they can't move, and how they go down when the next hit beats them. Num means the usual. */
+	/** The last trick of the car that reached them, so each one counts once. */
+	int32 TrickUse = -1;
 	ESurferClip StopClip = ESurferClip::Hit, HoldClip = ESurferClip::Bubble, EndClip = ESurferClip::Num;
 	/** Where that hit throws them, if it has an opinion. */
 	FVector Kick = FVector::ZeroVector;
