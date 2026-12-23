@@ -56,6 +56,9 @@ struct FRacer
 	/** Where to come back after a fall. */
 	float BackS = 0.f, BackU = 0.f;
 	int32 BackCut = -1;
+	/** The shortcut it just left over the side, where, and until when that still counts as falling off. */
+	int32 OffCut = -1;
+	float OffCutS = 0.f, OffUntil = 0.f;
 	int32 HitBy = -1;
 	float HitAge = 100.f;
 	bool bFinished = false;
