@@ -55,7 +55,7 @@ public:
 		T.SetSolid("KK_Col_Leg_L", B < 3);
 	}
 
-	virtual void KnockedOut(bool bOut) override { Play("knocked_out", bOut ? 1.f : -1.4f); bFlying = false; Guide = 0.f; }
+	virtual void KnockedOut(bool bOut) override { Play("knocked_out", bOut ? 1.f : -1.4f); if (bOut) R.Noise2D("KickerOut"); bFlying = false; Guide = 0.f; }
 
 	// ---------------------------------------------------------------- the ramp
 
@@ -73,6 +73,7 @@ public:
 			const float Hits = At.X + V.X / In * FMath::Max(Left - Half, 0.f); // where it would cross the front of the ramp
 			if (FMath::Abs(Hits) < 480.f)
 			{
+				if (T.Every("coach", 8.f)) R.Noise("KickerCoach", T.GetActorLocation() + FVector(0, 0, 900));
 				// Aim at a point behind the ramp's front, so the car also straightens out.
 				const float Want = FMath::RadiansToDegrees(FMath::Atan2(Way * FMath::Max(Left - 100.f, 500.f), -At.X)), Is = FMath::RadiansToDegrees(FMath::Atan2(V.Y, V.X));
 				const float Off = FMath::FindDeltaAngleDegrees(Is, Want);
@@ -118,7 +119,8 @@ public:
 		const int32 Score = FMath::Clamp(FMath::RoundToInt(2.5f + FMath::Min(L.AirTime, 3.2f) + Flips * 2.3f), 1, 10);
 		FKicker::Score = Card = Score;
 		Play("score");
-		R.Noise(Score >= 9 ? "KickerTen" : "KickerScore", T.GetActorLocation(), 1.2f);
+		FKicker::Flips = Flips;
+		if (Score >= 10) R.Noise2D("KickerTen"); else if (Flips) R.Noise2D("KickerScore");
 		if (Score >= 10) R.Fx()->Confetti(T.GetActorLocation() + FVector(0, 0, 1700), 70);
 		if (Flips && T.Stat("TrickFireRate") > 0.f) { Hot = FMath::Min(T.Stat("TrickMost", 4.f), (float)Flips) * T.Stat("TrickFireRate"); HotUntil = Now + T.Stat("TrickSeconds", 8.f); T.Cooldown = FMath::Min(T.Cooldown, 0.15f); }
 		if (const float Damage = T.Stat("LandDamage"); Damage > 0.f && bRewarded) FireLanding(Damage);
@@ -146,6 +148,7 @@ public:
 			{
 				T.Cooldown = T.Stat("Interval", 1.3f);
 				ShotAt = S->Id; ShotTo = S->Pos;
+				R.Noise("KickerNut", T.GetActorLocation() + FVector(0, 0, 1000), 1.f, B >= 2 ? 0.8f : 1.f);
 				Play("shoot", FMath::Max(1.f, (1.f + (Now < HotUntil ? Hot : 0.f)) * T.Rate / T.Cooldown));
 			}
 		}
@@ -153,7 +156,7 @@ public:
 		TArray<FSurfer*> Ground = InRange.FilterByPredicate([](const FSurfer* S) { return !S->bDead && !S->Info->bFlies; });
 		if (T.Stat("GoldenEvery") > 0.f && Ground.Num() > 3 && T.Every("golden", T.Stat("GoldenEvery") / T.Rate))
 		{
-			if (const FSurfer* S = T.Strongest(Ground)) { Kicks[0] = { S->Id, true }; Kicks[1] = {}; Play("kick", 0.85f); }
+			if (const FSurfer* S = T.Strongest(Ground)) { Kicks[0] = { S->Id, true }; Kicks[1] = {}; Play("kick", 0.62f); R.Noise("KickerGold", T.GetActorLocation()); }
 			return;
 		}
 		Ground.RemoveAll([](const FSurfer* S) { return S->Info->bBoss; });
@@ -165,9 +168,9 @@ public:
 			{
 				const FSurfer* Two = T.Strongest(Ground);
 				Kicks[1] = { Two ? Two->Id : INDEX_NONE, false };
-				Play("one_two");
+				Play("one_two"); R.Noise("KickerOneTwo", T.GetActorLocation());
 			}
-			else Play("kick");
+			else { Play("kick"); R.Noise("KickerKick", T.GetActorLocation()); }
 		}
 	}
 
@@ -234,17 +237,17 @@ private:
 		bFlying = true; ++FKicker::Jumps; AirClock = 0.f; NextGawk = 0.f; bRewarded = T.Every("ramp", T.Stat("RampEvery", 6.f));
 		const FVector V = Car.GetState().Velocity;
 		if (A >= 1) { Car.Hop(V.Z * FKicker::Spring / 100.f); Bounce = 1.f; }
-		R.Noise(A >= 1 ? "KickerSpring" : "KickerJump", Car.GetActorLocation(), 1.2f);
+		R.Noise("KickerLaunch", Car.GetActorLocation(), 1.f, A >= 1 ? 0.92f : 1.f);
 		Car.Shake(0.25f);
 		if (A >= 3)
 		{
 			R.Fx()->Burst(Car.GetActorLocation(), 34, 1.2f, Flame, Sun, 3.f, 300.f);
-			R.Noise("FireStart", Car.GetActorLocation());
+			R.Noise("KickerHoop", Car.GetActorLocation());
 		}
 		if (A >= 4) R.Noise("KickerOoh", Car.GetActorLocation(), 1.3f);
 		// Kites that hang in the way come down.
 		C->Near(FVector2f(Car.GetActorLocation().X, Car.GetActorLocation().Y), 700.f, [&](FSurfer& S) { if (S.Info->bFlies) C->Ground(S, 4.f); });
-		if (bRewarded) SendStunts(Car, V);
+		if (bRewarded) SendStunts(Car);
 	}
 
 	void Fly(float Dt, ABuggyPawn& Car)
@@ -294,11 +297,11 @@ private:
 		const FVector At = R.Car()->GetActorLocation() - FVector(0, 0, 60);
 		Blast(At, T.Stat("LandRadius", 9.f) * 100.f * (1.f + 0.12f * FlipsNow * (T.Stat("TenPerFlip") > 0.f)), Damage * Times());
 		R.Car()->Shake(0.8f);
-		R.Noise("KickerLand", At, 1.3f);
+		R.Noise("KickerLand", At, FMath::Pow(10.f, (T.Stat("TenPerFlip") > 0.f ? FMath::Min(FlipsNow, 5) : 0) / 20.f));
 	}
 
 	/** Three buggies jump with you and come down on other crowds. */
-	void SendStunts(ABuggyPawn& Car, const FVector& V)
+	void SendStunts(ABuggyPawn& Car)
 	{
 		const int32 N = FMath::RoundToInt(T.Stat("StuntCars"));
 		TArray<FVector> Taken;
@@ -310,6 +313,7 @@ private:
 			UStaticMeshComponent*& M = StuntMesh[i];
 			if (!M) M = Copy(Buggies[i]);
 			if (!M) break;
+			if (!i) R.Noise("KickerTeam", Car.GetActorLocation());
 			M->SetVisibility(true);
 			Stunts.Add({ M, Car.GetActorLocation() + FVector(0, 0, 60), To, 0.f, 1.7f + 0.3f * i, 1 + i % 2 });
 		}
@@ -347,7 +351,6 @@ private:
 		N->From = Spot(Part); N->To = ShotTo; N->Time = 0.f; N->Id = ShotAt; N->bOn = true;
 		N->Flight = FMath::Clamp(FVector::Dist(N->From, N->To) / 5200.f, 0.18f, 0.8f);
 		N->Mesh->SetVisibility(true);
-		R.Noise(B >= 2 ? "KickerNutBig" : "KickerNut", T.GetActorLocation());
 	}
 
 	void MoveNuts(float Dt)
@@ -407,7 +410,6 @@ private:
 		Bowls.Add(MoveTemp(W));
 		R.Fx()->Ring(Hit, K.bGold ? 900.f : 420.f, K.bGold ? Sun : Milk, 0.35f);
 		R.Fx()->Burst(Hit + FVector(0, 0, 60), K.bGold ? 60 : 16, K.bGold ? 1.6f : 0.8f, K.bGold ? Sun : Milk, K.bGold ? Flame : Sun, K.bGold ? 3.f : 0.5f);
-		R.Noise(K.bGold ? "KickerGold" : "KickerKick", Hit, K.bGold ? 1.5f : 1.f);
 		if (K.bGold && R.Car()) R.Car()->Shake(FMath::Clamp(1.f - FVector::Dist(R.Car()->GetActorLocation(), Hit) / 6000.f, 0.f, 0.6f));
 	}
 
@@ -419,12 +421,11 @@ private:
 			const float Was = W.At;
 			W.At = W.From - W.Length * FMath::Min(W.Time / W.Flight, 1.f);
 			const FRoad& Road = R.Map().Roads[W.Road];
-			int32 Pins = 0;
 			for (int32 i = 0; i < C->Surfers.Num(); ++i)
 			{
 				FSurfer& S = C->Surfers[i];
 				if (S.bDead || S.Info->bFlies || S.Road != W.Road || S.Along > Was + 1.f || S.Along < W.At || FMath::Abs(S.Off - W.Off) > W.Width * 0.5f + 60.f || W.Done.Contains(S.Id) || FVector2f::Distance(S.Flat(), Road.At(S.Along)) > 900.f) continue;
-				W.Done.Add(S.Id); ++Pins;
+				W.Done.Add(S.Id);
 				const FVector2f F = -Road.Forward(S.Along), Side = FVector2f(-F.Y, F.X) * (S.Off >= W.Off ? 1.f : -1.f) * (FVector2f::DotProduct(FVector2f(-F.Y, F.X), Road.At(S.Along, 100.f) - Road.At(S.Along)) > 0.f ? 1.f : -1.f);
 				const FVector Fall(F.X * 380.f + Side.X * 340.f, F.Y * 380.f + Side.Y * 340.f, 470.f);
 				S.Kick = Fall * 1.4;
@@ -434,7 +435,6 @@ private:
 			}
 			const FVector2f P = Road.At(FMath::Max(W.At, 0.f), W.Off);
 			const FVector At(P.X, P.Y, C->Ground(P, 1500.f) + 110.f);
-			if (Pins) R.Noise("KickerPins", At);
 			for (int32 k = 0; k < (W.bGold ? 4 : 1); ++k) R.Fx()->Puff(At + FMath::VRand() * (W.bGold ? 130. : 50.), W.bGold ? 95.f : 48.f, W.bGold ? Sun : Milk, 0.5f, 0.7f, W.bGold ? 3.f : 0.2f, FVector(0, 0, 120));
 		}
 		Bowls.RemoveAll([](const FBowl& W) { return W.Time >= W.Flight; });

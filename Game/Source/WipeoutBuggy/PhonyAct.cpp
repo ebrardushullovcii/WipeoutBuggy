@@ -32,7 +32,7 @@ public:
 
 	virtual void KnockedOut(bool bOut) override
 	{
-		if (bOut) { C->StopAttracting(Lure); Lure = 0; Trip = -1.f; StopMove("Topple"); Play("KnockedOut"); }
+		if (bOut) { C->StopAttracting(Lure); Lure = 0; Trip = -1.f; StopMove("Topple"); Play("KnockedOut"); R.Noise2D("PhonyOut"); }
 		else { StopMove("KnockedOut"); Play("Revive", 1.f, 0.f); Open(); }
 	}
 
@@ -52,7 +52,8 @@ public:
 
 		// He throws their tomatoes back.
 		if (!bBusy && T.Cooldown <= 0.f && InRange.Num())
-			if (const FSurfer* S = T.First(InRange)) { T.Cooldown = T.Stat("Interval", 1.4f); ShotAt = S->Id; ShotTo = S->Pos; ThrowIn = 0.62f / Hurry(); Play("Throw", Hurry()); }
+			if (const FSurfer* S = T.First(InRange)) { T.Cooldown = T.Stat("Interval", 1.4f); ShotAt = S->Id; ShotTo = S->Pos; ThrowIn = 0.62f / Hurry(); Play("Throw", Hurry()); R.Noise("PhonyThrow", T.GetActorLocation()); }
+		if (Pull && Pull->Coming > 0) R.Noise("PhonyWave", T.GetActorLocation() + FVector(0, 0, 900));
 		if (ThrowIn > 0.f && (ThrowIn -= Dt) <= 0.f && !bBusy) Throw();
 
 		if (const float Every = T.Stat("PremiereEvery"); Every > 0.f && InRange.Num() > 5 && T.Every("premiere", Every / T.Rate)) Premiere();
@@ -139,6 +140,7 @@ private:
 		P.Poke = [this](FSurfer& S)
 		{
 			Poked = 1.6f;
+			R.Noise("PhonySweat", T.GetActorLocation());
 			R.HurtTower(T.Index, FMath::Max(1.f, S.Info->TowerDamage) * S.Hits);
 			const float Back = T.Stat("HitBack");
 			if (Back <= 0.f || T.IsKnockedOut()) return;
@@ -200,7 +202,6 @@ private:
 		X->From = Spot(A >= 6 ? "A6_Hand_R" : B >= 1 ? "S1_Glove_R" : "BP_Hand_R"); X->To = ShotTo; X->Time = X->Lies = 0.f; X->Id = ShotAt; X->bOn = true;
 		X->Flight = FMath::Clamp(FVector::Dist(X->From, X->To) / 3600.f, 0.2f, 0.9f);
 		X->Mesh->SetVisibility(true);
-		R.Noise("PhonyThrow", T.GetActorLocation());
 	}
 
 	void MoveTomatoes(float Dt)
@@ -250,7 +251,7 @@ private:
 		Topple = 0.f; Strength = Power; bHit = false;
 		Swings = FMath::Max(FMath::RoundToInt(T.Stat("Swings", 1.f)), 1);
 		StopMove("Throw"); ThrowIn = 0.f;
-		Play("Topple");
+		Play("Topple"); R.Noise("PhonyTopple", T.GetActorLocation());
 	}
 
 	void Fall(float Dt)
@@ -292,7 +293,6 @@ private:
 		R.Fx()->Burst(At, FMath::RoundToInt(34 * Big), 1.2f * Big, Dust, White, 0.1f);
 		if (Burn > 0.f) { R.Fx()->Confetti(At + FVector(0, 0, 300), 40); R.Fx()->Burst(At, 40, 1.6f, Pink, Gold, 4.f, 500.f); R.Noise("PhonyFireworks", At); }
 		if (R.Car()) R.Car()->Shake(FMath::Clamp(1.f - FVector::Dist(R.Car()->GetActorLocation(), At) / 5000.f, 0.f, 0.8f));
-		R.Noise("PhonyFall", At, 1.f + 0.2f * Big);
 	}
 
 	/** Leans the body over by the move's own curve, about the edge of his feet, or rolling on his ball. */
@@ -365,6 +365,7 @@ private:
 			const float Q = FMath::SmoothStep(0.f, 1.f, (Trip - Rises) / (Home - Rises));
 			Away = (Target - Pad) * (1.f - Q) + FVector(0, 0, FMath::Sin(Q * PI) * 2600.f);
 		}
+		if (Was < Over && Trip >= Over) R.Noise("PhonyFalling", Target);
 		if (Was < Lands && Trip >= Lands)
 		{
 			Play("BlastLand", 1.f, 0.f);

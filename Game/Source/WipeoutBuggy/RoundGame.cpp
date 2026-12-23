@@ -452,7 +452,7 @@ FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
 }
 
 void ARoundGame::TowerReady(ATowerActor& T) { ++News.FreeUpgrades; Effects->Confetti(T.GetActorLocation() + FVector(0, 0, 1500.f), 14); Noise("TowerFree", T.GetActorLocation()); }
-void ARoundGame::TowerOut(ATowerActor& T) { LinkTowers(); ++News.KnockedOut; Effects->Foam(T.GetActorLocation() + FVector(0, 0, 500.f), 1.6f); Noise("TowerOut", T.GetActorLocation()); }
+void ARoundGame::TowerOut(ATowerActor& T) { LinkTowers(); ++News.KnockedOut; Effects->Foam(T.GetActorLocation() + FVector(0, 0, 500.f), 1.6f); if (!T.Character()) Noise("TowerOut", T.GetActorLocation()); /* the others have a last word of their own */ }
 
 int32 ARoundGame::TowerBeside(int32 Road, float Along) const
 {

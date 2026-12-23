@@ -10,5 +10,5 @@ struct FKicker
 	/** How far her boots shoot out, in percent of the way to whoever she kicks. */
 	static inline float Reach = 100.f;
 	/** The last jump off a ramp. */
-	static inline int32 Jumps = 0, Score = -1;
+	static inline int32 Jumps = 0, Score = -1, Flips = 0;
 };

@@ -2,6 +2,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "GameSettings.h"
+#include "KickerAct.h"
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
 #include "Kismet/GameplayStatics.h"
@@ -31,18 +32,17 @@ namespace
 			{ "Snowmen", { { TEXT("freezer_snowball_throw") } } }, { "SnowballHit", { { TEXT("freezer_snowball_hit") } } }, { "IceAge", { { TEXT("freezer_ice_age") } } },
 			{ "FanGust", { { TEXT("fan_gust") } } }, { "FanLift", { { TEXT("fan_lift"), .4f } } }, { "FanTornado", { { TEXT("fan_tornado_start") } } }, { "FanCategory6", { { TEXT("fan_category6") } } }, { "FanBoost", { { TEXT("fan_boost") } } }, { "FanLaunch", { { TEXT("fan_launch") } } }, { "FanCircus", { { TEXT("fan_circus_start") } } },
 			{ "Lightning", { { TEXT("bolt_zap") } } }, { "LightningBig", { { TEXT("bolt_big") } } }, { "LightningCloud", { { TEXT("bolt_cloud") } } }, { "BigBang", { { TEXT("bolt_big_bang") } } }, { "Battery", { { TEXT("bolt_battery_fire") } } }, { "BoltCharge", { { TEXT("bolt_charge_car") } } },
-			// ---- Kicker. She borrows her sounds until she gets a voice of her own.
-			{ "KickerNut", { { TEXT("mortar_fire"), 1.f, 1.35f, 0.f, .8f } } }, { "KickerNutBig", { { TEXT("mortar_fire"), 1.f, .95f } } }, { "KickerNutLand", { { TEXT("mortar_land") } } },
-			{ "KickerJump", { { TEXT("fan_jump"), 1.f, .9f } } }, { "KickerSpring", { { TEXT("fan_jump"), 1.f, 1.12f } } }, { "KickerOoh", { { TEXT("race_crowd_ooh") } } },
-			{ "KickerLand", { { TEXT("meteor_land"), 1.f, 1.15f } } }, { "KickerScore", { { TEXT("tsunami_cheer") } } }, { "KickerTen", { { TEXT("race_crowd_cheer") } } }, { "KickerOuch", { { TEXT("race_crowd_ooh"), 1.f, .85f } } },
-			{ "KickerKick", { { TEXT("ball_throw"), 1.f, .8f }, { TEXT("surfer_bonk"), 1.f, .8f, .05f } } }, { "KickerPins", { { TEXT("pinball_bumper"), 1.f, .8f } } }, { "KickerGold", { { TEXT("tiny_smash"), 1.f, 1.2f } } },
-			// ---- Big Phony, with borrowed sounds too
-			{ "PhonyThrow", { { TEXT("ball_throw"), 1.f, 1.15f, 0.f, .8f } } }, { "PhonySplat", { { TEXT("bubble_pop"), 1.f, .7f } } }, { "PhonyPunch", { { TEXT("small_slap"), 1.f, .8f } } }, { "PhonyFlash", { { TEXT("bolt_jump") } } }, { "PhonyPremiere", { { TEXT("race_crowd_cheer") } } },
-			{ "PhonyRam", { { TEXT("tower_hit"), 1.f, .7f } } }, { "PhonyFall", { { TEXT("meteor_land"), 1.f, .85f } } }, { "PhonyFireworks", { { TEXT("duck_boom"), 1.f, 1.2f } } }, { "PhonyRocket", { { TEXT("fan_launch"), 1.f, .8f } } }, { "PhonyBlast", { { TEXT("whale_flop"), 1.f, .9f } } },
+			// ---- Kicker, the ramp tower
+			{ "KickerCoach", { { TEXT("ramp_coach") } } }, { "KickerNut", { { TEXT("ramp_shoot") } } }, { "KickerNutLand", { { TEXT("ramp_coconut") } } }, { "KickerLaunch", { { TEXT("ramp_launch") } } }, { "KickerHoop", { { TEXT("ramp_hoop") } } },
+			{ "KickerOoh", { { TEXT("ramp_ooh") } } }, { "KickerTeam", { { TEXT("ramp_team") } } }, { "KickerLand", { { TEXT("ramp_fire_land") } } }, { "KickerScore", { { TEXT("ramp_score") } } }, { "KickerTen", { { TEXT("ramp_perfect") } } }, { "KickerOuch", { { TEXT("ramp_cover_eyes") } } },
+			{ "KickerKick", { { TEXT("ramp_kick") } } }, { "KickerOneTwo", { { TEXT("ramp_one_two") } } }, { "KickerGold", { { TEXT("ramp_golden") } } }, { "KickerOut", { { TEXT("ramp_knocked") } } },
+			// ---- Big Phony, the decoy
+			{ "PhonyWave", { { TEXT("decoy_wave") } } }, { "PhonyThrow", { { TEXT("decoy_throw") } } }, { "PhonySplat", { { TEXT("decoy_tomato") } } }, { "PhonySweat", { { TEXT("decoy_sweat"), .5f } } }, { "PhonyPunch", { { TEXT("decoy_punch") } } }, { "PhonyFlash", { { TEXT("decoy_flash") } } }, { "PhonyPremiere", { { TEXT("decoy_premiere") } } },
+			{ "PhonyRam", { { TEXT("tower_hit"), 1.f, .7f } } }, { "PhonyTopple", { { TEXT("decoy_topple") } } }, { "PhonyFireworks", { { TEXT("decoy_fireworks") } } }, { "PhonyRocket", { { TEXT("decoy_rocket") } } }, { "PhonyFalling", { { TEXT("mortar_fall"), 1.f, .7f } } }, { "PhonyBlast", { { TEXT("decoy_rocket_land") } } }, { "PhonyOut", { { TEXT("decoy_death") } } },
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
-			{ "WaveStart", { { TEXT("wave_start") } } }, { "LastRush", { { TEXT("wave_last_rush") } } }, { "RoadOpen", { { TEXT("road_open") } } }, { "WaveClear", { { TEXT("wave_clear") } } },
+			{ "RoundStart", { { TEXT("round_start") } } }, { "WaveStart", { { TEXT("wave_start") } } }, { "LastRush", { { TEXT("wave_last_rush") } } }, { "RoadOpen", { { TEXT("road_open") } } }, { "WaveClear", { { TEXT("wave_clear") } } },
 			{ "DuckHop", { { TEXT("ui_hop") } } }, { "Click", { { TEXT("ui_click") } } }, { "BuildOpen", { { TEXT("ui_pause") } } }, { "BuildClose", { { TEXT("ui_resume") } } },
 			{ "TowerRepair", { { TEXT("tower_repair_done") } } }, { "TowerRepairPaid", { { TEXT("tower_repair_paid") } } }, { "TowerPark", { { TEXT("tower_repair_park") } } }, { "Denied", { { TEXT("ui_denied") } } }, { "TowerFree", { { TEXT("xp_large"), 1.f, 1.12f } } }, { "TowerOut", { { TEXT("tower_knocked") } } }, { "Trick", { { TEXT("xp_large") } } },
 			// ---- the car's weapons
@@ -122,6 +122,8 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
+	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "PhonyPremiere", 5.f }, { "PhonyOut", 5.f } }; // the music steps back this long
+	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
 }
 
 void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch, float Delay, float From)
@@ -157,6 +159,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		XpAt = Now; Pick = XpStep;
 	}
 	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
+	else if (Name == "ramp_score") Pick = FMath::Clamp(FKicker::Flips - 1, 0, S->Files.Num() - 1); // one flip, two, three, more
 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
 	S->Last = Pick; S->Started = Now;
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
