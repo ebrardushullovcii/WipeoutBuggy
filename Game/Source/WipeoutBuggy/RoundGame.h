@@ -72,7 +72,7 @@ struct FRoundNews
 	TMap<FString, float> TankBy, CarBy;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 	// For the drivers' challenges, see Challenges.h
-	int32 DropsTaken = 0, KnightsRammed = 0, Landings = 0;
+	int32 DropsTaken = 0, KnightsBeaten = 0, Landings = 0;
 	float LastAir = 0;
 	bool bOnBoss = false;
 	/** Sir Floats took a hit without noticing. */

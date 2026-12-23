@@ -1,11 +1,11 @@
-Name,DisplayName,Stat,Op,Value,What,ChallengeCount,Challenge
-NanaNitro,Nana Nitro,BoostSeconds,Multiply,1.15,Boost lasts 15% longer,0,Here from the start
-BigTuna,Big Tuna,Area,Add,0.1,Weapons cover 10% more ground,1,Catch a big one: land on a boss
-DJCoconut,DJ Coconut,FireRate,Add,0.08,Weapons fire 8% faster,6,Keep the beat: 6 jumps in a row with less than 4 seconds between them
-CaptainCrumbs,Captain Crumbs,PickupRadius,Multiply,1.3,Picks up XP from 30% farther away,500,Hungry seagull: pick up 500 XP drops in one round
-Pinchy,Pinchy,CritChance,Add,0.06,6% chance to hit for 2.5 times the damage,600,Go sideways like a crab: drift for 10 minutes in total
-ProfessorPuddle,Professor Puddle,Duration,Add,0.12,Trails and tornadoes and pets last 12% longer,10,Drive into the sea 10 times. For science
-TinaTorque,Tina Torque,DamageTaken,Add,-0.1,The car takes 10% less damage,1,Win a map with at most one visit to the garage
-LuckyLou,Lucky Lou,Luck,Add,0.12,Rare loot is a bit more common,8,Get properly lost: visit 8 hidden places in one round
-SirFloats,Sir Floats,IgnoreFirstHit,Set,1,Ignores the first hit of every wave,50,A duel of honor: knock 50 knights off their geese with your car
-Kevin,Kevin the intern,Random,Set,1,Gets one of the other nine bonuses at random every round,1,From wave 3 on do nothing for a whole wave and survive it
+Name,DisplayName,Stat,Op,Value,What,ChallengeCount,Challenge,ChallengeMap
+NanaNitro,Nana Nitro,BoostSeconds,Multiply,1.15,Boost lasts 15% longer,0,Here from the start,Coast
+BigTuna,Big Tuna,Area,Add,0.1,Weapons cover 10% more ground,1,Catch a big one: land on a boss,Dam
+DJCoconut,DJ Coconut,FireRate,Add,0.08,Weapons fire 8% faster,6,Keep the beat: 6 jumps in a row with less than 4 seconds between them,Redwater
+CaptainCrumbs,Captain Crumbs,PickupRadius,Multiply,1.3,Picks up XP from 30% farther away,500,Hungry seagull: pick up 500 XP drops in one round,Dam
+Pinchy,Pinchy,CritChance,Add,0.06,6% chance to hit for 2.5 times the damage,600,Go sideways like a crab: drift for 10 minutes in total,Coast
+ProfessorPuddle,Professor Puddle,Duration,Add,0.12,Trails and tornadoes and pets last 12% longer,10,Drive into the sea 10 times. For science,Coast
+TinaTorque,Tina Torque,DamageTaken,Add,-0.1,The car takes 10% less damage,1,Win a map with at most one visit to the garage,Dam
+LuckyLou,Lucky Lou,Luck,Add,0.12,Rare loot is a bit more common,8,Get properly lost: visit 8 hidden places in one round,Redwater
+SirFloats,Sir Floats,IgnoreFirstHit,Set,1,Ignores the first hit of every wave,50,A duel of honor: knock 50 knights off their geese with your car,Redwater
+Kevin,Kevin the intern,Random,Set,1,Gets one of the other nine bonuses at random every round,1,From wave 3 on do nothing for a whole wave and survive it,Coast

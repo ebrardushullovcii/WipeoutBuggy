@@ -241,7 +241,7 @@ Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)
 
 ### Drivers
 
-Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. `Challenge` says how you unlock them and `ChallengeCount` how many it takes. Pinchy's is in seconds. Totals over all rounds: Professor Puddle, Pinchy and Sir Floats. Everybody else has to do it in one round.
+Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. `Challenge` says how you unlock them and `ChallengeCount` how many it takes. Pinchy's is in seconds. Totals over all rounds: Professor Puddle, Pinchy and Sir Floats. Everybody else has to do it in one round. `ChallengeMap` is the map that brings the challenge: it counts, on any map, once that one is open.
 
 - **Sir Floats** ignores the first hit of every wave.
 - **Kevin** gets the bonus of a random other driver every round.

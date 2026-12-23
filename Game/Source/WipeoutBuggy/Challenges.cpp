@@ -28,6 +28,8 @@ const TArray<FName>& FChallenges::Everyone()
 
 float FChallenges::Need(FName Driver) { return FMath::Max(FGameData::Get().Table("drivers").Get(Driver).Num("ChallengeCount"), 1.f); }
 FString FChallenges::Text(FName Driver) { return FGameData::Get().Table("drivers").Get(Driver).Text("Challenge"); }
+bool FChallenges::IsKnown(FName Driver, const UProfile& Me) { return Me.Owns("Map", FGameData::Get().Table("drivers").Get(Driver).Name("ChallengeMap")); }
+FString FChallenges::MapOf(FName Driver) { return FGameData::Get().Table("maps").Get(FGameData::Get().Table("drivers").Get(Driver).Name("ChallengeMap")).Text("DisplayName"); }
 FString FChallenges::Icon(FName Driver, bool bSmall, bool bWorried) { const FFile& F = FileOf(Driver); return FString(TEXT("driver-")) + F.Slug + (bSmall && F.bCloseUp ? TEXT("-small") : TEXT("")) + (bWorried ? TEXT("-worried") : TEXT("")); }
 FString FChallenges::Photo(FName Driver) { return Driver == "NanaNitro" ? FString(TEXT("nana")) : FString(TEXT("photo-")) + FileOf(Driver).Slug; }
 
@@ -48,7 +50,7 @@ void FChallenges::Say(FName Driver, const FString& What, bool bNew)
 
 void FChallenges::Count(UProfile& Me, FName Driver, float To, const FString& What)
 {
-	if (Me.Owns(KDriver, Driver)) return;
+	if (Me.Owns(KDriver, Driver) || !IsKnown(Driver, Me)) return;
 	if (To > Me.Challenge(Driver)) { Me.SetChallenge(Driver, To); Unsaved = FMath::Max(Unsaved, .001f); }
 	if (To + .001f >= Need(Driver))
 	{
@@ -117,10 +119,10 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 		Drops = N.DropsTaken;
 		Count(Me, "CaptainCrumbs", Drops, bSay ? FString::Printf(TEXT("%d of %d snacks"), Drops / 100 * 100, FMath::RoundToInt(Need("CaptainCrumbs"))) : FString());
 	}
-	if (N.KnightsRammed != Knights)
+	if (N.KnightsBeaten != Knights)
 	{
-		const float To = Me.Challenge("SirFloats") + N.KnightsRammed - Knights;
-		Knights = N.KnightsRammed;
+		const float To = Me.Challenge("SirFloats") + N.KnightsBeaten - Knights;
+		Knights = N.KnightsBeaten;
 		const int32 All = FMath::RoundToInt(To);
 		Count(Me, "SirFloats", To, All == 1 || All % 5 == 0 ? FString::Printf(TEXT("%d of %d knights off their geese"), All, FMath::RoundToInt(Need("SirFloats"))) : FString());
 	}

@@ -63,9 +63,11 @@ void AMenuTest::Fill()
 		const auto Go = [this](float Throttle, float Steer, bool bSlide) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; Car->AutoInput.Steer = Steer; Car->AutoInput.bDrift = bSlide; };
 		Stops = {
 			{ TEXT("ride_locked"), 1.2f, [this] { Menu->Open(EMenu::Ride); Point("Driver2"); }, [this] { return !Me().CanUse("Driver", "BigTuna") && Menu->ShownDriver == 2; } },
-			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); } },
-			{ TEXT("note"), .8f, [this] { Round->News.KnightsRammed = 5; }, [this] { return FMath::IsNearlyEqual(Me().Challenge("SirFloats"), 5.f) && Menu->Goals.Notes.Num() == 1; } },
-			{ TEXT("knights"), 1.f, [this] { Round->News.KnightsRammed = 50; }, Mine("SirFloats") },
+			// The dam brings Big Tuna, and nobody hears of him before.
+			{ TEXT("not_yet"), 1.2f, [this] { Menu->StartRound(); Then([this] { Round->News.bOnBoss = true; }); }, [this] { return !Me().Owns("Driver", "BigTuna") && !FChallenges::IsKnown("BigTuna", Me()); }, false },
+			{ TEXT("start"), 1.5f, [this] { Me().Unlock("Map", "Redwater"); Me().Unlock("Map", "Dam"); Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); } },
+			{ TEXT("note"), .8f, [this] { Round->News.KnightsBeaten = 5; }, [this] { return FMath::IsNearlyEqual(Me().Challenge("SirFloats"), 5.f) && Menu->Goals.Notes.Num() == 1; } },
+			{ TEXT("knights"), 1.f, [this] { Round->News.KnightsBeaten = 50; }, Mine("SirFloats") },
 			{ TEXT("snacks"), .6f, [this] { Round->News.DropsTaken = 499; }, [this] { return !Me().Owns("Driver", "CaptainCrumbs"); }, false },
 			{ TEXT("snack_500"), .6f, [this] { Round->News.DropsTaken = 500; }, Mine("CaptainCrumbs"), false },
 			{ TEXT("boss"), .6f, [this] { Round->News.bOnBoss = true; }, Mine("BigTuna"), false },
