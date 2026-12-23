@@ -34,7 +34,17 @@ namespace
 	const FCarFace Cars[] = {
 		{ "Buggy", TEXT("Buggy"), TEXT("buggy"), TEXT("Good at everything"), TEXT("Personal wave") }, { "Motorcycle", TEXT("Motorcycle"), TEXT("car-motorcycle"), TEXT("Very fast, very fragile"), TEXT("Fire trail") },
 		{ "MonsterTruck", TEXT("Monster truck"), TEXT("car-monster-truck"), TEXT("Slow and tough"), TEXT("Meteor landing") }, { "TowTruck", TEXT("Tow truck"), TEXT("car-tow-truck"), TEXT("Heavy, drags crowds"), TEXT("Harpoon chain") },
-		{ "IceCreamTruck", TEXT("Ice cream truck"), TEXT("car-ice-cream-truck"), TEXT("Its music attracts surfers"), TEXT("Loud speakers") } };
+		{ "IceCreamTruck", TEXT("Ice cream truck"), TEXT("car-ice-cream-truck"), TEXT("Its music attracts surfers"), TEXT("Loud speakers") },
+		{ "Lawnmower", TEXT("Lawnmower"), TEXT("car-lawnmower"), TEXT("Small, slow and hungry"), TEXT("Saw wheels") }, { "BumperCar", TEXT("Bumper car"), TEXT("car-bumper-car"), TEXT("Bounces off everything"), TEXT("Lightning link") },
+		{ "SwanBoat", TEXT("Swan pedal boat"), TEXT("car-swan-boat"), TEXT("Slides a lot, loves water"), TEXT("Rubber duck army") }, { "Dragster", TEXT("Dragster"), TEXT("car-dragster"), TEXT("Fastest of all, hates corners"), TEXT("Ghost cars") },
+		{ "StretchLimo", TEXT("Stretch limo"), TEXT("car-stretch-limo"), TEXT("Long, tough, sweeps in drifts"), TEXT("Disco ball") } };
+	/** The first five are always there, also while they are still coming soon. The others show up once they are in the game. */
+	TArray<int32> CarTiles()
+	{
+		TArray<int32> Out;
+		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Cars); ++i) if (i < 5 || UProfile::InGame("Car", Cars[i].Name)) Out.Add(i);
+		return Out;
+	}
 
 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
 	struct FCarView { FName Name; const TCHAR* Side; const TCHAR* Photo; FVector2f Dot[4], Bend[4]; };
@@ -358,7 +368,8 @@ void SMenuScreens::HowHard(FPainter& P)
 void SMenuScreens::Ride(FPainter& P)
 {
 	for (int32 i = 0; i < 10; ++i) if (On(SpotId(TEXT("Driver"), i))) { ShownDriver = i; bCarInfo = false; }
-	for (int32 i = 0; i < 5; ++i) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
+	const TArray<int32> Tiles = CarTiles();
+	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
 	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
 	const TCHAR* CarPhoto = bCarInfo && UProfile::InGame("Car", Cars[ShownCar].Name) ? ViewOf(Cars[ShownCar].Name).Photo : nullptr;
 	Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
@@ -382,19 +393,22 @@ void SMenuScreens::Ride(FPainter& P)
 		Add(Id, C, Size, [this, i, bUse, bMine] { if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Driver = Drivers[i].Name; Sound(TEXT("pick_driver"), 10, i + 1); }, true);
 	}
 	const FVector2f B(1216 + (W - 1920), H - 292);
-	P.Plate(EPlate::Navy, B, { 674, 146 });
-	for (int32 i = 0; i < 5; ++i)
+	// Five in a row, and a second row grows upwards.
+	const int32 Rows = (Tiles.Num() + 4) / 5;
+	P.Plate(EPlate::Navy, B - FVector2f(0, (Rows - 1) * 128), { 674, 146.f + (Rows - 1) * 128 });
+	for (int32 Tile = 0; Tile < Tiles.Num(); ++Tile)
 	{
+		const int32 i = Tiles[Tile];
 		const FCarFace& K = Cars[i];
 		const FName Id = SpotId(TEXT("Car"), i);
-		const FVector2f C = B + FVector2f(20 + i * 128, 18), Size(116, 110);
+		const FVector2f C = B + FVector2f(20 + Tile % 5 * 128, 18 - (Rows - 1 - Tile / 5) * 128), Size(116, 110);
 		const bool bMine = Pick.Car == K.Name, bUse = Me().CanUse("Car", K.Name), bSale = !bUse && UProfile::InGame("Car", K.Name);
 		if (On(Id)) P.FocusRing(C, Size, 14, Cream);
 		P.Outlined(C, Size, bMine ? Mustard : NavyLight, 14, 3);
 		if (i == 0) P.Image(K.Icon, C + FVector2f(6, 10), { 104, 89 }); else P.Image(K.Icon, C + FVector2f(11, 8), { 94, 94 }, bUse || bSale ? FLinearColor::White : Shadow);
 		if (bSale) { const FString Cost = Number(UProfile::PriceOf(K.Name)); const float CW = Measure(Cost, Font(EFont::Black, 22)).X + 44; P.Outlined(C + FVector2f(58 - CW * .5f, 84), { CW, 32 }, Me().Points() >= UProfile::PriceOf(K.Name) ? Mustard : Hex(0x46586A), 10, 3, Ink); Bolt(P, C + FVector2f(58 - CW * .5f + 8, 88), 24); P.Text(Cost, C + FVector2f(58 - CW * .5f + 35, 85), EFont::Black, 22, Me().Points() >= UProfile::PriceOf(K.Name) ? Ink : Cream); }
 		else if (!bUse) Lock(P, C + FVector2f(100, 94), 42);
-		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 5, i + 1); }, true);
+		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 5, i % 5 + 1); }, true);
 	}
 	Button(P, "Go", EPlate::Mustard, { B.X, H - 126 }, { 674, 96 }, TEXT("Next"), 42, [this] { Next(); }, &KeyNext);
 
@@ -508,7 +522,7 @@ void SMenuScreens::BuyCar(int32 Which)
 		if (!Me().BuyCar(Cars[Which].Name)) { Shake("Info"); return; }
 		Pick.Car = Cars[Which].Name; ShownCar = Which; bCarInfo = true;
 		Me().Choose(Pick);
-		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 5, Which + 1);
+		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 5, Which % 5 + 1);
 		for (const float X : { .25f, .5f, .75f }) Confetti({ W * X, H * .35f }, 40);
 	};
 	Ask(MoveTemp(Q));

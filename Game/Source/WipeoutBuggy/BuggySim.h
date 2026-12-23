@@ -99,6 +99,8 @@ public:
 	float Guide = 0.f;
 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
+	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */
+	float Pace = 1.f;
 
 private:
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
