@@ -31,6 +31,11 @@ If the patch doesn't fit anymore, these are the places, with the line numbers of
 | `SoundBoard.cpp` | After line 38, the Kicker block | The sounds of all twelve |
 | `SoundBoard.cpp` | Line 122, `Quiet` | The music steps back when two towers merge |
 
+### Together with the other new code
+
+- **The new towers** (Gurgle, Glare, Whistler, Max Volume) also add lines to `FTowerAct::For()` and the list of sounds. Keep both. `MakeMerged` belongs at the end.
+- **Selling and moving towers in endless mode:** after a merge, call `AEndless::Of(this)->AddWorth(Tower, Xp)`, as its guide says. Selling or moving one half splits the merged tower, so either sell all of it or leave merged towers out.
+
 ## How it works
 
 - **The two towers stay in the round.** They keep shooting, earning XP and upgrading, because a merged tower keeps everything both towers had. They're only hidden, and stand where the model has them.
