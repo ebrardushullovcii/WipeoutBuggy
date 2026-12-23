@@ -1,6 +1,6 @@
 """Rebuilds everything under /Game/Art and /Game/Maps from ArtCache. Run by Import-Art.ps1 inside the Unreal editor.
 
-Stages (environment variable WB_STAGES, comma separated): materials, thin, plants, car, driver, meshes, crowd, round, screens, sounds, map
+Stages (environment variable WB_STAGES, comma separated): materials, thin, plants, car, cars, driver, drivers, meshes, crowd, round, screens, sounds, map
 Imported assets are never edited by hand: change this script or map_settings.json and run it again.
 """
 import hashlib, json, math, os, re, shutil, traceback
@@ -438,6 +438,22 @@ def make_person(folder, file, dest, clip):
     if not mesh.get_editor_property('skeleton'): raise RuntimeError(f'the {folder} has no skeleton')
 
 
+def make_drivers():
+    for who in sorted(os.listdir(os.path.join(CACHE, 'drivers'))):
+        dest = '/Game/Art/Drivers/' + who
+        import_files([os.path.join(CACHE, 'drivers', who, 'Driver.glb')], dest)
+        found = {}
+        for p in EAL.list_assets(dest, recursive=True):
+            found.setdefault(str(EAL.find_asset_data(p).asset_class_path.asset_name), []).append(p.split('.')[0])
+        wanted = [(found['SkeletalMesh'][0], 'Driver')]
+        for name in ('Drive', 'Ride'): wanted += [(p, name) for p in found['AnimSequence'] if p.endswith(name)][:1]
+        if not any(n == 'Drive' for _, n in wanted): raise RuntimeError(f'{who} has no Drive: ' + str(found['AnimSequence']))
+        for p, name in wanted:
+            if p != f'{dest}/{name}': EAL.rename_asset(p, f'{dest}/{name}')
+        if not EAL.load_asset(f'{dest}/Driver').get_editor_property('skeleton'): raise RuntimeError(who + ' has no skeleton')
+        say('driver', who, {k: len(v) for k, v in found.items()})
+
+
 MESH_RECIPE = 5  # raise this when the import settings below change
 
 
@@ -573,6 +589,9 @@ def make_map():
         elif role == 'knock':
             a = place(mesh, t, p['mesh'], 'PhysicsActor', move=True); c = a.static_mesh_component
             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 35, True)
+        elif role == 'solid' and p['mesh'].endswith('_Solid'):
+            # The simple shape that stops the car inside a detailed piece, like 'Boat House Solid'. Never drawn, like the palm trunks below.
+            c = place(mesh, t, p['mesh'], 'BlockAll', shadow=False); c.static_mesh_component.set_visibility(False); c.set_actor_hidden_in_game(True)
         elif role == 'solid' and re.search(SETTINGS['camera_sees_through'], p['mesh']):
             # One by one, so a single house can turn see-through while it's between the camera and the car.
             place(mesh, t, p['mesh'], 'BlockAll').static_mesh_component.set_editor_property('component_tags', ['Fades'])
@@ -649,7 +668,7 @@ def make_map():
 
 
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_round.py'), encoding='utf8').read(), 'build_round.py', 'exec'))
-for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted(['M_Thin'])), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('meshes', make_meshes), *ROUND_STAGES, ('map', make_map)):
+for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted(['M_Thin'])), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('drivers', make_drivers), ('meshes', make_meshes), *ROUND_STAGES, ('map', make_map)):
     if stage not in STAGES: continue
     try:
         fn()

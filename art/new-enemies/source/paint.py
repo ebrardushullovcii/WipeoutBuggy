@@ -32,6 +32,7 @@ def star(x,y,r,c,n=5,q=.45):poly([(x+(r if i%2==0 else r*q)*sin(i*pi/n),y-(r if 
 for MAP in('Coast','Desert'):
  rnd=np.random.default_rng(5);atlas=Image.new('RGB',(2048,2048),'#1c3a58');orm=Image.new('RGB',(2048,2048),(255,110,0))
  for n,(a,b,r,m,ds) in SW.items():
+  if n=='mitt':continue   # added later, see below
   if MAP=='Desert' and ds:a,b=ds
   canvas(n,a,b)
   if n not in('ringa','ringb','glass','cap'):
@@ -57,5 +58,6 @@ for MAP in('Coast','Desert'):
  canvas('one','ff8a5c');txt(64,64,112,'1','fff4d8',f='Arial Black',o=4,oc='b8341a');stamp('one',.75,0,2)
  canvas('dizzy','fffdf4');q=[(64+60*(i/90)*cos(2.6*tau*i/90),64+60*(i/90)*sin(2.6*tau*i/90)) for i in range(91)];line(q,'0b1b30',9);stamp('dizzy',.2,0,1)
  canvas('medal','f59a06','ffd63c');ell(64,64,58,58,'ffcf38');star(64,64,44,'c41a1a');stamp('medal',.3,.3,2)
+ keep=random.getstate(),rnd;random.seed(8);rnd=np.random.default_rng(8);canvas('mitt',*SW['mitt'][:2]);[line([(x,0),(x-128,128)],'b01418',2) for x in range(16,256,24)];[line([(x-128,0),(x,128)],'b01418',2) for x in range(16,256,24)];stamp('mitt',.7,0,4);random.setstate(keep[0]);rnd=keep[1]   # its own dice, so nothing else changes
  atlas.save('maps/NewEnemies_%s.png'%MAP)
  if MAP=='Coast':orm.save('maps/NewEnemies_ORM.png')

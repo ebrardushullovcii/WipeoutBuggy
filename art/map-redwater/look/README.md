@@ -2,7 +2,7 @@
 
 ![Over the pool roofs towards the harbour](../renders/look-roofs.png)
 
-A desert town that has everything a harbour needs, except water. This folder holds one finished corner, east of the mining town, and the kit to fill the rest. Open **../redwater-look.blend** in Blender 5.3.1.
+A desert town that has everything a harbour needs, except water. Everything in this folder dresses the layout in **../map-redwater.blend**. The finished map is **../redwater-look.blend**. Open it in Blender 5.3.1.
 
 [The harbour](../renders/look-harbour.png) · [The Drip](../renders/look-drip.png) · [Main street](../renders/look-street.png) · [Dunes](../renders/look-dunes.png) · [Racetrack and mesa](../renders/look-rock.png) · [On the pier](../renders/look-pier.png) · [The kit laid out](../renders/look-kit.png)
 
@@ -14,6 +14,16 @@ Everybody here is ready for the sea. It just hasn't come yet.
 - **The houses** have waves painted round their feet, portholes in lifebuoys and very clean rain pipes. The flat roofs are swimming pools, as far as paint can take you: DEPTH 0.0 m.
 - **The launch humps** are breaking waves. Their shape is the layout's, so they drive the same.
 - **The pier** starts at the end of main street and lifts at its tip, so it's a jump into the dunes. The fishing boat Hope has been waiting for the tide for a while.
+
+## The rest of the map
+
+[The tank](../renders/look-plaza.jpg) · [Water Mine](../renders/look-mine.jpg) · [Swimming lane](../renders/look-roof.jpg) · [Regatta](../renders/look-regatta.jpg) · [Harbour Lock](../renders/look-lock.jpg) · [Express Ferry](../renders/look-ferry.jpg) · [Whale](../renders/look-whale.jpg) · [Sandcastle](../renders/look-castle.jpg)
+
+- **Everywhere:** the round kickers are bath plugs (DO NOT PULL), the mine's roof is a swimming lane, tower squares are wooden berths, and buoys mark the racetrack as a shipping lane. Plants grow in about 100 groups, each region with its own favourites.
+- **To steer by:** a whale skeleton in the east with ribs you drive through, a rubber duck three storeys high in the north, a sandcastle in the west, beach huts in the south.
+- **[pieces](../pieces)** has the six big ones: Sand Ferry (four times, where the surfers arrive), Express Ferry with its landing pad, Harbour Lock, Water Mine (both ends), submarine Optimist and the Regatta. `build.py` puts every piece in its place as soon as its .blend is there. Without it, the layout's plain shape stays.
+- **To knock over:** everything whose name starts with `Drum`: buckets, buoys and beach huts. The game gives those physics.
+- **places.py** lists the other corners, **more.py** builds their pieces. Arches, mine roof and kickers keep the layout's driving surface to within 1.5 cm.
 
 ## What survives a moved road
 
@@ -50,23 +60,22 @@ A low, golden sun from the south-south-west, a teal sky that turns peach at the 
 
 Measured with the coast's test car on the shapes the game collides with, 76 km/h, metres driven between two stops:
 
-| | Bare layout | With the finished corner |
+| | Bare layout | Finished map |
 | --- | ---: | ---: |
-| In and around the corner | 3688 m | 990 m |
-| The whole map | 2343 m | 1940 m |
+| The whole map | 3009 m | 1434 m |
 
-The finished coast has about 900 m. All main ways still work with a new car at 60 km/h, and it still reaches 11 of the 12 pickups. None of this has been driven in the game yet.
+The finished coast has about 900 m. All main ways still work with a new car at 60 km/h, and it still reaches 11 of the 12 pickups. The Sand Ferry is what stops a car most often.
 
-Solid are the houses, humps, bridges, big rocks, The Drip, the pier's deck, Hope and the trunks of the Joshua trees. Everything else is only to look at, and every object in 03, 04, 06 and 07 says so in its property `solid`. If the rest of the map gets dressed, run `solids.py` and `drive.py` again: a few pretty rocks cost more free driving than you'd think.
+Solid are the houses, humps, bridges, big rocks, The Drip, the pier's deck, Hope, the duck, the sandcastle, the big pieces and the trunks of the three Joshua trees. Everything else is only to look at, and every object in 03, 04, 06 and 07 says so in its property `solid`. After every change, run `solids.py` and `source/roll.py` again: a few pretty rocks cost more free driving than you'd think.
 
 ## Budget
 
 | | Triangles | Without the ground | Pieces | Materials |
 | --- | ---: | ---: | ---: | ---: |
 | Coast, all of it | 4,139,200 | 3,047,120 | 4755 | 12 |
-| Redwater with one finished corner | 1,246,359 | 457,879 | 425 | 9 |
+| Redwater, all of it | 2,583,763 | 1,795,283 | 1,159 | 9 |
 
-Everything counted at full detail, without the tank. So the rest of the map can take about 2.6 million more triangles before it costs as much as the coast. The frame rate itself has not been measured. `count.py` makes these numbers.
+Everything counted at full detail, without the finished tank. The frame rate itself has not been measured. `count.py` makes these numbers.
 
 ## Build it again
 

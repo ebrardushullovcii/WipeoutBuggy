@@ -36,7 +36,7 @@ class Batch:
    for j in (-1,1):
     for k in (-1,1):
      for n,(x,y,z) in enumerate([(a,b-e,c-e),(a-e,b,c-e),(a-e,b-e,c)]):idx[i,j,k,n]=len(pts);pts.append((p[0]+i*x,p[1]+j*y,p[2]+k*z))
-  F=[];C=[];base=rgb(col);hi=np.clip(base*edge+.02,0,1);q=(-1,1)
+  F=[];C=[];base=col if callable(col) else rgb(col);hi=col if callable(col) else np.clip(base*edge+.02,0,1);q=(-1,1)
   for i in q:
    F+=[[idx[i,-1,-1,0],idx[i,1,-1,0],idx[i,1,1,0],idx[i,-1,1,0]],[idx[-1,i,-1,1],idx[1,i,-1,1],idx[1,i,1,1],idx[-1,i,1,1]],[idx[-1,-1,i,2],idx[1,-1,i,2],idx[1,1,i,2],idx[-1,1,i,2]]];C+=[base]*3
    for j in q:

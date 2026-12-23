@@ -123,7 +123,7 @@ Zero is the moment he is beaten. His clip is `Wipeout`.
 | 35 | Cracks run along the wall in front of you, and the first jets of water shoot out | Deep cracking, faster and faster |
 | 38.6 | Up the dam and off the top. **The dam bursts behind you.** It's only to look at, nothing touches the car | The music holds its breath |
 | 39.6 | At the highest point, 49 m up, the picture freezes into a postcard: the car, the board, the sun, the lake | A camera click, then the last chord |
-| 41.8 | The results appear on the postcard | `Win` |
+| 41.8 | The results appear on the back of the [postcard](postcards) | `Win` |
 
 **The ride**
 
@@ -153,7 +153,7 @@ Zero is the moment he is beaten. His clip is `Wipeout`.
 | 4 | The king stands on its crest with his arms up. All surfers cheer and run towards it | Fanfare, badly played |
 | 5.5 | It rolls over the lake, the roads and you. The picture fills with foam | |
 | 7.5 | From behind the dam: the wave comes over the top, the king in front | `Lose` |
-| 9 | A postcard: the king on his wave, his thumb over half the lens. "Wish you were here. K." Then the results | Camera click |
+| 9 | A postcard: the king on his wave, his thumb over half the lens. "Wish you were here. K." Then the results. Both cards are in [`postcards`](postcards) | Camera click |
 
 **The tank bursts before wave 15:** the normal ending. But his wave at the horizon jumps up to its next height, and you hear a far cheer. So you always see what the tank was good for.
 
@@ -177,7 +177,6 @@ Decided for every map, not only this one. Nothing of it has been tried in the ga
 | **Sounds** | Dam horn, the king's sip and burp, falling lake (14 s), far wave rumble in five steps, two-note crown theme, plug pop, wave break, whirlpool, badly played fanfare, camera click. The king's own sounds don't exist yet either |
 | **Music** | The ride, 34 seconds, ending on a chord at the postcard |
 | **Models** | Rings and surfers for the last ride, cracks and water jets for the bursting dam. A foam front for the breaking wave, a whirlpool for the Plughole. His golden board and his plug come with the king |
-| **Pictures** | Two postcards |
 
 **For the F1 menu:** lake level, a button for each stage, height of the king's wave, his health in thirds, "beat the king" and "lose the tank", and the speed of the last ride. Also one button for each old boss, "flood now" and the flood's height, things to collect on or off, and "burst the dam". On the driving page: surfing on or off, the speeds where it starts and ends, and how slippery it is.
 

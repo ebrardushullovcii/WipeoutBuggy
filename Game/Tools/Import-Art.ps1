@@ -5,12 +5,13 @@
   .\Import-Art.ps1                 # everything
   .\Import-Art.ps1 -Only map       # just the map: export, meshes and level
   .\Import-Art.ps1 -Only round     # surfers, towers, tank, items, screens and sounds
+  .\Import-Art.ps1 -Only drivers   # everybody who can sit in the buggy besides Nana
   .\Import-Art.ps1 -Only cars      # every car besides the buggy
   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
 #>
 param(
-  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'round', 'screens', 'look')][string]$Only = 'all',
+  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'look')][string]$Only = 'all',
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
   [string]$Engine = $env:UE_ROOT
@@ -46,6 +47,16 @@ if ($Only -in 'all', 'cars') {
   foreach ($car in $cars.Keys) {
     Write-Host "Exporting $car from Blender..."
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $cars[$car]), '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_cars.py'), '--', $car, $cache) "export-$car")
+  }
+}
+if ($Only -in 'all', 'drivers') {
+  # Everybody but Nana. They all sit in the buggy the way she does.
+  $crew = [ordered]@{ CaptainCrumbs = 'captain-crumbs'; BigTuna = 'big-tuna'; DJCoconut = 'dj-coconut'; Pinchy = 'pinchy'; ProfessorPuddle = 'professor-puddle'; TinaTorque = 'tina-torque'; LuckyLou = 'lucky-lou'; SirFloats = 'sir-floats'; Kevin = 'kevin-the-intern' }
+  $out = Join-Path $cache 'drivers'
+  if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+  Write-Host 'Exporting nine drivers from Blender...'
+  foreach ($who in $crew.Keys) {
+    Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art "drivers\$($crew[$who])\$($crew[$who]).blend"), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_art.py'), '--', "driver:$who", $cache) "export-$who")
   }
 }
 if ($Only -in 'all', 'round') {
@@ -84,10 +95,10 @@ if ($Only -in 'all', 'round') {
   $glbs = Join-Path $cache 'weapons\glb'
   if (Test-Path "$glbs\*.glb") { python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glbs; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' } }
 }
-if ($Only -notin 'look', 'screens' -and -not (Test-Path "$cache\noise.png")) {
+if ($Only -notin 'look', 'screens', 'drivers' -and -not (Test-Path "$cache\noise.png")) {
   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
 }
-if ($Only -ne 'screens') {
+if ($Only -notin 'screens', 'drivers') {
   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_water.py'), '--', $cache) 'water'
   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_birds.py'), '--', $cache) 'birds'
 }
@@ -98,11 +109,11 @@ if ($Only -in 'all', 'map', 'plants') {
 }
 $jobs | ForEach-Object { Wait-Tool $_ }
 
-$stages = @{ all = 'materials,plants,car,cars,driver,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; look = 'materials,map' }[$Only]
+$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
-if ($stages -match 'driver') {
-  $old = Join-Path $Game 'Content\Art\Driver'
-  if (Test-Path $old) { Remove-Item $old -Recurse -Force }
+foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
+  $old = Join-Path $Game "Content\Art\$($pair[1])"
+  if ($pair[0] -in ($stages -split ',') -and (Test-Path $old)) { Remove-Item $old -Recurse -Force }
 }
 Write-Host "Building Unreal content ($stages)..."
 Build-Content $Engine $Art $stages 'ImportArt'

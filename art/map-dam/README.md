@@ -45,7 +45,8 @@ The ride is the reward after the win, so nothing can go wrong on it, and it work
 | **Stone waves** | The whole map rolls: long slopes up, sharp crests, 42 to 54 m apart |
 | **6 stranded ferries** | Ramps on all four sides. They lie on the lake floor and appear one after the other |
 | **6 lookout hills, 10 small ones** | Every side is a way up |
-| **11 kickers, 8 round humps** | Ramps for every direction. The humps stand in the ring around the tank, at least 7 m from the nearest tower square, and wear an orange and cream ring |
+| **11 kickers, 6 round humps** | Ramps for every direction. The humps stand in the ring around the tank, at least 9 m from the nearest tower square, and wear an orange and cream ring |
+| **Boat House, Fish Ladder** | Two landmarks that are ramps as well: up the back, over the roof or the steps, and off the front, across the landing places of roads 1 and 2 |
 
 ## Roads
 
@@ -58,16 +59,16 @@ The ride is the reward after the win, so nothing can go wrong on it, and it work
 
 The King's Road is level over the king's full 19 m, except for up to 2 m at a few bends. Nothing solid is closer than 18 m to its middle. At 2.4 m/s he needs about 2 minutes and 20 seconds to the tank.
 
-There are 35 tower squares in 10 groups, with the same numbers and kinds as on the other maps. Squares on the lake floor can't be used until the water is gone: 28 are dry from wave 1, 33 from wave 4 and all from wave 11. Each has its wave in `dry_from_wave`. `route` is the nearest road.
+There are 43 tower squares. Numbers 1 to 35 stand in 10 groups, with the same numbers and kinds as on the other maps. **Numbers 36 to 43 are extra,** eight single squares 40 to 56 m from the tank, for surfers who leave the roads. North and south of the tank there was no room for them, the roads and other squares are too close. Squares on the lake floor can't be used until the water is gone: 36 are dry from wave 1, 41 from wave 4 and all from wave 11. Each has its wave in `dry_from_wave`. `route` is the nearest road.
 
 Squares that are dry when their road opens, measured to the middle of the road:
 
 | Road | Within 20 m | Within 30 m | of those, in the last third before the tank |
 | --- | ---: | ---: | ---: |
-| 1 · Boat House | 6 | 9 | 3 |
-| 2 · Fish Ladder | 6 | 8 | 4 |
-| 3 · Sunken Town | 6 | 8 | 4 |
-| 4 · King's Road | 7 | 8 | 6 |
+| 1 · Boat House | 7 | 10 | 4 |
+| 2 · Fish Ladder | 6 | 10 | 6 |
+| 3 · Sunken Town | 7 | 10 | 6 |
+| 4 · King's Road | 7 | 9 | 7 |
 
 In the simulated rounds these distances decided more than anything else, so keep them when you move something. `source/ways.py safe` checks them. No square stands in the garage lane, or within 30 m of where surfers land.
 
@@ -106,6 +107,8 @@ Tested at 47, 60, 75, 76 and 95 km/h on the empty lake. 02, 03 and 06 are island
 
 ![The sunken town, the tank and the dam with its raised gate](renders/look-01-town-and-dam.jpg)
 
+[Boat House](renders/look-13-boat-house.jpg) · [Fish Ladder](renders/look-14-fish-ladder.jpg) · [Gift Shop](renders/look-15-gift-shop.jpg) · [Lake Gauge](renders/look-16-lake-gauge.jpg)
+
 | Where | Colors |
 | --- | --- |
 | Meadows | Gold in the sun, emerald moss in the shade, a little rusty bracken |
@@ -133,11 +136,25 @@ Tested at 47, 60, 75, 76 and 95 km/h on the empty lake. 02, 03 and 06 are island
 
 `source/paint.py` paints the ground. `source/look.py` builds the dam and runs `look_town.py`, `look_shore.py`, `look_lake.py` and `look_air.py`. `source/look_photo.py` takes the pictures.
 
+## Landmarks
+
+| Piece | Where, X, Y | What to know |
+| --- | --- | --- |
+| [Boat House](pieces/boat-house/README.md) | -212, 80 | Beside the start of road 1. Drive up the ramp at the back and jump across the road |
+| [Fish Ladder](pieces/fish-ladder/README.md) | 206, 156 | North of the start of road 2, under water until wave 4 |
+| [Gift Shop](pieces/gift-shop/README.md) | -282, -222 | The first thing on your left after the arrival gate |
+| [Lake Gauge](pieces/lake-gauge/README.md) | 12, 293 | On the lake floor, at Z 3, so its marks fit the lake. It looks west-south-west |
+| [Dam Horn](pieces/dam-horn/README.md) | 153, -160 | On the lake side of the bridge at gate 3 |
+
+- **`Lake Gauge Duck` has to sink with the lake.** The map file has it at the full lake. Give it the lake's height all the time, but never less than 1.8 m above the marker `LakeGauge`, where it sits on the foot.
+- **Shapes called `… Solid` stop the car and are never drawn.** `build_content.py` hides them. That is new and not tried in Unreal yet.
+- `source/landmarks.py` puts the pieces on the map. Their places are in `source/design.py`.
+
 ## Import
 
 The 12 collections and the coast's 121 markers have the same names. The settings are in [launch.json](launch.json): `geyser_launch_mps` is the Plughole, with a trigger radius of 4 m, and `water_level_m` is the full lake.
 
-**Solid:** the ground, `Lake house 0–2`, `Roof wedge`, `Roof bridge`, `Buoy kicker`, `Stranded barge`, `Dam bridge • deck`, `Gate leg`, `Race post`, `Arch • gate`, `LOCK • rising barrier` and the tank, with their own meshes. Everything else is only to look at.
+**Solid:** the ground, `Lake house 0–2`, `Roof wedge`, `Roof bridge`, `Buoy kicker`, `Stranded barge`, `Dam bridge • deck`, `Gate leg`, `Guard house`, `Roof boat`, `Town fountain`, `Giant plug`, the five landmark shapes, `Race post`, `Arch • gate`, `LOCK • rising barrier` and the tank, with their own meshes. Everything else is only to look at.
 
 **For the first test drive** nothing new is needed. Import it with `water_level_m` 20 for wave 1, or -50 for the empty lake.
 
@@ -163,16 +180,16 @@ The coast's test car starts from 4,000 random open spots in random directions, o
 
 | Speed | Dam, empty lake: stopped | between stops | in the air | a jump every | Redwater: stopped | between stops | in the air | a jump every |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 60 km/h | 7.8% | 3493 m | 28% | 72 m | 11% | 2154 m | 28% | 69 m |
-| 76 km/h | 7.5% | 3958 m | 42% | 66 m | 11% | 2343 m | 44% | 60 m |
-| 95 km/h | 7.3% | 4355 m | 58% | 68 m | 12% | 2328 m | 62% | 61 m |
+| 60 km/h | 9.2% | 2925 m | 28% | 73 m | 11% | 2154 m | 28% | 69 m |
+| 76 km/h | 8.8% | 3344 m | 42% | 66 m | 11% | 2343 m | 44% | 60 m |
+| 95 km/h | 8.6% | 3673 m | 58% | 68 m | 12% | 2328 m | 62% | 61 m |
 
-A drive lasts 25 seconds or until the car leaves the map, which 59 to 81% of them do. With the full lake, 27% end in the water. Then 5% are stopped at 60 km/h, and there is a jump every 76 m.
+A drive lasts 25 seconds or until the car leaves the map, which 58 to 80% of them do. With the full lake, 27% end in the water. Then 6% are stopped at 60 km/h, and there is a jump every 77 m.
 
 `source/ways.py` drives a new car with a weaker engine over all roads both ways, the way in from the race, the road on the dam, and every opening. It also tries the dam from both sides, all hills, kickers and ferries, the roofs, streets, loot, hoops, shrines and reset points. Result: 0 problems. It counts a few misses as fine:
 
 - 7 of 400 drives straight back over the dam get stopped, 6 of them by the edge of a bridge.
-- 6 of 1,800 starts from rest don't get 45 m far.
+- 14 of 1,800 starts from rest don't get 45 m far.
 - Going back over the roofs from the north only works all the way at 95 km/h on the west side. Otherwise you land in a street.
 - At 60 km/h the boat ramp is too slow for the roof on the other side. You land in the square, with a house ahead.
 
@@ -185,6 +202,7 @@ These are checks on the shapes with a simple car. How it feels needs a drive in 
 From this folder, with **map-coast**, **map-redwater** and **plants-dam** next to it. The pictures also need **hero-buggy**, **water-tank** and **bosses**. Python needs NumPy, SciPy, Pillow and Numba.
 
 ```
+blender -b --factory-startup --python-exit-code 1 -P source/landmarks.py  # the solid shapes of the landmarks
 python source/land.py && python source/finale.py && python source/parts.py && python source/atlas.py
 python source/paint.py
 blender -b --factory-startup --python-exit-code 1 -P source/build.py      # the plain shapes, work/base.blend
@@ -194,6 +212,13 @@ blender -b map-dam.blend --python-exit-code 1 -P ../../Game/Tools/export_art.py 
 python source/verify.py
 python source/roll.py 16.7 5
 python source/ways.py roads        # and places, loot, safe
+```
+
+After a change of the layout, bring the game's tables up to date as well:
+
+```
+blender -b --factory-startup -P ../../sim/read-map.py -- map-dam.blend markers.json && node ../../sim/import-map.mjs markers.json Dam
+python ../map-coast/source/grid.py Dam work/collision.npz work/map.json      # where surfers can walk, data/ground-dam.bin.gz
 ```
 
 `source/design.py` holds the plan: where everything stands. `land.py` shapes the ground, `parts.py` the houses, bridges, ferries and kickers. `atlas.py` draws the plan straight from the map.

@@ -100,7 +100,7 @@ The second places of the first four are in [renders/second-places.png](renders/s
 | | `Chain_Meter` | 864 | | |
 | Giant octopus | `OctoArm`, 11 bones | 4,506 | `Octopus`, 10 bones | 5,740 |
 | UFO | `UFO`, 16 bones | 7,394 | `Arcade` | 9,010 |
-| Black hole drain | `Drain` | 8,196 | `Tub`, 6 bones | 8,718 |
+| Black hole drain | `Drain` | 9,714 | `Tub`, 6 bones | 8,718 |
 | Seagull swarm | `Gull`, 12 bones, star included | 3,212 | `FryBox`, 12 bones | 5,328 |
 | | `Fry` | 194 | | |
 | Crab crew | `Crab`, 11 bones | 4,422 | `Toolbox` | 6,738 |
@@ -132,7 +132,7 @@ The first four share one 2048 colour map and one 2048 roughness/metal map (green
 | `HarpoonDog` | 1.9 m long | 1 |
 | `OctoArm` | 9 m reach, swatter 2 m in radius | Reach ÷ 9 |
 | `UFO` | 2.8 m across, the claw comes down 3 m | 1 |
-| `Drain` | 4 m radius, the plug lands 5 m from the middle | Radius ÷ 4 |
+| `Drain` | 4 m radius, the plug lands 5 m from the middle. The bank around it goes under the ground until 4.75 m | Radius ÷ 4 |
 | `Gull` | 2.6 m wingspan | 1 |
 | `Fry` | 1 m long | 1 |
 | `Crab` | 0.6 m across the claws | 1.25 reads better from the game camera |
@@ -168,6 +168,7 @@ The first four share one 2048 colour map and one 2048 roughness/metal map (green
 | `UFO_Hover`, `_Grab`, `_Carry`, `_Drop` | 49, 30, 25, 25 | Grab closes on frame 14, Drop opens on frame 6 |
 | `Arcade_Idle`, `Arcade_Fire` | 73, 30 | The small saucer is gone on frame 13. Spawn `UFO` there |
 | `Drain_Open`, `_Swirl`, `_Close` | 19, 49, 37 | The plug pops on frame 4 and drops back in on frame 31 |
+| `Drain_Gulp` | 49 | `Drain_Swirl` with the eyes out of the way. Change between the two on any frame and keep the frame number |
 | `Tub_Scrub`, `Tub_Drain` | 49, 49 | Start Drain together with `Drain_Open` |
 | `Gull_Fly`, `_Dive`, `_Snatch` | 13, 13, 19 | Bites on frame 7 |
 | `Fry_Spin` | 13 | One turn |
@@ -193,7 +194,7 @@ The first four share one 2048 colour map and one 2048 roughness/metal map (green
 **UFO, drain, gulls and crabs, in more detail**
 
 - `UFO_Grip` follows the claw. Hang the surfer on it with `Surfer_Clawed`, whose root is the top of his head. The tower breaker stays on the ground on tiptoe with `Breaker_Clawed`, and the UFO strains above him.
-- `Drain` lies on the slope. Surfers circle it with `Surfer_Swirled`, −Y towards the hole, and then play `Surfer_Flushed` once with the root in the middle of the hole. Hide them on its last frame. The tower breaker plays `Breaker_Stuck` in the middle.
+- `Drain` has a real hole. [How it works](#the-real-hole-of-the-drain) is further down. The tower breaker plays `Breaker_Stuck` in the middle, 0.25 m × size below the drain's origin, with `Drain_Gulp`.
 - `Gull_XP` is the purple star in the beak. Show it only when that gull brings XP. A `Fry` over each target makes the dive easy to read.
 - Hold the crab at the bone `foot.R` of `Surfer_Pinched`.
 
@@ -217,6 +218,30 @@ The first four share one 2048 colour map and one 2048 roughness/metal map (green
 - `Meteor_Fire` can be hidden once the game has its own fire effect.
 - Lay `Footprint` and `Trail_*` on the slope. They are flat and do not bend over bumps.
 
+## The real hole of the drain
+
+![Before on the left, now on the right](renders/black-hole-drain-before-after.jpg)
+
+The water runs down a funnel to a chrome ring 0.66 m below the ground, and below that is a throat 1.3 m deep. Whatever lives there has bent the grate open, so surfers fit through. All names, sizes and clips from before are still there.
+
+**The ground is never cut.** The hole is drawn over it: every point below the opening is pulled along the line of sight until it lies in a thin layer just under the opening, which is above the ground. On the screen it stays on the same pixel, so it looks like a real hole. Things standing in front still hide it, and collision doesn't change.
+
+- `source/hole.hlsl` has both pieces of code, about ten lines each: one for World Position Offset, one for the opacity mask. The materials of the drain and of everything that falls in need them: `M_Prop` and `M_Crowd`, after the bones.
+- `Drain_Mouth` says how big the opening is in every frame of every clip. Its X is the radius, its Z the height. Bake it like the other named places (`spots=['Drain_Mouth']`).
+- Leave the trick out of the shadow pass (Shadow Pass Switch), and give the drain no shadow of its own.
+- Look at the edges for smearing while the camera moves. If there is any, the previous frame needs the previous camera (Previous Frame Switch).
+
+**Where it goes.** `settle()` in `source/hole.py` lays the drain on the ground with 25 height checks, lifts it over small bumps, and says if a place is too bumpy or steep. Then roll another place.
+
+**How a surfer goes down.** `sucked()` in `source/drain_film.py` is the whole path: 40 frames round and down on his back with `Surfer_Swirled`, and in the last ten he tips upright over the ring. Then `Surfer_Flushed` once, with the root in the middle, 0.42 m × size below the drain's origin. On its last frames he is under the bottom of the throat, so he is gone without being hidden. Send them in at least 22 frames apart, or they go through each other over the ring. Play `Drain_Gulp` while somebody is on the way down.
+
+**Checked.**
+
+- `source/hole_check.py` draws two full drains on the bumpy coast road from four cameras, once with the ground really cut open and once with whole ground and the trick. At most 0.2% of the pixels differ, all thin edges.
+- `source/hole_ground.py` tries random places on all three maps in the smallest and biggest size. On the roads 92 to 100% of the places are flat enough, within 40 m of a road 68 to 87%. On 3,600 of those places, ground showed inside the opening 30 times, and you could look under the bank once.
+
+Both need `shot.py black-hole-drain` to have run once, because it makes the small copy of the map.
+
 ## Only in the pictures
 
 Exhaust fire, dust and scenery are staging. Wind, fire and soap need real effects in the game.
@@ -226,7 +251,9 @@ Exhaust fire, dust and scenery are staging. Wind, fire and soap need real effect
 - Import into Unreal is not tested, and there are no collision shapes or simpler versions for distance.
 - On the mixed crowd, raised hands press into big hair and hats in a few poses.
 - The surfer's face is fixed, so he smiles through everything.
-- The hole of the drain is painted, so nobody disappears into the ground by himself. Clip surfers at ground level, or hide them.
+- The drain's hole needs the small material trick below. Without it you see plain ground in the middle of the drain. The trick is tested in Blender, not in Unreal.
+- No shadows fall into the drain's hole in the game. The darkness is painted.
+- The surfers' arms go through the drain's chrome ring for a few frames while they tip over.
 - The arcade machine was tested without the moment the small saucer takes off.
 - The footprint and the trail are flat, so they can poke into sharp bumps.
 - Rex's hard hat brushes the tail of the roof surfboard when he ducks.

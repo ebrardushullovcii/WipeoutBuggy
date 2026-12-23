@@ -10,6 +10,24 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### What comes first · 23 December 2026, 18:15
+
+1. **First finish what exists:** a finished race track, Salt Rush, before everything else. Then all three maps, both race tracks, all 27 weapons, all weapon merges and all tower merges, **working in the game** and not only as models.
+2. **Then grow to these numbers:**
+
+   | | Now | Goal |
+   |---|---:|---:|
+   | Enemies | 10 | 20 |
+   | Effects | 15 | 20 |
+   | Cars | 5 | 10 |
+   | Towers | 10, with Max Volume | More. No number from the owner, agents aim for 15 |
+   | Drivers | 10 | 10 |
+   | Bosses | 5 | 5 |
+
+3. **Only after that, more maps:** 7 to 10 in total, with a race between each of them, so 6 to 9 races.
+
+**Mini evolutions** can go in as soon as agents like them. The owner gives feedback once they're in the game. The same goes for small upgrades: build them, don't wait.
+
 ### The basics · 22 and 23 December 2026
 
 - **New: the name stays Wipeout Buggy.** This is settled, so don't bring it up again.
@@ -61,14 +79,14 @@ What's decided about the game, and what's still open. Read this before you chang
 - Each tower has two paths with 6 tiers: one all the way, plus up to 2 tiers of the other.
 - Paying XP for an upgrade resets that tower's own bar.
 - Nine towers: water cannon, freezer, fan, lightning, and five more that get better when you do something fun with the car: Big Phony, Kicker, Glare, Gurgle and Whistler.
-- **New: one support tower joins them.** It makes everything near it stronger but doesn't shoot, so you choose between more firepower and a boost. Its look and numbers are [still open](#still-open).
+- **New: one support tower joins them, and it's Max Volume, a motivational speaker** who really is a loudspeaker. He makes the towers near him stronger but doesn't shoot, so you choose between more firepower and a boost. The plan is in [max-volume.md](max-volume.md). What he boosts, all numbers, his upgrades, the car's part and his merges are agents' suggestions.
 - Four paths that used to be alike now do different things. Blizzard slows for a long time, Superstar turns some around, Spin cycle stops them briefly so everything hurts more, and Beach patrol carries them off.
 - **New: Whistler, the lifeguard tower, can bring your wrecked car back.** That's a passive on top of his normal work and upgrades. It has a long cooldown, so it stays fair. Because of it, the tower itself is only about middle strength.
 - **New, for now:** you can build at most as many lifeguard towers as the map has entrances for enemies, so four on a map with four. More playing will show whether that's balanced.
 - The fan's lift: surfers get a short break before they're thrown up again.
 - Two finished towers side by side can merge. There are 12 merged towers, mostly for endless.
-- **New: road items.** Cheap things that do a job and then break. You bring two kinds to each map, next to your four towers. The first pair is Nana's Handbag, which attracts enemies, and Grandpa's Nap, which blasts them back.
-- **New:** Big Phony stays a tower. The handbag is its own thing.
+- **New: you throw items from the car,** like with a catapult. You see where they'll land, and each item has its own reach. You bring two kinds to each map, next to your four towers, and each has its own button. The plan is in [road-items.md](road-items.md).
+- **New: Big Phony is the taunt tower. He throws Nana's Handbag** into the thickest crowd near him, and surfers stop to fight over it. The bag is no longer an item of its own. The plan is in [big-phony.md](big-phony.md). Its numbers, the bag that grows with him, the car's part, the new last upgrades and the twists of his merged towers are agents' suggestions.
 
 ### Driving and cars · 23 December 2026
 
@@ -124,12 +142,14 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
 - **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
 - **Merging two towers** costs 1,500 XP.
+- **Max Volume** raises damage and nothing else, because no other tower does that for its neighbours. The best boost counts and boosts never add up. Two merged towers join the twelve for him, one with Gurgle and one with Kicker, so every team of four still has a pair that can merge. All of it is in [max-volume.md](max-volume.md).
 - **Endless:** you can sell towers for all their XP and build every kind you've unlocked. Replaced effects also restart at level 1. Super weapons can't be picked directly.
-- **Road items:** their prices, one of each per wave, and all other numbers in [road-items.md](road-items.md).
+- **Items:** a tap drops one behind the car, holding shows an arc and a ring, and letting go throws it. The ring finds the thickest crowd by itself. Items are on the mouse buttons, on Q and E, and on LB and RB, so RB no longer drifts, only B and X. The catapult is a springboard. All of this and every number is in [road-items.md](road-items.md) and can change after playing.
 - **The dam:** you win the moment the king falls, even with surfers left. Only 15 solid trees stand inside the map. The timing of the finale is in [finale.md](../art/map-dam/finale.md).
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
 - **Losing:** after a lost race you just try again. A lost map still gives some garage points.
 - **Bosses:** which one comes on which map.
+- **The ten new enemies** that make it 20: which ones, their numbers, their waves and the order to build them, all in [new-enemies.md](new-enemies.md). Nobody has played with them yet.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open
@@ -142,10 +162,9 @@ Don't treat a suggestion in another doc as the answer to any of these.
 - Whether a few strong enemies are tied to a fixed path as their weakness, and which ones. That's only a maybe so far.
 
 **Towers, weapons and items**
-- The support tower: what it looks like, what exactly it boosts and by how much, how far it reaches and what it costs.
 - Whether more towers should heal or strengthen others, besides the support tower.
 - How much stronger each merged weapon gets, in numbers.
-- Which road items come after the first two.
+- Which two items come first, and what they cost. Suggested, and the [plan](road-items.md) is written that way: Grandpa's Nap and an angry goat, each free once per wave. Both can change after playing.
 
 **Difficulty and progress**
 - Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.

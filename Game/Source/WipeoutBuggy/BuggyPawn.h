@@ -50,6 +50,8 @@ public:
 	/** Rolls the car to a spot and keeps it there, for the garage. */
 	void HoldAt(const FVector& Where) { bHeld = true; HoldSpot = Where; }
 	void LetGo() { bHeld = false; }
+	/** Neither held in place nor flying. */
+	bool IsFree() const { return !bHeld && !Sim.bFly; }
 	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now. */
 	void SetAir(float Gravity, bool bFly);
 	/** Gives this car its own driving numbers, starting from today's buggy. The player's camera settings stay. */
@@ -60,11 +62,18 @@ public:
 	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
 	void Wear(const TCHAR* Mesh, const FVector& At);
 	void ForgetKeys() { Wanted = FBuggyInput(); }
+	/** Whether somebody is driving right now, or just sitting there. */
+	bool IsTouched() const { const FBuggyInput& I = bAutoDrive ? AutoInput : Wanted; return FMath::Abs(I.Throttle) > .1f || FMath::Abs(I.Steer) > .1f || I.bBoost || I.bDrift; }
+	/** Who sits behind the wheel, by the name in data/drivers.csv. */
+	void SetDriver(FName Name);
+	static FString DriverFolder(FName Name);
 	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
 	USceneComponent* GetBody() const;
 	/** Makes the world behind a menu soft, from 0 to 1. */
 	void SetBlur(float Power);
 	/** Rattles the camera, from 0 to 1. */
+	/** The speed this car could reach on the ground it is on, without boost, in cm/s. */
+	float CouldDrive() const { return Tuning().TopSpeed * State.GroundPace * 100.f; }
 	/** The houses the camera looks through right now. */
 	TArray<UPrimitiveComponent*> SeenThrough() const;
 	void Shake(float Power) { CamKick = FMath::Max(CamKick, FMath::Min(Power, 1.f)); }
@@ -110,6 +119,8 @@ private:
 	void Bind();
 	void MapKeys();
 	int32 SeenKeys = 0;
+	FName DriverNow = "NanaNitro";
+	void LoadDriver();
 	bool bBoostHeld = false, bBoostOn = false;
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);

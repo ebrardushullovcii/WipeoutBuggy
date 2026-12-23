@@ -1,0 +1,193 @@
+"""Pictures on the coast map, from the finished files: python stage.py <picture> [percent] [samples] -> work/stage-<picture>.png
+
+pictures: blast (brain freeze, and the road gets it), stuck (he drinks again, everybody else is stuck), road (the same, between the surfers), before (the two old towers, same camera as blast)
+PAIR chooses the marker, for example PAIR=05.
+"""
+import os
+import random
+import sys
+from math import atan2, cos, pi, radians, sin
+
+import bpy
+from mathutils import Matrix, Vector as V
+from mathutils.bvhtree import BVHTree
+
+HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ART = os.path.dirname(os.path.dirname(HOME))
+WHAT, PERCENT, SAMPLES = (sys.argv[1:] + ['blast', '40', '8'][len(sys.argv) - 1:])[:3]
+PAIR = os.getenv('PAIR', '09')
+CAMERAS = {'blast': ((10, -40, 6.0), (-.8, -3, 12.0), 22), 'stuck': ((-17, -40, 7), (0, -3, 12), 23), 'road': ((5, -28, 2.6), (.5, -4, 9.6), 19)}
+CAMERAS['before'] = CAMERAS['blast']
+OLD = {'/water-cannon/water-cannon.blend': None, '/freezer/freezer.blend': lambda n: n.startswith('Core_') or n in ('Cap_Beanie', 'Bill_ChillJet')}
+LOOKS = ('kip', 'june', 'finn', 'coco', 'bo', 'luna')
+
+bpy.ops.wm.open_mainfile(filepath=ART + '/map-coast/map-coast.blend', load_ui=False)
+s = bpy.context.scene
+stage = bpy.data.collections.new('Slushie Machine picture')
+s.collection.children.link(stage)
+for o in bpy.data.objects:                                      # the map's own cars and people
+    if any(c.name.startswith('08') for c in o.users_collection): o.hide_render = True
+ground = bpy.data.objects['Sunbreak • ground']
+tree = BVHTree.FromPolygons([ground.matrix_world @ v.co for v in ground.data.vertices], [p.vertices[:] for p in ground.data.polygons])
+
+
+def height(p):
+    hit = tree.ray_cast(V((p.x, p.y, 300)), V((0, 0, -1)))[0]
+    return hit.z if hit else 0
+
+
+marker = bpy.data.objects['TowerGroup_' + PAIR]
+spot, angle = marker.matrix_world.translation.copy(), marker.matrix_world.to_euler().z
+paths = [bpy.data.objects['SurferPath_0%d' % k] for k in range(1, 5)]
+paths = [[p.matrix_world @ V(q.co[:3]) for q in p.data.splines[0].points] for p in paths]
+near = lambda path: min((p - spot).length for p in path)
+path = min(paths, key=near)
+if ((path[min(range(len(path)), key=lambda i: (path[i] - spot).length)] - spot) @ V((sin(angle), -cos(angle), 0))) < 0: angle += pi      # her front looks at the road
+spot.z = height(spot)
+PLACE = Matrix.Translation(spot) @ Matrix.Rotation(angle, 4, 'Z')
+
+
+def put(mesh, matrix):
+    o = bpy.data.objects.new(mesh.name, mesh)
+    stage.objects.link(o)
+    o.matrix_world = matrix
+    return o
+
+
+lab = bpy.data.scenes.new('lab')                                # pieces are posed on their own, so the map is never worked out again
+
+
+def bring(file, names=None, actions=()):
+    with bpy.data.libraries.load(file) as (there, here):
+        here.objects = [n for n in there.objects if names is None or names(n)]
+        here.actions = [a for a in there.actions if a in actions]
+    for o in here.objects:
+        lab.collection.objects.link(o)
+        o.hide_viewport = False
+    return {o.name.split('.')[0]: o for o in here.objects}, {a.name.split('.')[0]: a for a in here.actions}
+
+
+def frozen(rig, meshes, frame):
+    lab.frame_set(frame)
+    dg = lab.view_layers[0].depsgraph
+    return [bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg) for o in meshes]
+
+
+def tower(clip, frame):
+    o, _ = bring(HOME + '/slushie-machine.blend', lambda n: n in ('SlushieMachine', 'SlushieMachine_Mesh', 'SlushieMachine_Dome', 'SlushieMachine_Slush'))
+    rig = o['SlushieMachine']
+    for t in rig.animation_data.nla_tracks: t.mute = t.name != clip
+    for m in frozen(rig, [q for n, q in o.items() if q.type == 'MESH'], frame): put(m, PLACE)
+
+
+def old_towers():
+    """The two towers of the start, on the two squares of the pair."""
+    for file, x in (('/water-cannon/water-cannon.blend', -9), ('/freezer/freezer.blend', 9)):
+        o, _ = bring(ART + file, OLD[file])
+        lab.view_layers[0].update()
+        for piece in o.values():
+            if piece.type == 'MESH': put(piece.data, PLACE @ Matrix.Translation((x, 0, 0)) @ piece.matrix_world)
+
+
+def flood(a, b):
+    """The slush of the game: the tile bent along the road from a to b (metres along the path, 0 is at the tower), a round end on both sides."""
+    run = [0]
+    for p, q in zip(path, path[1:]): run.append(run[-1] + (q - p).length)
+    middle = run[min(range(len(path)), key=lambda i: (path[i] - spot).length)]
+
+    def along(d):
+        d = max(0, min(run[-1] - .01, d + middle))
+        i = max(k for k in range(len(run) - 1) if run[k] <= d)
+        w = path[i + 1] - path[i]
+        return path[i] + w * (d - run[i]) / w.length
+
+    def bent(mesh, start, way):
+        m = mesh.copy()
+        for v in m.vertices:
+            d = start + way * v.co.y
+            c, w = along(d), along(d + 1.5) - along(d - 1.5)
+            p = c + V((w.y, -w.x, 0)).normalized() * v.co.x * way
+            v.co = V((p.x, p.y, max(height(p), height(c) - .3) + v.co.z))
+        put(m, Matrix.Identity(4))
+    o, _ = bring(HOME + '/slushie-machine.blend', lambda n: n in ('SlushRoad', 'SlushEnd', 'SlushCollar'))
+    n = max(1, round((b - a) / 8))
+    for k in range(n): bent(o['SlushRoad'].data, a + 8 * k + 4, 1)
+    bent(o['SlushEnd'].data, a + 8 * n, 1)
+    bent(o['SlushEnd'].data, a, -1)
+    return o['SlushCollar'].data
+
+
+def crowd(clip, heap, seed=4):
+    """Everybody on the road along the pair, in the finished clips, each with a heap of slush around him."""
+    o, _ = bring(ART + '/surfers/crowd/surfer-crowd.blend', lambda n: n == 'surfer-crowd' or n.endswith(('_LOD0', '_LOD1')))
+    _, clips = bring(HOME + '/surfer-slush.blend', lambda n: False, ('Surfer_SlushCaught', 'Surfer_SlushStuck'))
+    rig = o['surfer-crowd']
+    for t in rig.animation_data.nla_tracks: t.mute = True
+    action = clips[clip]
+    rig.animation_data.action = action
+    rig.animation_data.action_slot = action.slots[0]
+    r = random.Random(seed)
+    frames = (8, 21, 50, 64, 82, 96) if clip == 'Surfer_SlushStuck' else (5, 8, 11)
+    poses = {f: dict(zip([(l, d) for l in LOOKS for d in (0, 1)], frozen(rig, [o['surfer-%s_LOD%d' % (l, d)] for l in LOOKS for d in (0, 1)], f))) for f in frames}
+    camera, placed = PLACE @ V(CAMERAS[WHAT][0]), []
+    inverse = PLACE.inverted()
+    for i in range(len(path) - 1):
+        for _ in range(9):
+            along = path[i + 1] - path[i]
+            side = V((-along.y, along.x, 0)).normalized()
+            p = path[i].lerp(path[i + 1], r.random()) + side * r.uniform(-4.6, 4.6)
+            q = inverse @ p
+            if abs(q.x) > 30 or (p - camera).length < (5.5 if WHAT == 'road' else 7.5) or any((p - o_).length < 1.75 for o_ in placed): continue
+            placed.append(p.copy())
+            p.z = height(p)
+            ahead, seen = atan2(along.y, along.x) + pi / 2, atan2((camera - p).y, (camera - p).x) + pi / 2
+            turn = ahead + r.uniform(-.6, .6) if r.random() < .5 or clip != 'Surfer_SlushStuck' else seen + r.uniform(-.9, .9)          # some have tried to turn round
+            big = r.uniform(.95, 1.06)
+            put(poses[r.choice(frames)][r.choice(LOOKS), 0 if (p - camera).length < 24 else 1], Matrix.Translation(p) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Scale(big, 4))
+            put(heap, Matrix.Translation(p) @ Matrix.Rotation(r.uniform(0, 6), 4, 'Z') @ Matrix.Diagonal((.95 * big, .95 * big, big, 1)))
+    print('OUT', len(placed), 'surfers', flush=True)
+
+
+def buggy(x, y, turn):
+    with bpy.data.libraries.load(ART + '/hero-buggy/buggy.blend') as (there, here): here.collections = ['HERO BUGGY']
+    o = bpy.data.objects.new('Buggy', None)
+    stage.objects.link(o)
+    o.instance_type, o.instance_collection = 'COLLECTION', here.collections[0]
+    p = PLACE @ V((x, y, 0))
+    p.z = height(p)
+    o.matrix_world = Matrix.Translation(p) @ Matrix.Rotation(angle + radians(turn), 4, 'Z')
+
+
+at, to, lens = CAMERAS[WHAT]
+if WHAT == 'before':
+    old_towers()
+else:
+    heap = flood(-24, 24)
+    tower('Slushie_Attack', 52 if WHAT == 'blast' else 114)
+    crowd('Surfer_SlushCaught' if WHAT == 'blast' else 'Surfer_SlushStuck', heap)
+    buggy(-.4, -2.5, 168)
+c = bpy.data.cameras.new('c')
+cam = bpy.data.objects.new('c', c)
+stage.objects.link(cam)
+eye, target = PLACE @ V(at), PLACE @ V(to)
+eye.z = max(eye.z, height(eye) + 1.6)
+cam.location, cam.rotation_euler = eye, (target - eye).to_track_quat('-Z', 'Y').to_euler()
+c.lens, c.clip_end = lens, 3000
+s.camera = cam
+hidden = 0
+for o in s.objects:                                             # plants between the camera and the tower
+    if o.type in ('MESH', 'EMPTY') and any(k.name.startswith(('04', '05')) for k in o.users_collection):
+        q = PLACE.inverted() @ o.matrix_world.translation
+        t = (q.y - at[1]) / (0 - at[1])
+        if -.35 < t < 1 and abs(q.x - (at[0] * (1 - t))) < 4 + 17 * max(0, t):
+            o.hide_render = True
+            hidden += 1
+print('OUT', hidden, 'plants hidden', flush=True)
+s.render.engine, s.cycles.device = 'CYCLES', 'CPU'
+s.cycles.samples, s.cycles.use_denoising, s.cycles.max_bounces = int(SAMPLES), True, 4
+s.cycles.denoiser = 'OPENIMAGEDENOISE'
+s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 1600, 1000, int(PERCENT)
+s.render.image_settings.file_format = 'PNG'
+s.render.filepath = '%s/work/stage-%s.png' % (HOME, WHAT)
+bpy.ops.render.render(write_still=True)
+print('OUT stage', WHAT, flush=True)

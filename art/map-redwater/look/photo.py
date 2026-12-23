@@ -6,13 +6,14 @@ from math import *
 from mathutils import Matrix,Vector as V
 s=bpy.context.scene;dg=bpy.context.evaluated_depsgraph_get()
 # name, car x, y, heading in degrees, how far the camera looks up, optional: height of a deck or roof the car stands on
-SEATS=[('look-harbour',109,-92,187,2.4),('look-dunes',95,-90,173,1.4),('look-rock',28,-172,-22,3.2),('look-roofs',14,-107,2,1.2,11.),('look-street',-22,-119,3,1.6),('look-drip',79,-110,99,4.6),('look-pier',52,-114,12,1.2,3.6)]
+SEATS=[('look-harbour',109,-92,187,2.4),('look-dunes',95,-90,173,1.4),('look-rock',28,-172,-22,3.2),('look-roofs',14,-107,2,1.2,11.),('look-street',-22,-119,3,1.6),('look-drip',79,-110,99,4.6),('look-pier',52,-114,12,1.2,3.6),
+ ('look-plaza',-6,-62,80,4.5),('look-plug',30,-26,32,2.2),('look-lane',-176,67,1,1.6,13.9),('look-whale',290,-61.5,60,2.4),('look-duck',76,263,163,3.4),('look-castle',-262,118,154,2.6),('look-race',-62,-171,2,2.2),('look-arch',-60,150,6,4.),('look-lock',196,14,0,4.),('look-mine',-202,64,4,3.2),('look-regatta',140,-134,48,3.4),('look-sub',-296,-6,38,2.8),('look-sandferry',-216,-109,205,3.),('look-ferry',-128,24,180,4.),('look-roof',-150,67,0,1.4,14.6),('look-huts',231,-190,178,1.8)]
 def ht(x,y,top=60):r=s.ray_cast(dg,V((x,y,top)),V((0,0,-1)));return r[1].z
 with bpy.data.libraries.load(os.path.abspath('../hero-buggy/buggy.blend')) as (a,b):b.collections=['HERO BUGGY']
 # The real water tank stands in for the layout's plain one. Only linked for the picture.
 with bpy.data.libraries.load(os.path.abspath('../map-coast/map-coast.blend'),link=True) as (a,b):b.collections=[n for n in a.collections if n.startswith('12')];b.objects=['Tank']
-tank=bpy.data.objects.new('tank',None);s.collection.objects.link(tank);tank.instance_type='COLLECTION';tank.instance_collection=b.collections[0];tank.location=(0,0,s.objects['Tank'].location.z-b.objects[0].location.z)
-for o in next(c for c in s.collection.children if c.name.startswith('12')).all_objects:o.hide_render=True
+tank=bpy.data.objects.new('tank',None);s.collection.objects.link(tank);tank.instance_type='COLLECTION';tank.instance_collection=b.collections[0];tank.location=s.objects['Tank'].location-b.objects[0].location
+for o in next(c for c in s.collection.children if c.name.startswith('12')).objects[:]:o.hide_render=True
 want=os.environ.get('VIEWS','').split() or [q[0] for q in SEATS]
 if os.getenv('GPU'):
  p=bpy.context.preferences.addons['cycles'].preferences
