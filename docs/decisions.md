@@ -16,7 +16,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - Surfers attack a giant water tank. You drive a car with weapons and build towers. Silly wipeouts, no blood.
 - PC first and solo first. Phones and co-op are maybes for later.
 - About 15 waves and 20 minutes per map, on easy, medium or hard. You start each wave yourself.
-- You lose when the tank or your car is destroyed.
+- You lose when the tank or your car is destroyed. The only exception is the lifeguard tower's rescue, see [towers](#towers-and-items--23-december-2026).
 - The car matters, but playing mostly with the car, mostly with towers or with both should all work.
 - There's no money. XP builds and upgrades towers, never the car.
 
@@ -55,6 +55,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - Paying XP for an upgrade resets that tower's own bar.
 - Nine towers: water cannon, freezer, fan, lightning, and five more that get better when you do something fun with the car: Big Phony, Kicker, Glare, Gurgle and Whistler.
 - Four paths that used to be alike now do different things. Blizzard slows for a long time, Superstar turns some around, Spin cycle stops them briefly so everything hurts more, and Beach patrol carries them off.
+- **New: Whistler, the lifeguard tower, can bring your wrecked car back.** That's a passive on top of his normal work and upgrades. It has a long cooldown, so it stays fair. Because of it, the tower itself is only about middle strength.
 - The fan's lift: surfers get a short break before they're thrown up again.
 - Two finished towers side by side can merge. There are 12 merged towers, mostly for endless.
 - **New: road items.** Cheap things that do a job and then break. You bring two kinds to each map, next to your four towers. The first pair is Nana's Handbag, which attracts enemies, and Grandpa's Nap, which blasts them back.
@@ -108,6 +109,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
 - **Kicker:** flips make her shoot faster from the start, not only after her second upgrade.
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
+- **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
 - **Merging two towers** costs 1,500 XP.
 - **Endless:** you can sell towers for all their XP and build every kind you've unlocked. Replaced effects also restart at level 1. Super weapons can't be picked directly.
 - **Road items:** their prices, one of each per wave, and all other numbers in [road-items.md](road-items.md).
@@ -123,7 +125,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Enemies away from the roads**
 - All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, and how close a tower breaker has to come.
-- Whether a few strong enemies are tied to a fixed path as their weakness, and which ones.
+- Whether a few strong enemies are tied to a fixed path as their weakness, and which ones. That's only a maybe so far.
 - Whether more towers should heal or strengthen others.
 
 **Weapons and items**
