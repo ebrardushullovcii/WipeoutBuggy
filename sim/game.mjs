@@ -307,6 +307,9 @@ export class Round {
     }
   }
   line(tw, to, len, width) { const l = dist(tw, to) || 1, ux = (to.x-tw.x)/l, uy = (to.y-tw.y)/l, max = Math.max(l + 3, len), out = []; for (const e of this.enemies) { if (e.dead || e.hidden) continue; const x = e.x-tw.x, y = e.y-tw.y, a = x*ux + y*uy; if (a > 0 && a < max && Math.abs(x*uy - y*ux) < width/2 + 0.6) out.push(e); } return out; }
+  closest(list, from = this.car) { return list.sort((a, b) => D2(a, from) - D2(b, from)); }
+  // Degrees between two surfers, seen from the car.
+  aside(a, b) { const c = this.car, d = Math.abs(Math.atan2(a.y-c.y, a.x-c.x) - Math.atan2(b.y-c.y, b.x-c.x)) * 180/Math.PI; return d > 180 ? 360 - d : d; }
   busiest(tw, reach) { const n = this.map.roads.map(() => 0); for (const e of this.enemies) if (!e.dead && tw.site.near[e.road].d < reach) n[e.road] += e.hp; return n.indexOf(Math.max(...n)); }
   runTornadoes() {
     for (const n of this.tornadoes) {
@@ -356,6 +359,10 @@ export class Round {
       else if (info.Pattern === 'Ball') { const l = near(); if (!l.length) fired = false; for (let i = 0; i < count && l.length; i++) { let e = some(l), r = R; const n = Math.round(L.Bounces*longer('Bounces')); for (let b = 0; b < n && e; b++) { const at = {x: e.x, y: e.y}, d = damage*(1 + L.GrowPerHit*b); for (const k of this.near(at, r)) hit(k, d, true); r = Math.min(r*(1 + L.GrowPerHit/2), this.R.BallMostRadius*area); const nx = this.near(at, 12); e = nx.length ? some(nx) : null; } } }
       else if (info.Pattern === 'Bomb') { let any = false; for (let i = 0; i < count; i++) { const e = this.cluster(c, reach, R, i ? 4 : 10); if (!e) break; any = true; if (seconds) this.addZone({x: e.x, y: e.y, r: R, d: damage, until: t + seconds, w, info, L}); else for (const k of this.near(e, R)) hit(k); } fired = any; }
       else if (info.Pattern === 'Line') { const l = near(); if (!l.length) fired = false; for (let i = 0; i < count && l.length; i++) for (const k of this.line(c, some(l), reach, R*2)) for (let b = 0; b <= L.Bounces; b++) hit(k, damage, b > 0); }
+      // These three always start with whoever is closest, so they never wait for a crowd.
+      else if (info.Pattern === 'Spray') { const l = near(), e = this.closest(l)[0]; if (!e) fired = false; else { const inCone = l.filter(k => this.aside(e, k) < L.ArcDegrees/2); for (let i = 0; i < count; i++) for (const k of this.near(i ? some(inCone) : e, R)) if (info.FlyerDamage > 0 || !this.inAir(k)) hit(k); } }
+      else if (info.Pattern === 'Jet') { const l = this.closest(near()), wet = new Set(); if (!l.length) fired = false; for (let i = 0; i < count; i++) { const e = l.find(k => !k.dead && !wet.has(k)); if (!e) break; for (const k of this.line(c, e, reach, R*2)) if (!wet.has(k)) { wet.add(k); hit(k); } wet.add(e); } }
+      else if (info.Pattern === 'Chain') { const l = this.closest(near()), done = new Set(); if (!l.length) fired = false; for (let i = 0; i < count; i++) { let e = l.find(k => !k.dead && !done.has(k)) ?? l.find(k => !k.dead); for (let b = 0; b <= Math.round(L.Bounces*longer('Bounces')) + s.ExtraHits && e; b++) { const at = {x: e.x, y: e.y}; done.add(e); hit(e, damage*(1 + L.GrowPerHit*b), true); e = this.closest(this.near(at, R).filter(k => !done.has(k)), at)[0]; } } }
       else if (info.Pattern === 'Trail') { fired = this.near(c, 25).length > 0; const l = c.laid[w], gap = l && t - l.t < 1.3*L.Interval + DT ? dist(l, c) : 0, n = Math.max(1, Math.floor(gap/(1.8*R))); // one unbroken trail, not dots
         if (fired) for (let i = 1; i <= n; i++) this.addZone({x: l && gap ? l.x + (c.x-l.x)*i/n : c.x, y: l && gap ? l.y + (c.y-l.y)*i/n : c.y, r: R, d: damage, until: t + seconds, w, info, L}); c.laid[w] = {x: c.x, y: c.y, t}; }
       else if (info.Pattern === 'Storm') { fired = this.near(c, 25).length > 0; for (let i = 0; i < count && fired; i++) { const e = some(this.near(c, 25)); this.addZone({x: e.x, y: e.y, r: R, d: damage, until: t + seconds, chase: 6, w, info, L}); } }

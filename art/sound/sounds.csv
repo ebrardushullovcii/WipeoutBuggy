@@ -920,6 +920,19 @@ grudge_scratch,effects,8,False,0.17,-30,1,300,6,False,Car effects,Grudge: one mo
 show_score,effects,4,False,0.74,-22.5,1,1000,3,True,Car effects,"Show-off: a bored cough, and one clap. 6.5.","Instead of ScoreSound in CarEffects.cpp. At the car, when the card comes up. At volume 1.0",,0
 snack_bite,effects,5,False,0.56,-23,1,200,6,False,Car effects,Snacks: CHOMP. A hot dog for the car. Mmh.,Instead of BiteSound in CarEffects.cpp. When the car picks up a hot dog. At volume 1.0 and pitch 1.0,,0
 hug_prick,effects,8,False,0.22,-27,3,80,8,False,Car effects,Cactus hug: prick! And one hop.,"Instead of PrickSound in CarEffects.cpp. In 3D on the enemy. At volume 1.0 and pitch 1.0. No voice in it, the 'ow' is surfer_voice_hurt as in the code",,0
+popcorn_fire,effects,9,False,0.17,-31,2,90,7,False,Weapons,Popcorn cannon: the cob spits a handful of kernels.,"Once per shot, however many kernels fly. Every 0.4 to 0.55 s for the whole round, so it stays soft",,0
+popcorn_pop,effects,12,False,0.11,-32,5,28,9,False,Weapons,Popcorn cannon: a kernel pops open on a surfer.,"On frame 1 of Pop_Burst. Eight kernels a shot make a crackle, never a machine gun",,0
+movie_tub_fall,effects,2,False,0.78,-28,1,1500,4,False,Mini evolutions,Movie Night: a tub of popcorn as big as a van is on its way down.,When the tub appears in the sky,,0
+movie_tub_land,effects,3,False,0.7,-23.5,1,1500,4,False,Mini evolutions,Movie Night: the tub lands. The film can start.,On frame 1 of Tub_Land,,0
+movie_tub_burst,effects,3,False,1.09,-21.5,1,1200,4,True,Mini evolutions,Movie Night: the end. The whole tub pops at once.,"On the moment the popcorn leaves, a third into Tub_Burst",,0
+squirt_loop,effects,1,True,4.0,-33,1,0,0,False,Weapons,"Squirt gun: the stream while it's on, and a goldfish who has opinions.","One loop however many jets there are. Fade in 0.08 s, out 0.15 s. It's on for most of the round, so it hides under everything",,0
+squirt_refill,effects,4,False,0.91,-31,1,1500,5,False,Weapons,"Squirt gun: the bowl fills up again, glug by glug.",Every few seconds. The fish is relieved,,0
+drill_bell,effects,3,False,0.52,-27,1,1500,3,False,Mini evolutions,"Fire Drill: the fish chief rings the bell. Everybody out of the way, please.",Together with drill_whip,,0
+drill_whip,effects,3,False,1.39,-23.5,1,1500,4,True,Mini evolutions,Fire Drill: the hose swings once around the car.,"1.1 s for one turn, with the jet",,0
+flop_throw,effects,9,False,0.24,-31,3,80,8,False,Weapons,Flip-flop launcher: the centipede kicks one off.,"When it leaves the foot, frame 5 of Pede_Throw",,0
+flop_slap,effects,10,False,0.19,-29.5,4,35,5,False,Weapons,Flip-flop launcher: slap. And the next one. And the next one.,The game raises the pitch with every surfer it jumps to,,0
+mates_whoosh,effects,3,False,0.55,-27.5,1,1000,4,False,Mini evolutions,Sole Mates: two flip-flops as big as surfboards open up.,"On frame 1 of Mates_Clap, the clap comes 0.54 s later",,0
+mates_clap,effects,4,False,0.5,-22,1,800,4,True,Mini evolutions,Sole Mates: they meet. There was somebody in between.,On frame 14 of Mates_Clap,,0
 music_battle_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave.",48 bars. Start all five layers on the same sample,,0
 music_battle_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Battle, layer 2: the full surf beat, ringing chords, claps.",On when the fight gets going,,0
 music_battle_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Battle, layer 3: the guitar tune.",On when it gets busy,,0

@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-921 effects in 3102 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+934 effects in 3168 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -512,6 +512,12 @@ The speeds and distances are proposals.
 | `ghost_boo` | Ghost cars: 'boo!' And everybody around jumps. | 7 | no | 0.4 s | -27.5 | 2 | 200 ms | ±7% | On frame 6 of Ghost_Boo, or at Boo_Pop |
 | `baby_fire` | Roof tower: the pacifier pops out, somebody gets it, and the baby giggles. | 8 | no | 0.9 s | -27 | 2 | 250 ms | ±7% | On frame 1 of Baby_Fire, the shot is on frame 6. The hit uses the big tower's own sound at half volume and pitch 1.4 |
 | `baby_babble` | Roof tower: the baby talks to the surfers. About every 8 s. | 6 | no | 0.5 s | -29 | 1 | 5000 ms | ±7% |  |
+| `popcorn_fire` | Popcorn cannon: the cob spits a handful of kernels. | 9 | no | 0.2 s | -31 | 2 | 90 ms | ±7% | Once per shot, however many kernels fly. Every 0.4 to 0.55 s for the whole round, so it stays soft |
+| `popcorn_pop` | Popcorn cannon: a kernel pops open on a surfer. | 12 | no | 0.1 s | -32 | 5 | 28 ms | ±9% | On frame 1 of Pop_Burst. Eight kernels a shot make a crackle, never a machine gun |
+| `squirt_loop` | Squirt gun: the stream while it's on, and a goldfish who has opinions. | 1 | yes | 4.0 s | -33 | 1 | - | - | One loop however many jets there are. Fade in 0.08 s, out 0.15 s. It's on for most of the round, so it hides under everything |
+| `squirt_refill` | Squirt gun: the bowl fills up again, glug by glug. | 4 | no | 0.9 s | -31 | 1 | 1500 ms | ±5% | Every few seconds. The fish is relieved |
+| `flop_throw` | Flip-flop launcher: the centipede kicks one off. | 9 | no | 0.2 s | -31 | 3 | 80 ms | ±8% | When it leaves the foot, frame 5 of Pede_Throw |
+| `flop_slap` | Flip-flop launcher: slap. And the next one. And the next one. | 10 | no | 0.2 s | -29.5 | 4 | 35 ms | ±5% | The game raises the pitch with every surfer it jumps to |
 
 ### Mini evolutions
 
@@ -620,6 +626,13 @@ The speeds and distances are proposals.
 | `synchro_loop` **!** | Synchronised Sharks: music for a water ballet. They have been taking classes. | 1 | yes | 6.0 s | -25 | 1 | - | - | In 3D on the pool while they circle. 6 s, four bars of the battle music |
 | `synchro_leap` **!** | Synchronised Sharks: a whistle, a leap, one SNAP, and six splashes at once. A flower! | 4 | no | 1.9 s | -19.5 | 1 | 800 ms | ±3% | On frame 1 of Synchro_Leap, the jaws snap on frame 16, they're back in the water on frame 27 |
 | `synchro_close` | Synchronised Sharks: somebody pulls the plug. The show is over. | 3 | no | 0.9 s | -27 | 1 | 800 ms | ±5% | On frame 1 of Pool_Close |
+| `movie_tub_fall` | Movie Night: a tub of popcorn as big as a van is on its way down. | 2 | no | 0.8 s | -28 | 1 | 1500 ms | ±4% | When the tub appears in the sky |
+| `movie_tub_land` | Movie Night: the tub lands. The film can start. | 3 | no | 0.7 s | -23.5 | 1 | 1500 ms | ±4% | On frame 1 of Tub_Land |
+| `movie_tub_burst` **!** | Movie Night: the end. The whole tub pops at once. | 3 | no | 1.1 s | -21.5 | 1 | 1200 ms | ±4% | On the moment the popcorn leaves, a third into Tub_Burst |
+| `drill_bell` | Fire Drill: the fish chief rings the bell. Everybody out of the way, please. | 3 | no | 0.5 s | -27 | 1 | 1500 ms | ±3% | Together with drill_whip |
+| `drill_whip` **!** | Fire Drill: the hose swings once around the car. | 3 | no | 1.4 s | -23.5 | 1 | 1500 ms | ±4% | 1.1 s for one turn, with the jet |
+| `mates_whoosh` | Sole Mates: two flip-flops as big as surfboards open up. | 3 | no | 0.6 s | -27.5 | 1 | 1000 ms | ±4% | On frame 1 of Mates_Clap, the clap comes 0.54 s later |
+| `mates_clap` **!** | Sole Mates: they meet. There was somebody in between. | 4 | no | 0.5 s | -22 | 1 | 800 ms | ±4% | On frame 14 of Mates_Clap |
 
 ### Car effects
 
@@ -1553,7 +1566,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py`, `careffects.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py`, `careffects.py`, `steady.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |

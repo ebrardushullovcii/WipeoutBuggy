@@ -60,6 +60,9 @@ if os.path.exists(os.path.join(art, 'super-weapons-cloud/flamingo-blender/smooth
 # What the two merged towers with Max Volume do to surfers. They come with pull request 137.
 FILES.update({n: f'merged-towers/{d}/{n}' for d, n in (('go-with-the-flow', 'surfer-flow'), ('good-coach-bad-coach', 'surfer-coach')) if os.path.exists(os.path.join(art, 'merged-towers', d, n + '.blend'))})
 
+# The three steady weapons, each with its mini evolution
+FILES.update({n: 'steady-weapons/' + n for n in ('popcorn-cannon', 'squirt-gun', 'flip-flop-launcher')})
+
 
 def drive():
     """The number 9 has no clip, only the numbers in Norbert's README: half a second with one turn of the wheels, which is 4.8 m, and the body goes up and down once by 6 cm and rolls 1.5 degrees to each side."""

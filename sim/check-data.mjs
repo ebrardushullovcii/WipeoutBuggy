@@ -82,7 +82,7 @@ const FIXES = [ // the words of load.mjs -> how to fix it
   [/no enemy (\S+)$/, m => didYouMean(m[1], names('enemies'))], [/no driver (\S+)$/, m => didYouMean(m[1], names('drivers'))], [/no tower (\S+)$/, m => didYouMean(m[1], names('towers'))],
   [/no boss (\S+)$/, m => didYouMean(m[1], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))], [/no weapon (\S+)$/, m => didYouMean(m[1], names('weapons'))],
   [/unknown boss$/, (m, r) => ['MidBoss', 'EndBoss'].filter(c => r && !names('enemies').includes(r[c])).map(c => `${c} "${r[c]}" isn't in enemies. ${didYouMean(r[c], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))}`).join(' ')], [/unknown kind$/, () => 'Kind is Race, Tower or Driver.'],
-  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost'])],
+  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost', 'Spray', 'Jet', 'Chain'])],
   [/cells, expected/, () => 'Every row needs as many commas as the first line. Put a text with a comma in it between "quotes".'], [/is used twice$/, () => 'Give one of them another name.'],
   [/^missing (\S+) (\S+) (\d)/, m => `Add the row ${m[1]}_${m[2]}_${m[3]} to tower_upgrades. Every path in towers needs tiers 1 to 6.`],
   [/^no numbers for (\S+) (\S+) (\d)/, m => `Add at least one row for ${m[1]}, ${m[2]}, ${m[3]} to tower_stats, or the upgrade does nothing.`],
@@ -220,10 +220,12 @@ for (const s of table('super_weapons')) {
   for (const c of ['Weapon1', 'Weapon2']) need(row('weapons', s[c])?.Kind !== 'Super', at('super_weapons', s), `${c} ${s[c]} is a super weapon itself.`, 'Only normal weapons can merge.');
   need(s.EffectLevelNeeded >= 1 && s.EffectLevelNeeded <= (rule('EffectMaxLevel') ?? 3), at('super_weapons', s), `Effects have no level ${s.EffectLevelNeeded}.`, `Use 1 to ${rule('EffectMaxLevel') ?? 3}.`);
 }
-// Which effect evolves a weapon isn't in the table, because it's always one that opens a merge of that weapon.
+// Which effect evolves a weapon is always one that opens a merge of that weapon. Only weapons without a merge name one themselves.
 for (const e of table('weapon_evolutions')) {
   need(row('weapons', e.Name) && row('weapons', e.Name).Kind !== 'Super', at('weapon_evolutions', e), `There's no normal weapon called ${e.Name}.`, 'Use a Name from weapons that isn\'t a super weapon.');
-  need(table('super_weapons').some(s => s.Weapon1 === e.Name || s.Weapon2 === e.Name), at('weapon_evolutions', e), `${e.Name} is in no merge, so no effect can evolve it.`, 'Add a merge with it to super_weapons.');
+  const merges = table('super_weapons').some(s => s.Weapon1 === e.Name || s.Weapon2 === e.Name);
+  need(merges || e.Effect !== 'None', at('weapon_evolutions', e), `${e.Name} is in no merge, so no effect can evolve it.`, 'Add a merge with it to super_weapons, or name an effect in Effect.');
+  need(e.Effect === 'None' || row('effects', e.Effect), at('weapon_evolutions', e), `There's no effect called ${e.Effect}.`, 'Use a Name from effects, or None.');
   need(e.DamageShare > 0, at('weapon_evolutions', e), 'DamageShare must be above 0.', 'Write 1.25 for 25% more damage.');
   need(!e.Ready || row('weapons', e.Name)?.Ready, at('weapon_evolutions', e), 'Ready, but the weapon itself isn\'t.', 'Set it to False until the weapon is in the game.');
 }

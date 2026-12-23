@@ -26,6 +26,9 @@ SunscreenSlick,Sunscreen slick,Weapon,True,Trail,Always,0,Seconds,1,0.2,Surfers 
 BubbleBlower,Bubble blower,Weapon,True,Pick,Always,1,Damage,0.3,0,Floats surfers away and drops them
 WhaleDrop,Whale drop,Weapon,True,Bomb,Always,0.3,None,0,0,A whale falls from the sky
 InflatableFlamingo,Inflatable flamingo,Weapon,True,Pick,Always,1,Damage,0.35,0,Circles the car on a long rope and knocks everyone over
+PopcornCannon,Popcorn cannon,Weapon,False,Spray,Always,1,Damage,0.35,0,Sprays kernels at the closest surfer and they pop into popcorn
+SquirtGun,Squirt gun,Weapon,False,Jet,Always,1,Reach,0.4,0,A steady jet at the closest surfer that goes right through
+FlipFlopLauncher,Flip-flop launcher,Weapon,False,Chain,Always,1,Bounces,1,0,Flip-flops slap the closest surfer and hop on to the next
 Pinball,Pinball,Super,True,Ball,Always,1,Bounces,1,0,Giant balls and boards that never stop bouncing
 FireTornado,Fire tornado,Super,False,Storm,Always,1,Seconds,1,0,Burning tornadoes hunt the crowds
 Sharknado,Sharknado,Super,False,Storm,Always,1,Seconds,1,0,Tornadoes full of sharks

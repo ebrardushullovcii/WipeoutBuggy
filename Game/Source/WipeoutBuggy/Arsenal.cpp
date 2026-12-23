@@ -487,7 +487,7 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.bEvolved = Load.IsEvolved(Weapon);
 	if (W.bEvolved) W.Damage *= FLoadout::EvolvedDamage(Weapon);
 	// The effect a weapon needs for its merge has to be worth something before the merge, too.
-	if (W.Info && W.Info->Pattern == "Ball") W.Bounces += P.ExtraHits; // balls don't pass hits on, they jump more often instead
+	if (W.Info && (W.Info->Pattern == "Ball" || W.Info->Pattern == "Chain")) W.Bounces += P.ExtraHits; // balls and flip-flops don't pass hits on, they jump more often instead
 	if (Weapon == "GiantOctopus" || Weapon == "HarpoonChain") { const float Big = FMath::Max(P.CarSize, 1.f); W.Radius *= Big; W.Reach *= Big; W.Look *= Big; } // a giant car has giant arms and a giant dog
 	if (Weapon == "CoconutMortar" && P.AirDamage > 0.f && (Airborne() || Now() < Landed + 1.5)) W.Count += FMath::Max(FMath::RoundToInt(P.AirDamage), 1); // a jump shakes more coconuts loose
 	return W;
@@ -671,7 +671,7 @@ void AArsenal::FireElsewhere()
 	if (!FSecondPlace::Now || Round->IsOver()) return;
 	// These have only one of something, or it sits on the car. A second one would take it away from there.
 	static const TSet<FName> Stay = { "GhostArmy", "RubberDuckArmy", "FireTrail", "InflatableFlamingo", "DiscoBall", "GhostCars", "SawWheels", "DanceFloor", "Tsunami", "PersonalWave",
-		"SharkPack", "GiantOctopus", "LaserHeadlights", "FrostExhaust", "LightningLink", "StormGrid", "SlipAndSlide", "FlamingoBlender" };
+		"SharkPack", "GiantOctopus", "LaserHeadlights", "FrostExhaust", "LightningLink", "StormGrid", "SlipAndSlide", "FlamingoBlender", "SquirtGun" };
 	// And these since their mini evolution: Fluffy is on a lead, and the parcel hangs on the car's chain.
 	static const TSet<FName> StayLate = { "TornadoDrift", "HarpoonChain" };
 	const double T = Now();
