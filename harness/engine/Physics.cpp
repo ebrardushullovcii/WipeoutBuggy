@@ -128,14 +128,18 @@ void FRigid::Forces(double Dt)
 /** Pushes and rubs at every touching point, a few times round, until none of them moves into anything any more. */
 void FRigid::Solve(std::vector<FContact>& L, double Dt)
 {
-	const FVector C = Center(); const auto Mass = [&](const FVector& r, const FVector& n) { return 1 / (1 / M + ((InvI(r ^ n) ^ r) | n)); };
-	for (FContact& K : L) { const double Vn = At(K.Point) | K.Normal; K.Want = K.Gap > 0 ? -K.Gap / Dt : 0; if (Vn < -200 && Vn * Dt + K.Gap < 0) K.Want = std::max(K.Want, -Vn * Bounce); }
+	// Two bodies share what happens between them, each by its own weight.
+	const auto Gives = [](const FRigid& B, const FVector& P, const FVector& n) { const FVector r = P - B.Center(); return 1 / B.M + ((B.InvI(r ^ n) ^ r) | n); };
+	const auto Mass = [&](const FContact& K, const FVector& n) { return 1 / (Gives(*this, K.Point, n) + (K.Mate ? Gives(*K.Mate, K.Point, n) : 0)); };
+	const auto Speed = [&](const FContact& K) { return K.Mate ? At(K.Point) - K.Mate->At(K.Point) : At(K.Point); };
+	const auto Push = [&](const FContact& K, const FVector& J) { Impulse(J, K.Point); if (K.Mate) K.Mate->Impulse(-J, K.Point); };
+	for (FContact& K : L) { const double Vn = Speed(K) | K.Normal; K.Want = K.Gap > 0 ? -K.Gap / Dt : 0; if (Vn < -200 && Vn * Dt + K.Gap < 0) K.Want = std::max(K.Want, -Vn * Bounce); }
 	for (int Round = 0; Round < 8; ++Round) for (FContact& K : L)
 	{
-		const FVector r = K.Point - C; const double Vn = At(K.Point) | K.Normal, Was = K.Push; K.Push = std::max(0., Was + (K.Want - Vn) * Mass(r, K.Normal)); if (K.Push != Was) Impulse(K.Normal * (K.Push - Was), K.Point);
-		if (K.Push <= 0) continue; FVector S = At(K.Point); S -= K.Normal * (S | K.Normal); const double Sp = S.Size(); if (Sp < 1e-3) continue; const FVector t = S / Sp; const double Old = K.Slide1; K.Slide1 = std::min(Friction * K.Push, Old + Sp * Mass(r, t)); Impulse(t * (Old - K.Slide1), K.Point);
+		const double Vn = Speed(K) | K.Normal, Was = K.Push; K.Push = std::max(0., Was + (K.Want - Vn) * Mass(K, K.Normal)); if (K.Push != Was) Push(K, K.Normal * (K.Push - Was));
+		if (K.Push <= 0) continue; FVector S = Speed(K); S -= K.Normal * (S | K.Normal); const double Sp = S.Size(); if (Sp < 1e-3) continue; const FVector t = S / Sp; const double Old = K.Slide1; K.Slide1 = std::min(Friction * K.Push, Old + Sp * Mass(K, t)); Push(K, t * (Old - K.Slide1));
 	}
-	// Whatever is already inside something is lifted out, without giving it speed.
-	FVector Out; for (int Round = 0; Round < 4; ++Round) for (const FContact& K : L) { const double Left = -K.Gap - (Out | K.Normal) - 0.5; if (Left > 0) Out += K.Normal * Left * 0.5; } const double S = Out.Size(), Most = 1000 * Dt; if (S > Most) Out *= Most / S; X += Out;
+	// Whatever is already inside something is lifted out, without giving it speed. Out of another body, each goes half the way.
+	FVector Out; for (int Round = 0; Round < 4; ++Round) for (const FContact& K : L) { const double Left = -K.Gap * (K.Mate ? 0.5 : 1) - (Out | K.Normal) - 0.5; if (Left > 0) Out += K.Normal * Left * 0.5; } const double S = Out.Size(), Most = 1000 * Dt; if (S > Most) Out *= Most / S; X += Out;
 }
 void FRigid::Move(double Dt) { const FVector C = Center() + V * Dt; const double S = W.Size(); if (S > 1e-9) { R = FQuat(W / S, S * Dt) * R; R.Normalize(); } X = C - R.RotateVector(Com); }

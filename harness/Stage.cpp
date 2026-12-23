@@ -3,6 +3,8 @@
 #include "DriveGameMode.h"
 #include "GameFramework/PlayerController.h"
 #include "MapActors.h"
+#include "RaceGameMode.h"
+#include "RaceTrack.h"
 #include "Sea.h"
 #include <cstdio>
 #include <fstream>
@@ -20,6 +22,24 @@ namespace
 		return FTransform(FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(-At(1, 1), At(0, 1))), 0), FVector(At(0, 3) * 100, -At(1, 3) * 100, At(2, 3) * 100));
 	}
 	template <class T> T* Place(UWorld* W, const FTransform& At, TFunction<void(T&)> Fill) { T* A = W->SpawnActorDeferred<T>(T::StaticClass(), At); Fill(*A); A->FinishSpawning(At); return A; }
+
+	/** The course as numbers, like make_race_map() in Game/Tools/build_race.py. A breakaway bridge stops nobody until it falls, and then the game only asks how wide it is. */
+	void PlaceTrack(UWorld* W, const FJsonObject& R, const FJsonObject& Marks)
+	{
+		const auto Spots = [](const FJsonObject& O) { TArray<FVector> V; for (const auto& P : O.GetArrayField(TEXT("points"))) V.Add(Cm(P->AsArray())); return V; };
+		const auto Row = [](const FJsonObject& O, const TCHAR* Field) { TArray<float> V; for (const auto& X : O.GetArrayField(Field)) V.Add(float(X->AsNumber())); return V; };
+		Place<ARaceTrack>(W, FTransform(), [&](ARaceTrack& T)
+		{
+			T.TrackName = FName(*MapName); T.Step = float(R.GetNumberField(TEXT("step"))); T.First = float(R.GetNumberField(TEXT("first"))); T.Length = float(R.GetNumberField(TEXT("length")));
+			T.Points = Spots(R); T.Half = Row(R, TEXT("half")); T.Bank = Row(R, TEXT("bank")); T.Shoulder = Row(R, TEXT("shoulder")); T.Bridges = Row(R, TEXT("bridges"));
+			for (const auto& X : R.GetArrayField(TEXT("cuts"))) { const FJsonObject& O = *X->AsObject(); FRaceCut C; C.Start = float(O.GetNumberField(TEXT("start"))); C.End = float(O.GetNumberField(TEXT("end"))); C.Length = float(O.GetNumberField(TEXT("length"))); C.Points = Spots(O); C.Half = Row(O, TEXT("half")); T.Cuts.Add(C); }
+			for (const auto& X : R.GetArrayField(TEXT("jumps"))) { T.Lips.Add(float(X->AsObject()->GetNumberField(TEXT("lip")))); T.Gaps.Add(float(X->AsObject()->GetNumberField(TEXT("gap")))); }
+			UStaticMesh* Span = NewObject<UStaticMesh>(nullptr, TEXT("Breakaway_cargo_span")); Span->Box_ = FBox(FVector(-724, -270, 0), FVector(724, 270, 240)); // as in art/race-coast/source/crossings.py
+			for (int32 i = 0; i < T.Bridges.Num(); ++i) T.Spans.Add(Place<AStaticMeshActor>(W, Heading(*Marks.GetObjectField(FString::Printf(TEXT("Pivot %d"), i + 1))), [Span](AStaticMeshActor& A) { A.GetStaticMeshComponent()->SetStaticMesh(Span); A.GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); A.GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); }));
+			TArray<FString> Names; for (const auto& M : Marks.Values) Names.Add(M.Key); Names.Sort();
+			for (const FString& N : Names) { const FJsonObject& M = *Marks.GetObjectField(N); if (N.StartsWith(TEXT("Grid"))) T.Grid.Add(Heading(M)); if (N.StartsWith(TEXT("Item"))) T.Boxes.Add(Heading(M).GetLocation()); }
+		});
+	}
 }
 void HarnessFail(const char* What, const char* File, int Line) { std::fflush(stdout); std::fprintf(stderr, "\nHARNESS STOPPED: %s at %s:%d\n", What, File, Line); std::fflush(stderr); std::abort(); }
 void FPlatformMisc::RequestExit(bool, const TCHAR*) { FStage::bQuit = true; }
@@ -72,13 +92,14 @@ UWorld* FStage::Open(const FString& Switches, uint64 Seed)
 			if (Role == TEXT("trunk")) { C->SetCollisionObjectType(ECC_WorldDynamic); C->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore); C->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); } W->GroundParts_.push_back(C);
 		});
 	}
-	const FJsonObject& Marks = *Info->GetObjectField(TEXT("markers")); const double Water = Info->GetNumberField(TEXT("water")) * 100;
+	const FJsonObject& Marks = *Info->GetObjectField(TEXT("markers")); const double Water = Info->GetNumberField(TEXT("water")) * 100; const bool bRace = Info->GetBoolField(TEXT("race"));
 	Place<ADriveMap>(W, FTransform(), [&](ADriveMap& D)
 	{
 		D.MapName = FName(*MapName); D.bDesert = Info->GetBoolField(TEXT("desert")) || MapName == TEXT("Redwater"); const FVector A = Cm(Info->GetArrayField(TEXT("low"))), B = Cm(Info->GetArrayField(TEXT("high"))); D.PlayMin = FVector(FMath::Min(A.X, B.X), FMath::Min(A.Y, B.Y), A.Z); D.PlayMax = FVector(FMath::Max(A.X, B.X), FMath::Max(A.Y, B.Y), B.Z); D.WaterLevel = float(Water);
-		if (const TSharedPtr<FJsonObject>* S; Marks.TryGetObjectField(TEXT("PlayerStart"), S)) D.Start = Heading(**S); TArray<FString> Names; for (const auto& M : Marks.Values) if (M.Key.StartsWith(TEXT("Recovery"))) Names.Add(M.Key); Names.Sort(); for (const FString& N : Names) D.Recovery.Add(Heading(*Marks.GetObjectField(N)));
+		if (const TSharedPtr<FJsonObject>* S; Marks.TryGetObjectField(bRace ? TEXT("Grid 08") : TEXT("PlayerStart"), S)) D.Start = Heading(**S); TArray<FString> Names; for (const auto& M : Marks.Values) if (M.Key.StartsWith(bRace ? TEXT("Reset") : TEXT("Recovery"))) Names.Add(M.Key); Names.Sort(); for (const FString& N : Names) D.Recovery.Add(Heading(*Marks.GetObjectField(N)));
 	});
-	for (const auto& M : Marks.Values) if (const FJsonObject& O = *M.Value->AsObject(); !O.HasField(TEXT("points")) && !M.Key.StartsWith(TEXT("Recovery"))) Place<ATargetPoint>(W, Heading(O), [&](ATargetPoint& T) { FString Kind; if (!M.Key.Split(TEXT("_"), &Kind, nullptr)) Kind = M.Key; T.Tags = { FName(*Kind), FName(*M.Key) }; });
+	if (bRace) PlaceTrack(W, *Info->GetObjectField(TEXT("route")), Marks);
+	else for (const auto& M : Marks.Values) if (const FJsonObject& O = *M.Value->AsObject(); !O.HasField(TEXT("points")) && !M.Key.StartsWith(TEXT("Recovery"))) Place<ATargetPoint>(W, Heading(O), [&](ATargetPoint& T) { FString Kind; if (!M.Key.Split(TEXT("_"), &Kind, nullptr)) Kind = M.Key; T.Tags = { FName(*Kind), FName(*M.Key) }; });
 	for (const auto& G : Info->GetArrayField(TEXT("geysers")))
 	{
 		const FJsonObject& O = *G->AsObject(); const FVector At = Cm(O.GetArrayField(TEXT("at")));
@@ -87,7 +108,7 @@ UWorld* FStage::Open(const FString& Switches, uint64 Seed)
 	Place<ASea>(W, FTransform(FVector(0, 0, Water)), [&](ASea& S) { S.AreaMin = Floor.Min - FVector(9000, 9000, 0); S.AreaMax = Floor.Max + FVector(9000, 9000, 0); });
 
 	// ---- the player, like Unreal does when a level opens
-	ADriveGameMode* Mode = W->SpawnActorDeferred<ADriveGameMode>(ADriveGameMode::StaticClass(), FTransform()); W->Mode_ = Mode; FString Error; Mode->InitGame(MapName, FString(), Error); Mode->FinishSpawning(FTransform());
+	ADriveGameMode* Mode = bRace ? W->SpawnActorDeferred<ARaceGameMode>(ARaceGameMode::StaticClass(), FTransform()) : W->SpawnActorDeferred<ADriveGameMode>(ADriveGameMode::StaticClass(), FTransform()); W->Mode_ = Mode; FString Error; Mode->InitGame(MapName, FString(), Error); Mode->FinishSpawning(FTransform());
 	APlayerController* C = W->SpawnActorDeferred<APlayerController>(Mode->PlayerControllerClass ? Mode->PlayerControllerClass.Get() : APlayerController::StaticClass(), FTransform()); W->Player_ = C; C->Player_ = Player; Player->PlayerController = C; C->PlayerInput = NewObject<UPlayerInput>(C); C->PlayerCameraManager = W->SpawnActor<APlayerCameraManager>(); C->PlayerCameraManager->Of_ = C; C->InputComponent = NewObject<UEnhancedInputComponent>(C); C->FinishSpawning(FTransform()); C->SetupInputComponent();
 	if (Mode->HUDClass) { FActorSpawnParameters P; P.Owner = C; C->Hud_ = W->SpawnActor<AHUD>(Mode->HUDClass, P); } Mode->RestartPlayer(C); W->Begin_(); FCoreUObjectDelegates::PostLoadMapWithWorld.Broadcast(W); return W;
 }

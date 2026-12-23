@@ -37,7 +37,7 @@ struct FSolid
 	bool Meets(const FTransform& At, const FVector& P, const FQuat& R, const FVector& Half, bool bBall) const;
 };
 
-struct FContact { FVector Point, Normal; double Gap = 0; class UPrimitiveComponent* Other = nullptr; double Push = 0, Slide1 = 0, Slide2 = 0, Want = 0; FTouch T; };
+struct FContact { FVector Point, Normal; double Gap = 0; class UPrimitiveComponent* Other = nullptr; double Push = 0, Slide1 = 0, Slide2 = 0, Want = 0; FTouch T; /** The other one, when it moves by forces too. */ struct FRigid* Mate = nullptr; };
 /** A body that forces move. X is where its component is, V the speed of its centre of mass. */
 struct FRigid
 {
