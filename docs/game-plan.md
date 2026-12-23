@@ -36,7 +36,7 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 
 - Pick a car, a driver and 4 types of tower to bring.
 - You start each wave yourself.
-- Surfers come down 1 road at first, growing to 4 as the waves go on.
+- Surfers start from 1 place at first, growing to 4 as the waves go on. From there, they spread out and come from all sides.
 - There's a boss halfway through and a bigger one on the last wave.
 - **Win:** clear all the waves.
 - **Lose:** the water tank or your car is destroyed.
@@ -280,6 +280,13 @@ There's no money. XP builds and upgrades towers, and never upgrades your car.
 ## Enemies
 
 By default surfers go for the water tank and towers. Attack them and they can turn on you, so you can pull them away.
+
+**They come from everywhere.** Decided on 23 December 2026, and it changes how the game plays: the roads are only a suggestion. Your towers can't cover everything, so your car helps wherever they're weak.
+
+- **Most surfers walk freely.** They start at one of the four places, spread out, and find their own way to the tank.
+- **A few basic ones stay on the road.** That keeps it easy to read, above all in the first waves.
+- **Some strong ones need a fixed path.** That's their weakness, and your towers can be ready for them.
+- **Towers and weapons get new ranges and numbers for this.** Today's are temporary. Big Phony, the decoy, reaches much farther.
 
 **Types**
 
