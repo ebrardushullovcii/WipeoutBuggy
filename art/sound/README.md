@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-436 effects in 1501 files and 15 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+460 effects in 1593 files and 15 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -62,6 +62,10 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Roof tower | A pop and a baby's giggle, 700 Hz to 1.8 kHz | Every 1.4 s |
 | Kraken | A deep bark and paws, 150 Hz to 1 kHz | Every 1 s |
 | Dance floor | A sub-bass on the bar, with its own music | Every 3 s |
+| Alien abduction | A wet vacuum cleaner, 200 to 700 Hz, and a nagging mother on top | Every 5 s, long |
+| Flamingo blender | A music box, 1 to 2.5 kHz, in time with the battle music | Long |
+| Ghost army | Giant babies, 180 to 500 Hz: BOO, HOO | Every 0.6 s |
+| Storm grid | Purring thunder, 60 to 250 Hz, with sparks on top | Long |
 | Sharknado, fire tornado | Each plays its own music in time with the battle | Long |
 | Meteor shower | Deep wooden cracks | In groups of five |
 | Nuclear ducks | Three gulps going up, then a soft boom | In groups of six |
@@ -303,6 +307,30 @@ The speeds and distances are proposals.
 | `kraken_paper` | Kraken: the octopus turns a page. 'Nothing unusual.' | 3 | no | 1.2 s | -26 | 1 | 6000 ms | ±4% | Now and then, with KrakenKennel_Read |
 | `dance_drop` **!** | Dance floor: the bass drops. It is a fish, nine metres long. | 4 | no | 2.8 s | -18.5 | 1 | 1000 ms | - | On frame 1 of Bass_Drop, he hits the floor on frame 16. Every 3 s is exactly two bars of the battle music, so keep it on the bar |
 | `dance_loop` **!** | Dance floor: everybody copies the fish. | 1 | yes | 3.0 s | -24 | 1 | - | - | 3 s, two bars of the battle music. Turn the music down by 3 dB while it plays, fade out 0.2 s |
+| `mother_call` | Alien abduction: he dials, his mother answers before it rings, and she is on her way. | 5 | no | 1.4 s | -25 | 1 | 1500 ms | ±4% | On frame 1 of MumPhone_Call. The dish sends its rings on frames 8 and 13 |
+| `mother_phone_loop` | Alien abduction: yes, Mum. No, Mum. The receiver never stops. | 1 | yes | 12.0 s | -33 | 1 | - | - | On the car, with MumPhone_Idle. Off while a mothership is near, because then she says it in person |
+| `mother_hangup` | Alien abduction: she hung up. Tuuut. He breathes again. | 3 | no | 1.6 s | -28 | 1 | 4000 ms | ±2% | After the last mothership has left, about every second time |
+| `mother_arrive` **!** | Alien abduction: the mothership drops out of the sky, stops dead, and Mum switches on the vacuum cleaner. | 3 | no | 1.8 s | -21 | 2 | 300 ms | ±3% | On frame 1 of Mothership_Arrive. She stops on frame 13, the vacuum starts on frame 21. mother_vacuum_loop fades in from frame 34 |
+| `mother_vacuum_loop` **!** | Alien abduction: Mum vacuums the beach. The whirlpool runs upwards, and she has a lot to say about all of this. | 1 | yes | 9.6 s | -27.5 | 2 | - | - | In 3D on the mothership, for 4 s. The second one at pitch 1.06. Fade 0.15 s |
+| `mother_slurp` | Alien abduction: thwoop. Another surfer goes up the nozzle and into the bag. | 8 | no | 0.4 s | -26 | 2 | 170 ms | ±8% | When a caught surfer reaches the nozzle, at the top of catch_1 to catch_8 |
+| `mother_leave` **!** | Alien abduction: she switches off, burps the bag, nods, and shoots back up. | 3 | no | 1.5 s | -22 | 2 | 300 ms | ±3% | On frame 1 of Mothership_Leave. The bag is squeezed on frame 16, she shoots up from frame 26 |
+| `ballet_loop` **!** | Flamingo blender: a kitchen blender that thinks it is a music box. The ballet for eleven flamingos. | 1 | yes | 12.0 s | -28.5 | 1 | - | - | 12 s, eight bars of the battle music: start it on a bar. 2D, on the car. Fade 0.3 s |
+| `ballet_saws_loop` | Flamingo blender: the tutus. Six very dizzy saw fish each. | 1 | yes | 4.8 s | -33 | 1 | - | - | One loop for all dancers, in 3D on the car. A turn takes 0.8 s, like Ballerina_Pirouette |
+| `ballet_hit` | Flamingo blender: a surfer is caught by a tutu, gets one, and leaves twirling. | 9 | no | 0.5 s | -27 | 3 | 90 ms | ±7% | On frame 1 of Surfer_Pirouette |
+| `ballet_appear` | Flamingo blender: a ballerina blows herself up from the toe, and the tutu snaps open. | 4 | no | 1.4 s | -23 | 3 | 90 ms | ±6% | On frame 1 of Ballerina_Appear. The tutu opens on frame 21 |
+| `ballet_vanish` | Flamingo blender: a last bow, the valve pops, and she whizzes off like the balloon she is. | 5 | no | 1.3 s | -23 | 3 | 90 ms | ±7% | On frame 1 of Ballerina_Vanish. The valve pops on frame 11 |
+| `ballet_leap` | Flamingo blender: a grand jete. She has practised. | 4 | no | 1.2 s | -26 | 1 | 900 ms | ±4% | On frame 1 of Ballerina_Leap, she lands on frame 27 |
+| `army_boohoo` **!** | Ghost army: the pacifier pops out through the sheet. BOO! And then: HOO. | 9 | no | 1.0 s | -22 | 2 | 250 ms | ±5% | On frame 1 of Ghost_BooHoo. One sound for all six, on the closest one. Pop on frame 5, BOO on 6, HOO from 10 to 15 |
+| `army_march_loop` **!** | Ghost army: a column of haunted prams rolls in your tracks. Somebody hums them a lullaby. It doesn't help. | 1 | yes | 9.6 s | -28 | 1 | - | - | In 3D on the closest pram. 9.6 s, a wheel turns in 0.8 s, like Ghost_March |
+| `army_start` **!** | Ghost army: six prams roll out of nowhere, and six blankets come down. | 3 | no | 1.5 s | -21 | 1 | 1000 ms | ±3% | On frame 1 of Ghost_Appear. The blanket lands on frame 15 |
+| `army_end` | Ghost army: nobody home. The blankets fall flat, and the prams roll into nothing. | 3 | no | 1.2 s | -23 | 1 | 1000 ms | ±3% | On frame 1 of Ghost_Vanish |
+| `army_nightshift` | Ghost army: the ghost on night duty nods off, and jumps awake. Coffee. | 3 | no | 2.6 s | -29 | 1 | 9000 ms | ±3% | On frame 1 of NightShift_Rock, he jumps awake on frame 52 |
+| `storm_loop` **!** | Storm grid: a thundercloud that purrs, and a ball of lightning wool from tower to tower. | 1 | yes | 6.0 s | -28 | 1 | - | - | 2D while the grid is up. Fade in 0.3 s, out 0.5 s |
+| `storm_zap` | Storm grid: a surfer walks into the wool. | 9 | no | 0.3 s | -26 | 3 | 90 ms | ±7% |  |
+| `storm_pounce` **!** | Storm grid: the storm cat has seen the red dot. Wiggle, wiggle, leap, THUNDER. Where is it? | 6 | no | 2.0 s | -19.5 | 2 | 500 ms | ±4% | On frame 1 of Storm_Pounce. She leaps on frame 18, her paws land on frame 27 |
+| `storm_chatter` | Storm grid: the cat on the car has seen it too. Ek-ek-ek-ek. | 5 | no | 0.6 s | -28 | 1 | 4000 ms | ±5% | Now and then, with LaserCat_Aim |
+| `storm_start` **!** | Storm grid: a small cloud that was having a quiet day. | 2 | no | 2.5 s | -18 | 1 | - | - | On frame 1 of Storm_Appear. She is big on frame 19 |
+| `storm_end` | Storm grid: she has rained herself empty. | 2 | no | 1.6 s | -22 | 1 | - | - | On frame 1 of Storm_Vanish |
 
 ### Loot
 
@@ -786,7 +814,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `music_table.py` | All music and its facts |
