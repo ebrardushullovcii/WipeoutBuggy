@@ -23,10 +23,17 @@ MORE['Surfer'] += ['surfer-bob', 'surfer-ballet', 'surfer-crab']
 # Go With the Flow and Good Coach, Bad Coach
 MORE['Surfer'] += ['surfer-flow', 'surfer-coach']
 ONCE |= {'Surfer_DriftDown', 'Surfer_Bonk'}
+# Tied into a hay bale by the lawnmower
+MORE['Surfer'] += ['surfer-baled']
 # The other enemies drive karts of their own. All five drivers stand side by side in one file, each on his own skeleton. Where they have a board, it's part of the kart.
 DRIVERS = dict(TowerBreaker='tower-breaker', CarHunter='car-hunter', KiteSurfer='kite-surfer', SmallSurfer='small-surfer', CrowdCarrier='crowd-carrier')
 for kind in DRIVERS: MORE.setdefault(kind, []).append('enemy-karts')
 KEEPS_BOARD |= {'Kart', 'KartWheelie', 'KartPitStop'}
+# Putting on Tank Topps's shirt and being proud of it: five skeletons in one file again. The kite surfer only gets the shirt.
+SHIRTS = dict(Surfer='rig_surfer', SmallSurfer='rig_small', TowerBreaker='rig_breaker', CarHunter='rig_hunter', CrowdCarrier='rig_carrier')
+for kind in SHIRTS: MORE.setdefault(kind, []).append('team-shirts')
+KEEPS_BOARD |= {'ShirtOn', 'ShirtProud'}; ONCE |= {'ShirtOn', 'ShirtProud'}
+RIGS = {'enemy-karts.glb': DRIVERS, 'team-shirts.glb': SHIRTS}  # which skeleton belongs to whom
 # What four merged towers do to the big enemies and the bosses. art/big-enemy-moves/source/export.py writes one file per skeleton, with nothing but clips the game wants.
 AT_TOWERS = dict(DRIVERS, SurfVan='surf-van', BoardGiant='board-giant', KiteCaptain='kite-captain', SharkRider='shark-rider', SurferKing='surfer-king')
 for kind, who in AT_TOWERS.items(): MORE.setdefault(kind, []).extend(f'{tower}-{who}' for tower in ('guilty', 'snow-globe', 'car-wash', 'free-samples'))
@@ -51,7 +58,7 @@ for kind, data in kinds.items():
     own = {k: c for k, c in data['clips'].items() if not c.get('added')}
     count = sum(c['count'] for c in own.values()); rows = [read_exr(sheet)[:count]]; clips = dict(own)
     for f in files:
-        h = b.Glb(f); rig = h.by[DRIVERS[kind]] if f.endswith('enemy-karts.glb') else None
+        h = b.Glb(f); rig = h.by[RIGS[os.path.basename(f)][kind]] if os.path.basename(f) in RIGS else None
         skin = next(s for s in h.j['skins'] if rig is None or s['joints'][0] in h.below(rig)); names = [h.nodes[i]['name'] for i in skin['joints']]; inv = h.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
         if rig is not None: rest = b.Clip(h, None, None); rest.span(set()); inv = inv @ rest.place(rig)[0]  # from the place in the row back to the middle
         gone = set(order) - set(names)  # some clips were made without the board

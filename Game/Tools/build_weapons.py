@@ -78,6 +78,14 @@ def make_weapons():
         if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
         MEL.update_material_instance(mi)
         for f in sorted(glob.glob(os.path.join(worn, 'Worn_*.glb'))): plain_mesh(f, crowd, dict(Crowd=mi))
+    # Tank Topps's team. Every kind has its own bones, so the game puts the wearer's own into the material and only takes the picture from this one.
+    shirts = os.path.join(CACHE, 'weapons', 'shirts')
+    if os.path.exists(shirts):
+        mi = fresh('MI_Shirts', crowd, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Crowd'))
+        MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(shirts, 'T_Shirts_Base.png'), crowd))
+        if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
+        MEL.update_material_instance(mi)
+        for f in sorted(glob.glob(os.path.join(shirts, '*_[0-9].glb'))): plain_mesh(f, crowd, dict(Crowd=mi))
     charms = os.path.join(ART, 'effect-charms', 'places.json')
     if os.path.exists(charms): shutil.copy(charms, os.path.join(DATA, 'aerial_places.json'))
     big = os.path.join(CACHE, 'weapons', 'chest-big.png'); shutil.copy(os.path.join(ART, 'screens', 'img', 'props', 'chest.png'), big); texture(big, '/Game/Art/Screens', 'ui')

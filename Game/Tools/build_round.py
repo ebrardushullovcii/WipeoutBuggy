@@ -195,7 +195,7 @@ def make_crowd():
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
 
 
-TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower', 'MaxVolume': 'speaker-tower'}  # and the folder in the art, if it comes with moves
+TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower', 'MaxVolume': 'speaker-tower', 'ShirtCannon': 'shirt-tower', 'Bank': 'bank-tower'}  # and the folder in the art, if it comes with moves
 
 
 def tower_mesh(src, dest, p, mats):
@@ -242,9 +242,14 @@ def make_moves():
         m = json.load(open(os.path.join(ART, folder, 'moves.json'), encoding='utf8')); moves = {}
         if 'clips' in m:
             for n, c in m['clips'].items():
+                for way in ('show', 'hide') if tower == 'Bank' else ():  # Clamantha: from when to when. The game wants to know every change, and what lasts until the end stays
+                    c = dict(c, **{way: {p: [[0, 0], [a, 1], *([[b, 0]] if b < c['seconds'] else [])] for p, (a, b) in c.get(way, {}).items()}})
+                if 'fps' in c:  # Tank Topps: every move has a rate of its own, and scale stands where the others have size
+                    rows = lambda v, spin: even([[i / c['fps'], *x] for i, x in enumerate(v)], c['seconds'], 30, spin)
+                    c = dict(c, parts={p: {('size' if q == 'scale' else q): rows(v, q == 'rot') for q, v in k.items()} for p, k in c['parts'].items()})
                 parts = {p: dict(loc=[place(v) for v in k['loc']], rot=[turn(*v) for v in k['rot']], **({'size': [[1, 1, round(v, 4)] for v in k['stretch_z']]} if 'stretch_z' in k else {'size': k['size']} if 'size' in k else {})) for p, k in c['parts'].items()}
                 moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=n == 'KnockedOut', parts=parts, show=c.get('show', {}), hide=c.get('hide', {}), tilt=c.get('tilt', []))
-            done[tower] = dict(fps=m['fps'], moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
+            done[tower] = dict(fps=m.get('fps', 30), moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
         else:
             fps = 30
             for n, c in m['moves'].items():

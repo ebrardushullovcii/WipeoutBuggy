@@ -82,8 +82,8 @@ def bake(g, name, spec):
     anims = sorted((a for a in g.j.get('animations', []) if any(c['target'].get('node') in needs for c in a['channels'])), key=lambda a: a['name'])
     clips = []
     for a in anims or [None]:
-        c = Clip(g, a, None); c.span(needs); whole = slug(a['name']) if a else 'Idle'; label = whole.split('_')[-1]
-        if label not in spec.get('drop', ()): clips += [(n, c) for n in spec.get('sets', {}).get(label, [spec.get('clips', {}).get(whole, spec.get('clips', {}).get(label, label))])]
+        c = Clip(g, a, None); c.span(needs); whole = slug(a['name']) if a else 'Idle'; label = whole.split('_')[-1]; names = spec.get('clips', {})
+        if label not in spec.get('drop', ()): clips += [(n, c) for n in spec.get('sets', {}).get(label, [names.get(whole, names.get(label, label))])]
     if len({n for n, _ in clips}) != len(clips): raise SystemExit(f'{name}: two clips with the same name: {[a["name"] for a in anims]}')
 
     shows = {k: {v} for k, v in spec.get('only', {}).items()}  # the clips it shows in, for parts that come and go
