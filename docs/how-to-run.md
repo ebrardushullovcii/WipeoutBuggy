@@ -16,6 +16,7 @@
 | Start the wave | Enter | View |
 | Build and upgrade towers | B | Y |
 | Difficulty and buggy, before the first wave | 1, 2 | D-pad left, right |
+| Use your item, in a race | E | B |
 | Pause, start over, leave | Esc | Menu |
 | Show or hide controls | H | |
 | Menu for trying things out | F1 | |
@@ -50,6 +51,18 @@ You lose when the tank is empty or the buggy is wrecked.
 
 In the building view, the mouse, the arrow keys or the left stick pick things. Enter or A confirms, Esc or B goes back. Drag, W A S D or the right stick move the view, and the mouse wheel or the triggers zoom.
 
+## A race
+
+Press F1, turn to the page **Go racing** and press Enter. **Salt Rush** is about 1.9 km long, with seven rivals.
+
+- **Flying start:** press the gas just before GO.
+- **Hurt the others:** ram them, land on them, or throw what you find in the item boxes. The first 10 hits pay 4 garage points each.
+- **Red signs on the road** drop the bridge above onto whoever drives behind you.
+- **Shortcuts:** two wooden piers cut off a bend each. Falling off costs more than they save.
+- **Your life ring** empties when you're hit. At zero you wipe out, and come back with a full one.
+
+Backspace starts the race over at any time.
+
 ## The F1 menu
 
 F1 opens a menu for trying things out while you play. Changes work right away.
@@ -72,6 +85,8 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Driving | New, today's or fully upgraded buggy, the three setups, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
+| Go racing | Drive the first race, from the coast |
+| Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how many rivals there are, bridges, endless life |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, any level of the personal wave, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
 | Sound | How loud the engine, music and everything else is |
 
@@ -100,6 +115,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
+| Changed the race track, rivals or items | `.\Import-Race.ps1` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
 | Open the editor | `Game\WipeoutBuggy.uproject` |
@@ -115,3 +131,7 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 ## Test the driving
 
 `.\Test-Drive.ps1` drives every jump, road and way out of the gorge, plus some careless random driving, and prints what happened. No window needed. `.\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4` films it. `-Runs 'water_*' -Shots 1.5` saves pictures of the beach, the gorge and the open sea.
+
+## Test the race
+
+`.\Test-Race.ps1 -Races 6` runs races with a simulated average player and prints places, times, overtakes, falls and trouble spots. `-Player none` lets the rivals race alone, and `-Player careful` or `good` changes who plays. `-Races 1 -Video D:\race.mp4 -Film 0-60` films the first minute, with sound. The numbers are in `data\race_*.csv` and are read again at every start.

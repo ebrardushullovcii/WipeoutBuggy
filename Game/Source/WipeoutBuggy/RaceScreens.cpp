@@ -227,7 +227,7 @@ void SRaceScreens::Item(const FPainter& P) const
 	const float S = 180.f * Pop2;
 	P.Image(ItemPicture(Me->Item), At + FVector2f(126 - S * .5f, 122 - S * .5f), { S, S });
 	const FString Name = FRaceData::Get().Items[(int32)Me->Item].Title;
-	const FKeyName K{ TEXT("E"), TEXT("X") };
+	const FKeyName K{ TEXT("E"), TEXT("B") }; // X brakes and drifts
 	const float Kw = FPainter::KeyWidth(K, P.bPad), Tw = Measure(Name, Font(EFont::ExtraBold, 28)).X, Wd = Kw + Tw + 12 + 40;
 	const FVector2f A(FMath::Min(At.X + 126 - Wd * .5f, W - 28 - Wd), At.Y + 286 - 66);
 	P.Plate(EPlate::Navy, A, { Wd, 68 });

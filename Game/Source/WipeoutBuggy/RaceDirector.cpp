@@ -317,7 +317,7 @@ void ARaceDirector::PlayerKeys(float Dt)
 		const bool bGas = Me.Car->GetInput().Throttle > 0.5f;
 		GasAge = bGas ? (GasAge < 0.f ? 0.f : GasAge + Dt) : -1.f;
 	}
-	if (Phase == ERacePhase::Race && !Me.bFinished && Pressed({ EKeys::E, EKeys::Gamepad_FaceButton_Left })) UseItem(Me);
+	if (Phase == ERacePhase::Race && !Me.bFinished && Pressed({ EKeys::E, EKeys::Gamepad_FaceButton_Right })) UseItem(Me);
 }
 
 void ARaceDirector::Drive(float Dt)

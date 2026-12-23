@@ -22,3 +22,19 @@ if 'You' in who:
     p = who['You']['place']; print(f"\nYou won {sum(x == 1 for x in p)} of {len(p)} ({100 * sum(x == 1 for x in p) / len(p):.0f}%), top three {100 * sum(x <= 3 for x in p) / len(p):.0f}%. Someone within 30 m {100 * st.mean(r['company'] for r in races):.0f}% of the time. Average score {st.mean(r['score'] for r in races):.0f}, garage points {st.mean(r['garage'] for r in races):.0f}")
 print(f"Lead changes per race {st.mean(r['lead_changes'] for r in races):.1f}")
 if troubles: print('Trouble spots: ' + ', '.join(f'{t} x{c}' for t, c in troubles.most_common(12)))
+import csv
+air = []
+for t in tags:
+    f = os.path.join(here, '..', 'Saved', 'RaceTests', t + '_air.csv')
+    if os.path.exists(f): air += [r for r in csv.DictReader(open(f, encoding='utf8')) if r['hit'] == '0']
+CRESTS = [62, 180, 235, 456, 520, 570, 648, 722, 764, 806, 892, 942, 1108, 1167, 1290, 1345, 1530, 1585, 1772, 1836, 1878]
+spot = collections.defaultdict(list)
+for r in air:
+    c = min(CRESTS, key=lambda c: abs(c + 2 - float(r['from'])))
+    if abs(c + 2 - float(r['from'])) < 15: spot[c].append(r)
+if spot:
+    print('\nCrests, flights longer than 0.35 s without a hit before:  station  flights  air  speed  drift sideways  landed off the 20 m road  fell')
+    for c, v in sorted(spot.items()):
+        f = lambda k: [float(r[k]) for r in v]
+        side = [abs(b - a) for a, b in zip(f('u0'), f('u1'))]
+        print(f"  {c:5}{len(v):8}{st.mean(f('air')):7.2f}{st.mean(f('speed')) * 3.6:6.0f}{st.mean(side):7.1f} (most {max(side):.1f}){sum(abs(u) > h for u, h in zip(f('u1'), f('half'))):8}{sum(r['fell'] == '1' for r in v):6}")

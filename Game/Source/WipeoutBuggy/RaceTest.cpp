@@ -46,6 +46,7 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 		UBuggyTuning* Tune = GetMutableDefault<UBuggyTuning>();
 		for (float* V : { &Tune->TopSpeed, &Tune->BoostTopSpeed, &Tune->EngineAccel, &Tune->BoostAccel, &Tune->DriftHoldSpeed }) *V *= Car;
 	}
+	FParse::Value(Line, TEXT("RaceRivals="), ARaceDirector::RivalCount);
 	FString Text;
 	if (FParse::Value(Line, TEXT("RaceFilm="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { FilmFrom = FCString::Atof(*A); FilmTo = FCString::Atof(*B); } }
 	if (FParse::Value(Line, TEXT("RaceShots="), Text)) { TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+")); for (const FString& P : Parts) Shots.Add(FCString::Atof(*P)); }
@@ -55,6 +56,7 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	Bot.Pace = 1.f; Bot.Fight = 0.35f; Bot.Brave = 0.45f; Bot.Slips = 1.4f; Bot.ItemWait = 1.6f; Bot.Tricks = 0.45f;
 	if (Who == TEXT("careful")) { Bot.Fight = 0.1f; Bot.Brave = 0.1f; Bot.Slips = 2.4f; Bot.Tricks = 0.1f; Bot.ItemWait = 3.f; Human = 1.5f; }
 	if (Who == TEXT("good")) { Bot.Fight = 0.55f; Bot.Brave = 0.95f; Bot.Slips = 0.4f; Bot.Tricks = 0.95f; Bot.ItemWait = 0.7f; Human = 0.5f; }
+	if (Who == TEXT("steady")) { Bot.Fight = 0.f; Bot.Brave = 0.f; Bot.Slips = 0.f; Bot.Tricks = 0.f; Human = 1.f; } // just drives, for testing the road
 	if (Who == TEXT("none")) InRace.BenchPlayer();
 	else InRace.SetBot(&Bot, Human);
 	Started = FPlatformTime::Seconds();
@@ -137,6 +139,16 @@ void ARaceTest::Tick(float Dt)
 		FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("RaceTests/shots/%s_%05.1f.png"), *Tag, Shots[0])), true, false);
 		Shots.RemoveAt(0);
 	}
+	// Every flight: where it began, how long, and where across the road it ended. Shows which crests throw people off.
+	if (Race->GetPhase() == ERacePhase::Race) for (const FRacer& X : Race->GetRacers())
+	{
+		FFlight& F = Flights.FindOrAdd(X.Id);
+		const bool bAir = X.State().GroundedWheels == 0 && X.Fall <= 0.f && X.Down <= 0.f && !X.bFinished;
+		if (bAir && F.Air <= 0.f) { F.S = X.Spot.S; F.U = X.Spot.U; F.Speed = X.Vel.Size2D() * 0.01f; F.bHit = X.HitAge < 1.5f; }
+		if (bAir) { F.Air += Dt; continue; }
+		if (F.Air > 0.35f) Air += FString::Printf(TEXT("%s,%.0f,%.2f,%.1f,%.1f,%.1f,%.1f,%d,%d\n"), *X.Row.Title, F.S, F.Air, F.Speed, F.U, X.Spot.U, X.Spot.Half, X.Fall > 0.f ? 1 : 0, F.bHit ? 1 : 0);
+		F.Air = 0.f;
+	}
 	const bool bDone = Race->GetPhase() == ERacePhase::Done;
 	if (!Video.IsEmpty() && T >= FilmFrom && T <= FilmTo) Film();
 	if (Race->GetPhase() == ERacePhase::Race && T >= NextNote) { NextNote += 5.f; Note(); }
@@ -179,6 +191,7 @@ void ARaceTest::Tick(float Dt)
 	FString Json;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
 	FFileHelper::SaveStringToFile(Json, *(Dir / Tag + TEXT(".json")));
+	FFileHelper::SaveStringToFile(TEXT("who,from,air,speed,u0,u1,half,fell,hit\n") + Air, *(Dir / Tag + TEXT("_air.csv")));
 	UE_LOG(LogTemp, Display, TEXT("RaceTest: race %d of %d done"), Report.Num(), Wanted);
 	if (Report.Num() < Wanted) { Race->Restart(); return; }
 	if (Sound.Num())

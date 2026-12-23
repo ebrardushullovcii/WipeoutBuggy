@@ -39,5 +39,8 @@ private:
 	int32 Frames = 0;
 	FString Cues;
 	bool bPlaced = false;
+	struct FFlight { float S = 0.f, U = 0.f, Speed = 0.f, Air = 0.f; bool bHit = false; };
+	TMap<int32, FFlight> Flights;
+	FString Air;
 	FILE* Pipe = nullptr;
 };
