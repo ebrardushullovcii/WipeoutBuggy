@@ -74,6 +74,23 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 
 	FSafeFile::EFound Found;
 	Raw = File.Load(Found);
+	{
+		// The screen as it was the very first time. By now the engine remembers the player's choice, and that isn't where "reset" should lead.
+		const TSharedPtr<FJsonObject>* First = nullptr;
+		if (!Raw->TryGetObjectField(TEXT("firstPicture"), First))
+		{
+			const TSharedRef<FJsonObject> F = MakeShared<FJsonObject>();
+			for (const FName Key : { FName("mode"), FName("res") }) F->SetNumberField(Key.ToString(), Values.FindRef(Key));
+			Raw->SetObjectField(TEXT("firstPicture"), F);
+		}
+		else for (FSettingPage& P : All) for (FSettingRow& R : P.Rows)
+		{
+			double V;
+			if ((R.Key != "mode" && R.Key != "res") || !(*First)->TryGetNumberField(R.Key.ToString(), V)) continue;
+			const int32 N = FMath::RoundToInt32(FMath::Clamp(V, 0., 1e9));
+			if (R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) R.Default = Values[R.Key] = N;
+		}
+	}
 	const TSharedPtr<FJsonObject>* Is = nullptr;
 	if (Raw->TryGetObjectField(TEXT("values"), Is))
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
@@ -91,7 +108,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			FString S;
 			if (IsFixed((EAct)a, p == 1) || !(*Is)->TryGetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), S)) { if (!IsFixed((EAct)a, p == 1)) Unknown.Add({ a, p }); continue; }
 			const FKey K{ FName(*S) };
-			if (K.IsValid() && K.IsGamepadKey() == (p == 1)) Keys[a][p] = K;
+			if (K.IsValid() && !IsStick(K) && K.IsGamepadKey() == (p == 1)) Keys[a][p] = K;
 		}
 	// An action that is newer than the file may find its key taken. Then it gets one that nobody uses.
 	for (const TPair<int32, int32>& U : Unknown)
@@ -206,6 +223,12 @@ const TCHAR* FGameSettings::IdOf(EAct A)
 }
 
 const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : IdOf(A); }
+
+bool FGameSettings::IsStick(const FKey& K)
+{
+	return K == EKeys::Gamepad_LeftStick_Up || K == EKeys::Gamepad_LeftStick_Down || K == EKeys::Gamepad_LeftStick_Left || K == EKeys::Gamepad_LeftStick_Right
+		|| K == EKeys::Gamepad_RightStick_Up || K == EKeys::Gamepad_RightStick_Down || K == EKeys::Gamepad_RightStick_Left || K == EKeys::Gamepad_RightStick_Right;
+}
 
 void FGameSettings::DefaultKeys()
 {

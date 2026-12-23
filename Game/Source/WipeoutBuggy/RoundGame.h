@@ -109,7 +109,7 @@ public:
 	// ---- what a player can do
 	void Restart();
 	/** Counts from the next Restart() on. */
-	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = true; Difficulty = S.Difficulty; }
+	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = bNewSetup = true; Difficulty = S.Difficulty; }
 	bool HasSetup() const { return bSetup; }
 	/** Goes up with every new round. */
 	int32 Serial = 0;
@@ -278,7 +278,8 @@ private:
 	FName Acting = "NanaNitro";
 	bool bShield = false;
 	FRoundSetup Setup;
-	bool bSetup = false;
+	/** New from the menu, so its car counts. Starting over keeps the car you are in, also one from the F1 menu. */
+	bool bSetup = false, bNewSetup = false;
 	int32 SeenTuning = -1;
 	bool bEndless = false;
 	int32 UsualWaves = 0;

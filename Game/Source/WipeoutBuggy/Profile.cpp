@@ -86,7 +86,7 @@ void UProfile::ReadAll()
 				if (const TSharedPtr<FJsonObject> One = Look(Look(Maps, *FString(Map.Key)), *D.Key.ToString()))
 				{
 					FRecord& R = Records.FindOrAdd(FName(*FString(Map.Key))).Add(D.Key);
-					One->TryGetBoolField(TEXT("won"), R.bWon); R.Wave = Whole(One, TEXT("bestWave"), 10000); R.Seconds = Whole(One, TEXT("bestSeconds"));
+					One->TryGetBoolField(TEXT("won"), R.bWon); R.Wave = Whole(One, TEXT("bestWave"), 10000); R.Seconds = Whole(One, TEXT("bestSeconds")); R.Of = Whole(One, TEXT("ofWaves"), 1000);
 				}
 	Names(Raw, TEXT("racesWon"), RacesWon);
 	if (const TSharedPtr<FJsonObject> Tried = Look(Raw, TEXT("challenges")))
@@ -141,7 +141,7 @@ void UProfile::Save()
 	for (const auto& Map : Records) for (const auto& D : Map.Value)
 	{
 		const TSharedRef<FJsonObject> One = Child(Child(Maps, Map.Key.ToString()), D.Key.ToString());
-		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("bestSeconds"), FMath::RoundToInt(D.Value.Seconds));
+		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("ofWaves"), D.Value.Of); One->SetNumberField(TEXT("bestSeconds"), FMath::RoundToInt(D.Value.Seconds));
 	}
 	List(Root, TEXT("racesWon"), RacesWon.Array());
 	const TSharedRef<FJsonObject> Tried = Child(Root, TEXT("challenges"));
@@ -345,11 +345,13 @@ FPay UProfile::FinishRound(const FRoundResult& R)
 	FRecord& Best = Records.FindOrAdd(R.Map).FindOrAdd(R.Difficulty);
 	Pay.Before = Bank;
 	Pay.bFirstWin = R.bWon && !Best.bWon;
-	Pay.bBestWave = R.Cleared > Best.Wave;
-	Pay.bBestTime = R.bWon && (Best.Seconds <= 0.f || R.Seconds < Best.Seconds);
+	if (R.Waves > Best.Of) { Best.Of = R.Waves; Best.Wave = 0; Best.Seconds = 0.f; }
+	const bool bCounts = R.Waves == Best.Of;
+	Pay.bBestWave = bCounts && R.Cleared > Best.Wave;
+	Pay.bBestTime = bCounts && R.bWon && (Best.Seconds <= 0.f || R.Seconds < Best.Seconds);
 	Pay.Points = PointsFor(R, Pay.bFirstWin);
 	Best.bWon |= R.bWon;
-	Best.Wave = FMath::Max(Best.Wave, R.Cleared);
+	if (bCounts) Best.Wave = FMath::Max(Best.Wave, R.Cleared);
 	if (Pay.bBestTime) Best.Seconds = R.Seconds;
 	Bank += Pay.Points; Earned += Pay.Points;
 	++Played; Wins += R.bWon; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;

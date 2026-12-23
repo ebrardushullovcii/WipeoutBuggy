@@ -16,6 +16,7 @@
 #include "Misc/Parse.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "TunePanel.h"
 #include "Widgets/SWeakWidget.h"
 
 ARoundController::ARoundController()
@@ -30,7 +31,7 @@ void ARoundController::BeginPlay()
 	if (!IsLocalController()) return;
 	// Test rounds play right away. Everyone else starts on the title.
 	FString Test;
-	const bool bMenus = !FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test);
+	const bool bMenus = !FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) && !FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test);
 	Round = GetWorld()->SpawnActorDeferred<ARoundGame>(ARoundGame::StaticClass(), FTransform::Identity);
 	if (bMenus) Round->Mood = 2;
 	Round->FinishSpawning(FTransform::Identity);
@@ -168,7 +169,7 @@ void ARoundController::PlayerTick(float Dt)
 		// Being hit shakes the gamepad, and the player's own game speed counts for the whole round.
 		if (Round->News.CarHit > SeenHit && bPadNow) PlayDynamicForceFeedback(.55f * FGameSettings::Live.Vibration, .12f, true, false, true, false);
 		SeenHit = Round->News.CarHit;
-		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed); }
+		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed * UTunePanel::TimeScale); }
 	}
 	const bool bModal = bMenu || Panel->IsModal();
 	// The duck is the cursor.

@@ -86,7 +86,7 @@ void SMenuScreens::Heard(const FKey& K)
 	FGameSettings& S = FGameSettings::Get();
 	if (K == EKeys::Escape) { bListening = false; Sound(TEXT("ui_back"), 2); return; }
 	// The other device, the mouse and the sticks don't count.
-	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || K == EKeys::F1 || K == EKeys::F2) return;
+	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || FGameSettings::IsStick(K) || K == EKeys::F1 || K == EKeys::F2) return;
 	const EAct Had = S.Holder(K, bListenPad);
 	if (Had == ListenFor) { bListening = false; return; }
 	if (Had != EAct::Count && FGameSettings::IsFixed(Had, bListenPad))

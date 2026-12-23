@@ -116,7 +116,8 @@ void ARoundGame::Restart()
 	Acting = DriverName();
 	if (Acting == "Kevin") { TArray<FName> Others; for (const FDataRow& R : D.Table("drivers").Rows) if (const FName Who(*R.Cells[0]); Who != "Kevin") Others.Add(Who); if (Others.Num()) Acting = Others[FMath::RandHelper(Others.Num())]; }
 	// The menu says which car. Without it, so in tests, it stays the one that's there.
-	if (bSetup && Buggy) Buggy->DriveThis(Setup.Car);
+	if (bNewSetup && Buggy) Buggy->DriveThis(Setup.Car);
+	bNewSetup = false;
 	TakeCar();
 	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
 	Dice.Initialize(RoundSeed);
@@ -252,7 +253,7 @@ void ARoundGame::Tick(float Dt)
 	{
 		// Slow frames are cut into steps, so fast waves never skip a surfer.
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
-		for (int32 i = 0; i < Steps; ++i) Fight(Dt / Steps);
+		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(Dt / Steps);
 	}
 	for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
 	if (WaterTank) WaterTank->Animate(Dt, *this);
@@ -294,7 +295,7 @@ void ARoundGame::Fight(float Dt)
 	}
 	Weapons->Advance(Dt);
 	Trick.Advance(*this, Dt);
-	if (bRunning) Chests->Advance(Dt);
+	if (bRunning && !IsOver()) Chests->Advance(Dt);
 	MoveWaters(Dt);
 	MoveTornadoes(Dt);
 	MoveDrops(Dt);
@@ -446,8 +447,10 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 	{
 		// Towers go by their place in the list, so the old one's place is closed properly.
 		Effects->Clear(); // shots in the air still belong to it
+		const int32 Gone = Old->Index;
 		Towers.Remove(Old); Old->Destroy();
 		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Index = i;
+		Surfers->ForgetTower(Gone);
 	}
 	Xp += I->BuildXp;
 	ATowerActor* T = Build(Best, Type);
@@ -482,7 +485,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	News.XpEarned += S.Info->KillXp;
 	const int32 Whole = FMath::FloorToInt(XpBank);
 	Xp += Whole; XpBank -= Whole;
-	if (Dice.FRand() < S.Info->DropChance) Drops.Add({ S.Pos, S.Info->DropXp, 0.f, -1.f, S.Pos });
+	if (Dice.FRand() < S.Info->DropChance) { const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? Weapons->Floor(S.Flat(), S.Pos.Z) : S.Pos.Z); Drops.Add({ Down, S.Info->DropXp, 0.f, -1.f, Down }); }
 	// Now and then somebody carried a chest. Bosses always do.
 	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Dice.FRand() < S.Info->ChestChance ? 1 : 0;
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z)), false); }

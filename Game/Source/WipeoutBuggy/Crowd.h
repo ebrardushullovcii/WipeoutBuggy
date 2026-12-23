@@ -120,6 +120,12 @@ public:
 	/** Out of reach for water on the road and for anyone who isn't jumping. */
 	bool InAir(const FSurfer& S) const { return S.Info->bFlies && Now >= S.DownUntil; }
 	void Celebrate();
+	/** A tower is gone and the ones after it moved up one place. Everybody who remembers one by its place catches up. */
+	void ForgetTower(int32 Index)
+	{
+		const auto Fix = [Index](int32& T) { if (T == Index) T = INDEX_NONE; else if (T > Index) --T; };
+		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); }
+	}
 	/** Bosses are bigger than the usual bump: this one checks their whole body against the car. */
 	void BossMeetsCar(FSurfer& S);
 	const FSurfer* Boss() const { return Surfers.FindByPredicate([](const FSurfer& S) { return S.Info->bBoss && !S.bDead; }); }

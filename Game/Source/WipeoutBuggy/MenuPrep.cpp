@@ -106,7 +106,13 @@ void SMenuScreens::Tab(int32 Way)
 	Open(Order[(I + Way + 4) % 4]);
 }
 
-void SMenuScreens::Keep() { if (Pick.Towers.Num() == 4 || !Me().Loadout().Towers.Num()) Me().Choose(Pick); }
+/** Remembers the picks. With fewer than four towers the last good four stay, but everything else counts. */
+void SMenuScreens::Keep()
+{
+	FMenuPick Now2 = Pick;
+	if (Pick.Towers.Num() < 4 && Me().Loadout().Towers.Num()) Now2.Towers = Me().Loadout().Towers;
+	Me().Choose(Now2);
+}
 
 void SMenuScreens::Next()
 {

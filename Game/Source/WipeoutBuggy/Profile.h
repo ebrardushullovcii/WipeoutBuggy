@@ -154,7 +154,8 @@ private:
 	TMap<FName, TMap<FName, int32>> Garage;
 	/** By kind: Car, Driver, Tower, Map. */
 	TMap<FName, TSet<FName>> Open;
-	struct FRecord { bool bWon = false; int32 Wave = 0; float Seconds = 0; };
+	/** Of is how many waves that round had: five short waves aren't a record for fifteen. */
+	struct FRecord { bool bWon = false; int32 Wave = 0; float Seconds = 0; int32 Of = 0; };
 	/** By map and difficulty. */
 	TMap<FName, TMap<FName, FRecord>> Records;
 	TSet<FName> RacesWon;

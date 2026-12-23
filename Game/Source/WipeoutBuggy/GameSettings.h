@@ -69,6 +69,8 @@ public:
 	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || bPad && (A == EAct::Left || A == EAct::Right); }
 	static const TCHAR* NameOf(EAct A);
 	static const TCHAR* IdOf(EAct A);
+	/** A nudge of a stick, which arrives like a button but can't be held on to. */
+	static bool IsStick(const FKey& K);
 	/** Gives the button to an action. If another one had it, that one gets the old button. */
 	void Bind(EAct A, bool bPad, const FKey& K);
 	/** What to paint on a key cap. Follows the player's own buttons. */
