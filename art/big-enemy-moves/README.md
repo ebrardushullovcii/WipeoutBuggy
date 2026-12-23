@@ -100,6 +100,7 @@ The Big Hunk keeps his finished `Wrestle` of 126 frames. Each boss has one new c
 
 - **Unreal is not tested.**
 - **Damaged bosses, desert and dam:** I only looked at one moment for each of them, not at the whole clip.
+- **The first and last 12 frames with Tiny and the captain are tight.** Tiny's board goes through the Big Hunk and the comb is under his feet. Let the Big Hunk start 2 m further back and slide in until frame 12, and slide back out after frame 126.
 - **On a slope** the feet and the stuck board won't follow the ground.
 - **Tiny's hands** stay fists, because his fingers are one piece. The Big Hunk's face disappears in his belly for most of the hold.
 - **The lifeguard's flippers** lie against the coat but don't press into it.
