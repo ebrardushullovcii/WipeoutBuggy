@@ -1,0 +1,44 @@
+# Building on the driving
+
+For whoever adds waves, towers and weapons. How to build and run is in [how-to-run.md](how-to-run.md).
+
+## Where things are
+
+Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and the level holds no hand-placed work.
+
+| File | Job |
+|---|---|
+| `BuggySim` | The driving physics. Runs on the physics thread at 120 steps a second. |
+| `BuggyPawn` | The car: input, camera, tricks, recovery, effects and sound. |
+| `BuggyTuning` + `Config/DefaultBuggy.ini` | Every driving number, in metres and seconds. |
+| `MapActors` | `ADriveMap` (bounds, water level, start, recovery points), `AGeyser`, `AArtInstances`. |
+| `DriveGameMode`, `DriveHud` | Starts the drive. The HUD is simple Slate, waiting to be replaced by the approved screens in the art repo. |
+| `PuffField` | Dust, spray and flames in one draw call. |
+| `DriveTest` + `Tests/drives.json` | Test drives, frame-by-frame logs, pictures and video. |
+| `Tools/build_content.py` | Imports the art and builds the whole level. |
+
+## Hooks that are ready
+
+- **The car's state:** `ABuggyPawn::GetState()` gives speed, air time, boost, drifting, ground type and wheel contacts. That covers weapons like fire trail, tornado drift and speed is power.
+- **Landings:** `OnLanded` fires with air time, impact, flips, spins and the boost earned. Meteor landing can start from it.
+- **Pushing the car:** use `LaunchFrom`, `PlaceAt`, `AddBoost` and `Recover`. Don't set the car's velocity directly.
+- **Named map points:** every gameplay marker except recovery points and road curves is a `TargetPoint` in the level. Its label is the marker's name and its tag is the part before the underscore: `Spawn`, `Attack`, `TowerSquare`, `TowerGroup`, `Loot`, `Tank`, `Garage`, `RaceGate`. They face the way of travel.
+- **The race gate:** the barrier is its own movable actor, `LOCK_rising_barrier`.
+
+## Still to add
+
+- **Surfer roads:** the four road curves are exported to `Game/ArtCache/map/layout.json` under `markers` > `SurferPath_01` to `04`, but not placed in the level yet. Add them in `make_map()`, for example as spline actors.
+- **Marker details:** properties such as a square's route, group and size are in the same file and aren't copied to the level yet.
+- **The tank:** it is imported as two joined meshes for driving. The game version, with damage states and moving doors, should come from the `water-tank` folder in the art repo and replace those.
+- **New art:** add a stage to `export_art.py` and `build_content.py`. Never import by hand, because `Content` is rebuilt and isn't in Git.
+
+## Rules that will save you time
+
+- **Axes:** Blender (x, y, z) in metres becomes Unreal (x, −y, z) × 100. The car art faces +Y in Unreal and is turned −90° in `BuggyPawn`.
+- **Threads:** `BuggySim` runs off the game thread. Only touch it while holding `Guard`, and only through `BuggyPawn`.
+- **Crowds:** hundreds of surfers shouldn't be physics bodies or full characters. Move them in one system, draw them as instances, and test them against the car with simple distance checks. Ramming should take speed from the car through a new call in `BuggySim`.
+- **Cost now:** the graphics card needs about 6 ms a frame at 1080p on the RTX 4060. The render thread, at about 8 ms, is the limit, so watch the number of separate objects.
+- **Memory:** this PC has 16 GB. Keep the compile jobs in `Build.ps1` low, and don't open the editor while another heavy job runs.
+- **After any driving change:** run `Tools/Test-Drive.ps1` and compare. Every route should finish.
+- **A constructor in C++ can't set a body's mass or centre of mass.** It works in the editor, but packaging then fails. Do it in `BeginPlay`.
+- **Keep phones possible:** few buttons, crowd and effect counts as settings (`MaxPuffs` is one), and a HUD that scales.

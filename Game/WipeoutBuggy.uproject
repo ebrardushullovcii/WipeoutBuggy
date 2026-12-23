@@ -4,11 +4,65 @@
 	"Category": "",
 	"Description": "Megabonk in a buggy, with towers you build around the map.",
 	"Modules": [
-		{ "Name": "WipeoutBuggy", "Type": "Runtime", "LoadingPhase": "Default" }
+		{
+			"Name": "WipeoutBuggy",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
 	],
 	"Plugins": [
-		{ "Name": "EnhancedInput", "Enabled": true },
-		{ "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": [ "Editor" ] },
-		{ "Name": "EditorScriptingUtilities", "Enabled": true, "TargetAllowList": [ "Editor" ] }
+		{
+			"Name": "EnhancedInput",
+			"Enabled": true
+		},
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		},
+		{
+			"Name": "EditorScriptingUtilities",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		},
+		{
+			"Name": "AllToolsets",
+			"Enabled": true,
+			"TargetDenyList": [
+				"Game"
+			]
+		},
+		{
+			"Name": "AIAssistant",
+			"Enabled": true,
+			"TargetDenyList": [
+				"Game"
+			]
+		},
+		{
+			"Name": "ModelContextProtocol",
+			"Enabled": true,
+			"TargetDenyList": [
+				"Game"
+			]
+		},
+		{
+			"Name": "UdpMessaging",
+			"Enabled": true,
+			"TargetDenyList": [
+				"Game"
+			]
+		},
+		{
+			"Name": "TcpMessaging",
+			"Enabled": true,
+			"TargetDenyList": [
+				"Game"
+			]
+		}
 	]
 }
