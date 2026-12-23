@@ -221,13 +221,11 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 
 ### Items
 
-**Being rethought, so please don't build them yet.** Surfers come from everywhere now, so nobody knows where to put an item. The one that draws surfers in, Nana's Handbag, is thrown by [Big Phony](#towers) now. Two cheap, breakable kinds per map is still the wish.
+You bring two kinds to every map, next to your four towers, and **drop them from the car.** Each has its own button and works right where you are, within 3 seconds. So you're the one who brings help to where the towers are weak.
 
-Small, cheap things you put down between your towers. They do one job, and then they're used up. You bring two kinds to every map. The first idea:
+**The plan is being written, so please don't build them yet.** The first idea:
 
 - **Grandpa's Nap:** he sleeps in a deckchair until the crowd gets too loud. Then his shout blasts them all back, and he stomps off.
-
-More will follow.
 
 ### Upgrades
 

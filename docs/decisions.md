@@ -67,7 +67,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New, for now:** you can build at most as many lifeguard towers as the map has entrances for enemies, so four on a map with four. More playing will show whether that's balanced.
 - The fan's lift: surfers get a short break before they're thrown up again.
 - Two finished towers side by side can merge. There are 12 merged towers, mostly for endless.
-- **On hold: items.** Cheap things that do a job and then break, two kinds for each map, next to your four towers. Enemies come from everywhere now, so how items work is open again. Grandpa's Nap, which blasts enemies back, waits for that.
+- **New: you drop items from the car.** You bring two kinds to each map, next to your four towers. Each has its own button and works where the car is, within 3 seconds. The plan is being written, so don't build them before it's there.
 - **New: Big Phony is the taunt tower. He throws Nana's Handbag** into the thickest crowd near him, and surfers stop to fight over it. The bag is no longer an item of its own. His plan is being written, so don't change how he draws surfers in before it's there.
 
 ### Driving and cars · 23 December 2026
@@ -145,7 +145,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 - The support tower: what it looks like, what exactly it boosts and by how much, how far it reaches and what it costs.
 - Whether more towers should heal or strengthen others, besides the support tower.
 - How much stronger each merged weapon gets, in numbers.
-- How items work now that enemies come from everywhere, and which ones there are.
+- Which two items come first, and what they cost. Suggested: Grandpa's Nap and an angry goat, each free once per wave.
 
 **Difficulty and progress**
 - Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
