@@ -301,7 +301,7 @@ def pool(name,p,gap,z,half,side,c1='1fa3b8'):
  for u in U:
   for k in (-1,1):q_=at_(p+gap/2,u);t=yaw(p);f=V((-sin(t),cos(t),0));w=k*(half+4+max(0,abs(u)-40)*.12);q_=q_+f*w;P.append((q_.x,q_.y,z))
  F=[(2*i,2*i+2,2*i+3,2*i+1) for i in range(len(U)-1)];return obj(name,mesh(name,P,F,np.tile(col(c1),(len(P),1)),water),3)
-pool('River • gorge',J[2],16,float(grade(J[2]+16))-7.2,8,78);pool('River • spillway',J[3],26,float(grade(J[3]+26))-9.6,13,118)
+pool('River • gorge',J[2],16,float(grade(J[2]+16))-7.2,8,78);pool('River • spillway',J[3],20,float(grade(J[3]+26))-9.6,10,118)
 def cascade(name,p,u0,u1,z0,z1,out,c='bfeef2'):
  """A curtain of water: falls from z0 to z1 while it moves `out` metres along the road's direction. The game's export wants 'curtain' in the name and many rows."""
  T=np.linspace(0,1,25);UU=np.linspace(u0,u1,12);t=yaw(p);f=V((-sin(t),cos(t),0));P=[];C=[]

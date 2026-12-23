@@ -26,14 +26,14 @@ Stations are metres along the road. `source/route.py` holds the whole route, wit
 | Pool Roofs | 95 to 329 | 191 m instead of 234. 13 m wide, 24 at the fork. Ends in a jump, 4 m above the road and 47 m before the join |
 | Jump 1 | 446 | 18 m gap |
 | `DROP 1` | 572 | Pipe section, falls 7.35 m |
-| Jump 2, the big step | 804 | 24 m gap |
+| Jump 2, the big step | 804 | 18 m gap |
 | Rock arch, below | 905 | 16 m of height between the two roads |
 | `DROP 2` | 1100 | |
 | Rock arch, on top | 1274 | Raised rims on both sides |
 | Open Pipe | 1434 to 1701 | 212 m instead of 267. 13 m wide, 24 at both ends |
 | Jump 3, the leak | 1745 | 16 m gap |
 | `DROP 3` | 1912 | |
-| Last jump | 2084 | 26 m gap |
+| Last jump | 2084 | 20 m gap |
 | Finish | 2248 | |
 
 There are 23 crests to hop over between the jumps, painted with a pale stripe.

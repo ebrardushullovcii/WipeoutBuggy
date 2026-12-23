@@ -34,7 +34,7 @@ J=[at(6)+42,at(10)+46,at(18)+44,at(23)+44]                             # the fou
 KICK=20.
 # first drop below the lip, landing slope, how long that slope lasts, end of the landing
 fall=[(2.2,.13,22.,62.),(1.6,.25,52.,102.),(2.2,.12,20.,58.),(1.6,.26,54.,106.)]
-_f=[(16.,.34,18.),(28.,.26,24.),(30.5,.32,16.),(52.4,.24,26.)]
+_f=[(16.,.34,18.),(28.,.26,18.),(30.5,.32,16.),(52.4,.24,20.)]
 jumps=[(p,g,m,g+m*KICK/2-(d+s*a+s*(b-a)/2),gap) for p,(g,m,gap),(d,s,a,b) in zip(J,_f,fall)]
 FINISH=34.                                                             # height of the finish; the dam's ground is matched to it
 keys=[(-90,12.4),(40,12.4),(95,13.6),(150,12.6),(212,14.6),(280,12.6),(329,13.6),(375,14),(J[0]-20,16),(J[0]+62,jumps[0][3]),
