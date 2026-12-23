@@ -1,4 +1,5 @@
 #include "Birds.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -221,6 +222,7 @@ void ABirds::Fly(FBird& B, const FVector& Want, float Speed, float Agile, float 
 
 void ABirds::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABirds_Tick);
 	Super::Tick(Dt);
 	if (Birds.IsEmpty()) return;
 	Dt = FMath::Min(Dt, .05f);

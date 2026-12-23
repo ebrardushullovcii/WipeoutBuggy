@@ -14,7 +14,7 @@
 namespace RunawayFacts
 {
 	/** Like the normal chest. */
-	static constexpr float Size = 1.7f;
+	static constexpr float ChestSize = 1.7f;
 	static constexpr float Fps = 30.f;
 	/** The clips' own frames, from art/finds/runaway-chest/README.md. */
 	static constexpr float TurnFrom = 8.f, TurnTo = 13.f, NoticeEnds = 20.f, SkidFrom = 7.f, SkidTo = 13.f, SkidEnds = 25.f, TripEnds = 49.f, DigEnds = 103.f;
@@ -382,7 +382,7 @@ void FRunawayChest::Draw(ARoundGame& Game, FPropArt& Art)
 
 	const auto Show = [&](FName Piece, FName Clip, float Time, const FQuat& Turn, FPropMemo& Memo, float Flash = 0.f)
 	{
-		if (Art.Has(Piece)) Art.Put(Piece, FTransform(Turn, Pos, FVector(Size)), Clip, Time, &Memo, 1.f, Flash);
+		if (Art.Has(Piece)) Art.Put(Piece, FTransform(Turn, Pos, FVector(ChestSize)), Clip, Time, &Memo, 1.f, Flash);
 	};
 	const FQuat Upright = FPropArt::Facing(Yaw);
 	switch (State)

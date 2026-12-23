@@ -1,4 +1,5 @@
 #include "Sea.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Async/ParallelFor.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -366,6 +367,7 @@ void ASea::Show()
 
 void ASea::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ASea_Tick);
 	Super::Tick(Dt);
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	if (!Cam) return;
