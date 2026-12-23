@@ -52,10 +52,10 @@ def _(r, i):
 @fx("lullaby_broken", E, "The lullaby singer is interrupted. Twang. He has to start again.", 4, -21, 1, 600, 5, prio="high", real=((.4, 1.1), (300, 2500), (0, .5), (.03, .9), "a ukulele sat on by its owner"), note="When he's hit hard, stunned, frozen or pushed away while he sings")
 def _(r, i):
     x = np.zeros(secs(.9))
-    f = (0, 2, -1, 3)[i]
-    for k, m in enumerate((67, 70, 73, 78)): add(x, pluck(m + f, .4), .008 * k, 1.0)
+    f = (0, 3, -3, 5)[i]
+    for k, m in enumerate(((67, 70, 73, 78), (78, 73, 70), (67, 73), (70, 67, 78, 73, 79))[i]): add(x, pluck(m + f, .4), .008 * k, 1.0)
     t = tline(.3); add(x, np.sin(phase(glide([(0, 740), (.3, 260)], .3))) * np.exp(-t / .09), .02, .5)
-    add(x, small(r, [(0, .3, "@e", (1.3, 1.1), 1)], 210, 1.05), .24, .8)
+    add(x, small(r, [(0, (.3, .2, .42, .25)[i], "@" + "eaoi"[i], (1.3, 1.1), 1)], (210, 240, 190, 225)[i], 1.05), (.24, .18, .3, .34)[i], .8)
     return x
 
 
@@ -87,7 +87,7 @@ def _(r, i):
 def _(r, i):
     x = np.zeros(secs(1.2))
     f = (1, 1.12, .9)[i]
-    y = say(r, [(0, "@"), (.10, "a"), (.3, "a")], [(0, 150 * f), (.08, 310 * f), (.3, 210 * f)], [(0, 0), (.015, 1), (.3, 0)], .3, .82, .3); add(x, lp(y, 2300), .02, 1.0)
+    y = say(r, [(0, "@"), (.10, "aoe"[i]), (.3, "aeo"[i])], [(0, 150 * f), (.08, 310 * f), (.3, 210 * f)], [(0, 0), (.015, 1), (.3, 0)], .3, .82, .3); add(x, lp(y, 2300), .02, 1.0)
     add(x, _flap(r, 1.2, .06), .12, .7); t = tline(.4); add(x, np.sin(phase(glide([(0, 90), (.4, 300)], .4))) * env([(0, 0), (.3, 1), (.4, 0)], .4), .28, .45)
     for k, m in enumerate((74, 79, 83)): add(x, marimba(m, .4), .55 + .07 * k, .8); add(x, vibes(m, .5), .55 + .07 * k, .45)
     return x
@@ -110,14 +110,14 @@ def _(r, i):
     x = np.zeros(secs(1.25))
     f = (1, 1.1, .92, 1.05)[i]
     add(x, small(r, [(0, .55, "mm", (1.0, 1.1, 1.35), 1)], 130 * f, .90, .3, 1100), .10, .6); add(x, _pop(r, 1.8), .02, .5)
-    add(x, small(r, [(0, .26, "@o", (1.3, 1.6, 1.0), 1)], 135 * f, .90, 0, 2300), .71, 1.2); add(x, whoosh(r, .4, 200 * f, 900 * f, .3, 1.2, -.9), .72, 1.4); add(x, rubber(r, 140 * f, .15, .05, .05, .2), .75, .6)
+    add(x, small(r, [(0, .26, "@o", (1.3, 1.6, 1.0), 1)], 135 * f, .90, 0, 2300), .67, 1.0); add(x, whoosh(r, .4, 200 * f, 900 * f, .12, 1.2, -.9), .73, 1.8); add(x, rubber(r, 140 * f, .15, .05, .05, .2), .75, 1.6); add(x, _flap(r, 1.0, .06), .75, 1.2)
     return x
 
 
 @fx("melon_flies", E, "A melon is in the air, on its way to your tank. You have two seconds.", 3, -20, 2, 400, 0, prio="high", real=((1.95, 2.2), (300, 1500), (.2, 1.9), (.01, 1.9), "a very heavy whistle"), note="2.0 s from his hands to the tank, in 3D on the melon and also quietly for everybody. Then melon_tank, or melon_lands when it's thrown at you")
 def _(r, i):
     d = 2.0
-    f = (1, 1.08, .93)[i]
+    f = (1, 1.16, .86)[i]
     x = whistle([(0, 520 * f), (.7, 1150 * f), (d, 330 * f)], d, .05, .008, r) * env([(0, .15), (.7, .5), (1.9, 1), (d, .7)], d)
     t = tline(d); w = .5 + .5 * np.sin(phase(np.full(len(t), 6.5)))
     x = x * .55 + 1.0 * svf(pink(r, len(t), -.8), 320 * f + 300 * w, 1.5)[1] * (.3 + .7 * w) * env([(0, .1), (1.9, 1), (d, .8)], d)      # it turns
@@ -128,7 +128,7 @@ def _(r, i):
 def _(r, i):
     x = np.zeros(secs(1.45))
     f = (1, 1.07, .94, 1.12, 1.02)[i]
-    add(x, modes(np.array([98, 176, 262, 405, 610]) * f, [.45, .35, .25, .15, .09], [1, .9, .7, .5, .3], 1.0, .0015), 0, 1.5); add(x, _thunk(r, .4, 1.0 * f), 0, 1.4)
+    add(x, modes(np.array([98, 176, 262, 405, 610]) * f, [.95, .80, .60, .40, .22], [1, .9, .7, .5, .3], 1.4, .0015), 0, 2.2); add(x, _thunk(r, .4, 1.0 * f), 0, 1.2)
     add(x, bp(white(r, secs(.12)), 250, 1900, 1) * np.exp(-tline(.12) / .018), 0, 1.6); add(x, plop(r, 170 * f, .18, .5), .02, 1.4)
     for k in range(6): add(x, plop(r, r.uniform(240, 480), .09, .5), .18 + .08 * k * r.uniform(.7, 1.3), .6 * .9 ** k)
     return x
@@ -167,7 +167,7 @@ def _(r, i):
 @fx("hitch_hey", E, "The hitchhiker: hello! Are you going to the tank?", 5, -23, 1, 2500, 5, prio="high", real=((.5, 1.4), (300, 2300), (0, 1.0), (.03, 1.2), "a cheerful stranger at a motorway exit"), note="In 3D on him when you come within 20 m and are slow enough. Faster than 13 m/s he can't get on")
 def _(r, i):
     f = (240, 262, 225, 275, 250)[i]
-    return small(r, ([(0, .16, "@e", (1.1, 1.3), 1), (.2, .5, "eo", (1.3, 1.6, 1.2), 1)], [(0, .55, "ao", (1.2, 1.7, 1.3), 1), (.6, .16, "@o", (1.2, 1.4), .8)], [(.17 * k, .13, "@e", (1.2, 1.45, 1.2), 1) for k in range(3)], [(0, .2, "mi", (1.1, 1.4), .8), (.25, .5, "ie", (1.4, 1.7, 1.5), 1)], [(0, .7, "oeo", (1.1, 1.6, 1.3, 1.7), 1)])[i], f, 1.12)
+    return small(r, ([(0, .16, "@e", (1.1, 1.3), 1), (.2, .5, "eo", (1.3, 1.6, 1.2), 1)], [(0, .55, "ao", (1.2, 1.7, 1.3), 1), (.6, .16, "@o", (1.2, 1.4), .8)], [(.19 * k, .15, "@e", (1.2, 1.45, 1.1), 1 - .2 * (k == 2)) for k in range(3)], [(0, .2, "mi", (1.1, 1.4), .8), (.25, .5, "ie", (1.4, 1.7, 1.5), 1)], [(0, .7, "oeo", (1.1, 1.6, 1.3, 1.7), 1)])[i], f, 1.12) * 1.0
 
 
 @fx("hitch_on", E, "The hitchhiker is on your car. Thank you so much!", 4, -19.5, 1, 300, 4, prio="high", real=((.7, 1.7), (200, 2300), (0, .8), (.04, 1.4), "somebody getting into your car who you don't know"), note="2D when he lands on the car. The pitch goes down with each one: 1.0, 0.94, 0.88 and 0.82 for the fourth, because the car gets heavier")
@@ -234,7 +234,7 @@ def _(r, i):
 def _(r, i):
     x = np.zeros(secs(.95))
     f = (1, 1.08, .93)[i]
-    add(x, _thunk(r, .2, 1.4 * f), 0, 1.2); add(x, twin(r, i % 2, "ou", .3, (1.4, .8)), .02, .9); add(x, twin(r, 1 - i % 2, "@e", .25, (1.2, 1.7)), .45, 1.0)      # hey?
+    add(x, _thunk(r, .2, 1.4 * f), 0, 1.2); add(x, twin(r, i % 2, ("ou", "au", "uo")[i], (.3, .22, .4)[i], (1.4, .8)), .02, .9); add(x, twin(r, 1 - i % 2, ("@e", "@o", "@i")[i], (.25, .32, .2)[i], (1.2, 1.7)), (.45, .38, .52)[i], 1.0)      # hey?
     return x
 
 
@@ -256,10 +256,10 @@ def _(r, i):
 @fx("twins_hug", E, "Both twins are beaten. They look at each other. And hug.", 3, -20, 1, 400, 4, prio="high", real=((1.0, 2.1), (250, 2100), (.02, 1.4), (.04, 1.8), "a wedding speech cut to one second"), note="When both are beaten within the 4 seconds")
 def _(r, i):
     x = np.zeros(secs(1.8))
-    f = (1, 1.07, .94)[i]
-    for k in range(2): add(x, _thunk(r, .2, 1.4 * f), .06 * k, 1.0)
-    add(x, twin(r, 0, "ou", .6, (1.0, 1.3, .9)), .45, .9); add(x, twin(r, 1, "ou", .6, (1.0, 1.35, .9)), .52, .8); add(x, rubber(r, 130 * f, .2, .05, .08, .2), .95, .8)      # awww, squeeze
-    for k, m in enumerate((67, 71, 74, 79)): add(x, vibes(m + 12, .7), .98 + .08 * k, .5)
+    f = (1, 1.14, .88)[i]
+    for k in range(2): add(x, _thunk(r, .2, 1.4 * f), (.06, .14, .03)[i] * k, 1.0)
+    v = ("ou", "oa", "ao")[i]; add(x, twin(r, 0, v, (.6, .45, .75)[i], (1.0, 1.3 * f, .9)), .45, .9); add(x, twin(r, 1, v, (.6, .5, .7)[i], (1.0, 1.35 * f, .9)), (.52, .7, .48)[i], .8); add(x, rubber(r, 130 * f, .2, .05, .08, .2), .95, .8)      # awww, squeeze
+    for k, m in enumerate(((67, 71, 74, 79), (64, 67, 71, 76), (62, 67, 71, 74))[i]): add(x, vibes(m + 12, .7), .98 + .08 * k, .5)
     return x
 
 
@@ -318,23 +318,47 @@ def _(r, i):
 
 # ================================================================ the worried mum
 
-@fx("worrier_dresses", E, "The worried mum puts water wings on somebody. Nobody goes surfing without water wings!", 6, -23, 1, 600, 5, real=((.6, 1.5), (350, 2700), (.05, 1.0), (.03, 1.2), "a child being dressed for a snowstorm in July"), note="When the gear appears, once for the group. Beat her first")
+@fx("worrier_dresses", E, "The worried mum puts water wings on somebody. Nobody goes surfing without water wings!", 6, -23, 1, 600, 5, real=((.6, 1.5), (350, 2700), (.02, 1.0), (.03, 1.2), "a child being dressed for a snowstorm in July"), note="When the gear appears, once for the group. Beat her first")
 def _(r, i):
     x = np.zeros(secs(1.25))
     f = 2 ** ((i * 3 % 6) / 11 - .22)
     for k in range(2): add(x, squeak(r, [(0, 480 * f), (.07, 720 * f), (.14, 540 * f)], .15, .3, 1300), .02 + .15 * k, .8); add(x, _pop(r, 1.6 * f), .13 + .15 * k, .7)
-    add(x, small(r, [(.115 * k, .10, ("me", "wa", "yo", "mu")[(k + i) % 4], (1.1, 1.35 + .05 * k, 1.1), 1) for k in range(4)], 320, 1.12), .42, .9); add(x, small(r, [(0, .22, "@o", (1.1, .8), 1)], 290 * f), .95, .5)      # muuum!
+    add(x, small(r, [(.115 * k, .10, ("me", "wa", "yo", "mu")[(k + i) % 4], (1.1, 1.35 + .05 * k, 1.1), 1) for k in range((4, 3, 5, 4, 3, 5)[i])], 320, 1.12), (.42, .36, .40, .48, .44, .38)[i], .9); add(x, small(r, [(0, .22, "@o", (1.1, .8), 1)], 290 * f), .95, .5)      # muuum!
     return x
 
 
-@fx("worrier_down", E, "The worried mum is beaten, and wears everything herself.", 2, -21.5, 1, 500, 5, real=((.9, 1.9), (300, 2700), (.02, 1.0), (.04, 1.6), "a laundry basket with a kind face"), note="With Mum_Down")
+@fx("worrier_down", E, "The worried mum is beaten. The bag tips over her, and now she wears everything herself.", 2, -21.5, 1, 500, 5, real=((1.5, 2.8), (300, 2700), (.02, 1.0), (.04, 2.5), "a laundry basket with a kind face"), note="On frame 1 of Mum_Down. The bag is over her on frame 25, the tissue waves from frame 55", hits=(.8,))
 def _(r, i):
-    x = np.zeros(secs(1.6))
+    x = np.zeros(secs(2.5))
     f = (1, 1.08)[i]
-    add(x, _flap(r, .7, .15), 0, 1.0); add(x, stuff(r, .5, 9, f), .05, .7); add(x, modes(np.array([430, 700, 1130, 1660]) * f, [.2, .15, .1, .06], [1, .8, .6, .4], .4, .0006), .45, 1.1)      # the pot
-    add(x, small(r, [(0, .5, "oeo", (1.3, 1.6, 1.0), 1)], 320 * f, 1.12), .25, .7)
-    for k in range(3): add(x, squeak(r, [(0, 480 * f), (.05, 700 * f), (.1, 520 * f)], .11, .3, 1300), .85 + .13 * k, .5)
+    add(x, _flap(r, .7, .15), 0, .8); add(x, small(r, [(0, .5, "oeo", (1.3, 1.6, 1.0), 1)], 320 * f, 1.12), .15, .7); add(x, whoosh(r, .3, 350, 1300, .9, 1.4, -.6), .52, .5)
+    add(x, _thunk(r, .25, 1.4 * f), .80, 1.0); add(x, stuff(r, .5, 9, f), .80, .7); add(x, modes(np.array([430, 700, 1130, 1660]) * f, [.2, .15, .1, .06], [1, .8, .6, .4], .4, .0006), .80, 1.6)      # the pot
+    for k in range(2): add(x, squeak(r, [(0, 480 * f), (.05, 700 * f), (.1, 520 * f)], .11, .3, 1300), 1.15 + .13 * k, .5)
+    for k in range(4): add(x, _flap(r, 1.8, .04), 1.80 + .14 * k, .45)                                          # the white flag
+    add(x, small(r, [(0, .3, "@o", (1.1, .8), 1)], 290 * f), 1.88, .4)
     return x
+
+
+@fx("worrier_spits", E, "The worried mum spits on a tissue and wipes a surfer's face. Hold still!", 4, -25, 1, 900, 6, real=((1.2, 2.2), (300, 2700), (.1, 1.4), (.03, 2.0), "every aunt there ever was"), note="On frame 1 of Mum_Spit. She wipes from frame 28 to 46")
+def _(r, i):
+    x = np.zeros(secs(1.95))
+    f = 2 ** ((i * 3 % 4) / 11 - .12)
+    add(x, _flap(r, 1.8, .04), .05, .4)
+    for k in range(2): add(x, bp(white(r, secs(.05)), 900, 3300, 1) * np.exp(-tline(.05) / .009), .42 + .14 * k, 1.1); add(x, plop(r, 620 * f, .05, 1.6), .43 + .14 * k, .6)      # ptt ptt
+    for k in range(5): add(x, squeak(r, [(0, (430, 610)[k % 2] * f), (.09, (640, 420)[k % 2] * f)], .10, .3, 1300), .90 + .122 * k, .8); add(x, bp(foam(r, secs(.1), 220), 600, 2300) * np.sin(np.pi * tline(.1) / .1), .90 + .122 * k, .5)
+    add(x, small(r, [(0, .5, ("ueu", "eue", "uou", "eoe")[i], (1.3, 1.7, 1.2), 1)], 400 * f, 1.25, .1, 1900), .93, .5)      # the victim
+    add(x, small(r, [(.12 * k, .10, ("wo", "ma", "me", "yo")[(k + i) % 4], (1.1, 1.3, 1.0), 1) for k in range(2)], 310, 1.12), 1.58, .5)      # there!
+    return x
+
+
+@fx("worrier_swings", E, "The worried mum hits you with the bag that says JUST IN CASE.", 3, -22, 1, 400, 6, real=((.8, 1.6), (250, 2700), (.3, .7), (.04, 1.4), "a handbag full of kitchen"), note="On frame 1 of Mum_Attack, she hits on frame 19", hits=(.6,))
+def _(r, i):
+    x = np.zeros(secs(1.25))
+    f = (1, 1.1, .92)[i]
+    add(x, small(r, [(0, .3, "@i", (1.1, 1.6), 1)], 320 * f, 1.12), .05, .5); add(x, whoosh(r, .4, 280 * f, 1500 * f, .85, 1.3, -.7), .26, 1.1)
+    add(x, _thunk(r, .22, 1.3 * f), .60, 1.7); add(x, stuff(r, .3, 7, f), .60, .8); add(x, modes(np.array([430, 700, 1130]) * f, [.12, .08, .05], [1, .8, .6], .25, .0006), .60, 1.2)
+    return x
+
 
 
 # ================================================================ the cardboard sneak
@@ -351,7 +375,7 @@ def _(r, i):
     return x
 
 
-@fx("sneak_caught", E, "The cardboard sneak is caught. The tree falls over, and there he stands in his underpants.", 4, -20, 1, 300, 5, prio="high", real=((.7, 1.7), (250, 2500), (.02, 1.0), (.04, 1.4), "a stage set and an actor who wasn't ready"), note="When the cardboard is knocked away. From now on towers see him")
+@fx("sneak_caught", E, "The cardboard sneak is caught. The tree falls over, and there he stands in his underpants.", 4, -20, 1, 300, 5, prio="high", real=((.7, 1.7), (250, 2500), (.02, 1.2), (.04, 1.4), "a stage set and an actor who wasn't ready"), note="When the cardboard is knocked away. From now on towers see him")
 def _(r, i):
     x = np.zeros(secs(1.4))
     f = (1, 1.08, .93, 1.04)[i]
@@ -410,7 +434,7 @@ def _(r, i):
 
 # ================================================================ the balloon seller
 
-@fx("balloon_pops", E, "The balloon seller: one balloon less.", 8, -22, 3, 60, 0, per="step up", often=True, prio="high", real=((.2, .8), (450, 3000), (0, .06), (.02, .6), "a party that is getting shorter"), note="By how many are gone: 1 for the first, 8 for the last. It climbs, so you hear how far he is")
+@fx("balloon_pops", E, "The balloon seller: one balloon less.", 8, -23.5, 3, 60, 0, per="step up", often=True, prio="high", real=((.2, .8), (450, 3000), (0, .06), (.02, .6), "a party that is getting shorter"), note="By how many are gone: 1 for the first, 8 for the last. It climbs, so you hear how far he is")
 def _(r, i):
     x = np.zeros(secs(.62))
     f = 1.07 ** i
@@ -455,7 +479,7 @@ def _(r, i):
 @fx("tire_rammed", E, "You ram the tire roller. STRIKE, back through his friends.", 5, -17.5, 1, 300, 5, prio="high", real=((.7, 1.6), (120, 1700), (0, .3), (.05, 1.3), "a truck tyre and a cricket bat"), note="When you hit him. For everybody he knocks over use strike_pin")
 def _(r, i):
     x = np.zeros(secs(1.35))
-    f = (1, 1.07, .94, 1.12, 1.02)[i]
+    f = (1, 1.10, .90, 1.2, .82)[i]
     add(x, rubber(r, 82 * f, .5, .1, .16, .5), 0, 1.8); add(x, _thunk(r, .3, 1.0 * f), 0, 1.4); add(x, bp(white(r, secs(.1)), 220, 1700, 1) * np.exp(-tline(.1) / .015), 0, 1.6); add(x, boing(r, 120 * f, .5, 10, .4), .02, .7)
     d = .95; y = small(r, [(0, d, "auaua", (1.3, 1.8, 1.3, 1.7, 1.1), 1)], 260 * f, 1.12); add(x, y * (.5 + .5 * np.sin(phase(np.full(len(y), 5.0)))), .08, .9)
     add(x, marimba(67, .4), 0, .7); add(x, marimba(74, .4), .07, .7)
@@ -476,6 +500,6 @@ def _(r, i):
 def _(r, i):
     x = np.zeros(secs(1.45))
     f = (1, 1.07, .94)[i]
-    add(x, modes(np.array([88, 158, 236, 365, 550]) * f, [.45, .35, .25, .15, .09], [1, .9, .7, .5, .3], 1.0, .002), 0, 1.6); add(x, rubber(r, 90 * f, .4, .1, .14, .5), 0, 1.6); add(x, _thunk(r, .4, .9 * f), 0, 1.4)
+    add(x, modes(np.array([88, 158, 236, 365, 550]) * f, [.95, .80, .60, .40, .22], [1, .9, .7, .5, .3], 1.4, .002), 0, 2.6); add(x, rubber(r, 90 * f, .4, .1, .14, .5), 0, 1.6); add(x, _thunk(r, .4, .9 * f), 0, 1.4)
     add(x, small(r, [(0, .3, "@u", (1.4, 1.0), 1)], 250 * f, 1.12), .10, .7); add(x, boing(r, 110 * f, .4, 9, .4), .12, .6)
     return x
