@@ -84,6 +84,45 @@ bool FGameData::Reload()
 	return true;
 }
 
+void FGameData::UseOldNumbers(bool bOld)
+{
+	bOldNumbers = bOld;
+	if (!LoadedData) return; // the first Load() asks for itself
+	FGameData Fresh;
+	if (Fresh.Load(Folder())) LoadedData->TakeOver(Fresh);
+}
+
+void FGameData::PutBack(const FString& From)
+{
+	TArray<FString> Lines;
+	if (!FFileHelper::LoadFileToStringArray(Lines, *(From / TEXT("balance_before.csv"))) || Lines.Num() < 2) return;
+	const TArray<FString> Head = Split(Lines[0]);
+	const int32 InTable = Head.Find(TEXT("Table")), InRow = Head.Find(TEXT("Row")), InColumn = Head.Find(TEXT("Column")), Was = Head.Find(TEXT("Before"));
+	if (InTable == INDEX_NONE || InRow == INDEX_NONE || InColumn == INDEX_NONE || Was == INDEX_NONE) return;
+	for (int32 i = 1; i < Lines.Num(); ++i)
+	{
+		const TArray<FString> Cells = Split(Lines[i]);
+		if (Cells.Num() < Head.Num()) continue;
+		FDataTableFile* T = Files.Find(FName(*Cells[InTable]));
+		const int32* Row = T ? T->ByName.Find(FName(*Cells[InRow])) : nullptr;
+		const int32* Column = T ? T->Columns.Find(FName(*Cells[InColumn])) : nullptr;
+		if (Row && Column && T->Rows[*Row].Cells.IsValidIndex(*Column)) T->Rows[*Row].Cells[*Column] = Cells[Was];
+	}
+}
+
+void FGameData::TakeOver(const FGameData& Fresh)
+{
+	for (TPair<FName, FDataTableFile>& F : Files)
+		if (const FDataTableFile* N = Fresh.Files.Find(F.Key); N && N->Rows.Num() == F.Value.Rows.Num())
+			for (int32 i = 0; i < N->Rows.Num(); ++i) F.Value.Rows[i].Cells = N->Rows[i].Cells;
+	for (TPair<FName, FEnemyInfo>& E : Enemies) if (const FEnemyInfo* N = Fresh.Enemies.Find(E.Key)) E.Value = *N;
+	for (TPair<FName, FTowerInfo>& T : Towers) if (const FTowerInfo* N = Fresh.Towers.Find(T.Key)) T.Value = *N;
+	for (TPair<FName, FDifficultyInfo>& D : Difficulties) if (const FDifficultyInfo* N = Fresh.Difficulties.Find(D.Key)) D.Value = *N;
+	for (TPair<FName, TArray<FWeaponLevelInfo>>& W : WeaponLevels)
+		if (const TArray<FWeaponLevelInfo>* N = Fresh.WeaponLevels.Find(W.Key); N && N->Num() == W.Value.Num())
+			for (int32 i = 0; i < N->Num(); ++i) W.Value[i] = (*N)[i];
+}
+
 bool FGameData::Load(const FString& From)
 {
 	for (const TCHAR* Name : { TEXT("rules"), TEXT("endless"), TEXT("reactions"), TEXT("leaves"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
@@ -111,6 +150,7 @@ bool FGameData::Load(const FString& From)
 	}
 	// Rows point at their file's columns, which have settled now.
 	for (TPair<FName, FDataTableFile>& F : Files) for (FDataRow& R : F.Value.Rows) R.Columns = &F.Value.Columns;
+	if (bOldNumbers) PutBack(From);
 
 	for (const FDataRow& R : Files["enemies"].Rows)
 	{

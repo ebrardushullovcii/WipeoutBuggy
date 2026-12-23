@@ -259,7 +259,7 @@ void ARoundGame::StartWave()
 	const double Now = Surfers->Clock();
 	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
 	{
-		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount), 1);
+		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (FGameData::Get().Enemy(G.Enemy).bBoss ? 1.f : MoreSurfers)), 1);
 		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, G.GroupSize), 1);
 		const int32 Shift = Dice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
 		int32 Left = Count;
@@ -339,7 +339,7 @@ void ARoundGame::Fight(float Dt)
 			const FVector2f Ship = Roads.Roads[G.Road].At(4.f);
 			Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
 			for (int32 i = 0; i < G.Count; ++i)
-				Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth : DifficultyInfo().EnemyHealth)), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
+				Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
 		}
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
@@ -470,6 +470,16 @@ void ARoundGame::KeepGoing()
 	Phase = ERoundPhase::Ready;
 	News.Ended = -100;
 	Noise2D("WaveClear");
+}
+
+void ARoundGame::NumbersChanged()
+{
+	const FGameData& D = FGameData::Get();
+	const TArray<FWaveInfo> Usual = D.Waves(WaveList(MapName()), MapName());
+	if (Usual.Num() != UsualWaves) return;
+	for (int32 i = 0; i < Waves.Num(); ++i) Waves[i] = i < UsualWaves ? Usual[i] : D.EndlessWave(Usual, i + 1 - UsualWaves, MapName());
+	for (ATowerActor* T : Towers) if (T) T->TakeNumbers();
+	if (Weapons) Weapons->Refresh();
 }
 
 void ARoundGame::SkipTo(int32 WaveNumber)

@@ -30,6 +30,8 @@ public:
 	bool CanUpgrade(int32 Path) const;
 	int32 Price(int32 Path) const;
 	void Upgrade(int32 Path);
+	/** Reads its numbers again, with the upgrades it has. */
+	void TakeNumbers();
 	/** XP from its own fighting. */
 	void Feed(float Xp);
 	float BarSize() const;

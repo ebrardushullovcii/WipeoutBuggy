@@ -273,6 +273,11 @@ void ATowerActor::Upgrade(int32 Path)
 	LockId = INDEX_NONE;
 }
 
+void ATowerActor::TakeNumbers()
+{
+	if (Info && !MergedTowers::IsMerged(*this)) Stats = FGameData::Get().TowerStats(Info->Name, Tier[0], Tier[1]);
+}
+
 void ATowerActor::Feed(float Xp)
 {
 	if (bFree || bOut) return;

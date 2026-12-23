@@ -139,6 +139,8 @@ public:
 	/** For the F1 menu: somebody else takes the wheel, right now. */
 	void SwapDriver(FName Name);
 	static inline bool bDriverBonus = true;
+	/** From the F1 menu: how many surfers come, and how much more they take. 1 is what the data says. */
+	static inline float MoreSurfers = 1.f, TougherSurfers = 1.f, TougherBosses = 1.f;
 	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
 	uint8 Mood = 0;
 	FName DifficultyName() const { return Difficulty; }
@@ -171,6 +173,8 @@ public:
 	int32 RepairPrice(const ATowerActor& T) const;
 	void SetDifficulty(FName Name) { Difficulty = Name; }
 	// ---- for the F1 menu and tests
+	/** The numbers in data have changed under a running round. Whoever is on the island keeps their health, and waves, towers and weapons go on with the new numbers. */
+	void NumbersChanged();
 	/** Clears the island and gets this wave ready. */
 	void SkipTo(int32 WaveNumber);
 	/** Puts a crowd on the closest road, just ahead of the car. */
