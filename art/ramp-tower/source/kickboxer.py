@@ -73,8 +73,8 @@ def boot(M,name,pivot,parent,wings=False):
  rows=[];n=18
  for y,w,h in pr+[(.30,.84,1.0),(.44,.72,.98),(.50,.40,.85)]:
   rows.append([V((-(cos(a)/abs(cos(a) or 1))*abs(cos(a))**.62*w*1.1,y*5.7,(.18+max(0,sin(a))**.62*(h-.18))*2.45)) for a in[pi*i/(n-1) for i in range(n)]])
- join([r[::-1] for r in rows],gift,n,True,True,wrap=False)
- lat(V((0,1.25,1.5)),V((0,.04,1)),[(0,1.12),(.6,1.06),(1.4,1.04),(2.4,1.12),(2.95,1.24),(3.08,1.24),(3.08,1.02),(2.6,.92)],gift,28)                    # shaft
+ join([r[::-1] for r in rows],gold,n,True,True,wrap=False)
+ lat(V((0,1.25,1.5)),V((0,.04,1)),[(0,1.12),(.6,1.06),(1.4,1.04),(2.4,1.12),(2.95,1.24),(3.08,1.24),(3.08,1.02),(2.6,.92)],gold,28)                    # shaft
  for z,m in((2.75,red),(4.35,cream)):ring(V((0,1.25+.04*(z-1.5),z)),Z,1.10 if z<3 else 1.22,.12,m,28,7)
  for i in range(5):t=i/4;y=-1.05+t*.95;z=1.48+t*1.02;pipe([V((x*.72,y+abs(x)*.12,z-.24*x*x+.05)) for x in(-1,-.5,0,.5,1)],.085,cream,6)
  slab(V((0,-2.05,1.33)),X,(Y*.93+Z*.36),(Z*.93-Y*.36),[(q[0]*.52,q[1]*.52) for q in starpoly(1,.45)],.12,red,.02)

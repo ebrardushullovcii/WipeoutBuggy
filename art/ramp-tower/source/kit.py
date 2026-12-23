@@ -6,7 +6,7 @@ from math import *
 SRC=os.path.dirname(os.path.abspath(__file__));D=os.path.dirname(SRC);sys.path.insert(0,SRC);sys.dont_write_bytecode=True
 from tiles import *
 X=V((1,0,0));Y=V((0,1,0));Z=V((0,0,1));F=-Y;O=V((0,0,0))
-T={n:i for i,n in enumerate(NAMES)};globals().update(T);GLOWS={T[n] for n in GLOW}
+T={n:i for i,n in enumerate(NAMES)};globals().update(T);leg_=T['leg'];GLOWS={T[n] for n in GLOW}
 class G:XF=None;vs=[];fs=[];uvs=[];sm=[];mi=[];sub=None
 P={};MATS=[]
 def materials():

@@ -143,13 +143,13 @@ The coconut leaves at the event `fire`. Start the flying one at `KK_Coconut`, or
 <!-- triangles -->
 | Build | Full | LOD1 | LOD2 |
 |---|---:|---:|---:|
-| Base | 49,434 | 20,762 | 8,181 |
-| Stunt show 3 | 66,820 | 28,056 | 10,711 |
-| Stunt show 6 | 86,480 | 36,305 | 13,806 |
-| Kickboxer 3 | 53,170 | 22,327 | 8,869 |
-| Kickboxer 6 | 61,196 | 25,686 | 10,368 |
-| Kickboxer 6 + Stunt show 2 | 74,248 | 31,160 | 12,418 |
-| **Heaviest: Stunt show 6 + Kickboxer 2** | 89,872 | 37,730 | 14,308 |
+| Base | 49,338 | 20,722 | 8,168 |
+| Stunt show 3 | 66,724 | 28,016 | 10,699 |
+| Stunt show 6 | 86,384 | 36,265 | 13,794 |
+| Kickboxer 3 | 53,154 | 22,320 | 8,866 |
+| Kickboxer 6 | 60,948 | 25,584 | 10,335 |
+| Kickboxer 6 + Stunt show 2 | 74,000 | 31,058 | 12,386 |
+| **Heaviest: Stunt show 6 + Kickboxer 2** | 89,776 | 37,690 | 14,296 |
 <!-- /triangles -->
 
 LOD1 is meant for about 60 m and more, LOD2 for about 150 m. The parts have the same names with `_LOD1` or `_LOD2` at the end, and the same pivots.

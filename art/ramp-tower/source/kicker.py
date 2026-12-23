@@ -86,22 +86,32 @@ def trouser(s,to_ankle=True,knee=None):
  if to_ankle:P1+=[kn+V((s*.10,-.10,-.38)),q(kn,an,.24,.02,-.02,0),q(kn,an,.46,0,.02,0),q(kn,an,.70,0,0,0),q(kn,an,.90,0,0,.02),q(kn,an,.985,0,0,0)];R1+=[1.10,1.08,.94,.80,.86,.80]
  else:P1+=[kn+(V((0,0,-.55)) if knee is None else KD*.35),kn+(V((0,.0,-1.0)) if knee is None else KD*.80)];R1+=[1.10,1.0]
  N=5;pts=catmull(P1,N);rr=smooth1(R1,N);k=len(pts);L=0
- def fold(i,a):                                              # baggy cloth: a few slanted folds behind the knee and above the cuff
-  t=i/N;g=lambda c,w:exp(-((t-c)/w)**2);b=.15*g(5.3,1.0)+.20*g(8.9,.95) if to_ankle else .16*g(4.7,.9)
-  return 1+b*sin(t*8.5+1.6*sin(tau*a+s)+.6*sin(2*tau*a))*(.65+.35*cos(tau*a*2+1))+.018*sin(t*3+tau*a*2)
- pipe(pts,rr,lime,22,mod=fold);c=pts[-1];d=(pts[-1]-pts[-2]).normalized()
+ ridge=lambda q:1-2*abs(sin(q))**.6                         # sharp valleys, round ridges
+ def fold(t,a):                                              # a: 0 outside, .5 inside. Real folds behind the knee, on the shoe and at the hip
+  g=lambda c,w:exp(-((t-c)/w)**2);ins=.5-.5*cos(tau*a);b=(.105*g(5.1,.85)*(.25+ins)+.125*g(9.05,.62)*(.55+.45*sin(tau*a*2+s)) if to_ankle else .10*g(4.6,.8)*(.3+ins))+.055*g(1.0,.7)*ins
+  return 1+b*ridge(t*4.3+.9*sin(tau*a+s)+.5*sin(2*tau*a+1))+.016*sin(t*3+tau*a*2)
+ M=20;rows=[];OUT=[]
+ for i,p in enumerate(pts):
+  w=(pts[min(i+1,k-1)]-pts[max(i-1,0)]).normalized();b_=min(1,max(0,(i/N-2.6)/3.2));b_=b_*b_*(3-2*b_);o=V((s*.80,-.35,.75)).lerp(V((s,-.05,.10)),b_);o=(o-w*o.dot(w)).normalized();e=w.cross(o).normalized();OUT.append((p,o,e,rr[i]))
+  rows.append([p+rr[i]*fold(i/N,m/M)*(o*cos(tau*m/M)+e*sin(tau*m/M)) for m in range(M)])
+ b0=len(G.vs);G.vs.extend(sum(rows,[]))
+ for i in range(k-1):
+  for m in range(M):q=(m+1)%M;A=[(i,m),(i,q),(i+1,q),(i+1,m)];us=[tw(m/M*2+1e-6),tw((m+1)/M*2-1e-6)];face([b0+a*M+c for a,c in A],leg_,[(us[0],i/N/10),(us[1],i/N/10),(us[1],(i+1)/N/10),(us[0],(i+1)/N/10)])
+ for i,rev in((0,True),(k-1,False)):q=[b0+i*M+m for m in range(M)];face(q[::-1] if rev else q,leg_,[(.5,.5)]*M,False)
+ c=pts[-1];d=(pts[-1]-pts[-2]).normalized()
  if to_ankle:ring(c+d*.05,d,.70,.17,navy,24,8);ring(c+d*.24,d,.62,.10,cream,22,6)
- S=[]
- for i,p in enumerate(pts):                                  # one wide stripe down the outside
-  w=(pts[min(i+1,k-1)]-pts[max(i-1,0)]).normalized();o=V((s*.80,-.35,.75)) if i/N<4.4 else V((s,-.15,.0));o=(o-w*o.dot(w)).normalized();S.append((p,o,w.cross(o).normalized(),rr[i]))
- R=[[p+(o*cos(a)+t*sin(a))*(r*1.02+.10) for a in[(-1+2*j/4)*.26*s*-1 for j in range(5)]] for p,o,t,r in S[3:-1]];strip(R,orange,lambda j,i:(i/4,j/(len(R)-1)))
+ R=[[p+(o*cos(a)+t*sin(a))*(r*max(fold(q/N,0),fold(q/N,.04),fold(q/N,.96))+.035) for a in[(-1+2*j/4)*.27*s*-1 for j in range(5)]] for q,(p,o,t,r) in list(enumerate(OUT))[3:-1]];strip(R,orange,lambda j,i:(i/4,j/(len(R)-1)))     # one wide stripe down the outside
+ if to_ankle and s<0:                                        # a patch on her right knee, sewn on by hand
+  i=int(4.75*N);p,o,e,r=OUT[i];f_=V((.12,-1,.10));f_=(f_-(pts[i+1]-pts[i-1]).normalized()*f_.dot((pts[i+1]-pts[i-1]).normalized())).normalized();c_=p+f_*r;L0=len(G.vs);decal(c_,f_,1.15,1.15,teal,6,6,.05,up=(pts[i-1]-pts[i+1]).normalized())
+  Q=G.vs[L0:];edge_=[(a,0) for a in range(7)]+[(6,a) for a in range(1,7)]+[(a,6) for a in range(5,-1,-1)]+[(0,a) for a in range(5,0,-1)];mid=Q[3*7+3]
+  for a,b in edge_[::2]:v=Q[b*7+a];h=(v-mid).normalized();pipe([v-h*.13+f_*.03,v+f_*.075,v+h*.10+f_*.01],.028,cream,4)
  return pts
 def leg(s):
  trouser(s);an=mx(ANK,s);c=V((s*4.58,-.55,STAND));rod(c+V((0,1.62,1.35)),an+Z*.35,.56,cream,18,.02,.60)
  ring(c+V((0,1.68,1.72)),Z,.58,.075,orange,20,6);sneaker(c,5.2,1.74,1.72,navy,rub,yellow,s,bow=s)
 for s,n in((1,'L'),(-1,'R')):leg(s);done('KK_Leg_'+n,mx(HIP,s),'KK_Base')
 # ---- hips and tail
-soft([((0,.15,8.95),(1.95,1.55,1.05)),((1.35,.1,8.95),(1.15,1.25,1.05)),((-1.35,.1,8.95),(1.15,1.25,1.05)),((.25,1.05,9.35),(1.35,1.1,.95))],lime,.31,4)
+soft([((0,.15,8.95),(1.95,1.55,1.05)),((1.35,.1,8.95),(1.15,1.25,1.05)),((-1.35,.1,8.95),(1.15,1.25,1.05)),((.25,1.05,9.35),(1.35,1.1,.95))],cloth,.31,4)
 done('KK_Hips',(0,0,8.9),'KK_Base')
 TB=V((.25,1.35,9.45));TAIL=catmull([TB,(1.6,2.75,9.65),(3.7,3.85,8.65),(5.5,4.25,6.2),(6.45,3.85,3.3),(6.75,2.80,1.45),(7.0,1.35,.80),(7.4,.05,.68),(7.7,-.85,.90)],4);TR=smooth1([1.12,1.22,1.20,1.10,.98,.86,.72,.50,.12],4)
 pipe(TAIL,TR,fur,20,colors=lambda i,j:furdark if j>26 else fur);w=(TAIL[2]-TAIL[0]).normalized();ring(TAIL[1],w,1.15,.15,navy,24,7);ring(TAIL[1]+w*.2,w,1.16,.08,cream,24,6)
@@ -109,7 +119,7 @@ ring(TAIL[22],TAIL[23]-TAIL[21],.84,.13,orange,20,6,flat=1.6)
 done('KK_Tail',TB,'KK_Hips')
 # ---- jacket
 WAIST=V((0,.05,9.35))
-soft([((0,-.05,9.95),(1.95,1.62,1.10)),((0,.08,11.0),(1.45,1.25,1.05)),((0,.08,12.0),(1.38,.08,11.25),.72,.60),((0,.08,12.0),(-1.38,.08,11.25),.72,.60)],lime,.27,4)
+soft([((0,-.05,9.95),(1.95,1.62,1.10)),((0,.08,11.0),(1.45,1.25,1.05)),((0,.08,12.0),(1.38,.08,11.25),.72,.60),((0,.08,12.0),(-1.38,.08,11.25),.72,.60)],cloth,.27,4)
 for z,rr_,m in((9.20,.16,navy),(9.43,.09,cream)):pipe([(1.93*cos(a),1.56*sin(a),z) for a in[tau*i/32 for i in range(32)]],rr_,m,8,True)
 decal((0,1.4,10.95),Y,2.0,1.85,coach)
 for z,r_,m in((12.42,.80,navy),(12.56,.76,cream),(12.70,.72,navy)):ring((0,.06,z),Z,r_,.14,m,24,7)
@@ -176,9 +186,9 @@ def hand(p,d,palm,s,grip,m=fur):
  a=p+t*.34;S.append((a,a+t*.24+d*(.22 if not grip else .1)+palm*(.10 if not grip else .42),.16,.135));soft(S,m,.118,2)
 def arm(prefix,s,target,pole,fingers,palm,grip,parent='KK_Torso',hold=None):
  n='L' if s>0 else 'R';S=mx(SH,s);H_=V(target);E=ik(S,H_,UP,LOW,pole);w=(H_-E).normalized()
- a=S.lerp(E,.02);pipe(catmull([S-(E-S)*.06,S.lerp(E,.4),S.lerp(E,.75),E],3),smooth1([.56,.60,.57,.52],3),lime,18);ball(S,.60,lime,18,9);ball(E,.52,lime,16,8)
+ a=S.lerp(E,.02);pipe(catmull([S-(E-S)*.06,S.lerp(E,.4),S.lerp(E,.75),E],3),smooth1([.56,.60,.57,.52],3),cloth,18,mod=lambda i,a:1+.05*sin(i*2.6+2*sin(tau*a)));ball(S,.60,cloth,18,9);ball(E,.52,cloth,16,8)
  q=S.lerp(E,.60);u=(E-S).normalized();ring(q,u,.585,.085,cream,20,6);ring(q+u*.17,u,.565,.085,orange,20,6);done(prefix+'UpArm_'+n,S,parent)
- c=E.lerp(H_,.66);pipe(catmull([E-w*.05,E.lerp(H_,.35),c],4),smooth1([.51,.55,.43],4),lime,18);ring(c,w,.40,.10,navy,20,6)
+ c=E.lerp(H_,.66);pipe(catmull([E-w*.05,E.lerp(H_,.35),c],4),smooth1([.51,.55,.43],4),cloth,18,mod=lambda i,a:1+.07*sin(i*2.4+2*sin(tau*a+1)));ring(c,w,.40,.10,navy,20,6)
  rod(c-w*.05,H_-w*.10,.31,fur,14,.02,.27);b=E.lerp(H_,.79);ring(b,w,.30,.13,orange,18,7);ring(b,w,.33,.12,cream,18,7,flat=.4)
  hand(H_,fingers if fingers else w,palm,s,grip)
  if hold:hold(E,H_,w)
