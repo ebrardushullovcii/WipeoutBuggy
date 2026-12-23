@@ -27,8 +27,11 @@ export class Brain {
     if (tw[m] >= 3 && tw[o] < Math.min(2, this.o.maxTierAll ?? 2) && !this.o.noOff) return {tw, p: o};
     if (tw[m] < cap) return {tw, p: m}; if (tw[o] < Math.min(2, this.o.maxTierAll ?? 2) && !this.o.noOff) return {tw, p: o}; return null;
   }
+  // A beginner takes whatever is affordable, on either path
+  either(g, tw) { const p = this.rand() < 0.5 ? 'a' : 'b', o = p === 'a' ? 'b' : 'a', fits = k => tw[k] < 6 && (tw[k] < 2 || tw[k === 'a' ? 'b' : 'a'] <= 2); return fits(p) ? {tw, p} : fits(o) ? {tw, p: o} : null; }
   nextFree(g, tw) { const m = this.path[tw.type], o = m === 'a' ? 'b' : 'a', cap = Math.min(6, this.o.maxTier?.[tw.type + '.' + m] ?? this.o.maxTierAll ?? 6); return tw[m] < cap ? {tw, p: m} : tw[o] < 2 && !this.o.noOff && !this.o.maxTierAll ? {tw, p: o} : null; }
   site(g, type) {
+    if (this.o.anySquare) { const l = g.map.sites.filter(s => s.from <= g.wave + (this.pause ? 1 : 0) && !g.towers.some(t => t.site === s)); return l[Math.floor(this.rand()*l.length)] ?? null; } // a beginner builds wherever there's room
     const range = g.d.tower_stats.find(s => s.Tower === type && s.Tier === 0 && s.Stat === 'Range').Value, open = g.scale(Math.min(g.wave + 1, 999)).roads;
     if (g.roam && !g.roam.oldSite) return this.freeSite(g, type, range, open);
     const have = g.map.roads.map((_, r) => g.towers.filter(t => t.site.near[r].d < 25).length); let best = null, top = 0;
@@ -62,7 +65,7 @@ export class Brain {
     return Math.max(0.2, 1 + k*(4*air*((g.d.tower[type].FlyerDamage ?? 1) - 1.2) + 3*rubber*((HEAVY[type] ?? 0) - 0.4)));
   }
   want(g, cap) {
-    if (this.saved && (this.saved.site || !this.saved.tw.ko && this.next(g, this.saved.tw)?.p === this.saved.p && this.cost(g, this.saved) === this.saved.cost && !this.waits(g, this.saved.tw))) return this.saved;
+    if (this.saved && (this.saved.site || !this.saved.tw.ko && (this.o.anyLoot || this.next(g, this.saved.tw)?.p === this.saved.p) && this.cost(g, this.saved) === this.saved.cost && !this.waits(g, this.saved.tw))) return this.saved;
     const w = g.wave + 1, open = g.scale(w).roads, goal = Math.min(cap, 1 + w*this.st.perWave), bare = !g.roam && [...Array(open).keys()].some(r => !g.towers.some(t => t.site.near[r].d < 25));
     if (g.towers.length < cap && (g.towers.length < goal || bare)) {
       let type = !g.towers.length && this.first ? this.first : null;
@@ -70,7 +73,7 @@ export class Brain {
       const site = this.site(g, type); if (site) return this.saved = {site, type, cost: g.d.tower[type].BuildXp};
     }
     let best = null, top = 0;
-    for (const tw of g.towers) { if (tw.ko || tw.free) continue; const u = this.next(g, tw); if (!u) continue; if (this.waits(g, tw)) continue; const cost = this.cost(g, u), busy = 0.4 + tw.earned / 400, v = this.answer(g, tw.type) * busy * (1 + 0.5*tw[u.p]) / Math.sqrt(cost) * (0.7 + 0.6*this.rand()); if (v > top) { top = v; best = {...u, cost}; } }
+    for (const tw of g.towers) { if (tw.ko || tw.free) continue; const u = this.o.anyLoot ? this.either(g, tw) : this.next(g, tw); if (!u) continue; if (this.waits(g, tw)) continue; const cost = this.cost(g, u), busy = 0.4 + tw.earned / 400, v = this.answer(g, tw.type) * busy * (1 + 0.5*tw[u.p]) / Math.sqrt(cost) * (0.7 + 0.6*this.rand()); if (v > top) { top = v; best = {...u, cost}; } }
     return this.saved = best;
   }
   between(g) { for (const tw of g.towers) { tw.last = tw.earned - (tw.mark ?? 0); tw.mark = tw.earned; } this.saved = null; this.pause = true; this.shop(g); this.pause = false; } // the lake falls right after a wave, so the next wave's squares are dry already
@@ -104,6 +107,7 @@ export class Brain {
       const backed = g.towers.some(tw => !tw.ko && d2(tw, {x: x/n, y: y/n}) < 900); const want = st.fight + (1 - st.fight) * (p > 0.72 ? 1.3 : backed ? 0.7 : 0.05); offer(want * late * Math.min(3, 0.6 + n/12) / (1 + eta/12) * (hurt ? 0.5 : 1), {x: x/n, y: y/n, orbit: hurt ? 13 : st.keepAway ?? 7});
     }
     const fl = g.enemies.filter(e => e.fly && d2(e, tank) < 8000); if (fl.length) { const at = fl.filter(e => d2(e, tank) < 1000); offer((0.5 + fl.length/8)*(st.fight*0.5 + 0.5) + (at.length ? (1 + g.skill())*(this.o.alarm ?? 0) : 0), {x: (at[0] ?? fl[0]).x, y: (at[0] ?? fl[0]).y, orbit: 5}); } // the game warns when somebody is at the tank
+    if (g.melons && !this.o.missesArrows) for (const e of g.enemies) if (e.throwing) { offer((0.6 + 1.2*g.skill())*(0.4 + 0.6*st.fight), {x: e.x, y: e.y, orbit: 5}); } // an arrow shows where the melons come from
     if (st.fight > 0.5) for (const e of g.enemies) if (e.boss && !e.hidden) offer(1.2, {x: e.x, y: e.y, orbit: e.fly ? 5 : 10}); // a jump right next to a flying boss brings him down
     if (g.drops.length) for (let i = 0; i < 5; i++) { const p = g.drops[Math.floor(this.rand()*g.drops.length)]; let xp = 0; for (const o of g.drops) if (d2(o, p) < 225) xp += o.xp; const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.xp * Math.min(3, xp/25) / (1 + eta/6) / (1 + danger*0.3), p); }
     if (st.fight < 1 && !g.towers.every(tw => !tw.ko)) for (const tw of g.towers) if (tw.ko && g.xp < 30) offer(1, tw);
@@ -141,7 +145,7 @@ export class Brain {
     const sup = this.o.aim === 'Any' ? open.reduce((a, b) => !a || have(b) > have(a) ? b : a, null) : this.o.aim && g.d.super_weapons.find(s => s.Name === this.o.aim), wants = o => sup && (o.w === sup.Weapon1 || o.w === sup.Weapon2 || (o.e === sup.EffectNeeded || o.e === sup.Effect2) && !o.l && !c.effects[sup.EffectNeeded] && !c.effects[sup.Effect2]) ? 5 : 1;
     // The card says when it completes a super weapon. Hardly anybody leaves that one.
     const after = (o, n) => o.w === n || o.e === n ? o.l + o.n : c.weapons[n] ?? c.effects[n] ?? 0, completes = o => open.some(s => after(o, s.Weapon1) >= R.WeaponMaxLevel && after(o, s.Weapon2) >= R.WeaponMaxLevel && Math.max(after(o, s.EffectNeeded), after(o, s.Effect2)) >= s.EffectLevelNeeded) ? 6 : 1;
-    const o = three.map(o => [o, score(o)*wants(o)*completes(o)]).reduce((a, b) => b[1] > a[1] ? b : a)[0]; if (o.w) c.weapons[o.w] = Math.min(R.WeaponMaxLevel, o.l + o.n); else c.effects[o.e] = Math.min(R.EffectMaxLevel, o.l + o.n);
+    const o = this.o.anyLoot ? three[Math.floor(this.rand()*three.length)] : three.map(o => [o, score(o)*wants(o)*completes(o)]).reduce((a, b) => b[1] > a[1] ? b : a)[0]; if (o.w) c.weapons[o.w] = Math.min(R.WeaponMaxLevel, o.l + o.n); else c.effects[o.e] = Math.min(R.EffectMaxLevel, o.l + o.n);
     // Whatever has its last level and the effect of one of its merges has its mini evolution from now on.
     for (const s of g.d.super_weapons) if (this.key(c, s) >= (R.EvolutionEffectLevel ?? 1)) for (const w of [s.Weapon1, s.Weapon2]) if (c.weapons[w] >= R.WeaponMaxLevel) (c.evolved ??= {})[w] ??= g.t;
     this.picks.push(o.w ?? o.e); g.refreshCar();
