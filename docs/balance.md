@@ -350,7 +350,7 @@ All 126 ways to bring 4 of the 9 towers, 24 rounds each. On average they win 70%
 - **No must-have.** The water cannon and the decoy help most, by 8 and 6 points.
 - **No dud.** 24 rounds are mostly luck, so the four best and the four worst sets were played again, 120 rounds each. The best win 70 to 78%, the worst 54 to 67%.
 - **Weakest set found:** freezer, giant fan, ramp tower and lifeguard post, with 54%. It has little plain damage.
-- **On medium** the sets win 86% on average, and no tower moves that by more than 3 points.
+- **On medium** the sets win 87% on average. Only the water cannon moves that by more than 3 points, by 6.
 
 ### One tower in the lead, and one tower alone
 
