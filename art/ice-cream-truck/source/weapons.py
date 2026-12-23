@@ -1,8 +1,8 @@
 """Loads every weapon part that bolts onto a car, with all its clips. Used by fit.py and shots.py."""
 from kit import *
 FILES = {'weapons-and-items/weapons.blend': ('WaveTap_L', 'WaveTap_R', 'ChumBucket', 'BeachBlaster', 'Mortar', 'DuckDispenser', 'Catcher'), 'more-weapons/tornado-drift.blend': ('Washer',), 'more-weapons/bubble-blower.blend': ('Tuba',),
-         'more-weapons/meteor-landing.blend': ('Rex',), 'more-weapons/fire-trail.blend': ('HotSauce',), 'whale-drop/whale-signal.blend': ('WhaleSignal',), 'super-weapons/pinball.blend': ('PinballMachine',)}
-SKIP = ('RoofArms', 'Beam', 'Studio')
+         'more-weapons/meteor-landing.blend': ('Rex',), 'more-weapons/fire-trail.blend': ('HotSauce',), 'more-weapons/loud-speakers.blend': ('Speakers',), 'more-weapons/disco-ball.blend': ('Podium',), 'more-weapons/giant-octopus.blend': ('Octopus',), 'whale-drop/whale-signal.blend': ('WhaleSignal',), 'super-weapons/pinball.blend': ('PinballMachine',)}
+SKIP = ('RoofArms', 'BumperArms', 'HitchArms', 'Beam', 'Studio', '_LOD')
 
 
 def load(only=None):
