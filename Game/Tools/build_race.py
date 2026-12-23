@@ -50,7 +50,7 @@ def make_track():
     memo = os.path.join(CACHE, FOLDER + '_imported.json')
     old = json.load(open(memo)) if os.path.exists(memo) else {}
     dest = RACE + '/Tracks/' + TRACK
-    new = {n: hashlib.sha1(open(os.path.join(CACHE, FOLDER, n + '.glb'), 'rb').read() + json.dumps([RECIPE, i['role'], i['material']]).encode()).hexdigest() for n, i in info.items()}
+    new = {n: hashlib.sha1(open(os.path.join(CACHE, FOLDER, n + '.glb'), 'rb').read() + json.dumps([RECIPE, i['role'], i['material']] + ['by order'] * n.startswith(('Kip', 'Riptide'))).encode()).hexdigest() for n, i in info.items()}
     have = {p.split('/')[-1].split('.')[0] for p in EAL.list_assets(dest)} if EAL.does_directory_exist(dest) else set()
     todo = {n for n in new if old.get(n) != new[n] or n not in have}
     for gone in have - set(new): EAL.delete_asset(f'{dest}/{gone}')
@@ -70,8 +70,9 @@ def make_track():
                 label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
                 mi = EAL.load_asset(f'{RACE}/Materials/MI_{clean(label)}') or EAL.load_asset(f'{RACE}/Materials/MI_{clean(info[name]["material"])}')
                 if not mi and name.startswith(('Kip', 'Riptide')):  # spectators keep the skin and hair they came with, and the others share them
-                    if name.endswith('_001'): crowd[label] = mesh.get_material(i)
-                    elif label in crowd: mesh.set_material(i, crowd[label])
+                    if name.endswith('_001'): crowd[name[:-1], i] = mesh.get_material(i)
+                    elif (name[:-1], i) in crowd: mesh.set_material(i, crowd[name[:-1], i])  # the same parts in the same order, without names
+                    else: raise RuntimeError(f'{name} has a part more than {name[:-1]}1')
                     continue
                 if not mi: raise RuntimeError(f'no material for {name}: {label}')
                 mesh.set_material(i, mi)
@@ -110,12 +111,12 @@ def paints(mesh):
     return {str(m.get_editor_property('imported_material_slot_name')): m.get_editor_property('material_interface') for m in mesh.get_editor_property('static_materials')}
 
 
-def share(mesh, look, name):
+def share(mesh, look, name, plain=None):
     """Gives a piece that came without textures the paint of the piece that brought them."""
     skinned = isinstance(mesh, ue.SkeletalMesh); slots = mesh.get_editor_property('materials' if skinned else 'static_materials'); out = []
     for i, m in enumerate(slots):
         label = str(m.get_editor_property('imported_material_slot_name') if not skinned else m.get_editor_property('material_slot_name'))
-        mat = look.get(label) or (next(iter(look.values())) if len(look) == 1 else None)
+        mat = look.get(label) or look.get(plain) or (next(iter(look.values())) if len(look) == 1 else None)  # Blender drops the names along with the textures
         if not mat: raise RuntimeError(f'{name} needs the paint {label}, but there is only {sorted(look)}')
         if skinned: m.set_editor_property('material_interface', mat); out.append(m)
         else: mesh.set_material(i, mat)
@@ -146,9 +147,9 @@ def make_items():
     for n in ('ItemBox_Frame', 'ItemBox_Panels', 'ItemBox_Question', 'MiniWave'): look = {**paints(got[n]), **look}  # paint, glass, glow and water
     for name, mesh in got.items():
         nanite(mesh, False, True); SM.remove_collisions(mesh)
-        share(mesh, look, name)
+        share(mesh, look, name, 'M_Arsenal_Paint')
     import_skinned('race_items', 'Seagull', RACE + '/Seagull', 'Gull', ('Gull_Fly', 'Gull_Grab'))
-    share(EAL.load_asset(RACE + '/Seagull/Gull'), look, 'Seagull')
+    share(EAL.load_asset(RACE + '/Seagull/Gull'), look, 'Seagull', 'M_Arsenal_Paint')
 
 
 def make_screens_and_sounds():
