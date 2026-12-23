@@ -6,7 +6,7 @@
 
 **Everything else here is our suggestion,** also the first pair, that both are free, the buttons and every number. All of it can change after playing, so it's in the table or in the F1 menu. Nobody has played with it yet.
 
-Nana's Handbag isn't an item anymore. Big Phony throws it, and his plan is a doc of its own.
+Nana's Handbag isn't an item anymore. Big Phony throws it, see [big-phony.md](big-phony.md).
 
 ## The first two
 

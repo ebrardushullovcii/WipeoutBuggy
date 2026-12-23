@@ -163,9 +163,9 @@ public:
 	void SetWeaponLevel(int32 Level);
 	/** A tower with these tiers on the closest square, whatever stood there before. */
 	ATowerActor* FreeTower(FName Type, int32 TierA, int32 TierB);
-	bool bEndlessHealth = false;
+	inline static bool bEndlessHealth = false;
 	/** The first so many of the four towers can be built. */
-	int32 KindsInPlay = 4;
+	inline static int32 KindsInPlay = 4;
 	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
 	static inline FName Mode = "Playtest";
 	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }

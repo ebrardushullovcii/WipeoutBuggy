@@ -139,7 +139,7 @@ namespace TunePages
 		UTunePanel* Me = &Panel;
 		P.Choice(TEXT("Jump to a place (Enter)"), NAME_None, [Me] { FindPlaces(Me->World()); return Play.Names; }, [] { return Play.Place; }, [](int32 I) { Play.Place = I; })
 			.OnEnter([Me] { FindPlaces(Me->World()); if (ABuggyPawn* B = Me->Buggy()) if (Play.Places.IsValidIndex(Play.Place)) { const FTransform& T = Play.Places[Play.Place]; B->PlaceAt(T.GetLocation(), T.GetRotation().GetForwardVector()); Me->Say(Play.Names[Play.Place]); } });
-		P.Number(TEXT("Speed of time"), TEXT("%"), NAME_None, 10, 10, 200, 0, [] { return Play.Slow * 100.0; }, [Me](double V) { Play.Slow = V / 100.0; Pace(Me->World()); }).Starts(100)
+		P.Number(TEXT("Speed of time"), TEXT("%"), "TimeSpeed", 10, 10, 200, 0, [] { return Play.Slow * 100.0; }, [Me](double V) { Play.Slow = V / 100.0; Pace(Me->World()); }).Starts(100)
 			.OnEnter([Me] { Play.Slow = Play.Slow < 1.f ? 1.f : 0.3f; Pace(Me->World()); });
 		P.Switch(TEXT("Endless boost"), "EndlessBoost", [] { return Play.bBoost; }, [](bool b) { Play.bBoost = b; });
 		P.Switch(TEXT("Jump meter"), "JumpMeter", [] { return Play.bMeter; }, [](bool b) { Play.bMeter = b; });

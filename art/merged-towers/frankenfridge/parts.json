@@ -1,0 +1,810 @@
+{
+ "units": "metres, Z up, front -Y, origin on the ground in the middle between the two squares",
+ "feet_stand_at": [
+  [
+   -8.2,
+   0,
+   0
+  ],
+  [
+   8.2,
+   0,
+   0
+  ]
+ ],
+ "ground": "28 x 10 m, the foundation of a linked pair",
+ "legs": {
+  "Flipper": {
+   "ankle_in_the_tower": [
+    -8.2,
+    -0.2,
+    1.9
+   ],
+   "hip_in_the_body": [
+    -3.1,
+    0.0,
+    0.35
+   ],
+   "length": 8.7036
+  },
+  "Coil": {
+   "ankle_in_the_tower": [
+    8.2,
+    0.0,
+    2.05
+   ],
+   "hip_in_the_body": [
+    3.1,
+    0.0,
+    0.35
+   ],
+   "length": 8.5802
+  }
+ },
+ "snowmen_land_at": [
+  [
+   -3.5,
+   -9.6,
+   0.0
+  ],
+  [
+   1.2,
+   -10.0,
+   0.0
+  ],
+  [
+   -0.9,
+   -11.8,
+   0.0
+  ]
+ ],
+ "snowmen_jump_at": [
+  1.35,
+  1.62,
+  1.89
+ ],
+ "seconds_in_the_air": 0.95,
+ "triangles": {
+  "full": {
+   "all_the_time": 111740,
+   "during_the_attack": 164268
+  },
+  "LOD1": {
+   "all_the_time": 46902,
+   "during_the_attack": 68960
+  },
+  "LOD2": {
+   "all_the_time": 15479,
+   "during_the_attack": 22338
+  }
+ },
+ "good_from_metres": {
+  "full": 0,
+  "LOD1": 45,
+  "LOD2": 110
+ },
+ "parts": {
+  "FF_Base": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 0
+  },
+  "FF_Ground": {
+   "parent": "FF_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 10606
+  },
+  "FF_Flipper_Leg": {
+   "parent": "FF_Base",
+   "position": [
+    -8.2,
+    -0.2,
+    1.9
+   ],
+   "rotation_xyzw": [
+    -0.01093,
+    0.30802,
+    0.00354,
+    0.95131
+   ],
+   "pivot_in_the_tower": [
+    -8.2,
+    -0.2,
+    1.9
+   ],
+   "triangles": 3776
+  },
+  "FF_Coil_Leg": {
+   "parent": "FF_Base",
+   "position": [
+    8.2,
+    0.0,
+    2.05
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.31291,
+    0.0,
+    0.94978
+   ],
+   "pivot_in_the_tower": [
+    8.2,
+    0.0,
+    2.05
+   ],
+   "triangles": 6314
+  },
+  "FF_Body_Pivot": {
+   "parent": "FF_Base",
+   "position": [
+    0.0,
+    0.0,
+    8.6
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    8.6
+   ],
+   "triangles": 0
+  },
+  "FF_Body": {
+   "parent": "FF_Body_Pivot",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    8.6
+   ],
+   "triangles": 18394
+  },
+  "FF_Scarf": {
+   "parent": "FF_Body_Pivot",
+   "position": [
+    -2.2,
+    2.75,
+    11.7
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.02811,
+    0.99961
+   ],
+   "pivot_in_the_tower": [
+    -2.2,
+    2.75,
+    20.3
+   ],
+   "triangles": 1284
+  },
+  "FF_Door": {
+   "parent": "FF_Body_Pivot",
+   "position": [
+    3.85,
+    -2.78,
+    5.4
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    3.85,
+    -2.78,
+    14.0
+   ],
+   "triangles": 15668
+  },
+  "FF_Flipper_Upper": {
+   "parent": "FF_Body_Pivot",
+   "position": [
+    -4.75,
+    -0.1,
+    8.3
+   ],
+   "rotation_xyzw": [
+    -0.0516,
+    0.32845,
+    0.00386,
+    0.9431
+   ],
+   "pivot_in_the_tower": [
+    -4.75,
+    -0.1,
+    16.9
+   ],
+   "triangles": 1428
+  },
+  "FF_Flipper_Fore": {
+   "parent": "FF_Flipper_Upper",
+   "position": [
+    0.0,
+    0.0,
+    -3.9
+   ],
+   "rotation_xyzw": [
+    -0.48535,
+    0.0,
+    0.0,
+    0.87432
+   ],
+   "pivot_in_the_tower": [
+    -7.1646,
+    -0.4895,
+    13.8623
+   ],
+   "triangles": 2456
+  },
+  "FF_Mitten": {
+   "parent": "FF_Flipper_Fore",
+   "position": [
+    0.0,
+    0.0,
+    -3.7
+   ],
+   "rotation_xyzw": [
+    -0.51504,
+    0.0,
+    0.0,
+    0.85717
+   ],
+   "pivot_in_the_tower": [
+    -8.2468,
+    -3.8083,
+    12.6357
+   ],
+   "triangles": 588
+  },
+  "FF_Bottle": {
+   "parent": "FF_Mitten",
+   "position": [
+    0.0,
+    -0.35,
+    -1.45
+   ],
+   "rotation_xyzw": [
+    0.84954,
+    -0.16209,
+    -0.28023,
+    0.41651
+   ],
+   "pivot_in_the_tower": [
+    -7.565,
+    -4.7791,
+    13.5399
+   ],
+   "triangles": 1104
+  },
+  "FF_Coil_Upper": {
+   "parent": "FF_Body_Pivot",
+   "position": [
+    4.75,
+    -0.1,
+    8.3
+   ],
+   "rotation_xyzw": [
+    -0.52301,
+    -0.56134,
+    0.3698,
+    0.52402
+   ],
+   "pivot_in_the_tower": [
+    4.75,
+    -0.1,
+    16.9
+   ],
+   "triangles": 2256
+  },
+  "FF_Coil_Fore": {
+   "parent": "FF_Coil_Upper",
+   "position": [
+    0.0,
+    0.0,
+    -3.9
+   ],
+   "rotation_xyzw": [
+    -0.52462,
+    0.0,
+    0.0,
+    0.85133
+   ],
+   "pivot_in_the_tower": [
+    8.553,
+    -0.6186,
+    17.5915
+   ],
+   "triangles": 3578
+  },
+  "FF_Clip_Out": {
+   "parent": "FF_Coil_Fore",
+   "position": [
+    0.3,
+    0.0,
+    -3.7
+   ],
+   "rotation_xyzw": [
+    0.0,
+    -0.07846,
+    0.0,
+    0.99692
+   ],
+   "pivot_in_the_tower": [
+    9.5441,
+    -1.1403,
+    21.1306
+   ],
+   "triangles": 872
+  },
+  "FF_Clip_In": {
+   "parent": "FF_Coil_Fore",
+   "position": [
+    -0.3,
+    0.0,
+    -3.7
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.07846,
+    0.0,
+    0.99692
+   ],
+   "pivot_in_the_tower": [
+    9.4863,
+    -1.7252,
+    21.0097
+   ],
+   "triangles": 872
+  },
+  "FF_Head": {
+   "parent": "FF_Body_Pivot",
+   "position": [
+    0.0,
+    0.0,
+    10.9
+   ],
+   "rotation_xyzw": [
+    0.03371,
+    -0.02766,
+    -0.04267,
+    0.99814
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    19.5
+   ],
+   "triangles": 17660
+  },
+  "FF_Jaw": {
+   "parent": "FF_Head",
+   "position": [
+    0.0,
+    1.6,
+    2.8
+   ],
+   "rotation_xyzw": [
+    0.0219,
+    0.0,
+    0.0,
+    0.99976
+   ],
+   "pivot_in_the_tower": [
+    -0.0294,
+    1.4087,
+    22.4008
+   ],
+   "triangles": 2730
+  },
+  "FF_Socket_Cold": {
+   "parent": "FF_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    19.5
+   ],
+   "triangles": 1080
+  },
+  "FF_Eye_Cold": {
+   "parent": "FF_Head",
+   "position": [
+    -1.72,
+    -3.12,
+    4.42
+   ],
+   "rotation_xyzw": [
+    0.01741,
+    -0.00122,
+    -0.06975,
+    0.99741
+   ],
+   "pivot_in_the_tower": [
+    -2.2278,
+    -3.2389,
+    23.5958
+   ],
+   "triangles": 2318
+  },
+  "FF_Lid": {
+   "parent": "FF_Head",
+   "position": [
+    -1.72,
+    -3.12,
+    4.42
+   ],
+   "rotation_xyzw": [
+    -0.0349,
+    0.0,
+    0.0,
+    0.99939
+   ],
+   "pivot_in_the_tower": [
+    -2.2278,
+    -3.2389,
+    23.5958
+   ],
+   "triangles": 1008
+  },
+  "FF_Socket_Volt": {
+   "parent": "FF_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    19.5
+   ],
+   "triangles": 1080
+  },
+  "FF_Eye_Volt": {
+   "parent": "FF_Head",
+   "position": [
+    1.8,
+    -3.12,
+    4.72
+   ],
+   "rotation_xyzw": [
+    -0.06976,
+    0.0,
+    0.0,
+    0.99756
+   ],
+   "pivot_in_the_tower": [
+    1.2566,
+    -3.5647,
+    24.0789
+   ],
+   "triangles": 2318
+  },
+  "FF_Brow": {
+   "parent": "FF_Head",
+   "position": [
+    1.8682,
+    -3.5211,
+    6.6721
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    1.1776,
+    -4.0962,
+    25.9992
+   ],
+   "triangles": 260
+  },
+  "FF_FX_Hair": {
+   "parent": "FF_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    19.5
+   ],
+   "triangles": 1040
+  },
+  "FF_FX_Clip": {
+   "parent": "FF_Coil_Fore",
+   "position": [
+    0.0,
+    0.0,
+    -3.7
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    -0.97385,
+    0.2272
+   ],
+   "pivot_in_the_tower": [
+    9.5152,
+    -1.4328,
+    21.0702
+   ],
+   "triangles": 388,
+   "size": [
+    0.72,
+    0.72,
+    0.72
+   ]
+  },
+  "FF_FX_Strike": {
+   "parent": "FF_Base",
+   "position": [
+    7.915,
+    0.048,
+    26.9633
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    7.915,
+    0.048,
+    26.9633
+   ],
+   "triangles": 1252,
+   "hidden_except": "Attack, three flashes"
+  },
+  "FF_FX_Shock": {
+   "parent": "FF_Body_Pivot",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    8.6
+   ],
+   "triangles": 1548,
+   "hidden_except": "Attack, while he shakes",
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  "FF_FX_Fog": {
+   "parent": "FF_Body_Pivot",
+   "position": [
+    0.0,
+    -2.8,
+    0.4
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    -2.8,
+    9.0
+   ],
+   "triangles": 7520,
+   "hidden_except": "Attack, while the door is open"
+  },
+  "FF_Snowman_1": {
+   "parent": "FF_Base",
+   "position": [
+    -1.85,
+    -0.7747,
+    9.7355
+   ],
+   "rotation_xyzw": [
+    -0.06105,
+    0.0,
+    0.0,
+    0.99813
+   ],
+   "pivot_in_the_tower": [
+    -1.85,
+    -0.7747,
+    9.7355
+   ],
+   "triangles": 14044,
+   "hidden_except": "Attack, from door_open until this one lands",
+   "size": [
+    0.9154,
+    0.9154,
+    0.7073
+   ]
+  },
+  "FF_Snowman_2": {
+   "parent": "FF_Base",
+   "position": [
+    1.5,
+    -0.7747,
+    9.7355
+   ],
+   "rotation_xyzw": [
+    -0.06105,
+    0.0,
+    0.0,
+    0.99813
+   ],
+   "pivot_in_the_tower": [
+    1.5,
+    -0.7747,
+    9.7355
+   ],
+   "triangles": 13864,
+   "hidden_except": "Attack, from door_open until this one lands",
+   "size": [
+    0.84,
+    0.84,
+    0.84
+   ]
+  },
+  "FF_Snowman_3": {
+   "parent": "FF_Base",
+   "position": [
+    0.0,
+    1.1607,
+    9.4978
+   ],
+   "rotation_xyzw": [
+    -0.06105,
+    0.0,
+    0.0,
+    0.99813
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    1.1607,
+    9.4978
+   ],
+   "triangles": 14300,
+   "hidden_except": "Attack, from door_open until this one lands",
+   "size": [
+    0.84,
+    0.84,
+    0.84
+   ]
+  },
+  "FF_Sleepers": {
+   "parent": "FF_Body_Pivot",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pivot_in_the_tower": [
+    0.0,
+    0.0,
+    8.6
+   ],
+   "triangles": 12662,
+   "size": [
+    0.001,
+    0.001,
+    0.001
+   ]
+  }
+ },
+ "collision": {
+  "FF_Col_Flipper_Foot": {
+   "shape": "convex",
+   "triangles": 68
+  },
+  "FF_Col_Coil_Foot": {
+   "shape": "convex",
+   "triangles": 76
+  },
+  "FF_Col_Flipper_Leg": {
+   "shape": "convex",
+   "triangles": 36
+  },
+  "FF_Col_Coil_Leg": {
+   "shape": "convex",
+   "triangles": 36
+  },
+  "FF_Col_Body": {
+   "shape": "convex",
+   "triangles": 12
+  },
+  "FF_Col_Head": {
+   "shape": "convex",
+   "triangles": 60
+  }
+ }
+}

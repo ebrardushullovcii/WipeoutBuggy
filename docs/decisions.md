@@ -68,7 +68,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - The fan's lift: surfers get a short break before they're thrown up again.
 - Two finished towers side by side can merge. There are 12 merged towers, mostly for endless.
 - **New: you throw items from the car,** like with a catapult. You see where they'll land, and each item has its own reach. You bring two kinds to each map, next to your four towers, and each has its own button. The plan is in [road-items.md](road-items.md).
-- **New: Big Phony is the taunt tower. He throws Nana's Handbag** into the thickest crowd near him, and surfers stop to fight over it. The bag is no longer an item of its own. His plan is being written, so don't change how he draws surfers in before it's there.
+- **New: Big Phony is the taunt tower. He throws Nana's Handbag** into the thickest crowd near him, and surfers stop to fight over it. The bag is no longer an item of its own. The plan is in [big-phony.md](big-phony.md). Its numbers, the bag that grows with him, the car's part, the new last upgrades and the twists of his merged towers are agents' suggestions.
 
 ### Driving and cars · 23 December 2026
 

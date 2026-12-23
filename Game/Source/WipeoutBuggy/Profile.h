@@ -126,6 +126,10 @@ public:
 	void Choose(const FMenuPick& L);
 
 	// ---- for the F1 menu
+	/** Before the F1 menu changes anything here: puts a copy of the real save aside, once each time the game runs. */
+	void KeepCopy();
+	/** How many entries the saved file has under this name. For tests. */
+	int32 InFile(const TCHAR* Field) const;
 	void SetPoints(int32 To);
 	void UnlockEverything();
 	void WinMap(FName Map, FName Difficulty);
@@ -153,6 +157,7 @@ private:
 	TUniquePtr<FSafeFile> File;
 	/** The file as it was read. Things this version doesn't know stay in it. */
 	TSharedPtr<FJsonObject> Raw;
+	bool bCopied = false;
 
 	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0;
 	float Seconds = 0, SinceTry = 0;
