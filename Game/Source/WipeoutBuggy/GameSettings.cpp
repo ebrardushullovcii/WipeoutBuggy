@@ -55,7 +55,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "sym", TEXT("Gamepad buttons show"), TEXT("Positions show where the button sits, so they are right on every gamepad."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Letters") }, { 1, TEXT("Positions") } } } } },
 		{ TEXT("Picture"), {
 			{ "mode", TEXT("Screen"), TEXT("Borderless makes it easy to switch to other programs."), 0, 2, 1, Mode, TEXT(""), { { 0, TEXT("Full screen") }, { 1, TEXT("Borderless") }, { 2, TEXT("Window") } } },
-			{ "res", TEXT("Resolution"), TEXT("More pixels look sharper and cost speed. The game asks if you can see the new picture."), 0, 0, 1, Size.X * 10000 + Size.Y, TEXT(""), Sizes },
+			{ "res", TEXT("Resolution"), TEXT("More pixels look sharper and cost speed. Borderless always uses your screen's own size, so another one switches to full screen."), 0, 0, 1, Size.X * 10000 + Size.Y, TEXT(""), Sizes },
 			{ "fps", TEXT("Frame limit"), TEXT("A steady lower number feels better than a jumping higher one."), 0, 0, 1, 0, TEXT(""), { { 30, TEXT("30") }, { 60, TEXT("60") }, { 120, TEXT("120") }, { 144, TEXT("144") }, { 0, TEXT("No limit") } } },
 			{ "sync", TEXT("V-Sync"), TEXT("Stops the picture from tearing, but adds a little delay."), 0, 1, 1, Now && Now->IsVSyncEnabled() ? 1 : 0, TEXT(""), OnOff },
 			{ "qual", TEXT("Picture quality"), TEXT("Shadows, water, grass and distance. The first thing to lower when hundreds of surfers slow things down."), 0, 3, 1, 3, TEXT(""), { { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Ultra") } } },
@@ -156,6 +156,15 @@ void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
 	if (bKeep) Save();
 }
 
+void FGameSettings::SetAll(const TMap<FName, int32>& To, UWorld* World, bool bKeep)
+{
+	for (const auto& One : To) Values.Add(One.Key, One.Value);
+	bPicture = true;
+	ApplyPicture();
+	Apply(World);
+	if (bKeep) Save();
+}
+
 void FGameSettings::Reset(const TCHAR* Page, UWorld* World)
 {
 	if (FCString::Strcmp(Page, TEXT("Buttons")) == 0) { DefaultKeys(); Labels(); }
@@ -179,7 +188,7 @@ void FGameSettings::Start(UWorld* World)
 void FGameSettings::ApplyPicture()
 {
 	UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
-	if (!S || !FApp::CanEverRender()) return;
+	if (!S || !FApp::CanEverRender() || FSafeFile::IsTest()) return; // tests never touch the real screen
 	const int32 Mode = Num("mode"), Size = Num("res");
 	S->SetFullscreenMode(Mode == 0 ? EWindowMode::Fullscreen : Mode == 1 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
 	S->SetScreenResolution(FIntPoint(Size / 10000, Size % 10000));

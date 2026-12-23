@@ -12,7 +12,7 @@
 class ARoundController;
 class ARoundGame;
 
-enum class EMenu : uint8 { None, Title, Map, Ride, Towers, Garage, Settings, Pause, Result, Meet };
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
@@ -59,6 +59,10 @@ public:
 	void SaveUnfinished();
 	/** For the F1 menu: the win is paid, and endless begins. */
 	void SkipToEndless();
+	/** This level was opened to play right away: no title, and the round starts with the saved choice. */
+	void Arrive();
+	/** A map by the name on its card. */
+	static FString MapTitle(FName Map);
 
 private:
 	friend class AMenuTest;
@@ -108,9 +112,13 @@ private:
 	bool IsNew() const;
 
 	// ---- before a round
-	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
+	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Hard || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
 	void Shell(Sign::FPainter& P);
 	void Map(Sign::FPainter& P);
+	/** Easy, medium or hard: three big cards, and nothing else. */
+	void HowHard(Sign::FPainter& P);
+	void StepHard(int32 Way);
+	void PickHard(int32 Which);
 	void Ride(Sign::FPainter& P);
 	void Towers(Sign::FPainter& P);
 	void GaragePage(Sign::FPainter& P);
@@ -138,6 +146,15 @@ private:
 	void LeaveSettings();
 	void Change(const FSettingRow& Row, int32 Way);
 	void Put(const FSettingRow& Row, int32 To);
+	/** Screen and resolution wait here until the player presses "Use this". */
+	TMap<FName, int32> Draft;
+	int32 Wanted(FName Key) const;
+	void UseDraft();
+	/** All choices of a row at once. */
+	FName ListOf;
+	void OpenList(const FSettingRow& Row);
+	void CloseList();
+	void Choices(Sign::FPainter& P);
 	void Listen(EAct A, bool bPad);
 	void Heard(const FKey& K);
 	const FSettingRow* RowHere() const;
@@ -179,6 +196,14 @@ private:
 
 	// before a round
 	FMenuPick Pick;
+	/** On the way to another map, and just arrived from one. */
+	FName LeaveTo;
+	double LeftAt = 0, ArrivedAt = -1;
+	bool bArriving = false;
+	void ShowMap(FName Map);
+	/** How much of the screen is under water, from 0 to 1. */
+	float Washed() const;
+	void Wash(const Sign::FPainter& P, float T, FName To = NAME_None) const;
 	int32 ShownMap = 0, ShownDriver = 0, ShownCar = 0;
 	bool bCarInfo = false;
 	float ShownPoints = 0;

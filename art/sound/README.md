@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-554 effects in 1918 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+694 effects in 2354 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -86,6 +86,12 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Walkies | A growl, 100 to 500 Hz | Long |
 | Sticky Ball | Chewing gum, 300 to 900 Hz | Long |
 | Dizzy Board | Chopped wind, 500 Hz to 1.5 kHz | Long |
+| Gulp | A throat, 150 to 500 Hz, and a squeak down a neck | Every 1 s |
+| Loose Screws | A thin ring that rolls, 600 Hz to 1.8 kHz | Long |
+| Conga Line | Hand drums, maracas and a crowd, on the beat | Long |
+| Wall of Sound | A round doof, 80 to 200 Hz | Every second beat |
+| Nest Egg | Cracking shells and a whistle, 700 Hz to 2 kHz | In groups |
+| Bubble Wrap | Soap skin, 300 to 900 Hz, with tiny pops | When you're attacked |
 
 Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
 
@@ -170,6 +176,20 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
 
+## Merged towers
+
+`towers_merge` when two become one. Each of the four has one attack in a single file (`speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack`) that starts on frame 1 of its clip and includes everything that happens in it. For everything the two towers could do before, keep their own sounds.
+
+## Big Phony's bag, and things you throw
+
+- **The bag:** `decoy_bag_take`, then one of the throws (`decoy_purse_throw`, `decoy_bag_throw`, `decoy_bag_punch`, `decoy_bag_shop`), `bag_flies` when it's off, `bag_lands`, `bag_fight_loop`, `bag_strains_loop`, `bag_bursts`. On frame 9 of the burst `bag_pops_out` for the next one, and `bag_teeth_out`, `bag_teeth_loop`, `bag_teeth_gone` at the very end.
+- **The springboard** works for everything you'll throw: `board_out`, `board_bends_loop` while you hold, `board_fling` and `board_away`. For a tap only `board_flick`.
+- **Grandpa:** `grandpa_sleeps_loop` flies along with him, then `grandpa_lands`, `grandpa_wakes`, `grandpa_shouts`, `grandpa_folds`, `grandpa_stomps_loop`.
+
+## The drivers
+
+`<driver>_start`, `_boost`, `_jump`, `_ouch`, `_win` and `_lose` for all ten, always 2D and only for the one at the wheel. **Never more than one at a time, and at least 4 s apart**, except for `_ouch`. They are meant to be missed when they're gone, so rather play too few than too many. The names are the ones of the folders in `art/drivers`, with Kevin as `kevin`.
+
 ## The race
 
 1. **Start:** play `race_countdown`. 3, 2, 1 and GO are 1.0 s apart. Start `music_race` on the same sample as GO. `race_crowd_loop` runs at the gate, `race_crowd_cheer` comes at GO.
@@ -195,6 +215,71 @@ The speeds and distances are proposals.
 | `car_repair` | The drive-thru garage works on the buggy. Exactly 4 s, like the repair. | 1 | no | 4.0 s | -21 | 1 | - | - | Stop with a 0.2 s fade if the player leaves early |
 | `car_repair_done` | The buggy is as good as new. | 1 | no | 1.1 s | -18 | 1 | - | - |  |
 | `boost_full` | Your boost is full. | 3 | no | 0.6 s | -25 | 1 | 3000 ms | ±2% | 2D, with the pulsing surfboard. Not again before half of it was used |
+
+### Drivers
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `nana_nitro_start` **!** | Nana Nitro is at the wheel. For the driver screen and the first wave. | 2 | no | 1.1 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `nana_nitro_boost` **!** | Nana Nitro boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `nana_nitro_jump` **!** | Nana Nitro is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `nana_nitro_ouch` **!** | Nana Nitro gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `nana_nitro_win` **!** | Nana Nitro has won. | 2 | no | 1.5 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `nana_nitro_lose` **!** | Nana Nitro has lost. | 2 | no | 1.1 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `big_tuna_start` **!** | Big Tuna is at the wheel. For the driver screen and the first wave. | 2 | no | 1.3 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `big_tuna_boost` **!** | Big Tuna boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `big_tuna_jump` **!** | Big Tuna is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `big_tuna_ouch` **!** | Big Tuna gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `big_tuna_win` **!** | Big Tuna has won. | 2 | no | 1.8 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `big_tuna_lose` **!** | Big Tuna has lost. | 2 | no | 1.3 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `dj_coconut_start` **!** | DJ Coconut is at the wheel. For the driver screen and the first wave. | 2 | no | 1.2 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `dj_coconut_boost` **!** | DJ Coconut boosts. | 4 | no | 0.9 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `dj_coconut_jump` **!** | DJ Coconut is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `dj_coconut_ouch` **!** | DJ Coconut gets hit. | 4 | no | 0.5 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `dj_coconut_win` **!** | DJ Coconut has won. | 2 | no | 2.1 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `dj_coconut_lose` **!** | DJ Coconut has lost. | 2 | no | 1.6 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `captain_crumbs_start` **!** | Captain Crumbs is at the wheel. For the driver screen and the first wave. | 2 | no | 1.4 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `captain_crumbs_boost` **!** | Captain Crumbs boosts. | 4 | no | 0.7 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `captain_crumbs_jump` **!** | Captain Crumbs is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `captain_crumbs_ouch` **!** | Captain Crumbs gets hit. | 4 | no | 0.3 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `captain_crumbs_win` **!** | Captain Crumbs has won. | 2 | no | 1.9 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `captain_crumbs_lose` **!** | Captain Crumbs has lost. | 2 | no | 1.5 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `pinchy_start` **!** | Pinchy is at the wheel. For the driver screen and the first wave. | 2 | no | 1.0 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `pinchy_boost` **!** | Pinchy boosts. | 4 | no | 0.6 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `pinchy_jump` **!** | Pinchy is in the air, and high up. | 3 | no | 0.9 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `pinchy_ouch` **!** | Pinchy gets hit. | 4 | no | 0.2 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `pinchy_win` **!** | Pinchy has won. | 2 | no | 1.4 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `pinchy_lose` **!** | Pinchy has lost. | 2 | no | 0.9 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `professor_puddle_start` **!** | Professor Puddle is at the wheel. For the driver screen and the first wave. | 2 | no | 1.5 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `professor_puddle_boost` **!** | Professor Puddle boosts. | 4 | no | 0.9 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `professor_puddle_jump` **!** | Professor Puddle is in the air, and high up. | 3 | no | 1.3 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `professor_puddle_ouch` **!** | Professor Puddle gets hit. | 4 | no | 0.6 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `professor_puddle_win` **!** | Professor Puddle has won. | 2 | no | 1.8 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `professor_puddle_lose` **!** | Professor Puddle has lost. | 2 | no | 1.4 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `tina_torque_start` **!** | Tina Torque is at the wheel. For the driver screen and the first wave. | 2 | no | 1.0 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `tina_torque_boost` **!** | Tina Torque boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `tina_torque_jump` **!** | Tina Torque is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `tina_torque_ouch` **!** | Tina Torque gets hit. | 4 | no | 0.5 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `tina_torque_win` **!** | Tina Torque has won. | 2 | no | 1.5 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `tina_torque_lose` **!** | Tina Torque has lost. | 2 | no | 1.2 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `lucky_lou_start` **!** | Lucky Lou is at the wheel. For the driver screen and the first wave. | 2 | no | 1.5 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `lucky_lou_boost` **!** | Lucky Lou boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `lucky_lou_jump` **!** | Lucky Lou is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `lucky_lou_ouch` **!** | Lucky Lou gets hit. | 4 | no | 0.5 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `lucky_lou_win` **!** | Lucky Lou has won. | 2 | no | 2.0 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `lucky_lou_lose` **!** | Lucky Lou has lost. | 2 | no | 1.6 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `sir_floats_start` **!** | Sir Floats is at the wheel. For the driver screen and the first wave. | 2 | no | 1.8 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `sir_floats_boost` **!** | Sir Floats boosts. | 4 | no | 0.9 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `sir_floats_jump` **!** | Sir Floats is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `sir_floats_ouch` **!** | Sir Floats gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `sir_floats_win` **!** | Sir Floats has won. | 2 | no | 2.2 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `sir_floats_lose` **!** | Sir Floats has lost. | 2 | no | 1.7 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `kevin_start` **!** | Kevin the intern is at the wheel. For the driver screen and the first wave. | 2 | no | 1.4 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `kevin_boost` **!** | Kevin the intern boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `kevin_jump` **!** | Kevin the intern is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `kevin_ouch` **!** | Kevin the intern gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `kevin_win` **!** | Kevin the intern has won. | 2 | no | 1.6 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `kevin_lose` **!** | Kevin the intern has lost. | 2 | no | 1.4 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
 
 ### Car: monster truck
 
@@ -379,6 +464,26 @@ The speeds and distances are proposals.
 | `dizzy_loop` | Dizzy Board: he thinks he's a helicopter. | 1 | yes | 4.8 s | -29 | 3 | - | - | In 3D on the board while he hovers, instead of boomerang_loop. Two turns per 0.8 s with four arms, like Dizzy_Hover. In 0.3 s. While he's dizzy, pitch down to 0.6 over 1 s |
 | `dizzy_blown` | Dizzy Board: the wind blows a surfer away, bottom first. | 8 | no | 0.5 s | -27.5 | 3 | 110 ms | ±8% | On frame 1 of Surfer_BlownAway |
 | `dizzy_sick` | Dizzy Board: now he feels it himself. His eyes roll over, and the wind stops. | 3 | no | 1.4 s | -26 | 2 | 500 ms | ±5% | On frame 1 of Dizzy_TurnSick, one second before the wind stops. It's the sign that he's about to go home |
+| `gulp_swallow` | Gulp: all you can eat. He swallows a surfer whole, and the lump squeaks down his neck. | 6 | no | 1.6 s | -24.5 | 3 | 220 ms | ±6% | On frame 1 of GulpNeck_Swallow, 24 frames a second. The beak shuts on frame 7, the lump arrives in the belly on frame 29 |
+| `gulp_burp` **!** | Gulp: he's full. He swells, he holds it... BUUURP. Five surfers, bubbles, and somebody's flip-flop. | 3 | no | 2.3 s | -19 | 1 | 800 ms | ±4% | On frame 1 of Gulp_Burp and GulpNeck_Burp. He lets go on frame 21 |
+| `gulp_appears` | Gulp: he ties on his bib and picks up knife and fork. | 2 | no | 0.8 s | -24 | 1 | 1500 ms | ±4% | On frame 1 of Gulp_Appear, right after evolve |
+| `loose_let_go` | Loose Screws: a very dizzy saw fish lets go of the wheel. | 5 | no | 0.8 s | -26.5 | 2 | 200 ms | ±7% | On frame 1 of Round_LetGo, 24 frames a second, then loose_roll_loop |
+| `loose_roll_loop` | Loose Screws: a round saw with a face rolls through the crowd. | 1 | yes | 3.2 s | -29.5 | 2 | - | - | In 3D on a rolling blade, for the two closest. Two turns per 1.08 s at 13 m/s, like Round_Roll. For the hits use saw_hit |
+| `loose_turn` | Loose Screws: he leans into the corner like a coin, and rolls back. | 4 | no | 0.8 s | -27.5 | 2 | 250 ms | ±7% | On frame 1 of Round_Turn |
+| `loose_clip_on` | Loose Screws: he clips back onto the wheel. Clonk, clink. | 5 | no | 0.7 s | -26 | 2 | 200 ms | ±7% | On frame 1 of Round_ClipOn, 24 frames a second |
+| `conga_loop` **!** | Conga Line: the whole beach dances after you. One, two, three, KICK. | 1 | yes | 6.0 s | -23.5 | 1 | - | - | 6 s, four bars of the battle music: start it on a bar and play all conga clips at 1.333 speed, then every kick is on the KICK. In 3D on the car. Turn the music's tune layer down by 4 dB meanwhile |
+| `conga_arrives` **!** | Conga Line: the bandleader drops in, lands on his drum and shakes his feathers. | 2 | no | 1.7 s | -20.5 | 1 | 1500 ms | ±3% | On frame 1 of Bandleader_Arrive. Then conga_loop on the next bar |
+| `conga_ends` | Conga Line: the music stops. Everybody bumps into the one in front. | 3 | no | 1.3 s | -23 | 1 | 1500 ms | ±4% | When a line ends, after 10 s at the latest. They are dizzy for one more second |
+| `wall_rises` **!** | Wall of Sound: a tower of old speakers shoots out of the ground. | 4 | no | 1.3 s | -21.5 | 2 | 150 ms | ±5% | On frame 1 of Tower_A_Rise or _B_Rise, 24 frames a second. Up to four at once: start them 0.1 s apart |
+| `wall_beat` | Wall of Sound: DOOF. Everybody nearby hops. | 4 | no | 0.6 s | -23 | 2 | 120 ms | - | On frames 1 and 25 of Tower_Beat. Play the clip at 1.333 speed, then a hit falls on every second beat of the battle music. One sound for all towers, on the closest one. Tuned: no random pitch |
+| `wall_hop` | Wall of Sound: a surfer is thrown up by the bass, and starts to like it. | 7 | no | 0.4 s | -28 | 2 | 200 ms | ±8% | On frame 3 of Surfer_BeatHop, for a few of them |
+| `wall_sinks` | Wall of Sound: the towers go back down. The mole takes his plug. | 3 | no | 0.9 s | -25 | 2 | 200 ms | ±5% | On frame 1 of Tower_Sink |
+| `egg_drops` | Nest Egg: an egg comes down on a fried egg, digs in, and puts its helmet on. | 5 | no | 1.8 s | -25 | 2 | 200 ms | ±6% | On frame 1 of Egg_Drop, 24 frames a second, right after duck_boom. The parachute opens on frame 8, it lands on frame 31 |
+| `egg_hatches` | Nest Egg: crack. The lid flies off, and there stands a recruit in half a shell. | 6 | no | 1.6 s | -24 | 3 | 150 ms | ±6% | On frame 1 of Egg_Hatch, the lid flies on frame 12, the helmet lands on his head on frame 27. Then duck_march_loop at pitch 1.3, and duck_boom |
+| `egg_sergeant` | Nest Egg: the mother of them all blows her whistle, and there is a new egg. | 4 | no | 0.9 s | -26.5 | 1 | 800 ms | ±5% | On frame 1 of Brood_Drill, whenever the machine drops ducks |
+| `wrap_grows` **!** | Bubble Wrap: a bubble swells up around your car. Fragile. Driver inside. | 2 | no | 1.5 s | -21.5 | 1 | 1500 ms | ±3% | On frame 1 of Wrap_Grow, 24 frames a second |
+| `wrap_hit` **!** | Bubble Wrap: a surfer bounces off. A few of the little bubbles pop, and he enjoyed that. | 8 | no | 0.7 s | -24 | 2 | 150 ms | ±7% | On frame 1 of Wrap_Hit, he is thrown back from frame 8. It replaces car_hit, because it doesn't hurt |
+| `wrap_bursts` **!** | Bubble Wrap: one last deep breath, and BANG. Everybody close by floats off in a bubble of their own. | 3 | no | 1.8 s | -19 | 1 | 1500 ms | ±4% | On frame 1 of Wrap_Burst, it goes off on frame 5 |
 
 ### Super weapons
 
@@ -505,6 +610,24 @@ The speeds and distances are proposals.
 | `small_run_loop` | Lots of little feet. One loop for all small surfers. | 1 | yes | 3.0 s | -35 | 1 | - | - | Fade in from 3 of them, full at 15 |
 | `small_wipeout` | A small surfer lands on their bum, then their own board bonks them. | 7 | no | 0.7 s | -26 | 3 | 90 ms | ±9% | On frame 15 of Wipeout, the bonk comes 0.37 s later |
 | `small_slap` | A small surfer slaps the ground with the board. | 5 | no | 0.1 s | -28 | 2 | 110 ms | ±8% | On frame 13 of Attack |
+| `rubber_boing` | Rubber surfer: a small hit. It does nothing at all, and everybody can hear it. | 9 | no | 0.4 s | -26 | 3 | 80 ms | ±8% | On frame 1 of Rubber_Boing_A or _B, instead of surfer_bonk. So you hear that you need something stronger |
+| `rubber_pop` | Rubber surfer: a strong hit. The plug pops, he gets thin, and plugs himself again. | 4 | no | 1.8 s | -23.5 | 2 | 300 ms | ±6% | On frame 1 of Rubber_Pop. The plug pops on frame 4, he is tight again on frame 45 |
+| `rubber_pump` | Rubber surfer: three strokes with the air pump. He always leaks a bit. | 3 | no | 1.5 s | -29.5 | 1 | 1500 ms | ±6% | On frame 1 of Rubber_Pump, three strokes in 1.6 s |
+| `rubber_deflate` **!** | Rubber surfer: somebody pulled the plug for good. He flies off like a balloon, and lies flat. | 5 | no | 2.2 s | -22 | 2 | 250 ms | ±6% | On frame 1 of Rubber_Deflate. He takes off on frame 9 and lies flat from frame 53 |
+| `leader_loop` **!** | The leader: a general in a newspaper hat hums his own march. On his back the loot rattles. | 1 | yes | 6.0 s | -28.5 | 1 | - | - | In 3D on the closest leader, up to 90 m, so you can find him by ear. 6 s, four bars of the battle music. His steps fit if Leader_March plays at 0.8 speed, otherwise nobody will count |
+| `leader_command` | The leader: there! There! And THERE! Nobody listens. | 5 | no | 1.7 s | -24 | 1 | 3000 ms | ±5% | On frame 1 of Leader_Command, he points on frames 14, 24 and 34 |
+| `leader_beaten` **!** | The leader is beaten: his own chest pushes itself off, and he lands on his face. | 4 | no | 1.4 s | -21.5 | 1 | 600 ms | ±5% | On frame 1 of Leader_Beaten. The chest leaves on frame 6, he hits the ground on frame 21. Start leader_chest at the same time as Chest_Free |
+| `leader_chest` **!** | The leader's chest is free! One somersault, a laugh, and on go the sunglasses. | 2 | no | 2.5 s | -19.5 | 1 | 1000 ms | ±3% | On frame 1 of Chest_Free, it lands on frame 25. Then it is the normal loot chest |
+| `chain_link` **!** | The chain: everybody grabs a hand. Click, click, click. | 4 | no | 1.0 s | -23.5 | 1 | 600 ms | ±5% | On frame 1 of Chain_Link, the hands meet on frame 8 |
+| `chain_cancan_loop` **!** | The chain: they have closed in, so there is time for a dance. The boards on their backs kick along. | 1 | yes | 6.0 s | -26 | 1 | - | - | In 3D on the closest one, while they play Chain_Kick or Chain_Sway. 6 s, four bars of the battle music: play the clips at 1.067 speed and every kick is on the beat |
+| `chain_weak` **!** | The chain: the weakest link really needs the toilet. Drive through there! | 6 | no | 0.8 s | -25 | 1 | 1800 ms | ±5% | In 3D exactly on him, about every 3 s while the ring is closed. It's how you find the weak spot by ear |
+| `chain_close` **!** | The chain: four small steps to the middle. It gets tight. | 3 | no | 1.4 s | -23.5 | 1 | 1000 ms | ±4% | On frame 1 of Chain_Close, one step every 0.4 s |
+| `chain_look_up` | The chain: you jump over them, and nine heads follow. Ooooooh. | 3 | no | 1.9 s | -23.5 | 1 | 1500 ms | ±4% | On frame 1 of Chain_LookUp, you are right above them on frame 31 |
+| `chain_torn` **!** | The chain tears: one spins round twice, and then looks for the hand he was holding. | 5 | no | 1.6 s | -21 | 1 | 500 ms | ±5% | On frame 1 of Chain_Torn_R or _L, for the one beside the car |
+| `tough_hit` | A tough one, step 1: water wings and pool noodles take the hit. | 7 | no | 0.2 s | -26.5 | 3 | 80 ms | ±8% | Instead of surfer_bonk, as long as he wears step 1 |
+| `tough_hit_pot` | A tough one, step 2: a hit on the cooking pot. BONG. | 8 | no | 0.4 s | -25 | 3 | 90 ms | ±7% | Instead of surfer_bonk, as long as he wears step 2. The more often you hear it, the more you should bring something bigger |
+| `tough_off` **!** | A tough one loses his gear: pot, grate and noodles, all over the road. | 4 | no | 0.9 s | -22.5 | 2 | 250 ms | ±6% | When he drops from step 2 to 1. For step 1 to none use tough_off_small |
+| `tough_off_small` | A tough one loses his water wings. Mother won't be happy. | 4 | no | 0.7 s | -24.5 | 2 | 250 ms | ±6% | When he drops from step 1 to none |
 
 ### Tower breakers
 
@@ -595,6 +718,42 @@ The speeds and distances are proposals.
 | `king_puddle_loop` | He sits in his puddle and waves shyly. The crab in his wig waves, too. | 1 | yes | 7.2 s | -30 | 1 | - | - | With Puddle_Wave, 7.2 s, three rounds of the clip. In 3D, up to 40 m |
 | `king_float_loop` **!** | He drifts past in his seahorse swim ring and pretends that was the plan. | 1 | yes | 8.0 s | -27 | 1 | - | - | With Float, 8 s, four rounds of the clip. In 3D on him |
 
+### Speed Trap
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `speedtrap_attack` **!** | NO RUNNING! He whistles, she takes the photo, he writes the ticket, and pins them to the wall of shame. | 2 | no | 5.0 s | -17.5 | 1 | - | ±2% | On frame 1 of SpeedTrap_Attack, the whole 5 s in one file. The flash is on frame 18, that's when everybody stops: play speedtrap_caught on the closest ones |
+| `speedtrap_caught` | Caught. A surfer digs in his heels, hides his board, and looks guilty. | 7 | no | 0.8 s | -26 | 3 | 90 ms | ±7% | On frame 1 of Surfer_Caught, 0 to 5 frames after the flash |
+| `speedtrap_knocked` **!** | The Speed Trap is knocked out. She blinks, for the first time since 1887. | 1 | no | 2.0 s | -16 | 1 | - | - | On frame 1 of SpeedTrap_KnockedOut. Her counter drops to zero on frame 24 |
+
+### Flume of Doom
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `flume_ride` **!** | She yanks the chain, he opens wide, and eight surfers go up his tongue, once round the tower and out of her megaphone. That was a six. | 2 | no | 5.0 s | -16.5 | 1 | - | ±2% | On frame 1 of Ride, the whole 4.8 s in one file. He sucks from 0.55 s, the first one flies out at 2.05 s, the last one at 3.17 s |
+| `flume_knocked` **!** | The Flume of Doom is knocked out. Both faint, one of them politely. | 1 | no | 3.4 s | -16 | 1 | - | - | On frame 1 of KnockedOut. For everything else use the whirlpool_ and ramp_ sounds of the two, on the same clips |
+
+### Slushie Machine
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `slushie_attack` **!** | He drinks too fast, his brain freezes, he lets go of the lever, and a whole road turns blue. | 2 | no | 5.3 s | -15.5 | 1 | - | ±2% | On frame 1 of Slushie_Attack, the whole 5.5 s in one file. The blast is from frame 36 to 100 |
+| `slushie_stuck` | A surfer is stuck in blue slush up to the waist. He tastes it. Bad idea. | 7 | no | 0.7 s | -26 | 3 | 200 ms | ±7% | On Surfer_SlushCaught, and now and then during Surfer_SlushStuck |
+| `slushie_road_loop` | A road full of slush. It crackles, and it's blue, you can hear that. | 1 | yes | 5.0 s | -29 | 1 | - | - | In 3D on the closest stretch while it's there, 4 s. Out over 0.5 s |
+| `slushie_drinks` | The penguin drinks. One day he will learn. Not today. | 4 | no | 0.9 s | -29.5 | 1 | 5000 ms | ±6% | Now and then, with Slushie_Idle |
+| `slushie_knocked` **!** | The Slushie Machine is knocked out. Out of order, staff has brain freeze. | 1 | no | 2.6 s | -16 | 1 | - | - | On frame 1 of Slushie_KnockedOut. The sign falls on frame 24 |
+
+### Frankenfridge
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `frankenfridge_attack` **!** | Lightning strikes, both eyes open, the door flies open, and three snowmen jump out to hug people. It's alive! | 2 | no | 5.0 s | -15.5 | 1 | - | ±2% | On frame 1 of Attack, the whole 4.6 s in one file. The lightning is at 0.55 s, the snowmen jump at 1.35, 1.62 and 1.89 and land at 2.30, 2.57 and 2.84 |
+| `frankenfridge_march_loop` **!** | The snowmen march down the road with their arms out. Huuug. | 1 | yes | 6.0 s | -26 | 2 | - | - | In 3D on a snowman, for the two closest. Two steps per second, like Snowman_March. The second one at pitch 1.12 |
+| `frankenfridge_hug` | A snowman hugs a surfer. It is meant well, and very cold. | 7 | no | 1.6 s | -24.5 | 3 | 200 ms | ±7% | On frame 1 of Snowman_Hug, he grabs on frame 13 and lets go on frame 40 |
+| `frankenfridge_melt` | A snowman is done, and melts. Boots, nose and hat stay behind. | 4 | no | 1.3 s | -26 | 2 | 300 ms | ±6% | When a snowman is finished |
+| `frankenfridge_bump` | Please do not bump. They just fell asleep. | 3 | no | 1.4 s | -22.5 | 1 | 1500 ms | ±4% | On frame 1 of Bump, the door swings open at 0.30 s |
+| `frankenfridge_knocked` **!** | Frankenfridge is knocked out. Now both halves are asleep. | 1 | no | 2.7 s | -16 | 1 | - | - | On frame 1 of KnockedOut. For his own two attacks use the bolt_ sounds with Zap and freezer_breath with Chill |
+
 ### Giant dam
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -636,6 +795,22 @@ The speeds and distances are proposals.
 | `dam_pours_loop` **!** | The lake runs over what used to be a dam. | 1 | yes | 6.0 s | -21 | 1 | - | - | With DamBurst_Pour, only if the picture isn't frozen, for example from the F1 menu. In 3D on the dam |
 | `guard_snore` | The guard of the dam. He is asleep, the sign says so. | 3 | no | 1.6 s | -24 | 1 | 1500 ms | ±4% | In 3D on his hut during the whole round, every 4 s while a car is within 25 m. And once at second 39.0, while the music holds its breath |
 | `camera_click` **!** | A camera from the king's youth takes the postcard. | 1 | no | 0.5 s | -20 | 1 | - | - | Second 39.6 of the finale, the last chord of music_ride comes 0.01 s later. Also second 9 of the losing scene |
+
+### Road items
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `board_out` | The springboard folds out of the side of the car. | 3 | no | 0.3 s | -27 | 1 | 150 ms | ±5% | On frame 1 of Board_Out, 0.25 s |
+| `board_bends_loop` | The springboard is bent all the way back and trembles. Let go! | 1 | yes | 3.2 s | -28 | 1 | - | - | While you hold the button. Pitch 0.8 for a short throw to 1.2 for the longest one |
+| `board_fling` **!** | The springboard lets go: BOING. | 5 | no | 1.3 s | -20.5 | 1 | 200 ms | ±5% | On frame 1 of Board_Fling, the item leaves on frame 4 |
+| `board_flick` | A quick tap: the springboard flicks something out behind the car. | 4 | no | 0.5 s | -24 | 1 | 150 ms | ±6% | On frame 1 of Board_Flick |
+| `board_away` | The springboard folds away again. | 3 | no | 0.5 s | -29 | 1 | 150 ms | ±5% | On frame 1 of Board_Away, 0.5 s |
+| `grandpa_sleeps_loop` **!** | Grandpa's Nap: he snores. In the air, too. | 1 | yes | 6.4 s | -24 | 1 | - | - | From the moment he leaves the board until he wakes up, with Grandpa_Sleep, 3.2 s. If nobody is near he just goes on |
+| `grandpa_lands` **!** | Grandpa's Nap: he lands in the crowd, chair, parasol and all, and sleeps through it. | 3 | no | 1.1 s | -21 | 1 | 400 ms | ±4% | On frame 11 of Grandpa_Drop, that is when he hits the ground |
+| `grandpa_wakes` **!** | Grandpa's Nap: hm? WHAT? | 3 | no | 0.7 s | -22 | 1 | 400 ms | ±4% | On frame 1 of Grandpa_Wake, 0.8 s |
+| `grandpa_shouts` **!** | Grandpa's Nap: he takes a very deep breath. QUIET!! | 3 | no | 2.6 s | -14 | 1 | 1000 ms | ±2% | On frame 1 of Grandpa_Shout, the shout starts on frame 21 and throws everybody back. Turn the music down by 6 dB for 1 s |
+| `grandpa_folds` | Grandpa's Nap: he folds his chair and catches his finger, as always. | 3 | no | 1.3 s | -24 | 1 | 800 ms | ±4% | On frame 1 of Grandpa_Fold, 1.3 s |
+| `grandpa_stomps_loop` **!** | Grandpa's Nap: he stomps off with everything under his arm. In his day... | 1 | yes | 6.4 s | -25 | 1 | - | - | With Grandpa_Stomp, two steps per 0.8 s. Fade out over 1 s as he leaves |
 
 ### Things to find
 
@@ -739,6 +914,20 @@ The speeds and distances are proposals.
 | `decoy_rocket_land` **!** | Stuntman 6: he lands on the X, on the biggest crowd on the map. | 2 | no | 3.2 s | -13.5 | 1 | - | - | On second 0 of BlastLand, up again from 1.23 s. The fall before it: mortar_fall at pitch 0.7 |
 | `decoy_fireworks` | Stuntman 5: the rockets in his shorts go off. | 4 | no | 1.0 s | -22 | 2 | 300 ms | ±6% | On every landing |
 | `decoy_death` **!** | Big Phony is knocked out. He dies like in an opera, and checks if you are watching. | 1 | no | 6.7 s | -14.5 | 1 | - | - | Instead of tower_knocked, 2D. On second 0 of KnockedOut, he falls at 4.65 s. Turn the music down by 6 dB for 5 s |
+| `decoy_bag_take` | Big Phony has something behind his back. Tadaa: a handbag that isn't his. | 4 | no | 0.9 s | -25 | 1 | 2000 ms | ±4% | On frame 1 of PurseTake or BagTake |
+| `decoy_bag_throw` | Big Phony swings the bag by its handles, once, twice, and lets go. | 3 | no | 1.9 s | -23.5 | 1 | 1500 ms | ±4% | On frame 1 of BagThrow, the bag is off after 1.40 s. For the purse use decoy_purse_throw |
+| `decoy_purse_throw` | Big Phony throws the purse, like one of his tomatoes. | 3 | no | 1.1 s | -25 | 1 | 1500 ms | ±5% | On frame 1 of PurseThrow, it is off after 0.63 s |
+| `decoy_bag_punch` | Big Phony tosses the bag up with one boxing glove and punches it away with the other. | 3 | no | 1.6 s | -22.5 | 1 | 1500 ms | ±4% | On frame 1 of BagPunch, the hit is at 1.07 s |
+| `decoy_bag_shop` | The souvenir shop fires a handbag. Ka-ching. | 2 | no | 1.5 s | -22.5 | 1 | 1500 ms | ±4% | On frame 1 of BagShop, the bag shoots out at 0.80 s |
+| `bag_flies` | Nana's Handbag turns somersaults in the air, and everybody looks up. | 3 | no | 1.6 s | -27 | 2 | 300 ms | ±5% | From the moment he lets go, 1.6 s long. If the bag flies longer, stretch the pitch |
+| `bag_lands` **!** | Nana's Handbag lands. Silence. Then everybody wants it. | 3, by bag | no | 1.0 s | -21.5 | 2 | 300 ms | - | On frame 1 of the bag's Land clip. 1 the big handbag, 2 the smaller one, 3 the purse |
+| `bag_fight_loop` **!** | They fight over Nana's Handbag. Mine! No, mine! | 1 | yes | 6.4 s | -26 | 2 | - | - | In 3D on the bag, while it plays its Tug clip. The more surfers, the louder: 8 people 0.7, 15 people 1.0 |
+| `bag_strains_loop` **!** | Nana's Handbag is about to burst. | 1 | yes | 3.2 s | -26 | 2 | - | - | Instead of bag_fight_loop when little of this bag's health is left, with its Strain clip |
+| `bag_bursts` **!** | Nana's Handbag bursts. Inside is another one. | 3, by bag | no | 1.6 s | -19.5 | 2 | 300 ms | - | On frame 1 of the bag's Burst clip, it goes off on frame 9. 1 the big handbag, 2 the smaller one, 3 the purse |
+| `bag_pops_out` | A smaller bag jumps out of the bag. | 2, by bag | no | 0.7 s | -24 | 1 | 300 ms | - | On frame 1 of PopOut, which starts on frame 9 of the burst before. 1 the smaller handbag, 2 the purse |
+| `bag_teeth_out` **!** | In the very last purse are only Nana's false teeth. Clack. | 2 | no | 1.0 s | -22.5 | 1 | 500 ms | ±4% | On frame 1 of Teeth_PopOut |
+| `bag_teeth_loop` **!** | Nana's false teeth run after them in little trainers, and snap. | 1 | yes | 3.2 s | -27 | 1 | - | - | With Teeth_Chatter, 0.4 s per round. Also for the World Premiere, when the teeth chase the crowd |
+| `bag_teeth_gone` | One last bite, one last jump, and the teeth are gone. | 2 | no | 0.8 s | -25 | 1 | 500 ms | ±4% | On frame 1 of Teeth_Gone |
 
 ### Ramp tower
 
@@ -817,6 +1006,7 @@ The speeds and distances are proposals.
 | `tower_upgrade` | A normal upgrade: tiers 1, 2, 4 and 5. | 3 | no | 1.1 s | -18.5 | 1 | 100 ms | ±3% |  |
 | `tower_transform_3` **!** | The big change at tier 3. | 1 | no | 2.8 s | -16 | 1 | - | - |  |
 | `tower_transform_6` **!** | The final form at tier 6. Fits the full-screen moment. | 1 | no | 4.2 s | -13.5 | 1 | - | - | Turn the music down by 8 dB for 3.5 s |
+| `towers_merge` **!** | Two towers become one. They have been waiting for this. | 1 | no | 2.8 s | -15.5 | 1 | - | - | Once, when two linked towers merge. The new tower should be complete at 0.95 s |
 
 ### Tower trouble
 
@@ -985,9 +1175,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `page.py` | Demo mixes, page and tables |

@@ -31,7 +31,9 @@ You can change the buttons in the settings.
 
 Arrows, W A S D, the D-pad, the left stick and the mouse all move the duck. Enter or A picks, Esc or B goes back, and Q and E or LB and RB switch pages. When the duck sits on something you've already picked, Enter moves on.
 
-- **Before a round:** map and difficulty, driver and car, four towers.
+- **Before a round:** the map, then how hard, then driver and car, then four towers. A click on a map or a difficulty goes straight on. Back is always in the top left corner.
+- **The mouse** has its normal pointer in every menu, while building and while a chest is open. It's gone while you drive or use a gamepad.
+- **Settings:** a click on a line shows all its choices. Screen and resolution only change when you press "Use this", and the game asks once whether you can see the new picture. If you don't answer, the old one comes back after 10 seconds. Borderless always uses your screen's own resolution, so picking another one switches to full screen.
 - **Garage:** spend points on engine, suspension, tires and armor. It counts from the next round on.
 - **Points:** every cleared wave pays, also when you lose, leave the round or close the game. The first win on each difficulty pays extra.
 - **Soon** or **Coming soon** means it's planned, but not in the game yet.
@@ -97,6 +99,8 @@ Blue lines differ from the default.
 
 | Page | What's on it |
 |---|---|
+| Maps | Go to any map right away. A map whose level isn't built yet says so |
+| Desert | Only on Redwater: ripples in the sand, cracks in the hard ground, the layers in the rock, sunlight and haze |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |

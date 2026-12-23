@@ -117,7 +117,7 @@ public:
 	bool HasSetup() const { return bSetup; }
 	/** Goes up with every new round. */
 	int32 Serial = 0;
-	FName MapName() const { return bSetup ? Setup.Map : FName("Coast"); }
+	FName MapName() const;
 	FName DriverName() const { return bSetup ? Setup.Driver : FName("NanaNitro"); }
 	/** Whose bonus counts. The same, except for Kevin, who tries somebody else's every round. */
 	FName ActingDriver() const { return Acting; }
@@ -169,6 +169,8 @@ public:
 	inline static int32 KindsInPlay = 4;
 	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
 	static inline FName Mode = "Playtest";
+	/** The list of waves for a map: the short test everywhere, or the map's own list. */
+	static FName WaveList(FName Map);
 	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }
 
 	// ---- called by surfers and towers

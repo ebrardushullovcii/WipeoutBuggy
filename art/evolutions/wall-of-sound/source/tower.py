@@ -307,13 +307,16 @@ def motion(rig, kind, stack, zs, top):
 
     out = lambda x: x if x > 0 else .12 * x                                     # a cone jumps out, but never back through the wood
 
-    def beat_(f):
+    DOWN = -(zs[3] + .50)                                                       # how deep he goes to keep his head down: a bit of the top cabinet still shows
+
+    def beat_(f, sink=0):
+        """sink: metres. In the ground the tower bounces up a little with every hit"""
         t = (f - 1) % (2 * BEAT)
         u, a = t % BEAT, tau * t / (2 * BEAT)
         lean = [(2.2 + .9 * i) * sin(a + .35 - .42 * i) + (1.4 if i % 2 else -1.4) * (bump(u, i) if u >= i else bump(u + BEAT, i)) for i in range(4)]
         late = lambda i: bump(u, i * .8) if u >= i * .8 else bump(u + BEAT, i * .8)
         lift = .09 * max(0, sin(pi * u / BEAT)) ** 2
-        return pose_(lean, [1 - .13 * late(i) + .02 * sin(pi * u / BEAT) for i in range(4)], [out(.15 * late(i) * (1, .8, .6, .7)[i]) for i in range(4)], (0, lift * .3, lift * .5, lift), 1 + .10 * bump(u), 0, t, max(0, late(3)))
+        return pose_(lean, [1 - .13 * late(i) + .02 * sin(pi * u / BEAT) for i in range(4)], [out(.15 * late(i) * (1, .8, .6, .7)[i]) for i in range(4)], (0, lift * .3, lift * .5, lift), 1 + .10 * bump(u), sink + (.22 * max(0, sin(pi * u / BEAT)) if sink else 0), t, max(0, late(3)))
 
     def rise(f):
         t = f - 1
@@ -324,9 +327,9 @@ def motion(rig, kind, stack, zs, top):
         D = pose_(lean, s, [.10 * smoothstep(14, 17, t) * (1 - smoothstep(18, 23, t))] * 4, apart, ease([(0, .02), (3, .7), (8, 1.35), (13, .95), (17, 1.12), (22, 1), (28, 1)], t), z, 0, smoothstep(6, 10, t) * (1 - smoothstep(20, 28, t)))
         return settle(D, smoothstep(21, 28, t))
 
-    def settle(D, g):
+    def settle(D, g, sink=0):
         if g:
-            E = beat_(1)
+            E = beat_(1, sink)
             for k in D: D[k] = blend(D[k], E[k], g)
         return D
 
@@ -336,7 +339,23 @@ def motion(rig, kind, stack, zs, top):
         lean = [5 * sin(t * 1.1 + i) * smoothstep(2, 6, t) for i in range(4)]
         D = pose_(lean, [ease([(0, 1), (3, 1.10), (8, .86), (20, .86)], t)] * 4, [0] * 4, (0,) * 4, ease([(0, 1), (6, 1.25), (15, 1), (20, .02)], t), z, 0, smoothstep(1, 5, t))
         return settle(D, 1 - smoothstep(0, 4, t))
+    def duck(f):
+        t = f - 1
+        z = ease([(0, 0), (3, .22), (10, DOWN - .35), (13, DOWN + .08), (16, DOWN)], t)
+        s_ = [ease([(0, 1), (3, 1.08), (9, .92), (13, 1.04), (16, 1)], t)] * 4
+        D = settle(pose_([0] * 4, s_, [0] * 4, (0,) * 4, 1 + .22 * sin(pi * smoothstep(3, 14, t)), z, 0, smoothstep(1, 5, t) * (1 - smoothstep(12, 16, t))), 1 - smoothstep(0, 4, t))
+        return settle(D, smoothstep(12, 16, t), DOWN)
+
+    def up(f):
+        t = f - 1
+        z = ease([(0, DOWN), (3, DOWN - .20), (10, .40), (13, .30), (17, 0), (20, 0)], t)
+        s_ = [ease([(0, 1), (3, .92), (9, 1.12), (13, 1), (16 + i, .88), (20, 1)], t) for i in range(4)]
+        D = settle(pose_([0] * 4, s_, [0] * 4, (0,) * 4, 1 + .22 * sin(pi * smoothstep(3, 14, t)), z, 0, smoothstep(3, 8, t) * (1 - smoothstep(14, 20, t))), 1 - smoothstep(0, 4, t), DOWN)
+        return settle(D, smoothstep(15, 20, t))
     p = 'Tower_%s_' % kind
+    absclip(rig, p + 'Duck', 17, duck)
+    absclip(rig, p + 'DuckBeat', 2 * BEAT + 1, lambda f: beat_(f, DOWN))
+    absclip(rig, p + 'Up', 21, up)
     absclip(rig, p + 'Sink', 21, sink_)
     absclip(rig, p + 'Rise', 29, rise)
     absclip(rig, p + 'Beat', 2 * BEAT + 1, beat_)

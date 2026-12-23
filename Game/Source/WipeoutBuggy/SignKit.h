@@ -116,6 +116,8 @@ namespace Sign
 		/** Mouse position in design pixels. True when it is over something. */
 		bool Hover(FVector2f At);
 		void Act();
+		/** Where something is on the screen, in design pixels. For tests with the mouse. */
+		FVector2f MiddleOf(FName Id) const { const FSpot* S = All.FindByPredicate([Id](const FSpot& X) { return X.Id == Id; }); return S ? S->At + S->Size * .5f : FVector2f(-1.f, -1.f); }
 		void DrawDuck(const FPainter& P, float Dt, double Time);
 		FName Current;
 

@@ -1,4 +1,5 @@
 #include "Profile.h"
+#include "MapActors.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
@@ -232,7 +233,7 @@ bool UProfile::BuyCar(FName Car)
 
 bool UProfile::InGame(FName Kind, FName Name)
 {
-	// Cars and towers follow the Ready columns of car_extras and towers. Add a map here when it can be played.
+	// Cars and towers follow the Ready columns of car_extras and towers, and a map is in once its level is.
 	if (Kind == KCar) return Name == "Buggy" || Pretend.Contains(Name) || Ready("car_extras", Name);
 	if (Kind == KDriver)
 	{
@@ -241,7 +242,7 @@ bool UProfile::InGame(FName Kind, FName Name)
 		if (const bool* b = Has.Find(Name)) return *b;
 		return Has.Add(Name, FPackageName::DoesPackageExist(ABuggyPawn::DriverFolder(Name) + TEXT("Driver")));
 	}
-	if (Kind == KMap) return Name == "Coast";
+	if (Kind == KMap) return ADriveMap::Exists(Name);
 	return Ready("towers", Name);
 }
 

@@ -52,6 +52,8 @@ public:
 	int32 Num(FName Key) const { return Values.FindRef(Key); }
 	/** Without bKeep it only counts until the game closes. Keep() writes it down later. */
 	void Set(FName Key, int32 To, UWorld* World, bool bKeep = true);
+	/** Several at once, so the picture only changes one time. */
+	void SetAll(const TMap<FName, int32>& To, UWorld* World, bool bKeep);
 	void Keep() { Save(); }
 	/** The last try to write the file failed. */
 	bool bUnsaved = false;

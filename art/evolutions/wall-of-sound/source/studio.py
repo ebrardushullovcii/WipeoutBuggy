@@ -18,6 +18,13 @@ def fish(M):
 def towers(): tower('A', turned(-3.0, 0, 0, 8), 9); tower('B', turned(3.0, 0, 0, -8), 33); return 0, 6, None, None, 1.45
 def mole(): tower('A', I4, 14); return 14, 3, (.42, 0, 5.52), 2.9, 1
 def back(): tower('A', turned(-3.0, 0, 0), 9); tower('B', turned(3.0, 0, 0), 33); return 160, 9, None, None, 1.45
+def duck():
+    """Somebody is driving past: the same tower up, and both with their heads down. The floor hides the rest of them"""
+    tower('B', turned(-5.6, 0, 0, 8), 9)
+    add(WS, 'SpeakerTower_A' + LOD, 'Tower_A_DuckBeat', 9, turned(0, 0, 0), measure=False); add(WS, 'SpeakerTower_B' + LOD, 'Tower_B_DuckBeat', 33, turned(5.4, 0, 0, -8), measure=False)
+    return 0, 8, (0, 0, 2.7), 18, 2
+
+
 def hop():
     for k, f in enumerate((1, 4, 7, 13, 20)): crowd_member(LOOKS[k], HOP, 'Surfer_BeatHop', f, turned((k - 2.6) * 1.55, 0, 0, 12))
     add(BREAK, 'Knuckles', 'Breaker_BeatHop', 12, turned(5.0, .4, 0, -10)); return 0, 6, None, None, 1.8
@@ -35,4 +42,4 @@ def versus():
     return 180, 20, (-1.2, 0, 2.5), 40, 1.9
 
 
-run_views(globals(), ('towers', 'mole', 'back', 'hop', 'versus'))
+run_views(globals(), ('towers', 'mole', 'back', 'duck', 'hop', 'versus'))

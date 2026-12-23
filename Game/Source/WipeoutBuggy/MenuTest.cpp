@@ -9,6 +9,7 @@
 #include "Arsenal.h"
 #include "LootField.h"
 #include "TimerManager.h"
+#include "MapActors.h"
 #include "MenuScreens.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -138,13 +139,28 @@ void AMenuTest::Fill()
 				UE_LOG(LogTemp, Display, TEXT("MENU: %d of %d walk freely, %d never arrive, %.1f ms"), Free(), All.Num(), Lost, Ms);
 				return All.Num() == 100 && Free() >= 70 && Free() <= 80 && Lost == 0 && Ms < 100.;
 			} },
-			{ TEXT("sees"), .8f, Keys({ Enter }), [this] { return Round->IsBuilding(); } },
-			{ TEXT("sees_next"), .8f, Keys({ Right }), [this] { return Round->IsBuilding(); } },
+			{ TEXT("sees"), .8f, Keys({ EKeys::Enter }), [this] { return Round->IsBuilding(); } },
+			{ TEXT("sees_next"), .8f, Keys({ EKeys::Right }), [this] { return Round->IsBuilding(); } },
 			{ TEXT("no_one_free"), .8f, [] { ACrowd::FreeShare = 0.f; }, [this, Free] { return Round->IsBuilding() && Free() == 0; } },
 			{ TEXT("landed"), 4.f, [this] { ACrowd::FreeShare = 1.f; Then([this] { Round->SetBuilding(false); Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Round->LandSurfers(100); }); }, [this] { return Round->Crowd()->Alive() >= 90; } },
 			{ TEXT("on_the_way"), 22.f, [] {}, [this] { int32 N = 0; for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && S.Mood == ESurferMood::Roam; UE_LOG(LogTemp, Display, TEXT("MENU: %d are off the road"), N); return N > 20; } },
 			{ TEXT("counts"), 1.2f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } },
 			{ TEXT("over"), .5f, [this] { ACrowd::FreeShare = 0.f; ACrowd::bCalmStart = true; ACrowd::Detour = 1.7f; Round->SetBuilding(false); }, nullptr, false } };
+		return;
+	}
+	if (Name == TEXT("travel"))
+	{
+		// From Sunbreak Cay to Redwater and into a round there, without anybody pressing a key. The new level starts this test again, on the other side.
+		const auto Here = [this] { return ADriveMap::NameOf(GetWorld()); };
+		if (Here() == "Coast") Stops = {
+			{ TEXT("map"), 1.2f, [this] { Me().Unlock("Map", "Redwater"); Menu->ShowMap("Redwater"); Menu->Open(EMenu::Map); }, [this] { return Me().CanUse("Map", "Redwater") && Menu->ShownMap == 1; } },
+			{ TEXT("under_water"), .6f, [this] { Menu->Next(); Then([this] { Menu->Pick.Difficulty = "Easy"; Menu->Pick.Driver = "NanaNitro"; Menu->StartRound(); }); }, [this] { return Menu->LeaveTo == "Redwater" && Menu->Washed() > .9f; } },
+			{ TEXT("too_long"), 30.f, [] {}, [] { return false; } } };
+		else Stops = {
+			{ TEXT("arrived"), 2.5f, [] {}, [this, Here] { UE_LOG(LogTemp, Display, TEXT("MENU: on %s, %d waves, %d roads, %d squares"), *Here().ToString(), Round->WaveCount(), Round->Map().Roads.Num(), Round->Map().Sites.Num()); return Here() == "Redwater" && Round->MapName() == "Redwater" && !Menu->IsOpen() && Menu->Washed() == 0.f && Round->HasSetup() && Round->DifficultyName() == "Easy" && Round->CanStartWave(); } },
+			{ TEXT("wave"), 6.f, [this] { Press(EKeys::Enter); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting && Round->Crowd()->Alive() > 0; } },
+			{ TEXT("won"), 6.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return (Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet) && Me().HasWon("Redwater", "Easy") && !Me().HasWon("Coast", "Easy"); } },
+			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Pick.Map == "Redwater"; } } };
 		return;
 	}
 	if (Name == TEXT("stars"))
@@ -198,7 +214,7 @@ void AMenuTest::Fill()
 		const auto Wait = [] {};
 		Stops = {
 			{ TEXT("title"), 3.f, Wait, nullptr, false }, { TEXT("honk"), 1.4f, Keys({ EKeys::H }), nullptr, false },
-			{ TEXT("map"), 2.8f, Keys({ Go }), Is(EMenu::Map), false }, { TEXT("ride"), 1.6f, Keys({ Go }), Is(EMenu::Ride), false },
+			{ TEXT("map"), 2.8f, Keys({ Go }), Is(EMenu::Map), false }, { TEXT("how_hard"), 1.8f, Keys({ Go }), Is(EMenu::Hard), false }, { TEXT("ride"), 1.6f, Keys({ Go }), Is(EMenu::Ride), false },
 			{ TEXT("someone"), .7f, Keys({ EKeys::Right }), nullptr, false }, { TEXT("else"), .7f, Keys({ EKeys::Right }), nullptr, false }, { TEXT("nana"), .6f, Keys({ EKeys::Left, EKeys::Left }), nullptr, false },
 			{ TEXT("towers"), 1.8f, Keys({ Go }), Is(EMenu::Towers), false }, { TEXT("start"), 1.6f, Keys({ Go }), [this] { return !Menu->IsOpen(); }, false },
 			{ TEXT("build"), 1.6f, Keys({ EKeys::B }), [this] { return Round->IsBuilding(); }, false }, { TEXT("pick"), 1.f, Keys({ Go }), nullptr, false }, { TEXT("place"), 1.6f, Keys({ Go }), nullptr, false },
@@ -211,6 +227,68 @@ void AMenuTest::Fill()
 	}
 	const FKey Down = EKeys::Down, Left = EKeys::Left, Right = EKeys::Right, Enter = EKeys::Enter, Esc = EKeys::Escape;
 
+	// The normal pointer: there in every menu, gone while driving.
+	const auto Pointer = [this] { return Player->bShowMouseCursor && Player->CurrentMouseCursor == EMouseCursor::Default; };
+	if (Name == TEXT("mouse"))
+	{
+		// From the title into a round, through the settings and back, with nothing but clicks.
+		const auto ClickOn = [this](FName Id) { return TFunction<void()>([this, Id] { Then([this, Id]
+		{
+			const FVector2f M = Menu->Spots.MiddleOf(Id);
+			Menu->MouseMoved(M * Player->ViewScale() * Menu->Fit);
+			for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, E, E == IE_Pressed ? 1.f : 0.f));
+		}); }); };
+		const auto Num = [](FName Key) { return FGameSettings::Get().Num(Key); };
+		Stops = {
+			{ TEXT("title"), 1.5f, [] {}, [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Title; } },
+			{ TEXT("play"), 1.4f, ClickOn("Play"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Map; } },
+			{ TEXT("a_map"), .8f, ClickOn("Map0"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Hard; } },
+			{ TEXT("hard"), .8f, ClickOn("Hard2"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Ride && Menu->Pick.Difficulty == "Hard"; } },
+			{ TEXT("back"), .8f, ClickOn("Home"), Is(EMenu::Hard) },
+			{ TEXT("easy"), .8f, ClickOn("Hard0"), [this] { return Menu->Current() == EMenu::Ride && Menu->Pick.Difficulty == "Easy"; }, false },
+			{ TEXT("towers"), .8f, ClickOn("Go"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Towers; } },
+			{ TEXT("driving"), 1.f, ClickOn("Go"), [this] { return !Menu->IsOpen() && !Player->bShowMouseCursor && Round->DifficultyName() == "Easy"; } },
+			{ TEXT("building"), 1.2f, [this] { Round->SetBuilding(true); }, [this, Pointer] { return Pointer() && Round->IsBuilding(); } },
+			{ TEXT("loot"), 1.6f, [this] { Round->SetBuilding(false); Round->StartWave(); Round->Loot()->Open(); }, [this, Pointer] { return Pointer() && Round->IsPicking(); } },
+			{ TEXT("pause"), .8f, Keys({ Esc }), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Pause; } },
+			{ TEXT("settings"), .6f, ClickOn("Settings"), [this, Pointer] { return Pointer() && Menu->Current() == EMenu::Settings; } },
+			{ TEXT("picture"), .6f, ClickOn("Page3"), [this] { return Menu->Tabs == 3; } },
+			{ TEXT("res_list"), .6f, ClickOn("Row_res"), [this] { return Menu->ListOf == "res"; } },
+			// Picking one changes nothing yet. In borderless it also means full screen.
+			{ TEXT("res_picked"), .6f, [this, ClickOn, Num] { KillsWas = Num("res"); Left2 = Num("mode"); const FSettingRow* R = FGameSettings::Get().Row("res"); const int32 V = Menu->Wanted("res"); const int32 i = R->Options.IndexOfByPredicate([V](const auto& O) { return O.Key != V; }); ClickOn(FName(*FString::Printf(TEXT("Opt_%d"), i)))(); }, [this, Num] { return Menu->ListOf.IsNone() && !Menu->bAsking && Menu->Draft.Num() > 0 && Menu->Wanted("mode") != 1 && Num("res") == KillsWas && Num("mode") == (int32)Left2; } },
+			{ TEXT("mode_list"), .6f, ClickOn("Row_mode"), [this] { return Menu->ListOf == "mode"; } },
+			{ TEXT("mode_picked"), .6f, ClickOn("Opt_2"), [this, Num] { return Menu->Wanted("mode") == 2 && !Menu->bAsking && Num("mode") == (int32)Left2; } },
+			{ TEXT("used"), .8f, ClickOn("Use"), [this, Num] { return Menu->bAsking && Menu->Draft.IsEmpty() && Num("mode") == 2; } },
+			{ TEXT("went_back"), 10.5f, [] {}, [this, Num] { return !Menu->bAsking && Num("res") == KillsWas && Num("mode") == (int32)Left2; } },
+			{ TEXT("leave"), .6f, ClickOn("Leave"), Is(EMenu::Pause), false },
+			{ TEXT("resume"), .8f, ClickOn("Resume"), [this, Pointer] { return !Menu->IsOpen() && Pointer(); /* the chest is still open */ }, false },
+			{ TEXT("end"), 6.f, [this, Finish] { Menu->StartRound(); /* closes the chest */ Finish(true)(); }, [this, Pointer] { return Pointer() && (Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet); } },
+			{ TEXT("gamepad"), .5f, Keys({ EKeys::Gamepad_LeftThumbstick }), [this] { return !Player->bShowMouseCursor; }, false } };
+		return;
+	}
+	if (Name == TEXT("pointer"))
+	{
+		// For Tools/Test-Pointer.ps1, which reads these lines and moves the real mouse of Windows: look here, click there, or make sure it's gone.
+		const auto Tell = [this](const TCHAR* What, FName Id) { return TFunction<void()>([this, What, Id]
+		{
+			for (int32 i = 0; i < 12; ++i) Then([] {}); // the page has to be on the screen first
+			Then([this, What, Id] { const FVector2f M = Id.IsNone() ? FVector2f(Menu->W, Menu->H) * .5f : Menu->Spots.MiddleOf(Id); UE_LOG(LogTemp, Display, TEXT("POINTER: %s %.4f %.4f"), What, M.X / Menu->W, M.Y / Menu->H); });
+		}); };
+		Stops = {
+			{ TEXT("title"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("play"), 8.f, Tell(TEXT("click"), "Play"), Is(EMenu::Map), false, true }, { TEXT("map"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("a_map"), 8.f, Tell(TEXT("click"), "Map0"), Is(EMenu::Hard), false, true }, { TEXT("how_hard"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("hard"), 8.f, Tell(TEXT("click"), "Hard2"), Is(EMenu::Ride), false, true }, { TEXT("ride"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("next"), 8.f, Tell(TEXT("click"), "Go"), Is(EMenu::Towers), false, true }, { TEXT("towers"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("start"), 8.f, Tell(TEXT("click"), "Go"), [this] { return !Menu->IsOpen(); }, false, true }, { TEXT("driving"), 3.f, Tell(TEXT("gone"), NAME_None), [this] { return !Player->bShowMouseCursor; }, false },
+			{ TEXT("building"), 4.f, [this, Tell] { Round->SetBuilding(true); Tell(TEXT("look"), NAME_None)(); }, Pointer, false },
+			{ TEXT("loot"), 4.f, [this, Tell] { Round->SetBuilding(false); Round->StartWave(); Round->Loot()->Open(); Tell(TEXT("look"), NAME_None)(); }, Pointer, false },
+			{ TEXT("pause"), 3.f, [this, Tell] { Press(EKeys::Escape); Tell(TEXT("look"), NAME_None)(); }, Pointer, false },
+			{ TEXT("settings"), 8.f, Tell(TEXT("click"), "Settings"), Is(EMenu::Settings), false, true }, { TEXT("picture"), 8.f, Tell(TEXT("click"), "Page3"), [this] { return Menu->Tabs == 3; }, false, true },
+			{ TEXT("res_list"), 8.f, Tell(TEXT("click"), "Row_res"), [this] { return Menu->ListOf == "res"; }, false, true }, { TEXT("list"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
+			{ TEXT("end"), 8.f, [this, Tell, Finish] { Menu->StartRound(); Finish(true)(); for (int32 i = 0; i < 40; ++i) Then([] {}); Tell(TEXT("look"), NAME_None)(); }, Pointer, false } };
+		return;
+	}
 	if (Name == TEXT("hurry") || Name == TEXT("pad"))
 	{
 		const bool bPad = Name == TEXT("pad");
@@ -218,7 +296,8 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("title"), 1.5f, [] {}, Is(EMenu::Title) },
 			{ TEXT("play"), .9f, [this, Go] { Began = FPlatformTime::Seconds(); Press(Go); }, Is(EMenu::Map) },
-			{ TEXT("map"), .2f, Keys({ Go }), Is(EMenu::Ride) },
+			{ TEXT("map"), .2f, Keys({ Go }), Is(EMenu::Hard) },
+			{ TEXT("how_hard"), .2f, Keys({ Go }), Is(EMenu::Ride) },
 			{ TEXT("ride"), .2f, Keys({ Go }), Is(EMenu::Towers) },
 			{ TEXT("driving"), .5f, Keys({ Go }), [this] { UE_LOG(LogTemp, Display, TEXT("MENU: from the title to driving in %.1f s"), FPlatformTime::Seconds() - Began); return !Menu->IsOpen() && !GetWorld()->IsPaused(); } } };
 		if (bPad) Stops.Append({
@@ -264,8 +343,12 @@ void AMenuTest::Fill()
 		{ TEXT("title_credits"), .8f, [this] { Press(EKeys::Escape); Point("Credits"); Press(EKeys::Enter); }, [this] { return Menu->bCredits && !Menu->bAsking; } },
 		{ TEXT("map"), 1.4f, [this] { Press(EKeys::Escape); Point("Play"); Press(EKeys::Enter); }, Is(EMenu::Map) },
 		{ TEXT("map_locked"), .6f, Keys({ Right }), [this] { return Menu->ShownMap == 1; } },
-		{ TEXT("map_hard"), .6f, [this] { Press(EKeys::Left); Point("Hard2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Difficulty == "Hard" && Menu->Current() == EMenu::Map; } },
-		{ TEXT("ride"), .8f, Keys({ Enter }), Is(EMenu::Ride) },
+		{ TEXT("how_hard"), .8f, Keys({ Left, Enter }), [this] { return Menu->Current() == EMenu::Hard && Menu->Spots.Is("Hard1"); } },
+		// Left and right walk through the three and stop at the ends, up and down do nothing, Esc goes back.
+		{ TEXT("hard_easy"), .5f, Keys({ Left, Left, EKeys::Up, Down }), [this] { return Menu->Spots.Is("Hard0") && Menu->Pick.Difficulty == "Easy"; }, false },
+		{ TEXT("hard_hard"), .6f, Keys({ Right, Right, Right, Right }), [this] { return Menu->Spots.Is("Hard2") && Menu->Pick.Difficulty == "Hard"; } },
+		{ TEXT("hard_back"), .4f, Keys({ Esc }), Is(EMenu::Map), false },
+		{ TEXT("ride"), .8f, Keys({ Enter, Enter }), [this] { return Menu->Current() == EMenu::Ride && Menu->Pick.Difficulty == "Hard"; } },
 		{ TEXT("ride_locked"), .6f, [this] { for (int32 i = 0; i < 6; ++i) Press(EKeys::Right); Press(EKeys::Enter); }, [this] { return Menu->Pick.Driver == "NanaNitro"; } },
 		{ TEXT("ride_car"), .6f, [this] { Point("Car1"); }, [this] { return Menu->bCarInfo; } },
 		// The shop, with a truck that counts as finished for the moment.
