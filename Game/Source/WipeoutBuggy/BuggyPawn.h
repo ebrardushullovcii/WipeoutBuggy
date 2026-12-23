@@ -14,6 +14,7 @@ class UCapsuleComponent;
 class UEngineSound;
 class UInputAction;
 class UInputMappingContext;
+class UMaterialInterface;
 class UPuffField;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
@@ -49,6 +50,8 @@ public:
 	/** Rolls the car to a spot and keeps it there, for the garage. */
 	void HoldAt(const FVector& Where) { bHeld = true; HoldSpot = Where; }
 	void LetGo() { bHeld = false; }
+	/** Neither held in place nor flying. */
+	bool IsFree() const { return !bHeld && !Sim.bFly; }
 	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now. */
 	void SetAir(float Gravity, bool bFly);
 	/** Gives this car its own driving numbers, starting from today's buggy. The player's camera settings stay. */
@@ -59,11 +62,18 @@ public:
 	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
 	void Wear(const TCHAR* Mesh, const FVector& At);
 	void ForgetKeys() { Wanted = FBuggyInput(); }
+	/** Whether somebody is driving right now, or just sitting there. */
+	bool IsTouched() const { const FBuggyInput& I = bAutoDrive ? AutoInput : Wanted; return FMath::Abs(I.Throttle) > .1f || FMath::Abs(I.Steer) > .1f || I.bBoost || I.bDrift; }
+	/** Who sits behind the wheel, by the name in data/drivers.csv. */
+	void SetDriver(FName Name);
+	static FString DriverFolder(FName Name);
 	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
 	USceneComponent* GetBody() const;
 	/** Makes the world behind a menu soft, from 0 to 1. */
 	void SetBlur(float Power);
 	/** Rattles the camera, from 0 to 1. */
+	/** The houses the camera looks through right now. */
+	TArray<UPrimitiveComponent*> SeenThrough() const;
 	void Shake(float Power) { CamKick = FMath::Max(CamKick, FMath::Min(Power, 1.f)); }
 	/** Giant mode. Only the looks and the camera grow, so the car still fits everywhere it did before. */
 	void SetSize(float To) { WantSize = To; }
@@ -107,6 +117,8 @@ private:
 	void Bind();
 	void MapKeys();
 	int32 SeenKeys = 0;
+	FName DriverNow = "NanaNitro";
+	void LoadDriver();
 	bool bBoostHeld = false, bBoostOn = false;
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);
@@ -117,6 +129,9 @@ private:
 	void Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale = FVector::OneVector) const;
 	void MakeEffects(float Dt);
 	void MoveCamera(float Dt);
+	/** True for a house: it turns see-through, so it may stand between the camera and the car. */
+	bool MayFade(const UPrimitiveComponent* C) const;
+	void FadeWalls(float Dt, const FVector& Aim, const FVector& Eye);
 	void MakeNoise(float Dt);
 	void Burst(const FVector& At, EBuggyGround Ground, int32 Count, float Power);
 	static FLinearColor GroundColor(EBuggyGround Ground);
@@ -129,6 +144,7 @@ private:
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Driver;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
+	UPROPERTY() TObjectPtr<UMaterialInterface> ThinPaint;
 	/** Dust and smoke: soft clouds instead of solid bits. */
 	UPROPERTY() TObjectPtr<UPuffField> Dust;
 	UPROPERTY() TObjectPtr<UEngineSound> Sound;
@@ -151,7 +167,7 @@ private:
 	bool bReady = false;
 
 	FBuggyState State;
-	FBuggyInput Wanted;
+	FBuggyInput Wanted, Used; // what the player asks for, and what the car gets after automatic gas, holding and so on
 	bool bHasDriven = false, bWrecked = false, bHeld = false;
 	FVector HoldSpot = FVector::ZeroVector;
 	float SmokeDebt = 0.f;
@@ -178,4 +194,6 @@ private:
 	FVector CamFocus = FVector::ZeroVector;
 	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f, CamLift = 0.f;
 	bool bCutCamera = true;
+	struct FThinWall { TWeakObjectPtr<UStaticMeshComponent> Is; float Seen = 1.f, Hold = 0.f; };
+	TArray<FThinWall> Thin;
 };

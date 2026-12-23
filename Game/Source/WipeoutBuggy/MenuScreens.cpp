@@ -3,6 +3,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameFramework/WorldSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
@@ -58,9 +59,11 @@ void SMenuScreens::Watch(float RealDt)
 {
 	if (!Round || !Owner.IsValid()) return;
 	UWorld* World = Round->GetWorld();
+	Me().TryAgain(RealDt);
+	Goals.Watch(*Round, Me(), World->IsPaused() ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
 	if (Round->IsOver())
 	{
-		if (!bPaidOut) { bPaidOut = true; OverAt = Now; Last = UProfile::Read(*Round, Pick.Map); Pay = Me().FinishRound(Last); }
+		if (!bPaidOut) { bPaidOut = true; OverAt = Now; LastStar = 0; Last = UProfile::Read(*Round, Pick.Map); Pay = Round->IsEndless() ? Me().FinishEndless(Pick.Map, Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last); }
 		else if (!IsOpen() && Now - OverAt > 1.6) Open(EMenu::Result);
 	}
 	else bPaidOut = false;
@@ -92,7 +95,10 @@ void SMenuScreens::Watch(float RealDt)
 void SMenuScreens::Open(EMenu To)
 {
 	const EMenu Was = Page;
+	// Somebody new goes first.
+	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	Page = To; PageAt = Now;
+	if (To == EMenu::Meet) { MeetStep = 0; MeetShown = NAME_None; Spots.Focus("Take"); }
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
 	if (To == EMenu::Map) Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap)));
@@ -141,7 +147,10 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 		break;
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
-		if ((K == EKeys::B || K == EKeys::Gamepad_FaceButton_Top) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		if ((K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true)) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		break;
+	case EMenu::Meet:
+		if (bBack) { Spots.Focus("Later"); if (Spots.Is("Later")) Spots.Act(); return true; }
 		break;
 	case EMenu::Result:
 		if (bBack) { Open(EMenu::Title); return true; }
@@ -347,7 +356,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (!Owner.IsValid() || !Round || Round->bQuiet) return Layer;
 	FPainter P = FPainter(Out, Geo, Layer, Owner->UsingGamepad()).Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
 	if (FGameSettings::Live.bFrames) Frames(P);
-	if (!IsOpen()) return P.Layer + 1;
+	if (!IsOpen()) { if (Round->HasSetup() && !Round->IsBuilding() && !Round->IsPicking()) { My->Notes(P); My->Bits(P); } return P.Layer + 1; }
 	My->bPainted = true;
 	Spots.Begin();
 	My->bUnder = bAsking || bCredits || bListening;
@@ -361,12 +370,21 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Settings: My->Settings(P); break;
 	case EMenu::Pause: My->Pause(P); break;
 	case EMenu::Result: My->Result(P); break;
+	case EMenu::Meet: My->Meet(P); break;
 	default: break;
 	}
 	My->bUnder = false;
 	if (bAsking) My->Question(P);
 	else if (bCredits) My->Credits(P);
 	Spots.End();
+	if (Me().bUnsaved || FGameSettings::Get().bUnsaved)
+	{
+		const FString S = TEXT("The game can't save right now. Is the disk full? It keeps trying.");
+		const float SW = Measure(S, Font(EFont::Bold, 28)).X;
+		const float Y = IsPrep() ? 112.f : H - 92.f; // there the big buttons are at the bottom
+		P.Plate(EPlate::Red, { (W - SW) * .5f - 40, Y }, { SW + 80, 72 });
+		P.Text(S, { W * .5f, Y + 17 }, EFont::Bold, 28, Cream, EAlign::Center);
+	}
 	My->Bits(P);
 	if (!bGoing) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
 	return P.Layer + 1;

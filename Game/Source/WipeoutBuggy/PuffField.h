@@ -31,9 +31,12 @@ class UPuffField : public UInstancedStaticMeshComponent
 public:
 	UPuffField();
 	void Add(const FPuff& Puff);
+	/** Moves them. Can run several times a frame, the picture is sent once at the end of it. */
 	void Advance(float Dt);
+	virtual void TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFunction* Me) override;
 
 private:
 	TArray<FPuff> Puffs;
 	int32 Next = 0;
+	bool bMoved = false;
 };

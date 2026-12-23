@@ -67,7 +67,8 @@ private:
 	float DiceClock = 0.f, DriftHold = 0.f;
 	FVector LastCam = FVector::ZeroVector;
 	int32 CamJumps = 0, CamInside = 0, CamRecoveries = 0;
-	float CamWorst = 0.f;
+	float CamWorst = 0.f, CamNear = 1e9f;
+	FString CamNearBy;
 	TArray<FString> CamSpots;
 	float WeaveSide = 1.f, WeaveClock = 0.f, WeaveWorst = 0.f, WeaveSum = 0.f, SlowestWeave = 0.f;
 	int32 Weaves = 0;

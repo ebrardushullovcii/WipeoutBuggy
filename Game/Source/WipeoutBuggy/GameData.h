@@ -130,6 +130,8 @@ public:
 
 	/** The bosses are the ones that belong to this map. */
 	TArray<FWaveInfo> Waves(FName Mode, FName MapName = "Coast") const;
+	/** After a win: this many waves past the last one, a little harder every time. */
+	FWaveInfo EndlessWave(const TArray<FWaveInfo>& Usual, int32 Extra, FName MapName) const;
 
 	TMap<FName, FEnemyInfo> Enemies;
 	TMap<FName, FTowerInfo> Towers;

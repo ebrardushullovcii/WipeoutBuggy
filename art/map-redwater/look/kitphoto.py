@@ -10,7 +10,7 @@ def put(n,x,y,t=0,z=0.,k=1.):o=db.objects.new(n,db.meshes[n]);c.objects.link(o);
 # back to front: horizon rock, town, harbour, rocks, plants
 put('Red butte 1',-52,78,20,0,.3);put('Red butte 0',-14,84,60,0,.3);put('Red butte 2',18,80,10,0,.3)
 put('The Drip',33,40,0,0,.92);put('The Drip • drop',33,26.2,0,6.6,1.15);put('Bathtub',33,26.2,20)
-for i in range(4):put('Bucket %d'%i,29+i*2.7,22.6+(i%2),i*40)
+for i in range(4):put('Drum bucket %d'%i,29+i*2.7,22.6+(i%2),i*40)
 for i in range(3):put('Mining house %d'%i,-44+i*15,36,0,5.6)
 put('Roof wedge',-10,16.5,0,.6,.62);put('Harbour gate',12,40,-62,0,.9);put('Harbour pier',-55,17,0,4.2,.8);put('Pier posts',-55,17,0,4.2,.8);put('Fishing boat Hope',50,22,205,.2)
 for i in range(3):put('Rowing boat %d'%i,8+i*3.4,17+i*.6,70)

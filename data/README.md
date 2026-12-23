@@ -36,6 +36,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
+| `ground-*.bin.gz` | Where surfers can walk on each map, and how far it is to the tank. Made by `art/map-coast/source/grid.py`, see [Walking grids](#walking-grids) |
 
 ## How the numbers combine
 
@@ -244,6 +245,15 @@ Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)
 
 `node sim/feel.mjs` shows what a player notices at each level, and `node sim/feel.mjs TowTruck` does the same for another car.
 
+### Drivers
+
+Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. How you unlock them is in `unlocks`.
+
+- **Sir Floats** ignores the first hit of every wave.
+- **Kevin** gets the bonus of a random other driver every round.
+- **Hidden places** for Lucky Lou are the spots in `map_loot_spots`. Getting within 9 m counts.
+- **A jump** for DJ Coconut lasts at least 0.45 seconds.
+
 ### Car extras
 
 Suggestions, not in the game yet. `sim/car-extras.mjs` shows exactly how they work.
@@ -404,3 +414,14 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `CarHealShare`, `CarHealEvery` | Share of your car's health repaired when you drive past |
 | `AllyDamageTaken` | Share of damage that towers within `AllyRadius` take |
 | `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
+
+## Walking grids
+
+One file per map, for the game and the simulation. Don't edit them: run `art/map-coast/source/grid.py` again when a map changes. Gzipped, little-endian, no padding.
+
+1. **Header, 32 bytes:** the letters `WBGR`, then int32 each: version (1), width, height, cell size in cm (100), x0 and y0 in cm, number of water stages.
+2. **Heights:** width x height int16, in cm. The floor people walk on, without roofs and tree crowns. Where a road crosses a bridge, that's the bridge.
+3. **Blocked:** width x height bytes. 1 can't be reached at any water level, 0 can.
+4. **For each water stage:** int32 first wave, int32 height of the water in cm, then width x height uint16: the way to the tank in units of 10 cm. 65535 means there is none.
+
+Cell number = row x width + column. Columns go along +X and rows along +Y of the `map_*.csv` files. x0, y0 is the outer corner of cell 0. The 8 neighbours connect without cutting corners, if the height step is at most 0.84 times the distance, or 35 cm. Water is fine up to 0.9 m deep. The tank is everything within 12 m of its middle. The way is measured along the slope.

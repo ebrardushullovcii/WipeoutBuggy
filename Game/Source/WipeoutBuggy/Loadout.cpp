@@ -63,6 +63,7 @@ void FLoadout::AddUp()
 		else if (Stat == "CarSize") Power.CarSize = V;
 		else if (Stat == "ExplodeHealthShare") Power.ExplodeHealthShare = V;
 	};
+	if (!GiftStat.IsNone()) Add(GiftStat, Gift);
 	for (const FCarried& C : Effects)
 	{
 		const FEffectInfo* E = Effect(C.Name);

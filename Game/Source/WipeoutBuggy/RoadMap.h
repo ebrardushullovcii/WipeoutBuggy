@@ -12,6 +12,8 @@ struct FRoad
 	/** One point per metre, from the ship to the tank. */
 	TArray<FVector2f> Points;
 	TArray<FVector2f> Side;
+	/** About how high it starts, in metres. Measuring looks down from a little above that. From the StartZ column of map_roads.csv, if there is one. */
+	float StartZ = 15.f;
 
 	float Length() const { return (float)(Points.Num() - 1); }
 	FVector2f At(float Metres, float SideCm = 0.f) const;

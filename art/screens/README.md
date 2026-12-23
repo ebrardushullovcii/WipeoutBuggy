@@ -160,7 +160,7 @@ Import `unreal/plate-*.png` as a Box brush. The PNG is 424 × 424 at 2× with 52
 
 - Mustard: a crowd is coming. Red and pulsing: something is being hit, with a word such as "Hitting tower". Purple: loot, with seconds left. Teal: repairs, only when the car is at 30 or less.
 - Center them on a frame 104 px from the sides and bottom and 300 px from the top. Then push them out of the way: at least 330 px from the center at the bottom so they never sit on the car, 430 px from the center at the top, and clear of the corner groups. `placeEdges()` in `js/ui.js` has the exact rules.
-- Show 3 at most. Order: tank hit, tower hit, boss, crowd, loot. Merge arrows closer than 20°. Hide an arrow when its target is on screen. These limits are not built into the prototype.
+- Show 3 at most. Order: tank hit, tower hit, boss, crowd, loot. Merge arrows closer than 20°. Hide an arrow when its target is on screen or near the car, because there are no warnings about what's close. These limits are not built into the prototype.
 
 **Wave start:** the sign drops at y 186, stays 2.6 s and is pulled back up. Steering stays active.
 
