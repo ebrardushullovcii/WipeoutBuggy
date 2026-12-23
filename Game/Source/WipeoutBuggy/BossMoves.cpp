@@ -585,10 +585,9 @@ void ACrowd::DrawMoves(FPropArt& Art)
 		const float Time = W.Out >= 0.f ? W.Out : W.Time < Rise ? W.Time : Loop(W.Piece, "Roll", W.Time - Rise);
 		Art.Put(W.Piece, FTransform(FPropArt::Facing(W.Yaw), W.Pos, FVector(W.Width / FMath::Max(W.PieceWidth, 0.1f))), Clip, Time, &W.Memo, FMath::Clamp((0.9f - W.Out) * 5.f, 0.f, 1.f));
 	}
-	for (const int32 i : Bosses)
+	for (const FSurfer& S : Surfers)
 	{
-		if (!Surfers.IsValidIndex(i) || Surfers[i].bDead) continue;
-		const FSurfer& S = Surfers[i];
+		if (S.bDead || !S.Info->bBoss) continue;
 		const FBossState& B = S.Boss;
 		if (S.Info->Name == "KiteCaptain")
 		{
