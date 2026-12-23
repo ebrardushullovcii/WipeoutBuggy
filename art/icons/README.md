@@ -2,7 +2,7 @@
 
 ![All icons, old and new](overview.jpg)
 
-59 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
+64 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
 
 **The rule that keeps rows apart:** weapons have eyes. Effects are things with a gag and never do. Garage parts are the buggy's real parts, each tested by the rubber duck from its hood.
 
@@ -17,6 +17,11 @@
 | Armor | One surfer tried. The shield remembers the shape |
 | Chain reaction | Barbecue sausages on a fuse. One goes off, they all go off |
 | Last stand | The health ring from the driving screen, half eaten and flexing |
+| Wet socks | Two soaked socks on one clothespin, and a puddle deep enough to need a life ring |
+| Grudge | A notepad full of tally marks. The pencil was snapped in anger and patched up again |
+| Show-off | A proud trophy, and in it the score: 6.5 |
+| Snacks | A hot dog with a wrench for a fork |
+| Cactus hug | A cactus with open arms, in a pot that says HUGS. The last one who believed it left a plaster |
 
 | Others | What you see | Name in `screens/img/icons` |
 |---|---|---|
