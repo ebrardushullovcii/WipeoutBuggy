@@ -2,7 +2,7 @@
 
 A file is only written again when its .blend is newer.
 """
-import bpy, os, sys
+import bpy, math, os, re, sys
 
 art, out = sys.argv[sys.argv.index('--') + 1:][:2]
 only = sys.argv[sys.argv.index('--') + 3:]
@@ -42,21 +42,42 @@ FILES.update({'swan-boat-ghost': 'swan-boat/swan-boat-ghost', 'stretch-limo-ghos
 FILES.update({'team-shirts': 'shirt-tower/team-shirts', 'shirt-roll': 'shirt-tower/shirt-tower'})
 # Clamantha's sack, coupon, contract and star, and Mr. Please on his feet
 FILES['bank-loose'] = 'bank-tower/bank-tower'
-ONLY = {'shirt-roll': ('X_Shirt_Roll',), 'bank-loose': ('X_', 'CL_Star')}
+# Sublet's sign, pots and mound, and the three small crabs
+FILES.update({'sublet-loose': 'hermit-crab-tower/hermit-crab-tower', 'flatmates': 'hermit-crab-tower/flatmates'})
+# Norbert's signs, umbrella and buses
+FILES['norbert-loose'] = 'signpost-tower/signpost-tower'
+ONLY = {'shirt-roll': ('X_Shirt_Roll',), 'bank-loose': ('X_', 'CL_Star'), 'sublet-loose': ('HC_Post', 'P4_Pot_L', 'P4_Pot_Broken', 'M6_Mound'), 'norbert-loose': ('Sign_Ground', 'Guide_Umbrella', 'Bus')}
 if os.path.exists(os.path.join(art, 'super-weapons-cloud/crab-bombers/enemy-karts.blend')): FILES['enemy-karts'] = 'super-weapons-cloud/crab-bombers/enemy-karts'  # comes with pull request 131
 if os.path.exists(os.path.join(art, 'super-weapons-cloud/flamingo-blender/smoothie.blend')): FILES['smoothie'] = 'super-weapons-cloud/flamingo-blender/smoothie'  # this one too
 # What the two merged towers with Max Volume do to surfers. They come with pull request 137.
 FILES.update({n: f'merged-towers/{d}/{n}' for d, n in (('go-with-the-flow', 'surfer-flow'), ('good-coach-bad-coach', 'surfer-coach')) if os.path.exists(os.path.join(art, 'merged-towers', d, n + '.blend'))})
+
+
+def drive():
+    """The number 9 has no clip, only the numbers in Norbert's README: half a second with one turn of the wheels, which is 4.8 m, and the body goes up and down once by 6 cm and rolls 1.5 degrees to each side."""
+    bpy.context.scene.render.fps = 30; bpy.context.scene.frame_end = max(bpy.context.scene.frame_end, 16)
+    for o in [o for o in bpy.data.objects if re.fullmatch(r'Bus(_Double)?_(Body|Wheel_..)', o.name)]:
+        o.rotation_mode = 'XYZ'; at = o.location.copy()
+        for f in range(16):
+            t = 2 * math.pi * f / 15
+            if 'Wheel' in o.name: o.rotation_euler.x = t
+            else: o.location.z = at.z + .03 * (1 - math.cos(t)); o.rotation_euler.y = math.radians(1.5) * math.sin(t); o.keyframe_insert('location', frame=f + 1)
+            o.keyframe_insert('rotation_euler', frame=f + 1)
+        act = o.animation_data.action; track = o.animation_data.nla_tracks.new(); track.name = 'Drive'; track.strips.new('Drive', 1, act); o.animation_data.action = None
+
+
 for name, path in FILES.items():
     src, dst = os.path.join(art, path + '.blend'), os.path.join(out, name + '.glb')
     if (only and name not in only) or (os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src)): continue
     bpy.ops.wm.open_mainfile(filepath=src, load_ui=False)
     bpy.context.scene.frame_set(1)
     if name in ('team-shirts', 'bank-loose'): bpy.context.scene.render.fps = 30  # what their moves are made for, not what the files say
-    for o in bpy.data.objects: o.hide_viewport = o.hide_viewport and name not in ('team-shirts', *ONLY)  # the lighter shirts and all loose pieces are hidden
+    for o in bpy.data.objects: o.hide_viewport = o.hide_viewport and name not in ('team-shirts', 'flatmates', *ONLY)  # the lighter shirts and all loose pieces are hidden
+    for c in bpy.data.collections: c.hide_viewport = c.hide_viewport and name not in ONLY
+    if name == 'norbert-loose': drive()
     chosen = []
     for o in bpy.data.objects:
-        if o.name not in bpy.context.view_layer.objects or name in ONLY and not o.name.startswith(ONLY[name]): continue
+        if o.name not in bpy.context.view_layer.objects or name in ONLY and (not o.name.startswith(ONLY[name]) or '_LOD' in o.name): continue
         o.hide_set(False); o.select_set(False)
         if o.type not in ('MESH', 'ARMATURE', 'EMPTY') or o.get('icon_only') or name not in finds_pieces.FILES and o.name.startswith(SKIP) and not (name == 'seagull-swarm' and o.name.startswith('Gull')) or any('Studio' in c.name for c in o.users_collection): continue
         if name.startswith(('surfer-', 'breaker-')) and name != 'surfer-crowd' and not (o.type == 'ARMATURE' or (o.parent and o.parent.type == 'ARMATURE')): continue
