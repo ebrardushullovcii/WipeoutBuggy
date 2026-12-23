@@ -68,7 +68,9 @@ export class Brain {
     const c = g.car, t = g.t;
     if (this.mode === 'repair') { g.garage(); if (c.hp >= c.max*0.99 || t < c.busyUntil) this.mode = null; else return g.map.tank; }
     c.angle += DT_ANGLE; if (t >= this.nextDecision) { this.nextDecision = t + 1.1 - 0.7*g.skill(); this.decide(g); }
-    c.circling = !!this.goal?.orbit; if (!this.goal) return null; if (this.goal.orbit) { const r = this.goal.orbit; return {x: this.goal.x + Math.cos(c.angle)*r, y: this.goal.y + Math.sin(c.angle)*r}; } return this.goal;
+    c.circling = !!this.goal?.orbit; if (!this.goal) return null; if (this.goal.orbit) { const r = this.goal.orbit;
+      if (g.habit.charge && c.hp > c.max*0.4) { const m = g.habit.charge, a = this.way ??= this.rand()*6.28, p = {x: this.goal.x + Math.cos(a)*m, y: this.goal.y + Math.sin(a)*m}; if (d2(p, c) < 25) this.way = a + Math.PI + (this.rand() - 0.5); return p; }
+      return {x: this.goal.x + Math.cos(c.angle)*r, y: this.goal.y + Math.sin(c.angle)*r}; } return this.goal;
   }
   decide(g) {
     const c = g.car, st = this.st, t = g.t, v = g.carSpeed(), tank = g.map.tank; let best = null, top = 0; const offer = (s, goal) => { if (s > top) { top = s; best = goal; } };

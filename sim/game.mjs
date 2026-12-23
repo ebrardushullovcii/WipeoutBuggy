@@ -19,8 +19,9 @@ export const GUESS = {
   swing: 0.35,         // chance that an angry surfer lands a hit as you drive past it
   weaponAim: 1.3,      // the player points the car so front weapons catch more than their arc alone
 };
-// Ways to drive. air is how many more jumps, big how much longer they are, drift the share of circling a crowd that is spent drifting, and dodge is added to the share of surfers the driver steers around.
-export const HABITS = {normal: {air: 1, big: 1, drift: 0.3, dodge: 0}, stunts: {air: 1.5, big: 1.35, drift: 0.2, dodge: 0}, drifts: {air: 0.8, big: 1, drift: 0.65, dodge: 0}, rams: {air: 0.8, big: 1, drift: 0.2, dodge: -0.3}};
+const WIDTH = {Motorcycle: 0.6, MonsterTruck: 1.5}; // how wide the models are, against the buggy
+// Ways to drive. air is how many more jumps, big how much longer they are, drift the share of circling a crowd that is spent drifting, charge how far they shoot through a crowd before they turn round, and dodge is added to the share of surfers the driver steers around.
+export const HABITS = {normal: {air: 1, big: 1, drift: 0.3, dodge: 0}, stunts: {air: 1.5, big: 1.35, drift: 0.2, dodge: 0}, drifts: {air: 0.8, big: 1, drift: 0.65, dodge: 0}, rams: {air: 0.8, big: 1, drift: 0.2, dodge: -0.45, charge: 16}};
 const D2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;
 const dist = (a, b) => Math.sqrt(D2(a, b));
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -337,14 +338,14 @@ export class Round {
     for (const tw of this.towers) if (tw.s.CarChargeSeconds && !tw.ko && D2(tw, c) < 625 && this.every(tw, 'charge', tw.s.CarChargeEvery)) { c.chargeUntil = t + tw.s.CarChargeSeconds; c.chargeRate = tw.s.CarChargeFireRate; }
     if (c.v > 8 && t >= c.nextAir) { const pace = Math.min(1.5, c.v/GUESS.jumpSpeed) * c.base.JumpPower, long = GUESS.smallHop - (GUESS.airSeconds - GUESS.smallHop)*Math.log(1 - this.rand()), len = Math.min(4, long*this.habit.big) * Math.sqrt(jump) * pace; this.land(len); c.airSeconds = len; c.airUntil = t + len; c.landed = c.airUntil; c.looseUntil = c.landed + c.loose; c.nextAir = t + GUESS.airSeconds*Math.sqrt(jump)/GUESS.airShare/jump/pace*c.base.JumpPower/this.habit.air * (0.6 + 0.8*this.rand()); for (const e of this.near(c, 7)) if (e.fly) this.ground(e, 4); }
     if (!this.airborne()) {
-      const s = c.s, size = s.CarSize;
+      const s = c.s, size = s.CarSize*(WIDTH[c.base.Name] ?? 1);
       for (const e of this.swept(x0, y0, GUESS.ramRadius*size)) {
         if (t < (e.rammed ?? 0) || this.inAir(e)) continue; e.rammed = t + 0.8;
         if (t < e.aggroUntil && e.b.CarDamage && this.hitters < this.R.CarHitLimit && this.rand() < GUESS.swing * (1.5 - this.skill())) { this.hitters++; this.hurtCar(e.b.CarDamage*e.dmg, e.type + ' passing'); }
         if (e.smash && t < e.frozenUntil) { this.hit(e, e.smash, e.smashBy); e.smash = 0; }
         if (s.CrushDamage && e.b.GiantModeCrushes) { this.hit(e, s.CrushDamage * (1 + s.Area), 'GiantMode', true); continue; }
         if (this.rand() < GUESS.dodge + this.habit.dodge + 0.4*(this.skill() - 0.5)) continue;
-        this.hit(e, c.base.RamDamage * c.v / c.top, 'Ram', true); c.v = Math.max(c.base.RamMinSpeed, c.v * (1 - e.b.RamSpeedLoss)); this.hurtCar(e.b.RamHurtsCar, e.type + ' rammed'); e.aggroUntil = t + this.R.AggroSeconds;
+        this.hit(e, c.base.RamDamage * c.v / c.top, 'Ram', true); c.v = Math.max(c.base.RamMinSpeed, c.v * (1 - e.b.RamSpeedLoss*c.base.RamSlowdown)); this.hurtCar(e.b.RamHurtsCar*c.base.RamDamageTaken, e.type + ' rammed'); e.aggroUntil = t + this.R.AggroSeconds;
       }
     }
     for (const e of this.enemies) if (e.smash && t < e.frozenUntil && !e.dead && D2(e, c) < 1600 && this.rand() < 0.06) { this.hit(e, e.smash, e.smashBy); e.smash = 0; }
