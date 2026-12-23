@@ -19,6 +19,8 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 | `rules` | A single number, like tank health or how long XP lies on the ground |
 | `difficulties` | Easy, Medium or Hard. Multiplies enemy health, damage and count |
 | `waves` | One type of enemy in one wave |
+| `endless_waves` | One step of endless mode, and which wave it copies |
+| `unlocks` | One thing you unlock, and what it takes |
 | `wave_scaling` | One wave: open roads, enemy health and damage, chests on the map |
 | `enemies`, `boss_moves` | One enemy, and one number of a boss's special move |
 | `water_tank` | One look of the tank, used from that share of health down |
@@ -39,7 +41,7 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 **Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Playtest` for the 5-wave version. For the full game, take the map's `WaveMode` from `maps`: `Normal` is the coast and `Redwater` is Redwater. `wave_scaling` works the same way. `MidBoss` and `EndBoss` are looked up in `maps`. `MapChests` is how many chests appear on the map. `StartingWeaponLevel` can level the personal wave up by itself, for a version without loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
 
-**Endless.** After the last wave, repeat waves 13 and 14, with the last wave every fifth time. Multiply by the three `Endless…Growth` rules once per extra wave.
+**Endless.** After the last wave, go through `endless_waves` again and again. Each step copies one of the map's waves. Multiply by the three `Endless…Growth` rules once per extra wave, starting from the last wave's numbers. From extra wave `EndlessBothBossesFrom` on, boss waves also bring the halfway boss. Two finished towers may only merge in endless mode, for `MergeXp`.
 
 **Kite captain.** Every `SwitchRoadSeconds` he picks an open road at random. If it's another one, he flies there on a slant at his normal speed and arrives `SwitchForward` meters closer to the tank. The wait starts again when he gets there. Within 20 m of the tank he stays.
 
@@ -60,6 +62,8 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 
 **Tower squares.** Squares in `map_sites` with the same `Group` are neighbors that can merge. Group 0 is a single square.
+
+**The giant dam is a draft.** Its roads, squares, loot and waves come from the first plan of the map and will change. Don't offer it in a menu yet.
 
 **Lengths.** `LengthM` in `map_roads` is the length used everywhere. Change it to try a longer or shorter road.
 
@@ -124,7 +128,20 @@ The rest belongs to the round, not the driving:
 
 Surfers who were made angry by a hit attack as usual once they stop following.
 
-**Points for a round.** Add up the rows without `Race` in `garage_points` and multiply by the difficulty's `GaragePoints`. `RoundPlayed` counts once wave 1 is cleared, so even a quick loss buys a first level.
+**Points for a round.** Add up the rows without `Race` or `Sticker` in `garage_points` and multiply by the difficulty's `GaragePoints`. `RoundPlayed` counts once wave 1 is cleared, so even a quick loss buys a first level.
+
+**Stars and unlocks.** Each map has four stars: a win on easy, medium and hard, and five waves of endless mode after a win. A harder win also counts for the easier ones. `unlocks` lists what needs how many stars (`Stars`) and the driver challenges, which only show once the map in `OpensWith` is open. `Amount` is the target:
+
+| `Needs` | Counts |
+|---|---|
+| `Stars` | All stars together |
+| `SeaDives`, `DriftSeconds`, `KnightsRammed`, `BossLandings` | Over all rounds. Knights beaten by the car's weapons count too |
+| `DropsInOneRound`, `PlacesInOneRound` | In one round |
+| `JumpsInARow` | Jumps with less than 4 seconds between landing and takeoff |
+| `IdleWave` | From this wave on, survive one whole wave without steering, gas, building or paying |
+| `WinWithRepairs` | Win with at most this many visits to the garage |
+
+The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points.
 
 **Points for a race.** `RaceFinish`, plus `RaceStyleHit` for each hit up to `RaceMostStyleHits`, plus `RaceWin` when you win, plus `RaceFirstWin` the first time you win that race. The difficulty doesn't count. `RaceMostStyleHits` is a limit, not points.
 

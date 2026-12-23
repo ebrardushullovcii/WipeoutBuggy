@@ -15,7 +15,17 @@ SharkRider_DiveEvery,SharkRider,DiveEverySeconds,12,Dives this often
 SharkRider_DiveSeconds,SharkRider,DiveSeconds,3,Cannot be hit while under the ground
 SharkRider_PopDamage,SharkRider,PopTowerDamage,40,Damage to the tower it pops up next to
 SurferKing_WaveEvery,SurferKing,WaveEverySeconds,16,Sends a big wave this often
-SurferKing_WaveDamage,SurferKing,WaveCarDamage,20,Damage to the car if the wave hits
-SurferKing_WaveKnock,SurferKing,WaveTowerDamage,35,Damage to towers within 25 m
+SurferKing_WaveWarning,SurferKing,WaveWarningSeconds,2,He plunges three times and the wave leaves on the third
+SurferKing_WaveSpeed,SurferKing,WaveSpeed,12,How fast the wave rolls along the road in front of him (m/s)
+SurferKing_WaveStart,SurferKing,WaveStartsAt,12,It appears this far in front of him (m)
+SurferKing_WaveReach,SurferKing,WaveReach,35,It rolls this far (m)
+SurferKing_WaveWidth,SurferKing,WaveWidth,18,Width of the wave (m)
+SurferKing_WaveDamage,SurferKing,WaveCarDamage,20,Damage to the car if the wave hits. In the air it does nothing
+SurferKing_WaveKnock,SurferKing,WaveTowerDamage,35,Damage to towers within 25 m of him when the wave leaves
 SurferKing_DropEvery,SurferKing,DropEverySeconds,6,Surfers jump off his wave this often
-SurferKing_DropCount,SurferKing,DropCount,5,Surfers per drop
+SurferKing_DropCount,SurferKing,DropCount,5,Surfers per drop. More than 5 come in a second batch 0.3 seconds later
+SurferKing_Plug,SurferKing,PlugDamageTaken,2,Hits from the car that come from behind him do this many times the damage
+SurferKing_Step1,SurferKing,FirstStepBelow,0.66,Below this share of health his robe is torn
+SurferKing_Step2,SurferKing,AngryBelow,0.33,Below this share of health he loses the robe and gets angry
+SurferKing_AngryWave,SurferKing,AngryWaveEverySeconds,10,Time between big waves when he is angry
+SurferKing_AngryDrop,SurferKing,AngryDropCount,8,Surfers per drop when he is angry

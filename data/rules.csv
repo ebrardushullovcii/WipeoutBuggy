@@ -33,4 +33,6 @@ MostEnemiesAlive,450,enemies,Later groups wait on the ship when this many are al
 EndlessHealthGrowth,1.16,multiplier,Enemy health per endless wave
 EndlessCountGrowth,1.05,multiplier,Enemy count per endless wave
 EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave
-EndlessBossEvery,5,waves,
+EndlessBossEvery,5,waves,Same as the number of steps in endless_waves
+EndlessBothBossesFrom,10,waves,From this endless wave on the boss waves bring the halfway boss as well
+MergeXp,1500,XP,Price to merge two finished neighbours in endless mode

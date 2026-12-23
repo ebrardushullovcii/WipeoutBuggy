@@ -238,6 +238,19 @@ Each number is 90 to 120 rounds, so luck moves it by up to 5 points.
 
 **Not in the simulation:** the cannon, the arches, the mine and the height of the mesas. The extra time in the air is only an estimate from the map's own test drives.
 
+## The giant dam, not final yet
+
+The first 15 waves exist, with the shark rider halfway and the surfer king at the end. The numbers are in `data`, but **don't judge them yet:** they run on the first draft of the map, and players win far too rarely there. Two of its four roads have too few tower squares close by, so I'm waiting for the final layout before tuning.
+
+- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11.
+- **King Kelvin** was agreed with whoever is modelling him. He warns with three plunges, then a wave rolls 35 m down his road, and you can jump over it. Hits from behind him, on the pink plug, do double damage. Below a third of his health he gets angry: a wave every 10 seconds instead of 16, and 8 surfers per drop instead of 5.
+
+## A change to the simulated player
+
+**The simulated player now drives back when the tank is being hit.** Before, they ignored a few kites at the tank if a bigger crowd was somewhere else. The test driver in the real game weighs it about the same way.
+
+That makes all maps easier: today's buggy now wins 97% on medium and 86% on hard on the coast, and 90% and 71% on Redwater. **The tables above are from before this change.** I'll measure them again when the first automatic rounds with 15 waves from the real game are in, because then I can check which player is closer to the truth.
+
 ## The 5-wave version
 
 It now has loot: 2, 2, 3, 4 and 4 chests in its waves, all four towers, and only basic surfers. It takes about 8 minutes without pauses.
@@ -395,7 +408,7 @@ The first playtest has the surf van halfway and the board giant at the end. Toge
 
 **Drivers:** 63 to 90% on hard, against 73% without one. That's mostly luck of 60 rounds each. Tina Torque at 90% is the only one that might be too strong.
 
-**Endless:** after a win, players last about 6 to 9 more waves.
+**Endless:** after a win, players last about 11 to 14 more waves. More in the [proposals](proposals.md#g--endless-mode).
 
 ## My choices, not yours
 
@@ -468,8 +481,9 @@ The PC needs Node 22 or newer and nothing else. Run these from the repo folder. 
 7. `node sim/check.mjs paths 60` compares the tower paths. Use `wait`, `bosses`, `drivers`, `garage`, `tiers`, `super`, `effects`, `weapons`, `skill`, `extremes` or `endless` in place of `paths`.
 8. `node sim/supers.mjs` compares each super weapon with the two weapons it replaces.
 9. `READY=15 node sim/picks.mjs 60` shows who gets which weapon and super weapon, and `node sim/gift.mjs 40` what each weapon is worth.
-10. `READY=11 node sim/habits.mjs 14 Motorcycle` compares ways of driving, and `node sim/screen.mjs` counts what is on screen.
-11. If the map changes, run `sim/read-map.py` and `sim/read-ground.py` in Blender, then `node sim/import-map.mjs`. Each file starts with the exact command. A new map also needs a row in `maps` and its own waves.
+10. `node sim/evenings.mjs 8 average` plays whole save games evening by evening and shows when what gets unlocked.
+11. `READY=11 node sim/habits.mjs 14 Motorcycle` compares ways of driving, and `node sim/screen.mjs` counts what is on screen.
+12. If the map changes, run `sim/read-map.py` and `sim/read-ground.py` in Blender, then `node sim/import-map.mjs`. Each file starts with the exact command. A new map also needs a row in `maps` and its own waves.
 
 ## Next
 
