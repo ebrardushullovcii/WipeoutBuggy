@@ -25,6 +25,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New: enemies leave the roads.** They still start at the four starting points, but most then walk everywhere and come from all sides. The car helps where the towers are weak.
 - **New:** some basic ones still follow the road.
 - **New: their main goal is always the water tank.** Only the ones made to chase the car go for the car.
+- **New: car hunters are slow.** They're always slower than the car, so one alone never catches you. The danger is how many there are.
 - **New:** big enemies that smash towers, like tower breakers, head for the tank too. They only turn on a tower when they come close to it, at a distance clearly shorter than that tower's own range.
 - **New:** a tower or item that attracts enemies only distracts those within its reach. The decoy, Big Phony, needs a longer reach than today.
 - **New:** weapons and towers, ranges included, get rebalanced around all this.
@@ -126,7 +127,7 @@ What's decided about the game, and what's still open. Read this before you chang
 Don't treat a suggestion in another doc as the answer to any of these.
 
 **Enemies away from the roads**
-- All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, and how close a tower breaker has to come.
+- All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.
 - Whether a few strong enemies are tied to a fixed path as their weakness, and which ones. That's only a maybe so far.
 - Whether more towers should heal or strengthen others.
 
