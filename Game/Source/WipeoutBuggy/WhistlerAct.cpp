@@ -87,6 +87,9 @@ public:
 	const ARoundGame* Where() const { return &R; }
 	bool CanRescue() const { return !T.IsKnockedOut() && T.Stat("RescueWaves") > 0.f && R.Wave() >= NextRescue; }
 	void Forget() { NextRescue = 0; }
+	/** The wave from which he rescues again. */
+	virtual float Savings() const override { return float(NextRescue); }
+	virtual void PutBack(float Saved) override { NextRescue = FMath::RoundToInt(Saved); }
 
 	/** Only what can't wait. The rest happens in the next step, because this can come from the middle of the crowd's loop. */
 	void Fetch()
