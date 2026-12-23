@@ -69,4 +69,6 @@ namespace WeaponClips
 	template <class E> constexpr E SpareCatch() { if constexpr (requires { E::SpareCatch; }) return E::SpareCatch; else return E::Num; }
 	template <class E> constexpr E SpareRun() { if constexpr (requires { E::SpareRun; }) return E::SpareRun; else return E::Num; }
 	template <class E> constexpr E SpareBoo() { if constexpr (requires { E::SpareBoo; }) return E::SpareBoo; else return E::Num; }
+	template <class E> constexpr E Gulped() { if constexpr (requires { E::Gulped; }) return E::Gulped; else return E::Num; }
+	template <class E> constexpr E Burped() { if constexpr (requires { E::Burped; }) return E::Burped; else return E::Num; }
 }
