@@ -70,6 +70,8 @@ public:
 	/** From the F1 menu, all as shares of normal. */
 	static inline float RivalSpeed = 1.f, RivalFight = 1.f, RivalMistakes = 1.f, CatchUp = 1.f, BoxWait = 1.f;
 	static inline int32 RivalCount = 7;
+	/** Off for tests: nobody slows down for anything. */
+	static inline bool bBrakes = true;
 	static inline bool bEndlessHealth = false, bDropBridges = true;
 	/** Pays garage points for ramming and dropping things on rivals, up to a limit. */
 	int32 StyleMost() const;

@@ -47,6 +47,7 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 		for (float* V : { &Tune->TopSpeed, &Tune->BoostTopSpeed, &Tune->EngineAccel, &Tune->BoostAccel, &Tune->DriftHoldSpeed }) *V *= Car;
 	}
 	FParse::Value(Line, TEXT("RaceRivals="), ARaceDirector::RivalCount);
+	ARaceDirector::bBrakes = !FParse::Param(Line, TEXT("RaceNoBrakes"));
 	FString Text;
 	if (FParse::Value(Line, TEXT("RaceFilm="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { FilmFrom = FCString::Atof(*A); FilmTo = FCString::Atof(*B); } }
 	if (FParse::Value(Line, TEXT("RaceShots="), Text)) { TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+")); for (const FString& P : Parts) Shots.Add(FCString::Atof(*P)); }

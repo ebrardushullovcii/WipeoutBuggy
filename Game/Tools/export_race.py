@@ -46,6 +46,30 @@ def paint_surfaces(me):
     return dict(grass=int(grass.sum()), sand=int((~grass).sum()))
 
 
+def tiles(me, size):
+    """Cuts a big painted landscape into squares. One huge mesh takes gigabytes to import, and the game would always draw and test all of it."""
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    no = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('normal', no); no = no.reshape(-1, 3)
+    tri = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', tri)
+    if len(tri) != len(me.polygons) * 3: raise RuntimeError(me.name + ' is not made of triangles')
+    tri = tri.reshape(-1, 3)
+    look = np.empty(len(tri), np.int32); me.polygons.foreach_get('material_index', look)
+    dye = me.color_attributes['Dye']; col = np.empty(len(dye.data) * 4, np.float32); dye.data.foreach_get('color', col); col = col.reshape(-1, 4)
+    if dye.domain == 'POINT': col = col[tri.ravel()]
+    col = col.reshape(-1, 3, 4)
+    at = np.floor(co[tri].mean(1)[:, :2] / size).astype(int); out = []
+    for n, key in enumerate(sorted({tuple(k) for k in at.tolist()})):
+        pick = np.flatnonzero((at == key).all(1)); used, new = np.unique(tri[pick], return_inverse=True)
+        t = bpy.data.meshes.new(f'{me.name} {n:02d}')
+        t.from_pydata(co[used].tolist(), [], new.reshape(-1, 3).tolist())
+        for m in me.materials: t.materials.append(m)
+        t.polygons.foreach_set('material_index', look[pick]); t.polygons.foreach_set('use_smooth', np.ones(len(pick), bool))
+        a = t.color_attributes.new('Dye', 'BYTE_COLOR', 'CORNER'); a.data.foreach_set('color', col[pick].ravel())
+        t.update(); t.normals_split_custom_set_from_vertices(no[used].tolist())  # no seams in the light between squares
+        out.append(t)
+    return out
+
+
 def ribbon(name, rows, slot, verts, faces, slots):
     """Adds a strip of quads. rows: list of lists of points running left to right."""
     base, w = len(verts), len(rows[0])
@@ -59,7 +83,7 @@ def ribbon(name, rows, slot, verts, faces, slots):
 def do_track():
     sys.path.insert(0, os.path.join(os.path.dirname(bpy.data.filepath), 'source'))
     import route as R
-    meshes, places, used, falls = {}, [], {}, []
+    meshes, places, used, falls, report = {}, [], {}, [], {}
     for coll in scene.collection.children:
         if coll.name[:2] in ('10', '11', '13'): continue
         for o in coll.all_objects:
@@ -73,6 +97,12 @@ def do_track():
                 places.append(dict(mesh=me.name, role='falls', name=me.name, matrix=np.eye(4).tolist())); continue
             if '_LOD0' in me.name:  # a shared plant, exported once by export_plants.py
                 places.append(dict(mesh=me.name.split('_LOD0')[0], role='plant', name=o.name, matrix=[list(r) for r in o.matrix_world])); continue
+            if coll.name[:2] == '01':
+                report[slug(me.name)] = paint_surfaces(me)
+                for t in tiles(me, 200):
+                    meshes[t.name] = dict(file=slug(t.name), role='ground', material=t.materials[0].name)
+                    places.append(dict(mesh=slug(t.name), role='ground', name=t.name, matrix=[list(r) for r in o.matrix_world]))
+                continue
             if me.name not in meshes:
                 s = slug(me.name)
                 while s in used: s += '_b'
@@ -147,11 +177,9 @@ def do_track():
         pm.materials.append(enamel)
         meshes[pm.name] = dict(file='Release_plate', role='plate', material=enamel.name)
 
-    report = {}
     bpy.context.window.scene = bpy.data.scenes.new('Export')
     for name, info in meshes.items():
         me = bpy.data.meshes[name]
-        if info['role'] == 'ground': report[info['file']] = paint_surfaces(me)
         if info['role'] == 'solid' and (n := face_up(me)): print('UPSIDE DOWN', name, n, 'faces turned round')
         t = temp_scene_object(info['file'], me)
         painted = 'Dye' in me.color_attributes

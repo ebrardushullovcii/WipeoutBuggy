@@ -10,13 +10,14 @@
 #>
 param([int]$Races = 4, [ValidateSet('average', 'careful', 'good', 'steady', 'none')][string]$Player = 'average', [int]$Seed = 1, [string]$Tag = 'last', [string]$Set, [double]$Car = 1,
   [string]$Video, [string]$Film, [string]$Shots, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT,
-  [int]$From, [int]$Rivals = 7, [string]$Art = $(if ($env:WB_ART) { $env:WB_ART } else { Join-Path $PSScriptRoot '..\..\art' }))
+  [switch]$NoBrakes, [int]$From, [int]$Rivals = 7, [string]$Art = $(if ($env:WB_ART) { $env:WB_ART } else { Join-Path $PSScriptRoot '..\..\art' }))
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Engine = Find-Engine $Engine
 $a = @($Project, '/Game/Maps/SaltRush', '-game', '-unattended', '-nosplash', '-nosound', '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-RaceTest=$Races", "-RacePlayer=$Player", "-RaceSeed=$Seed", "-RaceTag=$Tag")
 if ($Set) { $a += "-RaceSet=$Set" }
 if ($From) { $a += "-RaceFrom=$From" }
+if ($NoBrakes) { $a += '-RaceNoBrakes' }
 if ($Rivals -ne 7) { $a += "-RaceRivals=$Rivals" }
 if ($Car -ne 1) { $a += "-RaceCar=$Car" }
 if ($Video -or $Shots) { $a += '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080' } else { $a += '-nullrhi' }

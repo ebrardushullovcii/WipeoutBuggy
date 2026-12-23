@@ -201,6 +201,12 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	if (B.Slip == FRaceBrain::ESlip::Lift) In.Throttle = 0.f;
 	if (B.Slip == FRaceBrain::ESlip::Wobble) In.Steer = FMath::Clamp(In.Steer + FMath::Sin(B.Clock * 13.f) * 0.9f, -1.f, 1.f);
 
+	// ---- Off the gas, or on the brake, before a crest that would throw it off the road
+	float Limit = 1e3f;
+	if (!bOnCut && !bToCut && ARaceDirector::bBrakes)
+		for (float D = 0.f; D < 56.f; D += 2.f) Limit = FMath::Min(Limit, FMath::Sqrt(FMath::Square(T.SafeAt(P.S + D) * (0.94f + 0.12f * Who.Brave)) + 2.f * 11.f * FMath::Max(D - 3.f, 0.f)));
+	if (Speed > Limit && S.GroundedWheels && B.Slip == FRaceBrain::ESlip::None) In.Throttle = FMath::Min(In.Throttle, Speed > Limit + 1.f ? -0.7f : 0.f);
+
 	// ---- Drifting through bends fills the boost, for them as for the player
 	B.DriftRest -= Dt;
 	if (S.GroundedWheels >= 3 && !bToCut && !bOnCut && ToLip > 30.f && Speed > 13.f && B.Slip == FRaceBrain::ESlip::None && !bCharge)
@@ -224,7 +230,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 
 	// ---- Boost on straights, to catch up, or to hit someone
 	const bool bStraight = FMath::Abs(T.BendAt(P.S + 10.f)) < 0.006f && FMath::Abs(T.BendAt(P.S + 28.f)) < 0.012f;
-	const bool bSafe = !bOnCut && !bToCut && FMath::Abs(Off) < 10.f && (ToLip > 26.f || Who.Brave > 0.6f);
+	const bool bSafe = !bOnCut && !bToCut && Speed < Limit - 2.f && FMath::Abs(Off) < 10.f && (ToLip > 26.f || Who.Brave > 0.6f);
 	if (!B.bBoosting && bSafe && ((S.Boost > (bCharge ? 0.15f : 0.45f) && (bStraight || bCharge)) || S.Boost > 0.95f)) B.bBoosting = true;
 	if (S.Boost < 0.03f || !bSafe) B.bBoosting = false;
 	In.bBoost = B.bBoosting && !In.bDrift;

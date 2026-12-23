@@ -15,7 +15,26 @@ void ARaceTrack::BeginPlay()
 		const float In = (Points[i] - Points[i - 3]).Rotation().Yaw, Out = (Points[i + 3] - Points[i]).Rotation().Yaw;
 		Bend[i] = FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(In, Out)) / (3.f * Step);
 	}
+	// Throw a car off every point at every speed, and see how far the road has bent away by the time it lands.
+	constexpr float Fastest = 40.f, Room = 4.5f;
+	Safe.Init(Fastest, Points.Num());
+	for (int32 i = 1; i + 40 < Points.Num(); ++i)
+	{
+		if (GapAt(First + i * Step, 21.f) >= 0) continue; // the big jumps are straight
+		const FVector2D From(Points[i]), Way = (FVector2D(Points[i + 1]) - FVector2D(Points[i - 1])).GetSafeNormal();
+		const float Slope = (Points[i].Z - Points[i - 1].Z) * 0.01f / Step;
+		for (float V = Fastest; V > 12.f; V -= 1.f)
+		{
+			int32 k = 1;
+			for (; k < 38; ++k) { const float X = k * Step; if (Points[i].Z * 0.01f + Slope * X - 4.905f * FMath::Square(X / V) < Points[i + k].Z * 0.01f + 0.1f) break; }
+			double Off = 1e9;
+			for (int32 j = FMath::Max(k - 6, 0); j <= k + 6; ++j) if (Points.IsValidIndex(i + j)) Off = FMath::Min(Off, FVector2D::Distance(From + Way * (k * Step * 100.0), FVector2D(Points[i + j])) * 0.01);
+			if (Off < Room + 1.f) { Safe[i] = V; break; } // the points are 2 m apart, which can look like up to a metre
+		}
+	}
 }
+
+float ARaceTrack::SafeAt(float S) const { return Safe.IsEmpty() ? 40.f : Safe[FMath::Clamp(FMath::RoundToInt((S - First) / Step), 0, Safe.Num() - 1)]; }
 
 FVector ARaceTrack::At(float S, float U, int32 Cut, FVector* Dir) const
 {

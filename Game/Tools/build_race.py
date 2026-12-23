@@ -10,7 +10,7 @@ exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'buil
 STAGES = os.environ.get('WB_RACE', 'track,rivals,items,screens,map').split(',')
 RACE = '/Game/Art/Race'
 LAYOUT = lambda: json.load(open(os.path.join(CACHE, 'race_track', 'layout.json'), encoding='utf8'))
-RECIPE = 4  # raise this when the import settings below change
+RECIPE = 5  # raise this when the import settings below change
 
 
 def props(o, **kw):
@@ -51,20 +51,33 @@ def make_track():
     todo = {n for n in new if old.get(n) != new[n] or n not in have}
     for gone in have - set(new): EAL.delete_asset(f'{dest}/{gone}')
     if todo: say('importing', len(todo), 'of', len(new), 'pieces')
-    for name, mesh in (import_meshes('race_track', dest, todo) if todo else {}).items():
-        role = info[name]['role']
-        if role == 'falls': mesh.set_material(0, EAL.load_asset(MATS + '/M_Falls'))
-        for i, s in enumerate([] if role == 'falls' else mesh.get_editor_property('static_materials')):
-            label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
-            mi = EAL.load_asset(f'{RACE}/Materials/MI_{clean(label)}') or EAL.load_asset(f'{RACE}/Materials/MI_{clean(info[name]["material"])}')
-            if not mi: raise RuntimeError(f'no material for {name}: {label}')
-            mesh.set_material(i, mi)
-        nanite(mesh, role not in ('falls', 'track_solid', 'plate'), role in SOLID)
-        body = mesh.get_editor_property('body_setup')
-        if role in SOLID: body.set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
-        else:
-            SM.remove_collisions(mesh)
-            if role == 'knock': SM.add_simple_collisions(mesh, ue.ScriptCollisionShapeType.NDOP18)
+    # A few at a time and saved in between, so the import stays small. The memo grows along, so a stopped import carries on.
+    size = lambda n: os.path.getsize(os.path.join(CACHE, 'race_track', n + '.glb'))
+    groups, room = [], 0
+    for n in sorted(todo, key=size, reverse=True):
+        if room < size(n) or len(groups[-1]) >= 16: groups.append(set()); room = 8e6
+        groups[-1].add(n); room -= size(n)
+    for group in groups:
+        got = import_meshes('race_track', dest, group)
+        for name, mesh in got.items():
+            role = info[name]['role']
+            if role == 'falls': mesh.set_material(0, EAL.load_asset(MATS + '/M_Falls'))
+            for i, s in enumerate([] if role == 'falls' else mesh.get_editor_property('static_materials')):
+                label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
+                mi = EAL.load_asset(f'{RACE}/Materials/MI_{clean(label)}') or EAL.load_asset(f'{RACE}/Materials/MI_{clean(info[name]["material"])}')
+                if not mi and name.startswith(('Kip', 'Riptide')): continue  # spectators keep the skin and hair they came with
+                if not mi: raise RuntimeError(f'no material for {name}: {label}')
+                mesh.set_material(i, mi)
+            nanite(mesh, role not in ('falls', 'track_solid', 'plate'), role in SOLID)
+            body = mesh.get_editor_property('body_setup')
+            if role in SOLID: body.set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+            else:
+                SM.remove_collisions(mesh)
+                if role == 'knock': SM.add_simple_collisions(mesh, ue.ScriptCollisionShapeType.NDOP18)
+        got = mesh = body = None
+        EAL.save_directory(RACE, only_if_is_dirty=True, recursive=True); EAL.save_directory('/Game/Art/Parts/race_track', only_if_is_dirty=True, recursive=True)
+        old.update({n: new[n] for n in group}); json.dump(old, open(memo, 'w'))
+        ue.SystemLibrary.collect_garbage()
     EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
     json.dump(new, open(memo, 'w'))
     say('track pieces', len(info))
@@ -146,13 +159,14 @@ def make_race_map():
         return a
 
     mesh_of = {n: EAL.load_asset(f'{RACE}/Track/{n}') for n in info}
-    batches, plants, spans = {}, {}, []
+    batches, plants, spans, corners = {}, {}, [], []
     for p in layout['places']:
         role, mesh, t = p['role'], mesh_of.get(p['mesh']), transform(p['matrix'])
         if role in ('ground', 'road', 'track_solid'):
             a = place(mesh, t, p['name'], 'NoCollision' if role == 'road' else 'BlockAll', shadow=role != 'track_solid')
             if role == 'track_solid': a.set_actor_hidden_in_game(True)
-            if role == 'ground': low, high = a.get_actor_bounds(False); low, high = low - high, low + high
+            if p['mesh'].startswith('Headlands'):
+                c, e = a.get_actor_bounds(False); corners += [c - e, c + e]
         elif role == 'falls': place_falls(next(f for f in layout['falls'] if f['mesh'] == p['mesh']), mesh, place)
         elif role == 'plant': plants.setdefault(p['mesh'], []).append(t)
         elif role == 'drop':
@@ -166,6 +180,7 @@ def make_race_map():
         cull = look['small_plant_distance'] * 100 if role in ('foliage', 'pebble') else 0
         held.add_batch(mesh_of[name], ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull, True)
     place_plants(plants, held, spawn)
+    low, high = (ue.Vector(*(f(getattr(v, k) for v in corners) for k in 'xyz')) for f in (min, max))
     more = ue.Vector(9000, 9000, 0)  # rocks stand in the sea beyond the ground too
     place_sea(layout['falls'], [], low - more, high + more, spawn)
     place_birds(SETTINGS['gulls'], spawn)

@@ -69,6 +69,8 @@ public:
 	float HalfAt(float S, int32 Cut = -1) const;
 	/** How sharply the road bends in 1/m. Positive turns right. */
 	float BendAt(float S) const;
+	/** The fastest a car can be here and still land on the road if a crest throws it into the air, in m/s. */
+	float SafeAt(float S) const;
 	/** Updates a spot for something that has moved a little since last time. */
 	void Follow(const FVector& Where, FTrackSpot& Spot) const;
 	/** Finds a spot from nothing. */
@@ -80,5 +82,5 @@ public:
 
 private:
 	float Around(const FVector& Where, float From, float To, float& OutU) const;
-	TArray<float> Bend;
+	TArray<float> Bend, Safe;
 };
