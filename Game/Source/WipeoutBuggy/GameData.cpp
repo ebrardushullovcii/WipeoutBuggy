@@ -239,7 +239,7 @@ FWaveInfo FGameData::EndlessWave(const TArray<FWaveInfo>& Usual, int32 Extra, FN
 	W.RoadsOpen = Last.RoadsOpen; W.StartingWeaponLevel = Last.StartingWeaponLevel; W.Chests = FMath::Max(W.Chests, Last.Chests);
 	W.HealthMultiplier = Last.HealthMultiplier * FMath::Pow(Rule("EndlessHealthGrowth"), Extra);
 	W.DamageMultiplier = Last.DamageMultiplier * FMath::Pow(Rule("EndlessDamageGrowth"), Extra);
-	W.Theme = Step.Text("What");
+	if (At != INDEX_NONE) W.Theme = Step.Text("What"); // otherwise it would announce somebody who isn't in it
 	bool bBossWave = false;
 	for (FWaveGroup& G : W.Groups) { if (Enemy(G.Enemy).bBoss) bBossWave = true; else G.Count = FMath::RoundToInt(G.Count * FMath::Pow(Rule("EndlessCountGrowth"), Extra)); }
 	if (const FDataRow* Place = Table("maps").Find(MapName); Place && bBossWave && Extra >= Rule("EndlessBothBossesFrom")) W.Groups.Add({ Place->Name("MidBoss"), 1, 1, 0, 20.f, 1.f });

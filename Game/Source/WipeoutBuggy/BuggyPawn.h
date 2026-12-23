@@ -107,6 +107,8 @@ public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
 	FOnBuggyLanded OnLanded;
 	int32 Recoveries = 0;
+	/** How often it went into deep water. The rescue is so quick that nobody else may see it. */
+	int32 Dips = 0;
 	/** Times the car freed itself with a small hop. */
 	int32 TotalHops = 0;
 	/** What the car last ran into and what last pushed the camera in, for the tests. */

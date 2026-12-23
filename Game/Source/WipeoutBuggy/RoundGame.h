@@ -120,6 +120,8 @@ public:
 	FName DriverName() const { return bSetup ? Setup.Driver : FName("NanaNitro"); }
 	/** Whose bonus counts. The same, except for Kevin, who tries somebody else's every round. */
 	FName ActingDriver() const { return Acting; }
+	/** Whose bonus counts: the driver's own, or for Kevin anybody's. */
+	static FName WhoActs(FName Driver);
 	/** For the F1 menu: somebody else takes the wheel, right now. */
 	void SwapDriver(FName Name);
 	static inline bool bDriverBonus = true;
@@ -165,7 +167,7 @@ public:
 	/** The first so many of the four towers can be built. */
 	int32 KindsInPlay = 4;
 	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
-	static inline FName Mode = "Playtest";
+	static inline FName Mode = "Normal";
 	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }
 
 	// ---- called by surfers and towers

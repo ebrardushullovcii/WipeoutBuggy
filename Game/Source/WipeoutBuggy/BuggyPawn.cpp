@@ -390,6 +390,7 @@ void ABuggyPawn::SetTuning(TFunctionRef<void(UBuggyTuning&)> Change)
 	// Whatever the player changed about the view counts for every stage of the car.
 	const UBuggyTuning& Now = UBuggyTuning::Get();
 	T->CamDistance = Now.CamDistance; T->CamHeight = Now.CamHeight; T->CamTurn = Now.CamTurn; T->CamFov = Now.CamFov; T->CamWiden = Now.CamWiden; T->CamShake = Now.CamShake;
+	T->CamWallSeen = Now.CamWallSeen; T->CamNearest = Now.CamNearest;
 	FScopeLock Lock(&Guard);
 	Own = T;
 }
@@ -559,7 +560,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	if (Map)
 	{
 		const bool bOut = At.X < Map->PlayMin.X || At.Y < Map->PlayMin.Y || At.X > Map->PlayMax.X || At.Y > Map->PlayMax.Y || At.Z < Map->PlayMin.Z;
-		if (bOut || State.WaterDepth > Map->MaxWaterDepth) { Recover(bOut ? TEXT("left the map") : TEXT("deep water")); return; }
+		if (bOut || State.WaterDepth > Map->MaxWaterDepth) { Dips += !bOut; Recover(bOut ? TEXT("left the map") : TEXT("deep water")); return; }
 	}
 
 	// Held in the garage or wrecked, it stands still on purpose.

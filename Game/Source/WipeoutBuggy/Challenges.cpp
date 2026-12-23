@@ -106,7 +106,8 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 
 	// The professor: into the sea, out again, and back in.
 	const FBuggyState& S = Car->GetState();
-	const bool bIn = S.WaterDepth > Deep;
+	const bool bIn = S.WaterDepth > Deep || Car->Dips != Dips;
+	Dips = Car->Dips;
 	Dry = bIn || S.GroundedWheels < 2 ? 0.f : Dry + Dt;
 	if (Dry > 1.5f) bWet = false;
 	if (bIn && !bWet)

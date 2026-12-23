@@ -36,6 +36,8 @@ struct FTuneLine
 	FTuneLine& OnEnter(TFunction<void()> Do) { Press = MoveTemp(Do); return *this; }
 	FTuneLine& Kept() { bKeep = true; return *this; }
 	FTuneLine& EveryCar() { bAnyCar = true; return *this; }
+	/** Nobody can change it, only reset it. */
+	FTuneLine& OnlyShown() { Change = nullptr; Slide = nullptr; Where = nullptr; return *this; }
 };
 
 /**

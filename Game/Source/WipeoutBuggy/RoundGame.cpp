@@ -35,6 +35,9 @@ void ARoundGame::BeginPlay()
 	if (FParse::Value(FCommandLine::Get(), TEXT("Difficulty="), Given)) Difficulty = FName(*Given);
 	RoundSeed = FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("Towers="), KindsInPlay);
+	// Players get all 15 waves. Test runs keep the short list, unless they ask for the long one.
+	FString Test;
+	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Test) || FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Test) || FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Test)) Mode = "Playtest";
 	FParse::Value(FCommandLine::Get(), TEXT("Waves="), Mode);
 	FParse::Value(FCommandLine::Get(), TEXT("Seed="), RoundSeed);
 	Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -115,8 +118,7 @@ void ARoundGame::Restart()
 	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
 	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
 	++Serial;
-	Acting = DriverName();
-	if (Acting == "Kevin") { TArray<FName> Others; for (const FDataRow& R : D.Table("drivers").Rows) if (const FName Who(*R.Cells[0]); Who != "Kevin") Others.Add(Who); if (Others.Num()) Acting = Others[FMath::RandHelper(Others.Num())]; }
+	Acting = WhoActs(DriverName());
 	// The menu says which car. Without it, so in tests, it stays the one that's there.
 	if (bSetup && Buggy) Buggy->DriveThis(Setup.Car);
 	TakeCar();
@@ -151,9 +153,18 @@ void ARoundGame::SeatDriver()
 	bShield = bSetup && bDriverBonus && Bonus.Name("Stat") == "IgnoreFirstHit";
 }
 
+FName ARoundGame::WhoActs(FName Driver)
+{
+	// Kevin tries out somebody else's bonus every round.
+	if (Driver != "Kevin") return Driver;
+	TArray<FName> Others;
+	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) if (const FName Who(*R.Cells[0]); Who != "Kevin") Others.Add(Who);
+	return Others.Num() ? Others[FMath::RandHelper(Others.Num())] : Driver;
+}
+
 void ARoundGame::SwapDriver(FName Name)
 {
-	Setup.Driver = Acting = Name;
+	Setup.Driver = Name; Acting = WhoActs(Name);
 	if (bSetup) TakeCar();
 	SeatDriver();
 }
@@ -520,7 +531,7 @@ void ARoundGame::HurtCar(float Damage, const FString& By)
 {
 	if (IsOver() || Damage <= 0.f) return;
 	Damage *= FMath::Max(1.f + Weapons->Power().DamageTaken, 0.2f);
-	if (bShield && Damage > 1.f)
+	if (bShield && Damage > 0.2f) // early surfers do less than 1
 	{
 		// A knight in pool floats doesn't feel the first one.
 		bShield = false;

@@ -49,7 +49,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New:** a tower or item that attracts enemies only distracts those within its reach. The decoy, Big Phony, needs a longer reach than today.
 - **New:** weapons and towers, ranges included, get rebalanced around all this.
 - **New: you have to prepare for the final boss.** That takes a few strong weapons against a single target. A build made only for crowds may lose to it. The game shows which boss is coming from the start of the round, so you have time to get ready.
-- **New: every enemy attacks the car when it's in range,** not only car hunters. Each one uses its own attack, with its own range and damage, just like against the tank or a tower. So some hurt a lot and some only a little. Touching them does no extra damage by itself.
+- **New: every enemy attacks the car when it's in range,** not only car hunters. Each one uses its own attack, with its own range and damage, just like against the tank or a tower. So some hurt a lot and some only a little. Touching them does no extra damage by itself. *Exception by an agent:* kite surfers in the air don't hit the car, because they hang high above it and the car can't reach them either. On the ground they do.
 - If you attack surfers, they can turn on you, so you can pull them away.
 - Rubber surfers shrug off small hits, leaders carry a chest, chains of surfers form a ring around the car, and some waves have one theme. Tough ones wear gear you can recognize from far away.
 

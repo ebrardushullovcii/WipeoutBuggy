@@ -135,8 +135,8 @@ namespace TunePages
 			.OnEnter([Me] { Play.Slow = Play.Slow < 1.f ? 1.f : 0.3f; if (UWorld* W = Me->World()) UGameplayStatics::SetGlobalTimeDilation(W, Play.Slow); });
 		P.Switch(TEXT("Endless boost"), "EndlessBoost", [] { return Play.bBoost; }, [](bool b) { Play.bBoost = b; });
 		P.Switch(TEXT("Jump meter"), "JumpMeter", [] { return Play.bMeter; }, [](bool b) { Play.bMeter = b; });
-		P.Number(TEXT("Record: length"), TEXT("m"), "RecordLength", 1, 0, 0, 1, [] { return Play.Longest; }, [](double V) { Play.Longest = V; }).Starts(0).Kept().Change = nullptr;
-		P.Number(TEXT("Record: time in the air"), TEXT("s"), "RecordAir", 1, 0, 0, 1, [] { return Play.Highest; }, [](double V) { Play.Highest = V; }).Starts(0).Kept().Change = nullptr;
+		P.Number(TEXT("Record: length"), TEXT("m"), "RecordLength", 1, 0, 0, 1, [] { return Play.Longest; }, [](double V) { Play.Longest = V; }).Starts(0).Kept().OnlyShown();
+		P.Number(TEXT("Record: time in the air"), TEXT("s"), "RecordAir", 1, 0, 0, 1, [] { return Play.Highest; }, [](double V) { Play.Highest = V; }).Starts(0).Kept().OnlyShown();
 
 		Panel.EveryFrame([Me](float)
 		{
