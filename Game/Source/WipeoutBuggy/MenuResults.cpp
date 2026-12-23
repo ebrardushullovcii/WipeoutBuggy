@@ -8,6 +8,7 @@
 #include "RoundScreens.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundSave.h"
 
 using namespace Sign;
 
@@ -44,6 +45,7 @@ void SMenuScreens::LeaveRound()
 {
 	if (Round->IsEndless() && !Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared());
 	else if (Round->Wave() > 0 && !Round->IsOver()) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
+	FRoundSave::Get().Forget(); // paid, so nobody goes on with it
 	bPaidOut = false;
 	Round->Mood = 2; // quietly, the menu is next
 	Round->Restart();
@@ -52,6 +54,7 @@ void SMenuScreens::LeaveRound()
 void SMenuScreens::SaveUnfinished()
 {
 	Me().Keep(); // challenges count, however the round ends
+	if (KeepForLater()) return;
 	// Nothing was cleared, so there is nothing to keep, and it isn't a round worth counting.
 	if (Round && Round->IsEndless()) { if (!Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()); return; }
 	if (Round && !CoversWorld() && !Round->IsOver() && !Round->bQuiet && UProfile::Read(*Round, Round->MapName()).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
@@ -84,8 +87,10 @@ void SMenuScreens::Pause(FPainter& P)
 		Q.OnYes = [this] { LeaveRound(); StartRound(); };
 		Ask(MoveTemp(Q));
 	});
-	Plank(P, "LeaveRound", 58, Y, 430, TEXT("Leave round"), [this, Lose, Stays]
+	const bool bWaits = CanWait();
+	Plank(P, "LeaveRound", 58, Y, 430, bWaits ? TEXT("Save and leave") : TEXT("Leave round"), [this, Lose, Stays, bWaits]
 	{
+		if (bWaits) { AskSaveAndLeave(); return; }
 		FAsk Q;
 		Q.Title = TEXT("Leave the tank alone?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Leave"); Q.No = TEXT("Keep playing");
 		Q.OnYes = [this] { LeaveRound(); Open(EMenu::Garage); };

@@ -8,6 +8,7 @@
 #include "GameSettings.h"
 #include "Misc/PackageName.h"
 #include "RoundGame.h"
+#include "RoundSave.h"
 
 namespace
 {
@@ -457,6 +458,7 @@ void UProfile::LockDrivers()
 void UProfile::StartFresh()
 {
 	File->SetAside(TEXT("before-fresh-start"));
+	FRoundSave::Get().Forget();
 	Raw = MakeShared<FJsonObject>();
 	ReadAll();
 	Save();

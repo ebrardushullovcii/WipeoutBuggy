@@ -9,6 +9,9 @@
 #include "RoadMap.h"
 #include "RoundGame.generated.h"
 
+/** The parts in RoundSave.cpp and MenuContinue.cpp are hooked in. */
+#define WB_ROUND_SAVE 1
+
 class AArsenal;
 class ABuggyPawn;
 class AFxField;
@@ -280,6 +283,9 @@ public:
 
 private:
 	friend class AEndless; // sells and moves towers
+	friend class FRoundSave;
+	/** The list of waves this round uses, however the switch in F1 stands now. */
+	FName PlayedMode = Mode;
 	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };
 	void Fight(float Dt);
 	void DriveIntoSurfers(float Dt);

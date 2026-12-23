@@ -36,7 +36,8 @@ Arrows, W A S D, the D-pad, the left stick and the mouse all move the duck. Ente
 - **The mouse** has its normal pointer in every menu, while building and while a chest is open. It's gone while you drive or use a gamepad.
 - **Settings:** a click on a line shows all its choices. Screen and resolution only change when you press "Use this", and the game asks once whether you can see the new picture. If you don't answer, the old one comes back after 10 seconds. Borderless always uses your screen's own resolution, so picking another one switches to full screen.
 - **Garage:** spend points on engine, suspension, tires and armor. It counts from the next round on.
-- **Points:** every cleared wave pays, also when you lose, leave the round or close the game. The first win on each difficulty pays extra.
+- **Leave and go on later:** after the first wave, "Save and leave" in the pause menu puts the round away, and closing the game does the same. "Continue" on the title starts at the wave that was next. In the middle of a fight, that wave starts again. There is room for one round, and it's gone once the round ends.
+- **Points:** every cleared wave pays, also when you lose. A saved round pays when it ends, or when you start another one. The first win on each difficulty pays extra.
 - **Soon** or **Coming soon** means it's planned, but not in the game yet.
 
 ## Your saved game
@@ -47,6 +48,7 @@ It's in `%LOCALAPPDATA%\WipeoutBuggy\Saved`, outside the game's folder, so a new
 |---|---|
 | `Profile.json` | Points, garage, unlocks, records and your last picks |
 | `Settings.json` | Settings and buttons |
+| `Round.json` | The round you left, for "Continue" |
 | `*.copy.json` | The same save once more. Used if the first one breaks |
 | `*.previous.json`, `*.older-1.json` to `*.older-3.json` | The save before, and copies from three earlier days |
 | `*.before-f1-*` | Your save as it was before the F1 menu first changed points, stars, drivers or cars, one for each time you played |
@@ -140,6 +142,7 @@ Blue lines differ from the default.
 | Surfing | Whether cars surf on water, never, only when the lake floods back or everywhere, from which speed on, and the boards under the wheels |
 | Dam finale | Only on the giant dam, and only once it is [hooked in](finale-code.md): let the lake fall, start the last wave, put the king on his road, flood the lake, bring back an old boss, both endings from any moment, the bursting dam, the Plughole, a postcard of right now, and the numbers behind them |
 | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
+| Saved round | What's saved and how long that took, saving now, something worth saving, saving and loading and what differs, leaving, going on, throwing it away, and whether rounds are saved at all |
 | Endless | Start endless right now, the swap screen, all 15 reactions on the surfers near the car, how strong they are, how long wet or cold lasts, the big names, both paths of a tower to tier 6, what comes back when you sell one |
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
 | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |

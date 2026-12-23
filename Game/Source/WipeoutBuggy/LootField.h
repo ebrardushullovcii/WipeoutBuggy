@@ -74,6 +74,7 @@ public:
 	static inline float StaySeconds = 0.f, ChestScale = 1.f, GoldLuck = 1.2f;
 
 private:
+	friend class FRoundSave;
 	struct FPlan { double At; int32 Place; };
 	void Touch(int32 Chest);
 	double Now() const;

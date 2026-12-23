@@ -223,6 +223,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		if (!T || !T->Info || !T->Site) continue;
 		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 		Put(One, TEXT("kind"), T->Info->Name); One->SetNumberField(TEXT("square"), T->Site->Id); PutPlace(One, T->Site->Where);
+		if (T->Site->bAdded) { One->SetBoolField(TEXT("anywhere"), true); Put(One, TEXT("yaw"), T->Site->Yaw); Put(One, TEXT("base"), T->Site->Base); } // not on one of the map's squares
 		One->SetNumberField(TEXT("a"), T->Tier[0]); One->SetNumberField(TEXT("b"), T->Tier[1]);
 		Put(One, TEXT("bar"), T->Bar); One->SetBoolField(TEXT("free"), T->bFree);
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
@@ -301,7 +302,8 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	const int32 Wave = Whole(O, TEXT("wave"), 100000);
 	{
 		const FGameData& Now = FGameData::Get();
-		const int32 Last = Now.Waves(Mode, R.MapName()).Num();
+		TGuardValue<FName> Then(ARoundGame::Mode, Mode); // a map can have a list of its own
+		const int32 Last = Now.Waves(ARoundGame::WaveList(R.MapName()), R.MapName()).Num();
 		if (Word(TEXT("map")) != R.MapName() || !Now.Difficulties.Contains(Word(TEXT("difficulty"))) || !Now.Table("cars").Find(Word(TEXT("car"))) || !Now.Table("drivers").Find(Word(TEXT("driver"))) || !Last || (!bEndless && (Wave < 1 || Wave >= Last))) return false;
 	}
 
@@ -357,6 +359,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		// By place first, because squares can be numbered anew.
 		int32 Site = R.Roads.Sites.IndexOfByPredicate([&At](const FTowerSite& T) { return FVector::Dist2D(T.Where, At) < 300.0; });
 		if (Site == INDEX_NONE) Site = R.Roads.Sites.IndexOfByPredicate([Id, &At](const FTowerSite& T) { return T.Id == Id && FVector::Dist2D(T.Where, At) < 3000.0; });
+		if (Yes(One, TEXT("anywhere"))) Site = I->bReady ? R.Roads.AddSite(At, (float)Num(One, TEXT("yaw"), -360.0, 360.0), (float)Num(One, TEXT("base"), 0.0, 5000.0)) : INDEX_NONE; // exactly where it stood
 		if (Site == INDEX_NONE || R.TowerAt(Site) || !I->bReady) { Back += CostOf(*I, Want[0], Want[1]); continue; }
 		const FTowerSite& Square = R.Roads.Sites[Site];
 		ATowerActor* T = R.GetWorld()->SpawnActor<ATowerActor>(Square.Where, FRotator(0, Square.Yaw, 0));

@@ -11,6 +11,7 @@
 #include "Misc/App.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundSave.h"
 #include "Sound/SoundWave.h"
 
 using namespace Sign;
@@ -82,6 +83,7 @@ void SMenuScreens::Watch(float RealDt)
 		else if (!IsOpen() && Now - OverAt > 1.6 && !ADamFinale::HoldsResults(World)) Open(EMenu::Result);
 	}
 	else bPaidOut = false;
+	WatchSave(RealDt);
 
 	const uint8 Mood = CoversWorld() ? 2 : IsOpen() && Page != EMenu::Result ? 1 : 0;
 	if (Mood || Round->Mood == 1) Round->Mood = Mood;
@@ -122,7 +124,7 @@ void SMenuScreens::Open(EMenu To)
 	else if (To == EMenu::Ride) { bCarInfo = false; Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
-	else if (To == EMenu::Title) { Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus("Play"); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
+	else if (To == EMenu::Title) { Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(FRoundSave::Get().Has(Me()) ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
 	else if (To == EMenu::Pause) Spots.Focus("Resume");
 	else if (To == EMenu::Result) Spots.Focus("First");
 	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
@@ -406,7 +408,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	else if (bCredits) My->Credits(P);
 	else if (!ListOf.IsNone()) My->Choices(P);
 	Spots.End();
-	if (Me().bUnsaved || FGameSettings::Get().bUnsaved)
+	if (Me().bUnsaved || FGameSettings::Get().bUnsaved || FRoundSave::Get().bUnsaved)
 	{
 		const FString S = TEXT("The game can't save right now. Is the disk full? It keeps trying.");
 		const float SW = Measure(S, Font(EFont::Bold, 28)).X;
@@ -496,7 +498,9 @@ void SMenuScreens::Title(FPainter& P)
 		const bool bFirst = IsNew();
 		float Y = (bFirst ? 462.f : 452.f) + (1.f - Rise) * 60.f;
 		const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Me().Loadout().Difficulty);
-		Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst || !D ? FString() : TEXT("Next: Sunbreak Cay, ") + D->DisplayName);
+		const bool bWaits = FRoundSave::Get().Has(Me());
+		if (bWaits) Y = ContinuePlanks(Q, Y);
+		else Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst || !D ? FString() : TEXT("Next: Sunbreak Cay, ") + D->DisplayName);
 		if (!bFirst)
 		{
 			const float At = Y;
@@ -506,8 +510,10 @@ void SMenuScreens::Title(FPainter& P)
 			Bolt(Q, { 418 - NW - 46, At + 22 }, 36);
 		}
 		Y = Plank(Q, "Settings", 58, Y, 386, TEXT("Settings"), [this] { OpenSettings(); });
-		Y = Plank(Q, "Credits", 58, Y, 386, TEXT("Credits"), [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); });
-		Y = Plank(Q, "Quit", 58, Y, 386, TEXT("Quit"), [this] { Press(EKeys::Escape); });
+		// With one plank more, the last two share a row.
+		const float Low = Y;
+		Y = Plank(Q, "Credits", 58, Y, bWaits ? 214 : 386, TEXT("Credits"), [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); });
+		Y = Plank(Q, "Quit", bWaits ? 292 : 58, bWaits ? Low : Y, bWaits ? 152 : 386, TEXT("Quit"), [this] { Press(EKeys::Escape); });
 		P.Layer = Q.Layer;
 	}
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });

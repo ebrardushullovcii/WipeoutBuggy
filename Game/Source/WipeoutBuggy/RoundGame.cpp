@@ -17,6 +17,7 @@
 #include "LootField.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "RoundSave.h"
 #include "SoundBoard.h"
 #include "TankActor.h"
 #include "TowerActor.h"
@@ -128,6 +129,7 @@ void ARoundGame::Restart()
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
+	PlayedMode = Mode;
 	Waves = D.Waves(WaveList(MapName()), MapName());
 	UsualWaves = Waves.Num(); bEndless = false;
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
@@ -231,6 +233,7 @@ int32 ARoundGame::TankLook() const
 void ARoundGame::StartWave()
 {
 	if (!CanStartWave()) return;
+	FRoundSave::Get().BeforeWave(*this);
 	const FWaveInfo& W = Waves[WaveNow++];
 	Phase = ERoundPhase::Fighting;
 	TankWas = News.TankBy; DoneWas = News.DoneBy;

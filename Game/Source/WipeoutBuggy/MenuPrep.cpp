@@ -132,7 +132,7 @@ void SMenuScreens::Next()
 	}
 	else if (Page == EMenu::Hard) { Sound(TEXT("ui_click"), 3); Open(EMenu::Ride); }
 	else if (Page == EMenu::Ride) { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); }
-	else if (Page == EMenu::Towers) { if (Pick.Towers.Num() == 4) StartRound(); else Shake("Go"); return; }
+	else if (Page == EMenu::Towers) { if (Pick.Towers.Num() == 4) NewRound(); else Shake("Go"); return; }
 	else { Sound(TEXT("ui_click"), 3); Open(EMenu::Map); }
 	Keep();
 }
@@ -175,6 +175,7 @@ void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 
 void SMenuScreens::StartRound()
 {
+	DropSaved();
 	Me().Choose(Pick);
 	if (Pick.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Pick.Map))
 	{

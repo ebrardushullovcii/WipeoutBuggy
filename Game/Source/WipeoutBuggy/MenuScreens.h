@@ -69,6 +69,10 @@ public:
 	void Arrive();
 	/** A map by the name on its card. */
 	static FString MapTitle(FName Map);
+	/** The saved round, see MenuContinue.cpp. */
+	void Continue();
+	void SaveAndLeave();
+	bool CanWait() const;
 
 private:
 	friend class AMenuTest;
@@ -170,6 +174,15 @@ private:
 	void Pause(Sign::FPainter& P);
 	void Resume();
 	void LeaveRound();
+
+	// ---- a round that waits
+	float ContinuePlanks(Sign::FPainter& P, float Y);
+	void NewRound();
+	void DropSaved();
+	void AskSaveAndLeave();
+	bool KeepForLater();
+	void WatchSave(float RealDt);
+
 	void Result(Sign::FPainter& P);
 	void Found(Sign::FPainter& P, FVector2f At, bool bBelow);
 	void ResultWon(Sign::FPainter& P);

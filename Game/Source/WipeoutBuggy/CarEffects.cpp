@@ -35,7 +35,7 @@ namespace
 	constexpr int32 Hooks = 6;
 
 	// ---- sounds. None of these was made for the effects. The right ones are listed in docs/more-effects.md and only have to be put in here.
-	const FName SquelchSound = "slick_slip", ScratchSound = "juggle_paper", ScoreSound = "flop_judges", BiteSound = "bomber_snack", PrickSound = "crab_pinch";
+	const FName SquelchSound = "socks_squelch", ScratchSound = "grudge_scratch", ScoreSound = "show_score", BiteSound = "snack_bite", PrickSound = "hug_prick";
 
 	/**
 	 * Where a note and the spines go on everybody who isn't the usual surfer. Those have bones of their own, so theirs hang at a fixed place on the back.
@@ -85,7 +85,7 @@ void FCarEffects::HitByCar(FSurfer& S)
 		if (T >= M.SocksUntil && T >= NextSquelch)
 		{
 			NextSquelch = T + 0.15;
-			Say(SquelchSound, S.Pos, 0.4f, Dice().FRandRange(1.2f, 1.5f));
+			Say(SquelchSound, S.Pos);
 			Fx().Burst(S.Pos + Skyward(20), 4, 0.35f, Sea, Froth, 0.3f);
 		}
 		M.SocksUntil = T + SockSeconds.Value;
@@ -96,7 +96,7 @@ void FCarEffects::HitByCar(FSurfer& S)
 		if (GrudgeOf(M) >= P.GrudgeMost) return;
 		++M.Steps;
 		WroteAt = T;
-		if (T >= NextScratch) { NextScratch = T + 0.3; Say(ScratchSound, CarAt(), 0.3f, Dice().FRandRange(1.3f, 1.6f)); }
+		if (T >= NextScratch) { NextScratch = T + 0.3; Say(ScratchSound, CarAt()); }
 	}
 }
 
@@ -134,7 +134,7 @@ void FCarEffects::Prick(FSurfer& S, float Share)
 	Marks.FindOrAdd(S.Id).PrickedAt = T;
 	HuggedAt = T;
 	Fx().Burst(S.Pos + Skyward(90), 5, 0.5f, FLinearColor(0.25f, 0.7f, 0.2f), FLinearColor(0.95f, 0.95f, 0.75f), 0.2f);
-	Say(PrickSound, S.Pos, 0.8f, 1.35f);
+	Say(PrickSound, S.Pos);
 	Say("surfer_voice_hurt", S.Pos, 0.7f, Dice().FRandRange(1.1f, 1.3f));
 	// The usual stun, with the usual rest after it. Meanwhile they hop.
 	if (Crowd().CanStop(S))
@@ -157,7 +157,7 @@ void FCarEffects::TrickDone(int32 Flips)
 	ShowAt = T;
 	bSeven = Flips >= 2;
 	Reload(P.TrickReload);
-	Say(ScoreSound, CarAt(), 0.8f);
+	Say(ScoreSound, CarAt());
 }
 
 void FCarEffects::Reload(int32 Count)
@@ -217,7 +217,7 @@ void FCarEffects::MoveHotDogs(float Dt)
 		Round().HealCar(Round().CarMax() * Heal);
 		AteAt = Now();
 		Fx().Burst(C + Skyward(120), 8, 0.6f, FLinearColor(0.9f, 0.3f, 0.12f), Sun, 0.3f);
-		Say(BiteSound, C, 1.f, Dice().FRandRange(0.95f, 1.1f));
+		Say(BiteSound, C);
 	}
 }
 
