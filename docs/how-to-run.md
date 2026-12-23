@@ -23,6 +23,7 @@
 | Pause, settings, start over, leave | Esc | Menu |
 | Show or hide controls | H | |
 | Menu for trying things out | F1 | |
+| Something is wrong, annoying or great: keeps a picture and the moment | F3 | |
 | Next setup | F2 | |
 
 The arrow keys work too. Landing flips and holding drifts fill the boost bar. A drift also slows you down, so you can brake into a bend with it. Keep Space held and steer the other way to swing from one drift into the next.
@@ -122,6 +123,8 @@ Blue lines differ from the default.
 
 | Page | What's on it |
 |---|---|
+| Problems | Write something down (F3), whether it asks for words, go back to any kept moment, open the folder. See [play-log.md](play-log.md) |
+| Your rounds | Whether your rounds are written down on this PC, from how many milliseconds on a picture counts as slow, open the folder |
 | Maps | Go to any map right away. A map whose level isn't built yet says so |
 | Desert | Only on Redwater: ripples in the sand, cracks in the hard ground, the layers in the rock, sunlight and haze |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
