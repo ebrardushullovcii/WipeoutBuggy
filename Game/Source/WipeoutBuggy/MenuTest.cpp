@@ -86,7 +86,7 @@ void AMenuTest::Fill()
 			{ TEXT("won"), .4f, [this] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, nullptr, false },
 			{ TEXT("who_is_it"), 2.f, [] {}, [this] { return Me().Owns("Driver", "TinaTorque") && Menu->Current() == EMenu::Meet && Me().NewDrivers().Num() == 9; } },
 			{ TEXT("meet"), 2.4f, [] {}, Is(EMenu::Meet) },
-			{ TEXT("later"), .5f, Keys({ Esc }), [this] { return Menu->Current() == EMenu::Meet && Me().NewDrivers().Num() == 8; }, false },
+			{ TEXT("later"), .5f, Keys({ EKeys::Escape }), [this] { return Menu->Current() == EMenu::Meet && Me().NewDrivers().Num() == 8; }, false },
 			{ TEXT("meet_2"), 2.6f, [] {}, Is(EMenu::Meet) },
 			{ TEXT("take"), .5f, Keys({ EKeys::Enter }), [this] { return Menu->Pick.Driver != "NanaNitro" && Me().NewDrivers().Num() == 7; }, false },
 			{ TEXT("rest"), 1.6f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); }, nullptr, false },
