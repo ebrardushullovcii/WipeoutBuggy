@@ -36,7 +36,7 @@ namespace NewCarLooks
 	/** A turn from a .blend, where it is w, x, y, z. The body's axes are the art's with ahead and behind changed over. */
 	static FQuat ToBody(const TArray<TSharedPtr<FJsonValue>>& Q) { return FQuat(-Q[1]->AsNumber(), Q[2]->AsNumber(), -Q[3]->AsNumber(), Q[0]->AsNumber()); }
 
-	// ---- all places are those of the finished models, besides the dragster's, which is measured from the sizes in docs/new-cars.md
+	// ---- all places are those of the finished models
 	static const FPlain& Plain(FName Car)
 	{
 		static const TMap<FName, FPlain> All = {
@@ -243,10 +243,10 @@ void FNewCarLooks::Set(FName Name, const FQuat& Turn, const FVector& Off, const 
 	P->Is->SetRelativeTransform(FTransform(Back * Turn * P->Rest, Hangs(*P) + Back.RotateVector(Off), Scale));
 }
 
-void FNewCarLooks::SetWhole(FName Name, const FQuat& Turn)
+void FNewCarLooks::SetWhole(FName Name, const FQuat& Turn, const FVector& Off)
 {
 	const FPart* P = Find(Name);
-	if (P && P->Is.IsValid()) P->Is->SetRelativeTransform(FTransform(Turn, Hangs(*P)));
+	if (P && P->Is.IsValid()) P->Is->SetRelativeTransform(FTransform(Turn, Hangs(*P) + Off));
 }
 
 void FNewCarLooks::Move(ABuggyPawn& Pawn, float Dt, const float (&Up)[4], const float (&Turned)[4])
@@ -411,23 +411,51 @@ void FNewCarLooks::MoveSwan(ABuggyPawn& Pawn, float Dt)
 void FNewCarLooks::MoveDragster(ABuggyPawn& Pawn, float Dt)
 {
 	using namespace NewCarLooks;
+	// All limits are from pose() in art/dragster/source/place.py. Inside them nothing touches.
 	const FNewCarMoves& M = FNewCarMoves::Get();
 	const FBuggyState& B = Pawn.GetState();
-	Umbrella = FMath::FInterpTo(Umbrella, FMath::Max(M.Umbrella, FNewCarTry::Umbrella), Dt, 22.f);
-	Nose = FMath::FInterpTo(Nose, FMath::Max(B.bBoosting && B.GroundedWheels > 0 ? 1.f : 0.f, FNewCarTry::Nose), Dt, 6.f);
-	const float Gas = FMath::Abs(Pawn.GetInput().Throttle), Shake = (.5f + Gas + (B.bBoosting ? 1.f : 0.f)) * FNewCarTry::Wild;
-	Set("Engine", Turn(Ahead, .8f * Shake * FMath::Sin(Clock * 71.f)) * Turn(Aside, .6f * Shake * FMath::Sin(Clock * 53.f)), FVector(.5f * FMath::Sin(Clock * 67.f), 0, .7f * FMath::Sin(Clock * 83.f)) * Shake);
-	Set("Blower", FQuat::Identity, FVector(0, 0, 2.f * Shake * FMath::Max(0.f, FMath::Sin(Clock * 31.f))));
-	Set("SunHat", Turn(Aside, 4.f * Shake * FMath::Sin(Clock * 23.f) - 8.f * Sway.X), FVector(0, 0, 2.5f * Shake * FMath::Abs(FMath::Sin(Clock * 19.f))));
-	// Closed it is thin and long. When the wind turns it inside out, it points the other way.
-	const float Open = Soft(Umbrella), Wide = FMath::Lerp(.14f, 1.f, Open);
-	Set("Umbrella", Turn(Aside, 3.f * FMath::Sin(Clock * 40.f) * Open), FVector::ZeroVector, FVector(Wide, M.bInsideOut ? -1.f : 1.f, Wide));
-	// The nose turns about the back axle and takes the front wheels along.
-	const float Lift = Nose * FNewCarTry::NoseUp;
-	Set("Nose", Turn(Aside, Lift));
-	const FVector Hub(0, Pawn.Model().Wheels[2].X, Pawn.Model().Wheels[2].Z);
-	for (int32 i = 0; i < 2; ++i)
-		if (Wheel[i].IsValid()) { const FVector At = Wheel[i]->GetRelativeLocation(); Wheel[i]->SetRelativeLocation(Hub + Turn(Aside, Lift).RotateVector(At - Hub)); }
+	const float Wild = FNewCarTry::Wild, Gas = FMath::Abs(Pawn.GetInput().Throttle), Speed = FMath::Min(FMath::Abs(B.ForwardSpeed) / 2000.f, 1.f);
+	const bool bRoars = B.bBoosting || M.bInsideOut;
+
+	// ---- the umbrella pops open in a tenth of a second, and only an open one turns inside out. Closing takes longer, the other way around
+	const float WantBlown = FMath::Max(M.bInsideOut ? 1.f : 0.f, FNewCarTry::Blown), WantOpen = Blown > 0.f ? 1.f : FMath::Max3(M.Umbrella, FNewCarTry::Umbrella, WantBlown);
+	Umbrella = FMath::FInterpConstantTo(Umbrella, WantOpen, Dt, Umbrella < WantOpen ? 10.f : 3.75f);
+	Blown = FMath::FInterpConstantTo(Blown, Umbrella > .99f ? WantBlown : 0.f, Dt, 7.5f);
+	if (bPlain) { const float Wide = FMath::Lerp(.14f, 1.f, Soft(Umbrella)); Set("Umbrella", FQuat::Identity, FVector::ZeroVector, FVector(Wide, Blown > .5f ? -1.f : 1.f, Wide)); }
+	else
+	{
+		// Its shape keys come as meshes of their own, and one of them shows. At this speed nobody sees the steps.
+		static const FName Shapes[7] = { "Umbrella", "Umbrella_1", "Umbrella_2", "Umbrella_3", "Umbrella_Open", "Umbrella_Blown", "Umbrella_InsideOut" };
+		int32 Shows = Blown > .75f ? 6 : Blown > .25f ? 5 : FMath::RoundToInt(Umbrella * 4.f);
+		const auto Real = [this](int32 i) { const FPart* P = Find(Shapes[i]); return P && P->bReal && P->Is.IsValid() ? P->Is.Get() : nullptr; };
+		if (!Real(Shows)) Shows = 0;
+		for (int32 i = 0; i < 7; ++i) if (USceneComponent* Is = Real(i)) Is->SetVisibility(i == Shows);
+	}
+
+	// ---- the engine never stands still. Both numbers in front of Beats are whole after 200 PI, so nothing jumps there
+	Beats = FMath::Fmod(Beats + Dt * (34.f + 30.f * FMath::Max(Gas, Speed) + (bRoars ? 12.f : 0.f)), 200.f * PI);
+	const float Shake = FMath::Min((.3f + .4f * Gas + .3f * Speed + (bRoars ? .8f : 0.f)) * Wild, 1.5f);
+	Set("Engine", Turn(Aside, .7f * Shake * FMath::Sin(Beats)) * Turn(Ahead, Shake * FMath::Sin(Beats * 1.31f)) * Turn(Upward, .5f * Shake * FMath::Sin(Beats * .83f)));
+	// Its mouth chatters, and on boost it laughs.
+	Mouth = FMath::FInterpConstantTo(Mouth, bRoars ? 1.f : FNewCarTry::Mouth, Dt, 9.f);
+	const float Chatters = 6.f + 5.f * Gas + 5.f * FMath::Sin(Beats * .57f) * FMath::Min(Wild, 1.f), Laughs = 28.f - 5.f * FMath::Abs(FMath::Sin(Beats * .5f)) * FMath::Min(Wild, 1.f);
+	SetWhole("Blower", Turn(Aside, FMath::Clamp(FMath::Lerp(Chatters, FNewCarTry::Mouth > 0.f && !bRoars ? 28.f : Laughs, Mouth), 0.f, 28.f)));
+
+	// ---- the hat hops when the car is pushed up, and falls back on. The higher it is, the farther it may tip without cutting into the engine
+	const float Rising = float(B.Velocity.Z), Push = Rising - WasRising;
+	WasRising = Rising;
+	if (Push > 60.f) HatSpeed = FMath::Max(HatSpeed, FMath::Min(Push * .3f, 150.f) * Wild);
+	HatSpeed -= 981.f * Dt;
+	Hat = FMath::Clamp(Hat + HatSpeed * Dt, 0.f, 12.f);
+	if (Hat <= 0.f || Hat >= 12.f) HatSpeed = 0.f;
+	const float Hop = FMath::Max3(Hat, FNewCarTry::Hat * 12.f, bRoars ? 2.f * FMath::Abs(FMath::Sin(Beats * .5f)) * FMath::Min(Wild, 1.f) : 0.f);
+	SetWhole("SunHat", Turn(Aside, FMath::Clamp(-9.f * Sway.X * Wild, -.6f * Hop, .6f * Hop)), FVector(0, 0, Hop));
+
+	// ---- the nose comes up on boost, and all of the car with it, besides the back wheels. On its board both ends stay down
+	Nose = FMath::FInterpTo(Nose, FMath::Max(B.bBoosting && B.GroundedWheels > 0 && B.Ground != EBuggyGround::Water ? 1.f : 0.f, FNewCarTry::Nose), Dt, 6.f);
+#if WB_NEW_CARS > 2
+	Pawn.LiftNose(FMath::Min(Nose * FNewCarTry::NoseUp, 8.f));
+#endif
 }
 
 void FNewCarLooks::MoveLimo(ABuggyPawn& Pawn, float Dt)

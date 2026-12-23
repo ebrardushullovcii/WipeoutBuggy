@@ -1,6 +1,5 @@
 // Shape and feel of the five newest cars. Their other numbers are in data/cars.csv, their tricks in NewCarTricks.cpp and their moving parts in NewCarLooks.cpp.
-// The four finished ones have the places of their models, from the README of each in art. The dragster uses the sizes from docs/new-cars.md, so look at it
-// again once its model is done: wheels, Seat, Exhaust, Hull and Box.
+// All places are those of the finished models, from the README of each in art.
 #include "CarsNew.h"
 
 #if defined(WB_NEW_CARS) // from CarModels.h, once docs/new-car-code/hooks.patch is in
@@ -23,6 +22,24 @@ namespace
 	void Axles(FCarModel& C)
 	{
 		for (int32 A = 0; A < 2; ++A) C.Parts.Add({ A ? TEXT("Axle_R") : TEXT("Axle_F"), ECarPart::Axle, FVector(0, C.Wheels[A * 2].X * -.01, C.Wheels[A * 2].Z * .01), FVector::ZeroVector, A });
+	}
+	/** Where a spring and a link hang on the body and on the axle, on the driver's left. In the art's axes, in metres. */
+	struct FHung { FVector Top, Low, LinkTop, LinkLow; };
+	/** Springs, shocks and links on all four corners, by the names every car's art gives them. L is at -X. */
+	void HangSprings(FCarModel& C, const FHung& Front, const FHung& Rear)
+	{
+		static const TCHAR* Names[4][4] = { { TEXT("Spring_FL"), TEXT("ShockTop_FL"), TEXT("ShockRod_FL"), TEXT("Link_FL") }, { TEXT("Spring_FR"), TEXT("ShockTop_FR"), TEXT("ShockRod_FR"), TEXT("Link_FR") },
+			{ TEXT("Spring_RL"), TEXT("ShockTop_RL"), TEXT("ShockRod_RL"), TEXT("Link_RL") }, { TEXT("Spring_RR"), TEXT("ShockTop_RR"), TEXT("ShockRod_RR"), TEXT("Link_RR") } };
+		for (int32 i = 0; i < 4; ++i)
+		{
+			const int32 A = i / 2;
+			const FHung& At = A ? Rear : Front;
+			const FVector Side(i % 2 ? 1 : -1, 1, 1);
+			C.Parts.Add({ Names[i][0], ECarPart::Stretch, At.Top * Side, At.Low * Side, A });
+			C.Parts.Add({ Names[i][1], ECarPart::Aim, At.Top * Side, At.Low * Side, A });
+			C.Parts.Add({ Names[i][2], ECarPart::AimLow, At.Top * Side, At.Low * Side, A });
+			C.Parts.Add({ Names[i][3], ECarPart::Stretch, At.LinkTop * Side, At.LinkLow * Side, A });
+		}
 	}
 }
 
@@ -119,16 +136,26 @@ FCarModel MakeDragster()
 	C.Hull = FVector(225, 62, 26); C.Inertia = FVector(1.6f, 1.2f, 1.15f);
 	C.Roof = FVector(-60, 0, 58); C.RoofSize = FVector2f(46, 66);
 	Wheels(C, 0.80f, -2.55f, 0.38f, 1.00f, 1.55f, 0.85f);
-	C.Seat = FVector(-30, 0, 0);
-	C.Exhaust = FVector(-165, 70, 62); C.FlameWay = FVector(-0.5, 0, 0.87); // out of the pipes that point up
+	Axles(C);
+	HangSprings(C, { FVector(.165, -2.50, .665), FVector(.52, -2.55, .41), FVector(.235, -1.74, .43), FVector(.50, -2.47, .35) }, { FVector(.385, 1.775, 1.235), FVector(.45, 1.62, .835), FVector(.37, .82, .43), FVector(.46, 1.50, .73) });
+	C.Parts.Add({ TEXT("Shaft_R"), ECarPart::Stretch, FVector(0, 1.31, .66), FVector(0, 1.44, .80), 1 });
+	C.Seat = FVector(55, -29.5, -24); // the buggy's seat is off to one side, and here it's in the middle
+#if WB_NEW_CARS > 2
+	C.Exhaust = FVector(-38.5, 64, 102); C.FlameWay = FVector(-0.15, 0.19, 0.97); // the first of four pipes on each side, all pointing up and out
+	C.Pipes = 4; C.NextPipe = FVector(-27, 0, 12);
+#else
+	C.Exhaust = FVector(-79, 64, 120); C.FlameWay = FVector(-0.15, 0, 0.97); // the middle of the pipes
+#endif
 	C.FlameSize = 1.5f; C.DustSize = 1.3f; C.EnginePitch = 0.8f;
-	C.Box = FVector2f(300, 135); C.WaveSize = 1.2f;
+	C.Box = FVector2f(320, 133); C.WaveSize = 1.2f;
+	C.PartSize = 0.62f;
 	C.Feel = [](UBuggyTuning& T)
 	{
 		// All of it is engine. It goes straight, and corners are something that happens to it.
 		T.SteerAngleSlow = 27.f; T.SteerAngleFast = FMath::Min(T.SteerAngleFast, 11.f);
 		T.SteerResponse *= 0.8f; T.TurnIn *= 0.75f;
-		T.TravelUp = 0.16f; T.TravelDown = 0.16f; T.SpringHz = 1.9f;
+		// There is little room above the wheels: at 12 cm the back axle would touch the engine. The game lets them come up 4 cm more than this.
+		T.TravelUp = 0.07f; T.TravelDown = 0.12f; T.SpringHz = 2.3f;
 		T.FlipRate *= 0.9f; T.FlipBuild *= 0.85f;
 		T.CamDistance *= 1.15f; T.CamHeight *= 1.05f; T.CamShake *= 1.25f;
 	};
@@ -145,23 +172,11 @@ FCarModel MakeStretchLimo()
 	C.Roof = FVector(0, 0, 58); C.RoofSize = FVector2f(44, 72);
 	Wheels(C, 0.95f, -2.15f, 0.48f, 0.95f, 2.15f, 0.48f);
 	Axles(C);
-	for (int32 A = 0; A < 2; ++A)
-	{
-		const double Y = A ? 1.0 : -1.0; // the front is at -Y in the art
-		C.Parts.Add({ A ? TEXT("Shaft_R") : TEXT("Shaft_F"), ECarPart::Stretch, FVector(0, Y * 1.25, 0.47), FVector(0, Y * 1.81, 0.49), A });
-		for (int32 S = 0; S < 2; ++S)
-		{
-			const double X = S ? 1.0 : -1.0; // L is at -X
-			static const TCHAR* Names[4][4] = { { TEXT("Spring_FL"), TEXT("ShockTop_FL"), TEXT("ShockRod_FL"), TEXT("Link_FL") }, { TEXT("Spring_FR"), TEXT("ShockTop_FR"), TEXT("ShockRod_FR"), TEXT("Link_FR") },
-				{ TEXT("Spring_RL"), TEXT("ShockTop_RL"), TEXT("ShockRod_RL"), TEXT("Link_RL") }, { TEXT("Spring_RR"), TEXT("ShockTop_RR"), TEXT("ShockRod_RR"), TEXT("Link_RR") } };
-			const TCHAR* const* N = Names[A * 2 + S];
-			const FVector Top(X * 0.42, Y * 2.03, 0.93), Low(X * 0.40, Y * 2.03, 0.50);
-			C.Parts.Add({ N[0], ECarPart::Stretch, Top, Low, A });
-			C.Parts.Add({ N[1], ECarPart::Aim, Top, Low, A });
-			C.Parts.Add({ N[2], ECarPart::AimLow, Top, Low, A });
-			C.Parts.Add({ N[3], ECarPart::Stretch, FVector(X * 0.34, Y * 1.25, 0.43), FVector(X * 0.44, Y * 2.07, 0.38), A });
-		}
-	}
+	const FVector Behind(1, -1, 1); // both ends are the same
+	const FHung Front = { FVector(.42, -2.03, .93), FVector(.40, -2.03, .50), FVector(.34, -1.25, .43), FVector(.44, -2.07, .38) };
+	HangSprings(C, Front, { Front.Top * Behind, Front.Low * Behind, Front.LinkTop * Behind, Front.LinkLow * Behind });
+	C.Parts.Add({ TEXT("Shaft_F"), ECarPart::Stretch, FVector(0, -1.25, .47), FVector(0, -1.81, .49), 0 });
+	C.Parts.Add({ TEXT("Shaft_R"), ECarPart::Stretch, FVector(0, 1.25, .47), FVector(0, 1.81, .49), 1 });
 	C.Seat = FVector(80, 0, 0);
 	C.Exhaust = FVector(-334, 72, -22); // two gold trumpets
 	C.FlameSize = 1.2f; C.DustSize = 1.2f; C.EnginePitch = 0.85f;
