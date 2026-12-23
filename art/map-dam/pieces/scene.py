@@ -32,6 +32,8 @@ class Scene:
  def top(q,x,y,z=90.):bpy.context.view_layer.update();return q.s.ray_cast(bpy.context.evaluated_depsgraph_get(),V((x,y,z)),V((0,0,-1)))[1].z
  def put(q,file,name,x,y,z,turn=0.):
   with bpy.data.libraries.load(os.path.join(PIECES,file)) as (a,b):b.objects=[name]
+  for k in q.s.objects:
+   if k.name==name:k.hide_render=True                                   # the map's own copy, now that it has one
   o=b.objects[0];q.s.collection.objects.link(o);o.location=(x,y,z);o.rotation_euler.z=radians(turn);return o
  def level(q,x,y,z,r,soft=8.,turn=0.):
   """Levels the ground under a piece, only for the picture. r: half sizes."""

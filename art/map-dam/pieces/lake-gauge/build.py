@@ -30,9 +30,9 @@ def ruler(b,r):
   for z,_,c,word,ink,num in ZONES:
    bar(-W+.07,W-.07,z-.13,z+.03,NIGHT,.016)
    if level()==3:continue
-   words(b,lambda u,v,d:P(u+.215,v,d),num+'M',.96,.8,ink,0,z+.62,.02,tol=.006)
-   lines=[] if z==17 else [(word,0.,.8)] if ' ' not in word else [(q,(.27,-.27)[i],.5) for i,q in enumerate(word.split())]      # read from the bottom up, above the duck's cap
-   for q,v0,h in lines:words(b,lambda u,v,d,z=z:P(.215-v,z+3.43+u,d),q,2.7,h,ink,0,v0,.02,tol=.006)
+   words(b,lambda u,v,d:P(u+.215,v,d),num,1.05,.8,ink,0,z+.62,.02,tol=.006,stretch=len(num)>1)
+   lines=[] if z==17 else [(word,0.,.92)] if ' ' not in word else [(q,(.285,-.285)[i],.49) for i,q in enumerate(word.split())]      # read from the bottom up, above the duck's cap
+   for q,v0,h in lines:words(b,lambda u,v,d,z=z:P(.215-v,z+3.43+u,d),q,2.7,h,ink,0,v0,.02,tol=.006,stretch=True)
  # the narrow sides: a survey pole, orange and cream every metre
  for s in (-1,1):
   for z0,z1 in zip(zs,zs[1:]):
@@ -107,7 +107,7 @@ def growth(b):
   else:
    e=q.choice((-1,1));mussels(b,face(V((e*.72,s*(T+.02),z)),(-s,0,0),Z),7,.08,50+i)
  for z,u,s in ((9.05,.7,1),(14.4,-.7,1),(5.2,.68,-1),(2.6,-.7,-1),(11.3,.7,-1)):starfish(b,face(V((u,s*(T+.02),z)),(-s,0,0),Z),.15,'f2688c')
- for i,(z,x,s) in enumerate(((16.8,-.72,-1),(16.8,.72,1),(11.85,.74,-1),(11.8,-.74,1),(6.85,-.72,-1),(6.8,.7,1),(9.3,-.72,-1))):weed(b,(x,s*(T+.03),z),(0,s,0),3,.8,i)
+ for i,(z,x,s) in enumerate(((16.8,-.72,-1),(16.8,.72,1),(11.85,-.72,-1),(11.8,-.74,1),(6.85,-.72,-1),(6.8,.7,1),(9.3,-.72,-1))):weed(b,(x,s*(T+.03),z),(0,s,0),3,.8,i)
 def gauge():
  b,c,r=Batch(1),Batch(2),Batch(3);foot(c,b,r);ruler(b,r);crown(b,r);growth(b);return {'enamel':b,'concrete':c,'rusty':r}
 
