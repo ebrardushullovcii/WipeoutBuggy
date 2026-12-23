@@ -169,7 +169,8 @@ public:
 	}
 
 	float Space() const { return T.Stat("VaultMost") * FClam::Room / 100.f; }
-	float Savings() const { return Vault; }
+	virtual float Savings() const override { return Vault; }
+	virtual void PutBack(float Xp) override { Vault = FMath::Clamp(Xp, 0.f, Space()); }
 	/** Whether this tower is close enough for a coupon. */
 	bool Helps(const ATowerActor& O) const { return !T.IsKnockedOut() && &O != &T && T.Stat("CouponShare") > 0.f && FVector::Dist2D(O.GetActorLocation(), T.GetActorLocation()) < Cm("CouponRadius"); }
 

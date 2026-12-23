@@ -15,6 +15,7 @@
 #include "MergedTowers.h"
 #include "Profile.h"
 #include "TankActor.h"
+#include "TowerAct.h"
 #include "TowerActor.h"
 
 namespace RoundFile
@@ -231,6 +232,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		Put(One, TEXT("bar"), T->Bar); One->SetBoolField(TEXT("free"), T->bFree);
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsKnockedOut());
+		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank
 		All.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("towers"), All);
@@ -390,6 +392,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) T->HurtTower(T->MaxHealth * 2.f);
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);
+		if (T->Character()) T->Character()->PutBack((float)Num(One, TEXT("saved"), 0.0, 1e6)); // last, because the bank spills half when it is knocked out
 	}
 	for (const TSharedPtr<FJsonObject>& Pair : Parts(O, TEXT("merges")))
 	{
@@ -401,7 +404,8 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	// ---- where the round is
 	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), 100000) : Wave;
 	if (bEndless) R.AddExtraWave();
-	R.Xp = Whole(O, TEXT("xp")) + Back; R.XpBank = (float)Num(O, TEXT("xpBank"), 0.0, 1.0);
+	R.Xp = Whole(O, TEXT("xp"), 100000000, -100000) + Back; // below zero with credit from the bank
+	R.XpBank = (float)Num(O, TEXT("xpBank"), 0.0, 1.0);
 	R.TankHealth = FMath::Max((float)(Num(O, TEXT("tank"), 1.0, 1e9, R.TankMax) / Num(O, TEXT("tankMax"), 1.0, 1e9, R.TankMax)) * R.TankMax, 1.f);
 	R.TankHealth = FMath::Min(R.TankHealth, R.TankMax);
 	if (R.WaterTank) R.WaterTank->SetLook(R.TankLook());

@@ -49,6 +49,9 @@ public:
 	/** After every landing. What it returns is added to the message about the trick. */
 	virtual FString CarLanded(const FBuggyLanding& L, int32 Flips) { return FString(); }
 	virtual void KnockedOut(bool bOut) {}
+	/** XP that lies inside it, for a saved round. */
+	virtual float Savings() const { return 0.f; }
+	virtual void PutBack(float Xp) {}
 	/** Share of gravity for the car right now, while it flies because of this tower. */
 	virtual float CarGravity() const { return 1.f; }
 	/** Degrees a second it helps the car to turn. */
