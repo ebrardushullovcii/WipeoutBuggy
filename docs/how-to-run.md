@@ -68,6 +68,7 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 
 | Page | What's on it |
 |---|---|
+| World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Driving | New, today's or fully upgraded buggy, the three setups, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
@@ -100,6 +101,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 |---|---|
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
+| Only the plants changed | `.\Import-Art.ps1 -Only plants` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
@@ -115,4 +117,4 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 
 ## Test the driving
 
-`.\Test-Drive.ps1` drives every jump, road and way out of the gorge, plus some careless random driving, and prints what happened. No window needed. `.\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4` films it.
+`.\Test-Drive.ps1` drives every jump, road and way out of the gorge, plus some careless random driving, and prints what happened. No window needed. `.\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4` films it. `-Runs 'water_*' -Shots 1.5` saves pictures of the beach, the gorge and the open sea.

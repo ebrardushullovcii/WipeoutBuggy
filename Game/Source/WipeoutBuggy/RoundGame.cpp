@@ -1,5 +1,6 @@
 #include "RoundGame.h"
 #include "Arsenal.h"
+#include "Birds.h"
 #include "BuggyPawn.h"
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
@@ -722,7 +723,14 @@ void ARoundGame::PlaceSnowmen(int32 Road, float Along, float Seconds)
 	Noise("Snowmen", FVector(P.X, P.Y, 1000.f));
 }
 
-void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch) { if (Sounds) Sounds->Play(Sound, &At, Volume, Pitch); }
+void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch)
+{
+	if (Sounds) Sounds->Play(Sound, &At, Volume, Pitch);
+	// Loud things send the seagulls up. The number is how far they hear it, in metres.
+	static const TMap<FName, float> Loud = { { "WhaleFlop", 70.f }, { "MeteorLand", 45.f }, { "MortarLand", 35.f }, { "DuckBoom", 26.f }, { "ChainBoom", 26.f }, { "TsunamiWave", 40.f }, { "SpeakerBeat", 30.f }, { "TornadoStart", 40.f }, { "PinballBounce", 20.f },
+		{ "PersonalWave", 16.f }, { "PersonalWaveBig", 24.f }, { "CannonShot", 14.f }, { "CannonWave", 24.f }, { "FanGust", 26.f }, { "FanTornado", 40.f }, { "Lightning", 22.f }, { "TowerOut", 45.f }, { "CarrierBurst", 25.f }, { "VanRam", 35.f }, { "VanDown", 60.f }, { "TinyStep", 18.f }, { "TinySmash", 45.f }, { "TinyDown", 60.f } };
+	if (const float* Reach = Loud.Find(Sound)) for (TActorIterator<ABirds> B(GetWorld()); B; ++B) B->Scare(At, *Reach * 100.f);
+}
 void ARoundGame::Noise2D(FName Sound, float Volume) { if (Sounds) Sounds->Play(Sound, nullptr, Volume); }
 
 // ---------------------------------------------------------------- building

@@ -43,6 +43,7 @@ namespace RoundPage
 		P.Number(TEXT("Surfers' speed"), TEXT("%"), NAME_None, 10, 0, 400, 0, [G] { const ARoundGame* R = G(); return R && R->Crowd() ? R->Crowd()->SpeedScale * 100.0 : 100.0; }, [G](double V) { if (ARoundGame* R = G()) R->Crowd()->SpeedScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Personal wave, how big it looks"), TEXT("%"), "WaveLook", 10, 20, 250, 0, [] { return ARoundGame::WaveSizeShown / 0.75 * 100.0; }, [](double V) { ARoundGame::WaveSizeShown = V / 100.0 * 0.75; }).Starts(100);
 		P.Number(TEXT("Height of the building view"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [](double V) { SRoundScreens::StartZoom = V; }).Starts(260);
+		P.Switch(TEXT("Wave sign shrinks while you drive"), "SlimSign", [] { return SRoundScreens::bSlimSign; }, [](bool b) { SRoundScreens::bSlimSign = b; });
 		P.Switch(TEXT("3, 2, 1 after a pause"), "CountDown", [] { return ARoundGame::bCountDown; }, [](bool b) { ARoundGame::bCountDown = b; });
 		P.Action(TEXT("Start the round over"), [G] { if (ARoundGame* R = G()) R->Restart(); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });

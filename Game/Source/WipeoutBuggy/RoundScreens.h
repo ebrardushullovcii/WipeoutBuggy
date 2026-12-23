@@ -31,7 +31,7 @@ public:
 	void Opened();
 	/** Where the build camera should look, and how close. */
 	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
-	void ToggleHelp() { bHelp = !bHelp; HelpFade = 1.f; }
+	void ToggleHelp() { bHelp = bHelpAsked = !bHelp; HelpFade = 1.f; }
 	void Pan(FVector2f By) { PanBy = By; }
 	/** Pulls the building view along with the mouse, in screen pixels. */
 	void Drag(FVector2f Pixels);
@@ -39,6 +39,8 @@ public:
 	void ZoomBy(float Times) { Zoom = FMath::Clamp(Zoom * Times, 7000.f, 52000.f); }
 	/** How far away the building view starts, in metres. From the F1 menu. */
 	static inline float StartZoom = 260.f;
+	/** Whether the sign of the waiting wave shrinks while driving. From the F1 menu. */
+	static inline bool bSlimSign = true;
 	bool IsMapOpen() const;
 
 	/** For tests: open a certain state. */
@@ -96,7 +98,9 @@ private:
 	double Now = 0;
 
 	float ShownBoost = 0, ShownXp = 0, ShownTank = 1, LagTank = 1, HelpFade = 1, OpenedAt = 0;
-	bool bHelp = true;
+	bool bHelp = true, bHelpAsked = false; // asked for with H: then it stays
+	/** The sign of the waiting wave: 1 is big, 0 is the slim line that leaves the road free. */
+	float SignSize = 1.f, StoodFor = 0.f;
 	int32 LastPhase = 0;
 	double PhaseAt = 0;
 

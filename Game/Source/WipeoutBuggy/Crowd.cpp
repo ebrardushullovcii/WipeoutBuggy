@@ -360,7 +360,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 			{
 				// Geese run in wide curves and keep running while they bite, so a sharp turn shakes them off.
 				const float Want = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
-				S.Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(S.Yaw, Want), -170.f * Dt, 170.f * Dt);
+				S.Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(S.Yaw, Want), -110.f * Dt, 110.f * Dt);
 				const FVector2f Nose(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw)));
 				const float Ahead = FVector2f::DotProduct(Nose, To.GetSafeNormal());
 				if (S.bSwinging || (Far < Reach && Ahead > 0.6f && Now >= S.NextAttack)) Swing(S, Dt, true);

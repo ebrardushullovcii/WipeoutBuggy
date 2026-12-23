@@ -443,19 +443,30 @@ void ARoundTest::Tour(float Dt)
 	if (Now == TEXT("enemies"))
 	{
 		// One kind at a time, close by: on the way, when beaten, and a moment later.
+		S->SetVisibility(EVisibility::Hidden);
+		if (TourStep == 0)
+		{
+			// Out on the open road, looking at the ships, so everyone comes towards the camera and nothing big is in the way
+			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.55f;
+			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
+			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(-D.X, -D.Y, 0));
+		}
 		Stops.Reset();
 		const auto Look = [this, C](float Back, float Height)
 		{
-			for (const FSurfer& E : Round->Crowd()->Surfers)
+			// The one in front, from the front, so nobody stands in the way of the face
+			const FSurfer* Lead = nullptr;
+			for (const FSurfer& E : Round->Crowd()->Surfers) if (!E.bDead && (!Lead || E.Info->bBoss || (E.Along > Lead->Along && !Lead->Info->bBoss))) Lead = &E;
+			if (Lead)
 			{
-				if (E.bDead) continue;
-				const FVector F = FRotator(0, E.Yaw + 35.f, 0).Vector(), Mid = E.Pos + FVector(0, 0, Height), Eye = Mid + F * Back + FVector(0, 0, Height * 0.4f);
+				const FSurfer& E = *Lead;
+				const FVector F = FRotator(0, E.Yaw + 28.f, 0).Vector(), Mid = E.Pos + FVector(0, 0, Height), Eye = Mid + F * Back + FVector(0, 0, Height * 0.4f);
 				const_cast<ARoundController*>(C)->Watch = FTransform((Mid - Eye).Rotation(), Eye);
 				return;
 			}
 		};
 		struct FLook { const TCHAR* Name; FName Enemy; int32 Count; float Back, Height; };
-		static const FLook Kinds[] = { { TEXT("small"), "SmallSurfer", 9, 650, 70 }, { TEXT("breaker"), "TowerBreaker", 3, 850, 130 }, { TEXT("hunter"), "CarHunter", 3, 1000, 130 }, { TEXT("kite"), "KiteSurfer", 3, 1300, 200 }, { TEXT("carrier"), "CrowdCarrier", 2, 1100, 190 } };
+		static const FLook Kinds[] = { { TEXT("small"), "SmallSurfer", 9, 650, 70 }, { TEXT("breaker"), "TowerBreaker", 3, 850, 130 }, { TEXT("hunter"), "CarHunter", 3, 900, 150 }, { TEXT("kite"), "KiteSurfer", 3, 1350, 190 }, { TEXT("carrier"), "CrowdCarrier", 2, 1100, 190 } };
 		for (const FLook& K : Kinds)
 		{
 			Stops.Add({ K.Name, 1.3f, [this, K] { Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->DropSurfers(K.Count, K.Enemy); } });
@@ -468,8 +479,8 @@ void ARoundTest::Tour(float Dt)
 		const auto Move = [this, Look](EBossAct Act, float Back, float Height) { for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss && !E.bDead) { E.Boss.Act = Act; E.Boss.Time = 0.f; E.Boss.Count = 0; } Look(Back, Height); };
 		const auto Worn = [this, Look](float Share, float Back, float Height) { for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss && !E.bDead) { E.Health = E.MaxHealth * Share; E.Flash = 0.f; } Look(Back, Height); };
 		struct FBossLook { const TCHAR* Names[7]; FName Enemy; float Back, Height; EBossAct First, Second; float FirstAt, SecondAt; };
-		static const FBossLook Both[] = { { { TEXT("van_arrives"), TEXT("van_drives"), TEXT("van_doors"), TEXT("van_ram"), TEXT("van_worn"), TEXT("van_beaten"), TEXT("van_after") }, "SurfVan", 2300, 420, EBossAct::DoorsOpen, EBossAct::Warn, 1.9f, 1.1f },
-			{ { TEXT("tiny_arrives"), TEXT("tiny_walks"), TEXT("tiny_shield"), TEXT("tiny_smash"), TEXT("tiny_worn"), TEXT("tiny_beaten"), TEXT("tiny_after") }, "BoardGiant", 2500, 600, EBossAct::Shield, EBossAct::Smash, 1.9f, 1.56f } };
+		static const FBossLook Both[] = { { { TEXT("van_arrives"), TEXT("van_drives"), TEXT("van_doors"), TEXT("van_ram"), TEXT("van_worn"), TEXT("van_beaten"), TEXT("van_after") }, "SurfVan", 2350, 520, EBossAct::DoorsOpen, EBossAct::Warn, 1.9f, 1.1f },
+			{ { TEXT("tiny_arrives"), TEXT("tiny_walks"), TEXT("tiny_shield"), TEXT("tiny_smash"), TEXT("tiny_worn"), TEXT("tiny_beaten"), TEXT("tiny_after") }, "BoardGiant", 2700, 720, EBossAct::Shield, EBossAct::Smash, 1.9f, 1.56f } };
 		for (const FBossLook& B : Both)
 		{
 			Stops.Add({ B.Names[0], 0.7f, [this, B] { const_cast<ARoundController*>(Cast<ARoundController>(GetWorld()->GetFirstPlayerController()))->Watch.Reset(); Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->DropSurfers(1, B.Enemy); } });
