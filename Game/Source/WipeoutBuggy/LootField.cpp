@@ -1,4 +1,5 @@
 #include "LootField.h"
+#include "MapActors.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Engine/TargetPoint.h"
@@ -30,7 +31,7 @@ void ALootField::Setup(ARoundGame* InRound)
 	if (Places.Num()) return;
 	for (const FDataRow& R : FGameData::Get().Table("map_loot_spots").Rows)
 	{
-		if (R.Name("Map") != "Coast") continue;
+		if (R.Name("Map") != ADriveMap::NameOf(GetWorld())) continue;
 		const FVector2f P = ToGame(R.Num("X"), R.Num("Y"));
 		Places.Add(FTransform(FVector(P.X, P.Y, Round->Arms()->Floor(P, 9000.f))));
 	}
@@ -40,6 +41,7 @@ float ALootField::DropAround(const FVector& At) const
 {
 	// Walk away from the spot in 16 directions: how many end at an edge, like that of a roof or a cliff, or in the sea? A slope you can drive up doesn't count.
 	int32 Edges = 0;
+	const double Water = ADriveMap::WaterAt(GetWorld());
 	for (int32 i = 0; i < 16; ++i)
 	{
 		const float A = i * PI / 8.f;
@@ -49,7 +51,7 @@ float ALootField::DropAround(const FVector& At) const
 			const FVector P(At.X + FMath::Cos(A) * R, At.Y + FMath::Sin(A) * R, Last);
 			FHitResult Hit;
 			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 250), P - FVector(0, 0, 6000), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(LootSpot), true));
-			if (!bHit || Hit.ImpactPoint.Z < Last - 230. || Hit.ImpactPoint.Z < 0.) { ++Edges; break; }
+			if (!bHit || Hit.ImpactPoint.Z < Last - 230. || Hit.ImpactPoint.Z < Water) { ++Edges; break; }
 			Last = Hit.ImpactPoint.Z;
 		}
 	}

@@ -2,7 +2,7 @@
 
 ![All icons, old and new](overview.jpg)
 
-54 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
+59 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
 
 **The rule that keeps rows apart:** weapons have eyes. Effects are things with a gag and never do. Garage parts are the buggy's real parts, each tested by the rubber duck from its hood.
 
@@ -31,15 +31,18 @@
 | `…-worried` | The same driver when the car is nearly wrecked. Same place and size, so the two swap without a jump | `driver-…-worried` |
 | `repair` | The wrench sign over the tank's garage, drawn in code by `source/repair.py` | same |
 | `…-small`, `…-small-worried` | Only the face, for everything below 150 px. For the five drivers with a wide sticker | `driver-…-small` |
-| `motorcycle`, `monster-truck` | Scorchfin 77 and Cannonball | `car-…` |
+| `motorcycle`, `monster-truck`, `tow-truck`, `ice-cream-truck` | Scorchfin 77, Cannonball, Fetch and Sundae Driver | `car-…` |
+| `kite-captain`, `shark-rider`, `surfer-king` | Captain Gorgeous with his mirror, Joanie on Princess, and King Kelvin with his plunger | `enemy-boss-…` |
+
+The six shrines and secrets have their stickers in `finds/icons`.
 
 **The worried faces** are made by `source/worried.py` in memory. The driver files stay as they are. It turns the brows until their inner ends are up, paints an open, trembling mouth with clear skin around it, and adds sweat. DJ Coconut opens both eyes and Big Tuna stops winking.
 
 ## Tower pictures
 
-![All 48 tiers, large and in a board tile](towers-overview.png)
+![All 108 tiers, large and in a board tile](towers-overview.png)
 
-`source/towers.py` renders all 48 tiers and the 4 plain towers from the tower models with one camera, one light and one scale. For every tier it also renders only the parts that tier adds. `source/towers_finish.py` puts both together for the upgrade board and Unreal. Sizes and rules are in `screens/README.md` under Building.
+`source/towers.py` renders all 108 tiers and the 9 plain towers from the tower models with one camera and one light. Every tower keeps one scale from tier to tier. `source/towers_frame.py` says how much each picture shows: 28 m, except for Kicker, Whistler and Big Phony, who don't fit. The five later towers bring their own table of parts, `source/tiers.py` in their folder. For every tier it also renders only the parts that tier adds. `source/towers_finish.py` puts both together for the upgrade board and Unreal. Sizes and rules are in `screens/README.md` under Building.
 
 ## Make them again
 

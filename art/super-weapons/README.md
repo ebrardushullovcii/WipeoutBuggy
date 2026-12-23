@@ -11,7 +11,7 @@ Ten super weapons, each with its own `.blend` and `.glb`, an icon and a picture 
 | **Meteor shower** | Meteor landing + coconut mortar | Flaming giant coconuts, each hanging on to a tiny cocktail umbrella as if it were a parachute. They land as cocktails: the lid flies off, a straw and a bigger umbrella spring out. And after all this time a T-rex finally gets to throw them |
 | **Fire tornado** | Fire trail + tornado drift | A flamenco dancer in a skirt of flames, so hot that she has to fan herself, with flip-flops for castanets. When her time is up, she goes out with a deep curtsy. Surfers near her cannot stand still |
 | **Kraken** | Giant octopus + harpoon chain | "Walk the dog" is a yo-yo trick, so giant octopus arms play yo-yo with giant dachshunds. A dog flies out rolled up on his chain, lands, gallops through the crowd with surfers riding on his long back, and gets reeled in again. The octopus sits on the kennel and reads KRAKEN SEEN: "NOTHING UNUSUAL," SAYS OCTOPUS |
-| **Dance floor** | Disco ball + loud speakers | The bass drops: a giant, bored largemouth bass falls out of the sky onto a glowing floor. He is a fish out of water, so he flops. Everybody takes it for the new dance and copies him |
+| **Dance floor** | Disco ball + loud speakers | The bass drops: a giant, bored largemouth bass falls out of the sky onto a record as wide as the road. He is a fish out of water, so he flops, until one flop too many leaves him spinning on his lips. The armadillo jumps onto his tail and spins the other way. Everybody takes it for the new dance and copies all of it, headspin included. Then he drills himself into the ground, and a moment later he falls out of the sky again |
 | **Ghost army** | Ghost cars + roof tower | A ghost says BOO, a baby says BOO-HOO. The ghosts of your buggy are baby buggies: six haunted prams on off-road tyres, each with a giant baby of one of your towers under a blankie that is too short. The pacifier pops out and hits somebody, then the crying starts. On the car, the ironing ghost has been moved to the night shift |
 | **Storm grid** | Lightning link + laser headlights | A cat and a light can only end in one thing: the laser pointer. The ants aim it, and a thundercloud with the face of the cat on your car, as big as a bus, hunts the red dot over the crowd. Her lightning wool ties all towers together |
 
@@ -20,7 +20,7 @@ Ten super weapons, each with its own `.blend` and `.glb`, an icon and a picture 
 | ![Pinball](renders/pinball.png) | ![Tsunami](renders/tsunami.png) |
 | ![Sharknado](renders/sharknado.png) | ![Nuclear ducks](renders/nuclear-ducks.png) |
 | ![Meteor shower](renders/meteor-shower.jpg) | ![Fire tornado](renders/fire-tornado.jpg) |
-| ![Kraken](renders/kraken.png) | ![Dance floor](renders/dance-floor.png) |
+| ![Kraken](renders/kraken.png) | ![Dance floor](renders/dance-floor.jpg) |
 | ![Ghost army](renders/ghost-army.png) | ![Storm grid](renders/storm-grid.png) |
 
 Five of them also from the building view:
@@ -57,9 +57,10 @@ All clips run at 30 fps, stay in place and loop on a copy of frame 1, unless the
 | `SauceDancer` | Car part | 4,240 / 1,398 / 465 | 8 | `SauceDancer_Idle`, 48. `SauceDancer_Dance`, 24 |
 | `KrakenArm` | Arm, pool, chain and dog. The arm is 12 m tall, the dog 10 m long, the middle of the hit is 10 m in front of the arm | 11,840 / 3,788 / 1,420 | 33 | `Kraken_WalkTheDog`, 60, once |
 | `KrakenKennel` | Car part | 15,348 / 4,599 / 1,514 | 30 | `KrakenKennel_Read`, 72. `KrakenKennel_Throw`, 29, once |
-| `MegaBass` | The fish with his ring of level lights, 9 m | 7,326 / 2,342 / 771 | 16 | `Bass_Drop`, 90, once. `Bass_Worm`, 24 |
-| `DiscoStar` | The armadillo as a golden disco ball, 8 m | 10,290 / 2,872 / 902 | 11 | `Star_Party`, 90. `Star_Appear`, 24, and `Star_Vanish`, 20, once |
+| `MegaBass` | The fish, 9 m, and his record in three rings, 13 m across | 7,186 / 2,296 / 790 | 16 | `Bass_Drop`, 90, once. `Bass_Worm`, 24. `Bass_Headspin`, 12 |
+| `DiscoStar` | The armadillo as a golden disco ball, 8 m. `DiscoStar_Beams` is a second, see-through mesh: ten beams of light, 600 / 402 / 204 | 10,290 / 2,872 / 902 | 13 | `Star_Party`, 90. `Star_BuildUp`, 90, `Star_Appear`, 24, and `Star_Vanish`, 20, once |
 | `DanceTile_1` to `_5` | One light-up tile, 2.6 m, in five colours | 70 / 68 / 30 | – | – |
+| `DanceShaft_1` to `_5` | A wall of light for a tile, 1 m high, see-through | 8 / 8 / 8 | – | – |
 | `DJBooth` | Car part. `DJBooth_RoofArms` (416) only for its place on the edge of the roof | 13,944 / 4,413 / 1,785 | 21 | `DJBooth_Groove`, 48. `DJBooth_Drop`, 29, once |
 | `GhostPram` | One ghost: `Pram_Mesh`, `GhostFace_Mesh` and one of `Blankie_1` to `_6`. 6.8 m tall. The baby is `Baby_<tower>` from `last-weapons/roof-tower` | 9,210 / 3,401 / 1,215 | 21 | `Ghost_March`, 24. `Ghost_BooHoo`, 18. `Ghost_Appear`, 18, and `Ghost_Vanish`, 20, once |
 | `Pacifier` | What hits, 1.5 m | 716 / 286 / 114 | – | `Pacifier_Fly`, 12 |
@@ -85,7 +86,7 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 | Meteor shower | 2.2 s | 7 coconuts | 2 full, 5 LOD1 | about 25,000 |
 | Fire tornado | 5 s | 4 | 1 full, 3 LOD1 | about 25,000 |
 | Kraken | 1 s | 12 arms. Each needs 2 s, so start 6 to 8 per throw and keep the rest for later | 2 full, 6 LOD1, 4 LOD2 | about 50,000 |
-| Dance floor | 3 s | 1 fish, 1 disco star, 120 tiles as instances | full | about 26,000 |
+| Dance floor | 3 s | 1 fish, 1 disco star with its beams, 120 tiles and up to 30 shafts as instances | full | about 27,000 |
 | Ghost army | 0.6 s | 6 ghosts, each with a baby in its LOD1 | 2 full, 4 LOD1 | about 45,000 |
 | Storm grid | 0.4 s | 1 cat, 1 ball, 1 dot, 10 links with about 50 pieces of wool as instances | full, wool beyond 45 m LOD1 | about 35,000 |
 
@@ -150,10 +151,27 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 
 ## Dance floor in the game
 
-- Every 3 seconds `MegaBass` falls on the thickest crowd with `Bass_Drop`. Frame 16 is the hit and the loudest beat of the music. From frame 34 to 72 he flops, then he flicks himself out of the picture. Scale him by `Reach` ÷ 17, that is 1.3.
-- Everyone within `Reach` who is not beaten plays `Surfer_Worm`, all turned the same way as the fish and started on the same frame. Those near the hit fly off with `Surfer_BassDrop`. Tower breakers can keep `Breaker_Ballet`.
-- `DiscoStar` hangs about 15 m up over the scene as long as the weapon is active. `Star_Party` has the same length as `Bass_Drop`: start both together, and he points down exactly when the bass lands.
-- `DanceTile_1` to `_5`: lay them out like a chessboard, 2.75 m apart, up to 22 m around the car, tilted with the ground. Every second field stays free, so road and grass remain visible. Let a wave of brightness run outwards from the fish on every beat.
+![The bass drops](renders/dance-floor-drop.jpg)
+![The crowd's headspin](renders/dance-floor-crowd.jpg)
+
+| Frame of `Bass_Drop` | The fish | The armadillo, `Star_Party` | The crowd, `Surfer_Copycat` |
+|---|---|---|---|
+| 1 to 15 | Falls | Hangs beside him, winds everybody up | Flat on their bellies, looking up |
+| **16** | **Hits, the record shoots out of the ground** | Points down, his light goes on | Thrown up |
+| 21 to 46 | One tired bounce, then he flops | Dances | Flop with him |
+| 47 to 77 | On his lips, headspin | Jumps onto the tail and spins the other way | Headspin |
+| 78 to 90 | Drills himself into the ground, the record closes | Stands on nothing, looks down, floats back | Topple over |
+
+- Every 3 seconds `MegaBass` falls on the thickest crowd with `Bass_Drop`. Frame 16 is the hit and the loudest beat of the music. Scale him by `Reach` ÷ 17. His record then has a radius of 6.55 times the scale.
+- **`DiscoStar` goes 11.5 m times the scale above `MegaBass`, along the fish's own up axis if he is tilted, with the same scale, turn and start frame.** Only then does he land on the tail. His place beside the fish is inside the clip. For the next spot, move his root there during the first 14 frames, before he points down.
+- Tilt the fish with the ground, but by 10° at most: he should stand on his lips, not lean. The record goes 1.1 m times the scale into the ground, so small bumps are covered.
+- `Bass_Drop` ends 1 m under the ground. Hide him until the next drop. `Bass_Headspin` and `Bass_Worm` are only for holding him in one move for longer.
+- Everyone within `Reach` who is not beaten plays `Surfer_Copycat` from `surfer-dance`, tower breakers `Breaker_Copycat` from `breaker-dance`, all turned the same way as the fish and started on the same frame as `Bass_Drop`. It loops into the next drop. Who comes in late joins at the current frame. Nobody should stand on the record. Those near the hit fly off with `Surfer_BassDrop`.
+- `DanceTile_1` to `_5`: lay them out like a chessboard, 2.75 m apart, up to `Reach` around the car, tilted with the ground. Every second field stays free, so road and grass remain visible. Leave out the tiles under the record.
+- **The wave of light:** on every second beat, that is every 22.5 frames from frame 16, a ring runs outwards from the record at about 28 m/s. Where it passes, stand `DanceShaft_<same colour>` on the tile and stretch Z to 1.8 at the peak, then back to nothing. Higher ones hide the crowd. Leave out the ones closer than 13 m to the camera.
+- **For an extra big drop** now and then there is `Star_BuildUp`, 90 frames, once, in place of the last `Star_Party` before it. He flies up over the spot, grows, spins faster and faster, and his light closes three times until one bright column shows where the fish will land. It ends on frame 1 of `Star_Party`, so start that and `Bass_Drop` right after it. The hit is frame 16 again. Make both 1.6 times as big for it, and let the wave of light run on over the whole map: beyond the tiles, `DanceShaft` can stand on the ground without one.
+- `DiscoStar_Beams` and the shafts are the first to go if a slow computer has trouble with see-through surfaces. They also need the same calm option as the lightning link. The show works without them.
+- **Weak spots:** a beam that points at the camera colours whatever is behind it for a moment. Car hunters, kite surfers, small surfers and crowd carriers have no headspin yet. The evolved disco ball also shows a giant armadillo in the sky, so he is the part that repeats. The fish, the record and the upside-down crowd are only here. `DJBooth` is unchanged.
 - `DJBooth` sits at (−0.80, 0.13, 2.00), turned 180°, on the right edge of the roof with `DJBooth_RoofArms`. Other places: the middle of the hood (0, −1.02, 1.045), turned 180°, without the arms, or the left edge of the roof (0.80, 0.13, 2.00), not turned, with the arms. On frame 11 of `Drop` the paw hits the button.
 
 ## Ghost army in the game
@@ -188,6 +206,8 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 | `Surfer_Worm`, 24 | Dance floor. Lies on his belly, head towards −Y | On the ground |
 | `Surfer_BassDrop`, 24 | Thrown up by the drop and still posing | Middle of the body |
 
+`surfer-dance.blend` has two more for Dance floor on the same skeleton, both on the ground and both loops: `Surfer_Copycat`, 90, the whole show in step with `Bass_Drop`, and `Surfer_Headspin`, 12, the spin alone. `breaker-dance.blend` has the same two for the tower breaker, `Breaker_Copycat` and `Breaker_Headspin`. `Surfer_Worm` stays for the flop alone.
+
 `Extra_BeachBall` (1,038 triangles, 120 light) and `Extra_Shampoo` (1,540, 320 light) are skinned to the same skeleton. Add them as a second mesh that follows the surfer's pose. Raise the foam by 5 to 10 cm for the looks with tall hair or hats. The tower breaker, car hunter, kite surfer, small surfers and crowd carrier have other skeletons and need clips of their own.
 
 ## Fit on the car
@@ -200,7 +220,7 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 
 ## Materials
 
-`M_Super_Paint`, `M_Super_Glow` and `M_Super_Glass` share one 4096 colour map and one 4096 roughness/metal map in all files, so load them once. `M_Super_Water` has a 2048 water map of its own, or a 1024 fire map in the fire tornado. Kraken and Dance floor share a second pair of maps in the same way (`M_Super2_Paint`, `M_Super2_Glow`), which also holds the paint of their parents. Ghost army and Storm grid share a third pair (`M_Super3_Paint`, `M_Super3_Glow`). `M_Flo` is Belly Flo's own paint at 2048. `M_Surfer` is the surfers' own material. Dust, swooshes, stars, spray and foam lines on the ground are staging and not in the files.
+`M_Super_Paint`, `M_Super_Glow` and `M_Super_Glass` share one 4096 colour map and one 4096 roughness/metal map in all files, so load them once. `M_Super_Water` has a 2048 water map of its own, or a 1024 fire map in the fire tornado. Kraken and Dance floor share a second pair of maps in the same way (`M_Super2_Paint`, `M_Super2_Glow`), which also holds the paint of their parents. Dance floor's record (`M_Super_Show`) and its light (`M_Super_Beam`) share one map of 1024. The light uses its alpha, shows both sides and looks best added to the picture, without writing depth. Ghost army and Storm grid share a third pair (`M_Super3_Paint`, `M_Super3_Glow`). `M_Flo` is Belly Flo's own paint at 2048. `M_Surfer` is the surfers' own material. Dust, swooshes, stars, spray and foam lines on the ground are staging and not in the files.
 
 ## Checks and rebuild
 
@@ -209,7 +229,7 @@ A round can have two super weapons, several normal ones and 300 surfers on scree
 Run from this folder. The paint script needs Pillow and NumPy.
 
 ```sh
-python source/paint.py                    # paint2.py for Kraken and Dance floor, paint3.py for Ghost army and Storm grid
+python source/paint.py                    # paint2.py for Kraken and Dance floor, paint_show.py for Dance floor's record and light, paint3.py for Ghost army and Storm grid
 ./source/run.sh package.py pinball        # or another name. Writes the .blend and three .glb files
 ./source/run.sh verify.py none pinball
 ./source/run.sh film.py pinball           # films into work/film
@@ -217,6 +237,7 @@ python source/paint.py                    # paint2.py for Kraken and Dance floor
 ./source/run.sh shot.py pinball-all 100 40 renders
 ./source/run.sh icon.py pinball && python source/finish_icon.py pinball
 ./source/run.sh surfers_super.py          # surfer-super
+./source/run.sh surfers_dance.py          # surfer-dance, and with "breaker" behind it breaker-dance
 ./source/run.sh batch.py "package.py pinball" "verify.py none pinball"   # several in one go
 ```
 

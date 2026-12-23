@@ -3,26 +3,28 @@
 Rubber surfer, surfer leader, surfer chain, and gear that shows who is tough. All on the crowd's own body, its 21 bones and its movements. One unit is one metre, Z is up, everything faces −Y, **30 fps like the crowd**. Positions are in Blender axes. No downloaded models or generated images were used.
 
 ![Rubber surfer, leader, a piece of the chain, and the two steps of gear](renders/all-four.jpg)
-![80 surfers from behind the car, the new ones between 12 and 60 m in front of it](renders/driver.jpg)
+![About 80 surfers from behind the car, the new ones between 12 and 60 m in front of it](renders/driver.jpg)
 
 ## The jokes
 
-- **Rubber surfer.** He can't swim, so he wears all his swim rings at once, the spare ones on his head, and looks like a toddler's stacking toy. Instead of a board he carries an air pump, because he always leaks a bit. In the end somebody pulls the plug, and he flies off like a balloon.
+- **Rubber surfer.** He can't swim, so he wears all his swim rings at once, the spare ones on his head, and looks like a toddler's stacking toy. The biggest one, a real lifebuoy, stands upright on top. Instead of a board he carries an air pump, because he always leaks a bit. In the end somebody pulls the plug, and he flies off like a balloon.
 - **Leader.** A general in a newspaper hat (I AM IN CHARGE, and next to it: NOBODY LISTENS), with kitchen sponges for epaulettes, bottle caps for medals and a foam finger that says he's number one. The sign with the arrow is his own idea. The chest on his back can't stand him. It rolls its eyes, licks his hat, and there is a HELP ME sign where he can't see it. When he is beaten, it pushes itself off, and that knocks him flat on his face. Then it puts on its shades.
 - **Chain.** They do the can-can, with their boards on their backs like a fence. The weakest link needs the toilet. Drive through there.
-- **Toughness.** Step 1 was dressed by a worried mother: water wings and pool noodles. Step 2 found the kitchen: a cooking pot, a barbecue grate, boogie boards for shin guards, war paint made of sunscreen, and a very grim face.
+- **Toughness.** Step 1 was dressed by a worried mother: water wings, pool noodles and the safety flag from the child's bike. Step 2 found the kitchen: a cooking pot, oven mitts on the noodles like raised fists, a barbecue grate, boogie boards for shin guards, war paint made of sunscreen, and a very grim face.
 
 ## Tell them apart
 
 | Who | What sticks out of the crowd |
 |---|---|
-| Rubber surfer | A striped tower of rings on his head, red and white. Round below, no board. Blue and white in the desert |
+| Rubber surfer | A lifebuoy, over a metre wide, standing upright above his head, red and white. Round below, no board. Blue and white in the desert |
 | Leader | A sign high above the crowd, and a chest bigger than he is |
 | Chain | A fence of boards, all kicking in time. One is doing something else |
-| Step 1 | One neon yellow noodle above the head, bent like a cane |
-| Step 2 | Two noodles in a V, and a shiny pot |
+| Step 1 | One fat noodle in neon and black, with a neon flag |
+| Step 2 | Two noodles in a V with red oven mitts on the tips, and a shiny pot |
 
-In the picture with 80 surfers, the leader is clear at 46 m. The rubber surfer and both steps of gear are clear up to about 35 m. At 50 to 60 m, in a dense crowd, only the tips of rings and noodles are left. If that is too little in the game, scale these two up by 10% or give them more room in the crowd.
+**Draw the rubber surfer and everybody with gear 1.1 times as big**, body and gear together. In the crowd test they are clear at 50 m from the car, where the first version was clear only to about 35 m. The mitts are still clear at 60 m. At that distance, flag and lifebuoy can disappear behind bigger ones in front of them. The leader keeps his size and is clear at 46 m.
+
+![The far part of the crowd test, three times as big, before and now](renders/far-away.jpg)
 
 ## Files
 
@@ -37,11 +39,11 @@ In the picture with 80 surfers, the leader is clear at 46 m. The rubber surfer a
 | Triangles | LOD0 | LOD1 | LOD2 | LOD3 |
 |---|---:|---:|---:|---:|
 | Basic surfer, for comparison | 11,860 | 3,998 | 1,198 | 364 |
-| Rubber surfer | 13,756 | 5,082 | 1,672 | 668 |
+| Rubber surfer | 14,212 | 5,106 | 1,696 | 672 |
 | Leader | 11,086 | 4,712 | 1,445 | 427 |
 | His chest, with shades | 3,422 | 1,220 | 342 | 150 |
-| Step 1, on top of the surfer | 1,150 | 462 | 356 | 124 |
-| Step 2, on top of the surfer | 2,758 | 1,328 | 544 | 249 |
+| Step 1, on top of the surfer | 1,058 | 438 | 340 | 124 |
+| Step 2, on top of the surfer | 3,366 | 1,564 | 688 | 321 |
 
 Everything shares one material with one 2048 colour picture and one 2048 roughness/metal picture. In the desert use `source/maps/NewEnemies_Desert.png` instead, it fits all meshes. The chest keeps the loot chest's own picture.
 
@@ -110,7 +112,7 @@ Everybody faces the middle. **The hands of neighbours meet at half their distanc
 ### Toughness
 
 - Draw `tough1` or `tough2-<look>` on top of the surfer, with his own bones and the same frame.
-- **It comes off at any moment:** just stop drawing it. When Gurgle washes it off, spin `loose_pot`, `loose_noodle`, `loose_wing` and `loose_grate` in the whirlpool. They have no skeleton, and their origin is in the middle.
+- **It comes off at any moment:** just stop drawing it. When Gurgle washes it off, spin `loose_pot`, `loose_noodle`, `loose_mitt`, `loose_wing` and `loose_grate` in the whirlpool. They have no skeleton, and their origin is in the middle.
 - One washing can take one step: from 2 to 1, then to none.
 - The gear for the desert fits over the desert hats, so use `tough-desert` there. June's umbrella pokes out of the pot on purpose.
 
@@ -124,6 +126,9 @@ Everybody faces the middle. **The hands of neighbours meet at half their distanc
 ## Known limits
 
 - The face is fixed, so the grim look comes from brows and paint, and the mouth still smiles.
+- Noodles, flag and mitts were tested against heads, hats, hands and boards in all 11 clips of the crowd (`touch.py`). Hats and hair press up to 6 cm into the foam, most of all Coco's hair. In the first version it was up to 4 cm.
+- While somebody tumbles through a wipeout, the tips dip into the sand for a moment, up to 57 cm. The lifebuoy does the same with the crowd's wipeouts, up to 48 cm.
+- The crowd test was only drawn on the coast. In the desert the shapes are the same, and only the lifebuoy has other colours.
 - Swim rings cover the hips, so knees press into the lowest ring while running.
 - Air, dust and splashes need real effects in the game.
 
