@@ -67,8 +67,9 @@ void ARoundGame::Restart()
 	const FGameData& D = FGameData::Get();
 	Waves = D.Waves(Mode);
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
-	if (KindsInPlay < 4) Kinds.SetNum(KindsInPlay);
-	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K); });
+	for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
+	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
+	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
 	// New, today's at about two thirds of its upgrades, or everything. Today's drives with the numbers in BuggyTuning.h and whatever the F1 panel says.
 	static const TMap<FName, int32> Levels[3] = { {}, { { "Engine", 7 }, { "Suspension", 6 }, { "Tires", 6 }, { "Armor", 7 } }, { { "Engine", 10 }, { "Suspension", 10 }, { "Tires", 10 }, { "Armor", 10 } } };
 	CarInfo = D.Car("Buggy", Levels[CarStage]);

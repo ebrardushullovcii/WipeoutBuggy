@@ -6,7 +6,6 @@
 #include "WeaponTest.generated.h"
 
 class ABuggyPawn;
-class ACameraActor;
 class ARoundController;
 class ARoundGame;
 
@@ -39,7 +38,6 @@ private:
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ABuggyPawn> Car;
-	UPROPERTY() TObjectPtr<ACameraActor> Sky;
 	ARoundController* Player() const;
 	TArray<FItem> Items, Effects, Mix;
 	FString Tag = TEXT("last"), Mode;

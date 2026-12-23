@@ -1,8 +1,6 @@
 #include "WeaponTest.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
-#include "Camera/CameraActor.h"
-#include "Camera/CameraComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "Misc/App.h"
@@ -80,7 +78,7 @@ void AWeaponTest::Next()
 	if (++At >= Items.Num()) { Finish(); return; }
 	Round->Restart();
 	Round->bEndlessHealth = true;
-	if (Player()) { Player()->bOwnView = false; Player()->SetViewTarget(Car); }
+	if (Player()) Player()->Watch.Reset();
 	FLoadout& Load = Round->Arms()->Load;
 	Load.Weapons.Reset();
 	Load.Give(Items[At].Weapon, Items[At].Level);
@@ -167,18 +165,8 @@ void AWeaponTest::Tick(float Dt)
 	KeepCrowd(Crowd, 45.f);
 	Drive(Dt);
 	// The last third from above, about as high as a tower
-	if (!bAbove && Clock > Seconds * 0.66f)
-	{
-		bAbove = true;
-		if (!Sky) { Sky = GetWorld()->SpawnActor<ACameraActor>(); Sky->GetCameraComponent()->bConstrainAspectRatio = false; }
-	}
-	if (bAbove && Sky)
-	{
-		const FVector C = Car->GetActorLocation();
-		Sky->SetActorLocationAndRotation(C + FVector(-1500, -1500, 2600), FRotator(-51, 45, 0));
-		Sky->GetCameraComponent()->SetFieldOfView(62.f);
-		if (Player()) { Player()->bOwnView = true; Player()->SetViewTarget(Sky); }
-	}
+	bAbove = Clock > Seconds * 0.66f;
+	if (bAbove && Player()) Player()->Watch = FTransform(FRotator(-51, 45, 0), Car->GetActorLocation() + FVector(-1300, -1300, 2300));
 	if (Every > 0.f && Clock >= NextShot) { NextShot += Every; Shot(FString::Printf(TEXT("%s%d_%s_%02d"), *Items[At].Weapon.ToString(), Items[At].Level, bAbove ? TEXT("above") : TEXT("seat"), Taken++)); }
 	if (Clock >= Seconds) Next();
 }
@@ -225,13 +213,10 @@ void AWeaponTest::Loot(float Dt)
 	if (i >= Stops.Num()) { Finish(); return; }
 	if (Mode == TEXT("parts"))
 	{
-		if (!Sky) { Sky = GetWorld()->SpawnActor<ACameraActor>(); Sky->SetTickableWhenPaused(true); Sky->GetCameraComponent()->bConstrainAspectRatio = false; }
 		const float Yaw = Car->GetActorRotation().Yaw + (Beat == 2 ? 35.f : 150.f);
 		const FVector C = Car->GetActorLocation() + FVector(0, 0, 90);
-		const FVector Eye = C + FRotator(0, Yaw, 0).Vector() * 520. + FVector(0, 0, 210);
-		Sky->SetActorLocationAndRotation(Eye, (C - Eye).Rotation());
-		Sky->GetCameraComponent()->SetFieldOfView(52.f);
-		if (Player()) { Player()->bOwnView = true; Player()->SetViewTarget(Sky); }
+		const FVector Eye = C + FRotator(0, Yaw, 0).Vector() * 400. + FVector(0, 0, 170);
+		if (Player()) Player()->Watch = FTransform((C - Eye).Rotation(), Eye);
 	}
 	if (Beat == 0) { Stops[i].Do(); ++Step; Clock = 0.f; return; }
 	if (Clock < (Beat == 1 ? Stops[i].Wait : 0.6f)) return;

@@ -140,16 +140,10 @@ void ARoundController::PlayerTick(float Dt)
 			const float Pull = GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis) - GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis);
 			if (FMath::Abs(Pull) > 0.1f) Panel->ZoomBy(1.f + Pull * Real * 1.4f);
 		}
-		if (bBuild && !bPadNow && !bDrag && !Panel->IsBoardOpen())
-		{
-			// Mouse at the edge of the screen moves the map.
-			int32 W = 0, H = 0; GetViewportSize(W, H);
-			if (W > 0 && Mouse.X > 0) { Pan.X += Mouse.X < 14 ? -1.f : Mouse.X > W - 14 ? 1.f : 0.f; Pan.Y += Mouse.Y < 14 ? -1.f : Mouse.Y > H - 14 ? 1.f : 0.f; }
-		}
 		Panel->Pan(Pan);
 	}
 	else { StepWait = 0.f; bDrag = false; }
-	if (!bOwnView) MoveView(Real);
+	MoveView(Real);
 }
 
 void ARoundController::MoveView(float Dt)
@@ -158,6 +152,13 @@ void ARoundController::MoveView(float Dt)
 	Lift = FMath::FInterpConstantTo(Lift, bBuild ? 1.f : 0.f, Dt, bBuild ? 2.6f : 3.4f);
 	const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
 	if (!Car || !Sky) return;
+	if (Watch.IsSet() && !bBuild)
+	{
+		Sky->SetActorTransform(Watch.GetValue());
+		Sky->GetCameraComponent()->SetFieldOfView(70.f);
+		if (GetViewTarget() != Sky) SetViewTarget(Sky);
+		return;
+	}
 	if (Lift <= 0.f) { if (GetViewTarget() != GetPawn()) SetViewTarget(GetPawn()); return; }
 	FVector Focus; float Distance, Yaw; FVector2f Shift;
 	Panel->BuildView(Focus, Distance, Yaw, Shift);

@@ -116,6 +116,7 @@ bool FGameData::Load(const FString& From)
 	{
 		FTowerInfo T;
 		T.Name = FName(*R.Cells[0]); T.DisplayName = R.Text("DisplayName"); T.What = R.Text("What"); T.BuildXp = R.Int("BuildXp"); T.Health = R.Num("Health");
+		T.bReady = !R.Columns->Contains("Ready") || R.Flag("Ready");
 		T.Paths[0] = R.Name("PathA"); T.Paths[1] = R.Name("PathB");
 		for (const FDataRow& U : Files["tower_upgrades"].Rows)
 		{

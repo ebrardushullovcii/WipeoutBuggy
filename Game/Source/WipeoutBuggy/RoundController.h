@@ -25,9 +25,9 @@ public:
 	bool UsingGamepad() const { return bPadNow; }
 	/** Screen pixels for one design pixel. The design is 1080 high. */
 	float ViewScale() const;
-	/** A test is looking through its own camera. */
-	bool bOwnView = false;
 	SRoundScreens* Screens() const { return Panel.Get(); }
+	/** A camera that stands somewhere and looks, for tests and films. */
+	TOptional<FTransform> Watch;
 
 private:
 	void MoveView(float Dt);
