@@ -25,6 +25,7 @@
 #include "Misc/Parse.h"
 #include "RoundSave.h"
 #include "SoundBoard.h"
+#include "Surprises.h"
 #include "TankActor.h"
 #include "TowerActor.h"
 #include "TowerAct.h"
@@ -102,6 +103,7 @@ void ARoundGame::BeginPlay()
 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
 	if (Buggy) Buggy->OnBounced.AddWeakLambda(this, [this](float) { FNewCars::Rang(*this); });
 	GetWorld()->SpawnActor<AEndless>()->Setup(this);
+	GetWorld()->SpawnActor<ASurprises>()->Setup(this);
 	Restart();
 }
 
@@ -358,6 +360,7 @@ void ARoundGame::Fight(float Dt)
 	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
 	if (bRunning && !IsOver()) Chests->Advance(Dt);
 	if (AFinds* F = AFinds::Of(this)) F->Advance(Dt);
+	if (ASurprises* S = ASurprises::Of(this)) S->Advance(Dt);
 	MoveWaters(Dt);
 	MoveTornadoes(Dt);
 	MoveDrops(Dt);
@@ -508,7 +511,7 @@ void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.Starti
 int32 ARoundGame::WeaponLevel() const { return Weapons ? Weapons->Load.WeaponLevel(CarInfo.StartingWeapon) : 1; }
 float ARoundGame::CarCharge() const { return (Surfers->Clock() < ChargedUntil ? ChargeRate : 0.f) + Trick.FireRate(); }
 float ARoundGame::FlyBonus() const { return Surfers->Clock() < FlyUntil ? FlyDamage : 0.f; }
-void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); Trick.Draw(*this, Art); FNewCars::Draw(*this, Art); }
+void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); if (ASurprises* S = ASurprises::Of(this)) S->Draw(Art); Trick.Draw(*this, Art); FNewCars::Draw(*this, Art); }
 
 ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 {

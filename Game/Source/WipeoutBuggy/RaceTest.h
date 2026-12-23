@@ -22,6 +22,8 @@ public:
 	void Prepare(ARaceDirector& Race, int32 Races);
 	/** -RaceTrip -RaceTest=1 -ProfileDir=<empty folder>: from the coast through the menus' own way into the race, to the finish, and back to the maps. Checks points and unlocks. */
 	static void Trip(UWorld* Coast);
+	/** -RaceLook -ProfileDir=<empty folder>, on the race level and without -RaceTest: both camera flights, the pause, its settings and the result, each with a picture. */
+	static void Look(UWorld* World);
 	virtual void Tick(float Dt) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 

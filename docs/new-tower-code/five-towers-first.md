@@ -2,7 +2,7 @@
 
 For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha. **Not compiled.** Files: `ShoreKit.h`, `ShoreKit.cpp`, `ShoreTry.h`, `ShorePage.cpp`. Hooks: [five-towers-first.patch](five-towers-first.patch), after Max Volume's and before the five. [Back to the overview](README.md)
 
-The design is `docs/new-towers.md` on `main`, and the numbers are its rows without changes. Only Auntie Ouch has a model so far, and none of the five has a sound of its own yet.
+The design is `docs/new-towers.md` on `main`, and the numbers are its rows without changes. All five have models now, and none has a sound of its own yet.
 
 ## Hooks
 
@@ -16,7 +16,7 @@ The design is `docs/new-towers.md` on `main`, and the numbers are its rows witho
 
 ## Until the models are there
 
-This is about Sublet, Tank Topps, Norbert and Clamantha. [Auntie Ouch](auntie-ouch.md) already uses her real model.
+**This part is history once [finished-models.patch](finished-models.md) is in.** It takes the stand-ins of Sublet, Tank Topps, Norbert and Clamantha out again.
 
 - **Figures:** each tower builds itself out of Unreal's own shapes, and its upgrades add shapes. When its parts are in the import, that stays away by itself (`IsPlain()`).
 - **Loose pieces:** `FToy::Put` draws the real piece as soon as `props.json` has its name, and a few shapes until then. The names are the ones from the model brief. Where the brief has none, the guide of that tower says which name I chose.

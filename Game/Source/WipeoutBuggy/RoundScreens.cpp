@@ -20,6 +20,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SceneView.h"
+#include "Surprises.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
 
@@ -639,6 +640,8 @@ void SRoundScreens::Edges(const FPainter& P) const
 			List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), TEXT("edge-loot"), TEXT("chest"), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(Round->Loot()->SecondsLeft(*Best))), 2, false });
 		}
 	}
+	// The chest that runs away has no arrow, unless the F1 menu wants one.
+	if (FVector Runner; ASurprises::Arrow(Round, Runner)) Point(Runner, TEXT("edge-loot"), TEXT("chest"), 0, TEXT("Runs away"), 2, false);
 	{
 		// The circle around the tank in eight: on each side, the group that is closest to it. Whoever is near the car is in plain sight, and spotting those who are after the car is up to you.
 		struct FSide { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; } Sides[8];

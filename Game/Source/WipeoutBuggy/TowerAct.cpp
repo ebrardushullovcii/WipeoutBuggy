@@ -85,7 +85,7 @@ void FTowerAct::Lay(const FTowerMove& M, float Time, float Weight)
 
 void FTowerAct::Animate(float Dt)
 {
-	if (LoopMove) LoopTime = FMath::Fmod(LoopTime + Dt, LoopMove->Seconds);
+	if (LoopMove) LoopTime = FMath::Fmod(LoopTime + Dt * LoopPace, LoopMove->Seconds);
 	LoopFade = FMath::Min(LoopFade + Dt * 4.f, 1.f);
 	TArray<TPair<FName, FName>> Happened;
 	for (int32 i = 0; i < Plays.Num(); ++i)

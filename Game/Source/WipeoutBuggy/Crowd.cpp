@@ -10,6 +10,7 @@
 #include "Finds.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "MovingWater.h"
@@ -37,7 +38,9 @@ namespace
 		TEXT("Surfer_BobRide|Ride|Tumble|Fall|Hit"), TEXT("Surfer_CamelSpin|Surfer_Spun|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_Pirouette|Breaker_Ballet|Tumble|Fall|Hit"), TEXT("Surfer_Kart|Kart|Tumble|Fall|Hit"), TEXT("Surfer_PitStop|KartPitStop|Breaker_HotFeet|Hit"),
 		TEXT("Surfer_Hop|Surfer_HotFeet|Breaker_HotFeet"),
 		TEXT("Surfer_Drift|Surfer_BobRide|Tumble|Fall|Hit"), TEXT("Surfer_DriftDown|Surfer_Dropped|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_WhichWay|Stunned|Hit"), TEXT("Surfer_Bonk|Surfer_Swatted|Breaker_Swatted|Hit"),
-		TEXT("Caught"), TEXT("Guilty"), TEXT("Shaken"), TEXT("Trapped"), TEXT("Scrubbed"), TEXT("Lick"), TEXT("LickStuck"), TEXT("LickFree"), TEXT("Souvenir"), TEXT("Wash"), TEXT("Refuse") };
+		TEXT("Caught"), TEXT("Guilty"), TEXT("Shaken"), TEXT("Trapped"), TEXT("Scrubbed"), TEXT("Lick"), TEXT("LickStuck"), TEXT("LickFree"), TEXT("Souvenir"), TEXT("Wash"), TEXT("Refuse"),
+		TEXT("Surfer_Baled"),
+		TEXT("ShirtOn|Fall|Tumble|Cheer|Hit"), TEXT("ShirtProud|Crash|Cheer|Idle") };
 	static_assert(UE_ARRAY_COUNT(ClipNames) == (int32)ESurferClip::Num, "Every ESurferClip needs its names in the art here, in the same order.");
 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f; };
 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
@@ -181,6 +184,34 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		}
 	// Someone without a mesh would be invisible, so their kind doesn't count until its art is in.
 	for (int32 i = Kinds.Num() - 1; i > 0; --i) if (Kinds[i].Looks.IsEmpty()) Kinds.RemoveAt(i);
+	// Tank Topps's shirts. Six of them have their own. Everybody else on foot has a surfer's bones, so a surfer's shirt follows them too.
+	for (FKind& K : Kinds)
+	{
+		if (K.Looks.IsEmpty() || FGameData::Get().Enemy(K.Name).bBoss) continue;
+		static const TSet<FName> Own = { "Surfer", "SmallSurfer", "TowerBreaker", "CarHunter", "KiteSurfer", "CrowdCarrier" };
+		const FString Whose = Own.Contains(K.Name) ? K.Name.ToString() : FString(TEXT("Surfer"));
+		const FString Things[] = { TEXT("Team_Shirt_") + Whose + TEXT("_0"), TEXT("Team_Shirt_") + Whose + TEXT("_1"), TEXT("Team_Shirt_") + Whose + TEXT("_2"), TEXT("Captain_Set_") + Whose + TEXT("_0"), TEXT("Shirt_Shrunk_") + Whose + TEXT("_0") };
+		UMaterialInterface* Skin = K.Looks[0].Pools[0].Mesh->GetMaterial(0);
+		for (int32 i = 0; i < UE_ARRAY_COUNT(Things); ++i)
+		{
+			if (K.Name == "KiteSurfer" && i == 3) continue; // no captain can see nothing
+			UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Crowd/%s.%s"), *Things[i], *Things[i])).TryLoad());
+			if (!M) { if (i == 0) break; continue; } // not imported yet
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, i < 2);
+			C->SetWorldPositionOffsetDisableDistance(0);
+			C->BoundsScale = 2.5f;
+			// The wearer's own material knows the picture of his movements. Only the paint is the shirt's.
+			UTexture* Paint = nullptr;
+			if (Skin && M->GetMaterial(0) && M->GetMaterial(0)->GetTextureParameterValue(FMaterialParameterInfo("Base"), Paint) && Paint)
+			{
+				UMaterialInstanceDynamic* Cloth = UMaterialInstanceDynamic::Create(Skin, C);
+				Cloth->SetTextureParameterValue("Base", Paint);
+				C->SetMaterial(0, Cloth);
+			}
+			Meshes.Add(C);
+			K.Kit[i].Mesh = C;
+		}
+	}
 	Newer.Setup(*this, *Round, Meshes);
 	Special.Setup(*this, *Round, Newer.Dress, Meshes);
 }
@@ -1086,6 +1117,7 @@ void ACrowd::Draw(float Dt)
 	};
 	if (Kinds.IsEmpty() || Kinds[0].Looks.IsEmpty()) return;
 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
+	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
 	Suit.Begin();
 	for (FInstancePool& P : WornBits) P.Begin();
 	Newer.Dress.Begin();
@@ -1107,7 +1139,7 @@ void ACrowd::Draw(float Dt)
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, ADamFinale::FloodZ); // on their boards while the lake is back
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, (double)(S.Info->bHuntsCar ? AMovingWater::GooseZ : AMovingWater::SwimZ)); // geese swim on top
 		At.Z += FCrowdHop::Lift(S, Now); // on the moon, and when the bass drops
-		if (S.Tilt != 0.f) Turn = Turn * FQuat(FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
+		if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 		// These clips turn around the middle of the body, the others stand on the ground.
 		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken) && C.bReal) At.Z += 85.f * S.Size;
 		// Until a real clip exists for falling, tumble and lie down with the whole body.
@@ -1137,9 +1169,19 @@ void ACrowd::Draw(float Dt)
 		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, S.Look, Fade });
+		if (S.Kit || Now < S.ShrunkUntil)
+		{
+			const float Same[] = { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade };
+			int32 V = FMath::Min(L, 2);
+			while (V > 0 && !K.Kit[V].Mesh) --V;
+			if (S.Kit & 1) K.Kit[V].Add(Tf, Was, Same);
+			if (S.Kit & 2) K.Kit[3].Add(Tf, Was, Same);
+			if (Now < S.ShrunkUntil) K.Kit[4].Add(Tf, Was, Same);
+		}
 		S.WasFrame = B;
 	}
 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
+	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
 	Suit.End();
 	for (FInstancePool& P : WornBits) P.End();
 	Newer.Dress.End();

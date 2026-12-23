@@ -32,7 +32,11 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// Go With the Flow and Good Coach, Bad Coach
 	Drift, DriftDown, WhichWay, Bonk,
 	// What four merged towers do to the big enemies, and what the bosses make of it. From art/big-enemy-moves. Has() says who knows them.
-	Caught, Guilty, Shaken, Trapped, Scrubbed, Lick, LickStuck, LickFree, Souvenir, Wash, Refuse, Num };
+	Caught, Guilty, Shaken, Trapped, Scrubbed, Lick, LickStuck, LickFree, Souvenir, Wash, Refuse,
+	// Tied into a hay bale by the lawnmower
+	Baled,
+	// One of Tank Topps's shirts
+	ShirtOn, ShirtProud, Num };
 /** In Show a boss stands still and plays one move for the player. */
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash, Show };
 
@@ -141,6 +145,9 @@ struct FSurfer
 	bool bWashed = false;
 	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
 	bool bOurs = false;
+	/** What of his things this one wears, by bit: 1 the shirt, 2 the captain's gear. After the shirt has shrunk it sits on the head until ShrunkUntil. */
+	uint8 Kit = 0;
+	double ShrunkUntil = 0;
 	/** Which attraction it has fallen for, 0 for none, until when, and whether it has arrived. Kinds it is tired of, and until when. */
 	int32 Lure = 0;
 	double LureUntil = 0;
@@ -416,6 +423,7 @@ private:
 		TArray<FLook> Looks;
 		FClip Clips[(int32)ESurferClip::Num];
 		TArray<FTransform> Hats; // where a hat sits in every frame, for the bosses
+		FInstancePool Kit[5]; // Tank Topps's shirt from close up to far away, the captain's gear and the shrunk shirt, on the same bones
 		struct FWorn { ESurferClip Clip = ESurferClip::Num; TArray<FTransform> At; };
 		TMap<FName, FWorn> Worn; // the same for what they wear during one move
 		FAtTowers Towers;

@@ -4,6 +4,7 @@
 #include "Crowd.h"
 #include "LootField.h"
 #include "RoundGame.h"
+#include "Surprises.h"
 #include "WeaponAct.h"
 
 using namespace Sign;
@@ -233,16 +234,19 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 
 	// The world behind it goes soft.
 	const float In = Step == EStep::Signs ? FMath::Clamp(T / .18f, 0.f, 1.f) : 1.f, Out = Step == EStep::Chosen ? FMath::Clamp((T - .8f) / .22f, 0.f, 1.f) : 0.f, Soft = In * (1.f - Out);
-	if (Round.Car()) Round.Car()->SetBlur(Soft);
-	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .38f * Soft));
+	// The chest that ran away lies there itself, so it stays easy to see and no other one looks up from below.
+	const TCHAR* Caught = ASurprises::Header(Round);
+	if (Round.Car()) Round.Car()->SetBlur(Caught ? Soft * .3f : Soft);
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, (Caught ? .2f : .38f) * Soft));
 	const FPainter S = P.Faded(Soft);
 	const float Lid = Step == EStep::Signs ? FMath::Clamp((T - BurstAt) / .25f, 0.f, 1.f) : 1.f;
-	if (Lid > 0.f)
+	if (Lid > 0.f && !Caught)
 	{
 		const FVector2f C(W * .5f, H - 330.f);
 		S.Fan(C, 1150.f * Lid, 14, Now * 7.0, FLinearColor(1.f, .75f, .3f, .55f * Lid), 0.f);
 	}
 	// The chest looks up from below: rises, shakes, and jumps when the lid opens.
+	if (!Caught)
 	{
 		const float Rise = Step == EStep::Signs ? Pop(T / .3f) : 1.f, Rattle = T > .2f && T < BurstAt && Step == EStep::Signs ? FMath::Sin(Now * 75.0) * 5.f : 0.f;
 		const float Jump = Step == EStep::Signs && T > BurstAt ? FMath::Exp(-(T - BurstAt) * 9.f) : 0.f, Breath = .015f * FMath::Sin(Now * 3.9);
@@ -259,9 +263,10 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		int32 Best = 0; for (const FOffer& O : Offers) Best = FMath::Max(Best, O.Rarity);
 		if (Best == 2) Round.Noise2D("LootEpic"); else if (Best == 1) Round.Noise2D("LootRare");
 	}
-	const float HeadW = Measure(Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!"), Font(EFont::Sign, 50)).X + 108.f;
+	const TCHAR* Head = Caught ? Caught : Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!");
+	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
 	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
-	S.Text(Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!"), { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
 
 	const int32 N = Offers.Num();
 	const float X0 = W * .5f - (N * CardW + (N - 1) * CardGap) * .5f;

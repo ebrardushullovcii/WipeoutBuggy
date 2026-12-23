@@ -7,6 +7,7 @@
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
 #include "RoundGame.h"
+#include "SubletAct.h"
 #include "TowerActor.h"
 
 namespace
@@ -87,14 +88,16 @@ void FTowerBase::Settle(UStaticMeshComponent& Base, const ATowerActor& Tower, co
 {
 	const UStaticMesh* Mesh = Base.GetStaticMesh();
 	if (!Mesh) return;
-	const FFootprint Print = bMerged ? FootprintOf(Tower.Info->Name) : FFootprint{ NAME_None, 0.f, FVector2f(415.f, 415.f) };
+	// Sublet's camper van is wider than a square, and its wheels need something to stand on.
+	const float Square = Tower.Info->Name == "HermitCrab" ? FSublet::Foot : 415.f;
+	const FFootprint Print = bMerged ? FootprintOf(Tower.Info->Name) : FFootprint{ NAME_None, 0.f, FVector2f(Square, Square) };
 	const FTransform Foot(Place.GetRotation(), Place.TransformPosition(FVector(Print.Mid, 0, 0)));
 	const float Deep = FMath::Max(Drop, 0.f) + 40.f;
 	if (Mesh->GetName().StartsWith(TEXT("TowerBase_")))
 	{
 		// It goes 6.2 m down, and whatever isn't needed is in the ground. On the steepest slopes the F1 menu allows it gets longer, so it never floats.
 		const float Has = -Mesh->GetBoundingBox().Min.Z;
-		const FVector2f Size = bMerged ? Print.Half / WideHalf : FVector2f(1.f, 1.f);
+		const FVector2f Size = bMerged ? Print.Half / WideHalf : Print.Half / 415.f;
 		Base.SetWorldTransform(FTransform(FRotator(0, Downhill(Tower, Foot, bMerged), 0), Foot.GetLocation() + FVector(0, 0, 2.f), FVector(Size.X, Size.Y, Has > 0.f ? FMath::Max(1.f, Deep / Has) : 1.f)));
 	}
 	else Base.SetWorldTransform(FTransform(Foot.GetRotation(), Foot.GetLocation() - FVector(0, 0, Deep * 0.5f - 2.f), FVector(Print.Half.X / 50.f, Print.Half.Y / 50.f, Deep / 100.f)));

@@ -29,6 +29,14 @@ namespace NewCarTricks
 	/** On the ground and not in the hands of somebody else. */
 	static bool IsFree(const ACrowd& C, const FSurfer& S) { return !S.bDead && !C.InAir(S) && S.Mood != ESurferMood::Held && S.Mood != ESurferMood::Fly && C.Clock() >= S.FlatUntil; }
 	static FSurfer* Find(ACrowd& C, int32 Id) { return Id ? C.Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }) : nullptr; }
+	// Whether his model can show him tied into a hay bale. That needs the clip Surfer_Baled, and docs/new-car-code/baled-and-afloat.patch.
+#if WB_NEW_CARS > 1
+	static bool Tie(const ACrowd& C, FSurfer& S) { if (!C.Has(S, ESurferClip::Baled)) return false; S.HoldClip = ESurferClip::Baled; return true; }
+	static bool Untie(FSurfer& S) { if (S.HoldClip != ESurferClip::Baled) return false; S.HoldClip = ESurferClip::Dragged; S.Tilt = 0.f; return true; }
+#else
+	static bool Tie(const ACrowd&, FSurfer&) { return false; }
+	static bool Untie(FSurfer&) { return false; }
+#endif
 	/** Hits him so that he flies this way, whether it beats him or not. */
 	static void Strike(ACrowd& C, FSurfer& S, float Damage, const FVector& Way)
 	{
@@ -149,7 +157,7 @@ public:
 
 	virtual bool DropBale(ARoundGame& Round) override { if (!Round.Car()) return false; Shoot(Round, *Round.Car(), 0); return true; }
 
-	virtual void Draw(ARoundGame& Round, FPropArt& Art) override
+	virtual void Draw(ARoundGame& Round, FPropArt& Art, FPropArt& Painted) override
 	{
 		using namespace NewCarTricks;
 		const double Now = Round.Crowd()->Clock();
@@ -164,13 +172,13 @@ public:
 			// The bale lies across its way and rolls. In the art its long side is Y.
 			const FQuat Lies = FQuat(FRotator(0, YawOf(B.Way), 0)) * FQuat(FVector::RightVector, B.Turned);
 			const FTransform T(Lies, B.At);
-			if (Art.Has("HayBale")) Art.Put("HayBale", T);
+			if (Painted.Has("HayBale")) Painted.Put("HayBale", T);
 			else
 			{
 				FNewCars::Shape(TEXT("Cylinder"), Straw, FTransform(Lies * FQuat(FVector::ForwardVector, PI * .5f), B.At), FVector(92, 92, 110));
 				for (const float Y : { -28.f, 28.f }) FNewCars::Shape(TEXT("Cylinder"), DarkStraw, FTransform(Lies * FQuat(FVector::ForwardVector, PI * .5f), T.TransformPosition(FVector(0, Y, 0))), FVector(95, 95, 7));
 			}
-			if (!B.Id) continue;
+			if (!B.Id || B.bTied) continue;
 			// Somebody is in there: a head on one side, two feet on the other.
 			FNewCars::Shape(TEXT("Sphere"), Skin, FTransform(Lies, T.TransformPosition(FVector(0, 72, 0))), FVector(34));
 			for (const float X : { -14.f, 14.f }) FNewCars::Shape(TEXT("Cylinder"), Skin, FTransform(Lies * FQuat(FVector::ForwardVector, PI * .5f), T.TransformPosition(FVector(X, -72, 0))), FVector(15, 15, 44));
@@ -180,8 +188,8 @@ public:
 private:
 	/** On his way in. T goes to 1, and from there on he waits. */
 	struct FIn { int32 Id = 0; FVector From = FVector::ZeroVector; float T = 0.f; };
-	/** Id is who is inside, or 0 when he is already beaten. */
-	struct FBale { int32 Id = 0, Use = 0; FVector At = FVector::ZeroVector; FVector2f Way = FVector2f(1, 0); float Speed = 0.f, Rise = 0.f, Turned = 0.f, Age = 0.f; bool bOver = false; };
+	/** Id is who is inside, or 0 when he is already beaten. Tied is when his model shows him in there. */
+	struct FBale { int32 Id = 0, Use = 0; FVector At = FVector::ZeroVector; FVector2f Way = FVector2f(1, 0); float Speed = 0.f, Rise = 0.f, Turned = 0.f, Age = 0.f; bool bOver = false, bTied = false; };
 	struct FStripe { FTransform At; double Until = 0; };
 	static constexpr float Fat = 46.f; // half as thick as a bale is
 	TArray<FIn> In;
@@ -191,7 +199,7 @@ private:
 	float ShotRest = 0.f;
 
 	static bool Fits(const FSurfer& S) { return S.Info->Name == "SmallSurfer" || (FNewCars::bNormalOnesToo && S.Info->Name == "Surfer"); }
-	static void Free(ACrowd& C, FSurfer& S, const FVector& Speed) { S.FlatUntil = 0; C.LetGo(S, Speed); }
+	static void Free(ACrowd& C, FSurfer& S, const FVector& Speed) { S.FlatUntil = 0; if (NewCarTricks::Untie(S)) S.Pos.Z -= Fat; C.LetGo(S, Speed); }
 
 	void Suck(ARoundGame& Round, FSurfer& S)
 	{
@@ -222,7 +230,9 @@ private:
 		S->FlatUntil = 0;
 		C.Hurt(*S, Hits(*S), ByTrick);
 		S->Kick = FVector::ZeroVector;
-		if (!S->bDead) B.Id = Id;
+		if (S->bDead) return;
+		B.Id = Id;
+		B.bTied = Tie(C, *S);
 	}
 
 	void Roll(ARoundGame& Round, FBale& B, float Dt)
@@ -268,10 +278,20 @@ private:
 			}
 		if (FSurfer* S = Find(C, B.Id))
 		{
-			if (S->Mood != ESurferMood::Held) B.Id = 0; // somebody else took him out
-			else { S->Pos = B.At - FVector(0, 0, Fat); S->Yaw = YawOf(B.Way) + 90.f; S->HoldUntil = FMath::Max(S->HoldUntil, Now + .5); S->FlatUntil = Now + .1; }
+			if (S->Mood != ESurferMood::Held) { Untie(*S); B.Id = 0; } // somebody else took him out
+			else
+			{
+				// Tied in, he turns with the bale: both have the middle of it as their origin. Without that clip nobody sees him.
+				S->Pos = B.At - FVector(0, 0, B.bTied ? 0.f : Fat);
+				S->Yaw = YawOf(B.Way) + 90.f; S->HoldUntil = FMath::Max(S->HoldUntil, Now + .5);
+				if (B.bTied) S->Tilt = FMath::RadiansToDegrees(B.Turned); else S->FlatUntil = Now + .1;
+			}
 		}
-		else B.Id = 0;
+		else
+		{
+			if (B.bTied) if (FSurfer* Gone = C.Surfers.FindByPredicate([&B](const FSurfer& X) { return X.Id == B.Id; })) Untie(*Gone);
+			B.Id = 0;
+		}
 		if (bWall || B.Speed < 60.f || B.Age > 5.f) Break(Round, B);
 	}
 
@@ -386,7 +406,7 @@ public:
 			Strike(C, *S, Hits(*S), Up(Right * Side * 900.f * Close + Nose * 160.f, 470.f * Close));
 		}
 		if ((NextFlap -= Dt) > 0.f) return;
-		NextFlap = .37f; // as fast as the wings beat
+		NextFlap = .6f; // as fast as the wings beat
 		Round.Noise("SwanFlap", At);
 		for (const float Side : { -1.f, 1.f }) for (int32 i = 0; i < 3; ++i) Round.Fx()->Puff(At + Up(Right * Side * 170.f, -120.f), FMath::FRandRange(60.f, 110.f), Dust, .5f, .35f, .1f, Up(Right * Side * FMath::FRandRange(600.f, 1100.f), -120.f));
 	}
@@ -537,7 +557,7 @@ public:
 
 		// ---- the limo is faster on its own carpet
 		ABuggyPawn& Car = *Round.Car();
-		float Along, Side;
+		float Along = 0.f, Side = 0.f;
 		Place(FlatOf(Car.GetActorLocation()), Along, Side);
 		Car.SetPace(Along > -6.f && Along < Head + 2.f && FMath::Abs(Side) < Half + 150.f && Car.GetState().GroundedWheels > 0 ? 1.f + Num(TEXT("TrickValue")) : 1.f);
 
@@ -589,7 +609,7 @@ public:
 		Inside.Reset(); Waved.Reset(); Points.Reset(); Tail = 0.f;
 	}
 
-	virtual void Draw(ARoundGame& Round, FPropArt& Art) override
+	virtual void Draw(ARoundGame& Round, FPropArt& Art, FPropArt& Painted) override
 	{
 		using namespace NewCarTricks;
 		if (Points.Num() < 2) return;
@@ -610,6 +630,13 @@ public:
 		if (Head < Long1) Rolled(Head, FMath::Lerp(70.f, 20.f, Head / Long1));
 		if (Tail <= 0.f) return;
 		const float Thick = FMath::Lerp(40.f, 130.f, Tail / Long1);
+		if (Art.Has("CarpetBurrito"))
+		{
+			// The art's burrito is 1.04 m thick, with feet, a waving hand and somebody who still films. It rolls towards the end of the carpet.
+			const FQuat Rolling = FPropArt::Facing(YawOf(FlatOf(Points.Last() - Points[0]))) * FQuat(FVector::ForwardVector, -Tail * 100.f / 52.f);
+			Art.Put("CarpetBurrito", FTransform(Rolling, Spot(Tail) + FVector(0, 0, Thick * .5f), FVector(1., Thick / 104., Thick / 104.)));
+			return;
+		}
 		Rolled(Tail, Thick);
 		// Feet, on both ends.
 		for (int32 i = 0; i < FMath::Min(Inside.Num() * 2, 12); ++i)

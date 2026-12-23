@@ -54,12 +54,17 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 
 	// The ground under its 8 x 8 metres
 	float Low = MAX_flt, High = -MAX_flt;
-	bool bBlocked = false;
+	bool bBlocked = false, bBehind = false;
+	float Back = -MAX_flt;
 	// One look per metre, because that is how fine the grid is. Posts and tree trunks fit between anything wider.
-	for (int32 x = -4; x <= 4; ++x) for (int32 y = -4; y <= 4; ++y)
+	// Sublet's camper van stands on 10 x 10, and its back hangs over that for another 3 m, a good metre above the ground. The front is +Y.
+	const bool bVan = Type == "HermitCrab";
+	const int32 Half = bVan ? 5 : 4;
+	for (int32 x = -Half; x <= Half; ++x) for (int32 y = bVan ? -8 : -Half; y <= Half; ++y)
 	{
 		const FVector2f P = At + FVector2f(x, y).GetRotated(Out.Yaw) * 100.f;
 		const float Z = Grid.HeightAt(P);
+		if (y < -Half) { bBehind |= !Grid.CanWalk(P); Back = FMath::Max(Back, Z); continue; }
 		Low = FMath::Min(Low, Z); High = FMath::Max(High, Z);
 		bBlocked |= !Grid.CanWalk(P);
 	}
@@ -75,7 +80,8 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 	if (Low < Grid.Water()) return No(TEXT("Not in the water"));
 	const float Steepest = (bGate ? FMath::Min(Uneven, UnevenForGates) : Uneven) * 100.f;
 	if (bBlocked) return No(High - Low > Steepest ? TEXT("Too steep") : TEXT("Something is in the way"));
-	if (High - Low > Steepest) return No(TEXT("Too steep"));
+	if (High - Low > Steepest || Back > High + 100.f) return No(TEXT("Too steep"));
+	if (bBehind) return No(TEXT("Something is in the way"));
 
 	if (Count(Round) >= Most(Round)) { Out.Why = FString::Printf(TEXT("%d towers is the most"), Most(Round)); return Out; }
 	for (const ATowerActor* T : Round.AllTowers()) if (T)
