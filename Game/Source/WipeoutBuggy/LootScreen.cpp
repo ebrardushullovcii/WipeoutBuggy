@@ -1,5 +1,6 @@
 #include "LootScreen.h"
 #include "Arsenal.h"
+#include "BuggyPawn.h"
 #include "Crowd.h"
 #include "LootField.h"
 #include "RoundGame.h"
@@ -10,7 +11,7 @@ namespace
 {
 	constexpr float BurstAt = 0.48f;  // the lid flies open and the signs come out
 	constexpr float ReadyAt = 0.95f;  // earliest moment to choose, so a pressed boost button can't do it by accident
-	constexpr float CardW = 462.f, CardH = 556.f, CardGap = 52.f, CardTop = 172.f;
+	constexpr float CardW = 462.f, CardH = 556.f, CardGap = 52.f, CardTop = 186.f;
 
 	/** What a weapon has more of, in words people use. */
 	FString Many(FName Weapon)
@@ -175,7 +176,7 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 		const FVector2f At(18, CardH - 20 - 158), Box(CardW - 36, 158);
 		if (O.bCompletes) { const float G = 5.f + 2.f * FMath::Sin(Now * 7.8); P.Fill(At - FVector2f(G, G), Box + FVector2f(G, G) * 2.f, Mustard, 12 + G); }
 		P.Fill(At, Box, Ink, 12);
-		P.Hazard(At + FVector2f(6, 0), { Box.X - 12, 10 });
+		P.Hazard(At + FVector2f(6, 0), { Box.X - 12, 13 });
 		const FWeaponInfo* Super = Load.Weapon(R->Name);
 		const FString Title = O.bCompletes ? FString::Printf(TEXT("Pick this for %s!"), *Super->DisplayName) : FString::Printf(TEXT("Leads to: %s"), *Super->DisplayName);
 		P.Text(Title, At + FVector2f(Box.X * .5f, 16), O.bCompletes ? EFont::Sign : EFont::ExtraBold, O.bCompletes ? 27 : 26, Mustard, EAlign::Center);
@@ -221,19 +222,14 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 
 	// The world behind it goes soft.
 	const float In = Step == EStep::Signs ? FMath::Clamp(T / .18f, 0.f, 1.f) : 1.f, Out = Step == EStep::Chosen ? FMath::Clamp((T - .8f) / .22f, 0.f, 1.f) : 0.f, Soft = In * (1.f - Out);
-	if (Soft > .05f)
-	{
-		const FSlateRect Rect = P.Geo.GetRenderBoundingRect();
-		const FPaintGeometry Whole(Rect.GetTopLeft(), Rect.GetSize(), P.Geo.GetAccumulatedLayoutTransform().GetScale());
-		FSlateDrawElement::MakePostProcessBlur(P.Out, ++P.Layer, Whole, FVector4f(25.f, FMath::Max(5.f * Soft, .5f), FMath::DivideAndRoundUp(FMath::RoundToInt(Rect.GetSize().X), 3), FMath::DivideAndRoundUp(FMath::RoundToInt(Rect.GetSize().Y), 3)), 3);
-	}
+	if (Round.Car()) Round.Car()->SetBlur(Soft);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .38f * Soft));
 	const FPainter S = P.Faded(Soft);
 	const float Lid = Step == EStep::Signs ? FMath::Clamp((T - BurstAt) / .25f, 0.f, 1.f) : 1.f;
 	if (Lid > 0.f)
 	{
 		const FVector2f C(W * .5f, H - 330.f);
-		for (int32 i = 0; i < 18; ++i) { const float A = FMath::DegreesToRadians(i * 20.f + (float)Now * 7.f); S.Line(TArray<FVector2f>{ C, C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 760.f * Lid }, FLinearColor(1.f, .78f, .3f, .16f * Lid), 92.f); }
+		S.Fan(C, 1150.f * Lid, 14, Now * 7.0, FLinearColor(1.f, .75f, .3f, .55f * Lid), 0.f);
 	}
 	// The chest looks up from below: rises, shakes, and jumps when the lid opens.
 	{
@@ -325,7 +321,7 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 			Made = Loot->Take(Chosen);
 		}
 		if (bTaken && !Made.IsNone() && T > 1.15f) { Step = EStep::Merge; Since = Now; bTold = false; Round.Noise2D("LootMerge"); }
-		else if (bTaken && Made.IsNone() && T > 1.02f) { Step = EStep::Closed; Loot->Close(); }
+		else if (bTaken && Made.IsNone() && T > 1.02f) { Step = EStep::Closed; if (Round.Car()) Round.Car()->SetBlur(0.f); Loot->Close(); }
 	}
 	DrawConfetti(P, Dt);
 }
@@ -339,7 +335,7 @@ void FLootScreen::Choose(int32 Sign, ARoundGame& Round)
 
 void FLootScreen::Act(ARoundGame& Round, FSpots& Spots)
 {
-	if (Step == EStep::Merge) { if (Now - Since > 1.7) { Step = EStep::Closed; Round.Loot()->Close(); } return; }
+	if (Step == EStep::Merge) { if (Now - Since > 1.7) { Step = EStep::Closed; if (Round.Car()) Round.Car()->SetBlur(0.f); Round.Loot()->Close(); } return; }
 	if (Step == EStep::Signs) Spots.Act();
 }
 
@@ -361,9 +357,9 @@ void FLootScreen::Merge(FPainter& P, const ARoundGame& Round)
 	const FRecipe* R = Load.Recipe(Made);
 	const FWeaponInfo* Info = Load.Weapon(Made);
 	if (!R || !Info) return;
-	P.Fill({ 0, 0 }, { W, H }, Hex(0xF2701E));
 	const FVector2f C(W * .5f, H * .44f);
-	for (int32 i = 0; i < 20; ++i) { const float A = FMath::DegreesToRadians(i * 18.f + (float)Now * 10.f); P.Line(TArray<FVector2f>{ C, C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 1500.f }, i % 2 ? Mustard : Red, 150.f); }
+	P.Fill({ 0, 0 }, { W, H }, Red);
+	P.Fan(C, 1700.f, 20, Now * 10.0, Mustard);
 	P.Circle(C, 330.f, FLinearColor(1.f, .85f, .4f, .35f));
 	const FVector2f Mid(W * .5f, 400);
 	if (T < .9f)

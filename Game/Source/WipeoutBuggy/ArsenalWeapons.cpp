@@ -412,10 +412,12 @@ void AArsenal::MoveDucks(float Dt)
 		D.Size = Level >= 5 && i == Want - 1 ? 2.3f : 1.15f;
 		// Its place in the row: that far back along the way the car came.
 		Behind += 62.f * D.Size;
-		FVector Row = C - Round->Car()->GetActorForwardVector().GetSafeNormal2D() * Behind;
+		FVector Row = C;
 		float Left = Behind;
+		bool bFound = false;
 		FVector P(C.X, C.Y, C.Z);
-		for (int32 k = Way.Num() - 1; k >= 0; --k) { const float L = FVector::Dist2D(P, Way[k]); if (L >= Left) { Row = FMath::Lerp(P, Way[k], Left / FMath::Max(L, 1.f)); break; } Left -= L; P = Way[k]; Row = P; }
+		for (int32 k = Way.Num() - 1; k >= 0; --k) { const float L = FVector::Dist2D(P, Way[k]); if (L >= Left) { Row = FMath::Lerp(P, Way[k], Left / FMath::Max(L, 1.f)); bFound = true; break; } Left -= L; P = Way[k]; }
+		if (!bFound) Row = P - Round->Car()->GetActorForwardVector().GetSafeNormal2D() * Left; // the car has hardly moved yet
 		Behind += 62.f * D.Size;
 		Row.Z = Floor(FVector2f(Row.X, Row.Y), C.Z);
 

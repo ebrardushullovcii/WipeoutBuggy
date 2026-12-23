@@ -55,6 +55,8 @@ public:
 	void ForgetKeys() { Wanted = FBuggyInput(); }
 	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
 	USceneComponent* GetBody() const;
+	/** Makes the world behind a menu soft, from 0 to 1. */
+	void SetBlur(float Power);
 	/** Rattles the camera, from 0 to 1. */
 	void Shake(float Power) { CamKick = FMath::Max(CamKick, FMath::Min(Power, 1.f)); }
 	/** Giant mode. Only the looks and the camera grow, so the car still fits everywhere it did before. */

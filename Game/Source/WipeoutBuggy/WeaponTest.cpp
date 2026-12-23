@@ -214,9 +214,10 @@ void AWeaponTest::Loot(float Dt)
 	if (i >= Stops.Num()) { Finish(); return; }
 	if (Mode == TEXT("parts"))
 	{
+		Round->bQuiet = true;
 		const float Yaw = Car->GetActorRotation().Yaw + (Beat == 2 ? 35.f : 150.f);
 		const FVector C = Car->GetActorLocation() + FVector(0, 0, 90);
-		const FVector Eye = C + FRotator(0, Yaw, 0).Vector() * 400. + FVector(0, 0, 170);
+		const FVector Eye = C + FRotator(0, Yaw, 0).Vector() * (620. * Car->GetSize()) + FVector(0, 0, 260);
 		if (Player()) Player()->Watch = FTransform((C - Eye).Rotation(), Eye);
 	}
 	if (Beat == 0) { Stops[i].Do(); ++Step; Clock = 0.f; return; }

@@ -316,6 +316,15 @@ void ABuggyPawn::Wear(const TCHAR* Mesh, const FVector& At)
 	C->RegisterComponent();
 }
 
+void ABuggyPawn::SetBlur(float Power)
+{
+	FPostProcessSettings& P = Camera->PostProcessSettings;
+	const bool bOn = Power > 0.02f;
+	P.bOverride_DepthOfFieldFocalDistance = P.bOverride_DepthOfFieldFstop = P.bOverride_DepthOfFieldSensorWidth = bOn;
+	// Focused on the tip of your nose
+	P.DepthOfFieldFocalDistance = 60.f; P.DepthOfFieldSensorWidth = 60.f; P.DepthOfFieldFstop = FMath::Lerp(16.f, 1.6f, FMath::Clamp(Power, 0.f, 1.f));
+}
+
 USceneComponent* ABuggyPawn::GetBody() const { return Body; }
 
 const UBuggyTuning& ABuggyPawn::Tuning() const { return Own ? *Own : UBuggyTuning::Get(); }
