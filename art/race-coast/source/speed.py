@@ -52,6 +52,19 @@ for d,j in [(34,1),(127,1),(202,-1),(348,-1),(489,1),(631,-1),(678,1),(846,-1),(
   tag='Palm' if d<930 else 'Saguaro'
   o=plant(tag,(k+d)%3,mark,beside(a,j*(racing(a)+3.6),-.26),rand(0,tau),rand(.87,1.14))
   o.name='PASS_'+tag;o['blocking']=False
+# Low posts every 9 m on both sides, straight through at any speed. Nothing makes a road feel faster.
+b=Batch()
+for z0,z1,r0,c in [(-.5,.3,.12,navy),(.3,.62,.13,milk),(.62,.94,.13,coral),(.94,1.2,.13,milk),(1.2,1.34,.15,butter)]:cylinder(b,0,0,z0,z1,r0,c,n=8)
+post=loose_model('PASS_Post',b)
+for k,a in enumerate(np.arange(-24,L+16,9.)):
+ for j in [-1,1]:
+  if any(p-6<a<q+6 for p,q in cuts) and j==-1 and (min(abs(a-p) for p in cuts[0]+cuts[1])<26):continue
+  if any(p-1<a<p+gap+2 for p,g,m,h,gap in jumps):continue
+  p0=at(a,j*(racing(a)+.75));skip=False
+  for i,(a0,a1) in enumerate(cuts):                     # none on the shortcuts
+   x0,y0,t0=line(a0);l=(p0.x-x0)*cos(t0)+(p0.y-y0)*sin(t0);u=(p0.x-x0)*sin(t0)-(p0.y-y0)*cos(t0);skip|=-8<l<cutlen(i)+8 and abs(u)<float(shortcut_width(i,min(max(l,0),cutlen(i))))+2
+  if skip:continue
+  o=obj('PASS_Post',post,mark,p0,yaw(a));o['blocking']=False
 for d in [71,157,299,353,470,560,635,791,977,1133,1180,1425,1534,1625,1780,1894]:
  for j in [-1,1]:
   for k in range(3):

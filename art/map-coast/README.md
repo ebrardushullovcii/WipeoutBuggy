@@ -17,14 +17,14 @@ You can go flat out in almost any direction, and wherever you look something inv
 
 | Place | What you do there |
 | --- | --- |
-| **Town**, X 112…180, Y 161…221 | Ten joined houses with flat roofs in three rows. Rows step down from north to south (12.8, 10.8, 9.4 m), so even a new, slow car hops from the north row to the middle one. Streets are 12 m wide |
+| **Town**, X 112…180, Y 161…221 | Eleven joined houses with flat roofs in three rows. Rows step down from north to south (12.8, 10.8, 9.4 m), so a new, slow car hops down from row to row. Striped launch humps on the lower roofs throw it back up again, and coming from the north you land on their long, soft backs. Streets are 12 m wide |
 | **Village**, X −125…−73, Y 60…96 | Five houses in two rows below West Bluff |
-| **Banks** | Grass runs up to a roof edge in 7 places. Drive straight onto the roofs |
+| **Banks** | Seven long, smooth curves of grass run up to a roof edge. The top is rounded, so a car stays on the roof |
 | **12 beach-ball kickers** | Round ramps, 24 m across and 2.3 m high. They throw you whichever side you come from |
 | **Four ships** | Up the bow, over the deck, off the stern and onto a sandbank. The shallows lead back to the beach |
 | **Gorge** | The big jump is twice as wide. The bridge is 13.6 m wide and has low rounded edges instead of posts |
 
-Both neighborhoods lie in hollows with their streets at +5.6 m, so the roofs are level with the hills around them. House walls are the only new upright faces.
+Both neighborhoods lie in hollows with their streets at +5.6 m, so the roofs are level with the hills around them. House walls are the only new upright faces. A plank bridge joins the two blocks of the middle row.
 
 ## A round on the island
 
@@ -80,7 +80,7 @@ Gold chevrons and chests indicate possible drops. Treat them as pass-through pre
 | 02 · Gull Key | -126, 249, 6.1 | North from (−126, 186) | 47, 60 |
 | 03 · Net Loft | -111, 66, 11.6 | East from (−172, 66) onto the village roof | 60 |
 | 04 · Sun Loft | 128, 191, 11.6 | East from (66, 191) onto the town roof | 47, 60 |
-| 05 · Light Ledge | 69, -52, 14.8 | Take the keeper's trail to the lighthouse shelf | 47, 60, 75, 76, 95 |
+| 05 · Light Ledge | 69, -69, 14.8 | Up the lighthouse hill from the north. **Moved** with the hill | 47, 60, 75, 76, 95 |
 | 06 · Gorge Flight | 21, -44, 23.3 | East over the gorge from (−42, −44). **Moved.** Hangs 30 m past the lip, only for an upgraded car with boost | 95 |
 | 07 · Spray | 13, -10, 12.9 | Ride the blowhole out of the ford. **Moved** with it | any (the blowhole throws you there) |
 | 08 · North Cut | -25, 61, 15.6 | Take the meadow shortcut north | 47, 60, 75, 76, 95 |
@@ -97,7 +97,7 @@ The blowhole **Blowhole • spring** moved 2.65 m north to (6, −9.9), clear of
 
 Keep the scene in metres and convert to centimetres once. Gameplay markers use local +Y for travel. All collection and marker names are the same as before, and the tower squares, groups, spawns, attack points, tank and gate have not moved.
 
-**Solid:** the ground, trunks (only the trunk), big rocks (`Tuff`), `Town house 0–2`, `Beach-ball kicker`, `Reef runner • landing ship`, `The stitch • causeway`, `Salt Rush • arch`, `Salt Rush • departure pier`, `LOCK • rising barrier`, `Derby • far grid`, `Sunbreak Light`, `Wind pump` and the tank. Use their own meshes, because their slopes are what makes the car climb.
+**Solid:** the ground, trunks (only the trunk), big rocks (`Tuff`), `Town house 0–2`, `Roof wedge 18`, `18 low` and `8`, `Roof bridge`, `Beach-ball kicker`, `Reef runner • landing ship`, `The stitch • causeway`, `Salt Rush • arch`, `Salt Rush • departure pier`, `LOCK • rising barrier`, `Derby • far grid`, `Sunbreak Light`, `Wind pump` and the tank. Use their own meshes, because their slopes are what makes the car climb.
 
 **Not solid:** everything else. That includes `Link • bollard`, `Link • chain`, `Link • lamp`, `Foundation •`, `Berth`, sails, flags, stakes, bends, chests, bushes, flowers and `Reef runner • sail and pennants`. Every object in collections 03, 04, 06 and 07 also carries a custom property `solid`, 1 or 0.
 
@@ -110,6 +110,10 @@ Keep the scene in metres and convert to centimetres once. Gameplay markers use l
 **Plants** come from the **plants** folder. Each one is a shared mesh named like `Palm_00_LOD0`, on the map's own leaf material. The other distance levels and the trunk colliders aren't connected yet.  No two trunks are closer than 5.2 m.
 
 **New markers.** `Recovery_25`–`28` stand on the four sandbanks, `29` in the town and `30` in the village.
+
+**Lighthouse hill.** It stands 17 m further south, at (75, −71), with `Loot_05` on it. Where it was, a long slope falls away to the east. Whoever jumps the gorge at 95 km/h lands there softly and rolls down to the beach.
+
+**Beaches** are light golden sand with a warm beige wet strip. They are painted paler than they should look, because the game makes colours stronger and more orange.
 
 **Gone:** `Boathouse`, `Net shed • roof deck`, `Piles • fish market`, `Bridge • capstan`, `Ironwood knots`. `Launch_NetLoft` and `Launch_SunLoft` still mark the same two lips.
 
@@ -135,18 +139,19 @@ The pier now lies on a causeway of sand with sloping sides, so nothing can drive
 
 ## What was checked
 
-`source/roam.py` lets a simple car drive off flat out from 4,000 random spots in random directions. Both maps get the same spots. It drives against the triangles the game collides with and stops when a hit takes more than half its speed. "Old" is the map before this change.
+`source/roam.py` lets a simple car drive off flat out from 4,000 random spots in random directions. Both maps get the same spots. It drives against the triangles the game collides with, loses speed in sharp kinks as measured in the game, and stops when a hit takes more than half its speed. "Old" is the map before this change.
 
 | Speed | Old: stopped | Old: between stops | Old: first 200 m clear | New: stopped | New: between stops | New: first 200 m clear |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 60 km/h | 60% | 212 m | 46% | 25% | 754 m | 79% |
-| 76 km/h | 59% | 224 m | 48% | 22% | 870 m | 81% |
-| 95 km/h | 56% | 250 m | 50% | 21% | 963 m | 83% |
+| 60 km/h | 61% | 209 m | 45% | 25% | 773 m | 79% |
+| 76 km/h | 59% | 222 m | 47% | 22% | 911 m | 82% |
+| 95 km/h | 56% | 246 m | 50% | 20% | 1024 m | 84% |
 
-- **Traps** (`source/traps.py`): crawl spaces lower than the car went from 25 places with 918 m² to 5 with 10 m². Gaps narrower than the car went from 83 to 10: five between rocks along the gorge walls, four beside the tank's garage and one sliver between two houses.
+- **Traps** (`source/traps.py`): crawl spaces lower than the car went from 25 places with 918 m² to 4 with 9 m². Gaps narrower than the car went from 83 to 11: five between rocks along the gorge walls, four beside the tank's garage and two beside the plank bridge.
+- **Roofs** (`source/roofs.py`): all 18 hops from row to row work in both directions at 60, 76 and 95 km/h. Coming from the north, the car keeps 57, 72 and 91 km/h.
 - **New car** (`source/newcar.py`): all four roads both ways, the bridge, the race road, the garage, the four ways out of the gorge from a standstill, and every ship and sandbank work at 60 km/h.
 - **Faces** (`source/faces.py`): the houses, kickers, ships, bridge and pier turn their front faces out. Unreal draws and collides with fronts only.
-- **Jumps** (`source/jumps.py`): ships, kickers, roofs and loot, straight and from odd angles. None of 576 angled runs onto a ship was stopped. The kickers were hit from 24 directions, up to 7 m off the middle: at 75 km/h 98% of runs flew, and 1.8% were stopped by something behind the kicker.
+- **Jumps** (`source/jumps.py`): ships, kickers, roofs and loot, straight and from odd angles. None of 576 angled runs onto a ship was stopped. The kickers were hit from 24 directions, up to 7 m off the middle: at 75 km/h 98% of runs flew, and 1.1% were stopped by something behind the kicker.
 - The map's older checks for tower ground, air above the squares, slopes, jumps and connectivity still run. Their reports are in **work**.
 
 These are checks on the geometry with a simple car. The feel of it needs a drive in the game.

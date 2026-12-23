@@ -20,7 +20,7 @@ def load(path):
  N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);l=np.linalg.norm(N,axis=1);ok=l>1e-9;T,N,ids=T[ok],N[ok]/l[ok,None],z['id'][ok]
  m=np.maximum(1,np.ceil((np.array([gx[-1],gy[-1]])-lo)/CELL).astype(int));a=np.clip(((T[:,:,:2].min(1)-lo)//CELL).astype(int),0,m-1);b=np.clip(((T[:,:,:2].max(1)-lo)//CELL).astype(int),0,m-1)
  start,items=bucket(a,b,m[0],m[1])
- return dict(T=T,N=N,id=ids,names=[str(s) for s in z['names']],G=G,lo=lo,start=start,items=items,m=m,ax=ax,ay=ay)
+ return dict(T=T,N=N,id=ids,names=[str(s) for s in z['names']],G=G,lo=lo,start=start,items=items,m=m,ax=ax,ay=ay,soft=z['soft'].astype('f8') if 'soft' in z else np.ones((1,1)),water=float(z['water']) if 'water' in z else .02)
 @njit(cache=True)
 def bucket(a,b,mx,my):
  c=np.zeros(mx*my+1,np.int64)
@@ -64,16 +64,17 @@ def floor_at(T,N,start,items,m,lo,G,x,y,z):
  if t>=0 and abs(N[t,2])>.28:return top-s,t
  return h,-1
 @njit(cache=True)
-def drive(T,N,ids,start,items,m,lo,G,x,y,a,speed,limit,trace,path=np.zeros((0,2)),power=13.,first=-1.):
- """Returns why it ended (0 time, 1 sea, 2 stopped, 3 map edge, 4 end of the path), distance, time in the air, hits, x, y, what, longest jump."""
- dt=1/60.;c,s=np.cos(a),np.sin(a);v=speed if first<0 else first;leg=0;z,_=floor_at(T,N,start,items,m,lo,G,x,y,ground(G,lo,x,y));vz=0.;air=False
- dist=0.;fly=0.;bumps=0;leap=0.;x0=y0=0.;what=-1;lat=np.array([-.95,0.,.95]);k=0
+def drive(T,N,ids,start,items,m,lo,G,x,y,a,speed,limit,trace,path=np.zeros((0,2)),power=13.,first=-1.,soft=np.ones((1,1)),water=.02,kink=.45,above=-99.):
+ """Returns why it ended (0 time, 1 sea, 2 stopped, 3 map edge, 4 end of the path), distance, time in the air, hits, x, y, what, longest jump, last step, jumps over 6 m.
+ above: start on the surface at this height, such as a roof, instead of on the ground."""
+ dt=1/60.;c,s=np.cos(a),np.sin(a);v=speed if first<0 else first;leg=0;z,_=floor_at(T,N,start,items,m,lo,G,x,y,max(ground(G,lo,x,y),above));vz=0.;air=False
+ dist=0.;fly=0.;bumps=0;hops=0;leap=0.;x0=y0=0.;what=-1;lat=np.array([-.95,0.,.95]);k=0
  d=np.zeros(3);o=np.zeros(3);tall=np.array([.62,1.,1.7]);n=np.zeros(3);wet=0.
  for step in range(int(limit*60)):
   if trace.shape[0]>step:trace[step,0]=x;trace[step,1]=y;trace[step,2]=z;trace[step,3]=v;k=step
   if len(path):                                       # steer for the point 9 m further along the path
    while leg<len(path)-1 and hypot(path[leg,0]-x,path[leg,1]-y)<9:leg+=1
-   if leg==len(path)-1 and hypot(path[leg,0]-x,path[leg,1]-y)<5:return 4,dist,fly,bumps,x,y,-1,leap,k
+   if leg==len(path)-1 and hypot(path[leg,0]-x,path[leg,1]-y)<5:return 4,dist,fly,bumps,x,y,-1,leap,k,hops
    if not air:
     gx_=path[leg,0]-x;gy_=path[leg,1]-y;l=hypot(gx_,gy_)+1e-9;turn=np.arctan2(c*gy_-s*gx_,c*gx_+s*gy_);most=min(2.2,24./max(v,4.))*dt;turn=min(max(turn,-most),most)
     cc=c*np.cos(turn)-s*np.sin(turn);s=c*np.sin(turn)+s*np.cos(turn);c=cc
@@ -87,22 +88,25 @@ def drive(T,N,ids,start,items,m,lo,G,x,y,a,speed,limit,trace,path=np.zeros((0,2)
    vz-=9.81*dt;z+=vz*dt;fly+=dt
    if z<=base:
     run=vz-v*slope                                  # speed into the ground, soaked up by the springs
-    v=max(v+run*slope/(1+slope*slope)*.35,0.);z=base;vz=v*slope;air=False;leap=max(leap,hypot(x-x0,y-y0))
+    v=max(v+run*slope/(1+slope*slope)*.35,0.);z=base;vz=v*slope;air=False;leap=max(leap,hypot(x-x0,y-y0));hops+=hypot(x-x0,y-y0)>6.
   else:
    fall=z+vz*dt-4.905*dt*dt
    if base<fall:                                    # the ground drops away faster than the car falls
     z=fall;vz-=9.81*dt
     if z>base+.2:air=True;x0,y0=x,y
    else:
-    z=base;up_=vz;vz+=(v*slope-vz)*.45
+    z=base;up_=vz;vz+=(v*slope-vz)*.45;v=max(v-kink*max(0.,vz-up_-.5),0.)
     if vz>up_:v=sqrt(max(v*v-(vz*abs(vz)-up_*abs(up_)),0.)) if vz>0 else v      # climbing speed is taken from forward speed
    if not air:
-    pull=power*min(max((1-v/speed)*2.4,0.),1.)-9.81*slope/sqrt(1+slope*slope)*.4
+    m1=1.                                           # slow sand, on maps that have it
+    if soft.shape[0]>1:m1=soft[min(max(int((y-lo[1])*2+.5),0),soft.shape[0]-1),min(max(int((x-lo[0])*2+.5),0),soft.shape[1]-1)]
+    top=speed*m1;pull=power*m1*min(max((1-v/top)*2.4,0.),1.)-9.81*slope/sqrt(1+slope*slope)*.4
+    if v>top:pull-=min((v-top)*.9,7.)
     v=max(v+pull*dt,0.)
-   wet=.02-ground(G,lo,x,y) if z<.3 else 0.
+   wet=water-ground(G,lo,x,y) if z<water+.3 else 0.
    if wet>.25:v-=v*min((wet-.25)*2.,1.6)*dt
-   if wet>1.1:return 1,dist,fly,bumps,x,y,-1,leap,k
-  if z<-1.5:return 1,dist,fly,bumps,x,y,-1,leap,k
+   if wet>1.1:return 1,dist,fly,bumps,x,y,-1,leap,k,hops
+  if z<water-1.5:return 1,dist,fly,bumps,x,y,-1,leap,k,hops
   # Body against walls, along the way it moves
   p=vz/max(v,1.) if air else slope;l=sqrt(1+p*p);d[0]=c/l;d[1]=s/l;d[2]=p/l;reach=1.62+v*dt;near=reach;who=-9
   for h in tall:
@@ -118,19 +122,19 @@ def drive(T,N,ids,start,items,m,lo,G,x,y,a,speed,limit,trace,path=np.zeros((0,2)
    l=hypot(n[0],n[1])+1e-9;nx=n[0]/l;ny=n[1]/l;into=c*nx+s*ny
    if into>0:nx=-nx;ny=-ny;into=-into
    what=who;tx=c-into*nx;ty=s-into*ny;keep=hypot(tx,ty)
-   if keep<.5 or (v<4. and first<0):return 2,dist,fly,bumps,x,y,what,leap,k          # head on: it lost more than half its speed
+   if keep<.5 or (v<4. and first<0):return 2,dist,fly,bumps,x,y,what,leap,k,hops          # head on: it lost more than half its speed
    bumps+=1;v*=keep;tx+=nx*.12;ty+=ny*.12;l=hypot(tx,ty);c=tx/l;s=ty/l   # clipped: slide along it
    x+=nx*.08;y+=ny*.08
   x+=c*v*dt;y+=s*v*dt;dist+=v*dt
-  if v<2.5 and not air and step>(60 if first<0 else 200):return 2,dist,fly,bumps,x,y,-1,leap,k
-  if x<lo[0]+6 or y<lo[1]+6 or x>lo[0]+G.shape[1]*.5-6.5 or y>lo[1]+G.shape[0]*.5-6.5:return 3,dist,fly,bumps,x,y,-1,leap,k
- return 0,dist,fly,bumps,x,y,-1,leap,k
+  if v<2.5 and not air and step>(60 if first<0 else 200):return 2,dist,fly,bumps,x,y,-1,leap,k,hops
+  if x<lo[0]+6 or y<lo[1]+6 or x>lo[0]+G.shape[1]*.5-6.5 or y>lo[1]+G.shape[0]*.5-6.5:return 3,dist,fly,bumps,x,y,-1,leap,k,hops
+ return 0,dist,fly,bumps,x,y,-1,leap,k,hops
 @njit(cache=True)
-def batch(T,N,ids,start,items,m,lo,G,S,speed,limit):
- out=np.zeros((len(S),9));tr=np.zeros((0,4))
+def batch(T,N,ids,start,items,m,lo,G,S,speed,limit,soft=np.ones((1,1)),water=.02):
+ out=np.zeros((len(S),10));tr=np.zeros((0,4))
  for i in range(len(S)):
-  r=drive(T,N,ids,start,items,m,lo,G,S[i,0],S[i,1],S[i,2],speed,limit,tr)
-  out[i,0],out[i,1],out[i,2],out[i,3],out[i,4],out[i,5],out[i,6],out[i,7],out[i,8]=r
+  r=drive(T,N,ids,start,items,m,lo,G,S[i,0],S[i,1],S[i,2],speed,limit,tr,np.zeros((0,2)),13.,-1.,soft,water)
+  out[i,0],out[i,1],out[i,2],out[i,3],out[i,4],out[i,5],out[i,6],out[i,7],out[i,8],out[i,9]=r
  return out
 def args(w):return w['T'],w['N'],w['id'],w['start'],w['items'],w['m'],w['lo'],w['G']
 @njit(cache=True)
@@ -155,7 +159,7 @@ def starts(maps,n,seed=5):
  return S[:n]
 def kind(n):return n.split(' ')[0].split('_')[0] if n.startswith(('Coconut','Calamansi','Palm','Citrus','Tuff','Boathouse','Bend','Drum')) else n
 def report(name,w,S,speed,limit=25):
- r=batch(*args(w),S,speed,limit);why,d=r[:,0],r[:,1];stop=why==2;km=d.sum()/1000
+ r=batch(*args(w),S,speed,limit,w['soft'],w['water']);why,d=r[:,0],r[:,1];stop=why==2;km=d.sum()/1000
  names=[kind(w['names'][int(i)]) if i>=0 else 'steep ground' for i in r[stop,6]];top={}
  for q in names:top[q]=top.get(q,0)+1
  order=np.argsort(d);at=np.cumsum(stop[order]/(len(d)-np.arange(len(d))));S50=np.exp(-at);half=d[order][np.searchsorted(-S50,-.5)] if S50[-1]<.5 else None

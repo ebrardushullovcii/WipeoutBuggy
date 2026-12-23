@@ -29,17 +29,34 @@ The centre line is unchanged in plan. Stations run from 0 to 1,925.59 m. With th
 
 Needle Pier saves 44.95 m and Flume Nine saves 48.63 m in plan. Both routes still fit between compulsory gates. Trunks, rock and buildings frame the action in groups. Rock placements fell from 1,883 to 218, palms from 175 to 77, and boathouses from eight to three. The remaining houses have solid plinths, flat roofs and an approach bank beside the grid. The sea floor continues across the whole terrain, including a wading shelf, a descending sand bed and a separate plunge pool at Glass Falls. Median submerged depths at 0–9, 9–30, 30–60 and over 60 m from the shoreline are 0.21, 2.04, 6.49 and 11.78 m.
 
-## Speed pass
+## Rhythm and speed
 
-[Wide and narrow side by side](renders/speed.jpg) · [Festival straight](renders/after/drive-festival.png)
+[Before and after from the driver's seat](renders/speed.jpg)
 
-The previous wide version had 30 m straights and 40 m of timber across 54 m of supporting ground. The new 20 m straights put the two outside cars of the stress pack on the shoulder. The 30 m decks keep the old safety envelope via separate **Runout** sand meshes. All 72 route tests and 360 original flights still pass. [Another 18 attempts](timber-corners.json) put a 3.2 m vehicle on either edge of the wood at 60 km/h, straight or yawed 16° in or out. All landed with at least 2.147 m over the ledge.
+The track was safe but flat: three big jumps and long quiet stretches between them. Now 21 crests keep the pack hopping. High ones, 1.9 m, stand on the straights, where a flying car stays on the road. Low rollers, 0.9 m, lie in the bends. The start grid, the forks, the drop spans and all landings stay clear. `crests` in **source/route.py** holds the list.
 
-Collection 08 is pass-through. **FLY_Cone** (96) and **FLY_Tires** (45) are loose pieces with ground pivots. Toss them locally on contact without a blocking response. **PASS_Fan**, **PASS_Palm**, **PASS_Saguaro**, arches, ropes and flags are scenery. Only palms in 05 get trunk collision. Reuse each fan pose as a shared mesh or substitute a small animated crowd at distance. On PC replace close spectator poses if necessary to meet the frame budget. Re-read gate widths, keeping a minimum 14 m either side for a car passing on the shoulder.
+Striped kerbs follow both edges, faint bands cross the sand, and **PASS_Post** stands every 9 m on both sides. All of it rushes past and can be driven through.
+
+**source/pack.py** races the coast's test car over the shapes the game collides with. Every driver weaves, drifts across the road and gets shoved sideways five times a lap.
+
+| 100 laps each | 60 km/h before | 60 km/h now | 75 km/h before | 75 km/h now |
+| --- | ---: | ---: | ---: | ---: |
+| Finish the lap | 100 | 100 | 99 | 98 |
+| Time in the air | 4% | 8% | 6% | 15% |
+| A jump every | 632 m | 196 m | 646 m | 130 m |
+
+- Both shortcuts: 360 of 360 runs get through at 60, 75 and 95 km/h.
+- All three big jumps work from 45 different angles and lines at 55, 60, 75 and 95 km/h: 100% get across and keep driving.
+- Every crest with boost, 95 km/h, 21 lines each: none leave the road.
+- A car that holds 95 km/h through every bend flies off somewhere: 0 of 100 laps finish, 59 did before the crests. Boost lasts about three seconds, so nobody drives like that, but it is the price of the crests.
+
+**Marker heights.** The crests lift 138 markers by up to 1.6 m. No marker moved sideways. [The list](marker-heights.csv) has all of them.
+
+Collection 08 is pass-through. **FLY_Cone** (96) and **FLY_Tires** (45) are loose pieces with ground pivots. Toss them locally on contact without a blocking response. **PASS_Post**, **PASS_Fan**, **PASS_Palm**, **PASS_Saguaro**, arches, ropes and flags are scenery. Only palms in 05 get trunk collision. Reuse each fan pose as a shared mesh or substitute a small animated crowd at distance. On PC replace close spectator poses if necessary to meet the frame budget. Re-read gate widths, keeping a minimum 14 m either side for a car passing on the shoulder.
 
 ## Unreal handoff
 
-- Keep the 13 collection names, all 353 marker names, ordered gates, eight grid slots, 44 items across 11 rows, and all three DROP transforms, pivots and releases. **[Marker changes](marker-changes.csv)** lists the 29 moved positions in Blender metres plus 16 wider CP triggers. All grid, checkpoint, item, main line and main reset positions are unchanged. Re-read CP clear_half_width and use the revised jump lip and recovery transforms.
+- Keep the 13 collection names, all 353 marker names, ordered gates, eight grid slots, 44 items across 11 rows, and all three DROP transforms, pivots and releases. **[Marker changes](marker-changes.csv)** lists the 29 moved positions in Blender metres plus 16 wider CP triggers. Grid, checkpoint, item, main line and main reset positions are unchanged in X and Y. Re-read CP clear_half_width and use the revised jump lip and recovery transforms.
 - Use collection 01 for ground and the upper surfaces in 02 for continuous driving collision. Weld coincident plank edges. Keep the ramps, sand wings and boardwalk tops open at the sides. Avoid a convex box around any entire crossing. Quays, bents, posts under the planks, corner trim, signs, flags and paint are visual. The landing flags mark the trail on the broad apron. Disable collision for the entire flag including the pole. Use a flat solid volume down to ground under each cabin. Omit stilts and small fittings from collision. Cull unseen distant rock and keep the high arch lintels cosmetic.
 - Fixed trestles in 07 now stand 20.8 m from the centre. Keep the original independently falling cargo in 09 at stations 657, 818 and 1470. Releases remain 7 m ahead. Frame 1 is intact. Discard the staged collapse animation for gameplay. The gaps beside a dropped span are deliberate escape routes.
 - **[Recovery bands](recovery.json)** gives limits in metres for the 26 paired catches. On a jump, measure along and right from the lip. On a shortcut, measure along the chord from the fork and out from the variable deck edge on the stated side. Sweep the wheel contact plane against the bands. Trigger only on the active branch, below the specified height and off the live road. Cover forward progress during a reset with at least the corresponding travel time so missing the deck cannot save time. Follow the marker's target, retain forward travel, and use a clear lateral slot if another car occupies it. For deep water, an overturned or stuck car or a missed band, use the nearest clear of 36 main resets within the current gate interval. Keep the shallows driveable. These are authored targets and extents. Unreal handles the trigger and respawn.
@@ -47,6 +64,8 @@ Collection 08 is pass-through. **FLY_Cone** (96) and **FLY_Tires** (45) are loos
 - Collection 11 is still a staging layer of cars, riders and debris. Hide it for gameplay. The terns in 12 have a looping flight path. Cameras in 13 are for reference.
 
 ## Eight-car replay
+
+This earlier test ran before the crests were added. The one above replaces it for the main road.
 
 The geometric replay uses the original and revised Blender placements, measured strip widths and authored ground profiles. For each speed it advances six 2.5 m buggies and two 3.2 m test vehicles at 100 Hz. The stress line starts eight abreast with 3.45 m spacing. Each bypass runs four pairs with an 8 m stagger and a lateral weave. A stop is first contact with a solid proxy or the outside wheel running off a bridge over a drop greater than 65 cm. A wedge is a stop where all three 4 m reverse probes are obstructed.
 
@@ -72,7 +91,7 @@ Ramps are tested separately. Each lip sees five packs at each speed, straight, a
 
 The environment uses 2,639,689 unique triangles and 4,874,668 across all placements, down from 5,664,342 expanded. The 18-piece yard is 122,951 triangles. Collection 11 is excluded. There are 51 packed file images in the track. All art comes from this project, including the Sunbreak second-version kit and helpers, plants, hero buggy, Nana Nitro and surfers. Text on models uses Blender's built-in font.
 
-From this directory with Blender 5.3.1, NumPy, SciPy and Pillow available, run these commands. The baseline step reads the two original files from Git history into work/before and recomputes their ground. That history isn't part of this repo, so leave out this step, both snapshots, drive and handoff for a normal rebuild.
+From this directory with Blender 5.3.1, NumPy, SciPy and Pillow available, run these commands. The baseline step reads the two original files from Git history into work/before and recomputes their ground. It requires the original art history and can be omitted along with both snapshots, drive and handoff for a normal rebuild.
 
 ```powershell
 python source/baseline.py
@@ -85,5 +104,7 @@ blender -b --factory-startup -t 3 --python-exit-code 1 -P source/snapshot.py -- 
 python source/drive.py
 python source/handoff.py
 ```
+
+For the test above, run `source/solids.py` in Blender on the finished file, then `python source/pack.py work/collision-race.npz`. It needs Numba and the sibling map-coast folder.
 
 Run source/render.py in Blender with DEVICE=CPU or OPTIX. VIEWS is a comma-separated list of camera or driver names, PCT is resolution percentage, SPP is sample count, OUT is a folder, and TRACK selects the input blend. Use DRIVE=1 to hide the staging layer for driver comparisons. Run source/chart.py once on the raw 1600 × 1000 overview with LABEL_FONT pointing to a local bold TrueType font.

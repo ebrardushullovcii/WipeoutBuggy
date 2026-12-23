@@ -11,3 +11,4 @@ run map-coast.blend source/checks.py
 run map-coast.blend source/solids.py new
 $PY source/roam.py work/collision-new.npz > work/roam.txt & $PY source/traps.py work/collision-new.npz > work/traps.txt & wait
 $PY source/newcar.py work/collision-new.npz > work/newcar.txt & $PY source/access.py > work/access.txt & wait
+$PY source/roofs.py work/collision-new.npz > work/roofs.txt

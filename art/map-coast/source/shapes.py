@@ -45,6 +45,36 @@ def house(name,hue,second):
   b.box(m@V((0,-w-.2,-4.6)),(.1,.06,4.3),milk,m)
  awning(b,h,hue);b.save(name,paint)
 for i,(hue,second) in enumerate([(coral,aqua),(aqua,butter),(butter,coral)]):house('Town house %d'%i,hue,second)
+# ---- Launch hump on a roof's north edge, 1.3 m high, for both ways. Northbound it throws you onto the next row.
+# Its back is a striped sunshade that reaches 4.5 m out over the street at 14 degrees, so a car coming from the north lands on it softly.
+# Origin in the middle of the 12 m deep roof.
+def wedge(w,k=1.,name=''):
+ b=Batch();h=w/2;c=3.6;shade=.24
+ prof=[(c-7.2,-.02)]+[(c+y,z*k) for y,z in ((-5.7,.07),(-4.2,.24),(-2.7,.52),(-1.3,.88),(0,1.32),(.7,1.32),(1.5,1.15),(2.4,.92))]+[(7.2,.47*k),(8.9,.05),(10.5,-.35)]
+ roof=lambda y:-.02 if y<=6 else -.02-(y-6)*.63
+ for i in range(w):
+  u,v=-h+i,-h+i+1;col=(coral if (i//2)%2 else milk) if w>9 else (coral if i%2 else milk)
+  b.rows([[V((u,y,z+.012)),V((v,y,z+.012))] for y,z in prof],col,False)
+  for (y0,z0),(y1,z1) in zip(prof[-3:],prof[-2:]):quad(b,[(v,y0,z0-shade),(u,y0,z0-shade),(u,y1,z1-shade),(v,y1,z1-shade)],col)   # seen from the street
+  y,z=prof[-3];quad(b,[(u,y,z-shade),(v,y,z-shade),(v,y,roof(y)),(u,y,roof(y))],col)                               # closes the hollow under it
+  y,z=prof[-1];quad(b,[(u,y,z+.012),(v,y,z+.012),(v,y,z-shade),(u,y,z-shade)],butter)
+ for s in (-1,1):
+  def side(q):b.add([V(p) for p in (q if s>0 else q[::-1])],[(0,1,2,3)],butter)
+  for (y0,z0),(y1,z1) in zip(prof,prof[1:]):
+   if y1>7.3:side([(s*h,y0,z0+.012),(s*h,y0,z0-shade),(s*h,y1,z1-shade),(s*h,y1,z1+.012)]);continue
+   e0,e1=(h+2.2*max(0,z-roof(y))+.02 for y,z in ((y0,z0),(y1,z1)));side([(s*h,y0,z0+.012),(s*e0,y0,roof(y0)),(s*e1,y1,roof(y1)),(s*h,y1,z1+.012)])
+  y,z=prof[-3];e=h+2.2*(z-roof(y))+.02;q=[(s*h,y,z),(s*e,y,roof(y)),(s*h,y,roof(y))];b.add([V(p) for p in (q if s>0 else q[::-1])],[(0,1,2)],butter)   # closes the end over the awning
+ for i in range(w//6+1):                              # slanted props from the house wall to the shade
+  x=-h+.6+(w-1.2)*i/(w//6);p,q=V((x,5.8,-2.6)),V((x,9.4,-.33));d=q-p;m=Matrix.Rotation(atan2(d.z,d.y),3,'X');b.box((p+q)/2,(.22,d.length,.22),milk,m,.02)
+ b.save('Roof wedge %d'%w+name,paint)
+wedge(18);wedge(8);wedge(18,.8,' low')
+# ---- Plank bridge over an 8 m alley, level with the roofs. X runs across, the south edge lines up with the houses.
+b=Batch()
+for i in range(18):b.box((-4.25+i*.5,-2.2,-.14),(.49,7.2,.3),rgb(timbers[(i*3)%5])*(.93+.05*(i%3)),bev=.02)
+for s,y in ((-1,-5.8),(1,1.4)):
+ for i in range(9):quad(b,[(-4.5+i,y-.25,.018),(-3.5+i,y-.25,.018),(-3.5+i,y+.2 if s<0 else y+.0,.018),(-4.5+i,y+.2 if s<0 else y+.0,.018)],coral if i%2 else milk)
+ b.box((0,y-s*.6,-.42),(9.,.3,.3),'753922',bev=.02)
+b.save('Roof bridge',wood)
 # ---- Beach-ball kicker: a round ramp, 24 m across, that throws you up whichever way you come
 b=Batch();prof=[(13.5,-.75),(12,-.02),(10.9,.2),(9.8,.5),(8.7,.88),(7.6,1.33),(6.5,1.84),(5.6,2.28)];seg=48
 hues=[coral,milk,aqua,milk,butter,milk]
