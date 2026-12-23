@@ -1,2 +1,4 @@
-Name,DisplayName,StartingWeapon,Health,TopSpeed,BoostSpeed,BoostSeconds,BoostRefillSeconds,RamDamage,RamMinSpeed,PickupRadius
-Buggy,Buggy,PersonalWave,100,21,30,3.2,14,14,5,5
+Name,DisplayName,StartingWeapon,UnlockCost,Health,TopSpeed,Acceleration,BoostSpeed,BoostAcceleration,BoostSeconds,BoostRefillSeconds,TrickBoost,DriftBoost,Damping,SoftGroundSlowdown,SoftGroundGrip,RamDamage,RamMinSpeed,RepairTime,PickupRadius
+Buggy,Buggy,PersonalWave,0,100,17.2,10,20.8,16,2,14,0.65,0.58,0.7,2.5,0.84,8,5,1.375,5
+Motorcycle,Motorcycle,FireTrail,2000,60,19.4,12,23.6,18,2.6,14,1,0.9,0.7,2.9,0.78,4,5,1,5
+MonsterTruck,Monster truck,MeteorLanding,3000,100,15,9,18.4,14,2.2,14,0.65,0.5,0.75,1.4,1,18,7,1.75,6

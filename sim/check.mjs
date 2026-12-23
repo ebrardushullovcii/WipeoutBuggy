@@ -1,9 +1,9 @@
 // Whole-round checks that catch bad balance. Use: node sim/check.mjs [part|all] [rounds each]
-// Parts: styles skill paths tiers wait super effects weapons bosses drivers extremes endless
-// The comparisons run on Hard, where small differences show. "Waves" counts cleared waves and moves more smoothly than wins.
-import { load } from './load.mjs'; import { runAll } from './pool.mjs';
+// Parts: styles skill paths tiers wait super effects weapons bosses drivers garage extremes endless
+// The comparisons run on Hard with a fully upgraded buggy, where small differences show. CAR=new or half changes that. "Waves" counts cleared waves and moves more smoothly than wins.
+import { load } from './load.mjs'; import { runAll } from './pool.mjs'; import { points } from './career.mjs';
 const d = load(), part = process.argv[2] ?? 'all', N0 = +process.argv[3] || 0, jobs = [], rows = [], on = p => part === 'all' || part === p; let head = '';
-const add = (label, o, N) => { rows.push({head, label, at: jobs.length, N}); head = ''; for (let s = 0; s < N; s++) jobs.push({difficulty: 'Hard', style: 'mixed', skill: 0.5, seed: 1000 + s*7, ...o}); };
+const add = (label, o, N) => { rows.push({head, label, at: jobs.length, N}); head = ''; for (let s = 0; s < N; s++) jobs.push({difficulty: 'Hard', style: 'mixed', skill: 0.5, seed: 1000 + s*7, garage: process.env.CAR ?? 'full', ...o}); };
 const STY = ['car', 'mixed', 'tower'];
 if (on('styles')) { head = 'Play styles, average player'; for (const difficulty of ['Easy', 'Medium', 'Hard']) for (const style of STY) add(`${difficulty} ${style}`, {difficulty, style}, N0 || 40); }
 if (on('skill')) { head = 'Player skill on medium'; for (const [n, skill] of [['new player', 0.2], ['average', 0.5], ['good player', 0.85]]) for (const style of STY) add(`${n} ${style}`, {difficulty: 'Medium', style, skill}, N0 || 24); }
@@ -14,14 +14,15 @@ if (on('super')) { head = 'Super weapons on medium'; for (const style of STY) fo
 if (on('effects')) { head = 'Starting with one effect at level 3'; add('no effect', {}, N0 || 40); for (const e of d.effects) add(e.DisplayName, {startEffects: {[e.Name]: 3}}, N0 || 40); }
 if (on('weapons')) { head = 'Starting with one weapon at level 3'; for (const w of d.weapons) if (w.Kind === 'Weapon') add(w.DisplayName, {startWeapons: {[w.Name]: 3}}, N0 || 40); }
 if (on('bosses')) { head = 'Other bosses halfway (medium)'; for (const b of ['SurfVan', 'KiteCaptain', 'SharkRider', 'BoardGiant']) add(b, {difficulty: 'Medium', midBoss: b}, N0 || 24); head = 'Other bosses on the last wave (medium)'; for (const b of ['BoardGiant', 'KiteCaptain', 'SharkRider', 'SurferKing']) add(b, {difficulty: 'Medium', endBoss: b}, N0 || 24); }
-if (on('drivers')) { head = 'Drivers'; for (const x of d.drivers) add(x.DisplayName, {driver: x.Name}, N0 || 40); head = 'Garage'; const top = {}; for (const g of d.garage_upgrades) top[g.Stat] = g.Value; add('nothing bought', {}, N0 || 40); add('everything bought', {garage: top}, N0 || 40); }
+if (on('drivers')) { head = 'Drivers'; for (const x of d.drivers) add(x.DisplayName, {driver: x.Name}, N0 || 40); }
+if (on('garage')) for (const [habit, grass] of [['normal'], ['stunts'], ['drifts'], ['rams'], ['normal', 'Sand']]) { head = `Which part first? Medium, ${grass ? 'a map with sand instead of grass' : habit}`; for (const [n, garage] of [['new', 'new'], ['Engine 5', '5-0-0-0'], ['Suspension 5', '0-5-0-0'], ['Tires 5', '0-0-5-0'], ['Armor 5', '0-0-0-5']]) for (const style of ['car', 'mixed']) add(`${n} ${style}`, {difficulty: 'Medium', garage, habit, grass, style}, N0 || 30); }
 if (on('extremes')) { head = 'Going all in (medium)'; add('buggy only, no towers', {difficulty: 'Medium', style: 'car', brain: {noTowers: true}}, N0 || 24); add('towers only, buggy parked', {difficulty: 'Medium', style: 'tower', chests: false, brain: {parked: true}}, N0 || 24); add('never picks up loot', {difficulty: 'Medium', style: 'tower', chests: false}, N0 || 24); }
 if (on('tiers')) { head = 'Does going high pay off? Every tower stops at this tier'; for (const style of ['mixed', 'tower']) for (const k of [0, 1, 2, 3, 4, 5, 6]) add(`${style}: tier ${k}`, {style, brain: {maxTierAll: k}}, N0 || 40); }
 if (on('endless')) { head = 'Endless after a win (medium)'; for (const style of STY) add(style, {difficulty: 'Medium', style, extraWaves: 25}, Math.min(N0 || 10, 10)); }
-const t0 = Date.now(), res = await runAll(jobs), garage = Object.fromEntries(d.garage_points.map(r => [r.Name, r.Points]));
+const t0 = Date.now(), res = await runAll(jobs);
 for (const r of rows) {
   if (r.head) console.log('\n' + r.head); const R = res.slice(r.at, r.at + r.N), a = f => R.reduce((q, x) => q + f(x), 0)/r.N, wins = R.filter(x => x.won).length, p = wins/r.N;
-  const pts = x => { const w = x.wave - (x.over ? 1 : 0), o = jobs[r.at], m = d.difficulty[o.difficulty].GaragePoints; return m * (garage.WaveCleared*Math.min(15, w) + (w >= 8 ? garage.MidBoss : 0) + (x.won ? garage.EndBoss + garage.Win : 0) + Math.max(0, w - 15)*garage.EndlessWave + Math.floor(Math.max(0, w - 15)/5)*garage.EndlessEveryFive); };
+  const pts = x => points(d, jobs[r.at].difficulty, x);
   console.log(`  ${r.label.padEnd(46)} win ${String(Math.round(p*100)).padStart(3)}% ±${String(Math.round(Math.sqrt(p*(1-p)/r.N)*100)).padStart(2)}  waves ${a(x => x.wave - (x.over ? 1 : 0)).toFixed(1).padStart(4)}  tank ${a(x => x.tank).toFixed(0).padStart(4)}  ${a(x => x.minutes).toFixed(0)} min  buggy share ${(a(x => x.stats.car/(x.stats.car + x.stats.tower || 1))*100).toFixed(0)}%  paid ${a(x => x.stats.paid).toFixed(0)} free ${a(x => x.stats.free).toFixed(0)}  garage ${a(pts).toFixed(0)}`);
   const P = f => a(x => f(x.stats.payAt ?? {early: 0, middle: 0, late: 0})).toFixed(1), S = R.map(x => x.stats.waves.find(w => w.supers)?.n).filter(Boolean).sort((a, b) => a - b);
   if (r.label.includes('decides per tower')) console.log(`      paid with the bar under 25%: ${P(p => p.early)}, 25 to 60%: ${P(p => p.middle)}, over 60%: ${P(p => p.late)}, free: ${a(x => x.stats.free).toFixed(1)}`);

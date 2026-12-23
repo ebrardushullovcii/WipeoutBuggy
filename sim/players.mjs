@@ -95,7 +95,7 @@ export class Brain {
   // ---------- loot ----------
   pickLoot(g) {
     const c = g.car, R = g.R, pool = [], nW = Object.keys(c.weapons).length, nE = Object.keys(c.effects).length, only = this.o.weapons;
-    for (const w of g.d.weapons) { if (w.Kind === 'Super' || !w.Ready && !g.o.allWeapons || c.merged?.has(w.Name)) continue; if (only && !only.includes(w.Name)) continue; const l = c.weapons[w.Name]; if (l ? l < R.WeaponMaxLevel : nW < R.WeaponSlots) pool.push({w: w.Name, l: l ?? 0}); }
+    for (const w of g.d.weapons) { if (w.Kind === 'Super' || !w.Ready && !g.o.allWeapons && w.Name !== c.base.StartingWeapon || c.merged?.has(w.Name)) continue; if (only && !only.includes(w.Name)) continue; const l = c.weapons[w.Name]; if (l ? l < R.WeaponMaxLevel : nW < R.WeaponSlots) pool.push({w: w.Name, l: l ?? 0}); }
     for (const e of g.d.effects) { if (this.o.noEffects || this.o.ban?.includes(e.Name)) continue; const l = c.effects[e.Name]; if (l ? l < R.EffectMaxLevel : nE < R.EffectSlots) pool.push({e: e.Name, l: l ?? 0}); }
     // The missing part of a super weapon you already have a weapon for is offered more often. Recipes that can't be finished yet don't count.
     const parts = new Set(); for (const s of g.d.super_weapons) if ((s.Ready || g.o.allWeapons) && !c.weapons[s.Name] && (c.weapons[s.Weapon1] || c.weapons[s.Weapon2])) for (const n of [s.Weapon1, s.Weapon2, s.EffectNeeded]) if (!c.weapons[n] && !c.effects[n]) parts.add(n);
