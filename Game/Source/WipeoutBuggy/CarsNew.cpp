@@ -101,7 +101,7 @@ FCarModel MakeSwanBoat()
 	C.Feel = [](UBuggyTuning& T)
 	{
 		// A boat on furniture wheels: it slides wide, and once it swings it keeps swinging. On water it finally drives the way it was meant to.
-		T.SteerAngleSlow = 28.f; T.SteerResponse *= 0.8f; T.TurnIn *= 0.72f; T.GripStiffness *= 0.6f;
+		T.SteerAngleSlow = 28.f; T.SteerAngleFast = FMath::Min(T.SteerAngleFast, 15.f); T.SteerResponse *= 0.8f; T.TurnIn *= 0.72f; T.GripStiffness *= 0.6f;
 		T.DriftSnap *= 0.75f; T.DriftSwitchSeconds *= 1.2f; T.DriftBrake *= 0.7f;
 		T.LeanAmount *= 1.2f; T.TravelUp = 0.12f; T.TravelDown = 0.14f; T.SpringHz = 1.5f; T.Bounciness = 1.25f;
 		T.Water.TopSpeed = 1.15f; T.Water.Accel = 1.f; T.Water.Drag = FMath::Min(T.Water.Drag, T.Dirt.Drag);
