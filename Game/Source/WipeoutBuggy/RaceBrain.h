@@ -73,7 +73,8 @@ struct FRacer
 	void PutAt(const FVector& Where, const FVector& Heading, float Speed);
 	void Knock(const FVector& Push, float SpinSeconds, float Side);
 	void AddBoost(float Amount);
-	float Mass() const { return bPlayer ? 900.f : Type.Mass; }
+	/** The player may sit in a motorcycle or a monster truck, so this asks the vehicle itself. */
+	float Mass() const;
 };
 
 /** Turns what a racer sees into gas, steering, boost, drift and tricks. The same controls the player has. */

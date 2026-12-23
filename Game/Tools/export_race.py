@@ -120,7 +120,8 @@ def do_track():
         """The road's shoulder dips below a shortcut's planks where the two run side by side."""
         for i, (x0, y0, t0, d) in enumerate(lanes):
             l = (x - x0) * math.cos(t0) + (y - y0) * math.sin(t0); v = (x - x0) * math.sin(t0) - (y - y0) * math.cos(t0)
-            if 2 < l < d - 2 and abs(v) < R.shortcut_width(i, l) + 2.2: z = min(z, float(R.short(i, l)[2]) - .14)
+            # Next to the planks it rises gently instead of standing there like a kerb.
+            if -2 < l < d + 2: z = min(z, float(R.short(i, min(max(l, 0), d))[2]) - .14 + .22 * max(abs(v) - float(R.shortcut_width(i, l)) - .6, 0))
         return z
     def across(a, us, wood=None):
         x, y, t = R.line(a)

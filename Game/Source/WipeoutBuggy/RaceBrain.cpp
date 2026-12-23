@@ -1,5 +1,6 @@
 #include "RaceBrain.h"
 #include "BuggyPawn.h"
+#include "Components/PrimitiveComponent.h"
 #include "RaceDirector.h"
 #include "RaceRival.h"
 
@@ -7,6 +8,11 @@ AActor* FRacer::Actor() const { return bPlayer ? static_cast<AActor*>(Car) : sta
 const FBuggyState& FRacer::State() const { return bPlayer ? Car->GetState() : Rival->GetState(); }
 void FRacer::PutAt(const FVector& Where, const FVector& Heading, float Speed) { if (bPlayer) Car->PlaceAt(Where, Heading, Speed); else Rival->PlaceAt(Where, Heading, Speed); }
 void FRacer::Knock(const FVector& Push, float SpinSeconds, float Side) { if (bPlayer) Car->Knock(Push, SpinSeconds, Side); else Rival->Knock(Push, SpinSeconds, Side); }
+float FRacer::Mass() const
+{
+	const UPrimitiveComponent* Root = bPlayer && Car ? Cast<UPrimitiveComponent>(Car->GetRootComponent()) : nullptr;
+	return Root ? FMath::Max(Root->GetMass(), 100.f) : Type.Mass;
+}
 void FRacer::AddBoost(float Amount) { if (bPlayer) Car->AddBoost(Amount); else Rival->AddBoost(Amount); }
 
 namespace
