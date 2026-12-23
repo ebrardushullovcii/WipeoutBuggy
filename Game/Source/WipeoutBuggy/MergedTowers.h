@@ -138,7 +138,7 @@ protected:
 	virtual void Stopped() {}
 
 	static bool Passed(float At, float Was, float Is) { return Was < At && Is >= At; }
-	FSurfer* Someone(int32 Id) const { return Id == INDEX_NONE ? nullptr : C->Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }); }
+	FSurfer* Someone(int32 Id) const { return C->Find(Id); }
 	/** One of its two towers did it, so both earn XP from it. */
 	FDamageFrom Either();
 	/** Everything the data says a hit does, for this share of the damage. */

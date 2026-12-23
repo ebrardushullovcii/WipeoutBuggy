@@ -237,7 +237,7 @@ private:
 	struct FStunt { UStaticMeshComponent* Mesh; FVector From, To; float Time, Flight; int32 Flips; };
 	struct FKick { int32 Id = INDEX_NONE; bool bGold = false; FVector To = FVector::ZeroVector; };
 
-	FSurfer* Find(int32 Id) const { return C->Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }); }
+	FSurfer* Find(int32 Id) const { return C->Find(Id); }
 
 	// ---- the jump
 

@@ -258,7 +258,6 @@ private:
 	TMap<FName, FGun> Guns;
 	TArray<FPartLook> Looks;
 	FRandomStream Dice;
-	TMap<int32, int32> Index;
 	mutable TMap<FIntVector, float> Floors;
 
 	TArray<FRipple> Ripples;

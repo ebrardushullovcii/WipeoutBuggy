@@ -114,9 +114,8 @@ private:
 	FName SavedMode = "Normal";
 	int32 LoopDir = 1, SpawnCounter = 0;
 	double CrowdMoveSum = 0.0, CrowdDrawSum = 0.0;
-	/** What every part cost in every frame. One frame late when this ticks before the round does. */
+	/** What every part cost in every frame, snapped at OnBeginFrame just like DeltaTime and GGameThreadTime. */
 	struct FCosts { float Ms[FFrameCost::Num] = {}; };
 	TArray<FCosts> Costs;
-	int32 CostsLate = 0;
 	TArray<float> FrameMs, GameMs, RenderMs, GpuMs;
 };

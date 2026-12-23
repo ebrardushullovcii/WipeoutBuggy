@@ -398,9 +398,7 @@ FQuat AArsenal::OnSlope(const FVector& At, float Yaw) const
 
 FSurfer* AArsenal::Who(int32 Id)
 {
-	const int32* i = Index.Find(Id);
-	if (i && Crowd->Surfers.IsValidIndex(*i) && Crowd->Surfers[*i].Id == Id) return Crowd->Surfers[*i].bDead ? nullptr : &Crowd->Surfers[*i];
-	return nullptr;
+	return Crowd ? Crowd->Find(Id) : nullptr;
 }
 
 TArray<FSurfer*> AArsenal::Near(const FVector2f& At, float Radius, const FShot& W)
@@ -727,8 +725,6 @@ void AArsenal::Advance(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AArsenal_Advance);
 	const ABuggyPawn* Car = Round->Car();
 	if (!Car) return;
-	Index.Reset();
-	for (int32 i = 0; i < Crowd->Surfers.Num(); ++i) if (!Crowd->Surfers[i].bDead) Index.Add(Crowd->Surfers[i].Id, i);
 	for (TPair<FName, float>& L : Loops) L.Value = 0.f;
 	RememberWay();
 
