@@ -407,7 +407,8 @@ def make_drivers():
         for p in EAL.list_assets(dest, recursive=True):
             found.setdefault(str(EAL.find_asset_data(p).asset_class_path.asset_name), []).append(p.split('.')[0])
         wanted = [(found['SkeletalMesh'][0], 'Driver')]
-        for name in ('Drive', 'Ride'): wanted.append((next(p for p in found['AnimSequence'] if p.endswith(name)), name))
+        for name in ('Drive', 'Ride'): wanted += [(p, name) for p in found['AnimSequence'] if p.endswith(name)][:1]
+        if not any(n == 'Drive' for _, n in wanted): raise RuntimeError(f'{who} has no Drive: ' + str(found['AnimSequence']))
         for p, name in wanted:
             if p != f'{dest}/{name}': EAL.rename_asset(p, f'{dest}/{name}')
         if not EAL.load_asset(f'{dest}/Driver').get_editor_property('skeleton'): raise RuntimeError(who + ' has no skeleton')
