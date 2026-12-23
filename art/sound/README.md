@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-911 effects in 3055 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+921 effects in 3102 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -226,6 +226,10 @@ Every second is in the notes of the table. **All of it is 2D unless the note say
 - **Hammer throw:** `hammer_spins` for 2 s, then `hammer_throw`.
 - **Crowd surfing:** `crowdsurf_up`, `crowdsurf_loop`, `crowdsurf_down`.
 - `trick_ready` when the button can be used again.
+
+## Car effects
+
+Wet socks, grudge, show-off, snacks and cactus hug. In `CarEffects.cpp`, one line takes all five: `SquelchSound = "socks_squelch"`, `ScratchSound = "grudge_scratch"`, `ScoreSound = "show_score"`, `BiteSound = "snack_bite"`, `PrickSound = "hug_prick"`. The volumes and pitches next to them (0.4 and 1.2 to 1.5, 0.3 and 1.3 to 1.6, 0.8 and 1.35) were for the borrowed sounds. Set them to 1.0 for these.
 
 ## Merge effects
 
@@ -617,6 +621,16 @@ The speeds and distances are proposals.
 | `synchro_leap` **!** | Synchronised Sharks: a whistle, a leap, one SNAP, and six splashes at once. A flower! | 4 | no | 1.9 s | -19.5 | 1 | 800 ms | ±3% | On frame 1 of Synchro_Leap, the jaws snap on frame 16, they're back in the water on frame 27 |
 | `synchro_close` | Synchronised Sharks: somebody pulls the plug. The show is over. | 3 | no | 0.9 s | -27 | 1 | 800 ms | ±5% | On frame 1 of Pool_Close |
 
+### Car effects
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `socks_squelch` | Wet socks: squelch. Every step from now on. | 8 | no | 0.2 s | -29 | 2 | 150 ms | ±8% | Instead of SquelchSound in CarEffects.cpp. In 3D on the surfer, when he gets the socks. At volume 1.0 and pitch 1.0, both are in the file already |
+| `grudge_scratch` | Grudge: one more tally mark. He's keeping count. | 8 | no | 0.2 s | -30 | 1 | 300 ms | ±6% | Instead of ScratchSound in CarEffects.cpp. At the car, for each step. At volume 1.0 and pitch 1.0 |
+| `show_score` **!** | Show-off: a bored cough, and one clap. 6.5. | 4 | no | 0.7 s | -22.5 | 1 | 1000 ms | ±3% | Instead of ScoreSound in CarEffects.cpp. At the car, when the card comes up. At volume 1.0 |
+| `snack_bite` | Snacks: CHOMP. A hot dog for the car. Mmh. | 5 | no | 0.6 s | -23 | 1 | 200 ms | ±6% | Instead of BiteSound in CarEffects.cpp. When the car picks up a hot dog. At volume 1.0 and pitch 1.0 |
+| `hug_prick` | Cactus hug: prick! And one hop. | 8 | no | 0.2 s | -27 | 3 | 80 ms | ±8% | Instead of PrickSound in CarEffects.cpp. In 3D on the enemy. At volume 1.0 and pitch 1.0. No voice in it, the 'ow' is surfer_voice_hurt as in the code |
+
 ### Super weapons
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -791,18 +805,20 @@ The speeds and distances are proposals.
 | `tough_hit_pot` | A tough one, step 2: a hit on the cooking pot. BONG. | 8 | no | 0.4 s | -25 | 3 | 90 ms | ±7% | Instead of surfer_bonk, as long as he wears step 2. The more often you hear it, the more you should bring something bigger |
 | `tough_off` **!** | A tough one loses his gear: pot, grate and noodles, all over the road. | 4 | no | 0.9 s | -22.5 | 2 | 250 ms | ±6% | When he drops from step 2 to 1. For step 1 to none use tough_off_small |
 | `tough_off_small` | A tough one loses his water wings. Mother won't be happy. | 4 | no | 0.7 s | -24.5 | 2 | 250 ms | ±6% | When he drops from step 1 to none |
-| `lullaby_song` **!** | The lullaby singer: three seconds of the softest song in the world. If he gets to the end, your tower is asleep. | 3 | no | 3.1 s | -18.5 | 1 | 1000 ms | - | Exactly the 3.0 s of his song, in 3D on him, up to 120 m: you have to hear this one. Stop it in 0.05 s when he's interrupted and play lullaby_broken. The long high note begins at 2.2 s |
+| `lullaby_song` **!** | The lullaby singer: three seconds of the softest song in the world. If he gets to the end, your tower is asleep. | 3 | no | 3.2 s | -18.5 | 1 | 1000 ms | - | 3.0 s until the tower sleeps, in 3D on him, up to 120 m: you have to hear this one. Start it together with Sing_Song from frame 26, and Sing_High 1.17 s later: then every strum fits, the high note begins at 1.75 s with his hand on his heart, and frame 56 of it is second 3.0. Stop it in 0.05 s when he's interrupted and play lullaby_broken |
 | `lullaby_broken` **!** | The lullaby singer is interrupted. Twang. He has to start again. | 4 | no | 0.6 s | -21 | 1 | 600 ms | ±5% | When he's hit hard, stunned, frozen or pushed away while he sings |
-| `lullaby_sleeps` **!** | A tower falls asleep. A very big yawn, and a nightcap. | 3 | no | 1.9 s | -18.5 | 1 | 800 ms | ±3% | In 3D on the tower and quietly for everybody, on the last note. Then lullaby_snore_loop on the tower |
-| `lullaby_snore_loop` **!** | A tower is asleep and snores. Drive past to wake it up. | 1 | yes | 5.0 s | -24 | 2 | - | - | In 3D on the sleeping tower for 12 s, up to 100 m, so you can find it. The second one at pitch 1.12 |
+| `lullaby_sleeps` **!** | A tower falls asleep. A nightcap, and a very big yawn. | 3 | no | 1.9 s | -18.5 | 1 | 800 ms | ±3% | In 3D on the tower and quietly for everybody, at second 3.0 of the song, when the cap lands: frame 56 of Sing_High and frame 13 of Cap_On. Then lullaby_snore_loop with Cap_Sleep |
+| `lullaby_snore_loop` **!** | A tower is asleep and snores. Drive past to wake it up. | 1 | yes | 6.0 s | -24 | 2 | - | - | In 3D on the sleeping tower, up to 100 m, so you can find it. One breath is 3.0 s: start it on frame 1 of Cap_Sleep and the cap breathes along. Always at pitch 1.0. Stop it with lullaby_wakes |
 | `lullaby_wakes` **!** | The tower is awake again. Hm? What? I wasn't asleep! | 3 | no | 1.2 s | -19 | 1 | 500 ms | ±4% | When you drive past, or after 12 s |
-| `lullaby_down` | The lullaby singer is beaten. His moon falls on him, he hugs it, and sleeps. | 2 | no | 1.6 s | -23 | 1 | 500 ms | ±5% | When he's beaten |
-| `melon_throw` | The melon dad: one finger in the wind, a very long breath, and hup. | 4 | no | 1.3 s | -23 | 1 | 1000 ms | ±5% | In 3D on him, up to 90 m. The melon leaves his hands at 0.75 s, then melon_flies |
+| `lullaby_down` | The lullaby singer is beaten. The line snaps, the moon falls on his hair, he catches it, and takes it to bed. | 2 | no | 3.0 s | -23 | 1 | 500 ms | ±5% | On frame 1 of Sing_Down. The line snaps on frame 7, the moon lands on 11, he has it on 26 and sleeps on it from 58 |
+| `lullaby_bonk` | The lullaby singer hits something with a ukulele. It's out of tune now. | 3 | no | 1.4 s | -22 | 1 | 400 ms | ±6% | On frame 1 of Sing_Attack, it lands on frame 21 |
+| `melon_throw` | The melon dad: one very long breath, and hup. | 4 | no | 1.4 s | -23 | 1 | 1000 ms | ±5% | In 3D on him, up to 90 m, on frame 1 of Dad_Throw. The melon leaves his hands after frame 27, then melon_flies |
+| `melon_aims` | The melon dad licks his finger, twice, and holds it in the wind. Hmm. Yes. | 3 | no | 2.6 s | -28 | 1 | 2500 ms | ±5% | On frame 1 of Dad_Aim, he licks on frame 48 and 54. When he throws, melon_throw |
 | `melon_flies` **!** | A melon is in the air, on its way to your tank. You have two seconds. | 3 | no | 2.0 s | -20 | 2 | 400 ms | - | 2.0 s from his hands to the tank, in 3D on the melon and also quietly for everybody. Then melon_tank, or melon_lands when it's thrown at you |
 | `melon_tank` **!** | A melon hits the water tank. BONK, splosh. | 5 | no | 0.8 s | -17.5 | 1 | 150 ms | ±5% | Instead of tank_hit, for everybody. It's how you notice that somebody throws from far away |
 | `melon_lands` | A melon lands where you just were. Splotch. | 5 | no | 0.6 s | -21 | 2 | 150 ms | ±7% | When it hits the ground. If it hits you, car_hit on top |
-| `melon_cheer` | The melon dad: a perfect throw, again. He celebrates alone. | 3 | no | 1.1 s | -26 | 1 | 2500 ms | ±5% | After a hit, with Dad_Cheer |
-| `melon_down` | The melon dad is beaten: all his melons roll out, and he sits down on the last one. | 3 | no | 1.5 s | -21 | 1 | 500 ms | ±5% | With Dad_Down |
+| `melon_cheer` | The melon dad: a perfect throw, again. He does the dance he does at every wedding, and sings it himself. | 3 | no | 3.0 s | -25.5 | 1 | 4000 ms | ±5% | On frame 1 of Dad_Cheer. Four disco poses 0.4 s apart, rolling arms, and the belly |
+| `melon_down` | The melon dad is beaten. All his melons roll away, and he sits down on the last one. It holds for half a second. It's a good one, though. | 3 | no | 4.5 s | -21 | 1 | 500 ms | ±5% | On frame 1 of Dad_Down, 4.3 s. The basket lands on frame 21, he sits from 66, the melon bursts on 79, and he tastes it from 108. If he has to be gone sooner, fade it with him |
 | `hitch_hey` **!** | The hitchhiker: hello! Are you going to the tank? | 5 | no | 0.7 s | -23 | 1 | 2500 ms | ±5% | In 3D on him when you come within 20 m and are slow enough. Faster than 13 m/s he can't get on |
 | `hitch_on` **!** | The hitchhiker is on your car. Thank you so much! | 4 | no | 1.0 s | -19.5 | 1 | 300 ms | ±4% | 2D when he lands on the car. The pitch goes down with each one: 1.0, 0.94, 0.88 and 0.82 for the fourth, because the car gets heavier |
 | `hitch_ride_loop` **!** | The hitchhikers enjoy the ride. A pan clatters, somebody hums. | 1 | yes | 6.0 s | -26.5 | 1 | - | - | 2D while at least one sits on the car. Volume 0.6 for one, 1.0 for four. A flip, a drift or a hard landing gets rid of them |
@@ -810,8 +826,9 @@ The speeds and distances are proposals.
 | `hitch_off` **!** | The hitchhiker is thrown off, and his tent unfolds over him. | 5 | no | 1.2 s | -20.5 | 2 | 150 ms | ±6% | On a flip, a drift or a hard landing, once per hitchhiker |
 | `twins_loop` | The get-along twins argue. You pushed me! No, YOU pushed ME! | 1 | yes | 6.0 s | -27.5 | 1 | - | - | In 3D on the closest pair |
 | `twins_one_down` **!** | One twin is beaten. He hangs in the shirt. Four seconds, then the other one wakes him up! | 3 | no | 0.7 s | -20 | 1 | 300 ms | ±4% | When one of the two is beaten, then twins_waking starts right away |
-| `twins_waking` **!** | The get-along twins: he drags his brother along and shakes him, faster and faster. SLAP. Awake again. | 2 | no | 4.7 s | -20 | 1 | 500 ms | - | Exactly the 4.0 s until the slap: a clock you can hear. In 3D on them, up to 80 m. If you beat the second one in time, stop it in 0.05 s and play twins_hug |
-| `twins_hug` **!** | Both twins are beaten. They look at each other. And hug. | 3 | no | 1.8 s | -20 | 1 | 400 ms | ±4% | When both are beaten within the 4 seconds |
+| `twins_waking` **!** | The get-along twins: he drags his brother along, stops, shakes him, and SLAP. Awake again. | 2 | no | 6.0 s | -20 | 1 | 500 ms | - | A clock you can hear, 5.23 s until the slap: 4.0 s of Twin_Drag, then Twin_Wake, where the slap is on frame 38. Start it on frame 1 of the drag, one step per 0.5 s. In 3D on them, up to 80 m. If you beat the second one in time, stop it in 0.05 s and play twins_hug |
+| `twins_attack` | The get-along twins hit something together. That was him! No, that was HIM! | 3 | no | 1.9 s | -22 | 1 | 400 ms | ±5% | On frame 1 of Twin_Attack. Both hit on frame 21, from 34 they blame each other |
+| `twins_hug` **!** | Both twins are beaten. They sit there and look at each other. And hug. | 3 | no | 3.3 s | -20 | 1 | 400 ms | ±4% | On frame 1 of Twin_Down. They land on their seats on frame 21, look at each other from 46 and hug from 73. Leave the gap in between, it's the joke |
 | `comber_loop` **!** | The beachcomber: bip... bip.. bip. His detector has found your XP. | 1 | yes | 4.0 s | -26.5 | 1 | - | - | In 3D on the closest one. Pitch 0.85 with an empty sack, up to 1.2 when it's almost full |
 | `comber_scoop` | The beachcomber puts your XP into his sack. Yours! | 5 | no | 0.4 s | -24.5 | 1 | 350 ms | ±6% | Each time he picks something up. For you it should sound like a small loss |
 | `comber_full` **!** | The beachcomber: the sack is full. He looks around. And runs. | 3 | no | 1.3 s | -20 | 1 | 800 ms | ±4% | When the sack is full and he turns round. In 3D and quietly for everybody: chase him! |
@@ -823,11 +840,13 @@ The speeds and distances are proposals.
 | `worrier_swings` | The worried mum hits you with the bag that says JUST IN CASE. | 3 | no | 1.3 s | -22 | 1 | 400 ms | ±6% | On frame 1 of Mum_Attack, she hits on frame 19 |
 | `sneak_loop` **!** | The cardboard sneak: tip, toe, tip, toe. Trees don't do that. | 1 | yes | 6.0 s | -28.5 | 1 | - | - | In 3D on the closest one within 35 m, while he still has his cardboard. It's the only hint |
 | `sneak_caught` **!** | The cardboard sneak is caught. The tree falls over, and there he stands in his underpants. | 4 | no | 1.3 s | -20 | 1 | 300 ms | ±5% | When the cardboard is knocked away. From now on towers see him |
-| `builder_loop` **!** | The sandcastle builder digs. In eight seconds he opens a hotel. | 1 | yes | 4.0 s | -23.5 | 1 | - | - | In 3D on him for the 8 s, up to 90 m. Pitch from 0.9 to 1.2 over that time |
-| `builder_opens` **!** | The sandcastle builder's hotel is open. Ding! Five stars, minus four. | 2 | no | 1.5 s | -18 | 1 | 800 ms | ±3% | When the castle is finished, in 3D and quietly for everybody. Then builder_guest every 5 s until you drive through it |
+| `builder_loop` **!** | The sandcastle builder digs. In eight seconds he opens a hotel. | 1 | yes | 4.0 s | -23.5 | 1 | - | - | In 3D on him for the 8 s, up to 90 m. Start it on frame 1 of Build_Dig and leave it at pitch 1.0: the sand flies on frames 12, 26 and 40, and he pats the wall on 49 and 57 |
+| `builder_opens` **!** | The sandcastle builder's hotel is open. Ding! Five stars, minus four. | 2 | no | 2.6 s | -18 | 1 | 800 ms | ±3% | On frame 1 of Hotel_Rise, in 3D and quietly for everybody. The signs drop into place and the bell rings at 1.0 s. Then builder_guest for each guest until you drive through it |
 | `builder_guest` | A guest checks out of the sandcastle. Straight away. | 5 | no | 0.5 s | -24 | 1 | 600 ms | ±6% | On each small surfer who comes out |
 | `builder_breaks` **!** | You drive through the sandcastle. Checkout time. | 4 | no | 0.9 s | -17.5 | 1 | 400 ms | ±4% | When the car goes through it |
-| `builder_cries` | The sandcastle builder sees his life's work break. | 3 | no | 1.3 s | -23.5 | 1 | 1000 ms | ±5% | With Build_Cry, 0.5 s after builder_breaks |
+| `builder_cries` | The sandcastle builder sees his life's work break. He falls on his knees and sobs. | 3 | no | 3.0 s | -23.5 | 1 | 1500 ms | ±5% | On frame 1 of Build_Cry, together with builder_breaks. He's on his knees from frame 40, and sobs from 58, every 10 frames. If he goes on crying after that, let him do it quietly |
+| `builder_swats` | The sandcastle builder hits you with his spade. Flat, like a fly. | 3 | no | 1.2 s | -22 | 1 | 400 ms | ±6% | On frame 1 of Build_Attack, the spade lands on frame 19 |
+| `builder_down` | The sandcastle builder is beaten: his own spade comes back down on his bucket, and the bucket slips over his face. | 2 | no | 2.5 s | -21.5 | 1 | 500 ms | ±5% | On frame 1 of Build_Down. The spade hits the bucket on frame 28, he sits down on nothing on 62 |
 | `balloon_pops` **!** | The balloon seller: one balloon less. | 8, step up | no | 0.3 s | -23.5 | 3 | 60 ms | - | By how many are gone: 1 for the first, 8 for the last. It climbs, so you hear how far he is |
 | `balloon_loop` **!** | The balloon seller floats by. Balloons rub against each other, and he has regrets. | 1 | yes | 5.0 s | -28 | 1 | - | - | In 3D on the closest one |
 | `balloon_falls` **!** | The balloon seller: no balloons left. He looks down. | 3 | no | 1.6 s | -20 | 1 | 500 ms | ±5% | After the last pop. From 4 m up he lands after 0.9 s: that's in here, together with the hat |
@@ -1534,7 +1553,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py`, `careffects.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |
