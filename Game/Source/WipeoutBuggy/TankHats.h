@@ -60,6 +60,8 @@ public:
 	static inline int32 Look = -1;
 	/** From AWildlife::Tumble: tumbleweeds the car has bumped in this round. */
 	static inline int32 Bumped = 0;
+	/** From the Safety Inspection: surfers beaten while they stood in its queue. */
+	static inline int32 Queued = 0;
 
 	// ---- for the F1 menu
 	static inline bool bShow = true;
