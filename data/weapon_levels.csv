@@ -15,20 +15,20 @@ BeachBall_3,BeachBall,3,14,2.7,2,1.3,28,0,7,0.1,0,0,0,0,0.75,Two balls
 BeachBall_4,BeachBall,4,14,2.5,2,1.4,28,0,8,0.1,0,0,0,0,0.88,Keeps bouncing much longer
 BeachBall_5,BeachBall,5,14,2.4,3,1.6,30,0,8,0.12,0,0,0,0,1,Three balls that can grow bigger than the car
 CoconutMortar_1,CoconutMortar,1,24,3.4,1,4.5,60,0,0,0,0,0,0,0,0.6,One coconut
-CoconutMortar_2,CoconutMortar,2,34,3.2,1,4.8,65,0,0,0,0,0,0,0,0.7,Bigger blast that hits harder
-CoconutMortar_3,CoconutMortar,3,34,3,2,4.8,75,0,0,0,0,0,0,0,0.8,Two coconuts at two crowds
-CoconutMortar_4,CoconutMortar,4,34,2.8,2,5.5,90,0,0,0,0,0,0,0,0.9,Reaches most of the map
-CoconutMortar_5,CoconutMortar,5,34,2.6,3,6,120,0,0,0,0,0,0,0,1,Three coconuts at once
+CoconutMortar_2,CoconutMortar,2,34,3.3,1,4.8,65,0,0,0,0,0,0,0,0.7,Bigger blast that hits harder
+CoconutMortar_3,CoconutMortar,3,34,3.2,2,4.8,75,0,0,0,0,0,0,0,0.8,Two coconuts at two crowds
+CoconutMortar_4,CoconutMortar,4,34,3.1,2,5.2,90,0,0,0,0,0,0,0,0.9,Reaches most of the map
+CoconutMortar_5,CoconutMortar,5,34,3.1,3,5.4,120,0,0,0,0,0,0,0,1,Three coconuts at once
 RubberDuckArmy_1,RubberDuckArmy,1,19,4,3,3,14,0,0,0,0,0,0,0,0.7,Three ducks
 RubberDuckArmy_2,RubberDuckArmy,2,24,3.8,4,3,15,0,0,0,0,0,0,0,0.78,A fourth duck
 RubberDuckArmy_3,RubberDuckArmy,3,26,3.5,5,3.4,17,0,0,0,0,0,0,0,0.86,Ducks run at crowds instead of waiting
 RubberDuckArmy_4,RubberDuckArmy,4,26,3.2,6,3.6,18,0,0,0,0,0,0,0,0.93,Six ducks
 RubberDuckArmy_5,RubberDuckArmy,5,26,3,8,3.8,20,0,0,0,0,0,0,0,1,Eight ducks and the last one is a giant
-BoomerangSurfboard_1,BoomerangSurfboard,1,10.5,2.6,1,1.6,20,0,1,0,0,0,0,0,0.6,Out and back
-BoomerangSurfboard_2,BoomerangSurfboard,2,14,2.4,1,1.8,23,0,1,0,0,0,0,0,0.7,Flies farther
-BoomerangSurfboard_3,BoomerangSurfboard,3,14,2.2,2,1.8,25,0,1,0,0,0,0,0,0.8,Two boards in two directions
-BoomerangSurfboard_4,BoomerangSurfboard,4,14,2,2,2.1,28,0,1,0,0,0,0,0,0.9,Wider boards
-BoomerangSurfboard_5,BoomerangSurfboard,5,14,1.8,3,2.3,30,0,1,0,0,0,0,0,1,Three boards in every direction
+BoomerangSurfboard_1,BoomerangSurfboard,1,13,2.6,1,1.6,20,0,1,0,0,0,0,0,0.6,Out and back
+BoomerangSurfboard_2,BoomerangSurfboard,2,16,2.4,1,1.8,23,0,1,0,0,0,0,0,0.7,Flies farther
+BoomerangSurfboard_3,BoomerangSurfboard,3,20,2.2,2,1.8,25,0,1,0,0,0,0,0,0.8,Two boards in two directions
+BoomerangSurfboard_4,BoomerangSurfboard,4,24,2,2,2.1,28,0,1,0,0,0,0,0,0.9,Wider boards
+BoomerangSurfboard_5,BoomerangSurfboard,5,28,1.8,3,2.3,30,0,1,0,0,0,0,0,1,Three boards in every direction
 FireTrail_1,FireTrail,1,150,0.5,1,2.4,0,0,0,0,0,8,0,0,0.45,The ground burns for 8 seconds
 FireTrail_2,FireTrail,2,230,0.5,1,2.6,0,0,0,0,0,10,0,0,0.58,Burns longer and hotter
 FireTrail_3,FireTrail,3,310,0.5,1,3.2,0,0,0,0,0,10,0,0,0.72,A wider trail
