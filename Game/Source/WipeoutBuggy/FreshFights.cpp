@@ -477,6 +477,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 
 void FFreshBosses::RunEggs(float Dt)
 {
+	if (Round->IsOver()) { Eggs.Reset(); return; }
 	const ABuggyPawn* C = Car();
 	for (int32 i = Eggs.Num() - 1; i >= 0; --i)
 	{
@@ -554,7 +555,8 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 				Crowd->AddInstanceComponent(R);
 				Ramp = R;
 			}
-			Litter.Last().At = S.Pos - FVector(F.X, F.Y, 0) * (bBig ? 900.f : 600.f);
+			const FVector2f Behind = S.Flat() - F * (bBig ? 900.f : 600.f);
+			Litter.Last().At = FVector(Behind.X, Behind.Y, Crowd->Ground(Behind, S.Pos.Z + 300.f));
 			Ramp->SetWorldScale3D(bBig ? FVector(9.8, 9.2, .4) : FVector(6.6, 5.9, .4));
 			Ramp->SetWorldLocationAndRotation(Litter.Last().At + FVector(0, 0, bBig ? 112 : 72), FRotator(-15., S.Yaw, 0.), false, nullptr, ETeleportType::TeleportPhysics);
 			Ramp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
@@ -564,8 +566,6 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 		if (M.Time >= 59.f * Art30) { Over(S, M); FromHere(S); }
 		return true;
 	}
-	for (int32 i = 0; i < 2; ++i)
-		if (Ramps[i].IsValid() && Ramps[i]->GetCollisionEnabled() != ECollisionEnabled::NoCollision && !Litter.ContainsByPredicate([i](const FLitter& L) { return L.Piece == (i ? FName("Baggage_Shell_Middle") : FName("Baggage_Shell_Big")); })) Ramps[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (M.Stage < 2 && S.Health <= S.MaxHealth * (N(M.Stage ? TEXT("MiddleUntil") : TEXT("BigUntil"), M.Stage ? .18f : .5f) + .002f))
 	{
 		Do(S, M, M.Stage ? FName("Burst_2") : FName("Burst_1"));
@@ -999,7 +999,9 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 			M.From = S.Pos;
 			M.Landing = FMath::Max(FMath::Min(S.Along + N(TEXT("HopFar"), 40.f), R.Length() - 24.f), S.Along);
 			const FVector2f P = R.At(M.Landing);
-			M.To = FVector(P.X, P.Y, Crowd->Ground(P, S.Pos.Z + 600.f));
+			const TArray<float>& High = Crowd->Levels[S.Road];
+			const float RoadZ = High.IsValidIndex(0) ? High[FMath::Clamp(FMath::RoundToInt(M.Landing), 0, High.Num() - 1)] : (float)S.Pos.Z;
+			M.To = FVector(P.X, P.Y, Crowd->Ground(P, FMath::Max(RoadZ, (float)S.Pos.Z) + 600.f));
 			Do(S, M, "Air");
 			Round->Noise("GoudaBounce", S.Pos);
 		}

@@ -88,6 +88,7 @@ void FFreshBosses::Setup(ACrowd& InCrowd, ARoundGame& InRound)
 void FFreshBosses::Clear()
 {
 	Minds.Reset(); Puddles.Reset(); Eggs.Reset(); Litter.Reset(); Hushed.Reset(); Socks.Reset(); Trail.Reset();
+	if (Crowd && WaitersCall) Crowd->StopAttracting(WaitersCall);
 	WaitersDue = 0; WaitersTo = INDEX_NONE; WaitersCall = 0;
 	Feels = FBossForces();
 	if (ABuggyPawn* C = bFelt ? Car() : nullptr) C->SetBoss(Feels);
@@ -277,6 +278,8 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 		if (M.Time >= Seconds(S, "Entrance", Kind.Entrance / 30.f)) { M.bArrived = true; Over(S, M); }
 		return true;
 	}
+	// Something outside FFreshBosses cut the move short, such as Gnorman throwing him back into the sea.
+	if (!M.Does.IsNone() && S.Boss.Act != Busy) { Over(S, M); M.Rolls = 0.f; M.bDown = false; }
 
 	// Worn down in steps, like the tank. The suitcase does that in its own fight.
 	if (M.Who != EFreshBoss::Baggage)
@@ -364,6 +367,8 @@ void FFreshBosses::Advance(float Dt)
 	});
 	Puddles.RemoveAll([T](const FPuddle& P) { return T >= P.Until; });
 	Litter.RemoveAll([T](const FLitter& L) { return T >= L.Until; });
+	for (int32 i = 0; i < 2; ++i)
+		if (Ramps[i].IsValid() && Ramps[i]->GetCollisionEnabled() != ECollisionEnabled::NoCollision && !Litter.ContainsByPredicate([i](const FLitter& L) { return L.Piece == (i ? FName("Baggage_Shell_Middle") : FName("Baggage_Shell_Big")); })) Ramps[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	for (const FPuddle& P : Puddles)
 	{
 		if (T < P.Since) continue;
@@ -391,7 +396,7 @@ void FFreshBosses::After(float Dt)
 		{
 			M.Does = "Beaten"; M.Count = 0; M.MarkShare = 0.f; M.Rolls = 0.f; M.From = S->Pos; M.To = FVector(Forward(*S).X, Forward(*S).Y, 0);
 			Round->Noise(Kind.Beaten, S->Pos);
-			Hushed.RemoveAll([](const FQuiet& Q) { return Q.bCase; });
+			if (M.Who == EFreshBoss::Baggage && !Here(EFreshBoss::Baggage)) Hushed.RemoveAll([](const FQuiet& Q) { return Q.bCase; });
 			if (WaitersTo == S->Id) { Crowd->StopAttracting(WaitersCall); WaitersCall = 0; WaitersDue = 0; }
 		}
 		const float F = S->MoodTime * 30.f;
