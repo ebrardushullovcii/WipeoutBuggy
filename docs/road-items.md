@@ -1,202 +1,292 @@
-# Road items: Nana's Handbag and Grandpa's Nap
+# Items you throw from the car
 
-**On hold since 23 December 2026:** the items are being rethought, because surfers come from everywhere now. Please don't build them yet.
+**This is the plan to build from.** It replaces the old one, where items lay on a road and waited. Surfers come from all sides now, so an item that waits in one place mostly waits for nobody.
 
-**Decided on 23 December 2026:** cheap items that you put down, that do one job and then break. You bring two kinds to a map, next to your four towers. The first two are Nana's Handbag and Grandpa's Nap, see [Items](game-plan.md#items) in the game plan. Points marked *(detail)* are smaller choices that are easy to change.
+**Decided by the owner on 23 December 2026:** you throw items from the car, like with a catapult. You see where they will land, and how far they fly depends on the item. You bring two kinds to each map, next to your four towers, and each has its own button.
 
-**The numbers fit surfers who walk off the roads,** as measured in the simulation on 23 December. Nobody has played with them yet, so they need a test drive. All of them are values in the table.
+**Everything else here is our suggestion,** also the first pair, that both are free, the buttons and every number. All of it can change after playing, so it's in the table or in the F1 menu. Nobody has played with it yet.
 
-**In one sentence:** the handbag gathers a crowd, the crowd gets loud, and that wakes Grandpa, who blows them all away.
+Nana's Handbag isn't an item anymore. Big Phony throws it, see [big-phony.md](big-phony.md).
 
-## The two items
+## The first two
 
-### Nana's Handbag: takes the beating
-
-A handbag as big as the buggy, with a clasp for a mouth. Surfers can't leave it alone and fight over what's inside.
-
-1. Everyone nearby drops what they're doing and runs over, **also surfers who are chasing you, and the car hunters on their geese.** While they're busy with it, they leave your car alone *(detail)*.
-2. They hit it until it bursts. A smaller handbag is inside, and inside that one a tiny purse.
-3. When the purse gives up, only her false teeth are left. They chatter away across the ground and are gone.
-
-### Grandpa's Nap: one big blast
-
-Grandpa sleeps in a deckchair, with a newspaper on his belly. He snores.
-
-1. Surfers near him make noise. He mumbles, and one eye opens.
-2. When enough of them are close at the same time, he sits up and shouts. Everyone around him flies back, and kite surfers fall out of the sky.
-3. He folds up his chair and stomps off, grumbling.
-
-**Your car wakes him too:** boost past him or land a jump beside him. That's how you use him when the crowd is too small, or when you don't want to wait.
-
-Nobody gets hurt. They tumble, sit up and shake their heads.
-
-### Not the same as Big Phony
-
-| | Nana's Handbag | Big Phony |
+| | Grandpa's Nap | Angry goat |
 |---|---|---|
-| Where | Wherever you put it | On a tower square |
-| What it does | Holds one crowd until it's broken | Fools surfers all round long, and falls on them |
-| Car hunters | Always | From tier 4 on his Superstar path |
-| Upgrades | None | Two paths |
-| Broken | Gone | You repair him |
+| **Good for** | One thick crowd, right now | Stragglers everywhere, for half a minute |
+| **What it does** | Lands asleep in his deckchair, wakes up and shouts. Everyone around him flies back, and kite surfers fall out of the sky. Then he folds his chair and stomps off | Lands on its feet, looks for whoever is closest to the water tank and butts them back the way they came. Then the next one |
+| **How far you can throw it** | 20 m. He's heavy | 30 m |
+| **Ring on the ground** | 16 m, the reach of the shout | 3 m, only the landing spot |
+| **Gone after** | One shout | 15 butts or 30 s |
+| **Damage** | 35% of full health, bosses 3% | 35% of full health for each butt, bosses 2% |
+| **Push** | 12 m away from him, then 1.5 s dazed | 10 m back, then 1.5 s dazed |
 
-If both are in reach, a surfer takes the nearer one *(detail)*.
+They go together well: Grandpa is about aiming, the goat finds its own way. Nobody gets hurt. They tumble, sit up and shake their heads.
 
-## The rules
+**Each is free and ready once per wave.** The next wave fills them up again, and unused ones don't add up. In the simulation, players who paid XP for two items won no more often than players without any, because the XP was missing for towers.
 
-1. **Both are there from the first round.** With exactly two items there's nothing to choose, so the page before a round needs no change yet.
-2. **One of each per wave,** and never two of the same kind on the map *(detail)*.
-3. **An item stays until it's used up,** also into the next wave *(detail)*.
-4. **Placing:** open the building view as always. The two items sit beside the towers. Pick one, click the ground, and it falls from the sky when the game goes on. No new button.
-5. **Where:** anywhere surfers can walk, on or off the road. Not in water, not on a tower square, and not within 25 m of the tank, so it can't be a cork in the bottle. On or right beside a road is best, because that's where most surfers still pass.
-6. **Price:** 10 XP plus 4 for each wave. That's 22 in wave 3 and 66 in wave 14. A tower costs 60 to 70. Before a wave starts, the price is the one of the coming wave.
-7. **No upgrades and no repairs.** They grow with the waves by themselves.
-8. **Your car can't break them** and drives straight through.
-9. **Bosses walk past the handbag.** Grandpa's shout stings them a little, but doesn't move them.
-10. **Kite surfers in the air ignore the handbag.**
-11. **Surfer chains ignore the handbag** *(detail)*. They only want your car, and they already have their weak spot.
+## Throwing
+
+### Tap or hold
+
+- **Tap** (shorter than 0.2 s): the item drops right behind the car. No aiming, for when you're in the middle of a crowd.
+- **Hold:** a dotted arc and a ring on the ground show where it will land. **Let go** and it flies.
+- **Changed your mind?** Press the other item's button while you hold. The item stays ready.
+
+### Nobody can stop to aim
+
+At 17 m/s you pass a spot 20 m ahead after 1.2 seconds. So the ring does most of the work, and you only correct it:
+
+1. **It starts on the thickest crowd** within the item's reach, at most 35° to either side of where the camera looks. That's always inside the picture, also when you're slow and the view is narrower. No crowd there? Then it starts 15 m ahead, or at the item's longest throw if that's less.
+2. **It sticks to the crowd** and moves along with it, while you drive and steer as usual. So holding and letting go is already a good throw.
+3. **Mouse or right stick move it** along the ground: up is farther, down is closer. When you let it go within 6 m of another crowd, it sticks to that one. Far from any crowd it moves along with the car.
+4. **At the longest throw it stops** and slides along the edge. If the crowd falls behind the car, the ring goes to the next one.
+5. **It lands exactly where the ring was** when you let go, no matter how fast you drive or whether you're in the air. The ring never lies. No leading either: surfers walk slowly enough that it makes no difference (see [the numbers](#what-the-simulation-says)).
+6. **The camera and the steering stay as they are.** The car combat game Wheels of Destruction [tried a camera that turns with the right stick](https://blog.playstation.com/archive/2012/03/08/balancing-control-and-combat-in-wheels-of-destruction). Its makers say people looked sideways, drove into walls and ended up standing in corners to shoot.
+
+Splatoon [shows the path of a bomb while you hold the button](https://splatoonwiki.org/wiki/Sub-weapon) in the same way.
+
+**Time doesn't slow down while you aim.** There's a line for it in the F1 menu, so it's easy to try.
+
+### The ring has to be readable from a low camera
+
+The camera sits about 3 m above the car, so far away the ground looks very flat. Worked out for a 1920 × 1080 picture at full speed:
+
+| Distance | One meter farther is | A 5 m ring is this high | Grandpa's 16 m ring | A surfer |
+|---:|---:|---:|---:|---:|
+| 10 m | 8 pixels | 92 | 473 | 93 |
+| 20 m | 3 pixels | 36 | 166 | 60 |
+| 35 m | 1.4 pixels | 15 | 55 | 39 |
+
+- **Move the ring in meters on the ground,** never by pointing at a pixel. Otherwise a tiny move of the mouse is worth 10 m.
+- **A thin column of light stands in the ring,** about 6 m high, so you see it over people's heads.
+- **Everyone inside the ring gets a bright outline.** That's how you know who it will hit.
+- **Red ring:** nothing can stand there, like in water. When you let go, the item lands on the nearest good spot, and the ring shows that before you do.
+
+### Buttons
+
+| | Mouse and keyboard | Keyboard only | Gamepad |
+|---|---|---|---|
+| Item 1 | Hold the left mouse button | Hold Q | Hold LB |
+| Item 2 | Hold the right mouse button | Hold E | Hold RB |
+| Move the ring | Mouse | It aims by itself | Right stick |
+
+- **Why the mouse:** the left hand steers with W, A, S and D. Holding Q or E takes a finger away from A or D, so those two are mainly for a quick tap, or for people without a mouse.
+- **Why LB and RB:** the left thumb steers, so the D-pad is out. With LB and RB you can drive, steer and hold at the same time.
+- **RB is a third button for drifting today,** next to B and X. This plan takes it away from drifting. B and X stay. If that feels wrong, an F1 line gives it back, and item 2 moves to the right side of the D-pad.
+- **The trick button** of the cars isn't in the game yet. Keep it away from these: F on the keyboard and the left side of the D-pad are free.
+
+### On the screen
+
+Two round pictures at the bottom, each with its button. Bright means ready, gray means used until the next wave. When a new wave fills them up, they hop once.
+
+## The catapult
+
+A springboard from a swimming pool, folded flat against the car's right side. It suits the beach, it bends far back, and it goes *boing*.
+
+- **Hold:** it folds out in 0.25 s and bends back with the item on it. The farther the ring, the deeper it bends.
+- **Let go:** it snaps up, and the item leaves on the 4th frame.
+- **Tap:** a short flick to the back.
+- **Afterwards** it folds away in half a second.
+- **The item sits on it small,** about a quarter of its size, and grows to full size in the first third of the flight. Grandpa's chair is 4.2 m wide and the buggy is 3.2 m long, so there's no other way.
+- **It only looks like it pulls on the car.** It has no weight and no kick, so the approved driving stays the same.
+
+### Brief for the model
+
+| | |
+|---|---|
+| **Look** | White board with a coral edge and a rubber mat, two bent chrome tubes, one fat spring underneath. Worn by the sun, a duck sticker at the end |
+| **Size** | Board 1.6 m long and 0.45 m wide. Folded at most 0.25 m thick |
+| **Where** | A hinge low on the car's right side, in front of the rear wheel. **It must stay under 2.3 m above the road until you let go.** The camera looks over the car, and anything in the middle and higher than about 2.7 m covers the ring 20 m ahead |
+| **Weapons** | It has no place in the weapon lists and takes none away. Try it with [`art/car-places`](../art/car-places/README.md), which knows every part on every car. A few parts can stand on the right running board. If something touches, move the hinge farther back |
+| **Cars** | One model for all of them, with its own hinge spot for each car. On the motorcycle it's 0.62 times as big, like the weapons |
+| **Bones** | Hinge, three along the board, spring |
+| **Clips, 30 fps** | `Board_Out` 1–8, `Board_Hold` loop 48 (a light tremble, fully bent), `Board_Fling` 1–12 (leaves on frame 4), `Board_Flick` 1–10, `Board_Away` 1–15. For shorter throws, mix `Board_Hold` with the straight pose at the end of `Board_Out` |
+| **Triangles** | 3,000 / 1,000 / 350 |
+| **Sounds** | A creak when it bends, the boing, a whistle in the air |
+
+## The goat
+
+### How it behaves
+
+1. **It lands** on its feet, shakes itself and is furious. 0.5 s.
+2. **It picks somebody:** for every surfer on the ground, take the way he still has to the tank plus half his distance to the goat, both in meters. The lowest number wins. So it protects the tank, but doesn't run across the whole map for one step.
+3. **It runs there** at 14 m/s, straight. If it doesn't get closer for a second, it picks somebody else.
+4. **It butts.** He flies 10 m back the way he came and sits there dazed. After 0.5 s it looks for the next one. Nobody gets butted twice within 3 seconds.
+5. **It leaves** after 15 butts, after 30 s or when the wave is over: one last look at everybody, then it trots off and pops away.
+
+It leaves car hunters and kite surfers alone, runs through your car and your towers, and nobody can hurt it. Bosses lose 2% and don't move. When nobody is there, it stands and scrapes the ground.
+
+### Brief for the model
+
+There's no goat in `art/` yet. Same conventions as [the other models](../art/road-items/README.md): one unit is a meter, Z is up, it looks toward −Y, the origin is on the ground between its feet, 30 frames per second.
+
+| | |
+|---|---|
+| **Look** | A white billy goat with a big round belly, thick curled horns and a beard blown sideways. He was in the middle of eating a beach towel when somebody threw him, so half a striped towel hangs from his mouth and flaps behind him. Eyebrows that say everything. Readable from behind and from 30 m away |
+| **Size** | 2.6 m high with the horns, 2.8 m long, 1.3 m wide. Taller than a surfer, so you find him in a crowd, but only half as high as Grandpa under his parasol |
+| **Bones** | At most 30, with jaw, ears, eyebrows, and three along the towel |
+| **Triangles** | 10,000 / 3,300 / 1,100 |
+| **Icon** | 512 × 512, see-through, with the sticker outline of the weapon icons |
+
+| Clip | Frames | What happens |
+|---|---|---|
+| `Goat_Hold` | loop 48 | Sits on the board, chews, doesn't suspect a thing |
+| `Goat_Fly` | loop 24 | Tumbles forward, all four legs rowing |
+| `Goat_Land` | 1–16 | Four feet at once, a squash, shakes his head |
+| `Goat_Run` | loop 16 | A gallop with big jumps. The game moves him 7.5 m per loop, which is 14 m/s |
+| `Goat_Butt` | 1–16 | Head down, **hits on frame 6**, head up. Starts and ends in `Goat_Run` |
+| `Goat_Mad` | loop 48 | Nobody there: snorts, scrapes the ground, looks around |
+| `Goat_Leave` | 1–45 | Looks at everybody, spits out a thread of the towel, turns and trots off |
+
+**When he hits:** a yellow star and a short *bonk*. The surfer plays the clips he has for being knocked over, and slides on his bottom at the end. For bosses only the star. **Sounds:** an angry bleat, hooves, the bonk, chewing.
+
+Until the model is there, a white box with horns is enough.
+
+## Grandpa, with the model he has
+
+[The model](../art/road-items/README.md) fits as it is. Only the order changes, because he doesn't wait for noise anymore:
+
+- **On the board and in the air:** `Sleep`, small and then growing. He doesn't notice a thing.
+- **Landing:** the end of `Drop`, from the moment he touches the ground.
+- **Then at once** `Wake` and `Shout`. The crowd flies on **frame 21** of `Shout`, about 1.5 s after he lands.
+- **After that** `Fold` and `Stomp`, as before.
+- **Fewer than 4 surfers within 16 m when he lands?** He goes on sleeping, so a bad throw isn't lost. He wakes when 4 are within 12 m for a second, or when you boost or land a jump within 8 m of him. If he's still asleep when the wave ends, he leaves.
+- **He turns to the camera** when he lands, so you see his face.
 
 ## Build sheet
 
+Names as they are on `main` at `12b4fcc`.
+
 ### Data
 
-New table `data/items.csv`. A new item is a new row. Add the table to the list in [data/README.md](../data/README.md) too, or `check-data.mjs` reports a mistake. Otherwise it accepts the table.
+A new table, `data/items.csv`. A new item is a new row. Add the table to the list in [data/README.md](../data/README.md) too, or `check-data.mjs` reports a mistake.
 
 ```csv
-Name,DisplayName,BuildXp,XpPerWave,PerWave,Health,HealthPerWave,Reach,Holds,WakeCount,WakeSeconds,WakeReach,BlastRadius,HealthShare,BossShare,PushBack,StopSeconds,FromTank,What,Ready
-Handbag,Nana's Handbag,10,4,1,170,17,35,15,0,0,0,0,0,0,0,0,25,Surfers stop to fight over it until it bursts,False
-Grandpa,Grandpa's Nap,10,4,1,0,0,0,0,6,2.5,12,16,0.35,0.03,12,1.5,25,Wakes up when the crowd gets too loud and shouts everyone away,False
+Name,DisplayName,PerWave,Reach,Ring,WorksAfter,HealthShare,BossShare,PushBack,StopSeconds,Uses,Seconds,Speed,WakeCount,WakeSeconds,WakeReach,What,Ready
+Grandpa,Grandpa's Nap,1,20,16,1.5,0.35,0.03,12,1.5,1,0,0,4,1,12,Wakes up and shouts everyone away,False
+Goat,Angry goat,1,30,3,0.5,0.35,0.02,10,1.5,15,30,14,0,0,0,Butts back whoever is closest to the tank,False
 ```
 
 | Column | Unit | What |
 |---|---|---|
-| `BuildXp`, `XpPerWave` | XP | Price in wave n: the first plus n times the second |
-| `PerWave` | items | How many of this kind you can put down in one wave |
-| `Health`, `HealthPerWave` | health | Handbag in wave n: the first plus n times the second. All three bags together: 60%, 30% and 10% |
-| `Reach` | m | From how far away surfers come over |
-| `Holds` | surfers | How many can be busy with it at once, also on the way there. The others walk on |
-| `WakeCount`, `WakeSeconds`, `WakeReach` | surfers, s, m | He wakes when this many have been this close for this long |
-| `BlastRadius` | m | How far the shout reaches |
+| `PerWave` | items | How many you get for each wave |
+| `Reach` | m | Longest throw. 0 means it can only be dropped |
+| `Ring` | m | Radius of the ring on the ground, and of what it does there |
+| `WorksAfter` | s | From landing until it does something |
 | `HealthShare`, `BossShare` | share | Damage as a part of full health, so it still counts in wave 14 |
-| `PushBack`, `StopSeconds` | m, s | How far they fly, straight away from him, and how long they sit there dazed |
-| `FromTank` | m | Smallest distance to the tank |
+| `PushBack`, `StopSeconds` | m, s | How far they fly and how long they sit there |
+| `Uses`, `Seconds`, `Speed` | times, s, m/s | How often it works, how long it stays (0 is no limit), how fast it runs |
+| `WakeCount`, `WakeSeconds`, `WakeReach` | surfers, s, m | When a sleeping one wakes up after all |
 
-- **A hit on the handbag** takes `TowerDamage` times the wave's damage, and at least 1. So tower breakers rip it open much faster than normal surfers.
-- **The car wakes him** within 8 m, when it boosts or has just landed, if at least one surfer is inside the blast.
-- **The noise fades** as fast as it grew when surfers leave.
+New rows in `rules`: `ItemTapSeconds` 0.2, `ItemFlightSeconds` 0.7, `ItemFlightSpeed` 50 m/s, `ItemAimAngle` 35°, `ItemStick` 6 m. **Time in the air** = `ItemFlightSeconds` + distance ÷ `ItemFlightSpeed`, so 1.1 s for 20 m.
 
 ### Code
-
-Names as they are on `main`. The way surfers walk is being redone too, so settle `ACrowd::Move` with whoever does that before you touch it. Big Phony needs the same check for things that attract surfers, so build it once for both.
 
 | Where | What |
 |---|---|
 | `GameData` | Load the table: `FItemInfo` and `Item(Name)`, like `FTowerInfo` and `Tower(Name)` |
-| New `RoadItem.h`, `.cpp` | One actor for both kinds: health or noise, its stage, its animation. Pauses with the game |
-| `ARoundGame` | `CanPlace(Name, Where)` and `Place(Name, Where)` next to `CanBuild` and `Build`. Keep the items in a list like `Towers`. Reset the count per wave in `StartWave`, clear everything in `Restart` |
-| `ARoundGame::Fight` | Move the items on in the same small steps as everything else |
-| `FSurfer` | `int32 Item`, which handbag he's busy with |
-| `ESurferMood` | A new `HitItem`. It works like `HitTower`: walk there, swing, and go on when it's gone |
-| `ACrowd::Move` | Look for a handbag **before** the part "after the car". Otherwise angry surfers and car hunters never see it. When somebody goes over, set `AngryUntil` to 0 |
-| `ACrowd::Swing` | `HitItem` hurts the item where `HitTower` hurts the tower |
-| Shout | `Gather` around him, then `Hurt`, `Push` away from him and `Stop`. `Push` doesn't move kites, so use `Ground` for them |
-| `ABuggyPawn` | `OnLanded` for landings, `GetState()` for boosting |
-| `SRoundScreens` | Two cards next to the towers in `Cards`. Today a click always means a square, so this needs a click on free ground: from the mouse to the ground, then `CanPlace` |
+| New `Items.h`, `.cpp` | One actor that owns everything: what's ready, the aim, what's in the air, what's on the ground. `AArsenal` is a good model for it |
+| Aim | `AArsenal::Thickest` already finds the thickest crowd. It needs the 35° as well |
+| Flight | `AArsenal::MoveBombs` already does this arc: from, to, height, and `Floor` for the ground. Don't correct the aim in the air like the mortar does. Start at the end of the board |
+| `EAct` in `GameSettings.h` | `Item1` and `Item2` with Q and E, LB and RB. `ABuggyPawn::MapKeys` only gives RB to the drift while nobody else holds it, so that solves itself. If somebody already uses one of these buttons for something else, theirs stays |
+| Mouse buttons | A fixed second button for each, because the settings don't accept mouse buttons (`SMenuScreens::Heard`) |
+| `ARoundController` | Press, hold and let go, plus the mouse and the right stick while you hold. While driving, both are free. The game doesn't capture the mouse (`DefaultInput.ini`), so capture it while the ring is out, or it gets stuck at the edge of a window |
+| `ARoundGame` | `Fight` moves the items in the same small steps as everything else, `StartWave` fills them up, `Restart` clears them |
+| Shout and butt | `ACrowd::Gather`, `Hurt`, `Push` and `Stop`. `Push` doesn't move kites, so use `Ground` for them |
+| `SRoundScreens` | The two pictures at the bottom |
+| Settings page | Two more rows. The list draws one every 69 pixels, so check that it still fits |
 
 **Watch out for these**
 
-- **`FDamageFrom::IsCar()` is true for everything that isn't a tower.** Without a change, Grandpa's shout counts as the car's damage and makes surfers angry at you. Give it an `Item` name and let `IsCar()` check that too. `SourceOf` needs it as well, so surfers fly away from him and not from the car.
-- **`Push` and `Stop` have rest times.** Somebody who was just pushed by the water cannon wouldn't move. Stopping can be forced with `bForce`. Pushing has no such switch yet, so add one for the shout.
-- **Gamepad:** there is no mouse to point with. Keep the item in the middle of the picture and move the view with the right stick, then A puts it down.
-- **While you choose a place:** a see-through item, a circle for its reach like the towers have, and red where it can't go. For Grandpa, show the blast.
+- **`FDamageFrom::IsCar()` is true for everything that isn't a tower.** Without a change, items count as the car's damage and make surfers angry at you. Give it an `Item` name and let `IsCar()` check that too. `SourceOf` needs it as well, so people fly away from Grandpa and not from the car.
+- **`Push` and `Stop` have rest times.** Somebody who was just pushed by the water cannon wouldn't move. `Stop` can be forced with `bForce`. `Push` needs the same for items.
+- **"Back the way they came"** for the goat means against the direction they walk in, on and off the road. See [enemies-off-road.md](enemies-off-road.md).
+- **Everything that stops the game cancels the aim,** without using the item: pause, building, a chest, a wrecked car. `ForgetKeys` already runs when the game stops or a chest opens.
+- **While the F1 menu is open,** clicks on it belong to it and don't throw anything.
 
-### The F1 page
+### The F1 page "Items"
 
-A new page, **Items.** All lines work right away, show their value and can be reset.
+All lines work right away, show their value, can be reset and are saved.
 
-- Handbag in front of the car, for free (Enter)
-- Grandpa in front of the car, for free (Enter)
-- Take all items away (Enter)
-- Price: 100%
-- How many of each kind per wave: 1
-- Handbag: health 100%, reach 35 m, room for 15 surfers
-- Handbag: pulls surfers off your car: on
-- Handbag: pulls car hunters: on
-- Grandpa: wakes from 6 surfers, after 2.5 s, within 12 m
-- Grandpa: reach of the shout 16 m, strength 35%, push 12 m
-- Grandpa: the car wakes him: on
-- Wake Grandpa now (Enter)
-- Show the reach of every item: off
-
-When it's in, add the page to [how-to-run.md](how-to-run.md#the-f1-menu).
-
-### What it needs from art and sound
-
-The two models are being made separately. The code needs these from them:
-
-| | Handbag | Grandpa |
+| Line | Default | Range |
 |---|---|---|
-| Parts | Handbag, smaller handbag, purse, teeth | Grandpa, deckchair, newspaper |
-| Moves | Lands, wobbles when hit, bursts open, teeth chatter and run | Lands asleep, snores, one eye opens, shouts, folds the chair, stomps off |
-| Sounds | Clasp, thump, burst, chattering teeth | Snoring, mumbling, the shout, grumbling |
-| On the ground | | A ring for the shout, like the one from the loud speakers |
+| Item 1, item 2 | Grandpa's Nap, angry goat | Every item |
+| Fill both up (Enter) | | |
+| Ready again by itself | Off | Off, right away, after 5 to 60 s |
+| How many per wave | 1 | 1 to 10 |
+| Take all items away (Enter) | | |
+| Longest throw of all items | 100% | 25 to 300% |
+| Grandpa's longest throw | 20 m | 0 to 60 m |
+| The goat's longest throw | 30 m | 0 to 60 m |
+| Time in the air | 100% | 25 to 300% |
+| The ring looks for crowds | On | On, off |
+| The ring sticks to crowds | 6 m | 0 to 20 m |
+| How fast the stick moves the ring | 25 m/s | 5 to 60 |
+| How fast the mouse moves the ring | 100% | 20 to 400% |
+| Up moves the ring closer | Off | On, off |
+| Speed of time while aiming | 100% | 20 to 100% |
+| RB throws item 2 | On | On: item 2. Off: drift, and item 2 is on the D-pad |
+| Grandpa: reach of the shout, strength, push | 16 m, 35%, 12 m | One line each |
+| Grandpa: shouts after | 1.5 s | 0 to 5 s |
+| Grandpa: sleeps on when fewer are near than | 4 | 0 to 20 |
+| Goat: butts, seconds, speed, strength, push | 15, 30 s, 14 m/s, 35%, 10 m | One line each |
+| Show who gets hit by the last throw | Off | On, off |
 
-Until they're ready, plain shapes are enough to test everything.
-
-### Later, in endless
-
-For the [reactions](endless.md#fifteen-reactions), the handbag leaves surfers **bonked** when it bursts, and Grandpa leaves them **floaty.** Together that's a **Home Run.**
+100% for the mouse is 1.5 cm on the ground for each count the mouse sends. When the page is in, add it to [how-to-run.md](how-to-run.md#the-f1-menu), and the buttons to the table of controls there.
 
 ### Order
 
-1. The table, placing an item, and the F1 page, with plain shapes.
-2. The handbag, with its three stages.
-3. Grandpa, woken by noise and by the car.
-4. The models and sounds. Then set `Ready` to `True`.
-5. A test drive, then the numbers again.
+1. The table, two buttons, tap and hold, the ring and the flight, with a plain box that lands. **This is the part to play first.** If aiming isn't fun, nothing after it matters.
+2. Grandpa, with his finished model.
+3. The goat, as a white box.
+4. The F1 page grows with each of these steps, not at the end.
+5. The springboard and the goat's model. Then set `Ready` to `True`.
 
 **It's done when**
 
-- you can put both down with mouse and gamepad, and never where they aren't allowed.
-- somebody who's chasing you lets go of you and runs to the handbag, and so does a car hunter.
-- the crowd at the handbag wakes Grandpa without your help.
-- surfers don't get angry at you because of the shout.
-- everything is still right after pausing, a new wave and starting over.
+- you can throw at full speed without slowing down, with mouse and keyboard, with only a keyboard and with a gamepad.
+- somebody who only holds and lets go, and never moves the ring, still hits the crowd in front.
+- the item lands inside the ring, also from a jump.
+- surfers don't get angry at you because of an item.
+- everything is still right after pausing while you aim, a new wave and starting over.
 
 ## What the simulation says
 
-**This is only a simulation.** It knows damage and seconds, not whether something is funny.
+**This is only a simulation,** on Hard, with three quarters of the basic surfers off the roads and the new tower ranges. It knows distances and seconds, not whether something is funny. It doesn't know hills, houses or people who can't find the button.
 
-**When everybody stays on the road.** Two towers, one crowd, no buggy. How many surfers get past, on average over 40 tries:
+A simulated player drives on, picks a crowd, lets go 0.8 s later and misses by a few meters. 27 rounds for each line, about 250 throws. Differences of about 1.5 surfers can be luck.
 
-| | Wave 3, 90 come | Wave 8, 183 come | Wave 14, 103 come |
-|---|---:|---:|---:|
-| No item | 15 | 30 | 82 |
-| Handbag | 5 | 18 | 78 |
-| Grandpa | 5 | 28 | 62 |
-| **Both** | **3** | **17** | **54** |
+| Grandpa | Surfers his shout hits |
+|---|---:|
+| Dropped at the car | 13.7 |
+| Thrown up to 15, 20, 25, 30, 35 m | 14.3, 13.2, 13.1, 13.9, 13.6 |
+| Thrown up to 45 m | 12.7 |
+| 25 m, aimed at where they'll be, or only at where they are | 13.1 or 14.3 |
+| 25 m, missing twice as far, three times as far | 13.2, 11.5 |
+| 25 m, twice as long to aim | 14.5 |
 
-- **The handbag's health has to grow with the waves.** With a fixed 300 it lasted 12 seconds in wave 3 and only 5 in wave 14.
-- **Whole rounds stay as they are.** On hard with a new buggy, players win 49% without items and 50% with both, over 390 rounds each. Differences up to about 7 points can be luck.
-- **Items can't replace towers.** Without any towers, players win 2% on hard, and 3% with both items.
+**What the longer throw changes, compared with the research before this plan:**
 
-These runs used the first numbers: more health for the handbag (250 plus 25 for each wave), a reach of 14 m, and for Grandpa noise that adds up and a blast of 14 m.
+- **Not how many he hits.** 13 to 14, whether you drop him or throw him. The throw makes it more comfortable: you don't have to drive into the thickest crowd to use him. So choose the reach for how it feels and how well you see the ring.
+- **Aiming doesn't have to be exact,** because the shout is big. Only throws that miss three times as far get worse.
+- **The number 11.5 for "20 m in front of the thickest crowd" is out of date.** That player saw the whole map and Grandpa waited for noise. The ones above replace it.
+- **The goat stays at about 13.** It finds people by itself, so the throw only saves it a few steps.
+- **Small rings do need care.** A patch of 5 m, like one for toy bricks, reaches 22 when it lands on the crowd, 17 when it lands where the crowd is going to be, and 12 when you miss three times as far.
+- **Whole rounds stay the same:** with a thrown Grandpa and a goat players win 48%, with a dropped one 51%, without items 41% (216 rounds each, give or take 3). The last two are from the runs before.
 
-**When most surfers leave the road.** A quarter stays on the road and the others walk in small groups. Half of them stay within about 6 m of the road and 90% within 35 m, which is what the tests of the new walking measured. Both items stand on the road. No towers and no buggy, so nobody gets beaten on the way. 120 to 150 tries each:
+**What it can't tell:** whether 20 m feels far, whether you see the ring in a crowd of hundreds, and whether anybody finds the time to move it.
 
-| | 16 surfers | 40 surfers |
-|---|---:|---:|
-| Come to the handbag | 13 to 14 | 15 |
-| It lasts, in waves 3 to 14 | 19 to 21 s | 14 to 16 s |
-| Grandpa's shout hits, with the handbag beside him | 9 | 11 |
+## Later items, not decided
 
-- **Reach 35 m** covers 90% of the surfers who pass. More brought hardly anyone extra. That also keeps it well below Big Phony, who is meant to reach much farther.
-- **Less health than first planned:** 170 plus 17 for each wave. Thinner crowds hit it less, and with 250 plus 25 one handbag kept them busy for up to 27 seconds.
-- **Grandpa wakes from 6 surfers.** With 8, a thin crowd of 16 woke him in only 35% of the tries when he was alone. With 6 it's 77%, and beside the handbag he nearly always wakes. Your car can do the rest.
-- **Noise mustn't add up over time.** Otherwise a few surfers walking by one after the other wake him, and the shout is wasted.
+Don't build these yet, but keep the table open for them. The reach is our first guess.
 
-**What it can't tell:** the simulated players almost never woke Grandpa with the car. Packs of car hunters at the handbag weren't tested either. They could fill all 15 places at once, so try that first in the game.
+| Item | What it does | Longest throw |
+|---|---|---|
+| **Toy bricks** | Barefoot surfers hop on one leg and lose 20%. 40 steps, then they're gone | Tap: they pour out behind the car for 4 s. Hold: a sack flies 35 m and bursts over 5 m |
+| **Chewing gum** | Pulls everyone within 20 m into one ball for 3 seconds. Then Grandpa | 25 m |
+| **Bubble wrap** | Packs the biggest one for 8 seconds, bosses for 2.5 | 30 m, and the ring jumps to big ones |
+| **Tickle feather** | The water tank has to laugh so hard that everyone around it flies back and gets wet | None. You press, and it works from anywhere |
 
-## More ideas, not decided
+Older ideas: Piggy Bank, and Washing Line for Redwater, which has real narrow spots. The Revolving Door and the Detour Sign are out, because both need a road.
 
-Toy Bricks, Chewing Gum, Revolving Door, Bubble Wrap, Washing Line, Piggy Bank and Detour Sign. Don't build them yet, but keep the table open for more rows.
+**In endless:** Grandpa leaves surfers **floaty** and the goat leaves them **bonked.** For the [reactions](endless.md#fifteen-reactions), that's a **Home Run.**
