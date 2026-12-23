@@ -6,6 +6,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Challenges.h"
 #include "Crowd.h"
+#include "DamFinale.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameData.h"
@@ -216,6 +217,34 @@ void AMenuTest::Fill()
 			{ TEXT("goat"), 9.f, [this, Send, Place] { Round->Items()->Reset(); Place(22.f, 30); Send(EKeys::RightMouseButton, true); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, false); }, .5f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: the goat butted %d in about 7 seconds"), Round->Items()->Beaten[1]); return Round->Items()->Beaten[1] >= 4; } },
 			{ TEXT("new_wave"), .8f, [this, Send] { Send(EKeys::RightMouseButton, false); Round->Crowd()->Clear(); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [this] { Round->StartWave(); }, .4f, false); }, [this] { return Round->Wave() == 2 && Round->Items()->Left(1) == 1; }, false },
 			{ TEXT("over"), .5f, [this] { Round->Restart(); }, [this] { return Round->Items()->Thrown == 0 && Round->Items()->Left(0) == 1; }, false } };
+		return;
+	}
+	if (Name == TEXT("finale"))
+	{
+		// The giant dam's last wave and both endings, with a picture every few seconds. Start it on the dam: /Game/Maps/Dam -MenuTest=finale
+		const auto Dam = [this] { return ADamFinale::Get(GetWorld()); };
+		const auto Say = [Dam](const TCHAR* What, TFunction<bool(ADamFinale&)> Good)
+		{
+			return TFunction<bool()>([Dam, What, Good] { ADamFinale* F = Dam(); UE_LOG(LogTemp, Display, TEXT("MENU: %s: %s"), What, F ? *F->Where() : TEXT("no finale here")); return F && Good(*F); });
+		};
+		const auto Watch = [this, Say](const TCHAR* What, int32 Count, float Every, TFunction<bool(ADamFinale&)> Good) { for (int32 i = 1; i <= Count; ++i) Stops.Add({ FString::Printf(TEXT("%s_%02d"), What, i), Every, nullptr, Say(What, Good) }); };
+		const auto Any = [](ADamFinale&) { return true; };
+		Stops.Add({ TEXT("start"), 3.f, [this] { Me().Unlock("Map", "Dam"); Menu->Pick.Map = "Dam"; Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this, Dam] { return Dam() && !Menu->IsOpen() && Round->HasSetup() && Round->MapName() == "Dam"; } });
+		Stops.Add({ TEXT("fall"), 1.f, [this, Dam] { Round->bEndlessHealth = true; if (Dam()) Dam()->TryFall(3); }, nullptr, false });
+		Watch(TEXT("fall"), 4, 4.f, Any);
+		Stops.Add({ TEXT("last"), 1.f, [Dam] { if (Dam()) Dam()->TryLastWave(); }, nullptr, false });
+		Watch(TEXT("king"), 8, 3.f, Any);
+		Stops.Add({ TEXT("dry"), 2.f, nullptr, Say(TEXT("the lake is empty"), [](ADamFinale& F) { return F.LakeMetres() < 0.f; }) });
+		Stops.Add({ TEXT("win"), .5f, [Dam] { if (Dam()) Dam()->TryWin(0.f); }, Say(TEXT("the ending begins"), [](ADamFinale& F) { return F.Act() == EFinaleAct::Win; }) });
+		Watch(TEXT("win"), 15, 3.f, Any);
+		Stops.Add({ TEXT("card"), 60.f, nullptr, Say(TEXT("the postcard"), [](ADamFinale& F) { return F.ShowsCard(); }), true, true });
+		Stops.Add({ TEXT("results"), 30.f, nullptr, [Dam] { return Dam() && Dam()->ResultSeconds() > 2.f; }, true, true });
+		Stops.Add({ TEXT("garage"), 2.f, [Dam] { if (Dam()) Dam()->Press(1); }, Is(EMenu::Garage) });
+		Stops.Add({ TEXT("again"), 3.f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false });
+		Stops.Add({ TEXT("lose"), .5f, [Dam] { if (Dam()) Dam()->TryLose(0.f); }, Say(TEXT("he wins"), [](ADamFinale& F) { return F.Act() == EFinaleAct::Lose; }) });
+		Watch(TEXT("lose"), 7, 2.f, Any);
+		Stops.Add({ TEXT("his_card"), 40.f, nullptr, Say(TEXT("his postcard"), [](ADamFinale& F) { return F.ShowsCard(); }), true, true });
+		Stops.Add({ TEXT("lost"), 40.f, nullptr, Is(EMenu::Result), true, true });
 		return;
 	}
 	if (Name == TEXT("travel"))
