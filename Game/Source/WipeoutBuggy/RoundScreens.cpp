@@ -507,6 +507,8 @@ void SRoundScreens::Edges(const FPainter& P) const
 	}
 	if (const FSurfer* Big = Round->Crowd()->Boss()) Point(Big->Pos + FVector(0, 0, 500), TEXT("edge-hit"), EnemyIcon(Big->Info->Name), 0, TEXT("Boss"), 2, true, WarnFrom);
 	if (Clock - Round->News.TowerHit < 3.0) if (const ATowerActor* T = Round->Tower(Round->News.TowerHitIndex)) Point(T->GetActorLocation(), TEXT("edge-hit"), TEXT("enemy-surfer"), 0, TEXT("Hitting tower"), 1, true);
+	// A tower that fell asleep and a castle that opened are easy to miss from far away.
+	for (const FFarNews& F : Round->Crowd()->Special.FarAway()) Point(F.At, TEXT("edge-warn"), EnemyIcon(F.Who), 0, F.Word, 2, false);
 	if (Round->CarHealth() <= Round->CarMax() * .3f && Round->RepairWait() <= 0.f) Point(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, 1900), TEXT("edge-home"), *FChallenges::Icon(Round->DriverName(), true), 0, TEXT("Repairs"), 1, false);
 	{
 		// The closest chest. Its tag takes over once it is in view.
@@ -576,7 +578,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 const TCHAR* SRoundScreens::EnemyIcon(FName Enemy)
 {
 	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") }, { "KiteCaptain", TEXT("enemy-boss-kite-captain") }, { "SharkRider", TEXT("enemy-boss-shark-rider") }, { "SurferKing", TEXT("enemy-boss-surfer-king") },
-		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-tough") }, { "SurferKitchen", TEXT("enemy-tough") } };
+		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-tough") }, { "SurferKitchen", TEXT("enemy-tough") }, { "WorriedMum", TEXT("enemy-mum") }, { "MelonDad", TEXT("enemy-melon-dad") }, { "Twins", TEXT("enemy-twins") }, { "Builder", TEXT("enemy-builder") }, { "Lullaby", TEXT("enemy-lullaby") }, { "Beachcomber", TEXT("enemy-beachcomber") }, { "Sneak", TEXT("enemy-sneak") }, { "Hitchhiker", TEXT("enemy-hitchhiker") } };
 	const TCHAR* const* I = Icons.Find(Enemy);
 	if (!I) return TEXT("enemy-surfer");
 	// The giant stands in for bosses whose picture isn't there yet.
@@ -607,7 +609,7 @@ FString SRoundScreens::Many(FName Enemy)
 {
 	const FDataRow* R = FGameData::Get().Table("enemies").Find(Enemy);
 	if (!R) return TEXT("Somebody");
-	return R->Text("DisplayName") + (R->Text("Kind") == TEXT("Boss") ? TEXT("") : TEXT("s"));
+	return R->Text("DisplayName") + (R->Text("Kind") == TEXT("Boss") || R->Text("DisplayName").EndsWith(TEXT("s")) ? TEXT("") : TEXT("s"));
 }
 
 FString SRoundScreens::StoryIcon(const FWaveStory& S) const
@@ -651,22 +653,24 @@ void SRoundScreens::Banner(const FPainter& P) const
 		Q.Text(S, { X, Mid.Y }, EFont::Sign, Px);
 	};
 	// Every kind that is coming, with how many. Bosses come alone, so they need no number.
+	const TArray<FWaveGroup> Planned = Round->Crowd()->Special.InWave(Info->Groups);
 	TArray<TPair<FName, int32>> Coming;
-	for (const FWaveGroup& G : Info->Groups)
+	for (const FWaveGroup& G : Planned)
 	{
 		const int32 N = FGameData::Get().Enemy(G.Enemy).bBoss ? 0 : FMath::RoundToInt(G.Count * Round->DifficultyInfo().EnemyCount);
 		if (TPair<FName, int32>* Had = Coming.FindByPredicate([&](const TPair<FName, int32>& C) { return C.Key == G.Enemy; })) Had->Value += N; else Coming.Add({ G.Enemy, N });
 	}
-	// Three pictures are enough: bosses first, then whoever is special, then the big crowd.
+	// Three pictures are enough: bosses first, then whoever wasn't here before, then whoever is special, then the big crowd.
 	TMap<FName, TArray<int32>> Where;
-	for (const FWaveGroup& G : Info->Groups)
+	for (const FWaveGroup& G : Planned)
 	{
 		TArray<int32>& On = Where.FindOrAdd(G.Enemy);
 		if (FGameData::Get().Enemy(G.Enemy).bFlies) continue; // they don't care about roads
 		if (G.Road > 0) On.AddUnique(G.Road); else for (int32 r = 1; r <= Info->RoadsOpen; ++r) On.AddUnique(r);
 		On.Sort();
 	}
-	const auto Weight = [](const TPair<FName, int32>& C) { return !C.Value ? 0 : C.Key == "Surfer" || C.Key == "SmallSurfer" ? 2 : 1; };
+	const auto IsNew = [&](FName Enemy) { return !All.ContainsByPredicate([&](const FWaveInfo& Old) { return Old.Number < Info->Number && Old.Groups.ContainsByPredicate([&](const FWaveGroup& G) { return G.Enemy == Enemy; }); }); };
+	const auto Weight = [&](const TPair<FName, int32>& C) { return !C.Value ? 0 : C.Key == "Surfer" || C.Key == "SmallSurfer" ? 3 : IsNew(C.Key) ? 1 : 2; };
 	Coming.StableSort([&](const TPair<FName, int32>& A, const TPair<FName, int32>& B) { return Weight(A) != Weight(B) ? Weight(A) < Weight(B) : A.Value > B.Value; });
 	if (Coming.Num() > 3) Coming.SetNum(3);
 	const auto Chips = [&](const FPainter& Q, FVector2f At, float Icon, float Px, float Space, bool bMiddle)

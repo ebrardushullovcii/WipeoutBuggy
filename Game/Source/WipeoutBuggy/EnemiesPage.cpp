@@ -1,4 +1,4 @@
-// The page of the F1 menu for the newer enemies: the rubber surfer, the leader, the chain and the tough ones.
+// The page of the F1 menu for the newer enemies: the rubber surfer, the leader, the chain and the tough ones. The ten with a job of their own add theirs in SpecialsPage.cpp.
 #include "Crowd.h"
 #include "GameData.h"
 #include "NewerEnemies.h"
@@ -18,6 +18,9 @@ namespace EnemiesPage
 	{
 		TArray<FName> L;
 		for (const FName N : { FName("RubberSurfer"), FName("SurferLeader"), FName("ChainSurfer"), FName("SurferNoodles"), FName("SurferKitchen") }) if (FGameData::Get().Enemies.Contains(N)) L.Add(N);
+#ifdef WITH_SPECIAL_ENEMIES
+		L.Append(FSpecialEnemies::Known());
+#endif
 		return L;
 	}
 	static int32 Who = 0, Many = 1;

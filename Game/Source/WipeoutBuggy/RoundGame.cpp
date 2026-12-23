@@ -244,7 +244,7 @@ void ARoundGame::StartWave()
 	WaveSize = 0;
 	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
 	const double Now = Surfers->Clock();
-	for (const FWaveGroup& G : W.Groups)
+	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
 	{
 		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount), 1);
 		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, G.GroupSize), 1);
@@ -356,7 +356,7 @@ void ARoundGame::Fight(float Dt)
 
 void ARoundGame::CheckEnd()
 {
-	if (Phase != ERoundPhase::Fighting || Queue.Num() || Surfers->Alive()) return;
+	if (Phase != ERoundPhase::Fighting || Queue.Num() || Surfers->Alive() || Surfers->Special.KeepsWave()) return;
 	News.WaveCleared = Surfers->Clock();
 	Story = Tell(TankWas, DoneWas);
 	if (bEndless) AddExtraWave();
@@ -541,6 +541,7 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 
 void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 {
+	Surfers->Special.Beaten(S, From);
 	++News.Kills; ++News.WaveKills;
 	XpBank += S.Info->KillXp * XpShare();
 	News.XpEarned += S.Info->KillXp * XpShare();
@@ -668,6 +669,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 		{
 			S->RammedUntil = Now + 0.8;
 			if (Weapons->Crush(*S)) continue; // giant mode: like driving over bubble wrap
+			if (Surfers->Special.Rammed(*S, V)) { ++Bumps; continue; } // a tire only rolls away
 			const FVector2f Out = (S->Flat() - C).GetSafeNormal();
 			S->Vel = FVector(V.X, V.Y, 0) * 0.8;
 			const float Slow = 1.f - S->Info->RamSpeedLoss * CarInfo.RamSlowdown;
@@ -954,6 +956,19 @@ void ARoundGame::MoveDrops(float Dt)
 		}
 		else if (D.Age > Life) Drops.RemoveAtSwap(i);
 	}
+}
+
+float ARoundGame::TakeXp(const FVector& At, float Reach, float Room)
+{
+	float Got = 0.f;
+	for (int32 i = Drops.Num() - 1; i >= 0 && Got < Room; --i)
+	{
+		// What already flies to the car belongs to the player.
+		if (Drops[i].Fly >= 0.f || FVector::Dist2D(Drops[i].At, At) > Reach || FMath::Abs(Drops[i].At.Z - At.Z) > 400.f) continue;
+		Got += Drops[i].Xp;
+		Drops.RemoveAtSwap(i);
+	}
+	return Got;
 }
 
 void ARoundGame::Jet(const FVector& From, const FVector& To, bool bHot) { Jets.Add({ From, To, 0.f, bHot }); Effects->Splash(To, 0.7f, bHot ? EFxLook::Heat : EFxLook::Water); }

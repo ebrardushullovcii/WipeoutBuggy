@@ -164,7 +164,7 @@ void FTowerAct::Ignite(FSurfer& S, float PerSecond, float Seconds)
 bool FTowerAct::Cluster(const FVector2f& From, float Within, float Radius, int32 Tries, FVector& Out, const TArray<FVector>& Not) const
 {
 	TArray<FSurfer*> All = C->Gather(From, Within);
-	All.RemoveAll([&](const FSurfer* S) { return C->InAir(*S) || Not.ContainsByPredicate([&](const FVector& N) { return FVector::Dist2D(N, S->Pos) < Radius * 1.5f; }); });
+	All.RemoveAll([&](const FSurfer* S) { return C->InAir(*S) || C->Special.Hides(*S) || Not.ContainsByPredicate([&](const FVector& N) { return FVector::Dist2D(N, S->Pos) < Radius * 1.5f; }); });
 	int32 Most = 0;
 	for (int32 i = 0; i < Tries && All.Num(); ++i)
 	{

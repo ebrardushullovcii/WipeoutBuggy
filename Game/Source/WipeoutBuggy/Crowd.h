@@ -6,8 +6,12 @@
 #include "InstancePool.h"
 #include "NewerEnemies.h"
 #include "RoadMap.h"
+#include "SpecialEnemies.h"
 #include "WalkGrid.h"
 #include "Crowd.generated.h"
+
+/** The lines that call the ten newest enemies are in, so their own files can compile. */
+#define WITH_SPECIAL_ENEMIES 1
 
 class ARoundGame;
 
@@ -200,6 +204,12 @@ public:
 	/** Out of reach for water on the road and for anyone who isn't jumping. */
 	bool InAir(const FSurfer& S) const { return S.Info->bFlies && Now >= S.DownUntil; }
 	void Celebrate();
+	/** Gone without being beaten, so for nobody's XP. */
+	void Leave(FSurfer& S, float Seconds);
+	/** Forgets the tank, a tower or the car, and goes on from here: along the road, or over the open ground. */
+	void BackToRoad(FSurfer& S);
+	/** False while a normal surfer stands in for this enemy. */
+	bool HasModel(FName Enemy) const { return KindOf(Enemy) > 0; }
 
 	// ---- what towers talk them into, in CrowdTricks.cpp
 	/** Where this one would be if it went back so many metres, and how far it still has to go to the tank. */
@@ -278,6 +288,8 @@ public:
 
 	/** The rubber surfer, the leader, the chain and the tough ones. */
 	FNewerEnemies Newer;
+	/** The ten with a job of their own, from the beachcomber to the tire roller. */
+	FSpecialEnemies Special;
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	/** The share of basic surfers that leaves the roads, how far around the tank they go in degrees, how long a detour may be, how many share a plan, and how much they weave. */

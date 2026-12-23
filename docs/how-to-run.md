@@ -138,7 +138,8 @@ Blue lines differ from the default.
 | Glare | The lighthouse at any tier, High Noon and the foghorn right now, 25 surfers for her, how fast she turns her head, how many burning shorts you see |
 | Whistler | The lifeguard post at any tier, everything he can do right now, 25 surfers for him, wrecking your car to see the helicopter, how fast his lifeguards run, how far they throw surfers |
 | Max Volume | The speaker at any tier, a tape for you, a tape for every tower, all the way up, how strong his boosts are, how far he reaches, how long tapes play, how often and how close you have to pass, whether boosts add up, who wears a sweatband and where it sits, lines to everybody he reaches, how loud he talks, and how much of the damage came from him |
-| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off |
+| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off. The same page has the ten with a job of their own: drop them in, let the closest one show its next move, take his things, expose all cardboard sneaks, let a hitchhiker jump on, and what each of them does, from how many people the worried mum dresses to how long a tower sleeps |
+| Enemies in the waves | Which of the newer enemies come in the waves, all or one by one, whether those without a model come too, and how many. Good for leaving somebody out whose model or code doesn't work yet |
 | Merged towers | Put any of the twelve on the closest pair of squares, start its attack, send surfers, drive through it, knock it out, split it again. Damage, pauses, how long surfers are stuck, how many get the full show, a calm version, and merging in normal rounds or for free. How to switch them on is in [merged-towers.md](merged-towers.md) |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
@@ -184,7 +185,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
 | Only the cars changed | `.\Import-Art.ps1 -Only cars` |
-| Rubber surfers, leaders, chains or their gear changed | `.\Import-Enemies.ps1` |
+| Any of the newer enemies changed: rubber surfers, leaders, chains, their gear, or the ten with a job of their own | `.\Import-Enemies.ps1` |
 | New drivers | `.\Import-Art.ps1 -Only drivers` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |

@@ -73,6 +73,7 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& At, FName
 		const float Room = Between(T->Info ? T->Info->Name : NAME_None, Type) * 100.f - 1.f;
 		if (FVector::Dist2D(T->GetActorLocation(), Out.Where) < Room || (T->Site && FVector::Dist2D(T->Site->Where, Out.Where) < Room)) return No(TEXT("Too close to another tower"));
 	}
+	if (Round.Crowd()->Special.IsCastle(At, 900.f)) return No(TEXT("A sandcastle is in the way"));
 	const FVector2f D = At - Map.Tank;
 	if (D.Size() < FromTank * 100.f) return No(TEXT("Too close to the tank"));
 	// Both ways out of the garage stay free.

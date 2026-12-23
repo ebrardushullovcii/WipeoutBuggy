@@ -309,7 +309,7 @@ FSurfer* ATowerActor::Locked() const
 {
 	if (LockId == INDEX_NONE) return nullptr;
 	const FVector2f Me(Stand().X, Stand().Y);
-	for (FSurfer& S : Round->Crowd()->Surfers) if (S.Id == LockId) return !S.bDead && FVector2f::Distance(S.Flat(), Me) <= Range() ? &S : nullptr;
+	for (FSurfer& S : Round->Crowd()->Surfers) if (S.Id == LockId) return !S.bDead && !Round->Crowd()->Special.Hides(S) && FVector2f::Distance(S.Flat(), Me) <= Range() ? &S : nullptr;
 	return nullptr;
 }
 
@@ -360,9 +360,12 @@ void ATowerActor::Think(float Dt)
 		return;
 	}
 	if (Info->Name == "Gnorman") return; // he does nothing at all, see FindsGnorman.cpp
+	const FSpecialEnemies& Special = Round->Crowd()->Special;
+	if (Special.Sleeps(*this)) return; // somebody sang to it
 	Cooldown -= Dt * Rate;
 	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
 	TArray<FSurfer*> InRange = Round->Crowd()->Gather(Me, Range());
+	InRange.RemoveAll([&Special](const FSurfer* S) { return Special.Hides(*S); });
 	const float Before = Cooldown;
 	if (!Act) { if (InRange.IsEmpty()) PlugIn(Dt, InRange); else Lump = -1.f; } // the Storm grid only knows the four towers from the start
 	if (Act) Act->Think(Dt, InRange);
@@ -381,6 +384,7 @@ void ATowerActor::PlugIn(float Dt, TArray<FSurfer*>& InRange)
 	if (!There || There == this || There->bOut) { Lump = -1.f; return; }
 	const FVector P = There->GetActorLocation();
 	TArray<FSurfer*> Crowded = Round->Crowd()->Gather(FVector2f(P.X, P.Y), Range());
+	Crowded.RemoveAll([this](const FSurfer* S) { return Round->Crowd()->Special.Hides(*S); });
 	if (Crowded.IsEmpty()) { Lump = -1.f; return; }
 	// It goes in early enough to come out when the tower has reloaded. Beams send a new one every second.
 	if ((Lump < 0.f && Cooldown <= FPluggedIn::Travel * Rate) || Lump > FPluggedIn::Travel + 1.f)
