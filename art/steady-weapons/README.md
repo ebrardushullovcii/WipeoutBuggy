@@ -16,6 +16,12 @@ One unit is one metre, Z is up, everything faces −Y like the buggy, 24 fps. No
 ![Squirt gun](renders/squirt-gun.jpg)
 ![Flip-flop launcher](renders/flip-flop-launcher.jpg)
 
+Up close, each next to its evolution:
+
+![Popcorn cannon and Movie Night](renders/popcorn-cannon-close.jpg)
+![Squirt gun and Fire Drill](renders/squirt-gun-close.jpg)
+![Flip-flop launcher and Sole Mates](renders/flip-flop-launcher-close.jpg)
+
 ## What they do
 
 | | Popcorn cannon | Squirt gun | Flip-flop launcher |

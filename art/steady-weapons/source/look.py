@@ -14,4 +14,4 @@ for f in ARGS[3].split(','):
  for o in bpy.data.objects:
   if o.type=='MESH' and not o.hide_render:e=o.evaluated_get(dg);m=e.to_mesh();P+=[o.matrix_world@v.co for v in list(m.vertices)[::5]];e.to_mesh_clear()
  lo=V([min(p[k] for p in P) for k in range(3)]);hi=V([max(p[k] for p in P) for k in range(3)]);print('RESULT size',[round(x,2) for x in lo-bpy.data.objects[N[0]].location],[round(x,2) for x in hi-bpy.data.objects[N[0]].location])
- for az in ARGS[4].split(','):snapshot('look_%s_%s_%s'%(ARGS[1].split('+')[-1],f,az),float(az),float(ARGS[5]),(lo+hi)/2,(hi-lo).length*.78,(px,px),spp)
+ for az in ARGS[4].split(','):snapshot('look_%s_%s_%s'%(ARGS[1].split('+')[-1],f,az),float(az),float(ARGS[5]),(lo+hi)/2,(hi-lo).length*.9,(px,px),spp)

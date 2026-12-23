@@ -25,7 +25,7 @@ for k in range(40):
         if t <= 0: break
     d.ellipse(((x - 9) * K, (y - 9) * K, (x + 9) * K, (y + 9) * K), fill=CREAM if k % 2 else YELLOW)
 text(d, (w / 2, h / 2 - 4), 'POPCORN', 74, CREAM, NAVY, 7); paste('popcorn', i)
-i, d, w, h = canvas('showing', NAVY); d.rounded_rectangle((12 * K, 12 * K, (w - 12) * K, (h - 12) * K), 26 * K, outline=YELLOW, width=9 * K); text(d, (w / 2, 74), 'TONIGHT', 46, YELLOW); text(d, (w / 2, 164), 'WIPEOUT III', 64, CREAM); paste('showing', i)
+i, d, w, h = canvas('showing', NAVY); d.rounded_rectangle((12 * K, 12 * K, (w - 12) * K, (h - 12) * K), 26 * K, outline=YELLOW, width=9 * K); text(d, (w / 2, 74), 'TONIGHT', 46, YELLOW); text(d, (w / 2, 164), 'SUNBURN III', 64, CREAM); paste('showing', i)
 # red and cream stripes from the bottom to the top
 i, d, w, h = canvas('stripesv', CREAM); [d.rectangle((k * w / 4 * K, 0, (k + .5) * w / 4 * K, h * K), fill=RED) for k in range(4)]; paste('stripesv', i)
 # a film strip
