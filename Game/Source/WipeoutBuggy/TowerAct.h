@@ -69,6 +69,8 @@ protected:
 	void Loop(FName Move);
 	void StopMove(FName Move) { Plays.RemoveAll([Move](const FPlay& P) { return P.Name == Move; }); }
 	const FTowerMoves* AllMoves() const { return Moves; }
+	/** How fast the loop runs. For somebody who walks at his own speed, so his feet don't slide. */
+	float LoopPace = 1.f;
 	/** Seconds into a move, or -1. */
 	float Playing(FName Move) const;
 	virtual void OnEvent(FName Move, FName Event) {}

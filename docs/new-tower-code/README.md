@@ -4,6 +4,8 @@ Written in the cloud for the game's agents to build, fix and test. First Gurgle,
 
 **The first four towers end at commit `dfe3499`.** If you only want those, stop there. Everything about the other five comes after it.
 
+**Newest:** [the finished models of Tank Topps, Clamantha, Sublet and Norbert](finished-models.md), one patch for `next`. It also answers whether Sublet's wide van fits the free building rules.
+
 > **None of this has been compiled in Unreal.** The syntax was checked with clang against our real headers and stand-ins for Unreal's. Expect small compile errors, and expect to tune how things look.
 
 The new files in `Game/Source/WipeoutBuggy` do nothing until they're hooked in. All changes to existing files are in one patch per tower, so nothing you're editing was touched.
@@ -43,7 +45,7 @@ git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-tower-code/
 
 They were made on `towers` at `d553bb0`. If one doesn't fit anymore, its guide lists every place. Then run the art import (`Import-Art.ps1`, and `Import-Weapons.ps1` for Whistler's lifeguards and Auntie Ouch's children).
 
-**Before Auntie Ouch's patch,** `art/urchin-tower` from [PR 144](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/144) has to be on `towers`, or the import stops at the missing file. Sublet, Tank Topps, Norbert and Clamantha have no models yet, so there's nothing to import for them.
+**Before Auntie Ouch's patch,** `art/urchin-tower` from [PR 144](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/144) has to be on `towers`, or the import stops at the missing file. What Sublet, Tank Topps, Norbert and Clamantha need is in [finished-models.md](finished-models.md).
 
 **The new `.cpp` files don't need the patches to compile,** except Glare's (`ATowerActor::Hurry`), Whistler's (`FSurfer::bWhole`), Auntie Ouch's (`SetSolid` with `Up`, `ESurferClip::Hop`) and Tank Topps's (`FSurfer::bOurs`). **So merge this together with those four patches, or `towers` stops compiling.** Up to `dfe3499` it's only the first two.
 
@@ -55,7 +57,7 @@ They were made on `towers` at `d553bb0`. If one doesn't fit anymore, its guide l
 | All ten patches | Applied one after the other with the commands above on a fresh `towers` |
 | Every part, move, stat, sound and rule name of the first four | Compared with the art and the data |
 | Every part, move, clip, stat, sound and F1 name of Auntie Ouch | Compared with her model and the data |
-| Every stat, sound and F1 name of the other four | Compared with the data. Their part and move names come from the model brief, because there are no models yet |
+| Every stat, sound and F1 name of the other four | Compared with the data. Their part and move names were compared with their models for [finished-models.patch](finished-models.md) |
 | The export of the four models with the new lines | Run in Blender 5.3.1. For Auntie Ouch also what shows in all 33 mixes, and how high she sits |
 | Auntie Ouch's children, Big Sister, the beanbag and the hop | Exported and baked with the changed scripts |
 | Whistler's three lifeguards, all their moves | Exported and baked with the changed `bake_props.py` |

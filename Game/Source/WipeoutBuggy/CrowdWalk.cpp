@@ -144,6 +144,8 @@ FVector2f ACrowd::AroundTowers(const FSurfer& S, const FVector2f& Way) const
 	for (const ATowerActor* T : Round->AllTowers())
 	{
 		if (!T || !T->Info) continue;
+		// Whoever has left his square walks into the crowd, and there is room under him.
+		if (T->Site && !MergedTowers::IsMerged(*T) && FVector::Dist2D(T->GetActorLocation(), T->Site->Where) > 100.) continue;
 		const FVector2f Middle(T->GetActorLocation().X, T->GetActorLocation().Y);
 		if (FVector2f::DistSquared(Middle, At) > FMath::Square(2600.f)) continue;
 		// A merged tower is a long one, 30 x 12 m. All others fit on 8 x 8 m.
