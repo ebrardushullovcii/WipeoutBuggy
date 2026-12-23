@@ -133,13 +133,27 @@ OUT = {     # height along the board, half width. Wider than .25 brushes his leg
     'june': [(-.90, .226), (-.885, .238), (-.70, .240), (-.665, .226), (-.38, .232), (-.12, .238), (.12, .238), (.385, .238), (.425, .256), (.80, .256), (.835, .205), (.905, .105), (.927, .04)]}  # a grandfather clock
 people.OUTLINE.update(OUT)
 THICK = dict(kip=.018, coco=.030, finn=.022, luna=.030, bo=.016, june=.032)
+# The backs. The door has no sign there and the chopping board no breakfast, so both borrow a clean stretch of their own picture: (height on the board, height in the picture)
+BACK = {'finn': [(-.90, .16), (-.87, .14), (-.62, .40), (-.38, .14), (-.12, .38), (.12, .14), (.38, .38), (.62, .15), (.80, .33), (.897, .24), (.927, .21)],
+        'luna': [(-.90, .57), (-.84, .55), (-.64, .42), (-.38, .57), (-.12, .42), (.10, .57), (.32, .42), (.46, .46), (.927, .927)]}
+def behind(look, z):
+    for (a, p), (b, q) in zip(BACK.get(look, ()), BACK.get(look, ())[1:]):
+        if a <= z <= b: return p + (q - p) * (z - a) / (b - a)
+    return z
+PLAIN = dict(kip='trim', coco='rail', bo='rail', june='sole')      # one colour behind, from far away
+FAR = dict(kip=[('strap', [(-.042, -.66), (.042, -.66), (.042, .84), (-.042, .84)])], bo=[('fin', [(-.13, .775), (.13, .775), (.13, .825), (-.13, .825)])],      # and what stands out on it
+           coco=[('trim', [(-.228, z), (.228, z), (.228, z + .144), (-.228, z + .144)]) for z in (-.881, .763)],
+           finn=[('sole', [(-.214, z), (.214, z), (.214, z + .12), (-.214, z + .12)]) for z in (-.66, .54)] + [('sole', [(-.225, -.54), (-.135, -.54), (.225, .54), (.135, .54)])])
 HEART = [(.4 * sin(t) ** 3, .5 * (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 16) for t in (tau * i / 28 for i in range(28))]
 def board(s, look, d):
     s.bone = 'board'; s.part = 'board'; O = OUT[look]; h = THICK[look]; pt = lambda x, y, z: BC + BR @ V((x, y, z)); flat = lambda q: (min(1, max(0, .5 + q[0] / .57)), min(1, max(0, (q[1] + .905) / 1.84)))
     box = lambda key, x0, x1, y0, y1, z0, z1, r=.006: s.loft([(pt((x0 + x1) / 2, (y0 + y1) / 2, z), BR @ X * ((x1 - x0) / 2 - e), BR @ Y * max(.002, (y1 - y0) / 2 - e)) for z, e in ((z0, r), (z0 + r, 0), (z1 - r, 0), (z1, r))], key, 8, k=.32)
     if d == 0:
-        def tex(q, u): l = BR.transposed() @ (q - BC); x = min(1, max(0, .5 + l.x / .57)); return (x if .25 < u < .75 else 1 - x, min(1, max(0, (l.z + .905) / 1.84)))
-        s.loft([(V((0, 0, z)), X * w, Y * h) for z, w in O], 'deck', 16, k=.42, uv=tex, fn=lambda q, i: pt(*q))
+        def tex(q, u): l = BR.transposed() @ (q - BC); x = min(1, max(0, .5 + l.x / .57)); front = .25 < u < .75; return (x if front else 1 - x, min(1, max(0, ((l.z if front else behind(look, l.z)) + .905) / 1.84)))
+        n = len(s.f); s.loft([(V((0, 0, z)), X * w, Y * h) for z, w in O], 'deck', 16, k=.42, uv=tex, fn=lambda q, i: pt(*q))
+        if look in PLAIN:      # so that no front picture shines through the back panel in the version with 4,000 triangles
+            for i in range(n, len(s.f)):
+                if sum((BR.transposed() @ (V(s.v[v]) - BC)).y for v in s.f[i]) / len(s.f[i]) > h * .3: s.key[i] = PLAIN[look]; s.uv[i] = [(.5, .5)] * len(s.f[i])
         for g in (1, -1): s.tube([pt(g * w, 0, z) for z, w in O], [.006] + [(.0095, h * .92)] * 11 + [.006], 'rail', 6, axis=BR @ X)
         if look == 'kip':       # its post came along, as far as it broke off
             box('trim', -.222, .222, h - .006, h + .003, -.862, .888, .002); box('strap', -.040, .040, h - .004, h + .058, -.66, .84); s.tube([pt(x, h + .027, z) for x, z in ((0, -.62), (.004, -.70), (-.012, -.775))], [(.040, .030), (.026, .022), (.003, .003)], 'strap', 6, axis=BR @ X)
@@ -155,6 +169,7 @@ def board(s, look, d):
             s.tube([pt(-.180, h + .012, -.53), pt(.180, h + .012, .53)], [(.048, .013)] * 2, 'sole', 6, axis=BR @ X)
             box('metal', .145, .210, -h - .010, -h + .004, -.10, .10, .004); s.tube([pt(.182, -h, -.055), pt(.182, -h - .040, -.040), pt(.182, -h - .040, .040), pt(.182, -h, .055)], .010, 'metal', 7, sub=2)
             at = lambda a, y, b: pt(.30 * a, y, .66 + .30 * b); k = [at(a, -h - .002, b) for a, b in HEART]; s.tube(k + k[:2], (.013, .011), 'trim2', 6, axis=BR @ Y, cap=0)
+            s.face([s.vert(pt(.30 * a, h + .003, .66 + .30 * b)) for a, b in HEART][::-1], 'dark', [(.5, .5)] * len(HEART))      # it goes right through the door
         if look == 'luna':      # breakfast is still on it
             n = 22; e = [(.105 + .017 * sin(3 * t + 1) + .010 * sin(5 * t)) for t in (tau * i / n for i in range(n))]; ring = lambda f, y: [s.vert(pt(.055 + f * e[i] * cos(tau * i / n), y, .03 + f * e[i] * 1.12 * sin(tau * i / n))) for i in range(n)]
             A_, B_, C_ = ring(1, -h + .004), ring(.97, -h - .011), ring(.72, -h - .015); c = s.vert(pt(.055, -h - .015, .03))
@@ -174,6 +189,7 @@ def board(s, look, d):
         q = [O[i] for i in ((0, 2, 4, 6, 8, 10, 12) if d < 3 else (0, 3, 6, 9, 12))]; rows = []; t = max(h, .024)
         for z, w in q: rows.append([s.vert(pt(x, y, z)) for x, y in ((-w, -t), (w, -t), (w, t), (-w, t))])
         for i, (lo, hi) in enumerate(zip(rows, rows[1:])):
-            for j in range(4): k = (j + 1) % 4; c = [flat((g * q[e][1], q[e][0])) for e, g in ((i, -1), (i, 1), (i + 1, 1), (i + 1, -1))]; c = [(1 - a, b) for a, b in c] if j == 2 else c; s.face((lo[j], lo[k], hi[k], hi[j]), 'rail' if j % 2 else 'deck', c)
+            for j in range(4): k = (j + 1) % 4; c = [flat((g * q[e][1], q[e][0])) for e, g in ((i, -1), (i, 1), (i + 1, 1), (i + 1, -1))]; c = [(1 - q_[0], flat((0, z if z > .6 else behind(look, z)))[1]) for q_, z in zip(c, (q[i][0], q[i][0], q[i + 1][0], q[i + 1][0]))] if j == 2 else c; s.face((lo[j], lo[k], hi[k], hi[j]), 'rail' if j % 2 else PLAIN.get(look, 'deck') if j else 'deck', c)
+        for key, P in FAR.get(look, ()): s.face([s.vert(pt(x, t + .006, z)) for x, z in P][::-1], key, [(.5, .5)] * 4)
         s.face(rows[0][::-1], 'rail', [(.5, .5)] * 4); s.face(rows[-1], 'rail', [(.5, .5)] * 4)
     s.bone = 'head'
