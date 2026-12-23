@@ -1,0 +1,50 @@
+#include "PuffField.h"
+#include "BuggyTuning.h"
+
+UPuffField::UPuffField()
+{
+	SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SetGenerateOverlapEvents(false);
+	SetCanEverAffectNavigation(false);
+	CastShadow = false;
+	NumCustomDataFloats = 4;
+	SetUsingAbsoluteLocation(true);
+	SetUsingAbsoluteRotation(true);
+	SetUsingAbsoluteScale(true);
+}
+
+void UPuffField::Add(const FPuff& Puff)
+{
+	const int32 Max = FMath::Max(UBuggyTuning::Get().MaxPuffs, 0);
+	if (Max == 0) return;
+	if (Puffs.Num() < Max) Puffs.Add(Puff);
+	else { Next = (Next + 1) % Max; Puffs[Next] = Puff; }
+}
+
+void UPuffField::Advance(float Dt)
+{
+	TArray<FTransform> Where;
+	Where.Reserve(Puffs.Num());
+	for (int32 i = Puffs.Num() - 1; i >= 0; --i)
+	{
+		FPuff& P = Puffs[i];
+		P.Age += Dt;
+		if (P.Age >= P.Life) { Puffs.RemoveAtSwap(i, EAllowShrinking::No); continue; }
+		P.Vel *= FMath::Exp(-P.Drag * Dt);
+		P.Vel.Z -= P.Gravity * Dt;
+		P.Pos += P.Vel * Dt;
+	}
+	while (GetInstanceCount() < Puffs.Num()) AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), true);
+	const int32 Count = GetInstanceCount();
+	for (int32 i = 0; i < Count; ++i)
+	{
+		if (i >= Puffs.Num()) { Where.Emplace(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001)); continue; }
+		const FPuff& P = Puffs[i];
+		const float A = P.Age / P.Life;
+		// Pop in, then shrink away. Shrinking reads cleaner than fading at this chunky scale.
+		const float S = P.Size * FMath::Lerp(1.f, P.Grow, A) * FMath::Min(A * 12.f, 1.f) * (1.f - FMath::Pow(A, 3.f)) / 100.f;
+		Where.Emplace(P.Rot, P.Pos, FVector(FMath::Max(S, 0.0001f)));
+		SetCustomData(i, { P.Color.R, P.Color.G, P.Color.B, P.Glow });
+	}
+	if (Count) BatchUpdateInstancesTransforms(0, Where, true, true, true);
+}

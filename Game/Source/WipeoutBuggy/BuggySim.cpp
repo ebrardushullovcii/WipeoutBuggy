@@ -1,0 +1,385 @@
+#include "BuggySim.h"
+#include "Engine/World.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
+
+namespace
+{
+	constexpr float M = 100.f; // metres to Unreal's centimetres
+
+	EBuggyGround FromHit(const FHitResult& Hit)
+	{
+		const UPhysicalMaterial* Mat = Hit.PhysMaterial.Get();
+		switch (Mat ? Mat->SurfaceType.GetValue() : SurfaceType_Default)
+		{
+		case SurfaceType2: return EBuggyGround::Grass;
+		case SurfaceType3: return EBuggyGround::Sand;
+		case SurfaceType4: return EBuggyGround::Mud;
+		case SurfaceType5: return EBuggyGround::Wood;
+		default: return EBuggyGround::Dirt;
+		}
+	}
+
+	float Approach(float From, float To, float Rate, float Dt)
+	{
+		return FMath::Lerp(To, From, FMath::Exp(-Rate * Dt));
+	}
+}
+
+const FBuggySurface& FBuggySim::Surface(EBuggyGround G, const UBuggyTuning& T) const
+{
+	switch (G)
+	{
+	case EBuggyGround::Grass: return T.Grass;
+	case EBuggyGround::Sand: return T.Sand;
+	case EBuggyGround::Mud: return T.Mud;
+	case EBuggyGround::Water: return T.Water;
+	case EBuggyGround::Wood: return T.Wood;
+	default: return T.Dirt;
+	}
+}
+
+bool FBuggySim::TakeLanding(FBuggyLanding& Out)
+{
+	if (Landings.IsEmpty()) return false;
+	Out = Landings[0];
+	Landings.RemoveAt(0);
+	return true;
+}
+
+void FBuggySim::ClearAir()
+{
+	State.AirTime = State.AirFlips = State.AirSpins = 0.f;
+	bAirborne = bTrickHeld = false;
+	LandGrace = 0.f;
+	Landings.Reset();
+}
+
+void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T)
+{
+	++State.Steps;
+	const FQuat Rot = Body.R();
+	const FVector Pos = Body.X();
+	const FVector Com = Pos + Rot.RotateVector(Body.CenterOfMass());
+	const FVector Up = Rot.GetUpVector(), Fwd = Rot.GetForwardVector();
+	FVector Vel = Body.V();
+	FVector Spin = Body.W();
+	const float Mass = Body.M();
+	const float G = T.Gravity * M;
+
+	// World gravity is applied by the engine; make up the difference if the tuning asks for more or less.
+	Body.AddForce(FVector(0, 0, -(G - 981.f) * Mass));
+
+	const float Omega = 2.f * PI * T.SpringHz;
+	const float Quarter = Mass * 0.25f;
+	const float K = Quarter * Omega * Omega;
+	const float Sag = G / (Omega * Omega);
+	const float Droop = T.TravelDown * M, Bump = T.TravelUp * M, Travel = Droop + Bump;
+
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(BuggyWheel), true, Self);
+	Query.bReturnPhysicalMaterial = true;
+
+	// ---- Suspension
+	FVector Force = FVector::ZeroVector, Torque = FVector::ZeroVector;
+	FVector NormalSum = FVector::ZeroVector;
+	int32 Grounded = 0;
+	float Depth = 0.f;
+	FBuggySurface Mix; Mix.Grip = Mix.Accel = Mix.TopSpeed = Mix.Drag = Mix.Rumble = 0.f;
+	int32 Votes[8] = {};
+	RumblePhase += Vel.Size() * Dt * 0.011f;
+
+	for (int32 i = 0; i < 4; ++i)
+	{
+		FBuggyWheelState& W = State.Wheels[i];
+		const FVector Low = Pos + Rot.RotateVector(Mounts[i] - FVector(0, 0, Droop));
+		const float Ball = Radii[i] * 0.72f; // smaller than the tyre, so steep walls don't count as ground
+		const float Reach = Radii[i] - Ball;
+		const float Lead = 45.f;
+		FHitResult Hit;
+		const bool bHit = World->SweepSingleByChannel(Hit, Low + Up * (Travel + Lead), Low - Up * Reach, FQuat::Identity,
+			ECC_Vehicle, FCollisionShape::MakeSphere(Ball), Query) && (Hit.ImpactNormal | Up) > 0.25f;
+
+		W.bGrounded = bHit;
+		float Lift = 0.f;
+		if (bHit)
+		{
+			const float Along = Hit.Time * (Travel + Lead + Reach);
+			Lift = FMath::Min(Travel + Lead - Along + Reach, Travel + 12.f);
+			W.Contact = Hit.ImpactPoint;
+			W.Normal = Hit.ImpactNormal;
+			W.Ground = FromHit(Hit);
+			const float WheelDepth = WaterLevel - Hit.ImpactPoint.Z;
+			if (WheelDepth > 4.f) W.Ground = EBuggyGround::Water;
+			Depth = FMath::Max(Depth, WheelDepth);
+
+			const FBuggySurface& S = Surface(W.Ground, T);
+			const float Shake = S.Rumble * FMath::Sin(RumblePhase * (5.1f + i * 0.83f) + i * 2.1f) * FMath::Min(Vel.Size() / (12.f * M), 1.f);
+			const float Squeeze = Lift - Droop + Sag + Shake; // zero is the relaxed spring
+
+			const FVector Arm = W.Contact - Com;
+			const float Closing = -((Vel + (Spin ^ Arm)) | W.Normal);
+			const float C = 2.f * (Closing > 0 ? T.DampingIn : T.DampingOut) * Quarter * Omega;
+			float F = K * Squeeze + C * Closing;
+
+			// Last part of the travel: soak up hard landings instead of slamming the body into the ground.
+			const float Deep = FMath::Clamp((Lift - Travel * 0.62f) / (Travel * 0.38f), 0.f, 1.3f);
+			if (Deep > 0 && Closing > 0) F += Deep * T.LandingAbsorb * Quarter * Closing / Dt;
+			if (Deep > 0) F += K * 1.6f * Deep * Deep * Travel * 0.38f;
+			F = FMath::Max(F, 0.f);
+
+			W.Load = F;
+			Force += W.Normal * F;
+			// Springs push at the wheel mount. Their sideways part goes through the centre so slopes don't trip the car.
+			Torque += (W.Contact - Com) ^ (Up * (F * (W.Normal | Up)));
+
+			NormalSum += W.Normal;
+			++Grounded;
+			++Votes[(int32)W.Ground];
+			Mix.Grip += S.Grip; Mix.Accel += S.Accel; Mix.TopSpeed += S.TopSpeed; Mix.Drag += S.Drag;
+		}
+		else
+		{
+			W.Load = 0.f;
+			W.Ground = EBuggyGround::Air;
+			Lift = FMath::Max(PrevLift[i] - 260.f * Dt, 0.f);
+		}
+		PrevLift[i] = Lift;
+		W.Lift = Lift;
+	}
+
+	// Resist leaning, one axle at a time. Wheels are ordered front left, front right, rear left, rear right.
+	for (int32 A = 0; A < 4; A += 2)
+	{
+		if (State.Wheels[A].bGrounded || State.Wheels[A + 1].bGrounded)
+		{
+			const float Diff = PrevLift[A] - PrevLift[A + 1];
+			Torque += Fwd * (Diff * K * T.AntiRoll * FMath::Abs(Mounts[A].Y));
+		}
+	}
+
+	State.GroundedWheels = Grounded;
+	State.WaterDepth = Grounded ? Depth : FMath::Max(WaterLevel - (Pos.Z - 60.f), 0.f);
+	const FVector Normal = Grounded ? NormalSum.GetSafeNormal() : FVector::UpVector;
+	if (Grounded)
+	{
+		const float Inv = 1.f / Grounded;
+		Mix.Grip *= Inv; Mix.Accel *= Inv; Mix.TopSpeed *= Inv; Mix.Drag *= Inv;
+		int32 Best = 1;
+		for (int32 g = 1; g < 8; ++g) if (Votes[g] > Votes[Best]) Best = g;
+		State.Ground = (EBuggyGround)Best;
+		State.GroundNormal = Normal;
+	}
+	else State.Ground = EBuggyGround::Air;
+
+	const float FlatSpeed = Vel | Fwd;
+	State.ForwardSpeed = FlatSpeed;
+
+	// ---- Steering
+	const float SteerMax = FMath::Lerp(T.SteerAngleSlow, T.SteerAngleFast, FMath::Clamp(FMath::Abs(FlatSpeed) / (T.TopSpeed * M), 0.f, 1.f));
+	State.SteerAngle = Approach(State.SteerAngle, In.Steer * SteerMax, T.SteerResponse * (FMath::Abs(In.Steer) < 0.1f ? 1.6f : 1.f), Dt);
+
+	// ---- Boost
+	const bool bWasBoosting = State.bBoosting;
+	State.bBoosting = In.bBoost && State.Boost > (bWasBoosting ? 0.f : 0.04f);
+	if (State.bBoosting) State.Boost = FMath::Max(State.Boost - Dt / T.BoostSeconds, 0.f);
+
+	const bool bOnGround = Grounded >= 2;
+	if (Grounded)
+	{
+		const float Contact = Grounded * 0.25f;
+		const FVector F = FVector::VectorPlaneProject(Fwd, Normal).GetSafeNormal();
+		const FVector R = (Normal ^ F).GetSafeNormal();
+		const float Vf = Vel | F, Vr = Vel | R;
+		const float Speed = FMath::Max(FMath::Abs(Vf), 1.f);
+
+		// ---- Drift
+		const bool bCanDrift = bOnGround && FlatSpeed > 6.f * M;
+		State.bDrifting = In.bDrift && bCanDrift && (State.bDrifting || FMath::Abs(In.Steer) > 0.25f || FMath::Abs(State.SlipAngle) > 9.f);
+		State.SlipAngle = FMath::RadiansToDegrees(FMath::Atan2(Vr, Speed));
+
+		// ---- Engine and brakes
+		const float Cap = (State.bBoosting ? T.BoostTopSpeed * FMath::Lerp(Mix.TopSpeed, 1.f, 0.5f) : T.TopSpeed * Mix.TopSpeed) * M;
+		float Push = 0.f;
+		if (State.bBoosting)
+		{
+			Push = T.BoostAccel * M * FMath::Clamp((Cap - Vf) / (6.f * M), 0.f, 1.f);
+		}
+		else if (In.Throttle > 0.02f)
+		{
+			const float Left = 1.f - Vf / Cap;
+			Push = Vf < -1.f * M ? T.BrakeAccel * M : T.EngineAccel * M * Mix.Accel * FMath::Clamp(Left * 2.4f, 0.f, 1.f) * In.Throttle;
+		}
+		else if (In.Throttle < -0.02f)
+		{
+			if (Vf > 1.f * M) Push = T.BrakeAccel * M * Mix.Grip * In.Throttle;
+			else Push = T.EngineAccel * M * Mix.Accel * In.Throttle * FMath::Clamp((1.f + Vf / (T.ReverseSpeed * M)) * 2.f, 0.f, 1.f);
+		}
+		// Ease back to the limit after a boost or a downhill run rather than hitting a wall.
+		if (Vf > Cap && !State.bBoosting) Push -= FMath::Min((Vf - Cap) * 0.9f, 7.f * M);
+		// Rolling drag. Holds the car still on gentle slopes when nothing is pressed.
+		if (FMath::Abs(In.Throttle) < 0.05f && !State.bBoosting) Push -= FMath::Clamp(Vf / Dt, -Mix.Drag * M, Mix.Drag * M);
+		if (Depth > 25.f) Push -= Vf * FMath::Min((Depth - 25.f) * 0.02f, 1.6f);
+
+		const float HillPull = -G * F.Z;
+		if (HillPull * FMath::Sign(In.Throttle + (State.bBoosting ? 1.f : 0.f)) < 0.f) Push -= HillPull * T.HillHelp;
+		else if (FMath::Abs(In.Throttle) < 0.05f && FMath::Abs(Vf) < 1.5f * M) Push -= HillPull;
+		Force += F * (Push * Mass * Contact);
+
+		// ---- Sideways grip, worked out per axle so the rear can step out
+		const float DriftGrip = State.bDrifting ? T.DriftRearGrip : 1.f;
+		const float SteerSign = 1.f;
+		for (int32 A = 0; A < 2; ++A)
+		{
+			const FBuggyWheelState& L = State.Wheels[A * 2];
+			const FBuggyWheelState& Rt = State.Wheels[A * 2 + 1];
+			const float Share = 0.25f * ((L.bGrounded ? 1 : 0) + (Rt.bGrounded ? 1 : 0));
+			if (Share <= 0.f) continue;
+			const FVector Axle = Pos + Rot.RotateVector((Mounts[A * 2] + Mounts[A * 2 + 1]) * 0.5f);
+			const FVector Side = A == 0 ? R.RotateAngleAxis(State.SteerAngle * SteerSign, Normal) : R;
+			const float Slide = (Vel + (Spin ^ (Axle - Com))) | Side;
+			const float Limit = T.SideGrip * M * Mix.Grip * (A == 1 ? DriftGrip : FMath::Lerp(1.f, DriftGrip, 0.35f));
+			const float Accel = FMath::Clamp(-Slide * T.GripStiffness, -Limit, Limit);
+			const FVector Tyre = Side * (Accel * Mass * Share);
+			Force += Tyre;
+			FVector Arm = Axle - Com;
+			const float Below = Arm | Normal;
+			Arm -= Normal * Below;
+			Torque += (Arm + Normal * (Below * T.LeanAmount)) ^ Tyre;
+		}
+
+		if (State.bDrifting)
+		{
+			// Hold a steady, steerable slide and keep most of the speed that sliding would eat.
+			const float Hand = FMath::Abs(State.SlipAngle) > 6.f ? -FMath::Sign(State.SlipAngle) : FMath::Sign(In.Steer);
+			const float Turn = (In.Steer * 0.72f + Hand * 0.28f) * T.DriftYawRate;
+			const float Limiter = FMath::Clamp((62.f - FMath::Abs(State.SlipAngle)) / 20.f, 0.f, 1.f);
+			const float Want = Turn * (Turn * Hand > 0 ? Limiter : 1.f);
+			Spin += Normal * ((Want - (Spin | Normal)) * FMath::Min(T.DriftYawResponse * Dt, 1.f));
+			Body.SetW(Spin);
+			const FVector Dir = FVector::VectorPlaneProject(Vel, Normal).GetSafeNormal();
+			if (In.Throttle > 0.f && Vel.Size() < T.TopSpeed * M) Force += Dir * (T.EngineAccel * M * Mass * T.DriftSpeedKeep * Contact);
+			const float Good = FMath::Clamp((FMath::Abs(State.SlipAngle) - 10.f) / 20.f, 0.f, 1.f);
+			AddBoost(Good * T.DriftBoostPerSecond * Dt);
+		}
+		else
+		{
+			// Settle small wobbles without fighting the steering.
+			Spin -= Normal * ((Spin | Normal) * FMath::Min(1.2f * Dt, 1.f));
+			Body.SetW(Spin);
+		}
+	}
+	else
+	{
+		State.bDrifting = false;
+		State.SlipAngle = 0.f;
+		if (State.bBoosting) Force += Fwd * (T.BoostAirAccel * M * Mass);
+	}
+
+	// ---- Jumps and landings
+	LandGrace = FMath::Max(LandGrace - Dt, 0.f);
+	if (Grounded == 0)
+	{
+		if (!bAirborne) { ClearAir(); bAirborne = true; EtaCountdown = 0; }
+		State.AirTime += Dt;
+		ClimbSpeed = Vel.Z;
+		Air(Dt, Body, In, T);
+	}
+	else if (bAirborne)
+	{
+		if (LandGrace <= 0.f && State.AirTime > 0.f) LandGrace = 0.22f;
+		const bool bUpright = (Up | Normal) > 0.55f;
+		if (Grounded >= 3 || LandGrace <= Dt * 1.5f)
+		{
+			FBuggyLanding L;
+			L.AirTime = State.AirTime;
+			L.Impact = FMath::Max(-ClimbSpeed, 0.f) / M;
+			L.Flips = State.AirFlips;
+			L.Spins = State.AirSpins;
+			L.bClean = bUpright;
+			L.bTrickHeld = bTrickHeld;
+			ClearAir();
+			Landings.Add(L);
+		}
+	}
+
+	Body.AddForce(Force);
+	Body.AddTorque(Torque);
+
+	for (int32 i = 0; i < 4; ++i)
+	{
+		FBuggyWheelState& W = State.Wheels[i];
+		const float Free = In.Throttle * 40.f + (State.bBoosting ? 30.f : 0.f);
+		const float Want = W.bGrounded ? FlatSpeed / Radii[i] : Free;
+		W.SpinSpeed = Approach(W.SpinSpeed, Want, W.bGrounded ? 25.f : 2.5f, Dt);
+	}
+	State.Velocity = Vel;
+	State.AngularVelocity = Spin;
+}
+
+void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T)
+{
+	const FQuat Rot = Body.R();
+	const FVector Pos = Body.X(), Vel = Body.V();
+	FVector Spin = Body.W();
+	const FVector Right = Rot.GetRightVector(), Up = Rot.GetUpVector();
+
+	// Look along the flight path a few times a second for where and when the car will land.
+	if (--EtaCountdown <= 0)
+	{
+		EtaCountdown = 6;
+		GroundEta = 10.f;
+		EtaNormal = FVector::UpVector;
+		FCollisionQueryParams Query(SCENE_QUERY_STAT(BuggyLanding), true, Self);
+		FVector From = Pos;
+		for (float Time = 0.f; Time < 2.4f; Time += 0.12f)
+		{
+			const float Next = Time + 0.12f;
+			const FVector To = Pos + Vel * Next - FVector(0, 0, 0.5f * T.Gravity * M * Next * Next);
+			FHitResult Hit;
+			if (World->LineTraceSingleByChannel(Hit, From, To - FVector(0, 0, 60), ECC_Vehicle, Query))
+			{
+				GroundEta = Time + 0.12f * Hit.Time;
+				if (Hit.ImpactNormal.Z > 0.5f) EtaNormal = Hit.ImpactNormal;
+				break;
+			}
+			From = To;
+		}
+	}
+	GroundEta -= Dt;
+
+	const FVector2f Stick(FMath::Abs(In.Pitch) > 0.3f ? In.Pitch : 0.f, FMath::Abs(In.Steer) > 0.3f ? In.Steer : 0.f);
+	const bool bTrick = In.bDrift && !Stick.IsZero() && State.AirTime > 0.06f;
+	bTrickHeld = bTrick;
+	if (bTrick)
+	{
+		// Flips turn about the car's own side axis, spins about its own up axis, so they can be mixed.
+		const FVector Want = Right * (Stick.X * T.FlipRate) + Up * (Stick.Y * T.SpinRate);
+		Spin += (Want - Spin) * FMath::Min(T.TrickResponse * Dt, 1.f);
+	}
+	else
+	{
+		// Bring the car round to match the ground it is about to meet, nose along the flight path.
+		const FVector FlatVel(Vel.X, Vel.Y, 0);
+		const FVector Heading = FlatVel.Size() > 3.f * M ? FlatVel.GetSafeNormal() : Rot.GetForwardVector();
+		const float Blend = FMath::Clamp(1.f - (GroundEta - 0.15f) / 0.9f, 0.f, 1.f);
+		const FVector WantUp = FMath::Lerp(FVector::UpVector, EtaNormal, Blend).GetSafeNormal();
+		FQuat Target = FRotationMatrix::MakeFromZX(WantUp, Heading).ToQuat();
+		// Before the landing takes over, let the nose follow the arc of the jump a little, and let the player lean.
+		const float Arc = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Vel.Z, FMath::Max(FlatVel.Size(), 5.f * M))), -30.f, 30.f);
+		const float Lean = (Arc * 0.55f) * (1.f - Blend);
+		Target = Target * FQuat(FRotator(Lean, 0, 0));
+
+		FQuat Delta = Target * Rot.Inverse();
+		if (Delta.W < 0) Delta = FQuat(-Delta.X, -Delta.Y, -Delta.Z, -Delta.W);
+		FVector Axis; double Angle;
+		Delta.ToAxisAndAngle(Axis, Angle);
+		// Turn faster when there is little time left, but never so fast that it looks like a snap.
+		const float Hurry = FMath::Clamp(Angle / FMath::Max(GroundEta, 0.12f), 0.f, T.RightingRate * 1.7f);
+		const float Rate = FMath::Max(FMath::Min((float)Angle * 3.2f, T.RightingRate), Hurry * 0.8f);
+		const FVector Want = Axis * FMath::Min(Rate, (float)Angle * 9.f) + FVector(0, 0, In.Steer * T.AirLean);
+		Spin += (Want - Spin) * FMath::Min(6.f * Dt, 1.f);
+	}
+	Body.SetW(Spin);
+
+	State.AirFlips += (Spin | Right) * Dt / (2.f * PI);
+	State.AirSpins += (Spin | Up) * Dt / (2.f * PI);
+}

@@ -1,0 +1,99 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "BuggyTuning.h"
+#include "PhysicsProxy/SingleParticlePhysicsProxy.h"
+
+enum class EBuggyGround : uint8 { Air, Dirt, Grass, Sand, Mud, Water, Wood };
+
+struct FBuggyInput
+{
+	float Throttle = 0.f; // -1 brake or reverse, 1 gas
+	float Steer = 0.f;
+	/** Forward and back for flips. Same keys as the throttle on a keyboard, the left stick on a gamepad. */
+	float Pitch = 0.f;
+	bool bBoost = false;
+	/** Drift on the ground, tricks in the air. */
+	bool bDrift = false;
+};
+
+struct FBuggyWheelState
+{
+	/** Height of the wheel above its fully drooped position, in cm. */
+	float Lift = 0.f;
+	float SpinSpeed = 0.f;
+	float Load = 0.f;
+	bool bGrounded = false;
+	FVector Contact = FVector::ZeroVector;
+	FVector Normal = FVector::UpVector;
+	EBuggyGround Ground = EBuggyGround::Air;
+};
+
+/** One finished jump, sent to the game when the wheels touch down. */
+struct FBuggyLanding
+{
+	float AirTime = 0.f;
+	float Impact = 0.f;
+	float Flips = 0.f; // turns, positive is a front flip
+	float Spins = 0.f; // turns
+	bool bClean = false;
+	bool bTrickHeld = false;
+};
+
+struct FBuggyState
+{
+	FBuggyWheelState Wheels[4];
+	FVector Velocity = FVector::ZeroVector;
+	FVector AngularVelocity = FVector::ZeroVector;
+	FVector GroundNormal = FVector::UpVector;
+	EBuggyGround Ground = EBuggyGround::Air;
+	float SteerAngle = 0.f;
+	float ForwardSpeed = 0.f;
+	/** Sideways angle between where the car points and where it goes, in degrees. */
+	float SlipAngle = 0.f;
+	float Boost = 0.f;
+	float AirTime = 0.f;
+	float AirFlips = 0.f;
+	float AirSpins = 0.f;
+	float WaterDepth = 0.f;
+	int32 GroundedWheels = 0;
+	bool bBoosting = false;
+	bool bDrifting = false;
+	uint32 Steps = 0;
+};
+
+/** The driving model. Runs on the physics thread at a fixed rate, one step per call. */
+class FBuggySim
+{
+public:
+	// Set up once
+	FVector Mounts[4]; // wheel centres at rest, in body space, cm
+	float Radii[4] = { 49.f, 49.f, 57.f, 57.f };
+	const UWorld* World = nullptr;
+	const AActor* Self = nullptr;
+	float WaterLevel = 0.f;
+
+	void Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
+
+	/** Hands over landings since the last call. */
+	bool TakeLanding(FBuggyLanding& Out);
+	void AddBoost(float Amount) { State.Boost = FMath::Clamp(State.Boost + Amount, 0.f, 1.f); }
+	void ClearAir();
+
+	FBuggyState State;
+
+private:
+	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
+	const FBuggySurface& Surface(EBuggyGround G, const UBuggyTuning& T) const;
+
+	float PrevLift[4] = {};
+	float RumblePhase = 0.f;
+	float ClimbSpeed = 0.f;
+	float LandGrace = 0.f;
+	float GroundEta = 10.f;
+	FVector EtaNormal = FVector::UpVector;
+	int32 EtaCountdown = 0;
+	bool bAirborne = false;
+	bool bTrickHeld = false;
+	TArray<FBuggyLanding> Landings;
+};

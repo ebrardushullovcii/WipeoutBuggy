@@ -1,0 +1,600 @@
+#include "BuggyPawn.h"
+#include "Animation/AnimSequence.h"
+#include "Camera/CameraComponent.h"
+#include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "DriveHud.h"
+#include "EngineSound.h"
+#include "EngineUtils.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "MapActors.h"
+#include "Materials/MaterialInterface.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
+#include "PuffField.h"
+
+namespace
+{
+	// The body box sits this far above the ground when the car is at rest, in cm.
+	constexpr float HullHeight = 82.f;
+	const TCHAR* CarPath = TEXT("/Game/Art/Car/");
+	const TCHAR* WheelNames[4] = { TEXT("FR"), TEXT("FL"), TEXT("RR"), TEXT("RL") }; // the art names sides as seen from the front
+
+	template <class T> T* Load(const FString& Path) { return Cast<T>(FSoftObjectPath(Path).TryLoad()); }
+}
+
+ABuggyPawn::ABuggyPawn()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	bAsyncPhysicsTickEnabled = true;
+	AutoPossessPlayer = EAutoReceiveInput::Disabled;
+
+	Hull = CreateDefaultSubobject<UBoxComponent>("Hull");
+	RootComponent = Hull;
+	Hull->SetBoxExtent(FVector(158, 78, 26));
+	Hull->SetCollisionProfileName("Vehicle");
+	Hull->SetSimulatePhysics(true);
+	Hull->SetMassOverrideInKg(NAME_None, 900.f);
+	Hull->SetLinearDamping(0.f);
+	Hull->SetAngularDamping(0.05f);
+	Hull->SetCenterOfMass(FVector(0, 0, -16));
+	Hull->BodyInstance.InertiaTensorScale = FVector(1.5f, 1.25f, 1.15f);
+	Hull->BodyInstance.bUseCCD = true;
+	Hull->BodyInstance.SetMaxAngularVelocityInRadians(14.f, false);
+	Hull->SetNotifyRigidBodyCollision(true);
+
+	Roof = CreateDefaultSubobject<UCapsuleComponent>("Roof");
+	Roof->SetupAttachment(Hull);
+	Roof->SetCapsuleSize(48, 78);
+	Roof->SetRelativeLocationAndRotation(FVector(-25, 0, 62), FRotator(0, 0, 90));
+	Roof->SetCollisionProfileName("Vehicle");
+
+	const FRotator ArtTurn(0, -90, 0); // the art faces the other way round
+	Body = CreateDefaultSubobject<UStaticMeshComponent>("Body");
+	Body->SetupAttachment(Hull);
+	Body->SetRelativeLocationAndRotation(FVector(0, 0, -HullHeight), ArtTurn);
+	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	Driver = CreateDefaultSubobject<USkeletalMeshComponent>("Driver");
+	Driver->SetupAttachment(Body);
+	Driver->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Driver->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+
+	for (int32 i = 0; i < 4; ++i)
+	{
+		Wheels[i] = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Wheel%d"), i));
+		Wheels[i]->SetupAttachment(Hull);
+		Wheels[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Calipers[i] = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Caliper%d"), i));
+		Calipers[i]->SetupAttachment(Hull);
+		Calipers[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	// Rest positions from the art: front axle 1.045 m ahead, rear 1.04 m behind, 0.988 m to each side.
+	Sim.Mounts[0] = FVector(104.5, -98.8, 49.3 - HullHeight);
+	Sim.Mounts[1] = FVector(104.5, 98.8, 49.3 - HullHeight);
+	Sim.Mounts[2] = FVector(-104.0, -98.8, 56.9 - HullHeight);
+	Sim.Mounts[3] = FVector(-104.0, 98.8, 56.9 - HullHeight);
+
+	Camera = CreateDefaultSubobject<UCameraComponent>("Camera");
+	Camera->SetupAttachment(Hull);
+	Camera->SetUsingAbsoluteLocation(true);
+	Camera->SetUsingAbsoluteRotation(true);
+	Camera->bConstrainAspectRatio = false;
+
+	Puffs = CreateDefaultSubobject<UPuffField>("Puffs");
+	Puffs->SetupAttachment(Hull);
+	Sound = CreateDefaultSubobject<UEngineSound>("Sound");
+	Sound->SetupAttachment(Hull);
+	Sound->bAutoActivate = true;
+}
+
+void ABuggyPawn::BeginPlay()
+{
+	Super::BeginPlay();
+
+	UPhysicalMaterial* Slick = NewObject<UPhysicalMaterial>(this);
+	Slick->Friction = 0.12f;
+	Slick->bOverrideFrictionCombineMode = true;
+	Slick->FrictionCombineMode = EFrictionCombineMode::Min;
+	Slick->Restitution = 0.15f;
+	Hull->SetPhysMaterialOverride(Slick);
+
+	const FString Car(CarPath);
+	Body->SetStaticMesh(Load<UStaticMesh>(Car + TEXT("Body.Body")));
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const FString Name(WheelNames[i]);
+		Wheels[i]->SetStaticMesh(Load<UStaticMesh>(FString::Printf(TEXT("%sWheel_%s.Wheel_%s"), CarPath, *Name, *Name)));
+		Calipers[i]->SetStaticMesh(Load<UStaticMesh>(FString::Printf(TEXT("%sCaliper_%s.Caliper_%s"), CarPath, *Name, *Name)));
+	}
+	if (USkeletalMesh* Nana = Load<USkeletalMesh>(TEXT("/Game/Art/Driver/Driver.Driver")))
+	{
+		Driver->SetSkeletalMeshAsset(Nana);
+		if (UAnimSequence* Drive = Load<UAnimSequence>(TEXT("/Game/Art/Driver/Nitro_Drive.Nitro_Drive"))) Driver->PlayAnimation(Drive, true);
+	}
+	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+	if (UMaterialInterface* PuffLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, PuffLook);
+
+	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Map = *It;
+
+	FScopeLock Lock(&Guard);
+	Sim.World = GetWorld();
+	Sim.Self = this;
+	Sim.WaterLevel = Map ? Map->WaterLevel : -100000.f;
+	Sim.State.Boost = UBuggyTuning::Get().StartBoost;
+	bReady = true;
+	CamDir = GetActorForwardVector().GetSafeNormal2D();
+}
+
+void ABuggyPawn::AsyncPhysicsTickActor(float Dt, float SimTime)
+{
+	Super::AsyncPhysicsTickActor(Dt, SimTime);
+	FScopeLock Lock(&Guard);
+	if (!bReady) return;
+	if (FBodyInstanceAsyncPhysicsTickHandle Handle = Hull->GetBodyInstanceAsyncPhysicsTickHandle())
+	{
+		Sim.Step(Dt, *Handle.operator->(), SharedInput, UBuggyTuning::Get());
+	}
+}
+
+// ---------------------------------------------------------------- input
+
+void ABuggyPawn::Bind()
+{
+	if (Keys) return;
+	Keys = NewObject<UInputMappingContext>(this);
+	auto Make = [this](const TCHAR* Name, EInputActionValueType Type)
+	{
+		UInputAction* A = NewObject<UInputAction>(this, Name);
+		A->ValueType = Type;
+		return A;
+	};
+	GasAction = Make(TEXT("Gas"), EInputActionValueType::Axis1D);
+	SteerAction = Make(TEXT("Steer"), EInputActionValueType::Axis1D);
+	PitchAction = Make(TEXT("Pitch"), EInputActionValueType::Axis1D);
+	BoostAction = Make(TEXT("Boost"), EInputActionValueType::Boolean);
+	DriftAction = Make(TEXT("Drift"), EInputActionValueType::Boolean);
+	ResetAction = Make(TEXT("Reset"), EInputActionValueType::Boolean);
+	HelpAction = Make(TEXT("Help"), EInputActionValueType::Boolean);
+
+	auto Map1 = [this](UInputAction* A, FKey Key, bool bNegate = false)
+	{
+		FEnhancedActionKeyMapping& Row = Keys->MapKey(A, Key);
+		if (Key.IsAxis1D() && Key != EKeys::Gamepad_LeftTriggerAxis && Key != EKeys::Gamepad_RightTriggerAxis)
+		{
+			UInputModifierDeadZone* Dead = NewObject<UInputModifierDeadZone>(Keys);
+			Dead->LowerThreshold = 0.16f;
+			Dead->UpperThreshold = 0.95f;
+			Row.Modifiers.Add(Dead);
+		}
+		if (bNegate) Row.Modifiers.Add(NewObject<UInputModifierNegate>(Keys));
+	};
+	for (UInputAction* A : { GasAction.Get(), PitchAction.Get() })
+	{
+		Map1(A, EKeys::W); Map1(A, EKeys::Up);
+		Map1(A, EKeys::S, true); Map1(A, EKeys::Down, true);
+	}
+	Map1(GasAction, EKeys::Gamepad_RightTriggerAxis); Map1(GasAction, EKeys::Gamepad_LeftTriggerAxis, true);
+	Map1(PitchAction, EKeys::Gamepad_LeftY);
+	Map1(SteerAction, EKeys::D); Map1(SteerAction, EKeys::Right);
+	Map1(SteerAction, EKeys::A, true); Map1(SteerAction, EKeys::Left, true);
+	Map1(SteerAction, EKeys::Gamepad_LeftX);
+	Map1(BoostAction, EKeys::LeftShift); Map1(BoostAction, EKeys::RightShift); Map1(BoostAction, EKeys::Gamepad_FaceButton_Bottom);
+	Map1(DriftAction, EKeys::SpaceBar); Map1(DriftAction, EKeys::Gamepad_FaceButton_Left); Map1(DriftAction, EKeys::Gamepad_RightShoulder);
+	Map1(ResetAction, EKeys::R); Map1(ResetAction, EKeys::Gamepad_FaceButton_Top);
+	Map1(HelpAction, EKeys::H); Map1(HelpAction, EKeys::Gamepad_Special_Right);
+}
+
+void ABuggyPawn::PawnClientRestart()
+{
+	Super::PawnClientRestart();
+	Bind();
+	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+		{
+			Sub->ClearAllMappings();
+			Sub->AddMappingContext(Keys, 0);
+		}
+	}
+}
+
+void ABuggyPawn::SetupPlayerInputComponent(UInputComponent* Input)
+{
+	Super::SetupPlayerInputComponent(Input);
+	Bind();
+	UEnhancedInputComponent* E = CastChecked<UEnhancedInputComponent>(Input);
+	auto Axis = [E, this](UInputAction* A, float FBuggyInput::* Field)
+	{
+		E->BindActionValueLambda(A, ETriggerEvent::Triggered, [this, Field](const FInputActionValue& V) { Wanted.*Field = FMath::Clamp(V.Get<float>(), -1.f, 1.f); });
+		E->BindActionValueLambda(A, ETriggerEvent::Completed, [this, Field](const FInputActionValue&) { Wanted.*Field = 0.f; });
+	};
+	Axis(GasAction, &FBuggyInput::Throttle);
+	Axis(SteerAction, &FBuggyInput::Steer);
+	Axis(PitchAction, &FBuggyInput::Pitch);
+	auto Hold = [E, this](UInputAction* A, bool FBuggyInput::* Field)
+	{
+		E->BindActionValueLambda(A, ETriggerEvent::Started, [this, Field](const FInputActionValue&) { Wanted.*Field = true; });
+		E->BindActionValueLambda(A, ETriggerEvent::Completed, [this, Field](const FInputActionValue&) { Wanted.*Field = false; });
+	};
+	Hold(BoostAction, &FBuggyInput::bBoost);
+	Hold(DriftAction, &FBuggyInput::bDrift);
+	E->BindActionValueLambda(ResetAction, ETriggerEvent::Started, [this](const FInputActionValue&) { Recover(); });
+	E->BindActionValueLambda(HelpAction, ETriggerEvent::Started, [this](const FInputActionValue&)
+	{
+		if (const APlayerController* PC = Cast<APlayerController>(GetController())) if (ADriveHud* H = PC->GetHUD<ADriveHud>()) H->ToggleHelp();
+	});
+}
+
+void ABuggyPawn::ReadInput(float Dt)
+{
+	const FBuggyInput& Now = bAutoDrive ? AutoInput : Wanted;
+	if (FMath::Abs(Now.Throttle) > 0.1f) bHasDriven = true;
+	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (PC->WasInputKeyJustPressed(EKeys::AnyKey)) bGamepad = false;
+		for (const FKey& K : { EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_RightTrigger, EKeys::Gamepad_LeftTrigger })
+			if (PC->IsInputKeyDown(K)) bGamepad = true;
+	}
+	FScopeLock Lock(&Guard);
+	SharedInput = Now;
+}
+
+// ---------------------------------------------------------------- frame
+
+void ABuggyPawn::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	ReadInput(Dt);
+	TArray<FBuggyLanding> Landed;
+	{
+		FScopeLock Lock(&Guard);
+		State = Sim.State;
+		for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
+	}
+	for (const FBuggyLanding& L : Landed) HandleLanding(L);
+	WatchForTrouble(Dt);
+	MoveParts(Dt);
+	MakeEffects(Dt);
+	MoveCamera(Dt);
+	MakeNoise(Dt);
+}
+
+void ABuggyPawn::AddBoost(float Amount)
+{
+	FScopeLock Lock(&Guard);
+	Sim.AddBoost(Amount);
+}
+
+void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
+{
+	const UBuggyTuning& T = UBuggyTuning::Get();
+	// The last bit of a turn is forgiven, since the car levels itself for the landing.
+	const int32 Flips = FMath::FloorToInt(FMath::Abs(L.Flips) + 0.3f);
+	const int32 Spins = FMath::FloorToInt(FMath::Abs(L.Spins) + 0.3f);
+	const int32 Tricks = Flips + Spins;
+	float Earned = 0.f;
+	if (L.bClean)
+	{
+		if (L.AirTime > 0.7f) Earned += T.AirReward * L.AirTime;
+		if (Tricks) Earned += (Flips * T.FlipReward + Spins * T.SpinReward) * FMath::Pow((float)Tricks, T.ComboPower - 1.f);
+	}
+	if (Earned > 0.f) AddBoost(Earned);
+
+	if (L.Impact > 1.5f)
+	{
+		const float Power = FMath::Clamp(L.Impact / 14.f, 0.f, 1.f);
+		CamKick = FMath::Max(CamKick, Power);
+		Sound->Thump = 0.25f + Power * 0.75f;
+		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, W.Ground, 3 + Power * 9, Power);
+	}
+
+	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (ADriveHud* H = PC->GetHUD<ADriveHud>(); H && L.bClean && (Tricks || L.AirTime > 1.4f))
+		{
+			static const TCHAR* Times[] = { TEXT(""), TEXT(""), TEXT("DOUBLE "), TEXT("TRIPLE "), TEXT("QUAD ") };
+			FString Name;
+			if (Flips) Name = FString(Times[FMath::Min(Flips, 4)]) + (L.Flips > 0 ? TEXT("FRONT FLIP") : TEXT("BACKFLIP"));
+			if (Spins) Name += (Name.IsEmpty() ? TEXT("") : TEXT(" + ")) + FString::Printf(TEXT("%d SPIN"), Spins * 360);
+			if (Name.IsEmpty()) Name = TEXT("BIG AIR");
+			H->Popup(Name + TEXT("!"), FString::Printf(TEXT("+%d%% boost   %.1f s in the air"), FMath::RoundToInt(FMath::Min(Earned, 1.f) * 100), L.AirTime),
+				Tricks >= 2 ? FLinearColor(1.f, .22f, .06f) : Tricks ? FLinearColor(1.f, .55f, .05f) : FLinearColor(.1f, .85f, .75f));
+			Sound->Chime = 1.f + 0.19f * FMath::Min(Tricks, 4);
+		}
+	}
+	OnLanded.Broadcast(L, Earned);
+}
+
+void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Speed, bool bCut)
+{
+	const FVector Flat = Heading.GetSafeNormal2D();
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyPlace), true, this);
+	FVector Ground = Where, Up = FVector::UpVector;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Where + FVector(0, 0, 250), Where - FVector(0, 0, 3000), ECC_Vehicle, Q))
+	{
+		Ground = Hit.ImpactPoint;
+		Up = Hit.ImpactNormal;
+	}
+	const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Flat).ToQuat();
+	FScopeLock Lock(&Guard);
+	SetActorLocationAndRotation(Ground + Up * (HullHeight + 14.f), Turn, false, nullptr, ETeleportType::ResetPhysics);
+	Hull->SetPhysicsLinearVelocity(Turn.GetForwardVector() * Speed * 100.f);
+	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+	Sim.ClearAir();
+	if (bCut) { bCutCamera = true; CamDir = Flat; }
+	StuckTime = LyingTime = HardTime = 0.f;
+}
+
+void ABuggyPawn::LaunchFrom(const FVector& Speed, const FVector& From)
+{
+	Hull->SetPhysicsLinearVelocity(Speed);
+	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+	CamKick = 0.7f;
+	Sound->Splash = 1.f;
+	Sound->Thump = 0.8f;
+	for (int32 i = 0; i < 3; ++i) Burst(From + FVector(0, 0, 40.f * i), EBuggyGround::Water, 22, 1.f);
+}
+
+void ABuggyPawn::Recover()
+{
+	++Recoveries;
+	const float Now = GetWorld()->GetTimeSeconds();
+	// Skip the newest spot: it may be the very edge the car just drove off.
+	while (Safe.Num() > 1 && Now - Safe.Last().Time < 1.f) Safe.Pop();
+	const bool bAgain = Now - LastRecovery < 5.f;
+	LastRecovery = Now;
+	if (Safe.Num() && !bAgain)
+	{
+		const FSafeSpot Spot = Safe.Pop();
+		PlaceAt(Spot.Where, Spot.Heading, 5.f);
+	}
+	else if (Map)
+	{
+		// Nothing good nearby, or that spot didn't help: use the closest marked one.
+		const FTransform* Best = &Map->Start;
+		double Near = Map->Recovery.IsEmpty() ? 0 : TNumericLimits<double>::Max();
+		for (const FTransform& T : Map->Recovery)
+			if (const double D = FVector::DistSquared(T.GetLocation(), GetActorLocation()); D < Near) { Near = D; Best = &T; }
+		Safe.Reset();
+		PlaceAt(Best->GetLocation(), Best->GetRotation().GetForwardVector());
+	}
+}
+
+void ABuggyPawn::WatchForTrouble(float Dt)
+{
+	const FVector At = GetActorLocation();
+	const float Speed = State.Velocity.Size();
+	const FVector Up = GetActorUpVector();
+
+	SafeTimer -= Dt;
+	if (SafeTimer <= 0.f && State.GroundedWheels == 4 && State.GroundNormal.Z > 0.88f && Up.Z > 0.85f && Speed > 300.f && State.WaterDepth < 5.f && !State.bDrifting)
+	{
+		SafeTimer = 0.45f;
+		Safe.Add({ At, GetActorForwardVector(), (float)GetWorld()->GetTimeSeconds() });
+		if (Safe.Num() > 12) Safe.RemoveAt(0);
+	}
+
+	if (Map)
+	{
+		const bool bOut = At.X < Map->PlayMin.X || At.Y < Map->PlayMin.Y || At.X > Map->PlayMax.X || At.Y > Map->PlayMax.Y || At.Z < Map->PlayMin.Z;
+		if (bOut || State.WaterDepth > Map->MaxWaterDepth) { Recover(); return; }
+	}
+
+	// On its roof or side: hop, and the car rights itself in the air.
+	const bool bLying = State.GroundedWheels < 2 && Speed < 350.f;
+	LyingTime = bLying ? LyingTime + Dt : 0.f;
+	if (LyingTime > 0.55f)
+	{
+		LyingTime = -0.6f;
+		Hull->AddImpulse(FVector(0, 0, 520.f), NAME_None, true);
+		{ FScopeLock Lock(&Guard); Sim.ClearAir(); }
+	}
+	HardTime = (Up.Z < 0.4f || State.GroundedWheels == 0) && Speed < 500.f ? HardTime + Dt : 0.f;
+
+	const FBuggyInput& In = bAutoDrive ? AutoInput : Wanted;
+	StuckTime = FMath::Abs(In.Throttle) > 0.5f && Speed < 90.f ? StuckTime + Dt : 0.f;
+	if (StuckTime > 2.2f || HardTime > 2.6f) Recover();
+}
+
+// ---------------------------------------------------------------- looks
+
+void ABuggyPawn::MoveParts(float Dt)
+{
+	const UBuggyTuning& T = UBuggyTuning::Get();
+	const FQuat Art(FRotator(0, -90, 0));
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const FBuggyWheelState& W = State.Wheels[i];
+		WheelTurn[i] = FMath::Fmod(WheelTurn[i] + W.SpinSpeed * Dt, 2.f * PI);
+		const FQuat Steer(FVector::UpVector, i < 2 ? FMath::DegreesToRadians(State.SteerAngle) : 0.f);
+		const FVector At = Sim.Mounts[i] + FVector(0, 0, FMath::Clamp(W.Lift, 0.f, (T.TravelDown + T.TravelUp) * 100.f + 4.f) - T.TravelDown * 100.f);
+		Wheels[i]->SetRelativeLocationAndRotation(At, Steer * FQuat(FVector::RightVector, WheelTurn[i]) * Art);
+		Calipers[i]->SetRelativeLocationAndRotation(At, Steer * Art);
+	}
+}
+
+FLinearColor ABuggyPawn::GroundColor(EBuggyGround Ground)
+{
+	switch (Ground)
+	{
+	case EBuggyGround::Grass: return FLinearColor(0.34f, 0.55f, 0.10f);
+	case EBuggyGround::Sand: return FLinearColor(0.95f, 0.70f, 0.36f);
+	case EBuggyGround::Mud: return FLinearColor(0.20f, 0.075f, 0.03f);
+	case EBuggyGround::Water: return FLinearColor(0.75f, 0.97f, 1.0f);
+	case EBuggyGround::Wood: return FLinearColor(0.75f, 0.45f, 0.22f);
+	default: return FLinearColor(0.80f, 0.40f, 0.16f);
+	}
+}
+
+void ABuggyPawn::Burst(const FVector& At, EBuggyGround Ground, int32 Count, float Power)
+{
+	const bool bWet = Ground == EBuggyGround::Water;
+	for (int32 i = 0; i < Count; ++i)
+	{
+		FPuff P;
+		const FVector Out = FMath::VRand().GetSafeNormal2D();
+		P.Pos = At + Out * 20.f;
+		P.Vel = Out * FMath::FRandRange(120.f, 380.f) * (0.5f + Power) + FVector(0, 0, FMath::FRandRange(80.f, bWet ? 760.f : 260.f) * (0.4f + Power)) + State.Velocity * 0.25f;
+		P.Size = FMath::FRandRange(bWet ? 8.f : 22.f, bWet ? 30.f : 60.f);
+		P.Grow = bWet ? 0.7f : 1.9f;
+		P.Life = FMath::FRandRange(0.4f, 0.95f);
+		P.Gravity = bWet ? 980.f : -40.f;
+		P.Drag = bWet ? 0.5f : 3.f;
+		P.Color = GroundColor(Ground) * FMath::FRandRange(0.85f, 1.15f);
+		P.Glow = bWet ? 0.25f : 0.05f;
+		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+		Puffs->Add(P);
+	}
+}
+
+void ABuggyPawn::MakeEffects(float Dt)
+{
+	const float Speed = State.Velocity.Size() * 0.01f;
+	const FVector Back = -GetActorForwardVector();
+
+	// Dust and spray from the wheels
+	float Amount = 0.f;
+	if (State.GroundedWheels)
+	{
+		Amount = FMath::Clamp((Speed - 5.f) / 18.f, 0.f, 1.f) * 16.f;
+		if (State.bDrifting) Amount += 46.f;
+		if (State.bBoosting) Amount += 16.f;
+		if (State.Ground == EBuggyGround::Water) Amount = Amount * 1.8f + FMath::Min(Speed * 3.f, 40.f);
+		if (State.Ground == EBuggyGround::Sand) Amount *= 1.5f;
+		if (State.Ground == EBuggyGround::Wood) Amount *= 0.2f;
+	}
+	DustDebt += Amount * Dt;
+	for (; DustDebt >= 1.f; DustDebt -= 1.f)
+	{
+		const FBuggyWheelState& W = State.Wheels[2 + (FMath::RandBool() ? 1 : 0)];
+		if (!W.bGrounded) continue;
+		const bool bWet = W.Ground == EBuggyGround::Water;
+		const bool bClod = W.Ground == EBuggyGround::Mud || (W.Ground == EBuggyGround::Grass && FMath::RandBool());
+		FPuff P;
+		P.Pos = W.Contact + FMath::VRand() * 14.f + FVector(0, 0, 8);
+		P.Vel = Back * FMath::FRandRange(60.f, 260.f) + State.Velocity * 0.22f + FMath::VRand() * 90.f + FVector(0, 0, bWet ? FMath::FRandRange(180.f, 480.f) : bClod ? 260.f : 90.f);
+		P.Size = bWet ? FMath::FRandRange(8.f, 28.f) : bClod ? FMath::FRandRange(6.f, 15.f) : FMath::FRandRange(18.f, 44.f);
+		P.Grow = bWet || bClod ? 0.8f : 2.2f;
+		P.Life = FMath::FRandRange(0.35f, 0.85f);
+		P.Gravity = bWet || bClod ? 980.f : -50.f;
+		P.Drag = bWet || bClod ? 0.4f : 2.4f;
+		P.Color = GroundColor(W.Ground) * FMath::FRandRange(0.85f, 1.2f);
+		P.Glow = bWet ? 0.25f : 0.05f;
+		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+		Puffs->Add(P);
+	}
+
+	// Flames from the two exhausts
+	FlameDebt = State.bBoosting ? FlameDebt + Dt * 110.f : 0.f;
+	for (; FlameDebt >= 1.f; FlameDebt -= 1.f)
+	{
+		const float Side = FMath::RandBool() ? 58.f : -58.f;
+		FPuff P;
+		P.Pos = GetActorTransform().TransformPosition(FVector(-182, Side, -14)) + FMath::VRand() * 5.f;
+		P.Vel = State.Velocity * 0.9f + Back * FMath::FRandRange(500.f, 950.f) + FMath::VRand() * 60.f;
+		P.Size = FMath::FRandRange(16.f, 34.f);
+		P.Grow = 0.35f;
+		P.Life = FMath::FRandRange(0.10f, 0.24f);
+		P.Drag = 1.f;
+		P.Color = FMath::RandBool() ? FLinearColor(1.f, 0.30f, 0.03f) : FLinearColor(0.15f, 0.8f, 1.f);
+		P.Glow = 5.f;
+		Puffs->Add(P);
+	}
+
+	const bool bWet = State.Ground == EBuggyGround::Water;
+	if (bWet && !bWasWet && Speed > 5.f)
+	{
+		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, EBuggyGround::Water, 9, 0.7f);
+		Sound->Splash = 1.f;
+	}
+	bWasWet = bWet;
+	Puffs->Advance(Dt);
+}
+
+void ABuggyPawn::MakeNoise(float Dt)
+{
+	const UBuggyTuning& T = UBuggyTuning::Get();
+	const FBuggyInput& In = bAutoDrive ? AutoInput : Wanted;
+	const float Speed = State.Velocity.Size() * 0.01f;
+	// Three fake gears, so the note climbs and drops as you speed up.
+	const float Gear = FMath::Fmod(FMath::Min(Speed, T.TopSpeed * 0.999f) / T.TopSpeed * 3.f, 1.f);
+	const bool bAir = State.GroundedWheels == 0;
+	const float Revs = bAir ? 0.55f + 0.45f * FMath::Abs(In.Throttle) : 0.18f + 0.5f * Gear + 0.32f * Speed / T.TopSpeed;
+	Sound->Rpm = FMath::FInterpTo(Sound->Rpm.load(), FMath::Clamp(Revs, 0.f, 1.35f), Dt, 7.f);
+	Sound->Load = FMath::Abs(In.Throttle) * (bAir ? 0.4f : 1.f);
+	Sound->Boost = State.bBoosting ? 1.f : 0.f;
+	Sound->Skid = State.GroundedWheels && State.Ground != EBuggyGround::Water ? FMath::Clamp((FMath::Abs(State.SlipAngle) - 8.f) / 26.f, 0.f, 1.f) * FMath::Min(Speed / 10.f, 1.f) : 0.f;
+	Sound->Wind = FMath::Square(FMath::Clamp(Speed / 30.f, 0.f, 1.f)) + (bAir ? 0.12f : 0.f);
+	const float Wet = State.Ground == EBuggyGround::Water ? FMath::Min(Speed / 14.f, 1.f) * 0.7f : 0.f;
+	Sound->Splash = FMath::Max(Wet, Sound->Splash.load() - Dt * 2.2f);
+}
+
+void ABuggyPawn::MoveCamera(float Dt)
+{
+	const UBuggyTuning& T = UBuggyTuning::Get();
+	const FVector Car = GetActorLocation();
+	const FVector Vel = State.Velocity;
+	const float Speed = Vel.Size2D() * 0.01f;
+	const bool bAir = State.GroundedWheels == 0 && State.AirTime > 0.12f;
+
+	// Follow where the car is going more than where it points, so drifts show its side and tricks don't spin the view.
+	const FVector Nose = GetActorForwardVector().GetSafeNormal2D();
+	const FVector Going = Vel.GetSafeNormal2D();
+	CamBack = State.ForwardSpeed < -150.f && !bAir ? CamBack + Dt : 0.f;
+	FVector Want = CamDir;
+	if (bAir) { if (Speed > 3.f) Want = Going; }
+	else if (CamBack > 1.1f) Want = Nose * -1.f;
+	else if (Speed > 4.f && (Going | Nose) > 0.f) Want = (Going * 0.62f + Nose * 0.38f).GetSafeNormal2D();
+	else if (CamBack <= 0.f) Want = Nose;
+	const float TurnRate = T.CamTurn * (bAir ? 0.55f : FMath::Clamp(Speed / 9.f, 0.35f, 1.f));
+	const float Yaw = FMath::FindDeltaAngleDegrees(CamDir.Rotation().Yaw, Want.Rotation().Yaw);
+	CamDir = CamDir.RotateAngleAxis(Yaw * (1.f - FMath::Exp(-TurnRate * Dt)), FVector::UpVector);
+
+	if (bCutCamera) { CamFocus = Car; CamPull = 1.f; CamAir = CamSlope = 0.f; }
+	// Sideways and forward the view sticks to the car; up and down it lags, which is what makes jumps feel high.
+	CamFocus.X = Car.X; CamFocus.Y = Car.Y;
+	const float ZGap = Car.Z - CamFocus.Z;
+	CamFocus.Z += ZGap * (1.f - FMath::Exp(-(bAir ? 5.5f : 9.f) * Dt));
+	CamFocus.Z = FMath::Clamp(CamFocus.Z, Car.Z - 190.f, Car.Z + 190.f);
+
+	const float Slope = bAir ? FMath::Clamp(Vel.Z / 1400.f, -1.f, 1.f) * 10.f : FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::VectorPlaneProject(CamDir, State.GroundNormal).GetSafeNormal().Z, -1.f, 1.f))) * 0.55f;
+	CamSlope = FMath::FInterpTo(CamSlope, Slope, Dt, 2.6f);
+	CamAir = FMath::FInterpTo(CamAir, bAir ? 1.f : 0.f, Dt, bAir ? 2.2f : 3.5f);
+	CamKick = FMath::Max(CamKick - Dt * 2.6f, 0.f);
+	CamClock += Dt;
+
+	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
+	const float Dist = (T.CamDistance + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f)) * 100.f;
+	const float Tilt = FMath::DegreesToRadians(CamSlope);
+	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
+	const FVector BackDir = -(CamDir * FMath::Cos(Tilt) + FVector::UpVector * FMath::Sin(Tilt));
+	FVector Eye = CamFocus + BackDir * Dist + FVector(0, 0, T.CamHeight * 100.f);
+
+	// Never let a hill or a rock come between the camera and the car.
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCamera), true, this);
+	FHitResult Hit;
+	float Pull = 1.f;
+	if (GetWorld()->SweepSingleByChannel(Hit, Aim, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(35.f), Q)) Pull = FMath::Max(Hit.Time, 0.3f);
+	CamPull = Pull < CamPull ? FMath::FInterpTo(CamPull, Pull, Dt, 18.f) : FMath::FInterpTo(CamPull, Pull, Dt, 2.5f);
+	Eye = FMath::Lerp(Aim, Eye, CamPull);
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye + FVector(0, 0, 400), Eye - FVector(0, 0, 90), ECC_Camera, Q)) Eye.Z = FMath::Max(Eye.Z, Hit.ImpactPoint.Z + 90.f);
+
+	const float Shake = T.CamShake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f : 0.f));
+	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (CamDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
+	const FVector Look = Aim + CamDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
+	Camera->SetWorldLocationAndRotation(Eye, (Look - Eye).Rotation());
+
+	const float Fov = State.bBoosting ? T.CamFovBoost : FMath::Lerp(T.CamFov, T.CamFovFast, FMath::Pow(FMath::Clamp(Speed / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
+	Camera->SetFieldOfView(bCutCamera ? Fov : FMath::FInterpTo(Camera->FieldOfView, Fov, Dt, State.bBoosting ? 5.f : 2.6f));
+	bCutCamera = false;
+}
