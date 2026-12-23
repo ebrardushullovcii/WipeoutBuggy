@@ -81,7 +81,7 @@ It is a simple car, not the game's. How the landings feel has to be tried in the
 - Everything is plain shapes. The houses, the tap, cacti and boats are finished pieces from Redwater. The rest is a stand-in.
 - The dam in the distance is its layout, not its finished look.
 - The ground is one mesh with 1.25 million triangles, a quarter more than the coast's. A split or a coarser far part would help.
-- The mountain half has fewer surprises than the canyon half. Three are planned, and the first one is finished, see below.
+- The mountain half has fewer surprises than the canyon half. Three are planned, and the first two are finished, see below.
 
 ## Three surprises for the mountain half
 
@@ -90,7 +90,7 @@ They stand beside the road or give way, so nobody loses speed, and the route and
 | Surprise | Station | What happens |
 | --- | ---: | --- |
 | [**The bathtub gets its water**](pieces/bathtub/README.md), finished | 1745 | The tub that waits under the dry tap at the start shoots out of the burst pipe while you jump the leak. A surfer sits in it, waves, and drops into the gorge |
-| **The sneaking forest** | 1520 to 1640 | Some firs have feet and board shorts. They tiptoe closer, freeze when you look, and run when you get near. Only drivers who skip Open Pipe meet them |
+| [**The sneaking forest**](pieces/sneaking-forest/README.md), finished | 1560 to 1625 | Five firs have feet and board shorts. They tiptoe along the road, freeze when they see you, and run when you get near. Only drivers who skip Open Pipe meet them |
 | **The dam's toll booth** | about 1815 | The guard sleeps, and the first car smashes the paper barrier. The guard wakes up, salutes the wrong way and nods off again |
 
 Each one gets its own line in the F1 menu to set it off.
