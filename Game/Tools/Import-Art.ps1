@@ -7,6 +7,7 @@
   .\Import-Art.ps1 -Only round     # surfers, towers, tank, items, screens and sounds
   .\Import-Art.ps1 -Only drivers   # everybody who can sit in the buggy besides Nana
   .\Import-Art.ps1 -Only cars      # every car besides the buggy
+  .\Import-Art.ps1 -Only car -NoBlender   # the files were exported on another computer and lie in Game\ArtCache
   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
 #>
@@ -14,7 +15,8 @@ param(
   [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'look')][string]$Only = 'all',
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
-  [string]$Engine = $env:UE_ROOT
+  [string]$Engine = $env:UE_ROOT,
+  [switch]$NoBlender
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
@@ -22,6 +24,8 @@ $Engine = Find-Engine $Engine
 $Art = (Resolve-Path $Art).Path
 $cache = Join-Path $Game 'ArtCache'
 New-Item -ItemType Directory -Force $cache | Out-Null
+# Everything up to the stages below needs Blender. With -NoBlender, what another computer exported has to be in the cache already.
+if (-not $NoBlender) {
 
 $sources = [ordered]@{ car = 'hero-buggy\buggy.blend'; driver = 'drivers\nana-nitro\nana-nitro.blend'; map = 'map-coast\map-coast.blend' }
 # Two Blenders at a time: these files carry large textures and the PC has 16 GB.
@@ -108,6 +112,7 @@ if ($Only -in 'all', 'map', 'plants') {
   Add-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art 'plants'), $cache) 'export-plants'
 }
 $jobs | ForEach-Object { Wait-Tool $_ }
+}
 
 $stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.

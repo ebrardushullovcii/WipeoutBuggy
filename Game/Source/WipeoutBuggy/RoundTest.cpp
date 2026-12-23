@@ -81,6 +81,7 @@ void ARoundTest::StartRound()
 	WaveTankWas = 1.f;
 	bGoal = bRepair = bCrowdOut = false;
 	WaveRows.Reset(); Frames.Reset();
+	Round->bEndlessHealth = false;
 	if (Index > 0) Round->Restart();
 	if (FromWave > 1) Round->SkipTo(FromWave);
 	if (StartXp > 0) Round->Xp = StartXp;

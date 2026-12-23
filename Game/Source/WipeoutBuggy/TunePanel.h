@@ -42,6 +42,8 @@ public:
 	/** 0 a new car, 1 today's with the player's own changes, 2 one with every upgrade. The numbers come from data/cars.csv. */
 	void PickCar(int32 Which);
 	int32 PickedCar() const { return Car; }
+	/** "Speed of time" from the F1 menu. It multiplies the game speed from the settings. */
+	static inline float TimeScale = 1.f;
 	/** Which car the numbers are for, by its name in data/cars.csv. The car calls this itself when it is switched. */
 	void ShowVehicle(FName Which);
 	FName Vehicle() const { return Showing; }
@@ -101,7 +103,7 @@ private:
 	TSharedPtr<class STuneView> Panel;
 	TSharedPtr<SWidget> Note;
 	double NextStep = 0; // while − or + is held down
-	bool bUnsaved = false;
+	bool bUnsaved = false, bGuest = false;
 	TSharedPtr<class FTuneKeys> Keys;
 	TArray<TFunction<void(float)>> Frames;
 	FTSTicker::FDelegateHandle Ticker;

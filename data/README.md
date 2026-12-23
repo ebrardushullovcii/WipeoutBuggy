@@ -23,6 +23,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `unlocks` | One thing you unlock, and what it takes |
 | `wave_scaling` | One wave: open roads, enemy health and damage, `XpMultiplier`, chests on the map |
 | `enemies`, `boss_moves` | One enemy, and one number of a boss's special move |
+| `boss_tips` | One boss and the line about what helps, for the screens |
 | `water_tank` | One look of the tank, used from that share of health down |
 | `cars` | One car as you get it, before any upgrades |
 | `car_extras` | One car's favorite ground, tower bonus and unique trick |
@@ -154,7 +155,7 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `Needs` | Counts |
 |---|---|
 | `Stars` | All stars together |
-| `Win` | Only for races: how many stars you need on the map in `OpensWith`. With 1, any win there is enough |
+| `StarsForRace` | Only for races, and the same for all of them: the rule `StarsForRace` in `rules` says how many stars you need on the map in `OpensWith`. `Amount` stays 0 |
 | `SeaDives`, `DriftSeconds`, `KnightsRammed`, `BossLandings` | Over all rounds. Knights beaten by the car's weapons count too |
 | `DropsInOneRound`, `PlacesInOneRound` | In one round |
 | `JumpsInARow` | Jumps with less than 4 seconds between landing and takeoff |
@@ -262,7 +263,7 @@ Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. How y
 
 ### Car extras
 
-Suggestions, not in the game yet. `sim/car-extras.mjs` shows exactly how they work.
+Decided. `Ready` means the car is in the game and can be bought. Crowd surfing and the belly flop are in the game, the other tricks, favorite grounds and tower bonuses follow. `sim/car-extras.mjs` shows how the simulation plays them.
 
 - **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. It never changes speed or grip.
 - **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck.

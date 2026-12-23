@@ -66,6 +66,8 @@ public:
 	bool IsTouched() const { const FBuggyInput& I = bAutoDrive ? AutoInput : Wanted; return FMath::Abs(I.Throttle) > .1f || FMath::Abs(I.Steer) > .1f || I.bBoost || I.bDrift; }
 	/** Who sits behind the wheel, by the name in data/drivers.csv. */
 	void SetDriver(FName Name);
+	/** Takes the surfboard off the roof and rides on it, up on the heads of the crowd. Only looks: the wheels still drive on the ground. */
+	void SetSurfing(bool bOn) { bSurfing = bOn; }
 	static FString DriverFolder(FName Name);
 	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
 	USceneComponent* GetBody() const;
@@ -136,6 +138,9 @@ private:
 	int32 SeenKeys = 0;
 	FName DriverNow = "NanaNitro";
 	void LoadDriver();
+	bool bSurfing = false;
+	/** How far the board is under the wheels, from 0 to 1, how long it has been swaying, and how high that lifts the car in cm. */
+	float Surfed = 0.f, Swing = 0.f, SurfLift = 0.f;
 	bool bBoostHeld = false, bBoostOn = false;
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);
@@ -156,6 +161,7 @@ private:
 	UPROPERTY() TObjectPtr<UBoxComponent> Hull;
 	UPROPERTY() TObjectPtr<UCapsuleComponent> Roof;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Board;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Wheels[4];
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Calipers[4];
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Driver;

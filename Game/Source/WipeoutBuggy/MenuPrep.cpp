@@ -1,8 +1,10 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "MapActors.h"
 #include "GameData.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundScreens.h"
 
 using namespace Sign;
 
@@ -11,11 +13,13 @@ namespace
 	const FKeyName KeyNext{ TEXT("Enter"), TEXT("Menu") }, KeyBack{ TEXT("Esc"), TEXT("B") }, KeyLeft{ TEXT("Q"), TEXT("LB") }, KeyRight{ TEXT("E"), TEXT("RB") };
 
 	/** What the screens say about a map. Numbers come from the data once the map is in the game. */
-	struct FMapCard { FName Name; const TCHAR* Title; const TCHAR* Text; const TCHAR* Small; const TCHAR* Big; const TCHAR* LockedText; };
+	struct FMapCard { FName Name; const TCHAR* Title; const TCHAR* Text; const TCHAR* Small; const TCHAR* Big; };
 	const FMapCard Maps[] = {
-		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Green hills, sandy beaches, and surfers arriving by ship."), TEXT("overview"), TEXT("overview"), TEXT("") },
-		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("race-finish"), TEXT("race-finish"), TEXT("Win the Salt Rush race to open this map.") },
-		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), nullptr, nullptr, TEXT("Win on Redwater, then win the race from there.") } };
+		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Green hills, sandy beaches, and surfers arriving by ship."), TEXT("overview"), TEXT("overview") },
+		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("map-redwater"), TEXT("map-redwater") },
+		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), TEXT("map-dam"), TEXT("map-dam") } };
+	/** A map by the name on its card. */
+	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
 	const TCHAR* HowHardText[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("The normal crowd. Start here."), TEXT("Bigger crowds that hit harder.") };
 
@@ -110,7 +114,13 @@ void SMenuScreens::Tab(int32 Way)
 	Open(Order[(I + Way + 5) % 5]);
 }
 
-void SMenuScreens::Keep() { if (Pick.Towers.Num() == 4 || !Me().Loadout().Towers.Num()) Me().Choose(Pick); }
+/** Remembers the picks. With fewer than four towers the last good four stay, but everything else counts. */
+void SMenuScreens::Keep()
+{
+	FMenuPick Now2 = Pick;
+	if (Pick.Towers.Num() < 4 && Me().Loadout().Towers.Num()) Now2.Towers = Me().Loadout().Towers;
+	Me().Choose(Now2);
+}
 
 void SMenuScreens::Next()
 {
@@ -134,9 +144,44 @@ void SMenuScreens::BackOne()
 	Open(Page == EMenu::Map ? EMenu::Title : Page == EMenu::Towers ? EMenu::Ride : Page == EMenu::Ride ? EMenu::Hard : EMenu::Map);
 }
 
+FString SMenuScreens::MapTitle(FName Map) { return TitleOf(Map); }
+void SMenuScreens::ShowMap(FName Map) { for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Maps); ++i) if (Maps[i].Name == Map) ShownMap = i; }
+
+/** The next map's level opens while everything is under water, and there the round starts by itself. */
+void SMenuScreens::Arrive()
+{
+	bArriving = bSeen = true; ArrivedAt = -1;
+	Page = EMenu::None;
+}
+
+float SMenuScreens::Washed() const
+{
+	if (bArriving) return 1.f;
+	if (!LeaveTo.IsNone()) return FMath::Clamp(float(Now - LeftAt) / .45f, 0.f, 1.f);
+	return ArrivedAt > 0 ? 1.f - FMath::Clamp((float(Now - ArrivedAt) - .35f) / .55f, 0.f, 1.f) : 0.f;
+}
+
+void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
+{
+	if (T <= 0.f) return;
+	const float Y = FMath::Lerp(H * 1.05f, -60.f, T * T * (3.f - 2.f * T));
+	P.Fill({ 0, Y - 44 }, { W, 60 }, Cream);
+	P.Fill({ 0, Y }, { W, H - Y + 10 }, Water);
+	if (To.IsNone()) return;
+	const FPainter Q = P.Faded(FMath::Clamp(T * 4.f - 3.f, 0.f, 1.f));
+	Q.Text(TEXT("Next stop"), { W * .5f, H * .5f - 130 }, EFont::Bold, 40, Cream, EAlign::Center, 4);
+	Q.Text(TitleOf(To), { W * .5f, H * .5f - 80 }, EFont::Sign, 110, Mustard, EAlign::Center, 9, 7);
+}
+
 void SMenuScreens::StartRound()
 {
 	Me().Choose(Pick);
+	if (Pick.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Pick.Map))
+	{
+		// Another map is another level. The choice is saved, so it's still known over there. See Watch.
+		if (LeaveTo.IsNone()) { LeaveTo = Pick.Map; LeftAt = Now; Sound(TEXT("ui_click"), 3); }
+		return;
+	}
 	FRoundSetup S;
 	S.Map = Pick.Map; S.Difficulty = Pick.Difficulty; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Towers = Pick.Towers;
 	S.Levels = Me().Levels(Pick.Car);
@@ -175,6 +220,19 @@ void SMenuScreens::Map(FPainter& P)
 		Add(Id, At, Size, [this, i] { ShownMap = i; Next(); });
 	}
 
+	// Which bosses wait there, so nobody brings the wrong towers.
+	{
+		const FName List = ARoundGame::WaveList(M.Name);
+		const TArray<TPair<FName, int32>> Bosses = SRoundScreens::bBossShown ? SRoundScreens::BossesIn(FGameData::Get().Waves(List, M.Name)) : TArray<TPair<FName, int32>>();
+		if (Bosses.Num() && Me().Owns("Map", M.Name))
+		{
+			const FVector2f B(30, 128);
+			P.Plate(EPlate::Navy, B, { 600, 74.f + Bosses.Num() * 106.f });
+			P.Text(Bosses.Num() == 1 ? TEXT("The boss") : TEXT("The bosses"), B + FVector2f(28, 16), EFont::Sign, 32, Cream);
+			for (int32 i = 0; i < Bosses.Num(); ++i) SRoundScreens::BossLine(P, B + FVector2f(28, 66 + i * 106), 544, Bosses[i].Key, FString::Printf(TEXT("Wave %d"), Bosses[i].Value));
+		}
+	}
+
 	const float High = bOpen ? 500.f : 420.f;
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
 	P.Plate(EPlate::Rivets, At, { 560, High });
@@ -183,7 +241,9 @@ void SMenuScreens::Map(FPainter& P)
 	if (M.Text[0]) Y += P.Wrapped(M.Text, { In.X, Y }, 492, EFont::Bold, 29, Cream, 1.2f) + 14;
 	if (bOpen)
 	{
-		const int32 Waves = Round->WaveCount(), Roads = Round->Map().Roads.Num(), Squares = Round->Map().Sites.Num();
+		// From the data, because the level of this map may not be the one that's open.
+		const auto Rows = [&M](FName Table) { int32 N = 0; for (const FDataRow& R : FGameData::Get().Table(Table).Rows) N += R.Name("Map") == M.Name; return N; };
+		const int32 Waves = FGameData::Get().Waves(ARoundGame::WaveList(M.Name), M.Name).Num(), Roads = Rows("map_roads"), Squares = Rows("map_sites");
 		const TPair<FString, FString> Facts[] = { { FString::FromInt(Waves), TEXT("waves") }, { FString::FromInt(Roads), TEXT("roads") }, { FString::FromInt(Squares), TEXT("build squares") } };
 		for (int32 i = 0; i < 3; ++i)
 		{
@@ -207,12 +267,18 @@ void SMenuScreens::Map(FPainter& P)
 	else
 	{
 		Lock(P, { In.X + 27, Y + 30 }, 54);
-		P.Wrapped(bSoon ? TEXT("The road there is open. The map is coming soon.") : M.LockedText, { In.X + 68, Y + (bSoon ? 0 : 12) }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
+		const FString First = TitleOf(UProfile::RaceFrom(M.Name)), LockedText = Me().IsRaceOpen(M.Name) ? FString::Printf(TEXT("Win the race from %s to open this map."), *First)
+			: UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s, then win the race from there."), *First) : FString::Printf(TEXT("Get %d stars on %s, then win the race from there."), UProfile::StarsForRace(), *First);
+		P.Wrapped(bSoon ? TEXT("The road there is open. The map is coming soon.") : *LockedText, { In.X + 68, Y + (bSoon ? 0 : 12) }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
 		if (!bSoon)
 		{
 			const FName To = M.Name;
 			if (ShownMap > 1 && !Me().Owns("Map", Maps[ShownMap - 1].Name)) {}
-			else if (!Me().IsRaceOpen(To)) Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, UProfile::RaceFrom(To) == "Coast" ? TEXT("Win Sunbreak Cay first") : TEXT("Win Redwater first"), 32, [this] { Shake("Go"); });
+			else if (!Me().IsRaceOpen(To))
+			{
+				const int32 Short = Me().StarsToRace(To);
+				Button(P, "Go", EPlate::Off, { W - 570, H - 134 }, { 540, 104 }, UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win %s first"), *First) : FString::Printf(TEXT("%d more star%s on %s"), Short, Short == 1 ? TEXT("") : TEXT("s"), *First), 32, [this] { Shake("Go"); });
+			}
 			else if (FMenuHooks::Races(To)) Button(P, "Go", EPlate::Red, { W - 450, H - 134 }, { 420, 104 }, TEXT("Go race for it"), 38, [this, To] { Keep(); Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), To); });
 			else Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, TEXT("Race: coming soon"), 34, [this] { Shake("Go"); });
 		}

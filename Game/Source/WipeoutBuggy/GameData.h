@@ -30,6 +30,10 @@ struct FEnemyInfo
 	FName Name;
 	FString DisplayName;
 	float Health = 20, Speed = 4, TankDamage = 4, TowerDamage = 2, CarDamage = 1.5f, AttackSeconds = 1.5f, AttackRange = 2;
+	/** Big ones turn on a tower this close to them, in metres. */
+	float TowerAggro = 0;
+	/** Whether they may leave the road at all. Some strong ones need a fixed path, which is their weakness. */
+	bool bRoams = false;
 	float TowerAttackChance = 0, TurnsOnCarChance = 0, PushTaken = 1, SlowTaken = 1, RamSpeedLoss = 0.1f, RamHurtsCar = 0.4f;
 	float KillXp = 1, DropChance = 0, DropXp = 0, TowerXp = 4;
 	bool bFlies = false, bBoss = false, bHuntsCar = false;

@@ -74,6 +74,23 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 
 	FSafeFile::EFound Found;
 	Raw = File.Load(Found);
+	{
+		// The screen as it was the very first time. By now the engine remembers the player's choice, and that isn't where "reset" should lead.
+		const TSharedPtr<FJsonObject>* First = nullptr;
+		if (!Raw->TryGetObjectField(TEXT("firstPicture"), First))
+		{
+			const TSharedRef<FJsonObject> F = MakeShared<FJsonObject>();
+			for (const FName Key : { FName("mode"), FName("res") }) F->SetNumberField(Key.ToString(), Values.FindRef(Key));
+			Raw->SetObjectField(TEXT("firstPicture"), F);
+		}
+		else for (FSettingPage& P : All) for (FSettingRow& R : P.Rows)
+		{
+			double V;
+			if ((R.Key != "mode" && R.Key != "res") || !(*First)->TryGetNumberField(R.Key.ToString(), V)) continue;
+			const int32 N = FMath::RoundToInt32(FMath::Clamp(V, 0., 1e9));
+			if (R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) R.Default = Values[R.Key] = N;
+		}
+	}
 	const TSharedPtr<FJsonObject>* Is = nullptr;
 	if (Raw->TryGetObjectField(TEXT("values"), Is))
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
@@ -84,14 +101,25 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			// A resolution this screen doesn't have, or a choice from another version, falls back to the default.
 			if (R.IsSlider() ? N >= R.Least && N <= R.Most : R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) Values[R.Key] = N;
 		}
+	TArray<TPair<int32, int32>> Unknown;
 	if (Raw->TryGetObjectField(TEXT("buttons"), Is))
 		for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p)
 		{
 			FString S;
-			if (IsFixed((EAct)a, p == 1) || !(*Is)->TryGetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), S)) continue;
+			if (IsFixed((EAct)a, p == 1) || !(*Is)->TryGetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), S)) { if (!IsFixed((EAct)a, p == 1)) Unknown.Add({ a, p }); continue; }
 			const FKey K{ FName(*S) };
-			if (K.IsValid() && K.IsGamepadKey() == (p == 1)) Keys[a][p] = K;
+			if (K.IsValid() && !IsStick(K) && K.IsGamepadKey() == (p == 1)) Keys[a][p] = K;
 		}
+	// An action that is newer than the file may find its key taken. Then it gets one that nobody uses.
+	for (const TPair<int32, int32>& U : Unknown)
+	{
+		bool bTaken = false;
+		for (int32 a = 0; a < (int32)EAct::Count; ++a) bTaken |= a != U.Key && Keys[a][U.Value] == Keys[U.Key][U.Value];
+		if (!bTaken) continue;
+		// Q and E, LB and RB, and the right side of the D-pad stay free: they throw the two items.
+		static const FKey Spare[2][8] = { { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::LeftShift, EKeys::SpaceBar }, { EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_FaceButton_Left } };
+		for (const FKey& K : Spare[U.Value]) if (K.IsValid() && Holder(K, U.Value == 1) == EAct::Count) { Keys[U.Key][U.Value] = K; break; }
+	}
 	Raw->TryGetBoolField(TEXT("ownPicture"), bPicture);
 	Labels();
 }
@@ -200,17 +228,23 @@ void FGameSettings::Apply(UWorld* World)
 /** The names in the settings file. They stay as they are, whatever the screen calls them. */
 const TCHAR* FGameSettings::IdOf(EAct A)
 {
-	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Back on track"), TEXT("Pause menu") };
+	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Trick"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Back on track"), TEXT("Pause menu") };
 	return A < EAct::Count ? Names[(int32)A] : TEXT("");
 }
 
 const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : IdOf(A); }
 
+bool FGameSettings::IsStick(const FKey& K)
+{
+	return K == EKeys::Gamepad_LeftStick_Up || K == EKeys::Gamepad_LeftStick_Down || K == EKeys::Gamepad_LeftStick_Left || K == EKeys::Gamepad_LeftStick_Right
+		|| K == EKeys::Gamepad_RightStick_Up || K == EKeys::Gamepad_RightStick_Down || K == EKeys::Gamepad_RightStick_Left || K == EKeys::Gamepad_RightStick_Right;
+}
+
 void FGameSettings::DefaultKeys()
 {
 	const FKey Usual[(int32)EAct::Count][2] = {
 		{ EKeys::W, EKeys::Gamepad_RightTrigger }, { EKeys::S, EKeys::Gamepad_LeftTrigger }, { EKeys::A, EKeys::Gamepad_LeftX }, { EKeys::D, EKeys::Gamepad_LeftX },
-		{ EKeys::LeftShift, EKeys::Gamepad_FaceButton_Bottom }, { EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Right }, { EKeys::B, EKeys::Gamepad_FaceButton_Top },
+		{ EKeys::LeftShift, EKeys::Gamepad_FaceButton_Bottom }, { EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Right }, { EKeys::F, EKeys::Gamepad_RightThumbstick }, { EKeys::B, EKeys::Gamepad_FaceButton_Top },
 		{ EKeys::Enter, EKeys::Gamepad_Special_Left }, { EKeys::R, EKeys::Gamepad_DPad_Up }, { EKeys::Escape, EKeys::Gamepad_Special_Right } };
 	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Keys[a][p] = Usual[a][p];
 }
