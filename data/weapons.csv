@@ -9,34 +9,34 @@ FireTrail,Fire trail,Weapon,True,Trail,Boost,0.3,Seconds,1,0.2,Boosting burns th
 MeteorLanding,Meteor landing,Weapon,True,Blast,Landing,0.3,None,0,0,Jumps end in a blast. Higher jumps make bigger ones
 GhostCars,Ghost cars,Weapon,True,Ghost,Always,0.6,Damage,0.4,0,Copies repeat your last few seconds of driving and shooting
 RoofTower,Roof tower,Weapon,True,Bomb,Always,0.6,None,0,0,A mini version of one of your towers on your car
-LoudSpeakers,Loud speakers,Weapon,False,Ring,Always,1,None,0,0.15,Every beat makes the surfers around you stumble
-TornadoDrift,Tornado drift,Weapon,False,Storm,Drift,1,Seconds,1,0,Drifting in circles makes a tornado that hunts crowds
-HarpoonChain,Harpoon chain,Weapon,False,Pick,Always,1,None,0,0,Hooks surfers and drags them behind you
+LoudSpeakers,Loud speakers,Weapon,True,Ring,Always,1,None,0,0.15,Every beat makes the surfers around you stumble
+TornadoDrift,Tornado drift,Weapon,True,Storm,Drift,1,Seconds,1,0,Drifting in circles makes a tornado that hunts crowds
+HarpoonChain,Harpoon chain,Weapon,True,Pick,Always,1,None,0,0,Hooks surfers and drags them behind you
 LightningLink,Lightning link,Weapon,True,Link,Always,1,None,0,0,Electricity between your car and nearby towers
 SawWheels,Saw wheels,Weapon,True,Ring,Always,0,None,0,0.15,Blades cut anyone beside you
-FrostExhaust,Frost exhaust,Weapon,False,Ring,Always,0.3,Damage,0.3,0.15,Freezes whoever chases you
-LaserHeadlights,Laser headlights,Weapon,False,Line,Always,1,None,0,0,Burn everything ahead
-SeagullSwarm,Seagull swarm,Weapon,False,Pick,Always,1.5,Damage,0.35,0,Dives at surfers. When it beats one you get the XP right away
-GiantOctopus,Giant octopus,Weapon,False,Pick,Always,0.6,Damage,0.35,0,Slaps everything from your roof
-BlackHoleDrain,Black hole drain,Weapon,False,Bomb,Always,0.5,Seconds,1,0,Sucks surfers down
+FrostExhaust,Frost exhaust,Weapon,True,Ring,Always,0.3,Damage,0.3,0.15,Freezes whoever chases you
+LaserHeadlights,Laser headlights,Weapon,True,Line,Always,1,None,0,0,Burn everything ahead
+SeagullSwarm,Seagull swarm,Weapon,True,Pick,Always,1.5,Damage,0.35,0,Dives at surfers. When it beats one you get the XP right away
+GiantOctopus,Giant octopus,Weapon,True,Pick,Always,0.6,Damage,0.35,0,Slaps everything from your roof
+BlackHoleDrain,Black hole drain,Weapon,True,Bomb,Always,0.5,Seconds,1,0,Sucks surfers down
 UFO,UFO,Weapon,True,Pick,Always,1,None,0,0,Lifts surfers and drops them on others
 CrabCrew,Crab crew,Weapon,True,Pick,Always,0,Damage,0.35,0,Runs out and pinches ankles
-DiscoBall,Disco ball,Weapon,False,Ring,Always,0.3,Damage,0.4,0.15,Surfers stop to dance
+DiscoBall,Disco ball,Weapon,True,Ring,Always,0.3,Damage,0.4,0.15,Surfers stop to dance
 SunscreenSlick,Sunscreen slick,Weapon,True,Trail,Always,0,Seconds,1,0.2,Surfers slip and slide on what you leave behind
 BubbleBlower,Bubble blower,Weapon,True,Pick,Always,1,Damage,0.3,0,Floats surfers away and drops them
 WhaleDrop,Whale drop,Weapon,True,Bomb,Always,0.3,None,0,0,A whale falls from the sky
 InflatableFlamingo,Inflatable flamingo,Weapon,True,Pick,Always,1,Damage,0.35,0,Circles the car on a long rope and knocks everyone over
 Pinball,Pinball,Super,True,Ball,Always,1,Bounces,1,0,Giant balls and boards that never stop bouncing
-FireTornado,Fire tornado,Super,False,Storm,Always,1,Seconds,1,0,Burning tornadoes hunt the crowds
-Sharknado,Sharknado,Super,False,Storm,Always,1,Seconds,1,0,Tornadoes full of sharks
-MeteorShower,Meteor shower,Super,False,Bomb,Always,0.5,None,0,0,Meteors fall on every big crowd
-GhostArmy,Ghost army,Super,False,Ghost,Always,0.8,Damage,0.4,0,A whole convoy of shooting ghosts follows you
+FireTornado,Fire tornado,Super,True,Storm,Always,1,Seconds,1,0,Burning tornadoes hunt the crowds
+Sharknado,Sharknado,Super,True,Storm,Always,1,Seconds,1,0,Tornadoes full of sharks
+MeteorShower,Meteor shower,Super,True,Bomb,Always,0.5,None,0,0,Meteors fall on every big crowd
+GhostArmy,Ghost army,Super,True,Ghost,Always,0.8,Damage,0.4,0,A whole convoy of shooting ghosts follows you
 Tsunami,Tsunami,Super,True,Ring,Always,0.6,None,0,0.12,A giant ring of water carries whole crowds away
-Kraken,Kraken,Super,False,Pick,Always,0.8,Damage,0.35,0,Eight huge arms slap and throw everyone around you
-DanceFloor,Dance floor,Super,False,Ring,Always,0.6,Damage,0.4,0.15,Everyone around you has to dance until they drop
+Kraken,Kraken,Super,True,Pick,Always,0.8,Damage,0.35,0,Eight huge arms slap and throw everyone around you
+DanceFloor,Dance floor,Super,True,Ring,Always,0.6,Damage,0.4,0.15,Everyone around you has to dance until they drop
 StormGrid,Storm grid,Super,False,Link,Always,1,None,0,0,Laser lightning between your car and all your towers
-AlienAbduction,Alien abduction,Super,False,Bomb,Always,1,Seconds,1,0,A mothership sucks up whole crowds
-NuclearDucks,Nuclear ducks,Super,False,Pick,Always,0.5,Reach,0.4,0,Every duck is a huge blast
-CrabBombers,Crab bombers,Super,False,Bomb,Always,1,Damage,0.35,0,Seagulls drop crabs on every crowd and bring you the XP
-SlipAndSlide,Slip and slide,Super,False,Trail,Always,0.3,Seconds,1,0.2,A frozen slide behind you that nobody can stand on
-FlamingoBlender,Flamingo blender,Super,False,Ring,Always,1,Damage,0.35,0.15,Spinning flamingos shred everyone around you
+AlienAbduction,Alien abduction,Super,True,Bomb,Always,1,Seconds,1,0,A mothership sucks up whole crowds
+NuclearDucks,Nuclear ducks,Super,True,Pick,Always,0.5,Reach,0.4,0,Every duck is a huge blast
+CrabBombers,Crab bombers,Super,True,Bomb,Always,1,Damage,0.35,0,Seagulls drop crabs on every crowd and bring you the XP
+SlipAndSlide,Slip and slide,Super,True,Trail,Always,0.3,Seconds,1,0.2,A frozen slide behind you that nobody can stand on
+FlamingoBlender,Flamingo blender,Super,True,Ring,Always,1,Damage,0.35,0.15,Spinning flamingos shred everyone around you

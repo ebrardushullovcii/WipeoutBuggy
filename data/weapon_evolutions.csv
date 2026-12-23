@@ -1,28 +1,28 @@
 Name,DisplayName,DamageShare,Ready,What
-PersonalWave,Grabby Water,1.25,False,Two hands of water pull surfers into a dizzy heap
+PersonalWave,Grabby Water,1.25,True,Two hands of water pull surfers into a dizzy heap
 SharkPack,Synchronised Sharks,1.25,False,They circle one group and leap together
-BeachBall,Sticky Ball,1.25,False,Rolls and everyone sticks to it until it bursts
-CoconutMortar,Angry Palm,1.25,False,A palm grows where it lands and throws coconuts
-RubberDuckArmy,Nest Egg,1.25,False,Every duck leaves an egg that hatches on the spot
-BoomerangSurfboard,Dizzy Board,1.25,False,Hovers at the far end as a propeller and bats surfers away
+BeachBall,Sticky Ball,1.25,True,Rolls and everyone sticks to it until it bursts
+CoconutMortar,Angry Palm,1.25,True,A palm grows where it lands and throws coconuts
+RubberDuckArmy,Nest Egg,1.25,True,Every duck leaves an egg that hatches on the spot
+BoomerangSurfboard,Dizzy Board,1.25,True,Hovers at the far end as a propeller and bats surfers away
 FireTrail,Frying Pan,1.25,False,Close a circle and everything inside sizzles
 MeteorLanding,Dinosaur Boots,1.25,False,The feet walk on to the nearest group
-GhostCars,Spare Sheets,1.25,False,Scared surfers become small ghosts and scare others
+GhostCars,Spare Sheets,1.25,True,Scared surfers become small ghosts and scare others
 RoofTower,Day Out,1.25,False,Baby towers climb out and shoot from the grass
-LoudSpeakers,Wall of Sound,1.25,False,Speakers shoot out of the ground among the crowds
-TornadoDrift,Walkies,1.25,False,The tornado is on a lead behind your car
-HarpoonChain,Gift Wrap,1.25,False,The dog ties up a whole group and you drag the parcel
-LightningLink,Static Cling,1.25,False,Surfers stick to the lightning until it breaks
-SawWheels,Loose Screws,1.25,False,The blades roll off in four directions and return
-FrostExhaust,It's Catching,1.25,False,The cold jumps to the surfers next to him
-LaserHeadlights,Hall of Mirrors,1.25,False,The beam zigzags from surfer to surfer
-SeagullSwarm,Finders Keepers,1.25,False,Gulls steal surfboards and the owners chase them
-GiantOctopus,Juggling Act,1.25,False,Juggles surfers and throws them at the others
-BlackHoleDrain,Walkabout,1.25,False,The hole roams to the nearest group and eats
-UFO,Joyride,1.25,False,Roams and drags a net of surfers from group to group
-CrabCrew,Wobbly Tower,1.25,False,Crabs stack up and fall over onto the crowd
-DiscoBall,Conga Line,1.25,False,Surfers dance in a line behind your car
-SunscreenSlick,Strike!,1.25,False,Whoever slips slides on like a bowling ball
-BubbleBlower,Bubble Wrap,1.25,False,A bubble around your car bounces attackers off
-WhaleDrop,Bouncy Whale,1.25,False,She naps as a bouncy castle and you can jump off her
-InflatableFlamingo,Gulp,1.25,False,Swallows surfers and burps them out
+LoudSpeakers,Wall of Sound,1.25,True,Speakers shoot out of the ground among the crowds
+TornadoDrift,Walkies,1.25,True,The tornado is on a lead behind your car
+HarpoonChain,Gift Wrap,1.25,True,The dog ties up a whole group and you drag the parcel
+LightningLink,Static Cling,1.25,True,Surfers stick to the lightning until it breaks
+SawWheels,Loose Screws,1.25,True,The blades roll off in four directions and return
+FrostExhaust,It's Catching,1.25,True,The cold jumps to the surfers next to him
+LaserHeadlights,Hall of Mirrors,1.25,True,The beam zigzags from surfer to surfer
+SeagullSwarm,Finders Keepers,1.25,True,Gulls steal surfboards and the owners chase them
+GiantOctopus,Juggling Act,1.25,True,Juggles surfers and throws them at the others
+BlackHoleDrain,Walkabout,1.25,True,The hole roams to the nearest group and eats
+UFO,Joyride,1.25,True,Roams and drags a net of surfers from group to group
+CrabCrew,Wobbly Tower,1.25,True,Crabs stack up and fall over onto the crowd
+DiscoBall,Conga Line,1.25,True,Surfers dance in a line behind your car
+SunscreenSlick,Strike!,1.25,True,Whoever slips slides on like a bowling ball
+BubbleBlower,Bubble Wrap,1.25,True,A bubble around your car bounces attackers off
+WhaleDrop,Bouncy Whale,1.25,True,She naps as a bouncy castle and you can jump off her
+InflatableFlamingo,Gulp,1.25,True,Swallows surfers and burps them out
