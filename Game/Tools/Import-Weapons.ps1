@@ -22,6 +22,13 @@ if ($Step -in 'all', 'export') {
     Wait-Tool (Start-Tool $Blender @('-b', "$crew\lifeguards.blend", '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$crew\source\export.py") 'export-lifeguards')
   }
   $names | ForEach-Object { Copy-Item "$crew\$_.glb" $glb -Force }
+  # So do Auntie Ouch's children, her beanbag and the surfer who hops on one foot.
+  $kids = Join-Path $Art 'urchin-tower'; $names = 'urchin-small', 'urchin-sister', 'urchin-beanbag', 'urchin-seatbelt', 'surfer-hop'
+  $newest = (Get-Item "$kids\urchins.blend", "$kids\surfer-hop.blend" | Sort-Object LastWriteTime | Select-Object -Last 1).LastWriteTime
+  if ($names | Where-Object { -not (Test-Path "$kids\$_.glb") -or (Get-Item "$kids\$_.glb").LastWriteTime -lt $newest }) {
+    Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$kids\source\export.py") 'export-urchins')
+  }
+  $names | ForEach-Object { Copy-Item "$kids\$_.glb" $glb -Force }
   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
 }
 if ($Step -in 'all', 'bake') {

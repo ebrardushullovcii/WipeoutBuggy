@@ -1,5 +1,5 @@
 diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
-index 40b96e2..ad49d45 100644
+index 318ba2b..b300f20 100644
 --- a/Game/Source/WipeoutBuggy/Crowd.cpp
 +++ b/Game/Source/WipeoutBuggy/Crowd.cpp
 @@ -670,7 +670,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
@@ -12,7 +12,7 @@ index 40b96e2..ad49d45 100644
  	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
  	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
 diff --git a/Game/Source/WipeoutBuggy/Crowd.h b/Game/Source/WipeoutBuggy/Crowd.h
-index 934a1b7..18f4550 100644
+index b42e6dd..f56a05f 100644
 --- a/Game/Source/WipeoutBuggy/Crowd.h
 +++ b/Game/Source/WipeoutBuggy/Crowd.h
 @@ -103,6 +103,8 @@ struct FSurfer
@@ -41,7 +41,7 @@ index 934a1b7..18f4550 100644
  	/** Same, but gathered first, for actions that move or beat surfers while looping. */
  	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
 diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
-index c9218b1..1d38099 100644
+index 779a1b7..d458700 100644
 --- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
 +++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
 @@ -56,6 +56,9 @@ namespace
@@ -93,7 +93,7 @@ index 2280783..79879ac 100644
  	{ TEXT("HermitCrab"), TEXT("sublet"), TEXT("12"), TEXT("Walks to the enemies himself"), { TEXT("Damage"), TEXT("Speed"), TEXT("Reach") }, { 2, 3, 5 }, { { TEXT("Bigger houses, harder hits"), 0xE86A1C, { { 3, 3, 5 }, { 4, 3, 5 }, { 6, 3, 5 }, { 7, 3, 5 }, { 9, 3, 5 }, { 10, 3, 5 } } }, { TEXT("Faster and farther"), 0x3C9A3A, { { 2, 5, 5 }, { 3, 5, 7 }, { 5, 8, 7 }, { 6, 8, 8 }, { 7, 9, 8 }, { 9, 10, 10 } } } } },
 +	{ TEXT("ShirtCannon"), TEXT("topps"), TEXT("13"), TEXT("Enemies in his shirts fight for you"), { TEXT("Damage"), TEXT("Team"), TEXT("Reach") }, { 2, 2, 4 }, { { TEXT("A bigger team"), 0x0C8784, { { 2, 3, 4 }, { 3, 3, 4 }, { 4, 5, 4 }, { 5, 5, 4 }, { 6, 7, 4 }, { 8, 10, 4 } } }, { TEXT("Stronger players"), 0xE86A1C, { { 3, 2, 4 }, { 4, 2, 4 }, { 6, 3, 4 }, { 7, 4, 4 }, { 8, 5, 4 }, { 10, 7, 4 } } } } },
 diff --git a/data/README.md b/data/README.md
-index 43dcde1..62a9396 100644
+index 2e245ab..3284c32 100644
 --- a/data/README.md
 +++ b/data/README.md
 @@ -436,6 +436,13 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
@@ -111,7 +111,7 @@ index 43dcde1..62a9396 100644
  
  ## Walking grids
 diff --git a/data/tower_stats.csv b/data/tower_stats.csv
-index a52c8a0..5280eb3 100644
+index 66fbc97..90d3c2c 100644
 --- a/data/tower_stats.csv
 +++ b/data/tower_stats.csv
 @@ -560,3 +560,42 @@ HermitCrab_AlwaysMoving_6_ShipDamage,HermitCrab,AlwaysMoving,6,ShipDamage,Set,45
@@ -196,12 +196,12 @@ index 5c3dbb3..5983646 100644
  Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,
 +Tower_ShirtCannon,Tower,ShirtCannon,Stars,7,Coast,
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
-index a4c7cb0..dad4c22 100644
+index 13e906e..76e94b0 100644
 --- a/docs/how-to-run.md
 +++ b/docs/how-to-run.md
 @@ -111,6 +111,7 @@ Blue lines differ from the default.
  | New towers | For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha: all five for free, the best trick of the closest one, knock it out, repair it, how hard they hit, how often they do things, how far they reach |
- | Auntie Ouch | The urchins at any tier, fill or clear the ground, eight on your bumper, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
+ | Auntie Ouch | The urchins at any tier, fill or clear the ground, three on your bumper, any of her moves, an urchin, Big Sister or the beanbag in front of you, everybody near you hops, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
  | Sublet | The hermit crab at any tier, follow me, go home, his best trick right now, 25 surfers for him, how far he goes, how fast he walks, how long he follows you, and a line along his way |
 +| Tank Topps | The shirt cannon at any tier, a shirt for everyone near you, his best trick right now, 25 surfers for him, how many are on the team, how long a shirt lasts, how hard the team hits, how many on the whole map, and one team member who never changes back |
  | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |

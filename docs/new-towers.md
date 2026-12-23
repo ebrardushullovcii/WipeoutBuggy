@@ -65,7 +65,7 @@ The looks, sizes, moves and colors for whoever models them are in [new-towers/mo
 4. **She needs to see nobody.** So she's an answer to the cardboard sneak, and her children keep working while a lullaby singer has her asleep.
 5. **Not for flyers.** Breakers, carriers and bosses are hurt, but they don't hop.
 
-**Your car's part:** drive past within 14 m and eight children climb onto your bumper. They get off where you drift, one every quarter second. Land a jump and all that are left get off at once, in a ring.
+**Your car's part:** drive past within 14 m and three children climb onto your bumper. They get off where you drift, one every quarter second. Land a jump and all that are left get off at once, in a ring.
 
 **Where they lie down:** on ways that surfers really take in this wave, at least 2 m apart, never on a square, in water or on a steep slope.
 
@@ -408,7 +408,7 @@ Names as they are on `main`.
 | Page | Lines |
 |---|---|
 | **New towers** | Put this one on the nearest square for free, tiers of both paths, how hard it hits (0 to 500%), how often it acts, how far it reaches, knock it out, use its last upgrade now |
-| **Auntie Ouch** | Fill the ground now, clear it, how many lie at once, how long they sleep, how long people hop, put eight on my bumper, show where they'll lie down |
+| **Auntie Ouch** | Fill the ground now, clear it, how many lie at once, how long they sleep, how long people hop, put three on my bumper, show where they'll lie down |
 | **Sublet** | How far he goes from home, how fast he walks, follow me now, how long he follows, show his way, send him home |
 | **Tank Topps** | Shirt for everyone near me, team size, how long a shirt lasts, how hard they hit, one team member who never changes back |
 | **Norbert** | Point where I'm looking, how far they walk, how many people, how often one surfer believes him, show the detours, one bus now |

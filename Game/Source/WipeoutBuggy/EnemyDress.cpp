@@ -75,7 +75,7 @@ TArray<FName> FEnemyDress::Names(FName Kind) const
 	if (const TMap<FName, FOwnMove>* Of = Moves.Find(Kind)) for (const TPair<FName, FOwnMove>& M : *Of)
 	{
 		const FString Name = M.Key.ToString();
-		if (Name.Contains(TEXT("_")) && !Name.StartsWith(TEXT("Surfer_")) && !Name.StartsWith(TEXT("Breaker_"))) Out.Add(M.Key);
+		if (Name.Contains(TEXT("_")) && !Name.StartsWith(TEXT("Plain_")) && !Name.StartsWith(TEXT("Surfer_")) && !Name.StartsWith(TEXT("Breaker_"))) Out.Add(M.Key);
 	}
 	return Out;
 }

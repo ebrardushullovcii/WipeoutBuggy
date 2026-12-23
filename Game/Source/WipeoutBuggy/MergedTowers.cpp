@@ -15,14 +15,14 @@ namespace
 	constexpr float FirstWait = 3.f, WetFor = 8.f, DownFor = 4.f, RoadWithin = 60.f, CloseBy = 26.f;
 	const FLinearColor Shine(1.f, 0.85f, 0.35f);
 
-	/** In the order of ESurferClip. A new clip goes to the end of both. */
+	/** In the order of ESurferClip, up to the last one that a merged tower uses. */
 	const TCHAR* const ClipNames[] = { TEXT("Run"), TEXT("Idle"), TEXT("Attack"), TEXT("Hit"), TEXT("Slide"), TEXT("GetUp"), TEXT("Ride"), TEXT("WipeoutA"), TEXT("WipeoutB"), TEXT("WipeoutC"), TEXT("Cheer"), TEXT("Arrive"), TEXT("SpecialIn"),
 		TEXT("SpecialLoop"), TEXT("SpecialOut"), TEXT("Dazed"), TEXT("Spun"), TEXT("Bubble"), TEXT("Dropped"), TEXT("Blasted"), TEXT("HotFeet"), TEXT("Loud"), TEXT("DancePoint"), TEXT("DanceSwim"), TEXT("DanceTwist"), TEXT("Dragged"), TEXT("Swatted"), TEXT("Stuffed"), TEXT("StadiumWave") };
-	static_assert(UE_ARRAY_COUNT(ClipNames) == (int32)ESurferClip::Num, "ESurferClip has a new clip. Add its name here too.");
+	static_assert(UE_ARRAY_COUNT(ClipNames) == (int32)ESurferClip::StadiumWave + 1, "Somebody put a new clip in the middle of ESurferClip. New ones go to the end.");
 
 	ESurferClip ClipNamed(const FString& Name)
 	{
-		for (int32 i = 0; i < (int32)ESurferClip::Num; ++i) if (Name == ClipNames[i]) return (ESurferClip)i;
+		for (int32 i = 0; i < UE_ARRAY_COUNT(ClipNames); ++i) if (Name == ClipNames[i]) return (ESurferClip)i;
 		return ESurferClip::Hit;
 	}
 
