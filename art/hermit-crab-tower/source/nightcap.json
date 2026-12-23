@@ -1,0 +1,9 @@
+{
+ "what": "Same rules as art/lullaby-singer/nightcap-places.json. One place for every tier. The sweatband goes to the same place.",
+ "node": "HC_Stalk_R",
+ "position": [-0.24, -0.72, 4.05],
+ "rotation": [-6, -6, 0],
+ "scale": 1.2,
+ "hide": ["HC_Brow_R"],
+ "shut_eyes": {"HC_Lid_L": 116, "HC_Lid_R": 116}
+}
