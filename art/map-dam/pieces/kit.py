@@ -184,3 +184,18 @@ def deliver(folder,file,models,solids):
  for n,f in models.items():
   for l in (1,2,3):LEVEL[0]=l;q='%s_LOD%d'%(n,l);o=put_in(q,mesh(q,f()),0);count[n].append(tris(o.data))
  LEVEL[0]=0;write(os.path.join(folder,file+'-lods.blend'));print('TRIANGLES',count);return count
+
+# ---- Boards, for everything built from wood
+def boards(b,M,w,h,n,col,upright=True,d=.03,gap=.02,edge=.02,base=None):
+ """A wall or floor of boards in the plane of M, from its middle: w wide, h high, n boards. col: colours one after the other, or a function of the number."""
+ n=max(2,int(round(n*(1.,.7,.45,.2)[level()])));W=(w if upright else h)/n
+ if base is not None:b.add([(-w/2,-h/2,0),(w/2,-h/2,0),(w/2,h/2,0),(-w/2,h/2,0)],[[0,1,2,3]],base,False,M,0)
+ for i in range(n):
+  o=-(w if upright else h)/2+W*(i+.5);a,c=(W/2-gap/2,h/2) if upright else (w/2,W/2-gap/2);x,y=(o,0) if upright else (0,o);k=col(i) if callable(col) else col[i%len(col)]
+  if level()>1:b.add([(x-a,y-c,d),(x+a,y-c,d),(x+a,y+c,d),(x-a,y+c,d)],[[0,1,2,3]],k,False,M,.04);continue
+  P=[(x+i_*a,y+j*c,0.) for i_,j in ((-1,-1),(1,-1),(1,1),(-1,1))]+[(x+i_*(a-edge),y+j*(c-edge),d) for i_,j in ((-1,-1),(1,-1),(1,1),(-1,1))]
+  b.add(P,[[4,5,6,7]]+[[q,(q+1)%4,4+(q+1)%4,4+q] for q in range(4)],[k]+[mix(rgb(k),NIGHT,.18)]*4 if not callable(k) else k,False,M,.05)
+def panel(b,M,w,h,d,face_col,rim_col,rim=.08):
+ """A sign: a board with a raised rim, seen from the front and the sides. M is the middle of its back."""
+ O=[(-w/2,-h/2),(w/2,-h/2),(w/2,h/2),(-w/2,h/2)];I=[(x*(1-2*rim/w),y*(1-2*rim/h)) for x,y in O];P=[(*p,0) for p in O]+[(*p,d) for p in O]+[(*p,d) for p in I]+[(*p,d-.02) for p in I]
+ b.add(P,[[r*4+i,r*4+(i+1)%4,r*4+4+(i+1)%4,r*4+4+i] for r in range(3) for i in range(4)],rim_col,False,M,.02);b.add([(*p,d-.02) for p in I],[[0,1,2,3]],face_col,False,M,0);return M@at(0,0,d-.02)
