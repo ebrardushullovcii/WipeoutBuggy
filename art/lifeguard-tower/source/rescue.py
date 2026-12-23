@@ -20,8 +20,7 @@ BS=V((-4.75,2.45,0));rod(BS+V((0,1.45,0)),BS+V((0,1.45,4.6)),.10,navy,9);p=BS+V(
 for d in(-X,X,):sticker(p+d*.08,d,1.55,1.55,bus)
 box(p,(.12,1.62,1.62),navy,.03);box(BS+Z*.62,(.85,2.5,.16),timber,.03)
 for y in(-1.0,1.0):box(BS+V((0,y,.28)),(.7,.18,.56),red,.03)
-sit={'thigh.L':(-82,0,0),'thigh.R':(-82,0,0),'shin.L':(80,0,0),'shin.R':(80,0,0),'spine':(6,0,0)}
-posed('guard',BS+V((-.05,-.55,-.10)),-90,pose={**sit,'head':(4,0,28),'upperarm.L':(-28,6,0),'upperarm.R':(-34,-6,0),'forearm.L':(-30,0,0),'forearm.R':(-30,0,0)});posed('guard',BS+V((-.05,.55,-.10)),-90,pose={**sit,'head':(-8,0,-20),'upperarm.R':(-120,-10,0),'forearm.R':(-60,0,0),'upperarm.L':(-28,6,0),'forearm.L':(-30,0,0)})
+posed('guard',BS+V((.0,-.62,.70)),-90,pose_={'head':(0,0,34),'chest':(-5,0,0),'upperarm.L':(-14,-10,0),'upperarm.R':(-14,10,0)});posed('guard',BS+V((.0,.52,.70)),-90,pose_={'head':(-8,0,-24),'chest':(-5,0,0),'upperarm.R':(-150,24,0),'upperarm.L':(-14,-10,0)})
 done('R2_BusStop',BS,'LP_Base')
 # 3 pit stop: the legs become an ambulance station you drive through
 for s in(1,-1):
@@ -44,9 +43,14 @@ done('R3_Arm2',E1,'R3_Arm1')
 for k in range(4):lifering(V((-4.55,-2.6,.30+k*.46)),Z,.95,.25,22,7,red if k%2 else orange,cream)
 rod((-4.55,-2.6,0),(-4.55,-2.6,2.2),.10,steel,8);done('R3_Rings',(-4.55,-2.6,0),'R3_Station')
 # 4 life jackets
-soft([((0,.02,10.35),(2.62,2.35,1.75)),((1.15,-.55,10.4),(1.55,2.0,1.65)),((-1.15,-.55,10.4),(1.55,2.0,1.65))],orange,.30,4)
-for z in(9.75,10.75):pipe([(2.72*cos(a),.0+(2.55 if sin(a)<0 else 2.42)*sin(a),z) for a in[tau*i/30 for i in range(30)]],.17,navy,6,True,flat=.6,up=Z);box((0,-2.66,z),(.62,.22,.44),yellow,.05)
-pipe(onto([V((0,-3,z)) for z in(9.0,9.6,10.3,11.0,11.6)],.03),.07,navy,5);done('R4_Jacket',(0,.1,10.3),'LP_Body')
+R=[];n=36                                                    # his own: open at the front, because it doesn't close
+for k,z in enumerate([8.55+3.05*q/12 for q in range(13)]):
+ u=k/12;puff=.16+.24*abs(sin(u*pi*3))**.6+.05
+ R.append([girth(z,.30+(tau-.60)*i/n,puff*(1 if 0<k<12 else .25)) for i in range(n+1)])
+strip(R,orange,lambda j,i:(abs(2*i/n-1),j/12));strip([[q-(q-V((0,-.2,q.z))).normalized()*.10 for q in r][::-1] for r in(R[0],R[-1])],navy,lambda j,i:(i/n,j))
+for e_ in(0,n):pipe([r[e_] for r in R],.15,navy,6)
+for z in(9.05,10.05,11.05):pipe(catmull([girth(z,a,.42) for a in(-.62,-.34,-.0,.34,.62)],3),.10,navy,6);p_=girth(z,.0,.46);box(p_,(.62,.16,.34),yellow,.04)
+done('R4_Jacket',(0,.1,10.3),'LP_Torso')
 def jacket(p,k,d):
  d=V(d).normalized();u=Z.cross(d).normalized();b0=len(G.vs)
  for s in(1,-1):box(p+u*s*.30*k,(.52*k,.34*k,1.15*k),orange,.10*k,(u,d,Z),.12*k)
@@ -78,11 +82,11 @@ for i in range(12):a=tau*i/12;ball(PD+V((3.72*cos(a),3.72*sin(a),.26)),.15,beaco
 for i in range(4):a=tau*i/4+pi/4;d=V((cos(a),sin(a),0));timber_(PD+d*.9-Z*1.15,PD+d*2.9-Z*.22,(.22,.22),red)
 done('R6_Pad',PD,'LP_Head')
 heli('R6',PD+V((0,-.35,2.75)),1.45,'R6_Pad',False)
-HL=V((0,1.55,13.9));lifering(HL,V((0,-1,.12)),3.55,.42,44,10,halo,cream);ring(HL+V((0,.1,0)),V((0,-1,.12)),4.15,.07,halo,44,5)
+HL=V((0,2.05,14.3));lifering(HL,V((0,-1,.12)),3.55,.42,44,10,halo,cream);ring(HL+V((0,.1,0)),V((0,-1,.12)),4.15,.07,halo,44,5)
 for i in range(16):a=tau*(i+.5)/16;d=X*cos(a)+Z*sin(a);lat(HL+d*4.35,d,[(0,.13),(.10,.13),(.75 if i%2 else 1.15,.015)],halo,6,False)
 done('R6_Halo',HL,'LP_Base')
 for s,n in((1,'L'),(-1,'R')):                                # small wings, with much too few feathers
- p=V((s*1.75,2.2,11.6))
+ p=V((s*2.35,2.55,12.3))
  for i in range(6):a=radians(62-i*24);l=2.9-.28*i;d=V((s*cos(a),.22,sin(a)));q=p+V((0,.05*i,-.10*i));pipe([q,q+d*l*.35,q+d*l*.75,q+d*l],[.24,.40,.34,.08],cream if i%2 else white,8,flat=.30,up=Y)
  ball(p,(.42,.30,.55),cream,12,7);done('R6_Wing_'+n,p,'LP_Base')
 taxisign('R6_TaxiSign',PD+V((-3.1,-1.9,1.55)),'R6_Pad')

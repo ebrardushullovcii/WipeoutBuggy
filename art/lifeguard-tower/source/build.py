@@ -5,7 +5,7 @@ from kit import *
 import kit
 bpy.context.scene.unit_settings.system='METRIC';materials();start()
 exec(compile(open('guard.py').read(),'guard.py','exec'))
-for f in('whistler','patrol','rescue','solid'):
+for f in(os.getenv('ONLY','whistler patrol rescue solid').split()):
  if os.path.exists(f+'.py'):exec(compile(open(f+'.py').read(),f+'.py','exec'))
 bpy.context.view_layer.update()
 if os.path.exists('moves.py'):
