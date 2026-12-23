@@ -4,6 +4,8 @@
 
 **In one line:** the moon comes closer to watch the surfing, and the sea comes with him.
 
+![A surfer wave with the moon behind it](../art/map-coast/pieces/storm-tide/renders/ride.jpg)
+
 ![The island before and during the storm tide](storm-tide/before-and-after.jpg)
 
 ## The joke
@@ -38,7 +40,7 @@ There's no warning sign and no countdown. You can see it, if you look:
 
 | From | What you see |
 | --- | --- |
-| Wave 1 | Only his eyes and binoculars over the horizon, north-north-east of the island |
+| Wave 1 | Only his eyes and binoculars over the horizon, north-east of the island |
 | Wave 1 | **Barry,** a puffer fish on a post in front of the garage. He's the island's barometer. His needle points to SUNNY |
 | Waves 4, 7 and 10 | Barry puffs up a little more each time: BREEZY, UH-OH, BATH TIME. By wave 10 he's as round as a ball |
 | Before wave 11 | The usual pictures of who's coming show a surfer on a big wave |
@@ -131,7 +133,7 @@ A piece of popcorn is worth 3 XP and lies there for 25 seconds, like other XP. S
 | `RoundGame::DriveIntoSurfers` | Whoever is on a wave is out at 9 m/s |
 | `ABirds::Scare` | Exists already. Let them land inland |
 
-**Models,** made in a separate step in `art/map-coast/pieces/storm-tide`: the Big Cheese with his cloud, popcorn, binoculars and score cards, the big wave with places for 16 surfers, three pieces of popcorn, and Barry on his post.
+**Models** are finished, in [art/map-coast/pieces/storm-tide](../art/map-coast/pieces/storm-tide/README.md): the Big Cheese with his cloud, popcorn, binoculars and score cards, the big wave with places for 16 surfers, three pieces of popcorn, and Barry on his post.
 
 **In steps, each works without the next:** 1. the sea rises and falls. 2. The Big Cheese and Barry. 3. Surfers on waves. 4. Sweeping them off, riding and jumping. 5. Score and popcorn.
 

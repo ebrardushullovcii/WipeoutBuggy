@@ -12,6 +12,7 @@
 - **Loudness** is in LUFS and is already in the file. Play everything at volume 1.0 and the mix is right. Effects are measured on their loudest 0.4 s, loops and music as a whole.
 - **At once** is the most copies that may play. When it's full, skip the new one, and keep the ones closest to the camera.
 - **Gap** is the shortest time between two starts of the same sound, over all sources together.
+- **`GroupGapMs`** in `sounds.csv` is the time since *any* sound of the same Group started. Skip the sound if it's shorter. It's 0 for almost everything, and 4000 for the drivers' lines, so nobody has to remember that.
 - **Pitch** is the random change for each play.
 - **!** marks sounds that must always be heard. They may push out others.
 - `sounds.csv` has the same facts for import.
@@ -92,6 +93,17 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Wall of Sound | A round doof, 80 to 200 Hz | Every second beat |
 | Nest Egg | Cracking shells and a whistle, 700 Hz to 2 kHz | In groups |
 | Bubble Wrap | Soap skin, 300 to 900 Hz, with tiny pops | When you're attacked |
+| Bouncy Whale | A snore in a bubble, 90 to 400 Hz | Long |
+| Day Out | Squeaky booties, 700 Hz to 1.6 kHz | Rare |
+| Gift Wrap | Paper and a dog, with complaints from inside, 300 to 900 Hz | Long |
+| Grabby Water | Two slaps of water, 200 to 900 Hz | Every 2.5 s |
+| Hall of Mirrors | Six glass notes in a row, 900 Hz to 2.4 kHz | Every 0.5 s |
+| It's Catching | Sneezes, 700 Hz to 2 kHz, and a squeaky nose | In groups |
+| Juggling Act | A drum roll and a hand every 0.5 s | Long |
+| Spare Sheets | A flap and a small high BOO, 500 Hz to 1.1 kHz | Every 1 s |
+| Static Cling | A wooden peg that bites, 600 Hz to 1.8 kHz | Every 0.5 s |
+| Strike! | A rolling ball, 90 to 350 Hz, and wooden pins | In groups |
+| Synchronised Sharks | A music box, one snap, six splashes | Every 5 s |
 
 Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
 
@@ -185,6 +197,15 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 - **Crowd surfing:** `crowdsurf_up`, `crowdsurf_loop`, `crowdsurf_down`.
 - `trick_ready` when the button can be used again.
 
+## Merge effects
+
+One for each super weapon, on top of the sounds it already has. The Use text starts with the weapon.
+
+- **They come at 0 s of the effect**, 2D when the whole map is affected (`bigone_siren`, `bigone_wave`, `moon_…`, `drop_…`), otherwise in 3D.
+- **Counting up:** `smoothie_glass` 1 to 12, `pitstop_part` 1 to 5 and `foamparty_goes` 1 to 8 climb, so you hear how far it is.
+- **On the music:** start `drop_build_up` on a bar. It's two bars long, and `drop_drops` is on the next one.
+- **If an effect is switched off** in the F1 menu, its sounds are off, too.
+
 ## Merged towers
 
 `towers_merge` when two become one. Each of the four has one attack in a single file (`speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack`) that starts on frame 1 of its clip and includes everything that happens in it. For everything the two towers could do before, keep their own sounds.
@@ -197,7 +218,7 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 ## The drivers
 
-`<driver>_start`, `_boost`, `_jump`, `_ouch`, `_win` and `_lose` for all ten, always 2D and only for the one at the wheel. **Never more than one at a time, and at least 4 s apart**, except for `_ouch`. They are meant to be missed when they're gone, so rather play too few than too many. The names are the ones of the folders in `art/drivers`, with Kevin as `kevin`.
+`<driver>_start`, `_boost`, `_jump`, `_ouch`, `_win` and `_lose` for all ten, always 2D and only for the one at the wheel. **Never more than one at a time, and at least 4 s apart**, except for `_ouch`. The table says so in `GroupGapMs`. They are meant to be missed when they're gone, so rather play too few than too many. The names are the ones of the folders in `art/drivers`, with Kevin as `kevin`.
 
 ## The race
 
@@ -245,7 +266,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `evolutions3.py`, `mergefx.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |

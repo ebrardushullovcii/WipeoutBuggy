@@ -637,5 +637,5 @@ def _(r, i):
 
 for _who, _w in WHO.items():
     for _m, (_say, _n, _l, _gap, _note) in MOMENTS.items():
-        fx(f"{_who}_{_m}", GROUP, f"{_w['name']} {_say}.", _n, _l, 1, _gap, 3, prio="high", real=((.12, 2.6), (180, 3300), (0, 1.9), (.01, 2.2), "somebody you would recognize on the phone"), note=_note)(
+        fx(f"{_who}_{_m}", GROUP, f"{_w['name']} {_say}.", _n, _l, 1, _gap, 3, prio="high", apart=0 if _m == "ouch" else 4000, real=((.12, 2.6), (180, 3300), (0, 1.9), (.01, 2.2), "somebody you would recognize on the phone"), note=_note)(
             lambda r, i, f=LINES[_who, _m]: verb(f(r, i), room(rng("cabin"), .16, 3000, 5), .22))
