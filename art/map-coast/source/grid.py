@@ -13,10 +13,11 @@ STEP=.84;SMALL=.35        # a neighbour connects if the height step is at most .
 DEEP=.9                   # water people can wade through
 TANK=12.                  # everything this close to the tank's middle counts as the tank
 HEAD=1.9                  # headroom, and how high something lying on the ground may be to count as ground: kickers, ramps
+SIDE=((.17,.23),(-.31,.11))   # where look() measures as well as in the middle of a cell, in metres
 STAGES=dict(Coast=[(1,.02)],Redwater=[(1,-50.)],Dam=[(1,20.),(4,15.),(7,10.),(11,5.),(15,-50.)])      # first wave, height of the water in metres
 @njit(cache=True)
 def look(T,start,items,m,lo,G,nx,ny):
- """Over the middle of each cell: the ground, the highest solid thing with its triangle, and the room between the ground and the first solid thing above it. sides: how much of the cell something tall fills."""
+ """In each cell: the ground in the middle, the highest solid thing with its triangle, and the room between the ground and the first solid thing above it. sides: how much of the cell something tall fills."""
  g=np.zeros((ny,nx));top=np.zeros((ny,nx));tri=np.full((ny,nx),-1);room=np.full((ny,nx),99.);full=np.zeros((ny,nx))
  up=np.array([0.,0.,1.]);dn=np.array([0.,0.,-1.])
  for j in range(ny):
@@ -26,6 +27,12 @@ def look(T,start,items,m,lo,G,nx,ny):
    if t>=0:top[j,i]=h+80.-s;tri[j,i]=t
    s,t=roam.ray(T,start,items,m,lo,np.array([x,y,h+.05]),up,60.)                 # what's buried doesn't count
    if t>=0:room[j,i]=s+.05
+   e=np.full(2,-1e9);c=-1;r=99.                                                  # a ray can fall through a gap, like between the planks of the coast's bridge. If both sides of it are equally high, the gap doesn't count
+   for k in range(2):
+    a,b=SIDE[k];q=roam.ground(G,lo,x+a,y+b);s,t=roam.ray(T,start,items,m,lo,np.array([x+a,y+b,q+80.]),dn,80.)
+    if t>=0:
+     e[k]=q+80.-s;c=t;s,t=roam.ray(T,start,items,m,lo,np.array([x+a,y+b,q+.05]),up,60.);r=s+.05 if t>=0 else 99.
+   if e.min()>top[j,i]+.3 and e.max()-e.min()<.3:top[j,i]=e.max();tri[j,i]=c;room[j,i]=r
    for a in (-.3,.3):
     for b in (-.3,.3):
      q=roam.ground(G,lo,x+a,y+b);s,t=roam.ray(T,start,items,m,lo,np.array([x+a,y+b,q+1.9]),dn,1.85)
@@ -44,8 +51,23 @@ def walls(T,N,start,items,m,lo,H,nx,ny):
       if t>=0 and abs(N[t,2])<.5:wall[j,i]=True
  return wall
 @njit(cache=True)
-def walk(H,shut,wet,seed):
- """Metres to the tank along the ground, over the 8 neighbours, without cutting corners."""
+def between(T,start,items,m,lo,H,shut,tank):
+ """Steps that go through something solid, from each cell to its neighbours east, north, north-east and north-west. walls() leaves out anything that slopes, because that may be a ramp, so people could still step into the ferries, whose hollow hulls lean outwards."""
+ ny,nx=H.shape;W=np.zeros((4,ny,nx),np.bool_)
+ for j in range(ny):
+  for i in range(nx):
+   if shut[j,i]:continue
+   for k,(a,b) in enumerate(((0,1),(1,0),(1,1),(1,-1))):
+    v=j+a;u=i+b
+    if v>=ny or u<0 or u>=nx or shut[v,u] or tank[j,i] or tank[v,u]:continue
+    f=hypot(a,b);s=H[v,u]-H[j,i];L=hypot(f,s)
+    if abs(s)>max(STEP*f,SMALL):continue
+    for h in (.6,1.3):
+     if roam.ray(T,start,items,m,lo,np.array([lo[0]+i+.5,lo[1]+j+.5,H[j,i]+h]),np.array([b/L,a/L,s/L]),L)[1]>=0:W[k,j,i]=True
+ return W
+@njit(cache=True)
+def walk(H,shut,wet,seed,W):
+ """Metres to the tank along the ground, over the 8 neighbours, without cutting corners or going through something solid (W, from between())."""
  ny,nx=H.shape;D=np.full((ny,nx),np.inf);q=[(0.,0,0)];q.pop()
  for j in range(ny):
   for i in range(nx):
@@ -60,6 +82,8 @@ def walk(H,shut,wet,seed):
     if a and b and (shut[j,u] or shut[v,i] or wet[j,u] or wet[v,i]):continue
     f=hypot(a,b);s=abs(H[v,u]-H[j,i])
     if s>max(STEP*f,SMALL):continue
+    y,x,p,w=(j,i,a,b) if a>0 or (a==0 and b>0) else (v,u,-a,-b)                 # W has every pair once
+    if W[0 if p==0 else 1 if w==0 else 2 if w>0 else 3,y,x]:continue
     e=d+hypot(f,s)
     if e<D[v,u]-1e-6:D[v,u]=e;heapq.heappush(q,(e,v,u))
  return D
@@ -78,9 +102,9 @@ def make(name,npz,roads,png=None):
  deck=np.isin(owner,list(decks));low=(tri>=0)&(top-g<=3.2)&(room<HEAD);H=np.where(deck|low,top,g)
  shut=((full>=.5)&~deck&~low)|((room<HEAD)&~deck&~low)
  shut|=walls(T,N,start,items,m,lo,H,nx,ny)
- y,x=np.mgrid[0:ny,0:nx];tank=np.hypot(lo[0]+x+.5-tx,lo[1]+y+.5-ty)<=TANK;H=np.where(tank,g,H);shut&=~tank
+ y,x=np.mgrid[0:ny,0:nx];tank=np.hypot(lo[0]+x+.5-tx,lo[1]+y+.5-ty)<=TANK;H=np.where(tank,g,H);shut&=~tank;W=between(T,start,items,m,lo,H,shut,tank)
  out=[];ever=np.zeros((ny,nx),bool)
- for wave,level in STAGES[name]:D=walk(H,shut,(level-H)>DEEP,tank);ever|=np.isfinite(D);out.append((wave,level,D))
+ for wave,level in STAGES[name]:D=walk(H,shut,(level-H)>DEEP,tank,W);ever|=np.isfinite(D);out.append((wave,level,D))
  blocked=shut|~ever
  # cliff tops, roofs and hollow spots nobody ever gets to are blocked too
  h=np.round(H*100).clip(-32768,32767).astype('<i2');b=struct.pack('<4s7i',b'WBGR',1,nx,ny,100,round(lo[0]*100),round(lo[1]*100),len(out))+h.tobytes()+blocked.astype('u1').tobytes()
