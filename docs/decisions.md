@@ -180,7 +180,8 @@ Don't treat a suggestion in another doc as the answer to any of these.
 **Difficulty and progress**
 - Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
 - Whether opening the next map also takes a number of stars, on top of the won race. Whatever it is, it's the same for every map.
-- Which version of the first minute feels best.
+- Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
+- What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.

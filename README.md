@@ -18,6 +18,7 @@ Megabonk in a buggy, with towers you build around the map. Surfers want to break
 - [Working on this project](AGENTS.md): standing preferences, like always growing the F1 test menu.
 - [Decisions](docs/decisions.md): what's decided and what's still open. Read this first. The newest decision wins, also over the game plan.
 - [Game plan](docs/game-plan.md): how the game works, in detail.
+- [The first round for a new player](docs/first-round.md): a suggestion for how the game teaches itself, with what to build.
 - [How to run it](docs/how-to-run.md): playing, controls, building and importing the art.
 - [Building on the driving](docs/building-on-the-driving.md): for whoever adds the next part.
 - [Idea box](docs/ideas.md): ideas that didn't make the plan but might be useful later.
