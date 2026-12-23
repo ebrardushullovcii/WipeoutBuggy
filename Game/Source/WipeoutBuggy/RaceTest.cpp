@@ -143,6 +143,8 @@ void ARaceTest::Tick(float Dt)
 	// Every flight: where it began, how long, and where across the road it ended. Shows which crests throw people off.
 	if (Race->GetPhase() == ERacePhase::Race) for (const FRacer& X : Race->GetRacers())
 	{
+		TArray<float>& Split = Splits.FindOrAdd(X.Id);
+		while (Split.Num() <= X.Spot.S / 100.f && !X.bFinished) Split.Add(T);
 		FFlight& F = Flights.FindOrAdd(X.Id);
 		const bool bAir = X.State().GroundedWheels == 0 && X.Fall <= 0.f && X.Down <= 0.f && !X.bFinished;
 		if (bAir && F.Air <= 0.f) { F.S = X.Spot.S; F.U = X.Spot.U; F.Speed = X.Vel.Size2D() * 0.01f; F.bHit = X.HitAge < 1.5f; }
@@ -171,6 +173,9 @@ void ARaceTest::Tick(float Dt)
 		TArray<TSharedPtr<FJsonValue>> Tr;
 		for (const FString& S : X.Troubles) Tr.Add(MakeShared<FJsonValueString>(S));
 		O->SetArrayField(TEXT("troubles"), Tr);
+		TArray<TSharedPtr<FJsonValue>> Sp;
+		for (float V : Splits.FindOrAdd(X.Id)) Sp.Add(N(V));
+		O->SetArrayField(TEXT("splits"), Sp);
 		Lines.Add(MakeShared<FJsonValueObject>(O));
 	}
 	R->SetArrayField(TEXT("racers"), Lines);
@@ -182,7 +187,7 @@ void ARaceTest::Tick(float Dt)
 	R->SetArrayField(TEXT("places"), Places);
 	R->SetArrayField(TEXT("spread"), Spread);
 	Report.Add(MakeShared<FJsonValueObject>(R));
-	Places.Reset(); Spread.Reset(); NextNote = 0.f; Near = NearAll = 0.f; LastLeader = -1; LeadChanges = 0;
+	Places.Reset(); Spread.Reset(); NextNote = 0.f; Near = NearAll = 0.f; Splits.Reset(); Flights.Reset(); LastLeader = -1; LeadChanges = 0;
 
 	const FString Dir = FPaths::ProjectSavedDir() / TEXT("RaceTests");
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();

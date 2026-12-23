@@ -42,5 +42,7 @@ private:
 	struct FFlight { float S = 0.f, U = 0.f, Speed = 0.f, Air = 0.f; bool bHit = false; };
 	TMap<int32, FFlight> Flights;
 	FString Air;
+	/** When each racer reached every 100 metres. */
+	TMap<int32, TArray<float>> Splits;
 	FILE* Pipe = nullptr;
 };

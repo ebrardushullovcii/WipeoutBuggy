@@ -38,3 +38,10 @@ if spot:
         f = lambda k: [float(r[k]) for r in v]
         side = [abs(b - a) for a, b in zip(f('u0'), f('u1'))]
         print(f"  {c:5}{len(v):8}{st.mean(f('air')):7.2f}{st.mean(f('speed')) * 3.6:6.0f}{st.mean(side):7.1f} (most {max(side):.1f}){sum(abs(u) > h for u, h in zip(f('u1'), f('half'))):8}{sum(r['fell'] == '1' for r in v):6}")
+split = collections.defaultdict(lambda: collections.defaultdict(list))
+for r in races:
+    for x in r['racers']:
+        t = x.get('splits', [])
+        for i in range(len(t) - 1): split['you' if x['name'] == 'You' else 'rivals'][i].append(t[i + 1] - t[i])
+if split['you'] and split['rivals']:
+    print('\nSeconds per 100 m (you / rivals, + is lost): ' + '  '.join(f"{i * 100}: {st.median(v):.1f}/{st.median(split['rivals'][i]):.1f} {st.median(v) - st.median(split['rivals'][i]):+.1f}" for i, v in sorted(split['you'].items()) if split['rivals'][i]))
