@@ -107,6 +107,8 @@ public:
 	static inline TMap<FName, float> DamageOf, AreaOf;
 	/** How much of Bigger area also shows on models that are drawn as big as their hits. 0: they stay the same, 1: they grow just as much. The hits always grow fully. */
 	static inline float AreaLook = 0.5f;
+	/** No ball gets a bigger radius than this, in metres. Bigger area and an old ball together made one 23 m wide. */
+	static inline float BallLargest = 5.5f;
 	/** The whale drop as it was on 23 December, to compare. */
 	static inline bool bOldWhale = false;
 	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */

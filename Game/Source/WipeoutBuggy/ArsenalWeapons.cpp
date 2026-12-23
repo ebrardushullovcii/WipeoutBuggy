@@ -195,7 +195,7 @@ bool AArsenal::FireBalls(const FShot& W, bool bSuper)
 		const FSurfer* S = Choose(List, i ? 5 : 14, [this](const FSurfer& O) { return float(Around(O.Flat(), 350.f)); });
 		FBall B;
 		B.W = W; B.bSuper = bSuper; B.bBonk = bSuper && i % 5 >= 3; B.Target = S->Id; B.From = B.At = From; B.To = S->Pos;
-		B.Radius = FMath::Max(W.Radius, 40.f) * (bSuper ? 1.f : BallSize());
+		B.Radius = FMath::Min(FMath::Max(W.Radius, 40.f) * (bSuper ? 1.f : BallSize()), BallLargest * 100.f);
 		B.Flight = FMath::Clamp(float(FVector::Dist2D(From, S->Pos)) / 3200.f, 0.26f, 0.8f);
 		B.Arch = 160.f + FVector::Dist2D(From, S->Pos) * 0.22f;
 		B.T = bSuper ? -0.13f * (i % 5) / B.Flight : -0.1f * i / B.Flight;
@@ -258,7 +258,7 @@ void AArsenal::MoveBalls(float Dt)
 			if (Radius > 250.f) Shake(B.To, 0.14f);
 		}
 		++B.Hits;
-		B.Radius = FMath::Min(B.Radius * (1.f + W.L->Grow * 0.5f), Round->Rule("BallMostRadius") * 100.f * (1.f + Load.Power.Area) * (bSuper ? 1.f : BallSize()));
+		B.Radius = FMath::Min(B.Radius * (1.f + W.L->Grow * 0.5f), Round->Rule("BallMostRadius") * 100.f * FMath::Min((1.f + Load.Power.Area) * (bSuper ? 1.f : BallSize()), BallLargest / FMath::Max(Round->Rule("BallMostRadius"), 0.1f)));
 		// On to the next thick group, but not the one it just flattened.
 		FSurfer* Next = B.Hits < W.Bounces ? Choose(Near(P, 1200.f, W), 10, [&](const FSurfer& O) { return float(Around(O.Flat(), Radius + 100.f)) - (FVector2f::Distance(O.Flat(), P) < Radius ? 100.f : 0.f); }) : nullptr;
 		B.From = B.To + Skyward(B.Radius * 0.9f);

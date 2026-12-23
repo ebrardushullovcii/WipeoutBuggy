@@ -500,8 +500,8 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	else
 	{
 		// These are drawn as big as they hit. With Bigger area a whale or a tornado would fill the whole screen, so the picture grows less than the hit.
-		static const TSet<FName> AsBigAsTheyHit = { "BeachBall", "BoomerangSurfboard", "TornadoDrift", "BlackHoleDrain", "UFO", "Pinball", "FireTornado", "Sharknado", "MeteorShower", "Kraken", "AlienAbduction" };
-		if (Weapon == "WhaleDrop" || (!W.bEvolved && AsBigAsTheyHit.Contains(Weapon))) W.Look *= FMath::Pow(FMath::Max(Bigger, 0.1f), AreaLook - 1.f);
+		static const TSet<FName> AsBigAsTheyHit = { "BeachBall", "BoomerangSurfboard", "BlackHoleDrain", "UFO", "Pinball", "FireTornado", "Sharknado", "MeteorShower", "Kraken", "AlienAbduction" };
+		if (Weapon == "WhaleDrop" || Weapon == "TornadoDrift" || (!W.bEvolved && AsBigAsTheyHit.Contains(Weapon))) W.Look *= FMath::Pow(FMath::Max(Bigger, 0.1f), AreaLook - 1.f);
 	}
 	if (W.bEvolved) W.Damage *= FLoadout::EvolvedDamage(Weapon);
 	// The effect a weapon needs for its merge has to be worth something before the merge, too.
