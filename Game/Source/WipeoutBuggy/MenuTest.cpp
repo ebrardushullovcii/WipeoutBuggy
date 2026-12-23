@@ -77,7 +77,7 @@ void AMenuTest::Fill()
 			{ TEXT("jumps_6"), 1.2f, [this] { for (int32 i = 0; i < 6; ++i) Then([this] { ++Round->News.Landings; Round->News.LastAir = .8f; }); }, Mine("DJCoconut"), false },
 			// Really sideways, for the last three seconds of ten minutes.
 			{ TEXT("sideways"), 9.f, [this, Go] { Me().SetChallenge("Pinchy", FChallenges::Need("Pinchy") - 1.f); Go(1.f, 0.f, false); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Go] { Go(1.f, 1.f, true); }, 2.2f, false); }, Mine("Pinchy"), false },
-			{ TEXT("places"), 1.f, [this, Go] { Go(0.f, 0.f, false); const TArray<FTransform> All = Round->Loot()->AllPlaces(); for (int32 i = 0; i < FMath::Min(All.Num(), 8); ++i) Then([this, At = All[i].GetLocation()] { Round->Car()->PlaceAt(At + FVector(0, 0, 60), FVector::ForwardVector); }); }, Mine("LuckyLou") },
+			{ TEXT("places"), 1.6f, [this, Go] { Go(0.f, 0.f, false); const TArray<FTransform> All = Round->Loot()->AllPlaces(); for (int32 i = 0; i < All.Num(); ++i) Then([this, At = All[i].GetLocation()] { Round->Car()->PlaceAt(At + FVector(0, 0, 60), FVector::ForwardVector); }); }, Mine("LuckyLou") },
 			// Into the sea, for real, for the tenth time.
 			{ TEXT("sea"), 3.f, [this] { Me().SetChallenge("ProfessorPuddle", 9.f); const FVector T(Round->Map().Tank.X, Round->Map().Tank.Y, 0); Round->Car()->PlaceAt(FVector(30000., T.Y, 60.), FVector::ForwardVector, 5.f); }, Mine("ProfessorPuddle"), false },
 			// Touching the wheel in wave 3 spoils it. In wave 4 nobody moves.

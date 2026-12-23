@@ -278,7 +278,7 @@ void SMenuScreens::Ride(FPainter& P)
 	const bool bCar = bCarInfo;
 	const FName Name = bCar ? Cars[ShownCar].Name : Drivers[ShownDriver].Name;
 	const bool bUse = Me().CanUse(bCar ? "Car" : "Driver", Name), bSale = bCar && !bUse && UProfile::InGame("Car", Name);
-	const FVector2f At(bCar ? W - 640 + ShakeOf("Info") : 30 + ShakeOf("Info"), 130), Size(610, bUse ? 214.f : bSale ? 306.f : bCar || !UProfile::InGame("Driver", Name) ? 268.f : 356.f);
+	const FVector2f At(bCar ? W - 640 + ShakeOf("Info") : 30 + ShakeOf("Info"), 130), Size(610, bUse ? 214.f : bSale ? 306.f : bCar || !UProfile::InGame("Driver", Name) ? 268.f : FChallenges::IsKnown(Name, Me()) ? 356.f : 292.f);
 	P.Plate(EPlate::Navy, At, Size);
 	Fitted(P, bCar ? FString(Cars[ShownCar].Title) : FGameData::Get().Table("drivers").Get(Name).Text("DisplayName"), At + FVector2f(30, 18), 550, EFont::Sign, 50, Mustard);
 	Fitted(P, bCar ? Cars[ShownCar].Feel : Drivers[ShownDriver].Who, At + FVector2f(30, 90), 550, EFont::Bold, 29, Cream);
