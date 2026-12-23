@@ -228,7 +228,7 @@ FSurfer* ATowerActor::First(const TArray<FSurfer*>& From) const
 {
 	FSurfer* Best = nullptr;
 	float Least = TNumericLimits<float>::Max();
-	for (FSurfer* S : From) if (!S->bDead) if (const float Left = Round->Map().Roads[S->Road].Length() - S->Along; Left < Least) { Least = Left; Best = S; }
+	for (FSurfer* S : From) if (!S->bDead) if (S->Left < Least) { Least = S->Left; Best = S; }
 	return Best;
 }
 

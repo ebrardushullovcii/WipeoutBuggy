@@ -313,6 +313,13 @@ void ARoundGame::SkipTo(int32 WaveNumber)
 	Phase = ERoundPhase::Ready;
 }
 
+void ARoundGame::LandSurfers(int32 Count)
+{
+	if (IsOver()) return;
+	const int32 Road = Dice.RandRange(0, Roads.Roads.Num() - 1);
+	for (int32 i = 0; i < Count; ++i) Surfers->Spawn("Surfer", Road, Dice.FRand() * 12.f, Dice.FRandRange(-500.f, 500.f), DifficultyInfo().EnemyHealth, DifficultyInfo().EnemyDamage);
+}
+
 void ARoundGame::DropSurfers(int32 Count, FName Enemy)
 {
 	if (!Buggy || IsOver()) return;

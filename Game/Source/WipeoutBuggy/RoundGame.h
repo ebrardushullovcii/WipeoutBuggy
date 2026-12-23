@@ -123,6 +123,8 @@ public:
 	/** Health and ramming follow when the car is switched in the middle of a round. */
 	void TakeCar();
 	void Splash(const FVector& At, float Size);
+	/** This many surfers land at one of the open places, like in a wave. */
+	void LandSurfers(int32 Count);
 	void DropSurfers(int32 Count, FName Enemy = "Surfer");
 	/** Sends nobody else this wave, so it ends with whoever is here. */
 	void SkipQueue() { Queue.Reset(); }

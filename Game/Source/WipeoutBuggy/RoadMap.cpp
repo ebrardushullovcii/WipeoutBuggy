@@ -28,6 +28,7 @@ float FRoad::Closest(const FVector2f& To, float Guess, float Window) const
 bool FRoadMap::Load(FName Map)
 {
 	const FGameData& D = FGameData::Get();
+	Name = Map;
 	Roads.Reset(); Sites.Reset();
 	const FDataRow& Info = D.Table("maps").Get(Map);
 	Tank = ToGame(Info.Num("TankX"), Info.Num("TankY"));
