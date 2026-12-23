@@ -1,0 +1,71 @@
+{
+ "note": "Blender axes, car space, metres. The root of Springboard goes to `at` on each car, with `scale`. Stretch Springboard_Bars along its own X by bars_scale_x. The motorcycle shows Springboard_BikeBars instead. No weapon part in any of its places ever touches it.",
+ "cars": {
+  "hero-buggy": {
+   "at": [
+    -1.475,
+    1.55,
+    0.5
+   ],
+   "turn_z": 0,
+   "scale": 1,
+   "bars": "Springboard_Bars",
+   "bars_scale_x": 0.87
+  },
+  "monster-truck": {
+   "at": [
+    -1.775,
+    2.525,
+    0.75
+   ],
+   "turn_z": 0,
+   "scale": 1,
+   "bars": "Springboard_Bars",
+   "bars_scale_x": 0.94
+  },
+  "ice-cream-truck": {
+   "at": [
+    -2.05,
+    2.2,
+    0.625
+   ],
+   "turn_z": 0,
+   "scale": 1,
+   "bars": "Springboard_Bars",
+   "bars_scale_x": 1.09
+  },
+  "tow-truck": {
+   "at": [
+    -2.15,
+    2.15,
+    0.775
+   ],
+   "turn_z": 0,
+   "scale": 1,
+   "bars": "Springboard_Bars",
+   "bars_scale_x": 0.59
+  },
+  "motorcycle": {
+   "at": [
+    -0.65,
+    1.8,
+    0.42
+   ],
+   "turn_z": 0,
+   "scale": 0.62,
+   "bars": "Springboard_BikeBars",
+   "bars_scale_x": 1
+  },
+  "shopping-cart": {
+   "at": [
+    -1.6,
+    1.95,
+    0.75
+   ],
+   "turn_z": 0,
+   "scale": 1,
+   "bars": "Springboard_Bars",
+   "bars_scale_x": 1.14
+  }
+ }
+}
