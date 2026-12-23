@@ -1,0 +1,151 @@
+{
+ "note": "Seconds since the king was beaten, metres, +Y north. Height is the water level of that moment. yaw turns the piece's front, -Y, towards the board. A ring counts when the board passes within 6 m of its middle, a lift within 9 m. Seats are in the space of kings-board.blend, first come, first served.",
+ "places": [
+  {
+   "second": 12.0,
+   "mesh": "Ride Ring",
+   "x": 174.88,
+   "y": 297.03,
+   "yaw": 260.1,
+   "side": "right"
+  },
+  {
+   "second": 14.0,
+   "mesh": "Lift Sofa",
+   "x": 242.37,
+   "y": 294.51,
+   "yaw": 226.3,
+   "side": "left",
+   "surfer": "surfer-coco"
+  },
+  {
+   "second": 16.0,
+   "mesh": "Ride Ring",
+   "x": 244.8,
+   "y": 229.76,
+   "yaw": 172.5,
+   "side": "right"
+  },
+  {
+   "second": 18.0,
+   "mesh": "Lift Jetty",
+   "x": 224.45,
+   "y": 168.64,
+   "yaw": 118.3,
+   "side": "left",
+   "surfer": "surfer-kip"
+  },
+  {
+   "second": 20.0,
+   "mesh": "Ride Ring",
+   "x": 160.79,
+   "y": 187.26,
+   "yaw": 74.3,
+   "side": "right"
+  },
+  {
+   "second": 22.0,
+   "mesh": "Lift Fridge",
+   "x": 98.43,
+   "y": 189.81,
+   "yaw": 84.7,
+   "side": "right",
+   "surfer": "surfer-luna"
+  },
+  {
+   "second": 24.0,
+   "mesh": "Ride Ring",
+   "x": 37.81,
+   "y": 191.65,
+   "yaw": 75.3,
+   "side": "left"
+  },
+  {
+   "second": 26.0,
+   "mesh": "Ride Ring",
+   "x": -22.34,
+   "y": 187.62,
+   "yaw": 141.7,
+   "side": "right"
+  },
+  {
+   "second": 28.0,
+   "mesh": "Ride Ring",
+   "x": -25.04,
+   "y": 123.26,
+   "yaw": 175.0,
+   "side": "left"
+  },
+  {
+   "second": 30.0,
+   "mesh": "Lift Roof",
+   "x": -33.86,
+   "y": 59.61,
+   "yaw": 162.0,
+   "side": "left",
+   "surfer": "surfer-june"
+  },
+  {
+   "second": 32.0,
+   "mesh": "Lift Washer",
+   "x": -67.6,
+   "y": 1.77,
+   "yaw": 183.9,
+   "side": "right",
+   "surfer": "surfer-bo"
+  },
+  {
+   "second": 34.0,
+   "mesh": "Lift Bathtub",
+   "x": -50.14,
+   "y": -62.28,
+   "yaw": 205.7,
+   "side": "right",
+   "surfer": "surfer-finn"
+  }
+ ],
+ "seats": [
+  {
+   "x": -0.85,
+   "y": -3.62,
+   "z": 0.354,
+   "yaw": 180,
+   "pitch": -7.8
+  },
+  {
+   "x": 0.85,
+   "y": -4.18,
+   "z": 0.421,
+   "yaw": 180,
+   "pitch": 9
+  },
+  {
+   "x": -0.15,
+   "y": -4.76,
+   "z": 0.586,
+   "yaw": 180,
+   "pitch": 9
+  },
+  {
+   "x": 0.8,
+   "y": 3.55,
+   "z": 0.073,
+   "yaw": 0,
+   "pitch": 5.9
+  },
+  {
+   "x": -0.8,
+   "y": 4.1,
+   "z": 0.144,
+   "yaw": 0,
+   "pitch": 9
+  },
+  {
+   "x": 0.1,
+   "y": 4.65,
+   "z": 0.124,
+   "yaw": 0,
+   "pitch": 7.4
+  }
+ ]
+}
