@@ -184,7 +184,7 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 	if (Tabs == 2 && Id.StartsWith(TEXT("Key_"))) { Act = FCString::Atoi(*Id.Mid(4)); Pad = Id.EndsWith(TEXT("_1")) ? 1 : 0; }
 	const FName Key = Row ? Row->Key : NAME_None;
 	const FString Title = Tabs == 2 ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
-	const FString What = Tabs == 2 ? (Pad ? TEXT("Press A, then the button you want on your gamepad.") : TEXT("Press Enter, then the key you want.")) : Row ? Row->What : TEXT("");
+	const FString What = Tabs == 2 ? FString(P.bPad ? TEXT("Press A, then ") : TEXT("Press Enter, then ")) + (Pad ? TEXT("the button you want on your gamepad.") : P.bPad ? TEXT("the key you want on your keyboard.") : TEXT("the key you want.")) : Row ? FString(Row->What) : FString();
 	const FString Note = Tabs == 2 ? TEXT("Hints in the game change with it. Menus always work with arrows, Enter and Esc, or the D-pad, A and B.") : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
 	P.Plate(EPlate::Navy, At, { 744, Note.IsEmpty() ? 612.f : 742.f });
 	P.Outlined(Box, Size, NavyLight, 12);
@@ -330,7 +330,7 @@ void SMenuScreens::Settings(FPainter& P)
 			}, true);
 		}
 	}
-	Button(P, "Reset", EPlate::Cream, { L.X + 28, L.Y + Size.Y - 90 }, { 330, 64 }, TEXT("Reset this page"), 26, [this]
+	Button(P, "Reset", EPlate::Cream, { L.X + 28, L.Y + Size.Y - 90 }, { 358, 64 }, TEXT("Reset this page"), 26, [this]
 	{
 		FAsk Q;
 		Q.Title = FString::Printf(TEXT("Reset “%s”?"), PageName());
@@ -355,7 +355,7 @@ void SMenuScreens::Settings(FPainter& P)
 		X += Wide + 14;
 	}
 	P.Key(KeyRight, { X, 42 });
-	Button(P, "Leave", EPlate::Cream, { W - 220, 28 }, { 190, 70 }, TEXT("Back"), 28, [this] { LeaveSettings(); }, &KeyBack, true, true);
+	Button(P, "Leave", EPlate::Cream, { W - 244, 28 }, { 214, 70 }, TEXT("Back"), 28, [this] { LeaveSettings(); }, &KeyBack, true, true);
 
 	if (bListening)
 	{

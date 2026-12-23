@@ -29,12 +29,17 @@ public:
 
 private:
 	struct FStop { FString Name; float Seconds; TFunction<void()> Do; TFunction<bool()> Check; bool bShot = true; };
+	/** One after the other, with a painted frame in between, the way fingers do it. */
 	void Press(const FKey& K);
+	void Point(FName Spot);
+	void Then(TFunction<void()> Do) { Typing.Add(MoveTemp(Do)); }
 	void Fill();
 	UProfile& Me() const;
 
 	TArray<FStop> Stops;
 	FString Name, Tag = TEXT("menu");
+	TArray<TFunction<void()>> Typing;
+	int32 Rest = 0;
 	int32 At = -1, Failed = 0;
 	double Since = 0, Began = 0;
 	bool bShotTaken = false;

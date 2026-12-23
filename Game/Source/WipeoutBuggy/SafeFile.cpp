@@ -58,7 +58,7 @@ TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
 	const bool bBroken = Files.FileExists(*Path());
 	if (bBroken) { SetAside(TEXT("broken")); UE_LOG(LogTemp, Warning, TEXT("%s is broken. Looking for the one before."), *Path()); }
 	bool bAny = bBroken;
-	for (const TCHAR* Older : { TEXT(".previous"), TEXT(".new"), TEXT(".older-1"), TEXT(".older-2"), TEXT(".older-3") })
+	for (const TCHAR* Older : { TEXT(".copy"), TEXT(".previous"), TEXT(".new"), TEXT(".older-1"), TEXT(".older-2"), TEXT(".older-3") })
 	{
 		bAny |= Files.FileExists(*Path(Older));
 		if (const TSharedPtr<FJsonObject> Copy = Read(Path(Older)))
@@ -88,6 +88,8 @@ bool FSafeFile::Save(const TSharedRef<FJsonObject>& Root)
 	if (bMainGood) Files.Copy(*Path(TEXT(".previous")), *Path());
 	if (!Files.Move(*Path(), *New)) { UE_LOG(LogTemp, Error, TEXT("Cannot replace %s"), *Path()); return false; }
 	bMainGood = true;
+	// Right after that a second copy of the same, so one broken file costs nothing at all.
+	Files.Copy(*Path(TEXT(".copy")), *Path());
 	return true;
 }
 

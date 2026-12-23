@@ -542,7 +542,7 @@ void SRoundScreens::Help(const FPainter& P) const
 		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, TEXT("L") }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
 		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
 	const FVector2f At(30, 196);
-	P.Plate(EPlate::Navy, At, { 520, 36.f + UE_ARRAY_COUNT(Rows) * 54.f });
+	P.Plate(EPlate::Navy, At, { 552, 36.f + UE_ARRAY_COUNT(Rows) * 54.f });
 	for (int32 i = 0; i < UE_ARRAY_COUNT(Rows); ++i)
 	{
 		P.Key(Rows[i].K, At + FVector2f(26, 24 + i * 54));

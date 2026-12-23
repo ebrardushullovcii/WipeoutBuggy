@@ -19,13 +19,13 @@ Buggy_Suspension_7,Buggy,Suspension,7,350,Bounces less and grips sooner after a 
 Buggy_Suspension_8,Buggy,Suspension,8,420,Jumps go 7% higher and farther
 Buggy_Suspension_9,Buggy,Suspension,9,500,Tricks and jumps fill 15% more boost
 Buggy_Suspension_10,Buggy,Suspension,10,600,Jumps go 7% higher and farther
-Buggy_Tires_1,Buggy,Tires,1,40,Faster and more grip on sand mud and water
+Buggy_Tires_1,Buggy,Tires,1,40,Faster and more grip off the roads
 Buggy_Tires_2,Buggy,Tires,2,80,Drifting fills 19% more boost
 Buggy_Tires_3,Buggy,Tires,3,120,Drifting fills 16% more boost
-Buggy_Tires_4,Buggy,Tires,4,170,Faster and more grip on sand mud and water
+Buggy_Tires_4,Buggy,Tires,4,170,Faster and more grip off the roads
 Buggy_Tires_5,Buggy,Tires,5,220,Drifting fills 14% more boost
-Buggy_Tires_6,Buggy,Tires,6,280,Faster and more grip on sand mud and water
-Buggy_Tires_7,Buggy,Tires,7,350,Faster and more grip on sand mud and water
+Buggy_Tires_6,Buggy,Tires,6,280,Faster and more grip off the roads
+Buggy_Tires_7,Buggy,Tires,7,350,Faster and more grip off the roads
 Buggy_Tires_8,Buggy,Tires,8,420,Brakes 15% harder
 Buggy_Tires_9,Buggy,Tires,9,500,Drifting fills 15% more boost
 Buggy_Tires_10,Buggy,Tires,10,600,Corners with 10% more grip
@@ -59,13 +59,13 @@ Motorcycle_Suspension_7,Motorcycle,Suspension,7,350,Bounces less and grips soone
 Motorcycle_Suspension_8,Motorcycle,Suspension,8,420,Jumps go 10% higher and farther
 Motorcycle_Suspension_9,Motorcycle,Suspension,9,500,Tricks and jumps fill 10% more boost
 Motorcycle_Suspension_10,Motorcycle,Suspension,10,600,Jumps go 9% higher and farther
-Motorcycle_Tires_1,Motorcycle,Tires,1,40,Faster and more grip on sand mud and water
+Motorcycle_Tires_1,Motorcycle,Tires,1,40,Faster and more grip off the roads
 Motorcycle_Tires_2,Motorcycle,Tires,2,80,Drifting fills 13% more boost
 Motorcycle_Tires_3,Motorcycle,Tires,3,120,Drifting fills 11% more boost
-Motorcycle_Tires_4,Motorcycle,Tires,4,170,Faster and more grip on sand mud and water
+Motorcycle_Tires_4,Motorcycle,Tires,4,170,Faster and more grip off the roads
 Motorcycle_Tires_5,Motorcycle,Tires,5,220,Drifting fills 10% more boost
-Motorcycle_Tires_6,Motorcycle,Tires,6,280,Faster and more grip on sand mud and water
-Motorcycle_Tires_7,Motorcycle,Tires,7,350,Faster and more grip on sand mud and water
+Motorcycle_Tires_6,Motorcycle,Tires,6,280,Faster and more grip off the roads
+Motorcycle_Tires_7,Motorcycle,Tires,7,350,Faster and more grip off the roads
 Motorcycle_Tires_8,Motorcycle,Tires,8,420,Brakes 18% harder
 Motorcycle_Tires_9,Motorcycle,Tires,9,500,Drifting fills 9% more boost
 Motorcycle_Tires_10,Motorcycle,Tires,10,600,Corners with 10% more grip
@@ -99,13 +99,13 @@ MonsterTruck_Suspension_7,MonsterTruck,Suspension,7,350,Bounces less and grips s
 MonsterTruck_Suspension_8,MonsterTruck,Suspension,8,420,Jumps go 5% higher and farther
 MonsterTruck_Suspension_9,MonsterTruck,Suspension,9,500,Tricks and jumps fill 10% more boost
 MonsterTruck_Suspension_10,MonsterTruck,Suspension,10,600,Jumps go 7% higher and farther
-MonsterTruck_Tires_1,MonsterTruck,Tires,1,40,Faster and more grip on sand mud and water
+MonsterTruck_Tires_1,MonsterTruck,Tires,1,40,Faster and more grip off the roads
 MonsterTruck_Tires_2,MonsterTruck,Tires,2,80,Drifting fills 18% more boost
 MonsterTruck_Tires_3,MonsterTruck,Tires,3,120,Drifting fills 15% more boost
-MonsterTruck_Tires_4,MonsterTruck,Tires,4,170,Faster and more grip on sand mud and water
+MonsterTruck_Tires_4,MonsterTruck,Tires,4,170,Faster and more grip off the roads
 MonsterTruck_Tires_5,MonsterTruck,Tires,5,220,Drifting fills 13% more boost
-MonsterTruck_Tires_6,MonsterTruck,Tires,6,280,Faster and more grip on sand mud and water
-MonsterTruck_Tires_7,MonsterTruck,Tires,7,350,Faster and more grip on sand mud and water
+MonsterTruck_Tires_6,MonsterTruck,Tires,6,280,Faster and more grip off the roads
+MonsterTruck_Tires_7,MonsterTruck,Tires,7,350,Faster and more grip off the roads
 MonsterTruck_Tires_8,MonsterTruck,Tires,8,420,Brakes 18% harder
 MonsterTruck_Tires_9,MonsterTruck,Tires,9,500,Drifting fills 12% more boost
 MonsterTruck_Tires_10,MonsterTruck,Tires,10,600,Corners with 10% more grip

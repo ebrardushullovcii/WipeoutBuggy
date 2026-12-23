@@ -31,8 +31,10 @@ void AMenuTest::Begin(const FString& InName)
 void AMenuTest::Press(const FKey& K)
 {
 	if (!Player.IsValid()) return;
-	for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, E, E == IE_Pressed ? 1.f : 0.f));
+	Then([this, K] { for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(K, E, E == IE_Pressed ? 1.f : 0.f)); });
 }
+
+void AMenuTest::Point(FName Spot) { Then([this, Spot] { Menu->Spots.Focus(Spot); }); }
 
 void AMenuTest::Fill()
 {
@@ -91,40 +93,40 @@ void AMenuTest::Fill()
 		{ TEXT("title_first"), 3.f, [] {}, Is(EMenu::Title) },
 		{ TEXT("title_honk"), .35f, Keys({ EKeys::H }), Is(EMenu::Title) },
 		{ TEXT("title_quit"), .8f, Keys({ Esc }), [this] { return Menu->bAsking; } },
-		{ TEXT("title_credits"), .8f, [this] { Press(EKeys::Escape); Menu->Spots.Focus("Credits"); Press(EKeys::Enter); }, [this] { return Menu->bCredits && !Menu->bAsking; } },
-		{ TEXT("map"), 1.4f, [this] { Press(EKeys::Escape); Menu->Spots.Focus("Play"); Press(EKeys::Enter); }, Is(EMenu::Map) },
+		{ TEXT("title_credits"), .8f, [this] { Press(EKeys::Escape); Point("Credits"); Press(EKeys::Enter); }, [this] { return Menu->bCredits && !Menu->bAsking; } },
+		{ TEXT("map"), 1.4f, [this] { Press(EKeys::Escape); Point("Play"); Press(EKeys::Enter); }, Is(EMenu::Map) },
 		{ TEXT("map_locked"), .6f, Keys({ Right }), [this] { return Menu->ShownMap == 1; } },
-		{ TEXT("map_hard"), .6f, [this] { Press(EKeys::Left); Menu->Spots.Focus("Hard2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Difficulty == "Hard" && Menu->Current() == EMenu::Map; } },
+		{ TEXT("map_hard"), .6f, [this] { Press(EKeys::Left); Point("Hard2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Difficulty == "Hard" && Menu->Current() == EMenu::Map; } },
 		{ TEXT("ride"), .8f, Keys({ Enter }), Is(EMenu::Ride) },
 		{ TEXT("ride_locked"), .6f, [this] { for (int32 i = 0; i < 6; ++i) Press(EKeys::Right); Press(EKeys::Enter); }, [this] { return Menu->Pick.Driver == "NanaNitro"; } },
-		{ TEXT("ride_car"), .6f, [this] { Menu->Spots.Focus("Car1"); }, [this] { return Menu->bCarInfo; } },
+		{ TEXT("ride_car"), .6f, [this] { Point("Car1"); }, [this] { return Menu->bCarInfo; } },
 		{ TEXT("towers"), 1.f, [this] { Menu->Next(); }, Is(EMenu::Towers) },
-		{ TEXT("towers_three"), .6f, [this] { Menu->Spots.Focus("Tower2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Towers.Num() == 3; } },
-		{ TEXT("garage_poor"), 1.f, [this] { Press(EKeys::Enter); Menu->Tab(1); }, [this] { return Menu->Current() == EMenu::Garage && Menu->Pick.Towers.Num() == 4; } },
+		{ TEXT("towers_three"), .6f, [this] { Point("Tower2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Towers.Num() == 3; } },
+		{ TEXT("garage_poor"), 1.f, [this] { Press(EKeys::Enter); Press(EKeys::E); }, [this] { return Menu->Current() == EMenu::Garage && Menu->Pick.Towers.Num() == 4; } },
 		{ TEXT("garage"), 1.2f, [this] { Me().SetPoints(640); }, [this] { return Me().CanAfford("Buggy") == 4; } },
-		{ TEXT("garage_bought"), .3f, [this] { Menu->Spots.Focus("Engine"); Press(EKeys::Enter); }, [this] { return Me().Level("Buggy", "Engine") == 1 && Me().Points() == 580; } },
+		{ TEXT("garage_bought"), .3f, [this] { Point("Engine"); Press(EKeys::Enter); }, [this] { return Me().Level("Buggy", "Engine") == 1 && Me().Points() == 580; } },
 		{ TEXT("garage_full"), 1.6f, [this] { Me().SetPoints(100000); for (int32 i = 0; i < 12; ++i) Menu->BuyPart("Tires", FVector2f(1500, 700)); Me().SetPoints(2550); }, [this] { return Me().Level("Buggy", "Tires") == 10; } },
 		{ TEXT("settings_comfort"), .8f, [this] { Menu->Open(EMenu::Title); Menu->OpenSettings(); }, Is(EMenu::Settings) },
 		{ TEXT("settings_slider"), .6f, Keys({ Left, Left, Left }), [] { return FGameSettings::Get().Num("shake") == 70; } },
 		{ TEXT("settings_driving"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 1; } },
 		{ TEXT("settings_buttons"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 2; } },
-		{ TEXT("settings_listen"), .6f, [this] { Menu->Spots.Focus("Key_4_0"); Press(EKeys::Enter); }, [this] { return Menu->bListening; } },
+		{ TEXT("settings_listen"), .6f, [this] { Point("Key_4_0"); Press(EKeys::Enter); }, [this] { return Menu->bListening; } },
 		{ TEXT("settings_taken"), .8f, Keys({ EKeys::SpaceBar }), [this] { return Menu->bAsking && !Menu->bListening; } },
 		{ TEXT("settings_swapped"), .5f, [this] { Menu->Answer(true); }, [] { const FGameSettings& S = FGameSettings::Get(); return S.KeyOf(EAct::Boost, false) == EKeys::SpaceBar && S.KeyOf(EAct::Drift, false) == EKeys::LeftShift; } },
 		{ TEXT("settings_reset"), .8f, Keys({ EKeys::R }), [this] { return Menu->bAsking; } },
 		{ TEXT("settings_picture"), .6f, [this] { Menu->Answer(true); Press(EKeys::E); }, [this] { return Menu->Tabs == 3 && FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::LeftShift; } },
 		{ TEXT("settings_sound"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 4; } },
-		{ TEXT("drive"), 2.f, [this] { Press(EKeys::Escape); Menu->Open(EMenu::Towers); Press(EKeys::Enter); }, [this] { return !Menu->IsOpen() && !GetWorld()->IsPaused() && Round->HasSetup(); } },
+		{ TEXT("drive"), 2.f, [this] { Press(EKeys::Escape); Then([this] { Menu->Open(EMenu::Towers); }); Press(EKeys::Enter); }, [this] { return !Menu->IsOpen() && !GetWorld()->IsPaused() && Round->HasSetup(); } },
 		{ TEXT("drive_fight"), 6.f, [this] { Round->StartWave(); Round->DropSurfers(50); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
 		{ TEXT("pause"), .9f, Keys({ Esc }), [this] { return Menu->Current() == EMenu::Pause && GetWorld()->IsPaused(); } },
 		{ TEXT("pause_settings"), .6f, Keys({ Down, Down, Enter }), Is(EMenu::Settings) },
-		{ TEXT("pause_leave"), .8f, [this] { Press(EKeys::Escape); Menu->Spots.Focus("LeaveRound"); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
+		{ TEXT("pause_leave"), .8f, [this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
 		{ TEXT("count"), .5f, Keys({ Esc, Esc }), [this] { return Round->CountDown() > 0.f && !Menu->IsOpen(); } },
 		{ TEXT("after_count"), 1.8f, [] {}, [this] { return Round->CountDown() <= 0.f && !GetWorld()->IsPaused(); } },
 		{ TEXT("lost_tank"), 4.f, Finish(false), Is(EMenu::Result) },
 		{ TEXT("again"), 1.f, Keys({ Enter }), [this] { return !Menu->IsOpen() && Round->Wave() == 0; } },
 		{ TEXT("lost_car"), 4.f, Finish(false, true), Is(EMenu::Result) },
-		{ TEXT("won"), 5.f, [this, Finish] { Press(EKeys::Enter); Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Me().HasWon("Coast", "Hard"); } },
+		{ TEXT("won"), 5.f, [this, Finish] { Press(EKeys::Enter); Then(Finish(true)); }, [this] { return Menu->Current() == EMenu::Result && Me().HasWon("Coast", "Hard"); } },
 		{ TEXT("won_garage"), 1.f, Keys({ EKeys::Two }), Is(EMenu::Garage) },
 		{ TEXT("map_won"), 1.f, Keys({ EKeys::E }), Is(EMenu::Map) },
 		{ TEXT("map_race"), .6f, Keys({ Right }), [this] { return Menu->ShownMap == 1; } },
@@ -141,6 +143,12 @@ void AMenuTest::Tick(float)
 		Round = Player.IsValid() ? Player->GetRound() : nullptr;
 		if (!Menu || !Menu->bPainted) { Menu = nullptr; return; }
 		Fill();
+	}
+	if (Typing.Num())
+	{
+		if (++Rest % 3 == 0) { const TFunction<void()> Do = Typing[0]; Typing.RemoveAt(0); Do(); }
+		Since = Now;
+		return;
 	}
 	if (At >= 0)
 	{

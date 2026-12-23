@@ -79,7 +79,7 @@ void SMenuScreens::Shell(FPainter& P)
 		X += Wide + 14;
 	}
 	X += P.Key(KeyRight, { X, 42 }) + 26;
-	if (Page == EMenu::Map) Button(P, "Home", EPlate::Cream, { X, 30 }, { 268, 66 }, TEXT("Main menu"), 26, [this] { BackOne(); }, &KeyBack, true, true);
+	if (Page == EMenu::Map) Button(P, "Home", EPlate::Cream, { X, 30 }, { 296, 66 }, TEXT("Main menu"), 26, [this] { BackOne(); }, &KeyBack, true, true);
 
 	const FString N = Number(FMath::RoundToInt(ShownPoints));
 	const float NW = Measure(N, Font(EFont::Black, 52)).X, Wide = 16 + 62 + 12 + NW + 12 + 92 + 26;

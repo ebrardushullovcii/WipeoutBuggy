@@ -85,6 +85,8 @@ namespace Sign
 		bool bNoDuck = false;
 		/** For picking with keys: where it is for that purpose, when the screen position is no use. */
 		TOptional<FVector2f> Virtual;
+		/** Where the duck sits on it, from left to right. */
+		float Perch = .5f;
 		FVector2f Middle() const { return Virtual.IsSet() ? Virtual.GetValue() : At + Size * .5f; }
 	};
 

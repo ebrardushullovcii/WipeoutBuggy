@@ -73,7 +73,7 @@ private:
 	};
 
 	// ---- pieces
-	void Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck = false);
+	void Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck = false, float Perch = .5f);
 	bool On(FName Id) const { return !bUnder && Spots.Is(Id); }
 	/** A sign you can press. Grows a little when it's selected. */
 	void Button(Sign::FPainter& P, FName Id, Sign::EPlate Kind, FVector2f At, FVector2f Size, const FString& Text, float Px, TFunction<void()> Act, const Sign::FKeyName* Key = nullptr, bool bNoDuck = false, bool bKeyFirst = false);

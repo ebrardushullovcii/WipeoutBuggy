@@ -330,7 +330,7 @@ namespace Sign
 	{
 		const FSpot* S = Get();
 		if (!S || S->bNoDuck) return;
-		const FVector2f Want(S->At.X + S->Size.X * .5f - 37.f, S->At.Y - 63.f);
+		const FVector2f Want(S->At.X + S->Size.X * S->Perch - 37.f, S->At.Y - 63.f);
 		if (FVector2f::Distance(Want, Duck) > 2500.f) Duck = Want;
 		Duck += (Want - Duck) * (1.f - FMath::Exp(-22.f * Dt));
 		const float Bob = FMath::Sin(Time * 5.7);

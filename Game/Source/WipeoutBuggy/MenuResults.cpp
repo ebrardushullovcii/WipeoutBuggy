@@ -118,8 +118,8 @@ void SMenuScreens::Pause(FPainter& P)
 void SMenuScreens::Result(FPainter& P)
 {
 	if (Last.bWon) ResultWon(P); else ResultLost(P);
-	const FVector2f At(Last.bWon ? W - 298 : 30, 28);
-	Button(P, "Home", EPlate::Cream, At, { 268, 66 }, TEXT("Main menu"), 26, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, &KeyHome, true, true);
+	const FVector2f At(Last.bWon ? W - 326 : 30, 28);
+	Button(P, "Home", EPlate::Cream, At, { 296, 66 }, TEXT("Main menu"), 26, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, &KeyHome, true, true);
 }
 
 void SMenuScreens::ResultWon(FPainter& P)

@@ -192,9 +192,9 @@ void SMenuScreens::Click()
 
 // ---------------------------------------------------------------- pieces
 
-void SMenuScreens::Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck)
+void SMenuScreens::Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck, float Perch)
 {
-	if (!bUnder) Spots.Add({ Id, At, Size, MoveTemp(Act), bNoDuck });
+	if (!bUnder) Spots.Add({ Id, At, Size, MoveTemp(Act), bNoDuck, {}, Perch });
 }
 
 void SMenuScreens::Button(FPainter& P, FName Id, EPlate Kind, FVector2f At, FVector2f Size, const FString& Text, float Px, TFunction<void()> Act, const FKeyName* Key, bool bNoDuck, bool bKeyFirst)
@@ -203,7 +203,9 @@ void SMenuScreens::Button(FPainter& P, FName Id, EPlate Kind, FVector2f At, FVec
 	const FPainter B = P.Group(At + FVector2f(ShakeOf(Id), 0), Size, bOn ? 1.04f : 1.f);
 	if (bOn) B.FocusRing({ 0, 0 }, Size);
 	B.Plate(Kind, { 0, 0 }, Size);
-	const float TW = Measure(Text, Font(EFont::Sign, Px)).X, KW = Key ? FPainter::KeyWidth(*Key, P.bPad) + 16.f : 0.f, X = (Size.X - TW - KW) * .5f;
+	const float KW = Key ? FPainter::KeyWidth(*Key, P.bPad) + 16.f : 0.f;
+	Px = FMath::Min(Px, Px * (Size.X - 44.f - KW) / FMath::Max(Measure(Text, Font(EFont::Sign, Px)).X, 1.f));
+	const float TW = Measure(Text, Font(EFont::Sign, Px)).X, X = (Size.X - TW - KW) * .5f;
 	const FLinearColor Ink2 = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
 	B.Text(Text, { X + (bKeyFirst ? KW : 0.f), Size.Y * .5f - Px * .70f }, EFont::Sign, Px, Ink2);
 	if (Key) B.Key(*Key, { bKeyFirst ? X : X + TW + 16.f, Size.Y * .5f - 21.f });
@@ -213,7 +215,7 @@ void SMenuScreens::Button(FPainter& P, FName Id, EPlate Kind, FVector2f At, FVec
 
 float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, const FString& Text, TFunction<void()> Act, bool bBig, EPlate Kind, const FString& Under, const FKeyName* Key, float RopeLength)
 {
-	const float High = bBig ? 112.f : 82.f, Px = bBig ? 54.f : 34.f;
+	const float High = bBig ? (Under.IsEmpty() ? 112.f : 130.f) : 82.f, Px = bBig ? 54.f : 34.f;
 	const int32 Row = FMath::RoundToInt(Y / 40.f);
 	const FVector2f Size(Width, High);
 	const bool bOn = On(Id);
@@ -223,11 +225,11 @@ float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, 
 	B.Plate(bBig ? EPlate::Mustard : Kind, { 0, 0 }, Size);
 	const FLinearColor C = bBig ? Ink : Cream;
 	const float Fits = FMath::Min(Px, Px * (Width - 56.f) / FMath::Max(Measure(Text, Font(EFont::Sign, Px)).X, 1.f));
-	B.Text(Text, { 28, Under.IsEmpty() ? High * .5f - Fits * .70f : 12.f }, EFont::Sign, Fits, C);
-	if (!Under.IsEmpty()) B.Text(Under, { 28, 70 }, EFont::ExtraBold, 26, C);
+	B.Text(Text, { 28, Under.IsEmpty() ? High * .5f - Fits * .70f : 8.f }, EFont::Sign, Fits, C);
+	if (!Under.IsEmpty()) B.Text(Under, { 28, 84 }, EFont::ExtraBold, 26, C);
 	if (Key) B.Key(*Key, { Width - 28.f - FPainter::KeyWidth(*Key, P.bPad), High * .5f - 21.f });
 	P.Layer = B.Layer;
-	Add(Id, { X, Y }, Size, MoveTemp(Act));
+	Add(Id, { X, Y }, Size, MoveTemp(Act), false, bBig ? .5f : .64f); // beside the words of the sign above
 	return Y + High + 20.f;
 }
 
