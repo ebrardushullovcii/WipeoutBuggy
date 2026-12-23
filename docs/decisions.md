@@ -10,6 +10,24 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### What comes first · 23 December 2026, 18:15
+
+1. **First finish what exists:** a finished race track, Salt Rush, before everything else. Then all three maps, both race tracks, all 27 weapons, all weapon merges and all tower merges, **working in the game** and not only as models.
+2. **Then grow to these numbers:**
+
+   | | Now | Goal |
+   |---|---:|---:|
+   | Enemies | 10 | 20 |
+   | Effects | 15 | 20 |
+   | Cars | 5 | 10 |
+   | Towers | 10, with Max Volume | More. No number from the owner, agents aim for 15 |
+   | Drivers | 10 | 10 |
+   | Bosses | 5 | 5 |
+
+3. **Only after that, more maps:** 7 to 10 in total, with a race between each of them, so 6 to 9 races.
+
+**Mini evolutions** can go in as soon as agents like them. The owner gives feedback once they're in the game. The same goes for small upgrades: build them, don't wait.
+
 ### The basics · 22 and 23 December 2026
 
 - **New: the name stays Wipeout Buggy.** This is settled, so don't bring it up again.

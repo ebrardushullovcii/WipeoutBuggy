@@ -6,10 +6,10 @@ import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kit.py'), encoding='utf8').read())
 exec(open(os.path.join(HERE, 'bandleader.py'), encoding='utf8').read())
 
-LODS = {'Bandleader_Mesh': (.36, .13), 'CongaDrum_Mesh': (.40, .16), 'CongaDrum_RoofArms': (.50, .25), 'CongaDrum_BumperArms': (.50, .25), 'CongaPlume_Mesh': (.40, .16)}
+LODS = {'Bandleader_Mesh': (.36, .13), 'CongaDrum_Mesh': (.40, .16), 'CongaDrum_RoofArms': (.50, .25), 'CongaDrum_BumperArms': (.50, .25), 'CongaPlume_Mesh': (.40, .16), 'CongaStage_Mesh': (.40, .16)}
 KEEP = ('head',)                            # the face keeps more of its points
 begin()
-collection('Pieces'); bandleader(); plume().location = (3, 0, 0)
+collection('Pieces'); bandleader(); plume().location = (3, 0, 0); stage().location = (8, 0, 0)
 s = bpy.context.scene
 s.frame_start, s.frame_end = 1, 48
 s.frame_set(1)
