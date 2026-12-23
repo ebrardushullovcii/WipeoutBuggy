@@ -1,0 +1,4580 @@
+{
+ "units": "metres, Z up, front -Y, origin on the ground in the middle",
+ "base": [
+  "MV_Stage",
+  "MV_Chart",
+  "MV_Sheet_Nobody",
+  "MV_Sheet_Riptide",
+  "MV_Sheet_BrainFreeze",
+  "MV_Sheet_Gusto",
+  "MV_Sheet_Livewire",
+  "MV_Sheet_BigPhony",
+  "MV_Sheet_Gurgle",
+  "MV_Sheet_Kicker",
+  "MV_Sheet_Glare",
+  "MV_Sheet_Whistler",
+  "MV_Legs",
+  "MV_Torso",
+  "MV_Trousers",
+  "MV_Knobs",
+  "MV_Chest",
+  "MV_Tie",
+  "MV_Head",
+  "MV_Cone",
+  "MV_Eye_L",
+  "MV_Lid_L",
+  "MV_Brow_L",
+  "MV_Eye_R",
+  "MV_Lid_R",
+  "MV_Brow_R",
+  "MV_Hair",
+  "MV_Headset",
+  "MV_Jacket",
+  "MV_UpArm_R",
+  "MV_Forearm_R",
+  "MV_Hand_R_Point",
+  "MV_Hand_R_Thumb",
+  "MV_Hand_R_Fist",
+  "MV_Tape",
+  "MV_UpArm_L",
+  "MV_Forearm_L",
+  "MV_Hand_L_Open",
+  "MV_Hand_L_Point"
+ ],
+ "rule": "A part shows if both paths show it. Start with base, apply Big Talk 1 upwards, then Audiobook 1 upwards. A part that one path has hidden stays hidden. Or read the finished list in visible. Parts with starts_hidden (hands in other shapes, the cassette in his hand) show only while a move gives them a scale above 0.01. Of the sheets show one at a time.",
+ "big_talk": {
+  "1": {
+   "show": [
+    "B1_Bellows",
+    "B1_Hose",
+    "B1_Pedal",
+    "B1_Pump"
+   ],
+   "hide": []
+  },
+  "2": {
+   "show": [
+    "B2_Bundle",
+    "B2_Link",
+    "B2_Reel"
+   ],
+   "hide": []
+  },
+  "3": {
+   "show": [
+    "B3_Bulbs",
+    "B3_Forearm_L",
+    "B3_Forearm_R",
+    "B3_Hand_L_Open",
+    "B3_Hand_L_Point",
+    "B3_Hand_R_Fist",
+    "B3_Hand_R_Point",
+    "B3_Hand_R_Thumb",
+    "B3_Jacket",
+    "B3_Pads",
+    "B3_Plug",
+    "B3_Sign",
+    "B3_Tape",
+    "B3_Trousers",
+    "B3_UpArm_L",
+    "B3_UpArm_R"
+   ],
+   "hide": [
+    "MV_Forearm_L",
+    "MV_Forearm_R",
+    "MV_Hand_L_Open",
+    "MV_Hand_L_Point",
+    "MV_Hand_R_Fist",
+    "MV_Hand_R_Point",
+    "MV_Hand_R_Thumb",
+    "MV_Jacket",
+    "MV_Tape",
+    "MV_Trousers",
+    "MV_UpArm_L",
+    "MV_UpArm_R"
+   ]
+  },
+  "4": {
+   "show": [
+    "B4_Hug_1",
+    "B4_Hug_2",
+    "B4_Hug_3",
+    "B4_Hug_4"
+   ],
+   "hide": []
+  },
+  "5": {
+   "show": [
+    "B5_Books",
+    "B5_Lines"
+   ],
+   "hide": [
+    "B1_Hose",
+    "B2_Link",
+    "B3_Plug"
+   ]
+  },
+  "6": {
+   "show": [
+    "B6_Brow_L",
+    "B6_Brow_R",
+    "B6_Chest",
+    "B6_Cone",
+    "B6_Dial",
+    "B6_Eye_L",
+    "B6_Eye_R",
+    "B6_Forearm_L",
+    "B6_Forearm_R",
+    "B6_Hair",
+    "B6_Hand_L_Open",
+    "B6_Hand_L_Point",
+    "B6_Hand_R_Fist",
+    "B6_Hand_R_Point",
+    "B6_Hand_R_Thumb",
+    "B6_Head",
+    "B6_Jacket",
+    "B6_Lid_L",
+    "B6_Lid_R",
+    "B6_Needle",
+    "B6_Tape",
+    "B6_Trousers",
+    "B6_UpArm_L",
+    "B6_UpArm_R"
+   ],
+   "hide": [
+    "B2_Bundle",
+    "B3_Bulbs",
+    "B3_Forearm_L",
+    "B3_Forearm_R",
+    "B3_Hand_L_Open",
+    "B3_Hand_L_Point",
+    "B3_Hand_R_Fist",
+    "B3_Hand_R_Point",
+    "B3_Hand_R_Thumb",
+    "B3_Jacket",
+    "B3_Pads",
+    "B3_Sign",
+    "B3_Tape",
+    "B3_Trousers",
+    "B3_UpArm_L",
+    "B3_UpArm_R",
+    "MV_Brow_L",
+    "MV_Brow_R",
+    "MV_Chest",
+    "MV_Cone",
+    "MV_Eye_L",
+    "MV_Eye_R",
+    "MV_Hair",
+    "MV_Head",
+    "MV_Headset",
+    "MV_Lid_L",
+    "MV_Lid_R",
+    "MV_Tie"
+   ]
+  }
+ },
+ "audiobook": {
+  "1": {
+   "show": [
+    "A1_Deck",
+    "A1_Reel_L",
+    "A1_Reel_R"
+   ],
+   "hide": [
+    "MV_Knobs"
+   ]
+  },
+  "2": {
+   "show": [
+    "A2_Forearm_L",
+    "A2_Hand_L_Fist",
+    "A2_Hand_L_Point",
+    "A2_Pencil",
+    "A2_UpArm_L"
+   ],
+   "hide": [
+    "MV_Forearm_L",
+    "MV_Hand_L_Open",
+    "MV_Hand_L_Point",
+    "MV_UpArm_L"
+   ]
+  },
+  "3": {
+   "show": [
+    "A3_Flap_L",
+    "A3_Flap_R",
+    "A3_Forearm_L",
+    "A3_Forearm_R",
+    "A3_Hand_L_Fist",
+    "A3_Hand_L_Point",
+    "A3_Hand_R_Fist",
+    "A3_Hand_R_Point",
+    "A3_Hand_R_Thumb",
+    "A3_Jacket",
+    "A3_Tape",
+    "A3_UpArm_L",
+    "A3_UpArm_R"
+   ],
+   "hide": [
+    "A2_Forearm_L",
+    "A2_Hand_L_Fist",
+    "A2_Hand_L_Point",
+    "A2_UpArm_L",
+    "MV_Forearm_R",
+    "MV_Hand_R_Fist",
+    "MV_Hand_R_Point",
+    "MV_Hand_R_Thumb",
+    "MV_Jacket",
+    "MV_Tape",
+    "MV_UpArm_R"
+   ]
+  },
+  "4": {
+   "show": [
+    "A4_Aerial",
+    "A4_Dice"
+   ],
+   "hide": []
+  },
+  "5": {
+   "show": [
+    "A5_Boom",
+    "A5_Stand"
+   ],
+   "hide": []
+  },
+  "6": {
+   "show": [
+    "A6_Dish_L",
+    "A6_Dish_R",
+    "A6_Mast",
+    "A6_Sign",
+    "A6_SignLit"
+   ],
+   "hide": [
+    "A4_Aerial"
+   ]
+  }
+ },
+ "sheets": [
+  "MV_Sheet_Nobody",
+  "MV_Sheet_Riptide",
+  "MV_Sheet_BrainFreeze",
+  "MV_Sheet_Gusto",
+  "MV_Sheet_Livewire",
+  "MV_Sheet_BigPhony",
+  "MV_Sheet_Gurgle",
+  "MV_Sheet_Kicker",
+  "MV_Sheet_Glare",
+  "MV_Sheet_Whistler"
+ ],
+ "raised": {
+  "parts": [
+   "MV_Legs",
+   "B3_Sign"
+  ],
+  "from_big_talk": 5,
+  "metres": 4.0
+ },
+ "visible": {
+  "0,0": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Knobs",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "MV_Jacket",
+   "MV_UpArm_R",
+   "MV_Forearm_R",
+   "MV_Hand_R_Point",
+   "MV_Hand_R_Thumb",
+   "MV_Hand_R_Fist",
+   "MV_Tape",
+   "MV_UpArm_L",
+   "MV_Forearm_L",
+   "MV_Hand_L_Open",
+   "MV_Hand_L_Point"
+  ],
+  "0,1": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "MV_Jacket",
+   "MV_UpArm_R",
+   "MV_Forearm_R",
+   "MV_Hand_R_Point",
+   "MV_Hand_R_Thumb",
+   "MV_Hand_R_Fist",
+   "MV_Tape",
+   "MV_UpArm_L",
+   "MV_Forearm_L",
+   "MV_Hand_L_Open",
+   "MV_Hand_L_Point",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R"
+  ],
+  "0,2": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "MV_Jacket",
+   "MV_UpArm_R",
+   "MV_Forearm_R",
+   "MV_Hand_R_Point",
+   "MV_Hand_R_Thumb",
+   "MV_Hand_R_Fist",
+   "MV_Tape",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A2_UpArm_L",
+   "A2_Forearm_L",
+   "A2_Hand_L_Fist",
+   "A2_Hand_L_Point"
+  ],
+  "0,3": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point"
+  ],
+  "0,4": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point",
+   "A4_Dice",
+   "A4_Aerial"
+  ],
+  "0,5": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point",
+   "A4_Dice",
+   "A4_Aerial",
+   "A5_Stand",
+   "A5_Boom"
+  ],
+  "0,6": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point",
+   "A4_Dice",
+   "A5_Stand",
+   "A5_Boom",
+   "A6_Mast",
+   "A6_Sign",
+   "A6_SignLit",
+   "A6_Dish_L",
+   "A6_Dish_R"
+  ],
+  "1,0": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Knobs",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "MV_Jacket",
+   "MV_UpArm_R",
+   "MV_Forearm_R",
+   "MV_Hand_R_Point",
+   "MV_Hand_R_Thumb",
+   "MV_Hand_R_Fist",
+   "MV_Tape",
+   "MV_UpArm_L",
+   "MV_Forearm_L",
+   "MV_Hand_L_Open",
+   "MV_Hand_L_Point",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose"
+  ],
+  "1,1": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "MV_Jacket",
+   "MV_UpArm_R",
+   "MV_Forearm_R",
+   "MV_Hand_R_Point",
+   "MV_Hand_R_Thumb",
+   "MV_Hand_R_Fist",
+   "MV_Tape",
+   "MV_UpArm_L",
+   "MV_Forearm_L",
+   "MV_Hand_L_Open",
+   "MV_Hand_L_Point",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R"
+  ],
+  "1,2": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "MV_Jacket",
+   "MV_UpArm_R",
+   "MV_Forearm_R",
+   "MV_Hand_R_Point",
+   "MV_Hand_R_Thumb",
+   "MV_Hand_R_Fist",
+   "MV_Tape",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A2_UpArm_L",
+   "A2_Forearm_L",
+   "A2_Hand_L_Fist",
+   "A2_Hand_L_Point"
+  ],
+  "1,3": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point"
+  ],
+  "1,4": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point",
+   "A4_Dice",
+   "A4_Aerial"
+  ],
+  "1,5": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point",
+   "A4_Dice",
+   "A4_Aerial",
+   "A5_Stand",
+   "A5_Boom"
+  ],
+  "1,6": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point",
+   "A4_Dice",
+   "A5_Stand",
+   "A5_Boom",
+   "A6_Mast",
+   "A6_Sign",
+   "A6_SignLit",
+   "A6_Dish_L",
+   "A6_Dish_R"
+  ],
+  "2,0": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Knobs",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "MV_Jacket",
+   "MV_UpArm_R",
+   "MV_Forearm_R",
+   "MV_Hand_R_Point",
+   "MV_Hand_R_Thumb",
+   "MV_Hand_R_Fist",
+   "MV_Tape",
+   "MV_UpArm_L",
+   "MV_Forearm_L",
+   "MV_Hand_L_Open",
+   "MV_Hand_L_Point",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link"
+  ],
+  "2,1": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "MV_Jacket",
+   "MV_UpArm_R",
+   "MV_Forearm_R",
+   "MV_Hand_R_Point",
+   "MV_Hand_R_Thumb",
+   "MV_Hand_R_Fist",
+   "MV_Tape",
+   "MV_UpArm_L",
+   "MV_Forearm_L",
+   "MV_Hand_L_Open",
+   "MV_Hand_L_Point",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R"
+  ],
+  "2,2": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "MV_Jacket",
+   "MV_UpArm_R",
+   "MV_Forearm_R",
+   "MV_Hand_R_Point",
+   "MV_Hand_R_Thumb",
+   "MV_Hand_R_Fist",
+   "MV_Tape",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A2_UpArm_L",
+   "A2_Forearm_L",
+   "A2_Hand_L_Fist",
+   "A2_Hand_L_Point"
+  ],
+  "2,3": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point"
+  ],
+  "2,4": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point",
+   "A4_Dice",
+   "A4_Aerial"
+  ],
+  "2,5": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point",
+   "A4_Dice",
+   "A4_Aerial",
+   "A5_Stand",
+   "A5_Boom"
+  ],
+  "2,6": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Trousers",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil",
+   "A3_Jacket",
+   "A3_Flap_L",
+   "A3_Flap_R",
+   "A3_Tape",
+   "A3_UpArm_R",
+   "A3_Forearm_R",
+   "A3_UpArm_L",
+   "A3_Forearm_L",
+   "A3_Hand_R_Fist",
+   "A3_Hand_R_Point",
+   "A3_Hand_R_Thumb",
+   "A3_Hand_L_Fist",
+   "A3_Hand_L_Point",
+   "A4_Dice",
+   "A5_Stand",
+   "A5_Boom",
+   "A6_Mast",
+   "A6_Sign",
+   "A6_SignLit",
+   "A6_Dish_L",
+   "A6_Dish_R"
+  ],
+  "3,0": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Knobs",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "B3_Trousers",
+   "B3_Jacket",
+   "B3_Pads",
+   "B3_Sign",
+   "B3_Bulbs",
+   "B3_Plug",
+   "B3_Tape",
+   "B3_UpArm_R",
+   "B3_Forearm_R",
+   "B3_UpArm_L",
+   "B3_Forearm_L",
+   "B3_Hand_R_Point",
+   "B3_Hand_R_Thumb",
+   "B3_Hand_R_Fist",
+   "B3_Hand_L_Open",
+   "B3_Hand_L_Point"
+  ],
+  "3,1": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "B3_Trousers",
+   "B3_Jacket",
+   "B3_Pads",
+   "B3_Sign",
+   "B3_Bulbs",
+   "B3_Plug",
+   "B3_Tape",
+   "B3_UpArm_R",
+   "B3_Forearm_R",
+   "B3_UpArm_L",
+   "B3_Forearm_L",
+   "B3_Hand_R_Point",
+   "B3_Hand_R_Thumb",
+   "B3_Hand_R_Fist",
+   "B3_Hand_L_Open",
+   "B3_Hand_L_Point",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R"
+  ],
+  "3,2": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "B3_Trousers",
+   "B3_Jacket",
+   "B3_Pads",
+   "B3_Sign",
+   "B3_Bulbs",
+   "B3_Plug",
+   "B3_Tape",
+   "B3_UpArm_R",
+   "B3_Forearm_R",
+   "B3_UpArm_L",
+   "B3_Forearm_L",
+   "B3_Hand_R_Point",
+   "B3_Hand_R_Thumb",
+   "B3_Hand_R_Fist",
+   "B3_Hand_L_Open",
+   "B3_Hand_L_Point",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil"
+  ],
+  "4,0": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Knobs",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "B3_Trousers",
+   "B3_Jacket",
+   "B3_Pads",
+   "B3_Sign",
+   "B3_Bulbs",
+   "B3_Plug",
+   "B3_Tape",
+   "B3_UpArm_R",
+   "B3_Forearm_R",
+   "B3_UpArm_L",
+   "B3_Forearm_L",
+   "B3_Hand_R_Point",
+   "B3_Hand_R_Thumb",
+   "B3_Hand_R_Fist",
+   "B3_Hand_L_Open",
+   "B3_Hand_L_Point",
+   "B4_Hug_1",
+   "B4_Hug_2",
+   "B4_Hug_3",
+   "B4_Hug_4"
+  ],
+  "4,1": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "B3_Trousers",
+   "B3_Jacket",
+   "B3_Pads",
+   "B3_Sign",
+   "B3_Bulbs",
+   "B3_Plug",
+   "B3_Tape",
+   "B3_UpArm_R",
+   "B3_Forearm_R",
+   "B3_UpArm_L",
+   "B3_Forearm_L",
+   "B3_Hand_R_Point",
+   "B3_Hand_R_Thumb",
+   "B3_Hand_R_Fist",
+   "B3_Hand_L_Open",
+   "B3_Hand_L_Point",
+   "B4_Hug_1",
+   "B4_Hug_2",
+   "B4_Hug_3",
+   "B4_Hug_4",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R"
+  ],
+  "4,2": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B1_Hose",
+   "B2_Reel",
+   "B2_Bundle",
+   "B2_Link",
+   "B3_Trousers",
+   "B3_Jacket",
+   "B3_Pads",
+   "B3_Sign",
+   "B3_Bulbs",
+   "B3_Plug",
+   "B3_Tape",
+   "B3_UpArm_R",
+   "B3_Forearm_R",
+   "B3_UpArm_L",
+   "B3_Forearm_L",
+   "B3_Hand_R_Point",
+   "B3_Hand_R_Thumb",
+   "B3_Hand_R_Fist",
+   "B3_Hand_L_Open",
+   "B3_Hand_L_Point",
+   "B4_Hug_1",
+   "B4_Hug_2",
+   "B4_Hug_3",
+   "B4_Hug_4",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil"
+  ],
+  "5,0": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Knobs",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B2_Reel",
+   "B2_Bundle",
+   "B3_Trousers",
+   "B3_Jacket",
+   "B3_Pads",
+   "B3_Sign",
+   "B3_Bulbs",
+   "B3_Tape",
+   "B3_UpArm_R",
+   "B3_Forearm_R",
+   "B3_UpArm_L",
+   "B3_Forearm_L",
+   "B3_Hand_R_Point",
+   "B3_Hand_R_Thumb",
+   "B3_Hand_R_Fist",
+   "B3_Hand_L_Open",
+   "B3_Hand_L_Point",
+   "B4_Hug_1",
+   "B4_Hug_2",
+   "B4_Hug_3",
+   "B4_Hug_4",
+   "B5_Books",
+   "B5_Lines"
+  ],
+  "5,1": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B2_Reel",
+   "B2_Bundle",
+   "B3_Trousers",
+   "B3_Jacket",
+   "B3_Pads",
+   "B3_Sign",
+   "B3_Bulbs",
+   "B3_Tape",
+   "B3_UpArm_R",
+   "B3_Forearm_R",
+   "B3_UpArm_L",
+   "B3_Forearm_L",
+   "B3_Hand_R_Point",
+   "B3_Hand_R_Thumb",
+   "B3_Hand_R_Fist",
+   "B3_Hand_L_Open",
+   "B3_Hand_L_Point",
+   "B4_Hug_1",
+   "B4_Hug_2",
+   "B4_Hug_3",
+   "B4_Hug_4",
+   "B5_Books",
+   "B5_Lines",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R"
+  ],
+  "5,2": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Chest",
+   "MV_Tie",
+   "MV_Head",
+   "MV_Cone",
+   "MV_Eye_L",
+   "MV_Lid_L",
+   "MV_Brow_L",
+   "MV_Eye_R",
+   "MV_Lid_R",
+   "MV_Brow_R",
+   "MV_Hair",
+   "MV_Headset",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B2_Reel",
+   "B2_Bundle",
+   "B3_Trousers",
+   "B3_Jacket",
+   "B3_Pads",
+   "B3_Sign",
+   "B3_Bulbs",
+   "B3_Tape",
+   "B3_UpArm_R",
+   "B3_Forearm_R",
+   "B3_UpArm_L",
+   "B3_Forearm_L",
+   "B3_Hand_R_Point",
+   "B3_Hand_R_Thumb",
+   "B3_Hand_R_Fist",
+   "B3_Hand_L_Open",
+   "B3_Hand_L_Point",
+   "B4_Hug_1",
+   "B4_Hug_2",
+   "B4_Hug_3",
+   "B4_Hug_4",
+   "B5_Books",
+   "B5_Lines",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil"
+  ],
+  "6,0": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "MV_Knobs",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B2_Reel",
+   "B4_Hug_1",
+   "B4_Hug_2",
+   "B4_Hug_3",
+   "B4_Hug_4",
+   "B5_Books",
+   "B5_Lines",
+   "B6_Trousers",
+   "B6_Jacket",
+   "B6_Chest",
+   "B6_Cone",
+   "B6_Head",
+   "B6_Eye_L",
+   "B6_Lid_L",
+   "B6_Brow_L",
+   "B6_Eye_R",
+   "B6_Lid_R",
+   "B6_Brow_R",
+   "B6_Hair",
+   "B6_Dial",
+   "B6_Needle",
+   "B6_Tape",
+   "B6_UpArm_R",
+   "B6_Forearm_R",
+   "B6_UpArm_L",
+   "B6_Forearm_L",
+   "B6_Hand_R_Point",
+   "B6_Hand_R_Thumb",
+   "B6_Hand_R_Fist",
+   "B6_Hand_L_Open",
+   "B6_Hand_L_Point"
+  ],
+  "6,1": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B2_Reel",
+   "B4_Hug_1",
+   "B4_Hug_2",
+   "B4_Hug_3",
+   "B4_Hug_4",
+   "B5_Books",
+   "B5_Lines",
+   "B6_Trousers",
+   "B6_Jacket",
+   "B6_Chest",
+   "B6_Cone",
+   "B6_Head",
+   "B6_Eye_L",
+   "B6_Lid_L",
+   "B6_Brow_L",
+   "B6_Eye_R",
+   "B6_Lid_R",
+   "B6_Brow_R",
+   "B6_Hair",
+   "B6_Dial",
+   "B6_Needle",
+   "B6_Tape",
+   "B6_UpArm_R",
+   "B6_Forearm_R",
+   "B6_UpArm_L",
+   "B6_Forearm_L",
+   "B6_Hand_R_Point",
+   "B6_Hand_R_Thumb",
+   "B6_Hand_R_Fist",
+   "B6_Hand_L_Open",
+   "B6_Hand_L_Point",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R"
+  ],
+  "6,2": [
+   "MV_Stage",
+   "MV_Chart",
+   "MV_Sheet_Nobody",
+   "MV_Sheet_Riptide",
+   "MV_Sheet_BrainFreeze",
+   "MV_Sheet_Gusto",
+   "MV_Sheet_Livewire",
+   "MV_Sheet_BigPhony",
+   "MV_Sheet_Gurgle",
+   "MV_Sheet_Kicker",
+   "MV_Sheet_Glare",
+   "MV_Sheet_Whistler",
+   "MV_Legs",
+   "MV_Torso",
+   "B1_Pump",
+   "B1_Bellows",
+   "B1_Pedal",
+   "B2_Reel",
+   "B4_Hug_1",
+   "B4_Hug_2",
+   "B4_Hug_3",
+   "B4_Hug_4",
+   "B5_Books",
+   "B5_Lines",
+   "B6_Trousers",
+   "B6_Jacket",
+   "B6_Chest",
+   "B6_Cone",
+   "B6_Head",
+   "B6_Eye_L",
+   "B6_Lid_L",
+   "B6_Brow_L",
+   "B6_Eye_R",
+   "B6_Lid_R",
+   "B6_Brow_R",
+   "B6_Hair",
+   "B6_Dial",
+   "B6_Needle",
+   "B6_Tape",
+   "B6_UpArm_R",
+   "B6_Forearm_R",
+   "B6_UpArm_L",
+   "B6_Forearm_L",
+   "B6_Hand_R_Point",
+   "B6_Hand_R_Thumb",
+   "B6_Hand_R_Fist",
+   "B6_Hand_L_Open",
+   "B6_Hand_L_Point",
+   "A1_Deck",
+   "A1_Reel_L",
+   "A1_Reel_R",
+   "A2_Pencil"
+  ]
+ },
+ "triangles": {
+  "0,0": [
+   47968,
+   19178,
+   6777
+  ],
+  "0,1": [
+   49104,
+   19632,
+   7077
+  ],
+  "0,2": [
+   49776,
+   19898,
+   7257
+  ],
+  "0,3": [
+   54102,
+   21628,
+   7796
+  ],
+  "0,4": [
+   57766,
+   23092,
+   8354
+  ],
+  "0,5": [
+   61234,
+   24478,
+   8914
+  ],
+  "0,6": [
+   65480,
+   26173,
+   9464
+  ],
+  "1,0": [
+   50092,
+   20026,
+   7377
+  ],
+  "1,1": [
+   51228,
+   20480,
+   7677
+  ],
+  "1,2": [
+   51900,
+   20746,
+   7857
+  ],
+  "1,3": [
+   56226,
+   22476,
+   8396
+  ],
+  "1,4": [
+   59890,
+   23940,
+   8954
+  ],
+  "1,5": [
+   63358,
+   25326,
+   9514
+  ],
+  "1,6": [
+   67604,
+   27021,
+   10064
+  ],
+  "2,0": [
+   55316,
+   22112,
+   8147
+  ],
+  "2,1": [
+   56452,
+   22566,
+   8447
+  ],
+  "2,2": [
+   57124,
+   22832,
+   8627
+  ],
+  "2,3": [
+   61450,
+   24562,
+   9166
+  ],
+  "2,4": [
+   65114,
+   26026,
+   9724
+  ],
+  "2,5": [
+   68582,
+   27412,
+   10284
+  ],
+  "2,6": [
+   72828,
+   29107,
+   10834
+  ],
+  "3,0": [
+   67854,
+   27125,
+   9791
+  ],
+  "3,1": [
+   68990,
+   27579,
+   10091
+  ],
+  "3,2": [
+   69418,
+   27749,
+   10241
+  ],
+  "4,0": [
+   75118,
+   30029,
+   10695
+  ],
+  "4,1": [
+   76254,
+   30483,
+   10995
+  ],
+  "4,2": [
+   76682,
+   30653,
+   11145
+  ],
+  "5,0": [
+   83964,
+   33570,
+   11529
+  ],
+  "5,1": [
+   85100,
+   34024,
+   11829
+  ],
+  "5,2": [
+   85528,
+   34194,
+   11979
+  ],
+  "6,0": [
+   65544,
+   26205,
+   9157
+  ],
+  "6,1": [
+   66680,
+   26659,
+   9457
+  ],
+  "6,2": [
+   67108,
+   26829,
+   9607
+  ]
+ },
+ "parts": {
+  "MV_Stage": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Chart": {
+   "parent": "MV_Stage",
+   "position": [
+    3.05,
+    -2.87,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    3.05,
+    -2.87,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Sheet_Nobody": {
+   "parent": "MV_Chart",
+   "position": [
+    0.0679,
+    0.6786,
+    4.5696
+   ],
+   "pivot_on_the_tower": [
+    3.1179,
+    -2.1914,
+    5.6696
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Sheet_Riptide": {
+   "parent": "MV_Chart",
+   "position": [
+    0.0679,
+    0.6786,
+    4.5696
+   ],
+   "pivot_on_the_tower": [
+    3.1179,
+    -2.1914,
+    5.6696
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Sheet_BrainFreeze": {
+   "parent": "MV_Chart",
+   "position": [
+    0.0679,
+    0.6786,
+    4.5696
+   ],
+   "pivot_on_the_tower": [
+    3.1179,
+    -2.1914,
+    5.6696
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Sheet_Gusto": {
+   "parent": "MV_Chart",
+   "position": [
+    0.0679,
+    0.6786,
+    4.5696
+   ],
+   "pivot_on_the_tower": [
+    3.1179,
+    -2.1914,
+    5.6696
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Sheet_Livewire": {
+   "parent": "MV_Chart",
+   "position": [
+    0.0679,
+    0.6786,
+    4.5696
+   ],
+   "pivot_on_the_tower": [
+    3.1179,
+    -2.1914,
+    5.6696
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Sheet_BigPhony": {
+   "parent": "MV_Chart",
+   "position": [
+    0.0679,
+    0.6786,
+    4.5696
+   ],
+   "pivot_on_the_tower": [
+    3.1179,
+    -2.1914,
+    5.6696
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Sheet_Gurgle": {
+   "parent": "MV_Chart",
+   "position": [
+    0.0679,
+    0.6786,
+    4.5696
+   ],
+   "pivot_on_the_tower": [
+    3.1179,
+    -2.1914,
+    5.6696
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Sheet_Kicker": {
+   "parent": "MV_Chart",
+   "position": [
+    0.0679,
+    0.6786,
+    4.5696
+   ],
+   "pivot_on_the_tower": [
+    3.1179,
+    -2.1914,
+    5.6696
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Sheet_Glare": {
+   "parent": "MV_Chart",
+   "position": [
+    0.0679,
+    0.6786,
+    4.5696
+   ],
+   "pivot_on_the_tower": [
+    3.1179,
+    -2.1914,
+    5.6696
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Sheet_Whistler": {
+   "parent": "MV_Chart",
+   "position": [
+    0.0679,
+    0.6786,
+    4.5696
+   ],
+   "pivot_on_the_tower": [
+    3.1179,
+    -2.1914,
+    5.6696
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Legs": {
+   "parent": "MV_Stage",
+   "position": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Trousers": {
+   "parent": "MV_Legs",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Torso": {
+   "parent": "MV_Legs",
+   "position": [
+    0.0,
+    0.0,
+    3.05
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Knobs": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Chest": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Tie": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    -1.7,
+    5.47
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -1.7,
+    9.62
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Jacket": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Head": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.1,
+    6.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.1,
+    10.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Cone": {
+   "parent": "MV_Head",
+   "position": [
+    0.0,
+    -2.24,
+    1.3
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -2.14,
+    11.45
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Eye_L": {
+   "parent": "MV_Head",
+   "position": [
+    0.93,
+    -1.52,
+    3.47
+   ],
+   "pivot_on_the_tower": [
+    0.93,
+    -1.42,
+    13.62
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Lid_L": {
+   "parent": "MV_Head",
+   "position": [
+    0.93,
+    -1.52,
+    3.47
+   ],
+   "pivot_on_the_tower": [
+    0.93,
+    -1.42,
+    13.62
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Brow_L": {
+   "parent": "MV_Head",
+   "position": [
+    1.03,
+    -1.92,
+    4.53
+   ],
+   "pivot_on_the_tower": [
+    1.03,
+    -1.82,
+    14.68
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Eye_R": {
+   "parent": "MV_Head",
+   "position": [
+    -0.93,
+    -1.52,
+    3.47
+   ],
+   "pivot_on_the_tower": [
+    -0.93,
+    -1.42,
+    13.62
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Lid_R": {
+   "parent": "MV_Head",
+   "position": [
+    -0.93,
+    -1.52,
+    3.47
+   ],
+   "pivot_on_the_tower": [
+    -0.93,
+    -1.42,
+    13.62
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Brow_R": {
+   "parent": "MV_Head",
+   "position": [
+    -1.03,
+    -1.92,
+    4.53
+   ],
+   "pivot_on_the_tower": [
+    -1.03,
+    -1.82,
+    14.68
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Hair": {
+   "parent": "MV_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.1,
+    10.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Headset": {
+   "parent": "MV_Head",
+   "position": [
+    -2.9,
+    0.0,
+    2.6
+   ],
+   "pivot_on_the_tower": [
+    -2.9,
+    0.1,
+    12.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_UpArm_R": {
+   "parent": "MV_Torso",
+   "position": [
+    -4.25,
+    0.05,
+    4.85
+   ],
+   "pivot_on_the_tower": [
+    -4.25,
+    0.05,
+    9.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Forearm_R": {
+   "parent": "MV_UpArm_R",
+   "position": [
+    -2.3886,
+    -1.3626,
+    0.0252
+   ],
+   "pivot_on_the_tower": [
+    -6.6386,
+    -1.3126,
+    9.0252
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Hand_R_Point": {
+   "parent": "MV_Forearm_R",
+   "position": [
+    -0.4614,
+    -1.8874,
+    1.8748
+   ],
+   "pivot_on_the_tower": [
+    -7.1,
+    -3.2,
+    10.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Hand_R_Thumb": {
+   "parent": "MV_Forearm_R",
+   "position": [
+    -0.4614,
+    -1.8874,
+    1.8748
+   ],
+   "pivot_on_the_tower": [
+    -7.1,
+    -3.2,
+    10.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "MV_Hand_R_Fist": {
+   "parent": "MV_Forearm_R",
+   "position": [
+    -0.4614,
+    -1.8874,
+    1.8748
+   ],
+   "pivot_on_the_tower": [
+    -7.1,
+    -3.2,
+    10.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "MV_UpArm_L": {
+   "parent": "MV_Torso",
+   "position": [
+    4.25,
+    0.05,
+    4.85
+   ],
+   "pivot_on_the_tower": [
+    4.25,
+    0.05,
+    9.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Forearm_L": {
+   "parent": "MV_UpArm_L",
+   "position": [
+    2.2467,
+    -0.0866,
+    -1.5835
+   ],
+   "pivot_on_the_tower": [
+    6.4967,
+    -0.0366,
+    7.4165
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Hand_L_Open": {
+   "parent": "MV_Forearm_L",
+   "position": [
+    0.4033,
+    -2.6634,
+    0.1835
+   ],
+   "pivot_on_the_tower": [
+    6.9,
+    -2.7,
+    7.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Hand_L_Point": {
+   "parent": "MV_Forearm_L",
+   "position": [
+    0.4033,
+    -2.6634,
+    0.1835
+   ],
+   "pivot_on_the_tower": [
+    6.9,
+    -2.7,
+    7.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "B1_Pump": {
+   "parent": "MV_Stage",
+   "position": [
+    -2.92,
+    1.05,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    -2.92,
+    1.05,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B1_Bellows": {
+   "parent": "B1_Pump",
+   "position": [
+    0.0,
+    -1.67,
+    0.22
+   ],
+   "pivot_on_the_tower": [
+    -2.92,
+    -0.62,
+    1.32
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B1_Pedal": {
+   "parent": "B1_Pump",
+   "position": [
+    0.0,
+    -0.1,
+    0.34
+   ],
+   "pivot_on_the_tower": [
+    -2.92,
+    0.95,
+    1.44
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B1_Hose": {
+   "parent": "MV_Stage",
+   "position": [
+    -2.92,
+    1.05,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    -2.92,
+    1.05,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B2_Reel": {
+   "parent": "MV_Stage",
+   "position": [
+    -0.55,
+    3.22,
+    3.6
+   ],
+   "pivot_on_the_tower": [
+    -0.55,
+    3.22,
+    3.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B2_Bundle": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B2_Link": {
+   "parent": "MV_Stage",
+   "position": [
+    -0.55,
+    3.22,
+    3.6
+   ],
+   "pivot_on_the_tower": [
+    -0.55,
+    3.22,
+    3.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Trousers": {
+   "parent": "MV_Legs",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Jacket": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Pads": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_UpArm_R": {
+   "parent": "MV_Torso",
+   "position": [
+    -5.75,
+    0.05,
+    5.1
+   ],
+   "pivot_on_the_tower": [
+    -5.75,
+    0.05,
+    9.25
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Forearm_R": {
+   "parent": "B3_UpArm_R",
+   "position": [
+    -2.171,
+    -1.583,
+    -0.5857
+   ],
+   "pivot_on_the_tower": [
+    -7.921,
+    -1.533,
+    8.6643
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Hand_R_Point": {
+   "parent": "B3_Forearm_R",
+   "position": [
+    0.071,
+    -2.067,
+    1.7357
+   ],
+   "pivot_on_the_tower": [
+    -7.85,
+    -3.6,
+    10.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Hand_R_Thumb": {
+   "parent": "B3_Forearm_R",
+   "position": [
+    0.071,
+    -2.067,
+    1.7357
+   ],
+   "pivot_on_the_tower": [
+    -7.85,
+    -3.6,
+    10.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "B3_Hand_R_Fist": {
+   "parent": "B3_Forearm_R",
+   "position": [
+    0.071,
+    -2.067,
+    1.7357
+   ],
+   "pivot_on_the_tower": [
+    -7.85,
+    -3.6,
+    10.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "B3_UpArm_L": {
+   "parent": "MV_Torso",
+   "position": [
+    5.75,
+    0.05,
+    5.1
+   ],
+   "pivot_on_the_tower": [
+    5.75,
+    0.05,
+    9.25
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Forearm_L": {
+   "parent": "B3_UpArm_L",
+   "position": [
+    2.0925,
+    -0.37,
+    -1.7456
+   ],
+   "pivot_on_the_tower": [
+    7.8425,
+    -0.32,
+    7.5044
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Hand_L_Open": {
+   "parent": "B3_Forearm_L",
+   "position": [
+    -0.1425,
+    -2.68,
+    0.2956
+   ],
+   "pivot_on_the_tower": [
+    7.7,
+    -3.0,
+    7.8
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Hand_L_Point": {
+   "parent": "B3_Forearm_L",
+   "position": [
+    -0.1425,
+    -2.68,
+    0.2956
+   ],
+   "pivot_on_the_tower": [
+    7.7,
+    -3.0,
+    7.8
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "B3_Sign": {
+   "parent": "MV_Stage",
+   "position": [
+    0.0,
+    2.55,
+    18.35
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    2.55,
+    18.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Bulbs": {
+   "parent": "B3_Sign",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    2.55,
+    18.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B3_Plug": {
+   "parent": "MV_Stage",
+   "position": [
+    2.7,
+    0.1,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    2.7,
+    0.1,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B4_Hug_1": {
+   "parent": "MV_Stage",
+   "position": [
+    2.8526,
+    -2.2287,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    2.8526,
+    -2.2287,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B4_Hug_2": {
+   "parent": "MV_Stage",
+   "position": [
+    -2.8526,
+    -2.2287,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    -2.8526,
+    -2.2287,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B4_Hug_3": {
+   "parent": "MV_Stage",
+   "position": [
+    2.8526,
+    2.2287,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    2.8526,
+    2.2287,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B4_Hug_4": {
+   "parent": "MV_Stage",
+   "position": [
+    -2.8526,
+    2.2287,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    -2.8526,
+    2.2287,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B5_Books": {
+   "parent": "MV_Stage",
+   "position": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B5_Lines": {
+   "parent": "MV_Stage",
+   "position": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Trousers": {
+   "parent": "MV_Legs",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Jacket": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Chest": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Cone": {
+   "parent": "B6_Chest",
+   "position": [
+    0.0,
+    -3.46,
+    7.03
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -3.46,
+    11.18
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Head": {
+   "parent": "B6_Chest",
+   "position": [
+    0.0,
+    0.1,
+    10.92
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.1,
+    15.07
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Eye_L": {
+   "parent": "B6_Head",
+   "position": [
+    0.93,
+    -1.52,
+    1.27
+   ],
+   "pivot_on_the_tower": [
+    0.93,
+    -1.42,
+    16.34
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Lid_L": {
+   "parent": "B6_Head",
+   "position": [
+    0.93,
+    -1.52,
+    1.27
+   ],
+   "pivot_on_the_tower": [
+    0.93,
+    -1.42,
+    16.34
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Brow_L": {
+   "parent": "B6_Head",
+   "position": [
+    1.03,
+    -1.92,
+    2.33
+   ],
+   "pivot_on_the_tower": [
+    1.03,
+    -1.82,
+    17.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Eye_R": {
+   "parent": "B6_Head",
+   "position": [
+    -0.93,
+    -1.52,
+    1.27
+   ],
+   "pivot_on_the_tower": [
+    -0.93,
+    -1.42,
+    16.34
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Lid_R": {
+   "parent": "B6_Head",
+   "position": [
+    -0.93,
+    -1.52,
+    1.27
+   ],
+   "pivot_on_the_tower": [
+    -0.93,
+    -1.42,
+    16.34
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Brow_R": {
+   "parent": "B6_Head",
+   "position": [
+    -1.03,
+    -1.92,
+    2.33
+   ],
+   "pivot_on_the_tower": [
+    -1.03,
+    -1.82,
+    17.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Hair": {
+   "parent": "B6_Head",
+   "position": [
+    0.0,
+    0.0,
+    -2.2
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.1,
+    12.87
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Dial": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    2.75,
+    12.1
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    2.75,
+    16.25
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Needle": {
+   "parent": "B6_Dial",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    2.75,
+    16.25
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_UpArm_R": {
+   "parent": "B6_Chest",
+   "position": [
+    -5.15,
+    0.6,
+    6.45
+   ],
+   "pivot_on_the_tower": [
+    -5.15,
+    0.6,
+    10.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Forearm_R": {
+   "parent": "B6_UpArm_R",
+   "position": [
+    -1.8122,
+    -0.6586,
+    1.9608
+   ],
+   "pivot_on_the_tower": [
+    -6.9622,
+    -0.0586,
+    12.5608
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Hand_R_Point": {
+   "parent": "B6_Forearm_R",
+   "position": [
+    -0.3878,
+    -1.2914,
+    2.3392
+   ],
+   "pivot_on_the_tower": [
+    -7.35,
+    -1.35,
+    14.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Hand_R_Thumb": {
+   "parent": "B6_Forearm_R",
+   "position": [
+    -0.3878,
+    -1.2914,
+    2.3392
+   ],
+   "pivot_on_the_tower": [
+    -7.35,
+    -1.35,
+    14.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "B6_Hand_R_Fist": {
+   "parent": "B6_Forearm_R",
+   "position": [
+    -0.3878,
+    -1.2914,
+    2.3392
+   ],
+   "pivot_on_the_tower": [
+    -7.35,
+    -1.35,
+    14.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "B6_UpArm_L": {
+   "parent": "B6_Chest",
+   "position": [
+    5.15,
+    0.6,
+    6.45
+   ],
+   "pivot_on_the_tower": [
+    5.15,
+    0.6,
+    10.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Forearm_L": {
+   "parent": "B6_UpArm_L",
+   "position": [
+    1.8122,
+    -0.6586,
+    1.9608
+   ],
+   "pivot_on_the_tower": [
+    6.9622,
+    -0.0586,
+    12.5608
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Hand_L_Open": {
+   "parent": "B6_Forearm_L",
+   "position": [
+    0.3878,
+    -1.2914,
+    2.3392
+   ],
+   "pivot_on_the_tower": [
+    7.35,
+    -1.35,
+    14.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "B6_Hand_L_Point": {
+   "parent": "B6_Forearm_L",
+   "position": [
+    0.3878,
+    -1.2914,
+    2.3392
+   ],
+   "pivot_on_the_tower": [
+    7.35,
+    -1.35,
+    14.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "A1_Deck": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A1_Reel_L": {
+   "parent": "A1_Deck",
+   "position": [
+    0.56,
+    -1.78,
+    1.63
+   ],
+   "pivot_on_the_tower": [
+    0.56,
+    -1.78,
+    5.78
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A1_Reel_R": {
+   "parent": "A1_Deck",
+   "position": [
+    -0.56,
+    -1.78,
+    1.63
+   ],
+   "pivot_on_the_tower": [
+    -0.56,
+    -1.78,
+    5.78
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A2_Pencil": {
+   "parent": "A1_Deck",
+   "position": [
+    0.56,
+    -1.8,
+    1.63
+   ],
+   "pivot_on_the_tower": [
+    0.56,
+    -1.8,
+    5.78
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A2_UpArm_L": {
+   "parent": "MV_Torso",
+   "position": [
+    4.25,
+    0.05,
+    4.85
+   ],
+   "pivot_on_the_tower": [
+    4.25,
+    0.05,
+    9.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A2_Forearm_L": {
+   "parent": "A2_UpArm_L",
+   "position": [
+    -0.0155,
+    -1.7524,
+    -2.1193
+   ],
+   "pivot_on_the_tower": [
+    4.2345,
+    -1.7024,
+    6.8807
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A2_Hand_L_Fist": {
+   "parent": "A2_Forearm_L",
+   "position": [
+    -1.9205,
+    -1.8927,
+    -0.1391
+   ],
+   "pivot_on_the_tower": [
+    2.314,
+    -3.595,
+    6.7416
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A2_Hand_L_Point": {
+   "parent": "A2_Forearm_L",
+   "position": [
+    -1.9205,
+    -1.8927,
+    -0.1391
+   ],
+   "pivot_on_the_tower": [
+    2.314,
+    -3.595,
+    6.7416
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "A3_Jacket": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A3_Flap_L": {
+   "parent": "A3_Jacket",
+   "position": [
+    3.1,
+    -1.05,
+    5.6
+   ],
+   "pivot_on_the_tower": [
+    3.1,
+    -1.05,
+    9.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A3_Flap_R": {
+   "parent": "A3_Jacket",
+   "position": [
+    -3.1,
+    -1.05,
+    5.6
+   ],
+   "pivot_on_the_tower": [
+    -3.1,
+    -1.05,
+    9.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A3_UpArm_R": {
+   "parent": "MV_Torso",
+   "position": [
+    -4.25,
+    0.05,
+    4.85
+   ],
+   "pivot_on_the_tower": [
+    -4.25,
+    0.05,
+    9.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A3_Forearm_R": {
+   "parent": "A3_UpArm_R",
+   "position": [
+    -2.6665,
+    0.3759,
+    0.5575
+   ],
+   "pivot_on_the_tower": [
+    -6.9165,
+    0.4259,
+    9.5575
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A3_Hand_R_Fist": {
+   "parent": "A3_Forearm_R",
+   "position": [
+    -0.8516,
+    -2.502,
+    -0.5523
+   ],
+   "pivot_on_the_tower": [
+    -7.7681,
+    -2.076,
+    9.0052
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A3_Hand_R_Point": {
+   "parent": "A3_Forearm_R",
+   "position": [
+    -0.8516,
+    -2.502,
+    -0.5523
+   ],
+   "pivot_on_the_tower": [
+    -7.7681,
+    -2.076,
+    9.0052
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "A3_Hand_R_Thumb": {
+   "parent": "A3_Forearm_R",
+   "position": [
+    -0.8516,
+    -2.502,
+    -0.5523
+   ],
+   "pivot_on_the_tower": [
+    -7.7681,
+    -2.076,
+    9.0052
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "A3_UpArm_L": {
+   "parent": "MV_Torso",
+   "position": [
+    4.25,
+    0.05,
+    4.85
+   ],
+   "pivot_on_the_tower": [
+    4.25,
+    0.05,
+    9.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A3_Forearm_L": {
+   "parent": "A3_UpArm_L",
+   "position": [
+    2.6665,
+    0.3759,
+    0.5575
+   ],
+   "pivot_on_the_tower": [
+    6.9165,
+    0.4259,
+    9.5575
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A3_Hand_L_Fist": {
+   "parent": "A3_Forearm_L",
+   "position": [
+    0.8516,
+    -2.502,
+    -0.5523
+   ],
+   "pivot_on_the_tower": [
+    7.7681,
+    -2.076,
+    9.0052
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A3_Hand_L_Point": {
+   "parent": "A3_Forearm_L",
+   "position": [
+    0.8516,
+    -2.502,
+    -0.5523
+   ],
+   "pivot_on_the_tower": [
+    7.7681,
+    -2.076,
+    9.0052
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "A4_Dice": {
+   "parent": "A3_Forearm_L",
+   "position": [
+    0.8516,
+    -2.502,
+    -0.5523
+   ],
+   "pivot_on_the_tower": [
+    7.7681,
+    -2.076,
+    9.0052
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A4_Aerial": {
+   "parent": "A3_Jacket",
+   "position": [
+    -1.55,
+    0.95,
+    5.75
+   ],
+   "pivot_on_the_tower": [
+    -1.55,
+    0.95,
+    9.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A5_Stand": {
+   "parent": "MV_Stage",
+   "position": [
+    2.95,
+    2.1,
+    1.1
+   ],
+   "pivot_on_the_tower": [
+    2.95,
+    2.1,
+    1.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A5_Boom": {
+   "parent": "A5_Stand",
+   "position": [
+    0.8,
+    -0.35,
+    12.5
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    1.75,
+    13.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A6_Mast": {
+   "parent": "MV_Torso",
+   "position": [
+    0.0,
+    3.0,
+    3.85
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    3.0,
+    8.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A6_Sign": {
+   "parent": "A6_Mast",
+   "position": [
+    0.0,
+    -1.05,
+    11.3
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.95,
+    19.3
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A6_SignLit": {
+   "parent": "A6_Sign",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.95,
+    19.3
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "A6_Dish_L": {
+   "parent": "MV_Head",
+   "position": [
+    2.95,
+    0.0,
+    2.6
+   ],
+   "pivot_on_the_tower": [
+    2.95,
+    0.1,
+    12.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "A6_Dish_R": {
+   "parent": "MV_Head",
+   "position": [
+    -2.95,
+    0.0,
+    2.6
+   ],
+   "pivot_on_the_tower": [
+    -2.95,
+    0.1,
+    12.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "MV_Tape": {
+   "parent": "MV_Forearm_R",
+   "position": [
+    -0.5127,
+    -2.0971,
+    2.0831
+   ],
+   "pivot_on_the_tower": [
+    -7.1513,
+    -3.4097,
+    11.1083
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "B3_Tape": {
+   "parent": "B3_Forearm_R",
+   "position": [
+    0.0789,
+    -2.2966,
+    1.9285
+   ],
+   "pivot_on_the_tower": [
+    -7.8421,
+    -3.8297,
+    10.5929
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "B6_Tape": {
+   "parent": "B6_Forearm_R",
+   "position": [
+    -0.4309,
+    -1.4349,
+    2.5991
+   ],
+   "pivot_on_the_tower": [
+    -7.3931,
+    -1.4935,
+    15.1599
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  },
+  "A3_Tape": {
+   "parent": "A3_Forearm_R",
+   "position": [
+    -0.9462,
+    -2.78,
+    -0.6136
+   ],
+   "pivot_on_the_tower": [
+    -7.8627,
+    -2.354,
+    8.9438
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "starts_hidden": true
+  }
+ },
+ "extras": {
+  "X_Cassette": {
+   "parent": null,
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "triangles": [
+    532,
+    212,
+    150
+   ]
+  },
+  "X_Cassette_Reel_L": {
+   "parent": "X_Cassette",
+   "position": [
+    0.1147,
+    -0.0027,
+    0.3742
+   ],
+   "triangles": [
+    288,
+    114,
+    150
+   ]
+  },
+  "X_Cassette_Reel_R": {
+   "parent": "X_Cassette",
+   "position": [
+    -0.1147,
+    -0.0027,
+    0.3742
+   ],
+   "triangles": [
+    288,
+    114,
+    150
+   ]
+  },
+  "X_Band": {
+   "parent": null,
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "triangles": [
+    528,
+    210,
+    150
+   ]
+  },
+  "X_Sweat": {
+   "parent": null,
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "triangles": [
+    140,
+    60,
+    140
+   ]
+  }
+ },
+ "collision": {
+  "MV_Col_Stage": {
+   "shape": "convex",
+   "when": "always"
+  },
+  "MV_Col_Body": {
+   "shape": "convex",
+   "when": "always, 4 m higher from Big Talk 5 on"
+  }
+ }
+}
