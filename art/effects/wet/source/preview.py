@@ -4,11 +4,11 @@
   python preview.py sheet     every strip next to the others, moving
   python preview.py stills    pictures for the README
 Needs NumPy, OpenCV and ffmpeg. The background film is art/playtests/01-driving/driving.mp4, recorded in Unreal."""
-import csv, os, subprocess, sys
+import os, subprocess, sys
 import cv2, numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '..', '..', '..'); OUT = os.path.join(HERE, '..', 'renders')
-ROW = {r['Name']: r for r in csv.DictReader(open(os.path.join(HERE, '..', 'strips.csv')))}
+sys.path.insert(0, os.path.join(HERE, '..', '..')); import table; ROW = table.rows('wet')
 SHEET = {}
 # Main color and bright color as on screen (sRGB). Shade is what the main color is multiplied with in the shadow (linear).
 WATER, EARTH, PALE = (.10, .24, .40), (.30, .24, .20), (.45, .55, .62)
@@ -43,7 +43,7 @@ def put(im, name, look, seconds, x, y, px, paint, flip=False, alpha=1., turn=0.,
     """Pivot at x, y. px: pixels per meter there."""
     t = cell(name, look, seconds, once)
     if t is None or px <= 0: return
-    r = ROW[name]; W, H = float(r['CellWidthM']) * px, float(r['CellHeightM']) * px * squash; u = [float(v) for v in r['PivotU'].split('|')][look]; v = float(r['PivotV'])
+    r = ROW[name]; W, H = float(r['CellWidthM']) * px, float(r['CellHeightM']) * px * squash; u = table.pivot(r, look); v = float(r['PivotV'])
     h, w = t.shape[:2]; pre = np.dstack([color(t, paint) * t[..., 3:], t[..., 3:] * (1 - clear * (1 - t[..., 2:3]))]); pre[..., :3] *= pre[..., 3:] / np.maximum(t[..., 3:], 1e-4)
     # Smaller first, so far ones don't flicker, like mips.
     while w > 2.0 * W and w > 8: pre = cv2.resize(pre, (w // 2, h // 2), interpolation=cv2.INTER_AREA); h, w = pre.shape[:2]
@@ -176,14 +176,14 @@ def sheet_frames(seconds=5., S=270):
         im = bg.copy(); t = i / 30
         for n, l, x, y, c in place:
             r = ROW[n]; w, h = float(r['CellWidthM']), float(r['CellHeightM']); long = int(r['FramesPerLook']) / float(r['Fps']); box = im[y * S:y * S + S, x * S:(x + c) * S]
-            px = min(c * S / w, S / h) * .96; s = t if r['Loop'] == 'True' else (t + (x * .37 + y * .23)) % (long + .15); u = float(r['PivotU'].split('|')[l]); X = c * S / 2 + (u - .5) * w * px; Y = S * .02 + float(r['PivotV']) * h * px + (S * .96 - h * px) * .6
+            px = min(c * S / w, S / h) * .96; s = t if r['Loop'] == 'True' else (t + (x * .37 + y * .23)) % (long + .15); u = table.pivot(r, l); X = c * S / 2 + (u - .5) * w * px; Y = S * .02 + float(r['PivotV']) * h * px + (S * .96 - h * px) * .6
             put(box, n, l, s, X, Y, px, PAINT[n])
         yield im * (1 - words) + words
 
 
 def frame(n, look, f, S, wide=1, paint=None):
     """One frame in a box."""
-    r = ROW[n]; im = np.empty((S, S * wide, 3), np.float32); im[:] = [.33, .42, .38]; w, h = float(r['CellWidthM']), float(r['CellHeightM']); px = min(S * wide / w, S / h) * .97; u = float(r['PivotU'].split('|')[look])
+    r = ROW[n]; im = np.empty((S, S * wide, 3), np.float32); im[:] = [.33, .42, .38]; w, h = float(r['CellWidthM']), float(r['CellHeightM']); px = min(S * wide / w, S / h) * .97; u = table.pivot(r, look)
     put(im, n, look, (f + .5) / float(r['Fps']), S * wide / 2 + (u - .5) * w * px, S / 2 + (float(r['PivotV']) - .5) * h * px, px, paint or PAINT[n]); return im
 
 

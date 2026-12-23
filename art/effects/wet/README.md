@@ -10,7 +10,7 @@ Moving: [every strip](renders/all-strips.mp4) and [over the game](renders/in-the
 
 ## The strips
 
-All numbers are also in [`strips.csv`](strips.csv), so nothing has to be typed over. Frames run left to right, then the next row. Looks follow each other: look 2 of `Water_Splash` starts at frame 16.
+All numbers are also in [`data/strips.csv`](../../../data/strips.csv), one table for all 32 strips, so nothing has to be typed over. Frames run left to right, then the next row. Looks follow each other: look 2 of `Water_Splash` starts at frame 16.
 
 | Strip | Grid | Looks × frames | Per second | Size | Faces | Blending | For |
 |---|---|---|---|---|---|---|---|
@@ -33,7 +33,7 @@ All numbers are also in [`strips.csv`](strips.csv), so nothing has to be typed o
 
 "Size" is the whole cell at a natural size. A splash fills about 2.5 m of its 4 m. Scale it with the weapon.
 
-**Where it stands.** `PivotU` and `PivotV` in the table say which point of the cell belongs on the ground, or at the wheel. Two numbers mean one for each look. To throw to the left, mirror the quad.
+**Where it stands.** `PivotU`, `OthersPivotU` and `PivotV` in the table say which point of the cell belongs on the ground, or at the wheel. The second is for every look after the first. To throw to the left, mirror the quad.
 
 ![Close up](renders/closeups.jpg)
 
@@ -71,31 +71,11 @@ Straight alpha, no sRGB. The color runs on under the transparent parts, so small
 
 ## Into Unreal
 
-1. **Import** `strips/*.png` with sRGB off, BC7 and mips on. Together about 31 MB on the graphics card. If that is too much, halve the size of `Water_Mist`, `Sand_Kick` and `Puddle` first: nobody will notice.
-2. **One material**, unlit, two-sided, blend mode Alpha Composite, usable with instanced meshes. Its two bits of code are [`strip_uv.hlsl`](../strip_uv.hlsl) and [`strip.hlsl`](../strip.hlsl). In `build_content.py`, after copying both files to `Tools/shaders`:
-
-```python
-m = fresh('M_Strip', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
-m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('two_sided', True)
-m.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', ue.BlendMode.BLEND_ALPHA_COMPOSITE)
-one = lambda i: g.node('PerInstanceCustomData', data_index=i)
-uv = code(g, ('strip_uv.hlsl',), dict(Uv=g.node('TextureCoordinate'), Frame=one(5), Grid=g.mask(g.vector('Grid', (8, 4, 0, 0)), 'rg')), 2)
-tex = g.node('TextureSampleParameter2D', parameter_name='Strip', texture=EAL.load_asset(FX + '/Water_Splash'), sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR); g.link(uv, tex, 'UVs')
-c = code(g, ('strip.hlsl',), dict(T=(tex, 'RGBA'), Main=g.node('PerInstanceCustomData3Vector', data_index=0), Glow=one(3), Solid=one(4), PixelZ=g.node('PixelDepth'),
-         Shade=g.vector('Shade', (.10, .24, .40, 1)), Bright=g.vector('Bright', (1, 1, 1, 1)), Clear=g.scalar('Clear', 0)), 4)
-g.out(g.mask(c, 'rgb'), 'EMISSIVE_COLOR'); g.out(g.mask(c, 'a'), 'OPACITY'); MEL.recompile_material(m)
-```
-
-3. **One material instance and one instanced quad for each strip**, with its own `Strip`, `Grid`, `Shade` and `Bright`. The quad is 1 × 1 m; scale it to the cell size times the size you want. `FInstancePool` already does the rest. Each instance has six numbers: the five the puffs have (color, glow, solid), then the frame.
-4. **The frame** is `look * FramesPerLook + floor(age * Fps)`. Looping strips take the remainder; the others are gone after their last frame. Pick the look at random, and mirror every other one: that gives four splashes from two.
-5. **Facing.** `Camera`: turn fully to the camera. `Upright`: turn only around the vertical axis, so it stays on the ground. `Ground`: lie flat, 3 cm above it. `Along`: one axis along the jet, the other toward the camera; for a jet longer than 4 m, line up several quads.
-6. **Order.** Instances of one mesh are not sorted by Unreal, so add the far ones first. Soft strips after hard ones.
-
-With Niagara instead: a sprite with SubUV, the grid as Sub Image Size, and the same material reading its color and frame from the particle. Then use the pivot as Pivot in UV Space.
+`Import-Art.ps1 -Only effects` and `FxStrips.cpp` do all of this. [docs/strips.md](../../../docs/strips.md) explains how, and how to play one with one line of code. The wet ones take about 31 MB on the graphics card. If that is too much, halve the size of `Water_Mist`, `Sand_Kick` and `Puddle` first: nobody will notice.
 
 ### Colors to start with
 
-As on screen. Shade is a multiplier for the main color, not a color.
+The game reads them from [`data/strip_paints.csv`](../../../data/strip_paints.csv). As on screen. Shade is a multiplier for the main color, not a color.
 
 | | Main | Shade | Bright |
 |---|---|---|---|
@@ -113,7 +93,7 @@ As on screen. Shade is a multiplier for the main color, not a color.
 | Beach sand | `F3D09A` | .50 .42 .34 | `FFF0D2` |
 | Redwater's sand | `DD7A4B` | .38 .30 .26 | `FFC9A0` |
 
-The material takes linear colors, so convert these. `Clear` makes thin water see-through: 0 for everything here, try 0.3 to 0.5 for splashes in clear water.
+`Clear` in `M_Strip` makes thin water see-through: 0 for everything here, try 0.3 to 0.5 for splashes in clear water. It counts for all strips that share the material instance.
 
 ### A few together
 
@@ -125,10 +105,7 @@ The material takes linear colors, so convert these. `Clear` makes thin water see
 
 ## For the F1 menu
 
-- A page "Strips" with a button for each one: play it 10 m ahead of the car, once or looping.
-- Sliders for size, speed, `Clear` and the three colors.
-- "Everything at once": 50 splashes around the car, to measure what they cost.
-- A switch between the old round puffs and the strips.
+The pages Strips and Every strip play all of these, see [docs/strips.md](../../../docs/strips.md). Still missing: a slider for `Clear`.
 
 ## Weak spots
 

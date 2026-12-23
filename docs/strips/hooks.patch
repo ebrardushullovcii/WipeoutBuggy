@@ -1,0 +1,223 @@
+diff --git a/Game/Config/DefaultGame.ini b/Game/Config/DefaultGame.ini
+index fcad024..1e2e269 100644
+--- a/Game/Config/DefaultGame.ini
++++ b/Game/Config/DefaultGame.ini
+@@ -18,6 +18,7 @@ bCompressed=True
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Props")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Materials")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Crowd")
+++DirectoriesToAlwaysCook=(Path="/Game/Art/Effects")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Items")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Towers")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Tank")
+diff --git a/Game/Source/WipeoutBuggy/ArsenalWeapons.cpp b/Game/Source/WipeoutBuggy/ArsenalWeapons.cpp
+index 458c232..a631062 100644
+--- a/Game/Source/WipeoutBuggy/ArsenalWeapons.cpp
++++ b/Game/Source/WipeoutBuggy/ArsenalWeapons.cpp
+@@ -57,7 +57,9 @@ void AArsenal::MoveRipples(float Dt)
+ 	{
+ 		// The wave keeps the car's own speed, so it always runs ahead of you.
+ 		R.At += FVector(R.Vel.X, R.Vel.Y, 0) * Dt * 0.85f;
++		const float Before = R.Front;
+ 		R.Front += 2400.f * Dt;
++		if (R.bSeen && Before < R.W.Reach && R.Front >= R.W.Reach) StripFx::WaveBreaks(this, R.At, R.Yaw, R.Arc, R.W.Reach, [this, Z = R.At.Z](const FVector2f& P) { return Floor(P, Z); });
+ 		const FVector2f C(R.At.X, R.At.Y), F(FMath::Cos(FMath::DegreesToRadians(R.Yaw)), FMath::Sin(FMath::DegreesToRadians(R.Yaw)));
+ 		for (FSurfer* S : Near(C, FMath::Min(R.Front, R.W.Reach), R.W))
+ 		{
+diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.cpp b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+index 4edf838..2719578 100644
+--- a/Game/Source/WipeoutBuggy/BuggyPawn.cpp
++++ b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+@@ -15,6 +15,7 @@
+ #include "Engine/OverlapResult.h"
+ #include "Engine/SkeletalMesh.h"
+ #include "Engine/StaticMesh.h"
++#include "FxStrips.h"
+ #include "InputAction.h"
+ #include "InputMappingContext.h"
+ #include "InputModifiers.h"
+@@ -127,6 +128,7 @@ void ABuggyPawn::BeginPlay()
+ 
+ 	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Map = *It;
+ 	Sea = ASea::Get(GetWorld());
++	AFxStrips::Get(this); // loads its pictures now and not in the middle of a drive
+ 
+ 	FScopeLock Lock(&Guard);
+ 	Sim.World = GetWorld();
+@@ -825,7 +827,7 @@ void ABuggyPawn::MakeEffects(float Dt)
+ 	for (; DustDebt >= 1.f; DustDebt -= 1.f)
+ 	{
+ 		const FBuggyWheelState& W = State.Wheels[2 + (FMath::RandBool() ? 1 : 0)];
+-		if (!W.bGrounded) continue;
++		if (!W.bGrounded || FWheelStrips::Covers(this, W.Ground)) continue;
+ 		const bool bWet = W.Ground == EBuggyGround::Water;
+ 		const bool bClod = W.Ground == EBuggyGround::Mud || (W.Ground == EBuggyGround::Grass && FMath::FRand() < 0.75f);
+ 		FPuff P;
+@@ -871,6 +873,7 @@ void ABuggyPawn::MakeEffects(float Dt)
+ 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
+ 	}
+ 
++	WheelStrips.Advance(this, Sea, Dt);
+ 	// Wheels in the water push up waves and spray
+ 	if (Sea) for (int32 i = 0; i < 4; ++i)
+ 	{
+@@ -878,18 +881,19 @@ void ABuggyPawn::MakeEffects(float Dt)
+ 		if (!W.bGrounded || W.Ground != EBuggyGround::Water) continue;
+ 		const FVector At(W.Contact.X, W.Contact.Y, Sea->GetActorLocation().Z);
+ 		Sea->Disturb(At, State.Velocity, 48.f, 1.f, Dt * 60.f);
+-		Sea->Spray(At, State.Velocity, i < 2 ? 0.8f : State.bDrifting || State.bBoosting ? 2.2f : 1.4f, Dt);
++		if (!FWheelStrips::Covers(this, W.Ground)) Sea->Spray(At, State.Velocity, i < 2 ? 0.8f : State.bDrifting || State.bBoosting ? 2.2f : 1.4f, Dt);
+ 	}
+ 
+ 	const bool bWet = State.Ground == EBuggyGround::Water;
+-	if (Sea && bWet && !bWasWet && Speed > 5.f)
++	if (bWet && !bWasWet && Speed > 5.f)
+ 	{
+-		Sea->Splash(GetActorLocation() - FVector(0, 0, 60), State.Velocity, FMath::Clamp(Speed / 17.f, 0.5f, 1.35f), 70);
+-		Sound->Splash = 1.f;
+-	}
+-	else if (bWet && !bWasWet && Speed > 5.f)
+-	{
+-		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, EBuggyGround::Water, 9, 0.7f);
++		const float Power = FMath::Clamp(Speed / 17.f, 0.5f, 1.35f);
++		FVector At = GetActorLocation() - FVector(0, 0, 60);
++		if (Sea) At.Z = Sea->GetActorLocation().Z;
++		const bool bStrips = StripFx::CarHitsWater(this, At, State.Velocity, Power);
++		if (Sea && bStrips) Sea->Disturb(At, FVector(1400.f * Power, 0, 0), 70.f + 70.f * Power, FMath::Min(Power * 1.6f, 2.5f)); // the ripples that come with Sea->Splash
++		else if (Sea) Sea->Splash(GetActorLocation() - FVector(0, 0, 60), State.Velocity, Power, 70);
++		else if (!bStrips) for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, EBuggyGround::Water, 9, 0.7f);
+ 		Sound->Splash = 1.f;
+ 	}
+ 	bWasWet = bWet;
+diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.h b/Game/Source/WipeoutBuggy/BuggyPawn.h
+index c6e1c34..886fea7 100644
+--- a/Game/Source/WipeoutBuggy/BuggyPawn.h
++++ b/Game/Source/WipeoutBuggy/BuggyPawn.h
+@@ -4,6 +4,7 @@
+ #include "GameFramework/Pawn.h"
+ #include "BuggySim.h"
+ #include "CarModels.h"
++#include "StripFx.h"
+ #include "BuggyPawn.generated.h"
+ 
+ class ADriveMap;
+@@ -191,6 +192,7 @@ private:
+ 	float WheelTurn[4] = {};
+ 	float DustDebt = 0.f, FlameDebt = 0.f, Size = 1.f, WantSize = 1.f;
+ 	bool bWasWet = false;
++	FWheelStrips WheelStrips;
+ 
+ 	FVector CamDir = FVector::ForwardVector;
+ 	FVector CamFocus = FVector::ZeroVector;
+diff --git a/Game/Source/WipeoutBuggy/FxField.cpp b/Game/Source/WipeoutBuggy/FxField.cpp
+index 12ee638..f8a3215 100644
+--- a/Game/Source/WipeoutBuggy/FxField.cpp
++++ b/Game/Source/WipeoutBuggy/FxField.cpp
+@@ -2,6 +2,7 @@
+ #include "Engine/StaticMesh.h"
+ #include "Materials/MaterialInterface.h"
+ #include "PuffField.h"
++#include "StripFx.h"
+ 
+ namespace
+ {
+@@ -54,6 +55,7 @@ void AFxField::Clear() { Shots.Reset(); Rings.Reset(); }
+ 
+ void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVector& Drift)
+ {
++	if (StripFx::Splash(this, At, Power, Look, Drift)) return;
+ 	const int32 N = FMath::Clamp(FMath::RoundToInt(5 + 15 * Power), 4, 40);
+ 	const FLinearColor C = Tint(Look);
+ 	for (int32 i = 0; i < N; ++i)
+diff --git a/Game/Tools/Import-Art.ps1 b/Game/Tools/Import-Art.ps1
+index 8be2d98..9ad7f2c 100644
+--- a/Game/Tools/Import-Art.ps1
++++ b/Game/Tools/Import-Art.ps1
+@@ -8,10 +8,11 @@
+   .\Import-Art.ps1 -Only drivers   # everybody who can sit in the buggy besides Nana
+   .\Import-Art.ps1 -Only cars      # every car besides the buggy
+   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
++  .\Import-Art.ps1 -Only effects   # splashes, sand, fire and lightning: the picture strips. Needs no Blender
+   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
+ #>
+ param(
+-  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'look')][string]$Only = 'all',
++  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'effects', 'look')][string]$Only = 'all',
+   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
+   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
+   [string]$Engine = $env:UE_ROOT
+@@ -95,10 +96,14 @@ if ($Only -in 'all', 'round') {
+   $glbs = Join-Path $cache 'weapons\glb'
+   if (Test-Path "$glbs\*.glb") { python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glbs; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' } }
+ }
+-if ($Only -notin 'look', 'screens', 'drivers' -and -not (Test-Path "$cache\noise.png")) {
++if ($Only -in 'all', 'effects') {
++  python -X utf8 (Join-Path $PSScriptRoot 'bake_effects.py') $cache $Art
++  if ($LASTEXITCODE) { throw 'Could not copy the strips.' }
++}
++if ($Only -notin 'look', 'screens', 'effects', 'drivers' -and -not (Test-Path "$cache\noise.png")) {
+   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
+ }
+-if ($Only -notin 'screens', 'drivers') {
++if ($Only -notin 'screens', 'effects', 'drivers') {
+   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_water.py'), '--', $cache) 'water'
+   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_birds.py'), '--', $cache) 'birds'
+ }
+@@ -109,7 +114,7 @@ if ($Only -in 'all', 'map', 'plants') {
+ }
+ $jobs | ForEach-Object { Wait-Tool $_ }
+ 
+-$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
++$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,round,screens,sounds,effects,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+ # Generated copies of the driver point at each other, so start those from nothing.
+ foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
+   $old = Join-Path $Game "Content\Art\$($pair[1])"
+diff --git a/Game/Tools/build_content.py b/Game/Tools/build_content.py
+index d472781..9a910ee 100644
+--- a/Game/Tools/build_content.py
++++ b/Game/Tools/build_content.py
+@@ -1,6 +1,6 @@
+ """Rebuilds everything under /Game/Art and /Game/Maps from ArtCache. Run by Import-Art.ps1 inside the Unreal editor.
+ 
+-Stages (environment variable WB_STAGES, comma separated): materials, thin, plants, car, cars, driver, drivers, meshes, crowd, round, screens, sounds, map
++Stages (environment variable WB_STAGES, comma separated): materials, thin, plants, car, cars, driver, drivers, meshes, crowd, round, screens, sounds, effects, map
+ Imported assets are never edited by hand: change this script or map_settings.json and run it again.
+ """
+ import hashlib, json, math, os, re, shutil, traceback
+@@ -668,7 +668,8 @@ def make_map():
+ 
+ 
+ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_round.py'), encoding='utf8').read(), 'build_round.py', 'exec'))
+-for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted(['M_Thin'])), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('drivers', make_drivers), ('meshes', make_meshes), *ROUND_STAGES, ('map', make_map)):
++exec(compile(open(os.path.join(ROOT, 'Tools', 'build_effects.py'), encoding='utf8').read(), 'build_effects.py', 'exec'))
++for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted(['M_Thin'])), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('drivers', make_drivers), ('meshes', make_meshes), *ROUND_STAGES, *EFFECT_STAGES, ('map', make_map)):
+     if stage not in STAGES: continue
+     try:
+         fn()
+@@ -676,4 +677,4 @@ for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted([
+         say('OK', stage)
+     except Exception:
+         ue.log_error('WB: FAILED ' + stage + '\n' + traceback.format_exc())
+-        if stage not in dict(ROUND_STAGES): break  # these stand on their own, so the others still run
++        if stage not in dict((*ROUND_STAGES, *EFFECT_STAGES)): break  # these stand on their own, so the others still run
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 6bbc34b..c6a7434 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -98,6 +98,8 @@ Blue lines differ from the default.
+ | Maps | Go to any map right away. A map whose level isn't built yet says so |
+ | Desert | Only on Redwater: ripples in the sand, cracks in the hard ground, the layers in the rock, sunlight and haze |
+ | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
++| Strips | Splashes, sand and mud from little balls or from picture strips, their size, speed and glow, how many there may be and how much of the road and the screen they may cover, 50 splashes at once with what they cost, a strike, an explosion, a fire |
++| Every strip | A button for each picture strip that plays it in front of the car, in any color |
+ | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
+ | Camera | Distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
+ | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
+@@ -136,6 +138,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
+ | New drivers | `.\Import-Art.ps1 -Only drivers` |
+ | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
+ | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
++| New splashes, fire, smoke or lightning in `art/effects` | `.\Import-Art.ps1 -Only effects` |
+ | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
+ | Changed the code | `.\Build.ps1` |
+ | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |

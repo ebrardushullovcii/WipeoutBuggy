@@ -1,10 +1,11 @@
 """Checks the finished strips: cells empty at the edges, loops without a jump, endings nearly empty.   python check.py"""
-import csv, os, sys
+import os, sys
 import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); bad = 0
-for r in csv.DictReader(open(os.path.join(HERE, '..', 'strips.csv'))):
+sys.path.insert(0, os.path.join(HERE, '..', '..')); import table
+for r in table.rows('dry').values():
     s = np.asarray(Image.open(os.path.join(HERE, '..', 'strips', r['Name'] + '.png'))).astype(np.float32); s = np.maximum(s[..., 3], s[..., 2])        # shape or glow
     cols, rows, n = int(r['Columns']), int(r['Rows']), int(r['FramesPerLook']); h, w = s.shape[0] // rows, s.shape[1] // cols; f = s.reshape(rows, h, cols, w).swapaxes(1, 2).reshape(rows * cols, h, w)
     wrong = [] if cols * rows == n * int(r['Looks']) else ['grid']
