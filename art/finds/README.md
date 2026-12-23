@@ -13,7 +13,7 @@ Four risky shrines and two secrets. The rules are in [docs/proposals.md](../../d
 | The shopping cart | `shopping-cart.blend` | `shopping-cart/` |
 | Gnorman | `gnorman.blend` | `gnorman/` |
 
-GLBs are not in Git: `blender -b -P source/export.py` writes them all, and `blender -b -P source/collision.py` the collision. Icons are not made yet, `source/icon.py` is ready for them. One unit is one metre, Z up, front is −Y, 30 pictures a second. Everything below uses Blender axes.
+GLBs are not in Git: `blender -b -P source/export.py` writes them all, and `blender -b -P source/collision.py` the collision. The stickers are in `icons`, 512 px, made by `source/icon.py`: one for each find, plus one for the cart's lost wheel. One unit is one metre, Z up, front is −Y, 30 pictures a second. Everything below uses Blender axes.
 
 **The same for all of them**
 

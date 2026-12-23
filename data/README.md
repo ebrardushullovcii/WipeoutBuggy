@@ -423,4 +423,4 @@ One file per map, for the game and the simulation. Don't edit them: run `art/map
 3. **Blocked:** width x height bytes. 1 can't be reached at any water level, 0 can.
 4. **For each water stage:** int32 first wave, int32 height of the water in cm, then width x height uint16: the way to the tank in units of 10 cm. 65535 means there is none.
 
-Cell number = row x width + column. Columns go along +X and rows along +Y of the `map_*.csv` files. x0, y0 is the outer corner of cell 0. The 8 neighbours connect without cutting corners, if the height step is at most 0.84 times the distance, or 35 cm. Water is fine up to 0.9 m deep. The tank is everything within 12 m of its middle. The way is measured along the slope.
+Cell number = row x width + column. Columns go along +X and rows along +Y of the `map_*.csv` files. x0, y0 is the outer corner of cell 0. The 8 neighbours connect without cutting corners, if the height step is at most 0.84 times the distance, or 35 cm, and nothing solid stands between them. Water is fine up to 0.9 m deep. The tank is everything within 12 m of its middle. The way is measured along the slope.
