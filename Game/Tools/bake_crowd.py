@@ -121,7 +121,7 @@ for arg in sys.argv[2:]:
     folder = os.path.join(out, kind); os.makedirs(folder, exist_ok=True)
     first = kind not in kinds; o, names, frames, clips = bones(g, order.get(kind))
     if first:
-        order[kind] = o; kinds[kind] = dict(looks=[], clips=clips)
+        order[kind] = o; kinds[kind] = dict(looks=[], clips=clips, bones=o)
         P = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], float)  # glTF is Y up, Unreal is Z up and mirrored
         m = np.zeros((*frames.shape[:2], 3, 4)); m[..., :3] = P @ frames[..., :3, :3] @ P; m[..., 3] = frames[..., :3, 3] @ P
         exr(os.path.join(folder, f'bones_{kind}.exr'), m.reshape(len(m), -1, 4)); print(kind, 'bones', m.shape, 'largest move', round(float(np.abs(m[..., 3]).max()), 2), 'm |', ', '.join(f"{n} {c['count']}" for n, c in clips.items()))

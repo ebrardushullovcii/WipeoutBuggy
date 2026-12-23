@@ -309,7 +309,7 @@ void AArsenal::MoveBombs(float Dt)
 			else for (int32 k = 0; k < 2; ++k)
 			{
 				Show("Coconut_Halves", NAME_None, FTransform(FQuat(FMath::VRand(), FMath::FRand() * PI), Now2.To + Skyward(60), FVector(1.4f)), 1.3f, 0.3f);
-				if (Decor.Num()) { FDecor& D = Decor.Last(); D.Vel = FMath::VRand().GetSafeNormal2D() * 380. + Skyward(700); D.Turn = FRotator(FMath::FRandRange(200, 600), FMath::FRandRange(200, 600), 0); }
+				if (Decor.Num()) { FDecor& D = Decor.Last(); D.Vel = FMath::VRand().GetSafeNormal2D() * 380. + Skyward(700); D.Turn = FRotator(FMath::FRandRange(200.f, 600.f), FMath::FRandRange(200.f, 600.f), 0); }
 			}
 		}
 		Say(Now2.bMeteor ? "MeteorLand" : "MortarLand", Now2.To, Now2.bMeteor ? 0.7f : 1.f);

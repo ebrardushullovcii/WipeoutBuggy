@@ -8,7 +8,7 @@ art, out = sys.argv[sys.argv.index('--') + 1:][:2]
 only = sys.argv[sys.argv.index('--') + 3:]
 FILES = {
     'weapons': 'weapons-and-items/weapons', 'items': 'weapons-and-items/items',
-    **{n: 'more-weapons/' + n for n in ('tornado-drift', 'bubble-blower', 'meteor-landing', 'fire-trail', 'loud-speakers', 'disco-ball', 'harpoon-chain', 'giant-octopus', 'surfer-actions')},
+    **{n: 'more-weapons/' + n for n in ('tornado-drift', 'bubble-blower', 'meteor-landing', 'fire-trail', 'loud-speakers', 'disco-ball', 'harpoon-chain', 'giant-octopus', 'surfer-actions', 'breaker-actions')},
     **{n: 'whale-drop/' + n for n in ('whale', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
     **{n: 'super-weapons/' + n for n in ('pinball', 'tsunami', 'surfer-super')},
 }
@@ -25,7 +25,7 @@ for name, path in FILES.items():
         if o.name not in bpy.context.view_layer.objects: continue
         o.hide_set(False); o.select_set(False)
         if o.type not in ('MESH', 'ARMATURE', 'EMPTY') or o.get('icon_only') or o.name.startswith(SKIP) or any('Studio' in c.name for c in o.users_collection): continue
-        if name.startswith('surfer-') and not (o.type == 'ARMATURE' or (o.parent and o.parent.type == 'ARMATURE')): continue
+        if name.startswith(('surfer-', 'breaker-')) and name != 'surfer-crowd' and not (o.type == 'ARMATURE' or (o.parent and o.parent.type == 'ARMATURE')): continue
         o.select_set(True); chosen.append(o)
     for o in chosen:
         for t in o.animation_data.nla_tracks if o.animation_data else (): t.mute = False

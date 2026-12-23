@@ -143,6 +143,8 @@ def bake(g, name, spec):
         c = Clip(g, a, frame); c.span(needs); clips.append((slug(a['name'].split('|')[-1].strip()) if a else 'Still', c))
     moving = {n for _, c in clips for (n, _) in c.ch}
 
+    # Skinned meshes stand where the whole file is laid out for looking at it. Bring them back to their own origin, or Unreal would think they are metres away.
+    stand = Clip(g, None, None); stand.span(set()); home = np.linalg.inv(stand.place(frame)[0]); away = np.linalg.inv(home)
     bones, prims = [], {}  # bones: (node, bind matrix)
     known = {}
     def bone(key, node, bind):
@@ -158,8 +160,8 @@ def bake(g, name, spec):
                 inv = g.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); j, w = g.get(a['JOINTS_0']).astype(int), g.get(a['WEIGHTS_0']).astype(float)
                 k = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, k, 1), np.take_along_axis(w, k, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
                 j = np.where(w > 1e-4, j, j[:, :1])
-                table = {q: bone((x['skin'], q), skin['joints'][q], inv[q]) for q in np.unique(j)}
-                j = np.vectorize(table.get)(j)
+                table = {q: bone((x['skin'], q), skin['joints'][q], inv[q] @ away) for q in np.unique(j)}
+                j = np.vectorize(table.get)(j); v = v @ home[:3, :3].T + home[:3, 3]; nrm = nrm @ away[:3, :3]
             else:
                 # Stands in its first pose in the file, so its size is right. A part that starts hidden keeps its own space.
                 m = rest if still or abs(np.linalg.det(rest[:3, :3])) > 1e-5 else np.eye(4)
@@ -227,7 +229,7 @@ def materials(g, used, out, pictures, notes):
     for m in g.j.get('materials', []):
         name = slug(m['name'])
         if name not in used or name in notes: continue
-        pbr = m.get('pbrMetallicRoughness', {}); d = dict(color=pbr.get('baseColorFactor', [1, 1, 1, 1]), rough=pbr.get('roughnessFactor', 1), metal=pbr.get('metallicFactor', 1), glow=max(m.get('emissiveFactor', [0])) and m.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1),
+        pbr = m.get('pbrMetallicRoughness', {}); d = dict(color=pbr.get('baseColorFactor', [1, 1, 1, 1]), rough=pbr.get('roughnessFactor', 1), metal=pbr.get('metallicFactor', 1), glow=max(m.get('emissiveFactor', [0])) * m.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1),
                                                           glow_color=m.get('emissiveFactor', [0, 0, 0]), see=m.get('alphaMode') == 'BLEND')
         for key, ref in (('base', pbr.get('baseColorTexture')), ('orm', pbr.get('metallicRoughnessTexture')), ('glow_map', m.get('emissiveTexture'))):
             if ref: d[key] = picture(ref, key)
