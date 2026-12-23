@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-729 effects in 2446 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+771 effects in 2615 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -93,6 +93,17 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Wall of Sound | A round doof, 80 to 200 Hz | Every second beat |
 | Nest Egg | Cracking shells and a whistle, 700 Hz to 2 kHz | In groups |
 | Bubble Wrap | Soap skin, 300 to 900 Hz, with tiny pops | When you're attacked |
+| Bouncy Whale | A snore in a bubble, 90 to 400 Hz | Long |
+| Day Out | Squeaky booties, 700 Hz to 1.6 kHz | Rare |
+| Gift Wrap | Paper and a dog, with complaints from inside, 300 to 900 Hz | Long |
+| Grabby Water | Two slaps of water, 200 to 900 Hz | Every 2.5 s |
+| Hall of Mirrors | Six glass notes in a row, 900 Hz to 2.4 kHz | Every 0.5 s |
+| It's Catching | Sneezes, 700 Hz to 2 kHz, and a squeaky nose | In groups |
+| Juggling Act | A drum roll and a hand every 0.5 s | Long |
+| Spare Sheets | A flap and a small high BOO, 500 Hz to 1.1 kHz | Every 1 s |
+| Static Cling | A wooden peg that bites, 600 Hz to 1.8 kHz | Every 0.5 s |
+| Strike! | A rolling ball, 90 to 350 Hz, and wooden pins | In groups |
+| Synchronised Sharks | A music box, one snap, six splashes | Every 5 s |
 
 Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
 
@@ -518,6 +529,48 @@ The speeds and distances are proposals.
 | `wrap_grows` **!** | Bubble Wrap: a bubble swells up around your car. Fragile. Driver inside. | 2 | no | 1.5 s | -21.5 | 1 | 1500 ms | ±3% | On frame 1 of Wrap_Grow, 24 frames a second |
 | `wrap_hit` **!** | Bubble Wrap: a surfer bounces off. A few of the little bubbles pop, and he enjoyed that. | 8 | no | 0.7 s | -24 | 2 | 150 ms | ±7% | On frame 1 of Wrap_Hit, he is thrown back from frame 8. It replaces car_hit, because it doesn't hurt |
 | `wrap_bursts` **!** | Bubble Wrap: one last deep breath, and BANG. Everybody close by floats off in a bubble of their own. | 3 | no | 1.8 s | -19 | 1 | 1500 ms | ±4% | On frame 1 of Wrap_Burst, it goes off on frame 5 |
+| `bouncy_rolls` | Bouncy Whale: she rolls onto her back, pops on her sleep mask, and is gone. | 2 | no | 2.0 s | -22.5 | 1 | 1000 ms | ±3% | 1.7 s after Bouncy_Drop starts, that's 0.7 s after whale_flop. The mask is on after 0.7 s |
+| `bouncy_snore_loop` **!** | Bouncy Whale: six seconds of sleep, with a bubble as big as your car. | 1 | yes | 4.0 s | -26 | 1 | - | - | With Bouncy_Nap_Loop, one snore every 2 s. In 3D on her, up to 80 m: here's your trampoline |
+| `bouncy_jump` **!** | Bouncy Whale: your car lands on her belly. Boiiing! | 3 | no | 1.6 s | -19 | 1 | 400 ms | ±4% | On frame 1 of Bouncy_Boing when it's the car. The deepest point is frame 5, then you fly |
+| `bouncy_bounce` | Bouncy Whale: a surfer bounces off her. | 7 | no | 0.6 s | -26 | 2 | 180 ms | ±7% | On Bouncy_Boing for a surfer, at most twice a second |
+| `bouncy_wakes` | Bouncy Whale: the bubble bursts, she wakes up, and remembers she has an audience. | 2 | no | 1.6 s | -23 | 1 | 1000 ms | ±3% | On frame 1 of Bouncy_WakeUp, the bubble bursts at 0.3 s. whale_exit at 1.4 s |
+| `dayout_lands` | Day Out: a baby tower lets go of the car, lands on the nappy, and takes out the bottle. | 5 | no | 1.6 s | -24.5 | 2 | 250 ms | ±7% | On frame 1 of Day_Hop, it lands on frame 11. For the shots use baby_fire |
+| `dayout_walk_loop` | Day Out: a baby toddles after the car. It won't catch it. | 1 | yes | 4.0 s | -29.5 | 2 | - | - | In 3D on the baby. Two steps per 0.5 s, like Day_Walk |
+| `dayout_carry` | Day Out: both arms up. Carry me! | 4 | no | 0.8 s | -26 | 1 | 1500 ms | ±6% | On Day_Up. When it's back in its seat play baby_babble |
+| `gift_laps` | Gift Wrap: the dog runs round a whole group. Twice. They don't see it coming. | 3 | no | 1.2 s | -24 | 2 | 400 ms | ±5% | From the bite until the chain is used up, 1.2 s for two laps |
+| `gift_ties` | Gift Wrap: paper, chain, and a bow. Pop! | 4 | no | 1.4 s | -22.5 | 2 | 400 ms | ±5% | On frame 1 of Bundle_Tie, the bow pops up on frame 16 |
+| `gift_drag_loop` | Gift Wrap: you drag the parcel along behind you. It complains. | 1 | yes | 5.0 s | -27.5 | 2 | - | - | In 3D on the parcel, instead of harpoon_drag_loop. The second one at pitch 1.1 |
+| `gift_opens` | Gift Wrap: the paper flies up, and so does everybody. Return to sea! | 3 | no | 1.6 s | -21 | 2 | 500 ms | ±5% | On frame 1 of Bundle_Open, everybody is flung out on frame 8 |
+| `grabby_rises` | Grabby Water: two giant hands of water come up beside the car. | 3 | no | 1.0 s | -24 | 1 | 600 ms | ±4% | On frame 1 of Hands_Rise, 0.7 s |
+| `grabby_grabs` **!** | Grabby Water: they reach out, SLAP down behind everybody, and rake them into a heap. Squeeze, squeeze. | 4 | no | 2.7 s | -20.5 | 1 | 800 ms | ±4% | On frame 1 of Hands_Grab, the whole 2.5 s in one file. Instead of personal_wave_big |
+| `grabby_dizzy` | Grabby Water: a surfer sits in the heap and counts starfish. | 6 | no | 1.0 s | -27.5 | 2 | 350 ms | ±7% | With Surfer_Dizzy, for one or two of them |
+| `grabby_sinks` | Grabby Water: the hands fall apart. | 3 | no | 0.7 s | -26.5 | 1 | 500 ms | ±5% | On frame 1 of Hands_Sink |
+| `mirrors_beam` | Hall of Mirrors: the beam jumps from surfer to surfer. Ping, ping, ping, ping, ping! | 7 | no | 0.6 s | -24 | 2 | 250 ms | - | On frame 1 of MirrorAnt_Flash, together with laser_loop. One colour and one note per jump, 0.055 s apart: let the stretches of the beam appear in the same rhythm. Tuned, no random pitch |
+| `mirrors_flip` | Hall of Mirrors: enough admiring. The ants turn their mirrors to the front. | 3 | no | 0.4 s | -28 | 1 | 800 ms | ±5% | On frame 1 of MirrorAnt_Flip |
+| `mirrors_dazzled` | Hall of Mirrors: a surfer fixes his hair, and the beam comes back. Ooh... AAH. | 6 | no | 0.9 s | -27 | 3 | 160 ms | ±8% | When the beam leaves him, with Surfer_Dazzled |
+| `catching_achoo` | It's Catching: a frozen surfer. Aah... aaah... TSCHI. Out comes a germ with a woolly hat. | 7 | no | 1.4 s | -25 | 3 | 180 ms | ±8% | On frame 1 of Surfer_Achoo, the sneeze is on frame 17. frost_sneeze stays with the snowman |
+| `catching_leap` | It's Catching: the germ hops on to the next nose. | 5 | no | 0.9 s | -27 | 3 | 150 ms | ±8% | On frame 1 of Germ_Leap, off the ground on frame 7, down on frame 20 |
+| `catching_nose` | It's Catching: he rubs noses three times. Squeak, squeak, squeak, and the next one is frozen. | 6 | no | 1.0 s | -26 | 3 | 200 ms | ±7% | On frame 1 of Germ_Nose, the surfer freezes on frame 12 |
+| `catching_melt` | It's Catching: now the germ has a cold of his own, and sneezes himself to bits. His hat sails down. | 5 | no | 1.4 s | -24.5 | 2 | 200 ms | ±7% | On frame 1 of Germ_Melt, he bursts on frame 18 |
+| `juggle_paper` **!** | Juggling Act: for the first time, the octopus puts his newspaper down. And folds a hat. | 2 | no | 2.1 s | -21.5 | 1 | 2000 ms | ±3% | On frame 1 of Juggler_PaperDown, 1.9 s, right after evolve |
+| `juggle_loop` **!** | Juggling Act: three surfers in the air, a hand every half second, and a drum roll. | 1 | yes | 6.0 s | -24.5 | 1 | - | - | With Juggle_L, Juggle_R and Juggle_Surfers, all from frame 1. 6 s, two rounds, and exactly four bars of the battle music |
+| `juggle_grab` | Juggling Act: a long arm picks the next one. | 5 | no | 1.1 s | -26 | 1 | 300 ms | ±7% | On frame 1 of Arm_Grab, the hand closes on frame 13 |
+| `juggle_throw` | Juggling Act: he has had enough of that one. Wheee, and into the others. | 5 | no | 1.4 s | -22.5 | 1 | 300 ms | ±6% | On frame 1 of Arm_Throw, he lets go on frame 13 |
+| `spare_catch` | Spare Sheets: a sheet lands on him. Now it's dark, and he's a ghost. | 6 | no | 1.2 s | -26 | 3 | 200 ms | ±7% | On frame 1 of Spare_Catch, the sheet lands on frame 12 |
+| `spare_boo` | Spare Sheets: BOO! But a small one, and in flip-flops. | 7 | no | 0.8 s | -25.5 | 2 | 180 ms | ±8% | On frame 1 of Spare_Boo, BOO on frame 6. Higher and squeakier than ghost_boo |
+| `spare_run_loop` | Spare Sheets: a small ghost in flip-flops looks for company. | 1 | yes | 4.0 s | -31 | 2 | - | - | In 3D on the closest one. Two steps per 0.5 s, like Spare_Run |
+| `spare_vanish` | Spare Sheets: nobody home. Only his flip-flops are left. | 4 | no | 0.9 s | -27.5 | 2 | 200 ms | ±7% | On frame 1 of Spare_Vanish |
+| `cling_poof` **!** | Static Cling: the cat goes POOF. Now she is a ball, and it's your fault. | 2 | no | 1.2 s | -20.5 | 1 | 2000 ms | ±3% | On frame 1 of Fluff_Puff, right after evolve. Then link_loop as before, at pitch 0.9 |
+| `cling_peg` | Static Cling: a clothes peg bites, and another one hangs on the line. | 8 | no | 0.9 s | -25 | 3 | 110 ms | ±8% | On frame 1 of Peg_Snap, it bites on frame 7. Instead of link_zap |
+| `cling_drop` | Static Cling: the line breaks. Plop, plop, plop. | 5 | no | 0.8 s | -25.5 | 3 | 80 ms | ±8% | On frame 1 of Surfer_Plop, one for each, not all at once |
+| `strike_lane` | Strike!: squirt, clack-clack-clack, there's a bowling lane. | 3 | no | 0.8 s | -26.5 | 1 | 500 ms | ±5% | On frame 1 of Lane_Land, for each new stretch, not for each tile |
+| `strike_ball` | Strike!: whoever slips is the ball. He rolls, and says so. | 6 | no | 1.3 s | -25.5 | 2 | 250 ms | ±7% | When a surfer slips, with Ball_Pop and Surfer_Bowl. Instead of slick_slip |
+| `strike_pin` | Strike!: he knocks somebody over. Klock. | 8 | no | 0.3 s | -25.5 | 4 | 60 ms | ±8% | For each surfer the ball hits |
+| `strike_sign` **!** | STRIKE! In very big letters. | 4 | no | 1.5 s | -20 | 1 | 1200 ms | - | On frame 1 of Strike_Pop, when one ball gets a whole group. Also for CountBall_Strike |
+| `synchro_pool` | Synchronised Sharks: a round pool opens around a group. No running. Biting OK. | 3 | no | 1.2 s | -22.5 | 1 | 800 ms | ±4% | On frame 1 of Pool_Open, 1 s |
+| `synchro_loop` **!** | Synchronised Sharks: music for a water ballet. They have been taking classes. | 1 | yes | 6.0 s | -25 | 1 | - | - | In 3D on the pool while they circle. 6 s, four bars of the battle music |
+| `synchro_leap` **!** | Synchronised Sharks: a whistle, a leap, one SNAP, and six splashes at once. A flower! | 4 | no | 1.9 s | -19.5 | 1 | 800 ms | ±3% | On frame 1 of Synchro_Leap, the jaws snap on frame 16, they're back in the water on frame 27 |
+| `synchro_close` | Synchronised Sharks: somebody pulls the plug. The show is over. | 3 | no | 0.9 s | -27 | 1 | 800 ms | ±5% | On frame 1 of Pool_Close |
 
 ### Super weapons
 
@@ -1245,7 +1298,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `evolutions3.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |

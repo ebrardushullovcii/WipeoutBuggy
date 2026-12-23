@@ -728,6 +728,48 @@ globe_trapped,effects,6,False,0.8,-26,3,200,7,False,Snow Globe,A surfer in a sno
 globe_pops,effects,5,False,0.48,-25,3,100,8,False,Snow Globe,"The small globe pops. A bit of snow, and off he goes.",When his time in the globe is up,,0
 globe_jiggle,effects,3,False,1.08,-29,1,4000,5,False,Snow Globe,"The penguin holds the globe like a job it hates, and gives it a little jiggle.","On frame 60 of SnowGlobe_Idle, now and then",,0
 globe_knocked,effects,1,False,2.5,-16,1,0,0,True,Snow Globe,"The Snow Globe is knocked out. Hat off, eyes closed.",On frame 1 of SnowGlobe_KnockedOut,,0
+bouncy_rolls,effects,2,False,2.0,-22.5,1,1000,3,False,Mini evolutions,"Bouncy Whale: she rolls onto her back, pops on her sleep mask, and is gone.","1.7 s after Bouncy_Drop starts, that's 0.7 s after whale_flop. The mask is on after 0.7 s",,0
+bouncy_snore_loop,effects,1,True,4.0,-26,1,0,0,True,Mini evolutions,"Bouncy Whale: six seconds of sleep, with a bubble as big as your car.","With Bouncy_Nap_Loop, one snore every 2 s. In 3D on her, up to 80 m: here's your trampoline",,0
+bouncy_jump,effects,3,False,1.6,-19,1,400,4,True,Mini evolutions,Bouncy Whale: your car lands on her belly. Boiiing!,"On frame 1 of Bouncy_Boing when it's the car. The deepest point is frame 5, then you fly",,0
+bouncy_bounce,effects,7,False,0.6,-26,2,180,7,False,Mini evolutions,Bouncy Whale: a surfer bounces off her.,"On Bouncy_Boing for a surfer, at most twice a second",,0
+bouncy_wakes,effects,2,False,1.65,-23,1,1000,3,False,Mini evolutions,"Bouncy Whale: the bubble bursts, she wakes up, and remembers she has an audience.","On frame 1 of Bouncy_WakeUp, the bubble bursts at 0.3 s. whale_exit at 1.4 s",,0
+dayout_lands,effects,5,False,1.6,-24.5,2,250,7,False,Mini evolutions,"Day Out: a baby tower lets go of the car, lands on the nappy, and takes out the bottle.","On frame 1 of Day_Hop, it lands on frame 11. For the shots use baby_fire",,0
+dayout_walk_loop,effects,1,True,4.0,-29.5,2,0,0,False,Mini evolutions,Day Out: a baby toddles after the car. It won't catch it.,"In 3D on the baby. Two steps per 0.5 s, like Day_Walk",,0
+dayout_carry,effects,4,False,0.77,-26,1,1500,6,False,Mini evolutions,Day Out: both arms up. Carry me!,On Day_Up. When it's back in its seat play baby_babble,,0
+gift_laps,effects,3,False,1.23,-24,2,400,5,False,Mini evolutions,Gift Wrap: the dog runs round a whole group. Twice. They don't see it coming.,"From the bite until the chain is used up, 1.2 s for two laps",,0
+gift_ties,effects,4,False,1.35,-22.5,2,400,5,False,Mini evolutions,"Gift Wrap: paper, chain, and a bow. Pop!","On frame 1 of Bundle_Tie, the bow pops up on frame 16",,0
+gift_drag_loop,effects,1,True,5.0,-27.5,2,0,0,False,Mini evolutions,Gift Wrap: you drag the parcel along behind you. It complains.,"In 3D on the parcel, instead of harpoon_drag_loop. The second one at pitch 1.1",,0
+gift_opens,effects,3,False,1.6,-21,2,500,5,False,Mini evolutions,"Gift Wrap: the paper flies up, and so does everybody. Return to sea!","On frame 1 of Bundle_Open, everybody is flung out on frame 8",,0
+grabby_rises,effects,3,False,1.0,-24,1,600,4,False,Mini evolutions,Grabby Water: two giant hands of water come up beside the car.,"On frame 1 of Hands_Rise, 0.7 s",,0
+grabby_grabs,effects,4,False,2.7,-20.5,1,800,4,True,Mini evolutions,"Grabby Water: they reach out, SLAP down behind everybody, and rake them into a heap. Squeeze, squeeze.","On frame 1 of Hands_Grab, the whole 2.5 s in one file. Instead of personal_wave_big",,0
+grabby_dizzy,effects,6,False,1.04,-27.5,2,350,7,False,Mini evolutions,Grabby Water: a surfer sits in the heap and counts starfish.,"With Surfer_Dizzy, for one or two of them",,0
+grabby_sinks,effects,3,False,0.74,-26.5,1,500,5,False,Mini evolutions,Grabby Water: the hands fall apart.,On frame 1 of Hands_Sink,,0
+mirrors_beam,effects,7,False,0.57,-24,2,250,0,False,Mini evolutions,"Hall of Mirrors: the beam jumps from surfer to surfer. Ping, ping, ping, ping, ping!","On frame 1 of MirrorAnt_Flash, together with laser_loop. One colour and one note per jump, 0.055 s apart: let the stretches of the beam appear in the same rhythm. Tuned, no random pitch",,0
+mirrors_flip,effects,3,False,0.41,-28,1,800,5,False,Mini evolutions,Hall of Mirrors: enough admiring. The ants turn their mirrors to the front.,On frame 1 of MirrorAnt_Flip,,0
+mirrors_dazzled,effects,6,False,0.89,-27,3,160,8,False,Mini evolutions,"Hall of Mirrors: a surfer fixes his hair, and the beam comes back. Ooh... AAH.","When the beam leaves him, with Surfer_Dazzled",,0
+catching_achoo,effects,7,False,1.4,-25,3,180,8,False,Mini evolutions,It's Catching: a frozen surfer. Aah... aaah... TSCHI. Out comes a germ with a woolly hat.,"On frame 1 of Surfer_Achoo, the sneeze is on frame 17. frost_sneeze stays with the snowman",,0
+catching_leap,effects,5,False,0.88,-27,3,150,8,False,Mini evolutions,It's Catching: the germ hops on to the next nose.,"On frame 1 of Germ_Leap, off the ground on frame 7, down on frame 20",,0
+catching_nose,effects,6,False,1.03,-26,3,200,7,False,Mini evolutions,"It's Catching: he rubs noses three times. Squeak, squeak, squeak, and the next one is frozen.","On frame 1 of Germ_Nose, the surfer freezes on frame 12",,0
+catching_melt,effects,5,False,1.45,-24.5,2,200,7,False,Mini evolutions,"It's Catching: now the germ has a cold of his own, and sneezes himself to bits. His hat sails down.","On frame 1 of Germ_Melt, he bursts on frame 18",,0
+juggle_paper,effects,2,False,2.13,-21.5,1,2000,3,True,Mini evolutions,"Juggling Act: for the first time, the octopus puts his newspaper down. And folds a hat.","On frame 1 of Juggler_PaperDown, 1.9 s, right after evolve",,0
+juggle_loop,effects,1,True,6.0,-24.5,1,0,0,True,Mini evolutions,"Juggling Act: three surfers in the air, a hand every half second, and a drum roll.","With Juggle_L, Juggle_R and Juggle_Surfers, all from frame 1. 6 s, two rounds, and exactly four bars of the battle music",,0
+juggle_grab,effects,5,False,1.15,-26,1,300,7,False,Mini evolutions,Juggling Act: a long arm picks the next one.,"On frame 1 of Arm_Grab, the hand closes on frame 13",,0
+juggle_throw,effects,5,False,1.45,-22.5,1,300,6,False,Mini evolutions,"Juggling Act: he has had enough of that one. Wheee, and into the others.","On frame 1 of Arm_Throw, he lets go on frame 13",,0
+spare_catch,effects,6,False,1.25,-26,3,200,7,False,Mini evolutions,"Spare Sheets: a sheet lands on him. Now it's dark, and he's a ghost.","On frame 1 of Spare_Catch, the sheet lands on frame 12",,0
+spare_boo,effects,7,False,0.77,-25.5,2,180,8,False,Mini evolutions,"Spare Sheets: BOO! But a small one, and in flip-flops.","On frame 1 of Spare_Boo, BOO on frame 6. Higher and squeakier than ghost_boo",,0
+spare_run_loop,effects,1,True,4.0,-31,2,0,0,False,Mini evolutions,Spare Sheets: a small ghost in flip-flops looks for company.,"In 3D on the closest one. Two steps per 0.5 s, like Spare_Run",,0
+spare_vanish,effects,4,False,0.87,-27.5,2,200,7,False,Mini evolutions,Spare Sheets: nobody home. Only his flip-flops are left.,On frame 1 of Spare_Vanish,,0
+cling_poof,effects,2,False,1.18,-20.5,1,2000,3,True,Mini evolutions,"Static Cling: the cat goes POOF. Now she is a ball, and it's your fault.","On frame 1 of Fluff_Puff, right after evolve. Then link_loop as before, at pitch 0.9",,0
+cling_peg,effects,8,False,0.9,-25,3,110,8,False,Mini evolutions,"Static Cling: a clothes peg bites, and another one hangs on the line.","On frame 1 of Peg_Snap, it bites on frame 7. Instead of link_zap",,0
+cling_drop,effects,5,False,0.8,-25.5,3,80,8,False,Mini evolutions,"Static Cling: the line breaks. Plop, plop, plop.","On frame 1 of Surfer_Plop, one for each, not all at once",,0
+strike_lane,effects,3,False,0.79,-26.5,1,500,5,False,Mini evolutions,"Strike!: squirt, clack-clack-clack, there's a bowling lane.","On frame 1 of Lane_Land, for each new stretch, not for each tile",,0
+strike_ball,effects,6,False,1.27,-25.5,2,250,7,False,Mini evolutions,"Strike!: whoever slips is the ball. He rolls, and says so.","When a surfer slips, with Ball_Pop and Surfer_Bowl. Instead of slick_slip",,0
+strike_pin,effects,8,False,0.26,-25.5,4,60,8,False,Mini evolutions,Strike!: he knocks somebody over. Klock.,For each surfer the ball hits,,0
+strike_sign,effects,4,False,1.47,-20,1,1200,0,True,Mini evolutions,STRIKE! In very big letters.,"On frame 1 of Strike_Pop, when one ball gets a whole group. Also for CountBall_Strike",,0
+synchro_pool,effects,3,False,1.19,-22.5,1,800,4,False,Mini evolutions,Synchronised Sharks: a round pool opens around a group. No running. Biting OK.,"On frame 1 of Pool_Open, 1 s",,0
+synchro_loop,effects,1,True,6.0,-25,1,0,0,True,Mini evolutions,Synchronised Sharks: music for a water ballet. They have been taking classes.,"In 3D on the pool while they circle. 6 s, four bars of the battle music",,0
+synchro_leap,effects,4,False,1.9,-19.5,1,800,3,True,Mini evolutions,"Synchronised Sharks: a whistle, a leap, one SNAP, and six splashes at once. A flower!","On frame 1 of Synchro_Leap, the jaws snap on frame 16, they're back in the water on frame 27",,0
+synchro_close,effects,3,False,0.95,-27,1,800,5,False,Mini evolutions,Synchronised Sharks: somebody pulls the plug. The show is over.,On frame 1 of Pool_Close,,0
 music_battle_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave.",48 bars. Start all five layers on the same sample,,0
 music_battle_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Battle, layer 2: the full surf beat, ringing chords, claps.",On when the fight gets going,,0
 music_battle_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Battle, layer 3: the guitar tune.",On when it gets busy,,0
