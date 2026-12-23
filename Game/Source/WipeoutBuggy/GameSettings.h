@@ -50,7 +50,11 @@ public:
 	const FSettingRow* Row(FName Key);
 
 	int32 Num(FName Key) const { return Values.FindRef(Key); }
-	void Set(FName Key, int32 To, UWorld* World);
+	/** Without bKeep it only counts until the game closes. Keep() writes it down later. */
+	void Set(FName Key, int32 To, UWorld* World, bool bKeep = true);
+	void Keep() { Save(); }
+	/** The last try to write the file failed. */
+	bool bUnsaved = false;
 	/** The page goes back to how the game came. */
 	void Reset(const TCHAR* Page, UWorld* World);
 	/** Once when the game starts. */
@@ -64,6 +68,7 @@ public:
 	EAct Holder(const FKey& K, bool bPad) const;
 	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || bPad && (A == EAct::Left || A == EAct::Right); }
 	static const TCHAR* NameOf(EAct A);
+	static const TCHAR* IdOf(EAct A);
 	/** Gives the button to an action. If another one had it, that one gets the old button. */
 	void Bind(EAct A, bool bPad, const FKey& K);
 	/** What to paint on a key cap. Follows the player's own buttons. */

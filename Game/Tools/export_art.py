@@ -1,7 +1,7 @@
 """Exports the Blender art to GLB files plus a layout file that Unreal rebuilds the map from.
 
 Run through Import-Art.ps1, or directly:
-  blender -b <file.blend> --python-exit-code 1 -P export_art.py -- <map|car|driver|rider> <output folder> [riding-actions.blend]
+  blender -b <file.blend> --python-exit-code 1 -P export_art.py -- <map|car|driver|rider|driver:Name> <output folder> [riding-actions.blend]
 
 Never saves the .blend. Everything is found by collection, name pattern and vertex colour,
 so a newer version of the map can be exported without editing this script.
@@ -11,7 +11,8 @@ import numpy as np
 from mathutils import Vector
 
 kind, out = sys.argv[sys.argv.index('--') + 1:][:2]
-out = os.path.join(os.path.abspath(out), kind)
+kind, _, who = kind.partition(':')
+out = os.path.join(os.path.abspath(out), 'drivers', who) if who else os.path.join(os.path.abspath(out), kind)
 os.makedirs(out, exist_ok=True)
 source = scene = bpy.context.scene
 
@@ -349,9 +350,33 @@ def do_car():
     print('CAR', info)
 
 
+def do_everybody(rig, skin, drive, ride):
+    """One skeleton, two loops: behind a wheel and on the motorcycle."""
+    for a in list(bpy.data.actions):
+        if a not in (drive, ride): bpy.data.actions.remove(a)
+    drive.name = 'Drive'
+    if ride: ride.name = 'Ride'
+    rig.animation_data_create()
+    for t in list(rig.animation_data.nla_tracks): rig.animation_data.nla_tracks.remove(t)
+    for a in filter(None, (ride, drive)):
+        a.use_fake_user = True; rig.animation_data.action = a
+        if a.slots: rig.animation_data.action_slot = a.slots[0]
+    scene.frame_start, scene.frame_end = 1, 49
+    export([rig] + skin, 'Driver', export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_skins=True, export_def_bones=False, export_frame_range=True)
+    print('DRIVER', who, len(skin), 'skins', len(rig.data.bones), 'bones', [a.name for a in bpy.data.actions])
+
+
 def do_driver(name='Driver', action='Nitro_Drive'):
     rig = next(o for o in scene.objects if o.type == 'ARMATURE')
     skin = [o for o in scene.objects if o.type == 'MESH' and (o.parent == rig or o.find_armature() == rig)]
+    if who:
+        ride = next((a for a in bpy.data.actions if a.name.endswith('Ride')), None)
+        if not ride:
+            # Captain Crumbs learned to ride in the motorcycle's file.
+            with bpy.data.libraries.load(os.path.join(os.path.dirname(bpy.data.filepath), '..', '..', 'motorcycle', 'riding-actions.blend')) as (there, here):
+                here.actions = [n for n in there.actions if n == who.replace('Captain', '') + '_Ride']
+            ride = here.actions[0] if here.actions else None
+        return do_everybody(rig, skin, next(a for a in bpy.data.actions if a.name.endswith('Drive')), ride)
     act = bpy.data.actions[action]
     for a in list(bpy.data.actions):
         if a != act: bpy.data.actions.remove(a)

@@ -83,6 +83,8 @@ public:
 
 	TArray<FCarried> Weapons, Effects;
 	FPower Power;
+	/** From the driver, for the whole round. */
+	void SetGift(FName Stat, float Value) { GiftStat = Stat; Gift = Value; AddUp(); }
 	/** Weapons that went into a super weapon don't come back this round. */
 	TSet<FName> Merged;
 
@@ -95,5 +97,6 @@ private:
 	TMap<FName, FEffectInfo> EffectKinds;
 	TArray<FName> WeaponOrder, EffectOrder;
 	TArray<FRecipe> Recipes;
-	FName First;
+	FName First, GiftStat;
+	float Gift = 0;
 };

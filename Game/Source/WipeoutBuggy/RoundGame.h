@@ -72,9 +72,30 @@ struct FRoundNews
 	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
 	/** Who did it, by kind of enemy. Ramming someone counts extra, as "Surfer rammed". */
 	TMap<FString, float> TankBy, CarBy;
+	/** Damage to surfers by weapon or kind of tower. */
+	TMap<FName, float> DoneBy;
 	/** What each kind of tower did. */
 	TMap<FString, float> TowerBy;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
+	// For the drivers' challenges, see Challenges.h
+	int32 DropsTaken = 0, KnightsBeaten = 0, Landings = 0;
+	float LastAir = 0;
+	bool bOnBoss = false;
+	/** Sir Floats took a hit without noticing. */
+	double Shielded = -100;
+};
+
+/** In two lines: what got through, and what helped. For one wave, or for the whole round. */
+struct FWaveStory
+{
+	int32 Wave = 0;
+	/** The enemy that hurt the tank most and its share of it. No name when nobody got through. */
+	FName Worst;
+	float WorstShare = 0, Lost = 0;
+	/** The weapon or tower that did the most, and its share of all damage. */
+	FName Best;
+	float BestShare = 0;
+	bool bTower = false;
 };
 
 /** One round on a map: waves, XP, the tank, the car's health, and the towers. Weapons are in Arsenal, chests in LootField. */
@@ -93,10 +114,20 @@ public:
 	/** Counts from the next Restart() on. */
 	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = true; Difficulty = S.Difficulty; }
 	bool HasSetup() const { return bSetup; }
+	/** Goes up with every new round. */
+	int32 Serial = 0;
+	FName MapName() const { return bSetup ? Setup.Map : FName("Coast"); }
+	FName DriverName() const { return bSetup ? Setup.Driver : FName("NanaNitro"); }
+	/** Whose bonus counts. The same, except for Kevin, who tries somebody else's every round. */
+	FName ActingDriver() const { return Acting; }
+	/** For the F1 menu: somebody else takes the wheel, right now. */
+	void SwapDriver(FName Name);
+	static inline bool bDriverBonus = true;
 	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
 	uint8 Mood = 0;
 	FName DifficultyName() const { return Difficulty; }
 	const TArray<FWaveInfo>& AllWaves() const { return Waves; }
+	void CheckEnd();
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
 	void SetBuilding(bool bOn);
@@ -184,7 +215,12 @@ public:
 	bool IsBuilding() const { return bBuilding; }
 	bool IsOver() const { return Phase == ERoundPhase::Won || Phase == ERoundPhase::Lost; }
 	int32 Wave() const { return WaveNow; }
-	int32 WaveCount() const { return Waves.Num(); }
+	int32 WaveCount() const { return UsualWaves; }
+	/** After a win the player can stay. The win is safe, whatever happens. */
+	void KeepGoing();
+	bool IsEndless() const { return bEndless; }
+	/** Extra waves that are done. */
+	int32 ExtraCleared() const { return bEndless ? FMath::Max((Phase == ERoundPhase::Ready ? WaveNow : WaveNow - 1) - UsualWaves, 0) : 0; }
 	/** The wave that is running, or the next one between waves. */
 	const FWaveInfo* WaveInfo() const;
 	/** What a surfer of the wave that is on is worth, compared with the numbers in enemies.csv. */
@@ -209,6 +245,10 @@ public:
 	bool HasAffordable() const;
 	const FDifficultyInfo& DifficultyInfo() const;
 	int32 GaragePoints() const;
+	/** The wave that ended last. */
+	const FWaveStory& LastWave() const { return Story; }
+	FWaveStory WholeRound() const { return Tell({}, {}); }
+	FString NameOf(const FWaveStory& S) const;
 	const TArray<FXpDrop>& Stars() const { return Drops; }
 
 	int32 QueueLeft() const { return Queue.Num(); }
@@ -236,12 +276,24 @@ private:
 	double ChargedUntil = 0, FlyUntil = 0, FlyReady = 0;
 	float ChargeRate = 0, FlyDamage = 1;
 	int32 LaunchedBy = INDEX_NONE;
-	void CheckEnd();
 	/** The car from the garage, with the driver's bonus and whatever the F1 menu changed. */
+	/** Puts the driver in the seat and adds their bonus to the weapons. */
+	void SeatDriver();
+	FName Acting = "NanaNitro";
+	bool bShield = false;
 	FRoundSetup Setup;
 	bool bSetup = false;
 	int32 SeenTuning = -1;
+	bool bEndless = false;
+	int32 UsualWaves = 0;
+	void AddExtraWave();
 	void Lose(bool bCar);
+	FWaveStory Story;
+	TMap<FString, float> TankWas;
+	TMap<FName, float> DoneWas;
+	FWaveStory Tell(const TMap<FString, float>& Tank, const TMap<FName, float>& Done) const;
+	/** Whatever held, carried or lifted the car ends here: at both ends of a round and before the next one. */
+	void FreeCar();
 	void DrawWater();
 	void CarLanded(const struct FBuggyLanding& L, float Earned);
 

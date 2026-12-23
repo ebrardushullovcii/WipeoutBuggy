@@ -1,0 +1,163 @@
+#include "Challenges.h"
+#include "BuggyPawn.h"
+#include "GameData.h"
+#include "LootField.h"
+#include "Profile.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
+
+namespace
+{
+	const FName KDriver("Driver");
+	struct FFile { FName Name; const TCHAR* Slug; bool bCloseUp; };
+	const FFile Files[] = {
+		{ "NanaNitro", TEXT("nana-nitro"), false }, { "CaptainCrumbs", TEXT("captain-crumbs"), false }, { "BigTuna", TEXT("big-tuna"), false }, { "DJCoconut", TEXT("dj-coconut"), false }, { "Pinchy", TEXT("pinchy"), false },
+		{ "ProfessorPuddle", TEXT("professor-puddle"), true }, { "TinaTorque", TEXT("tina-torque"), true }, { "LuckyLou", TEXT("lucky-lou"), true }, { "SirFloats", TEXT("sir-floats"), true }, { "Kevin", TEXT("kevin-the-intern"), true } };
+	const FFile& FileOf(FName Driver) { for (const FFile& F : Files) if (F.Name == Driver) return F; return Files[0]; }
+	const FDataRow& RuleOf(FName Driver)
+	{
+		static const FDataRow None;
+		for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") == KDriver && R.Name("Unlocks") == Driver) return R;
+		return None;
+	}
+	/** Deep enough to be a dip and not a puddle, in cm. */
+	constexpr float Deep = 40.f;
+	/** A hop over a bump isn't a jump. */
+	constexpr float RealJump = 0.45f;
+}
+
+const TArray<FName>& FChallenges::Everyone()
+{
+	static const TArray<FName> List = [] { TArray<FName> L; for (const FFile& F : Files) L.Add(F.Name); return L; }();
+	return List;
+}
+
+float FChallenges::Need(FName Driver)
+{
+	// For some, the number in the table is a condition and not a count: which wave Kevin starts at, or how often Tina may fix the car.
+	const FName What = RuleOf(Driver).Name("Needs");
+	return What == "IdleWave" || What == "WinWithRepairs" ? 1.f : FMath::Max(RuleOf(Driver).Num("Amount"), 1.f);
+}
+FString FChallenges::Text(FName Driver) { return RuleOf(Driver).Text("What"); }
+bool FChallenges::IsKnown(FName Driver, const UProfile& Me) { return Me.Owns("Map", RuleOf(Driver).Name("OpensWith")); }
+FString FChallenges::MapOf(FName Driver) { return FGameData::Get().Table("maps").Get(RuleOf(Driver).Name("OpensWith")).Text("DisplayName"); }
+FString FChallenges::Icon(FName Driver, bool bSmall, bool bWorried) { const FFile& F = FileOf(Driver); return FString(TEXT("driver-")) + F.Slug + (bSmall && F.bCloseUp ? TEXT("-small") : TEXT("")) + (bWorried ? TEXT("-worried") : TEXT("")); }
+FString FChallenges::Photo(FName Driver) { return Driver == "NanaNitro" ? FString(TEXT("nana")) : FString(TEXT("photo-")) + FileOf(Driver).Slug; }
+
+FString FChallenges::Progress(FName Driver, const UProfile& Me)
+{
+	const float Most = Need(Driver), Now = FMath::Min(Me.Challenge(Driver), Most);
+	if (Most <= 1.f) return FString();
+	if (Driver == "Pinchy") return FString::Printf(TEXT("%d:%02d of %d minutes"), FMath::FloorToInt(Now) / 60, FMath::FloorToInt(Now) % 60, FMath::RoundToInt(Most / 60.f));
+	return FString::Printf(TEXT("%s%d of %d"), Driver == "ProfessorPuddle" || Driver == "SirFloats" ? TEXT("") : TEXT("Your best: "), FMath::FloorToInt(Now), FMath::RoundToInt(Most));
+}
+
+void FChallenges::Say(FName Driver, const FString& What, bool bNew)
+{
+	// News about the same driver replaces the last line, a new driver waits for nobody.
+	Notes.RemoveAll([Driver](const FNote& N) { return N.Driver == Driver && !N.bNew; });
+	Notes.Add({ Driver, What, 0.f, bNew });
+}
+
+void FChallenges::Count(UProfile& Me, FName Driver, float To, const FString& What)
+{
+	if (Me.Owns(KDriver, Driver) || !IsKnown(Driver, Me)) return;
+	if (To > Me.Challenge(Driver)) { Me.SetChallenge(Driver, To); Unsaved = FMath::Max(Unsaved, .001f); }
+	if (To + .001f >= Need(Driver))
+	{
+		Me.WelcomeDriver(Driver);
+		Say(Driver, FGameData::Get().Table("drivers").Get(Driver).Text("DisplayName"), true);
+	}
+	else if (!What.IsEmpty()) Say(Driver, What);
+}
+
+void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
+{
+	for (FNote& N : Notes) N.Age += Dt;
+	Notes.RemoveAll([](const FNote& N) { return N.Age > (N.bNew ? 5.f : 2.6f); });
+	const ABuggyPawn* Car = Round.Car();
+	if (!Round.HasSetup() || Round.bQuiet || !Car) return;
+	const FRoundNews& N = Round.News;
+	if (Serial != Round.Serial)
+	{
+		Serial = Round.Serial;
+		Wave = Drops = Knights = Landings = Beat = 0; bIdle = bFighting = bOver = bWet = false; Dry = 0.f; SinceLanding = 100.f;
+		Places.Reset(); Notes.Reset();
+		if (Round.DriverName() == "Kevin") Say("Kevin", TEXT("Today: ") + FGameData::Get().Table("drivers").Get(Round.ActingDriver()).Text("What"));
+	}
+	// Writing the file takes a moment, so that happens when nothing moves.
+	if (Unsaved > 0.f) { Unsaved += Dt; if (Dt <= 0.f || Round.GetPhase() != ERoundPhase::Fighting || Unsaved > 90.f) { Me.Keep(); Unsaved = 0.f; } }
+
+	// Kevin: a whole wave without touching anything.
+	const bool bFight = Round.GetPhase() == ERoundPhase::Fighting;
+	int32 Up = 0; for (const ATowerActor* T : Round.AllTowers()) Up += T != nullptr;
+	if (bFight && (!bFighting || Wave != Round.Wave())) { bIdle = true; Wave = Round.Wave(); Towers = Up; Paid = N.Paid; Free = N.Free; }
+	if (bFight && (Car->IsTouched() || Up > Towers || N.Paid != Paid || N.Free != Free)) bIdle = false;
+	if (bFighting && !bFight && Round.GetPhase() != ERoundPhase::Lost && bIdle && Wave >= RuleOf("Kevin").Int("Amount") && Round.Wave() == Wave) Count(Me, "Kevin", 1.f);
+	bFighting = bFight;
+
+	if (Round.IsOver())
+	{
+		if (!bOver && Round.GetPhase() == ERoundPhase::Won && N.Repairs <= RuleOf("TinaTorque").Int("Amount")) Count(Me, "TinaTorque", 1.f);
+		bOver = true;
+		return;
+	}
+	if (Dt <= 0.f) return;
+
+	// The professor: into the sea, out again, and back in.
+	const FBuggyState& S = Car->GetState();
+	const bool bIn = S.WaterDepth > Deep;
+	Dry = bIn || S.GroundedWheels < 2 ? 0.f : Dry + Dt;
+	if (Dry > 1.5f) bWet = false;
+	if (bIn && !bWet)
+	{
+		bWet = true;
+		const float To = Me.Challenge("ProfessorPuddle") + 1.f;
+		Count(Me, "ProfessorPuddle", To, FString::Printf(TEXT("For science! Dip %d of %d"), FMath::RoundToInt(To), FMath::RoundToInt(Need("ProfessorPuddle"))));
+	}
+
+	// Pinchy: sideways.
+	if (S.bDrifting && !Me.Owns(KDriver, "Pinchy"))
+	{
+		const float Was = Me.Challenge("Pinchy"), To = Was + Dt;
+		const int32 Minute = FMath::FloorToInt(To / 60.f);
+		Count(Me, "Pinchy", To, Minute > FMath::FloorToInt(Was / 60.f) ? FString::Printf(TEXT("Sideways for %d of %d minutes"), Minute, FMath::RoundToInt(Need("Pinchy") / 60.f)) : FString());
+	}
+
+	if (N.DropsTaken != Drops)
+	{
+		const bool bSay = N.DropsTaken / 100 > Drops / 100;
+		Drops = N.DropsTaken;
+		Count(Me, "CaptainCrumbs", Drops, bSay ? FString::Printf(TEXT("%d of %d snacks"), Drops / 100 * 100, FMath::RoundToInt(Need("CaptainCrumbs"))) : FString());
+	}
+	if (N.KnightsBeaten != Knights)
+	{
+		const float To = Me.Challenge("SirFloats") + N.KnightsBeaten - Knights;
+		Knights = N.KnightsBeaten;
+		const int32 All = FMath::RoundToInt(To);
+		Count(Me, "SirFloats", To, All == 1 || All % 5 == 0 ? FString::Printf(TEXT("%d of %d knights off their geese"), All, FMath::RoundToInt(Need("SirFloats"))) : FString());
+	}
+	if (N.bOnBoss) Count(Me, "BigTuna", 1.f);
+
+	// The coconut: jump after jump, with little road in between.
+	SinceLanding += S.GroundedWheels ? Dt : 0.f;
+	if (N.Landings != Landings)
+	{
+		Landings = N.Landings;
+		if (N.LastAir >= RealJump)
+		{
+			Beat = SinceLanding < 4.f ? Beat + 1 : 1;
+			SinceLanding = 0.f;
+			Count(Me, "DJCoconut", Beat, Beat >= 3 ? FString::Printf(TEXT("On the beat! %d of %d jumps"), Beat, FMath::RoundToInt(Need("DJCoconut"))) : FString());
+		}
+	}
+
+	// Lou: the places where chests land are the hidden ones.
+	if (const ALootField* Loot = Round.Loot())
+		for (int32 i = 0; i < Loot->AllPlaces().Num(); ++i)
+			if (!Places.Contains(i) && FVector::DistSquared(Loot->AllPlaces()[i].GetLocation(), Car->GetActorLocation()) < FMath::Square(900.))
+			{
+				Places.Add(i);
+				Count(Me, "LuckyLou", Places.Num(), FString::Printf(TEXT("Lost at a hidden place: %d of %d"), Places.Num(), FMath::RoundToInt(Need("LuckyLou"))));
+			}
+}
