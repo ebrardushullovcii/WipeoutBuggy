@@ -116,8 +116,8 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		bool bTaken = false;
 		for (int32 a = 0; a < (int32)EAct::Count; ++a) bTaken |= a != U.Key && Keys[a][U.Value] == Keys[U.Key][U.Value];
 		if (!bTaken) continue;
-		// Q and E, and left and right on the D-pad, stay free: they are for the two items the car will drop.
-		static const FKey Spare[2][8] = { { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::LeftShift, EKeys::SpaceBar }, { EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_FaceButton_Left } };
+		// Q and E, LB and RB, and the right side of the D-pad stay free: they throw the two items.
+		static const FKey Spare[2][8] = { { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::LeftShift, EKeys::SpaceBar }, { EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_FaceButton_Left } };
 		for (const FKey& K : Spare[U.Value]) if (K.IsValid() && Holder(K, U.Value == 1) == EAct::Count) { Keys[U.Key][U.Value] = K; break; }
 	}
 	Raw->TryGetBoolField(TEXT("ownPicture"), bPicture);
@@ -235,7 +235,7 @@ void FGameSettings::DefaultKeys()
 {
 	const FKey Usual[(int32)EAct::Count][2] = {
 		{ EKeys::W, EKeys::Gamepad_RightTrigger }, { EKeys::S, EKeys::Gamepad_LeftTrigger }, { EKeys::A, EKeys::Gamepad_LeftX }, { EKeys::D, EKeys::Gamepad_LeftX },
-		{ EKeys::LeftShift, EKeys::Gamepad_FaceButton_Bottom }, { EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Right }, { EKeys::F, EKeys::Gamepad_LeftShoulder }, { EKeys::B, EKeys::Gamepad_FaceButton_Top },
+		{ EKeys::LeftShift, EKeys::Gamepad_FaceButton_Bottom }, { EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Right }, { EKeys::F, EKeys::Gamepad_RightThumbstick }, { EKeys::B, EKeys::Gamepad_FaceButton_Top },
 		{ EKeys::Enter, EKeys::Gamepad_Special_Left }, { EKeys::R, EKeys::Gamepad_DPad_Up }, { EKeys::Escape, EKeys::Gamepad_Special_Right } };
 	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Keys[a][p] = Usual[a][p];
 }

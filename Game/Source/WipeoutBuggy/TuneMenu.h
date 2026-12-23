@@ -31,10 +31,13 @@ struct FTuneLine
 	bool bAnyCar = false;
 	/** Reset all leaves it alone, like a record. */
 	bool bKeep = false;
+	/** Changes the real save, so neither the wheel nor any reset touches it by accident. */
+	bool bCareful = false;
 
 	FTuneLine& Starts(double V) { Default = V; return *this; }
 	FTuneLine& OnEnter(TFunction<void()> Do) { Press = MoveTemp(Do); return *this; }
 	FTuneLine& Kept() { bKeep = true; return *this; }
+	FTuneLine& Careful() { bKeep = bCareful = true; return *this; }
 	FTuneLine& EveryCar() { bAnyCar = true; return *this; }
 };
 

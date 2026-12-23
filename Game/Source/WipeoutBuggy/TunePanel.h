@@ -101,7 +101,7 @@ private:
 	TSharedPtr<class STuneView> Panel;
 	TSharedPtr<SWidget> Note;
 	double NextStep = 0; // while − or + is held down
-	bool bUnsaved = false;
+	bool bUnsaved = false, bGuest = false;
 	TSharedPtr<class FTuneKeys> Keys;
 	TArray<TFunction<void(float)>> Frames;
 	FTSTicker::FDelegateHandle Ticker;

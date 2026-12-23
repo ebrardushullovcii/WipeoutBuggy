@@ -13,6 +13,7 @@ Most folders have their own README with more pictures, sizes, moving parts and h
 | [`hero-buggy`](hero-buggy/renders/hero.png) | The main car: a yellow-orange beach buggy with a grin, a roof surfboard and a rubber duck on the hood |
 | [`motorcycle`](motorcycle) | Scorchfin 77, a very fast drag bike that sets the ground on fire |
 | [`monster-truck`](monster-truck) | Cannonball, a grumpy pickup on huge wheels with a ten-ton weight in the bed |
+| [`car-tricks`](car-tricks) | What two tricks leave behind: the monster truck's crater with its three judges, and the ice cream truck's giant scoop |
 | [`astra-buggy`](astra-buggy/renders/hero.png), [`claude-buggy`](claude-buggy/renders/hero.png) | Two earlier buggies the main one was built from |
 
 ![Cannonball beside the buggy](monster-truck/renders/hero.png)

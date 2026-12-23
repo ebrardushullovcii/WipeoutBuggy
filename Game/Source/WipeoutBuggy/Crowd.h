@@ -165,7 +165,6 @@ public:
 
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
-	float SpeedScale = 1.f;
 	/** The share of basic surfers that leaves the roads, how far around the tank they go in degrees, how long a detour may be, how many share a plan, and how much they weave. */
 	inline static float FreeShare = 0.f, Around = 180.f, Detour = 1.7f, Weave = 30.f;
 	inline static int32 GroupSize = 8;
@@ -181,6 +180,7 @@ public:
 	static constexpr int32 TrailsDrawn = 3;
 	/** The way somebody came from, for pushing them back. */
 	FVector2f Uphill(const FSurfer& S) const;
+	float SpeedScale = 1.f;
 	/** Everybody hits the car while it is within reach of their own attack, not only those who are after it. How hard, as a share. */
 	inline static bool bAllHitCar = true;
 	inline static float CarHitPower = 1.f;
