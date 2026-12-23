@@ -6,11 +6,21 @@
   "look": {
     "dye_gamma": 2.2,
     "glow_scale": 1.0,
-    "sun": 6.0, "sun_color": [1.0, 0.86, 0.68],
-    "sky_light": 1.0, "ground_bounce": [0.30, 0.27, 0.16],
-    "sky_horizon": [0.52, 0.80, 1.05], "sky_top": [0.10, 0.36, 0.90], "sky_power": 0.6,
-    "haze": 0.004, "haze_color": [0.42, 0.66, 0.90],
-    "exposure": 0.0, "saturation": 1.06, "contrast": 1.03, "film_slope": 0.85, "film_toe": 0.5,
+    "sun": 6.0,
+    "sun_color": [1.0, 0.86, 0.68],
+    "sky_light": 1.7,
+    "sky_light_color": [1.0, 0.88, 0.72],
+    "ground_bounce": [0.3, 0.27, 0.16],
+    "sky_horizon": [0.38, 0.64, 0.96],
+    "sky_top": [0.09, 0.29, 0.78],
+    "sky_power": 0.55,
+    "haze": 0.004,
+    "haze_color": [0.36, 0.6, 0.92],
+    "exposure": 0.2,
+    "saturation": 0.92,
+    "contrast": 1.03,
+    "film_slope": 0.78,
+    "film_toe": 0.45,
     "small_plant_distance": 130
   }
 }

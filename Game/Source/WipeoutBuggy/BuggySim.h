@@ -79,6 +79,8 @@ public:
 	bool TakeLanding(FBuggyLanding& Out);
 	void AddBoost(float Amount) { State.Boost = FMath::Clamp(State.Boost + Amount, 0.f, 1.f); }
 	void ClearAir();
+	/** The body touched something. The normal points away from what it hit. */
+	void Scrape(const FVector& Away) { bScraped = true; WallNormal = Away; WallTime = 0.12f; }
 
 	FBuggyState State;
 
@@ -95,5 +97,12 @@ private:
 	int32 EtaCountdown = 0;
 	bool bAirborne = false;
 	bool bTrickHeld = false;
+	bool bScraped = false;
+	bool bBailed = false;
+	float DriftSide = 1.f;
+	float DriftExit = 0.f;
+	FVector WallNormal = FVector::ZeroVector;
+	float WallTime = 0.f;
+	float WallSide = 0.f;
 	TArray<FBuggyLanding> Landings;
 };

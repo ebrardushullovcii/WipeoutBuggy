@@ -35,6 +35,11 @@ if ($Only -ne 'look' -and -not (Test-Path "$cache\noise.png")) {
 $jobs | ForEach-Object { Wait-Tool $_ }
 
 $env:WB_STAGES = @{ all = 'materials,car,driver,meshes,map'; map = 'materials,meshes,map'; car = 'car'; driver = 'driver'; look = 'materials,map' }[$Only]
+# Generated copies of the driver point at each other, so start those from nothing.
+if ($env:WB_STAGES -match 'driver') {
+  $old = Join-Path $Game 'Content\Art\Driver'
+  if (Test-Path $old) { Remove-Item $old -Recurse -Force }
+}
 Write-Host "Building Unreal content ($env:WB_STAGES)..."
 $log = Join-Path $Game 'Saved\Logs\ImportArt.log'
 $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_content.py')", '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'content'

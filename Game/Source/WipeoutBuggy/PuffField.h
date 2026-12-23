@@ -16,6 +16,7 @@ struct FPuff
 	float Gravity = 0.f;
 	float Drag = 1.f;
 	float Glow = 0.f;
+	float Solid = 1.f; // below 1 it is see-through
 	float Age = 0.f;
 };
 

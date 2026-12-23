@@ -106,6 +106,7 @@ void ABuggyPawn::BeginPlay()
 	Slick->FrictionCombineMode = EFrictionCombineMode::Min;
 	Slick->Restitution = 0.15f;
 	Hull->SetPhysMaterialOverride(Slick);
+	Hull->OnComponentHit.AddDynamic(this, &ABuggyPawn::HitBody);
 
 	const FString Car(CarPath);
 	Body->SetStaticMesh(Load<UStaticMesh>(Car + TEXT("Body.Body")));
@@ -294,7 +295,7 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 		const float Power = FMath::Clamp(L.Impact / 14.f, 0.f, 1.f);
 		CamKick = FMath::Max(CamKick, Power);
 		Sound->Thump = 0.25f + Power * 0.75f;
-		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, W.Ground, 3 + Power * 9, Power);
+		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, W.Ground, 5 + Power * 14, Power);
 	}
 
 	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
@@ -320,7 +321,7 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyPlace), true, this);
 	FVector Ground = Where, Up = FVector::UpVector;
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Where + FVector(0, 0, 250), Where - FVector(0, 0, 3000), ECC_Vehicle, Q))
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Where + FVector(0, 0, 250), Where - FVector(0, 0, 20000), ECC_Vehicle, Q))
 	{
 		Ground = Hit.ImpactPoint;
 		Up = Hit.ImpactNormal;
@@ -345,9 +346,18 @@ void ABuggyPawn::LaunchFrom(const FVector& Speed, const FVector& From)
 	for (int32 i = 0; i < 3; ++i) Burst(From + FVector(0, 0, 40.f * i), EBuggyGround::Water, 22, 1.f);
 }
 
-void ABuggyPawn::Recover()
+void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor*, UPrimitiveComponent*, FVector, const FHitResult& Hit)
+{
+	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
+	FScopeLock Lock(&Guard);
+	Sim.Scrape(Away);
+}
+
+void ABuggyPawn::Recover(const TCHAR* Why)
 {
 	++Recoveries;
+	const FVector Here = GetActorLocation() / 100.;
+	Troubles.Add(FString::Printf(TEXT("%s at %.0f, %.0f (height %.1f)"), Why, Here.X, -Here.Y, Here.Z));
 	const float Now = GetWorld()->GetTimeSeconds();
 	// Skip the newest spot: it may be the very edge the car just drove off.
 	while (Safe.Num() > 1 && Now - Safe.Last().Time < 1.f) Safe.Pop();
@@ -387,7 +397,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	if (Map)
 	{
 		const bool bOut = At.X < Map->PlayMin.X || At.Y < Map->PlayMin.Y || At.X > Map->PlayMax.X || At.Y > Map->PlayMax.Y || At.Z < Map->PlayMin.Z;
-		if (bOut || State.WaterDepth > Map->MaxWaterDepth) { Recover(); return; }
+		if (bOut || State.WaterDepth > Map->MaxWaterDepth) { Recover(bOut ? TEXT("left the map") : TEXT("deep water")); return; }
 	}
 
 	// On its roof or side: hop, and the car rights itself in the air.
@@ -403,7 +413,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 
 	const FBuggyInput& In = bAutoDrive ? AutoInput : Wanted;
 	StuckTime = FMath::Abs(In.Throttle) > 0.5f && Speed < 90.f ? StuckTime + Dt : 0.f;
-	if (StuckTime > 2.2f || HardTime > 2.6f) Recover();
+	if (StuckTime > 1.6f || HardTime > 2.6f) Recover(StuckTime > 1.6f ? TEXT("stuck") : TEXT("on its roof"));
 }
 
 // ---------------------------------------------------------------- looks
@@ -427,12 +437,12 @@ FLinearColor ABuggyPawn::GroundColor(EBuggyGround Ground)
 {
 	switch (Ground)
 	{
-	case EBuggyGround::Grass: return FLinearColor(0.34f, 0.55f, 0.10f);
-	case EBuggyGround::Sand: return FLinearColor(0.95f, 0.70f, 0.36f);
+	case EBuggyGround::Grass: return FLinearColor(0.22f, 0.38f, 0.07f);
+	case EBuggyGround::Sand: return FLinearColor(0.86f, 0.55f, 0.24f);
 	case EBuggyGround::Mud: return FLinearColor(0.20f, 0.075f, 0.03f);
 	case EBuggyGround::Water: return FLinearColor(0.75f, 0.97f, 1.0f);
 	case EBuggyGround::Wood: return FLinearColor(0.75f, 0.45f, 0.22f);
-	default: return FLinearColor(0.80f, 0.40f, 0.16f);
+	default: return FLinearColor(0.66f, 0.28f, 0.10f);
 	}
 }
 
@@ -445,8 +455,9 @@ void ABuggyPawn::Burst(const FVector& At, EBuggyGround Ground, int32 Count, floa
 		const FVector Out = FMath::VRand().GetSafeNormal2D();
 		P.Pos = At + Out * 20.f;
 		P.Vel = Out * FMath::FRandRange(120.f, 380.f) * (0.5f + Power) + FVector(0, 0, FMath::FRandRange(80.f, bWet ? 760.f : 260.f) * (0.4f + Power)) + State.Velocity * 0.25f;
-		P.Size = FMath::FRandRange(bWet ? 8.f : 22.f, bWet ? 30.f : 60.f);
-		P.Grow = bWet ? 0.7f : 1.9f;
+		P.Size = FMath::FRandRange(bWet ? 6.f : 16.f, bWet ? 22.f : 40.f);
+		P.Grow = bWet ? 0.7f : 3.2f;
+		P.Solid = bWet ? 1.f : 0.6f;
 		P.Life = FMath::FRandRange(0.4f, 0.95f);
 		P.Gravity = bWet ? 980.f : -40.f;
 		P.Drag = bWet ? 0.5f : 3.f;
@@ -466,8 +477,8 @@ void ABuggyPawn::MakeEffects(float Dt)
 	float Amount = 0.f;
 	if (State.GroundedWheels)
 	{
-		Amount = FMath::Clamp((Speed - 5.f) / 18.f, 0.f, 1.f) * 16.f;
-		if (State.bDrifting) Amount += 46.f;
+		Amount = FMath::Clamp((Speed - 5.f) / 18.f, 0.f, 1.f) * 34.f;
+		if (State.bDrifting) Amount += 90.f;
 		if (State.bBoosting) Amount += 16.f;
 		if (State.Ground == EBuggyGround::Water) Amount = Amount * 1.8f + FMath::Min(Speed * 3.f, 40.f);
 		if (State.Ground == EBuggyGround::Sand) Amount *= 1.5f;
@@ -479,12 +490,13 @@ void ABuggyPawn::MakeEffects(float Dt)
 		const FBuggyWheelState& W = State.Wheels[2 + (FMath::RandBool() ? 1 : 0)];
 		if (!W.bGrounded) continue;
 		const bool bWet = W.Ground == EBuggyGround::Water;
-		const bool bClod = W.Ground == EBuggyGround::Mud || (W.Ground == EBuggyGround::Grass && FMath::RandBool());
+		const bool bClod = W.Ground == EBuggyGround::Mud || (W.Ground == EBuggyGround::Grass && FMath::FRand() < 0.75f);
 		FPuff P;
 		P.Pos = W.Contact + FMath::VRand() * 14.f + FVector(0, 0, 8);
 		P.Vel = Back * FMath::FRandRange(60.f, 260.f) + State.Velocity * 0.22f + FMath::VRand() * 90.f + FVector(0, 0, bWet ? FMath::FRandRange(180.f, 480.f) : bClod ? 260.f : 90.f);
-		P.Size = bWet ? FMath::FRandRange(8.f, 28.f) : bClod ? FMath::FRandRange(6.f, 15.f) : FMath::FRandRange(18.f, 44.f);
-		P.Grow = bWet || bClod ? 0.8f : 2.2f;
+		P.Size = bWet ? FMath::FRandRange(5.f, 18.f) : bClod ? FMath::FRandRange(4.f, 10.f) : FMath::FRandRange(14.f, 30.f);
+		P.Grow = bWet || bClod ? 0.8f : 3.6f;
+		P.Solid = bWet || bClod ? 1.f : 0.5f;
 		P.Life = FMath::FRandRange(0.35f, 0.85f);
 		P.Gravity = bWet || bClod ? 980.f : -50.f;
 		P.Drag = bWet || bClod ? 0.4f : 2.4f;

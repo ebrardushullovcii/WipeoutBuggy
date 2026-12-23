@@ -1,0 +1,26 @@
+<#
+.SYNOPSIS
+  Drives the car along scripted routes and prints the numbers: jumps, landings, tricks, places it got stuck.
+.EXAMPLE
+  .\Test-Drive.ps1                       # everything, about two minutes, no window
+  .\Test-Drive.ps1 -Runs 'gorge_*+drift' # some of it
+  .\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4   # film it, with sound
+#>
+param([string]$Runs = 'all', [string]$Tag = 'last', [string]$Video, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Common.ps1')
+$Engine = Find-Engine $Engine
+$a = @($Project, '-game', '-unattended', '-nosplash', '-nosound', '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-DriveTest=$Runs", "-DriveTag=$Tag")
+if ($Video) {
+  $raw = [IO.Path]::ChangeExtension($Video, 'raw.mp4')
+  $a += '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080', "-DriveVideo=$raw", "-FFmpeg=$FFmpeg"
+} else { $a += '-nullrhi' }
+$job = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $a "drive-$Tag"
+$job.Process.WaitForExit()
+python -X utf8 (Join-Path $PSScriptRoot 'drive_report.py') $Tag
+if ($Video) {
+  & $FFmpeg -y -loglevel error -i $raw -i ([IO.Path]::ChangeExtension($raw, 'wav')) -c:v libx264 -preset medium -crf 21 -maxrate 6M -bufsize 12M -pix_fmt yuv420p -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 128k -movflags +faststart -shortest $Video
+  if ($LASTEXITCODE) { throw 'Could not finish the video.' }
+  Remove-Item $raw, ([IO.Path]::ChangeExtension($raw, 'wav'))
+  Write-Host "Video: $Video"
+}

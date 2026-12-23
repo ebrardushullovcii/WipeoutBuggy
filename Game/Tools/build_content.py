@@ -89,10 +89,11 @@ def ramp(g, n, low):
     return g.lerp(g.num(low), g.num(1), t)
 
 
-def near_fade(g):
+def near_fade(g, start=220, over=330, times=None):
     """Leaves right in front of the camera dissolve, so they never hide the car."""
     d = g.node('PixelDepth')
-    f = g.op('Saturate', g.op('Divide', g.op('Subtract', d, g.num(220)), g.num(330)))
+    f = g.op('Saturate', g.op('Divide', g.op('Subtract', d, g.num(start)), g.num(over)))
+    if times is not None: f = g.mul(f, times)
     fn = g.node('MaterialFunctionCall')
     fn.set_editor_property('material_function', EAL.load_asset('/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA'))
     g.link(f, fn, 'Alpha Threshold')
@@ -158,6 +159,8 @@ def make_materials():
     # Falling water: the painted falls with bands sliding down them.
     m = fresh('M_Falls', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
     m.set_editor_property('two_sided', True); m.set_editor_property('used_with_nanite', True)
+    m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
+    g.out(near_fade(g, 500, 700), 'OPACITY_MASK', 'Result')
     n = noise(g, g.num(.9), g.mul(g.node('Time'), g.node('Constant3Vector', constant=ue.LinearColor(0, 0, .55))))
     col = g.mul(dye(g), ramp(g, n, .74))
     g.out(col, 'BASE_COLOR'); g.out(g.num(.37), 'ROUGHNESS'); g.out(g.mul(col, g.scalar('Glow', .53)), 'EMISSIVE_COLOR')
@@ -167,6 +170,8 @@ def make_materials():
     m = fresh('M_Puff', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
     m.set_editor_property('used_with_instanced_static_meshes', True)
     d3 = g.node('PerInstanceCustomData3Vector', data_index=0); d1 = g.node('PerInstanceCustomData', data_index=3)
+    m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
+    g.out(near_fade(g, 250, 350, g.node('PerInstanceCustomData', data_index=4)), 'OPACITY_MASK', 'Result')
     g.out(d3, 'BASE_COLOR'); g.out(g.num(.8), 'ROUGHNESS'); g.out(g.num(.1), 'SPECULAR')
     g.out(g.mul(d3, d1), 'EMISSIVE_COLOR')
     MEL.recompile_material(m)
@@ -220,12 +225,12 @@ def import_files(files, dest):
 
 
 def import_meshes(folder, dest, names=None):
-    """Imports each GLB into its own scratch folder, then moves the mesh to dest/<file name>."""
+    """Imports each GLB into its own Parts folder, then moves the mesh to dest/<file name>. Its textures and materials stay in Parts."""
     src = os.path.join(CACHE, folder)
     done = {}
     for f in sorted(os.listdir(src)):
         if not f.endswith('.glb') or (names and f[:-4] not in names): continue
-        name = f[:-4]; tmp = f'/Game/Art/Import/{folder}/{name}'
+        name = f[:-4]; tmp = f'/Game/Art/Parts/{folder}/{name}'
         import_files([os.path.join(src, f)], tmp)
         meshes = [EAL.load_asset(p) for p in EAL.list_assets(tmp) if EAL.find_asset_data(p).asset_class_path.asset_name == 'StaticMesh']
         if not meshes: raise RuntimeError('no mesh in ' + f)
@@ -264,7 +269,7 @@ def make_driver():
     if not mesh.get_editor_property('skeleton'): raise RuntimeError('the driver has no skeleton')
 
 
-MESH_RECIPE = 1  # raise this when the import settings below change
+MESH_RECIPE = 3  # raise this when the import settings below change
 
 
 def make_meshes():
@@ -287,7 +292,7 @@ def make_meshes():
             mi = EAL.load_asset(f'{MATS}/MI_{clean(label)}') or EAL.load_asset(f'{MATS}/MI_{clean(info[name]["material"])}')
             if not mi: raise RuntimeError(f'no material for {name}: {label}')
             mesh.set_material(i, mi)
-        nanite(mesh, role not in ('water',) and SM.get_number_verts(mesh, 0) > 60, solid)
+        nanite(mesh, role != 'water', solid)
         body = mesh.get_editor_property('body_setup')
         if solid:
             body.set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
@@ -362,7 +367,7 @@ def make_map():
     for (name, role), ts in sorted(batches.items()):
         cull = look['small_plant_distance'] * 100 if role == 'foliage' else 0
         held.add_batch(EAL.load_asset(f'{MESH}/{name}'), ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull,
-                       role not in ('backdrop',) and not (role == 'foliage' and re.search('oats|Shingle', name)))
+                       (role != 'backdrop' or 'Tuff' in name) and not (role == 'foliage' and re.search('oats|Shingle', name)))
     for i, (a, b, r) in enumerate(trunks):
         c = spawn(ue.BlockingVolume, f'Trunk {i}') if False else spawn(ue.StaticMeshActor, f'Trunk {i}', (a + b) * .5, ue.MathLibrary.make_rot_from_z(b - a))
         smc = c.static_mesh_component; smc.set_static_mesh(EAL.load_asset('/Engine/BasicShapes/Cylinder'))
@@ -399,7 +404,7 @@ def make_map():
     sky = place(EAL.load_asset('/Engine/EngineSky/SM_SkySphere'), ue.Transform(scale=ue.Vector(400, 400, 400)), 'Sky', 'NoCollision', shadow=False)
     sky.static_mesh_component.set_material(0, EAL.load_asset(MATS + '/M_Sky'))
     amb = spawn(ue.SkyLight, 'Sky light', ue.Vector(0, 0, 3000)); c = amb.light_component
-    c.set_mobility(ue.ComponentMobility.MOVABLE); c.set_intensity(look['sky_light']); c.set_editor_property('lower_hemisphere_is_black', False)
+    c.set_mobility(ue.ComponentMobility.MOVABLE); c.set_intensity(look['sky_light']); c.set_light_color(ue.LinearColor(*look['sky_light_color'], 1)); c.set_editor_property('lower_hemisphere_is_black', False)
     c.set_editor_property('lower_hemisphere_color', ue.LinearColor(*look['ground_bounce'], 1))
     fog = spawn(ue.ExponentialHeightFog, 'Sea haze', ue.Vector(0, 0, 0)); c = fog.component
     c.set_editor_property('fog_density', look['haze']); c.set_editor_property('fog_height_falloff', .02)
@@ -410,7 +415,7 @@ def make_map():
     for k, v in dict(auto_exposure_method=ue.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=look['exposure'],
                      bloom_intensity=.35, vignette_intensity=.18, ambient_occlusion_intensity=.6, ambient_occlusion_radius=120., motion_blur_amount=0.,
                      color_saturation=ue.Vector4(1, 1, 1, look['saturation']), color_contrast=ue.Vector4(1, 1, 1, look['contrast']),
-                     film_slope=look['film_slope'], film_toe=look['film_toe']).items():
+                     film_slope=look['film_slope'], expand_gamut=0., blue_correction=.6, film_toe=look['film_toe']).items():
         s.set_editor_property('override_' + k, True); s.set_editor_property(k, v)
     pp.set_editor_property('settings', s)
     levels.save_current_level()

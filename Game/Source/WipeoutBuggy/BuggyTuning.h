@@ -13,7 +13,7 @@ struct FBuggySurface
 	UPROPERTY() float Grip = 1.f;
 	UPROPERTY() float Accel = 1.f;
 	UPROPERTY() float TopSpeed = 1.f;
-	/** Rolling slowdown in m/s² when coasting. */
+	/** Rolling slowdown in m/sÂ² when coasting. */
 	UPROPERTY() float Drag = 1.5f;
 	/** Small bumps felt through the wheels, in cm. */
 	UPROPERTY() float Rumble = 0.f;
@@ -42,27 +42,30 @@ public:
 	UPROPERTY(Config) float StartBoost = 0.5f;
 
 	// Steering and grip
-	UPROPERTY(Config) float SteerAngleSlow = 34.f;
-	UPROPERTY(Config) float SteerAngleFast = 11.f;
+	UPROPERTY(Config) float SteerAngleSlow = 38.f;
+	UPROPERTY(Config) float SteerAngleFast = 15.f;
 	UPROPERTY(Config) float SteerResponse = 7.f;
-	UPROPERTY(Config) float SideGrip = 19.f;
+	UPROPERTY(Config) float SideGrip = 27.f;
 	UPROPERTY(Config) float GripStiffness = 11.f;
 	/** How far below the centre of mass tyre forces act. Zero never leans, one leans like a real car. */
 	UPROPERTY(Config) float LeanAmount = 0.28f;
 
 	// Drift
-	UPROPERTY(Config) float DriftRearGrip = 0.42f;
-	UPROPERTY(Config) float DriftYawRate = 2.1f;
-	UPROPERTY(Config) float DriftYawResponse = 5.f;
+	/** Slide angle with the stick held fully into the turn, in degrees. */
+	UPROPERTY(Config) float DriftAngle = 40.f;
+	/** How hard the path curves in a full drift, in m/s². */
+	UPROPERTY(Config) float DriftTurn = 32.f;
+	/** How eagerly the tail swings to its angle. */
+	UPROPERTY(Config) float DriftSnap = 0.075f;
 	UPROPERTY(Config) float DriftSpeedKeep = 0.75f;
-	UPROPERTY(Config) float DriftBoostPerSecond = 0.16f;
+	UPROPERTY(Config) float DriftBoostPerSecond = 0.14f;
 
 	// Suspension
 	UPROPERTY(Config) float SpringHz = 1.65f;
 	UPROPERTY(Config) float DampingIn = 0.32f;
 	UPROPERTY(Config) float DampingOut = 0.26f;
 	UPROPERTY(Config) float TravelUp = 0.24f;
-	UPROPERTY(Config) float TravelDown = 0.20f;
+	UPROPERTY(Config) float TravelDown = 0.27f;
 	UPROPERTY(Config) float LandingAbsorb = 0.16f;
 	UPROPERTY(Config) float AntiRoll = 0.35f;
 
@@ -73,6 +76,8 @@ public:
 	UPROPERTY(Config) float TrickResponse = 9.f;
 	UPROPERTY(Config) float RightingRate = 5.5f;
 	UPROPERTY(Config) float AirLean = 0.9f;
+	/** How much steering bends the flight path, in radians per second. */
+	UPROPERTY(Config) float AirTurn = 0.4f;
 
 	// Rewards, as a share of a full boost bar
 	UPROPERTY(Config) float FlipReward = 0.30f;

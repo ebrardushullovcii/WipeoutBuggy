@@ -33,6 +33,7 @@ public:
 	virtual void PawnClientRestart() override;
 
 	const FBuggyState& GetState() const { return State; }
+	UEngineSound* GetSound() const { return Sound; }
 	bool HasDriven() const { return bHasDriven; }
 	bool UsingGamepad() const { return bGamepad; }
 
@@ -41,7 +42,7 @@ public:
 	/** Puts the car down upright, at rest or already moving. */
 	void PlaceAt(const FVector& Where, const FVector& Heading, float Speed = 0.f, bool bCutCamera = true);
 	/** Back to the last good bit of ground. */
-	void Recover();
+	void Recover(const TCHAR* Why = TEXT("asked"));
 	void AddBoost(float Amount);
 
 	/** Lets a test or a replay drive instead of the player. */
@@ -51,8 +52,11 @@ public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
 	FOnBuggyLanded OnLanded;
 	int32 Recoveries = 0;
+	/** Where and why the car had to be put back, in map coordinates. */
+	TArray<FString> Troubles;
 
 private:
+	UFUNCTION() void HitBody(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* Theirs, FVector Push, const FHitResult& Hit);
 	void Bind();
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);

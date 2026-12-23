@@ -1,5 +1,6 @@
 #include "DriveTest.h"
 #include "BuggyPawn.h"
+#include "EngineSound.h"
 #include "Dom/JsonObject.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
@@ -8,6 +9,11 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "UnrealClient.h"
+#include "Audio.h"
+#include "Engine/GameViewportClient.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Misc/App.h"
+#include "Widgets/SViewport.h"
 
 namespace
 {
@@ -31,6 +37,8 @@ ADriveTest::ADriveTest()
 void ADriveTest::Begin(const FString& Names)
 {
 	FParse::Value(FCommandLine::Get(), TEXT("DriveShots="), ShotEvery);
+	FParse::Value(FCommandLine::Get(), TEXT("DriveVideo="), Video);
+	FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg);
 	bShow = FParse::Param(FCommandLine::Get(), TEXT("DriveShow"));
 	FString Text, File = FPaths::ProjectDir() / TEXT("Tests/drives.json");
 	FParse::Value(FCommandLine::Get(), TEXT("DriveFile="), File);
@@ -53,6 +61,36 @@ void ADriveTest::Begin(const FString& Names)
 	Trace = TEXT("run,t,x,y,z,speed,vz,up,wheels,air,ground,slip,boost,flips,spins,throttle,steer,lift0,lift1,lift2,lift3\n");
 }
 
+void ADriveTest::EndPlay(const EEndPlayReason::Type Reason)
+{
+#if PLATFORM_WINDOWS
+	if (Pipe) { _pclose(Pipe); Pipe = nullptr; }
+#endif
+	Super::EndPlay(Reason);
+}
+
+void ADriveTest::Film()
+{
+#if PLATFORM_WINDOWS
+	UGameViewportClient* View = GetWorld()->GetGameViewport();
+	const TSharedPtr<SViewport> Screen = View ? View->GetGameViewportWidget() : nullptr;
+	if (!Screen) return;
+	TArray<FColor> Pixels;
+	FIntVector Size;
+	if (!FSlateApplication::Get().TakeScreenshot(Screen.ToSharedRef(), Pixels, Size) || Pixels.IsEmpty()) return;
+	const int32 Rate = FMath::RoundToInt(1.0 / FApp::GetFixedDeltaTime());
+	if (!Pipe)
+	{
+		const FString Command = FString::Printf(TEXT("\"\"%s\" -y -loglevel error -f rawvideo -pix_fmt bgra -s %dx%d -r %d -i - -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p \"%s\"\""), *FFmpeg, Size.X, Size.Y, Rate, *Video);
+		Pipe = _wpopen(*Command, L"wb");
+		if (!Pipe) { UE_LOG(LogTemp, Error, TEXT("DriveTest: cannot start %s"), *FFmpeg); Video.Reset(); return; }
+	}
+	fwrite(Pixels.GetData(), sizeof(FColor), Pixels.Num(), Pipe);
+	Car->GetSound()->Render(Track, 48000 / Rate, 48000);
+	++Frames;
+#endif
+}
+
 void ADriveTest::StartRun()
 {
 	const TSharedPtr<FJsonObject>& Run = Runs[Index];
@@ -63,7 +101,7 @@ void ADriveTest::StartRun()
 		Path.Add(ToWorld(P[0]->AsNumber(), P[1]->AsNumber()));
 		Speeds.Add(P.Num() > 2 ? P[2]->AsNumber() : Num(Run, TEXT("speed"), 20));
 	}
-	Leg = 1; Clock = 0.f; NextShot = 0.4f; bAir = false; TrickClock = -1.f; bBoostNow = false;
+	Leg = 1; DriftHold = 0.f; Clock = 0.f; NextShot = 0.4f; bAir = false; TrickClock = -1.f; bBoostNow = false;
 	Limit = Num(Run, TEXT("time"), 20);
 	MaxSpeed = MaxSlip = DriftTime = BoostTime = SlowTime = Travelled = MaxDepth = 0.f; MinUp = 1.f;
 	FVector Start = Path[0];
@@ -75,6 +113,7 @@ void ADriveTest::StartRun()
 		Car->AddBoost(Num(Run, TEXT("boost"), 0));
 	}
 	StartRecoveries = Car->Recoveries;
+	StartTroubles = Car->Troubles.Num();
 	LastPos = Car->GetActorLocation();
 	Car->bAutoDrive = true;
 	bRunning = true;
@@ -134,6 +173,7 @@ void ADriveTest::Steer(float Dt)
 		const FVector D = (B - A).GetSafeNormal2D();
 		if (((At - B) | D) > -250.f || FVector::Dist2D(At, B) < 350.f) ++Leg; else break;
 	}
+	if (Leg >= Path.Num() && (S.GroundedWheels < 3 || Pending)) { Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = 0.3f; return; }
 	if (Leg >= Path.Num()) { EndRun(TEXT("finished")); return; }
 
 	// Aim at a point a little ahead on the line
@@ -172,6 +212,27 @@ void ADriveTest::Steer(float Dt)
 		{
 			In.bDrift = bTrick = true;
 			In.Pitch = (*Trick)[0]->AsNumber(); In.Steer = (*Trick)[1]->AsNumber();
+		}
+	}
+	// "drift": true slides through every real corner on the route
+	if (Flag(Run, TEXT("drift")) && S.GroundedWheels)
+	{
+		float Left = 1500.f;
+		FVector Far = At;
+		for (int32 i = Leg; i < Path.Num() && Left > 0.f; ++i)
+		{
+			const double Step = FVector::Dist2D(Far, Path[i]);
+			Far = Step > Left ? Far + (Path[i] - Far).GetSafeNormal2D() * Left : Path[i];
+			Left -= Step;
+		}
+		const float Bend = FMath::FindDeltaAngleDegrees(S.Velocity.Rotation().Yaw, (Far - At).Rotation().Yaw);
+		if (FMath::Abs(Bend) > 13.f) DriftHold = FMath::Sign(Bend);
+		else if (FMath::Abs(Bend) < 5.f || Bend * DriftHold < 0) DriftHold = 0.f;
+		if (DriftHold != 0.f)
+		{
+			In.bDrift = true;
+			In.Throttle = 1.f;
+			In.Steer = FMath::Clamp(Bend / 13.f, -1.f, 1.f);
 		}
 	}
 	if (S.GroundedWheels == 0 && !bTrick) { In.bDrift = false; In.Steer = 0.f; }
@@ -220,6 +281,7 @@ void ADriveTest::Tick(float Dt)
 	Trace += FString::Printf(TEXT("%s,%.3f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%.2f,%d,%.1f,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.1f,%.1f,%.1f\n"),
 		*Runs[Index]->GetStringField(TEXT("name")), Clock, At.X / 100, -At.Y / 100, At.Z / 100, Speed, S.Velocity.Z / 100, Car->GetActorUpVector().Z, S.GroundedWheels, S.AirTime,
 		(int32)S.Ground, S.SlipAngle, S.Boost, S.AirFlips, S.AirSpins, Car->AutoInput.Throttle, Car->AutoInput.Steer, S.Wheels[0].Lift, S.Wheels[1].Lift, S.Wheels[2].Lift, S.Wheels[3].Lift);
+	if (!Video.IsEmpty()) Film();
 	if (ShotEvery > 0.f && Clock >= NextShot)
 	{
 		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("DriveTests/shots/%s_%05.2f.png"), *Runs[Index]->GetStringField(TEXT("name")), Clock), true, false);
@@ -243,17 +305,29 @@ void ADriveTest::EndRun(const TCHAR* Why)
 	R->SetNumberField(TEXT("boost_left"), R2(Car->GetState().Boost));
 	R->SetNumberField(TEXT("slow_time"), R2(SlowTime));
 	R->SetNumberField(TEXT("recoveries"), Car->Recoveries - StartRecoveries);
+	TArray<TSharedPtr<FJsonValue>> Where;
+	for (int32 i = StartTroubles; i < Car->Troubles.Num(); ++i) Where.Add(MakeShared<FJsonValueString>(Car->Troubles[i]));
+	R->SetArrayField(TEXT("troubles"), Where);
 	R->SetNumberField(TEXT("most_tilted"), R2(MinUp));
 	R->SetNumberField(TEXT("water_depth"), R2(MaxDepth / 100));
 	R->SetArrayField(TEXT("jumps"), Jumps);
 	Report.Add(MakeShared<FJsonValueObject>(R));
 	bRunning = false;
-	Wait = 0.1f;
+	Wait = Video.IsEmpty() ? 0.1f : 0.f;
 	Car->AutoInput = FBuggyInput();
 }
 
 void ADriveTest::Finish()
 {
+	if (Track.Num())
+	{
+		// A plain 16-bit mono WAV next to the video, joined afterwards by Record-Drive.ps1.
+		TArray<int16> Pcm;
+		for (float S : Track) Pcm.Add((int16)(FMath::Clamp(S, -1.f, 1.f) * 32000));
+		TArray<uint8> Wav;
+		SerializeWaveFile(Wav, (const uint8*)Pcm.GetData(), Pcm.Num() * 2, 1, 48000);
+		FFileHelper::SaveArrayToFile(Wav, *(FPaths::ChangeExtension(Video, TEXT("wav"))));
+	}
 	const FString Dir = FPaths::ProjectSavedDir() / TEXT("DriveTests");
 	FString Tag = TEXT("last"), Json;
 	FParse::Value(FCommandLine::Get(), TEXT("DriveTag="), Tag);

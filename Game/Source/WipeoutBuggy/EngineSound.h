@@ -21,6 +21,9 @@ public:
 	std::atomic<float> Thump{ 0.f };
 	std::atomic<float> Chime{ 0.f };
 
+	/** Makes sound straight into a buffer, for recording a video without speakers. */
+	void Render(TArray<float>& Out, int32 Num, int32 SampleRate) { Rate = SampleRate; const int32 At = Out.AddZeroed(Num); OnGenerateAudio(Out.GetData() + At, Num); }
+
 protected:
 	virtual bool Init(int32& SampleRate) override;
 	virtual int32 OnGenerateAudio(float* Out, int32 Num) override;

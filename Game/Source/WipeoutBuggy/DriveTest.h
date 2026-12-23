@@ -19,6 +19,7 @@ class ADriveTest : public AActor
 
 public:
 	ADriveTest();
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Begin(const FString& Names);
 	virtual void Tick(float Dt) override;
 
@@ -27,6 +28,7 @@ private:
 	void EndRun(const TCHAR* Why);
 	void Steer(float Dt);
 	void Finish();
+	void Film();
 
 	TArray<TSharedPtr<FJsonObject>> Runs;
 	TArray<TSharedPtr<FJsonValue>> Report;
@@ -34,7 +36,7 @@ private:
 	TArray<FVector> Path;
 	TArray<float> Speeds;
 	FString Trace;
-	int32 Index = -1, Leg = 0, StartRecoveries = 0;
+	int32 Index = -1, Leg = 0, StartRecoveries = 0, StartTroubles = 0;
 	float Clock = 0.f, Wait = 1.2f, Limit = 20.f, TrickClock = -1.f;
 	bool bRunning = false, bShow = false, bAir = false, bBoostNow = false;
 	FVector TakeOff = FVector::ZeroVector, TakeOffVel = FVector::ZeroVector;
@@ -42,9 +44,14 @@ private:
 	FVector LastPos = FVector::ZeroVector;
 	TSharedPtr<FJsonObject> Pending;
 	float PendingClock = 0.f, ShotEvery = 0.f, NextShot = 0.f;
+	/** -DriveVideo=file.mp4 -FFmpeg=ffmpeg.exe films the runs, one frame per game frame. */
+	FString Video, FFmpeg;
+	FILE* Pipe = nullptr;
+	TArray<float> Track;
+	int32 Frames = 0;
 	FRandomStream Dice;
 	FBuggyInput Rolled;
-	float DiceClock = 0.f;
+	float DiceClock = 0.f, DriftHold = 0.f;
 
 	UPROPERTY() TObjectPtr<ABuggyPawn> Car;
 };

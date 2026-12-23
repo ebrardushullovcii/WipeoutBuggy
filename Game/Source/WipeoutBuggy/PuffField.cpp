@@ -7,7 +7,7 @@ UPuffField::UPuffField()
 	SetGenerateOverlapEvents(false);
 	SetCanEverAffectNavigation(false);
 	CastShadow = false;
-	NumCustomDataFloats = 4;
+	NumCustomDataFloats = 5;
 	SetUsingAbsoluteLocation(true);
 	SetUsingAbsoluteRotation(true);
 	SetUsingAbsoluteScale(true);
@@ -41,10 +41,10 @@ void UPuffField::Advance(float Dt)
 		if (i >= Puffs.Num()) { Where.Emplace(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001)); continue; }
 		const FPuff& P = Puffs[i];
 		const float A = P.Age / P.Life;
-		// Pop in, then shrink away. Shrinking reads cleaner than fading at this chunky scale.
-		const float S = P.Size * FMath::Lerp(1.f, P.Grow, A) * FMath::Min(A * 12.f, 1.f) * (1.f - FMath::Pow(A, 3.f)) / 100.f;
+		// Solid bits pop in and shrink away. Dust swells and thins out instead.
+		const float S = P.Size * FMath::Lerp(1.f, P.Grow, FMath::Sqrt(A)) * FMath::Min(A * 12.f, 1.f) * (P.Solid < 1.f ? 1.f : 1.f - FMath::Pow(A, 3.f)) / 100.f;
 		Where.Emplace(P.Rot, P.Pos, FVector(FMath::Max(S, 0.0001f)));
-		SetCustomData(i, { P.Color.R, P.Color.G, P.Color.B, P.Glow });
+		SetCustomData(i, { P.Color.R, P.Color.G, P.Color.B, P.Glow, P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f });
 	}
 	if (Count) BatchUpdateInstancesTransforms(0, Where, true, true, true);
 }
