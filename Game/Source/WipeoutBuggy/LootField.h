@@ -45,6 +45,10 @@ public:
 	/** For the F1 menu: right in front of the car, or one on every spot. */
 	void DropAhead(bool bGold = false);
 	void DropEverywhere();
+	/** Three on exactly the same spot in front of the car, which have to end up side by side. */
+	void DropTogether();
+	/** Between the two chests that are closest to each other, seen from above, in metres. 0 with fewer than two. */
+	float Closest() const;
 	void Advance(float Dt);
 	void Draw(FPropArt& Art, float Dt);
 	/** What a chest would show now, without a chest. */
@@ -86,6 +90,10 @@ private:
 	void Touch(int32 Chest);
 	bool Deal();
 	double Now() const;
+	/** Whether there's room for a chest here, seen from above. */
+	bool IsFree(const FVector& At) const;
+	/** This spot, or the nearest one beside the chests that are there already. */
+	FVector Beside(const FVector& At) const;
 	/** How much of a spot's surroundings is a drop or water. Measured, so a new map needs no list. */
 	float DropAround(const FVector& At) const;
 	TArray<bool> Hard;
