@@ -40,7 +40,7 @@ PIECES = {
     'sunscreen-slick': dict(Slick=dict(shadow=0), Slick_Sun=dict(shadow=0), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), Coffin_Bald=dict(root='Coffin', but=['Bottle_'], hide=['shade']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
     'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
-    'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW)),
+    'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW + ['Grab_Carrier', 'CarryRun_Carrier', 'Toss_Carrier'])),
     'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
     'urchin-small': dict(Urchin_Small=dict(root='Urchin', only=['Urchin_Small']), Urchin_Yellow=dict(root='Urchin', only=['Urchin_Yellow'])),
     'urchin-sister': dict(Urchin_Sister=dict(root='UrchinSister', only=['Urchin_Sister'])),
@@ -165,6 +165,9 @@ PIECES['norbert-loose'] = {n: {} for n in ('Sign_Ground', 'Sign_Ground_2', 'Sign
 LOOPS = re.compile(LOOPS.pattern + r'|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
 ONCE.add('Kraken_WalkTheDog')
 
+# Clips that lie in a file of their own, on the same skeleton. The lifeguard carries off the crowd carrier: art/big-enemy-moves/source/export.py writes both sides of it.
+ALSO = {'lifeguard-muscle': ['carry-off-muscle']}
+
 
 class Glb:
     def __init__(self, path):
@@ -184,6 +187,13 @@ class Glb:
         else: out = np.frombuffer(raw, t, a['count'] * w, o).reshape(a['count'], w)
         out = out / np.iinfo(t).max if a.get('normalized') else out
         self.kept[i] = out; return out
+
+    def borrow(self, other):
+        """The clips of another file with the same bones."""
+        def mine(i): key = other, i; self.kept[key] = other.get(i); return key
+        for a in other.j['animations']:
+            chans = [dict(c, target=dict(c['target'], node=self.by[other.nodes[c['target']['node']]['name']])) for c in a['channels'] if other.nodes[c['target']['node']]['name'] in self.by]
+            self.j['animations'].append(dict(name=a['name'], channels=chans, samplers=[dict(s, input=mine(s['input']), output=mine(s['output'])) for s in a['samplers']]))
 
     def below(self, i):
         out = [i]
@@ -408,6 +418,9 @@ if __name__ == '__main__':
         path = os.path.join(src, file + '.glb')
         if not os.path.exists(path): print('missing', file); continue
         g = Glb(path); used = set()
+        for more in ALSO.get(file, ()):
+            if os.path.exists(os.path.join(src, more + '.glb')): g.borrow(Glb(os.path.join(src, more + '.glb')))
+            else: print('missing', more)
         for name, spec in list_.items():
             prims, m, clips, places, size = finds_pieces.bake_cut(bake, g, name, spec)
             shapes[name] = prims; used |= set(prims)

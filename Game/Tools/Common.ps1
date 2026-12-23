@@ -21,18 +21,18 @@ function Wait-Tool($Job) {
   if ($Job.Process.ExitCode -ne 0) { Get-Content $Job.Log -Tail 25; throw "$($Job.Name) failed ($($Job.Process.ExitCode)). See $($Job.Log)" }
 }
 
-# What the merged towers do to the big enemies and the bosses writes its own files, next to its .blend. Gives back the ones that belong to the crowd, or the two that belong to the towers: the foam hat and the tongue.
+# What the merged towers and Whistler's lifeguards do to the big enemies and the bosses writes its own files, next to its .blend. Gives back the ones that belong to the crowd and the lifeguards, or the two that belong to the merged towers: the foam hat and the tongue.
 function Export-BigMoves([string]$Blender, [string]$Art, [switch]$ForTowers) {
-  $big = Join-Path $Art 'big-enemy-moves'; $from = 'guilty', 'snow-globe', 'car-wash', 'free-samples'
+  $big = Join-Path $Art 'big-enemy-moves'; $from = 'guilty', 'snow-globe', 'car-wash', 'free-samples', 'carry-off', 'wrestling'
   if ($from | Where-Object { -not (Test-Path "$big\$_.blend") }) { return }
   $find = { @($from | ForEach-Object { Get-Item "$big\$_-*.glb" }) }
   $sources = @($from | ForEach-Object { "$big\$_.blend" }) + "$big\source\export.py", "$Art\merged-towers\car-wash\surfer-scrubbed.blend", "$Art\merged-towers\free-samples\surfer-lick.blend"
   $newest = (Get-Item $sources | Sort-Object LastWriteTime | Select-Object -Last 1).LastWriteTime
   $files = & $find
-  if ($files.Count -ne 37 -or ($files | Where-Object { $_.LastWriteTime -lt $newest })) {
+  if ($files.Count -ne 44 -or ($files | Where-Object { $_.LastWriteTime -lt $newest })) {
     Wait-Tool (Start-Tool $Blender (@('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$big\source\export.py", '--') + $from) 'export-big-moves')
     $files = & $find
-    if ($files.Count -ne 37) { throw "Expected 37 files from big-enemy-moves, but there are $($files.Count)." }
+    if ($files.Count -ne 44) { throw "Expected 44 files from big-enemy-moves, but there are $($files.Count)." }
   }
   $files | Where-Object { ($_.BaseName -in 'car-wash-SurferFoam', 'free-samples-SurferTongue') -eq [bool]$ForTowers }
 }

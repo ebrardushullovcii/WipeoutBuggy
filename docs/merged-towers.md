@@ -121,7 +121,6 @@ Four towers use the moves from [art/big-enemy-moves](../art/big-enemy-moves/READ
 ## Still missing
 
 - **Surfer moves made for the merges aren't in the crowd yet, for the first twelve.** Similar moves stand in. For a new one, add it to `ESurferClip` and to `ClipNames` in `MergedTowers.cpp`, then change `Clip` in the table. The two with Max already have their own.
-- **Nobody is carried off or wrestled yet.** Those moves for big enemies are finished in [art/big-enemy-moves](../art/big-enemy-moves/README.md), but no tower uses them.
 - **Bags for Big Phony's four merges.** The models have the moves and the sounds exist, but throwing waits for Big Phony himself.
 - **Flume of Doom, Speed Trap and Big Phony's four** need towers that aren't in the game. Their new power can be tried in the F1 menu.
 - **Sounds for the two with Max.** Sounds of Gurgle, Kicker and Max stand in for now. One file per movement is enough: `FlowAttack`, `FlowKnocked`, `FlowCaught`, `FlowFaster`, `FlowShush`, `FlowGone`, `CoachAttack`, `CoachKnocked`, `CoachCaught`, `CoachBonk`, `CoachScore`, `CoachBlame`, and `Revive` and `Idle` for both. When each moment happens is in `art/speaker-tower/sounds.md` from pull request 137.
