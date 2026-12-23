@@ -97,7 +97,7 @@ def podium():
  absclip(rig,'Dillo_Tuck',15,tuck);absclip(rig,'Dillo_Dizzy',43,dizzy);absclip(rig,'Dillo_Groove',49,groove)
  # car size, clips included; a clean root on the podium
  shrink(st,.205);st.location=(0,0,.176);return cb
-SPOTS={'Podium':[((-.80,.13,2.0),180,'Right edge of the roof'),((0,-1.02,1.045),180,'Hood, middle'),((0,-2.08,.60),180,'Front bumper')]}
+SPOTS={'Podium':[((-.80,.13,2.0),180,'Right edge of the roof'),((0,-1.02,1.045),180,'Hood, middle'),((0,-2.30,.60),180,'Front bumper')]}
 INSPECT={'Podium':(12,0,0)}
 FILE='disco-ball';LOOPS=('Disco_Party','Dillo_Groove');LIMIT={'Disco_Body':9500,'Dillo_Body':9500}
 def build():

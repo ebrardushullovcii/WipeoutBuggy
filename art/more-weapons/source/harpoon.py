@@ -115,7 +115,7 @@ def kennel():
  def home_t(f):base();t=f-1;q=ease([(0,0),(5,0),(7,-.16),(9,.06),(12,0)],t);tn.scale=(1-q*.5,1+q,1-q*.5)
  for nm,N,fd,ft in(('Kennel_Fire',15,fire_d,fire_t),('Kennel_Reel',25,reel_d,reel_t),('Kennel_Home',13,home_d,home_t),('Kennel_Wait',49,wait_d,wait_t)):absclip(rig,nm,N,fd);clip(parts,nm,N,ft,1)
  linear('Kennel_Reel');base();shrink(st,K_);st.location=home;return cb
-SPOTS={'Kennel':[((0,1.60,1.505),180,'Rear wing, middle'),((.33,.04,.96),180,'Passenger seat'),((0,-2.08,.60),0,'Front bumper')]}
+SPOTS={'Kennel':[((0,1.60,1.505),180,'Rear wing, middle'),((.33,.04,.96),180,'Passenger seat'),((0,-2.30,.60),0,'Front bumper')]}
 INSPECT={'Chain':(1.2,0,0),'Kennel':(3,0,0)}
 FILE='harpoon-chain';LOOPS=('Dog_Fly','Dog_Hold','Kennel_Wait','Kennel_Reel');LIMIT={}
 def build():
