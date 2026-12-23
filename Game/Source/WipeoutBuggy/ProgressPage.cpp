@@ -1,4 +1,5 @@
 // The progress page of the F1 menu: points, unlocks and starting over, without playing for them.
+#include "GameData.h"
 #include "MenuScreens.h"
 #include "Profile.h"
 #include "RoundController.h"
@@ -24,6 +25,7 @@ namespace ProgressPage
 		P.Action(TEXT("5,000 points"), [G] { if (UProfile* F = G()) F->SetPoints(F->Points() + 5000); });
 		P.Action(TEXT("Unlock everything"), [G, Me] { if (UProfile* F = G()) { F->UnlockEverything(); Me->Say(TEXT("Everything is unlocked. What isn't in the game yet still says so")); } });
 		P.Number(TEXT("Stars"), TEXT("of 12"), NAME_None, 1, 0, 12, 0, [G] { const UProfile* F = G(); return F ? F->Stars() : 0; }, [G](double V) { if (UProfile* F = G()) F->SetStars(FMath::RoundToInt(V)); });
+		P.Number(TEXT("Stars on a map for its race"), TEXT(""), "StarsForRace", 1, 1, 4, 0, [] { return UProfile::StarsForRace(); }, [](double V) { UProfile::RaceStars = FMath::RoundToInt(V); }).Starts(FGameData::Get().Rule("StarsForRace"));
 		P.Choice(TEXT("Win Sunbreak Cay (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("Easy"), TEXT("Medium"), TEXT("Hard") }; }, [] { return Hard; }, [](int32 I) { Hard = I; })
 			.OnEnter([G, Me] { if (UProfile* F = G()) { F->WinMap("Coast", Difficulties[Hard]); Me->Say(TEXT("Won, without a single surfer")); } });
 		P.Choice(TEXT("One garage level (Enter)"), NAME_None, [] { TArray<FString> L; for (const FName N : UProfile::Parts()) L.Add(N.ToString()); return L; }, [] { return Part; }, [](int32 I) { Part = I; })

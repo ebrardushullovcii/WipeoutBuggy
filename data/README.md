@@ -21,7 +21,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `waves` | One type of enemy in one wave |
 | `endless_waves` | One step of endless mode, and which wave it copies |
 | `unlocks` | One thing you unlock, and what it takes |
-| `wave_scaling` | One wave: open roads, enemy health and damage, chests on the map |
+| `wave_scaling` | One wave: open roads, enemy health and damage, `XpMultiplier`, chests on the map |
 | `enemies`, `boss_moves` | One enemy, and one number of a boss's special move |
 | `water_tank` | One look of the tank, used from that share of health down |
 | `cars` | One car as you get it, before any upgrades |
@@ -56,6 +56,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 **Tower XP.** When a tower damages an enemy it gets `TowerXp` × (damage ÷ the enemy's full health). If it slowed, pushed or froze that enemy in the last 3 seconds, it also gets `TowerAssistShare` of what others earn.
 
 **Free upgrades.** When the bar is full, the tower holds one free upgrade and stops filling until you use it. The free upgrade can be any tier you're allowed to take next. Paying instead empties the bar.
+
+**`XpMultiplier`** in `wave_scaling` multiplies `KillXp`, `DropChance` and `TowerXp` in that wave. Waves 1 to 4 have many weak surfers, so each one gives less. An empty or missing value counts as 1.
 
 **Player XP.** `KillXp` is added for every beaten enemy, whoever beat it. `DropXp` lies on the ground with chance `DropChance`.
 
@@ -143,6 +145,7 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `Needs` | Counts |
 |---|---|
 | `Stars` | All stars together |
+| `StarsForRace` | Only for races, and the same for all of them: the rule `StarsForRace` in `rules` says how many stars you need on the map in `OpensWith`. `Amount` stays 0 |
 | `SeaDives`, `DriftSeconds`, `KnightsRammed`, `BossLandings` | Over all rounds. Knights beaten by the car's weapons count too |
 | `DropsInOneRound`, `PlacesInOneRound` | In one round |
 | `JumpsInARow` | Jumps with less than 4 seconds between landing and takeoff |

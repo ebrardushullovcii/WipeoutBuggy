@@ -16,7 +16,9 @@ So whenever you add or change something you can see, hear or feel in the game, a
 
 ## Where things are
 
-[docs/game-plan.md](docs/game-plan.md) holds the decisions about the game. If the docs disagree, it wins.
+**Read [docs/decisions.md](docs/decisions.md) first.** It lists what's decided, what agents chose themselves and what's still open, and its newest decisions win over every other doc, including the game plan.
+
+[docs/game-plan.md](docs/game-plan.md) describes how the game works, in detail.
 
 ## This repo is public
 

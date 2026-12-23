@@ -2,11 +2,11 @@
 
 **The king steals the lake.** With every new road the lake drops 5 m and new land appears. The missing water stands at the north end as a wave that gets taller every time. In wave 15 the lake is empty, and the surfer king comes for your tank with all of it behind him.
 
-Open **map-dam.blend** in Blender 5.3.1. It has the finished look. Plants are still stand-ins.
+Open **map-dam.blend** in Blender 5.3.1. It has the finished look, with the plants from **art/plants-dam**.
 
 ![The dam from above with its roads, tower squares and loot](renders/plan.jpg)
 
-[Ten views from the driver's seat](renders/driver.jpg) · [The finale from above](renders/finale.jpg) · [The whole map](renders/overview.jpg)
+[The town square](renders/look-02-square.jpg) · [Where you arrive](renders/look-05-arrival.jpg) · [The lake bed](renders/look-08-lake-bed.jpg) · [The Plughole](renders/look-09-plughole.jpg) · [Kelvin on his road](renders/look-11-kings-road.jpg)
 
 One unit is one metre, +Y north, up is +Z. The ground covers X -392…392 and Y -336…344, a third more than Redwater.
 
@@ -79,7 +79,7 @@ In the simulated rounds these distances decided more than anything else, so keep
 | 02 · Drowned island | -236, 232 | 47, 60 |
 | 03 · Lonely island | -38, 238 | 47, 60, 95 |
 | 04 · First roof | -64, 98 | all |
-| 05 · Last roof | -38, 146 | all |
+| 05 · Last roof | -58, 146 | all |
 | 06 · Plughole rim | 212, 238 | all |
 | 07 · Under the bridge | 157, -172 | all |
 | 08 · Over the bridge | -320, -71 | all |
@@ -104,7 +104,7 @@ Tested at 47, 60, 75, 76 and 95 km/h on the empty lake. 02, 03 and 06 are island
 
 **A golden autumn morning in the mountains: warm in the sun, cool in the shade, clear air.**
 
-![The sunken town, the tank and the dam with its raised gate](renders/corner-1-town-and-dam.jpg)
+![The sunken town, the tank and the dam with its raised gate](renders/look-01-town-and-dam.jpg)
 
 | Where | Colors |
 | --- | --- |
@@ -126,9 +126,10 @@ Tested at 47, 60, 75, 76 and 95 km/h on the empty lake. 02, 03 and 06 are island
 - **Everything whose mesh is called `Drum • …`** (signs and lost things) stands on its own foot and flies away when the car hits it.
 - **Signs about the missing lake stand low,** so they're under water until it is missing.
 - **The old water line** is at Z 20.4 on every wall and post. Above it colors are clean, below it there are algae, mussels and starfish.
+- **Slow ground:** a few patches of rusty ferny meadow, 0.2% of the map, count as mud in the import. None is within 12 m of a road.
 - **Trees are the only plants that stop a car.** Many solid trees almost tripled the crashes, so only three small groves stand inside the map. The others line its edge. Bushes, reeds and grass you drive through.
 
-**Plants are stand-ins.** The finished ones come as their own set in **art/plants-dam**, in the format of **art/plants**. The map places them by name, so only the meshes have to be swapped: `MapleRed_00–02`, `MapleGold_00–02`, `Birch_00–02`, `Fir_00–01`, `Bush_00–02`, `Reed_00–02`, `Tuft_00–02`, `Fern_00–02` and `Moss_00–02`, each with `_LOD0`. [plants-stand-in.blend](plants-stand-in.blend) shows them all in the right size.
+**Plants** come from [art/plants-dam](../plants-dam/README.md), in the format of **art/plants**. The map places them by name: `MapleRed_00–02`, `MapleGold_00–02`, `Birch_00–02`, `Fir_00–01`, `Bush_00–02`, `Reed_00–02`, `Tuft_00–02`, `Fern_00–02` and `Moss_00–02`, each with `_LOD0`.
 
 `source/paint.py` paints the ground. `source/look.py` builds the dam and runs `look_town.py`, `look_shore.py`, `look_lake.py` and `look_air.py`. `source/look_photo.py` takes the pictures.
 
@@ -181,15 +182,17 @@ These are checks on the shapes with a simple car. How it feels needs a drive in 
 
 ## Rebuild
 
-From this folder, with **map-coast**, **map-redwater** and **hero-buggy** next to it. Python needs NumPy, SciPy, Pillow and Numba.
+From this folder, with **map-coast**, **map-redwater** and **plants-dam** next to it. The pictures also need **hero-buggy**, **water-tank** and **bosses**. Python needs NumPy, SciPy, Pillow and Numba.
 
 ```
 python source/land.py && python source/finale.py && python source/parts.py && python source/atlas.py
-blender -b --factory-startup --python-exit-code 1 -P source/build.py
-blender -b map-dam.blend --python-exit-code 1 -P source/photo.py && python source/atlas.py seats
+python source/paint.py
+blender -b --factory-startup --python-exit-code 1 -P source/build.py      # the plain shapes, work/base.blend
+blender -b work/base.blend --python-exit-code 1 -P source/look.py         # the finished look, map-dam.blend
+blender -b map-dam.blend --python-exit-code 1 -P source/look_photo.py && python source/atlas.py look
 blender -b map-dam.blend --python-exit-code 1 -P ../../Game/Tools/export_art.py -- map work
 python source/verify.py
-python source/roll.py 16.7 5 work/collision-game.npz
+python source/roll.py 16.7 5
 python source/ways.py roads        # and places, loot, safe
 ```
 

@@ -101,11 +101,12 @@ while v<radians(D1)*RAD:
  v+=2
 look('Dam road • paint',b,concrete)
 # ================================================================ letters, drawn by hand as strokes on a 4 x 6 grid
-A={'A':['0 0 0 4 1.4 6 2.6 6 4 4 4 0','0 2.4 4 2.4'],'B':['0 0 0 6 3 6 4 5 4 4 3 3.2 0 3.2','3 3.2 4 2.3 4 1 3 0 0 0'],'C':['4 5 3 6 1 6 0 5 0 1 1 0 3 0 4 1'],'D':['0 0 0 6 2.6 6 4 4.6 4 1.4 2.6 0 0 0'],'E':['4 0 0 0 0 6 4 6','0 3.1 3 3.1'],'F':['0 0 0 6 4 6','0 3.1 3 3.1'],'G':['4 5 3 6 1 6 0 5 0 1 1 0 3 0 4 1 4 2.8 2.4 2.8'],'H':['0 0 0 6','4 0 4 6','0 3 4 3'],'I':['2 0 2 6'],'K':['0 0 0 6','4 6 0 2.6','1.4 3.8 4 0'],'L':['0 6 0 0 4 0'],'M':['0 0 0 6 2 3 4 6 4 0'],'N':['0 0 0 6 4 0 4 6'],'O':['1 0 0 1 0 5 1 6 3 6 4 5 4 1 3 0 1 0'],'P':['0 0 0 6 3 6 4 5 4 3.8 3 2.8 0 2.8'],'R':['0 0 0 6 3 6 4 5 4 3.8 3 2.9 0 2.9','2 2.9 4 0'],'S':['4 5 3 6 1 6 0 5 0 4 1 3.2 3 2.8 4 2 4 1 3 0 1 0 0 1'],'T':['0 6 4 6','2 6 2 0'],'U':['0 6 0 1 1 0 3 0 4 1 4 6'],'V':['0 6 2 0 4 6'],'W':['0 6 .8 0 2 3.6 3.2 0 4 6'],'Y':['0 6 2 3 4 6','2 3 2 0'],'Z':['0 6 4 6 0 0 4 0'],':':['2 4.2 2 3.8','2 1.2 2 .8'],'1':['.8 4.8 2 6 2 0'],'2':['0 5 1 6 3 6 4 5 4 3.9 0 0 4 0'],'3':['0 5 1 6 3 6 4 5 4 4 3 3.1 1.6 3.1','3 3.1 4 2 4 1 3 0 1 0 0 1'],'!':['2 6 2 2','2 .5 2 0'],'.':['1.9 .5 1.9 0'],',':['2 .6 1.5 -.8'],'\'':['2 6 2 4.8'],'?':['0 5 1 6 3 6 4 5 4 4 2 2.8 2 1.8','2 .5 2 0']}
+A={'0':['1 0 0 1 0 5 1 6 3 6 4 5 4 1 3 0 1 0','1 1.4 3 4.6'],'4':['3 0 3 6 0 2 4 2'],'5':['4 6 0 6 0 3.4 3 3.4 4 2.6 4 1 3 0 1 0 0 1'],'6':['4 5 3 6 1 6 0 5 0 1 1 0 3 0 4 1 4 2.4 3 3.2 0 3.2'],'7':['0 6 4 6 1.4 0'],'8':['1 3.1 0 4 0 5 1 6 3 6 4 5 4 4 3 3.1 1 3.1 0 2.2 0 1 1 0 3 0 4 1 4 2.2 3 3.1'],'9':['0 1 1 0 3 0 4 1 4 5 3 6 1 6 0 5 0 3.6 1 2.8 4 2.8'],'J':['3 6 3 1 2 0 1 0 0 1'],'Q':['1 0 0 1 0 5 1 6 3 6 4 5 4 1 3 0 1 0','2.4 1.6 4 -.4'],'X':['0 0 4 6','0 6 4 0'],'-':['.6 3 3.4 3'],'A':['0 0 0 4 1.4 6 2.6 6 4 4 4 0','0 2.4 4 2.4'],'B':['0 0 0 6 3 6 4 5 4 4 3 3.2 0 3.2','3 3.2 4 2.3 4 1 3 0 0 0'],'C':['4 5 3 6 1 6 0 5 0 1 1 0 3 0 4 1'],'D':['0 0 0 6 2.6 6 4 4.6 4 1.4 2.6 0 0 0'],'E':['4 0 0 0 0 6 4 6','0 3.1 3 3.1'],'F':['0 0 0 6 4 6','0 3.1 3 3.1'],'G':['4 5 3 6 1 6 0 5 0 1 1 0 3 0 4 1 4 2.8 2.4 2.8'],'H':['0 0 0 6','4 0 4 6','0 3 4 3'],'I':['2 0 2 6'],'K':['0 0 0 6','4 6 0 2.6','1.4 3.8 4 0'],'L':['0 6 0 0 4 0'],'M':['0 0 0 6 2 3 4 6 4 0'],'N':['0 0 0 6 4 0 4 6'],'O':['1 0 0 1 0 5 1 6 3 6 4 5 4 1 3 0 1 0'],'P':['0 0 0 6 3 6 4 5 4 3.8 3 2.8 0 2.8'],'R':['0 0 0 6 3 6 4 5 4 3.8 3 2.9 0 2.9','2 2.9 4 0'],'S':['4 5 3 6 1 6 0 5 0 4 1 3.2 3 2.8 4 2 4 1 3 0 1 0 0 1'],'T':['0 6 4 6','2 6 2 0'],'U':['0 6 0 1 1 0 3 0 4 1 4 6'],'V':['0 6 2 0 4 6'],'W':['0 6 .8 0 2 3.6 3.2 0 4 6'],'Y':['0 6 2 3 4 6','2 3 2 0'],'Z':['0 6 4 6 0 0 4 0'],':':['2 4.2 2 3.8','2 1.2 2 .8'],'1':['.8 4.8 2 6 2 0'],'2':['0 5 1 6 3 6 4 5 4 3.9 0 0 4 0'],'3':['0 5 1 6 3 6 4 5 4 4 3 3.1 1.6 3.1','3 3.1 4 2 4 1 3 0 1 0 0 1'],'!':['2 6 2 2','2 .5 2 0'],'.':['1.9 .5 1.9 0'],',':['2 .6 1.5 -.8'],'\'':['2 6 2 4.8'],'?':['0 5 1 6 3 6 4 5 4 4 2 2.8 2 1.8','2 .5 2 0']}
 def words(b,text,place,size,c,thick=.95,centre=True,worn=0):
  """place(u, w) puts a point u to the right and w up, in metres. size is the height of a letter."""
  old=b.sheet;b.sheet='keep';k=size/6;x=-(len(text)*5.4-1.4)*k/2 if centre else 0
  for ch in text:
+  assert ch==' ' or ch in A,'no letter for '+repr(ch)+' in '+text
   for line in A.get(ch,[]):
    q=list(map(float,line.split()));p=[(x+q[i]*k,q[i+1]*k) for i in range(0,len(q),2)]
    for (x0,y0),(x1,y1) in zip(p,p[1:]):
@@ -119,8 +120,8 @@ b=Batch('keep')
 # from the lake you read it from left to right, so u runs against the angle
 def face_place(deg,s0,h=.2):return lambda u,w:dam(u,s0+w,h,deg)
 def lakeside(deg,s0,h):return lambda u,w:dam(-u,s0+w,h,deg)
-words(b,'NO SURFING',lakeside(-8.9,-32.5,.24),16.5,'fffaf0',1.35,worn=.12);words(b,'THIS MEANS YOU, KELVIN',lakeside(-8.9,-41.5,.24),6,'ff7a2f',1.25,worn=.1)
-for deg,big,small in ((-32,'MIND THE FISH','THEY BITE BACK'),(9.2,'NO DIVING','NOT EVEN A LITTLE'),(32,'DAM NICE VIEW','PLEASE LOOK LEFT')):words(b,big,lakeside(deg,-32.5,.24),13 if deg<0 else 14.5,'fffaf0',1.3,worn=.12);words(b,small,lakeside(deg,-41.5,.24),6,'ff7a2f',1.25,worn=.1)
+words(b,'NO SURFING',lakeside(-8.2,-32.5,.24),14.5,'fffaf0',1.35,worn=.12);words(b,'THIS MEANS YOU, KELVIN',lakeside(-8.2,-41.5,.24),6,'ff7a2f',1.25,worn=.1)
+for deg,big,small in ((-32,'MIND THE FISH','THEY BITE BACK'),(9.6,'NO DIVING','NOT EVEN A LITTLE'),(32,'DAM NICE VIEW','PLEASE LOOK LEFT')):words(b,big,lakeside(deg,-32.5,.24),12,'fffaf0',1.3,worn=.12);words(b,small,lakeside(deg,-41.5,.24),6,'ff7a2f',1.25,worn=.1)
 behind=lambda deg,s0,h=.24:(lambda u,w:dam(u,s0-w,h,deg))                  # the back of the dam, read from the valley
 words(b,'WELCOME TO THE DAM',behind(-1,38),11,'fffaf0',1.3,worn=.12);words(b,'SURFERS: PLEASE LEAVE',behind(-1,47),6,'ff7a2f',1.25,worn=.1);words(b,'BEWARE OF FALLING CARS',behind(32,37),7.5,'fffaf0',1.3,worn=.12)
 look('Dam letters • paint',b,concrete)

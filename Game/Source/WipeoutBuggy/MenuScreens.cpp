@@ -381,8 +381,9 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	{
 		const FString S = TEXT("The game can't save right now. Is the disk full? It keeps trying.");
 		const float SW = Measure(S, Font(EFont::Bold, 28)).X;
-		P.Plate(EPlate::Red, { (W - SW) * .5f - 40, H - 92 }, { SW + 80, 72 });
-		P.Text(S, { W * .5f, H - 75 }, EFont::Bold, 28, Cream, EAlign::Center);
+		const float Y = IsPrep() ? 112.f : H - 92.f; // there the big buttons are at the bottom
+		P.Plate(EPlate::Red, { (W - SW) * .5f - 40, Y }, { SW + 80, 72 });
+		P.Text(S, { W * .5f, Y + 17 }, EFont::Bold, 28, Cream, EAlign::Center);
 	}
 	My->Bits(P);
 	if (!bGoing) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);

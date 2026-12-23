@@ -824,17 +824,19 @@ void SRoundScreens::Reach(const FPainter& P) const
 	if (!Row) return;
 	const float Far = Row->Num("Value") * 100.f;
 	const FVector2f Here(M.Sites[Site].Where.X, M.Sites[Site].Where.Y);
-	int32 Metres = 0;
+	int32 Metres = 0, Later = 0;
 	const float Pulse = .8f + .2f * Beat(Now * 5.0);
-	for (int32 i = 0; i < FMath::Min(Round->RoadsOpen(), M.Roads.Num()); ++i)
+	for (int32 i = 0; i < M.Roads.Num(); ++i)
 	{
+		// Roads that open later are there too, but pale: a tower stands for the whole round.
+		const bool bOpen = i < Round->RoadsOpen();
 		TArray<FVector2f> L;
-		const auto Flush = [&] { if (L.Num() > 1) { P.Line(L, Ink.CopyWithNewOpacity(.55f), 30.f); P.Line(L, Mustard.CopyWithNewOpacity(.9f * Pulse), 21.f); P.Line(L, Cream.CopyWithNewOpacity(.9f), 7.f); } L.Reset(); };
+		const auto Flush = [&] { if (L.Num() > 1) { P.Line(L, Ink.CopyWithNewOpacity(bOpen ? .55f : .3f), bOpen ? 30.f : 22.f); P.Line(L, (bOpen ? Mustard : Cream).CopyWithNewOpacity(bOpen ? .9f * Pulse : .5f), bOpen ? 21.f : 14.f); if (bOpen) P.Line(L, Cream.CopyWithNewOpacity(.9f), 7.f); } L.Reset(); };
 		const TArray<FVector2f>& Points = M.Roads[i].Points;
 		for (int32 k = 0; k < Points.Num(); ++k)
 		{
 			if (FVector2f::Distance(Points[k], Here) > Far) { Flush(); continue; }
-			++Metres;
+			++(bOpen ? Metres : Later);
 			FVector2f O;
 			if (L.Num() && k % 3) continue;
 			if (Project(FVector(Points[k].X, Points[k].Y, Round->Crowd()->Ground(Points[k], 3000.f) + 45.f), O)) L.Add(O); else Flush();
@@ -844,10 +846,11 @@ void SRoundScreens::Reach(const FPainter& P) const
 	const FTowerInfo* I = FGameData::Get().Tower(Kind);
 	FVector2f Mid;
 	if (!I || !Project(M.Sites[Site].Where + FVector(0, 0, 60), Mid)) return;
-	const FString S = Metres ? FString::Printf(TEXT("%s: %d m of road"), *I->DisplayName, Metres) : FString::Printf(TEXT("%s reaches no open road from here"), *I->DisplayName);
+	const FString S = Metres && Later ? FString::Printf(TEXT("%s: %d m of road, %d m more later"), *I->DisplayName, Metres, Later) : Metres ? FString::Printf(TEXT("%s: %d m of road"), *I->DisplayName, Metres)
+		: Later ? FString::Printf(TEXT("%s: no road yet, %d m later"), *I->DisplayName, Later) : FString::Printf(TEXT("%s reaches no road from here"), *I->DisplayName);
 	const float SW = Measure(S, Font(EFont::Bold, 27)).X;
 	const FVector2f At(FMath::Clamp(Mid.X - SW * .5f - 26, 20.f, W - SW - 72), FMath::Clamp(Mid.Y + 48, 220.f, H - 400));
-	P.Plate(Metres ? EPlate::Navy : EPlate::Red, At, { SW + 52, 58 });
+	P.Plate(Metres || Later ? EPlate::Navy : EPlate::Red, At, { SW + 52, 58 });
 	P.Text(S, At + FVector2f(26, 11), EFont::Bold, 27);
 }
 

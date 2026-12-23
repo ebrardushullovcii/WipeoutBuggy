@@ -1,7 +1,7 @@
 # Do the car parts of two super weapons get in each other's way? Every pair, every clip, every third frame
 import os,sys;D_=os.path.dirname(os.path.abspath(__file__));exec(open(D_+'/kit.py').read())
 from mathutils.bvhtree import BVHTree
-P={'PinballMachine':('pinball',(0,.30,2.18),0),'TsunamiFlippers':('tsunami',(0,0,0),0),'SharkWasher':('sharknado',(0,.28,2.18),0),'SharkWasher at the back':('sharknado',(0,2.27,.47),0),'BathTub':('nuclear-ducks',(-1.04,1.06,1.31),180),'RexMortar':('meteor-shower',(1.02,1.04,1.31),0),'SauceDancer':('fire-tornado',(-.56,1.835,.78),0)};TR={}
+P={'PinballMachine':('pinball',(0,.30,2.18),0),'TsunamiFlippers':('tsunami',(0,0,0),0),'SharkWasher':('sharknado',(0,.28,2.18),0),'SharkWasher at the back':('sharknado',(-.20,2.40,.47),0),'BathTub':('nuclear-ducks',(-1.04,1.06,1.31),180),'RexMortar':('meteor-shower',(1.02,1.04,1.31),0),'SauceDancer':('fire-tornado',(-.56,1.835,.78),0)};TR={}
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;S.render.fps=30
 for n,(f,p,z) in P.items():
  with bpy.data.libraries.load(ROOT+'/%s.blend'%f) as (x,y):y.objects=x.objects

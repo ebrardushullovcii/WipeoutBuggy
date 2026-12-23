@@ -175,7 +175,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 		const int32 Shown = FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .9f, 0.f, 1.f));
 		Q.Text(TEXT("Garage points"), L + FVector2f(0, 18), EFont::Sign, 30);
 		Q.Text(TEXT("+") + Number(Shown), L + FVector2f(436, 4), EFont::Black, 54, Mustard, EAlign::Right); Bolt(Q, L + FVector2f(446, 12), 50);
-		StarRow(Q, L + FVector2f(248, 124), 62, Pay.Stars, Pay.StarsBefore, T - 1.1f);
+		StarRow(Q, L + FVector2f(248, 116), 58, Pay.Stars, Pay.StarsBefore, T - 1.1f);
 		FPainter R = P.Faded(A);
 		Found(R, { W - 556, 232 + (1 - A) * 60 }, true);
 		// What the new stars opened, right under the title.
@@ -186,10 +186,11 @@ void SMenuScreens::ResultWon(FPainter& P)
 			for (const FName U : Pay.Opened)
 			{
 				const FString Line = OpensText(U);
-				const float SW = Measure(Line, Font(EFont::Sign, 32)).X;
+				// Between the two signs at the sides there is room for this much.
+				const float Px = FMath::Min(32.f, 32.f * (W - 1330.f) / FMath::Max(Measure(Line, Font(EFont::Sign, 32)).X, 1.f)), SW = Measure(Line, Font(EFont::Sign, Px)).X;
 				O.Plate(EPlate::Mustard, { (W - SW) * .5f - 62, Down + (1 - B) * 30 }, { SW + 124, 76 });
 				O.Star({ (W - SW) * .5f - 26, Down + 38 + (1 - B) * 30 }, 21, Cream);
-				O.Text(Line, { (W - SW) * .5f + 14, Down + 17 + (1 - B) * 30 }, EFont::Sign, 32, Ink);
+				O.Text(Line, { (W - SW) * .5f + 14, Down + 38 - Px * .66f + (1 - B) * 30 }, EFont::Sign, Px, Ink);
 				Down += 90;
 			}
 			P.Layer = O.Layer;
@@ -242,7 +243,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 		Q.Wrapped(Cards[i].What, At + FVector2f(384, 88), Cw - 410, EFont::Bold, 29);
 		const float KW = Q.Key(Cards[i].K, At + FVector2f(384, 226)); Q.Text(Cards[i].Go, At + FVector2f(398 + KW, 230), EFont::ExtraBold, 28);
 		P.Layer = Q.Layer;
-		Add(Id, At, Size, Cards[i].Act);
+		Add(Id, At, Size, Cards[i].Act, false, .8f); // the stars are on the left
 	}
 }
 

@@ -113,7 +113,8 @@ The loops are as loud as the buggy after its 8 dB, so play them at volume 1.0.
 - **The Golden Duck:** start `duck_quack_loop` when she sits on the roof and stop it only for `duck_offended`, `duck_beam` and `duck_leap`.
 - **The Wheel:** one `wheel_tick` for each peg that passes, so the rattle always fits the speed. Stop `wheel_music_loop` before `wheel_cheat`.
 - **Gnorman:** `gnorman_too_small` is one file with all its silences. Keep everything else quiet from 5.6 to 10.2 s, or the joke is gone.
-- **King Kelvin:** `king_wave` warns for two seconds, then `king_wave_loop` rolls with the wave until `king_wave_break`.
+- **King Kelvin:** each move is one file that starts with its clip. `king_wave` warns for two seconds, then `king_wave_loop` rolls with the wave until `king_wave_break`.
+- **His fall:** stop the music at once and play `king_wipeout`. It has near silence from 0.9 to 1.5 s, and its last second is only the shadow of the ultimate wave. The breaking wave itself, at 7.0 s, is not made yet.
 
 ## The race
 

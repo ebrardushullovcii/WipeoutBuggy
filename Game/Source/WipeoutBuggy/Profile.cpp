@@ -277,7 +277,7 @@ bool UProfile::HasWon(FName Map, FName Difficulty) const
 
 namespace
 {
-	const FDataRow* UnlockOf(FName Kind, FName Name) { return FGameData::Get().Table("unlocks").Rows.FindByPredicate([&](const FDataRow& R) { return R.Name("Kind") == Kind && R.Name("Unlocks") == Name && R.Name("Needs") == "Stars"; }); }
+	const FDataRow* UnlockOf(FName Kind, FName Name) { return FGameData::Get().Table("unlocks").Rows.FindByPredicate([&](const FDataRow& R) { return R.Name("Kind") == Kind && R.Name("Unlocks") == Name; }); }
 }
 
 int32 UProfile::StarsOn(FName Map) const
@@ -288,13 +288,16 @@ int32 UProfile::StarsOn(FName Map) const
 
 int32 UProfile::Stars() const { int32 N = 0; for (const FDataRow& R : FGameData::Get().Table("maps").Rows) N += FMath::CountBits(StarsOn(FName(*R.Cells[0]))); return N; }
 int32 UProfile::StarsForTower(FName Tower) { const FDataRow* R = UnlockOf(KTower, Tower); return R ? R->Int("Amount") : 0; }
-int32 UProfile::StarsForRace(FName Map) { const FDataRow* R = UnlockOf("Race", Map); return R ? R->Int("Amount") : 0; }
-bool UProfile::IsRaceOpen(FName Map) const { const FDataRow* R = UnlockOf("Race", Map); return R && Stars() >= R->Int("Amount") && Owns(KMap, R->Name("OpensWith")); }
+FName UProfile::RaceFrom(FName Map) { const FDataRow* R = UnlockOf("Race", Map); return R ? R->Name("OpensWith") : NAME_None; }
+
+int32 UProfile::StarsForRace() { return FMath::Clamp(RaceStars ? RaceStars : FMath::RoundToInt(FGameData::Get().Rule("StarsForRace")), 1, 4); }
+int32 UProfile::StarsToRace(FName Map) const { return FMath::Max(StarsForRace() - (int32)FMath::CountBits(StarsOn(RaceFrom(Map))), 0); }
+bool UProfile::IsRaceOpen(FName Map) const { const FName From = RaceFrom(Map); return !From.IsNone() && Owns(KMap, From) && !StarsToRace(Map); }
 
 const FDataRow* UProfile::NextForStars() const
 {
 	const FDataRow* Next = nullptr;
-	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Needs") == "Stars" && R.Int("Amount") > Stars() && (!Next || R.Int("Amount") < Next->Int("Amount"))) Next = &R;
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") != "Race" && R.Name("Needs") == "Stars" && R.Int("Amount") > Stars() && (!Next || R.Int("Amount") < Next->Int("Amount"))) Next = &R;
 	return Next;
 }
 
@@ -302,7 +305,8 @@ void UProfile::Compare(FPay& Pay, FName Map, int32 Before) const
 {
 	Pay.Stars = StarsOn(Map);
 	const int32 Now = Stars();
-	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Needs") == "Stars" && R.Int("Amount") > Before && R.Int("Amount") <= Now) Pay.Opened.Add(FName(*R.Cells[0]));
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") == "Race" && R.Name("OpensWith") == Map && (int32)FMath::CountBits(Pay.StarsBefore) < StarsForRace() && IsRaceOpen(R.Name("Unlocks")) && !Owns(KMap, R.Name("Unlocks"))) Pay.Opened.Add(FName(*R.Cells[0]));
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") != "Race" && R.Name("Needs") == "Stars" && R.Int("Amount") > Before && R.Int("Amount") <= Now) Pay.Opened.Add(FName(*R.Cells[0]));
 }
 
 int32 UProfile::BestWave(FName Map, FName Difficulty) const { const auto* M = Records.Find(Map); const FRecord* R = M ? M->Find(Difficulty) : nullptr; return R ? R->Wave : 0; }

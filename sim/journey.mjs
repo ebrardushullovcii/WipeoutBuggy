@@ -6,7 +6,7 @@ const MAPS = ['Coast', 'Redwater', 'Dam'], LEVEL = ['Easy', 'Medium', 'Hard'];
 // Chance per evening to manage a challenge the simulation can't play, once somebody goes for it. Guesses for an average player.
 const TRY = {SeaDives: 0.8, IdleWave: 0.7, JumpsInARow: 0.35, PlacesInOneRound: 0.4, BossLandings: 0.5}, WHEELS = 4, WHEEL_FOUND = 0.2;
 export function journey(d, o) {
-  const rand = rng(o.seed*977), p = Object.fromEntries(d.garage_points.map(r => [r.Name, r.Points])), have = same(0), stars = new Set(), got = new Set(), album = new Set(), needs = Object.fromEntries(d.unlocks.filter(u => u.Kind === 'Race').map(u => [u.Unlocks, u.Amount])), log = []; let bank = 0, extra = 0, open = 1, raced = 0, wheels = 0, drift = 0, knights = 0, lost = 0, n = 0, clock = 0, earned = 0;
+  const rand = rng(o.seed*977), p = Object.fromEntries(d.garage_points.map(r => [r.Name, r.Points])), have = same(0), stars = new Set(), got = new Set(), album = new Set(), needs = Object.fromEntries(d.unlocks.filter(u => u.Kind === 'Race').map(u => [u.Unlocks, d.rule.StarsForRace])), log = []; let bank = 0, extra = 0, open = 1, raced = 0, wheels = 0, drift = 0, knights = 0, lost = 0, n = 0, clock = 0, earned = 0;
   const others = {}, skill = o.skill ?? 0.5, levels = () => PARTS.reduce((q, x) => q + have[x], 0), starsOn = m => [...stars].filter(s => s.startsWith(m + ' ')).length;
   const cars = d.cars.filter(c => c.UnlockCost > 0).sort((a, b) => a.UnlockCost - b.UnlockCost), cost = x => have[x] < LEVELS ? d.garage_upgrades.find(u => u.Car === 'Buggy' && u.Part === x && u.Level === have[x] + 1).Cost : Infinity;
   for (let evening = 1; clock < o.hours*60; evening++) {
@@ -29,7 +29,7 @@ export function journey(d, o) {
       if (wheels < WHEELS && rand() < WHEEL_FOUND && wheels < open + (raced > 0)) { wheels++; if (wheels === WHEELS) add('secret car', 'ShoppingCart'); } if (rand() < 0.08) add('secret tower', 'Gnorman');
       for (const u of d.unlocks) if (u.Kind === 'Tower' && stars.size >= u.Amount) add('tower', u.Unlocks);
       // The race to the next map
-      for (let k = 0; k < 2 && open < 3 && starsOn(MAPS[open-1]) > 0 && stars.size >= needs[MAPS[open]]; k++) { left -= RACE + 0.5; const w = rand() < 0.35 + 0.45*levels()/40; const pay = p.RaceFinish + p.RaceStyleHit*Math.min(p.RaceMostStyleHits, Math.round(2 + 6*rand())) + (w ? p.RaceWin + p.RaceFirstWin : 0); bank += pay; earned += pay; if (w) { raced++; open++; add('new map', MAPS[open-1]); } }
+      for (let k = 0; k < 2 && open < 3 && starsOn(MAPS[open-1]) > 0 && starsOn(MAPS[open - 1]) >= needs[MAPS[open]]; k++) { left -= RACE + 0.5; const w = rand() < 0.35 + 0.45*levels()/40; const pay = p.RaceFinish + p.RaceStyleHit*Math.min(p.RaceMostStyleHits, Math.round(2 + 6*rand())) + (w ? p.RaceWin + p.RaceFirstWin : 0); bank += pay; earned += pay; if (w) { raced++; open++; add('new map', MAPS[open-1]); } }
       // Whoever has another car also takes it for a drive now and then, and buys it a level or two while they are cheap.
       for (let k = 0; k < 2; k++) { let best = null; for (const c of cars) if (got.has(c.Name)) for (const x of PARTS) { const l = (others[c.Name] ??= same(0))[x], u = l < LEVELS && d.garage_upgrades.find(u => u.Car === c.Name && u.Part === x && u.Level === l + 1); if (u && (!best || u.Cost < best.Cost)) best = u; } if (!best || best.Cost > 300 || best.Cost > bank) break; bank -= best.Cost; others[best.Car][best.Part]++; extra++; }
       // The garage: 14 levels first, then the first car, then today's buggy, then cars and levels in turns

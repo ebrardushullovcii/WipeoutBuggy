@@ -71,7 +71,7 @@ for n,x,y,z,t,up in put:
 for x,y,g in parts.gate_legs(plan):                                    # posts of the raised sluice gates; the gate itself hangs above every car
  v,f,c=parts.foot(x,y,42.8,72);mesh('Gate leg',v,f,orange)
 for n,v,f,c in parts.solids(plan):
- if n=='Guard house':mesh(n,v,f,orange)
+ if n=='Guard house':mesh(n,v,f,cream)
 box('Garage frame',(0,0,36),(21,28,2),navy,12);drum('Tank base',(0,0,37),11.8,18,teal,12,16);drum('Tank crown',(0,0,55),12,3,orange,12,16,.74)
 for z in (38,52):drum('Tank band',(0,0,z),12,1.2,cream,12,16)
 # ---- The coast's markers, moved to the dam

@@ -6,7 +6,7 @@ CoconutMortar,Coconut mortar,Weapon,True,Bomb,Always,0.3,None,0,0,Bombs the bigg
 RubberDuckArmy,Rubber duck army,Weapon,True,Pick,Always,0.3,Reach,0.4,0,Ducks follow you and explode near surfers
 BoomerangSurfboard,Boomerang surfboard,Weapon,True,Line,Always,1,Reach,0.3,0,Flies out through everyone and comes back
 FireTrail,Fire trail,Weapon,False,Trail,Boost,0.3,Seconds,1,0.2,Boosting burns the ground behind you
-MeteorLanding,Meteor landing,Weapon,False,Blast,Landing,0.3,None,0,0,Jumps end in a blast. Higher jumps make bigger ones
+MeteorLanding,Meteor landing,Weapon,True,Blast,Landing,0.3,None,0,0,Jumps end in a blast. Higher jumps make bigger ones
 GhostCars,Ghost cars,Weapon,False,Ghost,Always,0.6,Damage,0.4,0,Copies repeat your last few seconds of driving and shooting
 RoofTower,Roof tower,Weapon,False,Bomb,Always,0.6,None,0,0,A mini version of one of your towers on your car
 LoudSpeakers,Loud speakers,Weapon,False,Ring,Always,1,None,0,0.15,Every beat makes the surfers around you stumble
@@ -23,15 +23,15 @@ UFO,UFO,Weapon,False,Pick,Always,1,None,0,0,Lifts surfers and drops them on othe
 CrabCrew,Crab crew,Weapon,False,Pick,Always,0,Damage,0.35,0,Runs out and pinches ankles
 DiscoBall,Disco ball,Weapon,False,Ring,Always,0.3,Damage,0.4,0.15,Surfers stop to dance
 SunscreenSlick,Sunscreen slick,Weapon,False,Trail,Always,0,Seconds,1,0.2,Surfers slip and slide on what you leave behind
-BubbleBlower,Bubble blower,Weapon,False,Pick,Always,1,Damage,0.3,0,Floats surfers away and drops them
-WhaleDrop,Whale drop,Weapon,False,Bomb,Always,0.3,None,0,0,A whale falls from the sky
+BubbleBlower,Bubble blower,Weapon,True,Pick,Always,1,Damage,0.3,0,Floats surfers away and drops them
+WhaleDrop,Whale drop,Weapon,True,Bomb,Always,0.3,None,0,0,A whale falls from the sky
 InflatableFlamingo,Inflatable flamingo,Weapon,False,Pick,Always,1,Damage,0.35,0,Pecks everything nearby
 Pinball,Pinball,Super,True,Ball,Always,1,Bounces,1,0,Giant balls and boards that never stop bouncing
 FireTornado,Fire tornado,Super,False,Storm,Always,1,Seconds,1,0,Burning tornadoes hunt the crowds
 Sharknado,Sharknado,Super,False,Storm,Always,1,Seconds,1,0,Tornadoes full of sharks
 MeteorShower,Meteor shower,Super,False,Bomb,Always,0.5,None,0,0,Meteors fall on every big crowd
 GhostArmy,Ghost army,Super,False,Ghost,Always,0.8,Damage,0.4,0,A whole convoy of shooting ghosts follows you
-Tsunami,Tsunami,Super,False,Ring,Always,0.6,None,0,0.12,A giant ring of water carries whole crowds away
+Tsunami,Tsunami,Super,True,Ring,Always,0.6,None,0,0.12,A giant ring of water carries whole crowds away
 Kraken,Kraken,Super,False,Pick,Always,0.8,Damage,0.35,0,Eight huge arms slap and throw everyone around you
 DanceFloor,Dance floor,Super,False,Ring,Always,0.6,Damage,0.4,0.15,Everyone around you has to dance until they drop
 StormGrid,Storm grid,Super,False,Link,Always,1,None,0,0,Laser lightning between your car and all your towers

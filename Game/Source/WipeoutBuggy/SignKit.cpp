@@ -284,7 +284,7 @@ namespace Sign
 		for (int32 Pass = 0; Pass < 2; ++Pass)
 		{
 			FLinearColor C = Pass ? Color : Ink; C.A *= Fade * (Pass ? 1.f : Color.A);
-			const FColor A = C.QuantizeRound();
+			const FColor A = C.ToFColor(true);
 			const float Out2 = Radius * (Pass ? 1.f : 1.24f), In = Out2 * .52f;
 			TArray<FSlateVertex> V; TArray<SlateIndex> I;
 			V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, Center, FVector2f(.5f, .5f), A));

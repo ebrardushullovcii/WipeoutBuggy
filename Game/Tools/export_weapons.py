@@ -8,7 +8,7 @@ art, out = sys.argv[sys.argv.index('--') + 1:][:2]
 only = sys.argv[sys.argv.index('--') + 3:]
 FILES = {
     'weapons': 'weapons-and-items/weapons', 'items': 'weapons-and-items/items',
-    **{n: 'more-weapons/' + n for n in ('tornado-drift', 'bubble-blower', 'meteor-landing', 'fire-trail', 'loud-speakers', 'disco-ball', 'harpoon-chain', 'giant-octopus', 'surfer-actions', 'breaker-actions')},
+    **{n: 'more-weapons/' + n for n in ('tornado-drift', 'bubble-blower', 'meteor-landing', 'fire-trail', 'loud-speakers', 'disco-ball', 'harpoon-chain', 'giant-octopus', 'inflatable-flamingo', 'surfer-actions', 'breaker-actions')},
     **{n: 'whale-drop/' + n for n in ('whale', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
     **{n: 'super-weapons/' + n for n in ('pinball', 'tsunami', 'surfer-super')},
 }

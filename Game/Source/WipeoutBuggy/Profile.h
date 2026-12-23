@@ -93,9 +93,14 @@ public:
 	int32 Stars() const;
 	static constexpr int32 EndlessForStar = 5;
 	int32 BestExtra(FName Map) const { return Extras.FindRef(Map); }
-	/** The race to this map: enough stars, and the map before it is open. */
+	/** The race to this map opens with enough stars on the map before it. One rule for all of them, from data/rules.csv or the F1 menu. */
 	bool IsRaceOpen(FName Map) const;
-	static int32 StarsForRace(FName Map);
+	static int32 StarsForRace();
+	static inline int32 RaceStars = 0;
+	/** How many are still missing. */
+	int32 StarsToRace(FName Map) const;
+	/** The map where that race starts. */
+	static FName RaceFrom(FName Map);
 	/** How many stars a tower takes, 0 when it's there from the start. */
 	static int32 StarsForTower(FName Tower);
 	/** The next thing stars will open, or nothing. */
