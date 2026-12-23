@@ -171,8 +171,8 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 
 - **Water cannon:** pushes crowds back
 - **Freezer (Brain Freeze):** slows or freezes surfers
-- **Giant fan:** blows flyers down and gives your car extra air
-- **Lightning tower:** zaps groups, and hits wet surfers harder
+- **Giant fan (Gusto):** blows flyers down and gives your car extra air
+- **Lightning tower (Livewire):** zaps groups, and hits wet surfers harder
 - **Decoy:** a tough tower that attracts surfers and wastes their time
 
 ### Upgrades
@@ -272,6 +272,8 @@ The best loot appears during waves and disappears after a while, so getting it i
 A race is its own level between two maps. Beat the surfer gang to the next water tank to unlock that map.
 
 - **Ways to fight:** ram them off the road, land on them, use pickups, or drop parts of the track on them. They can hurt you too.
+- **Rivals:** seven racers of three types. Rocket surfboards are fast and easy to knock around, flamingo karts are all-rounders, and shark boats are heavy and ram you back.
+- **First race:** Salt Rush, about 1.9 km from the coast into a red canyon, with three jumps, two shortcuts and three bridges you can drop on racers.
 - **Items:** water balloon, banana board, mini wave and seagull thief
 - **Points:** stylish hits earn garage points
 - **Route:** a clear track with better paths to find, but no skipping most of it
@@ -285,6 +287,7 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 - **Drivers:** Nana Nitro and Captain Crumbs are done. Each driver needs a head or hat you can recognize from behind, because the seat hides the rest.
 - **Surfers:** the basic surfer and the tower breaker are approved as they are. Big heads, hands and feet, bold faces and bright beachwear. All other enemies and bosses follow this style.
 - **Towers:** every tower is a character with cartoon eyes and its own mood. The water cannon is approved as it is and sets the style for the rest. It's almost 15 meters tall, about seven times the buggy.
+- **The water tank:** a character too. It wears swimming goggles, and the garage is its mouth. It cracks, leaks and cries as it takes damage, then bursts into a flood.
 - **Making models:** ready-made packs for trees, rocks and props, and custom work for cars, towers and surfers.
 
 ## Later
