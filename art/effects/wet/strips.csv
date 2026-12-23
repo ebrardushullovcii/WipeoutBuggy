@@ -1,0 +1,17 @@
+Name,Columns,Rows,FramesPerLook,Looks,Fps,Loop,CellWidthM,CellHeightM,PivotU,PivotV,Blend,Facing
+Water_Splash,8,4,16,2,20,False,4.0,4.0,0.500|0.500,0.83,Masked,Upright
+Water_Spray,8,4,16,2,24,True,3.4,3.4,0.094|0.500,0.9,Masked,Upright
+Water_Drops,8,4,8,4,16,True,0.5,0.5,0.500|0.500|0.500|0.500,0.5,Masked,Camera
+Water_Jet,8,1,8,1,16,True,1.0,4.0,0.500,1.0,Masked,Along
+Water_Ring,4,4,16,1,20,False,3.8,3.8,0.500,0.5,Masked,Ground
+Water_Mist,8,4,16,2,16,False,3.6,3.6,0.500|0.069,0.91,Translucent,Upright
+Puddle,8,4,16,2,20,False,3.8,3.8,0.500|0.500,0.5,Masked,Ground
+Slush_Splat,8,4,16,2,20,False,3.8,3.8,0.500|0.500,0.83,Masked,Upright
+Slush_Bits,8,4,8,4,12,True,0.5,0.5,0.500|0.500|0.500|0.500,0.5,Masked,Camera
+Foam_Pop,8,4,16,2,20,False,3.6,3.6,0.500|0.500,0.86,Masked,Upright
+Foam_Front,4,4,16,1,16,True,8.0,4.0,0.500,0.87,Masked,Upright
+Foam_Patch,4,4,16,1,8,False,3.6,3.6,0.500,0.5,Masked,Ground
+Bubble,8,2,8,2,10,True,1.0,1.0,0.500|0.500,0.5,Translucent,Camera
+Bubble_Pop,8,2,8,2,20,False,1.4,1.4,0.500|0.500,0.5,Translucent,Camera
+Mud_Kick,8,4,16,2,22,False,3.4,3.4,0.106|0.500,0.88,Masked,Upright
+Sand_Kick,8,4,16,2,20,False,3.2,3.2,0.063|0.500,0.9,Translucent,Upright

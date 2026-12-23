@@ -93,7 +93,7 @@ To get everything the board has to slide sideways at 6 m/s. `python places.py --
 ## Not solved yet
 
 - **Nothing here has been in Unreal.** The distances, the pick-up sizes and the sideways speed are worked out on paper
-- **The king's wave doesn't fit under the board yet.** In my try its foam horns came up through the board, so the pictures use a plain wake that isn't part of the files
+- **The pictures show a plain wake under the board** that isn't part of the files. The wave that belongs there is [`kings-ride-wave`](../../../bosses/surfer-king#the-wave-under-his-board)
 - **The jokes are small.** At 31 m/s you read the ring and the foam hand from afar, and the sign for about a second. The animals are for screenshots
 - **The front passenger and the two longest cars are close.** With arms out, the first passenger comes within 0.1 m of the monster truck and the ice cream truck, or touches them. If it shows, skip the first seat for those two
 - The lettering turns to scraps in `LOD2` and is gone in `LOD3`, so don't switch to `LOD2` closer than about 60 m

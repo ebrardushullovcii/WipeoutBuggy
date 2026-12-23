@@ -8,16 +8,17 @@ LIST = []
 
 
 def fx(name, group, use, versions=1, lufs=-22, voices=4, gap=0, pitch=0, loop=False, prio="normal", note="",
-       real=None, often=False, hits=(), per="", **fin):
+       real=None, often=False, hits=(), per="", apart=0, **fin):
     """lufs: loudness in the mix. voices: how many at once. gap: ms before the next may start.
     pitch: random pitch, plus or minus this many percent.
     real: what the real thing measures like, see check.py. often: heard all the time, so it must never be sharp.
     hits: seconds at which something must happen, taken from the animation. Such a sound is never trimmed at its start.
-    per: what each version belongs to, when it must not be picked at random."""
+    per: what each version belongs to, when it must not be picked at random.
+    apart: ms since ANY sound of the same group started, before this one may."""
     def wrap(f):
         LIST.append(dict(name=name, group=group, use=use, versions=versions, lufs=lufs, voices=voices, gap=gap,
                          pitch=pitch, loop=loop, prio=prio, note=note, fin=fin, make=f,
-                         real=real, often=often, hits=hits, per=per))
+                         real=real, often=often, hits=hits, per=per, apart=apart))
         if hits:
             fin["keep"] = True
         return f
