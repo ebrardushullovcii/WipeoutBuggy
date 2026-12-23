@@ -1,5 +1,5 @@
 diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
-index e1e20860..a34d2003 100644
+index 4386b03a..62d1c4f6 100644
 --- a/Game/Source/WipeoutBuggy/Crowd.cpp
 +++ b/Game/Source/WipeoutBuggy/Crowd.cpp
 @@ -23,6 +23,7 @@ namespace
@@ -60,7 +60,7 @@ index e1e20860..a34d2003 100644
  		Move(S, Dt);
  	}
  	for (int32 i = Surfers.Num() - 1; i >= 0; --i)
-@@ -443,6 +448,9 @@ void ACrowd::Move(FSurfer& S, float Dt)
+@@ -444,6 +449,9 @@ void ACrowd::Move(FSurfer& S, float Dt)
  	const float Stride = Kind(S).Stride > 0.f ? Kind(S).Stride * 100.f : S.Kind ? S.Info->Speed * 100.f : 400.f;
  	const auto WalkRate = [&](float V) { return FMath::Clamp(V / Stride, 0.25f, 1.6f); };
  
@@ -70,23 +70,7 @@ index e1e20860..a34d2003 100644
  	// ---- whatever the towers talked them into
  	if (MoveTricked(S, Dt, Pace, Away)) return;
  
-@@ -529,6 +537,15 @@ void ACrowd::Move(FSurfer& S, float Dt)
- 		return;
- 	}
- 
-+	// ---- the car is right here: one hit in passing, and on they go
-+	if (Newer.HitsCar(S) && (S.bSwinging || Swinging < FMath::RoundToInt(Round->Rule("CarHitLimit"))))
-+	{
-+		if (Car) Face(FVector2f(Car->GetActorLocation().X, Car->GetActorLocation().Y) - S.Flat(), 9.f);
-+		Swing(S, Dt, true);
-+		Step(Away);
-+		return;
-+	}
-+
- 	// ---- at the tank
- 	if (S.Mood == ESurferMood::HitTank)
- 	{
-@@ -661,6 +678,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
+@@ -673,6 +681,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
  	Damage *= Taken(S);
  	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
  	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
@@ -94,7 +78,7 @@ index e1e20860..a34d2003 100644
  	const float Real = FMath::Min(S.Health, Damage);
  	S.Health -= Real;
  	if (Real > S.MaxHealth * 0.02f) S.Flash = 1.f;
-@@ -935,6 +953,7 @@ void ACrowd::Draw(float Dt)
+@@ -947,6 +956,7 @@ void ACrowd::Draw(float Dt)
  	if (Kinds.IsEmpty() || Kinds[0].Looks.IsEmpty()) return;
  	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
  	Suit.Begin();
@@ -102,7 +86,7 @@ index e1e20860..a34d2003 100644
  	static const FQuat Art(FRotator(0, -90, 0)); // the model faces +Y once it is in Unreal
  	for (FSurfer& S : Surfers)
  	{
-@@ -966,13 +985,17 @@ void ACrowd::Draw(float Dt)
+@@ -978,13 +988,17 @@ void ACrowd::Draw(float Dt)
  		int32 L = Far < 1200.f ? 0 : Far < 3000.f ? 1 : Far < 6000.f ? 2 : 3;
  		FInstancePool* Pools = K.Looks[FMath::Min(S.Model, K.Looks.Num() - 1)].Pools;
  		while (L > 0 && !Pools[L].Mesh) --L;
@@ -123,7 +107,7 @@ index e1e20860..a34d2003 100644
 +	Newer.Dress.End();
  }
 diff --git a/Game/Source/WipeoutBuggy/Crowd.h b/Game/Source/WipeoutBuggy/Crowd.h
-index 807f2a13..df2a3ae1 100644
+index 7545b12d..c6fab781 100644
 --- a/Game/Source/WipeoutBuggy/Crowd.h
 +++ b/Game/Source/WipeoutBuggy/Crowd.h
 @@ -4,6 +4,7 @@
@@ -144,10 +128,10 @@ index 807f2a13..df2a3ae1 100644
  	/** From the F1 menu. */
  	float SpeedScale = 1.f;
 diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
-index 89e59cd1..b3469661 100644
+index d47a572b..cbf8cb37 100644
 --- a/Game/Source/WipeoutBuggy/RoundGame.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
-@@ -274,7 +274,7 @@ void ARoundGame::Fight(float Dt)
+@@ -277,7 +277,7 @@ void ARoundGame::Fight(float Dt)
  			const FVector2f Ship = Roads.Roads[G.Road].At(4.f);
  			Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
  			for (int32 i = 0; i < G.Count; ++i)
@@ -156,7 +140,7 @@ index 89e59cd1..b3469661 100644
  		}
  	}
  	News.RoundSeconds += bRunning ? Dt : 0.f;
-@@ -479,7 +479,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
+@@ -482,7 +482,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
  	Xp += Whole; XpBank -= Whole;
  	if (Dice.FRand() < S.Info->DropChance * XpShare()) Drops.Add({ S.Pos, S.Info->DropXp, 0.f, -1.f, S.Pos });
  	// Now and then somebody carried a chest. Bosses always do.
@@ -165,7 +149,7 @@ index 89e59cd1..b3469661 100644
  	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z)), false); }
  	Weapons->SurferBeaten(S, From);
  	if (From.IsCar() && S.Info->Name == "CarHunter") ++News.KnightsBeaten; // rammed or shot, off the goose is off the goose
-@@ -589,7 +589,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
+@@ -593,7 +593,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
  	for (int32 i = 0; i < Surfers->Surfers.Num(); ++i) if (Surfers->Surfers[i].Info->bBoss) Surfers->BossMeetsCar(Surfers->Surfers[i]);
  	for (FSurfer* S : Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f * Buggy->GetSize())))
  	{
@@ -232,7 +216,7 @@ index 12610412..3ee51800 100644
  exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf8').read(), 'build_weapons.py', 'exec'))
 +exec(compile(open(os.path.join(ROOT, 'Tools', 'build_enemies.py'), encoding='utf8').read(), 'build_enemies.py', 'exec'))
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
-index b40c7f1f..3f74fb98 100644
+index 5fd60ccb..217b45eb 100644
 --- a/docs/how-to-run.md
 +++ b/docs/how-to-run.md
 @@ -67,6 +67,10 @@ The short list of 5 waves only has normal surfers. Switch to all 15 waves on the
@@ -246,15 +230,15 @@ index b40c7f1f..3f74fb98 100644
  - **Surf van:** the boss halfway. It stops to let surfers out, and it rams you. When it stops turning, get out of its way.
  - **Board giant:** the last boss. His board takes most of the damage from the front. Ram him from behind to stun him.
  
-@@ -102,6 +106,7 @@ Blue lines differ from the default.
+@@ -104,6 +108,7 @@ Blue lines differ from the default.
  | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
- | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, the lit road while building, the two lines after a wave |
+ | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave |
  | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
-+| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off, everybody hits the car in passing |
++| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off |
  | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
  | Effects | Every effect at any level |
  | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
-@@ -133,6 +138,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
+@@ -135,6 +140,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
  | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
  | Only the map changed | `.\Import-Art.ps1 -Only map` |
  | Only the cars changed | `.\Import-Art.ps1 -Only cars` |

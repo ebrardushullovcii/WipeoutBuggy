@@ -41,7 +41,6 @@ namespace EnemiesPage
 		P.Number(TEXT("Time a chain takes to close"), TEXT("%"), "ChainTime", 10, 40, 300, 0, [] { return FChainRings::CloseTime * 100.0; }, [](double V) { FChainRings::CloseTime = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How fast a chain runs up at most"), TEXT("x"), "ChainSprint", 0.5, 1, 8, 1, [] { return FChainRings::Sprint; }, [](double V) { FChainRings::Sprint = V; }).Starts(4);
 		P.Switch(TEXT("Rubber shrugs off small hits"), "RubberOn", [] { return FNewerEnemies::bRubber; }, [](bool b) { FNewerEnemies::bRubber = b; });
-		P.Switch(TEXT("Everybody hits the car in passing"), "PassingHits", [] { return FNewerEnemies::bEveryoneHits; }, [](bool b) { FNewerEnemies::bEveryoneHits = b; });
 		P.Switch(TEXT("Tough surfers wear their gear"), "ToughGear", [] { return FEnemyDress::bGear; }, [](bool b) { FEnemyDress::bGear = b; });
 	}, [](UWorld* W) { return Round(W) != nullptr && FNewerEnemies::Get() != nullptr; });
 }

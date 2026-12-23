@@ -9,7 +9,7 @@ The code for the four enemies whose models already exist. The rules and numbers 
 The new files change nothing by themselves. This puts in the lines that call them:
 
 ```
-git apply --3way docs/newer-enemies/hooks.patch
+git -c core.autocrlf=false apply --3way --ignore-whitespace docs/newer-enemies/hooks.patch
 ```
 
 If the files have changed too much for that, here is every line by its place:
@@ -23,7 +23,6 @@ If the files have changed too much for that, here is every line by its place:
 | | `Advance`, after `Allure()` | `Newer.Advance(Dt);` |
 | | `Advance`, the burning | Its name is `FNewerEnemies::Burning()` when a tower lit the fire, so rubber can tell it from small hits |
 | | `Move`, before `MoveTricked` | `if (Newer.Move(S, Dt, Pace, Away)) return;` |
-| | `Move`, before "at the tank" | The hit in passing, with `Newer.HitsCar(S)` |
 | | `Hurt`, after `BossTakes` | `Damage = Newer.Takes(S, Damage, From);` |
 | | `Draw` | `Newer.Dress.Begin()` and `End()` around it. For each surfer `Jiggle`, `Pose` and `Add` |
 | `RoundGame.cpp` | `Fight`, where the queue spawns | `Surfers->Newer.Health(G.Enemy, ...)` around the health |
@@ -41,13 +40,13 @@ Then bring in the models with `Game\Tools\Import-Enemies.ps1`. Without them, a n
 
 | File | What is in it |
 |---|---|
-| `NewerEnemies` | Rubber, tough health, the leader's chest, hits in passing |
+| `NewerEnemies` | Rubber, tough health, the leader's chest |
 | `ChainRings` | The chain |
 | `EnemyDress` | The gear, and movements that only one enemy has |
 | `EnemiesPage` | The F1 page "Newer enemies" |
 | `export_enemies.py`, `bake_enemies.py`, `build_enemies.py`, `Import-Enemies.ps1` | From Blender into the game |
 
-**All four** still want the tank. They hit the car when it comes within their reach, each with its own `CarDamage`, and then walk on. `CarHitLimit` counts for them too.
+**All four** still want the tank. When the car is within their reach they hit it like everybody else, each with its own `CarDamage`.
 
 **Rubber surfer.** A hit from a tower loses `ShrugsOff`, but `LeastDamage` always gets through. Water cannon and whirlpool only do `WaterTaken`. Burning and the car ignore all that. Once he is washed, he is a normal surfer and looks like one.
 
@@ -68,7 +67,6 @@ Then bring in the models with `Game\Tools\Import-Enemies.ps1`. Without them, a n
 - **A fast car gets away.** They run at most 4 times their usual speed. In the test, 15 m/s straight ahead was caught and 25 m/s wasn't.
 - **The weak one is 35 to 75° to one side,** so you have to steer. A yellow ring marks him for a moment. The two on each side of him count as well if you aim at him.
 - **Only one ring at a time,** and none close to the tank.
-- **Only these four hit in passing.** The F1 page has a switch for everybody.
 - **The chest rides without moving,** as part of the leader's mesh.
 
 ## Not in yet

@@ -29,8 +29,6 @@ public:
 	void Advance(float Dt);
 	/** Moves whoever is busy making a ring. False for everyone else. */
 	bool Move(FSurfer& S, float Dt, float Pace, const FVector2f& Away) { return Chains.Move(S, Dt, Pace, Away); }
-	/** The car is in reach of this one, who hits it and walks on afterwards. Whoever is angry or hunts the car has rules of their own. */
-	bool HitsCar(const FSurfer& S) const;
 	/** What is left of some damage. Rubber lets little of a small hit through. */
 	float Takes(FSurfer& S, float Damage, const FDamageFrom& From);
 	/** Marks damage from burning. Rubber doesn't help against that. */
@@ -50,8 +48,6 @@ public:
 	/** The crowd's one, for the F1 menu. */
 	static FNewerEnemies* Get() { return Current; }
 	// ---- from the F1 menu
-	/** Everybody hits the car in passing, not only the newer ones. */
-	static inline bool bEveryoneHits = false;
 	static inline bool bRubber = true;
 
 private:
@@ -66,10 +62,6 @@ private:
 	/** Leaders who reached the tank. Their chest is gone. */
 	TSet<int32> Robbed;
 	double NextLook = 0;
-	/** The car, measured once a step. */
-	bool bCarDown = false;
-	FVector CarAt = FVector::ZeroVector;
-	float CarHalf = 0.f;
 
 	ACrowd* Crowd = nullptr;
 	ARoundGame* Round = nullptr;
