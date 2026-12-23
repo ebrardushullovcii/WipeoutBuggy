@@ -43,6 +43,9 @@ namespace RoundPage
 		P.Action(TEXT("Put it on the closest square, for free"), [G] { if (ARoundGame* R = G()) R->FreeTower(Types[Tower], Main == 0 ? Tier : Side, Main == 0 ? Side : Tier); });
 		P.Action(TEXT("500 XP"), [G] { if (ARoundGame* R = G()) R->Xp += 500; }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("You have %d"), R ? R->Xp : 0); });
 		P.Number(TEXT("Surfers' speed"), TEXT("%"), NAME_None, 10, 0, 400, 0, [G] { const ARoundGame* R = G(); return R && R->Crowd() ? R->Crowd()->SpeedScale * 100.0 : 100.0; }, [G](double V) { if (ARoundGame* R = G()) R->Crowd()->SpeedScale = V / 100.0; }).Starts(100);
+		P.Switch(TEXT("Everybody hits the car when it's close"), "AllHitCar", [] { return ACrowd::bAllHitCar; }, [](bool b) { ACrowd::bAllHitCar = b; });
+		P.Number(TEXT("How hard surfers hit the car"), TEXT("%"), "CarHitPower", 10, 0, 400, 0, [] { return ACrowd::CarHitPower * 100.0; }, [](double V) { ACrowd::CarHitPower = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Geese run at most, compared with your car"), TEXT("%"), "GoosePace", 5, 20, 200, 0, [] { return ACrowd::GoosePace * 100.0; }, [](double V) { ACrowd::GoosePace = V / 100.0; }).Starts(85);
 		P.Number(TEXT("Personal wave, how big it looks"), TEXT("%"), "WaveLook", 10, 20, 250, 0, [] { return ARoundGame::WaveSizeShown / 0.75 * 100.0; }, [](double V) { ARoundGame::WaveSizeShown = V / 100.0 * 0.75; }).Starts(100);
 		P.Number(TEXT("Height of the building view"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [](double V) { SRoundScreens::StartZoom = V; }).Starts(260);
 		P.Switch(TEXT("Wave sign shrinks while you drive"), "SlimSign", [] { return SRoundScreens::bSlimSign; }, [](bool b) { SRoundScreens::bSlimSign = b; });

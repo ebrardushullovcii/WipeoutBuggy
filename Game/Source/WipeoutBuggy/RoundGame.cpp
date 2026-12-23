@@ -448,7 +448,7 @@ void ARoundGame::SwingAtCar(FSurfer& S)
 	const FVector D = Buggy->GetActorLocation() - S.Pos;
 	const bool bAir = Buggy->GetState().GroundedWheels == 0 && Buggy->GetState().AirTime > 0.15f;
 	if (bAir || GapToCar(S.Pos) > S.Info->AttackRange * 100.f + 60.f || FMath::Abs(D.Z) > 260.f) return;
-	HurtCar(S.Info->CarDamage * S.Hits, S.Info->Name.ToString());
+	HurtCar(S.Info->CarDamage * S.Hits * ACrowd::CarHitPower, S.Info->Name.ToString());
 }
 
 FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
