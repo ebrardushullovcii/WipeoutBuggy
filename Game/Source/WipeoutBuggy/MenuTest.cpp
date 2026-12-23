@@ -145,7 +145,7 @@ void AMenuTest::Fill()
 			{ TEXT("back"), 1.2f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding(); }, false },
 			{ TEXT("wave"), 11.f, [this] { Press(EKeys::Enter); bDrive = true; }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
 			{ TEXT("won"), 7.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); }, Is(EMenu::Result), false },
-			{ TEXT("garage"), 1.8f, [this] { bDrive = false; Press(EKeys::Two); }, Is(EMenu::Garage), false },
+			{ TEXT("garage"), 1.8f, [this] { bDrive = false; Press(EKeys::Three); }, Is(EMenu::Garage), false },
 			{ TEXT("buy"), 1.6f, Keys({ Go }), nullptr, false }, { TEXT("more"), 1.6f, [this] { Point("Engine"); Press(EKeys::Enter); }, nullptr, false }, { TEXT("end"), 1.6f, [this] { Point("Tires"); Press(EKeys::Enter); }, [this] { return Me().Level("Buggy", "Tires") > 0; }, false } };
 		return;
 	}
@@ -249,7 +249,7 @@ void AMenuTest::Fill()
 		{ TEXT("again"), 1.f, Keys({ Enter }), [this] { return !Menu->IsOpen() && Round->Wave() == 0; } },
 		{ TEXT("lost_car"), 4.f, Finish(false, true), Is(EMenu::Result) },
 		{ TEXT("won"), 5.f, [this, Finish] { Press(EKeys::Enter); Then(Finish(true)); }, [this] { return Menu->Current() == EMenu::Result && Me().HasWon("Coast", "Hard"); } },
-		{ TEXT("won_garage"), 1.f, Keys({ EKeys::Two }), Is(EMenu::Garage) },
+		{ TEXT("won_garage"), 1.f, Keys({ EKeys::Three }), Is(EMenu::Garage) },
 		{ TEXT("map_won"), 1.f, Keys({ EKeys::E }), Is(EMenu::Map) },
 		{ TEXT("map_race"), .6f, Keys({ Right }), [this] { return Menu->ShownMap == 1; } },
 		{ TEXT("title_back"), 1.f, Keys({ Esc }), Is(EMenu::Title) } };
