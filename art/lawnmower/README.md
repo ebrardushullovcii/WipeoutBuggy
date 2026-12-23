@@ -117,6 +117,7 @@ Weapon parts are 0.62 times their size here, like on the motorcycle. `places.jso
 - The steering wheel doesn't turn, because the drivers' hands are fixed to it, same as in the buggy.
 - The saw fish are big on such a small car: they reach far out from the hubs.
 - From the driver's place the gnome stands in view. It covers the road ahead on the right.
+- The green paint ends in a slightly ragged edge under the steps. You only see it from very close and low down.
 - Collision shapes are not made.
 - The garage's upgrades don't change its looks, as on the other cars.
 
