@@ -17,7 +17,7 @@ namespace RoundPage
 		const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
 		return C ? C->GetRound() : nullptr;
 	}
-	static const FName Enemies[8] = { "Surfer", "SmallSurfer", "TowerBreaker", "CarHunter", "KiteSurfer", "CrowdCarrier", "SurfVan", "BoardGiant" };
+	static const FName Enemies[11] = { "Surfer", "SmallSurfer", "TowerBreaker", "CarHunter", "KiteSurfer", "CrowdCarrier", "SurfVan", "BoardGiant", "KiteCaptain", "SharkRider", "SurferKing" };
 	static int32 Who = 0;
 	static int32 Wave = 0, Many = 0, Tower = 0, Main = 0, Tier = 3, Side = 0;
 	static const int32 Counts[5] = { 1, 3, 10, 50, 300 };

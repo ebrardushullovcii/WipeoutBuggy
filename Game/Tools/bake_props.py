@@ -361,20 +361,20 @@ def exr(path, rgba):
         for y in range(h): f.write(struct.pack('<ii', y, size) + half[y][:, [3, 2, 1, 0]].T.tobytes())
 
 
-def pack(blocks, tall=8000):
-    """Finds a place for the movements of every piece: its first row and its first bone. The same movements lie in the picture only once."""
-    known, where, height, width = {}, {}, [], []
-    for name, m in sorted(blocks.items(), key=lambda b: (-b[1].shape[1], -len(b[1]), b[0])):
+def pack(blocks, before, tall=8000):
+    """Finds a place for the movements of every piece: its first row and its first bone. The same movements lie in the picture only once.
+    A mesh knows its first bone. So every piece stays in the column it had before, or one new weapon would change hundreds of old meshes, and Unreal would import them all again."""
+    known, where, had = {}, {}, before.get('pieces', {}); columns = [[x, w, 0] for x, w in before.get('columns', [])]  # first bone, width, rows in use
+    for name, m in sorted(blocks.items(), key=lambda b: (b[0] not in had, -b[1].shape[1], -len(b[1]), b[0])):
         key = m.shape, hashlib.sha1(np.ascontiguousarray(m)).digest()
-        if key not in known:
-            if len(m) > tall: raise SystemExit(f'{name}: {len(m)} frames are too many for one picture')
-            c = next((c for c, h in enumerate(height) if h + len(m) <= tall), len(height))
-            if c == len(height): height.append(0); width.append(m.shape[1])  # the widest comes first, so everything after it fits
-            known[key] = height[c], sum(width[:c]); height[c] += len(m)
-        where[name] = known[key]
-    sheet = np.zeros((max(height), sum(width) * 3, 4))
+        if len(m) > tall: raise SystemExit(f'{name}: {len(m)} frames are too many for one picture')
+        fits = [c for c in columns if c[1] >= m.shape[1] and c[2] + len(m) <= tall]; own = [c for c in fits if c[0] == had.get(name)]
+        if key in known and (known[key][1] == had.get(name) or not own): where[name] = known[key]; continue
+        if not fits: fits = [[sum(c[1] for c in columns), m.shape[1], 0]]; columns += fits
+        c = (own or fits)[0]; where[name] = c[2], c[0]; known.setdefault(key, where[name]); c[2] += len(m)
+    sheet = np.zeros((max(c[2] for c in columns), sum(c[1] for c in columns) * 3, 4))
     for name, m in blocks.items(): y, x = where[name]; sheet[y:y + len(m), x * 3:(x + m.shape[1]) * 3] = m.reshape(len(m), -1, 4)
-    return where, sheet
+    return where, sheet, dict(columns=[c[:2] for c in columns], pieces={n: x for n, (y, x) in sorted(where.items())})
 
 
 def save(path, prims):
@@ -415,6 +415,7 @@ def materials(g, used, out, pictures, notes):
 
 if __name__ == '__main__':
     src, out = sys.argv[1:3]
+    places = os.path.join(out, 'columns.json'); before = json.load(open(places)) if os.path.exists(places) else {}
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
     pieces, frames, pictures, notes, shapes = {}, {}, {}, {}, {}
@@ -437,7 +438,7 @@ if __name__ == '__main__':
             for old, new in spec.get('paint', {}).items():
                 if new in notes: continue
                 notes[new] = dict(notes[old], base=new); shutil.copy(os.path.join(MAPS, new + '.png'), os.path.join(out, 'pictures'))
-    where, sheet = pack(frames)
+    where, sheet, columns = pack(frames, before)
     for name, prims in shapes.items():
         y, x = where[name]
         for c in pieces[name]['clips'].values(): c[0] += y
@@ -445,6 +446,6 @@ if __name__ == '__main__':
             for v in p['at']['TEXCOORD_1']: v += x
             for v in p['at']['TEXCOORD_3']: v[:, 0] += x
         save(os.path.join(out, 'pieces', name + '.glb'), prims)
-    exr(os.path.join(out, 'props.exr'), sheet)
+    exr(os.path.join(out, 'props.exr'), sheet); json.dump(columns, open(places, 'w'), indent=0)
     json.dump(dict(pieces=pieces), open(os.path.join(out, 'props.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
     print('props.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')

@@ -214,9 +214,10 @@ return mul(M, float4(Pos * 0.01, 1)) * 100 - Pos;
 '''
 
 
-def crowd_material(bones):
-    """Moves every point with its bones, on the graphics card. Nine numbers per surfer say which frame, and how wet, icy or hurt it is."""
-    m = fresh('M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+def crowd_material(bones, water=False):
+    """Moves every point with its bones, on the graphics card. Nine numbers per surfer say which frame, and how wet, icy or hurt it is.
+    water: the one for the surfer king's wave. Its picture runs down, its painted points say how deep it is, and it's shinier."""
+    m = fresh('M_CrowdWater' if water else 'M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
     m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False)
     per = lambda i: g.node('PerInstanceCustomData', data_index=i)
     tex = g.node('TextureObjectParameter', parameter_name='Bones', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
@@ -232,12 +233,13 @@ def crowd_material(bones):
     through = g.node('VertexInterpolator'); g.link(back((move, 'Turned')), through)
     g.out(g.op('Normalize', through), 'NORMAL')
     base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
+    if water: pan = g.node('Panner', speed_x=0.0, speed_y=1.0); g.link(g.mul(g.node('Time'), g.num(.35)), pan, 'Time'); g.link(pan, base, 'UVs')
     flash, ice, wet, fade = per(4), per(5), per(6), per(8)
-    col = g.lerp((base, 'RGB'), g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, g.num(.72)))
+    col = g.lerp(g.mul((base, 'RGB'), dye(g)) if water else (base, 'RGB'), g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, g.num(.72)))
     col = g.lerp(col, g.node('Constant3Vector', constant=ue.LinearColor(1, 1, 1)), g.mul(flash, g.num(.75)))
     g.out(col, 'BASE_COLOR')
-    g.out(g.op('Saturate', g.op('Subtract', g.num(.62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
-    g.out(g.mul(col, g.add(g.mul(flash, g.num(.9)), g.mul(ice, g.num(.12)))), 'EMISSIVE_COLOR')
+    g.out(g.op('Saturate', g.op('Subtract', g.num(.2 if water else .62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
+    g.out(g.mul(col, g.add(g.mul(flash, g.num(.9)), g.mul(ice, g.num(.12))) if not water else g.add(g.mul(flash, g.num(.9)), g.num(.16))), 'EMISSIVE_COLOR')
     m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
     g.out(near_fade(g, 90, 160, fade), 'OPACITY_MASK', 'Result')
     MEL.recompile_material(m)
@@ -245,16 +247,18 @@ def crowd_material(bones):
 
 
 def make_crowd():
-    src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'; about = json.load(open(os.path.join(src, 'crowd.json'))); parent = None
+    src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'; about = json.load(open(os.path.join(src, 'crowd.json'))); parent = water = None
     for kind, k in sorted(about['kinds'].items(), key=lambda x: x[0] != 'Surfer'):
         at = os.path.join(src, kind); bones = texture(os.path.join(at, f'bones_{kind}.exr'), dest, 'data')
         parent = parent or crowd_material(bones)
         for look in k['looks']:
-            look, picture = look['name'], look['picture']
-            mi = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, parent)
-            MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(at, f'T_{picture}_Base.png'), dest, 'crowd'))
-            MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi)
-            plain_meshes(sorted(glob.glob(os.path.join(at, look + '_*.glb'))), dest, dict(Crowd=mi))
+            mats = {}
+            for slot, picture in dict(Crowd=look['picture'], **look.get('more', {})).items():
+                if slot == 'Crowd_water': water = water or crowd_material(bones, True)
+                mi = mats[slot] = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, water if slot == 'Crowd_water' else parent)
+                MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(at, f'T_{picture}_Base.png'), dest, 'crowd'))
+                MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi)
+            plain_meshes(sorted(glob.glob(os.path.join(at, look['name'] + '_*.glb'))), dest, mats)
         say('crowd', kind, [l['name'] for l in k['looks']])
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
 
