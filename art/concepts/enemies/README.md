@@ -2,7 +2,7 @@
 
 **These are concept pictures, made with an image generator.** They are for the people who build the 3D models, and are not used in the game itself. The generator was shown our own surfers, so the style fits, but details can be wrong. Go by the text when it says something else than the picture.
 
-Sizes are suggestions, measured against the [normal surfer](../../surfers/crowd/README.md). All of them share his proportions, eyes and materials. Most signs in the crowd pictures are blank on purpose, because nobody could read them from that far. The get-along twins and the tire roller are still to come.
+Sizes are suggestions, measured against the [normal surfer](../../surfers/crowd/README.md). All of them share his proportions, eyes and materials. Most signs in the crowd pictures are blank on purpose, because nobody could read them from that far.
 
 ## Beachcomber
 
@@ -99,11 +99,37 @@ Floats in on eight balloons.
 
 Sings towers to sleep.
 
-![Lullaby singer](lullaby-singer.jpg)
-
-The crowd picture is still missing.
+| Front and at an angle | From the driver's seat |
+|---|---|
+| ![Lullaby singer](lullaby-singer.jpg) | ![Lullaby singer in the crowd](lullaby-singer-in-the-crowd.jpg) |
 
 - **The joke:** She is so good at it that she can hardly stay awake herself. The pillow on her back says SHHH.
 - **Size:** As tall as a surfer. The moon guitar is as tall as she is.
 - **Do this differently:** Give both eyes the same colour. The nightcap should hang down to her knees, so that you recognize her from far away, and the label on the pillow should read from left to right.
 - **Other maps:** Desert: a poncho with stars and a coyote moon that howls along. Dam: a quilt of autumn leaves and an owl on the moon.
+
+## Get-along twins
+
+Two in one giant shirt.
+
+![Get-along twins](get-along-twins.jpg)
+
+The crowd picture is still missing.
+
+- **The joke:** The shirt says WE GET ALONG. They do not.
+- **Size:** As tall as a surfer and about twice as wide.
+- **Do this differently:** One skeleton for both, with two heads that move on their own. The shirt stretches when they pull apart. Make their eyes as big and round as those of the other surfers, even when they glare.
+- **Other maps:** Desert: one giant poncho. Dam: one giant woollen jumper with two hoods.
+
+## Tire roller
+
+Rolls downhill inside a tractor tire.
+
+| Front and at an angle | From the driver's seat |
+|---|---|
+| ![Tire roller](tire-roller.jpg) | ![Tire roller in the crowd](tire-roller-in-the-crowd.jpg) |
+
+- **The joke:** The tire says NO BRAKES, and one look at her eyes tells you it is true.
+- **Size:** The tire is about one and a half times as tall as a surfer.
+- **Do this differently:** Keep the hole open, so that you see through the tire next to her. She turns with it, all the way round. Fewer, bigger tread blocks are enough. Her eyes should look in two different directions.
+- **Other maps:** Desert: a mine cart wheel with dust and tumbleweed caught in it. Dam: a tire full of mud and wet leaves.
