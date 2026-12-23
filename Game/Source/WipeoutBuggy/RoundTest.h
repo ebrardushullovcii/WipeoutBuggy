@@ -78,4 +78,8 @@ private:
 	TArray<TSharedPtr<FJsonValue>> Report, WaveRows;
 	float WaveTankWas = 1.f, StandTime = 0.f;
 	int32 Stands = 0, KillsWas = 0;
+	/** How the car was driven while a wave was on, and what was already lost when it began. */
+	float Drove = 0.f, Flew = 0.f, Boosted = 0.f, Drifted = 0.f, Metres = 0.f;
+	int32 WavePeak = 0, ChestsWas = 0;
+	TMap<FString, float> TankByWas, CarByWas;
 };

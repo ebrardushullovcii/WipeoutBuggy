@@ -24,6 +24,13 @@ namespace
 	const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	int32 KindOf(FName Name) { for (int32 i = 0; i < 4; ++i) if (Types[i] == Name) return i; return 0; }
 	double R1(double V) { return FMath::RoundToDouble(V * 10) / 10; }
+	/** What was added to each since the last look. */
+	TSharedPtr<FJsonObject> Since(const TMap<FString, float>& Is, TMap<FString, float> Was)
+	{
+		TSharedPtr<FJsonObject> Out = MakeShared<FJsonObject>();
+		for (const TPair<FString, float>& X : Is) if (const float More = X.Value - Was.FindRef(X.Key); More > 0.05f) Out->SetNumberField(X.Key, R1(More));
+		return Out;
+	}
 }
 
 ARoundTest::ARoundTest()
@@ -62,7 +69,9 @@ void ARoundTest::StartRound()
 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
 	Clock = NextShop = NextDecision = NextShot = StandTime = 0.f;
 	SavedSite = INDEX_NONE; SavedType = NAME_None;
-	SeenWave = Stands = KillsWas = 0;
+	SeenWave = Stands = KillsWas = WavePeak = ChestsWas = 0;
+	Drove = Flew = Boosted = Drifted = Metres = 0.f;
+	TankByWas.Reset(); CarByWas.Reset();
 	WaveTankWas = 1.f;
 	bGoal = bRepair = bCrowdOut = false;
 	WaveRows.Reset(); Frames.Reset();
@@ -101,7 +110,16 @@ void ARoundTest::Tick(float Dt)
 	if (Now == TEXT("crowd")) { Crowd(Dt); return; }
 	if (Now == TEXT("tour") || Now == TEXT("enemies")) { Tour(Dt); return; }
 
-	if (Round->GetPhase() == ERoundPhase::Fighting) SeenWave = Round->Wave();
+	const bool bFights = Round->GetPhase() == ERoundPhase::Fighting;
+	if (bFights)
+	{
+		SeenWave = Round->Wave(); WavePeak = FMath::Max(WavePeak, Round->Crowd()->Alive());
+		const FBuggyState& B = Car->GetState();
+		Drove += Dt; Metres += B.Velocity.Size2D() / 100.f * Dt;
+		if (B.GroundedWheels == 0) Flew += Dt;
+		if (B.bBoosting) Boosted += Dt;
+		if (B.bDrifting) Drifted += Dt;
+	}
 	else if (SeenWave)
 	{
 		// A wave just ended: write down how it went.
@@ -114,6 +132,11 @@ void ARoundTest::Tick(float Dt)
 		W->SetNumberField(TEXT("towers"), Round->AllTowers().Num());
 		W->SetNumberField(TEXT("kills"), Round->News.Kills - KillsWas);
 		KillsWas = Round->News.Kills;
+		W->SetNumberField(TEXT("peak"), WavePeak); WavePeak = 0;
+		W->SetNumberField(TEXT("chests"), Round->Loot()->Opened - ChestsWas); ChestsWas = Round->Loot()->Opened;
+		W->SetNumberField(TEXT("xp_earned"), R1(Round->News.XpEarned));
+		W->SetObjectField(TEXT("tank_lost_by"), Since(Round->News.TankBy, TankByWas)); TankByWas = Round->News.TankBy;
+		W->SetObjectField(TEXT("car_lost_by"), Since(Round->News.CarBy, CarByWas)); CarByWas = Round->News.CarBy;
 		WaveRows.Add(MakeShared<FJsonValueObject>(W));
 		SeenWave = 0;
 	}
@@ -556,6 +579,9 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetNumberField(TEXT("tower_damage"), R1(N.TowerDamage));
 	R->SetNumberField(TEXT("car_lost"), R1(N.CarLost));
 	R->SetNumberField(TEXT("tank_lost"), R1(N.TankLost));
+	R->SetObjectField(TEXT("tank_lost_by"), Since(N.TankBy, {})); R->SetObjectField(TEXT("car_lost_by"), Since(N.CarBy, {}));
+	const float Share = 100.f / FMath::Max(Drove, 1.f);
+	R->SetNumberField(TEXT("speed"), R1(Metres / FMath::Max(Drove, 1.f))); R->SetNumberField(TEXT("air_percent"), R1(Flew * Share)); R->SetNumberField(TEXT("boost_percent"), R1(Boosted * Share)); R->SetNumberField(TEXT("drift_percent"), R1(Drifted * Share));
 	R->SetNumberField(TEXT("xp_earned"), R1(N.XpEarned));
 	R->SetNumberField(TEXT("repairs"), N.Repairs);
 	R->SetNumberField(TEXT("paid"), N.Paid);

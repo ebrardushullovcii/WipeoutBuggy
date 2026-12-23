@@ -352,12 +352,13 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 
 void ARoundGame::Splash(const FVector& At, float Size) { Effects->Splash(At, Size); }
 
-void ARoundGame::HurtTank(float Damage, const FVector& From)
+void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By)
 {
 	if (IsOver()) return;
 	const int32 Was = TankLook();
 	if (!bEndlessHealth) TankHealth = FMath::Max(TankHealth - Damage, 0.f);
 	News.TankLost += Damage;
+	News.TankBy.FindOrAdd(By) += Damage;
 	News.TankHit = Surfers->Clock();
 	News.TankHitFrom = From;
 	Effects->Splash(From + (WaterTank ? (WaterTank->GetActorLocation() - From).GetSafeNormal2D() * 90. : FVector::ZeroVector) + FVector(0, 0, 90), 0.3f);
@@ -376,12 +377,13 @@ void ARoundGame::HurtTower(int32 Index, float Damage)
 	if (ATowerActor* T = Tower(Index)) { if (!bEndlessHealth) T->HurtTower(Damage); News.TowerHit = Surfers->Clock(); News.TowerHitIndex = Index; Noise("TowerHit", T->GetActorLocation()); if (T->Health < T->MaxHealth * 0.6f && !T->IsKnockedOut()) Noise2D("TowerAlarm"); }
 }
 
-void ARoundGame::HurtCar(float Damage)
+void ARoundGame::HurtCar(float Damage, const FString& By)
 {
 	if (IsOver() || Damage <= 0.f) return;
 	Damage *= FMath::Max(1.f + Weapons->Power().DamageTaken, 0.2f);
 	if (!bEndlessHealth) Health = FMath::Max(Health - Damage, 0.f);
 	News.CarLost += Damage;
+	News.CarBy.FindOrAdd(By) += Damage;
 	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); Noise2D("CarHit"); }
 	if (Health <= 0.f) Lose(true);
 }
@@ -392,7 +394,7 @@ void ARoundGame::SwingAtCar(FSurfer& S)
 	const FVector D = Buggy->GetActorLocation() - S.Pos;
 	const bool bAir = Buggy->GetState().GroundedWheels == 0 && Buggy->GetState().AirTime > 0.15f;
 	if (bAir || D.Size2D() > S.Info->AttackRange * 100.f + 210.f || FMath::Abs(D.Z) > 260.f) return;
-	HurtCar(S.Info->CarDamage * S.Hits);
+	HurtCar(S.Info->CarDamage * S.Hits, S.Info->Name.ToString());
 }
 
 FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
@@ -443,7 +445,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 			const float Slow = 1.f - S->Info->RamSpeedLoss;
 			Surfers->Hurt(*S, CarInfo.RamDamage * Speed / Buggy->Tuning().TopSpeed, Ram);
 			Buggy->Bump(Slow, CarInfo.RamMinSpeed);
-			HurtCar(S->Info->RamHurtsCar);
+			HurtCar(S->Info->RamHurtsCar, S->Info->Name.ToString() + TEXT(" rammed"));
 			if (!S->bDead) { Surfers->Anger(*S); Surfers->KnockDown(*S, FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f)); }
 			Effects->Foam(S->Pos + FVector(0, 0, 80), 0.6f);
 			++Bumps;
