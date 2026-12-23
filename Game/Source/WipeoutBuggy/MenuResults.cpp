@@ -47,6 +47,7 @@ void SMenuScreens::LeaveRound()
 
 void SMenuScreens::SaveUnfinished()
 {
+	Me().Keep(); // challenges count, however the round ends
 	// Nothing was cleared, so there is nothing to keep, and it isn't a round worth counting.
 	if (Round && !CoversWorld() && !Round->IsOver() && !Round->bQuiet && UProfile::Read(*Round, Pick.Map).Cleared > 0) Me().FinishRound(UProfile::Read(*Round, Pick.Map));
 }

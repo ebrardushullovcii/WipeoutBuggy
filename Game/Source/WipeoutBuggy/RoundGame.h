@@ -69,6 +69,12 @@ struct FRoundNews
 	int32 TowerHitIndex = INDEX_NONE;
 	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
+	// For the drivers' challenges, see Challenges.h
+	int32 DropsTaken = 0, KnightsRammed = 0, Landings = 0;
+	float LastAir = 0;
+	bool bOnBoss = false;
+	/** Sir Floats took a hit without noticing. */
+	double Shielded = -100;
 };
 
 /** One round on a map: waves, XP, the tank, the car's health, and the towers. Weapons are in Arsenal, chests in LootField. */
@@ -87,6 +93,14 @@ public:
 	/** Counts from the next Restart() on. */
 	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = true; Difficulty = S.Difficulty; }
 	bool HasSetup() const { return bSetup; }
+	/** Goes up with every new round. */
+	int32 Serial = 0;
+	FName DriverName() const { return bSetup ? Setup.Driver : FName("NanaNitro"); }
+	/** Whose bonus counts. The same, except for Kevin, who tries somebody else's every round. */
+	FName ActingDriver() const { return Acting; }
+	/** For the F1 menu: somebody else takes the wheel, right now. */
+	void SwapDriver(FName Name);
+	static inline bool bDriverBonus = true;
 	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
 	uint8 Mood = 0;
 	FName DifficultyName() const { return Difficulty; }
@@ -227,6 +241,10 @@ private:
 	void CheckEnd();
 	/** The car from the garage, with the driver's bonus and whatever the F1 menu changed. */
 	void TuneCar();
+	/** Puts the driver in the seat and adds their bonus to the weapons. */
+	void SeatDriver();
+	FName Acting = "NanaNitro";
+	bool bShield = false;
 	FRoundSetup Setup;
 	bool bSetup = false;
 	int32 SeenTuning = -1;

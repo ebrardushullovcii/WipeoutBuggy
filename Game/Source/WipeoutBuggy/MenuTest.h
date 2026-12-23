@@ -16,6 +16,7 @@ class UProfile;
  * -MenuTest=tour     every page and question         -MenuTest=pad   the same way to a round, with a gamepad
  * -MenuTest=hurry    from the title to driving with Enter only, and how long that takes
  * -MenuTest=save     plays, buys and changes settings   -MenuTest=load   a second start that has to find all of it   -MenuTest=damaged   the same after the file was broken
+ * -MenuTest=drivers  every challenge, one after the other, and the entrances afterwards
  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
  */
@@ -45,7 +46,7 @@ private:
 	int32 Rest = 0;
 	FFilmTape Tape;
 	double Film = 0, Picking = 0;
-	float ChestTime = 0;
+	float ChestTime = 0, Left2 = 0;
 	bool bDrive = false;
 	int32 At = -1, Failed = 0;
 	double Since = 0, Began = 0;

@@ -220,6 +220,15 @@ Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)
 
 `node sim/feel.mjs` shows what a player notices at each level, and `node sim/feel.mjs TowTruck` does the same for another car.
 
+### Drivers
+
+Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. `Challenge` says how you unlock them and `ChallengeCount` how many it takes. Pinchy's is in seconds. Totals over all rounds: Professor Puddle, Pinchy and Sir Floats. Everybody else has to do it in one round.
+
+- **Sir Floats** ignores the first hit of every wave.
+- **Kevin** gets the bonus of a random other driver every round.
+- **Hidden places** for Lucky Lou are the spots in `map_loot_spots`. Getting within 9 m counts.
+- **A jump** for DJ Coconut lasts at least 0.45 seconds.
+
 ### Car extras
 
 Suggestions, not in the game yet. `sim/car-extras.mjs` shows exactly how they work.

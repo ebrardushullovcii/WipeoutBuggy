@@ -58,6 +58,7 @@ void SMenuScreens::Watch(float RealDt)
 {
 	if (!Round || !Owner.IsValid()) return;
 	UWorld* World = Round->GetWorld();
+	Goals.Watch(*Round, Me(), World->IsPaused() ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
 	if (Round->IsOver())
 	{
 		if (!bPaidOut) { bPaidOut = true; OverAt = Now; Last = UProfile::Read(*Round, Pick.Map); Pay = Me().FinishRound(Last); }
@@ -92,7 +93,10 @@ void SMenuScreens::Watch(float RealDt)
 void SMenuScreens::Open(EMenu To)
 {
 	const EMenu Was = Page;
+	// Somebody new goes first.
+	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	Page = To; PageAt = Now;
+	if (To == EMenu::Meet) { MeetStep = 0; MeetShown = NAME_None; Spots.Focus("Take"); }
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
 	if (To == EMenu::Map) Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap)));
@@ -142,6 +146,9 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
 		if ((K == EKeys::B || K == EKeys::Gamepad_FaceButton_Top) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		break;
+	case EMenu::Meet:
+		if (bBack) { Spots.Focus("Later"); if (Spots.Is("Later")) Spots.Act(); return true; }
 		break;
 	case EMenu::Result:
 		if (bBack) { Open(EMenu::Title); return true; }
@@ -347,7 +354,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (!Owner.IsValid() || !Round || Round->bQuiet) return Layer;
 	FPainter P = FPainter(Out, Geo, Layer, Owner->UsingGamepad()).Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
 	if (FGameSettings::Live.bFrames) Frames(P);
-	if (!IsOpen()) return P.Layer + 1;
+	if (!IsOpen()) { if (Round->HasSetup() && !Round->IsBuilding() && !Round->IsPicking()) { My->Notes(P); My->Bits(P); } return P.Layer + 1; }
 	My->bPainted = true;
 	Spots.Begin();
 	My->bUnder = bAsking || bCredits || bListening;
@@ -361,6 +368,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Settings: My->Settings(P); break;
 	case EMenu::Pause: My->Pause(P); break;
 	case EMenu::Result: My->Result(P); break;
+	case EMenu::Meet: My->Meet(P); break;
 	default: break;
 	}
 	My->bUnder = false;

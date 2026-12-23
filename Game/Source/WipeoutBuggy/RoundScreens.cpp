@@ -1,5 +1,6 @@
 #include "RoundScreens.h"
 #include "BuggyPawn.h"
+#include "Challenges.h"
 #include "FxField.h"
 #include "GameSettings.h"
 #include "MenuScreens.h"
@@ -302,7 +303,7 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 	const FVector2f Ring(26 + Jolt, H - 26 - 208);
 	P.Piece(FString::Printf(TEXT("life-ring-%d"), FMath::Clamp(FMath::CeilToInt(Hp / 12.5f), 0, 8)), Ring, { 208, 208 });
 	if (bLow) P.Circle(Ring + FVector2f(104, 104), 58, DarkRed);
-	P.Image(TEXT("driver-nana-nitro"), Ring + FVector2f(44, 40), { 121, 121 });
+	P.Image(FChallenges::Icon(Round->DriverName(), true, bLow), Ring + FVector2f(44, 40), { 121, 121 });
 	P.Text(FString::FromInt(FMath::CeilToInt(Hp - .01f)), Ring + FVector2f(104, 156), EFont::Black, 58, Cream, EAlign::Center, 5);
 
 	const FVector2f Stack(248, H - 36 - 74);

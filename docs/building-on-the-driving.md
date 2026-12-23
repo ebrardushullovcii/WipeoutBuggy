@@ -44,10 +44,12 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `MenuScreens` | The menu widget: title, questions, sound and keys. `MenuPrep`, `MenuSettings` and `MenuResults` hold the other pages |
 | `MenuTest` + `Tools/Test-Menus.ps1` | Plays through the menus and takes pictures |
 | `ProgressPage` | The F1 page for all of it |
+| `Challenges` | Watches a round for the drivers' challenges and unlocks them. The words and numbers are in `data/drivers.csv` |
+| `MenuDrivers`, `DriverPage` | A new driver's entrance and the notes while driving, and the F1 page |
 
 - **A round from the menu** starts with `ARoundGame::UseSetup()`. Test rounds have no setup and no menu.
 - **The race:** set `FMenuHooks::Race`. Then the map page and the end of a round offer it instead of "coming soon". When it's over, call `UProfile::FinishRace()` and `Menu()->Open(EMenu::Map)`.
-- **A new car, driver or map:** add its name in `UProfile::InGame()`. Towers follow the `Ready` column of `towers.csv`.
+- **A new car or map:** add its name in `UProfile::InGame()`. A driver is in as soon as the model is imported. Towers follow the `Ready` column of `towers.csv`.
 - **A new setting:** a row in `GameSettings.cpp`, and what it does in `Apply()`.
 
 ## Water and birds
