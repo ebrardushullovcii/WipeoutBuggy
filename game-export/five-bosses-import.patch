@@ -1,0 +1,318 @@
+diff --git a/Game/Tools/Common.ps1 b/Game/Tools/Common.ps1
+index ae982c9f..975e1540 100644
+--- a/Game/Tools/Common.ps1
++++ b/Game/Tools/Common.ps1
+@@ -50,7 +50,8 @@ function Export-BigMoves([string]$Blender, [string]$Art, [switch]$ForTowers) {
+ 
+ # What bake_crowd.py needs to know about every boss whose .glb lies next to his .blend: his kind, and one look per damage step. With $Cache only those who aren't in the crowd there yet, or have a newer file.
+ function Get-BossLooks([string]$Art, [string]$Cache) {
+-  $bosses = @('SurfVan', 'Van', 'surf-van'), @('BoardGiant', 'Giant', 'board-giant'), @('KiteCaptain', 'Captain', 'kite-captain'), @('SharkRider', 'Shark', 'shark-rider'), @('SurferKing', 'King', 'surfer-king\surfer-king')
++  $bosses = @('SurfVan', 'Van', 'surf-van'), @('BoardGiant', 'Giant', 'board-giant'), @('KiteCaptain', 'Captain', 'kite-captain'), @('SharkRider', 'Shark', 'shark-rider'), @('SurferKing', 'King', 'surfer-king\surfer-king'),
++    @('LordThermidor', 'Thermidor', 'lord-thermidor\lord-thermidor'), @('BigBrenda', 'Brenda', 'big-brenda\big-brenda'), @('ExcessBaggage', 'Baggage', 'excess-baggage\excess-baggage'), @('CuckooKlaus', 'Klaus', 'cuckoo-klaus\cuckoo-klaus'), @('PlanetGouda', 'Gouda', 'planet-gouda\planet-gouda')
+   foreach ($b in $bosses) {
+     $g = Join-Path $Art "bosses\$($b[2]).glb"
+     if (-not (Test-Path $g)) { continue }
+@@ -58,7 +59,9 @@ function Get-BossLooks([string]$Art, [string]$Cache) {
+       $done = Join-Path $Cache "crowd\$($b[0])\bones_$($b[0]).exr"
+       if ((Test-Path $done) -and (Get-Item $done).LastWriteTime -ge (Get-Item $g).LastWriteTime) { continue }
+     }
+-    foreach ($step in 0..3) { "$($b[0]):$($b[1])$step=$g#*$step" }
++    # The suitcase comes in three sizes, and looks 4 to 6 are the same three with plasters.
++    $steps = @('0', '1', '2', '3') + @(if ($b[0] -eq 'ExcessBaggage') { '0D1', '1D1', '2D1' })
++    for ($i = 0; $i -lt $steps.Count; $i++) { "$($b[0]):$($b[1])$i=$g#*$($steps[$i])" }
+   }
+ }
+ 
+diff --git a/Game/Tools/Import-Art.ps1 b/Game/Tools/Import-Art.ps1
+index 0ce08115..412f5520 100644
+--- a/Game/Tools/Import-Art.ps1
++++ b/Game/Tools/Import-Art.ps1
+@@ -118,8 +118,8 @@ if ($Only -in 'all', 'round') {
+   foreach ($e in @('CarHunter:Hunter', 'car-hunter'), @('KiteSurfer:Kite', 'kite-surfer'), @('CrowdCarrier:Carrier', 'crowd-carrier'), @('SmallSurfer:SmallA', 'small-surfer')) { $looks += "$($e[0])=$more\$($e[1]).glb+$more\$($e[1])-lod1.glb+$more\$($e[1])-lod2.glb" }
+   foreach ($c in 'b', 'c') { $looks += "SmallSurfer:Small$($c.ToUpper())=$more\small-surfer.glb+$more\small-surfer-lod1.glb+$more\small-surfer-lod2.glb@$more\source\maps\small-surfer-color-$c.png" }
+   # A boss has one look per damage step.
+-  foreach ($b in 'surf-van', 'board-giant', 'kite-captain', 'shark-rider', 'surfer-king\surfer-king') {
+-    $blend = Join-Path $Art "bosses\$b.blend"; $g = Join-Path $Art "bosses\$b.glb"
++  foreach ($b in 'surf-van', 'board-giant', 'kite-captain', 'shark-rider', 'surfer-king\surfer-king', 'lord-thermidor\lord-thermidor', 'big-brenda\big-brenda', 'excess-baggage\excess-baggage', 'cuckoo-klaus\cuckoo-klaus', 'planet-gouda\planet-gouda') {
++    $blend = Join-Path $Art "bosses\$b.blend"; if (-not (Test-Path $blend)) { continue }; $g = Join-Path $Art "bosses\$b.glb"
+     if (-not (Test-Path $g) -or (Get-Item $g).LastWriteTime -lt (Get-Item $blend).LastWriteTime) { Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', $blend, '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_boss.py')) "export-$(Split-Path $b -Leaf)") }
+   }
+   $looks += Get-BossLooks $Art
+diff --git a/Game/Tools/Import-Bosses.ps1 b/Game/Tools/Import-Bosses.ps1
+new file mode 100644
+index 00000000..69bf7138
+--- /dev/null
++++ b/Game/Tools/Import-Bosses.ps1
+@@ -0,0 +1,37 @@
++<#
++.SYNOPSIS
++  Brings the loose pieces of the bosses on the new maps into the game: Thermidor's butter, Brenda's eggs and her judge, Baggage's suitcases and the old lady, Klaus's clock hands and Gouda's ring. Import-Art.ps1 has to have run once before.
++.DESCRIPTION
++  The bosses themselves are part of the crowd and come with Import-Weapons.ps1, or with Import-Art.ps1.
++  The .glb files lie next to their .blend files in art\bosses. Git doesn't have them. Without Blender, copy them there from another computer and leave out the step export.
++.PARAMETER Anew
++  Imports everything again, not only what is new. For when the import itself has changed.
++.EXAMPLE
++  .\Import-Bosses.ps1                 # everything. Exports only what is missing or older than its .blend
++  .\Import-Bosses.ps1 -Step bake     # only one of: export (Blender), bake (Python), import (Unreal)
++#>
++param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Engine = $env:UE_ROOT, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [switch]$Anew)
++$ErrorActionPreference = 'Stop'
++. (Join-Path $PSScriptRoot 'Common.ps1')
++if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
++$Art = (Resolve-Path $Art).Path
++$cache = Join-Path $Game 'ArtCache\bosses'
++if ($Step -in 'all', 'export') {
++  foreach ($b in 'lord-thermidor\thermidor-props', 'big-brenda\brenda-props', 'big-brenda\brenda-judge', 'excess-baggage\baggage-props', 'cuckoo-klaus\klaus-props', 'planet-gouda\gouda-props') {
++    $blend = Join-Path $Art "bosses\$b.blend"; $g = Join-Path $Art "bosses\$b.glb"
++    if (-not (Test-Path $blend) -or ((Test-Path $g) -and (Get-Item $g).LastWriteTime -ge (Get-Item $blend).LastWriteTime)) { continue }
++    if (-not (Test-Path $Blender)) { throw "$g is missing or older than its .blend, and Blender isn't here. Copy it from another computer, then run -Step bake and -Step import." }
++    Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', $blend, '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_boss.py')) "export-$(Split-Path $b -Leaf)")
++  }
++}
++if ($Step -in 'all', 'bake') {
++  New-Item -ItemType Directory -Force $cache | Out-Null
++  python -X utf8 (Join-Path $PSScriptRoot 'bake_bosses.py') (Join-Path $Art 'bosses') (Join-Path $cache 'baked'); if ($LASTEXITCODE) { throw 'Could not bake the pieces.' }
++}
++if ($Step -in 'all', 'import') {
++  $env:WB_ANEW = if ($Anew) { '1' } else { '' }
++  if (-not (Test-Path (Join-Path $cache 'baked\boss_props.json'))) { throw 'Nothing is baked yet. Start with -Step bake.' }
++  $Engine = Find-Engine $Engine
++  Build-Content $Engine $Art 'bosses' 'ImportBosses'
++}
++Write-Host 'Done.'
+diff --git a/Game/Tools/bake_bosses.py b/Game/Tools/bake_bosses.py
+new file mode 100644
+index 00000000..feaa2ed7
+--- /dev/null
++++ b/Game/Tools/bake_bosses.py
+@@ -0,0 +1,28 @@
++"""Turns the loose pieces of the bosses on the new maps into plain meshes plus one small picture of all their movements, like bake_items.py does for what the car throws.
++
++  python bake_bosses.py <art/bosses, with the .glb files from export_boss.py> <output folder>
++
++boss_props.json has the same form as props.json. The bosses themselves are baked by bake_crowd.py.
++"""
++import json, os, re, sys
++import bake_items, bake_props as B
++
++B.LOOPS, B.ONCE = re.compile('^Granny_(?:Walk|Wave)$'), set()
++flat, solid = dict(shadow=0), {}
++# File, then per piece: root, only and shadow as in bake_props.py. In the files they lie side by side, and each one's own origin counts. What lies flat on the ground throws no shadow.
++PIECES = {
++    'lord-thermidor/thermidor-props': dict(Thermidor_Butter=flat, Thermidor_Band=solid, Thermidor_Tray=solid, Thermidor_BowTie=solid),
++    'big-brenda/brenda-props': dict(Brenda_Egg=solid, Brenda_Egg_Cracked=solid, Brenda_Shell=solid, Brenda_Omelette=flat, Brenda_Feather=solid),
++    'big-brenda/brenda-judge': dict(Brenda_Judge=dict(root='BJ_Rig')),
++    'excess-baggage/baggage-props': dict(Baggage_Case=solid, Baggage_Flying=solid, Baggage_Sock=solid, Baggage_Shell_Big=solid, Baggage_Shell_Middle=solid, Granny=dict(root='Granny_Rig')),
++    'cuckoo-klaus/klaus-props': dict(Klaus_Hand_Big=solid, Klaus_Hand_Small=solid, Klaus_Number_Seven=solid, Klaus_Spring=solid),
++    'planet-gouda/gouda-props': dict(**{'Gouda_Ring_' + n: solid for n in ('Cheese_A', 'Cheese_B', 'Cheese_C', 'DeckChair', 'ParkingMeter', 'Surfer', 'PedalBoat', 'Popcorn', 'Satellite', 'Goldfish', 'Crumbs')}),
++}
++
++if __name__ == '__main__':
++    src, out = sys.argv[1:3]; there = {f: p for f, p in PIECES.items() if os.path.exists(os.path.join(src, f + '.glb'))}
++    for f in PIECES:
++        if f not in there: print('missing', f)
++    if not there: raise SystemExit('None of the files is there. Make them with: Import-Bosses.ps1 -Step export')
++    pieces = bake_items.bake_all(src, out, there, 'boss_props', 'Boss_')
++    json.dump(dict(pieces=pieces), open(os.path.join(out, 'boss_props.json'), 'w'), separators=(',', ':'))
+diff --git a/Game/Tools/bake_crowd.py b/Game/Tools/bake_crowd.py
+index 3574a57d..7fa3df13 100644
+--- a/Game/Tools/bake_crowd.py
++++ b/Game/Tools/bake_crowd.py
+@@ -2,6 +2,7 @@
+ 
+   python bake_crowd.py <output folder> [<Kind>:]<Look>=<file.glb>[+<lighter.glb>...][#start of its mesh names][@other picture.png] ...
+   With #*2 one mesh is made of every part that belongs to damage step 2: the ones with a 2 in the S code of their name. Parts called _LOD1 and _LOD2 become its lighter versions.
++  Parts with a D code in front of it, such as EB_D1_S0_Big, are extras that a look only gets when it asks for them: #*0D1 is step 0 with its D1 parts.
+   python bake_crowd.py <output folder> --add ...
+   Adds these kinds to a crowd that's there already, or replaces them, and leaves all others alone. Run bake_reactions.py after it.
+ 
+@@ -15,6 +16,8 @@ import numpy as np
+ 
+ LOOPS = {'Run', 'Idle', 'Slide', 'Ride', 'Cheer', 'Fly', 'Fall', 'Shuffle', 'Tumble', 'Drive', 'Walk', 'Doors_Drop_Loop', 'Block_Loop', 'Stunned'}  # everything else plays once
+ LOOPS |= {'Dash', 'Down_Loop', 'Swim', 'Puddle_Wave', 'Float'}
++LOOPS |= {'Roll', 'Slide_L', 'Slide_R', 'Belly_Loop', 'Bath_Loop', 'Stare_Loop', 'Tick', 'Stopped', 'Bounce_Walk', 'Inhale_Loop', 'Air', 'Tiny_Loop', 'Belt', 'Timber_Loop', 'Mid_Roll', 'Mid_Stunned',
++          'Small_Run', 'Small_Hang', 'Small_Stunned', 'Souvenir', 'Wash', 'Mid_Souvenir', 'Mid_Wash'}  # the bosses of the five new maps
+ # How the game calls moves that have a name of their own in the art. The rest keep theirs.
+ NAMES = dict(KiteCaptain=dict(Swoop='Attack', Down_Loop='Stunned'), SharkRider=dict(Swim='Run', Bite='Attack'), SurferKing=dict(Ride='Run'))
+ FPS = 30
+@@ -141,9 +144,11 @@ for arg in args[add:]:
+         m = np.zeros((*frames.shape[:2], 3, 4)); m[..., :3] = P @ frames[..., :3, :3] @ P; m[..., 3] = frames[..., :3, 3] @ P
+         exr(os.path.join(folder, f'bones_{kind}.exr'), m.reshape(len(m), -1, 4)); print(kind, 'bones', m.shape, 'largest move', round(float(np.abs(m[..., 3]).max()), 2), 'm |', ', '.join(f"{n} {c['count']}" for n, c in clips.items()))
+     if only.startswith('*'):
+-        parts = {}
++        parts = {}; step, _, extra = only[1:].partition('D')
+         for n in g.j['nodes']:
+-            if 'mesh' in n and only[1] in n['name'].split('_')[1]: parts.setdefault(int((re.search(r'_LOD(\d)$', n['name']) or [0, 0])[1]), []).append(n['mesh'])
++            if 'mesh' not in n: continue
++            d, code = re.match(r'[^_]+_(?:D(\d)_)?([^_]+)', n['name']).groups()
++            if step in code and d in (None, extra): parts.setdefault(int((re.search(r'_LOD(\d)$', n['name']) or [0, 0])[1]), []).append(n['mesh'])
+         lods = [(g, only, parts[l]) for l in sorted(parts)]
+     else: lods = [(g, n['name'], [n['mesh']]) for n in sorted((n for n in g.j['nodes'] if 'mesh' in n and n['name'].startswith(only)), key=lambda n: n['name'])]
+     more = {}
+diff --git a/Game/Tools/bake_items.py b/Game/Tools/bake_items.py
+index 913753d0..862db1e8 100644
+--- a/Game/Tools/bake_items.py
++++ b/Game/Tools/bake_items.py
+@@ -30,27 +30,33 @@ def bend(g, frames=24):
+     g.j['animations'].append(new)
+ 
+ 
+-def main(src, out):
++def bake_all(src, out, list_of_pieces, name_of_sheet, prefix, before=lambda file, g: None):
++    """Bakes every piece into one sheet of its own. Returns the pieces for the json."""
+     if os.path.isdir(out): shutil.rmtree(out)
+     os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
+     pieces, frames, pictures, notes, start = {}, [], {}, {}, 0
+-    for file, list_ in PIECES.items():
++    for file, list_ in list_of_pieces.items():
+         g = B.Glb(os.path.join(src, file + '.glb')); used = set()
+-        if 'springboard' in file: bend(g)
++        before(file, g)
+         for name, spec in list_.items():
+             prims, m, clips, places, size = B.bake(g, name, spec)
+-            B.save(os.path.join(out, 'pieces', 'Item_' + name + '.glb'), prims); used |= set(prims)
++            B.save(os.path.join(out, 'pieces', prefix + name + '.glb'), prims); used |= set(prims)
+             for c in clips.values(): c[0] += start
+-            pieces[name] = dict(mesh=f'/Game/Art/Props/Item_{name}.Item_{name}', shadow=bool(spec.get('shadow', 1)), first=next((c for c in clips if B.LOOPS.search(c)), next(iter(clips))), clips=clips, spots=places)
++            pieces[name] = dict(mesh=f'/Game/Art/Props/{prefix}{name}.{prefix}{name}', shadow=bool(spec.get('shadow', 1)), first=next((c for c in clips if B.LOOPS.search(c)), next(iter(clips))), clips=clips, spots=places)
+             frames.append(m); start += len(m)
+             print(f'{name:20} {sum(sum(len(t) for t in p["tris"]) for p in prims.values()):6} triangles {m.shape[1]:3} bones {size:5.1f} m  {" ".join(f"{k}:{v[1]}{"~" if v[3] else ""}" for k, v in clips.items())}  {"/".join(prims)}')
+         B.materials(g, used, os.path.join(out, 'pictures'), pictures, notes)
+     wide = max(m.shape[1] for m in frames); sheet = np.zeros((start, wide * 3, 4)); y = 0
+     for m in frames: sheet[y:y + len(m), :m.shape[1] * 3] = m.reshape(len(m), -1, 4); y += len(m)
+-    B.exr(os.path.join(out, 'items.exr'), sheet)
++    B.exr(os.path.join(out, name_of_sheet + '.exr'), sheet); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
++    print(name_of_sheet + '.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')
++    return pieces
++
++
++def main(src, out):
++    pieces = bake_all(src, out, PIECES, 'items', 'Item_', lambda file, g: bend(g) if 'springboard' in file else None)
+     cars = json.load(open(os.path.join(src, 'springboard', 'places.json'), encoding='utf8'))['cars']
+-    json.dump(dict(pieces=pieces, cars=cars), open(os.path.join(out, 'items.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
+-    print('items.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')
++    json.dump(dict(pieces=pieces, cars=cars), open(os.path.join(out, 'items.json'), 'w'), separators=(',', ':'))
+ 
+ 
+ if __name__ == '__main__': main(*sys.argv[1:3])
+diff --git a/Game/Tools/bake_reactions.py b/Game/Tools/bake_reactions.py
+index 6c722efd..cf97af2e 100644
+--- a/Game/Tools/bake_reactions.py
++++ b/Game/Tools/bake_reactions.py
+@@ -46,6 +46,12 @@ KEEPS_BOARD |= {'Caught', 'Guilty', 'Shaken', 'Trapped', 'Scrubbed', 'Lick', 'Li
+ MORE['CrowdCarrier'].append('carry-off-crowd-carrier')
+ for kind, who in AT_TOWERS.items():
+     if kind not in DRIVERS: MORE[kind].append(f'wrestling-{who}')
++# The bosses of the five new maps came with all four of these moves in their own files. So only the places are missing: bone, where it sits at rest (x, y, z in metres) and its size. The globe's origin is its foot, and the foam's lies between a beard and a heap on the head, about half a metre below the heap at size 1. wrestle: how far he stands from The Big Hunk.
++FRESH = dict(LordThermidor=dict(foam=('chest', 0, -1.3, 6.5, 4.5), globe=('claw_L', 4.54, -.96, 8.58, 1.45), wrestle=7.5),
++             BigBrenda=dict(foam=('head', 0, -4.1, 10.5, 3), globe=('root', 0, -1.7, 0, .8), wrestle=7),
++             ExcessBaggage=dict(foam=('big_lid', 0, .88, 10.1, 5), globe=('big_arm3_L', 5.95, -1.7, 1.5, 1), wrestle=6.5),
++             CuckooKlaus=dict(foam=('roof', 0, -.5, 11.4, 5.5), globe=('cuckoo', 0, -1.77, 11.6, .35), wrestle=6),
++             PlanetGouda=dict(foam=('crown', 0, -.6, 10.4, 7), globe=('jaw', 0, -6, 5.75, .55), wrestle=8.5))
+ ONCE |= {'Grabbed', 'Tossed', 'Wrestled'}; KEEPS_BOARD |= {'Grabbed', 'Carried', 'Tossed', 'Flying', 'Wrestled'}
+ 
+ 
+@@ -92,15 +98,26 @@ for kind, data in kinds.items():
+     b.exr(sheet, np.concatenate(rows)); data['clips'] = clips
+     print(kind, len(own), 'moves of its own,', len(clips) - len(own), 'reactions,', count, 'frames:', ', '.join(k for k, c in clips.items() if c.get('added')))
+ # The milkshake on a boss's head: where it sits at rest in the art (x, y, z in metres, its size, how far it nods), and then for every frame, in Unreal's axes and cm
+-HATS = dict(SurfVan=('chassis', 0, -1, 7.15, 2.3, 0), BoardGiant=('head', 0, -.35, 13.1, 2.35, -4), SharkRider=('head', 0, -3.9, 4.75, 1.9, 8), KiteCaptain=('head', 0, -.05, 5.2, .95, 0), SurferKing=('head', 0, .05, 16.5, 2, 0))
++HATS = dict(SurfVan=('chassis', 0, -1, 7.15, 2.3, 0), BoardGiant=('head', 0, -.35, 13.1, 2.35, -4), SharkRider=('head', 0, -3.9, 4.75, 1.9, 8), KiteCaptain=('head', 0, -.05, 5.2, .95, 0), SurferKing=('head', 0, .05, 16.5, 2, 0),
++            LordThermidor=('head', 0, -.25, 9.72, 1.6, 0), BigBrenda=('comb', 0, -3.95, 12.05, 1.6, 0), ExcessBaggage=('big_lid', -2.9, .71, 12.72, 2, 0), PlanetGouda=('crown', 0, -.6, 14, 2.4, 0),
++            CuckooKlaus=('case', 0, .07, 15.15, 2, 0))  # Klaus's never nods: the hands of his clock hang on this place
++MIDDLE = dict(ExcessBaggage=('Mid_', 'mid_lid', -1.394, .422, 8.041, 1.4))  # In the clips that start like this, it sits somewhere else: the suitcase in the middle has a lid of its own
+ for kind, (bone, x, y, z, big, nod) in HATS.items():
+     if kind not in kinds or bone not in kinds[kind].get('bones', ()): continue
+     m = read_exr(os.path.join(crowd, kind, f'bones_{kind}.exr')).astype(float); m = m.reshape(len(m), -1, 3, 4)[:, kinds[kind]['bones'].index(bone)]; s, c = np.sin(-np.radians(nod)), np.cos(np.radians(nod))
+     at = (m[:, :, :3] @ [x, -y, z] + m[:, :, 3]) * 100; turn = m[:, :, :3] @ [[1, 0, 0], [0, c, -s], [0, s, c]]
+-    kinds[kind]['hat'] = [round(float(v), 3) for p, r in zip(at, turn) for v in (*p, *b.to_quat(r), big)]
+-    print(kind, 'has a place for a hat in', len(m), 'frames')
++    size = np.full(len(m), float(big))
++    if kind in MIDDLE:
++        start, bone, x, y, z, big = MIDDLE[kind]; rows = np.concatenate([np.arange(c['start'], c['start'] + c['count']) for n, c in kinds[kind]['clips'].items() if n.startswith(start)])
++        m = read_exr(os.path.join(crowd, kind, f'bones_{kind}.exr')).astype(float); m = m.reshape(len(m), -1, 3, 4)[rows, kinds[kind]['bones'].index(bone)]
++        at[rows] = (m[:, :, :3] @ [x, -y, z] + m[:, :, 3]) * 100; turn[rows] = m[:, :, :3]; size[rows] = big
++    kinds[kind]['hat'] = [round(float(v), 3) for p, r, s in zip(at, turn, size) for v in (*p, *b.to_quat(r), s)]
++    print(kind, 'has a place for a hat in', len(size), 'frames')
+ # The merged towers again: how big everybody's globe is, how far he stands from the ice cream and a boss from The Big Hunk, in metres at size 1, and where the foam and the bosses' small globe sit in every frame of their clip, like the hats above
+ moves = json.load(open(os.path.join(art, 'big-enemy-moves', 'moves.json')))
++for kind, f in FRESH.items():
++    place = lambda p: dict(bone=p[0], at=p[1:4], turn=(0, 0, 0), scale=p[4])
++    if 'free-samples' in moves: AT_TOWERS[kind] = kind; moves['car-wash']['foam'][kind] = place(f['foam']); moves['snow-globe']['souvenir_globe'][kind] = place(f['globe']); moves['wrestling']['away'][kind] = f['wrestle']
+ for kind, who in AT_TOWERS.items():
+     if kind not in kinds or 'bones' not in kinds[kind] or 'free-samples' not in moves: continue
+     data = kinds[kind]; far = moves['free-samples']['stands_from'].get(who, {})
+diff --git a/Game/Tools/build_bosses.py b/Game/Tools/build_bosses.py
+new file mode 100644
+index 00000000..ad39c450
+--- /dev/null
++++ b/Game/Tools/build_bosses.py
+@@ -0,0 +1,7 @@
++"""The loose pieces of the bosses on the new maps, baked by bake_bosses.py. Part of build_content.py, run by build_round.py with its helpers, after build_items.py."""
++
++
++def make_bosses(): say('bosses', *loose_pieces('bosses', 'boss_props', 'M_Boss'))
++
++
++ROUND_STAGES += (('bosses', make_bosses),)
+diff --git a/Game/Tools/build_items.py b/Game/Tools/build_items.py
+index f34c8770..a88a7012 100644
+--- a/Game/Tools/build_items.py
++++ b/Game/Tools/build_items.py
+@@ -1,9 +1,10 @@
+ """What the car throws, baked by bake_items.py. Part of build_content.py, run by build_round.py with its helpers."""
+ 
+ 
+-def make_items():
+-    src = os.path.join(CACHE, 'items', 'baked'); dest = '/Game/Art/Props'; parts = '/Game/Art/Parts/items'; mats = {}
+-    kinds = prop_materials(texture(os.path.join(src, 'items.exr'), dest, 'data'), 'M_Item')
++def loose_pieces(folder, sheet, look):
++    """Pieces that bake_items.bake_all baked into a sheet of their own. Returns what there is to say about them."""
++    src = os.path.join(CACHE, folder, 'baked'); dest = '/Game/Art/Props'; parts = '/Game/Art/Parts/' + folder; mats = {}
++    kinds = prop_materials(texture(os.path.join(src, sheet + '.exr'), dest, 'data'), look)
+     for name, s in json.load(open(os.path.join(src, 'materials.json'))).items():
+         mi = fresh('MI_T_' + clean(name), dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, kinds['M_PropGlass' if s['see'] else 'M_Prop'])
+         file = lambda k: next(p for p in (os.path.join(src, 'pictures', s[k] + e) for e in ('.png', '.jpg')) if os.path.exists(p))
+@@ -14,11 +15,16 @@ def make_items():
+         MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
+     files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb')))
+     new = plain_meshes(files, dest, mats, True)
+-    os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'items.json'), DATA)
++    os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, sheet + '.json'), DATA)
++    return len(files), 'pieces,', new, 'new,', len(mats), 'materials'
++
++
++def make_items():
++    done = loose_pieces('items', 'items', 'M_Item')
+     # The two round pictures at the bottom of the screen
+     for name, f in (('item-grandpa', 'road-items/icons/grandpas-nap.png'), ('item-goat', 'angry-goat/icons/angry-goat.png')):
+         to = os.path.join(CACHE, 'items', name + '.png'); shutil.copy2(os.path.join(ART, f), to); texture(to, '/Game/Art/Screens', 'ui')
+-    say('items', len(files), 'pieces,', new, 'new,', len(mats), 'materials')
++    say('items', *done)
+ 
+ 
+ ROUND_STAGES += (('items', make_items),)
+diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
+index 401ea04b..79cfa453 100644
+--- a/Game/Tools/build_round.py
++++ b/Game/Tools/build_round.py
+@@ -434,5 +434,6 @@ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf
+ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_finds.py'), encoding='utf8').read(), 'build_finds.py', 'exec'))
+ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tricks.py'), encoding='utf8').read(), 'build_tricks.py', 'exec'))
+ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_items.py'), encoding='utf8').read(), 'build_items.py', 'exec'))
++exec(compile(open(os.path.join(ROOT, 'Tools', 'build_bosses.py'), encoding='utf8').read(), 'build_bosses.py', 'exec'))
+ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_enemies.py'), encoding='utf8').read(), 'build_enemies.py', 'exec'))
+ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_haze.py'), encoding='utf8').read(), 'build_haze.py', 'exec'))
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index d0ff100f..fbba751e 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -216,6 +216,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
+ | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
+ | Changed the race track, rivals or items | `.\Import-Race.ps1`, and for the second race `.\Import-Race.ps1 -Only track,map -Track PipeDream` |
+ | Grandpa, the goat, the springboard or the marks for aiming | `.\Import-Items.ps1` |
++| The loose pieces of the bosses on the new maps: butter, eggs, suitcases, cheese and the old lady | `.\Import-Bosses.ps1`. The bosses themselves come with `.\Import-Weapons.ps1` |
+ | Changed the code | `.\Build.ps1` |
+ | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
+ | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
