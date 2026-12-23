@@ -29,6 +29,14 @@ struct FSettingPage
 	TArray<FSettingRow> Rows;
 };
 
+/** What other code reads every frame. */
+struct FLiveSettings
+{
+	float Shake = 1.f, Fov = 0.f, Dead = .16f, Hud = 1.f, Vibration = .7f, Music = 1.f, Effects = 1.f, Speed = 1.f;
+	bool bLevel = false, bCalm = false, bBoostToggle = false, bAutoGas = false, bSymbols = false, bCountdown = true, bFrames = false;
+	FLinearColor Danger = Sign::Red;
+};
+
 /**
  * The player's settings. Every change counts and is saved right away, in Settings.json beside the profile, so a broken one never costs any progress.
  * To add a setting: a row in Pages(), and in Apply() what it does. Rows for things the game doesn't have yet stay out until it does.
@@ -62,14 +70,7 @@ public:
 	Sign::FKeyName Hint(EAct A) const;
 	static FString Label(const FKey& K);
 
-	/** What other code reads every frame. */
-	struct FLive
-	{
-		float Shake = 1.f, Fov = 0.f, Dead = .16f, Hud = 1.f, Vibration = .7f, Music = 1.f, Effects = 1.f, Speed = 1.f;
-		bool bLevel = false, bCalm = false, bBoostToggle = false, bAutoGas = false, bSymbols = false, bCountdown = true, bFrames = false;
-		FLinearColor Danger = Sign::Red;
-	};
-	static inline FLive Live;
+	static inline FLiveSettings Live;
 	/** Goes up when a button changes, so the car can listen for the new one. */
 	int32 KeyChanges = 0;
 

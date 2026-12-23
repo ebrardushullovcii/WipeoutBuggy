@@ -218,7 +218,7 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		{
 			FLinearColor C = FGameSettings::Live.Danger;
 			C.A = FGameSettings::Live.bCalm ? .8f : .55f + .4f * FMath::Sin(Now * 7.0);
-			for (const auto& [O, B] : { TPair<FVector2f, FVector2f>({ 0, 0 }, { 684, 14 }), TPair<FVector2f, FVector2f>({ 0, 372 }, { 684, 14 }), TPair<FVector2f, FVector2f>({ 0, 0 }, { 14, 386 }), TPair<FVector2f, FVector2f>({ 670, 0 }, { 14, 386 }) }) P.Fill(Box + O, B, C);
+			P.Fill(Box, { 684, 14 }, C); P.Fill(Box + FVector2f(0, 372), { 684, 14 }, C); P.Fill(Box, { 14, 386 }, C); P.Fill(Box + FVector2f(670, 0), { 14, 386 }, C);
 		}
 		if (Key == "count") P.Text(V ? TEXT("2") : TEXT("GO!"), Box + FVector2f(342, 90), EFont::Sign, V ? 130 : 90, Mustard, EAlign::Center, 8, 4);
 		if (Key == "ctr" && V) P.Text(TEXT("60"), Box + FVector2f(342, 326), EFont::Black, 40, Cream, EAlign::Center, 4);

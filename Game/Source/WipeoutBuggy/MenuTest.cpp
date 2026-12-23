@@ -45,7 +45,7 @@ void AMenuTest::Fill()
 			else { Round->SkipTo(4); Round->StartWave(); if (bCar) Round->HurtCar(100000.f); else Round->HurtTank(1000000.f, FVector::ZeroVector); }
 		});
 	};
-	const auto Up = EKeys::Up, Down = EKeys::Down, Left = EKeys::Left, Right = EKeys::Right, Enter = EKeys::Enter, Esc = EKeys::Escape;
+	const FKey Down = EKeys::Down, Left = EKeys::Left, Right = EKeys::Right, Enter = EKeys::Enter, Esc = EKeys::Escape;
 
 	if (Name == TEXT("hurry") || Name == TEXT("pad"))
 	{
@@ -95,7 +95,7 @@ void AMenuTest::Fill()
 		{ TEXT("map_locked"), .6f, Keys({ Right }), [this] { return Menu->ShownMap == 1; } },
 		{ TEXT("map_hard"), .6f, [this] { Press(EKeys::Left); Menu->Spots.Focus("Hard2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Difficulty == "Hard" && Menu->Current() == EMenu::Map; } },
 		{ TEXT("ride"), .8f, Keys({ Enter }), Is(EMenu::Ride) },
-		{ TEXT("ride_locked"), .6f, [this, Keys, Right] { for (int32 i = 0; i < 6; ++i) Press(EKeys::Right); Press(EKeys::Enter); }, [this] { return Menu->Pick.Driver == "NanaNitro"; } },
+		{ TEXT("ride_locked"), .6f, [this] { for (int32 i = 0; i < 6; ++i) Press(EKeys::Right); Press(EKeys::Enter); }, [this] { return Menu->Pick.Driver == "NanaNitro"; } },
 		{ TEXT("ride_car"), .6f, [this] { Menu->Spots.Focus("Car1"); }, [this] { return Menu->bCarInfo; } },
 		{ TEXT("towers"), 1.f, [this] { Menu->Next(); }, Is(EMenu::Towers) },
 		{ TEXT("towers_three"), .6f, [this] { Menu->Spots.Focus("Tower2"); Press(EKeys::Enter); }, [this] { return Menu->Pick.Towers.Num() == 3; } },
@@ -123,7 +123,7 @@ void AMenuTest::Fill()
 		{ TEXT("lost_tank"), 4.f, Finish(false), Is(EMenu::Result) },
 		{ TEXT("again"), 1.f, Keys({ Enter }), [this] { return !Menu->IsOpen() && Round->Wave() == 0; } },
 		{ TEXT("lost_car"), 4.f, Finish(false, true), Is(EMenu::Result) },
-		{ TEXT("won"), 5.f, [this, Finish, Enter] { Press(EKeys::Enter); Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Me().HasWon("Coast", "Hard"); } },
+		{ TEXT("won"), 5.f, [this, Finish] { Press(EKeys::Enter); Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Me().HasWon("Coast", "Hard"); } },
 		{ TEXT("won_garage"), 1.f, Keys({ EKeys::Two }), Is(EMenu::Garage) },
 		{ TEXT("map_won"), 1.f, Keys({ EKeys::E }), Is(EMenu::Map) },
 		{ TEXT("map_race"), .6f, Keys({ Right }), [this] { return Menu->ShownMap == 1; } },

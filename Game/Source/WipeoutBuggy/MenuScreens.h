@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "Profile.h"
 #include "SignKit.h"
@@ -9,7 +10,6 @@
 
 class ARoundController;
 class ARoundGame;
-class UAudioComponent;
 
 enum class EMenu : uint8 { None, Title, Map, Ride, Towers, Garage, Settings, Pause, Result };
 

@@ -5,6 +5,7 @@
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameSettings.h"
 #include "Misc/Paths.h"
 
 namespace Sign
@@ -226,6 +227,12 @@ namespace Sign
 	{
 		const FString S = bPad ? K.Pad : K.Key;
 		const float W = KeyWidth(K, bPad, Scale), H = 42.f * Scale;
+		if (bPad && FGameSettings::Live.bSymbols && S.Len() == 1 && FString(TEXT("ABXY")).Contains(S))
+		{
+			// Where the button sits, right on every gamepad.
+			Piece(TEXT("button-spot-") + S.ToLower(), At, { W, H });
+			return W;
+		}
 		if (bPad)
 		{
 			const FLinearColor C = S == TEXT("A") ? Hex(0x7ED957) : S == TEXT("B") ? Hex(0xFF6A55) : S == TEXT("X") ? Hex(0x58B8FF) : S == TEXT("Y") ? Hex(0xFFD23F) : FLinearColor::White;
