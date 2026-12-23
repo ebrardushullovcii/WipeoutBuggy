@@ -32,6 +32,13 @@ public:
 	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
 	void ToggleHelp() { bHelp = !bHelp; HelpFade = 1.f; }
 	void Pan(FVector2f By) { PanBy = By; }
+	/** Pulls the building view along with the mouse, in screen pixels. */
+	void Drag(FVector2f Pixels);
+	/** Below 1 goes closer. */
+	void ZoomBy(float Times) { Zoom = FMath::Clamp(Zoom * Times, 7000.f, 52000.f); }
+	/** How far away the building view starts, in metres. From the F1 menu. */
+	static inline float StartZoom = 260.f;
+	bool IsMapOpen() const;
 
 	/** For tests: open a certain state. */
 	void Select(ATowerActor* T, int32 Path);
@@ -57,6 +64,9 @@ private:
 	void Choice(Sign::FPainter& P, ATowerActor& T, FVector2f At);
 	void TierSix(const Sign::FPainter& P);
 
+	void Pause(Sign::FPainter& P);
+	/** What the pause menu asks about: 0 nothing, 1 starting over, 2 quitting. */
+	int32 Asking = 0;
 	void Won(Sign::FPainter& P);
 	void Lost(Sign::FPainter& P);
 	float Line(const Sign::FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right) const;
@@ -97,6 +107,8 @@ private:
 	FName GhostType;
 	int32 GhostSite = INDEX_NONE;
 	FVector LookAt = FVector::ZeroVector;
+	float Zoom = 26000.f;
+	bool bFollow = false; // the view follows the choice made with keys
 	FVector2f PanBy = FVector2f::ZeroVector;
 	bool bMouse = false;
 	FName ShakeWhat;

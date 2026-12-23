@@ -1,6 +1,6 @@
 # How to run it
 
-**Just play:** double-click **Wipeout Buggy** on the PC's desktop. It opens straight into driving. Alt+F4 closes it, Alt+Enter switches between full screen and a window.
+**Just play:** double-click **Wipeout Buggy** on the PC's desktop. It opens straight into a round. Alt+F4 closes it, Alt+Enter switches between full screen and a window.
 
 ## Controls
 
@@ -12,14 +12,33 @@
 | Brake, and drift with steering | Space | X or RB |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
-| Back on track | R | Y |
-| Show or hide controls | H | Menu |
+| Back on track | R | D-pad up |
+| Start the wave | Enter | View |
+| Build and upgrade towers | B | Y |
+| Difficulty and buggy, before the first wave | 1, 2 | D-pad left, right |
+| Pause, start over, leave | Esc | Menu |
+| Show or hide controls | H | |
 | Menu for trying things out | F1 | |
 | Next setup | F2 | |
 
 The arrow keys work too. Landing flips and holding drifts fill the boost bar. A drift also slows you down, so you can brake into a bend with it. Keep Space held and steer the other way to swing from one drift into the next.
 
 Hold W or S over a big jump and the car flips by itself, also when you were holding it since the ground. It only starts a turn it can finish, so small hops stay level and holding W never ends on the roof. Let go and it straightens out. The other key stops the turn. Space does nothing in the air. To swap the direction of the flips, set `bGasFlipsForward=False` in `Game\Config\DefaultBuggy.ini`.
+
+## A round
+
+Surfers come off the ships and walk to the water tank. Keep it from bursting for 5 waves. More roads open in waves 3, 4 and 5.
+
+- **Start each wave yourself** with Enter, when you're ready.
+- **Your buggy** sends out a wave of its own whenever surfers are close. Driving into them works too, but it slows you down and hurts a little.
+- **Towers:** B stops time and lifts the camera. Pick a square, then a tower. Every tower has two paths with 6 upgrades. Only one path can go past 2.
+- **Two ways to upgrade:** pay with XP, or wait until the tower has filled its own bar by fighting. Paying empties that bar.
+- **Damaged buggy:** drive into the garage under the tank. It takes a few seconds.
+- **Knocked-out tower:** park next to it, or pay.
+
+You lose when the tank is empty or the buggy is wrecked.
+
+In the building view, the mouse, the arrow keys or the left stick pick things. Enter or A confirms, Esc or B goes back. Drag, W A S D or the right stick move the view, and the mouse wheel or the triggers zoom.
 
 ## The F1 menu
 
@@ -42,7 +61,7 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Driving | New, today's or fully upgraded buggy, the three setups, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
-| Round | Endless health, skip to a wave, drop in surfers, any level of the personal wave, free towers at any tier, XP |
+| Round | Endless health, skip to a wave, drop in surfers, any level of the personal wave, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
 | Sound | How loud the engine, music and everything else is |
 
 The new and the fully upgraded buggy have fixed numbers from `data/README.md`. Only today's buggy can be changed, except for the camera, which counts for all three.

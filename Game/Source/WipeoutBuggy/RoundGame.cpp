@@ -56,7 +56,8 @@ void ARoundGame::BeginPlay()
 void ARoundGame::Restart()
 {
 	FGameData::Reload(); // so an edited CSV counts from the next round on
-	SetBuilding(false);
+	bBuilding = bMenu = false; Waiting = 0.f;
+	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
 	Waves = D.Waves(Mode);
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
@@ -152,6 +153,11 @@ void ARoundGame::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (Waiting > 0.f)
+	{
+		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
+		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu); }
+	}
 	const bool bPaused = GetWorld()->IsPaused();
 	if (!bPaused)
 	{
@@ -768,9 +774,26 @@ void ARoundGame::Noise2D(FName Sound, float Volume) { if (Sounds) Sounds->Play(S
 void ARoundGame::SetBuilding(bool bOn)
 {
 	if (bOn && IsOver()) return;
+	const bool bWas = bBuilding || bMenu;
 	if (bOn != bBuilding) Noise2D(bOn ? "BuildOpen" : "BuildClose");
 	bBuilding = bOn;
-	UGameplayStatics::SetGamePaused(this, bOn);
+	Hold(bWas);
+}
+
+void ARoundGame::SetPaused(bool bOn)
+{
+	const bool bWas = bBuilding || bMenu;
+	if (bOn != bMenu) Noise2D(bOn ? "BuildOpen" : "BuildClose");
+	bMenu = bOn;
+	Hold(bWas);
+}
+
+void ARoundGame::Hold(bool bWas)
+{
+	const bool bStop = bBuilding || bMenu;
+	// Coming back into a fight, the world waits for 3, 2, 1, so you can see the crowd before it moves.
+	Waiting = !bStop && bWas && bCountDown && Phase == ERoundPhase::Fighting && Surfers && Surfers->Alive() ? 1.8f : 0.f;
+	UGameplayStatics::SetGamePaused(this, bStop || Waiting > 0.f);
 }
 
 ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const

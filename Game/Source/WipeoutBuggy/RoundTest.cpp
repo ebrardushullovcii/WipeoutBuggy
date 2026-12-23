@@ -343,6 +343,17 @@ void ARoundTest::Tour(float Dt)
 	struct FStop { const TCHAR* Name; float Seconds; TFunction<void()> Do; };
 	const auto Press = [S](const FKey& K) { S->Press(K); };
 	const auto First = [this] { return Round->AllTowers().Num() ? Round->AllTowers()[0].Get() : nullptr; };
+	// A tower on the closest square, the car a little back from it, and a crowd in between
+	const auto Show = [this](int32 Kind, int32 A, int32 B)
+	{
+		Round->bEndlessHealth = true;
+		if (const ATowerActor* T = Round->FreeTower(Types[Kind], A, B))
+		{
+			const FVector At = T->GetActorLocation(), Side = FRotator(0, 200, 0).Vector();
+			Car->PlaceAt(At + Side * 3000., -Side);
+		}
+		Round->DropSurfers(60);
+	};
 	const TArray<FStop> Stops = {
 		{ TEXT("ready"), 2.f, [] {} },
 		{ TEXT("build_map"), 1.4f, [this] { Round->Xp = 4000; Round->SetBuilding(true); } },
@@ -358,18 +369,19 @@ void ARoundTest::Tour(float Dt)
 		{ TEXT("wave_start"), 1.2f, [this] { Round->SetBuilding(false); Round->StartWave(); } },
 		{ TEXT("fight"), 4.f, [this] { Round->DropSurfers(50); } },
 		{ TEXT("fight_wave_level3"), 1.0f, [this] { Round->SetWeaponLevel(3); Round->DropSurfers(50); } },
-		{ TEXT("freezer"), 3.f, [this] { Round->FreeTower(Types[1], 5, 2); Round->DropSurfers(50); } },
-		{ TEXT("cannon_flood"), 2.2f, [this] { Round->bEndlessHealth = true; Round->FreeTower(Types[0], 5, 2); Round->DropSurfers(50); } },
-		{ TEXT("cannon_beam"), 2.2f, [this] { Round->FreeTower(Types[0], 2, 6); Round->DropSurfers(50); } },
-		{ TEXT("fan"), 2.2f, [this] { Round->FreeTower(Types[2], 2, 0); Round->DropSurfers(50); } },
-		{ TEXT("fan_tornado"), 4.f, [this] { Round->FreeTower(Types[2], 5, 2); Round->DropSurfers(50); } },
-		{ TEXT("fan_circus"), 4.f, [this] { Round->FreeTower(Types[2], 2, 6); Round->DropSurfers(50); } },
-		{ TEXT("lightning"), 2.1f, [this] { Round->FreeTower(Types[3], 2, 1); Round->DropSurfers(50); } },
-		{ TEXT("lightning_storm"), 3.f, [this] { Round->FreeTower(Types[3], 6, 2); Round->DropSurfers(50); } },
-		{ TEXT("lightning_battery"), 2.1f, [this] { Round->FreeTower(Types[3], 0, 6); Round->DropSurfers(50); } },
+		{ TEXT("freezer"), 3.f, [Show] { Show(1, 5, 2); } },
+		{ TEXT("cannon_flood"), 2.2f, [Show] { Show(0, 5, 2); } },
+		{ TEXT("cannon_beam"), 2.2f, [Show] { Show(0, 2, 6); } },
+		{ TEXT("fan"), 2.2f, [Show] { Show(2, 2, 0); } },
+		{ TEXT("fan_tornado"), 4.f, [Show] { Show(2, 5, 2); } },
+		{ TEXT("fan_circus"), 4.f, [Show] { Show(2, 2, 6); } },
+		{ TEXT("lightning"), 2.1f, [Show] { Show(3, 2, 1); } },
+		{ TEXT("lightning_storm"), 3.f, [Show] { Show(3, 6, 2); } },
+		{ TEXT("lightning_battery"), 2.1f, [Show] { Show(3, 0, 6); } },
 		{ TEXT("tank_worried"), 1.0f, [this] { Round->bEndlessHealth = false; Round->HurtTank(Round->Rule("TankHealth") * 0.45f, Car->GetActorLocation()); } },
 		{ TEXT("tank_crying"), 1.0f, [this] { Round->HurtTank(Round->Rule("TankHealth") * 0.3f, Car->GetActorLocation()); } },
 		{ TEXT("lost_tank"), 4.f, [this] { Round->HurtTank(100000.f, Car->GetActorLocation()); } },
+		{ TEXT("pause"), 1.f, [this] { Round->Restart(); Round->SetPaused(true); } },
 		{ TEXT("won"), 5.5f, [this] { Round->Restart(); Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); } },
 	};
 	Car->bAutoDrive = true;
