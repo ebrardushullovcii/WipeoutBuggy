@@ -13,6 +13,7 @@
 #include "RoundGame.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "WeaponStormGrid.h"
 
 namespace
 {
@@ -260,14 +261,14 @@ FSurfer* ATowerActor::Strongest(const TArray<FSurfer*>& From) const
 FSurfer* ATowerActor::Locked() const
 {
 	if (LockId == INDEX_NONE) return nullptr;
-	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
+	const FVector2f Me(Stand().X, Stand().Y);
 	for (FSurfer& S : Round->Crowd()->Surfers) if (S.Id == LockId) return !S.bDead && FVector2f::Distance(S.Flat(), Me) <= Range() ? &S : nullptr;
 	return nullptr;
 }
 
 TArray<FSurfer*> ATowerActor::Line(const FSurfer& To, float Length, float Width) const
 {
-	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
+	const FVector2f Me(Stand().X, Stand().Y);
 	const FVector2f D = To.Flat() - Me;
 	const float L = FMath::Max((float)D.Size(), 1.f), Far = FMath::Max(L + 300.f, Length);
 	const FVector2f U = D / L;
@@ -286,7 +287,7 @@ int32 ATowerActor::BusiestRoad(float Within) const
 {
 	TArray<float> Sum;
 	Sum.SetNumZeroed(Round->Map().Roads.Num());
-	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && Site->Near[S.Road].X < Within) Sum[S.Road] += S.Health;
+	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && (Exit ? Exit : this)->Site->Near[S.Road].X < Within) Sum[S.Road] += S.Health;
 	int32 Best = 0;
 	for (int32 i = 1; i < Sum.Num(); ++i) if (Sum[i] > Sum[Best]) Best = i;
 	return Best;
@@ -294,6 +295,7 @@ int32 ATowerActor::BusiestRoad(float Within) const
 
 FVector ATowerActor::Muzzle() const
 {
+	if (Exit) return Exit->Muzzle();
 	const bool bCannon = Info->Name == WaterCannon;
 	if (Info->Name == LightningTower) return GetActorTransform().TransformPosition(FVector(0, 0, Tier[0] >= 6 ? 2145.f : Tier[1] >= 3 ? 1650.f : 1450.f));
 	const USceneComponent* P = PitchPiece != INDEX_NONE ? Pieces[PitchPiece].Part.Get() : RootComponent.Get();
@@ -313,10 +315,35 @@ void ATowerActor::Think(float Dt)
 	Cooldown -= Dt * Rate;
 	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
 	TArray<FSurfer*> InRange = Round->Crowd()->Gather(Me, Range());
+	const float Before = Cooldown;
+	if (InRange.IsEmpty()) PlugIn(Dt, InRange); else Lump = -1.f;
 	if (Info->Name == WaterCannon) ThinkCannon(Dt, InRange);
 	else if (Info->Name == Freezer) ThinkFreezer(Dt, InRange);
 	else if (Info->Name == GiantFan) ThinkFan(Dt, InRange);
 	else ThinkLightning(Dt, InRange);
+	if (Cooldown > Before) Lump = -1.f; // that shot is out, and the next one goes in as a new lump
+	Exit = nullptr;
+}
+
+/** The Storm grid: with nobody around, the shot goes through the wool and comes out of a tower that has somebody. */
+void ATowerActor::PlugIn(float Dt, TArray<FSurfer*>& InRange)
+{
+	const ATowerActor* There = Round->Tower(FPluggedIn::ExitOf(Index));
+	if (!There || There == this || There->bOut) { Lump = -1.f; return; }
+	const FVector P = There->GetActorLocation();
+	TArray<FSurfer*> Crowded = Round->Crowd()->Gather(FVector2f(P.X, P.Y), Range());
+	if (Crowded.IsEmpty()) { Lump = -1.f; return; }
+	// It goes in early enough to come out when the tower has reloaded. Beams send a new one every second.
+	if ((Lump < 0.f && Cooldown <= FPluggedIn::Travel * Rate) || Lump > FPluggedIn::Travel + 1.f)
+	{
+		Lump = Lump < 0.f ? 0.f : FPluggedIn::Travel;
+		FPluggedIn::Sent.Add({ Index, There->Index });
+	}
+	if (Lump < 0.f) return;
+	Lump += Dt;
+	if (Lump < FPluggedIn::Travel) return;
+	Exit = There;
+	InRange = MoveTemp(Crowded);
 }
 
 void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
@@ -418,7 +445,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		};
 		Round->Fx()->Throw(MoveTemp(Shot));
 	}
-	Round->Noise(Stat("LineLength") > 0.f ? "CannonJet" : "CannonShot", GetActorLocation());
+	Round->Noise(Stat("LineLength") > 0.f ? "CannonJet" : "CannonShot", Stand());
 }
 
 void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
@@ -477,7 +504,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	const bool bGiant = Tier[0] >= 3;
 	const int32 Id = T->Id;
 	FFxShot Shot;
-	Shot.From = bGiant ? GetActorLocation() + FVector(0, 0, 1750.f) : Muzzle();
+	Shot.From = bGiant ? Stand() + FVector(0, 0, 1750.f) : Muzzle();
 	Shot.To = T->Pos; Shot.Look = EFxLook::Snow;
 	Shot.Flight = bGiant ? 0.55f : FMath::Clamp(FVector::Dist(Shot.From, T->Pos) / 5500.f, 0.12f, 0.5f);
 	Shot.Arch = bGiant ? 700.f : 120.f; Shot.Size = bGiant ? 330.f : 70.f; Shot.Trail = bGiant ? 2 : 5;
@@ -502,7 +529,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 		}
 	};
 	Round->Fx()->Throw(MoveTemp(Shot));
-	Round->Noise("FreezerShot", GetActorLocation());
+	Round->Noise("FreezerShot", Stand());
 }
 
 // ---------------------------------------------------------------- looks

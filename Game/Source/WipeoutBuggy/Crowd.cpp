@@ -13,6 +13,9 @@
 #include "Serialization/JsonSerializer.h"
 #include "TowerActor.h"
 #include "Misc/ScopeExit.h"
+#include "WeaponAlienAbduction.h"
+#include "WeaponMapShow.h"
+#include "WeaponStormGrid.h"
 
 namespace
 {
@@ -663,6 +666,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (Now < S.FrozenUntil) Damage *= S.Brittle;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
+	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	const float Real = FMath::Min(S.Health, Damage);
 	S.Health -= Real;
 	if (Real > S.MaxHealth * 0.02f) S.Flash = 1.f;
@@ -866,6 +870,7 @@ void ACrowd::Draw(float Dt)
 		const FClip& C = K.Clips[(int32)S.Clip];
 		FQuat Turn(FRotator(0, S.Yaw, 0));
 		FVector At = S.Pos;
+		At.Z += FCrowdHop::Lift(S, Now); // on the moon, and when the bass drops
 		// These clips turn around the middle of the body, the others stand on the ground.
 		if (S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted && C.bReal) At.Z += 85.f * S.Size;
 		// Until a real clip exists for falling, tumble and lie down with the whole body.

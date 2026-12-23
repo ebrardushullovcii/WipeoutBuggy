@@ -17,7 +17,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 	ACrowd* C = Round->Crowd();
 	const FDamageFrom Me{ Index, NAME_None };
 	Cooldown = FMath::Max(Cooldown, -1.f);
-	const FVector2f Here(GetActorLocation().X, GetActorLocation().Y);
+	const FVector2f Here(Stand().X, Stand().Y);
 
 	if (Stat("HurricaneEvery") > 0.f && C->Alive() > 10 && Every("cat6", Stat("HurricaneEvery") / Rate))
 	{
@@ -86,7 +86,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 		const FVector2f E = Here + U * Far * FMath::FRandRange(0.7f, 0.95f);
 		Gusts.Add({ From, FVector(E.X, E.Y, C->Ground(E, From.Z) + FMath::FRandRange(80.f, 420.f)), 0.f });
 	}
-	Round->Noise("FanGust", GetActorLocation());
+	Round->Noise("FanGust", Stand());
 }
 
 void ATowerActor::DrawGusts(float Dt)
@@ -113,7 +113,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 	const double Now = C->Clock();
 	const FDamageFrom Me{ Index, NAME_None };
 	const float WetTimes = Stat("WetDamage", 1.f);
-	const FVector2f Here(GetActorLocation().X, GetActorLocation().Y);
+	const FVector2f Here(Stand().X, Stand().Y);
 
 	if (Stat("BigBangEvery") > 0.f && C->Alive() > 8 && Every("bang", Stat("BigBangEvery") / Rate))
 	{
@@ -197,5 +197,5 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 		for (FSurfer& K : C->Surfers) if (!K.bDead && !Done.Contains(K.Id)) if (const float Q = FVector::DistSquared2D(K.Pos, At); Q < Best) { Best = Q; Next = &K; }
 		From = Up(At, 90.f); S = Next; D *= 0.9f;
 	}
-	Round->Noise(bHuge ? "LightningBig" : "Lightning", GetActorLocation());
+	Round->Noise(bHuge ? "LightningBig" : "Lightning", Stand());
 }

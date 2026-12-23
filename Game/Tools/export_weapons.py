@@ -24,6 +24,10 @@ FILES = {
 # The personal wave has its own water and is exported with the round. Race items come later.
 SKIP = ('Wave_L', 'Wave_R', 'ItemBox', 'WaterBalloon', 'Banana', 'MiniWave', 'Seagull', 'Gull', 'icon')
 os.makedirs(out, exist_ok=True)
+# The merged weapons
+FILES.update({n: 'super-weapons/' + n for n in ('sharknado', 'fire-tornado', 'kraken', 'ghost-army', 'nuclear-ducks', 'meteor-shower', 'dance-floor', 'storm-grid')})
+FILES.update({n: f'super-weapons-cloud/{n}/{n}' for n in ('alien-abduction', 'crab-bombers', 'flamingo-blender', 'slip-and-slide')})
+FILES.update({'grown-up': 'super-weapons-cloud/ghost-army-grown-up/grown-up', 'tough-coast': 'new-enemies/tough-coast'})
 for name, path in FILES.items():
     src, dst = os.path.join(art, path + '.blend'), os.path.join(out, name + '.glb')
     if (only and name not in only) or (os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src)): continue

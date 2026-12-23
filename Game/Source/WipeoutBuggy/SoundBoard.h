@@ -62,7 +62,8 @@ protected:
 	/** Groups whose sounds wait for each other, and when the last one of each started. */
 	TMap<FName, double> Groups;
 	bool bCrit = false;
-	int32 XpStep = 0, BumperStep = 0;
+	int32 XpStep = 0, BumperStep = 0, FoamStep = 0;
+	double FoamAt = -100.0;
 	double XpAt = -100.0, LayerOpened[4] = {}, MusicFrom = -1.0;
 	float DuckTime = 0.f;
 };

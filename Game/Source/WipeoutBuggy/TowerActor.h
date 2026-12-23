@@ -36,6 +36,10 @@ public:
 	void HurtTower(float Damage);
 	void Repair();
 	bool IsKnockedOut() const { return bOut; }
+	/** Loaded right away. After that shot it reloads as usual. */
+	void FireNow() { Cooldown = 0.f; }
+	/** Where its shots come from: the tower itself, or another one while the Storm grid lets it shoot from there. */
+	FVector Stand() const { return (Exit ? Exit : this)->GetActorLocation(); }
 
 	float Stat(FName Name, float Or = 0.f) const { const float* V = Stats.Find(Name); return V ? *V : Or; }
 	float Range() const { return Stat("Range") * 100.f * Reach; }
@@ -73,6 +77,7 @@ private:
 		TArray<int32> When;
 	};
 	void LoadPieces();
+	void PlugIn(float Dt, TArray<FSurfer*>& InRange);
 	void ThinkCannon(float Dt, TArray<FSurfer*>& InRange);
 	void ThinkFreezer(float Dt, TArray<FSurfer*>& InRange);
 	// StormTowers.cpp
@@ -103,6 +108,9 @@ private:
 	float Cooldown = 0.f, Ramp = 1.f, Kick = 0.f, Squash = 1.f, OutTime = 0.f;
 	int32 LockId = INDEX_NONE;
 	bool bOut = false;
+	/** Only set while it shoots, see FPluggedIn. Lump is how long the shot has been in the wool, below 0 when there is none. */
+	const ATowerActor* Exit = nullptr;
+	float Lump = -1.f;
 	FVector AimPoint = FVector::ZeroVector;
 	float Yaw = 0.f, Pitch = 0.f, Clock = 0.f;
 	bool bGhostLook = false;

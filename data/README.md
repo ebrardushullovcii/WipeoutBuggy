@@ -31,6 +31,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `tower_stats` | One number of a tower or upgrade |
 | `merged_towers` | What two tier 6 towers become, and the one extra power they get |
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
+| `merge_effect_stats` | One number of a merged weapon's round effect. The `On` row turns the effect off, and the weapon still works. The rules are in [docs/merge-effects.md](../docs/merge-effects.md) |
 | `weapons`, `weapon_levels`, `super_weapons` | One weapon or super weapon, one of its levels, and one merge |
 | `effects`, `loot` | One effect with its 3 levels, and one rarity |
 | `drivers` | One driver |

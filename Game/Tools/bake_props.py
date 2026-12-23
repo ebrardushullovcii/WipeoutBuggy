@@ -99,6 +99,29 @@ ONCE = {'Flippers_Wave', 'Walkabout_Rise', 'Walkabout_Gulp', 'Walkabout_Leave'}
 
 def slug(s): return re.sub(r'[^A-Za-z0-9]+', '_', unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()).strip('_') or 'Piece'
 
+# The merged weapons
+PIECES.update({
+    'sharknado': dict(Sharknado=dict(lod=1, spots=['catch_1', 'catch_2', 'catch_3']), SharkWasher=dict(lod=1, but=['SharkWasher_HitchArms']), SharkWasher_HitchArms=dict(root='SharkWasher', only=['SharkWasher_HitchArms'], clips=0)),
+    'fire-tornado': dict(FireTornado=dict(lod=1), SauceDancer=dict(lod=1)),
+    'kraken': dict(KrakenArm=dict(lod=1, spots=['seat_1', 'seat_2', 'seat_3']), KrakenKennel=dict(lod=1, but=['KrakenKennel_HitchArms']), KrakenKennel_HitchArms=dict(root='KrakenKennel', only=['KrakenKennel_HitchArms'], clips=0)),
+    # Ghost army: the same pram six times, each with a blankie of its own. The babies are those of the roof tower.
+    'ghost-army': dict(**{f'GhostPram_{i}': dict(root='GhostPram', only=['Pram_', 'GhostFace_', f'Blankie_{i}'], lod=1, spots=['seat']) for i in range(1, 7)}, Pacifier=dict(root='^Pacifier', lod=1), BooHoo=dict(lod=1, shadow=0), NightShift=dict(lod=1)),
+    'grown-up': dict(GrownUp=dict(lod=1, spots=['shot', *(f'pram_{i}' for i in range(1, 7))])),
+    'meteor-shower': dict(CocoMeteor=dict(lod=1), RexMortar=dict(lod=1, spots=['Meteor_Spawn'])),
+    'nuclear-ducks': dict(BathDuck=dict(lod=1, only=['BathDuck_Mesh', 'BathDuck_LOD1']), BathDuck_Bubble=dict(root='BathDuck', only=['BathDuck_Bubble'], lod=1, shadow=0), FoamDuck=dict(lod=1), BathTub=dict(lod=1, spots=['Duck_Spawn'])),
+    'dance-floor': dict(MegaBass=dict(lod=1), DiscoStar=dict(lod=1, but=['DiscoStar_Beams']), DiscoStar_Beams=dict(root='DiscoStar', only=['DiscoStar_Beams'], lod=1, shadow=0), DJBooth=dict(lod=1, but=['DJBooth_RoofArms']), DJBooth_RoofArms=dict(root='DJBooth', only=['DJBooth_RoofArms'], clips=0),
+                        **{f'DanceTile_{i}': dict(root=f'Tile_{i}', shadow=0, lod=1) for i in range(1, 6)}, **{f'DanceShaft_{i}': dict(root=f'Shaft_{i}', shadow=0, lod=1) for i in range(1, 6)}),
+    # The cat, her lightning wool, the red dot and the cat on the car, who aims it.
+    'storm-grid': dict(StormCat=dict(lod=1), Wool_A=dict(root='Wool', only=['Wool_A'], shadow=0), Wool_B=dict(root='Wool', only=['Wool_B'], shadow=0), Wool_C=dict(root='Wool', only=['Wool_C'], shadow=0),
+                       WoolBall=dict(shadow=0), RedDot=dict(shadow=0), Laser_Line=dict(shadow=0), LaserCat=dict(lod=1)),
+    'alien-abduction': dict(Mothership=dict(lod=1, only=['Mothership_Mesh', 'Mothership_LOD1'], spots=[f'catch_{i}' for i in range(1, 9)] + [f'bag_{i}' for i in range(1, 4)]), Mothership_Beam=dict(root='Mothership', only=['Mothership_Beam'], lod=1, shadow=0),
+                            MumPhone=dict(lod=1, but=['MumPhone_HitchArms']), MumPhone_HitchArms=dict(root='MumPhone', only=['MumPhone_HitchArms'], clips=0)),
+    # What Mum takes off the surfers
+    'tough-coast': {f'Loose_{n.title()}': dict(root=f'loose_{n}', clips=0) for n in ('pot', 'noodle', 'mitt', 'wing', 'grate')},
+})
+LOOPS = re.compile(LOOPS.pattern + r'|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
+ONCE.add('Kraken_WalkTheDog')
+
 
 class Glb:
     def __init__(self, path):

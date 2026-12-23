@@ -13,6 +13,7 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
 #include "TankActor.h"
+#include "WeaponMerge.h"
 
 namespace
 {
@@ -169,6 +170,13 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		XpStep = Now - XpAt < 0.6 ? FMath::Min(XpStep + 1, S->Files.Num() - 1) : 0;
 		XpAt = Now; Pick = XpStep;
 	}
+	else if (Name == "foamparty_goes")
+	{
+		// One patch after the other, and every one a step higher.
+		FoamStep = Now - FoamAt < 0.6 ? FMath::Min(FoamStep + 1, S->Files.Num() - 1) : 0;
+		FoamAt = Now; Pick = FoamStep;
+	}
+	else if (const int32* Step = FSoundStep::Now.Find(Name)) Pick = FMath::Clamp(*Step - 1, 0, S->Files.Num() - 1); // the weapon says how high
 	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
 	S->Last = Pick; S->Started = Now;

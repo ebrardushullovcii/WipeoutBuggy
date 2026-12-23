@@ -132,6 +132,8 @@ Blue lines differ from the default.
 | Trick | Crowd surfing or the belly flop on any car, how long and how hard, how much rest in between |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
 | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
+| Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
+| Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
 | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.

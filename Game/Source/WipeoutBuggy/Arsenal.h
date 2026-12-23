@@ -65,6 +65,8 @@ public:
 	float BallSize() const { return 1.f + FMath::Min(BallGrowth * 0.01f * (BallHits / 50), 1.f); }
 	/** Somebody hit the car. */
 	void CarHurt();
+	/** Every weapon is loaded right away, also those that wait for a boost or a drift. */
+	void FireNow() { for (TPair<FName, FGun>& G : Guns) G.Value.Next = 0; bDrop = true; }
 	void CountDamage(FName Weapon, float Real) { Dealt.FindOrAdd(Weapon) += Real; ++Hits.FindOrAdd(Weapon); }
 	/** Flattens a small surfer in giant mode. False when this one can't be. */
 	bool Crush(FSurfer& S);
@@ -154,6 +156,11 @@ private:
 	// ---- shared by all weapons
 	FShot MakeShot(FName Weapon) const;
 	float RateNow() const;
+	void FireElsewhere();
+	bool bDrop = false;
+	/** Set while weapons fire from another place than the car, see FSecondPlace. */
+	TOptional<FTransform> Elsewhere;
+	TMap<FName, double> NextElsewhere;
 	double Now() const;
 	FVector CarAt() const;
 	FVector2f CarFlat() const;

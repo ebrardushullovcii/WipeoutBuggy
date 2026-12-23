@@ -17,6 +17,10 @@
 #include "TankActor.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
+#include "WeaponKraken.h"
+#include "WeaponMapShow.h"
+#include "WeaponMerge.h"
+#include "WeaponStormGrid.h"
 
 FName ARoundGame::WaveList(FName Map)
 {
@@ -240,6 +244,9 @@ void ARoundGame::StartWave()
 		}
 		WaveSize += Count;
 	}
+	// Kraken's bouncer closes the emptiest landing place, and everybody goes to the best defended one.
+	if (int32 Shut, To; FBouncer::Pick(*this, W.RoadsOpen, Shut, To))
+		for (FGroup& G : Queue) if (G.Road == Shut && !FGameData::Get().Enemy(G.Enemy).bBoss) { G.Road = To; G.At += FBouncer::Late(); }
 	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At < B.At; });
 	// In a version without loot the first weapon levels up by itself.
 	if (W.StartingWeaponLevel > WeaponLevel() && WeaponLevel() > 0) SetWeaponLevel(W.StartingWeaponLevel);
@@ -316,6 +323,8 @@ void ARoundGame::Fight(float Dt)
 	}
 	Weapons->Advance(Dt);
 	Trick.Advance(*this, Dt);
+	// The Dance floor's Drop: everything fires at once and reloads from there.
+	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
 	if (bRunning && !IsOver()) Chests->Advance(Dt);
 	MoveWaters(Dt);
 	MoveTornadoes(Dt);
@@ -556,7 +565,7 @@ void ARoundGame::HurtTower(int32 Index, float Damage)
 
 void ARoundGame::HurtCar(float Damage, const FString& By)
 {
-	if (IsOver() || Damage <= 0.f) return;
+	if (IsOver() || Damage <= 0.f || Surfers->Clock() < FCarSafe::Until) return; // thrown by the Fire tornado
 	Damage *= FMath::Max(1.f + Weapons->Power().DamageTaken, 0.2f);
 	if (bShield && Damage > 0.2f) // early surfers do less than 1
 	{
@@ -594,7 +603,7 @@ void ARoundGame::SwingAtCar(FSurfer& S)
 
 FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
 {
-	const AActor* A = From.IsCar() ? (const AActor*)Buggy.Get() : (const AActor*)Tower(From.Tower);
+	const AActor* A = From.IsCar() ? (const AActor*)Buggy.Get() : (const AActor*)Tower(FPluggedIn::Through(From.Tower));
 	return A ? FVector2f(A->GetActorLocation().X, A->GetActorLocation().Y) : FVector2f::ZeroVector;
 }
 
@@ -785,7 +794,7 @@ void ARoundGame::TowersHelpCar(float Dt)
 		}
 	}
 	const bool bFlying = Now < FlyUntil;
-	Buggy->SetAir(1.f / (1.f + Jump), bFlying);
+	Buggy->SetAir(FMoonTime::Gravity(Now) / (1.f + Jump), bFlying);
 	if (bFlying && FMath::FRand() < Dt * 40.f) Effects->Confetti(At - Buggy->GetActorForwardVector() * 180., 1);
 	if (Now < ChargedUntil && FMath::FRand() < Dt * 16.f) Effects->Bolt(At + FMath::VRand() * 170., At + FMath::VRand() * 170., 14.f, FLinearColor(1.f, 0.85f, 0.35f), FMath::Rand());
 }
@@ -927,6 +936,7 @@ void ARoundGame::PlaceSnowmen(int32 Road, float Along, float Seconds)
 
 void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch)
 {
+	if (Surfers && FTheDrop::Hushes(Sound, Surfers->Clock())) return;
 	if (Sounds) Sounds->Play(Sound, &At, Volume, Pitch);
 	// Loud things send the seagulls up. The number is how far they hear it, in metres.
 	static const TMap<FName, float> Loud = { { "WhaleFlop", 70.f }, { "MeteorLand", 45.f }, { "MortarLand", 35.f }, { "DuckBoom", 26.f }, { "ChainBoom", 26.f }, { "TsunamiWave", 40.f }, { "SpeakerBeat", 30.f }, { "TornadoStart", 40.f }, { "PinballBounce", 20.f },

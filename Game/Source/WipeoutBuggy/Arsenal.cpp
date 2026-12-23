@@ -1,5 +1,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "WeaponMapShow.h"
+#include "WeaponMerge.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "FxField.h"
@@ -55,7 +57,7 @@ void AArsenal::Start(FName Starting)
 {
 	Ripples.Reset(); Sharks.Reset(); Balls.Reset(); Bombs.Reset(); Ducks.Reset(); Boards.Reset(); Storms.Reset(); Bubbles.Reset(); Fires.Reset(); Pancakes.Reset(); Tides.Reset(); Beats.Reset(); Dogs.Reset(); Arms.Reset();
 	for (TPair<FName, float>& L : Loops) L.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
-	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Bowls.Reset(); Birds.Reset(); BallHits = 0; DucksRest = 0; Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset();
+	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Bowls.Reset(); Birds.Reset(); BallHits = 0; DucksRest = 0; Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset(); NextElsewhere.Reset();
 	Party = FParty();
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false;
 	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Clear();
@@ -205,6 +207,7 @@ void AArsenal::PlaceParts()
 
 FTransform AArsenal::PartPlace(FName Weapon) const
 {
+	if (Elsewhere) return FTransform(FPropArt::Facing(Elsewhere->Rotator().Yaw), Elsewhere->GetLocation());
 	const ABuggyPawn* Car = Round->Car();
 	if (!Car) return FTransform::Identity;
 	const FTransform Body = Car->GetBody()->GetComponentTransform();
@@ -291,7 +294,7 @@ void AArsenal::DrawParts(float Dt)
 // ---------------------------------------------------------------- shared by all weapons
 
 double AArsenal::Now() const { return Crowd ? Crowd->Clock() : 0.0; }
-FVector AArsenal::CarAt() const { return Round->Car() ? Round->Car()->GetActorLocation() : FVector::ZeroVector; }
+FVector AArsenal::CarAt() const { return Elsewhere ? Elsewhere->GetLocation() : Round->Car() ? Round->Car()->GetActorLocation() : FVector::ZeroVector; }
 FVector2f AArsenal::CarFlat() const { const FVector C = CarAt(); return FVector2f(C.X, C.Y); }
 float AArsenal::Floor(const FVector2f& At, float FromZ) const
 {
@@ -436,7 +439,7 @@ float AArsenal::Boosted() const
 	if (!C) return 1.f;
 	const FPower& P = Load.Power;
 	const float Speed = C->GetState().Velocity.Size2D() / 100.f / FMath::Max(C->Tuning().TopSpeed, 1.f), Hp = Round->CarHealth() / FMath::Max(Round->CarMax(), 1.f);
-	return 1.f + P.DamageAtTopSpeed * FMath::Min(Speed, 1.f) + (Airborne() || Now() < Landed + 1.5 ? P.AirDamage : 0.f) + P.LowHealthDamage * FMath::Clamp((0.6f - Hp) / 0.45f, 0.f, 1.f) + Round->FlyBonus();
+	return 1.f + P.DamageAtTopSpeed * FMath::Min(Speed, 1.f) + (Airborne() || Now() < Landed + 1.5 || FMoonTime::On(Now()) ? P.AirDamage : 0.f) + P.LowHealthDamage * FMath::Clamp((0.6f - Hp) / 0.45f, 0.f, 1.f) + Round->FlyBonus();
 }
 
 void AArsenal::Touch(FSurfer& S, const FShot& W, const FVector2f& Dir)
@@ -597,6 +600,30 @@ void AArsenal::RememberWay()
 	if (Way.Num() > 220) Way.RemoveAt(0, 40);
 }
 
+/** While the Ghost army's grown-up stands somewhere, the car's weapons fire from there as well. They reload separately, so the car keeps firing too. */
+void AArsenal::FireElsewhere()
+{
+	if (!FSecondPlace::Now || Round->IsOver()) return;
+	// These have only one of something, or it sits on the car. A second one would take it away from there.
+	static const TSet<FName> Stay = { "GhostArmy", "RubberDuckArmy", "FireTrail", "InflatableFlamingo", "DiscoBall", "GhostCars", "SawWheels", "DanceFloor", "Tsunami", "PersonalWave" };
+	const double T = Now();
+	const TArray<FCarried> Mine = Load.Weapons;
+	for (const FCarried& C : Mine)
+	{
+		const FWeaponInfo* Info = Load.Weapon(C.Name);
+		if (!Info || Info->Trigger == "Landing" || Stay.Contains(C.Name)) continue;
+		double& Next = NextElsewhere.FindOrAdd(C.Name);
+		if (T < Next) continue;
+		FShot W = MakeShot(C.Name);
+		W.Damage *= FSecondPlace::DamageShare;
+		Elsewhere = FSecondPlace::Now;
+		const bool bFired = Fire(C.Name, W);
+		Elsewhere.Reset();
+		if (Round->IsOver()) return;
+		NextElsewhere.FindOrAdd(C.Name) = T + (bFired ? FMath::Max(W.L->Interval / FMath::Max(RateNow(), 0.1f), 0.08f) : 0.25f);
+	}
+}
+
 void AArsenal::Advance(float Dt)
 {
 	const ABuggyPawn* Car = Round->Car();
@@ -625,8 +652,8 @@ void AArsenal::Advance(float Dt)
 			const FWeaponInfo* Info = Load.Weapon(C.Name);
 			if (!G || !Info || T < G->Next) continue;
 			if (Info->Trigger == "Landing") continue; // see CarLanded
-			if (Info->Trigger == "Boost" && !State.bBoosting) continue;
-			if (Info->Trigger == "Drift" && DriftTime < 2.f) continue;
+			if (Info->Trigger == "Boost" && !State.bBoosting && !bDrop) continue;
+			if (Info->Trigger == "Drift" && DriftTime < 2.f && !bDrop) continue;
 			const FShot W = MakeShot(C.Name);
 			G->Every = FMath::Max(W.L->Interval / FMath::Max(RateNow(), 0.1f), 0.08f);
 			const bool bFired = Fire(C.Name, W);
@@ -635,6 +662,8 @@ void AArsenal::Advance(float Dt)
 			G->Next = T + (bFired ? G->Every : 0.25f);
 			if (bFired) { G->Fired = T; Round->News.WeaponFired = T; ++Shots.FindOrAdd(C.Name); }
 		}
+		bDrop = false;
+		FireElsewhere();
 	}
 	MoveBowls();
 	MoveRipples(Dt); MoveSharks(Dt); MoveBalls(Dt); MoveBombs(Dt); MoveDucks(Dt); MoveBoards(Dt); MoveStorms(Dt); MoveBubbles(Dt); MoveFire(Dt); MoveTides(Dt); MoveBeats(Dt); MoveParty(Dt); MoveDogs(Dt); MoveArms(Dt); MoveBirds(Dt);
