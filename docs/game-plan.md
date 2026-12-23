@@ -19,11 +19,12 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 ## How you progress
 
 1. Beat a map.
-2. Win the race to the next one.
-3. The next map unlocks, and you can replay any map you've unlocked.
-4. The last map is the biggest dam, where you fight the surfer king riding the ultimate wave.
+2. Stay for endless as long as you like. Every map has it.
+3. Win the race to the next map.
+4. The next map unlocks, and you can replay any map you've unlocked.
+5. The last map for now is the giant dam, where you fight the surfer king riding the ultimate wave.
 
-**Three maps in total:** the hilly coast, the red canyon and the giant dam, with a race between each of them.
+**Three maps to start with:** the hilly coast, the red canyon and the giant dam, with a race between each of them. More maps and races follow later, so adding one should only take its files and its rows in the tables.
 
 **You keep:** map progress, garage points, car upgrades from the garage, and unlocked cars, drivers and towers.
 
@@ -39,7 +40,7 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 - There's a boss halfway through and a bigger one on the last wave.
 - **Win:** clear all the waves.
 - **Lose:** the water tank or your car is destroyed.
-- **Endless:** optional after winning. It gives garage points and records, and can't undo your win.
+- **Endless:** optional after winning, on every map. It gives garage points and records, and can't undo your win.
 
 A minimap shows the crowds, and arrows on the edge of the screen point to danger.
 
@@ -384,7 +385,7 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 
 ## Still to decide
 
-- The numbers for endless mode, see the [proposals](proposals.md#g--endless-mode)
+- The last details of endless mode, see [endless mode](endless.md)
 
 ## First playable test
 
