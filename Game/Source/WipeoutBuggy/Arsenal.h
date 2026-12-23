@@ -109,8 +109,8 @@ public:
 	static inline float AreaLook = 0.5f;
 	/** No ball gets a bigger radius than this, in metres. Bigger area and an old ball together made one 23 m wide. */
 	static inline float BallLargest = 5.5f;
-	/** The whale drop as it was on 23 December, to compare. */
-	static inline bool bOldWhale = false;
+	/** How the whale drop comes, to compare. 0: she jumps from one whirlpool into another, 1: she falls and takes a bow, 2: like 1, but as big and strong as on 23 December. */
+	static inline int32 WhaleVersion = 0;
 	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
 	float LookOf(FName Weapon) const;
 	/** 0: the personal wave as in weapon_levels.csv. 1: it comes less often and hits harder, to compare how that feels. */

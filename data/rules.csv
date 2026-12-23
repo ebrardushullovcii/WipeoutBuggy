@@ -65,3 +65,4 @@ WhaleBelly,0.6,share,Whoever is within this share of a whale's ring lies under h
 WhaleEdgeDamage,0.3,share,The splash around her does this much of the damage
 WhaleCalfSize,0.6,share,Every whale after the first is a calf this big
 WhaleCalfDamage,0.5,share,And she hits this hard
+WhalePushMetres,7,m,How far she pushes whoever still stands away from where she lands

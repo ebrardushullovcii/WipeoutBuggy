@@ -474,15 +474,18 @@ FShot AArsenal::MakeShot(FName Weapon) const
 		Heavy[i].Damage = Slow[i][0]; Heavy[i].Interval = Slow[i][1]; Heavy[i].Push = Slow[i][2];
 		W.L = &Heavy[i];
 	}
-	const bool bWasWhale = bOldWhale && Weapon == "WhaleDrop";
+	const bool bWasWhale = WhaleVersion > 0 && Weapon == "WhaleDrop";
 	if (bWasWhale)
 	{
-		// Damage, seconds, radius and size per level on 23 December. Count, reach and stop haven't changed.
-		static const float Was[5][4] = { { 29, 10.f, 8.f, 0.5f }, { 55, 9.5f, 8.5f, 0.62f }, { 125, 9.f, 9.5f, 0.75f }, { 140, 8.f, 10.5f, 0.88f }, { 140, 7.5f, 11.5f, 1.f } };
+		// Damage, seconds, radius and size per level: the first smaller whale, and the one on 23 December. Count, reach and stop haven't changed.
+		static const float Was[2][5][4] = {
+			{ { 28, 10.f, 5.f, 0.6f }, { 50, 9.5f, 5.5f, 0.65f }, { 150, 9.f, 6.f, 0.7f }, { 190, 8.5f, 6.8f, 0.77f }, { 250, 8.f, 7.5f, 0.85f } },
+			{ { 29, 10.f, 8.f, 0.5f }, { 55, 9.5f, 8.5f, 0.62f }, { 125, 9.f, 9.5f, 0.75f }, { 140, 8.f, 10.5f, 0.88f }, { 140, 7.5f, 11.5f, 1.f } } };
 		static FWeaponLevelInfo Old[5];
 		const int32 i = FMath::Clamp(W.L->Level, 1, 5) - 1;
+		const float* Row = Was[FMath::Min(WhaleVersion, 2) - 1][i];
 		Old[i] = *W.L;
-		Old[i].Damage = Was[i][0]; Old[i].Interval = Was[i][1]; Old[i].Radius = Was[i][2]; Old[i].Size = Was[i][3];
+		Old[i].Damage = Row[0]; Old[i].Interval = Row[1]; Old[i].Radius = Row[2]; Old[i].Size = Row[3];
 		W.L = &Old[i];
 	}
 	const FPower& P = Load.Power;
@@ -497,7 +500,7 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.Look = LookOf(Weapon);
 	W.bEvolved = Load.IsEvolved(Weapon);
 	if (bWasWhale) W.Look *= W.L->Size / FMath::Max(FGameData::Get().Weapon(Weapon, W.L->Level).Size, 0.01f);
-	else
+	if (!bWasWhale || WhaleVersion == 1)
 	{
 		// These are drawn as big as they hit. With Bigger area a whale or a tornado would fill the whole screen, so the picture grows less than the hit.
 		static const TSet<FName> AsBigAsTheyHit = { "BeachBall", "BoomerangSurfboard", "BlackHoleDrain", "UFO", "Pinball", "FireTornado", "Sharknado", "MeteorShower", "Kraken", "AlienAbduction" };

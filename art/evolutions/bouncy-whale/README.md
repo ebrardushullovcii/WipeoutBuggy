@@ -56,7 +56,8 @@ The `.blend` holds the lighter meshes as `<piece>_LOD1` and `_LOD2`, on the same
 
 ## In the game
 
-- **Size.** Scale her evenly by `Radius` ÷ 8 × `Size`, like the whale drop. Level 5 is 0.8. Leave the surfers at 1.
+- **In the game she jumps now,** like the [whale drop](../../../docs/weapon-strength.md): out of one whirlpool, onto her belly beside the car's way, and after the nap down into another one. So the fall and `Take off` in the table only show on the F1 choices with the falling whale.
+- **Size.** Scale her evenly by `Radius` ÷ 8 × `Size`, like the whale drop. Level 5 is 0.71. Leave the surfers at 1.
 - **Surfers bounce off.** Whoever walks into her flies away in an arc with `Surfer_Boing`, for about a second, and gets up as usual. Play `Bouncy_Boing` for the first one, then at most twice a second.
 - **The car jumps.** The top of her belly is 4.8 m up at scale 1, so 3.8 m at level 5. Her flippers lie on the ground like ramps, and from there to the belly it goes up at about 40 degrees on average. The mesh is too bumpy to drive on. Use a simple smooth shape instead: a ramp over each flipper and a flat dome on top. On the dome, throw the car straight up, keep its speed, and play `Bouncy_Boing`. Frame 5 is the deepest point, frame 10 the push. This is also a real jump for `MeteorLanding` and `AirTime`.
 - **Head and bubble** are no ramp. The bubble hangs in front of her nose and may burst when the car drives through: scale the bones `bubble` and `bubble_top` to 0.001 until the loop starts again.

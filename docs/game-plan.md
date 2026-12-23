@@ -105,7 +105,7 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 - **Disco ball:** surfers stop to dance
 - **Sunscreen slick:** surfers slip and slide
 - **Bubble blower:** floats surfers away
-- **Whale drop:** a whale falls from the sky
+- **Whale drop:** a whale jumps from one whirlpool to another
 - **Inflatable flamingo:** pecks everything nearby
 
 ### Picking loot

@@ -3,7 +3,8 @@
 
 /**
  * Whale drop, and the example for a weapon in its own file. WeaponAct.h explains how to write a new one.
- * A whale falls out of the sky onto the heaviest group, presses everybody under her flat, takes a bow and leaves. Her size and the belly flop itself are in WeaponBellyFlop.h.
+ * A whale jumps out of a whirlpool, lands on the heaviest group and dives into the next one. All of that is in WeaponBellyFlop.h, because the mini evolution does it too.
+ * What stands here is how she came before, for comparing in F1: she falls out of the sky, presses everybody under her flat, takes a bow and leaves.
  */
 class FWhaleAct : public FBellyFlopAct
 {
@@ -13,12 +14,19 @@ class FWhaleAct : public FBellyFlopAct
 	static constexpr int32 MostSeen = 3;
 
 public:
-	virtual TArray<FName> Pieces() const override { return { "Whale", "Squashed", "Splash", "Warning_Ring", "Whale_Shadow", "Whale_Puddle" }; }
+	virtual TArray<FName> Pieces() const override { return { "Whale", "Squashed", "Splash", "Warning_Ring", "Whale_Shadow", "Whale_Puddle", "Whale_Pool" }; }
 	virtual FPartClips Part() const override { return { TEXT("Signal_Rest"), TEXT("Signal_Call"), 1.f }; }
-	virtual void Clear() override { Whales.Reset(); }
+	virtual void Clear() override { Whales.Reset(); Leaps.Reset(); bJumpNow = false; }
 
 	virtual bool Fire(const FShot& W) override
 	{
+		if (Jumps())
+		{
+			bool bJumped = false;
+			for (int32 i = 0; i < W.Count; ++i)
+				if (Jump(OneOf(W, i), i > 0, 0.45f * i, i ? 6 : 16)) bJumped = true; else if (!i) break; // the calves only come with her
+			return bJumped;
+		}
 		int32 Out = 0;
 		for (const FWhale& B : Whales) Out += B.bSeen;
 		bool bAny = false;
@@ -39,6 +47,7 @@ public:
 
 	virtual void Move(float Dt) override
 	{
+		MoveLeaps(Dt, Level() > 0 && !IsEvolved() && !FTricks::bTry);
 		for (int32 k = 0; k < Whales.Num(); ++k)
 		{
 			FWhale& B = Whales[k];
@@ -57,6 +66,7 @@ public:
 
 	virtual void Draw() override
 	{
+		DrawLeaps();
 		for (FWhale& B : Whales)
 		{
 			if (!B.bSeen) continue;
@@ -70,8 +80,10 @@ static TWeaponAct<TEvolvingAct<FWhaleAct, FBouncyWhaleAct>> WhaleDrop(TEXT("Whal
 
 static FTunePageMaker WhaleLines(TEXT("Weapon strength"), 45, [](FTunePage& P, UTunePanel&)
 {
-	P.Choice(TEXT("Whale drop"), "WhaleVersion", [] { return TArray<FString>{ TEXT("New: smaller, and the edge only splashes"), TEXT("As it was on 23 December") }; }, [] { return AArsenal::bOldWhale ? 1 : 0; }, [](int32 I) { AArsenal::bOldWhale = I == 1; }).Starts(0);
-	// These show the new whale's numbers even while the old one falls, or the old ones would be saved for her.
+	P.Choice(TEXT("Whale drop"), "WhaleMove", [] { return TArray<FString>{ TEXT("Jumps from whirlpool to whirlpool"), TEXT("Falls and takes a bow, smaller"), TEXT("As it was on 23 December") }; }, [] { return AArsenal::WhaleVersion; }, [](int32 I) { AArsenal::WhaleVersion = I; }).Starts(0);
+	P.Action(TEXT("Whale drop: one jumps beside the road right now"), [] { FBellyFlopAct::bJumpNow = true; });
+	P.Number(TEXT("New whale: how far she pushes people away"), TEXT("m"), "WhalePush", 1, 0, 30, 0, [] { return FBellyFlopAct::PushMetres.Mine >= 0.f ? FBellyFlopAct::PushMetres.Mine : FBellyFlopAct::PushMetres.Usual(); }, [](double V) { FBellyFlopAct::PushMetres.Mine = FMath::IsNearlyEqual(float(V), FBellyFlopAct::PushMetres.Usual(), 0.01f) ? -1.f : float(V); }).Starts(FBellyFlopAct::PushMetres.Usual());
+	// These show the new whale's numbers even while the one from 23 December falls, or the old ones would be saved for her.
 	const auto Line = [&P](const TCHAR* Text, const TCHAR* Unit, FName Key, FWhaleNumber& N, double Least, double Most)
 	{
 		FWhaleNumber* It = &N;

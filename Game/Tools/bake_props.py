@@ -32,7 +32,7 @@ PIECES = {
     'harpoon-chain': dict(HarpoonDog={}, Chain_Meter=dict(shadow=0), Kennel=dict(but=['Kennel_BumperArms'], spots=['Kennel_DogSpot', 'Kennel_Turn']), Kennel_BumperArms=dict(root='Kennel', only=['Kennel_BumperArms'], clips=0)),
     'giant-octopus': dict(OctoArm={}, Octopus=dict(spots=['Arm_Spot'])),
     'inflatable-flamingo': dict(Flamingo=dict(but=['Flamingo_Head_2', 'Flamingo_Head_3'])),
-    'whale': dict(Whale={}), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
+    'whale': dict(Whale={}), 'whale-pool': dict(Whale_Pool=dict(shadow=0)), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
     'marks': dict(Warning_Ring=dict(shadow=0), Whale_Shadow=dict(shadow=0), Whale_Puddle=dict(shadow=0)),
     'ufo': dict(UFO=dict(spots=['UFO_Grip']), Arcade=dict(but=['Arcade_HitchArms']), Arcade_HitchArms=dict(root='Arcade', only=['Arcade_HitchArms'], clips=0)),
     'crab-crew': dict(Crab={}, CrabKing={}, Toolbox=dict(but=['Toolbox_HitchArms', 'Toolbox_BumperArms']), Toolbox_HitchArms=dict(root='Toolbox', only=['Toolbox_HitchArms'], clips=0), Toolbox_BumperArms=dict(root='Toolbox', only=['Toolbox_BumperArms'], clips=0)),

@@ -10,7 +10,7 @@ only = sys.argv[sys.argv.index('--') + 3:]
 FILES = {
     'weapons': 'weapons-and-items/weapons', 'items': 'weapons-and-items/items',
     **{n: 'more-weapons/' + n for n in ('tornado-drift', 'bubble-blower', 'meteor-landing', 'fire-trail', 'loud-speakers', 'disco-ball', 'harpoon-chain', 'giant-octopus', 'inflatable-flamingo', 'surfer-actions', 'breaker-actions', 'ufo', 'crab-crew', 'frost-exhaust', 'laser-headlights', 'seagull-swarm', 'black-hole-drain')},
-    **{n: 'whale-drop/' + n for n in ('whale', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
+    **{n: 'whale-drop/' + n for n in ('whale', 'whale-pool', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
     **{n: 'super-weapons/' + n for n in ('pinball', 'tsunami', 'surfer-super')},
     **{n: f'evolutions/{n}/{n}' for n in ('joyride', 'wobbly-tower', 'strike', 'grabby-water', 'synchronised-sharks', 'sticky-ball', 'angry-palm', 'nest-egg', 'dizzy-board', 'frying-pan', 'dinosaur-boots', 'wall-of-sound', 'walkies')},
     **{n: 'last-weapons/' + n for n in ('ghost-cars', 'lightning-link', 'roof-tower', 'sunscreen-slick')}, 'tower-babies': 'tower-babies/tower-babies', 'saw-wheels': 'more-weapons/saw-wheels',

@@ -1,8 +1,39 @@
 # The whale, and weapons that are too much
 
-Suggestion by agents after the owner played on 23 December 2026: the whale was insanely big, took everybody out in one hit and did it too often. Only the new whale and the limit for balls are built. **Nothing here has been tried in the game yet,** the numbers come from the simulation.
+Suggestion by agents after the owner played on 23 December 2026: the whale was insanely big, took everybody out in one hit and did it too often. Later that day they asked for a whale that jumps from one whirlpool to the other, does her damage where she lands and goes away at once, because she kept popping up where they wanted to turn. Only the new whale and the limit for balls are built. **Nothing here has been tried in the game yet,** the numbers come from the simulation.
 
-![Level 5 with Bigger area and More at once, before and after](weapon-strength/level-5-both-effects.jpg)
+![The old whale lies where the car wants to go, the new one jumps beside its way](weapon-strength/jump-while-turning.jpg)
+
+## She jumps now
+
+1. **Two whirlpools open.** The one she'll land in comes first and is a little bigger. That's the whole warning, without red rings.
+2. **After three quarters of a second she shoots out of the first,** flies over the crowd in a high arc for 1.25 seconds and dives nose first into the second.
+3. **Where she lands she hits, and pushes.** Whoever still stands within one and a half times her ring slides up to 7 m away.
+4. **One second later both whirlpools are closed.** Nothing stays on the ground.
+
+![One jump in four moments, seen from the driver's camera](weapon-strength/jump-in-four-moments.jpg)
+
+**She stays out of the driver's way:**
+
+- Before she jumps, she looks where the car will be in the next 3.2 seconds: straight on, turning as it does now, and halfway between. Neither whirlpool may touch that, and the jump between them doesn't cross it.
+- If the car turns towards her after that, the whirlpools slide aside. The one she'll land in keeps doing that almost until she's down.
+- She picks the crowd that can take the most, prefers one the driver can see, and waits a moment if there's no room anywhere.
+- If she still gets between the camera and the road, only a fifth of her is left to see until she's past.
+
+Measured in four simulated rounds for each level, with cars that drive and turn as in the simulation:
+
+| | She's in the car's way | She ever hides the road ahead |
+|---|---:|---:|
+| Before, level 1 | 23% of all whales | 29% |
+| Now, level 1 | 3% | 7% |
+| Before, level 3 | 26% | 30% |
+| Now, level 3 | 1% | 4% |
+| Before, level 5 | 27% | 30% |
+| Now, level 5 | 1% | 2% |
+
+She found a place for 96 to 100% of her jumps. At level 3 one in ten waits 2.5 seconds for it.
+
+![If she still gets in between, she's nearly see-through](weapon-strength/jump-faded.jpg)
 
 ## Why the whale was too much
 
@@ -16,21 +47,23 @@ She was always like that. The version the owner played already had smaller whale
 
 | Level | Width before | Width now | Ring before | Ring now | Damage before | Damage now | Every, before | Now |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 8.1 m | 6.0 m | 16 m | 10 m | 29 | 28 | 10 s | 10 s |
-| 2 | 10.6 m | 7.2 m | 17 m | 11 m | 55 | 50 | 9.5 s | 9.5 s |
-| 3 | 14.3 m | 8.5 m | 19 m | 12 m | 125 | 150 | 9 s | 9 s |
-| 4 | 18.6 m | 10.5 m | 21 m | 13.6 m | 140 | 190 | 8 s | 8.5 s |
-| 5 | 23.1 m | 12.8 m | 23 m | 15 m | 140 | 250 | 7.5 s | 8 s |
-| 5, with Bigger area 3 | 38 m | 16.5 m | 38 m | 24.8 m | | | | |
+| 1 | 8.1 m | 5.4 m | 16 m | 10 m | 29 | 24 | 10 s | 10 s |
+| 2 | 10.6 m | 6.4 m | 17 m | 11 m | 55 | 43 | 9.5 s | 9.5 s |
+| 3 | 14.3 m | 7.6 m | 19 m | 12 m | 125 | 125 | 9 s | 9 s |
+| 4 | 18.6 m | 9.4 m | 21 m | 13.6 m | 140 | 160 | 8 s | 8.5 s |
+| 5 | 23.1 m | 11.5 m | 23 m | 15 m | 140 | 210 | 7.5 s | 8 s |
+| 5, with Bigger area 3 | 38 m | 14.8 m | 38 m | 24.8 m | | | | |
+
+![Level 5 with Bigger area and More at once, before and with the first smaller whale, seen from above](weapon-strength/level-5-both-effects.jpg)
 
 ## What's different now
 
-- **Under her belly it's still a whale.** Whoever is within 60% of the ring takes all the damage, and that got higher from level 3 on. So she's the weapon against big ones, not against everybody.
+- **Under her belly it's still a whale.** Whoever is within 60% of the ring takes all the damage, and that's more than before from level 4 on. So she's the weapon against big ones, not against everybody.
 - **The edge only splashes.** It throws people and does 30% of the damage.
 - **Only the first whale is big.** Every other one is her calf: 60% of the size, half the damage, a higher voice and a smaller shake.
 - **Bigger area shows less than it hits.** The picture grows by the square root. The same goes for tornadoes, drains, saucers, boards and six merged weapons.
 
-In the simulation, on medium with surfers off the roads:
+In the simulation, on medium with surfers off the roads. It was run with 15 to 19% more damage than she has now, and without the pushing:
 
 | | Beaten per shot | Fresh surfers beaten in one hit | Damage in three waves |
 |---|---|---|---|
@@ -40,7 +73,9 @@ In the simulation, on medium with surfers off the roads:
 | Level 1 with both effects | 6.2 → 2.3 | 62 → 35% | 73,000 → 25,000 |
 | Level 5 with both effects | 7.1 → 4.3 | 55 → 41% | 268,000 → 172,000 |
 
-**To compare in the game:** F1, page **Weapon strength,** line **Whale drop.** It switches between the new whale and the one from 23 December right away.
+**To compare in the game:** F1, page **Weapon strength,** line **Whale drop.** It switches between the jump, the smaller whale that falls and takes a bow, and the one from 23 December right away. The line below lets one jump beside the road on the spot. How far she pushes is there too. How early she gets out of the way and how much of her stays when she hides the road are on the page **Driver's view.**
+
+**Her mini evolution still naps,** because surfers and the car bounce off her. She only lies down where the car isn't going, one at a time instead of two, and leaves through a whirlpool. The other whales of that shot jump and are gone. The Tsunami didn't change.
 
 ## The other weapons
 

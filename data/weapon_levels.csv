@@ -124,11 +124,11 @@ BubbleBlower_2,BubbleBlower,2,56,2.2,3,0,16,0,0,0,0,0,0,1.6,0.85,A third bubble
 BubbleBlower_3,BubbleBlower,3,105,2.1,4,0,18,0,0,0,0,0,0,1.8,0.9,Bubbles float higher
 BubbleBlower_4,BubbleBlower,4,110,2,5,0,20,0,0,0,0,0,0,2,0.95,Five bubbles
 BubbleBlower_5,BubbleBlower,5,115,1.9,8,0,23,0,0,0,0,0,0,2.4,1.05,Eight bubbles
-WhaleDrop_1,WhaleDrop,1,28,10,1,5,40,0,0,0,0,0,0,0.6,0.6,A whale every 10 seconds
-WhaleDrop_2,WhaleDrop,2,50,9.5,1,5.5,42,0,0,0,0,0,0,0.6,0.65,A heavier whale
-WhaleDrop_3,WhaleDrop,3,150,9,1,6,46,0,0,0,0,0,0,0.8,0.7,Lands much harder
-WhaleDrop_4,WhaleDrop,4,190,8.5,1,6.8,52,0,0,0,0,0,0,0.8,0.77,A bigger splash
-WhaleDrop_5,WhaleDrop,5,250,8,2,7.5,60,0,0,0,0,0,0,1,0.85,She brings her calf
+WhaleDrop_1,WhaleDrop,1,24,10,1,5,40,0,0,0,0,0,0,0.6,0.54,A whale every 10 seconds
+WhaleDrop_2,WhaleDrop,2,43,9.5,1,5.5,42,0,0,0,0,0,0,0.6,0.58,A heavier whale
+WhaleDrop_3,WhaleDrop,3,125,9,1,6,46,0,0,0,0,0,0,0.8,0.63,Lands much harder
+WhaleDrop_4,WhaleDrop,4,160,8.5,1,6.8,52,0,0,0,0,0,0,0.8,0.69,A bigger splash
+WhaleDrop_5,WhaleDrop,5,210,8,2,7.5,60,0,0,0,0,0,0,1,0.76,She brings her calf
 InflatableFlamingo_1,InflatableFlamingo,1,36,0.6,1,0,7,0,0,0,0,0,0,0,0.45,Pecks one surfer at a time
 InflatableFlamingo_2,InflatableFlamingo,2,70,0.55,1,0,8,0,0,0,0,0,0,0,0.58,Pecks faster
 InflatableFlamingo_3,InflatableFlamingo,3,100,0.55,2,0,9,0,0,0,0,0,0,0,0.72,A second flamingo

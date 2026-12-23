@@ -7,6 +7,7 @@
 /**
  * Bouncy Whale, the mini evolution of the whale drop. All that belly flopping makes tired: one of the whales rolls onto her back, pops on a sleep mask and takes a nap.
  * Until she wakes up she is a bouncy castle. Surfers who walk into her fly off in a big arc, and the car gets a huge jump out of her belly.
+ * She jumps out of a whirlpool like the whale drop and only lies down beside the car's way. When she wakes up, she sinks into a whirlpool under her.
  */
 class FBouncyWhaleAct : public FBellyFlopAct
 {
@@ -14,9 +15,9 @@ class FBouncyWhaleAct : public FBellyFlopAct
 	struct FSleeper
 	{
 		FShot W; FVector To; int32 Target = 0;
-		float T = -0.4f, Yaw = 0, NapFrom = 0, Boing = -100, CarRest = 0;
-		bool bCalf = false, bSeen = true, bNaps = false, bFalling = false, bLanded = false, bRolled = false, bWoke = false, bLeft = false;
-		FPropMemo Memo, Bubble;
+		float T = -0.4f, Yaw = 0, NapFrom = 0, Boing = -100, CarRest = 0, Clear = 1;
+		bool bCalf = false, bSeen = true, bNaps = false, bFalling = false, bLanded = false, bRolled = false, bWoke = false, bLeft = false, bSinks = false;
+		FPropMemo Memo, Bubble, Hole;
 	};
 	/** A surfer on his way through the air. */
 	struct FHop { FShot W; int32 Id = 0; FVector From, To; float T = 0; };
@@ -25,7 +26,7 @@ class FBouncyWhaleAct : public FBellyFlopAct
 	double NextBounce = 0;
 
 	/** From the art, at 30 a second: she rolls over 1.7 s after she starts to fall, and sleeps when Bouncy_Drop is over. After waking up she takes off 1.4 s later. */
-	static constexpr float RollsAt = 1.7f, SleepsAt = 100 / 30.f, WakingUp = 110 / 30.f, LeavesAt = 1.4f, UsualEnd = 5.2f;
+	static constexpr float RollsAt = 1.7f, SleepsAt = 100 / 30.f, WakingUp = 110 / 30.f, LeavesAt = 1.4f, Sinking = 0.9f, UsualEnd = 5.2f;
 	/** Her belly at size 1, in cm: half as wide and half as long as she is, and how high. The flippers and the tail aren't bouncy. */
 	static constexpr float Wide = 450.f, Long = 650.f, Top = 480.f;
 	static constexpr int32 MostSeen = 3, MostHops = 16;
@@ -35,7 +36,7 @@ class FBouncyWhaleAct : public FBellyFlopAct
 public:
 	/** The numbers of the mini evolution. A row in data/weapon_evolution_stats.csv wins, and the F1 page wins over that. */
 	static inline FTrickNumber NapSeconds = FTrickNumber(TEXT("NapSeconds"), 6.f);
-	static inline FTrickNumber NapsAtOnce = FTrickNumber(TEXT("NapsAtOnce"), 2.f); // the others fall and leave as before
+	static inline FTrickNumber NapsAtOnce = FTrickNumber(TEXT("NapsAtOnce"), 1.f); // the others leave right away
 	static inline FTrickNumber BounceDamage = FTrickNumber(TEXT("BounceDamage"), 0.4f); // whoever bounces off her, when he lands, as a share of Damage
 	static inline FTrickNumber BounceMetres = FTrickNumber(TEXT("BounceMetres"), 9.f);
 	static inline FTrickNumber JumpSpeed = FTrickNumber(TEXT("JumpSpeed"), 17.f); // m/s, straight up, for the car
@@ -43,11 +44,25 @@ public:
 	static inline bool bNapNow = false;
 
 	virtual TArray<FName> Pieces() const override { return { "BouncyWhale", "BouncyWhale_Bubble" }; }
-	virtual void Clear() override { Whales.Reset(); Hops.Reset(); NextBounce = 0; bNapNow = false; }
+	virtual void Clear() override { Whales.Reset(); Leaps.Reset(); Hops.Reset(); NextBounce = 0; bNapNow = false; }
 
 	virtual bool Fire(const FShot& W) override
 	{
 		bool bAny = false;
+		if (Jumps())
+		{
+			int32 Naps = 0;
+			for (const FSleeper& B : Whales) Naps += B.bNaps;
+			for (const FLeap& L : Leaps) Naps += L.bStays;
+			for (int32 i = 0; i < W.Count; ++i)
+			{
+				const FShot One = OneOf(W, i);
+				// No room for a nap beside the road? Then she only jumps this time.
+				if ((!i && Naps < FMath::RoundToInt(Tuned(NapsAtOnce)) && Jump(One, false, 0.f, 16, true)) || Jump(One, i > 0, 0.45f * i, i ? 6 : 16)) bAny = true;
+				else if (!i) break;
+			}
+			return bAny;
+		}
 		for (int32 i = 0; i < W.Count; ++i)
 		{
 			const FShot One = OneOf(W, i);
@@ -66,12 +81,14 @@ public:
 			bNapNow = false;
 			if (IsOn() && Car()) Drop(FTricks::Stronger(Shot()), CarAt() + Ahead() * 3500., 0, 0.f, true, true);
 		}
+		MoveLeaps(Dt, IsOn());
 		const float Nap = FMath::Max(Tuned(NapSeconds), 0.5f);
 		const FSleeper* Snores = nullptr; double Closest = MAX_flt;
 		for (int32 k = 0; k < Whales.Num(); ++k)
 		{
 			FSleeper& B = Whales[k];
 			B.T += Dt;
+			if (Car()) FDriversView(*Car()).Soften(B.Clear, B.To + Skyward(Top * 0.5f * BodySize(B.W)), BodyGirth * BodySize(B.W), Dt);
 			// She follows her target until halfway down. After that you can count on the shadow.
 			if (const FSurfer* S = Who(B.Target); S && B.T < 0.45f) B.To = FMath::VInterpTo(B.To, Lead(*S, 1.f - B.T), Dt, 5.f);
 			if (!B.bLanded) B.To.Z = Floor(FVector2f(B.To.X, B.To.Y), B.To.Z);
@@ -95,30 +112,47 @@ public:
 				continue;
 			}
 			if (!B.bWoke) { B.bWoke = true; Say("bouncy_wakes", B.To); }
-			if (B.T >= Wakes + LeavesAt && !B.bLeft) { B.bLeft = true; Say("WhaleExit", B.To); }
+			if (B.T >= Wakes + LeavesAt && !B.bLeft) { B.bLeft = true; if (B.bSinks) Fx().Splash(B.To, 0.8f); else Say("WhaleExit", B.To); }
 		}
 		if (Snores) Hum("bouncy_snore_loop", Snores->To);
-		Whales.RemoveAll([Nap](const FSleeper& B) { return B.T > (B.bNaps ? SleepsAt + Nap + WakingUp : UsualEnd); });
+		Whales.RemoveAll([Nap](const FSleeper& B) { return B.T > (B.bSinks ? SleepsAt + Nap + LeavesAt + Sinking : B.bNaps ? SleepsAt + Nap + WakingUp : UsualEnd); });
 		MoveHops(Dt);
 	}
 
 	virtual void Draw() override
 	{
+		DrawLeaps();
 		const float Wakes = SleepsAt + FMath::Max(Tuned(NapSeconds), 0.5f);
 		for (FSleeper& B : Whales)
 		{
 			if (!B.bSeen) continue;
 			Marks(B.W, B.To, B.Yaw, B.T);
 			if (B.T < 0.f) continue;
-			const FTransform At(FPropArt::Facing(B.Yaw), B.To, FVector(BodySize(B.W)));
+			FTransform At(FPropArt::Facing(B.Yaw), B.To, FVector(BodySize(B.W)));
+			if (const float Down = B.T - Wakes - LeavesAt; B.bSinks && Down > -0.5f)
+			{
+				// The whirlpool opens under her while she rolls over, and down she goes.
+				Pool(B.To, 860.f * BodySize(B.W) * Eased((Down + 0.5f) / 0.4f) * (1.f - Eased((Down - 0.5f) / 0.4f)), &B.Hole);
+				if (Down > 0.f) At.AddToTranslation(Skyward(-900.f * BodySize(B.W) * FMath::Square(FMath::Min(Down / 0.6f, 1.2f))));
+			}
 			if (!B.bNaps) { Put("Whale", At, "Whale_Drop", B.T, &B.Memo); continue; }
 			FName Clip = "Bouncy_Drop"; float Time = B.T;
-			if (B.T >= Wakes) { Clip = "Bouncy_WakeUp"; Time = B.T - Wakes; }
+			if (B.T >= Wakes) { Clip = "Bouncy_WakeUp"; Time = B.bSinks ? FMath::Min(B.T - Wakes, LeavesAt) : B.T - Wakes; }
 			else if (B.T >= SleepsAt && B.Boing > B.NapFrom) { Clip = "Bouncy_Boing"; Time = B.T - B.Boing; }
 			else if (B.T >= SleepsAt) { Clip = "Bouncy_Nap_Loop"; Time = B.T - B.NapFrom; }
-			Put("BouncyWhale", At, Clip, Time, &B.Memo);
-			if (B.T > RollsAt) Put("BouncyWhale_Bubble", At, Clip, Time, &B.Bubble);
+			Put("BouncyWhale", At, Clip, Time, &B.Memo, B.Clear);
+			if (B.T > RollsAt) Put("BouncyWhale_Bubble", At, Clip, Time, &B.Bubble, B.Clear);
 		}
+	}
+
+protected:
+	/** She has just landed on her belly and lies down. The rest is the nap as always. */
+	virtual void Stays(const FLeap& L) override
+	{
+		FSleeper B;
+		B.W = L.W; B.To = L.To; B.T = 1.f; B.Yaw = YawAlong(L.To - L.From); B.Clear = L.Seen;
+		B.bNaps = B.bSinks = B.bFalling = B.bLanded = true;
+		Whales.Add(MoveTemp(B));
 	}
 
 private:

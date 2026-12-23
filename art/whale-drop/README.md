@@ -11,6 +11,7 @@
 | `squashed-surfer_LOD1.glb` | The light version, mesh and bones only, plays the same clips | 420 | 11 |
 | `marks.blend` / `.glb` | Warning ring, whale shadow, whale-shaped puddle | 816 each | none |
 | `splash.blend` / `.glb` | The splash | 12,728 | 28 |
+| `whale-pool.blend` / `.glb` | The whirlpool she jumps out of and dives into, 1 m in radius | 2,046 | 1 |
 | `whale-signal.blend` / `.glb` | The searchlight on the buggy, and its beam | 3,458 + 224 | 4 |
 | `decals/` | The three ground marks as 1024 px PNGs, in case decals suit the game better | | |
 | `icons/whale-drop.png` | Icon, 512 px, transparent | | |
@@ -19,6 +20,8 @@
 Metres, Z up, facing −Y, 30 fps. Origins are on the ground, under the belly. GLB files are not in Git. The scripts below write them again.
 
 ## Timing
+
+**In the game she jumps now,** from one whirlpool to the other, and only uses `Whale_Fall_Loop`: see [weapon-strength.md](../../docs/weapon-strength.md). `Whale_Drop` is still there on the F1 page Weapon strength.
 
 **She lands exactly 1.0 s into `Whale_Drop`.** Deal the damage and swap the surfers there.
 
@@ -44,12 +47,13 @@ Metres, Z up, facing −Y, 30 fps. Origins are on the ground, under the belly. G
 | `Squashed_Walk` | 20 | Loop | Wobbles off, on the spot. Move it about 1.8 m/s |
 | `Squashed_Flutter` | 36 | Loop | Drifts like a sheet of paper |
 | `Splash_Burst` | 36 | Once | Starts at the landing |
+| `Pool_Spin_Loop` | 60 | Loop | The whirlpool turns once. Scale it with the radius it needs |
 | `Signal_Call` | 30 | Once | The lamp snaps up, wobbles, flashes, folds down |
 | `Signal_Rest` | 1 | Hold | Lamp down, beam hidden. Always play this when idle |
 
 ## For the game code
 
-- **Size.** At scale 1 the ring's outer edge is the 8 m hit radius, and her flippers span 16.1 m, so she fills it. Ring and splash scale by `radius / 8`. She, her shadow and her puddle scale by that times `Size` in `weapon_levels.csv`, so she's 6 m wide at level 1 and 12.8 m at level 5. [Why she's smaller than planned](../../docs/weapon-strength.md). Leave the squashed surfers at 1.
+- **Size.** At scale 1 the ring's outer edge is the 8 m hit radius, and her flippers span 16.1 m, so she fills it. Ring and splash scale by `radius / 8`. She, her shadow and her puddle scale by that times `Size` in `weapon_levels.csv`, so she's 5.4 m wide at level 1 and 11.5 m at level 5. [Why she's smaller than planned](../../docs/weapon-strength.md). Leave the squashed surfers at 1.
 - **Ring.** Turn it slowly. Its words and arrows repeat four times, so one always reads the right way up.
 - **Shadow.** Scale it from 0.2 to 1 during the fall. Its nose points to −Y, like hers.
 - **Hills.** Ring, shadow and puddle are even round grids. Drop each vertex onto the ground plus about 6 cm, or use the PNGs as decals (17.28 m across at scale 1).
@@ -94,6 +98,7 @@ From this folder. `run.sh` runs one script in Blender in the background. Run the
 ./source/run.sh squashed.py
 ./source/run.sh outline.py && python source/marks.py
 ./source/run.sh effects.py              # marks and splash
+./source/run.sh pool.py                 # the whirlpool
 ./source/run.sh signal_lamp.py && ./source/run.sh fit.py
 ./source/run.sh icon.py 21 && python source/finish_icon.py work/icon_021.png
 ./source/run.sh clean.py                # takes local folder names out of the .blend files
