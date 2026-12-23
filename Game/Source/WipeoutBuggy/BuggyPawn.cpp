@@ -281,6 +281,22 @@ FVector ABuggyPawn::CameraSpot() const { return Camera->GetComponentLocation(); 
 FTransform ABuggyPawn::CameraPlace() const { return FTransform(Camera->GetComponentQuat(), Camera->GetComponentLocation()); }
 float ABuggyPawn::CameraFov() const { return Camera->FieldOfView; }
 
+void ABuggyPawn::SetAir(float Gravity, bool bFly)
+{
+	float Floor = 0.f;
+	if (bFly)
+	{
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyFly), true, this);
+		const FVector At = GetActorLocation(), Ahead = At + GetVelocity().GetSafeNormal2D() * 900.;
+		for (const FVector& P : { At, Ahead }) if (GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0, 0, 200), P - FVector(0, 0, 8000), ECC_Vehicle, Q)) Floor = FMath::Max(Floor, (float)Hit.ImpactPoint.Z);
+	}
+	FScopeLock Lock(&Guard);
+	Sim.AirGravity = Gravity;
+	Sim.bFly = bFly;
+	Sim.FlyZ = Floor + 780.f;
+}
+
 void ABuggyPawn::Wear(const TCHAR* Mesh, const FVector& At)
 {
 	UStaticMesh* M = Load<UStaticMesh>(Mesh);
@@ -295,14 +311,10 @@ void ABuggyPawn::Wear(const TCHAR* Mesh, const FVector& At)
 
 const UBuggyTuning& ABuggyPawn::Tuning() const { return Own ? *Own : UBuggyTuning::Get(); }
 
-void ABuggyPawn::SetUpgrades(const TMap<FName, float>& Numbers)
+void ABuggyPawn::SetTuning(TFunctionRef<void(UBuggyTuning&)> Change)
 {
-	UBuggyTuning* T = Numbers.IsEmpty() ? nullptr : DuplicateObject(&UBuggyTuning::Get(), this);
-	for (const TPair<FName, float>& N : Numbers)
-	{
-		if (const FFloatProperty* P = CastField<FFloatProperty>(T->GetClass()->FindPropertyByName(N.Key))) P->SetPropertyValue_InContainer(T, N.Value);
-		else UE_LOG(LogTemp, Warning, TEXT("No driving number is called %s"), *N.Key.ToString());
-	}
+	UBuggyTuning* T = DuplicateObject(&UBuggyTuning::Get(), this);
+	Change(*T);
 	FScopeLock Lock(&Guard);
 	Own = T;
 }
@@ -716,7 +728,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const FVector Look = Aim + CamDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
 	Camera->SetWorldLocationAndRotation(Eye, (Look - Eye).Rotation());
 
-	const float Fov = State.bBoosting ? T.CamFovBoost : FMath::Lerp(T.CamFov, T.CamFovFast, FMath::Pow(FMath::Clamp(Speed / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
+	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(Speed / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
 	Camera->SetFieldOfView(bCutCamera ? Fov : FMath::FInterpTo(Camera->FieldOfView, Fov, Dt, State.bBoosting ? 5.f : 2.6f));
 	bCutCamera = false;
 }

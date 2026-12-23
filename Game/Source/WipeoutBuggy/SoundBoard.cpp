@@ -1,0 +1,205 @@
+#include "SoundBoard.h"
+#include "BuggyPawn.h"
+#include "Components/AudioComponent.h"
+#include "Crowd.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
+#include "Misc/Paths.h"
+#include "RoundGame.h"
+#include "Serialization/Csv/CsvParser.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundWave.h"
+#include "TankActor.h"
+
+namespace
+{
+	/** One thing that happens in the game can be several sounds, and some only now and then. */
+	struct FCue { const TCHAR* Sound; float Chance = 1.f, Pitch = 1.f, Delay = 0.f, Volume = 1.f; };
+	const TMap<FName, TArray<FCue>>& Cues()
+	{
+		static const TMap<FName, TArray<FCue>> Map = {
+			{ "PersonalWave", { { TEXT("personal_wave") } } }, { "PersonalWaveBig", { { TEXT("personal_wave_big") } } },
+			{ "CarHit", { { TEXT("car_hit") } } }, { "CarWrecked", { { TEXT("car_wrecked") } } }, { "Ram", { { TEXT("surfer_bonk") } } },
+			{ "RepairStart", { { TEXT("car_repair") } } }, { "RepairDone", { { TEXT("car_repair_done") } } },
+			{ "WaterHit", { { TEXT("surfer_bonk") }, { TEXT("surfer_voice_hurt"), .17f } } }, { "Slide", { { TEXT("surfer_slide") } } },
+			{ "Wipeout", { { TEXT("surfer_wipeout") }, { TEXT("surfer_voice_wipeout"), .25f } } }, { "Arrive", { { TEXT("surfer_voice_cheer"), .3f } } },
+			{ "CannonShot", { { TEXT("cannon_shot") } } }, { "CannonSplash", { { TEXT("cannon_splash") } } }, { "CannonWave", { { TEXT("cannon_wave") } } }, { "CannonJet", { { TEXT("cannon_jet") } } }, { "CannonFlood", { { TEXT("cannon_flood") } } },
+			{ "FreezerShot", { { TEXT("freezer_breath") } } }, { "FreezeHit", { { TEXT("freezer_freeze") }, { TEXT("surfer_voice_cold"), .2f } } }, { "IceBurst", { { TEXT("freezer_shatter") } } },
+			{ "Snowmen", { { TEXT("freezer_snowball_throw") } } }, { "SnowballHit", { { TEXT("freezer_snowball_hit") } } }, { "IceAge", { { TEXT("freezer_ice_age") } } },
+			{ "FanGust", { { TEXT("fan_gust") } } }, { "FanLift", { { TEXT("fan_lift"), .4f } } }, { "FanTornado", { { TEXT("fan_tornado_start") } } }, { "FanCategory6", { { TEXT("fan_category6") } } }, { "FanBoost", { { TEXT("fan_boost") } } }, { "FanLaunch", { { TEXT("fan_launch") } } }, { "FanCircus", { { TEXT("fan_circus_start") } } },
+			{ "Lightning", { { TEXT("bolt_zap") } } }, { "LightningBig", { { TEXT("bolt_big") } } }, { "LightningCloud", { { TEXT("bolt_cloud") } } }, { "BigBang", { { TEXT("bolt_big_bang") } } }, { "Battery", { { TEXT("bolt_battery_fire") } } }, { "BoltCharge", { { TEXT("bolt_charge_car") } } },
+			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
+			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
+			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
+			{ "WaveStart", { { TEXT("wave_start") } } }, { "LastRush", { { TEXT("wave_last_rush") } } }, { "RoadOpen", { { TEXT("road_open") } } }, { "WaveClear", { { TEXT("wave_clear") } } },
+			{ "DuckHop", { { TEXT("ui_hop") } } }, { "Click", { { TEXT("ui_click") } } }, { "BuildOpen", { { TEXT("ui_pause") } } }, { "BuildClose", { { TEXT("ui_resume") } } },
+			{ "TowerRepair", { { TEXT("tower_repair_done") } } }, { "TowerRepairPaid", { { TEXT("tower_repair_paid") } } }, { "TowerPark", { { TEXT("tower_repair_park") } } }, { "Denied", { { TEXT("ui_denied") } } }, { "TowerFree", { { TEXT("xp_large"), 1.f, 1.12f } } }, { "TowerOut", { { TEXT("tower_knocked") } } }, { "Trick", { { TEXT("xp_large") } } },
+			{ "Win", { { TEXT("music_win") } } }, { "Lose", { { TEXT("music_lose"), 1.f, 1.f, 1.8f } } },
+		};
+		return Map;
+	}
+	const TCHAR* Layers[4] = { TEXT("music_battle_1_groove"), TEXT("music_battle_2_drive"), TEXT("music_battle_3_tune"), TEXT("music_battle_4_wild") };
+	constexpr int32 MostVoices = 24;
+}
+
+void USoundBoard::Setup(ARoundGame* InRound)
+{
+	Round = InRound;
+	Far = NewObject<USoundAttenuation>(this);
+	Far->Attenuation.AttenuationShapeExtents = FVector(1500.f);
+	Far->Attenuation.FalloffDistance = 10500.f;
+	Far->Attenuation.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound;
+	Far->Attenuation.bAttenuateWithLPF = true;
+	Far->Attenuation.LPFRadiusMin = 3000.f; Far->Attenuation.LPFRadiusMax = 12000.f;
+	Far->Attenuation.LPFFrequencyAtMax = 3500.f;
+
+	FString Text;
+	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/sounds.csv")))) return;
+	const FCsvParser Csv(MoveTemp(Text));
+	const FCsvParser::FRows& Rows = Csv.GetRows();
+	if (Rows.Num() < 2) return;
+	const auto Column = [&](const TCHAR* Name) { return Rows[0].IndexOfByPredicate([Name](const TCHAR* C) { return FCString::Stricmp(C, Name) == 0; }); };
+	const int32 CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority"));
+	if (CName < 0 || CVersions < 0) return;
+	for (int32 i = 1; i < Rows.Num(); ++i)
+	{
+		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
+		const FString Name = Cell(CName);
+		if (Name.IsEmpty() || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_"))) continue;
+		FSound S;
+		const int32 N = FCString::Atoi(*Cell(CVersions));
+		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
+		{
+			const FString File = N > 1 ? FString::Printf(TEXT("%s_%02d"), *Name, v) : Name;
+			if (!FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) continue; // the table lists far more than a round needs
+			if (USoundWave* W = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File)).TryLoad())) { S.Files.Add(W); Keep.Add(W); }
+		}
+		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool();
+		S.Most = FMath::Max(FCString::Atoi(*Cell(CMost)), 1);
+		S.Gap = FCString::Atof(*Cell(CGap)) / 1000.f; S.Pitch = FCString::Atof(*Cell(CPitch)) / 100.f;
+		if (S.Files.Num()) All.Add(FName(*Name), MoveTemp(S));
+	}
+}
+
+USoundBoard::FSound* USoundBoard::Find(FName Name) { return All.Find(Name); }
+
+void USoundBoard::Play(FName Event, const FVector* At, float Volume)
+{
+	if (const TArray<FCue>* List = Cues().Find(Event))
+		for (const FCue& C : *List) if (C.Chance >= 1.f || FMath::FRand() < C.Chance) Start(C.Sound, At, Volume * C.Volume, C.Pitch, C.Delay);
+	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
+}
+
+void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch, float Delay)
+{
+	FSound* S = Find(Name);
+	if (!S || !Round || !GEngine || !GEngine->UseSound()) return;
+	const double Now = FPlatformTime::Seconds();
+	if (Now - S->Started < S->Gap) return;
+	// In the building view the world is quiet.
+	if (At && Round->IsBuilding()) return;
+	FVector Ear = FVector::ZeroVector;
+	if (const APlayerController* PC = Round->GetWorld()->GetFirstPlayerController()) if (PC->PlayerCameraManager) Ear = PC->PlayerCameraManager->GetCameraLocation();
+	const double Away = At ? FVector::Dist(*At, Ear) : 0.0;
+	if (Away > 12000.0) return;
+
+	S->Now.RemoveAll([](const TWeakObjectPtr<UAudioComponent>& C) { return !C.IsValid() || !C->IsPlaying(); });
+	if (S->Now.Num() >= S->Most)
+	{
+		// Full: only a closer or more important one may take the place of the farthest.
+		UAudioComponent* Out = nullptr; double Worst = S->bAlways ? -1.0 : Away + 800.0;
+		for (const auto& C : S->Now) if (const double D = C->bAllowSpatialization ? FVector::Dist(C->GetComponentLocation(), Ear) : 0.0; D > Worst) { Worst = D; Out = C.Get(); }
+		if (!Out) return;
+		Out->FadeOut(0.03f, 0.f);
+	}
+	int32 Voices = 0; for (const auto& O : All) Voices += O.Value.Now.Num();
+	if (Voices >= MostVoices && !S->bAlways && Away > 2500.0) return;
+
+	int32 Pick = FMath::RandHelper(S->Files.Num());
+	if (Name == "xp_small")
+	{
+		// A row of pickups climbs a little scale.
+		XpStep = Now - XpAt < 0.6 ? FMath::Min(XpStep + 1, S->Files.Num() - 1) : 0;
+		XpAt = Now; Pick = XpStep;
+	}
+	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
+	S->Last = Pick; S->Started = Now;
+	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
+	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Round, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume, Tone, 0.f, Far)
+		: UGameplayStatics::SpawnSound2D(Round, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume : EffectVolume), Tone, 0.f, nullptr, false, true);
+	if (!C) return;
+	C->bIsUISound = !At; // these keep playing while the game is paused for building
+	if (Delay > 0.f) { C->Stop(); C->bAutoDestroy = true; FTimerHandle T; TWeakObjectPtr<UAudioComponent> W = C; Round->GetWorld()->GetTimerManager().SetTimer(T, [W] { if (W.IsValid()) W->Play(); }, Delay, false); }
+	S->Now.Add(C);
+}
+
+void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
+{
+	FSound* S = Find(Name);
+	if (!S) return;
+	float& Level = LoopLevel.FindOrAdd(Name);
+	Level = FMath::FInterpConstantTo(Level, Want, Dt, Rate);
+	TObjectPtr<UAudioComponent>& C = Loops.FindOrAdd(Name);
+	if (!C)
+	{
+		if (Level <= 0.f) return;
+		S->Files[0]->bLooping = true;
+		C = UGameplayStatics::SpawnSound2D(Round, S->Files[0], FMath::Max(Level, 0.001f), 1.f, 0.f, nullptr, false, false);
+		if (!C) return;
+		C->bIsUISound = true;
+	}
+	if (Level > 0.f && !C->IsPlaying()) C->Play();
+	if (Level <= 0.f) { if (C->IsPlaying()) C->Stop(); }
+	else C->SetVolumeMultiplier(FMath::Max(Level * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume : EffectVolume), 0.0001f));
+}
+
+void USoundBoard::Follow(float Dt)
+{
+	if (!Round || !Round->Crowd() || All.IsEmpty()) return;
+	const bool bBuild = Round->IsBuilding();
+	int32 Near = 0;
+	if (Round->Car())
+	{
+		const FVector C = Round->Car()->GetActorLocation();
+		for (const FSurfer& S : Round->Crowd()->Surfers) Near += !S.bDead && FVector::DistSquared2D(S.Pos, C) < FMath::Square(6000.0);
+	}
+	const bool bLive = !Round->IsOver() && !bBuild;
+	Loop("crowd_far", bLive ? FMath::Clamp((Near - 5) / 35.f, 0.f, 1.f) : 0.f, Dt, 1.f);
+	Loop("crowd_big", bLive ? FMath::Clamp((Near - 40) / 110.f, 0.f, 1.f) : 0.f, Dt, 1.f);
+	Loop("beach_loop", 1.f, Dt, 1.f);
+	const bool bLow = bLive && Round->CarHealth() <= Round->CarMax() * .3f;
+	if (bLow && !bCrit) Start("car_critical", nullptr, 1.f);
+	bCrit = bLow;
+	Loop("car_critical_loop", bLow ? 1.f : 0.f, Dt);
+	Loop("tank_alarm_loop", bLive && Round->GetPhase() == ERoundPhase::Fighting && Round->TankLook() == 2 ? .7f : 0.f, Dt);
+	Music(Dt);
+}
+
+void USoundBoard::Music(float Dt)
+{
+	DuckTime = FMath::Max(DuckTime - Dt, 0.f);
+	const float Duck = DuckTime > 0.f ? .55f : 1.f;
+	const bool bFight = Round->GetPhase() == ERoundPhase::Fighting;
+	const double Now = Round->Crowd()->Clock(), Since = Now - Round->News.WaveStarted;
+	float Wild = Now - Round->News.TankHit < 5.0 ? .3f : 0.f;
+	if (Round->Car())
+	{
+		const FVector C = Round->Car()->GetActorLocation(); const FVector2f T = Round->Map().Tank; int32 N = 0;
+		for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && (FVector::DistSquared2D(S.Pos, C) < FMath::Square(4500.0) || FVector2f::DistSquared(FVector2f(S.Pos.X, S.Pos.Y), T) < FMath::Square(4500.f));
+		Wild += N / 100.f;
+	}
+	const float From[4] = { 0.f, .15f, .4f, .75f };
+	const bool bRush = Round->Wave() == Round->WaveCount() && Round->WaveInfo() && Round->WaveInfo()->Groups.Num() > 1 && Since > Round->WaveInfo()->Groups.Last().StartSecond;
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const bool bOpen = bFight && Since > 2.05 && (i == 0 || bRush || Wild >= From[i]);
+		if (bOpen) LayerOpened[i] = Now;
+		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
+		const float Level = Round->IsOver() ? 0.f : Round->IsBuilding() ? 0.001f : bHeld ? 1.f : 0.001f;
+		Loop(Layers[i], Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
+	}
+	// The calm tune plays while building and between waves, once the all clear has rung out.
+	const bool bCalm = Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0);
+	Loop("music_build", bCalm ? Duck : 0.f, Dt, 1.7f);
+}

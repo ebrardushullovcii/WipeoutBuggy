@@ -1,0 +1,332 @@
+#include "SignKit.h"
+#include "Brushes/SlateImageBrush.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Engine/Texture2D.h"
+#include "Fonts/CompositeFont.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Misc/Paths.h"
+
+namespace Sign
+{
+	FLinearColor Hex(uint32 Rgb, float Alpha)
+	{
+		FLinearColor C = FLinearColor::FromSRGBColor(FColor((Rgb >> 16) & 255, (Rgb >> 8) & 255, Rgb & 255));
+		C.A = Alpha;
+		return C;
+	}
+
+	FSlateFontInfo Font(EFont Face, float Px, float OutlinePx)
+	{
+		static TSharedPtr<const FCompositeFont> Fonts[4];
+		TSharedPtr<const FCompositeFont>& F = Fonts[(int32)Face];
+		if (!F)
+		{
+			static const TCHAR* Files[] = { TEXT("BowlbyOne-Regular"), TEXT("BarlowSemiCondensed-Bold"), TEXT("BarlowSemiCondensed-ExtraBold"), TEXT("BarlowSemiCondensed-Black") };
+			const FString Path = FPaths::ProjectContentDir() / TEXT("UI/Fonts") / Files[(int32)Face] + TEXT(".ttf");
+			if (FPaths::FileExists(Path)) F = MakeShared<FStandaloneCompositeFont>(NAME_None, Path, EFontHinting::None, EFontLoadingPolicy::LazyLoad);
+		}
+		FSlateFontInfo Info = F ? FSlateFontInfo(F, FMath::Max(Px * 0.75f, 1.f)) : FCoreStyle::GetDefaultFontStyle(Face == EFont::Bold ? "Bold" : "Black", FMath::Max(Px * 0.72f, 1.f));
+		if (OutlinePx > 0.f)
+		{
+			Info.OutlineSettings = FFontOutlineSettings(FMath::Max(FMath::RoundToInt(OutlinePx), 1), Ink);
+			Info.OutlineSettings.bMiteredCorners = false;
+		}
+		if (Face == EFont::Sign && OutlinePx > 9.f) Info.LetterSpacing = 35;
+		return Info;
+	}
+
+	struct FLoaded { TStrongObjectPtr<UTexture2D> Texture; TSharedPtr<FSlateBrush> Brush; FVector2f Size = FVector2f(64, 64); };
+	static FLoaded& Find(const FString& Name)
+	{
+		static TMap<FString, FLoaded> All;
+		if (FLoaded* L = All.Find(Name)) return *L;
+		FLoaded& L = All.Add(Name);
+		if (UTexture2D* T = Cast<UTexture2D>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Screens/%s.%s"), *Name, *Name)).TryLoad()))
+		{
+			L.Texture.Reset(T);
+			// The size of the file. The texture itself may still be getting ready and say something else.
+			const FIntPoint Real = T->GetImportedSize();
+			L.Size = Real.X > 0 ? FVector2f(Real.X, Real.Y) : FVector2f(T->GetSizeX(), T->GetSizeY());
+			L.Brush = MakeShared<FSlateImageBrush>(T, FVector2f(L.Size));
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Screens: no picture %s"), *Name);
+			L.Brush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(1, 0, 1, .25f), 6.f);
+		}
+		return L;
+	}
+	const FSlateBrush* Picture(const FString& Name) { return Find(Name).Brush.Get(); }
+	FVector2f PictureSize(const FString& Name) { return Find(Name).Size; }
+
+	FVector2f Measure(const FString& Text, const FSlateFontInfo& F) { return FVector2f(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, F)); }
+
+	FString Number(int32 N)
+	{
+		FString S = FString::FromInt(FMath::Abs(N));
+		for (int32 i = S.Len() - 3; i > 0; i -= 3) S.InsertAt(i, ',');
+		return N < 0 ? TEXT("-") + S : S;
+	}
+
+	float EaseOut(float T) { T = FMath::Clamp(T, 0.f, 1.f); return 1.f - FMath::Pow(1.f - T, 3.f); }
+	float Pop(float T) { T = FMath::Clamp(T, 0.f, 1.f); const float C = 1.9f, U = T - 1.f; return 1.f + (C + 1.f) * U * U * U + C * U * U; }
+
+	void Drop(float T, float& Y, float& Angle)
+	{
+		T = FMath::Clamp(T, 0.f, 1.f);
+		if (T < .6f) { const float A = T / .6f; Y = FMath::Lerp(-560.f, 18.f, A * A * (2.f - A)); Angle = FMath::Lerp(-2.f, 1.4f, A); }
+		else if (T < .8f) { const float A = (T - .6f) / .2f; Y = FMath::Lerp(18.f, -7.f, A); Angle = FMath::Lerp(1.4f, -.8f, A); }
+		else { const float A = (T - .8f) / .2f; Y = FMath::Lerp(-7.f, 0.f, A); Angle = FMath::Lerp(-.8f, 0.f, A); }
+	}
+
+	float Slam(float T, float& Angle)
+	{
+		T = FMath::Clamp(T, 0.f, 1.f);
+		if (T < .55f) { const float A = T / .55f; Angle = FMath::Lerp(-9.f, 1.f, A); return FMath::Lerp(2.6f, .94f, EaseOut(A)); }
+		Angle = FMath::Lerp(1.f, 0.f, (T - .55f) / .45f);
+		return T < .75f ? FMath::Lerp(.94f, 1.04f, (T - .55f) / .2f) : FMath::Lerp(1.04f, 1.f, (T - .75f) / .25f);
+	}
+
+	// ---------------------------------------------------------------- painting
+
+	FPainter FPainter::Group(FVector2f At, FVector2f Size, float Scale, float Degrees, FVector2f Pivot) const
+	{
+		FPainter P = *this;
+		P.Geo = Geo.MakeChild(Size, FSlateLayoutTransform(At), FSlateRenderTransform(Concatenate(FScale2f(Scale), FQuat2f(FMath::DegreesToRadians(Degrees)))), Pivot);
+		return P;
+	}
+
+	static const FSlateBrush* Rounded(float Round, float Line, const FLinearColor& LineColor)
+	{
+		static TMap<uint64, TSharedPtr<FSlateRoundedBoxBrush>> All;
+		const uint64 Id = uint64(FMath::RoundToInt(Round * 2)) | uint64(FMath::RoundToInt(Line * 4)) << 16 | uint64(LineColor.ToFColorSRGB().ToPackedARGB()) << 32;
+		TSharedPtr<FSlateRoundedBoxBrush>& B = All.FindOrAdd(Id);
+		if (!B) B = Line > 0.f ? MakeShared<FSlateRoundedBoxBrush>(FLinearColor::White, Round, LineColor, Line) : MakeShared<FSlateRoundedBoxBrush>(FLinearColor::White, Round);
+		return B.Get();
+	}
+
+	void FPainter::Fill(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round) const
+	{
+		if (Size.X <= 0.f || Size.Y <= 0.f) return;
+		FLinearColor C = Color; C.A *= Fade;
+		FSlateDrawElement::MakeBox(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Rounded(FMath::Min(Round, FMath::Min(Size.X, Size.Y) * .5f), 0.f, Ink), ESlateDrawEffect::None, C);
+	}
+
+	void FPainter::Outlined(FVector2f At, FVector2f Size, const FLinearColor& Color, float Round, float L, const FLinearColor& LineColor) const
+	{
+		Fill(At - FVector2f(L, L), Size + FVector2f(L, L) * 2.f, LineColor, Round + L);
+		Fill(At, Size, Color, Round);
+	}
+
+	void FPainter::Plate(EPlate Kind, FVector2f At, FVector2f Size) const
+	{
+		static const TCHAR* Names[] = { TEXT("plate-navy"), TEXT("plate-navy-rivets"), TEXT("plate-red"), TEXT("plate-teal"), TEXT("plate-mustard"), TEXT("plate-cream"), TEXT("plate-off"), TEXT("plate-focus") };
+		// The picture is cut into nine parts, so the corners never stretch: 26% on every side, drawn at half size like the design.
+		// (Unreal's own Box brush sizes corners by what it thinks the texture measures, and gets that wrong for these.)
+		// A strip much thinner than its piece of the picture would blur, so it takes only a sliver from the middle.
+		static TSharedPtr<FSlateBrush> Parts[8][4][9];
+		const bool bLow = Size.Y < 130.f, bSlim = Size.X < 130.f;
+		TSharedPtr<FSlateBrush>* P = Parts[(int32)Kind][(bLow ? 1 : 0) + (bSlim ? 2 : 0)];
+		constexpr float Cut = 0.26f;
+		if (!P[0])
+		{
+			const float U[4] = { 0.f, Cut, 1.f - Cut, 1.f };
+			for (int32 i = 0; i < 9; ++i)
+			{
+				P[i] = MakeShared<FSlateBrush>(*Picture(Names[(int32)Kind]));
+				P[i]->DrawAs = ESlateBrushDrawType::Image;
+				FVector2f A(U[i % 3], U[i / 3]), B(U[i % 3 + 1], U[i / 3 + 1]);
+				if (bSlim && i % 3 == 1) { A.X = 0.495f; B.X = 0.505f; }
+				if (bLow && i / 3 == 1) { A.Y = 0.495f; B.Y = 0.505f; }
+				P[i]->SetUVRegion(FBox2f(A, B));
+			}
+		}
+		const FVector2f Whole = PictureSize(Names[(int32)Kind]) * 0.5f, Corner = Whole * Cut;
+		const FVector2f From = At - FVector2f(26, 26), Full = Size + FVector2f(52, 53);
+		const float X[4] = { 0.f, Corner.X, Full.X - Corner.X, Full.X }, Y[4] = { 0.f, Corner.Y, Full.Y - Corner.Y, Full.Y };
+		++Layer;
+		for (int32 i = 0; i < 9; ++i)
+		{
+			const FVector2f A(X[i % 3], Y[i / 3]), B(X[i % 3 + 1], Y[i / 3 + 1]);
+			if (B.X - A.X > 0.f && B.Y - A.Y > 0.f) FSlateDrawElement::MakeBox(Out, Layer, Geo.ToPaintGeometry(B - A, FSlateLayoutTransform(From + A)), P[i].Get(), ESlateDrawEffect::None, FLinearColor(1, 1, 1, Fade));
+		}
+	}
+
+	void FPainter::FocusRing(FVector2f At, FVector2f Size, float Round, const FLinearColor& Color) const
+	{
+		for (const auto& [W, C] : { TPair<float, FLinearColor>(16.f, Ink), TPair<float, FLinearColor>(12.f, Color), TPair<float, FLinearColor>(4.f, Ink) })
+			Fill(At - FVector2f(W, W), Size + FVector2f(W, W) * 2.f, C, Round + W);
+	}
+
+	void FPainter::Image(const FString& Name, FVector2f At, FVector2f Size, const FLinearColor& Tint, float Degrees) const
+	{
+		FLinearColor C = Tint; C.A *= Fade;
+		if (Degrees == 0.f) { FSlateDrawElement::MakeBox(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Picture(Name), ESlateDrawEffect::None, C); return; }
+		const FGeometry G = Geo.MakeChild(Size, FSlateLayoutTransform(At), FSlateRenderTransform(FQuat2f(FMath::DegreesToRadians(Degrees))), FVector2f(.5f, .5f));
+		FSlateDrawElement::MakeBox(Out, ++Layer, G.ToPaintGeometry(), Picture(Name), ESlateDrawEffect::None, C);
+	}
+
+	void FPainter::Piece(const FString& Name, FVector2f At, FVector2f Size, const FLinearColor& Tint, float Degrees) const
+	{
+		const FVector2f Whole = PictureSize(Name), Inside = Whole - FVector2f(104, 104);
+		if (Inside.X <= 4.f || Inside.Y <= 4.f) { Image(Name, At, Size, Tint, Degrees); return; }
+		const FVector2f K = Size / Inside;
+		Image(Name, At - K * 52.f, Whole * K, Tint, Degrees);
+	}
+
+	void FPainter::Standing(const FString& Name, FVector2f At, FVector2f Box, const FLinearColor& Tint) const
+	{
+		const FVector2f S = PictureSize(Name);
+		const float K = FMath::Min(Box.X / S.X, Box.Y / S.Y);
+		Image(Name, FVector2f(At.X + (Box.X - S.X * K) * .5f, At.Y + Box.Y - S.Y * K), S * K, Tint);
+	}
+
+	float FPainter::Text(const FString& S, FVector2f At, EFont Face, float Px, const FLinearColor& Color, EAlign Align, float Outline, float ShadowDown) const
+	{
+		if (S.IsEmpty() || Px < 1.f) return 0.f;
+		FSlateFontInfo F = Font(Face, Px, Outline);
+		const FVector2f Size = Measure(S, F);
+		if (Align == EAlign::Center) At.X -= Size.X * .5f; else if (Align == EAlign::Right) At.X -= Size.X;
+		FLinearColor C = Color; C.A *= Fade;
+		F.OutlineSettings.OutlineColor.A = C.A;
+		if (ShadowDown > 0.f)
+		{
+			FLinearColor Dark = Ink; Dark.A = C.A;
+			FSlateDrawElement::MakeText(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At + FVector2f(0, ShadowDown))), S, F, ESlateDrawEffect::None, Dark);
+		}
+		FSlateDrawElement::MakeText(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), S, F, ESlateDrawEffect::None, C);
+		return Size.X;
+	}
+
+	float FPainter::Wrapped(const FString& S, FVector2f At, float Width, EFont Face, float Px, const FLinearColor& Color, float LineHeight, EAlign Align) const
+	{
+		TArray<FString> Words;
+		S.ParseIntoArray(Words, TEXT(" "));
+		const FSlateFontInfo F = Font(Face, Px);
+		FString Row;
+		float Y = 0.f;
+		const auto Put = [&] { Text(Row, FVector2f(At.X + (Align == EAlign::Center ? Width * .5f : 0.f), At.Y + Y), Face, Px, Color, Align); Y += Px * LineHeight; };
+		for (const FString& W : Words)
+		{
+			const FString Try = Row.IsEmpty() ? W : Row + TEXT(" ") + W;
+			if (!Row.IsEmpty() && Measure(Try, F).X > Width) { Put(); Row = W; } else Row = Try;
+		}
+		if (!Row.IsEmpty()) Put();
+		return Y;
+	}
+
+	float FPainter::KeyWidth(FKeyName K, bool bPad, float Scale)
+	{
+		const FString S = bPad ? K.Pad : K.Key;
+		return FMath::Max(Measure(S, Font(EFont::ExtraBold, 26.f)).X + (S.Len() > 1 ? 22.f : 0.f), 42.f) * Scale;
+	}
+
+	float FPainter::Key(FKeyName K, FVector2f At, float Scale) const
+	{
+		const FString S = bPad ? K.Pad : K.Key;
+		const float W = KeyWidth(K, bPad, Scale), H = 42.f * Scale;
+		if (bPad)
+		{
+			const FLinearColor C = S == TEXT("A") ? Hex(0x7ED957) : S == TEXT("B") ? Hex(0xFF6A55) : S == TEXT("X") ? Hex(0x58B8FF) : S == TEXT("Y") ? Hex(0xFFD23F) : FLinearColor::White;
+			Fill(At - FVector2f(3, 3), FVector2f(W + 6, H + 6), Ink, H);
+			Fill(At, FVector2f(W, H), C, H);
+			Fill(At + FVector2f(4, 4), FVector2f(W - 8, H - 8), Ink, H);
+			Text(S, At + FVector2f(W * .5f, H * .5f - 16.f * Scale), EFont::ExtraBold, 26.f * Scale, C, EAlign::Center);
+		}
+		else
+		{
+			Fill(At + FVector2f(-3, 2), FVector2f(W + 6, H + 6), Ink, 12.f);
+			Fill(At - FVector2f(3, 3), FVector2f(W + 6, H + 6), Ink, 12.f);
+			Fill(At, FVector2f(W, H), Cream, 9.f);
+			Text(S, At + FVector2f(W * .5f, H * .5f - 16.f * Scale), EFont::ExtraBold, 26.f * Scale, Ink, EAlign::Center);
+		}
+		return W;
+	}
+
+	void FPainter::Bar(FVector2f At, FVector2f Size, float Share, const FLinearColor& Color, float Round, bool bShine) const
+	{
+		Fill(At, Size, Ink, Round);
+		const float W = Size.X * FMath::Clamp(Share, 0.f, 1.f);
+		if (W < 2.f) return;
+		Fill(At, FVector2f(W, Size.Y), Color, Round);
+		if (bShine) Fill(At + FVector2f(3, 2), FVector2f(W - 6.f, FMath::Min(8.f, Size.Y * .3f)), FLinearColor(1, 1, 1, .25f), 3.f);
+	}
+
+	void FPainter::Hazard(FVector2f At, FVector2f Size) const
+	{
+		static TSharedPtr<FSlateBrush> B;
+		if (!B) { B = MakeShared<FSlateBrush>(*Picture(TEXT("hazard-stripes"))); B->Tiling = ESlateBrushTileType::Horizontal; B->ImageSize = FVector2f(432, 21); }
+		FSlateDrawElement::MakeBox(Out, ++Layer, Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At)), B.Get(), ESlateDrawEffect::None, FLinearColor(1, 1, 1, Fade));
+	}
+
+	void FPainter::Rope(float X, float Bottom) const { Piece(TEXT("rope"), FVector2f(X, Bottom - 300.f), FVector2f(18, 300)); }
+
+	void FPainter::Line(TConstArrayView<FVector2f> Points, const FLinearColor& Color, float Thick) const
+	{
+		if (Points.Num() < 2) return;
+		FLinearColor C = Color; C.A *= Fade;
+		FSlateDrawElement::MakeLines(Out, ++Layer, Geo.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, C, true, Thick);
+	}
+
+	void FPainter::Circle(FVector2f Center, float R, const FLinearColor& Color, float L, const FLinearColor& LineColor) const
+	{
+		if (L > 0.f) Fill(Center - FVector2f(R + L, R + L), FVector2f(R + L, R + L) * 2.f, LineColor, R + L);
+		Fill(Center - FVector2f(R, R), FVector2f(R, R) * 2.f, Color, R);
+	}
+
+	// ---------------------------------------------------------------- the duck
+
+	void FSpots::End()
+	{
+		All = MoveTemp(Next);
+		if (All.Num() && !Get()) Current = All[0].Id;
+	}
+
+	void FSpots::Step(FVector2f D)
+	{
+		const FSpot* From = Get();
+		if (!From) { if (All.Num()) Current = All[0].Id; return; }
+		const FVector2f A = From->Middle();
+		float Best = TNumericLimits<float>::Max();
+		FName To = Current;
+		for (const FSpot& S : All)
+		{
+			if (S.Id == Current) continue;
+			const FVector2f V = S.Middle() - A;
+			const float Along = V.X * D.X + V.Y * D.Y, Aside = FMath::Abs(V.X * D.Y) + FMath::Abs(V.Y * D.X);
+			if (Along <= 4.f) continue;
+			if (const float Score = Along + Aside * 2.6f; Score < Best) { Best = Score; To = S.Id; }
+		}
+		Current = To;
+	}
+
+	bool FSpots::Hover(FVector2f P)
+	{
+		// The last one drawn is on top.
+		for (int32 i = All.Num() - 1; i >= 0; --i)
+		{
+			const FSpot& S = All[i];
+			if (P.X < S.At.X || P.Y < S.At.Y || P.X > S.At.X + S.Size.X || P.Y > S.At.Y + S.Size.Y) continue;
+			Current = S.Id;
+			return true;
+		}
+		return false;
+	}
+
+	void FSpots::Act()
+	{
+		if (const FSpot* S = Get()) if (const TFunction<void()> Do = S->Act) Do(); // a copy, since acting may change the screen
+	}
+
+	void FSpots::DrawDuck(const FPainter& P, float Dt, double Time)
+	{
+		const FSpot* S = Get();
+		if (!S || S->bNoDuck) return;
+		const FVector2f Want(S->At.X + S->Size.X * .5f - 37.f, S->At.Y - 63.f);
+		if (FVector2f::Distance(Want, Duck) > 2500.f) Duck = Want;
+		Duck += (Want - Duck) * (1.f - FMath::Exp(-22.f * Dt));
+		const float Bob = FMath::Sin(Time * 5.7);
+		P.Group(Duck + FVector2f(0, -3.f - 3.f * Bob), FVector2f(74, 69), 1.f, -2.5f - 2.5f * Bob).Image(TEXT("duck"), FVector2f::ZeroVector, FVector2f(74, 69));
+	}
+}

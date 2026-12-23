@@ -1,0 +1,251 @@
+"""The art for a round: crowd, towers, tank, items, screens and sounds. Part of build_content.py, which runs this file with its own helpers.
+
+Every stage remembers what it imported last time (ArtCache/round.json) and only does what changed.
+"""
+import glob, shutil
+
+ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', '..', 'WipeoutBuggy-art'))
+DATA = os.path.join(ROOT, 'Content', 'Data')
+MEMO = os.path.join(CACHE, 'round.json')
+TEX = ue.TextureCompressionSettings
+
+
+def changed(key, path, recipe):
+    """True when this file or its settings are new. Call done() with the same words once it is imported."""
+    memo = json.load(open(MEMO)) if os.path.exists(MEMO) else {}
+    now = hashlib.sha1(open(path, 'rb').read() + str(recipe).encode()).hexdigest()
+    if memo.get(key) == now and EAL.does_asset_exist(key): return False
+    return True
+
+
+def done(key, path, recipe):
+    memo = json.load(open(MEMO)) if os.path.exists(MEMO) else {}
+    memo[key] = hashlib.sha1(open(path, 'rb').read() + str(recipe).encode()).hexdigest(); json.dump(memo, open(MEMO, 'w'), indent=0)
+
+
+def texture(path, dest, kind='color'):
+    name = clean_file(path); full = f'{dest}/{name}'
+    if changed(full, path, ['texture 4', kind]):
+        import_files([path], dest)
+        t = EAL.load_asset(full)
+        if not t: raise RuntimeError('no texture from ' + path)
+        t.set_editor_property('srgb', kind in ('color', 'ui'))
+        t.set_editor_property('compression_settings', {'color': TEX.TC_DEFAULT, 'orm': TEX.TC_DEFAULT, 'ui': TEX.TC_EDITOR_ICON, 'data': TEX.TC_HDR}[kind])
+        if kind == 'ui':
+            t.set_editor_property('lod_group', ue.TextureGroup.TEXTUREGROUP_UI); t.set_editor_property('never_stream', True)
+            t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+        if kind == 'data':
+            t.set_editor_property('never_stream', True); t.set_editor_property('filter', ue.TextureFilter.TF_NEAREST)
+            t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        done(full, path, ['texture 4', kind])
+    return EAL.load_asset(full)
+
+
+def clean_file(path): return os.path.splitext(os.path.basename(path))[0]
+
+
+def plain_mesh(path, dest, mats, full_uvs=False):
+    """Imports shapes only and puts our own materials on them, by slot name."""
+    name = clean_file(path); full = f'{dest}/{name}'
+    if changed(full, path, ['mesh 6', sorted(mats), full_uvs]):
+        tmp = f'/Game/Art/Parts/round/{dest.split("/")[-1]}/{name}'
+        import_files([path], tmp)
+        mesh = next(EAL.load_asset(p) for p in EAL.list_assets(tmp) if EAL.find_asset_data(p).asset_class_path.asset_name == 'StaticMesh')
+        if EAL.does_asset_exist(full): EAL.delete_asset(full)
+        if not EAL.rename_asset(mesh.get_path_name(), full): raise RuntimeError('cannot move ' + name)
+        mesh = EAL.load_asset(full)
+        nanite(mesh, False, False); SM.remove_collisions(mesh)
+        b = SM.get_lod_build_settings(mesh, 0)
+        b.set_editor_property('generate_lightmap_u_vs', False); b.set_editor_property('recompute_normals', False)
+        if full_uvs: b.set_editor_property('use_full_precision_u_vs', True)
+        SM.set_lod_build_settings(mesh, 0, b)
+        for i, s in enumerate(mesh.get_editor_property('static_materials')):
+            label = clean(str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name')))
+            m = mats.get(label) or (next(iter(mats.values())) if len(mats) == 1 else None)
+            if not m: raise RuntimeError(f'{name}: no material called {label}, have {sorted(mats)}')
+            mesh.set_material(i, m)
+        EAL.delete_directory(tmp)
+        done(full, path, ['mesh 6', sorted(mats), full_uvs])
+    return EAL.load_asset(full)
+
+
+def filled(what, **k):
+    for n, v in k.items(): what.set_editor_property(n, v)
+    return what
+
+
+def custom(g, code, inputs, size=3, name='Bones', more=()):
+    e = g.node('Custom', code=code, description=name, output_type=getattr(ue.CustomMaterialOutputType, f'CMOT_FLOAT{size}'))
+    e.set_editor_property('inputs', [filled(ue.CustomInput(), input_name=n) for n, _ in inputs])
+    if more: e.set_editor_property('additional_outputs', [filled(ue.CustomOutput(), output_name=n, output_type=getattr(ue.CustomMaterialOutputType, f'CMOT_FLOAT{s}')) for n, s in more])
+    for n, src in inputs: g.link(src, e, n)
+    return e
+
+
+def plain_white():
+    """White that isn't colour: the stand-in for a missing shine picture."""
+    full = MATS + '/T_White'
+    if not EAL.does_asset_exist(full): EAL.duplicate_asset('/Engine/EngineResources/WhiteSquareTexture', full)
+    t = EAL.load_asset(full); t.set_editor_property('srgb', False); return t
+
+
+def round_materials():
+    white, black = '/Engine/EngineResources/WhiteSquareTexture', '/Engine/EngineResources/Black'
+    # Painted pieces that share a picture: towers, tank, waves, stars.
+    for name, see in (('M_Atlas', False), ('M_AtlasGlass', True)):
+        m = fresh(name, MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+        m.set_editor_property('used_with_instanced_static_meshes', True)
+        base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset(white))
+        orm = g.node('TextureSampleParameter2D', parameter_name='ORM', texture=plain_white(), sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+        col = g.mul((base, 'RGB'), g.vector('Tint', (1, 1, 1, 1)))
+        g.out(col, 'BASE_COLOR')
+        g.out(g.mul((orm, 'G'), g.scalar('Rough', .5)), 'ROUGHNESS'); g.out(g.mul((orm, 'B'), g.scalar('Metal', 0)), 'METALLIC'); g.out(g.num(.4), 'SPECULAR')
+        glow = g.lerp(g.vector('GlowColor', (1, 1, 1, 1)), col, g.scalar('GlowPainted', 1))
+        g.out(g.mul(glow, g.scalar('Glow', 0)), 'EMISSIVE_COLOR')
+        if see:
+            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', ue.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+            g.out(g.scalar('Alpha', .3), 'OPACITY')
+        MEL.recompile_material(m)
+
+    # Water made of a picture, sliding slowly down.
+    m = fresh('M_AtlasWater', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('two_sided', True)
+    pan = g.node('Panner', speed_x=0.0, speed_y=0.0)
+    base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset(white)); g.link(pan, base, 'UVs')
+    col = g.mul((base, 'RGB'), g.vector('Tint', (1, 1, 1, 1)))
+    g.out(col, 'BASE_COLOR'); g.out(g.num(.16), 'ROUGHNESS'); g.out(g.num(.5), 'SPECULAR'); g.out(g.mul(col, g.num(.22)), 'EMISSIVE_COLOR')
+    MEL.recompile_material(m)
+
+    # Rings and reach on the ground: bright at the edge, faint inside.
+    m = fresh('M_Disc', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('two_sided', True)
+    m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('disable_depth_test', False)
+    uv = g.node('TextureCoordinate'); a = g.node('PerInstanceCustomData', data_index=4)
+    shape = custom(g, 'float d = length(UV - 0.5) * 2; float e = max(fwidth(d), 0.0005); float edge = smoothstep(0.955 - e, 0.955, d) * (1 - smoothstep(1 - e, 1, d)); return (edge * 3.2 + (d < 0.955 ? 0.75 : 0)) * Alpha;', [('UV', uv), ('Alpha', a)], 1, 'Disc')
+    g.out(g.node('PerInstanceCustomData3Vector', data_index=0), 'EMISSIVE_COLOR'); g.out(g.op('Saturate', shape), 'OPACITY')
+    MEL.recompile_material(m)
+
+    # See-through look of a tower that isn't built yet.
+    m = fresh('M_Ghost', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    m.set_editor_property('blend_mode', ue.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_UNLIT)
+    g.out(g.vector('Tint', (1, 1, 1, 1)), 'EMISSIVE_COLOR'); g.out(g.num(.55), 'OPACITY'); MEL.recompile_material(m)
+    for n, c in (('MI_GhostYes', (.1, .85, .6, 1)), ('MI_GhostNo', (1, .12, .05, 1))):
+        mi = fresh(n, MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Ghost'))
+        MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*c)); MEL.update_material_instance(mi)
+
+
+BONES = '''
+struct FBones {
+  Texture2D T;
+  float3x4 One(float b, float f) { int x = (int)(b + 0.5) * 3, y = (int)f; return float3x4(T.Load(int3(x, y, 0)), T.Load(int3(x + 1, y, 0)), T.Load(int3(x + 2, y, 0))); }
+  float3x4 At(float b, float f) { float a = frac(f); float3x4 m = One(b, f); if (a > 0.02) m = m * (1 - a) + One(b, f + 1) * a; return m; }
+  float3x4 All(float f, float2 AB, float2 W, float2 C) { float3x4 m = At(AB.x, f) * W.x; if (W.y > 0.01) m += At(AB.y, f) * W.y; if (C.y > 0.01) m += At(C.x, f) * C.y; return m; }
+};
+FBones B; B.T = Bones;
+float3x4 M = B.All(FrameB, AB, W, C);
+if (Blend < 0.99) M = B.All(FrameA, AB, W, C) * (1 - Blend) + M * Blend;
+Turned = mul((float3x3)M, Normal);
+return mul(M, float4(Pos * 0.01, 1)) * 100 - Pos;
+'''
+
+
+def crowd_material(bones):
+    """Moves every point with its bones, on the graphics card. Nine numbers per surfer say which frame, and how wet, icy or hurt it is."""
+    m = fresh('M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False)
+    per = lambda i: g.node('PerInstanceCustomData', data_index=i)
+    tex = g.node('TextureObject', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    pos = g.node('TransformPosition', transform_source_type=ue.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=ue.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
+    g.link(g.node('WorldPosition', world_position_shader_offset=ue.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS), pos)
+    nor = g.node('Transform', transform_source_type=ue.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=ue.MaterialVectorCoordTransform.TRANSFORM_INSTANCE)
+    g.link(g.node('VertexNormalWS'), nor)
+    now = g.node('PreviousFrameSwitch'); g.link(per(1), now, 'Current Frame'); g.link(per(3), now, 'Previous Frame')
+    move = custom(g, BONES, [('Bones', tex), ('FrameA', per(0)), ('FrameB', now), ('Blend', per(2)), ('AB', g.node('TextureCoordinate', coordinate_index=1)), ('W', g.node('TextureCoordinate', coordinate_index=2)),
+                             ('C', g.node('TextureCoordinate', coordinate_index=3)), ('Pos', pos), ('Normal', nor)], 3, 'Bones', [('Turned', 3)])
+    back = lambda src: (lambda t: (g.link(src, t), t)[1])(g.node('Transform', transform_source_type=ue.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_INSTANCE, transform_type=ue.MaterialVectorCoordTransform.TRANSFORM_WORLD))
+    g.out(back((move, 'return')), 'WORLD_POSITION_OFFSET')
+    through = g.node('VertexInterpolator'); g.link(back((move, 'Turned')), through)
+    g.out(g.op('Normalize', through), 'NORMAL')
+    base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
+    flash, ice, wet, fade = per(4), per(5), per(6), per(8)
+    col = g.lerp((base, 'RGB'), g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, g.num(.72)))
+    col = g.lerp(col, g.node('Constant3Vector', constant=ue.LinearColor(1, 1, 1)), g.mul(flash, g.num(.75)))
+    g.out(col, 'BASE_COLOR')
+    g.out(g.op('Saturate', g.op('Subtract', g.num(.62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
+    g.out(g.mul(col, g.add(g.mul(flash, g.num(.9)), g.mul(ice, g.num(.12)))), 'EMISSIVE_COLOR')
+    m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
+    g.out(near_fade(g, 90, 160, fade), 'OPACITY_MASK', 'Result')
+    MEL.recompile_material(m)
+    return m
+
+
+def make_crowd():
+    src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'
+    bones = texture(os.path.join(src, 'bones.exr'), dest, 'data')
+    parent = crowd_material(bones)
+    clips = json.load(open(os.path.join(src, 'surfer_clips.json')))
+    for look in clips['looks']:
+        look, picture = look['name'], look['picture']
+        mi = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, parent)
+        MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(src, f'T_{picture}_Base.png'), dest)); MEL.update_material_instance(mi)
+        for f in sorted(glob.glob(os.path.join(src, look + '_*.glb'))): plain_mesh(f, dest, dict(Crowd=mi))
+    os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'surfer_clips.json'), DATA)
+    say('crowd', clips['looks'])
+
+
+def make_round():
+    round_materials()
+    towers = {}
+    for folder in sorted(os.listdir(os.path.join(CACHE, 'round'))):
+        src = os.path.join(CACHE, 'round', folder); info = json.load(open(os.path.join(src, 'pieces.json'), encoding='utf8'))
+        dest = '/Game/Art/Towers/' + folder if folder in ('WaterCannon', 'Freezer', 'GiantFan', 'LightningTower') else '/Game/Art/Tank' if folder == 'tank' else '/Game/Art/Items'
+        mats = {}
+        for name, s in info['materials'].items():
+            low = name.lower(); water, glass = 'water' in low, 'glass' in low
+            mi = fresh(f'MI_{folder}_{clean(name)}', MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+            MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + ('/M_AtlasWater' if water else '/M_AtlasGlass' if glass else '/M_Atlas')))
+            if 'base' in s: MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(src, s['base'] + '.png'), f'/Game/Art/Parts/round/{folder}'))
+            if 'orm' in s: MEL.set_material_instance_texture_parameter_value(mi, 'ORM', texture(os.path.join(src, s['orm'] + '.png'), f'/Game/Art/Parts/round/{folder}', 'orm'))
+            values = dict(Rough=1 if 'orm' in s else s['rough'], Metal=1 if 'orm' in s else s['metal'], Glow=min(s['glow'], 6) if max(s['glow_color'][:3]) > 0 else 0, GlowPainted=1 if 'glow_map' in s else 0, Alpha=min(s['alpha'], .32))
+            for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
+            MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(1, 1, 1, 1) if 'base' in s else ue.LinearColor(*s['color']))
+            MEL.set_material_instance_vector_parameter_value(mi, 'GlowColor', ue.LinearColor(*s['glow_color'])); MEL.update_material_instance(mi)
+            mats[clean(name)] = mi
+        for f in sorted(glob.glob(os.path.join(src, '*.glb'))): plain_mesh(f, dest, mats)
+        if folder == 'tank': data('tank_parts.json', dict(parts=info['pieces']))
+        elif dest.startswith('/Game/Art/Towers'): towers[folder] = info['pieces']
+        say('round', folder, len(info['pieces']), 'pieces')
+    data('tower_parts.json', towers)
+
+
+def data(name, what): os.makedirs(DATA, exist_ok=True); json.dump(what, open(os.path.join(DATA, name), 'w', encoding='utf8'))
+
+
+def make_screens():
+    dest = '/Game/Art/Screens'; n = 0
+    img = os.path.join(ART, 'screens')
+    for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png', img + '/img/bg/build-clean-5.jpg', img + '/img/bg/late.jpg']:
+        if any(k in os.path.basename(f) for k in ('logo', 'gamepad', 'race')): continue
+        texture(os.path.normpath(f), dest, 'ui'); n += 1
+    fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)
+    for f in glob.glob(img + '/fonts/*'): shutil.copy(f, fonts)
+    say('screens', n)
+
+
+def make_sounds():
+    dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); rows = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
+    # Only what the game plays: every sound named in SoundBoard.cpp, in all its versions.
+    used = set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(ROOT, 'Source', 'WipeoutBuggy', 'SoundBoard.cpp'), encoding='utf8').read()))
+    files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
+    todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
+    import_files(todo, dest)
+    loops = {l.split(',')[0] for l in rows.splitlines() if l.split(',')[3:4] == ['True']}
+    for f in todo:
+        s = EAL.load_asset(f'{dest}/{clean_file(f)}')
+        if clean_file(f) in loops: s.set_editor_property('looping', True)
+    for f in todo: done(f'{dest}/{clean_file(f)}', f, 'sound 1')
+    os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'sounds.csv'), DATA)
+    say('sounds', len(files), 'files,', len(todo), 'new')
+
+
+ROUND_STAGES = (('crowd', make_crowd), ('round', make_round), ('screens', make_screens), ('sounds', make_sounds))

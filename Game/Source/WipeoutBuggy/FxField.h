@@ -1,0 +1,70 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "InstancePool.h"
+#include "FxField.generated.h"
+
+class UPuffField;
+
+enum class EFxLook : uint8 { Water, Snow, Ice, Heat };
+
+/** Something thrown in an arc. It lands on a moving target when one is followed. */
+struct FFxShot
+{
+	FVector From, To;
+	float Time = 0.f, Flight = 0.4f, Arch = 250.f, Size = 60.f;
+	EFxLook Look = EFxLook::Water;
+	int32 Trail = 6;
+	TFunction<FVector()> Follow; // optional
+	TFunction<void(const FVector&)> Land;
+};
+
+struct FFxWave
+{
+	FVector At = FVector::ZeroVector;
+	float Yaw = 0.f, Size = 1.f, Rise = 1.f;
+};
+
+/** Splashes, jets, waves, beams and stars for the whole round, drawn as a few instanced meshes. */
+UCLASS()
+class AFxField : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AFxField();
+	virtual void BeginPlay() override;
+	void Advance(float Dt);
+	void Draw();
+	void Clear();
+
+	void Throw(FFxShot Shot) { Shots.Add(MoveTemp(Shot)); }
+	void Splash(const FVector& At, float Power, EFxLook Look = EFxLook::Water, const FVector& Drift = FVector::ZeroVector);
+	void Foam(const FVector& At, float Power);
+	void Confetti(const FVector& At, int32 Count);
+	void Ring(const FVector& At, float Radius, const FLinearColor& Color, float Seconds);
+
+	// Drawn for one frame, so call them every frame while they last.
+	void Wave(const FFxWave& W, bool bLeftAndRight = true);
+	/** A crooked beam that looks different for every seed. */
+	void Bolt(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, int32 Seed);
+	/** A dark little storm cloud, for one moment. */
+	void Cloud(const FVector& At);
+	void Tornado(const FVector& At, float Radius, float Height, float Spin);
+	void Beam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow);
+	void Star(const FVector& At, float Yaw, float Size, bool bLarge);
+	void Snowman(const FVector& At, float Yaw, float Size);
+	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
+
+	static FLinearColor Tint(EFxLook Look);
+
+private:
+	struct FRing { FVector At; float Radius, Time, Seconds; FLinearColor Color; };
+	TArray<FFxShot> Shots;
+	TArray<FRing> Rings;
+	UPROPERTY() TObjectPtr<UPuffField> Puffs;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
+	FInstancePool Balls, WaveL, WaveR, Beams, StarsSmall, StarsLarge, Discs, Snowmen;
+	float Clock = 0.f;
+};

@@ -1,0 +1,128 @@
+#include "TankActor.h"
+#include "BuggyPawn.h"
+#include "Components/StaticMeshComponent.h"
+#include "Crowd.h"
+#include "Dom/JsonObject.h"
+#include "Engine/StaticMesh.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "RoundGame.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "UObject/UObjectIterator.h"
+
+ATankActor::ATankActor()
+{
+	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+}
+
+void ATankActor::BeginPlay()
+{
+	Super::BeginPlay();
+	// tank_parts.json is written by the art import: every moving or changing piece with its pivot, parent and damage states.
+	FString Text;
+	TSharedPtr<FJsonObject> Root;
+	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/tank_parts.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root) return;
+	const auto Vec = [](const TSharedPtr<FJsonObject>& O, const TCHAR* K) { const TArray<TSharedPtr<FJsonValue>>* A; return O->TryGetArrayField(K, A) && A->Num() == 3 ? FVector((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber()) : FVector::ZeroVector; };
+	int32 Loaded = 0;
+	for (const TSharedPtr<FJsonValue>& V : Root->GetArrayField(TEXT("parts")))
+	{
+		const TSharedPtr<FJsonObject> O = V->AsObject();
+		FPiece P;
+		P.Name = O->GetStringField(TEXT("name"));
+		P.States = O->GetStringField(TEXT("states"));
+		P.Pivot = Vec(O, TEXT("pivot"));
+		const TArray<TSharedPtr<FJsonValue>>* Q;
+		if (O->TryGetArrayField(TEXT("rest"), Q) && Q->Num() == 4) P.Rest = FQuat((*Q)[0]->AsNumber(), (*Q)[1]->AsNumber(), (*Q)[2]->AsNumber(), (*Q)[3]->AsNumber());
+		if (O->HasField(TEXT("scale"))) P.Size = Vec(O, TEXT("scale"));
+		FString Up;
+		if (O->TryGetStringField(TEXT("parent"), Up)) P.Parent = Pieces.IndexOfByPredicate([&Up](const FPiece& Q) { return Q.Name == Up; });
+		USceneComponent* C;
+		if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Tank/%s.%s"), *P.Name, *P.Name)).TryLoad()))
+		{
+			UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
+			S->SetStaticMesh(M);
+			S->SetCollisionEnabled(ECollisionEnabled::NoCollision); // the map's own tank is still there to drive against, only unseen
+			C = S; ++Loaded;
+		}
+		else C = NewObject<USceneComponent>(this);
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetupAttachment(P.Parent == INDEX_NONE ? RootComponent.Get() : Pieces[P.Parent].Part.Get());
+		C->SetRelativeTransform(FTransform(P.Rest, P.Pivot, P.Size));
+		C->RegisterComponent();
+		P.Part = C;
+		Parts.Add(C);
+		Pieces.Add(P);
+	}
+	if (Loaded)
+		for (TObjectIterator<UStaticMeshComponent> It; It; ++It)
+			if (It->GetWorld() == GetWorld() && It->GetOwner() != this && It->GetStaticMesh() && It->GetStaticMesh()->GetName().StartsWith(TEXT("Water_tank"))) It->SetVisibility(false);
+
+	Wave = Piece(TEXT("Water_Wave")); Column = Piece(TEXT("Water_Column")); Goggles = Piece(TEXT("Goggles")); Blink = Piece(TEXT("Blink"));
+	NeedleL = Piece(TEXT("Needle_Left")); NeedleR = Piece(TEXT("Needle_Right"));
+	Doors[0] = Piece(TEXT("Door_In_Upper")); Doors[1] = Piece(TEXT("Door_Out_Upper")); Doors[2] = Piece(TEXT("Door_In_Lower")); Doors[3] = Piece(TEXT("Door_Out_Lower"));
+	Brushes[0] = Piece(TEXT("Brush_Left")); Brushes[1] = Piece(TEXT("Brush_Right"));
+	for (int32 i = 0; i < Pieces.Num(); ++i) { if (Pieces[i].Name.Contains(TEXT("_Eye_"))) Eyes.Add(i); if (Pieces[i].Name.Contains(TEXT("_Arm_"))) Arms.Add(i); }
+	Reset();
+}
+
+int32 ATankActor::Piece(const TCHAR* Ending) const { return Pieces.IndexOfByPredicate([Ending](const FPiece& P) { return P.Name.EndsWith(Ending); }); }
+
+void ATankActor::Reset() { Look = 0; Level = 1.f; bWorking = false; Wobble = 0.f; Show(); }
+void ATankActor::SetLook(int32 State) { if (State == Look) return; Look = State; Wobble = 1.f; Show(); }
+
+void ATankActor::Show()
+{
+	const TCHAR Digit = TCHAR('0' + FMath::Clamp(Look, 0, 3));
+	for (FPiece& P : Pieces) { int32 At; P.Part->SetVisibility(P.States.FindChar(Digit, At), false); }
+	if (Blink != INDEX_NONE) Pieces[Blink].Part->SetVisibility(false);
+}
+
+void ATankActor::Animate(float Dt, ARoundGame& Round)
+{
+	if (Pieces.IsEmpty()) return;
+	Clock += Dt;
+	const auto Place = [this](int32 I, const FVector& Move, const FRotator& Turn, const FVector& Scale = FVector::OneVector)
+	{
+		if (I == INDEX_NONE) return;
+		const FPiece& P = Pieces[I];
+		P.Part->SetRelativeLocationAndRotation(P.Pivot + Move, P.Rest * FQuat(Turn));
+		if (!Scale.Equals(FVector::OneVector)) P.Part->SetRelativeScale3D(Scale);
+	};
+	// The water stands as high as the tank's health, between the art's own full and critical marks and a little below.
+	Level = FMath::FInterpTo(Level, Round.TankShare(), Dt, 1.6f);
+	const float Surface = FMath::Lerp(12.6f, 19.7f, FMath::Clamp(Level, 0.f, 1.f)), Slosh = FMath::Sin(Clock * 7.f) * Wobble * 25.f;
+	Place(Wave, FVector(0, 0, Surface * 100.f - (Wave != INDEX_NONE ? Pieces[Wave].Pivot.Z : 0.f) + Slosh), FRotator(FMath::Sin(Clock * 5.f) * Wobble * 2.f, Clock * -16.f, 0));
+	Place(Column, FVector::ZeroVector, FRotator::ZeroRotator, FVector(1, 1, FMath::Max((Surface - 11.1f) / 8.6f, 0.02f)));
+	Wobble = FMath::Max(Wobble - Dt * 0.8f, 0.f);
+	if (Round.News.TankHit != SeenHit) { SeenHit = Round.News.TankHit; Wobble = FMath::Min(Wobble + 0.35f, 1.f); }
+	const float Dial = FMath::DegreesToRadians(FMath::Lerp(-125.f, 107.5f, Level) + FMath::Sin(Clock * 23.f) * Wobble * 6.f);
+	if (NeedleR != INDEX_NONE) Pieces[NeedleR].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, Dial));
+	if (NeedleL != INDEX_NONE) Pieces[NeedleL].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, -Dial));
+
+	// The face looks at whoever hits it, else at the car.
+	const FVector Here = GetActorLocation();
+	FVector To = Round.Car() ? Round.Car()->GetActorLocation() - Here : FVector(0, 1, 0);
+	if (Round.Crowd() && Round.Crowd()->Clock() - Round.News.TankHit < 4.0) To = Round.News.TankHitFrom - Here;
+	const float Want = FRotator::NormalizeAxis(To.Rotation().Yaw - 90.f - GetActorRotation().Yaw);
+	Face = FRotator::NormalizeAxis(Face + FMath::FindDeltaAngleDegrees(Face, Want) * (1.f - FMath::Exp(-1.6f * Dt)));
+	Place(Goggles, FVector(0, 0, FMath::Sin(Clock * (Look == 2 ? 17.f : 1.7f)) * (Look == 2 ? 5.f : 8.f)), FRotator(0, Face, FMath::Sin(Clock * 31.f) * Wobble * 2.f));
+	const float Side = FMath::Clamp(FMath::FindDeltaAngleDegrees(Face, Want), -18.f, 18.f);
+	for (const int32 E : Eyes) Place(E, FVector::ZeroVector, FRotator(0, Side + FMath::Sin(Clock * .9f) * 4.f, 0));
+	NextBlink -= Dt;
+	if (Blink != INDEX_NONE) Pieces[Blink].Part->SetVisibility(Look < 3 && NextBlink < 0.f);
+	if (NextBlink < -0.1f) NextBlink = FMath::FRandRange(1.6f, 4.5f);
+
+	// Doors close behind the car while the arms and brushes work.
+	Door = FMath::FInterpConstantTo(Door, bWorking ? 0.f : 1.f, Dt, bWorking ? 3.5f : 4.5f);
+	for (int32 i = 0; i < 4; ++i) Place(Doors[i], FVector(0, 0, (Door - 1.f) * (i < 2 ? 250.f : 560.f)), FRotator::ZeroRotator);
+	Busy = FMath::FInterpTo(Busy, bWorking ? 1.f : 0.f, Dt, 5.f);
+	for (int32 i = 0; i < 2; ++i) Place(Brushes[i], FVector::ZeroVector, FRotator(0, Clock * (i ? -520.f : 520.f) * (Busy > .05f ? 1.f : 0.f), 0));
+	for (int32 k = 0; k < Arms.Num(); ++k)
+	{
+		const FPiece& P = Pieces[Arms[k]];
+		const int32 Joint = P.Name.Right(1)[0] - '1'; const float Way = P.Name.Contains(TEXT("Left")) ? 1.f : -1.f;
+		const float Swing = Busy * FMath::Sin(Clock * (5.f + Joint) + Joint * 1.4f + Way);
+		Place(Arms[k], FVector::ZeroVector, Joint == 0 ? FRotator(0, Swing * 28.f * Way, 0) : FRotator(Swing * 13.f, 0, 0));
+	}
+}
