@@ -20,6 +20,9 @@ MORE['Surfer'] += ['surfer-achoo', 'surfer-mirror', 'surfer-robbed']
 ONCE |= {'Surfer_Achoo', 'Surfer_Dazzled', 'Surfer_Robbed'}
 # Slip and slide, Flamingo blender and Crab bombers
 MORE['Surfer'] += ['surfer-bob', 'surfer-ballet', 'surfer-crab']
+# Go With the Flow and Good Coach, Bad Coach
+MORE['Surfer'] += ['surfer-flow', 'surfer-coach']
+ONCE |= {'Surfer_DriftDown', 'Surfer_Bonk'}
 # The other enemies drive karts of their own. All five drivers stand side by side in one file, each on his own skeleton. Where they have a board, it's part of the kart.
 DRIVERS = dict(TowerBreaker='tower-breaker', CarHunter='car-hunter', KiteSurfer='kite-surfer', SmallSurfer='small-surfer', CrowdCarrier='crowd-carrier')
 for kind in DRIVERS: MORE.setdefault(kind, []).append('enemy-karts')
