@@ -115,6 +115,7 @@ The rest belongs to the round, not the driving:
 | `RamDamage` | Damage of a ram at top speed. At half speed it's half |
 | `RamSlowdown` | Multiplies the enemy's `RamSpeedLoss`. The car never drops below `RamMinSpeed` from ramming |
 | `RamDamageTaken` | Multiplies the enemy's `RamHurtsCar` |
+| `CrowdCrusher` | From 12 m/s on, hits from the crowd do only half their damage to this car |
 | `RepairTime` | Multiplies `RepairSeconds` |
 | `DragMost`, `DragTime`, `DragGrab` | For the harpoon chain: how many surfers hang on it at once, how many times longer they do, and how close others must be to get caught. See [below](#dragging-and-music) |
 | `LureRadius`, `LureSeconds` | For the ice cream truck's music: how far it reaches, and how long a surfer follows. 0 means no music |

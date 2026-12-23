@@ -156,6 +156,15 @@ public:
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	float SpeedScale = 1.f;
+	/** Everybody hits the car while it is within reach of their own attack, not only those who are after it. How hard, as a share. */
+	inline static bool bAllHitCar = true;
+	inline static float CarHitPower = 1.f;
+	/** Geese never run faster than this share of what the car could do on its ground, so nobody who keeps moving gets caught. */
+	inline static float GoosePace = 0.85f;
+	/** From this speed on, in m/s, a car flattens small surfers in one go, and a crowd crusher like the monster truck shrugs off part of the hits. */
+	inline static float FastFrom = 12.f;
+	inline static bool bFlattenSmall = true;
+	inline static float CrusherHits = 0.5f;
 	/** What moving and drawing everyone cost in the last frame, for the speed test. */
 	double MoveMs = 0, DrawMs = 0;
 	int32 Alive() const { return AliveCount + Births.Num(); }
