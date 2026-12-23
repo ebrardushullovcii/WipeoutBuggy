@@ -16,6 +16,9 @@
 class ARoundGame;
 
 enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held, Gather, Roam };
+/** Tells SmallSurprises.h that the clips and the things in hand below are there. */
+#define WB_SMALL_SURPRISES 1
+
 enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, WipeoutA, WipeoutB, WipeoutC, Cheer, Arrive, SpecialIn, SpecialLoop, SpecialOut, Dazed,
 	// What the car's weapons do to them
 	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave,
@@ -38,7 +41,9 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// One of Tank Topps's shirts
 	ShirtOn, ShirtProud,
 	// What Whistler's lifeguards do to a crowd carrier, and The Big Hunk to a boss. Each follows a move of theirs frame by frame, see Pose()
-	Grabbed, Carried, Tossed, Flying, Wrestled, Num };
+	Grabbed, Carried, Tossed, Flying, Wrestled,
+	// Lunch Break and Mirage, from art/small-surprises
+	LunchSit, LunchChew, LunchChewFast, LunchGetUp, MirageDive, MirageStuck, MirageOut, Num };
 /** In Show a boss stands still and plays one move for the player. */
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash, Show };
 
@@ -166,6 +171,8 @@ struct FSurfer
 	FVector Kick = FVector::ZeroVector;
 	/** Small things they wear for a moment, by bit: see OnSurfer in CarEffects.h. */
 	uint8 Wears = 0;
+	/** Sandwiches and hard hats, by bit: see SmallCrowd in SmallSurprises.h. */
+	uint8 Props = 0;
 	bool bSwinging = false;
 	float SwingTime = 0.f;
 	bool bSwingAtCar = false;
@@ -417,6 +424,8 @@ private:
 	FInstancePool Suit;
 	/** Wet socks, notes and spines from the car's effects, on the same bones as well. */
 	FInstancePool WornBits[5];
+	/** A sandwich, a bitten one and a hard hat, each in three levels of detail. */
+	FInstancePool PropBits[3][3];
 	/** Every look is its own set of up to four meshes, from close up to far away. */
 	struct FLook { FInstancePool Pools[4]; };
 	/** One sort of enemy. All its looks share one skeleton and all clips. */

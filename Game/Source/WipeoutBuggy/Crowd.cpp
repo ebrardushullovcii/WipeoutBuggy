@@ -15,6 +15,7 @@
 #include "Misc/Paths.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
+#include "SmallSurprises.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TowerActor.h"
@@ -41,7 +42,8 @@ namespace
 		TEXT("Caught"), TEXT("Guilty"), TEXT("Shaken"), TEXT("Trapped"), TEXT("Scrubbed"), TEXT("Lick"), TEXT("LickStuck"), TEXT("LickFree"), TEXT("Souvenir"), TEXT("Wash"), TEXT("Refuse"),
 		TEXT("Surfer_Baled"),
 		TEXT("ShirtOn|Fall|Tumble|Cheer|Hit"), TEXT("ShirtProud|Crash|Cheer|Idle"),
-		TEXT("Grabbed"), TEXT("Carried"), TEXT("Tossed"), TEXT("Flying"), TEXT("Wrestled") };
+		TEXT("Grabbed"), TEXT("Carried"), TEXT("Tossed"), TEXT("Flying"), TEXT("Wrestled"),
+		TEXT("Lunch_Sit"), TEXT("Lunch_Chew"), TEXT("Lunch_ChewFast"), TEXT("Lunch_GetUp"), TEXT("Mirage_Dive"), TEXT("Mirage_Stuck"), TEXT("Mirage_Out") };
 	static_assert(UE_ARRAY_COUNT(ClipNames) == (int32)ESurferClip::Num, "Every ESurferClip needs its names in the art here, in the same order.");
 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f; };
 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
@@ -194,6 +196,17 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 			WornBits[i].Mesh->SetWorldPositionOffsetDisableDistance(0);
 			WornBits[i].Mesh->BoundsScale = 2.5f;
 			Meshes.Add(WornBits[i].Mesh);
+		}
+	// Sandwiches and hard hats, made on the surfer's own bones
+	const TCHAR* PropNames[] = { TEXT("Sandwich"), TEXT("SandwichBite"), TEXT("HardHat") };
+	for (int32 i = 0; i < UE_ARRAY_COUNT(PropNames); ++i) for (int32 L = 0; L < 3; ++L)
+		if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Crowd/%s_%d.%s_%d"), PropNames[i], L, PropNames[i], L)).TryLoad()))
+		{
+			UInstancedStaticMeshComponent* C = FInstancePool::Make(this, M, 9, L < 2);
+			C->SetWorldPositionOffsetDisableDistance(0);
+			C->BoundsScale = 2.5f;
+			Meshes.Add(C);
+			PropBits[i][L].Mesh = C;
 		}
 	// Someone without a mesh would be invisible, so their kind doesn't count until its art is in.
 	for (int32 i = Kinds.Num() - 1; i > 0; --i) if (Kinds[i].Looks.IsEmpty()) Kinds.RemoveAt(i);
@@ -837,6 +850,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
 	if (S.bDead || S.bOurs || Damage <= 0.f) return 0.f;
 	Damage *= FMax::Boost(*Round, From) * Taken(S);
+	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
@@ -1135,6 +1149,7 @@ void ACrowd::Draw(float Dt)
 	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
 	Suit.Begin();
 	for (FInstancePool& P : WornBits) P.Begin();
+	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
 	Newer.Dress.Begin();
 	Special.BeginDraw();
 	static const FQuat Art(FRotator(0, -90, 0)); // the model faces +Y once it is in Unreal
@@ -1184,6 +1199,12 @@ void ACrowd::Draw(float Dt)
 		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, S.Look, Fade });
+		if (S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
+		{
+			int32 V = FMath::Min(L, 2);
+			while (V > 0 && !PropBits[i][V].Mesh) --V;
+			PropBits[i][V].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, 0.f, S.Look, Fade });
+		}
 		if (S.Kit || Now < S.ShrunkUntil)
 		{
 			const float Same[] = { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade };
@@ -1199,6 +1220,7 @@ void ACrowd::Draw(float Dt)
 	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
 	Suit.End();
 	for (FInstancePool& P : WornBits) P.End();
+	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
 	Newer.Dress.End();
 	Special.EndDraw();
 }

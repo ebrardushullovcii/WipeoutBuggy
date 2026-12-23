@@ -7,7 +7,6 @@
 #include "LootField.h"
 #include "MapActors.h"
 #include "Misc/App.h"
-#include "MovingWater.h"
 #include "RoundGame.h"
 #include "Surprises.h"
 #include "TowerActor.h"
@@ -77,12 +76,7 @@ void FRunawayChest::Reset(ARoundGame& Game, FRandomStream& Luck)
 
 bool FRunawayChest::FitsWave(const ARoundGame& Game) const
 {
-	const int32 Wave = Game.Wave();
-	const FWaveInfo* Info = Game.WaveInfo();
-	if (Game.GetPhase() != ERoundPhase::Fighting || !Info || Wave < FMath::RoundToInt(Num(TEXT("RunawayFirstWave"))) + Later) return false;
-	for (const FWaveGroup& G : Info->Groups) if (FGameData::Get().Enemy(G.Enemy).bBoss) return false;
-	const FWaterRise* Rise = AMovingWater::RiseOf(Game.MapName());
-	return !Rise || !Rise->IsUp(Wave, Game.WaveCount(), Game.IsEndless());
+	return Game.GetPhase() == ERoundPhase::Fighting && Game.Wave() >= FMath::RoundToInt(Num(TEXT("RunawayFirstWave"))) + Later && ASurprises::IsQuietWave(Game);
 }
 
 bool FRunawayChest::FitsPlace(ARoundGame& Game, const FVector& At) const
