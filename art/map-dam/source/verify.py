@@ -11,7 +11,7 @@ def load(file):
   a=g['accessors'][i];v=g['bufferViews'][a['bufferView']];w=3 if a['type']=='VEC3' else 1;return np.frombuffer(data,dtype={5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']],count=w*a['count'],offset=v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,w)
  for p in g['meshes'][0]['primitives']:q=array(p['attributes']['POSITION']);F.append(array(p['indices']).reshape(-1,3).astype(int)+sum(map(len,V)));V.append(np.c_[q[:,0],-q[:,2],q[:,1]]);mats.append(g['materials'][p['material']]['name'] if 'material' in p else '')
  return np.vstack(V),F,mats
-new=[n for n in M if n.startswith(('Shrine','Hoop','CartWheel','LakeStage','King','VictoryRide'))];assert len(M)-len(new)==121,len(M)
+new=[n for n in M if n.startswith('TowerSquare_') and int(n[-2:])>35 or n.startswith(('LakeGauge','Shrine','Hoop','CartWheel','LakeStage','King','VictoryRide'))];assert len(M)-len(new)==121,len(M)
 for i,(q,L) in enumerate(zip(plan['roads'],plan['levels']),1):assert np.allclose(M['SurferPath_%02d'%i]['points'],q,atol=1e-3);assert np.allclose(pos('Spawn_%02d'%i),q[0],atol=1e-3) and np.allclose(pos('Attack_%02d'%i),q[-1],atol=1e-3);assert pos('Spawn_%02d'%i)[2]>L
 for j,(r,x,y,t,g) in enumerate(plan['sites'],1):m=M['TowerSquare_%02d'%j]['props'];assert (m['route'],m['group'])==(r,g) and np.allclose(pos('TowerSquare_%02d'%j)[:2],[x,y],atol=1e-3)
 for j,(_,*q) in enumerate(plan['loot'],1):assert np.allclose(pos('Loot_%02d'%j),q,atol=1e-3)

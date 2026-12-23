@@ -142,6 +142,9 @@ b.pole(q(6.2,1.25,.7),q(6.2,1.25,3.),.14,'ff7a2f',n=8);b.pole(q(6.2,1.25,2.8),q(
 for f in (-1,1):b.add([q(-6.6,0,.4),q(-8.6,f*1.7,.5),q(-8.1,f*.2,.45)],[(0,1,2)],'fff1d8')
 x,y=104,222;z=ht(x,y);b.pole((x,y,z-.3),(x,y,z+2.3),.42,'ffc93a',n=12);b.pole((x,y,z+2.3),(x-.9,y-.3,z+2.75),.46,'ffc93a',n=12);b.ball((x-1.,y-.33,z+2.78),.4,'2c5468',10,6);b.ball((x-1.3,y-.46,z+2.86),.13,'ffffff',8,5)
 look('Lake bed • float giants',b,enamel,deco)
+# ================================================================ the landmarks from pieces/
+spec=__import__('importlib.util').util.spec_from_file_location('landmarks',str(Path('source/landmarks.py').resolve()));lm=__import__('importlib.util').util.module_from_spec(spec);spec.loader.exec_module(lm);print('LANDMARKS',len(lm.place(plan,deco)))
+_,x,y,z,t_=next(q for q in plan['landmarks'] if q[0]=='lake-gauge');o=data.objects.new('LakeGauge',None);col['11'].objects.link(o);o.location=(x,y,z);o.rotation_euler.z=radians(t_)      # the duck sinks along this
 # ================================================================ signs. Whoever paints them has given up on surfers
 def sign(x,y,ang,lines,c='ffc93a',ink='24303a',scale=1.):
  b=Batch();L=max(len(t) for t in lines)*.56*scale+.9;hh=len(lines)*1.0*scale+.55;B=1.9

@@ -221,14 +221,11 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 
 ### Items
 
-**Being rethought, so please don't build them yet.** Surfers come from everywhere now, so nobody knows where to put an item. The one that draws surfers in may become a tower instead. Two cheap, breakable kinds per map is still the wish.
+You bring two kinds to every map, next to your four towers, and **throw them from the car,** like with a catapult. Each has its own button and its own reach, and you see where it will land. So you're the one who brings help to where the towers are weak.
 
-Small, cheap things you put down between your towers. They do one job, and then they're used up. You bring two kinds to every map. The first two:
+**The plan is being written, so please don't build them yet.** The first idea:
 
-- **Nana's Handbag:** surfers stop to fight over it until it bursts, and there's a smaller bag inside every time.
 - **Grandpa's Nap:** he sleeps in a deckchair until the crowd gets too loud. Then his shout blasts them all back, and he stomps off.
-
-More will follow.
 
 ### Upgrades
 
@@ -270,7 +267,7 @@ More will follow.
 
 **Five more towers.** Each one gets better when you do something fun with your car, and works without you too. Both upgrade paths are in the [proposals](proposals.md#a--five-towers), and what every tier looks like is in the [tower designs](tower-designs.md).
 
-- **Big Phony, the decoy:** a plywood water tank who thinks he's a movie star. Surfers leave the road to be near him. Ram him and he topples onto all of them.
+- **Big Phony, the decoy:** a plywood water tank who thinks he's a movie star. He's the one who taunts: he throws Nana's Handbag into the thickest crowd near him, and surfers stop to fight over it until it bursts, with a smaller bag inside every time. Ram him and he topples onto everybody near him.
 - **Kicker, the ramp tower:** a kangaroo stunt coach. You drive between her sneakers and fly. The better your flips, the faster her kid shoots from the pouch.
 - **Glare, the lighthouse:** one huge eye that never blinks. Her beam burns surfers and follows your car, so you aim it by driving. She also helps other towers reach farther.
 - **Gurgle, the whirlpool:** a posh toilet with a crown. He pulls surfers together in the road, faster when you drift next to it.
@@ -299,7 +296,7 @@ By default surfers go for the water tank. Attack them and they can turn on you, 
 **They come from everywhere.** Decided on 23 December 2026, and it changes how the game plays: the roads are only a suggestion. Your towers can't cover everything, so your car helps wherever they're weak.
 
 - **Most surfers walk freely.** They start at one of the four places, spread out, and find their own way.
-- **Their goal stays your water tank.** Only car hunters go for you. Big ones like tower breakers head for the tank too, and only turn on a tower when they come close to it, much closer than the tower can shoot. Things that draw them in, like Big Phony or Nana's Handbag, only distract those who come near.
+- **Their goal stays your water tank.** Only car hunters go for you. Big ones like tower breakers head for the tank too, and only turn on a tower when they come close to it, much closer than the tower can shoot. Things that draw them in, like Big Phony's handbag, only distract those who come near.
 - **A few basic ones stay on the road.** That keeps it easy to read, above all in the first waves.
 - **Maybe some strong ones need a fixed path** as their weakness. That's still open.
 - **Towers and weapons get new ranges and numbers for this.** Today's are temporary. Big Phony, the decoy, reaches much farther.

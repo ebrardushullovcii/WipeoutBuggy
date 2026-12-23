@@ -589,6 +589,9 @@ def make_map():
         elif role == 'knock':
             a = place(mesh, t, p['mesh'], 'PhysicsActor', move=True); c = a.static_mesh_component
             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 35, True)
+        elif role == 'solid' and p['mesh'].endswith('_Solid'):
+            # The simple shape that stops the car inside a detailed piece, like 'Boat House Solid'. Never drawn, like the palm trunks below.
+            c = place(mesh, t, p['mesh'], 'BlockAll', shadow=False); c.static_mesh_component.set_visibility(False); c.set_actor_hidden_in_game(True)
         elif role == 'solid' and re.search(SETTINGS['camera_sees_through'], p['mesh']):
             # One by one, so a single house can turn see-through while it's between the camera and the car.
             place(mesh, t, p['mesh'], 'BlockAll').static_mesh_component.set_editor_property('component_tags', ['Fades'])
