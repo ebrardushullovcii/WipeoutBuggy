@@ -125,6 +125,7 @@ Blue lines differ from the default.
 | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
+| Effect extras | Drop five hot dogs, get hungry, prick the nearest surfer, a trick without a trick, the grudge in numbers above every enemy, the aerial with its charms and all of them in turn, how many enemies show their socks, notes and spines, a second effect as the key for nine merges, and how long wet socks, show-off and the stumble last |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
 | Weapon habits | Old and new side by side: how often the personal wave comes and how hard it hits, whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
 | Mini evolutions | Evolve the weapons on the car right away, and how each evolution works: how many there are, how fast they are, how far they reach and when they do their thing |

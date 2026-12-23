@@ -1,5 +1,6 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "CarEffects.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "Dom/JsonObject.h"
@@ -61,6 +62,7 @@ void AArsenal::Start(FName Starting)
 	Party = FParty();
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false;
 	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Clear();
+	Extras();
 	Load.Reset(Starting);
 	Refresh();
 }
@@ -78,6 +80,19 @@ void AArsenal::Welcome(FName Weapon)
 	Refresh();
 	if (FGun* G = Guns.Find(Weapon)) { G->Born = Now(); G->Next = Now() + 0.7; }
 	if (Round->Car()) Round->Fx()->Confetti(PartPlace(Weapon).GetLocation(), 16);
+}
+
+FCarEffects& AArsenal::Extras()
+{
+	if (!Extra)
+	{
+		// It moves, draws and is cleared together with the weapons in their own files.
+		Extra = MakeShared<FCarEffects>();
+		Extra->Arms = this; Extra->Weapon = "CarEffects";
+		Acts.Add(Extra->Weapon, Extra);
+		for (const FName N : Extra->Pieces()) Props.Need(N);
+	}
+	return *Extra;
 }
 
 FWeaponAct* AArsenal::Act(FName Weapon)
@@ -459,9 +474,10 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 {
 	if (S.bDead) return;
 	const FPower& P = Load.Power;
-	float D = Damage * Boosted();
+	float D = Damage * (Boosted() + Extras().Bonus(S));
 	if (Crowd->InAir(S) && W.Info) D *= Airborne() ? FMath::Max(0.6f, W.Info->FlyerDamage) : W.Info->FlyerDamage;
 	if (D <= 0.f) return;
+	Extras().HitByCar(S);
 	const bool bCrit = Dice.FRand() < P.CritChance;
 	if (bCrit) D *= P.CritDamage;
 	const FVector At = S.Pos;
@@ -553,6 +569,7 @@ void AArsenal::CarHurt()
 
 void AArsenal::SurferBeaten(const FSurfer& S, const FDamageFrom& From)
 {
+	Extras().SurferDown(S, From);
 	for (const FCarried& X : Load.Weapons) if (FWeaponAct* Mine = Act(X.Name)) Mine->Beaten(S, From.IsCar() && From.Weapon == X.Name);
 	const FPower& P = Load.Power;
 	if (!From.IsCar() || P.ExplodeChance <= 0.f || Dice.FRand() >= P.ExplodeChance) return;

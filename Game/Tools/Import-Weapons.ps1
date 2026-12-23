@@ -19,6 +19,7 @@ if ($Step -in 'all', 'export') {
 if ($Step -in 'all', 'bake') {
   python -X utf8 (Join-Path $PSScriptRoot 'bake_props.py') $glb (Join-Path $cache 'weapons\baked'); if ($LASTEXITCODE) { throw 'Could not bake the weapons.' }
   python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glb; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' }
+  python -X utf8 (Join-Path $PSScriptRoot 'bake_worn.py') $cache $Art $glb; if ($LASTEXITCODE) { throw 'Could not bake what enemies wear.' }
 }
 if ($Step -in 'all', 'import') {
   $Engine = Find-Engine $Engine

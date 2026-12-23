@@ -80,6 +80,8 @@ struct FSurfer
 	ESurferClip StopClip = ESurferClip::Hit, HoldClip = ESurferClip::Bubble, EndClip = ESurferClip::Num;
 	/** Where that hit throws them, if it has an opinion. */
 	FVector Kick = FVector::ZeroVector;
+	/** Small things they wear for a moment, by bit: see OnSurfer in CarEffects.h. */
+	uint8 Wears = 0;
 	bool bSwinging = false;
 	float SwingTime = 0.f;
 	bool bSwingAtCar = false;
@@ -249,6 +251,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
 	/** The beach ball that surfers get stuffed into. It follows the same bones. */
 	FInstancePool Suit;
+	/** Wet socks, notes and spines from the car's effects, on the same bones as well. */
+	FInstancePool WornBits[5];
 	/** Every look is its own set of up to four meshes, from close up to far away. */
 	struct FLook { FInstancePool Pools[4]; };
 	/** One sort of enemy. All its looks share one skeleton and all clips. */

@@ -77,7 +77,7 @@ for (const [t, rows] of Object.entries(d)) for (const c of Object.keys(rows[0]))
 
 // ---------------------------------------------------------------- what load.mjs finds, with the line and a fix
 
-const partOf = {Weapon1: 'weapons', Weapon2: 'weapons', EffectNeeded: 'effects'};
+const partOf = {Weapon1: 'weapons', Weapon2: 'weapons', EffectNeeded: 'effects', Effect2: 'effects'};
 const FIXES = [ // the words of load.mjs -> how to fix it
   [/no enemy (\S+)$/, m => didYouMean(m[1], names('enemies'))], [/no driver (\S+)$/, m => didYouMean(m[1], names('drivers'))], [/no tower (\S+)$/, m => didYouMean(m[1], names('towers'))],
   [/no boss (\S+)$/, m => didYouMean(m[1], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))], [/no weapon (\S+)$/, m => didYouMean(m[1], names('weapons'))],
@@ -88,7 +88,7 @@ const FIXES = [ // the words of load.mjs -> how to fix it
   [/^no numbers for (\S+) (\S+) (\d)/, m => `Add at least one row for ${m[1]}, ${m[2]}, ${m[3]} to tower_stats, or the upgrade does nothing.`],
   [/no such tower, no such Op, or no number$/, (m, r) => !r ? '' : !names('towers').includes(r.Tower) ? `Tower: ${didYouMean(r.Tower, names('towers'))}` : typeof r.Value !== 'number' ? `Value must be a number, not "${r.Value}".` : 'Op is Set, Add or Multiply.'],
   [/changes (\S+), but nothing sets it first$/, m => `Use Set in this row, or add a base row (Tier 0) that sets ${m[1]}.`],
-  [/missing part$/, (m, r) => r ? [...Object.entries(partOf).filter(([c, t]) => !names(t).includes(r[c])).map(([c, t]) => `${c} "${r[c]}" isn't in ${t}. ${didYouMean(r[c], names(t))}`), ...(names('weapons').includes(r.Name) ? [] : [`${r.Name} also needs a row in weapons, with Kind Super.`])].join(' ') : ''],
+  [/missing part$/, (m, r) => r ? [...Object.entries(partOf).filter(([c, t]) => !names(t).includes(r[c]) && !(c === 'Effect2' && r[c] === 'None')).map(([c, t]) => `${c} "${r[c]}" isn't in ${t}. ${didYouMean(r[c], names(t))}`), ...(names('weapons').includes(r.Name) ? [] : [`${r.Name} also needs a row in weapons, with Kind Super.`])].join(' ') : ''],
   [/wrong number of levels$/, (m, r) => `weapon_levels has ${table('weapon_levels').filter(l => l.Weapon === r?.Name).length} rows for it. A weapon needs levels 1 to 5, a super weapon only level 1.`],
   [/no recipe, or not a super weapon$/, () => 'Kind is Super exactly when super_weapons has a row with the same name.'],
   [/drops when leveling up$/, () => 'Make the number at least as high as one level below.'], [/cheaper than the tier before$/, () => 'Raise XpCost, or lower it in the tier before.'],

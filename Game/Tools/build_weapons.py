@@ -70,6 +70,16 @@ def make_weapons():
         MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(suit, 'T_Suit_Base.png'), crowd))
         if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
         MEL.update_material_instance(mi); plain_mesh(os.path.join(suit, 'Suit_0.glb'), crowd, dict(Crowd=mi))
+    # Socks, notes and spines that enemies wear, on the surfers' bones like the ball
+    worn = os.path.join(CACHE, 'weapons', 'worn')
+    if os.path.exists(worn):
+        mi = fresh('MI_Worn', crowd, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Crowd'))
+        MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(worn, 'T_Worn_Base.png'), crowd))
+        if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
+        MEL.update_material_instance(mi)
+        for f in sorted(glob.glob(os.path.join(worn, 'Worn_*.glb'))): plain_mesh(f, crowd, dict(Crowd=mi))
+    charms = os.path.join(ART, 'effect-charms', 'places.json')
+    if os.path.exists(charms): shutil.copy(charms, os.path.join(DATA, 'aerial_places.json'))
     big = os.path.join(CACHE, 'weapons', 'chest-big.png'); shutil.copy(os.path.join(ART, 'screens', 'img', 'props', 'chest.png'), big); texture(big, '/Game/Art/Screens', 'ui')
     shutil.copy(os.path.join(src, 'props.json'), DATA)
     # Two lists of places on the car. Only the newer one says which parts of the older one are in the way, and the game asks both ways round.

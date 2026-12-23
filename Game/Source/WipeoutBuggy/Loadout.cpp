@@ -22,7 +22,7 @@ void FLoadout::Reset(FName Starting)
 		EffectOrder.Add(E.Name); EffectKinds.Add(E.Name, E);
 	}
 	for (const FDataRow& R : D.Table("super_weapons").Rows)
-		Recipes.Add({ FName(*R.Cells[0]), R.Name("Weapon1"), R.Name("Weapon2"), R.Name("EffectNeeded"), FMath::Max(R.Int("EffectLevelNeeded"), 1), R.Flag("Ready") });
+		Recipes.Add({ FName(*R.Cells[0]), R.Name("Weapon1"), R.Name("Weapon2"), R.Name("EffectNeeded"), FMath::Max(R.Int("EffectLevelNeeded"), 1), R.Flag("Ready"), R.Name("Effect2") });
 	First = Starting;
 	Weapons = { { Starting, 1 } };
 	Effects.Reset();
@@ -57,11 +57,19 @@ void FLoadout::AddUp()
 		else if (Stat == "DamageTaken") Power.DamageTaken += V;
 		else if (Stat == "ExplodeChance") Power.ExplodeChance += V;
 		else if (Stat == "LowHealthDamage") Power.LowHealthDamage += V;
+		else if (Stat == "HitSlow") Power.HitSlow += V;
+		else if (Stat == "GrudgePerHit") Power.GrudgePerHit += V;
+		else if (Stat == "TrickReload") Power.TrickReload += FMath::RoundToInt(V);
+		else if (Stat == "SnackChance") Power.SnackChance += V;
+		else if (Stat == "Thorns") Power.Thorns += V;
 		// These replace the usual number instead of adding to it.
 		else if (Stat == "ExtraHitShare") Power.ExtraHitShare = V;
 		else if (Stat == "CritDamage") Power.CritDamage = V;
 		else if (Stat == "CarSize") Power.CarSize = V;
 		else if (Stat == "ExplodeHealthShare") Power.ExplodeHealthShare = V;
+		else if (Stat == "GrudgeMost") Power.GrudgeMost = V;
+		else if (Stat == "TrickDamage") Power.TrickDamage = V;
+		else if (Stat == "SnackHeal") Power.SnackHeal = V;
 	};
 	if (!GiftStat.IsNone()) Add(GiftStat, Gift);
 	for (const FCarried& C : Effects)
@@ -94,7 +102,7 @@ TArray<FOffer> FLoadout::Roll(FRandomStream& Dice, float ExtraLuck, bool bRareFo
 		const bool b1 = WeaponLevel(R.Weapon1) > 0, b2 = WeaponLevel(R.Weapon2) > 0;
 		if (!b1 && !b2) continue;
 		const bool bOther = R.Weapon1 != First && R.Weapon2 != First;
-		for (const FName N : { R.Weapon1, R.Weapon2, R.Effect }) { if (!WeaponLevel(N) && !EffectLevel(N)) Parts.Add(N); if (bOther) OtherParts.Add(N); }
+		for (const FName N : { R.Weapon1, R.Weapon2, R.Effect, R.Effect2 }) { if (N.IsNone() || (R.IsKey(N) ? KeyLevel(R) > 0 : N == R.Effect2)) continue; if (!WeaponLevel(N) && !EffectLevel(N)) Parts.Add(N); if (bOther) OtherParts.Add(N); }
 		if (b1 && b2) { Pairs.Add(R.Weapon1); Pairs.Add(R.Weapon2); }
 	}
 	const auto Weight = [&](FName N, int32 Level)
@@ -153,7 +161,7 @@ FName FLoadout::LeadsTo(const FOffer& O, bool& bCompletes) const
 	for (const FRecipe& R : Recipes)
 	{
 		if (!R.bReady || WeaponLevel(R.Name) || !R.Has(O.Name) || Merged.Contains(R.Weapon1) || Merged.Contains(R.Weapon2)) continue;
-		const int32 L1 = O.Name == R.Weapon1 ? O.To : WeaponLevel(R.Weapon1), L2 = O.Name == R.Weapon2 ? O.To : WeaponLevel(R.Weapon2), E = O.Name == R.Effect ? O.To : EffectLevel(R.Effect);
+		const int32 L1 = O.Name == R.Weapon1 ? O.To : WeaponLevel(R.Weapon1), L2 = O.Name == R.Weapon2 ? O.To : WeaponLevel(R.Weapon2), E = FMath::Max(KeyLevel(R), R.IsKey(O.Name) ? O.To : 0);
 		const bool bDone = L1 >= Max && L2 >= Max && E >= R.EffectLevel;
 		const int32 Score = L1 + L2 + (L1 && L2 ? 3 : 0) + (E ? 2 : 0) + (bDone ? 100 : 0);
 		if (Score > Top) { Top = Score; Best = R.Name; bCompletes = bDone; }
@@ -170,7 +178,7 @@ FName FLoadout::Take(const FOffer& O)
 	FName Made;
 	for (const FRecipe& R : Recipes)
 	{
-		if (!R.bReady || WeaponLevel(R.Name) || WeaponLevel(R.Weapon1) < Max || WeaponLevel(R.Weapon2) < Max || EffectLevel(R.Effect) < R.EffectLevel) continue;
+		if (!R.bReady || WeaponLevel(R.Name) || WeaponLevel(R.Weapon1) < Max || WeaponLevel(R.Weapon2) < Max || KeyLevel(R) < R.EffectLevel) continue;
 		// The super weapon takes the first one's slot, the other slot is free again.
 		const int32 At = Weapons.IndexOfByPredicate([&](const FCarried& X) { return X.Name == R.Weapon1; });
 		Weapons[At] = { R.Name, 1 };

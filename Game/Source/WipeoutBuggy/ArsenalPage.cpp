@@ -78,7 +78,8 @@ namespace ArsenalPage
 		UTunePanel* Me = &Panel;
 		const TPair<const TCHAR*, const TCHAR*> All[] = { { TEXT("More at once"), TEXT("MoreAtOnce") }, { TEXT("Bigger area"), TEXT("BiggerArea") }, { TEXT("Faster firing"), TEXT("FasterFiring") }, { TEXT("Longer lasting"), TEXT("LongerLasting") }, { TEXT("Bounce"), TEXT("Bounce") },
 			{ TEXT("Critical hits"), TEXT("CriticalHits") }, { TEXT("Speed is power"), TEXT("SpeedIsPower") }, { TEXT("Air time"), TEXT("AirTime") }, { TEXT("Giant mode"), TEXT("GiantMode") }, { TEXT("Lucky"), TEXT("Lucky") }, { TEXT("Magnet"), TEXT("Magnet") }, { TEXT("Big tank"), TEXT("BigTank") },
-			{ TEXT("Armor"), TEXT("Armor") }, { TEXT("Chain reaction"), TEXT("ChainReaction") }, { TEXT("Last stand"), TEXT("LastStand") } };
+			{ TEXT("Armor"), TEXT("Armor") }, { TEXT("Chain reaction"), TEXT("ChainReaction") }, { TEXT("Last stand"), TEXT("LastStand") },
+			{ TEXT("Wet socks"), TEXT("WetSocks") }, { TEXT("Grudge"), TEXT("Grudge") }, { TEXT("Show-off: flip or drift"), TEXT("ShowOff") }, { TEXT("Snacks"), TEXT("Snacks") }, { TEXT("Cactus hug"), TEXT("CactusHug") } };
 		for (const auto& E : All) Line(P, Me, E.Key, E.Value, 3, true, 0);
 		P.Action(TEXT("Take all effects off"), [Me] { if (ARoundGame* R = Round(Me->World())) { R->Arms()->Load.Effects.Reset(); R->Arms()->Load.Give("MoreAtOnce", 0); R->Arms()->Refresh(); } }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d of 6 slots used"), R ? R->Arms()->Load.Effects.Num() : 0); });
 	}, Shown);

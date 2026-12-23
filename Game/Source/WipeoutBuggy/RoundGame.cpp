@@ -3,6 +3,7 @@
 #include "Arsenal.h"
 #include "Birds.h"
 #include "BuggyPawn.h"
+#include "CarEffects.h"
 #include "CarModels.h"
 #include "BuggyTuning.h"
 #include "Engine/GameInstance.h"
@@ -387,6 +388,7 @@ FString ARoundGame::NameOf(const FWaveStory& S) const
 {
 	if (S.bTower) return FGameData::Get().Tower(S.Best)->DisplayName;
 	if (const FWeaponInfo* W = Weapons ? Weapons->Load.Weapon(S.Best) : nullptr) return W->DisplayName;
+	if (const FEffectInfo* E = Weapons ? Weapons->Load.Effect(S.Best) : nullptr) return E->DisplayName;
 	return S.Best == "Ram" ? TEXT("Ramming") : S.Best == "Trick" ? TEXT("Your trick") : S.Best.ToString();
 }
 
@@ -563,9 +565,10 @@ void ARoundGame::HurtTower(int32 Index, float Damage)
 	if (ATowerActor* T = Tower(Index)) { if (!bEndlessHealth) T->HurtTower(Damage); News.TowerHit = Surfers->Clock(); News.TowerHitIndex = Index; Noise("TowerHit", T->GetActorLocation()); if (T->Health < T->MaxHealth * 0.6f && !T->IsKnockedOut()) Noise2D("TowerAlarm"); }
 }
 
-void ARoundGame::HurtCar(float Damage, const FString& By)
+void ARoundGame::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 {
 	if (IsOver() || Damage <= 0.f || Surfers->Clock() < FCarSafe::Until) return; // thrown by the Fire tornado
+	if (Who) Weapons->Extras().HitTheCar(*Who);
 	Damage *= FMath::Max(1.f + Weapons->Power().DamageTaken, 0.2f);
 	if (bShield && Damage > 0.2f) // early surfers do less than 1
 	{
@@ -598,7 +601,7 @@ void ARoundGame::SwingAtCar(FSurfer& S)
 	const bool bAir = Buggy->GetState().GroundedWheels == 0 && Buggy->GetState().AirTime > 0.15f;
 	if (bAir || GapToCar(S.Pos) > S.Info->AttackRange * 100.f + 60.f || FMath::Abs(D.Z) > 260.f) return;
 	const bool bShrugs = FGameData::Get().Table("cars").Get(Buggy->Model().Name).Flag("CrowdCrusher") && Buggy->GetState().Velocity.Size2D() >= ACrowd::FastFrom * 100.f;
-	HurtCar(S.Info->CarDamage * S.Hits * ACrowd::CarHitPower * (bShrugs ? ACrowd::CrusherHits : 1.f), S.Info->Name.ToString());
+	HurtCar(S.Info->CarDamage * S.Hits * ACrowd::CarHitPower * (bShrugs ? ACrowd::CrusherHits : 1.f), S.Info->Name.ToString(), &S);
 }
 
 FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
@@ -732,6 +735,7 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 	}
 	const int32 Flips = FMath::FloorToInt(FMath::Abs(L.Flips) + 0.3f);
 	if (!L.bClean || (Flips == 0 && L.AirTime < 1.4f)) return;
+	Weapons->Extras().TrickDone(Flips);
 	static const TCHAR* Times[] = { TEXT(""), TEXT(""), TEXT("Double "), TEXT("Triple "), TEXT("Quad ") };
 	FString Name = Flips ? FString(Times[FMath::Min(Flips, 4)]) + (L.Flips > 0 ? TEXT("front flip") : TEXT("backflip")) : FString(TEXT("Big air"));
 	Name[0] = FChar::ToUpper(Name[0]);

@@ -185,7 +185,7 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 				Round->Splash(S.Pos + FVector(F.X, F.Y, 0) * 900.f, 2.2f);
 				if (bCarDown && Ahead > -100.f && Ahead < 1500.f && Aside < 420.f)
 				{
-					Round->HurtCar(S.Info->CarDamage * S.Hits, S.Info->Name.ToString());
+					Round->HurtCar(S.Info->CarDamage * S.Hits, S.Info->Name.ToString(), &S);
 					Car->Toss(FVector(F.X * 900.f, F.Y * 900.f, 620.f));
 				}
 			}
@@ -239,7 +239,7 @@ void ACrowd::BossMeetsCar(FSurfer& S)
 	{
 		// Caught by the ram: up and to the side.
 		S.Boss.Count = 1;
-		Round->HurtCar(Of(S, TEXT("ChargeDamage"), 16.f) * S.Hits, S.Info->Name.ToString());
+		Round->HurtCar(Of(S, TEXT("ChargeDamage"), 16.f) * S.Hits, S.Info->Name.ToString(), &S);
 		Round->Noise("VanRamHit", S.Pos);
 		Out = (F * 1.f + FVector2f(-F.Y, F.X) * (Y >= 0.f ? 0.55f : -0.55f)).GetSafeNormal();
 		Car->Toss(FVector(Out.X * 1500.f, Out.Y * 1500.f, 760.f));

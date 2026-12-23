@@ -45,7 +45,8 @@ bool FLootScreen::Change(const FLoadout& Load, const FOffer& O, FString& What, F
 		struct FWord { const TCHAR* Effect; const TCHAR* What; int32 Kind; }; // 0 percent, 1 a number, 2 metres, 3 seconds
 		static const FWord Words[] = { { TEXT("MoreAtOnce"), TEXT("Shots"), 1 }, { TEXT("BiggerArea"), TEXT("Size"), 0 }, { TEXT("FasterFiring"), TEXT("Speed"), 0 }, { TEXT("LongerLasting"), TEXT("Time"), 0 }, { TEXT("Bounce"), TEXT("Extra hits"), 1 }, { TEXT("CriticalHits"), TEXT("Chance"), 0 },
 			{ TEXT("SpeedIsPower"), TEXT("Damage"), 0 }, { TEXT("AirTime"), TEXT("Damage"), 0 }, { TEXT("GiantMode"), TEXT("Crushing"), 1 }, { TEXT("Lucky"), TEXT("Luck"), 0 }, { TEXT("Magnet"), TEXT("Reach"), 2 }, { TEXT("BigTank"), TEXT("Boost"), 3 }, { TEXT("Armor"), TEXT("Damage taken"), 0 },
-			{ TEXT("ChainReaction"), TEXT("Chance"), 0 }, { TEXT("LastStand"), TEXT("Damage"), 0 } };
+			{ TEXT("ChainReaction"), TEXT("Chance"), 0 }, { TEXT("LastStand"), TEXT("Damage"), 0 },
+			{ TEXT("WetSocks"), TEXT("Slowdown"), 0 }, { TEXT("Grudge"), TEXT("Damage per hit"), 0 }, { TEXT("ShowOff"), TEXT("Weapons reloaded"), 1 }, { TEXT("Snacks"), TEXT("Chance"), 0 }, { TEXT("CactusHug"), TEXT("Hurts them"), 0 } };
 		for (const FWord& W : Words) if (O.Name == W.Effect)
 		{
 			What = W.What;
@@ -183,15 +184,23 @@ void FLootScreen::Card(const FPainter& P, const ARoundGame& Round, const FOffer&
 		const FString Title = O.bCompletes ? FString::Printf(TEXT("Pick this for %s!"), *Super->DisplayName) : FString::Printf(TEXT("Leads to: %s"), *Super->DisplayName);
 		P.Text(Title, At + FVector2f(Box.X * .5f, 16), O.bCompletes ? EFont::Sign : EFont::ExtraBold, O.bCompletes ? 27 : 26, Mustard, EAlign::Center);
 		const int32 Max = FMath::RoundToInt(Round.Rule("WeaponMaxLevel"));
-		const FName Parts[3] = { R->Weapon1, R->Weapon2, R->Effect };
+		const FName Parts[3] = { R->Weapon1, R->Weapon2, Load.KeyOf(*R, O.Name) };
 		constexpr float Cell = 78.f, Gap = 27.f;
 		float Px = At.X + Box.X * .5f - (Cell * 4 + 8 + Gap * 3) * .5f; const float Py = At.Y + 58;
 		for (int32 i = 0; i < 3; ++i)
 		{
 			const bool bEffect = i == 2;
-			const int32 Level = O.Name == Parts[i] ? O.To : bEffect ? Load.EffectLevel(Parts[i]) : Load.WeaponLevel(Parts[i]), Need = bEffect ? R->EffectLevel : Max;
+			const int32 Level = O.Name == Parts[i] ? O.To : bEffect ? Load.KeyLevel(*R) : Load.WeaponLevel(Parts[i]), Need = bEffect ? R->EffectLevel : Max;
 			if (!Level) { P.Circle({ Px + Cell * .5f, Py + Cell * .5f }, Cell * .5f, Hex(0xFBF0D0, .45f)); P.Circle({ Px + Cell * .5f, Py + Cell * .5f }, Cell * .5f - 4.f, Ink); }
-			P.Image(Icon(Parts[i]), { Px, Py }, { Cell, Cell }, Level ? FLinearColor::White : FLinearColor(.16f, .18f, .2f, .75f));
+			if (bEffect && !Level && R->HasTwoKeys())
+			{
+				// Either of the two will do.
+				const float Half = Cell * .54f;
+				P.Image(Icon(R->Effect), { Px + 2, Py + 2 }, { Half, Half }, FLinearColor(.16f, .18f, .2f, .75f));
+				P.Image(Icon(R->Effect2), { Px + Cell - Half - 2, Py + Cell - Half - 2 }, { Half, Half }, FLinearColor(.16f, .18f, .2f, .75f));
+				P.Text(TEXT("or"), { Px + Cell * .5f, Py + Cell * .5f - 13 }, EFont::Black, 20, Cream, EAlign::Center, 3);
+			}
+			else P.Image(Icon(Parts[i]), { Px, Py }, { Cell, Cell }, Level ? FLinearColor::White : FLinearColor(.16f, .18f, .2f, .75f));
 			if (Level >= Need) P.Piece(TEXT("check"), { Px + Cell - 26, Py + Cell - 28 }, { 32, 32 });
 			else if (Level)
 			{
@@ -367,7 +376,7 @@ void FLootScreen::Merge(FPainter& P, const ARoundGame& Round)
 	if (T < .9f)
 	{
 		const FVector2f From[3] = { { -620, 0 }, { 620, 0 }, { 0, 480 } }, Back[3] = { { 0, -30 }, { 0, -30 }, { 0, 30 } };
-		const FName Parts[3] = { R->Weapon1, R->Weapon2, R->Effect };
+		const FName Parts[3] = { R->Weapon1, R->Weapon2, Load.KeyOf(*R) };
 		for (int32 i = 0; i < 3; ++i)
 		{
 			const float U = T / .9f, A = U < .3f ? 0.f : FMath::Pow((U - .3f) / .7f, 2.4f), Px = 300.f * FMath::Lerp(1.f, .3f, A);

@@ -276,9 +276,9 @@ Decided. `Ready` means the car is in the game and can be bought. Crowd surfing a
 
 The simulation can play with weapons that aren't ready: `READY=11` or `READY=15` in front of a command, or a list of names. The two sets are in `sim/pool.mjs`.
 
-**"Leads to" on the loot screen.** Look up the offered weapon or effect in `Weapon1`, `Weapon2` and `EffectNeeded` of `super_weapons`. Only show rows that are `Ready`, or players will chase something they can't get.
+**"Leads to" on the loot screen.** Look up the offered weapon or effect in `Weapon1`, `Weapon2`, `EffectNeeded` and `Effect2` of `super_weapons`. Only show rows that are `Ready`, or players will chase something they can't get.
 
-**Merging.** Both weapons at level 5 plus the effect at `EffectLevelNeeded`. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
+**Merging.** Both weapons at level 5 plus the effect at `EffectLevelNeeded`. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
 
 **`Pattern`** says how a weapon works, so 41 weapons need only 10 pieces of code:
 

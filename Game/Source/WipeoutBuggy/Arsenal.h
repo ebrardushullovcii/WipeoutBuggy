@@ -60,6 +60,8 @@ public:
 	// ---- called by the round
 	void CarLanded(float AirTime);
 	void SurferBeaten(const FSurfer& S, const FDamageFrom& From);
+	/** Wet socks, grudge, show-off, snacks, cactus hug, and the aerial with the charms. */
+	class FCarEffects& Extras();
 	/** All hits of the beach ball in this round, and how much bigger that made it. */
 	int32 BallHits = 0;
 	float BallSize() const { return 1.f + FMath::Min(BallGrowth * 0.01f * (BallHits / 50), 1.f); }
@@ -116,6 +118,8 @@ public:
 private:
 	/** Weapons in their own files, see WeaponAct.h. Made when they are first needed. */
 	friend class FWeaponAct;
+	friend class FCarEffects;
+	TSharedPtr<class FCarEffects> Extra;
 	TMap<FName, TSharedPtr<FWeaponAct>> Acts;
 	FWeaponAct* Act(FName Weapon);
 	/** The mini evolution of a weapon whose own code is in ArsenalWeapons.cpp, once it has it. See TLateAct in WeaponTrick.h. */

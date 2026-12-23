@@ -106,6 +106,15 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		Suit.Mesh->BoundsScale = 2.5f;
 		Meshes.Add(Suit.Mesh);
 	}
+	const TCHAR* WornNames[] = { TEXT("Socks"), TEXT("Note1"), TEXT("Note2"), TEXT("Note3"), TEXT("Spines") };
+	for (int32 i = 0; i < UE_ARRAY_COUNT(WornNames); ++i)
+		if (UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Crowd/Worn_%s.Worn_%s"), WornNames[i], WornNames[i])).TryLoad()))
+		{
+			WornBits[i].Mesh = FInstancePool::Make(this, M, 9, false);
+			WornBits[i].Mesh->SetWorldPositionOffsetDisableDistance(0);
+			WornBits[i].Mesh->BoundsScale = 2.5f;
+			Meshes.Add(WornBits[i].Mesh);
+		}
 	// Someone without a mesh would be invisible, so their kind doesn't count until its art is in.
 	for (int32 i = Kinds.Num() - 1; i > 0; --i) if (Kinds[i].Looks.IsEmpty()) Kinds.RemoveAt(i);
 }
@@ -857,6 +866,7 @@ void ACrowd::Draw(float Dt)
 	if (Kinds.IsEmpty() || Kinds[0].Looks.IsEmpty()) return;
 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
 	Suit.Begin();
+	for (FInstancePool& P : WornBits) P.Begin();
 	static const FQuat Art(FRotator(0, -90, 0)); // the model faces +Y once it is in Unreal
 	for (FSurfer& S : Surfers)
 	{
@@ -894,8 +904,10 @@ void ACrowd::Draw(float Dt)
 		const float Ice = Now < S.FrozenUntil ? 1.f : Now < S.SlowUntil ? 0.35f : 0.f;
 		Pools[L].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+		if (S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, S.Look, Fade });
 		S.WasFrame = B;
 	}
 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
 	Suit.End();
+	for (FInstancePool& P : WornBits) P.End();
 }

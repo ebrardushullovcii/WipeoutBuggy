@@ -92,8 +92,11 @@ PIECES = {
     'bouncy-whale': dict(BouncyWhale=dict(only=['BouncyWhale_LOD1'], lod=1), BouncyWhale_Bubble=dict(root='BouncyWhale', only=['BouncyWhale_Bubble'], lod=1, shadow=0)),
     'bubble-wrap': dict(Wrap_Film=dict(root='BubbleWrap', only=['Wrap_Film'], shadow=0), **{f'Wrap_Bumps_{i}': dict(root='BubbleWrap', only=[f'Wrap_Bumps_{i}'], lod=1, shadow=0) for i in (1, 2, 3)},
                         Wrap_Print=dict(root='BubbleWrap', only=['Wrap_Tape', 'Wrap_Labels'], shadow=0), Wrap_Burst=dict(root='BubbleWrap', only=['Wrap_Burst'], lod=1, shadow=0)),
+    # The aerial with a charm for each of the five effects, and what lies on the ground. bake_worn.py puts the socks, notes and spines on the surfers.
+    'effect-charms': dict(Aerial=dict(root='Aerial_Rig', spots=[f'Hook_{i}' for i in range(1, 7)]), Aerial_Rod={}, **{'Charm_' + n: dict(root=f'Charm_{n}_Rig') for n in ('WetSocks', 'Grudge', 'ShowOff', 'Snacks', 'CactusHug')}, Pickup_HotDog=dict(root='Pickup_HotDog_Rig', lod=1), Score_6_5=dict(root='Score_6_5_Rig', shadow=0), Score_7=dict(root='Score_7_Rig', shadow=0),
+                          Note_KickMe=dict(shadow=0), Spines=dict(shadow=0), WetFootprint=dict(root='Footprint', shadow=0), Drops=dict(shadow=0)),
 }
-LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard')
+LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob')
 ONCE = {'Flippers_Wave', 'Walkabout_Rise', 'Walkabout_Gulp', 'Walkabout_Leave'}
 
 

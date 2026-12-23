@@ -402,7 +402,7 @@ void ARoundTest::Drive(float Dt)
 int32 ARoundTest::PickLoot(const TArray<FOffer>& Offers)
 {
 	// The taste of the player in sim/players.mjs: some things are more useful, everyone likes something else, and more levels at once are better.
-	static const TMap<FName, float> Useful = { { "MoreAtOnce", 1.2f }, { "BiggerArea", 1.15f }, { "FasterFiring", 1.15f }, { "LongerLasting", 0.8f }, { "Bounce", 1.f }, { "CriticalHits", 1.f }, { "SpeedIsPower", 1.f }, { "AirTime", 0.85f }, { "GiantMode", 0.9f }, { "Lucky", 0.8f }, { "Magnet", 0.7f }, { "BigTank", 0.6f }, { "Armor", 0.75f }, { "ChainReaction", 1.f }, { "LastStand", 0.6f } };
+	static const TMap<FName, float> Useful = { { "MoreAtOnce", 1.2f }, { "BiggerArea", 1.15f }, { "FasterFiring", 1.15f }, { "LongerLasting", 0.8f }, { "Bounce", 1.f }, { "CriticalHits", 1.f }, { "SpeedIsPower", 1.f }, { "AirTime", 0.85f }, { "GiantMode", 0.9f }, { "Lucky", 0.8f }, { "Magnet", 0.7f }, { "BigTank", 0.6f }, { "Armor", 0.75f }, { "ChainReaction", 1.f }, { "LastStand", 0.6f }, { "WetSocks", 0.9f }, { "Grudge", 1.f }, { "ShowOff", 0.9f }, { "Snacks", 0.8f }, { "CactusHug", 0.75f } };
 	const FLoadout& L = Round->Arms()->Load;
 	int32 Best = 0; float Top = -1.f;
 	for (int32 i = 0; i < Offers.Num(); ++i)
