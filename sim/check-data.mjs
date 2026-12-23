@@ -115,9 +115,12 @@ try { load(); } catch (e) {
 
 // ---------------------------------------------------------------- what is in the game already
 
-// Maps, cars and drivers have no Ready column. The game lists the finished ones in Profile.cpp.
+// Maps have no Ready column. The game lists the finished ones in Profile.cpp.
 const inGame = (kind, all) => { const m = new RegExp(`Kind == K${kind}\\)\\s*return ([^;]+);`).exec(/bool UProfile::InGame[\s\S]*?\n}/.exec(code['Profile.cpp'] ?? '')?.[0] ?? ''); if (!m) { skipped.push(`which ${all} are in the game already, because UProfile::InGame in Profile.cpp looks different now`); return new Set(); } return m[1].trim() === 'true' ? new Set(names(all)) : new Set([...m[1].matchAll(/"(\w+)"/g)].map(x => x[1])); };
-const live = {maps: inGame('Map', 'maps'), cars: inGame('Car', 'cars'), drivers: inGame('Driver', 'drivers')};
+// Cars follow the Ready column of car_extras, and a driver is in as soon as Challenges.cpp knows the model.
+const drivers = [...(/const FFile Files\[\][\s\S]*?};/.exec(code['Challenges.cpp'] ?? '')?.[0] ?? '').matchAll(/\{ "(\w+)", TEXT/g)].map(m => m[1]);
+if (!drivers.length) skipped.push('which drivers are in the game already, because the list in Challenges.cpp looks different now');
+const live = {maps: inGame('Map', 'maps'), cars: new Set(['Buggy', ...table('car_extras').filter(r => r.Ready === true).map(r => r.Car)]), drivers: new Set(drivers)};
 const modes = new Set(['Playtest', ...table('maps').filter(m => live.maps.has(m.Name)).map(m => m.WaveMode)]);
 live.enemies = new Set(table('waves').filter(w => modes.has(w.Mode)).map(w => w.Enemy).concat(table('maps').filter(m => live.maps.has(m.Name)).flatMap(m => [m.MidBoss, m.EndBoss])));
 for (const e of table('enemies')) if (live.enemies.has(e.Name)) live.enemies.add(e.BurstInto);

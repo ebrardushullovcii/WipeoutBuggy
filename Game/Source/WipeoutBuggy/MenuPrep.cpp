@@ -15,9 +15,7 @@ namespace
 	const FMapCard Maps[] = {
 		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Green hills, sandy beaches, and surfers arriving by ship."), TEXT("overview"), TEXT("overview"), TEXT("") },
 		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("race-finish"), TEXT("race-finish"), TEXT("Win the Salt Rush race to open this map.") },
-		{ "Jungle", TEXT("???"), TEXT(""), nullptr, nullptr, TEXT("Beat Redwater first.") },
-		{ "Snow", TEXT("???"), TEXT(""), nullptr, nullptr, TEXT("Keep winning to find out.") },
-		{ "Dam", TEXT("The big dam"), TEXT(""), nullptr, nullptr, TEXT("The surfer king waits here.") } };
+		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), nullptr, nullptr, TEXT("Win on Redwater, then win the race from there.") } };
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
 	const TCHAR* HowHard[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("The normal crowd. Start here."), TEXT("Bigger crowds that hit harder.") };
 
@@ -34,6 +32,14 @@ namespace
 		{ "MonsterTruck", TEXT("Monster truck"), TEXT("car-monster-truck"), TEXT("Slow and tough"), TEXT("Meteor landing") }, { "TowTruck", TEXT("Tow truck"), TEXT("car-tow-truck"), TEXT("Heavy, drags crowds"), TEXT("Harpoon chain") },
 		{ "IceCreamTruck", TEXT("Ice cream truck"), TEXT("car-ice-cream-truck"), TEXT("Its music attracts surfers"), TEXT("Loud speakers") } };
 
+	/** Where the lines from the four signs end on each car, in the order of PartCards. */
+	struct FCarView { FName Name; const TCHAR* Side; const TCHAR* Photo; FVector2f Dot[4], Bend[4]; };
+	const FCarView Views[] = {
+		{ "Buggy", TEXT("buggy-side"), nullptr, { { 640, 600 }, { 1396, 590 }, { 612, 742 }, { 1395, 790 } }, { { 546, 300 }, { 1408, 300 }, { 532, 700 }, { 1432, 700 } } },
+		{ "Motorcycle", TEXT("side-motorcycle"), TEXT("photo-motorcycle"), { { 520, 345 }, { 1175, 595 }, { 745, 527 }, { 1395, 790 } }, { { 486, 300 }, { 1390, 300 }, { 560, 700 }, { 1432, 700 } } },
+		{ "MonsterTruck", TEXT("side-monster-truck"), TEXT("photo-monster-truck"), { { 560, 392 }, { 1290, 240 }, { 640, 570 }, { 1378, 753 } }, { { 510, 300 }, { 1390, 300 }, { 520, 700 }, { 1432, 700 } } } };
+	const FCarView& ViewOf(FName Car) { for (const FCarView& V : Views) if (V.Name == Car) return V; return Views[0]; }
+
 	struct FTowerFace { FName Name; const TCHAR* Title; const TCHAR* Picture; const TCHAR* Role; };
 	const FTowerFace TowerFaces[] = {
 		{ "WaterCannon", TEXT("Water cannon"), TEXT("cannon-0"), TEXT("Pushes crowds back") }, { "Freezer", TEXT("Freezer"), TEXT("freezer-0"), TEXT("Slows and freezes surfers") },
@@ -42,10 +48,10 @@ namespace
 		{ "Lighthouse", TEXT("Lighthouse"), TEXT("laser-headlights"), TEXT("") }, { "LifeguardPost", TEXT("Lifeguard post"), TEXT("driver-sir-floats"), TEXT("") } };
 	const FTowerFace* FaceOf(FName Name) { for (const FTowerFace& T : TowerFaces) if (T.Name == Name) return &T; return nullptr; }
 
-	struct FPartCard { FName Name; const TCHAR* Icon; const TCHAR* Finished; FVector2f At, Dot, Bend; };
+	struct FPartCard { FName Name; const TCHAR* Icon; const TCHAR* Finished; FVector2f At; };
 	const FPartCard PartCards[] = {
-		{ "Armor", TEXT("part-armor"), TEXT("damage taken"), { 28, 160 }, { 640, 600 }, { 546, 300 } }, { "Engine", TEXT("part-engine"), TEXT("top speed"), { 1468, 160 }, { 1396, 590 }, { 1408, 300 } },
-		{ "Suspension", TEXT("part-suspension"), TEXT("smoother landings"), { 28, 560 }, { 612, 742 }, { 532, 700 } }, { "Tires", TEXT("part-tires"), TEXT("grip on sand and mud"), { 1468, 560 }, { 1395, 790 }, { 1432, 700 } } };
+		{ "Armor", TEXT("part-armor"), TEXT("damage taken"), { 28, 160 } }, { "Engine", TEXT("part-engine"), TEXT("top speed"), { 1468, 160 } },
+		{ "Suspension", TEXT("part-suspension"), TEXT("smoother landings"), { 28, 560 } }, { "Tires", TEXT("part-tires"), TEXT("grip on sand and mud"), { 1468, 560 } } };
 
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
 	const FLinearColor Shadow(0, 0, 0, .42f);
@@ -140,13 +146,14 @@ void SMenuScreens::StartRound()
 
 void SMenuScreens::Map(FPainter& P)
 {
-	for (int32 i = 0; i < 5; ++i) if (On(SpotId(TEXT("Map"), i))) ShownMap = i;
+	constexpr int32 Many = UE_ARRAY_COUNT(Maps);
+	for (int32 i = 0; i < Many; ++i) if (On(SpotId(TEXT("Map"), i))) ShownMap = i;
 	const FMapCard& M = Maps[ShownMap];
 	const bool bOpen = Me().CanUse("Map", M.Name), bSoon = !bOpen && Me().Owns("Map", M.Name);
 	Backdrop(P, M.Big ? M.Big : TEXT("race-map"), !M.Big, M.Big ? 0.f : .3f);
 
 	// Cards first, so the duck starts there.
-	for (int32 i = 0; i < 5; ++i)
+	for (int32 i = 0; i < Many; ++i)
 	{
 		const FMapCard& C = Maps[i];
 		const bool bHere = i == ShownMap, bLocked = !Me().CanUse("Map", C.Name);
@@ -163,7 +170,7 @@ void SMenuScreens::Map(FPainter& P)
 		Add(Id, At, Size, [this, i] { ShownMap = i; Next(); });
 	}
 
-	const float High = bOpen ? 588.f : M.Text[0] ? 420.f : 210.f;
+	const float High = bOpen ? 700.f : 420.f;
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
 	P.Plate(EPlate::Rivets, At, { 560, High });
 	Fitted(P, M.Title, In, 492, EFont::Sign, 58, Mustard);
@@ -202,20 +209,31 @@ void SMenuScreens::Map(FPainter& P)
 			const FString Rate = FString::Printf(TEXT("×%s"), *FString::SanitizeFloat(Info ? Info->GaragePoints : 1.f, 0));
 			const float RW = Measure(Rate, Font(EFont::ExtraBold, 26)).X;
 			Bolt(P, C + FVector2f(77 - (RW + 36) * .5f, 111), 30); P.Text(Rate, C + FVector2f(77 - (RW + 36) * .5f + 36, 109), EFont::ExtraBold, 26, bHere ? Ink : Cream);
-			if (Me().HasWon(M.Name, Difficulties[i])) P.Piece(TEXT("check"), C + FVector2f(118, -8), { 44, 44 });
 			Add(Id, C, Size, [this, i, bHere] { if (bHere) { Next(); return; } Pick.Difficulty = Difficulties[i]; Sound(TEXT("pick_difficulty"), 3, i + 1); }, true);
 		}
 		P.Wrapped(HowHard[D], { In.X, Y + 178 }, 492, EFont::Bold, 27, Cream, 1.18f);
+		StarRow(P, { In.X + 246, Y + 250 }, 56, Me().StarsOn(M.Name));
+		// What all the stars together open next.
+		{
+			const FDataRow* Next = Me().NextForStars();
+			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
+			const FString Text = FString::Printf(TEXT("%d of 12 stars. "), Me().Stars()) + (Next ? FString::Printf(TEXT("%d more: %s"), Short, *OpensText(FName(*Next->Cells[0]))) : FString(TEXT("That's all of them!")));
+			const float TW = FMath::Min(Measure(Text, Font(EFont::ExtraBold, 26)).X, 470.f);
+			P.Plate(EPlate::Navy, { W - 90 - TW, At.Y + High + 22 }, { TW + 60, 66 });
+			Fitted(P, Text, { W - 60 - TW, At.Y + High + 37 }, 470, EFont::ExtraBold, 26, Mustard);
+		}
 		Button(P, "Go", EPlate::Mustard, { W - 410, H - 134 }, { 380, 104 }, TEXT("Next"), 42, [this] { Next(); }, &KeyNext);
 	}
 	else
 	{
 		Lock(P, { In.X + 27, Y + 30 }, 54);
 		P.Wrapped(bSoon ? TEXT("The road there is open. The map is coming soon.") : M.LockedText, { In.X + 68, Y + (bSoon ? 0 : 12) }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
-		if (ShownMap == 1 && !bSoon)
+		if (!bSoon)
 		{
-			if (!Me().HasWon("Coast")) Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, TEXT("Win Sunbreak Cay first"), 30, [this] { Shake("Go"); });
-			else if (FMenuHooks::Race) Button(P, "Go", EPlate::Red, { W - 450, H - 134 }, { 420, 104 }, TEXT("Go race for it"), 38, [this] { Keep(); Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), "Redwater"); });
+			const FName To = M.Name;
+			if (ShownMap > 1 && !Me().Owns("Map", Maps[ShownMap - 1].Name)) {}
+			else if (!Me().IsRaceOpen(To)) Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, UProfile::RaceFrom(To) == "Coast" ? TEXT("Win Sunbreak Cay first") : TEXT("Win Redwater first"), 32, [this] { Shake("Go"); });
+			else if (FMenuHooks::Race) Button(P, "Go", EPlate::Red, { W - 450, H - 134 }, { 420, 104 }, TEXT("Go race for it"), 38, [this, To] { Keep(); Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), To); });
 			else Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, TEXT("Race: coming soon"), 34, [this] { Shake("Go"); });
 		}
 	}
@@ -228,7 +246,9 @@ void SMenuScreens::Ride(FPainter& P)
 {
 	for (int32 i = 0; i < 10; ++i) if (On(SpotId(TEXT("Driver"), i))) { ShownDriver = i; bCarInfo = false; }
 	for (int32 i = 0; i < 5; ++i) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
-	Backdrop(P, TEXT("nana"));
+	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
+	const TCHAR* CarPhoto = bCarInfo && UProfile::InGame("Car", Cars[ShownCar].Name) ? ViewOf(Cars[ShownCar].Name).Photo : nullptr;
+	Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
 	const auto Bonus = [](FName D) { return FGameData::Get().Table("drivers").Get(D).Text("What"); };
 
 	const FVector2f A(30, H - 292);
@@ -255,20 +275,21 @@ void SMenuScreens::Ride(FPainter& P)
 		const FCarFace& K = Cars[i];
 		const FName Id = SpotId(TEXT("Car"), i);
 		const FVector2f C = B + FVector2f(20 + i * 128, 18), Size(116, 110);
-		const bool bMine = Pick.Car == K.Name, bUse = Me().CanUse("Car", K.Name);
+		const bool bMine = Pick.Car == K.Name, bUse = Me().CanUse("Car", K.Name), bSale = !bUse && UProfile::InGame("Car", K.Name);
 		if (On(Id)) P.FocusRing(C, Size, 14, Cream);
 		P.Outlined(C, Size, bMine ? Mustard : NavyLight, 14, 3);
-		if (i == 0) P.Image(K.Icon, C + FVector2f(6, 10), { 104, 89 }); else P.Image(K.Icon, C + FVector2f(11, 8), { 94, 94 }, bUse ? FLinearColor::White : Shadow);
-		if (!bUse) Lock(P, C + FVector2f(100, 94), 42);
-		Add(Id, C, Size, [this, i, bUse, bMine] { if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 5, i + 1); }, true);
+		if (i == 0) P.Image(K.Icon, C + FVector2f(6, 10), { 104, 89 }); else P.Image(K.Icon, C + FVector2f(11, 8), { 94, 94 }, bUse || bSale ? FLinearColor::White : Shadow);
+		if (bSale) { const FString Cost = Number(UProfile::PriceOf(K.Name)); const float CW = Measure(Cost, Font(EFont::Black, 22)).X + 44; P.Outlined(C + FVector2f(58 - CW * .5f, 84), { CW, 32 }, Me().Points() >= UProfile::PriceOf(K.Name) ? Mustard : Hex(0x46586A), 10, 3, Ink); Bolt(P, C + FVector2f(58 - CW * .5f + 8, 88), 24); P.Text(Cost, C + FVector2f(58 - CW * .5f + 35, 85), EFont::Black, 22, Me().Points() >= UProfile::PriceOf(K.Name) ? Ink : Cream); }
+		else if (!bUse) Lock(P, C + FVector2f(100, 94), 42);
+		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 5, i + 1); }, true);
 	}
 	Button(P, "Go", EPlate::Mustard, { B.X, H - 126 }, { 674, 96 }, TEXT("Next"), 42, [this] { Next(); }, &KeyNext);
 
 	// Who or what the duck is looking at.
 	const bool bCar = bCarInfo;
 	const FName Name = bCar ? Cars[ShownCar].Name : Drivers[ShownDriver].Name;
-	const bool bUse = Me().CanUse(bCar ? "Car" : "Driver", Name);
-	const FVector2f At(bCar ? W - 640 + ShakeOf("Info") : 30 + ShakeOf("Info"), 130), Size(610, bUse ? 214.f : 268.f);
+	const bool bUse = Me().CanUse(bCar ? "Car" : "Driver", Name), bSale = bCar && !bUse && UProfile::InGame("Car", Name);
+	const FVector2f At(bCar ? W - 640 + ShakeOf("Info") : 30 + ShakeOf("Info"), 130), Size(610, bUse ? 214.f : bSale ? 306.f : bCar || !UProfile::InGame("Driver", Name) ? 268.f : FChallenges::IsKnown(Name, Me()) ? 356.f : 292.f);
 	P.Plate(EPlate::Navy, At, Size);
 	Fitted(P, bCar ? FString(Cars[ShownCar].Title) : FGameData::Get().Table("drivers").Get(Name).Text("DisplayName"), At + FVector2f(30, 18), 550, EFont::Sign, 50, Mustard);
 	Fitted(P, bCar ? Cars[ShownCar].Feel : Drivers[ShownDriver].Who, At + FVector2f(30, 90), 550, EFont::Bold, 29, Cream);
@@ -276,11 +297,22 @@ void SMenuScreens::Ride(FPainter& P)
 	const float GW = FMath::Min(Measure(Good, Font(EFont::ExtraBold, 29)).X, 514.f);
 	P.Fill(At + FVector2f(30, 138), { GW + 36, 52 }, Ink, 10);
 	Fitted(P, Good, At + FVector2f(48, 144), 514, EFont::ExtraBold, 29, Mustard);
-	if (!bUse)
+	if (bSale)
+	{
+		// Not the duck's business: the car's own tile buys it too.
+		const int32 Cost = UProfile::PriceOf(Name), Short = Cost - Me().Points();
+		Button(P, "BuyCar", Short > 0 ? EPlate::Off : EPlate::Teal, At + FVector2f(30, 208), { 550, 74 }, Short > 0 ? FString::Printf(TEXT("%s points short of %s"), *Number(Short), *Number(Cost)) : FString::Printf(TEXT("Buy it for %s points"), *Number(Cost)), 29, [this] { BuyCar(ShownCar); }, nullptr, true);
+	}
+	else if (!bUse)
 	{
 		Lock(P, At + FVector2f(52, 226), 44);
-		// The price is known already, but nobody should save up for something that can't be driven yet.
-		P.Text(TEXT("Coming soon"), At + FVector2f(88, 208), EFont::ExtraBold, 29, Mustard);
+		if (!bCar && UProfile::InGame("Driver", Name) && !FChallenges::IsKnown(Name, Me())) P.Wrapped(FString::Printf(TEXT("Waits for you here: %s"), *FChallenges::MapOf(Name)), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
+		else if (bCar || !UProfile::InGame("Driver", Name)) P.Text(TEXT("Coming soon"), At + FVector2f(88, 208), EFont::ExtraBold, 29, Mustard); // nobody should save up for something that can't be driven yet
+		else
+		{
+			const float Down = P.Wrapped(FChallenges::Text(Name), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
+			P.Text(FChallenges::Progress(Name, Me()), At + FVector2f(88, 214 + Down), EFont::ExtraBold, 27, Mustard);
+		}
 	}
 	Shell(P);
 }
@@ -325,7 +357,7 @@ void SMenuScreens::Towers(FPainter& P)
 		P.Image(T.Picture, At + FVector2f(72 - S.X * K * .5f, 75 - S.Y * K * .5f), S * K, bUse ? FLinearColor::White : Shadow);
 		if (!bUse) Lock(P, At + FVector2f(72, 76), 56);
 		if (bUse) P.Wrapped(T.Title, At + FVector2f(10, 144), 124, EFont::ExtraBold, 24, Cream, 1.02f, EAlign::Center);
-		else { Fitted(P, T.Title, At + FVector2f(72, 142), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(TEXT("Soon"), At + FVector2f(72, 167), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
+		else { Fitted(P, T.Title, At + FVector2f(72, 142), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(*(UProfile::InGame("Tower", T.Name) ? FString::Printf(TEXT("%d stars"), UProfile::StarsForTower(T.Name)) : FString(TEXT("Soon"))), At + FVector2f(72, 167), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
 		if (bIn) P.Piece(TEXT("check"), At + FVector2f(106, -10), { 46, 46 });
 		Add(Id, { At.X - ShakeOf(Id), At.Y }, Size, [this, Id, bUse, Name = T.Name]
 		{
@@ -349,16 +381,38 @@ void SMenuScreens::BuyPart(FName Part, FVector2f Middle)
 	Confetti(Middle, 24);
 }
 
+void SMenuScreens::BuyCar(int32 Which)
+{
+	const FCarFace& K = Cars[Which];
+	const int32 Cost = UProfile::PriceOf(K.Name);
+	if (Me().Points() < Cost) { Shake("Info"); return; }
+	FAsk Q;
+	Q.Title = FString(TEXT("Buy the ")) + FString(K.Title).ToLower() + TEXT("?");
+	Q.Text = FString::Printf(TEXT("It costs %s of your %s garage points. It has its own upgrades, and the buggy stays yours."), *Number(Cost), *Number(Me().Points()));
+	Q.Yes = TEXT("Buy it"); Q.No = TEXT("Not yet"); Q.YesKind = EPlate::Teal;
+	Q.OnYes = [this, Which]
+	{
+		if (!Me().BuyCar(Cars[Which].Name)) { Shake("Info"); return; }
+		Pick.Car = Cars[Which].Name; ShownCar = Which; bCarInfo = true;
+		Me().Choose(Pick);
+		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 5, Which + 1);
+		for (const float X : { .25f, .5f, .75f }) Confetti({ W * X, H * .35f }, 40);
+	};
+	Ask(MoveTemp(Q));
+}
+
 void SMenuScreens::GaragePage(FPainter& P)
 {
-	Backdrop(P, TEXT("buggy-side"));
+	const FCarView& View = ViewOf(Pick.Car);
+	Backdrop(P, View.Side);
 	const FVector2f Off((W - 1920) * .5f, (H - 1080) * .5f);
-	for (const FPartCard& C : PartCards)
+	for (int32 i = 0; i < 4; ++i)
 	{
+		const FPartCard& C = PartCards[i];
 		const bool bLeft = C.At.X < 960;
-		const TArray<FVector2f> Wire = { Off + C.At + FVector2f(bLeft ? 424 : 0, 140), Off + C.Bend, Off + C.Dot };
+		const TArray<FVector2f> Wire = { Off + C.At + FVector2f(bLeft ? 424 : 0, 140), Off + View.Bend[i], Off + View.Dot[i] };
 		P.Line(Wire, Ink, 13); P.Line(Wire, Mustard, 6);
-		P.Circle(Off + C.Dot, 17, Mustard, 6, Ink);
+		P.Circle(Off + View.Dot[i], 17, Mustard, 6, Ink);
 	}
 	for (const FPartCard& C : PartCards)
 	{

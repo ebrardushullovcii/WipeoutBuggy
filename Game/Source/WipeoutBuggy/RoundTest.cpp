@@ -766,5 +766,5 @@ void ARoundTest::Finish()
 	FFileHelper::SaveStringToFile(Json, *(FPaths::ProjectSavedDir() / TEXT("RoundTests") / Tag + TEXT(".json")));
 	UE_LOG(LogTemp, Display, TEXT("RoundTest: done, %d rounds"), Report.Num());
 	SetActorTickEnabled(false);
-	FPlatformMisc::RequestExit(false);
+	if (!bGuest) FPlatformMisc::RequestExit(false);
 }

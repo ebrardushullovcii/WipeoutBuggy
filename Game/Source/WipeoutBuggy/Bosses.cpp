@@ -232,6 +232,7 @@ void ACrowd::BossMeetsCar(FSurfer& S)
 	if (FMath::Abs(X) > Long + 150.f || FMath::Abs(Y) > Wide + 110.f || D.Z < -300.f || D.Z > 760.f) return;
 	S.RammedUntil = Now + 1.2;
 	const FVector V = Car->GetState().Velocity;
+	if (Car->GetState().GroundedWheels == 0 && Car->GetState().AirTime > .4f && V.Z < 0.) Round->News.bOnBoss = true; // landed on it
 	const float Speed = V.Size2D() / 100.f;
 	FVector2f Out = FMath::Abs(X) / Long > FMath::Abs(Y) / Wide ? F * FMath::Sign(X) : FVector2f(-F.Y, F.X) * FMath::Sign(Y);
 	if (S.Smash > 0.f && Now < S.FrozenUntil && Speed > Round->CarStats().RamMinSpeed * 0.8f)
