@@ -25,7 +25,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New: enemies leave the roads.** They still start at the four starting points, but most then walk everywhere and come from all sides. The car helps where the towers are weak.
 - **New:** some basic ones still follow the road.
 - **New: their main goal is always the water tank.** Only the ones made to chase the car go for the car.
-- **New: car hunters are slow.** They're always slower than the car, so one alone never catches you. The danger is how many there are. They get no special warning: spotting them and picking the right weapons is part of the skill.
+- **New: car hunters are slow.** They're always slower than the car, so one alone never catches you. The danger is how many there are. They get no special warning. Spotting them and picking the right weapons is part of the skill.
 - **New:** big enemies that smash towers, like tower breakers, head for the tank too. They only turn on a tower when they come close to it, at a distance clearly shorter than that tower's own range.
 - **New:** a tower or item that attracts enemies only distracts those within its reach. The decoy, Big Phony, needs a longer reach than today.
 - **New:** weapons and towers, ranges included, get rebalanced around all this.
@@ -45,6 +45,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Loot and information · 23 December 2026
 
+- **New: warn only about what the driver can't see,** like somebody attacking the tank, or a tower taking damage on the other side of the map. Never warn about what's near the car. Noticing that is part of the skill.
 - **New: chests pause the game** as soon as the car touches one. You pick something, and the game goes on exactly where it stopped. No button, and no waiting until after the wave.
 - One loot reroll per wave, and small signs on the cards.
 - You see what the next wave brings, which ground a tower would reach before you build it, and what got through after each wave.
@@ -106,6 +107,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - **Chests pause the game in endless too,** instead of leveling your weakest item without a stop.
 - **The limit on lifeguard towers also counts in endless,** and replaces the idea that they all share one rescue. Each one keeps its own cooldown.
+- **Enemies may still show and sound like what they're doing.** A goose honks and a boss winds up before a hit. That's their behavior, not a warning sign or an alarm.
 
 **Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.
 
@@ -140,6 +142,9 @@ Don't treat a suggestion in another doc as the answer to any of these.
 - Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
 - Whether opening the next map also takes a number of stars, on top of the won race. Whatever it is, it's the same for every map.
 - Which version of the first minute feels best.
+
+**Races**
+- Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
 
 **Maps**
 - Whether surfing on all water stays. It was picked, then asked again without an answer. Try it in the game first.
