@@ -1,0 +1,259 @@
+#include "GameData.h"
+#include "BuggyTuning.h"
+#include "HAL/FileManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+
+namespace
+{
+	TUniquePtr<FGameData> LoadedData;
+
+	/** Splits one CSV line. Quotes may hold commas. */
+	TArray<FString> Split(const FString& Line)
+	{
+		TArray<FString> Out;
+		FString Cell;
+		bool bQuoted = false;
+		for (int32 i = 0; i < Line.Len(); ++i)
+		{
+			const TCHAR C = Line[i];
+			if (C == '"')
+			{
+				if (bQuoted && i + 1 < Line.Len() && Line[i + 1] == '"') { Cell.AppendChar('"'); ++i; }
+				else bQuoted = !bQuoted;
+			}
+			else if (C == ',' && !bQuoted) { Out.Add(MoveTemp(Cell)); Cell.Reset(); }
+			else Cell.AppendChar(C);
+		}
+		Out.Add(MoveTemp(Cell));
+		return Out;
+	}
+}
+
+const FString& FDataRow::Text(FName Column) const
+{
+	static const FString Empty;
+	const int32* I = Columns ? Columns->Find(Column) : nullptr;
+	return I && Cells.IsValidIndex(*I) ? Cells[*I] : Empty;
+}
+
+const FDataRow& FDataTableFile::Get(FName Name) const
+{
+	static const FDataRow Empty;
+	if (const FDataRow* R = Find(Name)) return *R;
+	UE_LOG(LogTemp, Error, TEXT("Game data: no row named %s"), *Name.ToString());
+	return Empty;
+}
+
+FString FGameData::Folder()
+{
+	FString Given;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DataDir="), Given)) return Given;
+	// On the PC where the game is made, the repo's own data folder wins, so an edited CSV works without packaging again.
+	FString Up = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
+	for (int32 i = 0; i < 6; ++i)
+	{
+		if (FPaths::FileExists(Up / TEXT("data/waves.csv")) && FPaths::FileExists(Up / TEXT("data/rules.csv"))) return Up / TEXT("data");
+		Up = FPaths::GetPath(Up.EndsWith(TEXT("/")) ? Up.LeftChop(1) : Up);
+		if (Up.IsEmpty()) break;
+	}
+	return FPaths::ProjectContentDir() / TEXT("Data");
+}
+
+const FGameData& FGameData::Get()
+{
+	if (!LoadedData && !Reload()) { LoadedData = MakeUnique<FGameData>(); }
+	return *LoadedData;
+}
+
+bool FGameData::Reload()
+{
+	TUniquePtr<FGameData> Fresh = MakeUnique<FGameData>();
+	const FString From = Folder();
+	if (!Fresh->Load(From)) { UE_LOG(LogTemp, Error, TEXT("Game data: could not read %s"), *From); return false; }
+	LoadedData = MoveTemp(Fresh);
+	UE_LOG(LogTemp, Display, TEXT("Game data: read from %s"), *From);
+	return true;
+}
+
+bool FGameData::Load(const FString& From)
+{
+	for (const TCHAR* Name : { TEXT("rules"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
+		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("maps"), TEXT("map_roads"),
+		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("boss_moves") })
+	{
+		TArray<FString> Lines;
+		if (!FFileHelper::LoadFileToStringArray(Lines, *(From / Name + TEXT(".csv"))) || Lines.Num() < 2) { UE_LOG(LogTemp, Error, TEXT("Game data: %s.csv is missing or empty"), Name); return false; }
+		FDataTableFile& T = Files.Add(Name);
+		const TArray<FString> Head = Split(Lines[0]);
+		for (int32 i = 0; i < Head.Num(); ++i) T.Columns.Add(FName(*Head[i].TrimStartAndEnd()), i);
+		for (int32 i = 1; i < Lines.Num(); ++i)
+		{
+			if (Lines[i].TrimStartAndEnd().IsEmpty()) continue;
+			FDataRow& R = T.Rows.AddDefaulted_GetRef();
+			R.Cells = Split(Lines[i]);
+			T.ByName.Add(FName(*R.Cells[0]), T.Rows.Num() - 1);
+		}
+	}
+	// Rows point at their file's columns, which have settled now.
+	for (TPair<FName, FDataTableFile>& F : Files) for (FDataRow& R : F.Value.Rows) R.Columns = &F.Value.Columns;
+
+	for (const FDataRow& R : Files["enemies"].Rows)
+	{
+		FEnemyInfo E;
+		E.Name = FName(*R.Cells[0]); E.DisplayName = R.Text("DisplayName");
+		E.Health = R.Num("Health"); E.Speed = R.Num("Speed"); E.TankDamage = R.Num("TankDamage"); E.TowerDamage = R.Num("TowerDamage"); E.CarDamage = R.Num("CarDamage");
+		E.AttackSeconds = R.Num("AttackSeconds"); E.AttackRange = R.Num("AttackRange"); E.TowerAttackChance = R.Num("TowerAttackChance"); E.TurnsOnCarChance = R.Num("TurnsOnCarChance");
+		E.PushTaken = R.Num("PushTaken"); E.SlowTaken = R.Num("SlowTaken"); E.RamSpeedLoss = R.Num("RamSpeedLoss"); E.RamHurtsCar = R.Num("RamHurtsCar");
+		E.KillXp = R.Num("KillXp"); E.DropChance = R.Num("DropChance"); E.DropXp = R.Num("DropXp"); E.TowerXp = R.Num("TowerXp");
+		E.bFlies = R.Flag("Flies"); E.bBoss = R.Text("Kind") == TEXT("Boss"); E.bHuntsCar = R.Text("FirstTarget") == TEXT("Car");
+		if (R.Text("BurstInto") != TEXT("None")) { E.BurstInto = R.Name("BurstInto"); E.BurstCount = R.Int("BurstCount"); }
+		Enemies.Add(E.Name, E);
+	}
+	for (const FDataRow& R : Files["towers"].Rows)
+	{
+		FTowerInfo T;
+		T.Name = FName(*R.Cells[0]); T.DisplayName = R.Text("DisplayName"); T.What = R.Text("What"); T.BuildXp = R.Int("BuildXp"); T.Health = R.Num("Health");
+		T.bReady = !R.Columns->Contains("Ready") || R.Flag("Ready");
+		T.Paths[0] = R.Name("PathA"); T.Paths[1] = R.Name("PathB");
+		for (const FDataRow& U : Files["tower_upgrades"].Rows)
+		{
+			const int32 Tier = U.Int("Tier") - 1;
+			if (U.Name("Tower") != T.Name || Tier < 0 || Tier > 5) continue;
+			for (int32 p = 0; p < 2; ++p) if (U.Name("Path") == T.Paths[p]) T.Upgrades[p][Tier] = { U.Text("DisplayName"), U.Text("What"), U.Int("XpCost") };
+		}
+		TowerOrder.Add(T.Name);
+		Towers.Add(T.Name, T);
+	}
+	for (const FDataRow& R : Files["difficulties"].Rows)
+		Difficulties.Add(FName(*R.Cells[0]), { R.Text("DisplayName"), R.Num("EnemyHealth"), R.Num("BossHealth"), R.Num("EnemyDamage"), R.Num("EnemyCount"), R.Num("StartXp"), R.Num("GaragePoints") });
+	for (const FDataRow& R : Files["weapon_levels"].Rows)
+	{
+		FWeaponLevelInfo L;
+		L.Level = R.Int("Level"); L.Count = R.Int("Count"); L.Damage = R.Num("Damage"); L.Interval = R.Num("Interval"); L.Radius = R.Num("Radius"); L.Reach = R.Num("Reach");
+		L.Arc = R.Num("ArcDegrees"); L.Push = R.Num("Push"); L.Seconds = R.Num("Seconds"); L.Slow = R.Num("Slow"); L.StopSeconds = R.Num("StopSeconds");
+		TArray<FWeaponLevelInfo>& All = WeaponLevels.FindOrAdd(R.Name("Weapon"));
+		if (All.Num() < L.Level) All.SetNum(L.Level);
+		All[L.Level - 1] = L;
+	}
+	for (const FDataRow& R : Files["water_tank"].Rows) TankLooks.Add({ R.Int("LookState"), R.Num("FromHealthShare") });
+	TankLooks.Sort([](const auto& A, const auto& B) { return A.Value > B.Value; });
+	return Enemies.Num() && Towers.Num() && Difficulties.Num() && Files["cars"].Rows.Num() && WeaponLevels.Num();
+}
+
+float FGameData::Rule(FName Name) const { return Files.Contains("rules") ? Files["rules"].Get(Name).Num("Value") : 0.f; }
+
+const FDataTableFile& FGameData::Table(FName Name) const
+{
+	static const FDataTableFile Empty;
+	const FDataTableFile* T = Files.Find(Name);
+	return T ? *T : Empty;
+}
+
+const FEnemyInfo& FGameData::Enemy(FName Name) const
+{
+	static const FEnemyInfo Plain;
+	const FEnemyInfo* E = Enemies.Find(Name);
+	return E ? *E : Plain;
+}
+
+const FWeaponLevelInfo& FGameData::Weapon(FName Name, int32 Level) const
+{
+	static const FWeaponLevelInfo Plain;
+	const TArray<FWeaponLevelInfo>* L = WeaponLevels.Find(Name);
+	return L && L->Num() ? (*L)[FMath::Clamp(Level - 1, 0, L->Num() - 1)] : Plain;
+}
+
+float FGameData::TowerBar(int32 Owned) const
+{
+	if (Owned >= 6 + FMath::RoundToInt(Rule("OffPathTiers"))) return 0.f;
+	for (const FDataRow& R : Table("tower_bars").Rows) if (R.Int("UpgradesOwned") == Owned) return R.Num("BarXp");
+	return 0.f;
+}
+
+TMap<FName, float> FGameData::TowerStats(FName Tower, int32 TierA, int32 TierB) const
+{
+	TMap<FName, float> Out;
+	const FTowerInfo* Info = Towers.Find(Tower);
+	if (!Info) return Out;
+	const FName Base("Base");
+	const auto Apply = [&](FName Path, int32 Tier)
+	{
+		for (const FDataRow& R : Table("tower_stats").Rows)
+		{
+			if (R.Name("Tower") != Tower || R.Name("Path") != Path || R.Int("Tier") != Tier) continue;
+			const FName Stat = R.Name("Stat");
+			const float V = R.Num("Value");
+			const FString& Op = R.Text("Op");
+			if (Op == TEXT("Set")) Out.Add(Stat, V);
+			else if (Op == TEXT("Add")) Out.FindOrAdd(Stat, 0.f) += V;
+			else Out.FindOrAdd(Stat, 1.f) *= V;
+		}
+	};
+	Apply(Base, 0);
+	for (int32 t = 1; t <= TierA; ++t) Apply(Info->Paths[0], t);
+	for (int32 t = 1; t <= TierB; ++t) Apply(Info->Paths[1], t);
+	return Out;
+}
+
+TArray<FWaveInfo> FGameData::Waves(FName Mode, FName MapName) const
+{
+	TArray<FWaveInfo> Out;
+	const FDataRow* Place = Table("maps").Find(MapName);
+	const auto Who = [Place](FName Enemy) { return Place && (Enemy == "MidBoss" || Enemy == "EndBoss") ? Place->Name(Enemy) : Enemy; };
+	for (const FDataRow& R : Table("wave_scaling").Rows)
+	{
+		if (R.Name("Mode") != Mode) continue;
+		FWaveInfo W;
+		W.Number = R.Int("Wave"); W.RoadsOpen = R.Int("RoadsOpen"); W.HealthMultiplier = R.Num("HealthMultiplier"); W.DamageMultiplier = R.Num("DamageMultiplier");
+		W.StartingWeaponLevel = R.Int("StartingWeaponLevel"); W.Theme = R.Text("Theme");
+		for (const FDataRow& G : Table("waves").Rows)
+			if (G.Name("Mode") == Mode && G.Int("Wave") == W.Number)
+				W.Groups.Add({ Who(G.Name("Enemy")), G.Int("Count"), FMath::Max(G.Int("GroupSize"), 1), G.Int("Road"), G.Num("StartSecond"), G.Num("OverSeconds") });
+		Out.Add(MoveTemp(W));
+	}
+	Out.Sort([](const FWaveInfo& A, const FWaveInfo& B) { return A.Number < B.Number; });
+	return Out;
+}
+
+FCarInfo FGameData::Car(FName Name, const TMap<FName, int32>& Levels) const
+{
+	FCarInfo C;
+	const FDataRow* R = Table("cars").Find(Name);
+	if (!R) return C;
+	for (const TPair<FName, int32>& Column : *R->Columns) if (R->Cells.IsValidIndex(Column.Value) && R->Cells[Column.Value].IsNumeric()) C.Stats.Add(Column.Key, R->Num(Column.Key));
+	// Every owned level replaces the number before it. The table lists levels in order.
+	for (const FDataRow& L : Table("garage_stats").Rows)
+		if (L.Name("Car") == Name && L.Int("Level") <= Levels.FindRef(L.Name("Part"))) C.Stats.Add(L.Name("Stat"), L.Num("Value"));
+	const auto Get = [&C](const TCHAR* K, float Or) { const float* V = C.Stats.Find(K); return V ? *V : Or; };
+	C.Health = Get(TEXT("Health"), C.Health); C.RamDamage = Get(TEXT("RamDamage"), C.RamDamage); C.RamMinSpeed = Get(TEXT("RamMinSpeed"), C.RamMinSpeed);
+	C.PickupRadius = Get(TEXT("PickupRadius"), C.PickupRadius); C.RepairTime = Get(TEXT("RepairTime"), 1.f);
+	C.StartingWeapon = R->Name("StartingWeapon");
+	return C;
+}
+
+void FCarInfo::Drive(UBuggyTuning& T) const
+{
+	const auto Get = [this](const TCHAR* K, float Or) { const float* V = Stats.Find(K); return V ? *V : Or; };
+	const float Usual = T.TopSpeed;
+	T.TopSpeed = Get(TEXT("TopSpeed"), T.TopSpeed); T.EngineAccel = Get(TEXT("Acceleration"), T.EngineAccel);
+	T.BoostTopSpeed = Get(TEXT("BoostSpeed"), T.BoostTopSpeed); T.BoostAccel = Get(TEXT("BoostAcceleration"), T.BoostAccel); T.BoostSeconds = Get(TEXT("BoostSeconds"), T.BoostSeconds);
+	// A slower car has to steer and slide in step with its speed, or it would feel like another car.
+	T.SteerAngleFast = T.SteerAngleSlow - (T.SteerAngleSlow - T.SteerAngleFast) * T.TopSpeed / Usual;
+	T.DriftHoldSpeed *= T.TopSpeed / Usual;
+	const float Damping = Get(TEXT("Damping"), 1.f), Trick = Get(TEXT("TrickBoost"), 1.f), Brake = Get(TEXT("BrakePower"), 1.f), Slow = Get(TEXT("SoftGroundSlowdown"), 1.f), Grip = Get(TEXT("SoftGroundGrip"), 1.f);
+	T.DampingIn *= Damping; T.DampingOut *= Damping; T.LandingAbsorb *= Damping;
+	T.FlipReward *= Trick; T.SpinReward *= Trick; T.AirReward *= Trick;
+	T.Gravity /= FMath::Max(Get(TEXT("JumpPower"), 1.f), 0.2f);
+	T.DriftBoostPerSecond *= Get(TEXT("DriftBoost"), 1.f);
+	T.BrakeAccel *= Brake; T.HandbrakeAccel *= Brake;
+	T.SideGrip *= Get(TEXT("CornerGrip"), 1.f);
+	for (FBuggySurface* S : { &T.Sand, &T.Mud, &T.Water })
+	{
+		S->TopSpeed = FMath::Max(1.f - (1.f - S->TopSpeed) * Slow, 0.5f);
+		S->Accel = FMath::Max(1.f - (1.f - S->Accel) * Slow, 0.5f);
+		S->Grip *= Grip;
+	}
+}

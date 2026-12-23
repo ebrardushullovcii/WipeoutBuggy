@@ -1,0 +1,518 @@
+#include "RoundTest.h"
+#include "BuggyPawn.h"
+#include "Crowd.h"
+#include "Dom/JsonObject.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "RoundScreens.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "TowerActor.h"
+#include "UnrealClient.h"
+
+namespace
+{
+	const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+	int32 KindOf(FName Name) { for (int32 i = 0; i < 4; ++i) if (Types[i] == Name) return i; return 0; }
+	double R1(double V) { return FMath::RoundToDouble(V * 10) / 10; }
+}
+
+ARoundTest::ARoundTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PrePhysics;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+}
+
+void ARoundTest::Begin(const FString& Names)
+{
+	int32 Times = 1;
+	FParse::Value(FCommandLine::Get(), TEXT("Rounds="), Times);
+	FParse::Value(FCommandLine::Get(), TEXT("RoundTag="), Tag);
+	FParse::Value(FCommandLine::Get(), TEXT("Surfers="), Surfers);
+	FParse::Value(FCommandLine::Get(), TEXT("RoundShots="), ShotEvery);
+	FParse::Value(FCommandLine::Get(), TEXT("Skill="), Skill);
+	int32 Seed = 1;
+	FParse::Value(FCommandLine::Get(), TEXT("Seed="), Seed);
+	Dice.Initialize(Seed * 7919);
+	FParse::Value(FCommandLine::Get(), TEXT("FromWave="), FromWave);
+	FParse::Value(FCommandLine::Get(), TEXT("Xp="), StartXp);
+	FParse::Value(FCommandLine::Get(), TEXT("Seconds="), MostSeconds);
+	FString Video, FFmpeg;
+	if (FParse::Value(FCommandLine::Get(), TEXT("RoundVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) Tape.Start(Video, FFmpeg);
+	TArray<FString> List;
+	Names.ParseIntoArray(List, TEXT("+"));
+	for (int32 i = 0; i < Times; ++i) Plan.Append(List);
+	Rest = 1.5f;
+}
+
+void ARoundTest::StartRound()
+{
+	Now = Plan[Index];
+	Style = Now == TEXT("car") ? FStyle{ 5, 0.35f, 0.35f, 1.f, 7.f } : Now == TEXT("tower") ? FStyle{ 15, 1.f, 1.2f, 0.25f, 10.f } : FStyle{ 9, 0.6f, 0.8f, 0.7f, 7.f };
+	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
+	Clock = NextShop = NextDecision = NextShot = StandTime = 0.f;
+	SavedSite = INDEX_NONE; SavedType = NAME_None;
+	SeenWave = Stands = KillsWas = 0;
+	WaveTankWas = 1.f;
+	bGoal = bRepair = bCrowdOut = false;
+	WaveRows.Reset(); Frames.Reset();
+	if (Index > 0) Round->Restart();
+	if (FromWave > 1) Round->SkipTo(FromWave);
+	if (StartXp > 0) Round->Xp = StartXp;
+	Car->bAutoDrive = true;
+	bPlaying = true;
+}
+
+void ARoundTest::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	if (!Round) if (const ARoundController* C = Cast<ARoundController>(GetWorld()->GetFirstPlayerController())) Round = C->GetRound();
+	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Round || !Car || !Round->Crowd()) return;
+	if (!bPlaying)
+	{
+		Rest -= Dt;
+		if (Rest > 0.f) return;
+		if (++Index >= Plan.Num()) { Finish(); return; }
+		StartRound();
+	}
+	Clock += Dt;
+	if (Tape.IsOn()) Tape.Frame(GetWorld());
+	if (MostSeconds > 0.f && Clock > MostSeconds) { EndRound(TEXT("time is up")); return; }
+	if (ShotEvery > 0.f && Clock >= NextShot)
+	{
+		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("RoundTests/shots/%s_%d_%s_%06.1f.png"), *Tag, Index, *Now, Clock), true, false);
+		NextShot = Clock + ShotEvery;
+	}
+	if (Now == TEXT("crowd")) { Crowd(Dt); return; }
+	if (Now == TEXT("tour") || Now == TEXT("enemies")) { Tour(Dt); return; }
+
+	if (Round->GetPhase() == ERoundPhase::Fighting) SeenWave = Round->Wave();
+	else if (SeenWave)
+	{
+		// A wave just ended: write down how it went.
+		TSharedPtr<FJsonObject> W = MakeShared<FJsonObject>();
+		W->SetNumberField(TEXT("wave"), SeenWave);
+		W->SetNumberField(TEXT("seconds"), R1(Round->News.WaveSeconds));
+		W->SetNumberField(TEXT("tank"), R1(Round->TankShare() * 100));
+		W->SetNumberField(TEXT("car"), R1(Round->CarHealth()));
+		W->SetNumberField(TEXT("xp"), Round->Xp);
+		W->SetNumberField(TEXT("towers"), Round->AllTowers().Num());
+		W->SetNumberField(TEXT("kills"), Round->News.Kills - KillsWas);
+		KillsWas = Round->News.Kills;
+		WaveRows.Add(MakeShared<FJsonValueObject>(W));
+		SeenWave = 0;
+	}
+	if (Round->IsOver()) { EndRound(Round->GetPhase() == ERoundPhase::Won ? TEXT("won") : Round->LostByCar() ? TEXT("car wrecked") : TEXT("tank burst")); return; }
+	if (Clock > 1500.f) { EndRound(TEXT("took too long")); return; }
+
+	const bool bPlays = Now != TEXT("idle");
+	if (Round->GetPhase() == ERoundPhase::Ready)
+	{
+		if (bPlays) Shop();
+		// A breath between waves, as a player would take to look around and collect stars.
+		if (Round->Crowd()->Clock() - Round->News.WaveCleared > 6.0 && Clock > 2.f) Round->StartWave();
+	}
+	else if (bPlays && Clock >= NextShop) { NextShop = Clock + 14.f - 6.f * Skill; Shop(); }
+	if (bPlays) Drive(Dt);
+}
+
+// ---------------------------------------------------------------- buying
+
+bool ARoundTest::Waits(const ATowerActor& T) const
+{
+	// Wait for the free one when it comes within about a wave, otherwise pay.
+	return T.BarSize() - T.Bar <= FMath::Max(T.EarnedLastWave, T.Earned - T.EarnedAtWaveStart);
+}
+
+int32 ARoundTest::NextPath(const ATowerActor& T, bool bFree) const
+{
+	const int32 Main = MainPath[KindOf(T.Info->Name)], Other = 1 - Main;
+	if (!bFree && T.Tier[Main] >= 3 && T.Tier[Other] < 2) return Other;
+	if (T.CanUpgrade(Main)) return Main;
+	return T.Tier[Other] < 2 && T.CanUpgrade(Other) ? Other : INDEX_NONE;
+}
+
+int32 ARoundTest::PickSite(FName Type)
+{
+	const TMap<FName, float> Stats = FGameData::Get().TowerStats(Type, 0, 0);
+	const float Range = Stats.FindRef("Range");
+	const TArray<FRoad>& Ways = Round->Map().Roads;
+	const int32 Open = FMath::Min(Round->RoadsOpen(), Ways.Num());
+	TArray<int32> Have; Have.Init(0, Ways.Num());
+	for (const ATowerActor* T : Round->AllTowers()) for (int32 r = 0; r < Ways.Num(); ++r) Have[r] += T->Site->Near[r].X < 25.f;
+	int32 Best = INDEX_NONE; float Top = 0.f;
+	for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
+	{
+		if (Round->TowerAt(i)) continue;
+		const FTowerSite& S = Round->Map().Sites[i];
+		float V = 0.f;
+		for (int32 r = 0; r < Open; ++r)
+		{
+			const FVector2f N = S.Near[r];
+			if (N.X < Range) V += FMath::Sqrt(Range * Range - N.X * N.X) / Range * (0.5f + N.Y / Ways[r].Length()) / (0.6f + Have[r]);
+		}
+		V *= 0.85f + 0.3f * Dice.FRand();
+		if (V > Top) { Top = V; Best = i; }
+	}
+	return Best;
+}
+
+bool ARoundTest::Wants(int32& Site, FName& Type, ATowerActor*& Tower, int32& Path, int32& Cost)
+{
+	Site = INDEX_NONE; Tower = nullptr;
+	const TArray<TObjectPtr<ATowerActor>>& All = Round->AllTowers();
+	const float Goal2 = FMath::Min((float)Style.Towers, 1.f + (Round->Wave() + 1) * Style.PerWave);
+	bool bBare = false;
+	for (int32 r = 0; r < FMath::Min(Round->RoadsOpen(), Round->Map().Roads.Num()); ++r) bBare |= !All.ContainsByPredicate([r](const ATowerActor* T) { return T->Site->Near[r].X < 25.f; });
+	if (All.Num() < Style.Towers && (All.Num() < Goal2 || bBare))
+	{
+		if (SavedSite == INDEX_NONE || Round->TowerAt(SavedSite))
+		{
+			// What this player likes best and doesn't have too many of yet. A giant fan is nobody's first tower.
+			int32 N[4] = {}; for (const ATowerActor* T : All) ++N[KindOf(T->Info->Name)];
+			float TopLike = -1.f;
+			for (const FName K : Round->TowerKinds()) { const int32 i = KindOf(K); const float V = Like[i] / (1 + N[i]) * (All.IsEmpty() && i == 2 ? 0.2f : 1.f); if (V > TopLike) { TopLike = V; SavedType = K; } }
+			SavedSite = PickSite(SavedType);
+		}
+		if (SavedSite != INDEX_NONE) { Site = SavedSite; Type = SavedType; Cost = FGameData::Get().Tower(Type)->BuildXp; return true; }
+	}
+	float Top = 0.f;
+	for (ATowerActor* T : All)
+	{
+		if (T->IsKnockedOut() || T->bFree || Waits(*T)) continue;
+		const int32 P = NextPath(*T, false);
+		if (P == INDEX_NONE) continue;
+		const float V = (0.4f + T->Earned / 400.f) * (1.f + 0.5f * T->Tier[P]) / FMath::Sqrt((float)T->Price(P)) * (0.7f + 0.6f * Dice.FRand());
+		if (V > Top) { Top = V; Tower = T; Path = P; Cost = T->Price(P); }
+	}
+	return Tower != nullptr;
+}
+
+void ARoundTest::Shop()
+{
+	for (int32 i = 0; i < 40; ++i)
+	{
+		for (ATowerActor* T : Round->AllTowers())
+		{
+			if (T->bFree) if (const int32 P = NextPath(*T, true); P != INDEX_NONE) Round->FreeUpgrade(*T, P);
+			if (T->IsKnockedOut()) Round->PayRepair(*T);
+		}
+		int32 Site, Path = 0, Cost = 0; FName Type; ATowerActor* T;
+		if (!Wants(Site, Type, T, Path, Cost) || Round->Xp < Cost) return;
+		if (Site != INDEX_NONE) { if (!Round->Build(Site, Type)) { SavedSite = INDEX_NONE; return; } SavedSite = INDEX_NONE; }
+		else if (!Round->PayUpgrade(*T, Path)) return;
+	}
+}
+
+// ---------------------------------------------------------------- driving
+
+void ARoundTest::Decide()
+{
+	const FVector C = Car->GetActorLocation();
+	const FVector2f Me(C.X, C.Y), Tank = Round->Map().Tank;
+	const float V = 15.f, Hp = Round->CarHealth() / FMath::Max(Round->CarMax(), 1.f);
+	if (Hp < 0.4f && FVector2f::Distance(Me, Tank) / 100.f / V >= Round->RepairWait() - 2.f) { bRepair = true; return; }
+	const bool bHurt = Hp < 0.35f;
+	const TArray<FSurfer>& All = Round->Crowd()->Surfers;
+	bGoal = false; Orbit = 0.f;
+	if (bHurt && Dice.FRand() < 0.4f + 0.6f * Skill)
+	{
+		// Nearly wrecked and the garage isn't ready: keep a distance until it is.
+		float Far = -1.f;
+		for (int32 i = 0; i < 6; ++i)
+		{
+			const float A = Dice.FRand() * 2.f * PI, Q = (30.f + 45.f * Dice.FRand()) * 100.f;
+			const FVector2f P = Tank + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Q;
+			float Near = 1e12f; for (const FSurfer& S : All) if (!S.bDead) Near = FMath::Min(Near, (float)FVector2f::DistSquared(S.Flat(), P));
+			if (Near > Far) { Far = Near; Goal = P; bGoal = true; }
+		}
+		return;
+	}
+	float Top = 0.f, Danger = 0.f;
+	const auto Offer = [&](float Score, const FVector2f& To, float Round2) { if (Score > Top) { Top = Score; Goal = To; Orbit = Round2; bGoal = true; } };
+	for (int32 r = 0; r < Round->Map().Roads.Num(); ++r)
+	{
+		float Front = -1.f; for (const FSurfer& S : All) if (!S.bDead && S.Road == r) Front = FMath::Max(Front, S.Along);
+		if (Front < 0.f) continue;
+		FVector2f Sum = FVector2f::ZeroVector; int32 N = 0;
+		for (const FSurfer& S : All) if (!S.bDead && S.Road == r && S.Along > Front - 30.f && S.Mood != ESurferMood::Chase) { Sum += S.Flat(); ++N; }
+		if (!N) continue;
+		const FVector2f Mid = Sum / N;
+		const float P = Front / Round->Map().Roads[r].Length(), Late = P > 0.8f ? 3.f : P > 0.6f ? 1.6f : 1.f, Eta = FVector2f::Distance(Mid, Me) / 100.f / V;
+		Danger = FMath::Max(Danger, Late * N / 20.f);
+		const bool bBacked = Round->AllTowers().ContainsByPredicate([&](const ATowerActor* T) { return !T->IsKnockedOut() && FVector2f::Distance(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y), Mid) < 3000.f; });
+		const float Want = Style.Fight + (1.f - Style.Fight) * (P > 0.72f ? 1.3f : bBacked ? 0.7f : 0.05f);
+		Offer(Want * Late * FMath::Min(3.f, 0.6f + N / 12.f) / (1.f + Eta / 12.f) * (bHurt ? 0.5f : 1.f), Mid, bHurt ? 13.f : Style.KeepAway);
+	}
+	for (const FXpDrop& D : Round->Stars())
+	{
+		if (D.Fly >= 0.f || Dice.FRand() > 0.4f) continue;
+		float Sum = 0.f; for (const FXpDrop& O : Round->Stars()) if (FVector::Dist2D(O.At, D.At) < 1500.f) Sum += O.Xp;
+		const float Eta = FVector::Dist2D(D.At, C) / 100.f / V;
+		Offer(Style.Xp * FMath::Min(3.f, Sum / 25.f) / (1.f + Eta / 6.f) / (1.f + Danger * 0.3f), FVector2f(D.At.X, D.At.Y), 0.f);
+	}
+	for (const ATowerActor* T : Round->AllTowers()) if (T->IsKnockedOut() && Round->Xp < Round->RepairPrice(*T)) Offer(1.f, FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) , 0.f);
+}
+
+void ARoundTest::Drive(float Dt)
+{
+	const FBuggyState& S = Car->GetState();
+	const FVector C = Car->GetActorLocation();
+	const FVector2f Me(C.X, C.Y), Tank = Round->Map().Tank;
+	const float Speed = S.Velocity.Size2D() / 100.f;
+	Angle += Dt * 1.6f;
+	if (Clock >= NextDecision) { NextDecision = Clock + 1.1f - 0.7f * Skill; if (!bRepair) Decide(); }
+	FBuggyInput In;
+	FVector2f To = Goal; float Most = 21.f;
+	if (bRepair)
+	{
+		if (Round->CarHealth() >= Round->CarMax() * 0.99f || (Round->RepairWait() > 3.f && Round->RepairProgress() <= 0.f)) bRepair = false;
+		// Line up in front of the closer door first, then drive through.
+		const float Door = Me.Y > Tank.Y ? 1.f : -1.f;
+		const bool bLined = FMath::Abs(Me.X - Tank.X) < 260.f && FMath::Abs(Me.Y - Tank.Y) < 3600.f;
+		To = bLined ? Tank + FVector2f(0, -Door * 600.f) : Tank + FVector2f(0, Door * 2600.f);
+		Most = bLined ? 9.f : FVector2f::Distance(Me, To) < 2500.f ? 8.f : 21.f;
+	}
+	else if (!bGoal) { Car->AutoInput = In; return; }
+	else if (Orbit > 0.f) To += FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Orbit * 100.f;
+	const FVector2f D = To - Me;
+	const float Turn = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)));
+	if (D.Size() < 250.f && Orbit <= 0.f && !bRepair) { Car->AutoInput = In; Car->AutoInput.Throttle = Speed > 3.f ? -0.5f : 0.f; return; }
+	In.Steer = FMath::Clamp(Turn / 20.f, -1.f, 1.f);
+	In.Throttle = Speed > Most + 1.f ? -0.6f : FMath::Abs(Turn) > 80.f && Speed > 13.f ? 0.1f : Speed < Most ? 1.f : 0.2f;
+	// Slide through sharp corners and use the boost on long straight bits, like people do.
+	In.bDrift = S.GroundedWheels > 2 && !bRepair && FMath::Abs(Turn) > 45.f && Speed > 11.f;
+	In.bBoost = !bRepair && FMath::Abs(Turn) < 12.f && D.Size() > 4500.f && S.Boost > 0.3f;
+	if (S.GroundedWheels == 0) { In.Throttle = 0.f; In.bDrift = false; }
+	StandTime = FMath::Abs(In.Throttle) > 0.5f && Speed < 1.f && Round->RepairProgress() <= 0.f ? StandTime + Dt : 0.f;
+	if (StandTime > 1.f) { StandTime = 0.f; ++Stands; StandPlaces.Add(FString::Printf(TEXT("stood at %.0f, %.0f, touched %s, going to %.0f, %.0f"), C.X / 100, -C.Y / 100, *Car->Touched, To.X / 100, -To.Y / 100)); }
+	Car->AutoInput = In;
+}
+
+// ---------------------------------------------------------------- the biggest crowd
+
+void ARoundTest::Crowd(float Dt)
+{
+	if (!bCrowdOut)
+	{
+		bCrowdOut = true;
+		Round->bEndlessHealth = true;
+		Round->Xp = 100000;
+		for (int32 i = 0; i < Round->Map().Sites.Num() && Round->AllTowers().Num() < 9; i += 2)
+			if (ATowerActor* T = Round->Build(i, Types[(i / 2) % 4])) for (int32 k = 0; k < 6; ++k) Round->PayUpgrade(*T, (i / 4) % 2);
+	}
+	// The last rush at its worst: everybody on the island at once, a third of them close to the camera. Whoever is beaten is replaced.
+	const TArray<FRoad>& Ways = Round->Map().Roads;
+	for (int32 i = Round->Crowd()->Alive(); i < Surfers; ++i)
+	{
+		const int32 r = i % Ways.Num();
+		Round->Crowd()->Spawn("Surfer", r, Ways[r].Length() * (i % 3 ? Dice.FRandRange(0.2f, 0.9f) : Dice.FRandRange(0.72f, 0.95f)), Dice.FRandRange(-450.f, 450.f), 1.f, 1.f);
+	}
+	// Circle in the middle of the closest group, so the crowd fills the screen.
+	bGoal = true;
+	float Near = 1e12f;
+	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) if (const float D = FVector2f::DistSquared(S.Flat(), Round->Map().Tank); D < Near) { Near = D; Goal = S.Flat(); }
+	Orbit = 9.f; NextDecision = Clock + 10.f;
+	Drive(Dt);
+	if (Clock > 3.f) Frames.Add(FApp::GetDeltaTime() * 1000.f);
+	if (Clock < 28.f) return;
+	Frames.Sort();
+	const auto At = [&](float Q) { return Frames[FMath::Clamp(FMath::FloorToInt(Frames.Num() * Q), 0, Frames.Num() - 1)]; };
+	UE_LOG(LogTemp, Display, TEXT("RoundTest crowd: %d alive, %d towers, median %.1f fps, slowest 1%% %.1f fps, worst frame %.1f ms"), Round->Crowd()->Alive(), Round->AllTowers().Num(), 1000.f / At(0.5f), 1000.f / At(0.99f), Frames.Last());
+	TSharedPtr<FJsonObject> R = MakeShared<FJsonObject>();
+	R->SetStringField(TEXT("style"), Now); R->SetNumberField(TEXT("alive"), Round->Crowd()->Alive());
+	R->SetNumberField(TEXT("median_fps"), R1(1000.f / At(0.5f))); R->SetNumberField(TEXT("low_1_fps"), R1(1000.f / At(0.99f))); R->SetNumberField(TEXT("worst_ms"), R1(Frames.Last()));
+	Report.Add(MakeShared<FJsonValueObject>(R));
+	bPlaying = false; Rest = 1.f;
+}
+
+// ---------------------------------------------------------------- a look at every screen
+
+void ARoundTest::Tour(float Dt)
+{
+	const ARoundController* C = Cast<ARoundController>(GetWorld()->GetFirstPlayerController());
+	SRoundScreens* S = C ? C->Screens() : nullptr;
+	if (!S) return;
+	struct FStop { const TCHAR* Name; float Seconds; TFunction<void()> Do; };
+	const auto Press = [S](const FKey& K) { S->Press(K); };
+	const auto First = [this] { return Round->AllTowers().Num() ? Round->AllTowers()[0].Get() : nullptr; };
+	// A tower on the closest square, the car a little back from it, and a crowd in between
+	const auto Show = [this, C](int32 Kind, int32 A, int32 B)
+	{
+		Round->bEndlessHealth = true;
+		if (const ATowerActor* T = Round->FreeTower(Types[Kind], A, B))
+		{
+			const FVector At = T->GetActorLocation(), Side = FRotator(0, 200, 0).Vector();
+			Car->PlaceAt(At + Side * 3000., -Side);
+			// Stand across from it, with its road in between
+			const FVector Eye = At + FRotator(0, 160, 0).Vector() * 3300. + FVector(0, 0, 1700);
+			const_cast<ARoundController*>(C)->Watch = FTransform((At + FVector(0, 0, 600) - Eye).Rotation(), Eye);
+		}
+		Round->DropSurfers(60);
+	};
+	TArray<FStop> Stops = {
+		{ TEXT("ready"), 2.f, [] {} },
+		{ TEXT("build_map"), 1.4f, [this] { Round->Xp = 4000; Round->SetBuilding(true); } },
+		{ TEXT("build_pick"), 0.8f, [S] { S->Step({ 0, 1 }); } },
+		{ TEXT("build_place"), 1.0f, [Press] { Press(EKeys::Enter); } },
+		{ TEXT("built"), 1.0f, [Press] { Press(EKeys::Enter); } },
+		{ TEXT("board"), 1.4f, [Press] { Press(EKeys::Enter); } },
+		{ TEXT("board_step"), 0.7f, [S] { S->Step({ 0, 1 }); } },
+		{ TEXT("board_bought"), 0.9f, [Press] { for (int32 i = 0; i < 3; ++i) Press(EKeys::Enter); } },
+		{ TEXT("board_free"), 0.9f, [First] { if (ATowerActor* T = First()) T->bFree = true; } },
+		{ TEXT("tier6"), 1.6f, [Press, First] { if (ATowerActor* T = First()) T->bFree = false; for (int32 i = 0; i < 3; ++i) Press(EKeys::Enter); } },
+		{ TEXT("map_again"), 1.2f, [Press] { Press(EKeys::Escape); Press(EKeys::Escape); } },
+		{ TEXT("wave_start"), 1.2f, [this] { Round->SetBuilding(false); Round->StartWave(); } },
+		{ TEXT("surfers"), 0.4f, [this, C]
+			{
+				// Face to face with the first ones on their way
+				const TArray<FSurfer>& All = Round->Crowd()->Surfers;
+				if (All.IsEmpty()) return;
+				const FSurfer& S = All[0];
+				const FVector F = FRotator(0, S.Yaw, 0).Vector(), Eye = S.Pos + F * 620. + FVector(-F.Y, F.X, 0) * 160. + FVector(0, 0, 190);
+				const_cast<ARoundController*>(C)->Watch = FTransform((S.Pos + FVector(0, 0, 90) - Eye).Rotation(), Eye);
+			} },
+		{ TEXT("fight"), 4.f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->DropSurfers(50); } },
+		{ TEXT("fight_wave_level3"), 1.0f, [this] { Round->SetWeaponLevel(3); Round->DropSurfers(50); } },
+		{ TEXT("freezer"), 3.f, [Show] { Show(1, 5, 2); } },
+		{ TEXT("cannon_flood"), 2.2f, [Show] { Show(0, 5, 2); } },
+		{ TEXT("cannon_beam"), 2.2f, [Show] { Show(0, 2, 6); } },
+		{ TEXT("fan"), 2.2f, [Show] { Show(2, 2, 0); } },
+		{ TEXT("fan_tornado"), 4.f, [Show] { Show(2, 5, 2); } },
+		{ TEXT("fan_circus"), 4.f, [Show] { Show(2, 2, 6); } },
+		{ TEXT("lightning"), 2.1f, [Show] { Show(3, 2, 1); } },
+		{ TEXT("lightning_storm"), 3.f, [Show] { Show(3, 6, 2); } },
+		{ TEXT("lightning_battery"), 2.1f, [Show] { Show(3, 0, 6); } },
+		{ TEXT("tank_worried"), 1.0f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->bEndlessHealth = false; Round->HurtTank(Round->Rule("TankHealth") * 0.45f, Car->GetActorLocation()); } },
+		{ TEXT("tank_crying"), 1.0f, [this] { Round->HurtTank(Round->Rule("TankHealth") * 0.3f, Car->GetActorLocation()); } },
+		{ TEXT("lost_tank"), 4.f, [this] { Round->HurtTank(100000.f, Car->GetActorLocation()); } },
+		{ TEXT("pause"), 1.f, [this] { Round->Restart(); Round->SetPaused(true); } },
+		{ TEXT("won"), 5.5f, [this] { Round->Restart(); Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); } },
+	};
+	if (Now == TEXT("enemies"))
+	{
+		// One kind at a time, close by: on the way, when beaten, and a moment later.
+		S->SetVisibility(EVisibility::Hidden);
+		if (TourStep == 0)
+		{
+			// Out on the open road, looking at the ships, so everyone comes towards the camera and nothing big is in the way
+			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.55f;
+			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
+			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(-D.X, -D.Y, 0));
+		}
+		Stops.Reset();
+		const auto Look = [this, C](float Back, float Height)
+		{
+			// The one in front, from the front, so nobody stands in the way of the face
+			const FSurfer* Lead = nullptr;
+			for (const FSurfer& E : Round->Crowd()->Surfers) if (!E.bDead && (!Lead || E.Info->bBoss || (E.Along > Lead->Along && !Lead->Info->bBoss))) Lead = &E;
+			if (Lead)
+			{
+				const FSurfer& E = *Lead;
+				const FVector F = FRotator(0, E.Yaw + 28.f, 0).Vector(), Mid = E.Pos + FVector(0, 0, Height), Eye = Mid + F * Back + FVector(0, 0, Height * 0.4f);
+				const_cast<ARoundController*>(C)->Watch = FTransform((Mid - Eye).Rotation(), Eye);
+				return;
+			}
+		};
+		struct FLook { const TCHAR* Name; FName Enemy; int32 Count; float Back, Height; };
+		static const FLook Kinds[] = { { TEXT("small"), "SmallSurfer", 9, 650, 70 }, { TEXT("breaker"), "TowerBreaker", 3, 850, 130 }, { TEXT("hunter"), "CarHunter", 3, 900, 150 }, { TEXT("kite"), "KiteSurfer", 3, 1350, 190 }, { TEXT("carrier"), "CrowdCarrier", 2, 1100, 190 } };
+		for (const FLook& K : Kinds)
+		{
+			Stops.Add({ K.Name, 1.3f, [this, K] { Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->DropSurfers(K.Count, K.Enemy); } });
+			Stops.Add({ TEXT("close"), 0.35f, [Look, K] { Look(K.Back, K.Height); } });
+			Stops.Add({ TEXT("attack"), 0.5f, [this, Look, K] { for (FSurfer& E : Round->Crowd()->Surfers) { E.StopUntil = Round->Crowd()->Clock() + 0.6; E.MoodTime = 0; } Look(K.Back, K.Height); } });
+			Stops.Add({ TEXT("beaten"), 0.55f, [this, Look, K] { Look(K.Back * 1.25f, K.Height); for (FSurfer& E : Round->Crowd()->Surfers) Round->Crowd()->Hurt(E, 1e6f, FDamageFrom()); } });
+			Stops.Add({ TEXT("after"), 0.75f, [] {} });
+		}
+		// The bosses: arriving, each big move, worn down, and beaten.
+		const auto Move = [this, Look](EBossAct Act, float Back, float Height) { for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss && !E.bDead) { E.Boss.Act = Act; E.Boss.Time = 0.f; E.Boss.Count = 0; } Look(Back, Height); };
+		const auto Worn = [this, Look](float Share, float Back, float Height) { for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss && !E.bDead) { E.Health = E.MaxHealth * Share; E.Flash = 0.f; } Look(Back, Height); };
+		struct FBossLook { const TCHAR* Names[7]; FName Enemy; float Back, Height; EBossAct First, Second; float FirstAt, SecondAt; };
+		static const FBossLook Both[] = { { { TEXT("van_arrives"), TEXT("van_drives"), TEXT("van_doors"), TEXT("van_ram"), TEXT("van_worn"), TEXT("van_beaten"), TEXT("van_after") }, "SurfVan", 2350, 520, EBossAct::DoorsOpen, EBossAct::Warn, 1.9f, 1.1f },
+			{ { TEXT("tiny_arrives"), TEXT("tiny_walks"), TEXT("tiny_shield"), TEXT("tiny_smash"), TEXT("tiny_worn"), TEXT("tiny_beaten"), TEXT("tiny_after") }, "BoardGiant", 2700, 720, EBossAct::Shield, EBossAct::Smash, 1.9f, 1.56f } };
+		for (const FBossLook& B : Both)
+		{
+			Stops.Add({ B.Names[0], 0.7f, [this, B] { const_cast<ARoundController*>(Cast<ARoundController>(GetWorld()->GetFirstPlayerController()))->Watch.Reset(); Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->DropSurfers(1, B.Enemy); } });
+			Stops.Add({ B.Names[1], 0.5f, [Move, B] { Move(EBossAct::None, B.Back, B.Height); } });
+			Stops.Add({ B.Names[2], B.FirstAt, [Move, B] { Move(B.First, B.Back, B.Height); } });
+			Stops.Add({ B.Names[3], B.SecondAt, [Move, B] { Move(B.Second, B.Back, B.Height); } });
+			Stops.Add({ B.Names[4], 0.5f, [Move, Worn, B] { Move(EBossAct::None, B.Back, B.Height); Worn(0.2f, B.Back, B.Height); } });
+			Stops.Add({ B.Names[5], 1.6f, [this, Look, B] { Look(B.Back, B.Height); for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss) Round->Crowd()->Hurt(E, 1e7f, FDamageFrom()); } });
+			Stops.Add({ B.Names[6], 1.8f, [] {} });
+		}
+		Stops.Add({ TEXT("chase"), 3.2f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->Crowd()->Clear(); Round->DropSurfers(6, "CarHunter"); Round->DropSurfers(8, "KiteSurfer"); Round->DropSurfers(3, "TowerBreaker"); Round->DropSurfers(3, "CrowdCarrier"); Round->DropSurfers(40); } });
+		Stops.Add({ TEXT("chase_later"), 2.5f, [] {} });
+	}
+	Car->bAutoDrive = true;
+	Car->AutoInput = FBuggyInput();
+	if (TourStep >= Stops.Num() * 2) { bPlaying = false; Rest = 1.f; TourStep = 0; return; }
+	// Two beats per stop: do it, and after its time take the picture.
+	const FStop& Stop = Stops[TourStep / 2];
+	if (TourStep % 2 == 0) { Stop.Do(); ++TourStep; NextDecision = 0.f; return; }
+	NextDecision += FApp::GetDeltaTime();
+	if (NextDecision < Stop.Seconds) return;
+	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("RoundTests/shots/%s_%02d_%s.png"), *Tag, TourStep / 2, Stop.Name), true, false);
+	++TourStep;
+}
+
+// ---------------------------------------------------------------- results
+
+void ARoundTest::EndRound(const TCHAR* Why)
+{
+	const FRoundNews& N = Round->News;
+	TSharedPtr<FJsonObject> R = MakeShared<FJsonObject>();
+	R->SetStringField(TEXT("style"), Now);
+	R->SetStringField(TEXT("difficulty"), Round->DifficultyInfo().DisplayName);
+	R->SetStringField(TEXT("result"), Why);
+	R->SetNumberField(TEXT("wave"), Round->Wave());
+	R->SetNumberField(TEXT("seconds"), R1(N.RoundSeconds));
+	R->SetNumberField(TEXT("tank"), R1(Round->TankShare() * 100));
+	R->SetNumberField(TEXT("car"), R1(Round->CarHealth()));
+	R->SetNumberField(TEXT("kills"), N.Kills);
+	R->SetNumberField(TEXT("peak"), N.Peak);
+	R->SetNumberField(TEXT("car_damage"), R1(N.CarDamage));
+	R->SetNumberField(TEXT("tower_damage"), R1(N.TowerDamage));
+	R->SetNumberField(TEXT("car_lost"), R1(N.CarLost));
+	R->SetNumberField(TEXT("tank_lost"), R1(N.TankLost));
+	R->SetNumberField(TEXT("xp_earned"), R1(N.XpEarned));
+	R->SetNumberField(TEXT("repairs"), N.Repairs);
+	R->SetNumberField(TEXT("paid"), N.Paid);
+	R->SetNumberField(TEXT("free"), N.Free);
+	R->SetNumberField(TEXT("knocked_out"), N.KnockedOut);
+	R->SetNumberField(TEXT("stood_still"), Stands);
+	R->SetNumberField(TEXT("resets"), Car->Recoveries);
+	TArray<TSharedPtr<FJsonValue>> T;
+	for (const ATowerActor* A : Round->AllTowers()) T.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d/%d"), *A->Info->Name.ToString(), A->Tier[0], A->Tier[1])));
+	R->SetArrayField(TEXT("towers"), T);
+	TArray<TSharedPtr<FJsonValue>> Where;
+	for (const FString& P : StandPlaces) Where.Add(MakeShared<FJsonValueString>(P));
+	for (const FString& P : Car->Troubles) Where.Add(MakeShared<FJsonValueString>(P));
+	Car->Troubles.Reset(); Car->Recoveries = 0; StandPlaces.Reset();
+	R->SetArrayField(TEXT("troubles"), Where);
+	R->SetArrayField(TEXT("waves"), WaveRows);
+	Report.Add(MakeShared<FJsonValueObject>(R));
+	UE_LOG(LogTemp, Display, TEXT("RoundTest: %s %s on wave %d after %.0f s, tank %.0f%%"), *Now, Why, Round->Wave(), N.RoundSeconds, Round->TankShare() * 100);
+	Car->AutoInput = FBuggyInput();
+	bPlaying = false;
+	Rest = ShotEvery > 0.f ? 6.f : 0.5f;
+}
+
+void ARoundTest::Finish()
+{
+	Tape.Stop();
+	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+	Root->SetArrayField(TEXT("rounds"), Report);
+	FString Json;
+	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
+	FFileHelper::SaveStringToFile(Json, *(FPaths::ProjectSavedDir() / TEXT("RoundTests") / Tag + TEXT(".json")));
+	UE_LOG(LogTemp, Display, TEXT("RoundTest: done, %d rounds"), Report.Num());
+	SetActorTickEnabled(false);
+	FPlatformMisc::RequestExit(false);
+}

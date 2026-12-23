@@ -1,0 +1,134 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/** One line of a CSV file, read by column name. */
+struct FDataRow
+{
+	const TMap<FName, int32>* Columns = nullptr;
+	TArray<FString> Cells;
+
+	const FString& Text(FName Column) const;
+	FName Name(FName Column) const { return FName(*Text(Column)); }
+	float Num(FName Column) const { return FCString::Atof(*Text(Column)); }
+	int32 Int(FName Column) const { return FMath::RoundToInt(Num(Column)); }
+	bool Flag(FName Column) const { return Text(Column).Equals(TEXT("True"), ESearchCase::IgnoreCase); }
+};
+
+struct FDataTableFile
+{
+	TMap<FName, int32> Columns;
+	TArray<FDataRow> Rows;
+	TMap<FName, int32> ByName;
+
+	const FDataRow* Find(FName Name) const { const int32* I = ByName.Find(Name); return I ? &Rows[*I] : nullptr; }
+	const FDataRow& Get(FName Name) const;
+};
+
+struct FEnemyInfo
+{
+	FName Name;
+	FString DisplayName;
+	float Health = 20, Speed = 4, TankDamage = 4, TowerDamage = 2, CarDamage = 1.5f, AttackSeconds = 1.5f, AttackRange = 2;
+	float TowerAttackChance = 0, TurnsOnCarChance = 0, PushTaken = 1, SlowTaken = 1, RamSpeedLoss = 0.1f, RamHurtsCar = 0.4f;
+	float KillXp = 1, DropChance = 0, DropXp = 0, TowerXp = 4;
+	bool bFlies = false, bBoss = false, bHuntsCar = false;
+	/** Who jumps out when this one is beaten, and how many. */
+	FName BurstInto;
+	int32 BurstCount = 0;
+};
+
+struct FWaveGroup
+{
+	FName Enemy;
+	int32 Count = 0, GroupSize = 1, Road = 0;
+	float StartSecond = 0, OverSeconds = 0;
+};
+
+struct FWaveInfo
+{
+	int32 Number = 0, RoadsOpen = 1, StartingWeaponLevel = 0;
+	float HealthMultiplier = 1, DamageMultiplier = 1;
+	FString Theme;
+	TArray<FWaveGroup> Groups;
+	/** A last burst of the same enemies at the end of a wave, if it has one. */
+	const FWaveGroup* Rush() const { return Groups.Num() > 1 && Groups.Last().Enemy == Groups[0].Enemy ? &Groups.Last() : nullptr; }
+};
+
+struct FUpgradeInfo
+{
+	FString DisplayName, What;
+	int32 XpCost = 0;
+};
+
+struct FTowerInfo
+{
+	FName Name;
+	FString DisplayName, What;
+	int32 BuildXp = 60;
+	float Health = 100;
+	/** Has its model and its rules in the game. Rows without the Ready column count as ready. */
+	bool bReady = true;
+	FName Paths[2];
+	FUpgradeInfo Upgrades[2][6];
+};
+
+struct FWeaponLevelInfo
+{
+	int32 Level = 1, Count = 1;
+	float Damage = 8, Interval = 1.8f, Radius = 0, Reach = 12, Arc = 130, Push = 1, Seconds = 0, Slow = 0, StopSeconds = 0;
+};
+
+struct FCarInfo
+{
+	float Health = 100, RamDamage = 14, RamMinSpeed = 5, PickupRadius = 5, RepairTime = 1;
+	FName StartingWeapon;
+	/** Every number of cars.csv with the owned upgrades in place. */
+	TMap<FName, float> Stats;
+
+	/** Turns the driving numbers of today's buggy into this car's, as described in data/README.md. */
+	void Drive(class UBuggyTuning& T) const;
+};
+
+struct FDifficultyInfo
+{
+	FString DisplayName;
+	float EnemyHealth = 1, BossHealth = 1, EnemyDamage = 1, EnemyCount = 1, StartXp = 140, GaragePoints = 1;
+};
+
+/** Everything in data/*.csv, read when a round starts. Edit a CSV and restart the round: no import, no compile. */
+class FGameData
+{
+public:
+	static const FGameData& Get();
+	/** Reads all files again. Returns false and keeps the old numbers if something is missing. */
+	static bool Reload();
+	static FString Folder();
+
+	float Rule(FName Name) const;
+	const FEnemyInfo& Enemy(FName Name) const;
+	const FTowerInfo* Tower(FName Name) const { return Towers.Find(Name); }
+	/** A tower's numbers with these tiers owned: path A first, then path B, in tier order. */
+	TMap<FName, float> TowerStats(FName Tower, int32 TierA, int32 TierB) const;
+	/** XP the tower's own bar needs next, or 0 when it can't be upgraded any more. */
+	float TowerBar(int32 UpgradesOwned) const;
+	const FWeaponLevelInfo& Weapon(FName Name, int32 Level) const;
+	const FDataTableFile& Table(FName Name) const;
+
+	/** The bosses are the ones that belong to this map. */
+	TArray<FWaveInfo> Waves(FName Mode, FName MapName = "Coast") const;
+
+	TMap<FName, FEnemyInfo> Enemies;
+	TMap<FName, FTowerInfo> Towers;
+	TArray<FName> TowerOrder;
+	TMap<FName, FDifficultyInfo> Difficulties;
+	/** A car with this many levels of each part: Engine, Suspension, Tires, Armor. */
+	FCarInfo Car(FName Name, const TMap<FName, int32>& Levels) const;
+	/** Tank looks: state number and the share of health it starts at, healthiest first. */
+	TArray<TPair<int32, float>> TankLooks;
+
+private:
+	bool Load(const FString& From);
+	TMap<FName, FDataTableFile> Files;
+	TMap<FName, TArray<FWeaponLevelInfo>> WeaponLevels;
+};

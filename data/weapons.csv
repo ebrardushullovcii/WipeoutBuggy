@@ -9,7 +9,7 @@ FireTrail,Fire trail,Weapon,False,Trail,Boost,0.3,Seconds,1,0.2,Boosting burns t
 MeteorLanding,Meteor landing,Weapon,False,Blast,Landing,0.3,None,0,0,Jumps end in a blast. Higher jumps make bigger ones
 GhostCars,Ghost cars,Weapon,False,Ghost,Always,0.6,Damage,0.4,0,Copies repeat your last few seconds of driving and shooting
 RoofTower,Roof tower,Weapon,False,Bomb,Always,0.6,None,0,0,A mini version of one of your towers on your car
-LoudSpeakers,Loud speakers,Weapon,False,Ring,Always,1,None,0,0.15,A shockwave on every beat
+LoudSpeakers,Loud speakers,Weapon,False,Ring,Always,1,None,0,0.15,Every beat makes the surfers around you stumble
 TornadoDrift,Tornado drift,Weapon,False,Storm,Drift,1,Seconds,1,0,Drifting in circles makes a tornado that hunts crowds
 HarpoonChain,Harpoon chain,Weapon,False,Pick,Always,1,None,0,0,Hooks surfers and drags them behind you
 LightningLink,Lightning link,Weapon,False,Link,Always,1,None,0,0,Electricity between your car and nearby towers

@@ -1,0 +1,305 @@
+#include "Birds.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "Kismet/GameplayStatics.h"
+#include "MapActors.h"
+#include "Sea.h"
+
+namespace
+{
+	/** What gulls like to sit on, by the start of a piece's name in the art. */
+	const TCHAR* Seats[] = { TEXT("Boathouse"), TEXT("Town_house"), TEXT("Net_shed"), TEXT("Channel_float"), TEXT("Reef_runner"), TEXT("Sail_"), TEXT("Course_stake"), TEXT("Drum"), TEXT("Tuff"), TEXT("Link_bollard"), TEXT("Rescue") };
+	constexpr float Feet = 35.f; // the sitting gull's middle above what it sits on, in cm
+	constexpr float SizeUp = 1.25f;
+}
+
+ABirds::ABirds()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	const auto Make = [this](const TCHAR* Name, int32 Floats)
+	{
+		auto* C = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
+		C->SetupAttachment(RootComponent);
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetCanEverAffectNavigation(false);
+		C->NumCustomDataFloats = Floats;
+		C->SetCullDistances(26000, 32000);
+		return C;
+	};
+	Flying = Make(TEXT("Flying"), 3);
+	Sitting = Make(TEXT("Sitting"), 3);
+}
+
+void ABirds::BeginPlay()
+{
+	Super::BeginPlay();
+	Sea = ASea::Get(GetWorld());
+	Dice.Initialize(FMath::Rand());
+	FindPerches();
+	if (Flocks.IsEmpty()) return;
+	SetCount(Count);
+	UE_LOG(LogTemp, Display, TEXT("Birds: %d gulls in %d flocks, %d places to sit"), Birds.Num(), Flocks.Num(), Perches.Num());
+}
+
+void ABirds::SetCount(int32 Many)
+{
+	Count = FMath::Clamp(Many, 0, 400);
+	Many = Count;
+	if (Flocks.IsEmpty()) return;
+	while (Birds.Num() > Many)
+	{
+		if (Birds.Last().Perch >= 0) Perches[Birds.Last().Perch].By = -1;
+		Birds.Pop();
+		for (UInstancedStaticMeshComponent* C : { Flying.Get(), Sitting.Get() }) C->RemoveInstance(Birds.Num());
+	}
+	for (int32 i = Birds.Num(); i < Many; ++i)
+	{
+		FBird& B = Birds.AddDefaulted_GetRef();
+		B.Flock = i % Flocks.Num();
+		const FFlock& F = Flocks[B.Flock];
+		B.Angle = Dice.FRandRange(0.f, 2.f * PI);
+		B.Ring = Dice.FRandRange(.55f, 1.3f);
+		B.High = Dice.FRandRange(-350.f, 500.f);
+		B.Size = Dice.FRandRange(.88f, 1.15f) * SizeUp;
+		B.Pace = Dice.FRandRange(.9f, 1.15f);
+		B.Phase = Dice.FRandRange(0.f, 6.f);
+		B.Wait = Dice.FRandRange(2.f, 25.f);
+		B.Pos = F.Middle + FVector(FMath::Cos(B.Angle), FMath::Sin(B.Angle), 0) * F.Radius * B.Ring + FVector(0, 0, B.High);
+		// Two in three start out sitting, so there is someone to startle.
+		if (i % 3 && F.Perches.Num())
+		{
+			const int32 P = F.Perches[Dice.RandHelper(F.Perches.Num())];
+			if (Perches[P].By < 0) { B.Perch = P; Perches[P].By = i; B.Mood = EMood::Sit; B.Pos = Perches[P].At; B.Yaw = Dice.FRandRange(0.f, 360.f); B.Wait = Dice.FRandRange(8.f, 45.f); }
+		}
+		for (UInstancedStaticMeshComponent* C : { Flying.Get(), Sitting.Get() }) C->AddInstance(FTransform(FQuat::Identity, FVector(0, 0, -100000), FVector(.001f)), true);
+	}
+}
+
+void ABirds::FindPerches()
+{
+	const FCollisionObjectQueryParams Fixed(ECC_WorldStatic);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(BirdPerch), true);
+	const float Level = Sea ? Sea->GetActorLocation().Z : 0.f;
+	FBox Land(ForceInit);
+
+	// ---- Tops of roofs, posts, ships and floats
+	const auto Consider = [&](const UStaticMesh* Mesh, const FTransform& At, bool bSolid)
+	{
+		if (!Mesh) return;
+		const FString Name = Mesh->GetName();
+		bool bSeat = false;
+		for (const TCHAR* S : Seats) bSeat |= Name.StartsWith(S);
+		if (!bSeat) return;
+		const FBox Box = Mesh->GetBoundingBox().TransformBy(At);
+		Land += Box;
+		const bool bSmall = Box.GetSize().Size2D() < 250.f || !bSolid;
+		// Thin things: only now and then, right on top. Big ones: a few tries over the roof.
+		if (bSmall) { if (Dice.FRand() < .3f) Perches.Add({ FVector(Box.GetCenter().X, Box.GetCenter().Y, Box.Max.Z), 0, false, -1 }); return; }
+		for (int32 k = 0; k < 7; ++k)
+		{
+			const FVector P(Dice.FRandRange(Box.Min.X, Box.Max.X), Dice.FRandRange(Box.Min.Y, Box.Max.Y), Box.Max.Z + 60.f);
+			FHitResult Hit;
+			if (GetWorld()->LineTraceSingleByObjectType(Hit, P, P - FVector(0, 0, Box.GetSize().Z * .7f + 60.f), Fixed, Q) && Hit.ImpactNormal.Z > .72f && Hit.ImpactPoint.Z > Level + 120.f) Perches.Add({ Hit.ImpactPoint, 0, false, -1 });
+		}
+	};
+	for (TActorIterator<AArtInstances> It(GetWorld()); It; ++It)
+	{
+		TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
+		for (const UInstancedStaticMeshComponent* C : All)
+			for (int32 i = 0; i < C->GetInstanceCount(); ++i) { FTransform T; C->GetInstanceTransform(i, T, true); Consider(C->GetStaticMesh(), T, C->GetCollisionEnabled() != ECollisionEnabled::NoCollision); }
+	}
+
+	// ---- Beaches and calm water, in small parties
+	if (Sea && Land.IsValid)
+	{
+		Land = Land.ExpandBy(3000.f);
+		for (int32 Party = 0, Try = 0; Party < 34 && Try < 6000; ++Try)
+		{
+			const FVector P(Dice.FRandRange(FMath::Max(Land.Min.X, Sea->AreaMin.X), FMath::Min(Land.Max.X, Sea->AreaMax.X)), Dice.FRandRange(FMath::Max(Land.Min.Y, Sea->AreaMin.Y), FMath::Min(Land.Max.Y, Sea->AreaMax.Y)), Level);
+			const float S = Sea->ShoreAt(P), G = Sea->GroundAt(P);
+			const bool bWater = S > 9.f && S < 34.f && Party % 3 == 0;
+			if (!bWater && (S > -1.5f || S < -9.f || G > 170.f)) continue;
+			++Party;
+			for (int32 k = Dice.RandRange(4, 9); k > 0; --k)
+			{
+				FVector A = P + FVector(Dice.FRandRange(-420.f, 420.f), Dice.FRandRange(-420.f, 420.f), 0);
+				if (bWater) { if (Sea->ShoreAt(A) < 5.f) continue; A.Z = Level - Feet * .78f; }
+				else
+				{
+					FHitResult Hit;
+					if (!GetWorld()->LineTraceSingleByObjectType(Hit, A + FVector(0, 0, 900), A - FVector(0, 0, 200), Fixed, Q) || Hit.ImpactPoint.Z < Level + 4.f || Hit.ImpactNormal.Z < .8f) continue;
+					A = Hit.ImpactPoint;
+				}
+				Perches.Add({ A, 0, bWater, -1 });
+			}
+		}
+	}
+	if (Perches.IsEmpty()) return;
+
+	// ---- Flocks: spread over the places to sit, each with its own patch of sky
+	const int32 Want = FMath::Clamp(Count / 7, 1, 12);
+	for (int32 f = 0; f < Want; ++f)
+	{
+		int32 Best = 0; double Far = -1;
+		for (int32 k = 0; k < 40; ++k)
+		{
+			const int32 P = Dice.RandHelper(Perches.Num());
+			double Near = 1e12;
+			for (const FFlock& O : Flocks) Near = FMath::Min(Near, FVector::DistSquared2D(O.Middle, Perches[P].At));
+			if (Near > Far) { Far = Near; Best = P; }
+		}
+		FFlock& F = Flocks.AddDefaulted_GetRef();
+		F.Middle = Perches[Best].At + FVector(0, 0, Dice.FRandRange(1500.f, 2600.f));
+		F.Radius = Dice.FRandRange(1500.f, 2900.f);
+		F.Turn = Dice.FRand() < .5f ? -1.f : 1.f;
+	}
+	for (int32 i = 0; i < Perches.Num(); ++i)
+	{
+		Perches[i].At.Z += Feet * SizeUp;
+		int32 Best = 0; double Near = 1e15;
+		for (int32 f = 0; f < Flocks.Num(); ++f) if (const double D = FVector::DistSquared2D(Flocks[f].Middle, Perches[i].At); D < Near) { Near = D; Best = f; }
+		Perches[i].Group = Best;
+		if (Near < FMath::Square(8500.0)) Flocks[Best].Perches.Add(i);
+	}
+}
+
+int32 ABirds::CountSitting() const
+{
+	int32 N = 0;
+	for (const FBird& B : Birds) N += B.Mood == EMood::Sit;
+	return N;
+}
+
+void ABirds::Leave(FBird& B, const FVector& From)
+{
+	if (B.Perch >= 0) { Perches[B.Perch].By = -1; B.Perch = -1; }
+	B.Mood = EMood::Burst;
+	B.Clock = 0.f;
+	B.Wait = Dice.FRandRange(1.7f, 2.9f);
+	const FVector Away = ((B.Pos - From).GetSafeNormal2D() + Dice.GetUnitVector() * .55f).GetSafeNormal2D();
+	B.Vel = Away * Dice.FRandRange(420.f, 760.f) + FVector(0, 0, Dice.FRandRange(420.f, 760.f));
+	B.Yaw = Away.Rotation().Yaw;
+	if (Sea && B.Pos.Z < Sea->GetActorLocation().Z + 40.f && Sea->ShoreAt(B.Pos) > 0.f) Sea->Splash(B.Pos, FVector::ZeroVector, .45f, 7);
+}
+
+void ABirds::Scare(const FVector& From, float Reach)
+{
+	for (FBird& B : Birds) if ((B.Mood == EMood::Sit || B.Mood == EMood::Land) && FVector::DistSquared(B.Pos, From) < FMath::Square(Reach)) Leave(B, From);
+}
+
+void ABirds::Fly(FBird& B, const FVector& Want, float Speed, float Agile, float Dt)
+{
+	const FVector Goal = (Want - B.Pos).GetSafeNormal() * Speed;
+	B.Vel += (Goal - B.Vel) * (1.f - FMath::Exp(-Agile * Dt));
+	const FVector Was = B.Pos;
+	B.Pos += B.Vel * Dt;
+	const float Yaw = B.Vel.Rotation().Yaw;
+	const float Turn = FMath::FindDeltaAngleDegrees(B.Yaw, Yaw) / FMath::Max(Dt, .001f);
+	B.Yaw = Yaw;
+	B.Bank = FMath::FInterpTo(B.Bank, FMath::Clamp(Turn * .85f, -52.f, 52.f), Dt, 3.5f);
+	B.Pitch = FMath::FInterpTo(B.Pitch, FMath::Clamp((float)B.Vel.Rotation().Pitch, -40.f, 45.f), Dt, 5.f);
+}
+
+void ABirds::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	if (Birds.IsEmpty()) return;
+	Dt = FMath::Min(Dt, .05f);
+	Time += Dt;
+
+	// ---- Cars scare them: the faster, the sooner. Rivals and the player alike.
+	for (TActorIterator<APawn> It(GetWorld()); It; ++It) if (Shy > 0.f) Scare(It->GetActorLocation(), Shy * (500.f + It->GetVelocity().Size() * .52f));
+
+	for (FFlock& F : Flocks) F.Clock += Dt;
+	TArray<FTransform> Up, Down;
+	Up.SetNumUninitialized(Birds.Num()); Down.SetNumUninitialized(Birds.Num());
+	const FTransform Gone(FQuat::Identity, FVector(0, 0, -100000), FVector(.001f));
+	for (int32 i = 0; i < Birds.Num(); ++i)
+	{
+		FBird& B = Birds[i];
+		const FFlock& F = Flocks[B.Flock];
+		B.Clock += Dt;
+		float Beat = 0.f;
+		switch (B.Mood)
+		{
+		case EMood::Circle:
+		{
+			// Rides the wind around the flock's patch of sky, which itself drifts.
+			B.Angle += F.Turn * B.Pace * 760.f / (F.Radius * B.Ring) * Dt;
+			const FVector Mid = F.Middle + FVector(FMath::Sin(F.Clock * .05f + B.Flock), FMath::Cos(F.Clock * .043f), 0) * 900.f;
+			const float Lead = B.Angle + F.Turn * .35f;
+			const FVector Want = Mid + FVector(FMath::Cos(Lead) * F.Radius * B.Ring, FMath::Sin(Lead) * F.Radius * B.Ring * .8f, B.High + 260.f * FMath::Sin(Time * .31f + i * 1.7f));
+			Fly(B, Want, 820.f * B.Pace, 1.3f, Dt);
+			// Mostly gliding, with a few beats now and then and when climbing
+			Beat = FMath::SmoothStep(.35f, .8f, FMath::Sin(Time * .55f + i * 2.4f)) * .75f + FMath::Clamp((float)B.Vel.Z / 260.f, 0.f, .7f);
+			if (B.Clock > B.Wait && F.Perches.Num())
+			{
+				const int32 P = F.Perches[Dice.RandHelper(F.Perches.Num())];
+				bool bQuiet = Perches[P].By < 0;
+				for (TActorIterator<APawn> It(GetWorld()); It && bQuiet; ++It) bQuiet = FVector::DistSquared(It->GetActorLocation(), Perches[P].At) > FMath::Square(3200.f);
+				B.Clock = 0.f; B.Wait = 1.5f;
+				if (bQuiet) { B.Mood = EMood::Land; B.Perch = P; Perches[P].By = i; }
+			}
+			break;
+		}
+		case EMood::Land:
+		{
+			const FVector To = Perches[B.Perch].At - B.Pos;
+			const float Far = To.Size();
+			// Comes in high, sinks, and brakes with big wing beats just before it touches down.
+			const FVector Want = Perches[B.Perch].At + FVector(0, 0, FMath::Clamp((float)To.Size2D() * .28f - 60.f, 0.f, 900.f));
+			Fly(B, Want, FMath::Clamp(Far * 1.25f, 130.f, 900.f), Far < 700.f ? 4.5f : 1.7f, Dt);
+			const float Brake = FMath::Clamp(1.f - Far / 520.f, 0.f, 1.f);
+			B.Pitch = FMath::Lerp(B.Pitch, 38.f, Brake * .5f);
+			Beat = Brake * 1.2f;
+			if (Far < 26.f) { B.Mood = EMood::Sit; B.Clock = 0.f; B.Wait = Dice.FRandRange(12.f, 55.f); B.Pos = Perches[B.Perch].At; }
+			else if (B.Clock > 22.f) Leave(B, B.Pos - B.Vel);
+			break;
+		}
+		case EMood::Sit:
+			B.Vel = FVector::ZeroVector;
+			B.Bank = B.Pitch = 0.f;
+			// Looks around in quick turns, pecks, and shuffles on the spot
+			if (Dice.FRand() < Dt * .9f) B.LookAt = Dice.FRandRange(-1.f, 1.f);
+			if (Dice.FRand() < Dt * .22f) B.Nod = 1.f;
+			if (Dice.FRand() < Dt * .10f) B.Yaw += Dice.FRandRange(-70.f, 70.f);
+			B.Nod = FMath::Max(B.Nod - Dt * 1.6f, 0.f);
+			if (B.Clock > B.Wait) { Leave(B, B.Pos + Dice.GetUnitVector() * 300.f); B.Vel *= .7f; }
+			break;
+		case EMood::Burst:
+		{
+			B.Vel.Z = FMath::FInterpTo(B.Vel.Z, 330.f, Dt, .8f);
+			const FVector Flat = B.Vel.GetSafeNormal2D();
+			Fly(B, B.Pos + Flat * 1000.f + FVector(0, 0, FMath::Max(B.Vel.Z, 0.0)), 930.f, 1.1f, Dt);
+			Beat = 1.25f;
+			if (B.Clock > B.Wait)
+			{
+				B.Mood = EMood::Circle;
+				B.Clock = 0.f;
+				B.Wait = Dice.FRandRange(9.f, 32.f);
+				const FVector D = B.Pos - F.Middle;
+				B.Angle = FMath::Atan2(D.Y, D.X);
+			}
+			break;
+		}
+		}
+		// Never through the ground
+		if (B.Mood != EMood::Sit && B.Mood != EMood::Land && Sea) B.Pos.Z = FMath::Max(B.Pos.Z, (double)Sea->GetActorLocation().Z + FMath::Max(Sea->GroundAt(B.Pos), 0.f) + 90.f);
+
+		B.Beat = FMath::FInterpTo(B.Beat, Beat, Dt, 6.f);
+		B.Phase = FMath::Fmod(B.Phase + Dt * (7.f + 11.f * B.Beat) * B.Pace, 2.f * PI);
+		const bool bSit = B.Mood == EMood::Sit;
+		const FVector Bob(0, 0, bSit && Perches[B.Perch].bWater ? 5.f * FMath::Sin(Time * 1.4f + i) : 0.f);
+		const FTransform T(FRotator(B.Pitch, B.Yaw, B.Bank), B.Pos + Bob, FVector(B.Size));
+		Up[i] = bSit ? Gone : T;
+		Down[i] = bSit ? T : Gone;
+		if (bSit) Sitting->SetCustomData(i, { B.LookAt, FMath::Sin(B.Nod * PI), (float)i }); else Flying->SetCustomData(i, { B.Phase, B.Beat, (float)i });
+	}
+	Flying->BatchUpdateInstancesTransforms(0, Up, true, true, true);
+	Sitting->BatchUpdateInstancesTransforms(0, Down, true, true, true);
+}

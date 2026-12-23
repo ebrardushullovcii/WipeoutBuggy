@@ -1,5 +1,5 @@
 // Loads every CSV in data/ and checks that the tables agree with each other.
-import fs from 'node:fs'; import path from 'node:path';
+import fs from 'node:fs'; import path from 'node:path'; import { carWith, tuning, TODAY } from './car.mjs';
 const DIR = path.join(import.meta.dirname, '..', 'data');
 function parse(text) {
   const rows = []; let row = [], cell = '', quoted = false;
@@ -42,13 +42,16 @@ export function load() {
   for (const u of d.tower_upgrades) if (u.Tier > 1) need(u.XpCost >= d.tower_upgrades.find(x => x.Tower === u.Tower && x.Path === u.Path && x.Tier === u.Tier - 1).XpCost, `tower_upgrades ${u.Name}: cheaper than the tier before`);
   for (const s of d.super_weapons) need(weapon.has(s.Name) && weapon.has(s.Weapon1) && weapon.has(s.Weapon2) && effect.has(s.EffectNeeded), `super_weapons ${s.Name}: missing part`);
   for (const w of d.weapons) { need(['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost'].includes(w.Pattern), `weapons ${w.Name}: no pattern ${w.Pattern}`); need(d.weapon_levels.filter(l => l.Weapon === w.Name).length === (w.Kind === 'Super' ? 1 : 5), `weapons ${w.Name}: wrong number of levels`); need((w.Kind === 'Super') === d.super_weapons.some(s => s.Name === w.Name), `weapons ${w.Name}: no recipe, or not a super weapon`); }
-  for (const s of d.super_weapons) { const ready = n => d.weapons.find(w => w.Name === n)?.Ready; need(s.Ready === (ready(s.Weapon1) && ready(s.Weapon2)) && s.Ready === ready(s.Name), `super_weapons ${s.Name}: Ready must be True exactly when both weapons are`); }
+  for (const s of d.super_weapons) { const ready = n => d.weapons.find(w => w.Name === n)?.Ready; need(s.Ready === ready(s.Name), `super_weapons ${s.Name}: Ready differs from weapons`); need(!s.Ready || ready(s.Weapon1) && ready(s.Weapon2), `super_weapons ${s.Name}: Ready, but one of its weapons isn't`); }
   for (const c of d.cars) need(weapon.has(c.StartingWeapon), `cars ${c.Name}: no weapon ${c.StartingWeapon}`);
   const better = {RepairTime: -1, SoftGroundSlowdown: -1}; // lower is better for these
   for (const c of d.cars) for (const part of ['Engine', 'Suspension', 'Tires', 'Armor']) { const now = {...c}; for (let l = 1; l <= 10; l++) {
     const up = d.garage_upgrades.filter(u => u.Car === c.Name && u.Part === part && u.Level === l), rows = d.garage_stats.filter(u => u.Car === c.Name && u.Part === part && u.Level === l), at = `${c.Name} ${part} ${l}`;
     need(up.length === 1, `garage_upgrades: ${at} is there ${up.length} times`); need(rows.length > 0, `garage_stats: ${at} changes nothing`);
     for (const r of rows) { need(typeof now[r.Stat] === 'number', `garage_stats ${r.Name}: cars has no number ${r.Stat}`); need((r.Value - now[r.Stat]) * (better[r.Stat] ?? 1) > 0, `garage_stats ${r.Name}: no better than the level before`); now[r.Stat] = r.Value; } } }
+  // At 65% of its upgrades the buggy has to be the car in BuggyTuning.h.
+  const T = tuning(), at = carWith({...d, car: Object.fromEntries(d.cars.map(c => [c.Name, c]))}, 'Buggy', TODAY), drives = {TopSpeed: T.TopSpeed, Acceleration: T.EngineAccel, BoostSpeed: T.BoostTopSpeed, BoostAcceleration: T.BoostAccel, BoostSeconds: T.BoostSeconds, Damping: 1, TrickBoost: 1, DriftBoost: 1, JumpPower: 1, BrakePower: 1, CornerGrip: 1, SoftGroundSlowdown: 1, SoftGroundGrip: 1};
+  for (const [k, v] of Object.entries(drives)) need(at[k] === v, `the buggy at 65%: ${k} is ${at[k]}, but the driving in BuggyTuning.h has ${v}`);
   if (problems.length) throw new Error('Problems in data/:\n' + problems.join('\n'));
   const by = t => Object.fromEntries(d[t].map(r => [r.Name, r]));
   d.rule = Object.fromEntries(d.rules.map(r => [r.Name, r.Value]));

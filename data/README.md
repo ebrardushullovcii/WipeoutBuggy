@@ -53,7 +53,7 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 **Weapon damage** = level damage × (1 + the sum of the damage effects). A critical hit then multiplies by `CritDamage`. `FireRate` divides the interval by (1 + bonus), and `Area` multiplies radius and reach by (1 + bonus). `FlyerDamage` is the share that hits flyers in the air. More on weapons [below](#weapons).
 
-**Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones. Once you own one weapon of a super weapon, the parts you don't have yet are offered `RecipeOfferWeight` times as often. Only offer weapons with `Kind` `Weapon` and `Ready` `True`, and only count super weapons that are `Ready`.
+**Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones. Once you own one weapon of a super weapon, the parts you don't have yet are offered more often: `RecipeOfferWeight` times if it needs the car's starting weapon, and `OtherRecipeOfferWeight` times if not. If a part belongs to both kinds, `OtherRecipeOfferWeight` counts. Once you own both weapons, their next levels count `OwnedOfferWeight` × `PairOfferWeight`. Only offer weapons with `Kind` `Weapon` and `Ready` `True`, and only count super weapons that are `Ready`.
 
 **Race rivals.** `TopSpeed`, `Accel` and `BoostSpeed` in `race_types` are shares of the player's car, and `Pace` in `race_rivals` multiplies them. So rivals get faster when the player upgrades. `Fight`, `Brave` and `Tricks` are chances from 0 to 1. `LevelPace` in `race_rules` makes all rivals faster or slower at once.
 
@@ -65,7 +65,9 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 ## Cars and the garage
 
-`cars` holds the **new** car. Every car has 4 parts with 10 levels, and each car is upgraded separately. For every level you own, `garage_stats` replaces the car's number with `Value`. A fully upgraded buggy drives exactly like the numbers in `BuggyTuning.h`, so load the car's numbers over the tuning when a round starts.
+`cars` holds the **new** car. Every car has 4 parts with 10 levels, and each car is upgraded separately. For every level you own, `garage_stats` replaces the car's number with `Value`. Load the result over `BuggyTuning` when a round starts.
+
+**The buggy in `BuggyTuning.h` is the one with about 65% of its upgrades:** engine and armor at level 7, suspension and tires at level 6, so 26 of 40 levels. `node sim/load.mjs` complains if the two ever disagree. If the driving changes again, change both.
 
 | Column | What to do in `BuggyTuning` |
 |---|---|
@@ -73,9 +75,12 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 | `BoostSpeed`, `BoostAcceleration`, `BoostSeconds` | Set `BoostTopSpeed`, `BoostAccel` and `BoostSeconds` |
 | `Damping` | Multiply `DampingIn`, `DampingOut` and `LandingAbsorb` |
 | `TrickBoost` | Multiply `FlipReward`, `SpinReward` and `AirReward` |
+| `JumpPower` | Divide `Gravity`. Jumps then go this many times as high and as far |
 | `DriftBoost` | Multiply `DriftBoostPerSecond` |
 | `SoftGroundSlowdown` | For `Sand`, `Mud` and `Water`: `TopSpeed` and `Accel` become 1 − (1 − value) × this, but never less than 0.5 |
 | `SoftGroundGrip` | For `Sand`, `Mud` and `Water`: multiply `Grip` |
+| `BrakePower` | Multiply `BrakeAccel` and `HandbrakeAccel` |
+| `CornerGrip` | Multiply `SideGrip` |
 
 **Two numbers must follow the car's top speed,** or a slower car steers and drifts differently:
 
@@ -84,48 +89,71 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 The camera already follows, because it compares the speed with `BoostTopSpeed`. That helps a slow car feel fast.
 
-Everything else stays the same for every level: steering response, grip on dirt and grass, brakes, flips, drift angle, gravity and springs.
+Everything else is the same at every level: steering response, drift angle, flip speed and springs.
 
-The rest belongs to the round, not the driving: `Health`, `RamDamage`, `RamMinSpeed`, `PickupRadius`, and `RepairTime`, which multiplies `RepairSeconds`. `BoostRefillSeconds` is only used by the simulation: roughly how long an average player needs to fill the boost with tricks and drifts when `TrickBoost` and `DriftBoost` are 1. `UnlockCost` is the price of the car.
+The rest belongs to the round, not the driving:
 
-**Points.** Add up `garage_points` and multiply by the difficulty's `GaragePoints`. `RoundPlayed` counts once wave 1 is cleared, so even a quick loss buys a first level.
+| Column | What it does |
+|---|---|
+| `Health`, `PickupRadius` | The car's health, and how close XP must be |
+| `RamDamage` | Damage of a ram at top speed. At half speed it's half |
+| `RamSlowdown` | Multiplies the enemy's `RamSpeedLoss`. The car never drops below `RamMinSpeed` from ramming |
+| `RamDamageTaken` | Multiplies the enemy's `RamHurtsCar` |
+| `RepairTime` | Multiplies `RepairSeconds` |
+| `UnlockCost` | The price of the car in garage points |
+
+`BoostRefillSeconds` is gone. Boost only fills through tricks and drifts, as in the driving.
+
+**Points for a round.** Add up the rows without `Race` in `garage_points` and multiply by the difficulty's `GaragePoints`. `RoundPlayed` counts once wave 1 is cleared, so even a quick loss buys a first level.
+
+**Points for a race.** `RaceFinish`, plus `RaceStyleHit` for each hit up to `RaceMostStyleHits`, plus `RaceWin` when you win, plus `RaceFirstWin` the first time you win that race. The difficulty doesn't count. `RaceMostStyleHits` is a limit, not points.
 
 ### What each level changes on the buggy
 
-A new buggy, then the value after each level. **Bold** is what Ebrar drove.
+| Part | Number in `BuggyTuning` | New | Today (65%) | Full | Value from this level on |
+|---|---|---:|---:|---:|---|
+| Engine | `TopSpeed` | 17.2 | **21** | 22 | 1: 18.5, 4: 19.8, 7: 21, 10: 22 |
+| Engine | `EngineAccel` | 10 | **13** | 16.5 | 1: 11, 4: 12, 7: 13, 8: 15, 10: 16.5 |
+| Engine | `BoostTopSpeed` | 20.8 | **26.4** | 27.5 | 2: 23.6, 5: 26.4, 10: 27.5 |
+| Engine | `BoostAccel` | 14 | **19** | 21 | 2: 16.5, 5: 19, 10: 21 |
+| Engine | `BoostSeconds` | 2 | **3.2** | 3.8 | 3: 2.6, 6: 3.2, 9: 3.8 |
+| Engine | `SteerAngleFast` | 19.16 | **15** | 13.9 | 1: 17.74, 4: 16.31, 7: 15, 10: 13.9 |
+| Engine | `DriftHoldSpeed` | 13.1 | **16** | 16.76 | 1: 14.1, 4: 15.09, 7: 16, 10: 16.76 |
+| Suspension | `DampingIn` | 0.224 | **0.32** | 0.368 | 1: 0.256, 3: 0.288, 5: 0.32, 7: 0.368 |
+| Suspension | `DampingOut` | 0.182 | **0.26** | 0.299 | 1: 0.208, 3: 0.234, 5: 0.26, 7: 0.299 |
+| Suspension | `LandingAbsorb` | 0.112 | **0.16** | 0.184 | 1: 0.128, 3: 0.144, 5: 0.16, 7: 0.184 |
+| Suspension | `FlipReward` | 0.091 | **0.13** | 0.149 | 2: 0.104, 4: 0.117, 6: 0.13, 9: 0.149 |
+| Suspension | `SpinReward` | 0.07 | **0.1** | 0.115 | 2: 0.08, 4: 0.09, 6: 0.1, 9: 0.115 |
+| Suspension | `AirReward` | 0.021 | **0.03** | 0.034 | 2: 0.024, 4: 0.027, 6: 0.03, 9: 0.034 |
+| Suspension | `Gravity` | 9.81 | **9.81** | 8.53 | 8: 9.168, 10: 8.53 |
+| Tires | `DriftBoostPerSecond` | 0.056 | **0.087** | 0.1 | 2: 0.066, 3: 0.077, 5: 0.087, 9: 0.1 |
+| Tires | `BrakeAccel` | 24 | **24** | 27.6 | 8: 27.6 |
+| Tires | `HandbrakeAccel` | 15 | **15** | 17.25 | 8: 17.25 |
+| Tires | `SideGrip` | 29 | **29** | 31.9 | 10: 31.9 |
+| Tires | `Sand` TopSpeed / Accel / Grip | 0.675 / 0.6 / 0.623 | **0.87 / 0.84 / 0.76** | 0.935 / 0.92 / 0.836 | 1: 0.74 / 0.68 / 0.669, 4: 0.805 / 0.76 / 0.714, 6: 0.87 / 0.84 / 0.76, 7: 0.935 / 0.92 / 0.836 |
+| Tires | `Mud` TopSpeed / Accel / Grip | 0.5 / 0.5 / 0.41 | **0.74 / 0.76 / 0.5** | 0.87 / 0.88 / 0.55 | 1: 0.5 / 0.52 / 0.44, 4: 0.61 / 0.64 / 0.47, 6: 0.74 / 0.76 / 0.5, 7: 0.87 / 0.88 / 0.55 |
+| Tires | `Water` TopSpeed / Accel / Grip | 0.5 / 0.55 / 0.574 | **0.78 / 0.82 / 0.7** | 0.89 / 0.91 / 0.77 | 1: 0.56 / 0.64 / 0.616, 4: 0.67 / 0.73 / 0.658, 6: 0.78 / 0.82 / 0.7, 7: 0.89 / 0.91 / 0.77 |
 
-| Part | Levels | Numbers in `BuggyTuning` | New | After each of those levels |
-|---|---|---|---:|---|
-| Engine | 1, 4, 10 | `TopSpeed` | 17.2 | 18.5, 19.8, **21** |
-| | | `EngineAccel` | 10 | 11, 12, **13** |
-| | | `SteerAngleFast` | 19.2 | 17.7, 16.3, **15** |
-| | | `DriftHoldSpeed` | 13.1 | 14.1, 15.1, **16** |
-| Engine | 2, 5, 8 | `BoostTopSpeed` | 20.8 | 22.8, 24.6, **26.4** |
-| | | `BoostAccel` | 14 | 15.7, 17.4, **19** |
-| Engine | 3, 6, 7, 9 | `BoostSeconds` | 2 | 2.3, 2.6, 2.9, **3.2** |
-| Suspension | 1, 3, 5, 7, 9 | `DampingIn` | 0.224 | 0.24, 0.256, 0.269, 0.288, **0.32** |
-| | | `DampingOut` | 0.182 | 0.195, 0.208, 0.218, 0.234, **0.26** |
-| | | `LandingAbsorb` | 0.112 | 0.12, 0.128, 0.134, 0.144, **0.16** |
-| Suspension | 2, 4, 6, 8, 10 | `FlipReward` | 0.091 | 0.099, 0.107, 0.114, 0.122, **0.13** |
-| | | `SpinReward` | 0.07 | 0.076, 0.082, 0.088, 0.094, **0.1** |
-| | | `AirReward` | 0.021 | 0.023, 0.025, 0.026, 0.028, **0.03** |
-| Tires | 1, 4, 7, 10 | `Sand` TopSpeed / Accel / Grip | 0.675 / 0.6 / 0.638 | 0.727 / 0.664 / 0.669, 0.779 / 0.728 / 0.699, 0.825 / 0.784 / 0.73, **0.87 / 0.84 / 0.76** |
-| | | `Mud` TopSpeed / Accel / Grip | 0.5 / 0.5 / 0.42 | 0.5 / 0.5 / 0.44, 0.558 / 0.592 / 0.46, 0.649 / 0.676 / 0.48, **0.74 / 0.76 / 0.5** |
-| | | `Water` TopSpeed / Accel / Grip | 0.5 / 0.55 / 0.588 | 0.538 / 0.622 / 0.616, 0.626 / 0.694 / 0.644, 0.703 / 0.757 / 0.672, **0.78 / 0.82 / 0.7** |
-| Tires | 2, 3, 5, 6, 8, 9 | `DriftBoostPerSecond` | 0.056 | 0.061, 0.066, 0.071, 0.077, 0.082, **0.087** |
+Armor changes no driving numbers:
 
-Armor changes no driving numbers: `Health` 100 to 108, 116, 123 and 130 at levels 1, 4, 7 and 10, `RamDamage` 8 to 10, 12 and 14 at 2, 5 and 8, and repairs 5.5 to 5, 4.5 and 4 seconds at 3, 6 and 9.
+| | New | Today (65%) | Full | Value from this level on |
+|---|---:|---:|---:|---|
+| `Health` | 108 | **130** | 160 | 1: 115, 4: 122, 7: 130, 8: 145, 10: 160 |
+| `RamDamage` | 8 | **14** | 18 | 2: 11, 5: 14, 9: 18 |
+| Seconds in the drive-thru | 5.5 | **4** | 4 | 3: 4.75, 6: 4 |
 
-**To try the new buggy without compiling,** put this under the section line in `Game/Config/DefaultBuggy.ini`, replacing the `Sand`, `Mud` and `Water` lines that are there:
+**To try a car without compiling,** put one of these under the section line in `Game/Config/DefaultBuggy.ini`. Replace the `Sand`, `Mud` and `Water` lines that are there. To get back to today's buggy, undo the change in Git.
+
+New buggy:
 
 ```ini
 TopSpeed=17.2
 EngineAccel=10
-SteerAngleFast=19.2
-DriftHoldSpeed=13.1
 BoostTopSpeed=20.8
 BoostAccel=14
 BoostSeconds=2
+SteerAngleFast=19.162
+DriftHoldSpeed=13.105
 DampingIn=0.224
 DampingOut=0.182
 LandingAbsorb=0.112
@@ -133,16 +161,44 @@ FlipReward=0.091
 SpinReward=0.07
 AirReward=0.021
 DriftBoostPerSecond=0.056
-Sand=(Grip=0.638,Accel=0.6,TopSpeed=0.675,Drag=3.4,Rumble=0.5)
-Mud=(Grip=0.42,Accel=0.5,TopSpeed=0.5,Drag=3.2,Rumble=1.1)
-Water=(Grip=0.588,Accel=0.55,TopSpeed=0.5,Drag=4.2,Rumble=0.3)
+Sand=(Grip=0.623,Accel=0.6,TopSpeed=0.675,Drag=3.4,Rumble=0.5)
+Mud=(Grip=0.41,Accel=0.5,TopSpeed=0.5,Drag=3.2,Rumble=1.1)
+Water=(Grip=0.574,Accel=0.55,TopSpeed=0.5,Drag=4.2,Rumble=0.3)
+```
+
+Full buggy:
+
+```ini
+TopSpeed=22
+EngineAccel=16.5
+BoostTopSpeed=27.5
+BoostAccel=21
+BoostSeconds=3.8
+SteerAngleFast=13.905
+DriftHoldSpeed=16.762
+DampingIn=0.368
+DampingOut=0.299
+LandingAbsorb=0.184
+FlipReward=0.149
+SpinReward=0.115
+AirReward=0.034
+Gravity=8.53
+DriftBoostPerSecond=0.1
+BrakeAccel=27.6
+HandbrakeAccel=17.25
+SideGrip=31.9
+Sand=(Grip=0.836,Accel=0.92,TopSpeed=0.935,Drag=3.4,Rumble=0.5)
+Mud=(Grip=0.55,Accel=0.88,TopSpeed=0.87,Drag=3.2,Rumble=1.1)
+Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)
 ```
 
 `node sim/feel.mjs` shows what a player notices at each level, and `node sim/feel.mjs Motorcycle` or `MonsterTruck` does the same for the other cars.
 
 ## Weapons
 
-**`Ready`** is `True` when a weapon has its model and may be offered. Right now that's the personal wave, shark pack, beach ball, coconut mortar, rubber duck army and boomerang surfboard. A super weapon is `Ready` when both its weapons are, so only Pinball can be reached today. To add a weapon, set its `Ready` to `True`, and do the same for its super weapon in both `weapons` and `super_weapons` once both parts are in. `node sim/load.mjs` complains if they don't match.
+**`Ready`** is `True` when a weapon works in the game and may be offered. Only whoever builds it into the game changes this column. Set a super weapon to `Ready` in both `weapons` and `super_weapons`, and only when both its weapons are. `node sim/load.mjs` complains otherwise. It's fine if both weapons are ready and their super weapon isn't yet.
+
+The simulation can play with weapons that aren't ready: `READY=11` or `READY=15` in front of a command, or a list of names. The two sets are in `sim/pool.mjs`.
 
 **"Leads to" on the loot screen.** Look up the offered weapon or effect in `Weapon1`, `Weapon2` and `EffectNeeded` of `super_weapons`. Only show rows that are `Ready`, or players will chase something they can't get.
 
@@ -157,19 +213,57 @@ Water=(Grip=0.588,Accel=0.55,TopSpeed=0.5,Drag=4.2,Rumble=0.3)
 | `Bomb` | Drops `Count` hits of size `Radius` on the biggest crowds within `Reach` |
 | `Ball` | `Count` balls that jump `Bounces` times and get `GrowPerHit` stronger with each |
 | `Line` | Hits everyone in `Count` lines of length `Reach` and half-width `Radius`. `Bounces` 1 means it comes back and hits again |
-| `Trail` | Leaves a patch of size `Radius` on the ground behind the car |
+| `Trail` | Covers the ground the car drove over since the last time, `Radius` to each side, without gaps |
 | `Storm` | Starts `Count` storms of size `Radius` that chase crowds at 6 m/s |
 | `Blast` | Hits everyone within `Radius` of the car. `Count` above 1 also hits nearby crowds. Damage grows with air time: × seconds in the air ÷ 1.1 |
 | `Link` | Hits everyone within `Radius` of the lines between the car and its `Count` nearest towers within `Reach`. `Bounces` 1 also links each tower to its closest neighbor |
 | `Ghost` | `Count` ghosts drive where the car was, each `Seconds` behind the last, and hit everyone within `Radius` |
 
-**`Trigger`** is `Always`, or the weapon only works while boosting (`Boost`), when landing (`Landing`) or after drifting in a circle (`Drift`).
+**`Trigger`** says when a weapon works:
 
-**`Damage`** is per hit. For `Trail`, `Storm` and any `Bomb` with `Seconds` above 0 it's per second, and `Seconds` is how long the thing stays. `Slow` is a share of speed taken away for 2 seconds. `StopSeconds` is how long a surfer dances, floats, slips or is frozen, and `StunRestSeconds` applies afterward.
+- `Always`
+- `Boost`: only while boosting.
+- `Landing`: once per landing. The damage grows with the time in the air, so small hops do little and don't need a rule of their own.
+- `Drift`: after 2 seconds in one drift, a bit over half a circle. If `Interval` has passed too, the tornado starts.
+
+**`Damage`** is per hit. For `Trail`, `Storm` and any `Bomb` with `Seconds` above 0 it's per second, and `Seconds` is how long the thing stays. `Slow` is a share of speed taken away for 2 seconds. `StopSeconds` is how long a surfer dances, floats, stumbles, slips or is frozen. It can't move or attack meanwhile, and `StunRestSeconds` applies afterward.
 
 **Longer lasting** multiplies the number named in `LongerLastingStat` by (1 + bonus × `LongerLastingShare`). **More at once** adds to `Count`. Weapons without a count get `MoreAtOnceDamage` more damage per extra instead, and the personal wave also gets a 20% wider arc.
 
 **Special cases.** The roof tower's damage is in its own rows, but it should act like the tower it copies, such as making surfers wet or slowing them. XP from surfers beaten by the seagull swarm or crab bombers goes straight to you.
+
+## How much is on screen
+
+The simulation works out hits right away, so it never waits for a ball or tornado to finish. In the game they overlap, and extra effects multiply them. **Show at most this many. When a weapon would pass its limit, let the hit count and leave out the picture.**
+
+| Weapon | Pieces at level 5 | With every effect | Show at most |
+|---|---:|---:|---:|
+| Personal wave | 2 | 15 | 6 |
+| Shark pack | 12 | 27 | 18 |
+| Beach ball | 6 | 54 | 12 |
+| Coconut mortar | 3 | 12 | 8 |
+| Rubber duck army | 8 | 11 | 11 |
+| Boomerang surfboard | 6 | 24 | 12 |
+| Whale drop | 2 | 5 | 3 |
+| Tornado drift | 2 | 25 | 6 |
+| Bubble blower | 16 | 55 | 20 |
+| Meteor landing | 3 | 6 | 6 |
+| Loud speakers | 1 | 8 | 3 |
+| Disco ball | 1 | 8 | 1 |
+| Harpoon chain | 4 | 14 | 8 |
+| Giant octopus, arms | 4 | 7 | 8 |
+| Pinball | 25 | 176 | 8 |
+| Tsunami, rings | 2 | 16 | 3 |
+| Sharknado | 6 | 36 | 8 |
+| Nuclear ducks | 6 | 18 | 10 |
+| Meteor shower | 5 | 16 | 12 |
+| Fire tornado | 4 | 40 | 8 |
+
+Every effect means three More at once, Longer lasting, Faster firing, DJ Coconut and a charged-up car from the lightning tower. That's possible but very rare.
+
+**Fire trail** is longer than it looks: one full boost of today's buggy is about 85 m, or 42 of the 2 m tiles, and it burns for up to 15 seconds, or 30 with Longer lasting. Don't hide burning ground that's close to the car, because surfers would drop for no visible reason. Use longer tiles, show about 150 at most, and hide the ones farthest away first.
+
+How many surfers and towers there are is in [docs/balance.md](../docs/balance.md#on-screen-at-once).
 
 ## Tower number names
 

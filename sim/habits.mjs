@@ -1,0 +1,7 @@
+// Which way of driving suits a car? Use: READY=11 node sim/habits.mjs [rounds each] [Motorcycle] [new,today,full] [Medium]
+import { runAll } from './pool.mjs'; import { HABITS } from './game.mjs';
+const [N0, car = 'Motorcycle', stages = 'new,today,full', difficulty = 'Medium'] = process.argv.slice(2), N = +N0 || 40, G = stages.split(','), STY = ['car', 'mixed', 'tower'], H = Object.keys(HABITS), t0 = Date.now();
+const res = await runAll(G.flatMap(garage => STY.flatMap(style => H.flatMap(habit => Array.from({length: N}, (_, i) => ({difficulty, car, garage, style, habit, seed: 61000 + i*7})))))), win = l => (l.filter(r => r.won).length/l.length*100).toFixed(0).padStart(3) + '%', a = (l, f) => l.reduce((q, r) => q + f(r), 0)/l.length;
+G.forEach((g, i) => { const all = res.slice(i*3*H.length*N, (i+1)*3*H.length*N), of = (s, h) => all.filter((_, k) => (s < 0 || Math.floor(k/(H.length*N)) === s) && (h < 0 || Math.floor(k/N) % H.length === h));
+  console.log(`${car} ${g.padEnd(5)} ${difficulty} win ${win(all)}  wrecked ${(a(all, r => r.over === 'car')*100).toFixed(0)}%  boosting ${(a(all, r => r.stats.boosted/r.stats.drove)*100).toFixed(0)}%  ` + ['normal', 'stunts', 'drifts', 'rams'].map(h => `${h} ${win(of(-1, H.indexOf(h)))}`).join('  ') + '   ' + STY.map((s, k) => `${s}: ${H.map(h => win(of(k, H.indexOf(h))).trim()).join(' ')}`).join('   ')); });
+console.log(`${res.length} rounds in ${((Date.now()-t0)/1000).toFixed(0)} s`);

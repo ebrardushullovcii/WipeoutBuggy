@@ -1,4 +1,5 @@
 #include "RaceData.h"
+#include "GameData.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/Csv/CsvParser.h"
@@ -8,9 +9,7 @@ namespace
 	/** Calls Row with a lookup by column name for every line of data/<File>.csv. */
 	void Read(const TCHAR* File, TFunctionRef<void(TFunctionRef<FString(const TCHAR*)>)> Row)
 	{
-		// In the repo the tables are next to the Unreal project. A packaged game carries copies in its own Data folder.
-		FString Text, Path = FPaths::ProjectDir() / TEXT("../data") / File + TEXT(".csv");
-		if (!FPaths::FileExists(Path)) Path = FPaths::ProjectDir() / TEXT("Data") / File + TEXT(".csv");
+		FString Text; const FString Path = FGameData::Folder() / File + TEXT(".csv");
 		if (!FFileHelper::LoadFileToString(Text, *Path)) { UE_LOG(LogTemp, Error, TEXT("Race: cannot read %s"), *Path); return; }
 		const FCsvParser Csv(Text);
 		const FCsvParser::FRows& Rows = Csv.GetRows();

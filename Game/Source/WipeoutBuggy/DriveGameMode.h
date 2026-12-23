@@ -12,6 +12,7 @@ class ADriveGameMode : public AGameModeBase
 
 public:
 	ADriveGameMode();
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& Error) override;
 	virtual void StartPlay() override;
 	virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
 	virtual APawn* SpawnDefaultPawnAtTransform_Implementation(AController* Player, const FTransform& At) override;

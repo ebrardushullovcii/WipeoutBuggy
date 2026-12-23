@@ -64,11 +64,13 @@ export class Brain {
   // ---------- driving ----------
   drive(g) {
     if (this.o.parked) return null;
-    if (this.o.guard) { const p = this.o.guard, l = g.near(p, 40); g.car.angle += DT_ANGLE; let x = p.x, y = p.y; if (l.length) { const e = g.first(l); x = e.x; y = e.y; } return {x: x + Math.cos(g.car.angle)*7, y: y + Math.sin(g.car.angle)*7}; }
+    if (this.o.guard) { const p = this.o.guard, l = g.near(p, 40); g.car.circling = true; g.car.angle += DT_ANGLE; let x = p.x, y = p.y; if (l.length) { const e = g.first(l); x = e.x; y = e.y; } return {x: x + Math.cos(g.car.angle)*7, y: y + Math.sin(g.car.angle)*7}; }
     const c = g.car, t = g.t;
     if (this.mode === 'repair') { g.garage(); if (c.hp >= c.max*0.99 || t < c.busyUntil) this.mode = null; else return g.map.tank; }
     c.angle += DT_ANGLE; if (t >= this.nextDecision) { this.nextDecision = t + 1.1 - 0.7*g.skill(); this.decide(g); }
-    if (!this.goal) return null; if (this.goal.orbit) { const r = this.goal.orbit; return {x: this.goal.x + Math.cos(c.angle)*r, y: this.goal.y + Math.sin(c.angle)*r}; } return this.goal;
+    c.circling = !!this.goal?.orbit; if (!this.goal) return null; if (this.goal.orbit) { const r = this.goal.orbit;
+      if (g.habit.charge && c.hp > c.max*0.4) { const m = g.habit.charge, a = this.way ??= this.rand()*6.28, p = {x: this.goal.x + Math.cos(a)*m, y: this.goal.y + Math.sin(a)*m}; if (d2(p, c) < 25) this.way = a + Math.PI + (this.rand() - 0.5); return p; }
+      return {x: this.goal.x + Math.cos(c.angle)*r, y: this.goal.y + Math.sin(c.angle)*r}; } return this.goal;
   }
   decide(g) {
     const c = g.car, st = this.st, t = g.t, v = g.carSpeed(), tank = g.map.tank; let best = null, top = 0; const offer = (s, goal) => { if (s > top) { top = s; best = goal; } };
@@ -99,7 +101,10 @@ export class Brain {
     for (const e of g.d.effects) { if (this.o.noEffects || this.o.ban?.includes(e.Name)) continue; const l = c.effects[e.Name]; if (l ? l < R.EffectMaxLevel : nE < R.EffectSlots) pool.push({e: e.Name, l: l ?? 0}); }
     // The missing part of a super weapon you already have a weapon for is offered more often. Recipes that can't be finished yet don't count.
     const parts = new Set(); for (const s of g.d.super_weapons) if ((s.Ready || g.o.allWeapons) && !c.weapons[s.Name] && (c.weapons[s.Weapon1] || c.weapons[s.Weapon2])) for (const n of [s.Weapon1, s.Weapon2, s.EffectNeeded]) if (!c.weapons[n] && !c.effects[n]) parts.add(n);
-    const three = []; for (let i = 0; i < R.LootChoices && pool.length; i++) { const w = pool.map(o => o.l ? R.OwnedOfferWeight : parts.has(o.w ?? o.e) ? R.RecipeOfferWeight : 1); let x = this.rand() * w.reduce((a, b) => a+b, 0), k0 = 0; while (k0 < pool.length - 1 && (x -= w[k0]) > 0) k0++; const o = pool.splice(k0, 1)[0]; const u = this.rand(), k = c.s.Luck, [, ra, ep] = g.d.loot, pe = ep.BaseChance + ep.ChancePerLuck*k, pr = ra.BaseChance + ra.ChancePerLuck*k; o.n = u < pe ? ep.LevelsGiven : u < pe + pr ? ra.LevelsGiven : 1; three.push(o); }
+    // Both weapons of a recipe owned: levels for them come more often. Recipes without the starting weapon get their own weight, so that not everyone ends up with the same one.
+    const ready = g.d.super_weapons.filter(s => (s.Ready || g.o.allWeapons) && !c.weapons[s.Name]), pairs = new Set(ready.filter(s => c.weapons[s.Weapon1] && c.weapons[s.Weapon2]).flatMap(s => [s.Weapon1, s.Weapon2])), first = c.base.StartingWeapon;
+    const others = new Set(ready.filter(s => s.Weapon1 !== first && s.Weapon2 !== first && (c.weapons[s.Weapon1] || c.weapons[s.Weapon2])).flatMap(s => [s.Weapon1, s.Weapon2, s.EffectNeeded]));
+    const three = []; for (let i = 0; i < R.LootChoices && pool.length; i++) { const w = pool.map(o => o.l ? R.OwnedOfferWeight * (pairs.has(o.w) ? R.PairOfferWeight : 1) : parts.has(o.w ?? o.e) ? (others.has(o.w ?? o.e) ? R.OtherRecipeOfferWeight : R.RecipeOfferWeight) : 1); let x = this.rand() * w.reduce((a, b) => a+b, 0), k0 = 0; while (k0 < pool.length - 1 && (x -= w[k0]) > 0) k0++; const o = pool.splice(k0, 1)[0]; const u = this.rand(), k = c.s.Luck, [, ra, ep] = g.d.loot, pe = ep.BaseChance + ep.ChancePerLuck*k, pr = ra.BaseChance + ra.ChancePerLuck*k; o.n = u < pe ? ep.LevelsGiven : u < pe + pr ? ra.LevelsGiven : 1; three.push(o); }
     if (!three.length) { c.hp = Math.min(c.max, c.hp + 25); return; }
     const score = o => (o.w ? (o.l ? 1.1 + 0.08*o.l : nW < 3 ? 1.25 : 0.8) * this.likeW[o.w] : (USEFUL[o.e] ?? 1) * this.likeE[o.e] * (o.e === this.o.love ? 9 : 1) * (this.style === 'tower' && ['Magnet', 'Lucky', 'Armor'].includes(o.e) ? 1.3 : 1)) * (1 + 0.45*(o.n-1)) * (0.85 + 0.3*this.rand());
     // Aiming: a player who follows the "Leads to" hint. 'Any' goes for the recipe they are closest to.

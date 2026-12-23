@@ -1,0 +1,38 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "TankActor.generated.h"
+
+class ARoundGame;
+
+/** High Tide, the water tank: its four damage states, the water inside, its face, and the drive-thru garage. */
+UCLASS()
+class ATankActor : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ATankActor();
+	virtual void BeginPlay() override;
+	void Reset();
+	/** 0 healthy, 1 worried, 2 crying, 3 burst. */
+	void SetLook(int32 State);
+	void SetGarageBusy(bool bBusy) { bWorking = bBusy; }
+	void Animate(float Dt, ARoundGame& Round);
+
+private:
+	struct FPiece { FString Name, States; int32 Parent = INDEX_NONE; FVector Pivot = FVector::ZeroVector, Size = FVector::OneVector; FQuat Rest = FQuat::Identity; TObjectPtr<USceneComponent> Part; };
+	int32 Piece(const TCHAR* Ending) const;
+	void Show();
+
+	UPROPERTY() TArray<TObjectPtr<USceneComponent>> Parts;
+	TArray<FPiece> Pieces;
+	int32 Look = 0;
+	int32 Wave = INDEX_NONE, Column = INDEX_NONE, Goggles = INDEX_NONE, NeedleL = INDEX_NONE, NeedleR = INDEX_NONE, Blink = INDEX_NONE;
+	int32 Doors[4] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE }, Brushes[2] = { INDEX_NONE, INDEX_NONE };
+	TArray<int32> Eyes, Arms;
+	bool bWorking = false;
+	float Level = 1.f, Door = 1.f, Face = 0.f, Clock = 0.f, Wobble = 0.f, Busy = 0.f, NextBlink = 3.f;
+	double SeenHit = -100;
+};

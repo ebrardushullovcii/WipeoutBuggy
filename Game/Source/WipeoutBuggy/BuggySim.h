@@ -88,6 +88,11 @@ public:
 	void Scrape(const FVector& Away) { bScraped = true; WallNormal = Away; WallTime = 0.12f; }
 
 	FBuggyState State;
+	/** Share of gravity that counts while no wheel touches the ground. */
+	float AirGravity = 1.f;
+	/** The flying circus: gas pushes, steering turns, and the car keeps this height. */
+	bool bFly = false;
+	float FlyZ = 0.f;
 
 private:
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
@@ -107,9 +112,8 @@ private:
 	float DriftSide = 1.f;
 	float DriftExit = 0.f;
 	float SpinTime = 0.f, SpinLength = 1.f, SpinTurn = 0.f;
-	float HeldFromGround = 0.f; // gas or reverse that was already down at takeoff
 	float OtherWay = 0.f; // seconds the player has steered against the slide
-	float SwingOver = 0.f; // counts down while the car swings from one side to the other
+	float DriftLean = 1.f; // where the weight is while sliding, from -1 left to 1 right
 	FVector WallNormal = FVector::ZeroVector;
 	float WallTime = 0.f;
 	float WallSide = 0.f;

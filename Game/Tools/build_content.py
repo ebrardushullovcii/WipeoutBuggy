@@ -1,6 +1,6 @@
 """Rebuilds everything under /Game/Art and /Game/Maps from ArtCache. Run by Import-Art.ps1 inside the Unreal editor.
 
-Stages (environment variable WB_STAGES, comma separated): materials, car, driver, meshes, map
+Stages (environment variable WB_STAGES, comma separated): materials, plants, car, driver, meshes, crowd, round, screens, sounds, map
 Imported assets are never edited by hand: change this script or map_settings.json and run it again.
 """
 import hashlib, json, math, os, re, traceback
@@ -8,12 +8,13 @@ import unreal as ue
 
 ROOT = ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())
 CACHE = os.path.join(ROOT, 'ArtCache')
-STAGES = os.environ.get('WB_STAGES', 'materials,car,driver,meshes,map').split(',')
+STAGES = os.environ.get('WB_STAGES', 'materials,plants,car,driver,meshes,map').split(',')
 SETTINGS = json.load(open(os.path.join(ROOT, 'Tools', 'map_settings.json'), encoding='utf8'))
 EAL, MEL = ue.EditorAssetLibrary, ue.MaterialEditingLibrary
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 SM = ue.get_editor_subsystem(ue.StaticMeshEditorSubsystem)
 MATS, CAR, DRIVER, MESH = '/Game/Art/Materials', '/Game/Art/Car', '/Game/Art/Driver', '/Game/Art/Map'
+PLANTS = '/Game/Art/Plants'
 
 
 def say(*a): ue.log('WB: ' + ' '.join(str(x) for x in a))
@@ -100,6 +101,152 @@ def near_fade(g, start=220, over=330, times=None):
     return fn
 
 
+SHADERS = os.path.join(ROOT, 'Tools', 'shaders')
+KIND = {1: 'CMOT_FLOAT1', 2: 'CMOT_FLOAT2', 3: 'CMOT_FLOAT3', 4: 'CMOT_FLOAT4'}
+
+
+def code(g, files, inputs, size, outputs=()):
+    """A node that runs the HLSL in Tools/shaders. inputs: name -> node, outputs: (name, size)."""
+    n = g.node('Custom', code='\n'.join(open(os.path.join(SHADERS, f), encoding='utf8').read() for f in files), description=files[-1], output_type=getattr(ue.CustomMaterialOutputType, KIND[size]))
+    def pin(name): c = ue.CustomInput(); c.set_editor_property('input_name', name); return c
+    def way(name, k): o = ue.CustomOutput(); o.set_editor_property('output_name', name); o.set_editor_property('output_type', getattr(ue.CustomMaterialOutputType, KIND[k])); return o
+    n.set_editor_property('inputs', [pin(k) for k in inputs])
+    n.set_editor_property('additional_outputs', [way(*o) for o in outputs])
+    for k, v in inputs.items(): g.link(v, n, k)
+    return n
+
+
+def rgba(g, name, c):
+    """A vector parameter with all four numbers."""
+    v = g.vector(name, c); a = g.node('AppendVector'); g.link((v, ''), a, 'A'); g.link((v, 'A'), a, 'B'); return a
+
+
+def make_water_materials():
+    import_files([os.path.join(CACHE, 'water.png')], MATS)
+    tex = EAL.load_asset(MATS + '/water')
+    for k, v in dict(srgb=False, compression_settings=ue.TextureCompressionSettings.TC_BC7).items(): tex.set_editor_property(k, v)
+    look = SETTINGS['water']
+    picture = lambda g, name: g.node('TextureObjectParameter', parameter_name=name, texture=tex, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    place = lambda g: g.node('WorldPosition', world_position_shader_offset=ue.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    small = lambda g, x: g.op('TruncateLWC', x)
+
+    # The sea and the pools above it. The engine colors it by how far light travels through it.
+    m = fresh('M_Sea', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    m.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_SINGLE_LAYER_WATER)
+    m.set_editor_property('tangent_space_normal', False)
+    shared = dict(Pos=small(g, place(g)), T=g.node('Time'), Eye=small(g, g.node('CameraPositionWS')), Floor=picture(g, 'Floor'), Box=rgba(g, 'Box', (0, 0, 0, 0)),
+                  Ripples=picture(g, 'Ripples'), Wake=rgba(g, 'Wake', (0, 0, 0, 0)), Open=g.scalar('Open', 0), Tall=g.scalar('Tall', 1))
+    g.out(code(g, ('sea_shared.hlsl', 'sea_move.hlsl'), shared, 3), 'WORLD_POSITION_OFFSET')
+    n = code(g, ('sea_shared.hlsl', 'sea_look.hlsl'), dict(shared, Murk=g.scalar('Murk', 1), Waves=picture(g, 'Waves'), SceneZ=g.node('SceneDepthWithoutWater'), PixelZ=g.node('PixelDepth'), ToEye=g.node('CameraVectorWS'),
+             Sun=g.vector('Sun', (.5, .5, .7, 0)), Sun1=g.vector('SunColor', (1, .9, .7, 0)), Stream=g.vector('Stream', (0, 0, 0, 0)), Look=rgba(g, 'Look', look['color_depth_sparkle_sky'])), 3,
+             (('Normal', 3), ('Cover', 1), ('Glow', 3), ('Scatter', 3), ('Absorb', 3), ('Behind', 1), ('Rough', 1)))
+    g.out((n, 'return'), 'BASE_COLOR'); g.out((n, 'Normal'), 'NORMAL'); g.out((n, 'Cover'), 'OPACITY'); g.out((n, 'Glow'), 'EMISSIVE_COLOR'); g.out((n, 'Rough'), 'ROUGHNESS')
+    g.out(g.num(look['shine']), 'SPECULAR')
+    w = g.node('SingleLayerWaterMaterialOutput'); pins = [str(x) for x in MEL.get_material_expression_input_names(w)]
+    for pin, src in zip(pins, ((n, 'Scatter'), (n, 'Absorb'), g.num(look['towards_sun']), (n, 'Behind'))): g.link(src, w, pin)
+    MEL.recompile_material(m)
+    pool = fresh('MI_Pool', MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(pool, m); MEL.update_material_instance(pool)
+
+    # Mist and spray: soft and see-through
+    m = fresh('M_Mist', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    for k, v in dict(shading_model=ue.MaterialShadingModel.MSM_UNLIT, blend_mode=ue.BlendMode.BLEND_TRANSLUCENT, used_with_instanced_static_meshes=True).items(): m.set_editor_property(k, v)
+    g.out(g.mul(g.node('PerInstanceCustomData3Vector', data_index=0), g.add(g.num(1), g.node('PerInstanceCustomData', data_index=3))), 'EMISSIVE_COLOR')
+    g.out(code(g, ('mist.hlsl',), dict(Up=g.node('VertexNormalWS'), ToEye=g.node('CameraVectorWS'), SceneZ=g.node('SceneDepth'), PixelZ=g.node('PixelDepth'), Solid=g.node('PerInstanceCustomData', data_index=4)), 1), 'OPACITY')
+    MEL.recompile_material(m)
+
+    # Drops: glossy little beads
+    m = fresh('M_Drop', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    m.set_editor_property('used_with_instanced_static_meshes', True)
+    col = g.node('PerInstanceCustomData3Vector', data_index=0)
+    g.out(col, 'BASE_COLOR'); g.out(g.num(.12), 'ROUGHNESS'); g.out(g.num(.5), 'SPECULAR'); g.out(g.mul(col, g.num(.45)), 'EMISSIVE_COLOR')
+    MEL.recompile_material(m)
+
+    # Falling water: a front sheet with gaps over a darker one behind it.
+    m = fresh('M_Falls', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    for k, v in dict(two_sided=True, blend_mode=ue.BlendMode.BLEND_MASKED).items(): m.set_editor_property(k, v)
+    shared = dict(Uv=g.node('TextureCoordinate', coordinate_index=0), T=g.node('Time'), Waves=picture(g, 'Waves'), Back=g.scalar('Back', 0))
+    n = code(g, ('falls.hlsl',), dict(shared, Part=g.node('TextureCoordinate', coordinate_index=1), Width=g.scalar('Width', 10)), 3, (('Normal', 3), ('Mask', 1), ('Glow', 3), ('Rough', 1)))
+    g.out((n, 'return'), 'BASE_COLOR'); g.out((n, 'Normal'), 'NORMAL'); g.out((n, 'Glow'), 'EMISSIVE_COLOR'); g.out((n, 'Rough'), 'ROUGHNESS'); g.out(g.num(.6), 'SPECULAR')
+    g.out(near_fade(g, 300, 500, g.op('Saturate', g.add((n, 'Mask'), g.num(.17)))), 'OPACITY_MASK', 'Result')
+    g.out(code(g, ('falls_move.hlsl',), dict(shared, Face=g.node('VertexNormalWS')), 3), 'WORLD_POSITION_OFFSET')
+    MEL.recompile_material(m)
+    back = fresh('MI_Falls_Back', MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(back, m); MEL.set_material_instance_scalar_parameter_value(back, 'Back', 1); MEL.update_material_instance(back)
+
+
+def make_plant_materials():
+    """All plants share this one. Trees also dissolve right in front of the camera, so they never hide the car."""
+    for name, tree in (('M_Plant', False), ('M_Plant_Tree', True)):
+        m = fresh(name, MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+        m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('two_sided', True)
+        root = g.node('TransformPosition', transform_source_type=ue.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE, transform_type=ue.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+        g.link(g.node('Constant3Vector', constant=ue.LinearColor(0, 0, 0)), root)
+        pos = g.node('WorldPosition', world_position_shader_offset=ue.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+        paint = g.node('VertexColor')
+        g.out(code(g, ('plant.hlsl',), dict(Pos=g.op('TruncateLWC', pos), Root=g.op('TruncateLWC', root), T=g.node('Time'), Sway=(paint, 'A'), Strength=g.scalar('Strength', SETTINGS['wind'])), 3), 'WORLD_POSITION_OFFSET')
+        col = dye(g); g.out(col, 'BASE_COLOR'); g.out(g.num(.56), 'ROUGHNESS'); g.out(g.num(.3), 'SPECULAR'); g.out(g.mul(col, g.num(.12)), 'EMISSIVE_COLOR')
+        if tree:
+            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED); g.out(near_fade(g), 'OPACITY_MASK', 'Result')
+        MEL.recompile_material(m)
+
+
+def make_plants():
+    """One mesh per plant with its lighter versions for the distance, and its trunk as the only thing that stops a car."""
+    info = json.load(open(os.path.join(CACHE, 'plants', 'plants.json')))
+    memo = os.path.join(CACHE, 'plants_imported.json')
+    old = json.load(open(memo)) if os.path.exists(memo) else {}
+    new = {n: hashlib.sha1(b''.join(open(os.path.join(CACHE, 'plants', l + '.glb'), 'rb').read() for l in e['lods']) + json.dumps([1, e['hulls']]).encode()).hexdigest() for n, e in info.items()}
+    todo = [n for n in new if old.get(n) != new[n] or not EAL.does_asset_exist(f'{PLANTS}/{n}_LOD0')]
+    for n in todo:
+        got = import_meshes('plants', PLANTS, set(info[n]['lods'])); names = info[n]['lods']; mesh = got[names[0]]
+        nanite(mesh, False, True); SM.remove_collisions(mesh)
+        for k, extra in enumerate(names[1:], 1):
+            if SM.set_lod_from_static_mesh(mesh, k, got[extra], 0, True) < 0: raise RuntimeError('no distance version for ' + extra)
+        if len(names) > 1: SM.set_lod_screen_sizes(mesh, [1., .22, .085, .032][:len(names)])
+        hulls = info[n]['hulls']
+        if hulls: ue.ArtInstances.set_hulls(mesh, [ue.Vector(p[0] * 100, -p[1] * 100, p[2] * 100) for h in hulls for p in h], [len(h) for h in hulls])
+        for extra in names[1:]: EAL.delete_asset(f'{PLANTS}/{extra}')
+    for n, e in info.items():
+        mesh = EAL.load_asset(f'{PLANTS}/{n}_LOD0'); look = EAL.load_asset(MATS + ('/M_Plant_Tree' if e['hulls'] else '/M_Plant'))
+        # The distance versions bring their own slots along.
+        for i in range(len(mesh.get_editor_property('static_materials'))): mesh.set_material(i, look)
+    EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
+    json.dump(new, open(memo, 'w'))
+    say('plants', len(info), 'imported', len(todo))
+
+
+def make_bird_materials():
+    for name in ('Gull_Fly', 'Gull_Sit'):
+        m = fresh('M_' + name, MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+        m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('two_sided', True)
+        uv = lambda i: g.node('TextureCoordinate', coordinate_index=i)
+        move = code(g, (name.lower() + '.hlsl',), dict(Uv=uv(0), Rest=uv(1), Bird=g.node('PerInstanceCustomData3Vector', data_index=0), T=g.node('Time')), 3)
+        turn = g.node('Transform', transform_source_type=ue.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_INSTANCE, transform_type=ue.MaterialVectorCoordTransform.TRANSFORM_WORLD); g.link(move, turn)
+        g.out(turn, 'WORLD_POSITION_OFFSET')
+        col = dye(g); g.out(col, 'BASE_COLOR'); g.out(g.num(.62), 'ROUGHNESS'); g.out(g.num(.25), 'SPECULAR'); g.out(g.mul(col, g.num(.10)), 'EMISSIVE_COLOR')
+        MEL.recompile_material(m)
+
+
+def place_plants(groups, held, spawn):
+    """groups: plant name -> transforms. Small ones disappear in the distance, trees never do."""
+    info = json.load(open(os.path.join(CACHE, 'plants', 'plants.json')))
+    far = SETTINGS['plants_seen_m']
+    for name, ts in sorted(groups.items()):
+        mesh = EAL.load_asset(f'{PLANTS}/{name}_LOD0'); kind = name.split('_')[0]
+        held.add_batch(mesh, ts, 'BlockAll' if info[name]['hulls'] else 'NoCollision', far.get(kind, 0) * 100, kind not in ('Dune', 'Oats'))
+    leaves = spawn(ue.Leaves, 'Loose leaves')
+    leaves.get_editor_property('green').set_static_mesh(EAL.load_asset(PLANTS + '/Scatter_01_LOD0')); leaves.get_editor_property('petals').set_static_mesh(EAL.load_asset(PLANTS + '/Scatter_04_LOD0'))
+    say('plants placed', sum(map(len, groups.values())), 'of', len(groups), 'kinds')
+
+
+def place_birds(count, spawn):
+    dest = '/Game/Art/Birds'
+    for name, mesh in import_meshes('birds', dest).items(): nanite(mesh, False, True); SM.remove_collisions(mesh); mesh.set_material(0, EAL.load_asset(f'{MATS}/M_{name}'))
+    b = spawn(ue.Birds, 'Seagulls'); b.set_editor_property('count', count)
+    for part, name in (('flying', 'Gull_Fly'), ('sitting', 'Gull_Sit')): b.get_editor_property(part).set_static_mesh(EAL.load_asset(f'{dest}/{name}'))
+
+
 def make_materials():
     task = ue.AssetImportTask()
     for k, v in dict(filename=os.path.join(CACHE, 'noise.png'), destination_path=MATS, destination_name='T_Noise', automated=True, replace_existing=True, save=False).items():
@@ -132,39 +279,22 @@ def make_materials():
             bump = g.mul(g.mul(v3, g.scalar('Bump', .5)), near)
             m.set_editor_property('tangent_space_normal', False)
             g.out(g.op('Normalize', g.add(g.node('VertexNormalWS'), bump)), 'NORMAL')
+            # Whatever stands in the sea is dark and shiny up to where the waves reach. The edge wobbles, so it never looks drawn.
+            high = g.op('Subtract', g.mask(g.node('WorldPosition'), 'b'), g.scalar('SeaLevel', SETTINGS['water_level_m'] * 100))
+            line = g.add(g.scalar('WetHeight', 0), g.mul(g.mask(a, 'r'), g.scalar('WetHeight', 0)))
+            wet = g.mul(g.op('Saturate', g.op('Divide', g.op('Subtract', line, high), g.num(45))), g.op('Saturate', g.scalar('WetHeight', 0)))
+            col = g.mul(col, g.lerp(g.num(1), g.num(.42), wet))
         g.out(col, 'BASE_COLOR')
-        g.out(g.scalar('Rough', .6), 'ROUGHNESS')
+        rough = g.scalar('Rough', .6)
+        g.out(rough if leafy else g.lerp(rough, g.num(.22), wet), 'ROUGHNESS')
         g.out(g.num(.3), 'SPECULAR')
         g.out(g.mul(col, g.scalar('Glow', 0)), 'EMISSIVE_COLOR')
         MEL.recompile_material(m)
 
-    # Water: painted colour, drifting ripples and a little sparkle.
-    m = fresh('M_Water', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
-    m.set_editor_property('used_with_nanite', True)
-    m.set_editor_property('tangent_space_normal', False)
-    time = g.node('Time')
-    drift = lambda x, y: g.mul(time, g.node('Constant3Vector', constant=ue.LinearColor(x, y, 0)))
-    a, b = noise(g, g.num(.24), drift(.006, .010)), noise(g, g.num(2.4), drift(-.05, .035))
-    c = noise(g, g.num(5.5), drift(.07, .05))
-    col = g.mul(dye(g), g.mul(ramp(g, a, .62), ramp(g, b, .8)))
-    tilt = g.op('Subtract', g.mul(g.add(b, c), g.num(.5)), g.num(.5))
-    v = g.node('AppendVector'); g.link(g.mask(tilt, 'g'), v, 'A'); g.link(g.mask(tilt, 'b'), v, 'B')
-    v3 = g.node('AppendVector'); g.link(v, v3, 'A'); g.link(g.num(0), v3, 'B')
-    far = g.op('Saturate', g.op('Divide', g.num(4000), g.node('PixelDepth')))
-    g.out(g.op('Normalize', g.add(g.node('VertexNormalWS'), g.mul(g.mul(v3, g.num(.9)), far))), 'NORMAL')
-    g.out(col, 'BASE_COLOR'); g.out(g.num(.22), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
-    g.out(g.mul(col, g.scalar('Glow', .28)), 'EMISSIVE_COLOR')
-    MEL.recompile_material(m)
+    make_water_materials()
 
-    # Falling water: the painted falls with bands sliding down them.
-    m = fresh('M_Falls', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
-    m.set_editor_property('two_sided', True); m.set_editor_property('used_with_nanite', True)
-    m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-    g.out(near_fade(g, 500, 700), 'OPACITY_MASK', 'Result')
-    n = noise(g, g.num(.9), g.mul(g.node('Time'), g.node('Constant3Vector', constant=ue.LinearColor(0, 0, .55))))
-    col = g.mul(dye(g), ramp(g, n, .74))
-    g.out(col, 'BASE_COLOR'); g.out(g.num(.37), 'ROUGHNESS'); g.out(g.mul(col, g.scalar('Glow', .53)), 'EMISSIVE_COLOR')
-    MEL.recompile_material(m)
+    make_bird_materials()
+    make_plant_materials()
 
     # Dust, spray and flames, coloured per piece.
     m = fresh('M_Puff', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
@@ -193,14 +323,14 @@ def make_materials():
     shaders = json.load(open(os.path.join(CACHE, 'map', 'layout.json'), encoding='utf8'))['shaders']
     for name, s in shaders.items():
         low = name.lower()
-        parent = ('M_Water' if 'ripples' in low else 'M_Falls' if 'ice' in low else
-                  'M_Leaf' if 'canopy' in low else 'M_Painted')
+        if 'ripples' in low: continue  # the sea has its own material
+        parent = 'M_Leaf' if 'canopy' in low else 'M_Painted'
         surf = name.split('_')[1] if name.startswith('Ground_') else 'Wood' if 'cedar' in low else 'Dirt'
         # Each road has its own copy of the soil material, so those come out as Ground_Dirt.001 and so on.
         mi = fresh('MI_' + clean(name), MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/{parent}'))
         for k, v in dict(Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'],
-                         Bump=min(s['bump'] * 14, .8)).items():
+                         Bump=min(s['bump'] * 14, .8), WetHeight=0 if name.startswith(('Ground', 'Trade')) else 85).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf.split(".")[0]}'))
         MEL.update_material_instance(mi)
@@ -269,7 +399,18 @@ def make_driver():
     if not mesh.get_editor_property('skeleton'): raise RuntimeError('the driver has no skeleton')
 
 
-MESH_RECIPE = 3  # raise this when the import settings below change
+MESH_RECIPE = 5  # raise this when the import settings below change
+
+
+def both_sides(mi):
+    """The same paint, seen from behind too. For cloth that is a single sheet."""
+    name = mi.get_name() + '_Both'
+    m = fresh(name, MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(m, mi)
+    o = m.get_editor_property('base_property_overrides')
+    o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True)
+    m.set_editor_property('base_property_overrides', o); MEL.update_material_instance(m)
+    return m
 
 
 def make_meshes():
@@ -286,13 +427,16 @@ def make_meshes():
     for name, mesh in (import_meshes('map', MESH, todo) if todo else {}).items():
         role = info[name]['role']
         solid = role in ('ground', 'solid', 'tank', 'gate')
-        slots = mesh.get_editor_property('static_materials') if info[name]['painted'] else []
+        slots = mesh.get_editor_property('static_materials') if info[name]['painted'] and role != 'pool' else []
         for i, s in enumerate(slots):
             label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
             mi = EAL.load_asset(f'{MATS}/MI_{clean(label)}') or EAL.load_asset(f'{MATS}/MI_{clean(info[name]["material"])}')
             if not mi: raise RuntimeError(f'no material for {name}: {label}')
+            if re.search('sail|flag|pennant', name, re.I): mi = both_sides(mi)
             mesh.set_material(i, mi)
-        nanite(mesh, role not in ('water', 'tank_trim'), solid)  # Nanite can't draw the tank's glass
+        if role in ('pool', 'falls'):
+            for i in range(len(mesh.get_editor_property('static_materials'))): mesh.set_material(i, EAL.load_asset(MATS + ('/MI_Pool' if role == 'pool' else '/M_Falls')))
+        nanite(mesh, role not in ('pool', 'falls', 'tank_trim'), solid)  # Nanite can't draw the tank's glass
         body = mesh.get_editor_property('body_setup')
         if solid:
             body.set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
@@ -350,6 +494,37 @@ def make_light(m, spawn, place):
     pp.set_editor_property('settings', s)
 
 
+def place_falls(f, mesh, place):
+    """Two sheets: one with gaps in front, a darker one just behind it."""
+    MEL.set_material_instance_scalar_parameter_value(EAL.load_asset(MATS + '/MI_Falls_Back'), 'Width', f['width'])
+    place(mesh, ue.Transform(), f['mesh'], 'NoCollision', shadow=False)
+    back = ue.Transform(location=ue.Vector(-f['face'][0] * 38, f['face'][1] * 38, -6))
+    place(mesh, back, f['mesh'] + ' back', 'NoCollision', shadow=False).static_mesh_component.set_material(0, EAL.load_asset(MATS + '/MI_Falls_Back'))
+
+
+def place_sea(falls, pools, low, high, spawn):
+    """The sea around everything between low and high, in cm. Pools flow towards the nearest waterfall."""
+    sheet = '/Game/Art/Water/Sea'
+    if not EAL.does_asset_exist(sheet):
+        mesh = import_meshes('water', '/Game/Art/Water')['Sea']; nanite(mesh, False, True); SM.remove_collisions(mesh); mesh.set_material(0, EAL.load_asset(MATS + '/M_Sea'))
+    sea = spawn(ue.Sea, 'Sea', ue.Vector(0, 0, SETTINGS['water_level_m'] * 100))
+    sea.get_editor_property('sheet').set_static_mesh(EAL.load_asset(sheet))
+    sea.set_editor_property('area_min', low); sea.set_editor_property('area_max', high)
+    flip = lambda v, k=1: ue.Vector(v[0] * k, -v[1] * k, v[2] * k)
+    def fall(f):
+        s = ue.SeaFall()
+        for k, v in dict(foot=flip(f['foot'], 100), across=flip(f['across']), face=flip(f['face']), width=f['width'] * 100, height=(f['top'][2] - f['foot'][2]) * 100).items(): s.set_editor_property(k, v)
+        return s
+    sea.set_editor_property('falls', [fall(f) for f in falls])
+    for p in pools:
+        lo, hi = p.get_actor_bounds(False); near = min(falls, key=lambda f: (flip(f['top'], 100) - lo).length(), default=None)
+        if not near: continue
+        way = flip(near['top'], 100) - lo; way.z = 0; way = way / max(way.length(), 1)
+        look = '/Game/Art/Materials/MI_Pool'
+        MEL.set_material_instance_vector_parameter_value(EAL.load_asset(look), 'Stream', ue.LinearColor(way.x * .9, way.y * .9, 0, 0))
+    say('sea with', len(falls), 'waterfalls and', len(pools), 'pools')
+
+
 def make_map():
     layout = json.load(open(os.path.join(CACHE, 'map', 'layout.json'), encoding='utf8'))
     info = {m['file']: m for m in layout['meshes'].values()}
@@ -373,14 +548,16 @@ def make_map():
         c.set_static_mesh(mesh); c.set_collision_profile_name(collide); c.set_editor_property('cast_shadow', shadow)
         return a
 
-    batches, spring, geyser = {}, None, None
+    batches, geyser, pools = {}, None, []
     trunks = []
     for p in layout['places']:
-        mesh = EAL.load_asset(f'{MESH}/{p["mesh"]}'); role = p['role']; t = transform(p['matrix'])
-        if role in ('ground', 'skin', 'water', 'effect', 'tank', 'tank_trim', 'gate'):
-            place(mesh, t, p['mesh'], 'BlockAll' if role in ('ground', 'tank', 'gate') else 'NoCollision', move=role == 'gate', shadow=role not in ('water', 'effect', 'skin', 'tank_trim'))
+        mesh = EAL.load_asset(f'{MESH}/{p["mesh"]}') if p['mesh'] and p['role'] != 'plant' else None; role = p['role']; t = transform(p['matrix'])
+        if role == 'pool': pools.append(place(mesh, t, p['mesh'], 'NoCollision', shadow=False))
+        elif role == 'falls': place_falls(next(f for f in layout['falls'] if f['mesh'] == p['mesh']), mesh, place)
+        elif role in ('ground', 'skin', 'effect', 'tank', 'tank_trim', 'gate'):
+            place(mesh, t, p['mesh'], 'BlockAll' if role in ('ground', 'tank', 'gate') else 'NoCollision', move=role == 'gate', shadow=role not in ('effect', 'skin', 'tank_trim'))
         elif role == 'geyser':
-            spring, geyser = place(mesh, t, 'Geyser spring', 'NoCollision', move=True, shadow=False), (t, p['trigger_radius_m'])
+            geyser = (t, p['trigger_radius_m'])
         elif role == 'knock':
             a = place(mesh, t, p['mesh'], 'PhysicsActor', move=True); c = a.static_mesh_component
             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 35, True)
@@ -391,7 +568,9 @@ def make_map():
                 a, b = (t.transform_location(ue.Vector(v[0] * 100, -v[1] * 100, v[2] * 100)) for v in (k['a'], k['b']))
                 trunks.append((a, b, k['r'] * 100 * t.scale3d.z))
     held = spawn(ue.ArtInstances, 'Plants, rocks and props')
+    place_plants({n: ts for (n, r), ts in batches.items() if r == 'plant'}, held, spawn)
     for (name, role), ts in sorted(batches.items()):
+        if role == 'plant': continue
         cull = look['small_plant_distance'] * 100 if role == 'foliage' else 0
         held.add_batch(EAL.load_asset(f'{MESH}/{name}'), ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull,
                        (role != 'backdrop' or 'Tuff' in name) and not (role == 'foliage' and re.search('oats|Shingle', name)))
@@ -421,14 +600,19 @@ def make_map():
         g = spawn(ue.Geyser, 'Geyser', geyser[0].translation)
         v = SETTINGS['geyser_launch_mps']
         g.set_editor_property('launch', ue.Vector(v[0] * 100, -v[1] * 100, v[2] * 100))
-        g.set_editor_property('radius', geyser[1] * 100); g.set_editor_property('spring', spring)
+        g.set_editor_property('radius', geyser[1] * 100)
+
+    more = ue.Vector(9000, 9000, 0)  # rocks stand in the sea beyond the ground too
+    place_sea(layout['falls'], pools, box.min - more, box.max + more, spawn)
+    place_birds(SETTINGS['gulls'], spawn)
 
     make_light(layout['suns'][0]['matrix'], spawn, place)
     levels.save_current_level()
     say('map', len(layout['places']), 'placements,', len(batches), 'batches,', len(trunks), 'palm trunks')
 
 
-for stage, fn in (('materials', make_materials), ('car', make_car), ('driver', make_driver), ('meshes', make_meshes), ('map', make_map)):
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_round.py'), encoding='utf8').read(), 'build_round.py', 'exec'))
+for stage, fn in (('materials', make_materials), ('plants', make_plants), ('car', make_car), ('driver', make_driver), ('meshes', make_meshes), *ROUND_STAGES, ('map', make_map)):
     if stage not in STAGES: continue
     try:
         fn()
@@ -436,4 +620,4 @@ for stage, fn in (('materials', make_materials), ('car', make_car), ('driver', m
         say('OK', stage)
     except Exception:
         ue.log_error('WB: FAILED ' + stage + '\n' + traceback.format_exc())
-        break
+        if stage not in dict(ROUND_STAGES): break  # these stand on their own, so the others still run

@@ -13,6 +13,8 @@ BossChests,2,chests,Chests dropped by a boss
 LootChoices,3,choices,You pick one
 OwnedOfferWeight,4,times,Weapons and effects you already have are offered this many times as often as new ones
 RecipeOfferWeight,3,times,The missing weapon or effect of a super weapon is offered this many times as often once you own one of its weapons. Only for super weapons that are Ready
+OtherRecipeOfferWeight,6,times,Used instead of RecipeOfferWeight when the super weapon doesn't need the car's starting weapon. Otherwise everyone gets the same one
+PairOfferWeight,1.5,times,Once you own both weapons of a super weapon their next levels are offered this many times as often as other levels
 WeaponSlots,6,slots,
 EffectSlots,6,slots,
 WeaponMaxLevel,5,levels,

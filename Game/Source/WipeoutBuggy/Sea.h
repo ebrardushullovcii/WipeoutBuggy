@@ -1,0 +1,98 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Tasks/Task.h"
+#include "Sea.generated.h"
+
+class UMaterialInstanceDynamic;
+class UPuffField;
+class UStaticMeshComponent;
+class UTexture2D;
+
+/** Where water falls, so there can be mist and churned foam below it. */
+USTRUCT(BlueprintType)
+struct FSeaFall
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") FVector Foot = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") FVector Across = FVector::RightVector;
+	/** The way the water leaves, away from the cliff. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") FVector Face = FVector::ForwardVector;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") float Width = 900.f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") float Height = 1500.f;
+};
+
+/**
+ * All the sea around a map. When a level starts it feels out the ground once, so it knows the shoreline, how the rivers run
+ * and where waves should break, whatever the map looks like. Around the camera it also keeps a small ripple simulation for wakes.
+ * The colors and the foam are in Tools/shaders.
+ */
+UCLASS()
+class ASea : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ASea();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void Tick(float Dt) override;
+
+	static ASea* Get(const UWorld* World);
+
+	/** Something moves through the water: wheels, boards, falling things. Speed in cm/s. */
+	void Disturb(const FVector& At, const FVector& Velocity, float Radius = 60.f, float Power = 1.f);
+	/** Throws up water. */
+	void Splash(const FVector& At, const FVector& Along, float Power, int32 Count);
+	/** Spray for one frame of driving. */
+	void Spray(const FVector& At, const FVector& Velocity, float Amount, float Dt);
+
+	// ---- For the F1 test menu. 1 is how the map was made.
+	/** How high the waves are. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") float Waves = 1.f;
+	/** How clear the water is: 2 lets you see twice as deep. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") float Clear = 1.f;
+	/** Call after changing Waves or Clear, or after turning the sun. */
+	void Refresh();
+
+	/** Height of the ground in cm above the water, below zero under water. */
+	float GroundAt(const FVector& Where) const;
+	/** Metres to the shoreline, negative on land. */
+	float ShoreAt(const FVector& Where) const;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") TObjectPtr<UStaticMeshComponent> Sheet;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") FVector AreaMin = FVector(-30000, -30000, 0);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") FVector AreaMax = FVector(30000, 30000, 0);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sea") TArray<FSeaFall> Falls;
+
+private:
+	void FeelGround();
+	void FindFlow(TArray<FVector2f>& Flow) const;
+	void MoveWindow(const FVector& Eye);
+	void Step();
+	void Show();
+	int32 Cell(const FVector& Where) const;
+
+	UPROPERTY() TObjectPtr<UPuffField> Drops;
+	UPROPERTY() TObjectPtr<UPuffField> Mist;
+	UPROPERTY() TObjectPtr<UTexture2D> FloorMap;
+	UPROPERTY() TObjectPtr<UTexture2D> RippleMap;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Look;
+
+	// The map of the ground
+	int32 W = 0, H = 0;
+	float Grain = 125.f; // cm per cell
+	TArray<float> Ground, Shore;
+
+	// Ripples around the camera
+	static constexpr int32 Side = 192;
+	static constexpr float Fine = 33.f; // cm per cell
+	struct FPoke { FVector2f At; float Radius, Push, Foam; };
+	TArray<float> Now, Before, Foam;
+	TArray<FPoke> Pokes, Doing;
+	FIntPoint Corner = FIntPoint(MAX_int32, 0);
+	UE::Tasks::TTask<void> Work;
+	float Debt = 0.f, Quiet = 100.f, MistDebt = 0.f, DropDebt = 0.f, SprayDebt = 0.f;
+};

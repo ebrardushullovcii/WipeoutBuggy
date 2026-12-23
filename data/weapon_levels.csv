@@ -15,30 +15,30 @@ BeachBall_3,BeachBall,3,14,2.7,2,1.3,28,0,7,0.1,0,0,0,0,Two balls
 BeachBall_4,BeachBall,4,14,2.5,2,1.4,28,0,8,0.1,0,0,0,0,Keeps bouncing much longer
 BeachBall_5,BeachBall,5,14,2.4,3,1.6,30,0,8,0.12,0,0,0,0,Three balls that can grow bigger than the car
 CoconutMortar_1,CoconutMortar,1,24,3.4,1,4.5,60,0,0,0,0,0,0,0,One coconut
-CoconutMortar_2,CoconutMortar,2,38,3.2,1,5,65,0,0,0,0,0,0,0,Bigger blast that hits harder
-CoconutMortar_3,CoconutMortar,3,38,3,2,5,75,0,0,0,0,0,0,0,Two coconuts at two crowds
-CoconutMortar_4,CoconutMortar,4,38,2.8,2,6,90,0,0,0,0,0,0,0,Reaches most of the map
-CoconutMortar_5,CoconutMortar,5,38,2.6,3,6.5,120,0,0,0,0,0,0,0,Three coconuts at once
-RubberDuckArmy_1,RubberDuckArmy,1,17,4,3,3,14,0,0,0,0,0,0,0,Three ducks
-RubberDuckArmy_2,RubberDuckArmy,2,21,3.8,4,3,15,0,0,0,0,0,0,0,A fourth duck
-RubberDuckArmy_3,RubberDuckArmy,3,21,3.5,5,3.4,17,0,0,0,0,0,0,0,Ducks run at crowds instead of waiting
-RubberDuckArmy_4,RubberDuckArmy,4,21,3.2,6,3.6,18,0,0,0,0,0,0,0,Six ducks
-RubberDuckArmy_5,RubberDuckArmy,5,21,3,8,3.8,20,0,0,0,0,0,0,0,Eight ducks and the last one is a giant
+CoconutMortar_2,CoconutMortar,2,34,3.2,1,4.8,65,0,0,0,0,0,0,0,Bigger blast that hits harder
+CoconutMortar_3,CoconutMortar,3,34,3,2,4.8,75,0,0,0,0,0,0,0,Two coconuts at two crowds
+CoconutMortar_4,CoconutMortar,4,34,2.8,2,5.5,90,0,0,0,0,0,0,0,Reaches most of the map
+CoconutMortar_5,CoconutMortar,5,34,2.6,3,6,120,0,0,0,0,0,0,0,Three coconuts at once
+RubberDuckArmy_1,RubberDuckArmy,1,19,4,3,3,14,0,0,0,0,0,0,0,Three ducks
+RubberDuckArmy_2,RubberDuckArmy,2,24,3.8,4,3,15,0,0,0,0,0,0,0,A fourth duck
+RubberDuckArmy_3,RubberDuckArmy,3,26,3.5,5,3.4,17,0,0,0,0,0,0,0,Ducks run at crowds instead of waiting
+RubberDuckArmy_4,RubberDuckArmy,4,26,3.2,6,3.6,18,0,0,0,0,0,0,0,Six ducks
+RubberDuckArmy_5,RubberDuckArmy,5,26,3,8,3.8,20,0,0,0,0,0,0,0,Eight ducks and the last one is a giant
 BoomerangSurfboard_1,BoomerangSurfboard,1,10.5,2.6,1,1.6,20,0,1,0,0,0,0,0,Out and back
 BoomerangSurfboard_2,BoomerangSurfboard,2,14,2.4,1,1.8,23,0,1,0,0,0,0,0,Flies farther
 BoomerangSurfboard_3,BoomerangSurfboard,3,14,2.2,2,1.8,25,0,1,0,0,0,0,0,Two boards in two directions
 BoomerangSurfboard_4,BoomerangSurfboard,4,14,2,2,2.1,28,0,1,0,0,0,0,0,Wider boards
 BoomerangSurfboard_5,BoomerangSurfboard,5,14,1.8,3,2.3,30,0,1,0,0,0,0,0,Three boards in every direction
-FireTrail_1,FireTrail,1,51,0.5,1,2,0,0,0,0,0,5,0,0,The ground burns for 5 seconds
-FireTrail_2,FireTrail,2,80,0.5,1,2,0,0,0,0,0,6,0,0,Burns longer and hotter
-FireTrail_3,FireTrail,3,105,0.5,1,2.6,0,0,0,0,0,6,0,0,A wider trail
-FireTrail_4,FireTrail,4,125,0.5,1,2.8,0,0,0,0,0,7,0,0,Blue flames
-FireTrail_5,FireTrail,5,125,0.5,1,3.4,0,0,0,0,0,9,0,0,A burning road for 9 seconds
-MeteorLanding_1,MeteorLanding,1,75,0,1,6,0,0,0,0,1,0,0,0,Landing hits everyone around you
-MeteorLanding_2,MeteorLanding,2,125,0,1,6.5,0,0,0,0,1.5,0,0,0,Hits harder
-MeteorLanding_3,MeteorLanding,3,125,0,2,7,0,0,0,0,2,0,0,0,A meteor hits a crowd nearby as well
-MeteorLanding_4,MeteorLanding,4,125,0,2,8,0,0,0,0,2.5,0,0,0,Bigger blasts
-MeteorLanding_5,MeteorLanding,5,125,0,3,9,0,0,0,0,3,0,0,0,Two meteors come down with you
+FireTrail_1,FireTrail,1,150,0.5,1,2.4,0,0,0,0,0,8,0,0,The ground burns for 8 seconds
+FireTrail_2,FireTrail,2,230,0.5,1,2.6,0,0,0,0,0,10,0,0,Burns longer and hotter
+FireTrail_3,FireTrail,3,310,0.5,1,3.2,0,0,0,0,0,10,0,0,A wider trail
+FireTrail_4,FireTrail,4,390,0.5,1,3.5,0,0,0,0,0,12,0,0,Blue flames
+FireTrail_5,FireTrail,5,430,0.5,1,4,0,0,0,0,0,15,0,0,A burning road for 15 seconds
+MeteorLanding_1,MeteorLanding,1,160,0,1,6,0,0,0,0,1,0,0,0,Landing hits everyone around you
+MeteorLanding_2,MeteorLanding,2,230,0,1,6.5,0,0,0,0,1.5,0,0,0,Hits harder
+MeteorLanding_3,MeteorLanding,3,260,0,2,7,0,0,0,0,2,0,0,0,A meteor hits a crowd nearby as well
+MeteorLanding_4,MeteorLanding,4,260,0,2,8,0,0,0,0,2.5,0,0,0,Bigger blasts
+MeteorLanding_5,MeteorLanding,5,260,0,3,9,0,0,0,0,3,0,0,0,Two meteors come down with you
 GhostCars_1,GhostCars,1,28,0.8,1,4,0,0,0,0,0,2,0,0,One ghost follows 2 seconds behind you
 GhostCars_2,GhostCars,2,48,0.8,1,4.5,0,0,0,0,0,2,0,0,Hits harder
 GhostCars_3,GhostCars,3,54,0.8,2,4.5,0,0,0,0,0,2,0,0,A second ghost
@@ -49,16 +49,16 @@ RoofTower_2,RoofTower,2,24,1.5,1,2.7,30,0,0,0,0,0,0,0,Hits harder
 RoofTower_3,RoofTower,3,59,1.3,1,3,32,0,0,0,0,0,0,0,Fires faster
 RoofTower_4,RoofTower,4,59,1.2,1,3.4,34,0,0,0,0,0,0,0,Bigger shots
 RoofTower_5,RoofTower,5,59,1.2,2,3.6,38,0,0,0,0,0,0,0,Twin barrels
-LoudSpeakers_1,LoudSpeakers,1,2.5,1,1,0,8,360,0,0,0.4,0,0,0,A beat every second
-LoudSpeakers_2,LoudSpeakers,2,3.5,1,1,0,9,360,0,0,0.6,0,0,0,Turned up
-LoudSpeakers_3,LoudSpeakers,3,8,0.9,1,0,10.5,360,0,0,0.8,0,0,0,A faster song
-LoudSpeakers_4,LoudSpeakers,4,9,0.85,1,0,12,360,0,0,1,0,0,0,More bass
-LoudSpeakers_5,LoudSpeakers,5,9,0.75,1,0,14,360,0,0,1.5,0,0,0,The drop
-TornadoDrift_1,TornadoDrift,1,17,8,1,3,0,0,0,0,0,4,0,0.5,A small tornado for 4 seconds
-TornadoDrift_2,TornadoDrift,2,20,7.5,1,3.4,0,0,0,0,0,5,0,0.5,Lasts longer
-TornadoDrift_3,TornadoDrift,3,49,7,1,3.8,0,0,0,0,0,5,0,0.6,Stronger wind
-TornadoDrift_4,TornadoDrift,4,49,6.5,1,4.2,0,0,0,0,0,6,0,0.7,Lasts much longer
-TornadoDrift_5,TornadoDrift,5,49,6,2,4.5,0,0,0,0,0,6,0,0.8,Two tornadoes that throw everyone around
+LoudSpeakers_1,LoudSpeakers,1,11,2,1,0,12,360,0,0,1.5,0,0.2,0.4,Every beat makes surfers stumble and slows them
+LoudSpeakers_2,LoudSpeakers,2,17,2,1,0,13,360,0,0,2,0,0.25,0.4,Turned up
+LoudSpeakers_3,LoudSpeakers,3,36,1.8,1,0,15,360,0,0,2.5,0,0.3,0.5,A faster song
+LoudSpeakers_4,LoudSpeakers,4,42,1.7,1,0,16.5,360,0,0,3,0,0.35,0.6,More bass
+LoudSpeakers_5,LoudSpeakers,5,44,1.5,1,0,18,360,0,0,4,0,0.4,0.7,The drop
+TornadoDrift_1,TornadoDrift,1,22,8,1,3,0,0,0,0,0,4,0,0.5,A small tornado for 4 seconds
+TornadoDrift_2,TornadoDrift,2,32,7.5,1,3.4,0,0,0,0,0,5,0,0.5,Lasts longer
+TornadoDrift_3,TornadoDrift,3,55,7,1,3.8,0,0,0,0,0,5,0,0.6,Stronger wind
+TornadoDrift_4,TornadoDrift,4,55,6.5,1,4.2,0,0,0,0,0,6,0,0.7,Lasts much longer
+TornadoDrift_5,TornadoDrift,5,55,6,2,4.5,0,0,0,0,0,6,0,0.8,Two tornadoes that throw everyone around
 HarpoonChain_1,HarpoonChain,1,53,2.5,1,1.5,18,0,0,0,0,0,0,1,Hooks one surfer
 HarpoonChain_2,HarpoonChain,2,53,2.4,2,1.5,20,0,0,0,0,0,0,1,A second harpoon
 HarpoonChain_3,HarpoonChain,3,130,2.3,2,1.8,22,0,0,0,0,0,0,1.2,Sharper hooks
@@ -89,11 +89,11 @@ SeagullSwarm_2,SeagullSwarm,2,30,1.2,3,0,24,0,0,0,0,0,0,0,A third seagull
 SeagullSwarm_3,SeagullSwarm,3,65,1.1,4,0,26,0,0,0,0,0,0,0,Four hungry seagulls
 SeagullSwarm_4,SeagullSwarm,4,65,1,5,0,28,0,0,0,0,0,0,0,A fifth seagull
 SeagullSwarm_5,SeagullSwarm,5,75,0.9,7,0,31,0,0,0,0,0,0,0,Seven seagulls
-GiantOctopus_1,GiantOctopus,1,23,1.4,1,2,9,0,0,0,1,0,0,0,One arm
-GiantOctopus_2,GiantOctopus,2,23,1.4,2,2,10,0,0,0,1,0,0,0,A second arm
-GiantOctopus_3,GiantOctopus,3,48,1.3,2,2.4,11,0,0,0,1.5,0,0,0,Heavier slaps
-GiantOctopus_4,GiantOctopus,4,48,1.3,3,2.6,12,0,0,0,1.5,0,0,0,A third arm
-GiantOctopus_5,GiantOctopus,5,48,1.2,4,3.1,14,0,0,0,2,0,0,0,Four arms
+GiantOctopus_1,GiantOctopus,1,25,1.4,1,2,9,0,0,0,1,0,0,0,One arm
+GiantOctopus_2,GiantOctopus,2,27,1.4,2,2,10,0,0,0,1,0,0,0,A second arm
+GiantOctopus_3,GiantOctopus,3,60,1.3,2,2.4,11,0,0,0,1.5,0,0,0,Heavier slaps
+GiantOctopus_4,GiantOctopus,4,60,1.3,3,2.6,12,0,0,0,1.5,0,0,0,A third arm
+GiantOctopus_5,GiantOctopus,5,60,1.2,4,3.1,14,0,0,0,2,0,0,0,Four arms
 BlackHoleDrain_1,BlackHoleDrain,1,12,9,1,4,30,0,0,0,0,3,0.5,0,A small drain for 3 seconds
 BlackHoleDrain_2,BlackHoleDrain,2,12,8.5,1,4.5,32,0,0,0,0,3.5,0.55,0,Lasts longer
 BlackHoleDrain_3,BlackHoleDrain,3,18,8,1,5.2,34,0,0,0,0,3.5,0.6,0,A wider drain
@@ -109,20 +109,20 @@ CrabCrew_2,CrabCrew,2,26,1.4,4,0,13,0,0,0,0,0,0,0.5,A fourth crab
 CrabCrew_3,CrabCrew,3,65,1.3,5,0,14,0,0,0,0,0,0,0.6,Sharper claws
 CrabCrew_4,CrabCrew,4,65,1.2,6,0,16,0,0,0,0,0,0,0.6,Six crabs
 CrabCrew_5,CrabCrew,5,75,1.1,9,0,19,0,0,0,0,0,0,0.8,Nine crabs and a king
-DiscoBall_1,DiscoBall,1,12,7,1,0,10,360,0,0,0,0,0,1.5,Everyone nearby dances for a moment
-DiscoBall_2,DiscoBall,2,19,6.7,1,0,11,360,0,0,0,0,0,1.8,Dance longer
-DiscoBall_3,DiscoBall,3,51,6.4,1,0,12.5,360,0,0,0,0,0,2,A bigger ball
-DiscoBall_4,DiscoBall,4,51,6,1,0,14,360,0,0,0,0,0,2.4,Dancing hurts more
-DiscoBall_5,DiscoBall,5,51,5.5,1,0,17,360,0,0,0,0,0,3,A party for the whole crowd
-SunscreenSlick_1,SunscreenSlick,1,2.5,1,1,2.5,0,0,0,0,0,5,0,0.8,A slippery trail
-SunscreenSlick_2,SunscreenSlick,2,4.5,1,1,2.7,0,0,0,0,0,5.5,0,0.9,Lasts longer
-SunscreenSlick_3,SunscreenSlick,3,7.5,0.95,1,3.1,0,0,0,0,0,6,0,1,A wider trail
-SunscreenSlick_4,SunscreenSlick,4,7.5,0.9,1,3.5,0,0,0,0,0,7,0,1.2,Surfers fall harder
-SunscreenSlick_5,SunscreenSlick,5,7.5,0.8,1,4.1,0,0,0,0,0,8,0,1.4,A giant bottle
-BubbleBlower_1,BubbleBlower,1,34,2.2,2,0,15,0,0,0,0,0,0,1.5,Two bubbles
-BubbleBlower_2,BubbleBlower,2,46,2.2,3,0,16,0,0,0,0,0,0,1.6,A third bubble
-BubbleBlower_3,BubbleBlower,3,100,2.1,4,0,18,0,0,0,0,0,0,1.8,Bubbles float higher
-BubbleBlower_4,BubbleBlower,4,105,2,5,0,20,0,0,0,0,0,0,2,Five bubbles
+DiscoBall_1,DiscoBall,1,18,7,1,0,10,360,0,0,0,0,0,1.5,Everyone nearby dances for a moment
+DiscoBall_2,DiscoBall,2,32,6.7,1,0,11,360,0,0,0,0,0,1.8,Dance longer
+DiscoBall_3,DiscoBall,3,75,6.4,1,0,12.5,360,0,0,0,0,0,2,A bigger ball
+DiscoBall_4,DiscoBall,4,75,6,1,0,14,360,0,0,0,0,0,2.4,Dancing hurts more
+DiscoBall_5,DiscoBall,5,75,5.5,1,0,17,360,0,0,0,0,0,3,A party for the whole crowd
+SunscreenSlick_1,SunscreenSlick,1,0.5,1,1,2.5,0,0,0,0,0,5,0,0.4,A slippery trail
+SunscreenSlick_2,SunscreenSlick,2,1.5,1,1,2.7,0,0,0,0,0,5.5,0,0.5,Lasts longer
+SunscreenSlick_3,SunscreenSlick,3,4,0.95,1,3.1,0,0,0,0,0,6,0,0.8,A wider trail
+SunscreenSlick_4,SunscreenSlick,4,5,0.9,1,3.5,0,0,0,0,0,7,0,1,Surfers fall harder
+SunscreenSlick_5,SunscreenSlick,5,6,0.8,1,4.1,0,0,0,0,0,8,0,1.3,A giant bottle
+BubbleBlower_1,BubbleBlower,1,40,2.2,2,0,15,0,0,0,0,0,0,1.5,Two bubbles
+BubbleBlower_2,BubbleBlower,2,56,2.2,3,0,16,0,0,0,0,0,0,1.6,A third bubble
+BubbleBlower_3,BubbleBlower,3,105,2.1,4,0,18,0,0,0,0,0,0,1.8,Bubbles float higher
+BubbleBlower_4,BubbleBlower,4,110,2,5,0,20,0,0,0,0,0,0,2,Five bubbles
 BubbleBlower_5,BubbleBlower,5,115,1.9,8,0,23,0,0,0,0,0,0,2.4,Eight bubbles
 WhaleDrop_1,WhaleDrop,1,29,10,1,8,40,0,0,0,0,0,0,0.6,A whale every 10 seconds
 WhaleDrop_2,WhaleDrop,2,55,9.5,1,8.5,42,0,0,0,0,0,0,0.6,A heavier whale
@@ -144,7 +144,7 @@ Kraken_1,Kraken,1,85,1,8,4,23,0,0,0,3,0,0,0,Replaces giant octopus and harpoon c
 DanceFloor_1,DanceFloor,1,300,3,1,0,22,360,0,0,0,0,0,2,Replaces disco ball and loud speakers
 StormGrid_1,StormGrid,1,600,0.4,10,10,100,0,1,0,0,0,0,0,Replaces lightning link and laser headlights
 AlienAbduction_1,AlienAbduction,1,70,5,2,8,50,0,0,0,0,4,0.7,1,Replaces UFO and black hole drain
-NuclearDucks_1,NuclearDucks,1,240,2.6,5,7.5,26,0,0,0,1,0,0,0,Replaces rubber duck army and bubble blower
+NuclearDucks_1,NuclearDucks,1,300,2,6,8,28,0,0,0,1,0,0,0,Replaces rubber duck army and bubble blower
 CrabBombers_1,CrabBombers,1,150,1.5,6,3.5,45,0,0,0,0,0,0,0.6,Replaces seagull swarm and crab crew
 SlipAndSlide_1,SlipAndSlide,1,75,0.8,1,5,0,0,0,0,0,8,0.6,1.4,Replaces sunscreen slick and frost exhaust
 FlamingoBlender_1,FlamingoBlender,1,190,0.35,1,0,14,360,0,0,0,0,0,0,Replaces inflatable flamingo and saw wheels

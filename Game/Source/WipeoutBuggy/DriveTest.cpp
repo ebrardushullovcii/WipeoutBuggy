@@ -1,6 +1,7 @@
 #include "DriveTest.h"
 #include "BuggyPawn.h"
 #include "EngineSound.h"
+#include "TunePanel.h"
 #include "Dom/JsonObject.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
@@ -46,6 +47,14 @@ void ADriveTest::Begin(const FString& Names)
 	FParse::Value(FCommandLine::Get(), TEXT("DriveShots="), ShotEvery);
 	FParse::Value(FCommandLine::Get(), TEXT("DriveVideo="), Video);
 	FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg);
+	FString CarName;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Car="), CarName))
+	{
+		UTunePanel* P = GetGameInstance()->GetSubsystem<UTunePanel>();
+		UE_LOG(LogTemp, Display, TEXT("DriveTest: switching cars and back %s"), P->CheckCars() ? TEXT("gives exactly the old numbers") : TEXT("FAILED"));
+		P->PickCar(CarName == TEXT("new") ? 0 : CarName == TEXT("full") ? 2 : 1);
+		UE_LOG(LogTemp, Display, TEXT("DriveTest: car %s, top speed %.1f"), *CarName, UBuggyTuning::Get().TopSpeed);
+	}
 	// -Tune=RollGuard=0+BoostTopSpeed=30 tries other driving numbers for this session only
 	FString Tune;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Tune="), Tune))
@@ -183,6 +192,13 @@ void ADriveTest::PlaceProps(const TArray<TSharedPtr<FJsonValue>>& List)
 
 void ADriveTest::StartRun()
 {
+	// -DrivePanel opens the F1 menu and turns a page with every run
+	if (FParse::Param(FCommandLine::Get(), TEXT("DrivePanel")))
+	{
+		UTunePanel* P = GetGameInstance()->GetSubsystem<UTunePanel>();
+		P->Key(Index == 0 ? EKeys::F1 : EKeys::Tab);
+		for (int32 i = 0; i < Index; ++i) P->Key(EKeys::Down);
+	}
 	const TSharedPtr<FJsonObject>& Run = Runs[Index];
 	Path.Reset(); Speeds.Reset(); Jumps.Reset(); Pending.Reset();
 	for (const TSharedPtr<FJsonValue>& V : Run->GetArrayField(TEXT("path")))
@@ -196,7 +212,7 @@ void ADriveTest::StartRun()
 	if (Run->TryGetArrayField(TEXT("props"), Things)) PlaceProps(*Things);
 	StandTime = 0.f; Stands = 0; StartHops = Car->TotalHops; GasAtTakeoff = 1.f;
 	CamJumps = CamInside = 0; CamWorst = 0.f; CamSpots.Reset(); LastCam = FVector::ZeroVector; CamRecoveries = Car->Recoveries;
-	WeaveSide = 1.f; WeaveClock = Num(Run, TEXT("weave"), 0) * 0.5f; WeaveWorst = WeaveSum = 0.f; SlowestWeave = 1000.f; Weaves = 0; bWeaveDone = true;
+	WeaveSide = 1.f; WeaveClock = Num(Run, TEXT("weave"), 0) * 0.5f; WeaveWorst = WeaveSum = 0.f; SlowestWeave = 1000.f; Weaves = 0; bWeaveDone = bWeaveStraight = true; WeaveStraight = 0.f;
 	Leg = 1; DriftHold = 0.f; Clock = 0.f; NextShot = 0.4f; bAir = false; TrickClock = -1.f; bBoostNow = false;
 	Limit = Num(Run, TEXT("time"), 20);
 	MaxSpeed = MaxSlip = DriftTime = BoostTime = SlowTime = Travelled = MaxDepth = MaxSide = 0.f; MinUp = 1.f;
@@ -282,9 +298,11 @@ void ADriveTest::Steer(float Dt)
 		FBuggyInput W;
 		W.Throttle = 1.f; W.bDrift = true;
 		WeaveClock += Dt;
-		if (!bWeaveDone && -S.SlipAngle * WeaveSide > 15.f) { bWeaveDone = true; ++Weaves; WeaveSum += WeaveClock; WeaveWorst = FMath::Max(WeaveWorst, WeaveClock); }
+		const float Over = -S.SlipAngle * WeaveSide;
+		if (!bWeaveStraight && Over >= 0.f) { bWeaveStraight = true; WeaveStraight += WeaveClock; }
+		if (!bWeaveDone && Over > 30.f) { bWeaveDone = true; ++Weaves; WeaveSum += WeaveClock; WeaveWorst = FMath::Max(WeaveWorst, WeaveClock); }
 		if (Clock > 2.f && S.GroundedWheels) SlowestWeave = FMath::Min(SlowestWeave, S.Velocity.Size() / 100.f);
-		if (WeaveClock >= Weave) { WeaveSide = -WeaveSide; WeaveClock = 0.f; bWeaveDone = false; }
+		if (WeaveClock >= Weave) { WeaveSide = -WeaveSide; WeaveClock = 0.f; bWeaveDone = bWeaveStraight = false; }
 		W.Steer = WeaveSide * Num(Run, TEXT("stick"), 1);
 		Car->AutoInput = W;
 		return;
@@ -362,9 +380,9 @@ void ADriveTest::Steer(float Dt)
 	}
 	if (S.GroundedWheels == 0 && !bTrick)
 	{
-		// In the air the pedal stays where it was at takeoff, as with a real player. Runs with a planned trick let go first.
+		// In the air the gas stays down, as with a real player. Runs with a planned trick let go first.
 		In.bDrift = false; In.Steer = 0.f;
-		In.Throttle = bPlanned || Flag(Run, TEXT("let_go")) ? 0.f : GasAtTakeoff;
+		In.Throttle = bPlanned || Flag(Run, TEXT("let_go")) || GasAtTakeoff <= 0.05f ? 0.f : 1.f;
 	}
 	else if (S.GroundedWheels) GasAtTakeoff = In.Throttle;
 	Car->AutoInput = In;
@@ -471,7 +489,7 @@ void ADriveTest::EndRun(const TCHAR* Why)
 	R->SetNumberField(TEXT("camera_worst_cm"), R2(CamWorst));
 	for (const FString& C : CamSpots) Where.Add(MakeShared<FJsonValueString>(C));
 	R->SetArrayField(TEXT("troubles"), Where);
-	if (Weaves) { R->SetNumberField(TEXT("weaves"), Weaves); R->SetNumberField(TEXT("weave_seconds"), R2(WeaveSum / Weaves)); R->SetNumberField(TEXT("weave_worst"), R2(WeaveWorst)); R->SetNumberField(TEXT("weave_slowest"), R2(SlowestWeave)); }
+	if (Weaves) { R->SetNumberField(TEXT("weaves"), Weaves); R->SetNumberField(TEXT("weave_straight"), R2(WeaveStraight / Weaves)); R->SetNumberField(TEXT("weave_seconds"), R2(WeaveSum / Weaves)); R->SetNumberField(TEXT("weave_worst"), R2(WeaveWorst)); R->SetNumberField(TEXT("weave_slowest"), R2(SlowestWeave)); }
 	R->SetNumberField(TEXT("most_tilted"), R2(MinUp));
 	R->SetNumberField(TEXT("water_depth"), R2(MaxDepth / 100));
 	R->SetArrayField(TEXT("jumps"), Jumps);

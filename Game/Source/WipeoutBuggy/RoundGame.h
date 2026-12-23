@@ -1,0 +1,244 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Crowd.h"
+#include "GameData.h"
+#include "GameFramework/Actor.h"
+#include "RoadMap.h"
+#include "RoundGame.generated.h"
+
+class ABuggyPawn;
+class AFxField;
+class ATankActor;
+class ATowerActor;
+class USoundBoard;
+
+enum class ERoundPhase : uint8 { Ready, Fighting, Won, Lost };
+
+/** Water rolling along a road, hitting everyone once as its front passes. */
+struct FRollingWave
+{
+	int32 Road = 0;
+	float From = 0, To = 0, At = 0, Speed = 26, Size = 1; // metres along the road, metres per second
+	float Damage = 0, Push = 0, Wet = 0, Slide = 0;
+	int32 Tower = INDEX_NONE;
+	bool bForce = false;
+	float Life = 0;
+	TSet<int32> Done;
+};
+
+/** The car's own wave: a ring of water that grows until its reach. */
+struct FCarWave
+{
+	FVector At = FVector::ZeroVector, CarVel = FVector::ZeroVector;
+	float Yaw = 0, Arc = 130, Reach = 1200, Front = 0;
+	int32 Count = 1;
+	float Damage = 0, Push = 0;
+	int32 Riders = 0;
+	TSet<int32> Done;
+};
+
+/** A tornado from the giant fan. */
+struct FTornado
+{
+	FVector2f At = FVector2f::ZeroVector;
+	int32 Road = 0, Tower = INDEX_NONE;
+	float Along = 0, Radius = 500, Dps = 0, Spin = 0;
+	double Until = 0;
+	bool bChases = false;
+};
+
+struct FXpDrop
+{
+	FVector At = FVector::ZeroVector;
+	float Xp = 5, Age = 0, Fly = -1.f;
+	FVector FlyFrom = FVector::ZeroVector;
+};
+
+/** Things the screens react to. */
+struct FRoundNews
+{
+	int32 Kills = 0, WaveKills = 0, TricksLanded = 0, FreeUpgrades = 0;
+	FString BestTrick;
+	float BestTrickWorth = 0;
+	float XpEarned = 0, RoundSeconds = 0, WaveSeconds = 0;
+	double WaveStarted = -100, WaveCleared = -100, TankHit = -100, CarHit = -100, XpGained = -100, WeaponFired = -100, TowerHit = -100, Trick = -100, Ended = -100, TankLookChanged = -100;
+	FString TrickText, TrickWorth;
+	FVector TankHitFrom = FVector::ZeroVector;
+	int32 TowerHitIndex = INDEX_NONE;
+	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
+	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
+};
+
+/** One round on a map: waves, XP, the tank, the car's health and weapon, and the towers. */
+UCLASS()
+class ARoundGame : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ARoundGame();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Dt) override;
+
+	// ---- what a player can do
+	void Restart();
+	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
+	void StartWave();
+	void SetBuilding(bool bOn);
+	/** The pause menu. */
+	void SetPaused(bool bOn);
+	bool IsPaused() const { return bMenu; }
+	/** After a pause in the middle of a fight the world waits a moment: what is left of 3, 2, 1. Zero when it runs. */
+	float CountDown() const { return Waiting; }
+	/** From the F1 menu. */
+	static inline bool bCountDown = true;
+	static inline float WaveSizeShown = 0.75f;
+	bool CanBuild(int32 Site, FName Type) const;
+	ATowerActor* Build(int32 Site, FName Type);
+	bool PayUpgrade(ATowerActor& T, int32 Path);
+	bool FreeUpgrade(ATowerActor& T, int32 Path);
+	bool PayRepair(ATowerActor& T);
+	int32 RepairPrice(const ATowerActor& T) const;
+	void SetDifficulty(FName Name) { Difficulty = Name; }
+	// ---- for the F1 menu and tests
+	/** Clears the island and gets this wave ready. */
+	void SkipTo(int32 WaveNumber);
+	/** Puts a crowd on the closest road, just ahead of the car. */
+	const FCarInfo& CarStats() const { return CarInfo; }
+	void Splash(const FVector& At, float Size);
+	void DropSurfers(int32 Count, FName Enemy = "Surfer");
+	/** Sends nobody else this wave, so it ends with whoever is here. */
+	void SkipQueue() { Queue.Reset(); }
+	void SetWeaponLevel(int32 Level);
+	/** A tower with these tiers on the closest square, whatever stood there before. */
+	ATowerActor* FreeTower(FName Type, int32 TierA, int32 TierB);
+	bool bEndlessHealth = false;
+	/** The first so many of the four towers can be built. */
+	int32 KindsInPlay = 4;
+	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
+	static inline FName Mode = "Playtest";
+	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }
+
+	// ---- called by surfers and towers
+	void SurferHurt(FSurfer& S, float Real, const FDamageFrom& From);
+	void SurferBeaten(FSurfer& S, const FDamageFrom& From);
+	void HurtTank(float Damage, const FVector& From);
+	void HurtTower(int32 Index, float Damage);
+	void SwingAtCar(FSurfer& S);
+	void HurtCar(float Damage);
+	void Roll(const FRollingWave& W) { Waters.Add(W); }
+	void Jet(const FVector& From, const FVector& To, bool bHot);
+	void IceBurst(const FVector& At, float RadiusMetres);
+	void IceAge(const FVector& From);
+	void PlaceSnowmen(int32 Road, float Along, float Seconds);
+	void FoamPuff(const FVector& At, float Power);
+	void TowerReady(ATowerActor& T);
+	void TowerOut(ATowerActor& T);
+	FVector2f SourceOf(const FDamageFrom& From) const;
+	void Noise(FName Sound, const FVector& At, float Volume = 1.f);
+	void Noise2D(FName Sound, float Volume = 1.f);
+
+	// ---- what everyone may look at
+	float Rule(FName Name) const { return FGameData::Get().Rule(Name); }
+	ABuggyPawn* Car() const { return Buggy; }
+	ACrowd* Crowd() const { return Surfers; }
+	AFxField* Fx() const { return Effects; }
+	ATankActor* Tank() const { return WaterTank; }
+	const FRoadMap& Map() const { return Roads; }
+	ATowerActor* Tower(int32 Index) const { return Towers.IsValidIndex(Index) ? Towers[Index].Get() : nullptr; }
+	const TArray<TObjectPtr<ATowerActor>>& AllTowers() const { return Towers; }
+	ATowerActor* TowerAt(int32 Site) const;
+	int32 TowerBeside(int32 Road, float Along) const;
+	int32 Seed() const { return RoundSeed; }
+	ERoundPhase GetPhase() const { return Phase; }
+	bool IsBuilding() const { return bBuilding; }
+	bool IsOver() const { return Phase == ERoundPhase::Won || Phase == ERoundPhase::Lost; }
+	int32 Wave() const { return WaveNow; }
+	int32 WaveCount() const { return Waves.Num(); }
+	/** The wave that is running, or the next one between waves. */
+	const FWaveInfo* WaveInfo() const;
+	int32 RoadsOpen() const;
+	int32 SurfersLeft() const;
+	int32 SurfersInWave() const { return WaveSize; }
+	float TankShare() const { return TankHealth / FMath::Max(TankMax, 1.f); }
+	int32 TankLook() const;
+	float CarHealth() const { return Health; }
+	float CarMax() const { return MaxHealth; }
+	float RepairWait() const;
+	float RepairProgress() const { return RepairTime / FMath::Max(RepairSeconds(), 0.1f); }
+	float RepairSeconds() const { return Rule("RepairSeconds") * CarInfo.RepairTime; }
+	int32 WeaponLevel() const { return WaveLevel; }
+	/** 0 new, 1 today's, 2 fully upgraded. Counts from the next restart on. */
+	int32 Stage() const { return CarStage; }
+	void SetStage(int32 To) { CarStage = (To + 3) % 3; }
+	float WeaponCharge() const;
+	bool LostByCar() const { return bWrecked; }
+	bool HasAffordable() const;
+	const FDifficultyInfo& DifficultyInfo() const;
+	int32 GaragePoints() const;
+	const TArray<FXpDrop>& Stars() const { return Drops; }
+
+	int32 QueueLeft() const { return Queue.Num(); }
+	/** The tower kinds of this round, in the order of their numbers. */
+	const TArray<FName>& TowerKinds() const { return Kinds; }
+	/** Towers help each other: longer reach and faster fire. Call after any change. */
+	void LinkTowers();
+	TArray<FTornado> Tornadoes;
+	int32 Xp = 0;
+	FRoundNews News;
+	/** -Round plays by itself; the screens read this to stay out of the way. */
+	bool bQuiet = false;
+
+private:
+	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };
+	void Fight(float Dt);
+	void DriveIntoSurfers(float Dt);
+	void FireWave(float Dt);
+	void MoveWaters(float Dt);
+	void MoveDrops(float Dt);
+	void Garage(float Dt);
+	void ParkAtTowers(float Dt);
+	void TowersHelpCar(float Dt);
+	void MoveTornadoes(float Dt);
+	TArray<FName> Kinds;
+	double ChargedUntil = 0, FlyUntil = 0, FlyReady = 0;
+	float ChargeRate = 0, FlyDamage = 1;
+	int32 LaunchedBy = INDEX_NONE;
+	void CheckEnd();
+	void Lose(bool bCar);
+	void DrawWater();
+	void CarLanded(const struct FBuggyLanding& L, float Earned);
+
+	UPROPERTY() TObjectPtr<ABuggyPawn> Buggy;
+	UPROPERTY() TObjectPtr<ACrowd> Surfers;
+	UPROPERTY() TObjectPtr<AFxField> Effects;
+	UPROPERTY() TObjectPtr<ATankActor> WaterTank;
+	UPROPERTY() TArray<TObjectPtr<ATowerActor>> Towers;
+	UPROPERTY() TObjectPtr<USoundBoard> Sounds;
+
+	FRoadMap Roads;
+	TArray<FWaveInfo> Waves;
+	FCarInfo CarInfo;
+	FName Difficulty = "Medium";
+	ERoundPhase Phase = ERoundPhase::Ready;
+	bool bBuilding = false, bWrecked = false, bMenu = false;
+	float Waiting = 0;
+	void Hold(bool bWas);
+	int32 WaveNow = 0, WaveSize = 0, RoundSeed = 1, WaveLevel = 1, CarStage = 1;
+	TArray<FGroup> Queue;
+	double WaveClock = 0, RushAt = 0;
+
+	float TankHealth = 1000, TankMax = 1000, Health = 100, MaxHealth = 100, XpBank = 0;
+	double NextWaveShot = 0, RepairReady = 0;
+	float RepairTime = 0;
+	bool bInGarage = false;
+	TArray<FCarWave> CarWaves;
+	TArray<FRollingWave> Waters;
+	TArray<FXpDrop> Drops;
+	struct FJet { FVector From, To; float Time; bool bHot; };
+	TArray<FJet> Jets;
+	struct FSnowRow { FVector At, Side; float Time, Seconds; float Yaw; };
+	TArray<FSnowRow> Snow;
+	FRandomStream Dice;
+};
