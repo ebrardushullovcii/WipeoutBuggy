@@ -15,14 +15,15 @@ namespace
 	constexpr float FirstWait = 3.f, WetFor = 8.f, DownFor = 4.f, RoadWithin = 60.f, CloseBy = 26.f;
 	const FLinearColor Shine(1.f, 0.85f, 0.35f);
 
-	/** In the order of ESurferClip. A new clip goes to the end of both. */
-	const TCHAR* const ClipNames[] = { TEXT("Run"), TEXT("Idle"), TEXT("Attack"), TEXT("Hit"), TEXT("Slide"), TEXT("GetUp"), TEXT("Ride"), TEXT("WipeoutA"), TEXT("WipeoutB"), TEXT("WipeoutC"), TEXT("Cheer"), TEXT("Arrive"), TEXT("SpecialIn"),
-		TEXT("SpecialLoop"), TEXT("SpecialOut"), TEXT("Dazed"), TEXT("Spun"), TEXT("Bubble"), TEXT("Dropped"), TEXT("Blasted"), TEXT("HotFeet"), TEXT("Loud"), TEXT("DancePoint"), TEXT("DanceSwim"), TEXT("DanceTwist"), TEXT("Dragged"), TEXT("Swatted"), TEXT("Stuffed"), TEXT("StadiumWave") };
-	static_assert(UE_ARRAY_COUNT(ClipNames) == (int32)ESurferClip::Num, "ESurferClip has a new clip. Add its name here too.");
+	/** The moves that data/merged_looks.csv can name. Anything else in ESurferClip needs a line here first. */
+	const TPair<const TCHAR*, ESurferClip> Clips[] = { { TEXT("Idle"), ESurferClip::Idle }, { TEXT("Hit"), ESurferClip::Hit }, { TEXT("Slide"), ESurferClip::Slide }, { TEXT("Ride"), ESurferClip::Ride }, { TEXT("Cheer"), ESurferClip::Cheer },
+		{ TEXT("Dazed"), ESurferClip::Dazed }, { TEXT("Spun"), ESurferClip::Spun }, { TEXT("Bubble"), ESurferClip::Bubble }, { TEXT("Dropped"), ESurferClip::Dropped }, { TEXT("Blasted"), ESurferClip::Blasted }, { TEXT("HotFeet"), ESurferClip::HotFeet },
+		{ TEXT("Loud"), ESurferClip::Loud }, { TEXT("DancePoint"), ESurferClip::DancePoint }, { TEXT("DanceSwim"), ESurferClip::DanceSwim }, { TEXT("DanceTwist"), ESurferClip::DanceTwist }, { TEXT("Dragged"), ESurferClip::Dragged }, { TEXT("Swatted"), ESurferClip::Swatted } };
 
 	ESurferClip ClipNamed(const FString& Name)
 	{
-		for (int32 i = 0; i < (int32)ESurferClip::Num; ++i) if (Name == ClipNames[i]) return (ESurferClip)i;
+		for (const TPair<const TCHAR*, ESurferClip>& Clip : Clips) if (Name == Clip.Key) return Clip.Value;
+		UE_LOG(LogTemp, Warning, TEXT("Merged towers: merged_looks.csv asks for the move %s, which isn't in Clips in MergedTowers.cpp"), *Name);
 		return ESurferClip::Hit;
 	}
 
