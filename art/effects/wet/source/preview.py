@@ -85,15 +85,15 @@ def river(im, t, w, v=14.):
 
 def road(im, t, w, v=19.5):
     """On the road: dust and mud behind the wheels, slush and foam ahead."""
-    R = Road(w, horizon=300 / 1080); jobs = []
-    for t0, x, z, name, look, size, paint in ((-.1, 3.5, 34, 'Slush_Splat', 0, 1.3, 'slush'), (.5, -3.6, 36, 'Foam_Pop', 0, 1.2, 'foam'), (1., 3.2, 38, 'Slush_Splat', 1, 1.3, 'slush'), (1.45, -3.2, 38, 'Foam_Pop', 1, 1.2, 'foam'), (1.9, 3.6, 36, 'Slush_Splat', 0, 1.3, 'slush')):
+    R = Road(w, horizon=.335); jobs = []
+    for t0, x, z, name, look, size, paint in ((-.1, 3.0, 24, 'Slush_Splat', 0, 1., 'slush'), (.4, -3.2, 24, 'Foam_Pop', 0, 1., 'foam'), (.85, 2.8, 23, 'Slush_Splat', 1, 1., 'slush'), (1.35, -3., 24, 'Foam_Pop', 1, 1., 'foam'), (1.8, 2.8, 22, 'Slush_Splat', 0, 1., 'slush')):
         zz = z - v * (t - t0); jobs.append((zz, name, look, t - t0, x, size, paint, {}))
-        if name == 'Slush_Splat': jobs.append((zz + .01, 'Puddle', look, min(t - t0, .37), x, size * 1.1, paint, dict(flat=True)))
+        if name == 'Slush_Splat': jobs.append((zz + .01, 'Puddle', look, min(t - t0, .37), x, size * .9, paint, dict(flat=True, alpha=float(np.clip((zz - 6) / 5, 0, 1)))))
     for i in range(int(t / .16) + 1):   # kicked up at the wheels, then left behind
         for s in (-1, 1):
             t0 = i * .16 + (s > 0) * .08; a = t - t0
-            if a >= 0: jobs.append((5.25 - 1.2 * a, 'Sand_Kick', 1, a * 1.35, s * .98, .40, 'road', dict(alpha=.8)))
-            if a >= 0 and i % 3 == 0: jobs.append((5.2 - 1.2 * a, 'Mud_Kick', 0, a * 1.3, s * 1.0, .30, 'mud', dict(flip=s < 0)))
+            if a >= 0: jobs.append((5.6 - 1.2 * a, 'Sand_Kick', 1, a * 1.35, s * .98, .40, 'road', dict(alpha=.8)))
+            if a >= 0 and i % 3 == 0: jobs.append((5.55 - 1.2 * a, 'Mud_Kick', 0, a * 1.3, s * 1.0, .30, 'mud', dict(flip=s < 0)))
     for j in sorted(jobs, key=lambda j: -j[0]): R.put(im, j[1], j[2], j[3], j[4], j[0], j[5], j[6], **j[7])
 
 
@@ -144,7 +144,7 @@ def write(path, frames, w, h, fps=30, crf=21):
 
 
 STILL = {'dam': ('map-dam/pieces/dam-burst/renders/cracks-from-the-car.jpg', dam), 'dunes': ('map-redwater/renders/02-dunes.png', dunes), 'flood': ('map-redwater/renders/look-plaza.jpg', flood), 'slushie': ('merged-towers/slushie-machine/renders/on-the-coast.jpg', slushie)}
-DRIVE = {'river': (30.25, 3.2, river), 'road': (17.6, 2.4, road)}
+DRIVE = {'river': (30.25, 3.2, river), 'road': (1.75, 2.4, road)}
 
 
 def shot(name, w, t=None):
@@ -160,23 +160,61 @@ def shot(name, w, t=None):
 PAINT = dict(Water_Splash='sea', Water_Spray='river', Water_Drops='sea', Water_Jet='sea', Water_Ring='lake', Water_Mist='mist', Puddle='gum', Slush_Splat='slush', Slush_Bits='slush', Foam_Pop='foam', Foam_Front='foam', Foam_Patch='foam', Bubble='soap', Bubble_Pop='soap', Mud_Kick='mud', Sand_Kick='sand')
 
 
-def sheet_frames(seconds=4., S=240):
+def sheet_frames(seconds=5., S=270):
     """Every look of every strip in a box of its own."""
-    B = [(n, l) for n in ROW for l in range(int(ROW[n]['Looks']))]; cols = 8; wide = {'Foam_Front': 2}; place = []; x = y = 0
+    B = [(n, l) for n in ROW for l in range(int(ROW[n]['Looks']))]; cols = 7; wide = {'Foam_Front': 2}; place = []; x = y = 0
     for n, l in B:
         c = wide.get(n, 1)
         if x + c > cols: x = 0; y += 1
         place.append((n, l, x, y, c)); x += c
-    H = (y + 1) * S; bg = np.zeros((H, cols * S, 3), np.float32)
+    H = (y + 1) * S; bg = np.empty((H, cols * S, 3), np.float32); bg[:] = np.array([.33, .42, .38]) * .94
     for n, l, x, y, c in place: bg[y * S:y * S + S, x * S:(x + c) * S] = np.array([.33, .42, .38]) * (1.06 if (x + y) % 2 else .94)
+    words = np.zeros((H, cols * S), np.uint8)
+    for n, l, x, y, c in place: cv2.putText(words, n.replace('_', ' ') + (f' {l + 1}' if int(ROW[n]['Looks']) > 1 else ''), (x * S + 9, y * S + 21), cv2.FONT_HERSHEY_SIMPLEX, .5, 255, 1, cv2.LINE_AA)
+    words = words[..., None].astype(np.float32) / 255
     for i in range(int(seconds * 30)):
         im = bg.copy(); t = i / 30
         for n, l, x, y, c in place:
             r = ROW[n]; w, h = float(r['CellWidthM']), float(r['CellHeightM']); long = int(r['FramesPerLook']) / float(r['Fps']); box = im[y * S:y * S + S, x * S:(x + c) * S]
-            px = min(c * S / w, S / h) * .96; s = t if r['Loop'] == 'True' else t % (long + .25); u = float(r['PivotU'].split('|')[l]); X = c * S / 2 + (u - .5) * w * px; Y = S * .02 + float(r['PivotV']) * h * px + (S * .96 - h * px) * .6
+            px = min(c * S / w, S / h) * .96; s = t if r['Loop'] == 'True' else (t + (x * .37 + y * .23)) % (long + .15); u = float(r['PivotU'].split('|')[l]); X = c * S / 2 + (u - .5) * w * px; Y = S * .02 + float(r['PivotV']) * h * px + (S * .96 - h * px) * .6
             put(box, n, l, s, X, Y, px, PAINT[n])
-            cv2.putText(box, n.replace('_', ' ') + (f' {l + 1}' if int(r['Looks']) > 1 else ''), (9, 21), cv2.FONT_HERSHEY_SIMPLEX, .5, (1, 1, 1), 1, cv2.LINE_AA)
-        yield im
+        yield im * (1 - words) + words
+
+
+def frame(n, look, f, S, wide=1, paint=None):
+    """One frame in a box."""
+    r = ROW[n]; im = np.empty((S, S * wide, 3), np.float32); im[:] = [.33, .42, .38]; w, h = float(r['CellWidthM']), float(r['CellHeightM']); px = min(S * wide / w, S / h) * .97; u = float(r['PivotU'].split('|')[look])
+    put(im, n, look, (f + .5) / float(r['Fps']), S * wide / 2 + (u - .5) * w * px, S / 2 + (float(r['PivotV']) - .5) * h * px, px, paint or PAINT[n]); return im
+
+
+def label(im, text, x=10, y=24, size=.6):
+    a = (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)
+    cv2.putText(a, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, size, (255, 255, 255), 1, cv2.LINE_AA)
+    return a.astype(np.float32) / 255
+
+
+def overview(S=190):
+    """Five moments of each strip."""
+    out = []
+    for n, r in ROW.items():
+        N = int(r['FramesPerLook']); L = int(r['Looks']); wide = 2 if n == 'Foam_Front' else 1; c = 5 if wide == 1 else 3; F = [round((i + .6) * N / (c + .6)) for i in range(c)]
+        row = np.hstack([frame(n, i % L if n in ('Water_Drops', 'Slush_Bits') else 0 if i < 3 or L == 1 else 1, f, S, wide) for i, f in enumerate(F)])[:, :S * 5]
+        out.append(label(np.pad(row, ((0, 4), (0, 5 * S + 6 - row.shape[1]), (0, 0)), constant_values=.2), n.replace('_', ' ')))
+    return np.vstack([np.hstack(out[i:i + 2]) for i in range(0, len(out), 2)])
+
+
+def closeups(S=420):
+    pick = (('Water_Splash', 0, 5, 'sea'), ('Water_Spray', 1, 6, 'sea'), ('Slush_Splat', 1, 5, 'slush'), ('Foam_Pop', 0, 5, 'foam'), ('Mud_Kick', 1, 6, 'mud'), ('Sand_Kick', 0, 7, 'sand'), ('Bubble_Pop', 0, 2, 'soap'), ('Water_Mist', 0, 7, 'mist'))
+    a = [label(frame(n, l, f, S, 1, p), n.replace('_', ' '), 14, 32, .8) for n, l, f, p in pick]; return np.vstack([np.hstack(a[:4]), np.hstack(a[4:])])
+
+
+def distance(w=1600):
+    """10, 20, 40 and 80 m ahead of the camera, at the sizes the game would use."""
+    im = next(film_frames(*DRIVE['river'][:1], .05, w)).copy(); R = Road(w)
+    for z, x in ((80, 0.), (40, 0.), (20, 0.), (10, 0.)):
+        for i, (n, l, t, p) in enumerate((('Slush_Splat', 0, .3, 'slush'), ('Water_Splash', 0, .3, 'river'), ('Foam_Pop', 0, .3, 'foam'), ('Mud_Kick', 1, .3, 'mud'))): R.put(im, n, l, t, (-1.5 + i) * z * .28 + (z == 10) * (.6 if i > 1 else -.6), z, 1., p)
+        im = label(im, f'{z} m', 12, int(R.at(0, z)[1]) + 6, .7)
+    return im
 
 
 if __name__ == '__main__':
@@ -184,7 +222,9 @@ if __name__ == '__main__':
     save = lambda n, im, q=88: cv2.imwrite(os.path.join(OUT, n + '.jpg'), cv2.cvtColor((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, q])
     if what == 'film': write(os.path.join(OUT, 'in-the-game.mp4'), (f for n in ('river', 'road', 'slushie', 'dam', 'dunes', 'flood') for f in shot(n, 1280)), 1280, 720, crf=23)
     if what == 'sheet':
-        g = sheet_frames(); a = next(g); a = np.pad(a, ((0, a.shape[0] % 2), (0, 0), (0, 0))); h, w = a.shape[:2]; write(os.path.join(OUT, 'all-strips.mp4'), (np.pad(f, ((0, h - f.shape[0]), (0, 0), (0, 0))) for f in sheet_frames()), w, h, crf=22)
+        g = sheet_frames(); h, w = next(g).shape[:2]; write(os.path.join(OUT, 'all-strips.mp4'), sheet_frames(), w, h, crf=22)
     if what == 'stills':
         for n, t in (('river', 1.15), ('road', 1.35), ('slushie', 1.5), ('dam', 1.3), ('dunes', 1.4), ('flood', 1.)):
             if len(sys.argv) < 3 or n in sys.argv[2:]: save('in-the-game-' + n, [*shot(n, 1600, t)][0])
+        for n, f in (('overview', overview), ('closeups', closeups), ('distance', distance)):
+            if len(sys.argv) < 3 or n in sys.argv[2:]: save(n, f(), 84)

@@ -94,7 +94,7 @@ def drops(k, t):
     if k == 3:   # a handful
         R = seed(3)
         for i in range(8):
-            p = R.uniform(-.17, .17, 3); p[1] = 0; b = R.uniform(0, PI2); S.append(ball(p + .018 * V(np.cos(a + b), 0, np.sin(a + b)), R.uniform(.022, .062), .02, .9 * (i % 3 == 0)))
+            p = R.uniform(-.155, .155, 3); p[1] = 0; b = R.uniform(0, PI2); S.append(ball(p + .018 * V(np.cos(a + b), 0, np.sin(a + b)), R.uniform(.022, .062), .02, .9 * (i % 3 == 0)))
     return S
 
 
@@ -133,7 +133,7 @@ def ring(k, t):
 
 def puddle(k, t):
     """Lands, lies there (frame 7 is the one to hold), then dries up from the edge."""
-    R = seed(6, k); S = []; out = ease(-.1, .42, t) ** .8; dry = ease(.55, 1, t); a = 0.
+    R = seed(6, k); S = []; out = ease(-.1, .42, t) ** .8; dry = ease(.5, .94, t); a = 0.
     while a < PI2 - .25:
         l = R.uniform(.72, 1.3); q = V(np.cos(a), np.sin(a), 0); w = R.uniform(.15, .27); e = l * out * (1 - .5 * dry)
         S.append(rod(q * .35 * out, .42 * out * (1 - dry) ** .7, q * e, w * out * (1 - dry) ** .7, .07))
@@ -282,7 +282,7 @@ def bubble_pop(k, t):
     """The skin tears open from one side. 0: only drops are left. 1: it leaves a ring of light."""
     f = t * 8; h = max(0, f - .6) * .55
     skin = [(0, 0, .40 * (1 + .05 * min(f, 2)), 1, 1, 0, 1, (-.7, .6, h) if h > 0 else None)] if h < 1.9 else []
-    S = []; R = seed(13, k); u = np.clip((f - .8) / 7.2, 0, 1)
+    S = []; R = seed(13, k); u = np.clip((f - .8) / 6.4, 0, 1)
     if u > 0:
         for i in range(16):
             a = i / 16 * PI2 + R.uniform(-.15, .15); d = V(np.cos(a), 0, np.sin(a)); go = .39 + (.24 if k == 0 else .16) * (1 - (1 - u) ** 2) * R.uniform(.3, 1.); l = .07 * (1 - u)
@@ -310,7 +310,7 @@ def mud(k, t):
             q = fly(p, v, s); f = s * R.uniform(6, 14)
             for j in range(4): S.append(ball(q + spin(V(*R.normal(0, .55, 3)), f, f * .5) * r, r * R.uniform(.45, .85), .03, .0, .5))
     for i in range(12):
-        x = i / 12 * 1.0 if k == 0 else np.cos(i * 2.4) * .6; S.append(ball(V(x * ease(-.1, .4, t), (0 if k == 0 else np.sin(i * 2.4) * .5), 0), R.uniform(.05, .13) * ease(-.1, .1, t) * end ** 2, .05, 0, .4))
+        x = i / 12 * 1.0 if k == 0 else np.cos(i * 2.4) * .6; S.append(ball(V(x * ease(-.1, .4, t), (0 if k == 0 else np.sin(i * 2.4) * .5), 0), R.uniform(.05, .13) * ease(-.1, .1, t) * (1 - ease(.2, .65, t)), .05, 0, .4))
     return S
 
 
@@ -379,7 +379,7 @@ def row(fn, looks, frames, cols, rows, cell, fps, loop, meters, foot, middle=0.,
 
 STRIPS = {
     'Water_Splash':  row(splash, 2, 16, 8, 4, (256, 256), 20, False, 4.0, .17, tall=1.5),
-    'Water_Spray':   row(spray, 2, 16, 8, 4, (256, 256), 24, True, 3.4, .10, middle=(1.45, 0.), tall=1.4),
+    'Water_Spray':   row(spray, 2, 16, 8, 4, (256, 256), 24, True, 3.4, .10, middle=(1.38, 0.), tall=1.4),
     'Water_Drops':   row(drops, 4, 8, 8, 4, (128, 128), 16, True, .5, .5, pitch=0., tall=9., floor=-9.),
     'Water_Jet':     row(jet, 1, 8, 8, 1, (128, 512), 16, True, 1.0, 0., pitch=0., tall=99., floor=-9.),
     'Water_Ring':    row(ring, 1, 16, 4, 4, (256, 256), 20, False, 3.8, .5, pitch=90., tall=9., floor=-9.),
@@ -391,8 +391,8 @@ STRIPS = {
     'Foam_Front':    row(surf, 1, 16, 4, 4, (512, 256), 16, True, 8.0, .13, tall=2.6),
     'Foam_Patch':    row(lace, 1, 16, 4, 4, (256, 256), 8, False, 3.6, .5, pitch=90., tall=9., floor=-9.),
     'Bubble':        row(bubble, 2, 8, 8, 2, (128, 128), 10, True, 1.0, .5, kind='bubble', blend='Translucent'),
-    'Bubble_Pop':    row(bubble_pop, 2, 8, 8, 2, (128, 128), 20, False, 1.25, .5, kind='pop', blend='Translucent'),
-    'Mud_Kick':      row(mud, 2, 16, 8, 4, (256, 256), 22, False, 3.4, .12, middle=(1.4, 0.), tall=1.4),
+    'Bubble_Pop':    row(bubble_pop, 2, 8, 8, 2, (128, 128), 20, False, 1.4, .5, kind='pop', blend='Translucent'),
+    'Mud_Kick':      row(mud, 2, 16, 8, 4, (256, 256), 22, False, 3.4, .12, middle=(1.34, 0.), tall=1.4),
     'Sand_Kick':     row(sand, 2, 16, 8, 4, (256, 256), 20, False, 3.2, .10, middle=(1.4, 0.), kind='cloud', blend='Translucent'),
 }
 

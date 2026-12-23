@@ -1,6 +1,6 @@
-"""Draws the strips. Needs NumPy, Numba and Pillow, no Blender.
+"""Draws the strips. Needs NumPy, SciPy, Numba and Pillow, no Blender.
 
-  python make.py                 all of them, about 6 minutes on 4 cores
+  python make.py                 all of them, about 5 minutes on 4 cores
   python make.py Water_Splash    only these
   python make.py --table         only strips.csv
 """
@@ -13,12 +13,24 @@ import strips as X
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'strips')
 
 
+TILES = 'Water_Jet', 'Foam_Front'   # these meet themselves at the edges
+
+
+def clean(a):
+    """Nothing may touch the edge, or it shows in the neighbor frame: drops that fly out are left away."""
+    b = 6 if a.shape[1] > 200 else 3; edge = np.ones(a.shape[:2], bool); edge[b:-b, b:-b] = False
+    part, n = ndimage.label(a[..., 3] > .02, np.ones((3, 3))); out = np.unique(part[edge & (part > 0)])
+    for i in out:
+        if (part == i).sum() < .01 * part.size: a[part == i] = 0
+    a[edge & (part == 0), 3] = 0; return a
+
+
 def sheet(name):
     s = X.STRIPS[name]; w, h = s['cell']; im = np.zeros((h * s['rows'], w * s['cols'], 4), np.float32)
     for look in range(s['looks']):
         for f in range(s['frames']):
             n = look * s['frames'] + f; y, x = n // s['cols'] * h, n % s['cols'] * w
-            im[y:y + h, x:x + w] = X.cell(name, look, f)
+            im[y:y + h, x:x + w] = X.cell(name, look, f) if name in TILES else clean(X.cell(name, look, f))
     # The color runs on under the transparent part, so smaller mips get no dark edges.
     empty = im[..., 3] < .02
     if empty.any() and not empty.all():
