@@ -19,16 +19,16 @@
 #include "InputModifiers.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "PuffField.h"
 #include "Sea.h"
+#include "TunePanel.h"
 
 namespace
 {
-	// The body box sits this far above the ground when the car is at rest, in cm.
-	constexpr float HullHeight = 82.f;
-	const TCHAR* CarPath = TEXT("/Game/Art/Car/");
-	const TCHAR* WheelNames[4] = { TEXT("FR"), TEXT("FL"), TEXT("RR"), TEXT("RL") }; // the art names sides as seen from the front
+	const FRotator ArtTurn(0, -90, 0); // the art faces the other way round
 
 	FString NameOf(const FHitResult& Hit)
 	{
@@ -47,23 +47,17 @@ ABuggyPawn::ABuggyPawn()
 
 	Hull = CreateDefaultSubobject<UBoxComponent>("Hull");
 	RootComponent = Hull;
-	Hull->SetBoxExtent(FVector(158, 78, 26));
 	Hull->SetCollisionProfileName("Vehicle");
 	Hull->SetSimulatePhysics(true);
-	Hull->BodyInstance.InertiaTensorScale = FVector(1.5f, 1.25f, 1.15f);
 	Hull->BodyInstance.bUseCCD = true;
 	Hull->SetNotifyRigidBodyCollision(true);
 
 	Roof = CreateDefaultSubobject<UCapsuleComponent>("Roof");
 	Roof->SetupAttachment(Hull);
-	Roof->SetCapsuleSize(48, 78);
-	Roof->SetRelativeLocationAndRotation(FVector(-25, 0, 62), FRotator(0, 0, 90));
 	Roof->SetCollisionProfileName("Vehicle");
 
-	const FRotator ArtTurn(0, -90, 0); // the art faces the other way round
 	Body = CreateDefaultSubobject<UStaticMeshComponent>("Body");
 	Body->SetupAttachment(Hull);
-	Body->SetRelativeLocationAndRotation(FVector(0, 0, -HullHeight), ArtTurn);
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	Driver = CreateDefaultSubobject<USkeletalMeshComponent>("Driver");
@@ -80,12 +74,6 @@ ABuggyPawn::ABuggyPawn()
 		Calipers[i]->SetupAttachment(Hull);
 		Calipers[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
-	// Rest positions from the art: front axle 1.045 m ahead, rear 1.04 m behind, 0.988 m to each side.
-	Sim.Mounts[0] = FVector(104.5, -98.8, 49.3 - HullHeight);
-	Sim.Mounts[1] = FVector(104.5, 98.8, 49.3 - HullHeight);
-	Sim.Mounts[2] = FVector(-104.0, -98.8, 56.9 - HullHeight);
-	Sim.Mounts[3] = FVector(-104.0, 98.8, 56.9 - HullHeight);
-
 	Camera = CreateDefaultSubobject<UCameraComponent>("Camera");
 	Camera->SetupAttachment(Hull);
 	Camera->SetUsingAbsoluteLocation(true);
@@ -99,6 +87,13 @@ ABuggyPawn::ABuggyPawn()
 	Sound = CreateDefaultSubobject<UEngineSound>("Sound");
 	Sound->SetupAttachment(Hull);
 	Sound->bAutoActivate = true;
+
+	Shape = &FCarModel::Of("Buggy");
+	Hull->SetBoxExtent(Shape->Hull);
+	Hull->BodyInstance.InertiaTensorScale = Shape->Inertia;
+	Roof->SetCapsuleSize(Shape->RoofSize.X, Shape->RoofSize.Y);
+	Roof->SetRelativeLocationAndRotation(Shape->Roof, FRotator(0, 0, 90));
+	Body->SetRelativeLocationAndRotation(FVector(0, 0, -Shape->HullHeight), ArtTurn);
 }
 
 void ABuggyPawn::BeginPlay()
@@ -112,22 +107,16 @@ void ABuggyPawn::BeginPlay()
 	Slick->Restitution = 0.15f;
 	Hull->SetPhysMaterialOverride(Slick);
 	// These need a running world, so they can't be set in the constructor.
-	Hull->SetMassOverrideInKg(NAME_None, 900.f);
 	Hull->SetLinearDamping(0.f);
 	Hull->SetAngularDamping(0.05f);
-	Hull->SetCenterOfMass(FVector(0, 0, -16));
 	Hull->BodyInstance.SetMaxAngularVelocityInRadians(14.f, false);
 	Hull->OnComponentHit.AddDynamic(this, &ABuggyPawn::HitBody);
 
-	const FString Car(CarPath);
-	Body->SetStaticMesh(Load<UStaticMesh>(Car + TEXT("Body.Body")));
-	for (int32 i = 0; i < 4; ++i)
-	{
-		const FString Name(WheelNames[i]);
-		Wheels[i]->SetStaticMesh(Load<UStaticMesh>(FString::Printf(TEXT("%sWheel_%s.Wheel_%s"), CarPath, *Name, *Name)));
-		Calipers[i]->SetStaticMesh(Load<UStaticMesh>(FString::Printf(TEXT("%sCaliper_%s.Caliper_%s"), CarPath, *Name, *Name)));
-	}
-	SetDriver("NanaNitro");
+	FName First = "Buggy";
+	FParse::Value(FCommandLine::Get(), TEXT("Vehicle="), First); // for tests
+	Shape = &FCarModel::Of(First);
+	WearShape();
+	if (UGameInstance* Game = GetGameInstance()) if (UTunePanel* Panel = Game->GetSubsystem<UTunePanel>()) Panel->ShowVehicle(Shape->Name); // and its numbers
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (UMaterialInterface* PuffLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, PuffLook);
 	Dust->SetStaticMesh(Puffs->GetStaticMesh());
@@ -346,6 +335,7 @@ void ABuggyPawn::Wear(const TCHAR* Mesh, const FVector& At)
 	C->SetupAttachment(Body);
 	C->SetRelativeLocation(At);
 	C->RegisterComponent();
+	Worn.Add(C);
 }
 
 void ABuggyPawn::SetBlur(float Power)
@@ -364,20 +354,38 @@ FString ABuggyPawn::DriverFolder(FName Name) { return Name == "NanaNitro" ? FStr
 void ABuggyPawn::SetDriver(FName Name)
 {
 	if (Name == DriverNow) return;
-	const FString Folder = DriverFolder(Name), Drive = Name == "NanaNitro" ? TEXT("Nitro_Drive") : TEXT("Drive");
-	USkeletalMesh* Who = Load<USkeletalMesh>(*(Folder + TEXT("Driver.Driver")));
-	if (!Who) return; // not imported yet: whoever sits there stays
 	DriverNow = Name;
-	Driver->SetSkeletalMeshAsset(Who);
-	if (UAnimSequence* A = Load<UAnimSequence>(*(Folder + Drive + TEXT(".") + Drive))) Driver->PlayAnimation(A, true);
+	if (Shape) LoadDriver();
+}
+
+void ABuggyPawn::LoadDriver()
+{
+	const FCarModel& C = *Shape;
+	USkeletalMesh* Who = nullptr;
+	UAnimSequence* Move = nullptr;
+	if (DriverNow != "NanaNitro")
+	{
+		// Everybody but Nana has one model with a loop for the wheel and one for the handlebar.
+		const FString Folder = DriverFolder(DriverNow), Loop = C.bBike ? TEXT("Ride") : TEXT("Drive");
+		Who = LoadObject<USkeletalMesh>(nullptr, *(Folder + TEXT("Driver.Driver")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		Move = LoadObject<UAnimSequence>(nullptr, *(Folder + Loop + TEXT(".") + Loop), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+	// Nana, or somebody who isn't imported yet: then she drives for them.
+	if (!Who || !Move) { Who = Load<USkeletalMesh>(C.Driver); Move = Load<UAnimSequence>(C.DriverMove); }
+	if (!Who) return;
+	if (Who != Driver->GetSkeletalMeshAsset()) Driver->SetSkeletalMeshAsset(Who);
+	if (Move) Driver->PlayAnimation(Move, true);
 }
 
 const UBuggyTuning& ABuggyPawn::Tuning() const { return Own ? *Own : UBuggyTuning::Get(); }
 
 void ABuggyPawn::SetTuning(TFunctionRef<void(UBuggyTuning&)> Change)
 {
-	UBuggyTuning* T = DuplicateObject(&UBuggyTuning::Get(), this);
+	UBuggyTuning* T = DuplicateObject(&UBuggyTuning::Plain(), this);
 	Change(*T);
+	// Whatever the player changed about the view counts for every stage of the car.
+	const UBuggyTuning& Now = UBuggyTuning::Get();
+	T->CamDistance = Now.CamDistance; T->CamHeight = Now.CamHeight; T->CamTurn = Now.CamTurn; T->CamFov = Now.CamFov; T->CamWiden = Now.CamWiden; T->CamShake = Now.CamShake;
 	FScopeLock Lock(&Guard);
 	Own = T;
 }
@@ -428,7 +436,8 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 	{
 		const float Power = FMath::Clamp(L.Impact / 14.f, 0.f, 1.f);
 		CamKick = FMath::Max(CamKick, Power);
-		Sound->Thump = 0.25f + Power * 0.75f;
+		if (L.Impact > 6.f) JawSpeed = 60.f + 260.f * Power; // the truck's bumper drops open
+		if (Sound->HasVoice()) Sound->Cue(FCarVoice::Land, 0.25f + Power * 0.75f); else Sound->Thump = 0.25f + Power * 0.75f;
 		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, W.Ground, 5 + Power * 14, Power);
 	}
 
@@ -462,7 +471,7 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	}
 	const FQuat Turn = FRotationMatrix::MakeFromZX(Up, Flat).ToQuat();
 	FScopeLock Lock(&Guard);
-	SetActorLocationAndRotation(Ground + Up * (HullHeight + 14.f), Turn, false, nullptr, ETeleportType::ResetPhysics);
+	SetActorLocationAndRotation(Ground + Up * (Shape->HullHeight + 14.f), Turn, false, nullptr, ETeleportType::ResetPhysics);
 	Hull->SetPhysicsLinearVelocity(Turn.GetForwardVector() * Speed * 100.f);
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
 	Sim.ClearAir();
@@ -579,22 +588,167 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 
 // ---------------------------------------------------------------- looks
 
+void ABuggyPawn::DriveThis(FName Car)
+{
+	const FCarModel& To = FCarModel::Of(Car);
+	const bool bNew = &To != Shape;
+	if (bNew)
+	{
+		const FVector At = GetActorLocation(), Nose = GetActorForwardVector();
+		const float Speed = State.ForwardSpeed / 100.f;
+		Shape = &To;
+		WearShape();
+		PlaceAt(At, Nose, Speed, false);
+	}
+	// The F1 menu holds the numbers of today's car, so it has to know which one that is.
+	if (UGameInstance* Game = GetGameInstance()) if (UTunePanel* Panel = Game->GetSubsystem<UTunePanel>()) Panel->ShowVehicle(Shape->Name);
+	if (bNew) OnCarChanged.Broadcast();
+}
+
+void ABuggyPawn::WearShape()
+{
+	const FCarModel& C = *Shape;
+	const auto Mesh = [&C](const TCHAR* Name) -> UStaticMesh* { return Name ? Load<UStaticMesh>(FString::Printf(TEXT("%s%s.%s"), C.Folder, Name, Name)) : nullptr; };
+	{
+		// The physics thread reads the wheels, so it waits a moment.
+		FScopeLock Lock(&Guard);
+		for (int32 i = 0; i < 4; ++i) { Sim.Mounts[i] = C.Wheels[i] - FVector(0, 0, C.HullHeight); Sim.Radii[i] = C.Radius[i]; }
+	}
+	Hull->SetBoxExtent(C.Hull);
+	Roof->SetCapsuleSize(C.RoofSize.X, C.RoofSize.Y);
+	Roof->SetRelativeLocation(C.Roof);
+	Hull->BodyInstance.InertiaTensorScale = C.Inertia;
+	Hull->SetMassOverrideInKg(NAME_None, C.Mass);
+	Hull->SetCenterOfMass(FVector(0, 0, C.CentreOfMass));
+	Body->SetStaticMesh(Mesh(TEXT("Body")));
+	for (int32 i = 0; i < 4; ++i)
+	{
+		Wheels[i]->SetStaticMesh(Mesh(C.WheelMesh[i]));
+		Calipers[i]->SetStaticMesh(Mesh(C.CaliperMesh[i]));
+	}
+	for (UStaticMeshComponent* P : PartMeshes) if (P) P->DestroyComponent();
+	PartMeshes.Reset(); Parts.Reset();
+	for (const FCarPart& Is : C.Parts)
+	{
+		UStaticMesh* M = Mesh(Is.Mesh);
+		if (!M) { UE_LOG(LogTemp, Warning, TEXT("%s has no part called %s"), *C.Name.ToString(), Is.Mesh); continue; }
+		UStaticMeshComponent* P = NewObject<UStaticMeshComponent>(this);
+		P->SetStaticMesh(M);
+		P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		P->SetupAttachment(Hull);
+		P->RegisterComponent();
+		PartMeshes.Add(P); Parts.Add({ P, Is });
+	}
+	LoadDriver();
+	Driver->SetRelativeLocation(ArtTurn.UnrotateVector(C.Seat));
+	Sound->UseVoice(FCarVoice::Of(C.Name));
+	// The taps of the personal wave were made for the buggy's sides.
+	for (UStaticMeshComponent* W : Worn) if (W) W->SetVisibility(C.Name == "Buggy");
+	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
+}
+
+void ABuggyPawn::Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale) const
+{
+	const FVector Foot(0, 0, -Shape->HullHeight);
+	if (BikeLean != 0.f)
+	{
+		const FQuat Lean(FVector::ForwardVector, -FMath::DegreesToRadians(BikeLean));
+		At = Foot + Lean.RotateVector(At - Foot);
+		Turn = Lean * Turn;
+	}
+	// Giant mode: everything grows from the ground up.
+	Part->SetRelativeTransform(FTransform(Turn, Foot + (At - Foot) * Size, Scale * Size));
+}
+
 void ABuggyPawn::MoveParts(float Dt)
 {
 	const UBuggyTuning& T = Tuning();
-	const FQuat Art(FRotator(0, -90, 0));
+	const FCarModel& C = *Shape;
+	const FQuat Art(ArtTurn);
+	const bool bAir = State.GroundedWheels == 0 && State.AirTime > 0.08f;
 	Size = FMath::FInterpTo(Size, WantSize, Dt, 5.f);
-	if (FMath::Abs(Size - Body->GetRelativeScale3D().X) > 0.0005f) Body->SetRelativeScale3D(FVector(Size));
+	float Up[4]; // how far each wheel is above its place at rest, in cm
+	for (int32 i = 0; i < 4; ++i) Up[i] = FMath::Clamp(State.Wheels[i].Lift, 0.f, (T.TravelDown + T.TravelUp) * 100.f + 4.f) - T.TravelDown * 100.f;
+
+	if (C.bBike)
+	{
+		// As far over as it takes to balance the turn, a bit more in a slide. In the air the player leans it.
+		const float Pull = State.ForwardSpeed * float(State.AngularVelocity | GetActorUpVector());
+		const float Want = bAir ? State.SteerAngle * 0.6f : FMath::RadiansToDegrees(FMath::Atan(Pull / 981.f)) * (State.bDrifting ? 1.15f : 1.f);
+		BikeLean = FMath::FInterpTo(BikeLean, FMath::Clamp(Want, -C.MostLean, C.MostLean), Dt, bAir ? 4.f : 7.f);
+		Up[0] = Up[1] = (Up[0] + Up[1]) * 0.5f;
+		Up[2] = Up[3] = (Up[2] + Up[3]) * 0.5f;
+	}
+	Pose(Body, FVector(0, 0, -C.HullHeight), Art);
+
+	const FQuat Steer(FVector::UpVector, FMath::DegreesToRadians(State.SteerAngle));
+	// A bike's fork: turns about its slanted stem, and the front wheel slides along it.
+	const FCarPart* Fork = C.Parts.FindByPredicate([](const FCarPart& P) { return P.Kind == ECarPart::Fork; });
+	const FCarPart* Arm = C.Parts.FindByPredicate([](const FCarPart& P) { return P.Kind == ECarPart::Swingarm; });
+	const FVector Stem = Fork ? FVector(-Fork->To.Y, -Fork->To.X, Fork->To.Z).GetSafeNormal() : FVector::UpVector, StemAt = Fork ? C.FromArt(Fork->At) : FVector::ZeroVector;
+	const FQuat ForkTurn(Stem, FMath::DegreesToRadians(State.SteerAngle));
+	const auto OnFork = [&](const FVector& Rest) { return StemAt + ForkTurn.RotateVector(Rest - StemAt) + Stem * (Up[0] / FMath::Max(Stem.Z, 0.3)); };
+	// And its swingarm: long enough to carry the rear wheel up and down.
+	FVector ArmAt = FVector::ZeroVector, ArmRest = FVector::BackwardVector, ArmNow = ArmRest; FQuat ArmTurn = FQuat::Identity;
+	if (Arm)
+	{
+		ArmAt = C.FromArt(Arm->At); ArmRest = C.FromArt(Arm->To) - ArmAt;
+		const double Long = ArmRest.Size(), Z = FMath::Clamp(ArmRest.Z + Up[2], -Long * 0.9, Long * 0.9);
+		ArmNow = FVector(-FMath::Sqrt(Long * Long - Z * Z), ArmRest.Y, Z);
+		ArmTurn = FQuat::FindBetweenVectors(ArmRest, ArmNow);
+	}
+
 	for (int32 i = 0; i < 4; ++i)
 	{
 		const FBuggyWheelState& W = State.Wheels[i];
 		WheelTurn[i] = FMath::Fmod(WheelTurn[i] + W.SpinSpeed * Dt, 2.f * PI);
-		const FQuat Steer(FVector::UpVector, i < 2 ? FMath::DegreesToRadians(State.SteerAngle) : 0.f);
-		const FVector At = Sim.Mounts[i] + FVector(0, 0, FMath::Clamp(W.Lift, 0.f, (T.TravelDown + T.TravelUp) * 100.f + 4.f) - T.TravelDown * 100.f);
-		// Everything grows from the ground up.
-		const FVector Big(At.X * Size, At.Y * Size, (At.Z + HullHeight) * Size - HullHeight);
-		Wheels[i]->SetRelativeTransform(FTransform(Steer * FQuat(FVector::RightVector, WheelTurn[i]) * Art, Big, FVector(Size)));
-		Calipers[i]->SetRelativeTransform(FTransform(Steer * Art, Big, FVector(Size)));
+		if (!Wheels[i]->GetStaticMesh()) continue;
+		const FQuat Roll(FVector::RightVector, WheelTurn[i]);
+		FVector At = Sim.Mounts[i] + FVector(0, 0, Up[i]);
+		FQuat Way = i < 2 ? Steer : FQuat::Identity;
+		if (C.bBike) { At.Y = 0; if (i < 2) { At = OnFork(FVector(Sim.Mounts[i].X, 0, Sim.Mounts[i].Z)); Way = ForkTurn; } else At = ArmAt + ArmNow; }
+		Pose(Wheels[i], At, Way * Roll * Art);
+		if (Calipers[i]->GetStaticMesh()) Pose(Calipers[i], At, Way * Art);
+	}
+	if (Parts.IsEmpty()) return;
+
+	// The weight in the bed floats up in the air and comes down just after the wheels: a second thud.
+	if (bAir) { WeightSpeed = 0.f; WeightUp = FMath::FInterpTo(WeightUp, 12.f, Dt, 3.5f); }
+	else if (WeightUp > 0.f)
+	{
+		WeightSpeed += 1100.f * Dt; WeightUp -= WeightSpeed * Dt;
+		if (WeightUp <= 0.f) { WeightUp = 0.f; if (WeightSpeed > 90.f && State.AirTime <= 0.f) { if (Sound->HasVoice()) Sound->Cue(FCarVoice::Weight, FMath::Clamp(WeightSpeed / 160.f, 0.25f, 1.f)); else Sound->Thump = 0.55f; CamKick = FMath::Max(CamKick, 0.35f); } }
+	}
+	JawSpeed += (-JawOpen * 190.f - JawSpeed * 9.f) * Dt;
+	JawOpen = FMath::Clamp(JawOpen + JawSpeed * Dt, 0.f, 16.f);
+	if (JawOpen <= 0.f) JawSpeed = FMath::Max(JawSpeed, 0.f);
+	const float Puff = State.bBoosting ? 55.f : FMath::Abs(Wanted.Throttle) * (16.f + 9.f * FMath::Sin(CamClock * 31.f));
+	FlapOpen = FMath::FInterpTo(FlapOpen, Puff, Dt, 14.f);
+
+	for (const FPart& P : Parts)
+	{
+		const FVector From = C.FromArt(P.Is.At), To = C.FromArt(P.Is.To);
+		const float Left = Up[P.Is.Axle * 2], Right = Up[P.Is.Axle * 2 + 1];
+		const FVector AxleRest(C.Wheels[P.Is.Axle * 2].X, 0, C.Wheels[P.Is.Axle * 2].Z - C.HullHeight), AxleNow = AxleRest + FVector(0, 0, (Left + Right) * 0.5f);
+		const FQuat Tilt = FQuat::FindBetweenVectors(FVector::RightVector, FVector(0, 2.0 * FMath::Abs(C.Wheels[0].Y), Right - Left));
+		switch (P.Is.Kind)
+		{
+		case ECarPart::Axle: Pose(P.Mesh, AxleNow, Tilt * Art); break;
+		case ECarPart::Stretch: case ECarPart::Aim: case ECarPart::AimLow:
+		{
+			const FVector End = Arm ? ArmAt + ArmTurn.RotateVector(To - ArmAt) : AxleNow + Tilt.RotateVector(To - AxleRest);
+			const FVector Line = End - From;
+			const FQuat Aim = FQuat::FindBetweenVectors(C.bHangDown ? FVector::DownVector : To - From, Line);
+			Pose(P.Mesh, P.Is.Kind == ECarPart::AimLow ? End : From, Aim * Art, P.Is.Kind == ECarPart::Stretch ? FVector(1, 1, Line.Size() / FMath::Max((To - From).Size(), 1.0)) : FVector::OneVector);
+			break;
+		}
+		case ECarPart::Weight: Pose(P.Mesh, From + FVector(0, 0, WeightUp), Art); break;
+		case ECarPart::Jaw: Pose(P.Mesh, From, FQuat(FRotator(-JawOpen, 0, 0)) * Art); break;
+		case ECarPart::Flap: Pose(P.Mesh, From, FQuat(FRotator(FlapOpen, 0, 0)) * Art); break;
+		case ECarPart::Fork: Pose(P.Mesh, From, ForkTurn * Art); break;
+		case ECarPart::Slider: Pose(P.Mesh, OnFork(From), ForkTurn * Art); break;
+		case ECarPart::Swingarm: Pose(P.Mesh, ArmAt, ArmTurn * Art); break;
+		}
 	}
 }
 
@@ -659,7 +813,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		FPuff P;
 		P.Pos = W.Contact + FMath::VRand() * 14.f + FVector(0, 0, 8);
 		P.Vel = Back * FMath::FRandRange(60.f, 260.f) + State.Velocity * 0.22f + FMath::VRand() * 90.f + FVector(0, 0, bWet ? FMath::FRandRange(180.f, 480.f) : bClod ? 260.f : 90.f);
-		P.Size = bWet ? FMath::FRandRange(5.f, 18.f) : bClod ? FMath::FRandRange(4.f, 10.f) : FMath::FRandRange(34.f, 66.f);
+		P.Size = bWet ? FMath::FRandRange(5.f, 18.f) : bClod ? FMath::FRandRange(4.f, 10.f) * Shape->DustSize : FMath::FRandRange(34.f, 66.f) * Shape->DustSize;
 		P.Grow = bWet || bClod ? 0.8f : 3.6f;
 		P.Solid = bWet || bClod ? 1.f : 0.5f;
 		P.Life = FMath::FRandRange(0.35f, 0.85f);
@@ -675,11 +829,11 @@ void ABuggyPawn::MakeEffects(float Dt)
 	FlameDebt = State.bBoosting ? FlameDebt + Dt * 110.f : 0.f;
 	for (; FlameDebt >= 1.f; FlameDebt -= 1.f)
 	{
-		const float Side = FMath::RandBool() ? 58.f : -58.f;
+		const FVector Pipe = Shape->Exhaust * FVector(1, FMath::RandBool() ? 1.f : -1.f, 1);
 		FPuff P;
-		P.Pos = GetActorTransform().TransformPosition(FVector(-182, Side, -14)) + FMath::VRand() * 5.f;
-		P.Vel = State.Velocity * 0.9f + Back * FMath::FRandRange(500.f, 950.f) + FMath::VRand() * 60.f;
-		P.Size = FMath::FRandRange(16.f, 34.f);
+		P.Pos = GetActorTransform().TransformPosition(Pipe) + FMath::VRand() * 5.f;
+		P.Vel = State.Velocity * 0.9f + GetActorQuat().RotateVector(Shape->FlameWay) * FMath::FRandRange(500.f, 950.f) + FMath::VRand() * 60.f;
+		P.Size = FMath::FRandRange(16.f, 34.f) * Shape->FlameSize;
 		P.Grow = 0.35f;
 		P.Life = FMath::FRandRange(0.10f, 0.24f);
 		P.Drag = 1.f;
@@ -735,6 +889,15 @@ void ABuggyPawn::MakeNoise(float Dt)
 	const bool bAir = State.GroundedWheels == 0;
 	const float Revs = bAir ? 0.55f + 0.45f * FMath::Abs(In.Throttle) : 0.18f + 0.5f * Gear + 0.32f * Speed / T.TopSpeed;
 	Sound->Rpm = FMath::FInterpTo(Sound->Rpm.load(), FMath::Clamp(Revs, 0.f, 1.35f), Dt, 7.f);
+	Sound->Pitch = Shape->EnginePitch;
+	if (Sound->HasVoice())
+	{
+		// The truck's lids clap whenever you let go of the gas. The bike pops after a while of full gas, and when a boost ends.
+		const bool bLetGo = FullGas > (Shape->bBike ? 1.f : 0.15f) && In.Throttle < 0.2f;
+		if (bLetGo || (Shape->bBike && bBoostWas && !State.bBoosting)) Sound->Cue(FCarVoice::Lid, 1.f);
+		FullGas = In.Throttle > 0.8f ? FullGas + Dt : 0.f;
+		bBoostWas = State.bBoosting;
+	}
 	Sound->Load = FMath::Abs(In.Throttle) * (bAir ? 0.4f : 1.f);
 	Sound->Boost = State.bBoosting ? 1.f : 0.f;
 	Sound->Skid = State.GroundedWheels && State.Ground != EBuggyGround::Water ? FMath::Clamp((FMath::Abs(State.SlipAngle) - 8.f) / 26.f, 0.f, 1.f) * FMath::Min(Speed / 10.f, 1.f) : 0.f;

@@ -1,0 +1,293 @@
+// Checks that all tables in data/ fit together: names, levels without gaps, texts, pictures and sounds.
+// Use: node sim/check-data.mjs         mistakes only, each with its table, line, row and fix. Ends with an error code if there are any
+//      node sim/check-data.mjs todo    also lists what isn't finished yet, for example before you set a row to Ready
+// load.mjs has the rules the simulation can't run without. They come first here and aren't repeated below.
+// Rows with Ready False, and everything the game doesn't offer yet, never count as a mistake just because something is missing.
+import fs from 'node:fs'; import path from 'node:path'; import { load, read } from './load.mjs';
+
+const ROOT = path.join(import.meta.dirname, '..'), DATA = path.join(ROOT, 'data'), CODE = path.join(ROOT, 'Game/Source/WipeoutBuggy'), ART = path.join(ROOT, 'art');
+const mistakes = [], todo = [], skipped = [];
+const text = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n') : '';
+const files = (dir, end) => fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith(end)) : [];
+
+// ---------------------------------------------------------------- how a problem is reported
+
+const where = new Map(); // row -> 'data/x.csv line 5, Name'
+const at = (table, row) => where.get(row) ?? `data/${table}.csv${row ? `, ${row}` : ''}`;
+const say = (list, place, what, fix) => { if (!list.some(p => p.place === place && p.what === what)) list.push({place, what, fix}); };
+const need = (ok, place, what, fix) => { if (!ok) say(mistakes, place, what, fix); };
+const quote = l => l.map(x => `"${x}"`).join(', ');
+const some = (l, n = 6) => l.slice(0, n).join(', ') + (l.length > n ? ` and ${l.length - n} more` : '');
+
+// How many letters apart two names are. Two swapped letters count as one, upper and lower case don't count.
+function apart(a, b) {
+  a = String(a).toLowerCase(); b = String(b).toLowerCase(); const g = [];
+  for (let i = 0; i <= a.length; i++) { g[i] = [i]; for (let j = 1; j <= b.length; j++) {
+    g[i][j] = i === 0 ? j : Math.min(g[i-1][j] + 1, g[i][j-1] + 1, g[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) g[i][j] = Math.min(g[i][j], g[i-2][j-2] + 1);
+  } }
+  return g[a.length][b.length];
+}
+const nearest = (name, all) => [...all].map(n => [apart(name, n), n]).sort((x, y) => x[0] - y[0])[0] ?? [Infinity];
+// So close to a real name that it must be a typo, even in a row that isn't finished.
+const typo = (name, all) => { const [far, n] = nearest(name, all); return far <= (String(name).length >= 9 ? 2 : 1) ? n : undefined; };
+// The same for made-up words like SwingDamage. RingDamage is one letter away and just as right, so it's only a typo if a part of it, like "Damge", is no word that's used anywhere.
+const partsOf = w => String(w).match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])/g) ?? [];
+const misspelled = (name, all) => { if (partsOf(name).every(p => vocabulary.has(p.toLowerCase()))) return undefined; const [far, n] = nearest(name, all); return far <= 1 && String(name).length > 3 ? n : undefined; };
+const didYouMean = (name, all) => { const [far, n] = nearest(name, all); return far <= Math.max(2, String(name).length / 3) ? `Did you mean "${n}"?` : `It can be ${quote([...all].slice(0, 12))}${[...all].length > 12 ? ' and so on' : ''}.`; };
+
+function finish() {
+  // A comma too many moves every cell after it, so only that is worth saying about the row.
+  const moved = new Set(mistakes.filter(p => /^\d+ cells, expected/.test(p.what)).map(p => p.place)); for (let i = mistakes.length - 1; i >= 0; i--) if (moved.has(mistakes[i].place) && !/^\d+ cells/.test(mistakes[i].what)) mistakes.splice(i, 1);
+  const show = (title, list) => { if (list.length) console.log(`\n${title}\n`); for (const p of list) console.log(`  ${p.place}\n    ${p.what}${p.fix ? `\n    Fix: ${p.fix}` : ''}`); };
+  show(mistakes.length === 1 ? '1 MISTAKE' : `${mistakes.length} MISTAKES`, mistakes);
+  if (process.argv[2] === 'todo') show(`${todo.length} NOT FINISHED YET, which is fine until they're Ready or in the game`, todo);
+  if (skipped.length) console.log(`\nCouldn't check: ${skipped.join('; ')}.`);
+  console.log(`\n${mistakes.length ? `${mistakes.length} to fix.` : 'All tables fit together.'}${todo.length && process.argv[2] !== 'todo' ? ` ${todo.length} things aren't finished yet, which is fine. See them with: node sim/check-data.mjs todo` : ''}`);
+  process.exit(mistakes.length ? 1 : 0);
+}
+
+// ---------------------------------------------------------------- the files themselves
+
+for (const f of files(DATA, '.csv')) {
+  const raw = text(path.join(DATA, f)), head = raw.split('\n')[0], place = `data/${f}`;
+  need(raw[0] !== '\uFEFF', place, 'The file starts with an invisible mark, so the first column has the wrong name.', 'Save it as plain "UTF-8", not as "UTF-8 with BOM" or "CSV UTF-8".');
+  need(head.includes(',') || !head.includes(';'), place, 'The columns are separated by semicolons.', 'Save it with commas. Excel uses semicolons in some countries.');
+  need(!raw.includes('\uFFFD'), place, 'Some letters are broken.', 'Save the file as UTF-8 and type those letters again.');
+  need(raw.replace('\uFEFF', '').startsWith('Name,') || head.includes(';'), place, 'The first column isn\'t Name.', 'Put the Name column back in front.');
+  need(raw.trim().split('\n').length > 1, place, 'The table is empty, and the game won\'t start a round without it.', 'Add its rows back.');
+}
+const readme = text(path.join(DATA, 'README.md')), listedFiles = [...(/## Files\n([\s\S]*?)\n## /.exec(readme)?.[1] ?? '').matchAll(/^\| (`[^|]*) \|/gm)].flatMap(m => m[1].match(/\w+/g));
+for (const t of listedFiles) need(fs.existsSync(path.join(DATA, `${t}.csv`)), `data/${t}.csv`, 'The table is gone, but data/README.md still lists it.', 'Put it back. If it was renamed or removed on purpose, correct the README.');
+if (mistakes.length) { skipped.push('everything else, until the files above can be read'); finish(); }
+
+const {d} = read(), table = t => d[t] ?? [], row = (t, name) => table(t).find(r => r.Name === name), names = t => table(t).map(r => r.Name);
+for (const [t, rows] of Object.entries(d)) rows.forEach((r, i) => where.set(r, `data/${t}.csv line ${i + 2}, ${r.Name || 'a row without a name'}`));
+for (const [t, rows] of Object.entries(d)) d[t] = rows.filter(r => { const blank = r.Name === '' && Object.values(r).every(v => !v); need(!blank, at(t, r), 'The line is empty.', 'Remove it. The simulation takes it for a row.'); return !blank; });
+const line = r => Number(/line (\d+)/.exec(where.get(r))[1]);
+
+// Every word that the game, the simulation or data/README.md uses. Whatever a table names has to be one of them.
+const code = Object.fromEntries([...files(CODE, '.cpp'), ...files(CODE, '.h'), ...files(CODE, '.inl')].map(f => [f, text(path.join(CODE, f))])), allCode = Object.values(code).join('\n');
+const sims = files(import.meta.dirname, '.mjs').filter(f => f !== 'check-data.mjs').map(f => text(path.join(import.meta.dirname, f))).join('\n');
+const explained = (readme.match(/`[A-Za-z]\w*`/g) ?? []).map(w => w.slice(1, -1)), columns = new Set(Object.values(d).flatMap(rows => Object.keys(rows[0])));
+const words = new Set([readme, sims, allCode].flatMap(s => s.match(/[A-Za-z_]\w*/g) ?? []));
+const vocabulary = new Set([...words].flatMap(partsOf).map(p => p.toLowerCase()));
+// A misspelled column can cause a problem in every row, so that comes first.
+for (const [t, rows] of Object.entries(d)) for (const c of Object.keys(rows[0])) { const close = words.has(c) ? undefined : misspelled(c, [...columns, ...explained].filter(x => words.has(x))); need(close === undefined, `data/${t}.csv`, `Nothing knows the column "${c}".`, `Did you mean "${close}"?`); }
+
+// ---------------------------------------------------------------- what load.mjs finds, with the line and a fix
+
+const partOf = {Weapon1: 'weapons', Weapon2: 'weapons', EffectNeeded: 'effects'};
+const FIXES = [ // the words of load.mjs -> how to fix it
+  [/no enemy (\S+)$/, m => didYouMean(m[1], names('enemies'))], [/no driver (\S+)$/, m => didYouMean(m[1], names('drivers'))], [/no tower (\S+)$/, m => didYouMean(m[1], names('towers'))],
+  [/no boss (\S+)$/, m => didYouMean(m[1], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))], [/no weapon (\S+)$/, m => didYouMean(m[1], names('weapons'))],
+  [/unknown boss$/, (m, r) => ['MidBoss', 'EndBoss'].filter(c => r && !names('enemies').includes(r[c])).map(c => `${c} "${r[c]}" isn't in enemies. ${didYouMean(r[c], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))}`).join(' ')], [/unknown kind$/, () => 'Kind is Race, Tower or Driver.'],
+  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost'])],
+  [/cells, expected/, () => 'Every row needs as many commas as the first line. Put a text with a comma in it between "quotes".'], [/is used twice$/, () => 'Give one of them another name.'],
+  [/^missing (\S+) (\S+) (\d)/, m => `Add the row ${m[1]}_${m[2]}_${m[3]} to tower_upgrades. Every path in towers needs tiers 1 to 6.`],
+  [/^no numbers for (\S+) (\S+) (\d)/, m => `Add at least one row for ${m[1]}, ${m[2]}, ${m[3]} to tower_stats, or the upgrade does nothing.`],
+  [/no such tower, no such Op, or no number$/, (m, r) => !r ? '' : !names('towers').includes(r.Tower) ? `Tower: ${didYouMean(r.Tower, names('towers'))}` : typeof r.Value !== 'number' ? `Value must be a number, not "${r.Value}".` : 'Op is Set, Add or Multiply.'],
+  [/changes (\S+), but nothing sets it first$/, m => `Use Set in this row, or add a base row (Tier 0) that sets ${m[1]}.`],
+  [/missing part$/, (m, r) => r ? [...Object.entries(partOf).filter(([c, t]) => !names(t).includes(r[c])).map(([c, t]) => `${c} "${r[c]}" isn't in ${t}. ${didYouMean(r[c], names(t))}`), ...(names('weapons').includes(r.Name) ? [] : [`${r.Name} also needs a row in weapons, with Kind Super.`])].join(' ') : ''],
+  [/wrong number of levels$/, (m, r) => `weapon_levels has ${table('weapon_levels').filter(l => l.Weapon === r?.Name).length} rows for it. A weapon needs levels 1 to 5, a super weapon only level 1.`],
+  [/no recipe, or not a super weapon$/, () => 'Kind is Super exactly when super_weapons has a row with the same name.'],
+  [/drops when leveling up$/, () => 'Make the number at least as high as one level below.'], [/cheaper than the tier before$/, () => 'Raise XpCost, or lower it in the tier before.'],
+  [/Ready differs from weapons$/, () => 'Set Ready to the same in weapons and super_weapons.'], [/Ready, but one of its (weapons|towers) isn't$/, m => `Set it to False until both ${m[1]} are Ready.`],
+  [/there's no such car in cars$/, () => 'Set Ready to False until the car has a row in cars.'], [/need exactly one row$/, () => 'Add the missing pair, or remove the second one. The order of the two towers doesn\'t matter.'],
+  [/no (\S+) wave (\d+) in wave_scaling$/, m => `Add wave ${m[2]} of ${m[1]} to wave_scaling, or correct Mode or Wave here.`], [/^maps \S+: waves of (\S+) are missing$/, m => `Every wave of ${m[1]} in wave_scaling needs a row in waves, and there must be at least one. ${didYouMean(m[1], new Set(table('wave_scaling').map(w => w.Mode)))}`],
+  [/nothing in (\S+)$/, m => `Add the map's rows to ${m[1]}, or correct their Map column.`], [/steps must count up from 1$/, () => 'Number Step 1, 2, 3 and so on, from top to bottom.'],
+  [/^garage_upgrades: (\S+) (\S+) (\d+) is there 0 times$/, m => `Add the row ${m[1]}_${m[2]}_${m[3]}. Every car needs levels 1 to 10 of all four parts.`], [/^garage_upgrades: .* is there \d+ times$/, () => 'Keep one of them.'],
+  [/^garage_stats: (.*) changes nothing$/, m => `Add at least one row for ${m[1]} to garage_stats.`], [/cars has no number (\S+)$/, m => didYouMean(m[1], Object.keys(table('cars')[0] ?? {}).filter(k => typeof table('cars')[0][k] === 'number'))],
+  [/no better than the level before$/, () => 'Every level has to improve the number. RepairTime and SoftGroundSlowdown get better by going down.'],
+  [/^the buggy at 65%/, () => 'Change the buggy in cars and garage_stats, or the driving in BuggyTuning.h, so both are the same again.'],
+];
+try { load(); } catch (e) {
+  const [title, ...list] = e.message.split('\n');
+  if (title !== 'Problems in data/:') { need(false, 'sim/load.mjs', `It stopped with "${title}", so its own checks didn't finish.`, 'Correct what\'s listed below first. If nothing is, a whole table or column is probably missing or has a new name.'); }
+  for (const l of title === 'Problems in data/:' ? list : read().problems) {
+    const m = /^(\w+)(?:\.csv)?(?: line (\d+)| ([^\s:]+))?: (.*)$/.exec(l), t = m && d[m[1]] ? m[1] : /^missing/.test(l) ? 'tower_upgrades' : /^no numbers/.test(l) ? 'tower_stats' : /^the buggy/.test(l) ? 'garage_stats' : undefined;
+    const twice = /the name (.*) is used twice$/.exec(l), r = t && (m?.[2] ? d[t].find(x => line(x) === Number(m[2])) : twice ? d[t].findLast(x => String(x.Name) === twice[1]) : m?.[3] && row(t, m[3]));
+    if (m?.[2] && !r) continue; // an empty line, reported above
+    const [words, fix] = FIXES.find(([w]) => w.test(l)) ?? [];
+    const what = m && t ? m[4] : l; say(mistakes, r ? at(t, r) : t ? `data/${t}.csv` : 'data', what[0].toUpperCase() + what.slice(1) + (/[.!?]$/.test(what) ? '' : '.'), fix?.(words.exec(l), r));
+  }
+}
+
+// ---------------------------------------------------------------- what is in the game already
+
+// Maps have no Ready column. The game lists the finished ones in Profile.cpp.
+const inGame = (kind, all) => { const m = new RegExp(`Kind == K${kind}\\)\\s*return ([^;]+);`).exec(/bool UProfile::InGame[\s\S]*?\n}/.exec(code['Profile.cpp'] ?? '')?.[0] ?? ''); if (!m) { skipped.push(`which ${all} are in the game already, because UProfile::InGame in Profile.cpp looks different now`); return new Set(); } return m[1].trim() === 'true' ? new Set(names(all)) : new Set([...m[1].matchAll(/"(\w+)"/g)].map(x => x[1])); };
+// Cars follow the Ready column of car_extras, and a driver is in as soon as Challenges.cpp knows the model.
+const drivers = [...(/const FFile Files\[\][\s\S]*?};/.exec(code['Challenges.cpp'] ?? '')?.[0] ?? '').matchAll(/\{ "(\w+)", TEXT/g)].map(m => m[1]);
+if (!drivers.length) skipped.push('which drivers are in the game already, because the list in Challenges.cpp looks different now');
+const live = {maps: inGame('Map', 'maps'), cars: new Set(['Buggy', ...table('car_extras').filter(r => r.Ready === true).map(r => r.Car)]), drivers: new Set(drivers)};
+const modes = new Set(['Playtest', ...table('maps').filter(m => live.maps.has(m.Name)).map(m => m.WaveMode)]);
+live.enemies = new Set(table('waves').filter(w => modes.has(w.Mode)).map(w => w.Enemy).concat(table('maps').filter(m => live.maps.has(m.Name)).flatMap(m => [m.MidBoss, m.EndBoss])));
+for (const e of table('enemies')) if (live.enemies.has(e.Name)) live.enemies.add(e.BurstInto);
+for (const t of ['weapons', 'super_weapons', 'towers', 'merged_towers', 'car_extras']) live[t] = new Set(table(t).filter(r => r.Ready === true).map(r => r.Name));
+// Something is missing: a mistake if players can meet it already, otherwise it's still to do.
+const missing = (t, r, what, fix) => say(live[t].has(r.Name) ? mistakes : todo, at(t, r), live[t].has(r.Name) ? `${what} It's in the game already.` : what, fix);
+
+// ---------------------------------------------------------------- cells
+
+for (const [t, rows] of Object.entries(d)) {
+  const seen = new Map();
+  for (const r of rows) {
+    need(/^[A-Za-z]\w*$/.test(r.Name) && r.Name !== 'None', at(t, r), `"${r.Name}" can't be a row name.`, 'Use letters, digits and _ only, and start with a letter.');
+    const low = String(r.Name).toLowerCase(), other = seen.get(low); seen.set(low, r.Name);
+    need(!other || other === r.Name, at(t, r), `The game can't tell ${r.Name} from ${other}, because upper and lower case are the same to it.`, 'Give one of them another name.');
+  }
+  for (const c of Object.keys(rows[0])) {
+    const cells = rows.filter(r => r[c] !== undefined), of = kind => cells.filter(r => typeof r[c] === kind).length, numbers = of('number') > cells.length / 2, flags = of('boolean') > cells.length / 2;
+    for (const r of cells) {
+      const v = r[c];
+      if (numbers) need(typeof v === 'number' && Number.isFinite(v), at(t, r), v === '' ? `${c} is empty. The game would read 0.` : `${c} is "${v}", but this column has numbers.`, 'Write a number, with a point for decimals.');
+      else if (flags) need(typeof v === 'boolean', at(t, r), `${c} is "${v}".`, 'Write True or False, exactly like that.');
+      if (typeof v !== 'string') continue;
+      need(v === v.trim(), at(t, r), `${c} has a space at the start or end.`, 'Remove it.');
+      need(!v.includes('\n'), at(t, r), `${c} has a line break in it. The game reads line by line.`, 'Put the text on one line.');
+      if (!numbers && !flags && v === '' && !['What', 'Call'].includes(c) && of('string') === cells.length) need(cells.every(x => x[c] === '') || cells.filter(x => x[c] === '').length > cells.length / 2, at(t, r), `${c} is empty.`, 'Fill it in. If it should be empty, write None.');
+    }
+  }
+}
+// The same name on screen twice would confuse players.
+for (const t of ['weapons', 'effects', 'towers', 'merged_towers', 'cars', 'drivers', 'enemies', 'maps', 'difficulties']) table(t).forEach((r, i, all) => { const o = all.slice(0, i).find(x => x.DisplayName === r.DisplayName); need(!o, at(t, r), `It has the same DisplayName as ${o?.Name}: "${r.DisplayName}".`, 'Give it its own, probably the row was copied.'); });
+// Row names repeat their columns, so a copied row that was only half changed shows up.
+const two = n => String(n).padStart(2, '0'), ROWNAMES = {
+  weapon_levels: r => `${r.Weapon}_${r.Level}`, tower_upgrades: r => `${r.Tower}_${r.Path}_${r.Tier}`, tower_stats: r => `${r.Tower}_${r.Path}_${r.Tier}_${r.Stat}`, garage_upgrades: r => `${r.Car}_${r.Part}_${r.Level}`, garage_stats: r => `${r.Car}_${r.Part}_${r.Level}_${r.Stat}`,
+  unlocks: r => `${r.Kind}_${r.Unlocks}`, map_roads: r => `${r.Map}_${r.Road}`, map_road_points: r => `${r.Map}_${r.Road}_${two(r.Point)}`, map_sites: r => `${r.Map}_Site_${two(r.Site)}`, tower_bars: r => `Bar${r.UpgradesOwned}`, car_extras: r => r.Car };
+for (const [t, name] of Object.entries(ROWNAMES)) for (const r of table(t)) need(r.Name === name(r), at(t, r), `By its columns this row should be called ${name(r)}.`, 'Correct the name or the columns, probably the row was copied.');
+
+// ---------------------------------------------------------------- names that point to another table
+
+// unfinished: this row may point to something that doesn't exist yet, unless it's clearly a typo.
+const points = (t, r, c, all, to, unfinished) => { if (!r[c] && r[c] !== 0 || new Set(all).has(r[c])) return; const close = typo(r[c], all);
+  if (unfinished && close === undefined) say(todo, at(t, r), `${c} "${r[c]}" doesn't exist in ${to} yet.`, `Add it to ${to} before this row is Ready.`);
+  else need(false, at(t, r), `${c} "${r[c]}" isn't in ${to}.`, close !== undefined ? `Did you mean "${close}"?` : didYouMean(r[c], all)); };
+const parts = ['Engine', 'Suspension', 'Tires', 'Armor'], allModes = ['Playtest', ...new Set(table('maps').map(m => m.WaveMode))], bosses = table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name);
+for (const m of table('merged_towers')) for (const c of ['Tower1', 'Tower2']) points('merged_towers', m, c, names('towers'), 'towers', !m.Ready);
+for (const c of table('car_extras')) if (!c.Ready) points('car_extras', c, 'Car', names('cars'), 'cars', true);
+for (const t of ['garage_upgrades', 'garage_stats']) for (const r of table(t)) { points(t, r, 'Car', names('cars'), 'cars'); points(t, r, 'Part', parts, 'the four parts'); need(r.Level >= 1 && r.Level <= 10, at(t, r), `Level ${r.Level} doesn't exist.`, 'Parts have levels 1 to 10.'); }
+for (const t of ['tower_upgrades', 'tower_stats']) for (const r of table(t)) { const o = row('towers', r.Tower); if (!o) continue;
+  points(t, r, 'Path', [o.PathA, o.PathB, ...(t === 'tower_stats' ? ['Base'] : [])], `the paths of ${o.Name} in towers`); need(r.Path === 'Base' ? r.Tier === 0 : r.Tier >= 1 && r.Tier <= 6, at(t, r), `Path ${r.Path} has no tier ${r.Tier}.`, 'Base has only tier 0, and every path has tiers 1 to 6.'); }
+for (const t of ['map_roads', 'map_road_points', 'map_sites', 'map_loot_spots']) for (const r of table(t)) points(t, r, 'Map', names('maps'), 'maps');
+for (const r of table('map_road_points')) need(table('map_roads').some(x => x.Map === r.Map && x.Road === r.Road), at('map_road_points', r), `${r.Map} has no road ${r.Road} in map_roads.`, 'Correct Road, or add the road.');
+for (const r of [...table('wave_scaling')]) points('wave_scaling', r, 'Mode', allModes, 'the WaveMode column of maps');
+for (const m of table('maps')) for (const c of ['MidBoss', 'EndBoss']) if (row('enemies', m[c])) points('maps', m, c, bosses, 'the bosses of enemies');
+for (const b of table('boss_moves')) if (row('enemies', b.Boss)) points('boss_moves', b, 'Boss', bosses, 'the bosses of enemies');
+for (const w of table('weapons')) if (w.LongerLastingStat !== 'None') points('weapons', w, 'LongerLastingStat', Object.keys(table('weapon_levels')[0] ?? {}).filter(k => typeof table('weapon_levels')[0][k] === 'number'), 'the columns of weapon_levels');
+for (const u of table('unlocks')) { const to = {Race: 'maps', Tower: 'towers'}[u.Kind]; if (to) points('unlocks', u, 'Unlocks', names(to), to); points('unlocks', u, 'OpensWith', names('maps'), 'maps'); }
+
+// ---------------------------------------------------------------- levels, tiers, waves and roads without gaps
+
+// Within every group the numbers have to run from first without a gap and without a double.
+function counts(t, group, c, first, last, only) {
+  const groups = new Map(); for (const r of table(t)) { const k = group(r); groups.set(k, [...groups.get(k) ?? [], r]); }
+  for (const [k, rows] of groups) {
+    if (only && !only.includes(k)) continue; // a misspelled group, reported above
+    const have = new Map(); for (const r of rows) { need(!have.has(r[c]), at(t, r), `${[k, c, r[c]].filter(x => x !== '').join(' ')} is there twice, the other one is in line ${have.get(r[c])}.`, 'Correct the number, or remove one of the rows.'); have.set(r[c], line(r)); }
+    const top = last ?? Math.max(first, ...rows.map(r => r[c]).filter(Number.isInteger)), gaps = []; for (let n = first; n <= top && gaps.length < 50; n++) if (!have.has(n)) gaps.push(n);
+    need(!gaps.length, `data/${t}.csv${k === '' ? '' : `, ${k}`}`, `${c} ${gaps.join(', ')} ${gaps.length > 1 ? 'are' : 'is'} missing.`, `${c} has to run from ${first} to ${top} without gaps.`);
+    for (const r of rows) need(typeof r[c] !== 'number' || Number.isInteger(r[c]) && r[c] >= first && r[c] <= top, at(t, r), `${c} ${r[c]} is outside ${first} to ${top}.`, 'Correct the number.');
+  }
+}
+const rule = n => row('rules', n)?.Value;
+counts('weapon_levels', r => r.Weapon, 'Level', 1); counts('wave_scaling', r => r.Mode, 'Wave', 1, undefined, allModes); counts('map_roads', r => r.Map, 'Road', 1); counts('map_sites', r => r.Map, 'Site', 1); counts('map_road_points', r => `${r.Map} road ${r.Road}`, 'Point', 0);
+counts('water_tank', () => '', 'LookState', 0); counts('tower_bars', () => '', 'UpgradesOwned', 0, 6 + (rule('OffPathTiers') ?? 2) - 1);
+for (const u of table('tower_upgrades')) { const o = table('tower_upgrades').find(x => x.Tower === u.Tower && x.Path === u.Path && x.Tier === u.Tier); need(o === u, at('tower_upgrades', u), `${u.Tower} ${u.Path} ${u.Tier} is there twice, the other one is in line ${line(o)}.`, 'Correct Tier, or remove one of the rows.'); }
+for (const e of table('effects')) for (const p of ['Level', ...(e.Stat2 === 'None' ? [] : ['Stat2Level'])]) for (const n of [2, 3]) need(!(Math.abs(e[p + n]) <= Math.abs(e[p + (n - 1)])), at('effects', e), `${p}${n} is no stronger than ${p}${n - 1}.`, 'Make every level stronger.');
+
+// ---------------------------------------------------------------- rows that have to make sense together
+
+for (const w of table('wave_scaling')) {
+  const rows = table('waves').filter(x => x.Mode === w.Mode && x.Wave === w.Wave), before = table('wave_scaling').find(x => x.Mode === w.Mode && x.Wave === w.Wave - 1);
+  need(rows.length, at('wave_scaling', w), `Wave ${w.Wave} of ${w.Mode} has no enemies.`, 'Add its rows to waves.'); need(!before || w.RoadsOpen >= before.RoadsOpen, at('wave_scaling', w), 'It has fewer open roads than the wave before.', 'Roads never close again, so raise RoadsOpen.');
+  for (const m of table('maps').filter(m => m.WaveMode === w.Mode)) { const n = table('map_roads').filter(r => r.Map === m.Name).length; need(!n || w.RoadsOpen <= n, at('wave_scaling', w), `RoadsOpen is ${w.RoadsOpen}, but ${m.Name} has ${n} roads.`, 'Lower it, or add the road to map_roads.'); }
+  for (const r of rows) need(r.Road <= w.RoadsOpen, at('waves', r), `Road ${r.Road} isn't open yet in this wave. Only ${w.RoadsOpen} ${w.RoadsOpen === 1 ? 'is' : 'are'}.`, 'Use a road that\'s open, or 0 for all open roads.');
+}
+for (const r of table('waves')) need(r.Count > 0 && r.GroupSize > 0, at('waves', r), 'Count and GroupSize must be above 0.', 'Correct them, or remove the row.');
+for (const s of table('map_sites')) need(!s.Group || table('map_sites').some(x => x !== s && x.Map === s.Map && x.Group === s.Group), at('map_sites', s), `Group ${s.Group} has only this one square, so its towers can never merge.`, 'Give a neighbor the same Group, or write 0 for a single square.');
+for (const e of table('endless_waves')) for (const m of table('maps')) need(table('wave_scaling').some(w => w.Mode === m.WaveMode && w.Wave === e.CopyOfWave), at('endless_waves', e), `${m.Name} has no wave ${e.CopyOfWave} to copy.`, 'Correct CopyOfWave.');
+need(rule('EndlessBossEvery') === undefined || rule('EndlessBossEvery') === table('endless_waves').length, at('rules', row('rules', 'EndlessBossEvery')), `It's ${rule('EndlessBossEvery')}, but endless_waves has ${table('endless_waves').length} steps.`, 'Make them the same.');
+const sum = c => Math.round(table('loot').reduce((q, r) => q + r[c], 0)*1e6)/1e6; need(sum('BaseChance') === 1, 'data/loot.csv', `The BaseChance numbers add up to ${sum('BaseChance')}.`, 'They must add up to 1.'); need(sum('ChancePerLuck') === 0, 'data/loot.csv', `The ChancePerLuck numbers add up to ${sum('ChancePerLuck')}.`, 'They must add up to 0, or luck makes loot appear or disappear.');
+const looks = [...table('water_tank')].sort((a, b) => a.LookState - b.LookState); looks.forEach((l, i) => need(i === 0 ? l.FromHealthShare === 1 : l.FromHealthShare < looks[i-1].FromHealthShare, at('water_tank', l), 'FromHealthShare has to start at 1 and drop with every LookState.', 'Correct FromHealthShare.'));
+
+const pairs = (t, a, b) => table(t).forEach((r, i, all) => { const same = x => [x[a], x[b]].sort().join(), o = all.slice(0, i).find(x => same(x) === same(r)); need(!o, at(t, r), `${o?.Name} is already made from the same two: ${r[a]} and ${r[b]}.`, 'Change one of the two rows.'); need(r[a] !== r[b], at(t, r), `${a} and ${b} are the same: ${r[a]}.`, 'It takes two different ones.'); });
+pairs('merged_towers', 'Tower1', 'Tower2'); pairs('super_weapons', 'Weapon1', 'Weapon2');
+for (const m of table('merged_towers')) need(m.WholeRoad || m.OnlyWet || m.Radius > 0, at('merged_towers', m), 'It hits nobody: WholeRoad and OnlyWet are False and Radius is 0.', 'Set one of the three.');
+for (const s of table('super_weapons')) {
+  const w = row('weapons', s.Name); need(!w || w.DisplayName === s.DisplayName, at('super_weapons', s), `It's called "${s.DisplayName}" here and "${w?.DisplayName}" in weapons.`, 'Use the same DisplayName.');
+  for (const c of ['Weapon1', 'Weapon2']) need(row('weapons', s[c])?.Kind !== 'Super', at('super_weapons', s), `${c} ${s[c]} is a super weapon itself.`, 'Only normal weapons can merge.');
+  need(s.EffectLevelNeeded >= 1 && s.EffectLevelNeeded <= (rule('EffectMaxLevel') ?? 3), at('super_weapons', s), `Effects have no level ${s.EffectLevelNeeded}.`, `Use 1 to ${rule('EffectMaxLevel') ?? 3}.`);
+}
+// Everything that isn't there from the start needs a way to open it, one that players can reach.
+const order = names('maps'), opens = kind => table('unlocks').filter(u => u.Kind === kind).map(u => u.Unlocks);
+for (const [t, kind] of [['maps', 'Race'], ['drivers', 'Driver']]) table(t).filter(r => !opens(kind).includes(r.Name)).slice(1).forEach(r => need(!table('unlocks').length, at(t, r), 'Nothing unlocks it, so nobody can ever pick it.', `Add a row with Kind ${kind} to unlocks.`));
+for (const r of table('towers')) if (!r.Ready && !opens('Tower').includes(r.Name)) say(todo, at('towers', r), 'It has no row in unlocks, so it would be there from the start.', 'Add a row with Kind Tower to unlocks if players should earn it.');
+table('unlocks').forEach((u, i, all) => { need(!all.slice(0, i).some(x => x.Kind === u.Kind && x.Unlocks === u.Unlocks), at('unlocks', u), `Another row already unlocks ${u.Unlocks}.`, 'Remove one of them.');
+  if (u.Needs !== 'Stars') return; const maps = u.Kind === 'Race' ? order.indexOf(u.Unlocks) : order.length; need(maps < 0 || u.Amount <= 4*maps, at('unlocks', u), `It needs ${u.Amount} stars, but there are only ${4*maps} by then.`, 'Every map has 4 stars. Lower Amount.'); });
+
+// ---------------------------------------------------------------- words that the game or the simulation has to know
+
+for (const [t, cols] of Object.entries({tower_stats: ['Stat'], effects: ['Stat', 'Stat2'], drivers: ['Stat'], boss_moves: ['Stat'], unlocks: ['Needs'], car_extras: ['FavoriteGround', 'TowerBonus', 'Trick'], rules: ['Name'], garage_points: ['Name']})) for (const c of cols) for (const r of table(t)) {
+  if (words.has(r[c]) || r[c] === 'None' || !r[c]) continue; const known = [...new Set([...table(t).map(x => x[c]).filter(x => words.has(x)), ...explained])], close = misspelled(r[c], known);
+  if (close !== undefined) need(false, at(t, r), `Nothing knows the ${c === 'Name' ? 'name' : c} "${r[c]}".`, `Did you mean "${close}"?`); else say(todo, at(t, r), `Nothing uses ${r[c]} yet, neither the game nor the simulation.`, 'Build it in and explain it in data/README.md. If it only looks new, check the spelling.');
+}
+// A number of a Ready tower that the game never asks for is an upgrade that does nothing.
+const upgradeOf = s => `${s.Tower}_${s.Path}_${s.Tier}`;
+for (const t of table('towers')) {
+  const unused = t.Ready === true && allCode ? table('tower_stats').filter(s => s.Tower === t.Name && words.has(s.Stat) && !allCode.includes(`"${s.Stat}"`)) : [], ups = [...new Set(unused.map(upgradeOf))], stats = l => some([...new Set(l.map(s => s.Stat))]), fix = 'Build it into the game, or set the tower\'s Ready to False.';
+  if (ups.length > 3) need(false, at('towers', t), `It's Ready, but the game never uses ${stats(unused)}. ${ups.length} of its upgrades don't fully work.`, fix);
+  else for (const u of ups) { const l = unused.filter(s => upgradeOf(s) === u), up = row('tower_upgrades', u); need(false, up ? at('tower_upgrades', up) : at('tower_stats', l[0]), `${t.Name} is Ready, but the game never uses ${stats(l)}${up ? `, so this part of "${up.DisplayName}" does nothing` : ''}.`, fix); }
+}
+for (const t of Object.keys(d)) need(!listedFiles.length || listedFiles.includes(t), `data/${t}.csv`, 'The list of files in data/README.md doesn\'t have this table.', 'Add a line to the list.');
+
+// ---------------------------------------------------------------- pictures
+
+// Loot pictures are named after the row: SharkPack -> shark-pack. The same rule as FLootScreen::Icon.
+const dashed = n => n.replace(/(?<=[^A-Z])(?=[A-Z])/g, '-').toLowerCase(), slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const iconDir = path.join(ART, 'screens/img/icons'), pictures = new Set(files(iconDir, '.png').map(f => f.slice(0, -4))), towerPictures = new Set(files(path.join(ART, 'screens/unreal/towers'), '.png').map(f => f.slice(0, -4)));
+const drawn = new Map(); for (const a of fs.existsSync(ART) ? fs.readdirSync(ART) : []) for (const f of files(path.join(ART, a, 'icons'), '.png')) drawn.set(f.slice(0, -4), `art/${a}/icons/${f}`);
+const icon = (t, r, file, from = file) => { if (!pictures.has(file)) missing(t, r, `Its picture art/screens/img/icons/${file}.png is missing.`, drawn.has(from) ? `It's drawn already: ${drawn.get(from)}. Copy it with art/icons/source/to_screens.py.` : `Make it, or check the ${t === 'cars' || t === 'drivers' ? 'DisplayName' : 'row\'s name'}, because the file is named after it.`); };
+if (!pictures.size) skipped.push('pictures, because art/screens/img/icons isn\'t there');
+else {
+  for (const w of table('weapons')) icon('weapons', w, dashed(w.Name));
+  live.effects = new Set(names('effects')); for (const e of table('effects')) icon('effects', e, dashed(e.Name));
+  for (const r of table('drivers')) icon('drivers', r, `driver-${slug(r.DisplayName)}`, slug(r.DisplayName));
+  for (const c of table('cars')) if (c.Name !== 'Buggy') icon('cars', c, `car-${slug(c.DisplayName)}`, slug(c.DisplayName)); // the buggy has its own big picture
+  const list = /EnemyIcon\(FName Enemy\)[\s\S]*?Icons = \{([\s\S]*?)\};/.exec(code['RoundScreens.cpp'] ?? '')?.[1], shown = new Map([...(list ?? '').matchAll(/"(\w+)", TEXT\("([\w-]+)"\)/g)].map(m => [m[1], m[2]]));
+  if (!list) skipped.push('pictures of enemies, because EnemyIcon in RoundScreens.cpp looks different now');
+  else for (const e of table('enemies')) if (!shown.has(e.Name) && e.Name !== 'Surfer') missing('enemies', e, 'It has no picture of its own, so the game shows the basic surfer.', 'Make the picture and add it to EnemyIcon in RoundScreens.cpp.'); else icon('enemies', e, shown.get(e.Name) ?? 'enemy-surfer', dashed(e.Name));
+  const boards = new Map([...(code['TowerLooks.inl'] ?? '').matchAll(/\{ TEXT\("(\w+)"\), TEXT\("(\w+)"\)/g)].map(m => [m[1], m[2]]));
+  if (!boards.size) skipped.push('pictures of towers, because TowerLooks.inl looks different now');
+  else for (const t of table('towers')) { const p = boards.get(t.Name), gone = p ? ['0', ...'ab'.split('').flatMap(x => [1, 2, 3, 4, 5, 6].map(n => x + n))].map(x => `${p}-${x}`).filter(f => !towerPictures.has(f)) : [];
+    if (!p) missing('towers', t, 'It has no line in TowerLooks.inl, so the building screens would show the first tower instead.', 'Add its line and its 13 pictures in art/screens/unreal/towers.'); else if (gone.length) missing('towers', t, `Pictures missing in art/screens/unreal/towers: ${some(gone)}.`, 'Render them with art/icons/source/towers.py.'); }
+}
+
+// ---------------------------------------------------------------- sounds
+
+const soundFile = path.join(ART, 'sound/sounds.csv'), soundRows = text(soundFile).trim().split('\n').slice(1).map((l, i) => { const c = [...l.replace('\r', '').matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map(m => m[1].replace(/^"|"$/g, '').replaceAll('""', '"')); return {Name: c[0], Folder: c[1], Versions: Number(c[2]), Group: c[10], Use: c[11] ?? '', VersionPer: c[13] ?? '', place: `art/sound/sounds.csv line ${i + 2}, ${c[0]}`}; }), sound = new Map(soundRows.map(s => [s.Name, s]));
+if (!soundRows.length) skipped.push('sounds, because art/sound/sounds.csv isn\'t there');
+else {
+  const listed = new Set();
+  for (const s of soundRows) { const all = Array.from({length: Math.max(1, s.Versions || 1)}, (_, i) => `${s.Name}${s.Versions > 1 ? `_${two(i + 1)}` : ''}.wav`), gone = all.filter(f => !fs.existsSync(path.join(ART, 'sound', s.Folder, f))); all.forEach(f => listed.add(`${s.Folder}/${f}`));
+    need(!gone.length, s.place, `Files missing in art/sound/${s.Folder}: ${some(gone)}.`, 'Make them, or correct Versions.'); }
+  for (const folder of new Set(soundRows.map(s => s.Folder))) for (const f of files(path.join(ART, 'sound', folder), '.wav')) need(listed.has(`${folder}/${f}`), `art/sound/${folder}/${f}`, 'sounds.csv doesn\'t list this file, so the game never plays it.', 'Add it to sounds.csv, or raise Versions.');
+  // Sounds with one version per driver, car and so on need exactly as many versions as there are rows.
+  for (const s of soundRows) for (const [per, n, t] of [['by driver', table('drivers').length, 'drivers'], ['by car', table('cars').length, 'cars'], ['by difficulty', table('difficulties').length, 'difficulties'], ['by part', 4, 'parts']]) if (s.VersionPer === per && s.Versions !== n) say(s.Versions > n ? mistakes : todo, s.place, `It has ${s.Versions} versions, but there are ${n} ${t}.`, 'It needs one for each.');
+  // "Shark pack: one shark jumps" belongs to the weapon Shark pack. A short form like "Duck army" counts for Rubber duck army.
+  const label = s => s.Use.split(':')[0].toLowerCase(), called = (r, s) => s.Name.startsWith(r.Name.replace(/(?<=[^A-Z])(?=[A-Z])/g, '_').toLowerCase()) || s.Use.includes(':') && (label(s) === r.DisplayName.toLowerCase() || r.DisplayName.toLowerCase().endsWith(` ${label(s)}`));
+  for (const w of table('weapons')) if (!soundRows.some(s => called(w, s))) missing('weapons', w, 'It has no sound in art/sound/sounds.csv.', `Add its sounds, with a Use that starts with "${w.DisplayName}:".`);
+  for (const s of soundRows) if (['Weapons', 'Super weapons'].includes(s.Group)) need(table('weapons').some(w => called(w, s)), s.place, `Its Use starts with "${s.Use.split(':')[0]}", but no weapon is called that.`, didYouMean(s.Use.split(':')[0], table('weapons').map(w => w.DisplayName)));
+  const groups = new Set(soundRows.map(s => s.Group.toLowerCase())), group = (t, r, g) => { if (!groups.has(g.toLowerCase())) missing(t, r, `It has no sounds: art/sound/sounds.csv has no Group "${g}".`, 'Add them, or use this DisplayName as their Group.'); };
+  for (const t of table('towers')) group('towers', t, t.DisplayName); for (const c of table('cars')) group('cars', c, c.Name === 'Buggy' ? 'Buggy' : `Car: ${c.DisplayName.toLowerCase()}`); for (const e of table('enemies')) if (e.Kind === 'Boss') group('enemies', e, `Boss: ${e.DisplayName.toLowerCase()}`);
+  // What the game's code plays: an event has to be in the list in SoundBoard.cpp, and that list may only name sounds that exist.
+  const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1];
+  if (!cues) skipped.push('which sounds the game plays, because Cues() in SoundBoard.cpp looks different now');
+  else {
+    for (const [, n] of cues.matchAll(/TEXT\("(\w+)"\)/g)) need(sound.has(n), 'Game/Source/WipeoutBuggy/SoundBoard.cpp', `It plays "${n}", which isn't in art/sound/sounds.csv.`, typo(n, sound.keys()) ? `Did you mean "${typo(n, sound.keys())}"?` : 'Add the sound, or play another one.');
+    const events = new Set([...cues.matchAll(/\{ "(\w+)", \{ \{/g)].map(m => m[1]));
+    for (const [f, c] of Object.entries(code)) c.split('\n').forEach((l, i) => { for (const [, call] of l.matchAll(/\bNoise(?:2D)?\(([^;]*);/g)) { const first = call.split(/,(?![^(]*\))/)[0].replace(/\w+\("\w+"\)\s*[<>=]/g, ''); for (const [, e] of first.matchAll(/"(\w+)"/g)) need(events.has(e), `Game/Source/WipeoutBuggy/${f} line ${i + 1}`, `It plays "${e}", but SoundBoard.cpp has no sound for that, so nothing is heard.`, typo(e, events) ? `Did you mean "${typo(e, events)}"?` : 'Add it to Cues() in SoundBoard.cpp, or remove the call.'); } });
+  }
+}
+finish();

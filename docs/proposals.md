@@ -4,7 +4,9 @@ The details behind the decisions in the [game plan](game-plan.md).
 
 **Decided on 23 December 2026:** all five towers (A), one trick button per car (B), the shrines and secrets (D), the driver unlocks (E), and unlocking with stars, points and challenges (F). The game has **three maps**: the hilly coast, the red canyon and the giant dam.
 
-**Still open:** which pairs of towers merge into what (C), and the numbers for endless mode (G).
+**Also decided:** the twelve merged towers (C), more may follow later, and four very different jobs for four tower paths that used to be alike (H).
+
+**Still open:** the numbers for endless mode (G).
 
 ## The idea behind the towers
 
@@ -16,14 +18,14 @@ The details behind the decisions in the [game plan](game-plan.md).
 
 **A plywood water tank who thinks he's a movie star. Surfers fall for it, leave the road and sprint over to be near him. Ram him and he topples onto all of them, then bounces back up.**
 
-| | Superstar: waste everyone's time | Stuntman: fall on them |
+| | Superstar: turn them around | Stuntman: fall on them |
 |---|---|---|
-| Tier 1 | Spotlights: fools them from farther away | Boxing gloves for whoever pokes him |
-| Tier 2 | Autographs: they queue for longer | Crash helmet: takes much less damage, with room for more fans |
-| Tier 3 | **Paparazzi:** camera flashes stun everyone | **Wobble man:** topples onto the biggest bunch. Ram him to set it off |
-| Tier 4 | Fan club: goose knights leave you alone and visit him | Ten-ton bottom: swings both ways |
-| Tier 5 | Souvenir shop: fooled surfers drop XP | Firework shorts |
-| Tier 6 | **World Premiere:** a whole road walks off to see the show | **Blockbuster:** rockets into the sky and lands on the biggest crowd on the map |
+| Tier 1 | Spotlights: fools them from farther away, and some run back | Boxing gloves for whoever pokes him |
+| Tier 2 | Autographs: more fans fit in, and more run back | Crash helmet: takes much less damage, with room for more fans |
+| Tier 3 | **Paparazzi:** camera flashes hurt, and they run the wrong way | **Wobble man:** topples onto the biggest bunch. Ram him to set it off |
+| Tier 4 | Fan club: goose knights visit him too, and fans take friends along | Ten-ton bottom: swings both ways |
+| Tier 5 | Souvenir shop: fans who run back drop XP | Firework shorts |
+| Tier 6 | **World Premiere:** a whole road runs back to put on something nice | **Blockbuster:** rockets into the sky and lands on the biggest crowd on the map |
 
 ### A2 · Kicker, the ramp tower
 
@@ -55,27 +57,27 @@ The details behind the decisions in the [game plan](game-plan.md).
 
 **A posh toilet with a crown. He opens a whirlpool in the road that pulls surfers together, and it spins faster when you drift next to it.** Everything else you own loves a crowd in one spot.
 
-| | Spin cycle: hold them all | Plughole: get rid of them |
+| | Spin cycle: stop them, then hurt them more | Plughole: get rid of them |
 |---|---|---|
-| Tier 1 | Wider bowl | Strong pull |
+| Tier 1 | Wider bowl, and everything hurts them more afterwards | Strong pull |
 | Tier 2 | Stir it up: drift to make it bigger and faster | Soaked: everyone comes out wet, which lightning loves |
 | Tier 3 | **Double flush:** two whirlpools | **Plughole:** nearly beaten surfers go straight down the drain |
-| Tier 4 | Dizzy: they stagger back the way they came | Big gulp: swallows the strongest one |
-| Tier 5 | Heavy duty: holds the big ones too | Blocked pipes: they come back up as geysers |
+| Tier 4 | Dizzy: they swing their boards around and hit each other | Big gulp: swallows the strongest one |
+| Tier 5 | Heavy duty: holds the big ones too and washes off their armor | Blocked pipes: they come back up as geysers |
 | Tier 6 | **Maelstrom:** swallows the whole road | **Royal Flush:** flushes even a boss back to the start |
 
 ### A5 · Whistler, the lifeguard post
 
-**A strict walrus whose lifeguards only run in slow motion. They block the road and fix towers. Drive past and two of them hop on your roof, then jump off at the next crowd.**
+**A strict walrus whose lifeguards only run in slow motion. They carry surfers off and fix towers. Drive past and two of them hop on your roof, then jump off at the next crowd.**
 
-| | Beach patrol: block the road | Rescue: save everyone |
+| | Beach patrol: carry them off | Rescue: save everyone |
 |---|---|---|
 | Tier 1 | Double shift: a third lifeguard | First aid kit: repairs towers faster |
 | Tier 2 | Tough swim caps: they last longer | Taxi! They hop on your car |
-| Tier 3 | **Muscle Beach:** huge ones who stop big surfers too | **Pit stop:** patches up your car as you pass |
+| Tier 3 | **Muscle Beach:** huge ones who carry off big surfers too | **Pit stop:** patches up your car as you pass |
 | Tier 4 | Belly flop on arrival | Life jackets: towers take half the damage |
 | Tier 5 | Beach closed: every nearby road at once | Rescue helicopter: helps anywhere on the map |
-| Tier 6 | **The Big Hunk:** one giant blocks a road, even for bosses | **Nobody Gets Left Behind:** wrecked? The helicopter brings you back, once every four waves |
+| Tier 6 | **The Big Hunk:** one giant carries off a whole armful, and wrestles bosses | **Nobody Gets Left Behind:** wrecked? The helicopter brings you back, once every four waves |
 
 What every tier looks like is in [tower-designs.md](tower-designs.md).
 
@@ -107,6 +109,10 @@ Both towers keep everything they had and get one new power together.
 | **C8** | Snow Globe | Freezer + fan | A souvenir with real tourists inside | Traps everyone nearby and shakes them |
 | **C9** | Bad Hair Day | Fan + lightning | A hair dryer set to maximum | Surfers get so charged that they stick together and zap each other |
 | **C10** | Slushie Machine | Water cannon + freezer | Flavor: blue | A road full of slush, and everyone stuck to the waist |
+| **C11** | Flume of Doom | Whirlpool + ramp tower | You must be this tall to ride | A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top |
+| **C12** | Speed Trap | Lighthouse + lifeguard post | NO RUNNING! She takes the photo, he writes the ticket | A whole road stops and looks guilty |
+
+With these twelve, every set of four towers has at least one pair that can merge.
 
 ## D · Things to find
 
@@ -190,7 +196,7 @@ They only show up when the map opens, so there are always a few to work on and n
 
 ### F4 · A sticker album
 
-**The first time you get each of the 14 super weapons or merge each of the ten pairs of towers, you get a sticker and 100 garage points.** It costs almost nothing to build and gives the late game something to look forward to, when maps, towers and drivers are done.
+**The first time you get each of the 14 super weapons or merge each of the twelve pairs of towers, you get a sticker and 100 garage points.** It costs almost nothing to build and gives the late game something to look forward to, when maps, towers and drivers are done.
 
 ### F5 · The shopping cart's wheels
 
@@ -226,6 +232,32 @@ After a win you can stay. Your win is safe.
 - **Points:** 16 for each extra wave and 80 for every fifth, times the difficulty. That's about as much per minute as a new round, so you stay because it's fun, not because you have to.
 - **This is where towers merge (C).** Two finished towers next to each other usually exist from about wave 15 to 20 on, so just when endless begins. Merging costs 1,500 XP. Buggy-focused players have thousands of XP left by then and nothing to spend them on, so it gives them a goal too. It's a show more than an advantage: a typical player lasts no longer with it, only the best tenth gets 2 to 4 waves further.
 
+## H · Four paths, four jobs
+
+**Decided.** Blizzard, Superstar, Spin cycle and Beach patrol used to do the same: hold a crowd in place. Now each one does something that none of the others can do.
+
+| | Path | What only this one does | What you see | Pick it when |
+|---|---|---|---|---|
+| **H1** | Blizzard (freezer) | **Slows them for a long time.** The cold stays in their bones far down the road | They shiver, and now and then somebody slips and lands on their nose | your towers need more time |
+| **H2** | Superstar (decoy) | **Turns them around.** Some of his fans run back towards the beach | "I forgot my autograph book!" | many towers stand along one road, because fans have to get past all of them again |
+| **H3** | Spin cycle (whirlpool) | **Stops them for a moment, and then everything hurts more** | They come out dizzy, without their helmets, and bump into each other | you have something that hits hard |
+| **H4** | Beach patrol (lifeguards) | **Carries them off, one by one.** It doesn't matter how tough somebody is, only how heavy | A sea lion throws a surfer over his shoulder and leaves in slow motion | a few tough ones always get through |
+
+| Tier | Blizzard | Superstar | Spin cycle | Beach patrol |
+|---|---|---|---|---|
+| 1 | **Deep chill:** the cold lasts much longer | **Spotlights:** fools them from farther away, and one fan in four runs back | **Wider bowl:** bigger whirlpools, and whoever comes out takes more damage from everything | **Double shift:** a third lifeguard |
+| 2 | **Icy roads:** the road around it is always slippery, and some fall on their nose | **Autographs:** more fans fit in the queue, and more of them run back | **Stir it up:** drift next to a whirlpool and it spins faster and wider | **Tough swim caps:** they last much longer |
+| 3 | **Giant snowballs** that really hurt | **Paparazzi:** the flashes hurt everyone around him, and they run the wrong way for a moment | **Double flush:** two whirlpools at once | **Muscle Beach:** strong enough for tower breakers and crowd carriers |
+| 4 | **Snowmen** stand along the road, and everyone who passes gets cold again | **Fan club:** goose knights fall for him too, and everyone who runs back takes a friend along | **Dizzy:** they swing their boards around and hit each other | **Belly flop:** every lifeguard arrives with one |
+| 5 | **Snowstorm:** everyone in range is always cold and hurt, and only hits half as hard | **Souvenir shop:** fans who run back drop XP | **Heavy duty:** the big ones get stuck too, and their armor gets washed off | **Beach closed:** lifeguards on every nearby road at once |
+| 6 | **Ice Age:** the whole map turns to ice for a few seconds, and everyone crawls | **World Premiere:** a whole road runs back to put on something nice | **Maelstrom:** swallows a whole road, and everything hurts twice as much in there | **The Big Hunk:** carries off a whole armful at once, and wrestles bosses |
+
+**Rules**
+- **Nobody walks forever:** fans run back about 80 m, not the whole road, and each surfer at most twice. When a wave is nearly over, nobody turns around anymore.
+- **Extra damage doesn't add up.** Spin cycle, the lighthouse's Lookout path and the Ice beam all make things hurt more. Only the strongest one counts.
+- **Bosses** get slowed and hurt more, but they never turn around. Only the Big Hunk can stop them.
+- **The Freezer still freezes** on its other path, the Ice beam. So its two paths feel different too.
+
 ## What it costs to build
 
 Most tiers use what the game already plans: push, slow, stop, pull, burn, areas and bonuses for other towers. This is new:
@@ -233,7 +265,9 @@ Most tiers use what the game already plans: push, slow, stop, pull, burn, areas 
 | New thing | For | Price |
 |---|---|---|
 | Surfers leave the road and gather around something | A1, B3, D1, D3 and four merged towers | Medium, and worth it |
-| Helpers that stand on the road and stop surfers | A5, C5 | Large: needs a sea lion with its own moves |
+| Helpers that stand on the road and carry surfers off | A5, C5, H4 | Large: needs a sea lion with its own moves |
+| Surfers who run back up the road | H2 | Small |
+| Dizzy surfers who hit each other | H3 | Small |
 | A ramp inside a tower | A2 | Medium: has to feel right in a test drive |
 | A beam that follows the car | A3 | Small |
 | A whirlpool that pulls things together | A4 | Small |

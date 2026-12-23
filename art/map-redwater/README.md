@@ -1,6 +1,6 @@
 # Redwater · the second map
 
-A red desert canyon. Hard ground lies high, and a sea of dunes is sunk between its rims. You race on the rims, fly off them and surf the sand. Open **map-redwater.blend** in Blender 5.3.1. It is still a layout in plain shapes and colors. The finished art comes after the coast has been driven.
+A red desert canyon. Hard ground lies high, and a sea of dunes is sunk between its rims. You race on the rims, fly off them and surf the sand. Open **map-redwater.blend** in Blender 5.3.1. It is still a layout in plain shapes and colors. **How it looks when it's finished** is in [look](look/README.md): one finished corner and the kit for the rest.
 
 ![Redwater with its roads, tower squares and loot](renders/plan.png)
 
@@ -15,12 +15,13 @@ One unit is one metre, +Y north, up is +Z. The ground covers X -352…352 and Y 
 | **Dune sea** | Everything outside the dry river, plus pockets inside it. Long slopes that steepen to a sharp crest, 40 to 48 m apart and up to 9 m high. The wind turns over the map, so crests come at you whichever way you drive |
 | **Rims** | Every shore of the sea has a raised edge. It is a launch along its whole length |
 | **7 mesas** | Flat tops 18 to 22 m high with a kick at the edge. Five have a bench half way to land on. A new car gets up from nearly every side |
-| **7 natural arches** | Drive through, or up one side and over the top. The passage is a wide V, so its sides are ramps too |
-| **Mining town** | Thirteen houses in two rows with flat roofs, 12 m streets, plank bridges and launch humps. From the racetrack you can jump up over both rows |
+| **7 natural arches** | Drive through, or up one side and over the top. The passage is a wide V, so its sides are ramps too. Six have wide shoulders at both ends, so you drive up instead of into them |
+| **Mining town** | Thirteen houses in two rows with flat roofs, 12 m streets, plank bridges and launch humps. Its roofs are only a little above the plaza, and a ramp runs along nearly the whole north side. From the racetrack you can jump up over both rows |
 | **Racetrack** | The dry river, a hard loop of 1.2 km with 7 crests that throw you in both directions |
 | **Mine** | A shortcut for road 3. Hills lean against it, so its roof is a runway |
 | **Cannon** | Shoots you 313 m across the map in six seconds |
 | **Tailings cones** | Round kickers, 24 m across, for every direction |
+| **8 plaza humps** | Low round humps round the tank, so there is always something to jump |
 
 **Fast and slow ground.** Hard ground is fast. Sand is slow and covers 46% of the map. Better tires pay off here. The import counts sand as slow up to a height of 3.4 m, so all dunes stay below that.
 
@@ -69,9 +70,9 @@ The coast's test car drove both versions of Redwater and the coast. It starts fr
 
 | Speed | First: stopped | between stops | in the air | a jump every | New: stopped | between stops | in the air | a jump every | Coast: stopped | between stops | in the air | a jump every |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 60 km/h | 11% | 1790 m | 5% | 293 m | 11% | 2154 m | 28% | 69 m | 26% | 687 m | 20% | 84 m |
-| 76 km/h | 12% | 1803 m | 11% | 182 m | 11% | 2343 m | 44% | 60 m | 25% | 759 m | 35% | 66 m |
-| 95 km/h | 12% | 1818 m | 20% | 135 m | 12% | 2328 m | 62% | 61 m | 22% | 859 m | 51% | 63 m |
+| 60 km/h | 11% | 1790 m | 5% | 293 m | 10% | 2570 m | 30% | 65 m | 26% | 687 m | 20% | 84 m |
+| 76 km/h | 12% | 1803 m | 11% | 182 m | 9% | 2966 m | 46% | 58 m | 25% | 759 m | 35% | 66 m |
+| 95 km/h | 12% | 1818 m | 20% | 135 m | 9% | 3217 m | 64% | 60 m | 22% | 859 m | 51% | 63 m |
 
 `source/ways.py` drives a new car with a weaker engine over all four roads both ways, the racetrack, the mine, the gate road and every arch, through and over. It also checks the cannon's flight, all reset points, and 600 starts from rest in the dunes. Result: 0 problems.
 

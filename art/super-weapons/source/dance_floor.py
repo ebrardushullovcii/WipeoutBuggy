@@ -158,7 +158,7 @@ def booth():
   for i in(1,2):D['eq_%d'%i]=at((0,-.232,.048),scl(1,1,.90+.55*pr+.10*sin(t*1.7+i)))
   D['fish_root']=I4;return fishy(D,at(DL+Z*.04,rot('X',360*u)@rot('Z',180*u if u<1 else 180),Z*.34*4*u*(1-u))@at(DL,rot('Z',180*(smoothstep(23,29,t)))),26*sin(t*2)*(1 if 0<u<1 else 0))
  clip(rig,'DJBooth_Groove',49,lambda f:move(rig,play(f)),1);clip(rig,'DJBooth_Drop',30,lambda f:move(rig,drop(f)),1);rest(rig);return root
-KEEP=('head','afro','arm.L','arm.R','dj_head','dj_afro','s1','lids','jaw');LODS={'MegaBass_Mesh':(.32,.11),'DiscoStar_Mesh':(.28,.09),'DJBooth_Mesh':(.26,.09),'DJBooth_RoofArms':(.4,.2),**{'DanceTile_%d'%(i+1):(.99,.45) for i in range(5)}}
+KEEP=('head','afro','arm.L','arm.R','dj_head','dj_afro','s1','lids','jaw');LODS={'MegaBass_Mesh':(.32,.11),'DiscoStar_Mesh':(.28,.09),'DJBooth_Mesh':(.32,.13),'DJBooth_RoofArms':(.4,.2),**{'DanceTile_%d'%(i+1):(.99,.45) for i in range(5)}}
 def build_dance_floor(layout=True):
  for n,fn,p in(('01 The bass',bass,(0,0,0)),('02 The disco star',star_,(14,0,6)),('03 Tiles',tiles,(0,14,0)),('04 DJ booth',booth,(-8,0,0))):
   collection(n);r=fn()
