@@ -4,6 +4,7 @@
 #include "GameData.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
+#include "NewerEnemies.h"
 #include "RoadMap.h"
 #include "Crowd.generated.h"
 
@@ -234,6 +235,8 @@ public:
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
 
+	/** The rubber surfer, the leader, the chain and the tough ones. */
+	FNewerEnemies Newer;
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	float SpeedScale = 1.f;

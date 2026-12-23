@@ -1,0 +1,52 @@
+"""Writes the newer enemies' .blend files as GLB with every clip, without touching the art: blender -b --factory-startup -P export_enemies.py -- <art folder> <output folder>
+
+The rubber surfer, the leader, the chain's clips and the gear of the tough ones all use the crowd's own bones. The leader comes twice: plain, and with his chest on his back.
+"""
+import bpy, os, sys
+from mathutils import Matrix
+
+art, out = sys.argv[sys.argv.index('--') + 1:][:2]
+src = os.path.join(art, 'new-enemies')
+CHEST_AT = Matrix.Translation((0, .62, 1.60))  # where it hangs in his rest pose, from the art's README
+os.makedirs(out, exist_ok=True)
+
+
+def add_chest():
+    """The chest rides on one bone, so it can be part of his mesh. It keeps the first pose of Chest_Ride, which already makes it small enough."""
+    with bpy.data.libraries.load(os.path.join(src, 'leader-chest.blend')) as (there, here):
+        here.objects = [n for n in there.objects if n == 'LootBox_Rig' or n.startswith(('Chest_LOD', 'Chest_Shades_LOD'))]; here.actions = ['Chest_Ride']
+    mine = {a.name for a in bpy.data.actions if a.name.startswith('Leader_')}
+    scene = bpy.context.scene; new = {o.name: o for o in here.objects}; rig = new['LootBox_Rig']; ride = here.actions[0]
+    for o in new.values():
+        scene.collection.objects.link(o); o.hide_set(False)
+    data = rig.animation_data or rig.animation_data_create()
+    for t in data.nla_tracks: t.mute = True
+    data.action = ride; data.action_slot = ride.slots[0]
+    scene.frame_set(1); bpy.context.view_layer.update(); deps = bpy.context.evaluated_depsgraph_get(); base = rig.matrix_world.inverted()
+    for lod in range(4):
+        him = bpy.data.objects[f'surfer-leader_LOD{lod}']; both = him.copy(); both.data = him.data.copy(); both.name = f'chest-leader_LOD{lod}'; scene.collection.objects.link(both); parts = [both]
+        for name in (f'Chest_LOD{lod}', f'Chest_Shades_LOD{lod}'):
+            o = new[name]; mesh = bpy.data.meshes.new_from_object(o.evaluated_get(deps)); mesh.transform(CHEST_AT @ base @ o.matrix_world)
+            piece = bpy.data.objects.new(name + '_Worn', mesh); scene.collection.objects.link(piece); piece.vertex_groups.clear()
+            piece.vertex_groups.new(name='chest').add(range(len(mesh.vertices)), 1., 'REPLACE'); parts.append(piece)
+            # Joining keeps a picture's place only when the layers have the same name.
+            mesh.uv_layers[0].name = both.data.uv_layers[0].name
+        with bpy.context.temp_override(active_object=both, object=both, selected_objects=parts, selected_editable_objects=parts): bpy.ops.object.join()
+    for o in new.values(): bpy.data.objects.remove(o)
+    for a in [a for a in bpy.data.actions if a.name not in mine]: bpy.data.actions.remove(a)  # the chest's clips are for its own bones
+
+
+for name in ('rubber', 'leader', 'chain', 'tough-coast', 'tough-desert'):
+    path = os.path.join(src, name + '.blend'); dst = os.path.join(out, name + '.glb')
+    newest = max(os.path.getmtime(p) for p in (path, os.path.abspath(__file__), os.path.join(src, 'leader-chest.blend')))
+    if os.path.exists(dst) and os.path.getmtime(dst) > newest: continue
+    bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
+    if name == 'leader': add_chest()
+    rig = bpy.data.objects['surfer-crowd']
+    for o in bpy.context.scene.objects:
+        o.hide_set(False); o.hide_viewport = False; o.select_set(o == rig or o.parent == rig)
+    bpy.context.scene.frame_set(1)
+    bpy.ops.export_scene.gltf(filepath=dst + '.tmp.glb', export_format='GLB', use_selection=True, export_animations=True, export_skins=True, export_animation_mode='ACTIONS', export_frame_range=False, export_force_sampling=True,
+                              export_rest_position_armature=True, export_optimize_animation_size=False, export_anim_slide_to_zero=True, export_anim_single_armature=True, export_influence_nb=4)
+    os.replace(dst + '.tmp.glb', dst)
+    print('ENEMIES', name, os.path.getsize(dst) // 1024, 'KB', flush=True)

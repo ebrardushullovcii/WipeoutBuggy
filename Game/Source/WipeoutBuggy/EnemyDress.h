@@ -1,0 +1,53 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "InstancePool.h"
+
+class ACrowd;
+struct FSurfer;
+
+/** One movement in the picture of bone movements that a kind of enemy shares. */
+struct FOwnMove
+{
+	float Start = 0.f, Count = 1.f, Fps = 30.f;
+	bool bLoop = false;
+	float Frame(double Seconds) const;
+	float Seconds() const { return FMath::Max(Count - 1.f, 0.f) / Fps; }
+};
+
+/** The gear of the tough surfers, drawn on top of them, and movements that only one sort of enemy has. Without the art it simply shows nothing. */
+class FEnemyDress
+{
+public:
+	void Setup(ACrowd& Crowd, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep);
+	void Clear() { Boings.Reset(); }
+
+	/** How many looks the crowd's own bodies have. */
+	int32 Looks() const { return FMath::Max(Kitchen.Num(), 1); }
+	/** By its name in the art. None if it isn't in the game yet. */
+	const FOwnMove* Move(FName Kind, FName Name) const;
+	/** His rings jiggle for a moment. False if they already do. */
+	bool Boing(const FSurfer& S, double Now);
+	void Tidy(double Now);
+	/** Changes the frame he shows if his rings jiggle right now. */
+	void Jiggle(const FSurfer& S, double Now, float& Frame) const;
+
+	// ---- the gear, around the crowd's own drawing
+	void Begin();
+	/** With the same place, the same distance version and the same numbers as the surfer. */
+	void Add(const FSurfer& S, int32 Lod, const FTransform& At, const FTransform& Was, TConstArrayView<float> Numbers);
+	void End();
+
+	/** From the F1 menu. */
+	static inline bool bGear = true;
+
+private:
+	struct FGear { FInstancePool Pools[4]; };
+	void Load(FGear& G, ACrowd& Crowd, const FString& Name, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep) const;
+	/** Noodles fit everybody. The pot is made for each look, because of their hats. */
+	FGear Noodles;
+	TArray<FGear> Kitchen;
+	TMap<FName, TMap<FName, FOwnMove>> Moves;
+	/** Whose rings jiggle, and since when. */
+	TMap<int32, double> Boings;
+};
