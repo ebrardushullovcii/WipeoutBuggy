@@ -159,8 +159,8 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 	{
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
-		if (Name.IsEmpty() || (Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
-			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || Name == TEXT("beach_loop") || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume")))) continue;
+		if (Name.IsEmpty() || ((Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || Name == TEXT("beach_loop") || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume"))))) continue;
 		FSound S;
 		const int32 N = FCString::Atoi(*Cell(CVersions));
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
@@ -345,7 +345,7 @@ void USoundBoard::Music(float Dt)
 	}
 	Loop("music_battle_5_boss", (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
 	// The calm tune plays while building and between waves, once the all clear has rung out.
-	const bool bCalm = Round->Mood == 1 || Round->Mood == 0 && (Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0));
+	const bool bCalm = Round->Mood == 1 || (Round->Mood == 0 && (Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0)));
 	// The start of a round is three seconds of that same tune, so it begins right after.
 	const bool bOpening = Round->GetWorld()->GetRealTimeSeconds() - Round->News.Began < 3.0;
 	Loop("music_build", bCalm && !bOpening ? Duck : 0.f, Dt, 1.7f);

@@ -68,7 +68,7 @@ public:
 	FKey KeyOf(EAct A, bool bPad) const { return Keys[(int32)A][bPad ? 1 : 0]; }
 	/** Which action has it already. Count when nobody does. */
 	EAct Holder(const FKey& K, bool bPad) const;
-	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || bPad && (A == EAct::Left || A == EAct::Right); }
+	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || (bPad && (A == EAct::Left || A == EAct::Right)); }
 	static const TCHAR* NameOf(EAct A);
 	static const TCHAR* IdOf(EAct A);
 	/** A nudge of a stick, which arrives like a button but can't be held on to. */

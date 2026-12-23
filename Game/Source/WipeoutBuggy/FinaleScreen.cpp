@@ -44,7 +44,7 @@ int32 SFinaleScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 {
 	const ADamFinale* F = Of.Get();
 	const ARoundController* PC = F && F->GetRound() ? F->Player() : nullptr;
-	if (!PC || PC->Menu() && PC->Menu()->IsOpen()) return Layer;
+	if (!PC || (PC->Menu() && PC->Menu()->IsOpen())) return Layer;
 	const FPainter P(Out, Geo, Layer, PC->UsingGamepad());
 	const FVector2f Size(Geo.GetLocalSize());
 	Arrow(P, Size);
