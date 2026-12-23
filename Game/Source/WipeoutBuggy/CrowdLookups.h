@@ -2,10 +2,12 @@
 
 #include "CoreMinimal.h"
 
-/** Who stands in which 3 m square, rebuilt twice a step. Three flat lists instead of a map of lists, so looking into a square costs next to nothing. */
+/** Who stands in which square, rebuilt twice a step. Three flat lists instead of a map of lists, so looking into a square costs next to nothing. */
+template <int32 StepCm = 300>
 struct FCrowdCells
 {
-	static int32 Of(float V) { return FMath::FloorToInt(V / 300.f); }
+	static constexpr float Step = float(StepCm);
+	static int32 Of(float V) { return FMath::FloorToInt(V / Step); }
 
 	void Reset() { Who.Reset(); Where.Reset(); First.Reset(); }
 

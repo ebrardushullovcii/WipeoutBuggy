@@ -379,15 +379,18 @@ void ATowerActor::Think(float Dt)
 	if (Special.Sleeps(*this)) return; // somebody sang to it
 	Cooldown -= Dt * Rate;
 	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
-	TArray<FSurfer*> InRange = Round->Crowd()->Gather(Me, Range());
-	InRange.RemoveAll([&Special](const FSurfer* S) { return Special.Hides(*S); });
+	Round->Crowd()->Gather(Me, Range(), Targets);
+	int32 Write = 0;
+	for (FSurfer* S : Targets) if (!Special.Hides(*S)) Targets[Write++] = S;
+	Targets.SetNum(Write, EAllowShrinking::No);
 	const float Before = Cooldown;
-	if (!Act) { if (InRange.IsEmpty()) PlugIn(Dt, InRange); else Lump = -1.f; } // the Storm grid only knows the four towers from the start
-	if (Act) Act->Think(Dt, InRange);
-	else if (Info->Name == WaterCannon) ThinkCannon(Dt, InRange);
-	else if (Info->Name == Freezer) ThinkFreezer(Dt, InRange);
-	else if (Info->Name == GiantFan) ThinkFan(Dt, InRange);
-	else ThinkLightning(Dt, InRange);
+	if (!Act) { if (Targets.IsEmpty()) PlugIn(Dt, Targets); else Lump = -1.f; } // the Storm grid only knows the four towers from the start
+	if (Act) Act->Think(Dt, Targets);
+	else if (Info->Name == WaterCannon) ThinkCannon(Dt, Targets);
+	else if (Info->Name == Freezer) ThinkFreezer(Dt, Targets);
+	else if (Info->Name == GiantFan) ThinkFan(Dt, Targets);
+	else ThinkLightning(Dt, Targets);
+	Targets.Reset();
 	if (Cooldown > Before) Lump = -1.f; // that shot is out, and the next one goes in as a new lump
 	Exit = nullptr;
 }
@@ -398,20 +401,22 @@ void ATowerActor::PlugIn(float Dt, TArray<FSurfer*>& InRange)
 	const ATowerActor* There = Round->Tower(FPluggedIn::ExitOf(Index));
 	if (!There || There == this || There->bOut) { Lump = -1.f; return; }
 	const FVector P = There->GetActorLocation();
-	TArray<FSurfer*> Crowded = Round->Crowd()->Gather(FVector2f(P.X, P.Y), Range());
-	Crowded.RemoveAll([this](const FSurfer* S) { return Round->Crowd()->Special.Hides(*S); });
-	if (Crowded.IsEmpty()) { Lump = -1.f; return; }
+	const FSpecialEnemies& Special = Round->Crowd()->Special;
+	Round->Crowd()->Gather(FVector2f(P.X, P.Y), Range(), InRange);
+	int32 Write = 0;
+	for (FSurfer* S : InRange) if (!Special.Hides(*S)) InRange[Write++] = S;
+	InRange.SetNum(Write, EAllowShrinking::No);
+	if (InRange.IsEmpty()) { Lump = -1.f; return; }
 	// It goes in early enough to come out when the tower has reloaded. Beams send a new one every second.
 	if ((Lump < 0.f && Cooldown <= FPluggedIn::Travel * Rate) || Lump > FPluggedIn::Travel + 1.f)
 	{
 		Lump = Lump < 0.f ? 0.f : FPluggedIn::Travel;
 		FPluggedIn::Sent.Add({ Index, There->Index });
 	}
-	if (Lump < 0.f) return;
+	if (Lump < 0.f) { InRange.Reset(); return; }
 	Lump += Dt;
-	if (Lump < FPluggedIn::Travel) return;
+	if (Lump < FPluggedIn::Travel) { InRange.Reset(); return; }
 	Exit = There;
-	InRange = MoveTemp(Crowded);
 }
 
 void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)

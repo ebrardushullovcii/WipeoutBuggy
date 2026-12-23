@@ -287,7 +287,7 @@ void ACrowd::MeasureRoads()
 
 void ACrowd::Clear()
 {
-	Surfers.Reset(); Cells.Reset(); TakenSlots.Reset(); Births.Reset(); Plans.Reset();
+	Surfers.Reset(); Cells.Reset(); WideCells.Reset(); TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	AliveCount = Swinging = 0;
 	Newer.Clear();
 	Special.Clear();
@@ -412,13 +412,21 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 
 void ACrowd::FillCells()
 {
-	Cells.Fill(Surfers.Num(), [this](int32 i, FVector2f& At) { At = Surfers[i].Flat(); return !Surfers[i].bDead; });
+	const auto Take = [this](int32 i, FVector2f& At) { At = Surfers[i].Flat(); return !Surfers[i].bDead; };
+	Cells.Fill(Surfers.Num(), Take);
+	WideCells.Fill(Surfers.Num(), Take);
+}
+
+void ACrowd::Gather(const FVector2f& At, float Radius, TArray<FSurfer*>& Out)
+{
+	Out.Reset();
+	Near(At, Radius, [&](FSurfer& S) { Out.Add(&S); });
 }
 
 TArray<FSurfer*> ACrowd::Gather(const FVector2f& At, float Radius)
 {
 	TArray<FSurfer*> Out;
-	Near(At, Radius, [&](FSurfer& S) { Out.Add(&S); });
+	Gather(At, Radius, Out);
 	return Out;
 }
 

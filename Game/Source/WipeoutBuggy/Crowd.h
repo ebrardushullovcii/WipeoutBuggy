@@ -316,20 +316,38 @@ public:
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
 	{
-		const int32 X0 = CellOf(At.X - Radius), X1 = CellOf(At.X + Radius), Y0 = CellOf(At.Y - Radius), Y1 = CellOf(At.Y + Radius);
-		const float R2 = Radius * Radius;
-		if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) > Surfers.Num())
+		if (Radius < 0.f) return;
+		const float R2 = Radius * Radius, R2Pad = (Radius + 1.f) * (Radius + 1.f);
+		const auto Visit = [&](int32 i)
 		{
-			// So wide that asking everyone is quicker than looking into every cell.
-			for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
-				if (!Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
-			return;
-		}
-		for (int32 x = X0; x <= X1; ++x) for (int32 y = Y0; y <= Y1; ++y)
-			Cells.In(x, y, [&](int32 i) { if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]); });
+			if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+		};
+		const auto Search = [&](const auto& Buckets)
+		{
+			const int32 X0 = Buckets.Of(At.X - Radius), X1 = Buckets.Of(At.X + Radius), Y0 = Buckets.Of(At.Y - Radius), Y1 = Buckets.Of(At.Y + Radius);
+			if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) > Surfers.Num()) return false;
+			for (int32 x = X0; x <= X1; ++x)
+			{
+				const float DX = FMath::Max(x * Buckets.Step - At.X, FMath::Max(At.X - (x + 1) * Buckets.Step, 0.f));
+				const float Rem = R2Pad - DX * DX;
+				if (Rem < 0.f) continue;
+				for (int32 y = Y0; y <= Y1; ++y)
+				{
+					const float DY = FMath::Max(y * Buckets.Step - At.Y, FMath::Max(At.Y - (y + 1) * Buckets.Step, 0.f));
+					if (DY * DY <= Rem) Buckets.In(x, y, Visit);
+				}
+			}
+			return true;
+		};
+		if (Radius <= 900.f ? Search(Cells) : Search(WideCells)) return;
+		// So wide (or so few alive) that asking everyone is quicker than looking into every cell.
+		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
+			if (!Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
 	}
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
+	/** Same, reusing the caller's list to avoid a heap allocation every step. */
+	void Gather(const FVector2f& At, float Radius, TArray<FSurfer*>& Out);
 
 	/** The rubber surfer, the leader, the chain and the tough ones. */
 	FNewerEnemies Newer;
@@ -374,7 +392,7 @@ public:
 	float Ground(const FVector2f& At, float FromZ);
 
 private:
-	static int32 CellOf(float V) { return FCrowdCells::Of(V); }
+	static int32 CellOf(float V) { return FCrowdCells<300>::Of(V); }
 	void FillCells();
 	void Move(FSurfer& S, float Dt);
 	// ---- away from the roads, in CrowdWalk.cpp
@@ -464,7 +482,8 @@ private:
 
 	ARoundGame* Round = nullptr;
 	const FRoadMap* Map = nullptr;
-	FCrowdCells Cells;
+	FCrowdCells<300> Cells;
+	FCrowdCells<1200> WideCells;
 	FGroundHeights Heights;
 	TSet<int32> TakenSlots;
 	double Now = 0;
