@@ -1,4 +1,5 @@
 #include "WaterSkin.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/BoxComponent.h"
 #include "FinalePlan.h"
@@ -37,6 +38,7 @@ float AWaterSkin::LevelFor(const ADriveMap& Map) { return Map.WaterLevel + Raise
 
 void AWaterSkin::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AWaterSkin_Tick);
 	Super::Tick(Dt);
 	if (!Car) { Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0)); if (Car) AddTickPrerequisiteActor(Car); }
 	if (!Map) if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }

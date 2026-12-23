@@ -690,10 +690,10 @@ private:
 		if (bFlying && S.bDead) { S.ClipTime = 0.f; S.ClipBlend = 1.f; S.Was = S.Pos; }
 	}
 
-	void Beaten(FSurfer& S, const FVector& Kick, ESurferClip Last = ESurferClip::Dropped)
+	void Beaten(FSurfer& S, const FVector& Kick, ESurferClip Ends = ESurferClip::Dropped)
 	{
 		Mine(S);
-		S.bWhole = true; S.EndClip = Last; S.Kick = Kick;
+		S.bWhole = true; S.EndClip = Ends; S.Kick = Kick;
 		C->Hurt(S, S.Health * 50.f + 1.f, Me());
 		if (S.bDead) ++FWhistler::Carried;
 	}

@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Endless.h"
 #include "MaxAct.h"
 #include "BuggyPawn.h"
@@ -412,6 +413,7 @@ TArray<FSurfer*> ACrowd::Gather(const FVector2f& At, float Radius)
 
 void ACrowd::Advance(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Advance);
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { MoveMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
 	Now += Dt;
@@ -1143,6 +1145,7 @@ void ACrowd::Celebrate()
 
 void ACrowd::Draw(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ACrowd_Draw);
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { DrawMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
 	FVector Eye = FVector::ZeroVector;

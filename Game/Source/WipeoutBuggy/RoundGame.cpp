@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Endless.h"
 #include "WhistlerAct.h"
 #include "MaxAct.h"
@@ -291,6 +292,7 @@ void ARoundGame::StartWave()
 
 void ARoundGame::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARoundGame_Tick);
 	Super::Tick(Dt);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
@@ -311,14 +313,32 @@ void ARoundGame::Tick(float Dt)
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
 		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(Dt / Steps);
 	}
-	for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
-	if (WaterTank) WaterTank->Animate(Dt, *this);
-	if (Sounds) Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt);
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Animate);
+		for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
+	}
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Tank_Animate);
+		if (WaterTank) WaterTank->Animate(Dt, *this);
+	}
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Sound);
+		if (Sounds) Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt);
+	}
 	Surfers->Draw(Dt);
-	DrawWater();
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Draw_Water);
+		DrawWater();
+	}
 	Weapons->Draw(Dt);
-	Thrower->Draw(Dt);
-	Effects->Draw();
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Thrower_Draw);
+		Thrower->Draw(Dt);
+	}
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw);
+		Effects->Draw();
+	}
 }
 
 void ARoundGame::Fight(float Dt)
@@ -347,29 +367,53 @@ void ARoundGame::Fight(float Dt)
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	if (bRunning)
 	{
-		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt);
-		if (Buggy) { DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
-		FMax::Advance(*this, Dt);
-		FShore::Advance(*this, Dt);
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think);
+			for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt);
+		}
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Car_Meets_Things);
+			if (Buggy) { DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
+		}
+		{
+			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Max_And_Shore);
+			FMax::Advance(*this, Dt);
+			FShore::Advance(*this, Dt);
+		}
 	}
 	Weapons->Advance(Dt);
-	Trick.Advance(*this, Dt);
-	if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
-	Thrower->Advance(Dt);
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Tricks_And_Items);
+		Trick.Advance(*this, Dt);
+		if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
+		Thrower->Advance(Dt);
+	}
 	// The Dance floor's Drop: everything fires at once and reloads from there.
 	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
-	if (bRunning && !IsOver()) Chests->Advance(Dt);
-	if (AFinds* F = AFinds::Of(this)) F->Advance(Dt);
-	if (ASurprises* S = ASurprises::Of(this)) S->Advance(Dt);
-	MoveWaters(Dt);
-	MoveTornadoes(Dt);
-	MoveDrops(Dt);
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Chests);
+		if (bRunning && !IsOver()) Chests->Advance(Dt);
+	}
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Finds_And_Surprises);
+		if (AFinds* F = AFinds::Of(this)) F->Advance(Dt);
+		if (ASurprises* S = ASurprises::Of(this)) S->Advance(Dt);
+	}
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Waters_Tornadoes_Drops);
+		MoveWaters(Dt);
+		MoveTornadoes(Dt);
+		MoveDrops(Dt);
+	}
 	for (FJet& J : Jets) J.Time += Dt;
 	Jets.RemoveAll([](const FJet& J) { return J.Time > 0.3f; });
 	for (FSnowRow& S : Snow) S.Time += Dt;
 	Snow.RemoveAll([](const FSnowRow& S) { return S.Time > S.Seconds; });
 	if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);
-	Effects->Advance(Dt);
+	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Advance);
+		Effects->Advance(Dt);
+	}
 	if (bRunning) CheckEnd();
 }
 

@@ -176,7 +176,7 @@ public:
 		{
 			TArray<FVector> Taken;
 			for (const FShoreAct* O : FShore::All(R)) if (O != this && O->Tower().Info->Name == "HermitCrab") Taken.Add(O->Tower().GetActorLocation());
-			FVector To;
+			FVector To = FVector::ZeroVector;
 			float Z;
 			if (bToMe) To = Car->GetActorLocation() + Car->GetActorForwardVector() * 2500.;
 			if ((bToMe || Cluster(FVector2f(R.Map().Tank.X, R.Map().Tank.Y), 60000.f, Cm("ShipRadius"), 14, To, Taken)) && FShore::CanStand(R, FVector2f(To.X, To.Y), To.Z + 60.f, Z))

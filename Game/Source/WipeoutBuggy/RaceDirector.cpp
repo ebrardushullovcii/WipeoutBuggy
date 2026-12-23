@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Animation/AnimSequence.h"
 #include "BuggyPawn.h"
 #include "CarModels.h"
@@ -264,6 +265,7 @@ void ARaceDirector::Restart()
 
 void ARaceDirector::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ARaceDirector_Tick);
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.1f);
 	Clock += Dt;

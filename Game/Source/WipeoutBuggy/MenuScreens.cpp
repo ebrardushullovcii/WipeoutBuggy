@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "MapActors.h"
 #include "BuggyPawn.h"
 #include "DamFinale.h"
@@ -40,6 +41,7 @@ SMenuScreens::~SMenuScreens() { if (Music) Music->Stop(); }
 
 void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SMenuScreens_Tick);
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	// Narrower than 16:9: everything shrinks until it fits. Wider: the corners move outward.
@@ -384,6 +386,7 @@ void SMenuScreens::Question(FPainter& P)
 
 int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SMenuScreens_OnPaint);
 	SMenuScreens* My = const_cast<SMenuScreens*>(this);
 	if (!Owner.IsValid()) return Layer;
 	FPainter P = FPainter(Out, Geo, Layer, Owner->UsingGamepad()).Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
