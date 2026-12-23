@@ -46,9 +46,9 @@ def snowman():
 def cloud():
  # one slice of the sneeze: 28 degrees wide, 10 m long, from the exhaust towards +Y
  root=empty('FrostCloud');q=random.Random(9);parts=[];tn=tan(radians(14))
- for k,(r0,r1,n,s0) in enumerate(((.8,3.4,8,.42),(3.4,6.6,11,.66),(6.6,9.6,13,.86))):
+ for k,(r0,r1,n,s0) in enumerate(((.8,3.4,9,.30),(3.4,6.6,11,.44),(6.6,9.6,12,.55))):
   b=B()
-  for i in range(n):y=r0+(r1-r0)*((i+.5)/n);x=(2*((i*.618)%1)-1)*max(.05,y*tn-s0*.55);s=s0*q.uniform(.72,1.15);b.ball((x,y,s*.55+q.uniform(0,.35)*(k+1)*.6),(s,s,s*.74),('snow','snow','ice','foam')[i%4] if i%4<3 else 'snowdk',9,6)
+  for i in range(n):y=r0+(r1-r0)*((i+.5)/n);x=(2*((i*.618)%1)-1)*max(.05,y*tn-s0*.55);s=s0*q.uniform(.72,1.15);b.ball((x,y,s*.30+q.uniform(0,.12)*(k+1)),(s,s,s*.62),('snow','snow','ice','foam')[i%4] if i%4<3 else 'snowdk',9,6)
   parts.append(b.make('FrostCloud_%d'%(k+1),root,sharp=180))
  b=B()
  # germs, and they are up to something
@@ -89,3 +89,6 @@ INSPECT={'FrostCloud':(3.4,0,0),'IceBlock':(-2.2,0,0)}
 FILE='frost-exhaust';LOOPS=('Snowman_Sniffle','Ice_Shake');LIMIT={'Snowman_Mesh':6500,'FrostCloud_Germs':6000}
 def build():
  collection('Frost exhaust');MAT['glass'].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=.27;return [snowman(),cloud(),ice()]
+def icon_scene():
+ # just before the sneeze
+ r=bpy.data.objects['Snowman'];play('Snowman_Sniffle');bpy.context.scene.frame_set(10);P_=bpy.data.objects['Snowman_Rig'].pose.bones;P_['head'].scale=(1.45,)*3;P_['nose'].scale=(1.15,)*3;r.rotation_euler.z=pi+radians(16);show([r]);return [bpy.data.objects['Snowman_Mesh']],0,8

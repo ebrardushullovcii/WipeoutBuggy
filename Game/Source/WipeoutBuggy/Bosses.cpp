@@ -163,7 +163,7 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 				Round->Splash(S.Pos + FVector(F.X, F.Y, 0) * 900.f, 2.2f);
 				if (bCarDown && Ahead > -100.f && Ahead < 1500.f && Aside < 420.f)
 				{
-					Round->HurtCar(S.Info->CarDamage * S.Hits);
+					Round->HurtCar(S.Info->CarDamage * S.Hits, S.Info->Name.ToString());
 					Car->Toss(FVector(F.X * 900.f, F.Y * 900.f, 620.f));
 				}
 			}
@@ -217,7 +217,7 @@ void ACrowd::BossMeetsCar(FSurfer& S)
 	{
 		// Caught by the ram: up and to the side.
 		S.Boss.Count = 1;
-		Round->HurtCar(Of(S, TEXT("ChargeDamage"), 16.f) * S.Hits);
+		Round->HurtCar(Of(S, TEXT("ChargeDamage"), 16.f) * S.Hits, S.Info->Name.ToString());
 		Round->Noise("VanRamHit", S.Pos);
 		Out = (F * 1.f + FVector2f(-F.Y, F.X) * (Y >= 0.f ? 0.55f : -0.55f)).GetSafeNormal();
 		Car->Toss(FVector(Out.X * 1500.f, Out.Y * 1500.f, 760.f));
@@ -228,7 +228,7 @@ void ACrowd::BossMeetsCar(FSurfer& S)
 	if (Speed > Info.RamMinSpeed * 0.8f)
 	{
 		Hurt(S, Info.RamDamage * Speed / FMath::Max(Car->Tuning().TopSpeed, 1.f), { INDEX_NONE, "Ram" });
-		Round->HurtCar(S.Info->RamHurtsCar);
+		Round->HurtCar(S.Info->RamHurtsCar, S.Info->Name.ToString() + TEXT(" rammed"));
 		Round->Noise("Ram", Car->GetActorLocation());
 		// A good kick where the note on his back asks for it.
 		if (!S.bDead && S.Info->Name == "BoardGiant" && X < 0.f && Now >= S.StopRest) { S.StopUntil = Now + 2.0; S.StopRest = Now + 9.0; Round->Noise("TinyHurt", S.Pos); }

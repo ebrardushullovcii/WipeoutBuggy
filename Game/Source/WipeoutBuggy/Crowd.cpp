@@ -537,7 +537,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 	if (Was < Lands && S.SwingTime >= Lands)
 	{
 		if (S.bSwingAtCar) Round->SwingAtCar(S);
-		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * S.Hits, S.Pos);
+		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * S.Hits, S.Pos, S.Info->Name.ToString());
 		else if (S.Mood == ESurferMood::HitTower) Round->HurtTower(S.Tower, S.Info->TowerDamage * S.Hits);
 	}
 	const float Length = C.bReal ? FMath::Clamp((C.Count - 1) / C.Fps, 0.5f, S.Info->AttackSeconds) : 0.7f;
