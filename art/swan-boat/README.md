@@ -67,6 +67,17 @@ blender -b swan-boat.blend --factory-startup --python-exit-code 1 -P source/expo
 - Lids at 0 most of the time, with a slow blink. −22 in the air and after a crash.
 - Crown, sign, tail and rope lag behind the car.
 
+### The neck in the player's view
+
+Measured with the camera numbers in the game, on flat ground. Surfers are counted across 6 m of road, straight ahead.
+
+| Camera | Screen behind neck and head | Road behind them | Surfers behind them |
+|---|---:|---:|---|
+| Far and high, the usual one | 0.2% | 3 to 4% | 3 to 8% up to 10 m, none from 15 m on |
+| Closer and lower | 0.6% | 6% | 5 to 18% up to 30 m, none at 50 m |
+
+So the usual camera needs nothing. If the closer one should get a see-through neck, no new part is needed: fade `Neck_1`, `Neck_2`, `Neck_3`, `Beak`, `Lid_L`, `Lid_R` and `Crown` together and leave `Body` alone. `Body` is closed under the neck, so there is no hole. They share the material `Swan_Body`, so the faded paint has to be set on these seven parts only.
+
 ### The trick: Ugly Takeoff
 
 `takeoff(t)` returns the pose, `t` from 0 to 1 over 3 seconds. The game lifts the car.
@@ -186,7 +197,7 @@ All of it on the finished file. The export came back from a GLB import with ever
 ## Weak spots
 
 - **Not tried in Unreal.** Collision shapes aren't done.
-- **Neck against view:** the neck stands in the middle of the picture for the driver. It is slim, but it is there.
+- **Neck in the closer camera:** in "Closer and lower" it hides up to about 18% of the surfers straight ahead. See below.
 - **RETURN BY 5 PM** bends over the shoulder of the hull. From the front, its top line is hard to read.
 - **Wing joint:** where the arm meets the feathered tip, a fold is visible from close up when the wings are shut.
 - **With weapons on the roof rack** it is higher than the water tank's door. Weapons weren't tested in the tank.
