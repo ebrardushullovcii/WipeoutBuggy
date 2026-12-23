@@ -19,11 +19,12 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 ## How you progress
 
 1. Beat a map.
-2. Win the race to the next one.
-3. The next map unlocks, and you can replay any map you've unlocked.
-4. The last map is the biggest dam, where you fight the surfer king riding the ultimate wave.
+2. Stay for endless as long as you like. Every map has it.
+3. Win the race to the next map.
+4. The next map unlocks, and you can replay any map you've unlocked.
+5. The last map for now is the giant dam, where you fight the surfer king riding the ultimate wave.
 
-**Three maps in total:** the hilly coast, the red canyon and the giant dam, with a race between each of them.
+**Three maps to start with:** the hilly coast, the red canyon and the giant dam, with a race between each of them. More maps and races follow later, so adding one should only take its files and its rows in the tables.
 
 **You keep:** map progress, garage points, car upgrades from the garage, and unlocked cars, drivers and towers.
 
@@ -39,7 +40,7 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 - There's a boss halfway through and a bigger one on the last wave.
 - **Win:** clear all the waves.
 - **Lose:** the water tank or your car is destroyed.
-- **Endless:** optional after winning. It gives garage points and records, and can't undo your win.
+- **Endless:** optional after winning, on every map. It gives garage points and records, and can't undo your win.
 
 A minimap shows the crowds, and arrows on the edge of the screen point to danger.
 
@@ -321,8 +322,18 @@ Maps are big, with rolling natural hills. They shouldn't be flat with ramps on t
 - **Ramps work from every side,** and ramps and bridges are wide.
 - **Ships and other big things** are easy to jump onto at full speed, with a way off at the other end.
 - **Water looks like water:** clear in the shallows, deeper and bluer farther out. Birds fly.
+- **Your car can surf.** At speed it skims over any water on its roof surfboard. When it gets slow, it sinks, and the shore gives it back.
 
 Falling into a gorge or off the edge should never feel like a punishment. There's always a quick and obvious way back.
+
+**The last wave at the giant dam has it all:**
+
+1. **All four old bosses come back** to help their king, each with 30% of their health.
+2. **The lake comes back twice,** when the king falls below 66% and 33%. It rises to 9 m within 2 seconds, stays for 8 and drains in 2. That's when you need to surf.
+3. **The last ride counts:** along the way there are surfers and rings to collect by steering, all of them extra garage points. You still can't fail.
+4. **The dam bursts behind you:** cracks first, then water shoots through, and it breaks as you fly off the top.
+
+Every step of the king's entrance and the last ride is in [art/map-dam/finale.md](../art/map-dam/finale.md).
 
 **Hidden around the map**
 
@@ -374,7 +385,7 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 
 ## Still to decide
 
-- The numbers for endless mode, see the [proposals](proposals.md#g--endless-mode)
+- The last details of endless mode, see [endless mode](endless.md)
 
 ## First playable test
 

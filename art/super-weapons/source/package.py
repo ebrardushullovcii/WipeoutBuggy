@@ -16,19 +16,20 @@ def islands(bm):
  return out
 FACE=lambda c:c.y<-.22 and abs(c.x)<.36 and 1.35<c.z<1.95     # the surfer's face, in his own space
 ARTS=[REG[k] for k in('eye','eyemad','dropit','walkies','news2') if k in REG]     # eyes and lettering are never thinned
-def painted(bm,g,uv):
+def painted(bm,g,uv,own):
  for f in {f for v in g for f in v.link_faces}:
+  if f.material_index in own:continue     # water and fire have a picture of their own
   x=sum(l[uv].uv.x for l in f.loops)/len(f.loops)*4096;y=(1-sum(l[uv].uv.y for l in f.loops)/len(f.loops))*4096
   if any(a<x<a+w and b<y<b+h for a,b,w,h in ARTS):return True
  return False
 def lighter(o,n,share):
  # small loose bits go first, then the rest is thinned. Same skeleton, weights and materials
  want=int(tris(o)*share) if share<1 else int(share);me=o.data.copy();ob=bpy.data.objects.new(o.name.replace('_Mesh','')+'_LOD%d'%n,me);o.users_collection[0].objects.link(ob);ob.parent=o.parent;ob.matrix_local=o.matrix_local.copy()
- dg=[max(o.dimensions)*(.028 if n==1 else .075)][0];bm=bmesh.new();bm.from_mesh(me);gone=[];uv=bm.loops.layers.uv[0];mark=bm.verts.layers.int.new('keep')
+ dg=[max(o.dimensions)*(.028 if n==1 else .075)][0];bm=bmesh.new();bm.from_mesh(me);gone=[];uv=bm.loops.layers.uv[0];mark=bm.verts.layers.int.new('keep');own={i for i,m in enumerate(me.materials) if 'Water' in m.name}
  for g in islands(bm):
   d=[max(v.co[k] for v in g)-min(v.co[k] for v in g) for k in range(3)]
   c_=sum((v.co for v in g),V((0,0,0)))/len(g)
-  art=painted(bm,g,uv)
+  art=painted(bm,g,uv,own)
   if art:
    for v in g:v[mark]=1
   if max(d)<dg and not art and not('Kid' in o.name and FACE(c_)):gone+=g

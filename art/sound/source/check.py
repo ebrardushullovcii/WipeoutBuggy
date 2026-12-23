@@ -228,6 +228,8 @@ def check_track(name):
     if loop:
         j, ch, usual = seam(x)
         if j > 1.5: bad.append(f"loop click {j:.1f}")
+        lv = [20 * np.log10(np.sqrt(np.mean(x[max(0, k):k + secs(.02)] ** 2)) + 1e-6) for q in range(1, 6) for k in (len(x) * q // 6 - secs(.03), len(x) * q // 6)]
+        usual = max(usual, np.median(np.array(lv[1::2]) - np.array(lv[::2])) / 1.3)      # a section that starts with a bang does so at the loop, too
         if ch > usual * 1.3 + 1: bad.append(f"loop level jump {ch:.1f} dB, usually {usual:.1f}")
     return f"{name:18}{len(x) / SR:7.2f} s{lu:7.1f} LUFS{pk:7.1f} peak  left/right {corr:5.2f}  mono {lost:5.1f}  " + \
         " ".join(f"{b:+4.0f}" for b in balance(x)), [f"{name}: {b}" for b in bad], x

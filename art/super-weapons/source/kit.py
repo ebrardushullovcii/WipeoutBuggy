@@ -5,7 +5,7 @@ from mathutils import Vector as V,Matrix,Euler,geometry
 SRC=os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd()
 ROOT=os.path.dirname(SRC);sys.path.insert(0,SRC);sys.dont_write_bytecode=True
 ATLAS=globals().get('ATLAS','Super')     # weapons from Kraken on set 'Super2' before they load this
-REG=__import__('regions' if ATLAS=='Super' else 'regions2').R
+REG=__import__({'Super':'regions','Super2':'regions2','Super3':'regions3'}[ATLAS]).R
 X,Y,Z=V((1,0,0)),V((0,1,0)),V((0,0,1));I4=Matrix.Identity(4)
 def T(p=(0,0,0),r=(0,0,0),s=1):
  s=(s,)*3 if isinstance(s,(int,float)) else s
@@ -278,7 +278,7 @@ def patch(b,top,bot,fy,art,nu=14,nv=5,side='ink',depth=.12,bev=.0):
   if not q or (p-q[-1]).length>.02:q.append(p)
  b.tube(q,depth,side,6,closed=True);b.M=M
 
-QUAD={'more-weapons':(0,0),'weapons-and-items':(.5,0),'W3':(.5,.5),'W4':(0,0)}
+QUAD={'more-weapons':(0,0),'weapons-and-items':(.5,0),'W3':(.5,.5),'W4':(0,0),'W6':(.5,.5),'W5':(0,0)}
 def borrow(folder,file,names,quad=None):
  # finished meshes of the parents, read-only, moved onto the shared atlas. Returns name -> object with its own weights
  with bpy.data.libraries.load(os.path.join(os.path.dirname(ROOT),folder,file)) as (x,y):y.objects=[n for n in x.objects if n in names]
@@ -288,7 +288,7 @@ def borrow(folder,file,names,quad=None):
   for p in me.polygons:
    if sheet[p.material_index]:continue
    for l in p.loop_indices:u[l].uv=(u[l].uv[0]*.5+QUAD[quad or folder][0],u[l].uv[1]*.5+QUAD[quad or folder][1])
-  ks=[next((k for k in MATS if k in m.name.lower()),'water') for m in me.materials];me.materials.clear();[me.materials.append(MAT[k]) for k in ks];me.uv_layers[0].name='UVMap';out[o.name.split('.')[0]]=ob;ob['M']=[v for r in o.matrix_world for v in r]
+  ks=[next((k for k in MATS if k in m.name.lower().replace('_hot','_glow')),'water') for m in me.materials];me.materials.clear();[me.materials.append(MAT[k]) for k in ks];me.uv_layers[0].name='UVMap';out[o.name.split('.')[0]]=ob;ob['M']=[v for r in o.matrix_world for v in r]
  return out
 
 def render_retry():

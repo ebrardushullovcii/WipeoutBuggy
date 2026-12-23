@@ -1,5 +1,5 @@
 # Beach stage pictures, run by shots.py. Same set and light as the buggy's own pictures.
-car = D.collections['HERO BUGGY']; car.hide_render = NAME != 'hero'; stage = D.objects['Shoreline • turntable']
+car = D.collections['HERO BUGGY']; car.hide_render = True; stage = D.objects['Shoreline • turntable']
 RZ = lambda d: Matrix.Rotation(radians(d), 4, 'Z')
 
 

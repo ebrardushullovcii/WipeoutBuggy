@@ -148,6 +148,7 @@ def guard(kind='guard',cap=False,flt=True,fine=1.):
  return i0
 from mathutils import Euler
 exec(compile(open('clips.py').read(),'clips.py','exec'))
+exec(compile(open('carry.py').read(),'carry.py','exec'))
 def bend(kind,i0,A):
  "bend a guard that starts at vertex i0 with a matrix per bone"
  vs=G.vs[i0:];W=weights(vs,bones(kind),i0);G.vs[i0:]=[sum(((A[b]@p)*w for b,w in ww),V((0,0,0))) for p,ww in zip(vs,W)]

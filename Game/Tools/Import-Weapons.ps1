@@ -22,12 +22,6 @@ if ($Step -in 'all', 'bake') {
 }
 if ($Step -in 'all', 'import') {
   $Engine = Find-Engine $Engine
-  $env:WB_ART = $Art; $env:WB_STAGES = $Stages
-  $log = Join-Path $Game 'Saved\Logs\ImportWeapons.log'
-  $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_content.py')", '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'weapons-content'
-  $p.Process.WaitForExit()
-  $lines = Get-Content $log | Select-String 'WB:|LogPython: Error'
-  $lines | ForEach-Object { $_.Line }
-  if ($lines -match 'FAILED' -or -not ($lines -match 'WB: OK')) { throw "Import failed. See $log" }
+  Build-Content $Engine $Art $Stages 'ImportWeapons'
 }
 Write-Host 'Done.'

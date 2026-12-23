@@ -19,7 +19,7 @@ C=np.zeros((*Z.shape,3));h=lambda c:np.array(list(bytes.fromhex(c)))/255.
 def dye(c,w=1):C[:]+=np.clip(np.asarray(w,float),0,1)[...,None]*(h(c)-C)
 # ---- Meadows: gold in the sun, emerald moss where it stays wet, rusty bracken in drifts
 dye('d6b04a');dye('f0cf66',.85*ease(.0,1.2,crest+.4*A+.25*fine));dye('a9b04a',.55*ease(.1,1.4,-A+.3*fine));dye('3f9a57',.92*ease(.15,.75,.8*shade+.5*hollow+.18*A+.1*C_));dye('1f7f5a',.55*ease(.6,1.2,shade+.6*hollow+.15*fine))
-dye('cd6a35',.75*ease(1.15,1.9,.8*C_+.7*B_+.3*A+.2*fine)*ease(.55,.2,slope));dye('8a5a3a',.35*ease(1.2,2.,D_)*ease(.25,.5,slope))
+dye('dd7a42',.75*ease(1.15,1.9,.8*C_+.7*B_+.3*A+.2*fine)*ease(.55,.2,slope));dye('a98a5a',.35*ease(1.2,2.,D_)*ease(.25,.5,slope))
 # ---- The lake floor: algae, blue mud in the deep, pale mineral rings where the water stood, dark mussel beds
 bed=ease(20.7,20.1,Z+.12*fine)*(~down)*(S<-40)
 dye('4f9f7d',bed);dye('2f8a80',.8*bed*ease(-.4,1.,A+.3*fine));dye('7fb58a',.6*bed*ease(.3,1.3,crest+.3*B_));dye('5b8794',.8*bed*ease(13,4,Z+1.2*A));dye('3d6478',.55*bed*ease(9,3,Z+B_)*ease(-.2,1,hollow+.3*C_))
@@ -32,9 +32,12 @@ wall=d.CREST-.5*np.maximum(0,-S-d.HALF)-.53*np.maximum(0,S-d.HALF);dam=ease(3.6,
 for g in d.gates:v=abs(np.radians(ang-g)*rad);dam=np.maximum(dam,(v<d.GATE_W/2+1)*(abs(S)<48)*ease(50,40,abs(S)+3*C_))
 dye('a3b4bb',dam);dye('7f939c',.7*dam*ease(.1,1.2,B_+.4*C_));dye('5f9a45',.85*dam*ease(33,25,Z+1.5*A+.8*C_)*ease(-.6,.6,C_))
 ruts=np.minimum(abs(road-1.3),abs(road+1.3))
-dye('b98a55',ease(8.6,6.4,road+.5*C_));dye('eccb93',ease(6.7,5.,road+.45*C_));dye('b88d5d',.55*ease(.75,.1,ruts+.12*C_));dye('f4ead0',.8*ease(.7,.1,abs(road-5.9+.35*C_))*bed)
-o=np.minimum(arrive,lane);dye('b98a55',ease(8,6,o+.5*C_)*(road>6)*.8*(1-dam*.6));dye('dcb57c',ease(6,4,o+.5*C_)*(road>6)*(1-dam*.75));dye('eccb93',ease(23,17,np.hypot(X,Y)+1.2*C_))
+dye('c9a268',ease(8.6,6.4,road+.5*C_));dye('eccb93',ease(6.7,5.,road+.45*C_));dye('c8a878',.55*ease(.75,.1,ruts+.12*C_));dye('f4ead0',.8*ease(.7,.1,abs(road-5.9+.35*C_))*bed)
+o=np.minimum(arrive,lane);dye('c9a268',ease(8,6,o+.5*C_)*(road>6)*.8*(1-dam*.6));dye('dcb57c',ease(6,4,o+.5*C_)*(road>6)*(1-dam*.75));dye('eccb93',ease(23,17,np.hypot(X,Y)+1.2*C_))
 tb=d.town_box;town=np.maximum(np.maximum(tb[0]-X,X-tb[1]),np.maximum(tb[2]-Y,Y-tb[3]));t=ease(3,-1,town+.8*C_)*(Z<18);dye('93a9a5',t);dye('c9c3a2',.7*t*ease(0,1.2,B_+.5*C_));dye('5f8f7a',.6*t*ease(.4,1.4,-B_+.4*D_))
+for x,y,R in d.rounds:                                                    # every hump wears an orange and cream ring, so you see it coming
+ q=np.hypot(X-x,Y-y)/R;t=np.arctan2(Y-y,X-x);w=ease(.80,.72,q)*ease(.42,.50,q);dye('ff8a3c',w*(np.sin(t*8)>0));dye('fff1d8',w*(np.sin(t*8)<=0));dye('e6c98a',.8*ease(.42,.34,q))
+bar=ease(1.2,.2,abs(Z-20.9)+.4*abs(C_))*(Y>150)*(Y<222)*(X>-82)*(X<-30);dye('f3e2b0',.85*bar)                      # the sandbar
 x,y,r,*_=d.plug;q=np.hypot(X-x,Y-y);dye('a3b4bb',ease(r+5,r+3.5,q));dye('24465a',ease(r,4,q));dye('ff5aa8',ease(2.,1.2,abs(q-r-2)))
 C*=(1+.045*fine)[...,None];np.savez('work/paint.npz',rgb=np.clip(C,0,1).astype('f'))
 if __name__=='__main__':
