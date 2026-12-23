@@ -68,6 +68,14 @@ public:
 	static bool InGame(FName Kind, FName Name);
 	bool CanUse(FName Kind, FName Name) const { return InGame(Kind, Name) && Owns(Kind, Name); }
 	void Unlock(FName Kind, FName Name);
+	/** How far a driver's challenge is: a total, or the best round so far. Keep() writes it down. */
+	float Challenge(FName Driver) const { return Challenges.FindRef(Driver); }
+	void SetChallenge(FName Driver, float To) { Challenges.Add(Driver, To); }
+	void Keep() { Save(); }
+	/** The driver is yours, and gets an entrance as soon as the round is over. */
+	void WelcomeDriver(FName Driver);
+	const TArray<FName>& NewDrivers() const { return Welcome; }
+	void Met(FName Driver);
 	bool HasWon(FName Map, FName Difficulty = NAME_None) const;
 	/** Best wave and fastest win, 0 when there is none. */
 	int32 BestWave(FName Map, FName Difficulty) const;
@@ -90,6 +98,8 @@ public:
 	void SetPoints(int32 To);
 	void UnlockEverything();
 	void WinMap(FName Map, FName Difficulty);
+	/** Everybody but Nana has to be earned again. */
+	void LockDrivers();
 	/** Starts from nothing. The old file stays in the folder under another name. */
 	void StartFresh();
 
@@ -116,5 +126,8 @@ private:
 	/** By map and difficulty. */
 	TMap<FName, TMap<FName, FRecord>> Records;
 	TSet<FName> RacesWon;
+	TMap<FName, float> Challenges;
+	/** Unlocked, but not introduced yet. */
+	TArray<FName> Welcome;
 	FMenuPick Choice;
 };

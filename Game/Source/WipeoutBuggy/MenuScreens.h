@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Challenges.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "Profile.h"
@@ -11,7 +12,7 @@
 class ARoundController;
 class ARoundGame;
 
-enum class EMenu : uint8 { None, Title, Map, Ride, Towers, Garage, Settings, Pause, Result };
+enum class EMenu : uint8 { None, Title, Map, Ride, Towers, Garage, Settings, Pause, Result, Meet };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
@@ -23,7 +24,7 @@ struct FMenuHooks
 /**
  * Everything around a round: title, map, driver and car, towers, garage, settings, the pause menu and the end of a round.
  * Rebuilt from title, prep, settings, pause and result in the art/screens folder. One widget over the running level, so nothing has to load.
- * MenuPrep.cpp, MenuSettings.cpp and MenuResults.cpp hold their own pages.
+ * MenuPrep.cpp, MenuSettings.cpp, MenuResults.cpp and MenuDrivers.cpp hold their own pages.
  */
 class SMenuScreens : public SLeafWidget
 {
@@ -40,7 +41,7 @@ public:
 	/** While a menu is open it gets every key, and the round's own signs are hidden. */
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || IsPrep() || Page == EMenu::Settings && From == EMenu::Title; }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || Page == EMenu::Settings && From == EMenu::Title; }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
@@ -114,6 +115,11 @@ private:
 	void BuyPart(FName Part, FVector2f Middle);
 	void StartRound();
 
+	// ---- new drivers
+	void Notes(Sign::FPainter& P);
+	void Meet(Sign::FPainter& P);
+	void Greeted(FName Who);
+
 	// ---- settings
 	void Settings(Sign::FPainter& P);
 	void Buttons(Sign::FPainter& P);
@@ -166,6 +172,12 @@ private:
 	int32 ShownMap = 0, ShownDriver = 0, ShownCar = 0;
 	bool bCarInfo = false;
 	float ShownPoints = 0;
+
+	// new drivers
+	FChallenges Goals;
+	EMenu AfterMeet = EMenu::Title;
+	int32 MeetStep = 0;
+	FName MeetShown, Heralded;
 
 	// settings
 	int32 Tabs = 0;

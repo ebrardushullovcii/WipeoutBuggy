@@ -53,6 +53,11 @@ public:
 	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
 	void Wear(const TCHAR* Mesh, const FVector& At);
 	void ForgetKeys() { Wanted = FBuggyInput(); }
+	/** Whether somebody is driving right now, or just sitting there. */
+	bool IsTouched() const { const FBuggyInput& I = bAutoDrive ? AutoInput : Wanted; return FMath::Abs(I.Throttle) > .1f || FMath::Abs(I.Steer) > .1f || I.bBoost || I.bDrift; }
+	/** Who sits behind the wheel, by the name in data/drivers.csv. */
+	void SetDriver(FName Name);
+	static FString DriverFolder(FName Name);
 	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
 	USceneComponent* GetBody() const;
 	/** Makes the world behind a menu soft, from 0 to 1. */
@@ -101,6 +106,7 @@ private:
 	void Bind();
 	void MapKeys();
 	int32 SeenKeys = 0;
+	FName DriverNow;
 	bool bBoostHeld = false, bBoostOn = false;
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);

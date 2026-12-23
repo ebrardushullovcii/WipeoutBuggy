@@ -78,6 +78,9 @@ void ARoundGame::Restart()
 	// New, today's at about two thirds of its upgrades, or everything. Today's drives with the numbers in BuggyTuning.h and whatever the F1 panel says.
 	static const TMap<FName, int32> Levels[3] = { {}, { { "Engine", 7 }, { "Suspension", 6 }, { "Tires", 6 }, { "Armor", 7 } }, { { "Engine", 10 }, { "Suspension", 10 }, { "Tires", 10 }, { "Armor", 10 } } };
 	CarInfo = D.Car("Buggy", Levels[CarStage]);
+	++Serial;
+	Acting = DriverName();
+	if (Acting == "Kevin") { TArray<FName> Others; for (const FDataRow& R : D.Table("drivers").Rows) if (const FName Who(*R.Cells[0]); Who != "Kevin") Others.Add(Who); if (Others.Num()) Acting = Others[FMath::RandHelper(Others.Num())]; }
 	if (bSetup) TuneCar();
 	else if (Buggy) { if (CarStage == 1) Buggy->UseUsualTuning(); else Buggy->SetTuning([this](UBuggyTuning& T) { CarInfo.Drive(T); }); }
 	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
@@ -86,6 +89,7 @@ void ARoundGame::Restart()
 	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
 	Weapons->Start(CarInfo.StartingWeapon);
+	SeatDriver();
 	News = FRoundNews();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
@@ -103,8 +107,9 @@ void ARoundGame::TuneCar()
 {
 	const FGameData& D = FGameData::Get();
 	CarInfo = D.Car(Setup.Car, Setup.Levels);
-	const FDataRow& Bonus = D.Table("drivers").Get(Setup.Driver);
-	if (float* V = CarInfo.Stats.Find(Bonus.Name("Stat"))) { if (Bonus.Text("Op") == TEXT("Multiply")) *V *= Bonus.Num("Value"); }
+	const FDataRow& Bonus = D.Table("drivers").Get(Acting);
+	if (!bDriverBonus) {}
+	else if (float* V = CarInfo.Stats.Find(Bonus.Name("Stat"))) { if (Bonus.Text("Op") == TEXT("Multiply")) *V *= Bonus.Num("Value"); }
 	if (const float* V = CarInfo.Stats.Find("PickupRadius")) CarInfo.PickupRadius = *V;
 	const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	SeenTuning = Panel ? Panel->Version : 0;
@@ -121,6 +126,23 @@ void ARoundGame::TuneCar()
 		CarInfo.Drive(T);
 		for (int32 i = 0; i < 5; ++i) *Direct[i] *= Share[i];
 	});
+}
+
+void ARoundGame::SeatDriver()
+{
+	if (Buggy) Buggy->SetDriver(DriverName());
+	const FDataRow& Bonus = FGameData::Get().Table("drivers").Get(Acting);
+	const bool bAdds = bSetup && bDriverBonus && Bonus.Text("Op") == TEXT("Add");
+	Weapons->Load.SetGift(bAdds ? Bonus.Name("Stat") : FName(), bAdds ? Bonus.Num("Value") : 0.f);
+	Weapons->Refresh();
+	bShield = bSetup && bDriverBonus && Bonus.Name("Stat") == "IgnoreFirstHit";
+}
+
+void ARoundGame::SwapDriver(FName Name)
+{
+	Setup.Driver = Acting = Name;
+	if (bSetup) TuneCar();
+	SeatDriver();
 }
 
 const FDifficultyInfo& ARoundGame::DifficultyInfo() const
@@ -161,6 +183,7 @@ void ARoundGame::StartWave()
 	Phase = ERoundPhase::Fighting;
 	Queue.Reset();
 	WaveSize = 0;
+	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
 	const double Now = Surfers->Clock();
 	for (const FWaveGroup& G : W.Groups)
 	{
@@ -411,6 +434,14 @@ void ARoundGame::HurtCar(float Damage)
 {
 	if (IsOver() || Damage <= 0.f) return;
 	Damage *= FMath::Max(1.f + Weapons->Power().DamageTaken, 0.2f);
+	if (bShield && Damage > 1.f)
+	{
+		// A knight in pool floats doesn't feel the first one.
+		bShield = false;
+		News.Shielded = Surfers->Clock();
+		if (Buggy) { Effects->Ring(Buggy->GetActorLocation(), 420.f, FLinearColor(1.f, .5f, .7f), .35f); Noise("TinyBlock", Buggy->GetActorLocation(), 1.2f); }
+		return;
+	}
 	if (!bEndlessHealth) Health = FMath::Max(Health - Damage, 0.f);
 	News.CarLost += Damage;
 	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); Noise2D("CarHit"); }
@@ -468,6 +499,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 		if (Speed > CarInfo.RamMinSpeed * 0.8f && Now >= S->RammedUntil)
 		{
 			S->RammedUntil = Now + 0.8;
+			if (S->Info->Name == "CarHunter") ++News.KnightsRammed;
 			if (Weapons->Crush(*S)) continue; // giant mode: like driving over bubble wrap
 			const FVector2f Out = (S->Flat() - C).GetSafeNormal();
 			S->Vel = FVector(V.X, V.Y, 0) * 0.8;
@@ -538,6 +570,7 @@ void ARoundGame::ParkAtTowers(float Dt)
 void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 {
 	Weapons->CarLanded(L.AirTime);
+	++News.Landings; News.LastAir = L.AirTime;
 	if (LaunchedBy != INDEX_NONE && L.AirTime > 0.8f)
 	{
 		// Out of the wind tunnel comes a landing nobody forgets.
@@ -733,6 +766,7 @@ void ARoundGame::MoveDrops(float Dt)
 				Xp += FMath::RoundToInt(D.Xp);
 				News.XpEarned += D.Xp;
 				News.XpGained = Surfers->Clock();
+				++News.DropsTaken;
 				Noise2D("XpPickup");
 				Drops.RemoveAtSwap(i);
 			}

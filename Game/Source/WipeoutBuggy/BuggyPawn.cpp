@@ -127,11 +127,7 @@ void ABuggyPawn::BeginPlay()
 		Wheels[i]->SetStaticMesh(Load<UStaticMesh>(FString::Printf(TEXT("%sWheel_%s.Wheel_%s"), CarPath, *Name, *Name)));
 		Calipers[i]->SetStaticMesh(Load<UStaticMesh>(FString::Printf(TEXT("%sCaliper_%s.Caliper_%s"), CarPath, *Name, *Name)));
 	}
-	if (USkeletalMesh* Nana = Load<USkeletalMesh>(TEXT("/Game/Art/Driver/Driver.Driver")))
-	{
-		Driver->SetSkeletalMeshAsset(Nana);
-		if (UAnimSequence* Drive = Load<UAnimSequence>(TEXT("/Game/Art/Driver/Nitro_Drive.Nitro_Drive"))) Driver->PlayAnimation(Drive, true);
-	}
+	SetDriver("NanaNitro");
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (UMaterialInterface* PuffLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, PuffLook);
 	Dust->SetStaticMesh(Puffs->GetStaticMesh());
@@ -362,6 +358,19 @@ void ABuggyPawn::SetBlur(float Power)
 }
 
 USceneComponent* ABuggyPawn::GetBody() const { return Body; }
+
+FString ABuggyPawn::DriverFolder(FName Name) { return Name == "NanaNitro" ? FString(TEXT("/Game/Art/Driver/")) : FString::Printf(TEXT("/Game/Art/Drivers/%s/"), *Name.ToString()); }
+
+void ABuggyPawn::SetDriver(FName Name)
+{
+	if (Name == DriverNow) return;
+	const FString Folder = DriverFolder(Name), Drive = Name == "NanaNitro" ? TEXT("Nitro_Drive") : TEXT("Drive");
+	USkeletalMesh* Who = Load<USkeletalMesh>(*(Folder + TEXT("Driver.Driver")));
+	if (!Who) return; // not imported yet: whoever sits there stays
+	DriverNow = Name;
+	Driver->SetSkeletalMeshAsset(Who);
+	if (UAnimSequence* A = Load<UAnimSequence>(*(Folder + Drive + TEXT(".") + Drive))) Driver->PlayAnimation(A, true);
+}
 
 const UBuggyTuning& ABuggyPawn::Tuning() const { return Own ? *Own : UBuggyTuning::Get(); }
 

@@ -15,9 +15,7 @@ namespace
 	const FMapCard Maps[] = {
 		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Green hills, sandy beaches, and surfers arriving by ship."), TEXT("overview"), TEXT("overview"), TEXT("") },
 		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("race-finish"), TEXT("race-finish"), TEXT("Win the Salt Rush race to open this map.") },
-		{ "Jungle", TEXT("???"), TEXT(""), nullptr, nullptr, TEXT("Beat Redwater first.") },
-		{ "Snow", TEXT("???"), TEXT(""), nullptr, nullptr, TEXT("Keep winning to find out.") },
-		{ "Dam", TEXT("The big dam"), TEXT(""), nullptr, nullptr, TEXT("The surfer king waits here.") } };
+		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), nullptr, nullptr, TEXT("Win on Redwater first.") } };
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
 	const TCHAR* HowHard[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("The normal crowd. Start here."), TEXT("Bigger crowds that hit harder.") };
 
@@ -140,13 +138,14 @@ void SMenuScreens::StartRound()
 
 void SMenuScreens::Map(FPainter& P)
 {
-	for (int32 i = 0; i < 5; ++i) if (On(SpotId(TEXT("Map"), i))) ShownMap = i;
+	constexpr int32 Many = UE_ARRAY_COUNT(Maps);
+	for (int32 i = 0; i < Many; ++i) if (On(SpotId(TEXT("Map"), i))) ShownMap = i;
 	const FMapCard& M = Maps[ShownMap];
 	const bool bOpen = Me().CanUse("Map", M.Name), bSoon = !bOpen && Me().Owns("Map", M.Name);
 	Backdrop(P, M.Big ? M.Big : TEXT("race-map"), !M.Big, M.Big ? 0.f : .3f);
 
 	// Cards first, so the duck starts there.
-	for (int32 i = 0; i < 5; ++i)
+	for (int32 i = 0; i < Many; ++i)
 	{
 		const FMapCard& C = Maps[i];
 		const bool bHere = i == ShownMap, bLocked = !Me().CanUse("Map", C.Name);
@@ -163,7 +162,7 @@ void SMenuScreens::Map(FPainter& P)
 		Add(Id, At, Size, [this, i] { ShownMap = i; Next(); });
 	}
 
-	const float High = bOpen ? 588.f : M.Text[0] ? 420.f : 210.f;
+	const float High = bOpen ? 588.f : 420.f;
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
 	P.Plate(EPlate::Rivets, At, { 560, High });
 	Fitted(P, M.Title, In, 492, EFont::Sign, 58, Mustard);
@@ -228,7 +227,8 @@ void SMenuScreens::Ride(FPainter& P)
 {
 	for (int32 i = 0; i < 10; ++i) if (On(SpotId(TEXT("Driver"), i))) { ShownDriver = i; bCarInfo = false; }
 	for (int32 i = 0; i < 5; ++i) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
-	Backdrop(P, TEXT("nana"));
+	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
+	Backdrop(P, *FChallenges::Photo(Seen), false, Me().CanUse("Driver", Seen) ? 0.f : .5f);
 	const auto Bonus = [](FName D) { return FGameData::Get().Table("drivers").Get(D).Text("What"); };
 
 	const FVector2f A(30, H - 292);
@@ -268,7 +268,7 @@ void SMenuScreens::Ride(FPainter& P)
 	const bool bCar = bCarInfo;
 	const FName Name = bCar ? Cars[ShownCar].Name : Drivers[ShownDriver].Name;
 	const bool bUse = Me().CanUse(bCar ? "Car" : "Driver", Name);
-	const FVector2f At(bCar ? W - 640 + ShakeOf("Info") : 30 + ShakeOf("Info"), 130), Size(610, bUse ? 214.f : 268.f);
+	const FVector2f At(bCar ? W - 640 + ShakeOf("Info") : 30 + ShakeOf("Info"), 130), Size(610, bUse ? 214.f : bCar || !UProfile::InGame("Driver", Name) ? 268.f : 356.f);
 	P.Plate(EPlate::Navy, At, Size);
 	Fitted(P, bCar ? FString(Cars[ShownCar].Title) : FGameData::Get().Table("drivers").Get(Name).Text("DisplayName"), At + FVector2f(30, 18), 550, EFont::Sign, 50, Mustard);
 	Fitted(P, bCar ? Cars[ShownCar].Feel : Drivers[ShownDriver].Who, At + FVector2f(30, 90), 550, EFont::Bold, 29, Cream);
@@ -279,8 +279,12 @@ void SMenuScreens::Ride(FPainter& P)
 	if (!bUse)
 	{
 		Lock(P, At + FVector2f(52, 226), 44);
-		// The price is known already, but nobody should save up for something that can't be driven yet.
-		P.Text(TEXT("Coming soon"), At + FVector2f(88, 208), EFont::ExtraBold, 29, Mustard);
+		if (bCar || !UProfile::InGame("Driver", Name)) P.Text(TEXT("Coming soon"), At + FVector2f(88, 208), EFont::ExtraBold, 29, Mustard); // nobody should save up for something that can't be driven yet
+		else
+		{
+			const float Down = P.Wrapped(FChallenges::Text(Name), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
+			P.Text(FChallenges::Progress(Name, Me()), At + FVector2f(88, 214 + Down), EFont::ExtraBold, 27, Mustard);
+		}
 	}
 	Shell(P);
 }

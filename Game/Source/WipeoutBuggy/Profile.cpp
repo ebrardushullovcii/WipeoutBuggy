@@ -1,8 +1,10 @@
 #include "Profile.h"
+#include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameData.h"
+#include "Misc/PackageName.h"
 #include "RoundGame.h"
 
 namespace
@@ -64,7 +66,7 @@ void UProfile::Initialize(FSubsystemCollectionBase& Collection)
 void UProfile::ReadAll()
 {
 	Bank = Whole(Raw, TEXT("points"));
-	Garage.Reset(); Open.Reset(); Records.Reset(); RacesWon.Reset();
+	Garage.Reset(); Open.Reset(); Records.Reset(); RacesWon.Reset(); Challenges.Reset(); Welcome.Reset();
 	const auto Names = [](const TSharedPtr<FJsonObject>& Of, const TCHAR* Field, TSet<FName>& Into)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
@@ -86,6 +88,10 @@ void UProfile::ReadAll()
 					One->TryGetBoolField(TEXT("won"), R.bWon); R.Wave = Whole(One, TEXT("bestWave"), 10000); R.Seconds = Whole(One, TEXT("bestSeconds"));
 				}
 	Names(Raw, TEXT("racesWon"), RacesWon);
+	if (const TSharedPtr<FJsonObject> Tried = Look(Raw, TEXT("challenges")))
+		for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) if (const int32 N = Whole(Tried, *R.Cells[0])) Challenges.Add(FName(*R.Cells[0]), N);
+	TSet<FName> New; Names(Raw, TEXT("newDrivers"), New);
+	for (const FName N : New) if (CanUse(KDriver, N)) Welcome.Add(N);
 	const TSharedPtr<FJsonObject> All = Look(Raw, TEXT("totals"));
 	Played = Whole(All, TEXT("rounds")); Wins = Whole(All, TEXT("wins")); Kills = Whole(All, TEXT("surfers")); Flips = Whole(All, TEXT("flips")); Earned = Whole(All, TEXT("pointsEarned")); Seconds = Whole(All, TEXT("seconds"));
 	Choice = FMenuPick();
@@ -135,6 +141,9 @@ void UProfile::Save()
 		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("bestSeconds"), FMath::RoundToInt(D.Value.Seconds));
 	}
 	List(Root, TEXT("racesWon"), RacesWon.Array());
+	const TSharedRef<FJsonObject> Tried = Child(Root, TEXT("challenges"));
+	for (const TPair<FName, float>& C : Challenges) Tried->SetNumberField(C.Key.ToString(), FMath::FloorToInt(C.Value));
+	List(Root, TEXT("newDrivers"), Welcome, false);
 	const TSharedRef<FJsonObject> All = Child(Root, TEXT("totals"));
 	All->SetNumberField(TEXT("rounds"), Played); All->SetNumberField(TEXT("wins"), Wins); All->SetNumberField(TEXT("surfers"), Kills); All->SetNumberField(TEXT("flips"), Flips);
 	All->SetNumberField(TEXT("pointsEarned"), Earned); All->SetNumberField(TEXT("seconds"), FMath::RoundToInt(Seconds));
@@ -195,7 +204,13 @@ bool UProfile::InGame(FName Kind, FName Name)
 {
 	// Add a name here when its model and driving are in. Towers follow the Ready column.
 	if (Kind == KCar) return Name == "Buggy";
-	if (Kind == KDriver) return Name == "NanaNitro";
+	if (Kind == KDriver)
+	{
+		// A driver is in the game once the model is.
+		static TMap<FName, bool> Has;
+		if (const bool* b = Has.Find(Name)) return *b;
+		return Has.Add(Name, FPackageName::DoesPackageExist(ABuggyPawn::DriverFolder(Name) + TEXT("Driver")));
+	}
 	if (Kind == KMap) return Name == "Coast";
 	return Ready("towers", Name);
 }
@@ -215,6 +230,16 @@ void UProfile::Unlock(FName Kind, FName Name)
 	Open.FindOrAdd(Kind).Add(Name);
 	Save();
 }
+
+void UProfile::WelcomeDriver(FName Driver)
+{
+	if (Owns(KDriver, Driver)) return;
+	Open.FindOrAdd(KDriver).Add(Driver);
+	if (InGame(KDriver, Driver)) Welcome.AddUnique(Driver);
+	Save();
+}
+
+void UProfile::Met(FName Driver) { if (Welcome.Remove(Driver)) Save(); }
 
 bool UProfile::HasWon(FName Map, FName Difficulty) const
 {
@@ -302,13 +327,20 @@ void UProfile::UnlockEverything()
 	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) Open.FindOrAdd(KDriver).Add(FName(*R.Cells[0]));
 	for (const FDataRow& R : FGameData::Get().Table("cars").Rows) Open.FindOrAdd(KCar).Add(FName(*R.Cells[0]));
 	for (const FName T : FGameData::Get().TowerOrder) Open.FindOrAdd(KTower).Add(T);
-	for (const TCHAR* Map : { TEXT("Redwater"), TEXT("Jungle"), TEXT("Snow"), TEXT("Dam") }) Open.FindOrAdd(KMap).Add(Map);
+	for (const TCHAR* Map : { TEXT("Redwater"), TEXT("Dam") }) Open.FindOrAdd(KMap).Add(Map);
 	Save();
 }
 
 void UProfile::WinMap(FName Map, FName Difficulty)
 {
 	Records.FindOrAdd(Map).FindOrAdd(Difficulty).bWon = true;
+	Save();
+}
+
+void UProfile::LockDrivers()
+{
+	Open.FindOrAdd(KDriver).Reset(); Welcome.Reset(); Challenges.Reset();
+	Fix();
 	Save();
 }
 
