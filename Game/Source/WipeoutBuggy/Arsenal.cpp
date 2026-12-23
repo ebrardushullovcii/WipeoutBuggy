@@ -144,7 +144,7 @@ void AArsenal::Preload(FName Weapon)
 	static const TMap<FName, TArray<FName>> Models = {
 		{ "PersonalWave", { "WaveTap_L", "WaveTap_R" } }, { "SharkPack", { "Shark", "Shark_Ripple" } }, { "BeachBall", { "BeachBall" } }, { "CoconutMortar", { "MortarTop", "Coconut_Bomb", "Coconut_Target", "Coconut_Halves" } }, { "RubberDuckArmy", { "Duck" } },
 		{ "BoomerangSurfboard", { "Boomerang" } }, { "TornadoDrift", { "Tornado" } }, { "BubbleBlower", { "Bubble" } }, { "MeteorLanding", { "Meteor", "Footprint" } }, { "FireTrail", { "Trail_Orange", "Trail_Blue", "Flame_Orange", "Flame_Blue" } },
-		{ "LoudSpeakers", { "BeatRing" } }, { "DiscoBall", { "DiscoBall" } }, { "HarpoonChain", { "HarpoonDog", "Chain_Meter" } }, { "GiantOctopus", { "OctoArm", "Squashed" } }, { "InflatableFlamingo", { "Flamingo", "Chain_Meter" } },
+		{ "LoudSpeakers", { "BeatRing" } }, { "DiscoBall", { "DiscoBall", "Disco_Lights" } }, { "HarpoonChain", { "HarpoonDog", "Chain_Meter" } }, { "GiantOctopus", { "OctoArm", "Squashed" } }, { "InflatableFlamingo", { "Flamingo", "Chain_Meter" } },
 		{ "GiantMode", { "Squashed" } }, { "Pinball", { "Boing", "Bonk" } }, { "Tsunami", { "FloWave" } } };
 	if (const TArray<FName>* List = Models.Find(Weapon)) for (const FName N : *List) Props.Need(N);
 	for (const FName Name : { Weapon, FTricks::Late(Weapon) }) if (const FWeaponAct* X = Act(Name)) for (const FName N : X->Pieces()) Props.Need(N);
@@ -456,7 +456,7 @@ float AArsenal::LookOf(FName Weapon) const
 	const FWeaponInfo* Info = Load.Weapon(Weapon);
 	if (Info && Info->bSuper) if (const FGun* G = Guns.Find(Weapon)) Look = FMath::Min(Look + 0.15f * FMath::Max(Round->Wave() - G->BornWave, 0), FMath::Max(Look, 1.f));
 	const float* Own = SizeOf.Find(Weapon);
-	return Look * SizeAll * (Own ? *Own : 1.f);
+	return Look * SizeAll * (Own ? *Own : 1.f) * FCalmView::Small(Weapon, Load.WeaponLevel(Weapon), Load.IsEvolved(Weapon));
 }
 
 FShot AArsenal::MakeShot(FName Weapon) const
@@ -803,7 +803,12 @@ void AArsenal::Draw(float Dt)
 	if (!GetWorld()->IsPaused()) ArtClock += Dt;
 	Props.Begin();
 	DrawParts(Dt);
+	const int32 Usual = FMath::Max(Round->WaveCount(), 1);
+	Calm.Begin(*Round->Car(), FMath::Max(Round->Wave() - 1, 0) * 3 / Usual, Dt, [this](const FVector& P) { return Floor(FVector2f(P.X, P.Y), P.Z); });
+	Props.Veil = [this](FName Piece, const FBox& Box, const FTransform& At, float Fade) { return Calm.Let(Piece, Box, At, Fade); };
 	DrawWeapons();
+	Props.Veil = nullptr;
+	Calm.End();
 	Round->DrawLoot(Props, Dt);
 	FWhistler::Draw(*Round, Props);
 	FShore::Draw(*Round, Props);

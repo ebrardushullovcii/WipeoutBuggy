@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "Loadout.h"
 #include "PropArt.h"
+#include "WeaponCalm.h"
 #include "Arsenal.generated.h"
 
 class ABuggyPawn;
@@ -253,6 +254,7 @@ private:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ACrowd> Crowd;
 	FPropArt Props;
+	FCalmView Calm;
 	TMap<FName, FGun> Guns;
 	TArray<FPartLook> Looks;
 	FRandomStream Dice;

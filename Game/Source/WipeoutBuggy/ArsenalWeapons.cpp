@@ -168,7 +168,13 @@ void AArsenal::MoveSharks(float Dt)
 		{
 			// An escort left and right of the car, with nothing but the fins above the ground. The first ones swim where the driver sees them.
 			const float A = FMath::DegreesToRadians(Round->Car()->GetActorRotation().Yaw + (i % 2 ? 1.f : -1.f) * (36.f + 27.f * (i / 2 % 5)) + 13.f * FMath::Sin(SharkTurn * 1.9f + i * 1.3f)), R = 440.f + 90.f * (i / 2 % 3) + Speed * 0.05f;
-			const FVector To = C + Going * 0.18f + FVector(FMath::Cos(A), FMath::Sin(A), 0) * R;
+			FVector To = C + Going * 0.18f + FVector(FMath::Cos(A), FMath::Sin(A), 0) * R;
+			if (FCalmView::bOn)
+			{
+				// Beside the car instead of in front of it, so the road stays free. The driver still sees the first ones left and right.
+				const float Beside = FMath::DegreesToRadians(Round->Car()->GetActorRotation().Yaw + (i % 2 ? 1.f : -1.f) * (76.f + 16.f * (i / 2 % 5)) + 6.f * FMath::Sin(SharkTurn * 1.9f + i * 1.3f));
+				To = C + Going * 0.24f + FVector(FMath::Cos(Beside), FMath::Sin(Beside), 0) * (470.f + 90.f * (i / 2 % 3));
+			}
 			K.At += (To - K.At) * (1.f - FMath::Exp(-(4.f + Speed * 0.004f) * Dt));
 			const FVector Way2 = K.At - Was;
 			if (Way2.Size2D() > 1.f) K.Yaw += FMath::FindDeltaAngleDegrees(K.Yaw, YawAlong(Way2)) * FMath::Min(Dt * 9.f, 1.f);
@@ -447,6 +453,10 @@ void AArsenal::MoveDucks(float Dt)
 		const int32 Line = i / 2;
 		FVector Row = C + (bGiant ? Ahead * 330.f * Car - Side * 430.f * Car : Ahead * (90.f - 165.f * Line) * Car + Side * (i % 2 ? -1.f : 1.f) * (270.f + 25.f * (Line % 2)) * Car);
 		Row.Z = Floor(FVector2f(Row.X, Row.Y), C.Z);
+		// Or a merry-go-round in the air above the car, where they hide nothing. They march on as if there was ground.
+		const bool bAbove = FCalmView::bOn && !Late("RubberDuckArmy");
+		const float Turn = FMath::Fmod(ArtClock * 80.f + 360.f * i / Want, 360.f);
+		if (bAbove) Row = C + Toward(Turn) * ((190.f + 12.f * Want) * Car) + Skyward(490.f * Car + 12.f * FMath::Sin(ArtClock * 3.f + i));
 
 		const FVector Was = D.At;
 		if (D.Mood == 0) { if (T >= D.Ready) { D.Mood = 1; D.T = 0.f; D.From = PartPlace("RubberDuckArmy").TransformPosition(FVector(0, -40, 25)); D.At = D.From; } else continue; }
@@ -467,12 +477,16 @@ void AArsenal::MoveDucks(float Dt)
 			const FVector To = S ? S->Pos : D.At + Toward(D.Yaw) * 300.f;
 			if (D.T > 0.f) D.At += (To - D.At).GetSafeNormal2D() * FMath::Min(2700.f * Dt, float(FVector::Dist2D(To, D.At)));
 			else D.At = FMath::Lerp(D.At, Row, 1.f - FMath::Exp(-22.f * Dt));
-			D.At.Z = Floor(FVector2f(D.At.X, D.At.Y), D.At.Z);
+			const float Ground = Floor(FVector2f(D.At.X, D.At.Y), To.Z);
+			const bool bThere = FVector::Dist2D(To, D.At) < 90.f || D.T > 1.1f;
+			if (!bAbove || bThere || D.At.Z < Ground) D.At.Z = Ground;
+			else if (D.T > 0.f) D.At.Z = FMath::Lerp(double(Ground), D.At.Z, double(FMath::Exp(-9.f * Dt))); // from up there he dives
 			bMarch = true;
-			if (FVector::Dist2D(To, D.At) < 90.f || D.T > 1.1f) { DuckBoom(D); if (!Ducks.IsValidIndex(i)) return; continue; }
+			if (bThere) { DuckBoom(D); if (!Ducks.IsValidIndex(i)) return; continue; }
 		}
 		const FVector Step = D.At - Was;
-		if (Step.Size2D() > 1.5f) D.Yaw += FMath::FindDeltaAngleDegrees(D.Yaw, YawAlong(Step)) * FMath::Min(Dt * 14.f, 1.f);
+		if (bAbove && D.Mood < 3) D.Yaw = Turn + 90.f;
+		else if (Step.Size2D() > 1.5f) D.Yaw += FMath::FindDeltaAngleDegrees(D.Yaw, YawAlong(Step)) * FMath::Min(Dt * 14.f, 1.f);
 	}
 	if (bMarch) Hum("duck_march_loop", C);
 }
@@ -1079,7 +1093,9 @@ void AArsenal::MoveArms(float Dt)
 		else
 		{
 			// Waiting for the next fly
-			const float Rest = Car + (k + 0.5f) * 360.f / Arms.Num() + 14.f * FMath::Sin(ArtClock * 1.3f + k * 2.f);
+			// They wait left, right and behind, never in front of the road.
+			const float Aside = FCalmView::bOn ? (k % 2 ? 1.f : -1.f) * (90.f + 25.f * (k / 2 % 4)) : (k + 0.5f) * 360.f / Arms.Num();
+			const float Rest = Car + Aside + 14.f * FMath::Sin(ArtClock * 1.3f + k * 2.f);
 			A.Yaw += FMath::FindDeltaAngleDegrees(A.Yaw, Rest) * FMath::Min(Dt * 5.f, 1.f);
 			A.Size = FMath::FInterpTo(A.Size, 0.42f, Dt, 6.f);
 			A.Tip = FMath::FInterpTo(A.Tip, 34.f, Dt, 6.f);
@@ -1111,14 +1127,17 @@ void AArsenal::MoveBirds(float Dt)
 		const FVector2f P = CarFlat() + FVector2f(FMath::Cos(FMath::DegreesToRadians(A)), FMath::Sin(FMath::DegreesToRadians(A))) * (W.Reach * B.Out);
 		const float Ground = Floor(P, C.Z);
 		// He skims the ground, and comes along when the car takes off.
-		const float High = FMath::Max(Ground, Airborne() ? float(C.Z) - 120.f : Ground) + 90.f * B.Hop;
+		const float Low = FMath::Max(Ground, Airborne() ? float(C.Z) - 120.f : Ground) + 90.f * B.Hop;
+		// In front of the car he flies so high that the road stays free below him.
+		const float Before = float(Toward(A) | Round->Car()->GetActorForwardVector().GetSafeNormal2D());
+		const float High = Low + (FCalmView::bOn ? 540.f * Eased((Before - 0.05f) / 0.5f) : 0.f);
 		B.At = FVector(P.X, P.Y, B.bNew ? High : FMath::FInterpTo(float(B.At.Z), High, Dt, 14.f));
 		B.bNew = false;
 		B.Yaw = A + 90.f;
 		const FVector Go = Toward(B.Yaw);
 		for (FSurfer* S : Near(P, Wide, W))
 		{
-			if (S->bDead || FMath::Abs(S->Pos.Z - B.At.Z) > 420.) continue;
+			if (S->bDead || FMath::Abs(S->Pos.Z - Low) > 420.) continue; // up there he still reaches them
 			double& Rest = B.Rest.FindOrAdd(S->Id);
 			if (T < Rest) continue;
 			Rest = T + 1.2; // once on every way around
@@ -1154,7 +1173,7 @@ void AArsenal::DrawWeapons()
 		{
 			FVector P = R.At + Toward(Yaw) * (R.Front - 200.f * Size);
 			P.Z = Floor(FVector2f(P.X, P.Y), R.At.Z);
-			Fx->Wave({ P, Yaw, Size, Rise });
+			Fx->Wave({ P, Yaw, Size, FCalmView::bOn ? Rise * 0.6f : Rise });
 		};
 		Put(R.Yaw);
 		if (R.Arc > 180.f) Put(R.Yaw + 180.f);
@@ -1278,10 +1297,23 @@ void AArsenal::DrawWeapons()
 	if (Party.bOn)
 	{
 		const float Tuck = Props.Seconds("Podium", "Dillo_Tuck"), Rise = Props.Seconds("DiscoBall", "Disco_Rise"), Begins = Tuck + Rise, Ends = Begins + Party.Dance;
-		const FTransform At(FQuat::Identity, Party.At, FVector(Party.W.Reach / 1000.f));
-		if (Party.T > Tuck && Party.T < Begins) Props.Put("DiscoBall", At, "Disco_Rise", Party.T - Tuck, &Party.Memo);
-		else if (Party.T >= Begins && Party.T < Ends) Props.Put("DiscoBall", At, "Disco_Party", (Party.T - Begins) * 1.33f, &Party.Memo);
-		else if (Party.T >= Ends) Props.Put("DiscoBall", At, "Disco_Fall", Party.T - Ends, &Party.Memo);
+		const float Lit = Party.W.Reach / 1000.f;
+		FTransform At(FQuat::Identity, Party.At, FVector(Lit)), Lamps = At;
+		const bool bApart = Props.Has("Disco_Lights"); // since the lights are a piece of their own
+		if (FCalmView::bOn && bApart)
+		{
+			// The armadillo stays small and above the driver's eyes. Only his lights are as wide as the party.
+			const float Size = FMath::Min(0.36f + 0.32f * Party.W.Look, Lit), Above = 640.f * Round->Car()->GetSize() - 350.f * Size;
+			At = FTransform(FQuat::Identity, Party.At + Skyward(Above), FVector(Size));
+			Lamps.SetScale3D(FVector(Lit, Lit, (Above + 520.f * Size) / 520.f));
+		}
+		if (Party.T > Tuck)
+		{
+			const FName Clip = Party.T < Begins ? "Disco_Rise" : Party.T < Ends ? "Disco_Party" : "Disco_Fall";
+			const float Time = Party.T < Begins ? Party.T - Tuck : Party.T < Ends ? (Party.T - Begins) * 1.33f : Party.T - Ends;
+			Props.Put("DiscoBall", At, Clip, Time, &Party.Memo);
+			if (bApart) Props.Put("Disco_Lights", Lamps, Clip, Time);
+		}
 	}
 	const FVector Kennel = Dogs.Num() ? PartPoint("HarpoonChain", "Kennel_DogSpot", FVector(0, 60, 45)) : FVector::ZeroVector;
 	for (FDog& D : Dogs)
@@ -1313,7 +1345,7 @@ void AArsenal::DrawWeapons()
 		FArm& A = Arms[i];
 		const bool bSwat = A.T >= 0.f;
 		const FQuat Turn = FQuat(FRotator(A.Tip, A.Yaw, 0)) * FPropArt::Facing(0.f);
-		Props.Put("OctoArm", FTransform(Turn, Shoulder, FVector(A.Size)), bSwat ? FName("Arm_Swat") : FName("Arm_Hover"), bSwat ? A.T * 1.25f : Blink + i * 0.6f, &A.Memo);
+		Props.Put("OctoArm", FTransform(Turn, Shoulder, FCalmView::bOn ? FVector(A.Size * 0.65f, A.Size, A.Size * 0.65f) : FVector(A.Size)), bSwat ? FName("Arm_Swat") : FName("Arm_Hover"), bSwat ? A.T * 1.25f : Blink + i * 0.6f, &A.Memo);
 	}
 	for (FDecor& D : Decor) Props.Put(D.Piece, D.At, D.Clip, D.T * D.Rate, &D.Memo, FMath::Clamp((D.Life - D.T) / FMath::Max(D.Fade, 0.01f), 0.f, 1.f));
 }

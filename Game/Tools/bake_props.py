@@ -28,7 +28,7 @@ PIECES = {
     'meteor-landing': dict(Meteor={}, Footprint=dict(shadow=0), Rex={}),
     'fire-trail': dict(Flame_Orange=dict(root='Flame', only=['Flame_Orange'], shadow=0), Flame_Blue=dict(root='Flame', only=['Flame_Blue'], shadow=0), Trail_Orange=dict(shadow=0), Trail_Blue=dict(shadow=0), HotSauce={}),
     'loud-speakers': dict(BeatRing=dict(shadow=0), Speakers=dict(but=['Speakers_RoofArms']), Speakers_RoofArms=dict(root='Speakers', only=['Speakers_RoofArms'], clips=0)),
-    'disco-ball': dict(DiscoBall=dict(shadow=0), Podium=dict(but=['Podium_RoofArms', 'Podium_BumperArms']), Podium_RoofArms=dict(root='Podium', only=['Podium_RoofArms'], clips=0), Podium_BumperArms=dict(root='Podium', only=['Podium_BumperArms'], clips=0)),
+    'disco-ball': dict(DiscoBall=dict(but=['Disco_Beams'], shadow=0), Disco_Lights=dict(root='DiscoBall', only=['Disco_Beams'], shadow=0), Podium=dict(but=['Podium_RoofArms', 'Podium_BumperArms']), Podium_RoofArms=dict(root='Podium', only=['Podium_RoofArms'], clips=0), Podium_BumperArms=dict(root='Podium', only=['Podium_BumperArms'], clips=0)),
     'harpoon-chain': dict(HarpoonDog={}, Chain_Meter=dict(shadow=0), Kennel=dict(but=['Kennel_BumperArms'], spots=['Kennel_DogSpot', 'Kennel_Turn']), Kennel_BumperArms=dict(root='Kennel', only=['Kennel_BumperArms'], clips=0)),
     'giant-octopus': dict(OctoArm={}, Octopus=dict(spots=['Arm_Spot'])),
     'inflatable-flamingo': dict(Flamingo=dict(but=['Flamingo_Head_2', 'Flamingo_Head_3'])),
