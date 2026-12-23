@@ -82,8 +82,9 @@ What's decided about the game, and what's still open. Read this before you chang
 ### Progress and endless mode · 23 December 2026
 
 - **New: only winning the race opens the next map.** Losing it several times doesn't.
+- **New: the same rule opens every map.** The dam is a map like any other, with no rule of its own. It's only the last one for now, because more will follow.
 - Every map has four stars: for winning on easy, medium and hard, and for five waves of endless. Stars open the extra towers. Cars cost garage points.
-- **New: somebody who only plays on easy can reach the dam.** The old rule of 5 stars is gone.
+- **New: somebody who only plays on easy can reach the dam.**
 - **New: every map has endless mode.** After that comes the race to the next map.
 - In endless you can replace weapons, but never carry more than usual. A replaced weapon starts at level 1.
 - In endless both paths of a tower can be finished, and mixing weapons and towers sets off silly reactions.
@@ -102,7 +103,6 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **How agents read some of the new answers.** These aren't the owner's own words, so they may still change.
 
-- **The dam needs no stars at all,** only a won race. The data still asks for 4.
 - **Chests pause the game in endless too,** instead of leveling your weakest item without a stop.
 - **The limit on lifeguard towers also counts in endless,** and replaces the idea that they all share one rescue. Each one keeps its own cooldown.
 
@@ -137,6 +137,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Difficulty and progress**
 - Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
+- Whether opening the next map also takes a number of stars, on top of the won race. Whatever it is, it's the same for every map.
 - Which version of the first minute feels best.
 
 **Maps**
