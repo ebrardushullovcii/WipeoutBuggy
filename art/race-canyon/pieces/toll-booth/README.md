@@ -22,7 +22,7 @@ Metres, Z up, fronts facing −Y towards the cars, 30 frames a second. Color is 
 
 | Piece | Size | Triangles, near to far |
 |---|---|---:|
-| `Toll Booth` | 7.3 × 5.4 m, 8.4 m high with the sign. The guard is 4.5 m tall with his cap, about as big as in his bed on the dam | 16,397 / 8,197 / 3,265 / 1,297 |
+| `Toll Booth` | 8.0 × 6.5 m, 8.4 m high with the sign. The guard is 5 m tall with his cap | 16,397 / 8,197 / 3,265 / 1,297 |
 | `Toll Paper` | 26.3 m wide with its posts, 4.2 m high | 3,687 / 2,705 / 2,097 / 2,097 |
 
 ## Clips
@@ -41,7 +41,7 @@ Metres, Z up, fronts facing −Y towards the cars, 30 frames a second. Color is 
 2. 2.1 seconds before the first car reaches the paper, that is its speed × 2.1 before station 1831: `Toll_Wake`, then `Toll_Sleep`.
 3. When the front of the first car touches the paper: `Toll_Paper_Burst`, then `Toll_Paper_Torn`. It works wherever the car goes through. The scraps fly to both sides, and after a third of a second nothing is in front of the driver.
 
-The paper has no collision and takes no speed. The posts stand outside the road, the booth 1.1 m beside it. If the booth should be solid, use a box of 7.3 × 5.4 × 6 m.
+The paper has no collision and takes no speed. The posts stand outside the road, the booth 1.1 m beside it. If the booth should be solid, use a box from (−3.65, −3.92) to (4.35, 2.61) in its own space, 8 m high.
 
 The road climbs here, and after the jump over the leak you land in the dip in front of it. So you look straight up at the booth.
 
