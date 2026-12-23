@@ -429,6 +429,7 @@ void ASpeedTest::BuildFinishedTowers(int32 Count, const FVector2f& NearPoint, bo
 	}
 	// More than there are squares: wherever there is room, from the tank outwards.
 	const TGuardValue<int32> Most(FBuildRules::MostTowers, FMath::Max(FBuildRules::MostTowers, Count));
+	const TGuardValue<bool> Anywhere(FBuildRules::bAnywhere, true);
 	for (int32 Ring = 28, k = 0; Ring <= 120 && Round->AllTowers().Num() < Count; Ring += 4) for (int32 i = 0; i < Ring && Round->AllTowers().Num() < Count; ++i)
 	{
 		const float A = 2.f * PI * i / Ring;
