@@ -120,7 +120,7 @@ Both towers keep everything they had and get one new power together.
 | **C11** | Flume of Doom | Whirlpool + ramp tower | You must be this tall to ride | A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top |
 | **C12** | Speed Trap | Lighthouse + lifeguard post | NO RUNNING! She takes the photo, he writes the ticket | A whole road stops and looks guilty |
 
-With these twelve, every set of four towers has at least one pair that can merge.
+With these twelve, every set of four towers has at least one pair that can merge. Max Volume, the support tower, would bring two more, see [max-volume.md](max-volume.md#merging). With the [five new towers](new-towers.md#merging) that can't hold for every team any more, and eight more merges are suggested for them.
 
 ## D · Things to find
 

@@ -335,13 +335,20 @@ def junk(b):
         b.tube([(0, 0, -1.15), (0, 0, .62)], .05, 'cream', 7); b.lathe([(1.02, .10), (.80, .36), (.45, .55), (0, .64)], lambda i, j: ('coral', 'cream')[(j // 2) % 2], 16, cap=False); b.lathe([(1.0, .09), (.45, .48), (0, .58)], 'pink', 16, cap=False); b.ball((0, 0, .68), .075, 'gold', 7, 5)
 
 
-def path(p):
-    """One surfer on his way up. p runs from 0 on the ground to 1 in the nozzle. Gives place, turn and size."""
-    z = .15 + (MOUTH - .25) * p ** 1.25; r = (funnel(z) + .55 * (1 - p)) * (1 if p < .85 else 1 - (p - .85) * 5.0); a = -tau * (1.9 * p - .10)
-    return V((r * sin(a), -r * cos(a), z)), a, 1 if p < .72 else 1 - .78 * smoothstep(.72, .97, p)
+BIG = 2.2                             # how much a caught surfer swells once he is above the crowd
 
 
-JUNK_AT = [V((r * sin(a), -r * cos(a), z)) for r, a, z in ((3.9, radians(-35), 1.1), (2.9, radians(95), 2.4), (2.7, radians(215), 3.5))]
+def path(p, i):
+    """Surfer i on his way up. p runs from 0 on the ground to 1 in the nozzle. Gives place, turn and size.
+    He shoots up out of the crowd, goes round once in the open air between the whirlpool and the saucer's edge, and is then slurped in from the side.
+    He turns with the water, between the junk (JUNK_AT). Every other surfer starts on the opposite side, so the big ones are not next to each other and each side always shows some."""
+    k = keys(p, [(0, 1), (.20, BIG), (.62, BIG), (.88, .30), (.97, .20)])
+    middle = keys(p, [(0, .8), (.24, 3.3), (.62, 4.75), (.88, MOUTH - .75), (1, MOUTH - .2)])
+    r = keys(p, [(0, 4.7), (.24, 5.3), (.60, 5.0), (.93, .7), (1, 0)]); a = -tau * p + pi * i + radians(22.5)
+    return V((r * sin(a), -r * cos(a), middle - .5 * k)), a, k          # the game lifts him by half a metre, times his size
+
+
+JUNK_AT = [V((r * sin(a), -r * cos(a), z)) for r, a, z in ((3.9, radians(-45), 1.1), (2.9, radians(90), 2.4), (2.7, radians(225), 3.5))]
 
 
 def mothership():
@@ -401,7 +408,7 @@ def hovering(f, N=48):
     for i, p in enumerate(JUNK_AT):
         n = 'junk_%d' % (i + 1); D[n] = rot('Z', -360 * (f - 1) / N) @ Matrix.Translation(Z * .35 * sin(a + 2 * i)) @ at(p, rot('Y', 360 * (f - 1) / N * (1, -1, 1)[i]) @ rot('X', 20 * sin(a + i)))
     for i in range(CATCH):
-        p, turn_, k = path(((f - 1) / N + i / CATCH) % 1); D['catch_%d' % (i + 1)] = Matrix.Translation(p) @ rot('Z', degrees(turn_)) @ Matrix.Scale(k, 4) @ Matrix.Translation(-V((0, 0, .8)))
+        p, turn_, k = path(((f - 1) / N + i / CATCH) % 1, i); D['catch_%d' % (i + 1)] = Matrix.Translation(p) @ rot('Z', degrees(turn_)) @ Matrix.Scale(k, 4) @ Matrix.Translation(-V((0, 0, .8)))
     return D
 
 

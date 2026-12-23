@@ -12,7 +12,7 @@ A giant ruler in the lake bed that shows how much lake is left: LAKE, LESS LAKE,
 
 | Mesh | Stops the car | Size, W × L × H | Triangles | Lighter versions |
 | --- | --- | --- | ---: | --- |
-| `Lake Gauge` | No | 3.9 × 2.5 × 22 m | 9,912 | 6,106 · 1,962 · 466 |
+| `Lake Gauge` | No | 3.9 × 2.5 × 22 m | 9,760 | 6,002 · 1,858 · 466 |
 | `Lake Gauge Solid` | Yes | Foot 2.4 m thick, ruler 1.75 × 0.6 m, board from 19.2 m up | 116 | |
 | `Lake Gauge Duck` | No | 3.0 × 3.1 × 2.3 m | 3,917 | 2,211 · 810 · 398 |
 

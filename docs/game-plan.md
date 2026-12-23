@@ -131,6 +131,8 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 - **Chain reaction:** beaten surfers may explode
 - **Last stand:** stronger when you're nearly wrecked
 
+**Five more are planned,** so that it's 20. Which ones is our suggestion, not the owner's choice: [more-effects.md](more-effects.md).
+
 ### Mini evolutions
 
 Every weapon changes once more at its last level, but only with the right effect. That's the same effect it needs for merging. You always see something new, and it can do something it couldn't do before, like a fireball that turns into a flamethrower. The black hole drain and the UFO, for example, appear in random places, not only on roads, and stay there. Evolved, they roam around. Merging is the much bigger step on top, and what comes out depends on the partner. The list for all 27 weapons is being worked out.
@@ -274,6 +276,8 @@ A quick tap drops the item behind the car. Holding the button shows where it wil
 - **Gurgle, the whirlpool:** a posh toilet with a crown. He pulls surfers together in the road, faster when you drift next to it.
 - **Whistler, the lifeguard post:** a strict walrus whose lifeguards only run in slow motion. They carry surfers off, fix towers and ride on your roof. At his last upgrade, he can bring your wrecked car back once every few waves. That's why he's only about middle strong, and why you can only build as many of him as the map has entrances.
 
+**One support tower.** Max Volume is a motivational speaker who really is a loudspeaker. He never shoots. Every tower near him puts on a sweatband and hits harder. Drive past him and he throws a cassette onto your roof, which motivates the next tower you pass. The plan is in [max-volume.md](max-volume.md).
+
 **Every path has a job of its own.** Four of them used to hold a crowd in place, so now they're completely different: Blizzard slows surfers for a long time, Superstar makes them turn around and run back, Spin cycle stops them briefly and then everything hurts them more, and Beach patrol carries them off one by one. Every tier is in the [proposals](proposals.md#h--four-paths-four-jobs).
 
 ## XP
@@ -313,6 +317,8 @@ By default surfers go for the water tank. Attack them and they can turn on you, 
 - **Rubber surfers:** wrapped in thick rubber, so small hits bounce off. Strong hits, burning and the car all work.
 - **Surfer leaders:** carry a chest on their back. Beat one and it's yours. Some of the chests that used to appear by themselves are now with them.
 - **Surfer chains:** link arms around your car. Drive through at the weakest spot, or jump over them.
+
+**Ten more are planned,** so that it's about 20. Which ones is our suggestion, not the owner's choice: [new-enemies.md](new-enemies.md).
 
 **You see who's tough.** Stronger surfers wear something you recognize from far away, like helmets or armbands. Weak ones still come in the late waves too, so you notice how strong you've become.
 

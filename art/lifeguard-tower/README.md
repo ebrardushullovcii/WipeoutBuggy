@@ -203,9 +203,9 @@ The names with `_Muscle` belong to the Muscle Beach lifeguards. The breaker only
 
 The same rule: all seven actors sit exactly on the Big Hunk's. The places work alone too, so for six surfers leave one out. Where each one stands before and is let go is in `carry.json`. For the throw, give each of them a slightly different direction. `Flung` ends upright and `Flying` starts tilted, so blend over about 4 frames.
 
-**`Wrestle`** needs a boss in front of him, chest to chest. The Big Hunk's chest is 1.7 m in front of his origin and his flippers meet about 3.1 m in front of it, so the middle of the boss belongs at about 2.4 m. The bosses have no matching move. They are also taller than he is (Tiny is 15 m with his board), so he'll have Tiny around the waist or a leg. Making him 1.5 times bigger for that moment would help.
+**`Wrestle`** needs a boss in front of him, chest to chest. The Big Hunk's chest is 1.7 m in front of his origin and his flippers meet about 3.1 m in front of it, so that's how far he reaches. The bosses' matching clips and the exact distance for each one are in [big-enemy-moves](../big-enemy-moves). He keeps his size.
 
-**Checked:** both GLB files loaded together, and the surfers stay with the lifeguard while they are carried. Not checked: `Wrestle` with a real boss, the crowd carrier, and Unreal. The crowd carrier has a skeleton of his own and no moves for this yet.
+**Checked:** both GLB files loaded together, and the surfers stay with the lifeguard while they are carried. Not checked: Unreal. Carrying off the crowd carrier needs its own clips on both sides. They are in [big-enemy-moves](../big-enemy-moves).
 
 ## Triangles of the tower
 

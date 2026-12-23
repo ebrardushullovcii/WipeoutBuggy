@@ -1,0 +1,6 @@
+Name,DisplayName,BuildXp,Health,Squares,PathA,PathB,What,Ready
+UrchinNursery,Auntie Ouch,60,90,1,Playtime,SharpLessons,Lays sleeping urchins in the sand before anyone arrives. Whoever steps on one hops away,False
+HermitCrab,Sublet,70,160,1,PropertyLadder,AlwaysMoving,Leaves his square and walks to the enemies,False
+ShirtCannon,Tank Topps,65,100,1,TeamSpirit,StarSigning,Shoots free shirts. Whoever wears one fights for you,False
+Signpost,Norbert,60,100,1,ScenicRoute,RushHour,"Sends surfers the long way, past your other towers",False
+Bank,Clamantha,65,120,1,Savings,LoanShark,Collects XP you would lose and pays it back with interest,False

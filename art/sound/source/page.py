@@ -5,7 +5,7 @@ import music_table
 from core import *
 from check import balance
 
-GROUPS = ["Buggy", "Drivers", "Car tricks", "Car: monster truck", "Car: motorcycle", "Car: tow truck", "Car: ice cream truck", "Car: shopping cart", "Weapons", "Mini evolutions", "Super weapons", "Loot", "Surfers", "Enemies", "Tower breakers", "Boss: surf van", "Boss: board giant", "Boss: shark rider", "Boss: kite captain", "Boss: surfer king", "Speed Trap", "Flume of Doom", "Slushie Machine", "Frankenfridge", "Giant dam", "The last ride", "Road items", "Things to find", "Water cannon", "Freezer", "Giant fan", "Lightning tower", "Decoy", "Ramp tower", "Whirlpool", "Lighthouse", "Lifeguard post", "Building", "Tower trouble", "Water tank", "XP and waves", "Race", "Race: rivals", "Title and garage", "Menus", "Background"]
+GROUPS = ["Buggy", "Drivers", "Car tricks", "Car: monster truck", "Car: motorcycle", "Car: tow truck", "Car: ice cream truck", "Car: shopping cart", "Weapons", "Mini evolutions", "Super weapons", "Loot", "Surfers", "Enemies", "Tower breakers", "Boss: surf van", "Boss: board giant", "Boss: shark rider", "Boss: kite captain", "Boss: surfer king", "Max Volume", "Speed Trap", "Flume of Doom", "Slushie Machine", "Frankenfridge", "Snow Globe", "Car Wash", "Eel of Fortune", "Bad Hair Day", "Dunk Tank", "Wacky Walter", "Bug Zapper", "Free Samples", "Storm tide", "The Drop", "Giant dam", "The last ride", "Road items", "Things to find", "Water cannon", "Freezer", "Giant fan", "Lightning tower", "Decoy", "Ramp tower", "Whirlpool", "Lighthouse", "Lifeguard post", "Building", "Tower trouble", "Water tank", "XP and waves", "Race", "Race: rivals", "Title and garage", "Menus", "Background"]
 
 
 def peaks(x, k=160):
@@ -20,7 +20,7 @@ def rows():
         fs = effects.files(e)
         x = load(fs[0])
         ls = [len(load(f)) / SR for f in fs]
-        out.append({**{k: e[k] for k in ("name", "group", "use", "versions", "lufs", "voices", "gap", "pitch", "loop", "prio", "note", "per")},
+        out.append({**{k: e[k] for k in ("name", "group", "use", "versions", "lufs", "voices", "gap", "pitch", "loop", "prio", "note", "per", "apart")},
                     "files": fs, "sec": round(float(np.mean(ls)), 2), "wave": peaks(x)})
     return out
 
@@ -69,11 +69,11 @@ def readme(rs, ts):
     open(os.path.join(ROOT, "README.md"), "w").write(text)
     with open(os.path.join(ROOT, "sounds.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow("Name,Folder,Versions,Loop,Seconds,Lufs,MaxAtOnce,MinGapMs,PitchPercent,HighPriority,Group,Use,Note,VersionPer".split(","))
+        w.writerow("Name,Folder,Versions,Loop,Seconds,Lufs,MaxAtOnce,MinGapMs,PitchPercent,HighPriority,Group,Use,Note,VersionPer,GroupGapMs".split(","))
         for r in rs:
-            w.writerow([r["name"], "effects", r["versions"], r["loop"], r["sec"], r["lufs"], r["voices"], r["gap"], r["pitch"], r["prio"] == "high", r["group"], r["use"], r["note"], r["per"]])
+            w.writerow([r["name"], "effects", r["versions"], r["loop"], r["sec"], r["lufs"], r["voices"], r["gap"], r["pitch"], r["prio"] == "high", r["group"], r["use"], r["note"], r["per"], r["apart"]])
         for t in ts:
-            w.writerow([t["name"], "music", 1, t["loop"], t["sec"], t["lufs"], 1, 0, 0, True, "Music", t["use"], t["note"], ""])
+            w.writerow([t["name"], "music", 1, t["loop"], t["sec"], t["lufs"], 1, 0, 0, True, "Music", t["use"], t["note"], "", 0])
 
 
 if __name__ == "__main__":

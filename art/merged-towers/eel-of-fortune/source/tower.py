@@ -453,10 +453,12 @@ def jacket():
     for z in (4.75, 5.25):
         p = at(z, 1.95, .02, .12)
         rod(p, p + F * .1, .16, gold, 14, .03)
-    # a handkerchief, dry for now
-    p = at(6.75, 2.2, .98, .10)
+    # a pocket with a handkerchief, dry for now
+    p = at(6.62, 2.2, .98, .12)
     d = V((sin(.98), -cos(.98), 0))
-    for a in (-.35, .05, .42): slab(p + Z * .22, Z.cross(d), Z, d, [(-.22 + a * .5, -.25), (.22 + a * .5, -.25), (a, .32)], .05, yellow, .01)
+    u = Z.cross(d)
+    for k, (x, h, t) in enumerate(((-.24, .42, -.16), (.22, .40, .14), (0, .56, 0))): slab(p + u * x + d * .03 * k, u, Z, d, [(-.30, -.12), (.30, -.12), (.27, h * .45), (t + .05, h), (t - .05, h), (-.27, h * .45)], .05, (ivory, ivory, yellow)[k], .015)
+    box(p + d * .06 - Z * .10, (1.12, .10, .26), satin, .03, (u, d, Z))
     for s in (-1, 1):                                                   # shoulder pads
         ball((s * 2.16, 0, 7.52), (.98, 1.0, .62), sequin, 18, 9)
         for k in range(7): rod((s * (2.75 + .06 * (k % 2)), -.72 + .24 * k, 7.28), (s * (2.92 + .05 * (k % 2)), -.76 + .25 * k, 6.72), .06, gold, 5)
@@ -742,11 +744,11 @@ def bolts():
         rad = [r * (1 - .75 * (i / k) ** 1.5) for i in range(k + 1)]
         tube(pts, rad, False, 15)
         tube(pts, [q * 1.9 + .02 for q in rad], True, 16)
-    for a in range(14, 360, 27):                                        # out into the sky
+    for a in range(18, 360, 36):                                        # out into the sky. moves.py turns them in steps of 36, so none goes through the face
         l = rnd.uniform(3.2, 5.6)
         p = around(a, 9.0, -.6)
-        bolt_(p, p + (around(a + rnd.uniform(-14, 14), 9.0 + l) - around(a, 9.0)) + F * rnd.uniform(.4, 3.0), .25, 6, .70)
-    for a in range(5, 360, 45): bolt_(around(a, 7.4, -1.35), around(a + 33, 7.2, -1.55), .15, 6, .5)      # along the eel
+        bolt_(p, p + (around(a + rnd.uniform(-9, 9), 9.0 + l) - around(a, 9.0)) + F * rnd.uniform(.4, 3.0), .25, 6, .70)
+    for a in range(5, 360, 45): bolt_(around(a, 6.2, -1.2), around(a + 33, 6.0, -1.3), .15, 6, .5)      # along the rim
     for a in (100, 172, 236, 318): bolt_(around(a, 6.6, -1.2), around(a + 20, 1.5, -1.3), .15, 7, .5)       # to the hub
     finish_zap('EF_FX_Zap', vs, fs, tone)
     vs, fs, tone = [], [], []                                           # the second piece, on its own bone
