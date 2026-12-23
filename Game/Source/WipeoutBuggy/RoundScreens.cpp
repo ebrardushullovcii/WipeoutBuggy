@@ -429,7 +429,8 @@ void SRoundScreens::Edges(const FPainter& P) const
 		float T = 1e9f;
 		if (Dx > 0) T = FMath::Min(T, (R - X0) / Dx); if (Dx < 0) T = FMath::Min(T, (L - X0) / Dx); if (Dy > 0) T = FMath::Min(T, (B - Y0) / Dy); if (Dy < 0) T = FMath::Min(T, (Tp - Y0) / Dy);
 		float X = X0 + Dx * T, Y = Y0 + Dy * T;
-		if (Y > H - 330 && FMath::Abs(X - X0) < 330) X = X0 + (X <= X0 + 1 ? -330 : 330);
+		if (Y > H - 330 && FMath::Abs(X - X0) < 330) X = X0 + (X <= X0 + 1 ? -250 : 330);
+		if (Y > H - 330 && X >= 590 && X < 710) X = 710; // clear of the boost bar
 		if (X < 590 && Y > H - 450) Y = H - 450;
 		if (X > W - 600 && Y > H - 370) Y = H - 370;
 		if (Y <= Tp + 1 && FMath::Abs(X - X0) < 430) X = X0 + (X <= X0 ? -430 : 430);

@@ -153,6 +153,10 @@ private:
 	void Play(FSurfer& S, ESurferClip Clip, float Rate = 1.f, bool bRestart = false);
 	void PickTankSlot(FSurfer& S);
 	void LoadClips();
+	/** Measures how far from the middle of each road the ground goes on, so nobody walks on air beside a bridge. */
+	void MeasureRoads();
+	float Room(int32 Road, float Along) const { const TArray<float>& R = Rooms[Road]; return R[FMath::Clamp(FMath::RoundToInt(Along), 0, R.Num() - 1)]; }
+	TArray<TArray<float>> Rooms;
 	int32 PickLook(const FSurfer& Me);
 	void Burst(const FSurfer& S);
 	bool MoveBoss(FSurfer& S, float Dt);
