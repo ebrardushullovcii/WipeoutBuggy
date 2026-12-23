@@ -191,9 +191,17 @@ def make_plant_materials():
         MEL.recompile_material(m)
 
 
+def plant_rules(names):
+    """How far each kind of plant is seen and whether it casts a shadow, from map_settings.json. A kind nobody has thought about stops the import."""
+    rules = SETTINGS['plants']; new = sorted({n.split('_')[0] for n in names} - set(rules))
+    if new: raise RuntimeError(f'no entry under "plants" in Tools/map_settings.json for: {", ".join(new)}. Without one they would be drawn from everywhere, with shadows')
+    return {n: rules[n.split('_')[0]] for n in names}
+
+
 def make_plants():
     """One mesh per plant with its lighter versions for the distance, and its trunk as the only thing that stops a car."""
     info = json.load(open(os.path.join(CACHE, 'plants', 'plants.json')))
+    plant_rules([n for n in info if not n.startswith('Scatter')])  # the loose leaves aren't placed one by one
     memo = os.path.join(CACHE, 'plants_imported.json')
     old = json.load(open(memo)) if os.path.exists(memo) else {}
     new = {n: hashlib.sha1(b''.join(open(os.path.join(CACHE, 'plants', l + '.glb'), 'rb').read() for l in e['lods']) + json.dumps([1, e['hulls']]).encode()).hexdigest() for n, e in info.items()}
@@ -231,10 +239,10 @@ def make_bird_materials():
 def place_plants(groups, held, spawn):
     """groups: plant name -> transforms. Small ones disappear in the distance, trees never do."""
     info = json.load(open(os.path.join(CACHE, 'plants', 'plants.json')))
-    far = SETTINGS['plants_seen_m']
+    rules = plant_rules(groups)
     for name, ts in sorted(groups.items()):
-        mesh = EAL.load_asset(f'{PLANTS}/{name}_LOD0'); kind = name.split('_')[0]
-        held.add_batch(mesh, ts, 'BlockAll' if info[name]['hulls'] else 'NoCollision', far.get(kind, 0) * 100, kind not in ('Dune', 'Oats'))
+        mesh = EAL.load_asset(f'{PLANTS}/{name}_LOD0'); rule = rules[name]
+        held.add_batch(mesh, ts, 'BlockAll' if info[name]['hulls'] else 'NoCollision', rule['seen_m'] * 100, rule['shadow'])
     leaves = spawn(ue.Leaves, 'Loose leaves')
     leaves.get_editor_property('green').set_static_mesh(EAL.load_asset(PLANTS + '/Scatter_01_LOD0')); leaves.get_editor_property('petals').set_static_mesh(EAL.load_asset(PLANTS + '/Scatter_04_LOD0'))
     say('plants placed', sum(map(len, groups.values())), 'of', len(groups), 'kinds')
