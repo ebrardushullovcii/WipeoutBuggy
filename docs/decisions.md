@@ -56,6 +56,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - Nine towers: water cannon, freezer, fan, lightning, and five more that get better when you do something fun with the car: Big Phony, Kicker, Glare, Gurgle and Whistler.
 - Four paths that used to be alike now do different things. Blizzard slows for a long time, Superstar turns some around, Spin cycle stops them briefly so everything hurts more, and Beach patrol carries them off.
 - **New: Whistler, the lifeguard tower, can bring your wrecked car back.** That's a passive on top of his normal work and upgrades. It has a long cooldown, so it stays fair. Because of it, the tower itself is only about middle strength.
+- **New, for now:** you can build at most as many lifeguard towers as the map has entrances for enemies, so four on a map with four. More playing will show whether that's balanced.
 - The fan's lift: surfers get a short break before they're thrown up again.
 - Two finished towers side by side can merge. There are 12 merged towers, mostly for endless.
 - **New: road items.** Cheap things that do a job and then break. You bring two kinds to each map, next to your four towers. The first pair is Nana's Handbag, which attracts enemies, and Grandpa's Nap, which blasts them back.
@@ -99,10 +100,11 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by agents, not confirmed by the owner
 
-**How agents read two of the new answers.** The owner has been asked whether they're right.
+**How agents read some of the new answers.** These aren't the owner's own words, so they may still change.
 
 - **The dam needs no stars at all,** only a won race. The data still asks for 4.
 - **Chests pause the game in endless too,** instead of leveling your weakest item without a stop.
+- **The limit on lifeguard towers also counts in endless,** and replaces the idea that they all share one rescue. Each one keeps its own cooldown.
 
 **Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.
 
@@ -136,7 +138,6 @@ Don't treat a suggestion in another doc as the answer to any of these.
 **Difficulty and progress**
 - Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
 - Which version of the first minute feels best.
-- Whether all lifeguard posts share one rescue of a wrecked car in endless. Agents suggest that they do.
 
 **Maps**
 - Whether surfing on all water stays. It was picked, then asked again without an answer. Try it in the game first.
