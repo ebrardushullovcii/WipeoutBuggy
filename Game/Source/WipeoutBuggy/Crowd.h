@@ -155,7 +155,7 @@ public:
 
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
-	float SpeedScale = 1.f;
+	inline static float SpeedScale = 1.f;
 	/** What moving and drawing everyone cost in the last frame, for the speed test. */
 	double MoveMs = 0, DrawMs = 0;
 	int32 Alive() const { return AliveCount + Births.Num(); }

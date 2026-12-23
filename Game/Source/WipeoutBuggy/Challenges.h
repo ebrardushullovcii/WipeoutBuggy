@@ -28,6 +28,7 @@ public:
 	static bool IsKnown(FName Driver, const UProfile& Me);
 	/** The map that brings it, in the words of data/maps.csv. */
 	static FString MapOf(FName Driver);
+	static FName MapFor(FName Driver);
 	/** "7 of 10", or nothing when it either happens or doesn't. */
 	static FString Progress(FName Driver, const UProfile& Me);
 	/** The driver's sticker. The small one is a close-up for the HUD, the worried one is for a car that is nearly broken. */
@@ -42,7 +43,7 @@ private:
 
 	int32 Serial = -1, Wave = 0, Towers = 0, Paid = 0, Free = 0;
 	bool bIdle = false, bFighting = false, bOver = false, bWet = false;
-	float Dry = 0.f, Unsaved = 0.f;
+	float Dry = 0.f, Unsaved = 0.f, SinceCount = 0.f;
 	int32 Drops = 0, Knights = 0, Landings = 0, Beat = 0;
 	float SinceLanding = 100.f;
 	TSet<int32> Places;

@@ -145,9 +145,12 @@ void UProfile::Save()
 	}
 	List(Root, TEXT("racesWon"), RacesWon.Array());
 	const TSharedRef<FJsonObject> Tried = Child(Root, TEXT("challenges"));
+	// What is gone here has to go there too. Names this version doesn't know stay.
+	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) Tried->RemoveField(*R.Cells[0]);
 	for (const TPair<FName, float>& C : Challenges) Tried->SetNumberField(C.Key.ToString(), FMath::FloorToInt(C.Value));
 	List(Root, TEXT("newDrivers"), Welcome, false);
 	const TSharedRef<FJsonObject> Most = Child(Root, TEXT("endless"));
+	for (const FDataRow& R : FGameData::Get().Table("maps").Rows) Most->RemoveField(*R.Cells[0]);
 	for (const TPair<FName, int32>& E : Extras) Most->SetNumberField(E.Key.ToString(), E.Value);
 	const TSharedRef<FJsonObject> All = Child(Root, TEXT("totals"));
 	All->SetNumberField(TEXT("rounds"), Played); All->SetNumberField(TEXT("wins"), Wins); All->SetNumberField(TEXT("surfers"), Kills); All->SetNumberField(TEXT("flips"), Flips);
@@ -401,6 +404,10 @@ void UProfile::Choose(const FMenuPick& L)
 }
 
 // ---------------------------------------------------------------- trying things out
+
+void UProfile::KeepCopy() { if (!bCopied) { bCopied = true; File->SetAside(TEXT("before-f1")); } }
+
+int32 UProfile::InFile(const TCHAR* Field) const { const TSharedPtr<FJsonObject> O = Look(Raw, Field); return O ? O->Values.Num() : 0; }
 
 void UProfile::SetPoints(int32 To) { Bank = FMath::Clamp(To, 0, 1000000); Save(); }
 

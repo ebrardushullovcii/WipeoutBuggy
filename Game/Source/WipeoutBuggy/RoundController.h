@@ -42,7 +42,7 @@ private:
 	TSharedPtr<SWidget> Holder, MenuHolder;
 	FDelegateHandle WindowFocus, Pads;
 	double SeenHit = -100;
-	float SeenSpeed = 1.f;
+	float SeenSpeed = -1.f; // so a saved speed counts from the first frame
 	bool bPadNow = false, bWasBuilding = false, bWasStopped = false, bWasPicking = false;
 	float Lift = 0.f, StepWait = 0.f, Dragged = 0.f;
 	bool bDrag = false;

@@ -46,6 +46,7 @@ It's in `%LOCALAPPDATA%\WipeoutBuggy\Saved`, outside the game's folder, so a new
 | `Settings.json` | Settings and buttons |
 | `*.copy.json` | The same save once more. Used if the first one breaks |
 | `*.previous.json`, `*.older-1.json` to `*.older-3.json` | The save before, and copies from three earlier days |
+| `*.before-f1-*` | Your save as it was before the F1 menu first changed points, stars, drivers or cars, one for each time you played |
 
 If a file is broken, the game goes back to the newest good one, keeps the broken one beside it, and tells you on the title.
 
