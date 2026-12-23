@@ -22,7 +22,7 @@ The code files are in `Game/Source/WipeoutBuggy`. Until the patch is in, they're
 
 ## Hook it in
 
-1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-car-code/hooks.patch`. It fits `next` at `9d902ad6`, also with PR 152.
+1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-car-code/hooks.patch`. It fits `next` at `48379817`.
 2. Run `node sim/check-data.mjs`. Without the patch it misses 25 sounds, with it everything fits.
 3. Build. All five cars drive from their F1 pages now, as plain shapes.
 4. Merge the lawnmower (PR 143) and the bumper car (PR 146), and import them. Their export lines, surfboards, ghosts, hay bale and racks come from the thread that exports the new models.
@@ -111,7 +111,7 @@ Each car has an F1 page: **Lawnmower**, **Bumper car**, **Swan boat**, **Dragste
 
 ## Decided while writing
 
-- **The bumper car keeps 90% of its speed** when it bounces, only from 4 m/s on, and never twice within a moment. The number is in F1.
+- **The bumper car keeps 90% of its speed** when it bounces, only from 2.5 m/s on, and never twice within a moment. The number is in F1.
 - **The swan floats at any speed.** It comes up by itself from up to 1.5 m below the surface.
 - **Tricks spare flyers in the air,** like the belly flop does.
 - **Nobody is ever kept.** Whoever is in a bale or a carpet is let go when the round ends, the car changes or the trick is cut short.
