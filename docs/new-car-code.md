@@ -4,7 +4,7 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 
 **This code has never been compiled in Unreal.** A normal compiler read all of it with the game's real headers and hand-written stand-ins for the engine, with the patch below in place. The new files have no errors or warnings, and the patch adds no errors to the changed files. The five tricks and tower bonuses also ran in a small test world with the real numbers. Nobody has seen any of it move yet, and Unreal may still complain in the first build.
 
-**Where it stands:** `hooks.patch` (PR 155) and `baled-and-afloat.patch` (PR 162) are already in `next`. What's left is the small [third patch](#third-patch-the-finished-dragster) below.
+**Where it stands:** the first three patches are already in `next`. What's left is the small [fourth patch](#fourth-patch-sounds-and-garage-pictures) below, and importing the new sounds and pictures.
 
 **All five cars are off for players.** `Ready` is False in `data/cars.csv` and `data/car_extras.csv`, so they only show up through F1. The driving of the older cars doesn't change.
 
@@ -19,7 +19,8 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 | `NewCarPages.cpp` | The five F1 pages |
 | `docs/new-car-code/hooks.patch` | Every line for existing files, already in |
 | `docs/new-car-code/baled-and-afloat.patch` | The second patch, already in |
-| `docs/new-car-code/dragster.patch` | The third patch, see below |
+| `docs/new-car-code/dragster.patch` | The third patch, already in |
+| `docs/new-car-code/sounds-and-pictures.patch` | The fourth patch, see below |
 | `data` and `sim` | The numbers, already in the tables. The simulation knows the new tricks and bonuses |
 
 The code files are in `Game/Source/WipeoutBuggy`. Until the patch is in, they're empty for the compiler. So merging this alone changes nothing you can feel.
@@ -100,6 +101,37 @@ If they're missing, the umbrella stays closed and everything else works.
 
 **Checked:** each moving part agrees with `pose()` in `art/dragster/source/place.py`, and all springs and links hang at the right points. In 120,000 random frames the engine, mouth and hat stayed inside their limits. **The wheels have little room:** at 12 cm up, the back axle touches the engine. So the springs stop at 7 cm, and with the 4 cm the game adds on hard landings nothing touches.
 
+## Fourth patch: sounds and garage pictures
+
+1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-car-code/sounds-and-pictures.patch`
+2. Build.
+3. `.\Import-Art.ps1 -Only screens` brings the new sounds and pictures in.
+
+Do both together: with only the patch, the garage of these five cars has no picture and nine sounds are missing. Nothing changes for the older cars either way.
+
+| File | What changes |
+|---|---|
+| `CarVoice.h`, `.cpp` | Reads the new last column `Gears` of `engines.csv` |
+| `BuggyPawn.cpp` | One line: cars with 0 gears have an engine that just follows the speed. All other cars keep their three and sound as before. Only the sound, not the driving |
+| `SoundBoard.cpp` | Nine sounds of the five tricks that were borrowed until now |
+| `MenuPrep.cpp` | Garage and driver page show the five cars, with the lines from the four signs ending on the right parts. Each car says hello in its own way, `pick_car` has 10 versions now |
+| `build_round.py`, `count_models.py` | The five cars are in the list of pictures to import |
+| `how-to-run.md` | The new F1 lines |
+
+**The engines**, all made in code in `art/sound/source/newcars.py`:
+
+| Car | Files start with | Engine | When you let go of the gas | The trick |
+|---|---|---|---|---|
+| Lawnmower | `lawnmower_` | One small, rattling cylinder. The knives hum along | It coughs | The knives speed up. The grass bag burps |
+| Bumper car | `bumper_car_` | Electric hum with crackles from the pole. No gears | Bzzt | Ding ding, and a rubber boing with every bump, also without the trick |
+| Swan boat | `swan_boat_` | No engine: squeaking pedals and splashing. No gears | A short, annoyed honk | A long, much too deep honk, and big wings |
+| Dragster | `dragster_` | Huge and uneven, shakes even standing still | Fire bangs out of the pipes | The umbrella pops open and the tires squeal |
+| Stretch limo | `stretch_limo_` | Deep, soft, almost quiet. A party behind closed windows. No gears | Glasses clink on the bar | The carpet flops out, cameras click, and later it rolls up |
+
+**Listen without the game:** `art/sound/demo/demo_newcars.wav` is the same short drive with all five.
+
+**Check:** drive each car from standing to boost. The engine must not drown the music, the swan must not get on your nerves, and the dragster should be the loudest of all cars. In the garage, each line should end on the car. Turn the cars on for this with `Ready`, or the garage won't show them.
+
 ## The numbers
 
 Everything is in the tables, so nothing here needs a build to change. The top speed is without upgrades.
@@ -137,25 +169,13 @@ Each car has an F1 page: **Lawnmower**, **Bumper car**, **Swan boat**, **Dragste
 5. **Dragster:** the brake on a slope, on a bridge and beside a wall. It must not tip over.
 6. **Limo:** the carpet over a hilltop, at a cliff and at the water.
 7. **In the middle of each trick:** pause, switch cars, restart, lose. Nobody stays stuck on a carpet or in a bale.
-8. **Garage:** with no new car on it looks as before. With all on, the second row fits.
+8. **Car choice:** with no new car on it looks as before. With all on, the second row fits.
 
 ## Still needed
-
-**Engine sounds.** Every car needs a row in `art/sound/engines.csv`, the loops `<prefix>_idle_loop`, `_drive_loop`, `_full_loop` and `_boost_loop`, and `_boost_start` and `_land` if they have their own.
-
-| Car | Prefix | What it should sound like |
-|---|---|---|
-| Lawnmower | `mower` | One small cylinder, high and rattling. The blades hum along, louder in the trick |
-| Bumper car | `bumper` | Electric hum with crackles from the pole. No gear changes. Also a rubber "boing" and a bell |
-| Swan boat | `swan` | Squeaking pedals and splashing, no motor. Also a deep, ugly honk |
-| Dragster | `dragster` | Huge, uneven rumble that shakes even when it stands still. Also an umbrella that pops open |
-| Stretch limo | `limo` | Deep, soft and almost quiet, with music from the inside. Also a carpet that rolls out and camera clicks |
 
 **Models.** All five are finished. Moving parts are found by name, and the names are at the top of each car in `NewCarLooks.cpp`. Shape keys don't come along in the import: the flags and the tub water only turn, and the bumper car's ring and the grass bag are squeezed instead.
 
 **Weapon places.** All five cars use their own `places.json`, and the racks under a weapon show by themselves. Weapons on the bumper car's canopy don't sway with the pole yet.
-
-**Pictures.** The menu wants `car-lawnmower`, `car-bumper-car`, `car-swan-boat`, `car-dragster` and `car-stretch-limo`, and the garage a `side-…` and a `photo-…` picture for each, with a line in `Views`. Until then the garage shows the buggy from the side.
 
 **The disco ball** isn't in the game yet, so the limo starts without a weapon.
 

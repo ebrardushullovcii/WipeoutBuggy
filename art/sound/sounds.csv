@@ -188,7 +188,7 @@ chest_gone,effects,2,False,1.21,-21,1,500,3,False,Loot,Too late: the chest shuts
 boost_full,effects,3,False,0.58,-25,1,3000,2,False,Buggy,Your boost is full.,"2D, with the pulsing surfboard. Not again before half of it was used",,0
 title_logo,effects,1,False,2.65,-15.5,1,0,0,True,Title and garage,The logo drops in on its ropes and lands with a splash.,"When the animation starts, it lands after 0.48 s. Then title_honk 1 after 1.3 s. Start music_title with the splash or 2 s later",,0
 title_honk,effects,3,False,0.59,-18,1,150,0,False,Title and garage,The car honks on the title screen.,"1 HONK!, 2 QUACK!, 3 HONK HONK!",by word,0
-pick_car,effects,5,False,1.26,-19,1,150,0,False,Title and garage,Each car says hello when you pick it.,"1 buggy, 2 motorcycle, 3 monster truck, 4 tow truck, 5 ice cream truck. A new one cuts the last one",by car,0
+pick_car,effects,10,False,1.32,-19,1,150,0,False,Title and garage,Each car says hello when you pick it.,"1 buggy, 2 motorcycle, 3 monster truck, 4 tow truck, 5 ice cream truck, 6 lawnmower, 7 bumper car, 8 swan boat, 9 dragster, 10 stretch limo. A new one cuts the last one",by car,0
 pick_driver,effects,10,False,1.07,-19.5,1,150,0,False,Title and garage,Each driver has a little entrance.,"1 Nana Nitro, 2 Captain Crumbs, 3 Big Tuna, 4 DJ Coconut, 5 Pinchy, 6 Professor Puddle, 7 Tina Torque, 8 Lucky Lou, 9 Sir Floats, 10 Kevin. A new one cuts the last one",by driver,0
 pick_difficulty,effects,3,False,1.27,-19.5,1,100,0,False,Title and garage,"Easy, medium or hard.","1 easy, 2 medium, 3 hard",by difficulty,0
 garage_buy,effects,4,False,1.65,-18.5,1,150,0,False,Title and garage,You pay garage points and a part gets better.,"1 engine, 2 suspension, 3 tires, 4 armor. The bar fills after 0.45 s",by part,0
@@ -920,6 +920,50 @@ grudge_scratch,effects,8,False,0.17,-30,1,300,6,False,Car effects,Grudge: one mo
 show_score,effects,4,False,0.74,-22.5,1,1000,3,True,Car effects,"Show-off: a bored cough, and one clap. 6.5.","Instead of ScoreSound in CarEffects.cpp. At the car, when the card comes up. At volume 1.0",,0
 snack_bite,effects,5,False,0.56,-23,1,200,6,False,Car effects,Snacks: CHOMP. A hot dog for the car. Mmh.,Instead of BiteSound in CarEffects.cpp. When the car picks up a hot dog. At volume 1.0 and pitch 1.0,,0
 hug_prick,effects,8,False,0.22,-27,3,80,8,False,Car effects,Cactus hug: prick! And one hop.,"Instead of PrickSound in CarEffects.cpp. In 3D on the enemy. At volume 1.0 and pitch 1.0. No voice in it, the 'ow' is surfer_voice_hurt as in the code",,0
+lawnmower_idle_loop,effects,1,True,4.0,-30,1,0,0,True,Car: lawnmower,The lawnmower stands and waits.,How to mix the three: see Engines,,0
+lawnmower_drive_loop,effects,1,True,4.0,-26.5,1,0,0,True,Car: lawnmower,The lawnmower drives.,How to mix the three: see Engines,,0
+lawnmower_full_loop,effects,1,True,4.0,-24.5,1,0,0,True,Car: lawnmower,The lawnmower goes flat out.,How to mix the three: see Engines,,0
+bumper_car_idle_loop,effects,1,True,4.0,-32,1,0,0,True,Car: bumper car,The bumper car stands and waits.,How to mix the three: see Engines,,0
+bumper_car_drive_loop,effects,1,True,4.0,-27.5,1,0,0,True,Car: bumper car,The bumper car drives.,How to mix the three: see Engines,,0
+bumper_car_full_loop,effects,1,True,4.0,-25.5,1,0,0,True,Car: bumper car,The bumper car goes flat out.,How to mix the three: see Engines,,0
+swan_boat_idle_loop,effects,1,True,4.0,-34,1,0,0,True,Car: swan boat,The swan stands and waits.,How to mix the three: see Engines,,0
+swan_boat_drive_loop,effects,1,True,4.0,-28,1,0,0,True,Car: swan boat,The swan drives.,How to mix the three: see Engines,,0
+swan_boat_full_loop,effects,1,True,4.0,-26,1,0,0,True,Car: swan boat,The swan goes flat out.,How to mix the three: see Engines,,0
+dragster_idle_loop,effects,1,True,4.0,-26.5,1,0,0,True,Car: dragster,The dragster stands and waits.,How to mix the three: see Engines,,0
+dragster_drive_loop,effects,1,True,4.0,-24,1,0,0,True,Car: dragster,The dragster drives.,How to mix the three: see Engines,,0
+dragster_full_loop,effects,1,True,4.0,-22.5,1,0,0,True,Car: dragster,The dragster goes flat out.,How to mix the three: see Engines,,0
+stretch_limo_idle_loop,effects,1,True,4.0,-33.5,1,0,0,True,Car: stretch limo,The limousine stands and waits.,How to mix the three: see Engines,,0
+stretch_limo_drive_loop,effects,1,True,4.0,-30,1,0,0,True,Car: stretch limo,The limousine drives.,How to mix the three: see Engines,,0
+stretch_limo_full_loop,effects,1,True,4.0,-28.5,1,0,0,True,Car: stretch limo,The limousine goes flat out.,How to mix the three: see Engines,,0
+lawnmower_boost_start,effects,3,False,0.97,-20.5,1,200,4,True,Car: lawnmower,"Boost: somebody pulls the cord, twice, and all three knives wake up.",,,0
+lawnmower_boost_loop,effects,1,True,3.0,-24,1,0,0,True,Car: lawnmower,Boost: the knives turn into a leaf blower.,"On top of the engine while boosting. In 0.06 s, out 0.3 s",,0
+lawnmower_land,effects,5,False,0.55,-20,1,130,6,True,Car: lawnmower,"The mower lands: a tin roof, three knives and a gnome on a spring.",Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+lawnmower_pop,effects,6,False,0.42,-26.5,1,200,8,False,Car: lawnmower,"The engine coughs, and thinks about giving up.",Whenever you let go of the gas,,0
+mower_blades,effects,2,False,1.59,-20,1,500,3,True,Car: lawnmower,Fresh cut: the mower goes down on its knees and the knives speed up.,The moment the trick starts,,0
+mower_burp,effects,3,False,0.78,-20,1,400,5,True,Car: lawnmower,The grass bag has eaten too many surfers.,When the bag is full and empties itself,,0
+bumper_car_boost_start,effects,3,False,0.82,-20.5,1,200,4,True,Car: bumper car,Boost: too much electricity.,,,0
+bumper_car_boost_loop,effects,1,True,3.0,-24.5,1,0,0,True,Car: bumper car,Boost: a blue arc stands on the pole.,"On top of the hum while boosting. In 0.04 s, out 0.2 s",,0
+bumper_car_land,effects,5,False,0.69,-20,1,130,6,True,Car: bumper car,The bumper car lands on its ring and hops once more.,Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+bumper_car_pop,effects,6,False,0.24,-28,1,160,8,False,Car: bumper car,The pole loses the current for a moment: bzzt.,Whenever you let go of the gas,,0
+bumper_boing,effects,5,False,0.45,-19.5,2,90,6,True,Car: bumper car,The rubber ring hits something and both fly apart: BOING.,"Every bump, with or without the trick",,0
+bumper_bell,effects,2,False,0.89,-19,1,400,2,True,Car: bumper car,Ding ding: the fairground bell starts the trick.,"The moment the trick starts. One stroke of it, higher each time, would do for every bump",,0
+swan_boat_boost_start,effects,3,False,0.86,-20,1,200,4,True,Car: swan boat,"Boost: she honks, stands up in the water and pedals for her life.",,,0
+swan_boat_boost_loop,effects,1,True,3.0,-24.5,1,0,0,True,Car: swan boat,"Boost: both wings beat the water, and nobody knew she could do that.","On top of the pedals while boosting. In 0.08 s, out 0.3 s",,0
+swan_boat_land,effects,5,False,0.84,-19.5,1,150,5,True,Car: swan boat,"The swan lands like a bathtub: thud, splash, and an insulted squeak.",Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+swan_boat_pop,effects,6,False,0.29,-27,1,350,7,False,Car: swan boat,She says what she thinks of slowing down. Short.,Whenever you let go of the gas,,0
+swan_honk,effects,3,False,1.19,-18,1,500,3,True,Car: swan boat,"Ugly takeoff: one honk, much too deep for her neck.","At takeoff. Once more, softer, when she is down again",,0
+swan_flap,effects,5,False,0.26,-25,2,90,7,False,Car: swan boat,One beat of two very large wings.,With every beat of the wings in the trick,,0
+dragster_boost_start,effects,3,False,1.0,-18.5,1,200,4,True,Car: dragster,"Boost: eight pipes, eight flames, and the front wheels leave the ground.",,,0
+dragster_boost_loop,effects,1,True,3.0,-22.5,1,0,0,True,Car: dragster,Boost: nitro. The blower screams and the pipes crackle.,"On top of the engine while boosting. In 0.05 s, out 0.3 s",,0
+dragster_land,effects,5,False,0.91,-19,1,150,5,True,Car: dragster,"The dragster lands: two fat tires, then two bicycle wheels.",Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+dragster_pop,effects,6,False,0.65,-23,2,150,8,False,Car: dragster,"Fire shoots out of the pipes: BANG, bababang.",Whenever you let go of the gas,,0
+dragster_parasol,effects,2,False,1.0,-18.5,1,500,3,True,Car: dragster,"Parasol brake: the beach umbrella pops open behind the car, and the tires complain.",The moment the trick starts,,0
+stretch_limo_boost_start,effects,3,False,0.82,-21,1,200,4,True,Car: stretch limo,Boost: somebody in the back opens the champagne.,,,0
+stretch_limo_boost_loop,effects,1,True,3.0,-26,1,0,0,True,Car: stretch limo,Boost: the bottle is used as a rocket. Very discreetly.,"On top of the engine while boosting. In 0.1 s, out 0.4 s",,0
+stretch_limo_land,effects,5,False,0.67,-21,1,150,5,True,Car: stretch limo,The limousine lands on cushions. The glasses and the hot tub don't.,Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing,,0
+stretch_limo_pop,effects,6,False,0.38,-29,1,250,6,False,Car: stretch limo,Everything on the bar slides forward: clink.,Whenever you let go of the gas,,0
+limo_carpet_out,effects,2,False,1.67,-18.5,1,800,2,True,Car: stretch limo,"Red carpet: it rolls out, the photographers wake up, and somebody important waves.",The moment the trick starts,,0
+limo_carpet_rolls,effects,2,False,1.4,-20,1,500,3,True,Car: stretch limo,"The carpet rolls itself up, with everybody still on it.",When the end of the carpet starts to move,,0
 music_battle_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave.",48 bars. Start all five layers on the same sample,,0
 music_battle_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Battle, layer 2: the full surf beat, ringing chords, claps.",On when the fight gets going,,0
 music_battle_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Battle, layer 3: the guitar tune.",On when it gets busy,,0

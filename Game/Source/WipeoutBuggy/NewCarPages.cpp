@@ -3,6 +3,7 @@
 #include "NewCars.h"
 
 #if defined(WB_NEW_CARS)
+#include "EngineSound.h"
 #include "NewCarLooks.h"
 #include "TowerTry.h"
 
@@ -60,6 +61,26 @@ namespace NewCarPages
 		P.Action(TEXT("A crowd ahead"), [Me] { if (ARoundGame* G = TowerTry::Round(Me->World())) G->DropSurfers(60, "SmallSurfer"); });
 		P.Action(TEXT("A crowd of normal ones ahead"), [Me] { if (ARoundGame* G = TowerTry::Round(Me->World())) G->DropSurfers(40); });
 	}
+	/** The car's own sounds that you'd have to drive for. Its engine runs anyway, and the trick brings its own. */
+	static void Hear(FTunePage& P, UTunePanel* Me, FName Car)
+	{
+		const auto Once = [&P, Me, Car](const TCHAR* Text, FCarVoice::ECue Cue)
+		{
+			P.Action(Text, [Me, Car, Cue]
+			{
+				ABuggyPawn* Mine = Me->Buggy();
+				if (!Mine || Mine->Model().Name != Car) Me->Say(TEXT("Drive it first, with the line at the top"));
+				else if (!Mine->GetSound()->HasVoice()) Me->Say(TEXT("Its sounds aren't imported yet"));
+				else Mine->GetSound()->Cue(Cue, 1.f);
+			});
+		};
+		Once(TEXT("Sound: landing"), FCarVoice::Land);
+		Once(TEXT("Sound: boost lights up"), FCarVoice::BoostStart);
+		Once(TEXT("Sound: you let go of the gas"), FCarVoice::Lid);
+#if defined(WB_CAR_GEARS)
+		P.Number(TEXT("Sound: gears you hear, 0 is none"), TEXT(""), FName(*(Car.ToString() + TEXT("Gears"))), 1, 0, 8, 0, [Car] { return FCarVoice::Gears(Car); }, [Car](double V) { FCarVoice::Gears(Car) = float(V); }).Starts(First(FName(*(Car.ToString() + TEXT("Gears"))), FCarVoice::Gears(Car)));
+#endif
+	}
 	/** And what they all end with: favorite ground, and the numbers every trick has. */
 	static void Rest(FTunePage& P, UTunePanel* Me, FName Car)
 	{
@@ -68,6 +89,7 @@ namespace NewCarPages
 		Line(P, Car, TEXT("TrickBossShare"), TEXT("Trick: health it takes from bosses"), TEXT("%"), 0.5, 0, 50, 1);
 		Line(P, Car, TEXT("FavoriteBoost"), TEXT("Favorite ground: how much boost fills there"), TEXT("%"), 10, 100, 400, 0);
 		P.Action(TEXT("What it stands on right now"), [] {}, [Me] { return FNewCars::Say(TowerTry::Round(Me->World())); });
+		Hear(P, Me, Car);
 	}
 	static bool Works(UWorld* W) { return TowerTry::Round(W) != nullptr; }
 
