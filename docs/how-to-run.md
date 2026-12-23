@@ -123,7 +123,8 @@ Blue lines differ from the default.
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
-| Weapon habits | Old and new side by side: whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
+| Weapon habits | Old and new side by side: how often the personal wave comes and how hard it hits, whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
+| Weapon sizes | How big weapons look, all at once or one by one. It changes nothing about how far they hit |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
 | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
 | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |

@@ -120,6 +120,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 {
 	if (const TArray<FCue>* List = Cues().Find(Event))
 		for (const FCue& C : *List) if (C.Chance >= 1.f || FMath::FRand() < C.Chance) Start(C.Sound, At, Volume * C.Volume, C.Pitch * Pitch, C.Delay, C.From);
+	if (!Cues().Contains(Event)) Start(Event, At, Volume, Pitch, 0.f, 0.f); // no cue: the sound with that name
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;

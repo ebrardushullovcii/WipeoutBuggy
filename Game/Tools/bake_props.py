@@ -9,6 +9,7 @@ import hashlib, json, os, re, shutil, struct, sys, unicodedata
 import numpy as np
 
 FPS = 30
+MAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'last-weapons', 'source', 'maps')
 TYPES = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}
 WIDTH = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
 P3 = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], float)  # glTF is Y up, Unreal is Z up and mirrored
@@ -30,10 +31,25 @@ PIECES = {
     'inflatable-flamingo': dict(Flamingo=dict(but=['Flamingo_Head_2', 'Flamingo_Head_3'])),
     'whale': dict(Whale={}), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
     'marks': dict(Warning_Ring=dict(shadow=0), Whale_Shadow=dict(shadow=0), Whale_Puddle=dict(shadow=0)),
+    'ufo': dict(UFO=dict(spots=['UFO_Grip']), Arcade=dict(but=['Arcade_HitchArms']), Arcade_HitchArms=dict(root='Arcade', only=['Arcade_HitchArms'], clips=0)),
+    'crab-crew': dict(Crab={}, CrabKing={}, Toolbox=dict(but=['Toolbox_HitchArms', 'Toolbox_BumperArms']), Toolbox_HitchArms=dict(root='Toolbox', only=['Toolbox_HitchArms'], clips=0), Toolbox_BumperArms=dict(root='Toolbox', only=['Toolbox_BumperArms'], clips=0)),
+    # The vampire and his five bottles are drawn by WeaponSunscreen.cpp, so nothing here is called Coffin like in places.json.
+    'sunscreen-slick': dict(Slick=dict(shadow=0, lod=1), Slick_Sun=dict(shadow=0, lod=1), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
+    # Ghost cars: every sheet in three patterns. The ironing board's second and third sheet come one by one, with the levels.
+    'ghost-cars': dict(**{'Ghost_' + n + p: dict(root='Ghost_' + n, spots=['Puff_Spot_' + n], paint=dict(M_Weapons6_Sheet_White='Sheet' + p) if p else {}) for n in ('Buggy', 'Motorcycle', 'Monster') for p in ('', '_Roses', '_Picnic')},
+                       Ghost_Puff=dict(shadow=0), Boo_Word=dict(root='Boo', only=['Boo_Word'], shadow=0), Boo_Ring=dict(root='Boo', only=['Boo_Ring'], shadow=0),
+                       IroningBoard=dict(but=['Fold_2', 'Fold_3']), Fold_2=dict(root='IroningBoard', only=['Fold_2'], clips=0), Fold_3=dict(root='IroningBoard', only=['Fold_3'], clips=0)),
+    # The next three show their part on the car themselves, so its pieces must not have the name from places.json: Cat, BabySeat and SawFish.
+    'lightning-link': dict(Cat_Body=dict(root='Cat', but=['Balloon_'], spots=['Link_Spot_1', 'Link_Spot_2', 'Link_Spot_3', 'Link_Spot_4']), **{f'Cat_Balloon_{i}': dict(root='Cat', only=[f'Balloon_{i}']) for i in (1, 2, 3, 4)},
+                           **{f'Bolt_{i}': dict(shadow=0) for i in (1, 2, 3, 4)}, Link_Paw=dict(but=['Paw_Balloon'], shadow=0), **{f'Paw_Balloon_{i}': dict(root='Link_Paw', only=[f'Paw_Balloon_{i}']) for i in (1, 2, 3, 4)}, Spark_Mouse=dict(shadow=0)),
+    'roof-tower': dict(BabySeat_Shell=dict(root='BabySeat', only=['Seat_Shell', 'Sign_']), Baby_Mobile=dict(root='BabySeat', only=['Seat_Mobile', 'Mobile_Toys']), Baby_Milk=dict(root='BabySeat', only=['Seat_Milk'], clips=0), Baby_Crown=dict(root='BabySeat', only=['Seat_Crown'], clips=0),
+                       **{'Baby_' + n: dict(root='BabySeat', only=['Baby_' + n], spots=['Shot_Spot_' + n]) for n in ('Riptide', 'BrainFreeze', 'Gusto', 'Livewire', 'BigPhony', 'Kicker')}, **{'Shot_' + n: dict(root='^Shot_' + n, shadow=0) for n in ('Riptide', 'BrainFreeze', 'Gusto', 'Livewire', 'BigPhony', 'Kicker')}),
+    'tower-babies': dict(**{'Baby_' + n: dict(root=f'Baby_{n}_Rig', spots=['Shot_Spot_' + n]) for n in ('Glare', 'Gurgle')}, **{'Shot_' + n: dict(root='^Shot_' + n, shadow=0) for n in ('Glare', 'Gurgle')}),
+    'saw-wheels': dict(SawFish_Fish=dict(root='SawFish', but=['SawFish_Nose']), SawFish_Saw=dict(root='SawFish', only=['SawFish_Nose']), HalfBoards=dict(shadow=0)),
 }
-LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave')
+LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek')
 ONCE = {'Flippers_Wave'}
 
 
@@ -170,6 +186,7 @@ def bake(g, name, spec):
                 b = bone('still', None, np.eye(4)) if still else bone(('node', i), i, np.linalg.inv(m))
                 j, w = np.full((len(v), 3), b), np.tile([1., 0, 0], (len(v), 1))
             mat = slug(g.j['materials'][p['material']]['name']) if 'material' in p else 'None'
+            mat = spec.get('paint', {}).get(mat, mat)
             t = g.get(p['indices']).reshape(-1, 3).astype(int)
             if skin is None and np.linalg.det(m[:3, :3]) < 0: t = t[:, ::-1]
             slot = prims.setdefault(mat, dict(at={}, tris=[], n=0))
@@ -254,6 +271,10 @@ if __name__ == '__main__':
             frames.append(m); start += len(m)
             print(f'{name:18} {sum(sum(len(t) for t in p["tris"]) for p in prims.values()):6} triangles {m.shape[1]:3} bones {size:5.1f} m  {" ".join(f"{k}:{v[1]}{"~" if v[3] else ""}" for k, v in clips.items())}  {"/".join(prims)}')
         materials(g, used, os.path.join(out, 'pictures'), pictures, notes)
+        # The same material with another picture, for the ghosts' other two sheets.
+        for spec in list_.values():
+            for old, new in spec.get('paint', {}).items():
+                notes[new] = dict(notes[old], base=new); shutil.copy(os.path.join(MAPS, new + '.png'), os.path.join(out, 'pictures'))
     wide = max(m.shape[1] for m in frames); sheet = np.zeros((start, wide * 3, 4)); y = 0
     for m in frames: sheet[y:y + len(m), :m.shape[1] * 3] = m.reshape(len(m), -1, 4); y += len(m)
     exr(os.path.join(out, 'props.exr'), sheet)

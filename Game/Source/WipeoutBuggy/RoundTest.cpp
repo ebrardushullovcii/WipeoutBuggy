@@ -84,7 +84,7 @@ void ARoundTest::StartRound()
 	if (Index > 0) Round->Restart();
 	if (FromWave > 1) Round->SkipTo(FromWave);
 	if (StartXp > 0) Round->Xp = StartXp;
-	Taste.Reset(); Missed.Reset(); Headed.Reset(); Judged.Reset(); Misses = LostJump = LostTime = LostNever = 0; Supers.Reset(); GoalChest = -1;
+	Taste.Reset(); Missed.Reset(); Headed.Reset(); Judged.Reset(); Misses = LostJump = LostTime = LostNever = 0; Supers.Reset(); CardLog.Reset(); GoalChest = -1;
 	Round->Loot()->Decide = [this](const TArray<FOffer>& Offers) { return PickLoot(Offers); };
 	if (!Finder.IsReady()) for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Finder.Measure(GetWorld(), It->PlayMin, It->PlayMax, It->WaterLevel, It->MaxWaterDepth);
 	Route.Reset(); NextRoute = 0.f; FilmStop = 0;
@@ -415,6 +415,9 @@ int32 ARoundTest::PickLoot(const TArray<FOffer>& Offers)
 		const float Score = Base * *Liked * (1.f + 0.45f * (O.To - O.From - 1)) * (0.85f + 0.3f * Dice.FRand()) * Hint;
 		if (Score > Top) { Top = Score; Best = i; }
 	}
+	FString Cards;
+	for (const FOffer& O : Offers) Cards += FString::Printf(TEXT("%s%s %d%s"), Cards.IsEmpty() ? TEXT("") : TEXT(", "), *O.Name.ToString(), O.To, O.bCompletes ? *(TEXT(" completes ") + O.LeadsTo.ToString()) : TEXT(""));
+	CardLog.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("wave %d: %s | took %s"), Round->Wave(), *Cards, *Offers[Best].Name.ToString())));
 	if (Offers[Best].bCompletes) Supers.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s in wave %d"), *Offers[Best].LeadsTo.ToString(), Round->Wave())));
 	return Best;
 }
@@ -739,7 +742,7 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	for (const FCarried& X : Round->Arms()->Load.Effects) Own.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.Level)));
 	TSharedPtr<FJsonObject> By = MakeShared<FJsonObject>();
 	for (const TPair<FName, float>& X : Round->Arms()->Dealt) By->SetNumberField(X.Key.ToString(), FMath::RoundToInt(X.Value));
-	R->SetArrayField(TEXT("picks"), Picks); R->SetArrayField(TEXT("carries"), Own); R->SetArrayField(TEXT("supers"), Supers); R->SetObjectField(TEXT("damage_by"), By);
+	R->SetArrayField(TEXT("picks"), Picks); R->SetArrayField(TEXT("carries"), Own); R->SetArrayField(TEXT("supers"), Supers); R->SetArrayField(TEXT("cards"), CardLog); R->SetObjectField(TEXT("damage_by"), By);
 	TSharedPtr<FJsonObject> Fired = MakeShared<FJsonObject>(), Landed = MakeShared<FJsonObject>();
 	for (const TPair<FName, int32>& X : Round->Arms()->Shots) Fired->SetNumberField(X.Key.ToString(), X.Value);
 	for (const TPair<FName, int32>& X : Round->Arms()->Hits) Landed->SetNumberField(X.Key.ToString(), X.Value);

@@ -254,7 +254,7 @@ def make_sounds():
     dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); rows = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
     # Only what the game plays: every sound named in the code, in all its versions.
     used = set(); code = os.path.join(ROOT, 'Source', 'WipeoutBuggy')
-    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
+    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp')) + glob.glob(os.path.join(code, 'Weapon*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
     files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
     todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
     import_files(todo, dest)

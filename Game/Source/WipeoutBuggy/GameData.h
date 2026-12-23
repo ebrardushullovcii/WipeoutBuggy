@@ -82,6 +82,8 @@ struct FWeaponLevelInfo
 {
 	int32 Level = 1, Count = 1;
 	float Damage = 8, Interval = 1.8f, Radius = 0, Reach = 12, Arc = 130, Push = 1, Seconds = 0, Slow = 0, StopSeconds = 0, Grow = 0;
+	/** How big it looks, 1 is the full size from the pictures. Says nothing about how far it hits. */
+	float Size = 1;
 	int32 Bounces = 0;
 	/** What this level adds, for the loot screen. */
 	FString New;
