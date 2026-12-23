@@ -236,6 +236,12 @@ def make_screens():
         who = os.path.basename(os.path.dirname(os.path.dirname(f)))
         if who == 'nana-nitro': continue
         shutil.copy(f, os.path.join(CACHE, 'photos', f'photo-{who}.png')); texture(os.path.join(CACHE, 'photos', f'photo-{who}.png'), dest, 'photo'); n += 1
+    # The other cars, from the side for the garage and in full for the driver page.
+    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck'):
+        for shot, name in (('side', 'side-'), ('hero', 'photo-')):
+            f = f'{ART}/{car}/renders/{shot}.png'
+            if not os.path.exists(f): continue
+            shutil.copy(f, os.path.join(CACHE, 'photos', f'{name}{car}.png')); texture(os.path.join(CACHE, 'photos', f'{name}{car}.png'), dest, 'photo'); n += 1
     for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png', img + '/img/bg/build-clean-5.jpg', img + '/img/bg/late.jpg']:
         if any(k in os.path.basename(f) for k in ('race',)) or os.path.basename(f) == 'logo.png': continue
         texture(os.path.normpath(f), dest, 'ui'); n += 1

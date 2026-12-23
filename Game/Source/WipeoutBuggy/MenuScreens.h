@@ -113,6 +113,8 @@ private:
 	void BackOne();
 	void Keep();
 	void BuyPart(FName Part, FVector2f Middle);
+	/** Asks first, because a car costs many rounds. */
+	void BuyCar(int32 Which);
 	void StartRound();
 
 	// ---- new drivers

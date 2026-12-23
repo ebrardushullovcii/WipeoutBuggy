@@ -350,12 +350,27 @@ def do_car():
     print('CAR', info)
 
 
+def do_everybody(rig, skin, drive, ride):
+    """One skeleton, two loops: behind a wheel and on the motorcycle."""
+    for a in list(bpy.data.actions):
+        if a not in (drive, ride): bpy.data.actions.remove(a)
+    drive.name, ride.name = 'Drive', 'Ride'
+    rig.animation_data_create()
+    for t in list(rig.animation_data.nla_tracks): rig.animation_data.nla_tracks.remove(t)
+    for a in (ride, drive):
+        a.use_fake_user = True; rig.animation_data.action = a
+        if a.slots: rig.animation_data.action_slot = a.slots[0]
+    scene.frame_start, scene.frame_end = 1, 49
+    export([rig] + skin, 'Driver', export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_skins=True, export_def_bones=False, export_frame_range=True)
+    print('DRIVER', who, len(skin), 'skins', len(rig.data.bones), 'bones', [a.name for a in bpy.data.actions])
+
+
 def do_driver():
     rig = next(o for o in scene.objects if o.type == 'ARMATURE')
     skin = [o for o in scene.objects if o.type == 'MESH' and (o.parent == rig or o.find_armature() == rig)]
     # Nana's is called Nitro_Drive, everybody else's ends with Drive too.
     act = bpy.data.actions.get('Nitro_Drive') or next(a for a in bpy.data.actions if a.name.endswith('Drive'))
-    act.name = act.name if not who else 'Drive'
+    if who: return do_everybody(rig, skin, act, next(a for a in bpy.data.actions if a.name.endswith('Ride')))
     for a in list(bpy.data.actions):
         if a != act: bpy.data.actions.remove(a)
     rig.animation_data_create(); rig.animation_data.action = act

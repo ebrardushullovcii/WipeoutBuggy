@@ -37,6 +37,7 @@ namespace ProgressPage
 				F->Buy(Car, Name);
 				Me->Say(FString::Printf(TEXT("%s %d. It counts from the next round on"), *Name.ToString(), O.Level));
 			});
+		P.Action(TEXT("Give all cars but the buggy back"), [G] { if (UProfile* F = G()) F->ReturnCars(); });
 		P.Action(TEXT("Start fresh, press twice"), [G, Me]
 		{
 			const double Now = FPlatformTime::Seconds();

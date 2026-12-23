@@ -62,10 +62,16 @@ public:
 	FGarageOffer Cheapest(FName Car) const;
 	int32 CanAfford(FName Car) const;
 	bool Buy(FName Car, FName Part);
+	/** What a car costs, from data/cars.csv. */
+	static int32 PriceOf(FName Car);
+	/** False when it's too expensive, already yours, or not in the game yet. */
+	bool BuyCar(FName Car);
 
 	// ---- what is open. "In the game" means it can really be used, whatever the player owns
 	bool Owns(FName Kind, FName Name) const;
 	static bool InGame(FName Kind, FName Name);
+	/** Cars that count as finished, for tests of the shop. */
+	static inline TSet<FName> Pretend;
 	bool CanUse(FName Kind, FName Name) const { return InGame(Kind, Name) && Owns(Kind, Name); }
 	void Unlock(FName Kind, FName Name);
 	/** How far a driver's challenge is: a total, or the best round so far. Keep() writes it down. */
@@ -100,6 +106,8 @@ public:
 	void WinMap(FName Map, FName Difficulty);
 	/** Everybody but Nana has to be earned again. */
 	void LockDrivers();
+	/** Back to the buggy alone. The upgrades stay, in case a car comes back. */
+	void ReturnCars();
 	/** Starts from nothing. The old file stays in the folder under another name. */
 	void StartFresh();
 

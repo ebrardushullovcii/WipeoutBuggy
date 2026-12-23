@@ -198,12 +198,24 @@ bool UProfile::Buy(FName Car, FName Part)
 	return true;
 }
 
+int32 UProfile::PriceOf(FName Car) { const FDataRow* R = FGameData::Get().Table("cars").Find(Car); return R ? R->Int("UnlockCost") : 0; }
+
+bool UProfile::BuyCar(FName Car)
+{
+	const int32 Cost = PriceOf(Car);
+	if (Cost <= 0 || Cost > Bank || Owns(KCar, Car) || !InGame(KCar, Car)) return false;
+	Bank -= Cost;
+	Open.FindOrAdd(KCar).Add(Car);
+	Save();
+	return true;
+}
+
 // ---------------------------------------------------------------- what is open
 
 bool UProfile::InGame(FName Kind, FName Name)
 {
-	// Add a name here when its model and driving are in. Towers follow the Ready column.
-	if (Kind == KCar) return Name == "Buggy";
+	// Cars and towers follow the Ready columns of car_extras and towers. Add a map here when it can be played.
+	if (Kind == KCar) return Name == "Buggy" || Pretend.Contains(Name) || Ready("car_extras", Name);
 	if (Kind == KDriver)
 	{
 		// A driver is in the game once the model is.
@@ -334,6 +346,13 @@ void UProfile::UnlockEverything()
 void UProfile::WinMap(FName Map, FName Difficulty)
 {
 	Records.FindOrAdd(Map).FindOrAdd(Difficulty).bWon = true;
+	Save();
+}
+
+void UProfile::ReturnCars()
+{
+	Open.FindOrAdd(KCar).Reset();
+	Fix();
 	Save();
 }
 
