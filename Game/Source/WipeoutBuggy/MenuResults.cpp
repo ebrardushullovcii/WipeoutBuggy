@@ -134,7 +134,7 @@ void SMenuScreens::Found(FPainter& P, FVector2f At, bool bBelow)
 	if (!Arms) return;
 	FLootScreen::Slots(P, *Round, At.X + 544.f, At.Y + 206.f, Now);
 	float Sum = 0.f, Most = 0.f; FName Best;
-	for (const TPair<FName, float>& D : Arms->Dealt) { Sum += D.Value; if (D.Value > Most) { Most = D.Value; Best = D.Key; } }
+	for (const TPair<FName, float>& D : Arms->Dealt) { Sum += D.Value; if (D.Value > Most && Arms->Load.Weapon(D.Key)) { Most = D.Value; Best = D.Key; } } // ramming counts for the total, but isn't a weapon
 	const FWeaponInfo* Info = Arms->Load.Weapon(Best);
 	if (!Info || Most <= 0.f) return;
 	const FVector2f T = bBelow ? At + FVector2f(0, 190) : At - FVector2f(344, 0), Size = bBelow ? FVector2f(516, 116) : FVector2f(332, 178);
