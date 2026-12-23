@@ -17,6 +17,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - PC first and solo first. Phones and co-op are maybes for later.
 - About 15 waves and 20 minutes per map, on easy, medium or hard. You start each wave yourself.
 - You lose when the tank or your car is destroyed. The only exception is the lifeguard tower's rescue, see [towers](#towers-and-items--23-december-2026).
+- **New: you can lose, and that's fine.** Preparing well is part of the skill.
 - The car matters, but playing mostly with the car, mostly with towers or with both should all work.
 - There's no money. XP builds and upgrades towers, never the car.
 
@@ -29,6 +30,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New:** big enemies that smash towers, like tower breakers, head for the tank too. They only turn on a tower when they come close to it, at a distance clearly shorter than that tower's own range.
 - **New:** a tower or item that attracts enemies only distracts those within its reach. The decoy, Big Phony, needs a longer reach than today.
 - **New:** weapons and towers, ranges included, get rebalanced around all this.
+- **New: you have to prepare for the final boss.** That takes a few strong weapons against a single target. A build made only for crowds may lose to it. The game shows which boss is coming from the start of the round, so you have time to get ready.
 - If you attack surfers, they can turn on you, so you can pull them away.
 - Rubber surfers shrug off small hits, leaders carry a chest, chains of surfers form a ring around the car, and some waves have one theme. Tough ones wear gear you can recognize from far away.
 
@@ -56,6 +58,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - Each tower has two paths with 6 tiers: one all the way, plus up to 2 tiers of the other.
 - Paying XP for an upgrade resets that tower's own bar.
 - Nine towers: water cannon, freezer, fan, lightning, and five more that get better when you do something fun with the car: Big Phony, Kicker, Glare, Gurgle and Whistler.
+- **New: one support tower joins them.** It makes everything near it stronger but doesn't shoot, so you choose between more firepower and a boost. Its look and numbers are [still open](#still-open).
 - Four paths that used to be alike now do different things. Blizzard slows for a long time, Superstar turns some around, Spin cycle stops them briefly so everything hurts more, and Beach patrol carries them off.
 - **New: Whistler, the lifeguard tower, can bring your wrecked car back.** That's a passive on top of his normal work and upgrades. It has a long cooldown, so it stays fair. Because of it, the tower itself is only about middle strength.
 - **New, for now:** you can build at most as many lifeguard towers as the map has entrances for enemies, so four on a map with four. More playing will show whether that's balanced.
@@ -131,9 +134,10 @@ Don't treat a suggestion in another doc as the answer to any of these.
 **Enemies away from the roads**
 - All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.
 - Whether a few strong enemies are tied to a fixed path as their weakness, and which ones. That's only a maybe so far.
-- Whether more towers should heal or strengthen others.
 
-**Weapons and items**
+**Towers, weapons and items**
+- The support tower: what it looks like, what exactly it boosts and by how much, how far it reaches and what it costs.
+- Whether more towers should heal or strengthen others, besides the support tower.
 - Which mini evolution each weapon gets. There are suggestions for all 27, but none is picked.
 - Whether all 14 weapon merges stay. Every weapon should keep one, so dropping a merge means finding its weapons a new partner.
 - Which road items come after the first two.
