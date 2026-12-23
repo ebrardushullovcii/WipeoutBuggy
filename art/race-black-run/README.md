@@ -16,7 +16,7 @@ One unit is one metre, Z is up. The race starts at the origin. The road is 2,156
 
 **Is it fun when gravity fades on the way up?** On the last 600 m it goes from normal to 0.4, the same as on the moon. The road has six hops there, each longer than the one before.
 
-The track works at normal gravity too, so it can be driven before that's in the game. Both ways in simulation, with today's car and some boost, on the last 600 m:
+It's coded, but [needs a patch](#what-the-game-needs). The track works at normal gravity too. Both ways in simulation, with today's car and some boost, on the last 600 m:
 
 | | Normal gravity | Fading gravity |
 | --- | ---: | ---: |
@@ -98,14 +98,19 @@ Every drive finished, with normal and with fading gravity, and through both shor
 
 **The game's import script** (`export_race.py`) ran through without changes. `source/check.py` compared what came out: every part has the right size, nothing solid stands in the road or up to 5 m above it, and no ground sticks through.
 
-**Not tested:** Unreal itself, the rivals' driving, how the rivals and the DROPs play together, speed in frames, and how all of it feels.
+**The fading gravity's code** was read by a normal compiler with the game's real headers and stand-ins for Unreal's, with and without the patch, and it found nothing wrong. The drives above gave the same numbers through the moon's hook.
+
+**Not tested:** Unreal itself, the F1 page, the rivals' driving, how the rivals and the DROPs play together, speed in frames, and how all of it feels.
 
 ## What the game needs
 
-1. **The rows from `data/`,** each added to the table of the same name: `race_tracks.csv`, `race_places.csv` and `race_rules.csv`. The race opens the map `Moon`.
+1. **The rows from `data/`,** each added to the table of the same name: `race_tracks.csv` and `race_places.csv`. The race opens the map `Moon`.
 2. **`Game/Tools/races/BlackRun.json`,** which is part of this pull request. The race brings no plants, so it needs none imported.
-3. **Fading gravity. This isn't written yet.** Three rows in `race_rules.csv` say how it works: gravity in the air is whole up to `FadeFrom`, falls evenly until `FadeTo`, and stays at `FadeShare` after that. `ABuggyPawn::SetAir` can already do it for the player. The rivals have their own `FBuggySim` and need the same.
-4. **Lines in the F1 menu:** fading gravity on and off, and the three numbers, all live and with a reset. The places from `race_places.csv` appear on the race page by themselves.
+3. **For the fading gravity: a patch.** The code is in `FadingAir.cpp` and builds without it, but does nothing until then. It uses the hook for the moon's gravity, so [the new maps' tricks](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/175) and their `hooks.patch` come first. Then, from the top folder: `git -c core.autocrlf=false apply --3way --ignore-whitespace art/race-black-run/game/fading-gravity.patch`. It lets rivals feel the gravity too, and adds three rows to `race_rules.csv`.
+
+**In the F1 menu** the page Black Run then shows up during this race: fading gravity on and off, how much is left at the top, where it starts, where it's down to the lowest, and a race from just before the climb. All of it works while you drive and has a reset. The places from `race_places.csv` appear on the race page by themselves.
+
+**Every other race and map drives as before.** The new code only starts on Black Run. The patch only adds a way to tell a rival about gravity, and nothing else calls it.
 
 **Markers that only this race has:** `Ring 00` to `Ring 02` are the middles of the rings on the climb, with their `radius_m`. Nothing in the game uses them yet. `RaceGate` holds the moon's offset. There's no gate that closes.
 

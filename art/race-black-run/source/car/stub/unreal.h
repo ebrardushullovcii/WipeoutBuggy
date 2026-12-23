@@ -46,6 +46,7 @@ struct FVector
 	double X = 0, Y = 0, Z = 0;
 	FVector() {}
 	FVector(double x, double y, double z) : X(x), Y(y), Z(z) {}
+	bool IsZero() const { return X == 0 && Y == 0 && Z == 0; }
 	static const FVector ZeroVector, UpVector;
 	FVector operator+(const FVector& b) const { return { X + b.X, Y + b.Y, Z + b.Z }; }
 	FVector operator-(const FVector& b) const { return { X - b.X, Y - b.Y, Z - b.Z }; }
