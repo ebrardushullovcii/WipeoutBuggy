@@ -611,12 +611,13 @@ def make_light(m, spawn, place):
     pp.set_editor_property('settings', s)
 
 
-def place_falls(f, mesh, place):
+def place_falls(f, mesh, place, dark=None):
     """Two sheets: one with gaps in front, a darker one just behind it."""
-    MEL.set_material_instance_scalar_parameter_value(EAL.load_asset(MATS + '/MI_Falls_Back'), 'Width', f['width'])
+    if not dark:
+        dark = EAL.load_asset(MATS + '/MI_Falls_Back'); MEL.set_material_instance_scalar_parameter_value(dark, 'Width', f['width'])
     place(mesh, ue.Transform(), f['mesh'], 'NoCollision', shadow=False)
     back = ue.Transform(location=ue.Vector(-f['face'][0] * 38, f['face'][1] * 38, -6))
-    place(mesh, back, f['mesh'] + ' back', 'NoCollision', shadow=False).static_mesh_component.set_material(0, EAL.load_asset(MATS + '/MI_Falls_Back'))
+    place(mesh, back, f['mesh'] + ' back', 'NoCollision', shadow=False).static_mesh_component.set_material(0, dark)
 
 
 def place_sea(falls, pools, low, high, spawn):
