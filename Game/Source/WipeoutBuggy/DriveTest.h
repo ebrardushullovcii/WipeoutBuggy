@@ -64,7 +64,8 @@ private:
 	float ButtonYaw = 0.f, ButtonSpeed = 0.f, ButtonBest = 0.f;
 	FRandomStream Dice;
 	FBuggyInput Rolled;
-	float DiceClock = 0.f, DriftHold = 0.f;
+	float DiceClock = 0.f, DriftHold = 0.f, StillClock = 0.f;
+	FVector StillAt = FVector::ZeroVector;
 	FVector LastCam = FVector::ZeroVector;
 	int32 CamJumps = 0, CamInside = 0, CamRecoveries = 0;
 	float CamWorst = 0.f, CamNear = 1e9f;
