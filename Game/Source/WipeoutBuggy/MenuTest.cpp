@@ -110,11 +110,19 @@ void AMenuTest::Fill()
 	{
 		const auto Go = [this](float Throttle) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; };
 		// A crowd in front of the hood, close enough to be there in a second.
+		// The car on the first road, and forty people on it who walk towards the tank and the hood
+		const auto OnRoad = [this]
+		{
+			const FRoad& R = Round->Map().Roads[0]; const float From = R.Length() * .55f; const FVector2f P = R.At(From), F = -R.Forward(From);
+			Round->Crowd()->Clear();
+			Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			for (int32 i = 0; i < 40; ++i) Round->Crowd()->Spawn("Surfer", 0, From - 12.f - i / 5 * 1.6f, (i % 5 - 2) * 95.f, 1.f, 0.f);
+		};
 		const auto Crowd = [this] { const FVector C = Round->Car()->GetActorLocation(), F = Round->Car()->GetActorForwardVector(); int32 i = 0; for (FSurfer& S : Round->Crowd()->Surfers) { const FVector To = C + F * (900. + 110. * (i / 5)) + FVector(-F.Y, F.X, 0) * (i % 5 - 2) * 95.; S.Pos = FVector(To.X, To.Y, Round->Crowd()->Ground(FVector2f(To.X, To.Y), C.Z)); S.HoldUntil = 0; ++i; } };
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Trick.Exists() && Round->Trick.Charge() >= 1.f; } },
-			{ TEXT("on_the_road"), 1.2f, [this, Go] { Round->bEndlessHealth = true; const FVector2f T = Round->Map().Tank; Round->Car()->PlaceAt(FVector(T.X, T.Y - 3200., 400.), FVector(0, -1, 0)); Round->StartWave(); Round->SkipQueue(); Round->DropSurfers(40); Go(0.f); }, [this] { return Round->SurfersLeft() >= 40; }, false },
-			{ TEXT("board_out"), .22f, [this, Go, Crowd] { Crowd(); Go(1.f); Press(EKeys::F); KillsWas = Round->News.Kills; ChestTime = Round->CarHealth(); }, [this] { return Round->Trick.IsOn(); } },
+			{ TEXT("on_the_road"), .5f, [this, Go, OnRoad] { Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); OnRoad(); Go(0.f); }, [this] { return Round->SurfersLeft() >= 40; }, false },
+			{ TEXT("board_out"), .22f, [this, Go, OnRoad] { OnRoad(); Go(1.f); Press(EKeys::F); KillsWas = Round->News.Kills; ChestTime = Round->CarHealth(); }, [this] { return Round->Trick.IsOn(); } },
 			{ TEXT("surfing"), 1.1f, [] {}, [this] { return Round->Trick.IsOn(); } },
 			{ TEXT("surfed"), 1.2f, [] {}, [this] { int32 Carried = 0; for (const FSurfer& S : Round->Crowd()->Surfers) Carried += S.TrickUse == Round->Trick.Used; UE_LOG(LogTemp, Display, TEXT("MENU: %d carried the car, %d beaten, %.0f km/h"), Carried, Round->News.Kills - KillsWas, Round->Car()->GetState().Velocity.Size2D() * .036); return Carried + Round->News.Kills - KillsWas >= 5 && Round->CarHealth() >= ChestTime; } },
 			{ TEXT("board_back"), 3.2f, [Go] { Go(0.f); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Charge() < .5f; } },
@@ -123,7 +131,7 @@ void AMenuTest::Fill()
 			{ TEXT("flop_ground"), .4f, [this] { FCarTrick::Forced = "BellyFlop"; Round->ResetTrick(); KillsWas = Round->Trick.Refused; Press(EKeys::F); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Refused == KillsWas + 1; }, false },
 			{ TEXT("flop_air"), .75f, [this, Crowd] { Round->SkipQueue(); Round->DropSurfers(40); Crowd(); const FVector F = Round->Car()->GetActorForwardVector(); KillsWas = Round->News.Kills; Round->Car()->Toss(FVector(F.X * 1100., F.Y * 1100., 1250.)); }, [this] { return Round->Car()->GetState().GroundedWheels == 0; }, false },
 			{ TEXT("flop"), .45f, [this] { Press(EKeys::F); }, [this] { return Round->Trick.Used > 0 && !Round->Trick.IsOn(); } },
-			{ TEXT("flop_done"), 1.2f, [] {}, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d beaten by the flop"), Round->News.Kills - KillsWas); return Round->Car()->GetState().GroundedWheels > 2; } },
+			{ TEXT("flop_done"), 2.4f, [Go] { Go(0.f); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d beaten by the flop"), Round->News.Kills - KillsWas); return Round->Car()->GetState().GroundedWheels > 2; } },
 			{ TEXT("own_again"), .3f, [this] { FCarTrick::Forced = NAME_None; Round->ResetTrick(); }, [this] { return FString(Round->Trick.Title()) == TEXT("Crowd surf"); }, false } };
 		return;
 	}
@@ -246,16 +254,19 @@ void AMenuTest::Fill()
 				return bGood;
 			}, false },
 			// First the card, then the place, like in Bloons
-			{ TEXT("ghost"), 1.2f, [this, Good, Hand] { const FVector2f P = Good(45.f); Player->Screens()->TestPick("WaterCannon", P); Then([this, Hand] { Hand(Player->Screens()->TestAim().Where); }); Then([this, Hand] { Hand(Player->Screens()->TestAim().Where); }); }, [this] { return Player->Screens()->TestAim().bOk; } },
+			{ TEXT("look"), 1.8f, [this, Good] { Player->Screens()->TestPick("WaterCannon", Good(45.f)); }, nullptr, false },
+			{ TEXT("ghost"), .8f, [this, Good, Hand] { const FVector2f P = Good(45.f); Hand(FBuildRules::Check(*Round, P, "WaterCannon").Where); }, [this] { return Player->Screens()->TestAim().bOk; } },
 			{ TEXT("built"), 1.f, [Click] { Click(); }, [this, Count, Why] { return Round->AllTowers().Num() == 1 && Count() == 1 && Round->TowerAt(Round->Map().OwnSites) == Round->AllTowers()[0] && Why(FVector2f(FVector2D(Round->AllTowers()[0]->GetActorLocation()))) == TEXT("Too close to another tower"); } },
 			// Right on top of it nothing is built, and the sign says why
-			{ TEXT("red"), .8f, [this, Hand, Click] { const FVector At = Round->AllTowers()[0]->GetActorLocation() + FVector(900, 0, 0); Player->Screens()->TestPick("Freezer", FVector2f(At.X, At.Y)); Then([Hand, At] { Hand(At); }); Then([Click] { Click(); }); }, [this, Count] { return Round->AllTowers().Num() == 1 && Count() == 1 && !Player->Screens()->TestAim().bOk; } },
+			{ TEXT("red_look"), 1.5f, [this] { if (Round->AllTowers().Num()) { const FVector At = Round->AllTowers()[0]->GetActorLocation(); Player->Screens()->TestPick("Freezer", FVector2f(At.X, At.Y)); } }, nullptr, false },
+			{ TEXT("red"), .8f, [this, Hand, Click] { if (Round->AllTowers().IsEmpty()) return; const FVector At = Round->AllTowers()[0]->GetActorLocation() + FVector(900, 0, 0); Hand(At); Then([Click] { Click(); }); }, [this, Count] { return Round->AllTowers().Num() == 1 && Count() == 1 && !Player->Screens()->TestAim().bOk; } },
 			// First the place, then the card
-			{ TEXT("held"), .8f, [this, Good, Hand, Click] { Player->Screens()->TestPick(NAME_None, Good(70.f)); Then([this, Good, Hand] { const FVector2f P = Good(70.f); Hand(FVector(P.X, P.Y, FBuildRules::Check(*Round, P, "WaterCannon").Where.Z)); }); Then([Click] { Click(); }); }, [this] { return Player->Screens()->HasSomethingOpen() && Round->AllTowers().Num() == 1; } },
+			{ TEXT("held_look"), 1.8f, [this, Good] { Player->Screens()->TestPick(NAME_None, Good(70.f)); }, nullptr, false },
+			{ TEXT("held"), .8f, [this, Good, Hand, Click] { Then([this, Good, Hand] { const FVector2f P = Good(70.f); Hand(FVector(P.X, P.Y, FBuildRules::Check(*Round, P, "WaterCannon").Where.Z)); }); Then([Click] { Click(); }); }, [this] { return Player->Screens()->HasSomethingOpen() && Round->AllTowers().Num() == 1; } },
 			{ TEXT("held_built"), .8f, [this] { Player->Screens()->Step(FVector2f(0, 0)); Press(EKeys::Enter); }, [this, Count] { return Round->AllTowers().Num() == 2 && Count() == 2; } },
 			// The stick moves the view, and its middle builds
-			{ TEXT("stick"), .8f, [this, Good] { Player->Screens()->Step(FVector2f(0, 0)); Player->Screens()->TestPick("GiantFan", Good(90.f)); Player->Screens()->Pan(FVector2f(.0001f, 0)); }, [this] { return Player->Screens()->TestAim().bOk; } },
-			{ TEXT("stick_built"), .8f, [this] { Player->Screens()->Pan(FVector2f(.0001f, 0)); Press(EKeys::Gamepad_FaceButton_Bottom); }, [this, Count] { return Round->AllTowers().Num() == 3 && Count() == 3; } },
+			{ TEXT("stick"), .8f, [this, Good] { Player->Screens()->Step(FVector2f(0, 0)); Player->Screens()->TestPick("GiantFan", Good(90.f)); Player->Screens()->Pan(FVector2f(.01f, 0)); }, [this] { return Player->Screens()->TestAim().bOk; } },
+			{ TEXT("stick_built"), .8f, [this] { Player->Screens()->Pan(FVector2f(.01f, 0)); Press(EKeys::Gamepad_FaceButton_Bottom); }, [this, Count] { return Round->AllTowers().Num() == 3 && Count() == 3; } },
 			// Beside an empty square: afterwards that square is gone, so no tower ends up inside another.
 			{ TEXT("beside_square"), .5f, [this]
 			{

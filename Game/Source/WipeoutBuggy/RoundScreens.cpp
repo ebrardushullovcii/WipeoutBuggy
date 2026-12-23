@@ -862,7 +862,6 @@ void SRoundScreens::BuildMap(FPainter& P)
 		P.Circle(O, R, Red, 4.f);
 		P.Text(N, O - FVector2f(0, R * .62f), EFont::Black, R * 1.05f, Cream, EAlign::Center);
 	}
-	if (OnGround() || bHeld) Ground(P); else Reach(P);
 	for (int32 i = 0; i < M.Sites.Num(); ++i)
 	{
 		if (Round->TowerAt(i) || Round->IsCrowded(i)) continue;
@@ -881,6 +880,8 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const float Hw = FMath::Max(Size, 60.f);
 		Spots.Add({ Id, Mid - FVector2f(Hw, Hw) * .5f, { Hw, Hw }, [this, i] { ChooseSite(i); }, false, Flat(S.Where) });
 	}
+	// After the squares, so no plus covers the reason
+	if (OnGround() || bHeld) Ground(P); else Reach(P);
 	for (ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) Tag(P, *T); // the two inside keep their own tags
 	Wallet(P, 30);
 	P.Plate(EPlate::Navy, { W * .5f - 200, -20 }, { 400, 134 });
