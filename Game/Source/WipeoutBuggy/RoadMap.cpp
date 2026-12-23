@@ -68,8 +68,26 @@ bool FRoadMap::Load(FName Map)
 		S.Id = R.Int("Site"); S.Group = R.Int("Group");
 		const FVector2f P = ToGame(R.Num("X"), R.Num("Y"));
 		S.Where = FVector(P.X, P.Y, 0);
-		for (const FRoad& Road : Roads) { const float M = Road.Closest(P); S.Near.Add(FVector2f(FVector2f::Distance(Road.At(M), P) / 100.f, M)); }
+		Measure(S);
 		Sites.Add(MoveTemp(S));
 	}
+	OwnSites = Sites.Num();
+	Sites.Reserve(OwnSites + 128);
 	return Roads.Num() && Sites.Num();
+}
+
+void FRoadMap::Measure(FTowerSite& S) const
+{
+	const FVector2f P(S.Where.X, S.Where.Y);
+	S.Near.Reset();
+	for (const FRoad& Road : Roads) { const float M = Road.Closest(P); S.Near.Add(FVector2f(FVector2f::Distance(Road.At(M), P) / 100.f, M)); }
+}
+
+int32 FRoadMap::AddSite(const FVector& Where, float Yaw, float Base)
+{
+	if (Sites.Num() >= Sites.Max()) return INDEX_NONE;
+	FTowerSite S;
+	S.Id = 1000 + Sites.Num(); S.Where = Where; S.Yaw = Yaw; S.Base = Base; S.bAdded = true;
+	Measure(S);
+	return Sites.Add(MoveTemp(S));
 }

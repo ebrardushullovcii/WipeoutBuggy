@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BuildRules.h"
 #include "CarTrick.h"
 #include "Crowd.h"
 #include "GameData.h"
@@ -142,6 +143,8 @@ public:
 	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
 	ATowerActor* Build(int32 Site, FName Type);
+	/** Away from the squares. Checks the rules once more, pays and builds. */
+	ATowerActor* BuildAt(const FBuildSpot& Spot, FName Type);
 	bool PayUpgrade(ATowerActor& T, int32 Path);
 	bool FreeUpgrade(ATowerActor& T, int32 Path);
 	bool PayRepair(ATowerActor& T);

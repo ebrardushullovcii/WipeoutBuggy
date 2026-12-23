@@ -131,6 +131,7 @@ void ARoundGame::Restart()
 	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
 	Dice.Initialize(RoundSeed);
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
+	Roads.ForgetAdded();
 	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
 	Weapons->Start(CarInfo.StartingWeapon);
@@ -968,7 +969,22 @@ ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
 bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
-	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Xp >= I->BuildXp && !IsOver();
+	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Towers.Num() < FBuildRules::Most(*this) && Xp >= I->BuildXp && !IsOver();
+}
+
+ATowerActor* ARoundGame::BuildAt(const FBuildSpot& Spot, FName Type)
+{
+	const FTowerInfo* I = FGameData::Get().Tower(Type);
+	if (!I || Xp < I->BuildXp || IsOver() || !FBuildRules::bAnywhere || !FBuildRules::Knows(*this)) return nullptr;
+	// Things may have moved since somebody pointed there.
+	const FBuildSpot Now = FBuildRules::Check(*this, FVector2f(Spot.Where.X, Spot.Where.Y), Type);
+	if (!Now.bOk) return nullptr;
+	const int32 At = Roads.AddSite(Now.Where, Now.Yaw, Now.Base);
+	if (At == INDEX_NONE) return nullptr;
+	ATowerActor* T = Build(At, Type);
+	// A free place without a tower must never stay in the list.
+	if (!T) Roads.Sites.SetNum(At, EAllowShrinking::No);
+	return T;
 }
 
 ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
@@ -1029,7 +1045,7 @@ bool ARoundGame::HasAffordable() const
 		if (T->IsKnockedOut()) { if (Xp >= RepairPrice(*T)) return true; continue; }
 		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Xp >= T->Price(p))) return true;
 	}
-	if (Towers.Num() < Roads.Sites.Num()) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Xp >= I->BuildXp) return true;
+	if (Towers.Num() < FBuildRules::Most(*this)) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Xp >= I->BuildXp) return true;
 	return false;
 }
 

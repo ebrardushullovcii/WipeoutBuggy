@@ -14,6 +14,8 @@ public:
 	void Paint(Sign::FPainter& P, ARoundGame& Round, Sign::FSpots& Spots, float W, float H, double Now, float Dt);
 	/** Returns true when the key was used. */
 	bool Press(const FKey& Key, ARoundGame& Round, Sign::FSpots& Spots);
+	/** The three signs are up, so a click has to hit one of them. */
+	bool IsChoosing() const { return Step == EStep::Signs; }
 	/** Mouse, Enter and gamepad A. */
 	void Act(ARoundGame& Round, Sign::FSpots& Spots);
 	/** Nobody is picking. Also when a round was left in the middle of it, so the next chest starts from the beginning. */

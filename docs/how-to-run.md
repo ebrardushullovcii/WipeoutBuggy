@@ -58,7 +58,7 @@ Surfers come off the ships and walk to the water tank. Keep it from bursting for
 
 - **Start each wave yourself** with Enter, when you're ready.
 - **Your buggy** sends out a wave of its own whenever surfers are close. Driving into them works too, but it slows you down and hurts a little.
-- **Towers:** B stops time and lifts the camera. Pick a square, then a tower. Every tower has two paths with 6 upgrades. Only one path can go past 2.
+- **Towers:** B stops time and lifts the camera. Pick a tower, then any place on the ground: green is fine, red says why not. Or the place first and then the tower. The marked squares are always good places. With a gamepad, the right stick moves the view and the tower goes in its middle. Every tower has two paths with 6 upgrades. Only one path can go past 2.
 - **Two ways to upgrade:** pay with XP, or wait until the tower has filled its own bar by fighting. Paying empties that bar.
 - **Damaged buggy:** drive into the garage under the tank. It takes a few seconds.
 - **Knocked-out tower:** park next to it, or pay.
@@ -106,6 +106,7 @@ Blue lines differ from the default.
 | Camera | Distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building |
+| Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, 5,000 XP |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

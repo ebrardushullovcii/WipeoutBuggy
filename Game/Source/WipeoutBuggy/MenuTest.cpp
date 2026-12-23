@@ -1,5 +1,6 @@
 #include "MenuTest.h"
 #include "BuggyPawn.h"
+#include "BuildRules.h"
 #include "Challenges.h"
 #include "Crowd.h"
 #include "Engine/World.h"
@@ -161,6 +162,46 @@ void AMenuTest::Fill()
 			{ TEXT("wave"), 6.f, [this] { Press(EKeys::Enter); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting && Round->Crowd()->Alive() > 0; } },
 			{ TEXT("won"), 6.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return (Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet) && Me().HasWon("Redwater", "Easy") && !Me().HasWon("Coast", "Easy"); } },
 			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Pick.Map == "Redwater"; } } };
+		return;
+	}
+	if (Name == TEXT("anywhere"))
+	{
+		// Towers away from the squares: the rules, a click on the ground, the stick, and a clean list afterwards.
+		const auto Why = [this](FVector2f At) { return FBuildRules::Check(*Round, At, "WaterCannon").Why; };
+		const auto Count = [this] { return Round->Map().Sites.Num() - Round->Map().OwnSites; };
+		// The first good place on a spiral around the tank, at least this far from it.
+		const auto Good = [this](float From) { for (float R = From; R < 160.f; R += 3.f) for (int32 k = 0; k < 24; ++k) { const FVector2f P = Round->Map().Tank + FVector2f(FMath::Cos(k * PI / 12.f), FMath::Sin(k * PI / 12.f)) * R * 100.f; if (FBuildRules::Check(*Round, P, "WaterCannon").bOk) return P; } return FVector2f::ZeroVector; };
+		// Where a place on the ground is on the screen, as the mouse sees it.
+		const auto Hand = [this](const FVector& At) { FVector2D S; Player->ProjectWorldLocationToScreen(At, S, false); Player->Screens()->MouseMoved(FVector2f(S)); };
+		const auto Click = [this] { for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, E, E == IE_Pressed ? 1.f : 0.f)); };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->Xp = 20000; }, [this] { return !Menu->IsOpen() && FBuildRules::Knows(*Round); }, false },
+			{ TEXT("rules"), .4f, [this] { Round->Xp = 20000; Round->SetBuilding(true); }, [this, Why]
+			{
+				const FRoad& R = Round->Map().Roads[0];
+				const FString Road = Why(R.At(R.Length() * .5f)), Tank = Why(Round->Map().Tank + FVector2f(1500.f, 300.f)), Ship = Why(R.At(3.f, 1600.f));
+				// How much of the island is free, and what one look costs
+				int32 Yes = 0, All = 0; TMap<FString, int32> No; const double T0 = FPlatformTime::Seconds();
+				for (float x = -160; x <= 160; x += 8) for (float y = -160; y <= 160; y += 8) { const FBuildSpot S = FBuildRules::Check(*Round, Round->Map().Tank + FVector2f(x, y) * 100.f, "WaterCannon"); ++All; Yes += S.bOk; if (!S.bOk) ++No.FindOrAdd(S.Why); }
+				const double Ms = (FPlatformTime::Seconds() - T0) * 1000. / All;
+				FString List; for (const auto& N : No) List += FString::Printf(TEXT(", %s %d"), *N.Key, N.Value);
+				UE_LOG(LogTemp, Display, TEXT("MENU: %d of %d places are fine, %.3f ms each%s. Road: %s. Tank: %s. Ship: %s"), Yes, All, Ms, *List, *Road, *Tank, *Ship);
+				return Yes > 60 && Ms < 1. && Road == TEXT("Too close to the road") && Tank == TEXT("Too close to the tank") && !Ship.IsEmpty() && No.Contains(TEXT("Not in the water"));
+			}, false },
+			// First the card, then the place, like in Bloons
+			{ TEXT("ghost"), 1.2f, [this, Good, Hand] { const FVector2f P = Good(45.f); Player->Screens()->TestPick("WaterCannon", P); Then([this, Hand] { Hand(Player->Screens()->TestAim().Where); }); Then([this, Hand] { Hand(Player->Screens()->TestAim().Where); }); }, [this] { return Player->Screens()->TestAim().bOk; } },
+			{ TEXT("built"), 1.f, [Click] { Click(); }, [this, Count, Why] { return Round->AllTowers().Num() == 1 && Count() == 1 && Round->TowerAt(Round->Map().OwnSites) == Round->AllTowers()[0] && Why(FVector2f(Round->AllTowers()[0]->GetActorLocation())) == TEXT("Too close to another tower"); } },
+			// Right on top of it nothing is built, and the sign says why
+			{ TEXT("red"), .8f, [this, Hand, Click] { const FVector At = Round->AllTowers()[0]->GetActorLocation() + FVector(900, 0, 0); Player->Screens()->TestPick("Freezer", FVector2f(At.X, At.Y)); Then([Hand, At] { Hand(At); }); Then([Click] { Click(); }); }, [this, Count] { return Round->AllTowers().Num() == 1 && Count() == 1 && !Player->Screens()->TestAim().bOk; } },
+			// First the place, then the card
+			{ TEXT("held"), .8f, [this, Good, Hand, Click] { Player->Screens()->TestPick(NAME_None, Good(70.f)); Then([this, Good, Hand] { const FVector2f P = Good(70.f); Hand(FVector(P.X, P.Y, FBuildRules::Check(*Round, P, "WaterCannon").Where.Z)); }); Then([Click] { Click(); }); }, [this] { return Player->Screens()->HasSomethingOpen() && Round->AllTowers().Num() == 1; } },
+			{ TEXT("held_built"), .8f, [this] { Player->Screens()->Step(FVector2f(0, 0)); Press(EKeys::Enter); }, [this, Count] { return Round->AllTowers().Num() == 2 && Count() == 2; } },
+			// The stick moves the view, and its middle builds
+			{ TEXT("stick"), .8f, [this, Good] { Player->Screens()->Step(FVector2f(0, 0)); Player->Screens()->TestPick("GiantFan", Good(90.f)); Player->Screens()->Pan(FVector2f(.0001f, 0)); }, [this] { return Player->Screens()->TestAim().bOk; } },
+			{ TEXT("stick_built"), .8f, [this] { Player->Screens()->Pan(FVector2f(.0001f, 0)); Press(EKeys::Gamepad_FaceButton_Bottom); }, [this, Count] { return Round->AllTowers().Num() == 3 && Count() == 3; } },
+			{ TEXT("squares"), .5f, [this] { Round->Build(0, "LightningTower"); }, [this, Count] { return Round->AllTowers().Num() == 4 && Count() == 3 && Round->TowerAt(0); }, false },
+			{ TEXT("fight"), 5.f, [this] { Round->SetBuilding(false); Round->bEndlessHealth = true; Round->StartWave(); Round->DropSurfers(40); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
+			{ TEXT("again"), .5f, [this] { Round->bEndlessHealth = false; Round->Restart(); }, [this, Count] { return Round->AllTowers().IsEmpty() && Count() == 0; }, false } };
 		return;
 	}
 	if (Name == TEXT("stars"))
