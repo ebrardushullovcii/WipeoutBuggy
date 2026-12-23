@@ -152,7 +152,7 @@ def icon_scene():
   for i in range(-2,3):b.tube([(i*.66,0,-1.72),(i*.66,0,1.72)],.095,'pink',6);b.tube([(-1.8,0,i*.62),(1.8,0,i*.62)],.095,'pink',6)
  b.prism([(.33*copysign(abs(cos(t))**.72,cos(t)),.31*copysign(abs(sin(t))**.72,sin(t))) for t in(tau*i/28 for i in range(28))],.01,'maroon','maroon',0,T((.44,.17,.96),(8,18,0))@FRONT())
  g=b.make('icon swatter');show([r,g]);bpy.data.objects['Octopus_Chair'].hide_render=True;return [o for o in r.children_recursive if o.type=='MESH' and not o.hide_render]+[g],0,12
-SPOTS={'Octopus':[((0,.28,2.18),180,'Roof, middle'),((0,-1.02,1.045),180,'Hood, middle')]}
+SPOTS={'Octopus':[((0,.35,2.18),180,'Roof, middle'),((0,-1.02,1.045),180,'Hood, middle'),((.33,-.06,.96),0,'Passenger seat')]}
 INSPECT={'OctoArm':(3,0,0)}
 FILE='giant-octopus';LOOPS=('Arm_Hover','Octopus_Read');LIMIT={'OctoArm_Mesh':7500,'Octopus_Mesh':7000}
 def build():

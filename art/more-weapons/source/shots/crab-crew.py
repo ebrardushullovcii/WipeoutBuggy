@@ -2,7 +2,7 @@
 # PLACE 1 230
 W=weapon('crab-crew');surfers([('Surfer_Pinched',f) for f in(1,4,7,10)],big=(1,15));breakers([('Breaker_Pinched',f) for f in(4,)])
 p,d,n=road(PL[0],PL[1]);bp=on(p+d*4.8+n*3.1);h=yaw(-d);cam=on(p+d*10.4-n*.4,2.6);C_=W['Crab'];K_=W['CrabKing']
-buggy(bp,h-10,0,0,[(piece(W['Toolbox'],'Toolbox_Out',14),spot(SPOTS_['Toolbox'][0]))])
+buggy(bp,h-10,0,0,[([m for m in piece(W['Toolbox'],'Toolbox_Out',14) if 'BumperArms' not in m.name],spot(SPOTS_['Toolbox'][0]))])
 HD={f:piece(C_,'Crab_Hold',f) for f in(2,5,9)};RN={f:piece(C_,'Crab_Run',f) for f in(1,3,5,7)}
 def victim(q,k,f,a,crabs=1):
  q=on(q);M=Matrix.Translation(q)@T(r=(0,0,yaw(cam-q)+a));put(ACTS[k,f],M);w=M@ANK[k,f];o=w-q;o.z=0;o=o.normalized() if o.length>.05 else V((1,0,0))

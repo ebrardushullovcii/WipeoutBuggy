@@ -8,5 +8,5 @@ def sink(c,s,f,skip=()):
 def ride(M,r,a,k,f):q=M@V((r*sin(radians(a)),-r*cos(radians(a)),.52));e=M@V((0,0,.3))-q;put(ACTS[k,f],Matrix.Translation(q)@T(r=(0,0,yaw(e)+(18))))
 M=sink(c1,1.12,9);[ride(M,r,a,'Surfer_Swirled',f) for r,a,f in((2.75,20,1),(2.5,-62,7),(2.9,112,13),(2.7,190,19),(1.55,-140,1),(1.75,66,13))];g=M@V((0,0,0));put(ACTS['Surfer_Flushed',10],Matrix.Translation(g+Z*.35)@T(r=(0,0,yaw(cam-g)-40)))
 M=sink(c2,.80,30,('Drain_Eyes',));put(ACTS['Breaker_Stuck',7],Matrix.Translation(M@V((0,0,.12)))@T(r=(0,0,yaw(cam-c2)-8)));ride(M,2.9,128,'Surfer_Swirled',7);ride(M,2.8,-112,'Surfer_Swirled',13)
-bp=on(p+d*3.8+n*2.7);buggy(bp,h-14,0,0,[(piece(W['Tub'],'Tub_Drain',26),spot(SPOTS_['Tub'][0]))])
+bp=on(p+d*3.8+n*2.7);buggy(bp,h-14,0,0,[([m for m in piece(W['Tub'],'Tub_Drain',26) if 'BumperArms' not in m.name],spot(SPOTS_['Tub'][0]))])
 crowd(p-d*6,-d,56,6.8,22,keep=lambda q:(q-c1).xy.length>5.3 and (q-c2).xy.length>4.3,look=tuple(c1),bigs=.06);camera(cam,on(p,.9)-n*.2,25);render()
