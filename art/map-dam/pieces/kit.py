@@ -101,10 +101,10 @@ def outlines(text):
     if not Q or (r-Q[-1]).length>.012 and (r-Q[0]).length>.012:Q.append(r)
   if max((r-Q[0]).length for r in Q)>.03:out.append(Q)                   # the font has a few crumbs
  o.to_curve_clear();bpy.data.objects.remove(o);bpy.data.curves.remove(cu);return out
-def words(b,put,text,width,height,col,u=0.,v=0.,d=.05,sides=False,tol=.018,edge=None,fit=True):
- """Text fitted into width x height around (u, v), lying d above the surface. put(u, v, d) gives the point. sides: letters as thick as d."""
- L=outlines(text);A=[p for Q in L for p in Q];lo=[min(p[i] for p in A) for i in (0,1)];hi=[max(p[i] for p in A) for i in (0,1)];k=min(width/(hi[0]-lo[0]),height/(hi[1]-lo[1]))
- L=[simple(Q,tol*(1,2.2,4.,7.)[level()]) for Q in L];L=[Q for Q in L if len(Q)>2];at_=lambda p,z:put(u+(p.x-(lo[0]+hi[0])/2)*k,v+(p.y-(lo[1]+hi[1])/2)*k,z);E=[];rings=[]
+def words(b,put,text,width,height,col,u=0.,v=0.,d=.05,sides=False,tol=.018,edge=None,fit=True,stretch=False):
+ """Text fitted into width x height around (u, v), lying d above the surface. put(u, v, d) gives the point. sides: letters as thick as d. stretch: fill all of it."""
+ L=outlines(text);A=[p for Q in L for p in Q];lo=[min(p[i] for p in A) for i in (0,1)];hi=[max(p[i] for p in A) for i in (0,1)];k=min(width/(hi[0]-lo[0]),height/(hi[1]-lo[1]));ky=height/(hi[1]-lo[1]) if stretch else k;k=width/(hi[0]-lo[0]) if stretch else k
+ L=[simple(Q,tol*(1,2.2,4.,7.)[level()]) for Q in L];L=[Q for Q in L if len(Q)>2];at_=lambda p,z:put(u+(p.x-(lo[0]+hi[0])/2)*k,v+(p.y-(lo[1]+hi[1])/2)*ky,z);E=[];rings=[]
  for Q in L:rings.append(list(range(len(E),len(E)+len(Q))));E+=[q.to_2d() for q in Q]
  E,_,T,*_=delaunay_2d_cdt(E,[],rings,1,1e-6);inside=lambda x,y:sum((Q[j].y>y)!=(Q[j-1].y>y) and x<(Q[j-1].x-Q[j].x)*(y-Q[j].y)/(Q[j-1].y-Q[j].y)+Q[j].x for Q in L for j in range(len(Q)))%2
  F=[list(f) if (E[f[1]]-E[f[0]]).cross(E[f[2]]-E[f[0]])>0 else list(f)[::-1] for f in T if inside(*(sum((E[q] for q in f),V((0,0)))/3))];b.add([at_(p,d) for p in E],F,col,False,None,0)

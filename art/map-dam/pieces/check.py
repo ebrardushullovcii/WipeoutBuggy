@@ -40,19 +40,20 @@ def run(folder,file,models,solids,below=(),origin=None):
  for n in models:
   k=[len(shape(bpy.data.objects['%s_LOD%d'%(n,i)])[1])/full[n] for i in (1,2,3)];ok(n+': lighter versions about a half, a fifth, a twentieth',.35<k[0]<.66 and .1<k[1]<.3 and k[2]<.11,[round(x,3) for x in k])
  return S
-def lane(seen,solid,spots,width=None,slope=28.,high=6.):
- """The part cars drive on: how steep, no steps, nothing in the way above, paint close to the solid shape. width: (places along Y, least width in metres)."""
+def lane(seen,solid,spots,width=None,slope=28.,high=6.,paint=(-.01,.1),middle=0.):
+ """The part cars drive on: how steep, no steps, nothing in the way above, paint close to the solid shape. width: (places along Y, least width in metres).
+ paint: how far the visible shape may lie below and above the solid one. middle: X of the middle of the lane."""
  dn=V((0,0,-1));up=V((0,0,1));Z={};gap=[];head=[]
  for x,y in spots:
   q=solid.ray_cast(V((x,y,30)),dn);p=seen.ray_cast(V((x,y,30)),dn)
   if q[0] is None or p[0] is None:Z[x,y]=None;continue
   Z[x,y]=(q[0].z,degrees(acos(min(1,abs(q[1].z)))));gap.append(p[0].z-q[0].z);h=seen.ray_cast(V((x,y,q[0].z+.25)),up,high)[0];head.append(high if h is None else h.z-q[0].z)
  ok('lane: no holes',all(Z.values()),[k for k,q in Z.items() if not q][:3]);z=[q for q in Z.values() if q];ok('lane: %g degrees at most'%slope,max(q[1] for q in z)<=slope,round(max(q[1] for q in z),2))
- ok('lane: what you see lies on the solid shape',-.01<min(gap) and max(gap)<.1,'%.3f to %.3f m'%(min(gap),max(gap)));ok('lane: nothing hangs over it',min(head)>=high-.01,round(min(head),2))
+ ok('lane: what you see lies on the solid shape',paint[0]<min(gap) and max(gap)<paint[1],'%.3f to %.3f m'%(min(gap),max(gap)));ok('lane: nothing hangs over it',min(head)>=high-.01,round(min(head),2))
  if width:
   W=[]
   for y in width[0]:
-   h=solid.ray_cast(V((0,y,30)),dn)[0].z;xs=np.arange(-12,12.01,.05);f=[(lambda r:r is not None and abs(r.z-h)<.05)(solid.ray_cast(V((x,y,30)),dn)[0]) for x in xs];i=240;l=r=i
+   h=solid.ray_cast(V((middle,y,30)),dn)[0].z;xs=middle+np.arange(-12,12.01,.05);f=[(lambda r:r is not None and abs(r.z-h)<.05)(solid.ray_cast(V((x,y,30)),dn)[0]) for x in xs];i=240;l=r=i
    while l>0 and f[l-1]:l-=1
    while r<480 and f[r+1]:r+=1
    W.append(xs[r]-xs[l])
