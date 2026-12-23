@@ -9,6 +9,7 @@
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
+#include "Endless.h"
 #include "Engine/World.h"
 #include "HAL/PlatformTime.h"
 #include "LootField.h"
@@ -233,6 +234,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsKnockedOut());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank
+		if (const AEndless* E = AEndless::Of(&R)) One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost
 		All.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("towers"), All);
@@ -372,22 +374,23 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		Here.Add(nullptr);
 		const FTowerInfo* I = D.Tower(RoundFile::Word(One, TEXT("kind")));
 		if (!I) continue;
-		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32);
+		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32), Worth = Whole(One, TEXT("worth"));
 		const FVector At = Place(One);
 		// By place first, because squares can be numbered anew.
 		int32 Site = R.Roads.Sites.IndexOfByPredicate([&At](const FTowerSite& T) { return FVector::Dist2D(T.Where, At) < 300.0; });
 		if (Site == INDEX_NONE) Site = R.Roads.Sites.IndexOfByPredicate([Id, &At](const FTowerSite& T) { return T.Id == Id && FVector::Dist2D(T.Where, At) < 3000.0; });
 		if (Yes(One, TEXT("anywhere"))) Site = I->bReady ? R.Roads.AddSite(At, (float)Num(One, TEXT("yaw"), -360.0, 360.0), (float)Num(One, TEXT("base"), 0.0, 5000.0)) : INDEX_NONE; // exactly where it stood
-		if (Site == INDEX_NONE || R.TowerAt(Site) || !I->bReady) { Back += CostOf(*I, Want[0], Want[1]); continue; }
+		if (Site == INDEX_NONE || R.TowerAt(Site) || !I->bReady) { Back += CostOf(*I, Want[0], Want[1]) + Worth; continue; }
 		const FTowerSite& Square = R.Roads.Sites[Site];
 		ATowerActor* T = R.GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), R.Stand(Site, I->Name));
-		if (!T) { Back += CostOf(*I, Want[0], Want[1]); continue; }
+		if (!T) { Back += CostOf(*I, Want[0], Want[1]) + Worth; continue; }
 		T->Build(&R, I->Name, &Square, R.Towers.Num());
 		R.Towers.Add(T);
 		Here.Last() = T;
 		// The shorter path first, or the longer one would close it.
 		const int32 First = Want[0] <= Want[1] ? 0 : 1;
 		for (const int32 Path : { First, 1 - First }) while (T->Tier[Path] < Want[Path] && T->CanUpgrade(Path)) T->Upgrade(Path);
+		if (AEndless* E = AEndless::Of(&R); E && Worth) E->AddWorth(*T, Worth);
 		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, FMath::Max(T->BarSize(), 0.f));
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) T->HurtTower(T->MaxHealth * 2.f);

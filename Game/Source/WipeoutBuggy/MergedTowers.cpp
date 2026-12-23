@@ -2,6 +2,7 @@
 #include "MergedTowers.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Endless.h"
 #include "FxField.h"
 #include "GameData.h"
 #include "RoundGame.h"
@@ -135,6 +136,7 @@ namespace MergedTowers
 		const int32 Cost = Price(Round);
 		if (!Offered(Round, Tower, Other, Becomes) || Round.Xp < Cost || !Merge(Round, Tower, *Other)) return false;
 		Round.Xp -= Cost;
+		if (AEndless* Endless = AEndless::Of(&Round)) Endless->AddWorth(Tower, Cost); // comes back when this half is sold
 		++Round.News.Paid;
 		return true;
 	}
