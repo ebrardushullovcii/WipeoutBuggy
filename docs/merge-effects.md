@@ -78,7 +78,7 @@ More damage doesn't make a merge crazier, because a wave only has so much health
 
 **Once per wave, everybody gets washed back to the beach together.**
 
-- **What you see:** a siren, then a wave as wide as the map with the ten Flos on it, now giant. All surfers ride the crest and cheer. They land in one big heap and look around, dizzy.
+- **What you see:** a siren, then a wave as wide as the map with the ten Flos on it, now giant. All surfers ride the crest and cheer. They land in one big heap, soaked, and look around, dizzy.
 - **What it does:** it saves a wave that was going wrong, and gives you the biggest pile of surfers in the game right in front of your best towers.
 - **Today's model:** the Flos (`FloWave`) and the cheering surfers (`Surfer_StadiumWave`) exist.
 - **New to make:** a wide wave, or many of today's side by side.
@@ -88,13 +88,13 @@ More damage doesn't make a merge crazier, because a wave only has so much health
 | **Trigger** | Once per wave, whichever comes first: everybody has landed and more than 40 are alive, or the tank lost more than 20 health in this wave |
 | **Reach** | The whole map |
 | **Where they land** | The first 14 m of the road with the most towers, counted as for the Kraken. From there they walk along this road |
-| **Seconds** | Dizzy for 4 s, no attacks for 10 s, and only half the damage to the tank and the car for 30 s |
-| **Damage** | None |
+| **Seconds** | Dizzy for 4 s, no attacks for 20 s, and only half the damage to the tank and the car for 30 s |
+| **Damage** | None of its own. But whoever is soaked takes 50% more damage from everything for 20 s |
 | **How many** | Everybody, up to a whole wave |
 | **Flyers** | Pushed out to 140 m from the tank and on the ground for 6 s |
 | **Bosses** | Lose 20 m of their road. Flying bosses don't care |
 
-**The 10 seconds matter.** Without them, a heap of 200 surfers wrecks the car if you drive in too early.
+**The 20 calm seconds matter.** Without them, a heap of 200 surfers wrecks the car if you drive in too early.
 
 ### Ghost army: The Babysitter
 
@@ -108,11 +108,11 @@ More damage doesn't make a merge crazier, because a wave only has so much health
 | | |
 |---|---|
 | **Trigger** | Every 20 s, if there are surfers |
-| **Where** | At the surfer closest to the tank who is more than 60 m from your car. If there's none, 45 m from the tank on the far side from you |
+| **Where** | Next to a boss, if one is more than 60 m from your car. Otherwise at the surfer closest to the tank who is that far from you. If there's none, 45 m from the tank on the far side from you |
 | **Seconds** | Stands for 12 s, then 8 s with the babies behind your car again |
 | **What fires there** | All your other weapons with 100% damage. They reload separately, so your car keeps firing too. Weapons that need a landing don't count |
 | **Its own damage** | 660 every 0.6 s to everyone within 18 m. That's the six babies together |
-| **The BOO-HOO** | Everyone within 24 m goes back 40 m and is dizzy for 1.5 s |
+| **The BOO-HOO** | Everyone within 40 m goes back 70 m and is dizzy for 1.5 s |
 | **Bosses** | Take the damage. The BOO-HOO doesn't send them or flyers back |
 
 **While it stands, no babies follow the car.** In the simulation they also kept shooting there, so the real thing is a little weaker than its numbers below.
@@ -319,7 +319,9 @@ Tsunami_Enemies,Tsunami,Enemies,40
 Tsunami_TankLost,Tsunami,TankLost,20
 Tsunami_HeapMetres,Tsunami,HeapMetres,14
 Tsunami_DizzySeconds,Tsunami,DizzySeconds,4
-Tsunami_CalmSeconds,Tsunami,CalmSeconds,10
+Tsunami_CalmSeconds,Tsunami,CalmSeconds,20
+Tsunami_SoakedTaken,Tsunami,SoakedTaken,1.5
+Tsunami_SoakedSeconds,Tsunami,SoakedSeconds,20
 Tsunami_WeakShare,Tsunami,WeakShare,0.5
 Tsunami_WeakSeconds,Tsunami,WeakSeconds,30
 Tsunami_FlyerMetres,Tsunami,FlyerMetres,140
@@ -333,8 +335,8 @@ GhostArmy_WeaponShare,GhostArmy,WeaponShare,1
 GhostArmy_BabyDamage,GhostArmy,BabyDamage,660
 GhostArmy_BabyEvery,GhostArmy,BabyEvery,0.6
 GhostArmy_BabyRadius,GhostArmy,BabyRadius,18
-GhostArmy_BooRadius,GhostArmy,BooRadius,24
-GhostArmy_BooMetres,GhostArmy,BooMetres,40
+GhostArmy_BooRadius,GhostArmy,BooRadius,40
+GhostArmy_BooMetres,GhostArmy,BooMetres,70
 GhostArmy_BooSeconds,GhostArmy,BooSeconds,1.5
 AlienAbduction_On,AlienAbduction,On,1
 AlienAbduction_Every,AlienAbduction,Every,1
@@ -463,3 +465,31 @@ When it's in, add the lines to [how-to-run.md](how-to-run.md#the-f1-menu).
 - no wave gets stuck because everyone keeps getting sent back.
 - the final boss still gets to fight, with any of the 14.
 
+## What the simulation says
+
+**This is only a simulation.** It doesn't know if something is fun, and it drives worse than you.
+
+Whole rounds on the coast on hard, with surfers coming from all sides and today's upgraded buggy. Each round starts the merge in wave 11, once without its effect and once with it. **All enemies had three times their health,** because otherwise 90 to 100% of the rounds are won anyway and no effect can show. 72 rounds per row, 144 for Tsunami and Ghost army. Rounds that were lost before wave 11 don't count.
+
+| Merge | Rounds won | Health the tank loses per wave | What else changed |
+|---|---:|---:|---|
+| **Storm grid** | 63 → 85% | 30 → 9 | |
+| **Kraken** | 85 → 89% | 25 → 15 | About 380 surfers per round have to walk around |
+| **Tsunami** | 62 → 69% | 51 → 31 | Waves are over after 85 s instead of 116 s. But 14 cars got wrecked instead of 6 |
+| **Ghost army** | 70 → 77% | 52 → 44 | Waves are over after 100 s instead of 125 s |
+| **Alien abduction** | 90 → 93% | 27 → 18 | |
+| **Crab bombers** | 98 → 98% | 5 → 0 | The final boss takes 152 s instead of 131 s, because he keeps getting sent back |
+| **Flamingo blender** | 86 → 98% | 36 → 13 | The final boss falls after 131 s instead of 145 s |
+| **Nuclear ducks** | 91 → 97% | 26 → 7 | The final boss falls after 116 s instead of 141 s |
+| **Slip and slide** | 56 → 75% | 78 → 59 | |
+| **Sharknado** | 75 → 78% | 45 → 46 | |
+| **Meteor shower** | 100 → 98% | 0 → 3 | |
+| **Dance floor** | 69 → 73% | 45 → 40 | |
+| **Fire tornado** | 88 → 83% | 34 → 40 | The car gets hit half as often |
+| **Pinball** | 85 → 86% | 31 → 24 | 5 more chests per round |
+
+- **Differences of up to about 10 points can be luck,** for Tsunami and Ghost army about 8. So only Storm grid, Slip and slide and Flamingo blender clearly win more rounds. For the others, the tank's health and the length of the waves say more.
+- **Olé!, Jackpot, Moon gravity and the Shark moat don't make you win more.** They're there because they're fun. If one of them feels weak in real play, turn up its numbers first.
+- **The simulated driver takes every ride with Olé!,** also away from a tank that needs help. A person would choose.
+- **It drives straight into the heap after the Big One.** That's where the extra wrecks come from. Watch this one when you play it.
+- **Not simulated:** the limit of 30% for a foam chain, the car's own moon gravity, and the babies staying away from the car while the Grown-Up stands. Houses in the way of a shot or a slide aren't in it either.
