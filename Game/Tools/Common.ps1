@@ -48,6 +48,20 @@ function Export-BigMoves([string]$Blender, [string]$Art, [switch]$ForTowers) {
   $files | Where-Object { ($_.BaseName -in 'car-wash-SurferFoam', 'free-samples-SurferTongue') -eq [bool]$ForTowers }
 }
 
+# What bake_crowd.py needs to know about every boss whose .glb lies next to his .blend: his kind, and one look per damage step. With $Cache only those who aren't in the crowd there yet, or have a newer file.
+function Get-BossLooks([string]$Art, [string]$Cache) {
+  $bosses = @('SurfVan', 'Van', 'surf-van'), @('BoardGiant', 'Giant', 'board-giant'), @('KiteCaptain', 'Captain', 'kite-captain'), @('SharkRider', 'Shark', 'shark-rider'), @('SurferKing', 'King', 'surfer-king\surfer-king')
+  foreach ($b in $bosses) {
+    $g = Join-Path $Art "bosses\$($b[2]).glb"
+    if (-not (Test-Path $g)) { continue }
+    if ($Cache) {
+      $done = Join-Path $Cache "crowd\$($b[0])\bones_$($b[0]).exr"
+      if ((Test-Path $done) -and (Get-Item $done).LastWriteTime -ge (Get-Item $g).LastWriteTime) { continue }
+    }
+    foreach ($step in 0..3) { "$($b[0]):$($b[1])$step=$g#*$step" }
+  }
+}
+
 # Runs build_content.py in Unreal for the given stages. Every single stage has to report that it's done, and an old log never counts.
 function Build-Content([string]$Engine, [string]$Art, [string]$Stages, [string]$Name) {
   $env:WB_ART = $Art; $env:WB_STAGES = $Stages

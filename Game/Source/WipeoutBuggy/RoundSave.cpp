@@ -8,6 +8,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "BuildRules.h"
+#include "CarModels.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Endless.h"
@@ -135,7 +136,7 @@ bool FRoundSave::CanWait(const ARoundGame& Round, const UProfile& Me) { return b
 
 void FRoundSave::Keep(const ARoundGame& Round, const UProfile& Me)
 {
-	if (!bOn || !CanKeep(Round)) return;
+	if (!bOn || !CanKeep(Round) || HasGuest()) return;
 	Open();
 	Held = Picture(Round, Me);
 	Rounds = Me.Rounds();
@@ -148,6 +149,10 @@ void FRoundSave::BeforeWave(const ARoundGame& Round) { if (const UProfile* Me = 
 void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt)
 {
 	if (bUnsaved && (SinceTry += RealDt) >= 5.f) Write();
+	// Somebody else's round ended or was left. That counted as one more round, and the player's own one still has to fit.
+	if (bOwnWaits && Held && Rounds != Me.Rounds()) { Rounds = Me.Rounds(); Write(); }
+	if (HasGuest()) return;
+	bOwnWaits = false;
 	// Won, lost, or started over from the F1 menu.
 	if (Held && !bLeft && Of.Get() == &Round && (Round.IsOver() || Serial != Round.Serial)) Forget();
 	const bool bStands = Round.IsPaused() || Round.IsBuilding() || Round.IsPicking(), bTurned = bStands != bStood;
@@ -159,6 +164,7 @@ void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt
 
 void FRoundSave::Forget()
 {
+	if (HasGuest()) return;
 	Open();
 	const bool bHad = Held.IsValid();
 	Held.Reset(); Of.Reset(); Serial = -1; bLeft = bTravels = false;
@@ -364,7 +370,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		const FGameData& Now = FGameData::Get();
 		TGuardValue<FName> Then(ARoundGame::Mode, Mode); // a map can have a list of its own
 		const int32 Last = Now.Waves(ARoundGame::WaveList(R.MapName()), R.MapName()).Num();
-		if (Word(TEXT("map")) != R.MapName() || !Now.Difficulties.Contains(Word(TEXT("difficulty"))) || !Now.Table("cars").Find(Word(TEXT("car"))) || !Now.Table("drivers").Find(Word(TEXT("driver"))) || !Last || (!bEndless && (Wave < 1 || Wave >= Last))) return false;
+		if (Word(TEXT("map")) != R.MapName() || !Now.Difficulties.Contains(Word(TEXT("difficulty"))) || !Now.Table("cars").Find(Word(TEXT("car"))) || !Now.Table("drivers").Find(Word(TEXT("driver"))) || !Last || (!bEndless && (Wave < (bLoadsOther ? 0 : 1) || Wave >= Last))) return false;
 	}
 
 	// First a new round like any other, then everything that is different.
@@ -521,6 +527,136 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	ASurprises::Load(R, Part(O, TEXT("surprises")));
 	Of = &R; Serial = R.Serial; bLeft = bTravels = false;
 	return true;
+}
+
+// ---------------------------------------------------------------- any moment, for reports, pictures and tests
+
+bool FRoundSave::HasGuest() const { return Guest.IsValid() && Guest->Serial == GuestSerial; }
+
+TSharedRef<FJsonObject> FRoundSave::Snap(const ARoundGame& R, const UProfile& Me)
+{
+	const TSharedRef<FJsonObject> O = Picture(R, Me), M = MakeShared<FJsonObject>();
+	const bool bFights = R.Phase != ERoundPhase::Ready;
+	const double Now = R.Surfers->Clock();
+	if (bFights) O->SetNumberField(TEXT("wave"), FMath::Max(R.WaveNow - 1, 0)); // the last one that was cleared, like between waves
+	if (!R.bSetup)
+	{
+		// A robot's round has no garage. This is the car it drives.
+		const TSharedRef<FJsonObject> Levels = MakeShared<FJsonObject>();
+		for (const TPair<FName, int32>& L : FCarModel::Levels(R.CarStage)) Levels->SetNumberField(L.Key.ToString(), L.Value);
+		O->SetObjectField(TEXT("levels"), Levels);
+	}
+
+	M->SetBoolField(TEXT("fights"), bFights);
+	if (R.Buggy)
+	{
+		const TSharedRef<FJsonObject> Car = MakeShared<FJsonObject>();
+		const FBuggyState& State = R.Buggy->GetState();
+		PutPlace(Car, R.Buggy->GetActorLocation());
+		Put(Car, TEXT("yaw"), R.Buggy->GetActorRotation().Yaw); Put(Car, TEXT("speed"), State.ForwardSpeed / 100.f); Put(Car, TEXT("boost"), State.Boost);
+		M->SetObjectField(TEXT("car"), Car);
+	}
+	FList Who, Next;
+	for (const FSurfer& S : R.Surfers->Surfers)
+	{
+		if (S.bDead || S.bOurs || !S.Info) continue;
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		Put(One, TEXT("kind"), S.Info->Name); One->SetNumberField(TEXT("road"), S.Road); Put(One, TEXT("along"), S.Along); Put(One, TEXT("off"), S.Off);
+		PutPlace(One, S.Pos);
+		Put(One, TEXT("health"), S.Health); Put(One, TEXT("most"), S.MaxHealth); Put(One, TEXT("hits"), S.Hits);
+		if (S.bFree) { One->SetBoolField(TEXT("free"), true); Put(One, TEXT("leaveAt"), S.LeaveAt); One->SetNumberField(TEXT("gate"), S.Gate); }
+		Who.Add(MakeShared<FJsonValueObject>(One));
+	}
+	M->SetArrayField(TEXT("surfers"), Who);
+	if (bFights)
+	{
+		Put(M, TEXT("seconds"), Now - R.WaveClock);
+		Put(M, TEXT("rush"), R.RushAt > 0.0 ? R.RushAt - Now : 0.0);
+		for (const ARoundGame::FGroup& G : R.Queue)
+		{
+			const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+			Put(One, TEXT("in"), G.At - Now); Put(One, TEXT("kind"), G.Enemy); One->SetNumberField(TEXT("count"), G.Count); One->SetNumberField(TEXT("road"), G.Road);
+			Next.Add(MakeShared<FJsonValueObject>(One));
+		}
+		M->SetArrayField(TEXT("queue"), Next);
+	}
+	O->SetObjectField(TEXT("moment"), M);
+	return O;
+}
+
+bool FRoundSave::LoadOther(ARoundGame& R, const UProfile& Me, const TSharedRef<FJsonObject>& Given)
+{
+	Open();
+	const TSharedPtr<FJsonObject> Mine = Held;
+	const TWeakObjectPtr<const ARoundGame> WasOf = Of;
+	const int32 MyRounds = Rounds, WasSerial = Serial;
+	const bool bWaits = Has(Me), bWasLeft = bLeft, bTravelled = bTravels;
+	Held = Given; Rounds = Me.Rounds();
+	bLoadsOther = true;
+	const bool bGood = Load(R, Me); // it says no before it touches anything
+	bLoadsOther = false;
+	Held = Mine; Rounds = MyRounds; bTravels = bTravelled;
+	if (!bGood) { Of = WasOf; Serial = WasSerial; bLeft = bWasLeft; return false; }
+	// If the player was in the middle of a round, that one now waits on the title.
+	Of.Reset(); Serial = -1; bLeft = bWaits; bOwnWaits = bWaits;
+	Guest = &R; GuestSerial = R.Serial;
+	PutMoment(R, Part(Given, TEXT("moment")));
+	return true;
+}
+
+void FRoundSave::PutMoment(ARoundGame& R, const TSharedPtr<FJsonObject>& M)
+{
+	if (!M) return;
+	const FGameData& D = FGameData::Get();
+	const auto Has = [](const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { return O && O->HasField(Field); };
+	if (const TSharedPtr<FJsonObject> Car = Part(M, TEXT("car")); R.Buggy && Has(Car, TEXT("x")) && Has(Car, TEXT("y")))
+	{
+		// In the air it starts on the ground below, because nobody knows how it got there.
+		FVector At = Place(Car);
+		if (!Has(Car, TEXT("z"))) At.Z = R.Surfers->Ground(FVector2f(At.X, At.Y), 1500.f);
+		R.Buggy->PlaceAt(At, FRotator(0, Num(Car, TEXT("yaw"), -360.0, 360.0), 0).Vector(), (float)Num(Car, TEXT("speed"), 0.0, 120.0));
+		if (Has(Car, TEXT("boost"))) { R.Buggy->AddBoost(-1.f); R.Buggy->AddBoost((float)Num(Car, TEXT("boost"), 0.0, 1.0)); }
+	}
+	double Now = R.Surfers->Clock();
+	if (Yes(M, TEXT("fights")))
+	{
+		R.StartWave();
+		const double Since = Num(M, TEXT("seconds"), 0.0, 10000.0);
+		R.WaveClock = R.News.WaveStarted = Now - Since;
+		if (Has(M, TEXT("queue")))
+		{
+			R.Queue.Reset();
+			for (const TSharedPtr<FJsonObject>& One : Parts(M, TEXT("queue")))
+				if (const FName Kind = RoundFile::Word(One, TEXT("kind")); D.Table("enemies").Find(Kind)) R.Queue.Add({ Now + Num(One, TEXT("in"), 0.0, 10000.0), Kind, Whole(One, TEXT("count"), 200, 1), Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1) });
+			R.Queue.Sort([](const ARoundGame::FGroup& A, const ARoundGame::FGroup& B) { return A.At < B.At; });
+		}
+		else
+		{
+			// Whoever landed before this moment is in the list of surfers, or beaten.
+			for (ARoundGame::FGroup& G : R.Queue) G.At -= Since;
+			R.Queue.RemoveAll([Now](const ARoundGame::FGroup& G) { return G.At < Now; });
+		}
+		if (Has(M, TEXT("rush"))) { const double In = Num(M, TEXT("rush"), 0.0, 10000.0); R.RushAt = In > 0.0 ? Now + In : 0.0; }
+		else if (R.RushAt > 0.0) R.RushAt = R.RushAt - Since > Now ? R.RushAt - Since : 0.0;
+		for (ALootField::FPlan& C : R.Chests->Plan) C.At -= Since;
+		R.Chests->Plan.RemoveAll([Now](const ALootField::FPlan& C) { return C.At < Now; });
+	}
+	int32 Room = 700;
+	for (const TSharedPtr<FJsonObject>& One : Parts(M, TEXT("surfers")))
+	{
+		const FName Kind = RoundFile::Word(One, TEXT("kind"));
+		if (Room-- <= 0 || !D.Table("enemies").Find(Kind)) continue;
+		const int32 Road = Whole(One, TEXT("road"), R.Roads.Roads.Num() - 1);
+		const FVector At = Place(One);
+		const bool bPlace = Has(One, TEXT("x")) && Has(One, TEXT("y"));
+		const float Long = R.Roads.Roads[Road].Length(), Along = Has(One, TEXT("along")) || !bPlace ? (float)Num(One, TEXT("along"), 0.0, Long) : R.Roads.Roads[Road].Closest(FVector2f(At.X, At.Y));
+		FSurfer& S = R.Surfers->Spawn(Kind, Road, Along, (float)Num(One, TEXT("off"), -5000.0, 5000.0), 1.f, 1.f);
+		S.MaxHealth = (float)Num(One, TEXT("most"), 0.01, 1e9, S.MaxHealth); S.Health = (float)Num(One, TEXT("health"), 0.01, S.MaxHealth, S.MaxHealth); S.Hits = (float)Num(One, TEXT("hits"), 0.0, 1000.0, 1.0);
+		if (Has(One, TEXT("free")) || bPlace) { S.bFree = Yes(One, TEXT("free")); S.LeaveAt = (float)Num(One, TEXT("leaveAt"), 0.0, Long); S.Gate = FMath::RoundToInt32(Num(One, TEXT("gate"), -1.0, FWalkGrid::Gates - 1.0, -1.0)); }
+		if (bPlace) { S.Pos = S.Was = Has(One, TEXT("z")) ? At : FVector(At.X, At.Y, R.Surfers->Ground(FVector2f(At.X, At.Y), 1500.f) + S.Lift); }
+		if (S.Info->bBoss) { S.Boss.Act = EBossAct::None; S.Boss.Wait[0] = 5.f; S.Boss.Wait[1] = 6.f; S.Boss.Wait[2] = 7.f; } // it's been here for a while
+		else if (bPlace) R.Surfers->WalkOn(S);
+	}
 }
 
 // ---------------------------------------------------------------- trying things out
