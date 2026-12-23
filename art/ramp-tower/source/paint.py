@@ -1,5 +1,5 @@
 """Paints Kicker's color map and roughness/metal map. Same enamel recipe as the other towers.
-python paint.py   Needs Pillow, NumPy and the macOS fonts Arial Black and DIN Condensed. Tiles are painted side by side on 4 cores."""
+python paint.py   Needs Pillow, NumPy and the macOS font Arial Black. Tiles are painted side by side on 4 cores."""
 from PIL import Image,ImageDraw,ImageFont
 import numpy as np,random,os,sys
 from math import *

@@ -66,16 +66,16 @@ def sneaker(c,L,W,H,main,sole,trim,s,toe=cream,bow=0):
  ball(c+V((0,-.36*L,.27*H)),(W*.46,L*.145,H*.20),toe,14,7)
  for j in range(4):                                          # laces
   t=j/3;y=-.17*L+t*.20*L;z=(.50+t*.33)*H
-  pipe([c+V((x*W*.31,y+abs(x)*.02*L,z-abs(x)**2*.10*H)) for x in(-1,-.5,0,.5,1)],.035*H,cream,6)
+  pipe([c+V((x*W*.31,y+abs(x)*.02*L,z-abs(x)**2*.10*H)) for x in(-1,-.4,.4,1)],.035*H,cream,5)
  for d in(1,-1):                                             # one star on each side
   p=c+V((d*W*.445,.17*L,.52*H));slab(p,Y*d,Z,X*d,[(q[0]*H*.25,q[1]*H*.25) for q in starpoly(1,.45)],.09*H,trim,.012)
  if bow:                                                     # one giant bow, and on the other foot nobody tied it
   q=c+V((0,-.17*L,.60*H))
   if bow>0:
-   for d in(1,-1):pipe(catmull([q,q+V((d*.45,-.15,.42))*H*.6,q+V((d*.95,-.25,.25))*H*.6,q+V((d*.75,-.25,-.12))*H*.6,q],4),.05*H,cream,7);pipe(catmull([q,q+V((d*.35,-.35,.05))*H*.6,q+V((d*.55,-.8,-.25))*H*.6],3),.045*H,cream,6)
+   for d in(1,-1):pipe(catmull([q,q+V((d*.45,-.15,.42))*H*.6,q+V((d*.95,-.25,.25))*H*.6,q+V((d*.75,-.25,-.12))*H*.6,q],4),  .05*H,cream,5);pipe(catmull([q,q+V((d*.35,-.35,.05))*H*.6,q+V((d*.55,-.8,-.25))*H*.6],3),.045*H,cream,5)
    ball(q,.085*H,cream,8,5)
   else:
-   for d in(1,-1):pipe(catmull([q+V((d*.25*W,.05,0)),q+V((d*.42*W,-.25,.12)),q+V((d*.60*W,-.45,-.55)),q+V((d*.62*W,-1.0+.5*d,-.98)),q+V((d*.45*W+.1,-1.55+.4*d,-1.0))],4),.045*H,cream,6)
+   for d in(1,-1):pipe(catmull([q+V((d*.25*W,.05,0)),q+V((d*.42*W,-.25,.12)),q+V((d*.60*W,-.45,-.55)),q+V((d*.62*W,-1.0+.5*d,-.98)),q+V((d*.45*W+.1,-1.55+.4*d,-1.0))],3),.045*H,cream,5)
 def smooth_w(pr,y):
  for a,b in zip(pr,pr[1:]):
   if a[0]<=y<=b[0]:t=(y-a[0])/(b[0]-a[0]);t=t*t*(3-2*t);return a[1]+(b[1]-a[1])*t
@@ -94,7 +94,7 @@ def trouser(s,to_ankle=True,knee=None):
  S=[]
  for i,p in enumerate(pts):                                  # one wide stripe down the outside
   w=(pts[min(i+1,k-1)]-pts[max(i-1,0)]).normalized();o=V((s*.80,-.35,.75)) if i/N<4.4 else V((s,-.15,.0));o=(o-w*o.dot(w)).normalized();S.append((p,o,w.cross(o).normalized(),rr[i]))
- R=[[p+(o*cos(a)+t*sin(a))*(r*1.02+.055) for a in[(-1+2*j/4)*.26*s*-1 for j in range(5)]] for p,o,t,r in S[3:-1]];strip(R,orange,lambda j,i:(i/4,j/(len(R)-1)))
+ R=[[p+(o*cos(a)+t*sin(a))*(r*1.02+.10) for a in[(-1+2*j/4)*.26*s*-1 for j in range(5)]] for p,o,t,r in S[3:-1]];strip(R,orange,lambda j,i:(i/4,j/(len(R)-1)))
  return pts
 def leg(s):
  trouser(s);an=mx(ANK,s);c=V((s*4.58,-.55,STAND));rod(c+V((0,1.62,1.35)),an+Z*.35,.56,cream,18,.02,.60)
@@ -116,9 +116,9 @@ for z,r_,m in((12.42,.80,navy),(12.56,.76,cream),(12.70,.72,navy)):ring((0,.06,z
 # the pouch: a huge kangaroo pocket
 soft([((0,-1.20,9.80),(2.08,1.42,1.02)),((0,-1.65,9.45),(1.70,1.15,.72))],limedark,.27,4)
 PK=V((0,-1.30,10.50));pipe([PK+V((1.92*cos(a),1.34*sin(a),.16*cos(a)**2)) for a in[pi*.96+pi*1.08*i/26 for i in range(27)]],.19,cream,9);ball(PK-Z*.10,(1.86,1.28,.14),rub,24,4)
-sg_=V((0,-2.86,9.62));sd=V((0,-1,-.12));sticker(sg_,sd,1.75,1.45,sign)
+sg_=V((0,-2.86,9.74));sd=V((0,-1,-.12));sticker(sg_,sd,1.75,1.30,sign)
 for x in(-.80,.80):
- for z in(-.65,.65):bolt(sg_+V((x,-z*-.12*-1,z)),F,.06,steel)
+ for z in(-.57,.57):bolt(sg_+V((x,-z*-.12*-1,z)),F,.06,steel)
 # whistle on a cord, thrown over her shoulder by all that shouting
 CORD=[(.55,-.55,12.45),(.95,-1.05,11.75),(1.30,-1.25,11.25)];pipe(catmull(CORD,4),.05,orange,6);w=V((1.36,-1.42,11.05))
 lat(w-X*.16,X,[(0,.24),(.05,.29),(.27,.29),(.32,.24)],red,16);box(w+V((0,-.26,.16)),(.24,.5,.2),red,.03);ball(w+V((.165,0,0)),.10,navy,8,5)
@@ -218,14 +218,14 @@ slingarm();fork(SL+Z*.05,.92,.50,.115,yellow);done('KK_Kid_Sling',(.34,-1.62,10.
 PULL=V((.22,-1.98,11.38))
 def pullarm():
  a=V((-.36,-1.58,10.74));b=V((-.72,-1.95,10.86));pipe(catmull([a,b,V((-.35,-2.42,10.98)),PULL+V((-.05,-.10,-.14))],4),smooth1([.17,.16,.14,.11],4),teal,10);ball(PULL+V((-.03,-.05,-.10)),.13,fur,10,6);box(PULL+V((0,-.03,0)),(.20,.06,.16),coconut,.02)
-PULL=V((.52,-2.02,11.44));pullarm();done('KK_Kid_Pull',PULL,'KK_Kid')
+PULL=V((.52,-2.02,11.44));pullarm();PSH=V((-.36,-1.58,10.74));done('KK_Kid_Pull',PSH,'KK_Kid')
 def bandpart(name,a,b,r,parent):
- a,b=V(a),V(b);rod(a,b,r,red,7);o=done(name,a,parent);o['aim']=tuple(b-a);return o
+ a,b=V(a),V(b);rod(a,b,r,red,7);k=G.XF.to_scale().x if G.XF else 1;o=done(name,a,parent);aimed(o,(b-a)*k);return o
 for s,n in((1,'L'),(-1,'R')):bandpart('KK_Kid_Band_'+n,FT(s)-Z*.06,PULL+V((s*.09,-.04,0)),.05,'KK_Kid')
 ball(PULL+V((0,-.13,0)),.13,coconut,10,7);done('KK_Coconut',PULL+V((0,-.13,0)),'KK_Kid');bigger(None,1)
 # ---- score cards: held up in the left hand, hidden until she needs one
-H_=POSE['KK_L'][2];CARD=H_+V((.05,-.25,-.25))
-rod(CARD-Z*.55,CARD+Z*.25,.075,wood,8);box(CARD+Z*1.05,(1.62,.12,1.62),navy,.03,(X,Y,Z),.0);done('KK_Card',H_,'KK_Forearm_L')
+CARD=V((3.75,-1.75,13.85))                                   # where the raised hand holds it
+rod(CARD-Z*.75,CARD+Z*.25,.085,wood,8);box(CARD+Z*1.15,(1.92,.13,1.92),navy,.03);done('KK_Card',CARD,'KK_Torso')
 for k in range(11):
- for d in(F,Y):sticker(CARD+Z*1.05+d*.075,d,1.5,1.5,digits,sub=CELL(k))
- done('KK_Card_%02d'%k,H_,'KK_Card')
+ for d in(F,Y):sticker(CARD+Z*1.15+d*.08,d,1.8,1.8,digits,sub=CELL(k))
+ done('KK_Card_%02d'%k,CARD,'KK_Card')

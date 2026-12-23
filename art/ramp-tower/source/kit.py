@@ -138,6 +138,9 @@ def starpoly(R,r,k=5):return [((R if i%2==0 else r)*sin(-pi*i/k),(R if i%2==0 el
 def ik(s,h,l1,l2,pole):
  "elbow position for a shoulder, a hand and two lengths, bent towards pole"
  s,h=V(s),V(h);d=h-s;L=min(d.length,(l1+l2)*.999);w=d.normalized();a=(l1*l1-l2*l2+L*L)/(2*L);q=V(pole)-s;q=(q-w*q.dot(w)).normalized();return s+w*a+q*sqrt(max(0,l1*l1-a*a))
+def aimed(o,d):
+ "turn a part so that its own Z runs from its pivot to its far end: point Z at something and stretch Z"
+ q=Z.rotation_difference(V(d).normalized());o.data.transform(q.inverted().to_matrix().to_4x4());o.rotation_mode='QUATERNION';o.rotation_quaternion=q;o['length']=V(d).length
 def tris(o):return sum(len(p.vertices)-2 for p in o.data.polygons)
 
 def onto(pts,off=0.):

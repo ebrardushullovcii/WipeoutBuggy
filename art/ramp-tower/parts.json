@@ -1,0 +1,3492 @@
+{
+ "units": "metres, Z up, front -Y, origin on the ground in the middle",
+ "base": [
+  "KK_Base",
+  "KK_Ramp",
+  "KK_Leg_L",
+  "KK_Leg_R",
+  "KK_Hips",
+  "KK_Tail",
+  "KK_Torso",
+  "KK_Head",
+  "KK_Jaw",
+  "KK_Eye_L",
+  "KK_Lid_L",
+  "KK_Brow_L",
+  "KK_Eye_R",
+  "KK_Lid_R",
+  "KK_Brow_R",
+  "KK_Ear_L",
+  "KK_Ear_R",
+  "KK_Kid",
+  "KK_Kid_Head",
+  "KK_Kid_Pull",
+  "KK_Headband",
+  "KK_UpArm_L",
+  "KK_Forearm_L",
+  "KK_UpArm_R",
+  "KK_Forearm_R",
+  "KK_Megaphone",
+  "KK_Kid_Sling",
+  "KK_Kid_Band_L",
+  "KK_Kid_Band_R",
+  "KK_Coconut"
+ ],
+ "rule": "A part shows if both paths show it. Start with base, apply Stunt show 1 upwards, then Kickboxer 1 upwards. A part that one path has hidden stays hidden.",
+ "stunt_show": {
+  "1": {
+   "show": [
+    "S1_Arrow_1",
+    "S1_Arrow_2",
+    "S1_Arrow_3",
+    "S1_Arrow_4",
+    "S1_Ramp"
+   ],
+   "hide": [
+    "KK_Ramp"
+   ]
+  },
+  "2": {
+   "show": [
+    "S2_Judge_L",
+    "S2_Judge_R"
+   ],
+   "hide": []
+  },
+  "3": {
+   "show": [
+    "S3_Cape",
+    "S3_FX_Flames",
+    "S3_Forearm_L",
+    "S3_Forearm_R",
+    "S3_Helmet",
+    "S3_Hoop",
+    "S3_UpArm_L",
+    "S3_UpArm_R"
+   ],
+   "hide": [
+    "KK_Forearm_L",
+    "KK_Forearm_R",
+    "KK_Headband",
+    "KK_Megaphone",
+    "KK_UpArm_L",
+    "KK_UpArm_R"
+   ]
+  },
+  "4": {
+   "show": [
+    "S4_Stand"
+   ],
+   "hide": []
+  },
+  "5": {
+   "show": [
+    "S5_Buggy_L",
+    "S5_Buggy_R",
+    "S5_Buggy_Tail"
+   ],
+   "hide": []
+  },
+  "6": {
+   "show": [
+    "S6_EarRocket_L",
+    "S6_EarRocket_R",
+    "S6_FX_Fireworks_L",
+    "S6_FX_Fireworks_R",
+    "S6_FX_Flames",
+    "S6_Hoops",
+    "S6_Ten"
+   ],
+   "hide": []
+  }
+ },
+ "kickboxer": {
+  "1": {
+   "show": [
+    "K1_Telescope"
+   ],
+   "hide": []
+  },
+  "2": {
+   "show": [
+    "K2_Band_L",
+    "K2_Band_R",
+    "K2_Coconut",
+    "K2_Fork",
+    "K2_Net"
+   ],
+   "hide": [
+    "KK_Coconut",
+    "KK_Kid_Band_L",
+    "KK_Kid_Band_R",
+    "KK_Kid_Sling"
+   ]
+  },
+  "3": {
+   "show": [
+    "K3_Pins",
+    "K3_Shoe_L",
+    "K3_Spring_L",
+    "K3_Thigh_L"
+   ],
+   "hide": [
+    "KK_Leg_L"
+   ]
+  },
+  "4": {
+   "show": [
+    "K4_Shoe_R",
+    "K4_Spring_R",
+    "K4_Thigh_R"
+   ],
+   "hide": [
+    "KK_Leg_R"
+   ]
+  },
+  "5": {
+   "show": [
+    "K5_Belt",
+    "K5_Toecap_L",
+    "K5_Toecap_R"
+   ],
+   "hide": []
+  },
+  "6": {
+   "show": [
+    "K6_Boot",
+    "K6_FX_Flame",
+    "K6_KidBoot",
+    "K6_Wing_L",
+    "K6_Wing_R"
+   ],
+   "hide": [
+    "K3_Shoe_L",
+    "K5_Toecap_L"
+   ]
+  }
+ },
+ "only_during_score": [
+  "KK_Card",
+  "KK_Card_00",
+  "KK_Card_01",
+  "KK_Card_02",
+  "KK_Card_03",
+  "KK_Card_04",
+  "KK_Card_05",
+  "KK_Card_06",
+  "KK_Card_07",
+  "KK_Card_08",
+  "KK_Card_09",
+  "KK_Card_10"
+ ],
+ "visible": {
+  "0,0": [
+   "KK_Base",
+   "KK_Ramp",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut"
+  ],
+  "0,1": [
+   "KK_Base",
+   "KK_Ramp",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "K1_Telescope"
+  ],
+  "0,2": [
+   "KK_Base",
+   "KK_Ramp",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net"
+  ],
+  "0,3": [
+   "KK_Base",
+   "KK_Ramp",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Shoe_L",
+   "K3_Pins"
+  ],
+  "0,4": [
+   "KK_Base",
+   "KK_Ramp",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Shoe_L",
+   "K3_Pins",
+   "K4_Thigh_R",
+   "K4_Spring_R",
+   "K4_Shoe_R"
+  ],
+  "0,5": [
+   "KK_Base",
+   "KK_Ramp",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Shoe_L",
+   "K3_Pins",
+   "K4_Thigh_R",
+   "K4_Spring_R",
+   "K4_Shoe_R",
+   "K5_Toecap_L",
+   "K5_Toecap_R",
+   "K5_Belt"
+  ],
+  "0,6": [
+   "KK_Base",
+   "KK_Ramp",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Pins",
+   "K4_Thigh_R",
+   "K4_Spring_R",
+   "K4_Shoe_R",
+   "K5_Toecap_R",
+   "K5_Belt",
+   "K6_Boot",
+   "K6_Wing_L",
+   "K6_Wing_R",
+   "K6_FX_Flame",
+   "K6_KidBoot"
+  ],
+  "1,0": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4"
+  ],
+  "1,1": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "K1_Telescope"
+  ],
+  "1,2": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net"
+  ],
+  "1,3": [
+   "KK_Base",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Shoe_L",
+   "K3_Pins"
+  ],
+  "1,4": [
+   "KK_Base",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Shoe_L",
+   "K3_Pins",
+   "K4_Thigh_R",
+   "K4_Spring_R",
+   "K4_Shoe_R"
+  ],
+  "1,5": [
+   "KK_Base",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Shoe_L",
+   "K3_Pins",
+   "K4_Thigh_R",
+   "K4_Spring_R",
+   "K4_Shoe_R",
+   "K5_Toecap_L",
+   "K5_Toecap_R",
+   "K5_Belt"
+  ],
+  "1,6": [
+   "KK_Base",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Pins",
+   "K4_Thigh_R",
+   "K4_Spring_R",
+   "K4_Shoe_R",
+   "K5_Toecap_R",
+   "K5_Belt",
+   "K6_Boot",
+   "K6_Wing_L",
+   "K6_Wing_R",
+   "K6_FX_Flame",
+   "K6_KidBoot"
+  ],
+  "2,0": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R"
+  ],
+  "2,1": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "K1_Telescope"
+  ],
+  "2,2": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net"
+  ],
+  "2,3": [
+   "KK_Base",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Shoe_L",
+   "K3_Pins"
+  ],
+  "2,4": [
+   "KK_Base",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Shoe_L",
+   "K3_Pins",
+   "K4_Thigh_R",
+   "K4_Spring_R",
+   "K4_Shoe_R"
+  ],
+  "2,5": [
+   "KK_Base",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Shoe_L",
+   "K3_Pins",
+   "K4_Thigh_R",
+   "K4_Spring_R",
+   "K4_Shoe_R",
+   "K5_Toecap_L",
+   "K5_Toecap_R",
+   "K5_Belt"
+  ],
+  "2,6": [
+   "KK_Base",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Headband",
+   "KK_UpArm_L",
+   "KK_Forearm_L",
+   "KK_UpArm_R",
+   "KK_Forearm_R",
+   "KK_Megaphone",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net",
+   "K3_Thigh_L",
+   "K3_Spring_L",
+   "K3_Pins",
+   "K4_Thigh_R",
+   "K4_Spring_R",
+   "K4_Shoe_R",
+   "K5_Toecap_R",
+   "K5_Belt",
+   "K6_Boot",
+   "K6_Wing_L",
+   "K6_Wing_R",
+   "K6_FX_Flame",
+   "K6_KidBoot"
+  ],
+  "3,0": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape"
+  ],
+  "3,1": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "K1_Telescope"
+  ],
+  "3,2": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net"
+  ],
+  "4,0": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "S4_Stand"
+  ],
+  "4,1": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "S4_Stand",
+   "K1_Telescope"
+  ],
+  "4,2": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "S4_Stand",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net"
+  ],
+  "5,0": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "S4_Stand",
+   "S5_Buggy_L",
+   "S5_Buggy_R",
+   "S5_Buggy_Tail"
+  ],
+  "5,1": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "S4_Stand",
+   "S5_Buggy_L",
+   "S5_Buggy_R",
+   "S5_Buggy_Tail",
+   "K1_Telescope"
+  ],
+  "5,2": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "S4_Stand",
+   "S5_Buggy_L",
+   "S5_Buggy_R",
+   "S5_Buggy_Tail",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net"
+  ],
+  "6,0": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "S4_Stand",
+   "S5_Buggy_L",
+   "S5_Buggy_R",
+   "S5_Buggy_Tail",
+   "S6_Hoops",
+   "S6_FX_Flames",
+   "S6_Ten",
+   "S6_EarRocket_L",
+   "S6_EarRocket_R",
+   "S6_FX_Fireworks_L",
+   "S6_FX_Fireworks_R"
+  ],
+  "6,1": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "KK_Kid_Sling",
+   "KK_Kid_Band_L",
+   "KK_Kid_Band_R",
+   "KK_Coconut",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "S4_Stand",
+   "S5_Buggy_L",
+   "S5_Buggy_R",
+   "S5_Buggy_Tail",
+   "S6_Hoops",
+   "S6_FX_Flames",
+   "S6_Ten",
+   "S6_EarRocket_L",
+   "S6_EarRocket_R",
+   "S6_FX_Fireworks_L",
+   "S6_FX_Fireworks_R",
+   "K1_Telescope"
+  ],
+  "6,2": [
+   "KK_Base",
+   "KK_Leg_L",
+   "KK_Leg_R",
+   "KK_Hips",
+   "KK_Tail",
+   "KK_Torso",
+   "KK_Head",
+   "KK_Jaw",
+   "KK_Eye_L",
+   "KK_Lid_L",
+   "KK_Brow_L",
+   "KK_Eye_R",
+   "KK_Lid_R",
+   "KK_Brow_R",
+   "KK_Ear_L",
+   "KK_Ear_R",
+   "KK_Kid",
+   "KK_Kid_Head",
+   "KK_Kid_Pull",
+   "S1_Ramp",
+   "S1_Arrow_1",
+   "S1_Arrow_2",
+   "S1_Arrow_3",
+   "S1_Arrow_4",
+   "S2_Judge_L",
+   "S2_Judge_R",
+   "S3_Hoop",
+   "S3_FX_Flames",
+   "S3_UpArm_L",
+   "S3_Forearm_L",
+   "S3_UpArm_R",
+   "S3_Forearm_R",
+   "S3_Helmet",
+   "S3_Cape",
+   "S4_Stand",
+   "S5_Buggy_L",
+   "S5_Buggy_R",
+   "S5_Buggy_Tail",
+   "S6_Hoops",
+   "S6_FX_Flames",
+   "S6_Ten",
+   "S6_EarRocket_L",
+   "S6_EarRocket_R",
+   "S6_FX_Fireworks_L",
+   "S6_FX_Fireworks_R",
+   "K1_Telescope",
+   "K2_Fork",
+   "K2_Band_L",
+   "K2_Band_R",
+   "K2_Coconut",
+   "K2_Net"
+  ]
+ },
+ "triangles": {
+  "0,0": [
+   49434,
+   20762,
+   8181
+  ],
+  "0,1": [
+   50104,
+   21042,
+   8381
+  ],
+  "0,2": [
+   52826,
+   22187,
+   8683
+  ],
+  "0,3": [
+   53170,
+   22327,
+   8869
+  ],
+  "0,4": [
+   52786,
+   22161,
+   8894
+  ],
+  "0,5": [
+   57510,
+   24141,
+   9540
+  ],
+  "0,6": [
+   61196,
+   25686,
+   10368
+  ],
+  "1,0": [
+   55834,
+   23444,
+   9368
+  ],
+  "1,1": [
+   56504,
+   23724,
+   9568
+  ],
+  "1,2": [
+   59226,
+   24869,
+   9870
+  ],
+  "1,3": [
+   59570,
+   25009,
+   10056
+  ],
+  "1,4": [
+   59186,
+   24843,
+   10081
+  ],
+  "1,5": [
+   63910,
+   26823,
+   10727
+  ],
+  "1,6": [
+   67596,
+   28368,
+   11555
+  ],
+  "2,0": [
+   62486,
+   26236,
+   10231
+  ],
+  "2,1": [
+   63156,
+   26516,
+   10431
+  ],
+  "2,2": [
+   65878,
+   27661,
+   10733
+  ],
+  "2,3": [
+   66222,
+   27801,
+   10919
+  ],
+  "2,4": [
+   65838,
+   27635,
+   10944
+  ],
+  "2,5": [
+   70562,
+   29615,
+   11590
+  ],
+  "2,6": [
+   74248,
+   31160,
+   12418
+  ],
+  "3,0": [
+   66820,
+   28056,
+   10711
+  ],
+  "3,1": [
+   67490,
+   28336,
+   10911
+  ],
+  "3,2": [
+   70212,
+   29481,
+   11213
+  ],
+  "4,0": [
+   74144,
+   31132,
+   11663
+  ],
+  "4,1": [
+   74814,
+   31412,
+   11863
+  ],
+  "4,2": [
+   77536,
+   32557,
+   12165
+  ],
+  "5,0": [
+   78368,
+   32902,
+   12263
+  ],
+  "5,1": [
+   79038,
+   33182,
+   12463
+  ],
+  "5,2": [
+   81760,
+   34327,
+   12765
+  ],
+  "6,0": [
+   86480,
+   36305,
+   13806
+  ],
+  "6,1": [
+   87150,
+   36585,
+   14006
+  ],
+  "6,2": [
+   89872,
+   37730,
+   14308
+  ]
+ },
+ "parts": {
+  "KK_Base": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Ramp": {
+   "parent": "KK_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Leg_L": {
+   "parent": "KK_Base",
+   "position": [
+    1.55,
+    0.15,
+    8.95
+   ],
+   "pivot_on_the_tower": [
+    1.55,
+    0.15,
+    8.95
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Leg_R": {
+   "parent": "KK_Base",
+   "position": [
+    -1.55,
+    0.15,
+    8.95
+   ],
+   "pivot_on_the_tower": [
+    -1.55,
+    0.15,
+    8.95
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Hips": {
+   "parent": "KK_Base",
+   "position": [
+    0.0,
+    0.0,
+    8.9
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    8.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Tail": {
+   "parent": "KK_Hips",
+   "position": [
+    0.25,
+    1.35,
+    0.55
+   ],
+   "pivot_on_the_tower": [
+    0.25,
+    1.35,
+    9.45
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Torso": {
+   "parent": "KK_Hips",
+   "position": [
+    0.0,
+    0.05,
+    0.45
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.05,
+    9.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Head": {
+   "parent": "KK_Torso",
+   "position": [
+    0.0,
+    0.0,
+    3.4
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.05,
+    12.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Jaw": {
+   "parent": "KK_Head",
+   "position": [
+    0.0,
+    -0.64,
+    0.4864
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -0.59,
+    13.2364
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Eye_L": {
+   "parent": "KK_Head",
+   "position": [
+    0.6784,
+    -0.96,
+    1.92
+   ],
+   "pivot_on_the_tower": [
+    0.6784,
+    -0.91,
+    14.67
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Lid_L": {
+   "parent": "KK_Head",
+   "position": [
+    0.6784,
+    -0.96,
+    1.92
+   ],
+   "pivot_on_the_tower": [
+    0.6784,
+    -0.91,
+    14.67
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Brow_L": {
+   "parent": "KK_Head",
+   "position": [
+    0.7168,
+    -1.088,
+    2.8416
+   ],
+   "pivot_on_the_tower": [
+    0.7168,
+    -1.038,
+    15.5916
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Eye_R": {
+   "parent": "KK_Head",
+   "position": [
+    -0.6784,
+    -0.96,
+    1.92
+   ],
+   "pivot_on_the_tower": [
+    -0.6784,
+    -0.91,
+    14.67
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Lid_R": {
+   "parent": "KK_Head",
+   "position": [
+    -0.6784,
+    -0.96,
+    1.92
+   ],
+   "pivot_on_the_tower": [
+    -0.6784,
+    -0.91,
+    14.67
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Brow_R": {
+   "parent": "KK_Head",
+   "position": [
+    -0.7168,
+    -1.088,
+    3.0208
+   ],
+   "pivot_on_the_tower": [
+    -0.7168,
+    -1.038,
+    15.7708
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Ear_L": {
+   "parent": "KK_Head",
+   "position": [
+    1.024,
+    0.448,
+    2.3296
+   ],
+   "pivot_on_the_tower": [
+    1.024,
+    0.498,
+    15.0796
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Ear_R": {
+   "parent": "KK_Head",
+   "position": [
+    -1.024,
+    0.448,
+    2.3296
+   ],
+   "pivot_on_the_tower": [
+    -1.024,
+    0.498,
+    15.0796
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Headband": {
+   "parent": "KK_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.05,
+    12.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_UpArm_L": {
+   "parent": "KK_Torso",
+   "position": [
+    1.45,
+    0.0,
+    2.0
+   ],
+   "pivot_on_the_tower": [
+    1.45,
+    0.05,
+    11.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Forearm_L": {
+   "parent": "KK_UpArm_L",
+   "position": [
+    2.0152,
+    0.1793,
+    -0.3307
+   ],
+   "pivot_on_the_tower": [
+    3.4652,
+    0.2293,
+    11.0193
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_UpArm_R": {
+   "parent": "KK_Torso",
+   "position": [
+    -1.45,
+    0.0,
+    2.0
+   ],
+   "pivot_on_the_tower": [
+    -1.45,
+    0.05,
+    11.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Forearm_R": {
+   "parent": "KK_UpArm_R",
+   "position": [
+    -1.8968,
+    -0.3101,
+    -0.7131
+   ],
+   "pivot_on_the_tower": [
+    -3.3468,
+    -0.2601,
+    10.6369
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Megaphone": {
+   "parent": "KK_Forearm_R",
+   "position": [
+    -0.6032,
+    -1.7899,
+    1.7131
+   ],
+   "pivot_on_the_tower": [
+    -3.95,
+    -2.05,
+    12.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Kid": {
+   "parent": "KK_Torso",
+   "position": [
+    0.0,
+    -1.95,
+    0.32
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -1.9,
+    9.67
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Kid_Head": {
+   "parent": "KK_Kid",
+   "position": [
+    0.0,
+    -0.4644,
+    1.118
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -2.3644,
+    10.788
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Kid_Sling": {
+   "parent": "KK_Kid",
+   "position": [
+    0.5848,
+    -0.2924,
+    0.8428
+   ],
+   "pivot_on_the_tower": [
+    0.5848,
+    -2.1924,
+    10.5128
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Kid_Pull": {
+   "parent": "KK_Kid",
+   "position": [
+    -0.6192,
+    -0.2236,
+    0.8428
+   ],
+   "pivot_on_the_tower": [
+    -0.6192,
+    -2.1236,
+    10.5128
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Kid_Band_L": {
+   "parent": "KK_Kid",
+   "position": [
+    2.2016,
+    -1.892,
+    2.6316
+   ],
+   "pivot_on_the_tower": [
+    2.2016,
+    -3.792,
+    12.3016
+   ],
+   "rotation_wxyz": [
+    0.55721,
+    -0.49019,
+    -0.67025,
+    0.0
+   ],
+   "length": 1.5428
+  },
+  "KK_Kid_Band_R": {
+   "parent": "KK_Kid",
+   "position": [
+    0.4816,
+    -1.892,
+    2.6316
+   ],
+   "pivot_on_the_tower": [
+    0.4816,
+    -3.792,
+    12.3016
+   ],
+   "rotation_wxyz": [
+    0.47283,
+    -0.84256,
+    0.25793,
+    0.0
+   ],
+   "length": 1.0578
+  },
+  "KK_Coconut": {
+   "parent": "KK_Kid",
+   "position": [
+    0.8944,
+    -1.204,
+    2.0468
+   ],
+   "pivot_on_the_tower": [
+    0.8944,
+    -3.104,
+    11.7168
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card": {
+   "parent": "KK_Torso",
+   "position": [
+    3.75,
+    -1.8,
+    4.5
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_00": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_01": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_02": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_03": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_04": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_05": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_06": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_07": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_08": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_09": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "KK_Card_10": {
+   "parent": "KK_Card",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.75,
+    13.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S1_Ramp": {
+   "parent": "KK_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S1_Arrow_1": {
+   "parent": "KK_Base",
+   "position": [
+    5.75,
+    -6.25,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    5.75,
+    -6.25,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S1_Arrow_2": {
+   "parent": "KK_Base",
+   "position": [
+    -5.75,
+    -6.25,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -5.75,
+    -6.25,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S1_Arrow_3": {
+   "parent": "KK_Base",
+   "position": [
+    5.75,
+    6.25,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    5.75,
+    6.25,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S1_Arrow_4": {
+   "parent": "KK_Base",
+   "position": [
+    -5.75,
+    6.25,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -5.75,
+    6.25,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S2_Judge_L": {
+   "parent": "KK_Torso",
+   "position": [
+    2.5,
+    0.05,
+    2.9
+   ],
+   "pivot_on_the_tower": [
+    2.5,
+    0.1,
+    12.25
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S2_Judge_R": {
+   "parent": "KK_Torso",
+   "position": [
+    -2.5,
+    0.05,
+    2.9
+   ],
+   "pivot_on_the_tower": [
+    -2.5,
+    0.1,
+    12.25
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S3_Hoop": {
+   "parent": "KK_Base",
+   "position": [
+    0.0,
+    -3.55,
+    4.65
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -3.55,
+    4.65
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S3_FX_Flames": {
+   "parent": "S3_Hoop",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -3.55,
+    4.65
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S3_UpArm_L": {
+   "parent": "KK_Torso",
+   "position": [
+    1.45,
+    0.0,
+    2.0
+   ],
+   "pivot_on_the_tower": [
+    1.45,
+    0.05,
+    11.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S3_Forearm_L": {
+   "parent": "S3_UpArm_L",
+   "position": [
+    1.251,
+    -1.0728,
+    -1.2192
+   ],
+   "pivot_on_the_tower": [
+    2.701,
+    -1.0228,
+    10.1308
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S3_UpArm_R": {
+   "parent": "KK_Torso",
+   "position": [
+    -1.45,
+    0.0,
+    2.0
+   ],
+   "pivot_on_the_tower": [
+    -1.45,
+    0.05,
+    11.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S3_Forearm_R": {
+   "parent": "S3_UpArm_R",
+   "position": [
+    -1.251,
+    -1.0728,
+    -1.2192
+   ],
+   "pivot_on_the_tower": [
+    -2.701,
+    -1.0228,
+    10.1308
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S3_Helmet": {
+   "parent": "KK_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.05,
+    12.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S3_Cape": {
+   "parent": "KK_Torso",
+   "position": [
+    0.0,
+    0.9,
+    2.6
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.95,
+    11.95
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S4_Stand": {
+   "parent": "KK_Torso",
+   "position": [
+    0.0,
+    1.3,
+    2.25
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.35,
+    11.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S5_Buggy_L": {
+   "parent": "S3_UpArm_L",
+   "position": [
+    1.1674,
+    -1.0011,
+    -0.6577
+   ],
+   "pivot_on_the_tower": [
+    2.6174,
+    -0.9511,
+    10.6923
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S5_Buggy_R": {
+   "parent": "S3_UpArm_R",
+   "position": [
+    -1.1674,
+    -1.0011,
+    -0.6577
+   ],
+   "pivot_on_the_tower": [
+    -2.6174,
+    -0.9511,
+    10.6923
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S5_Buggy_Tail": {
+   "parent": "KK_Tail",
+   "position": [
+    5.7442,
+    2.9228,
+    -2.0348
+   ],
+   "pivot_on_the_tower": [
+    5.9942,
+    4.2728,
+    7.4152
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S6_Hoops": {
+   "parent": "KK_Torso",
+   "position": [
+    0.0,
+    1.2,
+    1.85
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.25,
+    11.2
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S6_FX_Flames": {
+   "parent": "KK_Torso",
+   "position": [
+    0.0,
+    1.2,
+    1.85
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.25,
+    11.2
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S6_Ten": {
+   "parent": "S6_Hoops",
+   "position": [
+    0.0,
+    -0.2,
+    10.55
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.05,
+    21.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S6_EarRocket_L": {
+   "parent": "KK_Ear_L",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.024,
+    0.498,
+    15.0796
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S6_FX_Fireworks_L": {
+   "parent": "KK_Ear_L",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.024,
+    0.498,
+    15.0796
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S6_EarRocket_R": {
+   "parent": "KK_Ear_R",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -1.024,
+    0.498,
+    15.0796
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S6_FX_Fireworks_R": {
+   "parent": "KK_Ear_R",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -1.024,
+    0.498,
+    15.0796
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K1_Telescope": {
+   "parent": "KK_Kid_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -2.3644,
+    10.788
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K2_Fork": {
+   "parent": "KK_Torso",
+   "position": [
+    0.0,
+    -2.45,
+    0.95
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -2.4,
+    10.3
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K2_Band_L": {
+   "parent": "KK_Torso",
+   "position": [
+    1.68,
+    -3.67,
+    3.38
+   ],
+   "pivot_on_the_tower": [
+    1.68,
+    -3.62,
+    12.73
+   ],
+   "rotation_wxyz": [
+    0.31847,
+    -0.61266,
+    -0.72334,
+    0.0
+   ],
+   "length": 1.271
+  },
+  "K2_Band_R": {
+   "parent": "KK_Torso",
+   "position": [
+    -1.68,
+    -3.67,
+    3.38
+   ],
+   "pivot_on_the_tower": [
+    -1.68,
+    -3.62,
+    12.73
+   ],
+   "rotation_wxyz": [
+    0.55433,
+    -0.17019,
+    0.81471,
+    0.0
+   ],
+   "length": 2.6288
+  },
+  "K2_Coconut": {
+   "parent": "KK_Kid",
+   "position": [
+    0.8944,
+    -1.204,
+    2.0468
+   ],
+   "pivot_on_the_tower": [
+    0.8944,
+    -3.104,
+    11.7168
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K2_Net": {
+   "parent": "KK_Torso",
+   "position": [
+    -1.9,
+    0.85,
+    2.65
+   ],
+   "pivot_on_the_tower": [
+    -1.9,
+    0.9,
+    12.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K3_Thigh_L": {
+   "parent": "KK_Base",
+   "position": [
+    1.55,
+    0.15,
+    8.95
+   ],
+   "pivot_on_the_tower": [
+    1.55,
+    0.15,
+    8.95
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K3_Spring_L": {
+   "parent": "K3_Thigh_L",
+   "position": [
+    3.9719,
+    -2.8838,
+    -1.5686
+   ],
+   "pivot_on_the_tower": [
+    5.5219,
+    -2.7338,
+    7.3814
+   ],
+   "rotation_wxyz": [
+    0.68549,
+    0.62943,
+    0.36595,
+    -0.0
+   ],
+   "length": 1.61
+  },
+  "K3_Shoe_L": {
+   "parent": "K3_Thigh_L",
+   "position": [
+    4.7797,
+    -4.2731,
+    -1.6656
+   ],
+   "pivot_on_the_tower": [
+    6.3297,
+    -4.1231,
+    7.2844
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K4_Thigh_R": {
+   "parent": "KK_Base",
+   "position": [
+    -1.55,
+    0.15,
+    8.95
+   ],
+   "pivot_on_the_tower": [
+    -1.55,
+    0.15,
+    8.95
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K4_Spring_R": {
+   "parent": "K4_Thigh_R",
+   "position": [
+    -3.4672,
+    -1.9019,
+    -2.6743
+   ],
+   "pivot_on_the_tower": [
+    -5.0172,
+    -1.7519,
+    6.2757
+   ],
+   "rotation_wxyz": [
+    0.31072,
+    -0.93776,
+    0.15509,
+    0.0
+   ],
+   "length": 4.1215
+  },
+  "K4_Shoe_R": {
+   "parent": "K4_Thigh_R",
+   "position": [
+    -3.07,
+    0.5,
+    -6.0
+   ],
+   "pivot_on_the_tower": [
+    -4.62,
+    0.65,
+    2.95
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K3_Pins": {
+   "parent": "KK_Torso",
+   "position": [
+    0.0,
+    1.55,
+    1.85
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.6,
+    11.2
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K5_Toecap_L": {
+   "parent": "K3_Shoe_L",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    6.3297,
+    -4.1231,
+    7.2844
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K5_Toecap_R": {
+   "parent": "K4_Shoe_R",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -4.62,
+    0.65,
+    2.95
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K5_Belt": {
+   "parent": "KK_Hips",
+   "position": [
+    0.0,
+    0.0,
+    -0.15
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    8.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K6_Boot": {
+   "parent": "K3_Thigh_L",
+   "position": [
+    4.7797,
+    -4.2731,
+    -1.6656
+   ],
+   "pivot_on_the_tower": [
+    6.3297,
+    -4.1231,
+    7.2844
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K6_Wing_L": {
+   "parent": "K6_Boot",
+   "position": [
+    1.1725,
+    0.5271,
+    -0.7399
+   ],
+   "pivot_on_the_tower": [
+    7.5022,
+    -3.596,
+    6.5445
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K6_Wing_R": {
+   "parent": "K6_Boot",
+   "position": [
+    -1.1565,
+    -0.8531,
+    -0.3673
+   ],
+   "pivot_on_the_tower": [
+    5.1732,
+    -4.9761,
+    6.9172
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K6_FX_Flame": {
+   "parent": "K6_Boot",
+   "position": [
+    0.9507,
+    -2.1326,
+    -1.9562
+   ],
+   "pivot_on_the_tower": [
+    7.2804,
+    -6.2556,
+    5.3283
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "K6_KidBoot": {
+   "parent": "KK_Kid_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -2.3644,
+    10.788
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "collision": {
+  "KK_Col_Ramp": {
+   "shape": "mesh",
+   "when": "Stunt show 0"
+  },
+  "S1_Col_Ramp": {
+   "shape": "mesh",
+   "when": "Stunt show 1 and up"
+  },
+  "KK_Col_Guide_L": {
+   "shape": "convex",
+   "when": "always"
+  },
+  "KK_Col_Leg_L": {
+   "shape": "convex",
+   "when": "Kickboxer 0 to 2"
+  },
+  "KK_Col_Guide_R": {
+   "shape": "convex",
+   "when": "always"
+  },
+  "KK_Col_Leg_R": {
+   "shape": "convex",
+   "when": "always"
+  },
+  "KK_Col_Body": {
+   "shape": "convex",
+   "when": "always"
+  },
+  "KK_Col_Tail": {
+   "shape": "convex",
+   "when": "always"
+  }
+ },
+ "ear_axis": {
+  "KK_Ear_L": [
+   0.6223,
+   0.0657,
+   0.78
+  ],
+  "KK_Ear_R": [
+   -0.6223,
+   0.0657,
+   0.78
+  ]
+ }
+}
