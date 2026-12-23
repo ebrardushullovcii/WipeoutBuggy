@@ -38,7 +38,7 @@ protected:
 	/** One jump. T is her own clock: the whirlpools open at 0, she comes out at ComesOut, lands at Lands, and everything is gone at GoneAt. */
 	struct FLeap
 	{
-		FShot W; FVector From, To; int32 Target = 0;
+		FShot W; FVector From = FVector::ZeroVector, To = FVector::ZeroVector; int32 Target = 0;
 		float T = 0, Seen = 1;
 		bool bCalf = false, bSeen = true, bStays = false, bOut = false, bLanded = false;
 		FPropMemo Memo, Hole[2];
@@ -73,7 +73,7 @@ protected:
 			const double Back = View.Behind(To);
 			Sum *= Back > 0.7 ? 0.35f : Back < 0.03 ? 0.7f : 1.f;
 			if (Sum <= Top) return -1.f;
-			FVector From;
+			FVector From = FVector::ZeroVector;
 			if (!ComesFrom(View, To, Size, Hole(W), From)) return -1.f;
 			Top = Sum;
 			Best.From = From; Best.To = To; Best.Target = O.Id;
@@ -164,7 +164,7 @@ protected:
 			Pool(L.From, Hole(L.W) * 0.85f * Eased((L.T - 0.2f) / 0.35f) * (1.f - Eased((L.T - ComesOut - 0.5f) / 0.5f)), &L.Hole[1]);
 			const float U = (L.T - ComesOut) / FlyTime;
 			if (U < -DiveTime / FlyTime || U > 1.f + DiveTime / FlyTime || (L.bStays && U > 1.f)) continue;
-			FVector Speed;
+			FVector Speed = FVector::ZeroVector;
 			const FVector Mid = Arc(L, U, &Speed);
 			// Nose first all the way. Only for a nap she lies flat in time.
 			const float Tip = float(FMath::RadiansToDegrees(FMath::Atan2(Speed.Z, Speed.Size2D()))) * (L.bStays ? 1.f - Eased((U - 0.55f) / 0.4f) : 1.f);
