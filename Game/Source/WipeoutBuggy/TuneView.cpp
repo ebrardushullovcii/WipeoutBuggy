@@ -53,8 +53,8 @@ int32 STuneView::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRe
 	const FVector2f Size(Geo.GetLocalSize());
 	Scale = FMath::Max(Size.Y / 1080.f, .1f);
 	const FPainter Whole(Out, Geo, Layer, false);
-	FPainter P = Whole.Group({ Size.X - (Wide + 30.f) * Scale, 30.f * Scale }, { Wide * Scale, 1020.f * Scale }, 1.f);
-	P = P.Group({ 0, 0 }, { Wide, 1020.f }, Scale, 0.f, { 0, 0 });
+	const FPainter Side = Whole.Group({ Size.X - (Wide + 30.f) * Scale, 30.f * Scale }, { Wide * Scale, 1020.f * Scale }, 1.f);
+	FPainter P = Side.Group({ 0, 0 }, { Wide, 1020.f }, Scale, 0.f, { 0, 0 });
 	const int32 First = Spots.Num();
 	Paint(P, 1020.f);
 	// They were noted from the panel's corner. The mouse counts from the corner of the screen.
