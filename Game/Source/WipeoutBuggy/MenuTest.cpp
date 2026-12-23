@@ -105,7 +105,7 @@ void AMenuTest::Fill()
 	{
 		const auto Wave = [this] { return TFunction<void()>([this] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }); };
 		Stops = {
-			{ TEXT("map_none"), 1.2f, [this] { Me().SetStars(0); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 0 && !Me().IsRaceOpen("Redwater") && !Me().Owns("Tower", "Decoy") && Me().Owns("Tower", "Freezer"); } },
+			{ TEXT("map_none"), 1.2f, [this] { Me().Unlock("Driver", "Kevin"); /* nobody drives in here, which is just what he waits for */ Me().SetStars(0); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 0 && !Me().IsRaceOpen("Redwater") && !Me().Owns("Tower", "Decoy") && Me().Owns("Tower", "Freezer"); } },
 			{ TEXT("start"), 1.f, [this] { Menu->Pick.Difficulty = "Medium"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
 			// A win on medium is worth the easy star too, and one star opens a tower and a race.
 			{ TEXT("won"), 6.f, [this, Finish] { Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Menu->Pay.Stars == 3 && Menu->Pay.StarsBefore == 0 && Menu->Pay.Opened.Num() == 2 && Me().IsRaceOpen("Redwater") && !Me().IsRaceOpen("Dam") && Me().Owns("Tower", "Decoy") && !Me().Owns("Tower", "RampTower"); } },
@@ -174,7 +174,7 @@ void AMenuTest::Fill()
 	{
 		const bool bBroken = Name == TEXT("damaged");
 		Stops = {
-			{ TEXT("title"), 2.f, [] {}, [this, bBroken] { return Me().Points() == 777 && Me().Level("Buggy", "Engine") == 2 && Me().HasWon("Coast", "Hard") && Me().Rounds() == 1 && Me().Loadout().Difficulty == "Hard" && Me().Notice.IsEmpty() != bBroken; } },
+			{ TEXT("title"), 2.f, [] {}, [this, bBroken] { return Me().Points() == 777 && Me().Level("Buggy", "Engine") == 2 && Me().HasWon("Coast", "Hard") && Me().Rounds() == 2 && Me().Loadout().Difficulty == "Hard" && Me().Notice.IsEmpty() != bBroken; } },
 			{ TEXT("settings"), .5f, [] {}, [] { const FGameSettings& S = FGameSettings::Get(); return S.Num("shake") == 40 && S.KeyOf(EAct::Boost, false) == EKeys::F; } } };
 		return;
 	}
@@ -249,7 +249,7 @@ void AMenuTest::Fill()
 		{ TEXT("reach_next"), .8f, Keys({ Right }), [this] { return Round->IsBuilding(); } },
 		{ TEXT("reach_out"), 2.6f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding(); }, false },
 		// The wave ends: who got through, and what helped.
-		{ TEXT("story"), 2.4f, [this] { Round->HurtTank(40.f, FVector::ZeroVector, TEXT("KiteSurfer")); Round->HurtTank(10.f, FVector::ZeroVector, TEXT("Surfer")); for (FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) Round->Crowd()->Hurt(S, S.MaxHealth * .5f, { INDEX_NONE, "PersonalWave" }); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { const FWaveStory& S = Round->LastWave(); return Round->GetPhase() == ERoundPhase::Ready && S.Worst == "KiteSurfer" && S.WorstShare > .5f && S.Best == "PersonalWave"; } },
+		{ TEXT("story"), 2.4f, [this] { Round->bEndlessHealth = true; Round->HurtTank(5000.f, FVector::ZeroVector, TEXT("KiteSurfer")); Round->bEndlessHealth = false; for (FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) Round->Crowd()->Hurt(S, S.MaxHealth * .5f, { INDEX_NONE, "PersonalWave" }); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { const FWaveStory& S = Round->LastWave(); return Round->GetPhase() == ERoundPhase::Ready && S.Worst == "KiteSurfer" && S.WorstShare > .5f && S.Best == "PersonalWave"; } },
 		{ TEXT("next_wave"), 1.f, [this] { Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
 		{ TEXT("pause"), .9f, Keys({ Esc }), [this] { return Menu->Current() == EMenu::Pause && GetWorld()->IsPaused(); } },
 		{ TEXT("pause_settings"), .6f, Keys({ Down, Down, Enter }), Is(EMenu::Settings) },

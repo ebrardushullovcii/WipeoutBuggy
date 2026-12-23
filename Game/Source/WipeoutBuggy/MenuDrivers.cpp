@@ -17,7 +17,7 @@ namespace
 /** Small signs on the right while driving. A new driver gets a big one. */
 void SMenuScreens::Notes(FPainter& P)
 {
-	float Y = 350.f;
+	float Y = Round->IsEndless() ? 566.f : 350.f; // below the record
 	for (const FChallenges::FNote& N : Goals.Notes)
 	{
 		const float Lasts = N.bNew ? 5.f : 2.6f, In = EaseOut(N.Age / .25f), Out = FMath::Clamp((Lasts - N.Age) / .25f, 0.f, 1.f), Slide = (1.f - In * Out) * 640.f;

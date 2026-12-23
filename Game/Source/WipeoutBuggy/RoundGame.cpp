@@ -324,6 +324,7 @@ FWaveStory ARoundGame::Tell(const TMap<FString, float>& Tank, const TMap<FName, 
 	for (const TPair<FString, float>& T : News.TankBy)
 	{
 		const float D = T.Value - Tank.FindRef(T.Key);
+		if (!FGameData::Get().Table("enemies").Find(FName(*T.Key))) continue; // from the F1 menu or a test
 		S.Lost += D;
 		if (D > Most) { Most = D; S.Worst = FName(*T.Key); }
 	}
