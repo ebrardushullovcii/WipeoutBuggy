@@ -151,7 +151,7 @@ Each one also needs a sound. The icon is the old one with the ring. Lucky, big t
 
 ## What only the merge does
 
-This keeps the merge special. Whoever builds an evolution shouldn't use any of these.
+This keeps the merge special. Whoever builds an evolution shouldn't use any of these. On top of this, every merge gets one crazy effect for the whole round, see [merge effects](merge-effects.md).
 
 | Merge | Its two evolutions | Only the merge |
 |---|---|---|

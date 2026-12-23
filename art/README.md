@@ -1,6 +1,6 @@
 # Wipeout Buggy art
 
-Everything you see and hear in the game: Blender files, pictures, sounds and screens. All of it is our own work, made in Blender or in code, except the fonts and a few borrowed icons listed in the [credits](screens/CREDITS.md). The [game plan](../docs/game-plan.md) explains the game.
+Everything you see and hear in the game: Blender files, pictures, sounds and screens. All of it is our own work, made in Blender or in code, except the [concept pictures](concepts/enemies), the fonts and a few borrowed icons listed in the [credits](screens/CREDITS.md). The [game plan](../docs/game-plan.md) explains the game.
 
 ![All ten drivers around the buggy](drivers/group/renders/all-drivers.png)
 
@@ -102,6 +102,10 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 ## Sound
 
 [`sound`](sound) has all effects and music, made with code: no samples, no libraries. Download it and open `index.html` to listen.
+
+## Concept pictures
+
+[`concepts`](concepts/enemies) has pictures for the people who build the models: ten new enemies, with more to come. They're made with an image generator and aren't used in the game.
 
 ## Working with these files
 

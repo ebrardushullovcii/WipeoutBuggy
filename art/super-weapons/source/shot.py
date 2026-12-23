@@ -88,7 +88,7 @@ def look(name,action,frame,lod=1,board=True):
  if k in _cr:return _cr[k]
  L=lib(CROWD);o=L['surfer-%s_LOD%d'%(name,lod)];a=o.find_armature()
  if not _ac:
-  for f in(CROWD,SS,AR+'/more-weapons/surfer-actions.blend'):
+  for f in(CROWD,SS,AR+'/more-weapons/surfer-actions.blend',ROOT_+'/surfer-dance.blend'):
    with D.libraries.load(f) as (x,y):y.actions=x.actions
    for q_ in y.actions:_ac.setdefault(q_.name.split('.')[0],q_)
   print('OUT clips',sorted(_ac),flush=True)

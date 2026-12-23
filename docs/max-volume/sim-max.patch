@@ -1,0 +1,168 @@
+diff --git a/data/merged_towers.csv b/data/merged_towers.csv
+index 6be212c..98cbc84 100644
+--- a/data/merged_towers.csv
++++ b/data/merged_towers.csv
+@@ -11,3 +11,5 @@ WackyWalter,Wacky Walter,GiantFan,Decoy,6.5,False,45,False,5400,0,150,False,Fals
+ BugZapper,Bug Zapper,LightningTower,Decoy,8,False,50,False,4400,0,0,False,True,0,Surfers can't resist the pretty light. Bzzt,False
+ FlumeOfDoom,Flume of Doom,Whirlpool,RampTower,7,False,50,False,7500,1.5,100,True,True,0,A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top,False
+ SpeedTrap,Speed Trap,Lighthouse,LifeguardPost,8,True,0,False,6000,4,0,False,False,0,NO RUNNING! She takes the photo and he writes the ticket. A whole road stops and looks guilty,False
++GoWithTheFlow,Go With the Flow,MaxVolume,Whirlpool,7,False,50,False,6500,3,0,True,True,0,Surfers drift down a giant whirlpool with their eyes closed. Drift around it to turn it faster,False
++GoodCoachBadCoach,"Good Coach, Bad Coach",MaxVolume,RampTower,7,False,50,False,8000,1,80,False,False,0,Half the crowd runs left and half runs right. Jump off the ramp to motivate every tower,False
+diff --git a/data/tower_stats.csv b/data/tower_stats.csv
+index b7e84ec..2c4845e 100644
+--- a/data/tower_stats.csv
++++ b/data/tower_stats.csv
+@@ -415,3 +415,29 @@ LifeguardPost_Rescue_6_RescueWaves,LifeguardPost,Rescue,6,RescueWaves,Set,4
+ LifeguardPost_Rescue_6_RescueDamage,LifeguardPost,Rescue,6,RescueDamage,Set,6000
+ LifeguardPost_Rescue_6_RingCount,LifeguardPost,Rescue,6,RingCount,Set,3
+ LifeguardPost_Rescue_6_RingDamage,LifeguardPost,Rescue,6,RingDamage,Multiply,1.3
++MaxVolume_Base_0_PepRadius,MaxVolume,Base,0,PepRadius,Set,55
++MaxVolume_Base_0_PepDamage,MaxVolume,Base,0,PepDamage,Set,0.2
++MaxVolume_Base_0_TapeEvery,MaxVolume,Base,0,TapeEvery,Set,10
++MaxVolume_Base_0_TapeCount,MaxVolume,Base,0,TapeCount,Set,1
++MaxVolume_Base_0_TapeReach,MaxVolume,Base,0,TapeReach,Set,14
++MaxVolume_Base_0_TapeSeconds,MaxVolume,Base,0,TapeSeconds,Set,15
++MaxVolume_Base_0_TapeDamage,MaxVolume,Base,0,TapeDamage,Set,0.2
++MaxVolume_BigTalk_1_PepDamage,MaxVolume,BigTalk,1,PepDamage,Set,0.3
++MaxVolume_BigTalk_2_PepRadius,MaxVolume,BigTalk,2,PepRadius,Set,70
++MaxVolume_BigTalk_3_PepDamage,MaxVolume,BigTalk,3,PepDamage,Set,0.4
++MaxVolume_BigTalk_4_PepDamage,MaxVolume,BigTalk,4,PepDamage,Set,0.5
++MaxVolume_BigTalk_5_PepDamage,MaxVolume,BigTalk,5,PepDamage,Set,0.6
++MaxVolume_BigTalk_6_KeynoteEvery,MaxVolume,BigTalk,6,KeynoteEvery,Set,20
++MaxVolume_BigTalk_6_KeynoteSeconds,MaxVolume,BigTalk,6,KeynoteSeconds,Set,6
++MaxVolume_BigTalk_6_KeynoteDamage,MaxVolume,BigTalk,6,KeynoteDamage,Set,0.6
++MaxVolume_Audiobook_1_TapeSeconds,MaxVolume,Audiobook,1,TapeSeconds,Set,25
++MaxVolume_Audiobook_2_TapeFireRate,MaxVolume,Audiobook,2,TapeFireRate,Set,0.25
++MaxVolume_Audiobook_3_TapeCount,MaxVolume,Audiobook,3,TapeCount,Set,3
++MaxVolume_Audiobook_3_TapeDamage,MaxVolume,Audiobook,3,TapeDamage,Set,0.5
++MaxVolume_Audiobook_4_CarPep,MaxVolume,Audiobook,4,CarPep,Set,0.25
++MaxVolume_Audiobook_4_CarPepSeconds,MaxVolume,Audiobook,4,CarPepSeconds,Set,10
++MaxVolume_Audiobook_5_PodcastEvery,MaxVolume,Audiobook,5,PodcastEvery,Set,10
++MaxVolume_Audiobook_5_TapeDamage,MaxVolume,Audiobook,5,TapeDamage,Set,0.75
++MaxVolume_Audiobook_6_LiveEvery,MaxVolume,Audiobook,6,LiveEvery,Set,25
++MaxVolume_Audiobook_6_LiveSeconds,MaxVolume,Audiobook,6,LiveSeconds,Set,12
++MaxVolume_Audiobook_6_TapeDamage,MaxVolume,Audiobook,6,TapeDamage,Set,1
+diff --git a/data/tower_upgrades.csv b/data/tower_upgrades.csv
+index 1a20741..3f73d20 100644
+--- a/data/tower_upgrades.csv
++++ b/data/tower_upgrades.csv
+@@ -107,3 +107,15 @@ LifeguardPost_Rescue_3,LifeguardPost,Rescue,3,Pit stop,220,Drive past and it pat
+ LifeguardPost_Rescue_4,LifeguardPost,Rescue,4,Life jackets,400,Nearby towers take half the damage
+ LifeguardPost_Rescue_5,LifeguardPost,Rescue,5,Rescue helicopter,650,Drops rings and repairs towers anywhere on the map
+ LifeguardPost_Rescue_6,LifeguardPost,Rescue,6,Nobody Gets Left Behind,1000,Wrecked? The helicopter brings you back once every few waves
++MaxVolume_BigTalk_1,MaxVolume,BigTalk,1,Deep breath,60,Nearby towers hit harder
++MaxVolume_BigTalk_2,MaxVolume,BigTalk,2,The long cable,110,Reaches towers farther away
++MaxVolume_BigTalk_3,MaxVolume,BigTalk,3,Power suit,220,A real motivational show now. Nearby towers hit much harder
++MaxVolume_BigTalk_4,MaxVolume,BigTalk,4,Group hug,400,Nearby towers believe in themselves even more
++MaxVolume_BigTalk_5,MaxVolume,BigTalk,5,Bestseller,650,Everybody has read the book. Nearby towers hit harder still
++MaxVolume_BigTalk_6,MaxVolume,BigTalk,6,Maximum Volume,1000,Every 20 seconds he turns all the way up and nearby towers hit more than twice as hard
++MaxVolume_Audiobook_1,MaxVolume,Audiobook,1,Side B,60,Tapes last longer
++MaxVolume_Audiobook_2,MaxVolume,Audiobook,2,Fast forward,110,The tower with the tape fires faster too
++MaxVolume_Audiobook_3,MaxVolume,Audiobook,3,Box set,220,Three tapes per stop and each one helps much more
++MaxVolume_Audiobook_4,MaxVolume,Audiobook,4,In-car audio,400,Pick up a tape and your own weapons hit harder
++MaxVolume_Audiobook_5,MaxVolume,Audiobook,5,Podcast,650,He sends the busiest tower a tape by himself
++MaxVolume_Audiobook_6,MaxVolume,Audiobook,6,Live on Air,1000,Drive past and every tower on the map hears him
+diff --git a/data/towers.csv b/data/towers.csv
+index 0563999..017bed4 100644
+--- a/data/towers.csv
++++ b/data/towers.csv
+@@ -8,3 +8,4 @@ Whirlpool,Whirlpool,65,100,1,SpinCycle,Plughole,Opens a whirlpool in the road th
+ RampTower,Ramp tower,65,110,1,StuntShow,Kickboxer,Shoots at surfers and your car can launch off it,False
+ Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,False
+ LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,False
++MaxVolume,Max Volume,65,110,1,BigTalk,Audiobook,Talks other towers into hitting harder and never shoots,False
+diff --git a/data/unlocks.csv b/data/unlocks.csv
+index 8ab16b9..97c39c0 100644
+--- a/data/unlocks.csv
++++ b/data/unlocks.csv
+@@ -15,3 +15,4 @@ Driver_LuckyLou,Driver,LuckyLou,PlacesInOneRound,8,Redwater,Visit 8 hidden place
+ Driver_CaptainCrumbs,Driver,CaptainCrumbs,DropsInOneRound,500,Dam,Pick up 500 XP drops in one round
+ Driver_BigTuna,Driver,BigTuna,BossLandings,1,Dam,Land on a boss
+ Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a map with at most one visit to the garage
++Tower_MaxVolume,Tower,MaxVolume,Stars,5,Coast,
+diff --git a/sim/game.mjs b/sim/game.mjs
+index c718445..b8ffa0e 100644
+--- a/sim/game.mjs
++++ b/sim/game.mjs
+@@ -140,10 +140,11 @@ export class Round {
+     if (e.type === 'BoardGiant' && this.t >= e.frozenUntil) { const m = this.d.bossMove.BoardGiant; dmg *= isCar ? (1 + m.FrontDamageTaken) / 2 + 0.1 : m.FrontDamageTaken + (1 - m.FrontDamageTaken) * (1 - m.ShieldDegrees/360) * 0.6; }
+     if (e.type === 'SurferKing' && isCar) { const r = this.map.roads[e.road], i = Math.min(r.len - 1, Math.max(1, Math.round(e.s))); if ((r.px[i+1]-r.px[i-1])*(this.car.x-e.x) + (r.py[i+1]-r.py[i-1])*(this.car.y-e.y) < 0) dmg *= this.d.bossMove.SurferKing.PlugDamageTaken; }
+     if (e.type === 'KiteCaptain' && this.t >= e.downUntil) dmg *= this.d.bossMove.KiteCaptain.AirDamageTaken;
++    const pep = !isCar && src?.site ? maxPep(this, src) : null; if (pep) dmg *= 1 + pep.by; if (isCar && this.t < (this.car.peppedUntil ?? 0)) dmg *= 1 + this.car.peppedBy;
+     const real = Math.min(e.hp, dmg); e.hp -= real;
+     const who = isCar ? src : src?.type ?? 'Other', st = this.stats; st.by[who] = (st.by[who] ?? 0) + real; if (isCar) st.car += real; else st.tower += real;
+     const xp = real / e.max * e.b.TowerXp * e.xp;
+-    if (!isCar && src) this.feed(src, xp);
++    if (!isCar && src) { this.feed(src, xp); src.dealt = (src.dealt ?? 0) + real; if (pep) { this.feed(pep.max, xp*this.R.TowerAssistShare); const k = pep.tape ? 'taped' : 'pepped'; this.stats[k] = (this.stats[k] ?? 0) + real; this.stats.pepGain = (this.stats.pepGain ?? 0) + real*pep.by/(1+pep.by); } }
+     if (e.ctrl && e.ctrl !== src && this.t < e.ctrlUntil) this.feed(e.ctrl, xp * this.R.TowerAssistShare);
+     if (isCar && e.b.TurnsOnCarChance > this.rand() && this.t < 1e9) { e.aggroUntil = this.t + this.R.AggroSeconds; }
+     if (e.hp <= 1e-6) this.kill(e, src, isCar);
+@@ -249,11 +250,14 @@ export class Round {
+       tw.s = s;
+     }
+     for (const tw of this.towers) { tw.reach = 1; tw.rate = 1; tw.armor = 1; for (const h of this.towers) if (h !== tw && h.s.AllyRadius && dist(h, tw) <= h.s.AllyRadius) { if (h.s.AllyRange) tw.reach = Math.max(tw.reach, 1 + h.s.AllyRange); if (h.s.AllyFireRate) tw.rate = Math.max(tw.rate, 1 + h.s.AllyFireRate); if (h.s.AllyDamageTaken) tw.armor = Math.min(tw.armor, h.s.AllyDamageTaken); } }
++    for (const tw of this.towers) { tw.rate0 = tw.rate; tw.max = null; if (tw.type !== 'MaxVolume') for (const h of this.towers) if (h.type === 'MaxVolume' && dist(h, tw) <= h.s.PepRadius && (!tw.max || h.s.PepDamage > tw.max.s.PepDamage)) tw.max = h; }
+     merge(this);
+   }
+   first(list, tw) { let best = null, m = 1e9; for (const e of list) { const left = this.roam ? roam.left(this, e) : e.fly ? dist(e, this.map.tank) : this.map.roads[e.road].len - e.s; if (left < m) { m = left; best = e; } } return best; }
+   every(tw, key, sec) { if (this.t >= (tw.timers[key] ?? 0)) { tw.timers[key] = this.t + sec; return true; } return false; }
+   runTower(tw) {
++    if (tw.type === 'MaxVolume') { if (!tw.ko) maxThink(this, tw); return; }
++    tw.rate = tw.rate0*1 && this.t < (tw.tapeUntil ?? 0) ? Math.max(tw.rate0, 1 + (tw.tapeRate ?? 0)) : tw.rate0;
+     if (tw.ko) return; const s = tw.s, t = this.t, range = s.Range * tw.reach; tw.cd -= DT * tw.rate;
+     if (RUN[tw.type]) { if (t < (tw.hotUntil ?? 0)) tw.cd -= DT*tw.hot; return RUN[tw.type](this, tw, this.near(tw, range)); }
+     const rate = tw.rate, steady = s.BeamRampPerSecond || s.BeamDps || s.IceRoadSlow || s.StormDps || s.BossFreezeSeconds;
+@@ -443,3 +447,14 @@ export class Round {
+     return {won: !!this.won, over: this.over, wave: this.wave, minutes: this.t/60, stats: this.stats, towers: this.towers.map(t => ({type: t.type, a: t.a, b: t.b, earned: t.earned})), weapons: this.car.weapons, effects: this.car.effects, tank: Math.max(0, this.tank), picks: this.brain.picks, xp: this.xp};
+   }
+ }
++
++// Trial: Max Volume, who motivates other towers and never shoots.
++function maxPep(g, tw) { const t = g.t; let by = 0, max = null, tape = false; for (const h of g.towers) if (h.type === 'MaxVolume' && !h.ko && dist(h, tw) <= h.s.PepRadius) { const v = h.s.PepDamage + (t < (h.keynote ?? 0) ? h.s.KeynoteDamage : 0); if (v > by) { by = v; max = h; } }
++  if (t < (tw.tapeUntil ?? 0) && tw.tapeBy > by) { by = tw.tapeBy; max = tw.tapeFrom; tape = true; } return max ? {by, max, tape} : null; }
++function giveTape(g, tw, m, sec) { tw.tapeUntil = g.t + sec; tw.tapeBy = m.s.TapeDamage; tw.tapeRate = m.s.TapeFireRate ?? 0; tw.tapeFrom = m; g.stats.tapes = (g.stats.tapes ?? 0) + 1; }
++function maxThink(g, m) { const s = m.s, t = g.t, c = g.car, n2 = 14*14, d2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;
++  if (s.KeynoteEvery && g.enemies.length > 8 && g.every(m, 'keynote', s.KeynoteEvery)) m.keynote = t + s.KeynoteSeconds;
++  if (d2(c, m) < n2 && g.enemies.length && g.every(m, 'tape', s.TapeEvery)) { c.tapes = s.TapeCount; c.tapeFrom = m; g.stats.tapeStops = (g.stats.tapeStops ?? 0) + 1; if (s.CarPep) { c.peppedUntil = t + s.CarPepSeconds; c.peppedBy = s.CarPep; }
++    if (s.LiveSeconds && g.every(m, 'live', s.LiveEvery)) for (const o of g.towers) if (o.type !== 'MaxVolume') giveTape(g, o, m, s.LiveSeconds); }
++  if (c.tapes > 0 && c.tapeFrom === m) for (const o of g.towers) if (c.tapes > 0 && o.type !== 'MaxVolume' && !o.max && !o.ko && t >= (o.tapeUntil ?? 0) && d2(o, c) < n2) { giveTape(g, o, m, s.TapeSeconds); c.tapes--; }
++  if (s.PodcastEvery && g.enemies.length > 4 && g.every(m, 'podcast', s.PodcastEvery)) { let b = null, k = 0; for (const o of g.towers) if (o.type !== 'MaxVolume' && !o.ko && t >= (o.tapeUntil ?? 0)) { const q = g.near(o, (o.s.Range ?? 40)*o.reach).length; if (q > k) { k = q; b = o; } } if (b) giveTape(g, b, m, s.TapeSeconds); } }
+diff --git a/sim/max-run.mjs b/sim/max-run.mjs
+new file mode 100644
+index 0000000..51fccce
+--- /dev/null
++++ b/sim/max-run.mjs
+@@ -0,0 +1,12 @@
++// Max Volume against no Max, with enemies off the roads. N rounds per map and player, S shifts the seeds: N=13 S=100 node sim/max-run.mjs
++import fs from 'node:fs';
++import {runAll} from './pool.mjs';
++const N = +(process.env.N ?? 10), S = +(process.env.S ?? 0), mean = (l, f) => l.reduce((n, r) => n + f(r), 0)/(l.length || 1);
++const range = fs.readFileSync('docs/enemies-off-road/new-tower-numbers.csv', 'utf8').trim().split('\n').slice(1).map(l => l.split(',')).map(l => ['tower_stats', l[0], 'Value', +l[7]]);
++const groups = {'no Max': {}, 'one, Big Talk': {max: [4]}, 'two, Big Talk': {max: [4, 7]}, 'four, Big Talk': {max: [4, 6, 8, 10]}, 'one, Audiobook': {max: [4], maxPath: 'b'}, 'two, Audiobook': {max: [4, 7], maxPath: 'b'}};
++const jobs = [], key = [];
++for (const g in groups) for (const [map, healthMult] of [['Coast', 2.5], ['Redwater', 2.1], ['Dam', 1.7]]) for (const style of ['mixed', 'tower']) for (let i = S; i < S + N; i++) {
++  jobs.push({map, style, healthMult, difficulty: 'Hard', garage: 'today', ready: '15', seed: 9000 + i*17, roam: {share: 0.75, type: {SmallSurfer: 0.75, TowerBreaker: 0.75}}, tweak: range, brain: groups[g]}); key.push(g + '|' + style); }
++const R = await runAll(jobs, 4);
++for (const k of new Set(key)) { const l = R.filter((_, i) => key[i] === k);
++  console.log(k.padEnd(24), 'wins', (100*mean(l, r => +!!r.won)).toFixed(0) + '%', 'towers knocked out', mean(l, r => r.stats.knocked).toFixed(1), 'share of tower damage thanks to Max', (100*mean(l, r => (r.stats.pepGain ?? 0)/r.stats.tower)).toFixed(0) + '%', 'tapes', mean(l, r => r.stats.tapes ?? 0).toFixed(0)); }
+diff --git a/sim/players.mjs b/sim/players.mjs
+index 0d6d940..bf22142 100644
+--- a/sim/players.mjs
++++ b/sim/players.mjs
+@@ -63,6 +63,10 @@ export class Brain {
+       if (!type) { const n = t => g.towers.filter(x => x.type === t).length; let top = -1; for (const t of this.kinds) { if (!this.likeT[t.Name]) continue; const v = this.likeT[t.Name] / (1 + n(t.Name)) * (!g.towers.length && t.Name === 'GiantFan' && !this.o.types ? 0.2 : 1); if (v > top) { top = v; type = t.Name; } } }
+       const site = this.site(g, type); if (site) return this.saved = {site, type, cost: g.d.tower[type].BuildXp};
+     }
++    const mine = g.towers.filter(t => t.type === 'MaxVolume').length, plan = this.o.max ?? [];
++    if (mine < plan.length && w >= plan[mine] && g.towers.length > 2 && g.towers.length < cap) { const R = 55; let b = null, m = 0;
++      for (const q of (g.sitesNow ?? g.map.sites)) { if (q.from > g.wave + (this.pause ? 1 : 0) || g.towers.some(t => t.site === q)) continue; let v = 0; for (const t of g.towers) if (t.type !== 'MaxVolume' && !t.max && d2(t, q) <= R*R) v += 60 + t.earned; if (v > m) { m = v; b = q; } }
++      if (b) return this.saved = {site: b, type: 'MaxVolume', cost: g.d.tower.MaxVolume.BuildXp}; }
+     let best = null, top = 0;
+     for (const tw of g.towers) { if (tw.ko || tw.free) continue; const u = this.next(g, tw); if (!u) continue; if (this.waits(g, tw)) continue; const cost = this.cost(g, u), busy = 0.4 + tw.earned / 400, v = busy * (1 + 0.5*tw[u.p]) / Math.sqrt(cost) * (0.7 + 0.6*this.rand()); if (v > top) { top = v; best = {...u, cost}; } }
+     return this.saved = best;
+@@ -138,4 +142,4 @@ export class Brain {
+   }
+ }
+ const DT_ANGLE = DT * 1.6;
+-export function playRound(d, o) { const g = new Round(d, o); g.brain = new Brain(g, o.style ?? 'mixed', o.brain); return g.play(o.extraWaves ?? 0); }
++export function playRound(d, o) { const g = new Round(d, o); g.brain = new Brain(g, o.style ?? 'mixed', o.brain); g.brain.path.MaxVolume = o.brain?.maxPath ?? 'a'; const r = g.play(o.extraWaves ?? 0); r.tw = g.towers.map(t => ({n: t.type, a: t.a, b: t.b, d: t.dealt ?? 0, fed: !!t.max, g: t.site.group})); return r; }

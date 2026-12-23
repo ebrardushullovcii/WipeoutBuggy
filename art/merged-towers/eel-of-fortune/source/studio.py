@@ -25,7 +25,7 @@ VIEWS = {
     'almost': ('EelOfFortune_Spin', 110, -4, -4, (0, -1, 17.4), 9.5, 1.2),
     'livewire': ('EelOfFortune_Idle', 1, 8, 1, (8.6, 0, 9.4), 13.0, 1),
     'livewire-pulls': ('EelOfFortune_Spin', 11, -4, 0, (6.6, 0, 12.6), 18.0, 1),
-    'riptide': ('EelOfFortune_Idle', 1, -34, 2, (-9, 0, 12.2), 13.0, 1),
+    'riptide': ('EelOfFortune_Idle', 1, -3, 1, (-8.6, 0, 12.4), 13.0, 1),
     'riptide-sash': ('EelOfFortune_Idle', 1, -14, 2, (-9.4, 0, 6.6), 13.0, 1),
     'sign': ('EelOfFortune_Idle', 1, -6, 1, (0, -1, 9.2), 12.8, 1.6),
     'prize': ('EelOfFortune_Idle', 1, -12, 4, (-4.9, -2.8, 1.75), 4.6, 1),

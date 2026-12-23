@@ -33,6 +33,8 @@ LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_bat
 LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"], "redwater": ["Redwater's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"],
           "dam": ["The giant dam's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
 DEMOS = [
+    dict(file="demo/demo_newcomers.wav", title="A late wave on the giant dam, with everything new",
+         text="New. Nana is at the wheel. Rubber surfers (7 s), a leader and his chest (13 s), the chain with its can-can (22 s), Big Phony's bag (18 to 34 s), Grandpa (34 s), the tough ones with their pots (30 s), Frankenfridge (41 s), and a belly flop with three judges (47 s)."),
     dict(file="demo/demo_drivers.wav", title="The ten drivers, with your eyes closed",
          text="New. Five seconds each: at the wheel, in the air, a hit, a win. Nana Nitro (0 s), Big Tuna (5 s), DJ Coconut (10 s), Captain Crumbs (15 s), Pinchy (20 s), Professor Puddle (25 s), Tina Torque (30 s), Lucky Lou (35 s), Sir Floats (40 s), Kevin (45 s)."),
     dict(file="demo/demo_dam.wav", title="The giant dam's battle music",

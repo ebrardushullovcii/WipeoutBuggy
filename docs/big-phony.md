@@ -114,7 +114,7 @@ Each merged tower keeps everything both had, so **he keeps throwing the bag, alw
 - **Bag, merge power, rocket and premiere** each keep their own timer. If two rules say how far he throws, the longer one counts.
 - **For the four models:** they only need one clear opening or arm where the bag comes out. No hand has to hold it. The flying, landing and bursting bags are the same as his.
 
-**Next to other towers:** Dollop, the suggested support tower, would make his topple, flashes and rocket hit harder. She doesn't make him hold anybody longer.
+**Next to other towers:** [Max Volume](max-volume.md), the support tower, makes his topple, flashes and rocket hit harder. Nobody is held longer because of it.
 
 ## Build sheet
 

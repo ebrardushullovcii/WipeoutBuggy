@@ -61,16 +61,16 @@ def bell(b,r):
 
 def board(b,r):
  """The sign. The king has read it. That has never stopped him."""
- w,h,z,y=2.92,.72,2.99,-8.83;T=at(0,y,z)@rot('X',5)
+ w,h,z,y=3.12,.77,3.04,-8.83;T=at(0,y,z)@rot('X',5)
  for s in (-1,1):r.tube([(s*1.35,y+.03,z-h+.02),(s*1.3,y+.16,AXIS+1.25)],.1,6,STEEL);r.tube([(s*2.2,y+.05,z-h+.02),(s*.95,-7.75,AXIS+.7)],.08,6,STEEL)
  b.box((0,0,0),(2*w,.16,2*h),dark(ORANGE,.0),T,.05)
  for s in (-1,1):                                                       # front to the lake, back to the road
   M=T@at(0,s*.083,0)@(rot('X',90) if s<0 else rot('Z',180)@rot('X',90));f=flat(M);P=lambda x0,x1,y0,y1,c,d=.015:b.add([(x0,y0,d),(x1,y0,d),(x1,y1,d),(x0,y1,d)],[[0,1,2,3]],c,False,M,0,(0,0,-1))
   g=np.linspace(-w+.1,w-.1,9);cr=worn(CREAM,.35,1.1,.12);dk=worn(STEEL,.3,1.1,.1)
-  b.sheet(lambda u,v:M@V((u,v,.015)),g,[-.13,.25,h-.09],cr);b.sheet(lambda u,v:M@V((u,v,.015)),g,[-h+.1,-.13],dk)
+  b.sheet(lambda u,v:M@V((u,v,.015)),g,[.31,.5,h-.09],cr);b.sheet(lambda u,v:M@V((u,v,.015)),g,[-h+.1,-.2,.31],dk)
   if level()==3:continue
-  if s<0:words(b,f,'DO NOT BLOW',5.35,.6,'d9361f',0,.255,.06,True,.006);words(b,f,'KELVIN, THIS MEANS YOU',5.3,.36,YELLOW,0,-.38,.03,tol=.009)
-  else:words(b,f,'NOT YOU EITHER',5.2,.54,'d9361f',0,.255,.03,tol=.009);words(b,f,'EYES ON THE ROAD, PLEASE',5.2,.34,YELLOW,0,-.38,.03,tol=.011)
+  if s<0:words(b,f,'DO NOT BLOW',5.6,.3,'d9361f',0,.5,.04,True,.006,stretch=True);words(b,f,'KELVIN',3.7,.36,YELLOW,0,.045,.03,tol=.007,stretch=True);words(b,f,'THIS MEANS YOU',5.7,.39,YELLOW,0,-.44,.03,tol=.008,stretch=True)
+  else:words(b,f,'NOT YOU EITHER',5.6,.3,'d9361f',0,.5,.03,tol=.009,stretch=True);words(b,f,'EYES ON THE',5.7,.36,YELLOW,0,.045,.03,tol=.009,stretch=True);words(b,f,'ROAD, PLEASE',5.7,.39,YELLOW,0,-.44,.03,tol=.009,stretch=True)
  if level()==0:
   for x in (-w+.2,w-.2):
    for v in (-h+.2,h-.2):bolt(b,T@at(x,-.09,v)@rot('X',90),.06,STEEL)
@@ -123,5 +123,5 @@ def solid():
   P=[(R*cos(tau*(i+.5)/n)/cos(pi/n),y,z+R*sin(tau*(i+.5)/n)/cos(pi/n)) for R,y,z in ring for i in range(n)];k=len(ring);m=V((0,(ring[0][1]+ring[-1][1])/2,ring[0][2]))
   b.add(P,[[j*n+i,j*n+(i+1)%n,j*n+n+(i+1)%n,j*n+n+i] for j in range(k-1) for i in range(n)]+[list(range(n)),[(k-1)*n+i for i in range(n)]],CONCRETE,False,None,0,m)
  bar([(1.05,-.45,AXIS-.05),(1.05,-3.9,AXIS-.05)]);bar([(.7,-5.7,AXIS),(1.1,-7.5,AXIS),(1.95,-8.7,AXIS),(1.95,-9.,AXIS)])
- b.box((0,-3.3,ARM-.02),(3.7,6.6,.5),CONCRETE);b.box((0,-.12,-.9),(2*1.62+1.05,.26,3.4),CONCRETE);b.box((0,-4.75,1.55),(1.5,3.1,3.),CONCRETE);b.box((0,-8.83,2.99),(5.85,.35,1.5),CONCRETE);b.box((0,-.6,1.7),(.9,.9,2.6),CONCRETE);LEVEL[0]=0;return b
+ b.box((0,-3.3,ARM-.02),(3.7,6.6,.5),CONCRETE);b.box((0,-.12,-.9),(2*1.62+1.05,.26,3.4),CONCRETE);b.box((0,-4.75,1.55),(1.5,3.1,3.),CONCRETE);b.box((0,-8.83,3.04),(6.25,.35,1.6),CONCRETE);b.box((0,-.6,1.7),(.9,.9,2.6),CONCRETE);LEVEL[0]=0;return b
 if __name__=='__main__':deliver(FOLDER,'dam-horn',{'Dam Horn':horn},{'Dam Horn Solid':solid()})

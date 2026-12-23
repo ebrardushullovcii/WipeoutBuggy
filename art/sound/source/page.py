@@ -5,7 +5,7 @@ import music_table
 from core import *
 from check import balance
 
-GROUPS = ["Buggy", "Drivers", "Car: monster truck", "Car: motorcycle", "Car: tow truck", "Car: ice cream truck", "Car: shopping cart", "Weapons", "Mini evolutions", "Super weapons", "Loot", "Surfers", "Enemies", "Tower breakers", "Boss: surf van", "Boss: board giant", "Boss: shark rider", "Boss: kite captain", "Boss: surfer king", "Giant dam", "The last ride", "Road items", "Things to find", "Water cannon", "Freezer", "Giant fan", "Lightning tower", "Decoy", "Ramp tower", "Whirlpool", "Lighthouse", "Lifeguard post", "Building", "Tower trouble", "Water tank", "XP and waves", "Race", "Race: rivals", "Title and garage", "Menus", "Background"]
+GROUPS = ["Buggy", "Drivers", "Car tricks", "Car: monster truck", "Car: motorcycle", "Car: tow truck", "Car: ice cream truck", "Car: shopping cart", "Weapons", "Mini evolutions", "Super weapons", "Loot", "Surfers", "Enemies", "Tower breakers", "Boss: surf van", "Boss: board giant", "Boss: shark rider", "Boss: kite captain", "Boss: surfer king", "Speed Trap", "Flume of Doom", "Slushie Machine", "Frankenfridge", "Giant dam", "The last ride", "Road items", "Things to find", "Water cannon", "Freezer", "Giant fan", "Lightning tower", "Decoy", "Ramp tower", "Whirlpool", "Lighthouse", "Lifeguard post", "Building", "Tower trouble", "Water tank", "XP and waves", "Race", "Race: rivals", "Title and garage", "Menus", "Background"]
 
 
 def peaks(x, k=160):

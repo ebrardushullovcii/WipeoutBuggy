@@ -33,6 +33,16 @@ def burst(col, arm=None):
     arm = rig.build('DamBurst_Rig', col); o = b.make('DamBurst_Mesh', arm, col); rig.clip('DamBurst_Break', BURST_END); rig.clip('DamBurst_Pour', BURST_LOOP + 1, BURST_END - 1); return arm, o
 
 
+RUN = [0.]                                                        # how many pictures of water lie between s = -16 and each half metre further. It gets faster on the way down, so they get longer
+for i in range(140): RUN.append(RUN[-1] + .5 / (16 + 14 * smooth(0, 40, -16 + i / 2)) * RUNNING['Burst water'] * FPS / BEAT)
+
+
+def flow_to(s): q = max(0, min(139.999, (s + 16) * 2)); return RUN[int(q)] + (RUN[int(q) + 1] - RUN[int(q)]) * (q % 1)
+
+
+def flow_at(n): i = max(0, min(139, sum(q <= n for q in RUN) - 1)); return -16 + (i + (n - RUN[i]) / (RUN[i + 1] - RUN[i])) / 2
+
+
 def flood(b, rig, r):
     """The lake pours over the broken wall like over a weir."""
     rows_, cols = [-15, -4, 8, 19, 31, 45], [-1, 0, 1]; begin = [[4, 16, 4], [2, 17, 2], [2, 15, 2], [4, 12, 4], [7, 13, 7], [10, 15, 10]]; name = lambda i, k: 'flood_%d%s' % (i + 1, 'wme'[k])
@@ -45,19 +55,14 @@ def flood(b, rig, r):
     def share(a, s):
         i = max(0, min(4, next((q for q in range(5) if s <= rows_[q + 1]), 4))); t = max(0, min(1, (s - rows_[i]) / (rows_[i + 1] - rows_[i]))); x = max(-1, min(1, a / .72)); k = 0 if x < 0 else 1; e = x - cols[k]
         return {n: w for n, w in ((name(i, k), (1 - t) * (1 - e)), (name(i, k + 1), (1 - t) * e), (name(i + 1, k), t * (1 - e)), (name(i + 1, k + 1), t * e)) if w > .01}
-    nv, ns = 56, along(32); n1, n2, n3 = Noise(81, 1.), Noise(82, 1.), Noise(83, 1.); S = [-16 + 64 * j / ns for j in range(ns + 1)]; order = [r.randrange(11) for _ in range(nv)]
-    for i in range(1, nv): order[i] = order[i] if order[i] != order[i - 1] else order[i] + 3
-    paint = stripes(4); lines = strips(nv, 9, .55, [i for i in range(nv) if min(paint(order[i], 0)) > .6])
+    nv, ns = max(16, 40 >> LEVEL), along(44); n1, n2, n3 = Noise(81, 1.), Noise(82, 1.), Noise(83, 1.); S = [-16 + 64 * j / ns for j in range(ns + 1)]; A = [sin(pi / 2 * (2 * i / nv - 1)) * .35 + (2 * i / nv - 1) * .65 for i in range(nv + 1)]      # closer together at the edges
     def height(a, s):
         x = a * EDGE; body = 1.15 + 1.5 * smooth(.45, .8, abs(a)) + 1.5 * smooth(12, 30, s) * (1 - .3 * abs(a)); body *= 1 - abs(a) ** 9; lump = .95 * n1(x * .42 + s * .05) + .6 * n2(x * .9 + 5 + .5 * n3(s * .2)) + .85 * sin(s * .62 + 3.4 * n3(x * .23)) * smooth(6, 20, s)
         return body + lump * (1 - abs(a) ** 6) * (.45 + .55 * smooth(-4, 20, s)) - .5
-    top = []; ws = []
-    for j, s in enumerate(S):
-        for a in lines(j / ns): a = max(-1., min(1., a)); top.append(on(a * (edge(s) + 1.2), s) + frame(a * EDGE, s).col[2] * height(a, s)); ws.append(share(a, s))
-    m = nv + 1; f = [(j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i) for j in range(ns) for i in range(nv)]
-    white = lambda s: .12 * smooth(0, -14, s) + .55 * smooth(36, 47, s) + .16 * exp(-((s - 14) / 2.5) ** 2)
-    c = [[mix(paint(order[i], .3), FOAM, white(S[q])) for q in (j, j, j + 1, j + 1)] for j in range(ns) for i in range(nv)]
-    up = [(p if (top[p[1]] - top[p[0]]).cross(top[p[2]] - top[p[0]]).z > 0 else p[::-1]) for p in f]; b.mat = 'Burst water'; b.add(top, up, [(q if u == g else q[::-1]) for q, u, g in zip(c, up, f)], True, ws, False)
+    spot = lambda a, s: on(a * (edge(s) + 1.2), s) + frame(a * EDGE, s).col[2] * height(a, s)
+    def run(j, i):                                                 # white at the edges, where it falls off a step, and at the foot
+        a, s = A[i], S[j]; drop = height(a, s) - height(a, s + 2.5); return ((a + 1) * 1.5 + .10 * sin(s * .21 + 5 * a), flow_to(s), .14 + .34 * smooth(.72, 1., abs(a)) + .30 * smooth(.25, 1.5, drop) * smooth(6, 16, s) + .16 * exp(-((s - 13) / 3.) ** 2) + .55 * smooth(28, 46, s), 0.)
+    b.mat = 'Burst water'; b.water([[spot(a, s) for a in A] for s in S], run, lambda j, i: mix(mix(DEEP, MINT, height(A[i], S[j]) / 3.4), FOAM, .12 * smooth(0, -14, S[j]) + .5 * smooth(36, 47, S[j])), [share(a, s) for s in S for a in A])
     b.mat = 'Burst foam'                                          # foam along both edges, on the lip and in a thick roll at the foot
     def suds(a, s, z, lift=.0): b.bone = max(share(a, s), key=share(a, s).get); b.ball(on(a * edge(s), s) + frame(a * EDGE, s).col[2] * (max(0, height(a, s)) + lift), (z * 1.15, z * 1.15, z), None, 7 if z < 1 else 8, 4 if z < 1 else 5)
     for k in (-1, 1):
@@ -68,7 +73,7 @@ def flood(b, rig, r):
     for i in range(12):
         a = -.84 + 1.68 * ((i * 5) % 12) / 11; n = 'roll_%d' % (i + 1); w = r.uniform(4, 6.5); t = 12 + (i * 7) % 48
         def at(f, a=a, t=t, i=i):
-            u = ((f - t) % BURST_LOOP) / BURST_LOOP; s = 9 + 37 * u ** 1.35; size = smooth(0, .15, u) * (1 - .7 * smooth(.9, 1., u)) if f >= t else 0
+            u = ((f - t) % BURST_LOOP) / BURST_LOOP; s = flow_at(flow_to(46.) - RUNNING['Burst water'] * (1 - u)); size = smooth(0, .15, u) * (1 - .7 * smooth(.9, 1., u)) if f >= t else 0
             return on(a * edge(s), s) + frame(a * EDGE, s).col[2] * (height(a, s) - .1 - (4 if size < .01 else 0)), frame(a * EDGE, s) @ frame(a * EDGE, 24.).transposed(), max(.001, size)
         p = on(a * edge(24.), 24.) + frame(a * EDGE, 24.).col[2] * height(a, 24.); F = frame(a * EDGE, 24.); rig.bone(n, p, None, at); b.bone = n
         for q in range(5): x = (q / 4 - .5) * w; z = .85 * (1 - .5 * abs(q / 2 - 1)) * r.uniform(.8, 1.15); b.ball(p + F @ V((x, .7 * abs(q / 2 - 1) ** 2, 0)), (z * 1.35, z, z * .8), None, 7, 4)
