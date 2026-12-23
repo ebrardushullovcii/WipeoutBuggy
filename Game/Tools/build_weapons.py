@@ -60,6 +60,8 @@ def make_weapons():
     # The surfers' reactions and the ball they get stuffed into
     crowd = '/Game/Art/Crowd'; old = os.path.join(CACHE, 'crowd', 'bones.exr'); own = os.path.join(CACHE, 'crowd', 'Surfer', 'bones_Surfer.exr'); own = own if os.path.exists(own) else old
     bones = texture(own, crowd, 'data')
+    breaker = os.path.join(CACHE, 'crowd', 'TowerBreaker', 'bones_TowerBreaker.exr')
+    if os.path.exists(breaker): texture(breaker, crowd, 'data')
     for f in ('crowd.json', 'surfer_clips.json'):
         if os.path.exists(os.path.join(CACHE, 'crowd', f)): os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(CACHE, 'crowd', f), DATA)
     suit = os.path.join(CACHE, 'weapons', 'suit')

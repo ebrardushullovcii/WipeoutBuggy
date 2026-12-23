@@ -14,7 +14,7 @@ class ARoundGame;
  * -WeaponTest=SharkPack5+WhaleDrop3   these, at these levels   -WeaponTest=all   every weapon at levels 1 and 5   -WeaponTest=parts   the car with every part
  * -WeaponTest=loot                    a chest, the pick, a super weapon: a picture of every step
  * -WeaponTest=chaos -Surfers=300      six weapons at once in the biggest crowd: measures the frame rate   -Mix=PersonalWave+SharkPack+...  which six
- * -Seconds=9  per weapon   -Shots=1  seconds between pictures   -Crowd=90   -Effects=MoreAtOnce3+Bounce1   -WeaponTag=name   -WeaponVideo=file.mp4 -FFmpeg=...
+ * -Each=9  seconds per weapon (Seconds= belongs to the engine)   -Shots=1  seconds between pictures   -Crowd=90   -Effects=MoreAtOnce3+Bounce1   -WeaponTag=name   -WeaponVideo=file.mp4 -FFmpeg=...
  */
 UCLASS()
 class AWeaponTest : public AActor

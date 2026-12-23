@@ -24,7 +24,7 @@ void ALootField::Setup(ARoundGame* InRound)
 	Places.Reset(); Hard.Reset();
 	ON_SCOPE_EXIT
 	{
-		for (const FTransform& P : Places) { const float D = DropAround(P.GetLocation()); Hard.Add(D > 0.55f); UE_LOG(LogTemp, Display, TEXT("Loot spot at %.0f, %.0f, height %.1f: %.0f%% of its edge drops off%s"), P.GetLocation().X / 100, -P.GetLocation().Y / 100, P.GetLocation().Z / 100, D * 100, D > 0.55f ? TEXT(", golden") : TEXT("")); }
+		for (const FTransform& P : Places) { const float D = DropAround(P.GetLocation()); Hard.Add(D > 0.6f); UE_LOG(LogTemp, Display, TEXT("Loot spot at %.0f, %.0f, height %.1f: %.0f%% of the ways lead to an edge%s"), P.GetLocation().X / 100, -P.GetLocation().Y / 100, P.GetLocation().Z / 100, D * 100, D > 0.6f ? TEXT(", golden") : TEXT("")); }
 	};
 	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It) if (It->Tags.Num() && It->Tags[0] == "Loot") Places.Add(It->GetActorTransform());
 	if (Places.Num()) return;
@@ -38,17 +38,22 @@ void ALootField::Setup(ARoundGame* InRound)
 
 float ALootField::DropAround(const FVector& At) const
 {
-	// Standing on the spot and looking around: how much of the ring falls away or is sea?
-	int32 Low = 0, All = 0;
-	for (const float R : { 700.f, 1200.f, 1800.f }) for (int32 i = 0; i < 16; ++i)
+	// Walk away from the spot in 16 directions: how many end at an edge, like that of a roof or a cliff, or in the sea? A slope you can drive up doesn't count.
+	int32 Edges = 0;
+	for (int32 i = 0; i < 16; ++i)
 	{
 		const float A = i * PI / 8.f;
-		const FVector P = At + FVector(FMath::Cos(A), FMath::Sin(A), 0) * R;
-		FHitResult Hit;
-		const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 900), P - FVector(0, 0, 9000), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(LootSpot), true));
-		++All; Low += !bHit || Hit.ImpactPoint.Z < At.Z - 230. || Hit.ImpactPoint.Z < 0.;
+		double Last = At.Z;
+		for (float R = 200.f; R <= 2000.f; R += 150.f)
+		{
+			const FVector P(At.X + FMath::Cos(A) * R, At.Y + FMath::Sin(A) * R, Last);
+			FHitResult Hit;
+			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 250), P - FVector(0, 0, 6000), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(LootSpot), true));
+			if (!bHit || Hit.ImpactPoint.Z < Last - 230. || Hit.ImpactPoint.Z < 0.) { ++Edges; break; }
+			Last = Hit.ImpactPoint.Z;
+		}
 	}
-	return float(Low) / All;
+	return Edges / 16.f;
 }
 
 void ALootField::Clear()

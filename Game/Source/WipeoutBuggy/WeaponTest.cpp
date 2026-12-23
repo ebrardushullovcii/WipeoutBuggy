@@ -34,7 +34,7 @@ ARoundController* AWeaponTest::Player() const { return Cast<ARoundController>(Ge
 void AWeaponTest::Begin(const FString& What)
 {
 	const TCHAR* L = FCommandLine::Get();
-	FParse::Value(L, TEXT("WeaponTag="), Tag); FParse::Value(L, TEXT("Surfers="), Surfers); FParse::Value(L, TEXT("Crowd="), Crowd); FParse::Value(L, TEXT("Seconds="), Seconds); FParse::Value(L, TEXT("Shots="), Every);
+	FParse::Value(L, TEXT("WeaponTag="), Tag); FParse::Value(L, TEXT("Surfers="), Surfers); FParse::Value(L, TEXT("Crowd="), Crowd); FParse::Value(L, TEXT("Each="), Seconds); FParse::Value(L, TEXT("Shots="), Every);
 	FString Text, FFmpeg;
 	TArray<FString> List;
 	if (FParse::Value(L, TEXT("Effects="), Text)) { Text.ParseIntoArray(List, TEXT("+")); for (const FString& S : List) Effects.Add(Parse(S)); }
@@ -126,6 +126,7 @@ void AWeaponTest::Tick(float Dt)
 	if (!bReady)
 	{
 		bReady = true;
+		if (Player() && Player()->Screens()) Player()->Screens()->ToggleHelp(); // the list of keys would cover the crowd
 		if (Mode.IsEmpty()) Next();
 		else if (Mode == TEXT("chaos"))
 		{
