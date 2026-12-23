@@ -1,6 +1,6 @@
 #!/bin/bash
 # bash fair.sh <rounds per way of playing and difficulty>      in a copy of the repo, see the README
-export OUT=$(mktemp -d) V='{"no lanes":{"roam":true},"lanes":{"roam":{"lanes":true}},"lanes, 75 % follow":{"roam":{"lanes":{"share":0.75}}},"lanes drawn on purpose":{"roam":{"lanes":true},"draw":true}}'
+export OUT=$(mktemp -d) V='{"no lanes":{"roam":true},"lanes":{"roam":{"lanes":true}},"lanes, 75 % follow":{"roam":{"lanes":{"share":0.75}}},"lanes drawn on purpose":{"roam":{"lanes":true},"brain":{"draw":true}}}'
 for p in 0 1 2 3; do node fair.mjs $p 4 ${1:-4} & done; wait
 python3 - "$OUT" <<'P'
 import json,sys,glob
