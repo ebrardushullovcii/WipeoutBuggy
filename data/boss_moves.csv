@@ -5,7 +5,8 @@ SurfVan_ChargeEvery,SurfVan,ChargeEverySeconds,11,Tries to ram you this often
 SurfVan_ChargeRange,SurfVan,ChargeRange,40,Only charges when you are this close (m)
 SurfVan_ChargeSpeed,SurfVan,ChargeSpeed,17,Speed while charging (m/s). Slower than the buggy so you can dodge
 SurfVan_ChargeDamage,SurfVan,ChargeDamage,16,Damage to the car if the charge hits
-KiteCaptain_SwitchEvery,KiteCaptain,SwitchRoadSeconds,14,Flies to another road this often
+KiteCaptain_SwitchEvery,KiteCaptain,SwitchRoadSeconds,14,Flies to another road this often. The wait starts when he gets there
+KiteCaptain_SwitchForward,KiteCaptain,SwitchForward,50,He crosses on a slant and gets this much closer to the tank (m)
 KiteCaptain_AirArmor,KiteCaptain,AirDamageTaken,0.5,Share of damage taken while flying
 KiteCaptain_DownSeconds,KiteCaptain,DownSeconds,7,How long a fan or a jump hit keeps him on the ground
 BoardGiant_Shield,BoardGiant,FrontDamageTaken,0.45,Share of damage taken from the front while the board is up

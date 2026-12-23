@@ -1,2 +1,3 @@
-Name,DisplayName,MidBoss,EndBoss,TankX,TankY
-Coast,Hilly coast,SurfVan,BoardGiant,32,104
+Name,DisplayName,MidBoss,EndBoss,TankX,TankY,WaveMode
+Coast,Hilly coast,SurfVan,BoardGiant,32,104,Normal
+Redwater,Redwater canyon,KiteCaptain,SharkRider,0,0,Redwater

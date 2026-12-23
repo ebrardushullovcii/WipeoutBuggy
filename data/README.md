@@ -31,15 +31,19 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 | `drivers` | One driver |
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
-| `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast, copied from the map project |
+| `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
 
 ## How the numbers combine
 
 **Enemy health** = `Health` × the wave's `HealthMultiplier` × the difficulty. Bosses use `BossHealth` instead of `EnemyHealth`. Damage works the same way.
 
-**Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Normal` or `Playtest`. `MidBoss` and `EndBoss` are looked up in `maps`. In playtest rows, `StartingWeaponLevel` levels the personal wave up by itself, because that version has no loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
+**Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Playtest` for the 5-wave version. For the full game, take the map's `WaveMode` from `maps`: `Normal` is the coast and `Redwater` is Redwater. `wave_scaling` works the same way. `MidBoss` and `EndBoss` are looked up in `maps`. In playtest rows, `StartingWeaponLevel` levels the personal wave up by itself, because that version has no loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
 
 **Endless.** After the last wave, repeat waves 13 and 14, with the last wave every fifth time. Multiply by the three `Endless…Growth` rules once per extra wave.
+
+**Kite captain.** Every `SwitchRoadSeconds` he picks an open road at random. If it's another one, he flies there on a slant at his normal speed and arrives `SwitchForward` meters closer to the tank. The wait starts again when he gets there. Within 20 m of the tank he stays.
+
+**Bringing flyers down.** A fan brings a flyer down for its `GroundSeconds`. So does your car when it takes off within 7 m of it, for 4 seconds. On the ground every weapon hits it fully.
 
 **Tower numbers.** Start with the tower's `Tier` 0 rows in `tower_stats`. Then apply the rows of every owned upgrade, path A first and then path B, each from tier 1 up. `Set` replaces the number, `Add` adds and `Multiply` multiplies. A number that isn't there is off.
 
