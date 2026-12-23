@@ -37,6 +37,11 @@ PIECES = {
     'sunscreen-slick': dict(Slick=dict(shadow=0, lod=1), Slick_Sun=dict(shadow=0, lod=1), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), Coffin_Bald=dict(root='Coffin', but=['Bottle_'], hide=['shade']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
+    'frost-exhaust': dict(Snowman={}, FrostCloud=dict(shadow=0), IceBlock=dict(shadow=0)),
+    # WeaponLaserHeadlights.cpp draws the ants itself, because their heads turn. So they aren't called Ant_L and Ant_R like in places.json, or the arsenal would draw them too.
+    'laser-headlights': dict(Ant_Left=dict(root='Ant_L', spots=['Ant_L_Beam']), Ant_Right=dict(root='Ant_R', spots=['Ant_R_Beam']), LaserBeam=dict(shadow=0), BurnSpot=dict(shadow=0)),
+    'seagull-swarm': dict(Gull=dict(but=['Gull_XP']), Gull_XP=dict(root='Gull', only=['Gull_XP'], shadow=0), Fry={}, FryBox=dict(but=['FryBox_HitchArms']), FryBox_HitchArms=dict(root='FryBox', only=['FryBox_HitchArms'], clips=0)),
+    'black-hole-drain': dict(Drain=dict(shadow=0, spots=['Drain_Mouth']), Tub=dict(but=['Tub_HitchArms', 'Tub_BumperArms']), Tub_HitchArms=dict(root='Tub', only=['Tub_HitchArms'], clips=0), Tub_BumperArms=dict(root='Tub', only=['Tub_BumperArms'], clips=0)),
     # Ghost cars: every sheet in three patterns. The ironing board's second and third sheet come one by one, with the levels.
     'ghost-cars': dict(**{'Ghost_' + n + p: dict(root='Ghost_' + n, spots=['Puff_Spot_' + n], paint=dict(M_Weapons6_Sheet_White='Sheet' + p) if p else {}) for n in ('Buggy', 'Motorcycle', 'Monster') for p in ('', '_Roses', '_Picnic')},
                        Ghost_Puff=dict(shadow=0), Boo_Word=dict(root='Boo', only=['Boo_Word'], shadow=0), Boo_Ring=dict(root='Boo', only=['Boo_Ring'], shadow=0),
@@ -80,7 +85,7 @@ PIECES = {
     'bubble-wrap': dict(Wrap_Film=dict(root='BubbleWrap', only=['Wrap_Film'], shadow=0), **{f'Wrap_Bumps_{i}': dict(root='BubbleWrap', only=[f'Wrap_Bumps_{i}'], lod=1, shadow=0) for i in (1, 2, 3)},
                         Wrap_Print=dict(root='BubbleWrap', only=['Wrap_Tape', 'Wrap_Labels'], shadow=0), Wrap_Burst=dict(root='BubbleWrap', only=['Wrap_Burst'], lod=1, shadow=0)),
 }
-LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek')
+LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard')
 ONCE = {'Flippers_Wave'}
 
 
