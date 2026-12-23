@@ -45,7 +45,12 @@ public:
 	void Say(const FString& What, float Seconds = 1.6f);
 	void Save();
 	double Field(FName Name) const;
+	/** Gives a car its garage numbers, with whatever F1 changed counting on top as a share. */
+	static void OnTop(const UTunePanel* Panel, const struct FCarInfo& Info, UBuggyTuning& T);
 	void SetField(FName Name, double Value, bool bAnyCar);
+	/** The number as the game came, and a counter that goes up with every change. */
+	double PlainField(FName Name) const;
+	int32 Version = 0;
 
 private:
 	bool Changed(const FTuneLine& L) const;

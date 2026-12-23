@@ -112,7 +112,7 @@ def toolbox():
   for i,(o,z) in enumerate(dr):
    s=3*i;q=ease([(0,0),(s+1,0),(s+4,.225),(s+6,.195),(18,.20),(24+0*i,.0),(29,0)],t) if i<2 else ease([(0,0),(29,0)],t);o.location=(0,q,z+.004*sin(t*3.1)*(q>.05));o.rotation_euler=(0,0,radians(2.5*sin(t*2.2)*(q>.05)*max(0,1-t/20)))
  clip(parts,'Toolbox_Out',30,out,1);clip(parts,'Toolbox_Peek',97,idle,2);return cb
-SPOTS={'Toolbox':[((0,2.40,.50),0,'Rear bumper'),((.33,-.02,.96),-90,'Passenger seat'),((0,-2.08,.60),180,'Front bumper')]}
+SPOTS={'Toolbox':[((0,2.40,.50),0,'Rear bumper'),((.33,-.02,.96),-90,'Passenger seat'),((0,-2.30,.60),180,'Front bumper')]}
 INSPECT={'CrabKing':(1.6,0,0),'Toolbox':(3.4,0,0)}
 FILE='crab-crew';LOOPS=('Crab_Run','Crab_Hold','Crab_Cheer','King_Run','King_Hold','King_Cheer','Toolbox_Peek');LIMIT={'King_Mesh':5500}
 def build():

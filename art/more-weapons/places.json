@@ -34,7 +34,7 @@
      ],
      "turn_z": 180,
      "blocked_by": [
-      "SharkWasher 2"
+      "Flamingo 4"
      ]
     }
    ]
@@ -52,6 +52,7 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "Flamingo 1",
       "PinballMachine 1",
       "Speakers 2"
      ]
@@ -107,6 +108,7 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "Flamingo 1",
       "PinballMachine 1",
       "SharkWasher 1",
       "Washer 1"
@@ -144,6 +146,7 @@
      "turn_z": 0,
      "blocked_by": [
       "Catcher 1",
+      "Flamingo 1",
       "Octopus 1",
       "PinballMachine 1",
       "Podium 1",
@@ -179,7 +182,9 @@
       1.165
      ],
      "turn_z": 32,
-     "blocked_by": []
+     "blocked_by": [
+      "Ant_L 1"
+     ]
     },
     {
      "name": "Right edge of the roof",
@@ -208,6 +213,7 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "Flamingo 3",
       "FryBox 2",
       "Kennel 1"
      ]
@@ -221,10 +227,26 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "Flamingo 2",
       "Octopus 2",
       "Podium 2",
       "Speakers 2",
       "Tub 2"
+     ]
+    },
+    {
+     "name": "Front bumper",
+     "at": [
+      0,
+      -2.3,
+      0.6
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Kennel 3",
+      "Podium 3",
+      "Toolbox 3",
+      "Tub 3"
      ]
     }
    ]
@@ -242,7 +264,8 @@
      ],
      "turn_z": 0,
      "blocked_by": [
-      "SauceDancer 1"
+      "SauceDancer 1",
+      "Snowman 2"
      ]
     },
     {
@@ -253,7 +276,9 @@
       0.78
      ],
      "turn_z": 0,
-     "blocked_by": []
+     "blocked_by": [
+      "Snowman 1"
+     ]
     }
    ]
   },
@@ -281,6 +306,7 @@
      "turn_z": 0,
      "blocked_by": [
       "BeachBlaster 1",
+      "Flamingo 2",
       "Octopus 2",
       "Podium 2",
       "Rex 2",
@@ -302,6 +328,7 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "Flamingo 1",
       "SharkWasher 1",
       "TsunamiFlippers 1",
       "Tuba 2",
@@ -317,6 +344,7 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "Flamingo 2",
       "Octopus 2",
       "Rex 2",
       "Speakers 2",
@@ -327,12 +355,13 @@
      "name": "Front bumper",
      "at": [
       0,
-      -2.08,
+      -2.3,
       0.6
      ],
      "turn_z": 180,
      "blocked_by": [
       "Kennel 3",
+      "Rex 3",
       "Toolbox 3",
       "Tub 3"
      ]
@@ -352,8 +381,10 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "Flamingo 3",
       "FryBox 2",
-      "Rex 1"
+      "Rex 1",
+      "Snowman 1"
      ]
     },
     {
@@ -375,12 +406,13 @@
      "name": "Front bumper",
      "at": [
       0,
-      -2.08,
+      -2.3,
       0.6
      ],
      "turn_z": 0,
      "blocked_by": [
       "Podium 3",
+      "Rex 3",
       "Toolbox 3",
       "Tub 3"
      ]
@@ -400,6 +432,7 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "Flamingo 1",
       "PinballMachine 1",
       "SharkWasher 1",
       "Washer 1"
@@ -414,6 +447,7 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "Flamingo 2",
       "Podium 2",
       "Rex 2",
       "Speakers 2",
@@ -450,6 +484,7 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "Flamingo 4",
       "FryBox 1",
       "SharkWasher 2",
       "Toolbox 1",
@@ -500,6 +535,7 @@
      "turn_z": 0,
      "blocked_by": [
       "Arcade 1",
+      "Flamingo 4",
       "FryBox 1",
       "SharkWasher 2",
       "Toolbox 1"
@@ -514,6 +550,7 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "Flamingo 2",
       "Octopus 2",
       "Podium 2",
       "Rex 2",
@@ -524,13 +561,14 @@
      "name": "Front bumper",
      "at": [
       0,
-      -2.08,
+      -2.3,
       0.6
      ],
      "turn_z": 180,
      "blocked_by": [
       "Kennel 3",
       "Podium 3",
+      "Rex 3",
       "Toolbox 3"
      ]
     }
@@ -550,6 +588,7 @@
      "turn_z": 0,
      "blocked_by": [
       "Arcade 1",
+      "Flamingo 4",
       "SharkWasher 2",
       "Toolbox 1",
       "Tub 1"
@@ -564,6 +603,7 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "Flamingo 3",
       "Kennel 1",
       "Rex 1"
      ]
@@ -597,6 +637,7 @@
      "turn_z": 0,
      "blocked_by": [
       "Arcade 1",
+      "Flamingo 4",
       "FryBox 1",
       "SharkWasher 2",
       "Tub 1"
@@ -621,14 +662,153 @@
      "name": "Front bumper",
      "at": [
       0,
-      -2.08,
+      -2.3,
       0.6
      ],
      "turn_z": 180,
      "blocked_by": [
       "Kennel 3",
       "Podium 3",
+      "Rex 3",
       "Tub 3"
+     ]
+    }
+   ]
+  },
+  "Flamingo": {
+   "weapon": "Inflatable flamingo",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.28,
+      2.18
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Hood, middle",
+     "at": [
+      0,
+      -1.02,
+      1.045
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Octopus 2",
+      "Podium 2",
+      "Rex 2",
+      "Speakers 2",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Rear wing, middle",
+     "at": [
+      0,
+      1.62,
+      1.505
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "FryBox 2",
+      "Kennel 1",
+      "Rex 1"
+     ]
+    },
+    {
+     "name": "Rear bumper",
+     "at": [
+      0,
+      2.38,
+      0.5
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 1",
+      "ChumBucket 1",
+      "FryBox 1",
+      "SharkWasher 2",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    }
+   ]
+  },
+  "SawFish": {
+   "weapon": "Saw wheels",
+   "replaces": [],
+   "places": [
+    {
+     "name": "All four hubs",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn_z": 0,
+     "blocked_by": []
+    }
+   ]
+  },
+  "Snowman": {
+   "weapon": "Frost exhaust",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Left exhaust",
+     "at": [
+      0.56,
+      1.835,
+      0.78
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "HotSauce 2",
+      "Kennel 1"
+     ]
+    },
+    {
+     "name": "Right exhaust",
+     "at": [
+      -0.56,
+      1.835,
+      0.78
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "HotSauce 1",
+      "SauceDancer 1",
+      "SharkWasher 2"
+     ]
+    }
+   ]
+  },
+  "Ant_L": {
+   "weapon": "Laser headlights",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Both headlights",
+     "at": [
+      0.493,
+      -1.709,
+      0.953
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Tuba 1"
      ]
     }
    ]
@@ -651,6 +831,7 @@
      "blocked_by": [
       "BeachBlaster 1",
       "Catcher 1",
+      "Flamingo 1",
       "Octopus 1",
       "SharkWasher 1",
       "Washer 1"
@@ -699,6 +880,7 @@
      "turn_z": 0,
      "blocked_by": [
       "Catcher 1",
+      "Flamingo 1",
       "Octopus 1",
       "PinballMachine 1",
       "Podium 1",
@@ -708,15 +890,16 @@
     {
      "name": "Rear bumper",
      "at": [
-      0,
-      2.27,
+      -0.2,
+      2.4,
       0.47
      ],
      "turn_z": 0,
      "blocked_by": [
       "Arcade 1",
-      "ChumBucket 1",
+      "Flamingo 4",
       "FryBox 1",
+      "Snowman 2",
       "Toolbox 1",
       "Tub 1"
      ]
@@ -781,7 +964,8 @@
      ],
      "turn_z": 0,
      "blocked_by": [
-      "HotSauce 1"
+      "HotSauce 1",
+      "Snowman 2"
      ]
     }
    ]

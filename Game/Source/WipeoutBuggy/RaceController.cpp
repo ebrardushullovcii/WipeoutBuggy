@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "InputKeyEventArgs.h"
 #include "Kismet/GameplayStatics.h"
+#include "MenuScreens.h"
 #include "Misc/App.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
@@ -64,7 +65,12 @@ void ARaceController::Again()
 	if (ARaceDirector* Race = GetRace()) Race->Restart();
 }
 
-void ARaceController::Leave() { SetPause(false); UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast")); }
+void ARaceController::Leave(bool bGarage)
+{
+	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Map;
+	SetPause(false);
+	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
+}
 
 bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 {

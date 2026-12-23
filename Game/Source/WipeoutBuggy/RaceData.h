@@ -38,6 +38,8 @@ struct FRaceTrackRow
 {
 	FName Name;
 	FString Title, Won, Lost;
+	/** The map that the first win unlocks. */
+	FName OpensMap;
 	/** Makes the rivals of this course faster or slower than the shared rules say. */
 	float RivalPace = 1.f;
 	/** Spots to start from, for the F1 menu. */

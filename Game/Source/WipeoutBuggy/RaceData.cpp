@@ -89,7 +89,7 @@ void FRaceData::Load()
 	Read(TEXT("race_tracks"), [this](FGet G)
 	{
 		FRaceTrackRow& T = Tracks.AddDefaulted_GetRef();
-		T.Name = *G(TEXT("Name")); T.Title = G(TEXT("DisplayName")); T.Won = G(TEXT("WonText")); T.Lost = G(TEXT("LostText")); T.RivalPace = N(G, TEXT("RivalPace"));
+		T.Name = *G(TEXT("Name")); T.Title = G(TEXT("DisplayName")); T.OpensMap = *G(TEXT("OpensMap")); T.Won = G(TEXT("WonText")); T.Lost = G(TEXT("LostText")); T.RivalPace = N(G, TEXT("RivalPace"));
 	});
 	Read(TEXT("race_places"), [this](FGet G)
 	{

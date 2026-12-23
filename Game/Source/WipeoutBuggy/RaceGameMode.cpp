@@ -1,5 +1,6 @@
 #include "RaceGameMode.h"
 #include "Engine/World.h"
+#include "GameSettings.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceTest.h"
@@ -24,4 +25,5 @@ void ARaceGameMode::StartPlay()
 	ARaceTest* Test = nullptr;
 	if (FParse::Value(FCommandLine::Get(), TEXT("RaceTest="), Races)) { Test = GetWorld()->SpawnActor<ARaceTest>(); Test->Prepare(*Director, Races); }
 	Director->FinishSpawning(FTransform::Identity);
+	if (!Races) FGameSettings::Get().Start(GetWorld()); // the player's volume, view and buttons
 }

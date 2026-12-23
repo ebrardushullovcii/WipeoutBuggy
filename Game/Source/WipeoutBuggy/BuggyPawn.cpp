@@ -1,4 +1,6 @@
 #include "BuggyPawn.h"
+#include "GameSettings.h"
+#include "RoundController.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/BoxComponent.h"
@@ -176,28 +178,45 @@ void ABuggyPawn::Bind()
 	DriftAction = Make(TEXT("Drift"), EInputActionValueType::Boolean);
 	ResetAction = Make(TEXT("Reset"), EInputActionValueType::Boolean);
 	HelpAction = Make(TEXT("Help"), EInputActionValueType::Boolean);
+	MapKeys();
+}
 
+/** The player's own buttons, plus the second ones that always work unless something else took them. */
+void ABuggyPawn::MapKeys()
+{
+	const FGameSettings& S = FGameSettings::Get();
+	SeenKeys = S.KeyChanges;
+	Keys->UnmapAll();
 	auto Map1 = [this](UInputAction* A, FKey Key, bool bNegate = false)
 	{
 		FEnhancedActionKeyMapping& Row = Keys->MapKey(A, Key);
 		if (Key.IsAxis1D() && Key != EKeys::Gamepad_LeftTriggerAxis && Key != EKeys::Gamepad_RightTriggerAxis)
 		{
 			UInputModifierDeadZone* Dead = NewObject<UInputModifierDeadZone>(Keys);
-			Dead->LowerThreshold = 0.16f;
+			Dead->LowerThreshold = FGameSettings::Live.Dead;
 			Dead->UpperThreshold = 0.95f;
 			Row.Modifiers.Add(Dead);
 		}
 		if (bNegate) Row.Modifiers.Add(NewObject<UInputModifierNegate>(Keys));
 	};
-	Map1(GasAction, EKeys::W); Map1(GasAction, EKeys::Up);
-	Map1(GasAction, EKeys::S, true); Map1(GasAction, EKeys::Down, true);
-	Map1(GasAction, EKeys::Gamepad_RightTriggerAxis); Map1(GasAction, EKeys::Gamepad_LeftTriggerAxis, true);
-	Map1(SteerAction, EKeys::D); Map1(SteerAction, EKeys::Right);
-	Map1(SteerAction, EKeys::A, true); Map1(SteerAction, EKeys::Left, true);
+	const auto Main = [&](UInputAction* A, EAct What, bool bNegate = false)
+	{
+		Map1(A, S.KeyOf(What, false), bNegate);
+		FKey Pad = S.KeyOf(What, true);
+		// Triggers give more or less gas, not just on or off.
+		if (A == GasAction) Pad = Pad == EKeys::Gamepad_RightTrigger ? EKeys::Gamepad_RightTriggerAxis : Pad == EKeys::Gamepad_LeftTrigger ? EKeys::Gamepad_LeftTriggerAxis : Pad;
+		if (A != SteerAction) Map1(A, Pad, bNegate);
+	};
+	const auto Also = [&](UInputAction* A, FKey Key, bool bNegate = false) { if (S.Holder(Key, Key.IsGamepadKey()) == EAct::Count) Map1(A, Key, bNegate); };
+	Main(GasAction, EAct::Go); Also(GasAction, EKeys::Up);
+	Main(GasAction, EAct::Brake, true); Also(GasAction, EKeys::Down, true);
+	Main(SteerAction, EAct::Right); Also(SteerAction, EKeys::Right);
+	Main(SteerAction, EAct::Left, true); Also(SteerAction, EKeys::Left, true);
 	Map1(SteerAction, EKeys::Gamepad_LeftX);
-	Map1(BoostAction, EKeys::LeftShift); Map1(BoostAction, EKeys::RightShift); Map1(BoostAction, EKeys::Gamepad_FaceButton_Bottom);
-	Map1(DriftAction, EKeys::SpaceBar); Map1(DriftAction, EKeys::Gamepad_FaceButton_Left); Map1(DriftAction, EKeys::Gamepad_RightShoulder);
-	Map1(ResetAction, EKeys::R); Map1(ResetAction, EKeys::Gamepad_FaceButton_Top); Map1(ResetAction, EKeys::Gamepad_DPad_Up); // in a round Y opens the building view first
+	Main(BoostAction, EAct::Boost); Also(BoostAction, EKeys::RightShift);
+	Main(DriftAction, EAct::Drift); Also(DriftAction, EKeys::Gamepad_FaceButton_Left); Also(DriftAction, EKeys::Gamepad_RightShoulder);
+	Main(ResetAction, EAct::Reset);
+	if (!Cast<ARoundController>(GetController())) Also(ResetAction, EKeys::Gamepad_FaceButton_Top);
 	Map1(HelpAction, EKeys::H); Map1(HelpAction, EKeys::Gamepad_Special_Right);
 }
 
@@ -244,7 +263,24 @@ void ABuggyPawn::SetupPlayerInputComponent(UInputComponent* Input)
 
 void ABuggyPawn::ReadInput(float Dt)
 {
+	if (Keys && SeenKeys != FGameSettings::Get().KeyChanges)
+	{
+		MapKeys();
+		if (const APlayerController* PC = Cast<APlayerController>(GetController())) if (auto* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer())) Sub->RequestRebuildControlMappings();
+	}
 	FBuggyInput Now = bAutoDrive ? AutoInput : Wanted;
+	if (!bAutoDrive)
+	{
+		if (FGameSettings::Live.bAutoGas && FMath::Abs(Now.Throttle) < 0.1f) Now.Throttle = 1.f;
+		if (FGameSettings::Live.bBoostToggle)
+		{
+			// One press starts it. The next one, or an empty board, ends it.
+			if (Now.bBoost && !bBoostHeld) bBoostOn = !bBoostOn;
+			bBoostHeld = Now.bBoost;
+			if (State.Boost <= 0.01f) bBoostOn = false;
+			Now.bBoost = bBoostOn;
+		}
+	}
 	if (bWrecked || bHeld) { Now = FBuggyInput(); Now.bDrift = true; }
 	if (FMath::Abs(Now.Throttle) > 0.1f) bHasDriven = true;
 	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
@@ -746,7 +782,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	CamFocus.Z = FMath::Clamp(CamFocus.Z, Car.Z - 190.f, Car.Z + 190.f);
 
 	const float Slope = bAir ? FMath::Clamp(Vel.Z / 1400.f, -1.f, 1.f) * 10.f : FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::VectorPlaneProject(CamDir, State.GroundNormal).GetSafeNormal().Z, -1.f, 1.f))) * 0.55f;
-	CamSlope = FMath::FInterpTo(CamSlope, Slope, Dt, 2.6f);
+	CamSlope = FMath::FInterpTo(CamSlope, FGameSettings::Live.bLevel ? 0.f : Slope, Dt, 2.6f);
 	CamAir = FMath::FInterpTo(CamAir, bAir ? 1.f : 0.f, Dt, bAir ? 2.2f : 3.5f);
 	CamKick = FMath::Max(CamKick - Dt * 2.6f, 0.f);
 	CamClock += Dt;
@@ -782,12 +818,13 @@ void ABuggyPawn::MoveCamera(float Dt)
 		Eye += GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Up, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(20.f), Q) && !Hit.bStartPenetrating ? Up * Hit.Time : Up;
 	}
 
-	const float Shake = T.CamShake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f : 0.f));
+	const float Shake = T.CamShake * FGameSettings::Live.Shake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f : 0.f));
 	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (CamDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
 	const FVector Look = Aim + CamDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
 	Camera->SetWorldLocationAndRotation(Eye, (Look - Eye).Rotation());
 
 	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(Speed / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
-	Camera->SetFieldOfView(bCutCamera ? Fov : FMath::FInterpTo(Camera->FieldOfView, Fov, Dt, State.bBoosting ? 5.f : 2.6f));
+	const float Wide = Fov + FGameSettings::Live.Fov;
+	Camera->SetFieldOfView(bCutCamera ? Wide : FMath::FInterpTo(Camera->FieldOfView, Wide, Dt, State.bBoosting ? 5.f : 2.6f));
 	bCutCamera = false;
 }

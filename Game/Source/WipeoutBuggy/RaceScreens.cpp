@@ -313,7 +313,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 		P.Plate(EPlate::Navy, At, { 760, 190 });
 		P.Text(TEXT("Leave the race?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		P.Text(TEXT("This race won't count."), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
-		Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [Self] { Self->Asking = false; } }, { "Leave", TEXT("Back to the coast"), EPlate::Red, [C] { C->Leave(); } } };
+		Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [Self] { Self->Asking = false; } }, { "Leave", TEXT("Back to the maps"), EPlate::Red, [C] { C->Leave(); } } };
 	}
 	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Again", TEXT("Race again"), EPlate::Teal, [C] { C->Again(); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->Asking = true; Self->Spots.Focus("Resume"); } } };
 	float Y = Asking ? 500.f : 300.f;
@@ -373,7 +373,9 @@ void SRaceScreens::Result(const FPainter& P) const
 	S.Piece(TEXT("garage-bolt"), { 52 + 756 - 58, L + 14 }, { 58, 53 });
 	L += 104;
 	ARaceController* C = Owner.Get();
-	const struct { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; } Buttons[2] = { { "First", TEXT("Race again"), EPlate::Mustard, [C] { C->Again(); } }, { "Second", TEXT("Back to the coast"), EPlate::Cream, [C] { C->Leave(); } } };
+	const struct { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; } Buttons[2] = {
+		{ "First", bWon ? TEXT("On to the maps") : TEXT("Race again"), EPlate::Mustard, [C, bWon] { if (bWon) C->Leave(); else C->Again(); } },
+		{ "Second", TEXT("Visit the garage"), EPlate::Cream, [C] { C->Leave(true); } } };
 	for (int32 i = 0; i < 2; ++i)
 	{
 		const FVector2f A(52 + i * 391, L), Size(365, 92);

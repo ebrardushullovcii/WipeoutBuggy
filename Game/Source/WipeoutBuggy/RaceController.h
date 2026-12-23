@@ -28,7 +28,8 @@ public:
 	float ResumeLeft() const { return Resume; }
 	void Stop(bool bOn);
 	void Again();
-	void Leave();
+	/** Back to the menus: the maps or the garage. */
+	void Leave(bool bGarage = false);
 
 private:
 	TSharedPtr<SRaceScreens> Panel;

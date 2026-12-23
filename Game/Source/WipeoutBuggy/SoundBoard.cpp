@@ -1,6 +1,7 @@
 #include "SoundBoard.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "GameSettings.h"
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
 #include "Kismet/GameplayStatics.h"
@@ -160,8 +161,8 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
 	if (Heard) Heard(S->Files[Pick]->GetName(), At, Volume, Tone);
 	if (!GEngine->UseSound()) return;
-	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume, Tone, From, Far)
-		: UGameplayStatics::SpawnSound2D(Place, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume : EffectVolume), Tone, From, nullptr, false, true);
+	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
+		: UGameplayStatics::SpawnSound2D(Place, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
 	if (!C) return;
 	C->bIsUISound = !At; // these keep playing while the game is paused for building
 	if (Delay > 0.f) { C->Stop(); C->bAutoDestroy = true; FTimerHandle T; TWeakObjectPtr<UAudioComponent> W = C; Place->GetWorld()->GetTimerManager().SetTimer(T, [W] { if (W.IsValid()) W->Play(); }, Delay, false); }
@@ -185,7 +186,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 	}
 	if (Level > 0.f && !C->IsPlaying()) C->Play();
 	if (Level <= 0.f) { if (C->IsPlaying()) C->Stop(); }
-	else C->SetVolumeMultiplier(FMath::Max(Level * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume : EffectVolume), 0.0001f));
+	else C->SetVolumeMultiplier(FMath::Max(Level * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), 0.0001f));
 }
 
 void USoundBoard::Follow(float Dt)
@@ -233,11 +234,11 @@ void USoundBoard::Music(float Dt)
 		const bool bOpen = bFight && Since > 2.05 && (i == 0 || bRush || Wild >= From[i]);
 		if (bOpen) LayerOpened[i] = Now;
 		const bool bHeld = bFight && (bOpen || (LayerOpened[i] > 0.0 && Now - LayerOpened[i] < 12.0 && LayerOpened[i] > Round->News.WaveStarted));
-		const float Level = Round->IsOver() ? 0.f : Round->IsBuilding() ? 0.001f : bHeld ? 1.f : 0.001f;
+		const float Level = Round->IsOver() || Round->Mood == 2 ? 0.f : Round->IsBuilding() || Round->Mood ? 0.001f : bHeld ? 1.f : 0.001f;
 		Loop(Layers[i], Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
 	Loop("music_battle_5_boss", Round->Crowd()->Boss() && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
 	// The calm tune plays while building and between waves, once the all clear has rung out.
-	const bool bCalm = Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0);
+	const bool bCalm = Round->Mood == 1 || Round->Mood == 0 && (Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0));
 	Loop("music_build", bCalm ? Duck : 0.f, Dt, 1.7f);
 }

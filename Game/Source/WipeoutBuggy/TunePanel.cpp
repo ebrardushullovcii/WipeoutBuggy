@@ -1,4 +1,5 @@
 #include "TunePanel.h"
+#include "GameData.h"
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
 #include "Dom/JsonObject.h"
@@ -112,8 +113,11 @@ FTuneLine& FTunePage::Action(const TCHAR* LineName, TFunction<void()> Do, TFunct
 
 double UTunePanel::Field(FName Name) const { const FFloatProperty* P = FloatField(Name); return P ? P->GetPropertyValue_InContainer(GetDefault<UBuggyTuning>()) : 0.0; }
 
+double UTunePanel::PlainField(FName Name) const { const FFloatProperty* P = FloatField(Name); return P && Plain ? P->GetPropertyValue_InContainer(Plain.Get()) : 0.0; }
+
 void UTunePanel::SetField(FName Name, double Value, bool bAnyCar)
 {
+	++Version;
 	const FFloatProperty* P = FloatField(Name);
 	if (!P) return;
 	P->SetPropertyValue_InContainer(GetMutableDefault<UBuggyTuning>(), Value);
@@ -122,6 +126,7 @@ void UTunePanel::SetField(FName Name, double Value, bool bAnyCar)
 
 void UTunePanel::PickCar(int32 Which)
 {
+	++Version;
 	UBuggyTuning* T = GetMutableDefault<UBuggyTuning>();
 	if (Car == 1) Copy(T, Mine);
 	Car = FMath::Clamp(Which, 0, 2);
@@ -425,4 +430,15 @@ void UTunePanel::Draw()
 		]
 	];
 	View->AddViewportWidgetContent(Panel.ToSharedRef(), 100);
+}
+
+void UTunePanel::OnTop(const UTunePanel* Panel, const FCarInfo& Info, UBuggyTuning& T)
+{
+	// The garage sets these five outright. What F1 changed counts on top of them, as a share.
+	float* const Direct[] = { &T.TopSpeed, &T.EngineAccel, &T.BoostTopSpeed, &T.BoostAccel, &T.BoostSeconds };
+	const FName Names[] = { "TopSpeed", "EngineAccel", "BoostTopSpeed", "BoostAccel", "BoostSeconds" };
+	float Share[5];
+	for (int32 i = 0; i < 5; ++i) { const double Plain = Panel ? Panel->PlainField(Names[i]) : *Direct[i]; Share[i] = Plain > 0.0 ? *Direct[i] / Plain : 1.f; *Direct[i] = Plain; }
+	Info.Drive(T);
+	for (int32 i = 0; i < 5; ++i) *Direct[i] *= Share[i];
 }

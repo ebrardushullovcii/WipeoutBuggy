@@ -7,7 +7,7 @@ Rz=lambda a,p:about(p,E3(0,0,a))
 CARS={
  'buggy':dict(file='hero-buggy/buggy.blend',skip=('Shore',),wheels={'FL':((-1,-1.045,.493),'Wheel_FL'),'FR':((1,-1.045,.493),'Wheel_FR'),'RL':((-1,1.04,.569),'Wheel_RL'),'RR':((1,1.04,.569),'Wheel_RR')},steer=25,travel=(-.2,.2),lamps=(.493,.953),hub=(1.19,1.225),ants=((.493,-1.709,.953),1),driver=(0,0,0),pose='Seated',
   pipes=[((.56,1.835,.78),0),((-.56,1.835,.78),0)]),
- 'motorcycle':dict(file='motorcycle/motorcycle.blend',skip=(),wheels={'FL':((-1,-.985,.41),'FrontWheel'),'FR':((1,-.985,.41),'FrontWheel'),'RL':((-1,.845,.495),'RearWheel'),'RR':((1,.845,.495),'RearWheel')},steer=0,travel=(0,0),lamps=None,hub=(.30,.40),ants=((.174,-1.033,1.093),.60),driver=(0,0,0),pose='Saddle',
+ 'motorcycle':dict(file='motorcycle/motorcycle.blend',skip=(),wheels={'FL':((-1,-.985,.41),'FrontWheel'),'FR':((1,-.985,.41),'FrontWheel'),'RL':((-1,.845,.495),'RearWheel'),'RR':((1,.845,.495),'RearWheel')},steer=0,travel=(0,0),lamps=None,hub=(.335,.42),fish=.70,snow=(.90,.05),ants=((.174,-1.045,1.093),.68),driver=(0,0,0),pose='Saddle',
   pipes=[((.467,1.284,.962),(18,0,-4.1)),((-.467,1.284,.962),(18,0,4.1))]),
  'cannonball':dict(file='monster-truck/monster-truck.blend',skip=(),wheels={'FL':((-1,-1.42,.93),'Wheel_FL'),'FR':((1,-1.42,.93),'Wheel_FR'),'RL':((-1,1.42,.93),'Wheel_RL'),'RR':((1,1.42,.93),'Wheel_RR')},steer=25,travel=(-.3,.3),lamps=(1.0,2.0),hub=(1.74,1.74),ants=((1.0,-2.685,2.0),1.25),driver=(0,.12,.90),pose='Seated',
   pipes=[((.56,2.60,1.41),0),((-.56,2.60,1.41),0)])}
@@ -71,8 +71,8 @@ for car,C in CARS.items():
   except Exception as e:dr=None;print('RESULT no driver on',car,e)
   # everything where it belongs
   AT={}
-  for k,((s,y,z),w) in C['wheels'].items():AT['SawFish '+k]=('SawFish',T((s*C['hub'][k[0]=='R'],y,z),(0,0,0 if s>0 else 180)),(s*0,y,z),w)
-  for i,(p,r_) in enumerate(C['pipes']):AT['Snowman '+'LR'[i]]=('Snowman',T(p,r_ if isinstance(r_,tuple) else (0,0,r_)),None,None)
+  for k,((s,y,z),w) in C['wheels'].items():AT['SawFish '+k]=('SawFish',T((s*C['hub'][k[0]=='R'],y,z),(0,0,0 if s>0 else 180),C.get('fish',1)),(s*0,y,z),w)
+  for i,(p,r_) in enumerate(C['pipes']):AT['Snowman '+'LR'[i]]=('Snowman',T(p,r_ if isinstance(r_,tuple) else (0,0,r_))@T((0,C.get('snow',(1,0))[1],0),s=C.get('snow',(1,0))[0]),None,None)
   (x,y,z),k_=C['ants'];AT['Ant_L']=('Ant_L',T((x,y,z),s=k_),None,None);AT['Ant_R']=('Ant_R',T((-x,y,z),s=k_),None,None);bad=[];fix={}
   for n,(p,M,piv,w) in AT.items():
    poses=[I4]

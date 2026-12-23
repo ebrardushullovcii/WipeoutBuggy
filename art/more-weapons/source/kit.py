@@ -355,7 +355,7 @@ def bumper_arms(sg):
  # bracket for the place on the front bumper. sg: +1 when the car is on the part's +Y side
  b=B()
  for x in(-.15,.15):
-  b.tube([(x,-sg*.10,-.013),(x,sg*.20,-.013),(x,sg*.235,-.045)],.022,'steel',8,ends=True);b.ring((0,0,0),.068,.020,'chrome',14,6,M=frame(Y,Z,X,(x,sg*.23,-.112)))
+  b.tube([(x,-sg*.10,-.013),(x,sg*.42,-.013),(x,sg*.455,-.045)],.022,'steel',8,ends=True);b.ring((0,0,0),.068,.020,'chrome',14,6,M=frame(Y,Z,X,(x,sg*.45,-.112)))
  return b
 def hitch_arms():
  # bracket for the place on the rear bumper: two arms back to the bumper bar, 0.55 m away on the part's -Y side

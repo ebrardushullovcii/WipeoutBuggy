@@ -18,9 +18,11 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Profile.h"
 #include "PuffField.h"
 #include "RaceRival.h"
 #include "RaceSound.h"
+#include "TunePanel.h"
 
 namespace
 {
@@ -152,7 +154,7 @@ FString ARaceDirector::NameOf(int32 Id) const { return Racers.IsValidIndex(Id) ?
 void ARaceDirector::Begin(FRacer& X)
 {
 	const FTransform& At = Track->Grid[FMath::Clamp(X.Row.Grid - 1, 0, Track->Grid.Num() - 1)];
-	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->TuneTo(X.Type, UBuggyTuning::Get()); X.Rival->SetGhost(false); X.Rival->SetPace(X.Row.Pace); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; }
+	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->TuneTo(X.Type, PlayerId >= 0 ? Racers[PlayerId].Car->Tuning() : UBuggyTuning::Get()); X.Rival->SetGhost(false); X.Rival->SetPace(X.Row.Pace); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; }
 	else { X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->AutoInput = FBuggyInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
 	X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
 	X.AddBoost(-1.f);
@@ -176,6 +178,20 @@ void ARaceDirector::Begin(FRacer& X)
 	X.Brain.Human = X.bPlayer ? BotHuman : 0.f;
 	X.Brain.FightRest = X.Brain.Dice.FRandRange(5.f, 9.f);
 	X.Brain.ItemWait = X.Row.ItemWait;
+}
+
+void ARaceDirector::DressPlayer()
+{
+	// The car from the garage, with everything the player bought for it. Tests and the F1 menu's own cars stay as they are.
+	if (PlayerId < 0 || IsTest()) return;
+	FRacer& Me = Racers[PlayerId];
+	const UProfile* Mine = UProfile::Get(this);
+	const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	SeenTuning = Panel ? Panel->Version : 0;
+	if (!Mine || (Panel && Panel->PickedCar() != 1)) { Me.Car->UseUsualTuning(); return; }
+	const FCarInfo Info = FGameData::Get().Car(Mine->Loadout().Car, Mine->Levels(Mine->Loadout().Car));
+	Me.Car->SetTuning([&Info, Panel](UBuggyTuning& T) { UTunePanel::OnTop(Panel, Info, T); });
+	Me.Type.Toughness = Info.Health;
 }
 
 void ARaceDirector::Restart()
@@ -206,6 +222,7 @@ void ARaceDirector::Restart()
 		if (Track->Spans.IsValidIndex(i) && Track->Spans[i]) { Track->Spans[i]->SetActorTransform(Home); Track->Spans[i]->SetActorHiddenInGame(false); }
 		Plates[i]->SetVisibility(true);
 	}
+	DressPlayer();
 	for (FRacer& X : Racers)
 	{
 		// Numbers may have been edited since the last race.
@@ -241,6 +258,13 @@ void ARaceDirector::Tick(float Dt)
 		}
 	}
 	if (Phase == ERacePhase::Done) DoneAge += Dt;
+
+	// Driving numbers from the F1 menu count right away, and the rivals keep up with them.
+	if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning && PlayerId >= 0 && !IsTest())
+	{
+		DressPlayer();
+		for (FRacer& X : Racers) if (X.Rival) X.Rival->TuneTo(X.Type, Racers[PlayerId].Car->Tuning());
+	}
 
 	Look();
 	Rank(Dt);
@@ -485,13 +509,16 @@ void ARaceDirector::EndRace()
 	int32 Total = 0;
 	const auto Line = [&](const FString& Text, int32 Points) { ResultLines.Add({ Text, Points }); Total += Points; };
 	const auto Clock2 = [](float T) { return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); };
-	if (Me.bFinished)
-	{
-		bNewBest = !bTried && (BestTime <= 0.f || Me.Time < BestTime);
-		ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
-		if (Place == 1) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
-		if (bNewBest) { BestTime = Me.Time; if (!IsTest()) Remember(); }
-	}
+	if (bTried) { ResultLines.Add({ TEXT("Started midway, so it doesn't count"), 0, TEXT("-") }); return; }
+	if (!Me.bFinished) return;
+	bNewBest = BestTime <= 0.f || Me.Time < BestTime;
+	ResultLines.Add({ bNewBest && BestTime > 0.f ? TEXT("Your time, a new record!") : BestTime > 0.f && !bNewBest ? FString::Printf(TEXT("Your time. Best: %s"), *Clock2(BestTime)) : FString(TEXT("Your time")), 0, Clock2(Me.Time) });
+	if (bNewBest) { BestTime = Me.Time; if (!IsTest()) Remember(); }
+	// Paid into the garage, and the first win opens the next map.
+	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
+	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, Place == 1, StyleHits) : FPay();
+	if (Paid.bFirstWin) Line(TEXT("First win here"), Pay("RaceFirstWin"));
+	if (Place == 1) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
 	Line(FString::Printf(TEXT("Style hits: %d of %d"), FMath::Min(StyleHits, FMath::RoundToInt(Pay("RaceMostStyleHits"))), FMath::RoundToInt(Pay("RaceMostStyleHits"))), Score);
 	GaragePoints = Total;
 }

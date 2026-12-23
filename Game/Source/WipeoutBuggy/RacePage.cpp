@@ -1,5 +1,6 @@
 // The race's page of the F1 menu, and the way to the race from the coast.
 #include "Kismet/GameplayStatics.h"
+#include "MenuScreens.h"
 #include "RaceController.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
@@ -9,6 +10,17 @@
 
 namespace RacePage
 {
+	// The menus' "Go race for it" and "Race to Redwater" start the course that opens this map.
+	static const bool bHooked = []
+	{
+		FMenuHooks::Race = [](UWorld* W, FName OpensMap)
+		{
+			for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (T.OpensMap == OpensMap) { UGameplayStatics::OpenLevel(W, FName(*T.Level())); return; }
+			UE_LOG(LogTemp, Error, TEXT("Race: no course opens %s"), *OpensMap.ToString());
+		};
+		return true;
+	}();
+
 	static ARaceDirector* Race(const UWorld* W)
 	{
 		const ARaceGameMode* M = W ? W->GetAuthGameMode<ARaceGameMode>() : nullptr;
