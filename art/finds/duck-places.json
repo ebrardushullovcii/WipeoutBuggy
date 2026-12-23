@@ -40,6 +40,26 @@
    ],
    "nearest_weapon_m": 0.26,
    "where": "Left bed rail, front"
+  },
+  "motorcycle": {
+   "foot": [
+    0.12,
+    1.05,
+    1.25
+   ],
+   "pole_m": 0.29,
+   "throne": [
+    0.12,
+    1.05,
+    1.54
+   ],
+   "duck": [
+    0.12,
+    1.05,
+    2.96
+   ],
+   "nearest_weapon_m": null,
+   "where": "On the tail, left of the fin. Height estimated, not tested with drivers"
   }
  }
 }

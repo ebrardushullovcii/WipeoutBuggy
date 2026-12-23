@@ -81,6 +81,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 | [`map-coast`](map-coast) | Sunbreak Cay, the first map: green hills to jump off, flat roofs, a gorge and a ship |
 | [`race-coast`](race-coast) | Salt Rush, the first race, from the coast into a red canyon |
 | [`map-redwater`](map-redwater) | The second map: a red canyon in a sea of dunes. Still a layout in plain shapes |
+| [`finds`](finds) | Things to find: the Golden Duck, the Wheel of Misfortune, the sandcastle, the Leap of Shame, a shopping cart you can drive and Gnorman the garden gnome |
 | [`plants`](plants) | Palms, cacti, grass and flowers, light enough to grow by the hundred |
 
 ![Sunbreak Cay from above](map-coast/renders/overview.png)

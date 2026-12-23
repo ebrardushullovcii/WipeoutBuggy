@@ -1,0 +1,2085 @@
+{
+ "note": "Blender axes, truck space, metres and degrees about Z. Use the first place that is not blocked by a part already on the truck. If that fails, move the others: source/sets.py shows how, and there is always an answer.",
+ "parts": {
+  "WaveTaps": {
+   "weapon": "Personal wave",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Both side steps",
+     "at": [
+      1.02,
+      0.02,
+      0.855
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "TsunamiFlippers 1"
+     ]
+    }
+   ]
+  },
+  "ChumBucket": {
+   "weapon": "Shark pack",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Tail step",
+     "at": [
+      1.22,
+      2.7,
+      0.65
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 1",
+      "FryBox 1",
+      "Podium 7",
+      "SharkWasher 2",
+      "Speakers 7",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "Catcher 6",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "Rex 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    }
+   ]
+  },
+  "BeachBlaster": {
+   "weapon": "Beach ball",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof",
+     "at": [
+      0,
+      -0.12,
+      2.425
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Catcher 2",
+      "FryBox 2",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 2",
+      "Rex 2",
+      "SharkWasher 1",
+      "Speakers 2",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.45,
+      1.62
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Catcher 1",
+      "Octopus 2",
+      "Podium 1",
+      "Rex 1",
+      "Speakers 1",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "Rex 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    }
+   ]
+  },
+  "Mortar": {
+   "weapon": "Coconut mortar",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    }
+   ]
+  },
+  "DuckDispenser": {
+   "weapon": "Rubber duck army",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    }
+   ]
+  },
+  "Catcher": {
+   "weapon": "Boomerang surfboard",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.45,
+      1.62
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 2",
+      "Octopus 2",
+      "PinballMachine 1",
+      "Podium 1",
+      "Rex 1",
+      "Speakers 1",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Roof",
+     "at": [
+      0,
+      -0.12,
+      2.425
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "FryBox 2",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 2",
+      "Rex 2",
+      "SharkWasher 1",
+      "Speakers 2",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "Rex 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    }
+   ]
+  },
+  "WhaleSignal": {
+   "weapon": "Whale drop",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5"
+     ]
+    }
+   ]
+  },
+  "Washer": {
+   "weapon": "Tornado drift",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof",
+     "at": [
+      0,
+      -0.12,
+      2.425
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 2",
+      "FryBox 2",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 2",
+      "Rex 2",
+      "SharkWasher 1",
+      "Speakers 2"
+     ]
+    },
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      -0.06,
+      1.28
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "Toolbox 2"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "Rex 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Tuba 1"
+     ]
+    }
+   ]
+  },
+  "Tuba": {
+   "weapon": "Bubble blower",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 32,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "Rex 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Washer 6"
+     ]
+    }
+   ]
+  },
+  "Rex": {
+   "weapon": "Meteor landing",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.45,
+      1.62
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 2",
+      "Catcher 1",
+      "Octopus 2",
+      "Podium 1",
+      "Speakers 1",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Roof",
+     "at": [
+      0,
+      -0.12,
+      2.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 2",
+      "FryBox 2",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 2",
+      "SharkWasher 1",
+      "Speakers 2",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    }
+   ]
+  },
+  "HotSauce": {
+   "weapon": "Fire trail",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Tailpipe",
+     "at": [
+      -1.16,
+      2.6,
+      0.745
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "SauceDancer 1"
+     ]
+    }
+   ]
+  },
+  "Speakers": {
+   "weapon": "Loud speakers",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.45,
+      1.62
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 2",
+      "Catcher 1",
+      "Octopus 2",
+      "PinballMachine 1",
+      "Podium 1",
+      "Rex 1",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Roof",
+     "at": [
+      0,
+      -0.12,
+      2.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 2",
+      "FryBox 2",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 2",
+      "Rex 2",
+      "SharkWasher 1",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "Rex 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    },
+    {
+     "name": "Tail step",
+     "at": [
+      1.22,
+      2.7,
+      0.65
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 1",
+      "ChumBucket 1",
+      "FryBox 1",
+      "Podium 7",
+      "SharkWasher 2",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    }
+   ]
+  },
+  "Podium": {
+   "weapon": "Disco ball",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.45,
+      1.62
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 2",
+      "Catcher 1",
+      "Octopus 2",
+      "PinballMachine 1",
+      "Rex 1",
+      "Speakers 1",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Roof",
+     "at": [
+      0,
+      -0.12,
+      2.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 2",
+      "FryBox 2",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Rex 2",
+      "SharkWasher 1",
+      "Speakers 2",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Octopus 6",
+      "Rex 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    },
+    {
+     "name": "Tail step",
+     "at": [
+      1.22,
+      2.7,
+      0.65
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 1",
+      "ChumBucket 1",
+      "FryBox 1",
+      "SharkWasher 2",
+      "Speakers 7",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    }
+   ]
+  },
+  "Kennel": {
+   "weapon": "Harpoon chain",
+   "replaces": [],
+   "places": [
+    {
+     "name": "His own porch, under the boom",
+     "at": [
+      0,
+      1.66,
+      1.32
+     ],
+     "turn_z": 180,
+     "blocked_by": []
+    }
+   ]
+  },
+  "Octopus": {
+   "weapon": "Giant octopus",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof",
+     "at": [
+      0,
+      -0.12,
+      2.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 2",
+      "FryBox 2",
+      "PinballMachine 1",
+      "Podium 2",
+      "Rex 2",
+      "SharkWasher 1",
+      "Speakers 2",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.45,
+      1.62
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 2",
+      "Catcher 1",
+      "Podium 1",
+      "Rex 1",
+      "Speakers 1",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Podium 6",
+      "Rex 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    }
+   ]
+  },
+  "Arcade": {
+   "weapon": "UFO",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Tail step",
+     "at": [
+      1.22,
+      2.7,
+      0.65
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "ChumBucket 1",
+      "FryBox 1",
+      "Podium 7",
+      "SharkWasher 2",
+      "Speakers 7",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      -0.06,
+      1.28
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Toolbox 2",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "Rex 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    }
+   ]
+  },
+  "Tub": {
+   "weapon": "Black hole drain",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Tail step",
+     "at": [
+      1.22,
+      2.7,
+      0.65
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 1",
+      "ChumBucket 1",
+      "FryBox 1",
+      "Podium 7",
+      "SharkWasher 2",
+      "Speakers 7",
+      "Toolbox 1"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.45,
+      1.62
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 2",
+      "Catcher 1",
+      "Octopus 2",
+      "Podium 1",
+      "Rex 1",
+      "Speakers 1"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "Rex 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    }
+   ]
+  },
+  "FryBox": {
+   "weapon": "Seagull swarm",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Tail step",
+     "at": [
+      1.22,
+      2.7,
+      0.65
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 1",
+      "ChumBucket 1",
+      "Podium 7",
+      "SharkWasher 2",
+      "Speakers 7",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Roof",
+     "at": [
+      0,
+      -0.12,
+      2.425
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 2",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 2",
+      "Rex 2",
+      "SharkWasher 1",
+      "Speakers 2",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "Octopus 6",
+      "Podium 6",
+      "Rex 6",
+      "Speakers 6",
+      "Toolbox 6",
+      "Tub 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    }
+   ]
+  },
+  "Toolbox": {
+   "weapon": "Crab crew",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Tail step",
+     "at": [
+      1.22,
+      2.7,
+      0.65
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 1",
+      "ChumBucket 1",
+      "FryBox 1",
+      "Podium 7",
+      "SharkWasher 2",
+      "Speakers 7",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      -0.06,
+      1.28
+     ],
+     "turn_z": -90,
+     "blocked_by": [
+      "Arcade 2",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "BathTub 1",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "SharkWasher 4",
+      "Speakers 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 6",
+      "BeachBlaster 6",
+      "Catcher 6",
+      "ChumBucket 5",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "Rex 6",
+      "Speakers 6",
+      "Tub 6",
+      "Tuba 1",
+      "Washer 6"
+     ]
+    }
+   ]
+  },
+  "PinballMachine": {
+   "weapon": "Pinball",
+   "replaces": [
+    "BeachBlaster",
+    "Catcher"
+   ],
+   "places": [
+    {
+     "name": "Whole roof",
+     "at": [
+      0,
+      -0.52,
+      2.47
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Catcher 2",
+      "FryBox 2",
+      "Octopus 1",
+      "Podium 1",
+      "Podium 2",
+      "Rex 2",
+      "SharkWasher 1",
+      "Speakers 1",
+      "Speakers 2",
+      "Washer 1"
+     ]
+    }
+   ]
+  },
+  "TsunamiFlippers": {
+   "weapon": "Tsunami",
+   "replaces": [
+    "WaveTaps",
+    "WhaleSignal"
+   ],
+   "places": [
+    {
+     "name": "Both side steps",
+     "at": [
+      0,
+      -0.35,
+      0.15
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "WaveTaps 1"
+     ]
+    }
+   ]
+  },
+  "SharkWasher": {
+   "weapon": "Sharknado",
+   "replaces": [
+    "ChumBucket",
+    "Washer"
+   ],
+   "places": [
+    {
+     "name": "Roof",
+     "at": [
+      0,
+      -0.12,
+      2.425
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 2",
+      "FryBox 2",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 2",
+      "Rex 2",
+      "Speakers 2",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Tail step",
+     "at": [
+      1.22,
+      2.7,
+      0.65
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 1",
+      "ChumBucket 1",
+      "FryBox 1",
+      "Podium 7",
+      "Speakers 7",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "RexMortar 1",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.02,
+      -1.7,
+      1.69
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 5",
+      "BeachBlaster 5",
+      "Catcher 5",
+      "ChumBucket 4",
+      "FryBox 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    }
+   ]
+  },
+  "BathTub": {
+   "weapon": "Nuclear ducks",
+   "replaces": [
+    "DuckDispenser",
+    "Tuba"
+   ],
+   "places": [
+    {
+     "name": "Right hip",
+     "at": [
+      -1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BeachBlaster 4",
+      "Catcher 4",
+      "ChumBucket 3",
+      "DuckDispenser 1",
+      "FryBox 4",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4"
+     ]
+    }
+   ]
+  },
+  "RexMortar": {
+   "weapon": "Meteor shower",
+   "replaces": [
+    "Mortar",
+    "Rex"
+   ],
+   "places": [
+    {
+     "name": "Left hip",
+     "at": [
+      1.14,
+      1.5,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 3",
+      "ChumBucket 2",
+      "FryBox 3",
+      "Mortar 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 3",
+      "SharkWasher 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 3",
+      "Washer 3"
+     ]
+    }
+   ]
+  },
+  "SauceDancer": {
+   "weapon": "Fire tornado",
+   "replaces": [
+    "HotSauce",
+    "Washer"
+   ],
+   "places": [
+    {
+     "name": "Tailpipe",
+     "at": [
+      -1.16,
+      2.6,
+      0.745
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "HotSauce 1"
+     ]
+    }
+   ]
+  }
+ }
+}

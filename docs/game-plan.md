@@ -34,9 +34,9 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 
 ## Playing a map
 
-- Pick a car, a driver and 4 types of tower to bring.
+- Pick a car, a driver, 4 types of tower and 2 kinds of items to bring.
 - You start each wave yourself.
-- Surfers come down 1 road at first, growing to 4 as the waves go on.
+- Surfers start from 1 place at first, growing to 4 as the waves go on. From there, they spread out and come from all sides.
 - There's a boss halfway through and a bigger one on the last wave.
 - **Win:** clear all the waves.
 - **Lose:** the water tank or your car is destroyed.
@@ -131,6 +131,10 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 - **Chain reaction:** beaten surfers may explode
 - **Last stand:** stronger when you're nearly wrecked
 
+### Mini evolutions
+
+Every weapon changes once more at its last level, but only with the right effect. That's the same effect it needs for merging. You always see something new, and it can do something it couldn't do before, like a fireball that turns into a flamethrower. The black hole drain and the UFO normally stay in one spot, for example, and evolved they roam around. Merging is the much bigger step on top, and what comes out depends on the partner. The list for all 27 weapons is being worked out.
+
 ### Super weapons
 
 | Super weapon | Weapon 1 | Weapon 2 | Effect needed |
@@ -215,6 +219,15 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 - **Giant fan (Gusto):** blows flyers down and gives your car extra air
 - **Lightning tower (Livewire):** zaps groups, and hits wet surfers harder
 
+### Items
+
+Small, cheap things you put down between your towers. They do one job, and then they're used up. You bring two kinds to every map. The first two:
+
+- **Nana's Handbag:** surfers stop to fight over it until it bursts, and there's a smaller bag inside every time.
+- **Grandpa's Nap:** he sleeps in a deckchair until the crowd gets too loud. Then his shout blasts them all back, and he stomps off.
+
+More will follow.
+
 ### Upgrades
 
 | Water cannon | Flood: push crowds | Pressure: hurt strong enemies |
@@ -279,12 +292,20 @@ There's no money. XP builds and upgrades towers, and never upgrades your car.
 
 ## Enemies
 
-By default surfers go for the water tank and towers. Attack them and they can turn on you, so you can pull them away.
+By default surfers go for the water tank. Attack them and they can turn on you, so you can pull them away.
+
+**They come from everywhere.** Decided on 23 December 2026, and it changes how the game plays: the roads are only a suggestion. Your towers can't cover everything, so your car helps wherever they're weak.
+
+- **Most surfers walk freely.** They start at one of the four places, spread out, and find their own way.
+- **Their goal stays your water tank.** Only car hunters go for you. Big ones like tower breakers head for the tank too, and only turn on a tower when they come close to it, much closer than the tower can shoot. Things that draw them in, like Big Phony or Nana's Handbag, only distract those who come near.
+- **A few basic ones stay on the road.** That keeps it easy to read, above all in the first waves.
+- **Some strong ones need a fixed path.** That's their weakness, and your towers can be ready for them.
+- **Towers and weapons get new ranges and numbers for this.** Today's are temporary. Big Phony, the decoy, reaches much farther.
 
 **Types**
 
 - **Basic surfers:** big, mixed crowds, with about six looks and the same strength. Their boards and gear change with the map.
-- **Tower breakers:** ignore you and knock out towers
+- **Tower breakers:** ignore you, and knock out towers they come close to on their way to the tank
 - **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. Fast, and only chase you
 - **Flyers:** kite surfers hanging from their kite by their underpants. They skip the roads
 - **Crowd carriers:** nine small surfers in one coat, pretending to be an adult until they burst out

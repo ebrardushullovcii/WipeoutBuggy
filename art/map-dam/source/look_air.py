@@ -1,5 +1,5 @@
 # Trees, far hills, sky, light and cameras. Runs inside look.py.
-# Plants are stand-ins, placed by the names of art/plants-dam (Name_00_LOD0). The finished set replaces them without a change here.
+# Plants are first placed as stand-ins (Name_00_LOD0). At the end the finished meshes from art/plants-dam take their place.
 def tree(name,crown,seed,kind):
  r=ran.Random(seed);b=Batch()
  if kind=='fir':
@@ -75,6 +75,15 @@ bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get()
 for i in range(1500):
  t=radians(rng.uniform(175,365));d_=8+300*rng.random()**1.5;c_,s_=cos(t),sin(t);k=min((X1 if c_>0 else -X0)/max(1e-6,abs(c_)),(Y1 if s_>0 else -Y0)/max(1e-6,abs(s_)));x,y=c_*(k+d_),s_*(k+d_);z=far_h(x,y)
  if z<105:put(rng.choice(mixd+fir*4 if z>50 else mixd),far,(x,y,z-.2),rng.uniform(0,tau),rng.uniform(1.,1.7)*(1+d_/500))
+# ---- the finished plants from art/plants-dam take the place of the stand-ins, by name. SHAPES=1 keeps the stand-ins
+if not os.getenv('SHAPES'):
+ old={m.name:m for m in data.meshes if m.name.endswith('_LOD0')}
+ for m in old.values():m.name='old '+m.name
+ for family in sorted({n.split('_')[0] for n in old}):
+  with data.libraries.load(str(Path('../plants-dam/%s.blend'%family).resolve())) as (a,b):b.meshes=[n for n in a.meshes if n in old]
+ for n,m in old.items():
+  q=data.meshes.get(n);assert q,n+' is missing in art/plants-dam';m.user_remap(q);data.meshes.remove(m)
+ print('PLANTS swapped:',len(old))
 # ---- clouds, sun, sky: warm light, blue shade, clear air
 puff=shader('Trade clouds',0,.8,.5)
 for i in range(16):
@@ -93,9 +102,9 @@ def shot(name,eye,to,lens,car=None):
  c=data.cameras.new(name);c.lens=lens;c.clip_end=5000;o=data.objects.new(name,c);cams.objects.link(o);o.location=eye;o.rotation_euler=(V(to)-V(eye)).to_track_quat('-Z','Y').to_euler();o['corner']=1
 def seat(name,x,y,deg,up,lens=22.2):
  q=radians(deg);a_,b_=x-6.6*cos(q),y-6.6*sin(q);shot(name,(a_,b_,max(ht(x,y)+2.9,ht(a_,b_)+1.6)),(x+9*cos(q),y+9*sin(q),ht(x,y)+up),lens);data.objects[name]['car']=[x,y,q]
-shot('look-01-town-and-dam',(-110,190,27.5),(-72,-60,33),33);seat('look-02-square',-28,106,92,3.4);seat('look-03-street',-70,110,4,2.3);seat('look-04-boat-jump',-66,122,0,1.2)
+shot('look-01-town-and-dam',(-110,190,27.5),(-72,-60,33),33);seat('look-02-square',-34,113,72,3.);seat('look-03-street',-70,110,4,2.3);seat('look-04-boat-jump',-66,122,0,1.2)
 seat('look-05-arrival',-186,-244,68,8.5);shot('look-06-guard-house',P(3,-3,48.6),P(15.5,17,47.6),26);seat('look-07-crest',*[float(v) for v in plan['crest'][1080][:2]],16,2.6)
-seat('look-08-lake-bed',-128,152,-20,2.4);seat('look-09-plughole',118,222,18,3.2);seat('look-10-ferry',-150,222,118,2.6);seat('look-11-kings-road',84,168,96,4.5);seat('look-12-back',10,-300,96,8.)
+seat('look-08-lake-bed',76,186,30,1.6);seat('look-09-plughole',213,244,196,-.6);seat('look-10-ferry',-150,222,118,2.6);seat('look-11-kings-road',66,236,116,5.4);seat('look-12-back',10,-300,96,8.)
 shot('look-overview',(-330,-600,330),(0,-10,0),30);shot('look-finale',(150,-60,75),(10,300,34),30)
 for n_,k in {'look-02':4,'look-07':1,'look-08':3,'look-09':4,'look-10':4,'look-11':5,'look-12':1,'look-overview':1,'look-finale':5}.items():
  for o in cams.objects:

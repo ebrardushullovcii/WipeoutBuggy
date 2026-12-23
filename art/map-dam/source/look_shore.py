@@ -8,7 +8,7 @@ for k,LEVEL in enumerate(plan['levels'][:4],1):                          # jade 
   d_=LEVEL-z;c=hexmix('9ff0d8','2fc0a8',min(1,max(0,d_)/1.6));c=c*(1-min(1,max(0,d_-1)/7))+rgb('0f7f8c')*min(1,max(0,d_-1)/7);return rgb('ffffff')*.7+c*.3 if d_<.22 else c
  b.v=[V((x,y,LEVEL)) for y in gy for x in gx];b.c=[deep(z) for r in bed_ for z in r];b.f=[(j*n+i,j*n+i+1,j*n+n+i+1,j*n+n+i) for j in range(len(gy)-1) for i in range(n-1) if min(bed_[j+r][i+q] for q in (0,1) for r in (0,1))<LEVEL+.1];b.sm=[True]*len(b.f);o=look('Lake • jade preview %d'%k,b,water,cams);o.hide_render=k!=1
 p=Batch('up');b=Batch();w=Batch()
-E=lambda x,y:hypot((x-10)/318,(y-255)/210);clear_=[(q[1],q[2],8) for q in plan['sites']]+[(q[0],q[1],17) for q in plan['cones']]+[(q[0],q[1],30) for q in plan['barges']]+[(*plan['bigplug'][:2],9),(*plan['pond'],13),(*plan['wheel'],11)]
+E=lambda x,y:hypot((x-10)/318,(y-255)/210);clear_=[(q[1],q[2],8) for q in plan['sites']]+[(q[0],q[1],17) for q in plan['cones']]+[(q[0],q[1],30) for q in plan['barges']]+[(*plan['bigplug'][:2],9),(*plan['plug'][:2],32),(*plan['pond'],13),(*plan['wheel'],11)]
 rd=np.array([k[:2] for q in plan['roads'] for k in q[::6]]+[k[:2] for k in plan['arrival'][::6]])
 def free(x,y,r=9.):return np.hypot(rd[:,0]-x,rd[:,1]-y).min()>r and all(hypot(x-a,y-b_)>c for a,b_,c in clear_) and not(-80<x<16 and 90<y<162)
 def spots(n,test,box=(-380,380,-40,336),r=9.):
