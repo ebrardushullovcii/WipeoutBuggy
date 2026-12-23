@@ -35,18 +35,18 @@ if len(sys.argv)>1:
  lay=json.load(open(sys.argv[1]+'/layout.json'));size={}
  for name,i in lay['meshes'].items():
   if name in bpy.data.meshes:me=bpy.data.meshes[name];co=np.empty(len(me.vertices)*3,'f');me.vertices.foreach_get('co',co);co=co.reshape(-1,3);use=np.empty(len(me.loops),'i');me.loops.foreach_get('vertex_index',use);co=co[np.unique(use)];size[i['file']]=(co.min(0),co.max(0),sum(len(p.vertices)-2 for p in me.polygons))
- T=[];I=[];N=[];geo={};grid=None
+ T=[];I=[];N=[];geo={};g=[]
  for name,i in lay['meshes'].items():
   before=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath='%s/%s.glb'%(sys.argv[1],i['file']));new=[o for o in bpy.data.objects if o not in before];me=next(o for o in new if o.type=='MESH').data
   co=np.empty(len(me.vertices)*3,'f');me.vertices.foreach_get('co',co);co=co.reshape(-1,3);me.calc_loop_triangles();t=np.empty(len(me.loop_triangles)*3,'i');me.loop_triangles.foreach_get('vertices',t);geo[i['file']]=co[t.reshape(-1,3)]
   if i['file'] in size:a,b,k=size[i['file']];need(np.abs(co.min(0)-a).max()<.02 and np.abs(co.max(0)-b).max()<.02,'%s came back with another size'%name);need(abs(len(t)//3-k)<=.01*k+2,'%s came back with %d triangles instead of %d'%(name,len(t)//3,k))
-  if i['role']=='ground':g=co
+  if i['role']=='ground' and i['file'].startswith('Headlands'):g.append(co)
   for o in new:bpy.data.objects.remove(o)
  for p in lay['places']:
-  M=np.array(p['matrix']);i=next(v for v in lay['meshes'].values() if v['file']==p['mesh'])
+  M=np.array(p['matrix'])
   if p['role'] in('solid','track_solid','drop'):t=geo[p['mesh']]
-  elif p['role']=='palm':a=np.arange(8)*pi/4;q=np.c_[.3*np.cos(a),.3*np.sin(a),0*a-1];w=q+[0,0,4.5];t=np.array([k for j in range(8) for e in [(j+1)%8] for k in ([q[j],q[e],w[e]],[q[j],w[e],w[j]])])
+  elif p['role'] in('palm','plant') and re.match('Fir|Maple|Birch|Joshua|Palm',p['mesh']):a=np.arange(8)*pi/4;q=np.c_[.3*np.cos(a),.3*np.sin(a),0*a-1];w=q+[0,0,4.5];t=np.array([k for j in range(8) for e in [(j+1)%8] for k in ([q[j],q[e],w[e]],[q[j],w[e],w[j]])])
   else:continue
   T.append((t@M[:3,:3].T+M[:3,3]).astype('f4'));I.append(np.full(len(t),len(N),'i4'));N.append(p['mesh'])
- q=np.load('work/land.npz');np.savez('work/collision-game.npz',tri=np.vstack(T),id=np.concatenate(I),names=np.array(N),gx=q['x'][0],gy=q['y'][:,0],H=q['z'],water=-50.);need(np.abs(np.array([g[:,2].min()-q['z'].min(),g[:,2].max()-q['z'].max()])).max()<.02,'ground heights changed');print(len(geo),'parts came back,',len(N),'of them placed as solid, roles',sorted({p['role'] for p in lay['places']}))
+ g=np.concatenate(g);q=np.load('work/land.npz');np.savez('work/collision-game.npz',tri=np.vstack(T),id=np.concatenate(I),names=np.array(N),gx=q['x'][0],gy=q['y'][:,0],H=q['z'],water=-50.);need(np.abs(np.array([g[:,2].min()-q['z'].min(),g[:,2].max()-q['z'].max()])).max()<.02,'ground heights changed');print(len(geo),'parts came back,',len(N),'of them placed as solid, roles',sorted({p['role'] for p in lay['places']}))
 print('\n'.join(['PROBLEM '+b for b in bad]) or 'all good');sys.exit(bool(bad))

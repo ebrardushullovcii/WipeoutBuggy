@@ -1,0 +1,2 @@
+# draft.py <scene> [percent] [samples]: draws a scene that shot.py has put together -> ../work/<scene>.png
+import os;_p=os.path.dirname(os.path.abspath(__file__));__file__=__file__;exec(open(os.path.normpath(_p+'/../../new-enemies/source/draft.py')).read().replace('1.4e6','2.3e6').replace('1.4 million','2.3 million').replace("512 if n=='crowd' else 1024",'1024 if n in("crowd","ride","tent","view") else 2048').replace("texture_limit_render='512'","texture_limit_render='2048'"))
