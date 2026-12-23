@@ -31,7 +31,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New:** a tower or item that attracts enemies only distracts those within its reach. The decoy, Big Phony, needs a longer reach than today.
 - **New:** weapons and towers, ranges included, get rebalanced around all this.
 - **New: you have to prepare for the final boss.** That takes a few strong weapons against a single target. A build made only for crowds may lose to it. The game shows which boss is coming from the start of the round, so you have time to get ready.
-- **New: every enemy attacks the car when it's very close,** not only car hunters. Touching enemies damages the car too, so you can't drive through a crowd for free.
+- **New: every enemy attacks the car when it's in range,** not only car hunters. Each one uses its own attack, with its own range and damage, just like against the tank or a tower. So some hurt a lot and some only a little. Touching them does no extra damage by itself.
 - If you attack surfers, they can turn on you, so you can pull them away.
 - Rubber surfers shrug off small hits, leaders carry a chest, chains of surfers form a ring around the car, and some waves have one theme. Tough ones wear gear you can recognize from far away.
 
@@ -112,7 +112,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - **Chests pause the game in endless too,** instead of leveling your weakest item without a stop.
 - **The limit on lifeguard towers also counts in endless,** and replaces the idea that they all share one rescue. Each one keeps its own cooldown.
-- **Enemies who attack the car up close don't chase it.** They still head for the tank. Only car hunters go after the car, and surfers you attacked can still turn on you.
+- **Enemies who attack a car in range don't chase it.** They still head for the tank. Only car hunters go after the car, and surfers you attacked can still turn on you.
 - **Enemies may still show and sound like what they're doing.** A goose honks and a boss winds up before a hit. That's their behavior, not a warning sign or an alarm.
 
 **Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.
@@ -136,7 +136,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Enemies away from the roads**
 - All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.
-- How close the car has to be before any enemy attacks it, how much damage attacks and touching do, and whether ramming at speed costs less.
+- How far each enemy's attack on the car reaches and how much damage it does, and what ramming at speed costs you.
 - Whether a few strong enemies are tied to a fixed path as their weakness, and which ones. That's only a maybe so far.
 
 **Towers, weapons and items**
