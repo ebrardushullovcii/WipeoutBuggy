@@ -303,7 +303,9 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 - **The water tank:** a character too. It wears swimming goggles, and the garage is its mouth. It cracks, leaks and cries as it takes damage, then bursts into a flood.
 - **Making models:** ready-made packs for trees, rocks and props, and custom work for cars, towers and surfers.
 
-**Screens:** the look and layout of all game screens are approved, including the rubber duck cursor. A title screen, pause menu and settings are still missing.
+**Screens:** the look and layout of all game screens are approved, including the rubber duck cursor, the title screen and the logo with the goggles.
+
+**Sound:** surf rock and silly, chunky effects, all made by us. The first set for a tower defense round is approved and sets the style for the rest.
 
 ## Later
 
