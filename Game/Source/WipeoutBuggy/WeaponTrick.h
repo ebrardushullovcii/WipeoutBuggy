@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BuggyPawn.h"
 #include "FxField.h"
 #include "TuneMenu.h"
 #include "WeaponAct.h"
@@ -10,6 +11,9 @@
  * 1. Write what the weapon becomes as a class based on FTrickAct, with Fire(), Move(), Draw(), Clear() and Pieces() like any other weapon.
  * 2. Register both together where the weapon is registered now. The weapon itself doesn't change:
  *        static TWeaponAct<TEvolvingAct<FUfoAct, FJoyrideAct>> UfoWeapon(TEXT("UFO"), TEXT("Saucers"));
+ *    A weapon that still lives in ArsenalWeapons.cpp keeps its code there. Once it's evolved it doesn't fire any more, and what it has in the air finishes the usual way.
+ *    Register the evolution alone, with a plus behind the name, and see KeepsWeapon() and OwnPart():
+ *        static TWeaponAct<TLateAct<FStickyBallAct>> StickyBall(TEXT("BeachBall+"), TEXT("Beach balls"));
  * 3. Put its numbers into FTrickNumbers and give them lines on the F1 page "Mini evolutions" with FTricks::Line().
  */
 
@@ -34,6 +38,9 @@ struct FTricks
 	/** What the evolved weapon fires while somebody is only trying it out: a bit more damage, like the table will give it. */
 	static FShot Stronger(const FShot& W) { FShot Out = W; if (!W.bEvolved) Out.Damage *= DamageShare; Out.bEvolved = true; return Out; }
 
+	/** The name an evolution without its weapon is registered under, see TLateAct. */
+	static FName Late(FName OfWeapon);
+
 	/** The page shows with a round. */
 	static bool Shown(UWorld* W);
 	static void Line(FTunePage& P, const TCHAR* Text, const TCHAR* Unit, const TCHAR* OfWeapon, FTrickNumber& N, double Step, double Least, double Most, int32 Digits);
@@ -42,6 +49,12 @@ struct FTricks
 /** What all evolutions share. */
 class FTrickAct : public FWeaponAct
 {
+public:
+	/** Only for weapons that still live in ArsenalWeapons.cpp. True: the weapon still fires as well, like the wave of Grabby Water. */
+	virtual bool KeepsWeapon() const { return false; }
+	/** True: Draw() draws the whole part on the car, so the old one is left out. OnPart() is its place. */
+	virtual bool OwnPart() const { return false; }
+
 protected:
 	/** Nobody is held longer than this, falling included. Then they have the same time off. */
 	static constexpr float LongestHold = 6.f;
@@ -65,6 +78,9 @@ protected:
 		FTricks::Rests.Add(S.Id, Now() + Held + LongestHold);
 		return true;
 	}
+
+	/** Where something that belongs to the part on the car goes: as big as the part itself. */
+	FTransform OnPart() const { return FTransform(FQuat::Identity, FVector::ZeroVector, FVector(Car()->Model().PartSize * FMath::Lerp(0.7f, 1.f, FMath::Min(Arms->LookOf(Weapon), 1.f)))) * PartPlace(); }
 
 	/** Somebody lands on the others. Fallen is the one who fell, or 0. */
 	void Crash(const FVector& Where, const FShot& W, int32 Fallen, const FLinearColor& Color) const
@@ -101,4 +117,33 @@ public:
 	virtual void Draw() override { TBefore::Draw(); Ready().Draw(); }
 	virtual void Clear() override { TBefore::Clear(); Ready().Clear(); FTricks::Rests.Reset(); }
 	virtual TArray<FName> Pieces() const override { TArray<FName> All = TBefore::Pieces(); All.Append(Evolved.Pieces()); return All; }
+};
+
+/** The evolution of a weapon that still lives in ArsenalWeapons.cpp. AArsenal::Late() finds it. Whatever is registered with a plus behind the name has to be one of these. */
+class FLateAct : public FWeaponAct
+{
+public:
+	virtual bool KeepsWeapon() const = 0;
+	virtual bool OwnPart() const = 0;
+};
+
+template <class TAfter>
+class TLateAct : public FLateAct
+{
+	TAfter Evolved;
+	TAfter& Ready()
+	{
+		if (Evolved.Weapon.IsNone()) Evolved.Weapon = FName(*Weapon.ToString().LeftChop(1)); // without the plus
+		Evolved.Arms = Arms;
+		return Evolved;
+	}
+
+public:
+	virtual bool KeepsWeapon() const override { return Evolved.KeepsWeapon(); }
+	virtual bool OwnPart() const override { return Evolved.OwnPart(); }
+	virtual bool Fire(const FShot& W) override { return Ready().Fire(W); }
+	virtual void Move(float Dt) override { Ready().Move(Dt); }
+	virtual void Draw() override { Ready().Draw(); }
+	virtual void Clear() override { Ready().Clear(); FTricks::Rests.Reset(); }
+	virtual TArray<FName> Pieces() const override { return Evolved.Pieces(); }
 };
