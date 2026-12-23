@@ -1,4 +1,5 @@
 #include "Arsenal.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GlareAct.h"
 #include "WhistlerAct.h"
 #include "ShoreKit.h"
@@ -288,6 +289,7 @@ FVector AArsenal::PartPoint(FName Weapon, FName Spot, const FVector& Or) const
 
 void AArsenal::DrawParts(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AArsenal_DrawParts);
 	if (bHideParts || !Round->Car()) return;
 	const double T = Now();
 	for (const FCarried& C : Load.Weapons)
@@ -694,6 +696,7 @@ void AArsenal::FireElsewhere()
 
 void AArsenal::Advance(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AArsenal_Advance);
 	const ABuggyPawn* Car = Round->Car();
 	if (!Car) return;
 	Index.Reset();
@@ -778,6 +781,7 @@ void AArsenal::Advance(float Dt)
 
 void AArsenal::Draw(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AArsenal_Draw);
 	if (!Round || !Round->Car()) return;
 	if (!GetWorld()->IsPaused()) ArtClock += Dt;
 	Props.Begin();

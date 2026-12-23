@@ -1,4 +1,5 @@
 #include "RaceSettings.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "RaceController.h"
@@ -165,6 +166,7 @@ void FRaceSettings::Click()
 
 void FRaceSettings::Tick(double Time)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_FRaceSettings_Tick);
 	Now = Time;
 	if (!bOpen) return;
 	if (bAsking && Asked.Seconds > 0.f && Now - AskedAt > Asked.Seconds) Answer(false);
