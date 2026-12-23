@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-694 effects in 2354 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+713 effects in 2398 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -176,6 +176,15 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
 
+## Car tricks
+
+- **Belly flop:** `flop_falls`, `flop_lands`, 0.25 s later `flop_judges`, and `flop_judges_leave` at the end. They replace the truck's own landing sounds.
+- **Giant scoop:** `scoop_falls`, `scoop_lands`, `scoop_fight_loop`, `scoop_shrinks` at each new stage, `scoop_bursts`.
+- **Wheelie:** `wheelie_up`, `wheelie_loop` with the pitch rising to 1.12, then `wheelie_down` or `wheelie_falls`.
+- **Hammer throw:** `hammer_spins` for 2 s, then `hammer_throw`.
+- **Crowd surfing:** `crowdsurf_up`, `crowdsurf_loop`, `crowdsurf_down`.
+- `trick_ready` when the button can be used again.
+
 ## Merged towers
 
 `towers_merge` when two become one. Each of the four has one attack in a single file (`speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack`) that starts on frame 1 of its clip and includes everything that happens in it. For everything the two towers could do before, keep their own sounds.
@@ -280,6 +289,30 @@ The speeds and distances are proposals.
 | `kevin_ouch` **!** | Kevin the intern gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
 | `kevin_win` **!** | Kevin the intern has won. | 2 | no | 1.6 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
 | `kevin_lose` **!** | Kevin the intern has lost. | 2 | no | 1.4 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+
+### Car tricks
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trick_ready` **!** | The trick button is ready again. | 1 | no | 0.6 s | -25 | 1 | 2000 ms | - | 2D, for all five cars. Quieter than boost_full, because it doesn't hurry |
+| `flop_falls` **!** | Belly flop: ten tons of truck turn onto their belly in mid-air. | 2 | no | 1.2 s | -21 | 1 | 1000 ms | ±4% | The moment the trick starts in the air. Cut it off in 0.02 s when flop_lands starts |
+| `flop_lands` **!** | Belly flop: SPLAT. A crater as wide as the truck is long. | 3 | no | 1.7 s | -14 | 1 | 800 ms | ±3% | When the truck hits the ground. Instead of monster_truck_land and monster_truck_weight. Turn the music down by 4 dB for 0.6 s |
+| `flop_judges` **!** | Belly flop: three crabs pop up and hold up their cards. Ten. Ten. And a two. | 3 | no | 1.6 s | -21 | 1 | 1500 ms | - | 0.25 s after flop_lands, when the judges come up |
+| `flop_judges_leave` | Belly flop: the judges go home, and the crater closes. | 2 | no | 1.0 s | -27 | 1 | 1500 ms | ±5% | After about 4 s |
+| `scoop_falls` | The giant scoop: it slides off the truck and falls. | 2 | no | 1.1 s | -24.5 | 1 | 800 ms | ±4% | From the drop until it lands, 1.1 s from 6 m |
+| `scoop_lands` **!** | The giant scoop lands. Serves 1. | 3 | no | 1.1 s | -19.5 | 1 | 800 ms | ±4% | When it touches the ground |
+| `scoop_fight_loop` **!** | The giant scoop: they lick, they pull, and nobody wants to share. | 1 | yes | 6.0 s | -25.5 | 1 | - | - | In 3D on the scoop while they pull. Two pulls per second, like the clip |
+| `scoop_shrinks` | The giant scoop: a third of it is gone. It hops. | 2, step up | no | 0.6 s | -23 | 1 | 400 ms | - | On each new stage. 1 for half eaten, 2 for nearly gone |
+| `scoop_bursts` **!** | The giant scoop bursts. Serves 0. | 3 | no | 1.4 s | -18 | 1 | 800 ms | ±4% | On the burst, everybody nearby falls over |
+| `wheelie_up` **!** | Wheelie: the front wheel leaves the ground. | 3 | no | 1.0 s | -20.5 | 1 | 500 ms | ±4% | When the front wheel comes up. Then wheelie_loop on top of the engine |
+| `wheelie_loop` **!** | Wheelie: as long as you balance, everything fires faster. | 1 | yes | 3.0 s | -25 | 1 | - | - | 3 s, two bars of the battle music. Pitch 1.0 at the start, up to 1.12 after 4 s: that's how you hear that you should come down |
+| `wheelie_down` | Wheelie: the front wheel is back on the road. | 3 | no | 0.2 s | -22 | 1 | 400 ms | ±5% | When he comes down on purpose |
+| `wheelie_falls` **!** | Wheelie: too long. He sits on the road, and the motorcycle sits on him. | 3 | no | 1.4 s | -19 | 1 | 1000 ms | ±4% | When you hold it too long and fall on your back |
+| `hammer_spins` **!** | Hammer throw: the tow truck spins on the spot, with everybody on its chain. Faster. Faster! | 2 | no | 2.0 s | -17 | 1 | 1500 ms | - | The 2 s of spinning, then hammer_throw. If the spin takes longer or shorter, change the pitch by the same factor |
+| `hammer_throw` **!** | Hammer throw: and he lets go. New record. | 3 | no | 2.1 s | -16.5 | 1 | 800 ms | ±4% | When the chain lets go |
+| `crowdsurf_up` **!** | Crowd surfing: the roof surfboard flips under the wheels, and up you go. | 3 | no | 1.3 s | -19.5 | 1 | 1000 ms | ±4% | When the trick starts. Then crowdsurf_loop on the next beat |
+| `crowdsurf_loop` **!** | Crowd surfing: hundreds of hands carry you, and everybody sings along. | 1 | yes | 6.0 s | -21 | 1 | - | - | 6 s, four bars of the battle music, start it on a beat. While it runs, turn wheels and engine down by 4 dB: they aren't touching the road |
+| `crowdsurf_down` **!** | Crowd surfing: they put you down. Applause, and a few flat surfers. | 3 | no | 1.2 s | -20.5 | 1 | 1000 ms | ±4% | When the car touches the ground again |
 
 ### Car: monster truck
 
@@ -1175,9 +1208,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `page.py` | Demo mixes, page and tables |
