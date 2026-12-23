@@ -173,6 +173,12 @@ public:
 	/** Scales how close big ones have to come to a tower before they turn on it. */
 	inline static float AggroScale = 1.f;
 	FWalkGrid Grid;
+	/** Where somebody of the coming wave would walk, from the landing place to the tank. */
+	struct FTrail { int32 Road = 0; float LeaveAt = 0.f; bool bFree = false; TArray<FVector> Points; };
+	/** A hundred made-up surfers, spread over the open landing places like in the wave. For showing where a tower is worth it. Worked out again only when something changes. */
+	const TArray<FTrail>& Trails();
+	/** Every how manieth of them gets a line on the ground. */
+	static constexpr int32 TrailsDrawn = 3;
 	/** The way somebody came from, for pushing them back. */
 	FVector2f Uphill(const FSurfer& S) const;
 	/** Everybody hits the car while it is within reach of their own attack, not only those who are after it. How hard, as a share. */
@@ -199,7 +205,9 @@ private:
 	TMap<FString, FPlan> Plans;
 	float ShareOf(const FEnemyInfo& Who) const;
 	void PlanWalk(FSurfer& S);
-	int32 PickGate(int32 Road, float LeaveAt);
+	int32 PickGate(int32 Road, float LeaveAt, FRandomStream& Luck) const;
+	TArray<FTrail> Guesses;
+	uint32 GuessedFor = 0;
 	void MeasureLeft(FSurfer& S) const;
 	FVector2f Heading(FSurfer& S, float Dt);
 	int32 TowerNear(const FSurfer& S) const;

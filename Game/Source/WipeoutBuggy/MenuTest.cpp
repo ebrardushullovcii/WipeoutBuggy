@@ -121,6 +121,29 @@ void AMenuTest::Fill()
 			{ TEXT("flop"), .45f, [this] { Press(EKeys::F); }, [this] { return Round->Trick.Used > 0 && !Round->Trick.IsOn(); } },
 			{ TEXT("flop_done"), 1.2f, [] {}, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d beaten by the flop"), Round->News.Kills - KillsWas); return Round->Car()->GetState().GroundedWheels > 2; } },
 			{ TEXT("own_again"), .3f, [this] { FCarTrick::Forced = NAME_None; Round->ResetTrick(); }, [this] { return FString(Round->Trick.Title()) == TEXT("Crowd surf"); }, false } };
+	if (Name == TEXT("danger"))
+	{
+		// Signs for people away from the roads: lines and numbers while building, and arrows by side.
+		const auto Free = [this] { int32 N = 0; for (const ACrowd::FTrail& T : Round->Crowd()->Trails()) N += T.bFree; return N; };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; ACrowd::FreeShare = 0.75f; ACrowd::bCalmStart = false; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("lines"), 1.2f, [this] { Round->SetBuilding(true); }, [this, Free]
+			{
+				// Everybody has to arrive at the tank, and nobody takes a second to work out.
+				const double T0 = FPlatformTime::Seconds(); ACrowd::Detour += .001f; const TArray<ACrowd::FTrail>& All = Round->Crowd()->Trails();
+				const double Ms = (FPlatformTime::Seconds() - T0) * 1000.; int32 Lost = 0;
+				for (const ACrowd::FTrail& T : All) if (T.bFree) Lost += !T.Points.Num() || FVector2f::Distance(FVector2f(T.Points.Last().X, T.Points.Last().Y), Round->Map().Tank) > 2000.f;
+				UE_LOG(LogTemp, Display, TEXT("MENU: %d of %d walk freely, %d never arrive, %.1f ms"), Free(), All.Num(), Lost, Ms);
+				return All.Num() == 100 && Free() >= 70 && Free() <= 80 && Lost == 0 && Ms < 100.;
+			} },
+			{ TEXT("sees"), .8f, Keys({ Enter }), [this] { return Round->IsBuilding(); } },
+			{ TEXT("sees_next"), .8f, Keys({ Right }), [this] { return Round->IsBuilding(); } },
+			{ TEXT("no_one_free"), .8f, [] { ACrowd::FreeShare = 0.f; }, [this, Free] { return Round->IsBuilding() && Free() == 0; } },
+			{ TEXT("landed"), 4.f, [this] { ACrowd::FreeShare = 1.f; Then([this] { Round->SetBuilding(false); Round->bEndlessHealth = true; Round->StartWave(); Round->SkipQueue(); Round->LandSurfers(100); }); }, [this] { return Round->Crowd()->Alive() >= 90; } },
+			{ TEXT("on_the_way"), 22.f, [] {}, [this] { int32 N = 0; for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && S.Mood == ESurferMood::Roam; UE_LOG(LogTemp, Display, TEXT("MENU: %d are off the road"), N); return N > 20; } },
+			{ TEXT("counts"), 1.2f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } },
+			{ TEXT("over"), .5f, [this] { ACrowd::FreeShare = 0.f; ACrowd::bCalmStart = true; ACrowd::Detour = 1.7f; Round->SetBuilding(false); }, nullptr, false } };
+	}
 	if (Name == TEXT("stars"))
 	{
 		const auto Wave = [this] { return TFunction<void()>([this] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }); };

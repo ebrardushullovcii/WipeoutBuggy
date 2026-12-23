@@ -29,6 +29,8 @@ namespace
 	const FTowerLook& LookOf(FName Type) { for (const FTowerLook& L : Looks) if (Type == L.Name) return L; return Looks[0]; }
 	FString PathName(const FTowerInfo& I, int32 Path) { const FString S = I.Paths[Path].ToString(); return S == TEXT("IceBeam") ? TEXT("Ice beam") : S; }
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
+	/** Which square of 40 m somebody is in. Both maps count crowds by them. */
+	FIntPoint SquareOf(const FSurfer& S) { return FIntPoint(FMath::FloorToInt(S.Pos.X / 4000.), FMath::FloorToInt(S.Pos.Y / 4000.)); }
 	FVector2f MapDot(FVector2f World) { return FVector2f(((World.X / 100.f + 272.f) * .6f - 12.f) * 1.0855f + 10.f, ((326.f + World.Y / 100.f) * .6f - 4.f) * 1.0843f + 10.f); }
 	int32 NextTier(const ATowerActor& T, int32 Path) { return T.CanUpgrade(Path) ? T.Tier[Path] + 1 : 0; }
 }
@@ -297,9 +299,9 @@ void SRoundScreens::Minimap(const FPainter& P) const
 		for (int32 k = 0; k < M.Roads[i].Points.Num(); k += 6) L.Add(At + MapDot(M.Roads[i].Points[k]));
 		P.Line(L, Ink, 12.f); P.Line(L, RoadTints[i % 4], 6.5f);
 	}
-	// Crowds: everyone on a road, gathered in stretches of 35 m.
-	TMap<int32, TPair<FVector2f, int32>> Groups;
-	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = Groups.FindOrAdd(S.Road * 100 + FMath::FloorToInt(S.Along / 35.f)); G.Key += S.Flat(); ++G.Value; }
+	// Crowds: everyone within the same square of the map
+	TMap<FIntPoint, TPair<FVector2f, int32>> Groups;
+	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = Groups.FindOrAdd(SquareOf(S)); G.Key += S.Flat(); ++G.Value; }
 	const float Pulse = 1.f + .08f * Beat(Now * 6.0);
 	for (const auto& G : Groups) P.Circle(At + MapDot(G.Value.Key / G.Value.Value), (4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f) * Pulse, FGameSettings::Live.Danger, 3.f);
 	for (const ATowerActor* T : Round->AllTowers())
@@ -470,14 +472,21 @@ void SRoundScreens::Edges(const FPainter& P) const
 			List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), TEXT("edge-loot"), TEXT("chest"), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(Round->Loot()->SecondsLeft(*Best))), 2, false });
 		}
 	}
-	for (int32 r = 0; r < Round->Map().Roads.Num(); ++r)
 	{
-		// The front group on each road
-		float Front = -1; for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && S.Road == r) Front = FMath::Max(Front, S.Along);
-		if (Front < 0) continue;
-		FVector2f Sum = FVector2f::ZeroVector; int32 N = 0;
-		for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && S.Road == r && S.Along > Front - 40.f) { Sum += S.Flat(); ++N; }
-		Point(FVector(Sum.X / N, Sum.Y / N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), N, FString(), 3, false, WarnFrom);
+		// The circle around the tank in eight: on each side, the group that is closest to it. Whoever is near the car is in plain sight, and spotting those who are after the car is up to you.
+		struct FSide { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; } Sides[8];
+		const auto Each = [&](auto&& Do)
+		{
+			for (const FSurfer& S : Round->Crowd()->Surfers)
+			{
+				if (S.bDead || S.Info->bBoss || S.Info->bHuntsCar || FVector::Dist2D(S.Pos, Car) < WarnFrom * 100.f) continue;
+				const FVector2f D = S.Flat() - Round->Map().Tank;
+				Do(S, Sides[FMath::FloorToInt(FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) + 22.5f) / 45.f) % 8]);
+			}
+		};
+		Each([](const FSurfer& S, FSide& Side) { Side.Front = FMath::Min(Side.Front, S.Left); });
+		Each([](const FSurfer& S, FSide& Side) { if (S.Left < Side.Front + 40.f) { Side.Sum += S.Flat(); ++Side.N; } });
+		for (const FSide& Side : Sides) if (Side.N) Point(FVector(Side.Sum.X / Side.N, Side.Sum.Y / Side.N, Car.Z), TEXT("edge-warn"), TEXT("enemy-surfer"), Side.N, FString(), 3, false, WarnFrom);
 	}
 	List.StableSort([](const FEdge& A, const FEdge& B) { return A.Rank != B.Rank ? A.Rank < B.Rank : A.Count > B.Count; });
 	TArray<FEdge> Shown;
@@ -765,8 +774,9 @@ void SRoundScreens::BuildMap(FPainter& P)
 		}
 		if (L.Num() > 1) { P.Line(L, Ink.CopyWithNewOpacity(.45f), 9.f); P.Line(L, RoadTints[i % 4].CopyWithNewOpacity(.8f), 5.f); }
 	}
-	TMap<int32, TPair<FVector, int32>> Groups;
-	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = Groups.FindOrAdd(S.Road * 100 + FMath::FloorToInt(S.Along / 45.f)); G.Key += S.Pos; ++G.Value; }
+	Trails(P);
+	TMap<FIntPoint, TPair<FVector, int32>> Groups;
+	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = Groups.FindOrAdd(SquareOf(S)); G.Key += S.Pos; ++G.Value; }
 	for (const auto& G : Groups)
 	{
 		FVector2f O;
@@ -846,6 +856,23 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 	Spots.Add({ Id, At, Size, Open, false, Virtual });
 }
 
+void SRoundScreens::Trails(const FPainter& P) const
+{
+	if (!bTrailsShown) return;
+	const TArray<ACrowd::FTrail>& All = Round->Crowd()->Trails();
+	for (int32 i = 0; i < All.Num(); i += ACrowd::TrailsDrawn)
+	{
+		const ACrowd::FTrail& T = All[i];
+		if (!T.bFree) continue;
+		const FLinearColor Tint = RoadTints[T.Road % 4].CopyWithNewOpacity(.75f);
+		TArray<FVector2f> L;
+		const auto Flush = [&] { if (L.Num() > 1) { P.Line(L, Ink.CopyWithNewOpacity(.35f), 5.f); P.Line(L, Tint, 2.5f); } L.Reset(); };
+		// The road itself is drawn already, so this starts where they leave it.
+		for (int32 k = FMath::Max(FMath::FloorToInt(T.LeaveAt / 3.f), 0); k < T.Points.Num(); k += 2) { FVector2f O; if (Project(T.Points[k], O)) L.Add(O); else Flush(); }
+		Flush();
+	}
+}
+
 void SRoundScreens::Reach(const FPainter& P) const
 {
 	if (!bReachShown) return;
@@ -861,6 +888,23 @@ void SRoundScreens::Reach(const FPainter& P) const
 	const FVector2f Here(M.Sites[Site].Where.X, M.Sites[Site].Where.Y);
 	int32 Metres = 0, Later = 0;
 	const float Pulse = .8f + .2f * Beat(Now * 5.0);
+	// How many of a hundred come past, and the ground all of it is about
+	const TArray<ACrowd::FTrail>& People = Round->Crowd()->Trails();
+	int32 Seen = 0, Free = 0;
+	for (const ACrowd::FTrail& T : People)
+	{
+		Free += T.bFree;
+		Seen += T.Points.ContainsByPredicate([&](const FVector& At) { return FVector2f::Distance(FVector2f(At.X, At.Y), Here) <= Far; });
+	}
+	{
+		TArray<FVector2f> Rim; bool bAll = true;
+		for (int32 k = 0; k <= 72; ++k)
+		{
+			const FVector2f D = FVector2f(FMath::Cos(k * PI / 36.f), FMath::Sin(k * PI / 36.f)) * Far;
+			FVector2f O; bAll &= Project(M.Sites[Site].Where + FVector(D.X, D.Y, 45.), O); Rim.Add(O);
+		}
+		if (bAll) { P.Shape(Rim, Mustard.CopyWithNewOpacity(.16f)); P.Line(Rim, Ink.CopyWithNewOpacity(.5f), 9.f); P.Line(Rim, Mustard.CopyWithNewOpacity(.9f * Pulse), 5.f); }
+	}
 	for (int32 i = 0; i < M.Roads.Num(); ++i)
 	{
 		// Roads that open later are there too, but pale: a tower stands for the whole round.
@@ -881,11 +925,11 @@ void SRoundScreens::Reach(const FPainter& P) const
 	const FTowerInfo* I = FGameData::Get().Tower(Kind);
 	FVector2f Mid;
 	if (!I || !Project(M.Sites[Site].Where + FVector(0, 0, 60), Mid)) return;
-	const FString S = Metres && Later ? FString::Printf(TEXT("%s: %d m of road, %d m more later"), *I->DisplayName, Metres, Later) : Metres ? FString::Printf(TEXT("%s: %d m of road"), *I->DisplayName, Metres)
+	const FString S = Free ? FString::Printf(TEXT("%s sees %d of %d surfers"), *I->DisplayName, Seen, People.Num()) : Metres && Later ? FString::Printf(TEXT("%s: %d m of road, %d m more later"), *I->DisplayName, Metres, Later) : Metres ? FString::Printf(TEXT("%s: %d m of road"), *I->DisplayName, Metres)
 		: Later ? FString::Printf(TEXT("%s: no road yet, %d m later"), *I->DisplayName, Later) : FString::Printf(TEXT("%s reaches no road from here"), *I->DisplayName);
 	const float SW = Measure(S, Font(EFont::Bold, 27)).X;
 	const FVector2f At(FMath::Clamp(Mid.X - SW * .5f - 26, 20.f, W - SW - 72), FMath::Clamp(Mid.Y + 48, 220.f, H - 400));
-	P.Plate(Metres || Later ? EPlate::Navy : EPlate::Red, At, { SW + 52, 58 });
+	P.Plate((Free ? Seen : Metres + Later) ? EPlate::Navy : EPlate::Red, At, { SW + 52, 58 });
 	P.Text(S, At + FVector2f(26, 11), EFont::Bold, 27);
 }
 

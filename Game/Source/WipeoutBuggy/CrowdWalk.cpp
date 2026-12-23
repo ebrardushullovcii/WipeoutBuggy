@@ -1,5 +1,6 @@
 // Surfers away from the roads. They land at the four places, leave the road somewhere, and walk downhill on the walking grid: first to a gate somewhere around the tank, and from there to it.
 #include "Crowd.h"
+#include "GameData.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 
@@ -30,14 +31,14 @@ void ACrowd::PlanWalk(FSurfer& S)
 		P.Left = FMath::Max(GroupSize, 1); P.Until = Now + 6.0;
 		P.bFree = Dice.FRand() < Share;
 		P.LeaveAt = Map->Roads[S.Road].Length() * Dice.FRandRange(0.03f, 0.5f);
-		P.Gate = P.bFree ? PickGate(S.Road, P.LeaveAt) : INDEX_NONE;
+		P.Gate = P.bFree ? PickGate(S.Road, P.LeaveAt, Dice) : INDEX_NONE;
 	}
 	--P.Left;
 	S.bFree = P.bFree; S.Gate = P.Gate;
 	S.LeaveAt = FMath::Max(P.LeaveAt + Dice.FRandRange(-4.f, 4.f), S.Along);
 }
 
-int32 ACrowd::PickGate(int32 Road, float LeaveAt)
+int32 ACrowd::PickGate(int32 Road, float LeaveAt, FRandomStream& Luck) const
 {
 	const FVector2f From = Map->Roads[Road].At(LeaveAt);
 	const float Direct = Grid.Left(From);
@@ -54,9 +55,49 @@ int32 ACrowd::PickGate(int32 Road, float LeaveAt)
 		Sum += Chance[g];
 	}
 	if (Sum <= 0.f) return INDEX_NONE;
-	float Pick = Dice.FRand() * Sum;
+	float Pick = Luck.FRand() * Sum;
 	for (int32 g = 0; g < FWalkGrid::Gates; ++g) if (Chance[g] > 0.f && (Pick -= Chance[g]) <= 0.f) return g;
 	return INDEX_NONE;
+}
+
+const TArray<ACrowd::FTrail>& ACrowd::Trails()
+{
+	Grid.Update(); // the building view stops the clock, but the other thread may be done by now
+	const int32 Open = FMath::Clamp(Round->RoadsOpen(), 1, Map->Roads.Num());
+	const float Share = ShareOf(FGameData::Get().Enemy("Surfer"));
+	uint32 Key = HashCombine(GetTypeHash(Open), GetTypeHash(Share));
+	for (const float V : { Around, Detour }) Key = HashCombine(Key, GetTypeHash(V));
+	Key = HashCombine(Key, PointerHash(Grid.Version())) | 1u;
+	if (Key == GuessedFor) return Guesses;
+	GuessedFor = Key;
+	Guesses.Reset();
+	constexpr int32 People = 100;
+	constexpr float Step = 300.f;
+	FRandomStream Luck(Round->Seed() + Open); // the same guesses every time you look
+	for (int32 i = 0; i < People; ++i)
+	{
+		FTrail& T = Guesses.AddDefaulted_GetRef();
+		T.Road = i % Open;
+		const FRoad& Lane = Map->Roads[T.Road];
+		// Whoever stays on the road is spread evenly, so the share is right on every road.
+		T.bFree = Share > 0.f && FMath::Frac((i / Open + 0.5f) * Share) < Share;
+		T.LeaveAt = T.bFree ? Lane.Length() * Luck.FRandRange(0.03f, 0.5f) : Lane.Length();
+		for (float M = 0.f; M <= T.LeaveAt; M += Step / 100.f) { const FVector2f P = Lane.At(M); T.Points.Add(FVector(P.X, P.Y, Grid.HeightAt(P) + 45.)); }
+		if (!T.bFree) continue;
+		int32 Gate = PickGate(T.Road, T.LeaveAt, Luck);
+		FVector2f At = Lane.At(T.LeaveAt);
+		for (int32 n = 0; n < 500 && FVector2f::Distance(At, Map->Tank) > 1200.f; ++n)
+		{
+			if (Gate >= 0) if (const float To = Grid.LeftTo(Gate, At); To < 0.f || To < FWalkGrid::GateNear) Gate = INDEX_NONE;
+			FVector2f D = Grid.Way(Gate, At);
+			// The smoothed way can lead into a wall. Then it's the square beside them, as for anybody who is stuck.
+			if (D.IsNearlyZero() || !Grid.CanWalk(At + D * Step)) D = Grid.Escape(Gate, At);
+			if (D.IsNearlyZero()) break;
+			At += D * Step;
+			T.Points.Add(FVector(At.X, At.Y, Grid.HeightAt(At) + 45.));
+		}
+	}
+	return Guesses;
 }
 
 void ACrowd::MeasureLeft(FSurfer& S) const

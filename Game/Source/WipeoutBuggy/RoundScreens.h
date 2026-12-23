@@ -20,6 +20,8 @@ public:
 	/** From the F1 menu. */
 	/** Arrows for bosses and crowds only point at what is farther away than this, in metres. What's close is up to the driver. */
 	static inline float WarnFrom = 60.f;
+	/** Thin lines in the building view where surfers will walk. */
+	static inline bool bTrailsShown = true;
 	static inline bool bBossShown = true;
 	/** The bosses of a list of waves, with the wave they come in. */
 	static TArray<TPair<FName, int32>> BossesIn(const TArray<FWaveInfo>& Waves);
@@ -70,6 +72,8 @@ private:
 	void Story(const Sign::FPainter& P) const;
 	/** In the building view: the piece of road a tower on this square would reach. */
 	void Reach(const Sign::FPainter& P) const;
+	/** In the building view: where people away from the roads will walk. */
+	void Trails(const Sign::FPainter& P) const;
 	FString StoryIcon(const struct FWaveStory& S) const;
 	void TankBar(const Sign::FPainter& P) const;
 	void BossBar(const Sign::FPainter& P);

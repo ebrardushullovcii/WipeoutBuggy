@@ -24,8 +24,12 @@ public:
 	/** Picks up finished ways. Call it once per step, before anyone walks. */
 	void Update();
 	bool HasGates() const { return Ways.IsValid(); }
+	/** Changes whenever the ways do. */
+	const void* Version() const { return Ways.Get(); }
 
 	bool CanWalk(const FVector2f& At) const;
+	/** How high the ground is, in cm. Zero outside of the map. */
+	float HeightAt(const FVector2f& At) const { const int32 i = Fine.Of(At); return i == INDEX_NONE ? 0.f : Fine.Z[i]; }
 	/** Metres to walk from here to the tank. Negative where there's no way. */
 	float Left(const FVector2f& At) const;
 	/** Metres to walk to a gate. Negative where there's no way. */

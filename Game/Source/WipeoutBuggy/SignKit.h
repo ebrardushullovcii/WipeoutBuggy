@@ -75,6 +75,8 @@ namespace Sign
 		void Line(TConstArrayView<FVector2f> Points, const FLinearColor& Color, float Thick) const;
 		/** Rays of light around a point: this many wedges, each half as wide as its share. Fades out towards the rim when Rim is 0. */
 		/** A five-pointed star with an outline. */
+		/** A filled shape without dents, by its corners. */
+		void Shape(TConstArrayView<FVector2f> Corners, const FLinearColor& Color) const;
 		void Star(FVector2f Center, float Radius, const FLinearColor& Color, float Degrees = 0.f) const;
 		void Fan(FVector2f Center, float Radius, int32 Wedges, float Degrees, const FLinearColor& Color, float Rim = 1.f) const;
 		void Circle(FVector2f Center, float Radius, const FLinearColor& Color, float Line = 0.f, const FLinearColor& LineColor = Cream) const;
