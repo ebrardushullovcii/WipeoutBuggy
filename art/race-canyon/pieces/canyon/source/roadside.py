@@ -55,11 +55,12 @@ def face(i):
  word,c,k=SIGNS[i];S=Matrix.Translation(road(q+gap,0,-2.75)-V((-sin(t),cos(t),0))*4.0)@Matrix.Rotation(t,4,'Z');board(p.enamel,S,11.4,2.2,[(word,FOAM,k,0)],c)
  return p
 # ---- The deck over the roofs
-D0=R.cutlen(0);TOWN=(47.5,143.5)
+D0=R.cut_end(0);TOWN=(47.5,143.5)                                       # it ends in a jump, at the edge of the last roof
 def S0(l,u,h=0.):x,y,z=R.short(0,l,u);return V((float(x),float(y),float(z)+h))
 wide=lambda l:float(R.shortcut_width(0,l));T0=heading(R.cuts[0][0])
 def pools(l,u,w,r):
  """The plain one's plan, with tiles, darker water at the rims and planks that differ."""
+ if l>D0-1:return CORAL if int(u+20)%2 else FOAM                          # the edge you jump off
  e=abs(u)>w-.8
  if not TOWN[0]<l<TOWN[1]:return (CORAL if int(l/2)%2 else FOAM) if e else r
  k=(l-TOWN[0])%12;n=int((l-TOWN[0])//12)
@@ -92,13 +93,14 @@ def deck_legs():
  return p
 def deck_trim():
  p=Part(87);b=p.enamel;w=p.cedar
- for l0 in np.arange(1.5,D0-1.5,3.):                                     # a thick edge on both sides, and boards below, so that it isn't paper
-  l1=min(l0+2.94,D0-1.5);W0,W1=wide(l0),wide(l1)
+ for l0 in np.arange(1.5,D0,3.):                                     # a thick edge on both sides, and boards below, so that it isn't paper
+  l1=min(l0+2.94,D0);W0,W1=wide(l0),wide(l1)
   for s in (-1,1):
    for (h0,h1,o),c in ((((-.42,-.015,.2)),WOOD[int(l0)%3]),(((-.72,-.42,.08)),DARK)):
     P=[S0(l,s*(q+x),h) for l,q in ((l0,W0),(l1,W1)) for x,h in ((-.12,h1),(o,h1-.05),(o,h0),(-.12,h0))];F_=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[0,1,2,3],[4,5,6,7]];m=sum(P,V())/8;w.add(P,F_,[mix(c,'ffffff',.12),c,mix(c,NIGHT,.3),c,c,c],False,None,.05,m)
   if not TOWN[0]<l0<TOWN[1]:
-   P=[S0(l,x*q,-.3) for l,q in ((l0,W0),(l0+3,wide(min(l0+3,D0-1.5)))) for x in (-1,-.33,.33,1)];w.add(P,[[a,a+1,a+5,a+4] for a in range(3)],[WOOD[(int(l0)+a)%3] for a in range(3)],False,None,.05,sum(P,V())/8+Z*9)
+   P=[S0(l,x*q,-.3) for l,q in ((l0,W0),(l0+3,wide(min(l0+3,D0)))) for x in (-1,-.33,.33,1)];w.add(P,[[a,a+1,a+5,a+4] for a in range(3)],[WOOD[(int(l0)+a)%3] for a in range(3)],False,None,.05,sum(P,V())/8+Z*9)
+ w.box((0,0,0),(2*wide(D0)+.3,.24,.66),WOOD[1],Matrix.Translation(S0(D0,0,-.36))@Matrix.Rotation(T0-pi/2,4,'Z'),.05)      # and one across the end
  n=0
  for l in np.arange(TOWN[0]+6,TOWN[1],12.):
   if n%4!=3 and n not in (0,2,5):                                                           # lines on the bottom, ladders, starting blocks
