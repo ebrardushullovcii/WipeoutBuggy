@@ -85,8 +85,8 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 		Places.Reset(); Notes.Reset();
 		if (Round.DriverName() == "Kevin") Say("Kevin", TEXT("Today: ") + FGameData::Get().Table("drivers").Get(Round.ActingDriver()).Text("What"));
 	}
-	// Writing the file takes a moment, so that happens when nothing moves.
-	if (Unsaved > 0.f) { Unsaved += Dt; if (Dt <= 0.f || Round.GetPhase() != ERoundPhase::Fighting || Unsaved > 90.f) { Me.Keep(); Unsaved = 0.f; } }
+	// Writing the file takes a moment, so that happens when nothing moves, and between waves only now and then: drifting changes a number every frame.
+	if (Unsaved > 0.f) { Unsaved += Dt; if (Dt <= 0.f || (Round.GetPhase() != ERoundPhase::Fighting && Unsaved > 10.f) || Unsaved > 90.f) { Me.Keep(); Unsaved = 0.f; } }
 
 	// Kevin: a whole wave without touching anything.
 	const bool bFight = Round.GetPhase() == ERoundPhase::Fighting;
