@@ -88,10 +88,10 @@ index 5f9b67a9..9d71d190 100644
  	const int32 N = Offers.Num();
  	const float X0 = W * .5f - (N * CardW + (N - 1) * CardGap) * .5f;
 diff --git a/Game/Source/WipeoutBuggy/MenuPrep.cpp b/Game/Source/WipeoutBuggy/MenuPrep.cpp
-index e19298c8..599c568a 100644
+index f4a81512..ed7132be 100644
 --- a/Game/Source/WipeoutBuggy/MenuPrep.cpp
 +++ b/Game/Source/WipeoutBuggy/MenuPrep.cpp
-@@ -558,6 +558,7 @@ void SMenuScreens::GaragePage(FPainter& P)
+@@ -572,6 +572,7 @@ void SMenuScreens::GaragePage(FPainter& P)
  		}
  		Add(C.Name, Off + C.At, Size, [this, Part = C.Name, Middle = At + Size * .5f] { BuyPart(Part, Middle); });
  	}
@@ -182,10 +182,10 @@ index 6e9ccd9e..1cbb14eb 100644
  	ReadAll();
  	Save();
 diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
-index 3d8b3af4..1fbf130d 100644
+index 1cd2058a..ebbc7abe 100644
 --- a/Game/Source/WipeoutBuggy/RoundGame.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
-@@ -24,6 +24,7 @@
+@@ -25,6 +25,7 @@
  #include "Misc/Parse.h"
  #include "RoundSave.h"
  #include "SoundBoard.h"
@@ -193,15 +193,15 @@ index 3d8b3af4..1fbf130d 100644
  #include "TankActor.h"
  #include "TowerActor.h"
  #include "TowerAct.h"
-@@ -100,6 +101,7 @@ void ARoundGame::BeginPlay()
- 	GetWorld()->SpawnActor<AFinds>()->Setup(this);
+@@ -102,6 +103,7 @@ void ARoundGame::BeginPlay()
  	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
+ 	if (Buggy) Buggy->OnBounced.AddWeakLambda(this, [this](float) { FNewCars::Rang(*this); });
  	GetWorld()->SpawnActor<AEndless>()->Setup(this);
 +	GetWorld()->SpawnActor<ASurprises>()->Setup(this);
  	Restart();
  }
  
-@@ -352,6 +354,7 @@ void ARoundGame::Fight(float Dt)
+@@ -358,6 +360,7 @@ void ARoundGame::Fight(float Dt)
  	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
  	if (bRunning && !IsOver()) Chests->Advance(Dt);
  	if (AFinds* F = AFinds::Of(this)) F->Advance(Dt);
@@ -209,28 +209,28 @@ index 3d8b3af4..1fbf130d 100644
  	MoveWaters(Dt);
  	MoveTornadoes(Dt);
  	MoveDrops(Dt);
-@@ -502,7 +505,7 @@ void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.Starti
+@@ -508,7 +511,7 @@ void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.Starti
  int32 ARoundGame::WeaponLevel() const { return Weapons ? Weapons->Load.WeaponLevel(CarInfo.StartingWeapon) : 1; }
  float ARoundGame::CarCharge() const { return (Surfers->Clock() < ChargedUntil ? ChargeRate : 0.f) + Trick.FireRate(); }
  float ARoundGame::FlyBonus() const { return Surfers->Clock() < FlyUntil ? FlyDamage : 0.f; }
--void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); Trick.Draw(*this, Art); }
-+void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); if (ASurprises* S = ASurprises::Of(this)) S->Draw(Art); Trick.Draw(*this, Art); }
+-void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); Trick.Draw(*this, Art); FNewCars::Draw(*this, Art); }
++void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); if (ASurprises* S = ASurprises::Of(this)) S->Draw(Art); Trick.Draw(*this, Art); FNewCars::Draw(*this, Art); }
  
  ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
  {
 diff --git a/Game/Source/WipeoutBuggy/RoundSave.cpp b/Game/Source/WipeoutBuggy/RoundSave.cpp
-index 00513a5f..291d66de 100644
+index 67f9611d..e5cfd388 100644
 --- a/Game/Source/WipeoutBuggy/RoundSave.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundSave.cpp
-@@ -14,6 +14,7 @@
+@@ -16,6 +16,7 @@
  #include "LootField.h"
  #include "MergedTowers.h"
  #include "Profile.h"
 +#include "Surprises.h"
  #include "TankActor.h"
+ #include "TowerAct.h"
  #include "TowerActor.h"
- 
-@@ -293,6 +294,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
+@@ -316,6 +317,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
  	PutSums<FString>(News, TEXT("towerBy"), R.News.TowerBy, [](const FString& N) { return N; });
  	PutSums<FName>(News, TEXT("doneBy"), R.News.DoneBy, [](const FName& N) { return N.ToString(); });
  	O->SetObjectField(TEXT("news"), News);
@@ -238,7 +238,7 @@ index 00513a5f..291d66de 100644
  
  	// ---- what it pays if nobody ever comes back to it
  	const FRoundResult Pays = UProfile::Read(R, R.MapName());
-@@ -440,6 +442,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
+@@ -474,6 +476,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
  		R.Freeze(true);
  		R.Noise2D("LootOpen");
  	}
@@ -247,7 +247,7 @@ index 00513a5f..291d66de 100644
  	return true;
  }
 diff --git a/Game/Source/WipeoutBuggy/RoundScreens.cpp b/Game/Source/WipeoutBuggy/RoundScreens.cpp
-index e58703db..7e5c9152 100644
+index 7f6b745c..c3a9c21c 100644
 --- a/Game/Source/WipeoutBuggy/RoundScreens.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundScreens.cpp
 @@ -20,6 +20,7 @@
@@ -268,10 +268,10 @@ index e58703db..7e5c9152 100644
  		// The circle around the tank in eight: on each side, the group that is closest to it. Whoever is near the car is in plain sight, and spotting those who are after the car is up to you.
  		struct FSide { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; } Sides[8];
 diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
-index 7fca1e13..b3e1b387 100644
+index b8fe8fa0..0ade93dc 100644
 --- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
 +++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
-@@ -122,6 +122,7 @@ namespace
+@@ -131,6 +131,7 @@ namespace
  			{ "VanArrives", { { TEXT("van_entrance") } } }, { "VanHorn", { { TEXT("van_horn") } } }, { "VanDoorsOpen", { { TEXT("van_doors_open") } } }, { "VanDrop", { { TEXT("van_drop") } } }, { "VanDoorsClose", { { TEXT("van_doors_close") } } }, { "VanRam", { { TEXT("van_ram") } } }, { "VanRamHit", { { TEXT("van_ram_hit") } } }, { "VanHit", { { TEXT("van_hit") } } }, { "VanWeak", { { TEXT("van_hit_weak") } } }, { "VanDown", { { TEXT("van_breakdown") } } },
  			{ "TinyArrives", { { TEXT("tiny_entrance") } } }, { "TinyStep", { { TEXT("tiny_step") } } }, { "TinyBlock", { { TEXT("tiny_block") } } }, { "TinyHurt", { { TEXT("tiny_hurt") } } }, { "TinyHit", { { TEXT("tiny_hit") } } }, { "TinySmash", { { TEXT("tiny_smash") } } }, { "TinyDown", { { TEXT("tiny_wipeout") } } },
  #include "FindsCues.inl"
@@ -320,10 +320,10 @@ index 29c1609f..ad4b1feb 100644
  	}
  	if (A.Mood == EMood::Rest || A.Mood == EMood::Notice) return;
 diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
-index 1d97c363..6239008c 100644
+index 97767764..d5da04d0 100644
 --- a/Game/Tools/build_round.py
 +++ b/Game/Tools/build_round.py
-@@ -318,7 +318,7 @@ def make_screens():
+@@ -323,7 +323,7 @@ def make_screens():
              f = f'{ART}/{car}/renders/{shot}.png'
              if not os.path.exists(f): continue
              shutil.copy(f, os.path.join(CACHE, 'photos', f'{name}{car}.png')); texture(os.path.join(CACHE, 'photos', f'{name}{car}.png'), dest, 'photo'); n += 1

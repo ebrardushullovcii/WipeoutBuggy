@@ -1,6 +1,6 @@
 # The runaway chest and the tank's hats: how to put them into the game
 
-The chest with legs and the nine hats, as planned in [more-surprises.md](more-surprises.md). What they look like, every clip and the places they sit in come with the [chest's](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/149) and the [hats'](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/140) models.
+The chest with legs and the nine hats, as planned in [more-surprises.md](more-surprises.md). What they look like, every clip and the places they sit in are in the read-me files of the [chest](../art/finds/runaway-chest/README.md) and the [hats](../art/tank-hats/README.md).
 
 **This code has never been compiled in Unreal, and nobody has played it.** It was written without Unreal at hand. A normal compiler read the new files and the changed ones together with the game's real headers, with a hand-written stand-in for the engine, so expect a few things to fix in the first build. The chase was tried out in a small simulation on the real walking grids of the coast, Redwater and the dam.
 
@@ -19,7 +19,7 @@ The chest with legs and the nine hats, as planned in [more-surprises.md](more-su
 
 ## Hook it in
 
-No existing code is changed yet. The new files compile without the patch, but then nothing happens. All the lines are in one patch, made on top of `5af304e4`:
+No existing code is changed yet. The new files compile without the patch, but then nothing happens. All the lines are in one patch, made on top of `7c05b743`:
 
 ```
 git apply --3way docs/surprises/hooks.patch
@@ -27,7 +27,7 @@ git apply --3way docs/surprises/hooks.patch
 
 On Windows, `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/surprises/hooks.patch`.
 
-It also applies cleanly after `game-export/tools.patch` of [PR 142](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/142), which has the import lines for the models. If a file has moved on too far, these are the lines by hand.
+If a file has moved on too far, these are the lines by hand.
 
 | File | Where | Line |
 |---|---|---|
@@ -60,7 +60,7 @@ It also applies cleanly after `game-export/tools.patch` of [PR 142](https://gith
 
 ### By hand, not in the patch
 
-- **The models.** Import `runaway-chest` and `tank-hats` with the usual import of the round, after PR 142's lines are in. Until then the chest stays an ordinary chest and the tank stays bare. Nothing else changes.
+- **The models.** `next` has the import lines for `runaway-chest` and `tank-hats` already, so the usual import brings them in. Until then the chest stays an ordinary chest and the tank stays bare. Nothing else changes.
 - **Once it runs,** take "Not hooked in yet" out of the line "Surprises" in [how-to-run.md](how-to-run.md).
 - **Sounds.** None of these moments has its own sound yet, so they borrow from others. When there are real ones, put their names into `SurprisesCues.inl`.
 
