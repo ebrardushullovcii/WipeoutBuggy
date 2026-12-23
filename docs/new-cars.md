@@ -9,14 +9,14 @@ Lawnmower, bumper car, swan pedal boat, dragster and stretch limo. Together with
 | Build order | Car | How it drives | Trick | Tower bonus | Favorite ground | Price | Starting weapon |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Lawnmower | Slow, turns tightest, crowds never slow it | Fresh Cut | Compost | Grass | 2,500 | Saw wheels |
-| 2 | Bumper car | Bounces off walls and big enemies and keeps its speed | Ding Ding | Bouncy castle | Wood | 3,500 | Lightning link |
+| 2 | Bumper car | Bounces off walls and big enemies and keeps its speed | Ding Ding | Bouncy castle | Sand | 3,500 | Lightning link |
 | 3 | Swan pedal boat | Slides wide like on ice, fastest on water | Ugly Takeoff | Long neck | Water | 4,500 | Rubber duck army |
 | 4 | Dragster | Fastest in a straight line, steers badly, breaks easily | Parasol Brake | Burnt rubber | Dirt | 6,000 | Ghost cars |
-| 5 | Stretch limo | Strong, wide turn, its back end sweeps surfers away | Red Carpet | VIP | Mud | 7,000 | Disco ball |
+| 5 | Stretch limo | Strong, wide turn, its back end sweeps surfers away | Red Carpet | VIP | Dirt | 7,000 | Disco ball |
 
 The build order starts with the two that need the least new code. The limo comes last because its carpet has to follow the ground.
 
-**Grounds.** The driving code knows dirt, grass, sand, mud, water and wood. Concrete and asphalt don’t exist there, so no car uses them. Lawnmower, dragster and limo share a ground with an older car. The bumper car and the swan get wood and water to themselves.
+**Grounds.** The driving code knows dirt, grass, sand, mud, water and wood. A favorite ground only helps if the maps have plenty of it, so these come from the ground maps in `sim/`: the coast has grass, dirt and sand, and Redwater is about 60% dirt and 39% sand. Wood isn’t in those maps at all, and mud covers only about 150 m² of the coast and none of Redwater, so no new car uses either. The dam has no ground map yet. Only the swan gets a ground of its own, water. It is at home on the coast and has very little water on Redwater.
 
 **Prices.** The older cars cost 2,000 to 5,000 garage points. The dragster and the limo go above that on purpose, as big goals to save for.
 
@@ -122,7 +122,7 @@ In metres, Blender axes, front is −Y. First guesses: move them if a weapon or 
 | Dragster | 6.0 × 2.7 × 1.9 | 0.80, −2.55, r 0.38 | 1.00, 1.55, r 0.85 | 900 |
 | Stretch limo | 6.6 × 2.3 × 1.9 | 0.95, −2.25, r 0.48 | 0.95, 2.05, r 0.48 | 1,500 |
 
-The lawnmower and bumper car grew from the first list, because six weapons and a driver have to fit. The limo shrank from 8.5 m, because the garage in the water tank measures 6.8 × 5.4 m. Being low and narrow keeps it looking long.
+The lawnmower and bumper car grew from the first list, because six weapons and a driver have to fit. The limo is 6.6 m long. A longer one would fit the water tank’s garage too: that is a drive-through, 6.8 m wide and 5.4 m high, and a box 8 m long got through in its test. But the farther apart the wheels are, the sooner the belly touches a hilltop. Being low and narrow keeps the limo looking long.
 
 ## What every modelling thread needs
 
@@ -154,7 +154,7 @@ Folders: `art/lawnmower`, `art/bumper-car`, `art/swan-boat`, `art/dragster`, `ar
 ### Surfboard and ghost
 
 - The board follows `art/car-boards`: bones `root`, `car`, `board`, `middle`, `wing.L`, `wing.R`, `nose`, `tail`, `fins`, `foam.L`, `foam.R`, `foam.back`, and the clips `Board_Flip_Out`, `Board_Surf`, `Board_Land` and `Board_Fold_In`. The wheels stand on the deck at height 0.
-- The ghost sheet follows the three newest ones in pull request 56: drop a cloth on the finished car, add eyes, a washing tag and the car’s own joke, and give it the same four moves (appear, drift, boo, vanish).
+- The ghost sheet follows `art/more-ghost-cars`, with the same bones, clips and names (`Ghost_<Car>`, `GhostSheet_<Car>`, `GhostEyes_<Car>`, `GhostTag_<Car>`): drop a cloth on the finished car, add eyes, a washing tag and the car’s own joke, and give it the same four moves (appear, drift, boo, vanish).
 
 ### Done when
 
@@ -203,10 +203,10 @@ Every car keeps FavoriteBoost 1.4 and starts with Ready False.
 | Car | Ground | Bonus, amount, radius, seconds | Trick | Every | Seconds | Radius | Health share | Boss share |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Lawnmower | Grass | Compost, 0.03, 4, 0 | FreshCut | 14 | 3 | 5 | 0.4 | 0.03 |
-| Bumper car | Wood | BouncyCastle, 1, 4, 8 | DingDing | 14 | 4 | 0 | 0.35 | 0.03 |
+| Bumper car | Sand | BouncyCastle, 1, 4, 8 | DingDing | 14 | 4 | 0 | 0.35 | 0.03 |
 | Swan | Water | LongNeck, 0.2, 35, 0 | UglyTakeoff | 14 | 3 | 9 | 0.3 | 0.02 |
 | Dragster | Dirt | BurntRubber, 0.3, 20, 6 | ParasolBrake | 12 | 1 | 12 | 0.35 | 0.03 |
-| Limo | Mud | VIP, 0.5, 40, 0 | RedCarpet | 16 | 4 | 25 | 0.4 | 0.03 |
+| Limo | Dirt | VIP, 0.5, 40, 0 | RedCarpet | 16 | 4 | 25 | 0.4 | 0.03 |
 
 ### New code each car needs
 
@@ -219,8 +219,8 @@ Every car keeps FavoriteBoost 1.4 and starts with Ready False.
 
 ## Still to check
 
-- Rock is the tow truck’s favorite ground in `car_extras.csv`, but `DefaultBuggy.ini` seems to have no rock. If that’s right, the tow truck’s bonus never works.
-- Whether the maps have enough wood and water for the bumper car and the swan.
-- Whether a player can already own the five starting weapons when they buy these cars.
+- Two older cars have a favorite ground they can hardly use. Rock is the tow truck’s in `car_extras.csv`, but the driving code has no rock (`EBuggyGround` in `BuggySim.h`). Mud is the monster truck’s, and the ground maps of the coast and Redwater show almost none.
+- Whether the dam has enough grass, dirt, sand and water for these cars.
+- Four of the five starting weapons aren’t in the game yet. Only the rubber duck army is marked Ready in `data/weapons.csv`.
 - Whether 13 m/s is fun for the lawnmower, or just slow. That needs a test drive.
 - The simulation in `sim/` has to run with the new rows.
