@@ -22,12 +22,17 @@ $out = Join-Path $Game 'Packaged'
 $new = Join-Path $Game 'PackagedNew'
 if ($Package) {
   # Build next to the playable version, drive the new one for a few seconds, and only then swap them. There is always a working game.
-  # The numbers travel with the game. On this PC it still reads the data folder itself, so an edited CSV counts right away.
+  # The numbers travel with the game, and it only reads that copy. Start it with -DataDir=<folder> to try others.
   New-Item -ItemType Directory -Force (Join-Path $Game 'Content\Data') | Out-Null
   Copy-Item (Join-Path $Game '..\data\*.csv') (Join-Path $Game 'Content\Data') -Force
   if (Test-Path $new) { Remove-Item $new -Recurse -Force }
   & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Development -skipbuild -nocompileeditor -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output
   if ($LASTEXITCODE) { throw 'Packaging failed.' }
+  # Much is loaded by name, so nothing warns when a folder was left out of the package. Compare what is there with what got cooked.
+  $listed = Get-Content (Join-Path $new 'Windows\Manifest_UFSFiles_Win64.txt') -Raw
+  foreach ($folder in Get-ChildItem (Join-Path $Game 'Content\Art') -Directory | Where-Object Name -notin 'Parts', 'Map', 'Plants', 'Water', 'Birds') {
+    if ((Get-ChildItem $folder.FullName -Recurse -Filter *.uasset | Select-Object -First 1) -and $listed -notmatch "Art/$($folder.Name)/") { throw "Content\Art\$($folder.Name) did not get into the package. Add it to DefaultGame.ini." }
+  }
   $try = Start-Process (Join-Path $new 'Windows\WipeoutBuggy.exe') @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', '-DriveTest=garage+weave_keys+trick_backflip', "-DriveFile=$(Join-Path $Game 'Tests\drives.json')", '-DriveTag=package') -PassThru
   if (-not $try.WaitForExit(240000)) { $try.Kill(); throw 'The new version did not finish its test drive.' }
   if ($try.ExitCode) { throw "The new version stopped with code $($try.ExitCode)." }
@@ -51,6 +56,7 @@ if ($Package -or $Swap) {
   $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Wipeout Buggy.lnk'))
   $link.TargetPath = $exe
   $link.WorkingDirectory = Split-Path $exe
+  $link.Arguments = ''
   $link.Save()
   Write-Host "Ready: $exe"
 }

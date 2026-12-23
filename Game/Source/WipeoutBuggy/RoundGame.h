@@ -116,6 +116,8 @@ public:
 	void SkipTo(int32 WaveNumber);
 	/** Puts a crowd on the closest road, just ahead of the car. */
 	const FCarInfo& CarStats() const { return CarInfo; }
+	/** Health and ramming follow when the car is switched in the middle of a round. */
+	void TakeCar();
 	void Splash(const FVector& At, float Size);
 	void DropSurfers(int32 Count, FName Enemy = "Surfer");
 	/** Sends nobody else this wave, so it ends with whoever is here. */
@@ -228,7 +230,6 @@ private:
 	int32 LaunchedBy = INDEX_NONE;
 	void CheckEnd();
 	/** The car from the garage, with the driver's bonus and whatever the F1 menu changed. */
-	void TuneCar();
 	FRoundSetup Setup;
 	bool bSetup = false;
 	int32 SeenTuning = -1;

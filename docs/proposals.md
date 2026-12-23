@@ -4,7 +4,9 @@ The details behind the decisions in the [game plan](game-plan.md).
 
 **Decided on 23 December 2026:** all five towers (A), one trick button per car (B), the shrines and secrets (D), the driver unlocks (E), and unlocking with stars, points and challenges (F). The game has **three maps**: the hilly coast, the red canyon and the giant dam.
 
-**Still open:** which pairs of towers merge into what (C), and the numbers for endless mode (G).
+**Also decided:** the twelve merged towers (C). More may follow later.
+
+**Still open:** the numbers for endless mode (G).
 
 ## The idea behind the towers
 
@@ -107,6 +109,10 @@ Both towers keep everything they had and get one new power together.
 | **C8** | Snow Globe | Freezer + fan | A souvenir with real tourists inside | Traps everyone nearby and shakes them |
 | **C9** | Bad Hair Day | Fan + lightning | A hair dryer set to maximum | Surfers get so charged that they stick together and zap each other |
 | **C10** | Slushie Machine | Water cannon + freezer | Flavor: blue | A road full of slush, and everyone stuck to the waist |
+| **C11** | Flume of Doom | Whirlpool + ramp tower | You must be this tall to ride | A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top |
+| **C12** | Speed Trap | Lighthouse + lifeguard post | NO RUNNING! She takes the photo, he writes the ticket | A whole road stops and looks guilty |
+
+With these twelve, every set of four towers has at least one pair that can merge.
 
 ## D · Things to find
 
@@ -190,7 +196,7 @@ They only show up when the map opens, so there are always a few to work on and n
 
 ### F4 · A sticker album
 
-**The first time you get each of the 14 super weapons or merge each of the ten pairs of towers, you get a sticker and 100 garage points.** It costs almost nothing to build and gives the late game something to look forward to, when maps, towers and drivers are done.
+**The first time you get each of the 14 super weapons or merge each of the twelve pairs of towers, you get a sticker and 100 garage points.** It costs almost nothing to build and gives the late game something to look forward to, when maps, towers and drivers are done.
 
 ### F5 · The shopping cart's wheels
 

@@ -134,4 +134,6 @@ public:
 	UPROPERTY(Config) int32 MaxPuffs = 420;
 
 	static const UBuggyTuning& Get() { return *GetDefault<UBuggyTuning>(); }
+	/** Today's buggy exactly as Config/DefaultBuggy.ini has it, whatever the F1 menu has changed since. Every other car starts from these. */
+	static const UBuggyTuning& Plain();
 };

@@ -9,3 +9,5 @@ FreeSamples,Free Samples,Freezer,Decoy,7,False,45,False,7000,5,0,False,True,0,Su
 BadHairDay,Bad Hair Day,GiantFan,LightningTower,5.5,False,55,False,5000,1,0,False,False,0,A giant hair dryer charges everyone up until they stick together and zap each other,False
 WackyWalter,Wacky Walter,GiantFan,Decoy,6.5,False,45,False,5400,0,150,False,False,0,Nobody can look away from the dancing tube man until he slaps them into the sea,False
 BugZapper,Bug Zapper,LightningTower,Decoy,8,False,50,False,4400,0,0,False,True,0,Surfers can't resist the pretty light. Bzzt,False
+FlumeOfDoom,Flume of Doom,Whirlpool,RampTower,7,False,50,False,7500,1.5,100,True,True,0,A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top,False
+SpeedTrap,Speed Trap,Lighthouse,LifeguardPost,8,True,0,False,6000,4,0,False,False,0,NO RUNNING! She takes the photo and he writes the ticket. A whole road stops and looks guilty,False
