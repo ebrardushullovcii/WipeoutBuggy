@@ -54,7 +54,7 @@ The first two bring the bosses, the last two their loose pieces. **Don't leave o
 ### What the patch does
 
 - `bake_crowd.py` knows which of the new moves go round, and that parts such as `EB_D1_S0_Big` are extras: the suitcase's plasters are only in looks 4 to 6.
-- `bake_reactions.py` knows where hats, foam and globes sit on the five, and how far each one stands from The Big Hunk.
+- `bake_reactions.py` knows where hats, foam and globes sit on the five, and how far each one stands from The Big Hunk. The middle suitcase has places of its own in `wears`: `MidFoam` for `Mid_Wash` and `MidGlobe` for `Mid_Souvenir`.
 - New are `bake_bosses.py`, `build_bosses.py` and `Import-Bosses.ps1`. They put the loose pieces into `Content/Data/boss_props.json` and a picture of movements of their own. What they share with the car's items moved into a function, and the items come out the same as before.
 
 ### Names for the code
