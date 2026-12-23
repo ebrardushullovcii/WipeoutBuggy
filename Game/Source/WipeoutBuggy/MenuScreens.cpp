@@ -370,7 +370,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	SMenuScreens* My = const_cast<SMenuScreens*>(this);
 	if (!Owner.IsValid()) return Layer;
 	FPainter P = FPainter(Out, Geo, Layer, Owner->UsingGamepad()).Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
-	if (bArriving) { Wash(P, 1.f, ADriveMap::NameOf(Owner->GetWorld())); return P.Layer + 1; }
+	if (bArriving) { My->bPainted = true; Wash(P, 1.f, ADriveMap::NameOf(Owner->GetWorld())); return P.Layer + 1; }
 	if (!Round || Round->bQuiet) return Layer;
 	// Time only starts once the new level is on the screen.
 	if (ArrivedAt == 0.) My->ArrivedAt = Now;
