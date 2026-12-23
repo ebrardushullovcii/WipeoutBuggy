@@ -176,6 +176,7 @@ private:
 	void Drop(FSurfer& S, FName Who, int32 Count, const FVector& At, float Fling);
 	float HealthForOthers(const FSurfer& S) const;
 	ATowerActor* ClosestTower(const FVector& At, float Radius, bool bAwake) const;
+	bool TowerHeight(const ATowerActor& T, double Z) const;
 	void Quiet(ATowerActor& T, float Long, bool bCase, const FVector& From);
 	/** What the map does here: the deck's pull in cm/s2, and a belt's speed in cm/s. */
 	static FVector2f Pull();

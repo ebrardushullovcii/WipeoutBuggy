@@ -795,7 +795,7 @@ bool FFreshBosses::Clock(FSurfer& S, FMind& M, float Dt)
 			const float Around = N(TEXT("MidnightReach"), 24.f);
 			Round->Noise("KlausMidnight", S.Pos);
 			for (int32 i = 1; i < 4; ++i) Round->Fx()->Ring(S.Pos + FVector(0, 0, 120), Around * 100.f * i / 3.f, Gold, .3f + i * .2f);
-			for (ATowerActor* T : Round->AllTowers()) if (T && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), S.Pos) < Around * 100.f) Quiet(*T, N(TEXT("MidnightSeconds"), 3.f), false, FVector::ZeroVector);
+			for (ATowerActor* T : Round->AllTowers()) if (T && !T->IsKnockedOut() && TowerHeight(*T, S.Pos.Z) && FVector::Dist2D(T->GetActorLocation(), S.Pos) < Around * 100.f) Quiet(*T, N(TEXT("MidnightSeconds"), 3.f), false, FVector::ZeroVector);
 		}
 		if (Frame(M, 75.f)) Drop(S, "Surfer", FMath::RoundToInt(N(TEXT("MidnightSurfers"), 10.f)), S.Pos + FVector(F.X, F.Y, 0) * 450.f, 420.f);
 		if (M.Time >= 149.f * Art30) { ++M.Strikes; Over(S, M); }

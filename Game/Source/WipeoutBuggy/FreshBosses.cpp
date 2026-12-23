@@ -192,7 +192,7 @@ bool FFreshBosses::Strike(FSurfer& S, float From, float To, float Half, float To
 	}
 	if (ToTowers > 0.f)
 		for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
-			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut())
+			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && TowerHeight(*T, S.Pos.Z))
 			{
 				const FVector2f D = FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) - S.Flat();
 				const float Ahead = FVector2f::DotProduct(D, F), Aside = FMath::Abs(D.X * F.Y - D.Y * F.X), Room = T->Girth() * 0.7f;
@@ -222,7 +222,7 @@ bool FFreshBosses::Blast(FSurfer& S, const FVector& At, float Radius, float ToCa
 	}
 	if (ToTowers > 0.f)
 		for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
-			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), At) < TowerRadius * 100.f) HitTower(i, ToTowers * S.Hits);
+			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && TowerHeight(*T, At.Z) && FVector::Dist2D(T->GetActorLocation(), At) < TowerRadius * 100.f) HitTower(i, ToTowers * S.Hits);
 	return bHit;
 }
 
@@ -242,13 +242,18 @@ void FFreshBosses::Drop(FSurfer& S, FName Who, int32 Count, const FVector& At, f
 	}
 }
 
+bool FFreshBosses::TowerHeight(const ATowerActor& T, double Z) const
+{
+	return FMath::Abs(T.GetActorLocation().Z - Z) <= Round->Rule("BossTowerHeight") * 100.;
+}
+
 ATowerActor* FFreshBosses::ClosestTower(const FVector& At, float Radius, bool bAwake) const
 {
 	ATowerActor* Best = nullptr;
 	float Far = Radius * 100.f;
 	for (ATowerActor* T : Round->AllTowers())
 	{
-		if (!T || T->IsKnockedOut() || (bAwake && Quiets(*T))) continue;
+		if (!T || T->IsKnockedOut() || !TowerHeight(*T, At.Z) || (bAwake && Quiets(*T))) continue;
 		if (const float D = FVector::Dist2D(T->GetActorLocation(), At); D < Far) { Far = D; Best = T; }
 	}
 	return Best;
