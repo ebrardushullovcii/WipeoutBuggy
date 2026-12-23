@@ -20,6 +20,21 @@ TRACKS = [
     _t("music_dam_3_tune", "The giant dam, layer 3: a tune that struts. In the middle the title theme peeks through, with two recorders.", True, "160, E minor", "Like music_battle_3_tune"),
     _t("music_dam_4_wild", "The giant dam, layer 4: the harpsichord goes wild, organ, rolling toms.", True, "160, E minor", "Like music_battle_4_wild"),
     _t("music_dam_5_boss", "The giant dam, extra layer while a boss is there: shell horns, big kettle drums, and a court that says 'aah' because it has to.", True, "160, E minor", "Like music_battle_5_boss. For King Kelvin it stays on until he falls"),
+    _t("music_battle_b_1_groove", "The coast's second piece, layer 1: a riff that jumps, hand drums, a vibraphone looking out to sea.", True, "160, E minor", "48 bars, exactly like music_battle_1_groove. For every second wave, and when the first piece is through"),
+    _t("music_battle_b_2_drive", "The coast's second piece, layer 2: everything on the toms, ringing chords, claps.", True, "160, E minor", "Same rules as music_battle_2_drive"),
+    _t("music_battle_b_3_tune", "The coast's second piece, layer 3: two guitars, and in the chorus they sing together.", True, "160, E minor", "Same rules as music_battle_3_tune"),
+    _t("music_battle_b_4_wild", "The coast's second piece, layer 4: fast picking, organ, rolling toms.", True, "160, E minor", "Same rules as music_battle_4_wild"),
+    _t("music_battle_b_5_boss", "The coast's second piece, extra layer while a boss is there: shell horns, giant drums, a grumpy choir.", True, "160, E minor", "Same rules as music_battle_5_boss"),
+    _t("music_redwater_b_1_groove", "Redwater's second piece, layer 1: a slow swagger, coconut hooves, a rattlesnake, a jaw harp.", True, "160, E with an F", "48 bars, exactly like music_redwater_1_groove. For every second wave, and when the first piece is through"),
+    _t("music_redwater_b_2_drive", "Redwater's second piece, layer 2: half as fast, although the clock says otherwise.", True, "160, E with an F", "Same rules as music_redwater_2_drive"),
+    _t("music_redwater_b_3_tune", "Redwater's second piece, layer 3: skeletons on the xylophone, and somebody whistling.", True, "160, E with an F", "Same rules as music_redwater_3_tune"),
+    _t("music_redwater_b_4_wild", "Redwater's second piece, layer 4: fast picking, a marimba, organ.", True, "160, E with an F", "Same rules as music_redwater_4_wild"),
+    _t("music_redwater_b_5_boss", "Redwater's second piece, extra layer while a boss is there: shell horns, giant drums, an anvil, the grumpy choir.", True, "160, E with an F", "Same rules as music_redwater_5_boss"),
+    _t("music_dam_b_1_groove", "The giant dam's second piece, layer 1: a polka bass, a harpsichord made of guitar strings, drops in a concrete hall.", True, "160, E minor", "48 bars, exactly like music_dam_1_groove. For every second wave, and when the first piece is through"),
+    _t("music_dam_b_2_drive", "The giant dam's second piece, layer 2: oom, pah, kettle drums, polite applause.", True, "160, E minor", "Same rules as music_dam_2_drive"),
+    _t("music_dam_b_3_tune", "The giant dam's second piece, layer 3: two recorders and a guitar.", True, "160, E minor", "Same rules as music_dam_3_tune"),
+    _t("music_dam_b_4_wild", "The giant dam's second piece, layer 4: the harpsichord goes wild, organ, rolling toms.", True, "160, E minor", "Same rules as music_dam_4_wild"),
+    _t("music_dam_b_5_boss", "The giant dam's second piece, extra layer while a boss is there: shell horns, big kettle drums and the grumpy choir.", True, "160, E minor", "Same rules as music_dam_5_boss"),
     _t("music_build", "The building view and the time between waves.", True, "80, G major", "24 slow bars, exactly as long as the battle layers, on the same beat and scale"),
     _t("music_title", "The title screen, the garage and picking a map.", True, "128, G major", "32 bars. Starts light and grows, so it can begin at any time"),
     _t("music_race", "Races.", True, "180, A minor", "48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s"),
@@ -32,7 +47,13 @@ LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_bat
           "dam": [f"music_dam_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")]}
 LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"], "redwater": ["Redwater's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"],
           "dam": ["The giant dam's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
+NAMES = ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")
+for _w, _n in (("battle", "The coast's second piece"), ("redwater", "Redwater's second piece"), ("dam", "The giant dam's second piece")):
+    LAYERS[_w + "_b"] = [f"music_{_w}_b_{k}" for k in NAMES]
+    LABELS[_w + "_b"] = [_n, "Groove", "Drive", "Tune", "Wild", "Boss"]
 DEMOS = [
+    dict(file="demo/demo_second.wav", title="The second piece for each map",
+         text="New. 24 seconds each, layer by layer: the coast (0 s), Redwater (24 s), the giant dam (48 s). The chorus of each comes 12 seconds in."),
     dict(file="demo/demo_late_coast.wav", title="A late wave on the coast, with the ten new enemies",
          text="New. The lullaby (7 s), melons on the tank (12 s), hitchhikers (18 s), the twins (21 s), the worried mum (25 s), and the angry goat (39 s). Between them the merged towers: Snow Globe (9 s), Dunk Tank (16 s), Wacky Walter (27 s), Bug Zapper (38 s), Free Samples (45 s). Max Volume goes on air at 49 s, and at 56 s it's the Jackpot. The six weapons are all new evolutions."),
     dict(file="demo/demo_storm.wav", title="The storm tide and the flood",

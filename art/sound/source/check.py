@@ -246,6 +246,15 @@ def _dam_tune():
     return dam.over(dam.lead)
 
 
+def _second_tune(w):
+    import second
+    m, seen, out = second.SET[w], {}, []
+    for k, l in enumerate(m["form"].split()):
+        out += second.tune(m[l][min(seen.get(l, 0) % 2, len(m[l]) - 1)], at=k * 32)       # at the pitch of the lowest voice in the tune
+        seen[l] = seen.get(l, 0) + 1
+    return out
+
+
 def music_report(names):
     import music
     found = sorted(f[6:-4] for f in os.listdir(os.path.join(ROOT, "music")) if f.endswith(".wav"))
@@ -256,7 +265,7 @@ def music_report(names):
     bad = [b for r in res for b in r[1]]
     for r in res: print(r[0])
     x = dict(zip(names, (r[2] for r in res)))
-    for STEMS_ in (STEMS, [q.replace("battle", "redwater") for q in STEMS], [q.replace("battle", "dam") for q in STEMS]):
+    for STEMS_ in ([q.replace("battle", w) for q in STEMS] for w in ("battle", "battle_b", "redwater", "redwater_b", "dam", "dam_b")):
         if not all(q in x for q in STEMS_):
             continue
         for k in range(1, 6):
@@ -271,6 +280,7 @@ def music_report(names):
             {"A": music.TUNE_A if n != 1 else music.TUNE_A2, "B": music.TUNE_B, "C": music.TUNE_C}[l], at=at)), .9),
         "redwater_3_tune": (160, lambda: _redwater_tune(), .9),
         "dam_3_tune": (160, lambda: _dam_tune(), .85),
+        **{f"{w}_b_3_tune": (160, lambda w=w: _second_tune(w), .85) for w in ("battle", "redwater", "dam")},
         "title": (128, lambda: music.tune(music.TITLE_TUNE), .75),          # other instruments play at the same time
         "race": (180, lambda: music.tune(music.RACE["A"]), .75)}
     for t, (bpm, notes, least) in tunes.items():

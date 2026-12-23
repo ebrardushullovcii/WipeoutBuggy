@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-911 effects in 3055 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+911 effects in 3055 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -19,7 +19,7 @@
 
 ## Mix
 
-- Everything together is about -14.5 LUFS in an early fight and -12.5 in a late one with a boss. Turn the main output down by 2 dB and put a limiter at -1 dB behind it.
+- Everything together is about -14.5 LUFS in an early fight and -12.5 in a late one with a boss. That's too loud for a game at home: turn the main output down to 0.35, which is 9 dB, and put a limiter at -1 dB behind it.
 - **Turn the engine down by 8 dB.** `EngineSound.cpp` is louder than the whole soundtrack as it is.
 - Use 24 effect voices in total, loops not counted. When they are full, skip everything except sounds marked **!**. Drop far sounds first.
 - 3D sounds: full volume up to 15 m, then down to silence at 120 m, with less treble far away. Music, menus, XP, the start and clear signals and `beach_loop` are 2D.
@@ -115,8 +115,11 @@ Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, t
    **Boss:** layer 5 comes on with the bar after `van_entrance` or `tiny_entrance`, whatever the other layers do, and keeps 1 to 3 on. It goes off over 3 s when the boss is beaten.
 4. **Building view:** cross to `music_build` over 0.6 s at the same position. Both are 72 s long and share the beat and the scale, so the cross stays in time. The chords differ, so keep it short.
 5. **All clear:** on the next bar, fade the battle music in 0.06 s and play `wave_clear`.
+6. **Second pieces:** `music_battle_b_…`, `music_redwater_b_…` and `music_dam_b_…` are used exactly like the first ones. Odd waves play the first piece, even waves the second. If a wave takes longer than 72 s, cross to the other one over 0.05 s right at the end. The last wave always plays the first.
 
-6. **Races:** start `music_race` on GO. **Title, garage and map:** `music_title`.
+**What the game's code does today and what it should change is in [in-the-game.md](in-the-game.md).**
+
+7. **Races:** start `music_race` on GO. **Title, garage and map:** `music_title`.
 
 These numbers are proposals, tested in the demo mix but not in the game.
 
@@ -1480,6 +1483,21 @@ The speeds and distances are proposals.
 | `music_dam_3_tune` | The giant dam, layer 3: a tune that struts. In the middle the title theme peeks through, with two recorders. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
 | `music_dam_4_wild` | The giant dam, layer 4: the harpsichord goes wild, organ, rolling toms. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
 | `music_dam_5_boss` | The giant dam, extra layer while a boss is there: shell horns, big kettle drums, and a court that says 'aah' because it has to. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss. For King Kelvin it stays on until he falls |
+| `music_battle_b_1_groove` | The coast's second piece, layer 1: a riff that jumps, hand drums, a vibraphone looking out to sea. | yes | 72.0 s | -25.0 | 160, E minor | 48 bars, exactly like music_battle_1_groove. For every second wave, and when the first piece is through |
+| `music_battle_b_2_drive` | The coast's second piece, layer 2: everything on the toms, ringing chords, claps. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_battle_b_3_tune` | The coast's second piece, layer 3: two guitars, and in the chorus they sing together. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_battle_b_4_wild` | The coast's second piece, layer 4: fast picking, organ, rolling toms. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_battle_b_5_boss` | The coast's second piece, extra layer while a boss is there: shell horns, giant drums, a grumpy choir. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_redwater_b_1_groove` | Redwater's second piece, layer 1: a slow swagger, coconut hooves, a rattlesnake, a jaw harp. | yes | 72.0 s | -25.0 | 160, E with an F | 48 bars, exactly like music_redwater_1_groove. For every second wave, and when the first piece is through |
+| `music_redwater_b_2_drive` | Redwater's second piece, layer 2: half as fast, although the clock says otherwise. | yes | 72.0 s | -23.0 | 160, E with an F | Same rules as music_redwater_2_drive |
+| `music_redwater_b_3_tune` | Redwater's second piece, layer 3: skeletons on the xylophone, and somebody whistling. | yes | 72.0 s | -23.5 | 160, E with an F | Same rules as music_redwater_3_tune |
+| `music_redwater_b_4_wild` | Redwater's second piece, layer 4: fast picking, a marimba, organ. | yes | 72.0 s | -25.5 | 160, E with an F | Same rules as music_redwater_4_wild |
+| `music_redwater_b_5_boss` | Redwater's second piece, extra layer while a boss is there: shell horns, giant drums, an anvil, the grumpy choir. | yes | 72.0 s | -24.0 | 160, E with an F | Same rules as music_redwater_5_boss |
+| `music_dam_b_1_groove` | The giant dam's second piece, layer 1: a polka bass, a harpsichord made of guitar strings, drops in a concrete hall. | yes | 72.0 s | -25.0 | 160, E minor | 48 bars, exactly like music_dam_1_groove. For every second wave, and when the first piece is through |
+| `music_dam_b_2_drive` | The giant dam's second piece, layer 2: oom, pah, kettle drums, polite applause. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_dam_2_drive |
+| `music_dam_b_3_tune` | The giant dam's second piece, layer 3: two recorders and a guitar. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_dam_3_tune |
+| `music_dam_b_4_wild` | The giant dam's second piece, layer 4: the harpsichord goes wild, organ, rolling toms. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_dam_4_wild |
+| `music_dam_b_5_boss` | The giant dam's second piece, extra layer while a boss is there: shell horns, big kettle drums and the grumpy choir. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_dam_5_boss |
 | `music_build` | The building view and the time between waves. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, exactly as long as the battle layers, on the same beat and scale |
 | `music_title` | The title screen, the garage and picking a map. | yes | 60.0 s | -19.0 | 128, G major | 32 bars. Starts light and grows, so it can begin at any time |
 | `music_race` | Races. | yes | 64.0 s | -18.5 | 180, A minor | 48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s |
@@ -1497,6 +1515,7 @@ python3 -m venv ../work/venv
 ../work/venv/bin/python make.py              # all effects, or: make.py surfer cannon_shot
 ../work/venv/bin/python music.py             # all music, or: music.py build
 ../work/venv/bin/python redwater.py          # the second map's battle music
+../work/venv/bin/python second.py            # the second piece for each map
 ../work/venv/bin/python ride.py              # the last ride
 ../work/venv/bin/python check.py             # measures every effect and lists problems
 ../work/venv/bin/python check.py music
@@ -1518,6 +1537,6 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
-| `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
+| `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `demo_storm.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `demo_storm.py`, `demo_second.py`, `page.py` | Demo mixes, page and tables |
