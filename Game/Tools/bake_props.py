@@ -3,6 +3,7 @@
   python bake_props.py <folder with the GLB files> <output folder> [art folder]
 
 Everything that moves counts as a bone, whether it hangs on a skeleton or is an object of its own. In props.exr every row is one frame and every bone takes three pixels.
+The pieces lie below and beside each other in there, because a graphics card takes no picture higher than 16384. The number of a bone in a mesh counts from the left edge of the picture.
 props.json says where each clip starts, and where named places such as the seats of the tornado are in every frame.
 """
 import hashlib, json, os, re, shutil, struct, sys, unicodedata
@@ -41,6 +42,9 @@ PIECES = {
     'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
     'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW)),
     'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
+    'urchin-small': dict(Urchin_Small=dict(root='Urchin', only=['Urchin_Small']), Urchin_Yellow=dict(root='Urchin', only=['Urchin_Yellow'])),
+    'urchin-sister': dict(Urchin_Sister=dict(root='UrchinSister', only=['Urchin_Sister'])),
+    'urchin-beanbag': dict(Urchin_Beanbag={}, Urchin_Beanbag_Popped={}), 'urchin-seatbelt': dict(Urchin_SeatBelt={}),
     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
     # WeaponFrostExhaust.cpp draws both snowmen itself. Once they are contagious, the ice bag goes and somebody else sits on the head.
     'frost-exhaust': dict(Snowman_Cold=dict(root='Snowman'), Snowman_Host=dict(root='Snowman', hide=['bag'], spots=['head']), FrostCloud=dict(shadow=0), FrostCloud_Plain=dict(root='FrostCloud', but=['FrostCloud_Germs'], shadow=0), IceBlock=dict(shadow=0)),
@@ -109,8 +113,10 @@ for on, file in (('', 'coast'), ('_Desert', 'desert'), ('_Dam', 'dam')):
                                'CastleRubble' + on: dict(root='hotel', only=['hotel_rubble'], only_clips='Hotel_Break')}
     PIECES['cutout-' + file] = {'SneakBoard' + on: dict(root='cutout-loose_LOD0')}
     PIECES['tent-' + file] = {'Tent' + on: dict(root='hitchhiker-tent_LOD0', clips=0)}
+    PIECES['tire-' + file] = {'TireLoose' + on: dict(root='tire_loose_LOD0', clips=0)}
+    PIECES['pops-' + file] = {f'BalloonPop{i}' + on: dict(root=f'balloon_pop_{i}_LOD0', clips=0, shadow=0) for i in range(1, 9)}
 PIECES['sleep'] = dict(Nightcap=dict(root='nightcap'), Zzz=dict(root='zzz', lod=1, shadow=0))
-LOOPS = re.compile(r'Cap_Sleep|Hotel_Open|Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob')
+LOOPS = re.compile(r'Cap_Sleep|Hotel_Open|Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob|Urchin_Waddle|Urchin_Sleep|Urchin_Ride')
 ONCE = {'Flippers_Wave', 'Walkabout_Rise', 'Walkabout_Gulp', 'Walkabout_Leave'}
 
 
@@ -321,6 +327,22 @@ def exr(path, rgba):
         for y in range(h): f.write(struct.pack('<ii', y, size) + half[y][:, [3, 2, 1, 0]].T.tobytes())
 
 
+def pack(blocks, tall=8000):
+    """Finds a place for the movements of every piece: its first row and its first bone. The same movements lie in the picture only once."""
+    known, where, height, width = {}, {}, [], []
+    for name, m in sorted(blocks.items(), key=lambda b: (-b[1].shape[1], -len(b[1]), b[0])):
+        key = m.shape, hashlib.sha1(np.ascontiguousarray(m)).digest()
+        if key not in known:
+            if len(m) > tall: raise SystemExit(f'{name}: {len(m)} frames are too many for one picture')
+            c = next((c for c, h in enumerate(height) if h + len(m) <= tall), len(height))
+            if c == len(height): height.append(0); width.append(m.shape[1])  # the widest comes first, so everything after it fits
+            known[key] = height[c], sum(width[:c]); height[c] += len(m)
+        where[name] = known[key]
+    sheet = np.zeros((max(height), sum(width) * 3, 4))
+    for name, m in blocks.items(): y, x = where[name]; sheet[y:y + len(m), x * 3:(x + m.shape[1]) * 3] = m.reshape(len(m), -1, 4)
+    return where, sheet
+
+
 def save(path, prims):
     views, acc, data, out, mats = [], [], b'', [], []
     def add(a, kind, target):
@@ -361,17 +383,16 @@ if __name__ == '__main__':
     src, out = sys.argv[1:3]
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
-    pieces, frames, pictures, notes, start = {}, [], {}, {}, 0
+    pieces, frames, pictures, notes, shapes = {}, {}, {}, {}, {}
     for file, list_ in PIECES.items():
         path = os.path.join(src, file + '.glb')
         if not os.path.exists(path): print('missing', file); continue
         g = Glb(path); used = set()
         for name, spec in list_.items():
             prims, m, clips, places, size = finds_pieces.bake_cut(bake, g, name, spec)
-            save(os.path.join(out, 'pieces', name + '.glb'), prims); used |= set(prims)
-            for c in clips.values(): c[0] += start
+            shapes[name] = prims; used |= set(prims)
             pieces[name] = dict(mesh=f'/Game/Art/Props/{name}.{name}', shadow=bool(spec.get('shadow', 1)), first=next((c for c in clips if LOOPS.search(c) and c not in ONCE), next(iter(clips))), clips=clips, spots=places)
-            frames.append(m); start += len(m)
+            frames[name] = m
             print(f'{name:18} {sum(sum(len(t) for t in p["tris"]) for p in prims.values()):6} triangles {m.shape[1]:3} bones {size:5.1f} m  {" ".join(f"{k}:{v[1]}{"~" if v[3] else ""}" for k, v in clips.items())}  {"/".join(prims)}')
         materials(g, used, os.path.join(out, 'pictures'), pictures, notes)
         # The same material with another picture, for the ghosts' other two sheets. The small ghosts' sheets are all in their file already.
@@ -379,8 +400,14 @@ if __name__ == '__main__':
             for old, new in spec.get('paint', {}).items():
                 if new in notes: continue
                 notes[new] = dict(notes[old], base=new); shutil.copy(os.path.join(MAPS, new + '.png'), os.path.join(out, 'pictures'))
-    wide = max(m.shape[1] for m in frames); sheet = np.zeros((start, wide * 3, 4)); y = 0
-    for m in frames: sheet[y:y + len(m), :m.shape[1] * 3] = m.reshape(len(m), -1, 4); y += len(m)
+    where, sheet = pack(frames)
+    for name, prims in shapes.items():
+        y, x = where[name]
+        for c in pieces[name]['clips'].values(): c[0] += y
+        for p in prims.values():
+            for v in p['at']['TEXCOORD_1']: v += x
+            for v in p['at']['TEXCOORD_3']: v[:, 0] += x
+        save(os.path.join(out, 'pieces', name + '.glb'), prims)
     exr(os.path.join(out, 'props.exr'), sheet)
     json.dump(dict(pieces=pieces), open(os.path.join(out, 'props.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
     print('props.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')

@@ -41,9 +41,11 @@ git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-tower-code/
 git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-tower-code/clamantha.patch
 ```
 
-They were made on `towers` at `d553bb0`. If one doesn't fit anymore, its guide lists every place. Then run the art import (`Import-Art.ps1`, and `Import-Weapons.ps1` for Whistler's lifeguards). The five newest towers have no models yet, so there's nothing to import for them.
+They were made on `towers` at `d553bb0`. If one doesn't fit anymore, its guide lists every place. Then run the art import (`Import-Art.ps1`, and `Import-Weapons.ps1` for Whistler's lifeguards and Auntie Ouch's children).
 
-**The new `.cpp` files don't need the patches to compile,** except Glare's (`ATowerActor::Hurry`), Whistler's (`FSurfer::bWhole`) and Tank Topps's (`FSurfer::bOurs`). **So merge this together with those three patches, or `towers` stops compiling.** Up to `dfe3499` it's only the first two.
+**Before Auntie Ouch's patch,** `art/urchin-tower` from [PR 144](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/144) has to be on `towers`, or the import stops at the missing file. Sublet, Tank Topps, Norbert and Clamantha have no models yet, so there's nothing to import for them.
+
+**The new `.cpp` files don't need the patches to compile,** except Glare's (`ATowerActor::Hurry`), Whistler's (`FSurfer::bWhole`), Auntie Ouch's (`SetSolid` with `Up`, `ESurferClip::Hop`) and Tank Topps's (`FSurfer::bOurs`). **So merge this together with those four patches, or `towers` stops compiling.** Up to `dfe3499` it's only the first two.
 
 ## What was checked, and what wasn't
 
@@ -52,10 +54,12 @@ They were made on `towers` at `d553bb0`. If one doesn't fit anymore, its guide l
 | Syntax, names and arguments of all new files | clang, our headers, stand-ins for Unreal |
 | All ten patches | Applied one after the other with the commands above on a fresh `towers` |
 | Every part, move, stat, sound and rule name of the first four | Compared with the art and the data |
-| Every stat, sound and F1 name of the other five | Compared with the data. Their part and move names come from the model brief, because there are no models yet |
-| The export of the three models with the new lines | Run in Blender 5.3.1 |
+| Every part, move, clip, stat, sound and F1 name of Auntie Ouch | Compared with her model and the data |
+| Every stat, sound and F1 name of the other four | Compared with the data. Their part and move names come from the model brief, because there are no models yet |
+| The export of the four models with the new lines | Run in Blender 5.3.1. For Auntie Ouch also what shows in all 33 mixes, and how high she sits |
+| Auntie Ouch's children, Big Sister, the beanbag and the hop | Exported and baked with the changed scripts |
 | Whistler's three lifeguards, all their moves | Exported and baked with the changed `bake_props.py` |
-| Where Max's sweatbands sit | Rendered on the real models, tier 0 and tier 6 of both paths. The water cannon and the freezer only at tier 0 |
+| Where Max's sweatbands sit | Rendered on the real models, tier 0 and tier 6 of both paths. The water cannon and the freezer only at tier 0, Auntie Ouch not at all |
 
 **Not checked:** compiling, the import inside Unreal, the changed lines in `Crowd.cpp`, `RoundGame.cpp`, `RoundScreens.cpp`, `RoundTest.cpp` and `TowerActor.cpp` (they need too much of Unreal for the stand-ins), how anything looks or sounds in the game, performance and balance.
 

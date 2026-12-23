@@ -1,0 +1,27 @@
+{
+ "note": "Metres. Origin where the mower stands: its wheels touch height 0 of the board. Put the wheels this far above the water while surfing.",
+ "boards": {
+  "Lawnmower": {
+   "size": [
+    2.6,
+    6.94,
+    1.82
+   ],
+   "nose_y": -3.77,
+   "tail_y": 3.17,
+   "water_below_wheels": 0.21,
+   "triangles": {
+    "board": [
+     17390,
+     10393,
+     1936
+    ],
+    "wake": [
+     7808,
+     3060,
+     840
+    ]
+   }
+  }
+ }
+}

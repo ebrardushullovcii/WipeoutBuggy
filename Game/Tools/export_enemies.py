@@ -43,6 +43,8 @@ FILES = {**{n: 'new-enemies/' + n for n in ('rubber', 'leader', 'chain', 'tough-
          **{f'melon-dad-{m}': f'melon-dad/melon-dad-{m}' for m in MAPS}, **{f'lullaby-{m}': f'lullaby-singer/lullaby-{m}' for m in MAPS}, **{f'builder-{m}': f'sandcastle-builder/builder-{m}' for m in MAPS},
          **{f'twins-{m}': f'get-along-twins/twins-{m}' for m in MAPS}, 'twins-crowd-clips': 'get-along-twins/twins-crowd-clips',
          'beachcomber-coast': 'beachcomber/beachcomber', 'beachcomber-desert': 'beachcomber/beachcomber-desert', 'beachcomber-dam': 'beachcomber/beachcomber-dam',
+         'tire-coast': 'tire-roller/tire-roller', 'tire-desert': 'tire-roller/tire-roller-desert', 'tire-dam': 'tire-roller/tire-roller-dam',
+         'balloon-seller-coast': 'balloon-seller/balloon-seller', 'balloon-seller-desert': 'balloon-seller/balloon-seller-desert', 'balloon-seller-dam': 'balloon-seller/balloon-seller-dam',
          'sneak-coast': 'cardboard-sneak/cardboard-sneak', 'sneak-desert': 'cardboard-sneak/cardboard-sneak-desert', 'sneak-dam': 'cardboard-sneak/cardboard-sneak-dam', **{f'hitchhiker-{m}': f'hitchhiker/hitchhiker-{m}' for m in MAPS}}
 for name, file in FILES.items():
     path = os.path.join(art, file + '.blend'); dst = os.path.join(out, name + '.glb')
@@ -62,9 +64,9 @@ for name, file in FILES.items():
 
 # What stands, flies or lies around on its own goes to the weapons' things, for bake_props.py. Each map paints it in its own colours, so its material needs a name of its own.
 # Some of it is in the same file as whoever drops it. Then only what starts with this name is taken.
-ONLY = {**{f'cutout-{m}': 'cutout-loose' for m in MAPS}, **{f'tent-{m}': 'hitchhiker-tent' for m in MAPS}}
+ONLY = {**{f'cutout-{m}': 'cutout-loose' for m in MAPS}, **{f'tent-{m}': 'hitchhiker-tent' for m in MAPS}, **{f'tire-{m}': 'tire_loose' for m in MAPS}, **{f'pops-{m}': 'balloon_pop' for m in MAPS}}
 for name, file in {**{f'melons-{m}': f'melon-dad/melons-{m}' for m in MAPS}, **{f'hotel-{m}': f'sandcastle-builder/hotel-{m}' for m in MAPS}, 'sleep': 'lullaby-singer/sleep',
-                   **{f'cutout-{m}': FILES[f'sneak-{m}'] for m in MAPS}, **{f'tent-{m}': FILES[f'hitchhiker-{m}'] for m in MAPS}}.items() if props else ():
+                   **{f'cutout-{m}': FILES[f'sneak-{m}'] for m in MAPS}, **{f'tent-{m}': FILES[f'hitchhiker-{m}'] for m in MAPS}, **{f'tire-{m}': FILES[f'tire-{m}'] for m in MAPS}, **{f'pops-{m}': FILES[f'balloon-seller-{m}'] for m in MAPS}}.items() if props else ():
     path = os.path.join(art, file + '.blend'); dst = os.path.join(props[0], name + '.glb')
     if not os.path.exists(path): print('ENEMIES not in the art yet:', file, flush=True); continue
     if os.path.exists(dst) and os.path.getmtime(dst) > max(os.path.getmtime(path), os.path.getmtime(os.path.abspath(__file__))): continue

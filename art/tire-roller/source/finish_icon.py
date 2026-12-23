@@ -1,0 +1,2 @@
+"""The icon with the same trim, colours and navy + white edge as all others: finish_icon.py      (first close.py -- icon 100 64)"""
+import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); f = os.path.normpath(HERE + '/../../new-enemies/source/finish_icon.py'); sys.argv = [f, 'tire-roller']; t = open(f, encoding='utf8').read(); a = "R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))"; assert t.count(a) == 1; R = os.path.dirname(HERE); exec(compile(t.replace(a, 'pass'), f, 'exec'))

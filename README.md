@@ -15,6 +15,8 @@ Megabonk in a buggy, with towers you build around the map. Surfers want to break
 
 ## Docs
 
+**[All documents](docs/README.md)**, with a line on what each one is for. The most important ones:
+
 - [Working on this project](AGENTS.md): standing preferences, like always growing the F1 test menu.
 - [Decisions](docs/decisions.md): what's decided and what's still open. Read this first. The newest decision wins, also over the game plan.
 - [Game plan](docs/game-plan.md): how the game works, in detail.

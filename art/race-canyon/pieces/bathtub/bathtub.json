@@ -1,0 +1,64 @@
+{
+ "about": "Metres and seconds at 30 frames a second, in the space of race-canyon.blend. Yaw in degrees turns the front, -Y, to where the pipe points.",
+ "mesh": "Pipe Tub",
+ "surfer": "surfer-kip",
+ "place": {
+  "x": 988.08,
+  "y": -371.309,
+  "z": 40.2,
+  "yaw": 60.0
+ },
+ "seat": {
+  "bone": "seat",
+  "x": 0.0,
+  "y": -0.972,
+  "z": 0.837,
+  "yaw": 180,
+  "scale": 1.35
+ },
+ "lip_station": 1745.06,
+ "start": {
+  "seconds_before_the_lip": 3.7,
+  "at_most_metres_before": 95,
+  "at_least_metres_before": 55
+ },
+ "clips": {
+  "launch": [
+   "Tub_Launch",
+   "Tub_Rider_Launch",
+   151
+  ],
+  "float": [
+   "Tub_Float",
+   "Tub_Rider_Float",
+   61
+  ]
+ },
+ "seconds": {
+  "water_bursts_out": 0.5,
+  "tub_out_of_the_pipe": 0.7,
+  "hangs": 1.23,
+  "curtain_opens": 1.33,
+  "looks_down": 2.07,
+  "falls": 2.47,
+  "splash": 3.03,
+  "floats": 5.0
+ },
+ "sound_spots": {
+  "mouth": [
+   988.08,
+   -371.309,
+   40.2
+  ],
+  "hang": [
+   988.739,
+   -384.968,
+   43.4
+  ],
+  "splash": [
+   988.739,
+   -384.968,
+   22.38
+  ]
+ }
+}

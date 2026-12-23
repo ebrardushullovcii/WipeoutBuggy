@@ -7,7 +7,7 @@ collection they are made for, one for each trestle where that is needed. race-ca
 import bpy,os,sys
 from mathutils import Matrix
 HERE=os.path.dirname(os.path.abspath(__file__));PIECES=os.path.dirname(HERE);RACE=os.path.normpath(os.path.join(PIECES,'..','..'))
-FILES=['drop-pipe.blend','open-pipe.blend','burst-pipe.blend','water-main.blend','rock-arch.blend']
+FILES=['drop-pipe.blend','open-pipe.blend','burst-pipe.blend','water-main.blend','rock-arch.blend','cliffs.blend','roadside.blend']
 def place(folder=PIECES,light=False):
  """Works on the file that is open."""
  s=bpy.context.scene;cols={c.name[:2]:c for c in s.collection.children};mats={m.name:m for m in bpy.data.materials};old={o.name:o for o in s.objects};n=0
@@ -21,9 +21,12 @@ def place(folder=PIECES,light=False):
     k=m.name.split('.0')[0]
     if k in mats:me.materials[i]=mats[k]
     else:m.name=k;mats[k]=m
+   if 'takes' in o:                                                    # a board has no name of its own: the one that stands in its place gets it
+    q=min((q for q in old.values() if q.type=='MESH' and q.data.name.split('.0')[0]==o['takes']),key=lambda q:(q.matrix_basis.translation-o.matrix_basis.translation).length);assert (q.matrix_basis.translation-o.matrix_basis.translation).length<2,real
+    plain=q.data;k=plain.name;plain.name='plain';me.name=k;q.data=me;q.matrix_world=o.matrix_basis.copy();bpy.data.meshes.remove(plain);bpy.data.objects.remove(o);n+=1;continue
    users=[q for q in old.values() if q.type=='MESH' and q.data.name==real]
    if users:
-    plain=users[0].data;plain.name=real+' (plain)';me.name=real;shared=len(users)>1 or real=='Breakaway • cargo span'
+    plain=users[0].data;plain.name=real+' (plain)';me.name=real;shared=len(users)>1 or real=='Breakaway • cargo span' or real.startswith('Ironstone')
     for q in users:
      q.data=me
      if not shared:q.matrix_world=o.matrix_basis.copy()

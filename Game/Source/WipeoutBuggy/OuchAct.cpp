@@ -1,29 +1,23 @@
-// Auntie Ouch, the sea urchin who runs a kindergarten. Her children lie down for a nap where surfers walk, best of all before anybody is there. Follows docs/new-towers.md.
+// Auntie Ouch, the sea urchin who runs a kindergarten. Her children lie down for a nap where surfers walk, best of all before anybody is there. Follows docs/new-towers.md. Her model is in art/urchin-tower.
 #include "OuchAct.h"
 #include "BuggyPawn.h"
-#include "Components/TextRenderComponent.h"
 #include "FxField.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
 
 namespace
 {
-	const FLinearColor Ink(0.02f, 0.02f, 0.035f), White(0.92f, 0.9f, 0.84f), Navy(0.02f, 0.06f, 0.16f), Yellow(0.95f, 0.62f, 0.05f), Orange(0.9f, 0.3f, 0.04f), Teal(0.03f, 0.42f, 0.42f), Rose(0.85f, 0.35f, 0.4f), Wood(0.2f, 0.09f, 0.035f), Steel(0.35f, 0.38f, 0.42f);
+	const FLinearColor Ink(0.02f, 0.02f, 0.035f), White(0.92f, 0.9f, 0.84f), Yellow(0.95f, 0.62f, 0.05f), Rose(0.85f, 0.35f, 0.4f);
 
-	// ---- without the models: a black ball with white tips, and a cap that says whose it is
-	TArray<FToyBit> Urchin(float Size, const FLinearColor& Cap)
-	{
-		TArray<FToyBit> Bits = { { TEXT("Sphere"), Ink, FVector(0, 0, 45) * Size, FVector(66, 66, 62) * Size }, { TEXT("Cone"), Cap, FVector(0, 0, 92) * Size, FVector(44, 44, 40) * Size } };
-		for (int32 i = 0; i < 8; ++i)
-		{
-			const FRotator Out(i % 2 ? 8.f : 42.f, i * 45.f, 0);
-			Bits.Add({ TEXT("Cone"), White, FVector(0, 0, 45) * Size + Out.Vector() * 42. * Size, FVector(15, 15, 30) * Size, FRotator(Out.Pitch - 90.f, Out.Yaw, 0) });
-		}
-		for (const float X : { -13.f, 13.f }) Bits.Add({ TEXT("Sphere"), White, FVector(X, 29, 54) * Size, FVector(15, 11, 17) * Size });
-		return Bits;
-	}
-	const FToy Small("Urchin_Small", Urchin(1.f, Navy)), Yellows("Urchin_Yellow", Urchin(1.f, Yellow)), Sister("Urchin_Sister", Urchin(4.f, Rose));
-	const FToy Beanbag("Urchin_Beanbag", { { TEXT("Sphere"), Rose, FVector(0, 0, 130), FVector(860, 860, 330) }, { TEXT("Sphere"), White, FVector(170, 120, 260), FVector(130, 130, 60) }, { TEXT("Sphere"), White, FVector(-190, -60, 265), FVector(130, 130, 60) }, { TEXT("Sphere"), Yellow, FVector(-30, 210, 235), FVector(130, 130, 60) } });
+	/** Seconds of her moves and of her children's: when the child leaves in "send", down the slide, lying down, stepped on, gone, and Big Sister's step and way out. */
+	constexpr float Leaves = 0.9f, SlideSeconds = 1.4f, LiesDown = 0.8f, Stepped = 1.f, Pops = 0.4f, SisterStepped = 1.f, SisterLeaves = 1.5f;
+	/** The places on the buggy's bumper, in metres in the art's axes, and how far each one is turned. These are Seat_1 to Seat_3 in urchins.blend. More don't fit without hiding the car's face. */
+	struct FSeat { FVector At; float Turn; };
+	const FSeat Seats[] = { { FVector(-0.5, -1.9, 0.6), 12.f }, { FVector(0, -1.97, 0.6), 0.f }, { FVector(0.5, -1.9, 0.6), -12.f } };
+	constexpr int32 SeatCount = UE_ARRAY_COUNT(Seats);
+	constexpr float SeatSize = 0.52f;
+	/** What the F1 menu can play. */
+	const FName MenuMoves[] = { "send", "oops", "bell", "wave", "asleep", "knocked_out", "revive" };
 
 	/** Metres per second when one rolls to a surfer, and when school is out. How close a foot has to come, in cm. */
 	constexpr float RollSpeed = 6.f, SchoolSpeed = 17.f, Foot = 160.f;
@@ -33,17 +27,17 @@ namespace
 	constexpr int32 SchoolCrowd = 8;
 	constexpr float SitHealth = 100.f, SitFalls = 0.45f, SitStays = 2.2f;
 
-	enum class ENap : uint8 { Out, Asleep, Awake };
+	enum class ENap : uint8 { Out, Asleep, Awake, Pops };
 	struct FChild
 	{
 		FVector From = FVector::ZeroVector, At = FVector::ZeroVector, Bed = FVector::ZeroVector;
-		float Yaw = 0.f, Time = 0.f, Way = 1.f, Slept = 0.f, Look = 0.f;
+		float Yaw = 0.f, Time = 0.f, Way = 1.f, Slept = 0.f, Look = 0.f, Wait = 0.f;
 		ENap Is = ENap::Out;
-		/** Over a house in one big hop, dropped by the car, and rolling to somebody right now. */
-		bool bHops = false, bYellow = false, bRolls = false;
+		/** Over a house in one big hop, dropped by the car, rolling to somebody right now, and down the slide first. */
+		bool bHops = false, bYellow = false, bRolls = false, bSlides = false;
 		FPropMemo Memo;
 	};
-	struct FSister { bool bThere = false; FVector At = FVector::ZeroVector; int32 Left = 0; float Damage = 0.f, Slept = 0.f, Time = 0.f, Yaw = 0.f; double Next = 0; FPropMemo Memo; };
+	struct FSister { bool bThere = false; FVector At = FVector::ZeroVector; int32 Left = 0; float Damage = 0.f, Slept = 0.f, Time = 0.f, Yaw = 0.f, Gone = -1.f; double Next = 0, Hit = -10; FPropMemo Memo; };
 	struct FSit { FVector At = FVector::ZeroVector; int32 Who = INDEX_NONE; float Time = -1.f; FPropMemo Memo; };
 	struct FRoller { FVector At = FVector::ZeroVector, Way = FVector::ZeroVector; int32 To = INDEX_NONE; float Damage = 0.f, Wait = 0.f, Left = 2.4f, Look = 0.f; FPropMemo Memo; };
 }
@@ -53,19 +47,26 @@ class FOuchAct : public FShoreAct
 public:
 	using FShoreAct::FShoreAct;
 
-	virtual void Begin() override { FShoreAct::Begin(); bStands = true; }
-
 	virtual void TiersChanged() override
 	{
-		if (IsPlain()) Dress();
-		T.SetBlock(400.f);
-		Loop("Idle");
+		// The climbing frame, the school or the desks carry her, her chair and everything around it.
+		Up = A >= 6 ? 1100.f : A >= 3 ? 720.f : B >= 6 ? 670.f : 0.f;
+		if (const int32 I = Piece("AO_Lift"); I != INDEX_NONE) T.Pieces[I].Part->SetRelativeLocation(T.Pieces[I].Pivot + FVector(0, 0, Up)); // also while the game is paused
+		T.SetBlock(T.Pieces.IsEmpty() ? 400.f : 0.f);
+		T.SetSolid("AO_Col_Lawn", true);
+		T.SetSolid("AO_Col_Chair", true, Up); T.SetSolid("AO_Col_Body", true, Up);
+		T.SetSolid("P1_Col_Bunk", A >= 1, Up); T.SetSolid("P3_Col_Frame", A >= 3 && A <= 5);
+		T.SetSolid("P6_Col_School", A >= 6); T.SetSolid("P6_Col_Tower", A >= 6);
+		T.SetSolid("S4_Col_Chart", B >= 4, Up); T.SetSolid("S5_Col_Shoes", B == 5, Up); T.SetSolid("S6_Col_Desks", B >= 6);
+		Loop(Own(A >= 6 ? "wave" : "idle"));
 	}
 
 	virtual void KnockedOut(bool bOut) override
 	{
 		FShoreAct::KnockedOut(bOut);
-		Play(bOut ? "KnockedOut" : "Revive");
+		for (const FName M : MenuMoves) Halt(M);
+		// She gets up from where she lies, so nothing fades in.
+		if (bOut) Play(Own("knocked_out")); else Play(Own("revive"), 1.f, 0.f);
 		R.Noise(bOut ? "OuchOut" : "OuchVoice", T.GetActorLocation());
 	}
 
@@ -75,24 +76,21 @@ public:
 		const int32 Most = FMath::RoundToInt(T.Stat("NapMost") * FOuch::Many / 100.f);
 		if (Wants("Clear")) { Children.Reset(); Big = FSister(); }
 		if (Wants("Fill")) { for (int32 i = Count(); i < Most; ++i) Send(true); }
+		if (Wants("Move")) { Halt("knocked_out"); Play(Own(MenuMoves[FMath::Clamp(FOuch::Move, 0, int32(UE_ARRAY_COUNT(MenuMoves)) - 1)])); }
 
 		// ---- to bed
 		// Before a wave they take their time and leave room for more. When it starts, half of them already lie there.
 		if (bFight && !bFought) for (int32 i = Count(); i < Most / 2; ++i) Send(true);
+		if (bFight && !bFought && A >= 4) Play("bell"); // recess
 		bFought = bFight;
 		if (Due("nap", T.Stat("NapEvery") * (bFight ? 1.f : 2.f)))
-			for (int32 i = 0; i < FMath::Max(FMath::RoundToInt(T.Stat("NapCount")), 1) && Count() < (bFight ? Most : Most / 2); ++i) Send(false);
+			for (int32 i = 0; i < FMath::Max(FMath::RoundToInt(T.Stat("NapCount")), 1) && Count() < (bFight ? Most : Most / 2); ++i) Send(false, i * 0.3f);
 
 		// ---- Big Sister
 		if (T.Stat("SisterEvery") > 0.f && !Big.bThere && Due("sister", T.Stat("SisterEvery")))
 		{
 			FVector At;
-			if (Cluster(Here(), Reach(), 800.f, 14, At) || FindBed(false, At))
-			{
-				Big = FSister();
-				Big.bThere = true; Big.At = At; Big.Left = FMath::RoundToInt(T.Stat("SisterHits")); Big.Damage = T.Stat("SisterDamage"); Big.Yaw = T.Dice.FRandRange(0.f, 360.f);
-				R.Noise("OuchSister", At);
-			}
+			if (Cluster(Here(), Reach(), 800.f, 14, At) || FindBed(false, At)) WakeSister(At);
 		}
 
 		// ---- the whole school
@@ -123,19 +121,24 @@ public:
 		for (int32 i = Children.Num() - 1; i >= 0; --i)
 		{
 			FChild& K = Children[i];
+			if (K.Wait > 0.f) { K.Wait -= Dt; continue; } // still gets a kiss
 			K.Time += Dt;
 			if (K.Is == ENap::Out)
 			{
+				const float Down = K.bSlides ? SlideSeconds : 0.f;
+				if (K.Time < Down) { K.At = OnSlide(K.Time / Down, &K.Yaw); continue; }
+				if (K.bSlides) { K.bSlides = false; K.Time -= Down; K.Yaw = YawOf(FVector2f(float(K.Bed.X - K.From.X), float(K.Bed.Y - K.From.Y))); }
 				const float Q = FMath::Min(K.Time / K.Way, 1.f);
 				K.At = FMath::Lerp(K.From, K.Bed, double(Q));
 				if (K.bHops) K.At.Z += 4.f * Q * (1.f - Q) * FMath::Clamp(FVector::Dist2D(K.From, K.Bed) * 0.35, 200., 1600.);
-				else K.At.Z = C->Ground(FVector2f(K.At.X, K.At.Y), K.At.Z);
+				else K.At.Z = FMath::Max(double(C->Ground(FVector2f(K.At.X, K.At.Y), K.At.Z)), K.From.Z - 750. * K.Time * K.Time); // jumps off her lap
 				if (Q >= 1.f) { K.Is = ENap::Asleep; K.Time = 0.f; K.At = K.Bed; }
 				continue;
 			}
-			if (K.Is == ENap::Awake) { if (K.Time > 0.9f) Children.RemoveAtSwap(i); continue; }
+			if (K.Is == ENap::Awake) { if (K.Time > Stepped) Children.RemoveAtSwap(i); continue; }
+			if (K.Is == ENap::Pops) { if (K.Time > Pops) { R.Fx()->Foam(K.At + FVector(0, 0, 40), 0.3f); Children.RemoveAtSwap(i); } continue; }
 			if (bFight) K.Slept += Dt;
-			if (K.Slept > T.Stat("NapSeconds") * FOuch::Sleep / 100.f) { R.Fx()->Foam(K.At + FVector(0, 0, 40), 0.3f); Children.RemoveAtSwap(i); continue; }
+			if (K.Slept > T.Stat("NapSeconds") * FOuch::Sleep / 100.f) { K.Is = ENap::Pops; K.Time = 0.f; K.bRolls = false; continue; }
 			if (bFight || C->Alive()) Listen(K, Dt);
 		}
 		if (Big.bThere) SisterWakes(Dt, bFight);
@@ -149,11 +152,20 @@ public:
 		const bool bAsked = Wants("Lift");
 		if (OnCar <= 0 && (bAsked || (FVector::Dist2D(Car.GetActorLocation(), T.GetActorLocation()) < Cm("LiftReach") && T.Every("lift", LiftEvery))))
 		{
-			OnCar = FMath::Max(FMath::RoundToInt(T.Stat("LiftCount", 8.f)), 1);
+			OnCar = FMath::Clamp(FMath::RoundToInt(T.Stat("LiftCount", float(SeatCount))), 1, SeatCount);
 			++FOuch::Lifts;
 			R.Noise("OuchLift", Car.GetActorLocation());
-			Play("Send"); Nudge();
+			Play("send");
 		}
+		if (const bool bNap = Wants("NapHere"), bSister = Wants("SisterHere"), bSit = Wants("SitHere"); bNap || bSister || bSit)
+		{
+			const FVector At = Car.GetActorLocation() + Car.GetActorForwardVector().GetSafeNormal2D() * (bNap ? 900. : 1500.);
+			const FVector On(At.X, At.Y, C->Ground(FVector2f(At.X, At.Y), At.Z + 200.));
+			if (bNap) Drop(On, Car.GetActorLocation());
+			if (bSister) WakeSister(On, 9.f);
+			if (bSit) { Sit = FSit(); Sit.At = On; Sit.Time = 0.f; }
+		}
+		if (Wants("Hop")) for (FSurfer* S : C->Gather(FVector2f(Car.GetActorLocation().X, Car.GetActorLocation().Y), 3000.f)) if (OnFoot(*S) && !S->Info->bBoss) { C->Stop(*S, 3.f, false, T.Index, true); S->StopClip = ESurferClip::Hop; }
 		// They fall off when it gets wild.
 		const FBuggyState& Its = Car.GetState();
 		if (OnCar > 0 && Its.bDrifting && Its.GroundedWheels > 0 && T.Every("drop", DropEvery))
@@ -178,28 +190,38 @@ public:
 		const float Sec = float(FMath::Fmod(C->Clock(), 3600.0));
 		for (FChild& K : Children)
 		{
-			const FName Toy = K.bYellow ? "Urchin_Yellow" : "Urchin_Small";
-			// Awake, it looks cross and shrinks away while it rolls off.
-			const float Size = K.Is == ENap::Awake ? 1.f - FMath::Square(K.Time / 0.9f) * 0.95f : 1.f;
-			const bool bWalks = K.Is == ENap::Out || K.bRolls, bLiesDown = !bWalks && K.Is == ENap::Asleep && K.Time < 0.6f;
-			FToy::Put(Art, Toy, Stand(K.At, K.Yaw + (K.Is == ENap::Awake ? K.Time * 700.f : 0.f), Size), K.Is == ENap::Awake ? "Stepped" : bWalks ? "Waddle" : bLiesDown ? "LieDown" : "Sleep", bLiesDown || K.Is == ENap::Awake ? K.Time : Sec + K.Look, &K.Memo, bWalks ? 16.f * FMath::Sin((Sec + K.Look) * 13.f) : 0.f);
+			if (K.Wait > 0.f) continue;
+			// Asleep, unless something else is going on.
+			const bool bLies = K.Is == ENap::Asleep && K.Time < LiesDown;
+			FName Clip = bLies ? "Urchin_LieDown" : "Urchin_Sleep";
+			float Time = bLies ? K.Time : K.Time - LiesDown;
+			if (K.Is == ENap::Awake) { Clip = "Urchin_Stepped"; Time = K.Time; } // looks cross and rolls away
+			else if (K.Is == ENap::Pops) { Clip = "Urchin_Pop"; Time = K.Time; }
+			else if (K.Is == ENap::Out || K.bRolls) { Clip = K.bSlides ? "Urchin_Ride" : "Urchin_Waddle"; Time = Sec + K.Look; }
+			Art.Put(K.bYellow ? "Urchin_Yellow" : "Urchin_Small", Stand(K.At, K.Yaw), Clip, Time, &K.Memo);
 			if (FOuch::bShow && K.Is == ENap::Asleep) R.Fx()->Disc(K.At, Cm("NapRadius"), White, 0.16f);
 		}
-		for (FRoller& K : Rollers) if (K.Wait <= 0.f) FToy::Put(Art, "Urchin_Small", Stand(K.At, YawOf(FVector2f(float(K.Way.X), float(K.Way.Y)))), "Waddle", Sec + K.Look, &K.Memo, 28.f * FMath::Sin((Sec + K.Look) * 20.f));
+		for (FRoller& K : Rollers) if (K.Wait <= 0.f) Art.Put("Urchin_Small", Stand(K.At, YawOf(FVector2f(float(K.Way.X), float(K.Way.Y)))), "Urchin_Waddle", (Sec + K.Look) * 2.f, &K.Memo);
 		if (Big.bThere)
 		{
-			const float Grown = 1.f + 0.43f * FMath::Clamp(Big.Damage / FMath::Max(T.Stat("SisterDamage"), 1.f) - 1.f, 0.f, 1.f);
-			FToy::Put(Art, "Urchin_Sister", Stand(Big.At, Big.Yaw, FMath::Min(Big.Time / 0.4f, 1.f) * Grown), Now() < Big.Next ? "Stepped" : "Sleep", Sec, &Big.Memo);
+			const float Since = float(Now() - Big.Hit), Grown = 1.f + 0.45f * FMath::Clamp(Big.Damage / FMath::Max(T.Stat("SisterDamage"), 1.f) - 1.f, 0.f, 1.f);
+			const bool bHit = Since < SisterStepped, bGoes = Big.Gone >= 0.f;
+			Art.Put("Urchin_Sister", Stand(Big.At, Big.Yaw, FMath::Min(Big.Time / 0.4f, 1.f) * Grown), bGoes ? "Sister_Leave" : bHit ? "Sister_Stepped" : "Sister_Idle", bGoes ? Big.Gone : bHit ? Since : Sec, &Big.Memo);
 		}
-		if (Sit.Time >= 0.f) FToy::Put(Art, "Urchin_Beanbag", Stand(Sit.At, 90.f, Sit.Time < SitFalls ? 0.3f + 0.7f * Sit.Time / SitFalls : FMath::Clamp((SitStays - Sit.Time) * 4.f, 0.05f, 1.f)), Sit.Time < SitFalls ? "Idle" : "Pop", FMath::Max(Sit.Time - (Sit.Time < SitFalls ? 0.f : SitFalls), 0.f), &Sit.Memo);
+		// It isn't a beanbag.
+		if (Sit.Time >= 0.f) Art.Put(Sit.Time < SitFalls ? "Urchin_Beanbag" : "Urchin_Beanbag_Popped", Stand(Sit.At, 90.f, Sit.Time < SitFalls ? 0.3f + 0.7f * Sit.Time / SitFalls : FMath::Clamp((SitStays - Sit.Time) * 4.f, 0.05f, 1.f)), NAME_None, 0.f, &Sit.Memo);
 		if (OnCar > 0 && R.Car())
 		{
-			// Three on the bumper, whoever else is along sits somewhere inside.
-			const ABuggyPawn& Car = *R.Car();
-			const FTransform At = Car.GetBody()->GetComponentTransform();
-			const double Front = Car.Model().Box.X - 5.;
-			for (int32 i = 0; i < FMath::Min(OnCar, 3); ++i)
-				FToy::Put(Art, "Urchin_Small", FTransform(FPropArt::Facing(0.f), FVector(Front, (i - 1) * 62., 6.), FVector(0.62)) * FTransform(At.GetRotation(), At.GetLocation(), FVector(Car.GetSize())), "Sleep", Sec + i * 0.7f, &OnBumper[i]);
+			// Only the buggy has measured places. On other cars they go by how long, how high and how narrow the car is.
+			const FCarModel& M = R.Car()->Model();
+			const FTransform Body = R.Car()->GetBody()->GetComponentTransform();
+			const FVector Fit(100. * M.PartSize, -M.Box.X / 1.9, (M.HullHeight - 22.) / 0.6);
+			for (int32 i = 0; i < OnCar; ++i)
+			{
+				const FTransform At = FTransform(FRotator(0, -Seats[i].Turn, 0), Seats[i].At * Fit, FVector(SeatSize * M.PartSize)) * Body;
+				Art.Put("Urchin_Yellow", At, "Urchin_Ride", Sec + i * 0.55f, &OnBumper[i]);
+				Art.Put("Urchin_SeatBelt", At, NAME_None, 0.f, &Belts[i]);
+			}
 		}
 		if (FOuch::bShow && !T.IsKnockedOut())
 		{
@@ -210,21 +232,24 @@ public:
 	}
 
 protected:
-	virtual void Shape(float Dt) override
-	{
-		Beat(Dt);
-		if (!Chair) return;
-		// Rocks and counts. Knocked out, the chair tips back and only the slippers stick up.
-		const float Rocks = (1.f - Sunk) * 5.f * FMath::Sin(Clock * 1.7f);
-		Chair->SetRelativeTransform(FTransform(Gaze(0.f, Rocks + Sunk * 72.f), FVector(0, -Sunk * 120.f, 120.f + Sunk * 40.f), FVector(1.f + 0.045f * FMath::Max(A, B))));
-		Head->SetRelativeTransform(FTransform(Gaze(12.f * FMath::Sin(Clock * 0.6f), -6.f - Sunk * 10.f), FVector(0, 0, 420.f)));
-		const float Oops = FMath::Sin(Bump * PI);
-		ArmL->SetRelativeRotation(Gaze(0.f, 55.f + Oops * 80.f).Rotator());
-		ArmR->SetRelativeRotation(Gaze(0.f, 60.f + 14.f * FMath::Sin(Clock * 4.f) * (1.f - Sunk) + Oops * 80.f).Rotator());
-	}
+	virtual void Shape(float Dt) override { if (const int32 I = Piece("AO_Lift"); I != INDEX_NONE) Pose[I].AddToTranslation(FVector(0, 0, Up)); }
+	virtual void OnEvent(FName Move, FName Event) override { if (Move == "bell") R.Noise("OuchBell", Spot(A >= 6 ? "P6_Bell" : "P4_Bell")); }
 
 private:
-	int32 Count() const { int32 N = 0; for (const FChild& K : Children) N += !K.bYellow && K.Is != ENap::Awake; return N; }
+	int32 Count() const { int32 N = 0; for (const FChild& K : Children) N += !K.bYellow && K.Is != ENap::Awake && K.Is != ENap::Pops; return N; }
+
+	/** On her throne she can't rock as far, so some moves have a second version. */
+	static FName Throne(FName Move) { return FName(*(Move.ToString() + TEXT("_throne"))); }
+	FName Own(FName Move) const { return B >= 6 && AllMoves() && AllMoves()->Find(Throne(Move)) ? Throne(Move) : Move; }
+	void Halt(FName Move) { StopMove(Move); StopMove(Throne(Move)); }
+
+	/** From the top of the spiral slide to the end, from 0 to 1. The same curve as slide_path in the art's parts.json. */
+	FVector OnSlide(float Q, float* Yaw = nullptr) const
+	{
+		const float Round = 420.f * Q, Wide = 504.f - 162.f * FMath::Clamp((Q * 56.f - 18.f) / 31.f, 0.f, 1.f);
+		if (Yaw) *Yaw = T.GetActorRotation().Yaw + Round + 90.f;
+		return T.GetActorTransform().TransformPositionNoScale(FVector(FMath::Cos(FMath::DegreesToRadians(Round)) * Wide, FMath::Sin(FMath::DegreesToRadians(Round)) * Wide, 690.f - 710.f * Q + 72.f * Q * Q));
+	}
 
 	/** A place on somebody's way, as far from the others as possible. */
 	bool FindBed(bool bTank, FVector& Out)
@@ -247,21 +272,24 @@ private:
 		return Far >= 0.;
 	}
 
-	/** One more goes to bed. */
-	void Send(bool bThere)
+	/** One more goes to bed. Late: seconds behind the first one of this group. */
+	void Send(bool bThere, float Late = 0.f)
 	{
 		FVector Bed;
 		if (!FindBed(T.Stat("TankRing") > 0.f && ++Sent % 3 == 0, Bed)) return;
 		FChild& K = Children.AddDefaulted_GetRef();
-		K.Bed = Bed; K.From = T.GetActorLocation() + T.GetActorRightVector() * 380.;
+		// Out of her arms, or down the slide as long as there is one.
+		K.bSlides = !bThere && A >= 3 && A <= 5;
+		K.Bed = Bed; K.From = K.bSlides ? OnSlide(1.f) : T.GetActorTransform().TransformPositionNoScale(FVector(0, 500, 305 + Up));
+		K.Wait = bThere ? 0.f : Leaves + Late;
 		K.Look = T.Dice.FRandRange(0.f, 5.f);
 		K.Yaw = YawOf(FVector2f(float(Bed.X - K.From.X), float(Bed.Y - K.From.Y)));
 		// They are in a hurry, or nobody would be asleep in time. Over a house or a river they hop.
 		K.Way = FMath::Clamp(float(FVector::Dist2D(Bed, K.From)) / 1700.f, 1.f, 2.5f);
-		K.bHops = !FShore::Straight(R, K.From, Bed);
+		K.bHops = !FShore::Straight(R, FVector(K.From.X, K.From.Y, T.GetActorLocation().Z), Bed);
 		K.At = K.From;
-		if (bThere) { K.At = Bed; K.Is = ENap::Asleep; }
-		else if (T.Every("send", 1.2f)) { Play("Send"); Nudge(); R.Noise("OuchSend", T.GetActorLocation()); }
+		if (bThere) { K.At = Bed; K.Is = ENap::Asleep; K.Time = LiesDown + K.Look; }
+		else if (T.Every("send", 1.2f)) { Play("send"); R.Noise("OuchSend", T.GetActorLocation()); }
 	}
 
 	void Drop(const FVector& Bed, const FVector& From)
@@ -281,7 +309,7 @@ private:
 		C->Hurt(S, Damage * FShore::Hits / 100.f, Me());
 		if (S.bDead) return;
 		const float Hops = T.Stat("HopSeconds") * FOuch::Hop / 100.f;
-		if (Hops > 0.f && !S.Info->bBoss && !C->InAir(S) && (Light(S) || T.Stat("HopsBig") > 0.f) && C->CanStop(S)) { C->Stop(S, Hops, false, T.Index); S.StopClip = ESurferClip::HotFeet; }
+		if (Hops > 0.f && !S.Info->bBoss && !C->InAir(S) && (Light(S) || T.Stat("HopsBig") > 0.f) && C->CanStop(S)) { C->Stop(S, Hops, false, T.Index); S.StopClip = ESurferClip::Hop; }
 		if (T.Stat("LimpSlow") > 0.f) C->Chill(S, T.Stat("LimpSlow"), T.Stat("LimpSeconds"), T.Index);
 	}
 
@@ -330,17 +358,31 @@ private:
 		}
 		R.Fx()->Burst(K.At + FVector(0, 0, 50), 5, 0.5f, Ink, White);
 		if (T.Every("ouch", 0.12f)) R.Noise("OuchStep", K.At);
-		if (T.Every("oops", 3.f)) { Play("Oops"); Nudge(1.f); }
+		if (!T.IsKnockedOut() && T.Every("oops", 3.f)) Play(Own("oops"));
+	}
+
+	/** For the F1 menu so many steps are enough. */
+	void WakeSister(const FVector& At, float Steps = 0.f)
+	{
+		Big = FSister();
+		Big.bThere = true; Big.At = At; Big.Left = FMath::RoundToInt(T.Stat("SisterHits", Steps)); Big.Damage = T.Stat("SisterDamage"); Big.Yaw = T.Dice.FRandRange(0.f, 360.f);
+		R.Noise("OuchSister", At);
 	}
 
 	void SisterWakes(float Dt, bool bFight)
 	{
 		Big.Time += Dt;
+		if (Big.Gone >= 0.f)
+		{
+			Big.Gone += Dt;
+			if (Big.Gone > SisterLeaves) { R.Fx()->Foam(Big.At + FVector(0, 0, 60), 0.9f); Big = FSister(); }
+			return;
+		}
 		if (bFight) Big.Slept += Dt;
-		if (Big.Slept > T.Stat("NapSeconds") * FOuch::Sleep / 100.f || Big.Left <= 0) { R.Fx()->Foam(Big.At + FVector(0, 0, 150), 0.9f); Big = FSister(); return; }
+		if (Big.Slept > T.Stat("NapSeconds") * FOuch::Sleep / 100.f || Big.Left <= 0) { if (Now() > Big.Hit + SisterStepped) Big.Gone = 0.f; return; }
 		if (Big.Time < 0.5f || Now() < Big.Next) return;
 		bool bOuch = false;
-		for (FSurfer* S : C->Gather(FVector2f(Big.At.X, Big.At.Y), Cm("SisterRadius")))
+		for (FSurfer* S : C->Gather(FVector2f(Big.At.X, Big.At.Y), Cm("SisterRadius", 4.5f)))
 		{
 			if (Big.Left <= 0) break;
 			if (!OnFoot(*S) || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Held || FMath::Abs(S->Pos.Z - Big.At.Z) > 300.) continue;
@@ -350,7 +392,7 @@ private:
 			Big.Damage *= 1.f + T.Stat("SisterGrow");
 		}
 		if (!bOuch) return;
-		Big.Next = Now() + SisterRest;
+		Big.Hit = Now(); Big.Next = Big.Hit + SisterRest;
 		R.Fx()->Burst(Big.At + FVector(0, 0, 150), 7, 0.8f, Ink, White);
 		R.Noise("OuchStep", Big.At, 1.2f, 0.7f);
 	}
@@ -377,7 +419,7 @@ private:
 			K.At = Mid - Dir * double(Wide * 0.7f) + Beside * double(T.Dice.FRandRange(-Wide, Wide) * 0.8f);
 			K.At.Z = C->Ground(FVector2f(K.At.X, K.At.Y), Mid.Z + 200.f);
 		}
-		Play("Bell"); Nudge(1.5f);
+		Play("bell");
 		R.Noise("OuchSchool", Mid, 1.3f);
 	}
 
@@ -406,14 +448,14 @@ private:
 		if (Sit.Time < SitFalls) { if (const FSurfer* S = Find(Sit.Who)) Sit.At = S->Pos; } // it comes up right under him
 		if (Was < SitFalls && Sit.Time >= SitFalls)
 		{
-			const float Wide = Cm("SitRadius");
+			const float Wide = Cm("SitRadius", 9.f);
 			for (FSurfer* S : C->Gather(FVector2f(Sit.At.X, Sit.At.Y), Wide))
 			{
 				if (!OnFoot(*S)) continue;
 				if (C->CanStop(*S))
 				{
 					// Bosses shrug off a normal stop. Not this one, but then they get their rest like everybody.
-					C->Stop(*S, T.Stat("SitSeconds"), false, T.Index, S->Info->bBoss);
+					C->Stop(*S, T.Stat("SitSeconds", 3.f), false, T.Index, S->Info->bBoss);
 					S->StopClip = ESurferClip::Dazed;
 					if (S->Info->bBoss) S->StaggerRest = S->StopUntil + R.Rule("StunRestSeconds");
 				}
@@ -426,56 +468,16 @@ private:
 		if (Sit.Time > SitStays) Sit.Time = -1.f;
 	}
 
-	/** Until her model is there: a black ball with white-tipped spines in a rocking chair, with glasses and an apron. */
-	void Dress()
-	{
-		if (!Chair)
-		{
-			USceneComponent* Root = T.GetRootComponent();
-			for (const float X : { -390.f, 390.f }) Put(Root, TEXT("Cube"), White, FVector(X, 0, 45), FVector(16, 780, 70));
-			Put(Root, TEXT("Cube"), White, FVector(0, -390, 45), FVector(780, 16, 70));
-			Put(Root, TEXT("Cube"), Wood, FVector(300, 330, 130), FVector(20, 20, 260));
-			Put(Root, TEXT("Cube"), Navy, FVector(300, 340, 290), FVector(270, 16, 150));
-			Write(Root, TEXT("DAYS WITHOUT\nAN OUCH: 0"), FVector(300, 352, 290), 32.f, FColor(245, 235, 215));
-			Chair = Joint(Root, FVector(0, 0, 120));
-			for (const float X : { -190.f, 190.f }) { Put(Chair, TEXT("Cube"), Wood, FVector(X, 0, -70), FVector(30, 560, 30)); Put(Chair, TEXT("Cube"), Wood, FVector(X * 1.25f, 60, 170), FVector(40, 380, 30)); Put(Chair, TEXT("Sphere"), Teal, FVector(X * 0.6f, 330, 0), FVector(120, 190, 90)); }
-			Put(Chair, TEXT("Cube"), Wood, FVector(0, -230, 330), FVector(460, 34, 660), FRotator(0, 0, 8));
-			Put(Chair, TEXT("Sphere"), Ink, FVector(0, 0, 330), FVector(620, 600, 600));
-			Put(Chair, TEXT("Sphere"), Teal, FVector(0, 120, 220), FVector(430, 420, 380)); // the apron
-			for (int32 i = 0; i < 26; ++i)
-			{
-				// Spines all around, except where her face is.
-				const FRotator Out(-20.f + 100.f * FMath::Frac(i * 0.618f), i * 137.5f, 0);
-				if (FMath::Abs(FMath::FindDeltaAngleDegrees(Out.Yaw, 90.)) < 55. && Out.Pitch < 60.) continue;
-				Spines.Add(Put(Chair, TEXT("Cone"), Ink, FVector(0, 0, 340) + Out.Vector() * 420., FVector(70, 70, 420), FRotator(Out.Pitch - 90.f, Out.Yaw, 0)));
-				Put(Chair, TEXT("Cone"), White, FVector(0, 0, 340) + Out.Vector() * 575., FVector(26, 26, 140), FRotator(Out.Pitch - 90.f, Out.Yaw, 0));
-			}
-			Head = Joint(Chair, FVector(0, 0, 420));
-			Eyes(Head, FVector(0, 285, 20), 75.f, 105.f);
-			for (const float X : { -75.f, 75.f }) Put(Head, TEXT("Cylinder"), Yellow, FVector(X, 330, -35), FVector(120, 120, 8), FRotator(0, 0, 90));
-			Put(Head, TEXT("Sphere"), Steel, FVector(0, -20, 300), FVector(230, 230, 200)); // the bun
-			for (const float X : { -1.f, 1.f }) Put(Head, TEXT("Cylinder"), Orange, FVector(X * 60.f, -20, 340), FVector(18, 18, 330), FRotator(X * 40.f, 0, 0));
-			ArmL = Joint(Chair, FVector(-290, 90, 330)); ArmR = Joint(Chair, FVector(290, 90, 330));
-			for (USceneComponent* Arm : { ArmL, ArmR }) { Put(Arm, TEXT("Cylinder"), Ink, FVector(0, 0, -130), FVector(60, 60, 260)); Put(Arm, TEXT("Sphere"), White, FVector(0, 0, -275), FVector(95, 95, 95)); }
-			Bag = Put(Root, TEXT("Sphere"), Rose, FVector(0, 480, 70), FVector(330, 260, 170));
-		}
-		// Freshly sharpened wood from Extra pointy on, iron from Steel toecaps on.
-		for (UStaticMeshComponent* S : Spines) Tint(S, B >= 5 ? Steel : B >= 1 ? Wood : Ink);
-		Bag->SetVisibility(B >= 6);
-	}
-
-	bool bStands = false, bFought = false;
+	bool bFought = false;
+	/** How high the lift is, in cm. */
+	float Up = 0.f;
 	TArray<FChild> Children;
 	TArray<FRoller> Rollers;
 	FSister Big;
 	FSit Sit;
 	double SitRest = 0;
 	int32 OnCar = 0, Sent = 0;
-	FPropMemo OnBumper[3];
-	// Kept alive by the tower.
-	USceneComponent* Chair = nullptr, *Head = nullptr, *ArmL = nullptr, *ArmR = nullptr;
-	TArray<UStaticMeshComponent*> Spines;
-	UStaticMeshComponent* Bag = nullptr;
+	FPropMemo OnBumper[SeatCount], Belts[SeatCount];
 };
 
 TSharedPtr<FTowerAct> MakeOuch(ATowerActor& Tower) { return MakeShared<FOuchAct>(Tower); }
