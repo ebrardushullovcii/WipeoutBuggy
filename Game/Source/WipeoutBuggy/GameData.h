@@ -52,6 +52,8 @@ struct FWaveInfo
 {
 	int32 Number = 0, RoadsOpen = 1, StartingWeaponLevel = 0, Chests = 0;
 	float HealthMultiplier = 1, DamageMultiplier = 1;
+	/** Less than 1 in the first waves, which have many more but much weaker surfers. Counts for kills, for the chance that something drops and for the towers. */
+	float XpMultiplier = 1;
 	FString Theme;
 	TArray<FWaveGroup> Groups;
 	/** A last burst of the same enemies at the end of a wave, if it has one. */

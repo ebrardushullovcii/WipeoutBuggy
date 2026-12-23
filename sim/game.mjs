@@ -7,10 +7,14 @@ export const DT = 0.25;
 export const GUESS = {
   cruise: 0.76,        // average share of top speed over hills, in turns and while dodging. The ground slows the car on top of this
   pull: 0.75,          // share of the engine's acceleration left after hills, turns and easing off near top speed
-  airShare: 0.14,      // share of driving time in the air on normal hills, for a car at jumpSpeed. A slower car flies shorter
+  airShare: 0.34,      // share of driving time in the air on normal hills, for a car at jumpSpeed. A slower car flies shorter
   jumpSpeed: 15.8,     // average speed of a fully upgraded buggy, m/s
   airSeconds: 1.1,     // its average jump
   smallHop: 0.45,      // the shortest jump. Most are little longer than this and a few are much longer
+  grip: 0.7,           // share of the tires' grip an average driver uses in a bend
+  steer: 2.6,          // fastest the nose comes round, radians per second
+  airSteer: 0.5,       // share of the possible steering in the air that people use
+  corner: 5,           // braking before a sharp turn, m/s²
   driftSeconds: 2.8,   // an average drift
   cornerDrift: 0.35,   // drifting on the way somewhere, compared with circling a crowd
   tornadoDrift: 2,     // seconds in one drift, a bit over half a circle, that set off a Drift weapon
@@ -57,7 +61,7 @@ export class Round {
     this.t = 0; this.enemies = []; this.drops = []; this.chests = []; this.towers = []; this.tornadoes = []; this.zones = []; this.queue = []; this.pools = []; this.guards = []; this.landings = []; this.merged = [];
     this.xp = o.startXp ?? this.diff.StartXp; this.tankMax = this.tank = this.R.TankHealth; this.over = null; this.wave = 0;
     this.habit = HABITS[o.habit ?? 'normal'];
-    this.stats = {car: 0, tower: 0, by: {}, xpKill: 0, xpDrop: 0, xpLost: 0, kills: 0, peak: 0, carHits: 0, hurtBy: {}, tankBy: {}, repairs: 0, knocked: 0, chests: 0, chestsSeen: 0, on: {}, speed: 0, drove: 0, boosted: 0, drifted: 0, flips: 0, dragged: 0, chain: 0, dropsTaken: 0, knights: 0, lured: 0, free: 0, paid: 0, spent: 0, freeXp: 0, waves: []};
+    this.stats = {car: 0, tower: 0, by: {}, xpKill: 0, xpDrop: 0, xpLost: 0, kills: 0, peak: 0, carHits: 0, hurtBy: {}, tankBy: {}, repairs: 0, knocked: 0, chests: 0, chestsSeen: 0, fired: {}, struck: {}, inAir: 0, on: {}, speed: 0, drove: 0, boosted: 0, drifted: 0, flips: 0, dragged: 0, chain: 0, dropsTaken: 0, knights: 0, lured: 0, free: 0, paid: 0, spent: 0, freeXp: 0, waves: []};
     const c = carWith(d, o.car ?? 'Buggy', garage(o.garage ?? 'new'));
     const drv = o.driver ? d.driver[o.driver === 'Kevin' ? d.drivers[Math.floor(this.rand()*9)].Name : o.driver] : null;
     this.car = {x: this.map.tank.x, y: this.map.tank.y - 26, v: 0, base: c, driver: drv, max: c.Health, weapons: {[c.StartingWeapon]: 1, ...o.startWeapons}, effects: {...o.startEffects}, timers: {}, airUntil: 0, landed: -9, nextAir: 5, bar: TUNING.StartBoost, boosting: false, drift: 0, laid: {}, chargeUntil: 0, flyUntil: 0, flyReady: 0, repairReady: 0, busyUntil: 0, goal: null, angle: 0, trail: [], airSeconds: GUESS.airSeconds, looseUntil: 0, dx: 0, dy: 1, extra: extras(this, d, o.car ?? 'Buggy')};
@@ -95,14 +99,14 @@ export class Round {
   spawn(type, road, s, off, wave, extra) {
     const b = this.d.enemy[type], w = this.scale(wave), boss = b.Kind === 'Boss';
     const r = this.map.roads[road], hp = b.Health * w.hp * (this.o.healthMult ?? 1) * (boss ? this.diff.BossHealth : this.diff.EnemyHealth);
-    const e = {b, type, road, s, off, x: 0, y: 0, hp, max: hp, dmg: w.dmg * this.diff.EnemyDamage, boss, fly: b.Flies, downUntil: 0, slow: 0, slowUntil: 0, stopUntil: 0, stopRest: 0, frozenUntil: 0, wetUntil: 0, pushRest: 0, burn: 0, burnUntil: 0, burnBy: null, ctrl: null, ctrlUntil: 0, aggroUntil: 0, offRoad: false, atk: this.rand()*b.AttackSeconds, target: null, checked: null, dead: false, timer: 4, timer2: 0, dragUntil: 0, link: 0, dragHurt: 0, lureUntil: 0, lureRest: 0, hidden: false, brittle: 1, rammed: 0, smash: 0, smashBy: null, shatter: null, downTaken: 1, noBurst: false, lure: null, decoyUntil: 0, decoyRest: 0, lureStay: 0, guard: null, dizzyUntil: 0, litUntil: 0, litTaken: 1}; if (extra) Object.assign(e, extra);
+    const e = {b, type, road, s, off, x: 0, y: 0, hp, max: hp, xp: w.xp ?? 1, dmg: w.dmg * this.diff.EnemyDamage, boss, fly: b.Flies, downUntil: 0, slow: 0, slowUntil: 0, stopUntil: 0, stopRest: 0, frozenUntil: 0, wetUntil: 0, pushRest: 0, burn: 0, burnUntil: 0, burnBy: null, ctrl: null, ctrlUntil: 0, aggroUntil: 0, offRoad: false, atk: this.rand()*b.AttackSeconds, target: null, checked: null, dead: false, timer: 4, timer2: 0, dragUntil: 0, link: 0, dragHurt: 0, lureUntil: 0, lureRest: 0, hidden: false, brittle: 1, rammed: 0, smash: 0, smashBy: null, shatter: null, downTaken: 1, noBurst: false, lure: null, decoyUntil: 0, decoyRest: 0, lureStay: 0, guard: null, dizzyUntil: 0, litUntil: 0, litTaken: 1}; if (extra) Object.assign(e, extra);
     if (e.fly) { e.x = r.px[0] + off; e.y = r.py[0] + off; } else this.place(e);
     this.enemies.push(e); return e;
   }
   place(e) { const r = this.map.roads[e.road], i = Math.max(0, Math.min(r.len, Math.round(e.s))); e.x = r.px[i] + r.nx[i]*e.off; e.y = r.py[i] + r.ny[i]*e.off; }
   scale(wave) {
     const rows = this.scaling ??= this.d.wave_scaling.filter(w => w.Mode === this.mode).sort((a, b) => a.Wave - b.Wave);
-    if (wave <= rows.length) { const r = rows[wave-1]; return {hp: r.HealthMultiplier, dmg: r.DamageMultiplier, roads: r.RoadsOpen, chests: r.MapChests, count: 1, weapon: r.StartingWeaponLevel}; }
+    if (wave <= rows.length) { const r = rows[wave-1]; return {hp: r.HealthMultiplier, dmg: r.DamageMultiplier, roads: r.RoadsOpen, chests: r.MapChests, xp: r.XpMultiplier ?? 1, count: 1, weapon: r.StartingWeaponLevel}; }
     const l = rows.at(-1), n = wave - rows.length; return {hp: l.HealthMultiplier * this.R.EndlessHealthGrowth**n, dmg: l.DamageMultiplier * this.R.EndlessDamageGrowth**n, roads: l.RoadsOpen, chests: l.MapChests, count: this.R.EndlessCountGrowth**n};
   }
   startWave(n) {
@@ -137,7 +141,7 @@ export class Round {
     if (e.type === 'KiteCaptain' && this.t >= e.downUntil) dmg *= this.d.bossMove.KiteCaptain.AirDamageTaken;
     const real = Math.min(e.hp, dmg); e.hp -= real;
     const who = isCar ? src : src?.type ?? 'Other', st = this.stats; st.by[who] = (st.by[who] ?? 0) + real; if (isCar) st.car += real; else st.tower += real;
-    const xp = real / e.max * e.b.TowerXp;
+    const xp = real / e.max * e.b.TowerXp * e.xp;
     if (!isCar && src) this.feed(src, xp);
     if (e.ctrl && e.ctrl !== src && this.t < e.ctrlUntil) this.feed(e.ctrl, xp * this.R.TowerAssistShare);
     if (isCar && e.b.TurnsOnCarChance > this.rand() && this.t < 1e9) { e.aggroUntil = this.t + this.R.AggroSeconds; }
@@ -147,8 +151,8 @@ export class Round {
   feed(tw, xp) { if (tw.free || tw.ko) return; const bar = this.bar(tw); if (bar === Infinity) return; if (this.car.extra) xp *= barSpeed(this, tw); tw.bar += xp; tw.earned += xp; if (tw.bar >= bar) { tw.bar -= bar; tw.free = 1; } }
   bar(tw) { return tw.a + tw.b >= 6 + this.R.OffPathTiers ? Infinity : this.d.tower_bars[tw.a + tw.b].BarXp; }
   kill(e, src, isCar) {
-    e.dead = true; const b = e.b; this.xp += b.KillXp; this.stats.xpKill += b.KillXp; this.stats.kills++;
-    if (this.rand() < b.DropChance) if (isCar && (src === 'SeagullSwarm' || src === 'CrabBombers')) { this.xp += b.DropXp; this.stats.xpDrop += b.DropXp; } else this.drops.push({x: e.x, y: e.y, xp: b.DropXp, until: this.t + this.R.XpDropSeconds});
+    e.dead = true; const b = e.b; this.xp += b.KillXp*e.xp; this.stats.xpKill += b.KillXp*e.xp; this.stats.kills++;
+    if (this.rand() < b.DropChance*e.xp) if (isCar && (src === 'SeagullSwarm' || src === 'CrabBombers')) { this.xp += b.DropXp; this.stats.xpDrop += b.DropXp; } else this.drops.push({x: e.x, y: e.y, xp: b.DropXp, until: this.t + this.R.XpDropSeconds});
     if (isCar && e.type === 'CarHunter') this.stats.knights++;
     const n = e.boss ? this.R.BossChests : this.rand() < b.ChestChance ? 1 : 0;
     if (this.o.chests !== false) for (let i = 0; i < n; i++) { this.chests.push({x: e.x + i*3, y: e.y, until: this.t + this.R.ChestSeconds, jump: false, boss: e.boss}); this.stats.chestsSeen++; }
@@ -340,7 +344,7 @@ export class Round {
     if (c.weapons.GhostCars || c.weapons.GhostArmy) { c.trail.push({x: c.x, y: c.y}); if (c.trail.length > 60) c.trail.shift(); }
     for (const [w, lv] of Object.entries(c.weapons)) {
       if (t < (c.timers[w] ?? 0)) continue; const L = this.d.weaponLevel[w][lv], info = this.d.weapon[w], count = L.Count + s.ExtraCount, longer = k => info.LongerLastingStat === k ? 1 + s.Duration*info.LongerLastingShare : 1;
-      const reach = L.Reach*area*longer('Reach'), R = L.Radius*area, damage = L.Damage*longer('Damage')*(1 + info.MoreAtOnceDamage*s.ExtraCount), seconds = L.Seconds*longer('Seconds'), hit = (e, d = damage, no) => this.strike(e, d, w, info, L, no), some = l => l[Math.floor(this.rand()*l.length)];
+      const reach = L.Reach*area*longer('Reach'), R = L.Radius*area, damage = L.Damage*longer('Damage')*(1 + info.MoreAtOnceDamage*s.ExtraCount), seconds = L.Seconds*longer('Seconds'), hit = (e, d = damage, no) => { this.stats.struck[w] = (this.stats.struck[w] ?? 0) + 1; this.strike(e, d, w, info, L, no); }, some = l => l[Math.floor(this.rand()*l.length)];
       const near = () => this.near(c, reach).filter(e => info.FlyerDamage > 0 || !this.inAir(e)); let fired = true;
       if (info.Trigger === 'Landing' && !landing || info.Trigger === 'Boost' && !c.boosting || info.Trigger === 'Drift' && c.drift < GUESS.tornadoDrift) continue;
       if (info.Pattern === 'Ring') { const l = near(), share = Math.min(1, L.ArcDegrees/360*GUESS.weaponAim*(1 + 0.2*s.ExtraCount)); if (!l.length) fired = false; for (const e of l) if (share === 1 || this.rand() < share) hit(e); }
@@ -355,6 +359,7 @@ export class Round {
       else if (info.Pattern === 'Link') { const l = this.towers.filter(tw => !tw.ko && dist(tw, c) < reach).sort((a, b) => D2(a, c) - D2(b, c)).slice(0, count), done = new Set(), links = l.map(tw => [c, tw]); if (L.Bounces) for (const tw of l) { const o = this.towers.filter(q => q !== tw && !q.ko && dist(q, tw) < 60).sort((a, b) => D2(a, tw) - D2(b, tw))[0]; if (o) links.push([tw, o]); } for (const [from, to] of links) for (const k of this.line(from, to, 0, R*2)) if (!done.has(k)) { done.add(k); hit(k); } fired = l.length > 0; }
       else if (info.Pattern === 'Ghost') { const step = Math.round(L.Seconds/DT); for (let i = 1; i <= count; i++) { const p = c.trail.at(-1 - step*i) ?? c.trail[0]; for (const k of this.near(p, R)) hit(k); } }
       else throw new Error('no such pattern: ' + info.Pattern);
+      if (fired) this.stats.fired[w] = (this.stats.fired[w] ?? 0) + 1;
       c.timers[w] = t + (fired ? L.Interval / rate : 0.4);
     }
   }
@@ -362,10 +367,13 @@ export class Round {
     const c = this.car, t = this.t; if (t < c.busyUntil) { c.v = 0; return; }
     this.boostAndDrift(goal ? dist(c, goal) : 0);
     const land = this.landAt(c.x, c.y), kind = land === 'Grass' ? this.o.grass ?? land : land, target = this.carSpeed(kind), slip = t >= c.landed && t < c.looseUntil, q = goal ? dist(c, goal) : 0;
-    this.stats.on[kind] = (this.stats.on[kind] ?? 0) + DT; this.stats.speed += c.v*DT; this.stats.drove += DT;
+    this.stats.on[kind] = (this.stats.on[kind] ?? 0) + DT; this.stats.speed += c.v*DT; this.stats.drove += DT; if (this.airborne()) this.stats.inAir += DT;
     const pull = c.base.Acceleration*this.surfaces[kind].Accel*GUESS.pull*DT; c.v = c.v > target ? Math.max(target, c.v - 7*DT) : slip ? c.v : Math.min(target, c.v + pull); const x0 = c.x, y0 = c.y;
     if (slip) { c.x += c.dx*c.v*DT; c.y += c.dy*c.v*DT; } // still bouncing: no grip to turn or speed up
-    else if (!goal || q < 1.5) { c.v = Math.min(c.v, 6); } else { const st = Math.min(q, c.v*DT); c.dx = (goal.x-c.x)/q; c.dy = (goal.y-c.y)/q; c.x += c.dx*st; c.y += c.dy*st; }
+    else if (!goal || q < 1.5) { c.v = Math.min(c.v, 6); } else { const st = Math.min(q, c.v*DT); if (this.o.drive === 'old') { c.dx = (goal.x-c.x)/q; c.dy = (goal.y-c.y)/q; c.x += c.dx*st; c.y += c.dy*st; }
+      else { // turns only as fast as its tires allow, and hardly at all in the air
+        const now = Math.atan2(c.dy, c.dx), to = Math.atan2(goal.y-c.y, goal.x-c.x), off = Math.atan2(Math.sin(to-now), Math.cos(to-now)), most = this.airborne() ? TUNING.AirSteer*GUESS.airSteer : Math.min(GUESS.grip*TUNING.SideGrip*c.base.CornerGrip*Math.min(1, this.surfaces[kind].Grip)/Math.max(4, c.v), GUESS.steer);
+        const a = now + Math.max(-most*DT, Math.min(most*DT, off)); if (Math.abs(off) > 1 && c.v > 9 && !this.airborne()) c.v = Math.max(9, c.v - GUESS.corner*DT); c.dx = Math.cos(a); c.dy = Math.sin(a); c.x += c.dx*c.v*DT; c.y += c.dy*c.v*DT; } }
     let jump = 1;
     for (const tw of this.towers) if (tw.type === 'GiantFan' && !tw.ko && D2(tw, c) < tw.s.HelpRadius**2) {
       const s = tw.s; jump = Math.max(jump, 1 + s.JumpBonus);

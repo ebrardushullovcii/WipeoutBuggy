@@ -72,6 +72,8 @@ struct FRoundNews
 	TMap<FString, float> TankBy, CarBy;
 	/** Damage to surfers by weapon or kind of tower. */
 	TMap<FName, float> DoneBy;
+	/** What each kind of tower did. */
+	TMap<FString, float> TowerBy;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 	// For the drivers' challenges, see Challenges.h
 	int32 DropsTaken = 0, KnightsBeaten = 0, Landings = 0;
@@ -219,6 +221,8 @@ public:
 	int32 ExtraCleared() const { return bEndless ? FMath::Max((Phase == ERoundPhase::Ready ? WaveNow : WaveNow - 1) - UsualWaves, 0) : 0; }
 	/** The wave that is running, or the next one between waves. */
 	const FWaveInfo* WaveInfo() const;
+	/** What a surfer of the wave that is on is worth, compared with the numbers in enemies.csv. */
+	float XpShare() const { return Waves.IsValidIndex(WaveNow - 1) ? Waves[WaveNow - 1].XpMultiplier : 1.f; }
 	int32 RoadsOpen() const;
 	int32 SurfersLeft() const;
 	int32 SurfersInWave() const { return WaveSize; }

@@ -15,7 +15,7 @@ namespace
 	const FMapCard Maps[] = {
 		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Green hills, sandy beaches, and surfers arriving by ship."), TEXT("overview"), TEXT("overview"), TEXT("") },
 		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("race-finish"), TEXT("race-finish"), TEXT("Win the Salt Rush race to open this map.") },
-		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), nullptr, nullptr, TEXT("Its race starts in Redwater, for whoever has 5 stars.") } };
+		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), nullptr, nullptr, TEXT("Win on Redwater, then win the race from there.") } };
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
 	const TCHAR* HowHard[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("The normal crowd. Start here."), TEXT("Bigger crowds that hit harder.") };
 
@@ -232,7 +232,7 @@ void SMenuScreens::Map(FPainter& P)
 		{
 			const FName To = M.Name;
 			if (ShownMap > 1 && !Me().Owns("Map", Maps[ShownMap - 1].Name)) {}
-			else if (!Me().IsRaceOpen(To)) { const int32 Short = UProfile::StarsForRace(To) - Me().Stars(); Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, FString::Printf(TEXT("%d more star%s first"), Short, Short == 1 ? TEXT("") : TEXT("s")), 34, [this] { Shake("Go"); }); }
+			else if (!Me().IsRaceOpen(To)) Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, UProfile::RaceFrom(To) == "Coast" ? TEXT("Win Sunbreak Cay first") : TEXT("Win Redwater first"), 32, [this] { Shake("Go"); });
 			else if (FMenuHooks::Race) Button(P, "Go", EPlate::Red, { W - 450, H - 134 }, { 420, 104 }, TEXT("Go race for it"), 38, [this, To] { Keep(); Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), To); });
 			else Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, TEXT("Race: coming soon"), 34, [this] { Shake("Go"); });
 		}

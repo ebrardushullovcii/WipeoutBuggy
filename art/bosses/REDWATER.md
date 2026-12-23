@@ -12,7 +12,9 @@ GLB files are not in Git. The commands at the end write them.
 
 ## Shark rider: Pony Joanie and Princess
 
-Her model files and pictures follow shortly.
+![She swims up the road](renders/shark-rider.jpg)
+
+![Up close](renders/shark-rider-face.jpg)
 
 Joanie is the proudest rider in the desert. Princess is a pony: she has the ears, the yarn mane, the horseshoes, and it says so on her blanket. Everybody else can see the teeth.
 
@@ -21,7 +23,7 @@ Joanie is the proudest rider in the desert. Princess is a pony: she has the ears
 | Files | `shark-rider.blend`, `.glb`, `-lod1.glb`, `-lod2.glb` |
 | Size, W × L × H above the sand | 10.8 × 20.0 × 9.1 m |
 | Triangles in steps 0 / 1 / 2 / 3 | 58,046 / 56,370 / 53,680 / 46,686 |
-| Light versions, step 0 | 24,369 and 7,490 |
+| Light versions, step 0 | 24,370 and 7,490 |
 | Skeleton | `SR_Rig`, 40 bones, at most 4 influences per vertex |
 | Textures | one 4096 colour, 2048 roughness/metal and 2048 normal map, one material |
 | Weak, always hot pink | gills on both sides, gums when she opens her mouth |
@@ -156,8 +158,8 @@ python source/pony_decals.py && python source/kite_decals.py
 ./source/run.sh kite.py && ./source/run.sh redwater.py kite bake && ./source/run.sh redwater.py kite rig
 ./source/run.sh redwater_check.py shark-rider shark-fin sand-bulge sand-wake kite-captain
 ./source/run.sh redwater_fit.py shark-rider Swim && ./source/run.sh redwater_fit.py kite-captain Fly 4.5
-./source/run.sh redwater_shots.py 100 64 work/final driver face joanie fin pop damage wipeout above
-./source/run.sh redwater_shots.py 100 64 work/final k_driver k_face k_swoop k_down k_damage k_wipeout k_above lineup
+./source/run.sh redwater_shots.py 100 64 work/final driver face        # more scenes: joanie fin pop damage wipeout above
+./source/run.sh redwater_shots.py 100 64 work/final k_driver k_face    # more scenes: k_swoop k_down k_damage k_wipeout k_above lineup
 ```
 
 `tools.py` has the shared helpers. The pictures find open, sunny places on the map by themselves, so they survive changes to Redwater. No downloaded models or generated images were used.
