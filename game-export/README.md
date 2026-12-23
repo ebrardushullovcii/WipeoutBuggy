@@ -14,8 +14,9 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 | `auntie-ouch/ArtCache` | Auntie Ouch, her children, Big Sister, the beanbag and the hop | 66 MB |
 | `animals/ArtCache` | Vulture, heron, beaver, tumbleweed and gopher, already baked | 6 MB |
 | `finale` | `finale-baked.zip`, the same file as in the Library | 67 MB |
+| `surprises/ArtCache` | The runaway chest and the nine hats for the water tank. **Apply the patch before you bake** | 14 MB |
 
-**The patches build on `next` and on each other. Apply them in this order,** and leave out what's already in: `max-volume/import.patch`, `merged-towers/lighter-versions.patch`, `weapons/smaller-picture.patch`, `enemies/import.patch`, `auntie-ouch/import.patch`.
+**The patches build on `next` and on each other. Apply them in this order,** and leave out what's already in: `max-volume/import.patch`, `merged-towers/lighter-versions.patch`, `weapons/smaller-picture.patch`, `enemies/import.patch`, `auntie-ouch/import.patch`, `surprises/import.patch`.
 
 Nothing here starts Blender. The import lines start Unreal.
 
@@ -134,6 +135,21 @@ cd Game\Tools
 .\Import-Finale.ps1 -Baked ..\Saved\finale\finale-baked.zip
 ```
 
+## 8. The runaway chest and the tank hats
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/surprises
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\surprises\import.patch
+Copy-Item Game\Saved\surprises\ArtCache\* Game\ArtCache -Recurse -Force
+```
+
+- Then `.\Import-Weapons.ps1 -Step bake` and `.\Import-Weapons.ps1 -Step import`, once for this and the weapons together.
+- **The patch adds 12 pieces** to `export_weapons.py` and `bake_props.py`: `RunawayChest`, `Spill` and `Sand`, and `Hat_SunHat`, `Hat_IceCreamCone`, `Hat_MoonCheese`, `Hat_CowboyHat`, `Hat_Cactus`, `Hat_SharkFin`, `Hat_HardHat`, `Hat_ShowerCap` and `Hat_Crown`. The code draws them like the normal chest, `LootBox`.
+- **They're at size 1.** The chest needs 1.7, like the normal one. Where a hat goes on the tank is in `art/tank-hats/places.json`, PR 140.
+- **Nothing shows them yet.** Their code is still being written.
+
 ## What's in the first package
 
 | Folder | What | From |
@@ -146,7 +162,7 @@ cd Game\Tools
 
 The moves of Gurgle and Whistler aren't here: the import reads them from `moves.json` in `art`. Glare's moves are in `GlareAct.cpp`.
 
-Made with Blender 5.3.1 and the scripts of `next`: packages 1 to 3 at `5be26f86`, the others at `2e21c4d9`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
+Made with Blender 5.3.1 and the scripts of `next`: packages 1 to 3 at `5be26f86`, the others at `2e21c4d9`. The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
 
 ## Checked
 
@@ -159,6 +175,7 @@ Everything was loaded back in and compared with its `.blend`:
 - **Weapons, enemies and animals:** 131 GLB files, every mesh in two frames of every clip. The full versions match to less than 0.1 mm. In a few fast clips that were made with 24 frames a second, up to 8 cm, because the game plays 30.
 - **The bake ran through** with all of it: weapons, reactions, what surfers wear, all enemies, animals. With the patch for the smaller picture, all 469 pieces move exactly as without it.
 - **The finale:** exported and baked again from today's art, every file in the zip came out the same.
-- **All five patches** apply one after the other on a clean `next`.
+- **The chest and the hats:** every mesh in several frames of every clip, no difference. With them in the bake, `props.exr` is 291 x 7,999 and the other pieces move exactly as before.
+- **All six patches** apply one after the other on a clean `next`.
 
 **Not checked:** the import in Unreal, and the PowerShell lines on Windows.
