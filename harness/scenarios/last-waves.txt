@@ -1,0 +1,16 @@
+# The end of a round with what people usually have by then, so nobody has to wait for the first ten waves.
+name: The last five waves on Hard
+difficulty: Hard
+waves: 11-15
+xp: 1500
+tower: WaterCannon 5/2
+tower: Freezer 4/2
+tower: LightningTower 2/5
+tower: GiantFan 3/1
+tower: WaterCannon 2/3
+weapon: PersonalWave 5
+weapon: SharkPack 4
+weapon: SawWheels 3
+effect: MoreAtOnce 2
+effect: BiggerArea 2
+rounds: 24

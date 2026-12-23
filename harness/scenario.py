@@ -45,6 +45,10 @@ class Tables:
 
     def set(self, path, value):
         """enemies.Surfer.Health, or rules.TankHealth. A star stands for every row. The value is a new number, or *1.5, +3, -10%."""
+        if " and " in path:
+            for one in path.split(" and "):
+                self.set(one.strip(), value)
+            return
         parts = path.split(".")
         if len(parts) == 2 and parts[0] in ("rules", "endless", "surprises"):
             parts.append("Value")
@@ -374,7 +378,7 @@ def parse(text, title):
             many = {"set", "tower", "merge", "weapon", "effect", "enemies", "f1", "upgrade", "knock", "drop"}
             keys = {k for _, k, _ in own if k not in many and not re.match(r"(in |before |after |wave )", k)}
             lines = [x for x in base if x[1] not in keys] + own + [sweep(no, p, v) for no, p, v in mix]
-            label = ", ".join([name] * bool(name) + [f"{p.split('.', 1)[-1] if p.count('.') else p} {v}" for _, p, v in mix]) or title
+            label = ", ".join([name] * bool(name) + [f"{p.split(' and ')[0].split('.', 1)[-1]} {v}" for _, p, v in mix]) or title
             out.append(build(lines, label))
     return {"title": title, "rounds": int(top.get("rounds", 40)), "seed": int(top.get("seed", 1)), "jobs": out}
 

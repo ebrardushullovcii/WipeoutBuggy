@@ -20,7 +20,7 @@ namespace
 		for (int i = 4; i < N; ++i) Switches += std::string(" ") + A[i];
 		const double T1 = Clock();
 		UWorld* W = FStage::Open(FString(Switches.c_str()), 1);
-		const double T2 = Clock(), Last = std::atof(Setting("HARNESS_SECONDS", "3000").c_str());
+		const double T2 = Clock(), Last = std::atof(Setting("HARNESS_SECONDS", "100000").c_str());
 		while (!FStage::bQuit && W->TimeSeconds < Last && W->RealTimeSeconds < Last * 2) W->Step(2 * 0.008333f);
 		std::printf("map %.2f s, level %.2f s, then %.1f s of the game in %.2f s\n", T1 - T0, T2 - T1, W->TimeSeconds, Clock() - T2);
 		return FStage::QuitCode;
@@ -31,7 +31,8 @@ int main(int N, char** A)
 {
 	GLogLevel = ELogVerbosity::Type(std::atoi(Setting("HARNESS_LOG", N == 6 ? "2" : "4").c_str()));
 	if (N == 6 && std::string(A[1]) == "job") return PlayJob(A[2], A[3], A[4], A[5]);
+	if (N == 6 && std::string(A[1]) == "above") { FStage::Wake(A[2]); return FStage::LoadMap(A[3], A[4]) && FStage::Above(A[5], 4) ? 0 : 1; }
 	if (N >= 4) return PlayGame(N, A);
-	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
+	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay above <repo> <maps folder> <map> <file>                 the map from above, for pictures\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
 	return 1;
 }

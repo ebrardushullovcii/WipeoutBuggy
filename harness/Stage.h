@@ -10,6 +10,8 @@ struct FStage
 	static bool LoadMap(const std::string& Folder, const FString& Map);
 	/** Opens the loaded map and starts the game on it, with these command-line switches. */
 	static UWorld* Open(const FString& Switches, uint64 Seed);
+	/** The loaded map from above, as heights and slopes for a picture. Metre is how many pixels a metre gets. */
+	static bool Above(const std::string& File, double Metre);
 	static UWorld* World;
 	/** Set when the game asks to quit. */
 	static bool bQuit; static int32 QuitCode;

@@ -1,0 +1,14 @@
+# Each kind of tower on its own, with the same XP and a player who hardly fights.
+name: Each tower alone
+waves: 1-8
+player: builder
+rounds: 30
+
+[water cannon]
+player: builder, builds only WaterCannon
+[freezer]
+player: builder, builds only Freezer
+[giant fan]
+player: builder, builds only GiantFan
+[lightning tower]
+player: builder, builds only LightningTower

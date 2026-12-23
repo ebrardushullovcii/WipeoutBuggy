@@ -158,7 +158,7 @@ namespace
 			else if (What == TEXT("numbers")) NewNumbers(Part(A, TEXT("files")));
 			else if (What == TEXT("f1")) { if (!Turn(Text(A, TEXT("line")), Text(A, TEXT("to")))) Note(TEXT("the F1 menu has no line ") + Text(A, TEXT("line"))); }
 			else if (What == TEXT("driver")) Game->SwapDriver(FName(*Text(A, TEXT("name"))));
-			else if (What == TEXT("car")) Car->DriveThis(FName(*Text(A, TEXT("name"))));
+			else if (What == TEXT("car")) { const FName N(*Text(A, TEXT("name"))); Car->DriveThis(N); if (Car->Model().Name != N) Note(N.ToString() + TEXT(" isn't in the game's code yet")); }
 			else if (What == TEXT("place")) { const FVector2f At(float(Num(A, TEXT("x"), 0) * 100), float(Num(A, TEXT("y"), 0) * -100)); Car->PlaceAt(FVector(At.X, At.Y, Game->Surfers->Ground(At, 1500.f)), FRotator(0, -Num(A, TEXT("yaw"), 0), 0).Vector(), float(Num(A, TEXT("speed"), 0))); }
 			else if (What == TEXT("player")) Become(A);
 			else if (What == TEXT("wave")) Game->StartWave();
@@ -193,6 +193,7 @@ namespace
 				if (FString Why; !FMoments::Start(*Game, From.ToSharedRef(), Why)) { Note(TEXT("can't start: ") + Why); return false; }
 			}
 			else Game->Restart();
+			if (const FString Name = Text(Part(Job, TEXT("state")), TEXT("car")); !Name.IsEmpty() && Car->Model().Name != FName(*Name)) Note(Name + TEXT(" isn't in the game's code yet, so this was the ") + Car->Model().Name.ToString());
 			Player = W->SpawnActor<ARoundTest>(); Player->Begin(Text(Job, TEXT("style")).IsEmpty() ? FString(TEXT("mixed")) : Text(Job, TEXT("style"))); Player->Round = Game; Player->Car = Car;
 			const auto Pick = Player->Dice; Player->Index = 0; Player->StartRound(); Become(Part(Job, TEXT("player"))); (void)Pick;
 			for (const auto& X : Parts(Job, TEXT("first"))) Do(X->AsObject());

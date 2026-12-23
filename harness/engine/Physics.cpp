@@ -64,7 +64,9 @@ bool SweepTri(const FTri& T, const FVector& A, const FVector& Way, double Radius
 {
 	const FVector P = D3(T.A), Q = D3(T.B), R = D3(T.C); FVector N = (Q - P) ^ (R - P); const double L = N.Size(); if (L < 1e-9) return false; N = N / L;
 	double Dist = (A - P) | N; if (Dist < 0) { N = -N; Dist = -Dist; }
-	const auto Inside = [&](const FVector& X) { const FVector n = (Q - P) ^ (R - P); const double u = ((Q - P) ^ (X - P)) | n, v = ((R - Q) ^ (X - Q)) | n, w = ((P - R) ^ (X - R)) | n; return u >= 0 && v >= 0 && w >= 0; };
+	// Whatever hits exactly the line between two triangles belongs to both. Without this little bit it would belong to neither, and fall through the ground.
+	const double Edge = -1e-7 * L * L;
+	const auto Inside = [&](const FVector& X) { const FVector n = (Q - P) ^ (R - P); const double u = ((Q - P) ^ (X - P)) | n, v = ((R - Q) ^ (X - Q)) | n, w = ((P - R) ^ (X - R)) | n; return u >= Edge && v >= Edge && w >= Edge; };
 	const double Down = Way | N;
 	if (Radius <= 0) { if (Down >= 0) return false; const double t = Dist / -Down; if (t > 1 || t >= Best.Time) return false; const FVector X = A + Way * t; if (!Inside(X)) return false; Best.Time = t; Best.Center = Best.Point = X; Best.Normal = N; Best.bInside = false; return true; }
 	if (Dist < Radius)

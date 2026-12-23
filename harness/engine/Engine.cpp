@@ -95,7 +95,7 @@ static bool bByPhysics = false;
 void UPrimitiveComponent::Moved_(ETeleportType)
 {
 	if (Rigid && !bByPhysics) { const FTransform& X = GetComponentTransform(); Rigid->X = X.T; Rigid->R = X.R; }
-	if (Ground_ >= 0) if (UWorld* W = GetWorld()) if (!W->GroundLoose_[Ground_]) { W->GroundLoose_[Ground_] = 1; if (auto* M = Cast<UStaticMeshComponent>(this); M && GroundShape_) M->Mesh_->Solid_ = GroundShape_(); Stale_(); W->Solids_.push_back(this); }
+	if (Ground_ >= 0) if (UWorld* W = GetWorld(); W && W->bBegun_) if (!W->GroundLoose_[Ground_]) { W->GroundLoose_[Ground_] = 1; if (auto* M = Cast<UStaticMeshComponent>(this); M && GroundShape_) M->Mesh_->Solid_ = GroundShape_(); Stale_(); W->Solids_.push_back(this); }
 	if (Solid_ && !(Rel_.S == FVector(1, 1, 1))) Stale_();
 }
 void UPrimitiveComponent::Join_() { if (bInWorld_) return; bInWorld_ = true; if (Ground_ < 0) GetWorld()->Solids_.push_back(this); if (Rigid) Weigh_(); }

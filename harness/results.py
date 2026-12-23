@@ -76,6 +76,8 @@ def look(job, rows):
     out = {"name": job["name"], "rounds": n, "broken": len(rows) - n, "won": k, "win_rate": share(k, n), "ends": Counter(ENDS.get(r["result"], r["result"]) for r in fine), "notes": Counter(x.split(": ", 1)[-1] for r in rows for x in r.get("notes", []))}
     if not n:
         return out
+    out["same"] = [(r["seed"], r.get("seconds"), r.get("tank_lost"), r.get("car_lost"), r.get("car_damage"), r.get("tower_damage")) for r in fine]
+    out["timed"] = bool(job.get("seconds"))
     out["lost_in"] = Counter(r["wave"] for r in fine if not won(r))
     for key in ("tank", "car", "least_car", "seconds", "kills", "peak", "car_damage", "tower_damage", "item_damage", "tank_lost", "car_lost", "xp_earned", "xp_left", "chests", "repairs", "knocked_out", "resets", "speed", "air_percent"):
         out[key] = (mean(r.get(key, 0) or 0 for r in fine), spread(r.get(key, 0) or 0 for r in fine))
@@ -163,14 +165,18 @@ def show(s, got, waves=False):
 def one(x, waves):
     n = x["rounds"]
     p, lo, hi = x["win_rate"]
-    print(f"{x['name']}: won {x['won']} of {n} rounds, {pct(p)}. The true rate is between {pct(lo)} and {pct(hi)}")
+    if x.get("timed"):
+        up = x["ends"].get("time up", 0)
+        print(f"{x['name']}: {n} rounds, stopped after a while. The tank and the car still stood in {up + x['won']} of them")
+    else:
+        print(f"{x['name']}: won {x['won']} of {n} rounds, {pct(p)}. The true rate is between {pct(lo)} and {pct(hi)}")
     if x["broken"]:
         print(f"  {x['broken']} rounds broke off and don't count")
     for note, k in x["notes"].most_common(4):
         print(f"  Note, {k} times: {note}")
     if not n:
         return
-    lost = {k: v for k, v in x["ends"].items() if k != "won"}
+    lost = {k: v for k, v in x["ends"].items() if k != "won" and not (x["timed"] and k == "time up")}
     if lost:
         print("  Otherwise: " + ", ".join(f"{v} {k}" for k, v in lost.items()) + ". In wave " + ", ".join(f"{w} ({k})" for w, k in sorted(x["lost_in"].items())))
     print(f"  At the end: tank {x['tank'][0]:.0f}%, car {x['car'][0]:.0f} health, at its lowest {x['least_car'][0]:.0f}%. {x['seconds'][0] / 60:.1f} minutes, {x['kills'][0]:.0f} beaten, at most {x['peak'][0]:.0f} at once")
@@ -206,17 +212,25 @@ def compare(a, b):
     """In words, and only what the rounds really show."""
     if not a["rounds"] or not b["rounds"]:
         return
+    if a["same"] == b["same"]:
+        print(f"{b['name']} against {a['name']}: every round is exactly the same, so this change does nothing at all here. Maybe another table counts, for example garage_stats instead of cars.")
+        return
+    few = min(a["rounds"], b["rounds"]) < 8
     d, lo, hi = between(a["won"], a["rounds"], b["won"], b["rounds"])
     text = f"{b['name']} against {a['name']}: "
-    if lo > 0 or hi < 0:
-        text += f"won {abs(d) * 100:.0f} points {'more' if d > 0 else 'less'} often, between {abs(lo if d > 0 else hi) * 100:.0f} and {abs(hi if d > 0 else lo) * 100:.0f}. That's certain."
+    if a["timed"]:
+        text = text.rstrip()
+    elif lo > 0 or hi < 0:
+        text += f"won {abs(d) * 100:.0f} points {'more' if d > 0 else 'less'} often, between {abs(lo if d > 0 else hi) * 100:.0f} and {abs(hi if d > 0 else lo) * 100:.0f}." + (" With so few rounds that's only a hint." if few else " That's not chance.")
     else:
-        text += f"no difference in wins that's certain ({d * 100:+.0f} points, anything from {lo * 100:+.0f} to {hi * 100:+.0f}). To see a difference of 10 points it takes about {enough(0.1)} rounds each."
+        text += f"the difference in wins could be chance ({d * 100:+.0f} points, anything from {lo * 100:+.0f} to {hi * 100:+.0f}). To see a difference of 10 points it takes about {enough(0.1)} rounds each."
     print(text)
     sure = []
-    for key, name in (("tank", "tank left"), ("least_car", "car at its lowest"), ("tank_lost", "tank lost"), ("car_lost", "car lost"), ("seconds", "seconds"), ("car_damage", "car's damage"), ("tower_damage", "towers' damage"), ("xp_earned", "XP earned")):
+    for key, name in (("tank", "tank left"), ("least_car", "car at its lowest"), ("tank_lost", "tank lost"), ("car_lost", "car lost"), ("seconds", "seconds"), ("car_damage", "car's damage"), ("tower_damage", "towers' damage"), ("xp_earned", "XP earned"), ("kills", "beaten")):
         (m1, s1), (m2, s2) = a[key], b[key]
         if abs(m2 - m1) > math.hypot(s1, s2) and abs(m2 - m1) > 0.02 * max(abs(m1), 1):
             sure.append(f"{name} {m1:,.0f} to {m2:,.0f}")
     if sure:
-        print("  Also certain: " + ", ".join(sure))
+        print(("  A hint at most, with so few rounds: " if few else "  Not chance: ") + ", ".join(sure))
+    elif a["timed"]:
+        print("  Everything else could be chance. More rounds would show smaller differences.")

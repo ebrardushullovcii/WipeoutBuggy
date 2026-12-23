@@ -39,6 +39,19 @@ bool FStage::LoadMap(const std::string& Folder, const FString& Map)
 	for (int32 i = 0; i < N; ++i) { FTri& T = M.Tris[i]; for (FVector3f* V : { &T.A, &T.B, &T.C }) { V->X *= 100; V->Y *= -100; V->Z *= 100; PieceBox[M.Piece[i]] += FVector(*V); } std::swap(T.B, T.C); } M.Build(); return true;
 }
 
+bool FStage::Above(const std::string& File, double Metre)
+{
+	// Four whole numbers and three floats, then height, slope towards the light and kind of ground for every pixel.
+	const FVector A = Cm(Info->GetArrayField(TEXT("low"))), B = Cm(Info->GetArrayField(TEXT("high"))), Low(std::min(A.X, B.X), std::min(A.Y, B.Y), 0), High(std::max(A.X, B.X), std::max(A.Y, B.Y), 0), Light = FVector(-0.5, -0.6, 1).GetSafeNormal();
+	const double Step = 100 / Metre; const int32 W = int32((High.X - Low.X) / Step), H = int32((High.Y - Low.Y) / Step), Head[2] = { W, H }; const float Place[4] = { float(Low.X / 100), float(Low.Y / 100), float(Metre), float(Info->GetNumberField(TEXT("water"))) }; std::vector<float> Out(size_t(W) * H * 3);
+	for (int32 y = 0; y < H; ++y) for (int32 x = 0; x < W; ++x)
+	{
+		const FVector P(Low.X + (x + .5) * Step, Low.Y + (y + .5) * Step, 0); FTouch T; const bool b = Ground.Mesh.Sweep(P + FVector(0, 0, 30000), P - FVector(0, 0, 10000), 0, T, [](int) { return true; }); float* O = &Out[(size_t(y) * W + x) * 3];
+		O[0] = b ? float(T.Point.Z / 100) : -100; O[1] = b ? float(T.Normal | Light) : 1; O[2] = b ? T.Surface : -1;
+	}
+	std::ofstream F(File, std::ios::binary); F.write(reinterpret_cast<const char*>(Head), 8); F.write(reinterpret_cast<const char*>(Place), 16); F.write(reinterpret_cast<const char*>(Out.data()), Out.size() * 4); return bool(F);
+}
+
 UWorld* FStage::Open(const FString& Switches, uint64 Seed)
 {
 	SeedRandom(Seed); bQuit = false; QuitCode = 0; FCommandLine::Set(Switches + FString::Printf(TEXT(" -DataDir=%s/data"), *FString(RepoDir.c_str())));
