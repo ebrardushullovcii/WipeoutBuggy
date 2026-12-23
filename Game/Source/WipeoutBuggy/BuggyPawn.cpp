@@ -1,5 +1,6 @@
 #include "BuggyPawn.h"
 #include "GameSettings.h"
+#include "RaceController.h"
 #include "RoundController.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -201,7 +202,7 @@ void ABuggyPawn::MapKeys()
 	Main(BoostAction, EAct::Boost); Also(BoostAction, EKeys::RightShift);
 	Main(DriftAction, EAct::Drift); Also(DriftAction, EKeys::Gamepad_FaceButton_Left); Also(DriftAction, EKeys::Gamepad_RightShoulder);
 	Main(ResetAction, EAct::Reset);
-	if (!Cast<ARoundController>(GetController())) Also(ResetAction, EKeys::Gamepad_FaceButton_Top);
+	if (!Cast<ARoundController>(GetController()) && !Cast<ARaceController>(GetController())) Also(ResetAction, EKeys::Gamepad_FaceButton_Top); // Y builds in a round and throws in a race
 	Map1(HelpAction, EKeys::H); Map1(HelpAction, EKeys::Gamepad_Special_Right);
 }
 
@@ -559,7 +560,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	HardTime = (Up.Z < 0.4f || State.GroundedWheels == 0) && Speed < 500.f ? HardTime + Dt : 0.f;
 
 	const FBuggyInput& In = bAutoDrive ? AutoInput : Wanted;
-	StuckTime = FMath::Abs(In.Throttle) > 0.5f && Speed < 90.f && (!In.bDrift || FMath::Abs(In.Steer) > 0.25f) ? StuckTime + Dt : 0.f; // holding the brake is not being stuck
+	StuckTime = !bHold && FMath::Abs(In.Throttle) > 0.5f && Speed < 90.f && (!In.bDrift || FMath::Abs(In.Steer) > 0.25f) ? StuckTime + Dt : 0.f; // holding the brake is not being stuck
 	HopRest -= Dt;
 	if (StuckTime > 0.9f && Hops < 2)
 	{

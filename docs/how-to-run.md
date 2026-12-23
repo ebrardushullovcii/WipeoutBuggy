@@ -15,7 +15,7 @@
 | Back on track | R | D-pad up |
 | Start the wave | Enter | View |
 | Build and upgrade towers | B | Y |
-| Use your item, in a race | E | B |
+| Use your item, in a race | E | Y or LB |
 | Pause, settings, start over, leave | Esc | Menu |
 | Show or hide controls | H | |
 | Menu for trying things out | F1 | |
