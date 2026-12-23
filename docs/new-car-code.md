@@ -18,7 +18,7 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 | `docs/new-car-code/hooks.patch` | Every line for existing files |
 | `data` and `sim` | The numbers, already in the tables. The simulation knows the new tricks and bonuses |
 
-The code files are in `Game/Source/WipeoutBuggy`. Until the patch is in, they're empty for the compiler. So merging this alone changes nothing you can feel. The menu's texts about the two new grounds come from the tables and change right away.
+The code files are in `Game/Source/WipeoutBuggy`. Until the patch is in, they're empty for the compiler. So merging this alone changes nothing you can feel.
 
 ## Hook it in
 
