@@ -391,13 +391,13 @@ def make_cars():
     for car in sorted(os.listdir(root)) if os.path.isdir(root) else []:
         os.makedirs(os.path.join(ROOT, 'Content', 'Data', 'cars'), exist_ok=True); shutil.copy(os.path.join(root, car, 'car.json'), os.path.join(ROOT, 'Content', 'Data', 'cars', car + '.json'))  # where weapons go
         dest = f'/Game/Art/Cars/{car}'; made = import_meshes(f'cars/{car}', dest); looks = {}
-        for slot in made['Look'].static_materials: looks[str(slot.imported_material_slot_name)] = slot.material_interface
+        for slot in made['Look'].static_materials: looks[str(slot.material_slot_name)] = slot.material_interface
         for name, mesh in made.items():
             if name == 'Look': continue
             for i, slot in enumerate(mesh.static_materials):
-                look = looks.get(str(slot.imported_material_slot_name))
+                look = looks.get(str(slot.material_slot_name))
                 if look: mesh.set_material(i, look)
-                else: ue.log_warning(f'WB: {car} {name} has no material for {slot.imported_material_slot_name}')
+                else: ue.log_warning(f'WB: {car} {name} has no material for {slot.material_slot_name}')
             nanite(mesh, False, True)
         say('cars', car, len(made), 'meshes', list(looks))
 
