@@ -587,7 +587,7 @@ The values to paste in are in [data/README.md](../data/README.md#what-each-level
 
 The PC needs Node 22 or newer and nothing else. Run these from the repo folder. They use two cores at low priority. `WORKERS=3` uses three, `MAP=Redwater` plays on the second map, `READY=11` or `READY=15` plays with that many weapons whatever the `Ready` column says, `ALL=1` offers all 27, and `CAR=new`, `today`, `full` or levels like `10-0-0-5` pick the car (engine, suspension, tires, armor).
 
-1. `node sim/load.mjs` checks the files. Run it after every edit.
+1. `node sim/check-data.mjs` checks that all tables, pictures and sounds fit together, and says how to fix what doesn't. Run it after every edit. With `todo` behind it, it also lists what a row still needs before it can be `Ready`. It includes the rules of `sim/load.mjs`, which every simulation checks when it starts.
 2. `node sim/cars.mjs 40` gives the win rates of a new, today's and full buggy. Add `Motorcycle`, `MonsterTruck`, `TowTruck` or `IceCreamTruck` for the others.
 3. `node sim/feel.mjs` shows what you notice at each garage level.
 4. `node sim/progress.mjs 5` plays whole careers and counts the rounds until a car is full.

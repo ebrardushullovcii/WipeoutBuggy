@@ -15,7 +15,8 @@ function parse(text) {
   return rows;
 }
 const value = v => v === 'True' ? true : v === 'False' ? false : v !== '' && !isNaN(v) ? Number(v) : v;
-export function load() {
+// The tables as they are in the files. check-data.mjs also uses this, so it can go on when load() finds a problem.
+export function read() {
   const d = {}, problems = [];
   for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.csv'))) {
     const [head, ...rows] = parse(fs.readFileSync(path.join(DIR, f), 'utf8')), seen = new Set();
@@ -25,6 +26,10 @@ export function load() {
       return Object.fromEntries(head.map((h, k) => [h, value(r[k])]));
     });
   }
+  return {d, problems};
+}
+export function load() {
+  const {d, problems} = read();
   const names = t => new Set(d[t].map(r => r.Name));
   const enemy = names('enemies'), tower = names('towers'), weapon = names('weapons'), effect = names('effects');
   const need = (ok, msg) => { if (!ok) problems.push(msg); };
@@ -50,7 +55,7 @@ export function load() {
   for (const c of d.car_extras) need(!c.Ready || d.cars.some(x => x.Name === c.Car), `car_extras ${c.Name}: Ready, but there's no such car in cars`);
   for (const l of d.weapon_levels) need(weapon.has(l.Weapon), `weapon_levels ${l.Name}: no weapon ${l.Weapon}`);
   for (const w of d.weapons) { const l = d.weapon_levels.filter(l => l.Weapon === w.Name).sort((a, b) => a.Level - b.Level); for (let i = 1; i < l.length; i++) for (const c of ['Damage', 'Count', 'Radius', 'Reach']) need(l[i][c] >= l[i-1][c], `weapon_levels ${l[i].Name}: ${c} drops when leveling up`); }
-  for (const u of d.tower_upgrades) if (u.Tier > 1) need(u.XpCost >= d.tower_upgrades.find(x => x.Tower === u.Tower && x.Path === u.Path && x.Tier === u.Tier - 1).XpCost, `tower_upgrades ${u.Name}: cheaper than the tier before`);
+  for (const u of d.tower_upgrades) if (u.Tier > 1) need(!(u.XpCost < d.tower_upgrades.find(x => x.Tower === u.Tower && x.Path === u.Path && x.Tier === u.Tier - 1)?.XpCost), `tower_upgrades ${u.Name}: cheaper than the tier before`);
   for (const s of d.super_weapons) need(weapon.has(s.Name) && weapon.has(s.Weapon1) && weapon.has(s.Weapon2) && effect.has(s.EffectNeeded), `super_weapons ${s.Name}: missing part`);
   for (const w of d.weapons) { need(['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost'].includes(w.Pattern), `weapons ${w.Name}: no pattern ${w.Pattern}`); need(d.weapon_levels.filter(l => l.Weapon === w.Name).length === (w.Kind === 'Super' ? 1 : 5), `weapons ${w.Name}: wrong number of levels`); need((w.Kind === 'Super') === d.super_weapons.some(s => s.Name === w.Name), `weapons ${w.Name}: no recipe, or not a super weapon`); }
   for (const s of d.super_weapons) { const ready = n => d.weapons.find(w => w.Name === n)?.Ready; need(s.Ready === ready(s.Name), `super_weapons ${s.Name}: Ready differs from weapons`); need(!s.Ready || ready(s.Weapon1) && ready(s.Weapon2), `super_weapons ${s.Name}: Ready, but one of its weapons isn't`); }
