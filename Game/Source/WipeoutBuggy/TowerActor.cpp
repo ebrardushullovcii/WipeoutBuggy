@@ -123,6 +123,18 @@ void ATowerActor::SetBase()
 	if (Under) Keep(Under);
 }
 
+bool ATowerActor::MoveTo(const FTransform& To)
+{
+	SetActorLocationAndRotation(To.GetLocation(), To.GetRotation());
+	Foot = FTransform(FRotator(0, To.Rotator().Yaw, 0), To.GetLocation());
+	const bool bNeeds = Site && Info && Site->Base > 0.f && Info->Name != "RampTower";
+	if (Under) Under->SetVisibility(bNeeds);
+	if (!bNeeds) return false;
+	if (!Under) { SetBase(); return Under != nullptr; }
+	FTowerBase::Settle(*Under, *this, Foot, Site->Base - (Site->Where.Z - To.GetLocation().Z));
+	return false;
+}
+
 float ATowerActor::Girth() const { return Act ? Act->Girth : 520.f; }
 
 void ATowerActor::SetBlock(float Radius)
