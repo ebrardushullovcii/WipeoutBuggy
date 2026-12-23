@@ -1,4 +1,5 @@
 # Trees, far hills, sky, light and cameras. Runs inside look.py.
+# Plants are stand-ins, placed by the names of art/plants-dam (Name_00_LOD0). The finished set replaces them without a change here.
 def tree(name,crown,seed,kind):
  r=ran.Random(seed);b=Batch()
  if kind=='fir':
@@ -21,7 +22,7 @@ def tree(name,crown,seed,kind):
     rows.append(row)
    b.rows(rows,cs,True,True,True)
  b.save(name,cloth);return name
-red=[tree('Maple red %d'%i,['e23b2a','f0602a','c92f2f','f58a32'],i,'maple') for i in range(3)];gold=[tree('Maple gold %d'%i,['f8bc33','f5a226','ffd65a','ef8a2a'],i+9,'maple') for i in range(3)];birch=[tree('Birch %d'%i,['ffd44a','f8bc33','ffe37a'],i+20,'birch') for i in range(3)];fir=[tree('Fir %d'%i,[],i+30,'fir') for i in range(2)]
+red=[tree('MapleRed_%02d_LOD0'%i,['e23b2a','f0602a','c92f2f','f58a32'],i,'maple') for i in range(3)];gold=[tree('MapleGold_%02d_LOD0'%i,['f8bc33','f5a226','ffd65a','ef8a2a'],i+9,'maple') for i in range(3)];birch=[tree('Birch_%02d_LOD0'%i,['ffd44a','f8bc33','ffe37a'],i+20,'birch') for i in range(3)];fir=[tree('Fir_%02d_LOD0'%i,[],i+30,'fir') for i in range(2)]
 mixd=red*3+gold*3+birch*3+fir*2
 def wood_at(x,y,n,R,names=mixd,lo=.85,hi=1.35):
  got=[];t=0
@@ -35,8 +36,24 @@ for x,y,n,R in ((-262,-28,12,17),(-150,56,9,12),(-262,-196,14,20),(-100,-262,12,
 for i in range(3):
  q=Batch()
  for j in range(15):a=rng.uniform(0,tau);r=rng.uniform(0,.5);h_=rng.uniform(.35,.85);x,y=r*cos(a),r*sin(a);q.add([V((x-.05,y,0)),V((x+.05,y,0)),V((x+rng.gauss(0,.2),y+rng.gauss(0,.2),h_))],[(0,1,2)],rng.choice(['ffdf7a','e8b84a','cfc05a','f08a3a','8fb24a']))
- q.save('Golden tuft %d'%i,cloth)
-scatter(['Golden tuft %d'%i for i in range(3)],spots(1500,lambda x,y,z:21.<z<34 and hypot(x,y-260)<392,(-250,70,-140,80),7.5)+spots(500,lambda x,y,z:21<z<30 and hypot(x,y-260)>528,(-270,-60,-300,-200),7.5),.8,1.7)
+ q.save('Tuft_%02d_LOD0'%i,cloth)
+scatter(['Tuft_%02d_LOD0'%i for i in range(3)],spots(1500,lambda x,y,z:21.<z<34 and hypot(x,y-260)<392,(-250,70,-140,80),7.5)+spots(500,lambda x,y,z:21<z<30 and hypot(x,y-260)>528,(-270,-60,-300,-200),7.5),.8,1.7)
+# ferns and moss cushions in the shade, at the feet of the trees and beside wet stones
+for i in range(3):
+ q=Batch()
+ for j in range(9):
+  a=tau*j/9+rng.uniform(-.2,.2);l=rng.uniform(.62,.82);c=['cd6a35','8fa83f','e09a3a'][(i+j)%3]
+  q.rows([[V((l*t*cos(a)-w*wd*sin(a),l*t*sin(a)+w*wd*cos(a),.05+.85*sin(pi*min(1,t*.78+.05))*(.8+.1*(j%3))-(.05 if w else 0))) for w in (-1,0,1)] for t,wd in ((0,.03),(.25,.15),(.5,.17),(.75,.11),(1,.01))],c,False)
+ q.save('Fern_%02d_LOD0'%i,cloth)
+ q=Batch()
+ for j in range(5):q.ball((rng.gauss(0,.24),rng.gauss(0,.24),.02),(rng.uniform(.22,.4),rng.uniform(.2,.36),rng.uniform(.14,.27)),['4f9a3f','6fae4a','86b84a'][(i+j)%3],8,4)
+ q.save('Moss_%02d_LOD0'%i,cloth)
+feet=[(o.location.x,o.location.y) for o in deco.objects if o.data and o.data.name.startswith(('Maple','Birch','Fir'))]
+for x,y in feet:
+ for n_,k_,d_ in (('Fern',2,2.6),('Moss',2,1.5)):
+  for j in range(k_):
+   a=rng.uniform(0,tau);u,v=x+d_*rng.uniform(.5,1.2)*cos(a),y+d_*rng.uniform(.5,1.2)*sin(a)
+   if free(u,v,8):put('%s_%02d_LOD0'%(n_,rng.randrange(3)),deco,(u,v,ht(u,v)),rng.uniform(0,tau),rng.uniform(.8,1.3))['solid']=0
 # ---- far land: autumn woods that climb into blue mountains with the first snow
 b=Batch();n=380;ra=[(0,0),(26,.0),(80,.05),(150,.13),(230,.24),(320,.36),(410,.52),(500,.70),(580,.88),(650,1.),(740,.8),(840,.4)];nr=len(ra);r_=np.random.default_rng(5);ph=r_.uniform(0,tau,12)
 for i in range(n):

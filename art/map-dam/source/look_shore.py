@@ -37,11 +37,11 @@ for i in range(3):
  for j in range(18):
   a=rng.uniform(0,tau);r=rng.uniform(0,.55);h_=rng.uniform(1.1,2.3);x,y=r*cos(a),r*sin(a);lx,ly=rng.gauss(0,.28),rng.gauss(0,.28);c=rng.choice(['e8b84a','f3d071','c9973a','a9b04a']);q.add([V((x-.045,y,0)),V((x+.045,y,0)),V((x+lx*.5+.03,y+ly*.5,h_*.6)),V((x+lx*.5-.03,y+ly*.5,h_*.6)),V((x+lx,y+ly,h_))],[(0,1,2,3),(3,2,4)],c)
   if j%3==0:q.pole((x+lx*.8,y+ly*.8,h_*.82),(x+lx,y+ly,h_*1.02),.07,'8f5a2f',n=5)
- q.save('Golden reeds %d'%i,cloth)
+ q.save('Reed_%02d_LOD0'%i,cloth)
 def scatter(names,where,lo,hi,c=deco):
  for x,y in where:
   o=put(rng.choice(names),c,(x,y,ht(x,y)),rng.uniform(0,tau),rng.uniform(lo,hi));o['solid']=0
-scatter(kits,spots(420,lambda x,y,z:10.2<z<19.8,r=7),.6,1.15);scatter(['Mussel bed %d'%i for i in range(3)],spots(170,lambda x,y,z:10.2<z<18.5,r=7),.8,1.6);scatter(['Wet stones %d'%i for i in range(4)],spots(120,lambda x,y,z:10.<z<21,r=8),.5,1.5);scatter(['Golden reeds %d'%i for i in range(3)],spots(420,lambda x,y,z:20.2<z<21.8,r=8),.8,1.3)
+scatter(kits,spots(420,lambda x,y,z:10.2<z<19.8,r=7),.6,1.15);scatter(['Mussel bed %d'%i for i in range(3)],spots(170,lambda x,y,z:10.2<z<18.5,r=7),.8,1.6);scatter(['Wet stones %d'%i for i in range(4)],spots(120,lambda x,y,z:10.<z<21,r=8),.5,1.5);scatter(['Reed_%02d_LOD0'%i for i in range(3)],spots(420,lambda x,y,z:20.2<z<21.8,r=8),.8,1.3)
 # a jetty that used to stand in the water, boats that lie where they were tied up, buoys on their chains
 def jetty(x0,y0,x1,y1,top):
  a_=V((x0,y0,0));d_=V((x1-x0,y1-y0,0));L=d_.length;d_.normalize();nn=V((-d_.y,d_.x,0));ang=atan2(d_.y,d_.x)
