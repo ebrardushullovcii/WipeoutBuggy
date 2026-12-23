@@ -9,6 +9,7 @@
 #include "RoundGame.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "TankHats.h"
 #include "UObject/UObjectIterator.h"
 
 ATankActor::ATankActor()
@@ -106,6 +107,7 @@ void ATankActor::Animate(float Dt, ARoundGame& Round)
 	if (Round.Crowd() && Round.Crowd()->Clock() - Round.News.TankHit < 4.0) To = Round.News.TankHitFrom - Here;
 	const float Want = FRotator::NormalizeAxis(To.Rotation().Yaw - 90.f - GetActorRotation().Yaw);
 	Face = FRotator::NormalizeAxis(Face + FMath::FindDeltaAngleDegrees(Face, Want) * (1.f - FMath::Exp(-1.6f * Dt)));
+	FTankHats::Face = Face; FTankHats::Look = Look; // its hat goes along
 	Place(Goggles, FVector(0, 0, FMath::Sin(Clock * (Look == 2 ? 17.f : 1.7f)) * (Look == 2 ? 5.f : 8.f)), FRotator(0, Face, FMath::Sin(Clock * 31.f) * Wobble * 2.f));
 	const float Side = FMath::Clamp(FMath::FindDeltaAngleDegrees(Face, Want), -18.f, 18.f);
 	for (const int32 E : Eyes) Place(E, FVector::ZeroVector, FRotator(0, Side + FMath::Sin(Clock * .9f) * 4.f, 0));
