@@ -225,7 +225,7 @@ bool UTunePanel::Changed(const FTuneLine& L) const { return !L.Key.IsNone() && L
 
 // ---------------------------------------------------------------- start and end
 
-FString UTunePanel::File() { return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), TEXT("DrivingTune.json")); }
+FString UTunePanel::File() { FString Copy; if (FParse::Value(FCommandLine::Get(), TEXT("TuneFile="), Copy)) return Copy; return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), TEXT("DrivingTune.json")); }
 
 UWorld* UTunePanel::World() const { return GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr; }
 ABuggyPawn* UTunePanel::Buggy() const { const UWorld* W = World(); const APlayerController* C = W ? W->GetFirstPlayerController() : nullptr; return C ? Cast<ABuggyPawn>(C->GetPawn()) : nullptr; }
@@ -254,6 +254,9 @@ void UTunePanel::Initialize(FSubsystemCollectionBase& Collection)
 	if (IsRunningCommandlet() || !FSlateApplication::IsInitialized()) return;
 	Last = FPlatformTime::Seconds();
 	Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UTunePanel::Tick));
+	// A test with a copy of somebody's file reads it and never writes.
+	FString Copy;
+	if (FParse::Value(Line, TEXT("TuneFile="), Copy)) Load();
 	if (bTest) return;
 	Load();
 	Keys = MakeShared<FTuneKeys>(this);

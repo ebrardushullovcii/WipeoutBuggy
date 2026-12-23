@@ -83,7 +83,7 @@ void USoundBoard::Setup(ARoundGame* InRound)
 	const FCsvParser::FRows& Rows = Csv.GetRows();
 	if (Rows.Num() < 2) return;
 	const auto Column = [&](const TCHAR* Name) { return Rows[0].IndexOfByPredicate([Name](const TCHAR* C) { return FCString::Stricmp(C, Name) == 0; }); };
-	const int32 CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority"));
+	const int32 CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority")), CGroup = Column(TEXT("Group")), CGroupGap = Column(TEXT("GroupGapMs"));
 	if (CName < 0 || CVersions < 0) return;
 	for (int32 i = 1; i < Rows.Num(); ++i)
 	{
@@ -101,6 +101,8 @@ void USoundBoard::Setup(ARoundGame* InRound)
 		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool();
 		S.Most = FMath::Max(FCString::Atoi(*Cell(CMost)), 1);
 		S.Gap = FCString::Atof(*Cell(CGap)) / 1000.f; S.Pitch = FCString::Atof(*Cell(CPitch)) / 100.f;
+		S.Group = FName(*Cell(CGroup)); S.GroupGap = FCString::Atof(*Cell(CGroupGap)) / 1000.f;
+		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
 		if (S.Files.Num()) All.Add(FName(*Name), MoveTemp(S));
 	}
 }
@@ -129,6 +131,8 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	}
 	const double Now = FPlatformTime::Seconds();
 	if (Now - S->Started < S->Gap) return;
+	double* Talked = Groups.Find(S->Group);
+	if (Talked && S->GroupGap > 0.f && Now - *Talked < (S->Group == "Drivers" ? DriverPause : S->GroupGap)) return;
 	// In the building view the world is quiet.
 	if (At && Round->IsBuilding()) return;
 	FVector Ear = FVector::ZeroVector;
@@ -160,6 +164,12 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
 	S->Last = Pick; S->Started = Now;
+	if (Talked)
+	{
+		// One at a time: whoever cries out doesn't finish the sentence.
+		*Talked = Now;
+		for (auto& O : All) if (O.Value.Group == S->Group) for (const auto& C : O.Value.Now) if (C.IsValid()) C->FadeOut(0.05f, 0.f);
+	}
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
 	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Round, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
 		: UGameplayStatics::SpawnSound2D(Round, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);

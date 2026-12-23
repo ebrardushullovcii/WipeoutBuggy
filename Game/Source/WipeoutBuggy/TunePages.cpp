@@ -3,6 +3,7 @@
 #include "BuggyTuning.h"
 #include "CarModels.h"
 #include "GameData.h"
+#include "GameSettings.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/TargetPoint.h"
@@ -35,6 +36,7 @@ namespace TunePages
 		P.Choice(TEXT("Setup (F2)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("2"), TEXT("3") }; }, [Me] { return Me->PickedSetup(); }, [Me](int32 I) { Me->PickSetup(I); });
 		P.Tuning(TEXT("Top speed"), TEXT("km/h"), "TopSpeed", 2, 30, 140, 0, Kmh, Mps);
 		P.Tuning(TEXT("Top speed with boost"), TEXT("km/h"), "BoostTopSpeed", 1, 40, 160, 0, Kmh, Mps);
+		P.Tuning(TEXT("Boost in the air"), TEXT("% of the ground"), "BoostAir", 10, 0, 300, 0, Percent, Share);
 		P.Tuning(TEXT("Acceleration"), TEXT("m/s²"), "EngineAccel", 1, 3, 40, 0);
 		P.Tuning(TEXT("Grip in corners"), TEXT("%"), "SideGrip", 5, 20, 200, 0, [](double V) { return V / 29.0 * 100.0; }, [](double V) { return V / 100.0 * 29.0; });
 		P.Tuning(TEXT("How quickly the steering reacts"), TEXT("%"), "SteerResponse", 10, 20, 300, 0, [](double V) { return V / 13.0 * 100.0; }, [](double V) { return V / 100.0 * 13.0; });
@@ -53,12 +55,58 @@ namespace TunePages
 		P.Tuning(TEXT("Tips over sideways, 0 never to 10 easily"), TEXT(""), "TipEase", 0.5, 0, 10, 1);
 	});
 
-	static FTunePageMaker View(TEXT("Camera"), 20, [](FTunePage& P, UTunePanel&)
+	/** Ready-made views. They are shares of the car's own numbers, because a monster truck is already seen from farther away than a buggy. */
+	struct FView { double Distance, Height, Turn, Fov, Widen; };
+	static const FView Views[2] = { { 1, 1, 1, 0, 0 }, { 6.6 / 8.4, 2.9 / 4.7, 1 / 0.8, 78, 1 } };
+	static const FName ViewFields[5] = { "CamDistance", "CamHeight", "CamTurn", "CamFov", "CamWiden" };
+	/** What the player had put together before picking a ready-made one, per car. It stays on offer. */
+	static TMap<FName, TArray<double>> OwnViews;
+
+	static TArray<double> ViewOf(const UTunePanel& Me, int32 Which)
 	{
+		const FView& V = Views[Which];
+		const auto Usual = [&Me](int32 i) { return Me.UsualField(ViewFields[i]); };
+		return { Usual(0) * V.Distance, Usual(1) * V.Height, Usual(2) * V.Turn, V.Fov > 0 ? V.Fov : Usual(3), V.Widen > 0 ? V.Widen : Usual(4) };
+	}
+	static TArray<double> ViewNow(const UTunePanel& Me) { TArray<double> L; for (const FName F : ViewFields) L.Add(Me.Field(F)); return L; }
+	/** Which ready-made view the five lines add up to. 2 is the player's own mix. */
+	static int32 WhichView(const UTunePanel& Me)
+	{
+		const TArray<double> Now = ViewNow(Me);
+		for (int32 v = 0; v < 2; ++v)
+		{
+			const TArray<double> Of = ViewOf(Me, v);
+			bool bSame = true;
+			for (int32 i = 0; i < 5; ++i) bSame &= FMath::Abs(Now[i] - Of[i]) <= 0.011 * FMath::Max(FMath::Abs(Of[i]), 0.01);
+			if (bSame) return v;
+		}
+		return 2;
+	}
+
+	static FTunePageMaker View(TEXT("Camera"), 20, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		// The five lines below follow. Each of them can still be changed on its own.
+		P.Choice(TEXT("View"), NAME_None, [Me]
+			{
+				TArray<FString> L = { TEXT("Far and high"), TEXT("Closer and lower") };
+				if (WhichView(*Me) == 2 || OwnViews.Contains(Me->Vehicle())) L.Add(TEXT("Your own"));
+				return L;
+			},
+			[Me] { return WhichView(*Me); },
+			[Me](int32 I)
+			{
+				if (WhichView(*Me) == 2) OwnViews.Add(Me->Vehicle(), ViewNow(*Me));
+				const TArray<double>* Own = OwnViews.Find(Me->Vehicle());
+				if (I == 2 && !Own) return;
+				const TArray<double> To = I == 2 ? *Own : ViewOf(*Me, I);
+				for (int32 i = 0; i < 5; ++i) Me->SetField(ViewFields[i], To[i], true);
+				Me->Save();
+			});
 		P.Tuning(TEXT("Distance"), TEXT("m"), "CamDistance", 0.2, 3, 16, 1).EveryCar();
 		P.Tuning(TEXT("Height"), TEXT("m"), "CamHeight", 0.2, 0.6, 12, 1).EveryCar();
 		P.Tuning(TEXT("How quickly it follows"), TEXT("%"), "CamTurn", 10, 20, 400, 0, [](double V) { return V / 4.2 * 100.0; }, [](double V) { return V / 100.0 * 4.2; }).EveryCar();
-		P.Tuning(TEXT("Width of the view"), TEXT("°"), "CamFov", 2, 50, 120, 0).EveryCar();
+		P.Tuning(TEXT("Width of the view"), TEXT("°"), "CamFov", 2, 50, 120, 0, [](double V) { return V + FGameSettings::Live.Fov; }, [](double V) { return V - FGameSettings::Live.Fov; }).EveryCar();
 		P.Tuning(TEXT("Gets wider at speed"), TEXT("%"), "CamWiden", 10, 0, 250, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Shake"), TEXT("%"), "CamShake", 10, 0, 400, 0, Percent, Share).EveryCar();
 		P.Tuning(TEXT("Houses in the way stay visible"), TEXT("%"), "CamWallSeen", 10, 0, 100, 0, Percent, Share).EveryCar();

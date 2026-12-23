@@ -101,7 +101,7 @@ Blue lines differ from the default.
 | Desert | Only on Redwater: ripples in the sand, cracks in the hard ground, the layers in the rock, sunlight and haze |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
-| Camera | Distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
+| Camera | Two ready-made views, far and high or closer and lower, then distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
@@ -110,7 +110,7 @@ Blue lines differ from the default.
 | Weapon habits | Old and new side by side: whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
 | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
-| Sound | How loud the engine, music and everything else is |
+| Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
 

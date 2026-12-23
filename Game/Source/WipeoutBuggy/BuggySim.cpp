@@ -353,7 +353,12 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		State.bDrifting = false;
 		DriftExit = 0.f;
 		State.SlipAngle = 0.f;
-		if (State.bBoosting) Force += Fwd * (T.BoostAirAccel * Metre * Mass);
+		if (State.bBoosting)
+		{
+			// Like a rocket: wherever the nose points, up to the same top speed as on the ground. Even a heavy car has to beat gravity.
+			const float Push = FMath::Max(T.BoostAccel, T.Gravity * 1.7f) * T.BoostAir;
+			Force += Fwd * (Push * Metre * Mass * FMath::Clamp((T.BoostTopSpeed * Metre - float(Vel | Fwd)) / (6.f * Metre), 0.f, 1.f));
+		}
 	}
 	if (bFly)
 	{
@@ -511,7 +516,10 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		FQuat Target = FRotationMatrix::MakeFromZX(WantUp, Heading).ToQuat();
 		// Before the landing takes over, let the nose follow the arc of the jump a little, and let the player lean.
 		const float Arc = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Vel.Z, FMath::Max(FlatVel.Size(), 5.f * Metre))), -30.f, 30.f);
-		const float Lean = (Arc * 0.55f) * (1.f - Blend);
+		float Lean = (Arc * 0.55f) * (1.f - Blend);
+		// While boosting, the nose stays with the flight, up or down, instead of levelling out. The landing still takes over in time.
+		const bool bRocket = State.bBoosting && T.BoostAir > 0.f;
+		if (bRocket) Lean = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Vel.Z, FMath::Max(FlatVel.Size(), 2.f * Metre))), -65.f, 75.f) * (1.f - Blend);
 		Target = Target * FQuat(FRotator(Lean, 0, 0));
 
 		FQuat Delta = Target * Rot.Inverse();
@@ -522,7 +530,8 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		if (Angle > 2.3 && Rolling > 1.5f && (Axis | (Right * FMath::Sign(Spin | Right))) < 0.0) { Axis = -Axis; Angle = 2.0 * PI - Angle; }
 		// Turn faster when there is little time left, but never so fast that it looks like a snap.
 		const float Hurry = FMath::Clamp(Angle / FMath::Max(GroundEta, 0.12f), 0.f, T.RightingRate * 1.7f);
-		const float Rate = FMath::Max(FMath::Min((float)Angle * 3.2f, T.RightingRate), Hurry * 0.8f);
+		const float Calm = bRocket ? FMath::Lerp(0.35f, 1.f, Blend) : 1.f;
+		const float Rate = FMath::Max(FMath::Min((float)Angle * 3.2f, T.RightingRate) * Calm, Hurry * 0.8f);
 		const FVector Want = Axis * FMath::Min(Rate, (float)Angle * 9.f) + FVector(0, 0, In.Steer * T.AirLean * T.AirSteer);
 		Spin += (Want - Spin) * FMath::Min(6.f * Dt, 1.f);
 	}

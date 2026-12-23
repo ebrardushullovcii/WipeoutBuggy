@@ -61,7 +61,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "qual", TEXT("Picture quality"), TEXT("Shadows, water, grass and distance. The first thing to lower when hundreds of surfers slow things down."), 0, 3, 1, 3, TEXT(""), { { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Ultra") } } },
 			{ "rend", TEXT("Render size"), TEXT("Draws the world smaller and sharpens it. Signs and text always stay sharp."), 50, 100, 5, 100, TEXT("%") },
 			{ "bright", TEXT("Brightness"), TEXT("You should just see the rocks in the dark corners."), 50, 150, 5, 100, TEXT("%") },
-			{ "fov", TEXT("Field of view"), TEXT("Higher shows more road at the sides and feels faster."), 70, 100, 2, 78, TEXT("°") },
+			{ "view", TEXT("Field of view"), TEXT("Higher shows more road at the sides and feels faster."), 70, 110, 2, 90, TEXT("°") },
 			{ "ctr", TEXT("Show frames per second"), TEXT("A small number in the bottom middle."), 0, 1, 1, 0, TEXT(""), OnOff } } },
 		{ TEXT("Sound"), {
 			{ "all", TEXT("Everything"), TEXT("All sound in the game."), 0, 100, 10, 100, TEXT("%") },
@@ -122,7 +122,7 @@ void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
 	Values.Add(Key, To);
 	if (Key == "dead") ++KeyChanges; // part of how the stick is mapped
 	const FSettingPage* Picture = All.FindByPredicate([](const FSettingPage& P) { return FCString::Strcmp(P.Name, TEXT("Picture")) == 0; });
-	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "fov" && Key != "ctr";
+	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "view" && Key != "ctr";
 	if (bScreen) { bPicture = true; ApplyPicture(); }
 	Apply(World);
 	if (bKeep) Save();
@@ -185,7 +185,7 @@ void FGameSettings::Apply(UWorld* World)
 	Live.bBoostToggle = Num("boost") != 0;
 	Live.bAutoGas = Num("gas") != 0;
 	Live.bSymbols = Num("sym") != 0;
-	Live.Fov = Num("fov") - 78.f;
+	Live.Fov = Num("view") - 90.f;
 	Live.bFrames = Num("ctr") != 0;
 	Live.Music = Num("music") / 100.f;
 	Live.Effects = Num("sfx") / 100.f;

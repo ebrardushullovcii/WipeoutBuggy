@@ -63,6 +63,8 @@ public:
 	void SetField(FName Name, double Value, bool bAnyCar);
 	/** The number as the game came, and a counter that goes up with every change. */
 	double PlainField(FName Name) const;
+	/** The same number in today's version of the car that is showing, before the player changed anything. */
+	double UsualField(FName Name) const { const double* V = Untouched.Find(Name); return V ? *V : PlainField(Name); }
 	/** Adds what the player changed about the driving to a car the garage has put together: each change counts as a share, so 10% faster stays 10% faster on any level. */
 	void AddChanges(UBuggyTuning& Into) const;
 	int32 Version = 0;

@@ -266,7 +266,7 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 		const float V = S.Num(Key);
 		float Zoom = 1.12f; FVector2f Move(0, 0);
 		if (Key == "shake" && V > 0) { const float A = FMath::Max(1.f - FMath::Frac(Now / .9) * 1.8f, 0.f) * V * .22f; Move = FVector2f(FMath::Sin(Now * 61.0), FMath::Cos(Now * 47.0)) * A; }
-		if (Key == "fov") Zoom = 1.5f - (V - 70.f) * .014f;
+		if (Key == "view") Zoom = 1.5f - (V - 70.f) * .0105f;
 		if (Key == "level" && V == 0) Move.Y = 14.f * FMath::Sin(Now * 1.8);
 		// Only the part that fits the frame is drawn, so nothing sticks out.
 		static TSharedPtr<FSlateBrush> View;

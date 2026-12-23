@@ -515,6 +515,7 @@ void ARoundTest::ClickMenu(float Dt)
 	NextDecision += FApp::GetDeltaTime();
 	if (NextDecision < 0.5f) return;
 	NextDecision = 0.f;
+	if (TourStep == 0) for (int32 i = 0; i < 3; ++i) { F1->PickSetup(i); UE_LOG(LogTemp, Display, TEXT("RoundTest f1 setup %d: distance %.2f, height %.2f, turn %.2f, view %.1f, widen %.2f"), i + 1, F1->Field("CamDistance"), F1->Field("CamHeight"), F1->Field("CamTurn"), F1->Field("CamFov"), F1->Field("CamWiden")); }
 	const auto Take = [this](const FString& Name) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("RoundTests/shots/%s_%02d_%s.png"), *Tag, TourStep, *Name), true, false); };
 	// Three beats per page: open it, click through it, take the picture.
 	const int32 Which = TourStep / 3, Beat = TourStep % 3;
