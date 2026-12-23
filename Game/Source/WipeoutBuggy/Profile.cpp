@@ -70,7 +70,7 @@ void UProfile::Initialize(FSubsystemCollectionBase& Collection)
 void UProfile::ReadAll()
 {
 	Bank = Whole(Raw, TEXT("points"));
-	Garage.Reset(); Open.Reset(); Records.Reset(); RacesWon.Reset(); Challenges.Reset(); Welcome.Reset(); Extras.Reset();
+	Garage.Reset(); Open.Reset(); Records.Reset(); RacesWon.Reset(); Album.Reset(); Challenges.Reset(); Welcome.Reset(); Extras.Reset();
 	const auto Names = [](const TSharedPtr<FJsonObject>& Of, const TCHAR* Field, TSet<FName>& Into)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
@@ -92,6 +92,7 @@ void UProfile::ReadAll()
 					One->TryGetBoolField(TEXT("won"), R.bWon); R.Wave = Whole(One, TEXT("bestWave"), 10000); R.Seconds = Whole(One, TEXT("bestSeconds")); R.Of = Whole(One, TEXT("ofWaves"), 1000);
 				}
 	Names(Raw, TEXT("racesWon"), RacesWon);
+	Names(Raw, TEXT("stickers"), Album);
 	if (const TSharedPtr<FJsonObject> Tried = Look(Raw, TEXT("challenges")))
 		for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) if (const int32 N = Whole(Tried, *R.Cells[0])) Challenges.Add(FName(*R.Cells[0]), N);
 	if (const TSharedPtr<FJsonObject> Most = Look(Raw, TEXT("endless")))
@@ -147,6 +148,7 @@ void UProfile::Save()
 		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("ofWaves"), D.Value.Of); One->SetNumberField(TEXT("bestSeconds"), FMath::RoundToInt(D.Value.Seconds));
 	}
 	List(Root, TEXT("racesWon"), RacesWon.Array());
+	List(Root, TEXT("stickers"), Album.Array());
 	const TSharedRef<FJsonObject> Tried = Child(Root, TEXT("challenges"));
 	// What is gone here has to go there too. Names this version doesn't know stay.
 	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) Tried->RemoveField(*R.Cells[0]);
@@ -399,6 +401,16 @@ FPay UProfile::FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits
 	return Pay;
 }
 
+int32 UProfile::GiveSticker(FName What)
+{
+	if (What.IsNone() || Album.Contains(What)) return 0;
+	Album.Add(What);
+	const int32 Points = FMath::RoundToInt(PointsOf(TEXT("NewSticker")));
+	Bank += Points; Earned += Points;
+	Save();
+	return Points;
+}
+
 void UProfile::Choose(const FMenuPick& L)
 {
 	Choice = L;
@@ -413,6 +425,8 @@ void UProfile::KeepCopy() { if (!bCopied) { bCopied = true; File->SetAside(TEXT(
 int32 UProfile::InFile(const TCHAR* Field) const { const TSharedPtr<FJsonObject> O = Look(Raw, Field); return O ? O->Values.Num() : 0; }
 
 void UProfile::SetPoints(int32 To) { Bank = FMath::Clamp(To, 0, 1000000); Save(); }
+
+void UProfile::ForgetStickers() { Album.Reset(); Save(); }
 
 void UProfile::UnlockEverything()
 {

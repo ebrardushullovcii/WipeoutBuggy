@@ -204,13 +204,7 @@ void AFinds::PutBack(const FFindsKept& K)
 	AddUp();
 }
 
-bool AFinds::IsGift(const ATowerActor& T, float& Bar) const
-{
-	const FGift* G = Gift.FindByPredicate([&T](const FGift& X) { return X.Tower.Get() == &T; });
-	if (!G || !T.bFree) return false;
-	Bar = G->Bar;
-	return true;
-}
+bool AFinds::IsGift(const ATowerActor& T) const { return T.bFree && Gift.ContainsByPredicate([&T](const FGift& X) { return X.Tower.Get() == &T; }); }
 
 void AFinds::Refill()
 {
@@ -352,7 +346,7 @@ void AFinds::PayOut()
 	for (ATowerActor* T : Round->AllTowers())
 	{
 		if (T->bFree || T->IsKnockedOut() || (!T->CanUpgrade(0) && !T->CanUpgrade(1))) continue;
-		Gift.Add({ T, T->Bar });
+		Gift.Add({ T, T->Tier[0] + T->Tier[1] });
 		T->bFree = true;
 	}
 	if (Gift.IsEmpty()) { Round->Loot()->Open(true); return; }
@@ -362,16 +356,15 @@ void AFinds::PayOut()
 void AFinds::WatchGift()
 {
 	if (Gift.IsEmpty()) return;
-	const int32 Used = Gift.IndexOfByPredicate([](const FGift& G) { return G.Tower.IsValid() && !G.Tower->bFree; });
+	const int32 Used = Gift.IndexOfByPredicate([](const FGift& G) { return G.Tower.IsValid() && G.Tower->Tier[0] + G.Tower->Tier[1] > G.Upgrades; });
 	if (Used == INDEX_NONE) { Gift.RemoveAll([](const FGift& G) { return !G.Tower.IsValid(); }); return; }
-	Gift[Used].Tower->Bar = Gift[Used].Bar; // what it had fought for stays
 	Gift.RemoveAt(Used);
 	DropGift();
 }
 
 void AFinds::DropGift()
 {
-	for (const FGift& G : Gift) if (ATowerActor* T = G.Tower.Get()) { T->bFree = false; T->Bar = G.Bar; }
+	for (const FGift& G : Gift) if (ATowerActor* T = G.Tower.Get()) { T->bFree = false; T->FillBar(); } // its own bar went on filling
 	Gift.Reset();
 }
 

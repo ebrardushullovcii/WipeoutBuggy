@@ -32,6 +32,8 @@ public:
 	void Upgrade(int32 Path);
 	/** XP from its own fighting. */
 	void Feed(float Xp);
+	/** A full bar becomes a free upgrade. What's left over, and what it earns while that one waits, counts for the next. */
+	void FillBar();
 	float BarSize() const;
 	bool Every(FName Key, float Seconds);
 	/** The foghorn: shoots again at once, and everything it does now and then comes so much earlier. */

@@ -101,7 +101,7 @@ public:
 	FFindsKept Kept() const;
 	void PutBack(const FFindsKept& Kept);
 	/** The castle's crown lets every tower choose, but only one gets it. Such a tower has nothing of its own yet. Bar is what it had fought for. */
-	bool IsGift(const ATowerActor& T, float& Bar) const;
+	bool IsGift(const ATowerActor& T) const;
 
 	// ---- for the F1 menu
 	/** A number from data/finds.csv, or what the menu made of it. */
@@ -252,7 +252,7 @@ private:
 	float AlongWas = 0;
 
 	// ---- what a shrine gives
-	struct FGift { TWeakObjectPtr<ATowerActor> Tower; float Bar = 0; };
+	struct FGift { TWeakObjectPtr<ATowerActor> Tower; int32 Upgrades = 0; };
 	TArray<FGift> Gift;
 	double GiftAt = 0;
 

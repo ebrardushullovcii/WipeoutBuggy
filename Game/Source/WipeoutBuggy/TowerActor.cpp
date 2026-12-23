@@ -2,6 +2,7 @@
 #include "ClamAct.h"
 #include "Endless.h"
 #include "MergedTowers.h"
+#include "NewCars.h"
 #include "WhistlerAct.h"
 #include "TowerAct.h"
 #include "TowerBase.h"
@@ -275,17 +276,25 @@ void ATowerActor::Upgrade(int32 Path)
 
 void ATowerActor::Feed(float Xp)
 {
-	if (bFree || bOut) return;
-	const float Size = BarSize();
-	if (Size <= 0.f) return;
+	if (bOut || BarSize() <= 0.f) return;
+	Xp *= FNewCars::BarSpeed(*Round, *this);
 	Bar += Xp; Earned += Xp;
-	if (Bar >= Size) { Bar = 0.f; bFree = true; Round->TowerReady(*this); }
+	FillBar();
+}
+
+void ATowerActor::FillBar()
+{
+	const float Size = BarSize();
+	if (Size <= 0.f) { Bar = 0.f; return; }
+	if (bFree || Bar < Size) return;
+	Bar -= Size; bFree = true;
+	Round->TowerReady(*this);
 }
 
 void ATowerActor::HurtTower(float Damage)
 {
 	if (bOut) return;
-	Health -= Damage * Stat("DamageTaken", 1.f) * FWhistler::Jackets(*this);
+	Health -= Damage * Stat("DamageTaken", 1.f) * FWhistler::Jackets(*this) * FNewCars::Guarded(*Round, *this);
 	Kick = FMath::Max(Kick, 0.5f);
 	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); Round->TowerOut(*this); }
 }

@@ -24,6 +24,7 @@
 #include "LootField.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Profile.h"
 #include "RoundSave.h"
 #include "SoundBoard.h"
 #include "Surprises.h"
@@ -614,7 +615,9 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	FNewCars::Beaten(*this, S, From);
 	const int32 Whole = FMath::FloorToInt(XpBank);
 	Xp += Whole; XpBank -= Whole;
-	if (Dice.FRand() < S.Info->DropChance * XpShare()) { const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? Weapons->Floor(S.Flat(), S.Pos.Z) : S.Pos.Z); Drops.Add({ Down, S.Info->DropXp, 0.f, -1.f, Down }); }
+	// Whoever always drops a star can't drop more than one, so in waves with extra XP that star is worth more.
+	const float Chance = S.Info->DropChance * XpShare();
+	if (Dice.FRand() < Chance) { const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? Weapons->Floor(S.Flat(), S.Pos.Z) : S.Pos.Z); Drops.Add({ Down, S.Info->DropXp * FMath::Max(Chance, 1.f), 0.f, -1.f, Down }); }
 	// Now and then somebody carried a chest. Bosses always do.
 	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Surfers->Newer.Chests(S, Dice.FRand(), XpShare());
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z, true)), false); }
@@ -1018,7 +1021,9 @@ void ARoundGame::MoveDrops(float Dt)
 			D.At = FMath::Lerp(D.FlyFrom, C, A * A) + FVector(0, 0, 160.f * FMath::Sin(A * PI));
 			if (D.Fly >= 1.f)
 			{
-				Xp += FMath::RoundToInt(D.Xp);
+				XpBank += D.Xp;
+				const int32 Whole = FMath::FloorToInt(XpBank);
+				Xp += Whole; XpBank -= Whole;
 				News.XpEarned += D.Xp;
 				News.XpGained = Surfers->Clock();
 				++News.DropsTaken;
@@ -1187,8 +1192,11 @@ bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path)
 bool ARoundGame::FreeUpgrade(ATowerActor& T, int32 Path)
 {
 	if (!T.bFree || T.IsKnockedOut() || !T.CanUpgrade(Path)) return false;
-	T.bFree = false; T.Bar = 0.f;
+	T.bFree = false;
+	// Nobody paid for this one, so it isn't paid back when the tower is sold.
+	if (AEndless* Endless = AEndless::Of(this)) Endless->AddWorth(T, -T.Info->Upgrades[Path][T.Tier[Path]].XpCost);
 	T.Upgrade(Path);
+	T.FillBar(); // what it earned while the upgrade waited may already be enough for the next one
 	LinkTowers();
 	++News.Free;
 	Effects->Confetti(T.GetActorLocation() + FVector(0, 0, 1200.f), 36);
@@ -1220,14 +1228,11 @@ bool ARoundGame::HasAffordable() const
 	return false;
 }
 
-int32 ARoundGame::GaragePoints() const
+void ARoundGame::GiveSticker(FName What, const FString& Called)
 {
-	float Sum = 0.f;
-	for (const FDataRow& R : FGameData::Get().Table("garage_points").Rows)
-	{
-		const FString& N = R.Cells[0];
-		if (N == TEXT("WaveCleared")) Sum += R.Num("Points") * (Phase == ERoundPhase::Won ? WaveNow : FMath::Max(WaveNow - 1, 0));
-		else if (N == TEXT("Win") && Phase == ERoundPhase::Won) Sum += R.Num("Points");
-	}
-	return FMath::RoundToInt(Sum * DifficultyInfo().GaragePoints);
+	// Rounds without a setup are tests, and somebody else's round pays nothing.
+	UProfile* Me = bSetup && !FRoundSave::Get().HasGuest() ? UProfile::Get(this) : nullptr;
+	const int32 Points = Me ? Me->GiveSticker(What) : 0;
+	if (!Points) return;
+	News.Trick = Surfers->Clock(); News.TrickText = Called; News.TrickWorth = FString::Printf(TEXT("Your first one: +%d garage points"), Points);
 }
