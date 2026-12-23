@@ -75,6 +75,8 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [map-smoothness.md](map-smoothness.md) | Where cars get stuck, bump or miss a jump on three maps and in both races, with a fix for each spot, by test drives on 23 December. Suggestions |
 | [balance.md](balance.md) | Why the numbers are what they are, and how to run the simulation in `sim` |
 | [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
+| [weapon-strength.md](weapon-strength.md) | Why the whale was too big and too strong, what changed, and which other weapons are too much |
+| [calm-view.md](calm-view.md) | How six weapons leave the road in sight: sizes, places, fading and what was measured |
 
 ## Art and sound
 

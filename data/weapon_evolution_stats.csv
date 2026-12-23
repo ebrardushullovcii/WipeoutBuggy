@@ -164,7 +164,7 @@ BubbleBlower_FloatSeconds,BubbleBlower,FloatSeconds,3
 BubbleBlower_RamSpeed,BubbleBlower,RamSpeed,9
 BubbleBlower_Clearness,BubbleBlower,Clearness,0
 WhaleDrop_NapSeconds,WhaleDrop,NapSeconds,6
-WhaleDrop_NapsAtOnce,WhaleDrop,NapsAtOnce,2
+WhaleDrop_NapsAtOnce,WhaleDrop,NapsAtOnce,1
 WhaleDrop_BounceDamage,WhaleDrop,BounceDamage,0.4
 WhaleDrop_BounceMetres,WhaleDrop,BounceMetres,9
 WhaleDrop_JumpSpeed,WhaleDrop,JumpSpeed,17

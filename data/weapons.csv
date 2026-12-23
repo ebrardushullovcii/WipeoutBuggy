@@ -24,7 +24,7 @@ CrabCrew,Crab crew,Weapon,True,Pick,Always,0,Damage,0.35,0,Runs out and pinches 
 DiscoBall,Disco ball,Weapon,False,Ring,Always,0.3,Damage,0.4,0.15,Surfers stop to dance
 SunscreenSlick,Sunscreen slick,Weapon,True,Trail,Always,0,Seconds,1,0.2,Surfers slip and slide on what you leave behind
 BubbleBlower,Bubble blower,Weapon,True,Pick,Always,1,Damage,0.3,0,Floats surfers away and drops them
-WhaleDrop,Whale drop,Weapon,True,Bomb,Always,0.3,None,0,0,A whale falls from the sky
+WhaleDrop,Whale drop,Weapon,True,Bomb,Always,0.3,None,0,0,A whale jumps over the crowd
 InflatableFlamingo,Inflatable flamingo,Weapon,True,Pick,Always,1,Damage,0.35,0,Circles the car on a long rope and knocks everyone over
 Pinball,Pinball,Super,True,Ball,Always,1,Bounces,1,0,Giant balls and boards that never stop bouncing
 FireTornado,Fire tornado,Super,False,Storm,Always,1,Seconds,1,0,Burning tornadoes hunt the crowds

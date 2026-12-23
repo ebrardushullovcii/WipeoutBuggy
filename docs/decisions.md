@@ -28,7 +28,9 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **New: balancing has started** (23 December, evening). So far the game felt a bit too easy, and in the first waves you could just run everyone over. Two teams work out numbers independently of each other: strength, waves, XP and prices. The owner gets one proposal made from the best of both. The driving stays as it is.
 
-**New: the whale drop is far too strong.** It's insanely big and beats everything in one hit, so its size and damage come down.
+**New: the whale drop is far too strong.** It's insanely big and beats everything in one hit, so its size and damage come down. She should jump from one whirlpool to the other, hit where she lands and be gone at once, and never get in the way of the car. That's built and waits for a try in the game. Her numbers are agents' choices, all in [weapon-strength.md](weapon-strength.md).
+
+**New: less clutter around the car.** While driving, weapons like the ducks were too much to look at. They should be much smaller, and circle higher above the car instead of standing on the ground. Big shows belong to very late in a round. That's built and waits for a try in the game. The numbers are agents' choices, all in [calm-view.md](calm-view.md).
 
 **Mini evolutions** can go in as soon as agents like them. The owner gives feedback once they're in the game. The same goes for small upgrades: build them, don't wait.
 

@@ -145,7 +145,7 @@ void AArsenal::Preload(FName Weapon)
 	static const TMap<FName, TArray<FName>> Models = {
 		{ "PersonalWave", { "WaveTap_L", "WaveTap_R" } }, { "SharkPack", { "Shark", "Shark_Ripple" } }, { "BeachBall", { "BeachBall" } }, { "CoconutMortar", { "MortarTop", "Coconut_Bomb", "Coconut_Target", "Coconut_Halves" } }, { "RubberDuckArmy", { "Duck" } },
 		{ "BoomerangSurfboard", { "Boomerang" } }, { "TornadoDrift", { "Tornado" } }, { "BubbleBlower", { "Bubble" } }, { "MeteorLanding", { "Meteor", "Footprint" } }, { "FireTrail", { "Trail_Orange", "Trail_Blue", "Flame_Orange", "Flame_Blue" } },
-		{ "LoudSpeakers", { "BeatRing" } }, { "DiscoBall", { "DiscoBall" } }, { "HarpoonChain", { "HarpoonDog", "Chain_Meter" } }, { "GiantOctopus", { "OctoArm", "Squashed" } }, { "InflatableFlamingo", { "Flamingo", "Chain_Meter" } },
+		{ "LoudSpeakers", { "BeatRing" } }, { "DiscoBall", { "DiscoBall", "Disco_Lights" } }, { "HarpoonChain", { "HarpoonDog", "Chain_Meter" } }, { "GiantOctopus", { "OctoArm", "Squashed" } }, { "InflatableFlamingo", { "Flamingo", "Chain_Meter" } },
 		{ "GiantMode", { "Squashed" } }, { "Pinball", { "Boing", "Bonk" } }, { "Tsunami", { "FloWave" } } };
 	if (const TArray<FName>* List = Models.Find(Weapon)) for (const FName N : *List) Props.Need(N);
 	for (const FName Name : { Weapon, FTricks::Late(Weapon) }) if (const FWeaponAct* X = Act(Name)) for (const FName N : X->Pieces()) Props.Need(N);
@@ -465,7 +465,7 @@ float AArsenal::LookOf(FName Weapon) const
 	const FWeaponInfo* Info = Load.Weapon(Weapon);
 	if (Info && Info->bSuper) if (const FGun* G = Guns.Find(Weapon)) Look = FMath::Min(Look + 0.15f * FMath::Max(Round->Wave() - G->BornWave, 0), FMath::Max(Look, 1.f));
 	const float* Own = SizeOf.Find(Weapon);
-	return Look * SizeAll * (Own ? *Own : 1.f);
+	return Look * SizeAll * (Own ? *Own : 1.f) * FCalmView::Small(Weapon, Load.WeaponLevel(Weapon), Load.IsEvolved(Weapon));
 }
 
 FShot AArsenal::MakeShot(FName Weapon) const
@@ -483,17 +483,38 @@ FShot AArsenal::MakeShot(FName Weapon) const
 		Heavy[i].Damage = Slow[i][0]; Heavy[i].Interval = Slow[i][1]; Heavy[i].Push = Slow[i][2];
 		W.L = &Heavy[i];
 	}
+	const bool bWasWhale = WhaleVersion > 0 && Weapon == "WhaleDrop";
+	if (bWasWhale)
+	{
+		// Damage, seconds, radius and size per level: the first smaller whale, and the one on 23 December. Count, reach and stop haven't changed.
+		static const float Was[2][5][4] = {
+			{ { 28, 10.f, 5.f, 0.6f }, { 50, 9.5f, 5.5f, 0.65f }, { 150, 9.f, 6.f, 0.7f }, { 190, 8.5f, 6.8f, 0.77f }, { 250, 8.f, 7.5f, 0.85f } },
+			{ { 29, 10.f, 8.f, 0.5f }, { 55, 9.5f, 8.5f, 0.62f }, { 125, 9.f, 9.5f, 0.75f }, { 140, 8.f, 10.5f, 0.88f }, { 140, 7.5f, 11.5f, 1.f } } };
+		static FWeaponLevelInfo Old[5];
+		const int32 i = FMath::Clamp(W.L->Level, 1, 5) - 1;
+		const float* Row = Was[FMath::Min(WhaleVersion, 2) - 1][i];
+		Old[i] = *W.L;
+		Old[i].Damage = Row[0]; Old[i].Interval = Row[1]; Old[i].Radius = Row[2]; Old[i].Size = Row[3];
+		W.L = &Old[i];
+	}
 	const FPower& P = Load.Power;
-	const float Area = 1.f + P.Area + FGlare::CarArea(Now());
+	const float Bigger = 1.f + P.Area + FGlare::CarArea(Now()), *OwnArea = AreaOf.Find(Weapon), *OwnDamage = DamageOf.Find(Weapon), Area = Bigger * (OwnArea ? *OwnArea : 1.f);
 	const auto Longer = [&](const TCHAR* Stat) { return W.Info && W.Info->LongerStat == FName(Stat) ? 1.f + P.Duration * W.Info->LongerShare : 1.f; };
 	W.Count = W.L->Count + P.ExtraCount;
 	W.Reach = W.L->Reach * Area * Longer(TEXT("Reach")) * 100.f;
 	W.Radius = W.L->Radius * Area * 100.f;
-	W.Damage = W.L->Damage * Longer(TEXT("Damage")) * (1.f + (W.Info ? W.Info->MoreDamage : 0.f) * P.ExtraCount) * DamageScale;
+	W.Damage = W.L->Damage * Longer(TEXT("Damage")) * (1.f + (W.Info ? W.Info->MoreDamage : 0.f) * P.ExtraCount) * DamageScale * (OwnDamage ? *OwnDamage : 1.f);
 	W.Seconds = W.L->Seconds * Longer(TEXT("Seconds"));
 	W.Bounces = FMath::RoundToInt(W.L->Bounces * Longer(TEXT("Bounces")));
 	W.Look = LookOf(Weapon);
 	W.bEvolved = Load.IsEvolved(Weapon);
+	if (bWasWhale) W.Look *= W.L->Size / FMath::Max(FGameData::Get().Weapon(Weapon, W.L->Level).Size, 0.01f);
+	if (!bWasWhale || WhaleVersion == 1)
+	{
+		// These are drawn as big as they hit. With Bigger area a whale or a tornado would fill the whole screen, so the picture grows less than the hit.
+		static const TSet<FName> AsBigAsTheyHit = { "BeachBall", "BoomerangSurfboard", "BlackHoleDrain", "UFO", "Pinball", "FireTornado", "Sharknado", "MeteorShower", "Kraken", "AlienAbduction" };
+		if (Weapon == "WhaleDrop" || Weapon == "TornadoDrift" || (!W.bEvolved && AsBigAsTheyHit.Contains(Weapon))) W.Look *= FMath::Pow(FMath::Max(Bigger, 0.1f), AreaLook - 1.f);
+	}
 	if (W.bEvolved) W.Damage *= FLoadout::EvolvedDamage(Weapon);
 	// The effect a weapon needs for its merge has to be worth something before the merge, too.
 	if (W.Info && W.Info->Pattern == "Ball") W.Bounces += P.ExtraHits; // balls don't pass hits on, they jump more often instead
@@ -793,7 +814,12 @@ void AArsenal::Draw(float Dt)
 	if (!GetWorld()->IsPaused()) ArtClock += Dt;
 	Props.Begin();
 	DrawParts(Dt);
+	const int32 Usual = FMath::Max(Round->WaveCount(), 1);
+	Calm.Begin(*Round->Car(), FMath::Max(Round->Wave() - 1, 0) * 3 / Usual, Dt, [this](const FVector& P) { return Floor(FVector2f(P.X, P.Y), P.Z); });
+	Props.Veil = [this](FName Piece, const FBox& Box, const FTransform& At, float Fade) { return Calm.Let(Piece, Box, At, Fade); };
 	DrawWeapons();
+	Props.Veil = nullptr;
+	Calm.End();
 	Round->DrawLoot(Props, Dt);
 	FWhistler::Draw(*Round, Props);
 	FShore::Draw(*Round, Props);

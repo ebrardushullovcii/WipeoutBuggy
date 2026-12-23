@@ -97,6 +97,7 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	if (!P || Fade <= 0.f) return;
 	if (!P->bAsked) Need(Name);
 	if (!P->Pool.Mesh) return;
+	if (Veil) if (const UStaticMesh* Model = P->Pool.Mesh->GetStaticMesh()) Fade = Veil(Name, Model->GetBoundingBox(), At, Fade);
 	const float F = Frame(*P, Clip, Time);
 	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
 	P->Pool.Add(At, bKnown ? Memo->At : At, { F, bKnown ? Memo->Frame : F, Fade, Flash });
