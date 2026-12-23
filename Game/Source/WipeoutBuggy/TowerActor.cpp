@@ -2,6 +2,7 @@
 #include "ClamAct.h"
 #include "Endless.h"
 #include "MergedTowers.h"
+#include "NewCars.h"
 #include "WhistlerAct.h"
 #include "TowerAct.h"
 #include "TowerBase.h"
@@ -275,11 +276,19 @@ void ATowerActor::Upgrade(int32 Path)
 
 void ATowerActor::Feed(float Xp)
 {
-	if (bFree || bOut) return;
-	const float Size = BarSize();
-	if (Size <= 0.f) return;
+	if (bOut || BarSize() <= 0.f) return;
+	Xp *= FNewCars::BarSpeed(*Round, *this);
 	Bar += Xp; Earned += Xp;
-	if (Bar >= Size) { Bar = 0.f; bFree = true; Round->TowerReady(*this); }
+	FillBar();
+}
+
+void ATowerActor::FillBar()
+{
+	const float Size = BarSize();
+	if (Size <= 0.f) { Bar = 0.f; return; }
+	if (bFree || Bar < Size) return;
+	Bar -= Size; bFree = true;
+	Round->TowerReady(*this);
 }
 
 void ATowerActor::HurtTower(float Damage)

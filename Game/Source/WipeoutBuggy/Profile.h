@@ -119,6 +119,9 @@ public:
 	/** For the race: pays, and the first win opens the next map. */
 	FPay FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits);
 	static int32 PointsFor(const FRoundResult& R, bool bFirstWin);
+	/** The first time with this super weapon or merged tower. Pays at once and says how much, or 0 when it isn't the first time. */
+	int32 GiveSticker(FName What);
+	int32 Stickers() const { return Album.Num(); }
 	/** Reads a round that is over, or that the player leaves. */
 	static FRoundResult Read(const ARoundGame& Round, FName Map);
 
@@ -131,6 +134,7 @@ public:
 	/** How many entries the saved file has under this name. For tests. */
 	int32 InFile(const TCHAR* Field) const;
 	void SetPoints(int32 To);
+	void ForgetStickers();
 	void UnlockEverything();
 	void WinMap(FName Map, FName Difficulty);
 	void SetStars(int32 Many);
@@ -169,6 +173,8 @@ private:
 	/** By map and difficulty. */
 	TMap<FName, TMap<FName, FRecord>> Records;
 	TSet<FName> RacesWon;
+	/** Super weapons and merged towers the player has had. */
+	TSet<FName> Album;
 	/** Most extra waves by map. */
 	TMap<FName, int32> Extras;
 	/** Notes in Pay what the difference in stars opened. */

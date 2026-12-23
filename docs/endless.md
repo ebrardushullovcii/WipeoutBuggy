@@ -26,7 +26,7 @@ The code is written but not hooked in yet, see [endless-code.md](endless-code.md
 
 ### Towers
 11. **Every type you've unlocked** can be built, not only the four you brought.
-12. **Sell or move a tower between waves and get all its XP back:** building, all its upgrades, and the 1,500 XP of a merge. What Clamantha's coupon saved doesn't come back.
+12. **Sell or move a tower between waves and get all the XP back that you spent on it:** building, the upgrades you paid for, and the 1,500 XP of a merge. Free upgrades and what Clamantha's coupon saved don't come back, or selling and building again would make XP out of nothing.
 13. **Both paths can reach tier 6,** at normal prices. A tower's own bar still ends after eight upgrades, so the last four always cost XP.
 14. **Looks:** the tower keeps the shape of its first finished path and gets a gold crown. No new models.
 

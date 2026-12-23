@@ -204,6 +204,8 @@ bool ALootField::Answer(FName Super)
 	{
 		Picks.Add(FString::Printf(TEXT("%d merged %s"), Round->Wave(), *Super.ToString()));
 		Round->Arms()->Welcome(Super);
+		const FWeaponInfo* Info = Round->Arms()->Load.Weapon(Super);
+		Round->GiveSticker(Super, Info ? Info->DisplayName : Super.ToString());
 	}
 	return Deal();
 }
