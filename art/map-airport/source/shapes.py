@@ -61,14 +61,14 @@ def fin(h, l=design.PLANE[0], s=None):
     return s
 
 
-def sunk(l, span, h, step=1.):
+def sunk(l, span, h, step=1., tail=True):
     """Flight 9 as a skin over the ground: both checks and pictures use the same shape as the ground with the plane on it."""
     s = Shape(); u = np.arange(-l / 2 - 6, l / 2 + 6.1, step); v = np.arange(-span / 2 - 1, span / 2 + 1.1, step); U, V = np.meshgrid(u, v); F = np.maximum(design.plane(U, V, l, span, h), -1.6)
     for j in range(len(v) - 1):
         for i in range(len(u) - 1):
             q = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]; z = [F[k] for k in q]
             if max(z) > -1.4: m = (U[j, i] + step / 2, abs(V[j, i] + step / 2)); s.face([(U[k], V[k], F[k]) for k in q], LIGHT if m[1] < h / .45 and design.plane(m[0], m[1], l, span, h) > .74 * h - .03 * h * m[1] else JUMP)
-    return fin(h, l, s)
+    return fin(h, l, s) if tail else s
 
 
 def lay(plan):

@@ -42,7 +42,7 @@ def boxes(tri, ids, names):
 
 T, I, N = [], [], []
 for p in doc['places']:
-    if p['role'] not in ('solid', 'gate', 'tank'): continue
+    if p['role'] not in ('solid', 'gate', 'tank') or p['mesh'] == 'Flight_9_Solid': continue
     if p['mesh'] not in cache: a, b, _ = load(p['mesh']); cache[p['mesh']] = a[np.vstack(b)]
     m = np.array(p['matrix']); t = cache[p['mesh']] @ m[:3, :3].T + m[:3, 3]; T.append(t); I.append(np.full(len(t), len(N))); N.append(title[p['mesh']])
 A, B = boxes(ours['tri'], ours['id'], ours['names']), boxes(np.vstack(T), np.concatenate(I), N); assert A.keys() == B.keys(), A.keys() ^ B.keys()
@@ -50,4 +50,7 @@ for n in A: assert A[n].shape == B[n].shape and abs(A[n] - B[n]).max() < .25, n
 for q, n in zip([ours['tri'][ours['id'] == k].reshape(-1, 3) for k in range(len(ours['names']))], ours['names']):      # nothing solid floats, except what hangs over the garage and the gate, and the engine on its post
     if str(n).startswith(('Garage frame', 'Tank', 'Arch • gate', 'Test engine')): continue
     foot = q[q[:, 2] < q[:, 2].min() + .3]; g = z[(foot[:, 1] - Y0).round().astype(int), (foot[:, 0] - X0).round().astype(int)]; assert (foot[:, 2] < g + .06).all(), 'air under ' + str(n)
+# Flight 9's solid shape waits outside the playground. Moved to its stop, it has to be the ground the test car drove on after the landing
+p, = [p for p in doc['places'] if p['mesh'] == 'Flight_9_Solid']; assert p['role'] == 'solid' and p['matrix'][0][3] > X1 + 60; a, _, _ = load(p['mesh']); F9 = plan['flight9']; a = a @ np.array(p['matrix'])[:3, :3].T + [F9[0], F9[1], F9[6]]; after = land['with_plane']
+on = (abs(a[:, 0]) < 300) & (a[:, 2] > F9[6] + .3); q = a[on]; assert len(q) > 1000 and abs(after[(q[:, 1] - Y0).round().astype(int), (q[:, 0] - X0).round().astype(int)] - q[:, 2]).max() < .02
 print('Export checked:', len(M), 'markers,', len(new), 'of them new;', len(doc['meshes']), 'meshes; roles', roles); print('Solid shapes in place:', sum(map(len, A.values())), 'of', len(A), 'kinds; nothing floats; no hole in the ground. Ground kinds:', doc['ground'][ground])

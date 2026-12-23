@@ -122,7 +122,9 @@ for i, b in enumerate(plan['belts'], 1):
     obj('Belt %d • float' % i, make('Belt %d • float' % i, p, f, c, True), 7, solid=0)
     trace('BeltPath_%02d' % i, q[::4], display_name=b['name'], width_m=plan['wide'], speed_mps=plan['speed'], road=b['road']); marker('BeltButton_%02d' % i, here(*b['button'][:2], .2), radius_m=plan['press'], belt=i)
 # ---- Flight 9 waits outside the playground, at the east end of the runway. The path is where it lands and stops
-F = plan['flight9']; sk = shapes.sunk(*F[3:6]); obj('Flight 9 • float', make('Flight 9 • float', sk.v, sk.f, sk.c, True), 6, (430, F[1], ht(X1, F[1]) + 2.), 0., 0)
+# 'Flight 9 Solid' is the same skin without the tail. The import hides it, and it's what stops and lifts the car once the plane stands. Both wait in the same place with their origin in the plane's middle, on the runway's height
+F = plan['flight9']
+for n, tail, solid in (('Flight 9 • float', True, 0), ('Flight 9 Solid', False, 1)): sk = shapes.sunk(*F[3:6], tail=tail); obj(n, make(n, sk.v, sk.f, sk.c, True), 6, (430, F[1], ht(X1, F[1]) + 2.), radians(F[2]), solid)
 trace('Flight9Path', [(x, F[1], (max(ht(x, F[1]), F[6]) if x < 262 else F[6] + 4 + (x - 262) * .12) + .1) for x in np.arange(430, F[0] - 1, -4)], width_m=F[4], bounces=4); marker('Flight9Stop', (F[0], F[1], F[6]), radians(180), length_m=F[3], span_m=F[4], height_m=F[5], queue_radius_m=plan['queue'])
 for i, h in enumerate(plan['halls'], 1): marker('BaggageHall_%02d' % i, h[:2] + [h[3]], radians(h[2]))
 marker('DepartureBoard', (plan['board'][0], plan['board'][1], plan['board'][3]), radians(plan['board'][2]))

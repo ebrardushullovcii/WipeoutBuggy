@@ -3,10 +3,11 @@
   python source/belts.py        after shapes.py and ground.py. Takes two to three minutes
 
 Surfers walk by the game's own rule (Crowd.cpp and CrowdWalk.cpp): they come out of a hall, a quarter stays on the road, the others leave it
-after 3 to 50% of the way, go to one of 16 gates round the tank and then to the tank. Three questions:
+after 3 to 50% of the way, go to one of 16 gates round the tank and then to the tank. Four questions:
   1  how many surfers ever ride a belt, and how much sooner do they arrive
   2  what does one press of a button do to a crowd, with different rules
-  3  what does a belt do to a car: along it, against it, across it"""
+  3  what does a belt do to a car: along it, against it, across it
+  4  does a belt ever hold somebody forever"""
 import design, gzip, json, re, struct, types
 from concurrent.futures import ProcessPoolExecutor
 from math import *
@@ -29,6 +30,7 @@ def ways():
 
 class Crowd:
     """People from one hall. starts: when each comes out."""
+    lets_go = True
     def __init__(s, road, starts, stay, belts=True, seed=1):
         w = np.load('work/ways.npz'); s.D, s.G = w['D'], w['G']; s.road, s.t0, s.n = road, np.array(starts, float), len(starts); g = s.g = np.random.default_rng(seed); q, L = roads[road], along[road][-1]; s.at = np.zeros(s.n); s.off = g.uniform(-3.5, 3.5, s.n); s.free = np.zeros(s.n, bool); s.leave = np.full(s.n, 1e9); s.gate = np.full(s.n, -1)
         for k in range(0, s.n, 8):                          # eight share a plan
@@ -55,10 +57,11 @@ class Crowd:
         s.at = np.where(road, np.maximum(s.at + (walk + push) * DT, 0), s.at); m = road; k = np.interp(s.at[m], S, np.arange(len(q))); j = np.clip(k.astype(int), 0, len(q) - 2); d = q[j + 1] - q[j]; d /= np.linalg.norm(d, axis=1)[:, None]; p = q[j] + (k - j)[:, None] * (q[j + 1] - q[j]); s.x[m] = p[:, 0] - d[:, 1] * s.off[m]; s.y[m] = p[:, 1] + d[:, 0] * s.off[m]
         s.free |= road & (s.at >= s.leave); f = live & s.free; x, y = s.x[f], s.y[f]; g = s.gate[f].copy(); g[(g >= 0) & (s.far(g + 1, x, y) < 14)] = -1; s.gate[f] = g; k = g + 1; h = 2.5; way = np.stack([s.far(k, x - h, y) - s.far(k, x + h, y), s.far(k, x, y - h) - s.far(k, x, y + h)], 1); big = np.abs(way).max(1) > 30                 # beside something solid: to the lowest square around them, like Escape() in the game
         if big.any(): a = np.arange(16) * tau / 16; e = np.stack([np.cos(a), np.sin(a)], 1); low = np.array([s.far(k[big], x[big] + 1.6 * u, y[big] + 1.6 * v) for u, v in e]).argmin(0); way[big] = e[low]
-        way /= np.linalg.norm(way, axis=1)[:, None] + 1e-9
+        way /= np.linalg.norm(way, axis=1)[:, None] + 1e-9; plain = way
         a = radians(30) * np.sin(s.T * .45 + np.nonzero(f)[0] * 1.7) * (np.hypot(x, y) > 37) * ~big; c, z = np.cos(a), np.sin(a); way = np.stack([way[:, 0] * c - way[:, 1] * z, way[:, 0] * z + way[:, 1] * c], 1); v = way * PACE; on = s.who[np.clip((y - Y0).round().astype(int), 0, Y1 - Y0), np.clip((x - X0).round().astype(int), 0, X1 - X0)]
         for i in set(on[on >= 0].tolist()):
             m = on == i; j_, i_ = (y[m] - Y0).round().astype(int), (x[m] - X0).round().astype(int); b = np.stack([s.vx[j_, i_], s.vy[j_, i_]], 1); v[m] = v[m] + b if i not in s.back else v[m] * s.back[i][0] / PACE - b * s.back[i][1] / design.SPEED; r = np.nonzero(f)[0][m]; s.rode[r] += design.SPEED * DT
+            if s.lets_go and i not in s.back: s.gate[r[(plain[m] * b).sum(1) < -.5 * design.SPEED]] = -1          # nobody gets anywhere against a belt, so they give up on that gate and go straight to the tank
         s.x[f] += v[:, 0] * DT; s.y[f] += v[:, 1] * DT; s.done[live & (np.hypot(s.x, s.y) < 17.2)] = s.T
         s.tick += 1
         if s.tick % 5 == 0: s.near += (np.hypot(s.x[:, None] - SITES[:, 0], s.y[:, None] - SITES[:, 1]) < REACH) * live[:, None] * DT * 5
@@ -70,6 +73,13 @@ def ride(job):
     road, stay, belts = job; c = Crowd(road, np.linspace(0, 60, 400), stay, belts)
     while np.isnan(c.done).any() and c.T < 260: c.step()
     return (c.rode > 5).mean(), c.rode.mean(), np.nanmean(c.done - c.t0), np.isnan(c.done).sum()
+
+
+def held(job):
+    """A belt that runs toward the tank can hold whoever wants to a gate on the other side. How many never arrive?"""
+    road, seed, Crowd.lets_go = job; c = Crowd(road, np.sort(np.random.default_rng(seed).uniform(0, 60, 240)), False, True, 1000 + seed)
+    while np.isnan(c.done).any() and c.T < 240: c.step()
+    Crowd.lets_go = True; return np.isnan(c.done).sum()
 
 
 def press(job):
@@ -119,3 +129,4 @@ if __name__ == '__main__':
             m = lambda o, d, k: np.nanmedian([o[d, i, v][k] for i in range(len(design.belts))]); print('   %.0f km/h: along a whole belt %.1f s with it, %.1f s standing still, %.1f s against it. Off its hump you fly %.0f, %.0f and %.0f m. Straight across, it carries you %.1f m to the side' % (v * 3.6, m(on, 'with it', 0), m(off, 'with it', 0), m(on, 'against it', 0), m(on, 'with it', 1), m(off, 'with it', 1), m(on, 'against it', 1), abs(m(on, 'across', 0) - m(off, 'across', 0))))
             bad = [(d, i) for o in (on, back) for d in ('with it', 'against it') for i in range(len(design.belts)) if o[d, i, v][2] == 2]; print('   stopped after the jump:', bad or 'never')
         print('   random drives that get stopped at 60 and 76 km/h: belts off %.1f and %.1f%%, on %.1f and %.1f%%, all backward %.1f and %.1f%%' % tuple(o['stopped', v] for o in (off, on, back) for v in (16.7, 21.)))
+        for lets in (False, True): print('4  HELD BY A BELT, 9,600 surfers: %4d never arrive %s' % (sum(pool.map(held, [(r, k, lets) for r in range(4) for k in range(10)])), 'when they give up on a gate they could only reach against a belt' if lets else 'by the game\'s own rule'))

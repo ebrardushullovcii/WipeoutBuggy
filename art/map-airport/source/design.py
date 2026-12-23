@@ -48,7 +48,7 @@ BUTTON, BESIDE = 3.4, 15.                                  # radius of the red b
 
 # ---- The runway, through the whole south. y, half its width, height, humps, how long and high each is
 runway = dict(y=-132., half=22., z=6., humps=(-218, -130, 40, 98, 178, 238), long=20., h=4.)
-flight9 = (-46., -132., 0., 60., 62., 7.)                  # where the surfers' plane stops: x, y, where its nose points minus 180, length, span, height
+flight9 = (-46., -132., 180., 60., 62., 7.)                # where the surfers' plane stops: x, y, where its nose points, length, span, height
 QUEUE = 60.
 
 # ---- Big jumps. All of them are ground, with slopes on every side: x, y, direction, length, width, height

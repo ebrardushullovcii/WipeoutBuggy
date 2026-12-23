@@ -66,8 +66,8 @@ Six belts, 14 m wide, lie flat in the ground on the four roads and run toward th
 | What surfers do meanwhile | Belt at a hall: caught | Carried back | Everybody arrives later by | Belt near the tank: caught | Later by |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Walk on against it, as first planned | 82% | 3 m | 9.2 s | 29% | 3.3 s |
-| **Sit down, the default** | **82%** | **31 m** | **12.8 s** | 29% | 4.4 s |
-| Sit down, belt 9 m/s | 82% | 43 m | 14.3 s | 29% | 4.5 s |
+| **Sit down, the default** | **82%** | **31 m** | **12.7 s** | 29% | 4.4 s |
+| Sit down, belt 9 m/s | 82% | 43 m | 14.2 s | 29% | 4.6 s |
 
 "Later" is the average of all 64, compared with not pressing. Sitting down also looks right: they're on a baggage belt. On the best tower square, the whole crowd then spends twice as long in reach.
 
@@ -108,7 +108,7 @@ The coast's test car starts from 4,000 random open spots in random directions, o
 | Does a belly touch the ground? | On open ground the buggy and the monster truck never. The ice cream truck in 0.7% of places. Its measures under the body are estimates |
 | Do enemies arrive? | Yes, from all 4 halls and from 715 places all round the edge. The longest detour is 1.15 times the straight line |
 | Holes? | None. Every square metre of the exported ground is there once, and nothing solid floats |
-| The game's own export | 141 markers, 20 of them new, 42 meshes, 32 solid shapes in place |
+| The game's own export | 141 markers, 20 of them new, 43 meshes, 32 solid shapes in place, and Flight 9's solid shape fits its walking grid |
 | Simulated rounds | 540 rounds, all play to an end. With belts that never turn around, 70% are won on medium, and a round takes 19 minutes. With the same map without belts it's 78% and 24 minutes. The simulator sends surfers along the roads the whole way, so in the game belts matter less, and it can't press buttons |
 
 **These are checks with simple cars on simple shapes.** Not tried in Unreal at all: the import, the moving belts under the real car, the jumps with the real springs, and the landing.
@@ -129,7 +129,8 @@ For the belts and Flight 9. The code for this is written separately, together wi
 - **Ride:** whoever stands within half the width moves along with the belt. In the air they keep their speed. Cars take on the belt's speed in about a third of a second.
 - **Press:** a car that touches the button, or passes less than 2.5 m above it, turns the belt around for 10 seconds. Then the button rests for 40.
 - **Sit:** surfers on a belt that runs backward sit down, don't walk and get carried back until it turns around again. Bosses keep walking. At the end of the belt they stay seated, each at their own place in the last metres, or they'd get up and walk right back onto it. There's no sitting clip yet. `Slide` is a loop, but it shows them lying flat.
-- **Landing:** move the plane along `Flight9Path`, then load the second walking grid and make the plane solid.
+- **Nobody gets held:** surfers walk 4 m/s, a belt runs 5. Whoever has left the road and wants to a gate on the far side can walk against a belt near the tank forever, and then the wave never ends. That was 71 of 9,600 in the test. If they give up on a gate they could only reach against a belt and go straight to the tank, it's 0.
+- **Landing:** move the plane along `Flight9Path`, then load the second walking grid. `Flight 9 Solid` is what stops and lifts the car then, with its own triangles as collision. It has the plane's exact shape without the tail, is never drawn, and waits next to the visible `Flight 9 • float`. Both have their origin in the plane's middle on the runway's height, and their nose along +X, so +X points west. Hide the visible one at X 430 once the plane is on its way.
 - **Look only:** hall roofs, curtains, the button's plate and sign, the departure board and the planes' tails. They have "float" in their names, and cars go through them.
 - **Extra markers:** `RaceArrival`, `BeltPath_01` to `_06`, `BeltButton_01` to `_06`, `Flight9Path`, `Flight9Stop`, `BaggageHall_01` to `_04`, `DepartureBoard`. `RaceGate` still says `race-redwater`, because this map's race doesn't exist yet.
 
