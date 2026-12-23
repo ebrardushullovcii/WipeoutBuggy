@@ -43,3 +43,5 @@ NuclearDucks,Nuclear ducks,Super,False,Pick,Always,0.5,Reach,0.4,0,Every duck is
 CrabBombers,Crab bombers,Super,False,Bomb,Always,1,Damage,0.35,0,Seagulls drop crabs on every crowd and bring you the XP
 SlipAndSlide,Slip and slide,Super,False,Trail,Always,0.3,Seconds,1,0.2,A frozen slide behind you that nobody can stand on
 FlamingoBlender,Flamingo blender,Super,False,Ring,Always,1,Damage,0.35,0.15,Spinning flamingos shred everyone around you
+DriveIn,Drive-in,Super,False,Chain,Always,1,Bounces,1,0.15,Flip-flops full of popcorn pop on everyone they slap and the crowd stops for a film
+FireBrigade,Fire brigade,Super,False,Jet,Always,1,Reach,0.4,0,Water and fire hit the closest surfers together and leave clouds of steam

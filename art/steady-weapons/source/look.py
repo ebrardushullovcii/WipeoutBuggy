@@ -1,6 +1,6 @@
 # look.py <weapon> <piece[+piece...]> <clip> <frame[,frame...]> <azimuth> <height> [px] [samples]: a quick picture of pieces on their INSPECT places -> work/look_*.png
 import os;exec(open(os.path.dirname(os.path.abspath(__file__))+'/kit.py').read())
-exec(open(SRC+'/%s.py'%ARGS[0]).read());s=begin();build()
+BORROW=True;exec(open(SRC+'/%s.py'%ARGS[0]).read());s=begin();build()
 for n,p in INSPECT.items():bpy.data.objects[n].location=p
 studio();N=ARGS[1].split('+');px=int(ARGS[6]) if len(ARGS)>6 else 500;spp=int(ARGS[7]) if len(ARGS)>7 else 12;show([bpy.data.objects[n] for n in N])
 if ARGS[2]!='-':play(ARGS[2])

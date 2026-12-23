@@ -42,8 +42,6 @@ struct FEvolution
 	/** Damage of an evolved weapon, times that of its last level. */
 	float DamageShare = 1.25f;
 	bool bReady = false;
-	/** The effect that evolves it, for weapons without a merge. */
-	FName Effect;
 };
 
 /** The sum of all effects the car carries. */

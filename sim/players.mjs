@@ -119,7 +119,6 @@ export class Brain {
     const o = three.map(o => [o, score(o)*wants(o)]).reduce((a, b) => b[1] > a[1] ? b : a)[0]; if (o.w) c.weapons[o.w] = Math.min(R.WeaponMaxLevel, o.l + o.n); else c.effects[o.e] = Math.min(R.EffectMaxLevel, o.l + o.n);
     // Whatever has its last level and the effect of one of its merges has its mini evolution from now on.
     for (const s of g.d.super_weapons) if (this.key(c, s) >= (R.EvolutionEffectLevel ?? 1)) for (const w of [s.Weapon1, s.Weapon2]) if (c.weapons[w] >= R.WeaponMaxLevel) (c.evolved ??= {})[w] ??= g.t;
-    for (const e of g.d.weapon_evolutions) if (c.effects[e.Effect] >= (R.EvolutionEffectLevel ?? 1) && c.weapons[e.Name] >= R.WeaponMaxLevel) (c.evolved ??= {})[e.Name] ??= g.t;
     this.picks.push(o.w ?? o.e); g.refreshCar();
   }
   key(c, s) { return Math.max(c.effects[s.EffectNeeded] ?? 0, c.effects[s.Effect2] ?? 0); }

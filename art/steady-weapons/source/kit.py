@@ -4,7 +4,7 @@ from math import *
 from mathutils import Vector as V,Matrix,Euler,geometry
 SRC=os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd()
 ROOT=os.path.dirname(SRC);sys.path.insert(0,SRC);sys.dont_write_bytecode=True
-from regions import R as REG
+import regions
 X,Y,Z=V((1,0,0)),V((0,1,0)),V((0,0,1));I4=Matrix.Identity(4)
 def T(p=(0,0,0),r=(0,0,0),s=1):
  s=(s,)*3 if isinstance(s,(int,float)) else s
@@ -21,18 +21,18 @@ def catmull(p,k=3,closed=False):
   for j in range(k):
    t=j/k;o.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
  return o if closed else o+[q[-1]]
-MATS=['paint','glow','glass','hot','water'];MAT={}
+MATS=['paint','glow','glass','hot','water','fire'];MAT={};SET='Steady'   # the two merges have maps of their own, SET='Merge'
 def materials():
  def img(n,cs='sRGB'):
   i=bpy.data.images.load(SRC+'/maps/'+n+'.png',check_existing=True);i.colorspace_settings.name=cs;i.pack();return i
- P,O=img('Steady_Paint'),img('Steady_ORM','Non-Color')
- for k,name in zip(MATS,['M_Steady_%s'%q for q in('Paint','Glow','Glass','Hot','Water')]):
+ P,O=img(SET+'_Paint'),img(SET+'_ORM','Non-Color')
+ for k,name in zip(MATS,['M_%s_%s'%(SET,q) for q in('Paint','Glow','Glass','Hot','Water')+('Fire',)*(SET=='Merge')]):
   m=bpy.data.materials.new(name);m.use_nodes=True;t=m.node_tree;b=t.nodes['Principled BSDF'];MAT[k]=m
-  a=t.nodes.new('ShaderNodeTexImage');a.image=img('Steady_Water') if k=='water' else P;a.location=(-700,300);t.links.new(a.outputs[0],b.inputs['Base Color'])
-  if k!='water':
+  a=t.nodes.new('ShaderNodeTexImage');a.image=img('Steady_Water') if k=='water' else img('Merge_Fire') if k=='fire' else P;a.location=(-700,300);t.links.new(a.outputs[0],b.inputs['Base Color'])
+  if k not in('water','fire'):
    o=t.nodes.new('ShaderNodeTexImage');o.image=O;o.location=(-700,-50);s=t.nodes.new('ShaderNodeSeparateColor');s.location=(-380,-50);t.links.new(o.outputs[0],s.inputs[0]);t.links.new(s.outputs[1],b.inputs['Roughness']);t.links.new(s.outputs[2],b.inputs['Metallic'])
   else:b.inputs['Roughness'].default_value=.12
-  if k in('glow','hot','water'):t.links.new(a.outputs[0],b.inputs['Emission Color']);b.inputs['Emission Strength'].default_value={'glow':.60,'hot':1.7,'water':.35}[k]
+  if k in('glow','hot','water','fire'):t.links.new(a.outputs[0],b.inputs['Emission Color']);b.inputs['Emission Strength'].default_value={'glow':.60,'hot':1.7,'water':.35,'fire':1.1}[k]
   if k=='glass':b.inputs['Alpha'].default_value=.2;m.surface_render_method='BLENDED'
 class B:
  def __init__(s):s.v=[];s.f=[];s.uv=[];s.mi=[];s.w=[];s.M=I4.copy();s.mat='paint';s.bone=None;s.stack=[]
@@ -188,7 +188,7 @@ class B:
   for (reg,uv),mi in zip(s.uv,s.mi):
    for u,v in uv:
     if reg=='RAW':A+=[u,v]
-    else:x,y,w,h=REG[reg];A+=[(x+4+u*(w-8))/2048,1-(y+h-4-v*(h-8))/2048]
+    else:x,y,w,h=(regions.M if SET=='Merge' else regions.R)[reg];A+=[(x+4+u*(w-8))/2048,1-(y+h-4-v*(h-8))/2048]
   me.uv_layers.new(name='UVMap').data.foreach_set('uv',A);me.polygons.foreach_set('use_smooth',[True]*len(s.f));me.validate();me.set_sharp_from_angle(angle=radians(sharp))
   if rig:
    ob.parent=rig;gs={b.name:ob.vertex_groups.new(name=b.name) for b in rig.data.bones}

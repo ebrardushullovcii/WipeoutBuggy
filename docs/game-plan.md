@@ -163,6 +163,8 @@ Every weapon changes once more at its last level, but only with the right effect
 | Crab bombers | Seagull swarm | Crab crew | Faster firing |
 | Slip and slide | Sunscreen slick | Frost exhaust | Speed is power |
 | Flamingo blender | Inflatable flamingo | Saw wheels | Critical hits |
+| Drive-in | Popcorn cannon | Flip-flop launcher | Chain reaction |
+| Fire Brigade | Squirt gun | Fire trail | Grudge |
 
 ## Cars
 

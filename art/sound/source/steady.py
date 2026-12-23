@@ -182,3 +182,102 @@ def _(r, i):
     add(x, rubber(r, 120 * q, .4, .10, .10), .03, .7)
     add(x, squeak(r, [(0, 480 * q), (.08, 700 * q), (.16, 420 * q)], .16, .12, 1100), .20, .40)          # smooch
     return x
+
+
+# ================================================================ the two merges: Drive-in (popcorn cannon and flip-flop launcher) and Fire brigade (squirt gun and fire trail)
+
+M = "Super weapons"
+
+
+@fx("drive_film_start", M, "Drive-in: a cinema screen gets up behind the crowd. Three proud notes, and everybody sits down.", 2, -24, 1, 3000, 5, prio="high",
+    real=((.8, 1.9), (200, 2200), (0, .7), (.2, 1.6), "a school brass band and a projector that starts"), note="When the screen appears, on frame 1 of Screen_Up. It has to be heard from 40 m away")
+def _(r, i):
+    d = 1.6
+    x = np.zeros(secs(d))
+    base = (196, 220)[i]
+    for k, (at, st, long) in enumerate(((.02, 0, .16), (.20, 4, .16), (.38, 7, .75))):              # ta, ta, taaa
+        t = tline(long)
+        f = base * 2 ** (st / 12) * (1 + .010 * np.sin(TAU * 5.5 * t) * np.minimum(t / .3, 1))
+        e = env([(0, 0), (.025, 1), (long * .7, .75), (long, 0)], long)
+        for h, v in ((1, 1), (2, .65), (3, .42), (4, .20), (5, .10)): add(x, np.sin(phase(f * h)) * e, at, v * .34)
+        add(x, lp(np.sin(phase(f * 1.5)) * e, 900), at, .16)
+    for k in range(18): add(x, bp(white(r, secs(.03)), 900, 2600, 1) * np.exp(-tline(.03) / .006), .55 + .055 * k - .0006 * k * k, .22)   # the projector gets going
+    add(x, _thunk(r, .3, .9), .0, .7)
+    return lp(x, 5200)
+
+
+@fx("drive_film_loop", M, "Drive-in: the projector ticks, and the film has music.", 1, -33, 1, loop=True, often=True, note="As long as the film runs, at the screen. Fade in 0.1 s, out 0.1 s")
+def _(r, i):
+    d = 4.0
+    x = np.zeros(secs(d))
+    for k in range(72): add_wrapped(x, bp(white(r, secs(.028)), 700, 2100, 1) * np.exp(-tline(.028) / .006), k * d / 72, .30 + .10 * (k % 3 == 0))
+    # a silly chase on a very old piano
+    for k, st in enumerate((0, 7, 4, 7, 1, 8, 5, 8, 2, 9, 5, 9, 1, 8, 5, 8)):
+        add_wrapped(x, modes([294 * 2 ** (st / 12) * m for m in (1, 2.01, 3.03)], [.10, .06, .03], [1, .4, .15], .24, .001), k * d / 16, .55)
+        if k % 2 == 0: add_wrapped(x, modes([147 * 2 ** ((0, 1, 2, 1)[k // 4] / 12) * m for m in (1, 2)], [.12, .06], [1, .4], .28, .001), k * d / 16, .45)
+    return lp(x, 3600)
+
+
+@fx("drive_the_end", M, "Drive-in: THE END. All the popcorn of a cinema at once, and everybody is thrown out.", 3, -21.5, 1, 1500, 5, prio="high",
+    real=((.8, 1.9), (130, 2000), (0, .3), (.1, 1.6), "a cinema's popcorn machine that blows its lid"), note="On frame 1 of Screen_Down")
+def _(r, i):
+    d = 1.6
+    x = np.zeros(secs(d))
+    t = tline(.6)
+    q = (1, .92, 1.08)[i]
+    add(x, 1.8 * np.sin(phase(q * (52 + 100 * np.exp(-t / .045)))) * np.exp(-t / .15), 0)
+    add(x, _pop(r, .7 * q), 0, 1.4)
+    add(x, bp(white(r, secs(.6)), 280, 1700, 1) * np.exp(-tline(.6) / .09), 0, .9)
+    for k in range(80): add(x, corn(r, q * r.uniform(.55, 1.25)), .015 + min(r.exponential(.28), 1.4), r.uniform(.25, .75))
+    for k, st in enumerate((7, 3, 0)): add(x, rubber(r, 210 * q * 2 ** (st / 12), .22, .12, .06), .18 + .17 * k, .55)                       # wah, wah, waah
+    return x
+
+
+@fx("brigade_loop", M, "Fire brigade: a stream of water and a stream of fire that can't stand each other.", 1, -32, 1, loop=True, often=True, note="One loop for all jets. Fade in 0.08 s, out 0.15 s. It's on for most of the round, so it stays quiet")
+def _(r, i):
+    d = 4.0
+    t = tline(d)
+    x = loop_of(lambda s: svf(pink(r, secs(s), -.35), 1400, .9)[1], d, .3) * (.62 + .08 * np.sin(TAU * 9 * t))
+    x = x + .9 * loop_of(lambda s: svf(pink(r, secs(s), -.7), 360, .7)[1], d, .3) * (.75 + .16 * np.sin(TAU * 6.5 * t) + .09 * np.sin(TAU * 11.25 * t))
+    x += .35 * loop_of(lambda s: bubbles(r, s, 420, .0010, .0032), d, .3)
+    for k in range(26): add_wrapped(x, bp(white(r, secs(.03)), 600, 2400, 1) * np.exp(-tline(.03) / .005), r.uniform(0, d), r.uniform(.2, .6))   # it crackles
+    return x
+
+
+@fx("brigade_steam", M, "Fire brigade: fire meets water. Pshhh.", 6, -30, 2, 250, 6, often=True,
+    real=((.3, .95), (600, 3000), (0, .15), (.03, .7), "water on a hot pan"), note="On frame 1 of Steam_Puff, about twice a second")
+def _(r, i):
+    d = .8
+    q = 2 ** ((i * 5 % 6) / 6 - .4)
+    t = tline(d)
+    x = bp(white(r, len(t)), 700 * q, 2300 * q, 1) * np.minimum(t / .012, 1) * np.exp(-t / (.10, .19, .13, .22, .11, .16)[i])
+    for k in range(3 + i): add(x, bp(white(r, secs(.09)), 500 * q, 1800 * q, 1) * np.exp(-tline(.09) / .02), .06 + r.uniform(0, .4), .6)      # drops dance on the pan
+    add(x, _thunk(r, .2, 1.1 * q), 0, .8)
+    return x + .4 * lp(bubbles(r, d, 700 * np.exp(-t / .12), .001, .003), 2500)
+
+
+@fx("brigade_bucket", M, "Fire brigade: a full bucket takes off, a bit too proud.", 4, -27.5, 2, 400, 5,
+    real=((.4, 1.2), (250, 2400), (0, .6), (.05, 1.0), "a tin bucket with a handle, and a pigeon"), note="When the bucket appears")
+def _(r, i):
+    d = .95
+    x = np.zeros(secs(d))
+    q = (1, 1.1, .92, 1.18)[i]
+    add(x, modes([420 * q, 930 * q, 1490 * q], [.12, .07, .04], [1, .5, .25], .35, .001), 0, .9)                      # clonk
+    add(x, plop(r, 520 * q, .08, 2.0), .05, .6)
+    for k in range(6): add(x, _flap(r, (1.1 + .06 * k) * q, .07), .16 + .105 * k, .75 - .07 * k)
+    return x
+
+
+@fx("brigade_fill", M, "Fire brigade: a bucket goes into the tank. Glug, and a little ding.", 4, -26, 2, 400, 5, prio="high",
+    real=((.5, 1.5), (200, 2600), (0, .5), (.05, 1.2), "a bucket emptied into a barrel"), note="When the bucket arrives")
+def _(r, i):
+    d = 1.15
+    x = np.zeros(secs(d))
+    q = (1, 1.08, .94, 1.14)[i]
+    t = tline(.6)
+    add(x, svf(pink(r, len(t), -.5), 800 * q, .8)[1] * np.minimum(t / .02, 1) * np.exp(-t / .16), 0, 1.6)
+    for k in range(3):
+        u = tline(.14)
+        add(x, np.sin(phase(q * 230 * 1.2 ** k * (1 + .8 * u / .14))) * np.sin(np.pi * u / .14) ** .8, .10 + .13 * k, .6)
+    for k, st in enumerate((0, 7)): add(x, modes([1046 * q * 2 ** (st / 12) * m for m in (1, 2.4)], [.20, .06], [1, .2], .5, .001), .50 + .10 * k, .35)
+    return lp(x, 5000)

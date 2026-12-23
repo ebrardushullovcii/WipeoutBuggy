@@ -1,6 +1,6 @@
 # One crazy effect for every merged weapon
 
-**These are suggestions from agents.** The owner asked for merges that are "pretty crazy" and change the whole round, see [decisions](decisions.md). He hasn't seen these 14 yet and can turn any of them down. Each one can be built, switched off or dropped without touching the others. All numbers are starting values.
+**These are suggestions from agents.** The owner asked for merges that are "pretty crazy" and change the whole round, see [decisions](decisions.md). He hasn't seen these 16 yet and can turn any of them down. Each one can be built, switched off or dropped without touching the others. All numbers are starting values.
 
 **The idea in one sentence:** every merge breaks one rule of the game, and it stays broken for the rest of the round.
 
@@ -22,6 +22,8 @@ More damage doesn't make a merge crazier, because a wave only has so much health
 | **[Dance floor](#dance-floor-the-drop)** | The Drop | Everything has to reload |
 | **[Fire tornado](#fire-tornado-olé)** | Olé! | You have to drive there |
 | **[Pinball](#pinball-jackpot)** | Jackpot | The game decides when a chest comes |
+| **[Drive-in](#drive-in-now-showing)** | Now showing | Surfers only ever want your tank |
+| **[Fire Brigade](#fire-brigade-bucket-chain)** | Bucket chain | The tank never heals |
 
 ## Rules for all of them
 
@@ -32,7 +34,7 @@ More damage doesn't make a merge crazier, because a wave only has so much health
 - **No warning for things you can see.** The Big One gets a sound, because you may be looking the other way.
 - **It has to look like it matters.** Whoever watches for ten seconds should know which merge you have.
 
-## The 14 effects
+## The 16 effects
 
 "Surfers" means everybody who isn't a boss, so special surfers too. Where a number belongs to a boss, it says so.
 
@@ -300,6 +302,38 @@ More damage doesn't make a merge crazier, because a wave only has so much health
 | **Damage** | None of its own |
 | **Bosses** | Hits on them count too |
 
+### Drive-in: Now showing
+
+**There's a film on. The attack can wait.**
+
+- **What you see:** a cinema screen on two legs gets up behind a crowd, far away from your car. Everybody in front of it sits down and eats. 3, 2, 1, and a giant flip-flop chases somebody very red across the beach. THE END, and all the popcorn blows up at once.
+- **What it does:** it stops the thickest crowd for a moment, on a side of the map where you aren't.
+- **It keeps out of your way:** never close to the car, never on the road right ahead, one at a time, and it folds up when you drive up to it.
+
+| | |
+|---|---|
+| **Trigger** | Every 20 s, as soon as 12 surfers stand close together, at least 20 m from the car |
+| **Reach** | 12 m around the middle of that crowd. Whoever is behind the screen sees nothing and walks on |
+| **Seconds** | 5 s. After that nobody can be caught again for 6 s, like with the evolutions |
+| **How many** | At most 40 |
+| **Damage** | 900 to everybody who watched, at the end |
+| **Bosses** | Don't sit down. They walk 40% slower while it runs |
+
+### Fire Brigade: Bucket chain
+
+**Whoever they beat fills up your tank.**
+
+- **What you see:** a red bucket with a face and two small wings flies from the crowd to the water tank, splash. If the tank is fine, it comes to your car instead.
+- **What it does:** it's the only way in the game to get back what the tank has lost. That's strong, so there's a limit per wave.
+
+| | |
+|---|---|
+| **Trigger** | 10 surfers beaten by the Fire Brigade fill one bucket |
+| **What comes** | 5 health for the tank, or 3 for the car if the tank is full. If both are full, the bucket waits |
+| **How many** | At most 60 health per wave. The tank has 1,000 |
+| **Damage** | None of its own |
+| **Bosses** | Count as one surfer |
+
 ## Build sheet
 
 ### The table
@@ -411,7 +445,28 @@ Pinball_On,Pinball,On,1
 Pinball_Hits,Pinball,Hits,2500
 Pinball_PerWave,Pinball,PerWave,2
 Pinball_ChestSeconds,Pinball,ChestSeconds,45
+DriveIn_On,DriveIn,On,1
+DriveIn_PopRadius,DriveIn,PopRadius,3
+DriveIn_PopShare,DriveIn,PopShare,0.6
+DriveIn_Every,DriveIn,Every,20
+DriveIn_Enemies,DriveIn,Enemies,12
+DriveIn_AwayMetres,DriveIn,AwayMetres,20
+DriveIn_SeatRadius,DriveIn,SeatRadius,12
+DriveIn_Seats,DriveIn,Seats,40
+DriveIn_FilmSeconds,DriveIn,FilmSeconds,5
+DriveIn_EndDamage,DriveIn,EndDamage,900
+DriveIn_BossSlow,DriveIn,BossSlow,0.4
+FireBrigade_On,FireBrigade,On,1
+FireBrigade_SteamEvery,FireBrigade,SteamEvery,1
+FireBrigade_SteamRadius,FireBrigade,SteamRadius,4.5
+FireBrigade_SteamShare,FireBrigade,SteamShare,6
+FireBrigade_PerBucket,FireBrigade,PerBucket,10
+FireBrigade_TankHealth,FireBrigade,TankHealth,5
+FireBrigade_CarHealth,FireBrigade,CarHealth,3
+FireBrigade_MostPerWave,FireBrigade,MostPerWave,60
 ```
+
+The `Pop…` and `Steam…` rows belong to the attacks of the Drive-in and the Fire Brigade, so they count even with the effect off.
 
 Add the table to the list in `data/README.md`, or `check-data.mjs` complains.
 
@@ -424,7 +479,7 @@ Names as they are on `main`. Keep each effect in its own part of its weapon's fi
 | **Storm grid** | `ATowerActor::Think`. If `Gather(Me, Range())` is empty, look again from the other towers. The shot also has to start at that tower, so `Muzzle()` needs the same switch |
 | **Kraken** | `ARoundGame::StartWave`, where `Queue.Add` gets its road. Change the road and add the seconds, then sort again |
 | **Tsunami** | `ACrowd::BlowToSea` sends surfers to the start of their road already. Set the new road first. It leaves out flyers and bosses: use `Ground` for flyers and `Push` for bosses |
-| **Ghost army** | `AArsenal::CarAt()` and `CarFlat()`. Run `Advance` a second time with another place and its own timers. That's the biggest job of the 14, because 68 places ask where the car is |
+| **Ghost army** | `AArsenal::CarAt()` and `CarFlat()`. Run `Advance` a second time with another place and its own timers. That's the biggest job of them all, because 68 places ask where the car is |
 | **Alien abduction** | `FSurfer`: change what kind he is, lower his health, stop drawing the gear |
 | **Crab bombers** | `ACrowd::Push` moves a boss back along his road. Parts go on as extra meshes |
 | **Flamingo blender** | Count where the ring beats somebody. Keep the count in `AArsenal`, not in the weapon's timer |
@@ -435,6 +490,8 @@ Names as they are on `main`. Keep each effect in its own part of its weapon's fi
 | **Dance floor** | Set the timers of all weapons and working towers to zero |
 | **Fire tornado** | `ABuggyPawn::LaunchFrom`, as the geyser does it |
 | **Pinball** | `ALootField::Drop` in front of the car |
+| **Drive-in** | Built, in `WeaponDriveIn.cpp` |
+| **Fire Brigade** | Built, in `WeaponFireBrigade.cpp`. The tank gets its water from `ARoundGame::FillTank` |
 
 **In endless mode,** swapping the merge out ends its effect right away: the foam, the sharks and the run disappear, and the jug is gone.
 

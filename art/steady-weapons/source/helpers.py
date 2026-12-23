@@ -11,3 +11,4 @@ def car(at,ang,place,make):
 def chest(q,h=.95):return V(q)+Z*h
 def stand(q,act,ang=None,look=None,big=False):
  put(ACTS[act],Matrix.Translation(on(q))@T(r=(0,0,ang if ang is not None else yaw(V(look)-V(q)))))
+def piece(r,clipname=None,f=1):return still([r,*r.children_recursive],clipname,f,r)   # here the skeleton itself is the piece

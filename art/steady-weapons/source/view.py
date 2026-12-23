@@ -61,3 +61,21 @@ def flop(l):
  return L
 for l in range(5):row('flip-flop launcher, level %d'%(l+1),lambda:flop(l))
 row('Sole Mates, the pair 9 m ahead',lambda:flop(4)+[at(ran.choice(so),Matrix.Translation(V((0,-9,0)))@T(r=(0,0,180),s=.8))])
+W=load('drive-in');dc=shape(W['Drive_Cart']);dw=shape(W['Drive_Crew'],'Crew_Throw',5);cf=shape(W['Corn_Flop_1']);sc=shape(W['Drive_Screen'],'Screen_Film',30)
+def drivein(n=12):
+ L=[at(dc,Matrix.Translation(TOP_)),at(dw,Matrix.Translation(TOP_+Z*.168))]
+ for q in spots(n,300,26,5):L.append(at(ran.choice(pop),Matrix.Translation(q)@T(s=1.5)))
+ for q in spots(14,300,26,5):L.append(at(cf,Matrix.Translation(q)@T(r=(0,0,ran.uniform(0,360)),s=1.35)))
+ return L
+row('Drive-in',drivein,24)
+row('Drive-in, a film 27 m away, beside the road',lambda:drivein()+[at(sc,Matrix.Translation(V((8,-26,0)))@T(r=(0,0,180-17)))])
+W=load('fire-brigade');en=shape(W['Brigade_Engine']);bg=shape(W['Brigade_Gun'],'Brigade_Fire',4);fm=shape(W['Brigade_Flame'],'Spark_Fire',4);fj=shape(W['Fire_Jet'],'Fire_Run',3);cl=[shape(W['Steam_Burst'],'Steam_Puff',f) for f in(3,6,10)]
+def brigade():
+ M=Matrix.Translation(FO+Z*.30);L=[at(en,Matrix.Translation(FO)),at(bg,M),at(fm,M@T((-.172,.09,.205)))];nz=FO+Z*.45;w=.8;R=34
+ for j in range(2):
+  q=spots(1,200,12,5)[0];d=(q-nz).normalized();sd=d.cross(Z).normalized()*.16
+  for o,s in((je,1),(fj,-1)):p=nz+sd*s*.4;e=nz+d*R+sd*s;L.append(at(o,toward(e-p,p,(w,R/10,w))))
+  for i in range(4):L.append(at(sp,toward(-d,nz+d*ran.uniform((q-nz).length,R),(.6,)*3)))
+  if ran.random()<.7:L.append(at(ran.choice(cl),Matrix.Translation(q-Z*.6)@T(s=1.2 if abs(q.x)<4.5 else 2.2)))
+ return L
+row('Fire brigade',brigade,24)

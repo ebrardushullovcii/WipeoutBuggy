@@ -232,6 +232,8 @@ public:
 	void Freeze(bool bOn);
 	bool IsPicking() const { return bLooting; }
 	void HealCar(float By) { Health = FMath::Min(Health + By, MaxHealth); }
+	/** The Fire brigade's buckets. Nothing else ever puts water back into the tank. */
+	void FillTank(float By);
 	/** From the towers: how much faster the weapons fire now, and how much harder they hit while the car flies. */
 	float CarCharge() const;
 	float FlyBonus() const;

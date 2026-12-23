@@ -1,12 +1,13 @@
 #pragma once
 
-#include "WeaponCarPart.h"
+#include "WeaponMerge.h"
 
 /**
  * What the three steady weapons share: Popcorn cannon, Squirt gun and Flip-flop launcher. They shoot often, and always at whoever is closest.
  * Each part on the car has two halves. The foot stays on its place, and the top turns to whoever gets shot at.
+ * The two merges made of them, Drive-in and Fire brigade, do all that as well. That's why this knows about merge effects.
  */
-class FSteadyAct : public FCarPartAct
+class FSteadyAct : public FMergeAct
 {
 protected:
 	/** Who gets it right now, and the way the top looks in the world. */
@@ -67,6 +68,35 @@ protected:
 		const FVector D = At - CarAt(), Way = Ahead().GetSafeNormal2D();
 		const double Far = D | Way;
 		return Far > 0. && Far < 4000. && FMath::Abs(D.X * Way.Y - D.Y * Way.X) < 450.;
+	}
+	/** Where a jet ends that goes from here through somebody: at the end of its reach, and never through the ground. */
+	FVector JetEnd(const FVector& From, const FVector& Through, float Far) const
+	{
+		const FVector D = Through - From;
+		const FVector Way = D.GetSafeNormal2D().IsNearlyZero() ? Ahead() : D.GetSafeNormal2D();
+		double Rise = FMath::Clamp(D.Z / FMath::Max(D.Size2D(), 50.), -0.6, 1.5);
+		for (int32 k = 2; k <= 6; ++k)
+		{
+			const double At = Far * k / 6.;
+			const FVector P = From + Way * At;
+			Rise = FMath::Max(Rise, (Floor(FVector2f(P.X, P.Y), From.Z) + 45. - From.Z) / At);
+		}
+		return From + (Way + Skyward(float(FMath::Min(Rise, 1.5)))) * Far;
+	}
+	static bool InJet(const FSurfer& S, const FVector& From, const FVector& To, float Radius)
+	{
+		const FVector2f A(From.X, From.Y), Way = FVector2f(To.X, To.Y) - A;
+		const float U = ((S.Flat() - A) | Way) / FMath::Max(Way.SizeSquared(), 1.f);
+		if (U < 0.f || U > 1.f || FVector2f::Distance(S.Flat(), A + Way * U) > Radius) return false;
+		// Through a kite and through the crowd below it, but not to the bridge above or the gorge below.
+		return FMath::Abs(S.Pos.Z - S.Lift - FMath::Lerp(From.Z, To.Z, (double)U)) < 450.;
+	}
+	/** Draws ten metres of water or fire from here to there, or as far as it has come. */
+	void DrawJet(FName Piece, FName Runs, const FVector& From, const FVector& To, float Long, float Wide, FPropMemo& Memo) const
+	{
+		const FVector D = To - From;
+		const double L = FMath::Clamp(double(Long), 40., FMath::Max(D.Size(), 40.));
+		Put(Piece, FTransform(Along(D), From, FVector(Wide, L / 1000., Wide)), Runs, Round01(Clock(), ClipSeconds(Piece, Runs)), &Memo);
 	}
 	/** Projectiles and splashes are small at level 1, too, but never so small that nobody sees them. */
 	static float Grown(const FShot& W, float Small) { return FMath::Lerp(Small, 1.f, FMath::Clamp(W.Look, 0.f, 1.f)) * FMath::Max(W.Look, 1.f); }

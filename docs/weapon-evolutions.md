@@ -141,7 +141,7 @@ Many tricks carry, tie up or lead surfers. Without a limit, that could stop a wh
 
 ### The three steady weapons
 
-Made by agents, not seen by the owner yet. They have no merge, so the effect comes from `Effect` in `weapon_evolutions`.
+Made by agents, not seen by the owner yet. The effects are those of their two merges, Drive-in and Fire Brigade.
 
 | Weapon | Effect | Normally | The new trick | What you see |
 |---|---|---|---|---|
@@ -179,6 +179,8 @@ This keeps the merge special. Whoever builds an evolution shouldn't use any of t
 | **Crab bombers** | Steals boards, stacks up | Attacks from the air, and surfers drive off as racing cars |
 | **Slip and slide** | Bowling lane, hopping germs | A frozen run that lasts, with coffins racing down it |
 | **Flamingo blender** | Swallows, rolls off | A spinning ring around you that nobody gets through |
+| **Drive-in** | A tub to sit around, a giant pair that claps | Every slap pops, so each flip-flop hits a whole row of small crowds |
+| **Fire Brigade** | A hose that swings around, a frying pan on the ground | Water and fire hit the same surfer, and the steam gets everybody around him |
 
 ## How strong merges should be
 

@@ -163,3 +163,5 @@ NuclearDucks_1,NuclearDucks,1,300,2,6,8,28,0,0,0,1,0,0,0,0.55,Replaces rubber du
 CrabBombers_1,CrabBombers,1,150,1.5,6,3.5,45,0,0,0,0,0,0,0.6,0.55,Replaces seagull swarm and crab crew
 SlipAndSlide_1,SlipAndSlide,1,75,0.8,1,5,0,0,0,0,0,8,0.6,1.4,0.55,Replaces sunscreen slick and frost exhaust
 FlamingoBlender_1,FlamingoBlender,1,190,0.35,1,0,14,360,0,0,0,0,0,0,0.55,Replaces inflatable flamingo and saw wheels
+DriveIn_1,DriveIn,1,36,0.6,4,9,30,0,7,0,0,0,0,0,0.55,Replaces popcorn cannon and flip-flop launcher
+FireBrigade_1,FireBrigade,1,24,0.25,2,1.6,34,0,0,0,0.1,0,0,0,0.55,Replaces squirt gun and fire trail

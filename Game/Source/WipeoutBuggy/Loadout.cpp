@@ -24,7 +24,7 @@ void FLoadout::Reset(FName Starting)
 	}
 	for (const FDataRow& R : D.Table("super_weapons").Rows)
 		Recipes.Add({ FName(*R.Cells[0]), R.Name("Weapon1"), R.Name("Weapon2"), R.Name("EffectNeeded"), FMath::Max(R.Int("EffectLevelNeeded"), 1), R.Flag("Ready"), R.Name("Effect2") });
-	for (const FDataRow& R : D.Table("weapon_evolutions").Rows) Evolutions.Add(FName(*R.Cells[0]), { R.Text("DisplayName"), R.Text("What"), R.Num("DamageShare"), R.Flag("Ready"), R.Name("Effect") });
+	for (const FDataRow& R : D.Table("weapon_evolutions").Rows) Evolutions.Add(FName(*R.Cells[0]), { R.Text("DisplayName"), R.Text("What"), R.Num("DamageShare"), R.Flag("Ready") });
 	First = Starting;
 	Weapons = { { Starting, 1 } };
 	Effects.Reset();
@@ -92,8 +92,6 @@ TArray<FName> FLoadout::KeysOf(FName Of) const
 {
 	TArray<FName> Out;
 	for (const FRecipe& R : Recipes) if (R.Weapon1 == Of || R.Weapon2 == Of) for (const FName E : { R.Effect, R.Effect2 }) if (R.IsKey(E) && Effect(E)) Out.AddUnique(E);
-	// A weapon that has no merge yet brings its own.
-	if (const FEvolution* E = Evolution(Of); E && Effect(E->Effect)) Out.AddUnique(E->Effect);
 	return Out;
 }
 

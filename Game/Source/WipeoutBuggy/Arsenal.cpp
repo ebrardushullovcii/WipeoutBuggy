@@ -671,7 +671,7 @@ void AArsenal::FireElsewhere()
 	if (!FSecondPlace::Now || Round->IsOver()) return;
 	// These have only one of something, or it sits on the car. A second one would take it away from there.
 	static const TSet<FName> Stay = { "GhostArmy", "RubberDuckArmy", "FireTrail", "InflatableFlamingo", "DiscoBall", "GhostCars", "SawWheels", "DanceFloor", "Tsunami", "PersonalWave",
-		"SharkPack", "GiantOctopus", "LaserHeadlights", "FrostExhaust", "LightningLink", "StormGrid", "SlipAndSlide", "FlamingoBlender", "SquirtGun" };
+		"SharkPack", "GiantOctopus", "LaserHeadlights", "FrostExhaust", "LightningLink", "StormGrid", "SlipAndSlide", "FlamingoBlender", "SquirtGun", "FireBrigade" };
 	// And these since their mini evolution: Fluffy is on a lead, and the parcel hangs on the car's chain.
 	static const TSet<FName> StayLate = { "TornadoDrift", "HarpoonChain" };
 	const double T = Now();

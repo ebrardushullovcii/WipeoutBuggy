@@ -5,6 +5,7 @@ Such a weapon has no places of its own. art/steady-weapons/places.json names a p
   "CornCart": {"weapon": "Popcorn cannon", "like": "Octopus", "first": ["Roof", "Hood"]}
 
 It is blocked by everything that blocks the other one there, and by the other one itself. "first" moves the places whose names begin like that to the front.
+A merged weapon says which parts it "replaces", like in the older lists.
 "move" shifts it on one car, in metres, still inside the room of the other one: a small foot has to stand on the fender, where a wide one hangs over the edge.
 python extra_places.py <art folder>   tries every set of six on every car. It needs a C compiler and takes about a minute.
 """
@@ -32,7 +33,7 @@ def add(parts, art, on):
         for name, new in json.load(open(os.path.join(art, folder, 'places.json'), encoding='utf8'))['parts'].items():
             host = old[new['like']]['places']; rank = lambda i: next((k for k, w in enumerate(new.get('first', [])) if host[i]['name'].startswith(w)), 99)
             came[name] = new['like'], sorted(range(len(host)), key=lambda i: (rank(i), i))
-            parts[name] = dict(weapon=new['weapon'], replaces=[], places=[dict(copy.deepcopy(host[i]), blocked_by=[]) for i in came[name][1]])
+            parts[name] = dict(weapon=new['weapon'], replaces=new.get('replaces', []), places=[dict(copy.deepcopy(host[i]), blocked_by=[]) for i in came[name][1]])
             for p in parts[name]['places']: p['at'] = [round(a + b, 3) for a, b in zip(p['at'], new.get('move', {}).get(on, {}).get(p['name'], (0, 0, 0)))]
     for name, (like, order) in came.items():
         for i, h in enumerate(order):
@@ -47,7 +48,7 @@ def add(parts, art, on):
                     else: hit = far(q, here) < UNKNOWN or any(label(other, j) in n['blocked_by'] for n in near)
                     if hit: block(parts, name, i, other, j)
             for other, (its, rows) in came.items():
-                if other <= name: continue
+                if other <= name or other in parts[name]['replaces'] or name in parts[other]['replaces']: continue
                 for j, r in enumerate(rows):
                     q = old[its]['places'][r]
                     if far(q, here) < SAME if its == like else label(its, r) in here['blocked_by'] or label(like, h) in q['blocked_by']: block(parts, name, i, other, j)

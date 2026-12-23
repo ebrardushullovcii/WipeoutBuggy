@@ -26,11 +26,11 @@ class FSquirtAct : public FSteadyAct
 	/** From the art, in cm: the top of the stand, the nozzle and the bottom of the bowl seen from there, and how high the water stands in a full bowl. */
 	static constexpr float Stand = 27.f, FullBowl = 28.1f;
 	static inline const FVector Nozzle = FVector(0, 45, 16.5), Bowl = FVector(0, -7.5, 26.5);
-	/** The art's jet is this long. It comes out this fast. */
-	static constexpr float JetLong = 1000.f, JetSpeed = 6500.f;
+	/** The water comes out this fast. */
+	static constexpr float JetSpeed = 6500.f;
 	/** The bowl never gets emptier than this, so the fish still looks out. */
 	static constexpr float Lowest = 0.55f, DrainFor = 13.f, RefillFor = 0.55f;
-	static constexpr float Skims = 45.f, MostTilt = 14.f;
+	static constexpr float MostTilt = 14.f;
 	static constexpr int32 JetsSeen = 5, SplashesSeen = 10;
 
 public:
@@ -95,10 +95,9 @@ public:
 
 	virtual void Draw() override
 	{
-		const float Runs = Round01(Clock(), ClipSeconds("Water_Jet", "Jet_Run"));
 		int32 Seen = 0;
-		for (FJet& J : Jets) if (++Seen <= JetsSeen) DrawJet(J.From, J.To, J.Long, 0.45f + 0.85f * Set.Look, Runs, J.Memo);
-		if (Hose.T >= 0.f) DrawJet(Hose.From, Hose.To, 1.0e6f, 2.4f, Runs, Hose.Memo);
+		for (FJet& J : Jets) if (++Seen <= JetsSeen) DrawJet("Water_Jet", "Jet_Run", J.From, J.To, J.Long, 0.45f + 0.85f * Set.Look, J.Memo);
+		if (Hose.T >= 0.f) DrawJet("Water_Jet", "Jet_Run", Hose.From, Hose.To, 1.0e6f, 2.4f, Hose.Memo);
 		for (FWet& P : Wet) Put("Jet_Splash", FTransform(Along(CarAt() + Skyward(120) - P.At), P.At, FVector(0.8f * Grown(Set, 0.6f))), "Splash_Loop", Round01(Clock() + 0.07f * (P.Id % 7), ClipSeconds("Jet_Splash", "Splash_Loop")), &P.Memo);
 		if (!PartShown()) return;
 
@@ -118,13 +117,6 @@ public:
 private:
 	/** It stays on between two hits. */
 	bool Shining() const { return !Jets.IsEmpty() && Set.L && Now() - Fired < Set.L->Interval * 1.3f + 0.05f; }
-
-	void DrawJet(const FVector& From, const FVector& To, float Long, float Wide, float Time, FPropMemo& Memo) const
-	{
-		const FVector D = To - From;
-		const double L = FMath::Clamp(double(Long), 40., FMath::Max(D.Size(), 40.));
-		Put("Water_Jet", FTransform(Along(D), From, FVector(Wide, L / JetLong, Wide)), "Jet_Run", Time, &Memo);
-	}
 
 	bool Squirt(const FShot& W)
 	{
@@ -155,7 +147,7 @@ private:
 			Point(J);
 			++N;
 			const FVector Way = (J.To - J.From).GetSafeNormal2D();
-			for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id) && (O == S || InJet(*O, J, W.Radius))) { Done.Add(O->Id); Hit.Add({ O->Id, Way }); }
+			for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id) && (O == S || InJet(*O, J.From, J.To, W.Radius))) { Done.Add(O->Id); Hit.Add({ O->Id, Way }); }
 		}
 		Jets.SetNum(N);
 
@@ -186,30 +178,8 @@ private:
 		J.From = Muzzle(Stand, Nozzle);
 		const FSurfer* S = Who(J.Target);
 		const FVector Mid = S && !S->bDead ? Belly(*S) : J.To.IsZero() ? J.From + Ahead() * 1000. : J.From + (J.To - J.From) * 0.5;
-		Reach(J.From, Mid, Set.Reach, J.To);
+		J.To = JetEnd(J.From, Mid, Set.Reach);
 	}
-	void Reach(const FVector& From, const FVector& Through, float Far, FVector& To) const
-	{
-		const FVector D = Through - From;
-		const FVector Way = D.GetSafeNormal2D().IsNearlyZero() ? Ahead() : D.GetSafeNormal2D();
-		double Rise = FMath::Clamp(D.Z / FMath::Max(D.Size2D(), 50.), -0.6, 1.5);
-		for (int32 k = 2; k <= 6; ++k)
-		{
-			const double At = Far * k / 6.;
-			const FVector P = From + Way * At;
-			Rise = FMath::Max(Rise, (Floor(FVector2f(P.X, P.Y), From.Z) + Skims - From.Z) / At);
-		}
-		To = From + (Way + Skyward(float(FMath::Min(Rise, 1.5)))) * Far;
-	}
-	static bool InJet(const FSurfer& S, const FJet& J, float Radius)
-	{
-		const FVector2f A(J.From.X, J.From.Y), Way = FVector2f(J.To.X, J.To.Y) - A;
-		const float U = ((S.Flat() - A) | Way) / FMath::Max(Way.SizeSquared(), 1.f);
-		if (U < 0.f || U > 1.f || FVector2f::Distance(S.Flat(), A + Way * U) > Radius) return false;
-		// Through a kite and through the crowd below it, but not to the bridge above or the gorge below.
-		return FMath::Abs(S.Pos.Z - S.Lift - FMath::Lerp(J.From.Z, J.To.Z, (double)U)) < 450.;
-	}
-
 	/** One turn around the car. Everybody it passes goes down. */
 	void Whirl(float Dt)
 	{
@@ -218,7 +188,7 @@ private:
 		Hose.T += Dt;
 		const float After2 = FMath::Min(360.f * Hose.T / Turn, 370.f), Yaw = Hose.Start + After2;
 		Hose.From = FromCar() ? TopNow(Stand).TransformPosition(FVector(0, 0, 20)) : CarAt() + Skyward(150);
-		Reach(Hose.From, Hose.From + Toward(Yaw) * Far - Skyward(60), Far, Hose.To);
+		Hose.To = JetEnd(Hose.From, Hose.From + Toward(Yaw) * Far - Skyward(60), Far);
 		Fx().Puff(FMath::Lerp(Hose.From, Hose.To, (double)Dice().FRandRange(0.5f, 1.f)), 55.f, Froth, 0.45f, 0.7f);
 		Fx().Foam(Hose.To, 0.35f);
 

@@ -1,4 +1,4 @@
-# Wipeout Buggy · Three steady weapons
+# Wipeout Buggy · Three steady weapons and their two merges
 
 They shoot the closest surfer, all the time. No waiting for a big hit, so they're easy to understand as a first weapon. The owner asked for three: one with bullets that spread over an area, one that goes through, one that bounces from target to target.
 
@@ -51,22 +51,49 @@ Up close, each next to its evolution:
 | Flip-flop launcher, level 3 | 0.5% | 3.8% | 8.3% |
 | Flip-flop launcher, level 5 | 0.8% | 6.4% | 10.3% |
 | Sole Mates, the pair 9 m ahead | 1.1% | 14.7% | 17.5% |
+| Drive-in | 3.2% | 3.2% | 9.0% |
+| Drive-in, while a film runs 27 m away | 3.0% | 2.7% | 10.2% |
+| Fire Brigade | 3.5% | 5.0% | 18.3% |
 
-Worst means that everybody stands exactly on the road.
+Worst means that everybody stands exactly on the road. Steam on the road ahead is drawn smaller than elsewhere, and a ring on the ground shows how far it really goes.
 
 ## Mini evolutions
 
-They have no merge yet, so `Effect` in [weapon_evolutions.csv](../../data/weapon_evolutions.csv) says which effect they need.
+Each needs the effect of its merge, like all other weapons.
 
-- **Movie Night,** with Chain reaction. Every 7 seconds a giant tub lands in the thickest crowd, rather beside the road than on it. Up to nine surfers sit down around it and eat for 4 seconds. Then the whole tub pops.
+- **Movie Night,** with Chain reaction or Bounce. Every 7 seconds a giant tub lands in the thickest crowd, rather beside the road than on it. Up to nine surfers sit down around it and eat for 4 seconds. Then the whole tub pops.
 - **Fire Drill,** with Grudge. As soon as four surfers are close to the car, at most every 8 seconds, the hose gets away and the jet swings around once, 11 m wide.
-- **Sole Mates,** with Bounce. Every 4 seconds, where a flip-flop ends its trip, a left one and a right one, taller than any surfer, finally find each other.
+- **Sole Mates,** with Chain reaction or Bounce. Every 4 seconds, where a flip-flop ends its trip, a left one and a right one, taller than any surfer, finally find each other.
 
 ![Movie Night](renders/movie-night.jpg)
 ![Fire Drill](renders/fire-drill.jpg)
 ![Sole Mates](renders/sole-mates.jpg)
 
-**Suggested merges, not built:** popcorn cannon and flip-flop launcher become the **Drive-in**, squirt gun and fire trail become the **Fire Brigade**.
+## The two merges
+
+Built because every weapon keeps a way to merge. The owner hasn't seen them yet, and each can be taken out without touching the rest.
+
+### Drive-in
+
+**Popcorn cannon and flip-flop launcher, with Chain reaction or Bounce.** The centipede has moved into the popcorn cart. He wears an usher's cap, carries the corn cob on his shoulder and throws flip-flops full of popcorn.
+
+- **Its attack:** four flip-flops every 0.6 s. Each slaps up to eight surfers, one after the other, and every slap pops and hits everybody within 3 m.
+- **Now showing, its round effect:** a cinema screen gets up behind a crowd far away from the car. Everybody in front sits down and watches *Sunburn III* for 5 seconds. Then all the popcorn blows up.
+
+![Drive-in](renders/drive-in.jpg)
+![The Drive-in up close](renders/drive-in-close.jpg)
+
+### Fire Brigade
+
+**Squirt gun and fire trail, with Grudge.** The goldfish is the chief now. His new colleague is a small flame with a helmet that's too big and a match in his hand, and nobody has asked who starts all these fires.
+
+- **Its attack:** two pairs of jets, always water and fire together, through everybody in a row. Where they meet somebody there's steam once a second, 4.5 m around.
+- **Bucket chain, its round effect:** every 10 surfers they beat fill a bucket. It flies to the water tank and gives back 5 health, at most 60 per wave. If the tank is full, the car gets 3.
+
+![Fire Brigade](renders/fire-brigade.jpg)
+![The Fire Brigade up close](renders/fire-brigade-close.jpg)
+
+**Strength in the simulation:** Drive-in 4,785 damage per second, Fire Brigade 3,825. The other 14 merges do between 1,900 and 13,400, half of them less than about 4,700. How the round effects work in detail is in [merge-effects.md](../../docs/merge-effects.md).
 
 ## Pieces
 
@@ -93,16 +120,28 @@ Each weapon has a `.blend` with everything. `package.py` writes three GLB files 
 | | `Slap_Star` | Where it slaps | `Slap_Hit` 11 | 576 | 344 | 172 |
 | | `Mates_Box`, `Mates_Centipede` | The same two in love | `MatesPede_Idle`, `MatesPede_Throw` | 11,898 | 4,044 | 1,170 |
 | | `Sole_Mates` | The giant pair | `Mates_Clap` 30, they meet on frame 14 | 4,760 | 1,903 | 570 |
+| `drive-in` | `Drive_Cart` | Stands on the car | | 7,158 | 2,432 | 714 |
+| | `Drive_Crew` | Turns in the cart, 0.168 m up | `Crew_Idle` 48 loops, `Crew_Throw` 13, lets go on frame 5 | 19,878 | 6,758 | 1,980 |
+| | `Corn_Flop_1`, `_2` | Flip-flops full of popcorn | | 2,651 | 1,855 | 794 |
+| | `Drive_Screen` | 6.4 m wide and 5.2 m tall | `Screen_Up` 14, `Screen_Film` 61, stretched to the length of the film, `Screen_Down` 10 | 10,922 | 5,460 | 2,729 |
+| `fire-brigade` | `Brigade_Engine` | Stands on the car | | 2,530 | 860 | 242 |
+| | `Brigade_Gun` | Turns, 0.30 m up. Water leaves on the left, fire on the right | `Brigade_Idle` 48 and `Brigade_Fire` 8, both loop | 4,216 | 1,433 | 420 |
+| | `Brigade_Flame` | Sits in the bucket on the right | `Spark_Idle` 48 and `Spark_Fire` 12, both loop | 3,612 | 1,227 | 349 |
+| | `Fire_Jet` | 10 m along −Y, like `Water_Jet` | `Fire_Run` 6, loops | 1,622 | 1,604 | 810 |
+| | `Steam_Burst` | Where water and fire meet somebody | `Steam_Puff` 16 | 2,398 | 1,438 | 718 |
+| | `Brigade_Bucket` | 0.6 m tall | `Bucket_Fly` 12, loops | 1,666 | 998 | 498 |
 
-All of them share one colour map, one roughness and metal map and one small picture of flowing water. In the game they're drawn like all other weapon pieces, many at once with one call.
+The Fire Brigade also uses the fish chief, his water, the jet and the splash of the squirt gun, and the Drive-in the pop of the popcorn cannon.
+
+The three weapons share one colour map, one roughness and metal map and one small picture of flowing water. The merges have a copy of their own with signs and a film, and a small picture of flowing fire. In the game they're drawn like all other weapon pieces, many at once with one call.
 
 ## In the game
 
-- **Code:** `WeaponPopcornCannon.cpp`, `WeaponSquirtGun.cpp`, `WeaponFlipFlopLauncher.cpp`, and `WeaponSteady.h` for what they share, like aiming and turning on the car.
+- **Code:** `WeaponPopcornCannon.cpp`, `WeaponSquirtGun.cpp`, `WeaponFlipFlopLauncher.cpp`, `WeaponDriveIn.cpp`, `WeaponFireBrigade.cpp`, and `WeaponSteady.h` for what they share, like aiming and turning on the car.
 - **Places on the cars:** [places.json](places.json). On the buggy they start on the rear wing and the two rear fenders. Each may stand wherever a bigger old part may stand, so the eleven long lists stay as they are. `Game/Tools/extra_places.py` works them out, and `python extra_places.py <art folder>` tries every set of six on every car. Every set fits.
-- **Sounds:** 13 of them, in [steady.py](../sound/source/steady.py).
-- **Try them:** press F1. On the page Loot, "The steady ones" puts all three on the car at level 5. Mini evolutions has the numbers of each evolution.
-- **They're off until somebody has tested them:** `Ready` is `False` in `weapons.csv` and `weapon_evolutions.csv`.
+- **Sounds:** 20 of them, in [steady.py](../sound/source/steady.py).
+- **Try them:** press F1. On the page Loot, "The steady ones" puts all three on the car at level 5. Mini evolutions has the numbers of each evolution. "Everything for a merge, and a chest that asks" has both merges, "Merge effects" switches their round effects on and off or starts them right now, and "Merge numbers" has every number.
+- **They're off until somebody has tested them:** `Ready` is `False` in `weapons.csv`, `weapon_evolutions.csv` and `super_weapons.csv`.
 
 ## Tested, and not tested
 
@@ -115,9 +154,11 @@ All of them share one colour map, one roughness and metal map and one small pict
 From `source`, with Blender 5 or its Python module:
 
 ```sh
-python package.py -- popcorn # popcorn, squirt or flipflop: the .blend and the GLBs
+python paint_merges.py       # the maps of the merges, from those of the weapons
+python package.py -- popcorn # popcorn, squirt, flipflop, drivein or brigade: the .blend and the GLBs
 python check.py -- popcorn
 python look.py -- popcorn Popcorn_Cob Cob_Fire 1,4 30 15   # a quick picture of any piece
 python icon.py -- popcorn && python finish_icon.py popcorn-cannon
+python icon_merge.py drive-in                              # or fire-brigade
 python shot.py -- squirt-gun 100 28 renders   # the pictures, needs map-coast.blend
 ```

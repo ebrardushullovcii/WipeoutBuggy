@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-934 effects in 3168 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+941 effects in 3189 files and 36 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -744,6 +744,13 @@ The speeds and distances are proposals.
 | `ole_throw` **!** | Fire tornado: she spins your car round and throws it across the map. OLE! | 2 | no | 2.4 s | -15 | 1 | 1000 ms | ±2% | When she catches your car. She lets go at 0.72 s |
 | `ole_lands` **!** | Fire tornado: your car lands in the middle of the crowd. Thank you, thank you. | 2 | no | 1.9 s | -15 | 1 | 1000 ms | ±3% | On the landing, instead of the car's own landing sound |
 | `jackpot` **!** | Pinball: JACKPOT! The reels go wild, every bell rings, and a chest pops out in front of you. | 1 | no | 4.2 s | -14 | 1 | - | - | At 2,500 hits. The chest pops out at 2.4 s, that's chest_appear and included here. Turn the music down by 6 dB for 3 s |
+| `drive_film_start` **!** | Drive-in: a cinema screen gets up behind the crowd. Three proud notes, and everybody sits down. | 2 | no | 1.3 s | -24 | 1 | 3000 ms | ±5% | When the screen appears, on frame 1 of Screen_Up. It has to be heard from 40 m away |
+| `drive_film_loop` | Drive-in: the projector ticks, and the film has music. | 1 | yes | 4.0 s | -33 | 1 | - | - | As long as the film runs, at the screen. Fade in 0.1 s, out 0.1 s |
+| `drive_the_end` **!** | Drive-in: THE END. All the popcorn of a cinema at once, and everybody is thrown out. | 3 | no | 1.1 s | -21.5 | 1 | 1500 ms | ±5% | On frame 1 of Screen_Down |
+| `brigade_loop` | Fire brigade: a stream of water and a stream of fire that can't stand each other. | 1 | yes | 4.0 s | -32 | 1 | - | - | One loop for all jets. Fade in 0.08 s, out 0.15 s. It's on for most of the round, so it stays quiet |
+| `brigade_steam` | Fire brigade: fire meets water. Pshhh. | 6 | no | 0.7 s | -30 | 2 | 250 ms | ±6% | On frame 1 of Steam_Puff, about twice a second |
+| `brigade_bucket` | Fire brigade: a full bucket takes off, a bit too proud. | 4 | no | 0.8 s | -27.5 | 2 | 400 ms | ±5% | When the bucket appears |
+| `brigade_fill` **!** | Fire brigade: a bucket goes into the tank. Glug, and a little ding. | 4 | no | 0.7 s | -26 | 2 | 400 ms | ±5% | When the bucket arrives |
 
 ### Loot
 

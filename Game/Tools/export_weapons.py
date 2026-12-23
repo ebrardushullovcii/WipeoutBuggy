@@ -60,8 +60,8 @@ if os.path.exists(os.path.join(art, 'super-weapons-cloud/flamingo-blender/smooth
 # What the two merged towers with Max Volume do to surfers. They come with pull request 137.
 FILES.update({n: f'merged-towers/{d}/{n}' for d, n in (('go-with-the-flow', 'surfer-flow'), ('good-coach-bad-coach', 'surfer-coach')) if os.path.exists(os.path.join(art, 'merged-towers', d, n + '.blend'))})
 
-# The three steady weapons, each with its mini evolution
-FILES.update({n: 'steady-weapons/' + n for n in ('popcorn-cannon', 'squirt-gun', 'flip-flop-launcher')})
+# The three steady weapons, each with its mini evolution, and the two merges made of them
+FILES.update({n: 'steady-weapons/' + n for n in ('popcorn-cannon', 'squirt-gun', 'flip-flop-launcher', 'drive-in', 'fire-brigade')})
 
 
 def drive():

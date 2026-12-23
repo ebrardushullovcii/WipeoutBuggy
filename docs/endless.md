@@ -88,12 +88,12 @@ Reactions start **only in endless**, so normal rounds and their balance stay as 
 
 | State | Weapons | Towers |
 |---|---|---|
-| Wet | PersonalWave, SquirtGun, SharkPack, GiantOctopus, WhaleDrop, SunscreenSlick, Tsunami, Kraken | WaterCannon, Whirlpool |
+| Wet | PersonalWave, SquirtGun, SharkPack, GiantOctopus, WhaleDrop, SunscreenSlick, Tsunami, Kraken, FireBrigade | WaterCannon, Whirlpool |
 | Cold | FrostExhaust, SlipAndSlide | Freezer |
 | Hot | FireTrail, PopcornCannon, MeteorLanding, LaserHeadlights, FireTornado, MeteorShower | Lighthouse |
 | Zappy | LightningLink, LoudSpeakers, DiscoBall, StormGrid, DanceFloor | LightningTower |
 | Floaty | TornadoDrift, UFO, BubbleBlower, BlackHoleDrain, SeagullSwarm, Sharknado, AlienAbduction | GiantFan, RampTower |
-| Bonked | BeachBall, FlipFlopLauncher, CoconutMortar, RubberDuckArmy, BoomerangSurfboard, GhostCars, RoofTower, HarpoonChain, SawWheels, CrabCrew, InflatableFlamingo, Pinball, GhostArmy, NuclearDucks, CrabBombers, FlamingoBlender, and ramming | Decoy, LifeguardPost |
+| Bonked | BeachBall, FlipFlopLauncher, CoconutMortar, RubberDuckArmy, BoomerangSurfboard, GhostCars, RoofTower, HarpoonChain, SawWheels, CrabCrew, InflatableFlamingo, Pinball, GhostArmy, NuclearDucks, CrabBombers, FlamingoBlender, DriveIn, and ramming | Decoy, LifeguardPost |
 
 These states are separate from today's wet, frozen and burning, so the freezer, storm and burning rules don't change.
 
