@@ -115,7 +115,7 @@ public:
 				U.Way = Want.IsNearlyZero() ? Toward(U.Yaw) * Speed : Want;
 				U.Touched.Reset();
 				Next(U, EStep::Scoop);
-				Say("ufo_grab", S->Pos);
+				Say("joyride_scoop", S->Pos);
 				break;
 			}
 			case EStep::Scoop:
@@ -142,7 +142,7 @@ public:
 				U.W.Damage *= Tuned(Worth) * U.W.Count / FMath::Max((float)U.Net.Num(), Tuned(Shares));
 				U.Out = 0;
 				Next(U, EStep::Tip);
-				Say("ufo_drop", U.At);
+				Say("joyride_tip", U.At);
 				break;
 			}
 			case EStep::Tip:
@@ -163,7 +163,7 @@ public:
 			Seat(U, Dt);
 		}
 		Riders.RemoveAll([](const FRider& U) { return U.Step == EStep::Gone; });
-		if (Best < MAX_flt) Hum("ufo_hover_loop", Closest);
+		if (Best < MAX_flt) Hum("joyride_loop", Closest);
 
 		for (int32 k = 0; k < Fallers.Num(); ++k)
 		{

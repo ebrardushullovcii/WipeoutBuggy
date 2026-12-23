@@ -71,8 +71,9 @@ public:
 				if (!Patches.IsValidIndex(k)) return;
 				FSurfer* V = bSlips ? Who(Id) : nullptr;
 				if (!V) continue;
-				if (!W.bEvolved || !Lane.Slips(*V, W, Along, Fast)) Crowd().Push(*V, 1.5f + 2.f * W.L->StopSeconds, FVector2f(Off.X, Off.Y));
-				Say("slick_slip", V->Pos);
+				const bool bRolls = W.bEvolved && Lane.Slips(*V, W, Along, Fast);
+				if (!bRolls) Crowd().Push(*V, 1.5f + 2.f * W.L->StopSeconds, FVector2f(Off.X, Off.Y));
+				Say(bRolls ? "strike_ball" : "slick_slip", V->Pos);
 				Fx().Foam(V->Pos + Skyward(15), 0.5f);
 			}
 		}
@@ -146,7 +147,7 @@ private:
 				P.Along = bLane ? Lane.LaneAlong(P.At, Dir) : Dir;
 				P.Turn = OnSlope(P.At, YawAlong(P.Along));
 				P.Fast = Fast; P.bArrows = Laid % 3 == 1; P.bAgainst = FVector::DotProduct(P.Along, Dir) < 0.;
-				if (bGap) { P.End = P.bAgainst ? 1 : -1; bGap = false; }
+				if (bGap) { P.End = P.bAgainst ? 1 : -1; bGap = false; if (bLane) Say("strike_lane", P.At); }
 				P.Born = T; P.Until = T + W.Seconds; P.Check = T + 0.1 + 0.05 * (Laid % 5); P.Long = Gone / N;
 				P.bSmile = Laid % 4 == 3; // somebody drew a sun in the cream
 				if (Laid++ % 2 == 0)
