@@ -166,7 +166,7 @@ Blue lines differ from the default.
 | Moving water | Let the storm tide or Redwater's flood come and go, any height by hand, how high and how fast it comes, from which depth on surfers swim, whether ships and buckets float, a hole in the water. Only once it is [hooked in](moving-water.md) |
 | Dam finale | Only on the giant dam, and only once it is [hooked in](finale-code.md): let the lake fall, start the last wave, put the king on his road, flood the lake, bring back an old boss, both endings from any moment, the bursting dam, the Plughole, a postcard of right now, and the numbers behind them |
 | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
-| Saved round | What's saved and how long that took, saving now, something worth saving, saving and loading and what differs, leaving, going on, throwing it away, and whether rounds are saved at all |
+| Saved round | What's saved and how long that took, saving now, something worth saving, the towers that are hardest to bring back (merged on a slope, a ramp, long paths in endless), saving and loading and what differs, leaving, going on, throwing it away, and whether rounds are saved at all |
 | Endless | Start endless right now, the swap screen, all 15 reactions on the surfers near the car, how strong they are, how long wet or cold lasts, the big names, both paths of a tower to tier 6, what comes back when you sell one |
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
 | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |

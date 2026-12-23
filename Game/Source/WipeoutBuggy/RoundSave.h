@@ -57,6 +57,8 @@ public:
 	FString Compare(ARoundGame& Round, const UProfile& Me);
 	/** Wave 4 with towers, weapons, a chest and some damage, so there is something to save. */
 	static void Example(ARoundGame& Round);
+	/** That, and the towers that are hardest to bring back: merged on a slope, a ramp, and in endless two long paths. Says which of them found room. */
+	static FString Tricky(ARoundGame& Round);
 
 	/** The last try to write the file failed. It's tried again every few seconds. */
 	bool bUnsaved = false;
