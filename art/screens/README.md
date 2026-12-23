@@ -136,7 +136,7 @@ Import `unreal/plate-*.png` as a Box brush. The PNG is 424 × 424 at 2× with 52
 - First start has no Garage plank, because there are no points yet. The 5-wave version never has one.
 - **Play** makes the car charge at the camera, then water washes over the screen (0.76 s in total) and the map opens.
 - B or Esc on the title asks before quitting. "Stay" is selected.
-- **Credits** contain the line the icon license demands. Keep it until all stand-in stickers are replaced.
+- **Credits** contain the line the icon license demands. No borrowed sticker is left in this folder, so it can go as soon as the game has the new pictures.
 - "Main menu" with Esc or B now also exists on the map screen and after a round.
 
 **Questions** (`ask()` in `js/menu.js`) always look the same: 920 wide, centered, everything else at 62% ink. The safe answer is on the left, mustard, already selected, and is also what B or Esc does. The risky answer is red.
@@ -239,18 +239,18 @@ One page for the title and the pause menu. Back returns to where you came from. 
 
 **The board:** both paths with a picture of all six tiers. Mustard name = next, ticked = owned, dull = later, hazard tape = closed. Select any tier to read what it does, with meters that show what gets better. The bottom always asks one question: buy it now, or wait for free?
 
-**The tower pictures:** all 48 tiers are rendered from the models with one camera, one light and one scale, so a tower really grows from tile to tile. What a tier adds is bright with a cream edge. Everything it already had is a little muted.
+**The tower pictures:** all 108 tiers are rendered from the models with one camera and one light, and every tower keeps one scale, so a tower really grows from tile to tile. What a tier adds is bright with a cream edge. Everything it already had is a little muted.
 
 | Piece | File in `unreal/` | Rules |
 |---|---|---|
-| Tier picture | `towers/<tower>-a1` to `-b6.png`, 512 × 512 | `a` is the left name in `js/towers.js`: flood, blizzard, hurricane, storm. The picture always covers 28 × 28 m, so never crop or scale one on its own |
+| Tier picture | `towers/<tower>-a1` to `-b6.png`, 512 × 512 | `a` is the left name in `js/towers.js`: flood, blizzard, hurricane, storm. The picture covers 28 × 28 m, for Kicker 32, Big Phony 29 and Whistler 28.5. All of one tower's pictures match, so never crop or scale one on its own |
 | In a tile, 168 wide | the same | 190 × 190, centered, lower edge 5 px below the tile's picture, under the name strip. **No clipping:** tall towers rise up to 66 px above the tile |
 | In the big preview, 226 × 226 | the same | 240 × 240, centered, lower edge 8 px below the frame, clipped by it |
 | Tile background | `tower-tile-back.png`, 336 × 224 | The same sky and sand behind every tile, round the two upper corners by 14 |
 | Tier 6 moment | `towers/<tower>-a6-full.png`, `-b6-full.png` | Plain picture without edge |
 | Plain tower, for cards and lists | `towers/<tower>-0.png` | Trimmed, feet on the lower edge |
 
-The names are `cannon`, `freezer`, `gusto` (giant fan) and `livewire` (lightning tower). The duck doesn't sit on tiles, because it would cover the pictures. The ring is enough there. To make them again: `icons/source/towers.py`, then `towers_finish.py`.
+The names are `cannon`, `freezer`, `gusto` (giant fan), `livewire` (lightning tower), `decoy` (Big Phony), `ramp` (Kicker), `lighthouse` (Glare), `whirlpool` (Gurgle) and `lifeguard` (Whistler). For these five, `a` is Superstar, Stunt show, Searchlight, Spin cycle and Beach patrol. The duck doesn't sit on tiles, because it would cover the pictures. The ring is enough there. To make them again: `icons/source/towers.py`, then `towers_finish.py`.
 
 - **Paying empties the tower's own XP bar.** So "Buy it now" shows that same bar with red stripes and what you lose, such as "−56". While it is selected, the bar keeps draining. The line under it says "Empties its own bar. You keep 120."
   - Bar empty: there is nothing to lose, so no bar. "You have 340. You keep 120."
@@ -332,7 +332,7 @@ HUD animation runs on game time while driving. In building and loot the world is
 - Backgrounds are still pictures. The 400-surfer scene and the changing cannon are composites of the real 3D models, and only the water cannon changes shape in the world view.
 - The gamepad is tested in simulation only. `node play.js play` in `work/tools` plays through every screen, `node play.js audit` checks text size, clipped text and things off screen at 1080p and 720p.
 - There is no sound.
-- The borrowed stickers that are left are listed in `CREDITS.md`. The level badge covers the lower right of a slot, so the point of an icon belongs in the upper left.
+- The level badge covers the lower right of a slot, so the point of an icon belongs in the upper left.
 
 ## Continue on another machine
 

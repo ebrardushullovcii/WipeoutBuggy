@@ -21,7 +21,7 @@ def grow_(a,r):
 def grade(rgb,sat=1.22):g=rgb.mean(-1,keepdims=True);return np.clip((np.clip(g+(rgb-g)*sat,0,1)-.5)*1.05+.515,0,1)
 def over(b,ba,f,fa):o=fa+ba*(1-fa);return np.where(o>1e-4,(f*fa+b*ba*(1-fa))/np.maximum(o,1e-4),0),o
 def board(src,new,behind=None,size=28,low=-1.8):
- # behind: the new parts as if nothing stood in front of them. Where an older part hides them, it gets no edge, so faces stay clear
+ # behind: the new parts as if nothing stood in front of them. Where an older part hides them, it gets no edge, and on top of older parts the edge is thin, so faces stay clear
  I=arr(src);n=I.shape[0];s=n/512;al=I[...,3:];c=grade(I[...,:3]);N=arr(new)[...,3]*(I[...,3]>.02);N=np.where(N>.12,np.minimum(1,N*1.15),0)
  # drop specks that peek through gaps
  N=arr(Image.fromarray(np.uint8(N*255)).filter(ImageFilter.MedianFilter(5 if s>1 else 3)));w=N[...,None]
@@ -29,7 +29,7 @@ def board(src,new,behind=None,size=28,low=-1.8):
  sh=Image.new('L',(n,n));ImageDraw.Draw(sh).ellipse((n*.5-5.0/size*n,n*(1+low/size)-.9/size*n,n*.5+5.0/size*n,n*(1+low/size)+.75/size*n),fill=90);sh=arr(sh.filter(ImageFilter.GaussianBlur(3*s)))[...,None]
  b,ba=INK*np.ones_like(c),sh;body=grow(I[...,3] if behind is None else I[...,3]*(I[...,3]>.75),2.2*s)[...,None];b,ba=over(b,ba,INK,body)     # thin ink edge around everything
  b,ba=over(b,ba,c2,al);e1=grow(N,8.5*s)[...,None];e2=grow(N,5.8*s)[...,None]
- if behind is not None:free=1-np.clip(arr(behind)[...,3]-N,0,1)[...,None]*(I[...,3:]>.5);e1,e2=e1*free,e2*free
+ if behind is not None:on=(I[...,3:]>.5)*1.;free=1-np.clip(arr(behind)[...,3]-N,0,1)[...,None]*on;e1,e2=[free*(e*(1-on)+grow(N,r*s)[...,None]*on) for e,r in((e1,3.6),(e2,2.2))]
  b,ba=over(b,ba,INK,e1);b,ba=over(b,ba,CREAM,e2);b,ba=over(b,ba,c,np.minimum(al,w))
  return Image.fromarray(np.uint8(np.dstack([b,ba]).clip(0,1)*255),'RGBA')
 def plain(src):I=arr(src);return Image.fromarray(np.uint8(np.dstack([grade(I[...,:3]),I[...,3:]]).clip(0,1)*255),'RGBA')
