@@ -83,6 +83,23 @@ if W=='guard-moves':
  L=[('Run',17,'Slow motion',62),('RunLook',38,'Anybody watching?',30),('Arrive',10,'Belly flop',50),('Block',5,'Nobody gets past',20),('Repair',9,'Repair',45),('Hold',4,'On your roof',40),('GoHome',4,'Time to go home',55)];gap=3.5;beach(12,30,300,(16,-6,8));lights((.768,-.295,.612),((-8,-10,12),2400,9),((3,8,14),3000,8));backdrop();FONT=font();navy_=plain('Navy','203648');car.hide_render=True
  for i,(c,t,txt,a) in enumerate(L):x=(i-3)*gap;guy('guard',x,0,a,c,t);words(txt,(x*.94,-1.9,.04),.30,navy_)
  s.render.resolution_x=2000;s.render.resolution_y=420;shoot(W,(0,-30,5.4),(.25,0,1.12),44,False,0)
+if W=='carrying':
+ LOOKS={};s.render.resolution_x=2000;s.render.resolution_y=900
+ def dude(who,look,M,at):
+  k=(who,look)
+  if k not in LOOKS:
+   f,a=CREW_[who];n='surfer-'+look+'_LOD0' if who=='surfer' else 'tower-breaker_LOD0'
+   with bpy.data.libraries.load(D+'/../surfers/'+f+'.blend') as (x,y):y.objects=[n]
+   o=y.objects[0];g={q.index:q.name for q in o.vertex_groups};LOOKS[k]=(o,[v.co.copy() for v in o.data.vertices],[[(g[q.group],q.weight) for q in v.groups if q.weight>.004] for v in o.data.vertices])
+  o,vs,ws=LOOKS[k];me=o.data.copy();me.vertices.foreach_set('co',[c for p,w in zip(vs,ws) for c in sum(((M[b]@p)*q for b,q in w),V((0,0,0)))]);me.update();q=B.new('Surfer',me);s.collection.objects.link(q);q.matrix_world=at
+ at=lambda x,y,t:Matrix.Translation((x,y,0))@Matrix.Rotation(radians(t),4,'Z')
+ beach(13,60,260,(20,-6,9));lights((.768,-.295,.612),((-9,-11,14),3000,10),((4,8,16),3600,9));backdrop();car.hide_render=True
+ def pair(kind,who,look,g,c,t,x,y,turn,flt=None):guy(kind,x,y,turn,g,t,flt=False);dude(who,look,surfer_move(kind,who,c,t),at(x,y,turn))
+ pair('guard','surfer','coco','Grab','Grabbed',15,-8.6,-.2,38);pair('guard','surfer','kip','CarryRun','Carried',34,-5.3,-.4,44);pair('muscle','breaker','','CarryRun','Carried',36,-1.7,.2,40)
+ guy('guard',1.7,-.5,30,'Toss',84,flt=False);q=.52;a_=at(1.7,-.5,40);dude('surfer','june',surfer_move('guard','surfer','Flying',15),a_@T3(V(release('guard','surfer'))+V((0,-7.5*q,6.2*q-4.9*q*q))))
+ h_=at(10.2,4.6,20);guy('hunk',10.2,4.6,20,'ArmfulRun',36)
+ for i,l in enumerate('kip coco finn luna bo june kip'.split()):dude('surfer',l,armful_move('surfer',i,'Armful',36),h_)
+ shoot(W,(-1.0,-26,3.0),(.75,0,3.0),40,False,0)
 if W=='riders':
  beach(9.5,chips=200,area=(12,-5,7));lights((.768,-.295,.612),((-8,-10,12),2200,9),((3,8,14),3000,8));backdrop();root.location=(0,0,0);root.rotation_euler.z=0
  for x,f in((-.64,5),(.64,20)):guy('guard',x,.40,9 if x>0 else -9,'Hold',f,2.10)
