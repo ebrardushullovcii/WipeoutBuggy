@@ -454,6 +454,7 @@ bool FSpecialEnemies::CanSleep(const ATowerActor& T) const
 
 bool FSpecialEnemies::Sleeps(const ATowerActor& T) const
 {
+	if (Crowd && Crowd->Fresh.Quiets(T)) return true; // packed into a suitcase, or its ears still ring
 	const double Now = Crowd ? Crowd->Clock() : 0;
 	return Naps.ContainsByPredicate([&](const FNap& N) { return N.Who.Get() == &T && Now < N.Until; });
 }

@@ -265,6 +265,7 @@ float ACrowd::BossTakes(FSurfer& S, float Damage, const FDamageFrom& From)
 
 void ACrowd::BossMeetsCar(FSurfer& S)
 {
+	if (Fresh.Knows(S)) { Fresh.MeetsCar(S); return; }
 	ABuggyPawn* Car = Round->Car();
 	if (!Car || S.bDead || S.bUnder || !S.Info->bBoss || Now < S.RammedUntil) return;
 	const FVector D = Car->GetActorLocation() - S.Pos;

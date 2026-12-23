@@ -131,6 +131,7 @@ void ACrowd::LoadClips()
 
 bool ACrowd::Hat(const FSurfer& S, FTransform& Out) const
 {
+	if (Fresh.Hat(S, Out)) return true;
 	const FKind& K = Kind(S);
 	if (K.Hats.IsEmpty()) return false;
 	// The same moment of both clips as in Draw.
@@ -149,6 +150,7 @@ bool ACrowd::Hat(const FSurfer& S, FTransform& Out) const
 
 bool ACrowd::Wears(const FSurfer& S, FName Thing, FTransform& Out) const
 {
+	if (Fresh.IsInside(S)) return Fresh.Wears(S, Thing, Out);
 	const FKind& K = Kind(S);
 	const FKind::FWorn* W = K.Worn.Find(Thing);
 	if (!W || W->At.IsEmpty() || S.Clip != W->Clip) return false;
@@ -248,6 +250,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	}
 	Newer.Setup(*this, *Round, Meshes);
 	Special.Setup(*this, *Round, Newer.Dress, Meshes);
+	Fresh.Setup(*this, *Round);
 }
 
 void ACrowd::MeasureRoads()
@@ -296,6 +299,7 @@ void ACrowd::Clear()
 	for (TPair<FName, float>& H : Hums) H.Value = 0.f;
 	Newer.Clear();
 	Special.Clear();
+	Fresh.Clear();
 }
 
 int32 ACrowd::PickLook(const FSurfer& Me)
@@ -456,6 +460,7 @@ void ACrowd::Advance(float Dt)
 	Allure();
 	Newer.Advance(Dt);
 	Special.Advance(Dt);
+	Fresh.Advance(Dt);
 	Swinging = 0; Widest = 1.f; Bosses.Reset();
 	for (int32 i = 0; i < Surfers.Num(); ++i)
 	{
@@ -477,6 +482,7 @@ void ACrowd::Advance(float Dt)
 	}
 	MoveWaves(Dt);
 	Special.After(Dt);
+	Fresh.After(Dt);
 	for (int32 i = Surfers.Num() - 1; i >= 0; --i)
 	{
 		FSurfer& S = Surfers[i];
@@ -583,7 +589,8 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		return;
 	}
 	if (S.Info->bBoss && Now < S.StaggerUntil) { S.ClipRate = 0.f; return; }
-	if (S.Info->bBoss && S.Kind && MoveBoss(S, Dt)) return;
+	if (Fresh.Knows(S)) { if (Fresh.Move(S, Dt)) return; }
+	else if (S.Info->bBoss && S.Kind && MoveBoss(S, Dt)) return;
 	if (Now < S.StopUntil) { if (!Stiff(S)) Play(S, S.StopClip); else S.ClipRate = 0.f; return; }
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
@@ -882,6 +889,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	Damage = Special.Takes(S, Newer.Takes(S, Damage, From), From);
+	Damage = Fresh.Takes(S, Damage, From);
 	const float Real = FMath::Min(S.Health, Damage);
 	S.Health -= Real;
 	if (Real > S.MaxHealth * 0.02f) S.Flash = 1.f;
@@ -1000,6 +1008,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 	if (S.bDead || S.bUnder || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
 	const float P = Metres * S.Info->PushTaken;
 	if (P <= 0.05f) return;
+	if (Fresh.Pushed(S, P, Direction, ByTower, bForce)) return;
 	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) S.Along = FMath::Max(S.Along - P, 0.f); return; } // a boss only loses a little ground
 	S.PushRest = Now + Round->Rule("PushRestSeconds");
 	const FVector2f D = Direction.IsNearlyZero() ? Uphill(S) : Direction.GetSafeNormal();
@@ -1236,6 +1245,7 @@ void ACrowd::Draw(float Dt)
 		Newer.Dress.Jiggle(S, Now, B);
 		Newer.Chains.Pose(S, A, B, Blend);
 		Special.Pose(S, A, B, Blend);
+		Fresh.Pose(S, A, B, Blend);
 		const float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
 		const float Ice = Stiff(S) ? 1.f : Now < S.FrozenUntil || Now < S.SlowUntil ? 0.35f : 0.f;
 		Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
@@ -1260,6 +1270,7 @@ void ACrowd::Draw(float Dt)
 		}
 		S.WasFrame = B;
 	}
+	Fresh.Draw();
 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
 	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
 	Suit.End();

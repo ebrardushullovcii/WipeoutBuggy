@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "CrowdLookups.h"
+#include "FreshBosses.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
@@ -11,6 +12,9 @@
 #include "SpecialEnemies.h"
 #include "WalkGrid.h"
 #include "Crowd.generated.h"
+
+/** The bosses of the five new maps are hooked in: docs/new-bosses/game-code.md. */
+#define WB_FRESH_BOSSES 1
 
 /** The lines that call the ten newest enemies are in, so their own files can compile. */
 #define WITH_SPECIAL_ENEMIES 1
@@ -379,6 +383,9 @@ public:
 	FNewerEnemies Newer;
 	/** The ten with a job of their own, from the beachcomber to the tire roller. */
 	FSpecialEnemies Special;
+	/** The bosses of the five new maps. */
+	FFreshBosses Fresh;
+	friend class FFreshBosses;
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	/** Whoever roams freely goes around towers and what they stand on. Off: straight through, as before. */
@@ -410,7 +417,7 @@ public:
 	inline static float CrusherHits = 0.5f;
 	/** What moving and drawing everyone cost in the last frame, for the speed test. */
 	double MoveMs = 0, DrawMs = 0;
-	int32 Alive() const { return AliveCount + Births.Num(); }
+	int32 Alive() const { return AliveCount + Births.Num() + Fresh.Pending(); }
 	/** Later groups wait on the ship while this many are alive. From the F1 menu, and 0 there means the number in rules.csv. */
 	static int32 MostAtOnce();
 	inline static int32 MostHere = 0;
