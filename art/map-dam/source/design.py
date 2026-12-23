@@ -68,7 +68,7 @@ plug=(188,238,25,28.5,20.6)                                           # the Plug
 catch=(108,-96);FLIGHT=8.
 # Waves turned to stone on the lake floor, longer hills on land: x, y, direction, crest spacing. They come at you whichever way you drive
 wind=[(-90,250,-70,44),(20,310,100,46),(130,260,30,44),(-200,280,20,46),(260,250,-40,46),(-180,130,60,46),(60,150,-20,42),(250,140,75,48),(-320,240,-60,52),(-330,80,40,54),(330,130,120,54),(-240,-40,-30,52),(-60,-105,15,46),(120,-90,65,50),(230,0,100,52),(-300,-240,20,54),(-120,-270,75,50),(0,-300,-10,52),(140,-275,110,50),(300,-230,-35,54),(350,-120,70,54)]
-cones=[];barges=[]                                                     # found by land.py on open ground, then written down here
+cones=[(-271.0, -17.0), (273.0, -29.0), (133.0, -115.0), (164.0, -27.0), (-170.0, 44.0), (29.0, -97.0), (222.0, -274.0), (329.0, 128.0), (360.0, 209.0), (230.0, 31.0), (-4.0, -290.0)];barges=[(-172.0, 258.0), (-116.0, 306.0), (-206.0, 169.0), (152.0, 118.0), (-222.0, 315.0), (80.0, 307.0)]                                                     # found by land.py on open ground, then written down here
 lips=[(-52,92,90),on_dam(6,11)+(276,),(-22,152,90),(188+25,238,0)]
 # ---- Things to find
 duck=(-296,112);pond=(226,-22);wheel=(-66,-116);castle=mesas[5][:3];leap=-6;cartwheel=(33.,31.)      # cartwheel: degrees along the dam, metres downstream
@@ -78,7 +78,7 @@ king=[(24,428,20),(26,410,11.6),(28,392,6.6),(30,368,5),(32,345,5),(32,322,5),(3
 # The last ride, on the flooded lake: from the breaking wave round the Plughole, over the town's roofs, past the tank, up the dam and off the top
 RIDE_LEVEL=26.5;ride=[(40,330),(105,326)]+[(188+66*cos(radians(a)),238+66*sin(radians(a))) for a in range(95,-125,-24)]+[(98,176),(40,200),(-8,192),(-30,150),(-36,98),(-52,44),(-54,-6),(-38,-58),(-12,-105),(0,-150),(0,-188)]
 def barriers():
- return [('Garage wall',d*8,0,5,28,0,37) for d in (-1,1)]+[('Race post',gate[0],gate[1]+d*12,3,3,0,34) for d in (-1,1)]+[('LOCK • rising barrier',*gate,1,21,0,30)]
+ return [('Garage wall',d*8,0,5,28,0,37) for d in (-1,1)]+[('Race post',gate[0],gate[1]+d*12,3,3,0,34) for d in (-1,1)]+[('LOCK • rising barrier',*gate,1,21,0,40)]
 resets=[(0,-43,90),(0,38,270),(-30,28,150),(28,-27,-60),(-236,84,-120),(-176,2,-10),(-84,-60,0),(56,-32,-150),(134,14,-120),(214,84,-120),(-150,128,-90),(-104,58,-70),(-60,40,-10),(98,116,-110),(82,212,-100),(-300,40,0),(300,120,180),(0,-116,90),(-215,-243,0),(-60,-262,90),(60,-262,90),(215,-240,150),(320,-190,120),(-330,-190,60),(-142,-130,70),(142,-130,110),(250,-60,150),(-52,60,90),(-290,205,-20),(330,20,150)]
 if __name__=='__main__':
  print('roads',[round(float(np.linalg.norm(np.diff(q,axis=0),axis=1).sum()),1) for q in paths]);trees=[cKDTree(q) for q in paths]

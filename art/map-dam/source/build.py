@@ -60,7 +60,7 @@ orange,gold,navy,mint,teal,cream,red='ef8a3c','ffbc31','17314a','32d4be','138995
 Y,X=np.mgrid[Y0:Y1+1,X0:X1+1];nx=Z.shape[1];idx=np.arange(Z.size).reshape(Z.shape)[:-1,:-1].ravel()
 mesh('Dam • ground',np.stack([X,Y,Z],-1).reshape(-1,3),np.stack([idx,idx+1,idx+nx+1,idx+nx],1),C.reshape(-1,3),1,smooth=True)
 for tag,x,y,w,d,t,h in plan['barriers']:
- base=21.4 if tag.startswith('LOCK') else 0;o=box(tag,(x,y,(base+h)/2),(w,d,h-base),{'Garage wall':navy,'Race post':teal,'LOCK • rising barrier':gold}[tag],12 if tag.startswith('Garage') else 6,radians(t))
+ base=31.4 if tag.startswith('LOCK') else 0;o=box(tag,(x,y,(base+h)/2),(w,d,h-base),{'Garage wall':navy,'Race post':teal,'LOCK • rising barrier':gold}[tag],12 if tag.startswith('Garage') else 6,radians(t))
  if tag.startswith('LOCK'):lock=o
 x,y=plan['gate'];box('Arch • gate',(x,y,34.7),(3,27,1.4),teal)
 shapes,put=parts.lay(plan);made={}

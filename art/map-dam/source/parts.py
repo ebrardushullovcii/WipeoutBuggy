@@ -52,7 +52,7 @@ def solids(plan):
  """(name, points, faces, colours) in world space for everything a car can hit."""
  shapes,put=lay(plan);out=[]
  for n,x,y,z,t,up in put:v,f,c=shapes[n];out.append((n,v@matrix(t,up).T+[x,y,z],f,c))
- for n,x,y,w,d,t,h in plan['barriers']:v,f,c=box_at(x,y,w,d,t,21.4 if n.startswith('LOCK') else 0,h,gold if n.startswith('LOCK') else teal);out.append((n,v,f,c))
+ for n,x,y,w,d,t,h in plan['barriers']:v,f,c=box_at(x,y,w,d,t,31.4 if n.startswith('LOCK') else 0,h,gold if n.startswith('LOCK') else teal);out.append((n,v,f,c))
  for x,y,g in gate_legs(plan):out.append(('Gate leg',*foot(x,y,42.8,72)))
  v,f,c=box_at(0,0,21,28,0,35,37,navy);out.append(('Garage frame',v,f,c));out.append(('Tank base',*drum(0,0,37,11.8,18)));return out
 if __name__=='__main__':

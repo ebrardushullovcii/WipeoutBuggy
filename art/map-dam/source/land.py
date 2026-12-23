@@ -54,6 +54,8 @@ for g in gates:
  Z=np.where((v<GATE_W/2)&(abs(S)<95),np.minimum(Z,np.maximum(cut,np.minimum(Z,sill))),Z)
  below=CREST+1.45*(1-(v/(GATE_W/2+6.5))**2)-2.05-2.6*np.minimum(1,v/(GATE_W/2))**4                    # underside of the bridge
  Z=np.where((abs(S)<GATE_L/2+.6)&(v<GATE_W/2)&(below-Z<3.3),CREST-.35,Z)                                # solid where the car wouldn't fit
+# ---- A sandbar from the last roof to the Lonely island: somewhere dry to land in every wave
+Z=np.maximum(Z,np.where((Y>151)&(Y<238),20.9-.5*np.maximum(0,abs(X+33)-26),-99))
 # ---- Tongue of land to the first roof, and level town streets
 (a,b),(c,e),w,h=spit;d=np.hypot(X-a,Y-np.clip(Y,b,e));Z=np.maximum(Z,np.where(Y<=93,h-.5*np.maximum(0,d-w),-9))
 Z+=ease(20,2,town)*ease(5,11,D)*(STREET-Z)*np.where((abs(X-a)<w+18)&(Y<92),0,1)
@@ -65,7 +67,7 @@ for i,q in enumerate(paths):
  m=ease(36 if i==3 else 24,16 if i==3 else 6,di)*np.where(di<=D+.01,1,0);Z+=m*(np.maximum(target,start[i])-Z)
 Z+=ease(20,7,A)*(np.where(abs(S)<60,Z,np.maximum(21.4,gaussian_filter(Z,7)))-Z)*ease(6,16,D)
 r=np.hypot(X-kingpool[0],Y-kingpool[1]);Z+=ease(kingpool[2]+16,kingpool[2]-4,r)*ease(10,22,D)*(kingpool[3]-Z)
-Z+=ease(46,21,np.hypot(X,Y))*(26.-Z);Z+=ease(22,8,cross)*(26.-Z)
+Z+=ease(34,20,np.hypot(X,Y))*(26.-Z);Z+=ease(22,8,cross)*(26.-Z)
 for a,b in (catch,pond,wheel):Z+=ease(22,9,np.hypot(X-a,Y-b))*(float(height(a,b))-Z)
 Z-=.75*ease(12.5,8,np.hypot(X-pond[0],Y-pond[1]))
 # ---- A ledge half way down the dam's back. You only see it from below
@@ -92,7 +94,7 @@ def envelope(z):
  return z
 pinned=pad<=1.45;ceiling=-envelope(np.where(pinned,-Z,-999.));Z=np.minimum(ceiling,envelope(Z))
 # ---- Banks up to the roofs, rounded at the top so a car stays on the roof
-for x0,x1,y0,y1,side,z in banks+[(-76,-32,92,104,'S',24.7)]:
+for x0,x1,y0,y1,side,z in banks+[(-76,12,92,104,'S',24.7)]:
  run={'N':Y-y1,'S':y0-Y,'E':X-x1,'W':x0-X}[side];lat=np.maximum(0,np.maximum(x0-X,X-x1) if side in 'NS' else np.maximum(y0-Y,Y-y1))
  g=.38;c=g/.029;Z=np.where(((run>-1.6)|(lat>1))&(pad>1.45)&(D>7),np.maximum(Z,z-.1-np.where(run<c,.0145*np.maximum(0,run)**2,g*(run-c/2))-.6*np.hypot(lat,np.maximum(0,-1.6-run))),Z)
 # ---- Shoulders at both ends of every bridge, level with the edge of its deck, so a car rolls up onto it
@@ -103,6 +105,9 @@ for g in gates:
  out=np.maximum(0,abs(S)-GATE_L/2-1.);Z=np.where((abs(S)>GATE_L/2-.6)&(v<GATE_W/2+6)&(v>v0-14)&(Y<OY),np.maximum(Z,lip-.5*out-1.*np.maximum(0,v0-v)),Z)
 # ---- The first row of houses holds back the tongue of land, so the street behind it is level
 Z=np.where((X>-75.6)&(X<11.6)&(Y>=98)&(Y<=141)&(D>7),np.minimum(Z,STREET+.45*np.maximum(0,np.maximum(-70-X,X-6))),Z)
+# ---- Round humps in the plaza and on the bare lake floor by the King's Road
+for a_,b_,R_ in [(-66,-27,12.),(45,-4,12.),(76,13,12.),(-54,1,12.),(0,78,12.),(-20,49,11.),(-27,-73,9.4),(27,-69,9.4),(-52,-46,9.2),(104,254,12.)]:
+ r_=np.hypot(X-a_,Y-b_)*12/R_;Z+=np.where(pinned,0,R_/12*np.interp(r_,[4.2,5.6,6.5,7.6,8.7,9.8,10.9,12],[2.28,2.28,1.84,1.33,.88,.5,.2,0]))
 # ---- Rollers across the crest road
 for a in humps:
  u=np.radians(ANG-a)*rad;Z+=np.where((abs(S)<HALF+8)&(Y<OY),2.6*np.clip(1-abs(u)/16.,0,1)**1.35*ease(HALF+7,HALF-3,abs(S)),0)

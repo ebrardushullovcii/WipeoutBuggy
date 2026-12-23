@@ -39,12 +39,12 @@ The ride is the reward after the win, so nothing can go wrong on it, and it work
 | --- | --- |
 | **The dam** | A smooth wall with a 24 m wide road on top, 900 m long, 44 m up, with 8 rollers. You can drive up from both sides anywhere. The top edge throws you off either way |
 | **4 openings** | 60 m wide, with a bridge over each. Drive through below or across on top. From behind the dam, one is always near |
-| **Sunken town** | Nineteen flat roofs in three rows that step down to the north. Race down the tongue of land and hop from row to row, whatever your speed. The streets are 12 m wide and open at both ends |
+| **Sunken town** | Nineteen flat roofs in three rows that step down to the north. Race down the tongue of land and hop from row to row, whatever your speed. The ramp in front is as wide as the first row, and behind the last row a sandbar leads to the Lonely island. The streets are 12 m wide and open at both ends |
 | **The Plughole** | A giant drain with a pink rim. Drive in from any side, and it shoots you 343 m across the map, 80 m high |
 | **Stone waves** | The whole map rolls: long slopes up, sharp crests, 42 to 54 m apart |
 | **6 stranded ferries** | Ramps on all four sides. They lie on the lake floor and appear one after the other |
 | **6 lookout hills, 10 small ones** | Every side is a way up |
-| **11 kickers** | Round ramps for every direction |
+| **11 kickers, 10 round humps** | Ramps for every direction. Nine of the humps stand round the tank |
 
 ## Roads
 
@@ -146,7 +146,7 @@ The 12 collections and the coast's 121 markers have the same names. The settings
   - His puddle and his things need 15 m around him. The King's Road is within 0.7 m of level for that everywhere, if he is tilted with it.
   - The wave he sends is not a ramp. You jump over it, or it hurts.
 
-`RaceGate` is where the race from the canyon **arrives**, so its barrier stays shut after a win. `RaceGate` and `RaceTransfer` have `arrival` 1.
+`RaceGate` is where the race from the canyon **arrives**, so its barrier always hangs open, 31 m up, and you drive in underneath. Nothing has to move it. `RaceGate` and `RaceTransfer` have `arrival` 1.
 
 For the F1 menu: a slider for the lake, a button for each stage, and one that starts the last ride.
 
@@ -156,17 +156,17 @@ The coast's test car starts from 4,000 random open spots in random directions, o
 
 | Speed | Dam, empty lake: stopped | between stops | in the air | a jump every | Redwater: stopped | between stops | in the air | a jump every |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 60 km/h | 6.0% | 4565 m | 27% | 74 m | 11% | 2154 m | 28% | 69 m |
-| 76 km/h | 6.0% | 5037 m | 41% | 67 m | 11% | 2343 m | 44% | 60 m |
-| 95 km/h | 6.3% | 5109 m | 57% | 69 m | 12% | 2328 m | 62% | 61 m |
+| 60 km/h | 5.7% | 4853 m | 28% | 73 m | 10% | 2570 m | 30% | 65 m |
+| 76 km/h | 5.0% | 6041 m | 42% | 66 m | 9% | 2966 m | 46% | 58 m |
+| 95 km/h | 5.2% | 6205 m | 58% | 68 m | 9% | 3217 m | 64% | 60 m |
 
 A drive lasts 25 seconds or until the car leaves the map, which 60 to 82% of them do. With the full lake, 27% end in the water. Then 4% are stopped at 60 km/h, and there is a jump every 77 m.
 
 `source/ways.py` drives a new car with a weaker engine over all roads both ways, the way in from the race, the road on the dam, and every opening. It also tries the dam from both sides, all hills, kickers and ferries, the roofs, streets, loot, hoops, shrines and reset points. Result: 0 problems. It counts a few misses as fine:
 
-- 8 of 400 drives straight back over the dam get stopped, 6 of them by the edge of a bridge.
+- 7 of 400 drives straight back over the dam get stopped, 6 of them by the edge of a bridge.
 - 7 of 1,800 starts from rest don't get 45 m far.
-- Going back over the roofs from the north only works all the way at 95 km/h on the west side. Otherwise you land in a street.
+- Going back over the roofs from the north only works all the way at 95 km/h on the east side. Otherwise you land in a street.
 
 These are checks on the shapes with a simple car. How it feels needs a drive in the game. `source/finale.py` checks the path of the last ride. The falling lake and the ride haven't been tried in the game either.
 
