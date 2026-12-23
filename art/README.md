@@ -50,7 +50,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 
 ![The water cannon's two final forms](water-cannon-upgrades/renders/hero.png)
 
-[All 48 upgrades on one page](icons/towers-overview.png)
+[All 108 upgrades on one page](icons/towers-overview.png)
 
 ## Surfers and bosses
 
@@ -91,7 +91,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 | Folder | What it is |
 |---|---|
 | [`screens`](screens) | Every game screen as a clickable prototype, plus the pieces for Unreal. Download it and open `index.html` |
-| [`icons`](icons) | Stickers of all effects, enemies, drivers, cars and garage parts |
+| [`icons`](icons) | Stickers of all effects, enemies, bosses, drivers, cars and garage parts, and the pictures of all tower upgrades |
 | [`playtests`](playtests/01-driving) | Films and pictures from the game itself |
 
 ![The driving screen with a boss](screens/renders/drive-boss.png)
