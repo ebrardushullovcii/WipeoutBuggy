@@ -223,7 +223,7 @@ def compare(a, b):
     elif lo > 0 or hi < 0:
         text += f"won {abs(d) * 100:.0f} points {'more' if d > 0 else 'less'} often, between {abs(lo if d > 0 else hi) * 100:.0f} and {abs(hi if d > 0 else lo) * 100:.0f}." + (" With so few rounds that's only a hint." if few else " That's not chance.")
     else:
-        text += f"the difference in wins could be chance ({d * 100:+.0f} points, anything from {lo * 100:+.0f} to {hi * 100:+.0f}). To see a difference of 10 points it takes about {enough(0.1)} rounds each."
+        text += f"{'won just as often' if not d else 'the difference in wins could be chance'} ({d * 100:+.0f} points, anything from {lo * 100:+.0f} to {hi * 100:+.0f}). To see a difference of 10 points it takes about {enough(0.1)} rounds each."
     print(text)
     sure = []
     for key, name in (("tank", "tank left"), ("least_car", "car at its lowest"), ("tank_lost", "tank lost"), ("car_lost", "car lost"), ("seconds", "seconds"), ("car_damage", "car's damage"), ("tower_damage", "towers' damage"), ("xp_earned", "XP earned"), ("kills", "beaten")):

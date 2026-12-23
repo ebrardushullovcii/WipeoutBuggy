@@ -73,6 +73,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 |---|---|
 | [data/README.md](../data/README.md) | What every table and column means. Read it before you change a CSV |
 | [balance.md](balance.md) | Why the numbers are what they are, and how to run the simulation in `sim` |
+| [harness.md](harness.md) | Playing hundreds of whole rounds of the real game's code without Unreal, from small scenario files. Built by agents on 23 December |
 
 ## Art and sound
 

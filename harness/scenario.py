@@ -15,8 +15,15 @@ class Wrong(Exception):
 class Tables:
     """data/*.csv with changes on top. Only what changed is handed to the game."""
 
-    def __init__(self, changed=None):
+    def __init__(self, changed=None, folder=None):
         self.rows, self.changed = {}, set(changed.changed) if changed else set()
+        if folder:
+            if not folder.is_dir():
+                raise Wrong(f"there is no folder {folder}")
+            for f in folder.glob("*.csv"):
+                if not (DATA / f.name).exists() or f.read_text(encoding="utf-8-sig") != (DATA / f.name).read_text(encoding="utf-8-sig"):
+                    self.rows[f.stem] = [r for r in csv.reader(io.StringIO(f.read_text(encoding="utf-8-sig"))) if r]
+                    self.changed.add(f.stem)
         if changed:
             self.rows = {k: [list(r) for r in v] for k, v in changed.rows.items()}
 
@@ -262,9 +269,10 @@ def wave_line(text, wave, mode, tables, fresh):
 SHORT = {"test": "Playtest"}
 
 
-def build(lines, name):
+def build(lines, name, beside=Path()):
     """The lines of one variant, turned into a job for the C++ side."""
-    tables, job = Tables(), {"name": name, "player": {}, "style": "mixed", "first": [], "then": []}
+    other = next((v for _, k, v in reversed(lines) if k == "data"), None)
+    tables, job = Tables(folder=beside / other if other else None), {"name": name, "player": {}, "style": "mixed", "first": [], "then": []}
     state, one, seen_waves, plain = {}, {}, set(), False
     # First everything that other lines depend on.
     for no, key, value in lines:
@@ -292,7 +300,7 @@ def build(lines, name):
     job.update(map=where, switches=f"-Waves={mode} -Difficulty={one.get('difficulty', 'Medium')}", last_wave=last, garage=int(one.get("garage", 1)))
     for no, key, value in lines:
         try:
-            if key in one or key == "name":
+            if key in one or key in ("name", "data"):
                 continue
             if key == "player":
                 player(value, job)
@@ -347,10 +355,10 @@ def build(lines, name):
 
 def read(path):
     """Everything in a file: its title, how many rounds, and one job for each variant."""
-    return parse(Path(path).read_text(encoding="utf-8"), Path(path).stem)
+    return parse(Path(path).read_text(encoding="utf-8"), Path(path).stem, Path(path).parent)
 
 
-def parse(text, title):
+def parse(text, title, beside=Path()):
     base, variants, sweeps, here = [], [], [], None
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.split("#", 1)[0].strip()
@@ -379,7 +387,7 @@ def parse(text, title):
             keys = {k for _, k, _ in own if k not in many and not re.match(r"(in |before |after |wave )", k)}
             lines = [x for x in base if x[1] not in keys] + own + [sweep(no, p, v) for no, p, v in mix]
             label = ", ".join([name] * bool(name) + [f"{p.split(' and ')[0].split('.', 1)[-1]} {v}" for _, p, v in mix]) or title
-            out.append(build(lines, label))
+            out.append(build(lines, label, beside))
     return {"title": title, "rounds": int(top.get("rounds", 40)), "seed": int(top.get("seed", 1)), "jobs": out}
 
 
