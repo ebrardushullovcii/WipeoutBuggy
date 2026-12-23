@@ -48,6 +48,13 @@ void URaceSound::Hush(FName Name, float Seconds)
 	if (FSound* S = Find(Name)) for (const TWeakObjectPtr<UAudioComponent>& C : S->Now) if (C.IsValid() && C->IsPlaying()) C->FadeOut(Seconds, 0.f);
 }
 
+void URaceSound::Hold(bool bOn)
+{
+	for (const TPair<FName, FSound>& S : All) if (!S.Key.ToString().StartsWith(TEXT("ui_"))) for (const TWeakObjectPtr<UAudioComponent>& C : S.Value.Now) if (C.IsValid()) C->SetPaused(bOn);
+	for (const auto& L : Loops) if (L.Value) L.Value->SetPaused(bOn);
+	for (UAudioComponent* C : Motors) if (C) C->SetPaused(bOn);
+}
+
 void URaceSound::Rewind()
 {
 	for (const FName N : { FName("race_countdown"), FName("race_final"), FName("race_finish_win"), FName("race_finish_lose") }) Hush(N, 0.1f);

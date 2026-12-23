@@ -6,6 +6,7 @@
 #include "MapActors.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
+#include "RaceFlight.h"
 #include "RaceSound.h"
 #include "RaceTrack.h"
 
@@ -18,6 +19,8 @@ namespace
 	const TCHAR* ItemPicture(ERaceItem I) { static const TCHAR* N[] = { TEXT(""), TEXT("water-balloon"), TEXT("banana-board"), TEXT("mini-wave"), TEXT("seagull-thief") }; return N[(int32)I]; }
 	FString Face(const ARaceDirector& Race, const FRacer& X) { return X.bPlayer ? FChallenges::Icon(Race.GetDriver(), true) : TEXT("rival-") + X.Row.Name.ToString().ToLower(); }
 	const FLinearColor RoadSand = Hex(0xD9BF8B);
+	/** Seconds after the finish. By then the sign hangs still, and nobody is still holding boost from the race. */
+	constexpr float ResultTakesKeys = 2.3f;
 }
 
 void SRaceScreens::Construct(const FArguments&, ARaceController* InOwner)
@@ -27,11 +30,12 @@ void SRaceScreens::Construct(const FArguments&, ARaceController* InOwner)
 	SetVisibility(EVisibility::HitTestInvisible);
 }
 
-bool SRaceScreens::IsModal() const { return Owner.IsValid() && (Owner->IsStopped() || (Race && Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > 1.6f)); }
+bool SRaceScreens::IsModal() const { return Owner.IsValid() && (Owner->IsStopped() || (Race && Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > ResultTakesKeys)); }
 
 void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
 	Now = Time; Dt = FMath::Min(InDt, .1f);
+	Settings.Tick(Time);
 	Race = Owner.IsValid() ? Owner->GetRace() : nullptr;
 	Me = Race ? Race->GetPlayer() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y;
@@ -50,11 +54,13 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		P.Fill({ 0, Top + 40 }, { W, H + 200 }, Water);
 		for (int32 i = 0; i < 26; ++i) P.Circle({ i * W / 25.f, Top + 50.f + 14.f * FMath::Sin(i * 1.9f + (float)Now * 9.f) }, 52, i % 2 ? WaterLight : Foam);
 	}
-	if (Race->GetPhase() != ERacePhase::Done) Racing(P);
+	const bool bFlight = ARaceFlight::Paint(P, Race->GetWorld(), W, H);
+	if (Race->GetPhase() != ERacePhase::Done) { if (!bFlight) Racing(P); }
 	else if (Race->GetDoneAge() > 1.2f) Result(P);
-	if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
+	if (Settings.IsOpen()) Settings.Paint(P, W, H, Dt);
+	else if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
 	Spots.End();
-	if (IsModal()) Spots.DrawDuck(P, Dt, Now);
+	if (IsModal() && !Settings.IsOpen()) Spots.DrawDuck(P, Dt, Now);
 	return P.Layer;
 }
 
@@ -310,16 +316,17 @@ void SRaceScreens::Pause(const FPainter& P) const
 	ARaceController* C = Owner.Get();
 	struct FButton { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; };
 	TArray<FButton> Buttons;
-	if (Asking)
+	const bool bAsk = Asking != EAsk::Nothing, bLeave = Asking == EAsk::Leave;
+	if (bAsk)
 	{
 		const FVector2f At(W * .5f - 380, 260);
 		P.Plate(EPlate::Navy, At, { 760, 190 });
-		P.Text(TEXT("Leave the race?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
+		P.Text(bLeave ? TEXT("Leave the race?") : TEXT("Race again from the start?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		P.Text(TEXT("This race won't count."), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
-		Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [Self] { Self->Asking = false; } }, { "Leave", TEXT("Back to the maps"), EPlate::Red, [C] { C->Leave(); } } };
+		Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [Self] { Self->Asking = EAsk::Nothing; } }, bLeave ? FButton{ "Leave", TEXT("Back to the maps"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
 	}
-	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Again", TEXT("Race again"), EPlate::Teal, [C] { C->Again(); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->Asking = true; Self->Spots.Focus("Resume"); } } };
-	float Y = Asking ? 500.f : 300.f;
+	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->Asking = EAsk::Again; Self->Spots.Focus("Resume"); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->Asking = EAsk::Leave; Self->Spots.Focus("Resume"); } } };
+	float Y = bAsk ? 500.f : 270.f;
 	for (const FButton& B : Buttons)
 	{
 		const FVector2f At(W * .5f - 260, Y), Size(520, 100);
@@ -329,6 +336,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 		Spots.Add({ B.Id, At, Size, B.Act });
 		Y += 128;
 	}
+	if (!bAsk) P.Piece(TEXT("controls-sign"), { W * .5f + 310, 240 }, { 594, 670 });
 	P.Text(TEXT("F1: try things out"), { W * .5f, H - 70 }, EFont::Bold, 26, Cream, EAlign::Center, 4);
 }
 
@@ -393,10 +401,12 @@ void SRaceScreens::Result(const FPainter& P) const
 
 // ================================================================ keys
 
-void SRaceScreens::Step(FVector2f D) { Spots.Step(D); if (Race && Race->GetSound()) Race->GetSound()->Say("ui_hop", nullptr, .6f); }
+void SRaceScreens::Step(FVector2f D) { if (Settings.IsOpen()) { Settings.Step(D); return; } Spots.Step(D); if (Race && Race->GetSound()) Race->GetSound()->Say("ui_hop", nullptr, .6f); }
 
 void SRaceScreens::MouseMoved(FVector2f At)
 {
+	MouseAt = At;
+	if (Settings.IsOpen()) { Settings.MouseMoved(At); return; }
 	const FName Was = Spots.Current;
 	if (Spots.Hover(At) && Was != Spots.Current && Race && Race->GetSound()) Race->GetSound()->Say("ui_hop", nullptr, .5f);
 }
@@ -406,7 +416,7 @@ bool SRaceScreens::Press(const FKey& K)
 	if (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom) { Spots.Act(); return true; }
 	if (Owner.IsValid() && Owner->IsStopped() && (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::Gamepad_Special_Right))
 	{
-		if (Asking) Asking = false; else Owner->Stop(false);
+		if (Asking != EAsk::Nothing) Asking = EAsk::Nothing; else Owner->Stop(false);
 		return true;
 	}
 	return false;

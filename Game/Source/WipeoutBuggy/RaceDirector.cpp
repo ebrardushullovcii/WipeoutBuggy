@@ -21,8 +21,10 @@
 #include "Misc/Paths.h"
 #include "Profile.h"
 #include "PuffField.h"
+#include "RaceController.h"
 #include "RaceRival.h"
 #include "RaceSound.h"
+#include "SafeFile.h"
 #include "TunePanel.h"
 
 namespace
@@ -34,7 +36,7 @@ namespace
 	/** What races pay, from the same table as rounds. */
 	float Pay(FName Name) { return FGameData::Get().Table("garage_points").Get(Name).Num("Points"); }
 	/** Won races and best times. Kept outside the game's folder, so a new version never loses them. */
-	FString RecordFile(FName Track) { return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), Track.ToString() + TEXT(".txt")); }
+	FString RecordFile(FName Track) { return FSafeFile::Folder() / Track.ToString() + TEXT(".txt"); }
 }
 
 ARaceDirector::ARaceDirector()
@@ -156,7 +158,7 @@ void ARaceDirector::Begin(FRacer& X)
 {
 	const FTransform& At = Track->Grid[FMath::Clamp(X.Row.Grid - 1, 0, Track->Grid.Num() - 1)];
 	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->TuneTo(X.Type, PlayerId >= 0 ? Racers[PlayerId].Car->Tuning() : UBuggyTuning::Get()); X.Rival->SetGhost(false); X.Rival->SetPace(X.Row.Pace); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; }
-	else { X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->AutoInput = FBuggyInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
+	else { X.Car->ForgetKeys(); X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->AutoInput = FBuggyInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
 	X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
 	X.AddBoost(-1.f);
 	X.AddBoost(X.bPlayer ? 0.35f : 0.3f);
@@ -237,6 +239,14 @@ void ARaceDirector::Restart()
 		Plates[i]->SetVisibility(true);
 	}
 	DressPlayer();
+	// Cones and tires that got knocked over stand up again.
+	if (Loose.IsEmpty()) for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) if (It->ActorHasTag("Drum")) Loose.Add({ *It, It->GetActorTransform() });
+	for (const TPair<TWeakObjectPtr<AStaticMeshActor>, FTransform>& L : Loose)
+	{
+		if (!L.Key.IsValid() || L.Key->GetActorTransform().Equals(L.Value, 0.5)) continue;
+		L.Key->SetActorTransform(L.Value, false, nullptr, ETeleportType::ResetPhysics);
+		if (UStaticMeshComponent* M = L.Key->GetStaticMeshComponent(); M && M->IsSimulatingPhysics()) { M->SetPhysicsLinearVelocity(FVector::ZeroVector); M->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector); }
+	}
 	for (FRacer& X : Racers)
 	{
 		// Numbers may have been edited since the last race.
@@ -349,7 +359,13 @@ void ARaceDirector::PlayerKeys(float Dt)
 	const APlayerController* PC = Cast<APlayerController>(Me.Car->GetController());
 	if (!PC) return;
 	const auto Pressed = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->WasInputKeyJustPressed(K)) return true; return false; };
-	if (Pressed({ EKeys::BackSpace, EKeys::Gamepad_Special_Left }) && Clock > -2.f) { Restart(); return; }
+	if (Pressed({ EKeys::BackSpace, EKeys::Gamepad_Special_Left }) && Clock > -2.f)
+	{
+		// Once the race is on, better ask first.
+		ARaceController* C = Phase == ERacePhase::Race ? Cast<ARaceController>(Me.Car->GetController()) : nullptr;
+		if (C) C->Stop(true, true); else Restart();
+		return;
+	}
 	if (Phase == ERacePhase::Count)
 	{
 		const bool bGas = Me.Car->GetInput().Throttle > 0.5f;
@@ -440,7 +456,7 @@ void ARaceDirector::Watch(float Dt)
 			const bool bBack = X.Vel.Size2D() > 400.f && (X.Vel.GetSafeNormal2D() | P.Dir) < -0.4f;
 			WrongWay = bBack ? WrongWay + Dt : 0.f;
 		}
-		if (P.S >= Track->Length) Finish(X);
+		if (P.S >= Track->Length && (Phase == ERacePhase::Race || !X.bPlayer)) Finish(X);
 	}
 	const bool bAway = PlayerId >= 0 && Racers[PlayerId].Fall > 0.f;
 	Wipe = FMath::FInterpConstantTo(Wipe, bAway ? 1.f : 0.f, Dt, bAway ? 1.f / FMath::Max(Water2 * 0.7f, 0.1f) : 3.5f);
@@ -502,7 +518,8 @@ void ARaceDirector::PutBack(FRacer& X, float Speed)
 void ARaceDirector::Finish(FRacer& X)
 {
 	X.bFinished = true;
-	X.Time = Clock;
+	// Two in the same frame: whoever is further past the line was there first.
+	X.Time = Clock - FMath::Clamp((X.Spot.S - Track->Length) / FMath::Max((float)X.Vel.Size() * 0.01f, 1.f), 0.f, 0.05f);
 	if (FirstFinish < 0.f) FirstFinish = Clock;
 	if (X.Rival) X.Rival->SetGhost(true); // finished racers never block the line
 	if (X.bPlayer) EndRace();
@@ -556,8 +573,8 @@ void ARaceDirector::WipeOutPlayer() { if (PlayerId >= 0 && Phase == ERacePhase::
 void ARaceDirector::StartFrom(float S)
 {
 	Restart();
-	bTried = true; // a shorter race sets no records
-	if (S < 1.f) return;
+	if (S < 1.f) return; // from the grid it is a race like any other
+	bTried = true; // a shorter one sets no records
 	Phase = ERacePhase::Race;
 	Clock = S / 19.f;
 	static const float Ahead[7] = { 8, 14, 20, 26, -8, -14, -20 };
@@ -856,7 +873,7 @@ void ARaceDirector::UseItem(FRacer& X)
 			const float Far = (D < 0.f ? 1000.f - D : D) + (O.Item == ERaceItem::None ? 300.f : 0.f);
 			if (Far < Best) { Best = Far; T.Target = O.Id; }
 		}
-		if (T.Target < 0) return;
+		if (T.Target < 0) { X.Item = ERaceItem::Gull; return; } // nobody left to steal from, so keep it
 		USkeletalMeshComponent* G = nullptr;
 		for (USkeletalMeshComponent* P : Gulls) if (!P->IsVisible()) { G = P; break; }
 		if (!G)

@@ -3,6 +3,7 @@
 #include "GameSettings.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
+#include "RaceFlight.h"
 #include "RaceTest.h"
 
 void ARaceGameMode::InitGame(const FString& MapName, const FString& Options, FString& Error)
@@ -25,5 +26,7 @@ void ARaceGameMode::StartPlay()
 	ARaceTest* Test = nullptr;
 	if (FParse::Value(FCommandLine::Get(), TEXT("RaceTest="), Races)) { Test = GetWorld()->SpawnActor<ARaceTest>(); Test->Prepare(*Director, Races); }
 	Director->FinishSpawning(FTransform::Identity);
-	if (!Races) FGameSettings::Get().Start(GetWorld()); // the player's volume, view and buttons
+	if (Races) return;
+	FGameSettings::Get().Start(GetWorld()); // the player's volume, view and buttons
+	ARaceFlight::Begin(Director);
 }

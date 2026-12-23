@@ -155,7 +155,7 @@ def make_items():
 def make_screens_and_sounds():
     """The seven rivals' faces and the race's sounds. Item pictures, signs and the other sounds come with the round."""
     TEX = ue.TextureCompressionSettings
-    folder = os.path.join(CACHE, 'race_screens'); faces = [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith('.png')] + [os.path.join(os.environ['WB_ART'], 'screens', 'img', 'icons', 'driver-nana-nitro-worried.png')]
+    folder = os.path.join(CACHE, 'race_screens'); faces = [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith('.png')] + [os.path.join(os.environ['WB_ART'], 'screens', 'unreal', 'controls-sign.png')]
     fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)
     for f in os.listdir(os.path.join(os.environ['WB_ART'], 'screens', 'fonts')): open(os.path.join(fonts, f), 'wb').write(open(os.path.join(os.environ['WB_ART'], 'screens', 'fonts', f), 'rb').read())
     import_files(faces, '/Game/Art/Screens')

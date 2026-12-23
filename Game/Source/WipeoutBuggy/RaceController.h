@@ -26,7 +26,8 @@ public:
 	bool IsStopped() const { return bStopped; }
 	/** Seconds of the 3, 2, 1 that are left after a pause. */
 	float ResumeLeft() const { return Resume; }
-	void Stop(bool bOn);
+	/** bAskAgain opens the pause with the question whether to start over. */
+	void Stop(bool bOn, bool bAskAgain = false);
 	void Again();
 	/** After a win: straight into the map it opened, or to the menus if that map isn't in the game yet. */
 	void GoOn();
@@ -36,7 +37,10 @@ public:
 private:
 	TSharedPtr<SRaceScreens> Panel;
 	TSharedPtr<SWidget> Holder;
+	FDelegateHandle WindowFocus, Pads;
 	bool bPadNow = false, bStopped = false;
+	/** The mouse belongs to a menu right now, and not to the driving. */
+	bool bMouseInMenus = false;
 	float Resume = 0.f, StepWait = 0.f;
 	FVector2D Mouse = FVector2D::ZeroVector;
 };

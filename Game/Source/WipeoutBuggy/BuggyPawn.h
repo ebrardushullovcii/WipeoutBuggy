@@ -61,7 +61,7 @@ public:
 	const UBuggyTuning& Tuning() const;
 	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
 	void Wear(const TCHAR* Mesh, const FVector& At);
-	void ForgetKeys() { Wanted = FBuggyInput(); }
+	void ForgetKeys() { Wanted = FBuggyInput(); bBoostOn = bBoostHeld = false; }
 	/** Whether somebody is driving right now, or just sitting there. */
 	bool IsTouched() const { const FBuggyInput& I = bAutoDrive ? AutoInput : Wanted; return FMath::Abs(I.Throttle) > .1f || FMath::Abs(I.Steer) > .1f || I.bBoost || I.bDrift; }
 	/** Who sits behind the wheel, by the name in data/drivers.csv. */

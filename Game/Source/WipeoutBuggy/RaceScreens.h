@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "RaceSettings.h"
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -22,10 +23,13 @@ public:
 
 	bool IsModal() const;
 	bool Press(const FKey& Key);
+	/** The settings page gets every key first while it is open. */
+	bool SettingsInput(const FKey& Key, EInputEvent Event) { return Settings.Input(Key, Event); }
 	void Step(FVector2f Direction);
 	void MouseMoved(FVector2f Design);
-	void Click() { Spots.Act(); }
-	void Paused() { Asking = false; Spots.Focus("Resume"); }
+	/** Only what is under the pointer. */
+	void Click() { if (Spots.Hover(MouseAt)) Spots.Act(); }
+	void Paused(bool bAskAgain = false) { Asking = bAskAgain ? EAsk::Again : EAsk::Nothing; Spots.Focus("Resume"); }
 
 private:
 	void Racing(const Sign::FPainter& P) const;
@@ -45,7 +49,10 @@ private:
 	ARaceDirector* Race = nullptr;
 	const FRacer* Me = nullptr;
 	mutable Sign::FSpots Spots;
-	bool Asking = false;
+	mutable FRaceSettings Settings;
+	/** What the pause menu wants to be sure about. */
+	enum class EAsk : uint8 { Nothing, Leave, Again } Asking = EAsk::Nothing;
+	FVector2f MouseAt = FVector2f(-1.f, -1.f);
 	float W = 1920, H = 1080, Dt = 0, ShownBoost = 0;
 	double Now = 0;
 	mutable TArray<FVector2f> Road;

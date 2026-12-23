@@ -17,6 +17,8 @@ public:
 	/** A sound by its name in sounds.csv. With a place it comes from there. */
 	void Say(FName Name, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f) { Start(Name, At, Volume, Pitch); }
 	void Hush(FName Name, float Seconds);
+	/** Stops everything mid-note while the race is paused, and lets it go on from there. The menu's own clicks still sound. */
+	void Hold(bool bOn);
 	/** Lights, music, motors, whoever rushes past, and the crowds at both ends. */
 	void FollowRace(float Dt);
 	/** Back to silence for the next start. */

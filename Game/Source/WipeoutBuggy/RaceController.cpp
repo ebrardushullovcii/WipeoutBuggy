@@ -2,6 +2,9 @@
 #include "BuggyPawn.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GameSettings.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "InputKeyEventArgs.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
@@ -12,7 +15,7 @@
 #include "RaceGameMode.h"
 #include "RaceScreens.h"
 #include "RaceSound.h"
-#include "RoundGame.h"
+#include "TunePanel.h"
 #include "Widgets/SWeakWidget.h"
 
 ARaceController::ARaceController()
@@ -29,10 +32,16 @@ void ARaceController::BeginPlay()
 	SAssignNew(Holder, SWeakWidget).PossiblyNullContent(Panel);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Holder.ToSharedRef(), 10);
 	SetInputMode(FInputModeGameOnly());
+	if (FApp::IsUnattended()) return;
+	// Nobody should lose a race to a doorbell: it waits when its window or the gamepad is gone.
+	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive) { if (!bActive) Stop(true); });
+	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId) { if (Now == EInputDeviceConnectionState::Disconnected && bPadNow) Stop(true); });
 }
 
 void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (WindowFocus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(WindowFocus);
+	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
 	Holder.Reset(); Panel.Reset();
 	Super::EndPlay(Reason);
@@ -44,15 +53,17 @@ ARaceDirector* ARaceController::GetRace() const
 	return M ? M->GetDirector() : nullptr;
 }
 
-void ARaceController::Stop(bool bOn)
+void ARaceController::Stop(bool bOn, bool bAskAgain)
 {
 	if (bOn == bStopped && Resume <= 0.f) return;
 	ARaceDirector* Race = GetRace();
+	if (bOn && Race && Race->GetPhase() == ERacePhase::Done) return; // it is over and paid, there is nothing to pause
 	if (Race && Race->GetSound()) Race->GetSound()->Say(bOn ? "ui_pause" : "ui_resume");
 	bStopped = bOn;
-	Resume = !bOn && ARoundGame::bCountDown && Race && Race->GetPhase() == ERacePhase::Race ? 1.8f : 0.f;
-	if (bOn && Panel) Panel->Paused();
+	Resume = !bOn && FGameSettings::Live.bCountdown && Race && Race->GetPhase() == ERacePhase::Race ? 1.8f : 0.f;
+	if (bOn && Panel) Panel->Paused(bAskAgain);
 	SetPause(bOn || Resume > 0.f);
+	if (Race && Race->GetSound()) Race->GetSound()->Hold(bOn || Resume > 0.f);
 	// Keys that were down when the game paused must not stay stuck afterwards.
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
@@ -64,7 +75,7 @@ void ARaceController::Again()
 	SetPause(false);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
-	if (ARaceDirector* Race = GetRace()) Race->Restart();
+	if (ARaceDirector* Race = GetRace()) { if (Race->GetSound()) Race->GetSound()->Hold(false); Race->Restart(); }
 }
 
 void ARaceController::GoOn()
@@ -92,6 +103,8 @@ bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 	const bool bDown = Args.Event == IE_Pressed;
 	if (bDown) bPadNow = Args.Key.IsGamepadKey();
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
+	// Sticks still have to reach the engine, or the page could not ask where they are.
+	if (Panel && Panel->SettingsInput(Args.Key, Args.Event)) return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;
 	if (bDown && Panel)
 	{
 		const FKey& K = Args.Key;
@@ -113,13 +126,23 @@ void ARaceController::PlayerTick(float Dt)
 	Super::PlayerTick(Dt);
 	if (!Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
-	if (Resume > 0.f) { Resume -= Real; if (Resume <= 0.f) { Resume = 0.f; SetPause(false); } }
+	if (Resume > 0.f) { Resume -= Real; if (Resume <= 0.f) { Resume = 0.f; SetPause(false); if (GetRace() && GetRace()->GetSound()) GetRace()->GetSound()->Hold(false); } }
 	const bool bModal = Panel->IsModal();
-	bShowMouseCursor = bModal && !bPadNow;
-	CurrentMouseCursor = EMouseCursor::None; // the duck is the cursor
+	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
+	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	const bool bTune = Tune && Tune->IsOpen(), bMouse = bTune || bModal;
+	bShowMouseCursor = bTune || (bModal && !bPadNow);
+	CurrentMouseCursor = EMouseCursor::Default;
+	if (bMouse != bMouseInMenus)
+	{
+		// While driving, the engine holds on to the mouse and hides it. In menus it has to let go completely.
+		bMouseInMenus = bMouse;
+		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
+		else SetInputMode(FInputModeGameOnly());
+	}
 	if (!bModal) { StepWait = 0.f; return; }
 	double X, Y;
-	if (GetMousePosition(X, Y) && FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5)
+	if (!(bTune && Tune->HasMouse()) && GetMousePosition(X, Y) && FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5)
 	{
 		int32 Vx = 0, Vy = 0; GetViewportSize(Vx, Vy);
 		Mouse = FVector2D(X, Y); bPadNow = false;
