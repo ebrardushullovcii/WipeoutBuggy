@@ -80,6 +80,24 @@ The camera stays with the driver the whole time. An arrow points to him from sec
 | Below 66% | Trembles. Pieces of the crest fall off | A little greener, as if the sun shone through water |
 | Below 33% | Leans forward over the lake floor and rumbles with each of his plunges | Its shadow lies over the lake floor, about 15% darker. Roads and surfers stay easy to see |
 
+**The four old bosses come back.** Each has 30% of its health, and they come one after the other:
+
+| Second | Boss | Road |
+| ---: | --- | ---: |
+| 40 | Surf van | 1 |
+| 60 | Kite captain | 2 |
+| 80 | Board giant | 3 |
+| 100 | Shark rider | 2 |
+
+In 200 simulated rounds on medium and 150 on hard, that didn't change how hard the wave is. Wins with the car, mixed and with towers: medium 81/81/72% before and 79/83/76% after, hard 61/56/36% and 59/58/39%. It takes four rows in `waves.csv` and a new column for the share of health, 1 everywhere else. The round still ends when the king falls.
+
+**The lake floods back twice,** when he drops below 66% and below 33%. One of his plunges makes the big wave slop over.
+
+- The water rises to 9 m in 2 seconds, stays for 8 and runs off in 2. Not 10 m: then the two squares below would have to stand so high that the king's road tilts. At the start of the King's Road it's 3 m deep.
+- Your car surfs on it, see [below](#5-surfing-on-water). **Without surfing, leave the flood out,** because it would only reset cars.
+- Surfers on the road grab their boards and keep coming at the same speed, at the height of the water. The king wades through it.
+- The two Throne view squares stand at 7.2 m and must not get wet. Raise them to 9.5 m with `need[9]=9.5` beside `need[7]=21.2` in `source/land.py`. Tried on a copy: `ways.py` finds 0 problems, and they still come up in wave 11. At 10.4 m and more, the ground beside the King's Road gets too uneven for him.
+
 **His last stand** is the final third of the road. Six tower squares reach it.
 
 ## 3. You win: the last 50 seconds
@@ -102,14 +120,16 @@ Zero is the moment he is beaten. His clip is `Wipeout`.
 | 12 to 21 | Round the Plughole, which is swallowing the lake in a huge whirlpool. All the surfers ride with you and cheer. They finally got their wave | Cheering, `tsunami_ride` |
 | 27 to 29 | Over the roofs of the sunken town. Only the striped awnings show | Awnings slapping |
 | 31 to 34 | Past the tank. It cheers with its goggles up. The king floats by in his seahorse ring | The tank's happy gurgle |
-| 38.6 | Up the dam and off the top | The music holds its breath |
+| 35 | Cracks run along the wall in front of you, and the first jets of water shoot out | Deep cracking, faster and faster |
+| 38.6 | Up the dam and off the top. **The dam bursts behind you.** It's only to look at, nothing touches the car | The music holds its breath |
 | 39.6 | At the highest point, 49 m up, the picture freezes into a postcard: the car, the board, the sun, the lake | A camera click, then the last chord |
 | 41.8 | The results appear on the postcard | `Win` |
 
 **The ride**
 
 - It follows `VictoryRide`: 1,035 m in 34 seconds at up to 31 m/s, with a 76 m jump at the end. The tightest curve has a radius of 44 m.
-- **Your keys still work, but you can't fail.** A and D slide the board up to 8 m to each side, W and S do flips off the dam. Nothing scores.
+- **Your keys still work, but you can't fail.** A and D slide the board up to 8 m to each side, W and S do flips off the dam.
+- **There are things to collect:** rings on the water and surfers who want a lift, about one every 2 seconds, left and right of the path. Each gives extra garage points, and the postcard shows how many you got. Missing them costs nothing.
 - Holding a key for a second skips to the postcard. After the first win it can be skipped right away.
 - Put one of his own waves (`kings-wave`, 18 m wide) under the board, facing the way you ride. So it looks like a wave everywhere, also where the flood is flat.
 
@@ -139,17 +159,28 @@ Zero is the moment he is beaten. His clip is `Wipeout`.
 
 **Your car is wrecked:** the normal ending. The wave stays where it is.
 
-## 5. What is still missing
+## 5. Surfing on water
+
+Decided for every map, not only this one. Nothing of it has been tried in the game yet, so the numbers are starting values.
+
+- **On:** above 9 m/s, a surfboard flips under the wheels and the water carries the car like ground. In shallow water nothing changes.
+- **Off:** below 7 m/s the car sinks, and is put back on shore as today.
+- **Feel:** slippery, with wide drifts and a wake. Boost and jumps work. A car that lands from a jump above 9 m/s surfs right away.
+- **Code:** in `BuggySim`, a wheel whose ground lies under water takes the water's surface as its ground while surfing. A wheel over water too deep to find any ground needs the same. `ABuggyPawn::WatchForTrouble` measures `WaterDepth`, which must be 0 while surfing, and must not save safe spots on the water.
+- **Bosses, waves and the falling lake** move the water, so read its height every frame.
+- With the test car and the full lake as ground, 3.7% of drives at 76 km/h end in a hard stop, and none in the water.
+
+## 6. What is still missing
 
 | | What |
 | --- | --- |
 | **Sounds** | Dam horn, the king's sip and burp, falling lake (14 s), far wave rumble in five steps, two-note crown theme, plug pop, wave break, whirlpool, badly played fanfare, camera click. The king's own sounds don't exist yet either |
 | **Music** | The ride, 34 seconds, ending on a chord at the postcard |
-| **Models** | A foam front for the breaking wave, a whirlpool for the Plughole. His golden board and his plug come with the king |
+| **Models** | Rings and surfers for the last ride, cracks and water jets for the bursting dam, a surfboard under the car. A foam front for the breaking wave, a whirlpool for the Plughole. His golden board and his plug come with the king |
 | **Pictures** | Two postcards |
 
-**For the F1 menu:** lake level, a button for each stage, height of the king's wave, his health in thirds, "beat the king" and "lose the tank", and the speed of the last ride.
+**For the F1 menu:** lake level, a button for each stage, height of the king's wave, his health in thirds, "beat the king" and "lose the tank", and the speed of the last ride. Also one button for each old boss, "flood now" and the flood's height, things to collect on or off, and "burst the dam". On the driving page: surfing on or off, the speeds where it starts and ends, and how slippery it is.
 
-**To build it in steps:** 1. the falling lake, 2. the wave that grows, 3. the king's entrance, 4. the ride, 5. losing. Each step already works without the next.
+**To build it in steps:** 1. the falling lake, 2. the wave that grows, 3. the king's entrance, 4. the ride, 5. losing, 6. the old bosses, 7. surfing, 8. the flood. Each step already works without the next.
 
 None of this has been tried in the game yet. The times are my starting values, except the ones from his finished clips.
