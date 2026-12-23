@@ -29,9 +29,9 @@ def texture(path, dest, kind='color'):
         import_files([path], dest)
         t = EAL.load_asset(full)
         if not t: raise RuntimeError('no texture from ' + path)
-        t.set_editor_property('srgb', kind in ('color', 'ui', 'crowd'))
-        t.set_editor_property('compression_settings', {'color': TEX.TC_DEFAULT, 'crowd': TEX.TC_DEFAULT, 'orm': TEX.TC_DEFAULT, 'ui': TEX.TC_EDITOR_ICON, 'data': TEX.TC_HDR}[kind])
-        if kind == 'ui':
+        t.set_editor_property('srgb', kind in ('color', 'ui', 'photo', 'crowd'))
+        t.set_editor_property('compression_settings', {'color': TEX.TC_DEFAULT, 'crowd': TEX.TC_DEFAULT, 'orm': TEX.TC_DEFAULT, 'ui': TEX.TC_EDITOR_ICON, 'photo': TEX.TC_BC7, 'data': TEX.TC_HDR}[kind])
+        if kind in ('ui', 'photo'):
             t.set_editor_property('lod_group', ue.TextureGroup.TEXTUREGROUP_UI); t.set_editor_property('never_stream', True)
             t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
         if kind == 'crowd': t.set_editor_property('never_stream', True)  # Unreal can't tell how close instanced surfers are, and would keep it blurry
@@ -226,8 +226,12 @@ def data(name, what): os.makedirs(DATA, exist_ok=True); json.dump(what, open(os.
 def make_screens():
     dest = '/Game/Art/Screens'; n = 0
     img = os.path.join(ART, 'screens')
+    # The menus' full pictures. Photos are packed, everything with sharp edges isn't.
+    for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage']:
+        texture(os.path.normpath(f'{img}/img/bg/{f}.jpg'), dest, 'photo'); n += 1
+    texture(os.path.normpath(img + '/img/props/title-car.png'), dest, 'ui'); n += 1
     for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png', img + '/img/bg/build-clean-5.jpg', img + '/img/bg/late.jpg']:
-        if any(k in os.path.basename(f) for k in ('logo', 'gamepad', 'race')): continue
+        if any(k in os.path.basename(f) for k in ('race',)) or os.path.basename(f) == 'logo.png': continue
         texture(os.path.normpath(f), dest, 'ui'); n += 1
     fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)
     for f in glob.glob(img + '/fonts/*'): shutil.copy(f, fonts)
@@ -238,7 +242,7 @@ def make_sounds():
     dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); rows = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
     # Only what the game plays: every sound named in the code, in all its versions.
     used = set(); code = os.path.join(ROOT, 'Source', 'WipeoutBuggy')
-    for f in ('SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp'): used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
+    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
     files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
     todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
     import_files(todo, dest)

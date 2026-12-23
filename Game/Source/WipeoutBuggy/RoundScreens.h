@@ -28,6 +28,8 @@ public:
 	void Click();
 	bool IsModal() const;
 	bool IsBoardOpen() const { return Chosen.IsValid(); }
+	/** Esc has something to close here before it opens the menu. */
+	bool HasSomethingOpen() const { return Chosen.IsValid() || !Pick.IsNone() || Pad != INDEX_NONE || Now - SixAt < 60.0; }
 	void Opened();
 	/** Where the build camera should look, and how close. */
 	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
@@ -94,7 +96,7 @@ private:
 	ARoundGame* Round = nullptr;
 	mutable Sign::FSpots Spots;
 	FLootScreen Loot;
-	float W = 1920, H = 1080, Scale = 1, Dt = 0;
+	float W = 1920, H = 1080, Scale = 1, Dt = 0, HudScale = 1;
 	double Now = 0;
 
 	float ShownBoost = 0, ShownXp = 0, ShownTank = 1, LagTank = 1, HelpFade = 1, OpenedAt = 0;

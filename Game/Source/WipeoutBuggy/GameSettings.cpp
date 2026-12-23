@@ -1,0 +1,238 @@
+#include "GameSettings.h"
+#include "AudioDevice.h"
+#include "Dom/JsonObject.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "GameFramework/GameUserSettings.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+
+using namespace Sign;
+
+FGameSettings& FGameSettings::Get()
+{
+	static FGameSettings One;
+	return One;
+}
+
+TArray<FIntPoint> FGameSettings::Resolutions()
+{
+	TArray<FIntPoint> List, Good;
+	UKismetSystemLibrary::GetSupportedFullscreenResolutions(List);
+	for (const FIntPoint& R : List) if (R.X >= 1280 && R.Y >= 720 && R.X * 10 >= R.Y * 14) Good.AddUnique(R);
+	if (Good.IsEmpty()) Good = { { 1280, 720 }, { 1920, 1080 } };
+	Good.Sort([](const FIntPoint& A, const FIntPoint& B) { return A.X != B.X ? A.X < B.X : A.Y < B.Y; });
+	return Good;
+}
+
+FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
+{
+	const TArray<TPair<int32, FString>> OnOff = { { 0, TEXT("Off") }, { 1, TEXT("On") } };
+	TArray<TPair<int32, FString>> Sizes;
+	for (const FIntPoint& R : Resolutions()) Sizes.Add({ R.X * 10000 + R.Y, FString::Printf(TEXT("%d × %d"), R.X, R.Y) });
+	const UGameUserSettings* Now = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	const FIntPoint Size = Now ? Now->GetScreenResolution() : FIntPoint(1920, 1080);
+	const int32 Mode = Now ? (Now->GetFullscreenMode() == EWindowMode::Fullscreen ? 0 : Now->GetFullscreenMode() == EWindowMode::WindowedFullscreen ? 1 : 2) : 1;
+	if (!Sizes.ContainsByPredicate([&](const auto& S) { return S.Key == Size.X * 10000 + Size.Y; })) Sizes.Add({ Size.X * 10000 + Size.Y, FString::Printf(TEXT("%d × %d"), Size.X, Size.Y) });
+
+	All = {
+		{ TEXT("Comfort"), {
+			{ "shake", TEXT("Screen shake"), TEXT("How much landings, hits and explosions move the camera."), 0, 100, 10, 100, TEXT("%") },
+			{ "level", TEXT("Keep the horizon level"), TEXT("The camera no longer leans with the car on hills. Helps against feeling sick."), 0, 1, 1, 0, TEXT(""), OnOff },
+			{ "calm", TEXT("Flashing and pulsing"), TEXT("Calm stops blinking edges, shaking signs and bouncing pictures. Danger still changes color."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Full") }, { 1, TEXT("Calm") } } },
+			{ "hud", TEXT("HUD size"), TEXT("Signs and gauges while driving. The game keeps them from touching each other."), 80, 120, 5, 100, TEXT("%") },
+			{ "danger", TEXT("Danger color"), TEXT("For crowds on the map and the screen edge. Pick what you see best on green."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Red") }, { 1, TEXT("Pink") }, { 2, TEXT("White") } } },
+			{ "speed", TEXT("Game speed"), TEXT("Slows everything down in tower defense. You still earn all your points."), 70, 100, 10, 100, TEXT(""), { { 70, TEXT("70%") }, { 80, TEXT("80%") }, { 90, TEXT("90%") }, { 100, TEXT("100%") } } },
+			{ "count", TEXT("Countdown after a pause"), TEXT("A short 3, 2, 1 before the surfers move again."), 0, 1, 1, 1, TEXT(""), OnOff } } },
+		{ TEXT("Driving"), {
+			{ "dead", TEXT("Stick dead zone"), TEXT("If the car steers by itself, turn this up until the dot stays inside the red circle."), 0, 40, 2, 16, TEXT("%") },
+			{ "vib", TEXT("Vibration"), TEXT("How hard the gamepad shakes."), 0, 100, 10, 70, TEXT("%") },
+			{ "boost", TEXT("Boost"), TEXT("Press once boosts until you press again or the board is empty."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Hold") }, { 1, TEXT("Press once") } } },
+			{ "gas", TEXT("Automatic gas"), TEXT("The car drives by itself. You steer, brake and boost."), 0, 1, 1, 0, TEXT(""), OnOff },
+			{ "sym", TEXT("Gamepad buttons show"), TEXT("Positions show where the button sits, so they are right on every gamepad."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Letters") }, { 1, TEXT("Positions") } } } } },
+		{ TEXT("Picture"), {
+			{ "mode", TEXT("Screen"), TEXT("Borderless makes it easy to switch to other programs."), 0, 2, 1, Mode, TEXT(""), { { 0, TEXT("Full screen") }, { 1, TEXT("Borderless") }, { 2, TEXT("Window") } } },
+			{ "res", TEXT("Resolution"), TEXT("More pixels look sharper and cost speed. The game asks if you can see the new picture."), 0, 0, 1, Size.X * 10000 + Size.Y, TEXT(""), Sizes },
+			{ "fps", TEXT("Frame limit"), TEXT("A steady lower number feels better than a jumping higher one."), 0, 0, 1, 0, TEXT(""), { { 30, TEXT("30") }, { 60, TEXT("60") }, { 120, TEXT("120") }, { 144, TEXT("144") }, { 0, TEXT("No limit") } } },
+			{ "sync", TEXT("V-Sync"), TEXT("Stops the picture from tearing, but adds a little delay."), 0, 1, 1, Now && Now->IsVSyncEnabled() ? 1 : 0, TEXT(""), OnOff },
+			{ "qual", TEXT("Picture quality"), TEXT("Shadows, water, grass and distance. The first thing to lower when hundreds of surfers slow things down."), 0, 3, 1, 3, TEXT(""), { { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Ultra") } } },
+			{ "rend", TEXT("Render size"), TEXT("Draws the world smaller and sharpens it. Signs and text always stay sharp."), 50, 100, 5, 100, TEXT("%") },
+			{ "bright", TEXT("Brightness"), TEXT("You should just see the rocks in the dark corners."), 50, 150, 5, 100, TEXT("%") },
+			{ "fov", TEXT("Field of view"), TEXT("Higher shows more road at the sides and feels faster."), 70, 100, 2, 78, TEXT("°") },
+			{ "ctr", TEXT("Show frames per second"), TEXT("A small number in the bottom middle."), 0, 1, 1, 0, TEXT(""), OnOff } } },
+		{ TEXT("Sound"), {
+			{ "all", TEXT("Everything"), TEXT("All sound in the game."), 0, 100, 10, 100, TEXT("%") },
+			{ "music", TEXT("Music"), TEXT("The tunes, in the menus and in battle."), 0, 100, 10, 100, TEXT("%") },
+			{ "sfx", TEXT("Effects"), TEXT("Splashes, engines, quacks and wipeouts."), 0, 100, 10, 100, TEXT("%") },
+			{ "bgs", TEXT("Sound in the background"), TEXT("Keep playing sound when you switch to another program."), 0, 1, 1, 0, TEXT(""), OnOff } } } };
+
+	for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) Values.Add(R.Key, R.Default);
+	DefaultKeys();
+
+	FSafeFile::EFound Found;
+	Raw = File.Load(Found);
+	const TSharedPtr<FJsonObject>* Is = nullptr;
+	if (Raw->TryGetObjectField(TEXT("values"), Is))
+		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
+		{
+			double V;
+			if (!(*Is)->TryGetNumberField(R.Key.ToString(), V)) continue;
+			const int32 N = FMath::RoundToInt32(FMath::Clamp(V, -1e9, 1e9));
+			// A resolution this screen doesn't have, or a choice from another version, falls back to the default.
+			if (R.IsSlider() ? N >= R.Least && N <= R.Most : R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) Values[R.Key] = N;
+		}
+	if (Raw->TryGetObjectField(TEXT("buttons"), Is))
+		for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p)
+		{
+			FString S;
+			if (IsFixed((EAct)a, p == 1) || !(*Is)->TryGetStringField(FString::Printf(TEXT("%s, %s"), NameOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), S)) continue;
+			const FKey K{ FName(*S) };
+			if (K.IsValid() && K.IsGamepadKey() == (p == 1)) Keys[a][p] = K;
+		}
+	Raw->TryGetBoolField(TEXT("ownPicture"), bPicture);
+	Labels();
+}
+
+const TArray<FSettingPage>& FGameSettings::Pages() { return All; }
+
+const FSettingRow* FGameSettings::Row(FName Key)
+{
+	for (const FSettingPage& P : All) if (const FSettingRow* R = P.Rows.FindByPredicate([Key](const FSettingRow& R) { return R.Key == Key; })) return R;
+	return nullptr;
+}
+
+void FGameSettings::Save()
+{
+	Raw->SetNumberField(TEXT("version"), 1);
+	const TSharedRef<FJsonObject> V = MakeShared<FJsonObject>(), B = MakeShared<FJsonObject>();
+	for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) V->SetNumberField(R.Key.ToString(), Values[R.Key]);
+	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) B->SetStringField(FString::Printf(TEXT("%s, %s"), NameOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), Keys[a][p].ToString());
+	Raw->SetObjectField(TEXT("values"), V);
+	Raw->SetObjectField(TEXT("buttons"), B);
+	Raw->SetBoolField(TEXT("ownPicture"), bPicture);
+	File.Save(Raw.ToSharedRef());
+}
+
+void FGameSettings::Set(FName Key, int32 To, UWorld* World)
+{
+	if (Num(Key) == To) return;
+	Values.Add(Key, To);
+	if (Key == "dead") ++KeyChanges; // part of how the stick is mapped
+	const FSettingPage* Picture = All.FindByPredicate([](const FSettingPage& P) { return FCString::Strcmp(P.Name, TEXT("Picture")) == 0; });
+	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "fov" && Key != "ctr";
+	if (bScreen) { bPicture = true; ApplyPicture(); }
+	Apply(World);
+	Save();
+}
+
+void FGameSettings::Reset(const TCHAR* Page, UWorld* World)
+{
+	if (FCString::Strcmp(Page, TEXT("Buttons")) == 0) { DefaultKeys(); Labels(); }
+	++KeyChanges;
+	for (const FSettingPage& P : All)
+	{
+		if (FCString::Strcmp(P.Name, Page) != 0) continue;
+		for (const FSettingRow& R : P.Rows) Values[R.Key] = R.Default;
+		if (FCString::Strcmp(Page, TEXT("Picture")) == 0) ApplyPicture();
+	}
+	Apply(World);
+	Save();
+}
+
+void FGameSettings::Start(UWorld* World)
+{
+	if (bPicture && !FSafeFile::IsTest() && !FApp::IsUnattended()) ApplyPicture();
+	Apply(World);
+}
+
+void FGameSettings::ApplyPicture()
+{
+	UGameUserSettings* S = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	if (!S || !FApp::CanEverRender()) return;
+	const int32 Mode = Num("mode"), Size = Num("res");
+	S->SetFullscreenMode(Mode == 0 ? EWindowMode::Fullscreen : Mode == 1 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
+	S->SetScreenResolution(FIntPoint(Size / 10000, Size % 10000));
+	S->SetVSyncEnabled(Num("sync") != 0);
+	S->SetFrameRateLimit(Num("fps"));
+	S->SetOverallScalabilityLevel(Num("qual"));
+	S->SetResolutionScaleValueEx(Num("rend")); // after the quality, which sets it too
+	S->ApplySettings(false);
+}
+
+void FGameSettings::Apply(UWorld* World)
+{
+	Live.Shake = Num("shake") / 100.f;
+	Live.bLevel = Num("level") != 0;
+	Live.bCalm = Num("calm") != 0;
+	Live.Hud = Num("hud") / 100.f;
+	Live.Danger = Num("danger") == 1 ? Hex(0xFF4FA8) : Num("danger") == 2 ? FLinearColor::White : Sign::Red;
+	Live.Speed = Num("speed") / 100.f;
+	Live.bCountdown = Num("count") != 0;
+	Live.Dead = Num("dead") / 100.f;
+	Live.Vibration = Num("vib") / 100.f;
+	Live.bBoostToggle = Num("boost") != 0;
+	Live.bAutoGas = Num("gas") != 0;
+	Live.bSymbols = Num("sym") != 0;
+	Live.Fov = Num("fov") - 78.f;
+	Live.bFrames = Num("ctr") != 0;
+	Live.Music = Num("music") / 100.f;
+	Live.Effects = Num("sfx") / 100.f;
+	if (FSafeFile::IsTest()) return;
+	if (GEngine) GEngine->DisplayGamma = 2.2f * Num("bright") / 100.f;
+	FApp::SetUnfocusedVolumeMultiplier(Num("bgs") ? 1.f : 0.f);
+	if (World) if (FAudioDevice* A = World->GetAudioDeviceRaw()) A->SetTransientPrimaryVolume(Num("all") / 100.f);
+}
+
+// ---------------------------------------------------------------- buttons
+
+const TCHAR* FGameSettings::NameOf(EAct A)
+{
+	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Back on track"), TEXT("Pause menu") };
+	return A < EAct::Count ? Names[(int32)A] : TEXT("");
+}
+
+void FGameSettings::DefaultKeys()
+{
+	const FKey Usual[(int32)EAct::Count][2] = {
+		{ EKeys::W, EKeys::Gamepad_RightTrigger }, { EKeys::S, EKeys::Gamepad_LeftTrigger }, { EKeys::A, EKeys::Gamepad_LeftX }, { EKeys::D, EKeys::Gamepad_LeftX },
+		{ EKeys::LeftShift, EKeys::Gamepad_FaceButton_Bottom }, { EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Right }, { EKeys::B, EKeys::Gamepad_FaceButton_Top },
+		{ EKeys::Enter, EKeys::Gamepad_Special_Left }, { EKeys::R, EKeys::Gamepad_DPad_Up }, { EKeys::Escape, EKeys::Gamepad_Special_Right } };
+	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Keys[a][p] = Usual[a][p];
+}
+
+EAct FGameSettings::Holder(const FKey& K, bool bPad) const
+{
+	for (int32 a = 0; a < (int32)EAct::Count; ++a) if (Keys[a][bPad ? 1 : 0] == K) return (EAct)a;
+	return EAct::Count;
+}
+
+void FGameSettings::Bind(EAct A, bool bPad, const FKey& K)
+{
+	const EAct Had = Holder(K, bPad);
+	const int32 p = bPad ? 1 : 0;
+	if (Had != EAct::Count && Had != A) Keys[(int32)Had][p] = Keys[(int32)A][p];
+	Keys[(int32)A][p] = K;
+	Labels();
+	++KeyChanges;
+	Save();
+}
+
+FString FGameSettings::Label(const FKey& K)
+{
+	static const TMap<FKey, const TCHAR*> Short = {
+		{ EKeys::Gamepad_FaceButton_Bottom, TEXT("A") }, { EKeys::Gamepad_FaceButton_Right, TEXT("B") }, { EKeys::Gamepad_FaceButton_Left, TEXT("X") }, { EKeys::Gamepad_FaceButton_Top, TEXT("Y") },
+		{ EKeys::Gamepad_LeftShoulder, TEXT("LB") }, { EKeys::Gamepad_RightShoulder, TEXT("RB") }, { EKeys::Gamepad_LeftTrigger, TEXT("LT") }, { EKeys::Gamepad_RightTrigger, TEXT("RT") },
+		{ EKeys::Gamepad_LeftX, TEXT("Left stick") }, { EKeys::Gamepad_LeftThumbstick, TEXT("L3") }, { EKeys::Gamepad_RightThumbstick, TEXT("R3") },
+		{ EKeys::Gamepad_Special_Left, TEXT("View") }, { EKeys::Gamepad_Special_Right, TEXT("Menu") },
+		{ EKeys::Gamepad_DPad_Up, TEXT("D-pad up") }, { EKeys::Gamepad_DPad_Down, TEXT("D-pad down") }, { EKeys::Gamepad_DPad_Left, TEXT("D-pad left") }, { EKeys::Gamepad_DPad_Right, TEXT("D-pad right") },
+		{ EKeys::LeftShift, TEXT("Shift") }, { EKeys::RightShift, TEXT("Right shift") }, { EKeys::LeftControl, TEXT("Ctrl") }, { EKeys::RightControl, TEXT("Right ctrl") }, { EKeys::LeftAlt, TEXT("Alt") }, { EKeys::RightAlt, TEXT("Right alt") },
+		{ EKeys::SpaceBar, TEXT("Space") }, { EKeys::Escape, TEXT("Esc") }, { EKeys::BackSpace, TEXT("Back") }, { EKeys::CapsLock, TEXT("Caps") } };
+	if (const TCHAR* const* S = Short.Find(K)) return *S;
+	return K.GetDisplayName(false).ToString();
+}
+
+void FGameSettings::Labels() { for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Shown[a][p] = Label(Keys[a][p]); }
+FKeyName FGameSettings::Hint(EAct A) const { return { *Shown[(int32)A][0], *Shown[(int32)A][1] }; }
