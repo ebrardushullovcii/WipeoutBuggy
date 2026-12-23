@@ -17,7 +17,7 @@ Open **`index.html`**. It links every screen and state and works without a serve
 
 - `renders/`: every state at 1920 × 1080, plus driving and the main building states at 1280 × 720 (`-720`). Names starting with `5-` are the 5-wave version.
 - `unreal/`: the pieces from `kit.html` as transparent PNG at 2×. `gamepad-lit-*` are overlays the same size as `gamepad`, `button-spot-*` are the "Positions" symbols.
-- `unreal/icons/`: all finished stickers at 512 px, with the names the screens use. `driver-…-worried` is for 30 health or less.
+- `unreal/icons/`: all finished stickers at 512 px, with the names the screens use. `driver-…-worried` is for 30 health or less. `driver-…-small` is only the face, for everything below 150 px: Puddle, Tina, Lou, Sir Floats and Kevin have one.
 - `img/icons/`: stickers at 256 px. The 512 px originals are in `../icons`, `../weapons-and-items/icons`, `../more-weapons/icons`, `../super-weapons/icons` and `../whale-drop/icons`. `python ../icons/source/to_screens.py` copies every finished one here. Never edit them here. The borrowed ones that are left are listed in `CREDITS.md`. `kit.html` shows all finished ones at 150 and 58 px, also in gray.
 - **Weapon or effect?** Weapons have eyes, effects are things with a gag and never do. That is how the two rows of slots stay apart without reading.
 - `js/towers.js`: all tower names, tier names, descriptions and placeholder meters. Prices and bar lengths are the real ones from the game's `data` folder. `js/mapdata.js`: real coast, roads, build squares and loot spots in metres. `js/racedata.js`: the real Salt Rush route.
@@ -148,7 +148,7 @@ Import `unreal/plate-*.png` as a Box brush. The PNG is 424 × 424 at 2× with 52
 | Wave sign | top left 30, 28 | 428 × 134 | Red block with the wave, navy block with enemies left and a draining bar. Says CLEAR! between waves |
 | Tank | top middle, y 18 | 610 × 132 | Face 190 wide, bar 440 × 64. Over 70 calm, 36–70 worried with sweat, 35 or less crying, red bar, cracks, red screen edge and "Tank is leaking!" |
 | Minimap | top right 30, 28 | 350 × 290 | North up, whole island. Red circles are crowds, radius 4 + 1.5 × √count. Teal squares are towers, a red cross is a knocked-out one, a purple diamond is loot. Closed roads are faint |
-| Life ring | bottom left 26, 26 | 208 | Segments lit = health ÷ 12.5, rounded up. The number is exact. At 30 or less the middle turns red, it shakes and the driver's worried face takes over. Puddle, Tina and Lou have wide stickers, so the ring shows only their face, cut to the middle circle: `PORT` in `js/ui.js` has the spots |
+| Life ring | bottom left 26, 26 | 208 | Segments lit = health ÷ 12.5, rounded up. The number is exact. At 30 or less the middle turns red, it shakes and the driver's worried face takes over. Drivers with a wide sticker show their `-small` one, which is only the face |
 | XP and boost | right of the ring | star 80, board 356 × 74 | Board fills left to right and pulses when full |
 | Slots | bottom right 28, 28 | about 520 × 190 | Weapons 72 px on top, effects 58 px below, gap 10, navy plate at 86%. Badge shows level, MAX at 5. A slot kicks when its weapon fires |
 | Build prompt | above the ring | auto × 78 | Only when you can afford something |
@@ -321,7 +321,7 @@ HUD animation runs on game time while driving. In building and loot the world is
 
 ## Numbers
 
-- Points and prices are the game's: `garage_points.csv`, `garage_upgrades.csv`, `cars.csv` and the ×1.5 of Medium. A race pays 10 for finishing, 20 more for winning, 4 for each of at most 10 stylish hits, and 250 once for the first win, so 320 at most. The round examples follow the same rules: 825 for a first win on Medium, 246 and 270 for losing on waves 9 and 11. The tow truck and the ice cream truck have no price in the data yet, so 4,000 and 5,000 are placeholders.
+- Points and prices are the game's: `garage_points.csv`, `garage_upgrades.csv`, `cars.csv` and the ×1.5 of Medium. A race pays 10 for finishing, 20 more for winning, 4 for each of at most 10 stylish hits, and 250 once for the first win, so 320 at most. The round examples follow the same rules: 825 for a first win on Medium, 246 and 270 for losing on waves 9 and 11. `python3 work/gamedata.py` reads them from the game's `data` folder into `js/gamedata.js`, so run it after a change there.
 - Weapons have 5 levels, effects 3 and garage parts 10. Cars unlock with garage points, drivers through challenges.
 - The tank's face changes at 70% and 35%, the same points where the 3D tank changes.
 - Unlock challenges and the XP totals in the driving examples are placeholders. Tower prices and bars are real.

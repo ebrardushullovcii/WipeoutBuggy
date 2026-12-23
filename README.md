@@ -4,7 +4,7 @@
 
 Megabonk in a buggy, with towers you build around the map. Surfers want to break open your giant water tank to make the ultimate wave. You drive a buggy that keeps getting more ridiculous, while your towers hold the places you can't be.
 
-**Status:** the first playable part is done: driving the buggy around the coast map. Waves, towers and car weapons come next.
+**Status:** the first full round is playable on the coast map: five waves of surfers, four towers with all their upgrades, and the buggy with its own wave. Loot, more car weapons, the menus and the first race are in the works.
 
 ## What's where
 
@@ -26,4 +26,4 @@ Megabonk in a buggy, with towers you build around the map. Surfers want to break
 
 ## Next step
 
-A small playable test: one hilly map, the buggy with its personal wave, two towers, basic surfers and five waves. It should show whether driving, fighting and pausing to build are fun together.
+Bring loot, car weapons and the menus into the round, balance all 15 waves with them, and add the first race. After that come more cars, more bosses and a second map.

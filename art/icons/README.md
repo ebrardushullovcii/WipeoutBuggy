@@ -1,8 +1,8 @@
 # Wipeout Buggy · Icons
 
-![All icons, old and new](overview.png)
+![All icons, old and new](overview.jpg)
 
-40 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
+54 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
 
 **The rule that keeps rows apart:** weapons have eyes. Effects are things with a gag and never do. Garage parts are the buggy's real parts, each tested by the rubber duck from its hood.
 
@@ -27,9 +27,10 @@
 | `surf-van`, `board-giant` | The van's grumpy face, and Tiny behind the NOPE board | `enemy-boss-van`, `enemy-boss` |
 | `part-engine`, `-suspension`, `-tires`, `-armor` | Flaming motor, shock, tire, and the nose with a knight's visor. The duck wears a saucepan | same |
 | `surfer`, `tower-breaker` | Heads of the two approved models | `enemy-surfer`, `enemy-breaker` |
-| `nana-nitro`, `captain-crumbs`, `big-tuna`, `dj-coconut`, `pinchy`, `professor-puddle`, `tina-torque`, `lucky-lou` | Eight drivers, cut at the collar | `driver-…` |
+| `nana-nitro`, `captain-crumbs`, `big-tuna`, `dj-coconut`, `pinchy`, `professor-puddle`, `tina-torque`, `lucky-lou`, `sir-floats`, `kevin-the-intern` | All ten drivers, cut at the collar | `driver-…` |
 | `…-worried` | The same driver when the car is nearly wrecked. Same place and size, so the two swap without a jump | `driver-…-worried` |
 | `repair` | The wrench sign over the tank's garage, drawn in code by `source/repair.py` | same |
+| `…-small`, `…-small-worried` | Only the face, for everything below 150 px. For the five drivers with a wide sticker | `driver-…-small` |
 | `motorcycle`, `monster-truck` | Scorchfin 77 and Cannonball | `car-…` |
 
 **The worried faces** are made by `source/worried.py` in memory. The driver files stay as they are. It turns the brows until their inner ends are up, paints an open, trembling mouth with clear skin around it, and adds sweat. DJ Coconut opens both eyes and Big Tuna stops winking.
