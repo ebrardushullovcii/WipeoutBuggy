@@ -1,6 +1,7 @@
 // The race's page of the F1 menu, and the way to the race from the coast.
 #include "Kismet/GameplayStatics.h"
 #include "RaceController.h"
+#include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceTrack.h"
@@ -13,9 +14,11 @@ namespace RacePage
 		const ARaceGameMode* M = W ? W->GetAuthGameMode<ARaceGameMode>() : nullptr;
 		return M ? M->GetDirector() : nullptr;
 	}
-	struct FPlace { const TCHAR* Name; float S; };
-	static const FPlace Places[] = { { TEXT("The start"), 0 }, { TEXT("Needle Pier, first shortcut"), 58 }, { TEXT("Glass Falls jump"), 325 }, { TEXT("First bridge"), 600 }, { TEXT("Second bridge"), 765 },
-		{ TEXT("Dry wash jump"), 955 }, { TEXT("Flume Nine, second shortcut"), 1165 }, { TEXT("Third bridge"), 1410 }, { TEXT("Twin arches jump"), 1600 }, { TEXT("The last 200 metres"), 1725 } };
+	static const TArray<TPair<FString, float>>& Places(const ARaceDirector* R)
+	{
+		static const TArray<TPair<FString, float>> None;
+		return R ? R->Course().Places : None;
+	}
 	static const TCHAR* Items[] = { TEXT("Water balloon"), TEXT("Banana board"), TEXT("Mini wave"), TEXT("Seagull thief") };
 	static int32 From = 0, Item = 0;
 
@@ -28,8 +31,8 @@ namespace RacePage
 			float* V = &Value;
 			P.Number(Name, TEXT("%"), Key, 5, 0, Most, 0, [V] { return *V * 100.0; }, [V](double New) { *V = New / 100.0; }).Starts(100).EveryCar();
 		};
-		P.Choice(TEXT("Start from (Enter)"), NAME_None, [] { TArray<FString> L; for (const FPlace& X : Places) L.Add(X.Name); return L; }, [] { return From; }, [](int32 I) { From = I; })
-			.OnEnter([G] { if (ARaceDirector* R = G()) R->StartFrom(Places[From].S); });
+		P.Choice(TEXT("Start from (Enter)"), NAME_None, [G] { TArray<FString> L; for (const auto& X : Places(G())) L.Add(X.Key); return L; }, [] { return From; }, [](int32 I) { From = I; })
+			.OnEnter([G] { if (ARaceDirector* R = G(); R && Places(R).IsValidIndex(From)) R->StartFrom(Places(R)[From].Value); });
 		P.Choice(TEXT("Take an item (Enter)"), NAME_None, [] { TArray<FString> L; for (const TCHAR* X : Items) L.Add(X); return L; }, [] { return Item; }, [](int32 I) { Item = I; })
 			.OnEnter([G, Me] { if (ARaceDirector* R = G()) { R->GiveItem((ERaceItem)(Item + 1)); Me->Say(FString(Items[Item]) + TEXT(": press E")); } });
 		Share(TEXT("How fast the rivals are"), "RaceSpeed", 130, ARaceDirector::RivalSpeed);
@@ -45,7 +48,7 @@ namespace RacePage
 		{
 			// Another number of rivals needs a fresh level. Everything else starts at once.
 			ARaceDirector* R = G();
-			if (R && R->GetRacers().Num() != ARaceDirector::RivalCount + 1) UGameplayStatics::OpenLevel(Me->World(), TEXT("/Game/Maps/SaltRush"));
+			if (R && R->GetRacers().Num() != ARaceDirector::RivalCount + 1) UGameplayStatics::OpenLevel(Me->World(), FName(*R->Course().Level()));
 			else if (R) R->Restart();
 		});
 		P.Action(TEXT("Back to the coast"), [Me] { UGameplayStatics::OpenLevel(Me->World(), TEXT("/Game/Maps/Coast")); });
@@ -54,6 +57,8 @@ namespace RacePage
 	static FTunePageMaker Way(TEXT("Go racing"), 38, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		P.Action(TEXT("Drive the first race: Salt Rush"), [Me] { UGameplayStatics::OpenLevel(Me->World(), TEXT("/Game/Maps/SaltRush")); }, [] { return FString(TEXT("Press Enter")); });
+		// Every course in race_tracks.csv
+		for (const FRaceTrackRow& T : FRaceData::Get().Tracks)
+			P.Action(*(TEXT("Race: ") + T.Title), [Me, Level = T.Level()] { UGameplayStatics::OpenLevel(Me->World(), FName(*Level)); }, [] { return FString(TEXT("Press Enter")); });
 	}, [](UWorld* W) { return !Race(W); });
 }

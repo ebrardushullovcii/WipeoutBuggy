@@ -45,9 +45,17 @@ float FRaceData::Rule(FName Name) const
 	return V ? *V : 0.f;
 }
 
+const FRaceTrackRow& FRaceData::Track(FName Name) const
+{
+	static const FRaceTrackRow Unknown;
+	const FRaceTrackRow* T = Tracks.FindByPredicate([Name](const FRaceTrackRow& X) { return X.Name == Name; });
+	if (!T) UE_LOG(LogTemp, Error, TEXT("Race: no track %s in race_tracks.csv"), *Name.ToString());
+	return T ? *T : Unknown;
+}
+
 void FRaceData::Load()
 {
-	Types.Reset(); Rivals.Reset(); Points.Reset(); Rules.Reset();
+	Types.Reset(); Rivals.Reset(); Points.Reset(); Rules.Reset(); Tracks.Reset();
 	Read(TEXT("race_types"), [this](FGet G)
 	{
 		FRaceType T;
@@ -78,6 +86,16 @@ void FRaceData::Load()
 	});
 	Read(TEXT("race_points"), [this](FGet G) { Points.Add(*G(TEXT("Name")), { G(TEXT("DisplayName")), G(TEXT("Call")), (int32)N(G, TEXT("StyleHits")) }); });
 	Read(TEXT("race_rules"), [this](FGet G) { Rules.Add(*G(TEXT("Name")), N(G, TEXT("Value"))); });
+	Read(TEXT("race_tracks"), [this](FGet G)
+	{
+		FRaceTrackRow& T = Tracks.AddDefaulted_GetRef();
+		T.Name = *G(TEXT("Name")); T.Title = G(TEXT("DisplayName")); T.Won = G(TEXT("WonText")); T.Lost = G(TEXT("LostText")); T.RivalPace = N(G, TEXT("RivalPace"));
+	});
+	Read(TEXT("race_places"), [this](FGet G)
+	{
+		const FName Of = *G(TEXT("Track"));
+		if (FRaceTrackRow* T = Tracks.FindByPredicate([Of](const FRaceTrackRow& X) { return X.Name == Of; })) T->Places.Add({ G(TEXT("DisplayName")), N(G, TEXT("Station")) });
+	});
 	// For balancing: -RaceSet=LevelPace:1.02,PackHold:0.05 changes rules without touching the file.
 	FString Set;
 	if (FParse::Value(FCommandLine::Get(), TEXT("RaceSet="), Set, false))

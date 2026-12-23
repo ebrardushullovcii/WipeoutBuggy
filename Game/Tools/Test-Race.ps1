@@ -10,11 +10,11 @@
 #>
 param([int]$Races = 4, [ValidateSet('average', 'careful', 'good', 'steady', 'none')][string]$Player = 'average', [int]$Seed = 1, [string]$Tag = 'last', [string]$Set, [double]$Car = 1,
   [string]$Video, [string]$Film, [string]$Shots, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT,
-  [switch]$NoBrakes, [int]$From, [int]$Rivals = 7, [string]$Art = $(if ($env:WB_ART) { $env:WB_ART } else { Join-Path $PSScriptRoot '..\..\art' }))
+  [string]$Track = 'SaltRush', [switch]$NoBrakes, [int]$From, [int]$Rivals = 7, [string]$Art = $(if ($env:WB_ART) { $env:WB_ART } else { Join-Path $PSScriptRoot '..\..\art' }))
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Engine = Find-Engine $Engine
-$a = @($Project, '/Game/Maps/SaltRush', '-game', '-unattended', '-nosplash', '-nosound', '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-RaceTest=$Races", "-RacePlayer=$Player", "-RaceSeed=$Seed", "-RaceTag=$Tag")
+$a = @($Project, "/Game/Maps/$Track", '-game', '-unattended', '-nosplash', '-nosound', '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-RaceTest=$Races", "-RacePlayer=$Player", "-RaceSeed=$Seed", "-RaceTag=$Tag")
 if ($Set) { $a += "-RaceSet=$Set" }
 if ($From) { $a += "-RaceFrom=$From" }
 if ($NoBrakes) { $a += '-RaceNoBrakes' }
@@ -25,7 +25,7 @@ if ($Shots) { $a += "-RaceShots=$Shots" }
 if ($Video) { $raw = [IO.Path]::ChangeExtension($Video, 'raw.mp4'); $a += "-RaceVideo=$raw", "-FFmpeg=$FFmpeg"; if ($Film) { $a += "-RaceFilm=$Film" } }
 $job = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $a "race-$Tag"
 $job.Process.WaitForExit()
-python -X utf8 (Join-Path $PSScriptRoot 'race_report.py') $Tag
+python -X utf8 (Join-Path $PSScriptRoot 'race_report.py') $Tag "--track=$Track"
 if ($Video) {
   $mix = [IO.Path]::ChangeExtension($raw, 'mix.wav')
   python -X utf8 (Join-Path $PSScriptRoot 'race_mix.py') ([IO.Path]::ChangeExtension($raw, 'csv')) ([IO.Path]::ChangeExtension($raw, 'wav')) $mix (Join-Path $Art 'sound')

@@ -31,6 +31,7 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 | `drivers` | One driver |
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
+| `race_tracks`, `race_places` | One race course with its track file, texts and rivals' pace, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>` |
 | `race_types`, `race_rivals` | One kind of rival vehicle, and one of the seven rivals with their character |
 | `race_items`, `race_points`, `race_rules` | One race item, one way to earn style points, and every other race number |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |

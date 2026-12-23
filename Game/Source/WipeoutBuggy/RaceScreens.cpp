@@ -101,8 +101,12 @@ void SRaceScreens::PlaceSign(const FPainter& P0) const
 
 FVector2f SRaceScreens::OnMap(float S) const
 {
-	const FVector V = Race->GetTrack()->At(FMath::Clamp(S, 0.f, Race->GetTrack()->Length));
-	return FVector2f(36.f + V.X * .005f, 42.f + (262.f + V.Y * .01f) * .45f);
+	// Any course is fitted into the sign, north up.
+	const ARaceTrack& T = *Race->GetTrack();
+	if (!MapBox.bIsValid) for (int32 i = 0; i <= 200; ++i) MapBox += FVector2f(FVector2D(T.At(T.Length * i / 200.f)));
+	const FVector2f Room(568, 154), Size = MapBox.GetSize();
+	const float K = FMath::Min(Room.X / FMath::Max(Size.X, 1.f), Room.Y / FMath::Max(Size.Y, 1.f));
+	return FVector2f(36, 42) + (Room - Size * K) * .5f + (FVector2f(FVector2D(T.At(FMath::Clamp(S, 0.f, T.Length)))) - MapBox.Min) * K;
 }
 
 void SRaceScreens::Head(const FPainter& P, const FRacer& X, FVector2f C, float R, const FLinearColor& Ring, float Line) const
@@ -339,7 +343,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	S.Plate(EPlate::Navy, { 0, 0 }, { 860, 846 });
 	S.Text(Me->bFinished ? Places[Place] : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
 	float L = 150;
-	L += S.Wrapped(bWon ? TEXT("You reached Redwater first. The canyon is yours.") : TEXT("The Tank Chasers got to Redwater first. Beat them next time."), { 52, L }, 756, EFont::Sign, 38, Cream, 1.15f) + 34;
+	L += S.Wrapped(bWon ? Race->Course().Won : Race->Course().Lost, { 52, L }, 756, EFont::Sign, 38, Cream, 1.15f) + 34;
 
 	TArray<int32> Heads;
 	for (int32 i = 0; i < FMath::Min(4, Order.Num()); ++i) Heads.Add(i);

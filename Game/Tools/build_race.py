@@ -1,4 +1,4 @@
-"""Rebuilds /Game/Art/Race and /Game/Maps/SaltRush from ArtCache. Run by Import-Race.ps1 inside the Unreal editor.
+"""Rebuilds /Game/Art/Race and /Game/Maps/<track> from ArtCache. Run by Import-Race.ps1 inside the Unreal editor.
 
 Stages (environment variable WB_RACE, comma separated): track, rivals, items, screens, map
 Uses the helpers and master materials of build_content.py, so that has to have run once.
@@ -9,7 +9,9 @@ exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'buil
 
 STAGES = os.environ.get('WB_RACE', 'track,rivals,items,screens,map').split(',')
 RACE = '/Game/Art/Race'
-LAYOUT = lambda: json.load(open(os.path.join(CACHE, 'race_track', 'layout.json'), encoding='utf8'))
+TRACK = os.environ.get('WB_TRACK', 'SaltRush')  # a row of data/race_tracks.csv
+FOLDER = 'race_' + TRACK
+LAYOUT = lambda: json.load(open(os.path.join(CACHE, FOLDER, 'layout.json'), encoding='utf8'))
 RECIPE = 6  # raise this when the import settings below change
 
 
@@ -45,22 +47,22 @@ SOLID = ('ground', 'solid', 'track_solid')
 def make_track():
     layout = LAYOUT(); race_materials(layout)
     info = {m['file']: m for m in layout['meshes'].values()}
-    memo = os.path.join(CACHE, 'race_imported.json')
+    memo = os.path.join(CACHE, FOLDER + '_imported.json')
     old = json.load(open(memo)) if os.path.exists(memo) else {}
-    dest = RACE + '/Track'
-    new = {n: hashlib.sha1(open(os.path.join(CACHE, 'race_track', n + '.glb'), 'rb').read() + json.dumps([RECIPE, i['role'], i['material']]).encode()).hexdigest() for n, i in info.items()}
+    dest = RACE + '/Tracks/' + TRACK
+    new = {n: hashlib.sha1(open(os.path.join(CACHE, FOLDER, n + '.glb'), 'rb').read() + json.dumps([RECIPE, i['role'], i['material']]).encode()).hexdigest() for n, i in info.items()}
     have = {p.split('/')[-1].split('.')[0] for p in EAL.list_assets(dest)} if EAL.does_directory_exist(dest) else set()
     todo = {n for n in new if old.get(n) != new[n] or n not in have}
     for gone in have - set(new): EAL.delete_asset(f'{dest}/{gone}')
     if todo: say('importing', len(todo), 'of', len(new), 'pieces')
     # A few at a time and saved in between, so the import stays small. The memo grows along, so a stopped import carries on.
-    size = lambda n: os.path.getsize(os.path.join(CACHE, 'race_track', n + '.glb'))
+    size = lambda n: os.path.getsize(os.path.join(CACHE, FOLDER, n + '.glb'))
     groups, room, crowd = [], 0, {}
     for n in sorted(todo, key=lambda n: (not n.endswith('_001'), -size(n))):
         if room < size(n) or len(groups[-1]) >= 16: groups.append(set()); room = 8e6
         groups[-1].add(n); room -= size(n)
     for group in groups:
-        got = import_meshes('race_track', dest, group)
+        got = import_meshes(FOLDER, dest, group)
         for name, mesh in got.items():
             role = info[name]['role']
             if role == 'falls': mesh.set_material(0, EAL.load_asset(MATS + '/M_Falls'))
@@ -80,7 +82,7 @@ def make_track():
                 SM.remove_collisions(mesh)
                 if role == 'knock': SM.add_simple_collisions(mesh, ue.ScriptCollisionShapeType.NDOP18)
         got = mesh = body = None
-        EAL.save_directory(RACE, only_if_is_dirty=True, recursive=True); EAL.save_directory('/Game/Art/Parts/race_track', only_if_is_dirty=True, recursive=True)
+        EAL.save_directory(RACE, only_if_is_dirty=True, recursive=True); EAL.save_directory('/Game/Art/Parts/' + FOLDER, only_if_is_dirty=True, recursive=True)
         old.update({n: new[n] for n in group}); json.dump(old, open(memo, 'w'))
         ue.SystemLibrary.collect_garbage()
     EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
@@ -177,7 +179,7 @@ def make_screens_and_sounds():
 def make_race_map():
     layout = LAYOUT(); info = {m['file']: m for m in layout['meshes'].values()}; look = SETTINGS['look']
     levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem); actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
-    path = '/Game/Maps/SaltRush'
+    path = '/Game/Maps/' + TRACK
     if EAL.does_asset_exist(path):
         levels.load_level(path)
         actors.destroy_actors([a for a in actors.get_all_level_actors() if not isinstance(a, ue.WorldSettings)])
@@ -193,7 +195,7 @@ def make_race_map():
         c.set_static_mesh(mesh); c.set_collision_profile_name(collide); c.set_editor_property('cast_shadow', shadow)
         return a
 
-    mesh_of = {n: EAL.load_asset(f'{RACE}/Track/{n}') for n in info}
+    mesh_of = {n: EAL.load_asset(f'{RACE}/Tracks/{TRACK}/{n}') for n in info}
     batches, plants, spans, corners = {}, {}, [], []
     for p in layout['places']:
         role, mesh, t = p['role'], mesh_of.get(p['mesh']), transform(p['matrix'])
@@ -225,7 +227,7 @@ def make_race_map():
     vec = lambda p: ue.Vector(p[0] * 100, -p[1] * 100, p[2] * 100)
     track = spawn(ue.RaceTrack, 'Race track')
     cuts = [props(ue.RaceCut(), start=c['start'], end=c['end'], length=c['length'], points=[vec(p) for p in c['points']], half=c['half']) for c in r['cuts']]
-    props(track, step=r['step'], first=r['first'], length=r['length'], points=[vec(p) for p in r['points']], half=r['half'], bank=r['bank'], cuts=cuts,
+    props(track, track_name=TRACK, step=r['step'], first=r['first'], length=r['length'], points=[vec(p) for p in r['points']], half=r['half'], bank=r['bank'], cuts=cuts,
           lips=[j['lip'] for j in r['jumps']], gaps=[j['gap'] for j in r['jumps']], bridges=r['bridges'], spans=[a for _, a in sorted(spans, key=lambda s: s[0])],
           grid=[heading(m['matrix']) for n, m in sorted(marks.items()) if n.startswith('Grid')],
           boxes=[vec([m['matrix'][i][3] for i in range(3)]) for n, m in sorted(marks.items()) if n.startswith('Item')], plate=mesh_of['Release_plate'])

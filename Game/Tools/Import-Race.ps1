@@ -4,10 +4,12 @@
 .EXAMPLE
   .\Import-Race.ps1                      # everything
   .\Import-Race.ps1 -Only track,map      # just the track
+  .\Import-Race.ps1 -Only track,map -Track SaltRush  # a certain track from data\race_tracks.csv
   .\Import-Race.ps1 -Only map -NoExport  # place the level again without opening Blender
 #>
 param(
   [string[]]$Only = @('track', 'rivals', 'items', 'screens', 'map'),
+  [string]$Track = 'SaltRush',
   [switch]$NoExport,
   [switch]$ExportOnly,
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
@@ -21,7 +23,11 @@ $Art = (Resolve-Path $Art).Path
 $cache = Join-Path $Game 'ArtCache'
 if (-not $NoExport) {
   $jobs = @()
-  if ($Only -contains 'track') { $jobs += , @('race_track', 'race-coast\race-coast.blend') }
+  if ($Only -contains 'track') {
+    $row = Import-Csv (Join-Path $Game '..\data\race_tracks.csv') | Where-Object Name -eq $Track
+    if (-not $row) { throw "No track $Track in data\race_tracks.csv" }
+    $jobs += , @("race_$Track", $row.Art)
+  }
   if ($Only -contains 'rivals') { foreach ($f in 'dart', 'float', 'tug') { $jobs += , @('race_rivals', "rivals\$f.blend") } }
   if ($Only -contains 'items') { $jobs += , @('race_items', 'weapons-and-items\items.blend') }
   foreach ($kind in ($jobs | ForEach-Object { $_[0] } | Select-Object -Unique)) {
@@ -35,7 +41,7 @@ if (-not $NoExport) {
 }
 if ($Only -contains 'screens') { python -X utf8 (Join-Path $PSScriptRoot 'race_faces.py') (Join-Path $Art 'screens\img\rivals') (Join-Path $cache 'race_screens'); if ($LASTEXITCODE) { throw 'No faces.' } }
 if ($ExportOnly) { return }
-$env:WB_ART = $Art
+$env:WB_ART = $Art; $env:WB_TRACK = $Track
 $env:WB_RACE = $Only -join ','
 Write-Host "Building Unreal content ($env:WB_RACE)..."
 $log = Join-Path $Game 'Saved\Logs\ImportRace.log'

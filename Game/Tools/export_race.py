@@ -1,6 +1,6 @@
 """Exports the private race art (track, rivals, items) for Unreal. Run through Import-Race.ps1, or directly:
 
-  blender -b race-coast.blend --python-exit-code 1 -P export_race.py -- race_track <ArtCache>
+  blender -b race-coast.blend --python-exit-code 1 -P export_race.py -- race_SaltRush <ArtCache>
   blender -b dart.blend       --python-exit-code 1 -P export_race.py -- race_rivals <ArtCache>   (then float, tug)
   blender -b items.blend      --python-exit-code 1 -P export_race.py -- race_items <ArtCache>
 
@@ -114,7 +114,7 @@ def do_track():
     # ---- One smooth driving surface under the planks and tyre marks, so nothing small can trip a wheel.
     verts, faces, slots = [], [], []
     lanes = []
-    for i in (0, 1):
+    for i in range(len(R.cuts)):
         x0, y0, t0 = (float(v) for v in R.line(R.cuts[i][0])); lanes.append((x0, y0, t0, float(R.cutlen(i))))
     def under_piers(x, y, z):
         """The road's shoulder dips below a shortcut's planks where the two run side by side."""
@@ -139,7 +139,7 @@ def do_track():
         for us, slot in ((np.linspace(-15, 15, 13), 1), (np.linspace(-27, -15, 6), 0), (np.linspace(15, 27, 6), 0)):
             ribbon('deck', [across(a, us, j) for a in np.linspace(p - 20, p, 41)], slot, verts, faces, slots)
     cuts = []
-    for i in (0, 1):
+    for i in range(len(R.cuts)):
         d = R.cutlen(i); half = lambda l: float(R.shortcut_width(i, l))
         rows = [[(p[0], p[1], p[2]) for p in (R.short(i, l, u) for u in np.linspace(-half(l), half(l), 7))] for l in np.linspace(0, d, 187)]
         lip = lambda l, at: [(p[0], p[1], p[2] - .3) for p in (R.short(i, l, u) for u in np.linspace(-half(at), half(at), 7))]
@@ -208,7 +208,8 @@ def do_track():
     x, y, t = R.line(st)
     route = dict(step=STEP, first=float(st[0]), length=float(R.L), points=np.stack([x, y, R.grade(st)], 1).tolist(), heading=t.tolist(),
                  half=R.racing(st).tolist(), shoulder=R.shoulder(st).tolist(), bank=np.asarray(R.bank(st)).tolist(), cuts=cuts,
-                 jumps=[dict(lip=float(p), gap=float(g)) for p, _, _, _, g in R.jumps], bridges=[657., 818., 1470.])
+                 jumps=[dict(lip=float(p), gap=float(g)) for p, _, _, _, g in R.jumps], bridges=[float(m['props']['station_m']) for n, m in sorted(marks.items()) if n.startswith('Pivot')],
+                 crests=[float(c[0]) for c in getattr(R, 'crests', [])])
     with open(os.path.join(out, 'layout.json'), 'w') as f:
         json.dump(dict(meshes=meshes, places=places, shaders=shaders, markers=marks, suns=suns, route=route, ground=report, falls=falls), f)
     print('RACE', len(meshes), 'meshes', len(places), 'placements', report)
@@ -304,4 +305,4 @@ def do_items():
     print('ITEM Seagull', [s.name for s in skin], [t.name for t in rig.animation_data.nla_tracks])
 
 
-{'race_track': do_track, 'race_rivals': do_rivals, 'race_items': do_items}[kind]()
+{'race_rivals': do_rivals, 'race_items': do_items}.get(kind, do_track)()  # anything else is a track: race_<Name>

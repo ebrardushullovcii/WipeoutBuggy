@@ -1,7 +1,8 @@
 """Prints the results of race tests: python race_report.py [tag ...]. Several tags are added up."""
 import collections, json, os, statistics as st, sys
 here = os.path.dirname(os.path.abspath(__file__))
-tags = sys.argv[1:] or ['last']
+track = next((a[8:] for a in sys.argv if a.startswith('--track=')), 'SaltRush')
+tags = [a for a in sys.argv[1:] if not a.startswith('--')] or ['last']
 races = []
 for t in tags: races += json.load(open(os.path.join(here, '..', 'Saved', 'RaceTests', t + '.json'), encoding='utf8'))['races']
 who = collections.defaultdict(lambda: collections.defaultdict(list)); troubles = collections.Counter()
@@ -27,9 +28,10 @@ air = []
 for t in tags:
     f = os.path.join(here, '..', 'Saved', 'RaceTests', t + '_air.csv')
     if os.path.exists(f): air += [r for r in csv.DictReader(open(f, encoding='utf8')) if r['hit'] == '0']
-CRESTS = [62, 180, 235, 456, 520, 570, 648, 722, 764, 806, 892, 942, 1108, 1167, 1290, 1345, 1530, 1585, 1772, 1836, 1878]
+layout = os.path.join(here, '..', 'ArtCache', 'race_' + track, 'layout.json')
+CRESTS = json.load(open(layout, encoding='utf8'))['route'].get('crests', []) if os.path.exists(layout) else []
 spot = collections.defaultdict(list)
-for r in air:
+for r in air if CRESTS else []:
     c = min(CRESTS, key=lambda c: abs(c + 2 - float(r['from'])))
     if abs(c + 2 - float(r['from'])) < 15: spot[c].append(r)
 if spot:

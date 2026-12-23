@@ -31,7 +31,7 @@ namespace
 	/** What races pay, from the same table as rounds. */
 	float Pay(FName Name) { return FGameData::Get().Table("garage_points").Get(Name).Num("Points"); }
 	/** Won races and best times. Kept outside the game's folder, so a new version never loses them. */
-	FString RecordFile() { return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), TEXT("SaltRush.txt")); }
+	FString RecordFile(FName Track) { return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), Track.ToString() + TEXT(".txt")); }
 }
 
 ARaceDirector::ARaceDirector()
@@ -137,7 +137,7 @@ void ARaceDirector::BeginPlay()
 		if (X.bPlayer) X.Car->SetOthers(Rest); else X.Rival->SetOthers(Rest);
 	}
 	if (PlayerId >= 0) Racers[PlayerId].Car->SoundScale = 0.4f; // 8 dB down, as the sound guide asks
-	if (FString Text; FFileHelper::LoadFileToString(Text, *RecordFile())) BestTime = FCString::Atof(*Text);
+	if (FString Text; FFileHelper::LoadFileToString(Text, *RecordFile(Track->TrackName))) BestTime = FCString::Atof(*Text);
 	Sound = NewObject<URaceSound>(this);
 	Sound->Begin(this);
 	Restart();
@@ -326,7 +326,7 @@ void ARaceDirector::Drive(float Dt)
 	float Middle = 0.f;
 	if (PlayerId >= 0) Middle = Racers[PlayerId].Spot.S;
 	else { for (const FRacer& X : Racers) Middle += X.Spot.S; Middle /= FMath::Max(Racers.Num(), 1); }
-	const float Near = R("PackNear"), Far = R("PackFar"), Help = R("PackHelp") * CatchUp, Hold = R("PackHold") * CatchUp, Level = R("LevelPace") * RivalSpeed, Lag = R("PackLag") * CatchUp;
+	const float Near = R("PackNear"), Far = R("PackFar"), Help = R("PackHelp") * CatchUp, Hold = R("PackHold") * CatchUp, Level = R("LevelPace") * RivalSpeed * Course().RivalPace, Lag = R("PackLag") * CatchUp;
 
 	for (FRacer& X : Racers)
 	{
@@ -496,7 +496,9 @@ void ARaceDirector::EndRace()
 	GaragePoints = Total;
 }
 
-void ARaceDirector::Remember() { FFileHelper::SaveStringToFile(FString::SanitizeFloat(BestTime), *RecordFile()); }
+const FRaceTrackRow& ARaceDirector::Course() const { return FRaceData::Get().Track(Track ? Track->TrackName : NAME_None); }
+
+void ARaceDirector::Remember() { FFileHelper::SaveStringToFile(FString::SanitizeFloat(BestTime), *RecordFile(Track->TrackName)); }
 
 void ARaceDirector::Noise(FName What, const FVector& Where, float Volume, float Pitch)
 {
@@ -1032,7 +1034,7 @@ void ARaceDirector::MoveBridges(float Dt)
 			const float K = FMath::Min(B.Time / FallS, 1.f);
 			const float Drop2 = K * K;
 			const FQuat Tip(B.Home.GetUnitAxis(EAxis::Y), 0.34f * FMath::Sin(FMath::Min(K * 1.25f, 1.f) * PI));
-			Span->SetActorLocationAndRotation(B.Home.GetLocation() - FVector(0, 0, 735.f * Drop2), Tip * B.Home.GetRotation());
+			Span->SetActorLocationAndRotation(B.Home.GetLocation() - FVector(0, 0, FMath::Max(B.Home.GetLocation().Z - Track->At(At).Z - 15.f, 0.0) * Drop2), Tip * B.Home.GetRotation());
 			if (K >= 1.f)
 			{
 				B.Stage = FRaceBridge::EStage::Gone;

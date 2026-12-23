@@ -48,6 +48,8 @@ public:
 	ARaceTrack();
 	virtual void BeginPlay() override;
 
+	/** Its row in race_tracks.csv. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") FName TrackName = "SaltRush";
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float Step = 2.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") float First = 0.f;
 	/** From the start line's station 0 to the finish, in metres. */

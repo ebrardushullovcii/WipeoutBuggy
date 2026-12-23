@@ -33,6 +33,18 @@ struct FRacePointRow
 	int32 Hits = 0;
 };
 
+/** A race course: its level is /Game/Maps/<Name>, everything about its road is in that level's ARaceTrack. */
+struct FRaceTrackRow
+{
+	FName Name;
+	FString Title, Won, Lost;
+	/** Makes the rivals of this course faster or slower than the shared rules say. */
+	float RivalPace = 1.f;
+	/** Spots to start from, for the F1 menu. */
+	TArray<TPair<FString, float>> Places;
+	FString Level() const { return TEXT("/Game/Maps/") + Name.ToString(); }
+};
+
 /** The numbers from data/race_*.csv. Read again at every start, so a change only needs a new race. */
 struct FRaceData
 {
@@ -40,6 +52,8 @@ struct FRaceData
 	TArray<FRaceRivalRow> Rivals;
 	FRaceItemRow Items[5];
 	TMap<FName, FRacePointRow> Points;
+	TArray<FRaceTrackRow> Tracks;
+	const FRaceTrackRow& Track(FName Name) const;
 
 	float Rule(FName Name) const;
 	static FRaceData& Get();

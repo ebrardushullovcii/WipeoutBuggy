@@ -85,7 +85,10 @@ public:
 	int32 BoxAhead(float From, float To, float Lane, float& OutS) const;
 	float BoxLane(int32 Box) const { return Boxes[Box].U; }
 	int32 PlateAhead(float S, float Reach) const;
-	float PlateLane(int32 Bridge) const { return Bridge == 1 ? -4.2f : 4.2f; }
+	/** The plates take turns: right, left, right. */
+	float PlateLane(int32 Bridge) const { return Bridge % 2 ? -4.2f : 4.2f; }
+	/** What the tables say about this course: name, texts, places. */
+	const FRaceTrackRow& Course() const;
 	int32 CountBehind(const FRacer& Me, float Near, float Far, bool& bPlayer) const;
 	/** The lane to dodge into if a banana lies ahead, or 0. */
 	float BananaAhead(const FRacer& Me, float Near, float Far) const;

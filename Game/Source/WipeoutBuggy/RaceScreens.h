@@ -49,4 +49,5 @@ private:
 	float W = 1920, H = 1080, Dt = 0, ShownBoost = 0;
 	double Now = 0;
 	mutable TArray<FVector2f> Road;
+	mutable FBox2f MapBox = FBox2f(ForceInit);
 };
