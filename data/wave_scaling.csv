@@ -17,8 +17,8 @@ N15,Normal,15,4,24.7,2.08,1,2,0,Final boss
 P01,Playtest,1,1,0.333,0.333,0.4,2,0,One road and one tower
 P02,Playtest,2,1,0.567,0.3,0.4,2,0,Bigger groups
 P03,Playtest,3,2,3,0.45,0.5,3,0,A second road opens
-P04,Playtest,4,3,10.5,0.8,1,4,0,A third road opens
-P05,Playtest,5,4,15,0.8,1,4,0,All four roads and a last rush for the tank
+P04,Playtest,4,3,9,0.75,1,4,0,A third road opens
+P05,Playtest,5,4,12.5,0.7,1,4,0,All four roads and a last rush for the tank
 R01,Redwater,1,1,0.513,0.433,0.4,1,0,Warm-up on the salt flats
 R02,Redwater,2,1,0.617,0.433,0.4,1,0,More of the same
 R03,Redwater,3,1,1.115,0.65,0.5,1,0,A windy day. The first kites already

@@ -240,7 +240,7 @@ Each number is 90 to 120 rounds, so luck moves it by up to 5 points.
 
 ## The giant dam
 
-The last map, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
+The last map for now, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
 
 | | Medium | Hard |
 |---|---:|---:|
@@ -452,7 +452,7 @@ Differences this small can be luck, so all we know is that they don't make a car
 
 - Prices, tiers and tower XP work exactly like on the first four towers.
 - After being fooled, a surfer can't fall for any decoy for 12 seconds.
-- Merging is free.
+- Merging two towers costs 1,500 XP (`MergeXp`).
 - The helicopter brings a wrecked car back once every four waves.
 
 ## On screen at once
