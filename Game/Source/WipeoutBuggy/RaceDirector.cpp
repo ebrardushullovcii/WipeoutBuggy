@@ -101,6 +101,8 @@ void ARaceDirector::BeginPlay()
 	for (int32 L = 1; L <= Track->Laps(); ++L)
 		for (TActorIterator<AActor> It(GetWorld()); It; ++It) if (It->ActorHasTag(*FString::Printf(TEXT("Lap%d"), L))) LapSigns.Add({ *It, L });
 
+	LoadCorn();
+
 	// ---- Everyone
 	const FRaceData& Data = FRaceData::Get();
 	for (const FRaceRivalRow& Row : Data.Rivals)
@@ -229,6 +231,7 @@ void ARaceDirector::Restart()
 	if (Sound) Sound->Rewind();
 	Wipe = WrongWay = DoneAge = 0.f;
 	ShownLap = 0;
+	StandCornUp();
 	FirstFinish = GasAge = -1.f;
 	bFlying = false;
 	Feed.Reset(); ResultLines.Reset(); Warnings.Reset(); Bumped.Reset();
@@ -298,6 +301,7 @@ void ARaceDirector::Tick(float Dt)
 
 	Look();
 	NewLap();
+	MowCorn();
 	Rank(Dt);
 	PlayerKeys(Dt);
 	Drive(Dt);

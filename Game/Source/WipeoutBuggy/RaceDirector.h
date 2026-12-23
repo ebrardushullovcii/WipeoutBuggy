@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "RaceBrain.h"
+#include "CornField.h"
+#include "RaceCorn.h"
 #include "RaceDirector.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -96,6 +98,8 @@ public:
 	/** The lane to dodge into if a banana lies ahead, or 0. */
 	float BananaAhead(const FRacer& Me, float Near, float Far) const;
 	bool WorthUsing(const FRacer& Me) const;
+	/** Rivals don't open a way through standing corn, unless the F1 menu lets them. Always true where a shortcut has no corn. */
+	bool IsOpen(int32 Cut) const { return RaceCorn.bOpen || Lanes.Open(Field.Lanes, Cut) >= RaceCorn.Share; }
 
 	// ---- For the screen
 	ERacePhase GetPhase() const { return Phase; }
@@ -117,6 +121,11 @@ public:
 	/** Screen wipe while the player is being put back, 0 to 1. */
 	float GetWipe() const { return Wipe; }
 	bool IsWrongWay() const { return WrongWay > 1.1f; }
+	/** Most races have none. */
+	bool HasCorn() const { return Field.IsThere(); }
+	/** From the F1 menu: every shortcut is flat, or all corn stands again. */
+	void OpenShortcuts();
+	void StandCornUp();
 	bool BridgeUp(int32 i) const { return Bridges[i].Stage == FRaceBridge::EStage::Ready; }
 	/** Everyone in finishing order. Those still driving are ranked by where they are. */
 	TArray<int32> GetOrder() const;
@@ -139,6 +148,9 @@ private:
 	/** The player starts another lap: other signs, and a call. */
 	void NewLap();
 	void Rank(float Dt);
+	void LoadCorn();
+	/** Everyone on the ground lays corn flat, until the race starts again. */
+	void MowCorn();
 	void Drive(float Dt);
 	void Watch(float Dt);
 	void MoveItems(float Dt);
@@ -197,6 +209,11 @@ private:
 	int32 SeenTuning = 0;
 	TArray<TPair<TWeakObjectPtr<AActor>, int32>> LapSigns;
 	int32 ShownLap = 0;
+	FCornField Field;
+	FRaceLanes Lanes;
+	/** Where each car was a frame ago, and whether it was on the ground. */
+	struct FMower { FVector2f From = FVector2f::ZeroVector; bool bOn = false; };
+	TArray<FMower> Mowers;
 	/** Height of the sea. A race through dry land has it far below everything. */
 	float SeaZ = 0.f;
 	bool HasSea() const { return SeaZ > -1000.f; }

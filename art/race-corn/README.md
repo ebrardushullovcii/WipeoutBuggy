@@ -16,7 +16,7 @@ Open **race-corn.blend** in Blender 5.3.1. **Nobody has driven it in Unreal yet.
 
 **Yes. A flat lane saves about 3 seconds at each shortcut, 6 in all.** Going through standing corn in lap 1 costs about as much time as the road, so it's an investment. That's with standing corn that leaves 55% of the speed.
 
-**But with the rivals as they are today, your choice wouldn't matter.** They throw dice at every shortcut, and some always go in. When you come back in lap 2, both lanes are flat, even if you never left the road. So I suggest this rule: **a rival takes a shortcut only if at least half of its corn is flat.** Then the lanes are yours, and whoever is behind you gets them as a present.
+**But with the rivals as they are today, your choice wouldn't matter.** They throw dice at every shortcut, and some always go in. When you come back in lap 2, both lanes are flat, even if you never left the road. So the rule is now: **a rival takes a shortcut only if at least half of its corn is flat.** Then the lanes are yours, and whoever is behind you gets them as a present.
 
 480 simulated races per number, against staying on the road all the time:
 
@@ -79,7 +79,7 @@ The coast's test car drives on exactly the shapes that the game's own race expor
 - **The ground never stopped a car.** What did at high speed were the posts of the hay stands, and bends that the test car couldn't take without braking.
 - **Too steep anywhere?** No. The steepest ground has 34.5 degrees, the road and its hops at most 22% outside the jumps.
 - **Nothing sticks into the road or the shortcuts,** and where two roads meet, their surfaces are at most 19 cm apart.
-- **The export** from the `next` branch reads the file without a change. All 176 parts come back the same size, and the marker names match race-coast.
+- **The game's own export** reads the file. All 176 parts come back the same size, and the marker names match race-coast.
 
 **Not tried:** Unreal itself, so the import, the real springs, how the corn looks and performs in a race, the camera, and rivals with their real steering.
 
@@ -87,7 +87,7 @@ The coast's test car drives on exactly the shapes that the game's own race expor
 
 ## What the game needs
 
-Nothing outside this folder was changed. The race works as a road without any new code. For the full idea:
+**The gray race is everything in this folder. Of the code, two parts exist:** laps, and rivals who only take flat lanes. Both pass a check against stand-ins for Unreal's headers. **Neither was compiled or run in Unreal.** Standing corn that you see and that slows you down is still missing. Without it the race works as a road.
 
 **Data**
 
@@ -95,34 +95,29 @@ Nothing outside this folder was changed. The race works as a road without any ne
 2. The corn needs `"Corn": {"seen_m": 0, "shadow": false}` and `"CornFlat": {"seen_m": 200, "shadow": false}` under `plants` in `map_settings.json`. **Without them the import stops.** The plants come from [../map-corn/plants](../map-corn/plants).
 3. `Import-Race.ps1 -Only track,map -Track ShortCut`.
 
-**Two laps.** The code knows no laps, and mostly doesn't have to: `source/route.py` writes both laps out as one line with 2,464 m, and all markers follow it. Progress, places, finish, shortcuts and jumps work as they are, because the game only looks for a car near where it last was. These places need to learn that stations `s` and `s + 1193.8` are the same spot between 128 and 1024 m:
+4. Copy [corn-cells.bin.gz](data/corn-cells.bin.gz) to `data/corn-shortcut.bin.gz`. Without that file the game thinks the race has no corn, and rivals throw dice at every shortcut as before.
 
-| Where | What happens today | What it needs |
-| --- | --- | --- |
-| `BoxAhead` in RaceDirector.cpp | Rivals don't steer for item boxes in lap 2. Picking them up works | Look at both stations |
-| `MoveBridges` in RaceDirector.cpp | The hay can only be dropped in lap 1, and its plate stays visible | Look at both stations, or hang the hay up again |
-| `Lap 1 • way out closed` | A row of hay with arrows closes the way out. It isn't solid and always visible | Hide it when the player is in lap 2, from station 1322 on |
-| `TrackSign` in RaceScreens.cpp | The minimap draws the lap twice, so in lap 2 it already looks done | Clear it when lap 2 starts, write "Lap 1 of 2", and show flat lanes |
-| Bananas, waves and dodging | A car in lap 1 doesn't see one that laps it as close | Nothing. It rarely happens |
+**Written: two laps.** `source/route.py` writes both laps out as one line with 2,464 m, so progress, places, finish, shortcuts and jumps need no change. The export passes on how long a lap is, and stations `s` and `s + 1193.8` then count as the same spot. So rivals find item boxes in lap 2, hay can be dropped in either lap, the row of hay on the way out hides in lap 2, the minimap starts over and says "Lap 1 of 2", and "LAST LAP!" comes up. The shortcuts are grass instead of a wooden pier. Races without laps stay as they are.
 
-**The corn**
+**Written: rivals only take flat lanes.** All eight cars lay corn flat within 3 m, and it stays flat until the race starts again. A rival takes a shortcut only if at least half of its corn is flat. Then their courage decides as it does today, so some still stay on the road. The code uses the same corn as the corn field, `CornField` and `CornLanes`. `source/test-corn.cpp` runs the rule on this race's corn: one car through the middle opens a lane completely. **A car that stays 2 m beside the middle all the way only opens 49% and 64%, so the first shortcut would just miss the limit.** If that feels wrong, lower the limit in F1.
 
-- **`data/corn-cells.bin.gz` says where it stands,** 12,947 patches of 3 × 3 m, in the same format as the corn field's. This file shows corn only to look at, in collection 11, and exports none.
-- **While a car's wheels are on the ground, all patches within 3 m go flat and stay flat until the race is over.** That goes for all eight cars. Corn isn't solid.
-- **Standing corn leaves 55% of top speed and acceleration.** Look for it 5.2 m ahead of the car, 1 m to the left and right, because the patches under the car are already flat. A flat lane drives like grass, 94%. No slowing in the air.
-- **Rivals only take a shortcut if at least half of its corn is flat.** That replaces the dice where `bTakeCut` is set in RaceBrain.cpp.
-- **The export makes every shortcut a wooden pier.** Here they should be dirt.
+**Still missing**
 
-**Lines for the F1 menu,** on the page "Corn" while this race runs. The code doesn't exist yet:
+- **The corn isn't drawn in the race.** `FCornField::Plant` and `Show` can do it.
+- **It doesn't slow anybody down.** The simulation says 55% of top speed and acceleration, also with boost. Look for corn 5.2 m ahead of the car, 1 m to the left and right, because the patches under the car are already flat. No slowing in the air.
+- **The minimap doesn't show which lanes are flat.**
+- **Its F1 lines:** what standing corn leaves, and how high it is.
+
+**In the F1 menu,** on the page "Race corn":
 
 | Line | Starts at |
 | --- | ---: |
-| Standing corn leaves | 55% |
-| Lane width | 6 m |
-| Rivals open lanes, too | off |
+| **Rivals open lanes, too.** On brings back the old dice | off |
 | Rivals take a lane that is flat by | 50% |
-| Flatten both shortcuts, stand all corn up | |
-| Start in lap 2 | |
+| Lane width | 6 m |
+| Flatten all shortcuts, stand all corn up | |
+
+To start in lap 2, pick a place on the page "Race".
 
 ## Rebuild
 
@@ -133,6 +128,6 @@ python source/route.py && python source/land.py && python source/build.py      #
 python source/solids.py && python source/clearance.py
 blender -b race-corn.blend --python-exit-code 1 -P ../../Game/Tools/export_race.py -- race_ShortCut work
 python source/verify.py work/race_ShortCut && python source/pack.py work/collision-game.npz
-python source/race.py
+python source/race.py                                                             # and source/test-corn.cpp, see its first lines
 python source/render.py && python source/label.py renders/map.jpg renders/plan.jpg
 ```

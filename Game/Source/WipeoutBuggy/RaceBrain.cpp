@@ -73,8 +73,8 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 		if (To > 0.f && To < 55.f && B.CutAsked != c)
 		{
 			B.CutAsked = c;
-			// The second one is narrower. Heavy boats mostly know better.
-			B.bTakeCut = B.Dice.FRand() < Who.Brave * (T.IsFirstCut(c) ? 0.95f : 0.75f) && B.Slip == FRaceBrain::ESlip::None;
+			// The second one is narrower. Heavy boats mostly know better. Standing corn isn't worth it for them, so the player decides which lanes get opened.
+			B.bTakeCut = Race.IsOpen(c) && B.Dice.FRand() < Who.Brave * (T.IsFirstCut(c) ? 0.95f : 0.75f) && B.Slip == FRaceBrain::ESlip::None;
 		}
 	}
 	const bool bToCut = B.bTakeCut && B.CutAsked >= 0 && P.S > T.Cuts[B.CutAsked].Start - 40.f && P.S < T.Cuts[B.CutAsked].End;
