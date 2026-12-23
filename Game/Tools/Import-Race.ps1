@@ -39,7 +39,8 @@ $env:WB_ART = $Art
 $env:WB_RACE = $Only -join ','
 Write-Host "Building Unreal content ($env:WB_RACE)..."
 $log = Join-Path $Game 'Saved\Logs\ImportRace.log'
-$p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_race.py')", '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'race-content'
+# Starts in an empty level. Opening the whole coast first would take several GB of memory for nothing.
+$p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_race.py')", '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry', '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'race-content'
 $p.Process.WaitForExit()
 $lines = Get-Content $log | Select-String 'WB:|LogPython: Error|Traceback|  File '
 $lines | ForEach-Object { $_.Line }

@@ -50,12 +50,13 @@ def tiles(me, size):
     """Cuts a big painted landscape into squares. One huge mesh takes gigabytes to import, and the game would always draw and test all of it."""
     co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
     no = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('normal', no); no = no.reshape(-1, 3)
-    tri = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', tri)
-    if len(tri) != len(me.polygons) * 3: raise RuntimeError(me.name + ' is not made of triangles')
-    tri = tri.reshape(-1, 3)
-    look = np.empty(len(tri), np.int32); me.polygons.foreach_get('material_index', look)
+    me.calc_loop_triangles(); n = len(me.loop_triangles)
+    tri = np.empty(n * 3, np.int32); me.loop_triangles.foreach_get('vertices', tri); tri = tri.reshape(-1, 3)
+    corner = np.empty(n * 3, np.int32); me.loop_triangles.foreach_get('loops', corner)
+    whole = np.empty(n, np.int32); me.loop_triangles.foreach_get('polygon_index', whole)
+    look = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', look); look = look[whole]
     dye = me.color_attributes['Dye']; col = np.empty(len(dye.data) * 4, np.float32); dye.data.foreach_get('color', col); col = col.reshape(-1, 4)
-    if dye.domain == 'POINT': col = col[tri.ravel()]
+    col = col[tri.ravel() if dye.domain == 'POINT' else corner]
     col = col.reshape(-1, 3, 4)
     at = np.floor(co[tri].mean(1)[:, :2] / size).astype(int); out = []
     for n, key in enumerate(sorted({tuple(k) for k in at.tolist()})):
