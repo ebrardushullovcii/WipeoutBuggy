@@ -58,30 +58,54 @@ It needs nothing else and stops with an error if a part is missing.
 
 Put any driver at `Spot_Driver`, (0, 0.12, 0.90), with no rotation and no scale, and play the same seated pose and driving loop as in the buggy. The seat, wheel, dash and belts are the buggy's own, and the cage around the driver follows the same lines. The mirrors, screen and roof are new.
 
-![All four drivers](renders/drivers.png)
+![Four of the ten drivers](renders/drivers.png)
 
 ## Weapon places
 
-Every part has its own place, so any six fit together. All of them are in the blend as `Spot_*`.
+Any six weapons fit together. `source/places.py` tried all 298,042 possible sets of the 28 parts, super weapons included, on real triangles and through all their clips. No part touches another, any of the ten drivers, the moving wheels, the bumper or the hopping weight.
 
-| Part | X | Y | Z | Turn about Z | Where |
-|---|---:|---:|---:|---:|---|
-| `WaveTap_L` / `WaveTap_R` | ±1.05 | 0.05 | 1.47 | 0° | Steps on the side tanks |
-| `ChumBucket` | 0 | 3.02 | 1.14 | 180° | Tow hitch |
-| `BeachBlaster` | 0 | −0.10 | 2.99 | 0° | Roof |
-| `Catcher` | 0 | 0.98 | 2.95 | 0° | Roof rack |
-| `Mortar` | 1.10 | 1.95 | 2.33 | 0° | Bed rail, left |
-| `DuckDispenser` | −1.10 | 1.95 | 2.33 | 0° | Bed rail, right |
-| `Washer` | 0.33 | 0.16 | 1.86 | 180° | Passenger seat |
-| `Tuba` | −1.06 | −1.62 | 2.345 | 32° | Right front fender. Hide `Tuba_RoofArms` |
-| `WhaleSignal` | 1.06 | −1.78 | 2.35 | 0° | Left front fender |
-| `Rex` | 0 | 2.41 | 2.25 | 180° | Tailgate |
-| `HotSauce` | −0.56 | 2.60 | 1.41 | 0° | Right tailpipe |
-| `PinballMachine` | 0 | 0.42 | 2.99 | 0° | Whole roof, instead of `BeachBlaster` and `Catcher` |
+`places.json` has every place with what blocks it, for the game. Give each part its first place that nothing blocks. If a new part finds no place, move the others. In the .blend the first places are `Spot_<part>`, the others `Spot_<part>_2` and so on.
+
+| Part | First place | X | Y | Z | Turn | Others |
+|---|---|---:|---:|---:|---:|---|
+| `Rex` | Tailgate | 0 | 2.41 | 2.25 | 180° | right front fender, front, left front fender, front, right front fender, back, left front fender, back |
+| `WaveTaps` | Steps on the side tanks | 1.05 | 0.05 | 1.47 | 0° | – |
+| `ChumBucket` | Tow hitch | 0 | 3.02 | 1.14 | 180° | – |
+| `BeachBlaster` | Roof, front | 0 | −0.10 | 2.99 | 0° | left front fender, front, right front fender, front |
+| `Catcher` | Roof rack | 0 | 0.98 | 2.95 | 0° | right front fender, front, left front fender, front |
+| `PinballMachine` | Whole roof | 0 | 0.42 | 2.99 | 0° | – |
+| `Mortar` | Bed rail, left | 1.10 | 1.95 | 2.33 | 0° | left front fender, front, right front fender, front |
+| `RexMortar` | Bed rail, left | 1.15 | 2.36 | 2.33 | 180° | left front fender, front, right front fender, front |
+| `DuckDispenser` | Bed rail, right | −1.10 | 1.95 | 2.33 | 0° | right front fender, back, left front fender, back |
+| `BathTub` | Bed rail, right | −1.12 | 1.95 | 2.33 | 180° | right front fender, front, left front fender, front, right front fender, back, left front fender, back |
+| `Washer` | Passenger seat | 0.33 | 0.16 | 1.86 | 180° | roof, middle, left front fender, back, right front fender, back |
+| `SharkWasher` | Roof, middle | 0 | 0.16 | 2.99 | 0° | right front fender, back, left front fender, back, left front fender, front, right front fender, front, behind the bumper |
+| `Tuba` | Right front fender | −1.06 | −1.62 | 2.35 | 32° | left front fender |
+| `WhaleSignal` | Left front fender | 1.06 | −1.78 | 2.35 | 0° | left front fender, back, right front fender, back |
+| `Speakers` | Roof, middle | 0 | 0.16 | 2.99 | 0° | left front fender, back, right front fender, back, left front fender, front, right front fender, front, bed rail, left, bed rail, right |
+| `Podium` | Roof, middle | 0 | 0.16 | 2.99 | 180° | right front fender, back, left front fender, back, right front fender, front, left front fender, front, bed rail, left, bed rail, right |
+| `Octopus` | Roof, middle | 0 | 0.16 | 2.99 | 180° | right front fender, back, left front fender, back, right front fender, front, left front fender, front, bed rail, left, bed rail, right |
+| `Flamingo` | Roof, middle | 0 | 0.16 | 2.99 | 180° | right front fender, front, left front fender, front, left front fender, back, right front fender, back, bed rail, left, bed rail, right |
+| `Kennel` | Right front fender, front | −1.06 | −1.98 | 2.35 | 0° | left front fender, front, passenger seat, roof, middle, right front fender, back, left front fender, back |
+| `Arcade` | Passenger seat | 0.33 | 0.16 | 1.83 | 0° | left front fender, back, right front fender, back, behind the bumper |
+| `Tub` | Right front fender, back | −1.08 | −1.02 | 2.35 | 180° | left front fender, back, behind the bumper, right front fender, front, left front fender, front, bed rail, right, bed rail, left |
+| `FryBox` | Left front fender, back | 1.08 | −1.02 | 2.35 | 180° | right front fender, back, behind the bumper, left front fender, front, right front fender, front, bed rail, left, bed rail, right |
+| `Toolbox` | Passenger seat | 0.33 | 0.10 | 1.86 | -90° | behind the bumper, right front fender, back, left front fender, back, right front fender, front, left front fender, front |
+| `HotSauce` | Right tailpipe | −0.56 | 2.60 | 1.41 | 0° | left tailpipe |
+| `SauceDancer` | Right tailpipe | −0.56 | 2.60 | 1.41 | 0° | left tailpipe |
+| `Snowman` | Left tailpipe | 0.56 | 2.60 | 1.41 | 0° | right tailpipe |
+| `SawFish` | All four hubs | 0 | 0 | 0 | 0° | – |
+| `Ant_L`, `Ant_R` | Both headlights | 1.00 | −2.69 | 2.00 | 0° | – |
+| `TsunamiFlippers` | Steps on the side tanks | 0 | −0.14 | 0.75 | 0° | – |
+
+- `SawFish`: one per wheel, 1.74 m from the middle of the truck, at the height of the hub. It steers and rides with the wheel.
+- `Ant_L` and `Ant_R`: mirrored, 1.25 times their size.
+- `WaveTaps`, `TsunamiFlippers`: mirrored to both sides.
+- Hide `Tuba_RoofArms` and the other `*_RoofArms`, `*_BumperArms` and `*_HitchArms`.
 
 The personal wave was made for the buggy, so it is too small for the truck. Start at about 1.5 times the size. That is an estimate, not tested.
 
-![Every weapon except Pinball](renders/weapons-back.png)
+![Twelve weapon parts at once](renders/weapons-back.png)
 
 ## What was tested
 
@@ -90,9 +114,9 @@ The first three tests ran on the GLB after importing it into Blender 5.3.1 again
 | Test | Result |
 |---|---|
 | Wheels: 105 positions, both axles, full travel and full steering, also with opposite sides up and down | No contact with the body, bumper, axles, links or springs |
-| Drivers: all four, every frame of both cockpit clips | Both hands on the wheel, nothing else touches |
+| Drivers: all ten, every frame of both cockpit clips | Both hands on the wheel, nothing else touches |
 | Water tank: the real tank with its doors open, three damage states | 1.5 m to spare on each side, 1.2 m with every weapon on. Up to 26° crooked, the most tested |
-| Weapons: all parts at once, frames from every clip, with wheels, bumper and weight moving | No part touches another part, a driver or a moving wheel |
+| Weapons: all 298,042 sets of six, every clip, with wheels, bumper and weight moving | Every set fits |
 
 The garage is roomier than the 4.5 × 3.2 m in the map notes: the tank's own test measured 6.8 × 5.4 m. The bare truck fits the smaller size too. With weapons on the roof it is up to 4.05 m high.
 
@@ -107,7 +131,7 @@ python maps.py                                   # decals, only for new art: Pil
 GPU=1 ./run.sh look.py hero face                 # quick look without baking
 GPU=1 ./run.sh package.py                        # bakes, then writes the .blend and .glb
 ./run.sh test.py wheels                          # also drivers and garage
-./run.sh fit.py                                  # weapon places
+./run.sh places.py table                         # weapon places, writes places.json
 GPU=1 ./run.sh shots.py hero,side,face 100 40 renders  # pictures
 ```
 
