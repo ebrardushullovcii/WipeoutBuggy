@@ -357,6 +357,8 @@ PIECES.update({
 })
 LOOPS = re.compile(LOOPS.pattern + r'|^(Movie)?Cob_Fire$|^(Gun|Drill|Fish|Chief)_Fire$|^(Fish|Chief)_Panic$|^(Jet|Fire)_Run$|^(Brigade|Spark)_Fire$|^Bucket_Fly$')
 
+# What two bosses' moves show besides themselves. BossMoves.cpp repeats Fin_Run, Wake and Roll by itself.
+PIECES.update({'shark-fin': dict(SharkFin={}), 'sand-bulge': dict(SandBulge=dict(shadow=0)), 'sand-wake': dict(SandWake=dict(shadow=0)), 'kings-wave': dict(KingsWave=dict(root='KW_Rig'))})
 
 def exr(path, rgba):
     """A plain uncompressed half-float EXR."""

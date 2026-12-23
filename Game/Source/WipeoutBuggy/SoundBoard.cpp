@@ -130,6 +130,9 @@ namespace
 			{ "CarrierHit", { { TEXT("carrier_hit") } } }, { "CarrierBurst", { { TEXT("carrier_burst") } } }, { "CarrierAttack", { { TEXT("carrier_attack") } } },
 			{ "VanArrives", { { TEXT("van_entrance") } } }, { "VanHorn", { { TEXT("van_horn") } } }, { "VanDoorsOpen", { { TEXT("van_doors_open") } } }, { "VanDrop", { { TEXT("van_drop") } } }, { "VanDoorsClose", { { TEXT("van_doors_close") } } }, { "VanRam", { { TEXT("van_ram") } } }, { "VanRamHit", { { TEXT("van_ram_hit") } } }, { "VanHit", { { TEXT("van_hit") } } }, { "VanWeak", { { TEXT("van_hit_weak") } } }, { "VanDown", { { TEXT("van_breakdown") } } },
 			{ "TinyArrives", { { TEXT("tiny_entrance") } } }, { "TinyStep", { { TEXT("tiny_step") } } }, { "TinyBlock", { { TEXT("tiny_block") } } }, { "TinyHurt", { { TEXT("tiny_hurt") } } }, { "TinyHit", { { TEXT("tiny_hit") } } }, { "TinySmash", { { TEXT("tiny_smash") } } }, { "TinyDown", { { TEXT("tiny_wipeout") } } },
+			{ "CaptainArrives", { { TEXT("kite_captain_entrance") } } }, { "CaptainSwitch", { { TEXT("kite_captain_switch") } } }, { "CaptainSwoop", { { TEXT("kite_captain_switch"), 1.f, 1.2f } } }, { "CaptainFalls", { { TEXT("kite_captain_fall") } } }, { "CaptainUp", { { TEXT("kite_captain_up") } } }, { "CaptainBlock", { { TEXT("kite_captain_block") } } }, { "CaptainHit", { { TEXT("kite_captain_hit") } } }, { "CaptainHurt", { { TEXT("kite_captain_hurt") } } }, { "CaptainDown", { { TEXT("kite_captain_beaten") } } },
+			{ "SharkArrives", { { TEXT("shark_rider_entrance") } } }, { "SharkDives", { { TEXT("shark_rider_dive") } } }, { "SharkRises", { { TEXT("shark_rider_rise") } } }, { "SharkBite", { { TEXT("shark_rider_bite") } } }, { "SharkHit", { { TEXT("shark_rider_hit") } } }, { "SharkHurt", { { TEXT("shark_rider_hurt") } } }, { "SharkDown", { { TEXT("shark_rider_beaten") } } },
+			{ "KingArrives", { { TEXT("king_entrance") } } }, { "KingWave", { { TEXT("king_wave") } } }, { "KingWaveBreaks", { { TEXT("king_wave_break") } } }, { "KingDrop", { { TEXT("king_drop") } } }, { "KingAttack", { { TEXT("king_attack") } } }, { "KingHit", { { TEXT("king_hit") } } }, { "KingPlug", { { TEXT("king_plug") } } }, { "KingHurt", { { TEXT("king_hurt") } } }, { "KingTantrum", { { TEXT("king_tantrum") } } }, { "KingDown", { { TEXT("king_wipeout") } } },
 #include "FindsCues.inl"
 #include "SurprisesCues.inl"
 			// ---- the enemies with a job of their own
@@ -336,7 +339,9 @@ void USoundBoard::Follow(float Dt)
 	const bool bStill = Round->GetWorld()->IsPaused();
 	if (Round->Arms()) for (const TPair<FName, float>& L : Round->Arms()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
 	if (Round->Items()) for (const TPair<FName, float>& L : Round->Items()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
-	for (const TPair<FName, float>& L : Extra) Loop(L.Key, bStill ? 0.f : L.Value, Dt, 2.f);
+	const bool bFights = bLive && !bStill && Round->GetPhase() == ERoundPhase::Fighting;
+	for (const TPair<FName, float>& L : Round->Crowd()->Hums) if (const float* E = Extra.Find(L.Key); !E || *E < L.Value) Loop(L.Key, bFights ? L.Value : 0.f, Dt, 4.f);
+	for (const TPair<FName, float>& L : Extra) if (const float* H = bFights ? Round->Crowd()->Hums.Find(L.Key) : nullptr; !H || *H <= L.Value) Loop(L.Key, bStill ? 0.f : L.Value, Dt, 2.f);
 	Music(Dt);
 }
 

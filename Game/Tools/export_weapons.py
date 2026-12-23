@@ -57,6 +57,8 @@ ONLY.update({'lunch-break': ('LunchHorn',), 'gull-heist': ('Nest',), 'mirage': (
              'plughole-burps': ('Piano', 'Fridge', 'TelephoneBox', 'LeftBoot', 'Bathtub', 'FishingRod', 'Sofa', 'WeedyChest', 'Shadow'), **LIGHT})
 if os.path.exists(os.path.join(art, 'super-weapons-cloud/crab-bombers/enemy-karts.blend')): FILES['enemy-karts'] = 'super-weapons-cloud/crab-bombers/enemy-karts'  # comes with pull request 131
 if os.path.exists(os.path.join(art, 'super-weapons-cloud/flamingo-blender/smoothie.blend')): FILES['smoothie'] = 'super-weapons-cloud/flamingo-blender/smoothie'  # this one too
+# What the shark rider's and the surfer king's moves show besides themselves: her fin, the sand she breaks through, the wake around her, and the wave he sends
+FILES.update({**{n: 'bosses/' + n for n in ('shark-fin', 'sand-bulge', 'sand-wake')}, 'kings-wave': 'bosses/surfer-king/kings-wave'})
 # What the two merged towers with Max Volume do to surfers. They come with pull request 137.
 FILES.update({n: f'merged-towers/{d}/{n}' for d, n in (('go-with-the-flow', 'surfer-flow'), ('good-coach-bad-coach', 'surfer-coach')) if os.path.exists(os.path.join(art, 'merged-towers', d, n + '.blend'))})
 

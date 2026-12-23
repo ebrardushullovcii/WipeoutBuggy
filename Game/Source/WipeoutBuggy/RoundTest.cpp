@@ -837,12 +837,15 @@ void ARoundTest::Tour(float Dt)
 			Stops.Add({ TEXT("after"), 0.75f, [] {} });
 		}
 		// The bosses: arriving, each big move, worn down, and beaten.
-		const auto Move = [this, Look](EBossAct Act, float Back, float Height) { for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss && !E.bDead) { E.Boss.Act = Act; E.Boss.Time = 0.f; E.Boss.Count = 0; } Look(Back, Height); };
+		const auto Move = [this, Look](EBossAct Act, float Back, float Height) { for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss && !E.bDead) { if (Act != EBossAct::None) Round->Crowd()->StartMove(E, Act); else { E.Boss.Act = Act; E.Boss.Time = 0.f; E.Boss.Count = 0; } } Look(Back, Height); };
 		const auto Worn = [this, Look](float Share, float Back, float Height) { for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss && !E.bDead) { E.Health = E.MaxHealth * Share; E.Flash = 0.f; } Look(Back, Height); };
 		struct FBossLook { const TCHAR* Names[7]; FName Enemy; float Back, Height; EBossAct First, Second; float FirstAt, SecondAt; };
-		static const FBossLook Both[] = { { { TEXT("van_arrives"), TEXT("van_drives"), TEXT("van_doors"), TEXT("van_ram"), TEXT("van_worn"), TEXT("van_beaten"), TEXT("van_after") }, "SurfVan", 2350, 520, EBossAct::DoorsOpen, EBossAct::Warn, 1.9f, 1.1f },
-			{ { TEXT("tiny_arrives"), TEXT("tiny_walks"), TEXT("tiny_shield"), TEXT("tiny_smash"), TEXT("tiny_worn"), TEXT("tiny_beaten"), TEXT("tiny_after") }, "BoardGiant", 2700, 720, EBossAct::Shield, EBossAct::Smash, 1.9f, 1.56f } };
-		for (const FBossLook& B : Both)
+		static const FBossLook All[] = { { { TEXT("van_arrives"), TEXT("van_drives"), TEXT("van_doors"), TEXT("van_ram"), TEXT("van_worn"), TEXT("van_beaten"), TEXT("van_after") }, "SurfVan", 2350, 520, EBossAct::DoorsOpen, EBossAct::Warn, 1.9f, 1.1f },
+			{ { TEXT("tiny_arrives"), TEXT("tiny_walks"), TEXT("tiny_shield"), TEXT("tiny_smash"), TEXT("tiny_worn"), TEXT("tiny_beaten"), TEXT("tiny_after") }, "BoardGiant", 2700, 720, EBossAct::Shield, EBossAct::Smash, 1.9f, 1.56f },
+			{ { TEXT("captain_arrives"), TEXT("captain_flies"), TEXT("captain_down"), TEXT("captain_swoop"), TEXT("captain_worn"), TEXT("captain_beaten"), TEXT("captain_after") }, "KiteCaptain", 2500, 800, EBossAct::Fall, EBossAct::Smash, 3.4f, 1.45f },
+			{ { TEXT("shark_arrives"), TEXT("shark_swims"), TEXT("shark_dives"), TEXT("shark_bites"), TEXT("shark_worn"), TEXT("shark_beaten"), TEXT("shark_after") }, "SharkRider", 2500, 720, EBossAct::Dive, EBossAct::Smash, 1.9f, 1.05f },
+			{ { TEXT("king_arrives"), TEXT("king_rides"), TEXT("king_wave"), TEXT("king_hits"), TEXT("king_worn"), TEXT("king_beaten"), TEXT("king_after") }, "SurferKing", 3400, 1100, EBossAct::BigWave, EBossAct::Smash, 2.7f, 0.9f } };
+		for (const FBossLook& B : All)
 		{
 			Stops.Add({ B.Names[0], 0.7f, [this, B] { const_cast<ARoundController*>(Cast<ARoundController>(GetWorld()->GetFirstPlayerController()))->Watch.Reset(); Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->DropSurfers(1, B.Enemy); } });
 			Stops.Add({ B.Names[1], 0.5f, [Move, B] { Move(EBossAct::None, B.Back, B.Height); } });

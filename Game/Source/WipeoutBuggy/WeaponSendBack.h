@@ -16,7 +16,7 @@ protected:
 	/** Not in the air, and not while he makes his entrance. */
 	bool CanSendBack(const FSurfer& S) const
 	{
-		return S.Info->bBoss && !S.bDead && !Crowd().InAir(S) && S.Boss.Act != EBossAct::Arrive && S.Mood != ESurferMood::Fly && S.Mood != ESurferMood::Held && Round().Map().Roads.IsValidIndex(S.Road);
+		return S.Info->bBoss && !S.bDead && !S.bUnder && !Crowd().InAir(S) && S.Boss.Act != EBossAct::Arrive && S.Mood != ESurferMood::Fly && S.Mood != ESurferMood::Held && Round().Map().Roads.IsValidIndex(S.Road);
 	}
 
 	/** Call it once before the first GoBack(): he forgets about the tank or the tower he was at. */
