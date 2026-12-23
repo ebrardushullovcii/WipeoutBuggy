@@ -97,6 +97,8 @@ Blue lines differ from the default.
 
 | Page | What's on it |
 |---|---|
+| Maps | Go to any map right away. A map whose level isn't built yet says so |
+| Desert | Only on Redwater: ripples in the sand, cracks in the hard ground, the layers in the rock, sunlight and haze |
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |

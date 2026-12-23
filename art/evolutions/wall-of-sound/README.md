@@ -11,6 +11,8 @@ What the evolution does and its numbers are in [docs/weapon-evolutions.md](../..
 ![Close up](renders/towers.jpg)
 ![Left the loud speakers at level 5, right their evolution](renders/versus.jpg)
 
+![In the way of the driver, a tower keeps its head down](renders/duck.jpg)
+
 More pictures: [the mole](renders/mole.jpg), [from behind](renders/back.jpg), [the hop](renders/hop.jpg).
 
 One unit is one metre, Z is up, everything faces −Y like the buggy, 24 fps. No downloaded models or generated images were used.
@@ -34,6 +36,9 @@ One unit is one metre, Z is up, everything faces −Y like the buggy, 24 fps. No
 |---|---|---|
 | `Tower_A_Rise`, `Tower_B_Rise` | 1–29, once | Shoots out of the ground, too far, and settles |
 | `Tower_A_Beat`, `Tower_B_Beat` | 1–49, loop | Two beats. **The hits are on frames 1 and 25** |
+| `Tower_A_Duck`, `Tower_B_Duck` | 1–17, once | Drops into the ground until only the mole or the horn looks out |
+| `Tower_A_DuckBeat`, `Tower_B_DuckBeat` | 1–49, loop | The same beat with its head down. Never higher than 2.6 m |
+| `Tower_A_Up`, `Tower_B_Up` | 1–21, once | Out again |
 | `Tower_A_Sink`, `Tower_B_Sink` | 1–21, once | Back into the ground |
 | `Surfer_BeatHop` | 1–25, loop | One beat. Leaves the ground on frame 3, 1.35 m high, lands on frame 23 |
 | `Breaker_BeatHop` | 1–25, loop | The same, but he is too heavy: 0.40 m |
@@ -43,12 +48,13 @@ The last frame of a loop equals the first.
 ## What the game has to do
 
 1. **Up to four towers,** in the order A, B, B, A, in the middle of the crowds around the car. Turn each one roughly towards the camera, a few degrees off, so they don't look lined up.
-2. **`Rise`, then loop `Beat`, then `Sink`.** During `Rise` and `Sink`, parts are below the ground, and the ground has to hide them. On bridges and decks they would show underneath, so don't put towers there. On a slope, tilt the tower with the ground.
-3. **Everyone within about 6 m hops.** Start `Surfer_BeatHop` on the hit, tower breakers `Breaker_BeatHop`. The height is in the clip, so don't lift them as well. Keep about 3 m around the middle free, that's where the tower stands.
-4. **The beat.** The clips have one beat per second, the speakers at level 5 one every 3.3 s. A faster beat looks best: a third of the interval with a third of the damage each. Or play everything slower together.
-5. **Keep the speakers on the car.** `Speakers` stays where it is, with the bass. Only the towers are new, so nothing changes on the car.
-6. **Lighter versions** for far away: `_LOD1` and `_LOD2` for both towers. `_LOD2` has no plug and simpler speakers, so use it only from about 50 m.
-7. **F1 menu.** Besides the lines in the build sheet: number of towers, size, seconds between beats, how far people hop, and how long the towers stay.
+2. **`Rise`, then loop `Beat`, then `Sink`.** During `Rise`, `Sink` and all the duck clips, parts are below the ground, and the ground has to hide them. On bridges and decks they would show underneath, so don't put towers there. On a slope, tilt the tower with the ground.
+3. **Keep the driver's view free.** The game's camera is 2.9 m up, and a tower with its head down is lower than that. A tower plays `Duck`, then loops `DuckBeat`, as soon as it is less than 4 m to the side of the way ahead of the car, or closer than 9 m to the camera. It plays `Up` when it has been clear of that for a second. It hits just as hard with its head down. `Duck` starts from frame 1 of `Beat`, so blend for about 3 frames. `DuckBeat` runs in step with `Beat`.
+4. **Everyone within about 6 m hops.** Start `Surfer_BeatHop` on the hit, tower breakers `Breaker_BeatHop`. The height is in the clip, so don't lift them as well. Keep about 3 m around the middle free, that's where the tower stands.
+5. **The beat.** The clips have one beat per second, the speakers at level 5 one every 3.3 s. A faster beat looks best: a third of the interval with a third of the damage each. Or play everything slower together.
+6. **Keep the speakers on the car.** `Speakers` stays where it is, with the bass. Only the towers are new, so nothing changes on the car.
+7. **Lighter versions** for far away: `_LOD1` and `_LOD2` for both towers. `_LOD2` has no plug and simpler speakers, so use it only from about 50 m.
+8. **F1 menu.** Besides the lines in the build sheet: number of towers, size, seconds between beats, how far people hop, how long the towers stay, and when a tower ducks.
 
 ## Checks
 
@@ -56,7 +62,7 @@ The last frame of a loop equals the first.
 
 ## Still weak
 
-- **They cover a lot.** Each tower is more than twice as tall as the car. Please check in the game that they never stand between the camera and the car.
+- **The ducking is only tested in pictures.** The distances for it are a first guess, so please try them in the game.
 - **The ground doesn't really open.** The ring of broken ground hides the seam. It has the colors of the coast road, so on other maps it may need new ones.
 - **Only surfers and tower breakers hop.** Other enemies have other skeletons and need their own clip.
 - **In the comparison picture,** the ring of the level 5 speakers is drawn at 8 m, so it fits. In the game it reaches 18 m.

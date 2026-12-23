@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-554 effects in 1918 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+632 effects in 2166 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -170,6 +170,10 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
 
+## The drivers
+
+`<driver>_start`, `_boost`, `_jump`, `_ouch`, `_win` and `_lose` for all ten, always 2D and only for the one at the wheel. **Never more than one at a time, and at least 4 s apart**, except for `_ouch`. They are meant to be missed when they're gone, so rather play too few than too many. The names are the ones of the folders in `art/drivers`, with Kevin as `kevin`.
+
 ## The race
 
 1. **Start:** play `race_countdown`. 3, 2, 1 and GO are 1.0 s apart. Start `music_race` on the same sample as GO. `race_crowd_loop` runs at the gate, `race_crowd_cheer` comes at GO.
@@ -195,6 +199,71 @@ The speeds and distances are proposals.
 | `car_repair` | The drive-thru garage works on the buggy. Exactly 4 s, like the repair. | 1 | no | 4.0 s | -21 | 1 | - | - | Stop with a 0.2 s fade if the player leaves early |
 | `car_repair_done` | The buggy is as good as new. | 1 | no | 1.1 s | -18 | 1 | - | - |  |
 | `boost_full` | Your boost is full. | 3 | no | 0.6 s | -25 | 1 | 3000 ms | ±2% | 2D, with the pulsing surfboard. Not again before half of it was used |
+
+### Drivers
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `nana_nitro_start` **!** | Nana Nitro is at the wheel. For the driver screen and the first wave. | 2 | no | 1.1 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `nana_nitro_boost` **!** | Nana Nitro boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `nana_nitro_jump` **!** | Nana Nitro is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `nana_nitro_ouch` **!** | Nana Nitro gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `nana_nitro_win` **!** | Nana Nitro has won. | 2 | no | 1.5 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `nana_nitro_lose` **!** | Nana Nitro has lost. | 2 | no | 1.1 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `big_tuna_start` **!** | Big Tuna is at the wheel. For the driver screen and the first wave. | 2 | no | 1.3 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `big_tuna_boost` **!** | Big Tuna boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `big_tuna_jump` **!** | Big Tuna is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `big_tuna_ouch` **!** | Big Tuna gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `big_tuna_win` **!** | Big Tuna has won. | 2 | no | 1.8 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `big_tuna_lose` **!** | Big Tuna has lost. | 2 | no | 1.3 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `dj_coconut_start` **!** | DJ Coconut is at the wheel. For the driver screen and the first wave. | 2 | no | 1.2 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `dj_coconut_boost` **!** | DJ Coconut boosts. | 4 | no | 0.9 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `dj_coconut_jump` **!** | DJ Coconut is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `dj_coconut_ouch` **!** | DJ Coconut gets hit. | 4 | no | 0.5 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `dj_coconut_win` **!** | DJ Coconut has won. | 2 | no | 2.1 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `dj_coconut_lose` **!** | DJ Coconut has lost. | 2 | no | 1.6 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `captain_crumbs_start` **!** | Captain Crumbs is at the wheel. For the driver screen and the first wave. | 2 | no | 1.4 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `captain_crumbs_boost` **!** | Captain Crumbs boosts. | 4 | no | 0.7 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `captain_crumbs_jump` **!** | Captain Crumbs is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `captain_crumbs_ouch` **!** | Captain Crumbs gets hit. | 4 | no | 0.3 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `captain_crumbs_win` **!** | Captain Crumbs has won. | 2 | no | 1.9 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `captain_crumbs_lose` **!** | Captain Crumbs has lost. | 2 | no | 1.5 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `pinchy_start` **!** | Pinchy is at the wheel. For the driver screen and the first wave. | 2 | no | 1.0 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `pinchy_boost` **!** | Pinchy boosts. | 4 | no | 0.6 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `pinchy_jump` **!** | Pinchy is in the air, and high up. | 3 | no | 0.9 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `pinchy_ouch` **!** | Pinchy gets hit. | 4 | no | 0.2 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `pinchy_win` **!** | Pinchy has won. | 2 | no | 1.4 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `pinchy_lose` **!** | Pinchy has lost. | 2 | no | 0.9 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `professor_puddle_start` **!** | Professor Puddle is at the wheel. For the driver screen and the first wave. | 2 | no | 1.5 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `professor_puddle_boost` **!** | Professor Puddle boosts. | 4 | no | 0.9 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `professor_puddle_jump` **!** | Professor Puddle is in the air, and high up. | 3 | no | 1.3 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `professor_puddle_ouch` **!** | Professor Puddle gets hit. | 4 | no | 0.6 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `professor_puddle_win` **!** | Professor Puddle has won. | 2 | no | 1.8 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `professor_puddle_lose` **!** | Professor Puddle has lost. | 2 | no | 1.4 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `tina_torque_start` **!** | Tina Torque is at the wheel. For the driver screen and the first wave. | 2 | no | 1.0 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `tina_torque_boost` **!** | Tina Torque boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `tina_torque_jump` **!** | Tina Torque is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `tina_torque_ouch` **!** | Tina Torque gets hit. | 4 | no | 0.5 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `tina_torque_win` **!** | Tina Torque has won. | 2 | no | 1.5 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `tina_torque_lose` **!** | Tina Torque has lost. | 2 | no | 1.2 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `lucky_lou_start` **!** | Lucky Lou is at the wheel. For the driver screen and the first wave. | 2 | no | 1.5 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `lucky_lou_boost` **!** | Lucky Lou boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `lucky_lou_jump` **!** | Lucky Lou is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `lucky_lou_ouch` **!** | Lucky Lou gets hit. | 4 | no | 0.5 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `lucky_lou_win` **!** | Lucky Lou has won. | 2 | no | 2.0 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `lucky_lou_lose` **!** | Lucky Lou has lost. | 2 | no | 1.6 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `sir_floats_start` **!** | Sir Floats is at the wheel. For the driver screen and the first wave. | 2 | no | 1.8 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `sir_floats_boost` **!** | Sir Floats boosts. | 4 | no | 0.9 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `sir_floats_jump` **!** | Sir Floats is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `sir_floats_ouch` **!** | Sir Floats gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `sir_floats_win` **!** | Sir Floats has won. | 2 | no | 2.2 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `sir_floats_lose` **!** | Sir Floats has lost. | 2 | no | 1.7 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
+| `kevin_start` **!** | Kevin the intern is at the wheel. For the driver screen and the first wave. | 2 | no | 1.4 s | -20.5 | 1 | 3000 ms | ±3% | On the driver screen when picked, and once at the start of a round, 0.6 s after round_start begins |
+| `kevin_boost` **!** | Kevin the intern boosts. | 4 | no | 0.8 s | -22.5 | 1 | 4000 ms | ±3% | At the start of a boost, about every second time |
+| `kevin_jump` **!** | Kevin the intern is in the air, and high up. | 3 | no | 1.1 s | -22 | 1 | 5000 ms | ±3% | On jumps of more than 1.2 s, as soon as the car is on its way up |
+| `kevin_ouch` **!** | Kevin the intern gets hit. | 4 | no | 0.4 s | -21.5 | 1 | 2500 ms | ±3% | When the car loses health, about 1 hit in 3. Always at 30 health or less |
+| `kevin_win` **!** | Kevin the intern has won. | 2 | no | 1.6 s | -20 | 1 | - | ±3% | After the first bar of music_win, and behind the finish line |
+| `kevin_lose` **!** | Kevin the intern has lost. | 2 | no | 1.4 s | -21 | 1 | - | ±3% | 1.5 s after music_lose begins, and after a lost race |
 
 ### Car: monster truck
 
@@ -505,6 +574,24 @@ The speeds and distances are proposals.
 | `small_run_loop` | Lots of little feet. One loop for all small surfers. | 1 | yes | 3.0 s | -35 | 1 | - | - | Fade in from 3 of them, full at 15 |
 | `small_wipeout` | A small surfer lands on their bum, then their own board bonks them. | 7 | no | 0.7 s | -26 | 3 | 90 ms | ±9% | On frame 15 of Wipeout, the bonk comes 0.37 s later |
 | `small_slap` | A small surfer slaps the ground with the board. | 5 | no | 0.1 s | -28 | 2 | 110 ms | ±8% | On frame 13 of Attack |
+| `rubber_boing` | Rubber surfer: a small hit. It does nothing at all, and everybody can hear it. | 9 | no | 0.4 s | -26 | 3 | 80 ms | ±8% | On frame 1 of Rubber_Boing_A or _B, instead of surfer_bonk. So you hear that you need something stronger |
+| `rubber_pop` | Rubber surfer: a strong hit. The plug pops, he gets thin, and plugs himself again. | 4 | no | 1.8 s | -23.5 | 2 | 300 ms | ±6% | On frame 1 of Rubber_Pop. The plug pops on frame 4, he is tight again on frame 45 |
+| `rubber_pump` | Rubber surfer: three strokes with the air pump. He always leaks a bit. | 3 | no | 1.5 s | -29.5 | 1 | 1500 ms | ±6% | On frame 1 of Rubber_Pump, three strokes in 1.6 s |
+| `rubber_deflate` **!** | Rubber surfer: somebody pulled the plug for good. He flies off like a balloon, and lies flat. | 5 | no | 2.2 s | -22 | 2 | 250 ms | ±6% | On frame 1 of Rubber_Deflate. He takes off on frame 9 and lies flat from frame 53 |
+| `leader_loop` **!** | The leader: a general in a newspaper hat hums his own march. On his back the loot rattles. | 1 | yes | 6.0 s | -28.5 | 1 | - | - | In 3D on the closest leader, up to 90 m, so you can find him by ear. 6 s, four bars of the battle music. His steps fit if Leader_March plays at 0.8 speed, otherwise nobody will count |
+| `leader_command` | The leader: there! There! And THERE! Nobody listens. | 5 | no | 1.7 s | -24 | 1 | 3000 ms | ±5% | On frame 1 of Leader_Command, he points on frames 14, 24 and 34 |
+| `leader_beaten` **!** | The leader is beaten: his own chest pushes itself off, and he lands on his face. | 4 | no | 1.4 s | -21.5 | 1 | 600 ms | ±5% | On frame 1 of Leader_Beaten. The chest leaves on frame 6, he hits the ground on frame 21. Start leader_chest at the same time as Chest_Free |
+| `leader_chest` **!** | The leader's chest is free! One somersault, a laugh, and on go the sunglasses. | 2 | no | 2.5 s | -19.5 | 1 | 1000 ms | ±3% | On frame 1 of Chest_Free, it lands on frame 25. Then it is the normal loot chest |
+| `chain_link` **!** | The chain: everybody grabs a hand. Click, click, click. | 4 | no | 1.0 s | -23.5 | 1 | 600 ms | ±5% | On frame 1 of Chain_Link, the hands meet on frame 8 |
+| `chain_cancan_loop` **!** | The chain: they have closed in, so there is time for a dance. The boards on their backs kick along. | 1 | yes | 6.0 s | -26 | 1 | - | - | In 3D on the closest one, while they play Chain_Kick or Chain_Sway. 6 s, four bars of the battle music: play the clips at 1.067 speed and every kick is on the beat |
+| `chain_weak` **!** | The chain: the weakest link really needs the toilet. Drive through there! | 6 | no | 0.8 s | -25 | 1 | 1800 ms | ±5% | In 3D exactly on him, about every 3 s while the ring is closed. It's how you find the weak spot by ear |
+| `chain_close` **!** | The chain: four small steps to the middle. It gets tight. | 3 | no | 1.4 s | -23.5 | 1 | 1000 ms | ±4% | On frame 1 of Chain_Close, one step every 0.4 s |
+| `chain_look_up` | The chain: you jump over them, and nine heads follow. Ooooooh. | 3 | no | 1.9 s | -23.5 | 1 | 1500 ms | ±4% | On frame 1 of Chain_LookUp, you are right above them on frame 31 |
+| `chain_torn` **!** | The chain tears: one spins round twice, and then looks for the hand he was holding. | 5 | no | 1.6 s | -21 | 1 | 500 ms | ±5% | On frame 1 of Chain_Torn_R or _L, for the one beside the car |
+| `tough_hit` | A tough one, step 1: water wings and pool noodles take the hit. | 7 | no | 0.2 s | -26.5 | 3 | 80 ms | ±8% | Instead of surfer_bonk, as long as he wears step 1 |
+| `tough_hit_pot` | A tough one, step 2: a hit on the cooking pot. BONG. | 8 | no | 0.4 s | -25 | 3 | 90 ms | ±7% | Instead of surfer_bonk, as long as he wears step 2. The more often you hear it, the more you should bring something bigger |
+| `tough_off` **!** | A tough one loses his gear: pot, grate and noodles, all over the road. | 4 | no | 0.9 s | -22.5 | 2 | 250 ms | ±6% | When he drops from step 2 to 1. For step 1 to none use tough_off_small |
+| `tough_off_small` | A tough one loses his water wings. Mother won't be happy. | 4 | no | 0.7 s | -24.5 | 2 | 250 ms | ±6% | When he drops from step 1 to none |
 
 ### Tower breakers
 
@@ -985,9 +1072,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `page.py` | Demo mixes, page and tables |
