@@ -78,7 +78,7 @@ public:
 		B.At = There + Back.GetSafeNormal2D() * FMath::Min(float(Back.Size2D()) * 0.6f, 800.f);
 		B.At.Z = Floor(FVector2f(B.At.X, B.At.Y), There.Z);
 		B.Yaw = YawAlong(There - B.At);
-		Say("crab_out", B.At);
+		Say("wobbly_build", B.At);
 		Fx().Puff(B.At + Skyward(20), 120.f, Sand, 0.6f, 0.6f);
 		Stacks.Add(MoveTemp(B));
 		Saved = 0.f; NextStack = Now() + Tuned(Every);
@@ -118,7 +118,7 @@ public:
 				{
 					Aim(B);
 					Next(B, EStep::Fall);
-					Say("crab_king", B.At);
+					Say("wobbly_fall", B.At);
 					break;
 				}
 				if (B.Ran >= B.NextPinch)
@@ -128,7 +128,7 @@ public:
 					if (!Stacks.IsValidIndex(k)) return;
 				}
 				if (B.Ran < B.NextSnap) break;
-				if (const FSurfer* Kite = Flyer(B)) { B.Prey = Kite->Id; B.bDone = false; Next(B, EStep::Snap); }
+				if (const FSurfer* Kite = Flyer(B)) { B.Prey = Kite->Id; B.bDone = false; Next(B, EStep::Snap); Say("wobbly_snap", B.At); }
 				break;
 			}
 			case EStep::Snap:
@@ -141,7 +141,6 @@ public:
 						const FShot W = B.W;
 						const float Bite = FMath::Min(W.Damage * Tuned(KingBite), B.Power * Tuned(MostOfIt));
 						B.Power -= Bite;
-						Say("crab_pinch", S->Pos);
 						Crowd().Ground(*S, 3.f);
 						FBlow Blow; Blow.End = ESurferClip::Dropped;
 						Strike(*S, Bite, W, Blow);
@@ -163,7 +162,7 @@ public:
 			}
 		}
 		Stacks.RemoveAll([](const FStack& B) { return B.Step == EStep::Gone; });
-		if (Best < MAX_flt) Hum("crab_run_loop", Closest);
+		if (Best < MAX_flt) Hum("wobbly_loop", Closest);
 	}
 
 	virtual void Draw() override
@@ -249,7 +248,6 @@ private:
 		const float Each = B.Power / FMath::Max(List.Num(), 1);
 		for (int32 i = 1; i <= 4; ++i) Fx().Puff(From + Dir * (Far * i / 4.f) + Skyward(20), Tuned(Wide) * 50.f * Size(B), Sand, 0.6f, 0.6f);
 		Shake(From + Dir * Far * 0.5f, 0.5f);
-		Say("crab_out", From + Dir * Far * 0.5f);
 		for (FSurfer* S : List)
 		{
 			const FVector Side = FVector(-Dir.Y, Dir.X, 0) * (Dice().FRand() < 0.5f ? -1. : 1.);

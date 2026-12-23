@@ -184,9 +184,9 @@ private:
 			if (B.Hits == FMath::RoundToInt(Tuned(ForStrike)) && SinceStrike() > ClipSeconds("StrikeSign", "Strike_Pop"))
 			{
 				SignAt = Hit + Skyward(500); SignBorn = Now();
-				Say("surfer_voice_cheer", Hit);
+				Say("strike_sign", Hit);
 			}
-			Say("pinball_bonk", Hit);
+			Say("strike_pin", Hit);
 			if (Pins.Num() < MostPins)
 			{
 				FPin P;
