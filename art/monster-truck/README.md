@@ -100,15 +100,15 @@ Unreal import, collision shapes and distance versions are not done. Steering doe
 
 ## Rebuild
 
-Run from `source`. `run.sh` waits until fewer than two Blender jobs are running. On Windows, use `blender -b --factory-startup -t 3 --python-exit-code 1 -P script.py -- args` instead.
+Run from `source`. `run.sh` keeps Blender at low priority. On Windows, use `blender -b --factory-startup -t 3 --python-exit-code 1 -P script.py -- args` instead.
 
 ```sh
 python maps.py                                   # decals, only for new art: Pillow and macOS fonts
-./run.sh look.py hero face                       # quick look without baking
-./run.sh package.py                              # bakes, then writes the .blend and .glb
+GPU=1 ./run.sh look.py hero face                 # quick look without baking
+GPU=1 ./run.sh package.py                        # bakes, then writes the .blend and .glb
 ./run.sh test.py wheels                          # also drivers and garage
 ./run.sh fit.py                                  # weapon places
-./run.sh shots.py hero,side,face 100 40 renders  # pictures
+GPU=1 ./run.sh shots.py hero,side,face 100 40 renders  # pictures
 ```
 
 Render the two coast pictures, `chase` and `air`, one at a time, because two together ran out of graphics memory. The build reads the buggy's cockpit from `hero-buggy`. The modelling kit comes from `bosses`. Everything is original work, with no downloaded models, textures or generated images.
