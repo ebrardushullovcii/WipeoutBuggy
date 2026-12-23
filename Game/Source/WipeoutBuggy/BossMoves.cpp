@@ -211,9 +211,14 @@ bool ACrowd::StartMove(FSurfer& S, EBossAct Move)
 void ACrowd::SendWave(const FBossWave& Wave)
 {
 	TSharedPtr<FBossWave> W = MakeShared<FBossWave>(Wave);
-	if (Map->Roads.IsValidIndex(W->Road)) { W->At = Map->Roads[W->Road].At(W->Along); W->Way = Map->Roads[W->Road].Forward(W->Along); }
+	float Hint = W->Pos.IsZero() ? (Levels.IsValidIndex(0) && Levels[0].Num() ? Levels[0].Last() : 1500.f) : (float)W->Pos.Z;
+	if (Map->Roads.IsValidIndex(W->Road))
+	{
+		W->At = Map->Roads[W->Road].At(W->Along); W->Way = Map->Roads[W->Road].Forward(W->Along);
+		if (Levels.IsValidIndex(W->Road) && Levels[W->Road].Num()) Hint = Levels[W->Road][FMath::Clamp(FMath::RoundToInt(W->Along), 0, Levels[W->Road].Num() - 1)];
+	}
 	W->Way = W->Way.GetSafeNormal();
-	W->Pos = FVector(W->At.X, W->At.Y, Ground(W->At, W->Pos.IsZero() ? 1500.f : W->Pos.Z));
+	W->Pos = FVector(W->At.X, W->At.Y, Ground(W->At, Hint));
 	W->Yaw = BossArt::YawOf(W->Way);
 	Waves.Add(W);
 }
