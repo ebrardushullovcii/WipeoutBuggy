@@ -51,7 +51,7 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 **Weapon damage** = level damage × (1 + the sum of the damage effects). A critical hit then multiplies by `CritDamage`. `FireRate` divides the interval by (1 + bonus), and `Area` multiplies radius and reach by (1 + bonus). `FlyerDamage` is the share that hits flyers in the air. More on weapons [below](#weapons).
 
-**Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones. Once you own one weapon of a super weapon, the parts you don't have yet are offered `RecipeOfferWeight` times as often. Only offer weapons with `Kind` `Weapon` and `Ready` `True`, and only count super weapons that are `Ready`.
+**Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones. Once you own one weapon of a super weapon, the parts you don't have yet are offered more often: `RecipeOfferWeight` times if it needs the car's starting weapon, and `OtherRecipeOfferWeight` times if not. If a part belongs to both kinds, `OtherRecipeOfferWeight` counts. Once you own both weapons, their next levels count `OwnedOfferWeight` × `PairOfferWeight`. Only offer weapons with `Kind` `Weapon` and `Ready` `True`, and only count super weapons that are `Ready`.
 
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 
@@ -222,7 +222,7 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 - `Landing`: once per landing. The damage grows with the time in the air, so small hops do little and don't need a rule of their own.
 - `Drift`: after 2 seconds in one drift, a bit over half a circle. If `Interval` has passed too, the tornado starts.
 
-**`Damage`** is per hit. For `Trail`, `Storm` and any `Bomb` with `Seconds` above 0 it's per second, and `Seconds` is how long the thing stays. `Slow` is a share of speed taken away for 2 seconds. `StopSeconds` is how long a surfer dances, floats, slips or is frozen, and `StunRestSeconds` applies afterward.
+**`Damage`** is per hit. For `Trail`, `Storm` and any `Bomb` with `Seconds` above 0 it's per second, and `Seconds` is how long the thing stays. `Slow` is a share of speed taken away for 2 seconds. `StopSeconds` is how long a surfer dances, floats, stumbles, slips or is frozen. It can't move or attack meanwhile, and `StunRestSeconds` applies afterward.
 
 **Longer lasting** multiplies the number named in `LongerLastingStat` by (1 + bonus × `LongerLastingShare`). **More at once** adds to `Count`. Weapons without a count get `MoreAtOnceDamage` more damage per extra instead, and the personal wave also gets a 20% wider arc.
 

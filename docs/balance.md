@@ -20,14 +20,14 @@ The numbers are in [data](../data/README.md) and the simulation is in `sim`. All
 | Stopping from 75 km/h | 9 m | 9 m | 8 m |
 | Health | 108 | 130 | 160 |
 | Time spent boosting, normal driver | 3% | 8% | 12% |
-| **Wins on easy** | **88%** | **99%** | **98%** |
-| **Wins on medium** | **67%** | **91%** | **92%** |
-| **Wins on hard** | **40%** | **68%** | **81%** |
+| **Wins on easy** | **88%** | **97%** | **99%** |
+| **Wins on medium** | **67%** | **89%** | **95%** |
+| **Wins on hard** | **38%** | **71%** | **82%** |
 | 5 waves, easy | 100% | 100% | 100% |
 | 5 waves, medium | 96% | 97% | 98% |
 | 5 waves, hard | 75% | 77% | 72% |
 
-Average player with 11 weapons, all three ways to play together. Each number is 150 to 240 rounds, so luck moves it by up to 3 or 4 points. With 15 weapons, today's buggy wins 83% on medium and 73% on hard, so more weapons don't change the difficulty. A beginner in a new buggy wins 84% on easy and 54% on medium.
+Average player with 11 weapons, all three ways to play together. Each number is 150 to 240 rounds, so luck moves it by up to 3 or 4 points. With 15 weapons, today's buggy wins 92% on medium and 75% on hard, so more weapons don't change the difficulty. A beginner in a new buggy wins 84% on easy and 54% on medium.
 
 - **The 5-wave version is decided by the towers.** The car hardly matters there, and the small differences are luck.
 - **A full buggy doesn't make medium a walkover.** It nearly always wins, but on average a quarter of the tank is gone by the end. Hard is the challenge at that point.
@@ -40,12 +40,12 @@ Average player with 11 weapons, all three ways to play together. Each number is 
 
 | | Buggy-focused | Mixed | Tower-focused |
 |---|---:|---:|---:|
-| Medium, new | 65% | 76% | 60% |
-| Medium, today | 88% | 95% | 91% |
-| Medium, full | 81% | 100% | 95% |
-| Hard, new | 41% | 54% | 26% |
-| Hard, today | 64% | 78% | 64% |
-| Hard, full | 76% | 85% | 83% |
+| Medium, new | 60% | 83% | 57% |
+| Medium, today | 80% | 95% | 93% |
+| Medium, full | 90% | 97% | 98% |
+| Hard, new | 37% | 48% | 30% |
+| Hard, today | 63% | 83% | 67% |
+| Hard, full | 73% | 88% | 83% |
 
 Tower-focused players suffer most from a new car. It picks up less XP because it's slow, and car hunters, who drive 13 m/s from wave 6 on, catch it more often.
 
@@ -84,7 +84,7 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 
 - **The first win pays about as much as half a round.** With all hits it's 320 points.
 - **Doing it again pays 30 to 70.** A race takes about 3 minutes, so that's roughly what a round on medium pays per minute. Races are worth doing, but not worth farming.
-- **The race screen needs new numbers.** It shows 2,550 points for a win, which would finish the buggy after a handful of races.
+- **320 points is the most a race can pay.** The race screen is being changed to match.
 
 **Points:** a round that clears wave 1 now always pays 60 extra points times the difficulty. That guarantees the first level after the first round, even after a quick loss.
 
@@ -101,8 +101,8 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 | Health | 160 | 110 | **225** |
 | Ramming damage | 18 | 7 | **200** |
 | Wins on medium, new | 67% | 53% | 71% |
-| Wins on medium, 65% | 91% | 87% | 90% |
-| Wins on medium, full | 92% | 90% | 93% |
+| Wins on medium, 65% | 89% | 87% | 90% |
+| Wins on medium, full | 95% | 90% | 93% |
 
 Each has its own starting weapon. How they do on hard at 65%, by way of driving:
 
@@ -172,34 +172,49 @@ Every player got one weapon at wave 6 on level 3, on hard with today's buggy. Wi
 | Shark pack | 8 | Beach ball | 6 |
 | Tornado drift | 8 | Coconut mortar | 5 |
 | Harpoon chain | 8 | Rubber duck army | 5 |
-| Giant octopus | 8 | Loud speakers | 2 |
+| Giant octopus | 8 | Loud speakers | 11 |
 
 Each number is about 100 to 200 rounds, so 5 points either way are luck.
 
 - **No must-have.** The bubble blower is the strongest, but players without it do fine.
-- **Almost nothing useless.** The loud speakers are the only ones that hardly help. They need a crowd close by, so they should at least be the funniest.
+- **Nothing useless.** The loud speakers used to add only 2 points. Now every beat makes the surfers around you stumble, which interrupts their attack, and slows them for 2 seconds. They protect you more than they hurt: your car takes about a tenth less damage.
 - **The mortar does the most damage by far,** about 20% of the car's total, but mostly to crowds the towers would beat anyway.
 
 ### Who gets which super weapon?
 
-On medium, with 11 weapons:
+With today's buggy and 11 weapons:
 
 | | Buggy-focused | Mixed | Tower-focused |
 |---|---:|---:|---:|
-| **Any, picking freely** | **73%** | **69%** | **20%** |
-| **Any, following the loot screen's hints** | **90%** | **99%** | **44%** |
-| Two or more, following the hints | 64% | 51% | 9% |
-| Tsunami | 81% | 80% | 44% |
-| Pinball | 23% | 17% | 4% |
-| Sharknado | 13% | 19% | 6% |
-| Fire tornado | 19% | 14% | 3% |
-| Meteor shower | 16% | 17% | 0% |
-| Nuclear ducks | 19% | 10% | 1% |
+| **Medium, following the loot screen's hints** | | | |
+| Any super weapon | 93% | 92% | 82% |
+| **One besides Tsunami** | **85%** | **75%** | **33%** |
+| Two or more | 80% | 58% | 13% |
+| **Medium, picking freely** | | | |
+| Any super weapon | 95% | 80% | 32% |
+| **One besides Tsunami** | **72%** | **62%** | **22%** |
+| **Hard, picking freely** | | | |
+| Any super weapon | 72% | 77% | 28% |
+| **One besides Tsunami** | **62%** | **63%** | **20%** |
 
-The last six rows are for players who follow the hints. With 15 weapons it's about the same: 93%, 94% and 53% get one.
+How often each one appears on medium when following the hints:
 
-- **The first one comes around wave 11** with the hints, and wave 13 without.
-- **Tsunami is by far the most common,** because everyone starts with the personal wave. That makes it a good first one, but the others are a surprise in only about 1 of 6 rounds. If that's too rare, raise `RecipeOfferWeight`.
+| | Buggy-focused | Mixed | Tower-focused |
+|---|---:|---:|---:|
+| Tsunami | 83% | 73% | 62% |
+| Meteor shower | 28% | 27% | 5% |
+| Nuclear ducks | 27% | 17% | 10% |
+| Pinball | 23% | 18% | 7% |
+| Sharknado | 22% | 12% | 5% |
+| Fire tornado | 17% | 18% | 7% |
+
+Each number is 60 rounds, so 6 points either way are luck.
+
+- **Most rounds now show one besides Tsunami,** except for tower-focused players, who pick up few chests. Before, it was 47%, 43% and 13% when picking freely on medium.
+- **How:** missing parts of super weapons that don't need your starting weapon are offered 6 times as often instead of 3 times. Once you own both weapons, their next levels come 1.5 times as often. Tsunami's own weight hasn't changed.
+- **The first one comes around wave 9** with the hints and wave 11 to 12 without. That's one or two waves earlier than before.
+- **It still has to be earned on hard:** about a quarter of the buggy-focused and mixed rounds end without one, but before it was about half. The win rate didn't move. If it feels too easy, lower `OtherRecipeOfferWeight` from 6 towards 3.
+- With 15 weapons it's a bit rarer: 53%, 48% and 20% get one besides Tsunami when picking freely on medium.
 - **Each of these six beats the two weapons it replaces,** and frees a slot. Meteor shower and Nuclear ducks only by 10 to 30%, the others do about 2 to 8 times the damage.
 - Kraken and Dance floor have numbers too, but aren't counted here because they have no model yet.
 
@@ -210,7 +225,7 @@ Boost used to fill in about 14 seconds in the simulation. In the game a normal d
 - **Fire trail** did a quarter to a third of the damage of other weapons. It now burns hotter, wider and longer: 8 seconds at level 1 and 15 at level 5.
 - **Meteor landing** hits about twice as hard at first. Small hops do little and big jumps a lot.
 - **Tornado drift** starts after 2 seconds in one drift, a bit over half a circle. Players who have it drift more, so it comes often enough.
-- **Loud speakers** beat every 2 seconds instead of every second, but harder and farther.
+- **Loud speakers** beat every 2 seconds instead of every second, but harder and farther, and make surfers stumble.
 - **Coconut mortar** is a bit weaker. Ducks, octopus, bubbles, tornado and disco ball are a bit stronger. Nuclear ducks is stronger.
 - **Air time, Speed is power and Big tank** needed no change. Each adds 4 to 5 points on hard at level 2. Big tank takes the time spent boosting from 6 to 16%.
 
@@ -239,7 +254,7 @@ The most at one moment on hard, with a full buggy and 15 weapons. In 95 of 100 r
 - **Towers cost about a third less, and their own XP bars are about 30% shorter.** Tower players spread the same XP over three times as many towers, so this helps them most.
 - **The top weapon levels are weaker and the early ones stronger.** Maxed weapons were what made buggy-focused play run away with it.
 - **Surfers hit the tank harder and the buggy softer.** Most losses were wrecked buggies. Now it's a mix, and the tank matters.
-- **The missing part of a super weapon is offered 3 times as often** once you own one of its weapons.
+- **The missing part of a super weapon is offered more often** once you own one of its weapons: 3 times as often if it needs your starting weapon, 6 times if not.
 - **Every tower path was brought closer together.** On hard, leaning on one wins 43 to 67% of rounds. Pressure and Ice Beam are still slightly ahead, Flood and Blizzard slightly behind.
 
 ## Answers to the open questions
