@@ -289,7 +289,8 @@ void ACrowd::Clear()
 {
 	Surfers.Reset(); Cells.Reset(); TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	AliveCount = Swinging = 0;
-	Waves.Reset(); Pieces.Reset(); Hums.Reset();
+	Waves.Reset(); Pieces.Reset();
+	for (TPair<FName, float>& H : Hums) H.Value = 0.f;
 	Newer.Clear();
 	Special.Clear();
 }
