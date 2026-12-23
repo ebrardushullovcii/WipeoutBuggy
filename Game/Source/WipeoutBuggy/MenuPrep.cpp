@@ -1,5 +1,6 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "MapActors.h"
 #include "GameData.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -138,9 +139,44 @@ void SMenuScreens::BackOne()
 	Open(Page == EMenu::Map ? EMenu::Title : Page == EMenu::Towers ? EMenu::Ride : EMenu::Map);
 }
 
+FString SMenuScreens::MapTitle(FName Map) { return TitleOf(Map); }
+void SMenuScreens::ShowMap(FName Map) { for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Maps); ++i) if (Maps[i].Name == Map) ShownMap = i; }
+
+/** The next map's level opens while everything is under water, and there the round starts by itself. */
+void SMenuScreens::Arrive()
+{
+	bArriving = bSeen = true; ArrivedAt = -1;
+	Page = EMenu::None;
+}
+
+float SMenuScreens::Washed() const
+{
+	if (bArriving) return 1.f;
+	if (!LeaveTo.IsNone()) return FMath::Clamp(float(Now - LeftAt) / .45f, 0.f, 1.f);
+	return ArrivedAt > 0 ? 1.f - FMath::Clamp((float(Now - ArrivedAt) - .35f) / .55f, 0.f, 1.f) : 0.f;
+}
+
+void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
+{
+	if (T <= 0.f) return;
+	const float Y = FMath::Lerp(H * 1.05f, -60.f, T * T * (3.f - 2.f * T));
+	P.Fill({ 0, Y - 44 }, { W, 60 }, Cream);
+	P.Fill({ 0, Y }, { W, H - Y + 10 }, Water);
+	if (To.IsNone()) return;
+	const FPainter Q = P.Faded(FMath::Clamp(T * 4.f - 3.f, 0.f, 1.f));
+	Q.Text(TEXT("Next stop"), { W * .5f, H * .5f - 130 }, EFont::Bold, 40, Cream, EAlign::Center, 4);
+	Q.Text(TitleOf(To), { W * .5f, H * .5f - 80 }, EFont::Sign, 110, Mustard, EAlign::Center, 9, 7);
+}
+
 void SMenuScreens::StartRound()
 {
 	Me().Choose(Pick);
+	if (Pick.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Pick.Map))
+	{
+		// Another map is another level. The choice is saved, so it's still known over there. See Watch.
+		if (LeaveTo.IsNone()) { LeaveTo = Pick.Map; LeftAt = Now; Sound(TEXT("ui_click"), 3); }
+		return;
+	}
 	FRoundSetup S;
 	S.Map = Pick.Map; S.Difficulty = Pick.Difficulty; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Towers = Pick.Towers;
 	S.Levels = Me().Levels(Pick.Car);
@@ -181,7 +217,7 @@ void SMenuScreens::Map(FPainter& P)
 
 	// Which bosses wait there, so nobody brings the wrong towers.
 	{
-		const FName List = ARoundGame::Mode == "Playtest" ? FName("Playtest") : FGameData::Get().Table("maps").Get(M.Name).Name("WaveMode");
+		const FName List = ARoundGame::WaveList(M.Name);
 		const TArray<TPair<FName, int32>> Bosses = SRoundScreens::bBossShown ? SRoundScreens::BossesIn(FGameData::Get().Waves(List, M.Name)) : TArray<TPair<FName, int32>>();
 		if (Bosses.Num() && Me().Owns("Map", M.Name))
 		{
@@ -200,7 +236,9 @@ void SMenuScreens::Map(FPainter& P)
 	if (M.Text[0]) Y += P.Wrapped(M.Text, { In.X, Y }, 492, EFont::Bold, 29, Cream, 1.2f) + 14;
 	if (bOpen)
 	{
-		const int32 Waves = Round->WaveCount(), Roads = Round->Map().Roads.Num(), Squares = Round->Map().Sites.Num();
+		// From the data, because the level of this map may not be the one that's open.
+		const auto Rows = [&M](FName Table) { int32 N = 0; for (const FDataRow& R : FGameData::Get().Table(Table).Rows) N += R.Name("Map") == M.Name; return N; };
+		const int32 Waves = FGameData::Get().Waves(ARoundGame::WaveList(M.Name), M.Name).Num(), Roads = Rows("map_roads"), Squares = Rows("map_sites");
 		const int32 D = FMath::Max(MakeArrayView(Difficulties).Find(Pick.Difficulty), 0);
 		const int32 Best = Me().BestWave(M.Name, Pick.Difficulty);
 		const float Time = Me().BestSeconds(M.Name, Pick.Difficulty);

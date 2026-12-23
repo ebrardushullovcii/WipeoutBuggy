@@ -167,6 +167,8 @@ public:
 	inline static int32 KindsInPlay = 4;
 	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
 	static inline FName Mode = "Playtest";
+	/** The list of waves for a map: the short test everywhere, or the map's own list. */
+	static FName WaveList(FName Map);
 	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }
 
 	// ---- called by surfers and towers

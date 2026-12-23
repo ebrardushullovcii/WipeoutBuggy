@@ -1,4 +1,5 @@
 #include "RoundController.h"
+#include "MapActors.h"
 #include "BuggySim.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraActor.h"
@@ -49,7 +50,7 @@ void ARoundController::BeginPlay()
 	SAssignNew(Menus, SMenuScreens, this);
 	SAssignNew(MenuHolder, SWeakWidget).PossiblyNullContent(Menus);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(MenuHolder.ToSharedRef(), 11);
-	Menus->Open(EMenu::Title);
+	if (ADriveMap::CameToPlay()) Menus->Arrive(); else Menus->Open(EMenu::Title);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& L, float)
 	{
 		if (bPadNow && L.Impact > 3.f) PlayDynamicForceFeedback(FMath::Clamp(L.Impact / 16.f, .1f, 1.f) * FGameSettings::Live.Vibration, .16f, true, true, true, true);

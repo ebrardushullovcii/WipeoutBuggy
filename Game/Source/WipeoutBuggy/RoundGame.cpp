@@ -18,6 +18,12 @@
 #include "TowerActor.h"
 #include "TunePanel.h"
 
+FName ARoundGame::WaveList(FName Map)
+{
+	const FName Own = Mode == "Normal" ? FGameData::Get().Table("maps").Get(Map).Name("WaveMode") : NAME_None;
+	return Own.IsNone() ? Mode : Own;
+}
+
 FName ARoundGame::MapName() const { return ADriveMap::NameOf(GetWorld()); }
 
 ARoundGame::ARoundGame()
@@ -108,7 +114,7 @@ void ARoundGame::Restart()
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
-	Waves = D.Waves(Mode, MapName());
+	Waves = D.Waves(WaveList(MapName()), MapName());
 	UsualWaves = Waves.Num(); bEndless = false;
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	if (bSetup && Setup.Towers.Num()) Kinds = Setup.Towers; // the four picked in the menu
