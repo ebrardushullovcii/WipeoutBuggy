@@ -50,7 +50,11 @@ public:
 	const FSettingRow* Row(FName Key);
 
 	int32 Num(FName Key) const { return Values.FindRef(Key); }
-	void Set(FName Key, int32 To, UWorld* World);
+	/** Without bKeep it only counts until the game closes. Keep() writes it down later. */
+	void Set(FName Key, int32 To, UWorld* World, bool bKeep = true);
+	void Keep() { Save(); }
+	/** The last try to write the file failed. */
+	bool bUnsaved = false;
 	/** The page goes back to how the game came. */
 	void Reset(const TCHAR* Page, UWorld* World);
 	/** Once when the game starts. */

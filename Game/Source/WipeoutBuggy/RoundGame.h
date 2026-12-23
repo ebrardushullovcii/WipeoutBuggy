@@ -260,6 +260,8 @@ private:
 	int32 UsualWaves = 0;
 	void AddExtraWave();
 	void Lose(bool bCar);
+	/** Whatever held, carried or lifted the car ends here: at both ends of a round and before the next one. */
+	void FreeCar();
 	void DrawWater();
 	void CarLanded(const struct FBuggyLanding& L, float Earned);
 

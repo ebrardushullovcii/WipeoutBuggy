@@ -99,6 +99,7 @@ void ARoundGame::Restart()
 	Phase = ERoundPhase::Ready;
 	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
 	RepairReady = 0; RepairTime = 0; WaveClock = 0;
+	FreeCar();
 	if (WaterTank) WaterTank->Reset();
 	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->BackToStart(); }
 	if (Mood < 2) Noise2D("RoundStart");
@@ -291,12 +292,23 @@ void ARoundGame::CheckEnd()
 	{
 		Phase = ERoundPhase::Won;
 		News.Ended = Surfers->Clock();
+		FreeCar();
 		Noise2D("Win");
 		if (WaterTank) Effects->Confetti(WaterTank->GetActorLocation() + FVector(0, 0, 3200.f), 140);
 		return;
 	}
 	Phase = ERoundPhase::Ready;
 	Noise2D("WaveClear");
+}
+
+void ARoundGame::FreeCar()
+{
+	bInGarage = false; RepairTime = 0.f;
+	ChargedUntil = FlyUntil = 0; LaunchedBy = INDEX_NONE;
+	if (WaterTank) WaterTank->SetGarageBusy(false);
+	if (!Buggy) return;
+	Buggy->LetGo();
+	Buggy->SetAir(1.f, false);
 }
 
 void ARoundGame::Lose(bool bCar)
@@ -307,8 +319,7 @@ void ARoundGame::Lose(bool bCar)
 	News.Ended = Surfers->Clock();
 	Surfers->Celebrate();
 	Queue.Reset();
-	bInGarage = false;
-	if (Buggy) Buggy->LetGo();
+	FreeCar();
 	if (bCar && Buggy) { Buggy->SetWrecked(true); Effects->Splash(Buggy->GetActorLocation(), 2.f, EFxLook::Heat); }
 	Noise2D(bCar ? "CarWrecked" : "TankBurst");
 	Noise2D("Lose");

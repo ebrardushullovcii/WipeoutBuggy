@@ -186,6 +186,13 @@ void AMenuTest::Fill()
 			// 60 for playing, 8 a wave, 100 for winning and 150 for the first time, more for bosses, all times 2.25.
 			{ TEXT("won"), 3.5f, Finish(true), [this] { int32 Boss = 0; for (const FWaveInfo& W : Round->AllWaves()) for (const FWaveGroup& G : W.Groups) if (FGameData::Get().Enemy(G.Enemy).bBoss) Boss += W.Number < Round->WaveCount() ? 40 : 80; const int32 Want = FMath::RoundToInt((60 + 8 * Round->WaveCount() + Boss + 100 + 150) * 2.25f); if (Me().Points() != Want) UE_LOG(LogTemp, Warning, TEXT("MENU: %d points, expected %d"), Me().Points(), Want); return Menu->Current() == EMenu::Result && Me().Points() == Want; } },
 			{ TEXT("bought"), .6f, [this] { Menu->Open(EMenu::Garage); Me().SetPoints(777 + 60 + 130); Menu->BuyPart("Engine", FVector2f(900, 500)); Menu->BuyPart("Engine", FVector2f(900, 500)); }, [this] { return Me().Points() == 777 && Me().Level("Buggy", "Engine") == 2; } },
+			// A full disk: the points stay, a sign says so, and it's saved as soon as there is room.
+			{ TEXT("disk_full"), .8f, [this] { FSafeFile::bPretendFull = true; Me().SetPoints(778); }, [this] { return Me().bUnsaved && Me().Points() == 778; } },
+			{ TEXT("disk_again"), 6.f, [this] { FSafeFile::bPretendFull = false; }, [this] { return !Me().bUnsaved; }, false },
+			{ TEXT("points_again"), .3f, [this] { Me().SetPoints(777); }, [this] { return !Me().bUnsaved; }, false },
+			// Won in the air and in the middle of a repair: nobody keeps flying, and nobody stays parked.
+			{ TEXT("fly_end"), 1.f, [this] { Menu->StartRound(); Round->StartWave(); Round->SkipQueue(); Round->HurtCar(30.f); Round->Car()->HoldAt(Round->Car()->GetActorLocation()); Round->Car()->SetAir(.5f, true); Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Round->IsOver() && Round->Car()->IsFree(); }, false },
+			{ TEXT("garage_again"), .6f, [this] { Menu->Open(EMenu::Garage); }, Is(EMenu::Garage), false },
 			{ TEXT("settings"), .5f, [this] { FGameSettings::Get().Set("shake", 40, GetWorld()); FGameSettings::Get().Bind(EAct::Boost, false, EKeys::F); }, [] { return FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::F; } } };
 		return;
 	}

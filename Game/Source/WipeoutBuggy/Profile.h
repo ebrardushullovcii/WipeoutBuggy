@@ -132,6 +132,9 @@ public:
 	/** Starts from nothing. The old file stays in the folder under another name. */
 	void StartFresh();
 
+	/** The last try to write the file failed. It's tried again every few seconds, and the menus say so until it works. */
+	bool bUnsaved = false;
+	void TryAgain(float RealDt);
 	/** Something the player should know about the file, shown once on the title. */
 	FString Notice;
 	/** Goes up with every change, so screens can react. */
@@ -147,7 +150,7 @@ private:
 	TSharedPtr<FJsonObject> Raw;
 
 	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0;
-	float Seconds = 0;
+	float Seconds = 0, SinceTry = 0;
 	TMap<FName, TMap<FName, int32>> Garage;
 	/** By kind: Car, Driver, Tower, Map. */
 	TMap<FName, TSet<FName>> Open;

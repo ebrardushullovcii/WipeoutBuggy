@@ -4,6 +4,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameData.h"
+#include "GameSettings.h"
 #include "Misc/PackageName.h"
 #include "RoundGame.h"
 
@@ -154,7 +155,17 @@ void UProfile::Save()
 	const TSharedRef<FJsonObject> L = Child(Root, TEXT("lastChoice"));
 	L->SetStringField(TEXT("map"), Choice.Map.ToString()); L->SetStringField(TEXT("difficulty"), Choice.Difficulty.ToString()); L->SetStringField(TEXT("driver"), Choice.Driver.ToString()); L->SetStringField(TEXT("car"), Choice.Car.ToString());
 	List(L, TEXT("towers"), Choice.Towers, false); // their order is their number key
-	if (!File->Save(Root)) Notice = TEXT("The game can't save right now. Is the disk full?");
+	bUnsaved = !File->Save(Root);
+	SinceTry = 0.f;
+}
+
+void UProfile::TryAgain(float RealDt)
+{
+	SinceTry += RealDt;
+	if (SinceTry < 5.f) return;
+	SinceTry = 0.f;
+	if (bUnsaved) Save();
+	if (FGameSettings::Get().bUnsaved) FGameSettings::Get().Keep();
 }
 
 // ---------------------------------------------------------------- the garage

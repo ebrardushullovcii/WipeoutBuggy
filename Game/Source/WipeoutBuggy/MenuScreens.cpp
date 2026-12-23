@@ -59,6 +59,7 @@ void SMenuScreens::Watch(float RealDt)
 {
 	if (!Round || !Owner.IsValid()) return;
 	UWorld* World = Round->GetWorld();
+	Me().TryAgain(RealDt);
 	Goals.Watch(*Round, Me(), World->IsPaused() ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
 	if (Round->IsOver())
 	{
@@ -146,7 +147,7 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 		break;
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
-		if ((K == EKeys::B || K == EKeys::Gamepad_FaceButton_Top) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		if ((K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true)) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
 		break;
 	case EMenu::Meet:
 		if (bBack) { Spots.Focus("Later"); if (Spots.Is("Later")) Spots.Act(); return true; }
@@ -376,6 +377,13 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (bAsking) My->Question(P);
 	else if (bCredits) My->Credits(P);
 	Spots.End();
+	if (Me().bUnsaved || FGameSettings::Get().bUnsaved)
+	{
+		const FString S = TEXT("The game can't save right now. Is the disk full? It keeps trying.");
+		const float SW = Measure(S, Font(EFont::Bold, 28)).X;
+		P.Plate(EPlate::Red, { (W - SW) * .5f - 40, H - 92 }, { SW + 80, 72 });
+		P.Text(S, { W * .5f, H - 75 }, EFont::Bold, 28, Cream, EAlign::Center);
+	}
 	My->Bits(P);
 	if (!bGoing) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
 	return P.Layer + 1;

@@ -113,10 +113,10 @@ void FGameSettings::Save()
 	Raw->SetObjectField(TEXT("values"), V);
 	Raw->SetObjectField(TEXT("buttons"), B);
 	Raw->SetBoolField(TEXT("ownPicture"), bPicture);
-	File.Save(Raw.ToSharedRef());
+	bUnsaved = !File.Save(Raw.ToSharedRef());
 }
 
-void FGameSettings::Set(FName Key, int32 To, UWorld* World)
+void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
 {
 	if (Num(Key) == To) return;
 	Values.Add(Key, To);
@@ -125,7 +125,7 @@ void FGameSettings::Set(FName Key, int32 To, UWorld* World)
 	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "fov" && Key != "ctr";
 	if (bScreen) { bPicture = true; ApplyPicture(); }
 	Apply(World);
-	Save();
+	if (bKeep) Save();
 }
 
 void FGameSettings::Reset(const TCHAR* Page, UWorld* World)

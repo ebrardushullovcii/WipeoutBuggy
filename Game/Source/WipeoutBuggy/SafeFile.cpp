@@ -74,6 +74,7 @@ TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
 
 bool FSafeFile::Save(const TSharedRef<FJsonObject>& Root)
 {
+	if (bPretendFull) return false;
 	if (bMemory) return true;
 	FString Text, Back;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Text));

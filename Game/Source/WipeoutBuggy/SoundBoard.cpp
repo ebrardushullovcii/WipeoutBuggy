@@ -120,6 +120,13 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 {
 	FSound* S = Find(Name);
 	if (!S || !Round || !GEngine || !GEngine->UseSound()) return;
+	if (Delay > 0.f)
+	{
+		// Later, from the beginning. A sound that is stopped to wait is gone for good, because it cleans up after itself.
+		FTimerHandle T; TWeakObjectPtr<USoundBoard> Me = this; TOptional<FVector> Where; if (At) Where = *At;
+		Round->GetWorld()->GetTimerManager().SetTimer(T, [Me, Name, Where, Volume, Pitch, From] { if (Me.IsValid()) Me->Start(Name, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Pitch, 0.f, From); }, Delay, false);
+		return;
+	}
 	const double Now = FPlatformTime::Seconds();
 	if (Now - S->Started < S->Gap) return;
 	// In the building view the world is quiet.
@@ -138,7 +145,9 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		if (!Out) return;
 		Out->FadeOut(0.03f, 0.f);
 	}
-	int32 Voices = 0; for (const auto& O : All) Voices += O.Value.Now.Num();
+	// Sounds that are over don't count, whichever list they are in.
+	int32 Voices = 0;
+	for (auto& O : All) { O.Value.Now.RemoveAll([](const TWeakObjectPtr<UAudioComponent>& C) { return !C.IsValid() || !C->IsPlaying(); }); Voices += O.Value.Now.Num(); }
 	if (Voices >= MostVoices && !S->bAlways && Away > 2500.0) return;
 
 	int32 Pick = FMath::RandHelper(S->Files.Num());
@@ -156,7 +165,6 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		: UGameplayStatics::SpawnSound2D(Round, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
 	if (!C) return;
 	C->bIsUISound = !At; // these keep playing while the game is paused for building
-	if (Delay > 0.f) { C->Stop(); C->bAutoDestroy = true; FTimerHandle T; TWeakObjectPtr<UAudioComponent> W = C; Round->GetWorld()->GetTimerManager().SetTimer(T, [W] { if (W.IsValid()) W->Play(); }, Delay, false); }
 	S->Now.Add(C);
 }
 
