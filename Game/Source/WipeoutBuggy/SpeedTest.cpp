@@ -576,6 +576,7 @@ void ASpeedTest::SetupScene(const FSceneInfo& Scene)
 	Measure = Session.MeasureSeconds;
 	CrowdMoveSum = CrowdDrawSum = 0.0;
 	Costs.Reset(); Costs.Reserve(3000);
+	CostsLate = 0;
 	FrameMs.Reset(); GameMs.Reset(); RenderMs.Reset(); GpuMs.Reset();
 	FrameMs.Reserve(3000); GameMs.Reserve(3000); RenderMs.Reserve(3000); GpuMs.Reserve(3000);
 
@@ -672,10 +673,10 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 	R.Alive = Round->Crowd()->Alive();
 	R.Towers = Round->AllTowers().Num();
 	R.Weapons = Round->Arms()->Load.Weapons.Num();
+	if (const int32 Count = FMath::Min(Costs.Num() - CostsLate, GameMs.Num()); Count > 0)
 	{
 		// Before the lists get sorted: what was different in the slowest frames
 		TArray<int32> Slow;
-		const int32 Count = FMath::Min(Costs.Num() - CostsLate, GameMs.Num());
 		for (int32 i = 0; i < Count; ++i)
 		{
 			Slow.Add(i);
