@@ -109,6 +109,17 @@ if not cones:                                                          # look fo
 for a,b in cones:                                                    # fair ground under every tailings cone
  r=np.hypot(X-a,Y-b);m=r<13;P=np.c_[X[m]-a,Y[m]-b,np.ones(m.sum())];q=np.linalg.lstsq(P,Z[m],rcond=None)[0]
  Z+=ease(22,12.5,r)*ease(1.5,8,pad)*ease(6,11,D)*(q[0]*(X-a)+q[1]*(Y-b)+q[2]-Z)
+# ---- Level ground under the lock, and a quay for the ferry at the end of every road. Slopes a car can climb lead down from them.
+def level(x,y,deg,l,w,z,steep=.42):
+ global Z
+ c,s=cos(radians(deg)),sin(radians(deg));u=abs((X-x)*c+(Y-y)*s)-l/2;v=abs(-(X-x)*s+(Y-y)*c)-w/2;d=np.hypot(np.maximum(0,u),np.maximum(0,v));Z=np.where(pinned|(D<4)&(d>0),Z,np.clip(Z,z-steep*d,z+steep*d))
+level(*gate,0,8,29,7.6)
+rc,rs_=cos(radians(regatta[2])),sin(radians(regatta[2]));a_,b_=regatta_stand_at;regatta_stand=(regatta[0]+a_*rc-b_*rs_,regatta[1]+a_*rs_+b_*rc)
+level(*regatta_stand,regatta[2],21,9.4,float(height(*regatta[:2]))+regatta[3])
+level(*submarine[:3],33,13,submarine[3],.3);level(*catch,0,13,13,float(height(*catch)))
+ferries=[]
+for q,turn in zip(paths,ferry_turn):
+ e=q[12]-q[0];a=degrees(atan2(e[1],e[0]))+turn;z=float(height(*q[0]));x,y=q[0]-19.5*np.array([cos(radians(a)),sin(radians(a))]);level(x,y,a,39,13,z);ferries.append((float(x),float(y),z,a))
 slope=np.hypot(*np.gradient(Z))
 # Sand is slow where it is painted as sand and lies low. Hard ground never dips under 1.7.
 sandy=(soft>.5)&(Z<SAND+.1)&(rock<Z-.25);Z=np.where(sandy|(soft>.35),Z,np.maximum(1.75,Z))
@@ -139,7 +150,7 @@ loot=[on('Copper table',-117,10),on('Kiln table',111,54),('Mill roof',-48,-107,1
  on('Lee dune',-160,-196),on('Sail rock',168,176),on('Cannon landing',*catch),on('North rim',-72,198),on('West wind',-256,-38),('Long jump',-12,-203,flight(-43,-203,95,31)+.82)]
 plan=dict(extent=(X0,X1,Y0,Y1),rolled=rolled,barriers=barriers(),names=names,roads=[xyz(q).tolist() for q in paths],river=xyz(river).tolist(),mine=xyz(mine).tolist(),
  groups=[dict(vars(g),corners=g.corners(),h=levels[i]) for i,g in enumerate(groups)],sites=sites,houses=houses,wedges=wedges,bridges=bridges,arches=arches,mine_hall=mine_hall,cones=[fit(*q) for q in cones],
- gate=gate,cannon=cannon,catch=catch,lips=lips,mesas=mesas,resets=resets,loot=loot)
+ ferries=ferries,regatta=regatta,regatta_stand=regatta_stand,submarine=submarine,gate=gate,cannon=cannon,catch=catch,lips=lips,mesas=mesas,resets=resets,loot=loot)
 if __name__=='__main__':
  for q,n in zip(plan['roads'],names):
   q=np.array(q);print(n,'length',round(float(length(q)),1),'steepest over 4 m %.1f%%'%(100*float(np.max(abs(q[8:,2]-q[:-8,2])/np.linalg.norm(q[8:,:2]-q[:-8,:2],axis=1)))))

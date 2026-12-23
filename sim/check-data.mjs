@@ -57,7 +57,7 @@ for (const f of files(DATA, '.csv')) {
   need(raw.replace('\uFEFF', '').startsWith('Name,') || head.includes(';'), place, 'The first column isn\'t Name.', 'Put the Name column back in front.');
   need(raw.trim().split('\n').length > 1, place, 'The table is empty, and the game won\'t start a round without it.', 'Add its rows back.');
 }
-const readme = text(path.join(DATA, 'README.md')), listedFiles = [...(/## Files\n([\s\S]*?)\n## /.exec(readme)?.[1] ?? '').matchAll(/^\| (`[^|]*) \|/gm)].flatMap(m => m[1].match(/\w+/g));
+const readme = text(path.join(DATA, 'README.md')), listedFiles = [...(/## Files\n([\s\S]*?)\n## /.exec(readme)?.[1] ?? '').matchAll(/^\| (`[^|]*) \|/gm)].flatMap(m => [...m[1].matchAll(/`(\w+)`/g)].map(x => x[1])); // only plain names are tables, `ground-*.bin.gz` isn't one
 for (const t of listedFiles) need(fs.existsSync(path.join(DATA, `${t}.csv`)), `data/${t}.csv`, 'The table is gone, but data/README.md still lists it.', 'Put it back. If it was renamed or removed on purpose, correct the README.');
 if (mistakes.length) { skipped.push('everything else, until the files above can be read'); finish(); }
 

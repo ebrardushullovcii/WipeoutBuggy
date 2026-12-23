@@ -1,6 +1,6 @@
 """Rebuilds everything under /Game/Art and /Game/Maps from ArtCache. Run by Import-Art.ps1 inside the Unreal editor.
 
-Stages (environment variable WB_STAGES, comma separated): materials, plants, car, cars, driver, drivers, meshes, crowd, round, screens, sounds, map
+Stages (environment variable WB_STAGES, comma separated): materials, thin, plants, car, cars, driver, drivers, meshes, crowd, round, screens, sounds, map
 Imported assets are never edited by hand: change this script or map_settings.json and run it again.
 """
 import hashlib, json, math, os, re, shutil, traceback
@@ -247,17 +247,10 @@ def place_birds(count, spawn):
     for part, name in (('flying', 'Gull_Fly'), ('sitting', 'Gull_Sit')): b.get_editor_property(part).set_static_mesh(EAL.load_asset(f'{dest}/{name}'))
 
 
-def make_materials():
-    task = ue.AssetImportTask()
-    for k, v in dict(filename=os.path.join(CACHE, 'noise.png'), destination_path=MATS, destination_name='T_Noise', automated=True, replace_existing=True, save=False).items():
-        task.set_editor_property(k, v)
-    TOOLS.import_asset_tasks([task])
-    t = EAL.load_asset(MATS + '/T_Noise')
-    t.set_editor_property('srgb', False)
-    t.set_editor_property('compression_settings', ue.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
-
-    # Painted: rocks, wood, enamel, soil, foliage. Differences are parameters.
-    for name, leafy in (('M_Painted', False), ('M_Leaf', True)):
+def make_painted(names):
+    """Painted: rocks, wood, enamel, soil, foliage. Differences are parameters. M_Thin is the paint of a house the camera looks through."""
+    for name in names:
+        leafy, thin = name == 'M_Leaf', name == 'M_Thin'
         m = fresh(name, MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
         m.set_editor_property('two_sided', leafy)
         m.set_editor_property('used_with_instanced_static_meshes', True)
@@ -278,6 +271,12 @@ def make_materials():
             near = g.op('Saturate', g.op('Divide', g.num(1800), g.node('PixelDepth')))
             bump = g.mul(g.mul(v3, g.scalar('Bump', .5)), near)
             m.set_editor_property('tangent_space_normal', False)
+            if thin:
+                m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
+                fade = g.node('MaterialFunctionCall'); fade.set_editor_property('material_function', EAL.load_asset('/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA'))
+                g.link(g.scalar('Seen', 1), fade, 'Alpha Threshold')
+                solid = g.node('ShadowReplace'); g.link((fade, 'Result'), solid, 'Default'); g.link(g.num(1), solid, 'Shadow')  # its shadow stays whole
+                g.out(solid, 'OPACITY_MASK')
             g.out(g.op('Normalize', g.add(g.node('VertexNormalWS'), bump)), 'NORMAL')
             # Whatever stands in the sea is dark and shiny up to where the waves reach. The edge wobbles, so it never looks drawn.
             high = g.op('Subtract', g.mask(g.node('WorldPosition'), 'b'), g.scalar('SeaLevel', SETTINGS['water_level_m'] * 100))
@@ -291,6 +290,16 @@ def make_materials():
         g.out(g.mul(col, g.scalar('Glow', 0)), 'EMISSIVE_COLOR')
         MEL.recompile_material(m)
 
+def make_materials():
+    task = ue.AssetImportTask()
+    for k, v in dict(filename=os.path.join(CACHE, 'noise.png'), destination_path=MATS, destination_name='T_Noise', automated=True, replace_existing=True, save=False).items():
+        task.set_editor_property(k, v)
+    TOOLS.import_asset_tasks([task])
+    t = EAL.load_asset(MATS + '/T_Noise')
+    t.set_editor_property('srgb', False)
+    t.set_editor_property('compression_settings', ue.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
+
+    make_painted(('M_Painted', 'M_Leaf', 'M_Thin'))
     make_water_materials()
 
     make_bird_materials()
@@ -358,14 +367,18 @@ def import_meshes(folder, dest, names=None):
     """Imports each GLB into its own Parts folder, then moves the mesh to dest/<file name>. Its textures and materials stay in Parts."""
     src = os.path.join(CACHE, folder)
     done = {}
-    for f in sorted(os.listdir(src)):
-        if not f.endswith('.glb') or (names and f[:-4] not in names): continue
+    files = [f for f in sorted(os.listdir(src)) if f.endswith('.glb') and (not names or f[:-4] in names)]
+    # An import leaves pictures alone that are already there, and a new model would wear the old paint. So everything old goes first.
+    for f in files:
+        if EAL.does_asset_exist(f'{dest}/{f[:-4]}'): EAL.delete_asset(f'{dest}/{f[:-4]}')
+    for f in files:
+        if EAL.does_directory_exist(f'/Game/Art/Parts/{folder}/{f[:-4]}'): EAL.delete_directory(f'/Game/Art/Parts/{folder}/{f[:-4]}')
+    for f in files:
         name = f[:-4]; tmp = f'/Game/Art/Parts/{folder}/{name}'
         import_files([os.path.join(src, f)], tmp)
         meshes = [EAL.load_asset(p) for p in EAL.list_assets(tmp) if EAL.find_asset_data(p).asset_class_path.asset_name == 'StaticMesh']
         if not meshes: raise RuntimeError('no mesh in ' + f)
         mesh, full = meshes[0], f'{dest}/{name}'
-        if EAL.does_asset_exist(full): EAL.delete_asset(full)
         if not EAL.rename_asset(mesh.get_path_name(), full): raise RuntimeError('cannot move ' + name)
         done[name] = EAL.load_asset(full)
     return done
@@ -390,6 +403,8 @@ def make_cars():
     root = os.path.join(CACHE, 'cars')
     for car in sorted(os.listdir(root)) if os.path.isdir(root) else []:
         os.makedirs(os.path.join(ROOT, 'Content', 'Data', 'cars'), exist_ok=True); shutil.copy(os.path.join(root, car, 'car.json'), os.path.join(ROOT, 'Content', 'Data', 'cars', car + '.json'))  # where weapons go
+        places = os.path.join(ART, re.sub('(?<!^)(?=[A-Z])', '-', car).lower(), 'places.json')  # every place for each part, and what blocks it
+        if os.path.exists(places): shutil.copy(places, os.path.join(ROOT, 'Content', 'Data', 'cars', car + '_places.json'))
         dest = f'/Game/Art/Cars/{car}'; made = import_meshes(f'cars/{car}', dest); looks = {}
         for slot in made['Look'].static_materials: looks[str(slot.material_slot_name)] = slot.material_interface
         for name, mesh in made.items():
@@ -574,6 +589,9 @@ def make_map():
         elif role == 'knock':
             a = place(mesh, t, p['mesh'], 'PhysicsActor', move=True); c = a.static_mesh_component
             c.set_simulate_physics(True); c.set_mass_override_in_kg('None', 35, True)
+        elif role == 'solid' and re.search(SETTINGS['camera_sees_through'], p['mesh']):
+            # One by one, so a single house can turn see-through while it's between the camera and the car.
+            place(mesh, t, p['mesh'], 'BlockAll').static_mesh_component.set_editor_property('component_tags', ['Fades'])
         else:
             batches.setdefault((p['mesh'], role), []).append(t)
             if role == 'palm':
@@ -647,7 +665,7 @@ def make_map():
 
 
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_round.py'), encoding='utf8').read(), 'build_round.py', 'exec'))
-for stage, fn in (('materials', make_materials), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('drivers', make_drivers), ('meshes', make_meshes), *ROUND_STAGES, ('map', make_map)):
+for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted(['M_Thin'])), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('drivers', make_drivers), ('meshes', make_meshes), *ROUND_STAGES, ('map', make_map)):
     if stage not in STAGES: continue
     try:
         fn()

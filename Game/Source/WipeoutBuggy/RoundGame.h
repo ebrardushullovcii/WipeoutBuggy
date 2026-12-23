@@ -63,6 +63,8 @@ struct FRoundNews
 	FString BestTrick;
 	float BestTrickWorth = 0;
 	float XpEarned = 0, RoundSeconds = 0, WaveSeconds = 0;
+	/** When the round began, in real time. */
+	double Began = -100;
 	double WaveStarted = -100, WaveCleared = -100, TankHit = -100, CarHit = -100, XpGained = -100, WeaponFired = -100, TowerHit = -100, Trick = -100, Ended = -100, TankLookChanged = -100;
 	FString TrickText, TrickWorth;
 	FVector TankHitFrom = FVector::ZeroVector;
@@ -237,6 +239,8 @@ public:
 	/** 0 new, 1 today's, 2 fully upgraded. Counts from the next restart on. */
 	int32 Stage() const { return CarStage; }
 	void SetStage(int32 To) { CarStage = (To + 3) % 3; }
+	/** From somebody's feet to the nearest edge of the car, in cm. Height doesn't count. */
+	float GapToCar(const FVector& From) const;
 	bool LostByCar() const { return bWrecked; }
 	bool HasAffordable() const;
 	const FDifficultyInfo& DifficultyInfo() const;

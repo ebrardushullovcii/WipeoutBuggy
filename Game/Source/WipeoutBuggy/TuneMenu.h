@@ -18,6 +18,10 @@ struct FTuneLine
 	TFunction<void()> Press;
 	TFunction<double()> Get;
 	TFunction<void(double)> Set;
+	/** For numbers: where it is between least and most, from 0 to 1, and going there. The mouse drags it with these. */
+	TFunction<double()> Where;
+	TFunction<void(double)> Slide;
+	bool bSwitch = false;
 	TOptional<double> Default;
 	/** Smallest difference that counts as changed. */
 	double Tiny = 0.0001;

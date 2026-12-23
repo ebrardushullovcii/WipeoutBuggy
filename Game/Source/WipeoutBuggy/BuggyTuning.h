@@ -129,6 +129,10 @@ public:
 	UPROPERTY(Config) float CamWiden = 1.f;
 	UPROPERTY(Config) float CamTurn = 4.2f;
 	UPROPERTY(Config) float CamShake = 1.f;
+	/** How much of a house you still see while it stands between the camera and the car. 1 never fades it. */
+	UPROPERTY(Config) float CamWallSeen = 0.2f;
+	/** How far a house may push the camera in, as a share of the normal distance. Hills and rocks may push it further. */
+	UPROPERTY(Config) float CamNearest = 0.65f;
 
 	/** How many dust, splash and flame bits may exist at once. Lower it for weaker machines. */
 	UPROPERTY(Config) int32 MaxPuffs = 420;
