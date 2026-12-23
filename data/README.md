@@ -282,11 +282,11 @@ Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. How y
 
 ### Car extras
 
-Decided. `Ready` means the car is in the game and can be bought. Crowd surfing and the belly flop are in the game, the other tricks, favorite grounds and tower bonuses follow. `sim/car-extras.mjs` shows how the simulation plays them.
+Decided. `Ready` means the car is in the game and can be bought. The tricks and tower bonuses of the lawnmower, bumper car, swan boat, dragster and stretch limo are in `NewCars.cpp` and `NewCarTricks.cpp`, see [docs/new-car-code.md](../docs/new-car-code.md). All five are off until their models are in. `sim/car-extras.mjs` shows how the simulation plays them.
 
-- **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. It never changes speed or grip.
-- **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck.
-- **Trick:** can be used every `TrickEvery` seconds. It takes `TrickHealthShare` of a surfer's full health, or `TrickBossShare` of a boss's, so it stays useful in every wave. `TrickValue` is the extra fire rate of a wheelie.
+- **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. `FavoriteFor` says what counts: `Tricks` (jumps and flips that land there), `Drifts` or `Both`. It never changes speed or grip.
+- **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck. `Compost` repairs that share of a tower's health when a hay bale rolls into it, `BouncyCastle` makes a tower you touch throw surfers back, `LongNeck` adds that share to towers' reach, `BurntRubber` slows surfers on your tire marks, and `VIP` adds that share of XP for everyone the closest tower beats.
+- **Trick:** can be used every `TrickEvery` seconds. It takes `TrickHealthShare` of a surfer's full health, or `TrickBossShare` of a boss's, so it stays useful in every wave. `TrickValue` is the extra fire rate of a wheelie, how much faster and harder each bump of Ding Ding makes the bumper car, and how much faster the limo is on its carpet.
 
 ## Weapons
 

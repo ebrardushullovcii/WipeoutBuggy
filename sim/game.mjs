@@ -2,7 +2,7 @@
 // All balance numbers come from data/. Constants in GUESS describe driving and crowds, which only the real game can measure.
 import { bounce, carWith, garage, groundMap, surface, tuning } from './car.mjs';
 import { RUN, busy, carAndTowers, guarded, merge, rescue, runGuards, runMerged, runPools } from './more-towers.mjs';
-import { barSpeed, extras, favorite, guards, runExtras, surfOver } from './car-extras.mjs';
+import { barSpeed, extras, favorite, guards, runExtras, surfOver, vip } from './car-extras.mjs';
 export const DT = 0.25;
 export const GUESS = {
   cruise: 0.76,        // average share of top speed over hills, in turns and while dodging. The ground slows the car on top of this
@@ -25,7 +25,7 @@ export const GUESS = {
   weaponAim: 1.3,      // the player points the car so front weapons catch more than their arc alone
 };
 const HILLS = {Redwater: 1.25}; // how much more time a car spends in the air than on the coast, from the drives in the map's README
-const WIDTH = {Motorcycle: 0.6, MonsterTruck: 1.5, TowTruck: 1.25, IceCreamTruck: 1.25}; // how wide the models are, against the buggy
+const WIDTH = {Motorcycle: 0.6, MonsterTruck: 1.5, TowTruck: 1.25, IceCreamTruck: 1.25, Lawnmower: 0.8, BumperCar: 0.95, SwanBoat: 0.95, Dragster: 1.1, StretchLimo: 0.95}; // how wide the models are, against the buggy
 // Ways to drive. air is how many more jumps, big how much longer they are, drift the share of circling a crowd that is spent drifting, charge how far they shoot through a crowd before they turn round, and dodge is added to the share of surfers the driver steers around.
 export const HABITS = {normal: {air: 1, big: 1, drift: 0.3, dodge: 0}, stunts: {air: 1.5, big: 1.35, drift: 0.2, dodge: 0}, drifts: {air: 0.8, big: 1, drift: 0.65, dodge: 0}, rams: {air: 0.8, big: 1, drift: 0.2, dodge: -0.45, charge: 16}};
 const D2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;
@@ -152,7 +152,7 @@ export class Round {
   feed(tw, xp) { if (tw.free || tw.ko) return; const bar = this.bar(tw); if (bar === Infinity) return; if (this.car.extra) xp *= barSpeed(this, tw); tw.bar += xp; tw.earned += xp; if (tw.bar >= bar) { tw.bar -= bar; tw.free = 1; } }
   bar(tw) { return tw.a + tw.b >= 6 + this.R.OffPathTiers ? Infinity : this.d.tower_bars[tw.a + tw.b].BarXp; }
   kill(e, src, isCar) {
-    e.dead = true; const b = e.b; this.xp += b.KillXp*e.xp; this.stats.xpKill += b.KillXp*e.xp; this.stats.kills++;
+    e.dead = true; const b = e.b, worth = b.KillXp*e.xp*(this.car.extra ? vip(this, src) : 1); this.xp += worth; this.stats.xpKill += worth; this.stats.kills++;
     if (this.rand() < b.DropChance*e.xp) if (isCar && (src === 'SeagullSwarm' || src === 'CrabBombers')) { this.xp += b.DropXp; this.stats.xpDrop += b.DropXp; } else this.drops.push({x: e.x, y: e.y, xp: b.DropXp, until: this.t + this.R.XpDropSeconds});
     if (isCar && e.type === 'CarHunter') this.stats.knights++;
     if (isCar && this.car.s.SnackChance && (this.snacks ?? 0) < (this.R.SnackMost ?? 8) && this.rand() < this.car.s.SnackChance) { this.snacks = (this.snacks ?? 0) + 1; this.drops.push({x: e.x, y: e.y, xp: 0, snack: 1, until: this.t + this.R.XpDropSeconds}); }
