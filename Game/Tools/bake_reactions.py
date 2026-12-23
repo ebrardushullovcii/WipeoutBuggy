@@ -18,6 +18,8 @@ ONCE = {'Surfer_Flushed', 'Surfer_Plop', 'Spare_Catch', 'Spare_Boo', 'Surfer_Boi
 # It's Catching, Hall of Mirrors and Finders Keepers
 MORE['Surfer'] += ['surfer-achoo', 'surfer-mirror', 'surfer-robbed']
 ONCE |= {'Surfer_Achoo', 'Surfer_Dazzled', 'Surfer_Robbed'}
+# Slip and slide, Flamingo blender and Crab bombers
+MORE['Surfer'] += ['surfer-bob', 'surfer-ballet', 'surfer-crab']
 
 
 def read_exr(path):

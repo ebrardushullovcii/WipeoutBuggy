@@ -273,6 +273,19 @@ def bake(g, name, spec):
     return prims, np.concatenate(rows), table, places, float(size)
 
 
+# Slip and slide, Flamingo blender and Crab bombers. The ice is a tile and its rounded end, and in some tiles somebody is frozen in. The tutu and the kart follow the surfer's own clips.
+PIECES.update({
+    'slip-and-slide': dict(CoffinBob=dict(lod=1, spots=['seat_1', 'seat_2', 'seat_3']), IceRun=dict(only=['IceRun_Mesh', 'IceRun_LOD1'], lod=1, shadow=0), IceRun_Guest=dict(root='IceRun', only=['IceRun_Frozen'], lod=1, shadow=0), IceRun_End=dict(lod=1, shadow=0),
+                           JudgeDesk=dict(lod=1, but=['JudgeDesk_HitchArms'], spots=['Lotion_Spot', 'Sneeze_Spot']), JudgeDesk_HitchArms=dict(root='JudgeDesk', only=['JudgeDesk_HitchArms'], clips=0)),
+    'flamingo-blender': dict(SawBallerina=dict(lod=1), MusicBlender=dict(lod=1, but=['MusicBlender_HitchArms']), MusicBlender_HitchArms=dict(root='MusicBlender', only=['MusicBlender_HitchArms'], clips=0)),
+    'crab-bombers': dict(CrabBomber=dict(lod=1, but=['CrabBomber_Tips'], spots=['load']), CrabBomber_Tips=dict(root='CrabBomber', only=['CrabBomber_Tips'], lod=1, shadow=0), CrabBomb=dict(lod=1),
+                         CrabTower=dict(lod=1, but=['CrabTower_HitchArms']), CrabTower_HitchArms=dict(root='CrabTower', only=['CrabTower_HitchArms'], clips=0)),
+    'surfer-ballet': dict(Tutu=dict(root='surfer', only=['Extra_Tutu'], lod=1, shadow=0)),
+    'surfer-crab': dict(KartKit=dict(root='surfer', only=['Extra_KartKit'], lod=1)),
+})
+LOOPS = re.compile(LOOPS.pattern + r'|Pirouette|Curtsy|_Blend$|Bob_Ride|Bomb_Fall|Bomb_Hang|Judges_Score|Surfer_Kart|Surfer_PitStop')
+
+
 def exr(path, rgba):
     """A plain uncompressed half-float EXR."""
     h, w, _ = rgba.shape; half = rgba.astype('<f2')

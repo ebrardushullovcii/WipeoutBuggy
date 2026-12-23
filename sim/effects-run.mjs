@@ -1,0 +1,9 @@
+// How good is each effect? node sim/effects-run.mjs [rounds per style] [none,WetSocks,...]. SEED=70000 for other rounds.
+import { load } from './load.mjs'; import { runAll } from './pool.mjs';
+const d = load(), N = +process.argv[2] || 60, lv = 3, names = process.argv[3] ? process.argv[3].split(',') : ['none', ...d.effects.map(e => e.Name)], ST = ['car', 'mixed', 'tower'], jobs = [];
+const rules = process.env.RULES ? JSON.parse(process.env.RULES) : undefined, tweak = process.env.TWEAK ? JSON.parse(process.env.TWEAK) : undefined;
+// Everyone starts with the effect at level 3 and finds everything else as usual.
+for (const n of names) for (const style of ST) for (let i = 0; i < N; i++) jobs.push({difficulty: 'Hard', style, garage: process.env.CAR ?? 'new', ready: '15', seed: (+process.env.SEED || 40000) + i*7, rules, tweak, startEffects: n === 'none' ? {} : {[n]: lv}});
+const t0 = Date.now(), res = await runAll(jobs), M = N*ST.length, mean = (l, f) => l.reduce((a, x) => a + f(x), 0)/l.length;
+names.forEach((n, k) => { const l = res.slice(k*M, (k+1)*M), by = ST.map((_, j) => mean(l.slice(j*N, (j+1)*N), r => r.won)*100); console.log(n.padEnd(14), 'win', (mean(l, r => r.won)*100).toFixed(0).padStart(3), ' car/mixed/tower', by.map(x => x.toFixed(0).padStart(3)).join(' '), ' wave', mean(l, r => r.wave).toFixed(1), ' car dmg share', (100*mean(l, r => r.stats.car/(r.stats.car + r.stats.tower))).toFixed(0), n === 'Snacks' ? 'snacks ' + mean(l, r => (r.stats.snacks ?? 0)/r.wave).toFixed(1) + ' per wave' : '', n === 'ShowOff' ? 'shows ' + mean(l, r => (r.stats.shows ?? 0)).toFixed(0) : '', n === 'CactusHug' ? 'dmg ' + mean(l, r => r.stats.by.CactusHug ?? 0).toFixed(0) + ' of ' + mean(l, r => r.stats.car).toFixed(0) : '', 'wrecked', (100*mean(l, r => r.over === 'car')).toFixed(0)); });
+console.log(jobs.length, 'rounds', ((Date.now()-t0)/1000).toFixed(0), 's');
