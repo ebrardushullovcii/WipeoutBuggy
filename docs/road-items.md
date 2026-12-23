@@ -1,5 +1,7 @@
 # Road items: Nana's Handbag and Grandpa's Nap
 
+**Nana's Handbag is not an item anymore.** Decided on 23 December 2026: Big Phony throws it, see [big-phony.md](big-phony.md). Everything about the handbag below is out of date.
+
 **On hold since 23 December 2026:** the items are being rethought, because surfers come from everywhere now. Please don't build them yet.
 
 **Decided on 23 December 2026:** cheap items that you put down, that do one job and then break. You bring two kinds to a map, next to your four towers. The first two are Nana's Handbag and Grandpa's Nap, see [Items](game-plan.md#items) in the game plan. Points marked *(detail)* are smaller choices that are easy to change.
