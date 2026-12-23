@@ -64,7 +64,7 @@ Measured with the coast's test car on the shapes the game collides with, 76 km/h
 | --- | ---: | ---: |
 | The whole map | 3009 m | 1434 m |
 
-The finished coast has about 900 m. All main ways still work with a new car at 60 km/h, and it still reaches 11 of the 12 pickups. The Sand Ferry is what stops a car most often.
+The finished coast has about 900 m. All main ways still work with a new car at 60 km/h, and it still reaches 11 of the 12 pickups. The Sand Ferry is what stops a car most often, mostly when it drives straight into the side.
 
 Solid are the houses, humps, bridges, big rocks, The Drip, the pier's deck, Hope, the duck, the sandcastle, the big pieces and the trunks of the three Joshua trees. Everything else is only to look at, and every object in 03, 04, 06 and 07 says so in its property `solid`. After every change, run `solids.py` and `source/roll.py` again: a few pretty rocks cost more free driving than you'd think.
 
@@ -73,7 +73,7 @@ Solid are the houses, humps, bridges, big rocks, The Drip, the pier's deck, Hope
 | | Triangles | Without the ground | Pieces | Materials |
 | --- | ---: | ---: | ---: | ---: |
 | Coast, all of it | 4,139,200 | 3,047,120 | 4755 | 12 |
-| Redwater, all of it | 2,583,763 | 1,795,283 | 1,159 | 9 |
+| Redwater, all of it | 2,638,799 | 1,850,319 | 1,157 | 9 |
 
 Everything counted at full detail, without the finished tank. The frame rate itself has not been measured. `count.py` makes these numbers.
 
