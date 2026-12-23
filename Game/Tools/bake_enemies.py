@@ -25,6 +25,8 @@ JOBS = dict(WorriedMum=dict(file='worried-mum', body=['surfer-mum'], names=dict(
             # His end keeps the last sack until it bursts, and he gets up with a spoon in his fist.
             Beachcomber=dict(file='beachcomber', body=['surfer-beachcomber'], names=dict(Comb_Run='Run', Comb_Attack='Attack', Comb_Hit_A='Hit', Comb_Burst='Wipeout'),
                              carries=dict(Sack1='sack_1', Sack2='sack_2', Sack3='sack_3', Sack4='sack_4', SackBurst='sack_burst', SpoonNeck='spoon_neck', SpoonHand='spoon_hand', Lamp='lamp_on'), loose=True),
+            BalloonSeller=dict(file='balloon-seller', body=['surfer-seller'], names=dict(Float_Fly='Run', Float_Kick='Attack', Float_Land='Wipeout'),
+                               carries=dict(Hat='seller-hat', HatLoose='seller-hat-loose', Sign='seller-sign', **{f'Balloon{i}': f'balloon_{i}' for i in range(1, 9)})),
             TireRoller=dict(file='tire', body=['surfer-tire'], names=dict(Tire_Roll='Run', Tire_Hit='Hit', Tire_Crash='Attack', Tire_Down='Wipeout'), carries=dict(Spiral='surfer-tire-dizzy'), loose=True, plain=('Run', 'Hit', 'Attack')),
             Lullaby=dict(file='lullaby', body=['surfer-lullaby'], names=dict(Sing_Run='Run', Sing_Attack='Attack', Sing_Hit='Hit', Sing_Down='Wipeout')),
             Builder=dict(file='builder', body=['builder'], names=dict(Build_Run='Run', Build_Attack='Attack', Build_Hit_A='Hit', Build_Down='Wipeout')),
@@ -33,7 +35,7 @@ JOBS = dict(WorriedMum=dict(file='worried-mum', body=['surfer-mum'], names=dict(
             Sneak=dict(file='sneak', body=['surfer-sneak'], names=dict(Sneak_Run='Run', Sneak_Down='Wipeout'), carries=dict(Goods='sneak-cutout')),
             # also: thrown off the car she does the same as when she is beaten.
             Hitchhiker=dict(file='hitchhiker', body=['surfer-hitchhiker'], names=dict(Hitch_Run='Run', Hitch_Idle='Idle', Hitch_Attack='Attack', Hitch_Hit='Hit', Hitch_Cheer='Cheer', Hitch_Slide='Slide', Hitch_GetUp='GetUp', Hitch_Off='Wipeout'), also=dict(Hitch_Off='Wipeout')))
-LOOPS |= {'Comb_Run', 'Comb_Flee', 'Tire_Roll', 'Tire_Hit', 'Tire_Dizzy', 'Mum_Run', 'Dad_Run', 'Dad_Aim', 'Sing_Run', 'Sing_Song', 'Build_Run', 'Build_Dig', 'Twin_Run', 'Twin_Fight', 'Twin_DragLeft', 'Twin_DragRight',
+LOOPS |= {'Comb_Run', 'Comb_Flee', 'Float_Fly', 'Float_One', 'Float_Fall', 'Float_Run', 'Tire_Roll', 'Tire_Hit', 'Tire_Dizzy', 'Mum_Run', 'Dad_Run', 'Dad_Aim', 'Sing_Run', 'Sing_Song', 'Build_Run', 'Build_Dig', 'Twin_Run', 'Twin_Fight', 'Twin_DragLeft', 'Twin_DragRight',
           'Sneak_Run', 'Sneak_Freeze', 'Sneak_Shiver', 'Sneak_Shame', 'Hitch_Run', 'Hitch_Idle', 'Hitch_Wave', 'Hitch_Ride_A', 'Hitch_Ride_B'}
 MARK = 'enemies'
 
