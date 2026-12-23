@@ -81,7 +81,6 @@ public:
 		{
 			const FName Clip = ClipOf(B);
 			Put("CoffinBob", PlaceOf(B), Clip, B.T, &B.Memo);
-			if (B.Step == ERide::Race || B.Step == ERide::Climb) Hum("slide_bob_loop", B.At);
 		}
 	}
 
@@ -360,6 +359,7 @@ private:
 				else if (B.T - Dt < NoseIn) { Fx().Foam(B.At + B.Dir * 200. + Skyward(30), 1.8f); if (Dice().FRand() < 0.4f) Say("slide_score", CarAt()); }
 				if (B.T >= ClipSeconds("CoffinBob", "Bob_Crash")) B.Step = ERide::Gone;
 			}
+			if (B.Step == ERide::Race || B.Step == ERide::Climb) Hum("slide_bob_loop", B.At); // in Draw() nobody would hear it
 			B.Yaw += FMath::FindDeltaAngleDegrees(B.Yaw, YawAlong(B.Dir)) * FMath::Min(Dt * 10.f, 1.f);
 			if (!B.bEmpty && !Seated(k, Dt)) return false;
 		}

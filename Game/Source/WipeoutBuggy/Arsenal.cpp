@@ -4,8 +4,11 @@
 #include "ShoreKit.h"
 #include "BuggyPawn.h"
 #include "CarEffects.h"
+#include "WeaponAlienAbduction.h"
+#include "WeaponKraken.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
+#include "WeaponStormGrid.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "FxField.h"
@@ -66,6 +69,8 @@ void AArsenal::Start(FName Starting)
 	Party = FParty();
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false;
 	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Clear();
+	// What the merges tell the rest of the game outlives a change of map, and the clock starts at 0 again there. A weapon that isn't made yet can't take it back.
+	FSecondPlace::Now.Reset(); FCarSafe::Until = -1.0; FMoonTime::Clear(); FTheDrop::Clear(); FPluggedIn::Unplug(); FStripped::Until.Reset(); FBouncer::Shut = INDEX_NONE; FTricks::Rests.Reset();
 	Extras();
 	Load.Reset(Starting);
 	Refresh();
@@ -451,13 +456,13 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.Radius = W.L->Radius * Area * 100.f;
 	W.Damage = W.L->Damage * Longer(TEXT("Damage")) * (1.f + (W.Info ? W.Info->MoreDamage : 0.f) * P.ExtraCount) * DamageScale;
 	W.Seconds = W.L->Seconds * Longer(TEXT("Seconds"));
+	W.Bounces = FMath::RoundToInt(W.L->Bounces * Longer(TEXT("Bounces")));
 	W.Look = LookOf(Weapon);
 	W.bEvolved = Load.IsEvolved(Weapon);
 	// The effect a weapon needs for its merge has to be worth something before the merge, too.
 	if (W.Info && W.Info->Pattern == "Ball") W.Bounces += P.ExtraHits; // balls don't pass hits on, they jump more often instead
 	if (Weapon == "GiantOctopus" || Weapon == "HarpoonChain") { const float Big = FMath::Max(P.CarSize, 1.f); W.Radius *= Big; W.Reach *= Big; W.Look *= Big; } // a giant car has giant arms and a giant dog
 	if (Weapon == "CoconutMortar" && P.AirDamage > 0.f && (Airborne() || Now() < Landed + 1.5)) W.Count += FMath::Max(FMath::RoundToInt(P.AirDamage), 1); // a jump shakes more coconuts loose
-	W.Bounces = FMath::RoundToInt(W.L->Bounces * Longer(TEXT("Bounces")));
 	return W;
 }
 
@@ -638,13 +643,16 @@ void AArsenal::FireElsewhere()
 {
 	if (!FSecondPlace::Now || Round->IsOver()) return;
 	// These have only one of something, or it sits on the car. A second one would take it away from there.
-	static const TSet<FName> Stay = { "GhostArmy", "RubberDuckArmy", "FireTrail", "InflatableFlamingo", "DiscoBall", "GhostCars", "SawWheels", "DanceFloor", "Tsunami", "PersonalWave" };
+	static const TSet<FName> Stay = { "GhostArmy", "RubberDuckArmy", "FireTrail", "InflatableFlamingo", "DiscoBall", "GhostCars", "SawWheels", "DanceFloor", "Tsunami", "PersonalWave",
+		"SharkPack", "GiantOctopus", "LaserHeadlights", "FrostExhaust", "LightningLink", "StormGrid", "SlipAndSlide", "FlamingoBlender" };
+	// And these since their mini evolution: Fluffy is on a lead, and the parcel hangs on the car's chain.
+	static const TSet<FName> StayLate = { "TornadoDrift", "HarpoonChain" };
 	const double T = Now();
 	const TArray<FCarried> Mine = Load.Weapons;
 	for (const FCarried& C : Mine)
 	{
 		const FWeaponInfo* Info = Load.Weapon(C.Name);
-		if (!Info || Info->Trigger == "Landing" || Stay.Contains(C.Name)) continue;
+		if (!Info || Info->Trigger == "Landing" || Stay.Contains(C.Name) || (StayLate.Contains(C.Name) && Late(C.Name))) continue;
 		double& Next = NextElsewhere.FindOrAdd(C.Name);
 		if (T < Next) continue;
 		FShot W = MakeShot(C.Name);

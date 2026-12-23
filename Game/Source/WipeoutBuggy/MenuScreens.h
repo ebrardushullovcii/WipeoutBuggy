@@ -47,7 +47,7 @@ public:
 	/** While a menu is open it gets every key, and the round's own signs are hidden. */
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || Page == EMenu::Settings && From == EMenu::Title; }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || (Page == EMenu::Settings && From == EMenu::Title); }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);

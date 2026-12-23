@@ -254,7 +254,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 
 void SMenuScreens::SkipToEndless()
 {
-	if (!Round || Round->IsEndless() || IsOpen() && Page != EMenu::Result) return;
+	if (!Round || Round->IsEndless() || (IsOpen() && Page != EMenu::Result)) return;
 	// The win pays, also when a lost round was just paid out. And nothing starts while somebody builds.
 	if (Round->GetPhase() != ERoundPhase::Won) { Round->SetBuilding(false); bPaidOut = false; Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); Round->CheckEnd(); }
 	Watch(0.f); // pays for the win

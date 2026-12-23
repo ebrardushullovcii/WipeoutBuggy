@@ -19,7 +19,7 @@ ADriveMap::ADriveMap()
 
 static const ADriveMap* MapOf(const UWorld* World)
 {
-	if (World) for (TActorIterator<ADriveMap> It(World); It; ++It) return *It;
+	if (World) if (TActorIterator<ADriveMap> It(World); It) return *It;
 	return nullptr;
 }
 

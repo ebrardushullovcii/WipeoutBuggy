@@ -54,7 +54,7 @@ private:
 	FString Differs;
 	float ChestTime = 0, Left2 = 0;
 	bool bDrive = false;
-	int32 At = -1, Failed = 0;
+	int32 NowAt = -1, Failed = 0;
 	double Since = 0, Began = 0;
 	bool bShotTaken = false;
 	TWeakObjectPtr<ARoundController> Player;

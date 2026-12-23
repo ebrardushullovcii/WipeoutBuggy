@@ -50,7 +50,7 @@ AWildlife::AWildlife()
 
 AWildlife* AWildlife::Get(const UWorld* World)
 {
-	if (World) for (TActorIterator<AWildlife> It(World); It; ++It) return *It;
+	if (World) if (TActorIterator<AWildlife> It(World); It) return *It;
 	return nullptr;
 }
 
