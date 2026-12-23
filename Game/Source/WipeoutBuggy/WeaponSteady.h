@@ -55,9 +55,9 @@ protected:
 	/** Where the top stands, Up cm above the foot. */
 	FTransform TopNow(float Up) const
 	{
-		const FTransform Part = PartNow();
-		const FVector Way = Part.InverseTransformVectorNoScale(Toward(Look));
-		return FTransform(FPropArt::Facing(YawAlong(Way)) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Tilt)), Skyward(Up)) * Part;
+		const FTransform Base = PartNow();
+		const FVector Way = Base.InverseTransformVectorNoScale(Toward(Look));
+		return FTransform(FPropArt::Facing(YawAlong(Way)) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Tilt)), Skyward(Up)) * Base;
 	}
 	/** Where a shot starts: this point on the top, or a bit above the other place. */
 	FVector Muzzle(float Up, const FVector& OnTop) const { return FromCar() ? TopNow(Up).TransformPosition(OnTop) : CarAt() + Skyward(150); }
