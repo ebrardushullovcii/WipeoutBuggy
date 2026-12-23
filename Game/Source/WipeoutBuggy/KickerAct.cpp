@@ -8,7 +8,7 @@
 
 namespace
 {
-	const FLinearColor Flame(1.f, 0.34f, 0.03f), Sun(1.f, 0.8f, 0.2f), Shell(0.33f, 0.16f, 0.06f), Milk(0.96f, 0.93f, 0.85f);
+	const FLinearColor Flame(1.f, 0.13f, 0.005f), Sun(1.f, 0.42f, 0.03f), Shell(0.33f, 0.16f, 0.06f), Milk(0.96f, 0.93f, 0.85f);
 	const FName Digits[] = { "KK_Card_00", "KK_Card_01", "KK_Card_02", "KK_Card_03", "KK_Card_04", "KK_Card_05", "KK_Card_06", "KK_Card_07", "KK_Card_08", "KK_Card_09", "KK_Card_10" };
 	const FName Buggies[] = { "S5_Buggy_L", "S5_Buggy_R", "S5_Buggy_Tail" };
 	/** Her ramp in cm: half its length and half the width between the sneakers. */
@@ -136,7 +136,7 @@ public:
 		{
 			// Hot from your flips: the slingshot smokes and sparkles.
 			T.Cooldown -= Dt * T.Rate * Hot;
-			if (FMath::FRand() < Dt * (10.f + 22.f * Hot)) R.Fx()->Puff(Spot("KK_Kid_Head") + FMath::VRand() * 110., FMath::FRandRange(18.f, 40.f), FMath::FRand() < 0.5f ? Flame : Sun, 0.7f, 0.9f, 4.f, FVector(0, 0, 260));
+			if (FMath::FRand() < Dt * (10.f + 22.f * Hot)) R.Fx()->Puff(Spot("KK_Kid_Head") + FMath::VRand() * 110., FMath::FRandRange(18.f, 40.f), FMath::FRand() < 0.5f ? Flame : Sun, 0.7f, 1.f, 1.3f, FVector(0, 0, 260));
 		}
 		if (const FSurfer* S = T.First(InRange)) { AimAt = S->Pos; bAim = true; } else bAim = false;
 
@@ -236,8 +236,8 @@ private:
 		bFlying = true; ++FKicker::Jumps; AirClock = 0.f; NextGawk = 0.f; bRewarded = T.Every("ramp", T.Stat("RampEvery", 6.f));
 		const FVector V = Car.GetState().Velocity;
 		// The springs of a car get squeezed on the way up and throw it anywhere between a hop and a moon shot, different for every car.
-		// So the take-off is set to what the numbers promise: RampAir seconds at full speed, shorter when slower.
-		const float Pace = FMath::Clamp(V.Size2D() / 2100.f, 0.55f, 1.25f), Gravity = 981.f * CarGravity() * FKicker::Hang / 100.f, Seconds = T.Stat("RampAir", 1.7f) * Pace;
+		// So the take-off is set to what the numbers promise: RampAir seconds at full speed, which is about 16 m/s up here because climbing costs some, and shorter when slower.
+		const float Pace = FMath::Clamp(V.Size2D() / 1600.f, 0.6f, 1.25f), Gravity = 981.f * CarGravity() * FKicker::Hang / 100.f, Seconds = T.Stat("RampAir", 1.7f) * Pace;
 		const float Up = (Gravity * Seconds * 0.5f - 150.f / Seconds) * FKicker::Throw / 100.f; // the crest is about 1.5 m above where it lands
 		Car.Hop(Up - V.Z);
 		if (A >= 1) Bounce = 1.f;
@@ -245,7 +245,7 @@ private:
 		Car.Shake(0.25f);
 		if (A >= 3)
 		{
-			R.Fx()->Burst(Car.GetActorLocation(), 34, 1.2f, Flame, Sun, 3.f, 300.f);
+			R.Fx()->Burst(Car.GetActorLocation(), 34, 1.2f, Flame, Sun, 1.1f, 300.f);
 			R.Noise("KickerHoop", Car.GetActorLocation());
 		}
 		if (A >= 4) R.Noise("KickerOoh", Car.GetActorLocation(), 1.3f);
@@ -261,7 +261,7 @@ private:
 		if (A >= 3)
 		{
 			TrailDebt += Dt * 46.f;
-			for (; TrailDebt >= 1.f; TrailDebt -= 1.f) R.Fx()->Puff(At - Car.GetActorForwardVector() * 150. + FMath::VRand() * 55., FMath::FRandRange(26.f, 58.f), FMath::FRand() < 0.6f ? Flame : Sun, 0.5f, 0.8f, 3.f, FVector(0, 0, 120));
+			for (; TrailDebt >= 1.f; TrailDebt -= 1.f) R.Fx()->Puff(At - Car.GetActorForwardVector() * 150. + FMath::VRand() * 55., FMath::FRandRange(24.f, 62.f), FMath::FRand() < 0.6f ? Flame : Sun, 0.5f, 1.f, 1.1f, FVector(0, 0, 120));
 		}
 		if (const float Far = T.Stat("GawkRadius") * 100.f; Far > 0.f && AirClock >= NextGawk)
 		{
@@ -293,7 +293,7 @@ private:
 		}
 		const float Big = Radius / 900.f;
 		R.Fx()->Ring(At, Radius, Flame, 0.5f); R.Fx()->Ring(At, Radius * 0.7f, Sun, 0.35f);
-		R.Fx()->Burst(At, FMath::RoundToInt(46 * Big), 1.35f * Big, Flame, Sun, 3.f);
+		R.Fx()->Burst(At, FMath::RoundToInt(46 * Big), 1.35f * Big, Flame, Sun, 1.1f);
 	}
 
 	void FireLanding(float Damage)
@@ -319,7 +319,9 @@ private:
 			if (!M) break;
 			if (!i) R.Noise("KickerTeam", Car.GetActorLocation());
 			M->SetVisibility(true);
-			Stunts.Add({ M, Car.GetActorLocation() + FVector(0, 0, 60), To, 0.f, 1.7f + 0.3f * i, 1 + i % 2 });
+			// One on each side and one ahead, so none of them starts in front of the camera.
+			const FVector Beside = i < 2 ? Car.GetActorRightVector() * (i ? 520. : -520.) + Car.GetActorForwardVector() * 250. : Car.GetActorForwardVector() * 1100.;
+			Stunts.Add({ M, Car.GetActorLocation() + FVector(Beside.X, Beside.Y, 60), To, 0.f, 1.7f + 0.3f * i, 1 + i % 2 });
 		}
 	}
 
@@ -333,7 +335,7 @@ private:
 			const FVector At = FMath::Lerp(S.From, S.To, Q) + FVector(0, 0, FMath::Sin(Q * PI) * FMath::Clamp(D.Size2D() * 0.35, 700., 1700.));
 			// The model faces +Y.
 			S.Mesh->SetWorldTransform(FTransform(FQuat(FVector::UpVector, FMath::Atan2(D.Y, D.X) - HALF_PI) * FQuat(FVector::ForwardVector, FMath::Lerp(0.5f, -0.5f, Q) - Q * S.Flips * 2.f * PI), At, FVector(1.15f * FMath::Clamp(S.Time * 5.f, 0.2f, 1.f))));
-			if (FMath::FRand() < Dt * 40.f) R.Fx()->Puff(At, 40.f, Flame, 0.45f, 0.8f, 3.f);
+			if (FMath::FRand() < Dt * 40.f) R.Fx()->Puff(At, 40.f, Flame, 0.45f, 1.f, 1.1f);
 			if (Q < 1.f) continue;
 			S.Mesh->SetVisibility(false);
 			Blast(S.To, T.Stat("LandRadius", 9.f) * 100.f, T.Stat("LandDamage") * Times() * 0.7f);
@@ -413,7 +415,7 @@ private:
 		}
 		Bowls.Add(MoveTemp(W));
 		R.Fx()->Ring(Hit, K.bGold ? 900.f : 420.f, K.bGold ? Sun : Milk, 0.35f);
-		R.Fx()->Burst(Hit + FVector(0, 0, 60), K.bGold ? 60 : 16, K.bGold ? 1.6f : 0.8f, K.bGold ? Sun : Milk, K.bGold ? Flame : Sun, K.bGold ? 3.f : 0.5f);
+		R.Fx()->Burst(Hit + FVector(0, 0, 60), K.bGold ? 60 : 16, K.bGold ? 1.6f : 0.8f, K.bGold ? Sun : Milk, K.bGold ? Flame : Sun, K.bGold ? 1.3f : 0.4f);
 		if (K.bGold && R.Car()) R.Car()->Shake(FMath::Clamp(1.f - FVector::Dist(R.Car()->GetActorLocation(), Hit) / 6000.f, 0.f, 0.6f));
 	}
 
@@ -439,7 +441,7 @@ private:
 			}
 			const FVector2f P = Road.At(FMath::Max(W.At, 0.f), W.Off);
 			const FVector At(P.X, P.Y, C->Ground(P, 1500.f) + 110.f);
-			for (int32 k = 0; k < (W.bGold ? 4 : 1); ++k) R.Fx()->Puff(At + FMath::VRand() * (W.bGold ? 130. : 50.), W.bGold ? 95.f : 48.f, W.bGold ? Sun : Milk, 0.5f, 0.7f, W.bGold ? 3.f : 0.2f, FVector(0, 0, 120));
+			for (int32 k = 0; k < (W.bGold ? 4 : 1); ++k) R.Fx()->Puff(At + FMath::VRand() * (W.bGold ? 130. : 50.), W.bGold ? 95.f : 48.f, W.bGold ? Sun : Milk, 0.5f, W.bGold ? 1.f : 0.7f, W.bGold ? 1.3f : 0.2f, FVector(0, 0, 120));
 		}
 		Bowls.RemoveAll([](const FBowl& W) { return W.Time >= W.Flight; });
 	}
