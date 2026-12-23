@@ -18,6 +18,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 |---|---|
 | `rules` | A single number, like tank health or how long XP lies on the ground |
 | `difficulties` | Easy, Medium or Hard. Multiplies enemy health, damage and count |
+| `balance_before` | One number that the balancing changed: what it was, what it is and why. F1 switches back to the old ones. `node sim/balance-before.mjs` writes it, so run that after changing a number |
 | `waves` | One type of enemy in one wave |
 | `endless_waves` | One step of endless mode, and which wave it copies |
 | `endless` | One number of what's special in endless, like how much XP selling a tower gives back |

@@ -32,7 +32,7 @@ export class Brain {
   nextFree(g, tw) { const m = this.path[tw.type], o = m === 'a' ? 'b' : 'a', cap = Math.min(6, this.o.maxTier?.[tw.type + '.' + m] ?? this.o.maxTierAll ?? 6); return tw[m] < cap ? {tw, p: m} : tw[o] < 2 && !this.o.noOff && !this.o.maxTierAll ? {tw, p: o} : null; }
   site(g, type) {
     if (this.o.anySquare) { const l = g.map.sites.filter(s => s.from <= g.wave + (this.pause ? 1 : 0) && !g.towers.some(t => t.site === s)); return l[Math.floor(this.rand()*l.length)] ?? null; } // a beginner builds wherever there's room
-    const range = g.d.tower_stats.find(s => s.Tower === type && s.Tier === 0 && s.Stat === 'Range').Value, open = g.scale(Math.min(g.wave + 1, 999)).roads;
+    const range = g.d.tower_stats.find(s => s.Tower === type && s.Tier === 0 && s.Stat === 'Range')?.Value ?? 36, open = g.scale(Math.min(g.wave + 1, 999)).roads;
     if (g.roam && !g.roam.oldSite) return this.freeSite(g, type, range, open);
     const have = g.map.roads.map((_, r) => g.towers.filter(t => t.site.near[r].d < 25).length); let best = null, top = 0;
     for (const s of g.map.sites) { if (g.towers.some(t => t.site === s) || s.from > g.wave + (this.pause ? 1 : 0)) continue; let v = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d < range) { const p = n.s / g.map.roads[r].len; v += Math.sqrt(range*range - n.d*n.d) / range * (0.5 + p) / (0.6 + have[r]); } }
