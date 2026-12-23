@@ -39,6 +39,8 @@ def build():
   on=(l>-1)&(l<d+1)
   if i==0:                                                              # level streets round the houses
    z+=window(48,d-48,l,14)*ease(24,15,abs(u))*(12.2-z)
+   end=np.where(l<cut_lip[0],l,99.)                                      # no ramp down: the last roof ends in a jump, and level sand catches the cars
+   z+=ease(cut_lip[0]-1,cut_lip[0]+5,l)*ease(d+12,d-4,l)*ease(24,14,abs(u))*ease(3,-1,e)*(S>cuts[0][1]-52)*(landing(l,u)-.12-z)
   else:                                                                 # a cutting through the hill
    z+=window(30,d-30,l,14)*ease(17,9,abs(u))*np.minimum(0,top-3.2-z)
   z+=ease(-6,10,end)*ease(half+9,half+1,abs(u))*ease(58,42,end)*(top-.11-z)

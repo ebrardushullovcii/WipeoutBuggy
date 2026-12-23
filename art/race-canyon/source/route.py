@@ -28,6 +28,7 @@ def line(a):
 at=lambda i:float(segs[i,0])                                            # station where a piece of the course begins
 cuts=[(at(1),at(4)),(at(15),at(18))]
 cut_names=['Pool Roofs','Open Pipe']
+cut_lip=[143.5,None]                                                   # Pool Roofs ends here, at the edge of its last roof. None: planks all the way to the road
 J=[at(6)+42,at(10)+46,at(18)+44,at(23)+44]                             # the four lips
 # lip station, floor before the kick, slope at the lip, height where the landing ends, open gap
 KICK=20.
@@ -97,20 +98,24 @@ def ramp_z(i,a,u):
 def cross(a,u=0):
  x,y,t=line(a)
  return x+np.sin(t)*u,y-np.cos(t)*u,surface(a,u)
+def cut_end(i):return cut_lip[i] or cutlen(i)
+def landing(l,u=0):
+ """Where the first shortcut's jump comes down: level with the main road, and beyond its kerb as high as its edge."""
+ r,turn=course[3];m=np.maximum(cutlen(0)-l,0.);v=r+np.asarray(u,float);a=cuts[0][1]-r*np.arctan2(m,v)
+ return surface(a,np.clip(np.hypot(m,v)-r,-11.,11.))
 def deck(i,l,u=0):
- """Height of a shortcut: roofs with two hops, or a pipe with round sides."""
+ """Height of a shortcut: roofs with a hop that end in a jump, or a pipe with round sides."""
  a,b=cuts[i];d=cutlen(i);l=np.asarray(l,float);z=grade(a)+(grade(b)-grade(a))*ease(0,d,l)+.018
  if i==0:
-  z=z+6.*window(58,d-58,l,42)
-  for p in (72.,118.):z=z+1.1*np.clip(1-np.abs(l-p)/15.,0,1)**1.35
-  return z+0*u
+  z=z+6.*ease(16,58,l)+1.1*np.clip(1-np.abs(l-72)/15.,0,1)**1.35-2.2*ease(92,136,l)   # from the hop on, the roofs step down gently to the jump
+  return np.where(l<=cut_lip[0],z,landing(l,u))
  return z+2.2*np.sin(pi*l/d)**2*window(44,d-44,l,28)+.11*np.maximum(np.abs(u)-3.,0)**2*window(62,d-62,l,24)
 def short(i,l,u=0):
  a,b=cuts[i];x,y,t=line(a)
  return x+l*np.cos(t)+u*np.sin(t),y+l*np.sin(t)-u*np.cos(t),deck(i,l,u)
 # Stretches of packed sand between the wooden kicks and the gaps
 sand=[(-60.,J[0]-20)]+[(J[k]+jumps[k][4],J[k+1]-20) for k in range(3)]+[(J[3]+jumps[3][4],L+60)]
-cut_solid=[(1.5,cutlen(i)-1.5) for i in (0,1)]                         # the shortcuts are drivable over their full width between these lengths
+cut_solid=[(1.5,min(cut_end(i),cutlen(i)-1.5)) for i in (0,1)]          # the shortcuts are drivable over their full width between these lengths
 # ---- Where the neighbours' maps lie: add this to their coordinates to get race coordinates
 RED=(-62-224.,0-14.,3.7)                                               # Redwater's gate stands 62 m behind the start line
 _gx,_gy,_=line(L+40.);DAM=(float(_gx)+345.,float(_gy)+250.,FINISH-25.4)     # the dam's gate stands 40 m past the finish
