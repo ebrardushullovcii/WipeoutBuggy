@@ -81,7 +81,7 @@ bool FGameData::Reload()
 bool FGameData::Load(const FString& From)
 {
 	for (const TCHAR* Name : { TEXT("rules"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
-		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("maps"), TEXT("map_roads"),
+		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
 		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("boss_moves") })
 	{
 		TArray<FString> Lines;
@@ -109,6 +109,7 @@ bool FGameData::Load(const FString& From)
 		E.PushTaken = R.Num("PushTaken"); E.SlowTaken = R.Num("SlowTaken"); E.RamSpeedLoss = R.Num("RamSpeedLoss"); E.RamHurtsCar = R.Num("RamHurtsCar");
 		E.KillXp = R.Num("KillXp"); E.DropChance = R.Num("DropChance"); E.DropXp = R.Num("DropXp"); E.TowerXp = R.Num("TowerXp");
 		E.bFlies = R.Flag("Flies"); E.bBoss = R.Text("Kind") == TEXT("Boss"); E.bHuntsCar = R.Text("FirstTarget") == TEXT("Car");
+		E.ChestChance = R.Num("ChestChance"); E.bCrushed = R.Flag("GiantModeCrushes");
 		if (R.Text("BurstInto") != TEXT("None")) { E.BurstInto = R.Name("BurstInto"); E.BurstCount = R.Int("BurstCount"); }
 		Enemies.Add(E.Name, E);
 	}
@@ -134,6 +135,7 @@ bool FGameData::Load(const FString& From)
 		FWeaponLevelInfo L;
 		L.Level = R.Int("Level"); L.Count = R.Int("Count"); L.Damage = R.Num("Damage"); L.Interval = R.Num("Interval"); L.Radius = R.Num("Radius"); L.Reach = R.Num("Reach");
 		L.Arc = R.Num("ArcDegrees"); L.Push = R.Num("Push"); L.Seconds = R.Num("Seconds"); L.Slow = R.Num("Slow"); L.StopSeconds = R.Num("StopSeconds");
+		L.Bounces = R.Int("Bounces"); L.Grow = R.Num("GrowPerHit"); L.New = R.Text("NewAtThisLevel");
 		TArray<FWeaponLevelInfo>& All = WeaponLevels.FindOrAdd(R.Name("Weapon"));
 		if (All.Num() < L.Level) All.SetNum(L.Level);
 		All[L.Level - 1] = L;
@@ -208,7 +210,7 @@ TArray<FWaveInfo> FGameData::Waves(FName Mode, FName MapName) const
 		if (R.Name("Mode") != Mode) continue;
 		FWaveInfo W;
 		W.Number = R.Int("Wave"); W.RoadsOpen = R.Int("RoadsOpen"); W.HealthMultiplier = R.Num("HealthMultiplier"); W.DamageMultiplier = R.Num("DamageMultiplier");
-		W.StartingWeaponLevel = R.Int("StartingWeaponLevel"); W.Theme = R.Text("Theme");
+		W.StartingWeaponLevel = R.Int("StartingWeaponLevel"); W.Theme = R.Text("Theme"); W.Chests = R.Int("MapChests");
 		for (const FDataRow& G : Table("waves").Rows)
 			if (G.Name("Mode") == Mode && G.Int("Wave") == W.Number)
 				W.Groups.Add({ Who(G.Name("Enemy")), G.Int("Count"), FMath::Max(G.Int("GroupSize"), 1), G.Int("Road"), G.Num("StartSecond"), G.Num("OverSeconds") });

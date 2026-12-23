@@ -276,6 +276,26 @@ namespace Sign
 		FSlateDrawElement::MakeLines(Out, ++Layer, Geo.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, C, true, Thick);
 	}
 
+	void FPainter::Fan(FVector2f Center, float Radius, int32 Wedges, float Degrees, const FLinearColor& Color, float Rim) const
+	{
+		const FSlateResourceHandle White = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush"));
+		TArray<FSlateVertex> V; TArray<SlateIndex> I;
+		const FSlateRenderTransform& T = Geo.GetAccumulatedRenderTransform();
+		FLinearColor In = Color, Out2 = Color; In.A *= Fade; Out2.A *= Fade * Rim;
+		const FColor A = In.QuantizeRound(), B = Out2.QuantizeRound(); // Slate wants linear colours in its corners
+		const float Step = 2.f * PI / Wedges;
+		for (int32 k = 0; k < Wedges; ++k)
+		{
+			const float From = FMath::DegreesToRadians(Degrees) + k * Step, To = From + Step * .5f;
+			const SlateIndex N = V.Num();
+			V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, Center, FVector2f(.5f, .5f), A));
+			V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, Center + FVector2f(FMath::Cos(From), FMath::Sin(From)) * Radius, FVector2f(.5f, .5f), B));
+			V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, Center + FVector2f(FMath::Cos(To), FMath::Sin(To)) * Radius, FVector2f(.5f, .5f), B));
+			I.Append({ N, (SlateIndex)(N + 1), (SlateIndex)(N + 2) });
+		}
+		FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
+	}
+
 	void FPainter::Circle(FVector2f Center, float R, const FLinearColor& Color, float L, const FLinearColor& LineColor) const
 	{
 		if (L > 0.f) Fill(Center - FVector2f(R + L, R + L), FVector2f(R + L, R + L) * 2.f, LineColor, R + L);

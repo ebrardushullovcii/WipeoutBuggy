@@ -1,0 +1,260 @@
+"""Turns the animated weapon models into plain meshes plus one small picture of all their movements, like bake_crowd.py does for the surfers.
+
+  python bake_props.py <folder with the GLB files> <output folder> [art folder]
+
+Everything that moves counts as a bone, whether it hangs on a skeleton or is an object of its own. In props.exr every row is one frame and every bone takes three pixels.
+props.json says where each clip starts, and where named places such as the seats of the tornado are in every frame.
+"""
+import hashlib, json, os, re, shutil, struct, sys, unicodedata
+import numpy as np
+
+FPS = 30
+TYPES = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}
+WIDTH = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
+P3 = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], float)  # glTF is Y up, Unreal is Z up and mirrored
+
+# File, then per piece: the node it hangs on. '^' in front: the object moves by itself, so its place is that of its parent.
+# only / but: which meshes below that node. spots: places the game asks for. lod: use the lighter mesh. loop: clips that go round, all others stop at the end.
+PIECES = {
+    'weapons': dict(Shark=dict(root='Shark', only=['Shark_Mesh']), Shark_Ripple=dict(shadow=0), ChumBucket={}, BeachBall=dict(root='BeachBall_Ball'), BeachBlaster={}, Coconut_Bomb={}, Coconut_Halves={}, Coconut_Target=dict(shadow=0),
+                    Mortar=dict(but=['Mortar_Turntable', 'Mortar_Barrel']), MortarTop=dict(root='Mortar_Turntable'), Duck=dict(root='^Duck'), DuckDispenser={}, Boomerang=dict(root='^Boomerang'), Catcher={}, WaveTap_L={}, WaveTap_R={}),
+    'items': dict(LootBox={}),
+    'tornado-drift': dict(Tornado=dict(spots=['catch_1', 'catch_2', 'catch_3']), Washer={}),
+    'bubble-blower': dict(Bubble=dict(shadow=0), Tuba=dict(but=['Tuba_RoofArms']), Tuba_RoofArms=dict(root='Tuba', only=['Tuba_RoofArms'], clips=0)),
+    'meteor-landing': dict(Meteor={}, Footprint=dict(shadow=0), Rex={}),
+    'fire-trail': dict(Flame_Orange=dict(root='Flame', only=['Flame_Orange'], shadow=0), Flame_Blue=dict(root='Flame', only=['Flame_Blue'], shadow=0), Trail_Orange=dict(shadow=0), Trail_Blue=dict(shadow=0), HotSauce={}),
+    'loud-speakers': dict(BeatRing=dict(shadow=0), Speakers=dict(but=['Speakers_RoofArms']), Speakers_RoofArms=dict(root='Speakers', only=['Speakers_RoofArms'], clips=0)),
+    'disco-ball': dict(DiscoBall=dict(shadow=0), Podium=dict(but=['Podium_RoofArms', 'Podium_BumperArms']), Podium_RoofArms=dict(root='Podium', only=['Podium_RoofArms'], clips=0), Podium_BumperArms=dict(root='Podium', only=['Podium_BumperArms'], clips=0)),
+    'harpoon-chain': dict(HarpoonDog={}, Chain_Meter=dict(shadow=0), Kennel=dict(but=['Kennel_BumperArms'], spots=['Kennel_DogSpot']), Kennel_BumperArms=dict(root='Kennel', only=['Kennel_BumperArms'], clips=0)),
+    'giant-octopus': dict(OctoArm={}, Octopus=dict(spots=['Arm_Spot'])),
+    'whale': dict(Whale={}), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
+    'marks': dict(Warning_Ring=dict(shadow=0), Whale_Shadow=dict(shadow=0), Whale_Puddle=dict(shadow=0)),
+    'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
+    'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
+}
+LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave')
+ONCE = {'Flippers_Wave'}
+
+
+def slug(s): return re.sub(r'[^A-Za-z0-9]+', '_', unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()).strip('_') or 'Piece'
+
+
+class Glb:
+    def __init__(self, path):
+        b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]
+        self.j = json.loads(b[20:20 + n]); self.bin = b[28 + n:]; self.nodes = self.j['nodes']
+        self.up = {c: i for i, x in enumerate(self.nodes) for c in x.get('children', [])}
+        self.by = {x['name']: i for i, x in enumerate(self.nodes)}
+        self.kept = {}
+
+    def view(self, i):
+        v = self.j['bufferViews'][i]; a = v.get('byteOffset', 0); return self.bin[a:a + v['byteLength']], v.get('byteStride')
+
+    def get(self, i):
+        if i in self.kept: return self.kept[i]
+        a = self.j['accessors'][i]; raw, stride = self.view(a['bufferView']); t = np.dtype('<' + TYPES[a['componentType']]); w = WIDTH[a['type']]; o = a.get('byteOffset', 0)
+        if stride and stride != t.itemsize * w: out = np.stack([np.frombuffer(raw, t, w, o + k * stride) for k in range(a['count'])])
+        else: out = np.frombuffer(raw, t, a['count'] * w, o).reshape(a['count'], w)
+        out = out / np.iinfo(t).max if a.get('normalized') else out
+        self.kept[i] = out; return out
+
+    def below(self, i):
+        out = [i]
+        for c in self.nodes[i].get('children', []): out += self.below(c)
+        return out
+
+
+def quat(q):
+    x, y, z, w = np.moveaxis(q, -1, 0)
+    return np.stack([np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], -1), np.stack([2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], -1),
+                     np.stack([2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], -1)], -2)
+
+
+def to_quat(m):
+    """Rotation matrix to x, y, z, w."""
+    u, _, v = np.linalg.svd(m); r = u @ v
+    if np.linalg.det(r) < 0: r = -r
+    k = np.array([[r[0, 0] - r[1, 1] - r[2, 2], 0, 0, 0], [r[1, 0] + r[0, 1], r[1, 1] - r[0, 0] - r[2, 2], 0, 0], [r[2, 0] + r[0, 2], r[2, 1] + r[1, 2], r[2, 2] - r[0, 0] - r[1, 1], 0], [r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1], r[0, 0] + r[1, 1] + r[2, 2]]]) / 3
+    w, e = np.linalg.eigh(k); q = e[:, np.argmax(w)]; return q if q[3] >= 0 else -q
+
+
+def sample(times, values, at, turn, step):
+    times = times[:, 0]; k = np.clip(np.searchsorted(times, at + 1e-6, 'right') - 1, 0, len(times) - 1); n = np.minimum(k + 1, len(times) - 1)
+    f = np.where(n > k, (at - times[k]) / np.maximum(times[n] - times[k], 1e-9), 0)[:, None].clip(0, 1); a, b = values[k], values[n]
+    if step: return a
+    if turn:
+        b = np.where((a * b).sum(1, keepdims=True) < 0, -b, b); v = a + (b - a) * f; return v / np.linalg.norm(v, axis=1, keepdims=True)
+    return a + (b - a) * f
+
+
+class Clip:
+    """Places of all nodes, relative to one of them, for every frame of one clip. Without a clip: at rest, one frame."""
+    def __init__(self, g, anim, frame):
+        self.g, self.frame, self.made, self.ch = g, frame, {}, {}
+        if anim:
+            for c in anim['channels']:
+                if c['target']['path'] != 'weights': self.ch[c['target']['node'], c['target']['path']] = anim['samplers'][c['sampler']]
+    def span(self, nodes):
+        s = [self.g.get(v['input']) for (n, _), v in self.ch.items() if n in nodes]
+        self.first = min((x.min() for x in s), default=0); last = max((x.max() for x in s), default=0)
+        self.n = int(round((last - self.first) * FPS)) + 1; self.at = self.first + np.arange(self.n) / FPS
+        return self.n
+    def place(self, i):
+        """In the space of the frame node. None stands for the scene."""
+        if i == self.frame or i is None: return np.tile(np.eye(4), (self.n, 1, 1))
+        if i in self.made: return self.made[i]
+        x = self.g.nodes[i]; m = np.tile(np.eye(4), (self.n, 1, 1))
+        if 'matrix' in x: m[:] = np.array(x['matrix']).reshape(4, 4).T
+        else:
+            val = {}
+            for path, base in (('translation', [0, 0, 0]), ('rotation', [0, 0, 0, 1]), ('scale', [1, 1, 1])):
+                s = self.ch.get((i, path)); val[path] = sample(self.g.get(s['input']), self.g.get(s['output']).astype(float), self.at, path == 'rotation', s.get('interpolation') == 'STEP') if s else np.tile(np.array(x.get(path, base), float), (self.n, 1))
+            m[:, :3, :3] = quat(val['rotation']) * val['scale'][:, None, :]; m[:, :3, 3] = val['translation']
+        self.made[i] = self.place(self.g.up.get(i)) @ m
+        return self.made[i]
+
+
+def bake(g, name, spec):
+    root = spec.get('root', name); own = root.startswith('^'); top = g.by.get(root.lstrip('^'))
+    if top is None: raise SystemExit(f'{name}: no node {root}. There are: {sorted(g.by)}')
+    frame = g.up.get(top) if own else top
+    inside = g.below(top); lod = spec.get('lod')
+    meshes = [i for i in inside if 'mesh' in g.nodes[i]]
+    if lod and any(f'_LOD{lod}' in g.nodes[i]['name'] for i in meshes): meshes = [i for i in meshes if f'_LOD{lod}' in g.nodes[i]['name']]
+    else: meshes = [i for i in meshes if '_LOD' not in g.nodes[i]['name'] or '_LOD0' in g.nodes[i]['name']]
+    if 'only' in spec: meshes = [i for i in meshes if g.nodes[i]['name'].startswith(tuple(spec['only']))]
+    if 'but' in spec: meshes = [i for i in meshes if not g.nodes[i]['name'].startswith(tuple(spec['but']))]
+    if not meshes: raise SystemExit(f'{name}: no meshes below {root}: {[g.nodes[i]["name"] for i in inside]}')
+    spots = {s: g.by[s] for s in spec.get('spots', ())}
+
+    # Everything a mesh depends on: its own object, or the bones that move it, and their parents
+    def line(i):
+        out = []
+        while i is not None and i != frame: out.append(i); i = g.up.get(i)
+        return out
+    needs = set()
+    for i in meshes:
+        for k in (g.j['skins'][g.nodes[i]['skin']]['joints'] if 'skin' in g.nodes[i] else [i]): needs |= set(line(k))
+    for i in spots.values(): needs |= set(line(i))
+    anims = [] if spec.get('clips') == 0 else [a for a in g.j.get('animations', []) if any(c['target'].get('node') in needs and c['target']['path'] != 'weights' for c in a['channels'])]
+    anims.sort(key=lambda a: a['name'])
+    clips = []
+    for a in anims or [None]:
+        c = Clip(g, a, frame); c.span(needs); clips.append((slug(a['name'].split('|')[-1].strip()) if a else 'Still', c))
+    moving = {n for _, c in clips for (n, _) in c.ch}
+
+    # Skinned meshes stand where the whole file is laid out for looking at it. Bring them back to their own origin, or Unreal would think they are metres away.
+    stand = Clip(g, None, None); stand.span(set()); home = np.linalg.inv(stand.place(frame)[0]); away = np.linalg.inv(home)
+    bones, prims = [], {}  # bones: (node, bind matrix)
+    known = {}
+    def bone(key, node, bind):
+        if key not in known: known[key] = len(bones); bones.append((node, bind))
+        return known[key]
+    for i in meshes:
+        x = g.nodes[i]; skin = g.j['skins'][x['skin']] if 'skin' in x else None
+        still = skin is None and not (set(line(i)) & moving)
+        rest = clips[0][1].place(i)[0] if skin is None else None
+        for p in g.j['meshes'][x['mesh']]['primitives']:
+            a = p['attributes']; v = g.get(a['POSITION']).astype(float); nrm = g.get(a['NORMAL']).astype(float); uv = g.get(a['TEXCOORD_0']).astype(float) if 'TEXCOORD_0' in a else np.zeros((len(v), 2))
+            if skin:
+                inv = g.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); j, w = g.get(a['JOINTS_0']).astype(int), g.get(a['WEIGHTS_0']).astype(float)
+                k = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, k, 1), np.take_along_axis(w, k, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
+                j = np.where(w > 1e-4, j, j[:, :1])
+                table = {q: bone((x['skin'], q), skin['joints'][q], inv[q] @ away) for q in np.unique(j)}
+                j = np.vectorize(table.get)(j); v = v @ home[:3, :3].T + home[:3, 3]; nrm = nrm @ away[:3, :3]
+            else:
+                # Stands in its first pose in the file, so its size is right. A part that starts hidden keeps its own space.
+                m = rest if still or abs(np.linalg.det(rest[:3, :3])) > 1e-5 else np.eye(4)
+                v = v @ m[:3, :3].T + m[:3, 3]; nrm = nrm @ np.linalg.inv(m[:3, :3]); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+                b = bone('still', None, np.eye(4)) if still else bone(('node', i), i, np.linalg.inv(m))
+                j, w = np.full((len(v), 3), b), np.tile([1., 0, 0], (len(v), 1))
+            mat = slug(g.j['materials'][p['material']]['name']) if 'material' in p else 'None'
+            t = g.get(p['indices']).reshape(-1, 3).astype(int)
+            if skin is None and np.linalg.det(m[:3, :3]) < 0: t = t[:, ::-1]
+            slot = prims.setdefault(mat, dict(at={}, tris=[], n=0))
+            for key, val in dict(POSITION=v, NORMAL=nrm, TEXCOORD_0=uv, TEXCOORD_1=j[:, :2], TEXCOORD_2=w[:, :2], TEXCOORD_3=np.stack([j[:, 2], w[:, 2]], 1)).items(): slot['at'].setdefault(key, []).append(np.asarray(val, np.float32))
+            slot['tris'].append(t + slot['n']); slot['n'] += len(v)
+    rows, table, places = [], {}, {s: {} for s in spots}
+    for label, c in clips:
+        m = np.stack([(np.tile(np.eye(4), (c.n, 1, 1)) if n is None else c.place(n)) @ bind for n, bind in bones], 1)
+        out = np.zeros((c.n, len(bones), 3, 4)); out[..., :3] = P3 @ m[..., :3, :3] @ P3; out[..., 3] = m[..., :3, 3] @ P3
+        table[label] = [sum(len(r) for r in rows), c.n, FPS, bool(LOOPS.search(label)) and label not in ONCE and c.n > 1]; rows.append(out)
+        for s, i in spots.items():
+            f = c.place(i); r = P3 @ f[:, :3, :3] @ P3; t = f[:, :3, 3] @ P3 * 100
+            places[s][label] = [round(float(v), 3) for k in range(c.n) for v in (*t[k], *to_quat(r[k]))]
+    size = max(np.abs(np.concatenate(p['at']['POSITION'])).max() for p in prims.values())
+    return prims, np.concatenate(rows), table, places, float(size)
+
+
+def exr(path, rgba):
+    """A plain uncompressed half-float EXR."""
+    h, w, _ = rgba.shape; half = rgba.astype('<f2')
+    attr = lambda n, t, d: n.encode() + b'\0' + t.encode() + b'\0' + struct.pack('<i', len(d)) + d
+    chans = b''.join(c.encode() + b'\0' + struct.pack('<iBBBBii', 1, 0, 0, 0, 0, 1, 1) for c in 'ABGR') + b'\0'
+    box = struct.pack('<4i', 0, 0, w - 1, h - 1)
+    head = struct.pack('<ii', 20000630, 2) + attr('channels', 'chlist', chans) + attr('compression', 'compression', b'\0') + attr('dataWindow', 'box2i', box) + attr('displayWindow', 'box2i', box) \
+        + attr('lineOrder', 'lineOrder', b'\0') + attr('pixelAspectRatio', 'float', struct.pack('<f', 1)) + attr('screenWindowCenter', 'v2f', struct.pack('<2f', 0, 0)) + attr('screenWindowWidth', 'float', struct.pack('<f', 1)) + b'\0'
+    size = w * 8; at = len(head) + 8 * h
+    with open(path, 'wb') as f:
+        f.write(head); f.write(b''.join(struct.pack('<Q', at + y * (size + 8)) for y in range(h)))
+        for y in range(h): f.write(struct.pack('<ii', y, size) + half[y][:, [3, 2, 1, 0]].T.tobytes())
+
+
+def save(path, prims):
+    views, acc, data, out, mats = [], [], b'', [], []
+    def add(a, kind, target):
+        nonlocal data
+        raw = a.tobytes(); data += b'\0' * (-len(data) % 4); views.append(dict(buffer=0, byteOffset=len(data), byteLength=len(raw), target=target)); data += raw
+        e = dict(bufferView=len(views) - 1, componentType=5126 if a.dtype == np.float32 else 5125, count=a.size if kind == 'SCALAR' else len(a), type=kind)
+        if kind == 'VEC3': e.update(min=a.min(0).tolist(), max=a.max(0).tolist())
+        acc.append(e); return len(acc) - 1
+    for name, p in prims.items():
+        at = {k: add(np.ascontiguousarray(np.concatenate(v), np.float32), 'VEC3' if v[0].shape[1] == 3 else 'VEC2', 34962) for k, v in p['at'].items()}
+        mats.append(dict(name=name)); out.append(dict(attributes=at, indices=add(np.concatenate(p['tris']).astype(np.uint32).ravel(), 'SCALAR', 34963), material=len(mats) - 1))
+    data += b'\0' * (-len(data) % 4); n = os.path.basename(path)[:-4]
+    j = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=n)], materials=mats, meshes=[dict(name=n, primitives=out)], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(data))])
+    t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4)
+    open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(data)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(data), b'BIN\0') + data)
+
+
+def materials(g, used, out, pictures, notes):
+    """What Unreal needs to rebuild each material. Pictures that several files share are written once."""
+    def picture(ref, keep):
+        if not ref: return None
+        img = g.j['images'][g.j['textures'][ref['index']]['source']]; raw = g.view(img['bufferView'])[0]; h = hashlib.sha1(raw).hexdigest()
+        if h not in pictures:
+            name = slug(img.get('name', 'picture')); name += '_' + h[:4] if name in pictures.values() else ''
+            pictures[h] = name; open(os.path.join(out, name + ('.jpg' if raw[:2] == b'\xff\xd8' else '.png')), 'wb').write(raw)
+        return pictures[h]
+    for m in g.j.get('materials', []):
+        name = slug(m['name'])
+        if name not in used or name in notes: continue
+        pbr = m.get('pbrMetallicRoughness', {}); d = dict(color=pbr.get('baseColorFactor', [1, 1, 1, 1]), rough=pbr.get('roughnessFactor', 1), metal=pbr.get('metallicFactor', 1), glow=max(m.get('emissiveFactor', [0])) * m.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1),
+                                                          glow_color=m.get('emissiveFactor', [0, 0, 0]), see=m.get('alphaMode') == 'BLEND')
+        for key, ref in (('base', pbr.get('baseColorTexture')), ('orm', pbr.get('metallicRoughnessTexture')), ('glow_map', m.get('emissiveTexture'))):
+            if ref: d[key] = picture(ref, key)
+        notes[name] = d
+
+
+if __name__ == '__main__':
+    src, out = sys.argv[1:3]
+    if os.path.isdir(out): shutil.rmtree(out)
+    os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
+    pieces, frames, pictures, notes, start = {}, [], {}, {}, 0
+    for file, list_ in PIECES.items():
+        path = os.path.join(src, file + '.glb')
+        if not os.path.exists(path): print('missing', file); continue
+        g = Glb(path); used = set()
+        for name, spec in list_.items():
+            prims, m, clips, places, size = bake(g, name, spec)
+            save(os.path.join(out, 'pieces', name + '.glb'), prims); used |= set(prims)
+            for c in clips.values(): c[0] += start
+            pieces[name] = dict(mesh=f'/Game/Art/Props/{name}.{name}', shadow=bool(spec.get('shadow', 1)), first=next((c for c in clips if LOOPS.search(c) and c not in ONCE), next(iter(clips))), clips=clips, spots=places)
+            frames.append(m); start += len(m)
+            print(f'{name:18} {sum(sum(len(t) for t in p["tris"]) for p in prims.values()):6} triangles {m.shape[1]:3} bones {size:5.1f} m  {" ".join(f"{k}:{v[1]}{"~" if v[3] else ""}" for k, v in clips.items())}  {"/".join(prims)}')
+        materials(g, used, os.path.join(out, 'pictures'), pictures, notes)
+    wide = max(m.shape[1] for m in frames); sheet = np.zeros((start, wide * 3, 4)); y = 0
+    for m in frames: sheet[y:y + len(m), :m.shape[1] * 3] = m.reshape(len(m), -1, 4); y += len(m)
+    exr(os.path.join(out, 'props.exr'), sheet)
+    json.dump(dict(pieces=pieces), open(os.path.join(out, 'props.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
+    print('props.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')

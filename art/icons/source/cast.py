@@ -15,17 +15,11 @@ SHOT={'kite-surfer':(14,-55,'Fly',20,None),'car-hunter':(10,6,'Run',2,(.15,.17,.
  'professor-puddle-small':(10,2,'Seated',1,(.55,.62,1,.95)),'lucky-lou-small':(6,2,'Garage',1,(.38,.6,.95,1)),'tina-torque-small':(10,2,'Seated',1,(.54,.63,1,1)),'sir-floats-small':(6,2,'Garage',1,(.42,.6,1,.97)),'kevin-the-intern-small':(6,2,'Garage',1,(.2,.6,.82,1))}
 base=lambda n:n.removesuffix('-small')
 exec(open(HERE+'/worried.py').read())
-def mouth():
- # The still model has the old painted face. Use the corrected one of the animated surfer, in memory only.
- im=next(i for i in bpy.data.images if i.name.startswith('face0'));new=bpy.data.images.load(ART+'/surfers/crowd/source/maps/surfer-face.png');assert tuple(im.size)==tuple(new.size)
- import numpy as np
- a=np.empty(im.size[0]*im.size[1]*4,np.float32);new.pixels.foreach_get(a);im.pixels.foreach_set(a);im.update()
 def fetch(n):
  with bpy.data.libraries.load(ART+'/'+F[base(n)]+'.blend') as (a,b):
   b.objects=[o for o in a.objects if not o.endswith(('_LOD1','_LOD2')) and not (o[:3] in('SV_','BG_') and o[3]=='S' and o[4].isdigit() and '0' not in o.split('_')[1]) and 'Dizzy' not in o];names=list(a.actions);b.actions=list(names)
  for o in b.objects:bpy.context.scene.collection.objects.link(o)
  for o in b.objects:o.hide_render=o.hide_render or o.name.startswith('Riptide')
- if n=='surfer':mouth()
  return b.objects,dict(zip(names,b.actions))
 begin();stage();jobs=[]
 if os.getenv('TRY'):

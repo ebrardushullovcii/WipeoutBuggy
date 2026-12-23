@@ -88,7 +88,7 @@ void UProfile::ReadAll()
 	Names(Raw, TEXT("racesWon"), RacesWon);
 	const TSharedPtr<FJsonObject> All = Look(Raw, TEXT("totals"));
 	Played = Whole(All, TEXT("rounds")); Wins = Whole(All, TEXT("wins")); Kills = Whole(All, TEXT("surfers")); Flips = Whole(All, TEXT("flips")); Earned = Whole(All, TEXT("pointsEarned")); Seconds = Whole(All, TEXT("seconds"));
-	Choice = FLoadout();
+	Choice = FMenuPick();
 	if (const TSharedPtr<FJsonObject> L = Look(Raw, TEXT("lastChoice")))
 	{
 		const auto Word = [&L](const TCHAR* Field, FName& Into) { FString S; if (L->TryGetStringField(Field, S) && !S.IsEmpty() && S.Len() < NAME_SIZE) Into = FName(*S); };
@@ -286,7 +286,7 @@ FPay UProfile::FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits
 	return Pay;
 }
 
-void UProfile::Choose(const FLoadout& L)
+void UProfile::Choose(const FMenuPick& L)
 {
 	Choice = L;
 	Fix();

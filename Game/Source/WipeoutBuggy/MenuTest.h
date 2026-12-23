@@ -44,7 +44,8 @@ private:
 	TArray<TFunction<void()>> Typing;
 	int32 Rest = 0;
 	FFilmTape Tape;
-	double Film = 0;
+	double Film = 0, Picking = 0;
+	float Left = 0;
 	bool bDrive = false;
 	int32 At = -1, Failed = 0;
 	double Since = 0, Began = 0;

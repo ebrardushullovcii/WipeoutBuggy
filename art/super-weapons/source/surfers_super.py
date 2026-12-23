@@ -6,7 +6,7 @@ bpy.ops.wm.open_mainfile(filepath=ART+'/surfers/surfer.blend',load_ui=False);arm
 for o in list(bpy.data.objects):
  if o not in(arm,kip):bpy.data.objects.remove(o,do_unlink=True)
 for a in list(bpy.data.actions):bpy.data.actions.remove(a)
-materials();S=bpy.context.scene;S.render.fps=30;COL=S.collection
+materials();new_mouth();S=bpy.context.scene;S.render.fps=30;COL=S.collection
 def both(f,ph=0):return f(0),f(1)
 def stuffed(f):
  # Pinball: inside a beach ball, only head, hands and feet stick out. Bounce the root, squash the suit
@@ -34,7 +34,22 @@ def flamenco(f):
  up=lambda sd:((sd*.88,-.02,.52),(sd*.10,-.14,1.0));lo=lambda sd:((sd*.88,-.18,-.42),(-sd*.30,-.92,-.10));A=lambda sd,t:tuple(mixv(x,y,t) for x,y in zip(lo(sd),up(sd)));R_,L_=A(-1,u),A(1,1-u)
  pose(arm,(0,-10*q,22*q),(0,0,-.05+.09*st),(-8,-5*q,8*q),(-14,-7*q,8*q),(-6,16*q,-18*q),ua=(R_[0],L_[0]),fa=(R_[1],L_[1]),
   hand=((0,16+26*s(4*w),0),(0,-16+26*s(4*w),0)),th=((-.16,-.10-1.1*r,-.95+.70*r),(.16,-.10-1.1*l,-.95+.70*l)),ca=((-.05,.10+.34*r,-1),(.05,.10+.34*l,-1)),foot=((-12*r,0,-16),(-12*l,0,16)))
-CLIPS={'Surfer_Stuffed':(17,stuffed),'Surfer_StadiumWave':(25,stadium),'Surfer_SwingRide':(25,swing),'Surfer_Shampoo':(25,shampoo),'Surfer_Flamenco':(25,flamenco)}
+def worm(f):
+ # Dance floor: thinks the flopping fish is showing him a dance. Belly down, a wave from chin to toes. Head points along -Y
+ w=tau*(f-1)/24;q=s(w);r=s(w-1.3);u=s(w-2.5)
+ pose(arm,(88+23*r,0,0),(0,0,-.35+.24*max(0,-r)+.05),(-10-26*q,0,0),(-12-30*q,0,0),(-42-24*q,0,0),ua=((-.80,-.62,.10+.35*q),(.80,-.62,.10+.35*q)),fa=((-.30,-.78,.52-.30*q),(.30,-.78,.52-.30*q)),
+  th=((-.20,.16-.66*r,-.95),(.20,.16-.66*r,-.95)),ca=((-.12,.40-.72*u,-.92),(.12,.40-.72*u,-.92)),foot=((52,0,0),(52,0,0)))
+def dogride(f):
+ # Kraken: found himself on the back of a galloping dog. One hand for the dog, one for the audience. Root where he sits
+ w=tau*(f-1)/14;q=s(w)
+ pose(arm,(-10+9*q,5*s(w+1),0),(0,.04,-.60+.09*abs(s(w/2))),(-6*q,0,4*q),(-8*q,0,5*q),(-8+9*s(w+.8),6*q,0),ua=((-.62,.10,.80),(.52,-.72,-.30)),fa=((-.30+.35*s(w*2),-.10,.95),(.10,-.88,-.35)),
+  th=((-.86,-.42,-.22),(.86,-.42,-.22)),ca=((-.30,.12+.30*q,-.94),(.30,.12-.30*q,-.94)),foot=((14,0,-20),(14,0,20)))
+def bassdrop(f):
+ # Dance floor: thrown into the air by the drop and keeps the pose. Root at the middle of the body
+ w=tau*(f-1)/24;q=s(w)
+ pose(arm,(-8+5*q,12*s(w+1),14*q),(0,.03,-.80),(6,0,8+4*q),(6,0,8+4*q),(-6,-8,-14),ua=((-.62,-.12,.92),(.84,-.05,-.55)),fa=((-.50,-.14,1),(.72,-.20,-.70)),hand=((0,-14,0),(0,20,0)),
+  th=((-.62,-.52,-.52+.10*q),(.66,-.10,-.78-.10*q)),ca=((-.10,.62,-.72),(.52,.28,-.86)),foot=((20,0,-10),(24,0,20)))
+CLIPS={'Surfer_Stuffed':(17,stuffed),'Surfer_StadiumWave':(25,stadium),'Surfer_SwingRide':(25,swing),'Surfer_Shampoo':(25,shampoo),'Surfer_Flamenco':(25,flamenco),'Surfer_Worm':(25,worm),'Surfer_DogRide':(15,dogride),'Surfer_BassDrop':(25,bassdrop)}
 def suit(n,m,k,lite):
  b=B();b.bone='spine';C_=V((0,-.03,.72));R_=.60;col=('coral','cream','teal','yellow','cream','blue')
  b.ball(C_,R_,lambda i,j:'vcream' if i in(0,m-1) else 'v'+col[(j*6//n)%6],n,m,phase=.0)

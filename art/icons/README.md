@@ -35,8 +35,6 @@
 
 **The worried faces** are made by `source/worried.py` in memory. The driver files stay as they are. It turns the brows until their inner ends are up, paints an open, trembling mouth with clear skin around it, and adds sweat. DJ Coconut opens both eyes and Big Tuna stops winking.
 
-**The surfer's mouth.** `surfers/surfer.blend` still has the first painted face, with teeth that touch the nose. The sticker uses the corrected face of the animated surfer, `surfers/crowd/source/maps/surfer-face.png`.
-
 ## Tower pictures
 
 ![All 48 tiers, large and in a board tile](towers-overview.png)

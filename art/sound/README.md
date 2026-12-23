@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-265 effects in 905 files and 10 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+311 effects in 1063 files and 10 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -48,6 +48,13 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Disco ball | A funk groove in time with the battle music | 2 to 3 s |
 | Harpoon chain | Barks, 400 to 800 Hz, and rattling links on top | Every 2 s |
 | Giant octopus | A flat wet slap, 400 Hz to 2 kHz | Every 1.3 s |
+| UFO | A wobbling hum, 450 to 900 Hz, with toy bleeps | Every 3 s |
+| Black hole drain | Gurgling, 200 to 500 Hz, and a burp | Every 8 s |
+| Seagull swarm | Short cries, 900 Hz to 1.6 kHz | Every 1 s |
+| Crab crew | Tiny ratchets, 1.5 to 3 kHz | Every 1.3 s |
+| Sharknado, fire tornado | Each plays its own music in time with the battle | Long |
+| Meteor shower | Deep wooden cracks | In groups of five |
+| Nuclear ducks | Three gulps going up, then a soft boom | In groups of six |
 
 Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
 
@@ -63,6 +70,13 @@ Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, t
 6. **Races:** start `music_race` on GO. **Title, garage and map:** `music_title`.
 
 These numbers are proposals, tested in the demo mix but not in the game.
+
+## Redwater, the second map
+
+- Its battle music follows.
+- `redwater_loop` replaces `beach_loop`.
+- `music_build` and the ice cream truck's jingle work on both maps. They share the beat and most notes.
+- The shark rider and the kite captain are made from their moves in `data/boss_moves.csv`. Their models were not finished, so check the timing once they are in.
 
 ## Engines
 
@@ -197,6 +211,20 @@ The speeds and distances are proposals.
 | `harpoon_home` | Harpoon chain: reeled in, back into the kennel. | 5 | no | 0.8 s | -28 | 2 | 120 ms | ±6% | Start on frame 1 of Kennel_Home, the clonk comes 0.25 s later |
 | `octopus_swat` | Giant octopus: a fly swatter as big as a car comes down. | 9 | no | 0.7 s | -29 | 3 | 100 ms | ±7% | Start on frame 7 of Arm_Swat, the slap is on frame 13, 0.25 s later. Made from his animation script before the model was finished, so check the timing once |
 | `octopus_bored` | Giant octopus: 'hmm'. He turns a page. About 1 swat in 10. | 4 | no | 1.0 s | -28 | 1 | 5000 ms | ±5% | During Octopus_Read |
+| `ufo_fire` | UFO: a coin drops into the machine, the joystick jerks and the saucer is off. | 5 | no | 0.9 s | -27 | 1 | 250 ms | - | On frame 1 of Arcade_Fire, the saucer leaves on frame 13 |
+| `ufo_hover_loop` | UFO: it hovers and looks for a good one. One loop per saucer. | 1 | yes | 3.0 s | -32 | 2 | - | - | In 3D on the saucer. The second one at pitch 1.12 |
+| `ufo_grab` | UFO: the claw comes down, closes, and for a moment it looks good. | 6 | no | 1.0 s | -26 | 3 | 130 ms | ±5% | On frame 1 of UFO_Grab, it closes on frame 14 |
+| `ufo_drop` | UFO: the claw opens. It always does. | 6 | no | 1.1 s | -25 | 3 | 130 ms | ±6% | On frame 1 of UFO_Drop, it opens on frame 6 and the surfer lands 0.45 s later |
+| `drain_open` | Black hole drain: plop, somebody pulled the plug out of the beach. | 3 | no | 1.1 s | -23 | 2 | 400 ms | ±5% | On frame 1 of Drain_Open, the plug pops on frame 4 |
+| `drain_loop` | Black hole drain: the beach goes down the drain. One loop per hole. | 1 | yes | 4.0 s | -28 | 2 | - | - | In 3D on the hole, for 3 to 4.5 s. Fade in 0.3 s, out 0.2 s |
+| `drain_close` | Black hole drain: the last things go down, a burp, and the plug is back. | 4 | no | 1.8 s | -22 | 2 | 400 ms | ±4% | On frame 1 of Drain_Close, the plug lands on frame 31 |
+| `gull_toss` | Seagull swarm: the spoon throws fries at the surfers. | 4 | no | 0.3 s | -31 | 1 | 200 ms | ±7% | On frame 5 of FryBox_Toss |
+| `gull_dive` | Seagull swarm: a greedy gull swoops, bites and is off. | 9 | no | 0.7 s | -27 | 3 | 90 ms | ±8% | On frame 1 of Gull_Snatch, the bite is on frame 7 |
+| `gull_squabble` | Seagull swarm: two gulls, one fry. About 1 throw in 8. | 3 | no | 0.8 s | -27 | 1 | 5000 ms | ±5% |  |
+| `crab_out` | Crab crew: the toolbox flies open and the crew jumps out. | 4 | no | 0.4 s | -28 | 1 | 300 ms | ±5% | On frame 1 of Toolbox_Out, crabs on frames 4 and 7 |
+| `crab_run_loop` | Crab crew: many small feet and one loose spanner. One loop for the whole crew. | 1 | yes | 3.0 s | -35 | 1 | - | - |  |
+| `crab_pinch` | Crab crew: got it. A quarter turn at a time. Ow. | 9 | no | 0.4 s | -28.5 | 3 | 90 ms | ±7% | On frame 7 of Crab_Pinch |
+| `crab_king` | Crab crew: the king himself. A much bigger spanner. | 3 | no | 0.8 s | -23 | 1 | 600 ms | ±5% | On frame 7 of King_Pinch, level 5 |
 
 ### Super weapons
 
@@ -210,6 +238,18 @@ The speeds and distances are proposals.
 | `tsunami_wave` | Tsunami: a ring of water and ten whales roll out from the buggy. | 8 | no | 1.7 s | -23 | 2 | - | ±5% | On every shot, 1.5 s apart, instead of personal_wave_big. As soft as that one on purpose |
 | `tsunami_cheer` | Tsunami: the whales are proud of their stadium wave. About 1 ring in 5. | 3 | no | 1.0 s | -25 | 1 | 4000 ms | - | 0.6 s after the wave |
 | `tsunami_ride` | Tsunami: surfers are carried off on the ring and love it. | 5 | no | 0.8 s | -28 | 2 | 500 ms | ±9% |  |
+| `sharknado_start` | Sharknado: the swing ride starts up, tickets please. | 2 | no | 1.4 s | -20 | 1 | 500 ms | - | On frame 1 of Sharknado_Appear. Start the loop 1.0 s later, on a beat if you can |
+| `sharknado_loop` **!** | Sharknado: the sharks are having the best day of their lives. One loop for all tornadoes. | 1 | yes | 6.0 s | -23.5 | 1 | - | - | 6 s, four bars of the battle music, like the ride. Fade in 0.2 s, out 0.5 s. shark_bite as before for each bite |
+| `sharknado_end` | Sharknado: the ride is over, please leave your shark in the seat. | 2 | no | 1.2 s | -23 | 1 | 500 ms | - | On frame 1 of Sharknado_Vanish |
+| `shower_fire` | Meteor shower: T-rex finally gets to throw them. Five coconuts. | 4 | no | 1.2 s | -24 | 1 | 500 ms | ±5% | On frame 1 of RexMortar_Fire, shots on frames 5, 10, 15, 20 and 25 |
+| `shower_fall` | Meteor shower: a giant coconut comes down on a cocktail umbrella. | 4 | no | 0.8 s | -30 | 2 | 200 ms | ±6% | 0.8 s, ends with the landing |
+| `shower_land` | Meteor shower: the coconut lands, and becomes a cocktail. | 8 | no | 1.1 s | -25 | 3 | 110 ms | ±6% | On frame 1 of Coco_Land. Straw on frame 8, umbrella on frame 12 |
+| `fire_tornado_start` | Fire tornado: she enters. Heads turn. | 2 | no | 1.4 s | -20 | 1 | 500 ms | - | On frame 1 of FireTornado_Appear. Start the loop 1.0 s later, on a beat if you can |
+| `fire_tornado_loop` **!** | Fire tornado: she dances until everybody has to dance along. One loop for all of them. | 1 | yes | 6.0 s | -25.5 | 1 | - | - | 6 s, four bars of the battle music. Fade in 0.2 s, out 0.4 s |
+| `fire_tornado_end` | Fire tornado: a deep curtsy, and she goes out. | 2 | no | 1.2 s | -22.5 | 1 | 500 ms | - | On frame 1 of FireTornado_Vanish |
+| `nuke_tub` | Nuclear ducks: the bathtub blows out five giant bubbles. | 4 | no | 1.1 s | -26 | 1 | 500 ms | - | On frame 1 of BathTub_Fire, bubbles on frames 9, 13, 17, 21 and 25 |
+| `nuke_fuse` | Nuclear ducks: the bubble pops, the duck spits out its plug and swells up in three gulps. | 6 | no | 1.4 s | -26 | 2 | 180 ms | ±5% | On frame 1 of Duck_Fuse. nuke_boom follows on frame 41, 1.33 s later |
+| `nuke_boom` **!** | Nuclear ducks: an even bigger duck, made of foam. | 8 | no | 1.4 s | -22.5 | 3 | 130 ms | ±5% | On frame 1 of FoamDuck_Boom |
 
 ### Loot
 
@@ -306,6 +346,35 @@ The speeds and distances are proposals.
 | `tiny_smash` **!** | The board goes overhead, then comes down up to 14 m in front of him. | 2 | no | 3.0 s | -13.5 | 1 | - | - | On frame 1 of Smash, the hit is on frame 47. The groan and the rising wind are the warning |
 | `tiny_stunned_loop` **!** | Tiny sees stars: his front and back are open. | 1 | yes | 4.0 s | -24 | 1 | - | - | With Stunned. Two loops of the clip |
 | `tiny_wipeout` **!** | Tiny slips, surfs his own board and belly-flops. The gull lands on him. | 1 | no | 5.3 s | -12.5 | 1 | - | - | On frame 1 of Wipeout, the belly flop is on frame 46 |
+
+### Boss: shark rider
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `shark_rider_entrance` **!** | The ground swells, the shark breaks through and the rider waves a hat. | 1 | no | 3.8 s | -14 | 1 | - | - | He breaks through after 1.2 s. The boss layer of the music opens on the next bar. Timing to be checked with the model |
+| `shark_rider_swim_loop` **!** | He swims through the sand: a hiss, a tail that beats, a creaking saddle and spurs. | 1 | yes | 4.0 s | -25 | 1 | - | - | In 3D on the shark while his fin is above the ground |
+| `shark_rider_dive` **!** | He dives: a breath, and down he goes. | 3 | no | 1.8 s | -18 | 1 | 500 ms | ±4% | When he goes under, every 12 s. He is in after 0.35 s, then shark_rider_under_loop |
+| `shark_rider_under_loop` **!** | He is under the ground and on his way to a tower. Follow the rumble. | 1 | yes | 3.0 s | -23 | 1 | - | - | 3 s, as long as he stays under. In 3D over the place where he is, up to 90 m. Raise pitch from 0.85 to 1.3 on the way, so it gets more urgent |
+| `shark_rider_rise` **!** | He comes up next to a tower: a growl from below, then he breaks out and bites. | 3 | no | 2.6 s | -15 | 1 | 500 ms | ±3% | Start 1.0 s before he comes up: that second is the warning. Includes the crack of the tower. 2D, panned to his side, because a tower is in danger |
+| `shark_rider_bite` **!** | The shark snaps at the buggy. | 4 | no | 0.8 s | -19 | 1 | 400 ms | ±5% | The teeth close after 0.25 s |
+| `shark_rider_hit` | A shot hits the shark. | 7 | no | 0.3 s | -24.5 | 3 | 90 ms | ±7% |  |
+| `shark_rider_hurt` | The rider holds on to their hat: 'whoa!'. About 1 hit in 6. | 5 | no | 0.4 s | -22 | 1 | 700 ms | ±6% |  |
+| `shark_rider_beaten` **!** | The shark throws off the rider, spins and sticks in the sand, tail up. | 1 | no | 5.5 s | -13 | 1 | - | - | The rider lands after 1.5 s, the shark after 2.2 s. Timing to be checked with the model |
+
+### Boss: kite captain
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `kite_captain_entrance` **!** | A sail opens in the sky, a pipe calls all hands, the captain laughs. | 1 | no | 3.8 s | -14 | 1 | - | - | The boss layer of the music opens on the next bar. Timing to be checked with the model |
+| `kite_captain_fly_loop` **!** | The captain in the air: a huge sail, ropes under load. | 1 | yes | 4.0 s | -25 | 1 | - | - | In 3D on the kite, up to 90 m |
+| `kite_captain_switch` **!** | He changes to another road: the pipe, and he sails over your head. | 3 | no | 2.1 s | -18 | 1 | 3000 ms | ±3% | Every 14 s, when he leaves. 2D, panned from the old road to the new one, so you know where he goes |
+| `kite_captain_block` | A shot hits the sail: half the damage goes into the cloth. | 6 | no | 0.4 s | -25 | 3 | 90 ms | ±7% |  |
+| `kite_captain_fall` **!** | A fan or a jump hits him: the sail folds up and he comes down. | 2 | no | 2.9 s | -16 | 1 | 2000 ms | ±3% | He hits the ground after 1.6 s. Stretch or cut the fall to fit, the crash is the part from 1.6 s. Timing to be checked with the model |
+| `kite_captain_down_loop` **!** | He sits under his own sail and complains: now hit him. | 1 | yes | 7.0 s | -24 | 1 | - | - | 7 s, as long as he stays on the ground |
+| `kite_captain_up` | The wind takes him up again. | 2 | no | 1.6 s | -19 | 1 | 2000 ms | ±4% | When he leaves the ground |
+| `kite_captain_hit` | A shot hits the captain on the ground: full damage. | 6 | no | 0.4 s | -23.5 | 3 | 90 ms | ±7% |  |
+| `kite_captain_hurt` | 'Oof', in the voice of an admiral. About 1 hit in 6. | 5 | no | 0.4 s | -21 | 1 | 700 ms | ±6% |  |
+| `kite_captain_beaten` **!** | He goes down with his ship: the sail lands on him and the pipe plays its last note. | 1 | no | 5.5 s | -13 | 1 | - | - | He lands after 1.7 s, the mast after 2.6 s. Timing to be checked with the model |
 
 ### Water cannon
 
@@ -484,6 +553,7 @@ The speeds and distances are proposals.
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
 | `beach_loop` | The quiet beach under everything, also behind menus. | 1 | yes | 60.0 s | -38 | 1 | - | - | 2D. For a wide beach play it twice, left and right, the second one started 23 s in |
+| `redwater_loop` | Redwater: hot wind in the canyon, sand on the move, an old mine that creaks. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the second map, with the same rules |
 
 ## Music
 
@@ -509,6 +579,7 @@ python3 -m venv ../work/venv
 ../work/venv/bin/pip install numpy scipy numba matplotlib
 ../work/venv/bin/python make.py              # all effects, or: make.py surfer cannon_shot
 ../work/venv/bin/python music.py             # all music, or: music.py build
+../work/venv/bin/python redwater.py          # the second map's battle music
 ../work/venv/bin/python check.py             # measures every effect and lists problems
 ../work/venv/bin/python check.py music
 ../work/venv/bin/python demo.py
@@ -526,9 +597,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
-| `music.py`, `music_table.py` | All music and its facts |
+| `music.py`, `redwater.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `page.py` | Demo mixes, page and tables |

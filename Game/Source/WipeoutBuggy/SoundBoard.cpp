@@ -1,4 +1,5 @@
 #include "SoundBoard.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "GameSettings.h"
 #include "Components/AudioComponent.h"
@@ -16,7 +17,7 @@
 namespace
 {
 	/** One thing that happens in the game can be several sounds, and some only now and then. */
-	struct FCue { const TCHAR* Sound; float Chance = 1.f, Pitch = 1.f, Delay = 0.f, Volume = 1.f; };
+	struct FCue { const TCHAR* Sound; float Chance = 1.f, Pitch = 1.f, Delay = 0.f, Volume = 1.f, From = 0.f; };
 	const TMap<FName, TArray<FCue>>& Cues()
 	{
 		static const TMap<FName, TArray<FCue>> Map = {
@@ -36,6 +37,20 @@ namespace
 			{ "WaveStart", { { TEXT("wave_start") } } }, { "LastRush", { { TEXT("wave_last_rush") } } }, { "RoadOpen", { { TEXT("road_open") } } }, { "WaveClear", { { TEXT("wave_clear") } } },
 			{ "DuckHop", { { TEXT("ui_hop") } } }, { "Click", { { TEXT("ui_click") } } }, { "BuildOpen", { { TEXT("ui_pause") } } }, { "BuildClose", { { TEXT("ui_resume") } } },
 			{ "TowerRepair", { { TEXT("tower_repair_done") } } }, { "TowerRepairPaid", { { TEXT("tower_repair_paid") } } }, { "TowerPark", { { TEXT("tower_repair_park") } } }, { "Denied", { { TEXT("ui_denied") } } }, { "TowerFree", { { TEXT("xp_large"), 1.f, 1.12f } } }, { "TowerOut", { { TEXT("tower_knocked") } } }, { "Trick", { { TEXT("xp_large") } } },
+			// ---- the car's weapons
+			{ "SharkBite", { { TEXT("shark_bite") } } }, { "BallThrow", { { TEXT("ball_throw") } } }, { "BallBounce", { { TEXT("ball_bounce") } } }, { "MortarFire", { { TEXT("mortar_fire") } } }, { "MortarLand", { { TEXT("mortar_land") } } },
+			{ "DuckOut", { { TEXT("duck_out") } } }, { "DuckBoom", { { TEXT("duck_boom") } } }, { "BoardThrow", { { TEXT("boomerang_throw") } } }, { "BoardCatch", { { TEXT("boomerang_catch") } } },
+			{ "TornadoStart", { { TEXT("tornado_start") } } }, { "TornadoEnd", { { TEXT("tornado_end") } } }, { "BubbleBlow", { { TEXT("bubble_blow") } } }, { "BubblePop", { { TEXT("bubble_pop") } } },
+			{ "MeteorFall", { { TEXT("meteor_fall") } } }, { "MeteorLand", { { TEXT("meteor_land") } } }, { "MeteorRex", { { TEXT("meteor_rex") } } }, { "FireStart", { { TEXT("fire_start") } } },
+			{ "WhaleFall", { { TEXT("whale_fall") } } }, { "WhaleFlop", { { TEXT("whale_flop") } } }, { "WhaleExit", { { TEXT("whale_exit") } } },
+			{ "PinballFire", { { TEXT("pinball_fire") } } }, { "PinballBounce", { { TEXT("pinball_bounce") } } }, { "PinballBonk", { { TEXT("pinball_bonk") } } }, { "PinballBumper", { { TEXT("pinball_bumper") }, { TEXT("pinball_kid"), .3f, 1.f, .3f } } },
+			{ "TsunamiWave", { { TEXT("tsunami_wave") } } }, { "TsunamiCheer", { { TEXT("tsunami_cheer") } } }, { "TsunamiRide", { { TEXT("tsunami_ride") } } },
+			{ "SpeakerBeat", { { TEXT("speaker_beat") } } }, { "SpeakerLoud", { { TEXT("speaker_loud") } } }, { "DiscoStart", { { TEXT("disco_start") } } }, { "DiscoVoice", { { TEXT("disco_voice") } } }, { "DiscoEnd", { { TEXT("disco_end") } } },
+			{ "HarpoonFire", { { TEXT("harpoon_fire") } } }, { "HarpoonBite", { { TEXT("harpoon_bite") } } }, { "HarpoonHome", { { TEXT("harpoon_home") } } }, { "OctopusSwat", { { TEXT("octopus_swat") } } }, { "OctopusBored", { { TEXT("octopus_bored") } } },
+			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } },
+			// ---- loot
+			{ "LootDrop", { { TEXT("loot_drop") } } }, { "LootIdle", { { TEXT("loot_idle") } } }, { "LootOpen", { { TEXT("loot_open"), 1.f, 1.f, 0.f, 1.f, .6f } } }, { "LootChoose", { { TEXT("loot_choose") } } }, { "LootRare", { { TEXT("loot_rare") } } }, { "LootEpic", { { TEXT("loot_epic") } } },
+			{ "LootMerge", { { TEXT("loot_merge") } } }, { "ChestAppear", { { TEXT("chest_appear") } } }, { "ChestGone", { { TEXT("chest_gone") } } },
 			{ "SmallHit", { { TEXT("small_voice_hurt"), .3f } } }, { "SmallDown", { { TEXT("small_wipeout") }, { TEXT("small_voice_wipeout"), .3f } } }, { "SmallAttack", { { TEXT("small_slap") } } },
 			{ "BreakerHit", { { TEXT("breaker_hit") }, { TEXT("breaker_voice_hurt"), .25f } } }, { "BreakerDown", { { TEXT("breaker_wipeout") } } }, { "BreakerAttack", { { TEXT("breaker_smash") } } },
 			{ "GooseHit", { { TEXT("goose_hit") } } }, { "GooseDown", { { TEXT("goose_wipeout") } } }, { "GooseAttack", { { TEXT("goose_bite") } } }, { "GooseHonk", { { TEXT("goose_honk") } } },
@@ -92,14 +107,16 @@ void USoundBoard::Setup(ARoundGame* InRound)
 
 USoundBoard::FSound* USoundBoard::Find(FName Name) { return All.Find(Name); }
 
-void USoundBoard::Play(FName Event, const FVector* At, float Volume)
+void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch)
 {
 	if (const TArray<FCue>* List = Cues().Find(Event))
-		for (const FCue& C : *List) if (C.Chance >= 1.f || FMath::FRand() < C.Chance) Start(C.Sound, At, Volume * C.Volume, C.Pitch, C.Delay);
+		for (const FCue& C : *List) if (C.Chance >= 1.f || FMath::FRand() < C.Chance) Start(C.Sound, At, Volume * C.Volume, C.Pitch * Pitch, C.Delay, C.From);
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
+	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
+	if (Event == "PinballFire") BumperStep = 0;
 }
 
-void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch, float Delay)
+void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch, float Delay, float From)
 {
 	FSound* S = Find(Name);
 	if (!S || !Round || !GEngine || !GEngine->UseSound()) return;
@@ -131,11 +148,12 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		XpStep = Now - XpAt < 0.6 ? FMath::Min(XpStep + 1, S->Files.Num() - 1) : 0;
 		XpAt = Now; Pick = XpStep;
 	}
+	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
 	S->Last = Pick; S->Started = Now;
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
-	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Round, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, 0.f, Far)
-		: UGameplayStatics::SpawnSound2D(Round, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, 0.f, nullptr, false, true);
+	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Round, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
+		: UGameplayStatics::SpawnSound2D(Round, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
 	if (!C) return;
 	C->bIsUISound = !At; // these keep playing while the game is paused for building
 	if (Delay > 0.f) { C->Stop(); C->bAutoDestroy = true; FTimerHandle T; TWeakObjectPtr<UAudioComponent> W = C; Round->GetWorld()->GetTimerManager().SetTimer(T, [W] { if (W.IsValid()) W->Play(); }, Delay, false); }
@@ -181,13 +199,16 @@ void USoundBoard::Follow(float Dt)
 	bCrit = bLow;
 	Loop("car_critical_loop", bLow ? 1.f : 0.f, Dt);
 	Loop("tank_alarm_loop", bLive && Round->GetPhase() == ERoundPhase::Fighting && Round->TankLook() == 2 ? .7f : 0.f, Dt);
+	// Weapons and the closest chest say what should hum. The world is quiet while it stands still.
+	const bool bStill = Round->GetWorld()->IsPaused();
+	if (Round->Arms()) for (const TPair<FName, float>& L : Round->Arms()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
 	Music(Dt);
 }
 
 void USoundBoard::Music(float Dt)
 {
 	DuckTime = FMath::Max(DuckTime - Dt, 0.f);
-	const float Duck = DuckTime > 0.f ? .55f : 1.f;
+	const float Duck = Round->IsPicking() ? .4f : DuckTime > 0.f ? .55f : 1.f;
 	const bool bFight = Round->GetPhase() == ERoundPhase::Fighting;
 	const double Now = Round->Crowd()->Clock(), Since = Now - Round->News.WaveStarted;
 	float Wild = Now - Round->News.TankHit < 5.0 ? .3f : 0.f;

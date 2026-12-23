@@ -8,7 +8,7 @@
 class ARoundGame;
 
 /** What a player brings to a round. Remembered, so the next one starts with a few presses of Enter. */
-struct FLoadout
+struct FMenuPick
 {
 	FName Map = "Coast", Difficulty = "Medium", Driver = "NanaNitro", Car = "Buggy";
 	TArray<FName> Towers;
@@ -83,8 +83,8 @@ public:
 	/** Reads a round that is over, or that the player leaves. */
 	static FRoundResult Read(const ARoundGame& Round, FName Map);
 
-	const FLoadout& Loadout() const { return Choice; }
-	void Choose(const FLoadout& L);
+	const FMenuPick& Loadout() const { return Choice; }
+	void Choose(const FMenuPick& L);
 
 	// ---- for the F1 menu
 	void SetPoints(int32 To);
@@ -116,5 +116,5 @@ private:
 	/** By map and difficulty. */
 	TMap<FName, TMap<FName, FRecord>> Records;
 	TSet<FName> RacesWon;
-	FLoadout Choice;
+	FMenuPick Choice;
 };

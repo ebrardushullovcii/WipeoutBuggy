@@ -170,7 +170,7 @@ HEADS={'upperarm.R':(-.2,-.05,1.16),'forearm.R':(-.37,-.12,.89),'hand.R':(-.47,-
 KC=V((0,-.04,.80));KR=.66
 def surfer_mesh(limit=1700):
  # approved surfer, arms and legs flung out, everything hidden by the ball removed. Keeps the surfers' own shared material
- old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=ART+'/surfers/surfer.glb');new=[o for o in bpy.data.objects if o not in old];arm=next(o for o in new if o.type=='ARMATURE');kip=next(o for o in new if o.type=='MESH' and o.name.startswith('Kip'))
+ old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=ART+'/surfers/surfer.glb');new_mouth();new=[o for o in bpy.data.objects if o not in old];arm=next(o for o in new if o.type=='ARMATURE');kip=next(o for o in new if o.type=='MESH' and o.name.startswith('Kip'))
  if arm.animation_data:arm.animation_data_clear()
  for p in arm.pose.bones:p.rotation_mode='QUATERNION';p.matrix_basis=I4.copy()
  vl=bpy.context.view_layer;vl.update()

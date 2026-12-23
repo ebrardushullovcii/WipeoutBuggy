@@ -7,8 +7,11 @@
 #include "RoadMap.h"
 #include "RoundGame.generated.h"
 
+class AArsenal;
 class ABuggyPawn;
 class AFxField;
+class ALootField;
+class FPropArt;
 class ATankActor;
 class ATowerActor;
 class USoundBoard;
@@ -24,17 +27,6 @@ struct FRollingWave
 	int32 Tower = INDEX_NONE;
 	bool bForce = false;
 	float Life = 0;
-	TSet<int32> Done;
-};
-
-/** The car's own wave: a ring of water that grows until its reach. */
-struct FCarWave
-{
-	FVector At = FVector::ZeroVector, CarVel = FVector::ZeroVector;
-	float Yaw = 0, Arc = 130, Reach = 1200, Front = 0;
-	int32 Count = 1;
-	float Damage = 0, Push = 0;
-	int32 Riders = 0;
 	TSet<int32> Done;
 };
 
@@ -79,7 +71,7 @@ struct FRoundNews
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 };
 
-/** One round on a map: waves, XP, the tank, the car's health and weapon, and the towers. */
+/** One round on a map: waves, XP, the tank, the car's health, and the towers. Weapons are in Arsenal, chests in LootField. */
 UCLASS()
 class ARoundGame : public AActor
 {
@@ -126,6 +118,7 @@ public:
 	void DropSurfers(int32 Count, FName Enemy = "Surfer");
 	/** Sends nobody else this wave, so it ends with whoever is here. */
 	void SkipQueue() { Queue.Reset(); }
+	/** Level of the weapon the car came with. */
 	void SetWeaponLevel(int32 Level);
 	/** A tower with these tiers on the closest square, whatever stood there before. */
 	ATowerActor* FreeTower(FName Type, int32 TierA, int32 TierB);
@@ -152,8 +145,20 @@ public:
 	void TowerReady(ATowerActor& T);
 	void TowerOut(ATowerActor& T);
 	FVector2f SourceOf(const FDamageFrom& From) const;
-	void Noise(FName Sound, const FVector& At, float Volume = 1.f);
+	void Noise(FName Sound, const FVector& At, float Volume = 1.f, float Pitch = 1.f);
 	void Noise2D(FName Sound, float Volume = 1.f);
+
+	// ---- for weapons and loot
+	AArsenal* Arms() const { return Weapons; }
+	ALootField* Loot() const { return Chests; }
+	/** The world stands still while the player picks 1 of 3. */
+	void Freeze(bool bOn);
+	bool IsPicking() const { return bLooting; }
+	void HealCar(float By) { Health = FMath::Min(Health + By, MaxHealth); }
+	/** From the towers: how much faster the weapons fire now, and how much harder they hit while the car flies. */
+	float CarCharge() const;
+	float FlyBonus() const;
+	void DrawLoot(FPropArt& Art, float Dt);
 
 	// ---- what everyone may look at
 	float Rule(FName Name) const { return FGameData::Get().Rule(Name); }
@@ -184,11 +189,10 @@ public:
 	float RepairWait() const;
 	float RepairProgress() const { return RepairTime / FMath::Max(RepairSeconds(), 0.1f); }
 	float RepairSeconds() const { return Rule("RepairSeconds") * CarInfo.RepairTime; }
-	int32 WeaponLevel() const { return WaveLevel; }
+	int32 WeaponLevel() const;
 	/** 0 new, 1 today's, 2 fully upgraded. Counts from the next restart on. */
 	int32 Stage() const { return CarStage; }
 	void SetStage(int32 To) { CarStage = (To + 3) % 3; }
-	float WeaponCharge() const;
 	bool LostByCar() const { return bWrecked; }
 	bool HasAffordable() const;
 	const FDifficultyInfo& DifficultyInfo() const;
@@ -210,7 +214,6 @@ private:
 	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };
 	void Fight(float Dt);
 	void DriveIntoSurfers(float Dt);
-	void FireWave(float Dt);
 	void MoveWaters(float Dt);
 	void MoveDrops(float Dt);
 	void Garage(float Dt);
@@ -237,24 +240,25 @@ private:
 	UPROPERTY() TObjectPtr<ATankActor> WaterTank;
 	UPROPERTY() TArray<TObjectPtr<ATowerActor>> Towers;
 	UPROPERTY() TObjectPtr<USoundBoard> Sounds;
+	UPROPERTY() TObjectPtr<AArsenal> Weapons;
+	UPROPERTY() TObjectPtr<ALootField> Chests;
 
 	FRoadMap Roads;
 	TArray<FWaveInfo> Waves;
 	FCarInfo CarInfo;
 	FName Difficulty = "Medium";
 	ERoundPhase Phase = ERoundPhase::Ready;
-	bool bBuilding = false, bWrecked = false, bMenu = false;
+	bool bBuilding = false, bWrecked = false, bMenu = false, bLooting = false;
 	float Waiting = 0;
 	void Hold(bool bWas);
-	int32 WaveNow = 0, WaveSize = 0, RoundSeed = 1, WaveLevel = 1, CarStage = 1;
+	int32 WaveNow = 0, WaveSize = 0, RoundSeed = 1, CarStage = 1;
 	TArray<FGroup> Queue;
 	double WaveClock = 0, RushAt = 0;
 
 	float TankHealth = 1000, TankMax = 1000, Health = 100, MaxHealth = 100, XpBank = 0;
-	double NextWaveShot = 0, RepairReady = 0;
+	double RepairReady = 0;
 	float RepairTime = 0;
 	bool bInGarage = false;
-	TArray<FCarWave> CarWaves;
 	TArray<FRollingWave> Waters;
 	TArray<FXpDrop> Drops;
 	struct FJet { FVector From, To; float Time; bool bHot; };

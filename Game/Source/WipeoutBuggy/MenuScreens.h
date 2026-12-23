@@ -134,6 +134,7 @@ private:
 	void Resume();
 	void LeaveRound();
 	void Result(Sign::FPainter& P);
+	void Found(Sign::FPainter& P, FVector2f At, bool bBelow);
 	void ResultWon(Sign::FPainter& P);
 	void ResultLost(Sign::FPainter& P);
 	void Frames(const Sign::FPainter& P) const;
@@ -161,7 +162,7 @@ private:
 	int32 HonkWord = 0;
 
 	// before a round
-	FLoadout Pick;
+	FMenuPick Pick;
 	int32 ShownMap = 0, ShownDriver = 0, ShownCar = 0;
 	bool bCarInfo = false;
 	float ShownPoints = 0;

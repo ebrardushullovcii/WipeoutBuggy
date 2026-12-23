@@ -18,6 +18,12 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `Birds` | The seagulls. |
 | `Leaves` | Leaves and petals that fly up when a car drives through plants or bumps into a tree. |
 | `DriveTest` + `Tests/drives.json` | Test drives, frame-by-frame logs, pictures and video. |
+| `Loadout` | What the car carries, what a chest may offer, and merging. Only rules, no pictures. |
+| `Arsenal`, `ArsenalWeapons` | Fires the weapons, moves what they throw, and bolts their parts onto the car. |
+| `LootField`, `LootScreen` | Chests on the map, the pick of 1 of 3, and the 12 slots. |
+| `PropArt` | Shows the animated weapon models as instances. |
+| `WeaponTest` | Films every weapon in a crowd and measures the frame rate. Its options are at the top of the header. |
+| `Tools/Import-Weapons.ps1` | Exports, bakes and imports the weapon models. |
 | `Tools/build_content.py` | Imports the art and builds the whole level. |
 
 ## Hooks that are ready
@@ -61,6 +67,14 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 - **Marker details:** properties such as a square's route, group and size are in the same file and aren't copied to the level yet.
 - **The tank:** it is imported as two joined meshes for driving. The game version, with damage states and moving doors, should come from the `water-tank` folder in the `art` folder and replace those.
 - **New art:** add a stage to `export_art.py` and `build_content.py`. Never import by hand, because `Content` is rebuilt and isn't in Git.
+
+## Adding a weapon
+
+1. Its numbers go into `data/weapons.csv` and `data/weapon_levels.csv`.
+2. Its model goes into the lists in `Tools/export_weapons.py` and `Tools/bake_props.py`, then run `Import-Weapons.ps1`. Its place on the car comes from `places.json` in the art.
+3. In `ArsenalWeapons.cpp` write a `Fire`, a `Move` and a part of `DrawWeapons`. Hit surfers with `Strike`, so that every effect counts.
+4. Add a line in `ArsenalPage.cpp` for the F1 menu, and its sounds in `SoundBoard.cpp`.
+5. Film it with `-WeaponTest=NewWeapon5`. When it looks good, set `Ready` to `True` in the data, and chests will offer it.
 
 ## Rules that will save you time
 

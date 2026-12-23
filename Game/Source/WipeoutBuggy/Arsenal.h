@@ -1,0 +1,230 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Crowd.h"
+#include "GameData.h"
+#include "GameFramework/Actor.h"
+#include "Loadout.h"
+#include "PropArt.h"
+#include "Arsenal.generated.h"
+
+class ABuggyPawn;
+class AFxField;
+class ARoundGame;
+
+/** A weapon's numbers at the moment it fires, with every effect already in them. Lengths in cm. */
+struct FShot
+{
+	const FWeaponInfo* Info = nullptr;
+	const FWeaponLevelInfo* L = nullptr;
+	int32 Count = 1, Bounces = 0;
+	float Reach = 0, Radius = 0, Damage = 0, Seconds = 0;
+	FName Name() const { return Info ? Info->Name : NAME_None; }
+};
+
+/** How a hit throws somebody, and how they go down if it beats them. */
+struct FBlow
+{
+	FVector Kick = FVector::ZeroVector;
+	ESurferClip End = ESurferClip::Num;
+	/** Pressed flat like a pancake instead of flying off. */
+	bool bFlat = false;
+	/** Doesn't jump to others with the Bounce effect. */
+	bool bAlone = false;
+};
+
+/**
+ * Everything the car fights with: fires the weapons by themselves, moves what they throw, and bolts their parts onto the car.
+ * Numbers come from data/weapon_levels.csv. When more of something flies than data/README.md allows, the hits still count and only the picture is left out.
+ */
+UCLASS()
+class AArsenal : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AArsenal();
+	void Setup(ARoundGame* InRound);
+	/** Empties the car and starts over with this weapon alone. */
+	void Start(FName StartingWeapon);
+	/** Fires and moves everything. The round calls it, so pausing stops it. */
+	void Advance(float Dt);
+	/** Shows everything, also while paused. */
+	void Draw(float Dt);
+
+	// ---- called by the round
+	void CarLanded(float AirTime);
+	void SurferBeaten(const FSurfer& S, const FDamageFrom& From);
+	void CountDamage(FName Weapon, float Real) { Dealt.FindOrAdd(Weapon) += Real; }
+	/** Flattens a small surfer in giant mode. False when this one can't be. */
+	bool Crush(FSurfer& S);
+	/** Call after anything in the loadout has changed. */
+	void Refresh();
+	/** New things pop onto the car with a bit of show. */
+	void Welcome(FName Weapon);
+	/** Loads the models of a weapon while the loot screen is open, so nothing stutters later. */
+	void Preload(FName Weapon);
+
+	FLoadout Load;
+	const FPower& Power() const { return Load.Power; }
+	/** Damage of every weapon this round, for the tests. */
+	TMap<FName, float> Dealt;
+	/** When a weapon last fired, on the crowd's clock. */
+	double FiredAt(FName Weapon) const { const FGun* G = Guns.Find(Weapon); return G ? G->Fired : -100.0; }
+	/** Sound loops that should be heard now, and how loud. */
+	TMap<FName, float> Loops;
+	FPropArt& Art() { return Props; }
+	/** Height of the ground below a place, looking down from there. Kept apart from the crowd's own memory: from inside the gorge the ground is the gorge, but for surfers it is still the bridge above. */
+	float Floor(const FVector2f& At, float FromZ) const;
+
+	// ---- from the F1 menu
+	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;
+	/** Fires even with nobody around, to look at the weapons in peace. */
+	static inline bool bAlways = false;
+	/** Which of the car parts and effects are left out of the picture. */
+	static inline bool bHideParts = false;
+
+private:
+	/** One carried weapon: when it may fire again, and its part on the car. */
+	struct FGun
+	{
+		double Next = 0, Fired = -100, Born = -100;
+		float Every = 1.f;
+		int32 Place = 0;
+		FPropMemo Memo[2];
+	};
+	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; TArray<FString> Blocked; };
+	struct FPartLook { FName Weapon, Part; TArray<FPlace> Places; };
+
+	struct FRipple { FShot W; FVector At, Vel; float Yaw = 0, Arc = 130, Front = 150; int32 Riders = 0; bool bSeen = true; TSet<int32> Done; };
+	struct FShark { FVector At = FVector::ZeroVector, From = FVector::ZeroVector, Aim = FVector::ZeroVector; float Yaw = 0, T = -1, Deep = 1, Size = 1; int32 Target = 0; bool bBit = true; FShot W; FPropMemo Memo, Water; };
+	struct FBall { FShot W; FVector From, To, At; int32 Target = 0, Hits = 0; float Radius = 100, T = 0, Flight = 0.3f, Arch = 200, Spin = 0, Out = -1; bool bSeen = true, bBonk = false, bSuper = false; FVector Zip = FVector::ZeroVector; FPropMemo Memo; };
+	struct FBomb { FShot W; FVector From, To, At; int32 Target = 0; float T = 0, Flight = 1.2f, Arch = 1200, Damage = 0; bool bSeen = true, bMeteor = false; FPropMemo Memo; };
+	struct FDuck { int32 Mood = 0; double Ready = 0; float T = 0, Yaw = 0, Size = 1; int32 Target = 0; FVector At = FVector::ZeroVector, From = FVector::ZeroVector; FShot W; FPropMemo Memo; };
+	struct FBoard { FShot W; FVector From, Dir, At, Far; float T = 0, Out = 0.8f, Bend = 0; bool bSeen = true; TSet<int32> Done[2]; FPropMemo Memo; };
+	struct FStorm { FShot W; FVector2f At; double Born = 0, Until = 0, Next = 0; float Spin = 0; int32 Caught[3] = {}; bool bSeen = true, bSaidBye = false; FPropMemo Memo; };
+	struct FBubble { FShot W; int32 Target = 0, Mood = 0; float T = 0, Yaw = 0; FVector From, At; bool bHeld = false; FPropMemo Memo; };
+	struct FFire { FVector At; FQuat Turn; double Born = 0, Until = 0, Next = 0; float Radius = 200, Length = 3; FShot W; bool bBlue = false; int32 Seed = 0; };
+	struct FWhale { FShot W; FVector To; int32 Target = 0; float T = -0.4f, Yaw = 0; bool bSeen = true, bLanded = false, bFalling = false, bLeft = false; FPropMemo Memo; };
+	struct FFlat { FVector At; float Yaw = 0, T = 0, Life = 1; bool bGone = false; FPropMemo Memo; };
+	struct FTide { FShot W; FVector At, Vel; float Front = 300, T = 0; bool bSeen = true; TSet<int32> Done; TArray<int32> Riders; FPropMemo Memo[10]; };
+	struct FBeat { FShot W; FVector At; float T = 0; bool bSeen = true; TSet<int32> Done; FPropMemo Memo; };
+	struct FParty { FShot W; bool bOn = false; float T = 0, Dance = 2; int32 Beats = 0; TSet<int32> Guests; FVector At = FVector::ZeroVector; FPropMemo Memo; };
+	struct FDog { FShot W; int32 Target = 0, Mood = 0; float T = 0, Rope = 0, Yaw = 0; FVector At, From; bool bHeld = false, bSeen = true; FPropMemo Memo; };
+	struct FArm { float Yaw = 0, Tip = 0, Size = 0.5f, T = -1; int32 Target = 0; FVector Aim = FVector::ZeroVector; bool bHit = true; FShot W; FPropMemo Memo; };
+	/** Something that plays its clip once at a place and is gone. */
+	struct FDecor { FName Piece, Clip; FTransform At; float T = 0, Life = 1, Fade = 0.4f, Rate = 1; FVector Vel = FVector::ZeroVector; FRotator Turn = FRotator::ZeroRotator; FPropMemo Memo; };
+	struct FLater { double At = 0; TFunction<void()> Do; };
+
+	// ---- shared by all weapons
+	FShot MakeShot(FName Weapon) const;
+	float RateNow() const;
+	double Now() const;
+	FVector CarAt() const;
+	FVector2f CarFlat() const;
+	FQuat OnSlope(const FVector& At, float Yaw) const;
+	FSurfer* Who(int32 Id);
+	TArray<FSurfer*> Near(const FVector2f& At, float Radius, const FShot& W);
+	FSurfer* Any(const TArray<FSurfer*>& List) { return List.Num() ? List[Dice.RandRange(0, List.Num() - 1)] : nullptr; }
+	/** The surfer with the most others around, as far as a few tries can tell. */
+	FSurfer* Thickest(const FVector2f& At, float Reach, float Blast, const FShot& W, int32 Tries = 8);
+	/** Where a surfer will be after so many seconds. */
+	FVector Lead(const FSurfer& S, float Seconds) const;
+	/** One hit with everything that comes with it: push, stop, slow, damage. */
+	void Strike(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow = FBlow());
+	void Touch(FSurfer& S, const FShot& W, const FVector2f& Way);
+	void Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow = FBlow());
+	void Flatten(FSurfer& S, float Seconds, bool bGone);
+	float Boosted() const;
+	bool Airborne() const;
+	FTransform PartPlace(FName Weapon) const;
+	FVector PartPoint(FName Weapon, FName Spot, const FVector& Or) const;
+	void Show(FName Piece, FName Clip, const FTransform& At, float Life, float Fade = 0.4f, float Rate = 1.f);
+	void Shake(const FVector& From, float Power);
+	void Say(FName Sound, const FVector& At, float Volume = 1.f, float Pitch = 1.f);
+	void Hum(FName Loop, const FVector& At, float Volume = 1.f);
+	void After(float Seconds, TFunction<void()> Do) { Waiting.Add({ Now() + Seconds, MoveTemp(Do) }); }
+
+	// ---- firing. Each returns whether there was anybody to fire at.
+	bool Fire(FName Weapon, const FShot& W);
+	bool FireRing(const FShot& W);
+	bool FireSharks(const FShot& W);
+	bool FireBalls(const FShot& W, bool bSuper);
+	bool FireCoconuts(const FShot& W);
+	bool FireDucks(const FShot& W);
+	bool FireBoards(const FShot& W);
+	bool FireStorms(const FShot& W);
+	bool FireBubbles(const FShot& W);
+	bool FireWhales(const FShot& W);
+	bool FireTide(const FShot& W);
+	bool FireBeat(const FShot& W);
+	bool FireParty(const FShot& W);
+	bool FireDogs(const FShot& W);
+	bool FireArms(const FShot& W);
+
+	// ---- moving
+	void MoveRipples(float Dt);
+	void MoveSharks(float Dt);
+	void BiteNow(FShark& S);
+	void MoveBalls(float Dt);
+	void MoveBombs(float Dt);
+	void MoveDucks(float Dt);
+	void DuckBoom(FDuck& D);
+	void MoveBoards(float Dt);
+	void MoveStorms(float Dt);
+	void MoveBubbles(float Dt);
+	void MoveFire(float Dt);
+	void MoveWhales(float Dt);
+	void MoveTides(float Dt);
+	void MoveBeats(float Dt);
+	void MoveParty(float Dt);
+	void MoveDogs(float Dt);
+	void MoveArms(float Dt);
+	void RememberWay();
+
+	// ---- showing
+	void DrawParts(float Dt);
+	void DrawWeapons();
+	void LoadPlaces();
+	void PlaceParts();
+	int32 Seen(FName Weapon) const;
+
+	UPROPERTY() TObjectPtr<ARoundGame> Round;
+	UPROPERTY() TObjectPtr<ACrowd> Crowd;
+	FPropArt Props;
+	TMap<FName, FGun> Guns;
+	TArray<FPartLook> Looks;
+	FRandomStream Dice;
+	TMap<int32, int32> Index;
+	mutable TMap<FIntVector, float> Floors;
+
+	TArray<FRipple> Ripples;
+	TArray<FShark> Sharks;
+	TArray<FBall> Balls;
+	TArray<FBomb> Bombs;
+	TArray<FDuck> Ducks;
+	TArray<FBoard> Boards;
+	TArray<FStorm> Storms;
+	TArray<FBubble> Bubbles;
+	TArray<FFire> Fires;
+	TArray<FWhale> Whales;
+	TArray<FFlat> Pancakes;
+	TArray<FTide> Tides;
+	TArray<FBeat> Beats;
+	FParty Party;
+	TArray<FDog> Dogs;
+	TArray<FArm> Arms;
+	TArray<FDecor> Decor;
+	TArray<FLater> Waiting;
+	/** Where the car drove, one point every 40 cm, newest last. */
+	TArray<FVector> Way;
+	TMap<int32, double> BurnRest;
+	struct FBlast { FVector At; float Radius, Damage; double When; };
+	TArray<FBlast> Chain;
+
+	float SharkTurn = 0, DriftTime = 0, ArtClock = 0, AirWas = 0;
+	double Landed = -100;
+	FVector LastFire = FVector::ZeroVector;
+	bool bBoostWas = false, bBraced = false;
+	double BraceAt = -100;
+};

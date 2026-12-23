@@ -5,6 +5,7 @@
 #include "GameData.h"
 #include "GameSettings.h"
 #include "InputKeyEventArgs.h"
+#include "LootField.h"
 #include "MenuScreens.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -139,11 +140,20 @@ void AMenuTest::Fill()
 		{ TEXT("settings_sound"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 4; } },
 		{ TEXT("drive"), 2.f, [this] { Press(EKeys::Escape); Then([this] { Menu->Open(EMenu::Towers); }); Press(EKeys::Enter); }, [this] { return !Menu->IsOpen() && !GetWorld()->IsPaused() && Round->HasSetup(); } },
 		{ TEXT("drive_fight"), 6.f, [this] { Round->StartWave(); Round->DropSurfers(50); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
+		// A chest is open: pausing leaves the pick alone, and nobody builds in the middle of it.
+		{ TEXT("loot"), 1.6f, [this] { Round->Loot()->Open(); }, [this] { return Round->IsPicking() && GetWorld()->IsPaused(); } },
+		{ TEXT("loot_pause"), .8f, Keys({ Esc, EKeys::B }), [this] { return Menu->Current() == EMenu::Pause && Round->IsPicking() && !Round->IsBuilding(); } },
+		{ TEXT("loot_back"), .8f, Keys({ Esc }), [this] { return !Menu->IsOpen() && Round->IsPicking() && GetWorld()->IsPaused(); } },
+		{ TEXT("loot_taken"), 2.6f, Keys({ Enter }), [this] { return !Round->IsPicking() && !GetWorld()->IsPaused(); } },
+		// A chest waits while you build.
+		{ TEXT("chest"), 1.6f, [this] { Round->Loot()->DropAhead(); }, [this] { if (Round->Loot()->Chests().Num()) Left = Round->Loot()->SecondsLeft(Round->Loot()->Chests().Last()); return Left > 5.f; } },
+		{ TEXT("chest_build"), 3.f, Keys({ EKeys::B }), [this] { return Round->IsBuilding() && Round->Loot()->Chests().Num() && FMath::Abs(Round->Loot()->SecondsLeft(Round->Loot()->Chests().Last()) - Left) < .9f; } },
+		{ TEXT("chest_back"), 2.4f, Keys({ EKeys::B }), [this] { return !Round->IsBuilding(); } },
 		{ TEXT("pause"), .9f, Keys({ Esc }), [this] { return Menu->Current() == EMenu::Pause && GetWorld()->IsPaused(); } },
 		{ TEXT("pause_settings"), .6f, Keys({ Down, Down, Enter }), Is(EMenu::Settings) },
 		{ TEXT("pause_leave"), .8f, [this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
 		{ TEXT("count"), .5f, Keys({ Esc, Esc }), [this] { return Round->CountDown() > 0.f && !Menu->IsOpen(); } },
-		{ TEXT("after_count"), 1.8f, [] {}, [this] { return Round->CountDown() <= 0.f && !GetWorld()->IsPaused(); } },
+		{ TEXT("after_count"), 3.f, [] {}, [this] { return Round->CountDown() <= 0.f && !GetWorld()->IsPaused(); } },
 		{ TEXT("lost_tank"), 4.f, Finish(false), Is(EMenu::Result) },
 		{ TEXT("again"), 1.f, Keys({ Enter }), [this] { return !Menu->IsOpen() && Round->Wave() == 0; } },
 		{ TEXT("lost_car"), 4.f, Finish(false, true), Is(EMenu::Result) },
@@ -172,6 +182,9 @@ void AMenuTest::Drive()
 	}
 	Car->bAutoDrive = true;
 	Car->AutoInput = In;
+	// Drove into a chest: a look at the three signs, and then the first one.
+	Picking = Round->IsPicking() ? Picking + FApp::GetDeltaTime() : 0.;
+	if (Picking > 2.2) { Picking = 0.; Press(EKeys::Enter); }
 }
 
 void AMenuTest::Tick(float)

@@ -36,6 +36,9 @@ struct FEnemyInfo
 	/** Who jumps out when this one is beaten, and how many. */
 	FName BurstInto;
 	int32 BurstCount = 0;
+	/** Leaves a chest behind this often, and giant mode flattens it. */
+	float ChestChance = 0;
+	bool bCrushed = false;
 };
 
 struct FWaveGroup
@@ -47,7 +50,7 @@ struct FWaveGroup
 
 struct FWaveInfo
 {
-	int32 Number = 0, RoadsOpen = 1, StartingWeaponLevel = 0;
+	int32 Number = 0, RoadsOpen = 1, StartingWeaponLevel = 0, Chests = 0;
 	float HealthMultiplier = 1, DamageMultiplier = 1;
 	FString Theme;
 	TArray<FWaveGroup> Groups;
@@ -76,7 +79,10 @@ struct FTowerInfo
 struct FWeaponLevelInfo
 {
 	int32 Level = 1, Count = 1;
-	float Damage = 8, Interval = 1.8f, Radius = 0, Reach = 12, Arc = 130, Push = 1, Seconds = 0, Slow = 0, StopSeconds = 0;
+	float Damage = 8, Interval = 1.8f, Radius = 0, Reach = 12, Arc = 130, Push = 1, Seconds = 0, Slow = 0, StopSeconds = 0, Grow = 0;
+	int32 Bounces = 0;
+	/** What this level adds, for the loot screen. */
+	FString New;
 };
 
 struct FCarInfo

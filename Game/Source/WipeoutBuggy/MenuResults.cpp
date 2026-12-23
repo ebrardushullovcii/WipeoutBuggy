@@ -1,6 +1,8 @@
 // The pause menu and the end of a round. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "LootScreen.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 
@@ -66,7 +68,7 @@ void SMenuScreens::Pause(FPainter& P)
 	const FString Lose = TEXT("This round: your towers and your XP."), Stays = Worth ? FString::Printf(TEXT("%s garage points for the %s you cleared."), *Number(Worth), *Few(Done, TEXT("wave"), TEXT("waves"))) : FString(TEXT("Everything in your garage."));
 	float Y = 234;
 	Y = Plank(P, "Resume", 58, Y, 430, bWasBuilding ? TEXT("Keep building") : TEXT("Keep driving"), [this] { Resume(); }, true, EPlate::Mustard, FString(), nullptr, 360);
-	Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : &Build);
+	if (!Round->IsPicking()) Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : &Build);
 	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
 	Y = Plank(P, "Restart", 58, Y, 430, TEXT("Start over"), [this, Lose, Stays]
 	{
@@ -124,6 +126,25 @@ void SMenuScreens::Result(FPainter& P)
 	Button(P, "Home", EPlate::Cream, At, { 296, 66 }, TEXT("Main menu"), 26, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, &KeyHome, true, true);
 }
 
+/** The six weapons and effects you ended up with, and which weapon did the most. */
+void SMenuScreens::Found(FPainter& P, FVector2f At, bool bBelow)
+{
+	const AArsenal* Arms = Round->Arms();
+	if (!Arms) return;
+	FLootScreen::Slots(P, *Round, At.X + 544.f, At.Y + 206.f, Now);
+	float Sum = 0.f, Most = 0.f; FName Best;
+	for (const TPair<FName, float>& D : Arms->Dealt) { Sum += D.Value; if (D.Value > Most) { Most = D.Value; Best = D.Key; } }
+	const FWeaponInfo* Info = Arms->Load.Weapon(Best);
+	if (!Info || Most <= 0.f) return;
+	const FVector2f T = bBelow ? At + FVector2f(0, 190) : At - FVector2f(344, 0), Size = bBelow ? FVector2f(516, 116) : FVector2f(332, 178);
+	P.Plate(EPlate::Navy, T, Size);
+	P.Image(FLootScreen::Icon(Best), T + (bBelow ? FVector2f(20, 16) : FVector2f(20, 14)), { 84, 84 });
+	const float Room = Size.X - 140.f, NW = Measure(Info->DisplayName, Font(EFont::Sign, 28)).X;
+	P.Text(TEXT("Did the most"), T + FVector2f(120, 18), EFont::Bold, 26);
+	P.Text(Info->DisplayName, T + FVector2f(120, 52), EFont::Sign, FMath::Min(28.f, 28.f * Room / FMath::Max(NW, 1.f)), Mustard);
+	if (!bBelow) P.Wrapped(FString::Printf(TEXT("%d%% of your car's damage"), FMath::RoundToInt(Most / Sum * 100.f)), T + FVector2f(24, 112), Size.X - 48.f, EFont::Bold, 26);
+}
+
 void SMenuScreens::ResultWon(FPainter& P)
 {
 	const float T = Now - PageAt;
@@ -148,7 +169,9 @@ void SMenuScreens::ResultWon(FPainter& P)
 		Q.Text(TEXT("Garage points"), L + FVector2f(0, 18), EFont::Sign, 30);
 		Q.Text(TEXT("+") + Number(Shown), L + FVector2f(436, 4), EFont::Black, 54, Mustard, EAlign::Right); Bolt(Q, L + FVector2f(446, 12), 50);
 		if (Pay.bFirstWin || Pay.bBestTime) Q.Text(Pay.bFirstWin ? FString::Printf(TEXT("First win on %s!"), *D.DisplayName) : FString(TEXT("Your fastest win yet!")), L + FVector2f(248, 84), EFont::Sign, 27, Mustard, EAlign::Center);
-		P.Layer = Q.Layer;
+		FPainter R = P.Faded(A);
+		Found(R, { W - 556, 232 + (1 - A) * 60 }, true);
+		P.Layer = FMath::Max(Q.Layer, R.Layer);
 	}
 
 	// Left: onward. Right: something to spend the points on, or once more.
@@ -237,5 +260,6 @@ void SMenuScreens::ResultLost(FPainter& P)
 		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };
 	P.Layer = S.Layer;
 	if (T < .5f) return;
+	Found(P, { W - 576, 860 }, false);
 	for (const auto& B : Row) Button(P, B.Id, B.Kind, At + FVector2f(B.X, L), { B.Wide, 92 }, B.Text, 27, B.Act);
 }

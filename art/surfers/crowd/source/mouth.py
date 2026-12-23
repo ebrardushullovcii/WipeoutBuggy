@@ -24,6 +24,7 @@ def repaint(img, clean):
 
 
 def main():
+    if os.path.exists(NEW + '/surfer-face.png') and np.array_equal(np.asarray(Image.open(OLD + '/face0.png').convert('RGB')), np.asarray(Image.open(NEW + '/surfer-face.png').convert('RGB'))): print('The originals already have the corrected mouth. The first versions are in the Git history.'); return
     old, base = Image.open(OLD + '/face0.png').convert('RGB'), Image.open(OLD + '/surfer-base.png').convert('RGB'); new = repaint(old, clean_skin()); new.save(NEW + '/surfer-face.png')
     # his game picture: only the pixels of the mouth area are replaced
     size = (1536 - 2 * PAD, 768 - 2 * PAD); a, b = [np.asarray(i.resize(size, Image.Resampling.LANCZOS)) for i in (old, new)]; B = np.asarray(base).copy(); R = B[PAD:PAD + size[1], PAD:PAD + size[0]]; print('original game picture matches its source face:', int(np.abs(R.astype(int) - a).max()))

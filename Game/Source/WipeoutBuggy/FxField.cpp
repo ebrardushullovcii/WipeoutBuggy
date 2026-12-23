@@ -103,6 +103,29 @@ void AFxField::Confetti(const FVector& At, int32 Count)
 	}
 }
 
+void AFxField::Burst(const FVector& At, int32 Count, float Power, const FLinearColor& A, const FLinearColor& B, float Glow, float Gravity)
+{
+	for (int32 i = 0; i < Count; ++i)
+	{
+		FPuff P;
+		const FVector Out = FMath::VRand().GetSafeNormal2D();
+		P.Pos = At + Out * 35.f * Power + FVector(0, 0, 25.f);
+		P.Vel = Out * FMath::FRandRange(150.f, 700.f) * Power + FVector(0, 0, FMath::FRandRange(200.f, 900.f) * Power);
+		P.Size = FMath::FRandRange(14.f, 44.f) * (0.6f + 0.5f * Power); P.Grow = 0.5f; P.Life = FMath::FRandRange(0.35f, 0.8f); P.Gravity = Gravity; P.Drag = 1.2f;
+		P.Color = (i % 5 < 3 ? A : B) * FMath::FRandRange(0.85f, 1.2f); P.Glow = Glow;
+		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+		Puffs->Add(P);
+	}
+}
+
+void AFxField::Puff(const FVector& At, float Size, const FLinearColor& Color, float Life, float Solid, float Glow, const FVector& Vel)
+{
+	FPuff P;
+	P.Pos = At; P.Vel = Vel; P.Size = Size; P.Grow = Solid < 1.f ? 2.2f : 0.4f; P.Life = Life; P.Drag = 1.5f; P.Solid = Solid; P.Color = Color; P.Glow = Glow;
+	P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+	Puffs->Add(P);
+}
+
 void AFxField::Ring(const FVector& At, float Radius, const FLinearColor& Color, float Seconds) { Rings.Add({ At, Radius, 0.f, Seconds, Color }); }
 
 void AFxField::Advance(float Dt)
