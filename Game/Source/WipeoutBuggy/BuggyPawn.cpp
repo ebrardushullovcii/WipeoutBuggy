@@ -248,6 +248,7 @@ void ABuggyPawn::ReadInput(float Dt)
 	}
 	FScopeLock Lock(&Guard);
 	SharedInput = Now;
+	if (bHold) { SharedInput = FBuggyInput(); SharedInput.Steer = Now.Steer; }
 }
 
 // ---------------------------------------------------------------- frame
@@ -321,6 +322,7 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	const FVector Flat = Heading.GetSafeNormal2D();
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyPlace), true, this);
+	Q.AddIgnoredActors(RacersNearby);
 	FVector Ground = Where, Up = FVector::UpVector;
 	if (GetWorld()->LineTraceSingleByChannel(Hit, Where + FVector(0, 0, 250), Where - FVector(0, 0, 20000), ECC_Vehicle, Q))
 	{
@@ -333,6 +335,7 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	Hull->SetPhysicsLinearVelocity(Turn.GetForwardVector() * Speed * 100.f);
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
 	Sim.ClearAir();
+	Sim.SpinOut(0.f, 0, 1.f);
 	if (bCut) { bCutCamera = true; CamDir = Flat; }
 	StuckTime = LyingTime = HardTime = 0.f;
 }
@@ -347,6 +350,21 @@ void ABuggyPawn::LaunchFrom(const FVector& Speed, const FVector& From)
 	for (int32 i = 0; i < 3; ++i) Burst(From + FVector(0, 0, 40.f * i), EBuggyGround::Water, 22, 1.f);
 }
 
+void ABuggyPawn::Knock(const FVector& Push, float SpinSeconds, float Side)
+{
+	Hull->AddImpulse(Push, NAME_None, true);
+	CamKick = FMath::Max(CamKick, FMath::Clamp((float)Push.Size() / 900.f + (SpinSeconds > 0.f ? 0.35f : 0.f), 0.f, 1.f));
+	FScopeLock Lock(&Guard);
+	if (SpinSeconds > 0.f) Sim.SpinOut(SpinSeconds, FMath::Max(1, FMath::RoundToInt(SpinSeconds * 1.6f)), Side);
+}
+
+void ABuggyPawn::SetOthers(const TArray<const AActor*>& Racers)
+{
+	RacersNearby = Racers;
+	FScopeLock Lock(&Guard);
+	Sim.Others = Racers;
+}
+
 void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor*, UPrimitiveComponent*, FVector, const FHitResult& Hit)
 {
 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
@@ -356,6 +374,7 @@ void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor*, UPrimitiveComponent*, FV
 
 void ABuggyPawn::Recover(const TCHAR* Why)
 {
+	if (OnRecover && OnRecover(Why)) return;
 	++Recoveries;
 	const FVector Here = GetActorLocation() / 100.;
 	Troubles.Add(FString::Printf(TEXT("%s at %.0f, %.0f (height %.1f)"), Why, Here.X, -Here.Y, Here.Z));
@@ -595,6 +614,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 
 	// Never let a hill or a rock come between the camera and the car.
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCamera), true, this);
+	Q.AddIgnoredActors(RacersNearby);
 	FHitResult Hit;
 	float Pull = 1.f;
 	if (GetWorld()->SweepSingleByChannel(Hit, Aim, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(35.f), Q)) Pull = FMath::Max(Hit.Time, 0.3f);

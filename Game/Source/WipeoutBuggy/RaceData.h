@@ -1,0 +1,48 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+enum class ERaceItem : uint8 { None, Balloon, Banana, Wave, Gull };
+
+struct FRaceType
+{
+	FName Name;
+	FString Title;
+	float Mass = 600, TopSpeed = 21, Accel = 13, BoostSpeed = 30, BoostSeconds = 3, BoostPerSecond = 0.05f, SideGrip = 29, Toughness = 50, RamPower = 1, RamDamage = 8;
+};
+
+struct FRaceRivalRow
+{
+	FName Name, Type;
+	FString Title;
+	int32 Number = 0, Grid = 1;
+	float Pace = 1, Fight = 0.5f, Brave = 0.5f, Slips = 1, ItemWait = 2, Lane = 0, Tricks = 0.5f;
+};
+
+struct FRaceItemRow
+{
+	FString Title;
+	float Damage = 0, SpinSeconds = 0, Reach = 0, Speed = 0, Radius = 0, Seconds = 0, Front = 1, Middle = 1, Back = 1;
+};
+
+struct FRacePointRow
+{
+	FString Title, Call;
+	int32 Points = 0;
+};
+
+/** The numbers from data/race_*.csv. Read again at every start, so a change only needs a new race. */
+struct FRaceData
+{
+	TMap<FName, FRaceType> Types;
+	TArray<FRaceRivalRow> Rivals;
+	FRaceItemRow Items[5];
+	TMap<FName, FRacePointRow> Points;
+
+	float Rule(FName Name) const;
+	static FRaceData& Get();
+	void Load();
+
+private:
+	TMap<FName, float> Rules;
+};

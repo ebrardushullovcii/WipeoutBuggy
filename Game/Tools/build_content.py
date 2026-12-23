@@ -323,6 +323,33 @@ def heading(m):
     return ue.Transform(location=ue.Vector(m[0][3] * 100, -m[1][3] * 100, m[2][3] * 100), rotation=ue.Rotator(0, 0, math.degrees(math.atan2(-m[1][1], m[0][1]))))
 
 
+def make_light(m, spawn, place):
+    """Sun, sky, haze and colours, shared by every level. The sun keeps the angle it has in Blender."""
+    look = SETTINGS['look']
+    d = ue.Vector(-m[0][2], m[1][2], -m[2][2])
+    sun = spawn(ue.DirectionalLight, 'Sun', ue.Vector(0, 0, 5000), ue.MathLibrary.make_rot_from_x(d))
+    c = sun.light_component; c.set_mobility(ue.ComponentMobility.MOVABLE)
+    c.set_intensity(look['sun']); c.set_light_color(ue.LinearColor(*look['sun_color'], 1), True)
+    c.set_editor_property('light_source_angle', 1.2)
+    sky = place(EAL.load_asset('/Engine/EngineSky/SM_SkySphere'), ue.Transform(scale=ue.Vector(400, 400, 400)), 'Sky', 'NoCollision', shadow=False)
+    sky.static_mesh_component.set_material(0, EAL.load_asset(MATS + '/M_Sky'))
+    amb = spawn(ue.SkyLight, 'Sky light', ue.Vector(0, 0, 3000)); c = amb.light_component
+    c.set_mobility(ue.ComponentMobility.MOVABLE); c.set_intensity(look['sky_light']); c.set_light_color(ue.LinearColor(*look['sky_light_color'], 1)); c.set_editor_property('lower_hemisphere_is_black', False)
+    c.set_editor_property('lower_hemisphere_color', ue.LinearColor(*look['ground_bounce'], 1))
+    fog = spawn(ue.ExponentialHeightFog, 'Sea haze', ue.Vector(0, 0, 0)); c = fog.component
+    c.set_editor_property('fog_density', look['haze']); c.set_editor_property('fog_height_falloff', .02)
+    c.set_editor_property('fog_inscattering_luminance', ue.LinearColor(*look['haze_color'], 1)); c.set_editor_property('start_distance', 9000)
+    c.set_editor_property('fog_max_opacity', .8)
+    pp = spawn(ue.PostProcessVolume, 'Look'); pp.set_editor_property('unbound', True)
+    s = pp.get_editor_property('settings')
+    for k, v in dict(auto_exposure_method=ue.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=look['exposure'],
+                     bloom_intensity=.35, vignette_intensity=.18, ambient_occlusion_intensity=.6, ambient_occlusion_radius=120., motion_blur_amount=0.,
+                     color_saturation=ue.Vector4(1, 1, 1, look['saturation']), color_contrast=ue.Vector4(1, 1, 1, look['contrast']),
+                     film_slope=look['film_slope'], expand_gamut=0., white_temp=look['warmth'], white_tint=look['tint'], blue_correction=.6, film_toe=look['film_toe']).items():
+        s.set_editor_property('override_' + k, True); s.set_editor_property(k, v)
+    pp.set_editor_property('settings', s)
+
+
 def make_map():
     layout = json.load(open(os.path.join(CACHE, 'map', 'layout.json'), encoding='utf8'))
     info = {m['file']: m for m in layout['meshes'].values()}
@@ -395,29 +422,7 @@ def make_map():
         g.set_editor_property('launch', ue.Vector(v[0] * 100, -v[1] * 100, v[2] * 100))
         g.set_editor_property('radius', geyser[1] * 100); g.set_editor_property('spring', spring)
 
-    # Light. The sun keeps the angle it has in Blender.
-    m = layout['suns'][0]['matrix']; d = ue.Vector(-m[0][2], m[1][2], -m[2][2])
-    sun = spawn(ue.DirectionalLight, 'Sun', ue.Vector(0, 0, 5000), ue.MathLibrary.make_rot_from_x(d))
-    c = sun.light_component; c.set_mobility(ue.ComponentMobility.MOVABLE)
-    c.set_intensity(look['sun']); c.set_light_color(ue.LinearColor(*look['sun_color'], 1), True)
-    c.set_editor_property('light_source_angle', 1.2)
-    sky = place(EAL.load_asset('/Engine/EngineSky/SM_SkySphere'), ue.Transform(scale=ue.Vector(400, 400, 400)), 'Sky', 'NoCollision', shadow=False)
-    sky.static_mesh_component.set_material(0, EAL.load_asset(MATS + '/M_Sky'))
-    amb = spawn(ue.SkyLight, 'Sky light', ue.Vector(0, 0, 3000)); c = amb.light_component
-    c.set_mobility(ue.ComponentMobility.MOVABLE); c.set_intensity(look['sky_light']); c.set_light_color(ue.LinearColor(*look['sky_light_color'], 1)); c.set_editor_property('lower_hemisphere_is_black', False)
-    c.set_editor_property('lower_hemisphere_color', ue.LinearColor(*look['ground_bounce'], 1))
-    fog = spawn(ue.ExponentialHeightFog, 'Sea haze', ue.Vector(0, 0, 0)); c = fog.component
-    c.set_editor_property('fog_density', look['haze']); c.set_editor_property('fog_height_falloff', .02)
-    c.set_editor_property('fog_inscattering_luminance', ue.LinearColor(*look['haze_color'], 1)); c.set_editor_property('start_distance', 9000)
-    c.set_editor_property('fog_max_opacity', .8)
-    pp = spawn(ue.PostProcessVolume, 'Look'); pp.set_editor_property('unbound', True)
-    s = pp.get_editor_property('settings')
-    for k, v in dict(auto_exposure_method=ue.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=look['exposure'],
-                     bloom_intensity=.35, vignette_intensity=.18, ambient_occlusion_intensity=.6, ambient_occlusion_radius=120., motion_blur_amount=0.,
-                     color_saturation=ue.Vector4(1, 1, 1, look['saturation']), color_contrast=ue.Vector4(1, 1, 1, look['contrast']),
-                     film_slope=look['film_slope'], expand_gamut=0., white_temp=look['warmth'], white_tint=look['tint'], blue_correction=.6, film_toe=look['film_toe']).items():
-        s.set_editor_property('override_' + k, True); s.set_editor_property(k, v)
-    pp.set_editor_property('settings', s)
+    make_light(layout['suns'][0]['matrix'], spawn, place)
     levels.save_current_level()
     say('map', len(layout['places']), 'placements,', len(batches), 'batches,', len(trunks), 'palm trunks')
 

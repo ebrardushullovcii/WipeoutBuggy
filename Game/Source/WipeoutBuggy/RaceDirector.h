@@ -1,0 +1,166 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "RaceBrain.h"
+#include "RaceDirector.generated.h"
+
+class UInstancedStaticMeshComponent;
+class UPuffField;
+class USkeletalMeshComponent;
+class UStaticMeshComponent;
+struct FBuggyLanding;
+
+enum class ERacePhase : uint8 { Count, Race, Done };
+
+/** A line in the list of points on the right. */
+struct FRaceFeed { FString Text; int32 Points = 0; float Age = 0.f; };
+
+/** An arrow at the edge of the screen: something is about to happen to you. */
+struct FRaceWarning
+{
+	float Angle = 0.f; // around the car, 0 ahead, 90 right
+	ERaceItem Item = ERaceItem::None;
+	int32 Racer = -1;
+	bool bRed = true;
+	FString Tag;
+};
+
+struct FRaceResultLine { FString Text; int32 Points = 0; };
+
+/** Balloons, bananas, waves and gulls that are out in the world. */
+struct FRaceThing
+{
+	ERaceItem Kind = ERaceItem::None;
+	int32 Owner = -1, Target = -1, Victims = 0, Stage = 0, Cut = -1;
+	FVector From = FVector::ZeroVector, To = FVector::ZeroVector, Pos = FVector::ZeroVector;
+	float Age = 0.f, Life = 1.f, S = 0.f, U = 0.f;
+	TSet<int32> Hit;
+	USceneComponent* Look = nullptr;
+};
+
+struct FRaceBridge
+{
+	enum class EStage : uint8 { Ready, Creak, Fall, Gone } Stage = EStage::Ready;
+	float Time = 0.f;
+	int32 By = -1, Victims = 0;
+	bool bEscaped = false;
+	TSet<int32> Hit;
+	FTransform Home;
+};
+
+/** Runs the race: who is where, what they carry, what hits whom, and when it is over. */
+UCLASS()
+class ARaceDirector : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ARaceDirector();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Dt) override;
+
+	/** Puts everyone back on the grid and starts the lights. Takes no loading. */
+	void Restart();
+
+	// ---- For the drivers
+	const ARaceTrack* GetTrack() const { return Track; }
+	const TArray<FRacer>& GetRacers() const { return Racers; }
+	/** Seconds since GO. Negative during the countdown. */
+	float GetClock() const { return Clock; }
+	int32 BoxAhead(float From, float To, float Lane, float& OutS) const;
+	float BoxLane(int32 Box) const { return Boxes[Box].U; }
+	int32 PlateAhead(float S, float Reach) const;
+	float PlateLane(int32 Bridge) const { return Bridge == 1 ? -4.2f : 4.2f; }
+	int32 CountBehind(const FRacer& Me, float Near, float Far, bool& bPlayer) const;
+	/** The lane to dodge into if a banana lies ahead, or 0. */
+	float BananaAhead(const FRacer& Me, float Near, float Far) const;
+	bool WorthUsing(const FRacer& Me) const;
+
+	// ---- For the screen
+	ERacePhase GetPhase() const { return Phase; }
+	const FRacer* GetPlayer() const { return PlayerId >= 0 ? &Racers[PlayerId] : nullptr; }
+	int32 GetScore() const { return Score; }
+	float GetScoreAge() const { return ScoreAge; }
+	const TArray<FRaceFeed>& GetFeed() const { return Feed; }
+	const TArray<FRaceWarning>& GetWarnings() const { return Warnings; }
+	const FString& GetCall() const { return Call; }
+	const FString& GetCallSub() const { return CallSub; }
+	float GetCallAge() const { return CallAge; }
+	/** Screen wipe while the player is being put back, 0 to 1. */
+	float GetWipe() const { return Wipe; }
+	bool IsWrongWay() const { return WrongWay > 1.1f; }
+	bool BridgeUp(int32 i) const { return Bridges[i].Stage == FRaceBridge::EStage::Ready; }
+	/** Everyone in finishing order. Those still driving are ranked by where they are. */
+	TArray<int32> GetOrder() const;
+	const TArray<FRaceResultLine>& GetResultLines() const { return ResultLines; }
+	int32 GetGaragePoints() const { return GaragePoints; }
+	float GetDoneAge() const { return DoneAge; }
+	void UseItem(FRacer& R);
+
+	/** The player's car is driven by a brain: 0 nobody, or how human it is. Set by the test. */
+	void SetBot(const FRaceRivalRow* Who, float Human);
+	/** Leaves the player out, for races between rivals only. */
+	void BenchPlayer();
+	int32 Seed = 0;
+
+private:
+	void Begin(FRacer& R);
+	void Look();
+	void Rank(float Dt);
+	void Drive(float Dt);
+	void Watch(float Dt);
+	void MoveItems(float Dt);
+	void MoveBridges(float Dt);
+	void MakeWarnings();
+	void MakeEffects(float Dt);
+	void PlayerKeys(float Dt);
+	void StartFall(FRacer& R, float S, float U, int32 Cut, const TCHAR* Why);
+	void PutBack(FRacer& R, float Speed);
+	void Finish(FRacer& R);
+	void EndRace();
+
+	void Touch(ARaceRival* Rival, AActor* Other, const FVector& Point, const FVector& Normal);
+	/** Someone is hurt. Returns false if they were safe. */
+	bool Hit(FRacer& Victim, int32 By, float Damage, const FVector& Push, float SpinSeconds, FName Points, int32& Victims);
+	void WipeOut(FRacer& R, const FVector& Push);
+	void Award(FName Key, const FString& Sub = FString());
+	void Award(const FString& Text, int32 Points);
+	void Landed(FRacer& R, const FBuggyLanding& L);
+	void Splash(const FVector& At, float Size, const FLinearColor& Color, int32 Count = 26);
+	void Bits(const FVector& At, float Size, const FLinearColor& Color, int32 Count, float Up);
+	UStaticMeshComponent* TakeProp(UStaticMesh* Mesh);
+	void Drop(FRaceThing& T);
+	FRacer* ByActor(const AActor* A);
+	FString NameOf(int32 Id) const;
+
+	UPROPERTY() TObjectPtr<ARaceTrack> Track;
+	UPROPERTY() TArray<TObjectPtr<ARaceRival>> Rivals;
+	UPROPERTY() TObjectPtr<UPuffField> Puffs;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BoxFrames;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BoxPanels;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BoxMarks;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Plates;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Props;
+	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> Gulls;
+	UPROPERTY() TMap<FName, TObjectPtr<UStaticMesh>> Meshes;
+
+	struct FItemBox { FVector Pos; float S = 0.f, U = 0.f, Away = 0.f; };
+	TArray<FItemBox> Boxes;
+	TArray<FRacer> Racers;
+	TArray<FRaceThing> Things;
+	TArray<FRaceBridge> Bridges;
+	TArray<FRaceFeed> Feed;
+	TArray<FRaceWarning> Warnings;
+	TArray<FRaceResultLine> ResultLines;
+	TMap<uint32, float> Bumped;
+	FRandomStream Dice;
+
+	ERacePhase Phase = ERacePhase::Count;
+	float Clock = 0.f, ScoreAge = 99.f, CallAge = 99.f, Wipe = 0.f, WrongWay = 0.f, DoneAge = 0.f, FirstFinish = -1.f, GasAge = -1.f, BounceClock = 0.f;
+	int32 PlayerId = -1, Score = 0, GaragePoints = 0, Runs = 0;
+	FString Call, CallSub;
+	bool bBot = false, bBenched = false, bFlying = false;
+	FRaceRivalRow BotRow;
+	float BotHuman = 1.f;
+};

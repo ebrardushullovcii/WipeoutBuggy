@@ -45,6 +45,19 @@ public:
 	void Recover(const TCHAR* Why = TEXT("asked"));
 	void AddBoost(float Amount);
 
+	// ---- For races
+	/** Shoves the car by a change of speed in cm/s and, if asked, spins it out. */
+	void Knock(const FVector& Push, float SpinSeconds = 0.f, float Side = 1.f);
+	/** Decides where the car goes when it needs putting back. Return false to use the normal way. */
+	TFunction<bool(const TCHAR* Why)> OnRecover;
+	void SetOthers(const TArray<const AActor*>& Racers);
+	/** Waiting for the start: the engine revs, the car stays. */
+	bool bHold = false;
+	const FBuggyInput& GetInput() const { return bAutoDrive ? AutoInput : Wanted; }
+	UPuffField* GetPuffs() const { return Puffs; }
+	/** Shakes the camera, 0 to 1. */
+	void Jolt(float Power) { CamKick = FMath::Max(CamKick, Power); }
+
 	/** Lets a test or a replay drive instead of the player. */
 	bool bAutoDrive = false;
 	FBuggyInput AutoInput;
@@ -111,4 +124,5 @@ private:
 	FVector CamFocus = FVector::ZeroVector;
 	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f;
 	bool bCutCamera = true;
+	TArray<const AActor*> RacersNearby;
 };

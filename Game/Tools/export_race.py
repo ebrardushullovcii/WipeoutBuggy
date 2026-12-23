@@ -1,0 +1,271 @@
+"""Exports the private race art (track, rivals, items) for Unreal. Run through Import-Race.ps1, or directly:
+
+  blender -b race-coast.blend --python-exit-code 1 -P export_race.py -- race_track <ArtCache>
+  blender -b dart.blend       --python-exit-code 1 -P export_race.py -- race_rivals <ArtCache>   (then float, tug)
+  blender -b items.blend      --python-exit-code 1 -P export_race.py -- race_items <ArtCache>
+
+Never saves a .blend. Shares its helpers with export_art.py.
+"""
+import os, sys
+sys.dont_write_bytecode = True  # the art repo is read only
+HERE = os.path.dirname(os.path.abspath(__file__))
+exec(compile(open(os.path.join(HERE, 'export_art.py'), encoding='utf8').read().rsplit("\n{'map': do_map", 1)[0], 'export_art.py', 'exec'))
+import math
+from mathutils import Matrix, Vector
+
+STEP = 2.0  # metres between the samples of the driving line
+
+
+# ---------------------------------------------------------------- track
+def race_role(coll, name):
+    c, low = coll[:2], name.lower()
+    if c == '01': return 'ground' if 'headlands' in low else 'apron'
+    if c == '02': return 'road'
+    if c == '03': return 'effect' if 'falls' in low else 'water'
+    if c == '04': return 'solid'
+    if c == '05': return 'foliage' if 'myrtle' in low else 'palm'
+    if c == '06': return 'foliage' if 'ironstone' not in low else 'pebble'
+    if c == '07':
+        if re.search('trestle|quay|boathouse|tank|light|ship|derby', low): return 'solid'
+        return 'prop'
+    if c == '08': return 'knock' if low.startswith('drum') else 'prop'
+    if c == '09': return 'drop'
+    return 'sky'
+
+
+def paint_surfaces(me):
+    """Splits the terrain into grass and loose sand. Both are slower than the packed road, so the road is the fast way."""
+    n = len(me.vertices)
+    attr = me.color_attributes['Dye']
+    col = np.empty(len(attr.data) * 4, np.float32); attr.data.foreach_get('color', col); col = col.reshape(-1, 4)[:, :3]
+    f = len(me.polygons)
+    start = np.empty(f, np.int32); me.polygons.foreach_get('loop_start', start)
+    loops = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', loops)
+    c = col[loops[np.stack([start, start + 1, start + 2], 1)]].mean(1)
+    grass = c[:, 1] > c[:, 0] * .95
+    mat = me.materials[0]; me.materials.clear()
+    for nm in ('Grass', 'Sand'):
+        m = mat.copy(); m.name = 'Ground_' + nm; me.materials.append(m)
+    me.polygons.foreach_set('material_index', np.where(grass, 0, 1).astype(np.int32)); me.update()
+    return dict(grass=int(grass.sum()), sand=int((~grass).sum()))
+
+
+def ribbon(name, rows, slot, verts, faces, slots):
+    """Adds a strip of quads. rows: list of lists of points running left to right."""
+    base, w = len(verts), len(rows[0])
+    for r in rows: verts.extend(tuple(float(v) for v in p) for p in r)
+    for j in range(len(rows) - 1):
+        for i in range(w - 1):
+            a = base + j * w + i
+            faces.append((a, a + 1, a + 1 + w, a + w)); slots.append(slot)
+
+
+def do_track():
+    sys.path.insert(0, os.path.join(os.path.dirname(bpy.data.filepath), 'source'))
+    import route as R
+    meshes, places, used = {}, [], {}
+    for coll in scene.collection.children:
+        if coll.name[:2] in ('10', '11', '13'): continue
+        for o in coll.all_objects:
+            if o.type != 'MESH' or o.hide_render: continue
+            me = o.data
+            if me.name not in meshes:
+                s = slug(me.name)
+                while s in used: s += '_b'
+                used[s] = 1
+                r = race_role(coll.name, me.name)
+                info = dict(file=s, role=r, material=me.materials[0].name if me.materials and me.materials[0] else '')
+                if r == 'palm': info['trunk'] = trunk(me)
+                meshes[me.name] = info
+            places.append(dict(mesh=meshes[me.name]['file'], role=meshes[me.name]['role'], name=o.name, matrix=[list(r) for r in o.matrix_world]))
+
+    # ---- One smooth driving surface under the planks and tyre marks, so nothing small can trip a wheel.
+    verts, faces, slots = [], [], []
+    def across(a, w, n, wood):
+        x, y, t = R.line(a)
+        out = []
+        for u in np.linspace(-w, w, n):
+            z = R.grade(a) if wood else R.surface(a, u)
+            out.append((x + math.sin(t) * u, y - math.cos(t) * u, z))
+        return out
+    decks = [(p - 20, p) for p, *_ in R.jumps]
+    sand = [(-37, 362), (400, 992), (1024, 1636), (1672, R.L + 30)]
+    for a0, a1 in sand:
+        st = np.linspace(a0, a1, math.ceil(a1 - a0) + 1)
+        ribbon('sand', [across(a, R.width(a), 13, False) for a in st], 0, verts, faces, slots)
+    for a0, a1 in decks:
+        w = R.width(a1)
+        ribbon('deck', [across(a, w, 7, True) for a in np.linspace(a0, a1, 41)], 1, verts, faces, slots)
+    cuts = []
+    for i in (0, 1):
+        d = R.cutlen(i); r = 2.42 if i == 0 else 2.02
+        half = lambda l: r + .94 * float(R.ease(45, 6, min(l, d - l)))
+        l0, l1 = d * 27 / 324, d * 297 / 324
+        rows = [[R.short(i, l0 - 1.4, u) for u in np.linspace(-half(l0), half(l0), 5)]]
+        rows[0] = [(x, y, z - .32) for x, y, z in rows[0]]
+        for l in np.linspace(l0, l1, 160): rows.append([(p[0], p[1], p[2] + .005) for p in (R.short(i, l, u) for u in np.linspace(-half(l), half(l), 5))])
+        end = [R.short(i, l1 + 1.4, u) for u in np.linspace(-half(l1), half(l1), 5)]
+        rows.append([(x, y, z - .32) for x, y, z in end])
+        ribbon('pier', rows, 1, verts, faces, slots)
+        ls = np.arange(0, d + .01, STEP)
+        cuts.append(dict(start=float(R.cuts[i][0]), end=float(R.cuts[i][1]), length=float(d),
+                         points=[[float(v) for v in R.short(i, l)] for l in ls], half=[half(l) for l in ls]))
+    me = bpy.data.meshes.new('Track_solid'); me.from_pydata(verts, [], faces); me.update()
+    for nm in ('Solid_Dirt', 'Solid_Wood'): me.materials.append(bpy.data.materials.new(nm))
+    me.polygons.foreach_set('material_index', np.array(slots, np.int32)); me.update()
+    meshes[me.name] = dict(file='Track_solid', role='track_solid', material='Solid_Dirt')
+    places.append(dict(mesh='Track_solid', role='track_solid', name='Track_solid', matrix=np.eye(4).tolist()))
+
+    # ---- The release plate that drops a bridge: one painted sign lying on the road.
+    if 1:
+        v, f, c = [], [], []
+        def slab(poly, z0, z1, color):
+            b = len(v); n = len(poly)
+            v.extend((x, y, z0) for x, y in poly); v.extend((x, y, z1) for x, y in poly)
+            for face in [tuple(b + n + i for i in range(n))] + [(b + i, b + (i + 1) % n, b + n + (i + 1) % n, b + n + i) for i in range(n)]:
+                f.append(face); c.append(color)
+        box = lambda w, h, x=0, y=0: [(x - w, y - h), (x + w, y - h), (x + w, y + h), (x - w, y + h)]
+        dia = lambda r: [(0, -r), (r, 0), (0, r), (-r, 0)]
+        navy, mustard, red, cream = '0E1B28', 'FDB92A', 'F24A22', 'FBF0D0'
+        slab(box(1.9, 1.9), -.05, .05, navy)
+        for k in range(8):  # hazard stripes round the edge
+            t = -1.55 + k * .443
+            for s in (-1, 1): slab(box(.13, .16, t, s * 1.68), .05, .07, mustard); slab(box(.16, .13, s * 1.68, t), .05, .07, mustard)
+        slab(dia(1.42), .05, .10, cream); slab(dia(1.24), .10, .14, red)
+        slab(box(.13, .36, 0, .22), .14, .17, cream); slab(box(.13, .12, 0, -.44), .14, .17, cream)
+        pm = bpy.data.meshes.new('Release_plate'); pm.from_pydata(v, [], f); pm.update()
+        attr = pm.color_attributes.new('Dye', 'BYTE_COLOR', 'CORNER')
+        for poly, h in zip(pm.polygons, c):
+            rgb = [((int(h[i:i + 2], 16) / 255) + .055) / 1.055 for i in (0, 2, 4)]
+            for li in poly.loop_indices: attr.data[li].color = (*[x ** 2.4 for x in rgb], 1)
+        enamel = next(m for m in bpy.data.materials if m.name.startswith('Marine enamel'))
+        pm.materials.append(enamel)
+        meshes[pm.name] = dict(file='Release_plate', role='plate', material=enamel.name)
+
+    report = {}
+    bpy.context.window.scene = bpy.data.scenes.new('Export')
+    for name, info in meshes.items():
+        me = bpy.data.meshes[name]
+        if info['role'] in ('ground', 'apron'): report[info['file']] = paint_surfaces(me)
+        t = temp_scene_object(info['file'], me)
+        painted = 'Dye' in me.color_attributes
+        if painted:
+            me.color_attributes.active_color = me.color_attributes['Dye']
+            me.color_attributes.render_color_index = me.color_attributes.find('Dye')
+        info['painted'] = painted
+        export([t], info['file'], export_materials='EXPORT', export_vertex_color='ACTIVE' if painted else 'NONE', export_all_vertex_colors=False)
+        bpy.data.objects.remove(t)
+    shaders = {}
+    for m in {m for n in meshes for m in bpy.data.meshes[n].materials if m}:
+        if not m.node_tree or not any(n.type == 'VERTEX_COLOR' for n in m.node_tree.nodes): continue
+        b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+        noise = [n for n in m.node_tree.nodes if n.type == 'TEX_NOISE']; bump = [n for n in m.node_tree.nodes if n.type == 'BUMP']
+        shaders[m.name] = dict(rough=b.inputs['Roughness'].default_value, glow=b.inputs['Emission Strength'].default_value,
+                               freq=noise[0].inputs['Scale'].default_value if noise else 0, bump=bump[0].inputs['Distance'].default_value if bump else 0)
+    marks = {}
+    for coll in source.collection.children:
+        if coll.name[:2] != '10': continue
+        for o in coll.all_objects:
+            marks[o.name] = dict(matrix=[list(r) for r in o.matrix_world], props={k: v for k, v in o.items() if isinstance(v, (int, float, str))})
+    suns = [dict(matrix=[list(r) for r in o.matrix_world], energy=o.data.energy, color=list(o.data.color)) for o in source.objects if o.type == 'LIGHT' and o.data.type == 'SUN']
+    st = np.arange(-46, R.L + 60, STEP)
+    x, y, t = R.line(st)
+    route = dict(step=STEP, first=float(st[0]), length=float(R.L), points=np.stack([x, y, R.grade(st)], 1).tolist(), heading=t.tolist(),
+                 half=R.width(st).tolist(), bank=np.asarray(R.bank(st)).tolist(), cuts=cuts,
+                 jumps=[dict(lip=float(p), gap=float(g)) for p, _, _, _, g in R.jumps], bridges=[657., 818., 1470.])
+    with open(os.path.join(out, 'layout.json'), 'w') as f:
+        json.dump(dict(meshes=meshes, places=places, shaders=shaders, markers=marks, suns=suns, route=route, ground=report), f)
+    print('RACE', len(meshes), 'meshes', len(places), 'placements', report)
+
+
+# ---------------------------------------------------------------- rivals
+def joined(objs, name, base):
+    """Copies meshes into one, in the space of `base`."""
+    copies = []
+    for o in objs:
+        me = o.data.copy(); me.transform(base.inverted() @ o.matrix_world)
+        for uv in me.uv_layers[:1]: uv.name = 'UVMap'
+        copies.append(temp_scene_object(name, me))
+    if len(copies) > 1:
+        with bpy.context.temp_override(active_object=copies[0], object=copies[0], selected_editable_objects=copies, selected_objects=copies):
+            bpy.ops.object.join()
+    copies[0].name = name
+    return copies[0]
+
+
+def under(o):
+    for c in o.children:
+        yield c
+        yield from under(c)
+
+
+def do_rivals():
+    path = os.path.join(out, os.path.splitext(os.path.basename(bpy.data.filepath))[0] + '.json')
+    info = {}
+    for grid in [o for o in scene.objects if o.type == 'EMPTY' and 'Grid' in o.name]:
+        slot = re.split('[^A-Za-z]', grid.name)[0]
+        grid.location = (0, 0, 0); grid.rotation_euler = (0, 0, 0)
+        bpy.context.view_layer.update()
+        rig = next(o for o in under(grid) if o.type == 'ARMATURE')
+        ride = [o for o in under(grid) if o.type == 'MESH' and o.find_armature() is None and o.parent != rig]
+        wheels = [o for o in ride if 'Wheel' in o.name]
+        spin = [o for o in ride if 'Propeller' in o.name]
+        body = [o for o in ride if o not in wheels and o not in spin]
+        e = dict(wheels=[], prop=None)
+        t = joined(body, slot + '_Body', Matrix()); export([t], t.name)
+        lo, hi = np.array(t.bound_box).min(0), np.array(t.bound_box).max(0); e['bounds'] = [lo.tolist(), hi.tolist()]
+        bpy.data.objects.remove(t)
+        for i, w in enumerate(sorted(wheels, key=lambda o: (o.matrix_world.translation.y, o.matrix_world.translation.x))):
+            at = Matrix.Translation(w.matrix_world.translation)
+            t = joined([w], f'{slot}_Wheel{i}', at); export([t], t.name)
+            e['wheels'].append(dict(pos=list(w.matrix_world.translation), radius=float(max(t.dimensions.y, t.dimensions.z) / 2)))
+            bpy.data.objects.remove(t)
+        if spin:
+            at = Matrix.Translation(spin[0].matrix_world.translation)
+            t = joined(spin, slot + '_Prop', at); export([t], t.name); e['prop'] = list(spin[0].matrix_world.translation)
+            bpy.data.objects.remove(t)
+        skin = [o for o in scene.objects if o.type == 'MESH' and o.find_armature() == rig]
+        ad = rig.animation_data; ad.action = None
+        for tr in ad.nla_tracks:
+            tr.mute = False
+            tr.name = 'Wipeout' if 'Wipeout' in tr.name else 'Ride'
+            for s in tr.strips: s.name = tr.name
+        rig.name = slot + '_Rig'
+        world = rig.matrix_world.copy(); rig.parent = None; rig.matrix_world = world
+        export([rig] + skin, slot + '_Rider', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_skins=True, export_def_bones=False)
+        e['bones'] = [b.name for b in rig.data.bones]
+        info[slot] = e
+        print('RIVAL', slot, len(body), 'body parts', len(wheels), 'wheels', len(spin), 'propellers', [s.name for s in skin], e['bones'])
+    json.dump(info, open(path, 'w'), indent=1)
+
+
+# ---------------------------------------------------------------- items
+def do_items():
+    for m in bpy.data.objects:
+        if m.animation_data:
+            for tr in m.animation_data.nla_tracks: tr.mute = True
+            if m.type != 'ARMATURE': m.animation_data_clear()
+    bpy.context.view_layer.update()
+    at = lambda n: Matrix.Translation(bpy.data.objects[n].matrix_world.translation)
+    for file, names, base in (('ItemBox_Frame', ['ItemBox_Frame'], 'ItemBox_Spin'), ('ItemBox_Panels', ['ItemBox_Panels'], 'ItemBox_Spin'),
+                              ('ItemBox_Question', ['ItemBox_Question'], 'ItemBox_Question'), ('ItemBox_Corner', ['ItemBox_Corner'], 'ItemBox_Corner'),
+                              ('WaterBalloon', ['WaterBalloon_Mesh'], 'WaterBalloon_Mesh'), ('WaterBalloon_Scrap', ['WaterBalloon_Scrap'], 'WaterBalloon_Scrap'),
+                              ('BananaBoard', ['BananaBoard_Deck', 'BananaBoard_Wheels_Front', 'BananaBoard_Wheels_Rear'], 'BananaBoard'),
+                              ('MiniWave', ['MiniWave_Mesh'], 'MiniWave')):
+        objs = [bpy.data.objects[n] for n in names]
+        for o in objs: o.scale = (1, 1, 1); o.rotation_euler = (0, 0, 0)
+        if file.startswith('ItemBox_'): bpy.data.objects['ItemBox_Spin'].rotation_euler = (0, 0, 0)
+        bpy.context.view_layer.update()
+        t = joined(objs, file, at(base)); export([t], file); print('ITEM', file, [round(v, 2) for v in t.dimensions], [m.name for m in t.data.materials])
+        bpy.data.objects.remove(t)
+    rig = bpy.data.objects['Seagull']
+    skin = [o for o in scene.objects if o.type == 'MESH' and o.find_armature() == rig]
+    for tr in rig.animation_data.nla_tracks: tr.mute = False
+    rig.animation_data.action = None
+    rig.parent = None; rig.matrix_world = Matrix()
+    bpy.context.view_layer.update()
+    export([rig] + skin, 'Seagull', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_skins=True, export_def_bones=False)
+    print('ITEM Seagull', [s.name for s in skin], [t.name for t in rig.animation_data.nla_tracks])
+
+
+{'race_track': do_track, 'race_rivals': do_rivals, 'race_items': do_items}[kind]()

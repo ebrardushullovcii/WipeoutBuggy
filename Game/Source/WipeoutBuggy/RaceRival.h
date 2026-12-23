@@ -1,0 +1,81 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "BuggySim.h"
+#include "GameFramework/Actor.h"
+#include "RaceData.h"
+#include "RaceRival.generated.h"
+
+class UAnimSequence;
+class UBoxComponent;
+class UCapsuleComponent;
+class UPuffField;
+class USkeletalMeshComponent;
+class UStaticMeshComponent;
+
+/** One of the seven Tank Chasers. Drives with the same physics as the buggy, only with the numbers of its own vehicle. */
+UCLASS()
+class ARaceRival : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ARaceRival();
+	void Setup(const FRaceRivalRow& Who, const FRaceType& What);
+	virtual void Tick(float Dt) override;
+	virtual void AsyncPhysicsTickActor(float Dt, float SimTime) override;
+
+	const FBuggyState& GetState() const { return State; }
+	void PlaceAt(const FVector& Where, const FVector& Heading, float Speed);
+	void Knock(const FVector& Push, float SpinSeconds = 0.f, float Side = 1.f);
+	void AddBoost(float Amount);
+	void SetOthers(const TArray<const AActor*>& Racers);
+	/** Everything about how fast it may go right now, from the race director. 1 is normal. */
+	void SetPace(float Pace);
+	/** The rider flies off and tumbles, the empty ride spins out. */
+	void Wipeout(const FVector& Push);
+	void ClimbBackOn();
+	/** Passes through everyone, for a moment after coming back and after the finish. */
+	void SetGhost(bool bGhost);
+	bool IsDown() const { return bDown; }
+	FVector RiderAt() const;
+
+	FBuggyInput Input;
+	bool bHold = false;
+
+	DECLARE_DELEGATE_FourParams(FOnRaceTouch, ARaceRival*, AActor*, const FVector& /*Point*/, const FVector& /*Normal, away from this rival*/);
+	FOnRaceTouch OnTouch;
+	DECLARE_DELEGATE_TwoParams(FOnRivalLanded, ARaceRival*, const FBuggyLanding&);
+	FOnRivalLanded OnLand;
+
+private:
+	UFUNCTION() void Touched(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* Theirs, FVector Push, const FHitResult& Hit);
+	void MoveParts(float Dt);
+
+	UPROPERTY() TObjectPtr<UBoxComponent> Hull;
+	UPROPERTY() TObjectPtr<UCapsuleComponent> Top;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Wheels[4];
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Prop;
+	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Rider;
+	UPROPERTY() TObjectPtr<UAnimSequence> RideClip;
+	UPROPERTY() TObjectPtr<UAnimSequence> WipeClip;
+	UPROPERTY() TObjectPtr<UBuggyTuning> Tuning;
+
+	FCriticalSection Guard;
+	FBuggySim Sim;
+	FBuggyInput Shared;
+	bool bReady = false;
+	float Pace = 1.f, BaseTop = 21.f, BaseBoost = 30.f;
+
+	FBuggyState State;
+	TArray<const AActor*> Racers;
+	float HullHeight = 75.f, WheelRadius = 30.f, PivotHeight = 95.f;
+	float WheelTurn[4] = {};
+	float PropTurn = 0.f, Lean = 0.f, Dive = 0.f, LeanAmount = 0.f;
+
+	bool bDown = false;
+	FVector FlyPos = FVector::ZeroVector, FlyVel = FVector::ZeroVector, FlyAxis = FVector::RightVector;
+	FQuat FlyTurn = FQuat::Identity;
+	float FlySpin = 0.f;
+};

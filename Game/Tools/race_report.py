@@ -1,0 +1,24 @@
+"""Prints the results of race tests: python race_report.py [tag ...]. Several tags are added up."""
+import collections, json, os, statistics as st, sys
+here = os.path.dirname(os.path.abspath(__file__))
+tags = sys.argv[1:] or ['last']
+races = []
+for t in tags: races += json.load(open(os.path.join(here, '..', 'Saved', 'RaceTests', t + '.json'), encoding='utf8'))['races']
+who = collections.defaultdict(lambda: collections.defaultdict(list)); troubles = collections.Counter()
+for i, r in enumerate(races):
+    done = [x for x in r['racers'] if x['time']]
+    me = next((x for x in r['racers'] if x['name'] == 'You'), None)
+    if len(races) <= 12:
+        print(f"race {i + 1}: " + ' '.join(f"{x['name']}{'' if x['time'] else '*'}" for x in r['racers']) + f"  winner {done[0]['time'] if done else 0:.1f} s" + (f"  you {me['place']}. {me['time']:.1f} s, {r['score']} points, places {r['places']}" if me else '') + f"  spread {[round(s) for s in r['spread']]}")
+    for x in r['racers']:
+        for k in ('place', 'overtakes', 'falls', 'stuck', 'wipeouts', 'hits', 'taken', 'cuts'): who[x['name']][k].append(x[k])
+        if x['time']: who[x['name']]['time'].append(x['time'])
+        for t in x['troubles']: troubles[t.split(' m')[0].rsplit(' ', 1)[0] + ' ' + str(round(float(t.split(' at ')[1].split(' ')[0]) / 25) * 25) + ' m'] += 1
+print(f"\n{'':8}{'place':>6}{'wins':>5}{'time':>7}{'pass':>6}{'falls':>6}{'stuck':>6}{'wiped':>6}{'hits':>6}{'taken':>6}{'cuts':>5}   per race")
+for n, w in sorted(who.items(), key=lambda k: st.mean(k[1]['place'])):
+    a = lambda k: st.mean(w[k]) if w[k] else 0
+    print(f"{n:8}{a('place'):6.1f}{sum(p == 1 for p in w['place']):5}{a('time'):7.1f}{a('overtakes'):6.1f}{a('falls'):6.1f}{a('stuck'):6.2f}{a('wipeouts'):6.1f}{a('hits'):6.1f}{a('taken'):6.1f}{a('cuts'):5.1f}")
+if 'You' in who:
+    p = who['You']['place']; print(f"\nYou won {sum(x == 1 for x in p)} of {len(p)} ({100 * sum(x == 1 for x in p) / len(p):.0f}%), top three {100 * sum(x <= 3 for x in p) / len(p):.0f}%. Someone within 30 m {100 * st.mean(r['company'] for r in races):.0f}% of the time. Average score {st.mean(r['score'] for r in races):.0f}, garage points {st.mean(r['garage'] for r in races):.0f}")
+print(f"Lead changes per race {st.mean(r['lead_changes'] for r in races):.1f}")
+if troubles: print('Trouble spots: ' + ', '.join(f'{t} x{c}' for t, c in troubles.most_common(12)))

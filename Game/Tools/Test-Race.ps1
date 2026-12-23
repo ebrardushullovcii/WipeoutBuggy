@@ -1,0 +1,30 @@
+<#
+.SYNOPSIS
+  Races by itself and prints what happened: places, times, overtakes, falls, stuck racers and how often the player wins.
+.EXAMPLE
+  .\Test-Race.ps1 -Races 6                    # six races with a simulated average player, no window
+  .\Test-Race.ps1 -Races 4 -Player none       # only the rivals
+  .\Test-Race.ps1 -Set 'LevelPace:1.02'       # try a rule without changing the file
+  .\Test-Race.ps1 -Races 1 -Video D:\race.mp4 -Film 0-60
+#>
+param([int]$Races = 4, [ValidateSet('average', 'careful', 'good', 'none')][string]$Player = 'average', [int]$Seed = 1, [string]$Tag = 'last', [string]$Set,
+  [string]$Video, [string]$Film, [string]$Shots, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Common.ps1')
+. (Join-Path $PSScriptRoot 'Wait-Turn.ps1')
+$Engine = Find-Engine $Engine
+Wait-Turn -FreeGB 4
+$a = @($Project, '/Game/Maps/SaltRush', '-game', '-unattended', '-nosplash', '-nosound', '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-RaceTest=$Races", "-RacePlayer=$Player", "-RaceSeed=$Seed", "-RaceTag=$Tag")
+if ($Set) { $a += "-RaceSet=$Set" }
+if ($Video -or $Shots) { $a += '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080' } else { $a += '-nullrhi' }
+if ($Shots) { $a += "-RaceShots=$Shots" }
+if ($Video) { $raw = [IO.Path]::ChangeExtension($Video, 'raw.mp4'); $a += "-RaceVideo=$raw", "-FFmpeg=$FFmpeg"; if ($Film) { $a += "-RaceFilm=$Film" } }
+$job = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $a "race-$Tag"
+$job.Process.WaitForExit()
+python -X utf8 (Join-Path $PSScriptRoot 'race_report.py') $Tag
+if ($Video) {
+  & $FFmpeg -y -loglevel error -i $raw -i ([IO.Path]::ChangeExtension($raw, 'wav')) -c:v libx264 -preset medium -crf 21 -maxrate 8M -bufsize 16M -pix_fmt yuv420p -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 160k -movflags +faststart -shortest $Video
+  if ($LASTEXITCODE) { throw 'Could not finish the video.' }
+  Remove-Item $raw, ([IO.Path]::ChangeExtension($raw, 'wav'))
+  Write-Host "Video: $Video"
+}
