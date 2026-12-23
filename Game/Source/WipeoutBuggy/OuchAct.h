@@ -11,4 +11,6 @@ struct FOuch
 	static inline bool bShow = false;
 	/** How often somebody stepped on one, how many lie there right now, and how often your car gave them a lift. */
 	static inline int32 Steps = 0, Lying = 0, Lifts = 0;
+	/** Which of her moves the menu plays next. */
+	static inline int32 Move = 0;
 };

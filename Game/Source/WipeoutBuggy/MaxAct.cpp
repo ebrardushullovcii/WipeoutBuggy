@@ -35,6 +35,7 @@ namespace
 		{ "Whirlpool", "C3_Lid_R", FVector(0, -2.97, 1.95), FVector(2.58, 2.68, 0.45) },
 		{ "Lighthouse", "GL_Pitch", FVector(0, 0, 1.6), FVector(1.95, 1.95, 0.45) },
 		{ "LifeguardPost", "LP_Head", FVector(0, -0.8, 1.85), FVector(1.25, 1.8, 0.4) },
+		{ "UrchinNursery", "AO_Body", FVector(0, -0.35, 5.75), FVector(1.95, 1.95, 0.45), -22.8f }, // from her model's guide, not measured
 	};
 
 	/** The sheets of his flip chart. */
