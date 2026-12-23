@@ -418,6 +418,8 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 
 One file per map, for the game and the simulation. Don't edit them: run `art/map-coast/source/grid.py` again when a map changes. Gzipped, little-endian, no padding.
 
+**Only drivable maps get one.** Before it writes a grid, `grid.py` measures all the ground a car can reach. If a place is too steep, it names it and writes nothing. What's steep on purpose stands with its reason in `art/map-<name>/source/steep-<name>.json`. `ground-checked.json` remembers which grid and which map file passed, and `sim/check-data.mjs` reports a map that wasn't checked or has changed since. So run `grid.py` last, once the map's .blend is saved and cleaned.
+
 1. **Header, 32 bytes:** the letters `WBGR`, then int32 each: version (1), width, height, cell size in cm (100), x0 and y0 in cm, number of water stages.
 2. **Heights:** width x height int16, in cm. The floor people walk on, without roofs and tree crowns. Where a road crosses a bridge, that's the bridge.
 3. **Blocked:** width x height bytes. 1 can't be reached at any water level, 0 can.
