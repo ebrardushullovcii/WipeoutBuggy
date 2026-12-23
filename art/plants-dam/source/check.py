@@ -1,6 +1,6 @@
 """Checks names, sizes, origins, trunks and budgets, first in the blends and then in the exported GLBs.
 Run it after export.py. python or blender -b -P source/check.py"""
-import json, struct, bpy
+import json, os, struct, bpy
 import numpy as np
 from collections import Counter
 from pathlib import Path
@@ -34,9 +34,10 @@ for f in files:
     assert doc['accessors'][p['indices']]['count']//3==cost[f.stem[:-5]][int(f.stem[-1])]
     _,sx,sy,sz,z0,z1=kit[f.stem[:-5]]; assert abs(pos['min'][1]-z0)<2e-3 and abs(pos['max'][1]-z1)<2e-3,f
 for b,c in cost.items(): print('%-14s'%b,*c)
-corner=ROOT.parent/'map-dam/work/corner.blend'
-if corner.exists():
-    bpy.ops.wm.open_mainfile(filepath=str(corner)); used=Counter(o.data.name.split('.')[0][:-5] for o in D.objects if o.type=='MESH' and '_LOD0' in o.data.name)
-    assert set(used)<=set(cost),set(used)-set(cost)
-    old=sum(n*kit[b][0] for b,n in used.items()); print('CORNER',sum(used.values()),'plants, stand-ins',old,'versions',[sum(n*cost[b][k] for b,n in used.items()) for k in range(4)])
+# The map: every plant it places has to be here.
+bpy.ops.wm.open_mainfile(filepath=os.getenv('DAM',str(ROOT.parent/'map-dam/map-dam.blend')))
+used=Counter(o.data.name.split('.')[0][:-5] for o in D.objects if o.type=='MESH' and '_LOD0' in o.data.name and o.data.name[0]!='U')
+assert set(used)<=set(cost),set(used)-set(cost)
+if used: print('MAP',sum(used.values()),'plants of',len(used),'kinds, versions',[sum(n*cost[b][k] for b,n in used.items()) for k in range(4)])
+else: print('MAP has no plants yet')
 print('ALL GOOD',len(cost),'plants',sum(hulls.values()),'trunk pieces')

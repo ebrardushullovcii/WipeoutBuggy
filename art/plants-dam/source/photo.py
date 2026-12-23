@@ -1,7 +1,7 @@
 """Pictures of the plants in the dam's own light, and of each kind alone. Never saves a map.
 python or blender -b -P source/photo.py -- <width> <samples> <folder> family maple birch ...
-Needs ../map-dam/work/corner.blend, see that README for how to build it."""
-import sys, bpy
+The views on the map need ../map-dam/map-dam.blend with its finished look, or another file named in DAM."""
+import sys, os, bpy
 from math import *
 from pathlib import Path
 from random import Random
@@ -28,7 +28,7 @@ def shoot(s,name,eye,to,lens,ratio):
 # ---- in the dam's landscape
 SCENES={'family','wood','old','dam'}
 if SCENES&set(WANT):
-    bpy.ops.wm.open_mainfile(filepath=str(ROOT.parent/'map-dam/work/corner.blend'))
+    bpy.ops.wm.open_mainfile(filepath=os.getenv('DAM',str(ROOT.parent/'map-dam/map-dam.blend')))
     s=bpy.context.scene
     old={}
     if 'old' not in WANT:
@@ -73,13 +73,13 @@ def family():
     shoot(s,'family',(CX,CY+7,max(ht(CX,CY+7)+1.5,ht(CX,CY)+3.3)),(CX-.6,CY-12,ht(CX,CY-12)+3.0),25,1.6)
 
 def wood():
-    for name,eye,to,lens in (('wood',(-131,84,0),(-152,54,4.2),30),):
+    for name,eye,to,lens in (('wood',(152,-44,0),(170,-62,3.6),24),):
         shoot(s,name,(eye[0],eye[1],ht(*eye[:2])+2.6),(to[0],to[1],ht(*to[:2])+to[2]),lens,1.6)
 def old(): wood()
 
 def dam():
-    """The map's own first view. Every plant shows the version the game would pick at that distance."""
-    cam=s.objects['corner-1-town-and-dam']; count=[0]*4
+    """The road on the dam, with the far woods behind it. Every plant shows the version the game would pick at that distance."""
+    cam=s.objects[os.getenv('VIEW','look-07-crest')]; count=[0]*4
     for o in list(s.objects):
         if o.type!='MESH' or not o.data.name.endswith('_LOD0'): continue
         size=max(o.scale)*sqrt(sum(V(p).length_squared for p in o.bound_box)/8)*1.78/max(1,(o.matrix_world.translation-cam.location).length)

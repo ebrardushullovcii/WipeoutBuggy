@@ -2,9 +2,9 @@
 
 ![The plants in the dam's meadow, next to the coast's citrus tree and the buggy](renders/family.jpg)
 
-26 plants in 9 families for the giant dam, in the format of [art/plants](../plants/README.md). Names and sizes match the stand-ins in [map-dam](../map-dam/README.md), so only the meshes have to be swapped.
+26 plants in 9 families for the giant dam, in the format of [art/plants](../plants/README.md). Names match the stand-ins in [map-dam](../map-dam/README.md), so only the meshes have to be swapped. Trees have exactly the same size, low plants about the same.
 
-[The dam with the versions the game would pick](renders/dam.jpg) · [A wood on the shore](renders/wood.jpg) · [Trees alone](renders/trees.jpg) · [Low plants alone](renders/low-plants.jpg) · [All four distance versions](renders/versions.jpg)
+[The far woods, with the versions the game would pick](renders/dam.jpg) · [A grove](renders/wood.jpg) · [Trees alone](renders/trees.jpg) · [Low plants alone](renders/low-plants.jpg) · [All four distance versions](renders/versions.jpg)
 
 | Mesh | What | Width x height above the ground | LOD0 | LOD1 | LOD2 | LOD3 | Trunk |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -29,11 +29,11 @@ Triangles are those of the heaviest variant.
 
 Each lighter version is painted so that its average color matches the full plant. `source/match.py` measures that from six sides, half of them against the sun. Red and green end up within 5%. The outline stays between 87 and 111% of the full plant's, except for the farthest fern with 78%.
 
-On the map's finished corner, with its 4,339 plants, the triangles add up to:
+The finished map places 7,099 plants. Their triangles add up to:
 
 | Stand-ins | All LOD0 | All LOD1 | All LOD2 | All LOD3 |
 | ---: | ---: | ---: | ---: | ---: |
-| 2,203,362 | 4,099,545 | 1,574,839 | 647,429 | 271,344 |
+| 2,849,802 | 5,164,567 | 2,007,761 | 801,442 | 341,363 |
 
 These are sums for all plants, including those out of view, and not measured frame times. The switch points of the coast (22%, 8.5% and 3.2%) are a good start.
 
@@ -58,4 +58,4 @@ blender -b --factory-startup --python-exit-code 1 -P source/match.py -- fix   # 
 blender -b --factory-startup -P source/photo.py -- 1600 32 <folder> family dam wood maple birch fir
 ```
 
-The three pictures on the map need `../map-dam/work/corner.blend`, which `map-dam/source/look.py` writes.
+The three pictures on the map (family, dam, wood) and the count in `check.py` need `map-dam.blend` with its finished look. Name another file in the environment variable `DAM` if yours is elsewhere.
