@@ -189,12 +189,11 @@ A tower keeps its colour as long as it stays linked. `Link_Spot` at the tip of t
 
 `places.json` has all places with what blocks what, in the same format as `more-weapons/places.json`. Use both lists together with the same rule: give each part its first place that nothing blocks, and move the others if a new part finds none.
 
-**Checked.** `source/places.py` tests the four parts at all levels and through all their clips, on real triangles, against the car, Nana and all parts of the other weapons and the first six super weapons. It then tries all 266,352 sets of six with at least one of the four. **Every set fits.**
+**Checked.** Together with all 41 parts of the game, on every car. The numbers are in [../car-places](../car-places/README.md), and its scripts write this list now. `source/places.py` here is the older test with fewer parts.
 
 ## Known limits
 
-- The places are for the buggy. On the motorcycle, monster truck and ice cream truck these four parts still have to be placed and tested.
-- On the rear fenders, the last choice, the cat and the seats sink a few centimetres into the car.
+- The places are for the buggy. For all other cars they are in the `places.json` of each car, see [../car-places](../car-places/README.md).
 - Flashing X-rays and crackling lightning need a calm option in the settings.
 - Import into Unreal is not tested, and there are no collision shapes.
 - The surfer's face is fixed, so he smiles through everything.
