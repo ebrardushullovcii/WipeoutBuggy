@@ -35,7 +35,7 @@ function draw() {
   $('legend').replaceChildren(...Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([kind, many]) => { const s = document.createElement('span'), dot = document.createElement('i'); s.className = 'kind'; dot.style.background = D.colors[kind]; s.append(dot, `${many} ${D.kinds[kind]}`); return s; }));
   const e = D.events.filter(e => e[0] <= f[0] && e[0] > f[0] - 6).pop(); $('event').textContent = e ? `${e[2]} ${e[3]}` : ''; $('time').value = i;
 }
-function tick(now) { if (!playing) return; const step = D.frames.length > 1 ? D.frames[1][0] - D.frames[0][0] || .25 : .25; at += (now - last) / 1000 / step * $('speed').value; last = now; if (at >= D.frames.length - 1) { at = D.frames.length - 1; toggle(); } draw(); requestAnimationFrame(tick); }
+function tick(now) { if (!playing) return; const step = D.frames.length > 1 ? D.frames[1][0] - D.frames[0][0] || .25 : .25; at += Math.max(now - last, 0) / 1000 / step * $('speed').value; last = now; if (at >= D.frames.length - 1) { at = D.frames.length - 1; toggle(); } draw(); requestAnimationFrame(tick); }
 function toggle() { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; if (playing) { if (at >= D.frames.length - 1) at = 0; last = performance.now(); requestAnimationFrame(tick); } }
 $('play').onclick = toggle; $('time').oninput = e => { at = +e.target.value; draw(); };
 onkeydown = e => { if (e.key === ' ') { e.preventDefault(); toggle(); } if (e.key === 'ArrowRight') at = Math.min(at + 4, D.frames.length - 1); if (e.key === 'ArrowLeft') at = Math.max(at - 4, 0); draw(); };
