@@ -177,7 +177,7 @@ void ATowerTest::Ramps(float Dt)
 	if (!bUp)
 	{
 		if (Me.Y * K.Side < 950.) Slowest = FMath::Min(Slowest, Speed);
-		if (S.GroundedWheels == 0 && FMath::Abs(Me.X) < 460. && FMath::Abs(Me.Y) < 760. && S.Velocity.Z > 100.) { bUp = true; bTouched = Car->Touched.Len() > 0; From = Car->GetActorLocation(); }
+		if (S.GroundedWheels == 0 && FMath::Abs(Me.X) < 600. && FMath::Abs(Me.Y) < 800. && S.Velocity.Z > 100.) { bUp = true; bTouched = Car->Touched.Len() > 0; From = Car->GetActorLocation(); }
 		else if (Speed < 1.2f && (Resting += Dt) > 0.35f) { EndCase(TEXT("stopped")); return; }
 		else if (Me.Y * K.Side < -1100.) { EndCase(TEXT("no jump")); return; }
 	}

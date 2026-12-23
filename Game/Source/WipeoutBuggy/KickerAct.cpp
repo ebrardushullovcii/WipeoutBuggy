@@ -82,7 +82,7 @@ public:
 			}
 		}
 
-		const bool bOver = FMath::Abs(At.X) < Deck + 80.f && Left < Half + 60.f;
+		const bool bOver = FMath::Abs(At.X) < Deck + 220.f && Left < Half + 60.f;
 		if (S.GroundedWheels > 0)
 		{
 			OnRamp = bOver && At.Z > 95.f ? 0.25f : FMath::Max(OnRamp - Dt, 0.f);
