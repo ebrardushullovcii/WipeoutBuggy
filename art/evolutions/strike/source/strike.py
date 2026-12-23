@@ -1,5 +1,5 @@
 # Strike!, the evolved sunscreen slick. The trail is a polished bowling lane, and whoever slips on it slides off with a bowling ball for a head.
-# Pieces: Lane (a tile of 2 m, plain and with arrows) with its rounded end, StrikeBall, Pin, StrikeSign, and CountBall, the vampire's new sunshade.
+# Pieces: Lane (a tile of 2 m, plain and with arrows) with its rounded end, StrikeBall, Pin, StrikeSign, and CountBall, the bat on the vampire's coffin.
 ATLAS = 'Strike'; from mathutils.bvhtree import BVHTree
 import os; D_ = os.path.dirname(os.path.abspath(__file__)); exec(open(D_ + '/kit.py', encoding='utf8').read())
 
@@ -143,13 +143,13 @@ def strike_sign():
         return D
     clip(rig, 'Strike_Pop', 49, lambda f: move(rig, pop(f)), 1); rest(rig); return root
 
-# ------------------------------------------------------------------ on the car: a bowling ball gives more shade than a parasol
+# ------------------------------------------------------------------ on the car: a bowling ball with bat wings perches on his coffin lid. No higher than the parasol was, so the player sees the road
 GROW, LIFT = 1.24, .40      # as in last-weapons/source/sunscreen.py: size of the part, and how much higher he stands on the giant bottle
 def count_ball():
-    # sits at the origin of the vampire's part, in the place of his parasol
-    G = Matrix.Scale(GROW, 4); R0 = .335; C = V((0, .07, 1.255)); root = empty('CountBall'); T_ = {'root': ((0, 0, 0), None), 'ball': (V((0, .19, .93)), 'root'), 'lid_L': (C + P(27, 25) * R0, 'ball'), 'lid_R': (C + P(-27, 25) * R0, 'ball'), 'mouth': (C + P(0, -20) * R0, 'ball'), 'wing_L': (C + V((.30, .10, .08)), 'ball'), 'wing_R': (C + V((-.30, .10, .08)), 'ball')}
-    J = {k: V(v[0]) * GROW for k, v in T_.items()}; rig = armature('CountBall_Rig', {k: (V(h) * GROW, V(h) * GROW + Z * .2, p) for k, (h, p) in T_.items()}, root); b = B(); b.on(G); b.bone = 'root'
-    b.tube([(0, .32, .06), (0, .245, .55), (0, .19, .93)], .018, 'chrome', 9, sm=2); b.lathe([(.030, -.02), (.052, .0), (.052, .03), (.030, .045)], 'gold', 14, T((0, .19, .925), (8, 0, 0)))
+    # sits at the origin of the vampire's part, and his parasol goes. Drawn with radius R0 around C, then made K times as big and moved to AT
+    R0 = .335; C = V((0, .07, 1.255)); K = .60; AT = V((0, .30, .990)); put = Matrix.Translation(AT) @ Matrix.Scale(K, 4) @ Matrix.Translation(-C); G = Matrix.Scale(GROW, 4); root = empty('CountBall'); T_ = {'root': ((0, 0, 0), None), 'ball': (C - Z * R0, 'root'), 'lid_L': (C + P(27, 25) * R0, 'ball'), 'lid_R': (C + P(-27, 25) * R0, 'ball'), 'mouth': (C + P(0, -20) * R0, 'ball'), 'wing_L': (C + V((.30, .10, -.02)), 'ball'), 'wing_R': (C + V((-.30, .10, -.02)), 'ball')}
+    J = {k: put @ V(v[0]) * GROW if k != 'root' else V((0, 0, 0)) for k, v in T_.items()}; rig = armature('CountBall_Rig', {k: (J[k], J[k] + Z * .2, p) for k, (h, p) in T_.items()}, root); b = B(); b.on(G); b.bone = 'root'
+    b.lathe([(.095, -.045), (.150, -.030), (.165, .0), (.150, .018), (.120, .010)], 'gold', 18, T(AT - Z * R0 * K * .82)); b.on(put)       # a gold ring on the lid holds the ball
     b.bone = 'ball'; marble(b, C, R0, 26, 15)
     for s in (1, -1):
         d = P(s * 27, 25); hole(b, C, R0, d, .098); b.bone = 'ball'; eyeball(b, C + d * (R0 - .020), .090, d + V((0, -.2, -.25)), 'eyevamp', 18); b.bone = 'lid_L' if s > 0 else 'lid_R'; b.lid(C + d * (R0 - .020), .092, d, Z, 'lid', .42, roll=-s * 14, flat=1.0); b.bone = 'ball'
@@ -158,14 +158,14 @@ def count_ball():
         b.ball((0, -.055, .004), (.060, .036, .018), 'tongue', 10, 5)
         for s in (-1, 1): pin(b, T((s * .052, .092, .024), (90, 0, 0)), 9, False, .17)
     for s, n in ((1, 'wing_L'), (-1, 'wing_R')):
-        b.bone = n; p = J[n] / GROW; m = lambda q: p + V((s * q[0], q[2] if len(q) > 2 else .02, q[1])); TIPS = [(.50, .10), (.42, -.10), (.27, -.17), (.11, -.15)]; W_ = V((.20, .20)); pts = [(0, .03), (.20, .20)] + [TIPS[0], (.42, .005), TIPS[1], (.32, -.07), TIPS[2], (.17, -.09), TIPS[3], (0, -.08)]
+        b.bone = n; p = V(T_[n][0]); m = lambda q: p + V((s * q[0], q[2] if len(q) > 2 else .02, q[1])); TIPS = [(.50, .10), (.42, -.10), (.27, -.17), (.11, -.15)]; W_ = V((.20, .20)); pts = [(0, .03), (.20, .20)] + [TIPS[0], (.42, .005), TIPS[1], (.32, -.07), TIPS[2], (.17, -.09), TIPS[3], (0, -.08)]
         b.prism([(s * x, z) for x, z in pts], .016, 'membrane', 'bat', .003, FRONT(p + V((0, .02, 0))))
         for q in TIPS: b.tube([m((.20, .20)), m(((.20 + q[0]) / 2 + .012, (.20 + q[1]) / 2 + .02)), m(q)], [.017, .013, .005], 'bat', 6, sm=2, ends=True)
         b.tube([m((-.05, -.02)), m((.08, .11)), m((.20, .20))], [.028, .024, .020], 'bat', 7, sm=2, ends=True); b.tube([m((.20, .20)), m((.205, .255))], [.014, .003], 'white', 6)
     b.make('CountBall_Mesh', rig=rig, sharp=55)
     def pose_(sway=(0, 0, 0), lid=0, jaw=1, flap=0, spin=0, up=0):
-        D = {'root': I4}; H = TR(0, 0, up) @ about(J['ball'], E_(*sway)) @ about(C * GROW, E_(0, 0, spin)); D['ball'] = H
-        for s, n in ((1, 'L'), (-1, 'R')): D['lid_' + n] = H @ about(C * GROW + P(s * 27, 25) * (R0 - .02) * GROW, rot('X', lid)); D['wing_' + n] = H @ about(J['wing_' + n], E_(0, -s * flap, s * flap * .35))
+        D = {'root': I4}; H = TR(0, 0, up) @ about(J['ball'], E_(*sway)) @ about(AT * GROW, E_(0, 0, spin)); D['ball'] = H
+        for s, n in ((1, 'L'), (-1, 'R')): D['lid_' + n] = H @ about((AT + P(s * 27, 25) * (R0 - .02) * K) * GROW, rot('X', lid)); D['wing_' + n] = H @ about(J['wing_' + n], E_(0, -s * flap, s * flap * .35))
         D['mouth'] = H @ about(J['mouth'], scl(1, 1, jaw)); return D
     def idle(f):        # as long as Count_Idle. Swings a little and blinks twice
         t = f - 1; a = tau * t / 96; blink = max(0, 1 - abs(t - 30) / 3) + max(0, 1 - abs(t - 72) / 3); return pose_((2 * sin(a), 3 * sin(2 * a), 5 * sin(a + 1)), 75 * min(1, blink), 1 + .05 * sin(3 * a), 12 * sin(4 * a))
