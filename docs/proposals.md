@@ -18,6 +18,8 @@ Endless mode (G) got its rules later, see [endless.md](endless.md). What's still
 
 **A plywood water tank who thinks he's a movie star. Surfers fall for it, leave the road and sprint over to be near him. Ram him and he topples onto all of them, then bounces back up.**
 
+**New:** he also throws Nana's Handbag. The newest version of all his upgrades and his merged towers is in [big-phony.md](big-phony.md).
+
 | | Superstar: turn them around | Stuntman: fall on them |
 |---|---|---|
 | Tier 1 | Spotlights: fools them from farther away, and some run back | Boxing gloves for whoever pokes him |
@@ -118,7 +120,7 @@ Both towers keep everything they had and get one new power together.
 | **C11** | Flume of Doom | Whirlpool + ramp tower | You must be this tall to ride | A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top |
 | **C12** | Speed Trap | Lighthouse + lifeguard post | NO RUNNING! She takes the photo, he writes the ticket | A whole road stops and looks guilty |
 
-With these twelve, every set of four towers has at least one pair that can merge.
+With these twelve, every set of four towers has at least one pair that can merge. Max Volume, the support tower, would bring two more, see [max-volume.md](max-volume.md#merging).
 
 ## D · Things to find
 

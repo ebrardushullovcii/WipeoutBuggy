@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "MapActors.h"
 #include "Arsenal.h"
 #include "Birds.h"
 #include "BuggyPawn.h"
@@ -17,6 +18,8 @@
 #include "TowerActor.h"
 #include "TowerAct.h"
 #include "TunePanel.h"
+
+FName ARoundGame::MapName() const { return ADriveMap::NameOf(GetWorld()); }
 
 ARoundGame::ARoundGame()
 {
@@ -42,7 +45,7 @@ void ARoundGame::BeginPlay()
 	Sounds = NewObject<USoundBoard>(this);
 	Sounds->Setup(this);
 	FGameData::Reload();
-	Roads.Load("Coast");
+	Roads.Load(ADriveMap::NameOf(GetWorld()));
 	// Squares can be turned: each has a marker in the level with its name on it.
 	TMap<FName, FTransform> Marks;
 	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It) if (It->Tags.Num() > 1) Marks.Add(It->Tags[1], It->GetActorTransform());
@@ -105,7 +108,7 @@ void ARoundGame::Restart()
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
-	Waves = D.Waves(Mode, bSetup ? Setup.Map : FName("Coast"));
+	Waves = D.Waves(Mode, MapName());
 	UsualWaves = Waves.Num(); bEndless = false;
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	if (bSetup && Setup.Towers.Num()) Kinds = Setup.Towers; // the four picked in the menu
@@ -381,7 +384,7 @@ void ARoundGame::AddExtraWave()
 {
 	const FGameData& D = FGameData::Get();
 	const TArray<FWaveInfo> Usual(Waves.GetData(), UsualWaves);
-	while (Waves.Num() <= WaveNow) Waves.Add(D.EndlessWave(Usual, Waves.Num() + 1 - UsualWaves, bSetup ? Setup.Map : FName("Coast")));
+	while (Waves.Num() <= WaveNow) Waves.Add(D.EndlessWave(Usual, Waves.Num() + 1 - UsualWaves, MapName()));
 }
 
 void ARoundGame::KeepGoing()
@@ -550,7 +553,8 @@ void ARoundGame::SwingAtCar(FSurfer& S)
 	const FVector D = Buggy->GetActorLocation() - S.Pos;
 	const bool bAir = Buggy->GetState().GroundedWheels == 0 && Buggy->GetState().AirTime > 0.15f;
 	if (bAir || GapToCar(S.Pos) > S.Info->AttackRange * 100.f + 60.f || FMath::Abs(D.Z) > 260.f) return;
-	HurtCar(S.Info->CarDamage * Surfers->Force(S), S.Info->Name.ToString());
+	const bool bShrugs = FGameData::Get().Table("cars").Get(Buggy->Model().Name).Flag("CrowdCrusher") && Buggy->GetState().Velocity.Size2D() >= ACrowd::FastFrom * 100.f;
+	HurtCar(S.Info->CarDamage * Surfers->Force(S) * ACrowd::CarHitPower * (bShrugs ? ACrowd::CrusherHits : 1.f), S.Info->Name.ToString());
 }
 
 FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
@@ -599,7 +603,8 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 			const FVector2f Out = (S->Flat() - C).GetSafeNormal();
 			S->Vel = FVector(V.X, V.Y, 0) * 0.8;
 			const float Slow = 1.f - S->Info->RamSpeedLoss * CarInfo.RamSlowdown;
-			Surfers->Hurt(*S, CarInfo.RamDamage * Speed / Buggy->Tuning().TopSpeed, Ram);
+			const bool bFlat = ACrowd::bFlattenSmall && Speed >= ACrowd::FastFrom && S->Info->Name == "SmallSurfer";
+			Surfers->Hurt(*S, FMath::Max(CarInfo.RamDamage * Speed / Buggy->Tuning().TopSpeed, bFlat ? S->Health * 1.01f : 0.f), Ram);
 			Buggy->Bump(Slow, CarInfo.RamMinSpeed);
 			HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken, S->Info->Name.ToString() + TEXT(" rammed"));
 			if (!S->bDead) { Surfers->Anger(*S); Surfers->KnockDown(*S, FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f)); }

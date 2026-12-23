@@ -1,0 +1,104 @@
+{
+ "note": "Blender axes, space of each car, metres and degrees about Z. Use the first place that is not blocked by a part already on the car. The place is that of the left ant, the right one is mirrored.",
+ "weapon": "Laser headlights",
+ "cars": {
+  "buggy": [
+   {
+    "name": "Both headlights",
+    "at": [
+     0.493,
+     -1.709,
+     0.953
+    ],
+    "turn_z": 0,
+    "size": 0.8,
+    "blocked_by": [
+     "BabySeat 3",
+     "Coffin 4",
+     "Rex 2",
+     "Tuba 1",
+     "FluffCat 5"
+    ]
+   }
+  ],
+  "motorcycle": [
+   {
+    "name": "Both headlights",
+    "at": [
+     0.174,
+     -1.045,
+     1.093
+    ],
+    "turn_z": 0,
+    "size": 0.68,
+    "blocked_by": []
+   }
+  ],
+  "monster-truck": [
+   {
+    "name": "Both headlights",
+    "at": [
+     1.0,
+     -2.72,
+     2.06
+    ],
+    "turn_z": 0,
+    "size": 1.1,
+    "blocked_by": [
+     "BathTub 2",
+     "BathTub 3",
+     "BeachBlaster 2",
+     "Catcher 2",
+     "Catcher 3",
+     "Flamingo 2",
+     "Flamingo 3",
+     "Kennel 1",
+     "Kennel 2",
+     "Mortar 2",
+     "Mortar 3",
+     "Octopus 5",
+     "Podium 4",
+     "Podium 5",
+     "Rex 2",
+     "Rex 3",
+     "RexMortar 2",
+     "RexMortar 3",
+     "SharkWasher 4",
+     "SharkWasher 5",
+     "Toolbox 5",
+     "Toolbox 6",
+     "Tub 5"
+    ]
+   }
+  ],
+  "ice-cream-truck": [
+   {
+    "name": "Both headlights",
+    "at": [
+     0.63,
+     -2.3,
+     1.15
+    ],
+    "turn_z": 0,
+    "size": 1,
+    "blocked_by": [
+     "FluffCat 3",
+     "FluffCat 4"
+    ]
+   }
+  ],
+  "tow-truck": [
+   {
+    "name": "Both headlights",
+    "at": [
+     0.61,
+     -2.56,
+     1.36
+    ],
+    "turn_z": 0,
+    "size": 0.85,
+    "blocked_by": []
+   }
+  ]
+ }
+}

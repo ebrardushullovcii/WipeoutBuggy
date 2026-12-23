@@ -44,12 +44,12 @@ Meters in Blender, +Z up, −Y forward. The dock origin is the ground center. Th
 | At rest | Width × depth × height in meters | Triangles |
 |---|---|---:|
 | Original | 7.13 × 10.19 × 14.79 | 56,147 |
-| Tsunami Machine | 21.04 × 11.61 × 25.01 | 76,846 |
+| Tsunami Machine | 17.60 × 11.61 × 25.01 | 76,846 |
 | Boss Melter | 12.76 × 17.86 × 22.78 | 76,470 |
-| Flood 6 + Pressure 2 | 21.04 × 13.68 × 25.01 | 85,386 |
+| Flood 6 + Pressure 2 | 17.60 × 13.68 × 25.01 | 85,386 |
 | Pressure 6 + Flood 2 | 12.76 × 18.62 × 22.78 | 84,854 |
 
-The lower assemblies fit the 8 × 8 m build square. Barrels, upper hardware and water effects intentionally overhang it. Adjacent towers can overlap overhead, especially the large waves. Use the dock for placement collision.
+The lower assemblies fit the 8 × 8 m build square. Barrels, upper hardware and water effects intentionally overhang it. Two Tsunami Machines side by side keep their waves apart. The long barrel of a Boss Melter can still reach over a neighbor. Use the dock for placement collision.
 
 | Object | Parent | Rest pivot in world meters | Drive |
 |---|---|---|---|
