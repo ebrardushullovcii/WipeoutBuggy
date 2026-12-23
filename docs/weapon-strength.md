@@ -64,7 +64,7 @@ The whale didn't lose her worth: +2 before and +6 now, which is the same within 
 |---|---|---|
 | Seagull swarm | Most damage of all at level 5, never misses and hits from 31 m away | At level 5: damage 65 instead of 75, six gulls instead of seven, every 1.0 s instead of 0.9 |
 | UFO | Number three, and lifts whole groups | At level 4 and 5 every 2.8 s instead of 2.7 and 2.5. At level 5 radius 3.2 m instead of 3.6 |
-| Crab crew | Wins the most rounds of all, +11 and +12 points in two runs. The crabs always hold somebody, from three at level 1 to nine at level 5 | Damage 54, 56 and 62 instead of 65, 65 and 75 from level 3 on |
+| Crab crew | Top of the ranking three times (+11, +12, +11), and a sixth less damage changed nothing. But when players pick crabs early in a normal round, they win 21 of 100, and 22 with another weapon instead (350 rounds each) | Leave them for now, and look again after the first real rounds |
 | Storm grid | In an endless crowd 38 times the damage of its two weapons, the others 2 to 13 times. In whole rounds it isn't out of line | Leave it. Watch it in endless |
 
 **Too weak**
