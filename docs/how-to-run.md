@@ -9,7 +9,7 @@
 | Gas, brake and reverse | W, S | RT, LT |
 | Steer | A, D | Left stick |
 | Boost | Shift | A |
-| Brake, and drift with steering | Space | B or X |
+| Brake, and drift with steering | Space | B or X, in a race RB too |
 | Throw item 1. Hold to aim, let go to throw, tap to drop it behind you | Left mouse button or Q | LB |
 | Throw item 2 | Right mouse button or E | RB |
 | Move the ring while you aim | Mouse | Right stick |
