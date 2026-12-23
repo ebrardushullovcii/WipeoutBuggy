@@ -17,8 +17,10 @@ namespace RoundPage
 		const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
 		return C ? C->GetRound() : nullptr;
 	}
-	static const FName Enemies[11] = { "Surfer", "SmallSurfer", "TowerBreaker", "CarHunter", "KiteSurfer", "CrowdCarrier", "SurfVan", "BoardGiant", "KiteCaptain", "SharkRider", "SurferKing" };
 	static int32 Who = 0;
+	/** Everybody in data/enemies.csv, so new ones and bosses show up by themselves. */
+	static const TArray<FName>& Enemies() { static const TArray<FName> List = [] { TArray<FName> L; for (const FDataRow& R : FGameData::Get().Table("enemies").Rows) L.Add(R.Name("Name")); return L; }(); return List; }
+	static FName Chosen() { return Enemies().IsValidIndex(Who) ? Enemies()[Who] : FName("Surfer"); }
 	static int32 Wave = 0, Many = 0, Tower = 0, Main = 0, Tier = 3, Side = 0;
 	static const int32 Counts[5] = { 1, 3, 10, 50, 300 };
 	/** Every tower that is in the game, so new ones show up by themselves. */
@@ -32,10 +34,10 @@ namespace RoundPage
 		P.Switch(TEXT("Health never runs out"), "EndlessHealth", [] { return ARoundGame::bEndlessHealth; }, [](bool b) { ARoundGame::bEndlessHealth = b; });
 		P.Choice(TEXT("Skip to wave (Enter)"), NAME_None, [G] { TArray<FString> L; const ARoundGame* R = G(); for (int32 i = 1; R && i <= R->WaveCount(); ++i) L.Add(FString::FromInt(i)); return L; }, [] { return Wave; }, [](int32 I) { Wave = I; })
 			.OnEnter([G, Me] { if (ARoundGame* R = G()) { R->SkipTo(Wave + 1); Me->Say(FString::Printf(TEXT("Wave %d is waiting"), Wave + 1)); } });
-		P.Choice(TEXT("Who to drop in"), NAME_None, [] { TArray<FString> L; for (const FName E : Enemies) L.Add(FGameData::Get().Enemy(E).DisplayName); return L; }, [] { return Who; }, [](int32 I) { Who = I; })
-			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Enemies[Who]); });
+		P.Choice(TEXT("Who to drop in"), NAME_None, [] { TArray<FString> L; for (const FName E : Enemies()) L.Add(FGameData::Get().Enemy(E).DisplayName); return L; }, [] { return Who; }, [](int32 I) { Who = I; })
+			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
 		P.Choice(TEXT("Drop them in ahead of you (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("3"), TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
-			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Enemies[Who]); });
+			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Chosen()); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
 		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("15, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
 		P.Number(TEXT("Kinds of towers, from the next round on"), TEXT(""), "TowerKinds", 1, 1, 9, 0, [] { return ARoundGame::KindsInPlay; }, [](double V) { ARoundGame::KindsInPlay = FMath::RoundToInt(V); }).Starts(4);

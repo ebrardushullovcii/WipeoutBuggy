@@ -44,7 +44,9 @@ void SMenuScreens::Resume()
 /** Leaving counts as a lost round: the waves that are done still pay. */
 void SMenuScreens::LeaveRound()
 {
-	if (Round->IsEndless() && !Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared());
+	const bool bGuest = FRoundSave::Get().HasGuest(); // somebody else's round pays nothing, and the player's own one keeps waiting
+	if (bGuest) {}
+	else if (Round->IsEndless() && !Round->IsOver()) Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared());
 	else if (Round->Wave() > 0 && !Round->IsOver()) Me().FinishRound(UProfile::Read(*Round, Round->MapName()));
 	FRoundSave::Get().Forget(); // paid, so nobody goes on with it
 	bPaidOut = false;

@@ -14,6 +14,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Problems.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
@@ -30,7 +31,7 @@ class FTuneKeys : public IInputProcessor
 public:
 	explicit FTuneKeys(UTunePanel* In) : Owner(In) {}
 	virtual void Tick(const float, FSlateApplication&, TSharedRef<ICursor>) override {}
-	virtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& E) override { return Owner.IsValid() && !E.IsAltDown() && !E.IsControlDown() && Owner->Key(E.GetKey(), E.IsRepeat()); }
+	virtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& E) override { return Owner.IsValid() && !E.IsAltDown() && !E.IsControlDown() && (FProblems::Key(Owner->World(), E) || Owner->Key(E.GetKey(), E.IsRepeat())); }
 	virtual bool HandleMouseButtonDownEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
 	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
 	virtual bool HandleMouseButtonUpEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseUp(E.GetEffectingButton()); }
@@ -223,6 +224,13 @@ bool UTunePanel::CheckCars()
 
 bool UTunePanel::Changed(const FTuneLine& L) const { return (!L.Key.IsNone() || (!L.bKeep && !L.Press && L.Set)) && L.Get && L.Default.IsSet() && FMath::Abs(L.Get() - L.Default.GetValue()) > L.Tiny; }
 
+TArray<FTuneDifference> UTunePanel::Differences() const
+{
+	TArray<FTuneDifference> Out;
+	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (!L.bKeep && Changed(L)) Out.Add({ P.Name, L.Name, L.Text ? L.Text() : FString::SanitizeFloat(L.Get()) });
+	return Out;
+}
+
 // ---------------------------------------------------------------- start and end
 
 FString UTunePanel::File() { FString Copy; if (FParse::Value(FCommandLine::Get(), TEXT("TuneFile="), Copy)) return Copy; return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), TEXT("DrivingTune.json")); }
@@ -326,7 +334,7 @@ bool UTunePanel::Key(const FKey& K, bool bRepeat)
 	if (K == EKeys::Up || K == EKeys::Down) { Picked = (Picked + (K == EKeys::Up ? Lines.Num() - 1 : 1)) % Lines.Num(); if (Panel) Panel->Follow(Picked); return true; }
 	if (K == EKeys::Left || K == EKeys::Right) { ChangeLine(Picked, K == EKeys::Right ? 1 : -1); return true; }
 	// Never let Enter through while the menu is open: in a round it would start the wave.
-	if (K == EKeys::Enter) { if (L.Press && !bRepeat) L.Press(); return true; }
+	if (K == EKeys::Enter) { if (L.Press && !bRepeat) { Tell(L); L.Press(); } return true; }
 	if (K == EKeys::Delete) { ResetLine(Picked); return true; }
 	if (K == EKeys::BackSpace)
 	{
@@ -345,6 +353,7 @@ void UTunePanel::ChangeLine(int32 Line, int32 Way)
 	FTuneLine& L = Pages[Page].Lines[Line];
 	if (Locked(L)) { Say(TEXT("Only today's version of a car can be changed")); return; }
 	if (!L.Change) return;
+	Tell(L);
 	L.Change(Way);
 	if (L.Key.IsNone()) return;
 	// Holding a button changes a line many times a second. The file only needs the last one.
@@ -368,6 +377,7 @@ void UTunePanel::SlideTo(const FVector2D& At)
 	const FVector2f To = Panel->Share(Held, At);
 	if (Held.Part == ETunePart::Scroll) Panel->ScrollTo(To.Y);
 	if (Held.Part != ETunePart::Slider || !Pages[Page].Lines.IsValidIndex(Held.Index)) return;
+	Tell(Pages[Page].Lines[Held.Index]);
 	Pages[Page].Lines[Held.Index].Slide(To.X);
 	bUnsaved = true;
 }
@@ -390,7 +400,7 @@ bool UTunePanel::MouseDown(const FVector2D& At, const FKey& Button)
 		break;
 	case ETunePart::Scroll: SlideTo(At); break;
 	case ETunePart::Less: case ETunePart::More: ChangeLine(S.Index, S.Part == ETunePart::More ? 1 : -1); NextStep = FPlatformTime::Seconds() + 0.4; break;
-	case ETunePart::Value: if (Lines[S.Index].Press) { const TFunction<void()> Do = Lines[S.Index].Press; Do(); } else ChangeLine(S.Index, 1); break;
+	case ETunePart::Value: if (Lines[S.Index].Press) { Tell(Lines[S.Index]); const TFunction<void()> Do = Lines[S.Index].Press; Do(); } else ChangeLine(S.Index, 1); break;
 	case ETunePart::Reset: ResetLine(S.Index); break;
 	case ETunePart::ResetPage:
 		for (FTuneLine& L : Lines) if (!L.bKeep && !Locked(L)) Reset(L);
