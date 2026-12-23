@@ -3,9 +3,12 @@
   python source/grid.py Coast collision.npz roads.json [out.png]        writes data/ground-coast.bin.gz
 
 collision.npz holds the solid shapes the game collides with, as solids.py writes them. roads.json is a map.json with "roads", or the
-layout.json of the game's import. One cell per metre. The format is described in data/README.md, the rules are the constants below."""
-import sys,os,json,csv,gzip,struct;HERE=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[HERE];import numpy as np
-import roam
+layout.json of the game's import. One cell per metre. The format is described in data/README.md, the rules are the constants below.
+
+steep.py runs first. If a car can reach ground that's too steep, nothing is written. If all is well, data/ground-checked.json remembers which grid
+and which map file passed, and sim/check-data.mjs compares them. So run this last, once the map's .blend is saved and cleaned."""
+import sys,os,json,csv,gzip,struct,hashlib;HERE=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[HERE];import numpy as np
+import roam,steep
 from numba import njit
 from math import hypot
 import heapq
@@ -15,6 +18,15 @@ TANK=12.                  # everything this close to the tank's middle counts as
 HEAD=1.9                  # headroom, and how high something lying on the ground may be to count as ground: kickers, ramps
 SIDE=((.17,.23),(-.31,.11))   # where look() measures as well as in the middle of a cell, in metres
 STAGES=dict(Coast=[(1,.02)],Redwater=[(1,-50.)],Dam=[(1,20.),(4,15.),(7,10.),(11,5.),(15,-50.)])      # first wave, height of the water in metres
+ART=os.path.join(HERE,'..','..');MAPS=dict(Coast='map-coast/map-coast.blend',Redwater='map-redwater/redwater-look.blend',Dam='map-dam/map-dam.blend')      # what the game imports
+def drivable(name,npz):
+ """Stops here if a car can reach ground that's too steep. What's steep on purpose stands in art/map-<name>/source/steep-<name>.json, with the reason."""
+ f=os.path.join(ART,os.path.dirname(MAPS[name]),'source','steep-%s.json'%name.lower());f=f if os.path.exists(f) else None;bad=steep.check(npz,f)
+ if bad:sys.exit('%s: %d places are too steep to drive on, so no grid was written. art/map-coast/source/drivable.py makes ground drivable.'%(name,bad))
+ return [p['name'] for p in json.load(open(f,encoding='utf8'))] if f else []
+def remember(name,grid,purpose):
+ f=os.path.join(ART,'..','data','ground-checked.json');o=json.load(open(f,encoding='utf8')) if os.path.exists(f) else {};sha=lambda q:hashlib.sha256(open(q,'rb').read()).hexdigest()
+ o[name]=dict(grid=sha(grid),map='art/'+MAPS[name],mapFile=sha(os.path.join(ART,MAPS[name])),steepOnPurpose=purpose);open(f,'w',encoding='utf8',newline='\n').write(json.dumps(dict(sorted(o.items())),indent=1)+'\n')
 @njit(cache=True)
 def look(T,start,items,m,lo,G,nx,ny):
  """In each cell: the ground in the middle, the highest solid thing with its triangle, and the room between the ground and the first solid thing above it. sides: how much of the cell something tall fills."""
@@ -90,6 +102,7 @@ def walk(H,shut,wet,seed,W):
 def roads_of(f):
  o=json.load(open(f,encoding='utf8'));return [np.array(r) for r in o['roads']] if 'roads' in o else [np.array(m['points'])[:,:3] for n,m in sorted(o['markers'].items()) if n.startswith('SurferPath')]
 def make(name,npz,roads,png=None):
+ purpose=drivable(name,npz)
  w=roam.load(npz);T,N,ids,start,items,m,lo,G=roam.args(w);nx,ny=(G.shape[1]-1)//2,(G.shape[0]-1)//2;data=os.path.join(HERE,'..','..','..','data')
  row=next(r for r in csv.DictReader(open(os.path.join(data,'maps.csv'),encoding='utf8')) if r['Name']==name);tx,ty=float(row['TankX']),float(row['TankY'])
  g,top,tri,room,full=look(T,start,items,m,lo,G,nx,ny);cell=lambda p:(np.clip((p[:,1]-lo[1]).astype(int),0,ny-1),np.clip((p[:,0]-lo[0]).astype(int),0,nx-1))
@@ -109,7 +122,7 @@ def make(name,npz,roads,png=None):
  # cliff tops, roofs and hollow spots nobody ever gets to are blocked too
  h=np.round(H*100).clip(-32768,32767).astype('<i2');b=struct.pack('<4s7i',b'WBGR',1,nx,ny,100,round(lo[0]*100),round(lo[1]*100),len(out))+h.tobytes()+blocked.astype('u1').tobytes()
  for wave,level,D in out:b+=struct.pack('<2i',wave,round(level*100))+np.where(np.isfinite(D),np.minimum(np.round(D*10),65534),65535).astype('<u2').tobytes()
- f=os.path.join(data,'ground-%s.bin.gz'%name.lower());open(f,'wb').write(gzip.compress(b,9,mtime=0))
+ f=os.path.join(data,'ground-%s.bin.gz'%name.lower());open(f,'wb').write(gzip.compress(b,9,mtime=0));remember(name,f,purpose)
  print(name,nx,'x',ny,'cells from',lo.round(2),'|',os.path.getsize(f)//1024,'kB | decks:',[w['names'][o] for o in decks])
  for wave,level,D in out:
   k=np.isfinite(D);rs=[]

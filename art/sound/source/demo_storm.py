@@ -148,7 +148,7 @@ def coast():
     P("hitchhikers", "hitch_hey", 15, .4)
     for k in range(3): P("hitchhikers", "hitch_on", 15.8 + 1.1 * k, 0, .02)
     L("hitchhikers", "hitch_ride_loop", 16.5, 20, 0, .03); P("hitchhikers", "hitch_off", 20, 0, .02)
-    P("twins", "twins_one_down", 17.5, -.5); P("twins", "twins_waking", 18.2, -.5); P("twins", "twins_hug", 23, -.5)
+    P("twins", "twins_one_down", 17.5, -.5); P("twins", "twins_waking", 18.2, -.5); P("twins", "twins_hug", 24.2, -.5)
     P("worried mum", "worrier_dresses", 21.5, .4); P("worried mum", "worrier_spits", 23, .4); P("worried mum", "worrier_swings", 25, .2); P("worried mum", "worrier_down", 26.2, .2)
     P("comber", "comber_full", 27, -.5); P("comber", "comber_bursts", 29.5, -.4); P("sandcastle", "builder_opens", 30.8, .5); P("sandcastle", "builder_breaks", 33, .4); P("balloons", "balloon_pops", 31.8, -.4); P("balloons", "balloon_falls", 32.0, -.4); P("sneaker", "sneak_caught", 34.4, -.3)
     L("tire", "tire_loop", 28, 32.5, -.2, .1); P("tire", "tire_rammed", 32.5, -.2)

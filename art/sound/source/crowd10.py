@@ -1,4 +1,5 @@
-"""The ten new enemies, docs/new-enemies.md. Their models weren't there yet when this was made, so the times are the seconds of that plan.
+"""The ten new enemies, docs/new-enemies.md. The worried mum, the lullaby singer, the melon dad, the twins and the sandcastle builder fit
+their finished clips. The other five didn't have models yet, so their times are the seconds of that plan.
 The ones you have to hear come first: a lullaby, melons, somebody on your car, and twins who wake each other up."""
 from effects import *
 from effects import _thunk, _pop, _flap
@@ -35,18 +36,17 @@ def croon(r, notes, f_small=1.02, v=1.0):
 # ================================================================ the lullaby singer
 
 @fx("lullaby_song", E, "The lullaby singer: three seconds of the softest song in the world. If he gets to the end, your tower is asleep.", 3, -18.5, 1, 1000, 0, prio="high",
-    real=((2.8, 3.3), (250, 1900), (.05, 3.0), (.05, 3.1), "a crooner with a very small guitar"), note="Exactly the 3.0 s of his song, in 3D on him, up to 120 m: you have to hear this one. Stop it in 0.05 s when he's interrupted and play lullaby_broken. The long high note begins at 2.2 s")
+    real=((2.8, 3.4), (250, 1900), (.05, 3.0), (.05, 3.2), "a crooner with a very small guitar"), note="3.0 s until the tower sleeps, in 3D on him, up to 120 m: you have to hear this one. Start it together with Sing_Song from frame 26, and Sing_High 1.17 s later: then every strum fits, the high note begins at 1.75 s with his hand on his heart, and frame 56 of it is second 3.0. Stop it in 0.05 s when he's interrupted and play lullaby_broken")
 def _(r, i):
-    d = 3.0
-    x = np.zeros(secs(d + .15))
-    q = .55                                                        # slower than everything else in this game
+    d = 3.2
+    x = np.zeros(secs(d + .1))
     ch = ((67, 71, 74), (64, 67, 71), (60, 64, 67), (62, 66, 69))
-    for k in range(5):
-        for j, m in enumerate(ch[k % 4]): add(x, pluck(m + 12, .6), q * k + .035 * j, .40)
-    mel = (((0, .5, 71, "u"), (.55, .5, 74, "a"), (1.10, .3, 72, "o"), (1.42, .65, 71, "a"), (2.2, .85, 79, "u")), ((0, .5, 74, "o"), (.55, .5, 71, "a"), (1.10, .3, 69, "u"), (1.42, .65, 67, "o"), (2.2, .85, 78, "u")), ((0, .5, 67, "a"), (.55, .5, 71, "o"), (1.10, .3, 74, "u"), (1.42, .65, 76, "a"), (2.2, .85, 81, "u")))[i]
+    for k, at in enumerate((0, .167, .667, 1.167)):
+        for j, m in enumerate(ch[(k - 1) % 4]): add(x, pluck(m + 12, .6), at + .03 * j, .12 if k == 0 else .42)
+    mel = (((.17, .45, 71, "u"), (.67, .46, 74, "a"), (1.17, .42, 72, "o"), (1.75, 1.40, 79, "u")), ((.17, .45, 74, "o"), (.67, .46, 71, "a"), (1.17, .42, 69, "u"), (1.75, 1.40, 78, "u")), ((.17, .45, 67, "a"), (.67, .46, 71, "o"), (1.17, .42, 76, "a"), (1.75, 1.40, 81, "u")))[i]
     add(x, croon(r, [(a, l, m - 12, c) for a, l, m, c in mel]), 0, 1.0)
     for a, l, m, c in mel: add(x, music_box(m + 12, .8), a, .14)
-    return x * env([(0, 1), (d, 1), (d + .15, 0)], d + .15)
+    return x * env([(0, 1), (d, 1), (d + .1, 0)], d + .1)
 
 
 @fx("lullaby_broken", E, "The lullaby singer is interrupted. Twang. He has to start again.", 4, -21, 1, 600, 5, prio="high", real=((.4, 1.1), (300, 2500), (0, .5), (.03, .9), "a ukulele sat on by its owner"), note="When he's hit hard, stunned, frozen or pushed away while he sings")
@@ -59,27 +59,28 @@ def _(r, i):
     return x
 
 
-@fx("lullaby_sleeps", E, "A tower falls asleep. A very big yawn, and a nightcap.", 3, -18.5, 1, 800, 3, prio="high", real=((1.2, 2.3), (120, 1700), (.2, 1.2), (.05, 1.9), "a lighthouse at bedtime"), note="In 3D on the tower and quietly for everybody, on the last note. Then lullaby_snore_loop on the tower")
+@fx("lullaby_sleeps", E, "A tower falls asleep. A nightcap, and a very big yawn.", 3, -18.5, 1, 800, 3, prio="high", real=((1.2, 2.3), (120, 1700), (0, 1.2), (.05, 1.9), "a lighthouse at bedtime"), note="In 3D on the tower and quietly for everybody, at second 3.0 of the song, when the cap lands: frame 56 of Sing_High and frame 13 of Cap_On. Then lullaby_snore_loop with Cap_Sleep")
 def _(r, i):
     x = np.zeros(secs(1.95))
-    f = (1, 1.12, .9)[i]
+    f = (1, 1.25, .82)[i]
+    add(x, _flap(r, .8, .12), 0, 1.4); add(x, plop(r, 460, .09, 1.7), .02, .7); add(x, rubber(r, 190 * f, .25, .06, .12, .3), .08, .5)      # floomp
     y = say(r, [(0, "@"), (.5, "a"), (1.15, "u")], [(0, 130 * f), (.45, 215 * f), (1.15, 78 * f)], [(0, 0), (.25, .8), (.5, 1), (1.15, 0)], 1.15, .75, .4, trill=.15, trill_hz=6)
-    add(x, lp(y, 1900), 0, 1.0); add(x, _flap(r, .9, .1), 1.05, 1.0); add(x, plop(r, 520, .08, 1.7), 1.18, .5)
+    add(x, lp(y, 1900), .18, 1.0)
     t = tline(.7); add(x, np.sin(phase(glide([(0, 260), (.7, 85)], .7))) * env([(0, .7), (.7, 0)], .7), .95, .35)      # its motor runs down
-    for k, m in enumerate((83, 79, 76)): add(x, music_box(m, .8), 1.20 + .14 * k, .30)
+    for k, m in enumerate(((83, 79, 76), (86, 83, 79), (79, 76, 71))[i]): add(x, music_box(m, .8), 1.20 + .14 * k, .30)
     return x
 
 
-@fx("lullaby_snore_loop", E, "A tower is asleep and snores. Drive past to wake it up.", 1, -24, 2, loop=True, prio="high", note="In 3D on the sleeping tower for 12 s, up to 100 m, so you can find it. The second one at pitch 1.12")
+@fx("lullaby_snore_loop", E, "A tower is asleep and snores. Drive past to wake it up.", 1, -24, 2, loop=True, prio="high", note="In 3D on the sleeping tower, up to 100 m, so you can find it. One breath is 3.0 s: start it on frame 1 of Cap_Sleep and the cap breathes along. Always at pitch 1.0. Stop it with lullaby_wakes")
 def _(r, i):
-    d = 5.0
+    d = 6.0
     x = np.zeros(secs(d))
-    for k in range(2):
+    for k in range(2):                                             # the cap swells from second 2.25 to 0.75, then he lets it out
         f = (1, 1.06)[k]
-        y = say(r, [(0, "@"), (.95, "o")], [(0, 74 * f), (.65, 98 * f), (.95, 80 * f)], [(0, 0), (.4, .9), (.8, 1), (.95, 0)], .95, .72, .6, trill=.92, trill_hz=22)
-        add_wrapped(x, lp(y, 1700), 2.5 * k + .05, 1.0)
-        add_wrapped(x, whistle([(0, 640 * f), (.4, 960 * f), (.95, 520 * f)], .95, .05, .015, r) * env([(0, 0), (.2, 1), (.95, 0)], .95), 2.5 * k + 1.15, .32)
-        for j, m in enumerate((79, 83, 86)): add_wrapped(x, music_box(m, .6), 2.5 * k + 1.25 + .22 * j, .14)      # z, z, z
+        y = say(r, [(0, "@"), (1.2, "o")], [(0, 74 * f), (.85, 98 * f), (1.2, 80 * f)], [(0, 0), (.5, .9), (1.0, 1), (1.2, 0)], 1.2, .72, .6, trill=.92, trill_hz=22)
+        add_wrapped(x, lp(y, 1700), 3.0 * k + 2.35, 1.0)
+        add_wrapped(x, whistle([(0, 640 * f), (.5, 960 * f), (1.15, 520 * f)], 1.15, .05, .015, r) * env([(0, 0), (.25, 1), (1.15, 0)], 1.15), 3.0 * k + .85, .32)
+        for j, m in enumerate((79, 83, 86)): add_wrapped(x, music_box(m, .6), 3.0 * k + 1.0 + .25 * j, .14)      # z, z, z
     return x
 
 
@@ -93,24 +94,47 @@ def _(r, i):
     return x
 
 
-@fx("lullaby_down", E, "The lullaby singer is beaten. His moon falls on him, he hugs it, and sleeps.", 2, -23, 1, 500, 5, real=((1.0, 2.1), (250, 1900), (0, 1.0), (.04, 1.8), "a stage light with a pillow"), note="When he's beaten")
+@fx("lullaby_down", E, "The lullaby singer is beaten. The line snaps, the moon falls on his hair, he catches it, and takes it to bed.", 2, -23, 1, 500, 5, real=((1.9, 3.4), (250, 1900), (0, 2.0), (.04, 3.0), "a stage light with a pillow"), note="On frame 1 of Sing_Down. The line snaps on frame 7, the moon lands on 11, he has it on 26 and sleeps on it from 58", hits=(.333,))
 def _(r, i):
-    x = np.zeros(secs(1.75))
+    x = np.zeros(secs(3.0))
     f = (1, 1.08)[i]
-    add(x, modes(np.array([392, 830, 1290]) * f, [.30, .18, .10], [1, .5, .3], .5, .0006), .0, 1.0); add(x, _thunk(r, .25, 1.4 * f), 0, 1.0)
-    for k, m in enumerate((71, 67, 62)): add(x, pluck(m, .4), .20 + .09 * k, .6)
-    add(x, croon(r, [(0, .7, 55, "u")]), .55, .7); add(x, lp(say(r, [(0, "@"), (.4, "o")], [(0, 95), (.4, 82)], [(0, 0), (.2, 1), (.4, 0)], .42, .95, .6, trill=.9, trill_hz=23), 1700), 1.25, .5)
+    add(x, small(r, [(0, .18, "@o", (1.2, 1.5), 1)], 210 * f, 1.05), 0, .4); add(x, pluck(86, .3), .20, .9)      # ping
+    add(x, modes(np.array([392, 830, 1290]) * f, [.30, .18, .10], [1, .5, .3], .5, .0006), .333, 1.6); add(x, _thunk(r, .25, 1.4 * f), .333, 1.9)
+    add(x, stuff(r, .12, 3, f), .83, .5); add(x, rubber(r, 170 * f, .2, .06, .1, .3), .83, .6)
+    for k, m in enumerate((71, 67, 62)): add(x, pluck(m, .4), .95 + .17 * k, .5)
+    add(x, croon(r, [(0, .55, 55, "u")]), 1.05, .6); add(x, _thunk(r, .15, 1.5 * f), 1.85, .7)
+    add(x, lp(say(r, [(0, "@"), (.55, "o")], [(0, 95), (.55, 82)], [(0, 0), (.3, 1), (.55, 0)], .57, .95, .6, trill=.9, trill_hz=23), 1700), 2.10, .5)
+    return x
+
+
+@fx("lullaby_bonk", E, "The lullaby singer hits something with a ukulele. It's out of tune now.", 3, -22, 1, 400, 6, real=((.8, 1.7), (300, 2300), (.3, .8), (.04, 1.4), "chamber music with contact"), note="On frame 1 of Sing_Attack, it lands on frame 21", hits=(.667,))
+def _(r, i):
+    x = np.zeros(secs(1.4))
+    f = (1, 1.12, .9)[i]
+    add(x, small(r, [(0, .3, "@u", (1.0, 1.5), 1)], 200 * f, 1.05), .08, .5); add(x, whoosh(r, .35, 300 * f, 1500 * f, .85, 1.3, -.7), .36, 1.0)
+    add(x, modes(np.array([330, 610, 980]) * f, [.07, .05, .03], [1, .7, .4], .15, .0006), .667, 2.0); add(x, _thunk(r, .15, 1.6 * f), .667, 1.0)
+    for k, m in enumerate((67, 73, 78, 70)): add(x, pluck(m + (0, 2, -2)[i], .5), .675 + .012 * k, .8)
     return x
 
 
 # ================================================================ the melon dad
 
-@fx("melon_throw", E, "The melon dad: one finger in the wind, a very long breath, and hup.", 4, -23, 1, 1000, 5, real=((.7, 1.6), (180, 1900), (.3, 1.1), (.04, 1.3), "a father at a barbecue"), note="In 3D on him, up to 90 m. The melon leaves his hands at 0.75 s, then melon_flies", hits=(.75,))
+@fx("melon_throw", E, "The melon dad: one very long breath, and hup.", 4, -23, 1, 1000, 5, real=((.7, 1.7), (180, 1900), (.3, 1.2), (.04, 1.4), "a father at a barbecue"), note="In 3D on him, up to 90 m, on frame 1 of Dad_Throw. The melon leaves his hands after frame 27, then melon_flies", hits=(.88,))
 def _(r, i):
-    x = np.zeros(secs(1.25))
+    x = np.zeros(secs(1.4))
     f = (1, 1.1, .92, 1.05)[i]
-    add(x, small(r, [(0, .55, "mm", (1.0, 1.1, 1.35), 1)], 130 * f, .90, .3, 1100), .10, .6); add(x, _pop(r, 1.8), .02, .5)
-    add(x, small(r, [(0, .26, "@o", (1.3, 1.6, 1.0), 1)], 135 * f, .90, 0, 2300), .67, 1.0); add(x, whoosh(r, .4, 200 * f, 900 * f, .12, 1.2, -.9), .73, 1.8); add(x, rubber(r, 140 * f, .15, .05, .05, .2), .75, 1.6); add(x, _flap(r, 1.0, .06), .75, 1.2)
+    add(x, small(r, [(0, .58, "mm", (1.0, 1.1, 1.35), 1)], 130 * f, .90, .3, 1100), .14, .6); add(x, _thunk(r, .12, 1.7), .02, .4)
+    add(x, small(r, [(0, .26, "@o", (1.3, 1.6, 1.0), 1)], 135 * f, .90, 0, 2300), .80, 1.0); add(x, whoosh(r, .4, 200 * f, 900 * f, .12, 1.2, -.9), .86, 1.8); add(x, rubber(r, 140 * f, .15, .05, .05, .2), .88, 1.6); add(x, _flap(r, 1.0, .06), .88, 1.2)
+    return x
+
+
+@fx("melon_aims", E, "The melon dad licks his finger, twice, and holds it in the wind. Hmm. Yes.", 3, -28, 1, 2500, 5, real=((1.6, 2.9), (200, 2100), (.05, 2.6), (.03, 2.7), "a man who has read one book about wind"), note="On frame 1 of Dad_Aim, he licks on frame 48 and 54. When he throws, melon_throw")
+def _(r, i):
+    x = np.zeros(secs(2.75))
+    f = (1, 1.1, .92)[i]
+    add(x, small(r, [(0, .5, "mm", ((1.0, 1.15, .95), (1.1, .9, 1.0), (.95, 1.1, 1.2))[i], 1)], 125 * f, .90, .2, 1300), .02, .8)
+    for at in (1.50, 1.70): add(x, bp(foam(r, secs(.09), 220), 500, 2100) * np.sin(np.pi * tline(.09) / .09), at, .9); add(x, plop(r, 620 * f, .06, 1.7), at + .06, .9)      # slp, slp
+    add(x, small(r, [(0, .16, "mm", (1.0, 1.1), .8), (.24, .3, "mm", (1.2, 1.3, .9), 1)], 125 * f, .90, .1, 1400), 2.12, 1.0)      # mhm
     return x
 
 
@@ -143,22 +167,29 @@ def _(r, i):
     return x
 
 
-@fx("melon_cheer", E, "The melon dad: a perfect throw, again. He celebrates alone.", 3, -26, 1, 2500, 5, real=((.7, 1.7), (200, 1900), (.02, 1.2), (.04, 1.4), "a father who has won at minigolf"), note="After a hit, with Dad_Cheer")
+@fx("melon_cheer", E, "The melon dad: a perfect throw, again. He does the dance he does at every wedding, and sings it himself.", 3, -25.5, 1, 4000, 5, real=((2.6, 3.4), (200, 2300), (.02, 2.8), (.04, 3.1), "a father, ten seconds after the DJ said 'and now everybody'"), note="On frame 1 of Dad_Cheer. Four disco poses 0.4 s apart, rolling arms, and the belly")
 def _(r, i):
-    x = np.zeros(secs(1.4))
+    x = np.zeros(secs(3.15))
     f = (1, 1.1, .92)[i]
-    for k in range((3, 2, 4)[i]): add(x, small(r, [(0, .13, "@a", (1.2, 1.5, 1.1), 1)], 140 * f * 1.06 ** k, .90, 0, 2300), .02 + .19 * k, .9)
-    add(x, small(r, [(0, .4, "ye", (1.3, 1.8, 1.5), 1)], 140 * f, .90, 0, 2300), .75, .9)
+    up = ((1.0, 1.25, 1.5, 1.25), (1.25, 1.0, 1.25, 1.5), (1.5, 1.25, 1.0, 1.25))[i]
+    add(x, _thunk(r, .1, 1.7), 0, .5)
+    for k in range(4): add(x, small(r, [(0, .20, "wa" if k % 2 else "ba", (.95 * up[k], 1.1 * up[k]), 1)] if k % 2 else [(0, .20, "wo", (.95 * up[k], 1.1 * up[k]), 1)], 140 * f, .90, 0, 2300), .20 + .4 * k, 1.3)      # wo, wa, wo, wa
+    for k in range(7): add(x, _thunk(r, .10, 1.6), .2 + .4 * k, .5); add(x, bp(white(r, secs(.05)), 700, 2600, 1) * np.exp(-tline(.05) / .008), .4 + .4 * k, .5)
+    for k in range(7): add(x, small(r, [(0, .08, "ue"[k % 2] * 2, (1.2 + .06 * k, 1.3 + .06 * k), 1)], 140 * f, .90, 0, 2300), 1.75 + .085 * k, .8)      # rolling, rolling
+    for k in range(3): add(x, rubber(r, (150, 170, 150)[k] * f, .16, .09, .08, .3), 2.45 + .18 * k, 1.1)      # the belly
+    add(x, small(r, [(0, .3, "ye", (1.4, 1.8, 1.4), 1)], 140 * f, .90, 0, 2300), 2.72, .8)
     return x
 
 
-@fx("melon_down", E, "The melon dad is beaten: all his melons roll out, and he sits down on the last one.", 3, -21, 1, 500, 5, real=((1.1, 2.2), (150, 1900), (.05, 1.5), (.04, 1.9), "a greengrocer on a hill"), note="With Dad_Down")
+@fx("melon_down", E, "The melon dad is beaten. All his melons roll away, and he sits down on the last one. It holds for half a second. It's a good one, though.", 3, -21, 1, 500, 5, real=((3.4, 4.6), (150, 1900), (.05, 2.8), (.04, 4.2), "a greengrocer on a hill"), note="On frame 1 of Dad_Down, 4.3 s. The basket lands on frame 21, he sits from 66, the melon bursts on 79, and he tastes it from 108. If he has to be gone sooner, fade it with him", hits=(2.6,))
 def _(r, i):
-    x = np.zeros(secs(1.85))
-    f = (1, 1.08, .93)[i]
-    for k in range(8): add(x, _thunk(r, .15, 1.5 * f * (1 + .04 * (k % 3))), .02 + .10 * k * (1 - .02 * k), .9); add(x, modes(np.array([170, 310]) * f, [.05, .03], [1, .5], .08, .0015), .02 + .10 * k * (1 - .02 * k), .7)
-    add(x, small(r, [(0, .4, "ouo", (1.3, 1.5, .9), 1)], 135 * f, .90, 0, 2100), .55, .8)
-    add(x, plop(r, 140 * f, .2, .45), 1.12, 1.9); add(x, bp(foam(r, secs(.25), 130), 250, 1700) * np.exp(-tline(.25) / .06), 1.12, 1.6); add(x, raspberry(r, .2, [(0, 190 * f), (.2, 110 * f)]), 1.34, .35)
+    x = np.zeros(secs(4.4))
+    f = (1, 1.18, .85)[i]
+    add(x, small(r, [(0, .4, "ouo", (1.3, 1.5, .9), 1)], 135 * f, .90, 0, 2100), .02, .8); add(x, _thunk(r, .3, 1.1 * f), .667, 1.3); add(x, creak(r, .2, [(0, 60), (.2, 40)], (330, 720, 1400)), .68, .5)
+    for k in range(11): at = .36 + .095 * k * r.uniform(.85, 1.15); add(x, _thunk(r, .13, 1.6 * f * (1 + .05 * (k % 3))), at, .75 * .94 ** k); add(x, modes(np.array([170, 310]) * f, [.05, .03], [1, .5], .08, .0015), at, .6 * .94 ** k)
+    add(x, rubber(r, 120 * f, .35, .05, .12, .2), 2.17, .9); add(x, small(r, [(0, .3, "@o", (1.0, .8), 1)], 130 * f, .90, .3, 1500), 2.22, .5)      # pfff. a seat
+    add(x, plop(r, 140 * f, .2, .45), 2.60, 2.4); add(x, bp(foam(r, secs(.25), 130), 250, 1700) * np.exp(-tline(.25) / .06), 2.60, 2.3); add(x, _thunk(r, .25, 1.0 * f), 2.76, 1.2); add(x, raspberry(r, .2, [(0, 190 * f), (.2, 110 * f)]), 2.84, .3)
+    add(x, bp(foam(r, secs(.1), 220), 500, 2100) * np.sin(np.pi * tline(.1) / .1), 3.57, .7); add(x, small(r, [(0, .14, "mm", (1.0, 1.1), .8), (.22, .3, "mm", (1.3, 1.4, 1.0), 1)], 130 * f, .90, .1, 1500), 3.80, .7)      # mm. mhm!
     return x
 
 
@@ -238,28 +269,41 @@ def _(r, i):
     return x
 
 
-@fx("twins_waking", E, "The get-along twins: he drags his brother along and shakes him, faster and faster. SLAP. Awake again.", 2, -20, 1, 500, 0, prio="high", real=((4.0, 4.8), (250, 2300), (2.5, 4.2), (.03, 4.2), "an alarm clock with hands"), note="Exactly the 4.0 s until the slap: a clock you can hear. In 3D on them, up to 80 m. If you beat the second one in time, stop it in 0.05 s and play twins_hug", hits=(4.0,))
+@fx("twins_waking", E, "The get-along twins: he drags his brother along, stops, shakes him, and SLAP. Awake again.", 2, -20, 1, 500, 0, prio="high", real=((5.2, 6.1), (250, 2300), (3.5, 5.4), (.03, 5.6), "an alarm clock with hands"), note="A clock you can hear, 5.23 s until the slap: 4.0 s of Twin_Drag, then Twin_Wake, where the slap is on frame 38. Start it on frame 1 of the drag, one step per 0.5 s. In 3D on them, up to 80 m. If you beat the second one in time, stop it in 0.05 s and play twins_hug", hits=(5.233,))
 def _(r, i):
-    d = 4.6
+    d = 5.9
     x = np.zeros(secs(d))
-    at, gap, k = .05, .56, 0
-    while at < 3.85:                                               # drag, shake, drag, shake
-        g = .4 + .6 * at / 3.85
-        add(x, rubber(r, 190 * (1 + .5 * at / 4), .12, .1, .05, .3), at, 1.0 * g); add(x, bp(foam(r, secs(.12), 120), 350, 1700) * np.sin(np.pi * tline(.12) / .12), at + .04, .7 * g)
-        add(x, twin(r, i, ("me", "ye", "ma", "yo")[k % 4], min(.16, gap * .8), (1.0 + .10 * at, 1.3 + .14 * at, 1.1 + .1 * at)), at + .02, .8 * g)
-        add(x, marimba(59 + 2 * k if k < 12 else 83, .2), at, .35 * g)                                       # it climbs, so you hear the time
-        at += gap; gap = max(.13, gap * .90); k += 1
-    add(x, bp(white(r, secs(.08)), 500, 2900, 1) * np.exp(-tline(.08) / .008), 4.0, 3.0); add(x, _thunk(r, .15, 1.7), 4.0, 1.0); add(x, twin(r, 1 - i, "@a", .32, (1.6, 1.9, 1.3)), 4.06, 1.2)      # SLAP
+    for k in range(8):                                             # drag, and drag, and it climbs, so you hear the time
+        at, g = .5 * k, .45 + .06 * k
+        add(x, _thunk(r, .12, 1.5), at, .5 * g); add(x, bp(foam(r, secs(.3), 120), 350, 1700) * np.sin(np.pi * tline(.3) / .3), at + .06, .8 * g); add(x, rubber(r, 150 + 8 * k, .14, .1, .05, .3), at + .22, .8 * g)
+        add(x, twin(r, i, ("me", "ye", "ma", "yo")[k % 4], .18, (1.0 + .04 * k, 1.3 + .05 * k, 1.1 + .04 * k)), at + .10, .8 * g); add(x, marimba(59 + 2 * k, .25), at, .5 * g)
+    for k in range(5):                                             # shake, shake, shake
+        at = 4.17 + .2 * k
+        add(x, rubber(r, 240 + 14 * k, .10, .12, .04, .3), at, 1.0); add(x, _flap(r, 1.3, .05), at + .05, .7); add(x, twin(r, i, ("me", "ye")[k % 2], .12, (1.5 + .06 * k, 1.8 + .06 * k, 1.6)), at + .02, .8); add(x, marimba(76 + 2 * k, .2), at, .5)
+    add(x, whoosh(r, .2, 500, 1900, .85, 1.3, -.7), 5.05, .8)
+    add(x, bp(white(r, secs(.08)), 500, 2900, 1) * np.exp(-tline(.08) / .008), 5.233, 3.6); add(x, _thunk(r, .15, 1.7), 5.233, 1.2); add(x, twin(r, 1 - i, "@a", .32, (1.6, 1.9, 1.3)), 5.29, 1.2)      # SLAP
     return x
 
 
-@fx("twins_hug", E, "Both twins are beaten. They look at each other. And hug.", 3, -20, 1, 400, 4, prio="high", real=((1.0, 2.1), (250, 2100), (.02, 1.4), (.04, 1.8), "a wedding speech cut to one second"), note="When both are beaten within the 4 seconds")
+@fx("twins_attack", E, "The get-along twins hit something together. That was him! No, that was HIM!", 3, -22, 1, 400, 5, real=((1.2, 2.2), (250, 2300), (.3, 1.6), (.04, 1.9), "two culprits, one shirt"), note="On frame 1 of Twin_Attack. Both hit on frame 21, from 34 they blame each other", hits=(.667,))
 def _(r, i):
-    x = np.zeros(secs(1.8))
+    x = np.zeros(secs(1.85))
+    f = (1, 1.1, .92)[i]
+    add(x, twin(r, 0, "@i", .25, (1.0, 1.5)), .05, .5); add(x, twin(r, 1, "@i", .25, (1.0, 1.5)), .09, .5); add(x, whoosh(r, .35, 280 * f, 1300 * f, .85, 1.3, -.8), .36, 1.0)
+    for k in range(2): add(x, _thunk(r, .22, (1.2, 1.5)[k] * f), .667 + .022 * k, 1.9); add(x, bp(white(r, secs(.06)), 350, 2100, 1) * np.exp(-tline(.06) / .009), .667 + .022 * k, 1.5)
+    for k in range(4): add(x, twin(r, (k + i) % 2, ("me", "ye", "yo", "ma")[(k + i) % 4], .15, (1.3, 1.7 + .08 * k, 1.1)), 1.10 + .17 * k, .8)
+    return x
+
+
+@fx("twins_hug", E, "Both twins are beaten. They sit there and look at each other. And hug.", 3, -20, 1, 400, 4, prio="high", real=((2.4, 3.6), (250, 2100), (.4, 2.9), (.04, 3.3), "a wedding speech cut to one second"), note="On frame 1 of Twin_Down. They land on their seats on frame 21, look at each other from 46 and hug from 73. Leave the gap in between, it's the joke")
+def _(r, i):
+    x = np.zeros(secs(3.4))
     f = (1, 1.14, .88)[i]
-    for k in range(2): add(x, _thunk(r, .2, 1.4 * f), (.06, .14, .03)[i] * k, 1.0)
-    v = ("ou", "oa", "ao")[i]; add(x, twin(r, 0, v, (.6, .45, .75)[i], (1.0, 1.3 * f, .9)), .45, .9); add(x, twin(r, 1, v, (.6, .5, .7)[i], (1.0, 1.35 * f, .9)), (.52, .7, .48)[i], .8); add(x, rubber(r, 130 * f, .2, .05, .08, .2), .95, .8)      # awww, squeeze
-    for k, m in enumerate(((67, 71, 74, 79), (64, 67, 71, 76), (62, 67, 71, 74))[i]): add(x, vibes(m + 12, .7), .98 + .08 * k, .5)
+    add(x, twin(r, 0, "ou", .3, (1.4, .8)), .02, .6); add(x, twin(r, 1, "au", .28, (1.4, .8)), .12, .6)
+    for k in range(2): add(x, _thunk(r, .22, 1.3 * f), .667 + .05 * k, 1.2)
+    for k in range(2): add(x, twin(r, k, "mm", .16, (1.0, 1.3)), 1.50 + .24 * k, .45)                         # hm? hm.
+    v = ("ou", "oa", "ao")[i]; add(x, twin(r, 0, v, (.6, .45, .75)[i], (1.0, 1.3 * f, .9)), 2.36, 1.1); add(x, twin(r, 1, v, (.6, .5, .7)[i], (1.0, 1.35 * f, .9)), (2.43, 2.58, 2.40)[i], 1.0); add(x, rubber(r, 130 * f, .2, .05, .08, .2), 2.42, .9)      # awww, squeeze
+    for k, m in enumerate(((67, 71, 74, 79), (64, 67, 71, 76), (62, 67, 71, 74))[i]): add(x, vibes(m + 12, .7), 2.45 + .08 * k, .55)
     return x
 
 
@@ -386,24 +430,27 @@ def _(r, i):
 
 # ================================================================ the sandcastle builder
 
-@fx("builder_loop", E, "The sandcastle builder digs. In eight seconds he opens a hotel.", 1, -23.5, 1, loop=True, prio="high", note="In 3D on him for the 8 s, up to 90 m. Pitch from 0.9 to 1.2 over that time")
+@fx("builder_loop", E, "The sandcastle builder digs. In eight seconds he opens a hotel.", 1, -23.5, 1, loop=True, prio="high", note="In 3D on him for the 8 s, up to 90 m. Start it on frame 1 of Build_Dig and leave it at pitch 1.0: the sand flies on frames 12, 26 and 40, and he pats the wall on 49 and 57")
 def _(r, i):
     d = 4.0
     x = np.zeros(secs(d))
-    for k in range(8):
-        add_wrapped(x, crunch(r, .16, env([(0, 200), (.08, 1500), (.16, 100)], .16), 400, 2300), .5 * k, 1.0); add_wrapped(x, bp(white(r, secs(.10)), 300, 1300, 1) * np.exp(-tline(.10) / .02), .5 * k + .22, .7)
-        if k % 2: add_wrapped(x, modes([420, 760], [.04, .025], [1, .5], .07, .0008), .5 * k + .34, .8); add_wrapped(x, modes([420, 760], [.04, .025], [1, .5], .07, .0008), .5 * k + .42, .6)      # pat, pat
-    for at, h in ((.9, 1.0), (2.9, 1.15)): add_wrapped(x, small(r, [(0, .3, "mm", (1.0, 1.2, .9), 1)], 165 * h, 1.0, 0, 1300), at, .5)
+    for k in range(2):
+        for at in (.367, .833, 1.300):
+            add_wrapped(x, crunch(r, .16, env([(0, 200), (.08, 1500), (.16, 100)], .16), 400, 2300), 2 * k + at - .24, 1.0); add_wrapped(x, bp(white(r, secs(.16)), 300, 1500, 1) * np.sin(np.pi * tline(.16) / .16), 2 * k + at, .35); add_wrapped(x, bp(white(r, secs(.10)), 300, 1300, 1) * np.exp(-tline(.10) / .02), 2 * k + at + .22, .7)
+        for at in (1.600, 1.867): add_wrapped(x, modes([420, 760], [.04, .025], [1, .5], .07, .0008), 2 * k + at, 1.0); add_wrapped(x, bp(white(r, secs(.05)), 300, 1500, 1) * np.exp(-tline(.05) / .009), 2 * k + at, .7)      # pat, pat
+        add_wrapped(x, small(r, [(0, .3, "mm", (1.0, 1.2, .9), 1)], 165 * (1, 1.15)[k], 1.0, 0, 1300), 2 * k + 1.02, .5)
     return x
 
 
-@fx("builder_opens", E, "The sandcastle builder's hotel is open. Ding! Five stars, minus four.", 2, -18, 1, 800, 3, prio="high", real=((1.0, 2.1), (400, 2900), (.02, 1.0), (.05, 1.8), "a hotel reception on a beach"), note="When the castle is finished, in 3D and quietly for everybody. Then builder_guest every 5 s until you drive through it")
+@fx("builder_opens", E, "The sandcastle builder's hotel is open. Ding! Five stars, minus four.", 2, -18, 1, 800, 3, prio="high", real=((1.9, 3.0), (400, 2900), (.05, 1.9), (.05, 2.7), "a hotel reception on a beach"), note="On frame 1 of Hotel_Rise, in 3D and quietly for everybody. The signs drop into place and the bell rings at 1.0 s. Then builder_guest for each guest until you drive through it", hits=(1.0,))
 def _(r, i):
-    x = np.zeros(secs(1.75))
-    f = (1, 1.05)[i]
-    for at in (0, .24): add(x, modes(np.array([2093, 4186, 5650]) * f * .75, [.45, .25, .10], [1, .4, .2], .7, .0002), at, .9)
-    add(x, _flap(r, 1.2, .08), .35, .7); add(x, small(r, [(0, .2, "@o", (1.0, 1.2), .9), (.25, .45, "oa", (1.2, 1.4, 1.0), 1)], 165 * f, 1.0, 0, 2300), .55, .9)
-    for k, m in enumerate((67, 71, 74)): add(x, marimba(m, .4), .98 + .09 * k, .8)
+    x = np.zeros(secs(2.6))
+    f = (1, 1.12)[i]
+    add(x, bp(foam(r, secs(1.0), 150, .5), 300, 1900) * env([(0, .3), (.7, 1), (1.0, 0)], 1.0), 0, 1.0)
+    for k in range(4): add(x, _thunk(r, .15, (1.1, 1.25, 1.4, 1.6)[k] * f), .08 + .22 * k, .9)               # walls, towers, keep, top
+    for at in (1.0, 1.24): add(x, modes(np.array([2093, 4186, 5650]) * f * .75, [.45, .25, .10], [1, .4, .2], .7, .0002), at, 1.3)
+    add(x, _flap(r, 1.2, .08), 1.02, .8); add(x, small(r, [(0, .2, "@o", (1.0, 1.2), .9), (.25, .45, "oa", (1.2, 1.4, 1.0), 1)], 165 * f, 1.0, 0, 2300), 1.45, .8)
+    for k, m in enumerate(((67, 71, 74), (71, 74, 79))[i]): add(x, marimba(m, .4), 1.85 + .09 * k, .8)
     return x
 
 
@@ -413,7 +460,7 @@ def _(r, i):
     f = 2 ** ((i * 2 % 5) / 11 - .18)
     add(x, modes(np.array([1570, 3140, 4240]) * f, [.22, .12, .05], [1, .4, .2], .35, .0002), 0, .7); add(x, _pop(r, 1.4 * f), .10, .8)
     add(x, small(r, [(0, .35, "wi" if i % 2 else "ya", (1.1, 1.6, 1.3), 1)], 480 * f, 1.6), .18, .8)
-    return x
+    return x * env([(0, 1), (.5, 1), (.62, 0), (.9, 0)], .9)
 
 
 @fx("builder_breaks", E, "You drive through the sandcastle. Checkout time.", 4, -17.5, 1, 400, 4, prio="high", real=((.8, 1.8), (150, 2100), (0, .2), (.05, 1.5), "a car in a sandpit"), note="When the car goes through it")
@@ -426,10 +473,33 @@ def _(r, i):
     return x
 
 
-@fx("builder_cries", E, "The sandcastle builder sees his life's work break.", 3, -23.5, 1, 1000, 5, real=((.8, 1.8), (250, 1900), (.02, 1.0), (.04, 1.5), "an architect at a demolition"), note="With Build_Cry, 0.5 s after builder_breaks")
+@fx("builder_cries", E, "The sandcastle builder sees his life's work break. He falls on his knees and sobs.", 3, -23.5, 1, 1500, 5, real=((2.2, 3.3), (250, 1900), (.02, 1.6), (.04, 3.0), "an architect at a demolition"), note="On frame 1 of Build_Cry, together with builder_breaks. He's on his knees from frame 40, and sobs from 58, every 10 frames. If he goes on crying after that, let him do it quietly")
 def _(r, i):
+    x = np.zeros(secs(3.1))
     f = (165, 178, 155)[i]
-    return small(r, [(0, .9, "oao", (1.2, 1.8, 1.5, 1.0), 1), (1.0, .14, "@u", (1.1, .9), .7), (1.18, .14, "@u", (1.0, .85), .6)], f, 1.0, .25, 2300)
+    add(x, small(r, [(0, .9, "oao", (1.2, 1.8, 1.5, 1.0), 1)], f, 1.0, .25, 2300), .02, 1.0); add(x, _thunk(r, .2, 1.4), 1.30, 1.0)
+    for k in range(4): add(x, small(r, [(0, .16, "@u", (1.25 - .04 * k, .9), 1)], f, 1.0, .25, 2300), 1.88 + .333 * k, .7 * .85 ** k)
+    return x
+
+
+@fx("builder_swats", E, "The sandcastle builder hits you with his spade. Flat, like a fly.", 3, -22, 1, 400, 6, real=((.7, 1.5), (250, 2700), (.3, .7), (.04, 1.3), "a very large fly swatter"), note="On frame 1 of Build_Attack, the spade lands on frame 19", hits=(.6,))
+def _(r, i):
+    x = np.zeros(secs(1.2))
+    f = (1, 1.1, .92)[i]
+    add(x, small(r, [(0, .28, "@e", (1.0, 1.6), 1)], 165 * f, 1.0, 0, 2300), .05, .5); add(x, whoosh(r, .4, 260 * f, 1500 * f, .85, 1.3, -.7), .24, 1.1)
+    add(x, bp(white(r, secs(.1)), 350, 2500, 1) * np.exp(-tline(.1) / .012), .60, 2.4); add(x, modes(np.array([520, 1130, 1870]) * f, [.12, .08, .05], [1, .6, .3], .25, .0005), .60, 1.3); add(x, _thunk(r, .2, 1.3 * f), .60, 1.0)
+    return x
+
+
+@fx("builder_down", E, "The sandcastle builder is beaten: his own spade comes back down on his bucket, and the bucket slips over his face.", 2, -21.5, 1, 500, 5, real=((1.8, 2.9), (250, 2500), (.5, 1.1), (.04, 2.6), "a helmet doing its job"), note="On frame 1 of Build_Down. The spade hits the bucket on frame 28, he sits down on nothing on 62", hits=(.9,))
+def _(r, i):
+    x = np.zeros(secs(2.5))
+    f = (1, 1.08)[i]
+    add(x, small(r, [(0, .4, "ou", (1.4, 1.7, 1.1), 1)], 165 * f, 1.0, 0, 2300), .02, .7); add(x, whoosh(r, .5, 1300, 350, .8, 1.3, -.7), .38, .6)
+    add(x, modes(np.array([310, 690, 1180, 1790]) * f, [.18, .13, .09, .06], [1, .8, .6, .4], .4, .0006), .90, 3.0); add(x, _thunk(r, .2, 1.4 * f), .90, 1.2); add(x, rubber(r, 210 * f, .2, .08, .06, .3), 1.05, .6)
+    y = small(r, [(0, .5, "uou", (1.2, 1.5, 1.1), 1)], 165 * f, 1.0, 0, 900); add(x, y + .8 * svf(y, 620, 7)[1], 1.22, .9)      # in a bucket
+    add(x, _thunk(r, .3, 1.1 * f), 2.03, .7); add(x, bp(foam(r, secs(.2), 130), 300, 1500) * np.exp(-tline(.2) / .05), 2.03, .9)
+    return x
 
 
 # ================================================================ the balloon seller
