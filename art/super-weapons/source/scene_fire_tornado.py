@@ -1,5 +1,5 @@
 # Two dancers on road 1, and nobody near them can stand still. Run by shot.py
-FTB=ROOT_+'/fire-tornado.blend';stretch(int(os.getenv('RD','1')),int(os.getenv('I0','330')),look=(15,1.5,3.8),up=6.0)
+FTB=ROOT_+'/fire-tornado.blend';stretch(int(os.getenv('RD','1')),int(os.getenv('I0','300')),look=(15,1.5,3.8),up=6.0)
 place(still(FTB,'SauceDancer_Mesh','SauceDancer_Dance',5),CM@Matrix.Translation((-.56,1.835,.78)));q=random.Random(9);HERO=[];HOLES=[]
 for m,s_,f,yaw in((20,-5.2,8,12),(35,6.5,32,-10)):p=road(m,s_)[0];place(still(FTB,'FireTornado_Mesh','FireTornado_Loop',f),facing(p,CAM,yaw=yaw));HERO.append((p+Z*7,3.6));HOLES.append((m,s_,5.4))
 KP=[]

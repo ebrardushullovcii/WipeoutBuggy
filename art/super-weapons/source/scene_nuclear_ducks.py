@@ -1,6 +1,6 @@
 # Five ducks at once: two just gone off, one about to, two still on their way. Road 2. Run by shot.py
 ND=ROOT_+'/nuclear-ducks.blend';stretch(int(os.getenv('RD','2')),int(os.getenv('I0','300')),look=(14,2.4,2.0),up=5.9)
-place(still(ND,'BathTub_Mesh','BathTub_Fire',9),CM@Matrix.Translation((-1.0,1.08,1.31))@Matrix.Rotation(pi,4,'Z'));q=random.Random(5);HERO=[];HOLES=[]
+place(still(ND,'BathTub_Mesh','BathTub_Fire',9),CM@Matrix.Translation((-1.04,1.06,1.31))@Matrix.Rotation(pi,4,'Z'));q=random.Random(5);HERO=[];HOLES=[]
 def duck_at(m,s_,z,clip,f,yaw=0,bub=False):
  p=road(m,s_)[0];M=facing(p+Z*z,CAM,yaw=yaw);place(still(ND,'BathDuck_Mesh',clip,f),M);HERO.append((p+Z*(z+1.6),2.2))
  if bub:place(still(ND,'BathDuck_Bubble',clip,f),M)

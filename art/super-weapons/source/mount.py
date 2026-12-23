@@ -34,7 +34,7 @@ for n,(f,p,z) in MORE.items():
 P[PART].parent=None;P[PART].location=SPOT;P[PART].rotation_euler.z=radians(TURN)
 for n,o in list(W.items())+list(P.items()):
  if o not in keepW and o not in keepP:D.objects.remove(o,do_unlink=True)
-W={o.name:o for o in keepW};rig=next(o for o in keepP if o.type=='ARMATURE');body=[o for o in keepP if o.type=='MESH' and '_LOD' not in o.name];[setattr(o,'hide_render',True) for o in keepP if '_LOD' in o.name]
+W={o.name:o for o in keepW};rig=next(o for o in keepP if o.type=='ARMATURE');ARMS=bool(os.getenv('ARMS'));[setattr(o,'hide_render',True) for o in keepP if 'HitchArms' in o.name and not ARMS];body=[o for o in keepP if o.type=='MESH' and '_LOD' not in o.name and (ARMS or 'HitchArms' not in o.name)];[setattr(o,'hide_render',True) for o in keepP if '_LOD' in o.name]
 C=load(ART+'/hero-buggy/buggy.blend',['HERO BUGGY'])
 with D.libraries.load(ART+'/drivers/nana-nitro/nana-nitro.blend') as (x,y):y.objects=x.objects;y.actions=[n for n in x.actions if 'Seated' in n]
 for o in y.objects:S.collection.objects.link(o)
@@ -58,7 +58,7 @@ if MODE=='check':
     for k,u in fixed:
      z=len(t.overlap(u))
      if z:hit.setdefault((c,k),[]).append((f,z))
- car=[(o.name,len(tree(body[0]).overlap(tree(o)))) for o in C.values() if o.type=='MESH'];print('OUT touches weapons or driver:',{k:'%d frames, worst %s'%(len(v),max(v,key=lambda a:a[1])) for k,v in hit.items()} or 'nothing');print('OUT stands on:',[x for x in car if x[1]]);sys.exit()
+ car=[(o.name,sum(len(tree(q).overlap(tree(o))) for q in body)) for o in C.values() if o.type=='MESH'];print('OUT touches weapons or driver:',{k:'%d frames, worst %s'%(len(v),max(v,key=lambda a:a[1])) for k,v in hit.items()} or 'nothing');print('OUT stands on:',[x for x in car if x[1]]);sys.exit()
 PC,SP,WH=int(A[2]),int(A[3]),A[4];use(list(CLIPS)[0]);S.frame_set(SHOW)
 if D.objects.get('Mortar_Turntable'):D.objects['Mortar_Turntable'].rotation_euler.z=radians(150)
 me=D.meshes.new('floor');me.from_pydata([(-900,-900,0),(900,-900,0),(900,900,0),(-900,900,0)],[],[(0,1,2,3)]);m=D.materials.new('floor');m.use_nodes=True;m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.10,.42,.44,1);m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.8;me.materials.append(m);S.collection.objects.link(D.objects.new('floor',me))
