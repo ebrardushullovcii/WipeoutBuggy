@@ -1,10 +1,14 @@
 #include "FxField.h"
 #include "InstancePool.h"
+#include "TunePanel.h"
 #include "WeaponCarPart.h"
 
 /**
  * Ghost cars. Your own drive from a few seconds ago comes along behind you under a bed sheet, and shouts boo at everybody it passes.
  * The sheet is too short, so the car's wheels stick out below. They turn and steer as they did then.
+ *
+ * Mini evolution, Spare Sheets: whoever gets scared gets a sheet too. He can't see a thing, runs to the next group in his flip-flops and shouts boo for you.
+ * Whoever he scares gets no sheet, so it ends. The sheet saves him from the hit, but only until it blows away.
  */
 class FGhostAct : public FCarPartAct
 {
@@ -22,23 +26,57 @@ class FGhostAct : public FCarPartAct
 		FTransform Rim[4];
 		uint64 RimSeen = 0;
 	};
+	/** A surfer under a sheet. T runs through the clip of what he does. */
+	enum class EDo : uint8 { Caught, Runs, Shouts };
+	struct FSpare
+	{
+		int32 Id = 0, Cloth = 0, Goal = 0;
+		FShot W;
+		EDo Do = EDo::Caught;
+		double Born = 0, Think = 0, Rest = 0;
+		FVector At = FVector::ZeroVector;
+		float Yaw = 0, Size = 1, T = 0;
+		bool bShouted = false;
+		TArray<int32> Scared;
+		FPropMemo Memo;
+	};
+	TArray<FSpare> Spares;
 	TArray<FMoment> Trail; // oldest first
 	TArray<FGhost> Ghosts;
 	TMap<FString, FInstancePool> Rims;
 	FName Shape, Sheets[3], Exhaust;
 	double Turned[4] = {};
-	FPropMemo Folds[2];
+	FPropMemo Folds[2], Pile[8];
 	static constexpr int32 MostSeen = 6;
-	static constexpr float Step = 0.05f, Strikes = 0.21f; // Ghost_Boo hits on frame 6
+	static constexpr float Step = 0.05f, Strikes = 0.21f; // Ghost_Boo hits on frame 6, and so does Spare_Boo
+	static constexpr ESurferClip CatchClip = WeaponClips::SpareCatch<ESurferClip>(), RunClip = WeaponClips::SpareRun<ESurferClip>(), BooClip = WeaponClips::SpareBoo<ESurferClip>();
 
 public:
-	virtual TArray<FName> Pieces() const override { return { "Ghost_Buggy", "Ghost_Motorcycle", "Ghost_Monster", "Ghost_Puff", "Boo_Word", "Boo_Ring", "Fold_2", "Fold_3" }; }
+	/** The numbers of the mini evolution. A row in data/weapon_evolution_stats.csv wins, and the F1 page wins over that. */
+	static inline FTrickNumber SheetSeconds = FTrickNumber(TEXT("SheetSeconds"), 5.6f); // so long he runs around
+	static inline FTrickNumber SheetSpeed = FTrickNumber(TEXT("SheetSpeed"), 4.5f); // m/s
+	static inline FTrickNumber SheetSight = FTrickNumber(TEXT("SheetSight"), 20.f); // m, how far he goes for somebody to scare
+	static inline FTrickNumber SheetRadius = FTrickNumber(TEXT("SheetRadius"), 0.6f); // his boo, as a share of the ghost car's Radius
+	static inline FTrickNumber SheetDamage = FTrickNumber(TEXT("SheetDamage"), 0.7f); // and of its Damage
+	static inline FTrickNumber SheetsPerBoo = FTrickNumber(TEXT("SheetsPerBoo"), 2.f); // how many get one when a ghost car shouts
+	static inline FTrickNumber SheetsAtOnce = FTrickNumber(TEXT("SheetsAtOnce"), 6.f); // as many as can go from the pile
+	/** From the F1 menu: the nearest surfer gets a sheet, whether a ghost is there or not. */
+	static inline bool bSheetNow = false;
+
+	virtual TArray<FName> Pieces() const override
+	{
+		return { "Ghost_Buggy", "Ghost_Motorcycle", "Ghost_Monster", "Ghost_Puff", "Boo_Word", "Boo_Ring", "Fold_2", "Fold_3",
+			"Spare_White", "Spare_Roses", "Spare_Picnic", "FlipFlops", "Stack_Rest", "Stack_4", "Stack_5", "Stack_6", "Stack_7", "Stack_8", "Stack_9", "Stack_Sign" };
+	}
 	// He irons his own hem, and throws an arm up when one of the others scares somebody.
 	virtual FPartClips Part() const override { return { TEXT("Ironing_Loop"), TEXT("Ironing_Boo"), 1.5f }; }
-	virtual void Clear() override { Trail.Reset(); Ghosts.Reset(); }
+	virtual void Clear() override { Trail.Reset(); Ghosts.Reset(); Spares.Reset(); }
+	/** The same boo. What is new happens to those who hear it, see Scare(). */
+	virtual bool FireEvolved(const FShot& W) override { return Fire(W); }
 
 	virtual bool Fire(const FShot& W) override
 	{
+		if (IsOn() && !W.bEvolved) return FireEvolved(FTricks::Stronger(W));
 		bool bAny = false;
 		for (int32 i = 0; i < Ghosts.Num(); ++i)
 		{
@@ -55,6 +93,7 @@ public:
 	{
 		WatchPart();
 		if (!Car()) return;
+		MoveSpares(Dt);
 		const FCarModel& C = Car()->Model();
 		if (C.Name != Shape) Dress(C);
 		const FShot W = Shot();
@@ -104,9 +143,12 @@ public:
 		// A clean sheet in the basket for every ghost. The first one belongs to the ironing board.
 		if (PartShown()) for (int32 i = 1; i < FMath::Min(Shot().Count, 3); ++i) Put(i == 1 ? FName("Fold_2") : FName("Fold_3"), PartNow(), NAME_None, 0.f, &Folds[i - 1]);
 		for (TPair<FString, FInstancePool>& P : Rims) P.Value.End();
+		for (FSpare& B : Spares) Put(Cloth(B.Cloth), FTransform(FPropArt::Facing(B.Yaw), B.At, FVector(B.Size)), Moves(B.Do), SpareTime(B), &B.Memo);
+		if (PartShown() && IsOn()) DrawPile();
 	}
 
 private:
+	// ---------------------------------------------------------------- the ghost cars
 	/** Another car, another sheet. The good white one, grandma's roses, and the picnic cloth, if they are there. */
 	void Dress(const FCarModel& C)
 	{
@@ -173,7 +215,7 @@ private:
 		const FVector2f At(P.X, P.Y);
 		const float Ground = Floor(At, P.Z);
 		TArray<FSurfer*> Out = Near(At, W.Radius, W);
-		Out.RemoveAll([&](const FSurfer* S) { return !Crowd().InAir(*S) && FMath::Abs(S->Pos.Z - Ground) > 450.f; });
+		Out.RemoveAll([&](const FSurfer* S) { return (!Crowd().InAir(*S) && FMath::Abs(S->Pos.Z - Ground) > 450.f) || Under(S->Id); }); // ghosts aren't afraid of ghosts
 		return Out;
 	}
 
@@ -195,7 +237,15 @@ private:
 			Show("Boo_Word", "Boo_Pop", FTransform(FPropArt::Facing(YawAlong(Car()->CameraPlace().GetLocation() - Word)), Word, FVector(Size)), 0.7f, 0.15f);
 		}
 		Say("ghost_boo", P);
-		for (FSurfer* S : Close(P, W))
+		TArray<FSurfer*> Heard = Close(P, W);
+		if (W.bEvolved)
+		{
+			Heard.Sort([&P](const FSurfer& A, const FSurfer& B) { return FVector::DistSquared(A.Pos, P) < FVector::DistSquared(B.Pos, P); });
+			const int32 PerBoo = FMath::RoundToInt(Tuned(SheetsPerBoo));
+			int32 Given = 0;
+			Heard.RemoveAll([&](FSurfer* S) { return Given < PerBoo && Cover(*S, W, i % 3) && ++Given; });
+		}
+		for (FSurfer* S : Heard)
 		{
 			// They run, trip and fly. Being scared is more of a jump than a hit.
 			FBlow Blow; Blow.End = Dice().FRand() < 0.5f ? ESurferClip::Dropped : ESurferClip::Blasted;
@@ -246,6 +296,155 @@ private:
 		}
 		G.RimSeen = GFrameCounter;
 	}
+
+	// ---------------------------------------------------------------- the spare sheets
+	static FName Cloth(int32 i) { static const FName All[3] = { "Spare_White", "Spare_Roses", "Spare_Picnic" }; return All[i % 3]; }
+	static FName Moves(EDo Do) { return Do == EDo::Caught ? FName("Spare_Catch") : Do == EDo::Runs ? FName("Spare_Run") : FName("Spare_Boo"); }
+	bool Under(int32 Id) const { return Spares.ContainsByPredicate([Id](const FSpare& B) { return B.Id == Id; }); }
+	/** Where the clip is. Only the run goes round. */
+	float SpareTime(const FSpare& B) const { return B.Do == EDo::Runs ? FMath::Fmod(B.T, FMath::Max(ClipSeconds("Spare_White", "Spare_Run"), 0.1f)) : B.T; }
+
+	/** A sheet drops on him. It fits the normal surfers, whatever they look like. */
+	bool Cover(FSurfer& S, const FShot& W, int32 Pattern)
+	{
+		if (Spares.Num() >= FMath::RoundToInt(Tuned(SheetsAtOnce)) || S.bDead || S.Kind != 0 || S.Info->bBoss || S.Info->bFlies || S.Pos.Z - Floor(S.Flat(), S.Pos.Z) > 80.f || !Arms->Art().Has("Spare_White")) return false;
+		if (!Grab(S, LongestHold, CatchClip != ESurferClip::Num ? CatchClip : ESurferClip::Hit)) return false;
+		FSpare B;
+		B.Id = S.Id; B.Cloth = Pattern; B.W = W; B.Born = B.Rest = Now(); B.At = S.Pos; B.Yaw = S.Yaw; B.Size = S.Size;
+		Spares.Add(MoveTemp(B));
+		Say("ghost_start", S.Pos, 0.6f, 1.5f); // the same flap as for the car, for somebody smaller
+		return true;
+	}
+
+	void MoveSpares(float Dt)
+	{
+		if (bSheetNow)
+		{
+			bSheetNow = false;
+			const FShot W = FTricks::Stronger(Shot());
+			FSurfer* First = nullptr; float Best = MAX_flt;
+			if (Level() > 0) for (FSurfer* S : Near(CarFlat(), 6000.f, W)) if (const float D = FVector::Dist(S->Pos, CarAt()); D < Best && S->Kind == 0 && !Under(S->Id)) { Best = D; First = S; }
+			if (First) Cover(*First, W, Dice().RandRange(0, 2));
+		}
+		const double T = Now();
+		const float Last = FMath::Min(Tuned(SheetSeconds), 5.8f); // nobody is held for longer than 6
+		for (int32 k = 0; k < Spares.Num(); ++k)
+		{
+			FSpare& B = Spares[k];
+			FSurfer* S = Who(B.Id);
+			if (!S || S->Mood != ESurferMood::Held || T - B.Born > Last)
+			{
+				const FSpare Done = B; // a copy, because a hit can end the round and clear the list
+				Spares.RemoveAt(k--);
+				if (!S) Empty(Done); else Uncover(Done, *S);
+				continue;
+			}
+			B.T += Dt * (B.Do == EDo::Runs ? Tuned(SheetSpeed) / 2.5f : 1.f); // the clip was made for 2.5 m/s
+			if (B.Do == EDo::Caught && B.T >= ClipSeconds("Spare_White", "Spare_Catch")) { B.Do = EDo::Runs; B.T = 0.f; }
+			else if (B.Do == EDo::Shouts && B.T >= ClipSeconds("Spare_White", "Spare_Boo")) { B.Do = EDo::Runs; B.T = 0.f; B.Goal = 0; B.Rest = T + 0.3; }
+			if (B.Do == EDo::Runs) Run(B, Dt);
+			S->Pos = B.At; S->Yaw = B.Yaw; S->Vel = FVector::ZeroVector;
+			// What he does under the sheet has to fit the sheet, or he looks out.
+			S->HoldClip = B.Do == EDo::Caught ? (CatchClip != ESurferClip::Num ? CatchClip : ESurferClip::Hit) : B.Do == EDo::Runs ? (RunClip != ESurferClip::Num ? RunClip : ESurferClip::Run) : BooClip != ESurferClip::Num ? BooClip : ESurferClip::Cheer;
+			if (S->Clip == S->HoldClip) S->ClipTime = SpareTime(B);
+			if (B.Do == EDo::Shouts && !B.bShouted && B.T >= Strikes) { B.bShouted = true; Squeak(k); if (Spares.IsEmpty()) return; }
+		}
+	}
+
+	/** Blind, but always towards the next group that he hasn't met yet. */
+	void Run(FSpare& B, float Dt)
+	{
+		const float Radius = SmallBoo(B.W), Speed = Tuned(SheetSpeed) * 100.f;
+		const FVector2f Here(B.At.X, B.At.Y);
+		if (Now() >= B.Think)
+		{
+			B.Think = Now() + 0.5;
+			const FSurfer* S = Choose(Near(Here, Tuned(SheetSight) * 100.f, B.W), 12, [&](const FSurfer& O)
+			{
+				if (Under(O.Id) || B.Scared.Contains(O.Id) || FMath::Abs(O.Pos.Z - B.At.Z) > 300.) return -1000.f;
+				return Around(O.Flat(), Radius) - FVector2f::Distance(O.Flat(), Here) / 300.f;
+			});
+			B.Goal = S && !Under(S->Id) && !B.Scared.Contains(S->Id) ? S->Id : 0;
+		}
+		if (const FSurfer* S = Who(B.Goal))
+		{
+			const FVector2f To = S->Flat() - Here;
+			if (To.Size() < Radius * 0.6f && Now() >= B.Rest) { B.Do = EDo::Shouts; B.T = 0.f; B.bShouted = false; Say("ghost_boo", B.At, 0.7f, 1.45f); return; }
+			B.Yaw += FMath::FindDeltaAngleDegrees(B.Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X))) * (1.f - FMath::Exp(-6.f * Dt));
+		}
+		else B.Yaw += 70.f * FMath::Sin(Clock() * 2.f + B.Id) * Dt; // nobody there, so he zigzags
+		const FVector Next = B.At + Toward(B.Yaw) * Speed * Dt;
+		const float Ground = Floor(FVector2f(Next.X, Next.Y), B.At.Z);
+		if (FMath::Abs(Ground - B.At.Z) > FMath::Max(2.5f * Speed * Dt, 40.f)) { B.Yaw += 200.f * Dt; return; } // a wall or an edge: he feels his way around
+		B.At = FVector(Next.X, Next.Y, Ground);
+	}
+
+	float SmallBoo(const FShot& W) const { return W.Radius * Tuned(SheetRadius); }
+
+	/** His boo is higher and smaller than the car's. */
+	void Squeak(int32 k)
+	{
+		const FSpare B = Spares[k];
+		const float Radius = SmallBoo(B.W);
+		Show("Boo_Ring", "Boo_Pop", FTransform(OnSlope(B.At, B.Yaw), B.At + Skyward(14), FVector(Radius / 400.f)), 0.7f, 0.2f);
+		const FVector Word = B.At + Skyward(270);
+		Show("Boo_Word", "Boo_Pop", FTransform(FPropArt::Facing(YawAlong(Car()->CameraPlace().GetLocation() - Word)), Word, FVector(0.4)), 0.7f, 0.15f);
+		TArray<FSurfer*> List = Close(B.At, B.W);
+		List.RemoveAll([&](const FSurfer* S) { return FVector::Dist2D(S->Pos, B.At) > Radius || B.Scared.Contains(S->Id); });
+		for (const FSurfer* S : List) Spares[k].Scared.Add(S->Id); // before the first hit, which can clear the list
+		const float Damage = B.W.Damage * Tuned(SheetDamage);
+		for (FSurfer* S : List)
+		{
+			FBlow Blow; Blow.End = Dice().FRand() < 0.5f ? ESurferClip::Dropped : ESurferClip::Blasted;
+			Blow.Kick = (S->Pos - B.At).GetSafeNormal2D() * Dice().FRandRange(300.f, 550.f) + Skyward(Dice().FRandRange(600.f, 900.f));
+			Strike(*S, Damage, B.W, Blow);
+		}
+	}
+
+	/** The sheet blows away behind him. Now he is a dizzy surfer again, and gets the hit that it saved him from. */
+	void Uncover(const FSpare& B, FSurfer& S)
+	{
+		Show(Cloth(B.Cloth), "Spare_Vanish", FTransform(FPropArt::Facing(B.Yaw), B.At - Toward(B.Yaw) * 70., FVector(B.Size)), ClipSeconds("Spare_White", "Spare_Vanish") + 0.3f, 0.3f);
+		if (S.Mood == ESurferMood::Held) Release(S, Toward(B.Yaw) * 150. + Skyward(250));
+		FBlow Blow; Blow.End = ESurferClip::Dropped; Blow.Kick = Toward(B.Yaw) * 250. + Skyward(Dice().FRandRange(650.f, 900.f));
+		Strike(S, B.W.Damage, B.W, Blow);
+	}
+
+	/** Beaten under his sheet: nobody home. Only the flip-flops are left. */
+	void Empty(const FSpare& B)
+	{
+		const FTransform At(FPropArt::Facing(B.Yaw), B.At, FVector(B.Size));
+		const float Falls = ClipSeconds("Spare_White", "Spare_Vanish");
+		Show(Cloth(B.Cloth), "Spare_Vanish", At, Falls + 0.2f, 0.2f);
+		Show("FlipFlops", NAME_None, At, Falls + 2.f, 0.4f);
+		if (FSurfer* S = Crowd().Surfers.FindByPredicate([&B](const FSurfer& O) { return O.Id == B.Id; })) S->GoneAt = FMath::Min(S->GoneAt, Crowd().Clock());
+	}
+
+	/** TAKE ONE! For everybody under a sheet there is one less on the pile, and the sign sinks with it. It rocks along with the ironing board. */
+	void DrawPile()
+	{
+		static const FName Sheet[6] = { "Stack_4", "Stack_5", "Stack_6", "Stack_7", "Stack_8", "Stack_9" };
+		const float Rate = Part().Rate, Since = float(Now() - Arms->FiredAt(Weapon)) * Rate;
+		const bool bBoo = Since < ClipSeconds("Stack_Rest", "Ironing_Boo");
+		const FName Clip = bBoo ? FName("Ironing_Boo") : FName("Ironing_Loop");
+		const float Time = bBoo ? Since : Clock();
+		const FTransform At = PartNow();
+		const int32 Out = FMath::Min(Spares.Num(), 6);
+		Put("Stack_Rest", At, Clip, Time, &Pile[0]);
+		for (int32 i = 0; i < 6 - Out; ++i) Put(Sheet[i], At, Clip, Time, &Pile[1 + i]);
+		Put("Stack_Sign", FTransform(FVector(0, 0, -5.2f * Out)) * At, Clip, Time, &Pile[7]);
+	}
 };
 
 static TWeaponAct<FGhostAct> GhostCars(TEXT("GhostCars"), TEXT("Ghosts"));
+
+static FTunePageMaker GhostCarsLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel&)
+{
+	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: seconds under the sheet"), TEXT("s"), TEXT("GhostCars"), FGhostAct::SheetSeconds, 0.2, 1, 5.8, 1);
+	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: how fast he runs"), TEXT("m/s"), TEXT("GhostCars"), FGhostAct::SheetSpeed, 0.5, 1, 12, 1);
+	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: how far a small boo reaches"), TEXT("of a big one"), TEXT("GhostCars"), FGhostAct::SheetRadius, 0.1, 0.2, 1.5, 1);
+	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: damage of a small boo"), TEXT("of a big one"), TEXT("GhostCars"), FGhostAct::SheetDamage, 0.1, 0, 3, 1);
+	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: new ones with every boo"), TEXT(""), TEXT("GhostCars"), FGhostAct::SheetsPerBoo, 1, 1, 6, 0);
+	FTricks::Line(P, TEXT("Ghosts, Spare Sheets: small ghosts at once"), TEXT(""), TEXT("GhostCars"), FGhostAct::SheetsAtOnce, 1, 1, 12, 0);
+	P.Action(TEXT("Ghosts, Spare Sheets: the nearest surfer gets a sheet"), [] { FGhostAct::bSheetNow = true; });
+}, FTricks::Shown);

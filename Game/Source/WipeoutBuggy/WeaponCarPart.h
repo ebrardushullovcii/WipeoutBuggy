@@ -1,21 +1,27 @@
 #pragma once
 
 #include "BuggyPawn.h"
-#include "WeaponAct.h"
+#include "WeaponTrick.h"
 
 /**
  * For weapons that show their part on the car themselves, because it turns, changes with the level or sits in the wheels.
  * Bake the part under other names than the one in places.json. Then AArsenal::DrawParts finds nothing to show, and PartPlace() still knows the place.
+ *
+ * It is also for weapons that turn into their mini evolution themselves, because the part on the car changes with it. It remembers when that happened.
+ * Start their Fire() with "if (IsOn() && !W.bEvolved) return FireEvolved(FTricks::Stronger(W));". Then the switch on the F1 page works too.
  */
-class FCarPartAct : public FWeaponAct
+class FCarPartAct : public FTrickAct
 {
 protected:
-	/** Call it at the start of Move(). It remembers when the part came onto the car. */
+	/** Call it at the start of Move(). It remembers when the part came onto the car, and when it evolved. */
 	void WatchPart()
 	{
 		if (Level() == 0) Came = -1.0;
 		else if (Came < 0.0 || Came > Now()) Came = Now();
+		if (IsOn() != bGrown || Grew > Now()) { bGrown = IsOn(); Grew = Now(); }
 	}
+	/** Seconds since it evolved, for the clip that shows it happen. */
+	float SinceEvolved() const { return bGrown ? float(Now() - Grew) : 0.f; }
 	bool PartShown() const { return Level() > 0 && Came >= 0.0 && Car() && !AArsenal::bHideParts; }
 	/** From 0 to a little over 1 and back to 1: it pops up out of nothing when it is new. */
 	float PartPop() const
@@ -45,5 +51,20 @@ protected:
 	static FQuat Along(const FVector& Dir) { return FRotationMatrix::MakeFromYZ(Dir.IsNearlyZero() ? FVector::RightVector : Dir, FMath::Abs(Dir.GetSafeNormal().Z) > 0.99 ? FVector::ForwardVector : FVector::UpVector).ToQuat(); }
 
 private:
-	double Came = -1.0;
+	double Came = -1.0, Grew = 0.0;
+	bool bGrown = false;
 };
+
+/**
+ * The surfers' new clips for the evolutions. They need new names in ESurferClip, which other people work on, so this compiles with and without them.
+ * Without them it gives Num, and the weapon shows the nearest thing there is.
+ */
+namespace WeaponClips
+{
+	template <class E> constexpr E ClingToe() { if constexpr (requires { E::ClingToe; }) return E::ClingToe; else return E::Num; }
+	template <class E> constexpr E ClingShorts() { if constexpr (requires { E::ClingShorts; }) return E::ClingShorts; else return E::Num; }
+	template <class E> constexpr E Plop() { if constexpr (requires { E::Plop; }) return E::Plop; else return E::Num; }
+	template <class E> constexpr E SpareCatch() { if constexpr (requires { E::SpareCatch; }) return E::SpareCatch; else return E::Num; }
+	template <class E> constexpr E SpareRun() { if constexpr (requires { E::SpareRun; }) return E::SpareRun; else return E::Num; }
+	template <class E> constexpr E SpareBoo() { if constexpr (requires { E::SpareBoo; }) return E::SpareBoo; else return E::Num; }
+}
