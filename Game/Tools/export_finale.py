@@ -4,8 +4,9 @@
 
 The .blend files themselves never change.
 """
-import os, sys
+import json, math, os, sys
 import bpy
+from mathutils import Matrix
 
 DAM, KING = 'map-dam/pieces/', 'bosses/surfer-king/'
 # What the GLB is called, then the .blend, then the only meshes it needs. Nothing means all of them.
@@ -24,6 +25,10 @@ FILES = {
     'bumper-car-board': ('bumper-car/bumper-car-board', None),
     'swan-boat-board': ('swan-boat/swan-boat-board', None),
     'stretch-limo-board': ('stretch-limo/limo-board', None),
+    # Pipe Dream's surprises beside the road
+    'pipe-tub': ('race-canyon/pieces/bathtub/bathtub', None),
+    'sneaky-firs': ('race-canyon/pieces/sneaking-forest/sneaking-forest', None),
+    'toll-booth': ('race-canyon/pieces/toll-booth/toll-booth', None),
     'hay-bale': ('lawnmower/hay-bale', ('HayBale',)),
 }
 
@@ -39,12 +44,29 @@ def passengers(art):
             if m.type == 'ARMATURE': m.object = rig
 
 
+def bather(art):
+    """Kip sits in Pipe Dream's bathtub. He hangs on its bone, so his piece goes wherever the tub's goes, and his clips get the tub's names."""
+    folder = os.path.join(art, 'race-canyon/pieces/bathtub'); seat = json.load(open(os.path.join(folder, 'bathtub.json'), encoding='utf8'))['seat']; tub = bpy.data.objects['Pipe Tub rig']; own = set(bpy.data.objects)
+    with bpy.data.libraries.load(os.path.join(folder, 'surfer-bathtub.blend')) as (there, here): here.objects = [n for n in there.objects if n.startswith('surfer-')]
+    for o in set(bpy.data.objects) - own:
+        bpy.context.scene.collection.objects.link(o)
+        if o.type != 'ARMATURE': continue
+        bone = tub.data.bones[seat['bone']]; o.parent, o.parent_type, o.parent_bone = tub, 'BONE', seat['bone']
+        o.matrix_parent_inverse = (bone.matrix_local @ Matrix.Translation((0, bone.length, 0))).inverted()
+        o.matrix_basis = Matrix.Translation((seat['x'], seat['y'], seat['z'])) @ Matrix.Rotation(math.radians(seat['yaw']), 4, 'Z') @ Matrix.Scale(seat['scale'], 4)
+        for t in o.animation_data.nla_tracks: t.name = t.name.replace('_Rider', '')
+        for rig in (tub, o):  # the tub starts a thousand times too small, inside the pipe. Nothing may be written down in that size
+            for t in rig.animation_data.nla_tracks: t.mute = True
+            for b in rig.pose.bones: b.matrix_basis = Matrix()
+
+
 def main(art, out, only):
     os.makedirs(out, exist_ok=True)
     for name, (path, meshes) in FILES.items():
         if only and name not in only: continue
         bpy.ops.wm.open_mainfile(filepath=os.path.join(art, path + '.blend'))
         if name == 'passengers': passengers(art)
+        if name == 'pipe-tub': bather(art)
         used = [o for o in bpy.data.objects if o.type == 'MESH' and (not meshes or o.name in meshes)]
         if meshes and len(used) != len(meshes): raise SystemExit(f'{name}: wanted {meshes}, found {[o.name for o in used]}')
         bpy.ops.object.select_all(action='DESELECT'); n = 0

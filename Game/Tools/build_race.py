@@ -1,6 +1,6 @@
 """Rebuilds /Game/Art/Race and /Game/Maps/<track> from ArtCache. Run by Import-Race.ps1 inside the Unreal editor.
 
-Stages (environment variable WB_RACE, comma separated): track, rivals, items, screens, map
+Stages (environment variable WB_RACE, comma separated): track, rivals, items, screens, map. boxes and people only paint the item boxes and the spectators again
 Uses the helpers and master materials of build_content.py, so that has to have run once.
 """
 import os
@@ -115,6 +115,7 @@ def make_track():
         ue.SystemLibrary.collect_garbage()
     EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
     json.dump(new, open(memo, 'w'))
+    if os.path.exists(os.path.join(CACHE, FOLDER, 'Kip_001.glb')): paint_people()
     say('track pieces', len(info))
     if OWN.get('plants_from'): make_plants()
 
@@ -167,6 +168,49 @@ def make_rivals():
     say('rivals', len(riders), 'riders', len(rest), 'vehicle parts', {k: list(v) for k, v in look.items()})
 
 
+def paint_people():
+    """The spectators and their boards are copies as well, so they get the shared paint too, with the colours and pictures from their file."""
+    import struct
+    for kind in ('Kip', 'Riptide_6_ft'):
+        raw = open(os.path.join(CACHE, FOLDER, kind + '_001.glb'), 'rb').read(); doc = json.loads(raw[20:20 + struct.unpack('<I', raw[12:16])[0]])
+        look = []
+        for m in doc['materials']:
+            pbr = m.get('pbrMetallicRoughness', {}); mi = fresh(f'MI_{kind}_{clean(m["name"])}', RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+            MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Atlas'))
+            if 'baseColorTexture' in pbr:
+                name = doc['images'][doc['textures'][pbr['baseColorTexture']['index']]['source']]['name']; pic = EAL.load_asset(f'/Game/Art/Parts/{FOLDER}/{kind}_001/{kind}_001/Textures/{name}')
+                if not pic: raise RuntimeError(f'{kind} has no picture {name}')
+                MEL.set_material_instance_texture_parameter_value(mi, 'Base', pic)
+            MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*pbr.get('baseColorFactor', (1, 1, 1, 1))))
+            for k, v in dict(Rough=pbr.get('roughnessFactor', 1), Metal=pbr.get('metallicFactor', 1), Glow=.06).items(): MEL.set_material_instance_scalar_parameter_value(mi, k, v)
+            MEL.update_material_instance(mi); look.append(mi)
+        for i in '123':
+            mesh = EAL.load_asset(f'{RACE}/Tracks/{TRACK}/{kind}_00{i}'); n = len(mesh.get_editor_property('static_materials'))
+            if n != len(look): raise RuntimeError(f'{kind}_00{i} has {n} parts, but there are {len(look)} paints')
+            for k, mi in enumerate(look): mesh.set_material(k, mi)
+            nanite(mesh, False, False)  # the shared paint can't do Nanite, and these are simple figures
+        say(kind, 'painted with', len(look))
+
+
+def paint_boxes():
+    """All item boxes are drawn in one go, as copies. The paint from the Blender file isn't allowed for copies, and the game then shows them gray.
+    So they get the same shared paint as the towers, with their own pictures."""
+    pics = '/Game/Art/Parts/race_items/ItemBox_Frame/ItemBox_Frame/Textures/'
+    base, orm = EAL.load_asset(pics + 'Arsenal_Paint'), EAL.load_asset(pics + 'Arsenal_ORM')
+    if not base or not orm: raise RuntimeError('the item boxes have no pictures, import the items first')
+    props(orm, srgb=False, compression_settings=ue.TextureCompressionSettings.TC_DEFAULT)
+    look = {}
+    for kind, parent, numbers in (('Paint', 'M_Atlas', dict(Rough=1)), ('Glass', 'M_AtlasGlass', dict(Rough=.6, Alpha=.22, Glow=.12)), ('Glow', 'M_Atlas', dict(Rough=1, Glow=.6))):
+        mi = fresh('MI_Box_' + kind, RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+        MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/{parent}'))
+        for k, v in dict(Base=base, ORM=orm).items(): MEL.set_material_instance_texture_parameter_value(mi, k, v)
+        for k, v in numbers.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, v)
+        o = mi.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); mi.set_editor_property('base_property_overrides', o)
+        MEL.update_material_instance(mi); look['M_Arsenal_' + kind] = mi
+    for n in ('Frame', 'Panels', 'Question', 'Corner'): share(EAL.load_asset(f'{RACE}/Items/ItemBox_{n}'), look, 'ItemBox_' + n, 'M_Arsenal_Paint')
+    say('item boxes painted', {n: [m.get_name() for m in paints(EAL.load_asset(f'{RACE}/Items/ItemBox_{n}')).values()] for n in ('Frame', 'Panels', 'Question')})
+
+
 def make_items():
     folder = os.path.join(CACHE, 'race_items')
     if EAL.does_directory_exist('/Game/Art/Parts/race_items'): EAL.delete_directory('/Game/Art/Parts/race_items')
@@ -178,6 +222,7 @@ def make_items():
         share(mesh, look, name, 'M_Arsenal_Paint')
     import_skinned('race_items', 'Seagull', RACE + '/Seagull', 'Gull', ('Gull_Fly', 'Gull_Grab'))
     share(EAL.load_asset(RACE + '/Seagull/Gull'), look, 'Seagull', 'M_Arsenal_Paint')
+    paint_boxes()
 
 
 def make_screens_and_sounds():
@@ -262,7 +307,7 @@ def make_race_map():
     vec = lambda p: ue.Vector(p[0] * 100, -p[1] * 100, p[2] * 100)
     track = spawn(ue.RaceTrack, 'Race track')
     cuts = [props(ue.RaceCut(), start=c['start'], end=c['end'], length=c['length'], points=[vec(p) for p in c['points']], half=c['half']) for c in r['cuts']]
-    props(track, track_name=TRACK, step=r['step'], first=r['first'], length=r['length'], points=[vec(p) for p in r['points']], half=r['half'], bank=r['bank'], cuts=cuts,
+    props(track, track_name=TRACK, step=r['step'], first=r['first'], length=r['length'], points=[vec(p) for p in r['points']], half=r['half'], bank=r['bank'], shoulder=r['shoulder'], cuts=cuts,
           lips=[j['lip'] for j in r['jumps']], gaps=[j['gap'] for j in r['jumps']], bridges=r['bridges'], spans=[a for _, a in sorted(spans, key=lambda s: s[0])],
           grid=[heading(m['matrix']) for n, m in sorted(marks.items()) if n.startswith('Grid')],
           boxes=[vec([m['matrix'][i][3] for i in range(3)]) for n, m in sorted(marks.items()) if n.startswith('Item')], plate=mesh_of['Release_plate'])
@@ -277,7 +322,7 @@ def make_race_map():
     say('race map', len(layout['places']), 'placements,', len(batches), 'batches,', sum(map(len, plants.values())), 'plants,', len(spans), 'bridges,', len(resets), 'resets')
 
 
-for stage, fn in (('track', make_track), ('rivals', make_rivals), ('items', make_items), ('screens', make_screens_and_sounds), ('map', make_race_map)):
+for stage, fn in (('rivals', make_rivals), ('items', make_items), ('boxes', paint_boxes), ('people', paint_people), ('screens', make_screens_and_sounds), ('track', make_track), ('map', make_race_map)):
     if stage not in STAGES: continue
     try:
         fn()

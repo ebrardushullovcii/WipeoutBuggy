@@ -157,7 +157,12 @@ PIECES['shirt-roll'] = dict(Shirt_Roll=dict(root='X_Shirt_Roll'))
 PIECES['team-shirts'] = dict(Shirt_Shrunk=dict(clips=0), Shirt_Boss=dict(clips=0))
 # Clamantha's loose pieces, and Mr. Please, the loan shark, on his feet
 PIECES['bank-loose'] = dict(Xp_Sack=dict(root='X_Sack', clips=0), Coupon=dict(root='X_Coupon', clips=0), Contract=dict(root='X_Contract', clips=0), Loan_Shark=dict(root='X_Shark', clips=['Shark_Walk', 'Shark_Bite']), Clam_Star=dict(root='CL_Star', clips=0))
-LOOPS = re.compile(LOOPS.pattern + r'|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
+# Sublet's loose pieces and his three flatmates, who share their bones and clips
+PIECES['sublet-loose'] = dict(Sublet_Sign=dict(root='HC_Post'), Flowerpot=dict(root='P4_Pot_L'), Flowerpot_Broken=dict(root='P4_Pot_Broken'), Sublet_Mound=dict(root='M6_Mound'))
+PIECES['flatmates'] = {'Flatmate_' + n: dict(root='Flatmate', only=['Flatmate_' + n]) for n in ('Teapot', 'Boot', 'Bucket')}
+# Norbert's loose pieces. The buses play Drive, 4.8 m for each round
+PIECES['norbert-loose'] = {n: {} for n in ('Sign_Ground', 'Sign_Ground_2', 'Sign_Ground_3', 'Guide_Umbrella', 'Bus', 'Bus_Double')}
+LOOPS = re.compile(LOOPS.pattern + r'|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
 ONCE.add('Kraken_WalkTheDog')
 
 
