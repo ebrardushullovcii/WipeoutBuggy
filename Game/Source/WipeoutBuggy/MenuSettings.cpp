@@ -1,5 +1,7 @@
 // The settings screen, for the title and the pause menu. See MenuScreens.h, and GameSettings.h for the rows.
 #include "MenuScreens.h"
+#include "Engine/Engine.h"
+#include "GameFramework/GameUserSettings.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 
@@ -10,6 +12,7 @@ namespace
 	const FKeyName KeyBack{ TEXT("Esc"), TEXT("B") }, KeyLeft{ TEXT("Q"), TEXT("LB") }, KeyRight{ TEXT("E"), TEXT("RB") }, KeyReset{ TEXT("R"), TEXT("X") };
 	const TCHAR* Names[] = { TEXT("Comfort"), TEXT("Driving"), TEXT("Buttons"), TEXT("Picture"), TEXT("Sound") };
 	FName RowId(FName Key) { return FName(*(TEXT("Row_") + Key.ToString())); }
+	FName OptionId(int32 i) { return FName(*FString::Printf(TEXT("Opt_%d"), i)); }
 	FName KeyId(int32 Act, int32 Pad) { return FName(*FString::Printf(TEXT("Key_%d_%d"), Act, Pad)); }
 	void Arrow(const FPainter& P, FVector2f Middle, int32 Way, const FLinearColor& C)
 	{
@@ -43,30 +46,96 @@ void SMenuScreens::LeaveSettings()
 	Spots.Focus("Settings");
 }
 
+namespace
+{
+	/** A wrong one of these can leave somebody without a picture, so they wait for "Use this". */
+	bool IsRisky(FName Key) { return Key == "res" || Key == "mode"; }
+	constexpr int32 Borderless = 1, FullScreen = 0;
+	int32 ScreenSize() { const UGameUserSettings* G = GEngine ? GEngine->GetGameUserSettings() : nullptr; const FIntPoint S = G ? G->GetDesktopResolution() : FIntPoint(1920, 1080); return S.X * 10000 + S.Y; }
+}
+
+/** What the settings page says: the player's new choice, even while it isn't used yet. */
+int32 SMenuScreens::Wanted(FName Key) const
+{
+	const int32* New = Draft.Find(Key);
+	const int32 V = New ? *New : FGameSettings::Get().Num(Key);
+	if (Key != "res" || Wanted("mode") != Borderless) return V;
+	const FSettingRow* R = FGameSettings::Get().Row(Key);
+	const int32 Own = ScreenSize();
+	return R && R->Options.ContainsByPredicate([Own](const auto& O) { return O.Key == Own; }) ? Own : V;
+}
+
 void SMenuScreens::Put(const FSettingRow& Row, int32 To)
 {
 	FGameSettings& S = FGameSettings::Get();
-	const int32 Was = S.Num(Row.Key);
-	if (To == Was) return;
-	const bool bRisky = Row.Key == "res" || Row.Key == "mode";
-	S.Set(Row.Key, To, Round->GetWorld(), !bRisky); // a picture nobody can see mustn't be there again after a restart
+	if (To == Wanted(Row.Key)) return;
 	Hop();
-	if (bRisky)
+	if (!IsRisky(Row.Key)) { S.Set(Row.Key, To, Round->GetWorld()); return; }
+	const auto Want = [this, &S](FName Key, int32 V) { if (S.Num(Key) == V) Draft.Remove(Key); else Draft.Add(Key, V); };
+	// Borderless is always as big as the screen, so another size only works in full screen.
+	if (Row.Key == "res" && Wanted("mode") == Borderless) Want("mode", FullScreen);
+	Want(Row.Key, To);
+}
+
+/** Everything new at once, and one question about all of it. */
+void SMenuScreens::UseDraft()
+{
+	if (Draft.IsEmpty()) return;
+	FGameSettings& S = FGameSettings::Get();
+	TMap<FName, int32> Was;
+	for (const auto& D : Draft) Was.Add(D.Key, S.Num(D.Key));
+	const auto Word = [this, &S](FName Key) { const FSettingRow* R = S.Row(Key); const int32 V = Wanted(Key); const auto* O = R ? R->Options.FindByPredicate([V](const auto& X) { return X.Key == V; }) : nullptr; return O ? O->Value : FString(); };
+	const FString What = Word("mode") + TEXT(", ") + Word("res");
+	S.SetAll(Draft, Round->GetWorld(), false); // a picture nobody can see mustn't be there again after a restart
+	Draft.Reset();
+	// Nobody should be stuck with a picture they can't see.
+	FAsk Q;
+	Q.Title = TEXT("Can you see this?");
+	Q.Text = What + TEXT(". If you do nothing, the old picture comes back.");
+	Q.Yes = TEXT("Yes, keep it"); Q.No = TEXT("Go back"); Q.YesKind = EPlate::Teal; Q.Seconds = 10;
+	Q.OnYes = [] { FGameSettings::Get().Keep(); };
+	Q.OnNo = [this, Was] { FGameSettings::Get().SetAll(Was, Round->GetWorld(), true); };
+	Ask(MoveTemp(Q));
+}
+
+void SMenuScreens::OpenList(const FSettingRow& R)
+{
+	ListOf = R.Key; Before = Spots.Current;
+	const int32 V = Wanted(R.Key);
+	Spots.Focus(OptionId(FMath::Max(R.Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; }), 0)));
+	Sound(TEXT("ui_click"), 3);
+}
+
+void SMenuScreens::CloseList() { ListOf = NAME_None; Spots.Focus(Before); }
+
+void SMenuScreens::Choices(FPainter& P)
+{
+	const FSettingRow* R = FGameSettings::Get().Row(ListOf);
+	if (!R) { ListOf = NAME_None; return; }
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
+	const int32 Many = R->Options.Num(), Columns = Many > 20 ? 3 : Many > 8 ? 2 : 1, Rows = FMath::DivideAndRoundUp(Many, Columns);
+	const float Wide = Columns > 1 ? 340.f : 460.f, High = FMath::Min(78.f, (H - 300.f) / Rows);
+	const FVector2f Size(FMath::Max(Columns * Wide + 80.f, 560.f), Rows * High + 240.f), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
+	P.Plate(EPlate::Rivets, At, Size);
+	P.Text(R->Label, { At.X + Size.X * .5f, At.Y + 32 }, EFont::Sign, 48, Mustard, EAlign::Center);
+	const float Left = At.X + (Size.X - Columns * Wide) * .5f;
+	const int32 V = Wanted(R->Key);
+	for (int32 i = 0; i < Many; ++i)
 	{
-		// Nobody should be stuck with a picture they can't see.
-		FAsk Q;
-		Q.Title = TEXT("Can you see this?");
-		Q.Text = Row.Options.FindByPredicate([To](const auto& O) { return O.Key == To; })->Value + TEXT(". If you do nothing, the old picture comes back.");
-		Q.Yes = TEXT("Yes, keep it"); Q.No = TEXT("Go back"); Q.YesKind = EPlate::Teal; Q.Seconds = 10;
-		Q.OnYes = [] { FGameSettings::Get().Keep(); };
-		Q.OnNo = [this, Key = Row.Key, Was] { FGameSettings::Get().Set(Key, Was, Round->GetWorld()); };
-		Ask(MoveTemp(Q));
+		const FName Id = OptionId(i);
+		const FVector2f C(Left + i / Rows * Wide + 7, At.Y + 112 + i % Rows * High + 5), Box(Wide - 14, High - 10);
+		const bool bHere = R->Options[i].Key == V;
+		if (On(Id)) P.FocusRing(C, Box, 12, Cream);
+		P.Outlined(C, Box, bHere ? Mustard : NavyLight, 12);
+		P.Text(R->Options[i].Value, C + FVector2f(Box.X * .5f, Box.Y * .5f - 21), EFont::Black, 32, bHere ? Ink : Cream, EAlign::Center);
+		Add(Id, C, Box, [this, R, To = R->Options[i].Key] { CloseList(); Put(*R, To); }, true);
 	}
+	Button(P, "CloseList", EPlate::Cream, { At.X + Size.X * .5f - 115, At.Y + Size.Y - 100 }, { 230, 68 }, TEXT("Back"), 28, [this] { CloseList(); Sound(TEXT("ui_back"), 2); }, &KeyBack, true, true);
 }
 
 void SMenuScreens::Change(const FSettingRow& R, int32 Way)
 {
-	const int32 V = FGameSettings::Get().Num(R.Key);
+	const int32 V = Wanted(R.Key);
 	if (R.IsSlider()) { Put(R, FMath::Clamp(V + Way * R.Step, R.Least, R.Most)); return; }
 	const int32 I = R.Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; });
 	Put(R, R.Options[FMath::Clamp(I + Way, 0, R.Options.Num() - 1)].Key);
@@ -289,7 +358,7 @@ void SMenuScreens::Settings(FPainter& P)
 	const FVector2f L(96, 132), Size(1020, H - 166);
 	P.Plate(EPlate::Navy, L, Size);
 	Sliders.Reset(); Arrows.Reset();
-	const FSettingRow* Here = RowHere();
+	const FSettingRow* Here = ListOf.IsNone() ? RowHere() : S.Row(ListOf);
 	if (Tabs == 2) Buttons(P);
 	else
 	{
@@ -303,10 +372,11 @@ void SMenuScreens::Settings(FPainter& P)
 			const bool bOn = On(Id);
 			if (bOn) { P.Outlined(A, Row, Mustard, 12); P.Image(TEXT("duck"), A + FVector2f(-94, -1), { 74, 69 }); }
 			else if (i % 2 == 0) P.Fill(A, Row, Hex(0x0E1B28, .34f), 12);
-			const FLinearColor C = bOn ? Ink : Cream;
+			// Mustard: chosen, but not used yet
+			const FLinearColor C = bOn ? Ink : Draft.Contains(R.Key) ? Mustard : Cream;
 			P.Text(R.Label, A + FVector2f(26, 17), EFont::Bold, 31, C);
 			const float X = A.X + 480;
-			const int32 V = S.Num(R.Key), I = R.IsSlider() ? 0 : R.Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; });
+			const int32 V = Wanted(R.Key), I = R.IsSlider() ? 0 : R.Options.IndexOfByPredicate([V](const auto& O) { return O.Key == V; });
 			const bool bLeast = R.IsSlider() ? V <= R.Least : I <= 0, bMost = R.IsSlider() ? V >= R.Most : I >= R.Options.Num() - 1;
 			for (const int32 Way : { -1, 1 })
 			{
@@ -326,9 +396,10 @@ void SMenuScreens::Settings(FPainter& P)
 			else P.Text(R.Options.IsValidIndex(I) ? R.Options[I].Value : FString(), { X + 235, A.Y + 15 }, EFont::Black, 32, C, EAlign::Center);
 			Add(Id, A, Row, [this, &R]
 			{
-				// A or Enter steps through the choices and starts again at the end.
+				// More than two choices come as a list, so everything is one click away. Two just swap.
 				if (R.IsSlider()) return;
-				const int32 Now2 = FGameSettings::Get().Num(R.Key), At = R.Options.IndexOfByPredicate([Now2](const auto& O) { return O.Key == Now2; });
+				if (R.Options.Num() > 2) { OpenList(R); return; }
+				const int32 Now2 = Wanted(R.Key), At = R.Options.IndexOfByPredicate([Now2](const auto& O) { return O.Key == Now2; });
 				Put(R, R.Options[(At + 1) % R.Options.Num()].Key);
 			}, true);
 		}
@@ -342,7 +413,12 @@ void SMenuScreens::Settings(FPainter& P)
 		Q.OnYes = [this] { FGameSettings::Get().Reset(PageName(), Round->GetWorld()); };
 		Ask(MoveTemp(Q));
 	}, &KeyReset, true, true);
-	P.Text(TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, Hex(0xE4D09B), EAlign::Right);
+	if (Draft.IsEmpty()) P.Text(TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, Hex(0xE4D09B), EAlign::Right);
+	else
+	{
+		P.Text(TEXT("Not used yet"), { L.X + Size.X - 334, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, Mustard, EAlign::Right);
+		Button(P, "Use", EPlate::Teal, { L.X + Size.X - 312, L.Y + Size.Y - 94 }, { 284, 72 }, TEXT("Use this"), 32, [this] { UseDraft(); }, nullptr, true);
+	}
 	Preview(P, Here);
 
 	float X = 30;
@@ -369,6 +445,6 @@ void SMenuScreens::Settings(FPainter& P)
 		P.Text(FGameSettings::NameOf(ListenFor), A + FVector2f(460, 326), EFont::Sign, 60, Mustard, EAlign::Center);
 		P.Wrapped(ListenNote.IsEmpty() ? FString(bListenPad ? TEXT("Press a button on your gamepad.") : TEXT("Press a key.")) : ListenNote, A + FVector2f(80, 410), 760, EFont::Bold, 32, Cream, 1.2f, EAlign::Center);
 		P.Bar(A + FVector2f(52, 500), { 816, 22 }, 1.f - (Now - ListenAt) / 5.0, Mustard, 8);
-		P.Text(TEXT("Esc keeps ") + FGameSettings::Label(S.KeyOf(ListenFor, bListenPad)), A + FVector2f(460, 542), EFont::ExtraBold, 28, Cream, EAlign::Center);
+		P.Text(TEXT("Esc or a click keeps ") + FGameSettings::Label(S.KeyOf(ListenFor, bListenPad)), A + FVector2f(460, 542), EFont::ExtraBold, 28, Cream, EAlign::Center);
 	}
 }
