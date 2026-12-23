@@ -113,7 +113,7 @@ struct FDifficultyInfo
 	float EnemyHealth = 1, BossHealth = 1, EnemyDamage = 1, EnemyCount = 1, StartXp = 140, GaragePoints = 1;
 };
 
-/** Everything in data/*.csv, read when a round starts. Edit a CSV and restart the round: no import, no compile. */
+/** Everything in the CSV files of data, read when a round starts. Edit a CSV and restart the round: no import, no compile. */
 class FGameData
 {
 public:
