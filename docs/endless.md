@@ -18,7 +18,7 @@ The waves, points and stars stay as they are in the [proposals](proposals.md#g--
 
 ### Chests
 7. **Chests keep giving levels,** with the usual chance for two or three at once.
-8. **No stop in endless** *(detail)*. Drive through one, and your lowest weapon or effect gets the levels, with a sign beside the car: "UFO level 3!"
+8. **Chests work like always.** The game pauses as soon as you touch one, you pick something, and it goes on where it left off.
 9. **If everything is full,** a chest gives 40 XP and 25 health.
 10. **No extra help for new weapons.** There are about 3 to 4 chests per wave, so one new weapon is nearly full after one wave. Doubling the levels made no real difference, so it's left out.
 
@@ -103,8 +103,7 @@ Names as they are on `main`. Endless itself isn't on `main` yet, so this goes on
 |---|---|
 | `ACrowd::Hurt` in `Crowd.cpp` | The one place every hit passes through. Look up `Leaves` from `FDamageFrom` (weapon name or tower index), compare it with the surfer's other fresh states, set off a reaction, then remember the new state. Guard it, so a reaction's own damage can't start another one |
 | `FSurfer` in `Crowd.h` | Six times (one per state), a 15-bit mask of reactions already used, and the rest time |
-| `FLoadout` in `Loadout.h` | `Replace(Old, New)` puts `New` in at `ReplacedLevel`. `LevelLowest(Dice)` for chests. Move the merging part of `Take` into its own function, so both use it. `Roll` skips everything in `Merged`, so clear that set at the win |
-| `ALootField::Touch` / `Open` | In endless: call `LevelLowest` and show the sign. Don't set `bPicking` |
+| `FLoadout` in `Loadout.h` | `Replace(Old, New)` puts `New` in at `ReplacedLevel`. `Roll` skips everything in `Merged`, so clear that set at the win |
 | `ATowerActor::CanUpgrade` | Read `EndlessOffPathTiers` instead of `OffPathTiers` once the round is won |
 | `ATowerActor::Upgrade` | Above 6+2, call `ShowTiers` with the first finished path at 6 and the other at 2, and add the crown. The part lists only know those mixes |
 | `ARoundGame` | `Sell(ATowerActor&)` and `Move(ATowerActor&, Site)` next to `PayUpgrade`, only between waves. Then `LinkTowers()` |
@@ -121,7 +120,6 @@ A new page, **Endless:**
 - Set off a reaction on the surfers ahead (pick one of 15, Enter)
 - Both tower paths to tier 6: on
 - Level of a replaced weapon: 1
-- Loot stops in endless: off
 - XP back when selling: 100%
 - Size of the reaction's name on screen: 100%
 
@@ -143,7 +141,7 @@ Bosses take the damage and get the splash, but don't dance or fly. Faces stay cl
 
 ### Order
 
-1. Replacing weapons, chests without stops, selling and moving towers.
+1. Replacing weapons, selling and moving towers.
 2. The six states and the first five reactions.
 3. Both paths to tier 6.
 4. Fifteen reaction stickers, the other ten reactions, saved mixes and the picture at the end. Loading a saved mix brings missing weapons in at level 1, like any other swap.
@@ -183,7 +181,6 @@ Bosses take the damage and get the splash, but don't dance or fly. Faces stay cl
 The trial isn't in `sim/`, because its numbers were written into the code instead of `data/`. Once the new columns exist, these are the places:
 
 - `hit` in `game.mjs`: states and reactions, like `ACrowd::Hurt`
-- `pickLoot` in `players.mjs`: chests that level the lowest weapon or effect after a win
 - `play` in `game.mjs`, before `brain.between`: replacing weapons, selling towers and building again
 - `next` and `nextFree` in `players.mjs`: the second path up to tier 6 after a win
 

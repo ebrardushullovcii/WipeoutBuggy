@@ -30,7 +30,7 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 
 **You lose when a round ends:** the towers you built, and the weapons and effects you found.
 
-**How things get unlocked:** every map has four stars, for winning on easy, medium and hard, and for surviving five waves of endless. Stars open the five extra towers and the race to the giant dam. Cars cost garage points, and drivers come from challenges. The details are in the [proposals](proposals.md#f--how-everything-gets-unlocked).
+**How things get unlocked:** every map has four stars, for winning on easy, medium and hard, and for surviving five waves of endless. Stars open the five extra towers. A win on a map opens the race to the next one, on any difficulty, and you have to win that race. Cars cost garage points, and drivers come from challenges. The details are in the [proposals](proposals.md#f--how-everything-gets-unlocked).
 
 ## Playing a map
 
