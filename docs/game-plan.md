@@ -39,7 +39,7 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 - Surfers start from 1 place at first, growing to 4 as the waves go on. From there, they spread out and come from all sides.
 - There's a boss halfway through and a bigger one on the last wave.
 - **Win:** clear all the waves.
-- **Lose:** the water tank or your car is destroyed.
+- **Lose:** the water tank or your car is destroyed. Only Whistler, the lifeguard post, can bring a wrecked car back.
 - **Endless:** optional after winning, on every map. It gives garage points and records, and can't undo your win.
 
 A minimap shows the crowds, and arrows on the edge of the screen point to danger.
@@ -272,7 +272,7 @@ More will follow.
 - **Kicker, the ramp tower:** a kangaroo stunt coach. You drive between her sneakers and fly. The better your flips, the faster her kid shoots from the pouch.
 - **Glare, the lighthouse:** one huge eye that never blinks. Her beam burns surfers and follows your car, so you aim it by driving. She also helps other towers reach farther.
 - **Gurgle, the whirlpool:** a posh toilet with a crown. He pulls surfers together in the road, faster when you drift next to it.
-- **Whistler, the lifeguard post:** a strict walrus whose lifeguards only run in slow motion. They carry surfers off, fix towers and ride on your roof.
+- **Whistler, the lifeguard post:** a strict walrus whose lifeguards only run in slow motion. They carry surfers off, fix towers and ride on your roof. At his last upgrade, he can bring your wrecked car back once every few waves. That's why he's only about middle strong, and why you can only build as many of him as the map has entrances.
 
 **Every path has a job of its own.** Four of them used to hold a crowd in place, so now they're completely different: Blizzard slows surfers for a long time, Superstar makes them turn around and run back, Spin cycle stops them briefly and then everything hurts them more, and Beach patrol carries them off one by one. Every tier is in the [proposals](proposals.md#h--four-paths-four-jobs).
 
@@ -306,7 +306,7 @@ By default surfers go for the water tank. Attack them and they can turn on you, 
 
 - **Basic surfers:** big, mixed crowds, with about six looks and the same strength. Their boards and gear change with the map.
 - **Tower breakers:** ignore you, and knock out towers they come close to on their way to the tank
-- **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. Fast, and only chase you
+- **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. They only chase you. Your car is always faster, so one alone never catches you, but there are many of them
 - **Flyers:** kite surfers hanging from their kite by their underpants. They skip the roads
 - **Crowd carriers:** nine small surfers in one coat, pretending to be an adult until they burst out
 
