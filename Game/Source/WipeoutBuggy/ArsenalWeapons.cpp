@@ -1185,7 +1185,7 @@ void AArsenal::DrawWeapons()
 		if (!R.bSeen) continue;
 		const float Reach = R.W.Reach, A = R.Front / Reach;
 		// Low enough to look over: the crowd behind it is what the player wants to see.
-		const float Size = FMath::Clamp(R.Front / 700.f, 0.3f, 1.5f) * ARoundGame::WaveSizeShown, Rise = FMath::Clamp(FMath::Min(A * 5.f, (1.f + 500.f / Reach - A) * 2.6f), 0.f, 1.f);
+		const float Size = FMath::Clamp(R.Front / 700.f, 0.3f, 1.5f) * ARoundGame::WaveSizeShown * Round->Car()->Model().WaveSize, Rise = FMath::Clamp(FMath::Min(A * 5.f, (1.f + 500.f / Reach - A) * 2.6f), 0.f, 1.f);
 		const auto Put = [&](float Yaw)
 		{
 			FVector P = R.At + Toward(Yaw) * (R.Front - 200.f * Size);
