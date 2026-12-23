@@ -301,7 +301,7 @@ void ARaceDirector::Tick(float Dt)
 
 	Look();
 	NewLap();
-	MowCorn();
+	MowCorn(Dt);
 	Rank(Dt);
 	PlayerKeys(Dt);
 	Drive(Dt);

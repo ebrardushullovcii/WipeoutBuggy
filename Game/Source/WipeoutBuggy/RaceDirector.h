@@ -123,6 +123,7 @@ public:
 	bool IsWrongWay() const { return WrongWay > 1.1f; }
 	/** Most races have none. */
 	bool HasCorn() const { return Field.IsThere(); }
+	bool CornStands(const FVector& At) const { return Field.IsStanding(FVector2f(At.X, At.Y)); }
 	/** From the F1 menu: every shortcut is flat, or all corn stands again. */
 	void OpenShortcuts();
 	void StandCornUp();
@@ -149,8 +150,8 @@ private:
 	void NewLap();
 	void Rank(float Dt);
 	void LoadCorn();
-	/** Everyone on the ground lays corn flat, until the race starts again. */
-	void MowCorn();
+	/** Standing corn slows everyone down, and whoever is on the ground lays it flat, until the race starts again. */
+	void MowCorn(float Dt);
 	void Drive(float Dt);
 	void Watch(float Dt);
 	void MoveItems(float Dt);
@@ -191,6 +192,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Plates;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Props;
 	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> Gulls;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> CornPlants;
 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMesh>> Meshes;
 
 	struct FItemBox { FVector Pos; float S = 0.f, U = 0.f, Away = 0.f; };
@@ -211,8 +213,8 @@ private:
 	int32 ShownLap = 0;
 	FCornField Field;
 	FRaceLanes Lanes;
-	/** Where each car was a frame ago, and whether it was on the ground. */
-	struct FMower { FVector2f From = FVector2f::ZeroVector; bool bOn = false; };
+	/** Where each car was a frame ago, whether it was on the ground, and how much of its speed the corn leaves it. */
+	struct FMower { FVector2f From = FVector2f::ZeroVector; bool bOn = false; float Through = 1.f; };
 	TArray<FMower> Mowers;
 	/** Height of the sea. A race through dry land has it far below everything. */
 	float SeaZ = 0.f;

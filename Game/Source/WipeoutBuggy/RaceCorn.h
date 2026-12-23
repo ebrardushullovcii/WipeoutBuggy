@@ -9,6 +9,9 @@ struct FRaceCornRules
 	bool bOpen = false;       // rivals go into standing corn, too
 	float Share = 0.5f;       // otherwise they want this much of a shortcut's corn flat
 	float LaneWidth = 6.f;    // m
+	float Leaves = 0.55f;     // of top speed and push, in standing corn
+	float Height = 1.5f;      // m
+	bool bShow = true;
 };
 inline FRaceCornRules RaceCorn;
 

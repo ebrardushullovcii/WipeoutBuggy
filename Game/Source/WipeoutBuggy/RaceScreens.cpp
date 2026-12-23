@@ -19,6 +19,7 @@ namespace
 	const TCHAR* ItemPicture(ERaceItem I) { static const TCHAR* N[] = { TEXT(""), TEXT("water-balloon"), TEXT("banana-board"), TEXT("mini-wave"), TEXT("seagull-thief") }; return N[(int32)I]; }
 	FString Face(const ARaceDirector& Race, const FRacer& X) { return X.bPlayer ? FChallenges::Icon(Race.GetDriver(), true) : TEXT("rival-") + X.Row.Name.ToString().ToLower(); }
 	const FLinearColor RoadSand = Hex(0xD9BF8B);
+	const FLinearColor CornGreen = Hex(0x7FB04A);
 	/** Seconds after the finish. By then the sign hangs still, and nobody is still holding boost from the race. */
 	constexpr float ResultTakesKeys = 2.3f;
 }
@@ -132,10 +133,15 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 	const FPainter P = P0.Group({ W * .5f - 320, 26 }, { 640, 236 });
 	P.Plate(EPlate::Navy, { 0, 0 }, { 640, 236 });
 	if (Road.IsEmpty()) for (int32 i = 0; i <= 120; ++i) Road.Add(OnMap(T.Length * i / 120.f));
-	for (const FRaceCut& C : T.Cuts)
+	for (int32 c = 0; c < T.Cuts.Num(); ++c)
 	{
-		const FVector2f A = OnMap(C.Start), B = OnMap(C.End);
-		for (int32 i = 1; i < 6; ++i) P.Circle(FMath::Lerp(A, B, i / 6.f), 3.2f, Mustard);
+		const FVector2f A = OnMap(T.Cuts[c].Start), B = OnMap(T.Cuts[c].End);
+		for (int32 i = 1; i < 6; ++i)
+		{
+			// Small and green where corn still stands, so a flat lane shows.
+			const bool bStands = Race->CornStands(T.At(T.Cuts[c].Length * i / 6.f, 0.f, c));
+			P.Circle(FMath::Lerp(A, B, i / 6.f), bStands ? 2.4f : Race->HasCorn() ? 4.6f : 3.2f, bStands ? CornGreen : Mustard);
+		}
 	}
 	// Every lap starts with an empty road.
 	const int32 Lap = T.LapAt(Me->Spot.S), Begun = Lap > 1 ? FMath::Clamp(FMath::FloorToInt((T.LapFrom + (Lap - 1) * T.Lap) / T.Length * 120), 0, 119) : 0;

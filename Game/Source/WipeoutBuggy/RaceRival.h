@@ -34,6 +34,8 @@ public:
 	void SetOthers(const TArray<const AActor*>& Racers);
 	/** Everything about how fast it may go right now, from the race director. 1 is normal. */
 	void SetPace(float Pace);
+	/** Something thick to drive through, like corn: the share of speed and push it leaves. */
+	void SetThrough(float Share) { FScopeLock Lock(&Guard); Sim.Through = Share; }
 	/** The rider flies off and tumbles, the empty ride spins out. */
 	void Wipeout(const FVector& Push);
 	void ClimbBackOn();

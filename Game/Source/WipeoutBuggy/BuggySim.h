@@ -102,6 +102,8 @@ public:
 	float FlyZ = 0.f;
 	/** A little help with steering, for example onto a ramp. Turns in radians a second, on top of the wheels. */
 	float Guide = 0.f;
+	/** Driving through something thick, like standing corn: the share of its top speed and push that is left, also with boost. 1 is nothing in the way. */
+	float Through = 1.f;
 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
 	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */

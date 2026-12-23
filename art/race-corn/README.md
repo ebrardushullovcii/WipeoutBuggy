@@ -83,30 +83,26 @@ The coast's test car drives on exactly the shapes that the game's own race expor
 
 **Not tried:** Unreal itself, so the import, the real springs, how the corn looks and performs in a race, the camera, and rivals with their real steering.
 
-**Seeing the lane is the weak spot.** From the road, a flat lane is a pale stripe between the flags. That's why the minimap should show it.
+**Seeing the lane is the weak spot.** From the road, a flat lane is a pale stripe between the flags. That's why the minimap shows it.
 
 ## What the game needs
 
-**The gray race is everything in this folder. Of the code, two parts exist:** laps, and rivals who only take flat lanes. Both pass a check against stand-ins for Unreal's headers. **Neither was compiled or run in Unreal.** Standing corn that you see and that slows you down is still missing. Without it the race works as a road.
+**The gray race is everything in this folder. The code for it is written, too:** laps, the corn, and rivals who only take flat lanes. It passes a check against stand-ins for Unreal's headers. **It was never compiled or run in Unreal.**
 
 **Data**
 
 1. Add the rows from [race_tracks.csv](data/race_tracks.csv) and [race_places.csv](data/race_places.csv) to the tables with the same names. The race opens `Airport`, so that map has to exist first. The corn field's `RaceGate` still says `race-redwater` and should lead here.
 2. The corn needs `"Corn": {"seen_m": 0, "shadow": false}` and `"CornFlat": {"seen_m": 200, "shadow": false}` under `plants` in `map_settings.json`. **Without them the import stops.** The plants come from [../map-corn/plants](../map-corn/plants).
 3. `Import-Race.ps1 -Only track,map -Track ShortCut`.
-
 4. Copy [corn-cells.bin.gz](data/corn-cells.bin.gz) to `data/corn-shortcut.bin.gz`. Without that file the game thinks the race has no corn, and rivals throw dice at every shortcut as before.
 
 **Written: two laps.** `source/route.py` writes both laps out as one line with 2,464 m, so progress, places, finish, shortcuts and jumps need no change. The export passes on how long a lap is, and stations `s` and `s + 1193.8` then count as the same spot. So rivals find item boxes in lap 2, hay can be dropped in either lap, the row of hay on the way out hides in lap 2, the minimap starts over and says "Lap 1 of 2", and "LAST LAP!" comes up. The shortcuts are grass instead of a wooden pier. Races without laps stay as they are.
 
 **Written: rivals only take flat lanes.** All eight cars lay corn flat within 3 m, and it stays flat until the race starts again. A rival takes a shortcut only if at least half of its corn is flat. Then their courage decides as it does today, so some still stay on the road. The code uses the same corn as the corn field, `CornField` and `CornLanes`. `source/test-corn.cpp` runs the rule on this race's corn: one car through the middle opens a lane completely. **A car that stays 2 m beside the middle all the way only opens 49% and 64%, so the first shortcut would just miss the limit.** If that feels wrong, lower the limit in F1.
 
-**Still missing**
+**Written: standing corn.** It stands in the race and lies flat where a car has been. It leaves 55% of top speed and push, also with boost, for you and the rivals. The game looks for it 5.2 m ahead of the car, 1 m to the left and right, because the patches under the car are already flat. Nothing slows down in the air. On the minimap a shortcut has small green dots where corn stands and big yellow ones where it's flat. The plants are the corn field's, so that map has to be imported first. Without them green blocks stand there.
 
-- **The corn isn't drawn in the race.** `FCornField::Plant` and `Show` can do it.
-- **It doesn't slow anybody down.** The simulation says 55% of top speed and acceleration, also with boost. Look for corn 5.2 m ahead of the car, 1 m to the left and right, because the patches under the car are already flat. No slowing in the air.
-- **The minimap doesn't show which lanes are flat.**
-- **Its F1 lines:** what standing corn leaves, and how high it is.
+**Not there:** sounds and flying straw. Those belong to the finished race.
 
 **In the F1 menu,** on the page "Race corn":
 
@@ -115,6 +111,9 @@ The coast's test car drives on exactly the shapes that the game's own race expor
 | **Rivals open lanes, too.** On brings back the old dice | off |
 | Rivals take a lane that is flat by | 50% |
 | Lane width | 6 m |
+| Speed that standing corn leaves | 55% |
+| Corn height | 1.5 m |
+| Show corn | on |
 | Flatten all shortcuts, stand all corn up | |
 
 To start in lap 2, pick a place on the page "Race".
