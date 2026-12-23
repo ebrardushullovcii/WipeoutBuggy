@@ -121,6 +121,8 @@ void AMenuTest::Fill()
 			{ TEXT("flop"), .45f, [this] { Press(EKeys::F); }, [this] { return Round->Trick.Used > 0 && !Round->Trick.IsOn(); } },
 			{ TEXT("flop_done"), 1.2f, [] {}, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d beaten by the flop"), Round->News.Kills - KillsWas); return Round->Car()->GetState().GroundedWheels > 2; } },
 			{ TEXT("own_again"), .3f, [this] { FCarTrick::Forced = NAME_None; Round->ResetTrick(); }, [this] { return FString(Round->Trick.Title()) == TEXT("Crowd surf"); }, false } };
+		return;
+	}
 	if (Name == TEXT("danger"))
 	{
 		// Signs for people away from the roads: lines and numbers while building, and arrows by side.
@@ -143,6 +145,7 @@ void AMenuTest::Fill()
 			{ TEXT("on_the_way"), 22.f, [] {}, [this] { int32 N = 0; for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && S.Mood == ESurferMood::Roam; UE_LOG(LogTemp, Display, TEXT("MENU: %d are off the road"), N); return N > 20; } },
 			{ TEXT("counts"), 1.2f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } },
 			{ TEXT("over"), .5f, [this] { ACrowd::FreeShare = 0.f; ACrowd::bCalmStart = true; ACrowd::Detour = 1.7f; Round->SetBuilding(false); }, nullptr, false } };
+		return;
 	}
 	if (Name == TEXT("stars"))
 	{
