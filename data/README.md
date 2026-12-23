@@ -23,8 +23,10 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 | `enemies`, `boss_moves` | One enemy, and one number of a boss's special move |
 | `water_tank` | One look of the tank, used from that share of health down |
 | `cars` | One car as you get it, before any upgrades |
+| `car_extras` | One car's favorite ground, tower bonus and unique trick |
 | `towers`, `tower_upgrades` | One tower, and one of its 12 upgrades with price and text |
 | `tower_stats` | One number of a tower or upgrade |
+| `merged_towers` | What two tier 6 towers become, and the one extra power they get |
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
 | `weapons`, `weapon_levels`, `super_weapons` | One weapon or super weapon, one of its levels, and one merge |
 | `effects`, `loot` | One effect with its 3 levels, and one rarity |
@@ -43,6 +45,8 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 **Tower numbers.** Start with the tower's `Tier` 0 rows in `tower_stats`. Then apply the rows of every owned upgrade, path A first and then path B, each from tier 1 up. `Set` replaces the number, `Add` adds and `Multiply` multiplies. A number that isn't there is off.
 
+**Towers that work in the game.** `Ready` in `towers`, `merged_towers` and `car_extras` means the same as for [weapons](#weapons). Only offer rows that are `True`. The first four towers got a `True` because they were there before the column. A merged tower can only be `Ready` when both its towers are.
+
 **Tower XP.** When a tower damages an enemy it gets `TowerXp` × (damage ÷ the enemy's full health). If it slowed, pushed or froze that enemy in the last 3 seconds, it also gets `TowerAssistShare` of what others earn.
 
 **Free upgrades.** When the bar is full, the tower holds one free upgrade and stops filling until you use it. The free upgrade can be any tier you're allowed to take next. Paying instead empties the bar.
@@ -56,6 +60,8 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 
 **Tower squares.** Squares in `map_sites` with the same `Group` are neighbors that can merge. Group 0 is a single square.
+
+**Merged towers.** Two linked squares with a tier 6 tower each. Both keep all their numbers, and every `Every` seconds they do one more thing together. It hits the busiest road from end to end if `WholeRoad` is `True`, every wet surfer on the map if `OnlyWet` is `True`, and otherwise everyone within `Radius`. `HoldSeconds` stops them, `PushBack` throws them that many meters back, `Wet` makes them wet, `Lures` pulls them up to 12 m closer first, and `BoostFill` fills that share of your boost when you drive past within 25 m.
 
 **Lengths.** `LengthM` in `map_roads` is the length used everywhere. Change it to try a longer or shorter road.
 
@@ -190,6 +196,15 @@ Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)
 
 `node sim/feel.mjs` shows what a player notices at each level, and `node sim/feel.mjs Motorcycle` or `MonsterTruck` does the same for the other cars.
 
+### Car extras
+
+Suggestions, not in the game yet. `sim/car-extras.mjs` shows exactly how they work.
+
+- **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. It never changes speed or grip.
+- **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck.
+- **Trick:** can be used every `TrickEvery` seconds. It takes `TrickHealthShare` of a surfer's full health, or `TrickBossShare` of a boss's, so it stays useful in every wave. `TrickValue` is the extra fire rate of a wheelie.
+- The tow truck and the ice cream truck have no rows in `cars` yet.
+
 ## Weapons
 
 **`Ready`** is `True` when a weapon works in the game and may be offered. Only whoever builds it into the game changes this column. Set a super weapon to `Ready` in both `weapons` and `super_weapons`, and only when both its weapons are. `node sim/load.mjs` complains otherwise. It's fine if both weapons are ready and their super weapon isn't yet.
@@ -294,3 +309,51 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `BigBangEvery`, `BigBangDamage` | The strike on every surfer |
 | `CarChargeSeconds`, `CarChargeFireRate`, `CarChargeEvery` | How long and how much faster your weapons fire after driving past |
 | `BatteryPerSecond`, `BatteryRadius` | Damage saved up each second of a wave. It lets go when the last group has landed |
+
+### The decoy and the towers you unlock later
+
+`sim/more-towers.mjs` shows exactly how each one works.
+
+| Name | Meaning |
+|---|---|
+| `LureRange`, `LureSpeed`, `LureHolds`, `LureSeconds` | From how far away surfers fall for a decoy, how many times as fast they run there, how many it fools at once, and how long they stay once they get there. They leave the road and poke it. After that no decoy can fool them for `LureRestSeconds` |
+| `SelfRepair`, `DamageTaken`, `HitBack` | Health it gets back per second, the share of damage it takes, and the damage to whoever pokes it and everyone within 2.5 m |
+| `LuresAll`, `LureXp`, `LureXpChance` | Fools car hunters too. Fooled surfers may drop this much XP around it |
+| `FlashEvery`, `…Radius`, `…Seconds`, `…Damage` | The camera flash |
+| `PremiereEvery`, `…Seconds`, `…Damage` | Fools everyone on the busiest road at once |
+| `SwingEvery`, `Swings`, `…Radius`, `…Damage`, `…Seconds`, `…BurnShare` | It topples toward the most surfers, 9 m from its middle, hits everyone there and stops them. Burning lasts 3 seconds |
+| `RamEvery`, `RamSwing` | Ramming it makes it topple right away, this many times as hard |
+| `RocketEvery`, `…Radius`, `…Damage`, `RocketRamSkip` | It lands on the biggest crowd on the map. Every ram saves this many seconds |
+| `PoolCount`, `…Radius`, `…Seconds`, `…Dps` | Whirlpools. They pull surfers and kites to the middle and hold them. Heavy ones are only slowed |
+| `HoldsBig`, `DizzySeconds` | Carriers and breakers are held too. Afterward surfers walk the wrong way |
+| `StirDamage`, `StirRadius` | Extra damage and size while you drift within 20 m |
+| `FlushBelow` | Surfers in a whirlpool below this share of their health are gone at once. Not bosses |
+| `GeyserDamage`, `GeyserRadius` | The blast where someone was flushed |
+| `GulpEvery`, `GulpDamage` | Hits the strongest surfer in reach |
+| `RoyalEvery`, `RoyalDamage`, `RoyalBack` | Hits the boss, or the strongest one, and moves it back this many meters |
+| `MaelstromEvery`, `…Seconds`, `…Radius`, `…Dps` | The giant whirlpool |
+| `RampReach`, `RampEvery`, `RampAir` | How close counts as driving over it, the wait, and seconds in the air. In the game this is a real ramp |
+| `TrickFireRate`, `TrickMost`, `TrickSeconds` | How much faster it shoots per flip, how many flips count, and for how long |
+| `LandDamage`, `LandRadius`, `LandBurnShare` | The blast where you land after using the ramp |
+| `GawkRadius`, `GawkSeconds` | Surfers around you stop and stare when you take off |
+| `StuntCars`, `TenPerFlip` | Extra landings on other crowds for 70% of the damage, and how much bigger the blast gets per flip |
+| `KickEvery`, `KickCount`, `…Length`, `…Width`, `…Damage`, `KickHeavy` | A kicked surfer flies back down the road and hits everyone in the way. Heavy ones can be kicked too, for this much more damage |
+| `GoldenEvery`, `GoldenWidth`, `GoldenDamage` | The same with the strongest one, along the entire road |
+| `SweepSeconds`, `BeamWidth`, `BurnDps` | One turn of the beam, and the burn it leaves for `BurnSeconds`. Burns don't add up, the hotter one stays |
+| `FollowRadius`, `BeamCount` | With your car in reach, the beam follows it and burns everyone this close to it. A second beam keeps turning |
+| `FocusDps`, `FocusRadius` | The hot spot around your car, or around the first surfer |
+| `SpreadRadius`, `SpreadShare` | Burning surfers set fire to others nearby, this much as hot |
+| `NoonEvery`, `…Seconds`, `…Radius`, `…Dps` | Everyone around burns |
+| `LitDamageTaken`, `LitSeconds` | Whoever the beam touched takes this many times the damage from everything |
+| `CarArea` | Your weapons cover this much more ground within `AllyRadius` |
+| `HornEvery`, `HornSkip` | Towers within `AllyRadius` shoot at once, and their special attacks come this many seconds sooner |
+| `GuardRoads`, `GuardCount`, `GuardEvery` | Roads with lifeguards, how many on each, and the wait for new ones |
+| `GuardHolds`, `GuardHealth`, `GuardDamage` | Surfers one lifeguard stops, its health, and its damage per second to each of them. Carriers and breakers count as 3 |
+| `FlopDamage`, `FlopRadius` | The belly flop when a lifeguard arrives |
+| `HunkEvery`, `…Health`, `…Holds`, `…Damage` | The giant lifeguard. He also stops bosses, who count as 12 |
+| `RingEvery`, `RingCount`, `…Radius`, `…Seconds`, `…Damage`, `RingAnywhere` | Life rings that stop surfers and bring kites down. Anywhere on the map with the helicopter |
+| `RepairRadius`, `RepairEvery`, `HealPerSecond` | Repairs one knocked-out tower nearby this often, and heals the others |
+| `RideGuards`, `RideEvery`, `RideDamage` | Lifeguards who hop on your car, and their belly flop when they get off at the next crowd. They stay 14 seconds |
+| `CarHealShare`, `CarHealEvery` | Share of your car's health repaired when you drive past |
+| `AllyDamageTaken` | Share of damage that towers within `AllyRadius` take |
+| `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
