@@ -1,0 +1,517 @@
+diff --git a/Game/Config/DefaultGame.ini b/Game/Config/DefaultGame.ini
+index c25e197..4ad867e 100644
+--- a/Game/Config/DefaultGame.ini
++++ b/Game/Config/DefaultGame.ini
+@@ -11,6 +11,7 @@ bUseIoStore=True
+ bCompressed=True
+ +MapsToCook=(FilePath="/Game/Maps/Coast")
+ +MapsToCook=(FilePath="/Game/Maps/SaltRush")
+++MapsToCook=(FilePath="/Game/Maps/PipeDream")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Car")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Cars")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Driver")
+diff --git a/Game/Source/WipeoutBuggy/RacePage.cpp b/Game/Source/WipeoutBuggy/RacePage.cpp
+index 0922fb9..3124c34 100644
+--- a/Game/Source/WipeoutBuggy/RacePage.cpp
++++ b/Game/Source/WipeoutBuggy/RacePage.cpp
+@@ -74,8 +74,8 @@ namespace RacePage
+ 	static FTunePageMaker Way(TEXT("Go racing"), 38, [](FTunePage& P, UTunePanel& Panel)
+ 	{
+ 		UTunePanel* Me = &Panel;
+-		// Every course in race_tracks.csv
+-		for (const FRaceTrackRow& T : FRaceData::Get().Tracks)
++		// Every course in race_tracks.csv whose level has been imported
++		for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (FPackageName::DoesPackageExist(T.Level()))
+ 			P.Action(*(TEXT("Race: ") + T.Title), [Me, Level = T.Level()] { UGameplayStatics::OpenLevel(Me->World(), FName(*Level)); }, [] { return FString(TEXT("Press Enter")); });
+ 	}, [](UWorld* W) { return !Race(W); });
+ }
+diff --git a/Game/Source/WipeoutBuggy/RoadsidePage.cpp b/Game/Source/WipeoutBuggy/RoadsidePage.cpp
+new file mode 100644
+index 0000000..89ac079
+--- /dev/null
++++ b/Game/Source/WipeoutBuggy/RoadsidePage.cpp
+@@ -0,0 +1,48 @@
++// A page of the F1 menu for races with rocks and grass beside the road: each on and off, to feel and to measure the difference.
++#include "Components/StaticMeshComponent.h"
++#include "Engine/StaticMesh.h"
++#include "EngineUtils.h"
++#include "MapActors.h"
++#include "RaceGameMode.h"
++#include "TunePanel.h"
++
++namespace RoadsidePage
++{
++	/** The invisible simple shapes of big rocks. build_race.py gives them this tag. */
++	static void EachStop(const UWorld* W, TFunctionRef<void(AActor&)> Do)
++	{
++		if (W) for (TActorIterator<AActor> It(W); It; ++It) if (It->ActorHasTag("RockStop")) Do(**It);
++	}
++	/** The race's pieces whose names start like this. */
++	static void EachPiece(const UWorld* W, const TCHAR* Start, TFunctionRef<void(UStaticMeshComponent&)> Do)
++	{
++		if (!W) return;
++		for (TActorIterator<AArtInstances> It(W); It; ++It)
++		{
++			TInlineComponentArray<UStaticMeshComponent*> All(*It);
++			for (UStaticMeshComponent* C : All) if (C->GetStaticMesh() && C->GetStaticMesh()->GetName().StartsWith(Start)) Do(*C);
++		}
++	}
++
++	static FTunePageMaker Page(TEXT("Beside the road"), 38, [](FTunePage& P, UTunePanel& Panel)
++	{
++		UTunePanel* Me = &Panel;
++		P.Switch(TEXT("Big rocks beside the road stop you"), NAME_None,
++			[Me] { bool b = true; EachStop(Me->World(), [&b](AActor& A) { b = A.GetActorEnableCollision(); }); return b; },
++			[Me](bool b) { EachStop(Me->World(), [b](AActor& A) { A.SetActorEnableCollision(b); }); });
++		const auto Show = [&P, Me](const TCHAR* Name, const TCHAR* Start)
++		{
++			P.Switch(Name, NAME_None,
++				[Me, Start] { bool b = true; EachPiece(Me->World(), Start, [&b](UStaticMeshComponent& C) { b = C.IsVisible(); }); return b; },
++				[Me, Start](bool b) { EachPiece(Me->World(), Start, [b](UStaticMeshComponent& C) { C.SetVisibility(b); }); });
++		};
++		Show(TEXT("Rocks on the slopes: show"), TEXT("Slope_rocks"));
++		Show(TEXT("Grass and leaves on the hills: show"), TEXT("Hill_grass"));
++		Show(TEXT("Layers on the cliffs: show"), TEXT("Cliff_layers"));
++	}, [](UWorld* W)
++	{
++		bool bAny = false; // the coast's race has none of this
++		if (W && W->GetAuthGameMode<ARaceGameMode>()) EachStop(W, [&bAny](AActor&) { bAny = true; });
++		return bAny;
++	});
++}
+diff --git a/Game/Tools/Import-Race.ps1 b/Game/Tools/Import-Race.ps1
+index d7ba14a..c5e315e 100644
+--- a/Game/Tools/Import-Race.ps1
++++ b/Game/Tools/Import-Race.ps1
+@@ -4,7 +4,7 @@
+ .EXAMPLE
+   .\Import-Race.ps1                      # everything
+   .\Import-Race.ps1 -Only track,map      # just the track
+-  .\Import-Race.ps1 -Only track,map -Track SaltRush  # a certain track from data\race_tracks.csv
++  .\Import-Race.ps1 -Only track,map -Track SaltRush  # a certain track from data\race_tracks.csv. What it needs beyond the coast's is in races\<Track>.json
+   .\Import-Race.ps1 -Only map -NoExport  # place the level again without opening Blender
+ #>
+ param(
+@@ -38,6 +38,17 @@ if (-not $NoExport) {
+     Write-Host "Exporting $($j[1])..."
+     Wait-Tool (Start-Tool $Blender @('-b', '-noaudio', '-t', '4', (Join-Path $Art $j[1]), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_race.py'), '--', $j[0], $cache) "export-$([IO.Path]::GetFileNameWithoutExtension($j[1]))")
+   }
++  # A race can bring its own plants, from the folders of the maps it runs through.
++  $own = Join-Path $PSScriptRoot "races\$Track.json"
++  if ($Only -contains 'track' -and (Test-Path $own)) {
++    $from = (Get-Content $own -Raw -Encoding UTF8 | ConvertFrom-Json).plants_from
++    if ($from) {
++      $out = Join-Path $cache "plants-$Track"
++      if (Test-Path $out) { Remove-Item $out -Recurse -Force }
++      Write-Host 'Exporting the plants of the race...'
++      Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (($from | ForEach-Object { Join-Path $Art $_ }) -join '|'), $cache, $Track, "race_$Track") "export-plants-$Track")
++    }
++  }
+ }
+ if ($Only -contains 'screens') { python -X utf8 (Join-Path $PSScriptRoot 'race_faces.py') (Join-Path $Art 'screens\img\rivals') (Join-Path $cache 'race_screens'); if ($LASTEXITCODE) { throw 'No faces.' } }
+ if ($ExportOnly) { return }
+diff --git a/Game/Tools/build_race.py b/Game/Tools/build_race.py
+index c6b4edc..ec724c6 100644
+--- a/Game/Tools/build_race.py
++++ b/Game/Tools/build_race.py
+@@ -13,6 +13,12 @@ TRACK = os.environ.get('WB_TRACK', 'SaltRush')  # a row of data/race_tracks.csv
+ FOLDER = 'race_' + TRACK
+ LAYOUT = lambda: json.load(open(os.path.join(CACHE, FOLDER, 'layout.json'), encoding='utf8'))
+ RECIPE = 6  # raise this when the import settings below change
++# What this race needs beyond the coast's. A race without a file of its own is built with the coast's settings.
++_own = os.path.join(ROOT, 'Tools', 'races', TRACK + '.json')
++OWN = json.load(open(_own, encoding='utf8')) if os.path.exists(_own) else {}
++for _k, _v in OWN.items(): SETTINGS[_k] = {**SETTINGS[_k], **_v} if isinstance(SETTINGS.get(_k), dict) else _v
++if OWN.get('plants_from'): PLANT_CACHE, PLANTS = os.path.join(CACHE, 'plants-' + TRACK), f'{RACE}/Plants/{TRACK}'  # it brings its plants along, whichever maps are imported
++NANITE = OWN.get('nanite', True)
+ 
+ 
+ def props(o, **kw):
+@@ -44,13 +50,24 @@ def race_materials(layout):
+ SOLID = ('ground', 'solid', 'track_solid')
+ 
+ 
++def river(name, way):
++    """Still water that runs one way, in Blender's directions."""
++    mi = fresh('MI_River_' + name, RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
++    MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Sea'))
++    MEL.set_material_instance_vector_parameter_value(mi, 'Stream', ue.LinearColor(way[0] * .9, -way[1] * .9, 0, 0)); MEL.update_material_instance(mi)
++    return mi
++
++
+ def make_track():
+     layout = LAYOUT(); race_materials(layout)
+     info = {m['file']: m for m in layout['meshes'].values()}
+     memo = os.path.join(CACHE, FOLDER + '_imported.json')
+     old = json.load(open(memo)) if os.path.exists(memo) else {}
+     dest = RACE + '/Tracks/' + TRACK
+-    new = {n: hashlib.sha1(open(os.path.join(CACHE, FOLDER, n + '.glb'), 'rb').read() + json.dumps([RECIPE, i['role'], i['material']] + ['by order'] * n.startswith(('Kip', 'Riptide'))).encode()).hexdigest() for n, i in info.items()}
++    # Lighter versions only come in when Unreal isn't told to thin the pieces out by itself.
++    lods = lambda i: [] if NANITE else i.get('lods', [])
++    versions = lambda i: [hashlib.sha1(open(os.path.join(CACHE, FOLDER, l + '.glb'), 'rb').read()).hexdigest() for l in lods(i)]
++    new = {n: hashlib.sha1(open(os.path.join(CACHE, FOLDER, n + '.glb'), 'rb').read() + json.dumps([RECIPE, i['role'], i['material']] + ['by order'] * n.startswith(('Kip', 'Riptide')) + versions(i)).encode()).hexdigest() for n, i in info.items()}
+     have = {p.split('/')[-1].split('.')[0] for p in EAL.list_assets(dest)} if EAL.does_directory_exist(dest) else set()
+     todo = {n for n in new if old.get(n) != new[n] or n not in have}
+     for gone in have - set(new): EAL.delete_asset(f'{dest}/{gone}')
+@@ -62,11 +79,20 @@ def make_track():
+         if room < size(n) or len(groups[-1]) >= 16: groups.append(set()); room = 8e6
+         groups[-1].add(n); room -= size(n)
+     for group in groups:
+-        got = import_meshes(FOLDER, dest, group)
++        got = import_meshes(FOLDER, dest, group | {l for n in group for l in lods(info[n])})
++        far = {l: got.pop(l) for n in group for l in lods(info[n])}
+         for name, mesh in got.items():
+-            role = info[name]['role']
+-            if role == 'falls': mesh.set_material(0, EAL.load_asset(MATS + '/M_Falls'))
+-            for i, s in enumerate([] if role == 'falls' else mesh.get_editor_property('static_materials')):
++            role = info[name]['role']; more = lods(info[name])
++            if more:
++                nanite(mesh, False, True)
++                for k, l in enumerate(more, 1):
++                    if SM.set_lod_from_static_mesh(mesh, k, far[l], 0, True) < 0: raise RuntimeError('no distance version for ' + l)
++                SM.set_lod_screen_sizes(mesh, [1., .3, .12, .045][:len(more) + 1])
++            if role == 'falls':  # a stream you can look at from all sides has no second sheet behind it
++                alone = next(f for f in layout['falls'] if f['mesh'] == name).get('round')
++                mesh.set_material(0, EAL.load_asset(MATS + ('/MI_Falls_Back' if alone else '/M_Falls')))
++            if role == 'pool': mesh.set_material(0, river(name, info[name]['stream']))
++            for i, s in enumerate([] if role in ('falls', 'pool') else mesh.get_editor_property('static_materials')):
+                 label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
+                 mi = EAL.load_asset(f'{RACE}/Materials/MI_{clean(label)}') or EAL.load_asset(f'{RACE}/Materials/MI_{clean(info[name]["material"])}')
+                 if not mi and name.startswith(('Kip', 'Riptide')):  # spectators keep the skin and hair they came with, and the others share them
+@@ -76,19 +102,21 @@ def make_track():
+                     continue
+                 if not mi: raise RuntimeError(f'no material for {name}: {label}')
+                 mesh.set_material(i, mi)
+-            nanite(mesh, role not in ('falls', 'track_solid', 'plate'), role in SOLID)
++            if not more: nanite(mesh, role not in ('falls', 'pool', 'track_solid', 'plate') and not name.endswith('_Solid'), role in SOLID)
+             body = mesh.get_editor_property('body_setup')
+             if role in SOLID: body.set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+             else:
+                 SM.remove_collisions(mesh)
+                 if role == 'knock': SM.add_simple_collisions(mesh, ue.ScriptCollisionShapeType.NDOP18)
+-        got = mesh = body = None
++        for l in far: EAL.delete_asset(f'{dest}/{l}')
++        got = far = mesh = body = None
+         EAL.save_directory(RACE, only_if_is_dirty=True, recursive=True); EAL.save_directory('/Game/Art/Parts/' + FOLDER, only_if_is_dirty=True, recursive=True)
+         old.update({n: new[n] for n in group}); json.dump(old, open(memo, 'w'))
+         ue.SystemLibrary.collect_garbage()
+     EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
+     json.dump(new, open(memo, 'w'))
+     say('track pieces', len(info))
++    if OWN.get('plants_from'): make_plants()
+ 
+ 
+ def import_skinned(folder, file, dest, name, clips):
+@@ -205,7 +233,13 @@ def make_race_map():
+             if role == 'track_solid': a.set_actor_hidden_in_game(True)
+             if p['mesh'].startswith('Headlands'):
+                 c, e = a.get_actor_bounds(False); corners += [c - e, c + e]
+-        elif role == 'falls': place_falls(next(f for f in layout['falls'] if f['mesh'] == p['mesh']), mesh, place)
++        elif role == 'falls':
++            f = next(f for f in layout['falls'] if f['mesh'] == p['mesh'])
++            if f.get('round'): place(mesh, t, p['name'], 'NoCollision', shadow=False)
++            else: place_falls(f, mesh, place)
++        elif role == 'pool': place(mesh, t, p['name'], 'NoCollision', shadow=False)
++        elif role == 'solid' and p['mesh'].endswith('_Solid'):  # the simple shape of something you see: it only stops cars
++            a = place(mesh, t, p['name'], 'BlockAll', shadow=False); a.static_mesh_component.set_visibility(False); a.set_actor_hidden_in_game(True); a.set_editor_property('tags', ['RockStop'])
+         elif role == 'plant': plants.setdefault(p['mesh'], []).append(t)
+         elif role == 'drop':
+             spans.append((p['name'], place(mesh, t, p['name'], 'NoCollision', move=True)))
+@@ -215,13 +249,13 @@ def make_race_map():
+         else: batches.setdefault((p['mesh'], role), []).append(t)
+     held = spawn(ue.ArtInstances, 'Rocks and props')
+     for (name, role), ts in sorted(batches.items()):
+-        cull = look['small_plant_distance'] * 100 if role in ('foliage', 'pebble') else 0
+-        held.add_batch(mesh_of[name], ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull, True)
++        cull = look['small_plant_distance'] * 100 if role in ('foliage', 'pebble') else info[name].get('seen_m', 0) * 100
++        held.add_batch(mesh_of[name], ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull, info[name].get('shadow', True))
+     place_plants(plants, held, spawn)
+     low, high = (ue.Vector(*(f(getattr(v, k) for v in corners) for k in 'xyz')) for f in (min, max))
+     more = ue.Vector(9000, 9000, 0)  # rocks stand in the sea beyond the ground too
+-    place_sea(layout['falls'], [], low - more, high + more, spawn)
+-    place_birds(SETTINGS['gulls'], spawn)
++    if SETTINGS.get('sea', True): place_sea(layout['falls'], [], low - more, high + more, spawn)
++    if SETTINGS['gulls']: place_birds(SETTINGS['gulls'], spawn)
+ 
+     # ---- What the race needs to know about the track
+     r, marks = layout['route'], layout['markers']
+diff --git a/Game/Tools/export_plants.py b/Game/Tools/export_plants.py
+index c12d2e5..40f1124 100644
+--- a/Game/Tools/export_plants.py
++++ b/Game/Tools/export_plants.py
+@@ -1,19 +1,23 @@
+ """Exports the shared plants: blender -b --factory-startup -P export_plants.py -- <art folder>/plants <ArtCache>
+ 
+ One GLB per plant and distance version, plus plants.json with the versions and the trunk colliders of every plant.
++A race takes them from several folders, joined with |, and only the kinds it has: export_race.py has to run first.
++  ... -- "<art folder>/plants-dam|<art folder>/map-redwater/look/plants" <ArtCache> PipeDream race_PipeDream
++
+ Reads the blends without changing them. Vertex colour RGB is paint, alpha is how far the wind moves a point.
+ """
+-import glob, json, os, sys
++import glob, json, os, re, sys
+ import bpy
+ import numpy as np
+ 
+ src, out, *more = sys.argv[sys.argv.index('--') + 1:]
+ out = os.path.join(os.path.abspath(out), f'plants-{more[0]}' if more else 'plants'); os.makedirs(out, exist_ok=True)
++only = {p['mesh'] for p in json.load(open(os.path.join(os.path.dirname(out), more[1], 'layout.json')))['places'] if p['role'] == 'plant'} if len(more) > 1 else None
+ bpy.ops.wm.read_factory_settings(use_empty=True)
+ plain = bpy.data.materials.new('Plant')
+ info = {}
+-for file in sorted(glob.glob(os.path.join(os.path.abspath(src), '*.blend'))):
+-    with bpy.data.libraries.load(file) as (have, want): want.meshes = [n for n in have.meshes if '_LOD' in n or n.startswith('UCX_')]
++for file in [f for folder in src.split('|') for f in sorted(glob.glob(os.path.join(os.path.abspath(folder), '*.blend')))]:
++    with bpy.data.libraries.load(file) as (have, want): want.meshes = [n for n in have.meshes if ('_LOD' in n or n.startswith('UCX_')) and (only is None or re.sub(r'^UCX_|_LOD\d+$|(?<=\d)_\d+$', '', n) in only)]
+     for me in want.meshes:
+         co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+         if me.name.startswith('UCX_'):
+@@ -30,4 +34,5 @@ for file in sorted(glob.glob(os.path.join(os.path.abspath(src), '*.blend'))):
+         bpy.data.objects.remove(o)
+ for base, e in info.items(): e['lods'] = [e['lods'][k] for k in sorted(e['lods'])]
+ json.dump(info, open(os.path.join(out, 'plants.json'), 'w'))
++if only: assert only <= set(info), f'no plant called {sorted(only - set(info))}'
+ print('PLANTS', len(info), 'plants', sum(len(e['lods']) for e in info.values()), 'meshes', sum(len(e['hulls']) for e in info.values()), 'trunk hulls')
+diff --git a/Game/Tools/export_race.py b/Game/Tools/export_race.py
+index ee31440..63b6f60 100644
+--- a/Game/Tools/export_race.py
++++ b/Game/Tools/export_race.py
+@@ -4,21 +4,30 @@
+   blender -b dart.blend       --python-exit-code 1 -P export_race.py -- race_rivals <ArtCache>   (then float, tug)
+   blender -b items.blend      --python-exit-code 1 -P export_race.py -- race_items <ArtCache>
+ 
+-Never saves a .blend. Shares its helpers with export_art.py.
++What a track needs beyond the coast's race is in Tools/races/<Name>.json, if it has one. Never saves a .blend. Shares its helpers with export_art.py.
+ """
+ import os, sys
+ sys.dont_write_bytecode = True  # the import never changes the art
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ exec(compile(open(os.path.join(HERE, 'export_art.py'), encoding='utf8').read().rsplit("\n{'map': do_map", 1)[0], 'export_art.py', 'exec'))
+-import math
++import glob, importlib.util, math
+ from mathutils import Matrix, Vector
+ 
++_own = os.path.join(HERE, 'races', kind[5:] + '.json')
++OWN = json.load(open(_own, encoding='utf8')) if os.path.exists(_own) else {}
++
+ STEP = 2.0  # metres between the samples of the driving line
+ 
+ 
+ # ---------------------------------------------------------------- track
+-def race_role(coll, name):
++def race_role(coll, name, ob=None):
+     c, low = coll[:2], name.lower()
++    if OWN:
++        if c == '12': return 'far'  # the next map in the distance: only to look at
++        if low.endswith('_solid'): return 'solid'
++        # Finished pieces say themselves whether they stop a car. Plain ones go by their name.
++        if c == '07' and ob and 'solid' in ob: return 'solid' if ob['solid'] else 'prop'
++        if c == '07' and re.search(OWN['solid'], low): return 'solid'
+     if c == '01': return 'ground'
+     if c == '02': return 'road'
+     if c == '04': return 'solid'
+@@ -46,6 +55,51 @@ def paint_surfaces(me):
+     return dict(grass=int(grass.sum()), sand=int((~grass).sum()))
+ 
+ 
++def finish():
++    """Puts the finished pieces of the track in place of the plain shapes, with the art's own scripts. Only in memory."""
++    for i, script in enumerate(OWN.get('pieces', [])):
++        path = os.path.join(os.path.dirname(bpy.data.filepath), *script.split('/'))
++        spec = importlib.util.spec_from_file_location(f'pieces_{i}', path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
++        m.place(); print('PIECES', script)
++    bpy.context.view_layer.update()
++
++
++def lighter(wanted):
++    """The versions for far away that were made by hand: name of the piece -> meshes, from near to far. They are called X_LOD1 to X_LOD3 or X • far."""
++    found = {}
++    for pattern in OWN.get('lighter', []):
++        for file in sorted(glob.glob(os.path.join(os.path.dirname(bpy.data.filepath), *pattern.split('/')))):
++            with bpy.data.libraries.load(file) as (have, want):
++                names = [(n, re.fullmatch(r'(.+?)(?:_LOD([1-9])| • far)', n)) for n in have.meshes]
++                names = [(n, m) for n, m in names if m and m[1] in wanted]; want.meshes = [n for n, _ in names]
++            for (_, m), me in zip(names, want.meshes): found.setdefault(m[1], []).append((int(m[2] or 1), me))
++    return {n: [me for _, me in sorted(v, key=lambda k: k[0])] for n, v in found.items()}
++
++
++def keep_falls(ob, name):
++    """Falling water that is made for the game already keeps its shape. It brings UV 0 in metres across and down and UV 1 from 0 to 1,
++    or Flow: around the stream and down it, 4 metres to 1."""
++    me = ob.data.copy(); me.name = name; me.transform(ob.matrix_world); round_ = 'Flow' in me.uv_layers
++    n = len(me.loops); uv = np.empty(n * 2, np.float32); me.uv_layers['Flow' if round_ else 'UVMap'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2).astype(float)
++    if round_:  # a stream has no sides where the water could end
++        uv = uv * 4; down = uv[:, 1] - uv[:, 1].min(); part = np.stack([np.full(n, .5), 1 - down / down.max()], 1); uv = np.stack([uv[:, 0], 1 - down], 1)
++        while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
++        for layer, v in (('UVMap', uv), ('Part', part)): me.uv_layers.new(name=layer).data.foreach_set('uv', v.astype(np.float32).ravel())
++    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3).astype(float)
++    hi, lo = (co[pick].mean(0) for pick in (co[:, 2] >= np.percentile(co[:, 2], 90), co[:, 2] <= np.percentile(co[:, 2], 10)))
++    face = np.array([lo[0] - hi[0], lo[1] - hi[1], 0]); face /= np.linalg.norm(face); across = np.array([-face[1], face[0], 0])
++    print('FALLS', name, 'kept as it is')
++    return me, dict(mesh=name, top=hi.tolist(), foot=lo.tolist(), across=across.tolist(), face=face.tolist(), width=float(np.ptp(uv[:, 0])), round=round_)
++
++
++def stream(ob, falls):
++    """Which way a river runs: along its length, away from the closest waterfall."""
++    p = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])[:, :2]; mid = (p.min(0) + p.max(0)) / 2
++    way = np.linalg.svd(p - p.mean(0), full_matrices=False)[2][0]
++    near = min((np.array(f['foot'][:2]) for f in falls), key=lambda f: np.linalg.norm(f - mid), default=mid)
++    return (way * (1 if (mid - near) @ way >= 0 else -1)).tolist()
++
++
+ def tiles(me, size):
+     """Cuts a big painted landscape into squares. One huge mesh takes gigabytes to import, and the game would always draw and test all of it."""
+     co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+@@ -84,15 +138,25 @@ def ribbon(name, rows, slot, verts, faces, slots):
+ def do_track():
+     sys.path.insert(0, os.path.join(os.path.dirname(bpy.data.filepath), 'source'))
+     import route as R
++    finish()
++    rivers = []
+     meshes, places, used, falls, report = {}, [], {}, [], {}
+     for coll in scene.collection.children:
+         if coll.name[:2] in ('10', '11', '13'): continue
+         for o in coll.all_objects:
+-            if o.type != 'MESH' or o.hide_render: continue
++            if o.type != 'MESH' or (o.hide_render and not o.data.name.endswith('_Solid')): continue
+             me, water = o.data, wet(o)
++            if OWN.get('rivers') and coll.name[:2] in ('03', '12'):
++                if water == 'pool':
++                    s = slug(me.name); meshes[me.name] = dict(file=s, role='pool', material=''); rivers.append((me.name, o))
++                    places.append(dict(mesh=s, role='pool', name=o.name, matrix=[list(r) for r in o.matrix_world])); continue
++                if 'Flow' in me.uv_layers or 'Part' in me.uv_layers:
++                    me, info = keep_falls(o, f'Race_falls_{len(falls) + 1}'); falls.append(info)
++                    meshes[me.name] = dict(file=me.name, role='falls', material='')
++                    places.append(dict(mesh=me.name, role='falls', name=me.name, matrix=np.eye(4).tolist())); continue
+             # The game makes its own sea, foam, birds and item boxes.
+-            if water == 'skip' or me.name.startswith('Box') or coll.name[:2] == '12' or (coll.name[:2] == '03' and 'curtain' not in me.name): continue
+-            if water == 'falls' or coll.name[:2] == '03':
++            if water == 'skip' or me.name.startswith('Box') or (coll.name[:2] == '12' and not OWN.get('distance')) or (coll.name[:2] == '03' and 'curtain' not in me.name and not (OWN.get('rivers') and water is None)): continue
++            if water == 'falls' or (coll.name[:2] == '03' and water):
+                 me, info = make_falls(o, f'Race_falls_{len(falls) + 1}'); falls.append(info)
+                 meshes[me.name] = dict(file=me.name, role='falls', material='')
+                 places.append(dict(mesh=me.name, role='falls', name=me.name, matrix=np.eye(4).tolist())); continue
+@@ -100,7 +164,7 @@ def do_track():
+                 places.append(dict(mesh=me.name.split('_LOD0')[0], role='plant', name=o.name, matrix=[list(r) for r in o.matrix_world])); continue
+             if coll.name[:2] == '01':
+                 report[slug(me.name)] = paint_surfaces(me)
+-                for t in tiles(me, 200):
++                for t in tiles(me, 1000 if OWN.get('far_ground') and re.search(OWN['far_ground'], me.name) else 200):  # land you never reach comes in bigger pieces
+                     meshes[t.name] = dict(file=slug(t.name), role='ground', material=t.materials[0].name)
+                     places.append(dict(mesh=slug(t.name), role='ground', name=t.name, matrix=[list(r) for r in o.matrix_world]))
+                 continue
+@@ -108,7 +172,7 @@ def do_track():
+                 s = slug(me.name)
+                 while s in used: s += '_b'
+                 used[s] = 1
+-                meshes[me.name] = dict(file=s, role=race_role(coll.name, me.name), material=me.materials[0].name if me.materials and me.materials[0] else '')
++                meshes[me.name] = dict(file=s, role=race_role(coll.name, me.name, o), material=me.materials[0].name if me.materials and me.materials[0] else '')
+             places.append(dict(mesh=meshes[me.name]['file'], role=meshes[me.name]['role'], name=o.name, matrix=[list(r) for r in o.matrix_world]))
+ 
+     # ---- One smooth driving surface under the planks and tyre marks, so nothing small can trip a wheel.
+@@ -179,18 +243,39 @@ def do_track():
+         pm.materials.append(enamel)
+         meshes[pm.name] = dict(file='Release_plate', role='plate', material=enamel.name)
+ 
++    for name, o in rivers: meshes[name]['stream'] = stream(o, falls)
++    far_away = []
++    if OWN:
++        size = {}
++        for coll in scene.collection.children:
++            for o in coll.all_objects:
++                if o.type == 'MESH': size[o.data.name] = max(size.get(o.data.name, 0), *o.dimensions)
++        for name, info in meshes.items():
++            if info['role'] not in ('prop', 'knock', 'far'): continue
++            small = size.get(name, 99) < OWN['small_m']
++            if small or info['role'] == 'far' or re.search(OWN['no_shadow'], name): info['shadow'] = False
++            if small: info['seen_m'] = OWN['small_seen_m']
++        for name, versions in lighter({n for n, i in meshes.items() if i['role'] in ('prop', 'solid', 'road', 'drop', 'knock')}).items():
++            for k, me in enumerate(versions, 1):
++                for i, m in enumerate(me.materials):  # they bring copies of the same paint
++                    base = re.sub(r'\.\d{3}$', '', m.name)
++                    if base in bpy.data.materials: me.materials[i] = bpy.data.materials[base]
++                file = f"{meshes[name]['file']}_LOD{k}"; meshes[name].setdefault('lods', []).append(file); far_away.append((file, me))
+     bpy.context.window.scene = bpy.data.scenes.new('Export')
+-    for name, info in meshes.items():
+-        me = bpy.data.meshes[name]
+-        if info['role'] == 'solid' and (n := face_up(me)): print('UPSIDE DOWN', name, n, 'faces turned round')
+-        t = temp_scene_object(info['file'], me)
++    def write(file, me):
++        t = temp_scene_object(file, me)
+         painted = 'Dye' in me.color_attributes
+         if painted:
+             me.color_attributes.active_color = me.color_attributes['Dye']
+             me.color_attributes.render_color_index = me.color_attributes.find('Dye')
+-        info['painted'] = painted
+-        (bare if re.match(r'(Kip|Riptide).*00[23]$', info['file']) else export)([t], info['file'], export_vertex_color='ACTIVE' if painted else 'NONE', export_all_vertex_colors=False)
++        (bare if re.match(r'(Kip|Riptide).*00[23]$', file) else export)([t], file, export_vertex_color='ACTIVE' if painted else 'NONE', export_all_vertex_colors=False)
+         bpy.data.objects.remove(t)
++        return painted
++    for name, info in meshes.items():
++        me = bpy.data.meshes[name]
++        if info['role'] == 'solid' and not OWN and (n := face_up(me)): print('UPSIDE DOWN', name, n, 'faces turned round')
++        info['painted'] = write(info['file'], me)
++    for file, me in far_away: write(file, me)
+     shaders = {}
+     for m in {m for n in meshes for m in bpy.data.meshes[n].materials if m}:
+         if not m.node_tree or not any(n.type == 'VERTEX_COLOR' for n in m.node_tree.nodes): continue
+diff --git a/Game/Tools/races/PipeDream.json b/Game/Tools/races/PipeDream.json
+new file mode 100644
+index 0000000..5a68760
+--- /dev/null
++++ b/Game/Tools/races/PipeDream.json
+@@ -0,0 +1,31 @@
++{
++  "note": "Pipe Dream, the race from Redwater to the dam. What it needs beyond the coast's race. export_race.py, export_plants.py and build_race.py read this. A race without such a file is imported as before.",
++
++  "pieces_note": "The .blend holds the race in plain shapes. These scripts, next to it, put the finished pieces in their place while it's being exported.",
++  "pieces": ["pieces/canyon/source/place.py", "pieces/place.py"],
++  "lighter": ["pieces/start-arch/start-arch-lods.blend", "pieces/finish/finish-lods.blend", "pieces/spillway/spillway-lods.blend", "pieces/track/track-lods.blend", "pieces/canyon/*.blend"],
++  "nanite_note": "true: Unreal thins the pieces out by itself, further and further, like on the coast. false: it switches between the lighter versions that were made by hand. Change it to compare the two with the speed test, then import track and map.",
++  "nanite": true,
++
++  "solid": "trestle|quay|lighthouse|derby",
++  "rivers": true,
++  "distance": true,
++  "far_ground": "^Hinterland",
++  "plants_from": ["plants-dam", "map-redwater/look/plants"],
++
++  "shadow_note": "Small things and what lies flat on the ground cast no shadow. small_m: how big something may be to count as small. seen_m: from how far away you still see it.",
++  "no_shadow": "Hill grass|Road edge|planks|^Line|Kick.* trim|Leak",
++  "small_m": 2.7,
++  "small_seen_m": 350,
++
++  "plants_note": "The same distances as on the maps, but the small ones cast no shadow here.",
++  "plants": {
++    "Goldgrass": { "seen_m": 240, "shadow": false },
++    "Marigold": { "seen_m": 260, "shadow": false },
++    "Barrel": { "seen_m": 300, "shadow": false }
++  },
++
++  "sea": false,
++  "gulls": 0,
++  "water_level_m": -50
++}
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 802c476..a61dd99 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -131,7 +131,8 @@ Blue lines differ from the default.
+ | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
+ | Camera | Two ready-made views, far and high or closer and lower, then distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
+ | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
+-| Go racing | Drive the first race, from the coast |
++| Go racing | Drive any race whose level is built, from any map |
++| Beside the road | Only on Pipe Dream: whether big rocks stop you, and rocks, grass and the layers on the cliffs on or off, to see what they cost |
+ | Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how many rivals there are, bridges, endless life |
+ | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building |
+ | Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, one wide base under merged towers, whether surfers go around towers, a freezer on the steepest place around the car, 5,000 XP |
+@@ -206,7 +207,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
+ | Merged towers | `.\Import-Merged.ps1`, and `.\Import-Weapons.ps1` for what surfers do in the two with Max Volume |
+ | What towers stand on where it's steep | `.\Import-Bases.ps1` |
+ | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
+-| Changed the race track, rivals or items | `.\Import-Race.ps1` |
++| Changed the race track, rivals or items | `.\Import-Race.ps1`, and for the second race `.\Import-Race.ps1 -Only track,map -Track PipeDream` |
+ | Grandpa, the goat, the springboard or the marks for aiming | `.\Import-Items.ps1` |
+ | Changed the code | `.\Build.ps1` |
+ | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
