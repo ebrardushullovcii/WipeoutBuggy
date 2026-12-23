@@ -86,6 +86,12 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Walkies | A growl, 100 to 500 Hz | Long |
 | Sticky Ball | Chewing gum, 300 to 900 Hz | Long |
 | Dizzy Board | Chopped wind, 500 Hz to 1.5 kHz | Long |
+| Gulp | A throat, 150 to 500 Hz, and a squeak down a neck | Every 1 s |
+| Loose Screws | A thin ring that rolls, 600 Hz to 1.8 kHz | Long |
+| Conga Line | Hand drums, maracas and a crowd, on the beat | Long |
+| Wall of Sound | A round doof, 80 to 200 Hz | Every second beat |
+| Nest Egg | Cracking shells and a whistle, 700 Hz to 2 kHz | In groups |
+| Bubble Wrap | Soap skin, 300 to 900 Hz, with tiny pops | When you're attacked |
 
 Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
 
@@ -226,7 +232,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
