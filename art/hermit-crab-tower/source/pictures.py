@@ -29,7 +29,7 @@ def sheet(names, columns, width, captions=None):
     for k, i in enumerate(im):
         x, y = k % columns * w, k // columns * h
         s.paste(i.resize((w, h), Image.LANCZOS), (x, y))
-        if captions: d.text((x + 14, y + 10), captions[k], font=f, fill='#fff3d6', stroke_width=3, stroke_fill='#142534')
+        if captions: d.text((x + 14, y + h - round(w / 17) - 16), captions[k], font=f, fill='#fff3d6', stroke_width=3, stroke_fill='#142534')
     return s
 
 
