@@ -103,7 +103,7 @@ public:
 		if (Now() >= NextPoint) NextPoint = Now() + (Point() ? Wait(T.Stat("PointEvery")) : 0.5f);
 
 		// ---- old signs fall off
-		FVector To;
+		FVector To = FVector::ZeroVector;
 		if (T.Cooldown <= 0.f && Cluster(Here(), Reach(), Cm("SplashRadius"), 6, To))
 		{
 			Rest();
