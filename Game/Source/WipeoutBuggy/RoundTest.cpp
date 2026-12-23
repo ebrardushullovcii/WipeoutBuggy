@@ -399,6 +399,7 @@ void ARoundTest::Tour(float Dt)
 	if (Now == TEXT("enemies"))
 	{
 		// One kind at a time, close by: on the way, when beaten, and a moment later.
+		S->SetVisibility(EVisibility::Hidden);
 		Stops.Reset();
 		const auto Look = [this, C](float Back, float Height)
 		{
