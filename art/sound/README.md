@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-677 effects in 2307 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+694 effects in 2354 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -175,6 +175,10 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 - `ride_ring` counts up: play number 1 for the first ring you get, whichever it is. `ride_lift_call` and `ride_lift_jump` go by lift.
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
+
+## Merged towers
+
+`towers_merge` when two become one. Each of the four has one attack in a single file (`speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack`) that starts on frame 1 of its clip and includes everything that happens in it. For everything the two towers could do before, keep their own sounds.
 
 ## Big Phony's bag, and things you throw
 
@@ -714,6 +718,42 @@ The speeds and distances are proposals.
 | `king_puddle_loop` | He sits in his puddle and waves shyly. The crab in his wig waves, too. | 1 | yes | 7.2 s | -30 | 1 | - | - | With Puddle_Wave, 7.2 s, three rounds of the clip. In 3D, up to 40 m |
 | `king_float_loop` **!** | He drifts past in his seahorse swim ring and pretends that was the plan. | 1 | yes | 8.0 s | -27 | 1 | - | - | With Float, 8 s, four rounds of the clip. In 3D on him |
 
+### Speed Trap
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `speedtrap_attack` **!** | NO RUNNING! He whistles, she takes the photo, he writes the ticket, and pins them to the wall of shame. | 2 | no | 5.0 s | -17.5 | 1 | - | ±2% | On frame 1 of SpeedTrap_Attack, the whole 5 s in one file. The flash is on frame 18, that's when everybody stops: play speedtrap_caught on the closest ones |
+| `speedtrap_caught` | Caught. A surfer digs in his heels, hides his board, and looks guilty. | 7 | no | 0.8 s | -26 | 3 | 90 ms | ±7% | On frame 1 of Surfer_Caught, 0 to 5 frames after the flash |
+| `speedtrap_knocked` **!** | The Speed Trap is knocked out. She blinks, for the first time since 1887. | 1 | no | 2.0 s | -16 | 1 | - | - | On frame 1 of SpeedTrap_KnockedOut. Her counter drops to zero on frame 24 |
+
+### Flume of Doom
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `flume_ride` **!** | She yanks the chain, he opens wide, and eight surfers go up his tongue, once round the tower and out of her megaphone. That was a six. | 2 | no | 5.0 s | -16.5 | 1 | - | ±2% | On frame 1 of Ride, the whole 4.8 s in one file. He sucks from 0.55 s, the first one flies out at 2.05 s, the last one at 3.17 s |
+| `flume_knocked` **!** | The Flume of Doom is knocked out. Both faint, one of them politely. | 1 | no | 3.4 s | -16 | 1 | - | - | On frame 1 of KnockedOut. For everything else use the whirlpool_ and ramp_ sounds of the two, on the same clips |
+
+### Slushie Machine
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `slushie_attack` **!** | He drinks too fast, his brain freezes, he lets go of the lever, and a whole road turns blue. | 2 | no | 5.3 s | -15.5 | 1 | - | ±2% | On frame 1 of Slushie_Attack, the whole 5.5 s in one file. The blast is from frame 36 to 100 |
+| `slushie_stuck` | A surfer is stuck in blue slush up to the waist. He tastes it. Bad idea. | 7 | no | 0.7 s | -26 | 3 | 200 ms | ±7% | On Surfer_SlushCaught, and now and then during Surfer_SlushStuck |
+| `slushie_road_loop` | A road full of slush. It crackles, and it's blue, you can hear that. | 1 | yes | 5.0 s | -29 | 1 | - | - | In 3D on the closest stretch while it's there, 4 s. Out over 0.5 s |
+| `slushie_drinks` | The penguin drinks. One day he will learn. Not today. | 4 | no | 0.9 s | -29.5 | 1 | 5000 ms | ±6% | Now and then, with Slushie_Idle |
+| `slushie_knocked` **!** | The Slushie Machine is knocked out. Out of order, staff has brain freeze. | 1 | no | 2.6 s | -16 | 1 | - | - | On frame 1 of Slushie_KnockedOut. The sign falls on frame 24 |
+
+### Frankenfridge
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `frankenfridge_attack` **!** | Lightning strikes, both eyes open, the door flies open, and three snowmen jump out to hug people. It's alive! | 2 | no | 5.0 s | -15.5 | 1 | - | ±2% | On frame 1 of Attack, the whole 4.6 s in one file. The lightning is at 0.55 s, the snowmen jump at 1.35, 1.62 and 1.89 and land at 2.30, 2.57 and 2.84 |
+| `frankenfridge_march_loop` **!** | The snowmen march down the road with their arms out. Huuug. | 1 | yes | 6.0 s | -26 | 2 | - | - | In 3D on a snowman, for the two closest. Two steps per second, like Snowman_March. The second one at pitch 1.12 |
+| `frankenfridge_hug` | A snowman hugs a surfer. It is meant well, and very cold. | 7 | no | 1.6 s | -24.5 | 3 | 200 ms | ±7% | On frame 1 of Snowman_Hug, he grabs on frame 13 and lets go on frame 40 |
+| `frankenfridge_melt` | A snowman is done, and melts. Boots, nose and hat stay behind. | 4 | no | 1.3 s | -26 | 2 | 300 ms | ±6% | When a snowman is finished |
+| `frankenfridge_bump` | Please do not bump. They just fell asleep. | 3 | no | 1.4 s | -22.5 | 1 | 1500 ms | ±4% | On frame 1 of Bump, the door swings open at 0.30 s |
+| `frankenfridge_knocked` **!** | Frankenfridge is knocked out. Now both halves are asleep. | 1 | no | 2.7 s | -16 | 1 | - | - | On frame 1 of KnockedOut. For his own two attacks use the bolt_ sounds with Zap and freezer_breath with Chill |
+
 ### Giant dam
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -966,6 +1006,7 @@ The speeds and distances are proposals.
 | `tower_upgrade` | A normal upgrade: tiers 1, 2, 4 and 5. | 3 | no | 1.1 s | -18.5 | 1 | 100 ms | ±3% |  |
 | `tower_transform_3` **!** | The big change at tier 3. | 1 | no | 2.8 s | -16 | 1 | - | - |  |
 | `tower_transform_6` **!** | The final form at tier 6. Fits the full-screen moment. | 1 | no | 4.2 s | -13.5 | 1 | - | - | Turn the music down by 8 dB for 3.5 s |
+| `towers_merge` **!** | Two towers become one. They have been waiting for this. | 1 | no | 2.8 s | -15.5 | 1 | - | - | Once, when two linked towers merge. The new tower should be complete at 0.95 s |
 
 ### Tower trouble
 
@@ -1134,7 +1175,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
