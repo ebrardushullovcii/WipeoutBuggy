@@ -8,7 +8,7 @@
 param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @(), [string]$Stages = 'weapons,sounds')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
-if (-not $Art) { $Art = @('..\..\art', '..\..\art') | ForEach-Object { Join-Path $PSScriptRoot $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
 $Art = (Resolve-Path $Art).Path
 $cache = Join-Path $Game 'ArtCache'; $glb = Join-Path $cache 'weapons\glb'
 New-Item -ItemType Directory -Force $glb | Out-Null
