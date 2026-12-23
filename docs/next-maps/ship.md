@@ -78,8 +78,8 @@ It can't hit the tank, because the pool deck has a low rim that stops it. Towers
 
 ## Bosses, crowd and jokes
 
-- **Halfway, wave 8: the board giant.** He uses a gangway as a diving board first.
-- **Last, wave 15: the kite captain.** He finally has a ship, with him as its captain. When he's beaten, the horn blows and the ship says sorry.
+- **Halfway, wave 8: the kite captain.** He finally has a ship, with him as its captain. When he's beaten, the horn blows and the ship says sorry.
+- **Last, wave 15: Lord Thermidor,** a giant lobster from the restaurant's tank, on a serving trolley with one bad wheel. Whenever the deck leans, he rolls to the low side. [What he does](../new-bosses/lord-thermidor.md).
 - **Newer enemies with a big part:** the tire roller, who follows the lean, and melon dad, who throws from the Wedding Cake.
 
 | Who | Outfit |

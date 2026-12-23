@@ -135,6 +135,7 @@ namespace
 			{ "KingArrives", { { TEXT("king_entrance") } } }, { "KingWave", { { TEXT("king_wave") } } }, { "KingWaveBreaks", { { TEXT("king_wave_break") } } }, { "KingDrop", { { TEXT("king_drop") } } }, { "KingAttack", { { TEXT("king_attack") } } }, { "KingHit", { { TEXT("king_hit") } } }, { "KingPlug", { { TEXT("king_plug") } } }, { "KingHurt", { { TEXT("king_hurt") } } }, { "KingTantrum", { { TEXT("king_tantrum") } } }, { "KingDown", { { TEXT("king_wipeout") } } },
 #include "FindsCues.inl"
 #include "SurprisesCues.inl"
+#include "FreshBossCues.inl"
 			// ---- the enemies with a job of their own
 			{ "MumDress", { { TEXT("worrier_dresses") } } }, { "MumSpit", { { TEXT("worrier_spits") } } }, { "MumAttack", { { TEXT("worrier_swings") } } }, { "MumDown", { { TEXT("worrier_down") } } },
 			{ "ComberScoop", { { TEXT("comber_scoop") } } }, { "ComberFull", { { TEXT("comber_full") } } }, { "ComberBursts", { { TEXT("comber_bursts") } } },

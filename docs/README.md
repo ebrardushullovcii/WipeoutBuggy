@@ -33,6 +33,8 @@ What's decided and what's a suggestion stands at the top of each one.
 | [boss-moves.md](boss-moves.md) | What the five bosses do, and how to give a new boss the same moves |
 | [new-enemies.md](new-enemies.md) | Ten more enemies, with [models](new-enemies/models.md) |
 | [weapon-evolutions.md](weapon-evolutions.md) | The mini evolution of all 27 weapons, and of the three steady ones |
+| [new-bosses.md](new-bosses.md) | Five more bosses for the next five maps, with a modelling brief each and [the game code](new-bosses/game-code.md) |
+| [weapon-evolutions.md](weapon-evolutions.md) | The mini evolution of all 27 weapons |
 | [merge-effects.md](merge-effects.md) | One big effect for every merged weapon |
 | [more-effects.md](more-effects.md) | Five more effects, with [models](more-effects/models.md) |
 | [road-items.md](road-items.md) | Items you throw from the car |

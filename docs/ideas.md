@@ -22,6 +22,7 @@ The menu keeps growing, see [AGENTS.md](../AGENTS.md). Ideas for more:
 - **Playground:** three saved setups to switch between while driving, jumping to places on the map, slow motion, endless boost, a meter for jump length and air time with a record
 - **World:** time of day, waves, wind
 - **Vehicles:** every vehicle, driver and upgrade level
+- **Bosses:** two at once, a boss of any size, every boss in a row without waves in between
 - **Fighting:** dropping in 10, 50 or 300 surfers, any weapon at any level, any tower at any tier for free, skipping to a wave, health that never runs out
 
 ## Races
