@@ -107,7 +107,7 @@ One material, `M_GoldCrown`, with one 2048 colour map and one 2048 occlusion/rou
 - **Gurgle's Royal Flush** already wears a crown, so he gets a second one on top. When his lid opens all the way (20°), the new one goes into the throne and the cards behind him.
 - **Big Phony's Stuntman:** the cushion hides the duck on his helmet.
 - **The surfer** only shows well from above or close up. From the road you mostly see his feet.
-- **The words** are for close-ups. From the road you see gold, red and green.
+- **The words** are for close-ups. From the road you see gold, red and green. In the lighter versions the letters bend a little.
 
 **Not done:** Unreal is not tested, there are no collision shapes and no sounds. Merged towers have no place, because the design only talks about single towers. The sweatband of Max Volume was not tried together with the crown.
 
