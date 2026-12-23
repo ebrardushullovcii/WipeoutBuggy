@@ -40,7 +40,7 @@ struct FSurfer;
  */
 struct FAttraction
 {
-	/** After it, a surfer ignores this kind for Rest seconds. Other kinds still work. */
+	/** After it, a surfer ignores this kind for Rest seconds. Other kinds still work. "Fooled" is for everything that holds them, and shares its rest with Fool(). */
 	FName Kind;
 	FVector At = FVector::ZeroVector;
 	/** For places that move. Asked every step. */
@@ -107,6 +107,8 @@ struct FSurfer
 	float LureStay = 0.f;
 	bool bLureThere = false;
 	TArray<TPair<FName, double>> Tired;
+	/** Nothing that holds surfers can catch this one again before then. */
+	double FooledRest = 0;
 	/** What they do while they can't move, and how they go down when the next hit beats them. Num means the usual. */
 	ESurferClip StopClip = ESurferClip::Hit, HoldClip = ESurferClip::Bubble, EndClip = ESurferClip::Num;
 	/** Where that hit throws them, if it has an opinion. */
@@ -193,6 +195,12 @@ public:
 	float Force(const FSurfer& S) const;
 	bool IsTricked(const FSurfer& S) const;
 
+	// ---- one rest for everything that holds surfers, so nobody is held forever
+	/** False for bosses, for whoever is busy with something else, and during the rest. Kites can be fooled too. */
+	bool CanFool(const FSurfer& S) const { return !S.bDead && !S.Info->bBoss && !S.Lure && S.Mood != ESurferMood::Held && Now >= S.FooledRest; }
+	/** Call it when you start to hold one, with the longest time it may take, and with 0 when you let go early. The rest starts after that. Below 0 it's the usual one, DecoyRestSeconds. */
+	void Fool(FSurfer& S, float Seconds, float Rest = -1.f);
+
 	// ---- things to gather around
 	int32 Attract(FAttraction A);
 	/** Tells it who is there, and sends them back to their roads. */
@@ -245,6 +253,7 @@ private:
 	void SetMood(FSurfer& S, ESurferMood Mood);
 	void Play(FSurfer& S, ESurferClip Clip, float Rate = 1.f, bool bRestart = false);
 	bool MoveTricked(FSurfer& S, float Dt, float Pace, const FVector2f& Away);
+	double& RestOf(FSurfer& S, FName Kind) const;
 	void Allure();
 	void Unlure(FSurfer& S);
 	TArray<FAttraction> Attractions;

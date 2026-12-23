@@ -469,7 +469,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 				// The time starts now. The way there doesn't count.
 				S.bLureThere = true;
 				S.LureUntil = Now + S.LureStay;
-				for (TPair<FName, double>& T : S.Tired) if (T.Key == A->Kind) T.Value = S.LureUntil + A->Rest;
+				RestOf(S, A->Kind) = S.LureUntil + A->Rest;
 				S.NextAttack = Now + Dice.FRand() * S.Info->AttackSeconds;
 				if (A->Arrives) { const TFunction<void(FSurfer&)> Tell = A->Arrives; Tell(S); if (S.bDead) return; A = Attraction(S.Lure); if (!A) return; }
 			}
@@ -829,6 +829,15 @@ void ACrowd::StartRide(FSurfer& S, const FVector2f& Direction, float Seconds)
 
 // ---------------------------------------------------------------- gathering around something
 
+void ACrowd::Fool(FSurfer& S, float Seconds, float Rest) { S.FooledRest = Now + FMath::Max(Seconds, 0.f) + (Rest < 0.f ? Round->Rule("DecoyRestSeconds") : Rest); }
+
+double& ACrowd::RestOf(FSurfer& S, FName Kind) const
+{
+	if (Kind == "Fooled") return S.FooledRest;
+	if (TPair<FName, double>* T = S.Tired.FindByPredicate([Kind](const TPair<FName, double>& X) { return X.Key == Kind; })) return T->Value;
+	return S.Tired.Add_GetRef({ Kind, 0.0 }).Value;
+}
+
 int32 ACrowd::Attract(FAttraction A)
 {
 	A.Id = NextAttraction++;
@@ -852,8 +861,13 @@ void ACrowd::StopAttracting(int32 Id)
 	const FAttraction A = MoveTemp(Attractions[I]);
 	Attractions.RemoveAt(I);
 	if (A.Ends) A.Ends(Fans(Id));
-	// Whoever is flying or lying down notices as soon as they are up again.
-	for (FSurfer& S : Surfers) if (!S.bDead && S.Lure == Id && S.Mood == ESurferMood::Gather) Unlure(S);
+	// Their rest starts now. Whoever is flying or lying down notices as soon as they are up again.
+	for (FSurfer& S : Surfers)
+	{
+		if (S.bDead || S.Lure != Id) continue;
+		RestOf(S, A.Kind) = Now + A.Rest;
+		if (S.Mood == ESurferMood::Gather) Unlure(S);
+	}
 }
 
 void ACrowd::Unlure(FSurfer& S)
@@ -867,13 +881,12 @@ bool ACrowd::Lure(FSurfer& S, int32 Id, float Stay)
 {
 	FAttraction* A = Attraction(Id);
 	if (!A || S.bDead || S.Info->bBoss || S.Lure || S.Mood == ESurferMood::Cheer || (S.Info->bHuntsCar && !A->bHunters)) return false;
-	TPair<FName, double>* Tired = S.Tired.FindByPredicate([A](const TPair<FName, double>& T) { return T.Key == A->Kind; });
-	if (Tired && Now < Tired->Value) return false;
+	double& Rest = RestOf(S, A->Kind);
+	if (Now < Rest || S.Mood == ESurferMood::Held) return false;
 	S.Lure = Id; S.bLureThere = false; S.Tower = INDEX_NONE;
 	S.LureStay = Stay < 0.f ? A->Stay : Stay;
 	S.LureUntil = Now + A->Walk;
-	const double Until = S.LureUntil + A->Rest;
-	if (Tired) Tired->Value = Until; else S.Tired.Add({ A->Kind, Until });
+	Rest = S.LureUntil + A->Rest;
 	if (A->Tower != INDEX_NONE) { S.HeldBy = A->Tower; S.HeldUntil = Now + 3.0; }
 	++A->Coming;
 	if (A->Falls) { const TFunction<void(FSurfer&)> Tell = A->Falls; Tell(S); }
