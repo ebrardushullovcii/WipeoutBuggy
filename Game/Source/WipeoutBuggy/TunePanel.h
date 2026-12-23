@@ -26,6 +26,18 @@ public:
 
 	/** Returns true when the key was for the panel. */
 	bool Key(const FKey& K, bool bRepeat = false);
+	/** The mouse, in places on the screen. Each returns true when it was for the menu, so the game never sees that click. */
+	bool MouseDown(const FVector2D& At, const FKey& Button);
+	bool MouseUp(const FKey& Button);
+	bool MouseMove(const FVector2D& At);
+	bool Wheel(const FVector2D& At, float Clicks);
+	bool IsOpen() const { return bOpen; }
+	/** The mouse is on the menu, or still holds something of it. */
+	bool HasMouse() const;
+	/** Clicks through every page the way a player would and says whether it all did what it should. For tests. */
+	bool CheckMouse(FString& Said);
+	/** For tests: opens a page and returns its name, or nothing after the last one. */
+	FString ShowPage(int32 Which);
 	static FString File();
 	/** 0 a new car, 1 today's with the player's own changes, 2 one with every upgrade. The numbers come from data/cars.csv. */
 	void PickCar(int32 Which);
@@ -58,6 +70,7 @@ public:
 	int32 Version = 0;
 
 private:
+	friend class STuneView;
 	bool Changed(const FTuneLine& L) const;
 	bool Locked(const FTuneLine& L) const { return L.bSetup && !L.bAnyCar && Car != 1; }
 	TArray<int32> ShownPages() const;
@@ -67,6 +80,10 @@ private:
 	void Open(bool bOn);
 	void Draw();
 	bool Tick(float Dt);
+	/** One step on a line, from the keys, a button or the wheel. */
+	void ChangeLine(int32 Line, int32 Way);
+	void ResetLine(int32 Line);
+	void SlideTo(const FVector2D& At);
 	/** Remembers what the player changed on this car, and fills in all numbers for the picked car, stage and setup. */
 	void KeepSetup();
 	void UseNumbers();
@@ -81,7 +98,10 @@ private:
 	TMap<FName, double> Untouched;
 	TMap<FName, double>& Mine() { return Cars.FindOrAdd(Showing).Of[Setup]; }
 	bool bOpen = false;
-	TSharedPtr<SWidget> Panel, Note;
+	TSharedPtr<class STuneView> Panel;
+	TSharedPtr<SWidget> Note;
+	double NextStep = 0; // while − or + is held down
+	bool bUnsaved = false;
 	TSharedPtr<class FTuneKeys> Keys;
 	TArray<TFunction<void(float)>> Frames;
 	FTSTicker::FDelegateHandle Ticker;

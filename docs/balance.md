@@ -47,7 +47,7 @@ On the coast, average player, all three ways to play together. Medium and hard a
 | Hard, today | 57% | 85% | 83% |
 | Hard, full | 70% | 95% | 83% |
 
-Tower-focused players suffer most from a new car. It picks up less XP because it's slow, and car hunters, who drive 13 m/s from wave 6 on, catch it more often.
+Tower-focused players suffer most from a new car. It picks up less XP because it's slow, and it takes longer to get away from a pack of car hunters.
 
 ## The garage
 
@@ -240,7 +240,7 @@ Each number is 90 to 120 rounds, so luck moves it by up to 5 points.
 
 ## The giant dam
 
-The last map, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
+The last map for now, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
 
 | | Medium | Hard |
 |---|---:|---:|

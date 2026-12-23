@@ -79,6 +79,12 @@ Endless mode (G) got its rules later, see [endless.md](endless.md). What's still
 | Tier 5 | Beach closed: every nearby road at once | Rescue helicopter: helps anywhere on the map |
 | Tier 6 | **The Big Hunk:** one giant carries off a whole armful, and wrestles bosses | **Nobody Gets Left Behind:** wrecked? The helicopter brings you back, once every four waves |
 
+**Decided on 23 December 2026:**
+
+- **His rescue is a passive on top of his normal work.** It must not be too good, and the long wait between two rescues is what keeps it fair. Today that's four waves (`RescueWaves`). If it needs tuning, change the wait first.
+- **The tower itself is only middle strong,** because the rescue is worth so much.
+- **At most as many of him as the map has entrances for surfers,** also in endless mode. Each one has its own wait. Keep the limit in the data, for example as a column in `towers`, so other towers can get one too. When it's reached, the building view says why: "One lifeguard per entrance is enough."
+
 What every tier looks like is in [tower-designs.md](tower-designs.md).
 
 ## B · Cars

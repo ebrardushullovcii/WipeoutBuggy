@@ -1,5 +1,5 @@
 """Pictures of the finished look. blender -b map-dam.blend -P source/look_photo.py   VIEWS, PCT, SPP, OUT, GPU=1"""
-import bpy,os
+import bpy,os,json
 from math import *
 from mathutils import Matrix,Vector as V
 from pathlib import Path
@@ -33,10 +33,13 @@ def stage(k):                                                           # lake a
  for o in s.objects:
   if o.name.startswith('Ultimate wave'):o.hide_render=o.name!='Ultimate wave %d'%k
   if o.name.startswith('Lake • jade'):o.hide_render=o.name!='Lake • jade preview %d'%k
+  if o.name=='Lake Gauge Duck':o.location.z=json.loads(Path('launch.json').read_text())['water_levels_m'][k-1] if k<5 else 4.8
   if o.name.startswith('King stand-in'):o.hide_render=True
  for o in king:o.hide_render=k!=5
 if os.getenv('SEAT'):                                                 # another place for one driver's seat, without a new build: x y degrees up
  x_,y_,a_,up=map(float,os.environ['SEAT'].split());q=radians(a_);o=s.objects[want[0]];u,v=x_-6.6*cos(q),y_-6.6*sin(q);o.location=(u,v,max(ht(x_,y_)+2.9,ht(u,v)+1.6));o.rotation_euler=(V((x_+9*cos(q),y_+9*sin(q),ht(x_,y_)+up))-o.location).to_track_quat('-Z','Y').to_euler();o['car']=[x_,y_,q]
+for o in s.objects:
+ if o.name.endswith(' Solid'):o.hide_render=True                         # the landmarks' invisible collision
 for n in want:
  stage(int(os.getenv('STAGE') or s.camera and s.objects[n].get('stage',3)))
  s.camera=s.objects[n];q=s.camera.get('car');car.hide_render=q is None

@@ -39,10 +39,10 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 - Surfers start from 1 place at first, growing to 4 as the waves go on. From there, they spread out and come from all sides.
 - There's a boss halfway through and a bigger one on the last wave.
 - **Win:** clear all the waves.
-- **Lose:** the water tank or your car is destroyed.
+- **Lose:** the water tank or your car is destroyed. Only Whistler, the lifeguard post, can bring a wrecked car back.
 - **Endless:** optional after winning, on every map. It gives garage points and records, and can't undo your win.
 
-A minimap shows the crowds, and arrows on the edge of the screen point to danger.
+A minimap shows the crowds, and arrows on the edge of the screen point to danger you can't see, like somebody at your tank. There are no warnings about what's near your car, because noticing that is part of the skill.
 
 ## Driving
 
@@ -221,12 +221,11 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 
 ### Items
 
-Small, cheap things you put down between your towers. They do one job, and then they're used up. You bring two kinds to every map. The first two:
+You bring two kinds to every map, next to your four towers, and **throw them from the car,** like with a catapult. Each has its own button and its own reach, and you see where it will land. So you're the one who brings help to where the towers are weak.
 
-- **Nana's Handbag:** surfers stop to fight over it until it bursts, and there's a smaller bag inside every time.
+**The plan is being written, so please don't build them yet.** The first idea:
+
 - **Grandpa's Nap:** he sleeps in a deckchair until the crowd gets too loud. Then his shout blasts them all back, and he stomps off.
-
-More will follow.
 
 ### Upgrades
 
@@ -268,11 +267,11 @@ More will follow.
 
 **Five more towers.** Each one gets better when you do something fun with your car, and works without you too. Both upgrade paths are in the [proposals](proposals.md#a--five-towers), and what every tier looks like is in the [tower designs](tower-designs.md).
 
-- **Big Phony, the decoy:** a plywood water tank who thinks he's a movie star. Surfers leave the road to be near him. Ram him and he topples onto all of them.
+- **Big Phony, the decoy:** a plywood water tank who thinks he's a movie star. He's the one who taunts: he throws Nana's Handbag into the thickest crowd near him, and surfers stop to fight over it until it bursts, with a smaller bag inside every time. Ram him and he topples onto everybody near him.
 - **Kicker, the ramp tower:** a kangaroo stunt coach. You drive between her sneakers and fly. The better your flips, the faster her kid shoots from the pouch.
 - **Glare, the lighthouse:** one huge eye that never blinks. Her beam burns surfers and follows your car, so you aim it by driving. She also helps other towers reach farther.
 - **Gurgle, the whirlpool:** a posh toilet with a crown. He pulls surfers together in the road, faster when you drift next to it.
-- **Whistler, the lifeguard post:** a strict walrus whose lifeguards only run in slow motion. They carry surfers off, fix towers and ride on your roof.
+- **Whistler, the lifeguard post:** a strict walrus whose lifeguards only run in slow motion. They carry surfers off, fix towers and ride on your roof. At his last upgrade, he can bring your wrecked car back once every few waves. That's why he's only about middle strong, and why you can only build as many of him as the map has entrances.
 
 **Every path has a job of its own.** Four of them used to hold a crowd in place, so now they're completely different: Blizzard slows surfers for a long time, Superstar makes them turn around and run back, Spin cycle stops them briefly and then everything hurts them more, and Beach patrol carries them off one by one. Every tier is in the [proposals](proposals.md#h--four-paths-four-jobs).
 
@@ -292,12 +291,12 @@ There's no money. XP builds and upgrades towers, and never upgrades your car.
 
 ## Enemies
 
-By default surfers go for the water tank. Attack them and they can turn on you, so you can pull them away.
+By default surfers go for the water tank. Attack them and they can turn on you, so you can pull them away. And everybody hits your car when it comes close enough, each with their own attack. Driving fast through small ones costs you little, but getting stuck in a crowd hurts a lot.
 
 **They come from everywhere.** Decided on 23 December 2026, and it changes how the game plays: the roads are only a suggestion. Your towers can't cover everything, so your car helps wherever they're weak.
 
 - **Most surfers walk freely.** They start at one of the four places, spread out, and find their own way.
-- **Their goal stays your water tank.** Only car hunters go for you. Big ones like tower breakers head for the tank too, and only turn on a tower when they come close to it, much closer than the tower can shoot. Things that draw them in, like Big Phony or Nana's Handbag, only distract those who come near.
+- **Their goal stays your water tank.** Only car hunters go for you. Big ones like tower breakers head for the tank too, and only turn on a tower when they come close to it, much closer than the tower can shoot. Things that draw them in, like Big Phony's handbag, only distract those who come near.
 - **A few basic ones stay on the road.** That keeps it easy to read, above all in the first waves.
 - **Maybe some strong ones need a fixed path** as their weakness. That's still open.
 - **Towers and weapons get new ranges and numbers for this.** Today's are temporary. Big Phony, the decoy, reaches much farther.
@@ -306,7 +305,7 @@ By default surfers go for the water tank. Attack them and they can turn on you, 
 
 - **Basic surfers:** big, mixed crowds, with about six looks and the same strength. Their boards and gear change with the map.
 - **Tower breakers:** ignore you, and knock out towers they come close to on their way to the tank
-- **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. Fast, and only chase you
+- **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. They only chase you. Your car is always faster, so one alone never catches you, but there are many of them
 - **Flyers:** kite surfers hanging from their kite by their underpants. They skip the roads
 - **Crowd carriers:** nine small surfers in one coat, pretending to be an adult until they burst out
 
@@ -332,7 +331,7 @@ By the last waves there should be hundreds of surfers and effects everywhere.
 
 1. **The hilly coast:** green hills and cliffs, with a beach where surfers land by ship.
 2. **Redwater, the red canyon:** hard ground on the rims, a sea of dunes in between, and a mining town to jump across.
-3. **The giant dam:** the finale, with the surfer king on the ultimate wave.
+3. **The giant dam:** the last map for now, with the surfer king on the ultimate wave.
 
 Maps are big, with rolling natural hills. They shouldn't be flat with ramps on top, and they shouldn't be one big mountain to climb either. You can drive over most of the land in any direction, and rock and cliffs are only accents. The way to the next map is visible, like a locked bridge that opens when you win.
 

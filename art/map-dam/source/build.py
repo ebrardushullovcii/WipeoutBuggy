@@ -84,6 +84,7 @@ for i,q in enumerate(plan['roads'],1):
  trace('SurferPath_%02d'%i,q,display_name=plan['names'][i-1],length_m=float(np.linalg.norm(np.diff(q,axis=0),axis=1).sum()));drum('Wayfinder • landing',q[0],7,.15,navy,7)
 for j,(r,x,y,t,i) in enumerate(plan['sites'],1):
  h=ht(x,y);marker('TowerSquare_%02d'%j,(x,y,h+.15),t+pi/2,group=i,group_name='TowerGroup_%02d'%i if i else '',route=r,dry_from_wave=next(w for w,L in zip(plan['from_wave'],plan['levels']) if h>L))
+ game.objects['TowerSquare_%02d'%j]['side_m']=8.
  box('Berth',(x,y,h+.086),(8,8,.14),mint if i else gold,6,t);box('Berth inset',(x,y,h+.16),(6.8,6.8,.016),teal if i else 'b86722',6,t)
 for i,g in enumerate(plan['groups'],1):
  x,y,h=g['x'],g['y'],g['h'];t=radians(g['deg']);o=marker('TowerGroup_%02d'%i,(x,y,h+.16),t+pi/2,display_name=g['name']);assert o['squares']==','.join('%02d'%j for j,q in enumerate(plan['sites'],1) if q[-1]==i),(i,o['squares'])

@@ -105,8 +105,10 @@ def seat(name,x,y,deg,up,lens=22.2):
 shot('look-01-town-and-dam',(-110,190,27.5),(-72,-60,33),33);seat('look-02-square',-34,113,72,3.);seat('look-03-street',-70,110,4,2.3);seat('look-04-boat-jump',-66,122,0,1.2)
 seat('look-05-arrival',-186,-244,68,8.5);shot('look-06-guard-house',P(3,-3,48.6),P(15.5,17,47.6),26);seat('look-07-crest',*[float(v) for v in plan['crest'][1080][:2]],16,2.6)
 seat('look-08-lake-bed',76,186,30,1.6);seat('look-09-plughole',213,244,196,-.6);seat('look-10-ferry',-150,222,118,2.6);seat('look-11-kings-road',66,236,116,5.4);seat('look-12-back',10,-300,96,8.)
+for n_,q_,back,side,up,lens in (('look-13-boat-house',0,-30,-15,4.5,26),('look-14-fish-ladder',1,-32,14,4.5,26),('look-15-gift-shop',2,-21,-7,3.,28),('look-16-lake-gauge',3,-34,10,4.,24)):      # the landmarks, seen from in front of them
+ _,x_,y_,z_,t_=plan['landmarks'][q_];c_,s_=cos(radians(t_)),sin(radians(t_));u,v=x_+side*c_-back*s_,y_+side*s_+back*c_;shot(n_,(u,v,max(ht(u,v)+3.2,z_+up)),(x_,y_,z_+(9.5 if q_==3 else 3.2)),lens)
 shot('look-overview',(-330,-600,330),(0,-10,0),30);shot('look-finale',(150,-60,75),(10,300,34),30)
-for n_,k in {'look-02':4,'look-07':1,'look-08':3,'look-09':4,'look-10':4,'look-11':5,'look-12':1,'look-overview':1,'look-finale':5}.items():
+for n_,k in {'look-02':4,'look-07':1,'look-08':3,'look-09':4,'look-10':4,'look-11':5,'look-12':1,'look-13':1,'look-14':2,'look-15':1,'look-16':4,'look-overview':1,'look-finale':5}.items():
  for o in cams.objects:
   if o.name.startswith(n_):o['stage']=k
 s.view_settings.look='AgX - Punchy';s.view_settings.exposure=1.

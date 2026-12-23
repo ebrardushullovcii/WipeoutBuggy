@@ -18,6 +18,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "Styling/CoreStyle.h"
+#include "TuneView.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -30,6 +31,11 @@ public:
 	explicit FTuneKeys(UTunePanel* In) : Owner(In) {}
 	virtual void Tick(const float, FSlateApplication&, TSharedRef<ICursor>) override {}
 	virtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& E) override { return Owner.IsValid() && !E.IsAltDown() && !E.IsControlDown() && Owner->Key(E.GetKey(), E.IsRepeat()); }
+	virtual bool HandleMouseButtonDownEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
+	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseDown(E.GetScreenSpacePosition(), E.GetEffectingButton()); }
+	virtual bool HandleMouseButtonUpEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseUp(E.GetEffectingButton()); }
+	virtual bool HandleMouseMoveEvent(FSlateApplication&, const FPointerEvent& E) override { return Owner.IsValid() && Owner->MouseMove(E.GetScreenSpacePosition()); }
+	virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication&, const FPointerEvent& E, const FPointerEvent*) override { return Owner.IsValid() && Owner->Wheel(E.GetScreenSpacePosition(), E.GetWheelDelta()); }
 
 private:
 	TWeakObjectPtr<UTunePanel> Owner;
@@ -71,6 +77,14 @@ FTuneLine& FTunePage::Number(const TCHAR* LineName, const TCHAR* Unit, FName Key
 		const double From = Me.Default.Get(0.0);
 		Me.Set(FMath::Clamp(From + (FMath::RoundToDouble((Me.Get() - From) / Step) + Way) * Step, Least, Most));
 	};
+	L.Where = [Get, Least, Most] { return (Get() - Least) / FMath::Max(Most - Least, 1e-9); };
+	L.Slide = [this, At, Step, Least, Most](double To)
+	{
+		// The same round steps as the keys, so a dragged line can land exactly on its default.
+		const FTuneLine& Me = Lines[At];
+		const double From = Me.Default.Get(0.0), Want = FMath::Lerp(Least, Most, FMath::Clamp(To, 0.0, 1.0));
+		Me.Set(To <= 0.0 ? Least : To >= 1.0 ? Most : FMath::Clamp(From + FMath::RoundToDouble((Want - From) / Step) * Step, Least, Most));
+	};
 	return L;
 }
 
@@ -87,7 +101,7 @@ FTuneLine& FTunePage::Choice(const TCHAR* LineName, FName Key, TFunction<TArray<
 FTuneLine& FTunePage::Switch(const TCHAR* LineName, FName Key, TFunction<bool()> Get, TFunction<void(bool)> Set)
 {
 	FTuneLine& L = Lines.AddDefaulted_GetRef();
-	L.Name = LineName; L.Key = Key;
+	L.Name = LineName; L.Key = Key; L.bSwitch = true;
 	L.Get = [Get] { return Get() ? 1.0 : 0.0; }; L.Set = [Set](double V) { Set(V > 0.5); };
 	L.Text = [Get] { return FString(Get() ? TEXT("On") : TEXT("Off")); };
 	L.Change = [Get, Set](int32) { Set(!Get()); };
@@ -265,6 +279,11 @@ bool UTunePanel::Tick(float)
 		if (UGameViewportClient* View = GetGameInstance()->GetGameViewportClient()) View->RemoveViewportWidgetContent(Note.ToSharedRef());
 		Note.Reset();
 	}
+	if (bOpen && Panel && Now >= NextStep && (Panel->Held.Part == ETunePart::Less || Panel->Held.Part == ETunePart::More))
+	{
+		NextStep = Now + 0.06;
+		ChangeLine(Panel->Held.Index, Panel->Held.Part == ETunePart::More ? 1 : -1);
+	}
 	return true;
 }
 
@@ -284,7 +303,7 @@ void UTunePanel::Turn(int32 Way)
 	const int32 At = FMath::Max(List.Find(Page), 0);
 	Page = List[(At + Way + List.Num()) % List.Num()];
 	Picked = 0;
-	Draw();
+	if (Panel) Panel->Home();
 }
 
 void UTunePanel::Reset(FTuneLine& L) { if (!L.Key.IsNone() && L.Set && L.Default.IsSet()) L.Set(L.Default.GetValue()); }
@@ -299,16 +318,11 @@ bool UTunePanel::Key(const FKey& K, bool bRepeat)
 	if (Lines.IsEmpty()) return false;
 	Picked = FMath::Clamp(Picked, 0, Lines.Num() - 1);
 	FTuneLine& L = Lines[Picked];
-	if (K == EKeys::Up || K == EKeys::Down) { Picked = (Picked + (K == EKeys::Up ? Lines.Num() - 1 : 1)) % Lines.Num(); return true; }
-	if (K == EKeys::Left || K == EKeys::Right)
-	{
-		if (Locked(L)) { Say(TEXT("Only today's version of a car can be changed")); return true; }
-		if (L.Change) { L.Change(K == EKeys::Right ? 1 : -1); if (!L.Key.IsNone()) Save(); }
-		return true;
-	}
+	if (K == EKeys::Up || K == EKeys::Down) { Picked = (Picked + (K == EKeys::Up ? Lines.Num() - 1 : 1)) % Lines.Num(); if (Panel) Panel->Follow(Picked); return true; }
+	if (K == EKeys::Left || K == EKeys::Right) { ChangeLine(Picked, K == EKeys::Right ? 1 : -1); return true; }
 	// Never let Enter through while the menu is open: in a round it would start the wave.
 	if (K == EKeys::Enter) { if (L.Press && !bRepeat) L.Press(); return true; }
-	if (K == EKeys::Delete) { if (!Locked(L) && L.Set && L.Default.IsSet()) { L.Set(L.Default.GetValue()); Save(); } return true; } // also for lines that aren't saved
+	if (K == EKeys::Delete) { ResetLine(Picked); return true; }
 	if (K == EKeys::BackSpace)
 	{
 		PickCar(1);
@@ -318,6 +332,143 @@ bool UTunePanel::Key(const FKey& K, bool bRepeat)
 		return true;
 	}
 	return false;
+}
+
+void UTunePanel::ChangeLine(int32 Line, int32 Way)
+{
+	if (!Pages.IsValidIndex(Page) || !Pages[Page].Lines.IsValidIndex(Line)) return;
+	FTuneLine& L = Pages[Page].Lines[Line];
+	if (Locked(L)) { Say(TEXT("Only today's version of a car can be changed")); return; }
+	if (!L.Change) return;
+	L.Change(Way);
+	if (L.Key.IsNone()) return;
+	// Holding a button changes a line many times a second. The file only needs the last one.
+	if (Panel && Panel->Held.Part != ETunePart::None) bUnsaved = true; else Save();
+}
+
+void UTunePanel::ResetLine(int32 Line)
+{
+	if (!Pages.IsValidIndex(Page) || !Pages[Page].Lines.IsValidIndex(Line) || Locked(Pages[Page].Lines[Line])) return;
+	const FTuneLine& L = Pages[Page].Lines[Line]; if (L.Set && L.Default.IsSet()) L.Set(L.Default.GetValue()); // also for lines that aren't saved
+	Save();
+}
+
+// ---------------------------------------------------------------- mouse
+
+bool UTunePanel::HasMouse() const { return bOpen && Panel && (Panel->Under.Part != ETunePart::None || Panel->Held.Part != ETunePart::None); }
+
+void UTunePanel::SlideTo(const FVector2D& At)
+{
+	const FTuneSpot Held = Panel->Held;
+	const FVector2f To = Panel->Share(Held, At);
+	if (Held.Part == ETunePart::Scroll) Panel->ScrollTo(To.Y);
+	if (Held.Part != ETunePart::Slider || !Pages[Page].Lines.IsValidIndex(Held.Index)) return;
+	Pages[Page].Lines[Held.Index].Slide(To.X);
+	bUnsaved = true;
+}
+
+bool UTunePanel::MouseDown(const FVector2D& At, const FKey& Button)
+{
+	if (!bOpen || !Panel || !Pages.IsValidIndex(Page)) return false;
+	const FTuneSpot S = Panel->Find(At);
+	if (S.Part == ETunePart::None) return Panel->Held.Part != ETunePart::None; // beside the menu, that's the game's
+	if (Button != EKeys::LeftMouseButton) return true;
+	Panel->Under = Panel->Held = S;
+	TArray<FTuneLine>& Lines = Pages[Page].Lines;
+	if (S.Part >= ETunePart::Row && S.Part <= ETunePart::Reset) Picked = S.Index;
+	switch (S.Part)
+	{
+	case ETunePart::Tab: if (Page != S.Index) { Page = S.Index; Picked = 0; Panel->Home(); } break;
+	case ETunePart::Slider:
+		if (Locked(Lines[S.Index])) { Say(TEXT("Only today's version of a car can be changed")); Panel->Held = { ETunePart::Panel }; break; }
+		SlideTo(At);
+		break;
+	case ETunePart::Scroll: SlideTo(At); break;
+	case ETunePart::Less: case ETunePart::More: ChangeLine(S.Index, S.Part == ETunePart::More ? 1 : -1); NextStep = FPlatformTime::Seconds() + 0.4; break;
+	case ETunePart::Value: if (Lines[S.Index].Press) { const TFunction<void()> Do = Lines[S.Index].Press; Do(); } else ChangeLine(S.Index, 1); break;
+	case ETunePart::Reset: ResetLine(S.Index); break;
+	case ETunePart::ResetPage:
+		for (FTuneLine& L : Lines) if (!L.bKeep && !Locked(L)) Reset(L);
+		Save();
+		Say(FString::Printf(TEXT("%s is back to default"), *Pages[Page].Name));
+		break;
+	case ETunePart::Close: Open(false); break;
+	default: break;
+	}
+	return true;
+}
+
+bool UTunePanel::MouseUp(const FKey& Button)
+{
+	if (!Panel || Button != EKeys::LeftMouseButton || Panel->Held.Part == ETunePart::None) return false;
+	Panel->Held = {};
+	if (bUnsaved) { bUnsaved = false; Save(); }
+	return true;
+}
+
+bool UTunePanel::MouseMove(const FVector2D& At)
+{
+	if (!bOpen || !Panel) return false;
+	Panel->Under = Panel->Find(At);
+	if (Panel->Held.Part == ETunePart::Slider || Panel->Held.Part == ETunePart::Scroll) SlideTo(At);
+	return false; // the cursor itself still has to move
+}
+
+bool UTunePanel::Wheel(const FVector2D& At, float Clicks)
+{
+	if (!bOpen || !Panel) return false;
+	const FTuneSpot S = Panel->Find(At);
+	if (S.Part == ETunePart::None) return false;
+	const int32 Way = Clicks > 0.f ? 1 : -1;
+	const bool bLine = S.Part >= ETunePart::Slider && S.Part <= ETunePart::Value && Pages[Page].Lines.IsValidIndex(S.Index);
+	if (bLine && Pages[Page].Lines[S.Index].Change) { Picked = S.Index; ChangeLine(S.Index, Way); }
+	else Panel->ScrollBy(-3.f * Way);
+	return true;
+}
+
+FString UTunePanel::ShowPage(int32 Which)
+{
+	const TArray<int32> List = ShownPages();
+	if (!List.IsValidIndex(Which)) { if (bOpen) Open(false); return FString(); }
+	if (!bOpen) Open(true);
+	Page = List[Which]; Picked = 0;
+	if (Panel) Panel->Home();
+	return Pages[Page].Name;
+}
+
+bool UTunePanel::CheckMouse(FString& Said)
+{
+	// Only what's on screen right now, on the page that's open. Buttons that do something in the game are left out.
+	if (!bOpen || !Panel) { Said = TEXT("the menu isn't open"); return false; }
+	int32 Good = 0;
+	TArray<FString> Bad;
+	const auto Click = [this](ETunePart Part, int32 i) { FVector2D At; if (!Panel->Middle(Part, i, At)) return false; const bool bMine = MouseDown(At, EKeys::LeftMouseButton); return MouseUp(EKeys::LeftMouseButton) && bMine; };
+	for (int32 i = 0; i < Pages[Page].Lines.Num(); ++i)
+	{
+		const FTuneLine& L = Pages[Page].Lines[i];
+		FVector2D At;
+		if (L.Press || !L.Change || !L.Get || L.Key.IsNone() || Locked(L) || L.bKeep || !Panel->Middle(L.Slide ? ETunePart::Slider : ETunePart::Value, i, At)) continue;
+		const double Was = L.Get();
+		bool bOk = true;
+		if (L.Slide)
+		{
+			bOk &= Click(ETunePart::Slider, i) && FMath::Abs(L.Where() - 0.5) < 0.2;
+			const double Half = L.Get();
+			bOk &= Click(ETunePart::More, i) && L.Get() > Half;
+			bOk &= Click(ETunePart::Less, i) && Click(ETunePart::Less, i) && L.Get() < Half;
+			const double Low = L.Get();
+			bOk &= Wheel(At, 1.f) && L.Get() > Low;
+		}
+		else bOk &= Click(ETunePart::Value, i) && L.Get() != Was;
+		L.Set(Was);
+		bOk &= FMath::Abs(L.Get() - Was) <= L.Tiny + 0.01 * FMath::Abs(Was) && Picked == i;
+		if (bOk) ++Good; else Bad.Add(L.Name);
+	}
+	FVector2D Beside;
+	Panel->Middle(ETunePart::Panel, 0, Beside);
+	if (MouseDown(Beside - FVector2D(3000, 0), EKeys::LeftMouseButton)) Bad.Add(TEXT("a click beside the menu")); // that one belongs to the game
+	Said = FString::Printf(TEXT("%s: %d lines work with the mouse%s%s"), *Pages[Page].Name, Good, Bad.Num() ? TEXT(", but not: ") : TEXT(""), *FString::Join(Bad, TEXT(", ")));
+	return Bad.IsEmpty();
 }
 
 // ---------------------------------------------------------------- the file
@@ -408,6 +559,7 @@ void UTunePanel::Say(const FString& What, float Seconds)
 
 void UTunePanel::Open(bool bOn)
 {
+	if (!bOn && bUnsaved) { bUnsaved = false; Save(); }
 	bOpen = bOn;
 	if (bOn && !ShownPages().Contains(Page)) { Page = ShownPages().Num() ? ShownPages()[0] : 0; Picked = 0; }
 	Draw();
@@ -421,47 +573,6 @@ void UTunePanel::Draw()
 	Panel.Reset();
 	if (!bOpen || !Pages.IsValidIndex(Page)) return;
 
-	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 14), Small = FCoreStyle::GetDefaultFontStyle("Regular", 11);
-	const TWeakObjectPtr<UTunePanel> Me(this);
-	const TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
-	const TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
-	for (const int32 i : ShownPages())
-		Tabs->AddSlot().AutoWidth().Padding(0, 0, 20, 0)[ SNew(STextBlock).Font(Font).ColorAndOpacity(i == Page ? FLinearColor(1.f, 0.72f, 0.1f) : FLinearColor(1, 1, 1, 0.5f)).Text(FText::FromString(Pages[i].Name)) ];
-	Rows->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[ Tabs ];
-	for (int32 i = 0; i < Pages[Page].Lines.Num(); ++i)
-	{
-		const auto Color = [Me, i]
-		{
-			if (!Me.IsValid() || !Me->Pages.IsValidIndex(Me->Page) || !Me->Pages[Me->Page].Lines.IsValidIndex(i)) return FSlateColor(FLinearColor::White);
-			const FTuneLine& L = Me->Pages[Me->Page].Lines[i];
-			return FSlateColor(Me->Picked == i ? FLinearColor(1.f, 0.72f, 0.1f) : Me->Locked(L) ? FLinearColor(0.55f, 0.6f, 0.65f) : Me->Changed(L) ? FLinearColor(0.45f, 0.9f, 1.f) : FLinearColor::White);
-		};
-		Rows->AddSlot().AutoHeight().Padding(0, 3)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f) [ SNew(STextBlock).Font(Font).ColorAndOpacity_Lambda(Color).Text(FText::FromString(Pages[Page].Lines[i].Name)) ]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(24, 0, 0, 0)
-			[
-				SNew(STextBlock).Font(Font).ColorAndOpacity_Lambda(Color).Text_Lambda([Me, i]
-				{
-					if (!Me.IsValid() || !Me->Pages.IsValidIndex(Me->Page) || !Me->Pages[Me->Page].Lines.IsValidIndex(i)) return FText::GetEmpty();
-					const FTuneLine& L = Me->Pages[Me->Page].Lines[i];
-					const FString Now = L.Text ? L.Text() : FString();
-					return FText::FromString(Me->Picked == i && L.Change ? TEXT("<  ") + Now + TEXT("  >") : Now);
-				})
-			]
-		];
-	}
-	Rows->AddSlot().AutoHeight().Padding(0, 12, 0, 0)
-	[
-		SNew(STextBlock).Font(Small).ColorAndOpacity(FLinearColor(1, 1, 1, 0.75f)).Text(FText::FromString(TEXT("Tab: next page     Up / Down: pick     Left / Right: change     Enter: do it\nDelete: reset this line     Backspace: reset all     F2: next setup     F1: close\nKeep driving with W A S D. Changes are saved by themselves and shown in blue.")))
-	];
-	Panel = SNew(SBox).HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(FMargin(0, 40, 40, 0)).Visibility(EVisibility::HitTestInvisible)
-	[
-		SNew(SBox).WidthOverride(640.f)
-		[
-			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.012f, 0.03f, 0.055f, 0.86f)).Padding(FMargin(24, 18)) [ Rows ]
-		]
-	];
+	SAssignNew(Panel, STuneView, this);
 	View->AddViewportWidgetContent(Panel.ToSharedRef(), 100);
 }
