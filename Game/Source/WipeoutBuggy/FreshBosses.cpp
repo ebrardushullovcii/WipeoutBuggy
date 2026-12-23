@@ -396,7 +396,7 @@ void FFreshBosses::After(float Dt)
 		{
 			M.Does = "Beaten"; M.Count = 0; M.MarkShare = 0.f; M.Rolls = 0.f; M.From = S->Pos; M.To = FVector(Forward(*S).X, Forward(*S).Y, 0);
 			Round->Noise(Kind.Beaten, S->Pos);
-			Hushed.RemoveAll([](const FQuiet& Q) { return Q.bCase; });
+			if (M.Who == EFreshBoss::Baggage && !Here(EFreshBoss::Baggage)) Hushed.RemoveAll([](const FQuiet& Q) { return Q.bCase; });
 			if (WaitersTo == S->Id) { Crowd->StopAttracting(WaitersCall); WaitersCall = 0; WaitersDue = 0; }
 		}
 		const float F = S->MoodTime * 30.f;
