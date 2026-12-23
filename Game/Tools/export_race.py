@@ -7,7 +7,7 @@
 Never saves a .blend. Shares its helpers with export_art.py.
 """
 import os, sys
-sys.dont_write_bytecode = True  # the art repo is read only
+sys.dont_write_bytecode = True  # the import never changes the art
 HERE = os.path.dirname(os.path.abspath(__file__))
 exec(compile(open(os.path.join(HERE, 'export_art.py'), encoding='utf8').read().rsplit("\n{'map': do_map", 1)[0], 'export_art.py', 'exec'))
 import math

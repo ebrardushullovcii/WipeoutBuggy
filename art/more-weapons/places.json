@@ -1,0 +1,790 @@
+{
+ "note": "Blender axes, buggy space, metres and degrees about Z. Use the first place that is not blocked by a part already on the car; if that fails, move the others (source/places.py shows how).",
+ "parts": {
+  "WaveTaps": {
+   "weapon": "Personal wave",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Both sills",
+     "at": [
+      1.12,
+      0.02,
+      0.72
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "FryBox 3",
+      "TsunamiFlippers 1"
+     ]
+    }
+   ]
+  },
+  "ChumBucket": {
+   "weapon": "Shark pack",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Tow hitch",
+     "at": [
+      0,
+      1.98,
+      0.44
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "SharkWasher 2"
+     ]
+    }
+   ]
+  },
+  "BeachBlaster": {
+   "weapon": "Beach ball",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, front",
+     "at": [
+      0,
+      -0.42,
+      2.13
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "PinballMachine 1",
+      "Speakers 2"
+     ]
+    }
+   ]
+  },
+  "Mortar": {
+   "weapon": "Coconut mortar",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Left rear fender",
+     "at": [
+      0.93,
+      1.02,
+      1.31
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "RexMortar 1"
+     ]
+    }
+   ]
+  },
+  "DuckDispenser": {
+   "weapon": "Rubber duck army",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right rear fender",
+     "at": [
+      -0.93,
+      1.02,
+      1.31
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BathTub 1"
+     ]
+    }
+   ]
+  },
+  "Catcher": {
+   "weapon": "Boomerang surfboard",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, rear",
+     "at": [
+      0,
+      1.0,
+      2.24
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "PinballMachine 1",
+      "SharkWasher 1",
+      "Washer 1"
+     ]
+    }
+   ]
+  },
+  "WhaleSignal": {
+   "weapon": "Whale drop",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Left front fender",
+     "at": [
+      0.86,
+      -1.2,
+      1.14
+     ],
+     "turn_z": 0,
+     "blocked_by": []
+    }
+   ]
+  },
+  "Washer": {
+   "weapon": "Tornado drift",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.28,
+      2.18
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Catcher 1",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1"
+     ]
+    },
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      0.04,
+      0.96
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "Kennel 2",
+      "Octopus 3",
+      "Toolbox 2"
+     ]
+    }
+   ]
+  },
+  "Tuba": {
+   "weapon": "Bubble blower",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right front fender",
+     "at": [
+      -0.76,
+      -1.24,
+      1.165
+     ],
+     "turn_z": 32,
+     "blocked_by": []
+    },
+    {
+     "name": "Right edge of the roof",
+     "at": [
+      -0.8,
+      0.26,
+      2.0
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Podium 1"
+     ]
+    }
+   ]
+  },
+  "Rex": {
+   "weapon": "Meteor landing",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Rear wing, middle",
+     "at": [
+      0.07,
+      1.72,
+      1.505
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "FryBox 2",
+      "Kennel 1"
+     ]
+    },
+    {
+     "name": "Hood, middle",
+     "at": [
+      0,
+      -1.06,
+      1.035
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Octopus 2",
+      "Podium 2",
+      "Speakers 2",
+      "Tub 2"
+     ]
+    }
+   ]
+  },
+  "HotSauce": {
+   "weapon": "Fire trail",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right exhaust",
+     "at": [
+      -0.56,
+      1.835,
+      0.78
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "SauceDancer 1"
+     ]
+    },
+    {
+     "name": "Left exhaust",
+     "at": [
+      0.56,
+      1.835,
+      0.78
+     ],
+     "turn_z": 0,
+     "blocked_by": []
+    }
+   ]
+  },
+  "Speakers": {
+   "weapon": "Loud speakers",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Left edge of the roof",
+     "at": [
+      0.89,
+      -0.1,
+      2.0
+     ],
+     "turn_z": 0,
+     "blocked_by": []
+    },
+    {
+     "name": "Hood, middle",
+     "at": [
+      0,
+      -1.02,
+      1.045
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 2",
+      "Tub 2"
+     ]
+    }
+   ]
+  },
+  "Podium": {
+   "weapon": "Disco ball",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right edge of the roof",
+     "at": [
+      -0.8,
+      0.13,
+      2.0
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "SharkWasher 1",
+      "TsunamiFlippers 1",
+      "Tuba 2",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Hood, middle",
+     "at": [
+      0,
+      -1.02,
+      1.045
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Octopus 2",
+      "Rex 2",
+      "Speakers 2",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Front bumper",
+     "at": [
+      0,
+      -2.08,
+      0.6
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Kennel 3",
+      "Toolbox 3",
+      "Tub 3"
+     ]
+    }
+   ]
+  },
+  "Kennel": {
+   "weapon": "Harpoon chain",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Rear wing, middle",
+     "at": [
+      0,
+      1.6,
+      1.505
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "FryBox 2",
+      "Rex 1"
+     ]
+    },
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      0.04,
+      0.96
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "Octopus 3",
+      "Toolbox 2",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Front bumper",
+     "at": [
+      0,
+      -2.08,
+      0.6
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Podium 3",
+      "Toolbox 3",
+      "Tub 3"
+     ]
+    }
+   ]
+  },
+  "Octopus": {
+   "weapon": "Giant octopus",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.35,
+      2.18
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "PinballMachine 1",
+      "SharkWasher 1",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Hood, middle",
+     "at": [
+      0,
+      -1.02,
+      1.045
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Podium 2",
+      "Rex 2",
+      "Speakers 2",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      -0.06,
+      0.96
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 2",
+      "Kennel 2",
+      "Toolbox 2",
+      "Washer 2"
+     ]
+    }
+   ]
+  },
+  "Arcade": {
+   "weapon": "UFO",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Rear bumper",
+     "at": [
+      0,
+      2.37,
+      0.5
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "FryBox 1",
+      "SharkWasher 2",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      0.04,
+      0.93
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Kennel 2",
+      "Octopus 3",
+      "Toolbox 2",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Right running board",
+     "at": [
+      -1.45,
+      -0.02,
+      0.42
+     ],
+     "turn_z": 90,
+     "blocked_by": [
+      "TsunamiFlippers 1",
+      "WaveTaps 1"
+     ]
+    }
+   ]
+  },
+  "Tub": {
+   "weapon": "Black hole drain",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Rear bumper",
+     "at": [
+      0,
+      2.42,
+      0.5
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 1",
+      "FryBox 1",
+      "SharkWasher 2",
+      "Toolbox 1"
+     ]
+    },
+    {
+     "name": "Hood, middle",
+     "at": [
+      0,
+      -1.02,
+      1.045
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Octopus 2",
+      "Podium 2",
+      "Rex 2",
+      "Speakers 2"
+     ]
+    },
+    {
+     "name": "Front bumper",
+     "at": [
+      0,
+      -2.08,
+      0.6
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Kennel 3",
+      "Podium 3",
+      "Toolbox 3"
+     ]
+    }
+   ]
+  },
+  "FryBox": {
+   "weapon": "Seagull swarm",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Rear bumper",
+     "at": [
+      0,
+      2.38,
+      0.5
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 1",
+      "SharkWasher 2",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Rear wing, middle",
+     "at": [
+      0.09,
+      1.62,
+      1.505
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Kennel 1",
+      "Rex 1"
+     ]
+    },
+    {
+     "name": "Left running board",
+     "at": [
+      1.5,
+      -0.02,
+      0.42
+     ],
+     "turn_z": -90,
+     "blocked_by": [
+      "TsunamiFlippers 1",
+      "WaveTaps 1"
+     ]
+    }
+   ]
+  },
+  "Toolbox": {
+   "weapon": "Crab crew",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Rear bumper",
+     "at": [
+      0,
+      2.4,
+      0.5
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 1",
+      "FryBox 1",
+      "SharkWasher 2",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      -0.02,
+      0.96
+     ],
+     "turn_z": -90,
+     "blocked_by": [
+      "Arcade 2",
+      "Kennel 2",
+      "Octopus 3",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Front bumper",
+     "at": [
+      0,
+      -2.08,
+      0.6
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Kennel 3",
+      "Podium 3",
+      "Tub 3"
+     ]
+    }
+   ]
+  },
+  "PinballMachine": {
+   "weapon": "Pinball",
+   "replaces": [
+    "BeachBlaster",
+    "Catcher"
+   ],
+   "places": [
+    {
+     "name": "Whole roof",
+     "at": [
+      0,
+      0.3,
+      2.18
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Octopus 1",
+      "SharkWasher 1",
+      "Washer 1"
+     ]
+    }
+   ]
+  },
+  "TsunamiFlippers": {
+   "weapon": "Tsunami",
+   "replaces": [
+    "WaveTaps",
+    "WhaleSignal"
+   ],
+   "places": [
+    {
+     "name": "Both sills",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "FryBox 3",
+      "Podium 1",
+      "WaveTaps 1"
+     ]
+    }
+   ]
+  },
+  "SharkWasher": {
+   "weapon": "Sharknado",
+   "replaces": [
+    "ChumBucket",
+    "Washer"
+   ],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.28,
+      2.18
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Catcher 1",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Rear bumper",
+     "at": [
+      0,
+      2.27,
+      0.47
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 1",
+      "ChumBucket 1",
+      "FryBox 1",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    }
+   ]
+  },
+  "BathTub": {
+   "weapon": "Nuclear ducks",
+   "replaces": [
+    "DuckDispenser",
+    "Tuba"
+   ],
+   "places": [
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.04,
+      1.06,
+      1.31
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "DuckDispenser 1"
+     ]
+    }
+   ]
+  },
+  "RexMortar": {
+   "weapon": "Meteor shower",
+   "replaces": [
+    "Mortar",
+    "Rex"
+   ],
+   "places": [
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.02,
+      1.04,
+      1.31
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Mortar 1"
+     ]
+    }
+   ]
+  },
+  "SauceDancer": {
+   "weapon": "Fire tornado",
+   "replaces": [
+    "HotSauce",
+    "Washer"
+   ],
+   "places": [
+    {
+     "name": "Right exhaust",
+     "at": [
+      -0.56,
+      1.835,
+      0.78
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "HotSauce 1"
+     ]
+    }
+   ]
+  }
+ }
+}

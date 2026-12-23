@@ -1,0 +1,92 @@
+"""test.py drivers|wheels|garage [file.blend or file.glb] [driver, or tank state]: contact tests on the real triangles. Default file: ../monster-truck.glb."""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from place import *
+from mathutils.bvhtree import BVHTree
+from itertools import product
+a = sys.argv[sys.argv.index('--') + 1:]; what = a[0]; path = os.path.join(ROOT, a[1] if len(a) > 1 else 'monster-truck.glb'); part = a[2] if len(a) > 2 else ''
+reset(); S = bpy.context.scene
+if path.endswith('.glb'): bpy.ops.import_scene.gltf(filepath=path); O = {o.name: o for o in S.objects if o.type == 'MESH'}
+else:
+    with bpy.data.libraries.load(path) as (x, y): y.objects = x.objects
+    O = {}
+    for o in y.objects:
+        if o and o.type == 'MESH' and (o.name in ('Body', 'Cockpit', 'Jaw', 'TenTon') or '_' in o.name) and not o.name.startswith('QL'): S.collection.objects.link(o); O[o.name] = o
+bpy.context.view_layer.update()
+for o in O.values(): M = o.matrix_world.copy(); o.parent = None; o.rotation_mode = 'XYZ'; o.matrix_world = M
+bpy.context.view_layer.update(); raw = {n: ([v.co.copy() for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons]) for n, o in O.items()}; fail = 0
+
+
+def where(n, prs):
+    v, f = raw[n]; M = O[n].matrix_world; c = sum((M @ v[f[i][0]] for i, _ in prs), V()) / len(prs); return tuple(round(q, 2) for q in c)
+
+
+def bvh(n, M=None): v, f = raw[n]; M = M or O[n].matrix_world; return BVHTree.FromPolygons([M @ p for p in v], f)
+
+
+if what == 'wheels':
+    pose(O); static = {n: bvh(n) for n in O if n in ('Body', 'Cockpit', 'TenTon', 'Jaw')}; low = {}
+    travel = (-DN, -.17, 0, .15, UP); hits = {}
+    for n in ('Jaw',):
+        pose(O, jaw=16); static['Jaw open'] = bvh(n)
+    count = 0
+    for lx, rx, st, sp in product(travel, travel, (-1, -.5, 0, .5, 1), (0, 7, 14)):
+        if (lx, rx) not in ((-DN, -DN), (0, 0), (UP, UP), (-DN, UP), (UP, -DN), (-.17, -.17), (.15, .15)): continue
+        pose(O, (lx, rx, lx, rx), st * LOCK, st * REAR_LOCK, sp); count += 1
+        for e in 'FR':
+            mine = {n: bvh(n) for n in O if n.endswith('_' + e) or n.endswith(e + 'L') or n.endswith(e + 'R')}
+            for n in mine:
+                if n.startswith(('Wheel', 'Axle', 'Shaft', 'Caliper')):
+                    for k, t in static.items():
+                        c = mine[n].overlap(t)
+                        if c and not (n.startswith('Shaft') and k == 'Body'): hits.setdefault((n, k), []).append((lx, rx, round(st, 1), len(c), where(n, c)))
+                if n.startswith('Wheel'):
+                    for k in mine:
+                        if k != n and not k.startswith('Wheel') and k[-1] == n[-1] or k.startswith(('Axle', 'Shaft')):
+                            c = mine[n].overlap(mine[k])
+                            if c and not k.startswith('Caliper'): hits.setdefault((n, k), []).append((lx, rx, round(st, 1), len(c), where(n, c)))
+    print('RESULT', count, 'positions'); [print('RESULT HIT', k, len(v), v[:3], v[-1]) for k, v in hits.items()]; fail = len(hits)
+if what == 'drivers':
+    pose(O); car = {n: bvh(n) for n in O}
+    for d in (part.split(',') if part else ('nana-nitro', 'captain-crumbs', 'big-tuna', 'dj-coconut')):
+        with bpy.data.libraries.load(ART + '/drivers/%s/%s.blend' % (d, d)) as (x, y): y.objects = x.objects; y.actions = [n for n in x.actions if 'Seated' in n or n.endswith('Drive')]
+        for o in y.objects: S.collection.objects.link(o)
+        rig = next(o for o in y.objects if o.type == 'ARMATURE'); sk = next(o for o in y.objects if o.type == 'MESH' and o.find_armature() == rig); rig.animation_data.use_nla = False; rig.location = C
+        F_ = [p.vertices[:] for p in sk.data.polygons]; bone = [sk.vertex_groups[max(v.groups, key=lambda g: g.weight).group].name for v in sk.data.vertices]; bad = {}; frames = 0; nohand = 0; near = 9; hi = 0
+        for act in y.actions:
+            rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]
+            for f in range(1, int(act.frame_range[1]) + 1):
+                S.frame_set(f); e = sk.evaluated_get(bpy.context.evaluated_depsgraph_get()); M = e.matrix_world; P_ = [M @ v.co for v in e.data.vertices]; t = BVHTree.FromPolygons(P_, F_); hands = set(); frames += 1; hi = max(hi, max(p.z for p in P_))
+                for n, c in car.items():
+                    for i, j in t.overlap(c):
+                        b = {bone[v] for v in F_[i]}
+                        if n == 'Cockpit' and all(q.startswith(('hand', 'thumb', 'index', 'shape_tip', 'shape_primaries')) for q in b): hands |= {q[-1] for q in b}
+                        else: bad.setdefault((n, sorted(b)[0]), set()).add(f)
+                nohand += hands != {'L', 'R'}
+        print('RESULT', d, frames, 'frames, frames without both hands on the wheel:', nohand, '| highest point %.2f |' % hi, 'contacts:', {k: len(v) for k, v in bad.items()} or 'none'); fail += len(bad) + nohand
+        for o in y.objects: bpy.data.objects.remove(o)
+if what == 'garage':
+    # drives the real truck through the real tank: doors open, arms parked, in three damage states
+    W_ = lambda o: (W_(o.parent) @ o.matrix_parent_inverse if o.parent else Matrix()) @ o.matrix_basis
+    pose(O); pts = [O[n].matrix_world @ v for n in O for v in raw[n][0]]; size = [(min(p[i] for p in pts), max(p[i] for p in pts)) for i in range(3)]; print('RESULT truck x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f' % sum(size, ()))
+    tv, tf = [], []
+    for n in O: k = len(tv); tv += [O[n].matrix_world @ v for v in raw[n][0]]; tf += [[k + i for i in f] for f in raw[n][1] if max((O[n].matrix_world @ raw[n][0][i]).z for i in f) > .13]
+    def boxes(st): v, f = [], []; [(f.extend([[len(v) + i for i in q] for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]), v.extend([V((x, y, z)) for x in b[0] for y in b[1] for z in b[2]])) for b in st]; return v, f
+    slabs = []
+    for z in np.arange(.13, size[2][1], .25):
+        q = [p for p in pts if z - .05 <= p.z <= z + .30]; slabs.append(((min(p.x for p in q), max(p.x for p in q)), (min(p.y for p in q), max(p.y for p in q)), (z, min(z + .25, size[2][1]))))
+    rigs = {'truck': boxes(slabs), 'truck with every weapon on': boxes([((-2.08, 2.08), (-2.85, 3.35), (.13, 4.06))])}
+    with bpy.data.libraries.load(ART + '/water-tank/water-tank.blend') as (x, y): y.objects = [n for n in x.objects]
+    H = [o for o in y.objects if o and o.type == 'MESH' and o.name.startswith('HT_')]
+    for k in (part or '012'):
+        v, f = [], []
+        for o in H:
+            if k not in o.name.split('_')[1]: continue
+            M = W_(o); Q = [M @ p.co for p in o.data.vertices]; b = len(v); v += Q
+            for p in o.data.polygons:
+                c = [Q[i] for i in p.vertices]
+                if min(abs(q.y) for q in c) < 24 and min(abs(q.x) for q in c) < 9 and max(q.z for q in c) > .12 and min(q.z for q in c) < 9: f.append([b + i for i in p.vertices])
+        B = BVHTree.FromPolygons(v, f); hit = lambda g, dx, yaw, ys: any(B.overlap(BVHTree.FromPolygons([Matrix.Translation((dx, y, 0)) @ Matrix.Rotation(pi + radians(yaw), 4, 'Z') @ p for p in g[0]], g[1])) for y in ys); Ys = [i * .5 for i in range(-44, 45)]
+        real = hit((tv, tf), 0, 0, Ys[::2]); fail += real; print('RESULT state', k, 'real mesh, centred:', 'BLOCKED' if real else 'clear', flush=True)
+        for n, g in rigs.items():
+            slack = next((d - .1 for d in np.arange(0, 3, .1) if hit(g, d, 0, Ys) or hit(g, -d, 0, Ys)), 2.9); yaw = next((a_ - 2 for a_ in range(0, 27, 2) if hit(g, 0, a_, Ys) or hit(g, 0, -a_, Ys)), 26); fail += slack < .3; print('RESULT   %s: %.1f m to spare on each side, up to %d degrees crooked' % (n, slack, yaw), flush=True)
+print('RESULT', what, 'PASSED' if not fail else 'FAILED')

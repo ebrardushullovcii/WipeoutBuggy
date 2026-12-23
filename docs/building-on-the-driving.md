@@ -12,7 +12,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `BuggyPawn` | The car: input, camera, tricks, recovery, effects and sound. |
 | `BuggyTuning` + `Config/DefaultBuggy.ini` | Every driving number, in metres and seconds. |
 | `MapActors` | `ADriveMap` (bounds, water level, start, recovery points), `AGeyser`, `AArtInstances`. |
-| `DriveGameMode`, `DriveHud` | Starts the drive. The HUD is simple Slate, waiting to be replaced by the approved screens in the art repo. |
+| `DriveGameMode`, `DriveHud` | Starts the drive. The HUD is simple Slate, waiting to be replaced by the approved screens in the `art` folder. |
 | `PuffField` | Dust, spray and flames in one draw call. |
 | `Sea` + `Tools/shaders/sea_*.hlsl` | All water: colors, swell, foam, rivers, wakes, spray and waterfall mist. |
 | `Birds` | The seagulls. |
@@ -35,7 +35,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 - **The swell is only for the eye.** Driving uses the flat `water_level_m`.
 - **Waterfalls and pools** are found in the art by their materials. The export replaces each painted waterfall with one clean sheet, and leaves out painted foam, sea sheets and birds.
 - **Gulls** pick their own places to sit. `ABirds::Scare(where, reach)` sends them up, for example for an explosion. Any pawn that comes close does it too.
-- **Plants** come from the art repo's `plants` folder: one mesh each with three lighter versions for the distance, all in one material that sways in one breeze. Trees stop the car with their trunk only. A map places them by name, like `Palm_00_LOD0`.
+- **Plants** come from the `art/plants` folder: one mesh each with three lighter versions for the distance, all in one material that sways in one breeze. Trees stop the car with their trunk only. A map places them by name, like `Palm_00_LOD0`.
 - **What stops the car** is written on the pieces of the map as `solid`, 1 or 0. Things lower than `lowest_obstacle_m` never do.
 - **Looks:** `water`, `gulls`, `wind` and `plants_seen_m` in `map_settings.json`, then `Import-Art.ps1 -Only look`.
 
@@ -43,7 +43,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 
 - **Surfer roads:** the four road curves are exported to `Game/ArtCache/map/layout.json` under `markers` > `SurferPath_01` to `04`, but not placed in the level yet. Add them in `make_map()`, for example as spline actors.
 - **Marker details:** properties such as a square's route, group and size are in the same file and aren't copied to the level yet.
-- **The tank:** it is imported as two joined meshes for driving. The game version, with damage states and moving doors, should come from the `water-tank` folder in the art repo and replace those.
+- **The tank:** it is imported as two joined meshes for driving. The game version, with damage states and moving doors, should come from the `water-tank` folder in the `art` folder and replace those.
 - **New art:** add a stage to `export_art.py` and `build_content.py`. Never import by hand, because `Content` is rebuilt and isn't in Git.
 
 ## Rules that will save you time

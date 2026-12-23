@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wipeout Buggy sounds</title>
+<style>
+@font-face{font-family:Bowlby;src:url(../screens/fonts/BowlbyOne-Regular.ttf)}
+@font-face{font-family:Barlow;font-weight:700;src:url(../screens/fonts/BarlowSemiCondensed-Bold.ttf)}
+@font-face{font-family:Barlow;font-weight:600;src:url(../screens/fonts/BarlowSemiCondensed-SemiBold.ttf)}
+:root{--ink:#0e1b28;--navy:#1d3349;--light:#2a4967;--cream:#fbf0d0;--must:#fdb92a;--teal:#0c8784;--red:#f24a22;--water:#57b4f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--cream);font:600 18px/1.35 Barlow,"Arial Narrow",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:36px 22px 80px}
+h1,h2,h3{font-family:Bowlby,Impact,sans-serif;font-weight:400;margin:0;line-height:1.1}
+h1{font-size:46px;color:var(--must)}
+h2{font-size:28px;margin:46px 0 14px}
+h3{font-size:22px}
+p{margin:6px 0 0}
+.plate{background:var(--navy);border:3px solid var(--cream);outline:4px solid #000;border-radius:16px;padding:20px 22px;margin-top:20px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:left}
+button:focus-visible{outline:4px solid var(--must);outline-offset:3px}
+.big{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;width:100%}
+.knob{width:62px;height:62px;border-radius:50%;background:var(--must);color:var(--ink);display:grid;place-items:center;flex:none}
+.knob::before{content:"";border-style:solid;border-width:12px 0 12px 20px;border-color:transparent transparent transparent var(--ink);margin-left:5px}
+.on .knob::before,.on>.knob::before{border:0;width:20px;height:20px;background:var(--ink);margin:0}
+canvas{display:block;width:100%;height:46px;margin-top:10px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.card{background:var(--navy);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;border:2px solid transparent}
+.card.on{border-color:var(--must)}
+.top{display:flex;gap:12px;align-items:center;width:100%}
+.top .knob{width:42px;height:42px}.top .knob::before{border-width:8px 0 8px 14px;margin-left:4px}.on .top .knob::before{width:14px;height:14px}
+.name{font-weight:700;font-size:20px;overflow-wrap:anywhere}
+.use{font-size:16px;opacity:.88}
+.card canvas{height:26px;margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;align-items:center}
+.chip{background:var(--light);border-radius:7px;min-width:32px;padding:4px 9px;text-align:center;font-weight:700;font-size:16px}
+.chip:hover{background:var(--teal)}.chip.on{background:var(--must);color:var(--ink)}
+.facts{font-size:15px;opacity:.75;margin-top:8px}
+.layers{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.layer{padding:9px 16px;border-radius:10px;background:var(--light);font-weight:700}
+.layer.on{background:var(--teal)}
+.tools{position:sticky;top:0;z-index:2;background:var(--ink);padding:12px 0;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.stop{background:var(--red);border-radius:10px;padding:8px 18px;font-weight:700}
+label{display:flex;gap:10px;align-items:center}input[type=range]{width:170px;accent-color:var(--must)}
+#err{color:var(--must)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}nav a{color:var(--cream);background:var(--light);border-radius:8px;padding:5px 12px;text-decoration:none;font-weight:700;font-size:16px}nav a:hover{background:var(--teal)}nav a:focus-visible{outline:4px solid var(--must)}h2{scroll-margin-top:76px}
+</style>
+<main>
+<h1>Wipeout Buggy sounds</h1>
+<p>Click anything to hear it, click again to stop. Start with the demo. Your browser may leave a tiny gap when a loop repeats. The game won't.</p>
+<div class="tools"><button class="stop" id="stop">Stop everything</button><label>Volume <input id="vol" type="range" min="0" max="1" step=".01" value=".8"></label><span id="err" role="status"></span></div>
+<nav id="jump"></nav><div id="demos"></div>
+<h2 id="g-music">Music</h2><div id="layers"></div><div class="grid" id="music" style="margin-top:14px"></div>
+<div id="effects"></div>
+</main>
+<script>const LAYERS={};const D=/*DATA*/;</script>
+<!--LAYERS-->
+<script>
+const $=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const vol=document.getElementById('vol'),live=new Set()
+const fail=m=>document.getElementById('err').textContent=m
+function draw(cv,w,at){const r=devicePixelRatio||1,W=cv.clientWidth*r,H=cv.clientHeight*r;if(!W)return;if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
+ const g=cv.getContext('2d');g.clearRect(0,0,W,H);const n=w.length,b=W/n;for(let i=0;i<n;i++){g.fillStyle=i/n<at?'#fdb92a':'#57b4f5';const h=Math.max(r,w[i]/99*H);g.fillRect(i*b,(H-h)/2,Math.max(1,b*.7),h)}}
+// One plain sound file. rate changes pitch and speed together, like the game does.
+function play(src,{loop=false,rate=1,box,wave,cv,start=0,done}={}){const a=new Audio(src);a.loop=loop;a.volume=+vol.value;a.preservesPitch=false;a.playbackRate=rate
+ const p={a,stop(){a.pause();live.delete(p);box&&box.classList.remove('on');cv&&draw(cv,wave,0);done&&done()}}
+ if(start)a.addEventListener('loadedmetadata',()=>{a.currentTime=start*a.duration},{once:true})
+ a.onended=()=>p.stop();a.onerror=()=>{fail('Could not play '+src);p.stop()}
+ a.play().catch(e=>{if(e.name!='AbortError'){fail('Could not play '+src);p.stop()}});live.add(p);box&&box.classList.add('on')
+ if(cv)(function f(){if(!live.has(p))return;draw(cv,wave,a.duration?a.currentTime/a.duration:0);requestAnimationFrame(f)})();return p}
+const stopAll=()=>{[...live].forEach(p=>p.stop())}
+document.getElementById('stop').onclick=stopAll
+vol.oninput=()=>live.forEach(p=>p.level?p.level():p.a.volume=+vol.value)
+const canvases=[]
+function canvas(w,seek){const c=$('canvas');canvases.push([c,w]);c.onclick=e=>seek(e.offsetX/c.clientWidth);c.setAttribute('aria-hidden','true');return c}
+
+for(const d of D.demos){const box=$('div','plate'),b=$('button','big'),t=$('div');b.append($('span','knob'),t);t.append($('h3','',d.title),$('p','',d.text+' '+Math.round(d.sec)+' s.'))
+ let p;const go=s=>{if(p){p.stop();p=null;if(s==null)return}stopAll();p=play(d.file,{box,wave:d.wave,cv,start:s||0,done:()=>p=null})};const cv=canvas(d.wave,go);b.onclick=()=>go();box.append(b,cv);demos.append(box)}
+
+// Layered music: all layers run all the time, buttons only change their volume.
+let ctx
+for(const [key,names] of Object.entries(D.layers)){const L=D.labels[key],box=$('div','plate'),b=$('button','big'),t=$('div'),row=$('div','layers')
+ b.append($('span','knob'),t);t.append($('h3','',L[0]+' that builds up'),$('p','','Press play, then add layers. They switch on the next bar, like in the game.'));box.append(b,row);layers.append(box)
+ const want=names.map((_,i)=>i==0);let run,buf
+ const btns=names.map((n,i)=>{const e=$('button','layer'+(want[i]?' on':''),(i+1)+' '+L[i+1]);e.setAttribute('aria-pressed',want[i]);e.onclick=()=>{want[i]=!want[i];e.classList.toggle('on',want[i]);e.setAttribute('aria-pressed',want[i]);run&&run.set(i)};row.append(e);return e})
+ b.onclick=async()=>{if(run){run.stop();return}stopAll();ctx=ctx||new AudioContext();ctx.resume()
+  try{buf=buf||await Promise.all(LAYERS[key].map(s=>ctx.decodeAudioData(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer)))}catch(e){fail('Could not read the layers');return}
+  const main=ctx.createGain();main.connect(ctx.destination);const t0=ctx.currentTime+.05,sec=D.music.find(m=>m.name==names[0]).sec,bar=(D.labels[key+'_bar']||1.5)
+  const g=buf.map((q,i)=>{const s=ctx.createBufferSource(),k=ctx.createGain();s.buffer=q;s.loop=true;s.loopStart=q.duration-sec>.02?1105/48000:0;s.loopEnd=s.loopStart+sec;k.gain.value=want[i]?1:0;s.connect(k).connect(main);s.start(t0,s.loopStart);return{s,k}})
+  run={set(i){const n=Math.ceil((ctx.currentTime-t0)/bar)*bar+t0;g[i].k.gain.cancelScheduledValues(0);g[i].k.gain.setTargetAtTime(want[i]?1:0,n,want[i]?.02:.3)},level(){main.gain.value=+vol.value},stop(){g.forEach(x=>x.s.stop());live.delete(run);run=null;box.classList.remove('on')}}
+  run.level();live.add(run);box.classList.add('on')}}
+
+function card(r,where,isMusic){const c=$('div','card'),b=$('button','top'),t=$('div');b.append($('span','knob'),t);t.append($('div','name',r.name),$('div','use',r.use));c.append(b)
+ let p,last=-1;const one=(i,box,s)=>play(r.files[i],{loop:r.loop,rate:1+(Math.random()*2-1)*(r.pitch||0)/100,box,wave:r.wave,cv:i==0?cv:null,start:s||0,done:()=>{p=null}})
+ const any=()=>{let i=Math.floor(Math.random()*r.files.length);if(i==last&&r.files.length>1)i=(i+1)%r.files.length;return last=i}
+ const go=s=>{if(p){const q=p;p=null;q.stop();if(s==null&&(r.loop||isMusic))return}if(r.loop||isMusic)stopAll();p=one(s==null?any():0,c,s)}
+ const cv=canvas(r.wave,go);b.onclick=()=>go();c.append(cv)
+ if(r.files.length>1){const row=$('div','row');r.files.forEach((f,i)=>{const k=$('button','chip',i+1);k.setAttribute('aria-label',r.name+' version '+(i+1));k.onclick=()=>play(f,{box:k});row.append(k)});
+  if(r.per)row.append($('span','facts',r.per));else if(r.voices>1||r.gap){const m=$('button','chip','Like in a fight');let on;m.onclick=()=>{if(on){clearInterval(on);on=null;m.classList.remove('on');return}m.classList.add('on');let n=0;const gap=Math.max(r.gap||0,r.sec*1000/r.voices,90);on=setInterval(()=>{if(n++>5000/gap){m.click();return}play(r.files[any()],{rate:1+(Math.random()*2-1)*r.pitch/100})},gap)};row.append(m)}c.append(row)}
+ const f=[r.sec.toFixed(1)+' s',r.lufs+' LUFS'];if(r.loop)f.push('loops');if(!isMusic){f.push(r.voices+' at once');if(r.gap)f.push(r.gap+' ms apart');if(r.pitch)f.push('pitch ±'+r.pitch+'%')}
+ c.append($('div','facts',f.join(' · ')+(r.note?'. '+r.note:'')));where.append(c)}
+D.music.forEach(m=>card(m,music,true))
+for(const g of D.groups){const l=D.effects.filter(e=>e.group==g);if(!l.length)continue;const box=$('div','grid');const h=$('h2','',g);h.id='g-'+g.replace(/\W+/g,'-');effects.append(h,box);l.forEach(e=>card(e,box))}
+for(const [t,id] of [['Music','g-music'],...D.groups.filter(g=>D.effects.some(e=>e.group==g)).map(g=>[g,'g-'+g.replace(/\W+/g,'-')])]){const a=$('a','',t);a.href='#'+id;jump.append(a)}
+const all=()=>canvases.forEach(([c,w])=>draw(c,w,0));all();addEventListener('resize',all)
+</script>
+</html>

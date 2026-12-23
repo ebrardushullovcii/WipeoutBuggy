@@ -8,7 +8,7 @@ class ARaceController;
 class ARaceDirector;
 struct FRacer;
 
-/** Racing, the pause and the result, rebuilt from the art repo's race.html. */
+/** Racing, the pause and the result, rebuilt from the art folder's race.html. */
 class SRaceScreens : public SLeafWidget
 {
 public:

@@ -6,7 +6,7 @@
 
 class ARaceDirector;
 
-/** The race's sounds and music from the art repo, in the order its sound guide asks for. */
+/** The race's sounds and music from the art folder, in the order its sound guide asks for. */
 UCLASS()
 class URaceSound : public USoundBoard
 {

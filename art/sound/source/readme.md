@@ -1,0 +1,115 @@
+# Wipeout Buggy sound
+
+{{count}}, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+
+**Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
+
+## How to use the tables
+
+- Files are 48 kHz, 16 bit WAV. Effects are mono, music is stereo.
+- `effects/name_01.wav`, `_02` and so on are versions of the same sound. Pick one at random, never the same twice in a row. A sound with one version has no number.
+- When the Versions column names something, such as "by tower", don't pick at random. The notes say which number belongs to what. "Step up" means play them in order. In `sounds.csv` that is `VersionPer`.
+- **Loudness** is in LUFS and is already in the file. Play everything at volume 1.0 and the mix is right. Effects are measured on their loudest 0.4 s, loops and music as a whole.
+- **At once** is the most copies that may play. When it's full, skip the new one, and keep the ones closest to the camera.
+- **Gap** is the shortest time between two starts of the same sound, over all sources together.
+- **Pitch** is the random change for each play.
+- **!** marks sounds that must always be heard. They may push out others.
+- `sounds.csv` has the same facts for import.
+
+## Mix
+
+- Everything together is about -14.5 LUFS in an early fight and -12.5 in a late one with a boss. Turn the main output down by 2 dB and put a limiter at -1 dB behind it.
+- **Turn the engine down by 8 dB.** `EngineSound.cpp` is louder than the whole soundtrack as it is.
+- Use 24 effect voices in total, loops not counted. When they are full, skip everything except sounds marked **!**. Drop far sounds first.
+- 3D sounds: full volume up to 15 m, then down to silence at 120 m, with less treble far away. Music, menus, XP, the start and clear signals and `beach_loop` are 2D.
+- In the building view, silence all 3D sounds and keep `beach_loop`.
+
+## Timing
+
+Sounds that follow an animation start on the frame named in the notes. Where a sound has to hit at a certain moment, that moment was measured in the file and is within 0.025 s of the clip. If a clip plays faster or slower, change the pitch of the sound by the same factor.
+
+## Six weapons at once
+
+Every weapon has its own place, so any six work together. `source/fight.py` plays a late fight and measures it. If you add or change one, keep it in its place:
+
+| Weapon | Its place | Rhythm |
+|---|---|---|
+| Whale, meteor | Deep boom | Rare |
+| Bubble tuba | One low note that fits the music, 75 to 200 Hz | Every 2 s |
+| Beach ball | Rubber, 150 to 350 Hz, lower as it grows | Bounces |
+| Personal wave | Soft water, 250 to 900 Hz | Every 1.5 s |
+| Tornado | A howl going round, 400 to 900 Hz, and a rattling zipper | Long |
+| Coconut mortar | Dry wood, 500 to 1400 Hz | Every 3 s |
+| Rubber ducks | Squeaks, 700 to 1800 Hz | In groups |
+| Boomerang | Chopped swish, 1.2 to 2.5 kHz | Long |
+| Sharks | Teeth, 1.5 to 3 kHz | Very short |
+| Fire | Snaps, 1.5 to 5 kHz | Long |
+| Loud speakers | A round doof, 80 to 110 Hz, with a tiny run of lights on top | On the beat |
+| Disco ball | A funk groove in time with the battle music | 2 to 3 s |
+| Harpoon chain | Barks, 400 to 800 Hz, and rattling links on top | Every 2 s |
+| Giant octopus | A flat wet slap, 400 Hz to 2 kHz | Every 1.3 s |
+
+Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
+
+## Music in the game
+
+1. Start all five battle layers together and in sync, with 2 to 5 silent. Change only their volume.
+2. **When:** play layer 1 on the last hit of `wave_start`, 2.05 s after it begins. Open a layer on the next bar (every 1.5 s) with a 0.05 s fade, and close it over 3 s.
+3. **How wild:** surfers near the buggy or tank ÷ 100, plus 0.3 if the tank was hit in the last 5 s. Layer 2 from 0.15, layer 3 from 0.4, layer 4 from 0.75. Keep a layer open for at least 12 s. The last rush opens all four.
+   **Boss:** layer 5 comes on with the bar after `van_entrance` or `tiny_entrance`, whatever the other layers do, and keeps 1 to 3 on. It goes off over 3 s when the boss is beaten.
+4. **Building view:** cross to `music_build` over 0.6 s at the same position. Both are 72 s long and share the beat and the scale, so the cross stays in time. The chords differ, so keep it short.
+5. **All clear:** on the next bar, fade the battle music in 0.06 s and play `wave_clear`.
+
+6. **Races:** start `music_race` on GO. **Title, garage and map:** `music_title`.
+
+These numbers are proposals, tested in the demo mix but not in the game.
+
+## The race
+
+1. **Start:** play `race_countdown`. 3, 2, 1 and GO are 1.0 s apart. Start `music_race` on the same sample as GO. `race_crowd_loop` runs at the gate, `race_crowd_cheer` comes at GO.
+2. **Rivals:** each vehicle has its own `_engine_loop`, `_pass` and `ram_` sounds: `dart` is the rocket surfboard, `float` the flamingo kart, `tug` the shark boat. Behind the camera an engine is 4 dB louder than in front.
+3. **Ramming:** `_light` up to 5 m/s difference in speed, `_hit` from 5 to 12, `_off` above that or when a racer leaves the road. Play the sound of the rival, `car_hit` only when you lose health.
+4. **Bridges:** `bridge_creak` (1.6 s), `bridge_fall` (0.9 s), `bridge_crash`, and `bridge_flat` if somebody was under it. If a bridge falls sooner, cut the creak, not the fall.
+5. **Finish:** 300 m before the line `race_final` on the next bar (every 1.333 s), then `race_final_loop` in time with the music. On the line stop both and play `race_finish_win` or `race_finish_lose`.
+
+The speeds and distances are proposals.
+
+## Effects
+
+{{effects}}
+
+## Music
+
+{{music}}
+
+## Make them again
+
+Needs Python 3.12 or newer and ffmpeg for the page. Run from `source`:
+
+```sh
+python3 -m venv ../work/venv
+../work/venv/bin/pip install numpy scipy numba matplotlib
+../work/venv/bin/python make.py              # all effects, or: make.py surfer cannon_shot
+../work/venv/bin/python music.py             # all music, or: music.py build
+../work/venv/bin/python check.py             # measures every effect and lists problems
+../work/venv/bin/python check.py music
+../work/venv/bin/python demo.py
+../work/venv/bin/python demo_late.py trouble save    # also shows how clearly each sound is heard
+../work/venv/bin/python demo_race.py save
+../work/venv/bin/python fight.py             # any six weapons together
+../work/venv/bin/python page.py              # index.html, README.md, sounds.csv
+```
+
+On Windows the paths are `..\work\venv\Scripts\python`. The same script always makes the same sound. Change facts like loudness or limits next to the sound's code, and texts of this page in `source/readme.md`.
+
+| Script | What it does |
+|---|---|
+| `core.py` | Filters, loudness, limiter, files |
+| `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
+| `effects.py` | The first set and its facts |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py` | Everything after it, same rules |
+| `library.py` | All sounds together |
+| `fight.py` | Plays a late fight and measures if everything can be heard |
+| `music.py`, `music_table.py` | All music and its facts |
+| `check.py` | Compares every sound with real-life ranges |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `page.py` | Demo mixes, page and tables |

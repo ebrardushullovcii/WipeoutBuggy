@@ -1,0 +1,30 @@
+"""What each music file is for. Loudness and length are measured."""
+
+def _t(name, use, loop, tempo, note):
+    return dict(name=name, use=use, loop=loop, tempo=tempo, note=note)
+
+
+TRACKS = [
+    _t("music_battle_1_groove", "Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave.", True, "160, E minor", "48 bars. Start all five layers on the same sample"),
+    _t("music_battle_2_drive", "Battle, layer 2: the full surf beat, ringing chords, claps.", True, "160, E minor", "On when the fight gets going"),
+    _t("music_battle_3_tune", "Battle, layer 3: the guitar tune.", True, "160, E minor", "On when it gets busy"),
+    _t("music_battle_4_wild", "Battle, layer 4: fast picking, organ, rolling toms.", True, "160, E minor", "On for the wildest part and the last rush"),
+    _t("music_battle_5_boss", "Battle, extra layer while a boss is there: shell horns, giant drums, a grumpy choir.", True, "160, E minor", "Runs along silently from the start, like the others. On with the bar after the entrance, off over 3 s when the boss is beaten. Keep layers 1 to 3 on"),
+    _t("music_build", "The building view and the time between waves.", True, "80, G major", "24 slow bars, exactly as long as the battle layers, on the same beat and scale"),
+    _t("music_title", "The title screen, the garage and picking a map.", True, "128, G major", "32 bars. Starts light and grows, so it can begin at any time"),
+    _t("music_race", "Races.", True, "180, A minor", "48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s"),
+    _t("music_win", "All waves cleared.", False, "160, G major", "Then beach_loop, or music_build after 2 s"),
+    _t("music_lose", "Tank burst or buggy wrecked.", False, "100, E minor", "After tank_burst or car_wrecked, see there"),
+]
+LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_battle_3_tune", "music_battle_4_wild", "music_battle_5_boss"]}
+LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
+DEMOS = [
+    dict(file="demo/demo_race_start.wav", title="The start of a race",
+         text="New. 3, 2, 1, GO into the music. Then a flamingo kart gets bumped, a rocket surfboard flies off, a shark boat comes up from behind on the right, and a bridge lands on two racers."),
+    dict(file="demo/demo_late_wave_2.wav", title="A late wave with a tower in trouble",
+         text="The bell on the right at 20 s says that breakers are smashing a tower on the far side. It is knocked out at 27 s, you park next to it at 36 s. A chest calls at 32 s and leaves at 48 s. Sharks, freezer and fan are the lifted ones."),
+    dict(file="demo/demo_late_wave.wav", title="A late wave: six weapons, four towers and Tiny",
+         text="The previous one, before the quiet sounds were lifted. Personal wave, whale, beach ball, ducks, sharks and tuba. Riptide, Brain Freeze, Gusto and Livewire. The goose comes from behind on the right after 7 s, Tiny after 15 s."),
+    dict(file="demo/demo_wave.wav", title="One wave, start to finish",
+         text="The approved one. Start signal, a growing fight, all-clear. The engine is the one from the game, and every limit from the README applies."),
+]
