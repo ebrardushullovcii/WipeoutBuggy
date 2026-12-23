@@ -48,15 +48,15 @@ Z+=ease(31,8,R)*(np.minimum(Z,3.1+.7*np.sin(.047*X+.017*Y)+.035*np.clip(R,0,14)*
 Z+=ease(26,5.5,D)*(np.maximum(3.6,gaussian_filter(Z,8))-Z)
 Z+=ease(27,8,K)*(mine_hall[4]-Z);Z+=ease(20,7,G)*(np.maximum(4.,gaussian_filter(Z,7))-Z)
 for a,b in (cannon,catch):Z+=ease(21,7,np.hypot(X-a,Y-b))*(float(height(a,b))-Z)
-Z+=ease(46,21,np.hypot(X,Y))*(8.-Z);Z+=ease(22,8,cross)*(8.-Z)
-Z+=ease(20,2,town)*ease(5,11,D)*(STREET-Z)
+Z+=ease(34,20,np.hypot(X,Y))*(8.-Z);Z+=ease(22,8,cross)*(8.-Z)
+Z+=ease(28,2,town)*ease(5,11,D)*(STREET-Z)
 # ---- The long jump over the south flats
 x,y,_=lips[1];u=X-x;v=abs(Y-y);h=11.;m=.44
 k=ease(-48,-17,u)*ease(17,0,u)*ease(24,9,v)*ease(5,12,F)
 Z+=k*(np.where(u<=0,h-10*m+.025*m*np.maximum(u+20,0)**2,h)-Z)
 # ---- Level tower ground
 levels=[float(height(g.x,g.y)) for g in groups]+[float(height(x,y)) for r,x,y,t,n in sites if not n]
-levels=[max(4.2,min(q,13.)) for q in levels]
+levels=[max(4.2,min(q,13.)) for q in levels];levels[3]=11.0-.3
 for _ in range(4):                                                    # neighbours never differ by more than a car can climb between them
  levels=[min([h]+[k+.42*float(edge[other<=0].min()) for other,k in zip(regions,levels) if other is not edge]) for edge,h in zip(regions,levels)]
 for edge,level in zip(regions,levels):Z+=ease(15.,1.,edge)*(level-Z)
@@ -75,6 +75,10 @@ pinned=pad<=1.45;ceiling=-envelope(np.where(pinned,-Z,-999.));Z=np.minimum(ceili
 for x0,x1,y0,y1,side,z in banks:
  run={'N':Y-y1,'S':y0-Y,'E':X-x1,'W':x0-X}[side];lat=np.maximum(0,np.maximum(x0-X,X-x1) if side in 'NS' else np.maximum(y0-Y,Y-y1))
  g=.47 if side=='S' else .38;c=g/.029;Z=np.where((run>-1.6)&(pad>1.45)&(D>7)&(R>8.5),np.maximum(Z,z-.1-np.where(run<c,.0145*np.maximum(0,run)**2,g*(run-c/2))-.62*lat),Z)
+
+# ---- Round humps in the plaza: nothing flat round the tank
+for a_,b_,R_ in [(-52,-39,12.),(-46,30,11.5),(19,44,9.7),(-38,-3,9.5),(78,0,9.5),(-27,-73,9.4),(27,-73,9.4),(46,-38,8.9)]:
+ r_=np.hypot(X-a_,Y-b_)*12/R_;Z+=np.where(pinned,0,R_/12*np.interp(r_,[4.2,5.6,6.5,7.6,8.7,9.8,10.9,12],[2.28,2.28,1.84,1.33,.88,.5,.2,0]))
 # ---- Crests across the river, clear of road crossings and arches
 rolled=[]
 for k in rollers:
@@ -88,6 +92,9 @@ for x,y,deg,w,l,crown,fl in arches:
  hill=crown-.56*np.hypot(along,np.where(v<half,half-v,np.maximum(0,v-half-8)));Z=np.where(pinned,Z,np.maximum(Z,hill))
  below=crown+1.45*(1-(v/(half+6.5))**2)-.35-1.7-2.6*np.minimum(1,v/half)**4                 # underside of the slab
  Z=np.where((u<l/2+.6)&(v<half)&(below-Z<3.3)&~pinned,crown-.35,Z)                  # solid where the car wouldn't fit
+ vs=np.linspace(0,half,601);room=crown+1.45*(1-(vs/(half+6.5))**2)-2.05-2.6*np.minimum(1,vs/half)**4-(crown-.56*(half-vs));v0=float(vs[room>3.3].max())
+ w=np.maximum(v,v0);lip=crown+1.45*(1-(np.minimum(w,half+6)/(half+6.5))**2)-1.33;out=np.maximum(0,u-l/2-1.)
+ Z=np.where((u>l/2-.6)&(v<half+6)&(v>v0-14)&~pinned&(x!=-92),np.maximum(Z,lip-.5*out-1.*np.maximum(0,v0-v)),Z)
 # ---- The mine: hills against both long walls, so its roof is a runway
 x,y,l,w,lo,hi=mine_hall;u=np.maximum(0,abs(X-x)-l/2);v=abs(Y-y);hill=hi-.5*np.hypot(u,np.maximum(0,v-w/2-5.5));hill=np.minimum(hill,Z+.5*np.maximum(0,D-6.5));Z=np.where((v<w/2-.4)|pinned,Z,np.maximum(Z,hill))
 if not cones:                                                          # look for even, firm, open ground
@@ -128,7 +135,7 @@ def fit(a,b):
 def flight(a,b,v,l):
  m=(float(height(a,b))-float(height(a-2.8,b)))/2.8;return float(height(a,b))+l*m-4.905*(1+m*m)*(l/(v/3.6))**2
 def on(label,a,b):return (label,a,b,float(height(a,b))+.82)
-loot=[on('Copper table',-117,10),on('Kiln table',111,54),('Mill roof',-48,-107,15.22),('Pay office',16,-131,13.42),on('Mine floor',-132,67),on('Red bend',-10,156),
+loot=[on('Copper table',-117,10),on('Kiln table',111,54),('Mill roof',-48,-107,11.82),('Pay office',16,-131,10.02),on('Mine floor',-132,67),on('Red bend',-10,156),
  on('Lee dune',-160,-196),on('Sail rock',168,176),on('Cannon landing',*catch),on('North rim',-72,198),on('West wind',-256,-38),('Long jump',-12,-203,flight(-43,-203,95,31)+.82)]
 plan=dict(extent=(X0,X1,Y0,Y1),rolled=rolled,barriers=barriers(),names=names,roads=[xyz(q).tolist() for q in paths],river=xyz(river).tolist(),mine=xyz(mine).tolist(),
  groups=[dict(vars(g),corners=g.corners(),h=levels[i]) for i,g in enumerate(groups)],sites=sites,houses=houses,wedges=wedges,bridges=bridges,arches=arches,mine_hall=mine_hall,cones=[fit(*q) for q in cones],
