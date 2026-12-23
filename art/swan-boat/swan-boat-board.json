@@ -1,0 +1,27 @@
+{
+ "note": "Metres. Origin where the car stands: its wheels touch height 0 of the board. Put the wheels this far above the water while surfing. The same numbers as in car-boards.json. This board has three more bones: frog, frog.L and frog.R.",
+ "boards": {
+  "Swan Boat": {
+   "size": [
+    3.44,
+    8.01,
+    1.52
+   ],
+   "nose_y": -3.37,
+   "tail_y": 4.64,
+   "water_below_wheels": 0.177,
+   "triangles": {
+    "board": [
+     20179,
+     12010,
+     3348
+    ],
+    "wake": [
+     7808,
+     3060,
+     840
+    ]
+   }
+  }
+ }
+}
