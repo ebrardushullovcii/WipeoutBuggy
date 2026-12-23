@@ -24,8 +24,10 @@ exec(open(os.path.join(ART, 'more-weapons', 'source', 'place_list.py'), encoding
 FILE = {n: f for f, names in LIST['FILES'].items() for n in names} | {n: f + '.blend' for n, f in NEW.items()}
 FILE |= {'Coffin': 'last-weapons/sunscreen-slick.blend', 'Cat': 'last-weapons/lightning-link.blend', 'IroningBoard': 'last-weapons/ghost-cars.blend', 'BabySeat': 'last-weapons/roof-tower.blend'}
 FILE |= {'Gulp': 'evolutions/gulp/gulp.blend', 'SawHub': 'evolutions/loose-screws/loose-screws.blend'}
-EVOLVED = {'BroodNest': 'nest-egg', 'FluffCat': 'static-cling', 'CountBall': 'strike', 'Passenger': 'its-catching', 'CongaDrum': 'conga-line', 'LootBox': 'finders-keepers'}
+EVOLVED = {'BroodNest': 'nest-egg', 'FluffCat': 'static-cling', 'CountBall': 'strike', 'Passenger': 'its-catching', 'CongaDrum': 'conga-line', 'LootBox': 'finders-keepers',
+           'Juggler': 'juggling-act', 'SheetStack': 'spare-sheets', 'ChumBucket_Flowers': 'synchronised-sharks', 'Kennel_Bow': 'gift-wrap'}
 FILE |= {n: 'evolutions/%s/%s.blend' % (f, f) for n, f in EVOLVED.items()}
+BOARDS = {'hero-buggy': 'Buggy', 'motorcycle': 'Motorcycle', 'monster-truck': 'Monster Truck', 'tow-truck': 'Tow Truck', 'ice-cream-truck': 'Ice Cream Truck', 'shopping-cart': 'Shopping Cart'}
 HIDE = ('_LOD', 'HitchArms', 'BumperArms', 'RoofArms', 'Beam')      # lighter versions, arms that only belong to single places, light
 
 
@@ -100,7 +102,7 @@ def save(name, p, f):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for n in sys.argv[1:] or [*PARTS, 'Gulp', 'SawHub', *EVOLVED]:
+    for n in [a for a in sys.argv[1:] if a != 'boards'] if sys.argv[1:] else [*PARTS, 'Gulp', 'SawHub', *EVOLVED]:
         bring(FILE[n])
         q = LIST['PARTS'].get(n, {})
         p, f = sweep('FryBox' if n == 'LootBox' else q.get('root', n), q.get('aim'), q.get('skip', ()))
@@ -113,7 +115,23 @@ if __name__ == '__main__':
         if 'root2' in q:                                    # a left and a right one
             p2, f2 = sweep(q['root2'])
             p, f = merge([(p, f), (p2 + np.array(q['shift2']), f2)])
+        if n == 'Kennel_Bow':                               # it turns with the kennel
+            bring(FILE['Kennel'])
+            at = np.array(bpy.data.objects['Kennel'].matrix_world.inverted() @ bpy.data.objects['Kennel_Turn'].matrix_world)[:3, 3]
+            p, f = merge([(p @ np.array(Matrix.Rotation(radians(a), 3, 'Z')).T + at, f) for a in range(0, 360, 30)])
         save('part_' + n, p, f)
+    if not sys.argv[1:] or 'boards' in sys.argv:             # the surfboards under the cars, seen from the car, which hops along on its bone
+        bring('car-boards/car-boards.blend')
+        s = bpy.context.scene
+        for car, name in BOARDS.items():
+            o, rig = bpy.data.objects['Board ' + name], bpy.data.objects[name + ' board rig']
+            pieces, rest = [], rig.data.bones['car'].matrix_local
+            for t in rig.animation_data.nla_tracks:
+                for u in rig.animation_data.nla_tracks: u.mute = u != t
+                for f in range(1, int(t.strips[0].frame_end) + 1, 4 if 'Surf' in t.name else 1):
+                    s.frame_set(f)
+                    pieces.append(mesh_of(o, (rig.matrix_world @ rig.pose.bones['car'].matrix @ rest.inverted()).inverted()))
+            save('board_' + car, *thin(*merge(pieces)))
     if not sys.argv[1:]:
         bring('car-places/motorcycle-racks.blend')
         for o in bpy.data.objects:

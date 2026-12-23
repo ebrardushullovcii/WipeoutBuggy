@@ -2,6 +2,7 @@
 
 Moves the whole springboard, with everything it needs through all its clips, next to each car, and compares it with
 - the car itself, its wheels in every position, its other moving parts and all ten drivers,
+- the surfboard that flips out from under it on water,
 - every weapon part in every place it can have, through all its clips and at every level, and the racks those places need.
 `find` looks for the closest free spot. Without it, the spots below are tested on real triangles. Writes ../places.json.
 Needs shapes.py and car-places/source/cars.py first. The spots of the weapons come from the lists the game reads.
@@ -29,7 +30,8 @@ PLACES = {
     'tow-truck': ((-2.15, 2.15, .775), .59), 'motorcycle': ((-.65, 1.80, .42), None), 'shopping-cart': ((-1.60, 1.95, .75), 1.14),
 }
 # mini evolutions that stand where the weapon stands: name of the shape, how far it is raised
-ON_TOP = {'Coffin': ('CountBall', .496), 'Snowman': ('Passenger', 0), 'Podium': ('CongaDrum', 0), 'FryBox': ('LootBox', 0)}
+ON_TOP = {'Coffin': ('CountBall', .496), 'Snowman': ('Passenger', 0), 'Podium': ('CongaDrum', 0), 'FryBox': ('LootBox', 0),
+          'Octopus': ('Juggler', 0), 'IroningBoard': ('SheetStack', 0), 'ChumBucket': ('ChumBucket_Flowers', 0), 'Kennel': ('Kennel_Bow', 0)}
 CELL = .025
 LOW, HIGH = np.array((-3.8, -.2, -.6)), np.array((.6, 5.4, 3.4))
 SHAPE = tuple(np.round((HIGH - LOW) / CELL).astype(int))
@@ -128,7 +130,7 @@ def parts_of(car, light=False):
 
 def car_of(car):
     z = np.load(os.path.join(WORK, 'car_%s.npz' % car))
-    return [(k[:-2], 'car', z[k].astype(float), z[k[:-2] + '|f']) for k in z.files if k.endswith('|v')]
+    return [(k[:-2], 'car', z[k].astype(float), z[k[:-2] + '|f']) for k in z.files if k.endswith('|v')] + [('surfboard', 'car', *load('board_' + car))]
 
 
 def board_in_motion():

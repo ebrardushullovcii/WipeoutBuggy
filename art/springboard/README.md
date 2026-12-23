@@ -77,7 +77,7 @@ Folded, the board stands on its long edge along the side of the car, with NO DIV
 
 No turn on any car. The number behind the bars stretches them along their own X, so their ends disappear in the car. The heights are for the whole swing, so the board itself stays under 2.3 m even after you let go.
 
-**Checked on real triangles,** through every frame of every clip: the board and its bars touch nothing on any car. That's 2,194 weapon places, at every level, with the super weapons, the racks, the turning wheels, all ten drivers and the mini evolutions that change something on the car. The mirror ants weren't tested, they stand on the headlights. The board covers none of the road ahead in the game's camera while it's held.
+**Checked on real triangles,** through every frame of every clip: the board and its bars touch nothing on any car. That's 2,393 weapon places, at every level, with the super weapons, the racks, the turning wheels, all ten drivers, the [surfboards that flip out under the cars](../car-boards) and the mini evolutions that add something to the car. The mirror ants weren't tested, they stand on the headlights. The board covers none of the road ahead in the game's camera while it's held.
 
 **The item itself is a different story.** At a quarter of its size, compared as a simple box:
 
