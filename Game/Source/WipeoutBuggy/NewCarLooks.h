@@ -36,8 +36,8 @@ struct FNewCarTry
 	static inline bool bLilyPad = false, bFamous = true;
 	/** The swan's face: 0 whatever fits, 1 insulted, 2 eyes shut, 3 shocked, 4 honk. */
 	static inline int32 Face = 0;
-	/** The lawnmower's deck and bag, the swan's wings, the dragster's umbrella and nose, the limo's carpet, all from 0 to 1. */
-	static inline float Deck = 0.f, Bag = 0.f, Wings = 0.f, Umbrella = 0.f, Nose = 0.f, Unrolled = 0.f;
+	/** The lawnmower's deck and bag, the swan's wings, the dragster's umbrella, how far that is blown inside out, its nose, mouth and hat, the limo's carpet, all from 0 to 1. */
+	static inline float Deck = 0.f, Bag = 0.f, Wings = 0.f, Umbrella = 0.f, Blown = 0.f, Nose = 0.f, Mouth = 0.f, Hat = 0.f, Unrolled = 0.f;
 	/** How wild all of it moves by itself: engine, gnome, neck, flags, water. */
 	static inline float Wild = 1.f;
 	/** How many degrees the dragster's nose comes up while it boosts, and how high the swan flaps, and how fast it pedals. */
@@ -77,7 +77,7 @@ private:
 	void Set(FName Name, const FQuat& Turn, const FVector& Off = FVector::ZeroVector, const FVector& Scale = FVector::OneVector);
 
 	/** The same for a part that knows its whole turn, seen from its parent. It stays where it hangs. */
-	void SetWhole(FName Name, const FQuat& Turn);
+	void SetWhole(FName Name, const FQuat& Turn, const FVector& Off = FVector::ZeroVector);
 	/** Where a part hangs on its parent. */
 	FVector Hangs(const FPart& P);
 
@@ -95,6 +95,8 @@ private:
 	bool bPlain = false;
 	/** The swan: how hard it flaps from 0 to 1, where in the beat it is, how far the pedals are, how far it looks to the right, and seconds until it blinks. */
 	float Beat = 0.f, Beats = 0.f, Pedal = 0.f, Look = 0.f, Blink = 3.f;
+	/** The dragster: how far its umbrella is inside out and its mouth open, from 0 to 1, how high the hat is off the engine in cm, how fast that goes up, and how fast the car did. */
+	float Blown = 0.f, Mouth = 0.f, Hat = 0.f, HatSpeed = 0.f, WasRising = 0.f;
 	float Clock = 0.f, Spun = 0.f;
 	/** Values on their way to where they should be. */
 	float Deck = 0.f, Flap = 0.f, Bag = 0.f, Wings = 0.f, Umbrella = 0.f, Nose = 0.f, Roll = 1.f;

@@ -4,7 +4,7 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 
 **This code has never been compiled in Unreal.** A normal compiler read all of it with the game's real headers and hand-written stand-ins for the engine, with the patch below in place. The new files have no errors or warnings, and the patch adds no errors to the changed files. The five tricks and tower bonuses also ran in a small test world with the real numbers. Nobody has seen any of it move yet, and Unreal may still complain in the first build.
 
-**Where it stands:** `hooks.patch` is already in `next` (PR 155). What's left is the small [second patch](#second-patch-the-finished-swan-and-limo) below.
+**Where it stands:** `hooks.patch` (PR 155) and `baled-and-afloat.patch` (PR 162) are already in `next`. What's left is the small [third patch](#third-patch-the-finished-dragster) below.
 
 **All five cars are off for players.** `Ready` is False in `data/cars.csv` and `data/car_extras.csv`, so they only show up through F1. The driving of the older cars doesn't change.
 
@@ -18,7 +18,8 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 | `NewCarTricks.cpp` | The five tricks |
 | `NewCarPages.cpp` | The five F1 pages |
 | `docs/new-car-code/hooks.patch` | Every line for existing files, already in |
-| `docs/new-car-code/baled-and-afloat.patch` | The second patch, see below |
+| `docs/new-car-code/baled-and-afloat.patch` | The second patch, already in |
+| `docs/new-car-code/dragster.patch` | The third patch, see below |
 | `data` and `sim` | The numbers, already in the tables. The simulation knows the new tricks and bonuses |
 
 The code files are in `Game/Source/WipeoutBuggy`. Until the patch is in, they're empty for the compiler. So merging this alone changes nothing you can feel.
@@ -68,6 +69,36 @@ The new files work with and without it. With it:
 The swan and the limo now have the sizes, wheels, springs, seats and moving parts of their finished models. Each moving part was compared with the code in `art/swan-boat/source/place.py` and with the limits in the limo's README, in ten poses: they agree to less than a tenth of a millimetre.
 
 The red carpet itself is still made of flat pieces, because they bend with the ground and the model `Carpet` is stiff. The roll with everybody in it is the real `CarpetBurrito`.
+
+## Third patch: the finished dragster
+
+`git -c core.autocrlf=false apply --3way --ignore-whitespace docs/new-car-code/dragster.patch`
+
+The new files work with and without it. With it:
+
+| File | What changes |
+|---|---|
+| `CarModels.h` | `WB_NEW_CARS` is 3, and a car can have several pipes on each side |
+| `BuggyPawn.cpp` | Flames come out of all eight pipes. The nose comes up on boost, up to 8°. An axle now tilts by the width of its own wheels, which only matters for cars that are wider at the back. Nothing changes in how any car drives |
+| `BuggyPawn.h` | `LiftNose` |
+| `finale_cars.csv` | How high the dragster stands on its water ski |
+| `how-to-run.md` | The new F1 lines |
+
+**What the import has to bring:** the parts by their names in `art/dragster`, and the umbrella in seven poses, because shape keys don't come along. All seven hang where `Umbrella` does:
+
+| Mesh | `Open` | `Halfway` | `InsideOut` |
+|---|---|---|---|
+| `Umbrella` | 0 | 0 | 0 |
+| `Umbrella_1` | 0.25 | 0.75 | 0 |
+| `Umbrella_2` | 0.5 | 1 | 0 |
+| `Umbrella_3` | 0.75 | 0.75 | 0 |
+| `Umbrella_Open` | 1 | 0 | 0 |
+| `Umbrella_Blown` | 1 | 0 | 0.5 |
+| `Umbrella_InsideOut` | 1 | 0 | 1 |
+
+If they're missing, the umbrella stays closed and everything else works.
+
+**Checked:** each moving part agrees with `pose()` in `art/dragster/source/place.py`, and all springs and links hang at the right points. In 120,000 random frames the engine, mouth and hat stayed inside their limits. **The wheels have little room:** at 12 cm up, the back axle touches the engine. So the springs stop at 7 cm, and with the 4 cm the game adds on hard landings nothing touches.
 
 ## The numbers
 
@@ -120,9 +151,9 @@ Each car has an F1 page: **Lawnmower**, **Bumper car**, **Swan boat**, **Dragste
 | Dragster | `dragster` | Huge, uneven rumble that shakes even when it stands still. Also an umbrella that pops open |
 | Stretch limo | `limo` | Deep, soft and almost quiet, with music from the inside. Also a carpet that rolls out and camera clicks |
 
-**Models.** Only the dragster has none yet. Its wheels, seat, exhaust, body size and the duck's place (`duck_places.csv`) come from the plan, so measure them again on the finished model. Moving parts are found by name, and the names are at the top of each car in `NewCarLooks.cpp`. Shape keys don't come along in the import: the flags and the tub water only turn, and the bumper car's ring and the grass bag are squeezed instead.
+**Models.** All five are finished. Moving parts are found by name, and the names are at the top of each car in `NewCarLooks.cpp`. Shape keys don't come along in the import: the flags and the tub water only turn, and the bumper car's ring and the grass bag are squeezed instead.
 
-**Weapon places.** The four finished cars use their own `places.json`, and the racks under a weapon show by themselves. The dragster uses the buggy's places, moved to fit. Weapons on the bumper car's canopy don't sway with the pole yet.
+**Weapon places.** All five cars use their own `places.json`, and the racks under a weapon show by themselves. Weapons on the bumper car's canopy don't sway with the pole yet.
 
 **Pictures.** The menu wants `car-lawnmower`, `car-bumper-car`, `car-swan-boat`, `car-dragster` and `car-stretch-limo`, and the garage a `side-…` and a `photo-…` picture for each, with a line in `Views`. Until then the garage shows the buggy from the side.
 

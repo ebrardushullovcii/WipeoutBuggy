@@ -120,6 +120,106 @@
     2.42
    ],
    "size": 0.75
+  },
+  "lawnmower": {
+   "where": "Left on the hood",
+   "foot": [
+    0.33,
+    -0.62,
+    1.045
+   ],
+   "rod_m": 0,
+   "rod_turn": [
+    0,
+    0,
+    0
+   ],
+   "aerial": [
+    0.33,
+    -0.62,
+    1.045
+   ],
+   "size": 0.62
+  },
+  "bumper-car": {
+   "where": "At its Spot_Aerial",
+   "foot": [
+    -0.735,
+    0.66,
+    1.045
+   ],
+   "rod_m": 0,
+   "rod_turn": [
+    0,
+    0,
+    0
+   ],
+   "aerial": [
+    -0.735,
+    0.66,
+    1.045
+   ],
+   "size": 0.62
+  },
+  "swan-boat": {
+   "where": "On the chrome hoop",
+   "foot": [
+    0.76,
+    1.14,
+    1.62
+   ],
+   "rod_m": 0,
+   "rod_turn": [
+    0,
+    0,
+    0
+   ],
+   "aerial": [
+    0.76,
+    1.14,
+    1.62
+   ],
+   "size": 0.62
+  },
+  "dragster": {
+   "where": "Right rear tower, on a rod above the racks",
+   "foot": [
+    -0.36,
+    1.775,
+    1.275
+   ],
+   "rod_m": 0.6,
+   "rod_turn": [
+    0,
+    0,
+    0
+   ],
+   "aerial": [
+    -0.36,
+    1.775,
+    1.875
+   ],
+   "size": 0.62
+  },
+  "stretch-limo": {
+   "where": "Right side, beside the hot tub",
+   "foot": [
+    -0.6,
+    1.36,
+    1.08
+   ],
+   "rod_m": 0,
+   "rod_turn": [
+    0,
+    0,
+    0
+   ],
+   "aerial": [
+    -0.6,
+    1.36,
+    1.08
+   ],
+   "size": 0.62
   }
  }
 }

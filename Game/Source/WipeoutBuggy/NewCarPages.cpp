@@ -118,7 +118,7 @@ namespace NewCarPages
 		Line(P, FNewCarTry::PoleLean, "BumperPoleLean", TEXT("Look: how far the pole leans, 0 lets it swing"), TEXT("°"), 1, 0, 30, 0);
 		Line(P, FNewCarTry::PoleWay, "BumperPoleWay", TEXT("Look: which way, 0 is ahead and 90 is right"), TEXT("°"), 15, 0, 360, 0);
 		Flag(P, FNewCarTry::bBulbs, "BumperBulbs", TEXT("Look: light bulbs"));
-		Flag(P, FNewCarTry::bRacks, "BumperRacks", TEXT("Look: all weapon racks, on the lawnmower and the swan too"));
+		Flag(P, FNewCarTry::bRacks, "BumperRacks", TEXT("Look: all weapon racks, on the lawnmower, the swan and the dragster too"));
 		Flag(P, FNewCarTry::bBoard, "NewCarsBoard", TEXT("Look: surfboard under it, on all five new cars"));
 		Flag(P, FNewCarTry::bGhost, "NewCarsGhost", TEXT("Look: its ghost 7 m behind it, on all five new cars"));
 	}, Works);
@@ -153,9 +153,12 @@ namespace NewCarPages
 		Line(P, Car, TEXT("TowerBonusRadius"), TEXT("Burnt rubber: how close to a tower it leaves marks"), TEXT("m"), 5, 0, 200, 0);
 		Line(P, Car, TEXT("TowerBonusSeconds"), TEXT("Burnt rubber: how long the marks stay"), TEXT("s"), 1, 0, 60, 0);
 		Rest(P, Me, Car);
-		Line(P, FNewCarTry::NoseUp, "DragsterNoseUp", TEXT("Look: how high the nose comes up when it boosts"), TEXT("°"), 1, 0, 40, 0);
+		Line(P, FNewCarTry::NoseUp, "DragsterNoseUp", TEXT("Look: how high the nose comes up when it boosts"), TEXT("°"), 1, 0, 8, 0);
 		Line(P, FNewCarTry::Nose, "DragsterNose", TEXT("Look: hold the nose up"), TEXT("%"), 10, 0, 100, 0);
 		Line(P, FNewCarTry::Umbrella, "DragsterUmbrella", TEXT("Look: umbrella open"), TEXT("%"), 10, 0, 100, 0);
+		Line(P, FNewCarTry::Blown, "DragsterBlown", TEXT("Look: umbrella blown inside out"), TEXT("%"), 10, 0, 100, 0);
+		Line(P, FNewCarTry::Mouth, "DragsterMouth", TEXT("Look: the engine's mouth open"), TEXT("%"), 10, 0, 100, 0);
+		Line(P, FNewCarTry::Hat, "DragsterHat", TEXT("Look: the hat off the engine"), TEXT("%"), 10, 0, 100, 0);
 	}, Works);
 
 	static FTunePageMaker StretchLimo(TEXT("Stretch limo"), 48, [](FTunePage& P, UTunePanel& Panel)
