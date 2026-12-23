@@ -2,7 +2,7 @@
 
 ![All icons, old and new](overview.png)
 
-26 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
+40 icons, 512 × 512 PNG, transparent, with the same light, camera and navy and white edge as the 16 in `weapons-and-items/icons`. All original, built in Blender from code or rendered from our own models.
 
 **The rule that keeps rows apart:** weapons have eyes. Effects are things with a gag and never do. Garage parts are the buggy's real parts, each tested by the rubber duck from its hood.
 
@@ -26,11 +26,15 @@
 | `small-surfer` | Grinning under their own board | `enemy-small` |
 | `surf-van`, `board-giant` | The van's grumpy face, and Tiny behind the NOPE board | `enemy-boss-van`, `enemy-boss` |
 | `part-engine`, `-suspension`, `-tires`, `-armor` | Flaming motor, shock, tire, and the nose with a knight's visor. The duck wears a saucepan | same |
-| `surfer`, `tower-breaker` | Heads of the two original models | `enemy-surfer`, `enemy-breaker` |
-| `nana-nitro`, `captain-crumbs`, `big-tuna`, `dj-coconut` | The four finished drivers, cut at the collar | `driver-…` |
-| `motorcycle` | Scorchfin 77 | `car-motorcycle` |
+| `surfer`, `tower-breaker` | Heads of the two approved models | `enemy-surfer`, `enemy-breaker` |
+| `nana-nitro`, `captain-crumbs`, `big-tuna`, `dj-coconut`, `pinchy`, `professor-puddle`, `tina-torque`, `lucky-lou` | Eight drivers, cut at the collar | `driver-…` |
+| `…-worried` | The same driver when the car is nearly wrecked. Same place and size, so the two swap without a jump | `driver-…-worried` |
+| `repair` | The wrench sign over the tank's garage, drawn in code by `source/repair.py` | same |
+| `motorcycle`, `monster-truck` | Scorchfin 77 and Cannonball | `car-…` |
 
-**The surfer's mouth.** On the model his painted teeth touch his nose, which reads as a white band. `mouth()` in `source/cast.py` heals the skin and paints the mouth lower, with a lip line and clear skin above it. It only does this in memory. The model in `surfers` still has the old mouth, so the game needs the same fix there.
+**The worried faces** are made by `source/worried.py` in memory. The driver files stay as they are. It turns the brows until their inner ends are up, paints an open, trembling mouth with clear skin around it, and adds sweat. DJ Coconut opens both eyes and Big Tuna stops winking.
+
+**The surfer's mouth.** `surfers/surfer.blend` still has the first painted face, with teeth that touch the nose. The sticker uses the corrected face of the animated surfer, `surfers/crowd/source/maps/surfer-face.png`.
 
 ## Tower pictures
 
@@ -51,4 +55,4 @@ python to_screens.py             # copies all finished icons of the repo into th
 python overview.py
 ```
 
-`run.sh` waits while two Blenders are already running. On Windows run `blender -b --factory-startup -t 3 -P effects.py` directly. It then renders on the CPU. Raw pictures go to `work/`, which git ignores.
+`WORRIED=1 ONLY=pinchy zsh run.sh cast.py` renders both faces of a driver. `DEV=CPU` leaves the graphics chip alone. On Windows run `blender -b --factory-startup -t 3 -P effects.py` directly. It then renders on the CPU. Raw pictures go to `work/`, which git ignores.
