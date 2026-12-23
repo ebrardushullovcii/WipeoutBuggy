@@ -303,7 +303,8 @@ void FMergedAct::End()
 		Tower->SetActorTransform(Home[i], false, nullptr, ETeleportType::TeleportPhysics);
 		TInlineComponentArray<UStaticMeshComponent*> Meshes(Tower);
 		for (UStaticMeshComponent* M : Meshes) if (M->GetStaticMesh() && M->GetStaticMesh()->GetName().Contains(TEXT("_Col_"))) M->SetWorldTransform(FTransform(Home[i].GetRotation(), Home[i].GetLocation()), false, nullptr, ETeleportType::TeleportPhysics);
-		Tower->ShowTiers(Tower->Tier[0], Tower->Tier[1]);
+		const FIntPoint Look = AEndless::LookOf(&R, *Tower); // there are no shapes for two long paths
+		Tower->ShowTiers(Look.X, Look.Y);
 	}
 }
 
