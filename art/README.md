@@ -105,7 +105,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 
 ## Concept pictures
 
-These are for the people who build the models: [ten new enemies](concepts/enemies) and [five new effects](concepts/effects), with more to come. They're made with an image generator and aren't used in the game.
+These are for the people who build the models: [ten new enemies](concepts/enemies), [five new effects](concepts/effects) and [five new cars](concepts/cars), with more to come. They're made with an image generator and aren't used in the game.
 
 ## Working with these files
 

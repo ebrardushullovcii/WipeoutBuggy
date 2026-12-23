@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-771 effects in 2615 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+809 effects in 2733 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -196,6 +196,15 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 - **Hammer throw:** `hammer_spins` for 2 s, then `hammer_throw`.
 - **Crowd surfing:** `crowdsurf_up`, `crowdsurf_loop`, `crowdsurf_down`.
 - `trick_ready` when the button can be used again.
+
+## Merge effects
+
+One for each super weapon, on top of the sounds it already has. The Use text starts with the weapon.
+
+- **They come at 0 s of the effect**, 2D when the whole map is affected (`bigone_siren`, `bigone_wave`, `moon_…`, `drop_…`), otherwise in 3D.
+- **Counting up:** `smoothie_glass` 1 to 12, `pitstop_part` 1 to 5 and `foamparty_goes` 1 to 8 climb, so you hear how far it is.
+- **On the music:** start `drop_build_up` on a bar. It's two bars long, and `drop_drops` is on the next one.
+- **If an effect is switched off** in the F1 menu, its sounds are off, too.
 
 ## Merged towers
 
@@ -641,6 +650,37 @@ The speeds and distances are proposals.
 | `slide_score` | Slip and slide: the vampire pumps, and gives it a 13. Like everything else. | 5 | no | 2.3 s | -25 | 1 | 5000 ms | ±4% | On frame 1 of Judges_Score. Pumps on frames 4, 16 and 28, the 13 is up on frame 44 |
 | `slide_judge_sneeze` **!** | Slip and slide: aah... aaah... CHOO. The snowman's cards fly up, and all three come back. | 5 | no | 1.8 s | -21.5 | 1 | 4000 ms | ±4% | On frame 1 of Judges_Sneeze, the sneeze is on frame 17. Sometimes instead of slide_freeze |
 | `slide_melt` | Slip and slide: the run sags and sinks into the road. | 4 | no | 0.9 s | -30 | 1 | 1500 ms | ±5% | On frame 1 of IceRun_Melt, for a whole stretch |
+| `storm_lump` | Storm grid: a tower with nothing to do sends its shot through the wool. Glup... it comes out of another tower. | 5 | no | 0.7 s | -26.5 | 3 | 150 ms | ±7% | When a shot goes in. The pop at 0.62 s is where it comes out: if the way takes longer, delay the tower's own shot sound instead |
+| `bouncer_closes` **!** | Kraken: the Bouncer. Two giant arms stand at one landing place, and a rope clicks shut. Not with those flip-flops. | 2 | no | 2.1 s | -19.5 | 1 | - | ±3% | At the start of a wave, in 3D at the landing place that closes, and quietly for everybody |
+| `bouncer_no` | Kraken: the Bouncer turns somebody away. You're not on the list. | 5 | no | 1.0 s | -24.5 | 1 | 1500 ms | ±5% | When a group is turned round there, not for each surfer |
+| `bigone_siren` **!** | Tsunami: the Big One. A siren over the whole beach. You may be looking the other way, so listen. | 1 | no | 4.5 s | -15 | 1 | - | - | 2D, 3 s before the wave comes. bigone_wave starts at 3.0 s |
+| `bigone_wave` **!** | Tsunami: the Big One. A wave as wide as the map with ten giant Flos on it takes everybody back to the beach. They love it. | 1 | no | 6.0 s | -12.5 | 1 | - | - | 2D while the wave crosses the map, about 5 s. Turn the music down by 6 dB |
+| `bigone_lands` **!** | Tsunami: the Big One puts everybody down in one big heap. They look around. | 2 | no | 2.3 s | -17 | 1 | - | ±3% | When they land, in 3D on the heap |
+| `sitter_rises` **!** | Ghost army: the Babysitter. Six babies climb on top of each other under one quilt and pretend to be a grown-up. | 2 | no | 2.2 s | -19.5 | 1 | - | ±3% | When it stands up, every 20 s |
+| `sitter_loop` **!** | Ghost army: the Babysitter stands guard. Hm-hm. Very grown-up. | 1 | yes | 6.0 s | -26 | 1 | - | - | In 3D on it for 12 s. The weapons that fire out of its sleeve keep their own sounds |
+| `sitter_falls` **!** | Ghost army: the Babysitter falls apart. BOO-HOO! And everybody runs. | 2 | no | 2.4 s | -16 | 1 | - | ±3% | After 12 s, when everybody within 24 m runs. The BOO is at 0.35 s |
+| `mum_tidies` | Alien abduction: Mum tidies up. Pots, noodles and oven gloves fly up into her bag. And not another word. | 7 | no | 1.0 s | -24.5 | 2 | 400 ms | ±6% | Each time she takes a layer off somebody, once per group |
+| `mum_tidies_boss` **!** | Alien abduction: Mum takes the hat off a boss. In this house we don't wear hats at the table. | 2 | no | 1.8 s | -19 | 1 | 2000 ms | ±3% | When a boss loses something, and takes 35% more damage for 12 s |
+| `pitstop_part` **!** | Crab bombers: they bolt something onto a boss. Wheel, wheel, wheel, wheel, and a rear wing. | 5, step up | no | 1.0 s | -19.5 | 1 | 300 ms | - | 1 to 4 for the wheels, 5 for the wing, then pitstop_go. The notes climb, so you hear how far they are |
+| `pitstop_go` **!** | Crab bombers: GO! The boss is a racing car now, and drives home. Backwards. | 2 | no | 2.2 s | -15.5 | 1 | 1000 ms | ±3% | After the fifth part. Then pitstop_loop on him until he stops |
+| `pitstop_loop` **!** | Crab bombers: a boss on four wheels, straight through his own surfers. | 1 | yes | 4.0 s | -20.5 | 1 | - | - | In 3D on the boss for 120 m. For everybody he hits use bomber_kart now and then. Then pitstop_stops |
+| `pitstop_stops` **!** | Crab bombers: the wheels come off. The boss sits there and wonders how he got home. | 2 | no | 2.1 s | -18.5 | 1 | 1000 ms | ±3% | Where he stops. He is dizzy for 3 s |
+| `smoothie_glass` | Flamingo blender: Smoothie. One more glass is full. The jug holds twelve. | 12, step up | no | 0.9 s | -23.5 | 1 | 400 ms | - | By how full the jug is: 1 for the first glass, 12 when it's full. It climbs like water in a jug, so you hear how much you have |
+| `smoothie_pour` **!** | Flamingo blender: Smoothie. All of it goes over the boss. Fruit, flip-flops and sunscreen. | 2 | no | 2.8 s | -15 | 1 | - | ±3% | When the jug pours over a boss, it hits him at 0.45 s |
+| `foamparty_patch` | Nuclear ducks: Foam party. A patch of foam stays behind. | 6 | no | 0.8 s | -27 | 2 | 250 ms | ±7% | When a patch lands, after nuke_boom |
+| `foamparty_wade_loop` | Nuclear ducks: Foam party. A crowd wades through a bubble bath. | 1 | yes | 5.0 s | -30 | 1 | - | - | In 3D on the closest patch with surfers in it |
+| `foamparty_goes` **!** | Nuclear ducks: Foam party. Something heavy steps in, and one patch after the other goes up. | 8, step up | no | 0.8 s | -20.5 | 4 | 80 ms | - | One for each patch in a chain, 1 for the first, stay on 8 after that. The notes climb |
+| `bobrun_catches` | Slip and slide: your own bobsleigh run. Somebody steps in, and off he goes in a coffin. | 6 | no | 1.1 s | -24.5 | 2 | 250 ms | ±7% | When the run catches somebody. Then slide_bob_loop on the coffin |
+| `moat_loop` **!** | Sharknado: the tank has a moat. Fins cut through the grass, round and round. | 1 | yes | 8.0 s | -28 | 1 | - | - | In 3D on the tank while sharks are there. From 3 sharks volume 0.5, from 24 volume 1.0 |
+| `moat_bite` | Sharknado: a shark jumps out of the lawn and bites. | 8 | no | 0.9 s | -24 | 3 | 120 ms | ±8% | On each bite, the jaws snap at 0.18 s |
+| `moon_starts` **!** | Meteor shower: Moon gravity. Everybody's feet leave the ground. Slowly. | 1 | no | 2.5 s | -18 | 1 | - | - | 2D, every 30 s. Then moon_loop for 8 s |
+| `moon_loop` **!** | Meteor shower: Moon gravity. Hop... hop... hop. | 1 | yes | 8.0 s | -24.5 | 1 | - | - | 2D for 8 s. It's one full round, so start it once and let it run out. Put a low-pass at 1500 Hz on the battle music meanwhile, if you can |
+| `moon_ends` **!** | Meteor shower: Moon gravity is over. Plonk. All of them. | 1 | no | 0.9 s | -19.5 | 1 | - | - | 2D, 0.4 s before it ends |
+| `drop_build_up` **!** | Dance floor: the Drop. Three seconds in which everybody knows what is coming. | 1 | no | 2.9 s | -16.5 | 1 | - | - | Exactly 3.0 s, two bars of the battle music: start it on a bar, with Star_BuildUp. Fade the battle music down by 9 dB over it. Then drop_drops on the next bar |
+| `drop_drops` **!** | Dance floor: the Drop. Everything you own fires at once, and the whole map jumps. | 2 | no | 1.6 s | -12.5 | 1 | - | - | On the bar after drop_build_up, together with the hit of Bass_Drop. Instead of the sounds of all the towers and weapons that fire, or it's only noise. Battle music back to full right away |
+| `ole_throw` **!** | Fire tornado: she spins your car round and throws it across the map. OLE! | 2 | no | 2.4 s | -15 | 1 | 1000 ms | ±2% | When she catches your car. She lets go at 0.72 s |
+| `ole_lands` **!** | Fire tornado: your car lands in the middle of the crowd. Thank you, thank you. | 2 | no | 1.9 s | -15 | 1 | 1000 ms | ±3% | On the landing, instead of the car's own landing sound |
+| `jackpot` **!** | Pinball: JACKPOT! The reels go wild, every bell rings, and a chest pops out in front of you. | 1 | no | 4.2 s | -14 | 1 | - | - | At 2,500 hits. The chest pops out at 2.4 s, that's chest_appear and included here. Turn the music down by 6 dB for 3 s |
 
 ### Loot
 
@@ -934,6 +974,13 @@ The speeds and distances are proposals.
 | `grandpa_shouts` **!** | Grandpa's Nap: he takes a very deep breath. QUIET!! | 3 | no | 2.6 s | -14 | 1 | 1000 ms | ±2% | On frame 1 of Grandpa_Shout, the shout starts on frame 21 and throws everybody back. Turn the music down by 6 dB for 1 s |
 | `grandpa_folds` | Grandpa's Nap: he folds his chair and catches his finger, as always. | 3 | no | 1.3 s | -24 | 1 | 800 ms | ±4% | On frame 1 of Grandpa_Fold, 1.3 s |
 | `grandpa_stomps_loop` **!** | Grandpa's Nap: he stomps off with everything under his arm. In his day... | 1 | yes | 6.4 s | -25 | 1 | - | - | With Grandpa_Stomp, two steps per 0.8 s. Fade out over 1 s as he leaves |
+| `goat_waits_loop` | The angry goat: he sits on the springboard, chews on a beach towel, and doesn't suspect a thing. | 1 | yes | 3.2 s | -29.5 | 1 | - | - | While you aim, with Goat_Hold, on top of board_bends_loop |
+| `goat_flies` **!** | The angry goat: now he suspects something. | 3 | no | 1.5 s | -23.5 | 1 | 500 ms | ±4% | From frame 4 of Board_Fling until he lands |
+| `goat_lands` **!** | The angry goat lands on four feet, shakes himself, and is furious. | 3 | no | 1.0 s | -20.5 | 1 | 500 ms | ±4% | On frame 1 of Goat_Land |
+| `goat_run_loop` **!** | The angry goat gallops. Somebody is going to be sorry. | 1 | yes | 3.2 s | -25.5 | 1 | - | - | In 3D on him, with Goat_Run, 0.533 s per jump at 14 m/s |
+| `goat_butts` **!** | The angry goat: BONK, and back where you came from. | 9 | no | 1.1 s | -21 | 2 | 200 ms | ±7% | On frame 1 of Goat_Butt, he hits on frame 6 |
+| `goat_mad` | The angry goat: nobody there? He scrapes the ground and looks around. | 4 | no | 1.3 s | -24 | 1 | 1500 ms | ±5% | With Goat_Mad, now and then |
+| `goat_leaves` | The angry goat: one last look at everybody. He spits out a thread and trots off. | 2 | no | 1.6 s | -23 | 1 | 1500 ms | ±4% | On frame 1 of Goat_Leave, 1.5 s, then he pops away |
 
 ### Things to find
 
@@ -1298,7 +1345,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `evolutions3.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `evolutions3.py`, `mergefx.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
