@@ -86,6 +86,7 @@ namespace
 		C.Exhaust = FVector(-128, 47, 30);
 		C.FlameSize = 0.75f; C.DustSize = 0.7f; C.EnginePitch = 1.35f;
 		C.Box = FVector2f(140, 60); C.WaveSize = 0.8f;
+		C.PartsAt = FVector(0.36, 0.72, 0.82); C.PartSize = 0.62f; // a bike is narrow, so everything moves in and shrinks
 		C.Feel = [](UBuggyTuning& T)
 		{
 			// Light and nervous: turns in at once, floats over jumps and spins quickly. Every bump throws it.

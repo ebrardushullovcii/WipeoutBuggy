@@ -125,7 +125,7 @@ void AArsenal::LoadPlaces()
 		if (!Spots || !(*Spots)->TryGetObjectField(Name, Spot))
 		{
 			// No place yet: where it would be on the buggy, moved along with the seat.
-			for (FPlace& P : Look.Places) P.At += FVector(0, Car->Seat.X, Car->Seat.Z);
+			for (FPlace& P : Look.Places) P.At = P.At * Car->PartsAt + FVector(0, Car->Seat.X, Car->Seat.Z);
 			continue;
 		}
 		const TArray<TSharedPtr<FJsonValue>>& At = (*Spot)->GetArrayField(TEXT("at"));
@@ -198,6 +198,7 @@ void AArsenal::DrawParts(float Dt)
 		float Grow = 1.f;
 		if (Age < 0.45f) { const float U = Age / 0.45f - 1.f; Grow = FMath::Max(1.f + 2.9f * U * U * U + 1.9f * U * U, 0.02f); }
 		if (!M || !*M->Fire) Grow *= 1.f + 0.16f * FMath::Exp(-Shot * 9.f) * FMath::Cos(Shot * 30.f);
+		Grow *= Round->Car()->Model().PartSize;
 		At.SetScale3D(At.GetScale3D() * Grow);
 
 		const FName Fire = M ? FName(M->Fire) : NAME_None, Idle = M ? FName(M->Idle) : NAME_None;

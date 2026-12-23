@@ -71,6 +71,9 @@ struct FCarModel
 
 	/** Half its length and width, for running into surfers. */
 	FVector2f Box = FVector2f(190, 125);
+	/** For weapon parts without a place of their own on this car: where they go compared to the buggy (to the side, along, up), and how big they are. */
+	FVector PartsAt = FVector::OneVector;
+	float PartSize = 1.f;
 	/** How much bigger the car's own wave has to be to fit it. */
 	float WaveSize = 1.f;
 
