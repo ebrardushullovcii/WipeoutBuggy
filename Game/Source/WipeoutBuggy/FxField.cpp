@@ -2,6 +2,7 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "PuffField.h"
+#include "StripFx.h"
 
 namespace
 {
@@ -54,6 +55,7 @@ void AFxField::Clear() { Shots.Reset(); Rings.Reset(); }
 
 void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVector& Drift)
 {
+	if (StripFx::Splash(this, At, Power, Look, Drift)) return;
 	const int32 N = FMath::Clamp(FMath::RoundToInt(5 + 15 * Power), 4, 40);
 	const FLinearColor C = Tint(Look);
 	for (int32 i = 0; i < N; ++i)

@@ -9,10 +9,11 @@
   .\Import-Art.ps1 -Only cars      # every car besides the buggy
   .\Import-Art.ps1 -Only car -NoBlender   # the files were exported on another computer and lie in Game\ArtCache
   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
+  .\Import-Art.ps1 -Only effects   # splashes, sand, fire and lightning: the picture strips. Needs no Blender
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
 #>
 param(
-  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'look')][string]$Only = 'all',
+  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'effects', 'look')][string]$Only = 'all',
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
   [string]$Engine = $env:UE_ROOT,
@@ -99,10 +100,14 @@ if ($Only -in 'all', 'round') {
   $glbs = Join-Path $cache 'weapons\glb'
   if (Test-Path "$glbs\*.glb") { python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glbs; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' } }
 }
-if ($Only -notin 'look', 'screens', 'drivers' -and -not (Test-Path "$cache\noise.png")) {
+if ($Only -in 'all', 'effects') {
+  python -X utf8 (Join-Path $PSScriptRoot 'bake_effects.py') $cache $Art
+  if ($LASTEXITCODE) { throw 'Could not copy the strips.' }
+}
+if ($Only -notin 'look', 'screens', 'effects', 'drivers' -and -not (Test-Path "$cache\noise.png")) {
   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
 }
-if ($Only -notin 'screens', 'drivers') {
+if ($Only -notin 'screens', 'effects', 'drivers') {
   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_water.py'), '--', $cache) 'water'
   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_birds.py'), '--', $cache) 'birds'
 }
@@ -114,7 +119,7 @@ if ($Only -in 'all', 'map', 'plants') {
 $jobs | ForEach-Object { Wait-Tool $_ }
 }
 
-$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,round,screens,sounds,effects,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
   $old = Join-Path $Game "Content\Art\$($pair[1])"

@@ -63,6 +63,7 @@ void AArsenal::MoveRipples(float Dt)
 	{
 		// The wave keeps the car's own speed, so it always runs ahead of you.
 		R.At += FVector(R.Vel.X, R.Vel.Y, 0) * Dt * 0.85f;
+		const float Before = R.Front;
 		R.Front += 2400.f * Dt;
 		// A small wave reaches further to the sides than it looks, so foam runs along the whole front.
 		if (R.bSeen && R.W.Look < 0.95f && FMath::FRand() < Dt * 60.f)
@@ -70,6 +71,7 @@ void AArsenal::MoveRipples(float Dt)
 			const FVector P = R.At + Toward(R.Yaw + FMath::FRandRange(-0.5f, 0.5f) * FMath::Min(R.Arc, 180.f)) * R.Front;
 			Round->Fx()->Puff(FVector(P.X, P.Y, Floor(FVector2f(P.X, P.Y), R.At.Z) + 25.f), 34.f, FLinearColor(0.93f, 0.99f, 1.f), 0.35f, 0.7f);
 		}
+		if (R.bSeen && Before < R.W.Reach && R.Front >= R.W.Reach) StripFx::WaveBreaks(this, R.At, R.Yaw, R.Arc, R.W.Reach, [this, Z = R.At.Z](const FVector2f& P) { return Floor(P, Z); });
 		const FVector2f C(R.At.X, R.At.Y), F(FMath::Cos(FMath::DegreesToRadians(R.Yaw)), FMath::Sin(FMath::DegreesToRadians(R.Yaw)));
 		for (FSurfer* S : Near(C, FMath::Min(R.Front, R.W.Reach), R.W))
 		{

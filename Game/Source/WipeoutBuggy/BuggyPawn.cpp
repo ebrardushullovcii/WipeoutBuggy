@@ -17,6 +17,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Finds.h"
+#include "FxStrips.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
@@ -133,6 +134,7 @@ void ABuggyPawn::BeginPlay()
 
 	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Map = *It;
 	Sea = ASea::Get(GetWorld());
+	AFxStrips::Get(this); // loads its pictures now and not in the middle of a drive
 
 	FScopeLock Lock(&Guard);
 	Sim.World = GetWorld();
@@ -868,7 +870,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 	for (; DustDebt >= 1.f; DustDebt -= 1.f)
 	{
 		const FBuggyWheelState& W = State.Wheels[2 + (FMath::RandBool() ? 1 : 0)];
-		if (!W.bGrounded) continue;
+		if (!W.bGrounded || FWheelStrips::Covers(this, W.Ground)) continue;
 		const bool bWet = W.Ground == EBuggyGround::Water;
 		const bool bClod = W.Ground == EBuggyGround::Mud || (W.Ground == EBuggyGround::Grass && FMath::FRand() < 0.75f);
 		FPuff P;
@@ -914,6 +916,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
+	WheelStrips.Advance(this, Sea, Dt);
 	// Wheels in the water push up waves and spray
 	if (Sea) for (int32 i = 0; i < 4; ++i)
 	{
@@ -921,18 +924,19 @@ void ABuggyPawn::MakeEffects(float Dt)
 		if (!W.bGrounded || W.Ground != EBuggyGround::Water) continue;
 		const FVector At(W.Contact.X, W.Contact.Y, Sea->GetActorLocation().Z);
 		Sea->Disturb(At, State.Velocity, 48.f, 1.f, Dt * 60.f);
-		Sea->Spray(At, State.Velocity, i < 2 ? 0.8f : State.bDrifting || State.bBoosting ? 2.2f : 1.4f, Dt);
+		if (!FWheelStrips::Covers(this, W.Ground)) Sea->Spray(At, State.Velocity, i < 2 ? 0.8f : State.bDrifting || State.bBoosting ? 2.2f : 1.4f, Dt);
 	}
 
 	const bool bWet = State.Ground == EBuggyGround::Water;
-	if (Sea && bWet && !bWasWet && Speed > 5.f)
+	if (bWet && !bWasWet && Speed > 5.f)
 	{
-		Sea->Splash(GetActorLocation() - FVector(0, 0, 60), State.Velocity, FMath::Clamp(Speed / 17.f, 0.5f, 1.35f), 70);
-		Sound->Splash = 1.f;
-	}
-	else if (bWet && !bWasWet && Speed > 5.f)
-	{
-		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, EBuggyGround::Water, 9, 0.7f);
+		const float Power = FMath::Clamp(Speed / 17.f, 0.5f, 1.35f);
+		FVector At = GetActorLocation() - FVector(0, 0, 60);
+		if (Sea) At.Z = Sea->GetActorLocation().Z;
+		const bool bStrips = StripFx::CarHitsWater(this, At, State.Velocity, Power);
+		if (Sea && bStrips) Sea->Disturb(At, FVector(1400.f * Power, 0, 0), 70.f + 70.f * Power, FMath::Min(Power * 1.6f, 2.5f)); // the ripples that come with Sea->Splash
+		else if (Sea) Sea->Splash(GetActorLocation() - FVector(0, 0, 60), State.Velocity, Power, 70);
+		else if (!bStrips) for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, EBuggyGround::Water, 9, 0.7f);
 		Sound->Splash = 1.f;
 	}
 	bWasWet = bWet;

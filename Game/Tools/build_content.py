@@ -1,6 +1,6 @@
 """Rebuilds everything under /Game/Art and /Game/Maps from ArtCache. Run by Import-Art.ps1 inside the Unreal editor.
 
-Stages (environment variable WB_STAGES, comma separated): materials, thin, plants, car, cars, driver, drivers, meshes, crowd, round, screens, sounds, map
+Stages (environment variable WB_STAGES, comma separated): materials, thin, plants, car, cars, driver, drivers, meshes, crowd, round, screens, sounds, effects, map
 Imported assets are never edited by hand: change this script or map_settings.json and run it again.
 """
 import hashlib, json, math, os, re, shutil, traceback
@@ -674,7 +674,8 @@ def make_map():
 
 
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_round.py'), encoding='utf8').read(), 'build_round.py', 'exec'))
-for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted(['M_Thin'])), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('drivers', make_drivers), ('meshes', make_meshes), *ROUND_STAGES, ('map', make_map)):
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_effects.py'), encoding='utf8').read(), 'build_effects.py', 'exec'))
+for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted(['M_Thin'])), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('drivers', make_drivers), ('meshes', make_meshes), *ROUND_STAGES, *EFFECT_STAGES, ('map', make_map)):
     if stage not in STAGES: continue
     try:
         fn()
@@ -682,4 +683,4 @@ for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted([
         say('OK', stage)
     except Exception:
         ue.log_error('WB: FAILED ' + stage + '\n' + traceback.format_exc())
-        if stage not in dict(ROUND_STAGES): break  # these stand on their own, so the others still run
+        if stage not in dict((*ROUND_STAGES, *EFFECT_STAGES)): break  # these stand on their own, so the others still run

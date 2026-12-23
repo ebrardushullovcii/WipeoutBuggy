@@ -4,6 +4,7 @@
 #include "GameFramework/Pawn.h"
 #include "BuggySim.h"
 #include "CarModels.h"
+#include "StripFx.h"
 #include "BuggyPawn.generated.h"
 
 class ADriveMap;
@@ -212,6 +213,7 @@ private:
 	float WheelTurn[4] = {};
 	float DustDebt = 0.f, FlameDebt = 0.f, Size = 1.f, WantSize = 1.f;
 	bool bWasWet = false;
+	FWheelStrips WheelStrips;
 
 	FVector CamDir = FVector::ForwardVector;
 	FVector CamFocus = FVector::ZeroVector;
