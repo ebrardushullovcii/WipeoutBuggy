@@ -50,7 +50,7 @@ public:
 
 		// Speed and boost, bottom right
 		const FVector2D At(Size.X - 420, Size.Y - 150);
-		const FString Speed = FString::Printf(TEXT("%d"), FMath::RoundToInt(FMath::Abs(S.ForwardSpeed) * 0.036f));
+		const FString Speed = FString::Printf(TEXT("%d"), FMath::RoundToInt((S.GroundedWheels ? FMath::Abs(S.ForwardSpeed) : (float)S.Velocity.Size2D()) * 0.036f));
 		Text(Out, Layer + 2, Geo, Speed, At + FVector2D(196, -66), 64, FLinearColor::White, true, 1.f);
 		Text(Out, Layer + 2, Geo, TEXT("km/h"), At + FVector2D(296, -20), 20, FLinearColor(1, .93f, .75f), false, 1.f);
 
@@ -82,7 +82,7 @@ public:
 		{
 			const bool Pad = Car->UsingGamepad();
 			const TCHAR* Keys[][2] = {
-				{ Pad ? TEXT("RT / LT") : TEXT("W / S"), TEXT("Gas / brake. Press in the air to flip") },
+				{ Pad ? TEXT("RT / LT") : TEXT("W / S"), TEXT("Gas / brake. Hold in the air to flip") },
 				{ Pad ? TEXT("Left stick") : TEXT("A / D"), TEXT("Steer") },
 				{ Pad ? TEXT("A") : TEXT("Shift"), TEXT("Boost") },
 				{ Pad ? TEXT("X") : TEXT("Space"), TEXT("Brake. With steering: drift") },

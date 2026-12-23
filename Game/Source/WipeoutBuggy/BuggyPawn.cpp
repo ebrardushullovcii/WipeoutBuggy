@@ -136,7 +136,7 @@ void ABuggyPawn::BeginPlay()
 	Sim.World = GetWorld();
 	Sim.Self = this;
 	Sim.WaterLevel = Map ? Map->WaterLevel : -100000.f;
-	Sim.State.Boost = UBuggyTuning::Get().StartBoost;
+	Sim.State.Boost = Tuning().StartBoost;
 	bReady = true;
 	CamDir = GetActorForwardVector().GetSafeNormal2D();
 }
@@ -148,7 +148,7 @@ void ABuggyPawn::AsyncPhysicsTickActor(float Dt, float SimTime)
 	if (!bReady) return;
 	if (FBodyInstanceAsyncPhysicsTickHandle Handle = Hull->GetBodyInstanceAsyncPhysicsTickHandle())
 	{
-		Sim.Step(Dt, *Handle.operator->(), SharedInput, UBuggyTuning::Get());
+		Sim.Step(Dt, *Handle.operator->(), SharedInput, Tuning());
 	}
 }
 
@@ -191,7 +191,7 @@ void ABuggyPawn::Bind()
 	Map1(SteerAction, EKeys::Gamepad_LeftX);
 	Map1(BoostAction, EKeys::LeftShift); Map1(BoostAction, EKeys::RightShift); Map1(BoostAction, EKeys::Gamepad_FaceButton_Bottom);
 	Map1(DriftAction, EKeys::SpaceBar); Map1(DriftAction, EKeys::Gamepad_FaceButton_Left); Map1(DriftAction, EKeys::Gamepad_RightShoulder);
-	Map1(ResetAction, EKeys::R); Map1(ResetAction, EKeys::Gamepad_FaceButton_Top);
+	Map1(ResetAction, EKeys::R); Map1(ResetAction, EKeys::Gamepad_FaceButton_Top); Map1(ResetAction, EKeys::Gamepad_DPad_Up); // in a round Y opens the building view first
 	Map1(HelpAction, EKeys::H); Map1(HelpAction, EKeys::Gamepad_Special_Right);
 }
 
@@ -237,7 +237,8 @@ void ABuggyPawn::SetupPlayerInputComponent(UInputComponent* Input)
 
 void ABuggyPawn::ReadInput(float Dt)
 {
-	const FBuggyInput& Now = bAutoDrive ? AutoInput : Wanted;
+	FBuggyInput Now = bAutoDrive ? AutoInput : Wanted;
+	if (bWrecked || bHeld) { Now = FBuggyInput(); Now.bDrift = true; }
 	if (FMath::Abs(Now.Throttle) > 0.1f) bHasDriven = true;
 	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
@@ -262,6 +263,13 @@ void ABuggyPawn::Tick(float Dt)
 		for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
 	}
 	for (const FBuggyLanding& L : Landed) HandleLanding(L);
+	if (bHeld)
+	{
+		const FVector To = (HoldSpot - GetActorLocation()) * FVector(1, 1, 0);
+		FVector V = To.GetClampedToMaxSize(420.f) * 2.2f;
+		V.Z = Hull->GetPhysicsLinearVelocity().Z;
+		Hull->SetPhysicsLinearVelocity(V);
+	}
 	WatchForTrouble(Dt);
 	MoveParts(Dt);
 	MakeEffects(Dt);
@@ -270,6 +278,54 @@ void ABuggyPawn::Tick(float Dt)
 }
 
 FVector ABuggyPawn::CameraSpot() const { return Camera->GetComponentLocation(); }
+FTransform ABuggyPawn::CameraPlace() const { return FTransform(Camera->GetComponentQuat(), Camera->GetComponentLocation()); }
+float ABuggyPawn::CameraFov() const { return Camera->FieldOfView; }
+
+void ABuggyPawn::Wear(const TCHAR* Mesh, const FVector& At)
+{
+	UStaticMesh* M = Load<UStaticMesh>(Mesh);
+	if (!M) return;
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+	C->SetStaticMesh(M);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetupAttachment(Body);
+	C->SetRelativeLocation(At);
+	C->RegisterComponent();
+}
+
+const UBuggyTuning& ABuggyPawn::Tuning() const { return Own ? *Own : UBuggyTuning::Get(); }
+
+void ABuggyPawn::SetUpgrades(const TMap<FName, float>& Numbers)
+{
+	UBuggyTuning* T = Numbers.IsEmpty() ? nullptr : DuplicateObject(&UBuggyTuning::Get(), this);
+	for (const TPair<FName, float>& N : Numbers)
+	{
+		if (const FFloatProperty* P = CastField<FFloatProperty>(T->GetClass()->FindPropertyByName(N.Key))) P->SetPropertyValue_InContainer(T, N.Value);
+		else UE_LOG(LogTemp, Warning, TEXT("No driving number is called %s"), *N.Key.ToString());
+	}
+	FScopeLock Lock(&Guard);
+	Own = T;
+}
+
+void ABuggyPawn::SetWrecked(bool bOn)
+{
+	bWrecked = bOn;
+	if (!bOn) return;
+	Hull->AddImpulse(FVector(0, 0, 620.f), NAME_None, true);
+	CamKick = 1.f;
+	Sound->Thump = 1.f;
+	for (int32 i = 0; i < 4; ++i) Burst(GetActorLocation(), EBuggyGround::Mud, 14, 1.f);
+}
+
+void ABuggyPawn::BackToStart()
+{
+	bHeld = false; bHasDriven = false;
+	Safe.Reset();
+	const FTransform At = Map ? Map->Start : GetActorTransform();
+	PlaceAt(At.GetLocation(), At.GetRotation().GetForwardVector());
+	AddBoost(-1.f);
+	AddBoost(Tuning().StartBoost);
+}
 
 void ABuggyPawn::AddBoost(float Amount)
 {
@@ -279,7 +335,7 @@ void ABuggyPawn::AddBoost(float Amount)
 
 void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 {
-	const UBuggyTuning& T = UBuggyTuning::Get();
+	const UBuggyTuning& T = Tuning();
 	// The last bit of a turn is forgiven, since the car levels itself for the landing.
 	const int32 Flips = FMath::FloorToInt(FMath::Abs(L.Flips) + 0.3f);
 	const int32 Spins = FMath::FloorToInt(FMath::Abs(L.Spins) + 0.3f);
@@ -449,7 +505,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 
 void ABuggyPawn::MoveParts(float Dt)
 {
-	const UBuggyTuning& T = UBuggyTuning::Get();
+	const UBuggyTuning& T = Tuning();
 	const FQuat Art(FRotator(0, -90, 0));
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -552,6 +608,17 @@ void ABuggyPawn::MakeEffects(float Dt)
 		Puffs->Add(P);
 	}
 
+	SmokeDebt = bWrecked ? SmokeDebt + Dt * 26.f : 0.f;
+	for (; SmokeDebt >= 1.f; SmokeDebt -= 1.f)
+	{
+		FPuff P;
+		P.Pos = GetActorTransform().TransformPosition(FVector(-120, FMath::FRandRange(-50.f, 50.f), 20));
+		P.Vel = FVector(FMath::FRandRange(-60.f, 60.f), FMath::FRandRange(-60.f, 60.f), FMath::FRandRange(180.f, 340.f));
+		P.Size = FMath::FRandRange(26.f, 48.f); P.Grow = 2.6f; P.Life = FMath::FRandRange(0.8f, 1.7f); P.Gravity = -60.f; P.Drag = 0.8f; P.Solid = 0.75f;
+		P.Color = FLinearColor(0.05f, 0.055f, 0.07f) * FMath::FRandRange(0.8f, 1.6f);
+		Puffs->Add(P);
+	}
+
 	const bool bWet = State.Ground == EBuggyGround::Water;
 	if (bWet && !bWasWet && Speed > 5.f)
 	{
@@ -564,7 +631,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 
 void ABuggyPawn::MakeNoise(float Dt)
 {
-	const UBuggyTuning& T = UBuggyTuning::Get();
+	const UBuggyTuning& T = Tuning();
 	const FBuggyInput& In = bAutoDrive ? AutoInput : Wanted;
 	const float Speed = State.Velocity.Size() * 0.01f;
 	// Three fake gears, so the note climbs and drops as you speed up.
@@ -582,7 +649,7 @@ void ABuggyPawn::MakeNoise(float Dt)
 
 void ABuggyPawn::MoveCamera(float Dt)
 {
-	const UBuggyTuning& T = UBuggyTuning::Get();
+	const UBuggyTuning& T = Tuning();
 	const FVector Car = GetActorLocation();
 	const FVector Vel = State.Velocity;
 	const float Speed = Vel.Size2D() * 0.01f;
