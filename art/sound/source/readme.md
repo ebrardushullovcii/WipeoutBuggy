@@ -266,7 +266,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `evolutions3.py`, `mergefx.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |

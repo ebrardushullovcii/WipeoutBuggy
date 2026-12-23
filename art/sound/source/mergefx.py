@@ -425,7 +425,7 @@ def _(r, i):
     return x
 
 
-@fx("goat_lands", ITEM, "The angry goat lands on four feet, shakes himself, and is furious.", 3, -20.5, 1, 500, 4, prio="high", real=((.7, 1.6), (250, 2500), (0, .9), (.04, 1.3), "a table falling on its feet, with an opinion"), note="On frame 1 of Goat_Land")
+@fx("goat_lands", ITEM, "The angry goat lands on four feet, shakes himself, and is furious.", 3, -20.5, 1, 500, 4, prio="high", real=((.7, 1.6), (250, 2500), (0, .9), (.04, 1.3), "a table falling on its feet, with an opinion"), note="On frame 4 of Goat_Land, when all four feet touch the ground")
 def _(r, i):
     x = np.zeros(secs(1.25))
     f = (1, 1.07, .94)[i]

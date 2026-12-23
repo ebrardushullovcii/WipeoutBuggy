@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-809 effects in 2733 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+822 effects in 2781 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -845,6 +845,24 @@ The speeds and distances are proposals.
 | `king_puddle_loop` | He sits in his puddle and waves shyly. The crab in his wig waves, too. | 1 | yes | 7.2 s | -30 | 1 | - | - | With Puddle_Wave, 7.2 s, three rounds of the clip. In 3D, up to 40 m |
 | `king_float_loop` **!** | He drifts past in his seahorse swim ring and pretends that was the plan. | 1 | yes | 8.0 s | -27 | 1 | - | - | With Float, 8 s, four rounds of the clip. In 3D on him |
 
+### Max Volume
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `max_talks` | Max Volume believes in somebody. No words, but you feel better. | 8 | no | 1.3 s | -23 | 1 | 3500 ms | ±4% | When something changes: he is built, upgraded, or a tower near him gets better. And once when you drive past within 20 m, at most every 12 s. Otherwise he only moves his mouth |
+| `max_points` | Max Volume points at a tower. YOU! And it gets a sweatband. | 5 | no | 0.8 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of Point. max_band goes on the tower itself |
+| `max_band` | A tower puts on its sweatband. Snap. | 5 | no | 0.3 s | -24 | 3 | 120 ms | ±6% | In 3D on each tower that gets the band, and when its boost goes up for a while |
+| `max_flips` | Max Volume turns a sheet on his flip chart. The next one is even truer. | 4 | no | 0.4 s | -28 | 1 | 800 ms | ±6% | On frame 1 of Flip |
+| `max_tape_throw` | Max Volume throws you a cassette. Motivation, volume 1. Click, clack. | 4 | no | 1.1 s | -23.5 | 1 | 1000 ms | ±5% | On frame 1 of TapeThrow, it leaves his hand at 0.5 s |
+| `max_tape_lands` **!** | The cassette lands on your roof. The deck shuts, and the reels turn. | 4 | no | 1.1 s | -21 | 1 | 800 ms | ±4% | When the tape is on the car, 2D. For the box set play it once, not three times |
+| `max_tape_plays` | A tower listens to your tape. It has never heard anything so true. | 4 | no | 1.0 s | -24 | 2 | 300 ms | ±5% | In 3D on the tower that gets the tape, then max_band |
+| `max_podcast` | Max Volume speaks very softly, for once, very close to the microphone. | 4 | no | 1.1 s | -27 | 1 | 4000 ms | ±4% | Every 10 s from Podcast on, when he sends a tape by himself |
+| `max_keynote` **!** | Maximum Volume! He leans back, breathes in, and turns himself all the way up. | 1 | no | 6.1 s | -15 | 1 | - | - | On frame 1 of Keynote, 6 s. The needle hits MAX at 1.15 s, that's when the boost starts. Turn the music down by 4 dB |
+| `max_on_air` **!** | Live on Air: finger on his ear, the sign lights up, and every tower on the map hears him. | 2 | no | 1.9 s | -17 | 1 | 1000 ms | ±3% | On frame 1 of OnAir, when you drive past. Then max_tape_plays on the two closest towers only |
+| `max_knocked` **!** | Max Volume is knocked out. His battery runs down in the middle of a word. You... can... d... | 1 | no | 4.0 s | -16.5 | 1 | - | - | On frame 1 of KnockedOut, 4 s |
+| `max_revives` **!** | Max Volume jumps up and finishes the word. ...IT! | 1 | no | 1.0 s | -17 | 1 | - | - | On frame 1 of Revive, 1.2 s, together with tower_repair_done |
+| `max_baby` | Roof tower: Max's baby is a baby monitor with a tie. It tells your weapons that they're wonderful. | 5 | no | 1.0 s | -28.5 | 1 | 6000 ms | ±5% | Now and then while it sits on the car. At level 5 play two of them 0.15 s apart, the second at pitch 1.12 |
+
 ### Speed Trap
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -976,7 +994,7 @@ The speeds and distances are proposals.
 | `grandpa_stomps_loop` **!** | Grandpa's Nap: he stomps off with everything under his arm. In his day... | 1 | yes | 6.4 s | -25 | 1 | - | - | With Grandpa_Stomp, two steps per 0.8 s. Fade out over 1 s as he leaves |
 | `goat_waits_loop` | The angry goat: he sits on the springboard, chews on a beach towel, and doesn't suspect a thing. | 1 | yes | 3.2 s | -29.5 | 1 | - | - | While you aim, with Goat_Hold, on top of board_bends_loop |
 | `goat_flies` **!** | The angry goat: now he suspects something. | 3 | no | 1.5 s | -23.5 | 1 | 500 ms | ±4% | From frame 4 of Board_Fling until he lands |
-| `goat_lands` **!** | The angry goat lands on four feet, shakes himself, and is furious. | 3 | no | 1.0 s | -20.5 | 1 | 500 ms | ±4% | On frame 1 of Goat_Land |
+| `goat_lands` **!** | The angry goat lands on four feet, shakes himself, and is furious. | 3 | no | 1.0 s | -20.5 | 1 | 500 ms | ±4% | On frame 4 of Goat_Land, when all four feet touch the ground |
 | `goat_run_loop` **!** | The angry goat gallops. Somebody is going to be sorry. | 1 | yes | 3.2 s | -25.5 | 1 | - | - | In 3D on him, with Goat_Run, 0.533 s per jump at 14 m/s |
 | `goat_butts` **!** | The angry goat: BONK, and back where you came from. | 9 | no | 1.1 s | -21 | 2 | 200 ms | ±7% | On frame 1 of Goat_Butt, he hits on frame 6 |
 | `goat_mad` | The angry goat: nobody there? He scrapes the ground and looks around. | 4 | no | 1.3 s | -24 | 1 | 1500 ms | ±5% | With Goat_Mad, now and then |
@@ -1345,7 +1363,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `evolutions3.py`, `mergefx.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |

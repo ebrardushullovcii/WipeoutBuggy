@@ -803,11 +803,24 @@ ole_lands,effects,2,False,1.85,-15,1,1000,3,True,Super weapons,"Fire tornado: yo
 jackpot,effects,1,False,4.25,-14,1,0,0,True,Super weapons,"Pinball: JACKPOT! The reels go wild, every bell rings, and a chest pops out in front of you.","At 2,500 hits. The chest pops out at 2.4 s, that's chest_appear and included here. Turn the music down by 6 dB for 3 s",,0
 goat_waits_loop,effects,1,True,3.2,-29.5,1,0,0,False,Road items,"The angry goat: he sits on the springboard, chews on a beach towel, and doesn't suspect a thing.","While you aim, with Goat_Hold, on top of board_bends_loop",,0
 goat_flies,effects,3,False,1.46,-23.5,1,500,4,True,Road items,The angry goat: now he suspects something.,From frame 4 of Board_Fling until he lands,,0
-goat_lands,effects,3,False,1.02,-20.5,1,500,4,True,Road items,"The angry goat lands on four feet, shakes himself, and is furious.",On frame 1 of Goat_Land,,0
+goat_lands,effects,3,False,1.02,-20.5,1,500,4,True,Road items,"The angry goat lands on four feet, shakes himself, and is furious.","On frame 4 of Goat_Land, when all four feet touch the ground",,0
 goat_run_loop,effects,1,True,3.2,-25.5,1,0,0,True,Road items,The angry goat gallops. Somebody is going to be sorry.,"In 3D on him, with Goat_Run, 0.533 s per jump at 14 m/s",,0
 goat_butts,effects,9,False,1.05,-21,2,200,7,True,Road items,"The angry goat: BONK, and back where you came from.","On frame 1 of Goat_Butt, he hits on frame 6",,0
 goat_mad,effects,4,False,1.26,-24,1,1500,5,False,Road items,The angry goat: nobody there? He scrapes the ground and looks around.,"With Goat_Mad, now and then",,0
 goat_leaves,effects,2,False,1.59,-23,1,1500,4,False,Road items,The angry goat: one last look at everybody. He spits out a thread and trots off.,"On frame 1 of Goat_Leave, 1.5 s, then he pops away",,0
+max_talks,effects,8,False,1.32,-23,1,3500,4,False,Max Volume,"Max Volume believes in somebody. No words, but you feel better.","When something changes: he is built, upgraded, or a tower near him gets better. And once when you drive past within 20 m, at most every 12 s. Otherwise he only moves his mouth",,0
+max_points,effects,5,False,0.77,-21.5,1,1500,4,False,Max Volume,Max Volume points at a tower. YOU! And it gets a sweatband.,On frame 1 of Point. max_band goes on the tower itself,,0
+max_band,effects,5,False,0.34,-24,3,120,6,False,Max Volume,A tower puts on its sweatband. Snap.,"In 3D on each tower that gets the band, and when its boost goes up for a while",,0
+max_flips,effects,4,False,0.43,-28,1,800,6,False,Max Volume,Max Volume turns a sheet on his flip chart. The next one is even truer.,On frame 1 of Flip,,0
+max_tape_throw,effects,4,False,1.05,-23.5,1,1000,5,False,Max Volume,"Max Volume throws you a cassette. Motivation, volume 1. Click, clack.","On frame 1 of TapeThrow, it leaves his hand at 0.5 s",,0
+max_tape_lands,effects,4,False,1.09,-21,1,800,4,True,Max Volume,"The cassette lands on your roof. The deck shuts, and the reels turn.","When the tape is on the car, 2D. For the box set play it once, not three times",,0
+max_tape_plays,effects,4,False,1.0,-24,2,300,5,False,Max Volume,A tower listens to your tape. It has never heard anything so true.,"In 3D on the tower that gets the tape, then max_band",,0
+max_podcast,effects,4,False,1.09,-27,1,4000,4,False,Max Volume,"Max Volume speaks very softly, for once, very close to the microphone.","Every 10 s from Podcast on, when he sends a tape by himself",,0
+max_keynote,effects,1,False,6.1,-15,1,0,0,True,Max Volume,"Maximum Volume! He leans back, breathes in, and turns himself all the way up.","On frame 1 of Keynote, 6 s. The needle hits MAX at 1.15 s, that's when the boost starts. Turn the music down by 4 dB",,0
+max_on_air,effects,2,False,1.93,-17,1,1000,3,True,Max Volume,"Live on Air: finger on his ear, the sign lights up, and every tower on the map hears him.","On frame 1 of OnAir, when you drive past. Then max_tape_plays on the two closest towers only",,0
+max_knocked,effects,1,False,3.97,-16.5,1,0,0,True,Max Volume,Max Volume is knocked out. His battery runs down in the middle of a word. You... can... d...,"On frame 1 of KnockedOut, 4 s",,0
+max_revives,effects,1,False,0.98,-17,1,0,0,True,Max Volume,Max Volume jumps up and finishes the word. ...IT!,"On frame 1 of Revive, 1.2 s, together with tower_repair_done",,0
+max_baby,effects,5,False,0.99,-28.5,1,6000,5,False,Max Volume,Roof tower: Max's baby is a baby monitor with a tie. It tells your weapons that they're wonderful.,"Now and then while it sits on the car. At level 5 play two of them 0.15 s apart, the second at pitch 1.12",,0
 music_battle_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave.",48 bars. Start all five layers on the same sample,,0
 music_battle_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Battle, layer 2: the full surf beat, ringing chords, claps.",On when the fight gets going,,0
 music_battle_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Battle, layer 3: the guitar tune.",On when it gets busy,,0
