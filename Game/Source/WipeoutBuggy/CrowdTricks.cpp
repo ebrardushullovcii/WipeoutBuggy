@@ -1,6 +1,7 @@
 // What towers talk surfers into: running back home, slipping on ice, being dizzy, freezing, and hurting more for a while.
 // Part of ACrowd, like Bosses.cpp. Rules and numbers follow sim/more-towers.mjs and data/README.md.
 #include "Crowd.h"
+#include "NorbertAct.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 
@@ -104,6 +105,18 @@ bool ACrowd::MoveTricked(FSurfer& S, float Dt, float Pace, const FVector2f& Away
 			Hurt(*O, S.DizzyDamage * 0.5f, { S.DizzyBy, NAME_None });
 			if (S.bDead) return true;
 		}
+	}
+	// One of Norbert's signs. They walk on by themselves, only somewhere else.
+	if (FVector2f V; FNorbert::Leads(*Round, S, Dt, Pace, Away, V))
+	{
+		if (S.Mood == ESurferMood::Slide) return true; // the paint is still wet
+		S.Pos.X += V.X * Dt; S.Pos.Y += V.Y * Dt;
+		S.Pos.Z = FMath::FInterpTo(S.Pos.Z, Ground(S.Flat(), S.Pos.Z), Dt, 16.f);
+		if (V.SizeSquared() > 100.f) S.Yaw += FMath::FindDeltaAngleDegrees(S.Yaw, FMath::RadiansToDegrees(FMath::Atan2(V.Y, V.X))) * FMath::Min(8.f * Dt, 1.f);
+		Play(S, V.SizeSquared() > 400.f ? ESurferClip::Run : ESurferClip::Idle, V.SizeSquared() > 400.f ? FMath::Clamp(V.Size() / 400.f, 0.4f, 1.6f) : 1.f);
+		if (!IsOffRoad(S)) S.Along = Nearest(S, 12.f);
+		if (S.Mood != OnTheWay(S)) SetMood(S, OnTheWay(S));
+		return true;
 	}
 	const bool bBack = S.BackLeft > 0.f, bWrong = Now < S.WrongUntil;
 	if (!bBack && !bWrong) return false;

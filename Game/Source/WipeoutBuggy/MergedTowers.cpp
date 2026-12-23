@@ -360,6 +360,8 @@ TArray<FSurfer*> FMergedAct::Targets()
 	}
 	else if (Merge.bOnlyWet) { for (FSurfer& S : C->Surfers) if (!S.bDead && C->Clock() < S.WetUntil) Out.Add(&S); }
 	else Out = C->Gather(Flat(), Merge.Radius * T.Reach);
+	// Tank Topps's team, and whoever is hidden or rides on the car
+	Out.RemoveAll([this](const FSurfer* S) { return S->bOurs || C->Special.Hides(*S); });
 	return Out;
 }
 

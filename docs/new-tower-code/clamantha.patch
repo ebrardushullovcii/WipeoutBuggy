@@ -1,0 +1,346 @@
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
+index 4b34c72..c5acaea 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.cpp
++++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
+@@ -2,6 +2,7 @@
+ #include "WhistlerAct.h"
+ #include "MaxAct.h"
+ #include "ShoreKit.h"
++#include "ClamAct.h"
+ #include "MapActors.h"
+ #include "Arsenal.h"
+ #include "Birds.h"
+@@ -885,7 +886,7 @@ void ARoundGame::MoveDrops(float Dt)
+ 				Drops.RemoveAtSwap(i);
+ 			}
+ 		}
+-		else if (D.Age > Life) Drops.RemoveAtSwap(i);
++		else if (D.Age > Life || (D.Age > Life - FClam::Before && FClam::Takes(*this, D.At, D.Xp))) Drops.RemoveAtSwap(i);
+ 	}
+ }
+ 
+@@ -966,7 +967,7 @@ ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
+ bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
+ {
+ 	const FTowerInfo* I = FGameData::Get().Tower(Type);
+-	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Xp >= I->BuildXp && !IsOver() && Fits(SiteIndex, Type);
++	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && FClam::Purse(*this) >= I->BuildXp && !IsOver() && Fits(SiteIndex, Type);
+ }
+ 
+ bool ARoundGame::Fits(int32 SiteIndex, FName Type) const { return FWhistler::Room(*this, Type) && TowerFit::Fits(*this, SiteIndex, Type); }
+@@ -988,7 +989,7 @@ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
+ 
+ bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path)
+ {
+-	if (T.bFree || T.IsKnockedOut() || !T.CanUpgrade(Path) || Xp < T.Price(Path)) return false;
++	if (T.bFree || T.IsKnockedOut() || !T.CanUpgrade(Path) || FClam::Purse(*this) < T.Price(Path)) return false;
+ 	Xp -= T.Price(Path);
+ 	T.Bar = 0.f; // paying empties the bar
+ 	T.Upgrade(Path);
+@@ -1015,7 +1016,7 @@ int32 ARoundGame::RepairPrice(const ATowerActor& T) const { return FMath::RoundT
+ 
+ bool ARoundGame::PayRepair(ATowerActor& T)
+ {
+-	if (!T.IsKnockedOut() || Xp < RepairPrice(T)) return false;
++	if (!T.IsKnockedOut() || FClam::Purse(*this) < RepairPrice(T)) return false;
+ 	Xp -= RepairPrice(T);
+ 	T.Repair();
+ 	LinkTowers();
+@@ -1025,12 +1026,13 @@ bool ARoundGame::PayRepair(ATowerActor& T)
+ 
+ bool ARoundGame::HasAffordable() const
+ {
++	const int32 Have = FClam::Purse(*this);
+ 	for (const ATowerActor* T : Towers)
+ 	{
+-		if (T->IsKnockedOut()) { if (Xp >= RepairPrice(*T)) return true; continue; }
+-		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Xp >= T->Price(p))) return true;
++		if (T->IsKnockedOut()) { if (Have >= RepairPrice(*T)) return true; continue; }
++		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Have >= T->Price(p))) return true;
+ 	}
+-	if (Towers.Num() < Roads.Sites.Num()) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Xp >= I->BuildXp) return true;
++	if (Towers.Num() < Roads.Sites.Num()) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Have >= I->BuildXp) return true;
+ 	return false;
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/RoundScreens.cpp b/Game/Source/WipeoutBuggy/RoundScreens.cpp
+index fb25f95..195f349 100644
+--- a/Game/Source/WipeoutBuggy/RoundScreens.cpp
++++ b/Game/Source/WipeoutBuggy/RoundScreens.cpp
+@@ -9,6 +9,7 @@
+ #include "LootScreen.h"
+ #include "MaxAct.h"
+ #include "ShoreKit.h"
++#include "ClamAct.h"
+ #include "RoundController.h"
+ #include "RoundGame.h"
+ #include "TowerActor.h"
+@@ -863,7 +864,7 @@ void SRoundScreens::Cards(FPainter& P)
+ 	{
+ 		const FTowerInfo* I = FGameData::Get().Tower(Type);
+ 		if (!I) continue;
+-		const bool bPoor = Round->Xp < I->BuildXp;
++		const bool bPoor = FClam::Purse(*Round) < I->BuildXp;
+ 		const FName Id(*(TEXT("Card") + Type.ToString()));
+ 		const FVector2f At(X + ShakeOf(Id), H - 28 - 206), Size(400, 206);
+ 		if (Spots.Is(Id)) P.FocusRing(At, Size);
+@@ -872,7 +873,7 @@ void SRoundScreens::Cards(FPainter& P)
+ 		P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(16, -20), { 138, 214 }, bPoor ? FLinearColor(.55f, .55f, .55f) : FLinearColor::White);
+ 		P.Text(I->DisplayName, At + FVector2f(158, 14), EFont::Sign, FMath::Min(29.f, 29.f * 218.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 29)).X, 1.f)), Text);
+ 		P.Wrapped(LookOf(Type).Role, At + FVector2f(158, 56), 222, EFont::Bold, 25, Text, 1.12f);
+-		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - Round->Xp), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
++		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
+ 		const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
+ 		P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
+ 		Spots.Add({ Id, At, Size, [this, Type] { ChooseCard(Type); }, false, FVector2f(At.X + 200, H + 4000.f) });
+@@ -890,7 +891,7 @@ void SRoundScreens::ChooseSite(int32 Site)
+ void SRoundScreens::ChooseCard(FName Type)
+ {
+ 	const FTowerInfo* I = FGameData::Get().Tower(Type);
+-	if (!I || Round->Xp < I->BuildXp) { Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
++	if (!I || FClam::Purse(*Round) < I->BuildXp) { Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
+ 	if (Pad != INDEX_NONE) { const int32 S = Pad; if (Round->Build(S, Type)) { Pad = INDEX_NONE; Spots.Focus(SpotId(TEXT("Tower"), S)); } return; }
+ 	Pick = Pick == Type ? NAME_None : Type;
+ 	if (Pick.IsNone()) return;
+@@ -1036,27 +1037,28 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
+ 		Spots.Add({ "Free", At, { 632, 166 }, [this] { TakeFree(); }, true });
+ 		P.Plate(EPlate::Off, At + FVector2f(672, 0), { 394, 166 });
+ 		P.Text(TEXT("Normal price"), At + FVector2f(698, 26), EFont::Sign, 28);
+-		Price(At + FVector2f(1040, 66), U.XpCost, Cream, true);
++		Price(At + FVector2f(1040, 66), T.Price(SubPath), Cream, true);
+ 		P.Text(TEXT("Keep your XP."), At + FVector2f(698, 112), EFont::ExtraBold, 27);
+ 		return;
+ 	}
+ 	// Buy it now, or wait?
+-	const bool bCan = Round->Xp >= U.XpCost;
++	const int32 Costs = T.Price(SubPath), Have = FClam::Purse(*Round); // with her coupon, and with her credit
++	const bool bCan = Have >= Costs;
+ 	const float Whole = T.BarSize(), Has = T.Bar;
+ 	const FVector2f A = At + FVector2f(ShakeOf("Buy"), 0);
+ 	const FLinearColor C = bCan ? Ink : Cream;
+ 	if (Spots.Is("Buy")) P.FocusRing(A, { 502, 166 }, 18, Cream);
+ 	P.Plate(bCan ? EPlate::Mustard : EPlate::Off, A, { 502, 166 });
+ 	P.Text(bCan ? TEXT("Buy it now") : TEXT("Not enough XP"), A + FVector2f(26, 24), EFont::Sign, bCan ? 34 : 29, C);
+-	Price(A + FVector2f(478, 12), U.XpCost, C);
++	Price(A + FVector2f(478, 12), Costs, C);
+ 	if (bCan && Has >= 1.f)
+ 	{
+ 		// Paying empties the tower's own bar, and the player sees that before paying.
+ 		P.Bar(A + FVector2f(26, 76), { 452, 32 }, Has / FMath::Max(Whole, 1.f) * (Spots.Is("Buy") ? 1.f - FMath::Clamp((FMath::Frac(Now / 1.5) - .12) / .5, 0., 1.) : 1.f), Hex(0xC64A8C), 9, true);
+ 		P.Text(FString::Printf(TEXT("−%d"), FMath::RoundToInt(Has)), A + FVector2f(466, 75), EFont::Black, 26, Cream, EAlign::Right, 3);
+-		P.Text(FString::Printf(TEXT("Empties its own bar. You keep %s."), *Number(Round->Xp - U.XpCost)), A + FVector2f(26, 116), EFont::ExtraBold, 27, C);
++		P.Text(FString::Printf(TEXT("Empties its own bar. You keep %s."), *Number(Round->Xp - Costs)), A + FVector2f(26, 116), EFont::ExtraBold, 27, C);
+ 	}
+-	else P.Text(bCan ? FString::Printf(TEXT("You have %s. You keep %s."), *Number(Round->Xp), *Number(Round->Xp - U.XpCost)) : FString::Printf(TEXT("You have %s. You need %s more."), *Number(Round->Xp), *Number(U.XpCost - Round->Xp)), A + FVector2f(26, 92), EFont::ExtraBold, 27, C);
++	else P.Text(bCan ? FString::Printf(TEXT("You have %s. You keep %s."), *Number(Round->Xp), *Number(Round->Xp - Costs)) : FString::Printf(TEXT("You have %s. You need %s more."), *Number(Round->Xp), *Number(Costs - Have)), A + FVector2f(26, 92), EFont::ExtraBold, 27, C);
+ 	Spots.Add({ "Buy", At, { 502, 166 }, [this] { Buy(); }, true });
+ 	P.Text(TEXT("or"), At + FVector2f(533, 62), EFont::Sign, 28, Cream, EAlign::Center);
+ 	const FVector2f B = At + FVector2f(564, 0);
+diff --git a/Game/Source/WipeoutBuggy/RoundTest.cpp b/Game/Source/WipeoutBuggy/RoundTest.cpp
+index 0cfeed4..211dfc9 100644
+--- a/Game/Source/WipeoutBuggy/RoundTest.cpp
++++ b/Game/Source/WipeoutBuggy/RoundTest.cpp
+@@ -20,6 +20,7 @@
+ #include "Serialization/JsonWriter.h"
+ #include "KickerAct.h"
+ #include "MaxAct.h"
++#include "ClamAct.h"
+ #include "TowerActor.h"
+ #include "TunePanel.h"
+ #include "Engine/GameInstance.h"
+@@ -262,7 +263,7 @@ void ARoundTest::Shop()
+ 			if (T->IsKnockedOut()) Round->PayRepair(*T);
+ 		}
+ 		int32 Site, Path = 0, Cost = 0; FName Type; ATowerActor* T;
+-		if (!Wants(Site, Type, T, Path, Cost) || Round->Xp < Cost) return;
++		if (!Wants(Site, Type, T, Path, Cost) || FClam::Purse(*Round) < Cost) return;
+ 		if (Site != INDEX_NONE) { if (!Round->Build(Site, Type)) { SavedSite = INDEX_NONE; return; } SavedSite = INDEX_NONE; }
+ 		else if (!Round->PayUpgrade(*T, Path)) return;
+ 	}
+@@ -333,7 +334,7 @@ void ARoundTest::Decide()
+ 		const float Eta = FVector::Dist2D(D.At, C) / 100.f / V;
+ 		Offer(Style.Xp * FMath::Min(3.f, Sum / 25.f) / (1.f + Eta / 6.f) / (1.f + Danger * 0.3f), FVector2f(D.At.X, D.At.Y), 0.f);
+ 	}
+-	for (const ATowerActor* T : Round->AllTowers()) if (T->IsKnockedOut() && Round->Xp < Round->RepairPrice(*T)) Offer(1.f, FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) , 0.f);
++	for (const ATowerActor* T : Round->AllTowers()) if (T->IsKnockedOut() && FClam::Purse(*Round) < Round->RepairPrice(*T)) Offer(1.f, FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) , 0.f);
+ }
+ 
+ FVector2f ARoundTest::Steer(const FVector2f& To, bool& bCorner, bool& bEnds)
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index 36448c7..1fdf760 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -62,6 +62,9 @@ namespace
+ 			// ---- Norbert. No sounds of his own yet
+ 			{ "NorbertVoice", { { TEXT("professor_puddle_boost"), .5f, .8f } } }, { "NorbertPoint", { { TEXT("wheel_tick") } } }, { "NorbertArrow", { { TEXT("wheel_invite") } } }, { "NorbertSign", { { TEXT("surfer_bonk"), 1.f, .8f }, { TEXT("palm_throw"), .5f } } }, { "NorbertKnot", { { TEXT("wheel_curse") } } },
+ 			{ "NorbertBus", { { TEXT("van_horn") } } }, { "NorbertBell", { { TEXT("ui_click"), 1.f, 1.4f } } }, { "NorbertBump", { { TEXT("van_ram_hit") } } }, { "NorbertRush", { { TEXT("van_horn"), 1.f, .8f }, { TEXT("van_horn"), 1.f, 1.2f, .4f } } }, { "NorbertOut", { { TEXT("tower_knocked") } } },
++			// ---- Clamantha. No sounds of her own yet
++			{ "ClamVoice", { { TEXT("wheel_blessing"), .5f, 1.1f } } }, { "ClamCollect", { { TEXT("xp_small") } } }, { "ClamSnap", { { TEXT("shark_bite"), 1.f, .8f } } }, { "ClamPay", { { TEXT("xp_large") }, { TEXT("garage_buy"), 1.f, 1.f, .3f } } }, { "ClamDividend", { { TEXT("loot_epic") } } }, { "ClamRain", { { TEXT("tower_repair_done") } } },
++			{ "ClamShark", { { TEXT("shark_rider_rise"), 1.f, 1.2f } } }, { "ClamBite", { { TEXT("shark_rider_bite") } } }, { "ClamRepo", { { TEXT("thief_grab") } } }, { "ClamTake", { { TEXT("van_ram_hit"), 1.f, .7f } } }, { "ClamOut", { { TEXT("van_doors_close") }, { TEXT("tower_knocked") } } },
+ 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
+ 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
+ 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
+diff --git a/Game/Source/WipeoutBuggy/TowerAct.cpp b/Game/Source/WipeoutBuggy/TowerAct.cpp
+index d7dbde8..77680c6 100644
+--- a/Game/Source/WipeoutBuggy/TowerAct.cpp
++++ b/Game/Source/WipeoutBuggy/TowerAct.cpp
+@@ -12,6 +12,7 @@ TSharedPtr<FTowerAct> MakeOuch(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeSublet(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeTopps(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeNorbert(ATowerActor& Tower);
++TSharedPtr<FTowerAct> MakeClam(ATowerActor& Tower);
+ 
+ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ {
+@@ -24,6 +25,7 @@ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ 	if (Tower.Info->Name == "HermitCrab") return MakeSublet(Tower);
+ 	if (Tower.Info->Name == "ShirtCannon") return MakeTopps(Tower);
+ 	if (Tower.Info->Name == "Signpost") return MakeNorbert(Tower);
++	if (Tower.Info->Name == "Bank") return MakeClam(Tower);
+ 	return nullptr;
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
+index 5fb4926..b48862c 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.cpp
++++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
+@@ -1,4 +1,5 @@
+ #include "TowerActor.h"
++#include "ClamAct.h"
+ #include "WhistlerAct.h"
+ #include "TowerAct.h"
+ #include "Components/CapsuleComponent.h"
+@@ -232,7 +233,7 @@ void ATowerActor::SetGhost(bool bGhost, bool bAllowed)
+ // ---------------------------------------------------------------- upgrades
+ 
+ float ATowerActor::BarSize() const { return FGameData::Get().TowerBar(Tier[0] + Tier[1]); }
+-int32 ATowerActor::Price(int32 Path) const { return Tier[Path] < 6 ? Info->Upgrades[Path][Tier[Path]].XpCost : 0; }
++int32 ATowerActor::Price(int32 Path) const { return Tier[Path] < 6 ? FClam::Price(*this, Info->Upgrades[Path][Tier[Path]].XpCost) : 0; }
+ 
+ bool ATowerActor::CanUpgrade(int32 Path) const
+ {
+diff --git a/Game/Source/WipeoutBuggy/TowerLooks.inl b/Game/Source/WipeoutBuggy/TowerLooks.inl
+index 7c93b9f..5607172 100644
+--- a/Game/Source/WipeoutBuggy/TowerLooks.inl
++++ b/Game/Source/WipeoutBuggy/TowerLooks.inl
+@@ -13,3 +13,4 @@
+ 	{ TEXT("HermitCrab"), TEXT("sublet"), TEXT("12"), TEXT("Walks to the enemies himself"), { TEXT("Damage"), TEXT("Speed"), TEXT("Reach") }, { 2, 3, 5 }, { { TEXT("Bigger houses, harder hits"), 0xE86A1C, { { 3, 3, 5 }, { 4, 3, 5 }, { 6, 3, 5 }, { 7, 3, 5 }, { 9, 3, 5 }, { 10, 3, 5 } } }, { TEXT("Faster and farther"), 0x3C9A3A, { { 2, 5, 5 }, { 3, 5, 7 }, { 5, 8, 7 }, { 6, 8, 8 }, { 7, 9, 8 }, { 9, 10, 10 } } } } },
+ 	{ TEXT("ShirtCannon"), TEXT("topps"), TEXT("13"), TEXT("Enemies in his shirts fight for you"), { TEXT("Damage"), TEXT("Team"), TEXT("Reach") }, { 2, 2, 4 }, { { TEXT("A bigger team"), 0x0C8784, { { 2, 3, 4 }, { 3, 3, 4 }, { 4, 5, 4 }, { 5, 5, 4 }, { 6, 7, 4 }, { 8, 10, 4 } } }, { TEXT("Stronger players"), 0xE86A1C, { { 3, 2, 4 }, { 4, 2, 4 }, { 6, 3, 4 }, { 7, 4, 4 }, { 8, 5, 4 }, { 10, 7, 4 } } } } },
+ 	{ TEXT("Signpost"), TEXT("norbert"), TEXT("14"), TEXT("Sends them past your other towers"), { TEXT("Detour"), TEXT("Damage"), TEXT("Reach") }, { 4, 1, 4 }, { { TEXT("Longer detours"), 0x3C9A3A, { { 5, 1, 4 }, { 6, 1, 4 }, { 8, 2, 4 }, { 8, 3, 4 }, { 9, 4, 4 }, { 10, 5, 6 } } }, { TEXT("Bring a bus"), 0xF24A22, { { 4, 2, 4 }, { 4, 3, 4 }, { 4, 6, 4 }, { 5, 7, 4 }, { 5, 9, 4 }, { 5, 10, 10 } } } } },
++	{ TEXT("Bank"), TEXT("clamantha"), TEXT("15"), TEXT("Saves XP you would lose"), { TEXT("XP"), TEXT("Damage"), TEXT("Reach") }, { 3, 1, 4 }, { { TEXT("Save more XP"), 0x3C9A3A, { { 4, 1, 6 }, { 5, 1, 6 }, { 7, 2, 6 }, { 8, 3, 6 }, { 9, 4, 6 }, { 10, 5, 6 } } }, { TEXT("Borrow and bite"), 0x6656D6, { { 3, 2, 4 }, { 4, 2, 4 }, { 4, 5, 5 }, { 5, 6, 5 }, { 5, 8, 5 }, { 5, 10, 10 } } } } },
+diff --git a/data/README.md b/data/README.md
+index ead77b6..6b19cf7 100644
+--- a/data/README.md
++++ b/data/README.md
+@@ -452,6 +452,15 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
+ | `BusEvery`, `BusLength`, `BusWidth`, `BusDamage`, `BusBig` | The bus: how often, how far it drives at least, how wide, how hard, and how many times harder for big ones |
+ | `StopSeconds`, `StopRadius` | How long they wait for it in one heap, and from how far |
+ | `RushEvery`, `RushBuses`, `RushRadius`, `RushDamage` | Rush Hour: how often, how many buses, how far they come from, and twice what each of them does |
++| `VaultMost`, `Interest`, `PayReach` | Clamantha: how much XP fits into the vault, what comes on top, and how close you have to pass to get it |
++| `SnapReach` | Whoever comes this close gets snapped at |
++| `CouponShare`, `CouponRadius` | How much cheaper upgrades get, and how close the tower has to be |
++| `RainyRepairs`, `RainyRadius` | Free repairs in each wave, and how close the tower has to be |
++| `DividendMost` | Dividend Day: the free upgrade may be worth so much |
++| `CreditMost` | How far below zero you may go |
++| `SharkEvery`, `SharkReach`, `SharkDamage`, `SharkXp` | The loan shark: how often, how far, how hard, and what he brings you |
++| `RepoCount`, `RepoTaken`, `RepoSeconds` | Repo men: how many lose their gear, how much more damage they take, and for how long |
++| `TakeEvery`, `TakeShare`, `TakeBossShare` | Hostile Takeover: how often, and which share of the full health, from a boss less |
+ | `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
+ 
+ ## Walking grids
+diff --git a/data/tower_stats.csv b/data/tower_stats.csv
+index 2893f95..52106d6 100644
+--- a/data/tower_stats.csv
++++ b/data/tower_stats.csv
+@@ -648,3 +648,41 @@ Signpost_RushHour_6_RushRadius,Signpost,RushHour,6,RushRadius,Set,20
+ Signpost_RushHour_6_RushDamage,Signpost,RushHour,6,RushDamage,Set,3800
+ Signpost_RushHour_6_BusDamage,Signpost,RushHour,6,BusDamage,Multiply,1.8
+ Signpost_RushHour_6_Damage,Signpost,RushHour,6,Damage,Multiply,1.7
++Bank_Base_0_Range,Bank,Base,0,Range,Set,40
++Bank_Base_0_VaultMost,Bank,Base,0,VaultMost,Set,120
++Bank_Base_0_Interest,Bank,Base,0,Interest,Set,0.1
++Bank_Base_0_PayReach,Bank,Base,0,PayReach,Set,14
++Bank_Base_0_Damage,Bank,Base,0,Damage,Set,60
++Bank_Base_0_Interval,Bank,Base,0,Interval,Set,3
++Bank_Base_0_SplashRadius,Bank,Base,0,SplashRadius,Set,5
++Bank_Base_0_SnapReach,Bank,Base,0,SnapReach,Set,14
++Bank_Savings_1_Range,Bank,Savings,1,Range,Add,15
++Bank_Savings_2_VaultMost,Bank,Savings,2,VaultMost,Set,300
++Bank_Savings_3_Interest,Bank,Savings,3,Interest,Set,0.3
++Bank_Savings_3_Damage,Bank,Savings,3,Damage,Multiply,3
++Bank_Savings_4_CouponShare,Bank,Savings,4,CouponShare,Set,0.1
++Bank_Savings_4_CouponRadius,Bank,Savings,4,CouponRadius,Set,50
++Bank_Savings_4_Damage,Bank,Savings,4,Damage,Multiply,2
++Bank_Savings_5_RainyRepairs,Bank,Savings,5,RainyRepairs,Set,1
++Bank_Savings_5_RainyRadius,Bank,Savings,5,RainyRadius,Set,50
++Bank_Savings_5_VaultMost,Bank,Savings,5,VaultMost,Set,500
++Bank_Savings_5_Damage,Bank,Savings,5,Damage,Multiply,2.5
++Bank_Savings_6_DividendMost,Bank,Savings,6,DividendMost,Set,400
++Bank_Savings_6_Damage,Bank,Savings,6,Damage,Multiply,2.5
++Bank_LoanShark_1_Damage,Bank,LoanShark,1,Damage,Add,50
++Bank_LoanShark_2_CreditMost,Bank,LoanShark,2,CreditMost,Set,150
++Bank_LoanShark_2_Damage,Bank,LoanShark,2,Damage,Add,60
++Bank_LoanShark_3_SharkEvery,Bank,LoanShark,3,SharkEvery,Set,4
++Bank_LoanShark_3_SharkReach,Bank,LoanShark,3,SharkReach,Set,45
++Bank_LoanShark_3_SharkDamage,Bank,LoanShark,3,SharkDamage,Set,1500
++Bank_LoanShark_3_SharkXp,Bank,LoanShark,3,SharkXp,Set,1
++Bank_LoanShark_4_CreditMost,Bank,LoanShark,4,CreditMost,Set,400
++Bank_LoanShark_4_SharkDamage,Bank,LoanShark,4,SharkDamage,Multiply,2
++Bank_LoanShark_5_RepoCount,Bank,LoanShark,5,RepoCount,Set,3
++Bank_LoanShark_5_RepoTaken,Bank,LoanShark,5,RepoTaken,Set,1.5
++Bank_LoanShark_5_RepoSeconds,Bank,LoanShark,5,RepoSeconds,Set,4
++Bank_LoanShark_5_SharkDamage,Bank,LoanShark,5,SharkDamage,Multiply,2.2
++Bank_LoanShark_6_TakeEvery,Bank,LoanShark,6,TakeEvery,Set,15
++Bank_LoanShark_6_TakeShare,Bank,LoanShark,6,TakeShare,Set,0.1
++Bank_LoanShark_6_TakeBossShare,Bank,LoanShark,6,TakeBossShare,Set,0.03
++Bank_LoanShark_6_SharkDamage,Bank,LoanShark,6,SharkDamage,Multiply,2.2
+diff --git a/data/tower_upgrades.csv b/data/tower_upgrades.csv
+index f7f8de6..bbcaa66 100644
+--- a/data/tower_upgrades.csv
++++ b/data/tower_upgrades.csv
+@@ -167,3 +167,15 @@ Signpost_RushHour_3,Signpost,RushHour,3,The Number 9,220,A bus drives along the
+ Signpost_RushHour_4,Signpost,RushHour,4,Request stop,400,They wait for the bus in one neat heap
+ Signpost_RushHour_5,Signpost,RushHour,5,Double-decker,650,A wider bus that flattens the big ones too
+ Signpost_RushHour_6,Signpost,RushHour,6,Rush Hour,1000,Buses from every side drive through the thickest crowd
++Bank_Savings_1,Bank,Savings,1,Long gloves,60,She collects from farther away
++Bank_Savings_2,Bank,Savings,2,Bigger vault,110,Room for more savings
++Bank_Savings_3,Bank,Savings,3,Gold card,220,Much more interest
++Bank_Savings_4,Bank,Savings,4,Coupons,400,Upgrades for towers near her cost less
++Bank_Savings_5,Bank,Savings,5,Rainy day fund,650,Repairs one knocked-out tower near her for free in each wave
++Bank_Savings_6,Bank,Savings,6,Dividend Day,1000,After each wave the least upgraded tower gets its next upgrade for free
++Bank_LoanShark_1,Bank,LoanShark,1,Small print,60,The shell shuts harder
++Bank_LoanShark_2,Bank,LoanShark,2,Credit,110,You may go below zero
++Bank_LoanShark_3,Bank,LoanShark,3,The loan shark,220,He visits the strongest enemy and bites
++Bank_LoanShark_4,Bank,LoanShark,4,Better credit,400,You may go much further below zero
++Bank_LoanShark_5,Bank,LoanShark,5,Repo men,650,"Takes gear and boards away. No gear, no protection"
++Bank_LoanShark_6,Bank,LoanShark,6,Hostile Takeover,1000,Every 15 seconds he takes a tenth of the strongest enemy
+diff --git a/data/towers.csv b/data/towers.csv
+index 3bd74b8..97b410c 100644
+--- a/data/towers.csv
++++ b/data/towers.csv
+@@ -13,3 +13,4 @@ UrchinNursery,Auntie Ouch,60,90,1,Playtime,SharpLessons,Lays sleeping urchins in
+ HermitCrab,Sublet,70,160,1,PropertyLadder,AlwaysMoving,Leaves his square and walks to the enemies,False
+ ShirtCannon,Tank Topps,65,100,1,TeamSpirit,StarSigning,Shoots free shirts. Whoever wears one fights for you,False
+ Signpost,Norbert,60,100,1,ScenicRoute,RushHour,"Sends surfers the long way, past your other towers",False
++Bank,Clamantha,65,120,1,Savings,LoanShark,Collects XP you would lose and pays it back with interest,False
+diff --git a/data/unlocks.csv b/data/unlocks.csv
+index b53ac2a..7ea1df7 100644
+--- a/data/unlocks.csv
++++ b/data/unlocks.csv
+@@ -20,3 +20,4 @@ Tower_UrchinNursery,Tower,UrchinNursery,Stars,4,Coast,
+ Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,
+ Tower_ShirtCannon,Tower,ShirtCannon,Stars,7,Coast,
+ Tower_Signpost,Tower,Signpost,Stars,9,Coast,
++Tower_Bank,Tower,Bank,Stars,11,Coast,
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 9ed7fca..acb5e40 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -113,6 +113,7 @@ Blue lines differ from the default.
+ | Sublet | The hermit crab at any tier, follow me, go home, his best trick right now, 25 surfers for him, how far he goes, how fast he walks, how long he follows you, and a line along his way |
+ | Tank Topps | The shirt cannon at any tier, a shirt for everyone near you, his best trick right now, 25 surfers for him, how many are on the team, how long a shirt lasts, how hard the team hits, how many on the whole map, and one team member who never changes back |
+ | Norbert | The signpost at any tier, point where your car looks, one bus now, his best trick right now, 25 surfers for him, how far they walk, how many follow a sign, how often one surfer believes him, and lines where the detours go |
++| Clamantha | The bank at any tier, fill the vault, pay out, send the shark, her best trick right now, 50 XP next to her, 25 surfers for her, interest, how much fits into the vault, credit on or off, and how much XP she saved in this round |
+ | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

@@ -126,6 +126,8 @@ struct FSurfer
 	bool bWhole = false;
 	/** Its armor is gone. */
 	bool bWashed = false;
+	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
+	bool bOurs = false;
 	/** Which attraction it has fallen for, 0 for none, until when, and whether it has arrived. Kinds it is tired of, and until when. */
 	int32 Lure = 0;
 	double LureUntil = 0;
@@ -275,13 +277,13 @@ public:
 		{
 			// So wide that asking everyone is quicker than looking into every cell.
 			for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
-				if (!Surfers[i].bDead && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+				if (!Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
 			return;
 		}
 		for (int32 x = X0; x <= X1; ++x) for (int32 y = Y0; y <= Y1; ++y)
 			if (const TArray<int32>* Cell = Cells.Find(FIntPoint(x, y)))
 				for (const int32 i : *Cell)
-					if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+					if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
 	}
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);

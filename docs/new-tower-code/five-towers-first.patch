@@ -1,0 +1,127 @@
+diff --git a/Game/Source/WipeoutBuggy/Arsenal.cpp b/Game/Source/WipeoutBuggy/Arsenal.cpp
+index 4a1e258..a122cdb 100644
+--- a/Game/Source/WipeoutBuggy/Arsenal.cpp
++++ b/Game/Source/WipeoutBuggy/Arsenal.cpp
+@@ -1,6 +1,7 @@
+ #include "Arsenal.h"
+ #include "GlareAct.h"
+ #include "WhistlerAct.h"
++#include "ShoreKit.h"
+ #include "BuggyPawn.h"
+ #include "Dom/JsonObject.h"
+ #include "Engine/World.h"
+@@ -636,5 +637,6 @@ void AArsenal::Draw(float Dt)
+ 	DrawWeapons();
+ 	Round->DrawLoot(Props, Dt);
+ 	FWhistler::Draw(*Round, Props);
++	FShore::Draw(*Round, Props);
+ 	Props.End();
+ }
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
+index d4d8229..4b34c72 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.cpp
++++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
+@@ -1,6 +1,7 @@
+ #include "RoundGame.h"
+ #include "WhistlerAct.h"
+ #include "MaxAct.h"
++#include "ShoreKit.h"
+ #include "MapActors.h"
+ #include "Arsenal.h"
+ #include "Birds.h"
+@@ -290,6 +291,7 @@ void ARoundGame::Fight(float Dt)
+ 		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt);
+ 		if (Buggy) { DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
+ 		FMax::Advance(*this, Dt);
++		FShore::Advance(*this, Dt);
+ 	}
+ 	Weapons->Advance(Dt);
+ 	if (bRunning) Chests->Advance(Dt);
+@@ -574,7 +576,7 @@ int32 ARoundGame::TowerBeside(int32 Road, float Along) const
+ {
+ 	for (int32 i = 0; i < Towers.Num(); ++i)
+ 	{
+-		const FVector2f N = Towers[i]->Site->Near[Road];
++		const FVector2f N = FShore::Beside(*Towers[i], Road);
+ 		if (!Towers[i]->IsKnockedOut() && N.X < 20.f && FMath::Abs(N.Y - Along) < 3.f) return i;
+ 	}
+ 	return INDEX_NONE;
+diff --git a/Game/Source/WipeoutBuggy/RoundScreens.cpp b/Game/Source/WipeoutBuggy/RoundScreens.cpp
+index c138f8a..fb25f95 100644
+--- a/Game/Source/WipeoutBuggy/RoundScreens.cpp
++++ b/Game/Source/WipeoutBuggy/RoundScreens.cpp
+@@ -8,6 +8,7 @@
+ #include "LootField.h"
+ #include "LootScreen.h"
+ #include "MaxAct.h"
++#include "ShoreKit.h"
+ #include "RoundController.h"
+ #include "RoundGame.h"
+ #include "TowerActor.h"
+@@ -112,7 +113,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
+ 			}
+ 		}
+ 		if (Ghost.IsValid()) { Ghost->Animate(Dt, true); Round->Fx()->Disc(Ghost->GetActorLocation(), FMax::Reach(*Ghost), Mustard, .22f); }
+-		if (Chosen.IsValid()) Round->Fx()->Disc(Chosen->GetActorLocation(), FMax::Reach(*Chosen), Mustard, .16f);
++		if (Chosen.IsValid()) Round->Fx()->Disc(FShore::Middle(*Chosen), FMax::Reach(*Chosen), Mustard, .16f);
+ 		FMax::Preview(*Round, Ghost.Get(), Chosen.Get(), Dt);
+ 		const float Turn = -FMath::DegreesToRadians(20.f);
+ 		const FVector2f Go = PanBy * Dt * Zoom * 0.62f;
+diff --git a/Game/Source/WipeoutBuggy/RoundTest.cpp b/Game/Source/WipeoutBuggy/RoundTest.cpp
+index f16531f..0cfeed4 100644
+--- a/Game/Source/WipeoutBuggy/RoundTest.cpp
++++ b/Game/Source/WipeoutBuggy/RoundTest.cpp
+@@ -29,7 +29,7 @@ namespace
+ {
+ 	const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+ 	/** The first four keep their numbers, newer ones follow. */
+-	int32 KindOf(FName Name) { for (int32 i = 0; i < 4; ++i) if (Types[i] == Name) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(Name), 0, 9); }
++	int32 KindOf(FName Name) { for (int32 i = 0; i < 4; ++i) if (Types[i] == Name) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(Name), 0, 14); }
+ 	double R1(double V) { return FMath::RoundToDouble(V * 10) / 10; }
+ 	/** What was added to each since the last look. */
+ 	TSharedPtr<FJsonObject> Since(const TMap<FString, float>& Is, TMap<FString, float> Was)
+@@ -77,7 +77,7 @@ void ARoundTest::StartRound()
+ 	Style = Now == TEXT("car") ? FStyle{ 5, 0.35f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 15, 1.f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 9, 0.6f, 0.8f, 0.7f, 7.f };
+ 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
+ 	FRandomStream More(Dice.GetCurrentSeed() ^ 77); // so rounds with only the first four go on as they always did
+-	for (int32 i = 4; i < 10; ++i) { MainPath[i] = More.RandRange(0, 1); Like[i] = 0.5f + More.FRand(); }
++	for (int32 i = 4; i < 15; ++i) { MainPath[i] = More.RandRange(0, 1); Like[i] = 0.5f + More.FRand(); }
+ 	FString Given;
+ 	if (Allowed.IsEmpty() && FParse::Value(FCommandLine::Get(), TEXT("Build="), Given)) { TArray<FString> L; Given.ParseIntoArray(L, TEXT("+")); for (const FString& S : L) Allowed.Add(FName(*S)); }
+ 	if (Allowed.Num() && FParse::Value(FCommandLine::Get(), TEXT("Path="), Given)) MainPath[KindOf(Allowed[0])] = Given == TEXT("b");
+@@ -233,7 +233,7 @@ bool ARoundTest::Wants(int32& Site, FName& Type, ATowerActor*& Tower, int32& Pat
+ 		if (SavedSite == INDEX_NONE || Round->TowerAt(SavedSite))
+ 		{
+ 			// What this player likes best and doesn't have too many of yet. A giant fan is nobody's first tower.
+-			int32 N[10] = {}; for (const ATowerActor* T : All) ++N[KindOf(T->Info->Name)];
++			int32 N[15] = {}; for (const ATowerActor* T : All) ++N[KindOf(T->Info->Name)];
+ 			float TopLike = -1.f;
+ 			for (const FName K : Allowed.Num() ? Allowed : Round->TowerKinds()) { const int32 i = KindOf(K); const float V = Like[i] / (1 + N[i]) * (All.IsEmpty() && i == 2 ? 0.2f : 1.f); if (V > TopLike) { TopLike = V; SavedType = K; } }
+ 			SavedSite = PickSite(SavedType);
+diff --git a/Game/Source/WipeoutBuggy/RoundTest.h b/Game/Source/WipeoutBuggy/RoundTest.h
+index f8f06b3..6259097 100644
+--- a/Game/Source/WipeoutBuggy/RoundTest.h
++++ b/Game/Source/WipeoutBuggy/RoundTest.h
+@@ -91,8 +91,8 @@ private:
+ 	FString Now, Tag = TEXT("last"), ShotPlan;
+ 	FStyle Style;
+ 	FRandomStream Dice;
+-	int32 Index = -1, MainPath[10] = {}, Surfers = 290, SavedSite = INDEX_NONE, SeenWave = 0;
+-	float Like[10] = {}, Clock = 0.f, NextShop = 0.f, NextDecision = 0.f, Angle = 0.f, Orbit = 0.f, Rest = 0.f, NextShot = 0.f, ShotEvery = 0.f, Skill = 0.6f;
++	int32 Index = -1, MainPath[15] = {}, Surfers = 290, SavedSite = INDEX_NONE, SeenWave = 0;
++	float Like[15] = {}, Clock = 0.f, NextShop = 0.f, NextDecision = 0.f, Angle = 0.f, Orbit = 0.f, Rest = 0.f, NextShot = 0.f, ShotEvery = 0.f, Skill = 0.6f;
+ 	FName SavedType;
+ 	FVector2f Goal = FVector2f::ZeroVector;
+ 	bool bGoal = false, bRepair = false, bPlaying = false, bCrowdOut = false;
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 603115a..b1a4d0a 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -108,6 +108,7 @@ Blue lines differ from the default.
+ | Glare | The lighthouse at any tier, High Noon and the foghorn right now, 25 surfers for her, how fast she turns her head, how many burning shorts you see |
+ | Whistler | The lifeguard post at any tier, everything he can do right now, 25 surfers for him, wrecking your car to see the helicopter, how fast his lifeguards run, how far they throw surfers |
+ | Max Volume | The speaker at any tier, a tape for you, a tape for every tower, all the way up, how strong his boosts are, how far he reaches, how long tapes play, how often and how close you have to pass, whether boosts add up, who wears a sweatband and where it sits, lines to everybody he reaches, how loud he talks, and how much of the damage came from him |
++| New towers | For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha: all five for free, the best trick of the closest one, knock it out, repair it, how hard they hit, how often they do things, how far they reach |
+ | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

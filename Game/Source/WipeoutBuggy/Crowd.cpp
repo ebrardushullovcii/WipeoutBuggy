@@ -757,7 +757,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 
 float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
-	if (S.bDead || Damage <= 0.f) return 0.f;
+	if (S.bDead || S.bOurs || Damage <= 0.f) return 0.f;
 	Damage *= FMax::Boost(*Round, From) * Taken(S);
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);

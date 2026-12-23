@@ -8,6 +8,11 @@ TSharedPtr<FTowerAct> MakeGurgle(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeWhistler(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeMax(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeOuch(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeSublet(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeTopps(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeNorbert(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeClam(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeMerged(ATowerActor& Tower);
 
 TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
@@ -17,6 +22,11 @@ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
 	if (Tower.Info->Name == "Lighthouse") return MakeGlare(Tower);
 	if (Tower.Info->Name == "LifeguardPost") return MakeWhistler(Tower);
 	if (Tower.Info->Name == "MaxVolume") return MakeMax(Tower);
+	if (Tower.Info->Name == "UrchinNursery") return MakeOuch(Tower);
+	if (Tower.Info->Name == "HermitCrab") return MakeSublet(Tower);
+	if (Tower.Info->Name == "ShirtCannon") return MakeTopps(Tower);
+	if (Tower.Info->Name == "Signpost") return MakeNorbert(Tower);
+	if (Tower.Info->Name == "Bank") return MakeClam(Tower);
 	return MakeMerged(Tower); // nothing for all the others
 }
 

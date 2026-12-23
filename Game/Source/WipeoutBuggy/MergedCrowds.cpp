@@ -69,7 +69,7 @@ protected:
 		for (int32 i = 0; i < C->Surfers.Num(); ++i)
 		{
 			FSurfer& S = C->Surfers[i];
-			if (S.bDead || S.Road != Brush.Road || C->IsOffRoad(S) || S.Along > Before + 2.f || S.Along < Brush.At - Front || Brush.Done.Contains(S.Id)) continue;
+			if (S.bDead || S.bOurs || C->Special.Hides(S) || S.Road != Brush.Road || C->IsOffRoad(S) || S.Along > Before + 2.f || S.Along < Brush.At - Front || Brush.Done.Contains(S.Id)) continue;
 			Brush.Done.Add(S.Id);
 			if (S.Along > 6.f && Light(S) && !S.Info->bFlies && Brush.At > 4.f && C->Hold(S, 12.f, ClipFor(S), true))
 			{

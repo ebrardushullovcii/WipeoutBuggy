@@ -11,6 +11,8 @@
 #include "LootScreen.h"
 #include "MaxAct.h"
 #include "Misc/PackageName.h"
+#include "ShoreKit.h"
+#include "ClamAct.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
@@ -128,7 +130,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 			const FName For = !Type.IsNone() ? Type : Round->TowerKinds().Num() ? Round->TowerKinds()[0] : NAME_None;
 			if (bSomewhere) Aim = FBuildRules::Check(*Round, At, For); else { Aim = FBuildSpot(); Aim.Why = TEXT("Off the map"); }
 			const FTowerInfo* I = FGameData::Get().Tower(Type);
-			const bool bOk = Aim.bOk && I && Round->Xp >= I->BuildXp;
+			const bool bOk = Aim.bOk && I && FClam::Purse(*Round) >= I->BuildXp;
 			const bool bMoved = !AimSite.Where.Equals(Aim.Where, 1.) || Type != GhostType || !bGhostFree;
 			AimSite.Where = Aim.Where; AimSite.Yaw = Aim.Yaw; AimSite.bAdded = true; AimSite.Base = 0.f;
 			// Some turn on their place, like the ramp.
@@ -153,7 +155,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 		}
 		else if (bGhostFree && Chosen.IsValid()) { if (Ghost.IsValid()) Ghost->Destroy(); Ghost = nullptr; GhostType = NAME_None; bGhostFree = false; }
 		if (Ghost.IsValid()) { Ghost->Animate(Dt, true); Round->Fx()->Disc(Ghost->GetActorLocation(), FMax::Reach(*Ghost), Mustard, .22f); }
-		if (Chosen.IsValid()) Round->Fx()->Disc(Chosen->GetActorLocation(), FMax::Reach(*Chosen), Mustard, .16f);
+		if (Chosen.IsValid()) Round->Fx()->Disc(FShore::Middle(*Chosen), FMax::Reach(*Chosen), Mustard, .16f);
 		FMax::Preview(*Round, Ghost.Get(), Chosen.Get(), Dt);
 		const float Turn = -FMath::DegreesToRadians(20.f);
 		const FVector2f Go = PanBy * Dt * Zoom * 0.62f;
@@ -1009,7 +1011,7 @@ void SRoundScreens::Cards(FPainter& All)
 	{
 		const FTowerInfo* I = FGameData::Get().Tower(Type);
 		if (!I) continue;
-		const bool bPoor = Round->Xp < I->BuildXp;
+		const bool bPoor = FClam::Purse(*Round) < I->BuildXp;
 		const FName Id(*(TEXT("Card") + Type.ToString()));
 		const FVector2f Place(X + ShakeOf(Id), H - 28 - 206 * Fit), At(0, 0), Size(400, 206);
 		FPainter P = All.Group(Place, Size, Fit, 0.f, { 0, 0 });
@@ -1019,7 +1021,7 @@ void SRoundScreens::Cards(FPainter& All)
 		P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(16, -20), { 138, 214 }, bPoor ? FLinearColor(.55f, .55f, .55f) : FLinearColor::White);
 		P.Text(I->DisplayName, At + FVector2f(158, 14), EFont::Sign, FMath::Min(29.f, 29.f * 218.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 29)).X, 1.f)), Text);
 		P.Wrapped(LookOf(Type).Role, At + FVector2f(158, 56), 222, EFont::Bold, 25, Text, 1.12f);
-		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - Round->Xp), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
+		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
 		const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
 		P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
 		All.Layer = P.Layer;
@@ -1104,7 +1106,7 @@ void SRoundScreens::ChooseSite(int32 Site)
 void SRoundScreens::ChooseCard(FName Type)
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
-	if (!I || Round->Xp < I->BuildXp) { Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
+	if (!I || FClam::Purse(*Round) < I->BuildXp) { Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
 	if (bHeld) { if (!BuildHere(Type)) Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
 	if (Pad != INDEX_NONE) { const int32 S = Pad; if (Round->Build(S, Type)) { Pad = INDEX_NONE; Spots.Focus(SpotId(TEXT("Tower"), S)); } return; }
 	Pick = Pick == Type ? NAME_None : Type;
@@ -1262,27 +1264,28 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 		Spots.Add({ "Free", At, { 632, 166 }, [this] { TakeFree(); }, true });
 		P.Plate(EPlate::Off, At + FVector2f(672, 0), { 394, 166 });
 		P.Text(TEXT("Normal price"), At + FVector2f(698, 26), EFont::Sign, 28);
-		Price(At + FVector2f(1040, 66), U.XpCost, Cream, true);
+		Price(At + FVector2f(1040, 66), T.Price(SubPath), Cream, true);
 		P.Text(TEXT("Keep your XP."), At + FVector2f(698, 112), EFont::ExtraBold, 27);
 		return;
 	}
 	// Buy it now, or wait?
-	const bool bCan = Round->Xp >= U.XpCost;
+	const int32 Costs = T.Price(SubPath), Have = FClam::Purse(*Round); // with her coupon, and with her credit
+	const bool bCan = Have >= Costs;
 	const float Whole = T.BarSize(), Has = T.Bar;
 	const FVector2f A = At + FVector2f(ShakeOf("Buy"), 0);
 	const FLinearColor C = bCan ? Ink : Cream;
 	if (Spots.Is("Buy")) P.FocusRing(A, { 502, 166 }, 18, Cream);
 	P.Plate(bCan ? EPlate::Mustard : EPlate::Off, A, { 502, 166 });
 	P.Text(bCan ? TEXT("Buy it now") : TEXT("Not enough XP"), A + FVector2f(26, 24), EFont::Sign, bCan ? 34 : 29, C);
-	Price(A + FVector2f(478, 12), U.XpCost, C);
+	Price(A + FVector2f(478, 12), Costs, C);
 	if (bCan && Has >= 1.f)
 	{
 		// Paying empties the tower's own bar, and the player sees that before paying.
 		P.Bar(A + FVector2f(26, 76), { 452, 32 }, Has / FMath::Max(Whole, 1.f) * (Spots.Is("Buy") ? 1.f - FMath::Clamp((FMath::Frac(Now / 1.5) - .12) / .5, 0., 1.) : 1.f), Hex(0xC64A8C), 9, true);
 		P.Text(FString::Printf(TEXT("−%d"), FMath::RoundToInt(Has)), A + FVector2f(466, 75), EFont::Black, 26, Cream, EAlign::Right, 3);
-		P.Text(FString::Printf(TEXT("Empties its own bar. You keep %s."), *Number(Round->Xp - U.XpCost)), A + FVector2f(26, 116), EFont::ExtraBold, 27, C);
+		P.Text(FString::Printf(TEXT("Empties its own bar. You keep %s."), *Number(Round->Xp - Costs)), A + FVector2f(26, 116), EFont::ExtraBold, 27, C);
 	}
-	else P.Text(bCan ? FString::Printf(TEXT("You have %s. You keep %s."), *Number(Round->Xp), *Number(Round->Xp - U.XpCost)) : FString::Printf(TEXT("You have %s. You need %s more."), *Number(Round->Xp), *Number(U.XpCost - Round->Xp)), A + FVector2f(26, 92), EFont::ExtraBold, 27, C);
+	else P.Text(bCan ? FString::Printf(TEXT("You have %s. You keep %s."), *Number(Round->Xp), *Number(Round->Xp - Costs)) : FString::Printf(TEXT("You have %s. You need %s more."), *Number(Round->Xp), *Number(Costs - Have)), A + FVector2f(26, 92), EFont::ExtraBold, 27, C);
 	Spots.Add({ "Buy", At, { 502, 166 }, [this] { Buy(); }, true });
 	P.Text(TEXT("or"), At + FVector2f(533, 62), EFont::Sign, 28, Cream, EAlign::Center);
 	const FVector2f B = At + FVector2f(564, 0);

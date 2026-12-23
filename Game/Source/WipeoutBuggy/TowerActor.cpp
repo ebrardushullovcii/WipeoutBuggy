@@ -1,4 +1,5 @@
 #include "TowerActor.h"
+#include "ClamAct.h"
 #include "Endless.h"
 #include "WhistlerAct.h"
 #include "TowerAct.h"
@@ -234,7 +235,7 @@ void ATowerActor::SetGhost(bool bGhost, bool bAllowed)
 // ---------------------------------------------------------------- upgrades
 
 float ATowerActor::BarSize() const { return FGameData::Get().TowerBar(Tier[0] + Tier[1]); }
-int32 ATowerActor::Price(int32 Path) const { return Tier[Path] < 6 ? Info->Upgrades[Path][Tier[Path]].XpCost : 0; }
+int32 ATowerActor::Price(int32 Path) const { return Tier[Path] < 6 ? FClam::Price(*this, Info->Upgrades[Path][Tier[Path]].XpCost) : 0; }
 
 bool ATowerActor::CanUpgrade(int32 Path) const
 {
