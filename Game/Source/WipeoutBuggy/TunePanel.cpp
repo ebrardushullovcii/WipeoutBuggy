@@ -308,7 +308,7 @@ bool UTunePanel::Key(const FKey& K, bool bRepeat)
 	}
 	// Never let Enter through while the menu is open: in a round it would start the wave.
 	if (K == EKeys::Enter) { if (L.Press && !bRepeat) L.Press(); return true; }
-	if (K == EKeys::Delete) { if (!Locked(L)) { Reset(L); Save(); } return true; }
+	if (K == EKeys::Delete) { if (!Locked(L) && L.Set && L.Default.IsSet()) { L.Set(L.Default.GetValue()); Save(); } return true; } // also for lines that aren't saved
 	if (K == EKeys::BackSpace)
 	{
 		PickCar(1);
