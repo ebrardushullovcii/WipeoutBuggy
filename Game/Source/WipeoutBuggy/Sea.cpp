@@ -68,7 +68,7 @@ ASea::ASea()
 
 ASea* ASea::Get(const UWorld* World)
 {
-	for (TActorIterator<ASea> It(World); It; ++It) return *It;
+	if (TActorIterator<ASea> It(World); It) return *It;
 	return nullptr;
 }
 
@@ -100,11 +100,10 @@ void ASea::Refresh()
 	if (!Look) return;
 	Look->SetScalarParameterValue("Tall", FMath::Max(Waves, 0.f));
 	Look->SetScalarParameterValue("Murk", 1.f / FMath::Max(Clear, .05f));
-	for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+	if (TActorIterator<ADirectionalLight> It(GetWorld()); It)
 	{
 		const FVector Sun = -It->GetActorForwardVector();
 		Look->SetVectorParameterValue("Sun", FLinearColor(Sun.X, Sun.Y, Sun.Z));
-		break;
 	}
 }
 

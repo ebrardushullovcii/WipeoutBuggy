@@ -35,7 +35,7 @@ void ADriveGameMode::InitGame(const FString& MapName, const FString& Options, FS
 
 AActor* ADriveGameMode::ChoosePlayerStart_Implementation(AController* Player)
 {
-	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) return *It;
+	if (TActorIterator<ADriveMap> It(GetWorld()); It) return *It;
 	return Super::ChoosePlayerStart_Implementation(Player);
 }
 

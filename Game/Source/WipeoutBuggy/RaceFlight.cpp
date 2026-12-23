@@ -45,7 +45,7 @@ void ARaceFlight::Begin(ARaceDirector* InRace)
 
 ARaceFlight* ARaceFlight::Of(const UWorld* World)
 {
-	if (World) for (TActorIterator<ARaceFlight> It(World); It; ++It) return *It;
+	if (World) if (TActorIterator<ARaceFlight> It(World); It) return *It;
 	return nullptr;
 }
 
