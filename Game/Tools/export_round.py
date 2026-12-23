@@ -1,6 +1,6 @@
 """Exports the towers, the water tank and the items for a round. Every piece keeps its own pivot, so it can turn, slide or be swapped.
 
-  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tower:RampTower|tower:Decoy|tank|weapons|items|snowman> <output folder>
+  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tower:RampTower|tower:Decoy|tower:MaxVolume|tank|weapons|items|snowman> <output folder>
 
 Pieces share their textures: each GLB holds only shapes, and pieces.json says which material is which. Never saves the .blend.
 """
@@ -111,8 +111,8 @@ def when():
         found = {}; exec(compile(open(rules, encoding='utf8').read(), rules, 'exec'), found)
         for a, b in legal:
             for n in found['visible'](a, b): out.setdefault(n, []).append(f'{a}{b}')
-    if name in ('RampTower', 'LifeguardPost', 'UrchinNursery'):
-        t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['parts']}
+    if name in ('RampTower', 'LifeguardPost', 'UrchinNursery', 'MaxVolume'):
+        t = json.load(open(table, encoding='utf8')); out = {n: [] for n in [*t['parts'], *(t['extras'] if name == 'MaxVolume' else ())]}  # his cassette, sweatband and drop of sweat come along as loose pieces
         for mix, on in t['visible'].items():
             for n in on: out[n].append(mix.replace(',', ''))
     if name in ('Decoy', 'Whirlpool'): out = json.load(open(table, encoding='utf8'))['when']
@@ -150,7 +150,7 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
 if kind.startswith('tower:') or kind == 'tank':
     ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
     todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X' or (o.type == 'EMPTY' and o.name in shows)]; done = set()
-    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost', 'UrchinNursery') else {}
+    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost', 'UrchinNursery', 'MaxVolume') else {}
     if lods:
         # Shapes to bump into. Blocks are written as points, the ramp as a mesh.
         solid = [o for o in todo if o.get('collision') or '_Col_' in o.name]; todo = [o for o in todo if o.name in shows]
