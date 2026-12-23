@@ -287,7 +287,7 @@ void ACrowd::MeasureRoads()
 
 void ACrowd::Clear()
 {
-	Surfers.Reset(); Cells.Reset(); WideCells.Reset(); TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
+	Surfers.Reset(); IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	AliveCount = Swinging = 0;
 	Newer.Clear();
 	Special.Clear();
@@ -319,8 +319,10 @@ int32 ACrowd::PickLook(const FSurfer& Me)
 
 FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale)
 {
+	const int32 Slot = Surfers.Num();
 	FSurfer& S = Surfers.AddDefaulted_GetRef();
 	S.Id = NextId++;
+	IdIndex.Add(S.Id, Slot);
 	S.Info = &FGameData::Get().Enemy(Enemy);
 	S.Kind = KindOf(Enemy);
 	S.Road = FMath::Clamp(Road, 0, Map->Roads.Num() - 1);
@@ -482,7 +484,9 @@ void ACrowd::Advance(float Dt)
 		FSurfer& S = Surfers[i];
 		if (!S.bDead || Now < S.GoneAt) continue;
 		Round->FoamPuff(S.Pos, 1.f);
+		IdIndex.Remove(S.Id);
 		Surfers.RemoveAtSwap(i, EAllowShrinking::No);
+		if (i < Surfers.Num()) IdIndex.Add(Surfers[i].Id, i);
 	}
 	FillCells();
 }

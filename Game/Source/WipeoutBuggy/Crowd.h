@@ -353,6 +353,16 @@ public:
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
 	/** Same, reusing the caller's list to avoid a heap allocation every step. */
 	void Gather(const FVector2f& At, float Radius, TArray<FSurfer*>& Out);
+	/** O(1) lookup by Id. Skips dead surfers unless bIncludeDead is true. */
+	FSurfer* Find(int32 Id, bool bIncludeDead = false)
+	{
+		if (Id <= 0) return nullptr;
+		const int32* At = IdIndex.Find(Id);
+		if (!At || !Surfers.IsValidIndex(*At) || Surfers[*At].Id != Id) return nullptr;
+		FSurfer& S = Surfers[*At];
+		return bIncludeDead || !S.bDead ? &S : nullptr;
+	}
+	const FSurfer* Find(int32 Id, bool bIncludeDead = false) const { return const_cast<ACrowd*>(this)->Find(Id, bIncludeDead); }
 
 	/** The rubber surfer, the leader, the chain and the tough ones. */
 	FNewerEnemies Newer;
@@ -490,6 +500,7 @@ private:
 	const FRoadMap* Map = nullptr;
 	FCrowdCells<300> Cells;
 	FCrowdCells<1200> WideCells;
+	TMap<int32, int32> IdIndex;
 	mutable TArray<FTowerSnap> TowerSnaps;
 	mutable FCrowdCells<2400, 128> TowerCells;
 	mutable TArray<TArray<TArray<FRoadTower>>> RoadTowers;

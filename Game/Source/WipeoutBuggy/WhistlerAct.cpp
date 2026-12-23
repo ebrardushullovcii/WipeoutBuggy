@@ -386,7 +386,7 @@ private:
 	void Send(const FVector& Where, double Seconds) { if (HoistTime >= 0.f) return; HeliGoal = Where + FVector(0, 0, 1500); HeliUntil = C->Clock() + Seconds; }
 	void Whistle() { if (T.Every("whistled", 1.8f)) R.Noise("WhistlerWhistle", Spot("LP_Head")); }
 	/** Somebody on the list, if he still lives. */
-	FSurfer* Find(int32 Id) const { FSurfer* S = C->Surfers.FindByPredicate([Id](const FSurfer& X) { return X.Id == Id; }); return S && !S->bDead ? S : nullptr; }
+	FSurfer* Find(int32 Id) const { return C->Find(Id); }
 	/** Counts as his work for a while. */
 	void Mine(FSurfer& S) { S.HeldBy = T.Index; S.HeldUntil = C->Clock() + 3.0; }
 	FVector World(const FVector& Local) const { return T.GetActorTransform().TransformPositionNoScale(Local); }

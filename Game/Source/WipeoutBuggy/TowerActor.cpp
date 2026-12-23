@@ -323,9 +323,10 @@ FSurfer* ATowerActor::Strongest(const TArray<FSurfer*>& From) const
 FSurfer* ATowerActor::Locked() const
 {
 	if (LockId == INDEX_NONE) return nullptr;
+	FSurfer* S = Round->Crowd()->Find(LockId);
+	if (!S || Round->Crowd()->Special.Hides(*S)) return nullptr;
 	const FVector2f Me(Stand().X, Stand().Y);
-	for (FSurfer& S : Round->Crowd()->Surfers) if (S.Id == LockId) return !S.bDead && !Round->Crowd()->Special.Hides(S) && FVector2f::Distance(S.Flat(), Me) <= Range() ? &S : nullptr;
-	return nullptr;
+	return FVector2f::Distance(S->Flat(), Me) <= Range() ? S : nullptr;
 }
 
 TArray<FSurfer*> ATowerActor::Line(const FSurfer& To, float Length, float Width) const
@@ -495,7 +496,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		}
 		FFxShot Shot;
 		Shot.From = From; Shot.To = T->Pos; Shot.Flight = Flight; Shot.Arch = 160.f; Shot.Size = 95.f; Shot.Trail = 9;
-		Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Surfers.FindByPredicate([Id](const FSurfer& X) { return X.Id == Id && !X.bDead; })) Last = S->Pos + FVector(0, 0, 60); return Last; };
+		Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Find(Id)) Last = S->Pos + FVector(0, 0, 60); return Last; };
 		const float Radius = Stat("SplashRadius", 4.f) * 100.f, WaveLength = Stat("WaveLength");
 		const int32 Road = T->Road;
 		const float Along = T->Along;
@@ -507,7 +508,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 			const FVector2f Spot(At.X, At.Y);
 			// Whoever stands where it lands is hit right away, also at the tank, at a tower or in the air. The wave takes the rest.
 			TSet<int32> Hit;
-			const FSurfer* Main = K->Surfers.FindByPredicate([Id](const FSurfer& X) { return X.Id == Id && !X.bDead; });
+			const FSurfer* Main = K->Find(Id);
 			const bool bWave = WaveLength > 0.f && !(Main && K->InAir(*Main));
 			for (FSurfer* S : K->Gather(Spot, Radius)) { Hit.Add(S->Id); Strike(*S, S->Id == Id, FVector2f::ZeroVector); }
 			if (bWave)
@@ -600,7 +601,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	Shot.To = T->Pos; Shot.Look = EFxLook::Snow;
 	Shot.Flight = bGiant ? 0.55f : FMath::Clamp(FVector::Dist(Shot.From, T->Pos) / 5500.f, 0.12f, 0.5f);
 	Shot.Arch = bGiant ? 700.f : 120.f; Shot.Size = bGiant ? 330.f : 70.f; Shot.Trail = bGiant ? 2 : 5;
-	Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Surfers.FindByPredicate([Id](const FSurfer& X) { return X.Id == Id && !X.bDead; })) Last = S->Pos + FVector(0, 0, 50); return Last; };
+	Shot.Follow = [this, Id, Last = T->Pos]() mutable { if (const FSurfer* S = Round->Crowd()->Find(Id)) Last = S->Pos + FVector(0, 0, 50); return Last; };
 	const float Radius = Stat("SplashRadius", 4.5f) * 100.f, Damage = Stat("Damage"), Slow = Stat("Slow"), SlowFor = Stat("SlowSeconds"), PushBy = Stat("Push"), FreezeFor = Stat("FreezeSeconds");
 	Shot.Land = [=, this](const FVector& At)
 	{

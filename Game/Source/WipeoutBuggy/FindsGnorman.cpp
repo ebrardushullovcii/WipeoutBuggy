@@ -31,7 +31,7 @@ FTransform AFinds::GnormanPlace(const ATowerActor& T) const
 
 FSurfer* AFinds::Hooked()
 {
-	return Round->Crowd()->Surfers.FindByPredicate([this](const FSurfer& S) { return S.Id == HookedId && !S.bDead; });
+	return Round->Crowd()->Find(HookedId);
 }
 
 void AFinds::StartFishing(ATowerActor& T, FSurfer& Boss)
