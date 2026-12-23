@@ -1,0 +1,494 @@
+#include "MenuScreens.h"
+#include "BuggyPawn.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/App.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "Sound/SoundWave.h"
+
+using namespace Sign;
+
+namespace
+{
+	const FKeyName KeyBack{ TEXT("Esc"), TEXT("B") }, KeyHonk{ TEXT("H"), TEXT("Y") };
+	const TCHAR* TitleTune = TEXT("music_title");
+	constexpr float WashStart = .3f, WashEnd = .72f, PlayTime = .76f;
+}
+
+void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
+{
+	Owner = InOwner;
+	Profile = UProfile::Get(InOwner);
+	Pick = Me().Loadout();
+	ShownPoints = Me().Points();
+	Now = Sign::Clock(FSlateApplication::Get().GetCurrentTime());
+	SetCanTick(true);
+	SetVisibility(EVisibility::HitTestInvisible);
+}
+
+SMenuScreens::~SMenuScreens() { if (Music) Music->Stop(); }
+
+// ---------------------------------------------------------------- time
+
+void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
+{
+	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
+	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
+	// Narrower than 16:9: everything shrinks until it fits. Wider: the corners move outward.
+	const FVector2f Size(Geo.GetLocalSize());
+	// The first pictures take a moment to load. The logo waits for them.
+	if (!bPainted) PageAt = Now;
+	Fit = FMath::Min(Size.X / 1920.f, 1.f);
+	W = Size.X / FMath::Max(Fit, .01f); H = Size.Y / FMath::Max(Fit, .01f);
+	ShownPoints = FMath::Abs(ShownPoints - Me().Points()) < 1.f ? Me().Points() : FMath::FInterpTo(ShownPoints, (float)Me().Points(), Dt, 8.f);
+	FrameTime = FMath::Lerp(FrameTime, (float)FApp::GetDeltaTime(), .05f);
+	for (FBit& B : Paper) { B.Age += Dt; B.Speed.Y += 1500.f * Dt; B.At += B.Speed * Dt; B.Turn += Dt * 400.f; }
+	Paper.RemoveAll([](const FBit& B) { return B.Age > 1.1f; });
+	if (bAsking && Asked.Seconds > 0.f && Now - AskedAt > Asked.Seconds) Answer(false);
+	if (bListening && Now - ListenAt > 5.0) { bListening = false; Spots.Focus(Before); }
+	if (Page == EMenu::Title && bGoing && Now - GoAt > PlayTime) { bGoing = false; Open(EMenu::Map); }
+	Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void SMenuScreens::Watch(float RealDt)
+{
+	if (!Round || !Owner.IsValid()) return;
+	UWorld* World = Round->GetWorld();
+	if (Round->IsOver())
+	{
+		if (!bPaidOut) { bPaidOut = true; OverAt = Now; Last = UProfile::Read(*Round, Pick.Map); Pay = Me().FinishRound(Last); }
+		else if (!IsOpen() && Now - OverAt > 1.6) Open(EMenu::Result);
+	}
+	else bPaidOut = false;
+
+	const uint8 Mood = CoversWorld() ? 2 : IsOpen() && Page != EMenu::Result ? 1 : 0;
+	if (Mood || Round->Mood == 1) Round->Mood = Mood;
+	// The round has its own way to stand still, with the countdown afterwards.
+	ARoundGame::bCountDown = FGameSettings::Live.bCountdown;
+	if (Round->IsPaused() != (Mood > 0)) Round->SetPaused(Mood > 0);
+	Round->Mood = Mood;
+	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld();
+
+	// Behind a lost round the world goes soft. The pick of 1 of 3 looks after its own blur.
+	Soft = FMath::FInterpConstantTo(Soft, Page == EMenu::Result && !Last.bWon ? .8f : 0.f, RealDt, Page == EMenu::Result ? 1.6f : 100.f);
+	if (Round->Car() && !Round->IsPicking()) Round->Car()->SetBlur(Soft);
+
+	// The title tune plays in all menus with a full picture and fades under the rest.
+	MusicLevel = FMath::FInterpConstantTo(MusicLevel, CoversWorld() ? 1.f : 0.f, RealDt, CoversWorld() ? 1.2f : 1.8f);
+	if (MusicLevel > 0.f && !Music)
+		if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), TitleTune, TitleTune), nullptr, LOAD_NoWarn | LOAD_Quiet))
+			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, 1.f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); }
+	if (Music)
+	{
+		Music->SetVolumeMultiplier(FMath::Max(MusicLevel * FGameSettings::Live.Music, .0001f));
+		if (MusicLevel <= 0.f) { Music->Stop(); Music.Reset(); }
+	}
+}
+
+void SMenuScreens::Open(EMenu To)
+{
+	const EMenu Was = Page;
+	Page = To; PageAt = Now;
+	bAsking = bCredits = bListening = bDragging = bGoing = false;
+	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
+	if (To == EMenu::Map) Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap)));
+	else if (To == EMenu::Ride) { bCarInfo = false; Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
+	else if (To == EMenu::Towers) Spots.Focus("Go");
+	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
+	else if (To == EMenu::Title) { Pick = Me().Loadout(); Spots.Focus("Play"); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
+	else if (To == EMenu::Pause) Spots.Focus("Resume");
+	else if (To == EMenu::Result) Spots.Focus("First");
+	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
+	if (Owner.IsValid()) Owner->FlushPressedKeys();
+}
+
+// ---------------------------------------------------------------- keys and mouse
+
+bool SMenuScreens::Press(const FKey& K, bool bRepeat)
+{
+	if (!IsOpen()) return false;
+	if (bListening) { if (!bRepeat) Heard(K); return true; }
+	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
+		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
+	if (!Way.IsZero()) { Step(Way); return true; }
+	if (bRepeat || bGoing) return true;
+	if (K == EKeys::LeftMouseButton) { Click(); return true; }
+	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
+	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
+	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
+
+	const bool bLeft = K == EKeys::Q || K == EKeys::Gamepad_LeftShoulder, bRight = K == EKeys::E || K == EKeys::Gamepad_RightShoulder;
+	switch (Page)
+	{
+	case EMenu::Title:
+		if (K == EKeys::H || K == EKeys::Gamepad_FaceButton_Top) { Honk(); return true; }
+		if (bBack) { Ask({ TEXT("Leaving already?"), TEXT("The surfers will think they won."), TEXT(""), TEXT(""), TEXT("Quit"), TEXT("Stay"), EPlate::Red, [this] { UKismetSystemLibrary::QuitGame(Round, Owner.Get(), EQuitPreference::Quit, false); } }); return true; }
+		break;
+	case EMenu::Map: case EMenu::Ride: case EMenu::Towers: case EMenu::Garage:
+		if (bLeft || bRight) { Tab(bRight ? 1 : -1); return true; }
+		if (bBack) { BackOne(); return true; }
+		// Enter and A pick what the duck sits on. If that's picked already they move on, so someone in a hurry only needs one key.
+		if (K == EKeys::Gamepad_Special_Right) { Next(); return true; }
+		break;
+	case EMenu::Settings:
+		if (bLeft || bRight) { Tabs = (Tabs + (bRight ? 1 : 4)) % 5; Spots.Focus(NAME_None); Sound(TEXT("ui_click"), 3); return true; }
+		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveSettings(); return true; }
+		if (K == EKeys::R || K == EKeys::Gamepad_FaceButton_Left) { Spots.Focus("Reset"); Spots.Act(); return true; }
+		break;
+	case EMenu::Pause:
+		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
+		if ((K == EKeys::B || K == EKeys::Gamepad_FaceButton_Top) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		break;
+	case EMenu::Result:
+		if (bBack) { Open(EMenu::Title); return true; }
+		if (K == EKeys::One) { Spots.Focus("First"); Spots.Act(); return true; }
+		if (K == EKeys::Two || K == EKeys::Gamepad_FaceButton_Left) { Spots.Focus("Second"); Spots.Act(); return true; }
+		if (K == EKeys::Three || K == EKeys::Gamepad_FaceButton_Top) { Spots.Focus("Third"); if (Spots.Is("Third")) Spots.Act(); return true; }
+		break;
+	default: break;
+	}
+	if (bGo) Spots.Act();
+	return true;
+}
+
+void SMenuScreens::Step(FVector2f D)
+{
+	if (bListening || bGoing) return;
+	if (Page == EMenu::Settings && !bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
+	const FName Was = Spots.Current;
+	Spots.Step(D);
+	if (Was != Spots.Current) Hop();
+}
+
+void SMenuScreens::MouseMoved(FVector2f Pixels)
+{
+	MouseAt = Pixels / FMath::Max(Owner->ViewScale() * Fit, .01f);
+	if (bListening || bGoing) return;
+	if (bDragging)
+	{
+		const FSettingRow* R = RowHere();
+		if (const FSlider* S = R ? Sliders.FindByPredicate([R](const FSlider& X) { return X.Row == R; }) : nullptr)
+			Put(*R, FMath::Clamp(FMath::RoundToInt((R->Least + FMath::Clamp((MouseAt.X - S->At.X) / S->Size.X, 0.f, 1.f) * (R->Most - R->Least)) / R->Step) * R->Step, R->Least, R->Most));
+		return;
+	}
+	const FName Was = Spots.Current;
+	if (Spots.Hover(MouseAt) && Was != Spots.Current) Hop();
+}
+
+void SMenuScreens::Click()
+{
+	if (bListening || bGoing) return;
+	// Only what the mouse is really on. The duck may sit somewhere else.
+	const bool bHit = Spots.Hover(MouseAt);
+	if (Page == EMenu::Settings && !bAsking)
+	{
+		const auto Inside = [this](FVector2f At, FVector2f Size) { return MouseAt.X >= At.X && MouseAt.Y >= At.Y && MouseAt.X <= At.X + Size.X && MouseAt.Y <= At.Y + Size.Y; };
+		for (const FArrow& A : Arrows) if (Inside(A.At, A.Size)) { Change(*A.Row, A.Way); return; }
+		for (const FSlider& S : Sliders) if (Inside(S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved(MouseAt * Owner->ViewScale() * Fit); return; }
+	}
+	if (bHit) Spots.Act();
+	else if (Page == EMenu::Title && !bAsking && !bCredits && MouseAt.X > W * .5f && MouseAt.Y > H * .5f) Honk();
+}
+
+// ---------------------------------------------------------------- pieces
+
+void SMenuScreens::Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck, float Perch)
+{
+	if (!bUnder) Spots.Add({ Id, At, Size, MoveTemp(Act), bNoDuck, {}, Perch });
+}
+
+void SMenuScreens::Button(FPainter& P, FName Id, EPlate Kind, FVector2f At, FVector2f Size, const FString& Text, float Px, TFunction<void()> Act, const FKeyName* Key, bool bNoDuck, bool bKeyFirst)
+{
+	const bool bOn = On(Id);
+	const FPainter B = P.Group(At + FVector2f(ShakeOf(Id), 0), Size, bOn ? 1.04f : 1.f);
+	if (bOn) B.FocusRing({ 0, 0 }, Size);
+	B.Plate(Kind, { 0, 0 }, Size);
+	const float KW = Key ? FPainter::KeyWidth(*Key, P.bPad) + 16.f : 0.f;
+	Px = FMath::Min(Px, Px * (Size.X - 44.f - KW) / FMath::Max(Measure(Text, Font(EFont::Sign, Px)).X, 1.f));
+	const float TW = Measure(Text, Font(EFont::Sign, Px)).X, X = (Size.X - TW - KW) * .5f;
+	const FLinearColor Ink2 = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
+	B.Text(Text, { X + (bKeyFirst ? KW : 0.f), Size.Y * .5f - Px * .70f }, EFont::Sign, Px, Ink2);
+	if (Key) B.Key(*Key, { bKeyFirst ? X : X + TW + 16.f, Size.Y * .5f - 21.f });
+	P.Layer = B.Layer;
+	Add(Id, At, Size, MoveTemp(Act), bNoDuck);
+}
+
+float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, const FString& Text, TFunction<void()> Act, bool bBig, EPlate Kind, const FString& Under, const FKeyName* Key, float RopeLength)
+{
+	const float High = bBig ? (Under.IsEmpty() ? 112.f : 130.f) : 82.f, Px = bBig ? 54.f : 34.f;
+	const int32 Row = FMath::RoundToInt(Y / 40.f);
+	const FVector2f Size(Width, High);
+	const bool bOn = On(Id);
+	const FPainter B = P.Group({ X, Y }, Size, bOn ? 1.04f : 1.f, Row % 2 ? .8f : -.9f);
+	for (const float Rx : { 46.f, Width - 55.f }) { B.Fill({ Rx - 2.5f, -RopeLength - 2 }, { 14, RopeLength }, Ink); B.Fill({ Rx, -RopeLength }, { 9, RopeLength }, Hex(0xC99B55)); }
+	if (bOn) B.FocusRing({ 0, 0 }, Size);
+	B.Plate(bBig ? EPlate::Mustard : Kind, { 0, 0 }, Size);
+	const FLinearColor C = bBig ? Ink : Cream;
+	const float Fits = FMath::Min(Px, Px * (Width - 56.f) / FMath::Max(Measure(Text, Font(EFont::Sign, Px)).X, 1.f));
+	B.Text(Text, { 28, Under.IsEmpty() ? High * .5f - Fits * .70f : 8.f }, EFont::Sign, Fits, C);
+	if (!Under.IsEmpty()) B.Text(Under, { 28, 84 }, EFont::ExtraBold, 26, C);
+	if (Key) B.Key(*Key, { Width - 28.f - FPainter::KeyWidth(*Key, P.bPad), High * .5f - 21.f });
+	P.Layer = B.Layer;
+	Add(Id, { X, Y }, Size, MoveTemp(Act), false, bBig ? .5f : .64f); // beside the words of the sign above
+	return Y + High + 20.f;
+}
+
+void SMenuScreens::Backdrop(FPainter& P, const TCHAR* Name, bool bBlurred, float Dim) const
+{
+	// Covers the screen like a wallpaper, whatever its shape.
+	const FVector2f S = PictureSize(Name);
+	const float K = FMath::Max(W / S.X, H / S.Y) * (bBlurred ? 1.05f : 1.f);
+	P.Fill({ 0, 0 }, { W, H }, Navy);
+	P.Image(Name, { (W - S.X * K) * .5f, (H - S.Y * K) * .5f }, S * K);
+	if (bBlurred)
+	{
+		const FPaintGeometry G = P.Geo.ToPaintGeometry(FVector2f(W, H), FSlateLayoutTransform());
+		const FVector2f Px(G.GetLocalSize() * G.DrawScale);
+		FSlateDrawElement::MakePostProcessBlur(P.Out, ++P.Layer, G, FVector4f(31, 9, Px.X, Px.Y), 4);
+		++P.Layer;
+	}
+	if (Dim > 0.f) P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, Dim));
+}
+
+void SMenuScreens::Lock(const FPainter& P, FVector2f Middle, float Size) const { P.Image(TEXT("lock"), Middle - FVector2f(Size, Size) * .85f, FVector2f(Size, Size) * 1.7f); }
+void SMenuScreens::Bolt(const FPainter& P, FVector2f At, float Size) const { P.Piece(TEXT("garage-bolt"), At, { Size, Size }); }
+
+float SMenuScreens::Dotted(const FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right, bool bBolt) const
+{
+	P.Text(Left, At + FVector2f(0, 6), EFont::Bold, 30);
+	P.Text(Right, At + FVector2f(Width - (bBolt ? 46 : 0), 2), EFont::Black, 36, Cream, EAlign::Right);
+	if (bBolt) Bolt(P, At + FVector2f(Width - 40, 4), 38);
+	for (float x = 0; x < Width; x += 9) P.Fill(At + FVector2f(x, 56), { 4, 4 }, Hex(0xFBF0D0, .3f), 2);
+	return 68;
+}
+
+void SMenuScreens::Shake(FName What) { ShakeWhat = What; ShakeAt = Now; Sound(TEXT("ui_denied"), 2); }
+float SMenuScreens::ShakeOf(FName What) const { const float T = Now - ShakeAt; return What == ShakeWhat && T < .38f && !FGameSettings::Live.bCalm ? 12.f * FMath::Sin(T * 42.f) * (1.f - T / .38f) : 0.f; }
+
+void SMenuScreens::Confetti(FVector2f At, int32 Count)
+{
+	const FLinearColor Colors[] = { Mustard, Cream, Orange, Teal, Red };
+	for (int32 i = 0; i < Count; ++i) Paper.Add({ At, FVector2f(FMath::FRandRange(-620.f, 620.f), FMath::FRandRange(-900.f, -250.f)), FMath::FRand() * 360.f, FMath::FRandRange(12.f, 26.f), 0.f, Colors[FMath::RandRange(0, 4)] });
+}
+
+void SMenuScreens::Bits(const FPainter& P)
+{
+	for (const FBit& B : Paper)
+	{
+		const FPainter Q = P.Faded(FMath::Clamp((1.1f - B.Age) * 3.f, 0.f, 1.f)).Group(B.At, { B.Size, B.Size * .6f }, 1.f, B.Turn);
+		Q.Fill({ 0, 0 }, { B.Size, B.Size * .6f }, B.Color, 3);
+		P.Layer = Q.Layer;
+	}
+}
+
+void SMenuScreens::Sound(const TCHAR* Name, int32 Versions, int32 Which)
+{
+	const FString File = Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, Which ? Which : FMath::RandRange(1, Versions)) : FString(Name);
+	if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		if (Owner.IsValid()) UGameplayStatics::PlaySound2D(Owner.Get(), S, FGameSettings::Live.Effects);
+}
+
+// ---------------------------------------------------------------- questions
+
+void SMenuScreens::Answer(bool bYes)
+{
+	if (!bAsking) return;
+	bAsking = false;
+	Spots.Focus(Before);
+	const TFunction<void()> Do = bYes ? Asked.OnYes : Asked.OnNo;
+	Sound(bYes ? TEXT("ui_click") : TEXT("ui_back"), bYes ? 3 : 2);
+	if (Do) Do();
+}
+
+void SMenuScreens::Question(FPainter& P)
+{
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
+	const FAsk& Q = Asked;
+	const bool bList = !Q.Lose.IsEmpty();
+	const auto Lines = [](const FString& S, float Width, float Px) { TArray<FString> Words; S.ParseIntoArray(Words, TEXT(" ")); int32 N = 1; FString Row; const FSlateFontInfo F = Font(EFont::Bold, Px); for (const FString& X : Words) { const FString Try = Row.IsEmpty() ? X : Row + TEXT(" ") + X; if (!Row.IsEmpty() && Measure(Try, F).X > Width) { ++N; Row = X; } else Row = Try; } return N; };
+	const float TextH = Q.Text.IsEmpty() ? 0.f : 16.f + Lines(Q.Text, 760, 32) * 39.f, ListH = bList ? 26.f + 74.f + FMath::Max(Lines(Q.Lose, 350, 29), Lines(Q.Keep, 350, 29)) * 35.f : 0.f, BarH = Q.Seconds > 0.f ? 48.f : 0.f, PadH = Q.bPad ? 220.f : 0.f;
+	const FVector2f Size(920, 42 + PadH + 64 + TextH + ListH + BarH + 70 + 92 + 46), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
+	P.Plate(EPlate::Rivets, At, Size);
+	float Y = At.Y + 42;
+	if (Q.bPad) { PadPicture(P, { At.X + 310, Y - 10 }, 300, nullptr); Y += PadH; }
+	const float Px = FMath::Min(60.f, 60.f * 816.f / FMath::Max(Measure(Q.Title, Font(EFont::Sign, 60)).X, 1.f));
+	P.Text(Q.Title, { At.X + 460, Y - 6 }, EFont::Sign, Px, Mustard, EAlign::Center);
+	Y += 64;
+	if (TextH > 0.f) { P.Wrapped(Q.Text, { At.X + 80, Y + 16 }, 760, EFont::Bold, 32, Cream, 1.22f, EAlign::Center); Y += TextH; }
+	if (bList)
+	{
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const FVector2f B(At.X + 52 + i * 417, Y + 26);
+			P.Fill(B, { 399, ListH - 26 }, Ink, 12);
+			P.Piece(i ? TEXT("check") : TEXT("cross"), B + FVector2f(20, 16), { 32, 32 });
+			P.Text(i ? TEXT("You keep") : TEXT("You lose"), B + FVector2f(62, 12), EFont::Sign, 27);
+			P.Wrapped(i ? Q.Keep : Q.Lose, B + FVector2f(20, 60), 359, EFont::Bold, 29, Cream, 1.2f);
+		}
+		Y += ListH;
+	}
+	if (BarH > 0.f) { P.Bar({ At.X + 52, Y + 26 }, { 816, 22 }, 1.f - (Now - AskedAt) / Q.Seconds, Mustard, 8); Y += BarH; }
+	Y += 70;
+	const FKeyName No{ Q.NoKey, Q.NoPad };
+	const float Wide = Q.Yes.IsEmpty() ? 816.f : 396.f;
+	Button(P, "No", EPlate::Mustard, { At.X + 52, Y }, { Wide, 92 }, Q.No, 32, [this] { Answer(false); }, &No);
+	if (!Q.Yes.IsEmpty()) Button(P, "Yes", Q.YesKind, { At.X + 472, Y }, { 396, 92 }, Q.Yes, 32, [this] { Answer(true); });
+}
+
+// ---------------------------------------------------------------- painting
+
+int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
+{
+	SMenuScreens* My = const_cast<SMenuScreens*>(this);
+	if (!Owner.IsValid() || !Round || Round->bQuiet) return Layer;
+	FPainter P = FPainter(Out, Geo, Layer, Owner->UsingGamepad()).Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
+	if (FGameSettings::Live.bFrames) Frames(P);
+	if (!IsOpen()) return P.Layer + 1;
+	My->bPainted = true;
+	Spots.Begin();
+	My->bUnder = bAsking || bCredits || bListening;
+	switch (Page)
+	{
+	case EMenu::Title: My->Title(P); break;
+	case EMenu::Map: My->Map(P); break;
+	case EMenu::Ride: My->Ride(P); break;
+	case EMenu::Towers: My->Towers(P); break;
+	case EMenu::Garage: My->GaragePage(P); break;
+	case EMenu::Settings: My->Settings(P); break;
+	case EMenu::Pause: My->Pause(P); break;
+	case EMenu::Result: My->Result(P); break;
+	default: break;
+	}
+	My->bUnder = false;
+	if (bAsking) My->Question(P);
+	else if (bCredits) My->Credits(P);
+	Spots.End();
+	My->Bits(P);
+	if (!bGoing) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
+	return P.Layer + 1;
+}
+
+void SMenuScreens::Frames(const FPainter& P) const { P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 46 }, EFont::Black, 30, Cream, EAlign::Center, 4.5f); }
+
+// ---------------------------------------------------------------- title
+
+bool SMenuScreens::IsNew() const { return Me().Rounds() == 0 && Me().Points() == 0; }
+
+void SMenuScreens::Honk()
+{
+	if (Now - HonkAt < .5 || bGoing) return;
+	HonkAt = Now;
+	HonkWord = FMath::RandRange(0, 2);
+	Sound(TEXT("title_honk"), 3, HonkWord + 1);
+}
+
+void SMenuScreens::Play()
+{
+	if (bGoing) return;
+	bGoing = true; GoAt = Now;
+	Sound(TEXT("ui_click"), 3);
+}
+
+void SMenuScreens::Title(FPainter& P)
+{
+	const float Z = FMath::Max(W / 1920.f, H / 1080.f), Go = bGoing ? Now - GoAt : 0.f;
+	const bool bCalm = FGameSettings::Live.bCalm;
+	const FVector2f Pic((W - 1920 * Z) * .5f, H - 1080 * Z);
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x8FC3E8));
+	P.Image(TEXT("title"), Pic, FVector2f(1920, 1080) * Z);
+
+	// The car is a layer of its own: it idles, jumps when it honks, and charges at you on Play.
+	FVector2f Move(0, 0); float Grow = 1, Turn = 0;
+	if (!bCalm) { const float A = FMath::Frac(Now / 1.15) * 2.f * PI; Move.Y = -5.5f * (1.f - FMath::Cos(A)) - 2.f * FMath::Sin(A * 2.f); Turn = .4f * FMath::Sin(A); }
+	if (const float T = (Now - HonkAt) / .5f; T >= 0.f && T < 1.f) { Move.Y -= 52.f * FMath::Sin(T * PI); Turn -= 2.5f * FMath::Sin(T * PI); Grow = 1.f + .03f * FMath::Sin(T * PI); }
+	if (bGoing)
+	{
+		const float T = FMath::Clamp(Go / .62f, 0.f, 1.f);
+		if (T < .25f) { const float A = T / .25f; Move = FVector2f(30, 14) * A; Grow = 1.f - .04f * A; }
+		else { const float A = FMath::Pow((T - .25f) / .75f, 2.2f); Move = FMath::Lerp(FVector2f(30, 14), FVector2f(-620, 240), A); Grow = FMath::Lerp(.96f, 3.1f, A); Turn = -4.f * A; }
+	}
+	const FVector2f CarSize(1130.25f, 511.5f);
+	const FPainter Car = P.Group(Pic + (FVector2f(789.75f, 568.5f) + Move) * Z, CarSize * Z, Grow, Turn, { .45f, .7f });
+	Car.Image(TEXT("title-car"), { 0, 0 }, CarSize * Z);
+	P.Layer = Car.Layer;
+	if (const float T = Now - HonkAt; T < .8f)
+	{
+		static const TCHAR* Words[] = { TEXT("HONK!"), TEXT("QUACK!"), TEXT("HONK HONK!") };
+		float Angle; const float S = Slam(T / .3f, Angle);
+		const FPainter Q = P.Group({ W - 1000, H - 570 }, { 440, 100 }, S, Angle - 8.f);
+		Q.Text(Words[HonkWord], { 220, 0 }, EFont::Sign, 84, Mustard, EAlign::Center, 7, 6);
+		P.Layer = Q.Layer;
+	}
+
+	// The logo falls in on its ropes, and its eyes watch the duck.
+	const float In = bSeen ? 1.f : FMath::Clamp((Now - PageAt) / .8f, 0.f, 1.f);
+	const float Fall = In < .6f ? FMath::Lerp(-480.f, 22.f, EaseOut(In / .6f)) : In < .8f ? FMath::Lerp(22.f, -8.f, (In - .6f) / .2f) : FMath::Lerp(-8.f, 0.f, (In - .8f) / .2f);
+	const FVector2f LogoSize(806, 397.4f);
+	const FPainter Logo = P.Group({ 40, 20 + Fall }, LogoSize, 1, In < .6f ? -3.f * (1.f - In / .6f) : 0.f, { .5f, 0 });
+	Logo.Image(TEXT("logo-noeyes"), { 0, 0 }, LogoSize);
+	if (Now > BlinkAt + .13) BlinkAt = Now + FMath::FRandRange(2.6f, 5.8f);
+	const bool bBlink = Now > BlinkAt;
+	for (const float X : { .486f, .675f })
+	{
+		const FVector2f Eye(LogoSize.X * X, LogoSize.Y * .705f);
+		FVector2f Look(0, 0);
+		if (const FSpot* S = Spots.Get()) { Look = S->At + FVector2f(S->Size.X * .5f, -40) - Eye - FVector2f(40, 20); Look = Look.GetSafeNormal() * 17.f; }
+		Logo.Image(TEXT("logo-pupil"), Eye + Look - FVector2f(24, bBlink ? 3 : 24.5f), { 48, bBlink ? 6.f : 49.f });
+	}
+	P.Layer = Logo.Layer;
+
+	const float Rise = bSeen ? 1.f : EaseOut((Now - PageAt - .45f) / .4f);
+	if (Rise > 0.f && !bGoing)
+	{
+		FPainter Q = P.Faded(Rise);
+		const bool bFirst = IsNew();
+		float Y = (bFirst ? 462.f : 452.f) + (1.f - Rise) * 60.f;
+		const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Me().Loadout().Difficulty);
+		Y = Plank(Q, "Play", 58, Y, 386, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, bFirst || !D ? FString() : TEXT("Next: Sunbreak Cay, ") + D->DisplayName);
+		if (!bFirst)
+		{
+			const float At = Y;
+			Y = Plank(Q, "Garage", 58, Y, 386, TEXT("Garage"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); });
+			const FString N = Number(Me().Points());
+			const float NW = Q.Text(N, { 418, At + 21 }, EFont::Black, 32, Cream, EAlign::Right);
+			Bolt(Q, { 418 - NW - 46, At + 22 }, 36);
+		}
+		Y = Plank(Q, "Settings", 58, Y, 386, TEXT("Settings"), [this] { OpenSettings(); });
+		Y = Plank(Q, "Credits", 58, Y, 386, TEXT("Credits"), [this] { bCredits = true; Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); });
+		Y = Plank(Q, "Quit", 58, Y, 386, TEXT("Quit"), [this] { Press(EKeys::Escape); });
+		P.Layer = Q.Layer;
+	}
+	const float KW = P.Key(KeyHonk, { 58, H - 68 });
+	P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
+	P.Text(TEXT("Version 0.1"), { W - 30, H - 58 }, EFont::ExtraBold, 26, Cream, EAlign::Right, 4);
+	if (!Me().Notice.IsEmpty())
+	{
+		const float TW = FMath::Min(Measure(Me().Notice, Font(EFont::Bold, 28)).X, 1000.f);
+		P.Plate(EPlate::Cream, { W - 60 - TW - 60, 34 }, { TW + 60, Measure(Me().Notice, Font(EFont::Bold, 28)).X > 1000 ? 106.f : 72.f });
+		P.Wrapped(Me().Notice, { W - 90 - TW, 52 }, 1004, EFont::Bold, 28, Ink);
+	}
+	if (bGoing)
+	{
+		// Water washes over the screen, and the map is behind it.
+		const float T = FMath::Clamp((Go - WashStart) / (WashEnd - WashStart), 0.f, 1.f), Y = FMath::Lerp(H * 1.05f, -60.f, T * T * (3.f - 2.f * T));
+		P.Fill({ 0, Y - 44 }, { W, 60 }, Cream);
+		P.Fill({ 0, Y }, { W, H - Y + 10 }, Water);
+	}
+}
+
+void SMenuScreens::Credits(FPainter& P)
+{
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
+	const FVector2f Size(1180, 640), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
+	P.Plate(EPlate::Rivets, At, Size);
+	P.Text(TEXT("Credits"), At + FVector2f(56, 34), EFont::Sign, 66, Mustard);
+	const TPair<const TCHAR*, const TCHAR*> Rows[] = { { TEXT("Game"), TEXT("Ebrar") }, { TEXT("Lettering"), TEXT("Bowlby One by Vernon Adams, SIL Open Font License") }, { TEXT("Text"), TEXT("Barlow by Jeremy Tribby, SIL Open Font License") },
+		{ TEXT("Icons"), TEXT("Some icons made by Lorc and Delapouite, game-icons.net, CC BY 3.0, recolored and outlined.") }, { TEXT("Special thanks"), TEXT("A rubber duck, for holding on.") } };
+	float Y = At.Y + 140;
+	for (const auto& R : Rows) { P.Text(R.Key, { At.X + 56, Y }, EFont::ExtraBold, 29, Mustard); Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 16; }
+	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);
+}

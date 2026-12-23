@@ -1,0 +1,17 @@
+Name,Kind,Unlocks,Needs,Amount,OpensWith,What
+Race_Redwater,Race,Redwater,Stars,1,Coast,The race from the coast. Win it to open Redwater
+Race_Dam,Race,Dam,Stars,5,Redwater,The race from Redwater. Win it to open the giant dam
+Tower_Decoy,Tower,Decoy,Stars,1,Coast,Your first win on any map
+Tower_RampTower,Tower,RampTower,Stars,3,Coast,
+Tower_Whirlpool,Tower,Whirlpool,Stars,6,Coast,
+Tower_LifeguardPost,Tower,LifeguardPost,Stars,8,Coast,
+Tower_Lighthouse,Tower,Lighthouse,Stars,10,Coast,
+Driver_ProfessorPuddle,Driver,ProfessorPuddle,SeaDives,10,Coast,Drive into the sea 10 times. For science
+Driver_Kevin,Driver,Kevin,IdleWave,3,Coast,From wave 3 on do nothing for a whole wave and survive it
+Driver_Pinchy,Driver,Pinchy,DriftSeconds,600,Coast,Drift for 10 minutes in total
+Driver_SirFloats,Driver,SirFloats,KnightsRammed,50,Redwater,Knock 50 knights off their geese with your car. Its weapons count too
+Driver_DJCoconut,Driver,DJCoconut,JumpsInARow,6,Redwater,6 jumps in a row with less than 4 seconds between them
+Driver_LuckyLou,Driver,LuckyLou,PlacesInOneRound,8,Redwater,Visit 8 hidden places in one round
+Driver_CaptainCrumbs,Driver,CaptainCrumbs,DropsInOneRound,500,Dam,Pick up 500 XP drops in one round
+Driver_BigTuna,Driver,BigTuna,BossLandings,1,Dam,Land on a boss
+Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a map with at most one visit to the garage

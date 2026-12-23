@@ -121,7 +121,7 @@ def tub():
   t=f-1;l=ease([(0,0),(3,0),(16,1),(30,1),(46,0),(48,0)],t);z=W0-.165*l;k=1-.34*l;wt.scale=(max(.05,k),max(.05,k),1);wt.location=(0,0,z);wt.rotation_euler=(0,0,0) if t<3 or t>=46 else (0,0,0);wt.rotation_euler=(radians(5*sin(t*1.7)*(3<t<16)),radians(5*cos(t*1.7)*(3<t<16)),0);rg.location.z=.185-.05*ease([(0,0),(2,1.3),(4,0),(6,.6),(9,0),(48,0)],t);rg.rotation_euler=(0,radians(20*sin(t*1.8)*max(0,1-t/12)),0)
  for nm,N,fd,fo in(('Tub_Drain',49,out,out_o),('Tub_Scrub',49,scrub,scrub_o)):absclip(rig,nm,N,fd);clip([wt,rg],nm,N,fo,1)
  return cb
-SPOTS={'Tub':[((0,2.42,.50),0,'Rear bumper'),((0,-1.02,1.045),180,'Hood, middle'),((0,-2.08,.60),180,'Front bumper')]}
+SPOTS={'Tub':[((0,2.42,.50),0,'Rear bumper'),((0,-1.02,1.045),180,'Hood, middle'),((0,-2.30,.60),180,'Front bumper')]}
 INSPECT={'Drain':(0,0,0),'Tub':(6.6,0,0)}
 FILE='black-hole-drain';LOOPS=('Drain_Swirl','Tub_Scrub');LIMIT={}
 def build():

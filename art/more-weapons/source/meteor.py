@@ -97,7 +97,7 @@ def rex():
   b.bone=n;b.tube([(s*.135,-.115,.47),(s*.185,-.165,.455),(s*.205,-.215,.485)],[.036,.029,.024],'dino',8,sm=2,ends=True)
   for k in(-.014,.014):b.lathe([(.011,0),(0,.028)],'cream',5,aim((s*.205+k,-.228,.505),(k*8,-.7,.7)))
   H=V((s*.207,-.222,.49));d=V((s*.30,-.12,1)).normalized();b.tube([H-d*.05,H+d*.055],.021,'navy',8,ends=True);b.mat='glow';b.tube([H+d*.05,H+d*.30],[.032,.027],'flame',9,ends=True);b.mat='paint';b.ring((0,0,0),.032,.009,'cream',10,5,M=aim(H+d*.055,d))
- b.make('Rex_Mesh',None,rig=rig,sharp=60)
+ b.make('Rex_Mesh',None,rig=rig,sharp=60);bumper_arms(1).make('Rex_BumperArms',cb)
  SH={s:V((s*.135,-.115,.47)) for s in(1,-1)}
  def wave_(f):
   # marshalling with all he has got, which is not much
@@ -112,7 +112,7 @@ def rex():
   for s,n in((1,'arm.L'),(-1,'arm.R')):D[n]=bo@about(SH[s],E3(-46*k,s*(-14-20*k+9*sin(t*2)*(9<t<20)),0))
   D['tail']=bo@about((0,.15,.3),E3(12*k,0,6*sin(t*1.7)));return D
  absclip(rig,'Rex_Brace',30,brace);absclip(rig,'Rex_Wave',25,wave_);shrink(cb,.86);return cb
-SPOTS={'Rex':[((.07,1.72,1.505),180,'Rear wing, middle'),((0,-1.06,1.035),0,'Hood, middle')]}
+SPOTS={'Rex':[((.07,1.72,1.505),180,'Rear wing, middle'),((0,-1.06,1.035),0,'Hood, middle'),((0,-2.30,.60),0,'Front bumper')]}
 INSPECT={'Footprint':(9.5,0,0),'Rex':(-3,0,0)}
 FILE='meteor-landing';LOOPS=('Meteor_Fly','Rex_Wave');LIMIT={'Rex_Mesh':7000}
 def build():

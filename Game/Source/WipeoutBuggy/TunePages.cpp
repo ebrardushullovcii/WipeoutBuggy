@@ -8,6 +8,8 @@
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "MenuScreens.h"
+#include "RoundController.h"
 #include "Styling/CoreStyle.h"
 #include "TunePanel.h"
 #include "Widgets/Layout/SBorder.h"
@@ -24,7 +26,7 @@ namespace TunePages
 	static FTunePageMaker Driving(TEXT("Driving"), 10, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		P.Choice(TEXT("Buggy"), NAME_None, [] { return TArray<FString>{ TEXT("New, no upgrades"), TEXT("Today's"), TEXT("Fully upgraded") }; }, [Me] { return Me->PickedCar(); }, [Me](int32 I) { Me->PickCar(I); });
+		P.Choice(TEXT("Buggy"), NAME_None, [Me] { const ARoundController* C = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr; return TArray<FString>{ TEXT("New, no upgrades"), C && C->Menu() ? TEXT("From the garage") : TEXT("Today's"), TEXT("Fully upgraded") }; }, [Me] { return Me->PickedCar(); }, [Me](int32 I) { Me->PickCar(I); });
 		P.Choice(TEXT("Setup (F2)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("2"), TEXT("3") }; }, [Me] { return Me->PickedSetup(); }, [Me](int32 I) { Me->PickSetup(I); });
 		P.Tuning(TEXT("Top speed"), TEXT("km/h"), "TopSpeed", 2, 30, 140, 0, Kmh, Mps);
 		P.Tuning(TEXT("Top speed with boost"), TEXT("km/h"), "BoostTopSpeed", 1, 40, 160, 0, Kmh, Mps);
@@ -154,6 +156,6 @@ namespace TunePages
 		UTunePanel* Me = &Panel;
 		static double Engine = 100;
 		P.Number(TEXT("Engine and tires"), TEXT("%"), "EngineVolume", 10, 0, 200, 0, [] { return Engine; }, [](double V) { Engine = V; }).Starts(100);
-		Panel.EveryFrame([Me](float) { if (const ABuggyPawn* B = Me->Buggy()) if (UEngineSound* S = B->GetSound()) S->Volume = Engine / 100.0 * B->SoundScale; });
+		Panel.EveryFrame([Me](float) { if (const ABuggyPawn* B = Me->Buggy()) if (UEngineSound* S = B->GetSound()) { const ARoundController* C = Cast<ARoundController>(B->GetController()); S->Volume = C && C->Menu() && C->Menu()->CoversWorld() ? 0.f : Engine / 100.0 * B->SoundScale * FGameSettings::Live.Effects; } });
 	});
 }

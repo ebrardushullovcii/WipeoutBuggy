@@ -56,7 +56,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 
 | Folder | What it is |
 |---|---|
-| [`surfers`](surfers/crowd) | The crowd: six surfers who share one body and all their moves. Also the first surfer and the tower breaker, [animated](surfers/animated) |
+| [`surfers`](surfers/crowd) | The crowd: six surfers who share one body and all their moves. On the desert map they [come with sandboards](surfers/crowd-desert). Also the first surfer and the tower breaker, [animated](surfers/animated) |
 | [`more-enemies`](more-enemies) | The kite surfer, a sandcastle knight on a furious goose, nine kids in one coat, and the small surfers inside it |
 | [`bosses`](bosses) | Party Wave, a surf van with tusks, and Tiny, a giant who hides behind a board that says NOPE |
 | [`rivals`](rivals) | The Tank Chasers, seven racers on rocket boards, flamingo karts and shark boats |

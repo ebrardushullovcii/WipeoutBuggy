@@ -59,7 +59,7 @@ K=list(NODE);X_={k:set() for k in K}
 for a,b in itertools.combinations(K,2):
  if a[0]!=b[0] and hit(NODE[a],NODE[b]):X_[a].add(b);X_[b].add(a)
 for k in K:
- lo,hi=NODE[k][1:];touch={n:hit(NODE[k],c) for n,c in CAR.items() if hit(NODE[k],c)};bad=[n for n in touch if n in('NANA',) or n.startswith('Wheel')]
+ lo,hi=NODE[k][1:];touch={n:hit(NODE[k],c) for n,c in CAR.items() if hit(NODE[k],c)};bad=[n for n in touch if n in('NANA',) or n.startswith('Wheel') and not PARTS[k[0]].get('copies')]
  print('RESULT %-10s %d x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f'%(k[0],k[1]+1,lo[0],hi[0],lo[1],hi[1],lo[2],hi[2]),'BAD' if bad else '','car',touch,'| parts',sorted('%s %d'%(a,b+1) for a,b in X_[k]))
 BIT={k:1<<i for i,k in enumerate(K)};BAN={n:[((n,i),BIT[n,i],sum(BIT[b] for b in X_[n,i])) for i in range(len(PARTS[n]['spots'])) if (n,i) in BIT] for n in PARTS}
 def solve(s,got=(),used=0):
