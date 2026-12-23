@@ -29,7 +29,6 @@ struct FBossMoves
 	static bool IsDown(EBossAct A) { return A >= EBossAct::Fall && A <= EBossAct::TakeOff; }
 
 private:
-	static const TMap<FName, float>& Table();
 	static inline TMap<FName, float> Mine;
 };
 

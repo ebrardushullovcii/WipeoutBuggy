@@ -11,12 +11,6 @@
 
 // ---------------------------------------------------------------- numbers
 
-const TMap<FName, float>& FBossMoves::Table()
-{
-	static const TMap<FName, float> Rows = [] { TMap<FName, float> Out; for (const FDataRow& R : FGameData::Get().Table("boss_moves").Rows) Out.Add(R.Name("Name"), R.Num("Value")); return Out; }();
-	return Rows;
-}
-
 float FBossMoves::Num(FName Row, float Or)
 {
 	const float* V = Mine.Find(Row);
@@ -25,15 +19,15 @@ float FBossMoves::Num(FName Row, float Or)
 
 float FBossMoves::Usual(FName Row, float Or)
 {
-	const float* V = Table().Find(Row);
-	return V ? *V : Or;
+	const FDataRow* R = FGameData::Get().Table("boss_moves").Find(Row);
+	return R ? R->Num("Value") : Or;
 }
 
 void FBossMoves::Set(FName Row, float Value)
 {
 	// A number that is the same as in the table isn't kept, so later changes there still count.
-	const float* InTable = Table().Find(Row);
-	if (InTable && FMath::IsNearlyEqual(*InTable, Value, 1e-4f)) Mine.Remove(Row); else Mine.Add(Row, Value);
+	const FDataRow* InTable = FGameData::Get().Table("boss_moves").Find(Row);
+	if (InTable && FMath::IsNearlyEqual(InTable->Num("Value"), Value, 1e-4f)) Mine.Remove(Row); else Mine.Add(Row, Value);
 }
 
 namespace BossArt
