@@ -200,7 +200,7 @@ void UTunePanel::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	FString Test;
 	const TCHAR* Line = FCommandLine::Get();
-	const bool bTest = FParse::Value(Line, TEXT("DriveTest="), Test) || FParse::Value(Line, TEXT("RoundTest="), Test) || FParse::Value(Line, TEXT("WeaponTest="), Test);
+	const bool bTest = FParse::Value(Line, TEXT("DriveTest="), Test) || FParse::Value(Line, TEXT("RoundTest="), Test) || FParse::Value(Line, TEXT("WeaponTest="), Test) || FParse::Value(Line, TEXT("RaceTest="), Test);
 	Plain = DuplicateObject(GetDefault<UBuggyTuning>(), this);
 	Mine = DuplicateObject(GetDefault<UBuggyTuning>(), this);
 	FTunePageMaker::All().Sort([](const FTunePageMaker& A, const FTunePageMaker& B) { return A.Order < B.Order; });
