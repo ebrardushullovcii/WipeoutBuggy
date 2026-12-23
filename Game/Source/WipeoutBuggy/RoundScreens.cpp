@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "Arsenal.h"
 #include "Endless.h"
 #include "BuggyPawn.h"
 #include "Challenges.h"

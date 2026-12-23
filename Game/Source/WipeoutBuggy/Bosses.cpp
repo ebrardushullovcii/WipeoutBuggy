@@ -90,7 +90,8 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 			Round->Noise2D(bVan ? "VanArrives" : bTiny ? "TinyArrives" : "Arrive");
 			B.Wait[0] = bVan ? 5.f : 7.f; B.Wait[1] = 6.f; B.Wait[2] = 7.f;
 		}
-		Play(S, ESurferClip::Arrive); Settle();
+		Play(S, ESurferClip::Arrive);
+		if (!S.Info->bFlies) Settle();
 		if (B.Time >= ClipSeconds(S, ESurferClip::Arrive)) Act(S, EBossAct::None);
 		return true;
 	}

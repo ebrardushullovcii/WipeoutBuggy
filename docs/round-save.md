@@ -19,6 +19,8 @@ The part about towers below was written after the first real build of `next`, so
 - **The file** is `Round.json` beside `Profile.json`, with the same copies and the same care for broken files. Writing it happens a few times per wave, never while you fight.
 - **After an update** that no longer has the round's map, car or waves, the title says so and pays its points. A tower whose square is gone gives its XP back. So do upgrades that aren't allowed any more. A tower whose kind is gone is lost, because nobody knows what it cost.
 
+**For reports and pictures** the same format can also hold the middle of a wave, see [moments.md](moments.md). Those files never touch the player's own round.
+
 ## How towers come back
 
 | What | How |
