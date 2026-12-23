@@ -2,7 +2,7 @@
 
 **A first version to drive on, not a finished map.** Only the ground, the ways, the jumps and the corn are here, all in plain grays. Nothing is modeled or painted yet. The idea comes from [the plan for the next maps](../../docs/next-maps/corn.md), which the owner hasn't decided on.
 
-**Corn stands nearly everywhere, and wherever you drive you flatten a lane. Surfers follow the lanes, so you draw the roads.**
+**Corn stands nearly everywhere, and wherever you drive you flatten a lane. Surfers take your lanes, so you draw their roads.**
 
 Open **map-corn.blend** in Blender 5.3.1.
 
@@ -17,9 +17,11 @@ One unit is one metre, +Y north, up is +Z. The ground covers X -340…340 and Y 
 | | |
 | --- | --- |
 | **Works** | You can drive over everything. The ground never stopped the test car, only posts and walls did. Every roof is a ramp from all sides, and surfers reach the tank from everywhere |
-| **Weak: seeing things in the corn** | At 2.6 m the corn hides surfers and lanes from the driver. **Agents suggest 1.5 m,** see below |
-| **Weak: straight lanes** | Surfers come from all sides, so a lane straight to the tank catches almost nobody. A lane across their way works |
-| **Unknown until someone drives it** | How it feels, and whether 21,000 patches of corn run smoothly |
+| **Works in the simulator** | Enemies take a lane whenever it brings them to the tank more easily. Nobody gets stuck, and rounds stay about as hard |
+| **Weak: seeing lanes** | At 1.5 m the driver sees most surfers, but only 20% of a flat lane 20 to 40 m away. The minimap has to show the lanes |
+| **Weak: straight lanes** | A lane straight to the tank brings a few more surfers past a tower. A lane across their way brings nearly twice as many |
+| **Watch: fewer sides** | Lanes bring enemies together, so they come in from fewer sides than without corn |
+| **Unknown until someone drives it** | How it feels, and how fast the corn draws in Unreal |
 
 ## Places
 
@@ -53,33 +55,75 @@ It covers 78% of the playground, in 20,929 patches of 3 × 3 m. None stands with
 
 **How much a player flattens** in 12 simulated rounds, if it stays flat for two waves: 2% of all corn in wave 2 and 5% in wave 15. Within 150 m of the tank it's 2% and 13%. So the field stays a field.
 
-**Do surfers follow?** 240 surfers from all sides, one tower with 36 m of range, on each of the 25 squares away from the tank:
+### How high
 
-| | Surfers who come past the tower |
-| --- | ---: |
-| No lane | 9% |
-| A lane straight in from the edge, past the tower | 9% |
-| **A quarter of a circle across their way, then in past the tower** | **25%** |
-| The same, but they refuse a way that's more than 1.6 times as long as their own | 14% |
-
-The rule for the 25%: whoever comes within 10 m of flat corn gets on it and stays, if it leads to the tank and is at most 2.5 times as long as the rest of their own way. If corn only slows surfers down, it has to cost four times as much to get the same, and then everyone walks 40% further.
-
-**Flattening everything doesn't pay off.** Then nothing leads them anywhere, and it's 10%. The tracks of normal driving in wave 15 change nothing either, 9%. So the trick only works on purpose, and the game has to show it once: the first crop circle and an early hint could do that.
-
-**How high should it be?** This is what you can see from the owner's camera, 8.4 m behind the car and 4.7 m up, 20 to 40 m away:
+**1.5 m by default, agents chose it. The F1 page "Corn" changes it live.** This is what you can see from the owner's camera, 8.4 m behind the car and 4.7 m up, 20 to 40 m away:
 
 | Corn | A surfer's head | The tip of a board | A flat lane |
 | ---: | ---: | ---: | ---: |
-| 2.6 m, as planned and as built | 17% | 68% | 11% |
+| 2.6 m, the first plan | 17% | 68% | 11% |
 | 2.0 m | 27% | 79% | 15% |
-| **1.5 m, suggested** | **69%** | **85%** | **20%** |
+| **1.5 m** | **69%** | **85%** | **20%** |
 | 1.1 m | 78% | 89% | 28% |
 
-| 2.6 m | 1.5 m |
+| 1.5 m | 2.6 m |
 | --- | --- |
-| ![Surfers on a lane in corn of 2.6 m](renders/2-in-the-corn.jpg) | ![The same place with corn of 1.5 m](renders/3-lower-corn.jpg) |
+| ![Surfers on a lane in corn of 1.5 m](renders/2-in-the-corn.jpg) | ![The same place with corn of 2.6 m](renders/3-first-plan-2.6m.jpg) |
 
-Lanes stay hard to see at any height, so the minimap should show them. The height is one number, `CORN` in `source/design.py`, and should be a slider in the game.
+### How enemies use the lanes
+
+**A metre on a lane counts as one metre, a metre anywhere else as 3.5.** Everyone on foot takes the way that costs least, and gets on a lane when it saves at least 10%. That works from anywhere, not only where a lane crosses their path. Bosses, whoever hunts the car and carriers of crowds keep their own ways.
+
+There's no search for each enemy. One field over 43,618 cells, renewed at most once a second, tells everyone where to go. It has no dead ends, and nobody walks more than 3.5 times their direct way.
+
+**400 surfers without any fighting,** on the way to the tank. Past a tower means within its 36 m of range, on 13 of the squares away from the tank:
+
+| | Past the tower | Their way, on average | The longest | Come in on the 4 busiest of 16 sides |
+| --- | ---: | ---: | ---: | ---: |
+| No lanes | 21% | 1.21x | 1.65x | 41% |
+| A lane straight in, past the tower | 26% | 1.18x | 1.65x | 60% |
+| **A quarter of a circle across their way, then in past the tower** | **39%** | 1.24x | 1.90x | 67% |
+| The same, but only 75% follow lanes | 35% | 1.24x | 1.90x | 65% |
+| The tracks of normal driving | 20% | 1.16x | 1.65x | 78% |
+
+**Nobody got stuck and everybody arrived,** also with lanes made to confuse them: a dead end, a closed circle, a spiral three times round the tank, a zigzag, a ring without a way in, lanes into walls, and everything flat. **Flattening everything doesn't pay off:** they arrive after 66 s instead of 101 s.
+
+**Is it fair? About as hard as without lanes.** Whole rounds, 30 per number, with the car, mixed and with towers:
+
+| | Won on medium | Won on hard | Enemies on foot who reach the tank |
+| --- | ---: | ---: | ---: |
+| No lanes | 73% | 70% | 0.3% |
+| Lanes from normal driving | 87% | 70% | 0.4% |
+| Lanes drawn on purpose every second wave | 70% | 73% | 0.5% |
+
+With so few rounds, differences of 15 points can be luck. So lanes don't break the balance, but the simulated player doesn't win more by drawing them either. In 72 more rounds, 75% followers and 100% followers came out alike. **In all 252 rounds nobody out of 581,000 got stuck.**
+
+If they should come from more sides, let fewer follow. That's a line on the F1 page.
+
+These numbers use the simulator of the crowd that leaves the roads, [sim-roam.patch](../../docs/enemies-off-road). The real game's crowd is its own version of that.
+
+### How much corn is drawn
+
+Counted through the owner's camera at 3,000 moments of simulated rounds, without leaving out what hills hide:
+
+| | Usually | At most |
+| --- | ---: | ---: |
+| Patches in view | 5,350 | 16,036 |
+| Triangles, every plant drawn | 1.9 million | 5.8 million |
+| **Triangles, simpler with distance** | **0.16 million** | **0.32 million** |
+| Whole plants drawn | 1,926 | 2,358 |
+
+| Simple far away | Every plant, with shadows |
+| --- | --- |
+| ![Corn that gets simpler with distance](renders/2-in-the-corn.jpg) | ![Every plant drawn](renders/2-every-plant.jpg) |
+
+1. **Plants only near the camera.** `Corn_LOD0` has 18 plants and 360 triangles, up to 35 m. `Corn_LOD1` has six fat spikes and 72 triangles, up to 110 m. `Corn_LOD2` is one block with 12.
+2. **One mesh with these three as its levels,** drawn as hierarchical instances like the island's plants. The game's plant import already makes that mesh from [plants/corn.blend](plants). It switches at about 19 and 48 m, though. For 35 and 110 m the screen sizes have to be 0.12 and 0.037.
+3. **No shadows from single plants.** The ground under the corn is painted darker instead. If the edge of the field looks too light, only the blocks cast one.
+4. **Flatten with one number per instance** that the material uses to lay the plants down. Nothing gets added or removed. A car flattens about 11 patches a second.
+5. **Wind only near the camera,** in the material. The game already does that for plants, up to 110 m.
+
+**Triangles are only half of it.** How long a frame takes has to be measured in Unreal, with "Show corn" on and off.
 
 ## What was checked
 
@@ -100,28 +144,44 @@ The coast's test car starts from 4,000 random open spots in random directions, o
 | Does a belly touch the ground? | On open ground the buggy and the monster truck never. The ice cream truck in 0.5% of places, less than on the other maps. Its measures under the body are estimates |
 | Do enemies arrive? | Yes, from all 4 entrances and from 718 places all round the edge. The longest detour is 1.17 times the straight line |
 | Holes? | None. Every square metre of the exported ground is there once, and nothing solid floats |
-| The game's own export | 127 markers, 32 meshes, 0 differences |
-| 270 simulated rounds | They all play to an end. On medium, 83% are won with the car or mixed and 47% with towers. With the same waves that's between Redwater (97%, 53%) and the dam (33 to 57%, 40%). The simulator still sends surfers along the roads and knows nothing about corn |
+| The game's own export | 127 markers, 30 meshes, 0 differences. The newer export on the `next` branch reads the map and the corn, too |
+| Lanes in C++ | [CornLanes.h](game/CornLanes.h) gives the same ways as an exact calculation, to 13 cm. It chooses differently from the simulated rounds in at most 9 of 42,942 places. One update takes 7 to 12 ms on a cloud computer |
+| 270 simulated rounds | They all play to an end, without lanes. On medium, 83% are won with the car or mixed and 47% with towers. With the same waves that's between Redwater (97%, 53%) and the dam (33 to 57%, 40%). These rounds still send surfers along the roads and know nothing about corn |
 
 **These are checks with simple cars on simple shapes.** Not tried in Unreal at all: the import, how the corn looks, moves and performs, the jumps with the real springs, and the Harvest.
 
 ## What the game needs
 
-Nothing outside this folder was changed. For a first drive, without corn:
+Nothing outside this folder was changed. For a first drive, without corn standing:
 
 1. Add the rows from [data](data) to the tables with the same names, and a `Race` row for the map in `unlocks.csv`. Nobody can pick the map without it.
 2. Add `Corn=[(1,-50.)]` to `STAGES` and `Corn='map-corn/map-corn.blend'` to `MAPS` in `../map-coast/source/grid.py`, and run it. It writes the same grid as `data/ground-corn.bin.gz`, and the note that the ground was checked.
-3. Import the map like the others. [launch.json](launch.json) has the silo's launch and no water.
+3. Copy [game/Corn.json](game/Corn.json) to `Game/Tools/maps` and run `Import-Art.ps1 -Map Corn`. That's the import on the `next` branch. The file has the silo's launch, no water, and **the entry under `plants` for the corn. Without it the import stops.** The light is still the coast's.
 
 For the corn:
 
 - **`data/corn-cells.bin.gz` says where it stands:** the letters `WBCN`, six int32 (version 1, columns, rows, size of a cell in cm, X and Y of the corner in cm), then one byte per cell, row by row from the south-west. 1 is corn. The cells fit three to a side into the walking grid.
-- **Draw it as instances,** not as objects. `Corn patch` and `Corn patch • flat` are in the export once each, in the far south-west corner. When a car's wheels are on the ground, swap all patches within 3 m of it to flat. Swap them back after two waves.
+- **Draw it as instances,** not as objects, as described above. The import only makes the meshes `Corn_LOD0` and `CornFlat_LOD0`. The map places none, because the corn has to stand up and lie down. While a car's wheels are on the ground, all patches within 3 m of it go flat, for that wave and the next.
 - **Corn isn't solid.** Cars, surfers and shots go through it.
-- **Following:** work out the way to the tank over flat cells only, again whenever a cell changes but at most once a second. It's one search over 43,618 cells. A surfer within 10 m of a flat cell that leads to the tank walks along it.
+- **Following:** [game/CornLanes.h](game/CornLanes.h) has the whole rule, in plain C++ without Unreal. `Start` it with the walking grid, call `Drive` with the car's way and `Update` once a second on another thread. Then ask `Wants` and `Down` in the crowd's `Heading`, before it follows its own plan. Whoever takes a lane drops their gate.
 - **Extra markers:** `RaceArrival`, `HarvestPath_01` and `_02` with their width, `CornCircle_01` to `_03` with their radius. `RaceGate` still says `race-redwater`, because this map's race doesn't exist yet.
 
-**F1 menu, page "Corn":** how high it stands (2.6 m), how wide you flatten it (6 m), how long it stays flat (2 waves), whether surfers follow (on), from how far (10 m), how much longer a way they accept (2.5 times), show the ways they follow (off), flatten everything, let everything grow back, and show or hide all corn to compare the speed.
+**F1 page "Corn":** [game/CornPage.cpp](game/CornPage.cpp) and [CornSettings.h](game/CornSettings.h) can move into the game's source as they are. The page appears only on a map with corn, and the corn has to read its numbers:
+
+| Line | Starts at |
+| --- | ---: |
+| **Corn height** | **1.5 m** |
+| Lane width | 6 m |
+| Lanes stay flat for | 2 waves |
+| Enemies follow lanes | on |
+| How many follow them | 100% |
+| Longest detour for a lane | 3.5x |
+| Show their ways | off |
+| Flatten all corn, stand all corn up | |
+| Show corn | on |
+| Whole plants up to, simple plants up to | 35 m, 110 m |
+
+They were compiled against the real `TuneMenu.h` with stand-ins for Unreal's own types, not in Unreal.
 
 ## Rebuild
 
@@ -129,12 +189,20 @@ From this folder, with **map-coast** and **hero-buggy** next to it. Python needs
 
 ```
 python source/land.py && python source/shapes.py
-blender -b --factory-startup --python-exit-code 1 -P source/build.py          # map-corn.blend and launch.json
+blender -b --factory-startup --python-exit-code 1 -P source/build.py          # map-corn.blend, plants/corn.blend, launch.json and game/Corn.json
 blender -b map-corn.blend --python-exit-code 1 -P ../../Game/Tools/export_art.py -- map work && python source/verify.py
 python ../map-coast/source/steep.py work/collision.npz
 python source/roll.py && python source/ways.py && python source/fit.py && python source/ground.py
-python source/corn.py [drives.csv ...]
+python source/corn.py [drives.csv ...] && python source/cost.py drives.csv ...
+g++ -std=c++17 -O2 -o work/test-lanes game/test-lanes.cpp && node game/test-lanes.mjs
 OUT=renders blender -b map-corn.blend --python-exit-code 1 -P source/photo.py && python source/atlas.py renders/plan.jpg renders/plan.jpg
 ```
 
-`source/design.py` holds the plan: where everything stands. `land.py` shapes the ground and places the corn, `shapes.py` makes everything solid. `corn.py` tests the trick. The rows in **data** come from `sim/read-map.py` and `sim/import-map.mjs`, run on a copy of the repo.
+`source/design.py` holds the plan: where everything stands. `land.py` shapes the ground and places the corn, `shapes.py` makes everything solid. `corn.py` measures how much gets flat and what you see over the corn, and tested the first, simpler idea of following. `cost.py` counts what's drawn. The rows in **data** come from `sim/read-map.py` and `sim/import-map.mjs`, run on a copy of the repo.
+
+**The simulated enemies** run in a copy of the repo with `docs/enemies-off-road/sim-roam.patch`, then `sim/lanes.patch`. Import the rows from **data**, put `lanes.mjs` and `ground-corn.bin.gz` into the copy's `sim`, and the other files from here into its top folder:
+
+```
+node walkers.mjs none | hook | spoke | normal | mean        # nobody fights, does everybody arrive?
+bash fair.sh 5                                               # whole rounds with and without lanes
+```
