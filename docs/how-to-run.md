@@ -62,8 +62,8 @@ Surfers come off the ships and walk to the water tank. Keep it from bursting for
 The short list of 5 waves only has normal surfers. Switch to all 15 waves on the Round page of the F1 menu to meet the rest:
 
 - **Small surfers:** quick and weak.
-- **Tower breakers:** go for your towers and leave you alone.
-- **Car hunters:** only want you. They're fast but run in wide curves, so turn sharply to shake them off.
+- **Tower breakers:** head for the tank and smash the towers they come close to on the way.
+- **Car hunters:** only want you. Your car is faster, so one alone is harmless, but they come in packs and cut off your way.
 - **Kite surfers:** fly straight to the tank. Jump into them, or let the giant fan blow them down.
 - **Crowd carriers:** nine small surfers in one coat. They all jump out when you beat it.
 - **Surf van:** the boss halfway. It stops to let surfers out, and it rams you. When it stops turning, get out of its way.

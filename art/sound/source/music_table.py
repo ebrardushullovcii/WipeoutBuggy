@@ -18,6 +18,7 @@ TRACKS = [
     _t("music_build", "The building view and the time between waves.", True, "80, G major", "24 slow bars, exactly as long as the battle layers, on the same beat and scale"),
     _t("music_title", "The title screen, the garage and picking a map.", True, "128, G major", "32 bars. Starts light and grows, so it can begin at any time"),
     _t("music_race", "Races.", True, "180, A minor", "48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s"),
+    _t("music_ride", "The last ride on the golden board, after King Kelvin is beaten.", False, "178, G major", "Exactly 34.0 s. Start it on second 7.6 of the finale, when the foam clears. It holds its breath from 31.0 s, when the car leaves the dam, and the last chord is at 32.01 s, right after camera_click. Then music_win"),
     _t("music_win", "All waves cleared.", False, "160, G major", "Then beach_loop, or music_build after 2 s"),
     _t("music_lose", "Tank burst or buggy wrecked.", False, "100, E minor", "After tank_burst or car_wrecked, see there"),
 ]
@@ -25,10 +26,12 @@ LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_bat
           "redwater": [f"music_redwater_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")]}
 LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"], "redwater": ["Redwater's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
 DEMOS = [
+    dict(file="demo/demo_finale.wav", title="The finale of the giant dam",
+         text="New. First the lake falls: the horn, a sip through a straw, and a burp (16 s). Then the end of the fight. The king is beaten at 21 s, his wave breaks at 28 s, and you ride it to the postcard at 61 s. Listen for the guard, who sleeps through all of it."),
     dict(file="demo/demo_new.wav", title="The new sounds in one minute",
-         text="New. A round starts, then the new towers (11 s), the last weapons (20 s), the Dance floor and the Kraken (33 s), the Golden Duck (42 s) and King Kelvin, who arrives at 51 s and doesn't stay long."),
+         text="A round starts, then the new towers (11 s), the last weapons (20 s), the Dance floor and the Kraken (33 s), the Golden Duck (42 s) and King Kelvin, who arrives at 51 s and doesn't stay long."),
     dict(file="demo/demo_redwater.wav", title="Redwater, the desert's battle music",
-         text="New. Hot wind first, then the layers: groove (4 s), drive (10 s), the guitar (16 s) and the whistler (28 s), wild (40 s), and the boss layer (52 s)."),
+         text="Hot wind first, then the layers: groove (4 s), drive (10 s), the guitar (16 s) and the whistler (28 s), wild (40 s), and the boss layer (52 s)."),
     dict(file="demo/demo_jingle.wav", title="The ice cream truck's jingle",
          text="First alone, from 24 s on with the battle music. The tune comes back every 6 s in other clothes: organ, music box, waffles, two voices, a duck."),
     dict(file="demo/demo_cars.wav", title="Five cars, the same short drive",

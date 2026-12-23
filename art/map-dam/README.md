@@ -1,4 +1,4 @@
-# The giant dam · the last map
+# The giant dam
 
 **The king steals the lake.** With every new road the lake drops 5 m and new land appears. The missing water stands at the north end as a wave that gets taller every time. In wave 15 the lake is empty, and the surfer king comes for your tank with all of it behind him.
 
