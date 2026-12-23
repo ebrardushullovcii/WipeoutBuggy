@@ -1,5 +1,6 @@
 """Measures the finished pieces against the plain shapes they replace.  python source/check.py [folder for the GLB test]"""
 import bpy,os,sys,tempfile,numpy as np
+from math import cos,sin
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 HERE=os.path.dirname(os.path.abspath(__file__));PIECES=os.path.dirname(HERE);RACE=os.path.normpath(os.path.join(PIECES,'..','..'));sys.path[:0]=[HERE,os.path.join(RACE,'source')]
@@ -10,7 +11,7 @@ def need(ok,what):
  if not ok:bad.append(what)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 SAME=['Breakaway • cargo span','Breakaway • trestle','Open Pipe • boardwalk','Open Pipe • quay','Rock arch • bridge','Rock arch • rim']
-with bpy.data.libraries.load(os.path.join(RACE,'race-canyon.blend')) as (a,b):b.meshes=[n for n in a.meshes if n in SAME or n.startswith(('Water main','Leak','Open Pipe'))]
+with bpy.data.libraries.load(os.path.join(RACE,'race-canyon.blend')) as (a,b):b.meshes=[n for n in a.meshes if n in SAME or n.startswith(('Water main','Leak','Open Pipe','Kick 1','Kick 2','Kick 3','Pool Roofs','Timber face 0','Timber face 1','Timber face 2','Ironstone','Sail'))]
 plain={m.name:m for m in b.meshes};[setattr(m,'name','plain '+n) for n,m in plain.items()]
 new={}
 for f in FILES:
@@ -19,10 +20,12 @@ for f in FILES:
 co=lambda m:np.array([v.co for v in m.vertices]);tree=lambda m:BVHTree.FromPolygons([v.co for v in m.vertices],[p.vertices for p in m.polygons])
 gone=[n for n in plain if n not in new];need(not gone,'every plain mesh has a finished one with the same name'+(' - missing: '+', '.join(gone) if gone else ''))
 def far(points,t):return np.array([t.find_nearest(V(p))[3] for p in points])
-for n in ('Open Pipe • boardwalk','Open Pipe • quay'):                # both ways: nothing sticks out, nothing is missing
+for n in ('Open Pipe • boardwalk','Open Pipe • quay','Kick 1 • deck','Kick 2 • deck','Kick 3 • deck','Pool Roofs • boardwalk'):                # both ways: nothing sticks out, nothing is missing
  A,B=new[n].data,plain[n];d=far(co(A),tree(B)).max();e=far(co(B),tree(A)).max();need(max(d,e)<.02,'%s: at most %.1f mm from the plain surface'%(n,1000*max(d,e)))
 for n,more in (('Breakaway • cargo span',.25),('Breakaway • trestle',.2)):
  a,b=co(new[n].data),co(plain[n]);g=np.maximum(b.min(0)-a.min(0),a.max(0)-b.max(0)).round(2);need(g.max()<=more,'%s: size %s, plain %s, at most %.2f m bigger on a side'%(n,(a.max(0)-a.min(0)).round(1),(b.max(0)-b.min(0)).round(1),max(g.max(),0)))
+for i in range(4):                                                      # loose rocks: from above and from eight sides, never further out than the plain ones
+ n='Ironstone %d'%i;a,b=co(new[n].data),co(plain[n]);need(all((a@np.array([cos(w),sin(w),0])).max()<=(b@np.array([cos(w),sin(w),0])).max()+.03 for w in np.arange(0,6.28,.785)) and abs(a[:,2].max()-b[:,2].max())<.05,'%s: nowhere wider than the plain one, and as high'%n)
 import route as R
 for n in ('Rock arch • bridge','Rock arch • rim'):
  T=tree(new[n].data),tree(plain[n]);hi=[];lo=[]
@@ -55,6 +58,25 @@ for n in ('Rock arch • trim','Water main 1','Water main 2','Water main 3','Wat
 from mathutils import Matrix
 for i,s in enumerate(R.bridges,1):
  x,y,z=(float(k) for k in R.cross(s,0));M=Matrix.Translation((x,y,z))@Matrix.Rotation(float(R.line(s)[2])-np.pi/2,4,'Z');d=above(new['Breakaway • trim'],M);need(d>4.5,'Breakaway • trim at DROP %d: lowest point over the road %.1f m'%(i,d))
+# the layers on the cliffs: none on the road or within two metres of it, and inside the shoulder they lie close against the wall that's there
+with bpy.data.libraries.load(os.path.join(RACE,'race-canyon.blend')) as (a,b):b.meshes=['Headlands • ground']
+G_=tree(b.meshes[0]);P=co(new['Cliff • layers'].data);h=[];side=[]
+for p in P:
+ near=False
+ for i in K.query_ball_point(p[:2],40):
+  if abs((p[0]-X_[i])*np.cos(H_[i])+(p[1]-Y_[i])*np.sin(H_[i]))<.3:
+   u=abs((p[0]-X_[i])*np.sin(H_[i])-(p[1]-Y_[i])*np.cos(H_[i]))
+   if u<R.shoulder(S[i])+.4:
+    k=p[2]-float(R.surface(S[i],min(u,float(R.width(S[i])))))
+    if u<R.width(S[i])+2:h.append(k)
+    elif -.3<k<7:near=True
+ if near:
+  q,no,_,d=G_.find_nearest(V(p))
+  if (V(p)-q).dot(no)>0:side.append(d)                                    # in the air, not in the rock
+h=np.array(h or [99.]);need(not ((h>-.3)&(h<7)).any(),'Cliff • layers: nothing on the road or within 2 m of it, nor less than 7 m over it')
+need(max(side or [0])<1.3,'Cliff • layers: inside the shoulder they stand at most %.2f m out from the wall (%d corners)'%(max(side or [0]),len(side)))
+for n in ('Kick • trim',):
+ T=[tree(new['Kick %d • deck'%i].data) for i in (1,2,3)];h=[min(t.find_nearest(v.co)[3] or 99 for t in T) for v in new[n].data.vertices];need(max(h)<.3,'%s: at most %.0f cm from the ramps'%(n,100*max(h)))
 # the shortcut's own air
 P=co(new['Open Pipe • trim'].data);a,b=R.cuts[1];x0,y0,t0=(float(k) for k in R.line(a));l=(P[:,0]-x0)*np.cos(t0)+(P[:,1]-y0)*np.sin(t0);u=(P[:,0]-x0)*np.sin(t0)-(P[:,1]-y0)*np.cos(t0);h=P[:,2]-R.deck(1,l,u);w=R.shortcut_width(1,l);k=(abs(u)<w-1)&(h>.5);need(h[k].min()>4.5,'Open Pipe • trim: lowest tooth or sign %.1f m over the floor, everything else lies at most %.2f m high'%(h[k].min(),h[(abs(u)<w-1)&(h<=.5)].max()))
 # every mesh: colours, names, triangles, and there and back through a GLB
