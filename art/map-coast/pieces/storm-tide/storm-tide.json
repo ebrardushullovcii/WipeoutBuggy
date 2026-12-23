@@ -1,0 +1,180 @@
+{
+ "level_m": 6.0,
+ "normal_level_m": 0.02,
+ "wave": 11,
+ "rise_seconds": 14,
+ "fall_seconds": 10,
+ "wave_width_m": 36.0,
+ "wave_length_m": 110.0,
+ "wave_speed_mps": 12,
+ "lanes": [
+  {
+   "road": 1,
+   "lane": "a",
+   "start": [
+    -285.8,
+    33.6
+   ],
+   "shore": [
+    -177.5,
+    14.5
+   ],
+   "heading_deg": 350,
+   "walk_left_m": 229
+  },
+  {
+   "road": 1,
+   "lane": "b",
+   "start": [
+    -68.4,
+    -161.8
+   ],
+   "shore": [
+    -87.5,
+    -53.5
+   ],
+   "heading_deg": 100,
+   "walk_left_m": 192
+  },
+  {
+   "road": 2,
+   "lane": "a",
+   "start": [
+    129.5,
+    -112.8
+   ],
+   "shore": [
+    184.5,
+    -17.5
+   ],
+   "heading_deg": 60,
+   "walk_left_m": 192
+  },
+  {
+   "road": 2,
+   "lane": "b",
+   "start": [
+    287.8,
+    148.2
+   ],
+   "shore": [
+    203.5,
+    77.5
+   ],
+   "heading_deg": 220,
+   "walk_left_m": 167
+  },
+  {
+   "road": 3,
+   "lane": "a",
+   "start": [
+    -299.9,
+    62.9
+   ],
+   "shore": [
+    -196.5,
+    100.5
+   ],
+   "heading_deg": 20,
+   "walk_left_m": 215
+  },
+  {
+   "road": 3,
+   "lane": "b",
+   "start": [
+    -154.9,
+    292.9
+   ],
+   "shore": [
+    -192.5,
+    189.5
+   ],
+   "heading_deg": 250,
+   "walk_left_m": 248
+  },
+  {
+   "road": 4,
+   "lane": "a",
+   "start": [
+    283.8,
+    223.6
+   ],
+   "shore": [
+    175.5,
+    204.5
+   ],
+   "heading_deg": 190,
+   "walk_left_m": 173
+  },
+  {
+   "road": 4,
+   "lane": "b",
+   "start": [
+    -26.1,
+    367.9
+   ],
+   "shore": [
+    11.5,
+    264.5
+   ],
+   "heading_deg": 290,
+   "walk_left_m": 150
+  }
+ ],
+ "ship_middles": [
+  [
+   -173.2,
+   -57.7
+  ],
+  [
+   245.3,
+   15.8
+  ],
+  [
+   -237.9,
+   174.5
+  ],
+  [
+   117.4,
+   302.5
+  ]
+ ],
+ "dry_recovery": [
+  "Recovery_01",
+  "Recovery_02",
+  "Recovery_03",
+  "Recovery_04",
+  "Recovery_07",
+  "Recovery_08",
+  "Recovery_09",
+  "Recovery_10",
+  "Recovery_11",
+  "Recovery_12",
+  "Recovery_20",
+  "Recovery_21",
+  "Recovery_22",
+  "Recovery_23",
+  "Recovery_24"
+ ],
+ "moon": {
+  "near": [
+   379,
+   577
+  ],
+  "looks_at": [
+   20,
+   200
+  ],
+  "near_m": 520,
+  "far_m": 1500,
+  "far_below_sea_m": 114,
+  "scale": 7
+ },
+ "barry": {
+  "at": [
+   41.5,
+   82
+  ],
+  "turn_deg": -22
+ }
+}
