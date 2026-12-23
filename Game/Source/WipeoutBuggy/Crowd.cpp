@@ -107,12 +107,11 @@ void ACrowd::MeasureRoads()
 			float Most = LaneHalf;
 			for (const float Way : { -1.f, 1.f })
 			{
-				float Was = Z;
 				for (float Off = 50.f; Off <= LaneHalf + 50.f; Off += 50.f)
 				{
 					const float H = Ground(R.At(i, Off * Way), Z);
-					if (FMath::Abs(H - Was) > 75.f) { Most = FMath::Min(Most, FMath::Max(Off - 130.f, 80.f)); break; }
-					Was = H;
+					// Only a real drop counts. A post or a barrel beside the road is no edge.
+					if (H < Z - 80.f - Off * 0.7f) { Most = FMath::Min(Most, FMath::Max(Off - 130.f, 80.f)); break; }
 				}
 			}
 			Tight += Most < LaneHalf;
@@ -121,7 +120,7 @@ void ACrowd::MeasureRoads()
 		// They close up a few metres before a narrow stretch instead of jumping aside.
 		for (int32 i = 1; i < N; ++i) Wide[i] = FMath::Min(Wide[i], Wide[i - 1] + 45.f);
 		for (int32 i = N - 2; i >= 0; --i) Wide[i] = FMath::Min(Wide[i], Wide[i + 1] + 45.f);
-		UE_LOG(LogTemp, Display, TEXT("Crowd: road %d is %d m long, %d m of it are narrow, the tightest spot leaves %.1f m to each side"), R.Id, N, Tight, FMath::Min(Wide) / 100.f);
+		UE_LOG(LogTemp, Display, TEXT("Crowd: road %d is %d m long, %d m of it are narrow, the tightest spot leaves %.1f m to each side, at %d m"), R.Id, N, Tight, FMath::Min(Wide) / 100.f, Wide.Find(FMath::Min(Wide)));
 	}
 }
 
