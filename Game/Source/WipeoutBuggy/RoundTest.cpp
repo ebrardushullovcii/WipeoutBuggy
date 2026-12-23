@@ -328,12 +328,12 @@ int32 ARoundTest::PickLoot(const TArray<FOffer>& Offers)
 	for (int32 i = 0; i < Offers.Num(); ++i)
 	{
 		const FOffer& O = Offers[i];
-		float* Like = Taste.Find(O.Name);
-		if (!Like) Like = &Taste.Add(O.Name, 0.7f + 0.6f * Dice.FRand());
+		float* Liked = Taste.Find(O.Name);
+		if (!Liked) Liked = &Taste.Add(O.Name, 0.7f + 0.6f * Dice.FRand());
 		const float Base = O.bEffect ? Useful.FindRef(O.Name) * (Now == TEXT("tower") && (O.Name == "Magnet" || O.Name == "Lucky" || O.Name == "Armor") ? 1.3f : 1.f) : O.From ? 1.1f + 0.08f * O.From : L.Weapons.Num() < 3 ? 1.25f : 0.8f;
 		// Skilled players follow the hint on the sign.
 		const float Hint = O.bCompletes ? 6.f : !O.LeadsTo.IsNone() && Skill > 0.6f ? 1.6f : 1.f;
-		const float Score = Base * *Like * (1.f + 0.45f * (O.To - O.From - 1)) * (0.85f + 0.3f * Dice.FRand()) * Hint;
+		const float Score = Base * *Liked * (1.f + 0.45f * (O.To - O.From - 1)) * (0.85f + 0.3f * Dice.FRand()) * Hint;
 		if (Score > Top) { Top = Score; Best = i; }
 	}
 	if (Offers[Best].bCompletes) Supers.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s in wave %d"), *Offers[Best].LeadsTo.ToString(), Round->Wave())));
