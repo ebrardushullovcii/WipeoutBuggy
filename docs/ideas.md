@@ -11,6 +11,18 @@ Ideas that came up but aren't in the [game plan](game-plan.md).
 - **Tricks that power up weapons:** huge tricks make weapons stronger for a few seconds.
 - **Early start bonus:** extra XP for starting the next wave quickly.
 
+## F1 test menu
+
+The menu keeps growing, see [AGENTS.md](../AGENTS.md). Ideas for more:
+
+- **Driving:** floaty or heavy jumps, bouncy or stiff suspension, top speed and acceleration, grip in corners, slippery sand and mud, how quickly the steering reacts on the ground and in the air
+- **Camera:** height, shake, how fast it follows, how wide the view gets at speed
+- **Playground:** three saved setups to switch between while driving, jumping to places on the map, slow motion, endless boost, a meter for jump length and air time with a record
+- **World:** time of day, waves, wind
+- **Vehicles:** every vehicle, driver and upgrade level
+- **Fighting:** dropping in 10, 50 or 300 surfers, any weapon at any level, any tower at any tier for free, skipping to a wave, health that never runs out
+- **Races:** how strong the rivals are, any item, starting from any point of the track
+
 ## Races
 
 - **Beat the clock:** the next tank is under attack and you have to arrive before it breaks.

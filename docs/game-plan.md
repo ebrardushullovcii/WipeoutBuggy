@@ -41,6 +41,8 @@ A minimap shows the crowds, and arrows on the edge of the screen point to danger
 
 ## Driving
 
+**The driving is approved** as it is in the third test version, for a buggy with about two thirds of its upgrades. The default numbers stay, and new ideas can be tried in the F1 test menu first.
+
 - Fun, bouncy arcade driving over big hills.
 - **Moves:** boost, drift and air tricks. Landing tricks fills your boost, and bigger tricks fill more.
 - **Speed:** 76 km/h without boost feels right for a buggy with about two thirds of its upgrades. Boost goes up to about 95 km/h and fills slowly enough that you don't always have it. A new car is slower, see [Cars](#cars).
