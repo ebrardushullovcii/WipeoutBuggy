@@ -31,7 +31,7 @@ void UFinaleStarter::OnWorldBeginPlay(UWorld& World)
 {
 	Super::OnWorldBeginPlay(World);
 	bool bMap = false;
-	for (TActorIterator<ADriveMap> It(&World); It; ++It) { bMap = true; break; }
+	if (TActorIterator<ADriveMap> It(&World); It) { bMap = true; }
 	if (!bMap) return;
 	World.SpawnActor<AWaterSkin>();
 	if (ADriveMap::NameOf(&World) != "Dam") return;
@@ -59,7 +59,7 @@ ADamFinale::ADamFinale()
 
 ADamFinale* ADamFinale::Get(const UWorld* World)
 {
-	if (World) for (TActorIterator<ADamFinale> It(World); It; ++It) return *It;
+	if (World) if (TActorIterator<ADamFinale> It(World); It) return *It;
 	return nullptr;
 }
 
@@ -67,7 +67,7 @@ void ADamFinale::BeginPlay()
 {
 	Super::BeginPlay();
 	FFinalePlan::Get().Load();
-	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) { Map = *It; break; }
+	if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }
 	Sea = ASea::Get(GetWorld());
 	Skin = AWaterSkin::Get(GetWorld());
 	if (Map) { Dry = Map->Recovery; FullDepth = Map->MaxWaterDepth; Lake = Map->WaterLevel * .01f; }

@@ -14,6 +14,7 @@
 
 class AArsenal;
 class ABuggyPawn;
+class AItemThrower;
 class AFxField;
 class ALootField;
 class FPropArt;
@@ -219,6 +220,8 @@ public:
 	FCarTrick Trick;
 	void ResetTrick();
 	AArsenal* Arms() const { return Weapons; }
+	/** What the car throws. */
+	AItemThrower* Items() const { return Thrower; }
 	ALootField* Loot() const { return Chests; }
 	/** The world stands still while the player picks 1 of 3. */
 	void Freeze(bool bOn);
@@ -339,6 +342,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<ATowerActor>> Towers;
 	UPROPERTY() TObjectPtr<USoundBoard> Sounds;
 	UPROPERTY() TObjectPtr<AArsenal> Weapons;
+	UPROPERTY() TObjectPtr<AItemThrower> Thrower;
 	UPROPERTY() TObjectPtr<ALootField> Chests;
 
 	FRoadMap Roads;

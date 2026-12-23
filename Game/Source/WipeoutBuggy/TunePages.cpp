@@ -153,7 +153,7 @@ namespace TunePages
 			else if (Kind == TEXT("Loot")) Label = TEXT("5Loot spot ") + Full.RightChop(5);
 			if (!Label.IsEmpty()) Found.Add(Label, It->GetActorTransform());
 		}
-		for (TActorIterator<AGeyser> It(W); It; ++It) { Found.Add(TEXT("2Gorge"), FTransform(It->Launch.GetSafeNormal2D().Rotation(), It->GetActorLocation() - It->Launch.GetSafeNormal2D() * 900.)); break; }
+		if (TActorIterator<AGeyser> It(W); It) { Found.Add(TEXT("2Gorge"), FTransform(It->Launch.GetSafeNormal2D().Rotation(), It->GetActorLocation() - It->Launch.GetSafeNormal2D() * 900.)); }
 		Found.KeySort([](const FString& A, const FString& B) { return A < B; });
 		for (const auto& F : Found) { Play.Names.Add(F.Key.RightChop(1)); Play.Places.Add(F.Value); }
 	}

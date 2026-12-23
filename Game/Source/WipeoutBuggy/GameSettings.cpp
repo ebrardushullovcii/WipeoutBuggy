@@ -116,7 +116,6 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		bool bTaken = false;
 		for (int32 a = 0; a < (int32)EAct::Count; ++a) bTaken |= a != U.Key && Keys[a][U.Value] == Keys[U.Key][U.Value];
 		if (!bTaken) continue;
-		// Q and E, LB and RB, and the right side of the D-pad stay free: they throw the two items.
 		static const FKey Spare[2][8] = { { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::LeftShift, EKeys::SpaceBar }, { EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_FaceButton_Left } };
 		for (const FKey& K : Spare[U.Value]) if (K.IsValid() && Holder(K, U.Value == 1) == EAct::Count) { Keys[U.Key][U.Value] = K; break; }
 	}
@@ -228,11 +227,19 @@ void FGameSettings::Apply(UWorld* World)
 /** The names in the settings file. They stay as they are, whatever the screen calls them. */
 const TCHAR* FGameSettings::IdOf(EAct A)
 {
-	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Trick"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Back on track"), TEXT("Pause menu") };
+	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Trick"), TEXT("Item 1"), TEXT("Item 2"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Back on track"), TEXT("Pause menu") };
 	return A < EAct::Count ? Names[(int32)A] : TEXT("");
 }
 
-const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : IdOf(A); }
+const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : A == EAct::Item1 ? TEXT("Throw item 1") : A == EAct::Item2 ? TEXT("Throw item 2") : IdOf(A); }
+
+const TArray<FGameSettings::FRaceButton>& FGameSettings::RaceButtons()
+{
+	static const TArray<FRaceButton> List = {
+		{ TEXT("Use your item"), { TEXT("E"), TEXT("Y") }, { EKeys::E, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder } },
+		{ TEXT("Race again"), { TEXT("Back"), TEXT("View") }, { EKeys::BackSpace, EKeys::Gamepad_Special_Left } } };
+	return List;
+}
 
 bool FGameSettings::IsStick(const FKey& K)
 {
@@ -244,7 +251,7 @@ void FGameSettings::DefaultKeys()
 {
 	const FKey Usual[(int32)EAct::Count][2] = {
 		{ EKeys::W, EKeys::Gamepad_RightTrigger }, { EKeys::S, EKeys::Gamepad_LeftTrigger }, { EKeys::A, EKeys::Gamepad_LeftX }, { EKeys::D, EKeys::Gamepad_LeftX },
-		{ EKeys::LeftShift, EKeys::Gamepad_FaceButton_Bottom }, { EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Right }, { EKeys::F, EKeys::Gamepad_RightThumbstick }, { EKeys::B, EKeys::Gamepad_FaceButton_Top },
+		{ EKeys::LeftShift, EKeys::Gamepad_FaceButton_Bottom }, { EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Right }, { EKeys::F, EKeys::Gamepad_RightThumbstick }, { EKeys::Q, EKeys::Gamepad_LeftShoulder }, { EKeys::E, EKeys::Gamepad_RightShoulder }, { EKeys::B, EKeys::Gamepad_FaceButton_Top },
 		{ EKeys::Enter, EKeys::Gamepad_Special_Left }, { EKeys::R, EKeys::Gamepad_DPad_Up }, { EKeys::Escape, EKeys::Gamepad_Special_Right } };
 	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Keys[a][p] = Usual[a][p];
 }

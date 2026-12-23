@@ -67,7 +67,7 @@ protected:
 	float Effect(const TCHAR* Stat) const { return FMergeNumbers::Get(Weapon, Stat); }
 	float Far(const TCHAR* Stat) const { return Effect(Stat) * 100.f; }
 	/** True once after somebody pressed "start now" in the F1 menu. */
-	bool AskedFor() { const bool bNew = Heard != FMergeNumbers::Asked; Heard = FMergeNumbers::Asked; return bNew && EffectOn(); }
+	bool AskedFor() { const bool bNew = LastAsked != FMergeNumbers::Asked; LastAsked = FMergeNumbers::Asked; return bNew && EffectOn(); }
 	/** Only while there is something to fight. */
 	bool Fighting() const;
 	FVector TankAt() const;
@@ -76,5 +76,5 @@ protected:
 	FVector OnFloor(const FVector2f& At, float FromZ) const { return FVector(At.X, At.Y, Floor(At, FromZ)); }
 
 private:
-	int32 Heard = FMergeNumbers::Asked;
+	int32 LastAsked = FMergeNumbers::Asked;
 };

@@ -6,7 +6,8 @@ import bpy, json, os, sys
 
 art, out = sys.argv[sys.argv.index('--') + 1:][:2]
 only = sys.argv[sys.argv.index('--') + 3:]
-FILES = ['slushie-machine', 'frankenfridge', 'frankenfridge/snowman', 'eel-of-fortune', 'bad-hair-day', 'car-wash', 'snow-globe', 'dunk-tank', 'wacky-walter', 'flume-of-doom', 'speed-trap', 'bug-zapper', 'free-samples']
+FILES = ['slushie-machine', 'frankenfridge', 'frankenfridge/snowman', 'eel-of-fortune', 'bad-hair-day', 'car-wash', 'snow-globe', 'dunk-tank', 'wacky-walter', 'flume-of-doom', 'speed-trap', 'bug-zapper', 'free-samples',
+         'go-with-the-flow', 'go-with-the-flow/surfer-flow', 'good-coach-bad-coach']
 os.makedirs(out, exist_ok=True)
 for path in FILES:
     name = path.split('/')[-1]; src, dst = os.path.join(art, 'merged-towers', path.split('/')[0], name + '.blend'), os.path.join(out, name + '.glb')

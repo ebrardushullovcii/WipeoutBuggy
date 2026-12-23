@@ -1,4 +1,4 @@
-// Merged towers: who can merge, what stays of the two, and what all twelve share. Their own shows are in MergedShows.cpp and MergedCrowds.cpp.
+// Merged towers: who can merge, what stays of the two, and what all of them share. Their own shows are in MergedShows.cpp, MergedCrowds.cpp and MergedMax.cpp.
 #include "MergedTowers.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -6,6 +6,7 @@
 #include "GameData.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
+#include "TowerBase.h"
 
 namespace
 {
@@ -36,7 +37,7 @@ namespace
 		if (const FDataRow* Look = FGameData::Get().Table("merged_looks").Find(M.Name))
 		{
 			M.Sound = Look->Text("Sound");
-			M.Place[0] = Look->Num("Place1") * 100.f; M.Place[1] = Look->Num("Place2") * 100.f; M.Gate = Look->Num("Gate") * 100.f;
+			M.Place[0] = Look->Num("Place1") * 100.f; M.Place[1] = Look->Num("Place2") * 100.f; M.Gate = Look->Num("Gate") * 100.f; M.Ramp = FMath::Max(Look->Num("Ramp"), 1.f);
 			M.HitSecond = Look->Num("HitSecond"); M.Speed = Look->Num("Speed") * 100.f; M.Turn = Look->Num("Turn"); M.HurtAfter = Look->Num("HurtAfter"); M.bFrozen = Look->Flag("Frozen");
 			M.Clip = ClipNamed(Look->Text("Clip")); M.BigClip = ClipNamed(Look->Text("BigClip"));
 		}
@@ -155,11 +156,15 @@ namespace MergedTowers
 		// A little too deep looks better than floating. But squares on a slope have blocks under them, and it stands on those.
 		const bool bBlocks = One.Site->Base > 0.f || Two.Site->Base > 0.f;
 		const float Lower = FMath::Min((float)One.GetActorLocation().Z, (float)Two.GetActorLocation().Z);
-		const FVector Stand(Where.X, Where.Y, bBlocks ? Lower : FMath::Min(Lower, Floor));
 		const FRotator Facing(0, FMath::RadiansToDegrees(FMath::Atan2(Front.Y, Front.X)) - 90., 0); // the front is +Y
+		// Where it's steeper, one wide base goes under the whole model instead. Not with Kicker, because nobody could reach her ramp up there.
+		float Top = 0.f, Drop = 0.f;
+		const bool bWide = bBlocks && FMergedArt::Has(M->Name) && One.Info->Name != "RampTower" && Two.Info->Name != "RampTower" && FTowerBase::Needs(Round, M->Name, FVector2f(Where.X, Where.Y), Facing.Yaw, Top, Drop);
+		const FVector Stand(Where.X, Where.Y, bWide ? Top : bBlocks ? Lower : FMath::Min(Lower, Floor));
 
 		ATowerActor* Tower = Round.GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), FTransform(Facing, Stand));
 		if (!Tower) return nullptr;
+		Tower->WideDrop = bWide ? Drop : 0.f;
 		// The square of the first one. It comes later in the list, so whoever asks for that square still gets the tower itself.
 		Tower->Build(&Round, M->Name, One.Site, Round.AllTowers().Num());
 		if (!Tower->Character()) { UE_LOG(LogTemp, Error, TEXT("Merged towers: FTowerAct::For() doesn't call MakeMerged yet, see docs/merged-towers.md")); Tower->Destroy(); return nullptr; }
@@ -208,6 +213,8 @@ void FMergedAct::Join(ATowerActor& One, ATowerActor& Two)
 	for (int32 i = 0; i < 2; ++i)
 	{
 		// They think from where they stand in the model. The wind tunnel goes to the way through the middle.
+		// Max Volume stays where he was, so he still reaches everybody he reached before.
+		if (Halves[i]->Stat("PepRadius") > 0.f) continue;
 		const bool bTunnel = Halves[i]->Stat("LaunchSpeed") > 0.f && Merge.Gate > 0.f;
 		const FVector Stand = Here.TransformPosition(FVector(bTunnel ? 0. : Merge.Place[i], 0, 0));
 		Halves[i]->SetActorLocationAndRotation(Stand, T.GetActorRotation());
@@ -218,7 +225,13 @@ void FMergedAct::Join(ATowerActor& One, ATowerActor& Two)
 	if (ABuggyPawn* Car = R.Car())
 	{
 		const FVector In = Here.InverseTransformPosition(Car->GetActorLocation());
-		if (FMath::Abs(In.X) < 1700. && FMath::Abs(In.Y) < 900. && FMath::Abs(In.X) > Merge.Gate * 0.5 - 250.) Car->PlaceAt(Here.TransformPosition(FVector(0, 2400, 200)), Here.GetRotation().GetRightVector());
+		if (FMath::Abs(In.X) < (T.WideDrop > 0.f ? 2100. : 1700.) && FMath::Abs(In.Y) < 900. && (T.WideDrop > 0.f || Merge.Ramp > 1.f || FMath::Abs(In.X) > Merge.Gate * 0.5 - 250.))
+		{
+			FVector To = Here.TransformPosition(FVector(0, 2400, 200));
+			// On a slope the ground there is somewhere else.
+			if (T.WideDrop > 0.f) To.Z = C->Grid.HeightAt(FVector2f(To.X, To.Y)) + 200.f;
+			Car->PlaceAt(To, Here.GetRotation().GetRightVector());
+		}
 	}
 	// The world may stand still while the player builds, so it has to be there at once.
 	Art.Begin(); Art.Put(Merge.Name, Here, Play, &Memo); Art.End();
@@ -226,7 +239,17 @@ void FMergedAct::Join(ATowerActor& One, ATowerActor& Two)
 
 void FMergedAct::Hide(bool bOn)
 {
-	for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (const ATowerActor* Tower = Half.Get()) for (const ATowerActor::FPiece& P : Tower->Pieces) if (P.Part) P.Part->SetHiddenInGame(bOn);
+	for (const TWeakObjectPtr<ATowerActor>& Half : Halves)
+	{
+		ATowerActor* Tower = Half.Get();
+		if (!Tower) continue;
+		Tower->HideBase(bOn && T.WideDrop > 0.f); // one wide base for both
+		for (const ATowerActor::FPiece& P : Tower->Pieces) if (P.Part) P.Part->SetHiddenInGame(bOn);
+		if (Tower->Pieces.Num()) continue;
+		// Max Volume is made of plain shapes until his model is imported. What stands still by itself is the block on a slope.
+		TInlineComponentArray<UPrimitiveComponent*> Plain(Tower);
+		for (UPrimitiveComponent* P : Plain) if (!P->IsUsingAbsoluteLocation()) P->SetHiddenInGame(bOn);
+	}
 }
 
 /** The shapes that stop the car: only those of the model count. The ramp is the exception, because it is still hers. */
@@ -250,8 +273,8 @@ void FMergedAct::Settle()
 			const FString Name = M->GetStaticMesh() ? M->GetStaticMesh()->GetName() : FString();
 			if (!Name.Contains(TEXT("_Col_"))) continue;
 			if (!bRamp) { Tower->SetSolid(FName(*Name), false); continue; }
-			const FTransform To(Tower->GetActorRotation(), Tower->GetActorLocation());
-			if (!M->GetComponentLocation().Equals(To.GetLocation(), 1.)) M->SetWorldTransform(To, false, nullptr, ETeleportType::TeleportPhysics);
+			const FTransform To(Tower->GetActorRotation(), Tower->GetActorLocation(), FVector(Merge.Ramp));
+			if (!M->GetComponentTransform().Equals(To, 0.01)) M->SetWorldTransform(To, false, nullptr, ETeleportType::TeleportPhysics);
 			// The model has the plain ramp, whatever she had before.
 			if (Name == TEXT("KK_Col_Ramp")) Tower->SetSolid("KK_Col_Ramp", true);
 			else if (Name == TEXT("S1_Col_Ramp")) Tower->SetSolid("S1_Col_Ramp", false);
@@ -324,7 +347,8 @@ void FMergedAct::KnockedOut(bool bOut)
 		Say(TEXT("Knocked"), T.GetActorLocation() + FVector(0, 0, 1000));
 		return;
 	}
-	// Up again. Two of them have their own way of doing that, the others fall over backwards in time.
+	// Up again. Some have their own way of doing that, the others fall over backwards in time.
+	Say(TEXT("Revive"), T.GetActorLocation() + FVector(0, 0, 1000));
 	if (FMergedArt::Seconds(Merge.Name, "Revive") > 0.f) PlayClip("Revive"); else PlayClip("KnockedOut", -1.6f, FMergedArt::Seconds(Merge.Name, "KnockedOut"));
 	for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (ATowerActor* Tower = Half.Get(); Tower && Tower->IsKnockedOut()) Tower->Repair();
 	T.Cooldown = FMath::Max(T.Cooldown, FirstWait);
@@ -338,9 +362,11 @@ void FMergedAct::MeetCar(float Dt, ABuggyPawn& Car)
 	if (FMath::Abs(Eye.X) < Merge.Gate * 0.5 && FMath::Abs(Eye.Y) < 1400.) Car.KeepCameraBelow(T.GetActorLocation().Z + 480.f + FMath::Max(FMath::Abs(float(Eye.Y)) - 500.f, 0.f) * 1.1f);
 }
 
+void FMergedAct::TryClip(FName Clip) { if (!T.IsKnockedOut()) PlayClip(Clip); }
+
 bool FMergedAct::Way(FVector& Start, FVector& Heading) const
 {
-	if (Merge.Gate <= 0.f || !bArt) return false;
+	if (Merge.Gate <= 0.f || !bArt || T.WideDrop > 0.f) return false; // on a wide base the way through is up in the air
 	Heading = -T.GetActorRightVector();
 	Start = T.GetActorLocation() + T.GetActorRightVector() * 3000. + FVector(0, 0, 200);
 	return true;
@@ -602,7 +628,7 @@ void FMergedAct::Shape(float Dt)
 	const bool bOut = T.IsKnockedOut();
 	const float Length = FMergedArt::Seconds(Merge.Name, Play.Clip);
 	Play.Advance(Dt);
-	if (Play.Rate < 0.f ? Play.Time <= 0.f : Play.Time >= Length && Play.Clip != "Idle" && !bOut) PlayClip("Idle");
+	if (Play.Rate < 0.f ? Play.Time <= 0.f : Play.Time >= Length && Play.Clip != "Idle" && !bOut && !bGoesRound) PlayClip("Idle");
 	if (Play.Clip == "Idle" && Length > 0.f)
 	{
 		// Once per round of the idle, two seconds in, they may have something to say.
@@ -617,10 +643,11 @@ void FMergedAct::Shape(float Dt)
 	Art.End();
 }
 
-// ---------------------------------------------------------------- the twelve
+// ---------------------------------------------------------------- all of them
 
 TSharedPtr<FTowerAct> MakeMergedShow(ATowerActor& Tower, const FMergeInfo& Merge);
 TSharedPtr<FTowerAct> MakeMergedCrowd(ATowerActor& Tower, const FMergeInfo& Merge);
+TSharedPtr<FTowerAct> MakeMergedMax(ATowerActor& Tower, const FMergeInfo& Merge);
 
 TSharedPtr<FTowerAct> MakeMerged(ATowerActor& Tower)
 {
@@ -628,5 +655,6 @@ TSharedPtr<FTowerAct> MakeMerged(ATowerActor& Tower)
 	if (!M) return nullptr;
 	if (TSharedPtr<FTowerAct> Own = MakeMergedShow(Tower, *M)) return Own;
 	if (TSharedPtr<FTowerAct> Own = MakeMergedCrowd(Tower, *M)) return Own;
+	if (TSharedPtr<FTowerAct> Own = MakeMergedMax(Tower, *M)) return Own;
 	return MakeShared<FMergedAct>(Tower, *M);
 }

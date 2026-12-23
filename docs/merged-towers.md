@@ -1,35 +1,31 @@
 # Merged towers in the game
 
-The code for all twelve merged towers, and how to switch it on. How they look and move is in [art/merged-towers](../art/merged-towers), their numbers are in [merged_towers.csv](../data/merged_towers.csv) and [merged_looks.csv](../data/merged_looks.csv).
+The code for all fourteen merged towers, and how to switch it on. How they look and move is in [art/merged-towers](../art/merged-towers), their numbers are in [merged_towers.csv](../data/merged_towers.csv) and [merged_looks.csv](../data/merged_looks.csv).
 
-**Nothing here has been compiled or played yet.** It was written on a machine without Unreal. The new files were checked with Clang against the project's real headers and hand-written stand-ins for the engine, so typing errors and wrong calls into our own code are unlikely, but engine calls, materials, speed and how it feels are all untested. The model export and the movement bake did run, for all twelve.
+**Nobody has compiled or played Go With the Flow and Good Coach, Bad Coach yet.** They were written on a machine without Unreal, like the other twelve before them. `MergedMax.cpp` and the other files of the merged towers were checked with Clang against the project's real headers and hand-written stand-ins for the engine, so typing errors and wrong calls into our own code are unlikely. Engine calls, materials, speed and how it feels are untested. The model export and the movement bake did run, for all fourteen.
 
 ## Switch it on
 
-1. **Apply the hook-in.** It changes four files by a few lines each. Without it the game stays as it is.
-   ```
-   git -c core.autocrlf=false apply --3way --ignore-whitespace docs/merged-towers/hook-in.patch
-   ```
-2. **Import the models:** `Game\Tools\Import-Merged.ps1`. `Import-Art.ps1` has to have run once before.
-3. **Import the sounds:** `Game\Tools\Import-Art.ps1 -Only screens`. The sounds of nine towers came to `main` later than the `towers` branch, so merge `main` first. A missing sound is just silent.
-4. **Build, press F1 and open the page Merged towers.**
-5. **After testing one, set `Ready` to `True`** for it in `merged_towers.csv`. Only then does the build screen offer it. Both of its towers have to be ready too.
+1. **The code is hooked in already.** It's part of the `next` branch.
+2. **Get the models.** The twelve are in `art/merged-towers`. Go With the Flow and Good Coach, Bad Coach come with pull request 137.
+3. **Import the models:** `Game\Tools\Import-Merged.ps1`. `Import-Art.ps1` has to have run once before.
+4. **Import what the surfers do in the two with Max Volume:** `Game\Tools\Import-Weapons.ps1`. Until then they fall over instead of drifting, and get hit instead of bumping heads.
+5. **Build, press F1 and open the page Merged towers.**
+6. **After testing one, set `Ready` to `True`** for it in `merged_towers.csv`. Only then does the build screen offer it. Both of its towers have to be ready too.
 
-Without step 2 a merged tower still works: the two towers stay as they are, and only the new power is added.
+Without step 3 a merged tower still works: the two towers stay as they are, and only the new power is added.
 
-### What the hook-in changes
+### Where it's hooked in
 
-If the patch doesn't fit anymore, these are the places, with the line numbers of 23 December on `towers`:
-
-| File | Where | What |
-|---|---|---|
-| `GameData.cpp` | Line 89, the list of tables | Adds `merged_towers` and `merged_looks` |
-| `GameData.cpp` | Line 149, before the `return` of `Load()` | `MergedTowers::AddTo(Files["merged_towers"], Towers);` |
-| `TowerAct.cpp` | Lines 6 and 11 | Declares `MakeMerged`, and `FTowerAct::For()` ends with it |
-| `RoundScreens.cpp` | Lines 310, 371 and 754 | Leaves the merged tower out of the map pins, the counts and the tags. Its two halves have their own |
-| `RoundScreens.cpp` | Line 1015, in `Choice()` | A finished tower shows the merge and its price instead of "You have this one" |
-| `SoundBoard.cpp` | After line 38, the Kicker block | The sounds of all twelve |
-| `SoundBoard.cpp` | Line 122, `Quiet` | The music steps back when two towers merge |
+| File | What |
+|---|---|
+| `GameData.cpp` | `merged_towers` and `merged_looks` in the list of tables, and `MergedTowers::AddTo` before `Load()` returns |
+| `TowerAct.cpp` | `FTowerAct::For()` ends with `MakeMerged` |
+| `RoundScreens.cpp` | Leaves the merged tower out of the map pins, the counts and the tags, and shows the merge and its price for a finished tower |
+| `SoundBoard.cpp` | The sounds of all fourteen, and the music steps back when two towers merge |
+| `MaxAct.cpp` | `FMax::Motivate` motivates every tower. No sweatbands on towers that are part of a merge, because their heads are hidden |
+| `KickerAct.cpp` | No score of her own when she's in Good Coach, Bad Coach. There they give one together |
+| `Crowd.h`, `Crowd.cpp` | Four new moves: `Drift`, `DriftDown`, `WhichWay` and `Bonk` |
 
 ### Together with the other new code
 
@@ -49,13 +45,25 @@ If the patch doesn't fit anymore, these are the places, with the line numbers of
 | `MergedTowers` | Merging, splitting, price, attacks, damage, rides and luring. Shared by all |
 | `MergedArt` | Draws the models. All of them are plain meshes that one picture of movements bends on the graphics card |
 | `MergedShows.cpp` | Slushie Machine, Frankenfridge, Eel of Fortune, Bad Hair Day |
-| `MergedCrowds.cpp` | The other eight |
+| `MergedCrowds.cpp` | Eight more |
+| `MergedMax.cpp` | The two with Max Volume: Go With the Flow and Good Coach, Bad Coach |
 | `MergedPage.cpp` | The F1 page |
 | `Import-Merged.ps1` | Runs `export_merged.py` in Blender, `bake_merged.py` in Python and `build_merged.py` in Unreal |
 
-### Add another one
+### Go With the Flow
 
-Max Volume brings two more, see [max-volume.md](max-volume.md).
+- **The attack:** 0.65 seconds in, a calm whirlpool 20 m wide opens in the thickest crowd. Up to twenty surfers get a rubber ring and cucumber on their eyes, drift around it, and go down the plughole one after the other. That's when it hurts them. Everybody else in reach is hit right away.
+- **Whoever survives** comes back up out of the hole.
+- **Your part:** drift within 10 m of the whirlpool, and everything goes twice as fast for as long as you drift.
+- **SHHH!** Max shushes you when something hits the tower, or when you race past it at more than 80 km/h.
+
+### Good Coach, Bad Coach
+
+- **The attack:** after 0.55 seconds she shouts LEFT and he shouts RIGHT, with two arrows on the road. Up to twenty surfers in the thickest crowd hesitate, run into each other in the middle, and fly off in a pile. The others in reach stand there with no idea where to go, and are hit too.
+- **Your part:** jump off the ramp. Both hold up a score, and together it's always 16. Then every tower is motivated for 8 seconds, `SixteenSeconds` in `rules.csv`, as strongly as Max's cassettes are at his level.
+- **The ramp is 1.35 times as big as Kicker's own,** `Ramp` in `merged_looks.csv`. Her shape for the car grows with it.
+
+### Add another one
 
 1. Put its model in `art/merged-towers` with the clips `Idle`, `Attack` and `KnockedOut`, like the others.
 2. Add a row to `merged_towers.csv` and one to `merged_looks.csv`.
@@ -76,6 +84,7 @@ That's enough for a tower that hits, holds, pushes, wets or lures. If it should 
 | `HurtAfter` | Seconds they're stuck before it hurts, so you see them stuck |
 | `Frozen` | Whether caught surfers freeze |
 | `Clip`, `BigClip` | What caught surfers do, and what big ones do |
+| `Ramp` | How big Kicker's ramp is in it, next to her own. 1 for everybody without her |
 
 ## Decided by the agent who wrote it
 
@@ -88,12 +97,19 @@ The docs left these open. All are easy to change.
 - **Slushie Machine, Snow Globe, Free Samples and Speed Trap hurt later,** 1.5 to 2.4 seconds after they catch somebody. Otherwise most would be gone before you see them stuck.
 - **Gusto's wind tunnel** moves to the way through the middle.
 - **Driving through the Car Wash** plays only `carwash_wash`, without the usual boost sound.
+- **Her score comes from the speed of the jump:** 6 at 50 km/h, 10 at 100 km/h. He gives the rest of 16.
+- **The score waits for an attack, and an attack waits for the score.** They can't do both at once.
+- **Twice as many get the full show** in the two with Max, because one whirlpool and one crash hold more people. It follows the same number in the F1 menu.
+- **Max reaches as far as before the merge.** His half still counts from the place where he stood.
+- **The coaches' heads don't stop the car.** Only their legs do, so nobody bumps into them during the jump.
 
 ## Still missing
 
-- **Surfer moves made for the merges aren't in the crowd yet.** Similar moves stand in. For a new one, add it to `ESurferClip` and to `ClipNames` in `MergedTowers.cpp`, then change `Clip` in the table. `BigClip` is the place for the coming moves of big enemies.
+- **Surfer moves made for the merges aren't in the crowd yet, for the first twelve.** Similar moves stand in. For a new one, add it to `ESurferClip` and to `ClipNames` in `MergedTowers.cpp`, then change `Clip` in the table. The two with Max already have their own. `BigClip` is the place for the coming moves of big enemies.
 - **Bags for Big Phony's four merges.** The models have the moves and the sounds exist, but throwing waits for Big Phony himself.
 - **Flume of Doom, Speed Trap and Big Phony's four** need towers that aren't in the game. Their new power can be tried in the F1 menu.
+- **Sounds for the two with Max.** Sounds of Gurgle, Kicker and Max stand in for now. One file per movement is enough: `FlowAttack`, `FlowKnocked`, `FlowCaught`, `FlowFaster`, `FlowShush`, `FlowGone`, `CoachAttack`, `CoachKnocked`, `CoachCaught`, `CoachBonk`, `CoachScore`, `CoachBlame`, and `Revive` and `Idle` for both. When each moment happens is in `art/speaker-tower/sounds.md` from pull request 137.
+- **Go With the Flow** has only Gurgle's `whirlpool_loop` as its water.
 - **Flume of Doom keeps Kicker's own ramp** as its shape for the car.
 
 ## What to test
@@ -109,6 +125,20 @@ For each tower: put it on a pair of squares, send 40 surfers, start its attack.
 - [ ] Splitting brings back both towers in their old places
 - [ ] A new round leaves nothing behind
 - [ ] Sounds play, and the loops stop with the tower
+
+Go With the Flow:
+
+- [ ] The whirlpool lies flat on the road, also on a slope and on a bridge
+- [ ] The rings sit around the surfers, and the cucumber stays on their eyes
+- [ ] Drifting around it speeds up the water and the surfers, and it calms down when you stop
+- [ ] Nobody is left in the air when the tower is knocked out in the middle
+
+Good Coach, Bad Coach:
+
+- [ ] Drive over the ramp at 60, 75 and 95 km/h. The car doesn't get stuck, and lands on the road
+- [ ] The cards show the same numbers as the text after landing
+- [ ] All towers are motivated after the kid turns the board to = 16
+- [ ] Both halves of the crowd crash in the middle, on the BONK! in the arrows
 
 Once for all of them:
 

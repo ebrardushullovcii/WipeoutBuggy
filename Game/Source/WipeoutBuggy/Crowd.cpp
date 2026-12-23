@@ -35,7 +35,8 @@ namespace
 		TEXT("Surfer_Juggled|Tumble|Fall|Hit"), TEXT("Surfer_Thrown|Tumble|Fall|Hit"), TEXT("Surfer_Huddled|Idle"), TEXT("Surfer_Wrapped|Tumble|Fall|Hit"),
 		TEXT("Surfer_Achoo|Hit"), TEXT("Surfer_Admire|Hit"), TEXT("Surfer_Dazzled|Hit"), TEXT("Surfer_Robbed|Hit"), TEXT("Surfer_ChaseBoard|Run"), TEXT("Surfer_ChaseFist|Run"),
 		TEXT("Surfer_BobRide|Ride|Tumble|Fall|Hit"), TEXT("Surfer_CamelSpin|Surfer_Spun|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_Pirouette|Breaker_Ballet|Tumble|Fall|Hit"), TEXT("Surfer_Kart|Kart|Tumble|Fall|Hit"), TEXT("Surfer_PitStop|KartPitStop|Breaker_HotFeet|Hit"),
-		TEXT("Surfer_Hop|Surfer_HotFeet|Breaker_HotFeet") };
+		TEXT("Surfer_Hop|Surfer_HotFeet|Breaker_HotFeet"),
+		TEXT("Surfer_Drift|Surfer_BobRide|Tumble|Fall|Hit"), TEXT("Surfer_DriftDown|Surfer_Dropped|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_WhichWay|Stunned|Hit"), TEXT("Surfer_Bonk|Surfer_Swatted|Breaker_Swatted|Hit") };
 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f; };
 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
 		{ TEXT("RubberSurfer"), 0.667f, 1.25f, 0.f, 2.4f }, { TEXT("SurferLeader"), 0.667f, 1.25f, 0.f, 2.1f },
@@ -858,10 +859,10 @@ void ACrowd::Ground(FSurfer& S, float Seconds, float Taken)
 	S.DownTaken = FMath::Max(S.DownTaken, Taken);
 }
 
-void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower)
+void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower, bool bForce)
 {
 	if (InAir(S)) { const ATowerActor* T = Round->Tower(ByTower); if (!T || !T->Info || T->Info->Name != "GiantFan") return; }
-	if (S.bDead || Now < S.PushRest || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
+	if (S.bDead || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
 	const float P = Metres * S.Info->PushTaken;
 	if (P <= 0.05f) return;
 	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) S.Along = FMath::Max(S.Along - P, 0.f); return; } // a boss only loses a little ground
@@ -1025,9 +1026,9 @@ void ACrowd::Allure()
 		if (!A.bPulls || Now < A.Next || A.Coming + A.There >= A.Holds) continue;
 		A.Next = Now + 0.2;
 		const int32 Id = A.Id, Free = A.Holds - A.Coming - A.There;
-		TArray<FSurfer*> Around = Gather(FVector2f(A.At.X, A.At.Y), A.Reach * 100.f);
+		TArray<FSurfer*> Nearby = Gather(FVector2f(A.At.X, A.At.Y), A.Reach * 100.f);
 		int32 Sent = 0;
-		for (FSurfer* S : Around) if (Sent < Free && Lure(*S, Id)) ++Sent;
+		for (FSurfer* S : Nearby) if (Sent < Free && Lure(*S, Id)) ++Sent;
 	}
 }
 

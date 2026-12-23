@@ -249,7 +249,7 @@ bool UProfile::InGame(FName Kind, FName Name)
 
 bool UProfile::Owns(FName Kind, FName Name) const
 {
-	if (Kind == KCar && Name == "Buggy" || Kind == KDriver && Name == "NanaNitro" || Kind == KMap && Name == "Coast") return true;
+	if ((Kind == KCar && Name == "Buggy") || (Kind == KDriver && Name == "NanaNitro") || (Kind == KMap && Name == "Coast")) return true;
 	// Four towers are there from the start, the others come with stars.
 	if (Kind == KTower) if (const int32 Need = StarsForTower(Name); Need ? Stars() >= Need : FGameData::Get().TowerOrder.Contains(Name)) return true;
 	const TSet<FName>* Set = Open.Find(Kind);

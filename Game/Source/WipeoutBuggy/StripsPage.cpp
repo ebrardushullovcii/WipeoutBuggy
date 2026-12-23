@@ -51,7 +51,7 @@ namespace StripsPage
 		AFxStrips::Play(Car, P);
 	}
 
-	static AFxField* Balls(const UWorld* W) { for (TActorIterator<AFxField> It(W); It; ++It) return *It; return nullptr; }
+	static AFxField* Balls(const UWorld* W) { if (TActorIterator<AFxField> It(W); It) return *It; return nullptr; }
 
 	static FTunePageMaker Page(TEXT("Strips"), 36, [](FTunePage& P, UTunePanel& Panel)
 	{

@@ -27,7 +27,7 @@ AWaterSkin::AWaterSkin()
 
 AWaterSkin* AWaterSkin::Get(const UWorld* World)
 {
-	for (TActorIterator<AWaterSkin> It(World); It; ++It) return *It;
+	if (TActorIterator<AWaterSkin> It(World); It) return *It;
 	return nullptr;
 }
 
@@ -37,7 +37,7 @@ void AWaterSkin::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!Car) { Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0)); if (Car) AddTickPrerequisiteActor(Car); }
-	if (!Map) for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) { Map = *It; break; }
+	if (!Map) if (TActorIterator<ADriveMap> It(GetWorld()); It) { Map = *It; }
 	if (!Sea) Sea = ASea::Get(GetWorld());
 	if (!Car || !Map) return;
 

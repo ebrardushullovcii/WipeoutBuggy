@@ -212,7 +212,10 @@ void ABuggyPawn::MapKeys()
 	Main(SteerAction, EAct::Left, true); Also(SteerAction, EKeys::Left, true);
 	Map1(SteerAction, EKeys::Gamepad_LeftX);
 	Main(BoostAction, EAct::Boost); Also(BoostAction, EKeys::RightShift);
-	Main(DriftAction, EAct::Drift); Also(DriftAction, EKeys::Gamepad_FaceButton_Left); Also(DriftAction, EKeys::Gamepad_RightShoulder);
+	Main(DriftAction, EAct::Drift); Also(DriftAction, EKeys::Gamepad_FaceButton_Left);
+	// RB throws in a round. Where nobody throws, like in a race, it still drifts.
+	const EAct OnRB = S.Holder(EKeys::Gamepad_RightShoulder, true);
+	if (OnRB == EAct::Count || (!FGameSettings::InRace(OnRB) && !Cast<ARoundController>(GetController()))) Map1(DriftAction, EKeys::Gamepad_RightShoulder);
 	Main(ResetAction, EAct::Reset);
 	if (!Cast<ARoundController>(GetController()) && !Cast<ARaceController>(GetController())) Also(ResetAction, EKeys::Gamepad_FaceButton_Top); // Y builds in a round and throws in a race
 	Map1(HelpAction, EKeys::H); Map1(HelpAction, EKeys::Gamepad_Special_Right);

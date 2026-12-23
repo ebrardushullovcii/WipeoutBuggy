@@ -28,7 +28,9 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// Slip and slide, Flamingo blender and Crab bombers
 	BobRide, CamelSpin, Pirouette, Kart, PitStop,
 	// Whoever stepped on one of Auntie Ouch's children
-	Hop, Num };
+	Hop,
+	// Go With the Flow and Good Coach, Bad Coach
+	Drift, DriftDown, WhichWay, Bonk, Num };
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash };
 
 /** Who caused some damage: the car's weapon, or a tower by its index in the round. */
@@ -36,7 +38,9 @@ struct FDamageFrom
 {
 	int32 Tower = INDEX_NONE;
 	FName Weapon;
-	bool IsCar() const { return Tower == INDEX_NONE; }
+	/** Something thrown from the car. Nobody gets angry at the driver because of a goat. */
+	FName Item;
+	bool IsCar() const { return Tower == INDEX_NONE && Item.IsNone(); }
 };
 
 /** What a boss is up to besides walking its road. */
@@ -188,7 +192,7 @@ public:
 	// ---- things that happen to surfers. All take an index from Near or Alive.
 	float Hurt(FSurfer& S, float Damage, const FDamageFrom& From);
 	/** Slides them back. Direction zero means back down the road. */
-	void Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower = INDEX_NONE);
+	void Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower = INDEX_NONE, bool bForce = false);
 	void Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower = INDEX_NONE, bool bForce = false);
 	/** Whether a normal stop would work on it right now. */
 	bool CanStop(const FSurfer& S) const { return Now >= (S.Info->bBoss ? S.StaggerRest : S.StopRest); }

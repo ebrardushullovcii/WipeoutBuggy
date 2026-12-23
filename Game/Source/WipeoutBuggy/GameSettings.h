@@ -8,7 +8,7 @@
 class UWorld;
 
 /** Things a key or button can do. The order is the one on the settings page. */
-enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Build, Wave, Reset, Menu, Count };
+enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Reset, Menu, Count };
 
 /** One line of the settings screen. */
 struct FSettingRow
@@ -68,7 +68,13 @@ public:
 	FKey KeyOf(EAct A, bool bPad) const { return Keys[(int32)A][bPad ? 1 : 0]; }
 	/** Which action has it already. Count when nobody does. */
 	EAct Holder(const FKey& K, bool bPad) const;
-	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || bPad && (A == EAct::Left || A == EAct::Right); }
+	static bool IsFixed(EAct A, bool bPad) { return A == EAct::Menu || (bPad && (A == EAct::Left || A == EAct::Right)); }
+	/** Whether an action does anything in a race. Building, waves, tricks and throwing only exist in a round, so those may share a button with the race. */
+	static bool InRace(EAct A) { return A != EAct::Build && A != EAct::Wave && A != EAct::Trick && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Count; }
+	/** Buttons the race has for itself. The one list for the main menu, the race's own settings and the race. */
+	struct FRaceButton { const TCHAR* Name; Sign::FKeyName Shown; TArray<FKey> Keys; };
+	static const TArray<FRaceButton>& RaceButtons();
+	static const FRaceButton* RaceButton(const FKey& K) { return RaceButtons().FindByPredicate([&K](const FRaceButton& B) { return B.Keys.Contains(K); }); }
 	static const TCHAR* NameOf(EAct A);
 	static const TCHAR* IdOf(EAct A);
 	/** A nudge of a stick, which arrives like a button but can't be held on to. */

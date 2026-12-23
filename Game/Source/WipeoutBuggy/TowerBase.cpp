@@ -1,0 +1,124 @@
+// What stands under towers on a slope. The models come from art/tower-bases, see docs/tower-bases.md.
+#include "TowerBase.h"
+#include "Components/StaticMeshComponent.h"
+#include "Crowd.h"
+#include "Engine/StaticMesh.h"
+#include "GameData.h"
+#include "MapActors.h"
+#include "Materials/MaterialInterface.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
+
+namespace
+{
+	const TCHAR* const Maps[] = { TEXT("Coast"), TEXT("Redwater"), TEXT("Dam") };
+
+	/** None for the plain block, for a map without a base of its own, and as long as the models aren't imported. */
+	UStaticMesh* Model(const UWorld* World, bool bMerged = false)
+	{
+		if (FTowerBase::Shown > (int32)UE_ARRAY_COUNT(Maps)) return nullptr;
+		const FString Map = FTowerBase::Shown > 0 ? FString(Maps[FTowerBase::Shown - 1]) : ADriveMap::NameOf(World).ToString();
+		const FString Name = TEXT("TowerBase_") + Map + (bMerged ? TEXT("Wide") : TEXT(""));
+		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Art/Towers/Bases/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+
+	/** What has to be on the base: how far its middle is from the tower's along the line of the two, and half its size, in cm. */
+	struct FFootprint { FName Name; float Mid; FVector2f Half; };
+	/** The model is 30 x 12 m. Some merged towers have a sign on one side or something else that sticks out. Measured on the models, up to 30 cm above the ground. */
+	const FVector2f WideHalf(1500.f, 600.f);
+	FFootprint FootprintOf(FName Merged)
+	{
+		static const FFootprint All[] = {
+			{ "SlushieMachine", -270.f, FVector2f(1500.f, 600.f) }, { "FreeSamples", -345.f, FVector2f(1580.f, 600.f) }, { "BugZapper", -170.f, FVector2f(1580.f, 600.f) },
+			{ "DunkTank", -90.f, FVector2f(1680.f, 640.f) }, { "BadHairDay", 0.f, FVector2f(1540.f, 600.f) }, { "SnowGlobe", 60.f, FVector2f(1570.f, 770.f) }, { "WackyWalter", 20.f, FVector2f(1960.f, 600.f) } };
+		for (const FFootprint& F : All) if (F.Name == Merged) return F;
+		return { Merged, 0.f, WideHalf };
+	}
+
+	/** So much uneven ground under a merged tower is fine without a base. Its own feet go 40 cm into the ground, and cars can still get through below it. */
+	constexpr float Level = 60.f;
+
+	/** The front is where the lifebuoy, the gauge and the pipe are. It looks downhill, because that's the side most of which is above the ground. */
+	float Downhill(const ATowerActor& Tower, const FTransform& Foot, bool bMerged)
+	{
+		const float Yaw = Foot.Rotator().Yaw;
+		const ACrowd* Crowd = Tower.Game() ? Tower.Game()->Crowd() : nullptr;
+		if (!Crowd || !Crowd->Grid.IsLoaded()) return Yaw;
+		float Best = Yaw, Low = MAX_flt;
+		for (int32 i = 0; i < 4; i += bMerged ? 2 : 1) // a wide one only fits in two ways
+		{
+			const FVector P = Foot.GetLocation() + FRotator(0, Yaw + 90.f * i, 0).RotateVector(FVector(0, bMerged ? 800 : 600, 0)); // the front is +Y
+			const FVector2f At(P.X, P.Y);
+			if (!Crowd->Grid.IsInside(At)) continue;
+			// A few centimetres don't matter. Then it looks the same way as the tower.
+			if (const float Z = Crowd->Grid.HeightAt(At); Z < Low - 5.f) { Low = Z; Best = Yaw + 90.f * i; }
+		}
+		return Best;
+	}
+}
+
+bool FTowerBase::IsHere(const UWorld* World)
+{
+	// The F1 menu asks all the time, and looking for something that isn't there takes a while.
+	static TWeakObjectPtr<const UWorld> On;
+	static bool bIs = false;
+	if (On.Get() != World) { On = World; bIs = World && Model(World); }
+	return bIs;
+}
+
+bool FTowerBase::Needs(const ARoundGame& Round, FName Merged, const FVector2f& At, float Yaw, float& Top, float& Drop)
+{
+	if (!bWide || !Round.Crowd() || !Round.Crowd()->Grid.IsLoaded()) return false;
+	const FWalkGrid& Grid = Round.Crowd()->Grid;
+	const FFootprint Foot = FootprintOf(Merged);
+	float Low = MAX_flt, High = -MAX_flt;
+	for (float X = -Foot.Half.X; X <= Foot.Half.X; X += 100.f) for (float Y = -Foot.Half.Y; Y <= Foot.Half.Y; Y += 100.f)
+	{
+		const FVector2f P = At + FVector2f(Foot.Mid + X, Y).GetRotated(Yaw);
+		if (!Grid.IsInside(P)) return false;
+		const float Z = Grid.HeightAt(P);
+		Low = FMath::Min(Low, Z); High = FMath::Max(High, Z);
+	}
+	Top = High + Lift; Drop = Top - Low;
+	return High - Low > Level;
+}
+
+UStaticMeshComponent* FTowerBase::Make(ATowerActor& Tower, const FTransform& Place, float Drop, bool bMerged)
+{
+	const FFootprint Print = bMerged ? FootprintOf(Tower.Info->Name) : FFootprint{ NAME_None, 0.f, FVector2f(415.f, 415.f) };
+	const FTransform Foot(Place.GetRotation(), Place.TransformPosition(FVector(Print.Mid, 0, 0)));
+	UStaticMeshComponent* B = NewObject<UStaticMeshComponent>(&Tower);
+	const float Deep = FMath::Max(Drop, 0.f) + 40.f;
+	FTransform At = Foot;
+	if (UStaticMesh* Mesh = Model(Tower.GetWorld(), bMerged))
+	{
+		// It goes 6.2 m down, and whatever isn't needed is in the ground. On the steepest slopes the F1 menu allows it gets longer, so it never floats.
+		B->SetStaticMesh(Mesh);
+		const float Has = -Mesh->GetBoundingBox().Min.Z;
+		const FVector2f Size = bMerged ? Print.Half / WideHalf : FVector2f(1.f, 1.f);
+		At = FTransform(FRotator(0, Downhill(Tower, Foot, bMerged), 0), Foot.GetLocation() + FVector(0, 0, 2.f), FVector(Size.X, Size.Y, Has > 0.f ? FMath::Max(1.f, Deep / Has) : 1.f));
+	}
+	else
+	{
+		B->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Cube.Cube")).TryLoad()));
+		if (UMaterialInterface* M = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/MI_Marine_enamel.MI_Marine_enamel")).TryLoad())) B->SetMaterial(0, M);
+		At = FTransform(Foot.GetRotation(), Foot.GetLocation() - FVector(0, 0, Deep * 0.5f - 2.f), FVector(Print.Half.X / 50.f, Print.Half.Y / 50.f, Deep / 100.f));
+	}
+	// Only the car bumps into it, and a preview stops nobody.
+	B->SetCollisionEnabled(Tower.Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	B->SetCollisionObjectType(ECC_WorldDynamic);
+	B->SetCollisionResponseToAllChannels(ECR_Ignore);
+	B->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+	B->SetMobility(EComponentMobility::Movable);
+	// It doesn't squash and stretch with the tower.
+	B->SetUsingAbsoluteLocation(true); B->SetUsingAbsoluteRotation(true); B->SetUsingAbsoluteScale(true);
+	B->SetupAttachment(Tower.GetRootComponent());
+	B->SetWorldTransform(At);
+	B->RegisterComponent();
+	return B;
+}
+
+void FTowerBase::Renew(const ARoundGame& Round)
+{
+	for (ATowerActor* T : Round.AllTowers()) if (T) T->SetBase();
+}

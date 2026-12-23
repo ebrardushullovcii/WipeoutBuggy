@@ -45,7 +45,7 @@ void ARaceFlight::Begin(ARaceDirector* InRace)
 
 ARaceFlight* ARaceFlight::Of(const UWorld* World)
 {
-	if (World) for (TActorIterator<ARaceFlight> It(World); It; ++It) return *It;
+	if (World) if (TActorIterator<ARaceFlight> It(World); It) return *It;
 	return nullptr;
 }
 
@@ -64,7 +64,7 @@ void ARaceFlight::Tick(float Dt)
 	Age += Dt;
 	const ERacePhase Phase = Race->GetPhase();
 	if (Phase != ERacePhase::Done) bCircled = false;
-	if (Flight == EFlight::Grid && Phase != ERacePhase::Count || Flight == EFlight::Winner && Phase != ERacePhase::Done) Stop();
+	if ((Flight == EFlight::Grid && Phase != ERacePhase::Count) || (Flight == EFlight::Winner && Phase != ERacePhase::Done)) Stop();
 	if (bWinner && !bCircled && Phase == ERacePhase::Done && Race->GetDoneAge() > WinnerFrom && Race->GetFinal().Num())
 	{
 		bCircled = true;

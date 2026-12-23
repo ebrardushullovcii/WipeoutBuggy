@@ -14,7 +14,7 @@ namespace WorldPage
 	static int32 MapGulls = 64;
 	static TWeakObjectPtr<UWorld> Done;
 
-	template <class T> static T* First(UWorld* W) { if (W) for (TActorIterator<T> It(W); It; ++It) return *It; return nullptr; }
+	template <class T> static T* First(UWorld* W) { if (W) if (TActorIterator<T> It(W); It) return *It; return nullptr; }
 
 	static void Apply(UWorld* W)
 	{

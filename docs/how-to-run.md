@@ -9,7 +9,10 @@
 | Gas, brake and reverse | W, S | RT, LT |
 | Steer | A, D | Left stick |
 | Boost | Shift | A |
-| Brake, and drift with steering | Space | B, X or RB |
+| Brake, and drift with steering | Space | B or X, in a race RB too |
+| Throw item 1. Hold to aim, let go to throw, tap to drop it behind you | Left mouse button or Q | LB |
+| Throw item 2 | Right mouse button or E | RB |
+| Move the ring while you aim | Mouse | Right stick |
 | The car's trick, crowd surfing for the buggy. A second press ends a wheelie | F | Press the right stick (R3) |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
@@ -131,7 +134,7 @@ Blue lines differ from the default.
 | Go racing | Drive the first race, from the coast |
 | Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how many rivals there are, bridges, endless life |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building |
-| Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, 5,000 XP |
+| Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, what stands under towers on a slope (this map's own, another map's, or a plain block), how far that stands above the ground, one wide base under merged towers, a freezer on the steepest place around the car, 5,000 XP |
 | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
 | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
 | Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how often he burps |
@@ -146,7 +149,7 @@ Blue lines differ from the default.
 | Clamantha | The bank at any tier, fill the vault, pay out, send the shark, her best trick right now, 50 XP next to her, 25 surfers for her, interest, how much fits into the vault, credit on or off, and how much XP she saved in this round |
 | Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off. The same page has the ten with a job of their own: drop them in, let the closest one show its next move, take his things, expose all cardboard sneaks, let a hitchhiker jump on, and what each of them does, from how many people the worried mum dresses to how long a tower sleeps |
 | Enemies in the waves | Which of the newer enemies come in the waves, all or one by one, whether those without a model come too, and how many. Good for leaving somebody out whose model or code doesn't work yet |
-| Merged towers | Put any of the twelve on the closest pair of squares, start its attack, send surfers, drive through it, knock it out, split it again. Damage, pauses, how long surfers are stuck, how many get the full show, a calm version, and merging in normal rounds or for free. How to switch them on is in [merged-towers.md](merged-towers.md) |
+| Merged towers | Put any of the fourteen on the closest pair of squares, start its attack, send surfers, drive through it, knock it out, split it again. Damage, pauses, how long surfers are stuck, how many get the full show, a calm version, and merging in normal rounds or for free. Play any of their movements. For the two with Max Volume: open the whirlpool or the arrows in front of you, how big and how fast the whirlpool is, the rubber rings, the coach's score, and how long the crowd hesitates. How to switch them on is in [merged-towers.md](merged-towers.md) |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Effect extras | Drop five hot dogs, get hungry, prick the nearest surfer, a trick without a trick, the grudge in numbers above every enemy, the aerial with its charms, how big it and they are, and all of them in turn, how many enemies show their socks, notes and spines, a second effect as the key for nine merges, and how long wet socks, show-off and the stumble last |
@@ -157,6 +160,7 @@ Blue lines differ from the default.
 | Weapon sizes | How big weapons look, all at once or one by one. It changes nothing about how far they hit |
 | Trick | Any car's trick on any car, how long and how hard, how much rest in between |
 | More tricks | The wheelie, the hammer throw and the dropped scoop: do one right now, skip to its next part, how high, how wild, how many surfers and how far they fly |
+| Items | Grandpa and the goat: how far you can throw them, how big the ring is, how hard they hit and how far people fly, when he shouts, how long the goat stays. How many you get, how soon the next one is ready, how the ring finds crowds and moves, slow motion while aiming, RB for drifting again. The springboard and how deep it bends, the rope of floats or drawn lines, the column of light, and every movement of the models in front of the car |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
 | Surfing | Whether cars surf on water, never, only when the lake floods back or everywhere, from which speed on, and the boards under the wheels |
 | Moving water | Let the storm tide or Redwater's flood come and go, any height by hand, how high and how fast it comes, from which depth on surfers swim, whether ships and buckets float, a hole in the water. Only once it is [hooked in](moving-water.md) |
@@ -199,9 +203,11 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Only the animals changed | `.\Import-Wildlife.ps1` |
 | New splashes, fire, smoke or lightning in `art/effects` | `.\Import-Art.ps1 -Only effects` |
 | The dam's finale | `.\Import-Finale.ps1 -Baked finale-baked.zip`, see [finale-code.md](finale-code.md) |
-| Merged towers | `.\Import-Merged.ps1` |
+| Merged towers | `.\Import-Merged.ps1`, and `.\Import-Weapons.ps1` for what surfers do in the two with Max Volume |
+| What towers stand on where it's steep | `.\Import-Bases.ps1` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the race track, rivals or items | `.\Import-Race.ps1` |
+| Grandpa, the goat, the springboard or the marks for aiming | `.\Import-Items.ps1` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
 | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
