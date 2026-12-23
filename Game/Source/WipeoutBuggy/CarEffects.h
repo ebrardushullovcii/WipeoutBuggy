@@ -51,6 +51,8 @@ public:
 	static inline bool bNumbers = false, bAerial = true, bAllCharms = false;
 	/** Only this many enemies closest to the car wear their socks, notes and spines. */
 	static inline int32 MostSigns = 40;
+	/** F1: the aerial with its charms, and only the charms, times their normal size. */
+	static inline float AerialScale = 1.f, CharmScale = 1.f;
 
 private:
 	/** What the car remembers about one surfer. */
