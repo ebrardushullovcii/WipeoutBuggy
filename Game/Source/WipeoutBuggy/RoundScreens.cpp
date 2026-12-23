@@ -245,8 +245,8 @@ void SRoundScreens::Minimap(const FPainter& P) const
 		const FVector2f D = At + MapDot(FVector2f(C.At.X, C.At.Y));
 		const float R = 9.f * Pulse;
 		P.Line(TArray<FVector2f>{ D + FVector2f(0, -R), D + FVector2f(R, 0), D + FVector2f(0, R), D + FVector2f(-R, 0), D + FVector2f(0, -R) }, Cream, 9.f);
-		P.Line(TArray<FVector2f>{ D + FVector2f(0, -R), D + FVector2f(R, 0), D + FVector2f(0, R), D + FVector2f(-R, 0), D + FVector2f(0, -R) }, Purple, 5.f);
-		P.Fill(D - FVector2f(5, 5), { 10, 10 }, Purple, 2);
+		P.Line(TArray<FVector2f>{ D + FVector2f(0, -R), D + FVector2f(R, 0), D + FVector2f(0, R), D + FVector2f(-R, 0), D + FVector2f(0, -R) }, C.bGold ? Mustard : Purple, 5.f);
+		P.Fill(D - FVector2f(5, 5), { 10, 10 }, C.bGold ? Mustard : Purple, 2);
 	}
 	const FVector2f Tk = At + MapDot(M.Tank);
 	P.Circle(Tk, 16, Ink); P.Circle(Tk, 12.5f, Water, 0); P.Line(TArray<FVector2f>{ Tk + FVector2f(0, -8), Tk + FVector2f(4.5f, 0), Tk + FVector2f(0, 4), Tk + FVector2f(-4.5f, 0), Tk + FVector2f(0, -8) }, Cream, 3);
@@ -341,7 +341,12 @@ void SRoundScreens::ChestTags(const FPainter& P) const
 		const bool bHurry = Left < 10.f;
 		const float Hop = bHurry ? FMath::Abs(FMath::Sin(Now * 7.0)) * 10.f : 3.f * FMath::Sin(Now * 3.0);
 		const FVector2f At(S.X, S.Y - Hop);
-		P.Circle(At, Size * .5f + 4.f, Ink); P.Circle(At, Size * .5f, Purple); P.Image(TEXT("chest"), At - FVector2f(Size, Size) * .42f, { Size * .84f, Size * .84f });
+		P.Circle(At, Size * .5f + 4.f, Ink); P.Circle(At, Size * .5f, C.bGold ? Mustard : Purple);
+		// The rim runs down with the time.
+		TArray<FVector2f> Rim; const float Share = Left / FMath::Max(C.Stay, 1.f);
+		for (int32 k = 0; k <= FMath::RoundToInt(28 * Share); ++k) { const float A = -PI * .5f + k * 2.f * PI / 28.f; Rim.Add(At + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (Size * .5f + 1.f)); }
+		P.Line(Rim, Cream, 6.f);
+		P.Image(TEXT("chest"), At - FVector2f(Size, Size) * .42f, { Size * .84f, Size * .84f });
 		P.Text(FString::Printf(TEXT("%d s"), FMath::CeilToInt(Left)), At + FVector2f(0, Size * .5f - 2.f), EFont::Black, 28, bHurry ? Mustard : Cream, EAlign::Center, 5);
 	}
 }

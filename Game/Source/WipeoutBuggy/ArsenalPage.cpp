@@ -82,6 +82,7 @@ namespace ArsenalPage
 		UTunePanel* Me = &Panel;
 		const auto G = [Me] { return Round(Me->World()); };
 		P.Action(TEXT("A chest right in front of the car"), [G] { if (ARoundGame* R = G()) R->Loot()->DropAhead(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the map"), R ? R->Loot()->Chests().Num() : 0); });
+		P.Action(TEXT("A golden chest, like after a good jump"), [G] { if (ARoundGame* R = G()) R->Loot()->DropAhead(true); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d golden spots"), R ? R->Loot()->GoldSpots() : 0); });
 		P.Action(TEXT("A chest on every loot spot"), [G] { if (ARoundGame* R = G()) R->Loot()->DropEverywhere(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d spots"), R ? R->Loot()->Spots() : 0); });
 		P.Choice(TEXT("Six weapons at the top level (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("The first six"), TEXT("Things that fall and burn"), TEXT("The party"), TEXT("Two super weapons and friends") }; }, [] { return Mix; }, [](int32 I) { Mix = I; })
 			.OnEnter([G]
@@ -94,6 +95,7 @@ namespace ArsenalPage
 			.OnEnter([G] { if (ARoundGame* R = G()) { NearlySuper(R, Super ? "Tsunami" : "Pinball"); R->Loot()->DropAhead(); } });
 		P.Number(TEXT("Chests per wave"), TEXT("%"), "ChestCount", 50, 0, 600, 0, [] { return ALootField::ChestScale * 100.0; }, [](double V) { ALootField::ChestScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Chests stay for, 0 is the usual time"), TEXT("s"), "ChestStay", 15, 0, 300, 0, [] { return ALootField::StaySeconds; }, [](double V) { ALootField::StaySeconds = V; }).Starts(0);
+		P.Number(TEXT("Extra luck in golden chests"), TEXT("%"), "GoldLuck", 20, 0, 400, 0, [] { return ALootField::GoldLuck * 100.0; }, [](double V) { ALootField::GoldLuck = V / 100.0; }).Starts(120);
 		P.Number(TEXT("Damage of all weapons"), TEXT("%"), "WeaponDamage", 10, 0, 1000, 0, [] { return AArsenal::DamageScale * 100.0; }, [](double V) { AArsenal::DamageScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How fast all weapons fire"), TEXT("%"), "WeaponRate", 10, 10, 500, 0, [] { return AArsenal::RateScale * 100.0; }, [](double V) { AArsenal::RateScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Shaking from big hits"), TEXT("%"), "WeaponShake", 10, 0, 300, 0, [] { return AArsenal::ShakeScale * 100.0; }, [](double V) { AArsenal::ShakeScale = V / 100.0; }).Starts(100);

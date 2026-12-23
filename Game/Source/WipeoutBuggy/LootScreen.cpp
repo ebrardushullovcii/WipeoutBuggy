@@ -252,9 +252,9 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		int32 Best = 0; for (const FOffer& O : Offers) Best = FMath::Max(Best, O.Rarity);
 		if (Best == 2) Round.Noise2D("LootEpic"); else if (Best == 1) Round.Noise2D("LootRare");
 	}
-	const float HeadW = Measure(TEXT("PICK ONE!"), Font(EFont::Sign, 50)).X + 108.f;
+	const float HeadW = Measure(Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!"), Font(EFont::Sign, 50)).X + 108.f;
 	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
-	S.Text(TEXT("PICK ONE!"), { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	S.Text(Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!"), { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
 
 	const int32 N = Offers.Num();
 	const float X0 = W * .5f - (N * CardW + (N - 1) * CardGap) * .5f;

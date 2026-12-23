@@ -72,7 +72,7 @@ public:
 	static int32 MostWeaponLevel(FName Name);
 
 	/** Three things to choose from, or fewer when nearly everything is full. */
-	TArray<FOffer> Roll(FRandomStream& Dice) const;
+	TArray<FOffer> Roll(FRandomStream& Dice, float ExtraLuck = 0.f, bool bRareForSure = false) const;
 	/** Takes an offer. Returns the super weapon it made, if any. */
 	FName Take(const FOffer& O);
 	/** For the F1 menu and tests. Level 0 takes it away. */

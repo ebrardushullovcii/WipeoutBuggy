@@ -16,6 +16,9 @@ struct FChest
 	/** On the crowd's clock. */
 	double Born = 0, Until = 0;
 	bool bLanded = false, bLeaving = false, bJump = false;
+	/** Golden: on a roof, a cliff or an island that takes a good jump. Its loot is better. */
+	bool bGold = false;
+	float Stay = 45;
 	float Clack = 0;
 	FPropMemo Memo;
 };
@@ -38,12 +41,12 @@ public:
 	/** Drops one right here. Jump chests are those that need a good jump. */
 	void Drop(const FVector& At, bool bJump);
 	/** For the F1 menu: right in front of the car, or one on every spot. */
-	void DropAhead();
+	void DropAhead(bool bGold = false);
 	void DropEverywhere();
 	void Advance(float Dt);
 	void Draw(FPropArt& Art, float Dt);
 	/** What a chest would show now, without a chest. */
-	void Open();
+	void Open(bool bGold = false);
 
 	// ---- the pick
 	bool IsPicking() const { return bPicking; }
@@ -56,6 +59,8 @@ public:
 	const TArray<FChest>& Chests() const { return Boxes; }
 	float SecondsLeft(const FChest& C) const;
 	int32 Spots() const { return Places.Num(); }
+	int32 GoldSpots() const { int32 N = 0; for (const bool b : Hard) N += b; return N; }
+	bool IsGold() const { return bOpenGold; }
 
 	/** A test decides by itself, without the screen and without a pause. */
 	TFunction<int32(const TArray<FOffer>&)> Decide;
@@ -64,12 +69,16 @@ public:
 	TArray<FString> Picks;
 
 	// ---- from the F1 menu
-	static inline float StaySeconds = 0.f, ChestScale = 1.f;
+	static inline float StaySeconds = 0.f, ChestScale = 1.f, GoldLuck = 1.2f;
 
 private:
 	struct FPlan { double At; int32 Place; };
 	void Touch(int32 Chest);
 	double Now() const;
+	/** How much of a spot's surroundings is a drop or water. Measured, so a new map needs no list. */
+	float DropAround(const FVector& At) const;
+	TArray<bool> Hard;
+	bool bOpenGold = false;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	TArray<FTransform> Places;

@@ -79,7 +79,7 @@ bool FLoadout::IsFull() const
 	return Weapons.Num() >= D.Rule("WeaponSlots") && Effects.Num() >= D.Rule("EffectSlots");
 }
 
-TArray<FOffer> FLoadout::Roll(FRandomStream& Dice) const
+TArray<FOffer> FLoadout::Roll(FRandomStream& Dice, float ExtraLuck, bool bRareForSure) const
 {
 	const FGameData& D = FGameData::Get();
 	struct FChance { FOffer Offer; float Weight = 1.f; };
@@ -130,13 +130,16 @@ TArray<FOffer> FLoadout::Roll(FRandomStream& Dice) const
 		float Luck = Dice.FRand();
 		for (int32 r = Rarity.Num() - 1; r > 0; --r)
 		{
-			Luck -= Rarity[r].Num("BaseChance") + Rarity[r].Num("ChancePerLuck") * Power.Luck;
-			if (Luck < 0.f) { O.Rarity = r; Levels = Rarity[r].Int("LevelsGiven"); break; }
+			Luck -= Rarity[r].Num("BaseChance") + Rarity[r].Num("ChancePerLuck") * (Power.Luck + ExtraLuck);
+			// One of the three is rare at the very least when the chest was hard to reach.
+			if (Luck < 0.f || (bRareForSure && i == 0 && r == 1)) { O.Rarity = r; Levels = Rarity[r].Int("LevelsGiven"); break; }
 		}
 		O.To = FMath::Min(O.From + Levels, O.bEffect ? MostEffect : MostWeapon);
 		O.LeadsTo = LeadsTo(O, O.bCompletes);
 		Out.Add(O);
 	}
+	// The sure one shouldn't always hang on the left.
+	if (bRareForSure && Out.Num() > 1) Out.Swap(0, Dice.RandRange(0, Out.Num() - 1));
 	return Out;
 }
 
