@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-822 effects in 2781 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+864 effects in 2912 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -755,6 +755,48 @@ The speeds and distances are proposals.
 | `tough_hit_pot` | A tough one, step 2: a hit on the cooking pot. BONG. | 8 | no | 0.4 s | -25 | 3 | 90 ms | ±7% | Instead of surfer_bonk, as long as he wears step 2. The more often you hear it, the more you should bring something bigger |
 | `tough_off` **!** | A tough one loses his gear: pot, grate and noodles, all over the road. | 4 | no | 0.9 s | -22.5 | 2 | 250 ms | ±6% | When he drops from step 2 to 1. For step 1 to none use tough_off_small |
 | `tough_off_small` | A tough one loses his water wings. Mother won't be happy. | 4 | no | 0.7 s | -24.5 | 2 | 250 ms | ±6% | When he drops from step 1 to none |
+| `lullaby_song` **!** | The lullaby singer: three seconds of the softest song in the world. If he gets to the end, your tower is asleep. | 3 | no | 3.1 s | -18.5 | 1 | 1000 ms | - | Exactly the 3.0 s of his song, in 3D on him, up to 120 m: you have to hear this one. Stop it in 0.05 s when he's interrupted and play lullaby_broken. The long high note begins at 2.2 s |
+| `lullaby_broken` **!** | The lullaby singer is interrupted. Twang. He has to start again. | 4 | no | 0.6 s | -21 | 1 | 600 ms | ±5% | When he's hit hard, stunned, frozen or pushed away while he sings |
+| `lullaby_sleeps` **!** | A tower falls asleep. A very big yawn, and a nightcap. | 3 | no | 1.9 s | -18.5 | 1 | 800 ms | ±3% | In 3D on the tower and quietly for everybody, on the last note. Then lullaby_snore_loop on the tower |
+| `lullaby_snore_loop` **!** | A tower is asleep and snores. Drive past to wake it up. | 1 | yes | 5.0 s | -24 | 2 | - | - | In 3D on the sleeping tower for 12 s, up to 100 m, so you can find it. The second one at pitch 1.12 |
+| `lullaby_wakes` **!** | The tower is awake again. Hm? What? I wasn't asleep! | 3 | no | 1.2 s | -19 | 1 | 500 ms | ±4% | When you drive past, or after 12 s |
+| `lullaby_down` | The lullaby singer is beaten. His moon falls on him, he hugs it, and sleeps. | 2 | no | 1.6 s | -23 | 1 | 500 ms | ±5% | When he's beaten |
+| `melon_throw` | The melon dad: one finger in the wind, a very long breath, and hup. | 4 | no | 1.3 s | -23 | 1 | 1000 ms | ±5% | In 3D on him, up to 90 m. The melon leaves his hands at 0.75 s, then melon_flies |
+| `melon_flies` **!** | A melon is in the air, on its way to your tank. You have two seconds. | 3 | no | 2.0 s | -20 | 2 | 400 ms | - | 2.0 s from his hands to the tank, in 3D on the melon and also quietly for everybody. Then melon_tank, or melon_lands when it's thrown at you |
+| `melon_tank` **!** | A melon hits the water tank. BONK, splosh. | 5 | no | 0.8 s | -17.5 | 1 | 150 ms | ±5% | Instead of tank_hit, for everybody. It's how you notice that somebody throws from far away |
+| `melon_lands` | A melon lands where you just were. Splotch. | 5 | no | 0.6 s | -21 | 2 | 150 ms | ±7% | When it hits the ground. If it hits you, car_hit on top |
+| `melon_cheer` | The melon dad: a perfect throw, again. He celebrates alone. | 3 | no | 1.1 s | -26 | 1 | 2500 ms | ±5% | After a hit, with Dad_Cheer |
+| `melon_down` | The melon dad is beaten: all his melons roll out, and he sits down on the last one. | 3 | no | 1.5 s | -21 | 1 | 500 ms | ±5% | With Dad_Down |
+| `hitch_hey` **!** | The hitchhiker: hello! Are you going to the tank? | 5 | no | 0.7 s | -23 | 1 | 2500 ms | ±5% | In 3D on him when you come within 20 m and are slow enough. Faster than 13 m/s he can't get on |
+| `hitch_on` **!** | The hitchhiker is on your car. Thank you so much! | 4 | no | 1.0 s | -19.5 | 1 | 300 ms | ±4% | 2D when he lands on the car. The pitch goes down with each one: 1.0, 0.94, 0.88 and 0.82 for the fourth, because the car gets heavier |
+| `hitch_ride_loop` **!** | The hitchhikers enjoy the ride. A pan clatters, somebody hums. | 1 | yes | 6.0 s | -26.5 | 1 | - | - | 2D while at least one sits on the car. Volume 0.6 for one, 1.0 for four. A flip, a drift or a hard landing gets rid of them |
+| `hitch_thanks` **!** | The hitchhiker: this is me. Thanks for the lift! And now he hits your tank. | 3 | no | 1.4 s | -19.5 | 1 | 500 ms | ±4% | When he hops off, 25 m from the tank. It should make you say 'oh no' |
+| `hitch_off` **!** | The hitchhiker is thrown off, and his tent unfolds over him. | 5 | no | 1.2 s | -20.5 | 2 | 150 ms | ±6% | On a flip, a drift or a hard landing, once per hitchhiker |
+| `twins_loop` | The get-along twins argue. You pushed me! No, YOU pushed ME! | 1 | yes | 6.0 s | -27.5 | 1 | - | - | In 3D on the closest pair |
+| `twins_one_down` **!** | One twin is beaten. He hangs in the shirt. Four seconds, then the other one wakes him up! | 3 | no | 0.7 s | -20 | 1 | 300 ms | ±4% | When one of the two is beaten, then twins_waking starts right away |
+| `twins_waking` **!** | The get-along twins: he drags his brother along and shakes him, faster and faster. SLAP. Awake again. | 2 | no | 4.7 s | -20 | 1 | 500 ms | - | Exactly the 4.0 s until the slap: a clock you can hear. In 3D on them, up to 80 m. If you beat the second one in time, stop it in 0.05 s and play twins_hug |
+| `twins_hug` **!** | Both twins are beaten. They look at each other. And hug. | 3 | no | 1.8 s | -20 | 1 | 400 ms | ±4% | When both are beaten within the 4 seconds |
+| `comber_loop` **!** | The beachcomber: bip... bip.. bip. His detector has found your XP. | 1 | yes | 4.0 s | -26.5 | 1 | - | - | In 3D on the closest one. Pitch 0.85 with an empty sack, up to 1.2 when it's almost full |
+| `comber_scoop` | The beachcomber puts your XP into his sack. Yours! | 5 | no | 0.4 s | -24.5 | 1 | 350 ms | ±6% | Each time he picks something up. For you it should sound like a small loss |
+| `comber_full` **!** | The beachcomber: the sack is full. He looks around. And runs. | 3 | no | 1.3 s | -20 | 1 | 800 ms | ±4% | When the sack is full and he turns round. In 3D and quietly for everybody: chase him! |
+| `comber_flees_loop` **!** | The beachcomber runs home with everything you've earned. | 1 | yes | 3.6 s | -23.5 | 1 | - | - | In 3D on him, up to 120 m. He's gone after about 30 s |
+| `comber_bursts` **!** | The beachcomber is caught. The sack bursts, and there's a bit more in it than he took. | 3 | no | 1.6 s | -17.5 | 1 | 500 ms | ±4% | When he's beaten with something in the sack. Then the normal xp sounds |
+| `worrier_dresses` | The worried mum puts water wings on somebody. Nobody goes surfing without water wings! | 6 | no | 1.1 s | -23 | 1 | 600 ms | ±5% | When the gear appears, once for the group. Beat her first |
+| `worrier_down` | The worried mum is beaten, and wears everything herself. | 2 | no | 1.2 s | -21.5 | 1 | 500 ms | ±5% | With Mum_Down |
+| `sneak_loop` **!** | The cardboard sneak: tip, toe, tip, toe. Trees don't do that. | 1 | yes | 6.0 s | -28.5 | 1 | - | - | In 3D on the closest one within 35 m, while he still has his cardboard. It's the only hint |
+| `sneak_caught` **!** | The cardboard sneak is caught. The tree falls over, and there he stands in his underpants. | 4 | no | 1.3 s | -20 | 1 | 300 ms | ±5% | When the cardboard is knocked away. From now on towers see him |
+| `builder_loop` **!** | The sandcastle builder digs. In eight seconds he opens a hotel. | 1 | yes | 4.0 s | -23.5 | 1 | - | - | In 3D on him for the 8 s, up to 90 m. Pitch from 0.9 to 1.2 over that time |
+| `builder_opens` **!** | The sandcastle builder's hotel is open. Ding! Five stars, minus four. | 2 | no | 1.5 s | -18 | 1 | 800 ms | ±3% | When the castle is finished, in 3D and quietly for everybody. Then builder_guest every 5 s until you drive through it |
+| `builder_guest` | A guest checks out of the sandcastle. Straight away. | 5 | no | 0.5 s | -24 | 1 | 600 ms | ±6% | On each small surfer who comes out |
+| `builder_breaks` **!** | You drive through the sandcastle. Checkout time. | 4 | no | 0.9 s | -17.5 | 1 | 400 ms | ±4% | When the car goes through it |
+| `builder_cries` | The sandcastle builder sees his life's work break. | 3 | no | 1.3 s | -23.5 | 1 | 1000 ms | ±5% | With Build_Cry, 0.5 s after builder_breaks |
+| `balloon_pops` **!** | The balloon seller: one balloon less. | 8, step up | no | 0.3 s | -23.5 | 3 | 60 ms | - | By how many are gone: 1 for the first, 8 for the last. It climbs, so you hear how far he is |
+| `balloon_loop` **!** | The balloon seller floats by. Balloons rub against each other, and he has regrets. | 1 | yes | 5.0 s | -28 | 1 | - | - | In 3D on the closest one |
+| `balloon_falls` **!** | The balloon seller: no balloons left. He looks down. | 3 | no | 1.6 s | -20 | 1 | 500 ms | ±5% | After the last pop. From 4 m up he lands after 0.9 s: that's in here, together with the hat |
+| `tire_loop` **!** | The tire roller: round and round and round, and he regrets every one. | 1 | yes | 4.6 s | -24 | 2 | - | - | In 3D on him, pitch with his speed. One turn is 1.15 s at 6.5 m/s. The second one at pitch 1.1 |
+| `tire_rammed` **!** | You ram the tire roller. STRIKE, back through his friends. | 5 | no | 1.0 s | -17.5 | 1 | 300 ms | ±5% | When you hit him. For everybody he knocks over use strike_pin |
+| `tire_falls` | The tire roller falls over, like a coin. He sees stars, and the inside of a tire. | 3 | no | 1.8 s | -22 | 1 | 400 ms | ±5% | With Tire_Wobble, then he's dizzy for 3 s and takes more damage |
+| `tire_tank` **!** | The tire roller crashes into the water tank. | 3 | no | 0.8 s | -17.5 | 1 | 300 ms | ±5% | Instead of tank_hit |
 
 ### Tower breakers
 
