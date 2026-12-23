@@ -10,7 +10,7 @@ exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'buil
 STAGES = os.environ.get('WB_RACE', 'track,rivals,items,screens,map').split(',')
 RACE = '/Game/Art/Race'
 LAYOUT = lambda: json.load(open(os.path.join(CACHE, 'race_track', 'layout.json'), encoding='utf8'))
-RECIPE = 5  # raise this when the import settings below change
+RECIPE = 6  # raise this when the import settings below change
 
 
 def props(o, **kw):
@@ -53,8 +53,8 @@ def make_track():
     if todo: say('importing', len(todo), 'of', len(new), 'pieces')
     # A few at a time and saved in between, so the import stays small. The memo grows along, so a stopped import carries on.
     size = lambda n: os.path.getsize(os.path.join(CACHE, 'race_track', n + '.glb'))
-    groups, room = [], 0
-    for n in sorted(todo, key=size, reverse=True):
+    groups, room, crowd = [], 0, {}
+    for n in sorted(todo, key=lambda n: (not n.endswith('_001'), -size(n))):
         if room < size(n) or len(groups[-1]) >= 16: groups.append(set()); room = 8e6
         groups[-1].add(n); room -= size(n)
     for group in groups:
@@ -65,7 +65,10 @@ def make_track():
             for i, s in enumerate([] if role == 'falls' else mesh.get_editor_property('static_materials')):
                 label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
                 mi = EAL.load_asset(f'{RACE}/Materials/MI_{clean(label)}') or EAL.load_asset(f'{RACE}/Materials/MI_{clean(info[name]["material"])}')
-                if not mi and name.startswith(('Kip', 'Riptide')): continue  # spectators keep the skin and hair they came with
+                if not mi and name.startswith(('Kip', 'Riptide')):  # spectators keep the skin and hair they came with, and the others share them
+                    if name.endswith('_001'): crowd[label] = mesh.get_material(i)
+                    elif label in crowd: mesh.set_material(i, crowd[label])
+                    continue
                 if not mi: raise RuntimeError(f'no material for {name}: {label}')
                 mesh.set_material(i, mi)
             nanite(mesh, role not in ('falls', 'track_solid', 'plate'), role in SOLID)
@@ -98,22 +101,50 @@ def import_skinned(folder, file, dest, name, clips):
     if not EAL.load_asset(f'{dest}/{name}').get_editor_property('skeleton'): raise RuntimeError(name + ' has no skeleton')
 
 
+def paints(mesh):
+    """Slot name -> material of an imported piece."""
+    return {str(m.get_editor_property('imported_material_slot_name')): m.get_editor_property('material_interface') for m in mesh.get_editor_property('static_materials')}
+
+
+def share(mesh, look, name):
+    """Gives a piece that came without textures the paint of the piece that brought them."""
+    skinned = isinstance(mesh, ue.SkeletalMesh); slots = mesh.get_editor_property('materials' if skinned else 'static_materials'); out = []
+    for i, m in enumerate(slots):
+        label = str(m.get_editor_property('imported_material_slot_name') if not skinned else m.get_editor_property('material_slot_name'))
+        mat = look.get(label) or (next(iter(look.values())) if len(look) == 1 else None)
+        if not mat: raise RuntimeError(f'{name} needs the paint {label}, but there is only {sorted(look)}')
+        if skinned: m.set_editor_property('material_interface', mat); out.append(m)
+        else: mesh.set_material(i, mat)
+    if skinned: mesh.set_editor_property('materials', out)
+
+
 def make_rivals():
     folder = os.path.join(CACHE, 'race_rivals')
+    if EAL.does_directory_exist('/Game/Art/Parts/race_rivals'): EAL.delete_directory('/Game/Art/Parts/race_rivals')  # made by this script, with a copy of the paint for every wheel
     riders = [f[:-4] for f in sorted(os.listdir(folder)) if f.endswith('_Rider.glb')]
     rest = {f[:-4] for f in os.listdir(folder) if f.endswith('.glb') and not f.endswith('_Rider.glb')}
-    for mesh in import_meshes('race_rivals', RACE + '/Rivals', rest).values():
+    got = import_meshes('race_rivals', RACE + '/Rivals', rest)
+    look = {n[:-5]: paints(m) for n, m in got.items() if n.endswith('_Body')}
+    for name, mesh in got.items():
         nanite(mesh, False, True); SM.remove_collisions(mesh)
-    for r in riders: import_skinned('race_rivals', r, f'{RACE}/Riders/{r[:-6]}', 'Rider', ('Ride', 'Wipeout'))
-    say('rivals', len(riders), 'riders', len(rest), 'vehicle parts')
+        if not name.endswith('_Body'): share(mesh, look[name.split('_')[0]], name)
+    for r in riders:
+        import_skinned('race_rivals', r, f'{RACE}/Riders/{r[:-6]}', 'Rider', ('Ride', 'Wipeout'))
+        share(EAL.load_asset(f'{RACE}/Riders/{r[:-6]}/Rider'), look[r[:-6]], r)
+    say('rivals', len(riders), 'riders', len(rest), 'vehicle parts', {k: list(v) for k, v in look.items()})
 
 
 def make_items():
     folder = os.path.join(CACHE, 'race_items')
+    if EAL.does_directory_exist('/Game/Art/Parts/race_items'): EAL.delete_directory('/Game/Art/Parts/race_items')
     rest = {f[:-4] for f in os.listdir(folder) if f.endswith('.glb') and f != 'Seagull.glb'}
-    for mesh in import_meshes('race_items', RACE + '/Items', rest).values():
+    got = import_meshes('race_items', RACE + '/Items', rest); look = {}
+    for n in ('ItemBox_Frame', 'ItemBox_Panels', 'ItemBox_Question', 'MiniWave'): look = {**paints(got[n]), **look}  # paint, glass, glow and water
+    for name, mesh in got.items():
         nanite(mesh, False, True); SM.remove_collisions(mesh)
+        share(mesh, look, name)
     import_skinned('race_items', 'Seagull', RACE + '/Seagull', 'Gull', ('Gull_Fly', 'Gull_Grab'))
+    share(EAL.load_asset(RACE + '/Seagull/Gull'), look, 'Seagull')
 
 
 def make_screens_and_sounds():
