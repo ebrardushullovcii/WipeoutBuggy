@@ -79,8 +79,8 @@ void AMenuTest::Fill()
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { Me().StartFresh(); Menu->Open(EMenu::Title); }, [this] { return Me().Points() == 0 && Menu->Current() == EMenu::Title; } },
 			{ TEXT("hard"), 1.f, [this] { Menu->Open(EMenu::Map); Menu->Pick.Difficulty = "Hard"; Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->DifficultyName() == "Hard"; } },
-			// 60 for playing, 8 a wave, 100 for winning and 150 for the first time, all times 2.25.
-			{ TEXT("won"), 3.5f, Finish(true), [this] { const int32 Want = FMath::RoundToInt((60 + 8 * Round->WaveCount() + 100 + 150) * 2.25f); if (Me().Points() != Want) UE_LOG(LogTemp, Warning, TEXT("MENU: %d points, expected %d"), Me().Points(), Want); return Menu->Current() == EMenu::Result && Me().Points() == Want; } },
+			// 60 for playing, 8 a wave, 100 for winning and 150 for the first time, more for bosses, all times 2.25.
+			{ TEXT("won"), 3.5f, Finish(true), [this] { int32 Boss = 0; for (const FWaveInfo& W : Round->AllWaves()) for (const FWaveGroup& G : W.Groups) Boss += G.Enemy == "MidBoss" ? 40 : G.Enemy == "EndBoss" ? 80 : 0; const int32 Want = FMath::RoundToInt((60 + 8 * Round->WaveCount() + Boss + 100 + 150) * 2.25f); if (Me().Points() != Want) UE_LOG(LogTemp, Warning, TEXT("MENU: %d points, expected %d"), Me().Points(), Want); return Menu->Current() == EMenu::Result && Me().Points() == Want; } },
 			{ TEXT("bought"), .6f, [this] { Menu->Open(EMenu::Garage); Me().SetPoints(777 + 60 + 130); Menu->BuyPart("Engine", FVector2f(900, 500)); Menu->BuyPart("Engine", FVector2f(900, 500)); }, [this] { return Me().Points() == 777 && Me().Level("Buggy", "Engine") == 2; } },
 			{ TEXT("settings"), .5f, [this] { FGameSettings::Get().Set("shake", 40, GetWorld()); FGameSettings::Get().Bind(EAct::Boost, false, EKeys::F); }, [] { return FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::F; } } };
 		return;

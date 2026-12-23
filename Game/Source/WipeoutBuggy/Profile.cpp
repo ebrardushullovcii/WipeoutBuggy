@@ -117,9 +117,9 @@ void UProfile::Save()
 	const TSharedRef<FJsonObject> Root = Raw.ToSharedRef();
 	Root->SetNumberField(TEXT("version"), FMath::Max(Whole(Raw, TEXT("version")), 1));
 	Root->SetNumberField(TEXT("points"), Bank);
-	const auto List = [](const TSharedRef<FJsonObject>& Into, const TCHAR* Field, TArray<FName> Names)
+	const auto List = [](const TSharedRef<FJsonObject>& Into, const TCHAR* Field, TArray<FName> Names, bool bSort = true)
 	{
-		Names.Sort(FNameLexicalLess());
+		if (bSort) Names.Sort(FNameLexicalLess());
 		TArray<TSharedPtr<FJsonValue>> Out;
 		for (const FName N : Names) Out.Add(MakeShared<FJsonValueString>(N.ToString()));
 		Into->SetArrayField(Field, Out);
@@ -140,7 +140,7 @@ void UProfile::Save()
 	All->SetNumberField(TEXT("pointsEarned"), Earned); All->SetNumberField(TEXT("seconds"), FMath::RoundToInt(Seconds));
 	const TSharedRef<FJsonObject> L = Child(Root, TEXT("lastChoice"));
 	L->SetStringField(TEXT("map"), Choice.Map.ToString()); L->SetStringField(TEXT("difficulty"), Choice.Difficulty.ToString()); L->SetStringField(TEXT("driver"), Choice.Driver.ToString()); L->SetStringField(TEXT("car"), Choice.Car.ToString());
-	List(L, TEXT("towers"), Choice.Towers);
+	List(L, TEXT("towers"), Choice.Towers, false); // their order is their number key
 	if (!File->Save(Root)) Notice = TEXT("The game can't save right now. Is the disk full?");
 }
 

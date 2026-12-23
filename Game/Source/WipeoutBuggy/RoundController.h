@@ -40,7 +40,7 @@ private:
 	TSharedPtr<SRoundScreens> Panel;
 	TSharedPtr<SMenuScreens> Menus;
 	TSharedPtr<SWidget> Holder, MenuHolder;
-	FDelegateHandle Focus, Pads;
+	FDelegateHandle WindowFocus, Pads;
 	double SeenHit = -100;
 	float SeenSpeed = 1.f;
 	bool bPadNow = false, bWasBuilding = false, bWasStopped = false;
