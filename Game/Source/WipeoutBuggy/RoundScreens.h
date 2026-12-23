@@ -84,6 +84,10 @@ private:
 	float ShownBoss = 1.f;
 	void Minimap(const Sign::FPainter& P) const;
 	void CarCorner(const Sign::FPainter& P) const;
+	/** The two items the car can throw, and while one is held, where it will land. */
+	void ItemSlots(const Sign::FPainter& P) const;
+	void ItemAim(const Sign::FPainter& P) const;
+	mutable int32 SeenNoItem = 0;
 	void WeaponCorner(const Sign::FPainter& P) const;
 	/** Seconds left over every chest you can see. */
 	void ChestTags(const Sign::FPainter& P) const;

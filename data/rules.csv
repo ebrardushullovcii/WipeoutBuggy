@@ -42,3 +42,7 @@ StarsForRace,1,stars,Stars you need on a map before the race to the next one ope
 ThornBossShare,0.03,share,How much of the cactus hug a boss feels
 ThornRestSeconds,1,seconds,The same enemy is pricked at most this often
 SnackMost,8,hot dogs,Most hot dogs that drop in one wave
+ItemTapSeconds,0.2,seconds,Letting go of an item's button sooner than this drops it right behind the car
+ItemFlightSeconds,0.7,seconds,Time in the air of a thrown item before the distance is added
+ItemFlightSpeed,50,m/s,Every metre of a throw adds one over this in seconds
+ItemAimAngle,35,degrees,The ring looks for a crowd up to this far to either side of where the camera looks
