@@ -5,11 +5,12 @@
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
 #include "RoadMap.h"
+#include "WalkGrid.h"
 #include "Crowd.generated.h"
 
 class ARoundGame;
 
-enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held };
+enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held, Roam };
 enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, WipeoutA, WipeoutB, WipeoutC, Cheer, Arrive, SpecialIn, SpecialLoop, SpecialOut, Dazed,
 	// What the car's weapons do to them
 	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave, Num };
@@ -48,6 +49,15 @@ struct FSurfer
 	float MoodTime = 0.f;
 	bool bDead = false;
 	int32 TankSlot = INDEX_NONE;
+	/** Metres to walk to the tank, whichever way they go. Kept up to date for everybody. */
+	float Left = 0.f;
+	/** Leaves the road once it has come this far along it, and walks to a gate first. No gate means straight to the tank. */
+	bool bFree = false;
+	float LeaveAt = 0.f;
+	int32 Gate = INDEX_NONE;
+	FVector2f StuckAt = FVector2f::ZeroVector;
+	float StuckTime = 0.f;
+	double EscapeUntil = 0;
 	int32 Tower = INDEX_NONE, CheckedTower = INDEX_NONE;
 
 	double AngryUntil = 0, SlowUntil = 0, StopUntil = 0, StopRest = 0, FrozenUntil = 0, WetUntil = 0, PushRest = 0, BurnUntil = 0, NextAttack = 0, HeldUntil = 0, RammedUntil = 0;
@@ -156,6 +166,24 @@ public:
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	float SpeedScale = 1.f;
+	/** The share of basic surfers that leaves the roads, how far around the tank they go in degrees, how long a detour may be, how many share a plan, and how much they weave. */
+	inline static float FreeShare = 0.f, Around = 180.f, Detour = 1.7f, Weave = 30.f;
+	inline static int32 GroupSize = 8;
+	inline static bool bCalmStart = true;
+	/** Scales how close big ones have to come to a tower before they turn on it. */
+	inline static float AggroScale = 1.f;
+	FWalkGrid Grid;
+	/** The way somebody came from, for pushing them back. */
+	FVector2f Uphill(const FSurfer& S) const;
+	/** Everybody hits the car while it is within reach of their own attack, not only those who are after it. How hard, as a share. */
+	inline static bool bAllHitCar = true;
+	inline static float CarHitPower = 1.f;
+	/** Geese never run faster than this share of what the car could do on its ground, so nobody who keeps moving gets caught. */
+	inline static float GoosePace = 0.85f;
+	/** From this speed on, in m/s, a car flattens small surfers in one go, and a crowd crusher like the monster truck shrugs off part of the hits. */
+	inline static float FastFrom = 12.f;
+	inline static bool bFlattenSmall = true;
+	inline static float CrusherHits = 0.5f;
 	/** What moving and drawing everyone cost in the last frame, for the speed test. */
 	double MoveMs = 0, DrawMs = 0;
 	int32 Alive() const { return AliveCount + Births.Num(); }
@@ -166,6 +194,17 @@ private:
 	static int32 CellOf(float V) { return FMath::FloorToInt(V / 300.f); }
 	void FillCells();
 	void Move(FSurfer& S, float Dt);
+	// ---- away from the roads, in CrowdWalk.cpp
+	struct FPlan { int32 Left = 0, Gate = INDEX_NONE; double Until = 0; bool bFree = false; float LeaveAt = 0.f; };
+	TMap<FString, FPlan> Plans;
+	float ShareOf(const FEnemyInfo& Who) const;
+	void PlanWalk(FSurfer& S);
+	int32 PickGate(int32 Road, float LeaveAt);
+	void MeasureLeft(FSurfer& S) const;
+	FVector2f Heading(FSurfer& S, float Dt);
+	int32 TowerNear(const FSurfer& S) const;
+	/** Back to whatever they were doing before something got in the way. */
+	ESurferMood OnTheWay(const FSurfer& S) const { return S.bFree && S.Along >= S.LeaveAt ? ESurferMood::Roam : ESurferMood::GoHome; }
 	void MoveFlying(FSurfer& S, float Dt);
 	void Swing(FSurfer& S, float Dt, bool bAtCar);
 	void Beat(FSurfer& S, const FDamageFrom& From);

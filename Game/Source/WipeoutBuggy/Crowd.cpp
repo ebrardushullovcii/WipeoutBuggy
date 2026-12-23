@@ -77,6 +77,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	Dice.Initialize(Round->Seed());
 	LoadClips();
 	MeasureRoads();
+	Grid.Load(Map->Name, Map->Tank);
 	for (FKind& K : Kinds) for (const FString& Name : K.LookNames) for (int32 L = 0; L < 4; ++L)
 	{
 		UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Crowd/%s_%d.%s_%d"), *Name, L, *Name, L)).TryLoad());
@@ -140,7 +141,7 @@ void ACrowd::MeasureRoads()
 
 void ACrowd::Clear()
 {
-	Surfers.Reset(); Cells.Reset(); TakenSlots.Reset(); Births.Reset();
+	Surfers.Reset(); Cells.Reset(); TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	AliveCount = Swinging = 0;
 }
 
@@ -193,6 +194,8 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	if (S.Info->bFlies) { S.Lift = KiteHeight; S.Pos.Z += S.Lift; }
 	S.Was = S.Pos;
 	S.Model = S.Info->bBoss && S.Kind ? 0 : PickLook(S);
+	PlanWalk(S);
+	MeasureLeft(S);
 	++AliveCount;
 	return S;
 }
@@ -277,6 +280,8 @@ void ACrowd::Advance(float Dt)
 		if (bJumps) { S.Pos = S.Was = B.At; S.Yaw = S.WasYaw = B.Speed.Rotation().Yaw; }
 		KnockDown(S, bJumps ? B.Speed : FVector(FMath::Cos(A) * V, FMath::Sin(A) * V, Dice.FRandRange(450.f, 800.f)));
 	}
+	Grid.UseWave(Round->Wave());
+	Grid.Update();
 	FillCells();
 	Swinging = 0; Widest = 1.f; Bosses.Reset();
 	for (int32 i = 0; i < Surfers.Num(); ++i)
@@ -295,6 +300,7 @@ void ACrowd::Advance(float Dt)
 		S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
 		if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, NAME_None });
 		Move(S, Dt);
+		if (!S.bDead) MeasureLeft(S);
 	}
 	for (int32 i = Surfers.Num() - 1; i >= 0; --i)
 	{
@@ -392,12 +398,12 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		Play(S, ESurferClip::GetUp, 1.6f);
 		if (S.MoodTime > 0.42f)
 		{
-			S.Along = Nearest(S, 45.f);
+			if (OnTheWay(S) == ESurferMood::GoHome) S.Along = Nearest(S, 45.f);
 			// A push doesn't make anyone forget their tower, as long as it still stands and isn't far.
 			const ATowerActor* T = S.Tower != INDEX_NONE && Now >= S.AngryUntil ? Round->Tower(S.Tower) : nullptr;
 			if (T && (T->IsKnockedOut() || FVector::DistSquared2D(T->GetActorLocation(), S.Pos) > FMath::Square(3500.f))) T = nullptr;
 			if (!T) S.Tower = INDEX_NONE;
-			SetMood(S, T ? ESurferMood::HitTower : Now < S.AngryUntil ? ESurferMood::Chase : ESurferMood::GoHome);
+			SetMood(S, T ? ESurferMood::HitTower : Now < S.AngryUntil ? ESurferMood::Chase : OnTheWay(S));
 		}
 		return;
 	}
@@ -407,7 +413,8 @@ void ACrowd::Move(FSurfer& S, float Dt)
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
 	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : KiteHeight + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
-	const float Pace = S.Info->Speed * 100.f * SpeedScale * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : 1.f);
+	const float Usual = S.Info->Speed * 100.f * SpeedScale * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : 1.f);
+	const float Pace = S.Info->bHuntsCar && Car ? FMath::Min(Usual, FMath::Max(Car->CouldDrive() * GoosePace, 300.f)) : Usual;
 	const auto Face = [&](const FVector2f& D, float Rate)
 	{
 		if (D.IsNearlyZero()) return;
@@ -435,7 +442,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		S.Pos.X += V.X * Dt; S.Pos.Y += V.Y * Dt;
 		const float Floor = Ground(S.Flat(), S.Pos.Z);
 		// Over an edge while running after the car: they fall instead of gliding down the wall.
-		if (!S.Info->bFlies && !S.Info->bBoss && S.Pos.Z - Floor > 130.f && (S.Mood == ESurferMood::Chase || S.Mood == ESurferMood::GoHome)) { KnockDown(S, FVector(V.X, V.Y, 60.f)); return; }
+		if (!S.Info->bFlies && !S.Info->bBoss && S.Pos.Z - Floor > 130.f && (S.Mood == ESurferMood::Chase || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam)) { KnockDown(S, FVector(V.X, V.Y, 60.f)); return; }
 		S.Pos.Z = FMath::FInterpTo(S.Pos.Z, Floor + S.Lift, Dt, S.Info->bFlies ? 5.f : 16.f);
 	};
 	// A move plays at normal speed when they go as fast as the numbers say, so feet keep hold of the ground.
@@ -474,8 +481,19 @@ void ACrowd::Move(FSurfer& S, float Dt)
 			else { Play(S, ESurferClip::Run, WalkRate(Pace) * 1.1f); Step(To.GetSafeNormal() * Pace + Away); }
 			return;
 		}
-		S.Along = Nearest(S, 60.f);
-		SetMood(S, ESurferMood::GoHome);
+		if (OnTheWay(S) == ESurferMood::GoHome) S.Along = Nearest(S, 60.f);
+		SetMood(S, OnTheWay(S));
+	}
+	// ---- the car right beside them: everybody hits it with their own attack, and walks on once it's gone
+	if (Car && bAllHitCar && !S.Info->bBoss && S.Info->CarDamage > 0.f && !InAir(S) && (S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower) && (!S.bSwinging || S.bSwingAtCar))
+	{
+		const FVector At = Car->GetActorLocation();
+		const FVector2f To = FVector2f(At.X, At.Y) - S.Flat();
+		const FBuggyState& Its = Car->GetState();
+		const bool bNear = FMath::Abs(To.X) < 1500.f && FMath::Abs(To.Y) < 1500.f && FMath::Abs(At.Z - S.Pos.Z) < 260.f && (Its.GroundedWheels > 0 || Its.AirTime < 0.15f) && Round->GapToCar(S.Pos) < S.Info->AttackRange * 100.f - 20.f;
+		if (S.bSwinging || (bNear && Now >= S.NextAttack && Swinging < FMath::RoundToInt(Round->Rule("CarHitLimit")))) { Face(To, 9.f); Swing(S, Dt, true); Step(Away * 0.4f); return; }
+		// Between two hits they wait for a car that is stuck, but not for one that drives by.
+		if (bNear && Now < S.NextAttack && Its.Velocity.Size2D() < 300.f) { Face(To, 9.f); Play(S, ESurferClip::Idle); Step(Away * 0.4f); return; }
 	}
 	if (S.Info->bFlies && S.Mood != ESurferMood::HitTank)
 	{
@@ -508,11 +526,27 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	if (S.Mood == ESurferMood::HitTower)
 	{
 		ATowerActor* T = Round->Tower(S.Tower);
-		if (!T || T->IsKnockedOut()) { S.Tower = INDEX_NONE; S.Along = Nearest(S, 40.f); SetMood(S, ESurferMood::GoHome); return; }
+		if (!T || T->IsKnockedOut()) { S.Tower = INDEX_NONE; if (OnTheWay(S) == ESurferMood::GoHome) S.Along = Nearest(S, 40.f); SetMood(S, OnTheWay(S)); return; }
 		const FVector2f To = FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) - S.Flat();
 		if (To.Size() > 520.f + (Kind(S).Wide - 1.f) * 60.f && !S.bSwinging) { Face(To, 8.f); Play(S, ESurferClip::Run, WalkRate(Pace)); Step(To.GetSafeNormal() * Pace + Away); return; }
 		Face(To, 8.f);
 		if (S.bSwinging || Now >= S.NextAttack) Swing(S, Dt, false); else { Play(S, ESurferClip::Idle); Step(Away); }
+		return;
+	}
+
+	// ---- free, over the open ground
+	if (S.Mood == ESurferMood::Roam)
+	{
+		if (S.Info->TowerAggro > 0.f)
+			if (const int32 T = TowerNear(S); T != INDEX_NONE) { S.Tower = T; SetMood(S, ESurferMood::HitTower); return; }
+		if (FVector2f::Distance(S.Flat(), Map->Tank) < TankRing + 260.f) { PickTankSlot(S); SetMood(S, ESurferMood::HitTank); return; }
+		const FVector2f D = Heading(S, Dt);
+		FVector2f V = D * Pace + Away;
+		// Nobody gets pushed into a wall or off a cliff by the crowd.
+		if (!Grid.CanWalk(S.Flat() + V.GetSafeNormal() * 70.f)) V = D * Pace;
+		Face(D, 6.f);
+		Play(S, ESurferClip::Run, WalkRate(Pace));
+		Step(V);
 		return;
 	}
 
@@ -539,6 +573,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 			if (Dice.FRand() < S.Info->TowerAttackChance) { S.Tower = T; SetMood(S, ESurferMood::HitTower); return; }
 		}
 	}
+	if (S.bFree && S.Along >= S.LeaveAt) { S.StuckAt = S.Flat(); S.StuckTime = 0.f; SetMood(S, ESurferMood::Roam); return; }
 	const FVector2f F = R.Forward(S.Along), Side(-F.Y, F.X);
 	S.Along += (Pace + FVector2f::DotProduct(Away, F) * 0.6f) * Dt / 100.f;
 	S.Off = FMath::Clamp(S.Off + (FVector2f::DotProduct(Away, Side) + (S.WantOff - S.Off) * 0.25f) * Dt, -Room(S.Road, S.Along), Room(S.Road, S.Along));
@@ -647,7 +682,7 @@ void ACrowd::BlowToSea(FSurfer& S, float Along)
 
 void ACrowd::Anger(FSurfer& S)
 {
-	if (S.Info->CarDamage > 0.f) S.AngryUntil = Now + Round->Rule("AggroSeconds");
+	if (S.Info->CarDamage > 0.f && (S.Info->TurnsOnCarChance > 0.f || S.Info->bHuntsCar)) S.AngryUntil = Now + Round->Rule("AggroSeconds");
 }
 
 void ACrowd::Beat(FSurfer& S, const FDamageFrom& From)
@@ -708,7 +743,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 	if (P <= 0.05f) return;
 	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) S.Along = FMath::Max(S.Along - P, 0.f); return; } // a boss only loses a little ground
 	S.PushRest = Now + Round->Rule("PushRestSeconds");
-	const FVector2f D = Direction.IsNearlyZero() ? -Map->Roads[S.Road].Forward(S.Along) : Direction.GetSafeNormal();
+	const FVector2f D = Direction.IsNearlyZero() ? Uphill(S) : Direction.GetSafeNormal();
 	const float V = FMath::Sqrt(2.f * 1500.f * P * 100.f); // stops exactly P metres away
 	S.Vel = FVector(D.X * V, D.Y * V, 0);
 	SetMood(S, ESurferMood::Slide);

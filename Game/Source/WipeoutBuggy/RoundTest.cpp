@@ -115,6 +115,7 @@ void ARoundTest::Tick(float Dt)
 		NextShot = Clock + ShotEvery;
 	}
 	if (Now == TEXT("crowd")) { Crowd(Dt); return; }
+	if (Now == TEXT("crowdhit")) { InTheCrowd(Dt); return; }
 	if (Now == TEXT("f1")) { ClickMenu(Dt); return; }
 	if (Now == TEXT("tour") || Now == TEXT("enemies") || Now == TEXT("cars")) { Tour(Dt); return; }
 
@@ -465,6 +466,42 @@ void ARoundTest::Crowd(float Dt)
 	R->SetNumberField(TEXT("median_fps"), R1(1000.f / At(0.5f))); R->SetNumberField(TEXT("low_1_fps"), R1(1000.f / At(0.99f))); R->SetNumberField(TEXT("worst_ms"), R1(Frames.Last()));
 	Report.Add(MakeShared<FJsonValueObject>(R));
 	bPlaying = false; Rest = 1.f;
+}
+
+// ---------------------------------------------------------------- what a crowd does to the car
+
+void ARoundTest::InTheCrowd(float Dt)
+{
+	const FRoad& R = Round->Map().Roads[1];
+	const FVector C = Car->GetActorLocation();
+	const float Along = R.Closest(FVector2f(C.X, C.Y)), Speed = Car->GetState().Velocity.Size2D() / 100.f;
+	const auto Start = [&](float Share, int32 Many)
+	{
+		const float From = R.Length() * Share;
+		const FVector2f P = R.At(From), F = R.Forward(From) * -1.f; // towards the ship, against the stream
+		Car->PlaceAt(FVector(P.X, P.Y, C.Z + 300.f), FVector(F.X, F.Y, 0));
+		HealthWas = Round->CarHealth(); StageAt = Clock;
+		++TourStep; Stands = Many;
+	};
+	const auto Told = [&](const TCHAR* What) { UE_LOG(LogTemp, Display, TEXT("RoundTest crowdhit: %s cost %.0f of %.0f health in %.1f s"), What, HealthWas - Round->CarHealth(), Round->CarMax(), Clock - StageAt); };
+	const FVector2f To = R.At(FMath::Max(Along - 16.f, 0.f)) - FVector2f(C.X, C.Y);
+	FBuggyInput In;
+	In.Steer = FMath::Clamp(FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X))) / 20.f, -1.f, 1.f);
+	In.Throttle = 1.f;
+	const float Since = Clock - StageAt;
+	switch (TourStep)
+	{
+	case 0: Round->StartWave(); Start(0.85f, 60); break; // with a wave running, the sign at the top stays small
+	case 1: if (Since > 0.4f) { Round->DropSurfers(Stands); ++TourStep; } break;
+	case 2: if (Since > 6.f || Along < R.Length() * 0.5f) { Told(TEXT("driving fast through 60 surfers")); Round->Crowd()->Clear(); Start(0.85f, 120); } break;
+	case 3: if (Since > 0.4f) { Round->DropSurfers(Stands); ++TourStep; } break;
+	case 4: if (Since > 3.6f) { ++TourStep; StageAt = Clock; HealthWas = Round->CarHealth(); } break;
+	default:
+		In = FBuggyInput(); In.bDrift = Speed > 0.5f; // the brake, and then nothing
+		if (Since > 16.f || Round->IsOver()) { if (TourStep == 5) { Told(TEXT("standing in the middle of 120 surfers")); ++TourStep; StageAt = Clock - 16.f; } else if (Since > 18.5f) { bPlaying = false; Rest = 1.f; TourStep = 0; return; } }
+	}
+	Car->bAutoDrive = true;
+	Car->AutoInput = In;
 }
 
 // ---------------------------------------------------------------- the F1 menu with the mouse

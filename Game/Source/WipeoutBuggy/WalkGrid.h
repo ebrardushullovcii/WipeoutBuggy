@@ -1,0 +1,74 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Tasks/Task.h"
+
+/**
+ * Where surfers can walk on a map, and how far every place is from the water tank. Whoever wants to get there only has to step to lower numbers.
+ * Read from data/ground-<map>.bin.gz, see "Walking grids" in data/README.md. All places going in and out are in the game's own axes, in cm.
+ */
+class FWalkGrid
+{
+public:
+	/** Ways into the tank, spread around it on a ring. Surfers pick one, so they come from all sides. */
+	static constexpr int32 Gates = 16;
+	/** At this distance from its gate somebody turns towards the tank, in metres. */
+	static constexpr float GateNear = 14.f;
+	static constexpr uint16 None = MAX_uint16;
+
+	~FWalkGrid() { Wait(); }
+	bool Load(FName Map, const FVector2f& InTank);
+	bool IsLoaded() const { return Fine.W > 0 && Stages.Num() > 0; }
+	/** On some maps the water falls with the waves. Works out the ways to the gates again when it does, on another thread. */
+	void UseWave(int32 Wave);
+	/** Picks up finished ways. Call it once per step, before anyone walks. */
+	void Update();
+	bool HasGates() const { return Ways.IsValid(); }
+
+	bool CanWalk(const FVector2f& At) const;
+	/** Metres to walk from here to the tank. Negative where there's no way. */
+	float Left(const FVector2f& At) const;
+	/** Metres to walk to a gate. Negative where there's no way. */
+	float LeftTo(int32 Gate, const FVector2f& At) const;
+	/** The direction to walk from here: to the gate, or to the tank for a gate below zero. Smoothed, so nobody walks in zigzags. Zero when there's no way. */
+	FVector2f Way(int32 Gate, const FVector2f& At) const;
+	/** For whoever is stuck: towards the middle of the lowest square next to this one. That one can always be reached. */
+	FVector2f Escape(int32 Gate, const FVector2f& At) const;
+	FVector2f GateAt(int32 Gate) const { return Ways ? Ways->At[Gate] : Tank; }
+	/** How long the longest way on the map is, in metres. */
+	float Longest() const { return Farthest; }
+
+private:
+	struct FLayer
+	{
+		int32 W = 0, H = 0;
+		float Cell = 100.f, X0 = 0.f, Y0 = 0.f; // in the map's axes: Y points the other way than in the game
+		TArray<int16> Z;
+		TArray<uint8> Dry;
+
+		int32 Of(const FVector2f& At) const;
+		FVector2f Middle(int32 i) const;
+		bool Linked(int32 A, int32 B, float Long) const { return Dry[A] && Dry[B] && FMath::Abs(Z[A] - Z[B]) <= FMath::Max(0.84f * Long, 35.f); }
+		/** Every neighbour that can be reached from a cell without cutting a corner. */
+		template <class F> void Around(int32 i, F&& Do) const;
+		/** Walking distances to these cells, in units of 10 cm. */
+		TArray<uint16> Spread(const TArray<int32>& Seeds) const;
+		FVector2f Down(const TArray<uint16>& Far, const FVector2f& At) const;
+		FVector2f Lowest(const TArray<uint16>& Far, const FVector2f& At) const;
+	};
+	struct FStage { int32 FromWave = 0; float Water = 0.f; TArray<uint16> Far; };
+	struct FWays { FLayer Rough; TArray<uint16> Far[Gates]; FVector2f At[Gates]; };
+
+	void Dry(int32 Stage);
+	static TSharedPtr<FWays> FindWays(const FLayer& From, const TArray<uint16>& ToTank, const FVector2f& Tank);
+	void Wait() { if (Work.IsValid()) Work.Wait(); }
+
+	FLayer Fine;
+	TArray<uint8> Solid;
+	TArray<FStage> Stages;
+	int32 Now = INDEX_NONE;
+	FVector2f Tank = FVector2f::ZeroVector;
+	float Farthest = 0.f;
+	TSharedPtr<FWays> Ways;
+	UE::Tasks::TTask<TSharedPtr<FWays>> Work;
+};

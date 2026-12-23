@@ -1,12 +1,12 @@
-Name,DisplayName,Kind,Health,Speed,TankDamage,TowerDamage,CarDamage,AttackSeconds,AttackRange,FirstTarget,TowerAttackChance,TurnsOnCarChance,Flies,PushTaken,SlowTaken,RamSpeedLoss,RamHurtsCar,GiantModeCrushes,KillXp,DropChance,DropXp,TowerXp,ChestChance,BurstInto,BurstCount
-Surfer,Surfer,Basic,20,4,4,2,1.5,1.5,2,Tank,0.06,0.12,False,1,1,0.12,0.4,True,1,0.35,5,4,0.0015,None,0
-SmallSurfer,Small surfer,Small,9,4.8,2,1,1,1.5,1.5,Tank,0,0.12,False,1.3,1,0.06,0.15,True,0.5,0.2,4,1.5,0,None,0
-TowerBreaker,Tower breaker,Breaker,75,3.4,8,16,0,1.8,3,Tower,1,0,False,0.5,0.8,0.35,2.3,False,4,1,10,14,0.02,None,0
-CarHunter,Car hunter,Hunter,32,10,4,0,5,1.2,2.5,Car,0,1,False,0.8,0.8,0.2,1.5,True,3,0.8,8,8,0.02,None,0
-KiteSurfer,Kite surfer,Flyer,24,6,5,0,2,1.5,3,Tank,0,0.1,True,1,1,0.1,0.8,True,2,0.6,7,7,0.008,None,0
-CrowdCarrier,Crowd carrier,Carrier,150,3,16,6,5.5,2,3,Tank,0,0.15,False,0.35,0.7,0.5,3.8,False,5,1,14,18,0.03,SmallSurfer,9
-SurfVan,Surf van,Boss,1500,3,40,20,18,2.5,5,Tank,0,1,False,0.1,0.4,0.8,9,False,60,1,120,160,1,Surfer,12
-KiteCaptain,Kite captain,Boss,800,3.4,28,10,12,2.5,6,Tank,0,1,True,0.2,0.4,0.6,8,False,60,1,120,160,1,KiteSurfer,6
-BoardGiant,Board giant,Boss,3200,2.6,55,60,20,2.5,6,Tower,1,0.5,False,0.05,0.35,0.9,12,False,80,1,150,220,1,None,0
-SharkRider,Shark rider,Boss,1400,3.6,38,45,15,2.2,5,Tower,1,0.6,False,0.1,0.4,0.8,11,False,70,1,140,200,1,None,0
-SurferKing,Surfer king,Boss,4000,2.4,70,50,10,3.5,13,Tank,0.5,1,False,0,0.3,0.9,15,False,150,1,300,350,1,SmallSurfer,20
+Name,DisplayName,Kind,Health,Speed,TankDamage,TowerDamage,CarDamage,AttackSeconds,AttackRange,FirstTarget,TowerAttackChance,TurnsOnCarChance,Flies,PushTaken,SlowTaken,RamSpeedLoss,RamHurtsCar,GiantModeCrushes,KillXp,DropChance,DropXp,TowerXp,ChestChance,BurstInto,BurstCount,TowerAggroM,Roams
+Surfer,Surfer,Basic,20,4,4,2,1.5,1.5,2,Tank,0.06,0.12,False,1,1,0.12,0.4,True,1,0.35,5,4,0.0015,None,0,0,True
+SmallSurfer,Small surfer,Small,9,4.8,2,1,1,1.5,1.5,Tank,0,0.12,False,1.3,1,0.06,0.15,True,0.5,0.2,4,1.5,0,None,0,0,True
+TowerBreaker,Tower breaker,Breaker,75,3.4,8,16,5,1.8,3,Tower,1,0,False,0.5,0.8,0.35,2.3,False,4,1,10,14,0.02,None,0,18,True
+CarHunter,Car hunter,Hunter,32,10,4,0,5,1.2,2.5,Car,0,1,False,0.8,0.8,0.2,1.5,True,3,0.8,8,8,0.02,None,0,0,False
+KiteSurfer,Kite surfer,Flyer,24,6,5,0,2,1.5,3,Tank,0,0.1,True,1,1,0.1,0.8,True,2,0.6,7,7,0.008,None,0,0,False
+CrowdCarrier,Crowd carrier,Carrier,150,3,16,6,5.5,2,3,Tank,0,0.15,False,0.35,0.7,0.5,3.8,False,5,1,14,18,0.03,SmallSurfer,9,0,False
+SurfVan,Surf van,Boss,1500,3,40,20,18,2.5,5,Tank,0,1,False,0.1,0.4,0.8,9,False,60,1,120,160,1,Surfer,12,0,False
+KiteCaptain,Kite captain,Boss,800,3.4,28,10,12,2.5,6,Tank,0,1,True,0.2,0.4,0.6,8,False,60,1,120,160,1,KiteSurfer,6,0,False
+BoardGiant,Board giant,Boss,3200,2.6,55,60,20,2.5,6,Tower,1,0.5,False,0.05,0.35,0.9,12,False,80,1,150,220,1,None,0,22,False
+SharkRider,Shark rider,Boss,1400,3.6,38,45,15,2.2,5,Tower,1,0.6,False,0.1,0.4,0.8,11,False,70,1,140,200,1,None,0,20,False
+SurferKing,Surfer king,Boss,4000,2.4,70,50,10,3.5,13,Tank,0.5,1,False,0,0.3,0.9,15,False,150,1,300,350,1,SmallSurfer,20,22,False

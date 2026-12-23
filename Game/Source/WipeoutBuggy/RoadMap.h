@@ -36,6 +36,7 @@ class FRoadMap
 {
 public:
 	bool Load(FName Map);
+	FName Name;
 	TArray<FRoad> Roads;
 	TArray<FTowerSite> Sites;
 	FVector2f Tank = FVector2f::ZeroVector;

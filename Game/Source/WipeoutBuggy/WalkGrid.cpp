@@ -1,0 +1,229 @@
+#include "WalkGrid.h"
+#include "GameData.h"
+#include "Misc/Compression.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+namespace
+{
+	constexpr float Wade = 90.f; // they walk through water up to their hips
+	constexpr float Ring = 80.f; // metres from the tank to the gates
+	const FIntPoint Next[8] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
+}
+
+// ---------------------------------------------------------------- one layer of squares
+
+int32 FWalkGrid::FLayer::Of(const FVector2f& At) const
+{
+	const int32 X = FMath::FloorToInt((At.X - X0) / Cell), Y = FMath::FloorToInt((-At.Y - Y0) / Cell);
+	return X < 0 || Y < 0 || X >= W || Y >= H ? INDEX_NONE : Y * W + X;
+}
+
+FVector2f FWalkGrid::FLayer::Middle(int32 i) const { return FVector2f(X0 + (i % W + 0.5f) * Cell, -(Y0 + (i / W + 0.5f) * Cell)); }
+
+template <class F> void FWalkGrid::FLayer::Around(int32 i, F&& Do) const
+{
+	const int32 X = i % W, Y = i / W;
+	for (const FIntPoint& D : Next)
+	{
+		const int32 A = X + D.X, B = Y + D.Y;
+		if (A < 0 || B < 0 || A >= W || B >= H) continue;
+		const int32 j = B * W + A;
+		const bool bSlant = D.X && D.Y;
+		const float Long = bSlant ? Cell * UE_SQRT_2 : Cell;
+		if (!Linked(i, j, Long) || (bSlant && (!Linked(i, Y * W + A, Cell) || !Linked(i, B * W + X, Cell)))) continue;
+		Do(j, D, Long);
+	}
+}
+
+TArray<uint16> FWalkGrid::FLayer::Spread(const TArray<int32>& Seeds) const
+{
+	TArray<uint16> Far;
+	Far.Init(None, W * H);
+	// Distances are whole numbers and steps are short, so a ring of buckets does the job of a sorted list. Steep ground counts as longer.
+	constexpr int32 Many = 256;
+	TArray<int32> Buckets[Many];
+	int32 Waiting = Seeds.Num();
+	for (const int32 s : Seeds) { Far[s] = 0; Buckets[0].Add(s); }
+	for (int32 d = 0; Waiting > 0 && d < None; ++d)
+	{
+		TArray<int32>& Here = Buckets[d % Many];
+		for (int32 k = 0; k < Here.Num(); ++k)
+		{
+			const int32 i = Here[k];
+			--Waiting;
+			if (Far[i] != d) continue;
+			Around(i, [&](int32 j, const FIntPoint&, float Long)
+			{
+				const int32 To = d + FMath::Max(FMath::RoundToInt(Long * 0.1f * (1.f + 0.8f * FMath::Abs(Z[i] - Z[j]) / Long)), 1);
+				if (To >= Far[j] || To >= None) return;
+				Far[j] = (uint16)To;
+				Buckets[To % Many].Add(j);
+				++Waiting;
+			});
+		}
+		Here.Reset();
+	}
+	return Far;
+}
+
+FVector2f FWalkGrid::FLayer::Down(const TArray<uint16>& Far, const FVector2f& At) const
+{
+	const int32 i = Of(At);
+	if (i == INDEX_NONE || Far[i] == None) return FVector2f::ZeroVector;
+	FVector2f Sum = FVector2f::ZeroVector;
+	Around(i, [&](int32 j, const FIntPoint& D, float Long)
+	{
+		if (Far[j] >= Far[i]) return;
+		const float Long1 = Long / Cell, G = FMath::Square((Far[i] - Far[j]) / Long1);
+		Sum += FVector2f(D.X, -D.Y) / Long1 * G;
+	});
+	return Sum.GetSafeNormal();
+}
+
+FVector2f FWalkGrid::FLayer::Lowest(const TArray<uint16>& Far, const FVector2f& At) const
+{
+	const int32 i = Of(At);
+	if (i == INDEX_NONE) return FVector2f::ZeroVector;
+	int32 Best = INDEX_NONE;
+	uint16 Least = Far[i];
+	Around(i, [&](int32 j, const FIntPoint&, float) { if (Far[j] < Least) { Least = Far[j]; Best = j; } });
+	return Best == INDEX_NONE ? FVector2f::ZeroVector : (Middle(Best) - At).GetSafeNormal();
+}
+
+// ---------------------------------------------------------------- the map's file
+
+bool FWalkGrid::Load(FName Map, const FVector2f& InTank)
+{
+	Wait();
+	Fine = FLayer(); Solid.Reset(); Stages.Reset(); Ways.Reset(); Work = {}; Now = INDEX_NONE; Farthest = 0.f;
+	Tank = InTank;
+	const FString File = FGameData::Folder() / FString::Printf(TEXT("ground-%s.bin.gz"), *Map.ToString().ToLower());
+	TArray<uint8> Packed, Raw;
+	if (!FFileHelper::LoadFileToArray(Packed, *File) || Packed.Num() < 18) { UE_LOG(LogTemp, Warning, TEXT("Walking grid: %s is missing, everybody stays on the roads"), *File); return false; }
+	// A gzip file ends with its unpacked size.
+	int32 Size = 0;
+	FMemory::Memcpy(&Size, Packed.GetData() + Packed.Num() - 4, 4);
+	const auto Bad = [&](const TCHAR* Why) { UE_LOG(LogTemp, Error, TEXT("Walking grid: %s %s"), *File, Why); Fine = FLayer(); Stages.Reset(); return false; };
+	if (Size < 32 || Size > 256 * 1024 * 1024) return Bad(TEXT("has a strange size"));
+	Raw.SetNumUninitialized(Size);
+	if (!FCompression::UncompressMemory(NAME_Gzip, Raw.GetData(), Size, Packed.GetData(), Packed.Num())) return Bad(TEXT("can't be unpacked"));
+	int32 Head[7];
+	FMemory::Memcpy(Head, Raw.GetData() + 4, sizeof(Head));
+	if (FMemory::Memcmp(Raw.GetData(), "WBGR", 4) != 0 || Head[0] != 1) return Bad(TEXT("isn't a file this version can read"));
+	const int64 Cells = (int64)Head[1] * Head[2];
+	if (Head[1] < 3 || Head[2] < 3 || Head[6] < 1 || 32 + Cells * 3 + Head[6] * (8 + Cells * 2) != Size) return Bad(TEXT("is cut short"));
+	Fine.W = Head[1]; Fine.H = Head[2]; Fine.Cell = Head[3]; Fine.X0 = Head[4]; Fine.Y0 = Head[5];
+	const uint8* At = Raw.GetData() + 32;
+	Fine.Z.SetNumUninitialized(Cells); FMemory::Memcpy(Fine.Z.GetData(), At, Cells * 2); At += Cells * 2;
+	Solid.SetNumUninitialized(Cells); FMemory::Memcpy(Solid.GetData(), At, Cells); At += Cells;
+	for (int32 s = 0; s < Head[6]; ++s)
+	{
+		FStage& S = Stages.AddDefaulted_GetRef();
+		int32 Two[2];
+		FMemory::Memcpy(Two, At, 8); At += 8;
+		S.FromWave = Two[0]; S.Water = Two[1];
+		S.Far.SetNumUninitialized(Cells); FMemory::Memcpy(S.Far.GetData(), At, Cells * 2); At += Cells * 2;
+	}
+	UseWave(1);
+	return true;
+}
+
+void FWalkGrid::Dry(int32 Stage)
+{
+	const TArray<uint16>& Far = Stages[Stage].Far;
+	const float Level = Stages[Stage].Water - Wade;
+	Fine.Dry.SetNumUninitialized(Fine.Z.Num());
+	uint16 Most = 0;
+	int32 Open = 0;
+	for (int32 i = 0; i < Fine.Z.Num(); ++i)
+	{
+		// Around the tank there's a way although the tank itself is solid.
+		Fine.Dry[i] = Far[i] != None && (Far[i] == 0 || (!Solid[i] && Fine.Z[i] > Level));
+		if (Far[i] != None) { Most = FMath::Max(Most, Far[i]); ++Open; }
+	}
+	Farthest = Most * 0.1f;
+	UE_LOG(LogTemp, Display, TEXT("Walking grid: %d x %d squares, %.0f%% can be walked on, the longest way is %.0f m"), Fine.W, Fine.H, 100.f * Open / Fine.Z.Num(), Farthest);
+}
+
+void FWalkGrid::UseWave(int32 Wave)
+{
+	int32 Want = 0;
+	for (int32 s = 0; s < Stages.Num(); ++s) if (Stages[s].FromWave <= Wave) Want = s;
+	if (!Stages.Num() || Want == Now) return;
+	Wait();
+	Now = Want;
+	Dry(Now);
+	// The thread works on its own copy. Until it's done, everybody keeps using the ways from before.
+	Work = UE::Tasks::Launch(TEXT("Ways to the gates"), [From = Fine, Far = Stages[Now].Far, To = Tank] { return FindWays(From, Far, To); });
+}
+
+void FWalkGrid::Update()
+{
+	if (!Work.IsValid() || !Work.IsCompleted()) return;
+	Ways = Work.GetResult();
+	Work = {};
+}
+
+TSharedPtr<FWalkGrid::FWays> FWalkGrid::FindWays(const FLayer& From, const TArray<uint16>& ToTank, const FVector2f& Tank)
+{
+	const double Began = FPlatformTime::Seconds();
+	const TSharedPtr<FWays> Out = MakeShared<FWays>();
+	// Squares of two metres are plenty for a direction, and four times as quick.
+	FLayer& R = Out->Rough;
+	R.W = From.W / 2; R.H = From.H / 2; R.Cell = From.Cell * 2.f; R.X0 = From.X0; R.Y0 = From.Y0;
+	R.Z.SetNumZeroed(R.W * R.H); R.Dry.SetNumZeroed(R.W * R.H);
+	for (int32 y = 0; y < R.H; ++y) for (int32 x = 0; x < R.W; ++x)
+	{
+		int32 Many = 0, High = 0;
+		for (int32 k = 0; k < 4; ++k) if (const int32 i = (y * 2 + k / 2) * From.W + x * 2 + k % 2; From.Dry[i]) { ++Many; High += From.Z[i]; }
+		R.Dry[y * R.W + x] = Many >= 2;
+		if (Many) R.Z[y * R.W + x] = High / Many;
+	}
+	// Only ground that is connected to the tank counts.
+	TArray<int32> Middle;
+	for (int32 i = 0; i < R.Dry.Num(); ++i) if (R.Dry[i] && FVector2f::Distance(R.Middle(i), Tank) < 1200.f) Middle.Add(i);
+	const TArray<uint16> Far = R.Spread(Middle);
+	for (int32 g = 0; g < Gates; ++g)
+	{
+		const float A = (g + 0.5f) / Gates * UE_TWO_PI;
+		const FVector2f Want = Tank + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Ring * 100.f;
+		int32 Best = INDEX_NONE;
+		float Least = TNumericLimits<float>::Max();
+		for (int32 i = 0; i < Far.Num(); ++i) if (Far[i] != None) if (const float D = FVector2f::DistSquared(R.Middle(i), Want); D < Least) { Least = D; Best = i; }
+		if (Best == INDEX_NONE) return nullptr;
+		Out->At[g] = R.Middle(Best);
+		Out->Far[g] = R.Spread({ Best });
+	}
+	UE_LOG(LogTemp, Display, TEXT("Walking grid: ways to %d gates in %.2f s"), Gates, FPlatformTime::Seconds() - Began);
+	return Out;
+}
+
+// ---------------------------------------------------------------- questions
+
+bool FWalkGrid::CanWalk(const FVector2f& At) const { const int32 i = Fine.Of(At); return i != INDEX_NONE && Fine.Dry.IsValidIndex(i) && Fine.Dry[i]; }
+
+float FWalkGrid::Left(const FVector2f& At) const
+{
+	const int32 i = Fine.Of(At);
+	return i == INDEX_NONE || Now == INDEX_NONE || Stages[Now].Far[i] == None ? -1.f : Stages[Now].Far[i] * 0.1f;
+}
+
+float FWalkGrid::LeftTo(int32 Gate, const FVector2f& At) const
+{
+	if (!Ways) return -1.f;
+	const int32 i = Ways->Rough.Of(At);
+	return i == INDEX_NONE || Ways->Far[Gate][i] == None ? -1.f : Ways->Far[Gate][i] * 0.1f;
+}
+
+FVector2f FWalkGrid::Way(int32 Gate, const FVector2f& At) const
+{
+	if (Now == INDEX_NONE) return FVector2f::ZeroVector;
+	return Gate >= 0 && Ways ? Ways->Rough.Down(Ways->Far[Gate], At) : Fine.Down(Stages[Now].Far, At);
+}
+
+FVector2f FWalkGrid::Escape(int32 Gate, const FVector2f& At) const
+{
+	if (Now == INDEX_NONE) return FVector2f::ZeroVector;
+	return Gate >= 0 && Ways ? Ways->Rough.Lowest(Ways->Far[Gate], At) : Fine.Lowest(Stages[Now].Far, At);
+}
