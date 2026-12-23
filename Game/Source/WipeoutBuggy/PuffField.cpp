@@ -33,6 +33,7 @@ void UPuffField::Advance(float Dt)
 		P.Vel *= FMath::Exp(-P.Drag * Dt);
 		P.Vel.Z -= P.Gravity * Dt;
 		P.Pos += P.Vel * Dt;
+		P.Rot += P.Turn * Dt;
 	}
 	while (GetInstanceCount() < Puffs.Num()) AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), true);
 	const int32 Count = GetInstanceCount();
