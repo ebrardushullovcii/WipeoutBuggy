@@ -53,7 +53,7 @@ public:
 		{
 			int32 Naps = 0;
 			for (const FSleeper& B : Whales) Naps += B.bNaps;
-			for (const FLeap& L : Leaps) Naps += L.bStays;
+			for (const FLeap& L : Leaps) Naps += L.bStays && !L.bLanded;
 			for (int32 i = 0; i < W.Count; ++i)
 			{
 				const FShot One = OneOf(W, i);
