@@ -25,7 +25,7 @@ FloodRowSize,0.5,None,Size of the foam row that runs in with it
 FloodRowSpeed,42,m/s,How fast that row comes from the north
 SlowSeconds,0.5,s,"The hit that beats him, in real time"
 SlowSpeed,0.3,None,Speed of the world during that time
-KingCameraDistance,13,m,The camera in front of him when he falls
+KingCameraDistance,24,m,The camera in front of him when he falls
 KingCameraHeight,1.6,m,It stands low
 KingCameraFov,62,degrees,Width of that view
 CurtainFrom,6.7,s,Foam starts to fill the picture
