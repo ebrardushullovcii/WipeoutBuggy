@@ -314,6 +314,8 @@ By default surfers go for the water tank. Attack them and they can turn on you, 
 - **Surfer leaders:** carry a chest on their back. Beat one and it's yours. Some of the chests that used to appear by themselves are now with them.
 - **Surfer chains:** link arms around your car. Drive through at the weakest spot, or jump over them.
 
+**Ten more are planned,** so that it's about 20. Which ones is our suggestion, not the owner's choice: [new-enemies.md](new-enemies.md).
+
 **You see who's tough.** Stronger surfers wear something you recognize from far away, like helmets or armbands. Weak ones still come in the late waves too, so you notice how strong you've become.
 
 **Some waves have one clear theme,** where a third to half of the crowd is special, like a real goose stampede. An easier wave follows a hard one.
