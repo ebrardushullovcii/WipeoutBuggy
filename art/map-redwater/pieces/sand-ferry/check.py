@@ -12,7 +12,7 @@ G={}
 for o in bpy.data.objects:
  m=o.data;m.calc_loop_triangles();G[o.name]=(np.array([v.co[:] for v in m.vertices]),np.array([t.vertices[:] for t in m.loop_triangles]))
  say(o.matrix_world.is_identity and 'Dye' in m.color_attributes and not m.uv_layers and all(q.name in('Redwater enamel','Redwater cedar','Redwater brass') for q in m.materials),o.name,'| materials',[q.name for q in m.materials],'| size',np.round(np.ptp(G[o.name][0],0),2))
-say(set(G)=={'Sand ferry','Sand ferry • trim'} and all(i.source=='VIEWER' for i in bpy.data.images) and not bpy.data.fonts,'names, no pictures, no fonts');n=sum(len(f) for _,f in G.values());say(n<=12000,'triangles',n,{k:len(f) for k,(_,f) in G.items()})
+say(set(G)=={'Sand ferry','Sand ferry • trim'} and all(i.source=='VIEWER' for i in bpy.data.images) and not bpy.data.fonts,'names, no pictures, no fonts');n=sum(len(f) for _,f in G.values());say(n<=26500 and len(G['Sand ferry'][1])<=3000,'triangles up close',n,{k:len(f) for k,(_,f) in G.items()})
 V,F=G['Sand ferry'];T=V[F];N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);N/=np.linalg.norm(N,axis=1)[:,None]+1e-12;tV,tF=G['Sand ferry • trim'];tT=tV[tF]
 print('     width on the ground %.1f m; with everything that leans out %.1f m; highest point %.1f m'%(2*np.abs(V[np.abs(V[:,2])<.01,1]).max(),np.ptp(tV[:,1]),tV[:,2].max()))
 # The deck: every solid face over the lane that looks up
@@ -30,8 +30,8 @@ for j,y in enumerate(ys):
    if len(t):paint=max(paint,t[t<.05].max(initial=0));head=min(head,t[t>=.05].min(initial=1e9))
 print('     length on flat ground %.1f m'%np.ptp(xs[Z[0]>0]));d=np.degrees(np.arctan(np.abs(np.diff(Z,axis=1))/.05));say(d.max()<=20,'steepest slope of the deck %.1f degrees'%d.max());say(np.abs(np.diff(Z,axis=1)).max()<=np.tan(np.radians(20))*.05+1e-6,'no steps: height never changes by more than %.1f mm over 5 cm'%(1000*np.abs(np.diff(Z,axis=1)).max()))
 say(np.ptp(Z,axis=0).max()<.001,'flat from side to side over %.1f m'%(np.ptp(ys)));say(4<=Z.max()<=5,'highest point of the deck %.2f m, flat part %.2f m'%(Z.max(),Z[0,np.argmin(np.abs(xs-2.5))]));say(head>100,'nothing above the lane, at any height | paint lies %.3f m above the deck'%paint)
-# The hull's own sides, then the two towers that stand on it (bridge and funnel)
-mid=T.mean(1);high=T[:,:,2].min(1)>2.5;tower=(mid[:,0]>-7.5)&(mid[:,0]<-1.4)&high&(np.abs(T[:,:,1]).min(1)>4.75);wall=(T[:,:,2].min(1)>-1.01)&(np.abs(T[:,:,1]).min(1)>4.05)&(np.abs(N[:,1])>.75)&~tower;out=wall&(np.sign(N[:,1])==np.sign(mid[:,1]));inn=wall&~out
+# The hull's own sides, up to where the deck reaches out over the tracks, higher than a car on the ground, then the two towers that stand on it (bridge and funnel)
+mid=T.mean(1);high=T[:,:,2].min(1)>2.5;tower=(mid[:,0]>-7.5)&(mid[:,0]<-1.4)&high&(np.abs(T[:,:,1]).min(1)>4.75);wall=(T[:,:,2].min(1)>-1.01)&~((N[:,2]<0)&(T[:,:,2].min(1)>2.8))&(np.abs(T[:,:,1]).min(1)>4.05)&(np.abs(N[:,1])>.75)&~tower;out=wall&(np.sign(N[:,1])==np.sign(mid[:,1]));inn=wall&~out
 say(N[wall,2].min()>0,'sides lean outwards: outside by %.1f degrees or more, inside of the rail by %.1f degrees or more (%d faces)'%(np.degrees(np.arcsin(N[out,2].min())),np.degrees(np.arcsin(N[inn,2].min())),wall.sum()));say(np.abs(T[tower][:,:,1]).min()>4.6,'bridge and funnel keep %.2f m from the middle of the deck'%np.abs(T[tower][:,:,1]).min())
 both=(np.vstack([V,tV]),np.vstack([F,tF+len(V)]))
 for k,(v,f) in (('Sand ferry',(V,F)),('both together',both)):
@@ -47,5 +47,12 @@ for v in (8,12.5,16.7,21.,26.4):
 for v in (16.7,21.):
  S=[(x0+s*60*np.cos(a)*-1,sy*60*np.sin(a)+y,np.arctan2(-sy*np.sin(a),s*np.cos(a))) for s in (-1,1) for sy in (-1,1) for x0 in np.linspace(-9,9,13) for y in (0,) for a in np.radians([8,14,20,28])];o=runs(S,v,7.);say((o[:,0]==2).mean()<=.03,'%2.0f km/h along the sides at 8 to 28 degrees: stopped %d of %d, slid along %d'%(v*3.6,(o[:,0]==2).sum(),len(S),(o[:,3]>0).sum()))
  S=[(s*-(17.3+45*np.cos(a)),y+45*np.sin(a)*q,np.arctan2(-q*np.sin(a),s*np.cos(a))) for s in (-1,1) for q in (-1,1) for y in np.linspace(-2.8,2.8,9) for a in np.radians([4,10,16,22])];o=runs(S,v,7.);say((o[:,0]==2).mean()<=.03,'%2.0f km/h up a ramp at an angle of 4 to 22 degrees: stopped %d of %d'%(v*3.6,(o[:,0]==2).sum(),len(S)))
+# The same with about forty times as many runs, at five speeds, also steeper and next to the ramps
+def many(name,S):
+ k=[(runs(S,v,7.)[:,0]==2).sum() for v in (8.,12.5,16.7,21.,26.4)];say(sum(k)<=.02*5*len(S),'%s, 29 to 95 km/h: stopped %d of %d, %.1f%%, by speed'%(name,sum(k),5*len(S),20*sum(k)/len(S)),[int(q) for q in k])
+many('along the sides at 4 to 30 degrees',[(x0-s*60*np.cos(a),sy*60*np.sin(a),np.arctan2(-sy*np.sin(a),s*np.cos(a))) for s in (-1,1) for sy in (-1,1) for x0 in np.linspace(-16,16,65) for a in np.radians(np.arange(4,31,2))])
+many('up a ramp at 0 to 30 degrees',[(s*-(17.3+45*np.cos(a)),y+45*np.sin(a)*q,np.arctan2(-q*np.sin(a),s*np.cos(a))) for s in (-1,1) for q in (-1,1) for y in np.linspace(-3.4,3.4,35) for a in np.radians(np.arange(0,31,2))])
+# The lighter trim for far away
+bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE,'sand-ferry-lods.blend'));m=bpy.data.objects['Sand ferry • trim_LOD1'].data;k=sum(len(q.vertices)-2 for q in m.polygons);say(len(bpy.data.objects)==1 and k<=10500 and 'Dye' in m.color_attributes and not bpy.data.fonts,'lighter trim',k)
 print('CHECKED,',len(bad),'problems')
 if bad:sys.exit(1)

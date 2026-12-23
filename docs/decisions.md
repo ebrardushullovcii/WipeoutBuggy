@@ -115,7 +115,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Progress and endless mode · 23 December 2026
 
-- **New: only winning the race opens the next map.** Losing it several times doesn't.
+- **New: only winning the race opens the next map.** Losing it several times doesn't, and it takes no stars on top.
 - **New: the same rule opens every map.** The dam is a map like any other, with no rule of its own. It's only the last one for now, because more will follow.
 - Every map has four stars: for winning on easy, medium and hard, and for five waves of endless. Stars open the extra towers. Cars cost garage points.
 - **New: somebody who only plays on easy can reach the dam.**
@@ -168,6 +168,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Five new towers** that make it 15: Auntie Ouch (traps that wait), Sublet (walks to the enemies), Tank Topps (makes surfers fight for you), Norbert (sends them the long way) and Clamantha (saves your XP). Which five, their numbers, looks, upgrades and merges are in [new-towers.md](new-towers.md). Nobody has played with them yet. With 15 towers not every team of four can merge any more, so eight more merged towers are suggested there.
 - **The five new effects** that make it 20: which ones, their numbers, and a second effect that opens nine of the merges, all in [more-effects.md](more-effects.md). Nobody has played with them yet.
 - **Small surprises:** a chest that runs away, six jokes in the middle of a wave, hats for the water tank and places for the coast are only ideas so far, in [more-surprises.md](more-surprises.md).
+- **What opens when:** a plan for the first 10 hours and a ranked list of ideas, such as new cars that arrive half upgraded and weapons that come in three groups, are only suggestions so far, in [progression.md](progression.md).
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open
@@ -186,7 +187,6 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Difficulty and progress**
 - Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
-- Whether opening the next map also takes a number of stars, on top of the won race. Whatever it is, it's the same for every map.
 - Which version of the first minute feels best: a personal wave every 3.5 seconds, or every 5 seconds but harder.
 - What a brand-new player's first round looks like. Our suggestion, with what to build, is in [first-round.md](first-round.md).
 
