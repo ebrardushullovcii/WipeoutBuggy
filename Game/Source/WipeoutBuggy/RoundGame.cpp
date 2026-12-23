@@ -175,6 +175,7 @@ void ARoundGame::Restart()
 	MaxHealth = Health = CarInfo.Health;
 	Phase = ERoundPhase::Ready;
 	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
+	Nonstop.Wait(true);
 	RepairReady = 0; RepairTime = 0; WaveClock = 0;
 	FreeCar();
 	if (WaterTank) WaterTank->Reset();
@@ -254,7 +255,7 @@ void ARoundGame::StartWave()
 	Phase = ERoundPhase::Fighting;
 	TankWas = News.TankBy; DoneWas = News.DoneBy;
 	Queue.Reset();
-	WaveSize = 0;
+	WaveSize = Surfers->Alive(); // whoever is left of the last one, when waves start by themselves
 	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
 	const double Now = Surfers->Clock();
 	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
@@ -324,6 +325,7 @@ void ARoundGame::Tick(float Dt)
 void ARoundGame::Fight(float Dt)
 {
 	const bool bRunning = !IsOver();
+	if (Nonstop.Advance(*this, Dt)) StartWave();
 	const double Now = Surfers->Clock();
 	if (Phase == ERoundPhase::Fighting)
 	{
@@ -375,7 +377,8 @@ void ARoundGame::Fight(float Dt)
 
 void ARoundGame::CheckEnd()
 {
-	if (Phase != ERoundPhase::Fighting || Queue.Num() || Surfers->Alive() || Surfers->Special.KeepsWave()) return;
+	if (Phase != ERoundPhase::Fighting || Queue.Num()) return;
+	if ((Surfers->Alive() || Surfers->Special.KeepsWave()) && !FNonstop::IsNearlyOver(*this)) return;
 	News.WaveCleared = Surfers->Clock();
 	Story = Tell(TankWas, DoneWas);
 	if (bEndless) AddExtraWave();
@@ -389,6 +392,7 @@ void ARoundGame::CheckEnd()
 		return;
 	}
 	Phase = ERoundPhase::Ready;
+	Nonstop.Wait(false);
 	Noise2D("WaveClear");
 }
 
@@ -469,6 +473,7 @@ void ARoundGame::KeepGoing()
 	AddExtraWave();
 	Phase = ERoundPhase::Ready;
 	News.Ended = -100;
+	Nonstop.Wait(true);
 	Noise2D("WaveClear");
 }
 
@@ -479,6 +484,7 @@ void ARoundGame::SkipTo(int32 WaveNumber)
 	WaveNow = FMath::Clamp(WaveNumber - 1, 0, UsualWaves - 1);
 	WaveSize = 0; RushAt = 0;
 	Phase = ERoundPhase::Ready;
+	Nonstop.Wait(true);
 }
 
 void ARoundGame::LandSurfers(int32 Count)

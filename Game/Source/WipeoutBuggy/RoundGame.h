@@ -6,6 +6,7 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
+#include "Nonstop.h"
 #include "RoadMap.h"
 #include "RoundGame.generated.h"
 
@@ -146,12 +147,16 @@ public:
 	void CheckEnd();
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
+	/** Counts down to the next wave when they start by themselves. */
+	FNonstop Nonstop;
 	void SetBuilding(bool bOn);
 	/** The pause menu. */
 	void SetPaused(bool bOn);
 	bool IsPaused() const { return bMenu; }
 	/** After a pause in the middle of a fight the world waits a moment: what is left of 3, 2, 1. Zero when it runs. */
 	float CountDown() const { return Waiting; }
+	/** Something of its own that stood over the world has closed: it goes on, in a fight after 3, 2, 1. */
+	void GoOn() { Hold(true); }
 	/** From the F1 menu. */
 	static inline bool bCountDown = true;
 	static inline float WaveSizeShown = 0.75f;

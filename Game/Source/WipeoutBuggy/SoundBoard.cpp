@@ -364,8 +364,9 @@ void USoundBoard::Music(float Dt)
 		Loop(Layers[i], Level * Duck, Dt, Round->IsOver() ? 4.f : Round->IsBuilding() ? 1.7f : bHeld ? 8.f : .33f);
 	}
 	Loop("music_battle_5_boss", (Round->Crowd()->Boss() || bBossEarly) && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
-	// The calm tune plays while building and between waves, once the all clear has rung out.
-	const bool bCalm = Round->Mood == 1 || (Round->Mood == 0 && (Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0)));
+	// The calm tune plays while building and between waves, once the all clear has rung out. When the next wave comes by itself, only before the first one: two seconds of it would be silly.
+	const bool bRest = Round->GetPhase() == ERoundPhase::Ready && !(FNonstop::Runs(*Round) && Round->Nonstop.Left() < 8.f);
+	const bool bCalm = Round->Mood == 1 || (Round->Mood == 0 && (Round->IsBuilding() || (bRest && Now - Round->News.WaveCleared > 3.0)));
 	// The start of a round is three seconds of that same tune, so it begins right after.
 	const bool bOpening = Round->GetWorld()->GetRealTimeSeconds() - Round->News.Began < 3.0;
 	Loop("music_build", bCalm && !bOpening ? Duck : 0.f, Dt, 1.7f);

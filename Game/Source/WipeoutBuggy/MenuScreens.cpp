@@ -96,6 +96,7 @@ void SMenuScreens::Watch(float RealDt)
 	if (Mood || Round->Mood == 1) Round->Mood = Mood;
 	// The round has its own way to stand still, with the countdown afterwards.
 	ARoundGame::bCountDown = FGameSettings::Live.bCountdown;
+	FNonstop::bOn = FGameSettings::Live.bNonstop;
 	if (Round->IsPaused() != (Mood > 0)) Round->SetPaused(Mood > 0);
 	Round->Mood = Mood;
 	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld();

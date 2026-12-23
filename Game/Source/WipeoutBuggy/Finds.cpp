@@ -255,7 +255,7 @@ void AFinds::Advance(float Dt)
 
 bool AFinds::MayStart(const FString& What)
 {
-	if (bAlways || Round->GetPhase() == ERoundPhase::Fighting) return true;
+	if (bAlways || FNonstop::InAction(*Round)) return true;
 	if (Since(Hinted) > 6.f) { Hinted = Now(); Shout(What, TEXT("Come back during a wave")); }
 	return false;
 }

@@ -100,6 +100,7 @@ void ARoundTest::Begin(const FString& Names)
 void ARoundTest::StartRound()
 {
 	Now = Plan[Index];
+	FNonstop::bRobots = false;
 	Style = Now == TEXT("car") ? FStyle{ 5, 0.35f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 15, 1.f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 9, 0.6f, 0.8f, 0.7f, 7.f };
 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
 	FRandomStream More(Dice.GetCurrentSeed() ^ 77); // so rounds with only the first four go on as they always did
@@ -181,6 +182,9 @@ void ARoundTest::Tick(float Dt)
 	if (Now == TEXT("f1")) { ClickMenu(Dt); return; }
 	if (Now == TEXT("tour") || Now == TEXT("enemies") || Now == TEXT("cars") || Now == TEXT("drivers")) { Tour(Dt); return; }
 
+	// From here on somebody really plays, with the same waves as a player gets. With -OwnWaves the next one still waits for the last surfer.
+	static const bool bOwnWaves = FParse::Param(FCommandLine::Get(), TEXT("OwnWaves"));
+	FNonstop::bRobots = !bOwnWaves; FNonstop::bByHand = bOwnWaves;
 	if (GoalChest >= 0.) Headed.Add(GoalChest);
 	for (const FChest& B : Round->Loot()->Chests())
 	{
@@ -227,7 +231,7 @@ void ARoundTest::Tick(float Dt)
 	{
 		if (bShops) Shop();
 		// A breath between waves, as a player would take to look around and collect stars.
-		if (Round->Crowd()->Clock() - Round->News.WaveCleared > 6.0 && Clock > 2.f) Round->StartWave();
+		if (!FNonstop::Runs(*Round) && Round->Crowd()->Clock() - Round->News.WaveCleared > 6.0 && Clock > 2.f) Round->StartWave();
 	}
 	else if (bShops && Clock >= NextShop) { NextShop = Clock + 14.f - 6.f * Skill; Shop(); }
 	if (bPlays) Drive(Dt);

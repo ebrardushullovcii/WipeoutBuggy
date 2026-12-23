@@ -42,6 +42,7 @@ UProfile& AMenuTest::Me() const { return *UProfile::Get(this); }
 void AMenuTest::Begin(const FString& InName)
 {
 	Name = InName;
+	FNonstop::bByHand = true; // every step here starts its own wave
 	FParse::Value(FCommandLine::Get(), TEXT("MenuTag="), Tag);
 	FString Video, FFmpeg;
 	if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
