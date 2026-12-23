@@ -12,6 +12,7 @@
 #include "Engine/World.h"
 #include "HAL/PlatformTime.h"
 #include "LootField.h"
+#include "MergedTowers.h"
 #include "Profile.h"
 #include "TankActor.h"
 #include "TowerActor.h"
@@ -217,10 +218,12 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
 
 	// ---- towers
-	FList All;
+	FList All, Merges;
+	TMap<const ATowerActor*, int32> Places;
 	for (const ATowerActor* T : R.Towers)
 	{
-		if (!T || !T->Info || !T->Site) continue;
+		if (!T || !T->Info || !T->Site || MergedTowers::IsMerged(*T)) continue; // the two inside are kept, and who belongs together
+		Places.Add(T, All.Num());
 		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 		Put(One, TEXT("kind"), T->Info->Name); One->SetNumberField(TEXT("square"), T->Site->Id); PutPlace(One, T->Site->Where);
 		if (T->Site->bAdded) { One->SetBoolField(TEXT("anywhere"), true); Put(One, TEXT("yaw"), T->Site->Yaw); Put(One, TEXT("base"), T->Site->Base); } // not on one of the map's squares
@@ -231,6 +234,16 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		All.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("towers"), All);
+	for (const ATowerActor* T : R.Towers) if (T && T->Info && MergedTowers::IsMerged(*T))
+	{
+		const FMergedAct* Act = static_cast<const FMergedAct*>(T->Character());
+		const int32* One = Act ? Places.Find(Act->Part(0)) : nullptr; const int32* Two = Act ? Places.Find(Act->Part(1)) : nullptr;
+		if (!One || !Two) continue;
+		const TSharedRef<FJsonObject> Pair = MakeShared<FJsonObject>();
+		Pair->SetNumberField(TEXT("one"), *One); Pair->SetNumberField(TEXT("two"), *Two);
+		Merges.Add(MakeShared<FJsonValueObject>(Pair));
+	}
+	O->SetArrayField(TEXT("merges"), Merges);
 
 	// ---- the car's weapons and effects, in the order of their places
 	const FLoadout& Load = R.Weapons->Load;
@@ -350,8 +363,10 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 
 	// ---- towers. One that has no place or no kind any more gives its XP back
 	int32 Back = 0;
+	TArray<ATowerActor*> Here; // in the order of the file, with holes
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("towers")))
 	{
+		Here.Add(nullptr);
 		const FTowerInfo* I = D.Tower(RoundFile::Word(One, TEXT("kind")));
 		if (!I) continue;
 		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32);
@@ -362,10 +377,11 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		if (Yes(One, TEXT("anywhere"))) Site = I->bReady ? R.Roads.AddSite(At, (float)Num(One, TEXT("yaw"), -360.0, 360.0), (float)Num(One, TEXT("base"), 0.0, 5000.0)) : INDEX_NONE; // exactly where it stood
 		if (Site == INDEX_NONE || R.TowerAt(Site) || !I->bReady) { Back += CostOf(*I, Want[0], Want[1]); continue; }
 		const FTowerSite& Square = R.Roads.Sites[Site];
-		ATowerActor* T = R.GetWorld()->SpawnActor<ATowerActor>(Square.Where, FRotator(0, Square.Yaw, 0));
+		ATowerActor* T = R.GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), R.Stand(Site, I->Name));
 		if (!T) { Back += CostOf(*I, Want[0], Want[1]); continue; }
 		T->Build(&R, I->Name, &Square, R.Towers.Num());
 		R.Towers.Add(T);
+		Here.Last() = T;
 		// The shorter path first, or the longer one would close it.
 		const int32 First = Want[0] <= Want[1] ? 0 : 1;
 		for (const int32 Path : { First, 1 - First }) while (T->Tier[Path] < Want[Path] && T->CanUpgrade(Path)) T->Upgrade(Path);
@@ -373,6 +389,11 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) T->HurtTower(T->MaxHealth * 2.f);
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);
+	}
+	for (const TSharedPtr<FJsonObject>& Pair : Parts(O, TEXT("merges")))
+	{
+		const int32 One = Whole(Pair, TEXT("one"), Here.Num()), Two = Whole(Pair, TEXT("two"), Here.Num());
+		if (One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two]) MergedTowers::Merge(R, *Here[One], *Here[Two]);
 	}
 	R.LinkTowers();
 

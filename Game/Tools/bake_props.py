@@ -102,7 +102,15 @@ PIECES = {
                           Note_KickMe=dict(shadow=0), Spines=dict(shadow=0), WetFootprint=dict(root='Footprint', shadow=0), Drops=dict(shadow=0)),
 }
 PIECES.update(finds_pieces.PIECES)
-LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob')
+# From export_enemies.py: what the enemies with a job of their own throw, build and leave behind, in the colours of each map. The nightcap fits every tower. only_clips: the others don't matter for this piece.
+for on, file in (('', 'coast'), ('_Desert', 'desert'), ('_Dam', 'dam')):
+    PIECES['melons-' + file] = {'Melon' + on: dict(root='melon_LOD0'), 'MelonSplat' + on: dict(root='MelonSplatRig'), 'MelonsFall' + on: dict(root='MelonsFallRig')}
+    PIECES['hotel-' + file] = {'CastleHeap' + on: dict(root='hotel', only=['hotel_heap'], clips=0), 'CastleHalf' + on: dict(root='hotel', only=['hotel_half'], clips=0), 'CastleOpen' + on: dict(root='hotel', only=['hotel_open']),
+                               'CastleRubble' + on: dict(root='hotel', only=['hotel_rubble'], only_clips='Hotel_Break')}
+    PIECES['cutout-' + file] = {'SneakBoard' + on: dict(root='cutout-loose_LOD0')}
+    PIECES['tent-' + file] = {'Tent' + on: dict(root='hitchhiker-tent_LOD0', clips=0)}
+PIECES['sleep'] = dict(Nightcap=dict(root='nightcap'), Zzz=dict(root='zzz', lod=1, shadow=0))
+LOOPS = re.compile(r'Cap_Sleep|Hotel_Open|Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob')
 ONCE = {'Flippers_Wave', 'Walkabout_Rise', 'Walkabout_Gulp', 'Walkabout_Leave'}
 
 
@@ -229,7 +237,7 @@ def bake(g, name, spec):
     for i in meshes:
         for k in (g.j['skins'][g.nodes[i]['skin']]['joints'] if 'skin' in g.nodes[i] else [i]): needs |= set(line(k))
     for i in spots.values(): needs |= set(line(i))
-    anims = [] if spec.get('clips') == 0 else [a for a in g.j.get('animations', []) if (not spec.get('clips') or a['name'].split('|')[-1].strip() in spec['clips']) and any(c['target'].get('node') in needs and c['target']['path'] != 'weights' for c in a['channels'])]
+    anims = [] if spec.get('clips') == 0 else [a for a in g.j.get('animations', []) if (not spec.get('clips') or a['name'].split('|')[-1].strip() in spec['clips']) and any(c['target'].get('node') in needs and c['target']['path'] != 'weights' for c in a['channels']) and a['name'].startswith(spec.get('only_clips', ''))]
     anims.sort(key=lambda a: a['name'])
     clips = []
     for a in anims or [None]:

@@ -1,5 +1,6 @@
 // Glare, the lighthouse. One enormous eye that is also the lamp, and whoever she looks at catches fire. Follows Lighthouse in sim/more-towers.mjs.
 #include "GlareAct.h"
+#include "InstancePool.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
@@ -344,24 +345,32 @@ private:
 	{
 		const double Now = C->Clock();
 		const int32 Most = FMath::Clamp(FMath::RoundToInt(FGlare::Shorts), 0, 60);
-		int32 N = 0;
+		Shorts.Begin();
 		if (bLive) for (const FSurfer& S : C->Surfers)
 		{
-			if (N >= Most) break;
+			if (Shorts.Num() >= Most) break;
 			if (S.bDead || S.BurnBy != T.Index || Now >= S.BurnUntil) continue;
-			if (Shorts.Num() <= N) Shorts.Add(Copy("GL_FX_Burn"));
-			UStaticMeshComponent* M = Shorts[N++];
-			if (!M) continue;
+			if (!Shorts.Mesh)
+			{
+				// All of them are one draw call, like the surfers.
+				const int32 I = Piece("GL_FX_Burn");
+				const UStaticMeshComponent* From = I == INDEX_NONE ? nullptr : Cast<UStaticMeshComponent>(T.Pieces[I].Part);
+				if (!From || !From->GetStaticMesh()) break;
+				Shorts.Mesh = FInstancePool::Make(&T, From->GetStaticMesh(), 0, false);
+				T.Keep(Shorts.Mesh);
+			}
 			const float A1 = FMath::DegreesToRadians(S.Yaw), Flick = 1.f + 0.18f * FMath::Sin(Clock * 17.f + S.Look * 40.f);
-			M->SetVisibility(true);
 			// At the back of them, at about the height of the shorts. The art faces +Y.
-			M->SetWorldTransform(FTransform(FQuat(FVector::UpVector, A1 - HALF_PI), S.Pos + FVector(-FMath::Cos(A1) * 26.f, -FMath::Sin(A1) * 26.f, 72.f) * S.Size, FVector(0.8f, 0.8f, 0.8f * Flick) * S.Size));
+			const FTransform At(FQuat(FVector::UpVector, A1 - HALF_PI), S.Pos + FVector(-FMath::Cos(A1) * 26.f, -FMath::Sin(A1) * 26.f, 72.f) * S.Size, FVector(0.8f, 0.8f, 0.8f * Flick) * S.Size);
+			FTransform Was = At;
+			Was.AddToTranslation(S.Was - S.Pos);
+			Shorts.Add(At, Was);
 		}
-		for (int32 i = N; i < Shorts.Num(); ++i) if (Shorts[i]) Shorts[i]->SetVisibility(false);
+		Shorts.End();
 	}
 
 	FMood Mood = Rest;
-	TArray<UStaticMeshComponent*> Shorts;
+	FInstancePool Shorts;
 	UStaticMeshComponent* Beam = nullptr, *Discs[3] = {};
 	FVector AimAt = FVector::ZeroVector, FocusAt = FVector::ZeroVector, FocusTwoAt = FVector::ZeroVector;
 	/** World degrees of the beam that goes round. */

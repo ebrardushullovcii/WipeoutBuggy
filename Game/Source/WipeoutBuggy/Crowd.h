@@ -6,8 +6,12 @@
 #include "InstancePool.h"
 #include "NewerEnemies.h"
 #include "RoadMap.h"
+#include "SpecialEnemies.h"
 #include "WalkGrid.h"
 #include "Crowd.generated.h"
+
+/** The lines that call the ten newest enemies are in, so their own files can compile. */
+#define WITH_SPECIAL_ENEMIES 1
 
 class ARoundGame;
 
@@ -122,6 +126,8 @@ struct FSurfer
 	bool bWhole = false;
 	/** Its armor is gone. */
 	bool bWashed = false;
+	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
+	bool bOurs = false;
 	/** Which attraction it has fallen for, 0 for none, until when, and whether it has arrived. Kinds it is tired of, and until when. */
 	int32 Lure = 0;
 	double LureUntil = 0;
@@ -200,6 +206,12 @@ public:
 	/** Out of reach for water on the road and for anyone who isn't jumping. */
 	bool InAir(const FSurfer& S) const { return S.Info->bFlies && Now >= S.DownUntil; }
 	void Celebrate();
+	/** Gone without being beaten, so for nobody's XP. */
+	void Leave(FSurfer& S, float Seconds);
+	/** Forgets the tank, a tower or the car, and goes on from here: along the road, or over the open ground. */
+	void BackToRoad(FSurfer& S);
+	/** False while a normal surfer stands in for this enemy. */
+	bool HasModel(FName Enemy) const { return KindOf(Enemy) > 0; }
 
 	// ---- what towers talk them into, in CrowdTricks.cpp
 	/** Where this one would be if it went back so many metres, and how far it still has to go to the tank. */
@@ -265,19 +277,21 @@ public:
 		{
 			// So wide that asking everyone is quicker than looking into every cell.
 			for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
-				if (!Surfers[i].bDead && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+				if (!Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
 			return;
 		}
 		for (int32 x = X0; x <= X1; ++x) for (int32 y = Y0; y <= Y1; ++y)
 			if (const TArray<int32>* Cell = Cells.Find(FIntPoint(x, y)))
 				for (const int32 i : *Cell)
-					if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+					if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
 	}
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
 
 	/** The rubber surfer, the leader, the chain and the tough ones. */
 	FNewerEnemies Newer;
+	/** The ten with a job of their own, from the beachcomber to the tire roller. */
+	FSpecialEnemies Special;
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	/** The share of basic surfers that leaves the roads, how far around the tank they go in degrees, how long a detour may be, how many share a plan, and how much they weave. */

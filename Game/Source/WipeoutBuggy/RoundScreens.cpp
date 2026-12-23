@@ -11,6 +11,8 @@
 #include "LootScreen.h"
 #include "MaxAct.h"
 #include "Misc/PackageName.h"
+#include "ShoreKit.h"
+#include "ClamAct.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
@@ -128,7 +130,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 			const FName For = !Type.IsNone() ? Type : Round->TowerKinds().Num() ? Round->TowerKinds()[0] : NAME_None;
 			if (bSomewhere) Aim = FBuildRules::Check(*Round, At, For); else { Aim = FBuildSpot(); Aim.Why = TEXT("Off the map"); }
 			const FTowerInfo* I = FGameData::Get().Tower(Type);
-			const bool bOk = Aim.bOk && I && Round->Xp >= I->BuildXp;
+			const bool bOk = Aim.bOk && I && FClam::Purse(*Round) >= I->BuildXp;
 			const bool bMoved = !AimSite.Where.Equals(Aim.Where, 1.) || Type != GhostType || !bGhostFree;
 			AimSite.Where = Aim.Where; AimSite.Yaw = Aim.Yaw; AimSite.bAdded = true; AimSite.Base = 0.f;
 			// Some turn on their place, like the ramp.
@@ -153,7 +155,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 		}
 		else if (bGhostFree && Chosen.IsValid()) { if (Ghost.IsValid()) Ghost->Destroy(); Ghost = nullptr; GhostType = NAME_None; bGhostFree = false; }
 		if (Ghost.IsValid()) { Ghost->Animate(Dt, true); Round->Fx()->Disc(Ghost->GetActorLocation(), FMax::Reach(*Ghost), Mustard, .22f); }
-		if (Chosen.IsValid()) Round->Fx()->Disc(Chosen->GetActorLocation(), FMax::Reach(*Chosen), Mustard, .16f);
+		if (Chosen.IsValid()) Round->Fx()->Disc(FShore::Middle(*Chosen), FMax::Reach(*Chosen), Mustard, .16f);
 		FMax::Preview(*Round, Ghost.Get(), Chosen.Get(), Dt);
 		const float Turn = -FMath::DegreesToRadians(20.f);
 		const FVector2f Go = PanBy * Dt * Zoom * 0.62f;
@@ -507,6 +509,8 @@ void SRoundScreens::Edges(const FPainter& P) const
 	}
 	if (const FSurfer* Big = Round->Crowd()->Boss()) Point(Big->Pos + FVector(0, 0, 500), TEXT("edge-hit"), EnemyIcon(Big->Info->Name), 0, TEXT("Boss"), 2, true, WarnFrom);
 	if (Clock - Round->News.TowerHit < 3.0) if (const ATowerActor* T = Round->Tower(Round->News.TowerHitIndex)) Point(T->GetActorLocation(), TEXT("edge-hit"), TEXT("enemy-surfer"), 0, TEXT("Hitting tower"), 1, true);
+	// A tower that fell asleep and a castle that opened are easy to miss from far away.
+	for (const FFarNews& F : Round->Crowd()->Special.FarAway()) Point(F.At, TEXT("edge-warn"), EnemyIcon(F.Who), 0, F.Word, 2, false);
 	if (Round->CarHealth() <= Round->CarMax() * .3f && Round->RepairWait() <= 0.f) Point(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, 1900), TEXT("edge-home"), *FChallenges::Icon(Round->DriverName(), true), 0, TEXT("Repairs"), 1, false);
 	{
 		// The closest chest. Its tag takes over once it is in view.
@@ -576,7 +580,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 const TCHAR* SRoundScreens::EnemyIcon(FName Enemy)
 {
 	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") }, { "KiteCaptain", TEXT("enemy-boss-kite-captain") }, { "SharkRider", TEXT("enemy-boss-shark-rider") }, { "SurferKing", TEXT("enemy-boss-surfer-king") },
-		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-tough") }, { "SurferKitchen", TEXT("enemy-tough") } };
+		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-tough") }, { "SurferKitchen", TEXT("enemy-tough") }, { "WorriedMum", TEXT("enemy-mum") }, { "MelonDad", TEXT("enemy-melon-dad") }, { "Twins", TEXT("enemy-twins") }, { "Builder", TEXT("enemy-builder") }, { "Lullaby", TEXT("enemy-lullaby") }, { "Beachcomber", TEXT("enemy-beachcomber") }, { "Sneak", TEXT("enemy-sneak") }, { "Hitchhiker", TEXT("enemy-hitchhiker") } };
 	const TCHAR* const* I = Icons.Find(Enemy);
 	if (!I) return TEXT("enemy-surfer");
 	// The giant stands in for bosses whose picture isn't there yet.
@@ -607,7 +611,7 @@ FString SRoundScreens::Many(FName Enemy)
 {
 	const FDataRow* R = FGameData::Get().Table("enemies").Find(Enemy);
 	if (!R) return TEXT("Somebody");
-	return R->Text("DisplayName") + (R->Text("Kind") == TEXT("Boss") ? TEXT("") : TEXT("s"));
+	return R->Text("DisplayName") + (R->Text("Kind") == TEXT("Boss") || R->Text("DisplayName").EndsWith(TEXT("s")) ? TEXT("") : TEXT("s"));
 }
 
 FString SRoundScreens::StoryIcon(const FWaveStory& S) const
@@ -651,22 +655,24 @@ void SRoundScreens::Banner(const FPainter& P) const
 		Q.Text(S, { X, Mid.Y }, EFont::Sign, Px);
 	};
 	// Every kind that is coming, with how many. Bosses come alone, so they need no number.
+	const TArray<FWaveGroup> Planned = Round->Crowd()->Special.InWave(Info->Groups);
 	TArray<TPair<FName, int32>> Coming;
-	for (const FWaveGroup& G : Info->Groups)
+	for (const FWaveGroup& G : Planned)
 	{
 		const int32 N = FGameData::Get().Enemy(G.Enemy).bBoss ? 0 : FMath::RoundToInt(G.Count * Round->DifficultyInfo().EnemyCount);
 		if (TPair<FName, int32>* Had = Coming.FindByPredicate([&](const TPair<FName, int32>& C) { return C.Key == G.Enemy; })) Had->Value += N; else Coming.Add({ G.Enemy, N });
 	}
-	// Three pictures are enough: bosses first, then whoever is special, then the big crowd.
+	// Three pictures are enough: bosses first, then whoever wasn't here before, then whoever is special, then the big crowd.
 	TMap<FName, TArray<int32>> Where;
-	for (const FWaveGroup& G : Info->Groups)
+	for (const FWaveGroup& G : Planned)
 	{
 		TArray<int32>& On = Where.FindOrAdd(G.Enemy);
 		if (FGameData::Get().Enemy(G.Enemy).bFlies) continue; // they don't care about roads
 		if (G.Road > 0) On.AddUnique(G.Road); else for (int32 r = 1; r <= Info->RoadsOpen; ++r) On.AddUnique(r);
 		On.Sort();
 	}
-	const auto Weight = [](const TPair<FName, int32>& C) { return !C.Value ? 0 : C.Key == "Surfer" || C.Key == "SmallSurfer" ? 2 : 1; };
+	const auto IsNew = [&](FName Enemy) { return !All.ContainsByPredicate([&](const FWaveInfo& Old) { return Old.Number < Info->Number && Old.Groups.ContainsByPredicate([&](const FWaveGroup& G) { return G.Enemy == Enemy; }); }); };
+	const auto Weight = [&](const TPair<FName, int32>& C) { return !C.Value ? 0 : C.Key == "Surfer" || C.Key == "SmallSurfer" ? 3 : IsNew(C.Key) ? 1 : 2; };
 	Coming.StableSort([&](const TPair<FName, int32>& A, const TPair<FName, int32>& B) { return Weight(A) != Weight(B) ? Weight(A) < Weight(B) : A.Value > B.Value; });
 	if (Coming.Num() > 3) Coming.SetNum(3);
 	const auto Chips = [&](const FPainter& Q, FVector2f At, float Icon, float Px, float Space, bool bMiddle)
@@ -1005,7 +1011,7 @@ void SRoundScreens::Cards(FPainter& All)
 	{
 		const FTowerInfo* I = FGameData::Get().Tower(Type);
 		if (!I) continue;
-		const bool bPoor = Round->Xp < I->BuildXp;
+		const bool bPoor = FClam::Purse(*Round) < I->BuildXp;
 		const FName Id(*(TEXT("Card") + Type.ToString()));
 		const FVector2f Place(X + ShakeOf(Id), H - 28 - 206 * Fit), At(0, 0), Size(400, 206);
 		FPainter P = All.Group(Place, Size, Fit, 0.f, { 0, 0 });
@@ -1015,7 +1021,7 @@ void SRoundScreens::Cards(FPainter& All)
 		P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(16, -20), { 138, 214 }, bPoor ? FLinearColor(.55f, .55f, .55f) : FLinearColor::White);
 		P.Text(I->DisplayName, At + FVector2f(158, 14), EFont::Sign, FMath::Min(29.f, 29.f * 218.f / FMath::Max(Measure(I->DisplayName, Font(EFont::Sign, 29)).X, 1.f)), Text);
 		P.Wrapped(LookOf(Type).Role, At + FVector2f(158, 56), 222, EFont::Bold, 25, Text, 1.12f);
-		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - Round->Xp), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
+		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - FClam::Purse(*Round)), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
 		const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
 		P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
 		All.Layer = P.Layer;
@@ -1100,7 +1106,7 @@ void SRoundScreens::ChooseSite(int32 Site)
 void SRoundScreens::ChooseCard(FName Type)
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
-	if (!I || Round->Xp < I->BuildXp) { Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
+	if (!I || FClam::Purse(*Round) < I->BuildXp) { Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
 	if (bHeld) { if (!BuildHere(Type)) Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
 	if (Pad != INDEX_NONE) { const int32 S = Pad; if (Round->Build(S, Type)) { Pad = INDEX_NONE; Spots.Focus(SpotId(TEXT("Tower"), S)); } return; }
 	Pick = Pick == Type ? NAME_None : Type;
@@ -1258,27 +1264,28 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 		Spots.Add({ "Free", At, { 632, 166 }, [this] { TakeFree(); }, true });
 		P.Plate(EPlate::Off, At + FVector2f(672, 0), { 394, 166 });
 		P.Text(TEXT("Normal price"), At + FVector2f(698, 26), EFont::Sign, 28);
-		Price(At + FVector2f(1040, 66), U.XpCost, Cream, true);
+		Price(At + FVector2f(1040, 66), T.Price(SubPath), Cream, true);
 		P.Text(TEXT("Keep your XP."), At + FVector2f(698, 112), EFont::ExtraBold, 27);
 		return;
 	}
 	// Buy it now, or wait?
-	const bool bCan = Round->Xp >= U.XpCost;
+	const int32 Costs = T.Price(SubPath), Have = FClam::Purse(*Round); // with her coupon, and with her credit
+	const bool bCan = Have >= Costs;
 	const float Whole = T.BarSize(), Has = T.Bar;
 	const FVector2f A = At + FVector2f(ShakeOf("Buy"), 0);
 	const FLinearColor C = bCan ? Ink : Cream;
 	if (Spots.Is("Buy")) P.FocusRing(A, { 502, 166 }, 18, Cream);
 	P.Plate(bCan ? EPlate::Mustard : EPlate::Off, A, { 502, 166 });
 	P.Text(bCan ? TEXT("Buy it now") : TEXT("Not enough XP"), A + FVector2f(26, 24), EFont::Sign, bCan ? 34 : 29, C);
-	Price(A + FVector2f(478, 12), U.XpCost, C);
+	Price(A + FVector2f(478, 12), Costs, C);
 	if (bCan && Has >= 1.f)
 	{
 		// Paying empties the tower's own bar, and the player sees that before paying.
 		P.Bar(A + FVector2f(26, 76), { 452, 32 }, Has / FMath::Max(Whole, 1.f) * (Spots.Is("Buy") ? 1.f - FMath::Clamp((FMath::Frac(Now / 1.5) - .12) / .5, 0., 1.) : 1.f), Hex(0xC64A8C), 9, true);
 		P.Text(FString::Printf(TEXT("−%d"), FMath::RoundToInt(Has)), A + FVector2f(466, 75), EFont::Black, 26, Cream, EAlign::Right, 3);
-		P.Text(FString::Printf(TEXT("Empties its own bar. You keep %s."), *Number(Round->Xp - U.XpCost)), A + FVector2f(26, 116), EFont::ExtraBold, 27, C);
+		P.Text(FString::Printf(TEXT("Empties its own bar. You keep %s."), *Number(Round->Xp - Costs)), A + FVector2f(26, 116), EFont::ExtraBold, 27, C);
 	}
-	else P.Text(bCan ? FString::Printf(TEXT("You have %s. You keep %s."), *Number(Round->Xp), *Number(Round->Xp - U.XpCost)) : FString::Printf(TEXT("You have %s. You need %s more."), *Number(Round->Xp), *Number(U.XpCost - Round->Xp)), A + FVector2f(26, 92), EFont::ExtraBold, 27, C);
+	else P.Text(bCan ? FString::Printf(TEXT("You have %s. You keep %s."), *Number(Round->Xp), *Number(Round->Xp - Costs)) : FString::Printf(TEXT("You have %s. You need %s more."), *Number(Round->Xp), *Number(Costs - Have)), A + FVector2f(26, 92), EFont::ExtraBold, 27, C);
 	Spots.Add({ "Buy", At, { 502, 166 }, [this] { Buy(); }, true });
 	P.Text(TEXT("or"), At + FVector2f(533, 62), EFont::Sign, 28, Cream, EAlign::Center);
 	const FVector2f B = At + FVector2f(564, 0);

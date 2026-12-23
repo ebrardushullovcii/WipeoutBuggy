@@ -93,6 +93,8 @@ public:
 	/** Height of the ground below a place, looking down from there. Kept apart from the crowd's own memory: from inside the gorge the ground is the gorge, but for surfers it is still the bridge above. */
 	/** bBed looks through the water of a storm tide or a flood. Without it, things land on the water. */
 	float Floor(const FVector2f& At, float FromZ, bool bBed = false) const;
+	/** The parts on the car with the numbers of their places, written like in the lists of places: "Cat 4". */
+	TArray<FString> PartLabels() const;
 
 	// ---- from the F1 menu
 	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;

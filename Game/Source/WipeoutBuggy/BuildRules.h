@@ -42,5 +42,5 @@ public:
 	static inline int32 MostTowers = 35;
 
 private:
-	static FBuildSpot Look(const ARoundGame& Round, const FVector2f& At, FName Type);
+	static FBuildSpot Look(const ARoundGame& Round, const FVector2f& Pointed, FName Type);
 };

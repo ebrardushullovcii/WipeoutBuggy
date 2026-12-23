@@ -20,12 +20,14 @@ class FEnemyDress
 {
 public:
 	void Setup(ACrowd& Crowd, TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Keep);
-	void Clear() { Boings.Reset(); }
+	void Clear() { Boings.Reset(); Outfits.Reset(); }
 
 	/** How many looks the crowd's own bodies have. */
 	int32 Looks() const { return FMath::Max(Kitchen.Num(), 1); }
 	/** By its name in the art. None if it isn't in the game yet. */
 	const FOwnMove* Move(FName Kind, FName Name) const;
+	/** The movements that only this kind has. */
+	TArray<FName> Names(FName Kind) const;
 	/** His rings jiggle for a moment. False if they already do. */
 	bool Boing(const FSurfer& S, double Now);
 	void Tidy(double Now);
@@ -37,6 +39,9 @@ public:
 	/** With the same place, the same distance version and the same numbers as the surfer. */
 	void Add(const FSurfer& S, int32 Lod, const FTransform& At, const FTransform& Was, TConstArrayView<float> Numbers);
 	void End();
+
+	/** Normal surfers somebody has dressed: who, and how far. 1 is the noodles, 2 is the pot. */
+	TMap<int32, int32> Outfits;
 
 	/** From the F1 menu. */
 	static inline bool bGear = true;

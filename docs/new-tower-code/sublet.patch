@@ -1,0 +1,171 @@
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index 3825c18..c9218b1 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -52,6 +52,10 @@ namespace
+ 			// ---- Auntie Ouch. No sounds of her own yet
+ 			{ "OuchVoice", { { TEXT("mother_call"), .5f, 1.1f } } }, { "OuchSend", { { TEXT("small_voice_cheer"), .5f, 1.3f } } }, { "OuchStep", { { TEXT("surfer_voice_hurt"), .6f, 1.2f }, { TEXT("bubble_pop") } } }, { "OuchLift", { { TEXT("duck_out"), 1.f, 1.2f } } },
+ 			{ "OuchSister", { { TEXT("small_voice_cheer"), 1.f, .7f } } }, { "OuchSchool", { { TEXT("whale_fall") }, { TEXT("small_voice_cheer"), 1.f, 1.3f, .4f } } }, { "OuchSitDown", { { TEXT("ballet_appear") } } }, { "OuchSitPop", { { TEXT("whale_flop"), 1.f, 1.2f } } }, { "OuchOut", { { TEXT("tower_knocked") } } },
++			// ---- Sublet. No sounds of his own yet
++			{ "SubletVoice", { { TEXT("pinchy_boost"), .5f, .7f } } }, { "SubletRise", { { TEXT("walkabout_rise") } } }, { "SubletStep", { { TEXT("tiny_step"), 1.f, 1.2f, 0.f, .5f } } }, { "SubletSlam", { { TEXT("crab_pinch"), 1.f, .7f }, { TEXT("tiny_smash"), .5f, 1.3f } } }, { "SubletSits", { { TEXT("whale_flop") } } },
++			{ "SubletKeys", { { TEXT("pinchy_win"), 1.f, .8f } } }, { "SubletRoll", { { TEXT("surfer_bonk") } } }, { "SubletPot", { { TEXT("palm_throw") } } }, { "SubletHotel", { { TEXT("van_doors_open") }, { TEXT("van_doors_close"), 1.f, 1.f, .6f } } }, { "SubletChute", { { TEXT("ufo_drop"), 1.f, 1.2f } } },
++			{ "SubletPinch", { { TEXT("crab_pinch"), 1.f, 1.3f } } }, { "SubletTape", { { TEXT("van_doors_close"), 1.f, 1.3f } } }, { "SubletDrill", { { TEXT("drain_open") } } }, { "SubletShipped", { { TEXT("meteor_land") } } }, { "SubletOut", { { TEXT("tower_knocked") } } },
+ 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
+ 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
+ 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
+diff --git a/Game/Source/WipeoutBuggy/TowerAct.cpp b/Game/Source/WipeoutBuggy/TowerAct.cpp
+index 248a6df..01bc8a5 100644
+--- a/Game/Source/WipeoutBuggy/TowerAct.cpp
++++ b/Game/Source/WipeoutBuggy/TowerAct.cpp
+@@ -9,6 +9,7 @@ TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeWhistler(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeMax(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeOuch(ATowerActor& Tower);
++TSharedPtr<FTowerAct> MakeSublet(ATowerActor& Tower);
+ 
+ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ {
+@@ -18,6 +19,7 @@ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ 	if (Tower.Info->Name == "LifeguardPost") return MakeWhistler(Tower);
+ 	if (Tower.Info->Name == "MaxVolume") return MakeMax(Tower);
+ 	if (Tower.Info->Name == "UrchinNursery") return MakeOuch(Tower);
++	if (Tower.Info->Name == "HermitCrab") return MakeSublet(Tower);
+ 	return nullptr;
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerLooks.inl b/Game/Source/WipeoutBuggy/TowerLooks.inl
+index 776257e..2280783 100644
+--- a/Game/Source/WipeoutBuggy/TowerLooks.inl
++++ b/Game/Source/WipeoutBuggy/TowerLooks.inl
+@@ -10,3 +10,4 @@
+ 	{ TEXT("LifeguardPost"), TEXT("lifeguard"), TEXT("09"), TEXT("Blocks roads, repairs towers"), { TEXT("Block"), TEXT("Repair"), TEXT("Reach") }, { 3, 2, 3 }, { { TEXT("Close the beach"), 0xE86A1C, { { 4, 2, 3 }, { 6, 2, 3 }, { 7, 2, 4 }, { 8, 2, 4 }, { 9, 2, 5 }, { 10, 2, 6 } } }, { TEXT("Rescue everybody"), 0x3C9A3A, { { 3, 4, 3 }, { 3, 5, 4 }, { 4, 6, 4 }, { 4, 7, 5 }, { 4, 9, 9 }, { 4, 10, 10 } } } } },
+ 	{ TEXT("MaxVolume"), TEXT("max"), TEXT("10"), TEXT("Makes other towers hit harder"), { TEXT("Boost"), TEXT("Tapes"), TEXT("Reach") }, { 2, 2, 5 }, { { TEXT("Talk to the neighbours"), 0x2B86DC, { { 3, 2, 5 }, { 3, 2, 7 }, { 5, 2, 7 }, { 6, 2, 7 }, { 7, 2, 7 }, { 10, 2, 8 } } }, { TEXT("Tapes for everybody"), 0xE86A1C, { { 2, 3, 5 }, { 2, 4, 5 }, { 2, 6, 5 }, { 2, 7, 5 }, { 2, 9, 7 }, { 2, 10, 10 } } } } },
+ 	{ TEXT("UrchinNursery"), TEXT("ouch"), TEXT("11"), TEXT("Sleeping urchins in the sand"), { TEXT("Damage"), TEXT("Urchins"), TEXT("Reach") }, { 2, 3, 3 }, { { TEXT("Urchins everywhere"), 0xF2B01E, { { 2, 5, 3 }, { 3, 5, 4 }, { 4, 7, 4 }, { 6, 7, 5 }, { 7, 9, 6 }, { 9, 10, 6 } } }, { TEXT("Steps that hurt"), 0x6656D6, { { 3, 3, 3 }, { 4, 3, 3 }, { 6, 4, 3 }, { 7, 4, 3 }, { 9, 5, 3 }, { 10, 5, 3 } } } } },
++	{ TEXT("HermitCrab"), TEXT("sublet"), TEXT("12"), TEXT("Walks to the enemies himself"), { TEXT("Damage"), TEXT("Speed"), TEXT("Reach") }, { 2, 3, 5 }, { { TEXT("Bigger houses, harder hits"), 0xE86A1C, { { 3, 3, 5 }, { 4, 3, 5 }, { 6, 3, 5 }, { 7, 3, 5 }, { 9, 3, 5 }, { 10, 3, 5 } } }, { TEXT("Faster and farther"), 0x3C9A3A, { { 2, 5, 5 }, { 3, 5, 7 }, { 5, 8, 7 }, { 6, 8, 8 }, { 7, 9, 8 }, { 9, 10, 10 } } } } },
+diff --git a/data/README.md b/data/README.md
+index 563a59e..43dcde1 100644
+--- a/data/README.md
++++ b/data/README.md
+@@ -428,6 +428,14 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
+ | `LimpSlow`, `LimpSeconds`, `HopsBig` | How much slower they limp and for how long, and whether big ones hop too |
+ | `SisterEvery`, `SisterHits`, `SisterRadius`, `SisterDamage`, `SisterGrow` | The big sister: how often she comes, how many steps she takes, how wide, how hard, and how much more with every step |
+ | `SitEvery`, `SitRadius`, `SitSeconds`, `SitDamage` | The beanbag: how often, how wide, how long they sit, and how hard it pops |
++| `WalkSpeed` | Sublet: how fast he walks, in metres a second. `Range` is how far he goes from his square |
++| `FollowSeconds`, `FollowReach`, `FollowDamage` | How long he follows your car, how close you have to pass, and how much harder he hits meanwhile |
++| `PotEvery`, `PotRange`, `PotRadius`, `PotDamage` | Flowerpots from the balcony: how often, how far, how wide, how hard |
++| `BigDamage` | How many times harder his claw hits breakers and carriers |
++| `HotelEvery`, `HotelHolds`, `HotelSeconds`, `HotelDamage` | The hotel: how often, how many guests, how long they stay, and what the laundry chute does |
++| `RollDamage`, `RollRadius` | What running somebody over does, and how wide he is then |
++| `MateCount`, `MateDamage`, `MateRadius` | His flatmates: how many, how hard, how wide |
++| `ShipEvery`, `ShipRadius`, `ShipDamage` | Next-day delivery: how often, how wide, how hard |
+ | `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
+ 
+ ## Walking grids
+diff --git a/data/tower_stats.csv b/data/tower_stats.csv
+index 82f4920..a52c8a0 100644
+--- a/data/tower_stats.csv
++++ b/data/tower_stats.csv
+@@ -510,3 +510,53 @@ UrchinNursery_SharpLessons_6_SitSeconds,UrchinNursery,SharpLessons,6,SitSeconds,
+ UrchinNursery_SharpLessons_6_SitDamage,UrchinNursery,SharpLessons,6,SitDamage,Set,9000
+ UrchinNursery_SharpLessons_6_SisterDamage,UrchinNursery,SharpLessons,6,SisterDamage,Multiply,1.8
+ UrchinNursery_SharpLessons_6_Damage,UrchinNursery,SharpLessons,6,Damage,Multiply,1.8
++HermitCrab_Base_0_Range,HermitCrab,Base,0,Range,Set,60
++HermitCrab_Base_0_WalkSpeed,HermitCrab,Base,0,WalkSpeed,Set,6
++HermitCrab_Base_0_Damage,HermitCrab,Base,0,Damage,Set,58
++HermitCrab_Base_0_Interval,HermitCrab,Base,0,Interval,Set,2
++HermitCrab_Base_0_SplashRadius,HermitCrab,Base,0,SplashRadius,Set,5
++HermitCrab_Base_0_FollowSeconds,HermitCrab,Base,0,FollowSeconds,Set,12
++HermitCrab_Base_0_FollowReach,HermitCrab,Base,0,FollowReach,Set,6
++HermitCrab_PropertyLadder_1_Damage,HermitCrab,PropertyLadder,1,Damage,Add,35
++HermitCrab_PropertyLadder_2_BurnShare,HermitCrab,PropertyLadder,2,BurnShare,Set,0.4
++HermitCrab_PropertyLadder_2_BurnSeconds,HermitCrab,PropertyLadder,2,BurnSeconds,Set,3
++HermitCrab_PropertyLadder_2_Damage,HermitCrab,PropertyLadder,2,Damage,Add,25
++HermitCrab_PropertyLadder_3_SplashRadius,HermitCrab,PropertyLadder,3,SplashRadius,Set,8.5
++HermitCrab_PropertyLadder_3_Damage,HermitCrab,PropertyLadder,3,Damage,Multiply,1.7
++HermitCrab_PropertyLadder_4_PotEvery,HermitCrab,PropertyLadder,4,PotEvery,Set,1
++HermitCrab_PropertyLadder_4_PotRange,HermitCrab,PropertyLadder,4,PotRange,Set,22
++HermitCrab_PropertyLadder_4_PotRadius,HermitCrab,PropertyLadder,4,PotRadius,Set,4
++HermitCrab_PropertyLadder_4_PotDamage,HermitCrab,PropertyLadder,4,PotDamage,Set,260
++HermitCrab_PropertyLadder_4_Damage,HermitCrab,PropertyLadder,4,Damage,Multiply,1.8
++HermitCrab_PropertyLadder_5_BigDamage,HermitCrab,PropertyLadder,5,BigDamage,Set,3
++HermitCrab_PropertyLadder_5_PotDamage,HermitCrab,PropertyLadder,5,PotDamage,Multiply,2
++HermitCrab_PropertyLadder_5_Damage,HermitCrab,PropertyLadder,5,Damage,Multiply,2
++HermitCrab_PropertyLadder_6_HotelEvery,HermitCrab,PropertyLadder,6,HotelEvery,Set,15
++HermitCrab_PropertyLadder_6_HotelHolds,HermitCrab,PropertyLadder,6,HotelHolds,Set,30
++HermitCrab_PropertyLadder_6_HotelSeconds,HermitCrab,PropertyLadder,6,HotelSeconds,Set,3
++HermitCrab_PropertyLadder_6_HotelDamage,HermitCrab,PropertyLadder,6,HotelDamage,Set,5000
++HermitCrab_PropertyLadder_6_PotDamage,HermitCrab,PropertyLadder,6,PotDamage,Multiply,1.8
++HermitCrab_PropertyLadder_6_Damage,HermitCrab,PropertyLadder,6,Damage,Multiply,2
++HermitCrab_AlwaysMoving_1_WalkSpeed,HermitCrab,AlwaysMoving,1,WalkSpeed,Set,9
++HermitCrab_AlwaysMoving_1_Damage,HermitCrab,AlwaysMoving,1,Damage,Add,15
++HermitCrab_AlwaysMoving_2_Range,HermitCrab,AlwaysMoving,2,Range,Add,25
++HermitCrab_AlwaysMoving_2_Damage,HermitCrab,AlwaysMoving,2,Damage,Add,30
++HermitCrab_AlwaysMoving_3_WalkSpeed,HermitCrab,AlwaysMoving,3,WalkSpeed,Set,14
++HermitCrab_AlwaysMoving_3_RollDamage,HermitCrab,AlwaysMoving,3,RollDamage,Set,170
++HermitCrab_AlwaysMoving_3_RollRadius,HermitCrab,AlwaysMoving,3,RollRadius,Set,4
++HermitCrab_AlwaysMoving_3_Damage,HermitCrab,AlwaysMoving,3,Damage,Multiply,1.5
++HermitCrab_AlwaysMoving_4_FollowSeconds,HermitCrab,AlwaysMoving,4,FollowSeconds,Set,25
++HermitCrab_AlwaysMoving_4_FollowDamage,HermitCrab,AlwaysMoving,4,FollowDamage,Set,0.5
++HermitCrab_AlwaysMoving_4_RollDamage,HermitCrab,AlwaysMoving,4,RollDamage,Multiply,1.8
++HermitCrab_AlwaysMoving_4_Damage,HermitCrab,AlwaysMoving,4,Damage,Multiply,1.7
++HermitCrab_AlwaysMoving_5_MateCount,HermitCrab,AlwaysMoving,5,MateCount,Set,3
++HermitCrab_AlwaysMoving_5_MateDamage,HermitCrab,AlwaysMoving,5,MateDamage,Set,420
++HermitCrab_AlwaysMoving_5_MateRadius,HermitCrab,AlwaysMoving,5,MateRadius,Set,4
++HermitCrab_AlwaysMoving_5_RollDamage,HermitCrab,AlwaysMoving,5,RollDamage,Multiply,1.8
++HermitCrab_AlwaysMoving_5_Damage,HermitCrab,AlwaysMoving,5,Damage,Multiply,1.7
++HermitCrab_AlwaysMoving_6_ShipEvery,HermitCrab,AlwaysMoving,6,ShipEvery,Set,12
++HermitCrab_AlwaysMoving_6_ShipRadius,HermitCrab,AlwaysMoving,6,ShipRadius,Set,14
++HermitCrab_AlwaysMoving_6_ShipDamage,HermitCrab,AlwaysMoving,6,ShipDamage,Set,4500
++HermitCrab_AlwaysMoving_6_MateDamage,HermitCrab,AlwaysMoving,6,MateDamage,Multiply,1.8
++HermitCrab_AlwaysMoving_6_RollDamage,HermitCrab,AlwaysMoving,6,RollDamage,Multiply,1.6
++HermitCrab_AlwaysMoving_6_Damage,HermitCrab,AlwaysMoving,6,Damage,Multiply,1.7
+diff --git a/data/tower_upgrades.csv b/data/tower_upgrades.csv
+index 83af9dd..7f22482 100644
+--- a/data/tower_upgrades.csv
++++ b/data/tower_upgrades.csv
+@@ -131,3 +131,15 @@ UrchinNursery_SharpLessons_3,UrchinNursery,SharpLessons,3,Big Sister,220,One gia
+ UrchinNursery_SharpLessons_4,UrchinNursery,SharpLessons,4,Growing pains,400,Big Sister hurts more with every step
+ UrchinNursery_SharpLessons_5,UrchinNursery,SharpLessons,5,Steel toecaps,650,"Breakers and carriers hop too, and gear does not help"
+ UrchinNursery_SharpLessons_6,UrchinNursery,SharpLessons,6,Please Sit Down,1000,A giant beanbag waits under the strongest enemy. It is not a beanbag
++HermitCrab_PropertyLadder_1,HermitCrab,PropertyLadder,1,Door knocker,60,His claw hits harder
++HermitCrab_PropertyLadder_2,HermitCrab,PropertyLadder,2,Housewarming,110,Hot coals set everyone around him on fire
++HermitCrab_PropertyLadder_3,HermitCrab,PropertyLadder,3,Beach villa,220,He sits down on them with a whole villa
++HermitCrab_PropertyLadder_4,HermitCrab,PropertyLadder,4,Nosy neighbors,400,Two old lobsters throw flowerpots from the balcony
++HermitCrab_PropertyLadder_5,HermitCrab,PropertyLadder,5,Extension,650,Flattens breakers and carriers
++HermitCrab_PropertyLadder_6,HermitCrab,PropertyLadder,6,Grand Hotel,1000,Surfers check in at the front door and leave through the laundry chute
++HermitCrab_AlwaysMoving_1,HermitCrab,AlwaysMoving,1,Running shoes,60,He runs instead of walking
++HermitCrab_AlwaysMoving_2,HermitCrab,AlwaysMoving,2,Long lease,110,He goes farther from home
++HermitCrab_AlwaysMoving_3,HermitCrab,AlwaysMoving,3,Camper van,220,He drives and runs people over on the way
++HermitCrab_AlwaysMoving_4,HermitCrab,AlwaysMoving,4,House keys,400,He follows your car longer and hits harder while he does
++HermitCrab_AlwaysMoving_5,HermitCrab,AlwaysMoving,5,Flatmates,650,Three small crabs go to other crowds
++HermitCrab_AlwaysMoving_6,HermitCrab,AlwaysMoving,6,Worldwide Shipping,1000,He mails himself under the thickest crowd anywhere on the map
+diff --git a/data/towers.csv b/data/towers.csv
+index f1413ca..c367189 100644
+--- a/data/towers.csv
++++ b/data/towers.csv
+@@ -10,3 +10,4 @@ Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire
+ LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,True
+ MaxVolume,Max Volume,65,110,1,BigTalk,Audiobook,Talks other towers into hitting harder and never shoots,False
+ UrchinNursery,Auntie Ouch,60,90,1,Playtime,SharpLessons,Lays sleeping urchins in the sand before anyone arrives. Whoever steps on one hops away,False
++HermitCrab,Sublet,70,160,1,PropertyLadder,AlwaysMoving,Leaves his square and walks to the enemies,False
+diff --git a/data/unlocks.csv b/data/unlocks.csv
+index 9e25254..5c3dbb3 100644
+--- a/data/unlocks.csv
++++ b/data/unlocks.csv
+@@ -17,3 +17,4 @@ Driver_BigTuna,Driver,BigTuna,BossLandings,1,Dam,Land on a boss
+ Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a map with at most one visit to the garage
+ Tower_MaxVolume,Tower,MaxVolume,Stars,5,Coast,
+ Tower_UrchinNursery,Tower,UrchinNursery,Stars,4,Coast,
++Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 5fd99f4..a4c7cb0 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -110,6 +110,7 @@ Blue lines differ from the default.
+ | Max Volume | The speaker at any tier, a tape for you, a tape for every tower, all the way up, how strong his boosts are, how far he reaches, how long tapes play, how often and how close you have to pass, whether boosts add up, who wears a sweatband and where it sits, lines to everybody he reaches, how loud he talks, and how much of the damage came from him |
+ | New towers | For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha: all five for free, the best trick of the closest one, knock it out, repair it, how hard they hit, how often they do things, how far they reach |
+ | Auntie Ouch | The urchins at any tier, fill or clear the ground, eight on your bumper, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
++| Sublet | The hermit crab at any tier, follow me, go home, his best trick right now, 25 surfers for him, how far he goes, how fast he walks, how long he follows you, and a line along his way |
+ | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

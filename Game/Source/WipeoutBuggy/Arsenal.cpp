@@ -1,6 +1,7 @@
 #include "Arsenal.h"
 #include "GlareAct.h"
 #include "WhistlerAct.h"
+#include "ShoreKit.h"
 #include "BuggyPawn.h"
 #include "CarEffects.h"
 #include "WeaponMapShow.h"
@@ -221,6 +222,17 @@ void AArsenal::PlaceParts()
 	};
 	if (!Solve()) { Got.Reset(); Got.Init(0, List.Num()); }
 	for (int32 i = 0; i < List.Num(); ++i) if (FGun* G = Guns.Find(List[i]->Weapon)) G->Place = Got[i];
+}
+
+TArray<FString> AArsenal::PartLabels() const
+{
+	TArray<FString> Out;
+	for (const FCarried& C : Load.Weapons)
+	{
+		const FPartLook* L = Looks.FindByPredicate([&](const FPartLook& X) { return X.Weapon == C.Name; });
+		if (const FGun* G = L ? Guns.Find(C.Name) : nullptr) Out.Add(FString::Printf(TEXT("%s %d"), *L->Part.ToString(), G->Place + 1));
+	}
+	return Out;
 }
 
 FTransform AArsenal::PartPlace(FName Weapon) const
@@ -736,5 +748,6 @@ void AArsenal::Draw(float Dt)
 	DrawWeapons();
 	Round->DrawLoot(Props, Dt);
 	FWhistler::Draw(*Round, Props);
+	FShore::Draw(*Round, Props);
 	Props.End();
 }

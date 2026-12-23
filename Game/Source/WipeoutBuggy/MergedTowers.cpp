@@ -233,6 +233,11 @@ void FMergedAct::Hide(bool bOn)
 void FMergedAct::Settle()
 {
 	if (!Solid.IsValid()) return;
+	// Only an upgrade brings the shapes of the two back.
+	int32 Tiers = 0;
+	for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (const ATowerActor* Tower = Half.Get()) Tiers = Tiers * 100 + Tower->Tier[0] * 10 + Tower->Tier[1];
+	if (Tiers == SettledAt) return;
+	SettledAt = Tiers;
 	for (const TWeakObjectPtr<ATowerActor>& Half : Halves)
 	{
 		ATowerActor* Tower = Half.Get();
@@ -360,6 +365,8 @@ TArray<FSurfer*> FMergedAct::Targets()
 	}
 	else if (Merge.bOnlyWet) { for (FSurfer& S : C->Surfers) if (!S.bDead && C->Clock() < S.WetUntil) Out.Add(&S); }
 	else Out = C->Gather(Flat(), Merge.Radius * T.Reach);
+	// Tank Topps's team, and whoever is hidden or rides on the car
+	Out.RemoveAll([this](const FSurfer* S) { return S->bOurs || C->Special.Hides(*S); });
 	return Out;
 }
 

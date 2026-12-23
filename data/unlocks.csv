@@ -16,3 +16,8 @@ Driver_CaptainCrumbs,Driver,CaptainCrumbs,DropsInOneRound,500,Dam,Pick up 500 XP
 Driver_BigTuna,Driver,BigTuna,BossLandings,1,Dam,Land on a boss
 Driver_TinaTorque,Driver,TinaTorque,WinWithRepairs,1,Dam,Win a map with at most one visit to the garage
 Tower_MaxVolume,Tower,MaxVolume,Stars,5,Coast,
+Tower_UrchinNursery,Tower,UrchinNursery,Stars,4,Coast,
+Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,
+Tower_ShirtCannon,Tower,ShirtCannon,Stars,7,Coast,
+Tower_Signpost,Tower,Signpost,Stars,9,Coast,
+Tower_Bank,Tower,Bank,Stars,11,Coast,
