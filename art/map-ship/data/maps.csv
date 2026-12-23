@@ -1,2 +1,2 @@
 Name,DisplayName,MidBoss,EndBoss,TankX,TankY,WaveMode,EndBossEndsRound
-Ship,Unsinkable 7,BoardGiant,KiteCaptain,0,0,Normal,False
+Ship,Unsinkable 7,BoardGiant,KiteCaptain,0,0,Ship,False

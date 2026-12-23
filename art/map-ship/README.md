@@ -37,6 +37,30 @@ All four start on gangways that are 24 m wide and go on under water, so a surfin
 
 There are 43 tower squares, like on the other maps: 35 near the roads, of which 24 can merge, and 8 more near the tank. For building anywhere, half of the deck is even enough for an 8 m square.
 
+## Its own waves
+
+**A slow crowd that wins because it's so many.** 4,009 surfers in 15 waves, against 2,257 on the coast, in groups of 11 to 22. Most of the others walk with them: nine kids in one coat, and tower breakers. Only 26 car hunters come in a whole round. Kites grow towards the end, because the last boss is one.
+
+| Wave | What happens |
+| ---: | --- |
+| 1, 4, 7, 11 | A gangway opens |
+| 8 | **The board giant** with 210 surfers |
+| 9 | Something white on the horizon |
+| 10 | **The Ice Cube,** with the big lean and three chests |
+| 11 | A calmer moment |
+| 14 | 540 surfers and everybody else |
+| 15 | **The kite captain** |
+
+The numbers are in [source/waves.py](source/waves.py). In 144 simulated rounds, players who mostly drive, do both, or mostly build won this often:
+
+| | Drive | Both | Build |
+| --- | ---: | ---: | ---: |
+| Easy | 81% | 94% | 100% |
+| Medium | 69% | 81% | 94% |
+| Hard | 69% | 56% | 75% |
+
+29 rounds were lost: 11 in the board giant's wave, the others spread from wave 4 to 15. These are first numbers, not balanced ones. The simulation knows neither the lean nor the Ice Cube.
+
 ## The lean
 
 Every 45 seconds gravity turns by 6° to one side. That takes 12 seconds, stays for 8 and goes back. **The ground never moves,** so towers, walking and collision stay as they are. All numbers are in [lean.json](lean.json).
@@ -62,14 +86,15 @@ With the coast's test car and its walking grid, not in Unreal:
 - **Stuck:** of 2,000 starts from rest, 2 didn't get away in two tries. From the bottom of the net you always get back onto the deck.
 - **Driving straight on without steering,** 4,000 times: 8.7% end at something solid, about the same as on the dam. There's a jump every 73 to 87 m.
 - **Enemies** reach the tank from all four entrances and from every open spot on the deck and in the net, 271 to 281 m from the gangways.
-- **Whole rounds** run in the simulation, 144 of them, with the coast's waves.
+- **Whole rounds** run in the simulation, 144 of them, with the ship's own waves.
 - **The game's own export** has all 121 markers, 13 new ones, and every solid piece exactly where it was tested.
 
 ## What's weak
 
 - **Few natural walls.** Someone who never steers ends in the net 83% of the time at 60 km/h. So the net decides whether this map is fun or annoying.
 - **Fewer jumps than on the finished maps** at 60 km/h: every 87 m, against 58 to 84 m.
-- **The board giant is too much for wave 8.** With him, the simulation wins 60% on medium and loses mostly in that wave. With the coast's surf van in his place it's 86%. The ship needs its own waves anyway.
+- **The waves aren't balanced.** Driving wins less often than building, and in wave 14 the average peak was 424 surfers at once, close to the game's limit of 450.
+- **The kite captain is a light last boss.** He has a quarter of the surfer king's health, so the crowd around him is the real danger. [The plan for all new maps](../../docs/next-maps.md) says he needs more, once balancing starts.
 - **The sea can't lean the full 6°** in the picture. At the rail that's 18 m, so it would flood the deck. Tilting the camera instead looks right and needs no other change. That's what the pictures show.
 - **The lean's numbers for the car are estimates.** The test car has no real tyres.
 
@@ -106,7 +131,7 @@ python ../map-coast/source/steep.py work/collision.npz    # nothing too steep
 python source/ways.py roads                               # also: places loot safe sizes net lean
 python source/roll.py 16.7                                # free driving, speed in m/s
 python source/build.py && python source/verify.py export  # map-ship.blend, and the game's export read back
-python source/game_data.py                                # data/, without touching the real tables
+python source/game_data.py                                # data/ with the waves, without touching the real tables
 python source/look.py && python source/plan.py            # the pictures
 ```
 
