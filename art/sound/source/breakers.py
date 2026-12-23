@@ -125,7 +125,7 @@ def _(r, i):
     return planks(r, .42, 2 ** ((i * 5 % 6) / 9))
 
 
-TOWER = "1 water cannon, 2 freezer, 3 giant fan, 4 lightning tower. Other towers: 1"
+TOWER = "1 water cannon, 2 freezer, 3 giant fan, 4 lightning tower. The decoy, ramp tower, whirlpool, lighthouse and lifeguard post have their own _knocked sound"
 
 
 @fx("tower_knocked", TRB, "A tower is knocked out: it groans, sags and switches off.", 4, -15.5, 1, 300, 0, prio="high", per="by tower",

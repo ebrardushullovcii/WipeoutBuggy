@@ -43,6 +43,13 @@ def snowman():
   t=f-1;ln=ease([(0,0),(3,8),(5,6),(9,26),(10,-34),(13,-26),(20,4),(28,0)],t);q=ease([(0,1),(4,1.04),(9,1.13),(10,.80),(14,1.06),(19,.98),(28,1)],t);o=ease([(0,0),(9.4,0),(12,1),(15,.8),(19,-.05),(22,0),(28,0)],t);w=sin(t*2.6)*max(0,1-abs(t-14)/6);a0=smoothstep(0,9,t)*(1-smoothstep(10,17,t))
   return P_((ln*.45,2*w,0),q,(ln*.75,10*w,14*w),(0,.24*o,.05*o),(-ln*.35+10*w,12*w,0),16*w,(46*a0,0,30*a0),(46*a0,0,-30*a0),-ln*.9)
  absclip(rig,'Snowman_Sneeze',29,sneeze);absclip(rig,'Snowman_Sniffle',73,sniff);return root
+def face(b,s,n=18):
+ # the germ's face follows the ball: rings from the middle outwards, a hair above the skin
+ v0,f0=len(b.v),len(b.f);R_=[0,.24,.44,.60,.72];P=[[b.vt((s*r*cos(tau*i/n),s*(.9*sqrt(1-r*r)+(.035 if r<.7 else -.02)),s*r*sin(tau*i/n))) for i in range(n if r else 1)] for r in R_];U=lambda r,i:(.5-.48*r/.72*cos(tau*i/n),.5+.48*r/.72*sin(tau*i/n))
+ for i in range(n):b.fc([P[0][0],P[1][i],P[1][(i+1)%n]],'germ',[(.5,.5),U(R_[1],i),U(R_[1],i+1)])
+ for k in range(1,4):
+  for i in range(n):j=(i+1)%n;b.fc([P[k][i],P[k+1][i],P[k+1][j],P[k][j]],'germ',[U(R_[k],i),U(R_[k+1],i),U(R_[k+1],i+1),U(R_[k],i+1)])
+ b.close(v0,f0,Y)
 def cloud():
  # one slice of the sneeze: 28 degrees wide, 10 m long, from the exhaust towards +Y
  root=empty('FrostCloud');q=random.Random(9);parts=[];tn=tan(radians(14))
@@ -53,7 +60,7 @@ def cloud():
  b=B()
  # germs, and they are up to something
  for x,y,z,s in((-.25,2.3,1.15,.26),(.55,4.9,1.55,.34),(-.95,6.6,1.35,.36),(.9,8.6,1.75,.40)):
-  M=T((x,y,z),(0,14*sin(y),0));b.on(M);b.ball((0,0,0),(s,s*.9,s),'mint',12,8);b.disc((0,s*.80,0),Y,s*.82,'germ',18,bulge=s*.10)
+  M=T((x,y,z),(0,14*sin(y),0));b.on(M);b.ball((0,0,0),(s,s*.9,s),'mint',12,8);face(b,s)
   for i in range(8):a=tau*i/8;b.tube([(s*.9*cos(a),0,s*.9*sin(a)),(s*1.28*cos(a),0,s*1.28*sin(a))],[s*.08,s*.05],'teal',5);b.ball((s*1.32*cos(a),0,s*1.32*sin(a)),s*.11,'teal',6,4)
   b.M=b.stack.pop()
  g=b.make('FrostCloud_Germs',root);b=B()

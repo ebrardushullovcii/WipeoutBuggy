@@ -75,7 +75,7 @@ void SMenuScreens::Meet(FPainter& P)
 	if (const float A = EaseOut((In - .5f) / .35f); A > 0.f)
 	{
 		const FPainter B = P.Faded(A);
-		const FVector2f At(W - 960, H - 330 + (1.f - A) * 50.f);
+		const FVector2f At(W - 960, H - 372 + (1.f - A) * 50.f);
 		B.Plate(EPlate::Navy, At, { 900, 170 });
 		B.Text(TEXT("How you did it"), At + FVector2f(34, 22), EFont::ExtraBold, 26, Cream);
 		const float Room = 832.f; const FString How = FChallenges::Text(Who), Good = Row.Text("What");

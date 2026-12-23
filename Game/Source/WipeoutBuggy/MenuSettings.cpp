@@ -48,15 +48,17 @@ void SMenuScreens::Put(const FSettingRow& Row, int32 To)
 	FGameSettings& S = FGameSettings::Get();
 	const int32 Was = S.Num(Row.Key);
 	if (To == Was) return;
-	S.Set(Row.Key, To, Round->GetWorld());
+	const bool bRisky = Row.Key == "res" || Row.Key == "mode";
+	S.Set(Row.Key, To, Round->GetWorld(), !bRisky); // a picture nobody can see mustn't be there again after a restart
 	Hop();
-	if (Row.Key == "res" || Row.Key == "mode")
+	if (bRisky)
 	{
 		// Nobody should be stuck with a picture they can't see.
 		FAsk Q;
 		Q.Title = TEXT("Can you see this?");
 		Q.Text = Row.Options.FindByPredicate([To](const auto& O) { return O.Key == To; })->Value + TEXT(". If you do nothing, the old picture comes back.");
 		Q.Yes = TEXT("Yes, keep it"); Q.No = TEXT("Go back"); Q.YesKind = EPlate::Teal; Q.Seconds = 10;
+		Q.OnYes = [] { FGameSettings::Get().Keep(); };
 		Q.OnNo = [this, Key = Row.Key, Was] { FGameSettings::Get().Set(Key, Was, Round->GetWorld()); };
 		Ask(MoveTemp(Q));
 	}

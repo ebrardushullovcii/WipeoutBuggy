@@ -26,6 +26,8 @@ public:
 	static FString Folder();
 	/** True when this run must not read or write what belongs to the player. */
 	static bool IsTest();
+	/** For tests: every try to write fails, like on a full disk. */
+	static inline bool bPretendFull = false;
 
 private:
 	FString Path(const TCHAR* Extra = TEXT("")) const { return Folder() / Name + Extra + TEXT(".json"); }

@@ -50,6 +50,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 
 - **A round from the menu** starts with `ARoundGame::UseSetup()`. Test rounds have no setup and no menu.
 - **The race:** set `FMenuHooks::Race`. Then the map page and the end of a round offer it instead of "coming soon". When it's over, call `UProfile::FinishRace()` and `Menu()->Open(EMenu::Map)`.
+- **Stars** are counted in `UProfile::StarsOn()` and open what `data/unlocks.csv` says. `ARoundGame::KeepGoing()` starts endless mode after a win.
 - **A new car or map:** add its name in `UProfile::InGame()`. A driver is in as soon as the model is imported. Towers follow the `Ready` column of `towers.csv`.
 - **A new setting:** a row in `GameSettings.cpp`, and what it does in `Apply()`.
 
@@ -90,3 +91,24 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 - **After any driving change:** run `Tools/Test-Drive.ps1` and compare. Every route should finish.
 - **A constructor in C++ can't set a body's mass or centre of mass.** It works in the editor, but packaging then fails. Do it in `BeginPlay`.
 - **Keep phones possible:** few buttons, crowd and effect counts as settings (`MaxPuffs` is one), and a HUD that scales.
+
+## Cars
+
+Every car drives with the same code. What makes them different is in two places:
+
+- **`data/cars.csv` and `data/garage_stats.csv`:** speed, boost, health, ramming and everything the garage can upgrade.
+- **`CarModels.cpp`:** the shape. Body, wheels, moving parts, seat, exhausts, size and weight, plus a short list called `Feel` for what upgrades never change, like how heavy the steering is.
+
+**Switch the car:** `Buggy->DriveThis("MonsterTruck")`, with the name from cars.csv. It keeps the place and the speed. For garage levels, follow it with `Buggy->SetTuning([&](UBuggyTuning& T) { CarInfo.Drive(T); })`, where `CarInfo` comes from `FGameData::Get().Car(Name, Levels)`. `Buggy->Model()` tells you the size, for weapons and effects.
+
+**Add a car:**
+
+1. One line in `CARS` in `Tools/export_cars.py`: which meshes belong to it and which ones move.
+2. The same car in `$cars` in `Tools/Import-Art.ps1`. Then run `.\Import-Art.ps1 -Only cars`.
+3. A `Make...` function in `CarModels.cpp`. The export prints where every part sits at rest. Parts that already have code: axles, springs, shocks, forks, a swingarm, a floating weight, a jaw and exhaust lids. New kinds go into `ECarPart` and `ABuggyPawn::MoveParts`.
+4. Its engine: a row in `art/sound/engines.csv` is enough.
+
+The F1 menu and the photo tour find it by themselves.
+
+**Look at it:** `-RoundTest=cars` takes pictures of every car from the side, in a turn, in the air and from the driver's seat. `-Vehicle=MonsterTruck` starts any test with that car.
+

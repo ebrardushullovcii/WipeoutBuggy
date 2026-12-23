@@ -9,14 +9,13 @@ The fifth vehicle: a waffle hot rod dipped in strawberry sauce. Its front bumper
 
 **The joke.** The sign says FREE ICE CREAM. A little sign underneath says TOMORROW. So the queue never ends, and NOW SERVING counts how long it is.
 
-![The queue](renders/queue.png)
 ![Sundae Driver](renders/hero.png)
 
 | | |
 |---|---|
 | Files | `ice-cream-truck.blend` is the master, with textures packed. `ice-cream-truck.glb` is ignored by Git |
-| Size | SIZE |
-| Triangles | TRIS |
+| Size | 3.77 m wide at the outer cones, 5.69 m long, 2.71 m high |
+| Triangles | 99,400 in 43 meshes |
 | Materials | 5: `Ice_Body`, `Ice_Running` and three small glowing ones for the lamps |
 | Textures | Body: 4096 paint, 2048 ORM and normal. Moving parts: 2048 paint, 1024 ORM and normal. In ORM, green is roughness and blue is metal |
 
@@ -70,13 +69,9 @@ blender -b ice-cream-truck.blend --factory-startup --python-exit-code 1 -P sourc
 
 Links are 0.72 m long unstretched, the shaft 0.50 m.
 
-![The organ](renders/organ.png)
-
 ## Drivers
 
 Put any driver at `Spot_Driver`, (0, 0.42, 0.22), with no rotation and no scale, and play the same seated pose and driving loop as in the buggy. The seat, wheel, dash and belts are the buggy's own, and the cage around the driver follows the same lines.
-
-![All ten drivers](renders/drivers.png)
 
 ## Weapon places
 
@@ -90,11 +85,17 @@ Any six weapons fit together. `source/places.py` tried all 298,042 possible sets
 - `Ant_L` and `Ant_R` are mirrored, at the size they have on the buggy. `WaveTaps` and `TsunamiFlippers` are mirrored to both sides.
 - Hide the `*_RoofArms`, `*_BumperArms` and `*_HitchArms`.
 
-![Six weapons at once](renders/weapons-back.png)
-
 ## What was tested
 
-TESTS
+The first three tests ran on the GLB after importing it into Blender 5.3.1 again. The weapon test used the .blend. The tank test ran just before the last change to the body, which closed two small holes above the front springs.
+
+| Test | Result |
+|---|---|
+| Wheels: 105 positions, full travel and full steering, also with opposite sides up and down | No contact |
+| Organ: 64 moments of the tune | No scoop touches another scoop or the car |
+| Drivers: all ten, every frame of both cockpit clips | Both hands on the wheel, nothing else touches |
+| Water tank: the real tank with its doors open, three damage states | 1.6 m to spare on each side, 1.3 m with weapons. Up to 26° crooked, the most tested |
+| Weapons: all 298,042 sets of six, every clip, with wheels, banana and scoops moving | Every set fits |
 
 Unreal import, collision shapes and distance versions are not done. Steering does not turn the steering wheel, because the drivers' hands are fixed to it, the same as in the buggy.
 
@@ -109,8 +110,11 @@ GPU=1 ./run.sh look.py hero                      # one quick picture of it
 GPU=1 ./run.sh package.py                        # bakes, then writes the .blend and .glb
 ./run.sh test.py wheels                          # also drivers and garage
 ./run.sh places.py table                         # weapon places, writes places.json
-GPU=1 ./run.sh shots.py hero,side,back 100 40 renders
+GPU=1 ./run.sh shots.py hero 100 40 renders
+python readme.py                                 # this file
 ```
+
+`shots.py` has more scenes that have not been rendered as finals: `back`, `side`, `face`, `organ`, `weapons`, `weapons-back`, `driver:<name>` and `queue`.
 
 The weapon test needs the sweeps that `more-weapons/source/places.py` leaves in its `work` folder. The build reads the buggy's cockpit from `hero-buggy`. The modelling kit comes from `bosses`. Everything is original work, with no downloaded models, textures or generated images.
 ''')

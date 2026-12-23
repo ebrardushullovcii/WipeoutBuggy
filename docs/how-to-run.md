@@ -93,19 +93,19 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Page | What's on it |
 |---|---|
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
-| Driving | New, today's or fully upgraded buggy, the three setups, speed, grip, drifts, jumps, flips and springs |
+| Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
-| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
+| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, the lit road while building, the two lines after a wave |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
 | Trick | Crowd surfing or the belly flop on any car, how long and how hard, how much rest in between |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
-| Progress | Garage points, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
+| Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
 | Sound | How loud the engine, music and everything else is |
 
-The new and the fully upgraded buggy have fixed numbers from `data/README.md`. Only today's buggy can be changed, except for the camera, which counts for all three.
+New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
 
 Everything is saved by itself in `%LOCALAPPDATA%\WipeoutBuggy\Saved\DrivingTune.json`. That's outside the game's folder, so a new version never touches it. Test drives ignore the file.
 
@@ -127,6 +127,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 |---|---|
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
+| Only the cars changed | `.\Import-Art.ps1 -Only cars` |
 | New drivers | `.\Import-Art.ps1 -Only drivers` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |

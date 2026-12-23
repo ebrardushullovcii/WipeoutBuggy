@@ -6,11 +6,12 @@
   .\Import-Art.ps1 -Only map       # just the map: export, meshes and level
   .\Import-Art.ps1 -Only round     # surfers, towers, tank, items, screens and sounds
   .\Import-Art.ps1 -Only drivers   # everybody who can sit in the buggy besides Nana
+  .\Import-Art.ps1 -Only cars      # every car besides the buggy
   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
 #>
 param(
-  [ValidateSet('all', 'map', 'plants', 'car', 'driver', 'drivers', 'round', 'screens', 'look')][string]$Only = 'all',
+  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'look')][string]$Only = 'all',
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
   [string]$Engine = $env:UE_ROOT
@@ -23,14 +24,30 @@ $cache = Join-Path $Game 'ArtCache'
 New-Item -ItemType Directory -Force $cache | Out-Null
 
 $sources = [ordered]@{ car = 'hero-buggy\buggy.blend'; driver = 'drivers\nana-nitro\nana-nitro.blend'; map = 'map-coast\map-coast.blend' }
+# Two Blenders at a time: these files carry large textures and the PC has 16 GB.
 $jobs = @()
+function Add-Tool([string]$Exe, [string[]]$Arguments, [string]$Name) {
+  while (@($script:jobs | Where-Object { -not $_.Process.HasExited }).Count -ge 2) { Start-Sleep -Milliseconds 300 }
+  $script:jobs += Start-Tool $Exe $Arguments $Name
+}
 foreach ($kind in $sources.Keys) {
   if ($Only -notin 'all', $kind) { continue }
   # Clear old files first, so pieces removed from the art don't linger.
   $out = Join-Path $cache $kind
   if (Test-Path $out) { Remove-Item $out -Recurse -Force }
   Write-Host "Exporting $kind from Blender..."
-  $jobs += Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $sources[$kind]), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_art.py'), '--', $kind, $cache) "export-$kind"
+  Add-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $sources[$kind]), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_art.py'), '--', $kind, $cache) "export-$kind"
+}
+if ($Only -in 'all', 'cars', 'driver') {
+  Add-Tool $Blender @('-b', '-t', '2', (Join-Path $Art 'drivers\nana-nitro\nana-nitro.blend'), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_art.py'), '--', 'rider', $cache, (Join-Path $Art 'motorcycle\riding-actions.blend')) 'export-rider'
+}
+if ($Only -in 'all', 'cars') {
+  $jobs | ForEach-Object { Wait-Tool $_ }
+  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend' }
+  foreach ($car in $cars.Keys) {
+    Write-Host "Exporting $car from Blender..."
+    Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $cars[$car]), '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_cars.py'), '--', $car, $cache) "export-$car")
+  }
 }
 if ($Only -in 'all', 'drivers') {
   # Everybody but Nana. They all sit in the buggy the way she does.
@@ -44,7 +61,8 @@ if ($Only -in 'all', 'drivers') {
 }
 if ($Only -in 'all', 'round') {
   # One after the other: these files carry large textures and the PC has 16 GB.
-  $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'; tank = 'water-tank\water-tank.blend'
+  $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'
+    'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'; tank = 'water-tank\water-tank.blend'
     weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend' }
   foreach ($kind in $pieces.Keys) {
     Write-Host "Exporting $kind from Blender..."
@@ -65,37 +83,38 @@ if ($Only -in 'all', 'round') {
   $looks += "TowerBreaker:Breaker=$breaker"
   foreach ($e in @('CarHunter:Hunter', 'car-hunter'), @('KiteSurfer:Kite', 'kite-surfer'), @('CrowdCarrier:Carrier', 'crowd-carrier'), @('SmallSurfer:SmallA', 'small-surfer')) { $looks += "$($e[0])=$more\$($e[1]).glb+$more\$($e[1])-lod1.glb+$more\$($e[1])-lod2.glb" }
   foreach ($c in 'b', 'c') { $looks += "SmallSurfer:Small$($c.ToUpper())=$more\small-surfer.glb+$more\small-surfer-lod1.glb+$more\small-surfer-lod2.glb@$more\source\maps\small-surfer-color-$c.png" }
-  # A boss has one look per damage step. (Make their .glb with bosses/source/assemble.py if they are missing.)
+  # A boss has one look per damage step.
+  foreach ($b in 'surf-van', 'board-giant') {
+    $blend = Join-Path $Art "bosses\$b.blend"; $g = Join-Path $Art "bosses\$b.glb"
+    if (-not (Test-Path $g) -or (Get-Item $g).LastWriteTime -lt (Get-Item $blend).LastWriteTime) { Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', $blend, '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_boss.py')) "export-$b") }
+  }
   foreach ($b in @('SurfVan:Van', 'surf-van'), @('BoardGiant:Giant', 'board-giant')) { $g = Join-Path $Art "bosses\$($b[1]).glb"; if (Test-Path $g) { 0..3 | ForEach-Object { $looks += "$($b[0])$_=$g#*$_" } } }
   python -X utf8 (Join-Path $PSScriptRoot 'bake_crowd.py') $cache @looks
   if ($LASTEXITCODE) { throw 'Could not bake the surfers.' }
+  # That starts their files from nothing, so put their reactions to the car's weapons back in.
+  $glbs = Join-Path $cache 'weapons\glb'
+  if (Test-Path "$glbs\*.glb") { python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glbs; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' } }
 }
 if ($Only -notin 'look', 'screens', 'drivers' -and -not (Test-Path "$cache\noise.png")) {
-  $jobs += Start-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
+  Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
 }
 if ($Only -notin 'screens', 'drivers') {
-  $jobs += Start-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_water.py'), '--', $cache) 'water'
-  $jobs += Start-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_birds.py'), '--', $cache) 'birds'
+  Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_water.py'), '--', $cache) 'water'
+  Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_birds.py'), '--', $cache) 'birds'
 }
 if ($Only -in 'all', 'map', 'plants') {
   $out = Join-Path $cache 'plants'
   if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-  $jobs += Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art 'plants'), $cache) 'export-plants'
+  Add-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art 'plants'), $cache) 'export-plants'
 }
 $jobs | ForEach-Object { Wait-Tool $_ }
 
-$env:WB_ART = $Art
-$env:WB_STAGES = @{ all = 'materials,plants,car,driver,drivers,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
   $old = Join-Path $Game "Content\Art\$($pair[1])"
-  if ($pair[0] -in ($env:WB_STAGES -split ',') -and (Test-Path $old)) { Remove-Item $old -Recurse -Force }
+  if ($pair[0] -in ($stages -split ',') -and (Test-Path $old)) { Remove-Item $old -Recurse -Force }
 }
-Write-Host "Building Unreal content ($env:WB_STAGES)..."
-$log = Join-Path $Game 'Saved\Logs\ImportArt.log'
-$p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_content.py')", '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'content'
-$p.Process.WaitForExit()
-$lines = Get-Content $log | Select-String 'WB:|LogPython: Error'
-$lines | ForEach-Object { $_.Line }
-if ($lines -match 'FAILED' -or -not ($lines -match 'WB: OK')) { throw "Content build failed. See $log" }
+Write-Host "Building Unreal content ($stages)..."
+Build-Content $Engine $Art $stages 'ImportArt'
 Write-Host 'Done.'

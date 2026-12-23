@@ -24,6 +24,9 @@ public:
 
 	bool Exists() const { return !Kind.IsNone(); }
 	bool IsOn() const { return bOn; }
+	FName CarName() const { return Car; }
+	/** The round is over in the middle of it. */
+	void Drop(ARoundGame& Round) { if (bOn) Stop(Round); }
 	/** Refills from 0 to 1. While the trick runs it empties. */
 	float Charge() const;
 	const TCHAR* Title() const;

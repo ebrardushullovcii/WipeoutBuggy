@@ -7,7 +7,7 @@ class UProfile;
 
 /**
  * The funny challenges that bring new drivers. Watches a round that was started from the menu, and remembers what counts in the profile.
- * How many of something a driver wants, and the words for it, are in data/drivers.csv.
+ * How many of something a driver wants, the words for it and the map that brings it are in data/unlocks.csv.
  */
 class FChallenges
 {
@@ -24,6 +24,10 @@ public:
 	static float Need(FName Driver);
 	/** What to do, from the data. */
 	static FString Text(FName Driver);
+	/** Every map brings three challenges. Until it's open, nobody knows about them. */
+	static bool IsKnown(FName Driver, const UProfile& Me);
+	/** The map that brings it, in the words of data/maps.csv. */
+	static FString MapOf(FName Driver);
 	/** "7 of 10", or nothing when it either happens or doesn't. */
 	static FString Progress(FName Driver, const UProfile& Me);
 	/** The driver's sticker. The small one is a close-up for the HUD, the worried one is for a car that is nearly broken. */

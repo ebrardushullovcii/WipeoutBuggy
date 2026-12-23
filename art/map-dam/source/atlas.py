@@ -84,7 +84,7 @@ def sheet():
   x=8+j%2*(w+8);y=j//2*(h+52);d.text((x+10,y+27),n.upper(),font=face(24),fill=cream,anchor='lm');out.paste(Image.open(f).convert('RGB').resize((w,h),Image.LANCZOS),(x,y+50))
  small(out,'driver')
 if __name__=='__main__' and 'seats' in sys.argv:                          # after photo.py: its pictures from work/photos, and all ten seats on one page
- for f in sorted(Path('work/photos').glob('*.png')):small(Image.open(f),f.stem)
+ for f in sorted([*Path('work/photos').glob('*.png'),*Path('work/corner').glob('*.png')]):small(Image.open(f),f.stem)
  sheet()
 elif __name__=='__main__':
  small(draw(plan['levels'][0],0),'plan')

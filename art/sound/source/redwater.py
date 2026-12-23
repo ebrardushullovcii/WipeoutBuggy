@@ -70,6 +70,10 @@ def whistler(song, notes, v=1.0):
     ph = phase(2 ** lf * vib)
     r = rng("breath")
     nn = song.n
+    i0 = secs(song.pre * song.beat)
+    if i0 + nn < n:                                                # the whole round is a whole number of waves, or the loop clicks
+        turns = (ph[i0 + nn] - ph[i0]) / TAU
+        ph = ph + TAU * (round(turns) - turns) * (np.arange(n) - i0) / nn
     air = np.resize(np.roll(r.standard_normal(nn), 0), n + nn)[nn - secs(song.pre * song.beat) % nn:][:n]
     return (np.sin(ph) + .06 * np.sin(2 * ph) + .8 * svf(air, 2 ** lf, 9)[1] * .16) * a * v * .4
 

@@ -268,11 +268,102 @@ def nuke(m, dur):
             m.play("nuke_boom", at + 1.33, p, f, "nuclear ducks")
 
 
+def flamingo(m, dur):
+    for s in _groups(m, .5, dur, .3):
+        for b in range(2): m.play("flamingo_peck", s + .12 * b, m.r.uniform(-.4, .4), .04, "inflatable flamingo")
+        if m.r.random() < .16: m.play("flamingo_pump", s + .3, 0, .02, "inflatable flamingo")
+
+
+def saws(m, dur):
+    m.loop("saw_loop", 1, dur - 1, 0, .02, "saw wheels")
+    for s in _groups(m, .35, dur, 1.2): m.play("saw_hit", s, m.r.uniform(-.3, .3), .05, "saw wheels")
+
+
+def frost(m, dur):
+    for s in _groups(m, 1.05, dur, .4):
+        m.play("frost_sneeze", s, 0, .04, "frost exhaust")
+        if m.r.random() < .7: m.play("frost_break", s + 1.4, m.r.uniform(-.5, .5), .10, "frost exhaust")
+
+
+def laser(m, dur):
+    m.loop("laser_loop", 1, dur - 1, 0, .04, "laser headlights")
+    for s in _groups(m, .45, dur, 1.2): m.play("laser_burn", s, m.r.uniform(-.4, .4), .12, "laser headlights")
+
+
+def slick(m, dur):
+    m.loop("slick_loop", 1, dur - 1, 0, .04, "sunscreen slick")
+    for s in _groups(m, .9, dur, 1.4):
+        for b in range(2): m.play("slick_slip", s + m.r.uniform(0, .5), m.r.uniform(-.6, .6), .12, "sunscreen slick")
+
+
+def lightning_link(m, dur):
+    m.loop("link_loop", 1, dur - 1, .2, .08, "lightning link")
+    for s in _groups(m, .55, dur, 1.2):
+        for b in range(2): m.play("link_zap", s + .11 * b, m.r.uniform(-.6, .6), .12, "lightning link")
+        if m.r.random() < .1: m.play("link_cat", s + .3, 0, .03, "lightning link")
+
+
+def ghosts(m, dur):
+    m.loop("ghost_loop", 1, dur - 1, -.2, .10, "ghost cars")
+    for s in _groups(m, .75, dur, 1.2):
+        for b in range(2): m.play("ghost_boo", s + .22 * b, m.r.uniform(-.6, .6), .10, "ghost cars")
+
+
+def babies(m, dur):
+    for s in _groups(m, 1.4, dur, .5):
+        for b in range(2): m.play("baby_fire", s + .4 * b, m.r.uniform(-.2, .2), .03, "roof tower")
+        if m.r.random() < .15: m.play("baby_babble", s + .9, 0, .03, "roof tower")
+
+
+def kraken(m, dur):
+    for s in _groups(m, 1.0, dur, .5):
+        for b in range(3): m.play("kraken_dog", s + .16 * b, m.r.uniform(-.7, .7), m.r.uniform(.08, .25), "kraken")
+
+
+def dance(m, dur):
+    m.loop("dance_loop", 1.5, dur - 1.5, .1, .05, "dance floor", fade=.05)
+    for s in np.arange(1.0, dur - 3, 3.0): m.play("dance_drop", s, .1, .05, "dance floor")
+
+
+def abduction(m, dur):
+    for s in _groups(m, 5.0, dur, .3):
+        m.play("mother_call", s, 0, .02, "alien abduction")
+        for b in range(2):
+            a, p, f = s + .8 + .5 * b, (-.5, .5)[b], (.10, .22)[b]
+            m.play("mother_arrive", a, p, f, "alien abduction")
+            m.loop("mother_vacuum_loop", a + 1.1, min(a + 5.0, dur), p, f, "alien abduction", (1, 1.06)[b], .15)
+            for k in range(18): m.play("mother_slurp", a + 1.6 + .2 * k, p, f, "alien abduction")
+            m.play("mother_leave", a + 5.0, p, f, "alien abduction")
+
+
+def ballet(m, dur):
+    m.loop("ballet_loop", 1.5, dur - 1, 0, 0, "flamingo blender")
+    m.loop("ballet_saws_loop", 1.5, dur - 1, 0, .03, "flamingo blender")
+    for s in _groups(m, .35, dur, 1.6):
+        m.play("ballet_hit", s, m.r.uniform(-.6, .6), m.r.uniform(.05, .15), "flamingo blender")
+        if m.r.random() < .06: m.play("ballet_leap", s, m.r.uniform(-.6, .6), .06, "flamingo blender")
+
+
+def army(m, dur):
+    m.loop("army_march_loop", 1, dur - 1, -.2, .08, "ghost army")
+    for s in _groups(m, .6, dur, .8): m.play("army_boohoo", s, m.r.uniform(-.4, .4), .08, "ghost army")
+
+
+def storm(m, dur):
+    m.loop("storm_loop", 1, dur - 1, 0, 0, "storm grid")
+    for s in _groups(m, .4, dur, 1.2): m.play("storm_zap", s, m.r.uniform(-.7, .7), m.r.uniform(.08, .25), "storm grid")
+    for s in _groups(m, 2.4, dur, 1.5): m.play("storm_pounce", s, m.r.uniform(-.4, .4), .08, "storm grid")
+
+
 WEAPONS = {"personal wave": personal_wave, "shark pack": shark_pack, "beach ball": beach_ball, "coconut mortar": coconut_mortar,
            "duck army": duck_army, "boomerang": boomerang, "whale": whale, "tornado": tornado, "bubble blower": bubbles_,
            "meteor landing": meteor, "fire trail": fire, "loud speakers": speakers, "disco ball": disco, "harpoon": harpoon, "octopus": octopus,
-           "UFO": ufo, "drain": drain, "seagulls": gulls, "crab crew": crabs}
-SUPERS = {"pinball": pinball, "tsunami": tsunami, "sharknado": sharknado, "meteor shower": shower, "fire tornado": fire_tornado, "nuclear ducks": nuke}
+           "UFO": ufo, "drain": drain, "seagulls": gulls, "crab crew": crabs,
+           "inflatable flamingo": flamingo, "saw wheels": saws, "frost exhaust": frost, "laser headlights": laser, "sunscreen slick": slick,
+           "lightning link": lightning_link, "ghost cars": ghosts, "roof tower": babies}
+NEW = ("inflatable flamingo", "saw wheels", "frost exhaust", "laser headlights", "sunscreen slick", "lightning link", "ghost cars", "roof tower")
+SUPERS = {"pinball": pinball, "tsunami": tsunami, "sharknado": sharknado, "meteor shower": shower, "fire tornado": fire_tornado, "nuclear ducks": nuke, "kraken": kraken, "dance floor": dance,
+          "alien abduction": abduction, "flamingo blender": ballet, "ghost army": army, "storm grid": storm}
 WEAPONS.update(SUPERS)
 
 
@@ -344,10 +435,12 @@ if __name__ == "__main__":
     normal, supers = [n for n in WEAPONS if n not in SUPERS], list(SUPERS)
     names = list(WEAPONS)
     combos = [tuple(r.choice(normal, 6, replace=False)) for _ in range(9)]                       # six normal ones
-    combos += [tuple(supers[k:k + 2]) + tuple(r.choice(normal, 4, replace=False)) for k in (0, 2, 4)]      # two super weapons and four normal ones
-    combos += [("personal wave", "UFO", "drain", "seagulls", "crab crew", "tornado")]
+    combos += [tuple(supers[k:k + 2]) + tuple(r.choice(normal, 4, replace=False)) for k in range(0, len(supers), 2)]      # two super weapons and four normal ones
+    combos += [("personal wave", "UFO", "drain", "seagulls", "crab crew", "tornado"), NEW[:6], NEW[2:], ("inflatable flamingo", "saw wheels", "ghost cars", "roof tower", "kraken", "dance floor")]
+    part = os.environ.get("PART")                                  # PART=0/3: only every third set, to run several at once
     want = sys.argv[1:]                                            # only sets with these
     combos = [c for c in combos if not want or any(w in n for w in want for n in c)]
+    if part: combos = combos[int(part[0])::int(part[2])]
     with ProcessPoolExecutor(int(os.environ.get("WORKERS", 2)), initializer=quiet) as p:
         res = list(p.map(trial, combos))
     print(f"{len(combos)} sets of six weapons, everything else running. dB over the rest of the mix (above 0 audible, above 4 clear)")

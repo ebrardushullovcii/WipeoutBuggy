@@ -8,7 +8,7 @@ for o in full:
 s.frame_set(1)
 for o in full:
  for n in(1,2):
-  l=lighter(o,n,LODS.get(o.name,(.34,.10))[n-1]);low[n].append(l)
+  l=lighter(o,n,LODS.get(o.name,(.34,.10))[n-1] if tris(o)>150 else .999);low[n].append(l)
   if o.animation_data:   # moved as a whole: same clips
    for t in o.animation_data.nla_tracks:l.animation_data_create();q=l.animation_data.nla_tracks.new();q.name=t.name;z=q.strips.new(t.name,1,t.strips[0].action);q.mute=t.mute
 print('RESULT triangles',{o.name:(tris(o),tris(low[1][i]),tris(low[2][i])) for i,o in enumerate(full)})

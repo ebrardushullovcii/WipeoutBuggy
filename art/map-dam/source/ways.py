@@ -49,14 +49,29 @@ if part=='places':
   k=[a for a in range(0,360,30) if fair(x+(r+46)*cos(radians(a)),y+(r+46)*sin(radians(a)))];n=sum(go([(x+(r+46)*cos(radians(a)),y+(r+46)*sin(radians(a))),(x,y)],NEW[0],8.,30)[0]==4 for a in k);print('     hill %d: a new car gets up from %d of %d sides'%(i,n,len(k)));bad+=n<.7*len(k)
  for name,s0,s1 in (('up the front',-75,-2),('up the back',75,2)):
   a=np.arange(-54,55,3);k=[g for g in a if fair(*polar(g,s0))];f=[int(g) for g in k if go([polar(g,s0),polar(g,s1)],NEW[0],8.,30)[0]!=4];print('     the dam %s: %d of %d places'%(name,len(k)-len(f),len(k)),'not at degrees %s'%f if f else '');bad+=len(f)>1
- R=[max(h[2] for h in p['houses'] if h[1]==y) for y in (98,122,146)]
- for x in (-64,-52,-32,-12,0):                                      # from the tank side over all three roofs, and back
+ R=(24.7,22.9,21.1);rows=lambda x:[y+(6 if x>-16 else 0) for y in (98,122,146)]
+ for x in (-64,-52,-8,2):                                      # from the tank side over all three roofs, and back
   for v in NEW+UP:
-   r,t=free(x,72 if x<-20 else 86,90,v,6.,above=-99. if x<-20 else 24.);z=[(t[abs(t[:,1]-y)<5.5][:,2].max() if (abs(t[:,1]-y)<5.5).any() else 0)-h for y,h in ((98,R[0]),(122,R[1]),(146,R[2]))];good=min(z)>-.4
-   if x<-30:bad+=not good;print(('  ok ' if good else ' BAD '),'roof to roof at x %d, %d km/h'%(x,round(v*3.6)))
- for x,v in ((-64,NEW[1]),(-64,UP[1]),(-19,NEW[1]),(-19,UP[1])):r,t=free(x,190,-90,v,8.);top=[t[abs(t[:,1]-y)<5.5][:,2].max() if (abs(t[:,1]-y)<5.5).any() else 0 for y in (98,122,146)];good=top[2]>R[2]-.4 and top[1]>R[1]-.4 and top[0]>R[0]-.4;print('  ok ' if good else '     only part of the way','back over the roofs from the north at x %d, %d km/h'%(x,round(v*3.6)),np.round(top,1).tolist())
+   r,t=free(x,72,90,v,6.);z=[(t[abs(t[:,1]-y)<5.5][:,2].max() if (abs(t[:,1]-y)<5.5).any() else 0)-h for y,h in zip(rows(x),R)];good=min(z)>-.4
+   bad+=not good;print(('  ok ' if good else ' BAD '),'roof to roof at x %d, %d km/h'%(x,round(v*3.6)))
+ for x,v in ((-64,NEW[1]),(-64,UP[1]),(0,NEW[1]),(0,UP[1])):r,t=free(x,190,-90,v,8.);top=[t[abs(t[:,1]-y)<5.5][:,2].max() if (abs(t[:,1]-y)<5.5).any() else 0 for y in rows(x)];good=top[2]>R[2]-.4 and top[1]>R[1]-.4 and top[0]>R[0]-.4;print('  ok ' if good else '     only part of the way','back over the roofs from the north at x %d, %d km/h'%(x,round(v*3.6)),np.round(top,1).tolist())
  for y in (110,134):
-  for d in (0,180):need('town street y %d heading %d'%(y,d),go([(-100,y),(-40,y),(34,y)][::1 if d==0 else -1],NEW[0]))
+  for d in (1,-1):need('town street y %d, %s'%(y,'east' if d>0 else 'west'),go([(-100,y),(-46,y),(-30,y-2 if y<120 else y+4),(-14,y+6),(34,y+6)][::d],NEW[0]))
+ for d in (1,-1):need('gap between the houses, %s'%('down to the square' if d>0 else 'back up'),go([(-16,82),(-16,97),(-16,112),(-26,116)][::d],NEW[0],0.))
+ n=0
+ for x,y,R in p['rounds']:
+  k=0;m=0
+  for a in range(0,360,20):
+   sx,sy=x-(R+22)*cos(radians(a)),y-(R+22)*sin(radians(a))
+   if fair(sx,sy):m+=1;k+=free(sx,sy,a,NEW[1],3.)[0][9]>0
+  n+=k<.6*m
+  if k<.8*m:print('       hump at %d, %d throws you from %d of %d sides'%(x,y,k,m))
+ print('     round humps that throw you from most sides: %d of %d'%(len(p['rounds'])-n,len(p['rounds'])));n=min(hypot(q[1]-x,q[2]-y)-R-4 for q in p['sites'] for x,y,R in p['rounds']);print('     from a hump\'s edge to the nearest tower: %.1f m at least'%n);bad+=n<4.5
+ q=[(-65,150),(-63,160),(-56,185),(-48,212),(-40,236)];need('over the sandbar to the Lonely island',go(q,NEW[0],0.));print('     the sandbar is at least %.1f m above the full lake'%(min(ht(-65+18*t,152+64*t) for t in np.linspace(.05,1,30))-20))
+ need('across the square',go([(-38,108),(-37,125),(-36,137)],NEW[0],0.));need('over the fountain',go([(-28,106),(-28,125),(-28,139)],NEW[0],0.))
+ for v in NEW+UP:                                                      # the two new jumps
+  r,t=free(-32,74,90,v,7.);k=t[t[:,1]>104.5];far=k[k[:,2]>20.7];print('     hump over the square, %d km/h: %s'%(round(v*3.6),'flies over the whole square' if len(k) and (k[(k[:,1]>118)&(k[:,1]<132)][:,2]>17.5).all() else 'lands in the square'),'and stops' if r[0]==2 and r[1]<90 else 'and drives on');bad+=r[0]==2 and r[1]<60
+  r,t=free(-74,122,0,v,7.,above=22.);k=t[(t[:,0]>-16)&(t[:,0]<8)];print('     boat ramp, %d km/h: %s'%(round(v*3.6),'over the square onto the roof' if len(k) and k[:,2].max()>22.3 else 'lands in the square'),'and stops' if r[0]==2 and r[1]<80 else 'and drives on')
  for k,n in (('cones','kicker'),('barges','ferry')):
   m=fly=stop=0
   for x,y,*_ in p[k]:

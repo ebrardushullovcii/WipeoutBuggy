@@ -162,4 +162,5 @@ def dust(pts,r,sw='dust',n=5):
  b.make('Dust')
 SPOTS_={};RB_=1.3
 _pl={};exec(open(SRC+'/place_list.py').read(),_pl);PARTS=_pl['MINE'];SPOTS_.update({k:v['spots'] for k,v in PARTS.items()})
+SIDE_=1
 exec(SCENE)

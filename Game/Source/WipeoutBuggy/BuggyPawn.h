@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "BuggySim.h"
+#include "CarModels.h"
 #include "BuggyPawn.generated.h"
 
 class ADriveMap;
@@ -34,6 +35,11 @@ public:
 	virtual void PawnClientRestart() override;
 
 	const FBuggyState& GetState() const { return State; }
+	/** Switches to another car from data/cars.csv, on the same spot and at the same speed. */
+	void DriveThis(FName Car);
+	const FCarModel& Model() const { return *Shape; }
+	/** After a switch, so the round can bring health and ramming along. */
+	FSimpleMulticastDelegate OnCarChanged;
 	FVector CameraSpot() const;
 	FTransform CameraPlace() const;
 	float CameraFov() const;
@@ -43,9 +49,11 @@ public:
 	/** Rolls the car to a spot and keeps it there, for the garage. */
 	void HoldAt(const FVector& Where) { bHeld = true; HoldSpot = Where; }
 	void LetGo() { bHeld = false; }
+	/** Neither held in place nor flying. */
+	bool IsFree() const { return !bHeld && !Sim.bFly; }
 	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now. */
 	void SetAir(float Gravity, bool bFly);
-	/** Gives this car its own driving numbers, starting from today's defaults. */
+	/** Gives this car its own driving numbers, starting from today's buggy. The player's camera settings stay. */
 	void SetTuning(TFunctionRef<void(UBuggyTuning&)> Change);
 	/** Back to the shared numbers, which the F1 panel can change while driving. */
 	void UseUsualTuning() { FScopeLock Lock(&Guard); Own = nullptr; }
@@ -108,14 +116,19 @@ private:
 	void Bind();
 	void MapKeys();
 	int32 SeenKeys = 0;
-	FName DriverNow;
+	FName DriverNow = "NanaNitro";
+	void LoadDriver();
 	bool bSurfing = false;
-	float Surfed = 0.f, Swing = 0.f;
+	/** How far the board is under the wheels, from 0 to 1, how long it has been swaying, and how high that lifts the car in cm. */
+	float Surfed = 0.f, Swing = 0.f, SurfLift = 0.f;
 	bool bBoostHeld = false, bBoostOn = false;
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);
 	void WatchForTrouble(float Dt);
 	void MoveParts(float Dt);
+	void WearShape();
+	/** Leans everything visible of a bike about the line where it touches the ground. */
+	void Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale = FVector::OneVector) const;
 	void MakeEffects(float Dt);
 	void MoveCamera(float Dt);
 	void MakeNoise(float Dt);
@@ -164,6 +177,14 @@ private:
 	float SafeTimer = 0.f, StuckTime = 0.f, LyingTime = 0.f, HardTime = 0.f, LastRecovery = -100.f, HopRest = 0.f;
 	int32 Hops = 0;
 
+	const FCarModel* Shape = nullptr;
+	struct FPart { UStaticMeshComponent* Mesh; FCarPart Is; };
+	TArray<FPart> Parts;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> PartMeshes; // keeps them alive
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Worn;
+	float FullGas = 0.f; // seconds of it, for the pops when you let go
+	bool bBoostWas = false;
+	float BikeLean = 0.f, WeightUp = 0.f, WeightSpeed = 0.f, JawOpen = 0.f, JawSpeed = 0.f, FlapOpen = 0.f;
 	float WheelTurn[4] = {};
 	float DustDebt = 0.f, FlameDebt = 0.f, Size = 1.f, WantSize = 1.f;
 	bool bWasWet = false;

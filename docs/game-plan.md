@@ -29,6 +29,8 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 
 **You lose when a round ends:** the towers you built, and the weapons and effects you found.
 
+**How things get unlocked:** every map has four stars, for winning on easy, medium and hard, and for surviving five waves of endless. Stars open the five extra towers and the race to the giant dam. Cars cost garage points, and drivers come from challenges. The details are in the [proposals](proposals.md#f--how-everything-gets-unlocked).
+
 ## Playing a map
 
 - Pick a car, a driver and 4 types of tower to bring.
@@ -60,6 +62,16 @@ A minimap shows the crowds, and arrows on the edge of the screen point to danger
 Weapons fire automatically. They only come from loot, where you pick 1 of 3.
 
 You can carry **6 weapons and 6 effects**. Weapons have 5 levels. Two maxed weapons plus the right effect merge into a super weapon, which frees up a weapon slot.
+
+### How they should feel
+
+Decided after research on Vampire Survivors, Megabonk, Bloons and others.
+
+- **Strong from the first second.** In waves 1 and 2, the first surfers fall in one hit, and there are about three times as many of them.
+- **Few heavy hits instead of many small ones** for weapons that work up close. In a car you drive past, so you usually get one hit. That one has to count.
+- **Every weapon has its own taste.** No two weapons pick their targets the same way: sharks take loners, seagulls take flyers, crabs go for whoever attacks a tower, the UFO grabs the strongest, the octopus takes whoever is closest.
+- **One that circles you, one that hits back, one that grows:** the flamingo flies around the car on a long rope, rubber ducks also burst when you get hit, and the beach ball gets a bit bigger all round long.
+- **The buggy does about half of all damage** in the late waves, for somebody who drives and builds.
 
 ### Weapons
 
@@ -93,6 +105,11 @@ You can carry **6 weapons and 6 effects**. Weapons have 5 levels. Two maxed weap
 - **Bubble blower:** floats surfers away
 - **Whale drop:** a whale falls from the sky
 - **Inflatable flamingo:** pecks everything nearby
+
+### Picking loot
+
+- **One reroll per wave,** and you can throw one thing out for the rest of the round.
+- **Small signs on every card:** works by itself or you do it, strong now or grows, hits flyers or not.
 
 ### Effects
 
@@ -185,7 +202,7 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 - Building is instant.
 - Each tower has 2 upgrade paths with 6 tiers each. You can take one path all the way, plus up to 2 tiers of the other.
 - Every tier changes how the tower looks, with a big transformation at tiers 3 and 6. The smaller tiers should also be easy to tell apart from far away.
-- Two tier 6 towers side by side can merge into one huge tower with both powers. That's rare in a normal round, so it's mostly for endless mode.
+- Two tier 6 towers side by side can merge into one huge tower with both powers. That's rare in a normal round, so it's mostly for endless mode. There are [twelve merged towers](proposals.md#c--merged-towers), so every set of four towers has at least one pair that can merge.
 - Some big towers take more squares but do more.
 - Some surfers can knock out some towers. A knocked-out tower stops working until you repair it: park next to it for a few seconds for free, or pause and pay XP from anywhere.
 
@@ -207,14 +224,14 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 | Tier 5 | Monster waves | Hits the strongest enemy from far away |
 | Tier 6 | **Tsunami Machine:** floods the whole road | **Boss Melter:** gets stronger the longer it hits |
 
-| Freezer | Blizzard: slow everyone | Ice beam: stop one enemy |
+| Freezer | Blizzard: slow everyone for a long time | Ice beam: stop one enemy |
 |---|---|---|
-| Tier 1 | Slows more | Longer range |
+| Tier 1 | The cold lasts much longer | Longer range |
 | Tier 2 | Icy roads | Longer freeze |
 | Tier 3 | Giant snowballs | A constant beam |
-| Tier 4 | Snowmen that block the road | Frozen enemies take double damage |
-| Tier 5 | Nonstop snowstorm | Frozen enemies explode into ice |
-| Tier 6 | **Ice Age:** freezes the whole map for a few seconds | **Absolute Zero:** freezes bosses, and you can smash them with your car |
+| Tier 4 | Snowmen along the road make everyone cold again | Frozen enemies take double damage |
+| Tier 5 | Nonstop snowstorm, and cold surfers hit half as hard | Frozen enemies explode into ice |
+| Tier 6 | **Ice Age:** turns the whole map to ice for a few seconds | **Absolute Zero:** freezes bosses, and you can smash them with your car |
 
 | Giant fan | Hurricane: blow them away | Tailwind: help your car and towers |
 |---|---|---|
@@ -240,7 +257,9 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 - **Kicker, the ramp tower:** a kangaroo stunt coach. You drive between her sneakers and fly. The better your flips, the faster her kid shoots from the pouch.
 - **Glare, the lighthouse:** one huge eye that never blinks. Her beam burns surfers and follows your car, so you aim it by driving. She also helps other towers reach farther.
 - **Gurgle, the whirlpool:** a posh toilet with a crown. He pulls surfers together in the road, faster when you drift next to it.
-- **Whistler, the lifeguard post:** a strict walrus whose lifeguards only run in slow motion. They block the road, fix towers and ride on your roof.
+- **Whistler, the lifeguard post:** a strict walrus whose lifeguards only run in slow motion. They carry surfers off, fix towers and ride on your roof.
+
+**Every path has a job of its own.** Four of them used to hold a crowd in place, so now they're completely different: Blizzard slows surfers for a long time, Superstar makes them turn around and run back, Spin cycle stops them briefly and then everything hurts them more, and Beach patrol carries them off one by one. Every tier is in the [proposals](proposals.md#h--four-paths-four-jobs).
 
 ## XP
 
@@ -249,6 +268,12 @@ There's no money. XP builds and upgrades towers, and never upgrades your car.
 - **Your XP:** a little from every kill, plus more from driving over drops. Spend it on any tower.
 - **Tower XP:** each tower fills its own bar by fighting, then gets a free upgrade.
 - **The choice:** wait for the free upgrade, or spend your own XP to get it sooner. Paying resets the tower's own bar to zero, so you lose the progress it had. The upgrade screen has to make that clear.
+
+## Knowing what's going on
+
+- **Before a wave:** two or three small pictures show who's coming, and on which road.
+- **While you choose a square:** the piece of road the tower would reach lights up.
+- **After a wave:** two lines say what got through to the tank and what helped most. The same after a loss.
 
 ## Enemies
 
@@ -261,6 +286,14 @@ By default surfers go for the water tank and towers. Attack them and they can tu
 - **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. Fast, and only chase you
 - **Flyers:** kite surfers hanging from their kite by their underpants. They skip the roads
 - **Crowd carriers:** nine small surfers in one coat, pretending to be an adult until they burst out
+
+- **Rubber surfers:** wrapped in thick rubber, so small hits bounce off. Strong hits, burning and the car all work.
+- **Surfer leaders:** carry a chest on their back. Beat one and it's yours. Some of the chests that used to appear by themselves are now with them.
+- **Surfer chains:** link arms around your car. Drive through at the weakest spot, or jump over them.
+
+**You see who's tough.** Stronger surfers wear something you recognize from far away, like helmets or armbands. Weak ones still come in the late waves too, so you notice how strong you've become.
+
+**Some waves have one clear theme,** where a third to half of the crowd is special, like a real goose stampede. An easier wave follows a hard one.
 
 **Bosses**
 
@@ -288,8 +321,18 @@ Maps are big, with rolling natural hills. They shouldn't be flat with ramps on t
 - **Ramps work from every side,** and ramps and bridges are wide.
 - **Ships and other big things** are easy to jump onto at full speed, with a way off at the other end.
 - **Water looks like water:** clear in the shallows, deeper and bluer farther out. Birds fly.
+- **Your car can surf.** At speed it skims over any water on its roof surfboard. When it gets slow, it sinks, and the shore gives it back.
 
 Falling into a gorge or off the edge should never feel like a punishment. There's always a quick and obvious way back.
+
+**The last wave at the giant dam has it all:**
+
+1. **All four old bosses come back** to help their king, each with 30% of their health.
+2. **The lake comes back twice,** when the king falls below 66% and 33%. It rises to 9 m within 2 seconds, stays for 8 and drains in 2. That's when you need to surf.
+3. **The last ride counts:** along the way there are surfers and rings to collect by steering, all of them extra garage points. You still can't fail.
+4. **The dam bursts behind you:** cracks first, then water shoots through, and it breaks as you fly off the top.
+
+Every step of the king's entrance and the last ride is in [art/map-dam/finale.md](../art/map-dam/finale.md).
 
 **Hidden around the map**
 
@@ -337,13 +380,11 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 1. Towers earn XP from damage dealt, not last hits, so your car can't steal their upgrades. Towers that slow surfers earn XP when others damage them.
 2. Losing or getting wrecked in a race just means trying again.
 3. You get some garage points even when you lose a map.
-4. Garage points unlock new cars. New towers come with the maps you beat. How that works with three maps is being worked out.
-5. The camera sits behind the car while you drive.
+4. The camera sits behind the car while you drive.
 
 ## Still to decide
 
-- What each pair of merged towers becomes. There are ten ideas in the [proposals](proposals.md#c--merged-towers).
-- How the five extra towers are unlocked with three maps
+- The numbers for endless mode, see the [proposals](proposals.md#g--endless-mode)
 
 ## First playable test
 

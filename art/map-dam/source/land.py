@@ -56,7 +56,10 @@ for g in gates:
  Z=np.where((abs(S)<GATE_L/2+.6)&(v<GATE_W/2)&(below-Z<3.3),CREST-.35,Z)                                # solid where the car wouldn't fit
 # ---- Tongue of land to the first roof, and level town streets
 (a,b),(c,e),w,h=spit;d=np.hypot(X-a,Y-np.clip(Y,b,e));Z=np.maximum(Z,np.where(Y<=93,h-.5*np.maximum(0,d-w),-9))
+Z=np.maximum(Z,np.where((Y>40)&(Y<=92),24.-.5*np.maximum(0,abs(X+16)-10),-9))                         # firm ground between the two ramps
 Z+=ease(20,2,town)*ease(5,11,D)*(STREET-Z)*np.where((abs(X-a)<w+18)&(Y<92),0,1)
+# ---- The sandbar, 0.9 m above the full lake
+(a,b),(c,e),w,h=sandbar;t=np.clip(((X-a)*(c-a)+(Y-b)*(e-b))/((c-a)**2+(e-b)**2),0,1);Z=np.where(Y>150,np.maximum(Z,h-.5*np.maximum(0,np.hypot(X-a-t*(c-a),Y-b-t*(e-b))-w)),Z)
 # ---- Roads, the tank's hill and the way in from the race
 start=[5.8 if i==3 else 10.8 if i==2 else 15.8 if i==1 else 20.8 for i in range(4)]
 for i,q in enumerate(paths):
@@ -65,15 +68,14 @@ for i,q in enumerate(paths):
  m=ease(36 if i==3 else 24,16 if i==3 else 6,di)*np.where(di<=D+.01,1,0);Z+=m*(np.maximum(target,start[i])-Z)
 Z+=ease(20,7,A)*(np.where(abs(S)<60,Z,np.maximum(21.4,gaussian_filter(Z,7)))-Z)*ease(6,16,D)
 r=np.hypot(X-kingpool[0],Y-kingpool[1]);Z+=ease(kingpool[2]+16,kingpool[2]-4,r)*ease(10,22,D)*(kingpool[3]-Z)
-Z+=ease(46,21,np.hypot(X,Y))*(26.-Z);Z+=ease(22,8,cross)*(26.-Z)
-for a,b in (catch,pond,wheel):Z+=ease(22,9,np.hypot(X-a,Y-b))*(float(height(a,b))-Z)
-Z-=.75*ease(12.5,8,np.hypot(X-pond[0],Y-pond[1]))
+Z+=ease(34,20,np.hypot(X,Y))*(26.-Z);Z+=ease(22,8,cross)*(26.-Z)
+for a,b,q in ((*catch,9),(*pond,9),(*wheel,15),(*bigplug,9)):Z+=ease(q+13,q,np.hypot(X-a,Y-b))*(float(height(a,b))-Z)      # level ground; the shrines from art/finds bring their own pond, hill and wheel
 # ---- A ledge half way down the dam's back. You only see it from below
 a=np.radians(ANG-cartwheel[0])*rad;m=ease(17,11,abs(a))*ease(10,6,abs(S-cartwheel[1]));Z+=m*(CREST-.53*(cartwheel[1]-HALF)+1.-Z)
 # ---- Level tower ground, always above the water of the stage it belongs to
 least=[21.2,21.2,16.2,11.2,6.4]
 levels=[float(height(g.x,g.y)) for g in groups]+[float(height(x,y)) for r,x,y,t,n in sites if not n]
-need=[max(least[r] for r in g.routes) for g in groups]+[least[r] for r,x,y,t,n in sites if not n];need[7]=21.2
+need=[max(least[r] for r in g.routes) for g in groups]+[least[r] for r,x,y,t,n in sites if not n];need[7]=21.2;need[9]=9.5
 spots=[(g.x,g.y) for g in groups]+[(x,y) for r,x,y,t,n in sites if not n];roadside=cKDTree(np.vstack(paths));along=np.vstack(paths)
 for k,q in enumerate(spots):                                           # beside a road, tower ground is as high as the road
  far,i=roadside.query(q);levels[k]+=float(ease(38,24,far))*(float(height(*along[i]))-levels[k])
@@ -92,7 +94,7 @@ def envelope(z):
  return z
 pinned=pad<=1.45;ceiling=-envelope(np.where(pinned,-Z,-999.));Z=np.minimum(ceiling,envelope(Z))
 # ---- Banks up to the roofs, rounded at the top so a car stays on the roof
-for x0,x1,y0,y1,side,z in banks+[(-76,-32,92,104,'S',24.7)]:
+for x0,x1,y0,y1,side,z in banks+fronts:
  run={'N':Y-y1,'S':y0-Y,'E':X-x1,'W':x0-X}[side];lat=np.maximum(0,np.maximum(x0-X,X-x1) if side in 'NS' else np.maximum(y0-Y,Y-y1))
  g=.38;c=g/.029;Z=np.where(((run>-1.6)|(lat>1))&(pad>1.45)&(D>7),np.maximum(Z,z-.1-np.where(run<c,.0145*np.maximum(0,run)**2,g*(run-c/2))-.6*np.hypot(lat,np.maximum(0,-1.6-run))),Z)
 # ---- Shoulders at both ends of every bridge, level with the edge of its deck, so a car rolls up onto it
@@ -101,12 +103,17 @@ vs=np.linspace(0,GATE_W/2,601);v0=float(vs[under(vs)>3.3].max())
 for g in gates:
  v=abs(np.radians(ANG-g)*rad);w=np.maximum(v,v0);lip=CREST+1.45*(1-(np.minimum(w,GATE_W/2+6)/(GATE_W/2+6.5))**2)-1.33
  out=np.maximum(0,abs(S)-GATE_L/2-1.);Z=np.where((abs(S)>GATE_L/2-.6)&(v<GATE_W/2+6)&(v>v0-14)&(Y<OY),np.maximum(Z,lip-.5*out-1.*np.maximum(0,v0-v)),Z)
+# ---- The first row of houses holds back the tongue of land, so the street behind it is level
+v=Y-np.where(X>-16,SHIFT,0);Z=np.where((X>-75.6)&(X<11.6)&(v>=98)&(v<=141)&(D>7),np.minimum(Z,STREET+.45*np.maximum(0,np.maximum(-70-X,X-6))),Z)
+x0,x1,y0,y1,h=chute;k=ease(y0-27,y0-21,Y)*((X>x0)&(X<x1)&(Y<y1+3));Z+=k*(np.interp(Y,[y0-24,y0,y1],[h+2.2,h,STREET])-Z)
+# ---- Round humps, 2.3 m high. They throw you whichever way you come
+for a,b,R in rounds:r=np.hypot(X-a,Y-b)*12/R;Z+=np.where(pinned,0,R/12*np.interp(r,[4.2,5.6,6.5,7.6,8.7,9.8,10.9,12],[2.28,2.28,1.84,1.33,.88,.5,.2,0]))
 # ---- Rollers across the crest road
 for a in humps:
  u=np.radians(ANG-a)*rad;Z+=np.where((abs(S)<HALF+8)&(Y<OY),2.6*np.clip(1-abs(u)/16.,0,1)**1.35*ease(HALF+7,HALF-3,abs(S)),0)
 slope=np.hypot(*np.gradient(Z))
 if not cones:                                                          # kickers on open land, stranded barges on the open lake floor
- stand=np.minimum.reduce([np.hypot(X-x,Y-y)-r-(h-22)/.53 for x,y,r,h,*_ in mesas+buttes]+[np.hypot(X-plug[0],Y-plug[1])-60]+[np.hypot(X-kingpool[0],Y-kingpool[1])-26]+[np.hypot(X-q[0],Y-q[1])-14 for q in (catch,pond,wheel,duck)])
+ stand=np.minimum.reduce([np.hypot(X-x,Y-y)-r-(h-22)/.53 for x,y,r,h,*_ in mesas+buttes]+[np.hypot(X-plug[0],Y-plug[1])-60]+[np.hypot(X-kingpool[0],Y-kingpool[1])-26]+[np.hypot(X-q[0],Y-q[1])-14 for q in (catch,pond,wheel,duck,bigplug)])
  for out,want,n,gap in ((cones,(E>1.12)&(F>28)&(pad>15)&(town>24)&(stand>14)&((S<-62)|(S>66)),11,58),(barges,(E<.8)&(F>44)&(pad>17)&(town>30)&(stand>24)&(Y<318),6,70)):
   q=gaussian_filter(Z,5);score=np.where(want&(abs(X)<366)&(Y>-310)&(Y<316),1-1.6*np.hypot(*np.gradient(q))-abs(q-Z)*.12,-9)
   while len(out)<n:
@@ -139,17 +146,28 @@ def on(label,a,b,up=.82):return (label,a,b,float(height(a,b))+up)
 def flight(deg,s0,v,l):                                                 # height of a car l metres past the lip at s0
  p=on_dam(deg,s0);q=on_dam(deg,s0-2.8);z=float(height(*p));m=(z-float(height(*q)))/2.8;return z+l*m-4.905*(1+m*m)*(l/(v/3.6))**2
 long_=on_dam(6,HALF+34)
-loot=[on('West lookout',-325,165),on('Drowned island',-236,232),on('Lonely island',-38,238),('First roof',-64,98,25.52),('Last roof',-40+2,146,21.92),on('Plughole rim',212,238),
+loot=[on('West lookout',-325,165),on('Drowned island',-236,232),on('Lonely island',-38,238),('First roof',-64,98,25.52),('Last roof',-58,146,21.92),on('Plughole rim',212,238),
  on('Under the bridge',*on_dam(20)),('Over the bridge',*on_dam(-44),CREST+2.27),on('Plughole landing',*catch),on('East lookout',290,62),on('Far shore',302,205),('Long jump',*long_,flight(6,HALF-1,95,35)+.82)]
 hoops=[]
 for l in (6,13,20,27,34):q=on_dam(leap,HALF+l);hoops.append((*q,flight(leap,HALF-1,66,l+1)+1.2,l))
 KP=np.array(king);kt=np.r_[0,np.cumsum(np.linalg.norm(np.diff(KP,axis=0),axis=1))];kingline=np.vstack([CubicSpline(kt,KP)(np.linspace(0,kt[-1],160)),xyz(paths[3])])
 import finale;rideline=finale.path(height)
+# ---- Trees: dense groves on dry land, clear of roads, towers, kickers, landings, the dam and the last ride
+rt=np.random.default_rng(12);keep=[(x,y,30.) for x,y in cones]+[(x,y,R+16) for x,y,R in rounds]+[(x,y,34.) for x,y in barges]+[(*q,24.) for q in (catch,pond,wheel,duck,bigplug)]+[(x,y,14.) for _,x,y,_,_ in sites]+[(q[1],q[2],12.) for q in loot]+[(x,y,9.) for x,y,_ in resets];rideway=cKDTree(rideline[:,:2]);allroad=cKDTree(np.vstack(paths+[arrival]));trees=[]
+for gx_,gy_,n,R in groves+[(None,None,edge_trees,0)]:
+ got=0
+ for _ in range(n*80):
+  if got>=n:break
+  a,q=rt.uniform(0,2*pi),R*sqrt(rt.random());side=rt.integers(3);w=rt.uniform(.6,4.4)
+  x,y=(gx_+q*cos(a),gy_+q*sin(a)) if gx_ is not None else (X0+w,rt.uniform(Y0+3,Y1-14)) if side==0 else (X1-w,rt.uniform(Y0+3,Y1-14)) if side==1 else (rt.uniform(X0+3,X1-3),Y0+w);s_=hypot(x,y-OY)-RAD
+  if allroad.query((x,y))[0]<15 or rideway.query((x,y))[0]<15 or -66<s_<62 or float(height(x,y))<20.8 or any(hypot(x-u,y-v)<c for u,v,c in keep) or any(hypot(x-t[1],y-t[2])<5.6 for t in trees) or any(hypot(x-m[0],y-m[1])<m[2]+4 for m in mesas+buttes):continue
+  kind=['MapleRed','MapleGold','Birch','Fir'][int(rt.choice(4,p=[.32,.32,.24,.12]))];trees.append((kind,round(x,2),round(y,2),round(float(height(x,y)),2),round(float(rt.uniform(.85,1.3)),2),round(float(rt.uniform(0,6.28)),2)));got+=1
+print(len(trees),'trees')
 byroad=[cKDTree(q) for q in paths];served=[(1+int(np.argmin([t.query((x,y))[0] for t in byroad])),x,y,t_,n) for _,x,y,t_,n in sites]
 plan=dict(extent=(X0,X1,Y0,Y1),barriers=barriers(),names=names,roads=[xyz(q).tolist() for q in paths],arrival=xyz(arrival).tolist(),crest=xyz(crest).tolist(),
  groups=[dict(vars(g),corners=g.corners(),h=levels[i]) for i,g in enumerate(groups)],sites=served,houses=houses,wedges=wedges,bridges=bridges,
  cones=fits[:len(cones)],barges=fits[len(cones):],gates=[(*on_dam(g),g) for g in gates],gate_size=(GATE_W,GATE_L,CREST),gate=gate,plug=plug,catch=catch,flight_seconds=FLIGHT,lips=lips,mesas=mesas,resets=resets,loot=loot,
- levels=LEVELS,from_wave=FROM_WAVE,wave_height=WAVE_HEIGHT,duck=duck,pond=pond,wheel=wheel,castle=castle,hoops=hoops,leap=(*on_dam(leap,HALF-1),leap),cartwheel=on_dam(*cartwheel),king=kingline.tolist(),ride=rideline.tolist(),kingpool=kingpool)
+ levels=LEVELS,from_wave=FROM_WAVE,wave_height=WAVE_HEIGHT,duck=duck,pond=pond,wheel=wheel,castle=castle,hoops=hoops,leap=(*on_dam(leap,HALF-1),leap),cartwheel=on_dam(*cartwheel),king=kingline.tolist(),ride=rideline.tolist(),kingpool=kingpool,bigplug=(*bigplug,float(height(*bigplug))),trees=trees,square=square,roofboat=roofboat,street=STREET,rounds=rounds)
 if __name__=='__main__':
  for q,n in zip(plan['roads'],names):
   q=np.array(q);print(n,'length',round(float(length(q)),1),'from %.1f to %.1f, lowest %.1f'%(q[0,2],q[-1,2],q[:,2].min()),'steepest over 4 m %.1f%%'%(100*float(np.max(abs(q[8:,2]-q[:-8,2])/np.linalg.norm(q[8:,:2]-q[:-8,:2],axis=1)))))

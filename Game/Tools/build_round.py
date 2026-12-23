@@ -227,7 +227,7 @@ def make_screens():
     dest = '/Game/Art/Screens'; n = 0
     img = os.path.join(ART, 'screens')
     # The menus' full pictures. Photos are packed, everything with sharp edges isn't.
-    for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage']:
+    for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'attack', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage']:
         texture(os.path.normpath(f'{img}/img/bg/{f}.jpg'), dest, 'photo'); n += 1
     texture(os.path.normpath(img + '/img/props/title-car.png'), dest, 'ui'); n += 1
     # Every driver on the beach. The files are all called hero.png, so they get names here.
@@ -236,6 +236,12 @@ def make_screens():
         who = os.path.basename(os.path.dirname(os.path.dirname(f)))
         if who == 'nana-nitro': continue
         shutil.copy(f, os.path.join(CACHE, 'photos', f'photo-{who}.png')); texture(os.path.join(CACHE, 'photos', f'photo-{who}.png'), dest, 'photo'); n += 1
+    # The other cars, from the side for the garage and in full for the driver page.
+    for car in ('motorcycle', 'monster-truck', 'tow-truck', 'ice-cream-truck'):
+        for shot, name in (('side', 'side-'), ('hero', 'photo-')):
+            f = f'{ART}/{car}/renders/{shot}.png'
+            if not os.path.exists(f): continue
+            shutil.copy(f, os.path.join(CACHE, 'photos', f'{name}{car}.png')); texture(os.path.join(CACHE, 'photos', f'{name}{car}.png'), dest, 'photo'); n += 1
     for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png', img + '/img/bg/build-clean-5.jpg', img + '/img/bg/late.jpg']:
         if any(k in os.path.basename(f) for k in ('race',)) or os.path.basename(f) == 'logo.png': continue
         texture(os.path.normpath(f), dest, 'ui'); n += 1
@@ -258,6 +264,10 @@ def make_sounds():
         if clean_file(f) in loops: s.set_editor_property('looping', True)
     for f in todo: done(f'{dest}/{clean_file(f)}', f, 'sound 1')
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'sounds.csv'), DATA)
+    # The cars' engines are mixed by EngineSound.cpp from the plain files, so they travel as they are.
+    shutil.copy(os.path.join(src, 'engines.csv'), DATA); into = os.path.join(DATA, 'engines'); shutil.rmtree(into, ignore_errors=True); os.makedirs(into)
+    for l in open(os.path.join(src, 'engines.csv'), encoding='utf8').read().splitlines()[1:]:
+        for f in glob.glob(os.path.join(src, 'effects', l.split(',')[1] + '_*.wav')): shutil.copy(f, into)
     say('sounds', len(files), 'files,', len(todo), 'new')
 
 

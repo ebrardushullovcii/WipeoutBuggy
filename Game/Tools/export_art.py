@@ -1,7 +1,7 @@
 """Exports the Blender art to GLB files plus a layout file that Unreal rebuilds the map from.
 
 Run through Import-Art.ps1, or directly:
-  blender -b <file.blend> --python-exit-code 1 -P export_art.py -- <map|car|driver|driver:Name> <output folder>
+  blender -b <file.blend> --python-exit-code 1 -P export_art.py -- <map|car|driver|rider|driver:Name> <output folder> [riding-actions.blend]
 
 Never saves the .blend. Everything is found by collection, name pattern and vertex colour,
 so a newer version of the map can be exported without editing this script.
@@ -355,20 +355,48 @@ def do_car():
     print('CAR', info)
 
 
-def do_driver():
+def do_everybody(rig, skin, drive, ride):
+    """One skeleton, two loops: behind a wheel and on the motorcycle."""
+    for a in list(bpy.data.actions):
+        if a not in (drive, ride): bpy.data.actions.remove(a)
+    drive.name = 'Drive'
+    if ride: ride.name = 'Ride'
+    rig.animation_data_create()
+    for t in list(rig.animation_data.nla_tracks): rig.animation_data.nla_tracks.remove(t)
+    for a in filter(None, (ride, drive)):
+        a.use_fake_user = True; rig.animation_data.action = a
+        if a.slots: rig.animation_data.action_slot = a.slots[0]
+    scene.frame_start, scene.frame_end = 1, 49
+    export([rig] + skin, 'Driver', export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_skins=True, export_def_bones=False, export_frame_range=True)
+    print('DRIVER', who, len(skin), 'skins', len(rig.data.bones), 'bones', [a.name for a in bpy.data.actions])
+
+
+def do_driver(name='Driver', action='Nitro_Drive'):
     rig = next(o for o in scene.objects if o.type == 'ARMATURE')
     skin = [o for o in scene.objects if o.type == 'MESH' and (o.parent == rig or o.find_armature() == rig)]
-    # Nana's is called Nitro_Drive, everybody else's ends with Drive too.
-    act = bpy.data.actions.get('Nitro_Drive') or next(a for a in bpy.data.actions if a.name.endswith('Drive'))
-    act.name = act.name if not who else 'Drive'
+    if who:
+        ride = next((a for a in bpy.data.actions if a.name.endswith('Ride')), None)
+        if not ride:
+            # Captain Crumbs learned to ride in the motorcycle's file.
+            with bpy.data.libraries.load(os.path.join(os.path.dirname(bpy.data.filepath), '..', '..', 'motorcycle', 'riding-actions.blend')) as (there, here):
+                here.actions = [n for n in there.actions if n == who.replace('Captain', '') + '_Ride']
+            ride = here.actions[0] if here.actions else None
+        return do_everybody(rig, skin, next(a for a in bpy.data.actions if a.name.endswith('Drive')), ride)
+    act = bpy.data.actions[action]
     for a in list(bpy.data.actions):
         if a != act: bpy.data.actions.remove(a)
     rig.animation_data_create(); rig.animation_data.action = act
     if act.slots: rig.animation_data.action_slot = act.slots[0]
     scene.frame_start, scene.frame_end = 1, 49
-    export([rig] + skin, 'Driver', export_animations=True, export_animation_mode='ACTIVE_ACTIONS',
+    export([rig] + skin, name, export_animations=True, export_animation_mode='ACTIVE_ACTIONS',
            export_force_sampling=True, export_skins=True, export_def_bones=False, export_frame_range=True)
     print('DRIVER', len(skin), 'skins', len(rig.data.bones), 'bones')
 
 
-{'map': do_map, 'car': do_car, 'driver': do_driver}[kind]()
+def do_rider():
+    """The same driver on the saddle of the motorcycle, with the move from art/motorcycle."""
+    with bpy.data.libraries.load(os.path.abspath(sys.argv[-1])) as (src, dst): dst.actions = ['Nana_Ride']
+    do_driver('Rider', 'Nana_Ride')
+
+
+{'map': do_map, 'car': do_car, 'driver': do_driver, 'rider': do_rider}[kind]()

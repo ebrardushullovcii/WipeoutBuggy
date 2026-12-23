@@ -2,6 +2,7 @@
 #include "Arsenal.h"
 #include "Birds.h"
 #include "BuggyPawn.h"
+#include "CarModels.h"
 #include "BuggyTuning.h"
 #include "Engine/GameInstance.h"
 #include "Engine/TargetPoint.h"
@@ -54,6 +55,13 @@ void ARoundGame::BeginPlay()
 		const FTransform* At = Marks.Find("Tank");
 		WaterTank = GetWorld()->SpawnActor<ATankActor>(At ? At->GetLocation() : FVector(Roads.Tank.X, Roads.Tank.Y, 1700.), FRotator::ZeroRotator);
 	}
+	if (Buggy) Buggy->OnCarChanged.AddWeakLambda(this, [this]
+	{
+		// In the middle of a round the weapons stay. The new car's own one comes with the next round.
+		const FName Had = CarInfo.StartingWeapon;
+		TakeCar();
+		if (!Had.IsNone()) CarInfo.StartingWeapon = Had;
+	});
 	Surfers->Setup(this, &Roads);
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
 	Weapons->Setup(this);
@@ -63,6 +71,34 @@ void ARoundGame::BeginPlay()
 	Restart();
 }
 
+void ARoundGame::TakeCar()
+{
+	const FGameData& D = FGameData::Get();
+	const float Share = MaxHealth > 0.f ? Health / MaxHealth : 1.f;
+	const FName Car = Buggy ? Buggy->Model().Name : FName("Buggy");
+	UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	SeenTuning = Panel ? Panel->Version : 0;
+	// New, today's at about two thirds of its upgrades, or everything. With the menus, the middle one is what the garage has.
+	const int32 Stage = Panel && bSetup ? Panel->PickedCar() : CarStage;
+	const bool bGarage = bSetup && Stage == 1;
+	CarInfo = D.Car(Car, bGarage ? Setup.Levels : FCarModel::Levels(Stage));
+	if (bSetup)
+	{
+		const FDataRow& Bonus = D.Table("drivers").Get(Acting);
+		if (!bDriverBonus) {}
+		else if (float* V = CarInfo.Stats.Find(Bonus.Name("Stat"))) { if (Bonus.Text("Op") == TEXT("Multiply")) *V *= Bonus.Num("Value"); }
+		if (const float* V = CarInfo.Stats.Find("PickupRadius")) CarInfo.PickupRadius = *V;
+	}
+	if (Buggy)
+	{
+		// Today's car without a garage drives with whatever the F1 menu holds. With one, the garage sets the numbers and what F1 changed counts on top.
+		if (!bGarage && Stage == 1) Buggy->UseUsualTuning();
+		else Buggy->SetTuning([this, Panel, bGarage](UBuggyTuning& T) { CarInfo.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
+	}
+	MaxHealth = CarInfo.Health; Health = MaxHealth * Share;
+	if (Trick.CarName() != Car) ResetTrick();
+}
+
 void ARoundGame::Restart()
 {
 	FGameData::Reload(); // so an edited CSV counts from the next round on
@@ -70,19 +106,18 @@ void ARoundGame::Restart()
 	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
 	Waves = D.Waves(Mode, bSetup ? Setup.Map : FName("Coast"));
+	UsualWaves = Waves.Num(); bEndless = false;
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	if (bSetup && Setup.Towers.Num()) Kinds = Setup.Towers; // the four picked in the menu
 	else for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
 	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
 	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
-	// New, today's at about two thirds of its upgrades, or everything. Today's drives with the numbers in BuggyTuning.h and whatever the F1 panel says.
-	static const TMap<FName, int32> Levels[3] = { {}, { { "Engine", 7 }, { "Suspension", 6 }, { "Tires", 6 }, { "Armor", 7 } }, { { "Engine", 10 }, { "Suspension", 10 }, { "Tires", 10 }, { "Armor", 10 } } };
-	CarInfo = D.Car("Buggy", Levels[CarStage]);
 	++Serial;
 	Acting = DriverName();
 	if (Acting == "Kevin") { TArray<FName> Others; for (const FDataRow& R : D.Table("drivers").Rows) if (const FName Who(*R.Cells[0]); Who != "Kevin") Others.Add(Who); if (Others.Num()) Acting = Others[FMath::RandHelper(Others.Num())]; }
-	if (bSetup) TuneCar();
-	else if (Buggy) { if (CarStage == 1) Buggy->UseUsualTuning(); else Buggy->SetTuning([this](UBuggyTuning& T) { CarInfo.Drive(T); }); }
+	// The menu says which car. Without it, so in tests, it stays the one that's there.
+	if (bSetup && Buggy) Buggy->DriveThis(Setup.Car);
+	TakeCar();
 	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
 	Dice.Initialize(RoundSeed);
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
@@ -91,7 +126,7 @@ void ARoundGame::Restart()
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
 	ResetTrick();
-	News = FRoundNews();
+	News = FRoundNews(); Story = FWaveStory(); TankWas.Reset(); DoneWas.Reset();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
 	TankMax = TankHealth = Rule("TankHealth");
@@ -99,40 +134,16 @@ void ARoundGame::Restart()
 	Phase = ERoundPhase::Ready;
 	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
 	RepairReady = 0; RepairTime = 0; WaveClock = 0;
+	FreeCar();
 	if (WaterTank) WaterTank->Reset();
 	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->BackToStart(); }
 	if (Mood < 2) Noise2D("RoundStart");
 }
 
-void ARoundGame::TuneCar()
-{
-	const FGameData& D = FGameData::Get();
-	CarInfo = D.Car(Setup.Car, Setup.Levels);
-	const FDataRow& Bonus = D.Table("drivers").Get(Acting);
-	if (!bDriverBonus) {}
-	else if (float* V = CarInfo.Stats.Find(Bonus.Name("Stat"))) { if (Bonus.Text("Op") == TEXT("Multiply")) *V *= Bonus.Num("Value"); }
-	if (const float* V = CarInfo.Stats.Find("PickupRadius")) CarInfo.PickupRadius = *V;
-	const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-	SeenTuning = Panel ? Panel->Version : 0;
-	if (!Buggy) return;
-	// A new or finished buggy from the F1 menu wins over the garage.
-	if (Panel && Panel->PickedCar() != 1) { Buggy->UseUsualTuning(); return; }
-	Buggy->SetTuning([this, Panel](UBuggyTuning& T)
-	{
-		// The garage sets these five outright. What F1 changed counts on top of them, as a share.
-		float* const Direct[] = { &T.TopSpeed, &T.EngineAccel, &T.BoostTopSpeed, &T.BoostAccel, &T.BoostSeconds };
-		const FName Names[] = { "TopSpeed", "EngineAccel", "BoostTopSpeed", "BoostAccel", "BoostSeconds" };
-		float Share[5];
-		for (int32 i = 0; i < 5; ++i) { const double Plain = Panel ? Panel->PlainField(Names[i]) : *Direct[i]; Share[i] = Plain > 0.0 ? *Direct[i] / Plain : 1.f; *Direct[i] = Plain; }
-		CarInfo.Drive(T);
-		for (int32 i = 0; i < 5; ++i) *Direct[i] *= Share[i];
-	});
-}
-
 void ARoundGame::ResetTrick()
 {
 	if (Buggy) Buggy->SetSurfing(false);
-	Trick.Reset(bSetup ? Setup.Car : FName("Buggy"));
+	Trick.Reset(Buggy ? Buggy->Model().Name : FName("Buggy"));
 }
 
 void ARoundGame::SeatDriver()
@@ -148,7 +159,7 @@ void ARoundGame::SeatDriver()
 void ARoundGame::SwapDriver(FName Name)
 {
 	Setup.Driver = Acting = Name;
-	if (bSetup) TuneCar();
+	if (bSetup) TakeCar();
 	SeatDriver();
 }
 
@@ -188,6 +199,7 @@ void ARoundGame::StartWave()
 	if (!CanStartWave()) return;
 	const FWaveInfo& W = Waves[WaveNow++];
 	Phase = ERoundPhase::Fighting;
+	TankWas = News.TankBy; DoneWas = News.DoneBy;
 	Queue.Reset();
 	WaveSize = 0;
 	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
@@ -224,7 +236,12 @@ void ARoundGame::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
-	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning) TuneCar();
+	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
+	{
+		const FName Had = CarInfo.StartingWeapon; // weapons stay for the rest of the round
+		TakeCar();
+		if (!Had.IsNone()) CarInfo.StartingWeapon = Had;
+	}
 	if (Waiting > 0.f)
 	{
 		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
@@ -293,16 +310,63 @@ void ARoundGame::CheckEnd()
 {
 	if (Phase != ERoundPhase::Fighting || Queue.Num() || Surfers->Alive()) return;
 	News.WaveCleared = Surfers->Clock();
+	Story = Tell(TankWas, DoneWas);
+	if (bEndless) AddExtraWave();
 	if (WaveNow >= Waves.Num())
 	{
 		Phase = ERoundPhase::Won;
 		News.Ended = Surfers->Clock();
+		FreeCar();
 		Noise2D("Win");
 		if (WaterTank) Effects->Confetti(WaterTank->GetActorLocation() + FVector(0, 0, 3200.f), 140);
 		return;
 	}
 	Phase = ERoundPhase::Ready;
 	Noise2D("WaveClear");
+}
+
+FWaveStory ARoundGame::Tell(const TMap<FString, float>& Tank, const TMap<FName, float>& Done) const
+{
+	FWaveStory S;
+	S.Wave = WaveNow;
+	float Most = 0.f, Sum = 0.f;
+	for (const TPair<FString, float>& T : News.TankBy)
+	{
+		const float D = T.Value - Tank.FindRef(T.Key);
+		S.Lost += D;
+		if (D > Most) { Most = D; S.Worst = FName(*T.Key); }
+	}
+	// A scratch isn't worth a warning.
+	if (S.Lost < TankMax * .01f) S.Worst = NAME_None;
+	S.WorstShare = Most / FMath::Max(S.Lost, .01f);
+	Most = 0.f;
+	for (const TPair<FName, float>& T : News.DoneBy)
+	{
+		const float D = T.Value - Done.FindRef(T.Key);
+		Sum += D;
+		if (D > Most) { Most = D; S.Best = T.Key; }
+	}
+	S.BestShare = Most / FMath::Max(Sum, .01f);
+	S.bTower = FGameData::Get().Tower(S.Best) != nullptr;
+	return S;
+}
+
+FString ARoundGame::NameOf(const FWaveStory& S) const
+{
+	if (S.bTower) return FGameData::Get().Tower(S.Best)->DisplayName;
+	if (const FWeaponInfo* W = Weapons ? Weapons->Load.Weapon(S.Best) : nullptr) return W->DisplayName;
+	return S.Best == "Ram" ? TEXT("Ramming") : S.Best == "Trick" ? TEXT("Your trick") : S.Best.ToString();
+}
+
+void ARoundGame::FreeCar()
+{
+	bInGarage = false; RepairTime = 0.f;
+	ChargedUntil = FlyUntil = 0; LaunchedBy = INDEX_NONE;
+	if (WaterTank) WaterTank->SetGarageBusy(false);
+	Trick.Drop(*this);
+	if (!Buggy) return;
+	Buggy->LetGo();
+	Buggy->SetAir(1.f, false);
 }
 
 void ARoundGame::Lose(bool bCar)
@@ -313,8 +377,7 @@ void ARoundGame::Lose(bool bCar)
 	News.Ended = Surfers->Clock();
 	Surfers->Celebrate();
 	Queue.Reset();
-	bInGarage = false;
-	if (Buggy) Buggy->LetGo();
+	FreeCar();
 	if (bCar && Buggy) { Buggy->SetWrecked(true); Effects->Splash(Buggy->GetActorLocation(), 2.f, EFxLook::Heat); }
 	Noise2D(bCar ? "CarWrecked" : "TankBurst");
 	Noise2D("Lose");
@@ -322,11 +385,28 @@ void ARoundGame::Lose(bool bCar)
 
 // ---------------------------------------------------------------- trying things out
 
+void ARoundGame::AddExtraWave()
+{
+	const FGameData& D = FGameData::Get();
+	const TArray<FWaveInfo> Usual(Waves.GetData(), UsualWaves);
+	while (Waves.Num() <= WaveNow) Waves.Add(D.EndlessWave(Usual, Waves.Num() + 1 - UsualWaves, bSetup ? Setup.Map : FName("Coast")));
+}
+
+void ARoundGame::KeepGoing()
+{
+	if (Phase != ERoundPhase::Won) return;
+	bEndless = true;
+	AddExtraWave();
+	Phase = ERoundPhase::Ready;
+	News.Ended = -100;
+	Noise2D("WaveClear");
+}
+
 void ARoundGame::SkipTo(int32 WaveNumber)
 {
 	if (IsOver()) Restart();
 	Surfers->Clear(); Queue.Reset(); Waters.Reset();
-	WaveNow = FMath::Clamp(WaveNumber - 1, 0, Waves.Num() - 1);
+	WaveNow = FMath::Clamp(WaveNumber - 1, 0, UsualWaves - 1);
 	WaveSize = 0; RushAt = 0;
 	Phase = ERoundPhase::Ready;
 }
@@ -384,6 +464,7 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 {
 	(From.IsCar() ? News.CarDamage : News.TowerDamage) += Real;
+	if (const ATowerActor* T = From.IsCar() ? nullptr : Tower(From.Tower)) News.DoneBy.FindOrAdd(T->Info->Name) += Real; else if (From.IsCar()) News.DoneBy.FindOrAdd(From.Weapon) += Real;
 	if (From.IsCar()) Weapons->CountDamage(From.Weapon, Real);
 	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
 	const FName* Cry = Ouch.Find(S.Info->Name);
@@ -406,6 +487,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Dice.FRand() < S.Info->ChestChance ? 1 : 0;
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z)), false); }
 	Weapons->SurferBeaten(S, From);
+	if (From.IsCar() && S.Info->Name == "CarHunter") ++News.KnightsBeaten; // rammed or shot, off the goose is off the goose
 	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
 	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" } };
 	const FName* End = Ends.Find(S.Info->Name);
@@ -497,11 +579,11 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 	const FVector2f V(B.Velocity.X, B.Velocity.Y);
 	const FTransform Inv = FTransform(FRotator(0, Buggy->GetActorRotation().Yaw, 0), At);
 	const double Now = Surfers->Clock();
-	const FVector2f Box = ACrowd::CarBox() * Buggy->GetSize();
+	const FVector2f Box = Buggy->Model().Box * Buggy->GetSize();
 	const FDamageFrom Ram{ INDEX_NONE, "Ram" };
 	int32 Bumps = 0;
 	for (int32 i = 0; i < Surfers->Surfers.Num(); ++i) if (Surfers->Surfers[i].Info->bBoss) Surfers->BossMeetsCar(Surfers->Surfers[i]);
-	for (FSurfer* S : Surfers->Gather(C, 340.f * Buggy->GetSize()))
+	for (FSurfer* S : Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f * Buggy->GetSize())))
 	{
 		if (S->Info->bBoss) continue;
 		const FVector L = Inv.InverseTransformPosition(S->Pos);
@@ -510,14 +592,13 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 		if (Speed > CarInfo.RamMinSpeed * 0.8f && Now >= S->RammedUntil)
 		{
 			S->RammedUntil = Now + 0.8;
-			if (S->Info->Name == "CarHunter") ++News.KnightsRammed;
 			if (Weapons->Crush(*S)) continue; // giant mode: like driving over bubble wrap
 			const FVector2f Out = (S->Flat() - C).GetSafeNormal();
 			S->Vel = FVector(V.X, V.Y, 0) * 0.8;
-			const float Slow = 1.f - S->Info->RamSpeedLoss;
+			const float Slow = 1.f - S->Info->RamSpeedLoss * CarInfo.RamSlowdown;
 			Surfers->Hurt(*S, CarInfo.RamDamage * Speed / Buggy->Tuning().TopSpeed, Ram);
 			Buggy->Bump(Slow, CarInfo.RamMinSpeed);
-			HurtCar(S->Info->RamHurtsCar, S->Info->Name.ToString() + TEXT(" rammed"));
+			HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken, S->Info->Name.ToString() + TEXT(" rammed"));
 			if (!S->bDead) { Surfers->Anger(*S); Surfers->KnockDown(*S, FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f)); }
 			Effects->Foam(S->Pos + FVector(0, 0, 80), 0.6f);
 			++Bumps;

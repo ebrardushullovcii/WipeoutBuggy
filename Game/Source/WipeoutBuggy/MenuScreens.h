@@ -57,6 +57,8 @@ public:
 	void Watch(float RealDt);
 	/** The player leaves the program in the middle of a round: cleared waves still pay. */
 	void SaveUnfinished();
+	/** For the F1 menu: the win is paid, and endless begins. */
+	void SkipToEndless();
 
 private:
 	friend class AMenuTest;
@@ -83,6 +85,10 @@ private:
 	void Backdrop(Sign::FPainter& P, const TCHAR* Picture, bool bBlurred = false, float Dim = 0) const;
 	void Lock(const Sign::FPainter& P, FVector2f Middle, float Size) const;
 	void Bolt(const Sign::FPainter& P, FVector2f At, float Size) const;
+	/** The four stars of a map. New ones slam in one after the other, T seconds after the page opened. */
+	void StarRow(const Sign::FPainter& P, FVector2f At, float Size, int32 Has, int32 Had = -1, float T = 100.f) const;
+	/** What a row of data/unlocks.csv opens, as a line for a sign. */
+	FString OpensText(FName Unlock) const;
 	float Dotted(const Sign::FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right, bool bBolt = false) const;
 	void Question(Sign::FPainter& P);
 	void Ask(FAsk Q) { Asked = MoveTemp(Q); bAsking = true; AskedAt = Now; Before = Spots.Current; Spots.Focus("No"); Sound(TEXT("ui_click"), 3); }
@@ -113,6 +119,8 @@ private:
 	void BackOne();
 	void Keep();
 	void BuyPart(FName Part, FVector2f Middle);
+	/** Asks first, because a car costs many rounds. */
+	void BuyCar(int32 Which);
 	void StartRound();
 
 	// ---- new drivers
@@ -143,6 +151,8 @@ private:
 	void Found(Sign::FPainter& P, FVector2f At, bool bBelow);
 	void ResultWon(Sign::FPainter& P);
 	void ResultLost(Sign::FPainter& P);
+	void ResultEndless(Sign::FPainter& P);
+	void Stay();
 	void Frames(const Sign::FPainter& P) const;
 
 	UProfile& Me() const { return *Profile; }
@@ -192,6 +202,7 @@ private:
 	TArray<FArrow> Arrows;
 
 	// pause and the end
+	mutable int32 LastStar = 0;
 	bool bPaidOut = false, bPadGone = false, bWasBuilding = false;
 	double OverAt = 0;
 	FPay Pay;

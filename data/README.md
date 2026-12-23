@@ -10,7 +10,7 @@ Every gameplay number lives here as a CSV. [docs/balance.md](../docs/balance.md)
 
 Whole numbers and decimals can all be `float`. `True`/`False` columns are `bool`, names are `FName`, and `DisplayName`, `What`, `Theme` and `NewAtThisLevel` are text for people. Lengths are meters and times are seconds, so multiply lengths and speeds by 100 for Unreal units. `None` means empty.
 
-Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tiers and broken rows.
+Run `node sim/check-data.mjs` after an edit. It checks all tables against each other, the code, the pictures and the sounds, and says how to fix what doesn't fit. Add `todo` to see what is still unfinished.
 
 ## Files
 
@@ -73,13 +73,13 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 **The giant dam** has only a layout in plain shapes so far, and nobody has test-driven it. The game also has to respect `FromWave` before the map can go into a menu, or players build under water.
 
-**Lengths.** `LengthM` in `map_roads` is the length used everywhere. Change it to try a longer or shorter road.
+**Lengths.** `LengthM` in `map_roads` is the length used everywhere. Change it to try a longer or shorter road. `StartZ` is the height of the ground in metres where the road begins, so the game knows where to look for it. On the coast it is 15 for every road.
 
 ## Cars and the garage
 
 `cars` holds the **new** car. Every car has 4 parts with 10 levels, and each car is upgraded separately. For every level you own, `garage_stats` replaces the car's number with `Value`. Load the result over `BuggyTuning` when a round starts.
 
-**The buggy in `BuggyTuning.h` is the one with about 65% of its upgrades:** engine and armor at level 7, suspension and tires at level 6, so 26 of 40 levels. `node sim/load.mjs` complains if the two ever disagree. If the driving changes again, change both.
+**The buggy in `BuggyTuning.h` is the one with about 65% of its upgrades:** engine and armor at level 7, suspension and tires at level 6, so 26 of 40 levels. `node sim/check-data.mjs` complains if the two ever disagree. If the driving changes again, change both.
 
 | Column | What to do in `BuggyTuning` |
 |---|---|
@@ -241,7 +241,7 @@ Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)
 
 ### Drivers
 
-Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. `Challenge` says how you unlock them and `ChallengeCount` how many it takes. Pinchy's is in seconds. Totals over all rounds: Professor Puddle, Pinchy and Sir Floats. Everybody else has to do it in one round.
+Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. How you unlock them is in `unlocks`.
 
 - **Sir Floats** ignores the first hit of every wave.
 - **Kevin** gets the bonus of a random other driver every round.
@@ -250,16 +250,15 @@ Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. `Chal
 
 ### Car extras
 
-Decided. The tricks of the cars marked `Ready` are in the game, the favorite grounds and tower bonuses follow. `sim/car-extras.mjs` shows how the simulation plays them.
+Decided. `Ready` means the car is in the game and can be bought. Crowd surfing and the belly flop are in the game, the other tricks, favorite grounds and tower bonuses follow. `sim/car-extras.mjs` shows how the simulation plays them.
 
 - **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. It never changes speed or grip.
 - **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck.
 - **Trick:** can be used every `TrickEvery` seconds. It takes `TrickHealthShare` of a surfer's full health, or `TrickBossShare` of a boss's, so it stays useful in every wave. `TrickValue` is the extra fire rate of a wheelie.
-- The tow truck and the ice cream truck have no rows in `cars` yet.
 
 ## Weapons
 
-**`Ready`** is `True` when a weapon works in the game and may be offered. Only whoever builds it into the game changes this column. Set a super weapon to `Ready` in both `weapons` and `super_weapons`, and only when both its weapons are. `node sim/load.mjs` complains otherwise. It's fine if both weapons are ready and their super weapon isn't yet.
+**`Ready`** is `True` when a weapon works in the game and may be offered. Only whoever builds it into the game changes this column. Set a super weapon to `Ready` in both `weapons` and `super_weapons`, and only when both its weapons are. `node sim/check-data.mjs` complains otherwise. It's fine if both weapons are ready and their super weapon isn't yet.
 
 The simulation can play with weapons that aren't ready: `READY=11` or `READY=15` in front of a command, or a list of names. The two sets are in `sim/pool.mjs`.
 
