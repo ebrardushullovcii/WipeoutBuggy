@@ -56,7 +56,7 @@ The ride is the reward after the win, so nothing can go wrong on it, and it work
 | 3 · Sunken Town | 7 | -120, 182 | 306.4 m | 77 s | 13.3% |
 | 4 · King's Road | 11 | 45, 275 | 341.8 m | 85 s | 12.1% |
 
-The King's Road is level over the king's full 19 m, except for up to 1 m at a few bends. Nothing solid is closer than 18 m to its middle. At 2.4 m/s he needs about 2 minutes and 20 seconds to the tank.
+The King's Road is level over the king's full 19 m, except for up to 2 m at a few bends. Nothing solid is closer than 18 m to its middle. At 2.4 m/s he needs about 2 minutes and 20 seconds to the tank.
 
 There are 35 tower squares in 10 groups, with the same numbers and kinds as on the other maps. Squares on the lake floor can't be used until the water is gone: 28 are dry from wave 1, 33 from wave 4 and all from wave 11. Each has its wave in `dry_from_wave`. `route` is the nearest road.
 
@@ -149,7 +149,7 @@ The 12 collections and the coast's 121 markers have the same names. The settings
   - `KingPath` starts on the face of the wave, falls at most 28 degrees, and runs through the pool to the tank. Tilt him with the ground.
   - `KingEntrance` is the pool, 2.4 m deep in wave 14 and level. Let him sink there until he is gone, then play `Entrance`. The ground hides him. Empty the lake when he shoots up, 1.9 seconds in.
   - When he is beaten, the plug pops 0.83 seconds into `Wipeout`. That is when the 90 m wave breaks. `VictoryRide` starts at 7.6 seconds.
-  - His puddle and his things need 15 m around him. The King's Road is within 0.7 m of level for that everywhere, if he is tilted with it.
+  - His puddle and his things need 15 m around him. The King's Road is within 1.2 m of level for that everywhere, if he is tilted with it.
   - The wave he sends is not a ramp. You jump over it, or it hurts.
 
 `RaceGate` is where the race from the canyon **arrives**, so its barrier always hangs open under the arch, 10 m above the road, and you drive in underneath. Nothing has to move it. `RaceGate` and `RaceTransfer` have `arrival` 1.
@@ -163,7 +163,7 @@ The coast's test car starts from 4,000 random open spots in random directions, o
 | Speed | Dam, empty lake: stopped | between stops | in the air | a jump every | Redwater: stopped | between stops | in the air | a jump every |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 60 km/h | 7.8% | 3493 m | 28% | 72 m | 11% | 2154 m | 28% | 69 m |
-| 76 km/h | 7.6% | 3944 m | 42% | 66 m | 11% | 2343 m | 44% | 60 m |
+| 76 km/h | 7.5% | 3958 m | 42% | 66 m | 11% | 2343 m | 44% | 60 m |
 | 95 km/h | 7.3% | 4355 m | 58% | 68 m | 12% | 2328 m | 62% | 61 m |
 
 A drive lasts 25 seconds or until the car leaves the map, which 59 to 81% of them do. With the full lake, 27% end in the water. Then 5% are stopped at 60 km/h, and there is a jump every 76 m.

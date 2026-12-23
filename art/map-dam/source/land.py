@@ -75,7 +75,7 @@ a=np.radians(ANG-cartwheel[0])*rad;m=ease(17,11,abs(a))*ease(10,6,abs(S-cartwhee
 # ---- Level tower ground, always above the water of the stage it belongs to
 least=[21.2,21.2,16.2,11.2,6.4]
 levels=[float(height(g.x,g.y)) for g in groups]+[float(height(x,y)) for r,x,y,t,n in sites if not n]
-need=[max(least[r] for r in g.routes) for g in groups]+[least[r] for r,x,y,t,n in sites if not n];need[7]=21.2
+need=[max(least[r] for r in g.routes) for g in groups]+[least[r] for r,x,y,t,n in sites if not n];need[7]=21.2;need[9]=9.5
 spots=[(g.x,g.y) for g in groups]+[(x,y) for r,x,y,t,n in sites if not n];roadside=cKDTree(np.vstack(paths));along=np.vstack(paths)
 for k,q in enumerate(spots):                                           # beside a road, tower ground is as high as the road
  far,i=roadside.query(q);levels[k]+=float(ease(38,24,far))*(float(height(*along[i]))-levels[k])
