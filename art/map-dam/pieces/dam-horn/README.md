@@ -2,7 +2,7 @@
 
 ![From the road over the bridge](from-the-road.jpg)
 
-A foghorn as big as a truck, for the moment when the lake falls. DO NOT BLOW. KELVIN, THIS MEANS YOU. The back of the sign is for everyone else: NOT YOU EITHER. The mouthpiece is chained up, corked, and labelled NICE TRY. A gull breeds inside the bell. She wears ear protection, and so do her eggs.
+A foghorn as big as a truck, for the moment when the lake falls. DO NOT BLOW. KELVIN, THIS MEANS YOU. The back of the sign is for everyone else: NOT YOU EITHER. EYES ON THE ROAD, PLEASE. The mouthpiece is chained up, corked, and labelled NICE TRY. A gull breeds inside the bell. She wears ear protection, and so do her eggs.
 
 [From below, with the buggy](from-below.jpg)
 
@@ -12,11 +12,11 @@ A foghorn as big as a truck, for the moment when the lake falls. DO NOT BLOW. KE
 
 | Mesh | Stops the car | Size, W × L × H | Triangles | Lighter versions |
 | --- | --- | --- | ---: | --- |
-| `Dam Horn` | No | 5.8 × 9.4 × 6.3 m | 11,163 | 6,772 · 2,807 · 907 |
+| `Dam Horn` | No | 6.2 × 9.5 × 6.4 m | 11,238 | 6,811 · 2,849 · 939 |
 | `Dam Horn Solid` | Yes | The same without the nest | 148 | |
 
 - **Origin:** in the middle between the two brackets, on the side of the bridge, 1 m below its road. The bell looks along −Y, out over the lake, and all of it is outside the bridge.
-- **Heights:** 2.6 m below the origin to 3.7 m above it.
+- **Heights:** 2.6 m below the origin to 3.8 m above it.
 - **Materials:** `Dam enamel`, `Rusty steel`, `Soaked timber`, and `Signal lamp` for the red light on the tank. Paint is in the points, in `Dye`. No textures, no fonts.
 
 ## Placing it

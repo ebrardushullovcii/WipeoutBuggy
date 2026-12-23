@@ -20,7 +20,7 @@ Same place, camera and light: the two finished towers, and what they turn into.
 | **The photo comes out** | **Wall of shame** | **Writing the ticket** |
 | ![Photo](renders/photo.jpg) | ![Wall of shame](renders/wall.jpg) | ![Writing](renders/writing.jpg) |
 
-More pictures: [whole tower](renders/tower.jpg), [back](renders/back.jpg), [his face](renders/face.jpg), [her back](renders/glare-back.jpg), [ticket](renders/ticket.jpg), [signs](renders/signs.jpg), [her door](renders/ground.jpg). The sticker is [`icon.png`](icon.png).
+More pictures: [whole tower](renders/tower.jpg), [back](renders/back.jpg), [his face](renders/face.jpg), [his eyes from the road, before and after](renders/eyes-from-the-road.jpg), [her back](renders/glare-back.jpg), [ticket](renders/ticket.jpg), [signs](renders/signs.jpg), [her door](renders/ground.jpg). The sticker is [`icon.png`](icon.png).
 
 ## Files
 
@@ -102,7 +102,7 @@ Six materials. Three belong to the finished towers and use their maps, so load e
 - The way through was measured on every sixth frame of all three clips, on the whole surface.
 - Kip, June and Bo were looked at in both surfer clips. The other three have the same skeleton, but I only saw them in the crowd.
 
-**Not done:** Unreal is not tested. From right below the gate, Whistler's whiskers hide his eyes. From about 40 m away you see them well. The light of the flash in the picture is a lamp, so the game needs its own short light at `glare_bulb`. The clips for the surfers don't cover the big enemies.
+**Not done:** Unreal is not tested. Whistler looks down at the road, so a driver sees his eyes from about 18 m away and further. Right below the gate his head is above the picture. The light of the flash in the picture is a lamp, so the game needs its own short light at `glare_bulb`. The clips for the surfers don't cover the big enemies. Theirs are in [big-enemy-moves](../../big-enemy-moves).
 
 ## Rebuild
 

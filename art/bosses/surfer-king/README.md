@@ -15,9 +15,24 @@ The last boss of the game: the vainest monarch on the beach rides the ultimate w
 
 At most 4 bones pull on a vertex. One unit is one metre, Z is up and **forward is −Y**. Origins are on the ground, in the middle of his wave and at the front of the one he sends. The board's origin is on the carpet, where the car stands. In the GLB, up is +Y and forward is +Z. Pictures are packed.
 
-GLBs are not in git. The `rig` step below makes all three.
+GLBs are not in git. The `rig` step below makes all three, and `ride_wave.py` makes the one of the low wave.
 
 ![King Kelvin between the surf van and the board giant](renders/lineup.jpg)
+
+## The wave under his board
+
+![Before and after: the wave under the golden board on the last ride](renders/ride-wave-before-after.jpg)
+
+On the last ride through the giant dam, one of his waves carries his golden board. `kings-wave` is far too tall for that: its water and crown came up through the deck, up to 7.8 m. So there's a second, low wave, `kings-ride-wave.blend`: flat under the board, a curl on each side and the crown behind the tail. Same foam, water and pictures.
+
+- **Size:** 14.9 × 12.1 × 3.7 m, 15,938 triangles. Objects `KR_Water` and `KR_Foam`, skeleton `KR_Rig`
+- **Origin:** on the water, 0.9 m below the origin of `kings-board`. That's the difference between board and lake in [finale.json](../../map-dam/finale.json)
+- **Clips:** `Roll`, `Rise` and `Break`, with the names and lengths of `kings-wave`
+- **Checked:** in all 24 frames of `Roll` nothing pokes through the deck, and all six cars fit on the board. `Rise` and `Break` weren't measured, so use them while foam fills the picture
+- **Surfers riding along** need about 9 m of distance to the side
+- **Not solved:** its curls pass through the swim rings when you ride through one, and its blue is brighter than the dam's lake. It hasn't been in Unreal
+
+`kings-wave` itself, the one he sends at you, hasn't changed.
 
 ## Damage steps
 
@@ -90,6 +105,8 @@ blender -b -P source/assemble.py -- model         # sculpts everything
 blender -b -P source/assemble.py -- bake color    # then orm, normal, robe-color, robe-orm, robe-normal. DEV=GPU uses the graphics card
 blender -b -P source/assemble.py -- rig           # skeleton, clips, all .blend and .glb
 blender -b -P source/check.py -- surfer-king      # or kings-wave
+blender -b -P source/ride_wave.py                 # the low wave, needs kings-wave.blend
+blender -b -P source/ride_check.py                # that wave and all six cars against the board
 blender -b -P source/shots.py -- king 100 96      # or wave, crowd, driver, plug, lineup, damage, wipeout, float, board, face
 ```
 

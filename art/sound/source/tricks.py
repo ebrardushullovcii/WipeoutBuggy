@@ -15,7 +15,7 @@ T = "Car tricks"
 BEAT = 60 / 160
 
 
-@fx("trick_ready", T, "The trick button is ready again.", 1, -25, 1, 2000, 0, prio="high", real=((.3, .8), (500, 2500), (.02, .4), (.04, .7), "a finger tapping you on the shoulder"), note="2D, for all five cars. Quieter than boost_full, because it doesn't hurry")
+@fx("trick_ready", T, "The trick button is ready again.", 1, -25, 1, 2000, 0, prio="high", real=((.3, .8), (500, 2500), (.01, .4), (.04, .7), "a finger tapping you on the shoulder"), note="2D, for all five cars. Quieter than boost_full, because it doesn't hurry")
 def _(r, i):
     x = np.zeros(secs(.62))
     for k, m in enumerate((74, 79)): add(x, marimba(m, .4), .10 * k, 1.0); add(x, vibes(m, .45), .10 * k, .4)
@@ -25,23 +25,23 @@ def _(r, i):
 
 # ================================================================ belly flop (monster truck)
 
-@fx("flop_falls", T, "Belly flop: ten tons of truck turn onto their belly in mid-air.", 2, -21, 1, 1000, 4, prio="high", real=((.5, 1.3), (200, 1900), (.3, 1.1), (.02, .9), "a wardrobe jumping off the ten metre board"), note="The moment the trick starts in the air. Cut it off in 0.02 s when flop_lands starts")
+@fx("flop_falls", T, "Belly flop: ten tons of truck turn onto their belly in mid-air.", 2, -21, 1, 1000, 4, prio="high", real=((.5, 1.3), (200, 1900), (.3, 1.2), (.01, .9), "a wardrobe jumping off the ten metre board"), note="The moment the trick starts in the air. Cut it off in 0.02 s when flop_lands starts")
 def _(r, i):
     d = 1.2
     x = np.zeros(secs(d))
     f = (1, 1.1)[i]
     add(x, whistle([(0, 1250 * f), (d, 330 * f)], d, .05, .01, r) * env([(0, 0), (.08, .6), (d, 1)], d), 0, .45)
     add(x, whoosh(r, d, 160, 900, .97, 1.2, -1.0), 0, 1.6); add(x, creak(r, .3, [(0, 60), (.3, 35)], (260, 560, 1100)), .02, .5)
-    return x
+    return x * env([(0, 1), (d - .05, 1), (d, 0)], d)
 
 
-@fx("flop_lands", T, "Belly flop: SPLAT. A crater as wide as the truck is long.", 3, -13, 1, 800, 3, prio="high", real=((1.4, 2.8), (80, 1100), (0, .1), (.2, 2.4), "a whale on a car park"), note="When the truck hits the ground. Instead of monster_truck_land and monster_truck_weight. Turn the music down by 4 dB for 0.6 s")
+@fx("flop_lands", T, "Belly flop: SPLAT. A crater as wide as the truck is long.", 3, -14, 1, 800, 3, prio="high", real=((1.2, 2.8), (80, 1100), (0, .1), (.2, 2.4), "a whale on a car park"), note="When the truck hits the ground. Instead of monster_truck_land and monster_truck_weight. Turn the music down by 4 dB for 0.6 s")
 def _(r, i):
     x = np.zeros(secs(2.2))
     f = (1, 1.07, .94)[i]
-    add(x, bp(white(r, secs(.3)), 220, 2300, 1) * np.exp(-tline(.3) / .035), 0, 2.4); add(x, _thunk(r, .7, .7 * f), 0, 2.2); add(x, quake(r, 1.4, .8 * f), 0, 2.0); add(x, rubber(r, 70 * f, .7, .05, .2, .3), 0, 1.4)
+    add(x, bp(white(r, secs(.3)), 220, 2300, 1) * np.exp(-tline(.3) / .035), 0, 3.4); add(x, _thunk(r, .7, 1.05 * f), 0, 2.0); add(x, hp(quake(r, 1.4, 1.15 * f), 50, 2), 0, 1.6); add(x, splash(r, 5, .9, .7), 0, 1.0); add(x, rubber(r, 70 * f, .7, .05, .2, .3), 0, 1.4)
     add(x, metal(r, 300 * f, 2000, 12, .12, .4, .001), .01, .9)
-    for k in range(14): add(x, bp(white(r, secs(.06)), 250, 1500, 1) * np.exp(-tline(.06) / .012), .35 + r.exponential(.25), .7 * r.uniform(.4, 1))      # clods of earth come down
+    for k in range(20): add(x, bp(white(r, secs(.06)), 250, 1500, 1) * np.exp(-tline(.06) / .012), .30 + .065 * k * r.uniform(.8, 1.2), 1.4 * .95 ** k * r.uniform(.4, 1))      # clods of earth come down
     add(x, squeak(r, [(0, 420 * f), (.08, 600 * f), (.2, 380 * f)], .21, .2, 1100), .55, .5)                 # the horn, by itself
     return x
 
@@ -72,7 +72,7 @@ def _(r, i):
 
 # ================================================================ the dropped scoop (ice cream truck)
 
-@fx("scoop_falls", T, "The giant scoop: it slides off the truck and falls.", 2, -24.5, 1, 800, 4, real=((.8, 1.4), (300, 2300), (.05, 1.2), (.02, 1.2), "dessert, from above"), note="From the drop until it lands, 1.1 s from 6 m")
+@fx("scoop_falls", T, "The giant scoop: it slides off the truck and falls.", 2, -24.5, 1, 800, 4, real=((.8, 1.4), (300, 2300), (.02, 1.2), (.02, 1.2), "dessert, from above"), note="From the drop until it lands, 1.1 s from 6 m")
 def _(r, i):
     x = np.zeros(secs(1.15))
     f = (1, 1.1)[i]
@@ -104,7 +104,7 @@ def _(r, i):
     return x
 
 
-@fx("scoop_shrinks", T, "The giant scoop: a third of it is gone. It hops.", 2, -23, 1, 400, 0, per="step up", real=((.4, 1.0), (250, 2100), (.02, .5), (.04, .8), "a spoon in a very big sundae"), note="On each new stage. 1 for half eaten, 2 for nearly gone")
+@fx("scoop_shrinks", T, "The giant scoop: a third of it is gone. It hops.", 2, -23, 1, 400, 0, per="step up", real=((.4, 1.0), (250, 2100), (.01, .5), (.04, .8), "a spoon in a very big sundae"), note="On each new stage. 1 for half eaten, 2 for nearly gone")
 def _(r, i):
     x = np.zeros(secs(.85))
     f = (1, 1.28)[i]
@@ -150,7 +150,7 @@ def _(r, i):
     return x
 
 
-@fx("wheelie_down", T, "Wheelie: the front wheel is back on the road.", 3, -22, 1, 400, 5, real=((.3, .9), (150, 1900), (0, .1), (.04, .7), "a horse that has calmed down"), note="When he comes down on purpose")
+@fx("wheelie_down", T, "Wheelie: the front wheel is back on the road.", 3, -22, 1, 400, 5, real=((.2, .9), (150, 1900), (0, .1), (.03, .7), "a horse that has calmed down"), note="When he comes down on purpose")
 def _(r, i):
     x = np.zeros(secs(.75))
     f = (1, 1.1, .92)[i]
@@ -189,17 +189,17 @@ def _(r, i):
         v = lp(say(r, [(0, "u"), (1.0, "a"), (d - .1, "i")], [(0, 220 * h), (1.0, 380 * h), (d - .1, 620 * h)], [(0, 0), (.2, .7), (d - .15, 1), (d - .1, .9)], d - .1, 1.25, .2), 3000)
         x[:len(v)] += v * (.35 + .65 * (.5 + .5 * np.sin(phase(rate) + 1.25 * k)))[:len(v)] * .17
     add(x, squeak(r, [(0, 700 * f), (1.8, 1300 * f)], 1.8, .3, 1900), .1, .15)
-    return x * env([(0, 0), (.02, 1), (d - .01, 1), (d, 0)], d)
+    return x * env([(0, 0), (.02, 1), (d - .06, 1), (d, 0)], d)
 
 
 @fx("hammer_throw", T, "Hammer throw: and he lets go. New record.", 3, -16.5, 1, 800, 4, prio="high", real=((1.2, 2.6), (150, 2100), (0, .4), (.1, 2.2), "a hammer thrower with twelve hammers"), note="When the chain lets go")
 def _(r, i):
     x = np.zeros(secs(2.1))
-    f = (1, 1.07, .94)[i]
+    f = (1, 1.16, .87)[i]
     add(x, modes(np.array([420, 790, 1350, 2100]) * f, [.14, .10, .06, .04], [1, .8, .5, .3], .22, .0005), 0, 1.6); add(x, _pop(r, .5 * f), 0, 1.8); add(x, _thunk(r, .4, .95 * f), 0, 1.3)
     add(x, whoosh(r, .8, 260, 1900, .08, 1.1, -.8), 0, 2.0)
     for k in range(7): h = f * r.uniform(.8, 1.35); add(x, small(r, [(0, .85, "wa" + "oiueaoi"[k], (1.4, 1.9, 1.0), 1)], 340 * h) * 1, .02 + .04 * k, .30)
-    for k in range(6): at = .85 + .11 * k; add(x, bp(white(r, secs(.08)), 280, 1600, 1) * np.exp(-tline(.08) / .014), at, .9 * .9 ** k); add(x, _thunk(r, .15, 1.8), at, .5 * .9 ** k)
+    for k in range((6, 4, 8)[i]): at = (.85, .72, .95)[i] + (.11, .19, .08)[i] * k; add(x, bp(white(r, secs(.08)), 280, 1600, 1) * np.exp(-tline(.08) / .014), at, .9 * .9 ** k); add(x, _thunk(r, .15, 1.8), at, .5 * .9 ** k)
     add(x, chain(r, .4, 45), .55, .35); add(x, vibes(79, 1.0), 1.55, .5); add(x, vibes(83, 1.0), 1.62, .5)
     return x
 

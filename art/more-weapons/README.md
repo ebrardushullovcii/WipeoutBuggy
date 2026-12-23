@@ -233,7 +233,7 @@ The water runs down a funnel to a chrome ring 0.66 m below the ground, and below
 
 **Where it goes.** `settle()` in `source/hole.py` lays the drain on the ground with 25 height checks, lifts it over small bumps, and says if a place is too bumpy or steep. Then roll another place.
 
-**How a surfer goes down.** `sucked()` in `source/drain_film.py` is the whole path: 40 frames round and down on his back with `Surfer_Swirled`, and in the last ten he tips upright over the ring. Then `Surfer_Flushed` once, with the root in the middle, 0.42 m × size below the drain's origin. On its last frames he is under the bottom of the throat, so he is gone without being hidden. Send them in at least 15 frames apart, or they stand on each other's heads. Play `Drain_Gulp` while somebody is on the way down.
+**How a surfer goes down.** `sucked()` in `source/drain_film.py` is the whole path: 40 frames round and down on his back with `Surfer_Swirled`, and in the last ten he tips upright over the ring. Then `Surfer_Flushed` once, with the root in the middle, 0.42 m × size below the drain's origin. On its last frames he is under the bottom of the throat, so he is gone without being hidden. Send them in at least 22 frames apart, or they go through each other over the ring. Play `Drain_Gulp` while somebody is on the way down.
 
 **Checked.**
 
