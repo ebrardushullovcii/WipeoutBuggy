@@ -27,7 +27,7 @@ function Start-Menu([string]$t) {
   if (Test-Path $log) { Remove-Item $log }
   $job = if ($Exe) { Start-Tool $Exe ($a + "-abslog=$log") "menus-$t" }
   else { Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" (@($Project, '-game') + $a + "-abslog=$log") "menus-$t" }
-  [pscustomobject]@{ Test = $t; Process = $job.Process; Log = $log; Until = (Get-Date).AddMinutes(4) }
+  [pscustomobject]@{ Test = $t; Process = $job.Process; Log = $log; Until = (Get-Date).AddMinutes(4); Tries = 1 }
 }
 
 function Test-Result($Job) {
@@ -44,6 +44,13 @@ $todo = @($lanes | Where-Object { $_ } | ForEach-Object { $q = [Collections.Queu
 $bad = @()
 while ($todo | Where-Object { $_.Job -or $_.Queue.Count }) {
   foreach ($lane in $todo) {
+    # Now and then Unreal itself hangs before the game starts, while something else compiles. That says nothing about the menus.
+    if ($lane.Job -and $lane.Job.Tries -eq 1 -and -not $lane.Job.Process.HasExited -and (Get-Date) -gt $lane.Job.Until -and -not (Select-String -Path $lane.Job.Log -Pattern 'MENU:|LogInit: Display: Engine is initialized' -Quiet)) {
+      Write-Host "== $($lane.Job.Test): Unreal never got to the game. Once more."
+      $lane.Job.Process.Kill(); $lane.Job.Process.WaitForExit()
+      $lane.Job = Start-Menu $lane.Job.Test; $lane.Job.Tries = 2
+      continue
+    }
     if ($lane.Job -and ($lane.Job.Process.HasExited -or (Get-Date) -gt $lane.Job.Until)) {
       if (-not (Test-Result $lane.Job)) { $bad += $lane.Job.Test }
       $lane.Job = $null

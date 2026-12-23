@@ -118,6 +118,8 @@ void SMenuScreens::Pause(FPainter& P)
 void SMenuScreens::Result(FPainter& P)
 {
 	if (Last.bWon) ResultWon(P); else ResultLost(P);
+	// Not before "Try again" is there, or the duck would sit down here and Enter would lead away.
+	if (Now - PageAt < (Last.bWon ? .76 : .5)) return;
 	const FVector2f At(Last.bWon ? W - 326 : 30, 28);
 	Button(P, "Home", EPlate::Cream, At, { 296, 66 }, TEXT("Main menu"), 26, [this] { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); }, &KeyHome, true, true);
 }
