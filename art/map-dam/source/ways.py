@@ -68,6 +68,11 @@ if part=='places':
   if k<.8*m:print('       hump at %d, %d throws you from %d of %d sides'%(x,y,k,m))
  print('     round humps that throw you from most sides: %d of %d'%(len(p['rounds'])-n,len(p['rounds'])));n=min(hypot(q[1]-x,q[2]-y)-R-4 for q in p['sites'] for x,y,R in p['rounds']);print('     from a hump\'s edge to the nearest tower: %.1f m at least'%n);bad+=n<4.5
  q=[(-65,150),(-63,160),(-56,185),(-48,212),(-40,236)];need('over the sandbar to the Lonely island',go(q,NEW[0],0.));print('     the sandbar is at least %.1f m above the full lake'%(min(ht(-65+18*t,152+64*t) for t in np.linspace(.05,1,30))-20))
+ for n,x,y,z,t in p['landmarks'][:2]:                                  # over the boat house and the fish ladder, from the ramp at the back
+  c,s_=cos(radians(t)),sin(radians(t));k=0;r0=0
+  for v in NEW+UP:
+   for u in (-2,0,2):r,q=free(x+u*c-34*s_,y+u*s_+34*c,t-90,v,6.);f=[a for a in q if abs((a[0]-x)*c+(a[1]-y)*s_)<4 and -9<-(a[0]-x)*s_+(a[1]-y)*c<-3];k+=bool(f) and max(a[2] for a in f)>z+2.9;r0+=r[0]==2 and r[1]<55
+  print('     %s: %d of 12 runs go over it, %d end in a stop right after'%(n,k,r0));bad+=k<9 or r0>3
  need('across the square',go([(-38,108),(-37,125),(-36,137)],NEW[0],0.));need('over the fountain',go([(-28,106),(-28,125),(-28,139)],NEW[0],0.))
  for v in NEW+UP:                                                      # the two new jumps
   r,t=free(-32,74,90,v,7.);k=t[t[:,1]>104.5];far=k[k[:,2]>20.7];print('     hump over the square, %d km/h: %s'%(round(v*3.6),'flies over the whole square' if len(k) and (k[(k[:,1]>118)&(k[:,1]<132)][:,2]>17.5).all() else 'lands in the square'),'and stops' if r[0]==2 and r[1]<90 else 'and drives on');bad+=r[0]==2 and r[1]<60
@@ -131,5 +136,6 @@ if part=='safe':                                                       # tower s
  want=[(6,8,3),(6,8,3),(6,8,3),(5,7,2)];print('Tower squares that are dry when their road opens: within 20 m, within 30 m, of those in the last third')
  for r,(n,q,L) in enumerate(zip(p['names'],p['roads'],p['levels'])):
   q=np.array(q)[:,:2];near=[(float(np.hypot(*(q-[x,y]).T).min()),float(np.hypot(*(q[len(q)*2//3:]-[x,y]).T).min())) for _,x,y,_,_ in p['sites'] if ht(x,y)>L];got=(sum(a<=20 for a,b in near),sum(a<=30 for a,b in near),sum(b<=30 for a,b in near));good=all(a>=b for a,b in zip(got,want[r]));bad+=not good;print('  ok ' if good else ' BAD ',n,got,'wanted',want[r])
- print('     dry in wave 1: %d of 35'%sum(ht(q[1],q[2])>p['levels'][0] for q in p['sites']))
+ print('     dry in wave 1: %d of %d'%(sum(ht(q[1],q[2])>p['levels'][0] for q in p['sites']),len(p['sites'])))
+ q=p['sites'][35:];n=min(hypot(a[1]-b[1],a[2]-b[2]) for a in q for b in p['sites'] if a is not b);print('     the eight ring squares: %.1f m to the next tower, %.0f to %.0f m from the tank, all dry in wave 1: %s'%(n,min(hypot(a[1],a[2]) for a in q),max(hypot(a[1],a[2]) for a in q),all(ht(a[1],a[2])>20.9 for a in q)));bad+=n<18.5
 print(part,'PROBLEMS',bad)

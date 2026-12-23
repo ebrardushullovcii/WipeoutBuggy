@@ -52,7 +52,9 @@ def numbered():
   shared=[q for q in linked if len(set(groups[q[4]-1].routes))>1];own=[q for q in linked if q not in shared]
   out+=alone+own+shared if r%2 else shared+own+alone
  return out
-sites=numbered()
+# Eight more single squares 40 to 56 m from the tank, for surfers who leave the roads and come from all sides. Numbers 36 to 43, so the older ones keep theirs
+extra=[(39, 9), (-14, 49), (-42, 19), (-53, 1), (-49, -22), (-35, -37), (38, -15), (56, -4)]
+sites=numbered()+[(0,x,y,0.,0) for x,y in extra]
 # ---- The sunken town: three rows of flat roofs. When the lake is full only the roofs look out of it.
 # The eastern half stands 6 m further north, so the streets bend. In between lies the square with its fountain,
 # open to the lake.
@@ -81,11 +83,14 @@ wind=[(-90,250,-70,44),(20,310,100,46),(130,260,30,44),(-200,280,20,46),(260,250
 cones=[(-271.0, -17.0), (273.0, -29.0), (133.0, -115.0), (164.0, -27.0), (-170.0, 44.0), (29.0, -97.0), (222.0, -274.0), (329.0, 128.0), (360.0, 209.0), (230.0, 31.0), (-4.0, -290.0)]
 barges=[(-172.0, 258.0), (-116.0, 306.0), (-206.0, 169.0), (152.0, 118.0), (-222.0, 315.0), (80.0, 307.0)]
 # Round humps in the ring around the tank, part of the ground, at least 5 m from every tower square: x, y, radius
-rounds=[(-66,-27,12.),(45,-4,12.),(76,13,12.),(-54,1,12.),(0,78,12.),(-20,49,11.),(-52,-46,9.2),(81,51,11.)]
+rounds=[(-74,-32,12.),(76,13,12.),(0,78,12.),(-56,-52,9.2),(81,51,11.),(111,-33,11.)]
 lips=[(-52,92,90),on_dam(6,11)+(276,),(-58,152,90),(188+25,238,0)]
 # Trees are solid and stop cars, so only three small groves stand inside the map: x, y, how many, radius. The rest line its edge.
 groves=[(-262,-30,5,8),(170,-62,5,8),(258,122,5,8)];edge_trees=150
 # ---- Things to find
+# Landmarks from pieces/: folder, x, y, height or None for the ground there, turn in degrees. A turn of 0 looks south
+landmarks=[('boat-house',-212,80,None,240),('fish-ladder',206,156,15.,15),('gift-shop',-282,-222,None,285),('lake-gauge',12,293,3.,-67.5),('dam-horn',152.8,-159.9,44.35,200)]
+feet={'boat-house':(-9,9,-8,9),'fish-ladder':(-6,6,-11,14),'gift-shop':(-7,7,-8,6),'lake-gauge':(-4,4,-4,4)}      # level ground they need, in their own axes: x from, to, y from, to
 duck=(-296,112);pond=(226,-22);wheel=(-66,-116);castle=mesas[5][:3];leap=-6;cartwheel=(33.,31.)      # cartwheel: degrees along the dam, metres downstream
 # ---- The finale
 kingpool=(32,322,20,2.6)                                              # the last pool: x, y, radius, floor. He rises here with only his crown showing, like a shark fin
@@ -101,4 +106,4 @@ if __name__=='__main__':
   near=[float(t.query((x,y))[0]) for t in trees]
   if min(near[:3])<14.3 or near[3]<17.8:print('close to a road',i+1,(r,round(x),round(y)),np.round(near,1))
   for j,(_,u,v,_,f) in enumerate(sites[:i]):
-   if hypot(x-u,y-v)<23.9 and (not g or g!=f):print('space',i+1,j+1,round(hypot(x-u,y-v),1))
+   if hypot(x-u,y-v)<(23.9 if i<35 else 18.5) and (not g or g!=f):print('space',i+1,j+1,round(hypot(x-u,y-v),1))
