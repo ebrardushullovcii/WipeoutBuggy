@@ -63,13 +63,12 @@ def burst(f):
         p, air = fall(t, c, v, ground); s = gone(f, 31 + k % 5)
         D[n] = Matrix.Translation(p - c) @ about(c, Matrix.Rotation(radians(speed * air), 4, axis) @ scl(s, s, s))
     c = V((0, 0, STICK[2] / 2))
-    # the stick: up, one and a quarter turns backwards, flat on its back, foot to the left so the text reads from the front
-    q = smoothstep(BANG, 25, f); h = c.z + 7.4 * t - G * .5 * t * t; land = STICK[1] + .06
+    # the stick: up, one and a quarter turns backwards, flat on its back, foot to the left, so the text reads from the front
+    h = c.z + 7.4 * t - G * .5 * t * t; land = STICK[1] + .06
     tl = (7.4 + sqrt(7.4 ** 2 + 2 * G * (c.z - land))) / G
     if t > tl: u = t - tl; h = land + max(0, 1.5 * u - G * .5 * u * u); q = 1
     else: q = smoothstep(0, 1, t / tl) if t else 0
     s = gone(f, 40)
-    lie = rot('Z', 90 * q) @ rot('X', -90 * q) if q == 1 else rot('Z', 90 * q) @ rot('X', -90 * q - 360 * q)
     lie = rot('Z', -90 * q) @ rot('X', -450 * q)
     D['stick'] = Matrix.Translation(V((0, -.5 * q, h)) - c) @ about(c, lie @ scl(s, s, s))
     s = max(HIDE, 1 - smoothstep(BANG, 18, f)); D['splash'] = scl(1 + .5 * (1 - s), 1 + .5 * (1 - s), s) if s > HIDE else scl(HIDE, HIDE, HIDE)
