@@ -521,6 +521,30 @@ void FFreshBosses::RunEggs(float Dt)
 
 // ================================================================ Excess Baggage: three in one
 
+void FFreshBosses::PlaceRamp(bool bBig, const FVector& At, float Yaw, double Until)
+{
+	Litter.Add({ bBig ? FName("Baggage_Shell_Big") : FName("Baggage_Shell_Middle"), At, Yaw, Now(), Until, bBig ? 450.f : 300.f, bBig ? Leather : FLinearColor(.1f, .5f, .8f) });
+	// Flat at the front, 2.6 and 1.8 m high at the back: a board that leans by 15 degrees and sits half in the ground. It lies behind him, so the next one has room.
+	TWeakObjectPtr<UStaticMeshComponent>& Ramp = Ramps[bBig ? 0 : 1];
+	if (!Ramp.IsValid())
+	{
+		UStaticMeshComponent* R = NewObject<UStaticMeshComponent>(Crowd);
+		R->SetMobility(EComponentMobility::Movable);
+		R->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+		R->SetVisibility(false);
+		R->SetCanEverAffectNavigation(false);
+		R->SetCollisionObjectType(ECC_WorldDynamic);
+		R->SetCollisionResponseToAllChannels(ECR_Ignore);
+		R->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+		R->RegisterComponent();
+		Crowd->AddInstanceComponent(R);
+		Ramp = R;
+	}
+	Ramp->SetWorldScale3D(bBig ? FVector(9.8, 9.2, .4) : FVector(6.6, 5.9, .4));
+	Ramp->SetWorldLocationAndRotation(At + FVector(0, 0, bBig ? 112 : 72), FRotator(-15., Yaw, 0.), false, nullptr, ETeleportType::TeleportPhysics);
+	Ramp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+}
+
 bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 {
 	const auto N = [&M](const TCHAR* Stat, float Or) { return Num(M.Who, Stat, Or); };
@@ -540,28 +564,8 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 			Round->Noise("BaggageBurst", S.Pos);
 			Round->Fx()->Burst(S.Pos + FVector(0, 0, 400), 30, 900.f, bBig ? Leather : FLinearColor(.1f, .5f, .8f), Pink);
 			// The empty one stays as a ramp for a while.
-			Litter.Add({ bBig ? FName("Baggage_Shell_Big") : FName("Baggage_Shell_Middle"), S.Pos, S.Yaw, Now(), Now() + N(TEXT("ShellSeconds"), 60.f), bBig ? 450.f : 300.f, bBig ? Leather : FLinearColor(.1f, .5f, .8f) });
-			// Flat at the front, 2.6 and 1.8 m high at the back: a board that leans by 15 degrees and sits half in the ground. It lies behind him, so the next one has room.
-			TWeakObjectPtr<UStaticMeshComponent>& Ramp = Ramps[bBig ? 0 : 1];
-			if (!Ramp.IsValid())
-			{
-				UStaticMeshComponent* R = NewObject<UStaticMeshComponent>(Crowd);
-				R->SetMobility(EComponentMobility::Movable);
-				R->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
-				R->SetVisibility(false);
-				R->SetCanEverAffectNavigation(false);
-				R->SetCollisionObjectType(ECC_WorldDynamic);
-				R->SetCollisionResponseToAllChannels(ECR_Ignore);
-				R->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
-				R->RegisterComponent();
-				Crowd->AddInstanceComponent(R);
-				Ramp = R;
-			}
 			const FVector2f Behind = S.Flat() - F * (bBig ? 900.f : 600.f);
-			Litter.Last().At = FVector(Behind.X, Behind.Y, Crowd->Ground(Behind, S.Pos.Z + 300.f));
-			Ramp->SetWorldScale3D(bBig ? FVector(9.8, 9.2, .4) : FVector(6.6, 5.9, .4));
-			Ramp->SetWorldLocationAndRotation(Litter.Last().At + FVector(0, 0, bBig ? 112 : 72), FRotator(-15., S.Yaw, 0.), false, nullptr, ETeleportType::TeleportPhysics);
-			Ramp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			PlaceRamp(bBig, FVector(Behind.X, Behind.Y, Crowd->Ground(Behind, S.Pos.Z + 300.f)), S.Yaw, Now() + N(TEXT("ShellSeconds"), 60.f));
 			++M.Stage;
 			S.Model = M.Stage;
 		}

@@ -10,6 +10,7 @@ class ACrowd;
 class ARoundGame;
 class ATowerActor;
 class FEnemyDress;
+class FJsonObject;
 class UStaticMeshComponent;
 struct FDamageFrom;
 struct FSurfer;
@@ -61,6 +62,11 @@ public:
 	int32 Pending() const { return Eggs.Num(); }
 	/** Helpless on the ground (belly, stare, timber, dizzy, snow): The Big Hunk waits instead of cutting that short. */
 	bool IsDown(const FSurfer& S) const;
+	/** For a saved moment in RoundSave.cpp: keeps a boss's stage, ring, clock and field pieces across a restore. */
+	void SaveBoss(const FSurfer& S, FJsonObject& Into) const;
+	void LoadBoss(FSurfer& S, const FJsonObject* From);
+	void SaveField(FJsonObject& Into) const;
+	void LoadField(const FJsonObject& From);
 
 	// ---- numbers
 	/** <Boss>_<Stat> from data/boss_moves.csv, unless the F1 menu says otherwise. */
@@ -189,6 +195,7 @@ private:
 	/** The car has just driven a straight line right in front of her. */
 	bool SeesLine(const FSurfer& S, FMind& M) const;
 	bool Baggage(FSurfer& S, FMind& M, float Dt);
+	void PlaceRamp(bool bBig, const FVector& At, float Yaw, double Until);
 	bool Clock(FSurfer& S, FMind& M, float Dt);
 	void HitPendulum(FSurfer& S, FMind& M);
 	bool Mouse(FSurfer& S, FMind& M, float Dt);
