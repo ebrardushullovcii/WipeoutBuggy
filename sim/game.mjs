@@ -316,7 +316,7 @@ export class Round {
       if (s.LaunchSpeed && goal && q > 60 && this.every(tw, 'launch', s.LaunchEvery)) { c.busyUntil = c.launchUntil = t + q/s.LaunchSpeed; c.x = goal.x; c.y = goal.y; c.v = target; c.landed = c.launchUntil; this.blast(goal, s.LaunchBlastRadius, s.LaunchBlastDamage, tw, false); }
     }
     for (const tw of this.towers) if (tw.s.CarChargeSeconds && !tw.ko && D2(tw, c) < 625 && this.every(tw, 'charge', tw.s.CarChargeEvery)) { c.chargeUntil = t + tw.s.CarChargeSeconds; c.chargeRate = tw.s.CarChargeFireRate; }
-    if (c.v > 8 && t >= c.nextAir) { const pace = Math.min(1.5, c.v/GUESS.jumpSpeed), len = GUESS.airSeconds * Math.sqrt(jump) * pace; c.airSeconds = len; c.airUntil = t + len; c.landed = c.airUntil; c.looseUntil = c.landed + c.loose; c.nextAir = t + GUESS.airSeconds*Math.sqrt(jump)/GUESS.airShare/jump/pace/this.habit.air * (0.6 + 0.8*this.rand()); for (const e of this.near(c, 7)) if (e.fly) this.ground(e, 4); }
+    if (c.v > 8 && t >= c.nextAir) { const pace = Math.min(1.5, c.v/GUESS.jumpSpeed) * c.base.JumpPower, len = GUESS.airSeconds * Math.sqrt(jump) * pace; c.airSeconds = len; c.airUntil = t + len; c.landed = c.airUntil; c.looseUntil = c.landed + c.loose; c.nextAir = t + GUESS.airSeconds*Math.sqrt(jump)/GUESS.airShare/jump/pace*c.base.JumpPower/this.habit.air * (0.6 + 0.8*this.rand()); for (const e of this.near(c, 7)) if (e.fly) this.ground(e, 4); }
     if (!this.airborne()) {
       const s = c.s, size = s.CarSize;
       for (const e of this.swept(x0, y0, GUESS.ramRadius*size)) {

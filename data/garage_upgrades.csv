@@ -1,121 +1,121 @@
 Name,Car,Part,Level,Cost,What
 Buggy_Engine_1,Buggy,Engine,1,60,Top speed 62 to 67 km/h
-Buggy_Engine_2,Buggy,Engine,2,130,Boost speed 75 to 82 km/h
-Buggy_Engine_3,Buggy,Engine,3,200,Boost lasts 2 to 2.3 seconds
+Buggy_Engine_2,Buggy,Engine,2,130,Boost speed 75 to 85 km/h
+Buggy_Engine_3,Buggy,Engine,3,200,Boost lasts 2 to 2.6 seconds
 Buggy_Engine_4,Buggy,Engine,4,280,Top speed 67 to 71 km/h
-Buggy_Engine_5,Buggy,Engine,5,370,Boost speed 82 to 89 km/h
-Buggy_Engine_6,Buggy,Engine,6,470,Boost lasts 2.3 to 2.6 seconds
-Buggy_Engine_7,Buggy,Engine,7,580,Boost lasts 2.6 to 2.9 seconds
-Buggy_Engine_8,Buggy,Engine,8,700,Boost speed 89 to 95 km/h
-Buggy_Engine_9,Buggy,Engine,9,840,Boost lasts 2.9 to 3.2 seconds
-Buggy_Engine_10,Buggy,Engine,10,1000,Top speed 71 to 76 km/h
+Buggy_Engine_5,Buggy,Engine,5,370,Boost speed 85 to 95 km/h
+Buggy_Engine_6,Buggy,Engine,6,470,Boost lasts 2.6 to 3.2 seconds
+Buggy_Engine_7,Buggy,Engine,7,580,Top speed 71 to 76 km/h
+Buggy_Engine_8,Buggy,Engine,8,700,Picks up speed 15% faster
+Buggy_Engine_9,Buggy,Engine,9,840,Boost lasts 3.2 to 3.8 seconds
+Buggy_Engine_10,Buggy,Engine,10,1000,A bit more of everything. Top speed 76 to 79 km/h
 Buggy_Suspension_1,Buggy,Suspension,1,40,Bounces less and grips sooner after a landing
-Buggy_Suspension_2,Buggy,Suspension,2,80,Tricks and jumps fill 9% more boost
+Buggy_Suspension_2,Buggy,Suspension,2,80,Tricks and jumps fill 14% more boost
 Buggy_Suspension_3,Buggy,Suspension,3,120,Bounces less and grips sooner after a landing
-Buggy_Suspension_4,Buggy,Suspension,4,170,Tricks and jumps fill 8% more boost
+Buggy_Suspension_4,Buggy,Suspension,4,170,Tricks and jumps fill 12% more boost
 Buggy_Suspension_5,Buggy,Suspension,5,220,Bounces less and grips sooner after a landing
-Buggy_Suspension_6,Buggy,Suspension,6,280,Tricks and jumps fill 7% more boost
+Buggy_Suspension_6,Buggy,Suspension,6,280,Tricks and jumps fill 11% more boost
 Buggy_Suspension_7,Buggy,Suspension,7,350,Bounces less and grips sooner after a landing
-Buggy_Suspension_8,Buggy,Suspension,8,420,Tricks and jumps fill 7% more boost
-Buggy_Suspension_9,Buggy,Suspension,9,500,Bounces less and grips sooner after a landing
-Buggy_Suspension_10,Buggy,Suspension,10,600,Tricks and jumps fill 6% more boost
+Buggy_Suspension_8,Buggy,Suspension,8,420,Jumps go 7% higher and farther
+Buggy_Suspension_9,Buggy,Suspension,9,500,Tricks and jumps fill 15% more boost
+Buggy_Suspension_10,Buggy,Suspension,10,600,Jumps go 7% higher and farther
 Buggy_Tires_1,Buggy,Tires,1,40,Faster and more grip on sand mud and water
-Buggy_Tires_2,Buggy,Tires,2,80,Drifting fills 9% more boost
-Buggy_Tires_3,Buggy,Tires,3,120,Drifting fills 9% more boost
+Buggy_Tires_2,Buggy,Tires,2,80,Drifting fills 19% more boost
+Buggy_Tires_3,Buggy,Tires,3,120,Drifting fills 16% more boost
 Buggy_Tires_4,Buggy,Tires,4,170,Faster and more grip on sand mud and water
-Buggy_Tires_5,Buggy,Tires,5,220,Drifting fills 8% more boost
-Buggy_Tires_6,Buggy,Tires,6,280,Drifting fills 7% more boost
+Buggy_Tires_5,Buggy,Tires,5,220,Drifting fills 14% more boost
+Buggy_Tires_6,Buggy,Tires,6,280,Faster and more grip on sand mud and water
 Buggy_Tires_7,Buggy,Tires,7,350,Faster and more grip on sand mud and water
-Buggy_Tires_8,Buggy,Tires,8,420,Drifting fills 7% more boost
-Buggy_Tires_9,Buggy,Tires,9,500,Drifting fills 6% more boost
-Buggy_Tires_10,Buggy,Tires,10,600,Faster and more grip on sand mud and water
-Buggy_Armor_1,Buggy,Armor,1,60,Car health 100 to 108
-Buggy_Armor_2,Buggy,Armor,2,130,Ramming hurts 25% more
-Buggy_Armor_3,Buggy,Armor,3,200,Repairs take 5.5 to 5 seconds
-Buggy_Armor_4,Buggy,Armor,4,280,Car health 108 to 116
-Buggy_Armor_5,Buggy,Armor,5,370,Ramming hurts 20% more
-Buggy_Armor_6,Buggy,Armor,6,470,Repairs take 5 to 4.5 seconds
-Buggy_Armor_7,Buggy,Armor,7,580,Car health 116 to 123
-Buggy_Armor_8,Buggy,Armor,8,700,Ramming hurts 17% more
-Buggy_Armor_9,Buggy,Armor,9,840,Repairs take 4.5 to 4 seconds
-Buggy_Armor_10,Buggy,Armor,10,1000,Car health 123 to 130
-Motorcycle_Engine_1,Motorcycle,Engine,1,60,Top speed 70 to 76 km/h
+Buggy_Tires_8,Buggy,Tires,8,420,Brakes 15% harder
+Buggy_Tires_9,Buggy,Tires,9,500,Drifting fills 15% more boost
+Buggy_Tires_10,Buggy,Tires,10,600,Corners with 10% more grip
+Buggy_Armor_1,Buggy,Armor,1,60,Car health 100 to 110
+Buggy_Armor_2,Buggy,Armor,2,130,Ramming hurts 38% more
+Buggy_Armor_3,Buggy,Armor,3,200,Repairs take 5.5 to 4.8 seconds
+Buggy_Armor_4,Buggy,Armor,4,280,Car health 110 to 120
+Buggy_Armor_5,Buggy,Armor,5,370,Ramming hurts 27% more
+Buggy_Armor_6,Buggy,Armor,6,470,Repairs take 4.8 to 4 seconds
+Buggy_Armor_7,Buggy,Armor,7,580,Car health 120 to 130
+Buggy_Armor_8,Buggy,Armor,8,700,Car health 130 to 145
+Buggy_Armor_9,Buggy,Armor,9,840,Ramming hurts 29% more
+Buggy_Armor_10,Buggy,Armor,10,1000,Car health 145 to 160
+Motorcycle_Engine_1,Motorcycle,Engine,1,60,Top speed 70 to 75 km/h
 Motorcycle_Engine_2,Motorcycle,Engine,2,130,Boost speed 85 to 93 km/h
-Motorcycle_Engine_3,Motorcycle,Engine,3,200,Boost lasts 2.6 to 2.95 seconds
-Motorcycle_Engine_4,Motorcycle,Engine,4,280,Top speed 76 to 81 km/h
+Motorcycle_Engine_3,Motorcycle,Engine,3,200,Boost lasts 2.6 to 3.3 seconds
+Motorcycle_Engine_4,Motorcycle,Engine,4,280,Top speed 75 to 81 km/h
 Motorcycle_Engine_5,Motorcycle,Engine,5,370,Boost speed 93 to 100 km/h
-Motorcycle_Engine_6,Motorcycle,Engine,6,470,Boost lasts 2.95 to 3.3 seconds
-Motorcycle_Engine_7,Motorcycle,Engine,7,580,Boost lasts 3.3 to 3.65 seconds
-Motorcycle_Engine_8,Motorcycle,Engine,8,700,Boost speed 100 to 108 km/h
-Motorcycle_Engine_9,Motorcycle,Engine,9,840,Boost lasts 3.65 to 4 seconds
-Motorcycle_Engine_10,Motorcycle,Engine,10,1000,Top speed 81 to 86 km/h
+Motorcycle_Engine_6,Motorcycle,Engine,6,470,Boost lasts 3.3 to 4 seconds
+Motorcycle_Engine_7,Motorcycle,Engine,7,580,Top speed 81 to 86 km/h
+Motorcycle_Engine_8,Motorcycle,Engine,8,700,Picks up speed 12% faster
+Motorcycle_Engine_9,Motorcycle,Engine,9,840,Boost lasts 4 to 4.7 seconds
+Motorcycle_Engine_10,Motorcycle,Engine,10,1000,A bit more of everything. Top speed 86 to 90 km/h
 Motorcycle_Suspension_1,Motorcycle,Suspension,1,40,Bounces less and grips sooner after a landing
-Motorcycle_Suspension_2,Motorcycle,Suspension,2,80,Tricks and jumps fill 10% more boost
+Motorcycle_Suspension_2,Motorcycle,Suspension,2,80,Tricks and jumps fill 12% more boost
 Motorcycle_Suspension_3,Motorcycle,Suspension,3,120,Bounces less and grips sooner after a landing
-Motorcycle_Suspension_4,Motorcycle,Suspension,4,170,Tricks and jumps fill 9% more boost
+Motorcycle_Suspension_4,Motorcycle,Suspension,4,170,Tricks and jumps fill 12% more boost
 Motorcycle_Suspension_5,Motorcycle,Suspension,5,220,Bounces less and grips sooner after a landing
-Motorcycle_Suspension_6,Motorcycle,Suspension,6,280,Tricks and jumps fill 8% more boost
+Motorcycle_Suspension_6,Motorcycle,Suspension,6,280,Tricks and jumps fill 10% more boost
 Motorcycle_Suspension_7,Motorcycle,Suspension,7,350,Bounces less and grips sooner after a landing
-Motorcycle_Suspension_8,Motorcycle,Suspension,8,420,Tricks and jumps fill 8% more boost
-Motorcycle_Suspension_9,Motorcycle,Suspension,9,500,Bounces less and grips sooner after a landing
-Motorcycle_Suspension_10,Motorcycle,Suspension,10,600,Tricks and jumps fill 7% more boost
+Motorcycle_Suspension_8,Motorcycle,Suspension,8,420,Jumps go 10% higher and farther
+Motorcycle_Suspension_9,Motorcycle,Suspension,9,500,Tricks and jumps fill 12% more boost
+Motorcycle_Suspension_10,Motorcycle,Suspension,10,600,Jumps go 9% higher and farther
 Motorcycle_Tires_1,Motorcycle,Tires,1,40,Faster and more grip on sand mud and water
-Motorcycle_Tires_2,Motorcycle,Tires,2,80,Drifting fills 11% more boost
-Motorcycle_Tires_3,Motorcycle,Tires,3,120,Drifting fills 10% more boost
+Motorcycle_Tires_2,Motorcycle,Tires,2,80,Drifting fills 15% more boost
+Motorcycle_Tires_3,Motorcycle,Tires,3,120,Drifting fills 14% more boost
 Motorcycle_Tires_4,Motorcycle,Tires,4,170,Faster and more grip on sand mud and water
-Motorcycle_Tires_5,Motorcycle,Tires,5,220,Drifting fills 9% more boost
-Motorcycle_Tires_6,Motorcycle,Tires,6,280,Drifting fills 8% more boost
+Motorcycle_Tires_5,Motorcycle,Tires,5,220,Drifting fills 14% more boost
+Motorcycle_Tires_6,Motorcycle,Tires,6,280,Faster and more grip on sand mud and water
 Motorcycle_Tires_7,Motorcycle,Tires,7,350,Faster and more grip on sand mud and water
-Motorcycle_Tires_8,Motorcycle,Tires,8,420,Drifting fills 8% more boost
-Motorcycle_Tires_9,Motorcycle,Tires,9,500,Drifting fills 7% more boost
-Motorcycle_Tires_10,Motorcycle,Tires,10,600,Faster and more grip on sand mud and water
+Motorcycle_Tires_8,Motorcycle,Tires,8,420,Brakes 18% harder
+Motorcycle_Tires_9,Motorcycle,Tires,9,500,Drifting fills 13% more boost
+Motorcycle_Tires_10,Motorcycle,Tires,10,600,Corners with 10% more grip
 Motorcycle_Armor_1,Motorcycle,Armor,1,60,Car health 60 to 66
 Motorcycle_Armor_2,Motorcycle,Armor,2,130,Ramming hurts 25% more
-Motorcycle_Armor_3,Motorcycle,Armor,3,200,Repairs take 4 to 3.6 seconds
+Motorcycle_Armor_3,Motorcycle,Armor,3,200,Repairs take 4 to 3.4 seconds
 Motorcycle_Armor_4,Motorcycle,Armor,4,280,Car health 66 to 72
 Motorcycle_Armor_5,Motorcycle,Armor,5,370,Ramming hurts 20% more
-Motorcycle_Armor_6,Motorcycle,Armor,6,470,Repairs take 3.6 to 3.2 seconds
+Motorcycle_Armor_6,Motorcycle,Armor,6,470,Repairs take 3.4 to 2.8 seconds
 Motorcycle_Armor_7,Motorcycle,Armor,7,580,Car health 72 to 78
-Motorcycle_Armor_8,Motorcycle,Armor,8,700,Ramming hurts 17% more
-Motorcycle_Armor_9,Motorcycle,Armor,9,840,Repairs take 3.2 to 2.8 seconds
-Motorcycle_Armor_10,Motorcycle,Armor,10,1000,Car health 78 to 85
+Motorcycle_Armor_8,Motorcycle,Armor,8,700,Car health 78 to 86
+Motorcycle_Armor_9,Motorcycle,Armor,9,840,Ramming hurts 17% more
+Motorcycle_Armor_10,Motorcycle,Armor,10,1000,Car health 86 to 95
 MonsterTruck_Engine_1,MonsterTruck,Engine,1,60,Top speed 54 to 58 km/h
-MonsterTruck_Engine_2,MonsterTruck,Engine,2,130,Boost speed 66 to 72 km/h
-MonsterTruck_Engine_3,MonsterTruck,Engine,3,200,Boost lasts 2.2 to 2.5 seconds
-MonsterTruck_Engine_4,MonsterTruck,Engine,4,280,Top speed 58 to 63 km/h
-MonsterTruck_Engine_5,MonsterTruck,Engine,5,370,Boost speed 72 to 77 km/h
-MonsterTruck_Engine_6,MonsterTruck,Engine,6,470,Boost lasts 2.5 to 2.8 seconds
-MonsterTruck_Engine_7,MonsterTruck,Engine,7,580,Boost lasts 2.8 to 3.1 seconds
-MonsterTruck_Engine_8,MonsterTruck,Engine,8,700,Boost speed 77 to 83 km/h
-MonsterTruck_Engine_9,MonsterTruck,Engine,9,840,Boost lasts 3.1 to 3.4 seconds
-MonsterTruck_Engine_10,MonsterTruck,Engine,10,1000,Top speed 63 to 67 km/h
+MonsterTruck_Engine_2,MonsterTruck,Engine,2,130,Boost speed 66 to 74 km/h
+MonsterTruck_Engine_3,MonsterTruck,Engine,3,200,Boost lasts 2 to 2.5 seconds
+MonsterTruck_Engine_4,MonsterTruck,Engine,4,280,Top speed 58 to 62 km/h
+MonsterTruck_Engine_5,MonsterTruck,Engine,5,370,Boost speed 74 to 81 km/h
+MonsterTruck_Engine_6,MonsterTruck,Engine,6,470,Boost lasts 2.5 to 3 seconds
+MonsterTruck_Engine_7,MonsterTruck,Engine,7,580,Top speed 62 to 66 km/h
+MonsterTruck_Engine_8,MonsterTruck,Engine,8,700,Picks up speed 12% faster
+MonsterTruck_Engine_9,MonsterTruck,Engine,9,840,Boost lasts 3 to 3.5 seconds
+MonsterTruck_Engine_10,MonsterTruck,Engine,10,1000,A bit more of everything. Top speed 66 to 68 km/h
 MonsterTruck_Suspension_1,MonsterTruck,Suspension,1,40,Bounces less and grips sooner after a landing
-MonsterTruck_Suspension_2,MonsterTruck,Suspension,2,80,Tricks and jumps fill 9% more boost
+MonsterTruck_Suspension_2,MonsterTruck,Suspension,2,80,Tricks and jumps fill 14% more boost
 MonsterTruck_Suspension_3,MonsterTruck,Suspension,3,120,Bounces less and grips sooner after a landing
-MonsterTruck_Suspension_4,MonsterTruck,Suspension,4,170,Tricks and jumps fill 8% more boost
+MonsterTruck_Suspension_4,MonsterTruck,Suspension,4,170,Tricks and jumps fill 12% more boost
 MonsterTruck_Suspension_5,MonsterTruck,Suspension,5,220,Bounces less and grips sooner after a landing
-MonsterTruck_Suspension_6,MonsterTruck,Suspension,6,280,Tricks and jumps fill 7% more boost
+MonsterTruck_Suspension_6,MonsterTruck,Suspension,6,280,Tricks and jumps fill 11% more boost
 MonsterTruck_Suspension_7,MonsterTruck,Suspension,7,350,Bounces less and grips sooner after a landing
-MonsterTruck_Suspension_8,MonsterTruck,Suspension,8,420,Tricks and jumps fill 7% more boost
-MonsterTruck_Suspension_9,MonsterTruck,Suspension,9,500,Bounces less and grips sooner after a landing
-MonsterTruck_Suspension_10,MonsterTruck,Suspension,10,600,Tricks and jumps fill 6% more boost
+MonsterTruck_Suspension_8,MonsterTruck,Suspension,8,420,Jumps go 5% higher and farther
+MonsterTruck_Suspension_9,MonsterTruck,Suspension,9,500,Tricks and jumps fill 10% more boost
+MonsterTruck_Suspension_10,MonsterTruck,Suspension,10,600,Jumps go 7% higher and farther
 MonsterTruck_Tires_1,MonsterTruck,Tires,1,40,Faster and more grip on sand mud and water
-MonsterTruck_Tires_2,MonsterTruck,Tires,2,80,Drifting fills 10% more boost
-MonsterTruck_Tires_3,MonsterTruck,Tires,3,120,Drifting fills 9% more boost
+MonsterTruck_Tires_2,MonsterTruck,Tires,2,80,Drifting fills 18% more boost
+MonsterTruck_Tires_3,MonsterTruck,Tires,3,120,Drifting fills 15% more boost
 MonsterTruck_Tires_4,MonsterTruck,Tires,4,170,Faster and more grip on sand mud and water
-MonsterTruck_Tires_5,MonsterTruck,Tires,5,220,Drifting fills 8% more boost
-MonsterTruck_Tires_6,MonsterTruck,Tires,6,280,Drifting fills 8% more boost
+MonsterTruck_Tires_5,MonsterTruck,Tires,5,220,Drifting fills 13% more boost
+MonsterTruck_Tires_6,MonsterTruck,Tires,6,280,Faster and more grip on sand mud and water
 MonsterTruck_Tires_7,MonsterTruck,Tires,7,350,Faster and more grip on sand mud and water
-MonsterTruck_Tires_8,MonsterTruck,Tires,8,420,Drifting fills 7% more boost
-MonsterTruck_Tires_9,MonsterTruck,Tires,9,500,Drifting fills 7% more boost
-MonsterTruck_Tires_10,MonsterTruck,Tires,10,600,Faster and more grip on sand mud and water
-MonsterTruck_Armor_1,MonsterTruck,Armor,1,60,Car health 100 to 116
-MonsterTruck_Armor_2,MonsterTruck,Armor,2,130,Ramming hurts 28% more
-MonsterTruck_Armor_3,MonsterTruck,Armor,3,200,Repairs take 7 to 6.4 seconds
-MonsterTruck_Armor_4,MonsterTruck,Armor,4,280,Car health 116 to 133
-MonsterTruck_Armor_5,MonsterTruck,Armor,5,370,Ramming hurts 22% more
-MonsterTruck_Armor_6,MonsterTruck,Armor,6,470,Repairs take 6.4 to 5.8 seconds
-MonsterTruck_Armor_7,MonsterTruck,Armor,7,580,Car health 133 to 151
-MonsterTruck_Armor_8,MonsterTruck,Armor,8,700,Ramming hurts 21% more
-MonsterTruck_Armor_9,MonsterTruck,Armor,9,840,Repairs take 5.8 to 5.2 seconds
-MonsterTruck_Armor_10,MonsterTruck,Armor,10,1000,Car health 151 to 170
+MonsterTruck_Tires_8,MonsterTruck,Tires,8,420,Brakes 18% harder
+MonsterTruck_Tires_9,MonsterTruck,Tires,9,500,Drifting fills 12% more boost
+MonsterTruck_Tires_10,MonsterTruck,Tires,10,600,Corners with 10% more grip
+MonsterTruck_Armor_1,MonsterTruck,Armor,1,60,Car health 125 to 143
+MonsterTruck_Armor_2,MonsterTruck,Armor,2,130,Ramming hurts 33% more
+MonsterTruck_Armor_3,MonsterTruck,Armor,3,200,Repairs take 7 to 6 seconds
+MonsterTruck_Armor_4,MonsterTruck,Armor,4,280,Car health 143 to 161
+MonsterTruck_Armor_5,MonsterTruck,Armor,5,370,Ramming hurts 29% more
+MonsterTruck_Armor_6,MonsterTruck,Armor,6,470,Repairs take 6 to 5 seconds
+MonsterTruck_Armor_7,MonsterTruck,Armor,7,580,Car health 161 to 180
+MonsterTruck_Armor_8,MonsterTruck,Armor,8,700,Car health 180 to 205
+MonsterTruck_Armor_9,MonsterTruck,Armor,9,840,Ramming hurts 29% more
+MonsterTruck_Armor_10,MonsterTruck,Armor,10,1000,Car health 205 to 230

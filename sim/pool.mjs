@@ -1,4 +1,4 @@
-// Runs many rounds on two worker threads (WORKERS=3 for more). ALL=1 also offers the weapons that aren't ready yet. CAR=half or full upgrades the car, and CAR=10-0-0-5 sets the levels of engine, suspension, tires and armor. Every round has its own seed, so results are the same on any computer.
+// Runs many rounds on two worker threads (WORKERS=3 for more). ALL=1 also offers the weapons that aren't ready yet. CAR=today or full upgrades the car, and CAR=10-0-0-5 sets the levels of engine, suspension, tires and armor. Every round has its own seed, so results are the same on any computer.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import os from 'node:os'; import { load } from './load.mjs'; import { playRound } from './players.mjs'; import { bench } from './bench.mjs'; import { career } from './career.mjs';
 if (!isMainThread) {
   const d = load();

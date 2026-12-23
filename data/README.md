@@ -61,7 +61,9 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 ## Cars and the garage
 
-`cars` holds the **new** car. Every car has 4 parts with 10 levels, and each car is upgraded separately. For every level you own, `garage_stats` replaces the car's number with `Value`. A fully upgraded buggy drives exactly like the numbers in `BuggyTuning.h`, so load the car's numbers over the tuning when a round starts.
+`cars` holds the **new** car. Every car has 4 parts with 10 levels, and each car is upgraded separately. For every level you own, `garage_stats` replaces the car's number with `Value`. Load the result over `BuggyTuning` when a round starts.
+
+**The buggy in `BuggyTuning.h` is the one with about 65% of its upgrades:** engine and armor at level 7, suspension and tires at level 6, so 26 of 40 levels. `node sim/load.mjs` complains if the two ever disagree. If the driving changes again, change both.
 
 | Column | What to do in `BuggyTuning` |
 |---|---|
@@ -69,9 +71,12 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 | `BoostSpeed`, `BoostAcceleration`, `BoostSeconds` | Set `BoostTopSpeed`, `BoostAccel` and `BoostSeconds` |
 | `Damping` | Multiply `DampingIn`, `DampingOut` and `LandingAbsorb` |
 | `TrickBoost` | Multiply `FlipReward`, `SpinReward` and `AirReward` |
+| `JumpPower` | Divide `Gravity`. Jumps then go this many times as high and as far |
 | `DriftBoost` | Multiply `DriftBoostPerSecond` |
 | `SoftGroundSlowdown` | For `Sand`, `Mud` and `Water`: `TopSpeed` and `Accel` become 1 − (1 − value) × this, but never less than 0.5 |
 | `SoftGroundGrip` | For `Sand`, `Mud` and `Water`: multiply `Grip` |
+| `BrakePower` | Multiply `BrakeAccel` and `HandbrakeAccel` |
+| `CornerGrip` | Multiply `SideGrip` |
 
 **Two numbers must follow the car's top speed,** or a slower car steers and drifts differently:
 
@@ -80,7 +85,7 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 The camera already follows, because it compares the speed with `BoostTopSpeed`. That helps a slow car feel fast.
 
-Everything else stays the same for every level: steering response, grip on dirt and grass, brakes, flips, drift angle, gravity and springs.
+Everything else is the same at every level: steering response, drift angle, flip speed and springs.
 
 The rest belongs to the round, not the driving: `Health`, `RamDamage`, `RamMinSpeed`, `PickupRadius`, and `RepairTime`, which multiplies `RepairSeconds`. `BoostRefillSeconds` is only used by the simulation: roughly how long an average player needs to fill the boost with tricks and drifts when `TrickBoost` and `DriftBoost` are 1. `UnlockCost` is the price of the car.
 
@@ -88,40 +93,50 @@ The rest belongs to the round, not the driving: `Health`, `RamDamage`, `RamMinSp
 
 ### What each level changes on the buggy
 
-A new buggy, then the value after each level. **Bold** is what Ebrar drove.
+| Part | Number in `BuggyTuning` | New | Today (65%) | Full | Value from this level on |
+|---|---|---:|---:|---:|---|
+| Engine | `TopSpeed` | 17.2 | **21** | 22 | 1: 18.5, 4: 19.8, 7: 21, 10: 22 |
+| Engine | `EngineAccel` | 10 | **13** | 16.5 | 1: 11, 4: 12, 7: 13, 8: 15, 10: 16.5 |
+| Engine | `BoostTopSpeed` | 20.8 | **26.4** | 27.5 | 2: 23.6, 5: 26.4, 10: 27.5 |
+| Engine | `BoostAccel` | 14 | **19** | 21 | 2: 16.5, 5: 19, 10: 21 |
+| Engine | `BoostSeconds` | 2 | **3.2** | 3.8 | 3: 2.6, 6: 3.2, 9: 3.8 |
+| Engine | `SteerAngleFast` | 19.16 | **15** | 13.9 | 1: 17.74, 4: 16.31, 7: 15, 10: 13.9 |
+| Engine | `DriftHoldSpeed` | 13.1 | **16** | 16.76 | 1: 14.1, 4: 15.09, 7: 16, 10: 16.76 |
+| Suspension | `DampingIn` | 0.224 | **0.32** | 0.368 | 1: 0.256, 3: 0.288, 5: 0.32, 7: 0.368 |
+| Suspension | `DampingOut` | 0.182 | **0.26** | 0.299 | 1: 0.208, 3: 0.234, 5: 0.26, 7: 0.299 |
+| Suspension | `LandingAbsorb` | 0.112 | **0.16** | 0.184 | 1: 0.128, 3: 0.144, 5: 0.16, 7: 0.184 |
+| Suspension | `FlipReward` | 0.091 | **0.13** | 0.149 | 2: 0.104, 4: 0.117, 6: 0.13, 9: 0.149 |
+| Suspension | `SpinReward` | 0.07 | **0.1** | 0.115 | 2: 0.08, 4: 0.09, 6: 0.1, 9: 0.115 |
+| Suspension | `AirReward` | 0.021 | **0.03** | 0.034 | 2: 0.024, 4: 0.027, 6: 0.03, 9: 0.034 |
+| Suspension | `Gravity` | 9.81 | **9.81** | 8.53 | 8: 9.168, 10: 8.53 |
+| Tires | `DriftBoostPerSecond` | 0.056 | **0.087** | 0.1 | 2: 0.066, 3: 0.077, 5: 0.087, 9: 0.1 |
+| Tires | `BrakeAccel` | 24 | **24** | 27.6 | 8: 27.6 |
+| Tires | `HandbrakeAccel` | 15 | **15** | 17.25 | 8: 17.25 |
+| Tires | `SideGrip` | 29 | **29** | 31.9 | 10: 31.9 |
+| Tires | `Sand` TopSpeed / Accel / Grip | 0.675 / 0.6 / 0.623 | **0.87 / 0.84 / 0.76** | 0.935 / 0.92 / 0.836 | 1: 0.74 / 0.68 / 0.669, 4: 0.805 / 0.76 / 0.714, 6: 0.87 / 0.84 / 0.76, 7: 0.935 / 0.92 / 0.836 |
+| Tires | `Mud` TopSpeed / Accel / Grip | 0.5 / 0.5 / 0.41 | **0.74 / 0.76 / 0.5** | 0.87 / 0.88 / 0.55 | 1: 0.5 / 0.52 / 0.44, 4: 0.61 / 0.64 / 0.47, 6: 0.74 / 0.76 / 0.5, 7: 0.87 / 0.88 / 0.55 |
+| Tires | `Water` TopSpeed / Accel / Grip | 0.5 / 0.55 / 0.574 | **0.78 / 0.82 / 0.7** | 0.89 / 0.91 / 0.77 | 1: 0.56 / 0.64 / 0.616, 4: 0.67 / 0.73 / 0.658, 6: 0.78 / 0.82 / 0.7, 7: 0.89 / 0.91 / 0.77 |
 
-| Part | Levels | Numbers in `BuggyTuning` | New | After each of those levels |
-|---|---|---|---:|---|
-| Engine | 1, 4, 10 | `TopSpeed` | 17.2 | 18.5, 19.8, **21** |
-| | | `EngineAccel` | 10 | 11, 12, **13** |
-| | | `SteerAngleFast` | 19.2 | 17.7, 16.3, **15** |
-| | | `DriftHoldSpeed` | 13.1 | 14.1, 15.1, **16** |
-| Engine | 2, 5, 8 | `BoostTopSpeed` | 20.8 | 22.8, 24.6, **26.4** |
-| | | `BoostAccel` | 14 | 15.7, 17.4, **19** |
-| Engine | 3, 6, 7, 9 | `BoostSeconds` | 2 | 2.3, 2.6, 2.9, **3.2** |
-| Suspension | 1, 3, 5, 7, 9 | `DampingIn` | 0.224 | 0.24, 0.256, 0.269, 0.288, **0.32** |
-| | | `DampingOut` | 0.182 | 0.195, 0.208, 0.218, 0.234, **0.26** |
-| | | `LandingAbsorb` | 0.112 | 0.12, 0.128, 0.134, 0.144, **0.16** |
-| Suspension | 2, 4, 6, 8, 10 | `FlipReward` | 0.091 | 0.099, 0.107, 0.114, 0.122, **0.13** |
-| | | `SpinReward` | 0.07 | 0.076, 0.082, 0.088, 0.094, **0.1** |
-| | | `AirReward` | 0.021 | 0.023, 0.025, 0.026, 0.028, **0.03** |
-| Tires | 1, 4, 7, 10 | `Sand` TopSpeed / Accel / Grip | 0.675 / 0.6 / 0.638 | 0.727 / 0.664 / 0.669, 0.779 / 0.728 / 0.699, 0.825 / 0.784 / 0.73, **0.87 / 0.84 / 0.76** |
-| | | `Mud` TopSpeed / Accel / Grip | 0.5 / 0.5 / 0.42 | 0.5 / 0.5 / 0.44, 0.558 / 0.592 / 0.46, 0.649 / 0.676 / 0.48, **0.74 / 0.76 / 0.5** |
-| | | `Water` TopSpeed / Accel / Grip | 0.5 / 0.55 / 0.588 | 0.538 / 0.622 / 0.616, 0.626 / 0.694 / 0.644, 0.703 / 0.757 / 0.672, **0.78 / 0.82 / 0.7** |
-| Tires | 2, 3, 5, 6, 8, 9 | `DriftBoostPerSecond` | 0.056 | 0.061, 0.066, 0.071, 0.077, 0.082, **0.087** |
+Armor changes no driving numbers:
 
-Armor changes no driving numbers: `Health` 100 to 108, 116, 123 and 130 at levels 1, 4, 7 and 10, `RamDamage` 8 to 10, 12 and 14 at 2, 5 and 8, and repairs 5.5 to 5, 4.5 and 4 seconds at 3, 6 and 9.
+| | New | Today (65%) | Full | Value from this level on |
+|---|---:|---:|---:|---|
+| `Health` | 100 | **130** | 160 | 1: 110, 4: 120, 7: 130, 8: 145, 10: 160 |
+| `RamDamage` | 8 | **14** | 18 | 2: 11, 5: 14, 9: 18 |
+| Seconds in the drive-thru | 5.5 | **4** | 4 | 3: 4.75, 6: 4 |
 
-**To try the new buggy without compiling,** put this under the section line in `Game/Config/DefaultBuggy.ini`, replacing the `Sand`, `Mud` and `Water` lines that are there:
+**To try a car without compiling,** put one of these under the section line in `Game/Config/DefaultBuggy.ini`. Replace the `Sand`, `Mud` and `Water` lines that are there. To get back to today's buggy, undo the change in Git.
+
+New buggy:
 
 ```ini
 TopSpeed=17.2
 EngineAccel=10
-SteerAngleFast=19.2
-DriftHoldSpeed=13.1
 BoostTopSpeed=20.8
 BoostAccel=14
 BoostSeconds=2
+SteerAngleFast=19.162
+DriftHoldSpeed=13.105
 DampingIn=0.224
 DampingOut=0.182
 LandingAbsorb=0.112
@@ -129,9 +144,35 @@ FlipReward=0.091
 SpinReward=0.07
 AirReward=0.021
 DriftBoostPerSecond=0.056
-Sand=(Grip=0.638,Accel=0.6,TopSpeed=0.675,Drag=3.4,Rumble=0.5)
-Mud=(Grip=0.42,Accel=0.5,TopSpeed=0.5,Drag=3.2,Rumble=1.1)
-Water=(Grip=0.588,Accel=0.55,TopSpeed=0.5,Drag=4.2,Rumble=0.3)
+Sand=(Grip=0.623,Accel=0.6,TopSpeed=0.675,Drag=3.4,Rumble=0.5)
+Mud=(Grip=0.41,Accel=0.5,TopSpeed=0.5,Drag=3.2,Rumble=1.1)
+Water=(Grip=0.574,Accel=0.55,TopSpeed=0.5,Drag=4.2,Rumble=0.3)
+```
+
+Full buggy:
+
+```ini
+TopSpeed=22
+EngineAccel=16.5
+BoostTopSpeed=27.5
+BoostAccel=21
+BoostSeconds=3.8
+SteerAngleFast=13.905
+DriftHoldSpeed=16.762
+DampingIn=0.368
+DampingOut=0.299
+LandingAbsorb=0.184
+FlipReward=0.149
+SpinReward=0.115
+AirReward=0.034
+Gravity=8.53
+DriftBoostPerSecond=0.1
+BrakeAccel=27.6
+HandbrakeAccel=17.25
+SideGrip=31.9
+Sand=(Grip=0.836,Accel=0.92,TopSpeed=0.935,Drag=3.4,Rumble=0.5)
+Mud=(Grip=0.55,Accel=0.88,TopSpeed=0.87,Drag=3.2,Rumble=1.1)
+Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)
 ```
 
 `node sim/feel.mjs` shows what a player notices at each level, and `node sim/feel.mjs Motorcycle` or `MonsterTruck` does the same for the other cars.

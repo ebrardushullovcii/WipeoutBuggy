@@ -1,93 +1,104 @@
 # Balance
 
-**Status:** a new car is now clearly weaker, and the garage takes it up to the car Ebrar drove. The first map can be won with a new car, and the 5-wave version works with both.
+**Status:** a new buggy is clearly weaker, today's buggy sits at 65% of the upgrades, and a full one is better than today's. The first map can be won with a new buggy, and the 5-wave version works with all three.
 
 The numbers are in [data](../data/README.md) and the simulation is in `sim`. All results come from simulated players, not real ones.
 
-## The buggy, from new to finished
+## The buggy: new, today and full
 
-| | New | Half (level 5 everywhere) | Finished (level 10) |
+| | New | Today (26 of 40 levels) | Full |
 |---|---:|---:|---:|
-| Top speed | 62 km/h | 71 km/h | 76 km/h |
-| With boost | 75 km/h | 89 km/h | 95 km/h |
-| Full boost lasts | 2 s | 2.3 s | 3.2 s |
-| Flips to fill the boost | 11 | 9 | 8 |
-| Seconds of drifting to fill it | 18 | 14 | 11 |
-| Without grip after a landing | 0.6 s | 0.4 s | 0.3 s |
-| Speed on the beach | 42 km/h | 56 km/h | 66 km/h |
-| Health | 100 | 116 | 130 |
-| **Wins on easy** | **91%** | **96%** | **99%** |
-| **Wins on medium** | **62%** | **85%** | **88%** |
-| **Wins on hard** | **37%** | **60%** | **67%** |
-| 5 waves, easy | 100% | | 100% |
-| 5 waves, medium | 97% | | 96% |
-| 5 waves, hard | 75% | | 71% |
+| Top speed | 62 km/h | 76 km/h | 79 km/h |
+| With boost | 75 km/h | 95 km/h | 99 km/h |
+| Seconds to 50 km/h | 1.6 | 1.1 | 0.9 |
+| Full boost lasts | 2 s | 3.2 s | 3.8 s |
+| Flips to fill the boost | 11 | 8 | 7 |
+| Seconds of drifting to fill it | 18 | 11 | 10 |
+| Without grip after a landing | 0.6 s | 0.3 s | under 0.3 s |
+| Jump off the same ramp at top speed | 19 m | 29 m | 36 m |
+| Speed on the beach | 42 km/h | 66 km/h | 74 km/h |
+| Stopping from 75 km/h | 9 m | 9 m | 8 m |
+| Health | 100 | 130 | 160 |
+| **Wins on easy** | **91%** | **99%** | **99%** |
+| **Wins on medium** | **62%** | **88%** | **95%** |
+| **Wins on hard** | **37%** | **67%** | **80%** |
+| 5 waves, easy | 100% | 100% | 100% |
+| 5 waves, medium | 97% | 96% | 95% |
+| 5 waves, hard | 75% | 71% | 68% |
 
-Average player, all three ways to play together. Each number is 180 to 240 rounds, so luck moves it by up to 3 or 4 points. A beginner in a new buggy wins 88% on easy and 51% on medium (120 rounds each). The 5-wave version is decided by the towers, so the car hardly matters there.
+Average player, all three ways to play together. Each number is 120 to 240 rounds, so luck moves it by up to 3 or 4 points. A second set of 240 rounds gave the new buggy 69% on medium, so the truth is probably around 65%. A beginner in a new buggy wins 88% on easy and 51% on medium.
 
-**What stays the same on every car:** how fast it answers the steering, its grip on dirt and grass, the brakes, flips and drifts. A new car has less power, but never steers badly.
+- **The 5-wave version is decided by the towers.** The car hardly matters there, and the small differences are luck.
+- **A full buggy doesn't make medium a walkover.** It nearly always wins, but on average a quarter of the tank is gone by the end. Hard is the challenge at that point.
 
-**It can still make the jumps.** The map's jumps were built for 14 to 20 m/s. A new buggy drives 17 and reaches 20 with boost on grass, so it jumps about as far with boost as the finished one does without.
+**What stays the same on every buggy:** how fast it answers the steering, flips and drift angles. Brakes and grip on dirt and grass are never worse than today. A new one has less power, but never steers badly.
+
+**It can still make the jumps.** The map's jumps were built for 14 to 20 m/s. A new buggy drives 17 and reaches 20 with boost on grass, so it jumps about as far with boost as today's does without.
 
 ### By way of playing
 
 | | Buggy-focused | Mixed | Tower-focused |
 |---|---:|---:|---:|
 | Medium, new | 68% | 71% | 48% |
-| Medium, half | 81% | 90% | 83% |
-| Medium, finished | 83% | 96% | 85% |
+| Medium, today | 83% | 96% | 85% |
+| Medium, full | 93% | 98% | 94% |
 | Hard, new | 50% | 39% | 23% |
-| Hard, half | 59% | 69% | 53% |
-| Hard, finished | 68% | 76% | 57% |
+| Hard, today | 68% | 76% | 57% |
+| Hard, full | 73% | 89% | 78% |
 
 Tower-focused players suffer most from a new car. It picks up less XP because it's slow, and car hunters, who drive 13 m/s from wave 6 on, catch it more often.
 
 ## The garage
 
-Each part has 10 levels, like on the approved screen. **Every level changes one thing you can notice, by at least 6%.** Small steps on everything at once would be invisible.
+Each part has 10 levels, like on the approved screen. **Every level changes one thing you can notice, by at least 6%.** Small steps on everything at once would be invisible. The one exception is the last engine level: only 5% more speed, but also 10% more pull and boost.
 
-| Part | What its levels do | Who takes it first |
-|---|---|---|
-| **Engine** | Top speed, stronger boost, longer boost | Anyone who wants to be everywhere |
-| **Armor** | Health, ramming damage, faster repairs | Anyone who keeps getting wrecked |
-| **Tires** | Speed and grip on sand, mud and water, more boost from drifting | Drifters, and players on sandy maps |
-| **Suspension** | Fewer bounces after a landing, more boost from tricks | Stunt drivers |
+| Part | Up to today's buggy | The reward after that | Who takes it first |
+|---|---|---|---|
+| **Engine** | Top speed, stronger and longer boost | Much quicker pull, even longer boost, a little speed | Anyone who wants to be everywhere |
+| **Suspension** | Fewer bounces, more boost from tricks | Jumps 15% higher and farther | Stunt drivers |
+| **Tires** | Sand, mud and water, more boost from drifting | Better brakes, more grip in corners | Drifters, and players on sandy maps |
+| **Armor** | Health, ramming damage, faster repairs | More health and ramming damage | Anyone who keeps getting wrecked |
 
-**They aren't equally good at winning.** In the simulation, engine and armor help most. All ten tire levels alone add about 5 points on the coast, and 13 when its grass is swapped for sand. The coast itself is 61% grass, 26% dirt, 13% sand and almost no mud. All ten suspension levels add only 1 to 3 points, which is within luck. So **tires and suspension cost 40% less**, and suspension is a choice for fun, not for winning.
+**They aren't equally good at winning.** All ten levels of one part, on a new buggy on medium: engine adds 12 points, armor 14, tires 1 and suspension nothing. On a map with sand instead of grass, tires add 12. The coast is 61% grass, 26% dirt, 13% sand and almost no mud. So **tires and suspension cost 40% less**, and suspension is a choice for fun, not for winning. The simulation doesn't know about brakes and corner grip, so tires may be worth more than this.
 
 ### How long it takes
 
-**About 23 rounds to finish the buggy,** or 7 to 8 hours without pauses. Every order of buying ends up between 18 and 26. A player who never leaves medium needs about 28.
+**About 9 rounds to reach today's buggy, and about 21 to finish it.** That's 7 to 8 hours without pauses.
 
-| | Always the cheapest level | One part first |
-|---|---:|---:|
-| First level | after round 1 | after round 1 |
-| Levels in the first five rounds | 20 | 8 to 13 |
-| Half of all 40 levels | round 6 | round 7 to 10 |
-| Finished | round 22 | round 22 to 24 |
+| How you spend points | First level | Levels in the first five rounds | Today's buggy | Full |
+|---|---:|---:|---:|---:|
+| Evenly, like today's buggy | round 1 | 20 | **round 9** | **round 21** |
+| Always the cheapest level | round 1 | 21 | round 13 | round 21 |
+| One part first | round 1 | 7 to 14 | round 15 to 17 | round 21 to 23 |
 
-Later on, about 1 round in 8 doesn't buy anything. This counts only rounds on the first map: medium until the first win, then hard. **Points from races aren't in it.** The race screen shows 2,550 points for a win, which is worth about four rounds. If races really pay that much, everything goes faster.
+Later on, about 1 round in 10 doesn't buy anything. Each row is only 6 careers per way of spending, and single ones took 19 to 26 rounds. This counts rounds on the first map: medium until the first win, then hard. **Points from races aren't in it.** The race screen shows 2,550 points for a win, which is worth about four rounds. If races really pay that much, everything goes faster.
 
 **Points:** a round that clears wave 1 now always pays 60 extra points times the difficulty. That guarantees the first level after the first round, even after a quick loss.
 
 ## Motorcycle and monster truck, first version
 
-| | Motorcycle new | Finished | Monster truck new | Finished |
-|---|---:|---:|---:|---:|
-| Top speed | 70 km/h | 86 km/h | 54 km/h | 67 km/h |
-| With boost | 85 km/h | 108 km/h | 66 km/h | 83 km/h |
-| Boost lasts | 2.6 s | 4 s | 2.2 s | 3.4 s |
-| Health | 60 | 85 | 100 | 170 |
-| Ramming damage | 4 | 7 | 18 | 34 |
-| Wins on medium | 45% | 64% | 53% | 89% |
+| | Full buggy | Full motorcycle | Full monster truck |
+|---|---:|---:|---:|
+| Top speed | 79 km/h | **90 km/h** | 68 km/h |
+| With boost | 99 km/h | **104 km/h** | 85 km/h |
+| Boost lasts | 3.8 s | **4.7 s** | 3.5 s |
+| Jump off the same ramp at top speed | 36 m | **51 m** | 25 m |
+| Slowed down by sand | 7% | 21% | **not at all** |
+| Health | 160 | 95 | **230** |
+| Ramming damage | 18 | 7 | **40** |
+| Wins on medium, new | 62% | 38% | 66% |
+| Wins on medium, 65% | 88% | 73% | 92% |
+| Wins on medium, full | 95% | 80% | 93% |
 
-- **Motorcycle:** its fire trail only burns while boosting, so it boosts longer and fills the boost faster than the others. Narrow tires make it bad on sand.
-- **Monster truck:** sand and mud hardly slow it down, not even when new. Its beach levels are therefore the only ones under 6%, at about 4%.
-- New ones win less than a new buggy, because you only unlock them later. Neither has been driven yet, and their weapons have no models. Expect these numbers to change.
+- **Motorcycle:** the fastest, with the longest boost and by far the biggest jumps. It pays with health, ramming and sand. Its fire trail only burns while boosting, so the long boost is also its weapon.
+- **Monster truck:** the toughest, it rams for more than twice the damage, and sand and mud don't slow it. It pays with speed, pull and short jumps.
+- **Buggy:** the best at nothing, but good at everything.
+
+Neither of the new two has been driven yet, and their weapons have no models. Expect these numbers to change.
 
 ## How a normal round goes
 
-Medium, average player, mixing buggy and towers, with the earlier buggy that was close to a finished one. Pausing to build isn't counted.
+Medium, average player, mixing buggy and towers, with a buggy close to today's. Pausing to build isn't counted.
 
 | Starts at | Wave | What happens | Most on screen | Towers | Best tier |
 |---:|---:|---|---:|---:|---:|
@@ -149,7 +160,7 @@ It usually comes in wave 11 when aiming for it. Before, it came one or two waves
 
 ## Answers to the open questions
 
-Measured with the earlier buggy, which was close to a finished one.
+Measured with a buggy close to today's.
 
 **Is the water cannon a must-have?** No. Without it, tower-focused players win 58% on hard. Leaving out another tower gives 53 to 62%.
 
@@ -193,9 +204,10 @@ The first playtest has the surf van halfway and the board giant at the end. Toge
 Change any of these if they feel wrong:
 
 - A new buggy does 62 km/h instead of 60, because 60 lost too many rounds on medium.
-- A new buggy keeps today's 100 health, and armor takes it up to 130.
+- Today's buggy gets 130 health instead of the 100 in the data so far, and a full one 160. A new one keeps 100, because with less it lost most rounds on medium.
 - Tires and suspension cost 40% less than engine and armor.
-- Tires also give more boost from drifting, because sand and mud alone are too rare on the coast.
+- Tires also give more boost from drifting, better brakes and corner grip, because sand and mud alone are too rare on the coast.
+- Today's buggy has engine and armor at level 7, and suspension and tires at level 6.
 - Every car is upgraded separately. The motorcycle costs 2,000 points and the monster truck 3,000. The screens show 4,000 and 6,500 as placeholders.
 - No kind of ground ever slows a car below half its speed.
 - Paying to fix a knocked-out tower costs a quarter of its build price. Parking next to it takes 3 seconds.
@@ -220,10 +232,12 @@ A simulation also can't tell whether driving is fun, whether a crowd is readable
 ## What only a test drive can answer
 
 - **Is a new buggy fun in the first minute?** If it feels lame, raise its `EngineAccel` first, not its speed.
-- **Do flips still fit?** The game only allows a flip in jumps of at least 1.1 seconds. A new car flies about a fifth shorter, so some small hills won't be enough without boost.
+- **Do flips still fit?** Flips need a long enough jump, and a full turn is getting slower, a bit under 2 seconds. A new car flies about a fifth shorter, so it will need boost or a big hill for most flips.
 - **Is one flip worth it?** On a new car it fills 9% of a 2 second boost. A double fills about 31%.
 - **Is the extra bounce funny or annoying?** If it's annoying, raise the new car's `Damping` from 0.7 to 0.8.
-- **Do you feel one level at a time?** The hardest to notice are probably the 6 to 7% steps in boost from tricks and drifts.
+- **Is a full buggy still easy to control?** Jumps go 15% farther, so it may fly over roofs and small islands. If so, set the last `JumpPower` from 1.15 to 1.07.
+- **Does more corner grip feel better, or does it tip the car?** Only the game knows.
+- **Do you feel one level at a time?** The hardest to notice are probably top speed and the beach.
 
 The values to paste in are in [data/README.md](../data/README.md#what-each-level-changes-on-the-buggy).
 
@@ -238,12 +252,12 @@ The values to paste in are in [data/README.md](../data/README.md#what-each-level
 
 ## Running the checks
 
-The PC needs Node 22 or newer and nothing else. Run these from the repo folder. They use two cores at low priority. `WORKERS=3` uses three, `ALL=1` also offers the weapons that have no model yet, and `CAR=new`, `half`, `full` or levels like `10-0-0-5` pick the car (engine, suspension, tires, armor).
+The PC needs Node 22 or newer and nothing else. Run these from the repo folder. They use two cores at low priority. `WORKERS=3` uses three, `ALL=1` also offers the weapons that have no model yet, and `CAR=new`, `today`, `full` or levels like `10-0-0-5` pick the car (engine, suspension, tires, armor).
 
 1. `node sim/load.mjs` checks the files. Run it after every edit.
-2. `node sim/cars.mjs 40` gives the win rates of a new, half and finished buggy. Add `Motorcycle` or `MonsterTruck` for the others.
+2. `node sim/cars.mjs 40` gives the win rates of a new, today's and full buggy. Add `Motorcycle` or `MonsterTruck` for the others.
 3. `node sim/feel.mjs` shows what you notice at each garage level.
-4. `node sim/progress.mjs 5` plays whole careers and counts the rounds until a car is finished.
+4. `node sim/progress.mjs 5` plays whole careers and counts the rounds until a car is full.
 5. `node sim/rounds.mjs 100` gives more details per way of playing. Add `Hard Normal table` for a wave-by-wave table.
 6. `node sim/playtest.mjs` checks the 5-wave version.
 7. `node sim/check.mjs paths 60` compares the tower paths. Use `wait`, `bosses`, `drivers`, `garage`, `tiers`, `super`, `effects`, `weapons`, `skill`, `extremes` or `endless` in place of `paths`.

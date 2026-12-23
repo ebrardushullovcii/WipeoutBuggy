@@ -4,8 +4,10 @@ import fs from 'node:fs'; import path from 'node:path';
 const ROOT = path.join(import.meta.dirname, '..');
 export const PARTS = ['Engine', 'Suspension', 'Tires', 'Armor'], LEVELS = 10;
 export const same = n => Object.fromEntries(PARTS.map(p => [p, n]));
-// new, half, full, or levels in the order engine-suspension-tires-armor, like 10-0-0-5
-export const garage = s => s === 'new' ? same(0) : s === 'half' ? same(LEVELS/2) : s === 'full' ? same(LEVELS) : Object.fromEntries(String(s).split('-').map((n, i) => [PARTS[i], +n]));
+// The buggy Ebrar drove, at 65% of the upgrades: 26 of 40 levels.
+export const TODAY = {Engine: 7, Suspension: 6, Tires: 6, Armor: 7};
+// new, today, full, or levels in the order engine-suspension-tires-armor, like 10-0-0-5
+export const garage = s => s === 'new' ? same(0) : s === 'today' ? TODAY : s === 'full' ? same(LEVELS) : Object.fromEntries(String(s).split('-').map((n, i) => [PARTS[i], +n]));
 export function carWith(d, name, levels = {}) {
   const c = {...d.car[name]};
   for (const r of d.garage_stats) if (r.Car === name && r.Level <= (levels[r.Part] ?? 0)) c[r.Stat] = r.Value; // rows are in level order
@@ -13,7 +15,7 @@ export function carWith(d, name, levels = {}) {
 }
 // Every driving number, from the header's defaults and the config file on top.
 export function tuning() {
-  const h = fs.readFileSync(path.join(ROOT, 'Game/Source/WipeoutBuggy/BuggyTuning.h'), 'utf8'), ini = fs.readFileSync(path.join(ROOT, 'Game/Config/DefaultBuggy.ini'), 'utf8'), T = {};
+  const h = fs.readFileSync(path.join(ROOT, 'Game/Source/WipeoutBuggy/BuggyTuning.h'), 'utf8').split('class UBuggyTuning')[1], ini = fs.readFileSync(path.join(ROOT, 'Game/Config/DefaultBuggy.ini'), 'utf8'), T = {};
   for (const [, k, v] of h.matchAll(/float (\w+) = ([\d.]+)f?;/g)) T[k] ??= +v;
   for (const [, k, v] of ini.matchAll(/^(\w+)=(.+)$/gm)) T[k] = v[0] === '(' ? Object.fromEntries(v.trim().slice(1, -1).split(',').map(x => x.split('=')).map(([a, b]) => [a, +b])) : +v;
   return T;
@@ -39,7 +41,7 @@ export function straight(T, c, {kind = 'Dirt', v = 0, boost = 0, done}) {
 }
 // Drops the car onto flat ground at `down` m/s. `loose` is how long the wheels carry less than half the car's weight, so it can't grip or pull.
 export function landing(T, c, down = 5.5) {
-  const g = T.Gravity*100, dt = 1/120, w = 2*Math.PI*T.SpringHz, sag = g/w/w, droop = T.TravelDown*100, travel = droop + T.TravelUp*100, k = c.Damping; let lift = 0, v = down*100, loose = 0, off = 0;
+  const g = T.Gravity/(c.JumpPower ?? 1)*100, dt = 1/120, w = 2*Math.PI*T.SpringHz, sag = g/w/w, droop = T.TravelDown*100, travel = droop + T.TravelUp*100, k = c.Damping; let lift = 0, v = down*100, loose = 0, off = 0;
   for (let t = 0; t < 4; t += dt) {
     let F = 0;
     if (lift > 0) {

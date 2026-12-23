@@ -1,5 +1,5 @@
 // Loads every CSV in data/ and checks that the tables agree with each other.
-import fs from 'node:fs'; import path from 'node:path';
+import fs from 'node:fs'; import path from 'node:path'; import { carWith, tuning, TODAY } from './car.mjs';
 const DIR = path.join(import.meta.dirname, '..', 'data');
 function parse(text) {
   const rows = []; let row = [], cell = '', quoted = false;
@@ -49,6 +49,9 @@ export function load() {
     const up = d.garage_upgrades.filter(u => u.Car === c.Name && u.Part === part && u.Level === l), rows = d.garage_stats.filter(u => u.Car === c.Name && u.Part === part && u.Level === l), at = `${c.Name} ${part} ${l}`;
     need(up.length === 1, `garage_upgrades: ${at} is there ${up.length} times`); need(rows.length > 0, `garage_stats: ${at} changes nothing`);
     for (const r of rows) { need(typeof now[r.Stat] === 'number', `garage_stats ${r.Name}: cars has no number ${r.Stat}`); need((r.Value - now[r.Stat]) * (better[r.Stat] ?? 1) > 0, `garage_stats ${r.Name}: no better than the level before`); now[r.Stat] = r.Value; } } }
+  // At 65% of its upgrades the buggy has to be the car in BuggyTuning.h.
+  const T = tuning(), at = carWith({...d, car: Object.fromEntries(d.cars.map(c => [c.Name, c]))}, 'Buggy', TODAY), drives = {TopSpeed: T.TopSpeed, Acceleration: T.EngineAccel, BoostSpeed: T.BoostTopSpeed, BoostAcceleration: T.BoostAccel, BoostSeconds: T.BoostSeconds, Damping: 1, TrickBoost: 1, DriftBoost: 1, JumpPower: 1, BrakePower: 1, CornerGrip: 1, SoftGroundSlowdown: 1, SoftGroundGrip: 1};
+  for (const [k, v] of Object.entries(drives)) need(at[k] === v, `the buggy at 65%: ${k} is ${at[k]}, but the driving in BuggyTuning.h has ${v}`);
   if (problems.length) throw new Error('Problems in data/:\n' + problems.join('\n'));
   const by = t => Object.fromEntries(d[t].map(r => [r.Name, r]));
   d.rule = Object.fromEntries(d.rules.map(r => [r.Name, r.Value]));
