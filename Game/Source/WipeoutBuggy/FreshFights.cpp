@@ -999,7 +999,9 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 			M.From = S.Pos;
 			M.Landing = FMath::Max(FMath::Min(S.Along + N(TEXT("HopFar"), 40.f), R.Length() - 24.f), S.Along);
 			const FVector2f P = R.At(M.Landing);
-			M.To = FVector(P.X, P.Y, Crowd->Ground(P, S.Pos.Z + 600.f));
+			const TArray<float>& High = Crowd->Levels[S.Road];
+			const float RoadZ = High.IsValidIndex(0) ? High[FMath::Clamp(FMath::RoundToInt(M.Landing), 0, High.Num() - 1)] : (float)S.Pos.Z;
+			M.To = FVector(P.X, P.Y, Crowd->Ground(P, FMath::Max(RoadZ, (float)S.Pos.Z) + 600.f));
 			Do(S, M, "Air");
 			Round->Noise("GoudaBounce", S.Pos);
 		}
