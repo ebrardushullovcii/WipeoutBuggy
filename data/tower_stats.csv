@@ -468,7 +468,7 @@ UrchinNursery_Base_0_NapRadius,UrchinNursery,Base,0,NapRadius,Set,4
 UrchinNursery_Base_0_RollReach,UrchinNursery,Base,0,RollReach,Set,4
 UrchinNursery_Base_0_Damage,UrchinNursery,Base,0,Damage,Set,92
 UrchinNursery_Base_0_HopSeconds,UrchinNursery,Base,0,HopSeconds,Set,1
-UrchinNursery_Base_0_LiftCount,UrchinNursery,Base,0,LiftCount,Set,8
+UrchinNursery_Base_0_LiftCount,UrchinNursery,Base,0,LiftCount,Set,3
 UrchinNursery_Base_0_LiftReach,UrchinNursery,Base,0,LiftReach,Set,14
 UrchinNursery_Playtime_1_NapEvery,UrchinNursery,Playtime,1,NapEvery,Set,1.1
 UrchinNursery_Playtime_1_NapMost,UrchinNursery,Playtime,1,NapMost,Set,36

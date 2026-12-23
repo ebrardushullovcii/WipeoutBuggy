@@ -41,6 +41,9 @@ PIECES = {
     'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
     'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW)),
     'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
+    'urchin-small': dict(Urchin_Small=dict(root='Urchin', only=['Urchin_Small']), Urchin_Yellow=dict(root='Urchin', only=['Urchin_Yellow'])),
+    'urchin-sister': dict(Urchin_Sister=dict(root='UrchinSister', only=['Urchin_Sister'])),
+    'urchin-beanbag': dict(Urchin_Beanbag={}, Urchin_Beanbag_Popped={}), 'urchin-seatbelt': dict(Urchin_SeatBelt={}),
     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
     # WeaponFrostExhaust.cpp draws both snowmen itself. Once they are contagious, the ice bag goes and somebody else sits on the head.
     'frost-exhaust': dict(Snowman_Cold=dict(root='Snowman'), Snowman_Host=dict(root='Snowman', hide=['bag'], spots=['head']), FrostCloud=dict(shadow=0), FrostCloud_Plain=dict(root='FrostCloud', but=['FrostCloud_Germs'], shadow=0), IceBlock=dict(shadow=0)),
@@ -111,7 +114,7 @@ for on, file in (('', 'coast'), ('_Desert', 'desert'), ('_Dam', 'dam')):
     PIECES['tent-' + file] = {'Tent' + on: dict(root='hitchhiker-tent_LOD0', clips=0)}
     PIECES['tire-' + file] = {'TireLoose' + on: dict(root='tire_loose_LOD0', clips=0)}
 PIECES['sleep'] = dict(Nightcap=dict(root='nightcap'), Zzz=dict(root='zzz', lod=1, shadow=0))
-LOOPS = re.compile(r'Cap_Sleep|Hotel_Open|Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob')
+LOOPS = re.compile(r'Cap_Sleep|Hotel_Open|Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob|Urchin_Waddle|Urchin_Sleep|Urchin_Ride')
 ONCE = {'Flippers_Wave', 'Walkabout_Rise', 'Walkabout_Gulp', 'Walkabout_Leave'}
 
 

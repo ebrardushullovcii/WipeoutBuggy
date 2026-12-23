@@ -11,8 +11,8 @@ import bake_props as b
 cache, art, src = sys.argv[1:4]
 crowd = os.path.join(cache, 'crowd'); new = os.path.join(crowd, 'crowd.json')
 BASE = dict(Surfer='surfers/crowd/surfer-crowd.glb', TowerBreaker='surfers/animated/tower-breaker.glb')
-MORE = dict(Surfer=['surfer-actions', 'surfer-super', 'surfer-cling', 'surfer-spare', 'surfer-gulped', 'surfer-boing', 'surfer-wrap', 'surfer-conga', 'surfer-juggled', 'surfer-huddled', 'surfer-wrapped'], TowerBreaker=['breaker-actions', 'breaker-cling', 'breaker-conga'])
-KEEPS_BOARD = {'Surfer_StadiumWave'}
+MORE = dict(Surfer=['surfer-actions', 'surfer-super', 'surfer-cling', 'surfer-spare', 'surfer-gulped', 'surfer-boing', 'surfer-wrap', 'surfer-conga', 'surfer-juggled', 'surfer-huddled', 'surfer-wrapped', 'surfer-hop'], TowerBreaker=['breaker-actions', 'breaker-cling', 'breaker-conga'])
+KEEPS_BOARD = {'Surfer_StadiumWave', 'Surfer_Hop'}
 RENAME = {('surfer-wrap.glb', 'Surfer_Boing'): 'Surfer_Boing_Wrap'}  # two evolutions have a clip with the same name
 ONCE = {'Surfer_Flushed', 'Surfer_Plop', 'Spare_Catch', 'Spare_Boo', 'Surfer_Boing_Wrap'}  # everything else goes round
 # It's Catching, Hall of Mirrors and Finders Keepers
