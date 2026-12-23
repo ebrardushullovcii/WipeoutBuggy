@@ -64,6 +64,11 @@ namespace
 			{ "WalterAttack", { { TEXT("walter_slaps") } } }, { "WalterKnocked", { { TEXT("walter_knocked") } } }, { "WalterCaught", { { TEXT("walter_look") } } },
 			{ "ZapperAttack", { { TEXT("zapper_attack") } } }, { "ZapperKnocked", { { TEXT("zapper_knocked") } } }, { "ZapperCaught", { { TEXT("zapper_lured") } } }, { "ZapperZap", { { TEXT("link_zap") } } },
 			{ "FlumeAttack", { { TEXT("flume_ride") } } }, { "FlumeKnocked", { { TEXT("flume_knocked") } } },
+			// ---- Go With the Flow and Good Coach, Bad Coach. No sounds of their own yet. art/speaker-tower/sounds.md has every moment, and one sound per movement is enough
+			{ "FlowAttack", { { TEXT("whirlpool_flush"), 1.f, .8f, 0.f, .5f } } }, { "FlowKnocked", { { TEXT("whirlpool_knocked"), 1.f, .8f, 0.f, .7f } } }, { "FlowCaught", { { TEXT("surfer_voice_cheer"), 1.f, .8f, 0.f, .5f } } }, { "FlowFaster", { { TEXT("whirlpool_laugh"), 1.f, 1.f, 0.f, .5f } } },
+			{ "FlowGone", { { TEXT("whirlpool_gulp"), 1.f, 1.f, .4f, .6f }, { TEXT("whirlpool_dab"), 1.f, 1.f, .95f, .5f } } }, { "FlowShush", { { TEXT("whirlpool_offended"), 1.f, 1.f, 0.f, .5f } } },
+			{ "CoachAttack", { { TEXT("ramp_coach"), 1.f, 1.f, .4f }, { TEXT("max_points"), 1.f, 1.f, .5f } } }, { "CoachCaught", { { TEXT("surfer_voice_hurt"), .5f } } }, { "CoachBonk", { { TEXT("surfer_bonk"), 1.f, .7f } } }, { "CoachScore", { { TEXT("ramp_score") }, { TEXT("max_talks"), 1.f, 1.f, 1.f, .7f } } },
+			{ "CoachBlame", { { TEXT("ramp_coach"), 1.f, 1.2f, .4f, .7f } } }, { "CoachKnocked", { { TEXT("ramp_knocked") }, { TEXT("max_knocked"), 1.f, 1.f, 0.f, .7f } } }, { "CoachRevive", { { TEXT("max_revives") } } },
 			{ "SpeedTrapAttack", { { TEXT("speedtrap_attack") } } }, { "SpeedTrapKnocked", { { TEXT("speedtrap_knocked") } } }, { "SpeedTrapCaught", { { TEXT("speedtrap_caught") } } },
 			// Never played as an event. The import only brings in sounds that are named here, and these go on while the tower does.
 			{ "MergedLoops", { { TEXT("slushie_road_loop") }, { TEXT("frankenfridge_march_loop") }, { TEXT("carwash_brush_loop") }, { TEXT("walter_loop") }, { TEXT("zapper_loop") } } },

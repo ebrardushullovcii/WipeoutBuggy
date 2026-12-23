@@ -16,6 +16,7 @@ from bake_props import FPS, P3, Clip, Glb, materials, save, slug, to_quat
 
 # meshes: what it is made of, as the start of their names. rig: the armature, when there are several. clips: other names for some clips. aim: the bone that turns, with everything on it.
 # spots: bones the game asks for, a star stands for numbers. only: parts that belong to one clip and are gone in all others. loop: clips that go round. shadow: 0 for see-through things.
+# without: starts of names that belong to another model in the same file. drop: clips the game doesn't need. sets: the same clip several times with other parts showing, which are gone everywhere else. worn: hangs on this bone of the surfer in that file, and moves with his clips.
 MODELS = {
     'SlushieMachine': dict(file='slushie-machine', meshes=['SlushieMachine_'], aim='riptide_turn', spots=['blast', 'riptide_turn', 'peak'], solid='Slushie_Col_'),
     'SlushRoad': dict(file='slushie-machine', meshes=['SlushRoad']), 'SlushEnd': dict(file='slushie-machine', meshes=['SlushEnd']), 'SlushPuddle': dict(file='slushie-machine', meshes=['SlushPuddle']), 'SlushCollar': dict(file='slushie-machine', meshes=['SlushCollar']),
@@ -37,6 +38,13 @@ MODELS = {
     'BugZapper': dict(file='bug-zapper', meshes=['BugZapper_'], spots=['heart', 'lamp', 'phony', 'bag'], solid='BugZapper_Col_', loop=['BagWait']),
     'FreeSamples': dict(file='free-samples', meshes=['FreeSamples_'], spots=['phony_body', 'phony_hand_L', 'phony_hand_R', 'penguin_head', 'bag'], solid='FreeSamples_Col_'),
     'SampleCone': dict(file='free-samples', meshes=['SampleCone']), 'SampleIce': dict(file='free-samples', meshes=['SampleIce'], shadow=0),
+    'GoWithTheFlow': dict(file='go-with-the-flow', meshes=['GF_', 'GU_', 'MV_'], without=['GF_Pool_', 'GF_Ring', 'GF_Surfer_'], clips={'Flow': 'Attack'}, solid='GF_Col_', spots=['MV_Head', 'GU_Lid'], loop=['Faster']),
+    'FlowPool': dict(file='go-with-the-flow', meshes=['GF_Pool_'], loop=['PoolDrift'], drop=['PoolFast'], shadow=0),  # PoolFast is PoolDrift at twice the speed, and the game speeds it up by itself
+    'FlowRing': dict(file='go-with-the-flow', meshes=['GF_Ring']), 'FlowSlices': dict(file='go-with-the-flow', meshes=['GF_Surfer_Slices'], worn=('surfer-flow', 'head'), loop=['Drift'], shadow=0),
+    # Her ramp, her legs and her tail are Kicker's own shapes, only bigger, see Ramp in data/merged_looks.csv. Nobody bumps his head on their belly during a jump.
+    'GoodCoachBadCoach': dict(file='good-coach-bad-coach', meshes=['GB_', 'KK_', 'MV_'], without=['GB_Arrow_', 'GB_Bonk'], clips={'Orders': 'Attack'}, solid='GB_Col_', leave=['GB_Col_Body'], spots=['KK_Head', 'MV_Head'],
+                              sets={'Score': {f'Score_{n}': [f'KK_Card_{n:02}', f'MV_Card_{16 - n:02}'] for n in range(6, 11)}}),
+    'CoachArrows': dict(file='good-coach-bad-coach', meshes=['GB_Arrow_', 'GB_Bonk'], shadow=0),
 }
 
 
@@ -46,7 +54,7 @@ def lod(name): m = re.search(r'_LOD(\d)$', name); return int(m[1]) if m else 0
 def bake(g, name, spec):
     """All versions of one model at once. Returns its pieces as {(lod, aims): primitives}, its frames, its clips and the places the game asks for."""
     base = lambda i: g.by.get(re.sub(r'_LOD\d$', '', g.nodes[i]['name']), i)  # the lighter parts have no moves of their own and follow the full ones
-    meshes = [i for i, x in enumerate(g.nodes) if 'mesh' in x and x['name'].startswith(tuple(spec['meshes'])) and '_Col_' not in x['name']]
+    meshes = [i for i, x in enumerate(g.nodes) if 'mesh' in x and x['name'].startswith(tuple(spec['meshes'])) and not x['name'].startswith(tuple(spec.get('without', ()))) and '_Col_' not in x['name']]
     if not meshes: raise SystemExit(f'{name}: no meshes called {spec["meshes"]}. There are: {sorted(x["name"] for x in g.nodes if "mesh" in x)}')
     spots = {}
     for s in spec.get('spots', ()):
@@ -68,13 +76,19 @@ def bake(g, name, spec):
     clips = []
     for a in anims or [None]:
         c = Clip(g, a, None); c.span(needs); label = slug(a['name']).split('_')[-1] if a else 'Idle'
-        clips.append((spec.get('clips', {}).get(label, label), c))
+        if label not in spec.get('drop', ()): clips += [(n, c) for n in spec.get('sets', {}).get(label, [spec.get('clips', {}).get(label, label)])]
     if len({n for n, _ in clips}) != len(clips): raise SystemExit(f'{name}: two clips with the same name: {[a["name"] for a in anims]}')
 
-    gone = lambda i: next((v for k, v in spec.get('only', {}).items() if any(g.nodes[n]['name'].startswith(k) for n in line(i))), None)
+    shows = {k: {v} for k, v in spec.get('only', {}).items()}  # the clips it shows in, for parts that come and go
+    for versions in spec.get('sets', {}).values():
+        for n, parts in versions.items():
+            for k in parts: shows.setdefault(k, set()).add(n)
+    for x in g.nodes:  # all but one of them are shrunk to nothing in the art. Here the version decides
+        if any(x['name'].startswith(k) for v in spec.get('sets', {}).values() for parts in v.values() for k in parts): x.pop('scale', None)
+    gone = lambda i: next((v for k, v in shows.items() if any(g.nodes[n]['name'].startswith(k) for n in line(i))), None)
     rest = Clip(g, None, None); rest.span(set())
     flat = lambda i: bool(gone(i)) or abs(np.linalg.det(rest.place(i)[0][:3, :3])) < .1  # parts that flicker or come and go may rest at any size, so they keep their own space
-    bones, known, pieces, mixed = [], {}, {}, 0  # bones: (node, bind matrix, the only clip it shows in)
+    bones, known, pieces, mixed = [], {}, {}, 0  # bones: (node, bind matrix, the only clips it shows in)
 
     def bone(key, node, bind, only=None):
         if key not in known: known[key] = len(bones); bones.append((node, bind, only))
@@ -110,13 +124,24 @@ def bake(g, name, spec):
     if mixed: print(f'   {name}: {mixed} points hang between the aiming part and the rest')
     rows, table, places = [], {}, {s: {} for s in spots}
     for label, c in clips:
-        m = np.stack([(np.tile(np.eye(4), (c.n, 1, 1)) if n is None else c.place(n) if not only or only == label else np.zeros((c.n, 4, 4))) @ bind for n, bind, only in bones], 1)
+        m = np.stack([(np.tile(np.eye(4), (c.n, 1, 1)) if n is None else c.place(n) if not only or label in only else np.zeros((c.n, 4, 4))) @ bind for n, bind, only in bones], 1)
         out = np.zeros((c.n, len(bones), 3, 4)); out[..., :3] = P3 @ m[..., :3, :3] @ P3; out[..., 3] = m[..., :3, 3] @ P3
         table[label] = [sum(len(r) for r in rows), c.n, label == 'Idle' and c.n > 1 or label in spec.get('loop', ())]; rows.append(out)
         for s, i in spots.items():
             f = c.place(i); r = P3 @ f[:, :3, :3] @ P3; at = f[:, :3, 3] @ P3 * 100
             places[s][label] = [round(float(v), 3) for k in range(c.n) for v in (*at[k], *to_quat(r[k]))]
     return pieces, np.concatenate(rows), table, places, [s for s, i in spots.items() if i in aimed]
+
+
+def worn(g, bone, spec):
+    """Clips for something without any, on a bone of the surfer. It has to lie where it would be on a surfer at rest."""
+    skin = g.j['skins'][0]; k = [g.nodes[i]['name'] for i in skin['joints']].index(bone); node = skin['joints'][k]; bind = g.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)[k]
+    rows, table = [], {}
+    for a in sorted(g.j['animations'], key=lambda a: a['name']):
+        c = Clip(g, a, None); c.span({ch['target']['node'] for ch in a['channels']}); m = c.place(node) @ bind; label = slug(a['name']).split('_')[-1]
+        out = np.zeros((c.n, 1, 3, 4)); out[..., :3] = (P3 @ m[:, :3, :3] @ P3)[:, None]; out[..., 3] = (m[:, :3, 3] @ P3)[:, None]
+        table[label] = [sum(len(r) for r in rows), c.n, label in spec.get('loop', ())]; rows.append(out)
+    return np.concatenate(rows), table
 
 
 def exr(path, rgba):
@@ -157,6 +182,10 @@ if __name__ == '__main__':
         if not os.path.exists(path): print('MERGED missing', spec['file']); continue
         if have.get('file') != spec['file']: have = dict(file=spec['file'], glb=Glb(path))
         g = have['glb']; pieces, m, clips, places, aimed = bake(g, name, spec); used, listed = set(), []
+        if 'worn' in spec:
+            on = os.path.join(src, spec['worn'][0] + '.glb')
+            if not os.path.exists(on): print('MERGED missing', spec['worn'][0]); continue
+            m, clips = worn(Glb(on), spec['worn'][1], spec)
         for (k, turn), prims in sorted(pieces.items()):
             piece = name + ('_Aim' if turn else '') + (f'_{k}' if k else ''); save(os.path.join(out, 'pieces', piece + '.glb'), prims); used |= set(prims)
             listed.append(dict(mesh=f'/Game/Art/Merged/{piece}.{piece}', lod=k, aim=turn))

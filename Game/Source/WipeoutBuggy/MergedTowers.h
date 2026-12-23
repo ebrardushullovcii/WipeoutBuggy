@@ -20,6 +20,8 @@ struct FMergeInfo
 	FString Sound;
 	/** Where the two towers stand in the model and how wide the way through the middle is, in cm. */
 	float Place[2] = { -900.f, 900.f }, Gate = 0.f;
+	/** For merges with Kicker's ramp: how big it is next to her own. Her legs and tail grow with it. */
+	float Ramp = 1.f;
 	/** Seconds into the attack until it hits, how fast that runs through the crowd in cm/s (0 is everybody at once), and how far it turns to aim, in degrees. */
 	float HitSecond = 1.f, Speed = 0.f, Turn = 0.f;
 	/** Seconds they are stuck before it hurts, so the player sees them stuck. 0 hurts at once, like bosses always. */
@@ -44,6 +46,12 @@ struct FMerged
 	static inline bool bAnyRound = false, bFree = false;
 	/** No fast flashing: lamps glow evenly and there are fewer bolts. */
 	static inline bool bCalm = false;
+	/** Go With the Flow: how big the whirlpool is and how fast they drift to the middle, in percent, and whether they get rubber rings and cucumber. */
+	static inline float Pool = 100.f, Inwards = 100.f;
+	static inline bool bRings = true;
+	/** Good Coach, Bad Coach: her score from 6 to 10, or 0 to let the jump decide, and how many seconds the crowd has no idea where to run. */
+	static inline int32 Score = 0;
+	static inline float Hesitate = 0.5f;
 };
 
 /** Two finished towers side by side become one. Follows merge() and runMerged() in sim/more-towers.mjs. */
@@ -91,6 +99,9 @@ public:
 	bool IsAttacking() const { return AttackAt >= 0.f; }
 	/** Where the car starts to drive through the middle, for the F1 menu. False when there is no way through. */
 	bool Way(FVector& Start, FVector& Heading) const;
+	/** For the F1 menu: any of its movements, and what it does on the road, right here. Only the two with Max Volume do something there. */
+	void TryClip(FName Clip);
+	virtual void TryHere(const FVector& At) {}
 
 	virtual void End() override;
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override;
@@ -165,6 +176,8 @@ protected:
 	/** Where it aims, in degrees, and whether it may move right now. */
 	float Aim = 0.f, WantAim = 0.f;
 	bool bAimFree = true;
+	/** The movement goes round and round until this is off again. */
+	bool bGoesRound = false;
 	/** The road it attacks, for the ones that take a whole road, and where that road passes it. */
 	int32 Road = 0;
 	float RoadAt = 0.f;

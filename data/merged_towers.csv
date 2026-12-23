@@ -11,3 +11,5 @@ WackyWalter,Wacky Walter,GiantFan,Decoy,6.5,False,45,False,5400,0,150,False,Fals
 BugZapper,Bug Zapper,LightningTower,Decoy,8,False,50,False,4400,0,0,False,True,0,Surfers can't resist the pretty light. Bzzt,False
 FlumeOfDoom,Flume of Doom,Whirlpool,RampTower,7,False,50,False,7500,1.5,100,True,True,0,A 25 m water slide. Surfers get sucked in at the bottom and shot out at the top,False
 SpeedTrap,Speed Trap,Lighthouse,LifeguardPost,8,True,0,False,6000,4,0,False,False,0,NO RUNNING! She takes the photo and he writes the ticket. A whole road stops and looks guilty,False
+GoWithTheFlow,Go With the Flow,MaxVolume,Whirlpool,7,False,50,False,6500,3,0,True,True,0,Surfers drift down a giant whirlpool with their eyes closed. Drift around it to turn it faster,False
+GoodCoachBadCoach,"Good Coach, Bad Coach",MaxVolume,RampTower,7,False,50,False,8000,1,80,False,False,0,Half the crowd runs left and half runs right. Jump off the ramp to motivate every tower,False

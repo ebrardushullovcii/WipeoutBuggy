@@ -38,6 +38,7 @@ EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave
 EndlessBossEvery,5,waves,Same as the number of steps in endless_waves
 EndlessBothBossesFrom,10,waves,From this endless wave on the boss waves bring the halfway boss as well
 MergeXp,1500,XP,Price to merge two finished neighbours in endless mode
+SixteenSeconds,8,seconds,How long every tower is motivated after a jump over Good Coach Bad Coach
 StarsForRace,1,stars,Stars you need on a map before the race to the next one opens. The same for every map. With 1 any win is enough
 ThornBossShare,0.03,share,How much of the cactus hug a boss feels
 ThornRestSeconds,1,seconds,The same enemy is pricked at most this often

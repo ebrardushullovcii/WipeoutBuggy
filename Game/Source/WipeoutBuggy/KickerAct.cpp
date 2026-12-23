@@ -2,6 +2,7 @@
 #include "KickerAct.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
@@ -131,6 +132,7 @@ public:
 		if (Score >= 10) R.Fx()->Confetti(T.GetActorLocation() + FVector(0, 0, 1700), 70);
 		if (Flips && T.Stat("TrickFireRate") > 0.f) { Hot = FMath::Min(T.Stat("TrickMost", 4.f), (float)Flips) * T.Stat("TrickFireRate"); HotUntil = Now + T.Stat("TrickSeconds", 8.f); T.Cooldown = FMath::Min(T.Cooldown, 0.15f); }
 		if (const float Damage = T.Stat("LandDamage"); Damage > 0.f && bRewarded) FireLanding(Damage);
+		if (const ATowerActor* Whole = MergedTowers::Whole(R, T); Whole && Whole->Info->Name == "GoodCoachBadCoach") return FString(); // there they hold up a score together
 		return FString::Printf(TEXT(". Kicker: %d of 10%s"), Score, Now < HotUntil && Flips ? TEXT(", her kid shoots faster") : TEXT(""));
 	}
 

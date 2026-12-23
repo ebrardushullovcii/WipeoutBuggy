@@ -41,6 +41,8 @@ struct FMax
 	static FString Promise(const ARoundGame& Round, const FVector& Where, FName Type);
 	/** How good a place is for him: for the players who play by themselves. */
 	static float Worth(const ARoundGame& Round, const FVector& Where, FName Type);
+	/** Every tower on the map gets a tape from this Max for so many seconds. For Good Coach, Bad Coach. */
+	static void Motivate(ARoundGame& Round, const ATowerActor& Max, float Seconds);
 	/** Share of all tower damage in this round that came from him, and how many tapes were handed out. */
 	static float Share();
 	static int32 Handed();
