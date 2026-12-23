@@ -11,6 +11,7 @@
 #include "RoundScreens.h"
 #include "TowerActor.h"
 #include "UnrealClient.h"
+#include "WeaponAct.h"
 
 AWeaponTest::AWeaponTest()
 {
@@ -47,9 +48,11 @@ void AWeaponTest::Begin(const FString& What)
 	if (Mode.Len()) return;
 	if (What == TEXT("all"))
 	{
-		for (const TCHAR* W : { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("WhaleDrop"), TEXT("LoudSpeakers"), TEXT("DiscoBall"), TEXT("HarpoonChain"), TEXT("GiantOctopus") })
+		for (const TCHAR* W : { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("LoudSpeakers"), TEXT("DiscoBall"), TEXT("HarpoonChain"), TEXT("GiantOctopus") })
 			for (const int32 Level : { 1, 5 }) Items.Add({ W, Level });
 		Items.Add({ "Tsunami", 1 }); Items.Add({ "Pinball", 1 });
+		// Weapons in their own files, and merged ones among them, which only have one level
+		for (const FWeaponActMaker* M : FWeaponActMaker::All()) for (const int32 Level : { 1, 5 }) if (Level <= FLoadout::MostWeaponLevel(M->Weapon)) Items.Add({ M->Weapon, Level });
 		return;
 	}
 	What.ParseIntoArray(List, TEXT("+"));
