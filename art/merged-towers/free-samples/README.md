@@ -98,7 +98,9 @@ All clips run at 30 frames a second and stay in place. `FreeSamples_Attack` and 
 - **Lure them.** From frame 1, enemies in reach run to the ice cream. Around the big one, a surfer stands 5.85 m from the middle of Big Phony and looks at it. For groups that are too far away, let a `SampleCone` pop out of the ground between them. There a surfer stands 1.93 m from its middle, four or five to a cone.
 - **Lick, then freeze.** Everyone who arrived plays `Surfer_Lick`. On frame 36 they switch to `Surfer_LickStuck`, and `SampleIce` appears on the small ones. The clips show and hide the ice on the tower.
 - **The tongue** is its own mesh, `SurferTongue_Mesh`, with its own skeleton. Put it at the same place as the surfer and start `Tongue_Lick`, `Tongue_LickStuck` or `Tongue_LickFree` in the same moment as the surfer's clip of that name. All six looks use the same one.
-- **The bag.** Attach `HandbagBig` and `BagFrost` to the bone `bag`, without an offset, before `FreeSamples_BagReady` starts. On **frame 16 of `FreeSamples_BagThrow` (0.5 s)** let go of both and fly them to the crowd like any other bag. The bag leaves 2.6 m above the ground and to the front, so turn it in the air. The clip hides nothing: when the door is shut, there should be no bag on the bone.
+- **The bag.** Attach `HandbagBig` to the bone `bag`, without an offset, before `FreeSamples_BagReady` starts, and let it stand still on frame 1 of `HandbagBig_Idle`. He doesn't throw this one himself, so his clips `BagTake`, `BagHold` and `BagPunch` aren't needed here.
+- **Let it go on frame 16 of `FreeSamples_BagThrow` (0.5 s).** From then on it flies like [his other bags](../../road-items/README.md). At that moment its root is at x 8.95, y −4.91, z 3.91 from the middle of the pair, and `HandbagBig_Fly` starts on **frame 21**, so its place and tilt fit. For a flight of 1.6 s that's a speed of 1.08. The clip hides nothing: when the door is shut, there should be no bag on the bone.
+- **The frost** `BagFrost` goes on the bag's bone `front_hi`, at the place where it fits when both roots are at the same spot. Hide it when `HandbagBig_Burst` starts.
 - **When the bag bursts,** the purse lies there in `PurseIce`. The surfers around it can play `Surfer_LickStuck` for a moment, and then walk at half speed for 4 seconds. That needs the column `BagSlowSeconds`, which docs/big-phony.md already asks for.
 - **If no clip is playing,** hide `FreeSamples_Ice`, and mind that the pose without a clip shows the ice and the sign SOLD OUT.
 
@@ -134,6 +136,7 @@ Three materials belong to the finished towers and use their maps: `Brain Freeze 
 - With 161 thousand triangles it's as heavy as the Slushie Machine. Use the lighter versions early.
 - **It's a busy tower.** From far away you read the ice cream, his face and the red sign. Everything on the small signs is for up close.
 - The bag comes out at the front of the freezer, never at the back. If the crowd is behind the tower, it has to fly around or over it.
+- `BagFrost` doesn't bend with the bag. In the air the bag's sides move about 10 cm under it, and its handles more, so a few flakes float for a moment. The way from the freezer into `HandbagBig_Fly` is calculated, not looked at in motion.
 - The ice around the foot of the cone is one frozen shape that grows. Some cold mist from particles would help.
 - The hanging drips are thick and smooth, more like plastic than like melting ice cream.
 - Only Kip was looked at up close in the surfer clips. There are no clips for the big enemies. They could just walk past, or hold still.
