@@ -87,13 +87,13 @@ public:
 	// ---- from the F1 menu
 	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;
 	/** Every weapon picks its targets its own way. Off: whoever happens to be in reach, as it used to be. */
-	static inline bool bTastes = true;
+	static inline bool bTastes = false;
 	/** Whoever gets blown away takes others along. */
-	static inline bool bBowling = true;
+	static inline bool bBowling = false;
 	/** Ducks also burst when somebody hits the car. */
-	static inline bool bDucksHitBack = true;
+	static inline bool bDucksHitBack = false;
 	/** How much the beach ball grows for good with every 50 hits, in percent. */
-	static inline float BallGrowth = 2.5f;
+	static inline float BallGrowth = 0.f;
 	/** Fires even with nobody around, to look at the weapons in peace. */
 	static inline bool bAlways = false;
 	/** Which of the car parts and effects are left out of the picture. */

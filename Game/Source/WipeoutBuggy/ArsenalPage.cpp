@@ -106,10 +106,10 @@ namespace ArsenalPage
 	static FTunePageMaker TasteLines(TEXT("Weapon habits"), 44, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		P.Switch(TEXT("Every weapon picks its own targets (off: anyone in reach)"), "WeaponTastes", [] { return AArsenal::bTastes; }, [](bool b) { AArsenal::bTastes = b; }).Starts(1);
-		P.Switch(TEXT("Surfers who get blown away knock others over"), "Bowling", [] { return AArsenal::bBowling; }, [](bool b) { AArsenal::bBowling = b; }).Starts(1);
-		P.Switch(TEXT("Rubber ducks burst when somebody hits you"), "DucksHitBack", [] { return AArsenal::bDucksHitBack; }, [](bool b) { AArsenal::bDucksHitBack = b; }).Starts(1);
-		P.Number(TEXT("Beach ball grows with every 50 hits, 0 is never"), TEXT("%"), "BallGrowth", 0.5, 0, 25, 1, [] { return AArsenal::BallGrowth; }, [](double V) { AArsenal::BallGrowth = V; }).Starts(2.5);
+		P.Switch(TEXT("Every weapon picks its own targets (off: anyone in reach)"), "WeaponTastes", [] { return AArsenal::bTastes; }, [](bool b) { AArsenal::bTastes = b; }).Starts(0);
+		P.Switch(TEXT("Surfers who get blown away knock others over"), "Bowling", [] { return AArsenal::bBowling; }, [](bool b) { AArsenal::bBowling = b; }).Starts(0);
+		P.Switch(TEXT("Rubber ducks burst when somebody hits you"), "DucksHitBack", [] { return AArsenal::bDucksHitBack; }, [](bool b) { AArsenal::bDucksHitBack = b; }).Starts(0);
+		P.Number(TEXT("Beach ball grows with every 50 hits, 0 is never"), TEXT("%"), "BallGrowth", 0.5, 0, 25, 1, [] { return AArsenal::BallGrowth; }, [](double V) { AArsenal::BallGrowth = V; }).Starts(0);
 		P.Action(TEXT("Make the beach ball 500 hits older"), [Me] { if (ARoundGame* R = Round(Me->World())) R->Arms()->BallHits += 500; }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%.0f%% of its first size"), R ? R->Arms()->BallSize() * 100.f : 100.f); });
 	}, Shown);
 }
