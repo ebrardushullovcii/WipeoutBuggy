@@ -57,7 +57,7 @@ class Noise:
 
 
 streak, stain, tone = Noise(1, .55), Noise(2, 3.1), Noise(3, 8.)
-DEEP, JADE, MINT, PALE, FOAM = '05616e', '0a8683', '1fb39d', '8fe6d2', 'f8fffd'
+DEEP, JADE, MINT, PALE, SHADE, FOAM = '05616e', '0a8683', '1fb39d', '8fe6d2', 'c3f0e6', 'f8fffd'
 
 
 def concrete(x, y, k=.5, moss=.3):
@@ -79,14 +79,45 @@ def keys(table, f):
 
 
 # ---- materials, all of them read the painted colour 'Dye'
-LOOK = {'Concrete • wet': (.62, 0, .35), 'Burst water': (.17, .08, 0), 'Burst foam': (.55, .10, 0), 'Burst paint': (.36, 0, 0)}
+LOOK = {'Concrete • wet': (.62, 0, .35), 'Burst water': (.17, .08, 0), 'Burst jet': (.20, .10, 0), 'Burst foam': (.55, .10, 0), 'Burst paint': (.36, 0, 0)}
+RUNNING = {'Burst water': 2, 'Burst jet': 3}    # the two that run: maps/burst-flow.png slides over them, by this many pictures in 48 frames, so every clip that long closes. The second one also has holes
+BEAT = 48
+
+
+def running(t, b, tiles, torn):
+    """The water that runs. The same sums are in water.hlsl, for Unreal: change both together."""
+    def node(kind, x, y, **more):
+        n = t.nodes.new('ShaderNode' + kind); n.location = (x, y)
+        for k, v in more.items(): setattr(n, k, v)
+        return n
+    def sums(what, *given):
+        n = node('Math', -900, 0, operation=what)
+        for i, v in enumerate(given): t.links.new(v, n.inputs[i]) if hasattr(v, 'links') else setattr(n.inputs[i], 'default_value', v)
+        return n.outputs[0]
+    def step(v, edge, soft): n = node('MapRange', -500, 0, interpolation_type='SMOOTHSTEP'); t.links.new(v, n.inputs[0]); t.links.new(sums('SUBTRACT', edge, soft), n.inputs[1]); t.links.new(sums('ADD', edge, soft), n.inputs[2]); return n.outputs[0]
+    def blend(share, a, c):
+        n = node('Mix', -200, 0, data_type='RGBA')
+        for i, v in ((0, share), (6, a), (7, c)): t.links.new(v, n.inputs[i]) if hasattr(v, 'links') else setattr(n.inputs[i], 'default_value', (*rgb(v), 1) if i else v)
+        return n.outputs[2]
+    now = node('Value', -1800, 300); now.outputs[0].driver_add('default_value').driver.expression = 'frame / %d' % BEAT; picture = bpy.data.images.load(HERE + '/maps/burst-flow.png', check_existing=True); picture.colorspace_settings.name = 'Non-Color'
+    flow, foam = [t.nodes.new('ShaderNodeSeparateXYZ') for _ in (0, 1)]
+    for n, name in ((flow, 'Flow'), (foam, 'Foam')): t.links.new(node('UVMap', -1900, 0, uv_map=name).outputs[0], n.inputs[0])
+    def look(u, v): c = node('CombineXYZ', -1300, 0); t.links.new(u, c.inputs[0]); t.links.new(v, c.inputs[1]); i = node('TexImage', -1200, 0, image=picture); t.links.new(c.outputs[0], i.inputs[0]); r = node('SeparateColor', -1000, 0); t.links.new(i.outputs[0], r.inputs[0]); return r.outputs
+    u, v = flow.outputs[0], flow.outputs[1]; one = look(u, sums('SUBTRACT', v, sums('MULTIPLY', now.outputs[0], tiles))); two = look(sums('ADD', u, .37), sums('SUBTRACT', v, sums('MULTIPLY', now.outputs[0], tiles + 1)))      # a second, faster layer, so the foam boils and doesn't just slide
+    both = lambda c, k: sums('ADD', sums('MULTIPLY', one[c], k), sums('MULTIPLY', two[c], 1 - k)); white, hole = both(1, .66), both(2, .6)
+    colour = blend(step(one[0], .30, .02), DEEP, JADE); colour = blend(step(one[0], .62, .02), colour, MINT); dye = t.nodes['Color Attribute'].outputs[0]; colour = blend(.35, colour, dye)
+    edge = sums('SUBTRACT', 1.02, foam.outputs[0])
+    if torn: rim = sums('SUBTRACT', 1, step(hole, sums('ADD', foam.outputs[1], .10), .02))
+    colour = blend(step(white, sums('SUBTRACT', edge, .09), .015), colour, PALE); foamy = step(white, edge, .015)
+    if torn: foamy = sums('MAXIMUM', foamy, sums('MULTIPLY', rim, sums('GREATER_THAN', foam.outputs[1], .02))); t.links.new(sums('GREATER_THAN', hole, foam.outputs[1]), b.inputs['Alpha'])
+    return blend(foamy, colour, blend(step(sums('ADD', sums('MULTIPLY', one[2], .5), sums('MULTIPLY', two[0], .5)), .42, .02), SHADE, FOAM))
 
 
 def material(name):
     if name in bpy.data.materials: return bpy.data.materials[name]
     rough, glow, grain = LOOK[name]; m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = rough
     a = t.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Dye'; a.location = (-600, 300); t.links.new(a.outputs[0], b.inputs['Base Color'])
-    if name == 'Burst water': b.inputs['Specular IOR Level'].default_value = .28
+    if name in RUNNING: a.name = 'Color Attribute'; out = running(t, b, RUNNING[name], name == 'Burst jet'); t.links.new(out, b.inputs['Base Color']); t.links.new(out, b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = glow; b.inputs['Specular IOR Level'].default_value = .28; return m
     if grain:                                   # the map's own concrete: two sizes of grain and a little bump, the same nodes as in map-dam.blend
         out = a.outputs[0]; at = t.nodes.new('ShaderNodeTexCoord')
         for f, low in ((grain, .55), (grain * 16, .71)):
@@ -98,11 +129,12 @@ def material(name):
 
 
 class Mesh:
-    """Collects points, faces, a colour for every corner, and weights. Closed shapes are turned right side out."""
-    def __init__(self): self.v = []; self.w = []; self.f = []; self.c = []; self.m = []; self.sm = []; self.bone = 'root'; self.mat = 'Concrete • wet'; self.M = I4
+    """Collects points, faces, a colour for every corner, weights, and for water how it runs. Closed shapes are turned right side out."""
+    def __init__(self): self.v = []; self.w = []; self.f = []; self.c = []; self.uv = []; self.m = []; self.sm = []; self.bone = 'root'; self.mat = 'Concrete • wet'; self.M = I4
 
-    def add(self, pts, faces, colour, sm=False, weight=None, closed=True):
-        """colour: one, one per face, or one per point (in a dict under 'points'). weight: a bone, or one {bone: share} per point."""
+    def add(self, pts, faces, colour, sm=False, weight=None, closed=True, run=None):
+        """colour: one, one per face, or one per point (in a dict under 'points'). weight: a bone, or one {bone: share} per point.
+        run: for each face, four numbers per corner: across, along, how white (0 to 1), how torn (0 to 1)."""
         k = len(self.v); pts = [self.M @ V(p) for p in pts]; faces = given = [tuple(f) for f in faces]; n = len(pts)
         points = colour.get('points') if isinstance(colour, dict) else None; per_face = isinstance(colour, list)
         if closed:
@@ -113,6 +145,7 @@ class Mesh:
         self.v += pts; w = weight or self.bone; self.w += [({w: 1.} if isinstance(w, str) else w[i]) for i in range(n)]
         for i, f in enumerate(faces):
             self.f.append(tuple(k + j for j in f)); self.m.append(self.mat); self.sm.append(sm)
+            e = run[i] if run else [(0., 0., 0., 0.)] * len(f); self.uv.append(e[::-1] if f != given[i] else e)
             q = colour[i] if per_face else colour              # a list in place of a colour holds one for every corner
             if isinstance(q, list): self.c.append([rgb(x) for x in (q[::-1] if f != given[i] else q)])
             else: self.c.append([rgb(points[j]) for j in f] if points else [rgb(q)] * len(f))
@@ -142,6 +175,21 @@ class Mesh:
         a = 1 + (m - 2) * n
         for j in range(n): f.append((a + j, a + (j + 1) % n, len(v) - 1)); c.append(tint(m))
         self.add(v, f, c, sm)
+
+    def water(self, rows, run, colour, weight=None, loop=False):
+        """A thin skin of water, seen from both sides. rows of points along the way, run(row, column) gives the four numbers, colour(row, column) the paint. In a loop the last column is the first one again, one picture further."""
+        n = len(rows[0]); f = []; e = []; c = []
+        for i in range(len(rows) - 1):
+            for j in range(n if loop else n - 1): q = ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)); f.append(tuple(a * n + b % n for a, b in q)); e.append([run(a, b) for a, b in q]); c.append([colour(a, b) for a, b in q])
+        self.add([p for r in rows for p in r], f, c, True, weight, False, e)
+
+    def drop(self, p, r, way, long_=1.7, n=6):
+        """A drop in flight: round in front, longer and narrower behind."""
+        p = V(p); d = V(way).normalized(); x = d.cross(Z if abs(d.z) < .9 else X).normalized(); y = d.cross(x); n = max(5, n - 2 * LEVEL); prof = ((.58, .80), (-.25, 1.), (-long_ * .78, .62)) if not LEVEL else ((.45, .9), (-long_ * .5, .75)); v = [p + d * r]; f = []
+        for q, w in prof: v += [p + (d * q + (x * cos(tau * j / n) + y * sin(tau * j / n)) * w) * r for j in range(n)]
+        v.append(p - d * r * long_ * 1.12); f += [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)]
+        for i in range(len(prof) - 1): f += [(1 + i * n + j, 1 + (i + 1) * n + j, 1 + (i + 1) * n + (j + 1) % n, 1 + i * n + (j + 1) % n) for j in range(n)]
+        k = 1 + (len(prof) - 1) * n; f += [(k + j, len(v) - 1, k + (j + 1) % n) for j in range(n)]; mid = p.z; self.add(v, f, {'points': [mix('9fe3d6', FOAM, .55 + .6 * (q.z - mid) / r) for q in v]}, True)
 
     def tube(self, path, r, colour, n=7, sm=True, flat=1., weight=None, round_ends=False):
         path = [V(p) for p in path]; r = list(r) if isinstance(r, (list, tuple)) else [r] * len(path)
@@ -174,6 +222,7 @@ class Mesh:
         me = bpy.data.meshes.new(name); me.from_pydata(self.v, [], self.f); o = bpy.data.objects.new(name, me); col.objects.link(o)
         used = sorted(set(self.m)); [me.materials.append(material(m)) for m in used]; me.polygons.foreach_set('material_index', [used.index(m) for m in self.m]); me.polygons.foreach_set('use_smooth', [True] * len(self.f))
         a = me.color_attributes.new('Dye', 'FLOAT_COLOR', 'CORNER'); a.data.foreach_set('color', [q for f in self.c for c in f for q in (*c, 1.)])
+        for name, k in (('Flow', 0), ('Foam', 2)): me.uv_layers.new(name=name).data.foreach_set('uv', [x for f in self.uv for e in f for x in e[k:k + 2]])
         groups = {b.name: o.vertex_groups.new(name=b.name) for b in rig.data.bones}
         for i, w in enumerate(self.w):
             t = sum(w.values())
@@ -245,27 +294,9 @@ def slab(b, w, l, t, seed, top=None, broken='NESW', moss=.35, bars=4):
 
 
 # ---- water
-def stripes(seed, light=0.):
-    """Colours for water, one for every strip that runs along it. Towards the end (u = 1) all of them turn into foam."""
-    r = random.Random(seed); pool = [DEEP, JADE, MINT, FOAM, JADE, DEEP, MINT, JADE, PALE, DEEP, MINT]; k = r.randrange(11); order = pool[k:] + pool[:k]
-    def paint(x, u):
-        c = order[int(floor(x)) % 11]; return mix(mix(c, PALE, light + .45 * max(0, u - .3) ** 1.3), FOAM, smooth(.74, .97, u))
-    return paint
-
-
-def strips(n, seed, step=.35, thin=()):
-    """Where the borders between n strips lie across the water, -1 to 1. They swell, thin out and wander as u goes on."""
-    q = [Noise(seed * 50 + i, step) for i in range(n)]; side = [.7] + [1.] * (n - 2) + [.7]; side = [k * (.42 if i in thin else 1) for i, k in enumerate(side)]
-    def borders(u):
-        w = [(.24 + 1.3 * f(u + 3 + i * .37 * step) ** 2) * k for i, (f, k) in enumerate(zip(q, side))]; t = sum(w); x = [-1.]
-        for k in w: x.append(x[-1] + 2 * k / t)
-        return x
-    return borders
-
-
 def tongue(b, rig, name, base, out, height, width, curl, seed, life, fingers=3, sink=3.6, drops=3):
     """A sheet of water that shoots up, bends over and ends in fingers of foam. life(frame) gives length, curl and width, 1 is the full splash."""
-    r = random.Random(seed); base = V(base); out = V(out).normalized(); side = Z.cross(out); L = height * 1.22 + sink - 1.5; nu, nv = along(11), 4 * fingers; ph = r.uniform(-.5, .5); lines = strips(nv, seed, .45)
+    r = random.Random(seed); base = V(base); out = V(out).normalized(); side = Z.cross(out); L = height * 1.22 + sink - 1.5; nu, nv = along(14), 4 * fingers; ph = r.uniform(-.5, .5)
     def spine(u, g=1., c=1.):
         """The line in the middle: place and lean at u."""
         p = base - Z * sink; n = 16; du = u / n
@@ -287,24 +318,19 @@ def tongue(b, rig, name, base, out, height, width, curl, seed, life, fingers=3, 
         for k in (0, 1):
             row = []; ws = []
             for j in range(nv + 1):
-                u = i / nu * long_[j]; x = (2 * j / nv - 1) * (.35 + .65 * i / nu) + lines(i / nu)[j] * .65 * (1 - i / nu); p, a = spine(u); normal = out * cos(a) - Z * sin(a); half = width / 2 * (1 - .22 * u + .34 * (1 - u) ** 3); th = width * (.105 * (1 - u) + .022) * (1 - .55 * x * x)
+                u = i / nu * long_[j]; x = 2 * j / nv - 1; p, a = spine(u); normal = out * cos(a) - Z * sin(a); half = width / 2 * (1 - .22 * u + .34 * (1 - u) ** 3); th = width * (.105 * (1 - u) + .022) * (1 - .55 * x * x)
                 ridge = .035 * width * cos(tau * fingers * (x + 1) / 2 + pi) * u
                 row.append(p + side * x * half - normal * (.42 * x * x * half * (1 - .3 * u) + ridge) + normal * (th if k else -th)); ws.append(share(u))
             rows[k].append(row); W[k].append(ws)
-    b.mat = 'Burst water'; paint = stripes(seed * 3 + 1); n = nv + 1; pts = [p for k in (0, 1) for q in rows[k] for p in q]; ws = [w for k in (0, 1) for q in W[k] for w in q]; f = []; c = []; o = n * (nu + 1)
-    for k in (0, 1):
-        for i in range(nu):
-            for j in range(nv): a = k * o + i * n + j; q = (a, a + 1, a + 1 + n, a + n); lo, hi = paint(j + 5 * k, i / nu), paint(j + 5 * k, (i + 1) / nu); f.append(q if k else q[::-1]); c.append([lo, lo, hi, hi] if k else [hi, hi, lo, lo])
-    for i in range(nu): a = i * n; f += [(a, a + n, o + a + n, o + a), (a + nv, o + a + nv, o + a + nv + n, a + nv + n)]; c += [mix(MINT, FOAM, .25 + .8 * i / nu)] * 2
-    a = nu * n
-    for j in range(nv): f += [(a + j, a + j + 1, o + a + j + 1, o + a + j), (j, o + j, o + j + 1, j + 1)]; c += [FOAM, DEEP]
-    b.add(pts, f, c, True, ws)
-    b.mat = 'Burst foam'; rim = [(rows[0][nu][j] + rows[1][nu][j]) / 2 for j in range(nv + 1)]
-    b.tube(rim, [max(.16, width * .042) * (.8 + .5 * r.random()) for _ in rim], FOAM, 6, True, 1., [share(q) for q in long_], True)
-    for g in range(fingers):                    # heavy drops at the end of every finger, a few already loose
-        j = min(nv, int(round((g + .5) * nv / fingers))); p = rim[j]; d = (rim[j] - (rows[0][nu - 1][j] + rows[1][nu - 1][j]) / 2).normalized(); q = width * r.uniform(.060, .082); b.bone = B[3]
-        b.ball(p + d * q * .5, q, None, 8, 5)
-        for i in range(drops): p = p + d * q * r.uniform(1.9, 2.9) + side * r.uniform(-1.4, 1.4) * q - Z * i * q * .5; b.ball(p, q * r.uniform(.26, .5), None, 6, 4)
+    b.mat = 'Burst jet'; cut = V((r.random(), r.random()))
+    def run(k):
+        def at_(i, j): u = i / nu * long_[j]; x = 2 * j / nv - 1; return (cut.x + .5 * k + (x + 1) / 2 * width / 17, cut.y + u * L / 13, .16 + .30 * k + .72 * smooth(.35, .95, u), max(0, .74 * smooth(.52, 1.02, u) + .34 * smooth(.80, 1., abs(x)) * smooth(.1, .4, u)))
+        return at_
+    for k in (0, 1): b.water(rows[k], run(k), lambda i, j: mix(mix(DEEP, JADE, i / nu * 2), PALE, i / nu * 1.4 - .4), [w for q in W[k] for w in q])
+    b.mat = 'Burst foam'
+    for g in range(fingers):                    # drops tear off at the end of every finger
+        j = min(nv, int(round((g + .5) * nv / fingers))); p = (rows[0][nu][j] + rows[1][nu][j]) / 2; d = (p - (rows[0][nu - 1][j] + rows[1][nu - 1][j]) / 2).normalized(); q = width * r.uniform(.032, .048); b.bone = B[3]
+        for i in range(drops + 3): z = q * r.uniform(.45, 1.) * (1 - .1 * i); b.drop(p + d * q * (i * 1.5 - 2) + side * r.uniform(-2.6, 2.6) * q - Z * i * q * .35 + Z * r.uniform(-1, 1) * q, z, d - Z * .12 * i, r.uniform(1.2, 2.2))
     b.bone = 'root'
 
 

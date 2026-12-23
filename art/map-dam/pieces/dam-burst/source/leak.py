@@ -27,31 +27,28 @@ def jet(b, rig, k, spec):
     def share(u):
         for i in range(3):
             if u <= U[i + 1] or i == 2: t = max(0, min(1, (u - U[i]) / (U[i + 1] - U[i]))); return {B[i]: 1 - t, B[i + 1]: t}
-    tips = []; m = along(13)                                           # three bent sheets that fan out, striped like the water of the burst
-    for q, (roll, reach, broad, cols) in enumerate(((0, 1., 1., 9), (68, .80, .62, 6), (-58, .72, .55, 6))):
-        paint = stripes(k * 11 + q, .06); lines = strips(cols, k * 5 + q, .5); rows = []; ws = []; count = 3 if q == 0 else 2; roll = radians(roll + r.uniform(-14, 14)); long_ = [reach * (.80 + .20 * (.5 + .5 * cos(tau * (count * j / cols + .5)))) for j in range(cols + 1)]
-        for side_ in (0, 1):
-            for i in range(m + 1):
-                row = []
-                for j in range(cols + 1):
-                    u = i / m * long_[j]; y_ = 2 * j / cols - 1; y_ = y_ * i / m + lines(i / m)[j] * (1 - i / m); d = dir_(u); x = Z.cross(d).normalized(); y = d.cross(x); a = roll + .9 * u * (1 if k % 2 else -1); wide = r0 * broad * (.62 + 1.9 * u ** 1.25); e = x * cos(a) + y * sin(a); n_ = d.cross(e)
-                    row.append(at(u) + e * y_ * wide + n_ * wide * (.34 - .62 * y_ * y_) * (1 if q == 0 else .7) + n_ * (r0 * .30 * (1 - .45 * u) * (1 - .5 * y_ * y_) * (1 if side_ else -1))); ws.append(share(u))
-                rows.append(row)
-        n = cols + 1; pts = [p for w in rows for p in w]; o_ = n * (m + 1); f = []; c = []
-        for i in range(m):
-            lo_, hi_ = i / m, (i + 1) / m
-            for j in range(cols):
-                for side_ in (0, 1):
-                    z = side_ * o_ + i * n + j; g = (z, z + 1, z + 1 + n, z + n); lo, hi = paint(j + 4 * side_, lo_ * .95), paint(j + 4 * side_, hi_ * .95); f.append(g if side_ else g[::-1]); c.append([lo, lo, hi, hi] if side_ else [hi, hi, lo, lo])
-            z = i * n; f += [(z, z + n, o_ + z + n, o_ + z), (z + cols, o_ + z + cols, o_ + z + cols + n, z + cols + n)]; c += [mix(MINT, FOAM, .3 + .7 * i / m)] * 2
-        z = m * n
-        for j in range(cols): f += [(z + j, z + j + 1, o_ + z + j + 1, o_ + z + j), (j, o_ + j, o_ + j + 1, j + 1)]; c += [FOAM, DEEP]
-        b.mat = 'Burst water'; b.add(pts, f, c, True, ws)
-        for g in range(count): j = int(round((g + .5) * cols / count)); tips.append((long_[j], (rows[m][j] + rows[2 * m + 1][j]) / 2, broad))
-    b.mat = 'Burst foam'                                         # drops fly along with it
-    for u, p, z in tips: b.ball(p, r0 * z * r.uniform(.5, .75), None, 8, 5, weight_of(b, share(u)))
-    for i in range(16):
-        u = r.uniform(.12, .98) ** .7; d = dir_(u); x = Z.cross(d).normalized(); y = d.cross(x); a = r.uniform(0, tau); q = r0 * (.75 + 1.9 * u) * r.uniform(.8, 1.4); b.ball(at(u) + (x * cos(a) + y * sin(a)) * q, r0 * r.uniform(.14, .36), None, 6, 3, weight_of(b, share(u)))
+    def round_(u): d = dir_(u); x = Z.cross(d).normalized(); return x, d.cross(x), d
+    bump = Noise(k * 9 + 5, .16); cut = r.random(); n = max(6, 12 - 3 * LEVEL); m = along(22)
+    def pipe(wide, white, torn, lobes, drag, first=0.):
+        """A skin of water round the path. wide, white and torn change along it, drag lets it hang down as it slows."""
+        rows = []; ws = []; U_ = [first + (1.02 - first) * i / m for i in range(m + 1)]
+        for u in U_:
+            x, y, d = round_(u); q = r0 * wide(u); row = []
+            for j in range(n):
+                a = tau * j / n; z = q * (1 + (.10 + .12 * u) * cos(lobes * a + 5 * u + k) + .22 * (bump(j / n * 6 + 3.1 * u + 9 * lobes) - .5)); row.append(at(u) + x * cos(a) * z + y * sin(a) * z * (1 + .25 * u) - Z * drag * q * u * (.5 - .5 * sin(a)))
+            rows.append(row); ws += [share(u)] * n
+        b.water(rows, lambda i, j: (cut + j / n, cut + RUNNING['Burst jet'] * U_[i], white(U_[i]), torn(U_[i])), lambda i, j: mix(mix(DEEP, JADE, .4 + sin(tau * j / n)), PALE, U_[i] * .8), ws, True)
+    b.mat = 'Burst jet'
+    pipe(lambda u: .66 + .42 * u, lambda u: .14 + .52 * u ** 1.3, lambda u: .62 * smooth(.62, 1., u), 3, .1)                                      # the water itself
+    pipe(lambda u: .74 + 1.35 * u ** 1.15, lambda u: .30 + .52 * smooth(.0, .8, u), lambda u: .50 + .16 * u, 2, .5, .03)                        # what comes loose around it
+    b.mat = 'Burst foam'                                         # drops that fly from the hole to the lake, over and over. Each swarm is thrown a little differently
+    for g in range(3):
+        way, turn_, T_ = jet_path(v, s, yaw + r.uniform(-4, 4), pitch + r.uniform(-5, 4), speed * r.uniform(.93, 1.02)); n_ = '%s_drops%d' % (name, g + 1); d0 = turn_(.5); p0 = way(.5); go = t0 + 2 + g * min(LEAK_LOOP / 3, (LEAK_END - 4 - t0) / 2)      # all three are under way before the loop begins
+        def swarm(f, way=way, turn_=turn_, d0=d0, go=go):
+            w = f - go; u = (w % LEAK_LOOP) / LEAK_LOOP; ok = w >= 0
+            return way(u) if ok else at(0) - Z * 3, d0.rotation_difference(turn_(u)).to_matrix(), max(.001, smooth(0, .10, u) * (1 - smooth(.94, 1., u)) * (.75 + .5 * u)) if ok else .001
+        rig.bone(n_, p0, None, swarm); b.bone = n_; x = Z.cross(d0).normalized(); y = d0.cross(x)
+        for i in range(8): a = r.uniform(0, tau); q = r0 * r.uniform(.5, 2.3); b.drop(p0 + (x * cos(a) + y * sin(a)) * q + d0 * r.uniform(-3.2, 3.2), r0 * r.uniform(.12, .34) * (1.25 if i < 2 else 1), d0 + V((r.gauss(0, .1), r.gauss(0, .1), r.gauss(0, .1))), r.uniform(1.3, 2.4))
     # broken lip round the hole
     b.bone = B[0]; b.mat = 'Concrete • wet'; F = frame(v, s)
     for j in range(6): a = tau * j / 6 + r.uniform(-.2, .2); q = r0 * r.uniform(1.25, 1.6); z = r0 * r.uniform(.5, .85); d = F @ V((cos(a), sin(a), 0)); b.box(at(0) + d * q + F.col[2] * .15, (z * 1.4, z, z * .8), mix('a3b4bb', 'e2eae9', r.random()), F @ Matrix.Rotation(a, 3, 'Z') @ Matrix.Rotation(r.uniform(-.9, -.3), 3, 'Y'), .06)
@@ -59,11 +56,16 @@ def jet(b, rig, k, spec):
     p = at(1.); p.z = WATER; top = name + '_splash'
     def hit(f):
         g = smooth(t0 + 11, t0 + 20, f); q = 1 + .12 * sin(tau * (f / per + k * .3)); return (p - Z * (2 if g <= 0 else 0), Matrix.Identity(3), (max(.001, g) * (2 - q), max(.001, g) * (2 - q), max(.001, g) * q))
-    rig.bone(top, p, None, hit); b.bone = top; q = r0 * 2.3; n = 20; b.mat = 'Burst water'; tip = lambda j: (1.45 if j % 4 == 2 else .95 if j % 2 else .55) * q
-    ring = lambda f_, h: [p + V((cos(tau * j / n) * q * f_(j), sin(tau * j / n) * q * f_(j), h(j))) for j in range(n)]
-    b.grid([ring(lambda j: .75, lambda j: -.6), ring(lambda j: 1., lambda j: .25 * q), ring(lambda j: 1.25 + .12 * tip(j) / q, lambda j: .62 * tip(j)), ring(lambda j: 1.42 + .28 * tip(j) / q, lambda j: tip(j)), ring(lambda j: 1.16 + .1 * tip(j) / q, lambda j: .55 * tip(j)), ring(lambda j: .85, lambda j: .22 * q), ring(lambda j: .6, lambda j: -.6)], lambda i, j: (JADE, MINT, FOAM, FOAM, PALE, MINT)[i], True, True, True); b.mat = 'Burst foam'
-    for j in range(5): a = tau * (4 * j + 2) / n; b.ball(p + V((cos(a) * q * 1.95, sin(a) * q * 1.95, q * 1.5)), q * r.uniform(.13, .2), None, 7, 4)
-    for j in range(10): a = tau * j / 10 + r.uniform(-.15, .15); z = q * r.uniform(.26, .46); b.ball(p + V((cos(a) * q * 1.35, sin(a) * q * 1.35, z * .2)), (z * 1.2, z * 1.2, z * .8), None, 7, 4)
+    rig.bone(top, p, None, hit); b.bone = top; q = r0 * 2.3; n = max(10, 20 - 5 * LEVEL); b.mat = 'Burst jet'; tall = [r.uniform(.75, 1.3) for _ in range(5)]; tip = lambda j: (tall[int(5 * j / n) % 5] * (.55 + .45 * sin(tau * (5 * j / n) - pi / 2))) * q
+    def ring(rows, white, torn, long_, colour):
+        """Water that runs outwards from where the jet hits. rows: (how wide, how high) of each ring, for the j-th point."""
+        h = len(rows) - 1; b.water([[p + V((cos(tau * j / n) * w(j) * q, sin(tau * j / n) * w(j) * q, z(j))) for j in range(n)] for w, z in rows], lambda i, j: (cut + 3 * j / n, cut + long_ * i / h, white(i / h), torn(i / h)), lambda i, j: colour(i / h), None, True)
+    ring([(lambda j: .10, lambda j: .62 * q), (lambda j: .55, lambda j: .50 * q), (lambda j: .95, lambda j: .16 * q), (lambda j: 1.2, lambda j: -.5)], lambda u: .95 - .3 * u, lambda u: 0, .35, lambda u: PALE)                                  # it boils in the middle
+    ring([(lambda j: .85, lambda j: -.5), (lambda j: 1.0, lambda j: .30 * tip(j)), (lambda j: 1.18, lambda j: .72 * tip(j)), (lambda j: 1.42, lambda j: 1.05 * tip(j)), (lambda j: 1.72, lambda j: 1.18 * tip(j))], lambda u: .22 + .75 * u, lambda u: .72 * smooth(.45, 1., u), 1.3, lambda u: mix(DEEP, PALE, u))      # the crown
+    ring([(lambda j: 1.0, lambda j: .16), (lambda j: 2.0, lambda j: .13), (lambda j: 3.1, lambda j: .10)], lambda u: 1., lambda u: .22 + .66 * u, 1.3, lambda u: FOAM)                                                  # lace on the lake
+    b.mat = 'Burst foam'
+    for j in range(7): a = tau * j / 7 + r.uniform(-.25, .25); z = q * r.uniform(.8, 1.75); b.drop(p + V((cos(a) * q * 1.75, sin(a) * q * 1.75, z)), q * r.uniform(.05, .13), V((cos(a), sin(a), 1.2 - z / q)), r.uniform(1.2, 2.))
+    for j in range(7): a = tau * j / 7 + r.uniform(-.2, .2); z = q * r.uniform(.16, .36); b.ball(p + V((cos(a) * q * 1.22, sin(a) * q * 1.22, z * .1)), (z * 1.3, z * 1.3, z * .75), None, 8, 5)
     b.bone = 'root'
     if k in RIDERS:                                              # a fish surfs down the jet, once in 48 frames
         f0 = t0 + 16; body, tail = name + '_fish', name + '_fishtail'; size = 1.6
@@ -72,11 +74,6 @@ def jet(b, rig, k, spec):
         rig.bone(body, (0, 0, 0), None, place)
         def wag(f): p_, R, g = place(f); return p_ + R @ V((0, .7 * g, 0)), R @ Matrix.Rotation(.55 * sin(tau * f / 8), 3, 'Z'), g
         rig.bone(tail, (0, .7, 0), None, wag); fish(b, I4, body, tail, FISH[RIDERS[k]], k)
-
-
-def weight_of(b, w):
-    """The next ball follows these weights."""
-    b.bone = max(w, key=w.get); return None
 
 
 def plaster(b, rig):
