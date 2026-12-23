@@ -11,6 +11,7 @@ FILES = {
     **{n: 'more-weapons/' + n for n in ('tornado-drift', 'bubble-blower', 'meteor-landing', 'fire-trail', 'loud-speakers', 'disco-ball', 'harpoon-chain', 'giant-octopus', 'inflatable-flamingo', 'surfer-actions', 'breaker-actions', 'ufo', 'crab-crew')},
     **{n: 'whale-drop/' + n for n in ('whale', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
     **{n: 'super-weapons/' + n for n in ('pinball', 'tsunami', 'surfer-super')},
+    **{n: f'evolutions/{n}/{n}' for n in ('joyride', 'wobbly-tower', 'strike', 'grabby-water', 'synchronised-sharks', 'sticky-ball', 'angry-palm', 'nest-egg', 'dizzy-board', 'frying-pan', 'dinosaur-boots', 'wall-of-sound', 'walkies')},
     **{n: 'last-weapons/' + n for n in ('ghost-cars', 'lightning-link', 'roof-tower', 'sunscreen-slick')}, 'tower-babies': 'tower-babies/tower-babies', 'saw-wheels': 'more-weapons/saw-wheels',
 }
 # The personal wave has its own water and is exported with the round. Race items come later.

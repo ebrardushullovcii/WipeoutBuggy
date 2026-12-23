@@ -15,10 +15,10 @@ WIDTH = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
 P3 = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], float)  # glTF is Y up, Unreal is Z up and mirrored
 
 # File, then per piece: the node it hangs on. '^' in front: the object moves by itself, so its place is that of its parent.
-# only / but: which meshes below that node. spots: places the game asks for. lod: use the lighter mesh. loop: clips that go round, all others stop at the end.
+# only / but: which meshes below that node. spots: places the game asks for. lod: use the lighter mesh. hide: leave out what hangs on these bones. loop: clips that go round, all others stop at the end.
 PIECES = {
     'weapons': dict(Shark=dict(root='Shark', only=['Shark_Mesh']), Shark_Ripple=dict(shadow=0), ChumBucket={}, BeachBall=dict(root='BeachBall_Ball'), BeachBlaster={}, Coconut_Bomb={}, Coconut_Halves={}, Coconut_Target=dict(shadow=0),
-                    Mortar=dict(but=['Mortar_Turntable', 'Mortar_Barrel']), MortarTop=dict(root='Mortar_Turntable'), Duck=dict(root='^Duck'), DuckDispenser={}, Boomerang=dict(root='^Boomerang'), Catcher={}, WaveTap_L={}, WaveTap_R={}),
+                    Mortar=dict(but=['Mortar_Turntable', 'Mortar_Barrel']), MortarTop=dict(root='Mortar_Turntable', spots=['Mortar_Barrel']), Duck=dict(root='^Duck'), DuckDispenser={}, Boomerang=dict(root='^Boomerang'), Catcher={}, WaveTap_L={}, WaveTap_R={}),
     'items': dict(LootBox={}),
     'tornado-drift': dict(Tornado=dict(spots=['catch_1', 'catch_2', 'catch_3']), Washer={}),
     'bubble-blower': dict(Bubble=dict(shadow=0), Tuba=dict(but=['Tuba_RoofArms']), Tuba_RoofArms=dict(root='Tuba', only=['Tuba_RoofArms'], clips=0)),
@@ -34,7 +34,7 @@ PIECES = {
     'ufo': dict(UFO=dict(spots=['UFO_Grip']), Arcade=dict(but=['Arcade_HitchArms']), Arcade_HitchArms=dict(root='Arcade', only=['Arcade_HitchArms'], clips=0)),
     'crab-crew': dict(Crab={}, CrabKing={}, Toolbox=dict(but=['Toolbox_HitchArms', 'Toolbox_BumperArms']), Toolbox_HitchArms=dict(root='Toolbox', only=['Toolbox_HitchArms'], clips=0), Toolbox_BumperArms=dict(root='Toolbox', only=['Toolbox_BumperArms'], clips=0)),
     # The vampire and his five bottles are drawn by WeaponSunscreen.cpp, so nothing here is called Coffin like in places.json.
-    'sunscreen-slick': dict(Slick=dict(shadow=0, lod=1), Slick_Sun=dict(shadow=0, lod=1), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
+    'sunscreen-slick': dict(Slick=dict(shadow=0, lod=1), Slick_Sun=dict(shadow=0, lod=1), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), Coffin_Bald=dict(root='Coffin', but=['Bottle_'], hide=['shade']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
     # Ghost cars: every sheet in three patterns. The ironing board's second and third sheet come one by one, with the levels.
@@ -47,6 +47,20 @@ PIECES = {
     'roof-tower': dict(BabySeat_Shell=dict(root='BabySeat', only=['Seat_Shell', 'Sign_']), Baby_Mobile=dict(root='BabySeat', only=['Seat_Mobile', 'Mobile_Toys']), Baby_Milk=dict(root='BabySeat', only=['Seat_Milk'], clips=0), Baby_Crown=dict(root='BabySeat', only=['Seat_Crown'], clips=0),
                        **{'Baby_' + n: dict(root='BabySeat', only=['Baby_' + n], spots=['Shot_Spot_' + n]) for n in ('Riptide', 'BrainFreeze', 'Gusto', 'Livewire', 'BigPhony', 'Kicker')}, **{'Shot_' + n: dict(root='^Shot_' + n, shadow=0) for n in ('Riptide', 'BrainFreeze', 'Gusto', 'Livewire', 'BigPhony', 'Kicker')}),
     'tower-babies': dict(**{'Baby_' + n: dict(root=f'Baby_{n}_Rig', spots=['Shot_Spot_' + n]) for n in ('Glare', 'Gurgle')}, **{'Shot_' + n: dict(root='^Shot_' + n, shadow=0) for n in ('Glare', 'Gurgle')}),
+    # The mini evolutions
+    'joyride': dict(Joyride=dict(lod=1, spots=[f'net_{i}' for i in range(1, 7)])),
+    'wobbly-tower': dict(WobblyTower=dict(lod=1)),
+    'strike': dict(Lane=dict(but=['Lane_Arrows'], shadow=0, lod=1), Lane_Arrows=dict(root='Lane', only=['Lane_Arrows'], shadow=0, lod=1), Lane_End=dict(shadow=0, lod=1), StrikeBall=dict(lod=1), Pin=dict(lod=1), StrikeSign=dict(shadow=0, lod=1), CountBall={}),
+    'grabby-water': dict(GrabbyWater=dict(lod=1, shadow=0), DizzyRing=dict(lod=1, shadow=0)),
+    'synchronised-sharks': dict(SynchroShark=dict(lod=1), SynchroPool=dict(lod=1, shadow=0), ChumBucket_Flowers=dict(lod=1)),
+    'sticky-ball': dict(StickyBall=dict(lod=1, spots=[f'stick_{i:02}' for i in range(1, 15)]), GumBurst=dict(lod=1, shadow=0), BlasterGum=dict(lod=1)),
+    'angry-palm': dict(AngryPalm=dict(lod=1), MortarSprout=dict(lod=1)),
+    'nest-egg': dict(NestEgg=dict(but=['NestEgg_Chute'], lod=1), NestEgg_Chute=dict(root='NestEgg', only=['NestEgg_Chute'], lod=1), Recruit=dict(lod=1), BroodNest=dict(lod=1)),
+    'dizzy-board': dict(DizzyBoard=dict(lod=1), DizzyWind=dict(lod=1, shadow=0)),
+    'frying-pan': dict(Pan=dict(lod=1), Butter=dict(lod=1), Sizzle=dict(lod=1, shadow=0)),
+    'dinosaur-boots': dict(DinoBoots=dict(lod=1), RexBoots=dict(lod=1)),
+    'wall-of-sound': dict(SpeakerTower_A=dict(lod=1), SpeakerTower_B=dict(lod=1)),
+    'walkies': dict(Walkies=dict(lod=1, spots=['lead'] + [f'catch_{i}' for i in range(1, 9)]), Lead={}, LeadKnot=dict(lod=1)),
     'saw-wheels': dict(SawFish_Fish=dict(root='SawFish', but=['SawFish_Nose']), SawFish_Saw=dict(root='SawFish', only=['SawFish_Nose']), HalfBoards=dict(shadow=0)),
 }
 LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek')
@@ -177,6 +191,7 @@ def bake(g, name, spec):
                 inv = g.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); j, w = g.get(a['JOINTS_0']).astype(int), g.get(a['WEIGHTS_0']).astype(float)
                 k = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, k, 1), np.take_along_axis(w, k, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
                 j = np.where(w > 1e-4, j, j[:, :1])
+                gone = np.isin(j[:, 0], [q for q, n in enumerate(skin['joints']) if g.nodes[n]['name'] in spec.get('hide', ())])
                 table = {q: bone((x['skin'], q), skin['joints'][q], inv[q] @ away) for q in np.unique(j)}
                 j = np.vectorize(table.get)(j); v = v @ home[:3, :3].T + home[:3, 3]; nrm = nrm @ away[:3, :3]
             else:
@@ -189,6 +204,7 @@ def bake(g, name, spec):
             mat = spec.get('paint', {}).get(mat, mat)
             t = g.get(p['indices']).reshape(-1, 3).astype(int)
             if skin is None and np.linalg.det(m[:3, :3]) < 0: t = t[:, ::-1]
+            if skin: t = t[~gone[t].all(1)]
             slot = prims.setdefault(mat, dict(at={}, tris=[], n=0))
             for key, val in dict(POSITION=v, NORMAL=nrm, TEXCOORD_0=uv, TEXCOORD_1=j[:, :2], TEXCOORD_2=w[:, :2], TEXCOORD_3=np.stack([j[:, 2], w[:, 2]], 1)).items(): slot['at'].setdefault(key, []).append(np.asarray(val, np.float32))
             slot['tris'].append(t + slot['n']); slot['n'] += len(v)

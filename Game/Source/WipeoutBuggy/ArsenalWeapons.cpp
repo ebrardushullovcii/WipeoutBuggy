@@ -3,7 +3,7 @@
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "RoundGame.h"
-#include "WeaponAct.h"
+#include "WeaponTrick.h"
 
 namespace
 {
@@ -17,6 +17,11 @@ namespace
 bool AArsenal::Fire(FName N, const FShot& W)
 {
 	if (FWeaponAct* Mine = Act(N)) return W.bEvolved ? Mine->FireEvolved(W) : Mine->Fire(W);
+	if (FLateAct* X = Late(N))
+	{
+		const bool bShot = X->FireEvolved(FTricks::Stronger(W));
+		if (!X->KeepsWeapon()) return bShot;
+	}
 	if (N == "PersonalWave") return FireRing(W);
 	if (N == "SharkPack") return FireSharks(W);
 	if (N == "BeachBall") return FireBalls(W, false);
@@ -329,6 +334,7 @@ void AArsenal::MoveBombs(float Dt)
 		}
 		Say(Now2.bMeteor ? "MeteorLand" : "MortarLand", Now2.To, Now2.bMeteor ? 0.7f : 1.f);
 		Shake(Now2.To, Now2.bMeteor ? 0.4f : 0.25f);
+		if (FLateAct* X = Now2.bMeteor ? nullptr : Late("CoconutMortar")) X->LandedAt(Now2.To, Now2.W);
 	}
 }
 
@@ -360,6 +366,7 @@ void AArsenal::CarLanded(float AirTime)
 	Say("MeteorLand", At, FMath::Clamp(0.7f + 0.3f * High, 0.7f, 1.4f));
 	if (Dice.FRand() < 0.34f) After(0.25f, [this] { Say("MeteorRex", CarAt()); });
 	Shake(At, 0.4f + 0.3f * High);
+	if (FLateAct* X = Late("MeteorLanding")) X->LandedAt(At, W);
 	for (int32 i = 1; i < W.Count; ++i)
 	{
 		const FSurfer* S = Thickest(CarFlat(), 2500.f, W.Radius, W, 4);
@@ -413,6 +420,7 @@ void AArsenal::DuckBoom(FDuck& D)
 	Round->Fx()->Ring(At, W.Radius, Duckling, 0.28f);
 	Say("DuckBoom", At, 1.f, Size > 1.6f ? 0.65f : 1.f);
 	Shake(At, Size > 1.6f ? 0.3f : 0.12f);
+	if (FLateAct* X = Late("RubberDuckArmy")) X->LandedAt(At, W);
 }
 
 void AArsenal::MoveDucks(float Dt)
@@ -732,6 +740,7 @@ void AArsenal::MoveFire(float Dt)
 				F.At.Z = Floor(FVector2f(F.At.X, F.At.Y), F.At.Z);
 				F.Turn = OnSlope(F.At, YawAlong(Dir));
 				F.Born = T; F.Until = T + W.Seconds; F.Next = T + 0.1 + 0.05 * (Fires.Num() % 5); F.Radius = W.Radius; F.Length = Gone / N / 100.f; F.W = W; F.bBlue = W.L->Level >= 4; F.Seed = Dice.RandRange(0, 1000);
+				if (FLateAct* X = Late("FireTrail")) X->LandedAt(F.At, W);
 				Fires.Add(MoveTemp(F));
 			}
 			LastFire = At;

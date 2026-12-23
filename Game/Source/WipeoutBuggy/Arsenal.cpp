@@ -12,7 +12,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "SignKit.h"
-#include "WeaponAct.h"
+#include "WeaponTrick.h"
 
 namespace
 {
@@ -88,6 +88,11 @@ FWeaponAct* AArsenal::Act(FName Weapon)
 	return Acts.Add(Weapon, New).Get();
 }
 
+FLateAct* AArsenal::Late(FName Weapon)
+{
+	return FTricks::bTry || Load.IsEvolved(Weapon) ? static_cast<FLateAct*>(Act(FTricks::Late(Weapon))) : nullptr;
+}
+
 void AArsenal::Preload(FName Weapon)
 {
 	static const TMap<FName, TArray<FName>> Models = {
@@ -96,7 +101,7 @@ void AArsenal::Preload(FName Weapon)
 		{ "LoudSpeakers", { "BeatRing" } }, { "DiscoBall", { "DiscoBall" } }, { "HarpoonChain", { "HarpoonDog", "Chain_Meter" } }, { "GiantOctopus", { "OctoArm", "Squashed" } }, { "InflatableFlamingo", { "Flamingo", "Chain_Meter" } },
 		{ "GiantMode", { "Squashed" } }, { "Pinball", { "Boing", "Bonk" } }, { "Tsunami", { "FloWave" } } };
 	if (const TArray<FName>* List = Models.Find(Weapon)) for (const FName N : *List) Props.Need(N);
-	if (const FWeaponAct* X = Act(Weapon)) for (const FName N : X->Pieces()) Props.Need(N);
+	for (const FName Name : { Weapon, FTricks::Late(Weapon) }) if (const FWeaponAct* X = Act(Name)) for (const FName N : X->Pieces()) Props.Need(N);
 	if (const FPartLook* L = Looks.FindByPredicate([&](const FPartLook& X) { return X.Weapon == Weapon; })) Props.Need(L->Part);
 }
 
@@ -226,6 +231,7 @@ void AArsenal::DrawParts(float Dt)
 		FGun* G = Guns.Find(C.Name);
 		const FPartLook* L = Looks.FindByPredicate([&](const FPartLook& X) { return X.Weapon == C.Name; });
 		if (!G || !L || L->Places.IsEmpty()) continue;
+		if (const FLateAct* X = Late(C.Name); X && X->OwnPart()) continue; // the evolution draws it
 		const FPartMotion* M = nullptr;
 		for (const FPartMotion& X : Motions) if (C.Name == X.Weapon) M = &X;
 		FPartMotion Own;
@@ -269,7 +275,9 @@ void AArsenal::DrawParts(float Dt)
 			Props.Put("Mortar", At, NAME_None, 0.f, &G->Memo[0]);
 			float Yaw = 0.f;
 			if (Bombs.Num()) { const FVector D = At.InverseTransformPosition(Bombs.Last().To); Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - 90.f; }
-			Props.Put("MortarTop", FTransform(FRotator(0, Yaw, 0), FVector(0, 0, 10)) * At, "Mortar_Fire", Shot * 1.2f, &G->Memo[1]);
+			const FTransform Top = FTransform(FRotator(0, Yaw, 0), FVector(0, 0, 10)) * At;
+			if (FLateAct* X = Late(C.Name)) X->DrawOn(Top, Shot);
+			Props.Put("MortarTop", Top, "Mortar_Fire", Shot * 1.2f, &G->Memo[1]);
 			continue;
 		}
 		Props.Put(L->Part, At, Clip, Time, &G->Memo[0]);

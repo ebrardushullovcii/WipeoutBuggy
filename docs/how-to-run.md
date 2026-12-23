@@ -127,6 +127,7 @@ Blue lines differ from the default.
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
 | Weapon habits | Old and new side by side: how often the personal wave comes and how hard it hits, whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
+| Mini evolutions | Evolve the weapons on the car right away, and how each evolution works: how many there are, how fast they are, how far they reach and when they do their thing |
 | Weapon sizes | How big weapons look, all at once or one by one. It changes nothing about how far they hit |
 | Trick | Crowd surfing or the belly flop on any car, how long and how hard, how much rest in between |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |

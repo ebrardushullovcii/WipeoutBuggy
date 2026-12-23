@@ -116,6 +116,8 @@ private:
 	friend class FWeaponAct;
 	TMap<FName, TSharedPtr<FWeaponAct>> Acts;
 	FWeaponAct* Act(FName Weapon);
+	/** The mini evolution of a weapon whose own code is in ArsenalWeapons.cpp, once it has it. See TLateAct in WeaponTrick.h. */
+	class FLateAct* Late(FName Weapon);
 
 	/** One carried weapon: when it may fire again, and its part on the car. */
 	struct FGun
