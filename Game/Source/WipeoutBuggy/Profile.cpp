@@ -294,7 +294,7 @@ bool UProfile::IsRaceOpen(FName Map) const
 {
 	// A win on the map before it is enough, however hard. That win is worth at least one star there.
 	const FDataRow* R = UnlockOf("Race", Map);
-	return R && Owns(KMap, R->Name("OpensWith")) && (int32)FMath::CountBits(StarsOn(R->Name("OpensWith"))) >= FMath::Max(R->Int("Amount"), 1);
+	return R && Owns(KMap, R->Name("OpensWith")) && (int32)FMath::CountBits(StarsOn(R->Name("OpensWith"))) >= (R->Name("Needs") == "Win" ? FMath::Max(R->Int("Amount"), 1) : 1);
 }
 
 const FDataRow* UProfile::NextForStars() const
