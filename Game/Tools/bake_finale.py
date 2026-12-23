@@ -28,6 +28,8 @@ PIECES = {
     'kings-board': dict(KingsBoard=dict(root='Kings_Board')),
     'kings-ride-wave': dict(KingsRideWave=dict(root='KR_Rig', shadow=0)),
     'car-boards': {**{'Board_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Board ' + c]) for c in CARS}, **{'Wake_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Wake ' + c], shadow=0) for c in CARS}},
+    **{c.lower().replace(' ', '-') + '-board': {'Board_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Board ' + c]), 'Wake_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Wake ' + c], shadow=0)} for c in ('Lawnmower', 'Bumper Car', 'Swan Boat', 'Stretch Limo')},
+    'hay-bale': dict(HayBale=dict(root='HayBale')),
 }
 
 

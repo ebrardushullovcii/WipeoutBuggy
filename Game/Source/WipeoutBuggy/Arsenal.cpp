@@ -155,6 +155,9 @@ void AArsenal::LoadPlaces()
 			Place.Turn = -S->GetNumberField(TEXT("turn_z"));
 			Place.Where = S->GetStringField(TEXT("name"));
 			for (const TSharedPtr<FJsonValue>& B : S->GetArrayField(TEXT("blocked_by"))) Place.Blocked.Add(B->AsString());
+			// Racks of the lawnmower and the bumper car that it stands on.
+			const TArray<TSharedPtr<FJsonValue>>* Needs = nullptr;
+			if (S->TryGetArrayField(TEXT("needs"), Needs)) for (const TSharedPtr<FJsonValue>& N : *Needs) Place.Needs.Add(N->AsString());
 		}
 	};
 	for (const auto& P : Root->GetObjectField(TEXT("parts"))->Values)
@@ -227,6 +230,9 @@ void AArsenal::PlaceParts()
 	};
 	if (!Solve()) { Got.Reset(); Got.Init(0, List.Num()); }
 	for (int32 i = 0; i < List.Num(); ++i) if (FGun* G = Guns.Find(List[i]->Weapon)) G->Place = Got[i];
+	TArray<FString> Racks;
+	for (int32 i = 0; i < List.Num(); ++i) if (List[i]->Places.IsValidIndex(Got[i])) for (const FString& N : List[i]->Places[Got[i]].Needs) Racks.AddUnique(N);
+	if (Round->Car()) Round->Car()->ShowRacks(Racks);
 }
 
 TArray<FString> AArsenal::PartLabels() const

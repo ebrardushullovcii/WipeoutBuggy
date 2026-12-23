@@ -23,10 +23,22 @@ MORE['Surfer'] += ['surfer-bob', 'surfer-ballet', 'surfer-crab']
 # Go With the Flow and Good Coach, Bad Coach
 MORE['Surfer'] += ['surfer-flow', 'surfer-coach']
 ONCE |= {'Surfer_DriftDown', 'Surfer_Bonk'}
+# Tied into a hay bale by the lawnmower
+MORE['Surfer'] += ['surfer-baled']
 # The other enemies drive karts of their own. All five drivers stand side by side in one file, each on his own skeleton. Where they have a board, it's part of the kart.
 DRIVERS = dict(TowerBreaker='tower-breaker', CarHunter='car-hunter', KiteSurfer='kite-surfer', SmallSurfer='small-surfer', CrowdCarrier='crowd-carrier')
 for kind in DRIVERS: MORE.setdefault(kind, []).append('enemy-karts')
 KEEPS_BOARD |= {'Kart', 'KartWheelie', 'KartPitStop'}
+# Putting on Tank Topps's shirt and being proud of it: five skeletons in one file again. The kite surfer only gets the shirt.
+SHIRTS = dict(Surfer='rig_surfer', SmallSurfer='rig_small', TowerBreaker='rig_breaker', CarHunter='rig_hunter', CrowdCarrier='rig_carrier')
+for kind in SHIRTS: MORE.setdefault(kind, []).append('team-shirts')
+KEEPS_BOARD |= {'ShirtOn', 'ShirtProud'}; ONCE |= {'ShirtOn', 'ShirtProud'}
+RIGS = {'enemy-karts.glb': DRIVERS, 'team-shirts.glb': SHIRTS}  # which skeleton belongs to whom
+# What four merged towers do to the big enemies and the bosses. art/big-enemy-moves/source/export.py writes one file per skeleton, with nothing but clips the game wants.
+AT_TOWERS = dict(DRIVERS, SurfVan='surf-van', BoardGiant='board-giant', KiteCaptain='kite-captain', SharkRider='shark-rider', SurferKing='surfer-king')
+for kind, who in AT_TOWERS.items(): MORE.setdefault(kind, []).extend(f'{tower}-{who}' for tower in ('guilty', 'snow-globe', 'car-wash', 'free-samples'))
+ONCE |= {'Caught', 'LickFree', 'Refuse'}
+KEEPS_BOARD |= {'Caught', 'Guilty', 'Shaken', 'Trapped', 'Scrubbed', 'Lick', 'LickStuck', 'LickFree'}
 
 
 def read_exr(path):
@@ -46,7 +58,7 @@ for kind, data in kinds.items():
     own = {k: c for k, c in data['clips'].items() if not c.get('added')}
     count = sum(c['count'] for c in own.values()); rows = [read_exr(sheet)[:count]]; clips = dict(own)
     for f in files:
-        h = b.Glb(f); rig = h.by[DRIVERS[kind]] if f.endswith('enemy-karts.glb') else None
+        h = b.Glb(f); rig = h.by[RIGS[os.path.basename(f)][kind]] if os.path.basename(f) in RIGS else None
         skin = next(s for s in h.j['skins'] if rig is None or s['joints'][0] in h.below(rig)); names = [h.nodes[i]['name'] for i in skin['joints']]; inv = h.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
         if rig is not None: rest = b.Clip(h, None, None); rest.span(set()); inv = inv @ rest.place(rig)[0]  # from the place in the row back to the middle
         gone = set(order) - set(names)  # some clips were made without the board
@@ -79,4 +91,18 @@ for kind, (bone, x, y, z, big, nod) in HATS.items():
     at = (m[:, :, :3] @ [x, -y, z] + m[:, :, 3]) * 100; turn = m[:, :, :3] @ [[1, 0, 0], [0, c, -s], [0, s, c]]
     kinds[kind]['hat'] = [round(float(v), 3) for p, r in zip(at, turn) for v in (*p, *b.to_quat(r), big)]
     print(kind, 'has a place for a hat in', len(m), 'frames')
+# The merged towers again: how big everybody's globe is and how far he stands from the ice cream, both in metres at size 1, and where the foam and the bosses' small globe sit in every frame of their clip, like the hats above
+moves = json.load(open(os.path.join(art, 'big-enemy-moves', 'moves.json')))
+for kind, who in AT_TOWERS.items():
+    if kind not in kinds or 'bones' not in kinds[kind] or 'free-samples' not in moves: continue
+    data = kinds[kind]; far = moves['free-samples']['stands_from'].get(who, {})
+    data['towers'] = dict(globe=moves['snow-globe']['globe_scale'].get(who, 1), cone=far.get('sample_cone', 0), phony=far.get('big_phony', 0)); data['wears'] = {}
+    for thing, clip, where in (('Foam', 'Scrubbed', moves['car-wash']['foam']), ('Foam', 'Wash', moves['car-wash']['foam']), ('Globe', 'Souvenir', moves['snow-globe']['souvenir_globe'])):
+        if clip not in data['clips'] or who not in where: continue
+        c, on = data['clips'][clip], where[who]; m = read_exr(os.path.join(crowd, kind, f'bones_{kind}.exr')).astype(float)[c['start']:c['start'] + c['count']]; m = m.reshape(len(m), -1, 3, 4)[:, data['bones'].index(on['bone'])]
+        (sx, cx), (sy, cy), (sz, cz) = ((np.sin(a), np.cos(a)) for a in np.radians(on['turn'])); flip = np.diag([1, -1, 1])
+        sits = flip @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]]) @ [[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]] @ [[1, 0, 0], [0, cx, -sx], [0, sx, cx]] @ flip  # Blender's X, Y, Z order in Unreal's axes
+        at = (m[:, :, :3] @ (flip @ on['at']) + m[:, :, 3]) * 100; turn = m[:, :, :3] @ sits
+        data['wears'][thing] = dict(clip=clip, at=[round(float(v), 3) for p, r in zip(at, turn) for v in (*p, *b.to_quat(r), on['scale'])])
+    print(kind, 'at the merged towers:', data['towers'], ', '.join(f"{t} in {w['clip']}" for t, w in data['wears'].items()))
 json.dump(about or kinds['Surfer'], open(new if about else os.path.join(crowd, 'surfer_clips.json'), 'w'), indent=1)

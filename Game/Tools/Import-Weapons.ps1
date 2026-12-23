@@ -29,6 +29,7 @@ if ($Step -in 'all', 'export') {
     Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$kids\source\export.py") 'export-urchins')
   }
   $names | ForEach-Object { Copy-Item "$kids\$_.glb" $glb -Force }
+  Export-BigMoves $Blender $Art | ForEach-Object { Copy-Item $_.FullName $glb -Force }
   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
 }
 if ($Step -in 'all', 'bake') {

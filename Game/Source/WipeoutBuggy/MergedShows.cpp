@@ -35,7 +35,7 @@ protected:
 		const float Fast = FMath::Max(Merge.Speed * FMerged::Speed / 100.f, 100.f);
 		for (const float Side : { 1.f, -1.f })
 		{
-			float Z = T.GetActorLocation().Z + 200.f, Last = -1.f;
+			float Z = T.GetActorLocation().Z + 200.f, Before = -1.f;
 			for (float Metres = Side > 0.f ? 0.f : -Tile; RoadAt + Metres > 0.f && RoadAt + Metres < Way.Length(); Metres += Side * Tile)
 			{
 				const float Along = RoadAt + Metres;
@@ -44,9 +44,9 @@ protected:
 				Z = C->Ground(Middle, Z);
 				const FVector2f Heading = (Ahead - Behind).GetSafeNormal();
 				Tiles.Add({ FTransform(Facing(Heading) * FQuat(FVector::ForwardVector, FMath::Atan2(Up - Low, Tile * 100.f)), FVector(Middle.X, Middle.Y, (Up + Low) * 0.5f)), FMath::Abs(Metres) * 100.f / Fast, false });
-				Last = Along;
+				Before = Along;
 			}
-			if (Last < 0.f) continue;
+			if (Before < 0.f) continue;
 			// The round end closes it. Its flat side belongs to the last stretch.
 			const FTile& Edge = Tiles.Last();
 			const FTransform Close(Side > 0.f ? FQuat(FVector::UpVector, PI) : FQuat::Identity, FVector(0, Side * Tile * 50., 0));

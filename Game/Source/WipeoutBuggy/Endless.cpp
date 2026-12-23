@@ -78,7 +78,9 @@ void AEndless::SetNum(FName Name, float To)
 void AEndless::NewRound()
 {
 	Serial = Round->Serial;
-	Marks.Reset(); Sparks.Reset(); Shows.Reset(); Places.Reset(); Swaps.Reset(); Worth.Reset(); Looks.Reset();
+	Marks.Reset(); Sparks.Reset(); Shows.Reset(); Places.Reset(); Swaps.Reset(); Looks.Reset();
+	// A saved round brings its towers and their worth before this. Only those of the last round go.
+	for (auto It = Worth.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
 	Shout = FReactionShout(); Seen = 0; LastReaction = -100; Tidied = 0; Trying = EReaction::Num;
 	ReadTables();
 	if (Panel) Panel->Open(false);
@@ -156,7 +158,25 @@ FIntPoint AEndless::LookOf(const ARoundGame* Game, const ATowerActor& T)
 	return Main == 0 ? FIntPoint(Real.X, 2) : FIntPoint(2, Real.Y);
 }
 
+int32 AEndless::LeadOf(const ARoundGame* Game, const ATowerActor& T)
+{
+	const AEndless* E = Of(Game);
+	const FPathLook* L = E ? E->Looks.Find(&T) : nullptr;
+	return L ? L->Main : INDEX_NONE;
+}
+
+void AEndless::SetLead(const ARoundGame* Game, ATowerActor& T, int32 Path)
+{
+	AEndless* E = Of(Game);
+	if (!E || Path < 0 || Path > 1) return;
+	if (E->Serial != Game->Serial) E->NewRound(); // or its next step would forget this again
+	E->Looks.Add(&T, { Path, T.Tier[Path] >= 6 });
+	const FIntPoint Look = LookOf(Game, T);
+	T.ShowTiers(Look.X, Look.Y);
+}
+
 void AEndless::AddWorth(const ATowerActor& T, int32 Xp) { Worth.FindOrAdd(&T) += Xp; }
+int32 AEndless::AddedWorth(const ATowerActor& T) const { return Worth.FindRef(&T); }
 
 int32 AEndless::Refund(const ATowerActor& T) const
 {

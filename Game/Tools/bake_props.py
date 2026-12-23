@@ -142,7 +142,22 @@ PIECES.update({
     # What Mum takes off the surfers
     'tough-coast': {f'Loose_{n.title()}': dict(root=f'loose_{n}', clips=0) for n in ('pot', 'noodle', 'mitt', 'wing', 'grate')},
 })
-LOOPS = re.compile(LOOPS.pattern + r'|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
+# The surprises. The chest, what falls out of it and the sand stand on the same spot. The hats all bounce the same way.
+PIECES['runaway-chest'] = dict(RunawayChest={}, Spill=dict(shadow=0), Sand=dict(shadow=0))
+PIECES['tank-hats'] = {'Hat_' + n: dict(root=f'Hat_{n}_Rig') for n in ('SunHat', 'IceCreamCone', 'MoonCheese', 'CowboyHat', 'Cactus', 'SharkFin', 'HardHat', 'ShowerCap', 'Crown')}
+# The new cars' ghosts, in the same three patterns as the others
+for n, file in dict(Lawnmower='lawnmower', BumperCar='bumper-car', SwanBoat='swan-boat', StretchLimo='stretch-limo').items():
+    PIECES[file + '-ghost'] = {'Ghost_' + n + p: dict(root='Ghost_' + n, spots=['Puff_Spot_' + n], paint=dict(M_Weapons6_Sheet_White='Sheet' + p) if p else {}) for p in ('', '_Roses', '_Picnic')}
+# The limo wears all three cloths at once, so they change places
+PIECES['stretch-limo-ghost']['Ghost_StretchLimo_Roses']['paint'] = dict(M_Weapons6_Sheet_White='Sheet_Roses', M_Weapons6_Sheet_Roses='Sheet_Picnic', M_Weapons6_Sheet_Picnic='M_Weapons6_Sheet_White')
+PIECES['stretch-limo-ghost']['Ghost_StretchLimo_Picnic']['paint'] = dict(M_Weapons6_Sheet_White='Sheet_Picnic', M_Weapons6_Sheet_Roses='M_Weapons6_Sheet_White', M_Weapons6_Sheet_Picnic='Sheet_Roses')
+PIECES['red-carpet'] = dict(Carpet={}, CarpetBurrito={})
+# Tank Topps's loose shirts. The ones on the enemies' skeletons are in bake_worn.py.
+PIECES['shirt-roll'] = dict(Shirt_Roll=dict(root='X_Shirt_Roll'))
+PIECES['team-shirts'] = dict(Shirt_Shrunk=dict(clips=0), Shirt_Boss=dict(clips=0))
+# Clamantha's loose pieces, and Mr. Please, the loan shark, on his feet
+PIECES['bank-loose'] = dict(Xp_Sack=dict(root='X_Sack', clips=0), Coupon=dict(root='X_Coupon', clips=0), Contract=dict(root='X_Contract', clips=0), Loan_Shark=dict(root='X_Shark', clips=['Shark_Walk', 'Shark_Bite']), Clam_Star=dict(root='CL_Star', clips=0))
+LOOPS = re.compile(LOOPS.pattern + r'|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
 ONCE.add('Kraken_WalkTheDog')
 
 

@@ -106,12 +106,12 @@ namespace
 		double Gained = 0, Done = 0;
 		int32 Handed = 0;
 	};
-	FStage Current;
+	FStage StageNow;
 	/** Only one round is played at a time. */
 	FStage& StageOf(const ARoundGame& R)
 	{
-		if (Current.Round.Get() != &R) { Current = FStage(); Current.Round = &R; }
-		return Current;
+		if (StageNow.Round.Get() != &R) { StageNow = FStage(); StageNow.Round = &R; }
+		return StageNow;
 	}
 
 	FListener& ListenerOf(FStage& S, ATowerActor& T)
@@ -632,5 +632,5 @@ float FMax::Worth(const ARoundGame& Round, const FVector& Where, FName Type)
 }
 
 void FMax::Motivate(ARoundGame& Round, const ATowerActor& Max, float Seconds) { if (FMaxAct* Act = ActOf(&Max)) Act->Everybody(Seconds); }
-float FMax::Share() { return Current.Done > 0 ? float(Current.Gained / Current.Done) : 0.f; }
-int32 FMax::Handed() { return Current.Handed; }
+float FMax::Share() { return StageNow.Done > 0 ? float(StageNow.Gained / StageNow.Done) : 0.f; }
+int32 FMax::Handed() { return StageNow.Handed; }

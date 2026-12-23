@@ -6,11 +6,15 @@ Never saves the .blend. A new car needs one line in CARS, and its shape in Game/
 """
 import bpy, json, os, re, sys
 
-# Which meshes belong to the car, and which of them move on their own.
+# Which meshes belong to the car, and which of them move on their own. more: a second file with parts, like racks.
 CARS = {
     'MonsterTruck': dict(collection='MONSTER TRUCK', moving=r'Wheel_|Caliper_|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|TenTon$|Jaw$|Flap_'),
     'ShoppingCart': dict(collection='find Cart', moving=r'Wheel_|Fork_'),
     'Motorcycle': dict(root='Scorchfin_Lean', moving=r'Steer$|Slider$|FrontWheel$|RearWheel$|Swingarm$|ShockTop_|ShockRod_'),
+    'Lawnmower': dict(collection='LAWNMOWER', moving=r'Wheel_|Caliper_|Axle_|Blades$|Deck$|ChuteFlap$|GrassBag$|Gnome$|Rack_', more='lawnmower-racks.blend'),
+    'BumperCar': dict(collection='BUMPER CAR', moving=r'Wheel_|Caliper_|Ring$|Pole$|PoleTop$|Canopy$|Bell$|Rack_'),
+    'SwanBoat': dict(collection='SWAN BOAT', moving=r'Wheel_|Caliper_|Neck_|Beak$|Lid_|Crown$|Wing|Pedals$|Tail$|Sign$|Rope$|Rack_'),
+    'StretchLimo': dict(collection='STRETCH LIMO', moving=r'Wheel_|Caliper_|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|CarpetRoll$|TubWater$|Famous$|Flag_|Plant$'),
 }
 name, cache = sys.argv[sys.argv.index('--') + 1:][:2]
 car = CARS[name]; out = os.path.join(os.path.abspath(cache), 'cars', name); os.makedirs(out, exist_ok=True)
@@ -22,6 +26,10 @@ def top(o):
     return o
 
 
+if 'more' in car:  # parts that wait in a second file beside the car's own
+    with bpy.data.libraries.load(os.path.join(os.path.dirname(bpy.data.filepath), car['more'])) as (have, want): want.objects = [o for o in have.objects if re.match(car['moving'], o)]
+    for o in want.objects: bpy.data.collections[car['collection']].objects.link(o); o.parent = None
+for o in bpy.data.objects: o.hide_viewport = False  # racks are hidden, and hidden parts don't know where they stand
 bpy.context.view_layer.update()
 everything = list(bpy.data.collections[car['collection']].all_objects) if 'collection' in car else [o for o in bpy.data.objects if top(o).name == car['root']]
 meshes = [o for o in everything if o.type == 'MESH' and '_LOD' not in o.name]

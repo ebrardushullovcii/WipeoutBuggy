@@ -127,7 +127,7 @@ int32 ACrowd::TowerNear(const FSurfer& S) const
 	for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
 	{
 		const ATowerActor* T = Round->AllTowers()[i];
-		if (!T || T->IsKnockedOut()) continue;
+		if (!T || T->IsKnockedOut() || MergedTowers::IsMerged(*T)) continue; // a merged tower takes its damage through its two halves
 		const FVector At = T->GetActorLocation();
 		if (const float D = FVector2f::DistSquared(FVector2f(At.X, At.Y), S.Flat()); D < Least) { Least = D; Best = i; }
 	}

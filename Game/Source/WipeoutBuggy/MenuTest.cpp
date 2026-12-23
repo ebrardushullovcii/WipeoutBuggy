@@ -389,11 +389,13 @@ void AMenuTest::Fill()
 	{
 		const auto Leave = [this] { return TFunction<void()>([this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }); };
 		const auto Saved = [this] { return FRoundSave::Get().Has(Me()); };
+		const auto Compare = [this] { Differs = FRoundSave::Get().Compare(*Round, Me()); };
+		const auto Same = [this] { if (!Differs.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("MENU: differs in %s"), *Differs); return Differs.IsEmpty(); };
 		const auto Back = [this] { return !Menu->IsOpen() && Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == 3 && Round->AllTowers().Num() == 4 && Round->Xp == 777; };
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { Menu->StartRound(); }, [this, Saved] { return !Menu->IsOpen() && Round->HasSetup() && !Saved(); }, false },
 			{ TEXT("example"), 1.5f, [this] { FRoundSave::Example(*Round); }, [Back, Saved] { return Back() && Saved(); } },
-			{ TEXT("compare"), 1.f, [this] { Differs = FRoundSave::Get().Compare(*Round, Me()); }, [this, Back] { if (!Differs.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("MENU: differs in %s"), *Differs); return Differs.IsEmpty() && Back(); } },
+			{ TEXT("compare"), 1.f, Compare, [Same, Back] { return Same() && Back(); } },
 			{ TEXT("left"), 1.5f, Leave(), [this, Saved] { return Menu->Current() == EMenu::Title && Saved() && Round->Wave() == 0 && Me().Rounds() == 0; } },
 			{ TEXT("continued"), 1.5f, [this] { Press(EKeys::Enter); }, Back },
 			// Leaving in the middle of a wave goes back to before it.
@@ -407,7 +409,15 @@ void AMenuTest::Fill()
 			// A lost round stays lost.
 			{ TEXT("saved"), 1.f, [this] { FRoundSave::Example(*Round); }, [Saved] { return Saved(); }, false },
 			{ TEXT("lost"), 4.f, [this] { Round->StartWave(); Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this, Saved] { return Menu->Current() == EMenu::Result && !Saved() && Me().Rounds() == 2; } },
-			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Spots.Is("Play"); } } };
+			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Spots.Is("Play"); } },
+			// Merged on a slope, a ramp, and in endless both paths to the end
+			{ TEXT("tricky_start"), 1.5f, [this] { Menu->StartRound(); }, [this] { return !Menu->IsOpen() && Round->Wave() == 0; }, false },
+			{ TEXT("tricky"), 1.5f, [this] { Differs = FRoundSave::Tricky(*Round); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %s"), *Differs); return Differs.Contains(TEXT("slope")) && Differs.Contains(TEXT("merged")) && Differs.Contains(TEXT("ramp")); } },
+			{ TEXT("tricky_compare"), 1.5f, Compare, Same },
+			{ TEXT("tricky_won"), 4.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Round->GetPhase() == ERoundPhase::Won; }, false },
+			{ TEXT("tricky_stay"), 1.6f, [this] { Round->KeepGoing(); Menu->Open(EMenu::None); }, [this] { return !Menu->IsOpen() && Round->IsEndless(); }, false },
+			{ TEXT("tricky_endless"), 1.5f, [this] { Differs = FRoundSave::Tricky(*Round); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %s"), *Differs); return Differs.Contains(TEXT("long paths")); } },
+			{ TEXT("tricky_endless_compare"), 1.5f, Compare, Same } };
 		return;
 	}
 	if (Name == TEXT("film"))

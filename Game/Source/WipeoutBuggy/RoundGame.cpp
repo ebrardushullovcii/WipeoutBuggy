@@ -5,6 +5,7 @@
 #include "ShoreKit.h"
 #include "ClamAct.h"
 #include "MapActors.h"
+#include "NewCars.h"
 #include "Arsenal.h"
 #include "Birds.h"
 #include "BuggyPawn.h"
@@ -99,6 +100,7 @@ void ARoundGame::BeginPlay()
 	Chests->Setup(this);
 	GetWorld()->SpawnActor<AFinds>()->Setup(this);
 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
+	if (Buggy) Buggy->OnBounced.AddWeakLambda(this, [this](float) { FNewCars::Rang(*this); });
 	GetWorld()->SpawnActor<AEndless>()->Setup(this);
 	Restart();
 }
@@ -133,6 +135,9 @@ void ARoundGame::TakeCar()
 
 void ARoundGame::Restart()
 {
+	// First, because merged towers still look at their tables when they go.
+	for (ATowerActor* T : Towers) if (T) T->Destroy();
+	Towers.Reset();
 	FGameData::Reload(); // so an edited CSV counts from the next round on
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
@@ -154,9 +159,8 @@ void ARoundGame::Restart()
 	TakeCar();
 	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
 	Dice.Initialize(RoundSeed);
-	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Roads.ForgetAdded();
-	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
+	Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
@@ -179,6 +183,7 @@ void ARoundGame::Restart()
 void ARoundGame::ResetTrick()
 {
 	if (Buggy) { Buggy->SetSurfing(false); Buggy->SetStunt(0.f, 0.f); }
+	FNewCars::Reset(*this);
 	Trick.Reset(Buggy ? Buggy->Model().Name : FName("Buggy"));
 }
 
@@ -347,6 +352,7 @@ void ARoundGame::Fight(float Dt)
 	}
 	Weapons->Advance(Dt);
 	Trick.Advance(*this, Dt);
+	if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
 	Thrower->Advance(Dt);
 	// The Dance floor's Drop: everything fires at once and reloads from there.
 	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
@@ -502,7 +508,7 @@ void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.Starti
 int32 ARoundGame::WeaponLevel() const { return Weapons ? Weapons->Load.WeaponLevel(CarInfo.StartingWeapon) : 1; }
 float ARoundGame::CarCharge() const { return (Surfers->Clock() < ChargedUntil ? ChargeRate : 0.f) + Trick.FireRate(); }
 float ARoundGame::FlyBonus() const { return Surfers->Clock() < FlyUntil ? FlyDamage : 0.f; }
-void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); Trick.Draw(*this, Art); }
+void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); Trick.Draw(*this, Art); FNewCars::Draw(*this, Art); }
 
 ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 {
@@ -553,8 +559,10 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 {
 	Surfers->Special.Beaten(S, From);
 	++News.Kills; ++News.WaveKills;
-	XpBank += S.Info->KillXp * XpShare();
-	News.XpEarned += S.Info->KillXp * XpShare();
+	const float KillXp = S.Info->KillXp * XpShare() * FNewCars::Worth(*this, From);
+	XpBank += KillXp;
+	News.XpEarned += KillXp;
+	FNewCars::Beaten(*this, S, From);
 	const int32 Whole = FMath::FloorToInt(XpBank);
 	Xp += Whole; XpBank -= Whole;
 	if (Dice.FRand() < S.Info->DropChance * XpShare()) { const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? Weapons->Floor(S.Flat(), S.Pos.Z) : S.Pos.Z); Drops.Add({ Down, S.Info->DropXp, 0.f, -1.f, Down }); }
@@ -750,6 +758,7 @@ void ARoundGame::ParkAtTowers(float Dt)
 
 void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 {
+	Earned += FNewCars::Landed(*this, L, Earned);
 	Weapons->CarLanded(L.AirTime);
 	Trick.Landed(*this, L);
 	++News.Landings; News.LastAir = L.AirTime;
@@ -796,6 +805,7 @@ void ARoundGame::LinkTowers()
 		}
 	}
 	FMax::Link(*this);
+	FNewCars::Link(*this);
 }
 
 void ARoundGame::TowersHelpCar(float Dt)

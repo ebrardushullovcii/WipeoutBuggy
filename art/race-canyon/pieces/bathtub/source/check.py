@@ -2,7 +2,7 @@
 Every file goes through a GLB and is compared with itself. Then: do the clips join without a jump, does the tub fit through the pipe, is there anything on the road, does he sit in the tub, do you only see front faces."""
 import json
 from base import *
-from mathutils.bvhtree import BVHTree
+sys.path.insert(0, os.path.dirname(HOME)); from faces import backs
 sys.path.insert(0, os.path.join(RACE, 'source')); import route as R; sys.path.pop(0)
 import tub, rider
 
@@ -58,17 +58,8 @@ arm, kip = b.objects; rider.sit(arm, rig); low = out = 0; walls = np.array([(.22
 for c, f in (('Launch', 30), ('Launch', 50), ('Launch', 70), ('Launch', 97), ('Launch', 120), ('Launch', 151), ('Float', 9), ('Float', 40)):
     p = inside(c, f); low = max(low, (.22 - p[:, 2]).max()); k = np.hypot(p[:, 0] / .95, p[:, 1] / 1.75) - np.interp(p[:, 2], walls[:, 0], walls[:, 1]); b_ = p[:, 2] < 1.1; out = max(out, (k[b_].max() if b_.any() else 0))
 say(low < .02 and out < .06, 'he stays inside the tub: %.2f through the bottom, %.2f through the side' % (low, out))
-bpy.ops.wm.read_factory_settings(use_empty=True)
 for file in ('bathtub', 'bathtub-lods'):
-    with bpy.data.libraries.load(os.path.join(HOME, file + '.blend')) as (a, b): b.objects = [n for n in a.objects if n.startswith('Pipe Tub') and 'rig' not in n]
-    for o in b.objects:
-        P = np.array([v.co[:] for v in o.data.vertices]); G = {g.index: g.name for g in o.vertex_groups}; part = [G[max(v.groups, key=lambda g: g.weight).group] for v in o.data.vertices]; rnd = np.random.default_rng(3)
-        for name in ('tub', 'chute', 'splash', 'burst', 'duck'):
-            F = [p.vertices[:] for p in o.data.polygons if part[p.vertices[0]] == name]; T = BVHTree.FromPolygons([V(q) for q in P], F); use = P[sorted({i for f in F for i in f})]; 
-            if not len(use): say(False, o.name, name, 'is gone'); continue
-            mid, far = use.mean(0), np.ptp(use, 0).max(); seen = back = 0
-            for d, j in zip(rnd.normal(size=(1500, 3)), rnd.uniform(-.45, .45, (1500, 3))):
-                d /= np.linalg.norm(d); h = T.ray_cast(V(mid + d * far * 2 + j * far), V(-d))
-                if h[0]: seen += 1; back += h[1].dot(V(-d)) > .05
-            back < seen * (.06 if 'LOD3' in o.name else .015) or say(False, '%s %s: %.1f%% of what you see is the back of a face' % (o.name, name, 100 * back / max(1, seen)))
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    with bpy.data.libraries.load(os.path.join(HOME, file + '.blend')) as (a, b): b.objects = [n for n in a.objects if 'rig' not in n and n != 'Sun']
+    for o in b.objects: much, who = backs(o); say(much < (4 if 'LOD' in o.name else 1.5), '%-24s %.1f%% of what you see is the back of a face' % (o.name, much), who)
 print('OUT', len(bad), 'problems'); assert not bad

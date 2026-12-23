@@ -4,7 +4,7 @@ python package.py          writes into the folder above."""
 from base import *
 import fir, clips, act
 
-ROW = {'Sneaky Fir Flowers': 'flowers', 'Sneaky Fir Stripes': 'stripes', 'Sneaky Fir Kid': 'kid'}; LESS = (.42, .14, .05)
+ROW = {'Sneaky Fir Flowers': 'flowers', 'Sneaky Fir Stripes': 'stripes', 'Sneaky Fir Kid': 'kid'}; LESS = (.42, .19, .06)
 
 
 def stage():
@@ -26,7 +26,7 @@ def build():
         bpy.ops.wm.read_factory_settings(use_empty=True); stage(); mats = materials(); acts = []
         for i, n in enumerate(ROW):
             rig = armature(n + ' rig', fir.BONES); rig['front'] = '-Y'
-            for k in ((1, 2, 3) if light else (0,)): b = B[n, k]; o = b.object(n + (' LOD%d' % k if k else ''), mats, rig, max(0, k - 1), 1, count(b, True) + int(count(b, False) * LESS[k - 1]) if k else None); o.hide_set(k > 1); o.hide_render = k > 1; print('OUT', o.name, tris(o), [round(q, 1) for q in o.dimensions])
+            for k in ((1, 2, 3) if light else (0,)): b = B[n, k]; o = b.object(n + (' LOD%d' % k if k else ''), mats, rig, max(0, k - 1), 1, count(b, True) + int(count(b, False) * LESS[k - 1]) if k else None); o.data.validate(); o.hide_set(k > 1); o.hide_render = k > 1; print('OUT', o.name, tris(o), [round(q, 1) for q in o.dimensions])
             if not light and not acts: clips.make(rig); acts = [(t.name, t.strips[0].action) for t in rig.animation_data.nla_tracks]
             elif not light:
                 rig.animation_data_create()

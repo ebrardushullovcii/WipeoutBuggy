@@ -110,7 +110,7 @@ private:
 	/** The bubble was made for the buggy. The bigger ones would stick out of it. The numbers are from its README. */
 	float Fit() const
 	{
-		static const TMap<FName, float> Sizes = { { "Motorcycle", 0.8f }, { "MonsterTruck", 1.25f }, { "TowTruck", 1.45f }, { "IceCreamTruck", 1.3f } };
+		static const TMap<FName, float> Sizes = { { "Motorcycle", 0.8f }, { "MonsterTruck", 1.25f }, { "TowTruck", 1.45f }, { "IceCreamTruck", 1.3f }, { "BumperCar", .95f }, { "SwanBoat", 1.1f }, { "Dragster", 1.2f }, { "StretchLimo", 1.3f } };
 		const float* Found = Sizes.Find(Car()->Model().Name);
 		return (Found ? *Found : 1.f) * FMath::Max(Car()->GetSize(), 1.f);
 	}

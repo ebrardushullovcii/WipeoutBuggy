@@ -24,7 +24,7 @@ Metres, Z up, front facing −Y, 30 frames a second. Color is painted into the l
 | | |
 |---|---|
 | Tub | 2.9 × 5.3 m as built, a third bigger in the air so you can read it from 50 m. "H2O!" on the end you see |
-| Triangles, near to far | 38,734 / 19,367 / 8,521 / 4,260 |
+| Triangles, near to far | 38,734 / 19,367 / 8,517 / 4,149 |
 | Bones | `root`, `tub`, `seat`, `suds`, `duck`, `bundle` (the rolled-up curtain), `chute`, `lip`, `bulge`, `burst`, `splash`, `ring` |
 
 ## Place

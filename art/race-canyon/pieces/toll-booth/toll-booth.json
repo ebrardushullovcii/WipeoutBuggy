@@ -1,0 +1,41 @@
+{
+ "about": "Metres, seconds and degrees in the space of race-canyon.blend. Yaw turns the front, -Y, towards the cars that come.",
+ "station": 1831.0,
+ "paper": {
+  "mesh": "Toll Paper",
+  "x": 1047.856,
+  "y": -438.601,
+  "z": 32.268,
+  "yaw": 253.31,
+  "roll": 5.37
+ },
+ "booth": {
+  "mesh": "Toll Booth",
+  "x": 1043.203,
+  "y": -454.118,
+  "z": 33.213,
+  "yaw": 253.31
+ },
+ "wake": {
+  "seconds_before_the_paper": 2.1,
+  "clip": "Toll_Wake",
+  "then": "Toll_Sleep"
+ },
+ "burst": {
+  "at": "the front of the first car touches the paper",
+  "clip": "Toll_Paper_Burst",
+  "then": "Toll_Paper_Torn"
+ },
+ "seconds": {
+  "bubble_pops": 0.0,
+  "jumps": 0.1,
+  "lands": 0.53,
+  "salutes": 0.97,
+  "paper_bursts": 2.1,
+  "scrap_lands_on_his_cap": 3.57,
+  "eyes_shut": 4.5,
+  "sits": 5.7,
+  "sign_says_asleep": 6.3,
+  "sleeps": 7.0
+ }
+}

@@ -28,6 +28,7 @@
 #include "Misc/Parse.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "MovingWater.h"
+#include "NewCarLooks.h"
 #include "PuffField.h"
 #include "Sea.h"
 #include "TunePanel.h"
@@ -329,7 +330,7 @@ FVector ABuggyPawn::CameraSpot() const { return Camera->GetComponentLocation(); 
 FTransform ABuggyPawn::CameraPlace() const { return FTransform(Camera->GetComponentQuat(), Camera->GetComponentLocation()); }
 float ABuggyPawn::CameraFov() const { return Camera->FieldOfView; }
 
-void ABuggyPawn::SetAir(float Gravity, bool bFly)
+void ABuggyPawn::SetAir(float Gravity, bool bFly, float High)
 {
 	float Floor = 0.f;
 	if (bFly)
@@ -342,7 +343,7 @@ void ABuggyPawn::SetAir(float Gravity, bool bFly)
 	FScopeLock Lock(&Guard);
 	Sim.AirGravity = Gravity;
 	Sim.bFly = bFly;
-	Sim.FlyZ = Floor + 780.f;
+	Sim.FlyZ = Floor + High;
 }
 
 void ABuggyPawn::Wear(const TCHAR* Mesh, const FVector& At)
@@ -547,6 +548,7 @@ void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor*, UPrimitiveComponent*, FV
 {
 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
 	Touched = NameOf(Hit);
+	if (Bounce(Away)) return;
 	FScopeLock Lock(&Guard);
 	Sim.Scrape(Away);
 }
@@ -703,7 +705,11 @@ void ABuggyPawn::WearShape()
 	// The taps of the personal wave were made for the buggy's sides.
 	for (UStaticMeshComponent* W : Worn) if (W) W->SetVisibility(C.Name == "Buggy");
 	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
+	FNewCarLooks::Wear(NewLooks, *this);
 }
+
+void ABuggyPawn::ShowRacks(const TArray<FString>& Names) { if (NewLooks) NewLooks->ShowRacks(Names); }
+bool ABuggyPawn::HasPlainLooks() const { return NewLooks && NewLooks->IsPlain(); }
 
 void ABuggyPawn::Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale) const
 {
@@ -797,6 +803,7 @@ void ABuggyPawn::MoveParts(float Dt)
 		Pose(Wheels[i], At, Way * Roll * Art);
 		if (Calipers[i]->GetStaticMesh()) Pose(Calipers[i], At, Way * Art);
 	}
+	if (NewLooks) NewLooks->Move(*this, Dt, Up, WheelTurn);
 	if (Parts.IsEmpty()) return;
 
 	// The weight in the bed floats up in the air and comes down just after the wheels: a second thud.

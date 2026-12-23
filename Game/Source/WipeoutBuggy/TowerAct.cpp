@@ -270,7 +270,7 @@ namespace TowerFit
 	FTransform Stand(const ARoundGame& Round, const FTowerSite& S, FName Type)
 	{
 		FTransform Out(FRotator(0, S.Yaw, 0), S.Where);
-		if (Type != "RampTower" && Type != "LifeguardPost") return Out; // both have a way through
+		if (!LooksAround(Type)) return Out; // both have a way through
 		const UWorld* W = Round.GetWorld();
 		// She looks at the closest road, because that's where she kicks.
 		FVector Road = FVector::ForwardVector; float Near = 1e9f;
