@@ -1,11 +1,13 @@
 <#
 .SYNOPSIS
   Brings what towers stand on where it's steep from art/tower-bases into the game. Import-Art.ps1 has to have run once before. Touches nothing else.
+.PARAMETER Anew
+  Imports everything again, not only what is new. For when the import itself has changed.
 .EXAMPLE
   .\Import-Bases.ps1               # everything
   .\Import-Bases.ps1 -Step import  # only one of: export (Blender), import (Unreal)
 #>
-param([ValidateSet('all', 'export', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT)
+param([ValidateSet('all', 'export', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [switch]$Anew)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
@@ -17,6 +19,7 @@ if ($Step -in 'all', 'export') {
   Get-Content (Join-Path $Game 'Saved\Logs\export-bases.out.txt') | Select-String '^BASES' | ForEach-Object { $_.Line }
 }
 if ($Step -in 'all', 'import') {
+  $env:WB_ANEW = if ($Anew) { '1' } else { '' }
   if (-not (Test-Path (Join-Path $glb 'bases.json'))) { throw "Nothing exported yet in $glb. Run it with -Step export first, or copy the folder over from a computer that has Blender." }
   # The same as Build-Content in Common.ps1, but with a script of its own.
   $Engine = Find-Engine $Engine

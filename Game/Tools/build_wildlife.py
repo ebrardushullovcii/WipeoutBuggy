@@ -40,7 +40,7 @@ def make_wildlife():
     src = os.path.join(CACHE, 'wildlife', 'baked'); dest = '/Game/Art/Props'
     look = wildlife_material(texture(os.path.join(src, 'wildlife.exr'), dest, 'data'))
     files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb')))
-    for f in files: plain_mesh(f, dest, dict(Wildlife=look), True)
+    plain_meshes(files, dest, dict(Wildlife=look), True)
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'wildlife.json'), DATA)
     say('wildlife', len(files), 'meshes')
 

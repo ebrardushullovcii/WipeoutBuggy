@@ -1,8 +1,8 @@
 """The art for a round: crowd, towers, tank, items, screens and sounds. Part of build_content.py, which runs this file with its own helpers.
 
-Every stage remembers what it imported last time (ArtCache/round.json) and only does what changed.
+Every stage remembers what it imported last time (ArtCache/round.json) and only does what changed. WB_ANEW=1 imports everything again, that's -Anew in the PowerShell scripts.
 """
-import glob, shutil
+import glob, shutil, struct
 
 ART = os.environ.get('WB_ART') or os.path.normpath(os.path.join(ROOT, '..', 'art'))
 DATA = os.path.join(ROOT, 'Content', 'Data')
@@ -10,17 +10,32 @@ MEMO = os.path.join(CACHE, 'round.json')
 TEX = ue.TextureCompressionSettings
 
 
+ANEW = os.environ.get('WB_ANEW') == '1'
+_memo = {}
+
+
+def memory():
+    """The list of everything imported so far. Read once, because it has thousands of lines."""
+    if not _memo and os.path.exists(MEMO): _memo.update(json.load(open(MEMO)))
+    return _memo
+
+
+def stamp(path, recipe): return hashlib.sha1(open(path, 'rb').read() + str(recipe).encode()).hexdigest()
+
+
+def remember(stamps):
+    """Writes them down in one go. First beside the list, so that a crash never leaves half of one. Another import may have written in the meantime, so it reads the list again."""
+    _memo.clear(); memory().update(stamps)
+    with open(MEMO + '.new', 'w') as f: json.dump(_memo, f, indent=0)
+    os.replace(MEMO + '.new', MEMO)
+
+
 def changed(key, path, recipe):
     """True when this file or its settings are new. Call done() with the same words once it is imported."""
-    memo = json.load(open(MEMO)) if os.path.exists(MEMO) else {}
-    now = hashlib.sha1(open(path, 'rb').read() + str(recipe).encode()).hexdigest()
-    if memo.get(key) == now and EAL.does_asset_exist(key): return False
-    return True
+    return ANEW or memory().get(key) != stamp(path, recipe) or not EAL.does_asset_exist(key)
 
 
-def done(key, path, recipe):
-    memo = json.load(open(MEMO)) if os.path.exists(MEMO) else {}
-    memo[key] = hashlib.sha1(open(path, 'rb').read() + str(recipe).encode()).hexdigest(); json.dump(memo, open(MEMO, 'w'), indent=0)
+def done(key, path, recipe): remember({key: stamp(path, recipe)})
 
 
 def texture(path, dest, kind='color'):
@@ -45,17 +60,49 @@ def texture(path, dest, kind='color'):
 def clean_file(path): return os.path.splitext(os.path.basename(path))[0]
 
 
-def plain_mesh(path, dest, mats, full_uvs=False):
-    """Imports shapes only and puts our own materials on them, by slot name."""
-    name = clean_file(path); full = f'{dest}/{name}'
-    if changed(full, path, ['mesh 6', sorted(mats), full_uvs]):
+def mesh_recipe(path, mats, full_uvs):
+    """What the import of a shape depends on, besides its file: the materials it wears itself. Those of all others are none of its business, or one new weapon would import every old one again."""
+    used = sorted(mats)
+    if len(mats) > 1:
+        with open(path, 'rb') as f: n = struct.unpack('<I', f.read(20)[12:16])[0]; used = sorted({clean(m.get('name', '')) for m in json.loads(f.read(n)).get('materials', [])})
+    return ['mesh 6', used, full_uvs]
+
+
+def without_nanite(files, dest):
+    """Nothing that bends with a picture of movements can be Nanite, and building it anyway takes most of an import's time. The setting is only changed in memory."""
+    pipe = EAL.load_asset('/Interchange/Pipelines/DefaultGLTFAssetsPipeline'); m = pipe.get_editor_property('mesh_pipeline') if pipe else None
+    was = m and m.get_editor_property('build_nanite')
+    if was: m.set_editor_property('build_nanite', False)
+    try: import_files(files, dest)
+    finally:
+        if was: m.set_editor_property('build_nanite', True)
+
+
+def let_go(paths):
+    """Saves these and throws them out of memory. Hundreds of open models need more than a PC with 16 GB has."""
+    packages = []
+    for p in paths:
+        a = EAL.load_asset(p)
+        if not a: continue
+        if not EAL.save_loaded_asset(a, False): raise RuntimeError('cannot save ' + p)
+        packages.append(a.get_outermost())
+    a = None
+    if packages: ue.EditorLoadingAndSavingUtils.unload_packages(packages)
+    packages.clear(); ue.SystemLibrary.collect_garbage()
+
+
+def import_shape(path, dest, mats, full_uvs=False):
+    """Imports one shape if it's new. Returns its place and its stamp for remember(), or None if it was there already."""
+    name = clean_file(path); full = f'{dest}/{name}'; recipe = mesh_recipe(path, mats, full_uvs)
+    if changed(full, path, recipe):
         tmp = f'/Game/Art/Parts/round/{dest.split("/")[-1]}/{name}'
-        import_files([path], tmp)
+        without_nanite([path], tmp)
         mesh = next(EAL.load_asset(p) for p in EAL.list_assets(tmp) if EAL.find_asset_data(p).asset_class_path.asset_name == 'StaticMesh')
         if EAL.does_asset_exist(full): EAL.delete_asset(full)
         if not EAL.rename_asset(mesh.get_path_name(), full): raise RuntimeError('cannot move ' + name)
         mesh = EAL.load_asset(full)
-        nanite(mesh, False, False); SM.remove_collisions(mesh)
+        if SM.get_nanite_settings(mesh).get_editor_property('enabled'): nanite(mesh, False, False)
+        SM.remove_collisions(mesh)
         b = SM.get_lod_build_settings(mesh, 0)
         b.set_editor_property('generate_lightmap_u_vs', False); b.set_editor_property('recompute_normals', False)
         if full_uvs: b.set_editor_property('use_full_precision_u_vs', True)
@@ -66,8 +113,25 @@ def plain_mesh(path, dest, mats, full_uvs=False):
             if not m: raise RuntimeError(f'{name}: no material called {label}, have {sorted(mats)}')
             mesh.set_material(i, m)
         EAL.delete_directory(tmp)
-        done(full, path, ['mesh 6', sorted(mats), full_uvs])
-    return EAL.load_asset(full)
+        return full, stamp(path, recipe)
+
+
+def plain_mesh(path, dest, mats, full_uvs=False):
+    """Imports shapes only and puts our own materials on them, by slot name."""
+    new = import_shape(path, dest, mats, full_uvs)
+    if new: remember(dict([new]))
+    return EAL.load_asset(f'{dest}/{clean_file(path)}')
+
+
+def plain_meshes(paths, dest, mats, full_uvs=False, at_once=50):
+    """The same for many. What hasn't changed isn't even opened, and the new ones are saved and closed again every so often. Returns how many were new."""
+    new, n = {}, 0
+    for path in paths:
+        made = import_shape(path, dest, mats, full_uvs)
+        if made: new.update([made]); n += 1
+        if len(new) == at_once: let_go(new); remember(new); new = {}
+    if new: let_go(new); remember(new)
+    return n
 
 
 def filled(what, **k):
@@ -194,7 +258,7 @@ def make_crowd():
                 mi = mats[slot] = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, water if slot == 'Crowd_water' else parent)
                 MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(at, f'T_{picture}_Base.png'), dest, 'crowd'))
                 MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi)
-            for f in sorted(glob.glob(os.path.join(at, look['name'] + '_*.glb'))): plain_mesh(f, dest, mats)
+            plain_meshes(sorted(glob.glob(os.path.join(at, look['name'] + '_*.glb'))), dest, mats)
         say('crowd', kind, [l['name'] for l in k['looks']])
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
 
@@ -203,13 +267,15 @@ TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTowe
 
 
 def tower_mesh(src, dest, p, mats):
-    """A part of a tower, with its lighter versions, or a shape that only stops the car."""
-    name = p['name']; mesh = plain_mesh(os.path.join(src, name + '.glb'), dest, mats)
+    """A part of a tower, with its lighter versions, or a shape that only stops the car. Returns the places of whatever is new."""
+    name = p['name']; new = import_shape(os.path.join(src, name + '.glb'), dest, mats); made = [new[0]] if new else []
+    if new: remember(dict([new]))
     files = [os.path.join(src, f'{name}{x}.glb') for x in [''] + [f'_LOD{k + 1}' for k in range(p.get('lods', 0))]]
-    if not p.get('lods') and 'solid' not in p: return
+    if not p.get('lods') and 'solid' not in p: return made
     memo = os.path.join(CACHE, 'tower_lods.json'); old = json.load(open(memo)) if os.path.exists(memo) else {}
     now = hashlib.sha1(b''.join(open(f, 'rb').read() for f in files) + json.dumps(['1', p.get('solid')]).encode()).hexdigest()
-    if old.get(f'{dest}/{name}') == now: return
+    if old.get(f'{dest}/{name}') == now and not new: return made
+    mesh = EAL.load_asset(f'{dest}/{name}'); made = [f'{dest}/{name}', *(f'{dest}/Far/{clean_file(f)}' for f in files[1:])]
     if 'solid' in p:
         if p['solid']: ue.ArtInstances.set_hulls(mesh, [ue.Vector(*v) for v in p['solid']], [len(p['solid'])])
         else: mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
@@ -221,6 +287,7 @@ def tower_mesh(src, dest, p, mats):
         for i in range(len(mesh.get_editor_property('static_materials'))): mesh.set_material(i, mesh.get_material(0) if len(mats) == 1 else mats.get(clean(str(mesh.get_editor_property('static_materials')[i].get_editor_property('material_slot_name'))), mesh.get_material(i)))
     EAL.save_loaded_asset(mesh)
     old[f'{dest}/{name}'] = now; json.dump(old, open(memo, 'w'), indent=0)
+    return made
 
 
 def make_moves():
@@ -294,9 +361,12 @@ def make_round():
             if TOWERS.get(folder) and not glass:  # some thin parts show their inside
                 o = mi.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); mi.set_editor_property('base_property_overrides', o); MEL.update_material_instance(mi)
             mats[clean(name)] = mi
-        for f in sorted(glob.glob(os.path.join(src, '*.glb'))) if not TOWERS.get(folder) else (): plain_mesh(f, dest, mats)
+        if not TOWERS.get(folder): plain_meshes(sorted(glob.glob(os.path.join(src, '*.glb'))), dest, mats)
+        new = []
         for p in info['pieces'] if TOWERS.get(folder) else ():
-            if os.path.exists(os.path.join(src, p['name'] + '.glb')): tower_mesh(src, dest, p, mats)  # her joints have no shape
+            if os.path.exists(os.path.join(src, p['name'] + '.glb')): new += tower_mesh(src, dest, p, mats)  # her joints have no shape
+            if len(new) >= 50: let_go(new); new = []
+        if new: let_go(new)
         if folder == 'tank': data('tank_parts.json', dict(parts=info['pieces']))
         elif dest.startswith('/Game/Art/Towers'): towers[folder] = info['pieces']
         say('round', folder, len(info['pieces']), 'pieces')
