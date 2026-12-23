@@ -195,14 +195,79 @@ def make_crowd():
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
 
 
+TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower'}  # and the folder in the art, if it comes with moves
+
+
+def tower_mesh(src, dest, p, mats):
+    """A part of a tower, with its lighter versions, or a shape that only stops the car."""
+    name = p['name']; mesh = plain_mesh(os.path.join(src, name + '.glb'), dest, mats)
+    files = [os.path.join(src, f'{name}{x}.glb') for x in [''] + [f'_LOD{k + 1}' for k in range(p.get('lods', 0))]]
+    if not p.get('lods') and 'solid' not in p: return
+    memo = os.path.join(CACHE, 'tower_lods.json'); old = json.load(open(memo)) if os.path.exists(memo) else {}
+    now = hashlib.sha1(b''.join(open(f, 'rb').read() for f in files) + json.dumps(['1', p.get('solid')]).encode()).hexdigest()
+    if old.get(f'{dest}/{name}') == now: return
+    if 'solid' in p:
+        if p['solid']: ue.ArtInstances.set_hulls(mesh, [ue.Vector(*v) for v in p['solid']], [len(p['solid'])])
+        else: mesh.get_editor_property('body_setup').set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    for k, f in enumerate(files[1:], 1):
+        if SM.set_lod_from_static_mesh(mesh, k, plain_mesh(f, dest + '/Far', mats), 0, True) < 0: raise RuntimeError('no distance version for ' + name)
+    if len(files) > 1:
+        # Every part of a tower changes at the same distance, 60 and 150 m, however small it is.
+        r = mesh.get_bounds().sphere_radius; SM.set_lod_screen_sizes(mesh, [2.] + [min(2.19 * r / d, 1.9 / k) for k, d in ((1, 6000.), (2, 15000.))][:len(files) - 1])
+        for i in range(len(mesh.get_editor_property('static_materials'))): mesh.set_material(i, mesh.get_material(0) if len(mats) == 1 else mats.get(clean(str(mesh.get_editor_property('static_materials')[i].get_editor_property('material_slot_name'))), mesh.get_material(i)))
+    EAL.save_loaded_asset(mesh)
+    old[f'{dest}/{name}'] = now; json.dump(old, open(memo, 'w'), indent=0)
+
+
+def make_moves():
+    """The moves of all towers in one file and one form: Unreal's axes and centimetres, one key per frame, or a single one if nothing changes."""
+    place = lambda v: [round(v[0] * 100, 2), round(-v[1] * 100, 2), round(v[2] * 100, 2)]
+    turn = lambda x, y, z, w: [round(v, 5) for v in (-x, y, -z, w)]
+    def even(keys, seconds, fps, spin):
+        """Keys at uneven times become one per frame."""
+        if len(keys) == 1: return [keys[0][1:]]
+        out = []; i = 0
+        for f in range(round(seconds * fps) + 1):
+            t = f / fps
+            while i < len(keys) - 2 and keys[i + 1][0] <= t: i += 1
+            a, b = keys[i], keys[i + 1]; q = min(max((t - a[0]) / max(b[0] - a[0], 1e-6), 0), 1); b = b[1:]; a = a[1:]
+            if spin and sum(x * y for x, y in zip(a, b)) < 0: b = [-x for x in b]
+            v = [x + (y - x) * q for x, y in zip(a, b)]
+            if spin: n = math.sqrt(sum(x * x for x in v)); v = [x / n for x in v]
+            out.append(v)
+        return out
+    done = {}
+    for tower, folder in TOWERS.items():
+        if not folder: continue
+        m = json.load(open(os.path.join(ART, folder, 'moves.json'), encoding='utf8')); moves = {}
+        if 'clips' in m:
+            for n, c in m['clips'].items():
+                parts = {p: dict(loc=[place(v) for v in k['loc']], rot=[turn(*v) for v in k['rot']], **({'size': [[1, 1, round(v, 4)] for v in k['stretch_z']]} if 'stretch_z' in k else {})) for p, k in c['parts'].items()}
+                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], parts=parts, show=c.get('show', {}), hide=c.get('hide', {}), tilt=c.get('tilt', []))
+            done[tower] = dict(fps=m['fps'], moves=moves, support=[[x * 100, -y * 100] for x, y in m['support']], ball=m['ball_radius'] * 100)
+        else:
+            fps = 30
+            for n, c in m['moves'].items():
+                parts = {}
+                for p, k in c['parts'].items():
+                    e = parts[p] = {}; s = c['seconds']
+                    if 'position' in k: e['loc'] = [place(v) for v in even(k['position'], s, fps, False)]
+                    if 'rotation_wxyz' in k: e['rot'] = [turn(v[1], v[2], v[3], v[0]) for v in even(k['rotation_wxyz'], s, fps, True)]
+                    if 'scale' in k: e['size'] = [[round(x, 4) for x in v] for v in even(k['scale'], s, fps, False)]
+                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=c.get('hold', False), events=c.get('events', {}), parts=parts)
+            done[tower] = dict(fps=fps, moves=moves)
+    data('tower_moves.json', done); say('moves', {k: len(v['moves']) for k, v in done.items()})
+
+
 def make_round():
     round_materials()
     towers = {}
     for folder in sorted(os.listdir(os.path.join(CACHE, 'round'))):
         src = os.path.join(CACHE, 'round', folder); info = json.load(open(os.path.join(src, 'pieces.json'), encoding='utf8'))
-        dest = '/Game/Art/Towers/' + folder if folder in ('WaterCannon', 'Freezer', 'GiantFan', 'LightningTower') else '/Game/Art/Tank' if folder == 'tank' else '/Game/Art/Items'
+        dest = '/Game/Art/Towers/' + folder if folder in TOWERS else '/Game/Art/Tank' if folder == 'tank' else '/Game/Art/Items'
         mats = {}
         for name, s in info['materials'].items():
+            if TOWERS.get(folder) and 'base' not in s and 'glow_map' in s: s['base'] = s['glow_map']  # lamps and flames glow in the colors they are painted in
             low = name.lower(); water, glass = 'water' in low, 'glass' in low
             mi = fresh(f'MI_{folder}_{clean(name)}', MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
             MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + ('/M_AtlasWater' if water else '/M_AtlasGlass' if glass else '/M_Atlas')))
@@ -213,11 +278,12 @@ def make_round():
             MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(1, 1, 1, 1) if 'base' in s else ue.LinearColor(*s['color']))
             MEL.set_material_instance_vector_parameter_value(mi, 'GlowColor', ue.LinearColor(*s['glow_color'])); MEL.update_material_instance(mi)
             mats[clean(name)] = mi
-        for f in sorted(glob.glob(os.path.join(src, '*.glb'))): plain_mesh(f, dest, mats)
+        for f in sorted(glob.glob(os.path.join(src, '*.glb'))) if not TOWERS.get(folder) else (): plain_mesh(f, dest, mats)
+        for p in info['pieces'] if TOWERS.get(folder) else (): tower_mesh(src, dest, p, mats)
         if folder == 'tank': data('tank_parts.json', dict(parts=info['pieces']))
         elif dest.startswith('/Game/Art/Towers'): towers[folder] = info['pieces']
         say('round', folder, len(info['pieces']), 'pieces')
-    data('tower_parts.json', towers)
+    data('tower_parts.json', towers); make_moves()
 
 
 def data(name, what): os.makedirs(DATA, exist_ok=True); json.dump(what, open(os.path.join(DATA, name), 'w', encoding='utf8'))

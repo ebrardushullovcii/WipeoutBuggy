@@ -94,7 +94,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 				if (!Type.IsNone())
 				{
 					const FTowerSite& Site = Round->Map().Sites[N];
-					ATowerActor* G = Round->GetWorld()->SpawnActor<ATowerActor>(Site.Where, FRotator(0, Site.Yaw, 0));
+					ATowerActor* G = Round->GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), Round->Stand(N, Type));
 					G->Build(Round, Type, &Site, INDEX_NONE);
 					G->SetGhost(true, Round->CanBuild(N, Type));
 					Ghost = G;

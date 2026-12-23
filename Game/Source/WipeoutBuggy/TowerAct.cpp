@@ -1,0 +1,251 @@
+#include "TowerAct.h"
+#include "Camera/PlayerCameraManager.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
+
+TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower);
+
+TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+{
+	if (Tower.Info->Name == "RampTower") return MakeKicker(Tower);
+	return nullptr;
+}
+
+FTowerAct::FTowerAct(ATowerActor& InTower) : T(InTower), R(*InTower.Game()), C(InTower.Game()->Crowd()), Moves(FTowerMoves::Of(InTower.Info->Name))
+{
+	for (const ATowerActor::FPiece& P : T.Pieces) { Names.Add(P.Name, Rest.Num()); Rest.Add(FTransform(P.Rest, P.Pivot, P.Size)); }
+	Pose = Last = Rest;
+	Shown.Init(false, Rest.Num()); Now.Init(true, Rest.Num());
+}
+
+FDamageFrom FTowerAct::Me() const { return { T.Index, NAME_None }; }
+
+void FTowerAct::SetTiers(int32 InA, int32 InB)
+{
+	A = InA; B = InB;
+	for (int32 i = 0; i < T.Pieces.Num(); ++i) { Now[i] = T.Pieces[i].When.Contains(A * 10 + B); T.Pieces[i].Part->SetVisibility(Now[i], false); }
+	TiersChanged();
+}
+
+// ---------------------------------------------------------------- moves
+
+void FTowerAct::Play(FName Name, float Speed)
+{
+	const FTowerMove* M = Moves ? Moves->Find(Name) : nullptr;
+	if (!M) return;
+	StopMove(Name);
+	Plays.Add({ Name, M, Speed < 0.f ? M->Seconds : 0.f, Speed });
+}
+
+void FTowerAct::Loop(FName Name)
+{
+	if (LoopName == Name) return;
+	LoopName = Name; LoopTime = 0.f;
+	LoopMove = Moves ? Moves->Find(Name) : nullptr;
+}
+
+float FTowerAct::Playing(FName Name) const
+{
+	const FPlay* P = Plays.FindByPredicate([Name](const FPlay& X) { return X.Name == Name; });
+	return P ? P->Time : -1.f;
+}
+
+void FTowerAct::Lay(const FTowerMove& M, float Time, float Weight)
+{
+	for (const TPair<FName, FMoveTrack>& K : M.Parts) if (const int32 I = Piece(K.Key); I != INDEX_NONE) K.Value.Into(Pose[I], Time * Moves->Fps, Weight);
+	if (Weight < 0.5f) return;
+	for (const TPair<FName, TArray<TPair<float, int8>>>& K : M.Show)
+	{
+		const int32 I = Piece(K.Key);
+		int8 Is = 0;
+		for (const TPair<float, int8>& At : K.Value) if (Time >= At.Key) Is = At.Value;
+		if (I != INDEX_NONE && Is) Shown[I] = Is > 0;
+	}
+}
+
+void FTowerAct::Animate(float Dt)
+{
+	if (LoopMove) LoopTime = FMath::Fmod(LoopTime + Dt, LoopMove->Seconds);
+	TArray<TPair<FName, FName>> Happened;
+	for (int32 i = 0; i < Plays.Num(); ++i)
+	{
+		FPlay& P = Plays[i];
+		const float Was = P.bNew ? -1.f : P.Time;
+		P.bNew = false;
+		P.Time += Dt * P.Speed;
+		if (P.Speed > 0.f) for (const TPair<FName, float>& E : P.Move->Events) if (Was < E.Value && P.Time >= E.Value) Happened.Add({ P.Name, E.Key });
+	}
+	for (const TPair<FName, FName>& E : Happened) OnEvent(E.Key, E.Value);
+	Plays.RemoveAll([](const FPlay& P) { return P.Speed > 0.f ? P.Time >= P.Move->Seconds && !P.Move->bHold : P.Time <= 0.f; });
+
+	// From far away nobody sees every frame.
+	Skipped += Dt;
+	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(&T, 0))
+	{
+		const double Far = FVector::Dist(Cam->GetCameraLocation(), T.GetActorLocation());
+		if (Skipped < (Far > 16000. ? 0.1f : Far > 8000. ? 0.045f : 0.f)) return;
+	}
+	const float Step = Skipped; Skipped = 0.f;
+	Pose = Rest;
+	const int32 Mix = A * 10 + B;
+	for (int32 i = 0; i < Shown.Num(); ++i) Shown[i] = T.Pieces[i].When.Contains(Mix);
+	if (LoopMove) Lay(*LoopMove, LoopTime, 1.f);
+	for (const FPlay& P : Plays)
+	{
+		const float In = P.Time / 0.12f, Out = P.Move->bHold ? 1.f : (P.Move->Seconds - P.Time) / 0.15f;
+		Lay(*P.Move, P.Time, FMath::Clamp(FMath::Min(P.Speed < 0.f ? 1.f : In, Out), 0.f, 1.f));
+	}
+	Shape(Step);
+	// Only parts that show, or carry one that does, have to move.
+	TArray<bool> Needed = Shown;
+	for (int32 i = Needed.Num() - 1; i >= 0; --i) if (Needed[i] && T.Pieces[i].Parent != INDEX_NONE) Needed[T.Pieces[i].Parent] = true;
+	for (int32 i = 0; i < Pose.Num(); ++i)
+	{
+		if (Shown[i] != Now[i]) { Now[i] = Shown[i]; T.Pieces[i].Part->SetVisibility(Now[i], false); }
+		if (!Needed[i] || Pose[i].Equals(Last[i], 0.0005)) continue;
+		Last[i] = Pose[i];
+		T.Pieces[i].Part->SetRelativeTransform(Pose[i]);
+	}
+}
+
+// ---------------------------------------------------------------- help for all characters
+
+FVector FTowerAct::Spot(FName Name) const { const int32 I = Piece(Name); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1000) : T.Pieces[I].Part->GetComponentLocation(); }
+
+void FTowerAct::Look(FName Name, const FVector& At, float& Yaw, float& Pitch) const
+{
+	Yaw = Pitch = 0.f;
+	const int32 I = Piece(Name);
+	if (I == INDEX_NONE) return;
+	const USceneComponent* P = T.Pieces[I].Part;
+	const FTransform Up = P->GetAttachParent() ? P->GetAttachParent()->GetComponentTransform() : T.GetActorTransform();
+	const FVector D = Up.InverseTransformPosition(At) - P->GetRelativeLocation();
+	// The models face +Y in Unreal.
+	Yaw = FMath::RadiansToDegrees(FMath::Atan2(-D.X, D.Y));
+	Pitch = FMath::RadiansToDegrees(FMath::Atan2(D.Z, D.Size2D()));
+}
+
+UStaticMeshComponent* FTowerAct::Copy(FName Part)
+{
+	const int32 I = Piece(Part);
+	const UStaticMeshComponent* From = I == INDEX_NONE ? nullptr : Cast<UStaticMeshComponent>(T.Pieces[I].Part);
+	if (!From) return nullptr;
+	UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(&T);
+	S->SetStaticMesh(From->GetStaticMesh());
+	S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	S->SetMobility(EComponentMobility::Movable);
+	S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
+	S->SetupAttachment(T.GetRootComponent());
+	S->SetWorldLocation(From->GetComponentLocation());
+	S->RegisterComponent();
+	T.Keep(S);
+	return S;
+}
+
+void FTowerAct::Ignite(FSurfer& S, float PerSecond, float Seconds)
+{
+	const double At = C->Clock();
+	if (S.bDead || (At < S.BurnUntil && S.Burn > PerSecond)) return;
+	S.Burn = PerSecond; S.BurnUntil = At + Seconds; S.BurnBy = T.Index;
+}
+
+bool FTowerAct::Cluster(const FVector2f& From, float Within, float Radius, int32 Tries, FVector& Out, const TArray<FVector>& Not) const
+{
+	TArray<FSurfer*> All = C->Gather(From, Within);
+	All.RemoveAll([&](const FSurfer* S) { return C->InAir(*S) || Not.ContainsByPredicate([&](const FVector& N) { return FVector::Dist2D(N, S->Pos) < Radius * 1.5f; }); });
+	int32 Most = 0;
+	for (int32 i = 0; i < Tries && All.Num(); ++i)
+	{
+		const FSurfer* S = All[T.Dice.RandHelper(All.Num())];
+		int32 N = 0; C->Near(S->Flat(), Radius, [&N](FSurfer&) { ++N; });
+		if (N > Most) { Most = N; Out = S->Pos; }
+	}
+	return Most > 0;
+}
+
+// ---------------------------------------------------------------- places
+
+namespace TowerFit
+{
+	/** The height of the ground, below roofs and leaves. */
+	static bool Floor(const UWorld* W, const FVector& At, float& Z)
+	{
+		FHitResult Hit;
+		if (!W->LineTraceSingleByObjectType(Hit, FVector(At.X, At.Y, At.Z + 260.f), FVector(At.X, At.Y, At.Z - 900.f), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(TowerFloor), true))) return false;
+		Z = Hit.ImpactPoint.Z;
+		return true;
+	}
+
+	/** Level enough for the ramp when it is turned this way? Low is the lower end, where the ramp has to start so that no step is left. */
+	static bool Level(const UWorld* W, const FVector& Where, float Yaw, float& Low)
+	{
+		const FTransform At(FRotator(0, Yaw, 0), Where);
+		float Z, High = -1e9f, Top = -1e9f, Bottom = 1e9f; Low = 1e9f;
+		for (const float Y : { -700.f, 700.f }) for (const float X : { -350.f, 0.f, 350.f })
+		{
+			if (!Floor(W, At.TransformPosition(FVector(X, Y, 0)), Z)) return false;
+			Low = FMath::Min(Low, Z); High = FMath::Max(High, Z);
+		}
+		for (const float Y : { -420.f, 0.f, 420.f }) for (const float X : { -520.f, 0.f, 520.f })
+		{
+			if (!Floor(W, At.TransformPosition(FVector(X, Y, 0)), Z)) return false;
+			Top = FMath::Max(Top, Z); Bottom = FMath::Min(Bottom, Z);
+		}
+		// Her base goes 80 cm into the ground.
+		return High - Low < 45.f && Top - Low < 60.f && Low - Bottom < 70.f;
+	}
+
+	/** How many steps of 3 m a car can come from this side, up to 9. */
+	static int32 Runway(const UWorld* W, const FVector& Where, const FVector& Way)
+	{
+		FVector At = Where;
+		int32 Free = 0;
+		for (; Free < 9; ++Free)
+		{
+			const FVector P = Where + Way * (850. + Free * 300.);
+			float Z;
+			if (!Floor(W, FVector(P.X, P.Y, At.Z), Z) || FMath::Abs(Z - At.Z) > 140.f) break;
+			At = FVector(P.X, P.Y, Z);
+			if (W->OverlapAnyTestByChannel(At + FVector(0, 0, 135), Way.ToOrientationQuat(), ECC_Vehicle, FCollisionShape::MakeBox(FVector(140, 185, 45)), FCollisionQueryParams(SCENE_QUERY_STAT(TowerRunway), false))) break;
+		}
+		return Free;
+	}
+
+	bool Fits(const ARoundGame& Round, int32 Site, FName Type)
+	{
+		if (Type != "RampTower" || !Round.Map().Sites.IsValidIndex(Site)) return true;
+		// The ground never changes, so every square is measured once.
+		static TMap<TPair<TWeakObjectPtr<const UWorld>, int32>, bool> Known;
+		const TPair<TWeakObjectPtr<const UWorld>, int32> Key(Round.GetWorld(), Site);
+		if (const bool* Is = Known.Find(Key)) return *Is;
+		const FTowerSite& S = Round.Map().Sites[Site];
+		float Low; bool bFits = false;
+		for (int32 i = 0; i < 2 && !bFits; ++i) bFits = Level(Round.GetWorld(), S.Where, S.Yaw + 90.f * i, Low);
+		return Known.Add(Key, bFits);
+	}
+
+	FTransform Stand(const ARoundGame& Round, int32 Site, FName Type)
+	{
+		const FTowerSite& S = Round.Map().Sites[Site];
+		FTransform Out(FRotator(0, S.Yaw, 0), S.Where);
+		if (Type != "RampTower") return Out;
+		const UWorld* W = Round.GetWorld();
+		// She looks at the closest road, because that's where she kicks.
+		FVector Road = FVector::ForwardVector; float Near = 1e9f;
+		for (int32 r = 0; r < S.Near.Num(); ++r) if (S.Near[r].X < Near) { Near = S.Near[r].X; const FVector2f P = Round.Map().Roads[r].At(S.Near[r].Y); Road = (FVector(P.X, P.Y, S.Where.Z) - S.Where).GetSafeNormal2D(); }
+		float Best = -1e9f;
+		for (int32 i = 0; i < 2; ++i)
+		{
+			float Yaw = S.Yaw + 90.f * i, Low;
+			FVector Way = FRotator(0, Yaw + 90.f, 0).Vector(); // her front is +Y
+			if ((Way | Road) < 0.) { Yaw += 180.f; Way = -Way; }
+			const bool bLevel = Level(W, S.Where, Yaw, Low);
+			const int32 Front = Runway(W, S.Where, Way), Back = Runway(W, S.Where, -Way);
+			float Score = Front + Back + FMath::Min(Front, Back) + (bLevel ? 100.f : 0.f) + 4.f * float(Way | Road);
+			// A linked square in the way will have a tower sooner or later.
+			for (const FTowerSite& O : Round.Map().Sites) if (O.Id != S.Id && FVector::Dist2D(O.Where, S.Where) < 2600. && FMath::Abs(float((O.Where - S.Where).GetSafeNormal2D() | Way)) > 0.8f) Score -= 9.f;
+			if (Score > Best) { Best = Score; Out = FTransform(FRotator(0, Yaw, 0), FVector(S.Where.X, S.Where.Y, bLevel ? Low : S.Where.Z)); }
+		}
+		return Out;
+	}
+}

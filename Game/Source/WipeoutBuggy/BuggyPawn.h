@@ -45,6 +45,10 @@ public:
 	void LetGo() { bHeld = false; }
 	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now. */
 	void SetAir(float Gravity, bool bFly);
+	/** Helps the player steer: this many degrees a second to the right, until it is set again. */
+	void SetGuide(float Degrees) { FScopeLock Lock(&Guard); Sim.Guide = FMath::DegreesToRadians(Degrees); }
+	/** A push straight up, in cm/s on top of what the car has. */
+	void Hop(float Speed);
 	/** Gives this car its own driving numbers, starting from today's defaults. */
 	void SetTuning(TFunctionRef<void(UBuggyTuning&)> Change);
 	/** Back to the shared numbers, which the F1 panel can change while driving. */

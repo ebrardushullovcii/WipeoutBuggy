@@ -14,6 +14,7 @@
 #include "SoundBoard.h"
 #include "TankActor.h"
 #include "TowerActor.h"
+#include "TowerAct.h"
 #include "TunePanel.h"
 
 ARoundGame::ARoundGame()
@@ -329,8 +330,10 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
 	if (!Buggy || !I || Roads.Sites.IsEmpty() || IsOver()) return nullptr;
-	int32 Best = 0;
-	for (int32 i = 1; i < Roads.Sites.Num(); ++i) if (FVector::DistSquared2D(Roads.Sites[i].Where, Buggy->GetActorLocation()) < FVector::DistSquared2D(Roads.Sites[Best].Where, Buggy->GetActorLocation())) Best = i;
+	int32 Best = INDEX_NONE;
+	const auto Away = [this](int32 i) { return FVector::DistSquared2D(Roads.Sites[i].Where, Buggy->GetActorLocation()); };
+	for (int32 i = 0; i < Roads.Sites.Num(); ++i) if (Fits(i, Type) && (Best == INDEX_NONE || Away(i) < Away(Best))) Best = i;
+	if (Best == INDEX_NONE) return nullptr;
 	if (ATowerActor* Old = TowerAt(Best))
 	{
 		// Towers go by their place in the list, so the old one's place is closed properly.
@@ -554,13 +557,15 @@ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 		LaunchedBy = INDEX_NONE;
 	}
 	const int32 Flips = FMath::FloorToInt(FMath::Abs(L.Flips) + 0.3f);
+	FString Verdict;
+	for (ATowerActor* T : Towers) if (T->Character() && !T->IsKnockedOut()) Verdict += T->Character()->CarLanded(L, Flips);
 	if (!L.bClean || (Flips == 0 && L.AirTime < 1.4f)) return;
 	static const TCHAR* Times[] = { TEXT(""), TEXT(""), TEXT("Double "), TEXT("Triple "), TEXT("Quad ") };
 	FString Name = Flips ? FString(Times[FMath::Min(Flips, 4)]) + (L.Flips > 0 ? TEXT("front flip") : TEXT("backflip")) : FString(TEXT("Big air"));
 	Name[0] = FChar::ToUpper(Name[0]);
 	News.Trick = Surfers->Clock();
 	News.TrickText = Name;
-	News.TrickWorth = FString::Printf(TEXT("+%d%% boost"), FMath::RoundToInt(FMath::Min(Earned, 1.f) * 100.f));
+	News.TrickWorth = FString::Printf(TEXT("+%d%% boost"), FMath::RoundToInt(FMath::Min(Earned, 1.f) * 100.f)) + Verdict;
 	if (Flips) ++News.TricksLanded;
 	if (Earned > News.BestTrickWorth) { News.BestTrickWorth = Earned; News.BestTrick = Name; }
 	Noise2D("Trick");
@@ -585,10 +590,11 @@ void ARoundGame::TowersHelpCar(float Dt)
 {
 	const FVector At = Buggy->GetActorLocation();
 	const double Now = Surfers->Clock();
-	float Jump = 0.f;
+	float Jump = 0.f, Gravity = 1.f, Guide = 0.f;
 	for (ATowerActor* T : Towers)
 	{
 		if (T->IsKnockedOut()) continue;
+		if (FTowerAct* Act = T->Character()) { Act->MeetCar(Dt, *Buggy); Gravity *= Act->CarGravity(); Guide += Act->Guide; }
 		const float Away = FVector::Dist2D(T->GetActorLocation(), At) / 100.f;
 		if (Away < T->Stat("HelpRadius"))
 		{
@@ -617,7 +623,8 @@ void ARoundGame::TowersHelpCar(float Dt)
 		}
 	}
 	const bool bFlying = Now < FlyUntil;
-	Buggy->SetAir(1.f / (1.f + Jump), bFlying);
+	Buggy->SetAir(Gravity / (1.f + Jump), bFlying);
+	Buggy->SetGuide(Guide);
 	if (bFlying && FMath::FRand() < Dt * 40.f) Effects->Confetti(At - Buggy->GetActorForwardVector() * 180., 1);
 	if (Now < ChargedUntil && FMath::FRand() < Dt * 16.f) Effects->Bolt(At + FMath::VRand() * 170., At + FMath::VRand() * 170., 14.f, FLinearColor(1.f, 0.85f, 0.35f), FMath::Rand());
 }
@@ -811,14 +818,17 @@ ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
 bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
-	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Xp >= I->BuildXp && !IsOver();
+	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Xp >= I->BuildXp && !IsOver() && Fits(SiteIndex, Type);
 }
+
+bool ARoundGame::Fits(int32 SiteIndex, FName Type) const { return TowerFit::Fits(*this, SiteIndex, Type); }
+FTransform ARoundGame::Stand(int32 SiteIndex, FName Type) const { return TowerFit::Stand(*this, SiteIndex, Type); }
 
 ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
 {
 	if (!CanBuild(SiteIndex, Type)) return nullptr;
 	const FTowerSite& S = Roads.Sites[SiteIndex];
-	ATowerActor* T = GetWorld()->SpawnActor<ATowerActor>(S.Where, FRotator(0, S.Yaw, 0));
+	ATowerActor* T = GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), Stand(SiteIndex, Type));
 	T->Build(this, Type, &S, Towers.Num());
 	Towers.Add(T);
 	LinkTowers();

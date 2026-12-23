@@ -33,7 +33,7 @@ foreach ($kind in $sources.Keys) {
 }
 if ($Only -in 'all', 'round') {
   # One after the other: these files carry large textures and the PC has 16 GB.
-  $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'; tank = 'water-tank\water-tank.blend'
+  $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'; 'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Decoy' = 'decoy-tower\decoy-tower.blend'; tank = 'water-tank\water-tank.blend'
     weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend' }
   foreach ($kind in $pieces.Keys) {
     Write-Host "Exporting $kind from Blender..."

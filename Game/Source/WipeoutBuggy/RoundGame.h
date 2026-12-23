@@ -105,6 +105,10 @@ public:
 	static inline bool bCountDown = true;
 	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
+	/** Is the ground right for this kind of tower? */
+	bool Fits(int32 Site, FName Type) const;
+	/** Where on its square it will stand, and which way it looks. */
+	FTransform Stand(int32 Site, FName Type) const;
 	ATowerActor* Build(int32 Site, FName Type);
 	bool PayUpgrade(ATowerActor& T, int32 Path);
 	bool FreeUpgrade(ATowerActor& T, int32 Path);

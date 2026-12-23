@@ -467,6 +467,8 @@ void ABuggyPawn::Toss(const FVector& Speed)
 	Hull->SetPhysicsLinearVelocity(Speed);
 }
 
+void ABuggyPawn::Hop(float Speed) { Hull->AddImpulse(FVector(0, 0, Speed), NAME_None, true); }
+
 void ABuggyPawn::Bump(float Keep, float Least)
 {
 	FScopeLock Lock(&Guard);

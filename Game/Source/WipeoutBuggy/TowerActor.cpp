@@ -1,4 +1,5 @@
 #include "TowerActor.h"
+#include "TowerAct.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
@@ -9,6 +10,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 #include "RoadMap.h"
 #include "RoundGame.h"
 #include "Serialization/JsonReader.h"
@@ -89,8 +91,23 @@ void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSit
 	Dice.Initialize(InRound->Seed() + InIndex * 31 + 7);
 	Stats = FGameData::Get().TowerStats(Type, 0, 0);
 	LoadPieces();
+	Act = FTowerAct::For(*this);
 	ShowTiers(0, 0);
 	Squash = 0.2f;
+	if (Act && Index != INDEX_NONE) Act->Begin();
+}
+
+void ATowerActor::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Act && Index != INDEX_NONE) Act->End();
+	Act.Reset();
+	Super::EndPlay(Reason);
+}
+
+void ATowerActor::SetSolid(FName Name, bool bOn)
+{
+	// A preview stops nobody.
+	if (const TObjectPtr<UStaticMeshComponent>* S = Solids.Find(Name)) (*S)->SetCollisionEnabled(bOn && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 }
 
 void ATowerActor::LoadPieces()
@@ -113,6 +130,24 @@ void ATowerActor::LoadPieces()
 		const FString Name = O->GetStringField(TEXT("name"));
 		P.Name = FName(*Name);
 		P.Module = FName(*O->GetStringField(TEXT("module")));
+		if (O->HasField(TEXT("solid")))
+		{
+			// A shape that only the car feels. It stays put while the tower squashes and stretches.
+			UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
+			S->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Towers/%s/%s.%s"), *Info->Name.ToString(), *Name, *Name)).TryLoad()));
+			S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			S->SetCollisionObjectType(ECC_WorldDynamic);
+			S->SetCollisionResponseToAllChannels(ECR_Ignore);
+			S->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+			S->SetPhysMaterialOverride(Cast<UPhysicalMaterial>(FSoftObjectPath(TEXT("/Game/Art/Materials/PM_Wood.PM_Wood")).TryLoad()));
+			S->SetUsingAbsoluteLocation(true); S->SetUsingAbsoluteRotation(true); S->SetUsingAbsoluteScale(true);
+			S->SetupAttachment(RootComponent);
+			S->SetWorldTransform(FTransform(GetActorRotation(), GetActorLocation()));
+			S->SetVisibility(false);
+			S->RegisterComponent();
+			Solids.Add(P.Name, S);
+			continue;
+		}
 		P.Pivot = Vec(O, TEXT("pivot"));
 		const TArray<TSharedPtr<FJsonValue>>* Tiers;
 		if (O->TryGetArrayField(TEXT("when"), Tiers)) { for (const TSharedPtr<FJsonValue>& T : *Tiers) P.When.Add(FCString::Atoi(*T->AsString())); if (P.When.IsEmpty()) P.When.Add(-1); }
@@ -151,6 +186,7 @@ void ATowerActor::LoadPieces()
 
 void ATowerActor::ShowTiers(int32 A, int32 B)
 {
+	if (Act) { Act->SetTiers(A, B); return; }
 	const TSet<FName> On = Info->Name == WaterCannon ? CannonModules(A, B) : Info->Name == Freezer ? FreezerModules(A, B) : TSet<FName>();
 	for (FPiece& P : Pieces) P.Part->SetVisibility(P.When.Num() ? P.When.Contains(A * 10 + B) : On.Contains(P.Module), false);
 	// The wind tunnel is there to drive through.
@@ -208,10 +244,10 @@ void ATowerActor::HurtTower(float Damage)
 	if (bOut) return;
 	Health -= Damage;
 	Kick = FMath::Max(Kick, 0.5f);
-	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; Round->TowerOut(*this); }
+	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); Round->TowerOut(*this); }
 }
 
-void ATowerActor::Repair() { bOut = false; Health = MaxHealth; ParkTime = 0.f; Squash = 0.3f; }
+void ATowerActor::Repair() { if (Act && bOut) Act->KnockedOut(false); bOut = false; Health = MaxHealth; ParkTime = 0.f; Squash = 0.3f; }
 
 // ---------------------------------------------------------------- fighting
 
@@ -295,7 +331,8 @@ void ATowerActor::Think(float Dt)
 	Cooldown -= Dt * Rate;
 	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
 	TArray<FSurfer*> InRange = Round->Crowd()->Gather(Me, Range());
-	if (Info->Name == WaterCannon) ThinkCannon(Dt, InRange);
+	if (Act) Act->Think(Dt, InRange);
+	else if (Info->Name == WaterCannon) ThinkCannon(Dt, InRange);
 	else if (Info->Name == Freezer) ThinkFreezer(Dt, InRange);
 	else if (Info->Name == GiantFan) ThinkFan(Dt, InRange);
 	else ThinkLightning(Dt, InRange);
@@ -500,6 +537,7 @@ void ATowerActor::Animate(float Dt, bool bPaused)
 	Clock += Dt;
 	Kick = FMath::Max(Kick - Dt * 4.f, 0.f);
 
+	if (Act) { Act->Animate(Dt); return; }
 	const FRotator Home(bOut ? FMath::Min(OutTime * 40.f, 9.f) : 0.f, GetActorRotation().Yaw, bOut ? 6.f : 0.f);
 	SetActorRotation(Home);
 	if (YawPiece != INDEX_NONE)
