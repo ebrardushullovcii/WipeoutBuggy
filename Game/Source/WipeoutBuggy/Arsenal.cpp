@@ -241,7 +241,7 @@ FSurfer* AArsenal::Who(int32 Id)
 TArray<FSurfer*> AArsenal::Near(const FVector2f& At, float Radius, const FShot& W)
 {
 	TArray<FSurfer*> Out = Crowd->Gather(At, Radius);
-	if (W.Info && W.Info->FlyerDamage <= 0.f) Out.RemoveAll([](const FSurfer* S) { return S->Info->bFlies; });
+	if (W.Info && W.Info->FlyerDamage <= 0.f) Out.RemoveAll([this](const FSurfer* S) { return Crowd->InAir(*S); });
 	return Out;
 }
 
@@ -314,7 +314,7 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 	if (S.bDead) return;
 	const FPower& P = Load.Power;
 	float D = Damage * Boosted();
-	if (S.Info->bFlies && W.Info) D *= Airborne() ? FMath::Max(0.6f, W.Info->FlyerDamage) : W.Info->FlyerDamage;
+	if (Crowd->InAir(S) && W.Info) D *= Airborne() ? FMath::Max(0.6f, W.Info->FlyerDamage) : W.Info->FlyerDamage;
 	if (D <= 0.f) return;
 	const bool bCrit = Dice.FRand() < P.CritChance;
 	if (bCrit) D *= P.CritDamage;

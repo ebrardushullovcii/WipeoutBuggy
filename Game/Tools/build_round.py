@@ -155,7 +155,7 @@ def crowd_material(bones):
     m = fresh('M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
     m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False)
     per = lambda i: g.node('PerInstanceCustomData', data_index=i)
-    tex = g.node('TextureObject', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    tex = g.node('TextureObjectParameter', parameter_name='Bones', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
     pos = g.node('TransformPosition', transform_source_type=ue.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=ue.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
     g.link(g.node('WorldPosition', world_position_shader_offset=ue.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS), pos)
     nor = g.node('Transform', transform_source_type=ue.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=ue.MaterialVectorCoordTransform.TRANSFORM_INSTANCE)
@@ -181,17 +181,18 @@ def crowd_material(bones):
 
 
 def make_crowd():
-    src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'
-    bones = texture(os.path.join(src, 'bones.exr'), dest, 'data')
-    parent = crowd_material(bones)
-    clips = json.load(open(os.path.join(src, 'surfer_clips.json')))
-    for look in clips['looks']:
-        look, picture = look['name'], look['picture']
-        mi = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, parent)
-        MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(src, f'T_{picture}_Base.png'), dest, 'crowd')); MEL.update_material_instance(mi)
-        for f in sorted(glob.glob(os.path.join(src, look + '_*.glb'))): plain_mesh(f, dest, dict(Crowd=mi))
-    os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'surfer_clips.json'), DATA)
-    say('crowd', clips['looks'])
+    src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'; about = json.load(open(os.path.join(src, 'crowd.json'))); parent = None
+    for kind, k in sorted(about['kinds'].items(), key=lambda x: x[0] != 'Surfer'):
+        at = os.path.join(src, kind); bones = texture(os.path.join(at, f'bones_{kind}.exr'), dest, 'data')
+        parent = parent or crowd_material(bones)
+        for look in k['looks']:
+            look, picture = look['name'], look['picture']
+            mi = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, parent)
+            MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(at, f'T_{picture}_Base.png'), dest, 'crowd'))
+            MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi)
+            for f in sorted(glob.glob(os.path.join(at, look + '_*.glb'))): plain_mesh(f, dest, dict(Crowd=mi))
+        say('crowd', kind, [l['name'] for l in k['looks']])
+    os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
 
 
 def make_round():

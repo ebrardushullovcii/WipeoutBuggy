@@ -27,7 +27,7 @@ void ARoundGame::BeginPlay()
 	if (FParse::Value(FCommandLine::Get(), TEXT("Difficulty="), Given)) Difficulty = FName(*Given);
 	RoundSeed = FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("Towers="), KindsInPlay);
-	if (FParse::Value(FCommandLine::Get(), TEXT("Mode="), Given)) Mode = FName(*Given);
+	FParse::Value(FCommandLine::Get(), TEXT("Waves="), Mode);
 	FParse::Value(FCommandLine::Get(), TEXT("Seed="), RoundSeed);
 	Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	Surfers = GetWorld()->SpawnActor<ACrowd>();
@@ -156,7 +156,7 @@ void ARoundGame::StartWave()
 	WaveClock = Now;
 	Noise2D("WaveStart");
 	if (WaveNow > 1 && W.RoadsOpen > Waves[WaveNow - 2].RoadsOpen) Noise2D("RoadOpen", 0.8f);
-	RushAt = W.Groups.Num() > 1 && WaveNow == Waves.Num() ? Now + W.Groups.Last().StartSecond : 0.0;
+	RushAt = W.Rush() && WaveNow == Waves.Num() ? Now + W.Rush()->StartSecond : 0.0;
 }
 
 void ARoundGame::Tick(float Dt)
@@ -268,7 +268,7 @@ void ARoundGame::SkipTo(int32 WaveNumber)
 	Phase = ERoundPhase::Ready;
 }
 
-void ARoundGame::DropSurfers(int32 Count)
+void ARoundGame::DropSurfers(int32 Count, FName Enemy)
 {
 	if (!Buggy || IsOver()) return;
 	const FVector C = Buggy->GetActorLocation();
@@ -284,7 +284,7 @@ void ARoundGame::DropSurfers(int32 Count)
 	const FVector2f W = Roads.Roads[Road].Forward(Along);
 	const float Way = F.X * W.X + F.Y * W.Y >= 0.f ? 1.f : -1.f, Long = FMath::Max(Count * 0.28f, 6.f), Length = Roads.Roads[Road].Length();
 	for (int32 i = 0; i < Count; ++i)
-		Surfers->Spawn("Surfer", Road, FMath::Clamp(Along + Way * (24.f + Dice.FRand() * Long), 1.f, Length - 18.f), Dice.FRandRange(-450.f, 450.f), DifficultyInfo().EnemyHealth, DifficultyInfo().EnemyDamage);
+		Surfers->Spawn(Enemy, Road, FMath::Clamp(Along + Way * (24.f + Dice.FRand() * Long), 1.f, Length - 18.f), Dice.FRandRange(-450.f, 450.f), DifficultyInfo().EnemyHealth, DifficultyInfo().EnemyDamage);
 }
 
 void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.StartingWeapon, FMath::Clamp(Level, 1, FLoadout::MostWeaponLevel(CarInfo.StartingWeapon))); Weapons->Refresh(); }
@@ -322,7 +322,9 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 {
 	(From.IsCar() ? News.CarDamage : News.TowerDamage) += Real;
 	if (From.IsCar()) Weapons->CountDamage(From.Weapon, Real);
-	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f) Noise("WaterHit", S.Pos);
+	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
+	const FName* Cry = Ouch.Find(S.Info->Name);
+	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
 	const float Share = Real / FMath::Max(S.MaxHealth, 0.01f) * S.Info->TowerXp;
 	if (ATowerActor* T = Tower(From.Tower)) T->Feed(Share);
 	if (S.HeldBy != INDEX_NONE && S.HeldBy != From.Tower && Surfers->Clock() < S.HeldUntil)
@@ -342,8 +344,12 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Surfers->Ground(P, S.Pos.Z)), false); }
 	Weapons->SurferBeaten(S, From);
 	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
-	Noise("Wipeout", S.Pos);
+	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" } };
+	const FName* End = Ends.Find(S.Info->Name);
+	Noise(End ? *End : FName("Wipeout"), S.Pos);
 }
+
+void ARoundGame::Splash(const FVector& At, float Size) { Effects->Splash(At, Size); }
 
 void ARoundGame::HurtTank(float Damage, const FVector& From)
 {
@@ -421,10 +427,12 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 	const FVector2f Box = ACrowd::CarBox() * Buggy->GetSize();
 	const FDamageFrom Ram{ INDEX_NONE, "Ram" };
 	int32 Bumps = 0;
+	for (int32 i = 0; i < Surfers->Surfers.Num(); ++i) if (Surfers->Surfers[i].Info->bBoss) Surfers->BossMeetsCar(Surfers->Surfers[i]);
 	for (FSurfer* S : Surfers->Gather(C, 340.f * Buggy->GetSize()))
 	{
+		if (S->Info->bBoss) continue;
 		const FVector L = Inv.InverseTransformPosition(S->Pos);
-		if (S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || S->Mood == ESurferMood::Held || Now < S->FlatUntil || FMath::Abs(L.X) > Box.X + 40.f || FMath::Abs(L.Y) > Box.Y + 40.f || L.Z < -230.f || L.Z > 120.f) continue;
+		if (S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || S->Mood == ESurferMood::Held || Now < S->FlatUntil || FMath::Abs(L.X) > Box.X + 40.f || FMath::Abs(L.Y) > Box.Y + 40.f || L.Z < -230.f || L.Z > (S->Info->bFlies ? 230.f : 120.f)) continue;
 		if (Speed > CarInfo.RamMinSpeed * 0.8f && Now >= S->RammedUntil)
 		{
 			S->RammedUntil = Now + 0.8;
@@ -624,7 +632,7 @@ void ARoundGame::MoveWaters(float Dt)
 		const FDamageFrom Me{ W.Tower, NAME_None };
 		for (FSurfer& S : Surfers->Surfers)
 		{
-			if (S.bDead || S.Road != W.Road || W.Done.Contains(S.Id)) continue;
+			if (S.bDead || S.Road != W.Road || Surfers->InAir(S) || W.Done.Contains(S.Id)) continue;
 			// Surfers off chasing the car are out of the water's way.
 			if (S.Along > Was + 1.5f || S.Along < W.At - 1.f || FVector2f::Distance(S.Flat(), R.At(S.Along)) > 900.f) continue;
 			W.Done.Add(S.Id);

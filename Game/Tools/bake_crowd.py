@@ -1,15 +1,16 @@
 """Turns the animated surfers into plain meshes plus one small picture of bone movements, so hundreds can be drawn at once.
 
-  python bake_crowd.py <output folder> <Look>=<file.glb>[#start of its mesh names] ...
+  python bake_crowd.py <output folder> [<Kind>:]<Look>=<file.glb>[+<lighter.glb>...][#start of its mesh names][@other picture.png] ...
+  With #*2 one mesh is made of every part that belongs to damage step 2: the ones with a 2 in the S code of their name.
 
-All looks share the skeleton and the clips of the first one. Each point of a mesh carries its three strongest bones in extra UV sets:
-UV1 = bones 1 and 2, UV2 = their weights, UV3 = bone 3 and its weight. In bones.exr every row is one frame, and every bone takes three pixels: the
+A kind is one sort of enemy. All its looks share the skeleton and the clips of the first one. Each point of a mesh carries its three strongest bones in extra UV sets:
+UV1 = bones 1 and 2, UV2 = their weights, UV3 = bone 3 and its weight. In bones_<Kind>.exr every row is one frame, and every bone takes three pixels: the
 top three rows of its matrix in Unreal's axes, with the movement in metres.
 """
-import json, os, struct, sys
+import json, os, shutil, struct, sys
 import numpy as np
 
-CLIPS = dict(Run=1, Idle=1, Attack=0, Hit=0, Slide=1, GetUp=0, Ride=1, Wipeout_A=0, Wipeout_B=0, Wipeout_C=0, Cheer=1)
+LOOPS = {'Run', 'Idle', 'Slide', 'Ride', 'Cheer', 'Fly', 'Fall', 'Shuffle', 'Tumble', 'Drive', 'Walk', 'Doors_Drop_Loop', 'Block_Loop', 'Stunned'}  # everything else plays once
 FPS = 30
 TYPES = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}
 WIDTH = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
@@ -51,9 +52,8 @@ def bones(g, order):
     if order is None: order = names
     if sorted(order) != sorted(names): raise SystemExit(f'different skeleton: {sorted(set(order) ^ set(names))}')
     frames, clips = [], {}
-    for name, loop in CLIPS.items():
-        anim = next((a for a in g.j['animations'] if a['name'].split('|')[-1].strip() == name), None)
-        if anim is None: print('no clip', name); continue
+    for anim in g.j['animations']:
+        name = anim['name'].split('|')[-1].strip(); loop = name in LOOPS
         ch = {(c['target']['node'], c['target']['path']): anim['samplers'][c['sampler']] for c in anim['channels']}
         first = min(g.get(s['input']).min() for s in ch.values()); last = max(g.get(s['input']).max() for s in ch.values())
         n = int(round((last - first) * FPS)) + 1; at = first + np.arange(n) / FPS; made = {}
@@ -71,6 +71,16 @@ def bones(g, order):
         clips[name] = dict(start=sum(len(f) for f in frames), count=n, fps=FPS, loop=bool(loop))
         frames.append(np.stack([world(joints[names.index(b)]) @ inv[names.index(b)] for b in order], 1))
     return order, names, np.concatenate(frames), clips
+
+
+def spot(g, mat):
+    """Where the picture has the colour of a plain material, so everything can share the one picture."""
+    import io
+    from PIL import Image
+    tex = next(m['pbrMetallicRoughness']['baseColorTexture']['index'] for m in g.j['materials'] if 'baseColorTexture' in m.get('pbrMetallicRoughness', {}))
+    im = Image.open(io.BytesIO(g.view(g.j['images'][g.j['textures'][tex]['source']]['bufferView'])[0])).convert('RGB'); im = np.asarray(im.resize((256, 256), Image.BOX)).astype(float) / 255
+    lin = np.array((mat['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1]))[:3]); want = np.where(lin < .0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - .055)
+    d = ((im - want) ** 2).sum(-1); y, x = np.unravel_index(d.argmin(), d.shape); print('  ', mat['name'], 'uses the colour at', x, y, 'off by', round(float(d.min() ** .5), 3)); return np.array([(x + .5) / 256, (y + .5) / 256])
 
 
 def exr(path, rgba):
@@ -104,28 +114,33 @@ def save_glb(path, arrays, tris):
 
 
 out = os.path.join(sys.argv[1], 'crowd'); os.makedirs(out, exist_ok=True)
-order = clips = None; looks, files, pictures = [], {}, {}
+kinds, order, files, pictures = {}, {}, {}, {}
 for arg in sys.argv[2:]:
-    look, path = arg.split('=', 1); path, _, only = path.partition('#'); g = files.setdefault(path, None) or Glb(path); files[path] = g
-    o, names, frames, c = bones(g, order)
-    if order is None:
-        order, clips = o, c; P = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], float)  # glTF is Y up, Unreal is Z up and mirrored
+    label, path = arg.split('=', 1); kind, look = label.split(':') if ':' in label else ('Surfer', label)
+    path, _, other = path.partition('@'); path, _, only = path.partition('#'); path, *lighter = path.split('+'); g = files.setdefault(path, None) or Glb(path); files[path] = g
+    folder = os.path.join(out, kind); os.makedirs(folder, exist_ok=True)
+    first = kind not in kinds; o, names, frames, clips = bones(g, order.get(kind))
+    if first:
+        order[kind] = o; kinds[kind] = dict(looks=[], clips=clips)
+        P = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], float)  # glTF is Y up, Unreal is Z up and mirrored
         m = np.zeros((*frames.shape[:2], 3, 4)); m[..., :3] = P @ frames[..., :3, :3] @ P; m[..., 3] = frames[..., :3, 3] @ P
-        exr(os.path.join(out, 'bones.exr'), m.reshape(len(m), -1, 4)); print('bones', m.shape, 'largest move', round(float(np.abs(m[..., 3]).max()), 2), 'm')
-    to = np.array([order.index(n) for n in names])
-    lods = sorted((n['name'], n['mesh']) for n in g.j['nodes'] if 'mesh' in n and n['name'].startswith(only))
-    for l, (label, mi) in enumerate(lods):
-        parts = [(p, g.j['meshes'][mi]['primitives']) for p in g.j['meshes'][mi]['primitives']]; arr = {}; tris = []; base = 0
-        for p, _ in parts:
-            a = p['attributes']; j, w = to[g.get(a['JOINTS_0']).astype(int)], g.get(a['WEIGHTS_0']).astype(float)
+        exr(os.path.join(folder, f'bones_{kind}.exr'), m.reshape(len(m), -1, 4)); print(kind, 'bones', m.shape, 'largest move', round(float(np.abs(m[..., 3]).max()), 2), 'm |', ', '.join(f"{n} {c['count']}" for n, c in clips.items()))
+    if only.startswith('*'): lods = [(g, only, [n['mesh'] for n in g.j['nodes'] if 'mesh' in n and only[1] in n['name'].split('_')[1]])]
+    else: lods = [(g, n['name'], [n['mesh']]) for n in sorted((n for n in g.j['nodes'] if 'mesh' in n and n['name'].startswith(only)), key=lambda n: n['name'])]
+    for p in lighter: h = Glb(p); lods += [(h, n['name'], [n['mesh']]) for n in h.j['nodes'] if 'mesh' in n]
+    for l, (h, label, mi) in enumerate(lods):
+        nodes = h.j['nodes']; to = np.array([order[kind].index(nodes[i]['name']) for i in h.j['skins'][0]['joints']]); arr = {}; tris = []; base = 0
+        for p in (p for i in mi for p in h.j['meshes'][i]['primitives']):
+            a = p['attributes']; j, w = to[h.get(a['JOINTS_0']).astype(int)], h.get(a['WEIGHTS_0']).astype(float)
             k = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, k, 1), np.take_along_axis(w, k, 1); w /= w.sum(1, keepdims=True)
-            for key, v in dict(POSITION=g.get(a['POSITION']), NORMAL=g.get(a['NORMAL']), TEXCOORD_0=g.get(a['TEXCOORD_0']), TEXCOORD_1=j[:, :2], TEXCOORD_2=w[:, :2], TEXCOORD_3=np.stack([j[:, 2], w[:, 2]], 1)).items(): arr.setdefault(key, []).append(np.asarray(v, np.float32))
-            tris.append(g.get(p['indices']).reshape(-1, 3).astype(int) + base); base += len(j)
-        save_glb(os.path.join(out, f'{look}_{l}.glb'), {k: np.concatenate(v) for k, v in arr.items()}, np.concatenate(tris)); print(look, label, base, 'points', sum(map(len, tris)), 'triangles')
-    mat = g.j['materials'][0]['pbrMetallicRoughness']
-    if path in pictures: looks.append(dict(name=look, picture=pictures[path])); continue  # looks from one file share their picture
-    pictures[path] = look
-    for key, file in (('baseColorTexture', 'Base'), ('metallicRoughnessTexture', 'ORM')):
-        if key in mat: open(os.path.join(out, f'T_{look}_{file}.png'), 'wb').write(g.view(g.j['images'][g.j['textures'][mat[key]['index']]['source']]['bufferView'])[0])
-    looks.append(dict(name=look, picture=look))
-json.dump(dict(looks=looks, clips=clips, bones=order), open(os.path.join(out, 'surfer_clips.json'), 'w'), indent=1); print(clips)
+            uv = h.get(a['TEXCOORD_0']) if 'TEXCOORD_0' in a else np.zeros((len(j), 2)); mat = h.j['materials'][p.get('material', 0)]
+            if 'baseColorTexture' not in mat.get('pbrMetallicRoughness', {}): uv = np.tile(spot(h, mat), (len(j), 1))
+            for key, v in dict(POSITION=h.get(a['POSITION']), NORMAL=h.get(a['NORMAL']), TEXCOORD_0=uv, TEXCOORD_1=j[:, :2], TEXCOORD_2=w[:, :2], TEXCOORD_3=np.stack([j[:, 2], w[:, 2]], 1)).items(): arr.setdefault(key, []).append(np.asarray(v, np.float32))
+            tris.append(h.get(p['indices']).reshape(-1, 3).astype(int) + base); base += len(j)
+        save_glb(os.path.join(folder, f'{look}_{l}.glb'), {k: np.concatenate(v) for k, v in arr.items()}, np.concatenate(tris)); print(' ', look, label, base, 'points', sum(map(len, tris)), 'triangles')
+    if other: shutil.copy(other, os.path.join(folder, f'T_{look}_Base.png'))
+    elif path not in pictures:
+        pictures[path] = look; mat = g.j['materials'][0]['pbrMetallicRoughness']
+        if 'baseColorTexture' in mat: open(os.path.join(folder, f'T_{look}_Base.png'), 'wb').write(g.view(g.j['images'][g.j['textures'][mat['baseColorTexture']['index']]['source']]['bufferView'])[0])
+    kinds[kind]['looks'].append(dict(name=look, picture=look if other else pictures[path], lods=len(lods)))
+json.dump(dict(kinds=kinds), open(os.path.join(out, 'crowd.json'), 'w'), indent=1)

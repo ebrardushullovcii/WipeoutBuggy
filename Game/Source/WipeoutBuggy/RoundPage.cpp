@@ -15,8 +15,10 @@ namespace RoundPage
 		const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
 		return C ? C->GetRound() : nullptr;
 	}
+	static const FName Enemies[8] = { "Surfer", "SmallSurfer", "TowerBreaker", "CarHunter", "KiteSurfer", "CrowdCarrier", "SurfVan", "BoardGiant" };
+	static int32 Who = 0;
 	static int32 Wave = 0, Many = 0, Tower = 0, Main = 0, Tier = 3, Side = 0;
-	static const int32 Counts[3] = { 10, 50, 300 };
+	static const int32 Counts[5] = { 1, 3, 10, 50, 300 };
 	static const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 
 	static FTunePageMaker Page(TEXT("Round"), 40, [](FTunePage& P, UTunePanel& Panel)
@@ -26,9 +28,11 @@ namespace RoundPage
 		P.Switch(TEXT("Health never runs out"), NAME_None, [G] { const ARoundGame* R = G(); return R && R->bEndlessHealth; }, [G](bool b) { if (ARoundGame* R = G()) R->bEndlessHealth = b; });
 		P.Choice(TEXT("Skip to wave (Enter)"), NAME_None, [G] { TArray<FString> L; const ARoundGame* R = G(); for (int32 i = 1; R && i <= R->WaveCount(); ++i) L.Add(FString::FromInt(i)); return L; }, [] { return Wave; }, [](int32 I) { Wave = I; })
 			.OnEnter([G, Me] { if (ARoundGame* R = G()) { R->SkipTo(Wave + 1); Me->Say(FString::Printf(TEXT("Wave %d is waiting"), Wave + 1)); } });
-		P.Choice(TEXT("Drop in surfers (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
-			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many]); });
+		P.Choice(TEXT("Who to drop in"), NAME_None, [] { TArray<FString> L; for (const FName E : Enemies) L.Add(FGameData::Get().Enemy(E).DisplayName); return L; }, [] { return Who; }, [](int32 I) { Who = I; });
+		P.Choice(TEXT("Drop them in ahead of you (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("3"), TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
+			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Enemies[Who]); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
+		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("15, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
 		P.Number(TEXT("Kinds of towers, from the next round on"), TEXT(""), NAME_None, 1, 1, 4, 0, [G] { const ARoundGame* R = G(); return R ? R->KindsInPlay : 4; }, [G](double V) { if (ARoundGame* R = G()) R->KindsInPlay = FMath::RoundToInt(V); }).Starts(4);
 		P.Choice(TEXT("Tower"), NAME_None, [] { return TArray<FString>{ TEXT("Water cannon"), TEXT("Freezer"), TEXT("Giant fan"), TEXT("Lightning tower") }; }, [] { return Tower; }, [](int32 I) { Tower = I; });
 		P.Choice(TEXT("Main path"), NAME_None, [] { const FTowerInfo* I = FGameData::Get().Tower(Types[Tower]); return I ? TArray<FString>{ I->Paths[0].ToString(), I->Paths[1].ToString() } : TArray<FString>{}; }, [] { return Main; }, [](int32 I) { Main = I; });

@@ -95,7 +95,7 @@ void ARoundTest::Tick(float Dt)
 		NextShot = Clock + ShotEvery;
 	}
 	if (Now == TEXT("crowd")) { Crowd(Dt); return; }
-	if (Now == TEXT("tour")) { Tour(Dt); return; }
+	if (Now == TEXT("tour") || Now == TEXT("enemies")) { Tour(Dt); return; }
 
 	if (Round->GetPhase() == ERoundPhase::Fighting) SeenWave = Round->Wave();
 	else if (SeenWave)
@@ -401,7 +401,7 @@ void ARoundTest::Tour(float Dt)
 		}
 		Round->DropSurfers(60);
 	};
-	const TArray<FStop> Stops = {
+	TArray<FStop> Stops = {
 		{ TEXT("ready"), 2.f, [] {} },
 		{ TEXT("build_map"), 1.4f, [this] { Round->Xp = 4000; Round->SetBuilding(true); } },
 		{ TEXT("build_pick"), 0.8f, [S] { S->Step({ 0, 1 }); } },
@@ -440,6 +440,49 @@ void ARoundTest::Tour(float Dt)
 		{ TEXT("pause"), 1.f, [this] { Round->Restart(); Round->SetPaused(true); } },
 		{ TEXT("won"), 5.5f, [this] { Round->Restart(); Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); } },
 	};
+	if (Now == TEXT("enemies"))
+	{
+		// One kind at a time, close by: on the way, when beaten, and a moment later.
+		Stops.Reset();
+		const auto Look = [this, C](float Back, float Height)
+		{
+			for (const FSurfer& E : Round->Crowd()->Surfers)
+			{
+				if (E.bDead) continue;
+				const FVector F = FRotator(0, E.Yaw + 35.f, 0).Vector(), Mid = E.Pos + FVector(0, 0, Height), Eye = Mid + F * Back + FVector(0, 0, Height * 0.4f);
+				const_cast<ARoundController*>(C)->Watch = FTransform((Mid - Eye).Rotation(), Eye);
+				return;
+			}
+		};
+		struct FLook { const TCHAR* Name; FName Enemy; int32 Count; float Back, Height; };
+		static const FLook Kinds[] = { { TEXT("small"), "SmallSurfer", 9, 650, 70 }, { TEXT("breaker"), "TowerBreaker", 3, 850, 130 }, { TEXT("hunter"), "CarHunter", 3, 1000, 130 }, { TEXT("kite"), "KiteSurfer", 3, 1300, 200 }, { TEXT("carrier"), "CrowdCarrier", 2, 1100, 190 } };
+		for (const FLook& K : Kinds)
+		{
+			Stops.Add({ K.Name, 1.3f, [this, K] { Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->DropSurfers(K.Count, K.Enemy); } });
+			Stops.Add({ TEXT("close"), 0.35f, [Look, K] { Look(K.Back, K.Height); } });
+			Stops.Add({ TEXT("attack"), 0.5f, [this, Look, K] { for (FSurfer& E : Round->Crowd()->Surfers) { E.StopUntil = Round->Crowd()->Clock() + 0.6; E.MoodTime = 0; } Look(K.Back, K.Height); } });
+			Stops.Add({ TEXT("beaten"), 0.55f, [this, Look, K] { Look(K.Back * 1.25f, K.Height); for (FSurfer& E : Round->Crowd()->Surfers) Round->Crowd()->Hurt(E, 1e6f, FDamageFrom()); } });
+			Stops.Add({ TEXT("after"), 0.75f, [] {} });
+		}
+		// The bosses: arriving, each big move, worn down, and beaten.
+		const auto Move = [this, Look](EBossAct Act, float Back, float Height) { for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss && !E.bDead) { E.Boss.Act = Act; E.Boss.Time = 0.f; E.Boss.Count = 0; } Look(Back, Height); };
+		const auto Worn = [this, Look](float Share, float Back, float Height) { for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss && !E.bDead) { E.Health = E.MaxHealth * Share; E.Flash = 0.f; } Look(Back, Height); };
+		struct FBossLook { const TCHAR* Names[7]; FName Enemy; float Back, Height; EBossAct First, Second; float FirstAt, SecondAt; };
+		static const FBossLook Both[] = { { { TEXT("van_arrives"), TEXT("van_drives"), TEXT("van_doors"), TEXT("van_ram"), TEXT("van_worn"), TEXT("van_beaten"), TEXT("van_after") }, "SurfVan", 2300, 420, EBossAct::DoorsOpen, EBossAct::Warn, 1.9f, 1.1f },
+			{ { TEXT("tiny_arrives"), TEXT("tiny_walks"), TEXT("tiny_shield"), TEXT("tiny_smash"), TEXT("tiny_worn"), TEXT("tiny_beaten"), TEXT("tiny_after") }, "BoardGiant", 2500, 600, EBossAct::Shield, EBossAct::Smash, 1.9f, 1.56f } };
+		for (const FBossLook& B : Both)
+		{
+			Stops.Add({ B.Names[0], 0.7f, [this, B] { const_cast<ARoundController*>(Cast<ARoundController>(GetWorld()->GetFirstPlayerController()))->Watch.Reset(); Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->DropSurfers(1, B.Enemy); } });
+			Stops.Add({ B.Names[1], 0.5f, [Move, B] { Move(EBossAct::None, B.Back, B.Height); } });
+			Stops.Add({ B.Names[2], B.FirstAt, [Move, B] { Move(B.First, B.Back, B.Height); } });
+			Stops.Add({ B.Names[3], B.SecondAt, [Move, B] { Move(B.Second, B.Back, B.Height); } });
+			Stops.Add({ B.Names[4], 0.5f, [Move, Worn, B] { Move(EBossAct::None, B.Back, B.Height); Worn(0.2f, B.Back, B.Height); } });
+			Stops.Add({ B.Names[5], 1.6f, [this, Look, B] { Look(B.Back, B.Height); for (FSurfer& E : Round->Crowd()->Surfers) if (E.Info->bBoss) Round->Crowd()->Hurt(E, 1e7f, FDamageFrom()); } });
+			Stops.Add({ B.Names[6], 1.8f, [] {} });
+		}
+		Stops.Add({ TEXT("chase"), 3.2f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->Crowd()->Clear(); Round->DropSurfers(6, "CarHunter"); Round->DropSurfers(8, "KiteSurfer"); Round->DropSurfers(3, "TowerBreaker"); Round->DropSurfers(3, "CrowdCarrier"); Round->DropSurfers(40); } });
+		Stops.Add({ TEXT("chase_later"), 2.5f, [] {} });
+	}
 	Car->bAutoDrive = true;
 	Car->AutoInput = FBuggyInput();
 	if (TourStep >= Stops.Num() * 2) { bPlaying = false; Rest = 1.f; TourStep = 0; return; }

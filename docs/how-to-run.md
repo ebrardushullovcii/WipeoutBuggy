@@ -36,6 +36,16 @@ Surfers come off the ships and walk to the water tank. Keep it from bursting for
 - **Damaged buggy:** drive into the garage under the tank. It takes a few seconds.
 - **Knocked-out tower:** park next to it, or pay.
 
+The short list of 5 waves only has normal surfers. Switch to all 15 waves on the Round page of the F1 menu to meet the rest:
+
+- **Small surfers:** quick and weak.
+- **Tower breakers:** go for your towers and leave you alone.
+- **Car hunters:** only want you. They're fast but run in wide curves, so turn sharply to shake them off.
+- **Kite surfers:** fly straight to the tank. Jump into them, or let the giant fan blow them down.
+- **Crowd carriers:** nine small surfers in one coat. They all jump out when you beat it.
+- **Surf van:** the boss halfway. It stops to let surfers out, and it rams you. When it stops turning, get out of its way.
+- **Board giant:** the last boss. His board takes most of the damage from the front. Ram him from behind to stun him.
+
 You lose when the tank is empty or the buggy is wrecked.
 
 In the building view, the mouse, the arrow keys or the left stick pick things. Enter or A confirms, Esc or B goes back. Drag, W A S D or the right stick move the view, and the mouse wheel or the triggers zoom.
@@ -61,7 +71,7 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Driving | New, today's or fully upgraded buggy, the three setups, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
-| Round | Endless health, skip to a wave, drop in surfers, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
+| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

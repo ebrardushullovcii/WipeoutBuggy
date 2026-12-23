@@ -44,6 +44,17 @@ if ($Only -in 'all', 'round') {
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', '--python-exit-code', '1', '-P', "$crowd\source\export.py") 'export-crowd')
   }
   $looks = 'Kip', 'Coco', 'Finn', 'Luna', 'Bo', 'June' | ForEach-Object { "$_=$glb#surfer-$($_.ToLower())" }
+  # The other enemies, each on a skeleton of its own.
+  $more = Join-Path $Art 'more-enemies'; $breaker = Join-Path $Art 'surfers\animated\tower-breaker.glb'
+  if (-not (Test-Path "$more\kite-surfer.glb") -or (Get-Item "$more\kite-surfer.glb").LastWriteTime -lt (Get-Item "$more\kite-surfer.blend").LastWriteTime) {
+    Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', '--python-exit-code', '1', '-P', "$more\source\export.py", '--', 'kite-surfer', 'car-hunter', 'crowd-carrier', 'small-surfer') 'export-enemies')
+  }
+  if (-not (Test-Path $breaker)) { Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $Art 'surfers\animated\tools\export.py'), '--', 'tower-breaker') 'export-breaker') }
+  $looks += "TowerBreaker:Breaker=$breaker"
+  foreach ($e in @('CarHunter:Hunter', 'car-hunter'), @('KiteSurfer:Kite', 'kite-surfer'), @('CrowdCarrier:Carrier', 'crowd-carrier'), @('SmallSurfer:SmallA', 'small-surfer')) { $looks += "$($e[0])=$more\$($e[1]).glb+$more\$($e[1])-lod1.glb+$more\$($e[1])-lod2.glb" }
+  foreach ($c in 'b', 'c') { $looks += "SmallSurfer:Small$($c.ToUpper())=$more\small-surfer.glb+$more\small-surfer-lod1.glb+$more\small-surfer-lod2.glb@$more\source\maps\small-surfer-color-$c.png" }
+  # A boss has one look per damage step. (Make their .glb with bosses/source/assemble.py if they are missing.)
+  foreach ($b in @('SurfVan:Van', 'surf-van'), @('BoardGiant:Giant', 'board-giant')) { $g = Join-Path $Art "bosses\$($b[1]).glb"; if (Test-Path $g) { 0..3 | ForEach-Object { $looks += "$($b[0])$_=$g#*$_" } } }
   python -X utf8 (Join-Path $PSScriptRoot 'bake_crowd.py') $cache @looks
   if ($LASTEXITCODE) { throw 'Could not bake the surfers.' }
 }

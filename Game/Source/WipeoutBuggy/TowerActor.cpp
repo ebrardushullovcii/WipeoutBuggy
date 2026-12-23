@@ -431,7 +431,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 		TArray<FSurfer*> Row = InRange;
 		Row.Sort([](const FSurfer& A, const FSurfer& B) { return A.Along > B.Along; });
 		if (Row.Num()) Round->PlaceSnowmen(Row[0]->Road, Row[0]->Along + 1.5f, Stat("SnowmanSeconds"));
-		for (FSurfer* S : Row) if (Left > 0 && !S->bDead) { --Left; C->Stop(*S, Stat("SnowmanSeconds"), false, Index, !S->Info->bBoss); }
+		for (FSurfer* S : Row) if (Left > 0 && !S->bDead && !S->Info->bFlies) { --Left; C->Stop(*S, Stat("SnowmanSeconds"), false, Index, !S->Info->bBoss); }
 	}
 	if (InRange.IsEmpty()) { LockId = INDEX_NONE; return; }
 	if (Stat("BeamDps") > 0.f)
