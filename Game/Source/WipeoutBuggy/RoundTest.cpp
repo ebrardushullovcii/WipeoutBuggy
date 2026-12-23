@@ -19,6 +19,7 @@
 #include "RoundScreens.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "Surprises.h"
 #include "KickerAct.h"
 #include "MaxAct.h"
 #include "ClamAct.h"
@@ -477,6 +478,9 @@ void ARoundTest::Decide()
 		Offer(Style.Chest * 3.f / (1.f + Eta / 8.f), FVector2f(B.At.X, B.At.Y), 0.f);
 		if (Top > Was) GoalChest = B.Born;
 	}
+	// Dustin brings all XP at once, so he is worth a trip like a chest.
+	if (const ASurprises* S = ASurprises::Of(Round); S && S->Dustin.IsWaiting())
+		if (const float Eta = FVector::Dist2D(S->Dustin.Where(), C) / 100.f / V; Eta < S->Dustin.SecondsLeft()) Offer((Style.Chest + Style.Xp) * 2.f / (1.f + Eta / 10.f), FVector2f(S->Dustin.Where().X, S->Dustin.Where().Y), 0.f);
 	for (int32 r = 0; r < Round->Map().Roads.Num(); ++r)
 	{
 		float Front = -1.f; for (const FSurfer& S : All) if (!S.bDead && S.Road == r) Front = FMath::Max(Front, S.Along);

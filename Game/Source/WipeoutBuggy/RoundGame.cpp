@@ -978,16 +978,22 @@ void ARoundGame::MoveDrops(float Dt)
 			D.At = FMath::Lerp(D.FlyFrom, C, A * A) + FVector(0, 0, 160.f * FMath::Sin(A * PI));
 			if (D.Fly >= 1.f)
 			{
-				Xp += FMath::RoundToInt(D.Xp);
-				News.XpEarned += D.Xp;
-				News.XpGained = Surfers->Clock();
-				++News.DropsTaken;
+				TakeStars(FMath::RoundToInt(D.Xp), 1);
 				Noise2D("XpPickup");
 				Drops.RemoveAtSwap(i);
 			}
 		}
-		else if (D.Age > Life || (D.Age > Life - FClam::Before && FClam::Takes(*this, D.At, D.Xp))) Drops.RemoveAtSwap(i);
+		else if (D.Age > Life) { ASurprises::StarFaded(this, D.At, D.Xp); Drops.RemoveAtSwap(i); }
+		else if (D.Age > Life - FClam::Before && FClam::Takes(*this, D.At, D.Xp)) Drops.RemoveAtSwap(i);
 	}
+}
+
+void ARoundGame::TakeStars(int32 Worth, int32 Count)
+{
+	Xp += Worth;
+	News.XpEarned += Worth;
+	News.XpGained = Surfers->Clock();
+	News.DropsTaken += Count;
 }
 
 float ARoundGame::TakeXp(const FVector& At, float Reach, float Room)

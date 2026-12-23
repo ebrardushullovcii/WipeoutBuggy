@@ -183,6 +183,8 @@ public:
 	/** Health and ramming follow when the car is switched in the middle of a round. */
 	void TakeCar();
 	void Splash(const FVector& At, float Size);
+	/** XP that came in from so many stars. */
+	void TakeStars(int32 Worth, int32 Count);
 	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
 	/** This many surfers land at one of the open places, like in a wave. */
 	void LandSurfers(int32 Count);
@@ -308,6 +310,7 @@ public:
 private:
 	friend class AEndless; // sells and moves towers
 	friend class FRoundSave;
+	friend class FDustin; // sucks in all stars at once
 	/** The list of waves this round uses, however the switch in F1 stands now. */
 	FName PlayedMode = Mode;
 	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };

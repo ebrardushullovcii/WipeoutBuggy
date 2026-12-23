@@ -69,6 +69,8 @@ class AFinds : public AActor
 public:
 	AFinds();
 	static AFinds* Of(const ARoundGame* Game);
+	/** Whether one of them stands this close, so nothing else gets put on top of it. */
+	bool IsNear(const FVector2f& At, float Metres) const { return Spots.ContainsByPredicate([&](const FFindSpot& S) { return FVector2f::DistSquared(FVector2f(S.At.X, S.At.Y), At) < FMath::Square(Metres * 100.f); }); }
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Setup(ARoundGame* InRound);
 	/** Called by the round, so pausing stops it. */
