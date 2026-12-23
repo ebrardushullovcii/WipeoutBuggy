@@ -1,6 +1,6 @@
 # Sublet, the hermit crab
 
-Data name `HermitCrab`. **Not compiled, no 3D model yet.** Files: `SubletAct.h`, `SubletAct.cpp`, `SubletPage.cpp`. Hooks: [sublet.patch](sublet.patch), after Auntie Ouch's. [Back to the overview](README.md)
+Data name `HermitCrab`. **Not compiled.** This guide is about the first version, with a stand-in. The real parts and moves come with [finished-models.md](finished-models.md). Files: `SubletAct.h`, `SubletAct.cpp`, `SubletPage.cpp`. Hooks: [sublet.patch](sublet.patch), after Auntie Ouch's. [Back to the overview](README.md)
 
 The first tower that leaves its square. **He really moves:** the actor walks, and `Site` stays his square. So whatever asks for his location gets the place where he is, and building, replacing and the pads on the map still use the square.
 
