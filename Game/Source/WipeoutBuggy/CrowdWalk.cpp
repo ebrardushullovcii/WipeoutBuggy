@@ -148,11 +148,11 @@ FVector2f ACrowd::AroundTowers(const FSurfer& S, const FVector2f& Way) const
 		if (T->Site && !MergedTowers::IsMerged(*T) && FVector::Dist2D(T->GetActorLocation(), T->Site->Where) > 100.) continue;
 		const FVector2f Middle(T->GetActorLocation().X, T->GetActorLocation().Y);
 		if (FVector2f::DistSquared(Middle, At) > FMath::Square(2600.f)) continue;
-		// A merged tower is a long one, 30 x 12 m. All others fit on 8 x 8 m.
+		// A merged tower is a long one, 30 x 12 m. Sublet's camper van needs 10 x 10, and all others fit on 8 x 8.
 		const bool bLong = MergedTowers::IsMerged(*T);
 		const FVector F = T->GetActorForwardVector().GetSafeNormal2D();
 		const FVector2f Axis(F.X, F.Y), D = At - Middle, From = D - Axis * (bLong ? FMath::Clamp(D | Axis, -900.f, 900.f) : 0.f);
-		const float Room = (bLong ? 700.f : 560.f) + (Wide - 1.f) * 60.f + 160.f;
+		const float Room = (bLong ? 700.f : T->Info->Name == "HermitCrab" ? 665.f : 560.f) + (Wide - 1.f) * 60.f + 160.f;
 		if (const float In = Room - From.Size(); In > Deep && (From | Way) < 0.f) { Deep = In; bAny = true; Out = From.GetSafeNormal(); }
 	}
 	if (!bAny) return Way;
