@@ -158,8 +158,8 @@ private:
 			const FVector A = Track[At], B = Track[At + 1];
 			Prams[i].At = FMath::Lerp(B, A, double(FMath::Frac(Back)));
 			// Looks along a longer piece of the track, so it doesn't twitch.
-			const FVector Along = Track[FMath::Min(At + 4, Track.Num() - 1)] - Track[FMath::Max(At - 3, 0)];
-			if (Along.Size2D() > 10.) Prams[i].Yaw += FMath::FindDeltaAngleDegrees(Prams[i].Yaw, YawAlong(Along)) * FMath::Min(Dt * 10.f, 1.f);
+			const FVector Trail = Track[FMath::Min(At + 4, Track.Num() - 1)] - Track[FMath::Max(At - 3, 0)];
+			if (Trail.Size2D() > 10.) Prams[i].Yaw += FMath::FindDeltaAngleDegrees(Prams[i].Yaw, YawAlong(Trail)) * FMath::Min(Dt * 10.f, 1.f);
 		}
 	}
 
