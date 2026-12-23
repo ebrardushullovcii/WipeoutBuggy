@@ -168,53 +168,143 @@ function Invoke-Check([string]$Title, [string]$Folder, [string[]]$Arguments, [st
 
 # ---------------------------------------------------------------- speed
 
-function Get-Middle([double[]]$Numbers) { $s = @($Numbers | Sort-Object); $s[[Math]::Floor($s.Count / 2)] }
+function Get-Middle([double[]]$Numbers) {
+  $s = @($Numbers | Sort-Object)
+  if (-not $s.Count) { return 0 }
+  $m = [Math]::Floor($s.Count / 2)
+  if ($s.Count % 2 -eq 0) { ($s[$m - 1] + $s[$m]) / 2 } else { $s[$m] }
+}
 
 # Slower only counts when it's more than the limit AND more than the old version's own ups and downs.
 function Compare-Speed($Old, $New) {
   $say = @()
-  foreach ($kind in @(@('median_fps', 'Usual speed', 0.05), @('low_1_fps', 'Slowest 1% of the pictures', 0.10))) {
+  foreach ($kind in @(@('avg_fps', 'Average', 0.05), @('low_1_fps', 'Slowest 1%', 0.10))) {
     $was = @($Old | ForEach-Object { [double]$_.($kind[0]) }); $is = @($New | ForEach-Object { [double]$_.($kind[0]) })
     $a = Get-Middle $was; $b = Get-Middle $is
     if ($a -le 0) { continue }
     $range = $was | Measure-Object -Maximum -Minimum
     $slower = ($a - $b) -gt $a * $kind[2] -and ($a - $b) -gt ($range.Maximum - $range.Minimum)
-    $say += [pscustomobject]@{ What = $kind[1]; Old = $a; New = $b; Percent = [Math]::Round(($b / $a - 1) * 100, 1); Slower = $slower }
+    $say += [pscustomobject]@{ Key = $kind[0]; What = $kind[1]; Old = $a; New = $b; Percent = [Math]::Round(($b / $a - 1) * 100, 1); Slower = $slower }
   }
   $say
 }
 
+# Runs the fixed five-scene speed test (-SpeedTest=all, ~2 minutes) on one packaged folder.
+function Invoke-SpeedRun([string]$Folder, [string]$Log, [string]$SaveAs) {
+  $file = Join-Path $Folder 'Windows\WipeoutBuggy\Saved\SpeedTests\speed.json'
+  if (Test-Path $file) { Remove-Item $file }
+  $played = Invoke-Game $Folder @('-SpeedTest=all', '-SpeedTag=speed', '-Seed=1', '-ExecCmds=t.MaxFPS 0, r.VSync 0') $Log 360
+  $data = Read-Json $file
+  if ($data -and (Test-Path $file)) { Copy-Item $file $SaveAs -Force }
+  [pscustomobject]@{ Played = $played; Data = $data }
+}
+
 # Old and new take turns, so a warm PC or a busy moment hits both.
-function Measure-Speed([string]$Old, [string]$New, [string]$To) {
-  $out = [pscustomobject]@{ Bad = @(); Notes = @(); Lines = @(); Log = '' }
-  if (-not (Test-Path (Join-Path $Old 'Windows\WipeoutBuggy.exe'))) { $out.Notes += 'speed: not compared, there is no old version yet'; return $out }
+function Measure-Speed([string]$Old, [string]$New, [string]$To, [int]$Turns = 2) {
+  $out = [pscustomobject]@{ Bad = @(); Notes = @(); Lines = @(); Log = ''; HasScenes = $false }
   if (Get-Process WipeoutBuggy* -ErrorAction SilentlyContinue) { $out.Notes += 'speed: not compared, because the game is open'; return $out }
+  $hasOld = Test-Path (Join-Path $Old 'Windows\WipeoutBuggy.exe')
+  $oldCheck = if ($hasOld) { Read-Json (Join-Path $Old 'check.json') } else { $null }
+  $oldHasScenes = [bool]($oldCheck -and $oldCheck.speed_scenes)
+
   # Both with the player's picture settings.
   $ini = 'Windows\WipeoutBuggy\Saved\Config\Windows\GameUserSettings.ini'
-  if (Test-Path (Join-Path $Old $ini)) { New-Item -ItemType Directory -Force (Split-Path (Join-Path $New $ini)) | Out-Null; Copy-Item (Join-Path $Old $ini) (Join-Path $New $ini) -Force }
+  if ($hasOld -and (Test-Path (Join-Path $Old $ini))) { New-Item -ItemType Directory -Force (Split-Path (Join-Path $New $ini)) | Out-Null; Copy-Item (Join-Path $Old $ini) (Join-Path $New $ini) -Force }
+
   $runs = @{ old = @(); new = @() }
-  foreach ($turn in 1..3) {
-    foreach ($which in 'old', 'new') {
-      Write-Host "Measuring speed: $which version, $turn of 3..."
-      $folder = if ($which -eq 'old') { $Old } else { $New }
-      $file = Join-Path $folder 'Windows\WipeoutBuggy\Saved\RoundTests\speed.json'
-      if (Test-Path $file) { Remove-Item $file }
-      $played = Invoke-Game $folder @('-RoundTest=crowd', '-RoundTag=speed', '-ExecCmds=t.MaxFPS 0, r.VSync 0') (Join-Path $To "speed-$which-$turn.log")
-      $data = Read-Json $file
-      if ($data -and -not $played.Crashed -and -not $played.TimedOut -and @($data.rounds)[0].median_fps) { $runs[$which] += @($data.rounds)[0]; continue }
-      if ($which -eq 'new' -and $played.Crashed) { $out.Bad += "The game crashed with the biggest crowd. $($played.Why)"; $out.Log = $played.Log }
-      else { $out.Notes += "speed: not compared, the $which version gave no result in turn $turn" }
-      return $out
+  if (-not $hasOld -or -not $oldHasScenes) {
+    # First build with -SpeedTest=all (or no desktop build yet): run once on the new version to verify no crash and save a baseline.
+    Write-Host 'Measuring speed: new version (baseline, 5 scenes)...'
+    $got = Invoke-SpeedRun $New (Join-Path $To 'speed-new-1.log') (Join-Path $To 'speed-new-1.json')
+    if ($got.Played.Crashed) { $out.Bad += "The game crashed in the speed test. $($got.Played.Why)"; $out.Log = $got.Played.Log; return $out }
+    if (-not $got.Data -or $got.Played.TimedOut -or -not @($got.Data.scenes).Count) { $out.Notes += 'speed: baseline gave no result'; return $out }
+    $runs.new += $got.Data
+    $out.HasScenes = $true
+    $out.Notes += if (-not $hasOld) { 'speed: not compared, there is no old version yet (baseline saved)' } else { 'speed: old desktop version is from before -SpeedTest; baseline saved for the next version' }
+  } else {
+    foreach ($turn in 1..$Turns) {
+      foreach ($which in 'old', 'new') {
+        Write-Host "Measuring speed: $which version, $turn of $Turns (5 scenes)..."
+        $folder = if ($which -eq 'old') { $Old } else { $New }
+        $got = Invoke-SpeedRun $folder (Join-Path $To "speed-$which-$turn.log") (Join-Path $To "speed-$which-$turn.json")
+        if ($got.Data -and -not $got.Played.Crashed -and -not $got.Played.TimedOut -and @($got.Data.scenes).Count) { $runs[$which] += $got.Data; continue }
+        if ($which -eq 'new' -and $got.Played.Crashed) { $out.Bad += "The game crashed in the speed test. $($got.Played.Why)"; $out.Log = $got.Played.Log }
+        else { $out.Notes += "speed: not compared, the $which version gave no result in turn $turn" }
+        return $out
+      }
     }
+    $out.HasScenes = $true
   }
-  foreach ($one in Compare-Speed $runs.old $runs.new) {
-    $text = '{0}: {1:0} fps before, {2:0} fps now ({3:+0.0;-0.0;0}%)' -f $one.What, $one.Old, $one.New, $one.Percent
-    if ($one.Slower) { $text += '  SLOWER' }
-    $out.Lines += $text
-  }
+
   $mb = [Math]::Round((Get-ChildItem (Join-Path $New 'Windows\WipeoutBuggy\Content') -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1MB)
-  [pscustomobject]@{ version = Get-Version $New; median_fps = Get-Middle $runs.new.median_fps; low_1_fps = Get-Middle $runs.new.low_1_fps; worst_ms = Get-Middle $runs.new.worst_ms; content_mb = $mb; compared_with = Get-Version $Old; old_median_fps = Get-Middle $runs.old.median_fps; old_low_1_fps = Get-Middle $runs.old.low_1_fps } |
-    Export-Csv (Join-Path (Get-Kept) 'speed.csv') -Append -NoTypeInformation -Encoding UTF8
+  $newVer = Get-Version $New
+  $oldVer = if ($runs.old.Count) { Get-Version $Old } else { '' }
+  $sceneNames = @($runs.new[0].scenes | ForEach-Object { $_.name })
+  $allNewAvg = @(); $allNewLow = @(); $allNewWorst = @(); $allOldAvg = @(); $allOldLow = @()
+
+  foreach ($scene in $sceneNames) {
+    $newList = @($runs.new | ForEach-Object { @($_.scenes | Where-Object { $_.name -eq $scene -and -not $_.skipped }) } | Where-Object { $_ })
+    if (-not $newList.Count) {
+      $skip = @($runs.new[0].scenes | Where-Object name -eq $scene)[0]
+      if ($skip -and $skip.skipped) { $out.Notes += "speed ($scene): $($skip.skipped)" }
+      continue
+    }
+    $oldList = @($runs.old | ForEach-Object { @($_.scenes | Where-Object { $_.name -eq $scene -and -not $_.skipped }) } | Where-Object { $_ })
+    $title = if ($newList[0].display_name) { $newList[0].display_name } else { $scene }
+    $avgFps = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.avg_fps })), 1)
+    $lowFps = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.low_1_fps })), 1)
+    $avgMs = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.avg_ms })), 2)
+    $lowMs = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.low_1_ms })), 2)
+    $worstMs = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.worst_ms })), 2)
+    $gAvg = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.game_avg_ms })), 2)
+    $gLow = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.game_low_1_ms })), 2)
+    $gMax = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.game_worst_ms })), 2)
+    $dAvg = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.draw_avg_ms })), 2)
+    $dLow = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.draw_low_1_ms })), 2)
+    $dMax = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.draw_worst_ms })), 2)
+    $gpuAvg = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.gpu_avg_ms })), 2)
+    $gpuLow = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.gpu_low_1_ms })), 2)
+    $gpuMax = [Math]::Round((Get-Middle @($newList | ForEach-Object { [double]$_.gpu_worst_ms })), 2)
+
+    $allNewAvg += $avgFps; $allNewLow += $lowFps; $allNewWorst += $worstMs
+    $oldAvg = ''; $oldLow = ''
+
+    if ($oldList.Count) {
+      $cmp = @(Compare-Speed $oldList $newList)
+      $cAvg = @($cmp | Where-Object Key -eq 'avg_fps')[0]
+      $cLow = @($cmp | Where-Object Key -eq 'low_1_fps')[0]
+      $oldAvg = if ($cAvg) { [Math]::Round($cAvg.Old, 1) } else { 0 }
+      $oldLow = if ($cLow) { [Math]::Round($cLow.Old, 1) } else { 0 }
+      $allOldAvg += [double]$oldAvg; $allOldLow += [double]$oldLow
+      $pct = if ($cAvg) { $cAvg.Percent } else { 0 }
+      $slower = [bool](($cAvg -and $cAvg.Slower) -or ($cLow -and $cLow.Slower))
+      $text = '{0}: {1:0.0} -> {2:0.0} fps ({3:+0.0;-0.0;0}%) | 1%: {4:0.0} -> {5:0.0} fps | max {6:0.0} ms | game {7:0.0} / draw {8:0.0} / gpu {9:0.0} ms' -f $title, $oldAvg, $avgFps, $pct, $oldLow, $lowFps, $worstMs, $gAvg, $dAvg, $gpuAvg
+      if ($slower) { $text += '  SLOWER' }
+      $out.Lines += $text
+    } else {
+      $out.Lines += ('{0}: {1:0.0} fps | 1%: {2:0.0} fps | max {3:0.0} ms | game {4:0.0} / draw {5:0.0} / gpu {6:0.0} ms' -f $title, $avgFps, $lowFps, $worstMs, $gAvg, $dAvg, $gpuAvg)
+    }
+
+    [pscustomobject]@{
+      version = $newVer; scene = $scene; map = $newList[0].map
+      avg_fps = $avgFps; low_1_fps = $lowFps; avg_ms = $avgMs; low_1_ms = $lowMs; worst_ms = $worstMs
+      game_avg_ms = $gAvg; game_low_1_ms = $gLow; game_worst_ms = $gMax
+      draw_avg_ms = $dAvg; draw_low_1_ms = $dLow; draw_worst_ms = $dMax
+      gpu_avg_ms = $gpuAvg; gpu_low_1_ms = $gpuLow; gpu_worst_ms = $gpuMax
+      content_mb = $mb; compared_with = $oldVer; old_avg_fps = $oldAvg; old_low_1_fps = $oldLow
+    } | Export-Csv (Join-Path (Get-Kept) 'speed-scenes.csv') -Append -NoTypeInformation -Encoding UTF8
+  }
+
+  # Also append one overall summary row to speed.csv so the long-term history stays unbroken.
+  if ($allNewAvg.Count) {
+    $sumNewAvg = [Math]::Round(($allNewAvg | Measure-Object -Average).Average, 1)
+    $sumNewLow = [Math]::Round(($allNewLow | Measure-Object -Average).Average, 1)
+    $sumNewWorst = [Math]::Round(($allNewWorst | Measure-Object -Maximum).Maximum, 1)
+    $sumOldAvg = if ($allOldAvg.Count) { [Math]::Round(($allOldAvg | Measure-Object -Average).Average, 1) } else { '' }
+    $sumOldLow = if ($allOldLow.Count) { [Math]::Round(($allOldLow | Measure-Object -Average).Average, 1) } else { '' }
+    [pscustomobject]@{ version = $newVer; median_fps = $sumNewAvg; low_1_fps = $sumNewLow; worst_ms = $sumNewWorst; content_mb = $mb; compared_with = $oldVer; old_median_fps = $sumOldAvg; old_low_1_fps = $sumOldLow } |
+      Export-Csv (Join-Path (Get-Kept) 'speed.csv') -Append -NoTypeInformation -Encoding UTF8
+  }
   $out
 }
 
@@ -239,7 +329,7 @@ function Test-Version([string]$New, [string]$Old, [switch]$NoSpeed) {
   if (-not $NoSpeed -and -not @($parts.Bad | Where-Object { $_ }).Count) { $speed = Measure-Speed $Old $New $to; $parts += $speed }
   $bad = @($parts.Bad | Where-Object { $_ } | Select-Object -Unique); $notes = @($parts.Notes | Where-Object { $_ })
   $errors = @($parts.Errors | Where-Object { $_ } | Select-Object -Unique)
-  Write-Json ([ordered]@{ version = Get-Version $New; passed = -not $bad.Count; problems = $bad; notes = $notes; speed = @(if ($speed) { $speed.Lines }); errors = $errors; files = $to }) $verdict
+  Write-Json ([ordered]@{ version = Get-Version $New; passed = -not $bad.Count; problems = $bad; notes = $notes; speed = @(if ($speed) { $speed.Lines }); speed_scenes = [bool]($speed -and $speed.HasScenes); errors = $errors; files = $to }) $verdict
   Save-Version $New
   if ($notes) { Write-Host 'Worth a look, but no reason to stop:'; $notes | ForEach-Object { Write-Host "  - $_" } }
   if ($null -eq $known -and $errors) { Write-Host "$($errors.Count) kinds of errors in the log. They become the list of known ones once this version is on the desktop." }
