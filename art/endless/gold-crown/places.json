@@ -1,0 +1,23 @@
+{
+ "note": "Place of GC_Crown inside the part it hangs on, in metres and Blender axes. rot is x y z w. first: the path that was finished first, so the tower keeps ShowTiers(show_tiers).",
+ "places": [
+  {"tower": "WaterCannon", "first": "A", "path": "Flood", "show_tiers": [6, 2], "parent": "RT_Tilt_X", "loc": [0.0, 0.25, 11.48], "rot": [0.0262, -0.0436, 0.0011, 0.9987], "scale": 1.35, "hide": [], "hover": false, "on_the_tower": [0, 0.25, 23.5]},
+  {"tower": "WaterCannon", "first": "B", "path": "Pressure", "show_tiers": [2, 6], "parent": "RT_Tilt_X", "loc": [0.0, 0.04, 11.38], "rot": [0.0348, 0.061, -0.0021, 0.9975], "scale": 1.15, "hide": [], "hover": true, "on_the_tower": [0, 0.04, 23.4]},
+  {"tower": "Freezer", "first": "A", "path": "Blizzard", "show_tiers": [6, 2], "parent": "Core_Penguin_Yaw", "loc": [0.0, -1.25, 14.09], "rot": [0.0435, 0.0784, -0.0034, 0.996], "scale": 1.0, "hide": [], "hover": false, "on_the_tower": [0, -1.25, 22.1]},
+  {"tower": "Freezer", "first": "B", "path": "Ice Beam", "show_tiers": [2, 6], "parent": "Core_Penguin_Yaw", "loc": [0.0, -0.2, 8.09], "rot": [0.0349, -0.0436, 0.0015, 0.9984], "scale": 1.0, "hide": [], "hover": false, "on_the_tower": [0, -0.2, 16.1]},
+  {"tower": "GiantFan", "first": "A", "path": "Hurricane", "show_tiers": [6, 2], "parent": "GF_H6_Hurricane", "loc": [0.0, 0.0, 1.57], "rot": [0.0349, 0.0523, -0.0018, 0.998], "scale": 1.2, "hide": [], "hover": false, "on_the_tower": [0, 0.35, 20.9]},
+  {"tower": "GiantFan", "first": "B", "path": "Tailwind", "show_tiers": [2, 6], "parent": "GF_T6_Carousel", "loc": [0.0, 0.0, 1.42], "rot": [0.0, 0.0, 0.0, 1.0], "scale": 1.0, "hide": ["GC_Leg_L", "GC_Leg_R"], "hover": false, "on_the_tower": [0, 0.6, 19.75]},
+  {"tower": "LightningTower", "first": "A", "path": "Storm", "show_tiers": [6, 2], "parent": "LW_Head", "loc": [0.0, 0.0, 15.35], "rot": [0.0348, -0.061, 0.0021, 0.9975], "scale": 1.05, "hide": [], "hover": true, "on_the_tower": [0, 0, 24.1]},
+  {"tower": "LightningTower", "first": "B", "path": "Overcharge", "show_tiers": [2, 6], "parent": "LW_Head", "loc": [0.85, 0.0, 10.85], "rot": [0.0261, 0.0871, -0.0023, 0.9959], "scale": 0.95, "hide": [], "hover": false, "on_the_tower": [0.85, 0, 19.6]},
+  {"tower": "Decoy", "first": "A", "path": "Superstar", "show_tiers": [6, 2], "parent": "A6_Statue", "loc": [0.0, -0.05, 10.6], "rot": [0.0261, -0.061, 0.0016, 0.9978], "scale": 1.1, "hide": [], "hover": false, "on_the_tower": [0, -0.5, 24.35]},
+  {"tower": "Decoy", "first": "B", "path": "Stuntman", "show_tiers": [2, 6], "parent": "BP_Body", "loc": [0.0, -0.1, 13.7], "rot": [0.0349, 0.0523, -0.0018, 0.998], "scale": 1.15, "hide": [], "hover": false, "on_the_tower": [0, -0.1, 13.7]},
+  {"tower": "RampTower", "first": "A", "path": "Stunt show", "show_tiers": [6, 2], "parent": "KK_Head", "loc": [0.0, -0.2, 2.95], "rot": [0.061, 0.0, 0.0, 0.9981], "scale": 0.66, "hide": [], "hover": false, "on_the_tower": [0, -0.15, 15.7]},
+  {"tower": "RampTower", "first": "B", "path": "Kickboxer", "show_tiers": [2, 6], "parent": "KK_Head", "loc": [0.0, -0.2, 2.95], "rot": [0.061, 0.0, 0.0, 0.9981], "scale": 0.66, "hide": [], "hover": false, "on_the_tower": [0, -0.15, 15.7]},
+  {"tower": "Lighthouse", "first": "A", "path": "Searchlight", "show_tiers": [6, 2], "parent": "S6_SmallHat", "loc": [0.0, 0.0, 1.37], "rot": [0.0348, 0.0784, -0.0027, 0.9963], "scale": 0.85, "hide": [], "hover": false, "on_the_tower": [0, 0, 24.2]},
+  {"tower": "Lighthouse", "first": "B", "path": "Lookout", "show_tiers": [2, 6], "parent": "GL_Yaw", "loc": [0.0, 0.35, 8.1], "rot": [0.0261, 0.0523, -0.0014, 0.9983], "scale": 1.05, "hide": [], "hover": true, "on_the_tower": [0, 0.35, 23.6]},
+  {"tower": "Whirlpool", "first": "A", "path": "Spin cycle", "show_tiers": [6, 2], "parent": "GU_Body", "loc": [0.0, 0.2, 17.9], "rot": [0.0697, 0.0435, -0.003, 0.9966], "scale": 1.1, "hide": [], "hover": true, "on_the_tower": [0, 0.2, 17.9]},
+  {"tower": "Whirlpool", "first": "B", "path": "Plughole", "show_tiers": [2, 6], "parent": "GU_Lid", "loc": [0.0, -4.287, 8.55], "rot": [0.2244, -0.0696, -0.0049, 0.972], "scale": 0.85, "hide": [], "hover": false, "on_the_tower": [0, 0.45, 16.45]},
+  {"tower": "LifeguardPost", "first": "A", "path": "Beach patrol", "show_tiers": [6, 2], "parent": "R2_TaxiSign", "loc": [0.0, 0.0, 0.55], "rot": [0.0261, -0.061, 0.0016, 0.9978], "scale": 1.1, "hide": [], "hover": false, "on_the_tower": [0, 1.75, 17.9]},
+  {"tower": "LifeguardPost", "first": "B", "path": "Rescue", "show_tiers": [2, 6], "parent": "R6_Heli", "loc": [0.0, 0.07, 3.07], "rot": [0.0, 0.0, 0.0, 1.0], "scale": 1.0, "hide": [], "hover": false, "on_the_tower": [0, -0.08, 22.62]}
+ ]
+}

@@ -19,7 +19,7 @@
 
 ## Mix
 
-- Everything together is about -14.5 LUFS in an early fight and -12.5 in a late one with a boss. Turn the main output down by 2 dB and put a limiter at -1 dB behind it.
+- Everything together is about -14.5 LUFS in an early fight and -12.5 in a late one with a boss. That's too loud for a game at home: turn the main output down to 0.35, which is 9 dB, and put a limiter at -1 dB behind it.
 - **Turn the engine down by 8 dB.** `EngineSound.cpp` is louder than the whole soundtrack as it is.
 - Use 24 effect voices in total, loops not counted. When they are full, skip everything except sounds marked **!**. Drop far sounds first.
 - 3D sounds: full volume up to 15 m, then down to silence at 120 m, with less treble far away. Music, menus, XP, the start and clear signals and `beach_loop` are 2D.
@@ -115,8 +115,11 @@ Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, t
    **Boss:** layer 5 comes on with the bar after `van_entrance` or `tiny_entrance`, whatever the other layers do, and keeps 1 to 3 on. It goes off over 3 s when the boss is beaten.
 4. **Building view:** cross to `music_build` over 0.6 s at the same position. Both are 72 s long and share the beat and the scale, so the cross stays in time. The chords differ, so keep it short.
 5. **All clear:** on the next bar, fade the battle music in 0.06 s and play `wave_clear`.
+6. **Second pieces:** `music_battle_b_…`, `music_redwater_b_…` and `music_dam_b_…` are used exactly like the first ones. Odd waves play the first piece, even waves the second. If a wave takes longer than 72 s, cross to the other one over 0.05 s right at the end. The last wave always plays the first.
 
-6. **Races:** start `music_race` on GO. **Title, garage and map:** `music_title`.
+**What the game's code does today and what it should change is in [in-the-game.md](in-the-game.md).**
+
+7. **Races:** start `music_race` on GO. **Title, garage and map:** `music_title`.
 
 These numbers are proposals, tested in the demo mix but not in the game.
 
@@ -281,6 +284,7 @@ python3 -m venv ../work/venv
 ../work/venv/bin/python make.py              # all effects, or: make.py surfer cannon_shot
 ../work/venv/bin/python music.py             # all music, or: music.py build
 ../work/venv/bin/python redwater.py          # the second map's battle music
+../work/venv/bin/python second.py            # the second piece for each map
 ../work/venv/bin/python ride.py              # the last ride
 ../work/venv/bin/python check.py             # measures every effect and lists problems
 ../work/venv/bin/python check.py music
@@ -302,6 +306,6 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
-| `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
+| `music.py`, `redwater.py`, `dam.py`, `second.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `demo_storm.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `demo_storm.py`, `demo_second.py`, `page.py` | Demo mixes, page and tables |
