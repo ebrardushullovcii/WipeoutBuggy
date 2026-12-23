@@ -101,6 +101,7 @@ export class Brain {
   }
   // ---------- loot ----------
   pickLoot(g) {
+    this.merge(g);
     const c = g.car, R = g.R, pool = [], nW = Object.keys(c.weapons).length, nE = Object.keys(c.effects).length, only = this.o.weapons;
     for (const w of g.d.weapons) { if (w.Kind === 'Super' || !w.Ready && !g.o.allWeapons && w.Name !== c.base.StartingWeapon || c.merged?.has(w.Name)) continue; if (only && !only.includes(w.Name)) continue; const l = c.weapons[w.Name]; if (l ? l < R.WeaponMaxLevel : nW < R.WeaponSlots) pool.push({w: w.Name, l: l ?? 0}); }
     for (const e of g.d.effects) { if (this.o.noEffects || this.o.ban?.includes(e.Name)) continue; const l = c.effects[e.Name]; if (l ? l < R.EffectMaxLevel : nE < R.EffectSlots) pool.push({e: e.Name, l: l ?? 0}); }
@@ -116,8 +117,17 @@ export class Brain {
     const have = s => (c.weapons[s.Weapon1] ?? 0) + (c.weapons[s.Weapon2] ?? 0) + (c.weapons[s.Weapon1] && c.weapons[s.Weapon2] ? 3 : 0) + (c.effects[s.EffectNeeded] || c.effects[s.Effect2] ? 2 : 0), open = g.d.super_weapons.filter(s => (s.Ready || g.o.allWeapons) && !c.weapons[s.Name] && !c.merged?.has(s.Weapon1) && have(s) > 0);
     const sup = this.o.aim === 'Any' ? open.reduce((a, b) => !a || have(b) > have(a) ? b : a, null) : this.o.aim && g.d.super_weapons.find(s => s.Name === this.o.aim), wants = o => sup && (o.w === sup.Weapon1 || o.w === sup.Weapon2 || (o.e === sup.EffectNeeded || o.e === sup.Effect2) && !o.l && !c.effects[sup.EffectNeeded] && !c.effects[sup.Effect2]) ? 5 : 1;
     const o = three.map(o => [o, score(o)*wants(o)]).reduce((a, b) => b[1] > a[1] ? b : a)[0]; if (o.w) c.weapons[o.w] = Math.min(R.WeaponMaxLevel, o.l + o.n); else c.effects[o.e] = Math.min(R.EffectMaxLevel, o.l + o.n);
-    for (const s of g.d.super_weapons) if (c.weapons[s.Weapon1] >= R.WeaponMaxLevel && c.weapons[s.Weapon2] >= R.WeaponMaxLevel && Math.max(c.effects[s.EffectNeeded] ?? 0, c.effects[s.Effect2] ?? 0) >= s.EffectLevelNeeded && !c.weapons[s.Name]) { delete c.weapons[s.Weapon1]; delete c.weapons[s.Weapon2]; c.weapons[s.Name] = 1; (c.merged ??= new Set()).add(s.Weapon1).add(s.Weapon2); }
+    // Whatever has its last level and the effect of one of its merges has its mini evolution from now on.
+    for (const s of g.d.super_weapons) if (this.key(c, s) >= (R.EvolutionEffectLevel ?? 1)) for (const w of [s.Weapon1, s.Weapon2]) if (c.weapons[w] >= R.WeaponMaxLevel) (c.evolved ??= {})[w] ??= g.t;
     this.picks.push(o.w ?? o.e); g.refreshCar();
+  }
+  key(c, s) { return Math.max(c.effects[s.EffectNeeded] ?? 0, c.effects[s.Effect2] ?? 0); }
+  // Like FLoadout::CanMerge in the game: a chest merges two evolved weapons, but only once the second one has had its trick for a while. This player always says yes, to one merge per chest.
+  merge(g) {
+    const c = g.car, since = s => Math.max(c.evolved?.[s.Weapon1] ?? Infinity, c.evolved?.[s.Weapon2] ?? Infinity);
+    const s = g.d.super_weapons.find(s => c.weapons[s.Weapon1] && c.weapons[s.Weapon2] && !c.weapons[s.Name] && this.key(c, s) >= s.EffectLevelNeeded && g.t - since(s) >= (g.R.MergeWaitSeconds ?? 0));
+    if (!s) return;
+    delete c.weapons[s.Weapon1]; delete c.weapons[s.Weapon2]; c.weapons[s.Name] = 1; (c.merged ??= new Set()).add(s.Weapon1).add(s.Weapon2); g.refreshCar();
   }
 }
 const DT_ANGLE = DT * 1.6;

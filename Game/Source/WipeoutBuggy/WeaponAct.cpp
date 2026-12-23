@@ -2,11 +2,12 @@
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "RoundGame.h"
+#include "WeaponTrick.h"
 
 int32 FWeaponAct::Level() const { return Arms->Load.WeaponLevel(Weapon); }
 bool FWeaponAct::IsEvolved() const { return Arms->Load.IsEvolved(Weapon); }
 FShot FWeaponAct::Shot() const { return Arms->MakeShot(Weapon); }
-float FWeaponAct::Trick(FName Stat, float Otherwise) const { return Otherwise; } // the table comes with the evolutions
+float FWeaponAct::Trick(FName Stat, float Otherwise) const { return FTricks::Table(Weapon, Stat, Otherwise); }
 void FWeaponAct::CountShot() const { ++Arms->Shots.FindOrAdd(Weapon); }
 
 ARoundGame& FWeaponAct::Round() const { return *Arms->Round; }
@@ -40,9 +41,20 @@ FVector FWeaponAct::Lead(const FSurfer& S, float Seconds) const { return Arms->L
 void FWeaponAct::Strike(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow) const { Arms->Strike(S, Damage, W, Blow); }
 void FWeaponAct::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow) const { Arms->Wound(S, Damage, W, Blow); }
 void FWeaponAct::Flatten(FSurfer& S, float Seconds, bool bGone) const { Arms->Flatten(S, Seconds, bGone); }
-// The rest timer that towers and weapons share (ACrowd::CanFool and Fool) goes into these two as soon as it is on main.
-bool FWeaponAct::Catch(FSurfer& S, float Seconds, ESurferClip Clip) const { return Arms->Crowd->Hold(S, FMath::Min(Seconds, 6.f), Clip); }
-void FWeaponAct::Release(FSurfer& S, const FVector& Speed) const { Arms->Crowd->LetGo(S, Speed); }
+// Towers and weapons share one rest timer, so nobody goes from a decoy straight into a net and back.
+bool FWeaponAct::Catch(FSurfer& S, float Seconds, ESurferClip Clip, float Rest) const
+{
+	const float Held = FMath::Min(Seconds, 6.f), After2 = Rest < 0.f ? Arms->Round->Rule("StunRestSeconds") : Rest;
+	if (!Arms->Crowd->CanFool(S) || !Arms->Crowd->Hold(S, Held, Clip)) return false;
+	Arms->Crowd->Fool(S, Held, After2);
+	return true;
+}
+void FWeaponAct::Release(FSurfer& S, const FVector& Speed) const
+{
+	// Whatever was left of the time to be held is no rest.
+	if (S.Mood == ESurferMood::Held) S.FooledRest = FMath::Max(S.FooledRest - FMath::Max(S.HoldUntil - Now(), 0.), Now());
+	Arms->Crowd->LetGo(S, Speed);
+}
 
 void FWeaponAct::Put(FName Piece, const FTransform& At, FName Clip, float Time, FPropMemo* Memo, float Fade, float Flash) const { Arms->Props.Put(Piece, At, Clip, Time, Memo, Fade, Flash); }
 float FWeaponAct::ClipSeconds(FName Piece, FName Clip) const { return Arms->Props.Seconds(Piece, Clip); }

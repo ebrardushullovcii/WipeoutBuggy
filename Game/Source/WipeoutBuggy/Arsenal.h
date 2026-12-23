@@ -164,6 +164,7 @@ private:
 	FShot MakeShot(FName Weapon) const;
 	float RateNow() const;
 	void FireElsewhere();
+	void ShowTricks();
 	bool bDrop = false;
 	/** Set while weapons fire from another place than the car, see FSecondPlace. */
 	TOptional<FTransform> Elsewhere;
