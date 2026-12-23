@@ -32,6 +32,7 @@ WHO = {
     'surfer-king': ('bosses/surfer-king/surfer-king.blend', 'KK_Rig', 'Ride', 'KK_S'),
     'muscle': ('lifeguard-tower/lifeguards.blend', 'Muscle', 'Muscle_Stand', 'Muscle_'),
     'hunk': ('lifeguard-tower/lifeguards.blend', 'Hunk', 'Hunk_Stand', 'Hunk_'),
+    'SurferTongue': ('merged-towers/free-samples/surfer-lick.blend', 'SurferTongue', 'Tongue_Lick', 'SurferTongue_Mesh'),
 }
 
 
@@ -69,6 +70,7 @@ class Rig:
         f, arm, base, mesh = WHO[who]
         with bpy.data.libraries.load(ART + '/' + f) as (src, dst):
             if '%d' in mesh: names = [mesh % lod]
+            elif who == 'SurferTongue': names = [mesh]
             elif who in ('muscle', 'hunk'): names = [n for n in src.objects if n.startswith(mesh) and n.endswith('LOD%d' % min(lod, 2)) and '_Cap_' not in n]
             else: names = [n for n in src.objects if n.startswith(mesh) and str(step) in n.split('_')[1][1:] and ('_LOD' not in n or n.endswith('LOD%d' % lod))]
             dst.objects = [arm] + names
