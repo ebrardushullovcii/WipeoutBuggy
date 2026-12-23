@@ -55,6 +55,11 @@ public:
 	// ---- called by the round
 	void CarLanded(float AirTime);
 	void SurferBeaten(const FSurfer& S, const FDamageFrom& From);
+	/** All hits of the beach ball in this round, and how much bigger that made it. */
+	int32 BallHits = 0;
+	float BallSize() const { return 1.f + FMath::Min(BallGrowth * 0.01f * (BallHits / 50), 1.f); }
+	/** Somebody hit the car. */
+	void CarHurt();
 	void CountDamage(FName Weapon, float Real) { Dealt.FindOrAdd(Weapon) += Real; ++Hits.FindOrAdd(Weapon); }
 	/** Flattens a small surfer in giant mode. False when this one can't be. */
 	bool Crush(FSurfer& S);
@@ -81,6 +86,14 @@ public:
 
 	// ---- from the F1 menu
 	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;
+	/** Every weapon picks its targets its own way. Off: whoever happens to be in reach, as it used to be. */
+	static inline bool bTastes = true;
+	/** Whoever gets blown away takes others along. */
+	static inline bool bBowling = true;
+	/** Ducks also burst when somebody hits the car. */
+	static inline bool bDucksHitBack = true;
+	/** How much the beach ball grows for good with every 50 hits, in percent. */
+	static inline float BallGrowth = 2.5f;
 	/** Fires even with nobody around, to look at the weapons in peace. */
 	static inline bool bAlways = false;
 	/** Which of the car parts and effects are left out of the picture. */
@@ -113,6 +126,7 @@ private:
 	struct FBeat { FShot W; FVector At; float T = 0; bool bSeen = true; TSet<int32> Done; FPropMemo Memo; };
 	struct FParty { FShot W; bool bOn = false; float T = 0, Dance = 2; int32 Beats = 0; TSet<int32> Guests; FVector At = FVector::ZeroVector; FPropMemo Memo; };
 	struct FDog { FShot W; int32 Target = 0, Mood = 0; float T = 0, Rope = 0, Yaw = 0; FVector At, From; bool bHeld = false, bSeen = true; FPropMemo Memo; };
+	struct FBird { FVector At = FVector::ZeroVector; float Yaw = 0, Hop = 0, Out = 0; bool bNew = true; TMap<int32, double> Rest; FPropMemo Memo; };
 	struct FArm { float Yaw = 0, Tip = 0, Size = 0.5f, T = -1; int32 Target = 0; FVector Aim = FVector::ZeroVector; bool bHit = true; FShot W; FPropMemo Memo; };
 	/** Something that plays its clip once at a place and is gone. */
 	struct FDecor { FName Piece, Clip; FTransform At; float T = 0, Life = 1, Fade = 0.4f, Rate = 1; FVector Vel = FVector::ZeroVector; FRotator Turn = FRotator::ZeroRotator; FPropMemo Memo; };
@@ -127,6 +141,10 @@ private:
 	FQuat OnSlope(const FVector& At, float Yaw) const;
 	FSurfer* Who(int32 Id);
 	TArray<FSurfer*> Near(const FVector2f& At, float Radius, const FShot& W);
+	/** The one with the highest score, out of that many looked at. Without tastes simply anyone. */
+	FSurfer* Choose(const TArray<FSurfer*>& List, int32 Looks, TFunctionRef<float(const FSurfer&)> Score);
+	/** How many surfers stand around a point. */
+	int32 Around(const FVector2f& At, float Radius) const;
 	FSurfer* Any(const TArray<FSurfer*>& List) { return List.Num() ? List[Dice.RandRange(0, List.Num() - 1)] : nullptr; }
 	/** The surfer with the most others around, as far as a few tries can tell. */
 	FSurfer* Thickest(const FVector2f& At, float Reach, float Blast, const FShot& W, int32 Tries = 8);
@@ -182,6 +200,7 @@ private:
 	void MoveParty(float Dt);
 	void MoveDogs(float Dt);
 	void MoveArms(float Dt);
+	void MoveBirds(float Dt);
 	void RememberWay();
 
 	// ---- showing
@@ -216,6 +235,8 @@ private:
 	FParty Party;
 	TArray<FDog> Dogs;
 	TArray<FArm> Arms;
+	TArray<FBird> Birds;
+	float BirdTurn = 0;
 	TArray<FDecor> Decor;
 	TArray<FLater> Waiting;
 	/** Where the car drove, one point every 40 cm, newest last. */
@@ -223,6 +244,11 @@ private:
 	TMap<int32, double> BurnRest;
 	struct FBlast { FVector At; float Radius, Damage; double When; };
 	TArray<FBlast> Chain;
+	/** Surfers on their way into others, after a hit that sent them flying. */
+	struct FBowl { FVector At, Dir; float Damage = 0; double When = 0; };
+	TArray<FBowl> Bowls;
+	void MoveBowls();
+	double DucksRest = 0;
 
 	float SharkTurn = 0, DriftTime = 0, ArtClock = 0, AirWas = 0;
 	double Landed = -100;

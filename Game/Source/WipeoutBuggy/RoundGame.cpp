@@ -416,6 +416,7 @@ void ARoundGame::HurtCar(float Damage, const FString& By)
 	if (!bEndlessHealth) Health = FMath::Max(Health - Damage, 0.f);
 	News.CarLost += Damage;
 	News.CarBy.FindOrAdd(By) += Damage;
+	if (By != TEXT("Other") && !By.EndsWith(TEXT("rammed"))) Weapons->CarHurt();
 	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); Noise2D("CarHit"); }
 	if (Health <= 0.f) Lose(true);
 }
