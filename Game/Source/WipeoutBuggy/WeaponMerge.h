@@ -52,6 +52,9 @@ struct FSecondPlace
 /** Until when nothing can hurt the car, on the arsenal's clock. The Fire tornado sets it, and the round has to ask for it in HurtCar(). */
 struct FCarSafe { static inline double Until = -1.0; };
 
+/** For sounds that climb with every step, like the glasses of the smoothie: set the step before Say(), counted from 1. The sound board asks for it and plays that version. */
+struct FSoundStep { static inline TMap<FName, int32> Now; };
+
 /** The base for merged weapons. */
 class FMergeAct : public FCarPartAct
 {
