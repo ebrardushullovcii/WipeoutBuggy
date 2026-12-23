@@ -8,6 +8,7 @@
 #include "FxField.h"
 #include "Misc/ScopeExit.h"
 #include "RoundGame.h"
+#include "Surprises.h"
 
 namespace
 {
@@ -115,6 +116,7 @@ void ALootField::Advance(float Dt)
 	const double Water = ADriveMap::WaterAt(GetWorld());
 	for (FChest& B : Boxes) B.At.Z = FMath::Max(B.Floor, Water);
 	if (!Car) return;
+	ASurprises::Watch(Round, Boxes); // one of them may get up and run
 	const FVector C = Car->GetActorLocation();
 	AFxField* Fx = Round->Fx();
 	const FChest* Closest = nullptr; double Best = 1e12;
@@ -195,6 +197,7 @@ void ALootField::Close()
 	bPicking = false;
 	Signs.Reset();
 	Round->Freeze(false);
+	ASurprises::PickDone(Round); // the chest that ran away gives more than one
 }
 
 void ALootField::Draw(FPropArt& Art, float Dt)

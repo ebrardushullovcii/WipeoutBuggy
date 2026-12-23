@@ -12,6 +12,9 @@
 class ARoundController;
 class ARoundGame;
 
+/** The sign in MenuHats.cpp is hooked in. */
+#define WB_HAT_SIGN 1
+
 enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
@@ -132,6 +135,8 @@ private:
 	void Ride(Sign::FPainter& P);
 	void Towers(Sign::FPainter& P);
 	void GaragePage(Sign::FPainter& P);
+	/** Which hat the water tank wears, in MenuHats.cpp. */
+	void HatSign(Sign::FPainter& P, FVector2f At);
 	void Tab(int32 Way);
 	void Next();
 	void BackOne();
@@ -224,6 +229,8 @@ private:
 	float Washed() const;
 	void Wash(const Sign::FPainter& P, float T, FName To = NAME_None) const;
 	int32 ShownMap = 0, ShownDriver = 0, ShownCar = 0;
+	int32 ShownHat = -1;
+	FName HatSeen;
 	bool bCarInfo = false;
 	float ShownPoints = 0;
 
