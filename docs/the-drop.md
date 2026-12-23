@@ -57,7 +57,7 @@ While the wave is on, the usual arrows still point to danger at the tank. Boats 
 | Second | What happens |
 | ---: | --- |
 | 0 | The drop lets go |
-| 1.7 | *Plip.* A crown of water, much too small for all that waiting. Then 1.5 seconds of silence |
+| 1.7 | *Plip.* A crown of water, one last droplet, and that was it. Then 1.5 seconds of silence |
 | 3 | Rumble. Water squirts out of the sand all over the dunes |
 | 3 to 17 | The water rises from −7 to **4.7 m**. First puddles between the dunes, then a sea with only the crests showing, and in the last 3 seconds the river fills |
 | 15 | The crews sit up, stretch and grab their oars |
@@ -72,7 +72,7 @@ It happens between two waves, so there's time to watch and to build. If you star
 **The boats.** Eight, spread out over the whole lap, at 11 m/s against the clock. So one comes past every road about every 14 seconds.
 
 - **They knock over whoever is in the river.** Surfers are pushed 12 m back to the outer bank, lie there for 2 seconds and lose half their health. Geese and bosses only get wet.
-- **They're ramps.** Each one pulls a wave 1.6 m high behind it. Drive up it from behind, and you fly over the boat.
+- **They're ramps.** Each one surfs on top of its own wave, which is 1.15 m high with a long back that gets steeper and steeper. Drive up it from behind, and you fly over the boat. The first try was 1.6 m high with the boat in front of it, and from behind you saw only the wave.
 - **They never hurt you,** a tower or the tank, and they aren't solid. If you bump into one, its rower loses his head. He catches it again.
 
 **The surfers.** They've come to a desert for water, and here it is. Everybody who reaches the river stops and splashes for 3 seconds, happy as a child. That makes the four crossings busy, and gives you a reason to be there. Then they remember the tank and wade on. The deepest point of any road is 0.9 m, which is as deep as surfers can wade. They stay wet for 6 seconds, so Livewire, the lightning tower, hits them harder. That rule exists already.
@@ -133,11 +133,11 @@ It happens between two waves, so there's time to watch and to build. If you star
 | --- | --- |
 | `ADriveMap::WaterLevel`, `ASea`, `BuggySim` | Move together every frame, as in [finale.md](../art/map-dam/finale.md#what-the-code-needs). **Redwater has no `ASea` yet,** so the import has to place one and keep it hidden below −7 m |
 | `data/ground-redwater.bin.gz` | A second water stage: `Redwater=[(1,-50.),(9,4.7),(10,-50.)]` in `art/map-coast/source/grid.py`, then run it again |
-| The boats | Follow one closed path, `river` in `the-drop.json`. Height: water or ground, whichever is higher |
+| The boats | Follow one closed path, `river` in `the-drop.json`. Height: 0.15 m above the water, or on the ground where a sandbar is higher |
 | `Crowd` | The splash: stop for 3 seconds the first time somebody stands in the river. The knock: `KnockDown`, then `GetUp`, as with the tower fan |
 | `LootField` | In wave 9, chests start on boats |
 
-**Models,** made in a separate step in `art/map-redwater/pieces/the-drop`: the crown when the drop lands, the column that runs up into the tap, springs in the sand, the eight boats ready to row, their crew, the wave behind a boat, and the signs that change. The tap, its drop, the stand and the arch stay as they are.
+**Models,** finished in [art/map-redwater/pieces/the-drop](../art/map-redwater/pieces/the-drop/README.md), with everything the game needs to know about them: the crown when the drop lands, the column that runs up into the tap, springs in the sand, the eight boats ready to row, their crew, the wave behind a boat, and the signs that change. The tap, its drop, the stand and the arch stay as they are.
 
 **In steps, each works without the next:** 1. the water rises and falls. 2. The drop and the tap. 3. Boats on the river. 4. Knocking over and splashing. 5. Chests on boats. 6. Jumping over boats.
 
