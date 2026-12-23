@@ -2,6 +2,7 @@
 #include "MergedTowers.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "ClamAct.h"
 #include "Endless.h"
 #include "FxField.h"
 #include "GameData.h"
@@ -134,7 +135,7 @@ namespace MergedTowers
 		ATowerActor* Other = nullptr;
 		FMergeInfo Becomes;
 		const int32 Cost = Price(Round);
-		if (!Offered(Round, Tower, Other, Becomes) || Round.Xp < Cost || !Merge(Round, Tower, *Other)) return false;
+		if (!Offered(Round, Tower, Other, Becomes) || FClam::Purse(Round) < Cost || !Merge(Round, Tower, *Other)) return false;
 		Round.Xp -= Cost;
 		if (AEndless* Endless = AEndless::Of(&Round)) Endless->AddWorth(Tower, Cost); // comes back when this half is sold
 		++Round.News.Paid;
