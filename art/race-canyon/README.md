@@ -80,7 +80,7 @@ It is a simple car, not the game's. How the landings feel has to be tried in the
 
 - Everything is plain shapes. The houses, the tap, cacti and boats are finished pieces from Redwater. The rest is a stand-in.
 - The dam in the distance is its own unfinished layout, with blank orange sluice gates.
-- The ground is one mesh with 1.25 million triangles, twice the coast's. It needs a split or a coarser far part before it ships.
+- The ground is one mesh with 1.25 million triangles, a quarter more than the coast's. A split or a coarser far part would help.
 - The mountain half has fewer surprises than the canyon half.
 
 ## Rebuild and test
