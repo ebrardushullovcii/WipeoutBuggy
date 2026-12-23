@@ -82,7 +82,7 @@ void AWeaponTest::Next()
 	if (++At >= Items.Num()) { Finish(); return; }
 	Round->Restart();
 	Round->bEndlessHealth = true;
-	ALootField::StaySeconds = 0.1f; // a chest that somebody drops would stop the test
+	ALootField::StaySeconds = 0.1f; ALootField::ChestScale = 0.f; // a chest would stop the test
 	if (Player()) Player()->Watch.Reset();
 	FLoadout& Load = Round->Arms()->Load;
 	Load.Weapons.Reset();
