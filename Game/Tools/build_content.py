@@ -432,4 +432,4 @@ for stage, fn in (('materials', make_materials), ('car', make_car), ('driver', m
         say('OK', stage)
     except Exception:
         ue.log_error('WB: FAILED ' + stage + '\n' + traceback.format_exc())
-        break
+        if stage not in dict(ROUND_STAGES): break  # these stand on their own, so the others still run

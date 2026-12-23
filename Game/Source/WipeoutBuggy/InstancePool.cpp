@@ -10,6 +10,7 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 	C->SetGenerateOverlapEvents(false);
 	C->SetCanEverAffectNavigation(false);
 	C->SetCastShadow(bShadow);
+	C->SetHasPerInstancePrevTransforms(true);
 	C->NumCustomDataFloats = CustomFloats;
 	C->SetUsingAbsoluteLocation(true);
 	C->SetUsingAbsoluteRotation(true);

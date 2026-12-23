@@ -11,12 +11,16 @@ TEX = ue.TextureCompressionSettings
 
 
 def changed(key, path, recipe):
-    """True when this file or its settings are new. Remembers it straight away; a failed stage is simply run again after deleting round.json."""
+    """True when this file or its settings are new. Call done() with the same words once it is imported."""
     memo = json.load(open(MEMO)) if os.path.exists(MEMO) else {}
     now = hashlib.sha1(open(path, 'rb').read() + str(recipe).encode()).hexdigest()
     if memo.get(key) == now and EAL.does_asset_exist(key): return False
-    memo[key] = now; json.dump(memo, open(MEMO, 'w'), indent=0)
     return True
+
+
+def done(key, path, recipe):
+    memo = json.load(open(MEMO)) if os.path.exists(MEMO) else {}
+    memo[key] = hashlib.sha1(open(path, 'rb').read() + str(recipe).encode()).hexdigest(); json.dump(memo, open(MEMO, 'w'), indent=0)
 
 
 def texture(path, dest, kind='color'):
@@ -33,6 +37,7 @@ def texture(path, dest, kind='color'):
         if kind == 'data':
             t.set_editor_property('never_stream', True); t.set_editor_property('filter', ue.TextureFilter.TF_NEAREST)
             t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        done(full, path, ['texture 4', kind])
     return EAL.load_asset(full)
 
 
@@ -60,13 +65,19 @@ def plain_mesh(path, dest, mats, full_uvs=False):
             if not m: raise RuntimeError(f'{name}: no material called {label}, have {sorted(mats)}')
             mesh.set_material(i, m)
         EAL.delete_directory(tmp)
+        done(full, path, ['mesh 6', sorted(mats), full_uvs])
     return EAL.load_asset(full)
+
+
+def filled(what, **k):
+    for n, v in k.items(): what.set_editor_property(n, v)
+    return what
 
 
 def custom(g, code, inputs, size=3, name='Bones', more=()):
     e = g.node('Custom', code=code, description=name, output_type=getattr(ue.CustomMaterialOutputType, f'CMOT_FLOAT{size}'))
-    e.set_editor_property('inputs', [ue.CustomInput(input_name=n) for n, _ in inputs])
-    if more: e.set_editor_property('additional_outputs', [ue.CustomOutput(output_name=n, output_type=getattr(ue.CustomMaterialOutputType, f'CMOT_FLOAT{s}')) for n, s in more])
+    e.set_editor_property('inputs', [filled(ue.CustomInput(), input_name=n) for n, _ in inputs])
+    if more: e.set_editor_property('additional_outputs', [filled(ue.CustomOutput(), output_name=n, output_type=getattr(ue.CustomMaterialOutputType, f'CMOT_FLOAT{s}')) for n, s in more])
     for n, src in inputs: g.link(src, e, n)
     return e
 
@@ -232,6 +243,7 @@ def make_sounds():
     for f in todo:
         s = EAL.load_asset(f'{dest}/{clean_file(f)}')
         if clean_file(f) in loops: s.set_editor_property('looping', True)
+    for f in todo: done(f'{dest}/{clean_file(f)}', f, 'sound 1')
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'sounds.csv'), DATA)
     say('sounds', len(files), 'files,', len(todo), 'new')
 

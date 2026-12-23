@@ -37,6 +37,7 @@ def place(m):
 
 
 materials, images = {}, {}
+for m in bpy.data.materials: m.name = slug(m.name)  # Unreal drops names with special characters
 
 
 def note(mat):
