@@ -1,0 +1,187 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "MergedArt.h"
+#include "TowerAct.h"
+
+struct FDataTableFile;
+struct FTowerInfo;
+
+/** One merged tower: its line in data/merged_towers.csv, which says what it does, and the one in data/merged_looks.csv, which says how it looks doing it. */
+struct FMergeInfo
+{
+	FName Name, From[2];
+	FString DisplayName, What;
+	/** Seconds between attacks, reach in cm, damage, seconds they stand still, metres they fly back, and how much boost the car gets. */
+	float Every = 8.f, Radius = 0.f, Damage = 0.f, HoldSeconds = 0.f, PushBack = 0.f, BoostFill = 0.f;
+	bool bWholeRoad = false, bOnlyWet = false, bWet = false, bLures = false, bReady = false;
+
+	/** Its sounds in SoundBoard.cpp start with this: SlushieAttack, SlushieKnocked, SlushieCaught and so on. */
+	FString Sound;
+	/** Where the two towers stand in the model and how wide the way through the middle is, in cm. */
+	float Place[2] = { -900.f, 900.f }, Gate = 0.f;
+	/** Seconds into the attack until it hits, how fast that runs through the crowd in cm/s (0 is everybody at once), and how far it turns to aim, in degrees. */
+	float HitSecond = 1.f, Speed = 0.f, Turn = 0.f;
+	/** Seconds they are stuck before it hurts, so the player sees them stuck. 0 hurts at once, like bosses always. */
+	float HurtAfter = 0.f;
+	bool bFrozen = false;
+	/** What surfers do while they are caught, and what big ones do. Both are names from ESurferClip. */
+	ESurferClip Clip = ESurferClip::Hit, BigClip = ESurferClip::Hit;
+};
+
+/** What the F1 menu can change about all merged towers. */
+struct FMerged
+{
+	/** In percent of the numbers in data/merged_towers.csv. */
+	static inline float Damage = 100.f, Pause = 100.f, Hold = 100.f;
+	/** How fast the hit runs through the crowd, in percent. */
+	static inline float Speed = 100.f;
+	/** It waits until it can hit so many. */
+	static inline int32 Least = 5;
+	/** How many get the full show: a ride, a snowman, a cone. Everybody else is hit just as hard. */
+	static inline int32 Show = 10;
+	/** Merging in normal rounds too, and without paying. Usually it's only for endless mode. */
+	static inline bool bAnyRound = false, bFree = false;
+	/** No fast flashing: lamps glow evenly and there are fewer bolts. */
+	static inline bool bCalm = false;
+};
+
+/** Two finished towers side by side become one. Follows merge() and runMerged() in sim/more-towers.mjs. */
+namespace MergedTowers
+{
+	/** What these two would become, whichever way round. */
+	TOptional<FMergeInfo> Of(FName One, FName Two);
+	TOptional<FMergeInfo> Info(FName Merged);
+	TArray<FName> Names();
+	/** Called by FGameData::Load(), so a merged tower has a name, a price for repairs and health like any other. */
+	void AddTo(const FDataTableFile& Table, TMap<FName, FTowerInfo>& Towers);
+
+	bool IsMerged(const ATowerActor& Tower);
+	/** The merged tower this one is a part of. */
+	ATowerActor* Whole(const ARoundGame& Round, const ATowerActor& Part);
+	/** The finished neighbour this one can merge with right now. Nothing about XP. */
+	ATowerActor* Partner(const ARoundGame& Round, const ATowerActor& Tower, FMergeInfo* Becomes = nullptr);
+	int32 Price(const ARoundGame& Round);
+	/** Whether the build screen should offer it: in endless mode, and once the merge is Ready in the data. */
+	bool Offered(const ARoundGame& Round, const ATowerActor& Tower, ATowerActor*& Other, FMergeInfo& Becomes);
+	/** The player pays for it. */
+	bool Buy(ARoundGame& Round, ATowerActor& Tower);
+	/** Does it. The two towers stay in the round and keep their power, XP and upgrades. The new one stands on top of them. */
+	ATowerActor* Merge(ARoundGame& Round, ATowerActor& One, ATowerActor& Two);
+	/** Takes the merged tower away. If the two are still there, they show up again. */
+	void Split(ARoundGame& Round, ATowerActor& Merged);
+}
+
+/**
+ * What all merged towers share: one health for both, the big model, the attack, and what it does to a crowd. All the numbers come from the data, so a new merge is
+ * a line in each of the two files, its model in MODELS in Tools/bake_merged.py, and its sounds. It gets a class of its own only when it does something nobody else does.
+ * Then it needs a line in MakeMerged() too.
+ */
+class FMergedAct : public FTowerAct
+{
+public:
+	FMergedAct(ATowerActor& InTower, const FMergeInfo& InMerge) : FTowerAct(InTower), Merge(InMerge) {}
+
+	/** Once, right after it was built. */
+	void Join(ATowerActor& One, ATowerActor& Two);
+	bool HasPart(const ATowerActor& Tower) const { return Halves[0].Get() == &Tower || Halves[1].Get() == &Tower; }
+	ATowerActor* Part(int32 i) const { return Halves[i].Get(); }
+	/** Starts the attack now, even when nobody is there. */
+	void Attack();
+	bool IsAttacking() const { return AttackAt >= 0.f; }
+	/** Where the car starts to drive through the middle, for the F1 menu. False when there is no way through. */
+	bool Way(FVector& Start, FVector& Heading) const;
+
+	virtual void End() override;
+	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override;
+	virtual void KnockedOut(bool bOut) override;
+	virtual void MeetCar(float Dt, ABuggyPawn& Car) override;
+
+	const FMergeInfo Merge;
+
+protected:
+	virtual void Shape(float Dt) override;
+
+	// ---- for the ones with a show of their own
+	virtual TArray<FSurfer*> Targets();
+	virtual void Started(const TArray<FSurfer*>& Them) {}
+	/** Every step of the attack. Was and Is are seconds into it, so Passed(1.5f, Was, Is) is true once. */
+	virtual void Step(float Was, float Is, float Dt) {}
+	/** The moment it hits. The usual way: everybody gets it as soon as it reaches them. */
+	virtual void Blow(const TArray<FSurfer*>& Them);
+	/** It reaches one of them. */
+	virtual void Strike(FSurfer& S);
+	/** Every step, also between attacks. */
+	virtual void Always(float Dt) {}
+	/** Draws whatever belongs to it, with Art.Put(). */
+	virtual void Show(float Dt) {}
+	/** Knocked out or taken away: whatever it was doing ends here. */
+	virtual void Stopped() {}
+
+	static bool Passed(float At, float Was, float Is) { return Was < At && Is >= At; }
+	FSurfer* Someone(int32 Id) const { return Id == INDEX_NONE ? nullptr : C->Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }); }
+	/** One of its two towers did it, so both earn XP from it. */
+	FDamageFrom Either();
+	/** Everything the data says a hit does, for this share of the damage. */
+	void Hit(FSurfer& S, float Share = 1.f);
+	/** Only the damage. */
+	void Harm(FSurfer& S, float Share = 1.f) { C->Hurt(S, Merge.Damage * Share * FMerged::Damage / 100.f, Either()); }
+	/** The speed that takes them so many metres back towards the beach. Heavy ones fly less far. */
+	FVector BackSpeed(const FSurfer& S, float Metres, float& Dest) const;
+	void ThrowBack(FSurfer& S, float Metres);
+	/** Later: this one is hit in so many seconds. */
+	void HitLater(const FSurfer& S, float In) { Due.Add(S.Id, C->Clock() + In); }
+	ESurferClip ClipFor(const FSurfer& S) const { return Light(S) ? Merge.Clip : Merge.BigClip; }
+	float HoldFor() const { return Merge.HoldSeconds * FMerged::Hold / 100.f; }
+
+	/** Like the tornado of the weapons: somebody hangs on a named place of the model for a while, then flies off. */
+	struct FRide { int32 Id = INDEX_NONE; FName Spot; float From = 0.f, Until = 0.f; bool bOn = false; FVector Start = FVector::ZeroVector; };
+	/** Up to so many light ones, the closest first. Takes them out of Them. */
+	void PickRiders(TArray<FSurfer*>& Them, const TCHAR* Spots, int32 Most, TFunctionRef<void(int32, FRide&)> When);
+	void MoveRides(float Is, float Dt);
+	virtual void RideEnds(FSurfer& S, const FVector& Speed);
+	TArray<FRide> Rides;
+
+	/** Makes them come closer while the attack winds up. */
+	void Lure(const FVector& To, float Seconds, float Ring);
+
+	void Say(const TCHAR* What, const FVector& From, float Volume = 1.f, float Pitch = 1.f) { R.Noise(FName(*(Merge.Sound + What)), From, Volume, Pitch); }
+	/** Close enough to the car to be worth a sound or a detail. */
+	bool Near(const FVector& That, float Within = 6000.f) const;
+	void PlayClip(FName Clip, float Rate = 1.f, float From = 0.f) { Play.Start(Clip, Rate, From); }
+	/** A place on the model in the world. Without the model it's somewhere on the tower. */
+	FVector Where(FName Name) const;
+	FVector OnGround(const FVector2f& P, float FromZ) const { return FVector(P.X, P.Y, C->Ground(P, FromZ)); }
+	FVector2f Flat() const { return FVector2f(T.GetActorLocation().X, T.GetActorLocation().Y); }
+
+	FMergedArt Art;
+	bool bArt = false;
+	FMergedPlay Play;
+	/** Seconds into the attack, or -1. */
+	float AttackAt = -1.f;
+	/** Where it aims, in degrees, and whether it may move right now. */
+	float Aim = 0.f, WantAim = 0.f;
+	bool bAimFree = true;
+	/** The road it attacks, for the ones that take a whole road, and where that road passes it. */
+	int32 Road = 0;
+	float RoadAt = 0.f;
+
+private:
+	bool Together();
+	void ShareHealth();
+	void Settle();
+	void StrikeDue();
+	void Hide(bool bOn);
+	TWeakObjectPtr<ATowerActor> Halves[2];
+	FTransform Home[2];
+	TWeakObjectPtr<UStaticMeshComponent> Solid;
+	FMergedMemo Memo;
+	/** Who gets it when, and who is stuck already and gets hurt when. */
+	TMap<int32, double> Due, Hurts;
+	int32 Attraction = 0;
+	bool bLeaving = false, bFlushed = false;
+	float IdleWas = 0.f;
+};
+
+/** For FTowerAct::For(). None for every other tower. */
+TSharedPtr<FTowerAct> MakeMerged(ATowerActor& Tower);
