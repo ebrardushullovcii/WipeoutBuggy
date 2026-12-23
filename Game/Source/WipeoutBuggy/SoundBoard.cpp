@@ -63,6 +63,15 @@ namespace
 			{ "CarrierHit", { { TEXT("carrier_hit") } } }, { "CarrierBurst", { { TEXT("carrier_burst") } } }, { "CarrierAttack", { { TEXT("carrier_attack") } } },
 			{ "VanArrives", { { TEXT("van_entrance") } } }, { "VanHorn", { { TEXT("van_horn") } } }, { "VanDoorsOpen", { { TEXT("van_doors_open") } } }, { "VanDrop", { { TEXT("van_drop") } } }, { "VanDoorsClose", { { TEXT("van_doors_close") } } }, { "VanRam", { { TEXT("van_ram") } } }, { "VanRamHit", { { TEXT("van_ram_hit") } } }, { "VanHit", { { TEXT("van_hit") } } }, { "VanWeak", { { TEXT("van_hit_weak") } } }, { "VanDown", { { TEXT("van_breakdown") } } },
 			{ "TinyArrives", { { TEXT("tiny_entrance") } } }, { "TinyStep", { { TEXT("tiny_step") } } }, { "TinyBlock", { { TEXT("tiny_block") } } }, { "TinyHurt", { { TEXT("tiny_hurt") } } }, { "TinyHit", { { TEXT("tiny_hit") } } }, { "TinySmash", { { TEXT("tiny_smash") } } }, { "TinyDown", { { TEXT("tiny_wipeout") } } },
+			// ---- the enemies with a job of their own
+			{ "MumDress", { { TEXT("worrier_dresses") } } }, { "MumSpit", { { TEXT("worrier_spits") } } }, { "MumAttack", { { TEXT("worrier_swings") } } }, { "MumDown", { { TEXT("worrier_down") } } },
+			{ "ComberScoop", { { TEXT("comber_scoop") } } }, { "ComberFull", { { TEXT("comber_full") } } }, { "ComberBursts", { { TEXT("comber_bursts") } } },
+			{ "MelonThrow", { { TEXT("melon_throw") } } }, { "MelonFlies", { { TEXT("melon_flies") } } }, { "MelonTank", { { TEXT("melon_tank") } } }, { "MelonLands", { { TEXT("melon_lands") } } }, { "MelonCheer", { { TEXT("melon_cheer") } } }, { "MelonDown", { { TEXT("melon_down") } } },
+			{ "SneakCaught", { { TEXT("sneak_caught") } } }, { "HitchHey", { { TEXT("hitch_hey") } } }, { "HitchOn", { { TEXT("hitch_on") } } }, { "HitchThanks", { { TEXT("hitch_thanks") } } }, { "HitchOff", { { TEXT("hitch_off") } } },
+			{ "BuilderOpens", { { TEXT("builder_opens") } } }, { "BuilderGuest", { { TEXT("builder_guest") } } }, { "BuilderBreaks", { { TEXT("builder_breaks") } } }, { "BuilderCries", { { TEXT("builder_cries") } } },
+			{ "BalloonPop", { { TEXT("balloon_pops") } } }, { "BalloonFalls", { { TEXT("balloon_falls") } } },
+			{ "LullabySong", { { TEXT("lullaby_song") } } }, { "LullabyBroken", { { TEXT("lullaby_broken") } } }, { "LullabySleeps", { { TEXT("lullaby_sleeps") } } }, { "LullabyWakes", { { TEXT("lullaby_wakes") } } }, { "LullabyDown", { { TEXT("lullaby_down") } } },
+			{ "TwinDown", { { TEXT("twins_one_down") } } }, { "TwinWaking", { { TEXT("twins_waking") } } }, { "TireRammed", { { TEXT("tire_rammed") } } }, { "TireFalls", { { TEXT("tire_falls") } } }, { "TireTank", { { TEXT("tire_tank") } } }, { "StrikePin", { { TEXT("strike_pin") } } },
 			{ "Win", { { TEXT("music_win") } } }, { "Lose", { { TEXT("music_lose"), 1.f, 1.f, 1.8f } } },
 		};
 		return Map;

@@ -185,6 +185,17 @@ void AArsenal::PlaceParts()
 	for (int32 i = 0; i < List.Num(); ++i) if (FGun* G = Guns.Find(List[i]->Weapon)) G->Place = Got[i];
 }
 
+TArray<FString> AArsenal::PartLabels() const
+{
+	TArray<FString> Out;
+	for (const FCarried& C : Load.Weapons)
+	{
+		const FPartLook* L = Looks.FindByPredicate([&](const FPartLook& X) { return X.Weapon == C.Name; });
+		if (const FGun* G = L ? Guns.Find(C.Name) : nullptr) Out.Add(FString::Printf(TEXT("%s %d"), *L->Part.ToString(), G->Place + 1));
+	}
+	return Out;
+}
+
 FTransform AArsenal::PartPlace(FName Weapon) const
 {
 	const ABuggyPawn* Car = Round->Car();

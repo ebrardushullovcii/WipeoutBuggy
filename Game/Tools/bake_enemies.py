@@ -4,6 +4,7 @@
 
 They all have the crowd's bones. So the rubber surfer and the leader know every movement a surfer knows, including what the weapons do to them, and only run and go down their own way.
 The chain's movements are more rows in the surfers' picture. The gear becomes meshes that are drawn on top of a surfer, like the beach ball.
+Then come the enemies with a job of their own, from JOBS: their body and movements, and what they carry as meshes on the same bones. A new model is one more line there. Without its file it is left out.
 """
 import io, json, os, sys
 import numpy as np
@@ -16,6 +17,22 @@ LOOPS = {'Rubber_Run', 'Rubber_Pump', 'Leader_March', 'Chain_Run', 'Chain_Sway',
 # File, names the game knows its movements by, and its looks: name, mesh, and what else is in its picture
 OWN = dict(RubberSurfer=('rubber', dict(Rubber_Run='Run', Rubber_Deflate='Wipeout'), [('Rubber', 'surfer-rubber')]),
            SurferLeader=('leader', dict(Leader_March='Run', Leader_Beaten='Wipeout'), [('Leader', 'chest-leader'), ('LeaderBare', 'surfer-leader')]))
+# Files (coast, desert, dam), their bodies, how the game calls their movements, and what they carry. In the game a body is called Kind and map, and a thing Kind_Thing_Map, see ThingNames in SpecialEnemies.cpp.
+# Everything else in the file keeps its name, and so do the movements every surfer knows. halves: somebody with a left and a right half, whose movements end in _L and _R.
+JOBS = dict(WorriedMum=dict(file='worried-mum', body=['surfer-mum'], names=dict(Mum_Run='Run', Mum_Attack='Attack', Mum_Hit='Hit', Mum_Down='Wipeout'), carries=dict(Stuff='mum-stuff', HoldsWings='mum-holds-wings', HoldsPot='mum-holds-pot', Wears='mum-wears')),
+            MelonDad=dict(file='melon-dad', body=['surfer-dad'], names=dict(Dad_Run='Run', Dad_Hit='Hit', Dad_Down='Wipeout'), carries=dict(Goods='basket', GoodsChest='basket_chest', Stuff='basket_melons', StuffChest='basket_melons_chest', Melon='melon_hand', Wink='wink')),
+            # His end keeps the last sack until it bursts, and he gets up with a spoon in his fist.
+            Beachcomber=dict(file='beachcomber', body=['surfer-beachcomber'], names=dict(Comb_Run='Run', Comb_Attack='Attack', Comb_Hit_A='Hit', Comb_Burst='Wipeout'),
+                             carries=dict(Sack1='sack_1', Sack2='sack_2', Sack3='sack_3', Sack4='sack_4', SackBurst='sack_burst', SpoonNeck='spoon_neck', SpoonHand='spoon_hand', Lamp='lamp_on')),
+            Lullaby=dict(file='lullaby', body=['surfer-lullaby'], names=dict(Sing_Run='Run', Sing_Attack='Attack', Sing_Hit='Hit', Sing_Down='Wipeout')),
+            Builder=dict(file='builder', body=['builder'], names=dict(Build_Run='Run', Build_Attack='Attack', Build_Hit_A='Hit', Build_Down='Wipeout')),
+            Twins=dict(file='twins', body=['twin-left', 'twin-right'], names=dict(Twin_Run='Run', Twin_Fight='Idle', Twin_Attack='Attack', Twin_Hit_A='Hit', Twin_Down='Wipeout'), halves='twins-crowd-clips'),
+            # Hidden, he has a hit and an attack of his own. Without the cardboard he uses the crowd's.
+            Sneak=dict(file='sneak', body=['surfer-sneak'], names=dict(Sneak_Run='Run', Sneak_Down='Wipeout'), carries=dict(Goods='sneak-cutout')),
+            # also: thrown off the car she does the same as when she is beaten.
+            Hitchhiker=dict(file='hitchhiker', body=['surfer-hitchhiker'], names=dict(Hitch_Run='Run', Hitch_Idle='Idle', Hitch_Attack='Attack', Hitch_Hit='Hit', Hitch_Cheer='Cheer', Hitch_Slide='Slide', Hitch_GetUp='GetUp', Hitch_Off='Wipeout'), also=dict(Hitch_Off='Wipeout')))
+LOOPS |= {'Comb_Run', 'Comb_Flee', 'Mum_Run', 'Dad_Run', 'Dad_Aim', 'Sing_Run', 'Sing_Song', 'Build_Run', 'Build_Dig', 'Twin_Run', 'Twin_Fight', 'Twin_DragLeft', 'Twin_DragRight',
+          'Sneak_Run', 'Sneak_Freeze', 'Sneak_Shiver', 'Sneak_Shame', 'Hitch_Run', 'Hitch_Idle', 'Hitch_Wave', 'Hitch_Ride_A', 'Hitch_Ride_B'}
 MARK = 'enemies'
 
 
@@ -50,13 +67,16 @@ def picture(g, i): return Image.open(io.BytesIO(g.view(g.j['images'][g.j['textur
 def mesh(g, start, folder, look, atlas=()):
     """All its versions, from close up to far away. With an atlas, each material's part of the picture lies beside the others."""
     skin = g.j['skins'][0]; to = np.array([order.index(g.nodes[i]['name']) for i in skin['joints']]); found = sorted((n for n in g.nodes if 'mesh' in n and n['name'].startswith(start + '_LOD')), key=lambda n: n['name'])
-    if len(found) != 4: raise SystemExit(f'{start}: {len(found)} versions instead of 4')
+    if len(found) not in (2, 3, 4): raise SystemExit(f'{start}: {len(found)} versions instead of 4')  # small things have fewer
+    if not atlas:
+        for old in range(len(found), 4):
+            if os.path.exists(os.path.join(folder, f'{look}_{old}.glb')): os.remove(os.path.join(folder, f'{look}_{old}.glb'))
     for l, n in enumerate(found):
         s = dict(at={}, tris=[], n=0)
         for p in g.j['meshes'][n['mesh']]['primitives']:
             a = p['attributes']; j, w = to[g.get(a['JOINTS_0']).astype(int)], g.get(a['WEIGHTS_0']).astype(float); q = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, q, 1), np.take_along_axis(w, q, 1); w /= w.sum(1, keepdims=True)
             uv = g.get(a['TEXCOORD_0']).astype(float)
-            if uv.min() < -.001 or uv.max() > 1.001: raise SystemExit(f"{n['name']}: its picture repeats")
+            if len(atlas) > 1 and (uv.min() < -.001 or uv.max() > 1.001): raise SystemExit(f"{n['name']}: its picture repeats")
             if len(atlas) > 1: uv = np.stack([(uv[:, 0] + atlas.index(p['material'])) / len(atlas), uv[:, 1]], 1)
             for key, v in dict(POSITION=g.get(a['POSITION']), NORMAL=g.get(a['NORMAL']), TEXCOORD_0=uv, TEXCOORD_1=j[:, :2], TEXCOORD_2=w[:, :2], TEXCOORD_3=np.stack([j[:, 2], w[:, 2]], 1)).items(): s['at'].setdefault(key, []).append(np.asarray(v, np.float32))
             s['tris'].append(g.get(p['indices']).reshape(-1, 3).astype(int) + s['n']); s['n'] += len(j)
@@ -93,4 +113,33 @@ print('Surfer', len(rows), 'frames,', ', '.join(k for k, c in clips.items() if c
 g = b.Glb(os.path.join(src, 'tough-coast.glb')); folder = os.path.join(crowd, 'Gear'); os.makedirs(folder, exist_ok=True); picture(g, 0).save(os.path.join(folder, 'T_Gear_Base.png')); mesh(g, 'tough1', folder, 'Gear1')
 for look in surfer['looks']: mesh(g, 'tough2-' + look['name'].lower(), folder, 'Gear2_' + look['name'])
 print('Gear', len(os.listdir(folder)) - 1, 'meshes')
+
+for kind, job in JOBS.items():
+    files = [(m, os.path.join(src, f"{job['file']}-{m.lower() or 'coast'}.glb")) for m in ('', 'Desert', 'Dam')]
+    if not all(os.path.exists(f) for _, f in files) or ('halves' in job and not os.path.exists(os.path.join(src, job['halves'] + '.glb'))): print(kind, 'has no model yet'); kinds.pop(kind, None); continue
+    first = b.Glb(files[0][1]); own = movements(first); names = job['names']; folder = os.path.join(crowd, kind); os.makedirs(folder, exist_ok=True); used = set(names.values())
+    if 'halves' in job:
+        # Nobody else moves like them, so everything comes twice: first all left halves, then all right ones in the same order.
+        everyone = movements(b.Glb(os.path.join(src, job['halves'] + '.glb'))); mine = {}; rows = []
+        for side in 'LR':
+            half = {n[:-2]: r for n, r in everyone.items() if n.endswith('_' + side) and n[:-2] not in used and not any(n.startswith(u + '_') for u in used - {'Run', 'Idle', 'Attack', 'Hit'})}; half |= {n[:-2]: r for n, r in own.items() if n.endswith('_' + side)}
+            if side == 'L': append(rows, mine, half, names); left = [len(half[n]) for n in sorted(half)]; count = sum(left)
+            else:
+                if [len(half[n]) for n in sorted(half)] != left: raise SystemExit(f'{kind}: the two halves differ')
+                append(rows, {}, half); mine['Right'] = dict(start=count, count=1, fps=b.FPS, loop=False, added=MARK)
+        for n, c in mine.items():
+            if n in clips: c['loop'] = clips[n]['loop']
+    else:
+        mine = {k: dict(c) for k, c in clips.items() if c.get('added') != MARK and k not in used and not (k.startswith('Wipeout') and 'Wipeout' in used)}; rows = [base]; append(rows, mine, own, names)
+    for n in names:
+        if n in LOOPS: mine[names[n]]['loop'] = True
+    for n, same in job.get('also', {}).items(): mine[n] = dict(mine[same])
+    rows = np.concatenate(rows); b.exr(os.path.join(folder, f'bones_{kind}.exr'), rows); about_looks = []; worn = []
+    for on, f in files:
+        g = first if not on else b.Glb(f)
+        for body in job['body']:
+            look = kind + (body.split('-')[-1].title() if len(job['body']) > 1 else '') + on; about_looks.append(dict(name=look, picture=kind + on, lods=4)); mesh(g, body, folder, look)
+        for thing, start in job.get('carries', {}).items(): name = f'{kind}_{thing}' + (f'_{on}' if on else ''); mesh(g, start, folder, name); worn.append(dict(name=name, picture=kind + on))
+        picture(g, 0).save(os.path.join(folder, f'T_{kind}{on}_Base.png'))
+    kinds[kind] = dict(looks=about_looks, clips=mine, bones=order, worn=worn); print(kind, len(rows), 'frames,', [l['name'] for l in about_looks], len(worn), 'things,', ', '.join(sorted(k for k, c in mine.items() if c.get('added') == MARK)))
 json.dump(about, open(new, 'w'), indent=1)

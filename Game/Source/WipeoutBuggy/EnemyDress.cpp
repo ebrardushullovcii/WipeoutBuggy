@@ -68,6 +68,18 @@ const FOwnMove* FEnemyDress::Move(FName Kind, FName Name) const
 	return Of ? Of->Find(Name) : nullptr;
 }
 
+TArray<FName> FEnemyDress::Names(FName Kind) const
+{
+	TArray<FName> Out;
+	// What the weapons do to everybody isn't theirs, and starts with who it was made for.
+	if (const TMap<FName, FOwnMove>* Of = Moves.Find(Kind)) for (const TPair<FName, FOwnMove>& M : *Of)
+	{
+		const FString Name = M.Key.ToString();
+		if (Name.Contains(TEXT("_")) && !Name.StartsWith(TEXT("Surfer_")) && !Name.StartsWith(TEXT("Breaker_"))) Out.Add(M.Key);
+	}
+	return Out;
+}
+
 bool FEnemyDress::Boing(const FSurfer& S, double Now)
 {
 	double& Since = Boings.FindOrAdd(S.Id, -100.0);
@@ -105,7 +117,8 @@ void FEnemyDress::Add(const FSurfer& S, int32 Lod, const FTransform& At, const F
 {
 	// Only on the crowd's own bodies: on any other skeleton the gear would fly apart.
 	if (!bGear || S.Kind) return;
-	FGear* G = S.Info->Name == NoodlesName ? &Noodles : S.Info->Name == KitchenName && Kitchen.IsValidIndex(S.Model) ? &Kitchen[S.Model] : nullptr;
+	const int32 Step = S.Info->Name == NoodlesName ? 1 : S.Info->Name == KitchenName ? 2 : Outfits.IsEmpty() ? 0 : Outfits.FindRef(S.Id);
+	FGear* G = Step == 1 ? &Noodles : Step > 1 && Kitchen.IsValidIndex(S.Model) ? &Kitchen[S.Model] : nullptr;
 	if (!G) return;
 	int32 L = FMath::Clamp(Lod, 0, 3);
 	while (L > 0 && !G->Pools[L].Mesh) --L;

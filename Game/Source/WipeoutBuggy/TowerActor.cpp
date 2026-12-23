@@ -305,7 +305,7 @@ FSurfer* ATowerActor::Locked() const
 {
 	if (LockId == INDEX_NONE) return nullptr;
 	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
-	for (FSurfer& S : Round->Crowd()->Surfers) if (S.Id == LockId) return !S.bDead && FVector2f::Distance(S.Flat(), Me) <= Range() ? &S : nullptr;
+	for (FSurfer& S : Round->Crowd()->Surfers) if (S.Id == LockId) return !S.bDead && !Round->Crowd()->Special.Hides(S) && FVector2f::Distance(S.Flat(), Me) <= Range() ? &S : nullptr;
 	return nullptr;
 }
 
@@ -354,9 +354,12 @@ void ATowerActor::Think(float Dt)
 		OutTime += Dt;
 		return;
 	}
+	const FSpecialEnemies& Special = Round->Crowd()->Special;
+	if (Special.Sleeps(*this)) return; // somebody sang to it
 	Cooldown -= Dt * Rate;
 	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
 	TArray<FSurfer*> InRange = Round->Crowd()->Gather(Me, Range());
+	InRange.RemoveAll([&Special](const FSurfer* S) { return Special.Hides(*S); });
 	if (Act) Act->Think(Dt, InRange);
 	else if (Info->Name == WaterCannon) ThinkCannon(Dt, InRange);
 	else if (Info->Name == Freezer) ThinkFreezer(Dt, InRange);

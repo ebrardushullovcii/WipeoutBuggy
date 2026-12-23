@@ -160,6 +160,8 @@ public:
 	void TakeCar();
 	void Splash(const FVector& At, float Size);
 	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
+	/** Somebody else picks it up: everything within Reach cm, until they have at least Room. Returns how much XP that was. */
+	float TakeXp(const FVector& At, float Reach, float Room);
 	void DropSurfers(int32 Count, FName Enemy = "Surfer");
 	/** Sends nobody else this wave, so it ends with whoever is here. */
 	void SkipQueue() { Queue.Reset(); }
