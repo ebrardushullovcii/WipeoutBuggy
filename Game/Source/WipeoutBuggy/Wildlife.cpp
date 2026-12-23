@@ -27,6 +27,10 @@ namespace
 	constexpr float Deep = 45.f;        // cm of water a beaver wants to dive into
 	constexpr float Dry = 5.f;
 	constexpr int32 TriesPerFrame = 5;
+	constexpr int32 TracesPerFrame = 20; // no new try after that many
+	constexpr int32 Hopeless = 100;     // tries. After that there's probably no good place around here, so it goes on slowly
+	constexpr int32 ShoreWays = 10;     // directions in which a beaver looks for the lake
+	constexpr float LookEvery = 0.045f; // seconds. In between a tumbleweed rolls along the line between the two places it has looked at
 }
 
 AWildlife::EKind AWildlife::KindOf(FName Name) { return Name == "Vulture" ? EKind::Vulture : Name == "Heron" ? EKind::Heron : Name == "Beaver" ? EKind::Beaver : Name == "Tumbleweed" ? EKind::Tumbleweed : EKind::None; }
@@ -143,6 +147,7 @@ void AWildlife::KeepCount()
 
 bool AWildlife::Ground(double X, double Y, double FromZ, FHitResult& Hit) const
 {
+	++Traces;
 	const FCollisionQueryParams Q(SCENE_QUERY_STAT(WildlifeGround), true);
 	return GetWorld()->LineTraceSingleByObjectType(Hit, FVector(X, Y, FromZ), FVector(X, Y, FMath::Min(PlayMin.Z, FromZ) - 1000.), FCollisionObjectQueryParams(ECC_WorldStatic), Q);
 }
@@ -153,12 +158,16 @@ double AWildlife::Floor(const FVector& At, double Else) const
 	return Ground(At.X, At.Y, At.Z + 250., Hit) ? Hit.ImpactPoint.Z : Else;
 }
 
-bool AWildlife::Wall(const FVector& From, const FVector& To) const
+bool AWildlife::Wall(const FVector& From, const FVector& To, double* Away) const
 {
 	FHitResult Hit;
-	const FCollisionQueryParams Q(SCENE_QUERY_STAT(WildlifeWall), true);
+	++Traces;
+	// The simple shapes, the same that stop the car. For ground and buildings those are the real ones, only plants are simpler.
+	const FCollisionQueryParams Q(SCENE_QUERY_STAT(WildlifeWall), false);
 	// A slope that something can still walk up isn't a wall.
-	return GetWorld()->LineTraceSingleByObjectType(Hit, From, To, FCollisionObjectQueryParams(ECC_WorldStatic), Q) && Hit.ImpactNormal.Z < 0.6;
+	if (!GetWorld()->LineTraceSingleByObjectType(Hit, From, To, FCollisionObjectQueryParams(ECC_WorldStatic), Q) || Hit.ImpactNormal.Z >= 0.6) return false;
+	if (Away) *Away = Hit.Distance;
+	return true;
 }
 
 bool AWildlife::Seen(const FVector& At) const
@@ -178,34 +187,59 @@ bool AWildlife::Free(const FVector& At) const
 	return true;
 }
 
-bool AWildlife::FindWater(const FVector& At, FVector& Water) const
+bool AWildlife::WaterThatWay(const FVector& At, int32 Way, FVector& Water) const
 {
 	FHitResult Hit;
-	for (int32 k = 0; k < 10; ++k)
+	const double A = (Way + 0.5) * UE_DOUBLE_TWO_PI / ShoreWays;
+	const FVector Along(FMath::Cos(A), FMath::Sin(A), 0.), Out = At + Along * 1100.;
+	if (!Ground(Out.X, Out.Y, At.Z + 250., Hit) || Hit.ImpactPoint.Z > Level - Deep) return false;
+	// It's down there. Now for the first spot that is deep enough, and a way that a beaver can run.
+	double Z = At.Z;
+	for (double D = 100.; D <= 1100.; D += 100.)
 	{
-		const double A = (k + 0.5) * UE_DOUBLE_TWO_PI / 10.;
-		const FVector Way(FMath::Cos(A), FMath::Sin(A), 0.);
-		const FVector Out = At + Way * 1100.;
-		if (!Ground(Out.X, Out.Y, At.Z + 250., Hit) || Hit.ImpactPoint.Z > Level - Deep) continue;
-		// It's down there. Now for the first spot that is deep enough, and a way that a beaver can run.
-		double Z = At.Z;
-		for (double D = 100.; D <= 1100.; D += 100.)
-		{
-			const FVector P = At + Way * D;
-			if (!Ground(P.X, P.Y, Z + 250., Hit) || Hit.ImpactPoint.Z > Z + 80. || Hit.ImpactPoint.Z < Z - 160.) break;
-			Z = Hit.ImpactPoint.Z;
-			if (Z > Level - Deep) continue;
-			if (D < DiveLength) break; // no room for a run-up
-			Water = FVector(P.X, P.Y, Level);
-			if (Wall(At + FVector(0, 0, 60), Water + FVector(0, 0, 60))) break;
-			return true;
-		}
+		const FVector P = At + Along * D;
+		if (!Ground(P.X, P.Y, Z + 250., Hit) || Hit.ImpactPoint.Z > Z + 80. || Hit.ImpactPoint.Z < Z - 160.) return false;
+		Z = Hit.ImpactPoint.Z;
+		if (Z > Level - Deep) continue;
+		if (D < DiveLength) return false; // no room for a run-up
+		Water = FVector(P.X, P.Y, Level);
+		return !Wall(At + FVector(0, 0, 60), Water + FVector(0, 0, 60));
 	}
 	return false;
 }
 
+bool AWildlife::FindWater(const FVector& At, FVector& Water) const
+{
+	for (int32 k = 0; k < ShoreWays; ++k) if (WaterThatWay(At, k, Water)) return true;
+	return false;
+}
+
+bool AWildlife::SearchShore(FAnimal& A, FVector& At, FVector& Water, bool& bWater)
+{
+	const int32 Way = A.ShoreWay;
+	A.ShoreWay = Way + 1 < ShoreWays ? Way + 1 : INDEX_NONE;
+	if (!WaterThatWay(A.Shore, Way, Water)) return false;
+	A.ShoreWay = INDEX_NONE;
+	// Since the first direction the car may have come closer, or the water.
+	if (Way > 0 && !Suits(A, A.Shore)) return false;
+	At = A.Shore;
+	bWater = true;
+	return true;
+}
+
+bool AWildlife::Suits(const FAnimal& A, const FVector& P) const
+{
+	const FWildInfo& I = Info(A);
+	if (P.Z < Level + Dry || (A.Mood == EMood::Lost && Time >= 2.5f && Seen(P)) || Danger(P, I.Notice * 1.6f, I.NoticeSeconds)) return false;
+	for (const FAnimal& O : Animals)
+		if (&O != &A && O.Mood != EMood::Lost && (FVector::DistSquared(O.Mood == EMood::Rest || !O.bSpot ? O.Pos : O.Spot, P) < FMath::Square(500.))) return false;
+	return true;
+}
+
 bool AWildlife::FindPlace(FAnimal& A, FVector& At, FVector& Water, bool& bWater)
 {
+	bWater = false;
+	if (A.ShoreWay != INDEX_NONE) return SearchShore(A, At, Water, bWater);
 	const FWildInfo& I = Info(A);
 	const bool bFlying = A.Mood != EMood::Lost, bStart = Time < 2.5f;
 	++A.Tries;
@@ -236,10 +270,7 @@ bool AWildlife::FindPlace(FAnimal& A, FVector& At, FVector& Water, bool& bWater)
 	FHitResult Hit;
 	if (!Ground(P.X, P.Y, PlayMax.Z, Hit) || Hit.ImpactNormal.Z < 0.85) return false;
 	P = Hit.ImpactPoint;
-	if (P.Z < Level + Dry || (!bFlying && !bStart && Seen(P)) || Danger(P, I.Notice * 1.6f, I.NoticeSeconds)) return false;
-	for (const FAnimal& O : Animals)
-		if (&O != &A && O.Mood != EMood::Lost && (FVector::DistSquared(O.Mood == EMood::Rest || !O.bSpot ? O.Pos : O.Spot, P) < FMath::Square(500.))) return false;
-	bWater = false;
+	if (!Suits(A, P)) return false;
 	if (A.Kind == EKind::Vulture && A.Tries < 120)
 	{
 		// He wants to see the sea coming, so he sits on something high.
@@ -254,8 +285,10 @@ bool AWildlife::FindPlace(FAnimal& A, FVector& At, FVector& Water, bool& bWater)
 	}
 	if (A.Kind == EKind::Beaver && A.Tries < 400)
 	{
-		if (P.Z > Level + 400. || !FindWater(P, Water)) return false;
-		bWater = true;
+		if (P.Z > Level + 400.) return false;
+		// All around at once would be up to 130 traces, so the other directions have their turn in the next frames.
+		A.Shore = P; A.ShoreWay = 0;
+		return SearchShore(A, At, Water, bWater);
 	}
 	At = P;
 	return true;
@@ -274,6 +307,8 @@ void AWildlife::Place(FAnimal& A, const FVector& At, bool bWater, const FVector&
 	A.Spot = Water; A.bSpot = bWater;
 	A.Level = Level;
 	A.Tries = 0;
+	A.ShoreWay = INDEX_NONE;
+	A.NextLook = 0.f;
 	A.Fade = 0.f;
 	A.bScared = false;
 	A.Pose = FWildPose();
@@ -526,8 +561,7 @@ void AWildlife::RunOff(FAnimal& A, float Dt)
 	// No lake left: away from the car. Without a wall or a cliff in the way.
 	if (!bLake) Way = Way.RotateAngleAxis(A.Turn, FVector::UpVector);
 	const FVector Ahead = A.Pos + Way * 160.;
-	const double Z = Floor(Ahead, A.Pos.Z - 1000.);
-	if (!bLake && (FMath::Abs(Z - A.Pos.Z) > 140. || !Free(Ahead) || Wall(A.Pos + FVector(0, 0, 60), Ahead + FVector(0, 0, 60)))) A.Turn += (A.Luck < 0.5f ? -300.f : 300.f) * Dt;
+	if (!bLake && (FMath::Abs(Floor(Ahead, A.Pos.Z - 1000.) - A.Pos.Z) > 140. || !Free(Ahead) || Wall(A.Pos + FVector(0, 0, 60), Ahead + FVector(0, 0, 60)))) A.Turn += (A.Luck < 0.5f ? -300.f : 300.f) * Dt;
 	else A.Pos += Way * I.Speed * Dt;
 	A.Pos.Z = FMath::FInterpTo(A.Pos.Z, Floor(A.Pos, A.Pos.Z), Dt, 18.f);
 	A.Vel = Way * I.Speed;
@@ -635,9 +669,22 @@ void AWildlife::Tumble(FAnimal& A, float Dt)
 
 	// ---- Along the ground, over bumps, and never through a wall
 	const FVector Way = A.Vel.GetSafeNormal2D();
-	const FVector Ahead = A.Pos + Way * (Radius + Now * Dt);
-	const double Below = Floor(A.Pos, A.Pos.Z - Radius) + Radius, Front = Floor(Ahead, Below - Radius) + Radius;
-	const bool bWall = Front > A.Pos.Z + 110. || (Now > 1. && Wall(A.Pos, Ahead));
+	// Looks as far ahead as it gets until the next look, and again right away when it turns or gets faster.
+	A.NextLook -= Dt;
+	if (A.NextLook <= 0.f || A.Gone > A.Reach || (Way | A.LookWay) < 0.98 || Now > A.LookSpeed * 1.2f + 50.f)
+	{
+		A.NextLook = LookEvery; A.LookWay = Way; A.LookSpeed = (float)Now; A.Gone = 0.;
+		A.Reach = Radius + Now * (Dt + LookEvery);
+		const FVector Far = A.Pos + Way * A.Reach;
+		A.Under = Floor(A.Pos, A.Pos.Z - Radius);
+		A.InFront = Floor(Far, A.Under);
+		if (Now <= 1. || !Wall(A.Pos, Far, &A.WallAt)) A.WallAt = UE_BIG_NUMBER;
+	}
+	const double Step = Radius + Now * Dt;
+	const FVector Ahead = A.Pos + Way * Step;
+	const auto Height = [&A](double Along) { return FMath::Lerp(A.Under, A.InFront, FMath::Clamp(Along / A.Reach, 0., 1.)); };
+	const double Below = Height(A.Gone) + Radius, Front = Height(A.Gone + Step) + Radius;
+	const bool bWall = Front > A.Pos.Z + 110. || A.Gone + Step >= A.WallAt;
 	const bool bEdge = Ahead.X < PlayMin.X + 300. || Ahead.Y < PlayMin.Y + 300. || Ahead.X > PlayMax.X - 300. || Ahead.Y > PlayMax.Y - 300. || Front - Radius < Level;
 	if (bWall || bEdge)
 	{
@@ -647,7 +694,7 @@ void AWildlife::Tumble(FAnimal& A, float Dt)
 		A.Fright = Ahead;
 		if (bEdge && !A.bDash) WindYaw += Turn * Dt * 4.f;
 	}
-	else A.Pos += FVector(A.Vel.X, A.Vel.Y, 0.) * Dt;
+	else { A.Pos += FVector(A.Vel.X, A.Vel.Y, 0.) * Dt; A.Gone += Now * Dt; }
 	A.Vel.Z -= 980. * Dt;
 	A.Pos.Z += A.Vel.Z * Dt;
 	if (A.Pos.Z <= Below) { A.Pos.Z = FMath::FInterpTo(A.Pos.Z, Below, Dt, 25.f); A.Vel.Z = A.Vel.Z < -250. ? A.Vel.Z * -0.45 : FMath::Max(A.Vel.Z, 0.); }
@@ -712,12 +759,17 @@ void AWildlife::Tick(float Dt)
 	{
 		KeepCount();
 		// ---- New places, a few tries a frame, so a level never stops for them
-		for (int32 k = 0, Tries = 0; k < Animals.Num() && Tries < TriesPerFrame; ++k)
+		Traces = 0;
+		int32 k = 0;
+		bool bSlow = false;
+		for (int32 Tries = 0; k < Animals.Num() && Tries < TriesPerFrame && Traces < TracesPerFrame; ++k)
 		{
 			FAnimal& A = Animals[++Next % Animals.Num()];
 			const bool bFlying = A.Mood == EMood::Fly && !A.bSpot;
 			if (A.Mood != EMood::Lost && !bFlying) continue;
 			if (A.bGuest && !bFlying) continue;
+			// Only one a frame of those that hardly find anything.
+			if (A.Tries > Hopeless && A.ShoreWay == INDEX_NONE) { if (bSlow) continue; bSlow = true; }
 			++Tries;
 			FVector At, Water = FVector::ZeroVector;
 			bool bWater = false;
@@ -725,6 +777,7 @@ void AWildlife::Tick(float Dt)
 			if (bFlying) { A.Spot = At; A.bSpot = true; A.Tries = 0; }
 			else Place(A, At, bWater, Water);
 		}
+		if (k == Animals.Num()) ++Next; // or the same one would always be first
 		for (FAnimal& A : Animals) if (A.Mood != EMood::Lost) Think(A, Dt);
 		Animals.RemoveAllSwap([](const FAnimal& A) { return A.bGuest && A.Mood == EMood::Lost; });
 	}
