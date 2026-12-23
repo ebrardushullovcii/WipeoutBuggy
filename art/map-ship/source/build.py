@@ -82,7 +82,8 @@ o = disc('Blowhole • spring', (x, y, f + .1), 4, .3, amber); o['trigger_radius
 assert original <= seen, original - seen
 # ---- New on the ship: the net, the lean and the Ice Cube
 q = plan['edge']; trace('NetEdge', q + q[:1], inside_m=3., outside_m=22., throw_m=40., up_m=9.)
-marker('ShipLean', (0, 0, d.DECK), 0, **{k: float(v) for k, v in lean.LEAN.items()}, crowd=lean.CROWD, grip=lean.GRIP)
+for i, (x, y, half) in enumerate(d.gaps(), 1): marker('RailGap_%02d' % i, here(x, y, .1), atan2(y, x), half_m=float(half))
+marker('ShipLean', (0, 0, d.DECK), 0, **{k: float(v) for k, v in lean.LEAN.items()}, crowd=lean.CROWD, grip=lean.GRIP, bounce=lean.BOUNCE, hop=lean.HOP)
 from scipy.ndimage import uniform_filter
 x, y, size, rub = plan['ice']; path = lean.slide(uniform_filter(Z.astype(float), int(size) + 1), X0, Y0, [(x, y)], lean.LEAN['event_degrees'], limit=90., drag=rub, air=.05)[:, 0]; path = path[np.argsort(path[:, 1])]; path = path[np.r_[True, np.diff(path[:, 1]) > .5]]
 marker('IceCube', here(x, y), 0, size_m=float(size), rub=float(rub), wave=10); trace('IceTrough', [here(a, b, .1) for a, b in path])
