@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FilmTape.h"
 #include "GameFramework/Actor.h"
 #include "InputCoreTypes.h"
 #include "MenuTest.generated.h"
@@ -15,6 +16,7 @@ class UProfile;
  * -MenuTest=tour     every page and question         -MenuTest=pad   the same way to a round, with a gamepad
  * -MenuTest=hurry    from the title to driving with Enter only, and how long that takes
  * -MenuTest=save     plays, buys and changes settings   -MenuTest=load   a second start that has to find all of it   -MenuTest=damaged   the same after the file was broken
+ * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
  */
 UCLASS()
@@ -34,12 +36,16 @@ private:
 	void Point(FName Spot);
 	void Then(TFunction<void()> Do) { Typing.Add(MoveTemp(Do)); }
 	void Fill();
+	void Drive();
 	UProfile& Me() const;
 
 	TArray<FStop> Stops;
 	FString Name, Tag = TEXT("menu");
 	TArray<TFunction<void()>> Typing;
 	int32 Rest = 0;
+	FFilmTape Tape;
+	double Film = 0;
+	bool bDrive = false;
 	int32 At = -1, Failed = 0;
 	double Since = 0, Began = 0;
 	bool bShotTaken = false;

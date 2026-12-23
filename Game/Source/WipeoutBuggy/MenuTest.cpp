@@ -1,5 +1,6 @@
 #include "MenuTest.h"
 #include "BuggyPawn.h"
+#include "Crowd.h"
 #include "Engine/World.h"
 #include "GameData.h"
 #include "GameSettings.h"
@@ -12,6 +13,7 @@
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "SignKit.h"
 #include "UnrealClient.h"
 
 AMenuTest::AMenuTest()
@@ -26,6 +28,8 @@ void AMenuTest::Begin(const FString& InName)
 {
 	Name = InName;
 	FParse::Value(FCommandLine::Get(), TEXT("MenuTag="), Tag);
+	FString Video, FFmpeg;
+	if (FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
 }
 
 void AMenuTest::Press(const FKey& K)
@@ -48,6 +52,23 @@ void AMenuTest::Fill()
 			else { Round->SkipTo(4); Round->StartWave(); if (bCar) Round->HurtCar(100000.f); else Round->HurtTank(1000000.f, FVector::ZeroVector); }
 		});
 	};
+	if (Name == TEXT("film"))
+	{
+		const FKey Go = EKeys::Enter;
+		const auto Wait = [] {};
+		Stops = {
+			{ TEXT("title"), 3.f, Wait, nullptr, false }, { TEXT("honk"), 1.4f, Keys({ EKeys::H }), nullptr, false },
+			{ TEXT("map"), 2.8f, Keys({ Go }), Is(EMenu::Map), false }, { TEXT("ride"), 1.6f, Keys({ Go }), Is(EMenu::Ride), false },
+			{ TEXT("someone"), .7f, Keys({ EKeys::Right }), nullptr, false }, { TEXT("else"), .7f, Keys({ EKeys::Right }), nullptr, false }, { TEXT("nana"), .6f, Keys({ EKeys::Left, EKeys::Left }), nullptr, false },
+			{ TEXT("towers"), 1.8f, Keys({ Go }), Is(EMenu::Towers), false }, { TEXT("start"), 1.6f, Keys({ Go }), [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("build"), 1.6f, Keys({ EKeys::B }), [this] { return Round->IsBuilding(); }, false }, { TEXT("pick"), 1.f, Keys({ Go }), nullptr, false }, { TEXT("place"), 1.6f, Keys({ Go }), nullptr, false },
+			{ TEXT("back"), 1.2f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding(); }, false },
+			{ TEXT("wave"), 11.f, [this] { Press(EKeys::Enter); bDrive = true; }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
+			{ TEXT("won"), 7.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); }, Is(EMenu::Result), false },
+			{ TEXT("garage"), 1.8f, [this] { bDrive = false; Press(EKeys::Two); }, Is(EMenu::Garage), false },
+			{ TEXT("buy"), 1.6f, Keys({ Go }), nullptr, false }, { TEXT("more"), 1.6f, [this] { Point("Engine"); Press(EKeys::Enter); }, nullptr, false }, { TEXT("end"), 1.6f, [this] { Point("Tires"); Press(EKeys::Enter); }, [this] { return Me().Level("Buggy", "Tires") > 0; }, false } };
+		return;
+	}
 	const FKey Down = EKeys::Down, Left = EKeys::Left, Right = EKeys::Right, Enter = EKeys::Enter, Esc = EKeys::Escape;
 
 	if (Name == TEXT("hurry") || Name == TEXT("pad"))
@@ -133,9 +154,31 @@ void AMenuTest::Fill()
 		{ TEXT("title_back"), 1.f, Keys({ Esc }), Is(EMenu::Title) } };
 }
 
+/** Toward the closest surfer, and through the crowd. */
+void AMenuTest::Drive()
+{
+	ABuggyPawn* Car = Player.IsValid() ? Cast<ABuggyPawn>(Player->GetPawn()) : nullptr;
+	if (!Car || !Round) return;
+	FBuggyInput In;
+	if (bDrive && Round->Crowd())
+	{
+		const FVector Me2 = Car->GetActorLocation();
+		const FSurfer* Best = nullptr;
+		for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead && (!Best || FVector::DistSquared2D(S.Pos, Me2) < FVector::DistSquared2D(Best->Pos, Me2))) Best = &S;
+		const float Turn = Best ? FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, (Best->Pos - Me2).Rotation().Yaw) : 0.f;
+		In.Steer = FMath::Clamp(Turn / 25.f, -1.f, 1.f);
+		In.Throttle = FMath::Abs(Turn) > 70.f ? .5f : 1.f;
+		In.bBoost = Best && FMath::Abs(Turn) < 10.f && FVector::Dist2D(Best->Pos, Me2) > 4000.f;
+	}
+	Car->bAutoDrive = true;
+	Car->AutoInput = In;
+}
+
 void AMenuTest::Tick(float)
 {
-	const double Now = FPlatformTime::Seconds();
+	// A film has a clock of its own, so it plays at the right speed however long a frame took.
+	if (Tape.IsOn()) { if (Menu) Tape.Frame(GetWorld()); Film += FApp::GetDeltaTime(); Sign::FilmTime = Film; Drive(); }
+	const double Now = Tape.IsOn() ? Film : FPlatformTime::Seconds();
 	if (!Menu)
 	{
 		Player = Cast<ARoundController>(GetWorld()->GetFirstPlayerController());
@@ -168,6 +211,7 @@ void AMenuTest::Tick(float)
 	if (++At >= Stops.Num())
 	{
 		UE_LOG(LogTemp, Display, TEXT("MENU: %s, %d of %d stops ok"), Failed ? TEXT("FAILED") : TEXT("ALL GOOD"), Stops.Num() - Failed, Stops.Num());
+		Tape.Stop();
 		FPlatformMisc::RequestExitWithStatus(false, Failed ? 1 : 0);
 		SetActorTickEnabled(false);
 		return;

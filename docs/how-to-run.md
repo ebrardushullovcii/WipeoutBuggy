@@ -139,7 +139,7 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 
 ## Test the menus
 
-`.\Test-Menus.ps1` goes through every menu with keys and gamepad buttons, checks saving, breaks a saved game on purpose, and puts a picture of every page in `Game\Saved\MenuTests`. It never touches your own saved game.
+`.\Test-Menus.ps1` goes through every menu with keys and gamepad buttons, checks saving, breaks a saved game on purpose, and puts a picture of every page in `Game\Saved\MenuTests`. It never touches your own saved game. `.\Test-Menus.ps1 -Tests film -Video D:\menus.mp4` films the way from the title into a round, and back to the garage.
 
 ## Test the driving
 

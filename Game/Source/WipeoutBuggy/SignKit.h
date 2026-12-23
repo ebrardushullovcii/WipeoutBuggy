@@ -4,6 +4,7 @@
 #include "Fonts/SlateFontInfo.h"
 #include "InputCoreTypes.h"
 #include "Layout/Geometry.h"
+#include "Misc/App.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/SlateBrush.h"
 #include "UObject/StrongObjectPtr.h"
@@ -11,6 +12,11 @@
 /** The enamel-sign look from the art/screens folder. Every screen of the game is painted with these few brushes. */
 namespace Sign
 {
+	/** Time for everything that moves on screen. While filming it counts film time, because a frame then takes longer than it lasts. */
+	inline double FilmTime = -1;
+	inline double Clock(double Time) { return FilmTime >= 0 ? FilmTime : Time; }
+	inline float FrameStep(float Dt) { return FMath::Min(FilmTime >= 0 ? (float)FApp::GetDeltaTime() : Dt, .1f); }
+
 	/** sRGB hex, as written in the screens README. */
 	FLinearColor Hex(uint32 Rgb, float Alpha = 1.f);
 	inline const FLinearColor Ink = Hex(0x0E1B28), Navy = Hex(0x1D3349), NavyLight = Hex(0x2A4967), Cream = Hex(0xFBF0D0), Red = Hex(0xF24A22), DarkRed = Hex(0xB92F10), Mustard = Hex(0xFDB92A),

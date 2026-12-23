@@ -25,7 +25,7 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 	Profile = UProfile::Get(InOwner);
 	Pick = Me().Loadout();
 	ShownPoints = Me().Points();
-	Now = FSlateApplication::Get().GetCurrentTime();
+	Now = Sign::Clock(FSlateApplication::Get().GetCurrentTime());
 	SetCanTick(true);
 	SetVisibility(EVisibility::HitTestInvisible);
 }
@@ -36,7 +36,7 @@ SMenuScreens::~SMenuScreens() { if (Music) Music->Stop(); }
 
 void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
-	Now = Time; Dt = FMath::Min(InDt, .1f);
+	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	// Narrower than 16:9: everything shrinks until it fits. Wider: the corners move outward.
 	const FVector2f Size(Geo.GetLocalSize());

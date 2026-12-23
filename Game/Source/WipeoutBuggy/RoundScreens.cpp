@@ -57,7 +57,7 @@ void SRoundScreens::Opened()
 
 void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
-	Now = Time; Dt = FMath::Min(InDt, .1f);
+	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
 	if (!Round || !Round->Car()) return;
