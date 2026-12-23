@@ -56,6 +56,10 @@ for a0,a1 in [(-37,362),(400,992),(1024,1636),(1672,L+30)]:
  for offset in [-4,0,4]:
   rut=abs(abs(v-offset+.42*np.sin(a*.21+offset)+.29*np.sin(a*.13))-1.1)
   c=mix(c,rgb('a95934'),.26*ease(.76,.18,rut)*ease(-1.4,.7,wave))
+ # Striped kerbs along both edges and faint bands across: they rush past and show how fast you are.
+ band=ease(.62,.8,np.sin(a*2*pi/13));c=mix(c,rgb('e0924c'),.3*band*ease(1.02,.9,abs(v)/racing(a)))
+ kerb=ease(racing(a)-1.15,racing(a)-.8,abs(v))*ease(racing(a)+.35,racing(a)+.05,abs(v));c=mix(c,np.where((np.floor(a/2.6)%2==0)[...,None],rgb('ff4924'),rgb('fff2cb')),.92*kerb)
+ for p,q in crests:c=mix(c,rgb('ffe39a'),.75*ease(3.2,1.2,abs(a-p))*ease(1.0,.85,abs(v)/racing(a)))
  # Keep sand under an out-of-line touchdown but let the visible trail carry on.
  apron=ease(racing(a)-.5,racing(a)+1.5,abs(v))
  c=mix(c,mix(rgb('a7c348'),rgb('dd7438'),ease(745,971,a)),apron*(.91+.06*np.sin(v*1.2+a*.31)))

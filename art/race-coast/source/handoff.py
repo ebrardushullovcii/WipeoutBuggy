@@ -15,7 +15,7 @@ with open('marker-changes.csv','w',encoding='utf8',newline='') as stream:
   prev,angles,fields=old[name]
   assert angles==rot
   assert {k:v for k,v in props.items() if k!='clear_half_width'}=={k:v for k,v in fields.items() if k!='clear_half_width'}
-  if name.startswith(('Grid ','Item ','CP ','Release ','Pivot ','Line ','Reset ')):assert prev==xyz
+  if name.startswith(('Grid ','Item ','CP ','Release ','Pivot ','Line ','Reset ')):assert prev[:2]==xyz[:2]          # the crests only lift markers
   if prev!=xyz or props!=fields:
    out.writerow([name,*[round(v,5) for v in prev+xyz],fields.get('clear_half_width',''),props.get('clear_half_width','')])
 print('Markers moved',sum(old[k][0]!=new[k][0] for k in old))

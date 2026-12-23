@@ -28,10 +28,15 @@ cuts=[(segs[i,0],segs[i+3,0]) for i in [1,13]]
 jumps=[(382,14,.34,10,18),(1012,22,.34,20,12),(1656,33,.32,29,16)]
 # cubic Hermite elevation, with each launch modelled independently
 keys=[(-48,6),(30,6),(61,8.5),(88,8.5),(126,8.5),(163,5),(210,9),(243,6.8),(280,8.5),(319,8.5),(362,14),(434,10),(495,6),(548,12),(578,10),(638,18),(680,16),(722,11),(775,18),(810,17),(860,21),(918,12),(960,19),(992,22),(1064,20),(1110,25),(1154,21.5),(1195,24),(1240,24),(1284,19),(1320,21),(1369,28),(1400,24),(1441,24),(1480,24),(1536,30),(1584,25),(1636,33),(1708,29),(1740,26),(1782,31),(1830,25),(1864,22),(1900,23),(2020,23)]
+# Crests between the big jumps: station and height. High ones on the straights, where a flying car stays on the road,
+# low rollers in the bends. Clear of the grid, forks, drop spans and landings.
+crests=[(62,1.9),(180,.9),(235,.9),(456,1.),(520,.9),(570,.9),(648,1.9),(722,.9),(764,.9),(806,1.9),(892,.9),(942,.9),(1108,.9),(1167,1.9),(1290,.9),(1345,.9),(1530,.9),(1585,.9),(1772,.9),(1836,1.9),(1878,1.9)]
+CREST_L=17.
 def grade(a):
  a=np.asarray(a);d,h=np.array(keys).T
  i=np.clip(np.searchsorted(d,a)-1,0,len(d)-2)
  z=h[i]+(h[i+1]-h[i])*ease(d[i],d[i+1],a)
+ for p,q in crests:z=z+q*np.clip(1-np.abs(a-p)/CREST_L,0,1)**1.35
  for p,g,m,shelf,gap in jumps:
   u=a-p
   z=np.where((u>=-20)&(u<=0),g+m/40*(20+u)**2,z)
