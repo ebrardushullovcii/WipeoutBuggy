@@ -138,7 +138,7 @@ def d_down(arm,f):
  D_=delta(arm,'chest');Q=D_.to_3x3().normalized();H_=delta(arm,'head');J=H_.to_3x3().normalized()
  for sd,g in(('R',-1),('L',1)):
   fl=D_@V((g*.66,-.18,1.46+.12*sin(t*.9+g)));ch=H_@V((g*.330,-.330,1.330));kn=V((g*.24,y-.42,.60+z*.35));gr=V((g*.52,y+.20,.135));st=D_@V((g*.300,-.335,1.03))
-  a0=smoothstep(0,5,t);a1=smoothstep(20,28,t);a2=smoothstep(52,62,t);a3=smoothstep(BURST-1,BURST+5,t);w=st.lerp(fl,a0).lerp(ch,a1).lerp(kn,a2).lerp(gr,a3);o=(Q@V((-g*.55,.8,-.1))).lerp(V((0,-1,.1)),a0).lerp(J@V((-g*1,.45,0)),a1).lerp(V((0,.1,-1)),a2).lerp(V((0,-.1,-1)),a3);u=(Q@V((-g*.35,-.15,1))).lerp(V((g*.4,-.2,1)),a0).lerp(J@V((-g*.10,.2,1)),a1).lerp(V((0,-1,-.15)),a2).lerp(V((g*.6,-.8,.05)),a3)
+  a0=smoothstep(0,5,t);a1=smoothstep(20,28,t);a2=smoothstep(52,62,t);a3=smoothstep(BURST-1,BURST+5,t);w=st.lerp(fl,a0).lerp(ch,a1).lerp(kn,a2).lerp(gr,a3)+Z*.09*sin(pi*a3);o=(Q@V((-g*.55,.8,-.1))).lerp(V((0,-1,.1)),a0).lerp(J@V((-g*1,.45,0)),a1).lerp(V((0,.1,-1)),a2).lerp(V((0,-.1,-1)),a3);u=(Q@V((-g*.35,-.15,1))).lerp(V((g*.4,-.2,1)),a0).lerp(J@V((-g*.10,.2,1)),a1).lerp(V((0,-1,-.15)),a2).lerp(V((g*.6,-.8,.05)),a3)
   if sd=='L' and taste>0:    # he dips a finger into it, and has to admit that it's a good one
    li=H_@V((.235,-.520,1.150));w=w.lerp(li,taste)+V((.12,-.14,0))*sin(pi*taste);o=o.lerp(J@V(LICK['o']),taste);u=u.lerp(J@V(LICK['u']),taste)
   arm_to(arm,sd,w,o,u,pole=(g*1,.45,-.45),most=1.2)
