@@ -369,10 +369,11 @@ def make_map():
         held.add_batch(EAL.load_asset(f'{MESH}/{name}'), ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull,
                        (role != 'backdrop' or 'Tuff' in name) and not (role == 'foliage' and re.search('oats|Shingle', name)))
     for i, (a, b, r) in enumerate(trunks):
-        c = spawn(ue.BlockingVolume, f'Trunk {i}') if False else spawn(ue.StaticMeshActor, f'Trunk {i}', (a + b) * .5, ue.MathLibrary.make_rot_from_z(b - a))
+        c = spawn(ue.StaticMeshActor, f'Trunk {i}', (a + b) * .5, ue.MathLibrary.make_rot_from_z(b - a))
         smc = c.static_mesh_component; smc.set_static_mesh(EAL.load_asset('/Engine/BasicShapes/Cylinder'))
         c.set_actor_scale3d(ue.Vector(r / 50, r / 50, (b - a).length() / 100)); smc.set_visibility(False); c.set_actor_hidden_in_game(True)
         smc.set_collision_profile_name('InvisibleWallDynamic')
+        smc.set_collision_response_to_channel(ue.CollisionChannel.ECC_CAMERA, ue.CollisionResponseType.ECR_IGNORE)  # a trunk passing by shouldn't yank the view
 
     ground = next(m for m in info.values() if m['role'] == 'ground')
     box = EAL.load_asset(f'{MESH}/{ground["file"]}').get_bounding_box()
@@ -387,7 +388,7 @@ def make_map():
     for name, m in layout['markers'].items():
         if 'points' in m or name.startswith('Recovery'): continue
         a = spawn(ue.TargetPoint, name); t = heading(m['matrix'])
-        a.set_actor_location_and_rotation(t.translation, t.rotation.rotator(), False, False); a.set_editor_property('tags', [name.split('_')[0]])
+        a.set_actor_location_and_rotation(t.translation, t.rotation.rotator(), False, False); a.set_editor_property('tags', [name.split('_')[0], name])
 
     if geyser:
         g = spawn(ue.Geyser, 'Geyser', geyser[0].translation)

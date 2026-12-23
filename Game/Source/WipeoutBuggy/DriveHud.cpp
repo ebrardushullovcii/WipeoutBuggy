@@ -82,10 +82,10 @@ public:
 		{
 			const bool Pad = Car->UsingGamepad();
 			const TCHAR* Keys[][2] = {
-				{ Pad ? TEXT("RT / LT") : TEXT("W / S"), TEXT("Gas / brake") },
+				{ Pad ? TEXT("RT / LT") : TEXT("W / S"), TEXT("Gas / brake. Press in the air to flip") },
 				{ Pad ? TEXT("Left stick") : TEXT("A / D"), TEXT("Steer") },
 				{ Pad ? TEXT("A") : TEXT("Shift"), TEXT("Boost") },
-				{ Pad ? TEXT("X") : TEXT("Space"), TEXT("Drift. In the air: hold + direction for tricks") },
+				{ Pad ? TEXT("X") : TEXT("Space"), TEXT("Brake. With steering: drift") },
 				{ Pad ? TEXT("Y") : TEXT("R"), TEXT("Back on track") } };
 			const float A = FMath::Clamp(HelpFade * 3.f, 0.f, 1.f);
 			const float H = UE_ARRAY_COUNT(Keys) * 36.f + 30.f;

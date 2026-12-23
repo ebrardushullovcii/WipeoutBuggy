@@ -11,6 +11,10 @@
 #include "UnrealClient.h"
 #include "Audio.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/App.h"
 #include "GameFramework/PlayerController.h"
@@ -42,6 +46,20 @@ void ADriveTest::Begin(const FString& Names)
 	FParse::Value(FCommandLine::Get(), TEXT("DriveShots="), ShotEvery);
 	FParse::Value(FCommandLine::Get(), TEXT("DriveVideo="), Video);
 	FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg);
+	// -Tune=RollGuard=0+BoostTopSpeed=30 tries other driving numbers for this session only
+	FString Tune;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Tune="), Tune))
+	{
+		TArray<FString> List; Tune.ParseIntoArray(List, TEXT("+"));
+		UBuggyTuning* T = GetMutableDefault<UBuggyTuning>();
+		for (const FString& One : List)
+		{
+			FString Key, Value; One.Split(TEXT("="), &Key, &Value);
+			const FProperty* P = T->GetClass()->FindPropertyByName(*Key);
+			if (P) P->ImportText_InContainer(*Value, T, T, PPF_None);
+			UE_LOG(LogTemp, Display, TEXT("DriveTest: %s %s = %s"), P ? TEXT("trying") : TEXT("UNKNOWN"), *Key, *Value);
+		}
+	}
 	if (Names == TEXT("buttons")) { bButtons = true; return; }
 	bShow = FParse::Param(FCommandLine::Get(), TEXT("DriveShow"));
 	FString Text, File = FPaths::ProjectDir() / TEXT("Tests/drives.json");
@@ -107,6 +125,7 @@ void ADriveTest::PressButtons(float Dt)
 		{ TEXT("W + D turns right"), { { EKeys::W, 1 }, { EKeys::D, 1 } }, 0.9f, false, [&] { return Turned() > 25; } },
 		{ TEXT("W + A turns left"), { { EKeys::W, 1 }, { EKeys::A, 1 } }, 0.9f, false, [&] { return Turned() < -15; } },
 		{ TEXT("Space + A drifts"), { { EKeys::W, 1 }, { EKeys::A, 1 }, { EKeys::SpaceBar, 1 } }, 0.7f, false, [&] { return Car->GetState().bDrifting; } },
+		{ TEXT("Space alone brakes"), { { EKeys::SpaceBar, 1 } }, 1.4f, false, [&] { return FMath::Abs(Speed()) < 4; } },
 		{ TEXT("Shift boosts"), { { EKeys::W, 1 }, { EKeys::LeftShift, 1 } }, 0.6f, true, [&] { return Car->GetState().bBoosting; } },
 		{ TEXT("S brakes and reverses"), { { EKeys::S, 1 } }, 3.f, false, [&] { return Speed() < -3; } },
 		{ TEXT("R puts the car back"), { { EKeys::R, 1 } }, 0.3f, false, [&] { return Car->Recoveries > 0; } },
@@ -138,6 +157,30 @@ void ADriveTest::PressButtons(float Dt)
 	Send(Steps[ButtonStep], true);
 }
 
+// "props": [kind, metres along the first leg, side (-1 left, 1 right), degrees turned]
+void ADriveTest::PlaceProps(const TArray<TSharedPtr<FJsonValue>>& List)
+{
+	const FVector Along = (Path[1] - Path[0]).GetSafeNormal2D(), Right(-Along.Y, Along.X, 0);
+	for (const TSharedPtr<FJsonValue>& V : List)
+	{
+		const TArray<TSharedPtr<FJsonValue>>& P = V->AsArray();
+		const bool bBank = P[0]->AsString() == TEXT("bank");
+		const float Side = P[2]->AsNumber(), Turn = P[3]->AsNumber();
+		FVector At = Path[0] + Along * P[1]->AsNumber() * 100. + Right * Side * (bBank ? 215. : 105.);
+		FHitResult Hit;
+		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 5000), At - FVector(0, 0, 5000), ECC_Vehicle)) At.Z = Hit.ImpactPoint.Z;
+		// The bank climbs forward and outward like the edge of a road. The bump is a log across the wheels of one side.
+		const FRotator Yaw(0, Along.Rotation().Yaw + Turn, 0);
+		const FQuat Rot = bBank ? Yaw.Quaternion() * FQuat(FRotator(5, 0, 0)) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Side * 27.f)) : Yaw.Quaternion() * FQuat(FRotator(0, 0, 90));
+		AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(At + FVector(0, 0, bBank ? 20 : -78), Rot.Rotator());
+		A->SetMobility(EComponentMobility::Movable);
+		A->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, bBank ? TEXT("/Engine/BasicShapes/Cube.Cube") : TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
+		A->SetActorScale3D(bBank ? FVector(13, 4, .6) : FVector(2.4, 2.4, 1.5));
+		A->GetStaticMeshComponent()->SetCollisionProfileName(TEXT("BlockAll"));
+		Props.Add(A);
+	}
+}
+
 void ADriveTest::StartRun()
 {
 	const TSharedPtr<FJsonObject>& Run = Runs[Index];
@@ -148,9 +191,15 @@ void ADriveTest::StartRun()
 		Path.Add(ToWorld(P[0]->AsNumber(), P[1]->AsNumber()));
 		Speeds.Add(P.Num() > 2 ? P[2]->AsNumber() : Num(Run, TEXT("speed"), 20));
 	}
+	Rollovers = 0; bOver = false;
+	const TArray<TSharedPtr<FJsonValue>>* Things;
+	if (Run->TryGetArrayField(TEXT("props"), Things)) PlaceProps(*Things);
+	StandTime = 0.f; Stands = 0; StartHops = Car->TotalHops; GasAtTakeoff = 1.f;
+	CamJumps = CamInside = 0; CamWorst = 0.f; CamSpots.Reset(); LastCam = FVector::ZeroVector; CamRecoveries = Car->Recoveries;
+	WeaveSide = 1.f; WeaveClock = Num(Run, TEXT("weave"), 0) * 0.5f; WeaveWorst = WeaveSum = 0.f; SlowestWeave = 1000.f; Weaves = 0; bWeaveDone = true;
 	Leg = 1; DriftHold = 0.f; Clock = 0.f; NextShot = 0.4f; bAir = false; TrickClock = -1.f; bBoostNow = false;
 	Limit = Num(Run, TEXT("time"), 20);
-	MaxSpeed = MaxSlip = DriftTime = BoostTime = SlowTime = Travelled = MaxDepth = 0.f; MinUp = 1.f;
+	MaxSpeed = MaxSlip = DriftTime = BoostTime = SlowTime = Travelled = MaxDepth = MaxSide = 0.f; MinUp = 1.f;
 	FVector Start = Path[0];
 	Start.Z = Num(Run, TEXT("z"), 30) * 100;
 	if (!Flag(Run, TEXT("continue")))
@@ -159,6 +208,7 @@ void ADriveTest::StartRun()
 		Car->AddBoost(-1.f);
 		Car->AddBoost(Num(Run, TEXT("boost"), 0));
 	}
+	if (const double Up = Num(Run, TEXT("toss"), 0)) GasAtTakeoff = 0.f, Car->Toss((Path[1] - Path[0]).GetSafeNormal2D() * Num(Run, TEXT("v0"), 0) * 100. + FVector(0, 0, Up * 100.));
 	StartRecoveries = Car->Recoveries;
 	StartTroubles = Car->Troubles.Num();
 	LastPos = Car->GetActorLocation();
@@ -206,11 +256,37 @@ void ADriveTest::Steer(float Dt)
 			Rolled = FBuggyInput();
 			Rolled.Throttle = Dice.FRand() < 0.88f ? 1.f : -1.f;
 			Rolled.Steer = Dice.FRand() < 0.35f ? 0.f : Dice.FRandRange(-1.f, 1.f);
-			Rolled.Pitch = Dice.FRandRange(-1.f, 1.f);
 			Rolled.bBoost = Dice.FRand() < 0.3f;
 			Rolled.bDrift = Dice.FRand() < 0.3f;
 		}
 		Car->AutoInput = Rolled;
+		return;
+	}
+
+	const TArray<TSharedPtr<FJsonValue>>* Held;
+	if (Run->TryGetArrayField(TEXT("hold"), Held))
+	{
+		// Space held from half a second in, with fixed gas and steering.
+		FBuggyInput H;
+		H.bDrift = Clock > 0.5f;
+		H.Throttle = H.bDrift ? (*Held)[0]->AsNumber() : 1.f;
+		H.Steer = H.bDrift ? (*Held)[1]->AsNumber() : 0.f;
+		Car->AutoInput = H;
+		return;
+	}
+
+	double Weave;
+	if (Run->TryGetNumberField(TEXT("weave"), Weave))
+	{
+		// Drift held all the way while the steering flips from side to side.
+		FBuggyInput W;
+		W.Throttle = 1.f; W.bDrift = true;
+		WeaveClock += Dt;
+		if (!bWeaveDone && -S.SlipAngle * WeaveSide > 15.f) { bWeaveDone = true; ++Weaves; WeaveSum += WeaveClock; WeaveWorst = FMath::Max(WeaveWorst, WeaveClock); }
+		if (Clock > 2.f && S.GroundedWheels) SlowestWeave = FMath::Min(SlowestWeave, S.Velocity.Size() / 100.f);
+		if (WeaveClock >= Weave) { WeaveSide = -WeaveSide; WeaveClock = 0.f; bWeaveDone = false; }
+		W.Steer = WeaveSide * Num(Run, TEXT("stick"), 1);
+		Car->AutoInput = W;
 		return;
 	}
 
@@ -241,7 +317,7 @@ void ADriveTest::Steer(float Dt)
 
 	// "do": list of { leg, boost, drift, trick: [pitch, steer, delay, hold] }
 	const TArray<TSharedPtr<FJsonValue>>* Acts;
-	bool bTrick = false;
+	bool bTrick = false, bPlanned = false;
 	if (Run->TryGetArrayField(TEXT("do"), Acts)) for (const TSharedPtr<FJsonValue>& V : *Acts)
 	{
 		const TSharedPtr<FJsonObject> Act = V->AsObject();
@@ -255,10 +331,11 @@ void ADriveTest::Steer(float Dt)
 			In.Throttle = 1.f;
 		}
 		const TArray<TSharedPtr<FJsonValue>>* Trick;
+		bPlanned |= Act->HasField(TEXT("trick"));
 		if (Act->TryGetArrayField(TEXT("trick"), Trick) && S.GroundedWheels == 0 && S.AirTime > (*Trick)[2]->AsNumber() && S.AirTime < (*Trick)[2]->AsNumber() + (*Trick)[3]->AsNumber())
 		{
-			In.bDrift = bTrick = true;
-			In.Pitch = (*Trick)[0]->AsNumber(); In.Steer = (*Trick)[1]->AsNumber();
+			bTrick = true;
+			In.Throttle = (*Trick)[0]->AsNumber(); In.Steer = (*Trick)[1]->AsNumber();
 		}
 	}
 	// "drift": true slides through every real corner on the route
@@ -283,7 +360,13 @@ void ADriveTest::Steer(float Dt)
 			if (!S.bDrifting) In.Steer = DriftHold;
 		}
 	}
-	if (S.GroundedWheels == 0 && !bTrick) { In.bDrift = false; In.Steer = 0.f; }
+	if (S.GroundedWheels == 0 && !bTrick)
+	{
+		// In the air the pedal stays where it was at takeoff, as with a real player. Runs with a planned trick let go first.
+		In.bDrift = false; In.Steer = 0.f;
+		In.Throttle = bPlanned || Flag(Run, TEXT("let_go")) ? 0.f : GasAtTakeoff;
+	}
+	else if (S.GroundedWheels) GasAtTakeoff = In.Throttle;
 	Car->AutoInput = In;
 }
 
@@ -313,6 +396,14 @@ void ADriveTest::Tick(float Dt)
 	if (S.bDrifting) { DriftTime += Dt; MaxSlip = FMath::Max(MaxSlip, FMath::Abs(S.SlipAngle)); }
 	if (S.bBoosting) BoostTime += Dt;
 	if (Clock > 1.5f && Speed < 2.f) SlowTime += Dt;
+	// Every full second of giving gas without getting anywhere is written down with its place.
+	StandTime = FMath::Abs(Car->AutoInput.Throttle) > 0.5f && (!Car->AutoInput.bDrift || FMath::Abs(Car->AutoInput.Steer) > 0.25f) && Speed < 1.f && Clock > 0.8f ? StandTime + Dt : 0.f;
+	if (StandTime >= 1.f) { StandTime = 0.f; ++Stands; if (CamSpots.Num() < 12) CamSpots.Add(FString::Printf(TEXT("stood still for a second at %.0f, %.0f"), At.X / 100, -At.Y / 100)); }
+	// Tipped over sideways: the side axis points far up or down. Flips keep it level, so they don't count.
+	const float OnSide = FMath::Abs(Car->GetActorRightVector().Z);
+	if (!bOver && OnSide > 0.8f) { bOver = true; ++Rollovers; if (CamSpots.Num() < 12) CamSpots.Add(FString::Printf(TEXT("rolled over at %.0f, %.0f after %.1f s at %.0f m/s, touched %s"), At.X / 100, -At.Y / 100, Clock, Speed, *Car->Touched)); }
+	else if (OnSide < 0.35f && Car->GetActorUpVector().Z > 0.f) bOver = false;
+	MaxSide = FMath::Max(MaxSide, OnSide);
 	MinUp = FMath::Min(MinUp, (float)Car->GetActorUpVector().Z);
 	MaxDepth = FMath::Max(MaxDepth, S.WaterDepth);
 	Travelled += FVector::Dist2D(At, LastPos) / 100;
@@ -330,6 +421,19 @@ void ADriveTest::Tick(float Dt)
 	Trace += FString::Printf(TEXT("%s,%.3f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%.2f,%d,%.1f,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.1f,%.1f,%.1f\n"),
 		*Runs[Index]->GetStringField(TEXT("name")), Clock, At.X / 100, -At.Y / 100, At.Z / 100, Speed, S.Velocity.Z / 100, Car->GetActorUpVector().Z, S.GroundedWheels, S.AirTime,
 		(int32)S.Ground, S.SlipAngle, S.Boost, S.AirFlips, S.AirSpins, Car->AutoInput.Throttle, Car->AutoInput.Steer, S.Wheels[0].Lift, S.Wheels[1].Lift, S.Wheels[2].Lift, S.Wheels[3].Lift);
+	// The camera may swing and zoom, but next to the car it must never jump, and it must never end up inside something.
+	const FVector Cam = Car->CameraSpot() - At;
+	if (!LastCam.IsZero() && CamRecoveries == Car->Recoveries && Clock > 0.3f)
+	{
+		const float Moved = FVector::Dist(Cam, LastCam) / FMath::Max(Dt * 60.f, 0.5f);
+		CamWorst = FMath::Max(CamWorst, Moved);
+		const bool bJump = Moved > 75.f;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(CameraCheck), false, Car);
+		const bool bInside = GetWorld()->OverlapBlockingTestByChannel(Car->CameraSpot(), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(6.f), Q);
+		CamJumps += bJump; CamInside += bInside;
+		if ((bJump || bInside) && CamSpots.Num() < 6) CamSpots.Add(FString::Printf(TEXT("camera %s at %.0f, %.0f after %.1f s (%.0f cm, %s)"), bJump ? TEXT("jumped") : TEXT("inside something"), At.X / 100, -At.Y / 100, Clock, Moved, *Car->CamBlock));
+	}
+	LastCam = Cam; CamRecoveries = Car->Recoveries;
 	if (!Video.IsEmpty()) Film();
 	if (ShotEvery > 0.f && Clock >= NextShot)
 	{
@@ -356,7 +460,18 @@ void ADriveTest::EndRun(const TCHAR* Why)
 	R->SetNumberField(TEXT("recoveries"), Car->Recoveries - StartRecoveries);
 	TArray<TSharedPtr<FJsonValue>> Where;
 	for (int32 i = StartTroubles; i < Car->Troubles.Num(); ++i) Where.Add(MakeShared<FJsonValueString>(Car->Troubles[i]));
+	for (AActor* A : Props) if (A) A->Destroy();
+	Props.Reset();
+	R->SetNumberField(TEXT("rollovers"), Rollovers);
+	R->SetNumberField(TEXT("most_lean"), FMath::RoundToDouble(FMath::RadiansToDegrees(FMath::Asin(MaxSide))));
+	R->SetNumberField(TEXT("stands"), Stands);
+	R->SetNumberField(TEXT("hops"), Car->TotalHops - StartHops);
+	R->SetNumberField(TEXT("camera_jumps"), CamJumps);
+	R->SetNumberField(TEXT("camera_inside"), CamInside);
+	R->SetNumberField(TEXT("camera_worst_cm"), R2(CamWorst));
+	for (const FString& C : CamSpots) Where.Add(MakeShared<FJsonValueString>(C));
 	R->SetArrayField(TEXT("troubles"), Where);
+	if (Weaves) { R->SetNumberField(TEXT("weaves"), Weaves); R->SetNumberField(TEXT("weave_seconds"), R2(WeaveSum / Weaves)); R->SetNumberField(TEXT("weave_worst"), R2(WeaveWorst)); R->SetNumberField(TEXT("weave_slowest"), R2(SlowestWeave)); }
 	R->SetNumberField(TEXT("most_tilted"), R2(MinUp));
 	R->SetNumberField(TEXT("water_depth"), R2(MaxDepth / 100));
 	R->SetArrayField(TEXT("jumps"), Jumps);

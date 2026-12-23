@@ -2,7 +2,7 @@
 import json, os, sys
 f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Saved', 'DriveTests', (sys.argv[1] if len(sys.argv) > 1 else 'last') + '.json')
 for r in json.load(open(f))['runs']:
-    print(f"{r['name']:18} {r['result']:11} {r['time']:5.1f}s {r['travelled']:4.0f}m top {r['max_speed']:4.1f} slow {r['slow_time']:4.1f}s reset {r['recoveries']} tilt {r['most_tilted']:5.2f} drift {r['drift_time']:3.1f}s/{r['max_slip']:2.0f}° boost {r['boost_time']:3.1f}s left {r['boost_left']:.2f}")
+    print(f"{r['name']:18} {r['result']:11} {r['time']:5.1f}s {r['travelled']:4.0f}m top {r['max_speed']:4.1f} slow {r['slow_time']:4.1f}s reset {r['recoveries']} tilt {r['most_tilted']:5.2f} drift {r['drift_time']:3.1f}s/{r['max_slip']:2.0f}° boost {r['boost_time']:3.1f}s left {r['boost_left']:.2f} stood {r.get('stands', 0)} hops {r.get('hops', 0)} rolled {r.get('rollovers', 0)} lean {r.get('most_lean', 0):.0f}° cam {r.get('camera_jumps', 0)} jumps, {r.get('camera_inside', 0)} inside, worst {r.get('camera_worst_cm', 0):.0f} cm" + (f" | {r['weaves']} swings, {r['weave_seconds']:.2f} s each, worst {r['weave_worst']:.2f}, never below {r['weave_slowest']:.1f} m/s" if 'weaves' in r else ''))
     for t in r.get('troubles', []): print('     !', t)
     for j in r['jumps']:
         if j['air'] < .35: continue
