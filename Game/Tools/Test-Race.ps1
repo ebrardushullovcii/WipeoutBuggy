@@ -29,7 +29,8 @@ python -X utf8 (Join-Path $PSScriptRoot 'race_report.py') $Tag "--track=$Track"
 if ($Video) {
   $mix = [IO.Path]::ChangeExtension($raw, 'mix.wav')
   python -X utf8 (Join-Path $PSScriptRoot 'race_mix.py') ([IO.Path]::ChangeExtension($raw, 'csv')) ([IO.Path]::ChangeExtension($raw, 'wav')) $mix (Join-Path $Art 'sound')
-  & $FFmpeg -y -loglevel error -i $raw -i $mix -c:v libx264 -preset medium -crf 21 -maxrate 8M -bufsize 16M -pix_fmt yuv420p -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 160k -movflags +faststart -shortest $Video
+  $codec = Get-FilmCodec $FFmpeg 8M 16M
+  & $FFmpeg -y -loglevel error -i $raw -i $mix @codec -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 160k -movflags +faststart -shortest $Video
   if ($LASTEXITCODE) { throw 'Could not finish the video.' }
   Remove-Item $raw, $mix, ([IO.Path]::ChangeExtension($raw, 'wav')), ([IO.Path]::ChangeExtension($raw, 'csv'))
   Write-Host "Video: $Video"
