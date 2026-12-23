@@ -21,10 +21,18 @@ OWN = dict(RubberSurfer=('rubber', dict(Rubber_Run='Run', Rubber_Deflate='Wipeou
 # Everything else in the file keeps its name, and so do the movements every surfer knows. halves: somebody with a left and a right half, whose movements end in _L and _R.
 JOBS = dict(WorriedMum=dict(file='worried-mum', body=['surfer-mum'], names=dict(Mum_Run='Run', Mum_Attack='Attack', Mum_Hit='Hit', Mum_Down='Wipeout'), carries=dict(Stuff='mum-stuff', HoldsWings='mum-holds-wings', HoldsPot='mum-holds-pot', Wears='mum-wears')),
             MelonDad=dict(file='melon-dad', body=['surfer-dad'], names=dict(Dad_Run='Run', Dad_Hit='Hit', Dad_Down='Wipeout'), carries=dict(Goods='basket', GoodsChest='basket_chest', Stuff='basket_melons', StuffChest='basket_melons_chest', Melon='melon_hand', Wink='wink')),
+            # His end keeps the last sack until it bursts, and he gets up with a spoon in his fist.
+            Beachcomber=dict(file='beachcomber', body=['surfer-beachcomber'], names=dict(Comb_Run='Run', Comb_Attack='Attack', Comb_Hit_A='Hit', Comb_Burst='Wipeout'),
+                             carries=dict(Sack1='sack_1', Sack2='sack_2', Sack3='sack_3', Sack4='sack_4', SackBurst='sack_burst', SpoonNeck='spoon_neck', SpoonHand='spoon_hand', Lamp='lamp_on')),
             Lullaby=dict(file='lullaby', body=['surfer-lullaby'], names=dict(Sing_Run='Run', Sing_Attack='Attack', Sing_Hit='Hit', Sing_Down='Wipeout')),
             Builder=dict(file='builder', body=['builder'], names=dict(Build_Run='Run', Build_Attack='Attack', Build_Hit_A='Hit', Build_Down='Wipeout')),
-            Twins=dict(file='twins', body=['twin-left', 'twin-right'], names=dict(Twin_Run='Run', Twin_Fight='Idle', Twin_Attack='Attack', Twin_Hit_A='Hit', Twin_Down='Wipeout'), halves='twins-crowd-clips'))
-LOOPS |= {'Mum_Run', 'Dad_Run', 'Dad_Aim', 'Sing_Run', 'Sing_Song', 'Build_Run', 'Build_Dig', 'Twin_Run', 'Twin_Fight', 'Twin_DragLeft', 'Twin_DragRight'}
+            Twins=dict(file='twins', body=['twin-left', 'twin-right'], names=dict(Twin_Run='Run', Twin_Fight='Idle', Twin_Attack='Attack', Twin_Hit_A='Hit', Twin_Down='Wipeout'), halves='twins-crowd-clips'),
+            # Hidden, he has a hit and an attack of his own. Without the cardboard he uses the crowd's.
+            Sneak=dict(file='sneak', body=['surfer-sneak'], names=dict(Sneak_Run='Run', Sneak_Down='Wipeout'), carries=dict(Goods='sneak-cutout')),
+            # also: thrown off the car she does the same as when she is beaten.
+            Hitchhiker=dict(file='hitchhiker', body=['surfer-hitchhiker'], names=dict(Hitch_Run='Run', Hitch_Idle='Idle', Hitch_Attack='Attack', Hitch_Hit='Hit', Hitch_Cheer='Cheer', Hitch_Slide='Slide', Hitch_GetUp='GetUp', Hitch_Off='Wipeout'), also=dict(Hitch_Off='Wipeout')))
+LOOPS |= {'Comb_Run', 'Comb_Flee', 'Mum_Run', 'Dad_Run', 'Dad_Aim', 'Sing_Run', 'Sing_Song', 'Build_Run', 'Build_Dig', 'Twin_Run', 'Twin_Fight', 'Twin_DragLeft', 'Twin_DragRight',
+          'Sneak_Run', 'Sneak_Freeze', 'Sneak_Shiver', 'Sneak_Shame', 'Hitch_Run', 'Hitch_Idle', 'Hitch_Wave', 'Hitch_Ride_A', 'Hitch_Ride_B'}
 MARK = 'enemies'
 
 
@@ -59,7 +67,7 @@ def picture(g, i): return Image.open(io.BytesIO(g.view(g.j['images'][g.j['textur
 def mesh(g, start, folder, look, atlas=()):
     """All its versions, from close up to far away. With an atlas, each material's part of the picture lies beside the others."""
     skin = g.j['skins'][0]; to = np.array([order.index(g.nodes[i]['name']) for i in skin['joints']]); found = sorted((n for n in g.nodes if 'mesh' in n and n['name'].startswith(start + '_LOD')), key=lambda n: n['name'])
-    if len(found) not in (3, 4): raise SystemExit(f'{start}: {len(found)} versions instead of 4') # small things have no fourth one
+    if len(found) not in (2, 3, 4): raise SystemExit(f'{start}: {len(found)} versions instead of 4')  # small things have fewer
     if not atlas:
         for old in range(len(found), 4):
             if os.path.exists(os.path.join(folder, f'{look}_{old}.glb')): os.remove(os.path.join(folder, f'{look}_{old}.glb'))
@@ -125,6 +133,7 @@ for kind, job in JOBS.items():
         mine = {k: dict(c) for k, c in clips.items() if c.get('added') != MARK and k not in used and not (k.startswith('Wipeout') and 'Wipeout' in used)}; rows = [base]; append(rows, mine, own, names)
     for n in names:
         if n in LOOPS: mine[names[n]]['loop'] = True
+    for n, same in job.get('also', {}).items(): mine[n] = dict(mine[same])
     rows = np.concatenate(rows); b.exr(os.path.join(folder, f'bones_{kind}.exr'), rows); about_looks = []; worn = []
     for on, f in files:
         g = first if not on else b.Glb(f)

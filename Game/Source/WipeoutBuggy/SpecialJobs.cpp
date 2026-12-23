@@ -13,13 +13,15 @@ namespace
 {
 	// Moments in the art's movements, in seconds
 	constexpr double GearOn = 33. / 30.;     // frame 34 of Mum_Dress: she claps it on
+	constexpr double DropsIn = 47. / 30.;     // frame 48 of Comb_Beep: into the sack
 	constexpr double MelonLeaves = 27. / 30., SoundLeaves = 0.75;
 	constexpr float TowerSleeps = 55.f / 30.f; // frame 56 of the high note
 	constexpr float ThrowSeconds = 60.f / 30.f, DressSeconds = 44.f / 30.f, SpitSeconds = 54.f / 30.f;
+	constexpr float TreeHits = 18.f / 30.f;    // just after frame 18, when his tree hits the tank
 	constexpr float CastleHalf = 300.f;      // it is 6 by 6 m
 
 	const FName BasicName("Surfer"), GuestName("SmallSurfer");
-	const FName Beep("Comb_Beep"), Full("Comb_Full"), Flee("Comb_Flee"), Take("Dad_Take"), Aim("Dad_Aim"), ThrowName("Dad_Throw"), Cheer("Dad_Cheer"), DressName("Mum_Dress"), Spit("Mum_Spit"), Caught("Sneak_Caught"), Shame("Sneak_Shame"), Dig("Build_Dig"), Proud("Build_Proud"), Cry("Build_Cry"), Song("Sing_Song"), High("Sing_High"), Bow("Sing_Bow");
+	const FName Beep("Comb_Beep"), Full("Comb_Full"), Flee("Comb_Flee"), Take("Dad_Take"), Aim("Dad_Aim"), ThrowName("Dad_Throw"), Cheer("Dad_Cheer"), DressName("Mum_Dress"), Spit("Mum_Spit"), Caught("Sneak_Caught"), Freezes("Sneak_Freeze"), Chops("Sneak_Attack"), Shame("Sneak_Shame"), Dig("Build_Dig"), Proud("Build_Proud"), Cry("Build_Cry"), Song("Sing_Song"), High("Sing_High"), Bow("Sing_Bow");
 
 	FVector2f Flat(const FVector& V) { return FVector2f(V.X, V.Y); }
 }
@@ -30,9 +32,16 @@ bool FSpecialEnemies::MoveThief(FSurfer& S, FJob& J, float Dt, float Pace, const
 {
 	const double Now = Crowd->Clock();
 	const float Room = Num("SackXp");
+	if (J.Shown != Beep || Now >= J.ShownAt + DropsIn) J.SackSeen = J.Sack;
 	if (!J.Phase)
 	{
-		if (J.Shown == Beep && Now > J.ShownAt + Seconds(S, Beep, 1.f)) Show(J, NAME_None);
+		if (J.Shown == Beep)
+		{
+			// He stands still while he digs it out. Without his own movements he picks it up as he walks.
+			const float Digs = Seconds(S, Beep, 0.f);
+			if (Now > J.ShownAt + FMath::Max(Digs, 1.f)) Show(J, NAME_None);
+			else if (Digs > 0.f && !S.Lure && S.Mood == ESurferMood::Walk) return Wait(S, Flat(FRotator(0, S.Yaw, 0).Vector()), Away, Dt);
+		}
 		if (IsRobbed(J) || Now < J.Next) return false;
 		J.Next = Now + Num("CollectEvery");
 		const float Got = Round->TakeXp(S.Pos, Num("CollectReach") * 100.f, Room - J.Sack);
@@ -219,30 +228,78 @@ bool FSpecialEnemies::MoveHelper(FSurfer& S, FJob& J, float Dt, const FVector2f&
 
 // ---------------------------------------------------------------- cardboard sneak: he is a tree
 
-void FSpecialEnemies::Uncover(FSurfer& S, FJob& J)
+void FSpecialEnemies::Uncover(FSurfer& S, FJob& J, bool bFlies)
 {
 	if (J.bFound) return;
-	J.bFound = true;
-	Enter(J, 1, Caught);
+	J.bFound = J.bHolds = true;
 	Round->Noise("SneakCaught", S.Pos);
-	const FVector At = S.Pos + FRotator(0, S.Yaw, 0).Vector() * 60.;
-	if (Props.Has("SneakBoard")) ShowOnce("SneakBoard", NAME_None, At, S.Yaw, 4.f);
-	else Round->Fx()->Burst(At + FVector(0, 0, 120), 12, 0.8f, FLinearColor(.42f, .24f, .08f), FLinearColor(.05f, .36f, .06f), 0.1f);
+	// With a model it leaves his hands in the movement itself, and lies there at the end of it.
+	const bool bShocked = !bFlies && S.Kind && Dress->Move(S.Info->Name, Caught);
+	S.bSwinging = false;
+	Enter(J, bFlies ? 2 : 1, bFlies ? FName() : Caught);
+	if (!bShocked) DropBoard(S, J, true);
+}
+
+void FSpecialEnemies::DropBoard(const FSurfer& S, FJob& J, bool bFlies)
+{
+	J.bHolds = false;
+	const FVector Ahead = FRotator(0, S.Yaw, 0).Vector();
+	const FName Board = Local(TEXT("SneakBoard"));
+	if (!Props.Has(Board)) { Round->Fx()->Burst(S.Pos + Ahead * 60. + FVector(0, 0, 120), 12, 0.8f, FLinearColor(.42f, .24f, .08f), FLinearColor(.05f, .36f, .06f), 0.1f); return; }
+	FShow X;
+	X.Piece = Board;
+	X.Since = Crowd->Clock();
+	X.Seconds = Num("BoardStays");
+	// Where the movement leaves it: on its face, 58 cm in front of him.
+	const FQuat Upright = FPropArt::Facing(S.Yaw), Down = Upright * FQuat(FVector::XAxisVector, -HALF_PI);
+	const float Floor = Crowd->Ground(FVector2f(S.Pos.X, S.Pos.Y), S.Pos.Z);
+	X.At = FTransform(bFlies ? Upright : Down, S.Pos + (Ahead * 57.9 + FVector(0, 0, 6.3)) * S.Size, FVector(S.Size));
+	if (bFlies)
+	{
+		X.Speed = FVector(S.Vel.X, S.Vel.Y, 0) * 0.3 + Ahead * 120. + FVector(0, 0, 620.);
+		const float Above = FMath::Max((float)S.Pos.Z - Floor, 0.f);
+		X.Lands = (620.f + FMath::Sqrt(620.f * 620.f + 3000.f * Above)) / 1500.f;
+	}
+	Shows.Add(X);
 }
 
 bool FSpecialEnemies::MoveSneak(FSurfer& S, FJob& J, float Dt, const FVector2f& Away)
 {
 	const ABuggyPawn* Car = Round->Car();
+	const double Now = Crowd->Clock();
+	const bool bAtTank = S.Mood == ESurferMood::HitTank;
 	if (!J.bFound)
 	{
+		const float Gap = Car && FMath::Abs(Car->GetActorLocation().Z - S.Pos.Z) < 400. ? Round->GapToCar(S.Pos) : 1e6f;
+		if (Gap < Num("FoundWithin") * 100.f) { Uncover(S, J); return true; }
+		if (bAtTank && S.bSwinging && S.SwingTime >= TreeHits)
+		{
+			// He has hit the tank with a tree. He still finishes that, but nobody believes him any more.
+			Enter(J, 4, Chops);
+			J.ShownAt = Now - S.SwingTime;
+			S.bSwinging = false; S.NextAttack = Now + S.Info->AttackSeconds;
+		}
+		if (J.Phase == 4)
+		{
+			if (bAtTank && Now < J.ShownAt + Seconds(S, Chops, TreeHits + 0.1f)) return Wait(S, FVector2f::ZeroVector, Away, Dt);
+			Uncover(S, J);
+			return true;
+		}
+		if (J.Phase == 3)
+		{
+			// Standing still, a tree among trees. But he has to look whether you are gone.
+			if (IsFree(S) && J.Shown == Freezes && Now < J.Since + Seconds(S, Freezes, 3.f)) return Wait(S, FVector2f::ZeroVector, FVector2f::ZeroVector, Dt);
+			J.Next = Now + Num("FreezeEvery");
+			Enter(J, 0);
+		}
+		else if (Gap < Num("FreezeWithin") * 100.f && Now >= J.Next && IsFree(S)) { Enter(J, 3, Freezes); return true; }
 		if (!J.Shown.IsNone()) Show(J, NAME_None); // he can move again
-		const bool bPassed = Car && Round->GapToCar(S.Pos) < Num("FoundWithin") * 100.f && FMath::Abs(Car->GetActorLocation().Z - S.Pos.Z) < 400.;
-		if (bPassed || (S.Mood == ESurferMood::HitTank && S.bSwinging)) Uncover(S, J);
 		return false;
 	}
 	if (J.Phase == 1)
 	{
-		if (IsFree(S) && Crowd->Clock() < J.Since + Seconds(S, Caught, 0.9f)) return Wait(S, Car ? Flat(Car->GetActorLocation()) - S.Flat() : FVector2f::ZeroVector, Away, Dt);
+		if ((IsFree(S) || bAtTank) && Now < J.Since + Seconds(S, Caught, 0.9f)) return Wait(S, Car ? Flat(Car->GetActorLocation()) - S.Flat() : FVector2f::ZeroVector, Away, Dt);
+		if (J.bHolds) DropBoard(S, J, false);
 		Enter(J, 2);
 	}
 	// Both hands are busy, but only while he runs.

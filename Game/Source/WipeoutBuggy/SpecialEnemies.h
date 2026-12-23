@@ -91,6 +91,8 @@ public:
 	/** From data/enemy_moves.csv, unless the F1 menu says otherwise. */
 	static float Num(FName Stat);
 	static void SetNum(FName Stat, float Value);
+	/** The number from the table, whatever the F1 menu says. What isn't there counts as Or. */
+	static float Usual(FName Stat, float Or = 0.f);
 	static ESpecialJob JobOf(FName Enemy);
 	/** All of them that data/enemies.csv knows. */
 	static TArray<FName> Known();
@@ -99,12 +101,16 @@ public:
 
 	// ---- for the F1 menu
 	static FSpecialEnemies* Get() { return Current; }
-	static inline bool bInWaves = true, bWithoutModel = true, bTowersSeeSneaks = false, bShapes = true;
+	static inline bool bInWaves = true, bWithoutModel = true, bTowersSeeSneaks = false, bShapes = true, bSitsInTheWay = false;
 	static inline float HowMany = 1.f;
 	/** The closest one with a model shows its next movement. Returns what it is called, or nothing. */
 	FString ShowOff();
 	/** The closest one loses his things. */
 	bool RobClosest();
+	/** Every sneak loses his cardboard. Returns how many. */
+	int32 ExposeAll();
+	/** The closest hitchhiker within 30 m jumps onto the car, however fast it is. */
+	bool JumpOnNow();
 	FString Say() const;
 
 private:
@@ -122,12 +128,16 @@ private:
 
 		// Beachcomber: XP in the sack, and how far he has run home with it
 		float Sack = 0.f, Ran = 0.f;
+		/** What his sack looks like it holds. He first has to pick it up and drop it in, and beaten he keeps the sack until it bursts. */
+		float SackSeen = 0.f;
 		// Melon dad: at the car this time. Worried mum: which gear she holds up, and how much time she has to catch up
 		bool bAtCar = false;
 		int32 Holds = 0;
 		float Behind = 0.f;
 		// Cardboard sneak, sandcastle builder, tire roller
 		bool bFound = false, bBuilt = false, bNoTire = false;
+		/** The cardboard is still in his hands, although everybody knows by now. */
+		bool bHolds = false;
 		// Balloon seller
 		FHitBy Hits[3];
 		double LastPop = -100;
@@ -138,8 +148,10 @@ private:
 		bool bLandsOn = false;
 		int32 ByTower = INDEX_NONE;
 		FName ByWeapon;
-		// Hitchhiker
+		// Hitchhiker: her place on the car, how big she is on the ground, and whether her tent is up
 		int32 Seat = 0;
+		float Walks = 1.f;
+		bool bTent = false;
 		FVector From = FVector::ZeroVector;
 		// Get-along twins. Leads: the one who walks. The other one goes along
 		int32 Partner = INDEX_NONE;
@@ -174,7 +186,20 @@ private:
 	};
 	struct FNap { TWeakObjectPtr<ATowerActor> Who; double Since = 0, Until = 0, AwakeUntil = 0; bool bAwake = false; FVector Top = FVector::ZeroVector; FQuat Turn = FQuat::Identity; float Size = 2.f; };
 	/** A model that plays one movement, holds its last frame and is gone after so many seconds. Since may lie in the future. */
-	struct FShow { FName Piece, Clip; FTransform At; double Since = 0; float Seconds = 1.f; };
+	struct FShow
+	{
+		FName Piece, Clip;
+		FTransform At;
+		double Since = 0;
+		float Seconds = 1.f;
+		/** Flies off with this speed, turns over, and lies flat after Lands seconds. */
+		FVector Speed = FVector::ZeroVector;
+		float Lands = 0.f;
+		/** Pops up from nothing, like her tent. */
+		bool bGrows = false;
+	};
+	/** A place on the car for a hitchhiker, from art/hitchhiker/places.json. In the car's own space, like the places for weapon parts. */
+	struct FSeat { FTransform At; bool bSits = false, bInTheWay = false; TArray<FString> Blocked; TArray<int32> NotWith; };
 	struct FPiece { FInstancePool Pools[4]; };
 
 
@@ -228,7 +253,9 @@ private:
 	void TakeOffWashed();
 	void Throw(FSurfer& S, const FJob& J);
 	void FlyMelons(float Dt);
-	void Uncover(FSurfer& S, FJob& J);
+	/** bFlies: somebody hit him, so there is no time to look surprised. */
+	void Uncover(FSurfer& S, FJob& J, bool bFlies = false);
+	void DropBoard(const FSurfer& S, FJob& J, bool bFlies);
 	bool MayBuild(const FVector2f& At, float Z) const;
 	FCastle* CastleOf(const FSurfer& S);
 	void RunCastles();
@@ -239,13 +266,22 @@ private:
 
 	// SpecialStunts.cpp
 	bool MoveHitcher(FSurfer& S, FJob& J, float Dt);
+	/** Reads the places for the car the player drives. */
+	void LoadSeats();
+	/** The first free place that no weapon needs, or INDEX_NONE. Not counting the one she has herself. */
+	int32 FreeSeat(const FJob* Mine = nullptr) const;
+	bool GetOn(FSurfer& S, FJob& J);
+	bool Sits(int32 Seat) const;
+	void PutUpTent(const FSurfer& S, FJob& J);
+	/** How fast up, to be on the ground again after this time. */
+	float FallsIn(const FSurfer& S, float Time, float Or) const;
 	bool MoveRoller(FSurfer& S, FJob& J, float Dt, const FVector2f& Away);
 	void RunRiders(float Dt);
 	void GetOff(FSurfer& S, FJob& J, const FVector& Speed, FName Clip);
 	void ThrowOff(FSurfer& S, FJob& J);
 	int32 Riders() const;
-	/** The place on the car, and which way it looks. */
-	FTransform SeatOf(int32 Seat) const;
+	/** The place on the car, which way she looks there, and how big she is. */
+	FTransform SeatOf(const FJob& J) const;
 	void Bowl(FSurfer& S, FJob& J);
 	float Pop(FSurfer& S, FJob& J, const FDamageFrom& From);
 	int32 Balloons(const FSurfer& S) const;
@@ -258,6 +294,9 @@ private:
 	TArray<FCastle> Castles;
 	TArray<FNap> Naps;
 	TArray<FShow> Shows;
+	TArray<FSeat> Seats;
+	/** Whose places those are. */
+	FName SeatsOf;
 	/** Twins who are still alone. */
 	TArray<int32> Alone;
 	bool bPairing = false;

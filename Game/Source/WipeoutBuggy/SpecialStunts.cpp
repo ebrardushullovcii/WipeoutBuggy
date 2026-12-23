@@ -1,17 +1,26 @@
 // The enemies with a stunt: hitchhiker, tire roller, balloon seller and get-along twins.
 #include "SpecialEnemies.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Components/SceneComponent.h"
 #include "Crowd.h"
+#include "Dom/JsonObject.h"
 #include "EnemyDress.h"
 #include "FxField.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "RoundGame.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 
 #ifdef WITH_SPECIAL_ENEMIES // from Crowd.h, once docs/newest-enemies/hooks.patch is in
 namespace
 {
 	constexpr float Apart = 100.f;       // cm between the twins, their shirt is cut for that
 	constexpr float TireReach = 150.f;   // cm from the middle of the tire to whoever it knocks over
-	const FName RamName("Ram"), JumpName("Hitch_Jump"), Sits("Hitch_Ride_A"), Hangs("Hitch_Ride_B"), Thanks("Hitch_Thanks"), Thrown("Hitch_Off"), Wobble("Tire_Wobble"), Dizzy("Tire_Dizzy"), UpName("Tire_Up"), DragLeft("Twin_DragLeft"), DragRight("Twin_DragRight"), WakeLeft("Twin_WakeLeft"), WakeRight("Twin_WakeRight");
+	const FName RamName("Ram"), JumpSits("Hitch_Jump_A"), JumpHangs("Hitch_Jump_B"), Waves("Hitch_Wave"), GetsUp("GetUp"), RideSits("Hitch_Ride_A"), RideHangs("Hitch_Ride_B"), Thanks("Hitch_Thanks"), Thrown("Hitch_Off"), Wobble("Tire_Wobble"), Dizzy("Tire_Dizzy"), UpName("Tire_Up"), DragLeft("Twin_DragLeft"), DragRight("Twin_DragRight"), WakeLeft("Twin_WakeLeft"), WakeRight("Twin_WakeRight");
+	constexpr double TakesOff = 7. / 30.; // after frame 8 of her jump she leaves the ground
+	constexpr float OffLands = 21.f / 30.f, ThanksLands = 11.f / 30.f, TentOpens = 37.f / 30.f; // frames 22, 12 and 38
 	constexpr double Slap = 37. / 30.;   // frame 38 of waking him up
 
 	FVector2f Flat(const FVector& V) { return FVector2f(V.X, V.Y); }
@@ -27,42 +36,113 @@ int32 FSpecialEnemies::Riders() const
 	return N;
 }
 
-FTransform FSpecialEnemies::SeatOf(int32 Seat) const
+void FSpecialEnemies::LoadSeats()
+{
+	const FName Now = Round->Car()->Model().Name;
+	if (SeatsOf == Now) return;
+	SeatsOf = Now;
+	Seats.Reset();
+	static const TMap<FName, const TCHAR*> InTheArt = { { "Buggy", TEXT("hero-buggy") }, { "MonsterTruck", TEXT("monster-truck") }, { "IceCreamTruck", TEXT("ice-cream-truck") }, { "TowTruck", TEXT("tow-truck") }, { "Motorcycle", TEXT("motorcycle") } };
+	const TCHAR* const* Called = InTheArt.Find(Now);
+	FString Text;
+	TSharedPtr<FJsonObject> Root;
+	if (!Called || !FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/hitch_places.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root) return;
+	const TSharedPtr<FJsonObject> *Cars = nullptr, *Listed = nullptr;
+	if (!Root->TryGetObjectField(TEXT("cars"), Cars) || !(*Cars)->TryGetObjectField(*Called, Listed)) return;
+	const float Size = (float)(*Listed)->GetNumberField(TEXT("size"));
+	for (const TSharedPtr<FJsonValue>& V : (*Listed)->GetArrayField(TEXT("places")))
+	{
+		const TSharedPtr<FJsonObject> P = V->AsObject();
+		FSeat& Seat = Seats.AddDefaulted_GetRef();
+		// Blender's axes: Y is mirrored, metres become centimetres.
+		const TArray<TSharedPtr<FJsonValue>>& At = P->GetArrayField(TEXT("at"));
+		Seat.At = FTransform(FRotator(0, -P->GetNumberField(TEXT("turn_z")), 0), FVector(At[0]->AsNumber(), -At[1]->AsNumber(), At[2]->AsNumber()) * 100., FVector(Size));
+		Seat.bSits = P->GetStringField(TEXT("clip")) == RideSits.ToString();
+		// Some would hide the road, and some need a luggage rack that the motorcycle in the game doesn't have yet.
+		const TArray<TSharedPtr<FJsonValue>>* Needs = nullptr;
+		Seat.bInTheWay = P->HasField(TEXT("optional")) || (P->TryGetArrayField(TEXT("needs"), Needs) && Needs->Num() > 0);
+		for (const TSharedPtr<FJsonValue>& B : P->GetArrayField(TEXT("blocked_by"))) Seat.Blocked.Add(B->AsString());
+		for (const TSharedPtr<FJsonValue>& N : P->GetArrayField(TEXT("not_with"))) Seat.NotWith.Add((int32)N->AsNumber() - 1);
+	}
+}
+
+int32 FSpecialEnemies::FreeSeat(const FJob* Asks) const
+{
+	TArray<int32> Taken;
+	for (const TPair<int32, FJob>& O : Jobs) if (&O.Value != Asks && O.Value.Is == ESpecialJob::Hitcher && O.Value.Phase) Taken.Add(O.Value.Seat);
+	const int32 Most = FMath::Max(FMath::RoundToInt(Num("RidersMost")), 0);
+	if (Taken.Num() >= Most) return INDEX_NONE;
+	// Without the list there are four simple places.
+	if (Seats.IsEmpty()) { for (int32 i = 0; i < 4; ++i) if (!Taken.Contains(i)) return i; return INDEX_NONE; }
+	const TArray<FString> Parts = Round->Arms() ? Round->Arms()->PartLabels() : TArray<FString>();
+	for (int32 i = 0; i < Seats.Num(); ++i)
+	{
+		const FSeat& It = Seats[i];
+		if (Taken.Contains(i) || (It.bInTheWay && !bSitsInTheWay)) continue;
+		if (It.NotWith.ContainsByPredicate([&](int32 N) { return Taken.Contains(N); }) || Parts.ContainsByPredicate([&](const FString& P) { return It.Blocked.Contains(P); })) continue;
+		return i;
+	}
+	return INDEX_NONE;
+}
+
+bool FSpecialEnemies::Sits(int32 Seat) const { return Seats.IsValidIndex(Seat) ? Seats[Seat].bSits : Seat >= 2; }
+
+FTransform FSpecialEnemies::SeatOf(const FJob& J) const
 {
 	const ABuggyPawn* Car = Round->Car();
+	if (Seats.IsValidIndex(J.Seat))
+	{
+		const FTransform Body = Car->GetBody()->GetComponentTransform(), T = Seats[J.Seat].At * Body;
+		// The art looks along +Y, and the crowd turns it to +X itself.
+		return FTransform(T.GetRotation() * FQuat(FRotator(0, 90, 0)), T.GetLocation(), T.GetScale3D() * Num("RiderSize"));
+	}
 	const FCarModel& M = Car->Model();
-	const float Side = Seat % 2 ? 1.f : -1.f, Size = Car->GetSize();
+	const float Side = J.Seat % 2 ? 1.f : -1.f, Size = Car->GetSize();
 	// Two stand on the bumper and hold on, two sit on the body behind the driver. In cm from the middle of the car on the ground.
-	const FVector At = Seat < 2 ? FVector(-M.Box.X * 0.98f, M.Box.Y * 0.42f * Side, M.HullHeight - M.Hull.Z) : FVector(-M.Hull.X * 0.62f, FMath::Min((float)M.Hull.Y, M.Box.Y) * 0.8f * Side, M.HullHeight + M.Hull.Z);
-	return FTransform(Car->GetActorQuat(), Car->GetActorLocation() + Car->GetActorQuat().RotateVector(At * Size - FVector(0, 0, M.HullHeight)));
+	const FVector At = J.Seat < 2 ? FVector(-M.Box.X * 0.98f, M.Box.Y * 0.42f * Side, M.HullHeight - M.Hull.Z) : FVector(-M.Hull.X * 0.62f, FMath::Min((float)M.Hull.Y, M.Box.Y) * 0.8f * Side, M.HullHeight + M.Hull.Z);
+	return FTransform(Car->GetActorQuat(), Car->GetActorLocation() + Car->GetActorQuat().RotateVector(At * Size - FVector(0, 0, M.HullHeight)), FVector(J.Walks * Num("RiderSize")));
+}
+
+bool FSpecialEnemies::GetOn(FSurfer& S, FJob& J)
+{
+	LoadSeats();
+	const int32 Seat = FreeSeat();
+	if (Seat == INDEX_NONE || !Crowd->Hold(S, 1e6f, ESurferClip::Ride, true)) return false;
+	J.Seat = Seat; J.From = S.Pos; J.bTent = false;
+	Enter(J, 1, Sits(Seat) ? JumpSits : JumpHangs);
+	static const float Tones[4] = { 1.f, .94f, .88f, .82f };
+	Round->Noise("HitchOn", S.Pos, 1.f, Tones[FMath::Clamp(Riders() - 1, 0, 3)]); // the car groans lower with every one of them
+	return true;
 }
 
 bool FSpecialEnemies::MoveHitcher(FSurfer& S, FJob& J, float Dt)
 {
 	const double Now = Crowd->Clock();
 	if (J.Phase) return true; // somewhere on the car, see RunRiders
-	if (!J.Shown.IsNone() && Now > J.ShownAt + Seconds(S, J.Shown, 1.f)) Show(J, NAME_None);
+	if (J.Shown == Thrown || J.Shown == Thanks || J.Shown == GetsUp)
+	{
+		// She finishes that first. The nap under the tent ends with getting up.
+		if (Now < J.ShownAt + Seconds(S, J.Shown, 0.f)) return Wait(S, FVector2f::ZeroVector, FVector2f::ZeroVector, Dt);
+		Show(J, J.Shown == Thrown && S.Kind ? GetsUp : FName());
+	}
 	const ABuggyPawn* Car = Round->Car();
 	J.Timer = FMath::Max(J.Timer - Dt, 0.f);
+	const bool bWaves = J.Shown == Waves && Now < J.ShownAt + Seconds(S, Waves, 0.f);
+	if (!bWaves && !J.Shown.IsNone() && J.Shown != GetsUp) Show(J, NAME_None);
 	if (!Car || !IsFree(S) || Now < J.Next || S.BackLeft > 0.f) return false;
 	const FBuggyState& Its = Car->GetState();
 	const float Gap = Round->GapToCar(S.Pos);
-	if (Gap > 2000.f || FMath::Abs(Car->GetActorLocation().Z - S.Pos.Z) > 350.) return false;
-	if (J.Timer <= 0.f) { J.Timer = 6.f; Round->Noise("HitchHey", S.Pos); }
 	const FVector2f At = Flat(Car->GetActorLocation());
-	if (Gap > Num("JumpReach") * 100.f || Its.GroundedWheels < 2 || !Car->IsFree() || Its.Velocity.Size2D() > Num("JumpBelow") * 100.f || Round->IsOver() || FVector2f::Distance(At, Round->Map().Tank) < Num("HopOffAt") * 100.f + 500.f) return false;
-	// The first free place.
-	uint32 Taken = 0;
-	for (const TPair<int32, FJob>& O : Jobs) if (O.Value.Is == ESpecialJob::Hitcher && O.Value.Phase) Taken |= 1u << O.Value.Seat;
-	const int32 Places = FMath::Clamp(FMath::RoundToInt(Num("RidersMost")), 0, 4);
-	int32 Seat = 0;
-	while (Seat < Places && (Taken & (1u << Seat))) ++Seat;
-	if (Seat >= Places || !Crowd->Hold(S, 1e6f, ESurferClip::Ride, true)) return false;
-	J.Seat = Seat; J.From = S.Pos;
-	Enter(J, 1, JumpName);
-	static const float Tones[4] = { 1.f, .94f, .88f, .82f };
-	Round->Noise("HitchOn", S.Pos, 1.f, Tones[FMath::Min(Riders() - 1, 3)]); // the car groans lower with every one of them
-	return true;
+	if (Gap > 2000.f || FMath::Abs(Car->GetActorLocation().Z - S.Pos.Z) > 350.) return false;
+	if (J.Timer <= 0.f)
+	{
+		J.Timer = 6.f;
+		Round->Noise("HitchHey", S.Pos);
+		if (S.Kind && Dress->Move(S.Info->Name, Waves)) Show(J, Waves);
+	}
+	const bool bCan = Gap < Num("JumpReach") * 100.f && Its.GroundedWheels > 1 && Car->IsFree() && Its.Velocity.Size2D() < Num("JumpBelow") * 100.f && !Round->IsOver() && FVector2f::Distance(At, Round->Map().Tank) > Num("HopOffAt") * 100.f + 500.f;
+	if (bCan && GetOn(S, J)) return true;
+	return J.Shown == Waves && Wait(S, At - S.Flat(), FVector2f::ZeroVector, Dt);
 }
 
 void FSpecialEnemies::RunRiders(float Dt)
@@ -75,9 +155,12 @@ void FSpecialEnemies::RunRiders(float Dt)
 	else { bOff = CarInAir > Num("ThrowAirSeconds"); CarInAir = 0.f; }
 	CarDrifts = Its.bDrifting ? CarDrifts + Dt : 0.f;
 	bOff |= CarDrifts > Num("ThrowDriftSeconds");
+	if (!Riders()) return;
 
 	const double Now = Crowd->Clock();
 	const FVector2f At = Flat(Car->GetActorLocation()), ToTank = Round->Map().Tank - At;
+	const TArray<FString> Parts = Round->Arms() ? Round->Arms()->PartLabels() : TArray<FString>();
+	LoadSeats();
 	int32 N = 0;
 	for (FSurfer& S : Crowd->Surfers)
 	{
@@ -87,24 +170,38 @@ void FSpecialEnemies::RunRiders(float Dt)
 		{
 			// Somebody else has them now, or the round is over and they cheer.
 			Enter(*J, 0);
+			S.Size = J->Walks;
 			S.StopRest = FMath::Min(S.StopRest, Now);
 			continue;
 		}
-		const FTransform Seat = SeatOf(J->Seat);
+		// A new weapon needs her place, or this is another car. She moves over, and gets off if there is no room.
+		if (Seats.Num() && (!Seats.IsValidIndex(J->Seat) || Parts.ContainsByPredicate([&](const FString& P) { return Seats[J->Seat].Blocked.Contains(P); })))
+		{
+			const int32 Other = FreeSeat(J);
+			if (Other == INDEX_NONE) { GetOff(S, *J, FVector(0, 0, 420), NAME_None); continue; }
+			J->Seat = Other;
+			if (J->Phase == 2) Show(*J, Sits(Other) ? RideSits : RideHangs);
+		}
+		const FTransform Seat = SeatOf(*J);
 		if (J->Phase == 1)
 		{
-			const float T = FMath::Clamp((float)(Now - J->Since) / FMath::Clamp(Seconds(S, JumpName, 0.5f), 0.35f, 0.9f), 0.f, 1.f);
+			// She crouches, flies and lands. The landing and what comes after it are on the car already.
+			const FName Jump = Sits(J->Seat) ? JumpSits : JumpHangs;
+			const bool bOwn = S.Kind && Dress->Move(S.Info->Name, Jump);
+			const float Crouches = bOwn ? (float)TakesOff : 0.f, Flies = bOwn ? 0.4f : 0.5f, T = FMath::Clamp(((float)(Now - J->Since) - Crouches) / Flies, 0.f, 1.f);
 			S.Pos = FMath::Lerp(J->From, Seat.GetLocation(), T) + FVector(0, 0, 130. * FMath::Sin(T * PI));
-			Look(S, At - S.Flat(), Dt, 12.f);
-			if (T >= 1.f) Enter(*J, 2, J->Seat < 2 ? Hangs : Sits);
+			S.Size = FMath::Lerp(J->Walks, (float)Seat.GetScale3D().X, T);
+			J->bDone = T >= 1.f;
+			if (T < 0.5f) Look(S, At - S.Flat(), Dt, 12.f); else Look(S, Flat(Seat.GetRotation().GetForwardVector()), Dt, 12.f);
+			if (J->bDone && Now >= J->Since + Seconds(S, Jump, 0.f)) Enter(*J, 2, Sits(J->Seat) ? RideSits : RideHangs);
 		}
-		else { S.Pos = Seat.GetLocation(); S.Yaw = Seat.Rotator().Yaw; }
+		else { S.Pos = Seat.GetLocation(); S.Yaw = Seat.Rotator().Yaw; S.Size = (float)Seat.GetScale3D().X; }
 		if (bOff) ThrowOff(S, *J);
 		else if (Round->IsOver() || ToTank.Size() < Num("HopOffAt") * 100.f)
 		{
 			const FVector2f Way = ToTank.GetSafeNormal() * 350.f;
 			Round->Noise("HitchThanks", S.Pos);
-			GetOff(S, *J, FVector(Way.X, Way.Y, 420.f), Thanks);
+			GetOff(S, *J, FVector(Way.X, Way.Y, FallsIn(S, ThanksLands, 420.f)), Thanks);
 		}
 		else ++N;
 	}
@@ -114,12 +211,38 @@ void FSpecialEnemies::RunRiders(float Dt)
 	if (V > Cap) Car->Bump(FMath::Max(Cap / V, 1.f - Dt * 1.5f), Cap);
 }
 
+float FSpecialEnemies::FallsIn(const FSurfer& S, float Time, float Or) const
+{
+	if (!S.Kind) return Or;
+	// Her movement has a frame on which she touches the ground, so she has to be there by then. Gravity is the crowd's.
+	const float High = FMath::Max((float)S.Pos.Z - Crowd->Ground(S.Flat(), S.Pos.Z), 0.f);
+	return 750.f * Time - High / Time;
+}
+
+void FSpecialEnemies::PutUpTent(const FSurfer& S, FJob& J)
+{
+	const double Now = Crowd->Clock();
+	const bool bOpens = S.bDead ? S.Clip >= ESurferClip::WipeoutA && S.Clip <= ESurferClip::WipeoutC && S.ClipTime >= TentOpens : J.Shown == Thrown && Now >= J.ShownAt + TentOpens;
+	if (!S.Kind || !bOpens) return;
+	J.bTent = true;
+	const FName Tent = Local(TEXT("Tent"));
+	if (!Props.Has(Tent)) return;
+	FShow X;
+	X.Piece = Tent;
+	X.At = FTransform(FPropArt::Facing(S.Yaw), FVector(S.Pos.X, S.Pos.Y, Crowd->Ground(S.Flat(), S.Pos.Z)) + FRotator(0, S.Yaw, 0).Vector() * 67. * S.Size, FVector(S.Size));
+	X.Since = Now;
+	X.Seconds = S.bDead ? 4.f : 1.5f; // still there after she is gone, or until she gets up
+	X.bGrows = true;
+	Shows.Add(X);
+}
+
 void FSpecialEnemies::GetOff(FSurfer& S, FJob& J, const FVector& Speed, FName Clip)
 {
 	const double Now = Crowd->Clock();
 	Enter(J, 0, Clip);
+	S.Size = J.Walks;
 	J.Next = Now + Num("RideRest");
-	// From here he walks along whatever road is closest now.
+	// From here she walks along whatever road is closest now.
 	const TArray<FRoad>& Roads = Round->Map().Roads;
 	double Least = 1e18;
 	for (int32 i = 0; i < Roads.Num(); ++i)
@@ -138,7 +261,7 @@ void FSpecialEnemies::ThrowOff(FSurfer& S, FJob& J)
 	const ABuggyPawn* Car = Round->Car();
 	const FVector Out = (S.Pos - Car->GetActorLocation()).GetSafeNormal2D();
 	Round->Noise("HitchOff", S.Pos);
-	GetOff(S, J, Car->GetState().Velocity * 0.6 + Out * 420. + FVector(0, 0, 620.), Thrown);
+	GetOff(S, J, Car->GetState().Velocity * FVector(0.6, 0.6, 0) + Out * 420. + FVector(0, 0, FallsIn(S, OffLands, 620.f)), Thrown);
 	J.bLandsOn = true; J.ByTower = INDEX_NONE; J.ByWeapon = RamName;
 	Crowd->Hurt(S, S.MaxHealth * Num("ThrownHealth"), { INDEX_NONE, RamName });
 }

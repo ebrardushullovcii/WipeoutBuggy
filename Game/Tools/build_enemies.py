@@ -21,6 +21,8 @@ def make_enemies():
     mi = worn('Gear', os.path.join(src, 'Gear', 'T_Gear_Base.png'), texture(os.path.join(src, 'Surfer', 'bones_Surfer.exr'), dest, 'data')); files = sorted(glob.glob(os.path.join(src, 'Gear', '*.glb')))
     for f in files: plain_mesh(f, dest, dict(Crowd=mi))
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
+    places = os.path.join(ART, 'hitchhiker', 'places.json')
+    if os.path.exists(places): shutil.copy(places, os.path.join(DATA, 'hitch_places.json'))
     say('enemies', len(files), 'pieces of gear')
 
 

@@ -18,17 +18,21 @@ WorriedMum_GearMost,WorriedMum,GearMost,2,Steps of gear on one surfer. There is 
 WorriedMum_MumSize,WorriedMum,MumSize,1.25,How big she is with her own model
 Sneak_FoundWithin,Sneak,FoundWithin,4,A car this close knocks his cardboard away (m)
 Sneak_ShameSpeed,Sneak,ShameSpeed,4,How fast he runs without it (m/s)
+Sneak_FreezeWithin,Sneak,FreezeWithin,18,Stands still like a tree when a car is this close (m)
+Sneak_FreezeEvery,Sneak,FreezeEvery,9,Not again for this long (s)
+Sneak_BoardStays,Sneak,BoardStays,6,How long his cardboard lies there (s)
 Hitchhiker_JumpReach,Hitchhiker,JumpReach,5,Jumps onto a car this close (m)
 Hitchhiker_JumpBelow,Hitchhiker,JumpBelow,13,Only when the car is slower than this (m/s)
 Hitchhiker_RidersMost,Hitchhiker,RidersMost,4,Hitchhikers on the car at once. There are 4 places
 Hitchhiker_RiderSlows,Hitchhiker,RiderSlows,0.06,Top speed the car loses for each one
 Hitchhiker_ThrowAirSeconds,Hitchhiker,ThrowAirSeconds,0.7,Landing after this long in the air throws them off (s)
 Hitchhiker_ThrowDriftSeconds,Hitchhiker,ThrowDriftSeconds,0.8,A drift this long throws them off (s)
-Hitchhiker_ThrownHealth,Hitchhiker,ThrownHealth,0.5,Share of his health he loses then
-Hitchhiker_LandOnReach,Hitchhiker,LandOnReach,4,Surfers this close to where he lands get hurt (m)
+Hitchhiker_ThrownHealth,Hitchhiker,ThrownHealth,0.5,Share of her health she loses then
+Hitchhiker_LandOnReach,Hitchhiker,LandOnReach,4,Surfers this close to where she lands get hurt (m)
 Hitchhiker_LandOnMost,Hitchhiker,LandOnMost,4,This many of them at most
 Hitchhiker_LandOnHealth,Hitchhiker,LandOnHealth,0.25,Share of their health they lose
 Hitchhiker_HopOffAt,Hitchhiker,HopOffAt,25,Hops off this close to the tank (m)
+Hitchhiker_RiderSize,Hitchhiker,RiderSize,1,How big she is on the car. 1 is the size made for each car
 Hitchhiker_RideRest,Hitchhiker,RideRest,8,Doesn't jump on again for this long (s)
 Builder_BuildFrom,Builder,BuildFrom,170,Builds once he has less than this left to walk (m)
 Builder_BuildSeconds,Builder,BuildSeconds,8,How long he builds (s)

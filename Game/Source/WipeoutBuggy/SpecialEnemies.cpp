@@ -17,10 +17,12 @@ namespace
 	/** Meshes on the bones of whoever carries them, called Enemy_Thing in the game. Goods is everything on the bone "board" that isn't part of the body. Chest: the same, fixed to their back for the crowd's own movements. */
 	const TCHAR* ThingNames[] = { TEXT("Goods"), TEXT("Sack1"), TEXT("Sack2"), TEXT("Sack3"), TEXT("Sack4"), TEXT("Melon"), TEXT("Stuff"), TEXT("HoldsWings"), TEXT("HoldsPot"), TEXT("Wears"),
 		TEXT("Balloon1"), TEXT("Balloon2"), TEXT("Balloon3"), TEXT("Balloon4"), TEXT("Balloon5"), TEXT("Balloon6"), TEXT("Balloon7"), TEXT("Balloon8"),
-		TEXT("GoodsChest"), TEXT("StuffChest"), TEXT("Wink") };
+		TEXT("GoodsChest"), TEXT("StuffChest"), TEXT("Wink"),
+		TEXT("SackBurst"), TEXT("SpoonNeck"), TEXT("SpoonHand"), TEXT("Lamp") };
 	/** What the looks for the three kinds of map end with, in the order of an enemy's looks. */
 	const TCHAR* MapNames[] = { TEXT(""), TEXT("_Desert"), TEXT("_Dam") };
 	const FName RightHalf("Right");       // the twins: where the right one's movements begin
+	constexpr double SackBursts = 17. / 30., FindsSpoon = 56. / 30.; // frames 18 and 57 of the beachcomber's end
 	constexpr double BagTips = 24. / 30.; // frame 25 of the worried mum's end: the bag is over her
 
 	const FLinearColor Yellow(1.f, .78f, .08f), White(.95f, .96f, .92f), Blue(.05f, .22f, .75f), Green(.05f, .36f, .06f), Wicker(.42f, .24f, .08f), Turquoise(.02f, .6f, .58f), Pink(.95f, .16f, .42f), Black(.02f, .02f, .025f), Sand(.8f, .58f, .3f), Moon(1.f, .9f, .45f);
@@ -43,11 +45,17 @@ float FSpecialEnemies::Num(FName Stat)
 	return V ? *V : 0.f;
 }
 
+float FSpecialEnemies::Usual(FName Stat, float Or)
+{
+	const float* V = Table().Find(Stat);
+	return V ? *V : Or;
+}
+
 void FSpecialEnemies::SetNum(FName Stat, float Value)
 {
 	// The number from the table isn't kept, so later changes there still count.
-	const float* Usual = Table().Find(Stat);
-	if (Usual && FMath::IsNearlyEqual(*Usual, Value, 1e-4f)) Mine.Remove(Stat); else Mine.Add(Stat, Value);
+	const float* InTable = Table().Find(Stat);
+	if (InTable && FMath::IsNearlyEqual(*InTable, Value, 1e-4f)) Mine.Remove(Stat); else Mine.Add(Stat, Value);
 }
 
 ESpecialJob FSpecialEnemies::JobOf(FName Enemy)
@@ -119,6 +127,7 @@ void FSpecialEnemies::Clear()
 	Jobs.Reset(); Melons.Reset(); Castles.Reset(); Naps.Reset(); Shows.Reset(); Alone.Reset();
 	CarInAir = CarDrifts = 0.f;
 	NextSweep = 0;
+	SeatsOf = NAME_None; // the car may be another one now
 }
 
 void FSpecialEnemies::Spawned(FSurfer& S)
@@ -139,6 +148,7 @@ void FSpecialEnemies::Spawned(FSurfer& S)
 		// As big as the art asks for. The mum has a number of her own.
 		if (Is != ESpecialJob::Singer && Is != ESpecialJob::Builder && Is != ESpecialJob::Twin) S.Size *= 1.1f;
 	}
+	J.Walks = S.Size;
 	if (Is == ESpecialJob::Twin && !bPairing) Alone.Add(S.Id);
 }
 
@@ -288,6 +298,7 @@ void FSpecialEnemies::After(float Dt)
 	for (FSurfer& S : Crowd->Surfers)
 	{
 		FJob* J = Find(S);
+		if (J && J->Is == ESpecialJob::Hitcher && !J->bTent) PutUpTent(S, *J);
 		if (!J || !J->bLandsOn) continue;
 		// Whoever flies has landed when their crash starts. The others when they stop falling, or when the ground has them.
 		const bool bDown = J->Is == ESpecialJob::Balloon ? S.bDead && S.Clip == ESurferClip::WipeoutA : S.Mood != ESurferMood::Fly || (S.bDead && S.Pos.Z <= Crowd->Ground(S.Flat(), S.Pos.Z) + 5.f);
@@ -308,7 +319,9 @@ void FSpecialEnemies::Disturb(FSurfer& S, FJob& J, bool bLoose)
 		else if (!J.Phase) Show(J, NAME_None);
 		break;
 	case ESpecialJob::Sneak:
-		if (bLoose) Uncover(S, J); else if (!J.bFound) Show(J, "Sneak_Freeze"); // now he really is a tree
+		if (bLoose && J.bHolds) DropBoard(S, J, true);
+		else if (bLoose) Uncover(S, J, true);
+		else if (!J.bFound) Show(J, "Sneak_Shiver"); // now he really is a tree
 		break;
 	case ESpecialJob::Hitcher:
 		if (!J.Phase) Show(J, NAME_None);
@@ -429,6 +442,7 @@ void FSpecialEnemies::Beaten(FSurfer& S, const FDamageFrom& From)
 		}
 		break;
 	case ESpecialJob::Helper: Round->Noise("MumDown", S.Pos); break;
+	case ESpecialJob::Sneak: if (!J->bFound || J->bHolds) DropBoard(S, *J, true); break;
 	case ESpecialJob::Singer: Round->Noise("LullabyDown", S.Pos); break;
 	case ESpecialJob::Builder:
 		// Beaten in time, so there is no castle. A finished one stays open.
@@ -456,7 +470,7 @@ void FSpecialEnemies::Rob(FSurfer& S)
 	J->RobbedUntil = Crowd->Clock() + Num("RobbedSeconds");
 	switch (J->Is)
 	{
-	case ESpecialJob::Sneak: Uncover(S, *J); break;
+	case ESpecialJob::Sneak: if (J->bHolds) DropBoard(S, *J, true); else Uncover(S, *J, true); break;
 	case ESpecialJob::Balloon: J->bPopsAll = true; Crowd->Hurt(S, S.Health, {}); break;
 	case ESpecialJob::Roller: J->bNoTire = true; if (J->Phase) Enter(*J, 0); break;
 	case ESpecialJob::Singer: J->Timer = 0.f; Enter(*J, 0); break;
@@ -473,9 +487,9 @@ void FSpecialEnemies::BeginDraw() { for (TPair<FName, FPiece>& P : Pieces) for (
 void FSpecialEnemies::Stand(const FSurfer& S, FQuat& Turn, FVector& At) const
 {
 	const FJob* J = Find(S);
-	if (!J || J->Is != ESpecialJob::Hitcher || J->Phase != 2 || !Round->Car()) return;
-	// Straight from the car, so he doesn't lag behind it.
-	const FTransform T = SeatOf(J->Seat);
+	if (!J || J->Is != ESpecialJob::Hitcher || !(J->Phase == 2 || (J->Phase == 1 && J->bDone)) || !Round->Car()) return;
+	// Straight from the car, so she doesn't lag behind it.
+	const FTransform T = SeatOf(*J);
 	Turn = T.GetRotation(); At = T.GetLocation();
 }
 
@@ -499,14 +513,23 @@ void FSpecialEnemies::PoseOwn(const FSurfer& S, FJob& Its, float& A, float& B, f
 	FJob* J = &Its;
 	const double Now = Crowd->Clock();
 	if (S.bDead) { J->Was = NAME_None; J->Frame = B; return; }
-	if (Now < S.FrozenUntil && !J->Was.IsNone()) { A = B = J->Frame; Blend = 1.f; return; }
+	const bool bTree = J->Is == ESpecialJob::Sneak && !J->bFound;
+	if (Now < S.FrozenUntil && !J->Was.IsNone() && !bTree) { A = B = J->Frame; Blend = 1.f; return; }
 	const bool bAsked = Now < J->AskedUntil;
-	const FName Want = bAsked ? J->Asked : S.bSwinging || J->bCrowds ? FName() : J->Shown;
+	FName Want = bAsked ? J->Asked : S.bSwinging || J->bCrowds ? FName() : J->Shown;
+	double Time = Now - (bAsked ? J->AskedAt : J->ShownAt);
+	if (bTree && !bAsked && Want.IsNone())
+	{
+		// In the crowd's own movements his head would come through the cardboard.
+		if (S.bSwinging) { Want = "Sneak_Attack"; Time = S.SwingTime; }
+		else if (S.Clip == ESurferClip::Hit) { Want = "Sneak_Hit"; Time = S.ClipTime; }
+		else if (S.Clip != ESurferClip::Run) { Want = "Sneak_Freeze"; Time = Now + S.Look * 3.; }
+	}
 	const FOwnMove* M = Want.IsNone() ? nullptr : Dress->Move(S.Info->Name, Want);
 	const FName Is = M ? Want : FName();
 	if (Is != J->Was) { J->Was = Is; J->Changed = Now; J->FromFrame = J->Frame; }
 	const float In = (float)(Now - J->Changed) * 7.f; // as quick as the crowd
-	if (M) { B = M->Frame(Now - (bAsked ? J->AskedAt : J->ShownAt)); A = B; Blend = 1.f; }
+	if (M) { B = M->Frame(Time); A = B; Blend = 1.f; }
 	if (In < 1.f) { A = J->FromFrame; Blend = In; }
 	J->Frame = B;
 }
@@ -517,13 +540,17 @@ void FSpecialEnemies::Things(const FSurfer& S, const FJob& J, TFunctionRef<void(
 	const bool bRobbed = IsRobbed(J);
 	// The crowd swings the bone "board" about like a surfboard. A basket must stay on the back, so there are two of it.
 	const bool bOwn = S.bDead || !J.Shown.IsNone() || Now < J.AskedUntil || S.Clip == ESurferClip::Run || S.Clip == ESurferClip::Hit;
-	if (!bRobbed && !J.bNoTire && (J.Is != ESpecialJob::Sneak || !J.bFound)) Put(bOwn || J.Is != ESpecialJob::Thrower ? TEXT("Goods") : TEXT("GoodsChest"));
+	if (!bRobbed && !J.bNoTire && (J.Is != ESpecialJob::Sneak || J.bHolds || (!J.bFound && !S.bDead))) Put(bOwn || J.Is != ESpecialJob::Thrower ? TEXT("Goods") : TEXT("GoodsChest"));
 	switch (J.Is)
 	{
 	case ESpecialJob::Thief:
 	{
-		const float Full = J.Sack / FMath::Max(Num("SackXp"), 1.f);
-		if (!S.bDead) Put(ThingNames[1 + (Full <= 0.f ? 0 : Full < 0.5f ? 1 : Full < 1.f ? 2 : 3)]);
+		const float Full = J.SackSeen / FMath::Max(Num("SackXp"), 1.f);
+		Put(S.bDead && Since >= SackBursts ? TEXT("SackBurst") : ThingNames[1 + (Full <= 0.f ? 0 : Full < 0.5f ? 1 : Full < 1.f ? 2 : 3)]);
+		Put(S.bDead && Since >= FindsSpoon ? TEXT("SpoonHand") : TEXT("SpoonNeck"));
+		// The detector's lamp: twice a second while he searches, and like mad when it finds something.
+		const bool bMad = J.Shown == "Comb_Beep" && Now < J.ShownAt + 25. / 30.;
+		if (!bRobbed && !S.bDead && J.Phase != 2 && FMath::Fmod((Now + S.Look) * (bMad ? 7. : 2.), 1.) < 0.4) Put(TEXT("Lamp"));
 		break;
 	}
 	case ESpecialJob::Thrower:
@@ -605,7 +632,7 @@ void FSpecialEnemies::Shapes(const FSurfer& S, const FJob& J, const FVector& At)
 		if (J.Phase == 1 && !J.bDone) Bar(P(40, 0, 210), P(40, 0, 235), 45, J.Holds > 1 ? Black : Pink);
 		break;
 	case ESpecialJob::Sneak:
-		if (J.bFound) break;
+		if (J.bFound && !J.bHolds) break;
 		for (int32 i = -1; i < 2; ++i) Bar(P(55, i * 50.f, 25), P(55, i * 50.f, 150), 10, Wicker);
 		for (int32 i = -2; i < 3; ++i) Bar(P(55, i * 38.f, 150), P(55, i * 38.f, 280.f - FMath::Abs(i) * 28.f), 40, Green);
 		break;
@@ -671,7 +698,29 @@ void FSpecialEnemies::DrawProps()
 	const double Now = Crowd->Clock();
 	AFxField* Fx = Round->Fx();
 	Props.Begin();
-	for (const FShow& X : Shows) if (Now >= X.Since) Props.Put(X.Piece, X.At, X.Clip, (float)(Now - X.Since), nullptr, FMath::Clamp((float)(X.Since + X.Seconds - Now) * 4.f, 0.f, 1.f));
+	for (const FShow& X : Shows)
+	{
+		if (Now < X.Since) continue;
+		const float T = (float)(Now - X.Since);
+		FTransform At = X.At;
+		if (X.Lands > 0.f)
+		{
+			// Once over, and down on its face. Gravity is the crowd's.
+			const float Flies = FMath::Min(T, X.Lands);
+			At.SetLocation(At.GetLocation() + X.Speed * Flies - FVector(0, 0, 750. * Flies * Flies));
+			At.SetRotation(At.GetRotation() * FQuat(FVector::XAxisVector, -2.5f * PI * Flies / X.Lands));
+		}
+		if (X.bGrows)
+		{
+			// The frames of Tent_Open.
+			static const float Wide[] = { .05f, .155f, .45f, .85f, 1.06f, 1.03f, 1.f, 1.f, 1.f, 1.f, 1.f }, Tall[] = { .02f, .055f, .3f, .845f, 1.18f, 1.06f, .94f, .985f, 1.03f, 1.015f, 1.f };
+			const float F = FMath::Min(T * 30.f, 9.999f);
+			const int32 i = (int32)F;
+			const float W = FMath::Lerp(Wide[i], Wide[i + 1], F - i), H = FMath::Lerp(Tall[i], Tall[i + 1], F - i);
+			At.SetScale3D(At.GetScale3D() * FVector(W, W, H));
+		}
+		Props.Put(X.Piece, At, X.Clip, T, nullptr, FMath::Clamp((X.Seconds - T) * 4.f, 0.f, 1.f));
+	}
 	for (const FMelon& M : Melons)
 	{
 		const float T = FMath::Clamp(M.Time / FMath::Max(M.Flight, 0.1f), 0.f, 1.f);
@@ -768,6 +817,21 @@ bool FSpecialEnemies::RobClosest()
 	FSurfer* S = Crowd ? Closest([this](const FSurfer& X, const FJob& J) { return !IsRobbed(J); }) : nullptr;
 	if (S) Rob(*S);
 	return S != nullptr;
+}
+
+int32 FSpecialEnemies::ExposeAll()
+{
+	int32 N = 0;
+	if (Crowd) for (FSurfer& S : Crowd->Surfers) if (FJob* J = S.bDead ? nullptr : Find(S); J && J->Is == ESpecialJob::Sneak && !J->bFound) { Uncover(S, *J); ++N; }
+	return N;
+}
+
+bool FSpecialEnemies::JumpOnNow()
+{
+	const ABuggyPawn* Car = Crowd ? Round->Car() : nullptr;
+	if (!Car) return false;
+	FSurfer* S = Closest([&](const FSurfer& X, const FJob& J) { return J.Is == ESpecialJob::Hitcher && !J.Phase && IsFree(X) && FVector::Dist(X.Pos, Car->GetActorLocation()) < 3000.; });
+	return S && GetOn(*S, *Find(*S));
 }
 
 FString FSpecialEnemies::Say() const

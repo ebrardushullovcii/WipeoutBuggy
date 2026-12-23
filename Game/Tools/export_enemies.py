@@ -41,7 +41,9 @@ MAPS = ('coast', 'desert', 'dam')
 FILES = {**{n: 'new-enemies/' + n for n in ('rubber', 'leader', 'chain', 'tough-coast', 'tough-desert')},
          'worried-mum-coast': 'worried-mum/worried-mum', 'worried-mum-desert': 'worried-mum/worried-mum-desert', 'worried-mum-dam': 'worried-mum/worried-mum-dam',
          **{f'melon-dad-{m}': f'melon-dad/melon-dad-{m}' for m in MAPS}, **{f'lullaby-{m}': f'lullaby-singer/lullaby-{m}' for m in MAPS}, **{f'builder-{m}': f'sandcastle-builder/builder-{m}' for m in MAPS},
-         **{f'twins-{m}': f'get-along-twins/twins-{m}' for m in MAPS}, 'twins-crowd-clips': 'get-along-twins/twins-crowd-clips'}
+         **{f'twins-{m}': f'get-along-twins/twins-{m}' for m in MAPS}, 'twins-crowd-clips': 'get-along-twins/twins-crowd-clips',
+         'beachcomber-coast': 'beachcomber/beachcomber', 'beachcomber-desert': 'beachcomber/beachcomber-desert', 'beachcomber-dam': 'beachcomber/beachcomber-dam',
+         'sneak-coast': 'cardboard-sneak/cardboard-sneak', 'sneak-desert': 'cardboard-sneak/cardboard-sneak-desert', 'sneak-dam': 'cardboard-sneak/cardboard-sneak-dam', **{f'hitchhiker-{m}': f'hitchhiker/hitchhiker-{m}' for m in MAPS}}
 for name, file in FILES.items():
     path = os.path.join(art, file + '.blend'); dst = os.path.join(out, name + '.glb')
     if not os.path.exists(path): print('ENEMIES not in the art yet:', file, flush=True); continue
@@ -59,7 +61,10 @@ for name, file in FILES.items():
     print('ENEMIES', name, os.path.getsize(dst) // 1024, 'KB', flush=True)
 
 # What stands, flies or lies around on its own goes to the weapons' things, for bake_props.py. Each map paints it in its own colours, so its material needs a name of its own.
-for name, file in {**{f'melons-{m}': f'melon-dad/melons-{m}' for m in MAPS}, **{f'hotel-{m}': f'sandcastle-builder/hotel-{m}' for m in MAPS}, 'sleep': 'lullaby-singer/sleep'}.items() if props else ():
+# Some of it is in the same file as whoever drops it. Then only what starts with this name is taken.
+ONLY = {**{f'cutout-{m}': 'cutout-loose' for m in MAPS}, **{f'tent-{m}': 'hitchhiker-tent' for m in MAPS}}
+for name, file in {**{f'melons-{m}': f'melon-dad/melons-{m}' for m in MAPS}, **{f'hotel-{m}': f'sandcastle-builder/hotel-{m}' for m in MAPS}, 'sleep': 'lullaby-singer/sleep',
+                   **{f'cutout-{m}': FILES[f'sneak-{m}'] for m in MAPS}, **{f'tent-{m}': FILES[f'hitchhiker-{m}'] for m in MAPS}}.items() if props else ():
     path = os.path.join(art, file + '.blend'); dst = os.path.join(props[0], name + '.glb')
     if not os.path.exists(path): print('ENEMIES not in the art yet:', file, flush=True); continue
     if os.path.exists(dst) and os.path.getmtime(dst) > max(os.path.getmtime(path), os.path.getmtime(os.path.abspath(__file__))): continue
@@ -67,8 +72,8 @@ for name, file in {**{f'melons-{m}': f'melon-dad/melons-{m}' for m in MAPS}, **{
     bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
     for m in bpy.data.materials: m.name = 'M_Enemy_' + name.replace('-', '_')
     for o in bpy.context.scene.objects:
-        o.hide_set(False); o.hide_viewport = False; o.select_set(o.type in ('MESH', 'ARMATURE'))
-    for a in bpy.data.actions:
+        o.hide_set(False); o.hide_viewport = False; o.select_set(o.type in ('MESH', 'ARMATURE') and o.name.startswith(ONLY.get(name, '')))
+    for a in bpy.data.actions if name not in ONLY else ():
         for slot in a.slots:
             rig = bpy.data.objects.get(slot.identifier[2:])
             if not rig: continue
