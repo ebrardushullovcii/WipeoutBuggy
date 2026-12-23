@@ -34,7 +34,7 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 
 ## Playing a map
 
-- Pick a car, a driver and 4 types of tower to bring.
+- Pick a car, a driver, 4 types of tower and 2 kinds of items to bring.
 - You start each wave yourself.
 - Surfers start from 1 place at first, growing to 4 as the waves go on. From there, they spread out and come from all sides.
 - There's a boss halfway through and a bigger one on the last wave.
@@ -131,6 +131,10 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 - **Chain reaction:** beaten surfers may explode
 - **Last stand:** stronger when you're nearly wrecked
 
+### Mini evolutions
+
+Every weapon changes once more at its last level, but only with the right effect. That's the same effect it needs for merging. It gets something new, not just more of the same: the black hole drain and the UFO normally stay in one spot, and evolved they roam around. It's a smaller step than merging, which stays the big one with its own special effects. The list for all 27 weapons is being worked out.
+
 ### Super weapons
 
 | Super weapon | Weapon 1 | Weapon 2 | Effect needed |
@@ -214,6 +218,15 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 - **Freezer (Brain Freeze):** slows or freezes surfers
 - **Giant fan (Gusto):** blows flyers down and gives your car extra air
 - **Lightning tower (Livewire):** zaps groups, and hits wet surfers harder
+
+### Items
+
+Small, cheap things you put down between your towers. They do one job, and then they're used up. You bring two kinds to every map. The first two:
+
+- **Nana's Handbag:** surfers stop to fight over it until it bursts, and there's a smaller bag inside every time.
+- **Grandpa's Nap:** he sleeps in a deckchair until the crowd gets too loud. Then his shout blasts them all back, and he stomps off.
+
+More will follow.
 
 ### Upgrades
 
