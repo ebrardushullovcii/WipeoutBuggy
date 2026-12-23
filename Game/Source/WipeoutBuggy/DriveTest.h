@@ -29,6 +29,7 @@ private:
 	void Steer(float Dt);
 	void Finish();
 	void Film();
+	void PressButtons(float Dt);
 
 	TArray<TSharedPtr<FJsonObject>> Runs;
 	TArray<TSharedPtr<FJsonValue>> Report;
@@ -49,6 +50,11 @@ private:
 	FILE* Pipe = nullptr;
 	TArray<float> Track;
 	int32 Frames = 0;
+	bool bButtons = false;
+	int32 ButtonStep = -1;
+	float ButtonClock = 0.f;
+	FVector ButtonStart = FVector::ZeroVector;
+	float ButtonYaw = 0.f, ButtonSpeed = 0.f, ButtonBest = 0.f;
 	FRandomStream Dice;
 	FBuggyInput Rolled;
 	float DiceClock = 0.f, DriftHold = 0.f;

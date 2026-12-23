@@ -13,6 +13,9 @@
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/App.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "InputKeyEventArgs.h"
 #include "Widgets/SViewport.h"
 
 namespace
@@ -39,6 +42,7 @@ void ADriveTest::Begin(const FString& Names)
 	FParse::Value(FCommandLine::Get(), TEXT("DriveShots="), ShotEvery);
 	FParse::Value(FCommandLine::Get(), TEXT("DriveVideo="), Video);
 	FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg);
+	if (Names == TEXT("buttons")) { bButtons = true; return; }
 	bShow = FParse::Param(FCommandLine::Get(), TEXT("DriveShow"));
 	FString Text, File = FPaths::ProjectDir() / TEXT("Tests/drives.json");
 	FParse::Value(FCommandLine::Get(), TEXT("DriveFile="), File);
@@ -89,6 +93,49 @@ void ADriveTest::Film()
 	Car->GetSound()->Render(Track, 48000 / Rate, 48000);
 	++Frames;
 #endif
+}
+
+// -DriveTest=buttons presses the real keys and gamepad buttons one by one and checks that the car answers.
+void ADriveTest::PressButtons(float Dt)
+{
+	struct FStep { const TCHAR* Name; TArray<TPair<FKey, float>> Keys; float Time; bool bReset; TFunction<bool()> Passed; };
+	const FBuggyState& S = Car->GetState();
+	const auto Turned = [this] { return FMath::FindDeltaAngleDegrees(ButtonYaw, (float)Car->GetActorRotation().Yaw); };
+	const auto Speed = [this] { return Car->GetState().ForwardSpeed / 100.f; };
+	const TArray<FStep> Steps = {
+		{ TEXT("W drives"), { { EKeys::W, 1 } }, 2.f, true, [&] { return Speed() > 8; } },
+		{ TEXT("W + D turns right"), { { EKeys::W, 1 }, { EKeys::D, 1 } }, 0.9f, false, [&] { return Turned() > 25; } },
+		{ TEXT("W + A turns left"), { { EKeys::W, 1 }, { EKeys::A, 1 } }, 0.9f, false, [&] { return Turned() < -15; } },
+		{ TEXT("Space + A drifts"), { { EKeys::W, 1 }, { EKeys::A, 1 }, { EKeys::SpaceBar, 1 } }, 0.7f, false, [&] { return Car->GetState().bDrifting; } },
+		{ TEXT("Shift boosts"), { { EKeys::W, 1 }, { EKeys::LeftShift, 1 } }, 0.6f, true, [&] { return Car->GetState().bBoosting; } },
+		{ TEXT("S brakes and reverses"), { { EKeys::S, 1 } }, 3.f, false, [&] { return Speed() < -3; } },
+		{ TEXT("R puts the car back"), { { EKeys::R, 1 } }, 0.3f, false, [&] { return Car->Recoveries > 0; } },
+		{ TEXT("Right trigger drives"), { { EKeys::Gamepad_RightTriggerAxis, 1 } }, 2.f, true, [&] { return Speed() > 8; } },
+		{ TEXT("Left stick turns right"), { { EKeys::Gamepad_RightTriggerAxis, 1 }, { EKeys::Gamepad_LeftX, 1 } }, 0.9f, false, [&] { return Turned() > 25; } },
+		{ TEXT("X drifts"), { { EKeys::Gamepad_RightTriggerAxis, 1 }, { EKeys::Gamepad_LeftX, -1 }, { EKeys::Gamepad_FaceButton_Left, 1 } }, 0.9f, false, [&] { return Car->GetState().bDrifting; } },
+		{ TEXT("A boosts"), { { EKeys::Gamepad_RightTriggerAxis, 1 }, { EKeys::Gamepad_FaceButton_Bottom, 1 } }, 0.6f, true, [&] { return Car->GetState().bBoosting; } },
+		{ TEXT("Left trigger brakes and reverses"), { { EKeys::Gamepad_LeftTriggerAxis, 1 } }, 3.f, false, [&] { return Speed() < -3; } },
+	};
+	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+	const auto Send = [&](const FStep& Step, bool bDown)
+	{
+		for (const TPair<FKey, float>& K : Step.Keys)
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(K.Key, K.Key.IsAxis1D() ? IE_Axis : bDown ? IE_Pressed : IE_Released, bDown ? K.Value : 0.f));
+	};
+	ButtonClock -= Dt;
+	const bool bAxis = ButtonStep >= 0 && ButtonStep < Steps.Num();
+	if (bAxis) for (const TPair<FKey, float>& K : Steps[ButtonStep].Keys) if (K.Key.IsAxis1D()) PC->InputKey(FInputKeyEventArgs::CreateSimulated(K.Key, IE_Axis, K.Value));
+	if (ButtonStep < 0 ? GetGameTimeSinceCreation() < 1.5f : ButtonClock > 0.f) return;
+	if (bAxis)
+	{
+		UE_LOG(LogTemp, Display, TEXT("DriveTest button: %s: %s (%.1f m/s, turned %.0f)"), Steps[ButtonStep].Passed() ? TEXT("ok") : TEXT("FAILED"), Steps[ButtonStep].Name, Speed(), Turned());
+		Send(Steps[ButtonStep], false);
+	}
+	if (++ButtonStep >= Steps.Num()) { bButtons = false; Finish(); return; }
+	if (Steps[ButtonStep].bReset) { Car->PlaceAt(ToWorld(-196, 40), FVector(0, 1, 0)); Car->AddBoost(1.f); }
+	ButtonYaw = Car->GetActorRotation().Yaw;
+	ButtonClock = Steps[ButtonStep].Time;
+	Send(Steps[ButtonStep], true);
 }
 
 void ADriveTest::StartRun()
@@ -217,7 +264,7 @@ void ADriveTest::Steer(float Dt)
 	// "drift": true slides through every real corner on the route
 	if (Flag(Run, TEXT("drift")) && S.GroundedWheels)
 	{
-		float Left = 1500.f;
+		float Left = 2100.f;
 		FVector Far = At;
 		for (int32 i = Leg; i < Path.Num() && Left > 0.f; ++i)
 		{
@@ -226,13 +273,14 @@ void ADriveTest::Steer(float Dt)
 			Left -= Step;
 		}
 		const float Bend = FMath::FindDeltaAngleDegrees(S.Velocity.Rotation().Yaw, (Far - At).Rotation().Yaw);
-		if (FMath::Abs(Bend) > 13.f) DriftHold = FMath::Sign(Bend);
-		else if (FMath::Abs(Bend) < 5.f || Bend * DriftHold < 0) DriftHold = 0.f;
+		if (FMath::Abs(Bend) > 8.f) DriftHold = FMath::Sign(Bend);
+		else if (FMath::Abs(Bend) < 3.f || Bend * DriftHold < 0) DriftHold = 0.f;
 		if (DriftHold != 0.f)
 		{
 			In.bDrift = true;
 			In.Throttle = 1.f;
-			In.Steer = FMath::Clamp(Bend / 13.f, -1.f, 1.f);
+			In.Steer = FMath::Clamp(Bend / 14.f, -1.f, 1.f);
+			if (!S.bDrifting) In.Steer = DriftHold;
 		}
 	}
 	if (S.GroundedWheels == 0 && !bTrick) { In.bDrift = false; In.Steer = 0.f; }
@@ -243,7 +291,8 @@ void ADriveTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
-	if (!Car || Runs.IsEmpty()) { if (Runs.IsEmpty() && GetGameTimeSinceCreation() > 2) Finish(); return; }
+	if (!Car || (Runs.IsEmpty() && !bButtons)) { if (Runs.IsEmpty() && GetGameTimeSinceCreation() > 2) Finish(); return; }
+	if (bButtons) { PressButtons(Dt); return; }
 	if (!bRunning)
 	{
 		Wait -= Dt;

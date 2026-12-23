@@ -2,6 +2,7 @@
 #include "BuggyPawn.h"
 #include "DriveHud.h"
 #include "DriveTest.h"
+#include "Engine/Engine.h"
 #include "EngineUtils.h"
 #include "MapActors.h"
 
@@ -31,6 +32,7 @@ APawn* ADriveGameMode::SpawnDefaultPawnAtTransform_Implementation(AController* P
 void ADriveGameMode::StartPlay()
 {
 	Super::StartPlay();
+	GAreScreenMessagesEnabled = false; // engine warnings belong in the log, not over the game
 	FString Tests;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests)) GetWorld()->SpawnActor<ADriveTest>()->Begin(Tests);
 }

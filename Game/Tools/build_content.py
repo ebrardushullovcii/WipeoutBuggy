@@ -278,7 +278,7 @@ def make_meshes():
     # Importing is slow, so pieces whose file and settings are the same as last time are left alone.
     memo = os.path.join(CACHE, 'imported.json')
     old = json.load(open(memo)) if os.path.exists(memo) else {}
-    new = {n: hashlib.sha1(open(os.path.join(CACHE, 'map', n + '.glb'), 'rb').read() + json.dumps([MESH_RECIPE, i['role'], i['material']]).encode()).hexdigest() for n, i in info.items()}
+    new = {n: hashlib.sha1(open(os.path.join(CACHE, 'map', n + '.glb'), 'rb').read() + json.dumps([MESH_RECIPE + (i['role'] == 'tank_trim'), i['role'], i['material']]).encode()).hexdigest() for n, i in info.items()}
     have = {p.split('/')[-1].split('.')[0] for p in EAL.list_assets(MESH)} if EAL.does_directory_exist(MESH) else set()
     todo = {n for n in new if old.get(n) != new[n] or n not in have}
     for gone in have - set(new): EAL.delete_asset(f'{MESH}/{gone}')
@@ -292,7 +292,7 @@ def make_meshes():
             mi = EAL.load_asset(f'{MATS}/MI_{clean(label)}') or EAL.load_asset(f'{MATS}/MI_{clean(info[name]["material"])}')
             if not mi: raise RuntimeError(f'no material for {name}: {label}')
             mesh.set_material(i, mi)
-        nanite(mesh, role != 'water', solid)
+        nanite(mesh, role not in ('water', 'tank_trim'), solid)  # Nanite can't draw the tank's glass
         body = mesh.get_editor_property('body_setup')
         if solid:
             body.set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
@@ -351,7 +351,7 @@ def make_map():
     for p in layout['places']:
         mesh = EAL.load_asset(f'{MESH}/{p["mesh"]}'); role = p['role']; t = transform(p['matrix'])
         if role in ('ground', 'skin', 'water', 'effect', 'tank', 'tank_trim', 'gate'):
-            place(mesh, t, p['mesh'], 'BlockAll' if role in ('ground', 'tank', 'gate') else 'NoCollision', move=role == 'gate', shadow=role not in ('water', 'effect', 'skin'))
+            place(mesh, t, p['mesh'], 'BlockAll' if role in ('ground', 'tank', 'gate') else 'NoCollision', move=role == 'gate', shadow=role not in ('water', 'effect', 'skin', 'tank_trim'))
         elif role == 'geyser':
             spring, geyser = place(mesh, t, 'Geyser spring', 'NoCollision', move=True, shadow=False), (t, p['trigger_radius_m'])
         elif role == 'knock':
@@ -415,7 +415,7 @@ def make_map():
     for k, v in dict(auto_exposure_method=ue.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=look['exposure'],
                      bloom_intensity=.35, vignette_intensity=.18, ambient_occlusion_intensity=.6, ambient_occlusion_radius=120., motion_blur_amount=0.,
                      color_saturation=ue.Vector4(1, 1, 1, look['saturation']), color_contrast=ue.Vector4(1, 1, 1, look['contrast']),
-                     film_slope=look['film_slope'], expand_gamut=0., blue_correction=.6, film_toe=look['film_toe']).items():
+                     film_slope=look['film_slope'], expand_gamut=0., white_temp=look['warmth'], white_tint=look['tint'], blue_correction=.6, film_toe=look['film_toe']).items():
         s.set_editor_property('override_' + k, True); s.set_editor_property(k, v)
     pp.set_editor_property('settings', s)
     levels.save_current_level()

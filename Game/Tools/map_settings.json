@@ -17,7 +17,7 @@
     "haze": 0.004,
     "haze_color": [0.36, 0.6, 0.92],
     "exposure": 0.2,
-    "saturation": 0.92,
+    "warmth": 6850, "tint": 0.04, "saturation": 0.94,
     "contrast": 1.03,
     "film_slope": 0.78,
     "film_toe": 0.45,

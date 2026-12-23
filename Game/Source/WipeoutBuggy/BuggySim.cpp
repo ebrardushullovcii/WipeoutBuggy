@@ -304,8 +304,11 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 				Vel = Turned + Rest;
 				Body.SetV(Vel);
 			}
-			// Settle small wobbles without fighting the steering.
-			Spin -= Normal * ((Spin | Normal) * FMath::Min(1.2f * Dt, 1.f));
+			// Swing the nose to follow the steering, never faster than the grip can hold.
+			const float Round = Vf * FMath::Tan(FMath::DegreesToRadians(State.SteerAngle)) / FMath::Abs(Mounts[0].X - Mounts[2].X);
+			const float Hold = T.SideGrip * M * Mix.Grip / FMath::Max(FMath::Abs(Vf), 3.f * M);
+			const float WantYaw = FMath::Clamp(Round, -Hold, Hold);
+			if (WallTime <= 0.f) Spin += Normal * ((WantYaw - (Spin | Normal)) * FMath::Min(T.TurnIn * Contact * Dt, 1.f));
 			Body.SetW(Spin);
 		}
 	}

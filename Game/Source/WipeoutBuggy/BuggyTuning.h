@@ -44,8 +44,10 @@ public:
 	// Steering and grip
 	UPROPERTY(Config) float SteerAngleSlow = 38.f;
 	UPROPERTY(Config) float SteerAngleFast = 15.f;
-	UPROPERTY(Config) float SteerResponse = 7.f;
-	UPROPERTY(Config) float SideGrip = 27.f;
+	UPROPERTY(Config) float SteerResponse = 13.f;
+	/** How quickly the body swings to follow the wheels. Zero leaves it all to the tyres. */
+	UPROPERTY(Config) float TurnIn = 8.f;
+	UPROPERTY(Config) float SideGrip = 29.f;
 	UPROPERTY(Config) float GripStiffness = 11.f;
 	/** How far below the centre of mass tyre forces act. Zero never leans, one leans like a real car. */
 	UPROPERTY(Config) float LeanAmount = 0.28f;

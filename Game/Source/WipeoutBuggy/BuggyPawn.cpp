@@ -42,13 +42,8 @@ ABuggyPawn::ABuggyPawn()
 	Hull->SetBoxExtent(FVector(158, 78, 26));
 	Hull->SetCollisionProfileName("Vehicle");
 	Hull->SetSimulatePhysics(true);
-	Hull->SetMassOverrideInKg(NAME_None, 900.f);
-	Hull->SetLinearDamping(0.f);
-	Hull->SetAngularDamping(0.05f);
-	Hull->SetCenterOfMass(FVector(0, 0, -16));
 	Hull->BodyInstance.InertiaTensorScale = FVector(1.5f, 1.25f, 1.15f);
 	Hull->BodyInstance.bUseCCD = true;
-	Hull->BodyInstance.SetMaxAngularVelocityInRadians(14.f, false);
 	Hull->SetNotifyRigidBodyCollision(true);
 
 	Roof = CreateDefaultSubobject<UCapsuleComponent>("Roof");
@@ -106,6 +101,12 @@ void ABuggyPawn::BeginPlay()
 	Slick->FrictionCombineMode = EFrictionCombineMode::Min;
 	Slick->Restitution = 0.15f;
 	Hull->SetPhysMaterialOverride(Slick);
+	// These need a running world, so they can't be set in the constructor.
+	Hull->SetMassOverrideInKg(NAME_None, 900.f);
+	Hull->SetLinearDamping(0.f);
+	Hull->SetAngularDamping(0.05f);
+	Hull->SetCenterOfMass(FVector(0, 0, -16));
+	Hull->BodyInstance.SetMaxAngularVelocityInRadians(14.f, false);
 	Hull->OnComponentHit.AddDynamic(this, &ABuggyPawn::HitBody);
 
 	const FString Car(CarPath);
