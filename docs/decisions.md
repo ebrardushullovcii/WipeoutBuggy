@@ -17,6 +17,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - PC first and solo first. Phones and co-op are maybes for later.
 - About 15 waves and 20 minutes per map, on easy, medium or hard. You start each wave yourself.
 - You lose when the tank or your car is destroyed. The only exception is the lifeguard tower's rescue, see [towers](#towers-and-items--23-december-2026).
+- **New: you can lose, and that's fine.** Preparing well is part of the skill.
 - The car matters, but playing mostly with the car, mostly with towers or with both should all work.
 - There's no money. XP builds and upgrades towers, never the car.
 
@@ -25,18 +26,22 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New: enemies leave the roads.** They still start at the four starting points, but most then walk everywhere and come from all sides. The car helps where the towers are weak.
 - **New:** some basic ones still follow the road.
 - **New: their main goal is always the water tank.** Only the ones made to chase the car go for the car.
-- **New: car hunters are slow.** They're always slower than the car, so one alone never catches you. The danger is how many there are.
+- **New: car hunters are slow.** They're always slower than the car, so one alone never catches you. The danger is how many there are. They get no special warning. Spotting them and picking the right weapons is part of the skill.
 - **New:** big enemies that smash towers, like tower breakers, head for the tank too. They only turn on a tower when they come close to it, at a distance clearly shorter than that tower's own range.
 - **New:** a tower or item that attracts enemies only distracts those within its reach. The decoy, Big Phony, needs a longer reach than today.
 - **New:** weapons and towers, ranges included, get rebalanced around all this.
+- **New: you have to prepare for the final boss.** That takes a few strong weapons against a single target. A build made only for crowds may lose to it. The game shows which boss is coming from the start of the round, so you have time to get ready.
+- **New: every enemy attacks the car when it's in range,** not only car hunters. Each one uses its own attack, with its own range and damage, just like against the tank or a tower. So some hurt a lot and some only a little. Touching them does no extra damage by itself.
 - If you attack surfers, they can turn on you, so you can pull them away.
 - Rubber surfers shrug off small hits, leaders carry a chest, chains of surfers form a ring around the car, and some waves have one theme. Tough ones wear gear you can recognize from far away.
 
 ### Car weapons · 23 December 2026
 
 - 27 weapons and 15 effects. You carry 6 of each. They fire by themselves and only come from loot, where you pick 1 of 3.
-- **New: every weapon gets a mini evolution.** It happens at the last level, and only with the right effect, the same one the weapon needs for merging. It adds something new to see and a new ability, not just more of the same. Merging stays the bigger step, with special effects of its own.
-- **New:** every weapon keeps a way to merge.
+- **New: every weapon gets a mini evolution.** It happens at the last level, and only with the right effect, the same one the weapon needs for merging. It adds something new to see and a new ability, not just more of the same.
+- **New: the mini evolutions are a go, as crazy as these two:** the beach ball becomes a giant sticky ball that rolls up surfers and then bursts, and the disco ball makes surfers follow the car in a conga line, so you can lead them past your towers. All 27 get made in that style. The owner hasn't seen the other 25 one by one and can still veto any of them. The full list is coming as `docs/weapon-evolutions.md`.
+- **New: merging two weapons is something crazy.** It's a huge jump, clearly above a mini evolution, and it changes the whole round, because it takes a lot to get there. It has special effects of its own. Every weapon keeps a way to merge.
+- **New: no extra limit on merged weapons.** The six places are the limit. A merge needs two weapons, so you can carry at most five merged ones plus one with a mini evolution. In a normal round there won't be time for that many, and endless only comes after you win.
 - **New: the black hole drain and the UFO** appear in random places, not only on roads, and stay there. Evolved, they roam around.
 - **New: sizes.** Small but clear at level 1, bigger with every level, huge and dramatic near the end.
 - Strong from the start: the first surfers fall in one hit, and about three times as many come. Weapons that work up close hit less often, but much harder.
@@ -45,6 +50,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ### Loot and information · 23 December 2026
 
+- **New: warn only about what the driver can't see,** like somebody attacking the tank, or a tower taking damage on the other side of the map. Never warn about what's near the car. Noticing that is part of the skill.
 - **New: chests pause the game** as soon as the car touches one. You pick something, and the game goes on exactly where it stopped. No button, and no waiting until after the wave.
 - One loot reroll per wave, and small signs on the cards.
 - You see what the next wave brings, which ground a tower would reach before you build it, and what got through after each wave.
@@ -55,6 +61,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - Each tower has two paths with 6 tiers: one all the way, plus up to 2 tiers of the other.
 - Paying XP for an upgrade resets that tower's own bar.
 - Nine towers: water cannon, freezer, fan, lightning, and five more that get better when you do something fun with the car: Big Phony, Kicker, Glare, Gurgle and Whistler.
+- **New: one support tower joins them.** It makes everything near it stronger but doesn't shoot, so you choose between more firepower and a boost. Its look and numbers are [still open](#still-open).
 - Four paths that used to be alike now do different things. Blizzard slows for a long time, Superstar turns some around, Spin cycle stops them briefly so everything hurts more, and Beach patrol carries them off.
 - **New: Whistler, the lifeguard tower, can bring your wrecked car back.** That's a passive on top of his normal work and upgrades. It has a long cooldown, so it stays fair. Because of it, the tower itself is only about middle strength.
 - **New, for now:** you can build at most as many lifeguard towers as the map has entrances for enemies, so four on a map with four. More playing will show whether that's balanced.
@@ -66,7 +73,7 @@ What's decided about the game, and what's still open. Read this before you chang
 ### Driving and cars · 23 December 2026
 
 - **The driving is approved** as it was in the third test version. That's a buggy with 60 to 70% of its upgrades, so a new one is clearly weaker.
-- Ramming slows you down.
+- Ramming slows you down. **New:** driving fast into small surfers flattens them and costs you only a little. Getting stuck in a crowd hurts a lot.
 - Five cars. Each has one trick, and all tricks share one button.
 - Ten drivers. Any driver can use any car. Funny challenges unlock them.
 
@@ -106,10 +113,13 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - **Chests pause the game in endless too,** instead of leveling your weakest item without a stop.
 - **The limit on lifeguard towers also counts in endless,** and replaces the idea that they all share one rescue. Each one keeps its own cooldown.
+- **Enemies who attack a car in range don't chase it.** They still head for the tank. Only car hunters go after the car, and surfers you attacked can still turn on you.
+- **Enemies may still show and sound like what they're doing.** A goose honks and a boss winds up before a hit. That's their behavior, not a warning sign or an alarm.
 
 **Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.
 
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
+- **All 14 weapon merges stay.** The owner has heard this suggestion and hasn't objected. Dropping one would mean finding its weapons a new partner, because every weapon keeps a way to merge.
 - **Kicker:** flips make her shoot faster from the start, not only after her second upgrade.
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
 - **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
@@ -128,18 +138,22 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Enemies away from the roads**
 - All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.
+- How far each enemy's attack on the car reaches and how much damage it does, and how much a fast ram costs you.
 - Whether a few strong enemies are tied to a fixed path as their weakness, and which ones. That's only a maybe so far.
-- Whether more towers should heal or strengthen others.
 
-**Weapons and items**
-- Which mini evolution each weapon gets. There are suggestions for all 27, but none is picked.
-- Whether all 14 weapon merges stay. Every weapon should keep one, so dropping a merge means finding its weapons a new partner.
+**Towers, weapons and items**
+- The support tower: what it looks like, what exactly it boosts and by how much, how far it reaches and what it costs.
+- Whether more towers should heal or strengthen others, besides the support tower.
+- How much stronger each merged weapon gets, in numbers.
 - Which road items come after the first two.
 
 **Difficulty and progress**
 - Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
 - Whether opening the next map also takes a number of stars, on top of the won race. Whatever it is, it's the same for every map.
 - Which version of the first minute feels best.
+
+**Races**
+- Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
 
 **Maps**
 - Whether surfing on all water stays. It was picked, then asked again without an answer. Try it in the game first.
