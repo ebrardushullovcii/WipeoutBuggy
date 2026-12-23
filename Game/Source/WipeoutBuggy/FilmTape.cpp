@@ -11,7 +11,7 @@ void FFilmTape::Frame(UWorld* World)
 	UGameViewportClient* View = World ? World->GetGameViewport() : nullptr;
 	const TSharedPtr<SViewport> Screen = View ? View->GetGameViewportWidget() : nullptr;
 	TArray<FColor> Pixels;
-	FIntVector Size;
+	FIntVector Size = FIntVector::ZeroValue;
 	if (File.IsEmpty() || !Screen || !FSlateApplication::Get().TakeScreenshot(Screen.ToSharedRef(), Pixels, Size) || Pixels.IsEmpty()) return;
 	if (!Pipe)
 	{

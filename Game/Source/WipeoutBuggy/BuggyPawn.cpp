@@ -359,7 +359,7 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 		const float Power = FMath::Clamp(L.Impact / 14.f, 0.f, 1.f);
 		CamKick = FMath::Max(CamKick, Power);
 		if (L.Impact > 6.f) JawSpeed = 60.f + 260.f * Power; // the truck's bumper drops open
-		Sound->Thump = (0.25f + Power * 0.75f) * Shape->Voice.Thump;
+		if (Sound->HasVoice()) Sound->Cue(FCarVoice::Land, 0.25f + Power * 0.75f); else Sound->Thump = 0.25f + Power * 0.75f;
 		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, W.Ground, 5 + Power * 14, Power);
 	}
 
@@ -567,6 +567,7 @@ void ABuggyPawn::WearShape()
 		if (UAnimSequence* Move = Load<UAnimSequence>(C.DriverMove)) Driver->PlayAnimation(Move, true);
 	}
 	Driver->SetRelativeLocation(ArtTurn.UnrotateVector(C.Seat));
+	Sound->UseVoice(FCarVoice::Of(C.Name));
 	// The taps of the personal wave were made for the buggy's sides.
 	for (UStaticMeshComponent* W : Worn) if (W) W->SetVisibility(C.Name == "Buggy");
 	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
@@ -640,7 +641,7 @@ void ABuggyPawn::MoveParts(float Dt)
 	else if (WeightUp > 0.f)
 	{
 		WeightSpeed += 1100.f * Dt; WeightUp -= WeightSpeed * Dt;
-		if (WeightUp <= 0.f) { WeightUp = 0.f; if (WeightSpeed > 90.f && State.AirTime <= 0.f) { Sound->Thump = FMath::Max(Sound->Thump.load(), 0.55f); CamKick = FMath::Max(CamKick, 0.35f); } }
+		if (WeightUp <= 0.f) { WeightUp = 0.f; if (WeightSpeed > 90.f && State.AirTime <= 0.f) { if (Sound->HasVoice()) Sound->Cue(FCarVoice::Weight, FMath::Clamp(WeightSpeed / 160.f, 0.25f, 1.f)); else Sound->Thump = 0.55f; CamKick = FMath::Max(CamKick, 0.35f); } }
 	}
 	JawSpeed += (-JawOpen * 190.f - JawSpeed * 9.f) * Dt;
 	JawOpen = FMath::Clamp(JawOpen + JawSpeed * Dt, 0.f, 16.f);
@@ -812,7 +813,15 @@ void ABuggyPawn::MakeNoise(float Dt)
 	const bool bAir = State.GroundedWheels == 0;
 	const float Revs = bAir ? 0.55f + 0.45f * FMath::Abs(In.Throttle) : 0.18f + 0.5f * Gear + 0.32f * Speed / T.TopSpeed;
 	Sound->Rpm = FMath::FInterpTo(Sound->Rpm.load(), FMath::Clamp(Revs, 0.f, 1.35f), Dt, 7.f);
-	Sound->Pitch = Shape->Voice.Pitch;
+	Sound->Pitch = Shape->EnginePitch;
+	if (Sound->HasVoice())
+	{
+		// The truck's lids clap whenever you let go of the gas. The bike pops after a while of full gas, and when a boost ends.
+		const bool bLetGo = FullGas > (Shape->bBike ? 1.f : 0.15f) && In.Throttle < 0.2f;
+		if (bLetGo || (Shape->bBike && bBoostWas && !State.bBoosting)) Sound->Cue(FCarVoice::Lid, 1.f);
+		FullGas = In.Throttle > 0.8f ? FullGas + Dt : 0.f;
+		bBoostWas = State.bBoosting;
+	}
 	Sound->Load = FMath::Abs(In.Throttle) * (bAir ? 0.4f : 1.f);
 	Sound->Boost = State.bBoosting ? 1.f : 0.f;
 	Sound->Skid = State.GroundedWheels && State.Ground != EBuggyGround::Water ? FMath::Clamp((FMath::Abs(State.SlipAngle) - 8.f) / 26.f, 0.f, 1.f) * FMath::Min(Speed / 10.f, 1.f) : 0.f;

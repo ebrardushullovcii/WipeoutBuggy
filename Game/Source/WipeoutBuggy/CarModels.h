@@ -30,17 +30,6 @@ struct FCarPart
 	int32 Axle = 0;
 };
 
-/** How a car sounds. Today EngineSound.cpp makes every engine itself, and only the pitch differs. */
-struct FCarVoice
-{
-	/** Below 1 a big slow engine, above 1 a small quick one. */
-	float Pitch = 1.f;
-	/** How hard the thud of a landing is. */
-	float Thump = 1.f;
-	/** Recorded sounds for this car, as the start of their names in art/sound: Engine_idle, Engine_drive, Engine_full, Engine_boost, Engine_land. Empty until there are any. */
-	const TCHAR* Engine = nullptr;
-};
-
 /** What sets one car apart from another, besides its numbers in data/cars.csv: its shape, its parts, its size and how heavy it feels. */
 struct FCarModel
 {
@@ -77,7 +66,8 @@ struct FCarModel
 	/** Exhausts in cm from the middle of the box, on the right side. The left one mirrors it. */
 	FVector Exhaust = FVector(-182, 58, -14), FlameWay = FVector(-1, 0, 0);
 	float FlameSize = 1.f, DustSize = 1.f;
-	FCarVoice Voice;
+	/** Only for cars without recordings in art/sound: below 1 a big slow engine, above 1 a small quick one. */
+	float EnginePitch = 1.f;
 
 	/** Half its length and width, for running into surfers. */
 	FVector2f Box = FVector2f(190, 125);

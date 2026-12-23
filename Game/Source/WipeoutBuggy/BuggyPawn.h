@@ -153,6 +153,8 @@ private:
 	TArray<FPart> Parts;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> PartMeshes; // keeps them alive
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Worn;
+	float FullGas = 0.f; // seconds of it, for the pops when you let go
+	bool bBoostWas = false;
 	float BikeLean = 0.f, WeightUp = 0.f, WeightSpeed = 0.f, JawOpen = 0.f, JawSpeed = 0.f, FlapOpen = 0.f;
 	float WheelTurn[4] = {};
 	float DustDebt = 0.f, FlameDebt = 0.f;

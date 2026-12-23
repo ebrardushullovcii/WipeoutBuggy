@@ -42,7 +42,7 @@ namespace
 		C.Parts.Add({ TEXT("Flap_R"), ECarPart::Flap, FVector(-1.035, 1.385, 2.935) });
 		C.Seat = FVector(-12, 0, 90);
 		C.Exhaust = FVector(-140, 103.5, 170); C.FlameWay = FVector(-0.5, 0, 0.87); // out of the two stacks behind the cab
-		C.FlameSize = 1.6f; C.DustSize = 1.7f; C.Voice.Pitch = 0.7f; C.Voice.Thump = 1.5f;
+		C.FlameSize = 1.6f; C.DustSize = 1.7f; C.EnginePitch = 0.7f;
 		C.Box = FVector2f(285, 185); C.WaveSize = 1.5f;
 		C.Feel = [](UBuggyTuning& T)
 		{
@@ -83,7 +83,7 @@ namespace
 		}
 		C.Driver = TEXT("/Game/Art/Rider/Rider.Rider"); C.DriverMove = TEXT("/Game/Art/Rider/Nana_Ride.Nana_Ride");
 		C.Exhaust = FVector(-128, 47, 30);
-		C.FlameSize = 0.75f; C.DustSize = 0.7f; C.Voice.Pitch = 1.35f; C.Voice.Thump = 0.7f;
+		C.FlameSize = 0.75f; C.DustSize = 0.7f; C.EnginePitch = 1.35f;
 		C.Box = FVector2f(140, 60); C.WaveSize = 0.8f;
 		C.Feel = [](UBuggyTuning& T)
 		{

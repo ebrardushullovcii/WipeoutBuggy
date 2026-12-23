@@ -247,6 +247,10 @@ def make_sounds():
         if clean_file(f) in loops: s.set_editor_property('looping', True)
     for f in todo: done(f'{dest}/{clean_file(f)}', f, 'sound 1')
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'sounds.csv'), DATA)
+    # The cars' engines are mixed by EngineSound.cpp from the plain files, so they travel as they are.
+    shutil.copy(os.path.join(src, 'engines.csv'), DATA); into = os.path.join(DATA, 'engines'); shutil.rmtree(into, ignore_errors=True); os.makedirs(into)
+    for l in open(os.path.join(src, 'engines.csv'), encoding='utf8').read().splitlines()[1:]:
+        for f in glob.glob(os.path.join(src, 'effects', l.split(',')[1] + '_*.wav')): shutil.copy(f, into)
     say('sounds', len(files), 'files,', len(todo), 'new')
 
 
