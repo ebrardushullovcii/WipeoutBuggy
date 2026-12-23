@@ -58,6 +58,7 @@ Surfers come off the ships and walk to the water tank. Keep it from bursting for
 - **Two ways to upgrade:** pay with XP, or wait until the tower has filled its own bar by fighting. Paying empties that bar.
 - **Damaged buggy:** drive into the garage under the tank. It takes a few seconds.
 - **Knocked-out tower:** park next to it, or pay.
+- **Kicker, the ramp tower:** drive between her sneakers and hold the gas for a flip. The better your jump, the higher her score, and every flip makes her kid shoot faster for a few seconds.
 
 The short list of 5 waves only has normal surfers. Switch to all 15 waves on the Round page of the F1 menu to meet the rest:
 
@@ -96,6 +97,8 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
+| Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the springy ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+| Big Phony | The decoy at any tier, falling over or taking off right now, from how far surfers fall for him, how many fit around him and how long they stay |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

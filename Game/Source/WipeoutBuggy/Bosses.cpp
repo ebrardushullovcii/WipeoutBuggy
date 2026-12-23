@@ -212,6 +212,17 @@ void ACrowd::BossMeetsCar(FSurfer& S)
 	const FVector V = Car->GetState().Velocity;
 	const float Speed = V.Size2D() / 100.f;
 	FVector2f Out = FMath::Abs(X) / Long > FMath::Abs(Y) / Wide ? F * FMath::Sign(X) : FVector2f(-F.Y, F.X) * FMath::Sign(Y);
+	if (S.Smash > 0.f && Now < S.FrozenUntil && Speed > Round->CarStats().RamMinSpeed * 0.8f)
+	{
+		// Frozen solid by Absolute Zero: the car goes through the ice without a scratch, and the boss feels it.
+		const float Damage = S.Smash;
+		S.Smash = 0.f;
+		Hurt(S, Damage, { S.FrozenBy, NAME_None });
+		S.FrozenUntil = S.StopUntil = Now;
+		Round->BossSmashed(S.Pos);
+		if (!S.bDead) Car->Toss(FVector(Out.X * 700.f, Out.Y * 700.f, 520.f));
+		return;
+	}
 	if (S.Boss.Act == EBossAct::Charge)
 	{
 		// Caught by the ram: up and to the side.

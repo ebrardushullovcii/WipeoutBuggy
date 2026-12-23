@@ -90,6 +90,8 @@ struct FSurfer
 	double AngryUntil = 0, SlowUntil = 0, StopUntil = 0, StopRest = 0, FrozenUntil = 0, WetUntil = 0, PushRest = 0, BurnUntil = 0, NextAttack = 0, HeldUntil = 0, RammedUntil = 0;
 	float Slow = 0.f, Burn = 0.f, Brittle = 1.f, ShatterShare = 0.f, ShatterRadius = 0.f;
 	int32 HeldBy = INDEX_NONE, BurnBy = INDEX_NONE, FrozenBy = INDEX_NONE;
+	/** A frozen boss takes this much once, from the first car that rams it. For Absolute Zero, the freezer FrozenBy. */
+	float Smash = 0.f;
 	// ---- from the car's weapons
 	/** While held, whoever holds them sets the position. HotUntil: hopping over burning ground. FlatUntil: pressed flat, drawn by the weapon. */
 	double HoldUntil = 0, HotUntil = 0, FlatUntil = 0;

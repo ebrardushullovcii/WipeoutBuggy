@@ -151,6 +151,7 @@ public:
 	void Jet(const FVector& From, const FVector& To, bool bHot);
 	void IceBurst(const FVector& At, float RadiusMetres);
 	void IceAge(const FVector& From);
+	void BossSmashed(const FVector& At);
 	void PlaceSnowmen(int32 Road, float Along, float Seconds);
 	void FoamPuff(const FVector& At, float Power);
 	void TowerReady(ATowerActor& T);

@@ -767,6 +767,15 @@ void ARoundGame::MoveDrops(float Dt)
 void ARoundGame::Jet(const FVector& From, const FVector& To, bool bHot) { Jets.Add({ From, To, 0.f, bHot }); Effects->Splash(To, 0.7f, bHot ? EFxLook::Heat : EFxLook::Water); }
 void ARoundGame::IceBurst(const FVector& At, float RadiusMetres) { Effects->Splash(At + FVector(0, 0, 80), 1.1f, EFxLook::Ice); Effects->Ring(At, RadiusMetres * 100.f, FLinearColor(0.5f, 0.88f, 1.f), 0.3f); Noise("IceBurst", At); }
 void ARoundGame::IceAge(const FVector& From) { Effects->Ring(From, 26000.f, FLinearColor(0.7f, 0.93f, 1.f), 1.4f); Noise2D("IceAge"); }
+void ARoundGame::BossSmashed(const FVector& At)
+{
+	for (int32 i = 0; i < 5; ++i) Effects->Splash(At + FVector(FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-260.f, 260.f), 120.f + 160.f * i), 2.6f, EFxLook::Ice);
+	Effects->Ring(At, 2200.f, FLinearColor(0.7f, 0.95f, 1.f), 0.6f); Effects->Ring(At, 1200.f, FLinearColor(1, 1, 1), 0.4f);
+	if (Buggy) { Buggy->Shake(1.f); Buggy->AddBoost(0.5f); }
+	News.Trick = Surfers->Clock(); News.TrickText = TEXT("Smashed!"); News.TrickWorth = TEXT("Right through the ice. +50% boost");
+	Noise("IceBurst", At, 1.6f, 0.7f); Noise("WhaleFlop", At, 1.2f);
+}
+
 void ARoundGame::FoamPuff(const FVector& At, float Power) { Effects->Foam(At, Power); }
 
 void ARoundGame::PlaceSnowmen(int32 Road, float Along, float Seconds)

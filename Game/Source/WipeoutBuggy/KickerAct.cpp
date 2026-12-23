@@ -66,8 +66,9 @@ public:
 		const float Speed = V.Size2D();
 		Guide = 0.f;
 		// Coming at the ramp roughly right: the car is led to the middle. Steering hard still wins.
+		const float Far = T.Stat("RampReach", 20.f) * 100.f + 600.f;
 		const float Way = At.Y > 0.f ? -1.f : 1.f, In = V.Y * Way, Left = FMath::Abs(At.Y);
-		if (S.GroundedWheels > 1 && Left > 150.f && Left < 2600.f && In > 500.f && FMath::Abs(V.X) < In * 0.6f)
+		if (S.GroundedWheels > 1 && Left > 150.f && Left < Far && In > 500.f && FMath::Abs(V.X) < In * 0.6f)
 		{
 			const float Hits = At.X + V.X / In * FMath::Max(Left - Half, 0.f); // where it would cross the front of the ramp
 			if (FMath::Abs(Hits) < 480.f)
@@ -75,7 +76,7 @@ public:
 				// Aim at a point behind the ramp's front, so the car also straightens out.
 				const float Want = FMath::RadiansToDegrees(FMath::Atan2(Way * FMath::Max(Left - 100.f, 500.f), -At.X)), Is = FMath::RadiansToDegrees(FMath::Atan2(V.Y, V.X));
 				const float Off = FMath::FindDeltaAngleDegrees(Is, Want);
-				const float Fade = FMath::Clamp((2600.f - Left) / 900.f, 0.f, 1.f);
+				const float Fade = FMath::Clamp((Far - Left) / 900.f, 0.f, 1.f);
 				Guide = FMath::Clamp(Off * 3.2f, -48.f, 48.f) * Fade * FKicker::Aim / 100.f;
 			}
 		}

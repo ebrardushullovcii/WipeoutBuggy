@@ -462,6 +462,22 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 		for (FSurfer& S : C->Surfers) if (!S.bDead) Freeze(S, Stat("IceAgeSeconds"), !S.Info->bBoss);
 		Round->IceAge(GetActorLocation());
 	}
+	if (Stat("BossFreezeSeconds") > 0.f)
+		for (FSurfer* S : InRange)
+		{
+			// Absolute Zero: a boss turns to ice, and the ring on the ground says "ram me".
+			if (S->bDead || !S->Info->bBoss) continue;
+			if (Every("boss", Stat("BossFreezeEvery", 12.f)))
+			{
+				Freeze(*S, Stat("BossFreezeSeconds"), true);
+				S->Smash = Stat("BossSmashDamage");
+				AimAt(S->Pos + FVector(0, 0, 400));
+				Round->Fx()->Beam(Muzzle(), S->Pos + FVector(0, 0, 400), 200.f, FLinearColor(0.6f, 0.9f, 1.f), 6.f);
+				Round->Fx()->Ring(S->Pos, 1600.f, FLinearColor(0.6f, 0.92f, 1.f), 0.7f); Round->Fx()->Splash(S->Pos + FVector(0, 0, 300), 2.5f, EFxLook::Ice);
+				Round->Noise2D("IceAge");
+			}
+			if (S->Smash > 0.f && C->Clock() < S->FrozenUntil) Round->Fx()->Disc(S->Pos, 620.f + 90.f * FMath::Sin(C->Clock() * 9.0), FLinearColor(0.35f, 0.85f, 1.f), 0.55f);
+		}
 	if (Stat("IceRoadSlow") > 0.f || Stat("StormDps") > 0.f)
 		for (FSurfer* S : InRange)
 		{
