@@ -122,6 +122,12 @@ bool AFxStrips::On(const UObject* Where)
 	return S && S->bArt;
 }
 
+bool AFxStrips::Shows(const UObject* Where, const FVector& At, float Spare)
+{
+	const AFxStrips* Me = Get(Where);
+	return Me && Me->bArt && Most > 0 && Me->Covered <= MostCover && FVector::DistSquared(At, Me->Seen.At) <= FMath::Square(TooFar + Spare);
+}
+
 // ---------------------------------------------------------------- starting one
 
 bool AFxStrips::Make(const FStrip& Strip, FLive& L) const

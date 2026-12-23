@@ -123,6 +123,8 @@ public:
 	static bool On(const UObject* Where);
 	/** True when they also take the place of the little balls. */
 	static bool Instead(const UObject* Where) { return Shown == 1 && On(Where); }
+	/** False when Play would leave out everything within Spare cm of this place, because it's too far away or the screen is full. Ask before working out details. */
+	static bool Shows(const UObject* Where, const FVector& At, float Spare = 0.f);
 
 	// ---- For the F1 test menu
 	/** 0 little balls as before, 1 strips, 2 both on top of each other. */

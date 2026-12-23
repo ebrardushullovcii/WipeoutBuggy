@@ -47,6 +47,8 @@ namespace
 bool StripFx::Splash(const UObject* Where, const FVector& At, float Power, EFxLook Look, const FVector& Drift)
 {
 	if (Look == EFxLook::Heat || !AFxStrips::On(Where)) return false;
+	// Finding the ground takes a trace, so first whether anybody would see it. The foot is at most 2.5 m from At, and drops start a little beside it.
+	if (!AFxStrips::Shows(Where, At, 350.f)) return AFxStrips::Instead(Where);
 	// Callers aim at the middle of a surfer or higher. The picture stands on the ground.
 	FVector Foot;
 	const bool bStands = Standing(Where, At, Foot);

@@ -232,9 +232,8 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		Out->FadeOut(0.03f, 0.f);
 	}
 	// Sounds that are over don't count, whichever list they are in.
-	int32 Voices = 0;
-	for (auto& O : All) { O.Value.Now.RemoveAll([](const TWeakObjectPtr<UAudioComponent>& C) { return !C.IsValid() || !C->IsPlaying(); }); Voices += O.Value.Now.Num(); }
-	if (Voices >= MostVoices && !S->bAlways && Away > 2500.0) return;
+	Voices.RemoveAll([](const FVoice& V) { return !V.Sound.IsValid() || !V.Sound->IsPlaying(); });
+	if (Voices.Num() >= MostVoices && !S->bAlways && Away > 2500.0) return;
 
 	int32 Pick = FMath::RandHelper(S->Files.Num());
 	if (Name == "xp_small")
@@ -261,7 +260,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	{
 		// One at a time: whoever cries out doesn't finish the sentence.
 		*Talked = Now;
-		for (auto& O : All) if (O.Value.Group == S->Group) for (const auto& C : O.Value.Now) if (C.IsValid()) C->FadeOut(0.05f, 0.f);
+		for (const FVoice& V : Voices) if (V.Group == S->Group && V.Sound.IsValid()) V.Sound->FadeOut(0.05f, 0.f);
 	}
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
 	if (Heard) Heard(S->Files[Pick]->GetName(), At, Volume, Tone);
@@ -271,6 +270,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	if (!C) return;
 	C->bIsUISound = !At; // these keep playing while the game is paused for building
 	S->Now.Add(C);
+	Voices.Add({ C, S->Group });
 }
 
 void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)

@@ -84,12 +84,20 @@ private:
 		/** How high the water was when it chose this place. */
 		double Level = 0.;
 		int32 Tries = 0;
+		/** A beaver looks for the lake in one direction after the other, from here. Which one is next, or INDEX_NONE when it isn't looking. */
+		FVector Shore = FVector::ZeroVector;
+		int32 ShoreWay = INDEX_NONE;
 		/** Something frightened it since the last look, and where that was. */
 		bool bScared = false, bDash = false, bSplashed = false;
 		/** Brought by the F1 menu, on top of the others. It doesn't come back once it's gone. */
 		bool bGuest = false;
 		FVector Fright = FVector::ZeroVector;
 		float Calm = 0.f, NextFeel = 0.f, NextBump = 0.f;
+		/** Tumbleweeds: the ground under it and in front of it at the last look, for how long that holds, and how far it has rolled since. WallAt: how far away something steep was. */
+		double Under = 0., InFront = 0., Reach = 1., Gone = 0., WallAt = 0.;
+		float NextLook = 0.f;
+		FVector LookWay = FVector::ZeroVector;
+		float LookSpeed = 0.f;
 		FWildPose Pose;
 	};
 	struct FCar { FVector At, Vel; };
@@ -106,9 +114,14 @@ private:
 	/** Height of the ground below a place that is close to it, or Else. */
 	double Floor(const FVector& At, double Else) const;
 	/** Whether something steep stands between two places. */
-	bool Wall(const FVector& From, const FVector& To) const;
+	bool Wall(const FVector& From, const FVector& To, double* Away = nullptr) const;
 	/** One try at finding a place for it. */
 	bool FindPlace(FAnimal& A, FVector& At, FVector& Water, bool& bWater);
+	/** Whether it may be there right now: dry, unseen, no car close by and nobody else. */
+	bool Suits(const FAnimal& A, const FVector& At) const;
+	/** Goes on looking for the lake, one direction a call. */
+	bool SearchShore(FAnimal& A, FVector& At, FVector& Water, bool& bWater);
+	bool WaterThatWay(const FVector& At, int32 Way, FVector& Water) const;
 	bool FindWater(const FVector& At, FVector& Water) const;
 	bool Free(const FVector& At) const;
 	void Place(FAnimal& A, const FVector& At, bool bWater, const FVector& Water);
@@ -141,6 +154,8 @@ private:
 	double Level = -5000.;
 	float Time = 0.f, WindYaw = 0.f, NextRound = 0.f;
 	int32 Next = 0;
+	/** Traces so far in this frame. */
+	mutable int32 Traces = 0;
 	int32 ShowKind = INDEX_NONE, ShowMove = 0;
 	FVector ShowAt = FVector::ZeroVector;
 	FWildPose ShowPose;
