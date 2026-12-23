@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Wipeout Buggy · Race controls</title><link rel="stylesheet" href="css/ui.css">
+<!-- The sign with the race controls, for keyboard and gamepad at once. A screenshot of #cut at 2x with a clear background makes unreal/controls-sign.png. -->
+<style>
+html,body{overflow:visible;height:auto;background:transparent}
+#cut{position:absolute;left:0;top:0;padding:26px}
+#sign{width:660px;padding:30px 34px 34px}
+h1{font:400 44px/1 Sign;color:var(--mus);padding-left:14px}
+.head,.r{display:grid;grid-template-columns:286px 146px 160px;align-items:center}
+.head{font:800 24px/1 Road;letter-spacing:.04em;margin:22px 0 10px}.head span,.r span{display:flex;align-items:center;justify-content:center;gap:9px}
+.r{height:58px;border-radius:12px;font:700 30px/1 Road}.r:nth-child(odd){background:rgba(14,27,40,.34)}
+.r b{font-weight:700;padding-left:16px;white-space:nowrap}.r small{font:800 25px/1 Road}
+.r.item{background:var(--mus);color:var(--ink);box-shadow:0 0 0 4px var(--ink);position:relative;z-index:1}.r.item b{font:400 27px/1 Sign}
+.k{top:-2px;flex:none}#duck2{position:absolute!important;right:62px;top:18px;width:66px;filter:drop-shadow(0 4px 0 rgba(14,27,40,.55))}
+</style><body><div id="cut"><div id="sign" class="plate riv"><h1>How to race</h1><img id="duck2" src="img/props/duck.png" alt="">
+<div class="head"><i></i><span>KEYBOARD</span><span>GAMEPAD</span></div><div id="rows"></div></div></div>
+<script>
+const C={A:'#7ED957',B:'#FF6A55',X:'#58B8FF',Y:'#FFD23F'};
+const key=k=>`<i class="k">${k}</i>`,pad=k=>`<i class="k g${k.length>1?' w':''}" style="--gc:${C[k]||'#fff'}">${k}</i>`;
+/* what it does, keys, buttons. A word in small letters is text between them */
+const ROWS=[['Gas',['W'],['RT']],['Brake, reverse',['S'],['LT']],['Steer',['A','D'],['Left stick']],['Boost',['Shift'],['A']],['Brake and drift',['Space'],['B','or','X']],['Hold to flip in the air',['W','or','S'],['RT','or','LT']],
+['Use your item',['E'],['Y','or','LB'],'item'],['Back on track',['R'],['D-pad up']],['Pause',['Esc'],['Menu']],['Race again',['Backspace'],['View']]];
+const put=(l,f)=>`<span>${l.map(x=>/^(or)$/.test(x)?`<small>${x}</small>`:f(x)).join('')}</span>`;
+document.querySelector('#rows').innerHTML=ROWS.map(([n,k,p,c])=>`<div class="r ${c||''}"><b>${n}</b>${put(k,key)}${put(p,pad)}</div>`).join('');
+</script></html>

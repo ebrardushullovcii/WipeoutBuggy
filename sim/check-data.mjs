@@ -54,7 +54,7 @@ for (const f of files(DATA, '.csv')) {
   need(raw[0] !== '\uFEFF', place, 'The file starts with an invisible mark, so the first column has the wrong name.', 'Save it as plain "UTF-8", not as "UTF-8 with BOM" or "CSV UTF-8".');
   need(head.includes(',') || !head.includes(';'), place, 'The columns are separated by semicolons.', 'Save it with commas. Excel uses semicolons in some countries.');
   need(!raw.includes('\uFFFD'), place, 'Some letters are broken.', 'Save the file as UTF-8 and type those letters again.');
-  need(raw.replace('\uFEFF', '').startsWith('Name,') || head.includes(';'), place, 'The first column isn\'t Name.', 'Put the Name column back in front.');
+  need(raw.replace('\uFEFF', '').startsWith(f === 'race_places.csv' ? 'Track,' : 'Name,') || head.includes(';'), place, 'The first column isn\'t Name.', 'Put the Name column back in front.');
   need(raw.trim().split('\n').length > 1, place, 'The table is empty, and the game won\'t start a round without it.', 'Add its rows back.');
 }
 const readme = text(path.join(DATA, 'README.md')), listedFiles = [...(/## Files\n([\s\S]*?)\n## /.exec(readme)?.[1] ?? '').matchAll(/^\| (`[^|]*) \|/gm)].flatMap(m => [...m[1].matchAll(/`(\w+)`/g)].map(x => x[1])); // only plain names are tables, `ground-*.bin.gz` isn't one
@@ -225,7 +225,9 @@ const order = names('maps'), opens = kind => table('unlocks').filter(u => u.Kind
 for (const [t, kind] of [['maps', 'Race'], ['drivers', 'Driver']]) table(t).filter(r => !opens(kind).includes(r.Name)).slice(1).forEach(r => need(!table('unlocks').length, at(t, r), 'Nothing unlocks it, so nobody can ever pick it.', `Add a row with Kind ${kind} to unlocks.`));
 for (const r of table('towers')) if (!r.Ready && !opens('Tower').includes(r.Name)) say(todo, at('towers', r), 'It has no row in unlocks, so it would be there from the start.', 'Add a row with Kind Tower to unlocks if players should earn it.');
 table('unlocks').forEach((u, i, all) => { need(!all.slice(0, i).some(x => x.Kind === u.Kind && x.Unlocks === u.Unlocks), at('unlocks', u), `Another row already unlocks ${u.Unlocks}.`, 'Remove one of them.');
-  if (u.Needs !== 'Stars') return; const maps = u.Kind === 'Race' ? order.indexOf(u.Unlocks) : order.length; need(maps < 0 || u.Amount <= 4*maps, at('unlocks', u), `It needs ${u.Amount} stars, but there are only ${4*maps} by then.`, 'Every map has 4 stars. Lower Amount.'); });
+  if (u.Kind === 'Race') { need(u.Needs === 'StarsForRace' && !u.Amount, at('unlocks', u), 'All races share one rule, StarsForRace in rules.', 'Write StarsForRace under Needs and leave Amount at 0.'); return; }
+  if (u.Needs !== 'Stars') return; need(u.Amount <= 4*order.length, at('unlocks', u), `It needs ${u.Amount} stars, but there are only ${4*order.length}.`, 'Every map has 4 stars. Lower Amount.'); });
+for (const r of table('rules').filter(r => r.Name === 'StarsForRace')) need(r.Value >= 1 && r.Value <= 4, at('rules', r), `A map has 4 stars, so nobody can get ${r.Value}.`, 'Use 1 to 4.');
 
 // ---------------------------------------------------------------- words that the game or the simulation has to know
 

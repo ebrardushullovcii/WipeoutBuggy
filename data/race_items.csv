@@ -1,0 +1,5 @@
+Name,DisplayName,Damage,SpinSeconds,Reach,Speed,Radius,Seconds,FrontWeight,MiddleWeight,BackWeight
+Balloon,Water balloon,18,1.1,75,42,4.2,3,2,5,4
+Banana,Banana board,12,1.2,0,0,1.7,30,6,3,1
+Wave,Mini wave,16,0.9,0,33,3.4,4.5,1,4,5
+Gull,Seagull thief,0,0,400,55,0,0,0,2.5,4

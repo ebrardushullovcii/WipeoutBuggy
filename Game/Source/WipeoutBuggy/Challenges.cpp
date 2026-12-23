@@ -40,6 +40,7 @@ float FChallenges::Need(FName Driver)
 }
 FString FChallenges::Text(FName Driver) { return RuleOf(Driver).Text("What"); }
 bool FChallenges::IsKnown(FName Driver, const UProfile& Me) { return Me.Owns("Map", RuleOf(Driver).Name("OpensWith")); }
+FName FChallenges::MapFor(FName Driver) { return RuleOf(Driver).Name("OpensWith"); }
 FString FChallenges::MapOf(FName Driver) { return FGameData::Get().Table("maps").Get(RuleOf(Driver).Name("OpensWith")).Text("DisplayName"); }
 FString FChallenges::Icon(FName Driver, bool bSmall, bool bWorried) { const FFile& F = FileOf(Driver); return FString(TEXT("driver-")) + F.Slug + (bSmall && F.bCloseUp ? TEXT("-small") : TEXT("")) + (bWorried ? TEXT("-worried") : TEXT("")); }
 FString FChallenges::Photo(FName Driver) { return Driver == "NanaNitro" ? FString(TEXT("nana")) : FString(TEXT("photo-")) + FileOf(Driver).Slug; }
@@ -62,7 +63,7 @@ void FChallenges::Say(FName Driver, const FString& What, bool bNew)
 void FChallenges::Count(UProfile& Me, FName Driver, float To, const FString& What)
 {
 	if (Me.Owns(KDriver, Driver) || !IsKnown(Driver, Me)) return;
-	if (To > Me.Challenge(Driver)) { Me.SetChallenge(Driver, To); Unsaved = FMath::Max(Unsaved, .001f); }
+	if (To > Me.Challenge(Driver)) { Me.SetChallenge(Driver, To); Unsaved = FMath::Max(Unsaved, .001f); SinceCount = 0.f; }
 	if (To + .001f >= Need(Driver))
 	{
 		Me.WelcomeDriver(Driver);
@@ -85,8 +86,13 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 		Places.Reset(); Notes.Reset();
 		if (Round.DriverName() == "Kevin") Say("Kevin", TEXT("Today: ") + FGameData::Get().Table("drivers").Get(Round.ActingDriver()).Text("What"));
 	}
-	// Writing the file takes a moment, so that happens when nothing moves.
-	if (Unsaved > 0.f) { Unsaved += Dt; if (Dt <= 0.f || Round.GetPhase() != ERoundPhase::Fighting || Unsaved > 90.f) { Me.Keep(); Unsaved = 0.f; } }
+	// Writing the file takes a moment, so that happens when nothing moves, or once a drift between two waves is over.
+	if (Unsaved > 0.f)
+	{
+		Unsaved += Dt; SinceCount += Dt;
+		const bool bCalm = Round.GetPhase() != ERoundPhase::Fighting && (SinceCount > 1.f || Unsaved > 20.f);
+		if (Dt <= 0.f || bCalm || Unsaved > 90.f) { Me.Keep(); Unsaved = 0.f; }
+	}
 
 	// Kevin: a whole wave without touching anything.
 	const bool bFight = Round.GetPhase() == ERoundPhase::Fighting;
@@ -106,7 +112,8 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 
 	// The professor: into the sea, out again, and back in.
 	const FBuggyState& S = Car->GetState();
-	const bool bIn = S.WaterDepth > Deep;
+	const bool bIn = S.WaterDepth > Deep || Car->Dips != Dips;
+	Dips = Car->Dips;
 	Dry = bIn || S.GroundedWheels < 2 ? 0.f : Dry + Dt;
 	if (Dry > 1.5f) bWet = false;
 	if (bIn && !bWet)

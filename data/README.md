@@ -23,6 +23,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `unlocks` | One thing you unlock, and what it takes |
 | `wave_scaling` | One wave: open roads, enemy health and damage, `XpMultiplier`, chests on the map |
 | `enemies`, `boss_moves` | One enemy, and one number of a boss's special move |
+| `boss_tips` | One boss and the line about what helps, for the screens |
 | `water_tank` | One look of the tank, used from that share of health down |
 | `cars` | One car as you get it, before any upgrades |
 | `car_extras` | One car's favorite ground, tower bonus and unique trick |
@@ -35,12 +36,17 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `drivers` | One driver |
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
+| `race_tracks`, `race_places` | One race course with its track file, texts and rivals' pace, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>` |
+| `race_types`, `race_rivals` | One kind of rival vehicle, and one of the seven rivals with their character |
+| `race_items`, `race_points`, `race_rules` | One race item, one way to earn style points, and every other race number |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
 | `ground-*.bin.gz` | Where surfers can walk on each map, and how far it is to the tank. Made by `art/map-coast/source/grid.py`, see [Walking grids](#walking-grids) |
 
 ## How the numbers combine
 
 **Enemy health** = `Health` × the wave's `HealthMultiplier` × the difficulty. Bosses use `BossHealth` instead of `EnemyHealth`. Damage works the same way.
+
+**Weapon size.** `Size` in `weapon_levels` is how big a weapon looks: 1 is the full size from the pictures. Every weapon starts small and grows with each level. It says nothing about how far it hits, that is `Radius` and `Reach`. Super weapons start at their `Size` and grow with every wave after the merge.
 
 **Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Playtest` for the 5-wave version. For the full game, take the map's `WaveMode` from `maps`: `Normal` is the coast and `Redwater` is Redwater. `wave_scaling` works the same way. `MidBoss` and `EndBoss` are looked up in `maps`. `MapChests` is how many chests appear on the map. `StartingWeaponLevel` can level the personal wave up by itself, for a version without loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
 
@@ -65,6 +71,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 **Weapon damage** = level damage × (1 + the sum of the damage effects). A critical hit then multiplies by `CritDamage`. `FireRate` divides the interval by (1 + bonus), and `Area` multiplies radius and reach by (1 + bonus). `FlyerDamage` is the share that hits flyers in the air. More on weapons [below](#weapons).
 
 **Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones. Once you own one weapon of a super weapon, the parts you don't have yet are offered more often: `RecipeOfferWeight` times if it needs the car's starting weapon, and `OtherRecipeOfferWeight` times if not. If a part belongs to both kinds, `OtherRecipeOfferWeight` counts. Once you own both weapons, their next levels count `OwnedOfferWeight` × `PairOfferWeight`. Only offer weapons with `Kind` `Weapon` and `Ready` `True`, and only count super weapons that are `Ready`.
+
+**Race rivals.** `TopSpeed`, `Accel` and `BoostSpeed` in `race_types` are shares of the player's car, and `Pace` in `race_rivals` multiplies them. So rivals get faster when the player upgrades. `Fight`, `Brave` and `Tricks` are chances from 0 to 1. `LevelPace` in `race_rules` makes all rivals faster or slower at once.
 
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 
@@ -147,7 +155,7 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `Needs` | Counts |
 |---|---|
 | `Stars` | All stars together |
-| `Win` | Only for races: how many stars you need on the map in `OpensWith`. With 1, any win there is enough |
+| `StarsForRace` | Only for races, and the same for all of them: the rule `StarsForRace` in `rules` says how many stars you need on the map in `OpensWith`. `Amount` stays 0 |
 | `SeaDives`, `DriftSeconds`, `KnightsRammed`, `BossLandings` | Over all rounds. Knights beaten by the car's weapons count too |
 | `DropsInOneRound`, `PlacesInOneRound` | In one round |
 | `JumpsInARow` | Jumps with less than 4 seconds between landing and takeoff |
@@ -255,7 +263,7 @@ Each driver has one bonus: `Stat`, `Op` and `Value` work like the effects. How y
 
 ### Car extras
 
-Suggestions, not in the game yet. `sim/car-extras.mjs` shows exactly how they work.
+Decided. `Ready` means the car is in the game and can be bought. Crowd surfing and the belly flop are in the game, the other tricks, favorite grounds and tower bonuses follow. `sim/car-extras.mjs` shows how the simulation plays them.
 
 - **Favorite ground:** on `FavoriteGround`, tricks and drifts fill `FavoriteBoost` times as much boost. It never changes speed or grip.
 - **Tower bonus:** works for towers within `TowerBonusRadius`, or for `TowerBonusSeconds` after driving past. `BarSpeed` fills their own bars faster, `Delivery` makes them fire faster, `Bodyguard` takes that share off their damage, `MoveTower` lets you tow one to a free square, and `Queue` adds tower damage against surfers who stand around the truck.

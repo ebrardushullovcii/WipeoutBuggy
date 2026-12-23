@@ -333,7 +333,7 @@ void ADriveTest::Steer(float Dt)
 	In.Throttle = Speed < Goal ? FMath::Clamp((Goal - Speed) * 0.8f, 0.25f, 1.f) : Speed > Goal + 1.5f ? -FMath::Clamp((Speed - Goal) * 0.2f, 0.f, 1.f) : 0.1f;
 	In.bBoost = Goal > 21.5f && Speed < Goal;
 
-	// "do": list of { leg, boost, drift, trick: [pitch, steer, delay, hold] }
+	// "do": list of { leg, boost, drift, air_boost: [from, until], trick: [pitch, steer, delay, hold] }
 	const TArray<TSharedPtr<FJsonValue>>* Acts;
 	bool bTrick = false, bPlanned = false;
 	if (Run->TryGetArrayField(TEXT("do"), Acts)) for (const TSharedPtr<FJsonValue>& V : *Acts)
@@ -342,6 +342,9 @@ void ADriveTest::Steer(float Dt)
 		const int32 On = Num(Act, TEXT("leg"), -1);
 		if (On >= 0 && On != Leg) continue;
 		if (Flag(Act, TEXT("boost"))) In.bBoost = true;
+		// "air_boost": [from, until] boosts between these times in the air.
+		const TArray<TSharedPtr<FJsonValue>>* AirBoost;
+		if (Act->TryGetArrayField(TEXT("air_boost"), AirBoost) && S.GroundedWheels == 0 && S.AirTime > (*AirBoost)[0]->AsNumber() && S.AirTime < (*AirBoost)[1]->AsNumber()) In.bBoost = true;
 		if (Flag(Act, TEXT("drift")) && S.GroundedWheels)
 		{
 			In.bDrift = true;

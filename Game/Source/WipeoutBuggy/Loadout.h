@@ -67,6 +67,8 @@ public:
 	const TArray<FName>& WeaponNames() const { return WeaponOrder; }
 	const TArray<FName>& EffectNames() const { return EffectOrder; }
 
+	/** Has it got its mini evolution? The rules for that come next. */
+	bool IsEvolved(FName Name) const { return false; }
 	int32 WeaponLevel(FName Name) const { return LevelIn(Weapons, Name); }
 	int32 EffectLevel(FName Name) const { return LevelIn(Effects, Name); }
 	static int32 MostWeaponLevel(FName Name);

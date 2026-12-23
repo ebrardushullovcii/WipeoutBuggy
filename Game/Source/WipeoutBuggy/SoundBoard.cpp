@@ -47,7 +47,7 @@ namespace
 			{ "TsunamiWave", { { TEXT("tsunami_wave") } } }, { "TsunamiCheer", { { TEXT("tsunami_cheer") } } }, { "TsunamiRide", { { TEXT("tsunami_ride") } } },
 			{ "SpeakerBeat", { { TEXT("speaker_beat") } } }, { "SpeakerLoud", { { TEXT("speaker_loud") } } }, { "DiscoStart", { { TEXT("disco_start") } } }, { "DiscoVoice", { { TEXT("disco_voice") } } }, { "DiscoEnd", { { TEXT("disco_end") } } },
 			{ "HarpoonFire", { { TEXT("harpoon_fire") } } }, { "HarpoonBite", { { TEXT("harpoon_bite") } } }, { "HarpoonHome", { { TEXT("harpoon_home") } } }, { "OctopusSwat", { { TEXT("octopus_swat") } } }, { "OctopusBored", { { TEXT("octopus_bored") } } },
-			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } },
+			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } }, { "TrickNo", { { TEXT("ui_denied"), .8f } } },
 			// ---- loot
 			{ "LootDrop", { { TEXT("loot_drop") } } }, { "LootIdle", { { TEXT("loot_idle") } } }, { "LootOpen", { { TEXT("loot_open"), 1.f, 1.f, 0.f, 1.f, .6f } } }, { "LootChoose", { { TEXT("loot_choose") } } }, { "LootRare", { { TEXT("loot_rare") } } }, { "LootEpic", { { TEXT("loot_epic") } } },
 			{ "LootMerge", { { TEXT("loot_merge") } } }, { "ChestAppear", { { TEXT("chest_appear") } } }, { "ChestGone", { { TEXT("chest_gone") } } },
@@ -69,6 +69,12 @@ namespace
 void USoundBoard::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
+	Open(InRound, false);
+}
+
+void USoundBoard::Open(AActor* InPlace, bool bRace)
+{
+	Place = InPlace;
 	Far = NewObject<USoundAttenuation>(this);
 	Far->Attenuation.AttenuationShapeExtents = FVector(1500.f);
 	Far->Attenuation.FalloffDistance = 10500.f;
@@ -83,13 +89,14 @@ void USoundBoard::Setup(ARoundGame* InRound)
 	const FCsvParser::FRows& Rows = Csv.GetRows();
 	if (Rows.Num() < 2) return;
 	const auto Column = [&](const TCHAR* Name) { return Rows[0].IndexOfByPredicate([Name](const TCHAR* C) { return FCString::Stricmp(C, Name) == 0; }); };
-	const int32 CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority"));
+	const int32 CName = Column(TEXT("Name")), CVersions = Column(TEXT("Versions")), CLoop = Column(TEXT("Loop")), CMost = Column(TEXT("MaxAtOnce")), CGap = Column(TEXT("MinGapMs")), CPitch = Column(TEXT("PitchPercent")), CAlways = Column(TEXT("HighPriority")), CGroup = Column(TEXT("Group")), CGroupGap = Column(TEXT("GroupGapMs"));
 	if (CName < 0 || CVersions < 0) return;
 	for (int32 i = 1; i < Rows.Num(); ++i)
 	{
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
-		if (Name.IsEmpty() || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_"))) continue;
+		if (Name.IsEmpty() || (Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || Name == TEXT("beach_loop") || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume")))) continue;
 		FSound S;
 		const int32 N = FCString::Atoi(*Cell(CVersions));
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
@@ -101,6 +108,8 @@ void USoundBoard::Setup(ARoundGame* InRound)
 		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool();
 		S.Most = FMath::Max(FCString::Atoi(*Cell(CMost)), 1);
 		S.Gap = FCString::Atof(*Cell(CGap)) / 1000.f; S.Pitch = FCString::Atof(*Cell(CPitch)) / 100.f;
+		S.Group = FName(*Cell(CGroup)); S.GroupGap = FCString::Atof(*Cell(CGroupGap)) / 1000.f;
+		if (S.GroupGap > 0.f) Groups.Add(S.Group, -100.0);
 		if (S.Files.Num()) All.Add(FName(*Name), MoveTemp(S));
 	}
 }
@@ -111,6 +120,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 {
 	if (const TArray<FCue>* List = Cues().Find(Event))
 		for (const FCue& C : *List) if (C.Chance >= 1.f || FMath::FRand() < C.Chance) Start(C.Sound, At, Volume * C.Volume, C.Pitch * Pitch, C.Delay, C.From);
+	if (!Cues().Contains(Event)) Start(Event, At, Volume, Pitch, 0.f, 0.f); // no cue: the sound with that name
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
@@ -119,20 +129,22 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch, float Delay, float From)
 {
 	FSound* S = Find(Name);
-	if (!S || !Round || !GEngine || !GEngine->UseSound()) return;
+	if (!S || !Place || !GEngine || (!GEngine->UseSound() && !Heard)) return;
 	if (Delay > 0.f)
 	{
 		// Later, from the beginning. A sound that is stopped to wait is gone for good, because it cleans up after itself.
 		FTimerHandle T; TWeakObjectPtr<USoundBoard> Me = this; TOptional<FVector> Where; if (At) Where = *At;
-		Round->GetWorld()->GetTimerManager().SetTimer(T, [Me, Name, Where, Volume, Pitch, From] { if (Me.IsValid()) Me->Start(Name, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Pitch, 0.f, From); }, Delay, false);
+		Place->GetWorld()->GetTimerManager().SetTimer(T, [Me, Name, Where, Volume, Pitch, From] { if (Me.IsValid()) Me->Start(Name, Where.IsSet() ? &Where.GetValue() : nullptr, Volume, Pitch, 0.f, From); }, Delay, false);
 		return;
 	}
 	const double Now = FPlatformTime::Seconds();
 	if (Now - S->Started < S->Gap) return;
+	double* Talked = Groups.Find(S->Group);
+	if (Talked && S->GroupGap > 0.f && Now - *Talked < (S->Group == "Drivers" ? DriverPause : S->GroupGap)) return;
 	// In the building view the world is quiet.
-	if (At && Round->IsBuilding()) return;
+	if (At && Round && Round->IsBuilding()) return;
 	FVector Ear = FVector::ZeroVector;
-	if (const APlayerController* PC = Round->GetWorld()->GetFirstPlayerController()) if (PC->PlayerCameraManager) Ear = PC->PlayerCameraManager->GetCameraLocation();
+	if (const APlayerController* PC = Place->GetWorld()->GetFirstPlayerController()) if (PC->PlayerCameraManager) Ear = PC->PlayerCameraManager->GetCameraLocation();
 	const double Away = At ? FVector::Dist(*At, Ear) : 0.0;
 	if (Away > 12000.0) return;
 
@@ -160,9 +172,17 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
 	S->Last = Pick; S->Started = Now;
+	if (Talked)
+	{
+		// One at a time: whoever cries out doesn't finish the sentence.
+		*Talked = Now;
+		for (auto& O : All) if (O.Value.Group == S->Group) for (const auto& C : O.Value.Now) if (C.IsValid()) C->FadeOut(0.05f, 0.f);
+	}
 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
-	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Round, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
-		: UGameplayStatics::SpawnSound2D(Round, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
+	if (Heard) Heard(S->Files[Pick]->GetName(), At, Volume, Tone);
+	if (!GEngine->UseSound()) return;
+	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Place, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
+		: UGameplayStatics::SpawnSound2D(Place, S->Files[Pick], Volume * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), Tone, From, nullptr, false, true);
 	if (!C) return;
 	C->bIsUISound = !At; // these keep playing while the game is paused for building
 	S->Now.Add(C);
@@ -179,7 +199,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 	{
 		if (Level <= 0.f) return;
 		S->Files[0]->bLooping = true;
-		C = UGameplayStatics::SpawnSound2D(Round, S->Files[0], FMath::Max(Level, 0.001f), 1.f, 0.f, nullptr, false, false);
+		C = UGameplayStatics::SpawnSound2D(Place, S->Files[0], FMath::Max(Level, 0.001f), 1.f, 0.f, nullptr, false, false);
 		if (!C) return;
 		C->bIsUISound = true;
 	}

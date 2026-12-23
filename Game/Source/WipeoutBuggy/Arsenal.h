@@ -11,6 +11,7 @@
 class ABuggyPawn;
 class AFxField;
 class ARoundGame;
+class FWeaponAct;
 
 /** A weapon's numbers at the moment it fires, with every effect already in them. Lengths in cm. */
 struct FShot
@@ -19,6 +20,10 @@ struct FShot
 	const FWeaponLevelInfo* L = nullptr;
 	int32 Count = 1, Bounces = 0;
 	float Reach = 0, Radius = 0, Damage = 0, Seconds = 0;
+	/** How big it looks. The radius says how far it hits. */
+	float Look = 1;
+	/** The weapon has learned its last trick. */
+	bool bEvolved = false;
 	FName Name() const { return Info ? Info->Name : NAME_None; }
 };
 
@@ -87,23 +92,36 @@ public:
 	// ---- from the F1 menu
 	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;
 	/** Every weapon picks its targets its own way. Off: whoever happens to be in reach, as it used to be. */
-	static inline bool bTastes = false;
+	static inline bool bTastes = true;
+	/** How big weapons look, all of them and one by one. 1 is what weapon_levels.csv says. */
+	static inline float SizeAll = 1.f;
+	static inline TMap<FName, float> SizeOf;
+	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
+	float LookOf(FName Weapon) const;
+	/** 0: the personal wave as in weapon_levels.csv. 1: it comes less often and hits harder, to compare how that feels. */
+	static inline int32 WaveBeat = 0;
 	/** Whoever gets blown away takes others along. */
-	static inline bool bBowling = false;
+	static inline bool bBowling = true;
 	/** Ducks also burst when somebody hits the car. */
-	static inline bool bDucksHitBack = false;
+	static inline bool bDucksHitBack = true;
 	/** How much the beach ball grows for good with every 50 hits, in percent. */
-	static inline float BallGrowth = 0.f;
+	static inline float BallGrowth = 2.5f;
 	/** Fires even with nobody around, to look at the weapons in peace. */
 	static inline bool bAlways = false;
 	/** Which of the car parts and effects are left out of the picture. */
 	static inline bool bHideParts = false;
 
 private:
+	/** Weapons in their own files, see WeaponAct.h. Made when they are first needed. */
+	friend class FWeaponAct;
+	TMap<FName, TSharedPtr<FWeaponAct>> Acts;
+	FWeaponAct* Act(FName Weapon);
+
 	/** One carried weapon: when it may fire again, and its part on the car. */
 	struct FGun
 	{
 		double Next = 0, Fired = -100, Born = -100;
+		int32 BornWave = 0;
 		float Every = 1.f;
 		int32 Place = 0;
 		FPropMemo Memo[2];
@@ -120,7 +138,6 @@ private:
 	struct FStorm { FShot W; FVector2f At; double Born = 0, Until = 0, Next = 0; float Spin = 0; int32 Caught[3] = {}; bool bSeen = true, bSaidBye = false; FPropMemo Memo; };
 	struct FBubble { FShot W; int32 Target = 0, Mood = 0; float T = 0, Yaw = 0; FVector From, At; bool bHeld = false; FPropMemo Memo; };
 	struct FFire { FVector At; FQuat Turn; double Born = 0, Until = 0, Next = 0; float Radius = 200, Length = 3; FShot W; bool bBlue = false; int32 Seed = 0; };
-	struct FWhale { FShot W; FVector To; int32 Target = 0; float T = -0.4f, Yaw = 0; bool bSeen = true, bLanded = false, bFalling = false, bLeft = false; FPropMemo Memo; };
 	struct FFlat { FVector At; float Yaw = 0, T = 0, Life = 1; bool bGone = false; FPropMemo Memo; };
 	struct FTide { FShot W; FVector At, Vel; float Front = 300, T = 0; bool bSeen = true; TSet<int32> Done; TArray<int32> Riders; FPropMemo Memo[10]; };
 	struct FBeat { FShot W; FVector At; float T = 0; bool bSeen = true; TSet<int32> Done; FPropMemo Memo; };
@@ -175,7 +192,6 @@ private:
 	bool FireBoards(const FShot& W);
 	bool FireStorms(const FShot& W);
 	bool FireBubbles(const FShot& W);
-	bool FireWhales(const FShot& W);
 	bool FireTide(const FShot& W);
 	bool FireBeat(const FShot& W);
 	bool FireParty(const FShot& W);
@@ -194,7 +210,6 @@ private:
 	void MoveStorms(float Dt);
 	void MoveBubbles(float Dt);
 	void MoveFire(float Dt);
-	void MoveWhales(float Dt);
 	void MoveTides(float Dt);
 	void MoveBeats(float Dt);
 	void MoveParty(float Dt);
@@ -228,7 +243,6 @@ private:
 	TArray<FStorm> Storms;
 	TArray<FBubble> Bubbles;
 	TArray<FFire> Fires;
-	TArray<FWhale> Whales;
 	TArray<FFlat> Pancakes;
 	TArray<FTide> Tides;
 	TArray<FBeat> Beats;

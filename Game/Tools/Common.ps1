@@ -26,7 +26,8 @@ function Build-Content([string]$Engine, [string]$Art, [string]$Stages, [string]$
   $env:WB_ART = $Art; $env:WB_STAGES = $Stages
   $log = Join-Path $Game "Saved\Logs\$Name.log"
   if (Test-Path $log) { Remove-Item $log }
-  $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_content.py')", '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") "$Name-content"
+  # Starts in an empty level. Opening the whole coast first would take memory for nothing.
+  $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_content.py')", '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry', '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") "$Name-content"
   $p.Process.WaitForExit()
   if (-not (Test-Path $log)) { throw "Unreal didn't start. See $($p.Log)" }
   $lines = @(Get-Content $log | Select-String 'WB:|LogPython: Error' | ForEach-Object { $_.Line })
