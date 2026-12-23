@@ -1,3 +1,3 @@
 Name,DisplayName,PerWave,Reach,Ring,WorksAfter,HealthShare,BossShare,PushBack,StopSeconds,Uses,Seconds,Speed,WakeCount,WakeSeconds,WakeReach,What,Ready
-Grandpa,Grandpa's Nap,1,20,16,1.5,0.35,0.03,12,1.5,1,0,0,4,1,12,Wakes up and shouts everyone away,False
-Goat,Angry goat,1,30,3,0.5,0.35,0.02,10,1.5,15,30,14,0,0,0,Butts back whoever is closest to the tank,False
+Grandpa,Grandpa's Nap,1,20,16,1.5,0.35,0.03,12,1.5,1,0,0,4,1,12,Wakes up and shouts everyone away,True
+Goat,Angry goat,1,30,3,0.5,0.35,0.02,10,1.5,15,30,14,0,0,0,Butts back whoever is closest to the tank,True

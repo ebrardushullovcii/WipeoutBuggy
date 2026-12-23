@@ -310,6 +310,7 @@ void ARoundGame::Tick(float Dt)
 	Surfers->Draw(Dt);
 	DrawWater();
 	Weapons->Draw(Dt);
+	Thrower->Draw(Dt);
 	Effects->Draw();
 }
 

@@ -478,7 +478,7 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 
 namespace
 {
-	/** Every item has its own color: the box, the ring and the picture. */
+	/** Every item has its own color: the drawn ring and the picture. */
 	FLinearColor ItemColor(int32 Slot) { return Slot ? Hex(0x2BC4BC) : Mustard; }
 }
 
@@ -501,9 +501,7 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 			for (int32 k = 0; k <= FMath::RoundToInt(28 * T->Charge(i)); ++k) { const float A = -PI * .5f + k * PI / 14.f; Rim.Add(C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (R - 2.f)); }
 			if (Rim.Num() > 1) P.Line(Rim, ItemColor(i), 6.f);
 		}
-		// A plain box for now
-		const float B = i ? 34.f : 48.f;
-		P.Outlined(C - FVector2f(B, B) * .5f - FVector2f(0, 8), { B, B }, bReady ? bHeld ? Cream : ItemColor(i) : Hex(0x6C7E8E), 6, 4, Ink);
+		P.Image(i ? TEXT("item-goat") : TEXT("item-grandpa"), C - FVector2f(48, 56), { 96, 96 }, bReady ? FLinearColor::White : FLinearColor(.35f, .38f, .42f, .8f));
 		if (T->Left(i) > 1) P.Text(FString::Printf(TEXT("%d"), T->Left(i)), C + FVector2f(34, -52), EFont::Black, 34, Cream, EAlign::Center, 5);
 		if (P.bPad) { const FKeyName K = HintFor(i ? EAct::Item2 : EAct::Item1); P.Key(K, C + FVector2f(-FPainter::KeyWidth(K, true) * .5f, R - 24)); }
 		else
@@ -529,7 +527,7 @@ void SRoundScreens::ItemAim(const FPainter& P) const
 		const FPainter Q = P.Faded(FMath::Clamp((1.6f - Hit.Age) * 3.f, 0.f, 1.f));
 		Q.Text(Hit.People ? FString::Printf(TEXT("%d hit"), Hit.People) : FString(TEXT("Nobody")), O - FVector2f(0, 40 + 50 * EaseOut(FMath::Min(Hit.Age * 2.5f, 1.f))), EFont::Sign, 46, Hit.People ? Mustard : Cream, EAlign::Center, 7);
 	}
-	if (!T->IsAiming()) return;
+	if (!T->IsAiming() || T->HasFloats()) return;
 	const int32 Slot = T->HeldSlot();
 	const FVector At = T->Spot(), From = T->Hand();
 	const FLinearColor C = T->IsBlocked() ? Red : ItemColor(Slot);

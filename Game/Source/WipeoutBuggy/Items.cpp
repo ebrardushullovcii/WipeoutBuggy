@@ -3,9 +3,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
-#include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
-#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "FxField.h"
@@ -13,17 +11,14 @@
 #include "GameFramework/PlayerController.h"
 #include "GameSettings.h"
 #include "MapActors.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
-#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
-	const FName Names[AItemThrower::Slots] = { "Grandpa", "Goat" }; // the boxes stand in for them
+	const FName Names[AItemThrower::Slots] = { "Grandpa", "Goat" };
 	const FLinearColor Paint[AItemThrower::Slots] = { FLinearColor(1.f, .5f, .04f), FLinearColor(.02f, .55f, .55f) };
-	constexpr float Sizes[AItemThrower::Slots] = { 1.9f, 1.2f }; // the boxes, in metres
 	constexpr float LiesFor = 6.f;
 
 	float Rule(FName Name, float Or) { const FDataRow* R = FGameData::Get().Table("rules").Find(Name); return R ? R->Num("Value") : Or; }
@@ -33,21 +28,7 @@ namespace
 AItemThrower::AItemThrower()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
-	// Named here, so a packaged game brings them along.
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	for (int32 i = 0; i < 12; ++i)
-	{
-		UStaticMeshComponent* C = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Box%d"), i));
-		C->SetupAttachment(RootComponent);
-		C->SetStaticMesh(Cube.Object);
-		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		C->SetUsingAbsoluteLocation(true); C->SetUsingAbsoluteRotation(true); C->SetUsingAbsoluteScale(true);
-		C->SetVisibility(false);
-		Meshes.Add(C);
-	}
 }
-
-float AItemThrower::SizeOf(int32 Slot) { return Sizes[Slot]; }
 
 float AItemThrower::InData(int32 Slot, FName Column)
 {
@@ -59,15 +40,16 @@ void AItemThrower::Setup(ARoundGame* InRound)
 {
 	Round = InRound;
 	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) WaterLevel = It->WaterLevel;
-	Boxes.SetNum(Meshes.Num());
-	for (int32 i = 0; i < Boxes.Num(); ++i) Boxes[i].Mesh = Meshes[i];
+	Flying.SetNum(12);
+	Art.Setup(this, TEXT("items.json"));
 	Reset();
 }
 
 void AItemThrower::Reset()
 {
 	Cancel();
-	for (FBox& B : Boxes) { B.bUsed = false; if (B.Mesh) B.Mesh->SetVisibility(false); }
+	for (FThrown& B : Flying) B.bUsed = false;
+	Board = EBoard::Folded; Bend = 0.f; Loops.Reset();
 	Hits.Reset();
 	Thrown = 0; Beaten[0] = Beaten[1] = 0;
 	for (int32 i = 0; i < Slots; ++i) { Count[i] = PerWave; Wait[i] = 0.f; FilledFor[i] = 100.f; }
@@ -95,7 +77,7 @@ FVector2f AItemThrower::Ahead() const
 	return FVector2f(F.X, F.Y);
 }
 
-FVector AItemThrower::Hand() const { return Round->Car()->GetActorTransform().TransformPosition(FVector(-60., 120., 60.)); }
+FVector AItemThrower::Hand() const { return Seat().GetLocation(); }
 float AItemThrower::ArchTo(const FVector& To) const { return 260.f + .22f * FVector::Dist2D(Hand(), To); }
 float AItemThrower::Height(const FVector2f& P, float NearZ) const { return Round->Arms()->Floor(P, NearZ); }
 
@@ -129,30 +111,23 @@ void AItemThrower::Release(int32 Slot, const FKey& Key)
 void AItemThrower::Throw(int32 Slot, const FVector& To, bool bDrop)
 {
 	int32 Pick = 0;
-	for (int32 i = 0; i < Boxes.Num(); ++i)
+	for (int32 i = 0; i < Flying.Num(); ++i)
 	{
-		if (!Boxes[i].bUsed) { Pick = i; break; }
-		if (Boxes[i].Age > Boxes[Pick].Age) Pick = i;
+		if (!Flying[i].bUsed) { Pick = i; break; }
+		if (Flying[i].Age > Flying[Pick].Age) Pick = i;
 	}
-	FBox& B = Boxes[Pick];
-	B.bUsed = true; B.bDown = false; B.Slot = Slot; B.T = B.Age = 0.f;
-	B.From = Hand(); B.To = To;
-	const float Far = FVector::Dist2D(B.From, To) / 100.f;
+	FThrown& B = Flying[Pick];
+	B.bUsed = true; B.bDown = false; B.Slot = Slot; B.Age = 0.f; B.StarAge = 10.f;
+	B.To = To;
+	const float Far = FVector::Dist2D(Hand(), To) / 100.f, Rest = LetGo(bDrop);
 	B.Flight = (bDrop ? .4f : Rule("ItemFlightSeconds", .7f) + Far / FMath::Max(Rule("ItemFlightSpeed", 50.f), 1.f)) * FMath::Max(FlightScale, .05f);
 	B.Arch = bDrop ? 160.f : ArchTo(To);
-	B.Spin = FMath::FRandRange(-1.f, 1.f) * 90.f;
-	if (B.Mesh)
-	{
-		UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(B.Mesh->GetMaterial(0));
-		if (!M) M = B.Mesh->CreateAndSetMaterialInstanceDynamic(0);
-		if (M) M->SetVectorParameterValue("Color", Paint[Slot]);
-		B.Mesh->SetVisibility(true);
-	}
-	Place(B, B.From, .25f);
+	// It stays on the board until the board has swung up.
+	B.T = -Rest / B.Flight;
+	B.Yaw = ToCamera();
 	--Count[Slot]; Wait[Slot] = 0.f;
 	++Thrown;
-	Round->Noise(bDrop ? "BoardFlick" : "BoardFling", B.From);
-	if (bReal && Slot) Round->Noise("GoatFlies", B.From);
+	Round->Noise(bDrop ? "BoardFlick" : "BoardFling", Hand());
 }
 
 // ---------------------------------------------------------------- aiming
@@ -290,16 +265,9 @@ FVector AItemThrower::Stand(const FVector2f& Want, bool& bMoved) const
 
 // ---------------------------------------------------------------- in the air
 
-void AItemThrower::Place(FBox& B, const FVector& Where, float Size)
-{
-	if (!B.Mesh) return;
-	const float S = Sizes[B.Slot] * Size;
-	// The middle of the box, so it stands on the ground when it's down.
-	B.Mesh->SetWorldTransform(FTransform(B.bDown ? FRotator(0, B.Spin, 0) : FRotator(-540.f * B.T, B.Spin, 0), Where + FVector(0, 0, S * 50.f), FVector(S)));
-}
-
 void AItemThrower::Advance(float Dt)
 {
+	if (Round->Car()) MoveBoard(Dt);
 	for (int32 i = 0; i < Slots; ++i)
 	{
 		FilledFor[i] += Dt;
@@ -309,39 +277,47 @@ void AItemThrower::Advance(float Dt)
 	}
 	for (FHit& H : Hits) H.Age += Dt;
 	Hits.RemoveAll([](const FHit& H) { return H.Age > 1.6f; });
-	for (FBox& B : Boxes)
+	for (FThrown& B : Flying)
 	{
 		if (!B.bUsed) continue;
-		B.Age += Dt;
-		if (B.bDown && B.Act != EAct2::Box) { if (B.Slot) GoatRuns(B, Dt); else Grandpa(B, Dt); continue; }
+		B.Age += Dt; B.StarAge += Dt;
+		if (B.bDown && B.Act != EAct2::Dummy) { if (B.Slot) GoatRuns(B, Dt); else Grandpa(B, Dt); continue; }
 		if (B.bDown)
 		{
 			const float Left = LiesFor - B.Age;
-			if (Left <= 0.f) { B.bUsed = false; B.Mesh->SetVisibility(false); continue; }
-			// A small squash when it lands, and a pop at the end.
-			Place(B, B.To, FMath::Min(1.f, Left * 5.f) * (1.f - .18f * FMath::Exp(-B.Age * 9.f) * FMath::Cos(B.Age * 26.f)));
+			if (Left <= 0.f) B.bUsed = false; else Show(B, B.Slot ? "Goat_Mad" : "Grandpa_Sleep", B.Age, FMath::Min(1.f, Left * 5.f));
 			continue;
 		}
+		const bool bOnBoard = B.T < 0.f;
 		B.T += Dt / B.Flight;
+		if (B.T < 0.f || bOnBoard)
+		{
+			// Draw puts it on the board as long as it sits there.
+			const FTransform On = Seat();
+			B.From = B.At = On.GetLocation(); B.Turn = On.GetRotation();
+			Show(B, B.Slot ? "Goat_Hold" : "Grandpa_Sleep", B.Age, HeldSize);
+			if (B.T < 0.f) continue;
+			if (bReal && B.Slot) Round->Noise("GoatFlies", B.From);
+		}
 		if (B.T < 1.f)
 		{
-			Place(B, FMath::Lerp(B.From, B.To, B.T) + FVector(0, 0, B.Arch * 4.f * B.T * (1.f - B.T)), FMath::Lerp(.25f, 1.f, FMath::Min(B.T * 3.f, 1.f)));
+			B.At = FMath::Lerp(B.From, B.To, B.T) + FVector(0, 0, B.Arch * 4.f * B.T * (1.f - B.T));
+			const float Left = (1.f - B.T) * B.Flight, Size = FMath::Lerp(HeldSize, 1.f, FMath::Min(B.T * 3.f, 1.f));
+			// The goat turns so that his feet point down when he arrives.
+			if (!B.Slot) Show(B, "Grandpa_Sleep", B.Age, Size);
+			else if (Left < InAir) Show(B, "Goat_Land", InAir - Left, Size);
+			else Show(B, "Goat_Fly", 20.f * Seconds("Goat_Fly") - (Left - InAir), Size);
 			continue;
 		}
-		B.bDown = true; B.T = 1.f; B.Age = 0.f;
-		Place(B, B.To, 1.f);
-		LastMiss = FVector::Dist2D(B.Mesh->GetComponentLocation(), B.To);
+		B.bDown = true; B.T = 1.f; B.Age = 0.f; B.At = B.To;
 		int32 People = 0;
 		Round->Crowd()->Near(FVector2f(B.To.X, B.To.Y), RingOf(B.Slot) * 100.f, [&People](FSurfer& S) { ++People; if (bShowHits) S.Flash = 1.f; });
 		Hits.Add({ B.To, People, 0.f, B.Slot });
 		Round->Fx()->Ring(B.To + FVector(0, 0, 20), RingOf(B.Slot) * 100.f, Paint[B.Slot], .45f);
 		for (int32 k = 0; k < 8; ++k) Round->Fx()->Puff(B.To + FVector(FMath::FRandRange(-90.f, 90.f), FMath::FRandRange(-90.f, 90.f), 30.f), 70.f, FLinearColor(.85f, .72f, .5f), .5f, .6f, .05f, FVector(FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-260.f, 260.f), 90.f));
 		Round->Noise("MortarLand", B.To, .7f, B.Slot ? 1.3f : .9f);
-		{
-			// Faces the camera, so you see who that is.
-			const FVector2f D = Ahead();
-			B.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-D.Y, -D.X));
-		}
+		// Faces the camera, so you see who that is.
+		B.Yaw = ToCamera();
 		Land(B);
 	}
 }
@@ -358,7 +334,7 @@ namespace ItemsPage
 		UTunePanel* Me = &Panel;
 		const auto I = [Me] { return Items(Me->World()); };
 		P.Switch(TEXT("Throwing"), "ItemsOn", [] { return AItemThrower::bInGame; }, [](bool b) { AItemThrower::bInGame = b; });
-		P.Switch(TEXT("Grandpa and the goat. Off: boxes that do nothing"), "ItemsReal", [] { return AItemThrower::bReal; }, [](bool b) { AItemThrower::bReal = b; });
+		P.Switch(TEXT("Grandpa and the goat do their thing. Off: they only lie there"), "ItemsReal", [] { return AItemThrower::bReal; }, [](bool b) { AItemThrower::bReal = b; });
 		P.Action(TEXT("Fill both up"), [I] { if (AItemThrower* T = I()) T->Fill(); }, [I] { const AItemThrower* T = I(); return T ? FString::Printf(TEXT("%d and %d ready"), T->Left(0), T->Left(1)) : FString(); });
 		P.Choice(TEXT("Ready again by itself"), "ItemAgain", [] { TArray<FString> O; for (const float S : Pauses) O.Add(S < 0.f ? FString(TEXT("Only with a new wave")) : S == 0.f ? FString(TEXT("Right away")) : FString::Printf(TEXT("After %.0f s"), S)); return O; },
 			[] { for (int32 k = 0; k < UE_ARRAY_COUNT(Pauses); ++k) if (AItemThrower::Again == Pauses[k]) return k; return 0; }, [](int32 k) { AItemThrower::Again = Pauses[FMath::Clamp(k, 0, (int32)UE_ARRAY_COUNT(Pauses) - 1)]; });
@@ -387,6 +363,17 @@ namespace ItemsPage
 		P.Number(TEXT("Goat: butts"), TEXT(""), "GoatButts", 5, 1, 100, 0, [] { return AItemThrower::GoatButts; }, [](double V) { AItemThrower::GoatButts = V; }).Starts(15);
 		P.Number(TEXT("Goat: stays for"), TEXT("s"), "GoatSeconds", 5, 5, 120, 0, [] { return AItemThrower::GoatSeconds; }, [](double V) { AItemThrower::GoatSeconds = V; }).Starts(30);
 		P.Number(TEXT("Goat: speed"), TEXT("m/s"), "GoatSpeed", 1, 4, 30, 0, [] { return AItemThrower::GoatSpeed; }, [](double V) { AItemThrower::GoatSpeed = V; }).Starts(14);
+		P.Switch(TEXT("Springboard on the car"), "ItemBoard", [] { return AItemThrower::bBoard; }, [](bool b) { AItemThrower::bBoard = b; });
+		P.Number(TEXT("Springboard: how deep it bends"), TEXT("%"), "ItemBend", 10, 0, 100, 0, [] { return AItemThrower::BendMost * 100.0; }, [](double V) { AItemThrower::BendMost = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Size on the springboard"), TEXT("%"), "ItemHeldSize", 5, 10, 50, 0, [] { return AItemThrower::HeldSize * 100.0; }, [](double V) { AItemThrower::HeldSize = V / 100.0; }).Starts(25);
+		P.Switch(TEXT("Aim with a rope of floats. Off: drawn lines"), "ItemFloats", [] { return AItemThrower::bFloats; }, [](bool b) { AItemThrower::bFloats = b; });
+		P.Number(TEXT("Floats: space between them"), TEXT("%"), "ItemFloatGap", 25, 50, 300, 0, [] { return AItemThrower::FloatGap * 100.0; }, [](double V) { AItemThrower::FloatGap = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Floats: size"), TEXT("%"), "ItemFloatSize", 10, 50, 200, 0, [] { return AItemThrower::FloatSize * 100.0; }, [](double V) { AItemThrower::FloatSize = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Floats: speed"), TEXT("m/s"), "ItemFloatSpeed", 0.5, 0, 5, 1, [] { return AItemThrower::FloatSpeed; }, [](double V) { AItemThrower::FloatSpeed = V; }).Starts(1);
+		P.Number(TEXT("Column of light in the ring"), TEXT("m"), "ItemColumn", 1, 0, 12, 0, [] { return AItemThrower::ColumnTall; }, [](double V) { AItemThrower::ColumnTall = V; }).Starts(6);
+		P.Switch(TEXT("Always show the red marks"), "ItemRed", [] { return AItemThrower::bAlwaysRed; }, [](bool b) { AItemThrower::bAlwaysRed = b; });
+		// Only for looking at them, so it's off again with the next start.
+		P.Choice(TEXT("Watch a movement in front of the car"), NAME_None, [] { TArray<FString> O = { TEXT("None") }; for (const TCHAR* C : AItemThrower::Clips()) O.Add(FString(C).Replace(TEXT("_"), TEXT(" "))); return O; }, [] { return AItemThrower::TryClip; }, [](int32 k) { AItemThrower::TryClip = k; });
 		P.Switch(TEXT("Show how many were inside when it landed"), "ItemHits", [] { return AItemThrower::bShowHits; }, [](bool b) { AItemThrower::bShowHits = b; });
 	}, [](UWorld* W) { return Items(W) != nullptr; });
 }

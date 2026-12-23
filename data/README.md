@@ -30,7 +30,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `water_tank` | One look of the tank, used from that share of health down |
 | `cars` | One car as you get it, before any upgrades |
 | `car_extras` | One car's favorite ground, tower bonus and unique trick |
-| `items` | One item the car can throw, see [docs/road-items.md](../docs/road-items.md). Until they're in the game, a plain box flies with their `Reach` and `Ring` |
+| `items` | One item the car can throw, see [docs/road-items.md](../docs/road-items.md) |
 | `towers`, `tower_upgrades` | One tower, and one of its 12 upgrades with price and text |
 | `tower_stats` | One number of a tower or upgrade |
 | `merged_towers` | What two tier 6 towers become, and the one extra power they get |
