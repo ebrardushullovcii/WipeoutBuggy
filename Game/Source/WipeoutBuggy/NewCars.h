@@ -34,6 +34,8 @@ struct FNewCars
 	static float Worth(const ARoundGame& Round, const FDamageFrom& From);
 	/** How many times its usual XP a tower's own fighting puts into its bar. The buggy is a good neighbor. */
 	static float BarSpeed(const ARoundGame& Round, const ATowerActor& Tower);
+	/** How much of its damage a tower really takes, as a share. The monster truck is a bodyguard. */
+	static float Guarded(const ARoundGame& Round, const ATowerActor& Tower);
 	static void Beaten(ARoundGame& Round, const FSurfer& S, const FDamageFrom& From);
 	/** The extra boost for a landing on the favorite ground, already added. */
 	static float Landed(ARoundGame& Round, const FBuggyLanding& L, float Earned);

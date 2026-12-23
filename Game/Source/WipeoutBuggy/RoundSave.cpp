@@ -454,7 +454,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		if (const int32 Lead = (int32)Num(One, TEXT("lead"), 0.0, 1.0, Want[0] >= Want[1] ? 0.0 : 1.0); T->Tier[Lead] > 2) AEndless::SetLead(&R, *T, Lead);
 		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, 1e6); // more than one bar, when a free upgrade was waiting
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
-		if (Yes(One, TEXT("out"))) T->HurtTower(T->MaxHealth * 2.f);
+		if (Yes(One, TEXT("out"))) { T->Health = 0.f; T->HurtTower(1.f); }
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);
 		if (T->Character()) T->Character()->PutBack((float)Num(One, TEXT("saved"), 0.0, 1e6)); // last, because the bank spills half when it is knocked out
 	}
@@ -719,7 +719,7 @@ void FRoundSave::Example(ARoundGame& R)
 		while (T->Tier[0] < i + 1 && T->CanUpgrade(0)) T->Upgrade(0);
 		T->Feed(T->BarSize() * .4f);
 	}
-	if (R.Towers.Num() > 1) { R.Towers[0]->HurtTower(R.Towers[0]->MaxHealth * .5f); R.Towers[1]->HurtTower(R.Towers[1]->MaxHealth * 2.f); }
+	if (R.Towers.Num() > 1) { R.Towers[0]->HurtTower(R.Towers[0]->MaxHealth * .5f); R.Towers[1]->Health = 0.f; R.Towers[1]->HurtTower(1.f); }
 	R.LinkTowers();
 	int32 Level = 1;
 	for (const FName N : { FName("SharkPack"), FName("BeachBall"), FName("FireTrail") }) R.Weapons->Load.Give(N, Level++ % 3 + 1);
