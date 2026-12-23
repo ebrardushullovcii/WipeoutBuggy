@@ -2,11 +2,11 @@
 
 The details behind the decisions in the [game plan](game-plan.md).
 
-**Decided on 23 December 2026:** all five towers (A), one trick button per car (B), the shrines and secrets (D), the driver unlocks (E), and unlocking with stars, points and challenges (F). The game has **three maps**: the hilly coast, the red canyon and the giant dam.
+**Decided on 23 December 2026:** all five towers (A), one trick button per car (B), the shrines and secrets (D), the driver unlocks (E), and unlocking with stars, points and challenges (F). The game starts with **three maps**: the hilly coast, the red canyon and the giant dam. More follow later.
 
 **Also decided:** the twelve merged towers (C), more may follow later, and four very different jobs for four tower paths that used to be alike (H).
 
-**Still open:** the numbers for endless mode (G).
+Endless mode (G) got its rules later, see [endless.md](endless.md). What's still open is in [decisions.md](decisions.md#still-open).
 
 ## The idea behind the towers
 
@@ -146,7 +146,7 @@ With these twelve, every set of four towers has at least one pair that can merge
 
 ## F · How everything gets unlocked
 
-**Stars open the way, garage points buy cars and upgrades, and challenges bring the drivers.** Made for about 45 minutes at a time, which is one round, a race or a challenge, and a visit to the garage.
+**Stars open the towers, garage points buy cars and upgrades, and challenges bring the drivers.** Made for about 45 minutes at a time, which is one round, a race or a challenge, and a visit to the garage.
 
 ### F1 · Stars
 
@@ -163,16 +163,14 @@ A win on a harder difficulty also gives you the easier stars. So nobody has to p
 
 | Stars | What you get |
 |---:|---|
-| 1 | **Big Phony, the decoy,** and the race to Redwater opens |
+| 1 | **Big Phony, the decoy** |
 | 3 | **Kicker, the ramp tower** |
-| 4 | The race to the giant dam opens |
 | 6 | **Gurgle, the whirlpool** |
 | 8 | **Whistler, the lifeguard post** |
 | 10 | **Glare, the lighthouse** |
 
 - **On the first day there are exactly four towers.** You bring all of them and have nothing to choose. The choice starts with your first win.
-- **Why the dam needs 4 stars:** without that, an average player reached the finale after an hour and a half. Now it takes a bit more than two.
-- **You can play everything on easy.** Winning the coast and Redwater and staying for 5 waves of endless on both gives exactly 4 stars. That takes about 3 hours.
+- **Maps don't need stars.** Win a map on any difficulty, then win the race to the next one. There's no way around the race, and you can try it as often as you like.
 
 ### F2 · Cars cost garage points
 

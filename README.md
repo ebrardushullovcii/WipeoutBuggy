@@ -1,6 +1,5 @@
 # Wipeout Buggy
 
-*Working title.*
 
 Megabonk in a buggy, with towers you build around the map. Surfers want to break open your giant water tank to make the ultimate wave. You drive a buggy that keeps getting more ridiculous, while your towers hold the places you can't be.
 
@@ -18,7 +17,7 @@ Megabonk in a buggy, with towers you build around the map. Surfers want to break
 
 - [Working on this project](AGENTS.md): standing preferences, like always growing the F1 test menu.
 - [Decisions](docs/decisions.md): what's decided and what's still open. Read this first. The newest decision wins, also over the game plan.
-- [Game plan](docs/game-plan.md): how the game works. If the docs disagree, this one wins.
+- [Game plan](docs/game-plan.md): how the game works, in detail.
 - [How to run it](docs/how-to-run.md): playing, controls, building and importing the art.
 - [Building on the driving](docs/building-on-the-driving.md): for whoever adds the next part.
 - [Idea box](docs/ideas.md): ideas that didn't make the plan but might be useful later.
