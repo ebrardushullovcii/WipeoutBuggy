@@ -91,6 +91,9 @@ namespace
 			{ "TowerRepair", { { TEXT("tower_repair_done") } } }, { "TowerRepairPaid", { { TEXT("tower_repair_paid") } } }, { "TowerPark", { { TEXT("tower_repair_park") } } }, { "Denied", { { TEXT("ui_denied") } } }, { "TowerFree", { { TEXT("xp_large"), 1.f, 1.12f } } }, { "TowerOut", { { TEXT("tower_knocked") } } }, { "Trick", { { TEXT("xp_large") } } },
 			// ---- the car's weapons
 			{ "SharkBite", { { TEXT("shark_bite") } } }, { "BallThrow", { { TEXT("ball_throw") } } }, { "BallBounce", { { TEXT("ball_bounce") } } }, { "MortarFire", { { TEXT("mortar_fire") } } }, { "MortarLand", { { TEXT("mortar_land") } } },
+			// ---- thrown from the car
+			{ "BoardFling", { { TEXT("board_fling") } } }, { "BoardFlick", { { TEXT("board_flick") } } }, { "GrandpaLands", { { TEXT("grandpa_lands") } } }, { "GrandpaWakes", { { TEXT("grandpa_wakes") } } }, { "GrandpaShouts", { { TEXT("grandpa_shouts") } } },
+			{ "GrandpaFolds", { { TEXT("grandpa_folds") } } }, { "GoatFlies", { { TEXT("goat_flies") } } }, { "GoatLands", { { TEXT("goat_lands") } } }, { "GoatButts", { { TEXT("goat_butts") } } }, { "GoatMad", { { TEXT("goat_mad") } } }, { "GoatLeaves", { { TEXT("goat_leaves") } } },
 			{ "DuckOut", { { TEXT("duck_out") } } }, { "DuckBoom", { { TEXT("duck_boom") } } }, { "BoardThrow", { { TEXT("boomerang_throw") } } }, { "BoardCatch", { { TEXT("boomerang_catch") } } },
 			{ "TornadoStart", { { TEXT("tornado_start") } } }, { "TornadoEnd", { { TEXT("tornado_end") } } }, { "BubbleBlow", { { TEXT("bubble_blow") } } }, { "BubblePop", { { TEXT("bubble_pop") } } },
 			{ "MeteorFall", { { TEXT("meteor_fall") } } }, { "MeteorLand", { { TEXT("meteor_land") } } }, { "MeteorRex", { { TEXT("meteor_rex") } } }, { "FireStart", { { TEXT("fire_start") } } },

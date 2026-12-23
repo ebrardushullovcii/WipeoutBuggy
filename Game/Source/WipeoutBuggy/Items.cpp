@@ -47,6 +47,8 @@ AItemThrower::AItemThrower()
 	}
 }
 
+float AItemThrower::SizeOf(int32 Slot) { return Sizes[Slot]; }
+
 float AItemThrower::InData(int32 Slot, FName Column)
 {
 	const FDataRow* R = FGameData::Get().Table("items").Find(Names[Slot]);
@@ -67,7 +69,7 @@ void AItemThrower::Reset()
 	Cancel();
 	for (FBox& B : Boxes) { B.bUsed = false; if (B.Mesh) B.Mesh->SetVisibility(false); }
 	Hits.Reset();
-	Thrown = 0;
+	Thrown = 0; Beaten[0] = Beaten[1] = 0;
 	for (int32 i = 0; i < Slots; ++i) { Count[i] = PerWave; Wait[i] = 0.f; FilledFor[i] = 100.f; }
 }
 
@@ -149,7 +151,8 @@ void AItemThrower::Throw(int32 Slot, const FVector& To, bool bDrop)
 	Place(B, B.From, .25f);
 	--Count[Slot]; Wait[Slot] = 0.f;
 	++Thrown;
-	Round->Noise("BoardThrow", B.From, .8f, Slot ? 1.15f : .85f);
+	Round->Noise(bDrop ? "BoardFlick" : "BoardFling", B.From);
+	if (bReal && Slot) Round->Noise("GoatFlies", B.From);
 }
 
 // ---------------------------------------------------------------- aiming
@@ -310,6 +313,7 @@ void AItemThrower::Advance(float Dt)
 	{
 		if (!B.bUsed) continue;
 		B.Age += Dt;
+		if (B.bDown && B.Act != EAct2::Box) { if (B.Slot) GoatRuns(B, Dt); else Grandpa(B, Dt); continue; }
 		if (B.bDown)
 		{
 			const float Left = LiesFor - B.Age;
@@ -333,6 +337,12 @@ void AItemThrower::Advance(float Dt)
 		Round->Fx()->Ring(B.To + FVector(0, 0, 20), RingOf(B.Slot) * 100.f, Paint[B.Slot], .45f);
 		for (int32 k = 0; k < 8; ++k) Round->Fx()->Puff(B.To + FVector(FMath::FRandRange(-90.f, 90.f), FMath::FRandRange(-90.f, 90.f), 30.f), 70.f, FLinearColor(.85f, .72f, .5f), .5f, .6f, .05f, FVector(FMath::FRandRange(-260.f, 260.f), FMath::FRandRange(-260.f, 260.f), 90.f));
 		Round->Noise("MortarLand", B.To, .7f, B.Slot ? 1.3f : .9f);
+		{
+			// Faces the camera, so you see who that is.
+			const FVector2f D = Ahead();
+			B.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-D.Y, -D.X));
+		}
+		Land(B);
 	}
 }
 
@@ -347,16 +357,17 @@ namespace ItemsPage
 	{
 		UTunePanel* Me = &Panel;
 		const auto I = [Me] { return Items(Me->World()); };
-		P.Switch(TEXT("Throwing boxes"), "ItemsOn", [] { return AItemThrower::bInGame; }, [](bool b) { AItemThrower::bInGame = b; });
+		P.Switch(TEXT("Throwing"), "ItemsOn", [] { return AItemThrower::bInGame; }, [](bool b) { AItemThrower::bInGame = b; });
+		P.Switch(TEXT("Grandpa and the goat. Off: boxes that do nothing"), "ItemsReal", [] { return AItemThrower::bReal; }, [](bool b) { AItemThrower::bReal = b; });
 		P.Action(TEXT("Fill both up"), [I] { if (AItemThrower* T = I()) T->Fill(); }, [I] { const AItemThrower* T = I(); return T ? FString::Printf(TEXT("%d and %d ready"), T->Left(0), T->Left(1)) : FString(); });
 		P.Choice(TEXT("Ready again by itself"), "ItemAgain", [] { TArray<FString> O; for (const float S : Pauses) O.Add(S < 0.f ? FString(TEXT("Only with a new wave")) : S == 0.f ? FString(TEXT("Right away")) : FString::Printf(TEXT("After %.0f s"), S)); return O; },
 			[] { for (int32 k = 0; k < UE_ARRAY_COUNT(Pauses); ++k) if (AItemThrower::Again == Pauses[k]) return k; return 0; }, [](int32 k) { AItemThrower::Again = Pauses[FMath::Clamp(k, 0, (int32)UE_ARRAY_COUNT(Pauses) - 1)]; });
 		P.Number(TEXT("How many per wave"), TEXT(""), "ItemsPerWave", 1, 1, 10, 0, [] { return AItemThrower::PerWave; }, [I](double V) { AItemThrower::PerWave = FMath::RoundToInt(V); if (AItemThrower* T = I()) T->Fill(); }).Starts(1);
 		P.Number(TEXT("Longest throw of both"), TEXT("%"), "ItemReach", 25, 25, 300, 0, [] { return AItemThrower::ReachScale * 100.0; }, [](double V) { AItemThrower::ReachScale = V / 100.0; }).Starts(100);
-		P.Number(TEXT("Orange box: longest throw"), TEXT("m"), "ItemReach1", 5, 0, 60, 0, [] { return AItemThrower::ReachOf(0) / AItemThrower::ReachScale; }, [](double V) { AItemThrower::Reach[0] = V; }).Starts(AItemThrower::InData(0, "Reach"));
-		P.Number(TEXT("Orange box: size of the ring"), TEXT("m"), "ItemRing1", 1, 1, 30, 0, [] { return AItemThrower::RingOf(0); }, [](double V) { AItemThrower::Ring[0] = V; }).Starts(AItemThrower::InData(0, "Ring"));
-		P.Number(TEXT("Teal box: longest throw"), TEXT("m"), "ItemReach2", 5, 0, 60, 0, [] { return AItemThrower::ReachOf(1) / AItemThrower::ReachScale; }, [](double V) { AItemThrower::Reach[1] = V; }).Starts(AItemThrower::InData(1, "Reach"));
-		P.Number(TEXT("Teal box: size of the ring"), TEXT("m"), "ItemRing2", 1, 1, 30, 0, [] { return AItemThrower::RingOf(1); }, [](double V) { AItemThrower::Ring[1] = V; }).Starts(AItemThrower::InData(1, "Ring"));
+		P.Number(TEXT("Grandpa: longest throw"), TEXT("m"), "ItemReach1", 5, 0, 60, 0, [] { return AItemThrower::ReachOf(0) / AItemThrower::ReachScale; }, [](double V) { AItemThrower::Reach[0] = V; }).Starts(AItemThrower::InData(0, "Reach"));
+		P.Number(TEXT("Grandpa: reach of the shout"), TEXT("m"), "ItemRing1", 1, 1, 30, 0, [] { return AItemThrower::RingOf(0); }, [](double V) { AItemThrower::Ring[0] = V; }).Starts(AItemThrower::InData(0, "Ring"));
+		P.Number(TEXT("Goat: longest throw"), TEXT("m"), "ItemReach2", 5, 0, 60, 0, [] { return AItemThrower::ReachOf(1) / AItemThrower::ReachScale; }, [](double V) { AItemThrower::Reach[1] = V; }).Starts(AItemThrower::InData(1, "Reach"));
+		P.Number(TEXT("Goat: size of the ring"), TEXT("m"), "ItemRing2", 1, 1, 30, 0, [] { return AItemThrower::RingOf(1); }, [](double V) { AItemThrower::Ring[1] = V; }).Starts(AItemThrower::InData(1, "Ring"));
 		P.Number(TEXT("Time in the air"), TEXT("%"), "ItemFlight", 25, 25, 300, 0, [] { return AItemThrower::FlightScale * 100.0; }, [](double V) { AItemThrower::FlightScale = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("The ring looks for crowds"), "ItemLooks", [] { return AItemThrower::bLooks; }, [](bool b) { AItemThrower::bLooks = b; });
 		P.Number(TEXT("The ring sticks to crowds from"), TEXT("m"), "ItemStick", 1, 0, 20, 0, [] { return AItemThrower::Stick; }, [](double V) { AItemThrower::Stick = V; }).Starts(6);
@@ -366,6 +377,16 @@ namespace ItemsPage
 		P.Number(TEXT("Speed of time while aiming"), TEXT("%"), "ItemTime", 10, 20, 100, 0, [] { return AItemThrower::AimTime * 100.0; }, [](double V) { AItemThrower::AimTime = V / 100.0; }).Starts(100);
 		// The same button as in the settings, so it's kept there.
 		P.Switch(TEXT("RB throws. Off: RB drifts, and the D-pad throws"), NAME_None, [] { return FGameSettings::Get().KeyOf(EAct::Item2, true) != EKeys::Gamepad_DPad_Right; }, [](bool b) { FGameSettings::Get().Bind(EAct::Item2, true, b ? EKeys::Gamepad_RightShoulder : EKeys::Gamepad_DPad_Right); }).Starts(1);
+		for (int32 i = 0; i < AItemThrower::Slots; ++i)
+		{
+			P.Number(i ? TEXT("Goat: strength") : TEXT("Grandpa: strength of the shout"), TEXT("%"), i ? FName("ItemPower2") : FName("ItemPower1"), 10, 0, 500, 0, [i] { return AItemThrower::Power[i] * 100.0; }, [i](double V) { AItemThrower::Power[i] = V / 100.0; }).Starts(100);
+			P.Number(i ? TEXT("Goat: how far they fly back") : TEXT("Grandpa: how far they fly back"), TEXT("%"), i ? FName("ItemPush2") : FName("ItemPush1"), 10, 0, 300, 0, [i] { return AItemThrower::PushScale[i] * 100.0; }, [i](double V) { AItemThrower::PushScale[i] = V / 100.0; }).Starts(100);
+		}
+		P.Number(TEXT("Grandpa: shouts after"), TEXT("s"), "GrandpaAfter", 0.5, 0, 5, 1, [] { return AItemThrower::ShoutAfter >= 0.f ? AItemThrower::ShoutAfter : AItemThrower::InData(0, "WorksAfter"); }, [](double V) { AItemThrower::ShoutAfter = V; }).Starts(AItemThrower::InData(0, "WorksAfter"));
+		P.Number(TEXT("Grandpa: sleeps on when fewer are near than"), TEXT(""), "GrandpaSleeps", 1, 0, 20, 0, [] { return AItemThrower::SleepsBelow; }, [](double V) { AItemThrower::SleepsBelow = FMath::RoundToInt(V); }).Starts(4);
+		P.Number(TEXT("Goat: butts"), TEXT(""), "GoatButts", 5, 1, 100, 0, [] { return AItemThrower::GoatButts; }, [](double V) { AItemThrower::GoatButts = V; }).Starts(15);
+		P.Number(TEXT("Goat: stays for"), TEXT("s"), "GoatSeconds", 5, 5, 120, 0, [] { return AItemThrower::GoatSeconds; }, [](double V) { AItemThrower::GoatSeconds = V; }).Starts(30);
+		P.Number(TEXT("Goat: speed"), TEXT("m/s"), "GoatSpeed", 1, 4, 30, 0, [] { return AItemThrower::GoatSpeed; }, [](double V) { AItemThrower::GoatSpeed = V; }).Starts(14);
 		P.Switch(TEXT("Show how many were inside when it landed"), "ItemHits", [] { return AItemThrower::bShowHits; }, [](bool b) { AItemThrower::bShowHits = b; });
 	}, [](UWorld* W) { return Items(W) != nullptr; });
 }

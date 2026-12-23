@@ -636,6 +636,7 @@ void ARoundGame::SwingAtCar(FSurfer& S)
 
 FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
 {
+	if (!From.Item.IsNone() && Thrower) return Thrower->LastAt(From.Item == "Goat" ? 1 : 0);
 	const AActor* A = From.IsCar() ? (const AActor*)Buggy.Get() : (const AActor*)Tower(FPluggedIn::Through(From.Tower));
 	return A ? FVector2f(A->GetActorLocation().X, A->GetActorLocation().Y) : FVector2f::ZeroVector;
 }
