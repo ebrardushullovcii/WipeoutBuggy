@@ -104,6 +104,8 @@ void ATowerActor::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+float ATowerActor::Girth() const { return Act ? Act->Girth : 520.f; }
+
 void ATowerActor::SetBlock(float Radius)
 {
 	if (Radius > 0.f) Block->SetCapsuleRadius(Radius);
@@ -512,7 +514,7 @@ void ATowerActor::ThinkFreezer(float Dt, TArray<FSurfer*>& InRange)
 	}
 	if (Cooldown > 0.f) return;
 	const double Now = C->Clock();
-	TArray<FSurfer*> Rested = InRange.FilterByPredicate([&](FSurfer* S) { return !S->bDead && Now >= S->StopRest; });
+	TArray<FSurfer*> Rested = InRange.FilterByPredicate([&](FSurfer* S) { return !S->bDead && C->CanStop(*S); });
 	FSurfer* T = First(Rested.Num() ? Rested : InRange);
 	if (!T) return;
 	Cooldown = Stat("Interval", 1.4f);

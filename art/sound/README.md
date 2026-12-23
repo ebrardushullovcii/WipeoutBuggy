@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-463 effects in 1596 files and 15 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+512 effects in 1759 files and 16 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -66,6 +66,8 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Flamingo blender | A music box, 1 to 2.5 kHz, in time with the battle music | Long |
 | Ghost army | Giant babies, 180 to 500 Hz: BOO, HOO | Every 0.6 s |
 | Storm grid | Purring thunder, 60 to 250 Hz, with sparks on top | Long |
+| Crab bombers | Tin propellers, 250 to 600 Hz, spanners and very small engines | Every 1.5 s |
+| Slip and slide | A coffin with bottles on ice, 700 Hz to 1.6 kHz | Long |
 | Sharknado, fire tornado | Each plays its own music in time with the battle | Long |
 | Meteor shower | Deep wooden cracks | In groups of five |
 | Nuclear ducks | Three gulps going up, then a soft boom | In groups of six |
@@ -114,7 +116,44 @@ The loops are as loud as the buggy after its 8 dB, so play them at volume 1.0.
 - **The Wheel:** one `wheel_tick` for each peg that passes, so the rattle always fits the speed. Stop `wheel_music_loop` before `wheel_cheat`.
 - **Gnorman:** `gnorman_too_small` is one file with all its silences. Keep everything else quiet from 5.6 to 10.2 s, or the joke is gone.
 - **King Kelvin:** each move is one file that starts with its clip. `king_wave` warns for two seconds, then `king_wave_loop` rolls with the wave until `king_wave_break`.
-- **His fall:** stop the music at once and play `king_wipeout`. It has near silence from 0.9 to 1.5 s, and its last second is only the shadow of the ultimate wave. The breaking wave itself, at 7.0 s, is not made yet.
+- **His fall:** stop the music at once and play `king_wipeout`. It has near silence from 0.9 to 1.5 s, and its last second is only the shadow of the ultimate wave. The breaking wave behind him is `ultimate_wave_breaks`.
+
+## The giant dam
+
+The times are the ones in [finale.md](../map-dam/finale.md).
+
+**A falling lake,** seconds after the wave is beaten:
+
+| Second | Play |
+|---:|---|
+| 0 | `dam_horn` |
+| 1 | `king_sip` |
+| 2 | `lake_falls`. Over the same 12 s cross from one `far_wave` loop to the next |
+| 14 | `road_open`, and 2 s later `king_burp`, number 1 to 3 |
+
+**Wave 15:** stop the battle music and play `king_rides_down`, then `king_entrance` at 5.0 s. Cross to `far_wave_5_loop` when he shoots up. Below 66% health add `far_wave_crumbles`, below 33% `far_wave_leans`. `lake_flood_in` and `lake_flood_out` are the two floods.
+
+**He is beaten,** seconds after his health is zero:
+
+| Second | Play |
+|---:|---|
+| 0 | Stop the music within 0.04 s. `king_wipeout` |
+| 2.4 | `ultimate_wave_breaks`. It breaks at second 7.0 |
+| 7.6 | `music_ride` and `ride_board_loop` |
+| 9 to 24 | `plughole_loop` in 3D, `ride_cheer` and `tsunami_ride` left and right |
+| 27 to 29 | `ride_awning` for each awning |
+| 31 | `tank_happy`, and `king_float_loop` on the king |
+| 35.0 | `dam_cracks` |
+| 38.6 | `dam_bursts`. Fade `ride_board_loop` out in 0.1 s |
+| 39.0 | `guard_snore`, because the music holds its breath |
+| 39.6 | `camera_click`, and cut everything except the music within 0.03 s |
+| 41.8 | `music_win` |
+
+- `king_wipeout`, `ultimate_wave_breaks` and `music_ride` belong together. If the first half second runs in slow motion, start `king_wipeout` later, so that its pop at 0.83 s still meets the plug, and move everything after it by the same time.
+- **Skipping the ride:** fade everything in 0.2 s, then `camera_click` and `music_win`.
+- `ride_ring` counts up: play number 1 for the first ring you get, whichever it is. `ride_lift_call` and `ride_lift_jump` go by lift.
+
+**He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
 
 ## The race
 
@@ -332,6 +371,23 @@ The speeds and distances are proposals.
 | `storm_chatter` | Storm grid: the cat on the car has seen it too. Ek-ek-ek-ek. | 5 | no | 0.6 s | -28 | 1 | 4000 ms | ±5% | Now and then, with LaserCat_Aim |
 | `storm_start` **!** | Storm grid: a small cloud that was having a quiet day. | 2 | no | 2.5 s | -18 | 1 | - | - | On frame 1 of Storm_Appear. She is big on frame 19 |
 | `storm_end` | Storm grid: she has rained herself empty. | 2 | no | 1.6 s | -22 | 1 | - | - | On frame 1 of Storm_Vanish |
+| `bomber_tower` | Crab bombers: the tower talks to the planes, into a french fry. | 5 | no | 0.9 s | -30 | 1 | 6000 ms | ±4% | Now and then, with Tower_Idle |
+| `bomber_launch` | Crab bombers: WAIT turns to GO, and the next plane leaves the drawer. | 5 | no | 1.1 s | -27 | 1 | 500 ms | ±5% | On frame 1 of Tower_Launch. The board turns on frame 6, the plane takes off from 9 to 16 |
+| `bomber_fly_loop` **!** | Crab bombers: a seagull with tin propellers, and one fry just out of reach. | 1 | yes | 4.8 s | -31 | 2 | - | - | In 3D on a bomber, for the two closest. The second one at pitch 1.09. Two flaps per 0.8 s, like Bomber_Fly |
+| `bomber_drop` | Crab bombers: the feet let go, the gull shoots up, and a mechanic is on his way down. | 7 | no | 1.2 s | -26.5 | 3 | 130 ms | ±7% | On frame 1 of Bomber_Drop, the feet open on frame 8 |
+| `bomber_land` **!** | Crab bombers: he lands, the helmet pops off, four wheels, a whirl of spanners. GO! | 8 | no | 1.3 s | -25.5 | 3 | 180 ms | ±6% | On frame 1 of Bomb_Land, that is the hit. The helmet flies on frame 3, the spanners whirl from 7 to 31, GO is on frame 34 |
+| `bomber_kart` | Crab bombers: too fast! A surfer leaves as a racing car. | 8 | no | 1.2 s | -27.5 | 3 | 130 ms | ±9% | On GO, with Surfer_Kart. He is gone after 1.5 s |
+| `bomber_tips` | Crab bombers: a gull brings the XP home in a bucket. Tips! | 4 | no | 0.9 s | -26 | 1 | 600 ms | ±5% | When a gull with CrabBomber_Tips is over the car |
+| `bomber_snack` **!** | Crab bombers: a seagull finally gets the fry. Now nobody is steering. | 4 | no | 2.1 s | -21 | 1 | 900 ms | ±4% | On frame 1 of Bomber_Snack. The beak snaps shut on frame 16 |
+| `slide_freeze` | Slip and slide: sunscreen on the road, a sneeze on top, and there's your bob run. | 8 | no | 1.0 s | -27 | 1 | 600 ms | ±7% | On frame 1 of IceRun_Freeze, the sneeze is on frame 9. One for each new stretch, not for each tile |
+| `slide_spin` | Slip and slide: nobody can stand on it. A surfer discovers figure skating. | 9 | no | 0.6 s | -26.5 | 3 | 110 ms | ±8% | On frame 1 of Surfer_CamelSpin or Surfer_Slide |
+| `slide_bob_loop` **!** | Slip and slide: three surfers in a coffin marked JUST BURIED, with bottles rattling behind it. | 1 | yes | 4.8 s | -27.5 | 2 | - | - | In 3D on the coffin, for the two closest. The second one at pitch 1.1. It leans over every 0.8 s, like Bob_Ride |
+| `slide_bob_start` | Slip and slide: a coffin climbs out of the snow like its owner out of bed, and the count gives it a push. | 5 | no | 1.4 s | -24 | 2 | 400 ms | ±5% | On frame 1 of Bob_Appear, it flops down on frame 15 |
+| `slide_bob_jump` | Slip and slide: over the end of the run. For a moment nobody is sitting on anything. | 5 | no | 1.4 s | -24 | 2 | 400 ms | ±5% | On frame 1 of Bob_Jump, it takes off on frame 6 and lands on frame 29 |
+| `slide_bob_crash` **!** | Slip and slide: nose into the snow, three surfers out, and the coffin stands there like a tombstone. Number 13. | 5 | no | 1.9 s | -20.5 | 2 | 500 ms | ±4% | On frame 1 of Bob_Crash. The nose digs in on frame 9, the surfers land around frame 28 |
+| `slide_score` | Slip and slide: the vampire pumps, and gives it a 13. Like everything else. | 5 | no | 2.3 s | -25 | 1 | 5000 ms | ±4% | On frame 1 of Judges_Score. Pumps on frames 4, 16 and 28, the 13 is up on frame 44 |
+| `slide_judge_sneeze` **!** | Slip and slide: aah... aaah... CHOO. The snowman's cards fly up, and all three come back. | 5 | no | 1.8 s | -21.5 | 1 | 4000 ms | ±4% | On frame 1 of Judges_Sneeze, the sneeze is on frame 17. Sometimes instead of slide_freeze |
+| `slide_melt` | Slip and slide: the run sags and sinks into the road. | 4 | no | 0.9 s | -30 | 1 | 1500 ms | ±5% | On frame 1 of IceRun_Melt, for a whole stretch |
 
 ### Loot
 
@@ -477,6 +533,48 @@ The speeds and distances are proposals.
 | `king_cheer_loop` **!** | He won. He jumps for joy, and lands four times per clip. | 1 | yes | 4.8 s | -19 | 1 | - | - | With Cheer. 4.8 s, three rounds of the clip. He lands every 0.4 s, from frame 1 |
 | `king_puddle_loop` | He sits in his puddle and waves shyly. The crab in his wig waves, too. | 1 | yes | 7.2 s | -30 | 1 | - | - | With Puddle_Wave, 7.2 s, three rounds of the clip. In 3D, up to 40 m |
 | `king_float_loop` **!** | He drifts past in his seahorse swim ring and pretends that was the plan. | 1 | yes | 8.0 s | -27 | 1 | - | - | With Float, 8 s, four rounds of the clip. In 3D on him |
+
+### Giant dam
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `dam_horn` **!** | The dam's horn: a foghorn as big as a truck. The lake is about to fall. A gull lives in it, with ear protection. | 1 | no | 6.4 s | -13 | 1 | - | - | Second 0 of a falling lake, for everybody, like a 2D sound. One big honk. It also fits the button in the F1 menu |
+| `king_sip` **!** | Far away the king takes a sip of your lake. Through a straw. | 3 | no | 3.1 s | -19 | 1 | - | ±3% | Second 1 of a falling lake, and second 2.5 if he wins. In 2D from the north |
+| `lake_falls` **!** | The lake falls five metres in twelve seconds. Where does it all go? He knows. | 1 | no | 12.3 s | -20 | 1 | - | - | Seconds 2 to 14 of a falling lake, fastest in the middle, like the water. Switch to the next far_wave loop over the same 12 s |
+| `king_burp` **!** | And a burp, from far away. He is not even sorry. | 4, step up | no | 2.4 s | -21 | 1 | - | - | Second 14 of a falling lake, after road_open. 1 to 3 for the three falls, 4 after his last sip if he wins |
+| `far_wave_1_loop` **!** | The king's wave at the horizon, 14 metres high. It breathes. | 1 | yes | 18.0 s | -37 | 1 | - | - | From the start. 2D, quieter in the building view. Cross over 12 s |
+| `far_wave_2_loop` **!** | The king's wave at the horizon, 28 metres high. It breathes. | 1 | yes | 18.0 s | -35 | 1 | - | - | After the lake has fallen once. 2D, quieter in the building view. Cross over 12 s |
+| `far_wave_3_loop` **!** | The king's wave at the horizon, 46 metres high. It breathes. | 1 | yes | 18.0 s | -33 | 1 | - | - | After the lake has fallen twice. 2D, quieter in the building view. Cross over 12 s |
+| `far_wave_4_loop` **!** | The king's wave at the horizon, 66 metres high. It breathes. | 1 | yes | 18.0 s | -31 | 1 | - | - | After the lake has fallen three times. 2D, quieter in the building view. Cross over 12 s |
+| `far_wave_5_loop` **!** | The king's wave at the horizon, 90 metres high. It breathes. | 1 | yes | 18.0 s | -28 | 1 | - | - | After the lake has fallen completely, in wave 15. 2D, quieter in the building view. Cross over 12 s |
+| `far_wave_crumbles` | The king is losing: pieces of his wave's crest fall off. | 4 | no | 2.6 s | -24 | 1 | 3000 ms | ±5% | Below 66% health, every 6 to 10 s |
+| `far_wave_leans` **!** | The king is almost beaten: the ultimate wave leans over the lake, and groans with each of his plunges. | 3 | no | 3.1 s | -21 | 1 | 1500 ms | ±4% | Below 33% health, on each hit of Big_Wave, that is 0.67, 1.1 and 2.0 s |
+| `lake_flood_in` **!** | One plunge too many: the big wave slops over, and the lake is back. | 2 | no | 4.1 s | -15 | 1 | - | - | When the king falls below 66% and 33%. The water rises for 2.0 s and stays for 8 |
+| `lake_flood_out` **!** | And it runs off again, as if nothing had happened. | 2 | no | 3.2 s | -20 | 1 | - | - | 8 s after the flood, the water runs off in 2.0 s |
+| `king_rides_down` **!** | Wave 15. The music is gone, one note is left. The king tips over the edge, rides down his own wave, dives, and nothing. | 1 | no | 5.0 s | -15.5 | 1 | - | - | Second 0 of wave 15, when the battle music drops out. He dives in at 4.0 s. king_entrance starts at 5.0 s |
+| `far_cheer` | The tank is lost before wave 15: far away somebody is very happy about it. | 2 | no | 3.0 s | -25 | 1 | - | - | When his wave jumps to its next height |
+
+### The last ride
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `ultimate_wave_breaks` **!** | The ultimate wave tips over, comes closer, and breaks over everything. The loudest sound in the game. | 1 | no | 7.7 s | -10.8 | 1 | - | - | From second 2.4 of the finale, under king_wipeout. It breaks at 4.6 s, that is second 7.0, when foam fills the picture. music_ride starts 0.6 s after that |
+| `ultimate_wave_swallows` **!** | If the king wins: the wave rolls over the lake, the roads and you. | 1 | no | 3.6 s | -11.7 | 1 | - | - | From second 4.7 of the losing scene, it breaks 0.8 s later. music_lose at 7.5 s |
+| `king_fanfare` **!** | If the king wins: a fanfare for himself, played by surfers. Badly. | 1 | no | 2.5 s | -15 | 1 | - | - | Second 4 of the losing scene, his arms go up |
+| `ride_board_loop` **!** | Your car on a golden surfboard with a red carpet, thirty metres a second. | 1 | yes | 6.0 s | -26 | 1 | - | - | From second 7.6 to 38.6, in 2D. In 0.5 s, out 0.1 s. Pitch up to 1.1 while sliding to a side |
+| `plughole_loop` **!** | The Plughole swallows the lake. All of it. | 1 | yes | 8.0 s | -20 | 1 | - | - | In 3D on the Plughole, up to 160 m: seconds 9 to 24, and again from 43 to 57 behind the results |
+| `ride_cheer` | All the surfers ride with you. They finally got their wave. | 5 | no | 1.6 s | -22.5 | 2 | 700 ms | ±5% | Seconds 12 to 21, from the left and right, every 1 to 2 s, with tsunami_ride in between |
+| `ride_awning` | Over the roofs of the sunken town: a striped awning slaps by. | 6 | no | 0.3 s | -23 | 2 | 90 ms | ±9% | Seconds 27 to 29, one for each awning you pass, left or right |
+| `tank_happy` **!** | The tank has its goggles up and cheers: glug, glug, GLUG! | 2 | no | 1.9 s | -17.5 | 1 | - | - | Second 31, as you ride past the tank |
+| `ride_ring` **!** | Through one of the king's secret spare swim rings. | 6, step up | no | 1.0 s | -17.5 | 2 | 100 ms | - | On frame 1 of Ring_Collect, it pops on frame 19. One for each ring you got, 6 is the last one. The notes fit music_ride |
+| `ride_ring_appears` | A swim ring pops up out of the water, with water wings, because it can't swim either. | 3 | no | 0.8 s | -23 | 1 | 300 ms | ±5% | On frame 1 of Ring_Appear |
+| `ride_lift_call` | Somebody on a floating sofa would like a lift. | 6, by lift | no | 1.1 s | -22 | 1 | 500 ms | - | About 2 s before you reach them, with Lift_Wait. 1 jetty, 2 sofa with the cat, 3 bathtub, 4 fridge with the fish that has a cold, 5 washing machine with the goldfish, 6 roof with the duck |
+| `ride_lift_jump` **!** | A hitchhiker jumps onto your board. The thumb is made of foam. | 6, by lift | no | 1.6 s | -18 | 1 | 200 ms | - | On frame 1 of Lift_Jump, he leaves the float on frame 9 and lands on frame 24. 1 jetty, 2 sofa with the cat, 3 bathtub, 4 fridge with the fish that has a cold, 5 washing machine with the goldfish, 6 roof with the duck |
+| `dam_cracks` **!** | Cracks run along the wall, water shoots out, and a sticking plaster from 1974 lets go. | 1 | no | 3.8 s | -15 | 1 | - | - | Second 35.0 of the finale, on frame 1 of DamLeak_Run. The first jet is on frame 14, the plaster rips off on frame 82. It ends where dam_bursts starts |
+| `dam_bursts` **!** | Behind you the dam bursts. The guard comes out with his bed and doesn't wake up. | 1 | no | 5.2 s | -12 | 1 | - | - | Second 38.6 of the finale, on frame 1 of DamBurst_Break. Cut it off within 0.03 s with camera_click at second 39.6: the picture is frozen, so is the sound. Only let it run if the picture does |
+| `dam_pours_loop` **!** | The lake runs over what used to be a dam. | 1 | yes | 6.0 s | -21 | 1 | - | - | With DamBurst_Pour, only if the picture isn't frozen, for example from the F1 menu. In 3D on the dam |
+| `guard_snore` | The guard of the dam. He is asleep, the sign says so. | 3 | no | 1.6 s | -24 | 1 | 1500 ms | ±4% | In 3D on his hut during the whole round, every 4 s while a car is within 25 m. And once at second 39.0, while the music holds its breath |
+| `camera_click` **!** | A camera from the king's youth takes the postcard. | 1 | no | 0.5 s | -20 | 1 | - | - | Second 39.6 of the finale, the last chord of music_ride comes 0.01 s later. Also second 9 of the losing scene |
 
 ### Things to find
 
@@ -788,6 +886,7 @@ The speeds and distances are proposals.
 | `music_build` | The building view and the time between waves. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, exactly as long as the battle layers, on the same beat and scale |
 | `music_title` | The title screen, the garage and picking a map. | yes | 60.0 s | -19.0 | 128, G major | 32 bars. Starts light and grows, so it can begin at any time |
 | `music_race` | Races. | yes | 64.0 s | -18.5 | 180, A minor | 48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s |
+| `music_ride` | The last ride on the golden board, after King Kelvin is beaten. | no | 34.0 s | -16.5 | 178, G major | Exactly 34.0 s. Start it on second 7.6 of the finale, when the foam clears. It holds its breath from 31.0 s, when the car leaves the dam, and the last chord is at 32.01 s, right after camera_click. Then music_win |
 | `music_win` | All waves cleared. | no | 8.0 s | -17.0 | 160, G major | Then beach_loop, or music_build after 2 s |
 | `music_lose` | Tank burst or buggy wrecked. | no | 5.3 s | -19.0 | 100, E minor | After tank_burst or car_wrecked, see there |
 
@@ -801,6 +900,7 @@ python3 -m venv ../work/venv
 ../work/venv/bin/python make.py              # all effects, or: make.py surfer cannon_shot
 ../work/venv/bin/python music.py             # all music, or: music.py build
 ../work/venv/bin/python redwater.py          # the second map's battle music
+../work/venv/bin/python ride.py              # the last ride
 ../work/venv/bin/python check.py             # measures every effect and lists problems
 ../work/venv/bin/python check.py music
 ../work/venv/bin/python demo.py
@@ -818,9 +918,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
-| `music.py`, `redwater.py`, `music_table.py` | All music and its facts |
+| `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `page.py` | Demo mixes, page and tables |

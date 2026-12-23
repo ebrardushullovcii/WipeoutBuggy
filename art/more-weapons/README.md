@@ -1,6 +1,6 @@
 # Wipeout Buggy · Sixteen more weapons
 
-Tornado drift, bubble blower, meteor landing, fire trail, loud speakers, disco ball, harpoon chain, giant octopus, UFO, black hole drain, seagull swarm, crab crew, inflatable flamingo, saw wheels, frost exhaust and laser headlights. Each has its own `.blend` and `.glb`, an icon and a picture on the coast map. Still missing are the pictures of the UFO, black hole drain and seagull swarm: `source/run.sh shot.py ufo 100 28 renders`, the same with `black-hole-drain` and `seagull-swarm`. `surfer-actions` and `breaker-actions` hold what they do to the approved surfer and tower breaker.
+Tornado drift, bubble blower, meteor landing, fire trail, loud speakers, disco ball, harpoon chain, giant octopus, UFO, black hole drain, seagull swarm, crab crew, inflatable flamingo, saw wheels, frost exhaust and laser headlights. Each has its own `.blend` and `.glb`, an icon and a picture on the coast map. `surfer-actions` and `breaker-actions` hold what they do to the approved surfer and tower breaker.
 
 One unit is one metre, Z is up, everything faces −Y like the buggy, 24 fps. Positions below are in Blender axes. No downloaded models or generated images were used.
 

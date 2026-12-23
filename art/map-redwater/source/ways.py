@@ -31,9 +31,9 @@ for i,(x,y,r,h,b) in enumerate(p['mesas'],1):
 g=np.random.default_rng(3);G=w['G'];soft=w['soft'];n=k=0
 while n<600:                                                       # from a standstill anywhere in the sand
  x,y=g.uniform(-320,320),g.uniform(-240,265);j,i=int((y-w['lo'][1])*2),int((x-w['lo'][0])*2)
- if soft[j,i]>.9:continue
+ if soft[j,i]>.9 or not roam.clear(*A,np.array([[x,y,0.]]))[0]:continue                # not inside a rock or a duck
  n+=1;r,t=free(x,y,g.uniform(0,360),NEW[0],9.,0.,9.);k+=r[1]<45 and r[0]!=3
-print('     starting from rest in the dunes, new car: %d of %d didn\'t get 45 m far'%(k,n));bad+=k>12
+print('     starting from rest in the dunes, new car: %d of %d didn\'t get 45 m far'%(k,n));bad+=k>(18 if len(w['names'])>50 else 12)    # with everything in place, some start right in front of something
 u=(52.1667,29.1887);x,y=p['cannon'];tx,ty=p['catch'];z0=float(roam.ground(G,w['lo'],x,y));hit=None
 for s in np.arange(.2,5.95,.02):
  a=np.array([x+u[0]*s,y,z0+u[1]*s-4.905*s*s]);d=roam.ray(w['T'],w['start'],w['items'],w['m'],w['lo'],a,np.array([1.,0,0]),1.5)

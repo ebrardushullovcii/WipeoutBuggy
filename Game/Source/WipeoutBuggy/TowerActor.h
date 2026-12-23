@@ -69,6 +69,8 @@ public:
 	void Keep(USceneComponent* C) { Parts.Add(C); }
 	/** Switches one of the shapes that stop the car. */
 	void SetSolid(FName Name, bool bOn);
+	/** How close attackers come to its middle, in cm. */
+	float Girth() const;
 	/** The simple round body, in cm. 0 lets cars through. */
 	void SetBlock(float Radius);
 	FSurfer* First(const TArray<FSurfer*>& From) const;

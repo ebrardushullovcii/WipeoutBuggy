@@ -63,8 +63,8 @@ Surfers come off the ships and walk to the water tank. Keep it from bursting for
 The short list of 5 waves only has normal surfers. Switch to all 15 waves on the Round page of the F1 menu to meet the rest:
 
 - **Small surfers:** quick and weak.
-- **Tower breakers:** go for your towers and leave you alone.
-- **Car hunters:** only want you. They're fast but run in wide curves, so turn sharply to shake them off.
+- **Tower breakers:** head for the tank and smash the towers they come close to on the way.
+- **Car hunters:** only want you. Your car is faster, so one alone is harmless, but they come in packs and cut off your way.
 - **Kite surfers:** fly straight to the tank. Jump into them, or let the giant fan blow them down.
 - **Crowd carriers:** nine small surfers in one coat. They all jump out when you beat it.
 - **Surf van:** the boss halfway. It stops to let surfers out, and it rams you. When it stops turning, get out of its way.
@@ -78,6 +78,10 @@ In the building view, the mouse, the arrow keys or the left stick pick things. E
 
 F1 opens a menu for trying things out while you play. Changes work right away.
 
+**With the mouse:** click a page, a line or a value. Numbers have a slider to drag, and − and + that keep going while you hold them. The wheel scrolls, or changes the value it's over. The round arrow resets a line, and "Reset this page" the whole page. The game keeps running and you keep driving with the keyboard.
+
+**With the keys:**
+
 | Key | What it does |
 |---|---|
 | Tab | Next page |
@@ -88,13 +92,13 @@ F1 opens a menu for trying things out while you play. Changes work right away.
 | Backspace | Reset everything |
 | F2 | Switch between your three saved setups, also while the menu is closed |
 
-Keep driving with W, A, S and D while it's open. Blue lines differ from the default.
+Blue lines differ from the default.
 
 | Page | What's on it |
 |---|---|
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
-| Camera | Distance, height, how quickly it follows, width of the view, shake |
+| Camera | Distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
 | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |

@@ -355,6 +355,31 @@ def storm(m, dur):
     for s in _groups(m, 2.4, dur, 1.5): m.play("storm_pounce", s, m.r.uniform(-.4, .4), .08, "storm grid")
 
 
+def bombers(m, dur):
+    m.loop("bomber_fly_loop", 1, dur - 1, -.4, .10, "crab bombers")
+    m.loop("bomber_fly_loop", 1.4, dur - 1, .5, .20, "crab bombers", 1.09)
+    for s in _groups(m, 1.5, dur, .4):
+        m.play("bomber_launch", s, 0, .02, "crab bombers")
+        for b in range(6):
+            a, p, f = s + .5 + .16 * b, m.r.uniform(-.7, .7), m.r.uniform(.08, .28)
+            m.play("bomber_drop", a, p, f, "crab bombers")
+            m.play("bomber_land", a + 1.2, p, f, "crab bombers")
+            m.play("bomber_kart", a + 2.3, p, f, "crab bombers")
+        if m.r.random() < .3: m.play("bomber_tips", s + .9, 0, .02, "crab bombers")
+
+
+def bobrun(m, dur):
+    m.loop("slide_bob_loop", 1.2, dur - 1, .3, .08, "slip and slide")
+    m.loop("slide_bob_loop", 2.0, dur - 1, -.4, .18, "slip and slide", 1.1)
+    for s in _groups(m, .8, dur, .4):
+        m.play("slide_freeze", s, 0, .03, "slip and slide")
+        for b in range(2): m.play("slide_spin", s + m.r.uniform(.1, .6), m.r.uniform(-.6, .6), .12, "slip and slide")
+    for s in _groups(m, 2.4, dur, 1.0):
+        m.play("slide_bob_start", s, .2, .06, "slip and slide")
+        m.play(("slide_bob_jump", "slide_bob_crash")[int(m.r.integers(2))], s + 1.6, m.r.uniform(-.5, .5), .12, "slip and slide")
+    for s in _groups(m, 6.0, dur, 2.5): m.play(("slide_score", "slide_judge_sneeze")[int(m.r.integers(2))], s, 0, .02, "slip and slide")
+
+
 WEAPONS = {"personal wave": personal_wave, "shark pack": shark_pack, "beach ball": beach_ball, "coconut mortar": coconut_mortar,
            "duck army": duck_army, "boomerang": boomerang, "whale": whale, "tornado": tornado, "bubble blower": bubbles_,
            "meteor landing": meteor, "fire trail": fire, "loud speakers": speakers, "disco ball": disco, "harpoon": harpoon, "octopus": octopus,
@@ -363,7 +388,7 @@ WEAPONS = {"personal wave": personal_wave, "shark pack": shark_pack, "beach ball
            "lightning link": lightning_link, "ghost cars": ghosts, "roof tower": babies}
 NEW = ("inflatable flamingo", "saw wheels", "frost exhaust", "laser headlights", "sunscreen slick", "lightning link", "ghost cars", "roof tower")
 SUPERS = {"pinball": pinball, "tsunami": tsunami, "sharknado": sharknado, "meteor shower": shower, "fire tornado": fire_tornado, "nuclear ducks": nuke, "kraken": kraken, "dance floor": dance,
-          "alien abduction": abduction, "flamingo blender": ballet, "ghost army": army, "storm grid": storm}
+          "alien abduction": abduction, "flamingo blender": ballet, "ghost army": army, "storm grid": storm, "crab bombers": bombers, "slip and slide": bobrun}
 WEAPONS.update(SUPERS)
 
 

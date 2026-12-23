@@ -22,6 +22,7 @@ public:
 
 	virtual void Begin() override
 	{
+		Girth = 830.f; // nobody stands in her ramp
 		// The small posts of linked squares would stand in the way of the ramp.
 		for (TActorIterator<AActor> It(R.GetWorld()); It; ++It)
 		{
@@ -83,6 +84,12 @@ public:
 		}
 
 		const bool bOver = FMath::Abs(At.X) < Deck + 220.f && Left < Half + 60.f;
+		// Nothing but this jump gets a car up to her belly, and nobody should bump their head there.
+		const bool bUnder = bOver || (bFlying && FMath::Abs(At.X) < 700. && Left < 900.f);
+		if (bUnder != bOpen) { bOpen = bUnder; T.SetSolid("KK_Col_Body", !bOpen); }
+		// The camera follows between her legs instead of through her.
+		const FVector Eye = T.GetActorQuat().UnrotateVector(Car.CameraSpot() - T.GetActorLocation());
+		if (FMath::Abs(Eye.X) < 520. && FMath::Abs(Eye.Y) < 1500.) Car.KeepCameraBelow(T.GetActorLocation().Z + 600.f + FMath::Max(FMath::Abs(float(Eye.Y)) - 420.f, 0.f) * 1.1f);
 		if (S.GroundedWheels > 0)
 		{
 			OnRamp = bOver && At.Z > 95.f ? 0.25f : FMath::Max(OnRamp - Dt, 0.f);
@@ -237,7 +244,7 @@ private:
 		const FVector V = Car.GetState().Velocity;
 		// The springs of a car get squeezed on the way up and throw it anywhere between a hop and a moon shot, different for every car.
 		// So the take-off is set to what the numbers promise: RampAir seconds at full speed, which is about 16 m/s up here because climbing costs some, and shorter when slower.
-		const float Pace = FMath::Clamp(V.Size2D() / 1600.f, 0.6f, 1.25f), Gravity = 981.f * CarGravity() * FKicker::Hang / 100.f, Seconds = T.Stat("RampAir", 1.7f) * Pace;
+		const float Pace = FMath::Clamp(V.Size2D() / 1600.f, 0.6f, 1.f), Gravity = 981.f * CarGravity() * FKicker::Hang / 100.f, Seconds = T.Stat("RampAir", 1.7f) * Pace;
 		const float Up = (Gravity * Seconds * 0.5f - 150.f / Seconds) * FKicker::Throw / 100.f; // the crest is about 1.5 m above where it lands
 		Car.Hop(Up - V.Z);
 		if (A >= 1) Bounce = 1.f;
@@ -260,8 +267,13 @@ private:
 		const FVector At = Car.GetActorLocation();
 		if (A >= 3)
 		{
-			TrailDebt += Dt * 46.f;
-			for (; TrailDebt >= 1.f; TrailDebt -= 1.f) R.Fx()->Puff(At - Car.GetActorForwardVector() * 150. + FMath::VRand() * 55., FMath::FRandRange(24.f, 62.f), FMath::FRand() < 0.6f ? Flame : Sun, 0.5f, 1.f, 1.1f, FVector(0, 0, 120));
+			TrailDebt += Dt * 190.f;
+			for (; TrailDebt >= 1.f; TrailDebt -= 1.f) 
+			{
+				// Big and yellow at the car, small and red behind it, with no gaps in between.
+				const float Back = FMath::FRand();
+				R.Fx()->Puff(At - Car.GetState().Velocity * Dt * Back + FMath::VRand() * 62. - FVector(0, 0, 30), FMath::FRandRange(14.f, 46.f), FMath::FRand() < 0.35f ? Sun : Flame, FMath::FRandRange(0.18f, 0.5f), 1.f, 1.2f, FVector(0, 0, 190));
+			}
 		}
 		if (const float Far = T.Stat("GawkRadius") * 100.f; Far > 0.f && AirClock >= NextGawk)
 		{
@@ -270,7 +282,7 @@ private:
 			const double Now = C->Clock();
 			for (FSurfer* S : C->Gather(FVector2f(At.X, At.Y), Far))
 			{
-				if (Now < S->StopRest || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Held) continue;
+				if (!C->CanStop(*S) || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Held) continue;
 				C->Stop(*S, T.Stat("GawkSeconds"), false, T.Index);
 				S->StopClip = ESurferClip::Cheer;
 				S->Yaw = FMath::RadiansToDegrees(FMath::Atan2(At.Y - S->Pos.Y, At.X - S->Pos.X));
@@ -477,7 +489,7 @@ private:
 	double HotUntil = 0;
 	float Hot = 0.f, OnRamp = 0.f, Aloft = 0.f, AirClock = 0.f, NextGawk = 0.f, TrailDebt = 0.f, Bounce = 0.f;
 	float HeadYaw = 0.f, EarYaw = 0.f, KidYaw = 0.f;
-	bool bFlying = false, bRewarded = false, bAim = false;
+	bool bFlying = false, bRewarded = false, bAim = false, bOpen = false;
 };
 
 TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower) { return MakeShared<FKickerAct>(Tower); }

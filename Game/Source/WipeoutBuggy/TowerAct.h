@@ -36,6 +36,8 @@ public:
 	virtual float CarGravity() const { return 1.f; }
 	/** Degrees a second it helps the car to turn. */
 	float Guide = 0.f;
+	/** How close attackers come to the middle, in cm. */
+	float Girth = 520.f;
 
 	void Animate(float Dt);
 	/** Shows everything that belongs to these tiers. */

@@ -268,7 +268,7 @@ def make_round():
         mats = {}; pics = '/Game/Art/Parts/round/' + ('Freezer' if folder == 'snowman' else folder)  # the snowman wears the freezer's paint
         for name, s in info['materials'].items():
             if TOWERS.get(folder) and 'base' not in s and 'glow_map' in s: s['base'] = s['glow_map']  # lamps and flames glow in the colors they are painted in
-            low = name.lower(); water, glass = 'water' in low, 'glass' in low
+            low = name.lower(); water, glass = 'water' in low, 'glass' in low or 'beam' in low
             mi = fresh(f'MI_{folder}_{clean(name)}', MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
             MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + ('/M_AtlasWater' if water else '/M_AtlasGlass' if glass else '/M_Atlas')))
             if 'base' in s: MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(src, s['base'] + '.png'), pics))
@@ -277,6 +277,8 @@ def make_round():
             for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
             MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(1, 1, 1, 1) if 'base' in s else ue.LinearColor(*s['color']))
             MEL.set_material_instance_vector_parameter_value(mi, 'GlowColor', ue.LinearColor(*s['glow_color'])); MEL.update_material_instance(mi)
+            if TOWERS.get(folder) and not glass:  # some thin parts show their inside
+                o = mi.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); mi.set_editor_property('base_property_overrides', o); MEL.update_material_instance(mi)
             mats[clean(name)] = mi
         for f in sorted(glob.glob(os.path.join(src, '*.glb'))) if not TOWERS.get(folder) else (): plain_mesh(f, dest, mats)
         for p in info['pieces'] if TOWERS.get(folder) else (): tower_mesh(src, dest, p, mats)

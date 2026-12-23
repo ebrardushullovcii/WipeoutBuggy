@@ -72,6 +72,12 @@ Z+=ease(34,20,np.hypot(X,Y))*(26.-Z);Z+=ease(22,8,cross)*(26.-Z)
 for a,b,q in ((*catch,9),(*pond,9),(*wheel,15),(*bigplug,9)):Z+=ease(q+13,q,np.hypot(X-a,Y-b))*(float(height(a,b))-Z)      # level ground; the shrines from art/finds bring their own pond, hill and wheel
 # ---- A ledge half way down the dam's back. You only see it from below
 a=np.radians(ANG-cartwheel[0])*rad;m=ease(17,11,abs(a))*ease(10,6,abs(S-cartwheel[1]));Z+=m*(CREST-.53*(cartwheel[1]-HALF)+1.-Z)
+# ---- Level ground for the landmarks
+marks=[]
+for name,x,y,z,turn in landmarks:
+ if name in feet:
+  t=radians(turn);u=(X-x)*cos(t)+(Y-y)*sin(t);v=(Y-y)*cos(t)-(X-x)*sin(t);a,b,c,e=feet[name];q=np.hypot(np.maximum(0,np.maximum(a-u,u-b)),np.maximum(0,np.maximum(c-v,v-e)));z=float(np.median(Z[q<=0])) if z is None else z;Z+=ease(11,.5,q)*ease(6,10,D)*(z-Z)
+ marks.append((name,x,y,round(z,2),turn))
 # ---- Level tower ground, always above the water of the stage it belongs to
 least=[21.2,21.2,16.2,11.2,6.4]
 levels=[float(height(g.x,g.y)) for g in groups]+[float(height(x,y)) for r,x,y,t,n in sites if not n]
@@ -153,7 +159,7 @@ for l in (6,13,20,27,34):q=on_dam(leap,HALF+l);hoops.append((*q,flight(leap,HALF
 KP=np.array(king);kt=np.r_[0,np.cumsum(np.linalg.norm(np.diff(KP,axis=0),axis=1))];kingline=np.vstack([CubicSpline(kt,KP)(np.linspace(0,kt[-1],160)),xyz(paths[3])])
 import finale;rideline=finale.path(height)
 # ---- Trees: dense groves on dry land, clear of roads, towers, kickers, landings, the dam and the last ride
-rt=np.random.default_rng(12);keep=[(x,y,30.) for x,y in cones]+[(x,y,R+16) for x,y,R in rounds]+[(x,y,34.) for x,y in barges]+[(*q,24.) for q in (catch,pond,wheel,duck,bigplug)]+[(x,y,14.) for _,x,y,_,_ in sites]+[(q[1],q[2],12.) for q in loot]+[(x,y,9.) for x,y,_ in resets];rideway=cKDTree(rideline[:,:2]);allroad=cKDTree(np.vstack(paths+[arrival]));trees=[]
+rt=np.random.default_rng(12);keep=[(q[1],q[2],26.) for q in marks]+[(x,y,30.) for x,y in cones]+[(x,y,R+16) for x,y,R in rounds]+[(x,y,34.) for x,y in barges]+[(*q,24.) for q in (catch,pond,wheel,duck,bigplug)]+[(x,y,14.) for _,x,y,_,_ in sites]+[(q[1],q[2],12.) for q in loot]+[(x,y,9.) for x,y,_ in resets];rideway=cKDTree(rideline[:,:2]);allroad=cKDTree(np.vstack(paths+[arrival]));trees=[]
 for gx_,gy_,n,R in groves+[(None,None,edge_trees,0)]:
  got=0
  for _ in range(n*80):
@@ -167,7 +173,7 @@ byroad=[cKDTree(q) for q in paths];served=[(1+int(np.argmin([t.query((x,y))[0] f
 plan=dict(extent=(X0,X1,Y0,Y1),barriers=barriers(),names=names,roads=[xyz(q).tolist() for q in paths],arrival=xyz(arrival).tolist(),crest=xyz(crest).tolist(),
  groups=[dict(vars(g),corners=g.corners(),h=levels[i]) for i,g in enumerate(groups)],sites=served,houses=houses,wedges=wedges,bridges=bridges,
  cones=fits[:len(cones)],barges=fits[len(cones):],gates=[(*on_dam(g),g) for g in gates],gate_size=(GATE_W,GATE_L,CREST),gate=gate,plug=plug,catch=catch,flight_seconds=FLIGHT,lips=lips,mesas=mesas,resets=resets,loot=loot,
- levels=LEVELS,from_wave=FROM_WAVE,wave_height=WAVE_HEIGHT,duck=duck,pond=pond,wheel=wheel,castle=castle,hoops=hoops,leap=(*on_dam(leap,HALF-1),leap),cartwheel=on_dam(*cartwheel),king=kingline.tolist(),ride=rideline.tolist(),kingpool=kingpool,bigplug=(*bigplug,float(height(*bigplug))),trees=trees,square=square,roofboat=roofboat,street=STREET,rounds=rounds)
+ levels=LEVELS,from_wave=FROM_WAVE,wave_height=WAVE_HEIGHT,duck=duck,pond=pond,wheel=wheel,castle=castle,hoops=hoops,leap=(*on_dam(leap,HALF-1),leap),cartwheel=on_dam(*cartwheel),king=kingline.tolist(),ride=rideline.tolist(),kingpool=kingpool,bigplug=(*bigplug,float(height(*bigplug))),trees=trees,square=square,roofboat=roofboat,street=STREET,rounds=rounds,landmarks=marks)
 if __name__=='__main__':
  for q,n in zip(plan['roads'],names):
   q=np.array(q);print(n,'length',round(float(length(q)),1),'from %.1f to %.1f, lowest %.1f'%(q[0,2],q[-1,2],q[:,2].min()),'steepest over 4 m %.1f%%'%(100*float(np.max(abs(q[8:,2]-q[:-8,2])/np.linalg.norm(q[8:,:2]-q[:-8,:2],axis=1)))))

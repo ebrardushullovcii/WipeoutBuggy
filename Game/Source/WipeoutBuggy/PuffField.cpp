@@ -3,6 +3,8 @@
 
 UPuffField::UPuffField()
 {
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.TickGroup = TG_PostUpdateWork; // after everything that moves puffs
 	SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	SetGenerateOverlapEvents(false);
 	SetCanEverAffectNavigation(false);
@@ -23,8 +25,6 @@ void UPuffField::Add(const FPuff& Puff)
 
 void UPuffField::Advance(float Dt)
 {
-	TArray<FTransform> Where;
-	Where.Reserve(Puffs.Num());
 	for (int32 i = Puffs.Num() - 1; i >= 0; --i)
 	{
 		FPuff& P = Puffs[i];
@@ -35,6 +35,16 @@ void UPuffField::Advance(float Dt)
 		P.Pos += P.Vel * Dt;
 		P.Rot += P.Turn * Dt;
 	}
+	bMoved = true;
+}
+
+void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFunction* Me)
+{
+	Super::TickComponent(Dt, Kind, Me);
+	if (!bMoved) return;
+	bMoved = false;
+	TArray<FTransform> Where;
+	Where.Reserve(FMath::Max(Puffs.Num(), GetInstanceCount()));
 	while (GetInstanceCount() < Puffs.Num()) AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), true);
 	const int32 Count = GetInstanceCount();
 	for (int32 i = 0; i < Count; ++i)

@@ -47,7 +47,7 @@ On the coast, average player, all three ways to play together. Medium and hard a
 | Hard, today | 57% | 85% | 83% |
 | Hard, full | 70% | 95% | 83% |
 
-Tower-focused players suffer most from a new car. It picks up less XP because it's slow, and car hunters, who drive 13 m/s from wave 6 on, catch it more often.
+Tower-focused players suffer most from a new car. It picks up less XP because it's slow, and it takes longer to get away from a pack of car hunters.
 
 ## The garage
 
@@ -240,7 +240,7 @@ Each number is 90 to 120 rounds, so luck moves it by up to 5 points.
 
 ## The giant dam
 
-The last map, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
+The last map for now, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
 
 | | Medium | Hard |
 |---|---:|---:|
@@ -452,7 +452,7 @@ Differences this small can be luck, so all we know is that they don't make a car
 
 - Prices, tiers and tower XP work exactly like on the first four towers.
 - After being fooled, a surfer can't fall for any decoy for 12 seconds.
-- Merging is free.
+- Merging two towers costs 1,500 XP (`MergeXp`).
 - The helicopter brings a wrecked car back once every four waves.
 
 ## On screen at once

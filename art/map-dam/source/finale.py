@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter1d
 from design import ride,curve,RIDE_LEVEL,Y1,LEVELS,WAVE_HEIGHT
 SPEED=31.;START=7.6;G=9.81                                               # metres a second on the water; the ride starts this long after the king is beaten
 FRONT=[(0,Y1,90),(2.4,Y1,86),(7.6,230,46),(11,90,30),(15,-60,18),(18,-150,8),(20,-175,0)]   # the breaking wave: seconds, how far south its foot is, height
-WATER=[(0,-50),(6.9,-50),(7.,2.),(8.6,14.),(12,24.),(15,RIDE_LEVEL),(43,RIDE_LEVEL),(57,2.),(57.1,-50)]                      # one level for the whole map
+WATER=[(0,-50),(6.9,-50),(7.,2.),(7.6,RIDE_LEVEL),(43,RIDE_LEVEL),(57,2.),(57.1,-50)]                      # one level for the whole map
 def path(height):
  """Along the flood, up the dam, then a free flight. Points every half metre: x, y, z."""
  q=gaussian_filter1d(curve(ride),16,axis=0,mode='nearest');z=np.maximum(RIDE_LEVEL,height(*q.T))+.9;k=np.ones(25)/25;z=np.maximum(np.convolve(np.pad(z,12,'edge'),k,'valid'),z)

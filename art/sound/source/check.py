@@ -215,7 +215,7 @@ def in_tune(x, events, beat):
 
 def check_track(name):
     x = load(f"music/music_{name}.wav")
-    loop = name not in ("win", "lose")
+    loop = name not in ("win", "lose", "ride")
     bad = []
     pk, lu = true_peak(x), integrated(x)
     corr = np.corrcoef(x[:, 0], x[:, 1])[0, 1]

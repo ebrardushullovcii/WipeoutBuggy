@@ -169,7 +169,7 @@ Bosses take the damage and get the splash, but don't dance or fly. Faces stay cl
 
 ## What to watch
 
-- **Several lifeguard posts are too good.** They were in six of the eight best mixes, and each one can rescue a wrecked car every four waves. Suggestion: in endless, all of them share one rescue every four waves. Tested: good mixes then last 18 waves instead of 21, and the build you won with 16 instead of 17, so experimenting still pays off.
+- **Several lifeguard posts are too good.** They were in six of the eight best mixes, and each one can rescue a wrecked car every four waves. Decided for now: at most as many of them as the map has entrances, and each one keeps its own cooldown. The simulation doesn't have this limit yet. What was tested is one shared rescue for all of them: good mixes then last 18 waves instead of 21.
 - **The buggy does only about a third of the damage,** and the goal late in a round is about half. The second tower paths add to that. In similar games, players turned against the mix when one half stopped mattering. Tune this when the new weapon numbers are final, first with the two F1 lines for reaction strength.
 - **Differences of two waves or less can be luck.**
 - **The simulation knows reactions only as damage.** Dancing and sliding surfers will change the numbers a bit.

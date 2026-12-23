@@ -1,0 +1,118 @@
+// What towers talk surfers into: running back home, slipping on ice, being dizzy, freezing, and hurting more for a while.
+// Part of ACrowd, like Bosses.cpp. Rules and numbers follow sim/more-towers.mjs and data/README.md.
+#include "Crowd.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
+
+// ---------------------------------------------------------------- the way, in one place
+// Everything here that has to know how surfers get to the tank asks these two. When they stop following roads, only these change.
+
+FVector2f ACrowd::BackFrom(const FSurfer& S, float Metres) const
+{
+	if (S.Info->bFlies) return S.Flat() + (S.Flat() - Map->Tank).GetSafeNormal() * Metres * 100.f; // straight away from the tank
+	return Map->Roads[S.Road].At(FMath::Max(S.Along - Metres, 0.f), S.Off);
+}
+
+float ACrowd::LeftToTank(const FSurfer& S) const { return S.Info->bFlies ? FVector2f::Distance(S.Flat(), Map->Tank) / 100.f : Map->Roads[S.Road].Length() - S.Along; }
+
+// ---------------------------------------------------------------- what can happen to them
+
+bool ACrowd::TurnBack(FSurfer& S, int32 ByTower)
+{
+	// Nobody runs forever: twice at most, and not when the wave is nearly over. Whoever already hits the tank stays there.
+	if (S.bDead || S.Info->bBoss || S.BackLeft > 0.f || S.Turns >= FMath::RoundToInt(Round->Rule("TurnMost")) || Round->SurfersLeft() < Round->Rule("TurnNotBelow")) return false;
+	if (S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Cheer) return false;
+	++S.Turns;
+	S.BackLeft = Round->Rule("TurnBackMeters");
+	S.Lure = 0; S.bLureThere = false; S.Tower = INDEX_NONE; S.AngryUntil = 0;
+	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
+	if (S.Mood == ESurferMood::Gather || S.Mood == ESurferMood::HitTower || S.Mood == ESurferMood::Chase) SetMood(S, ESurferMood::GoHome);
+	return true;
+}
+
+void ACrowd::WrongWay(FSurfer& S, float Seconds)
+{
+	if (S.bDead || S.Info->bBoss || S.Info->bFlies || S.Lure || S.Mood == ESurferMood::HitTank) return;
+	S.WrongUntil = FMath::Max(S.WrongUntil, Now + Seconds);
+}
+
+bool ACrowd::Slip(FSurfer& S, float Seconds, int32 ByTower)
+{
+	if (S.bDead || S.Info->bBoss || S.Info->bFlies || !CanStop(S) || (S.Mood != ESurferMood::Walk && S.Mood != ESurferMood::GoHome && S.Mood != ESurferMood::Chase)) return false;
+	Stop(S, Seconds, false, ByTower);
+	// Feet first, a little slide, and up again once the time is over.
+	const float A = FMath::DegreesToRadians(S.Yaw);
+	S.Vel = FVector(FMath::Cos(A), FMath::Sin(A), 0) * 420.f;
+	SetMood(S, ESurferMood::Slide);
+	Play(S, ESurferClip::Slide, 1.f, true);
+	Round->Noise("Slide", S.Pos);
+	return true;
+}
+
+void ACrowd::Wear(FSurfer& S, float Taken, float Seconds, bool bWash)
+{
+	if (S.bDead) return;
+	if (Now >= S.WornUntil || Taken >= S.Worn) { S.Worn = Taken; S.WornUntil = Now + Seconds; }
+	S.bWashed |= bWash;
+}
+
+void ACrowd::Weaken(FSurfer& S, float Share, float Seconds)
+{
+	if (S.bDead) return;
+	S.Weak = Share; S.WeakUntil = FMath::Max(S.WeakUntil, Now + Seconds);
+}
+
+void ACrowd::MakeDizzy(FSurfer& S, float Seconds, float DamagePerSecond, int32 ByTower)
+{
+	if (S.bDead || S.Info->bBoss) return;
+	S.DizzyUntil = Now + Seconds; S.DizzyDamage = DamagePerSecond; S.DizzyBy = ByTower;
+}
+
+float ACrowd::Taken(const FSurfer& S) const
+{
+	// Cracked ice, washed-off helmets, the light: these don't add up, only the strongest one counts.
+	return FMath::Max3(1.f, Now < S.FrozenUntil ? S.Brittle : 1.f, FMath::Max(Now < S.WornUntil ? S.Worn : 1.f, Now < S.LitUntil ? S.LitTaken : 1.f));
+}
+
+float ACrowd::Force(const FSurfer& S) const { return S.Hits * (Now < S.WeakUntil ? S.Weak : 1.f); }
+
+bool ACrowd::IsTricked(const FSurfer& S) const { return S.BackLeft > 0.f || Now < S.WrongUntil || Now < S.DizzyUntil || S.Lure || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Slide; }
+
+// ---------------------------------------------------------------- how they move meanwhile
+
+bool ACrowd::MoveTricked(FSurfer& S, float Dt, float Pace, const FVector2f& Away)
+{
+	if (Now < S.DizzyUntil && S.DizzyDamage > 0.f && Now >= S.NextBonk)
+	{
+		// Boards go round and round, and somebody next to them always gets one.
+		S.NextBonk = Now + 0.5;
+		TArray<FSurfer*> Close = Gather(S.Flat(), 250.f);
+		Close.RemoveAll([&S](const FSurfer* O) { return O->Id == S.Id; });
+		if (Close.Num())
+		{
+			FSurfer* O = Close[Dice.RandHelper(Close.Num())];
+			Round->FoamPuff(O->Pos + FVector(0, 0, 120), 0.4f);
+			Hurt(*O, S.DizzyDamage * 0.5f, { S.DizzyBy, NAME_None });
+			if (S.bDead) return true;
+		}
+	}
+	const bool bBack = S.BackLeft > 0.f, bWrong = Now < S.WrongUntil;
+	if (!bBack && !bWrong) return false;
+
+	const float Run = Pace * (bBack ? Round->Rule("TurnSpeed") : 1.f);
+	const FVector2f To = BackFrom(S, 2.5f) - S.Flat();
+	const FVector2f V = To.GetSafeNormal() * Run + Away;
+	S.Pos.X += V.X * Dt; S.Pos.Y += V.Y * Dt;
+	S.Pos.Z = FMath::FInterpTo(S.Pos.Z, Ground(S.Flat(), S.Pos.Z) + S.Lift, Dt, S.Info->bFlies ? 5.f : 16.f);
+	S.Yaw += FMath::FindDeltaAngleDegrees(S.Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X))) * FMath::Min(9.f * Dt, 1.f);
+	Play(S, ESurferClip::Run, 1.35f);
+	if (bBack) S.BackLeft = FMath::Max(S.BackLeft - Run * Dt / 100.f, 0.f);
+	if (!S.Info->bFlies)
+	{
+		S.Along = Nearest(S, 12.f);
+		// Back at the very start there is nowhere left to run.
+		if (S.Along < 3.f) { S.BackLeft = 0.f; S.WrongUntil = 0; }
+	}
+	if (S.BackLeft <= 0.f && Now >= S.WrongUntil && S.Mood != ESurferMood::GoHome) SetMood(S, ESurferMood::GoHome);
+	return true;
+}

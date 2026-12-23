@@ -14,9 +14,18 @@ So whenever you add or change something you can see, hear or feel in the game, a
 - Things are grouped into pages, so the menu stays easy to use as it grows.
 - [docs/how-to-run.md](docs/how-to-run.md) says what's in the menu, and [docs/ideas.md](docs/ideas.md) has ideas for more.
 
+## Leave the computers tidy
+
+- **Close what you started.** Before you finish, stop every Blender, Unreal, server and watcher of yours that's still running.
+- **Before you decide that a computer is full, look at what's using it.** Close leftovers from agents that have finished.
+- **If you can't tell who started something, or it has a window open, leave it** and say what it is. It may hold unsaved work.
+- **Keep comfortable room free.** The computers should work, but never at their limit.
+
 ## Where things are
 
-[docs/game-plan.md](docs/game-plan.md) holds the decisions about the game. If the docs disagree, it wins.
+**Read [docs/decisions.md](docs/decisions.md) first.** It lists what's decided, what agents chose themselves and what's still open, and its newest decisions win over every other doc, including the game plan.
+
+[docs/game-plan.md](docs/game-plan.md) describes how the game works, in detail.
 
 ## This repo is public
 
