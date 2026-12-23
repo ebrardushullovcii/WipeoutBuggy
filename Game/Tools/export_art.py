@@ -1,7 +1,7 @@
 """Exports the Blender art to GLB files plus a layout file that Unreal rebuilds the map from.
 
 Run through Import-Art.ps1, or directly:
-  blender -b <file.blend> --python-exit-code 1 -P export_art.py -- <map|car|driver> <output folder>
+  blender -b <file.blend> --python-exit-code 1 -P export_art.py -- <map|car|driver|driver:Name> <output folder>
 
 Never saves the .blend. Everything is found by collection, name pattern and vertex colour,
 so a newer version of the map can be exported without editing this script.
@@ -11,7 +11,8 @@ import numpy as np
 from mathutils import Vector
 
 kind, out = sys.argv[sys.argv.index('--') + 1:][:2]
-out = os.path.join(os.path.abspath(out), kind)
+kind, _, who = kind.partition(':')
+out = os.path.join(os.path.abspath(out), 'drivers', who) if who else os.path.join(os.path.abspath(out), kind)
 os.makedirs(out, exist_ok=True)
 source = scene = bpy.context.scene
 
@@ -352,7 +353,9 @@ def do_car():
 def do_driver():
     rig = next(o for o in scene.objects if o.type == 'ARMATURE')
     skin = [o for o in scene.objects if o.type == 'MESH' and (o.parent == rig or o.find_armature() == rig)]
-    act = bpy.data.actions['Nitro_Drive']
+    # Nana's is called Nitro_Drive, everybody else's ends with Drive too.
+    act = bpy.data.actions.get('Nitro_Drive') or next(a for a in bpy.data.actions if a.name.endswith('Drive'))
+    act.name = act.name if not who else 'Drive'
     for a in list(bpy.data.actions):
         if a != act: bpy.data.actions.remove(a)
     rig.animation_data_create(); rig.animation_data.action = act

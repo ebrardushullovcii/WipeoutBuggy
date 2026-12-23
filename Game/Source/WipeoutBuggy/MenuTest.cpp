@@ -1,11 +1,14 @@
 #include "MenuTest.h"
 #include "BuggyPawn.h"
+#include "Challenges.h"
 #include "Crowd.h"
 #include "Engine/World.h"
 #include "GameData.h"
 #include "GameSettings.h"
 #include "InputKeyEventArgs.h"
+#include "Arsenal.h"
 #include "LootField.h"
+#include "TimerManager.h"
 #include "MenuScreens.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -53,6 +56,48 @@ void AMenuTest::Fill()
 			else { Round->SkipTo(4); Round->StartWave(); if (bCar) Round->HurtCar(100000.f); else Round->HurtTank(1000000.f, FVector::ZeroVector); }
 		});
 	};
+	if (Name == TEXT("drivers"))
+	{
+		const auto Mine = [this](FName Who) { return TFunction<bool()>([this, Who] { return Me().Owns("Driver", Who); }); };
+		const auto Go = [this](float Throttle, float Steer, bool bSlide) { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Throttle; Car->AutoInput.Steer = Steer; Car->AutoInput.bDrift = bSlide; };
+		Stops = {
+			{ TEXT("ride_locked"), 1.2f, [this] { Menu->Open(EMenu::Ride); Point("Driver2"); }, [this] { return !Me().CanUse("Driver", "BigTuna") && Menu->ShownDriver == 2; } },
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); } },
+			{ TEXT("note"), .8f, [this] { Round->News.KnightsRammed = 5; }, [this] { return FMath::IsNearlyEqual(Me().Challenge("SirFloats"), 5.f) && Menu->Goals.Notes.Num() == 1; } },
+			{ TEXT("knights"), 1.f, [this] { Round->News.KnightsRammed = 50; }, Mine("SirFloats") },
+			{ TEXT("snacks"), .6f, [this] { Round->News.DropsTaken = 499; }, [this] { return !Me().Owns("Driver", "CaptainCrumbs"); }, false },
+			{ TEXT("snack_500"), .6f, [this] { Round->News.DropsTaken = 500; }, Mine("CaptainCrumbs"), false },
+			{ TEXT("boss"), .6f, [this] { Round->News.bOnBoss = true; }, Mine("BigTuna"), false },
+			// Six jumps with a breath in between. Five aren't enough, and small hops don't count.
+			{ TEXT("jumps_5"), 1.5f, [this] { for (int32 i = 0; i < 5; ++i) Then([this] { ++Round->News.Landings; Round->News.LastAir = .8f; }); Then([this] { ++Round->News.Landings; Round->News.LastAir = .2f; }); }, [this] { return !Me().Owns("Driver", "DJCoconut") && Me().Challenge("DJCoconut") == 5.f; }, false },
+			{ TEXT("jumps_late"), 5.5f, [] {}, [this] { return !Me().Owns("Driver", "DJCoconut"); }, false },
+			{ TEXT("jumps_6"), 1.2f, [this] { for (int32 i = 0; i < 6; ++i) Then([this] { ++Round->News.Landings; Round->News.LastAir = .8f; }); }, Mine("DJCoconut"), false },
+			// Really sideways, for the last three seconds of ten minutes.
+			{ TEXT("sideways"), 9.f, [this, Go] { Me().SetChallenge("Pinchy", FChallenges::Need("Pinchy") - 1.f); Go(1.f, 0.f, false); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Go] { Go(1.f, 1.f, true); }, 2.2f, false); }, Mine("Pinchy"), false },
+			{ TEXT("places"), 1.f, [this, Go] { Go(0.f, 0.f, false); const TArray<FTransform> All = Round->Loot()->AllPlaces(); for (int32 i = 0; i < FMath::Min(All.Num(), 8); ++i) Then([this, At = All[i].GetLocation()] { Round->Car()->PlaceAt(At + FVector(0, 0, 60), FVector::ForwardVector); }); }, Mine("LuckyLou") },
+			// Into the sea, for real, for the tenth time.
+			{ TEXT("sea"), 3.f, [this] { Me().SetChallenge("ProfessorPuddle", 9.f); const FVector T(Round->Map().Tank.X, Round->Map().Tank.Y, 0); Round->Car()->PlaceAt(FVector(30000., T.Y, 60.), FVector::ForwardVector, 5.f); }, Mine("ProfessorPuddle"), false },
+			// Touching the wheel in wave 3 spoils it. In wave 4 nobody moves.
+			{ TEXT("wave_3"), 1.5f, [this, Go] { Round->Car()->BackToStart(); Round->SkipTo(3); Round->StartWave(); Go(1.f, 0.f, false); }, nullptr, false },
+			{ TEXT("wave_3_over"), 1.5f, [this, Go] { Go(0.f, 0.f, false); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return !Me().Owns("Driver", "Kevin") && Round->GetPhase() == ERoundPhase::Ready; }, false },
+			{ TEXT("wave_4"), 1.5f, [this] { Round->StartWave(); }, [this] { return Round->Wave() == 4; }, false },
+			{ TEXT("wave_4_over"), 1.5f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, Mine("Kevin") },
+			{ TEXT("won"), .4f, [this] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, nullptr, false },
+			{ TEXT("who_is_it"), 2.f, [] {}, [this] { return Me().Owns("Driver", "TinaTorque") && Menu->Current() == EMenu::Meet && Me().NewDrivers().Num() == 9; } },
+			{ TEXT("meet"), 2.4f, [] {}, Is(EMenu::Meet) },
+			{ TEXT("later"), .5f, Keys({ Esc }), [this] { return Menu->Current() == EMenu::Meet && Me().NewDrivers().Num() == 8; }, false },
+			{ TEXT("meet_2"), 2.6f, [] {}, Is(EMenu::Meet) },
+			{ TEXT("take"), .5f, Keys({ EKeys::Enter }), [this] { return Menu->Pick.Driver != "NanaNitro" && Me().NewDrivers().Num() == 7; }, false },
+			{ TEXT("rest"), 1.6f, [this] { while (Me().NewDrivers().Num() > 1) Me().Met(Me().NewDrivers()[0]); }, nullptr, false },
+			{ TEXT("result"), 3.f, [this] { Menu->Greeted(Me().NewDrivers()[0]); }, Is(EMenu::Result) },
+			{ TEXT("ride"), 1.2f, [this] { Menu->Pick.Driver = "BigTuna"; Me().Choose(Menu->Pick); Menu->ShownDriver = 2; Menu->Open(EMenu::Ride); }, [this] { return Me().Loadout().Driver == "BigTuna"; } },
+			{ TEXT("tuna_drives"), 2.f, [this] { Menu->StartRound(); }, [this] { return Round->DriverName() == "BigTuna" && FMath::IsNearlyEqual(Round->Arms()->Load.Power.Area, .1f, .001f); } },
+			{ TEXT("floats"), 1.f, [this] { Round->SwapDriver("SirFloats"); Round->StartWave(); const float Was = Round->CarHealth(); Round->HurtCar(20.f); ChestTime = Was - Round->CarHealth(); Round->HurtCar(20.f); Left2 = Was - Round->CarHealth(); }, [this] { return ChestTime == 0.f && Left2 > 10.f; } },
+			{ TEXT("kevin"), 1.f, [this] { Menu->Pick.Driver = "Kevin"; Menu->StartRound(); }, [this] { return Round->DriverName() == "Kevin" && Round->ActingDriver() != "Kevin" && Menu->Goals.Notes.Num() == 1; } } };
+		// Everybody once, in the seat.
+		for (const FName Who : FChallenges::Everyone()) Stops.Add({ TEXT("seat_") + Who.ToString(), .5f, [this, Who] { Round->SwapDriver(Who); }, [this, Who] { return Round->DriverName() == Who && UProfile::InGame("Driver", Who); } });
+		return;
+	}
 	if (Name == TEXT("film"))
 	{
 		const FKey Go = EKeys::Enter;
