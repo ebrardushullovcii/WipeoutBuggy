@@ -128,6 +128,7 @@ void AMenuTest::Fill()
 			{ TEXT("board_back"), 3.2f, [Go] { Go(0.f); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Charge() < .5f; } },
 			{ TEXT("too_early"), .3f, [this] { KillsWas = Round->Trick.Refused; Press(EKeys::F); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Refused == KillsWas + 1; } },
 			{ TEXT("gamepad"), .4f, [this] { Round->Trick.MakeReady(); Press(EKeys::Gamepad_RightThumbstick); }, [this] { return Round->Trick.IsOn(); }, false },
+			{ TEXT("flat_ground"), 1.6f, [this, Go] { Go(0.f); Round->Crowd()->Clear(); Round->Car()->BackToStart(); }, [this] { return Round->Car()->GetState().GroundedWheels > 2; }, false },
 			{ TEXT("flop_ground"), .4f, [this] { FCarTrick::Forced = "BellyFlop"; Round->ResetTrick(); KillsWas = Round->Trick.Refused; Press(EKeys::F); }, [this] { return !Round->Trick.IsOn() && Round->Trick.Refused == KillsWas + 1; }, false },
 			{ TEXT("flop_air"), .75f, [this, Crowd] { Round->SkipQueue(); Round->DropSurfers(40); Crowd(); const FVector F = Round->Car()->GetActorForwardVector(); KillsWas = Round->News.Kills; Round->Car()->Toss(FVector(F.X * 1100., F.Y * 1100., 1250.)); }, [this] { return Round->Car()->GetState().GroundedWheels == 0; }, false },
 			{ TEXT("flop"), .45f, [this] { Press(EKeys::F); }, [this] { return Round->Trick.Used > 0 && !Round->Trick.IsOn(); } },
