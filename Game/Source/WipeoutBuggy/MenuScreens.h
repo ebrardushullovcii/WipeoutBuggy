@@ -1,0 +1,198 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameSettings.h"
+#include "Profile.h"
+#include "SignKit.h"
+#include "UObject/StrongObjectPtr.h"
+#include "Widgets/SLeafWidget.h"
+
+class ARoundController;
+class ARoundGame;
+class UAudioComponent;
+
+enum class EMenu : uint8 { None, Title, Map, Ride, Towers, Garage, Settings, Pause, Result };
+
+/** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
+struct FMenuHooks
+{
+	/** Starts the race that opens this map. When it's over, call UProfile::FinishRace and SMenuScreens::Open(EMenu::Map). */
+	static inline TFunction<void(UWorld*, FName OpensMap)> Race;
+};
+
+/**
+ * Everything around a round: title, map, driver and car, towers, garage, settings, the pause menu and the end of a round.
+ * Rebuilt from title, prep, settings, pause and result in the art repo's screens folder. One widget over the running level, so nothing has to load.
+ * MenuPrep.cpp, MenuSettings.cpp and MenuResults.cpp hold their own pages.
+ */
+class SMenuScreens : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SMenuScreens) {}
+	SLATE_END_ARGS()
+	void Construct(const FArguments&, ARoundController* InOwner);
+	virtual ~SMenuScreens();
+
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(1920, 1080); }
+	virtual void Tick(const FGeometry& Geo, const double Time, const float Dt) override;
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override;
+
+	/** While a menu is open it gets every key, and the round's own signs are hidden. */
+	bool IsOpen() const { return Page != EMenu::None; }
+	/** Full pictures: the world behind them isn't drawn at all. */
+	bool CoversWorld() const { return Page == EMenu::Title || IsPrep() || Page == EMenu::Settings && From == EMenu::Title; }
+	/** 3, 2, 1 after a pause. The world stands still, the HUD is back. */
+	bool IsCounting() const { return CountFrom > 0.0; }
+	EMenu Current() const { return Page; }
+
+	bool Press(const FKey& Key, bool bRepeat = false);
+	void Step(FVector2f Direction);
+	void MouseMoved(FVector2f ScreenPixels);
+	void Click();
+	void MouseUp() { bDragging = false; }
+
+	void Open(EMenu To);
+	/** Esc or the Menu button while driving or building, a lost gamepad, or another window in front. */
+	void PauseGame(bool bPadGone = false);
+	/** Counts down after building, when the player wants that. */
+	void CountDown();
+	/** Every frame, from the controller: pays when a round ends and keeps the clock where it belongs. */
+	void Watch(float RealDt);
+	/** The player leaves the program in the middle of a round: cleared waves still pay. */
+	void SaveUnfinished();
+
+private:
+	friend class AMenuTest;
+	struct FAsk
+	{
+		FString Title, Text, Lose, Keep, Yes, No;
+		Sign::EPlate YesKind = Sign::EPlate::Red;
+		TFunction<void()> OnYes, OnNo;
+		/** Answers no by itself after this many seconds. */
+		float Seconds = 0;
+		/** Shows the gamepad above the title. */
+		bool bPad = false;
+		const TCHAR* NoKey = TEXT("Esc");
+		const TCHAR* NoPad = TEXT("B");
+	};
+
+	// ---- pieces
+	void Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck = false);
+	bool On(FName Id) const { return !bUnder && Spots.Is(Id); }
+	/** A sign you can press. Grows a little when it's selected. */
+	void Button(Sign::FPainter& P, FName Id, Sign::EPlate Kind, FVector2f At, FVector2f Size, const FString& Text, float Px, TFunction<void()> Act, const Sign::FKeyName* Key = nullptr, bool bNoDuck = false, bool bKeyFirst = false);
+	/** One plank of a hanging menu. Returns the next y. */
+	float Plank(Sign::FPainter& P, FName Id, float X, float Y, float Width, const FString& Text, TFunction<void()> Act, bool bBig = false, Sign::EPlate Kind = Sign::EPlate::Navy, const FString& Under = FString(), const Sign::FKeyName* Key = nullptr, float RopeLength = 28);
+	void Backdrop(Sign::FPainter& P, const TCHAR* Picture, bool bBlurred = false, float Dim = 0) const;
+	void Lock(const Sign::FPainter& P, FVector2f Middle, float Size) const;
+	void Bolt(const Sign::FPainter& P, FVector2f At, float Size) const;
+	float Dotted(const Sign::FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right, bool bBolt = false) const;
+	void Question(Sign::FPainter& P);
+	void Ask(FAsk Q) { Asked = MoveTemp(Q); bAsking = true; AskedAt = Now; Before = Spots.Current; Spots.Focus("No"); Sound(TEXT("ui_click"), 3); }
+	void Answer(bool bYes);
+	void Shake(FName What);
+	float ShakeOf(FName What) const;
+	void Confetti(FVector2f At, int32 Count);
+	void Bits(const Sign::FPainter& P);
+	void Sound(const TCHAR* Name, int32 Versions = 1, int32 Pick = 0);
+	void Hop() { Sound(TEXT("ui_hop"), 6); }
+
+	// ---- title
+	void Title(Sign::FPainter& P);
+	void Credits(Sign::FPainter& P);
+	void Honk();
+	void Play();
+	bool IsNew() const;
+
+	// ---- before a round
+	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
+	void Shell(Sign::FPainter& P);
+	void Map(Sign::FPainter& P);
+	void Ride(Sign::FPainter& P);
+	void Towers(Sign::FPainter& P);
+	void GaragePage(Sign::FPainter& P);
+	void Tab(int32 Way);
+	void Next();
+	void BackOne();
+	void Keep();
+	void BuyPart(FName Part, FVector2f Middle);
+	void StartRound();
+
+	// ---- settings
+	void Settings(Sign::FPainter& P);
+	void Buttons(Sign::FPainter& P);
+	void Preview(Sign::FPainter& P, const FSettingRow* Row);
+	void PadPicture(const Sign::FPainter& P, FVector2f At, float Width, const TCHAR* Lit) const;
+	void Keyboard(const Sign::FPainter& P, FVector2f At, const FString& Lit) const;
+	void OpenSettings();
+	void LeaveSettings();
+	void Change(const FSettingRow& Row, int32 Way);
+	void Put(const FSettingRow& Row, int32 To);
+	void Listen(EAct A, bool bPad);
+	void Heard(const FKey& K);
+	const FSettingRow* RowHere() const;
+	const TCHAR* PageName() const;
+
+	// ---- pause and the end
+	void Pause(Sign::FPainter& P);
+	void Resume();
+	void LeaveRound();
+	void Result(Sign::FPainter& P);
+	void ResultWon(Sign::FPainter& P);
+	void ResultLost(Sign::FPainter& P);
+	void Frames(const Sign::FPainter& P) const;
+
+	UProfile& Me() const { return *Profile; }
+
+	TWeakObjectPtr<ARoundController> Owner;
+	ARoundGame* Round = nullptr;
+	UProfile* Profile = nullptr;
+	mutable Sign::FSpots Spots;
+	float W = 1920, H = 1080, Fit = 1, Dt = 0;
+	double Now = 0, PageAt = 0;
+	EMenu Page = EMenu::None, From = EMenu::Title;
+	/** A question is open: what lies under it can be seen but not pressed. */
+	bool bUnder = false;
+
+	FAsk Asked;
+	bool bAsking = false, bCredits = false;
+	double AskedAt = 0;
+	FName Before;
+
+	// title
+	bool bSeen = false, bGoing = false, bPainted = false;
+	double HonkAt = -100, GoAt = 0, BlinkAt = 3;
+	int32 HonkWord = 0;
+
+	// before a round
+	FLoadout Pick;
+	int32 ShownMap = 0, ShownDriver = 0, ShownCar = 0;
+	bool bCarInfo = false;
+	float ShownPoints = 0;
+
+	// settings
+	int32 Tabs = 0;
+	bool bDragging = false, bListening = false, bListenPad = false;
+	EAct ListenFor = EAct::Boost;
+	double ListenAt = 0;
+	FString ListenNote;
+	FVector2f MouseAt = FVector2f::ZeroVector;
+	struct FSlider { const FSettingRow* Row; FVector2f At, Size; };
+	TArray<FSlider> Sliders;
+	struct FArrow { const FSettingRow* Row; int32 Way; FVector2f At, Size; };
+	TArray<FArrow> Arrows;
+
+	// pause and the end
+	bool bPaidOut = false, bPadGone = false, bWasBuilding = false;
+	double CountFrom = 0, OverAt = 0;
+	FPay Pay;
+	FRoundResult Last;
+	float FrameTime = 0.016f;
+
+	FName ShakeWhat;
+	double ShakeAt = -100;
+	struct FBit { FVector2f At, Speed; float Turn, Size, Age; FLinearColor Color; };
+	TArray<FBit> Paper;
+	TStrongObjectPtr<UAudioComponent> Music;
+	float MusicLevel = 0;
+};

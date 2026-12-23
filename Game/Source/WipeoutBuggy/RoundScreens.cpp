@@ -1,6 +1,8 @@
 #include "RoundScreens.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
+#include "GameSettings.h"
+#include "MenuScreens.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -9,7 +11,10 @@ using namespace Sign;
 
 namespace
 {
-	const FKeyName KeyBuild{ TEXT("B"), TEXT("Y") }, KeyStart{ TEXT("Enter"), TEXT("View") }, KeyBack{ TEXT("Esc"), TEXT("B") }, KeyLeave{ TEXT("B"), TEXT("B") };
+	const FKeyName KeyBack{ TEXT("Esc"), TEXT("B") };
+	FKeyName HintFor(EAct A) { return FGameSettings::Get().Hint(A); }
+	/** For everything that pulses or shakes. Stands still when the player wants it calm. */
+	float Beat(double T) { return FGameSettings::Live.bCalm ? 0.f : FMath::Sin(T); }
 
 	struct FPathLook { const TCHAR* What; uint32 Color; int32 Tier[6][3]; };
 	struct FTowerLook { const TCHAR* Name; const TCHAR* Picture; const TCHAR* Number; const TCHAR* Role; const TCHAR* Meters[3]; int32 Base[3]; FPathLook Path[2]; };
@@ -30,7 +35,7 @@ void SRoundScreens::Construct(const FArguments&, ARoundController* InOwner)
 	SetVisibility(EVisibility::HitTestInvisible);
 }
 
-bool SRoundScreens::IsModal() const { return Round && (Round->IsBuilding() || (Round->IsOver() && Now - PhaseAt > 1.6)); }
+bool SRoundScreens::IsModal() const { return Round && (Round->IsBuilding() || (!Owner->Menu() && Round->IsOver() && Now - PhaseAt > 1.6)); }
 
 void SRoundScreens::Opened()
 {
@@ -117,15 +122,25 @@ bool SRoundScreens::Project(const FVector& World, FVector2f& Out) const
 {
 	FVector2D P;
 	if (!Owner.IsValid() || !Owner->ProjectWorldLocationToScreen(World, P, false)) return false;
-	Out = FVector2f(P) / FMath::Max(Owner->ViewScale(), .01f);
+	Out = FVector2f(P) / FMath::Max(Owner->ViewScale() * HudScale, .01f);
 	return true;
 }
 
 int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
 	SRoundScreens* Me = const_cast<SRoundScreens*>(this);
-	if (!Round || !Round->Car() || Round->bQuiet) return Layer;
+	if (!Round || !Round->Car() || Round->bQuiet || Owner->Menu() && Owner->Menu()->IsOpen()) return Layer;
 	FPainter P(Out, Geo, Layer, Owner->UsingGamepad());
+	if (Owner->Menu() && !Round->IsBuilding())
+	{
+		// The player's own HUD size, as far as the wave sign stays clear of the tank.
+		const float Full = W, FullH = H, K = FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f));
+		Me->W = Full / K; Me->H = FullH / K; Me->HudScale = K;
+		FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
+		Me->Drive(Q);
+		Me->W = Full; Me->H = FullH; Me->HudScale = 1.f;
+		return Q.Layer + 1;
+	}
 	Spots.Begin();
 	if (Now - SixAt < 60.0 && Round->IsBuilding()) Me->TierSix(P);
 	else if (Round->IsBuilding()) { if (Chosen.IsValid()) Me->Board(P); else Me->BuildMap(P); }
@@ -143,8 +158,8 @@ void SRoundScreens::Drive(FPainter& P)
 	if (Round->TankLook() >= 2)
 	{
 		// Red edge while the tank is leaking badly.
-		const float A = .35f + .3f * FMath::Sin(Now * 6.0);
-		for (int32 i = 0; i < 7; ++i) { FLinearColor C = Red; C.A = A * (1.f - i / 7.f) * .5f; const float T = 12.f + i * 13.f; P.Fill({ 0, 0 }, { W, T }, C); P.Fill({ 0, H - T }, { W, T }, C); P.Fill({ 0, 0 }, { T, H }, C); P.Fill({ W - T, 0 }, { T, H }, C); }
+		const float A = .35f + .3f * Beat(Now * 6.0);
+		for (int32 i = 0; i < 7; ++i) { FLinearColor C = FGameSettings::Live.Danger; C.A = A * (1.f - i / 7.f) * .5f; const float T = 12.f + i * 13.f; P.Fill({ 0, 0 }, { W, T }, C); P.Fill({ 0, H - T }, { W, T }, C); P.Fill({ 0, 0 }, { T, H }, C); P.Fill({ W - T, 0 }, { T, H }, C); }
 	}
 	WaveSign(P);
 	TankBar(P);
@@ -177,8 +192,8 @@ void SRoundScreens::WaveSign(const FPainter& P) const
 void SRoundScreens::TankBar(const FPainter& P0) const
 {
 	const int32 Mood = Round->TankLook();
-	const float Hit = Now - PhaseAt > .2 && Round->Crowd()->Clock() - Round->News.TankHit < .25 ? FMath::Sin(Now * 80.0) * 4.f : 0.f;
-	const FVector2f At(W * .5f - 305.f + Hit + (Mood == 2 ? FMath::Sin(Now * 28.0) * 1.5f : 0.f), 18);
+	const float Hit = Now - PhaseAt > .2 && Round->Crowd()->Clock() - Round->News.TankHit < .25 ? Beat(Now * 80.0) * 4.f : 0.f;
+	const FVector2f At(W * .5f - 305.f + Hit + (Mood == 2 ? Beat(Now * 28.0) * 1.5f : 0.f), 18);
 	const FPainter& P = P0;
 	const FVector2f B = At + FVector2f(170, 34);
 	const FLinearColor Pipe = Mood == 2 && FMath::Frac(Now / .7) > .5 ? Red : Orange;
@@ -218,8 +233,8 @@ void SRoundScreens::Minimap(const FPainter& P) const
 	// Crowds: everyone on a road, gathered in stretches of 35 m.
 	TMap<int32, TPair<FVector2f, int32>> Groups;
 	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) { auto& G = Groups.FindOrAdd(S.Road * 100 + FMath::FloorToInt(S.Along / 35.f)); G.Key += S.Flat(); ++G.Value; }
-	const float Pulse = 1.f + .08f * FMath::Sin(Now * 6.0);
-	for (const auto& G : Groups) P.Circle(At + MapDot(G.Value.Key / G.Value.Value), (4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f) * Pulse, Red, 3.f);
+	const float Pulse = 1.f + .08f * Beat(Now * 6.0);
+	for (const auto& G : Groups) P.Circle(At + MapDot(G.Value.Key / G.Value.Value), (4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f) * Pulse, FGameSettings::Live.Danger, 3.f);
 	for (const ATowerActor* T : Round->AllTowers())
 	{
 		const FVector2f C = At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y));
@@ -239,7 +254,7 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 {
 	const float Hp = Round->CarHealth() / FMath::Max(Round->CarMax(), 1.f) * 100.f;
 	const bool bLow = Hp <= 30.f;
-	const float Jolt = Round->Crowd()->Clock() - Round->News.CarHit < .3 ? FMath::Sin(Now * 90.0) * 6.f : bLow ? FMath::Sin(Now * 24.0) * 2.f : 0.f;
+	const float Jolt = Round->Crowd()->Clock() - Round->News.CarHit < .3 ? Beat(Now * 90.0) * 6.f : bLow ? Beat(Now * 24.0) * 2.f : 0.f;
 	const FVector2f Ring(26 + Jolt, H - 26 - 208);
 	P.Piece(FString::Printf(TEXT("life-ring-%d"), FMath::Clamp(FMath::CeilToInt(Hp / 12.5f), 0, 8)), Ring, { 208, 208 });
 	if (bLow) P.Circle(Ring + FVector2f(104, 104), 58, DarkRed);
@@ -252,7 +267,7 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 	P.Text(Number(FMath::RoundToInt(ShownXp)), Stack + FVector2f(90, -92), EFont::Black, 66, Cream, EAlign::Left, 5);
 
 	const bool bFull = ShownBoost > .99f;
-	const float Grow = bFull ? 1.f + .03f * FMath::Sin(Now * 9.0) : 1.f;
+	const float Grow = bFull ? 1.f + .03f * Beat(Now * 9.0) : 1.f;
 	const FPainter B = P.Group(Stack, { 356, 74 }, Grow);
 	B.Piece(TEXT("boost-empty"), { 0, 0 }, { 356, 75 });
 	if (ShownBoost > .01f)
@@ -274,10 +289,10 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 		int32 Free = 0, Broken = 0;
 		for (const ATowerActor* T : Round->AllTowers()) { Free += T->bFree; Broken += T->IsKnockedOut(); }
 		const FString S = Broken ? TEXT("Fix a tower") : Free ? FString::Printf(TEXT("Build: %d free upgrade%s"), Free, Free > 1 ? TEXT("s") : TEXT("")) : Round->AllTowers().Num() ? TEXT("Build or upgrade") : TEXT("Build a tower");
-		const float KW = FPainter::KeyWidth(KeyBuild, P.bPad), TW = Measure(S, Font(EFont::ExtraBold, 28)).X;
+		const float KW = FPainter::KeyWidth(HintFor(EAct::Build), P.bPad), TW = Measure(S, Font(EFont::ExtraBold, 28)).X;
 		const FVector2f A(26, H - 26 - 208 - 22 - 78);
 		P.Plate(Free || Broken ? EPlate::Mustard : EPlate::Teal, A, { KW + TW + 58, 74 });
-		P.Key(KeyBuild, A + FVector2f(20, 14));
+		P.Key(HintFor(EAct::Build), A + FVector2f(20, 14));
 		P.Text(S, A + FVector2f(34 + KW, 19), EFont::ExtraBold, 28, Free || Broken ? Ink : Cream);
 	}
 
@@ -382,7 +397,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		if (Y <= Tp + 1 && FMath::Abs(X - X0) < 430) X = X0 + (X <= X0 ? -430 : 430);
 		if (X > W - 420 && Y < 430) Y = 430;
 		if (X < 430 && Y < 290) Y = 290;
-		const float Pulse = E.bHit ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
+		const float Pulse = E.bHit ? 1.f + .07f * Beat(Now * 14.0) : 1.f;
 		const FVector2f C(X, Y);
 		P.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, E.Angle);
 		P.Image(E.Icon, C - FVector2f(39, 41), { 78, 78 });
@@ -420,7 +435,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 	if (Round->GetPhase() == ERoundPhase::Ready)
 	{
 		const FVector2f At(W * .5f - 280, 172);
-		if (Round->Wave() == 0)
+		if (Round->Wave() == 0 && !Round->HasSetup())
 		{
 			// Before the first wave the plate has a second part: how hard, and which buggy.
 			static const TCHAR* Cars[3] = { TEXT("New buggy"), TEXT("Today's buggy"), TEXT("Fully upgraded buggy") };
@@ -439,7 +454,7 @@ void SRoundScreens::Banner(const FPainter& P) const
 		const FString Theme = bOpens ? Round->Map().Roads[New - 1].DisplayName + TEXT(" road opens") : Info->Theme;
 		const float Room = 560.f - 96.f - CW - 52.f - (bOpens ? 60.f : 0.f), Px = FMath::Min(26.f, 26.f * Room / FMath::Max(Measure(Theme, Font(EFont::Sign, 26)).X, 1.f));
 		RoadLine(P, At + FVector2f(96.f + CW + 26.f + (Room + (bOpens ? 60.f : 0.f)) * .5f, 90.f - Px * .5f), Px, 40);
-		const float KW = P.Key(KeyStart, At + FVector2f(26, 154));
+		const float KW = P.Key(HintFor(EAct::Wave), At + FVector2f(26, 154));
 		P.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157), EFont::Bold, 30);
 		return;
 	}
@@ -464,9 +479,11 @@ void SRoundScreens::Banner(const FPainter& P) const
 
 void SRoundScreens::Help(const FPainter& P) const
 {
+	const FGameSettings& Set = FGameSettings::Get();
+	const FString Gas = FString(Set.Hint(EAct::Go).Key) + TEXT(" ") + Set.Hint(EAct::Brake).Key, GasPad = FString(Set.Hint(EAct::Go).Pad) + TEXT(" ") + Set.Hint(EAct::Brake).Pad, Turn = FString(Set.Hint(EAct::Left).Key) + TEXT(" ") + Set.Hint(EAct::Right).Key;
 	const struct { FKeyName K; const TCHAR* What; } Rows[] = {
-		{ { TEXT("W S"), TEXT("RT LT") }, TEXT("Gas, brake. Hold in the air to flip") }, { { TEXT("A D"), TEXT("L") }, TEXT("Steer") }, { { TEXT("Shift"), TEXT("A") }, TEXT("Boost") },
-		{ { TEXT("Space"), TEXT("B") }, TEXT("Brake. With steering: drift") }, { { TEXT("R"), TEXT("D-pad up") }, TEXT("Back on track") } };
+		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, TEXT("L") }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
+		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
 	const FVector2f At(30, 196);
 	P.Plate(EPlate::Navy, At, { 520, 36.f + UE_ARRAY_COUNT(Rows) * 54.f });
 	for (int32 i = 0; i < UE_ARRAY_COUNT(Rows); ++i)
@@ -513,7 +530,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const FName Id = SpotId(TEXT("Pad"), i);
 		const bool bOn = Spots.Is(Id) || Pad == i;
 		P.Line(Q, bOn ? Ink : Cream, 9); P.Line(Q, bOn ? Mustard : Teal, 5);
-		const float Size = FMath::Clamp(FVector2f::Distance(Q[0], Q[1]) * .55f, 30.f, 58.f) * (1.f + .06f * FMath::Sin(Now * 4.5 + i));
+		const float Size = FMath::Clamp(FVector2f::Distance(Q[0], Q[1]) * .55f, 30.f, 58.f) * (1.f + .06f * Beat(Now * 4.5 + i));
 		if (Pick.IsNone() || !bOn) { P.Circle(Mid, Size * .5f, Mustard, 4, Ink); P.Fill(Mid - FVector2f(Size * .27f, Size * .07f), { Size * .54f, Size * .14f }, Ink); P.Fill(Mid - FVector2f(Size * .07f, Size * .27f), { Size * .14f, Size * .54f }, Ink); }
 		const float Hw = FMath::Max(Size, 60.f);
 		Spots.Add({ Id, Mid - FVector2f(Hw, Hw) * .5f, { Hw, Hw }, [this, i] { ChooseSite(i); }, false, Flat(S.Where) });
@@ -524,10 +541,10 @@ void SRoundScreens::BuildMap(FPainter& P)
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
 	const int32 N = Round->Crowd()->Alive();
 	P.Text(N ? FString::Printf(TEXT("%d surfer%s waiting politely"), N, N == 1 ? TEXT(" is") : TEXT("s are")) : TEXT("Nobody around. Take your time"), { W * .5f, 62 }, EFont::Bold, 26, Cream, EAlign::Center);
-	const float LW = Measure(TEXT("Back to driving"), Font(EFont::Sign, 28)).X, KW = FPainter::KeyWidth(KeyLeave, P.bPad), BW = LW + KW + 62;
+	const float LW = Measure(TEXT("Back to driving"), Font(EFont::Sign, 28)).X, KW = FPainter::KeyWidth(FKeyName{ HintFor(EAct::Build).Key, TEXT("B") }, P.bPad), BW = LW + KW + 62;
 	const FVector2f Exit(W - 30 - BW, 28);
 	if (Spots.Is("Leave")) P.FocusRing(Exit, { BW, 72 });
-	P.Plate(EPlate::Cream, Exit, { BW, 72 }); P.Key(KeyLeave, Exit + FVector2f(20, 14)); P.Text(TEXT("Back to driving"), Exit + FVector2f(36 + KW, 16), EFont::Sign, 28, Ink);
+	P.Plate(EPlate::Cream, Exit, { BW, 72 }); P.Key(FKeyName{ HintFor(EAct::Build).Key, TEXT("B") }, Exit + FVector2f(20, 14)); P.Text(TEXT("Back to driving"), Exit + FVector2f(36 + KW, 16), EFont::Sign, 28, Ink);
 	Spots.Add({ "Leave", Exit, { BW, 72 }, [this] { Round->SetBuilding(false); } });
 	if (!Pick.IsNone() || Pad != INDEX_NONE)
 	{
@@ -559,7 +576,7 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 		P.Bar(At + FVector2f(188, 19), { 70, 22 }, T.bFree ? 1.f : T.Bar / FMath::Max(T.BarSize(), 1.f), Purple, 7);
 		if (T.bFree)
 		{
-			const float Hop = FMath::Abs(FMath::Sin(Now * 4.0)) * 12.f;
+			const float Hop = FMath::Abs(Beat(Now * 4.0)) * 12.f;
 			const FPainter F = P.Group(At + FVector2f(82, -50 - Hop), { 112, 42 }, 1.f, -4.f);
 			F.Outlined({ 0, 0 }, { 112, 42 }, Purple, 9); F.Text(TEXT("FREE!"), { 56, 3 }, EFont::Sign, 26, Cream, EAlign::Center);
 			P.Layer = F.Layer;
@@ -650,7 +667,7 @@ void SRoundScreens::Board(FPainter& P)
 		const int32 Was = Of(T.Tier[0], T.Tier[1]), Then = FMath::Max(Was, M.Path[SubPath].Tier[SubTier - 1][i]);
 		const FVector2f L = R + FVector2f(0, 52 + Th + i * 32);
 		P.Text(M.Meters[i], L + FVector2f(0, -4), EFont::ExtraBold, 26);
-		for (int32 k = 0; k < 10; ++k) { FLinearColor Col = k < Was ? Cream : k < Then ? Mustard : Ink; if (k >= Was && k < Then) Col.A = .65f + .35f * FMath::Sin(Now * 7.0); P.Fill(L + FVector2f(154 + k * 29.4f, 3), { 25.4f, 21 }, Col, 4); }
+		for (int32 k = 0; k < 10; ++k) { FLinearColor Col = k < Was ? Cream : k < Then ? Mustard : Ink; if (k >= Was && k < Then) Col.A = .65f + .35f * Beat(Now * 7.0); P.Fill(L + FVector2f(154 + k * 29.4f, 3), { 25.4f, 21 }, Col, 4); }
 		if (Then > Was) P.Text(FString::Printf(TEXT("+%d"), Then - Was), L + FVector2f(460, -4), EFont::ExtraBold, 26, Mustard);
 	}
 	if (SubTier == 3 && NextTier(T, SubPath) == 3)
@@ -739,7 +756,7 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 	if (SubTier != Next) { Wide(EPlate::Off, Next ? FString::Printf(TEXT("Get tier %d first"), SubTier - 1) : TEXT("This path is closed"), Next ? FString::Printf(TEXT("Tiers go in order. %s is next."), *I.Upgrades[SubPath][Next - 1].DisplayName) : TEXT("A tower gets one main path. The other one stops at tier 2."), U.XpCost, NAME_None, nullptr); return; }
 	if (T.bFree)
 	{
-		const float Pulse = 1.f + .012f * FMath::Sin(Now * 6.0);
+		const float Pulse = 1.f + .012f * Beat(Now * 6.0);
 		const FPainter G = P.Group(At, { 632, 166 }, Pulse);
 		if (Spots.Is("Free")) G.FocusRing({ 0, 0 }, { 632, 166 }, 18, Cream);
 		G.Outlined({ 0, 0 }, { 632, 166 }, Purple, 18); G.Fill({ 6, 6 }, { 620, 154 }, Cream, 12); G.Fill({ 10, 10 }, { 612, 146 }, Purple, 8);
@@ -955,7 +972,7 @@ bool SRoundScreens::Press(const FKey& K)
 	if (Round->IsBuilding())
 	{
 		if (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton) { Close(); return true; }
-		if (K == EKeys::B || K == EKeys::Gamepad_FaceButton_Top) { Round->SetBuilding(false); return true; }
+		if (K == FGameSettings::Get().KeyOf(EAct::Build, false) || K == FGameSettings::Get().KeyOf(EAct::Build, true)) { Round->SetBuilding(false); return true; }
 		return false;
 	}
 	const auto Go = [&](FName Id) { Spots.Focus(Id); Spots.Act(); return true; };

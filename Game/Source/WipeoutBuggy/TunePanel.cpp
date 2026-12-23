@@ -112,8 +112,11 @@ FTuneLine& FTunePage::Action(const TCHAR* LineName, TFunction<void()> Do, TFunct
 
 double UTunePanel::Field(FName Name) const { const FFloatProperty* P = FloatField(Name); return P ? P->GetPropertyValue_InContainer(GetDefault<UBuggyTuning>()) : 0.0; }
 
+double UTunePanel::PlainField(FName Name) const { const FFloatProperty* P = FloatField(Name); return P && Plain ? P->GetPropertyValue_InContainer(Plain.Get()) : 0.0; }
+
 void UTunePanel::SetField(FName Name, double Value, bool bAnyCar)
 {
+	++Version;
 	const FFloatProperty* P = FloatField(Name);
 	if (!P) return;
 	P->SetPropertyValue_InContainer(GetMutableDefault<UBuggyTuning>(), Value);
@@ -122,6 +125,7 @@ void UTunePanel::SetField(FName Name, double Value, bool bAnyCar)
 
 void UTunePanel::PickCar(int32 Which)
 {
+	++Version;
 	UBuggyTuning* T = GetMutableDefault<UBuggyTuning>();
 	if (Car == 1) Copy(T, Mine);
 	Car = FMath::Clamp(Which, 0, 2);

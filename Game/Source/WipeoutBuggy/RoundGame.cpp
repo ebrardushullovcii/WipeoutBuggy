@@ -1,5 +1,7 @@
 #include "RoundGame.h"
 #include "BuggyPawn.h"
+#include "BuggyTuning.h"
+#include "Engine/GameInstance.h"
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
 #include "FxField.h"
@@ -9,6 +11,7 @@
 #include "SoundBoard.h"
 #include "TankActor.h"
 #include "TowerActor.h"
+#include "TunePanel.h"
 
 ARoundGame::ARoundGame()
 {
@@ -61,11 +64,13 @@ void ARoundGame::Restart()
 	Waves = D.Waves(Mode);
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	if (KindsInPlay < 4) Kinds.SetNum(KindsInPlay);
+	if (bSetup && Setup.Towers.Num() && KindsInPlay >= 4) Kinds = Setup.Towers;
 	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K); });
 	// New, today's at about two thirds of its upgrades, or everything. Today's drives with the numbers in BuggyTuning.h and whatever the F1 panel says.
 	static const TMap<FName, int32> Levels[3] = { {}, { { "Engine", 7 }, { "Suspension", 6 }, { "Tires", 6 }, { "Armor", 7 } }, { { "Engine", 10 }, { "Suspension", 10 }, { "Tires", 10 }, { "Armor", 10 } } };
 	CarInfo = D.Car("Buggy", Levels[CarStage]);
-	if (Buggy) { if (CarStage == 1) Buggy->UseUsualTuning(); else Buggy->SetTuning([this](UBuggyTuning& T) { CarInfo.Drive(T); }); }
+	if (bSetup) TuneCar();
+	else if (Buggy) { if (CarStage == 1) Buggy->UseUsualTuning(); else Buggy->SetTuning([this](UBuggyTuning& T) { CarInfo.Drive(T); }); }
 	Dice.Initialize(RoundSeed);
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); CarWaves.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
@@ -80,7 +85,31 @@ void ARoundGame::Restart()
 	NextWaveShot = 0; RepairReady = 0; RepairTime = 0; WaveClock = 0;
 	if (WaterTank) WaterTank->Reset();
 	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->BackToStart(); }
-	Noise2D("RoundStart");
+	if (Mood < 2) Noise2D("RoundStart");
+}
+
+void ARoundGame::TuneCar()
+{
+	const FGameData& D = FGameData::Get();
+	CarInfo = D.Car(Setup.Car, Setup.Levels);
+	const FDataRow& Bonus = D.Table("drivers").Get(Setup.Driver);
+	if (float* V = CarInfo.Stats.Find(Bonus.Name("Stat"))) { if (Bonus.Text("Op") == TEXT("Multiply")) *V *= Bonus.Num("Value"); }
+	if (const float* V = CarInfo.Stats.Find("PickupRadius")) CarInfo.PickupRadius = *V;
+	const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	SeenTuning = Panel ? Panel->Version : 0;
+	if (!Buggy) return;
+	// A new or finished buggy from the F1 menu wins over the garage.
+	if (Panel && Panel->PickedCar() != 1) { Buggy->UseUsualTuning(); return; }
+	Buggy->SetTuning([this, Panel](UBuggyTuning& T)
+	{
+		// The garage sets these five outright. What F1 changed counts on top of them, as a share.
+		float* const Direct[] = { &T.TopSpeed, &T.EngineAccel, &T.BoostTopSpeed, &T.BoostAccel, &T.BoostSeconds };
+		const FName Names[] = { "TopSpeed", "EngineAccel", "BoostTopSpeed", "BoostAccel", "BoostSeconds" };
+		float Share[5];
+		for (int32 i = 0; i < 5; ++i) { const double Plain = Panel ? Panel->PlainField(Names[i]) : *Direct[i]; Share[i] = Plain > 0.0 ? *Direct[i] / Plain : 1.f; *Direct[i] = Plain; }
+		CarInfo.Drive(T);
+		for (int32 i = 0; i < 5; ++i) *Direct[i] *= Share[i];
+	});
 }
 
 const FDifficultyInfo& ARoundGame::DifficultyInfo() const
@@ -152,6 +181,7 @@ void ARoundGame::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning) TuneCar();
 	const bool bPaused = GetWorld()->IsPaused();
 	if (!bPaused)
 	{

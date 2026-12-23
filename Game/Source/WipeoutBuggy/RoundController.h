@@ -6,6 +6,7 @@
 
 class ACameraActor;
 class ARoundGame;
+class SMenuScreens;
 class SRoundScreens;
 
 /** Keys, mouse and gamepad for a round, its screens, and the camera that lifts up for building. Driving keys stay in BuggyPawn. */
@@ -26,6 +27,8 @@ public:
 	/** Screen pixels for one design pixel. The design is 1080 high. */
 	float ViewScale() const;
 	SRoundScreens* Screens() const { return Panel.Get(); }
+	/** Title, garage, settings, pause and results. None in test rounds, which start right away. */
+	SMenuScreens* Menu() const { return Menus.Get(); }
 
 private:
 	void MoveView(float Dt);
@@ -33,7 +36,11 @@ private:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ACameraActor> Sky;
 	TSharedPtr<SRoundScreens> Panel;
-	TSharedPtr<SWidget> Holder;
+	TSharedPtr<SMenuScreens> Menus;
+	TSharedPtr<SWidget> Holder, MenuHolder;
+	FDelegateHandle Focus, Pads;
+	double SeenHit = -100;
+	float SeenSpeed = 1.f;
 	bool bPadNow = false, bWasBuilding = false;
 	float Lift = 0.f, StepWait = 0.f;
 	FVector2D Mouse = FVector2D::ZeroVector;
