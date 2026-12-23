@@ -178,7 +178,8 @@ span=b.mesh('Breakaway • cargo span',enamel)
 for j,p in enumerate(bridges,1):
  o=obj('Breakaway • trestle',trestle,7,at_(p),yaw(p));o['solid']=True;o=obj('Breakaway • beam',beam,7,at_(p),yaw(p));o['solid']=False
  obj('DROP %d • cargo span'%j,span,9,at_(p,0,7.5),yaw(p))
-# ---- Flight 10. Its tail is the finish line. It stands behind the last line here, and PLANE is where it waits in the race
+# ---- Flight 10. Its tail is the finish line. It stands behind the last line here, and PLANE is where it waits in the race.
+# It's in collection 09 like the bridges, so the import makes it something that moves. What cars bump into is not this mesh but the boxes in RacePlaneRules.h
 HOLD,FLOOR,RAMP=46.,2.,14.                                              # end of the hold, height of its floor, length of the ramp, in metres from the tail
 def flight():
  floor=Shape();hw=lambda y:10.-3.2*float(ease(0,RAMP,y));fz=lambda y:.03+(FLOOR-.03)*min(y/RAMP,1.)
@@ -210,7 +211,7 @@ def flight():
  hull.box((0,-3,18.7),(9,.3,2.2),dark);hull.text('FLIGHT 10',(0,-3.2,18.7),7.6,1.3,white);hull.box((0,HOLD-1,9.6),(11.6,.3,2.8),dark);hull.text('THIS ONE GOES SKIING',(0,HOLD-1.2,9.6),10.6,1.1,white)
  return floor.mesh('Flight 10 • floor',enamel),hull.mesh('Flight 10 • hull',enamel)
 fl,hu=flight();PARK=L+4.
-for n_,me,so in (('Flight 10 • floor',fl,True),('Flight 10 • hull',hu,False)):o=obj(n_,me,7,at_(PARK),yaw(PARK));o['solid']=so;o['waits_at_m']=PLANE;o['tail_is_finish']=True
+for n_,me,so in (('Flight 10 • floor',fl,True),('Flight 10 • hull',hu,False)):o=obj(n_,me,9,at_(PARK),yaw(PARK));o['solid']=so;o['waits_at_m']=PLANE;o['tail_is_finish']=True
 np.savez('work/plane.npz',tri=np.array([[fl.vertices[i].co[:] for i in t.vertices] for t in (fl.calc_loop_triangles(),fl.loop_triangles)[1]]))
 # ================================================================ 08 route furniture, all drive-through
 b=Shape()

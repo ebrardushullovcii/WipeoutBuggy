@@ -8,7 +8,7 @@ Open **race-airport.blend** in Blender 5.3.1. It is a **layout in plain gray sha
 
 One unit is one metre, Z is up. The race starts at the origin along +X. The road is 2,469 m long and 20 to 30 m wide between its kerbs, more where cars land. Collections and marker names are the same as in [race-coast](../race-coast/README.md) and [race-canyon](../race-canyon/README.md), so the game's race export reads it as it is.
 
-**Nothing here has been tried in Unreal.** All results below come from a simple simulated car. The code for the belts was compiled only against a stand-in for Unreal.
+**Nothing here has been tried in Unreal.** All results below come from a simple simulated car. The code for the belts and the plane was compiled only against a stand-in for Unreal.
 
 ## The best moments
 
@@ -42,7 +42,7 @@ Stations are metres along the road. `source/route.py` holds the whole route, wit
 | `Plane • call` | 2107 | The plane starts to roll |
 | `Plane • waits` | 2207 | Its tail stands here until then |
 | `Plane • last call` | 2457 | Its tail is here when the door closes |
-| Last line | 2469 | The fixed finish that today's code uses |
+| Last line | 2469 | The fixed finish, for when the plane doesn't roll |
 
 There are 23 crests to hop over between the jumps, painted with a pale stripe.
 
@@ -71,40 +71,54 @@ Without the patch everything compiles, and the belts only lie there with their a
 
 ## The rolling plane
 
-Flight 10 waits with its tail 100 m past the call. When the first racer reaches the call, it speeds up by 2.5 m/s² to 7 m/s (25 km/h). Its tail is the finish. 37.1 seconds after the call the tail is at the last call: the door closes and the plane takes off.
+Flight 10 waits with its tail 100 m past the call. When the first racer reaches the call, it speeds up by 2.5 m/s² to 7 m/s (25 km/h). Its tail is the finish. 37.1 seconds after the call the door closes and the plane takes off.
 
-`plane(t)` in `source/route.py` gives the tail's station and speed, `t` seconds after the call.
+- **Getting aboard.** Whoever crosses the tail has finished, over the whole width of the runway. They drive up the ramp and brake into one of eight seats, the first one right at the front. Cars beside the door, or not in their seat after eight seconds, fly there in a bow.
+- **Rivals** less than 70 m behind the tail steer for the door.
+- **On the screen:** "FINAL BOARDING CALL!" when it starts, "LAST CALL!" eight seconds before the door closes, and "TOO LATE!" if you aren't on it. The sign with the course counts the metres to the plane.
+- **Missed it.** Three seconds after the door closes the race is over, with your place, the normal pay for a lost race and no time. Rivals who missed it drive on to the last line.
+- **Switched off** in the F1 menu, the plane stands right behind the last line with its door open, and the race ends at that line. The same happens as long as a patch is missing, or if the plane isn't in the list of things that move.
+
+**In the F1 menu**, page "Final Boarding Call": the plane rolls or not, race from just before the runway, start the plane now (shows what it's doing), its speed, how quickly it gets there, its head start, the seconds until the door closes, and how hard it takes off. Whether it rolls and its head start count from the next race on if somebody is already close to it.
+
+### The code
+
+| File | What it does |
+| --- | --- |
+| `RacePlaneRules.h` | How the plane moves, its seats, and the boxes cars bump into. Without anything from Unreal, so it can be tested alone |
+| `RacePlane.h`, `RacePlane.cpp` | Moves the plane, brings everybody to their seat, asks the race to end, and the F1 page |
+| [game/plane.patch](game/plane.patch) | The hooks in the race: a finish that moves, ending without you, steering for the door, the words on the result sign |
+
+**To put it in:** the belts first (see above), then
+
+```
+git -c core.autocrlf=false apply --3way --ignore-whitespace art/race-airport/game/plane.patch
+```
+
+`Flight 10 • floor` and `Flight 10 • hull` are in collection 09 like the bridges, so the import makes them something that moves and that you can't bump into. The code brings its own solid boxes. So the race needs the code, or cars drive through the parked plane behind the line.
+
+**Not tried in Unreal.** Please look at these first: whether cars stay calm on the moving ramp and floor, how the camera feels in the hold, and whether the eight seats are wide enough for the monster truck.
 
 ### What the tests say
 
-`source/boarding.py` moves the plane and drives cars into it. All numbers are in **boarding-results.json**.
+`source/plane_code.py` compiles the game's own `RacePlaneRules.h` and compares it with `plane(t)` in `source/route.py`, at 20 to 144 frames a second. It also checks that the floor you drive on is the one you see, and that the plane clears the hill behind the runway.
+
+`source/boarding.py` drives cars into those same boxes while they move. All numbers are in **boarding-results.json**.
 
 | Speed of the car | 40 km/h | 62 km/h, new car | 76 km/h, today's car | 95 km/h, boost |
 | --- | ---: | ---: | ---: | ---: |
-| First at the call: in the hold, of 36, steering for the door | 36 | 36 | 36 | 36 |
+| First at the call: drives to its seat, of 36, steering for the door | 36 | 36 | 36 | 36 |
 | The same without steering | 36 | 36 | 36 | 36 |
 | Seconds from the call to the tail | 22 | 8.9 | 6.4 | 4.7 |
+| Seconds from the tail to standing in the seat | 6.3 | 5.3 | 4.2 | 3.6 |
 | How late you can be at the call and still get in | 5 s | 16 s | 20 s | 23 s |
 
-- **108 km/h:** all 36 get in, with and without steering. **130 km/h:** all 36 with steering. Without it, 6 of 36 fly over the side of the plane. They are over the line by then.
+- **108 km/h:** the same, all 72 drive to their seat. **130 km/h:** all 72 cross the line, but most bounce around in the hold, and 60 are flown to their seat.
 - **Whole races with eight cars, 80 of each kind:** in a close pack everyone gets in. With rivals up to 120 m ahead, the player always gets in. All eight do too, except in 12 of 80 races at 62 km/h.
 - **Far behind:** if the rivals are 120 to 260 m ahead, a player at 62 km/h gets in only 2 of 80 times. At 76 and 95 km/h it is 80 of 80.
-- **Being late is fair.** In every tested race at least one car got aboard, and only first place wins. So whoever misses the door had already lost. In every test the late car could drive on to the last line, and nobody got stuck.
+- **Being late is fair.** In every tested race at least one car got aboard, and only first place wins. So whoever misses the door had already lost. Nobody got stuck.
 
 The cars in this test drive at a steady speed and pass through each other. Pushing and shoving at the door has to be tried in the game.
-
-### What it needs in code
-
-**Without any new code the race still works.** It ends at the last line, and Flight 10 stands right behind it with its door open. The rolling plane needs this:
-
-1. **A plane that moves.** `Flight 10 • floor` (solid) and `Flight 10 • hull` (only for looks) start at `Plane • waits` and move together along the road by `plane(t)`. The clock starts when the first racer, player or rival, passes `Plane • call`. In the file they stand at `Plane • parked`, so the import has to keep these two apart from the fixed parts.
-2. **A finish that moves.** From the call on, a racer has finished when it reaches the tail's station, over the whole width of the runway. Today `Watch()` in `RaceDirector.cpp` compares with the fixed `Track->Length`.
-3. **Getting aboard.** Whoever crosses that line is fixed to the plane and brakes against it, not against the ground. Cars beside the door are put into the hold. Today a finished rival brakes to a stop on the road.
-4. **Rivals that aim for the door.** Less than 70 m from the tail they steer for its middle, up to half their normal distance to the side.
-5. **The door closes** when the tail is at `Plane • last call`. Whoever is over the line stays aboard. The plane speeds up by 4 m/s² and lifts off.
-6. **Missed it.** If the player isn't aboard then, the race ends about three seconds later with their place, its own text and the normal retry. Without this a late player keeps driving to a line that no longer means anything.
-
-**For the F1 menu:** start the plane now, its speed, its head start, and the seconds until the door closes.
 
 ### Rows for the shared tables
 
@@ -112,7 +126,7 @@ They are not in `data/` yet, because the ski valley has no map name in the game 
 
 ```
 race_tracks.csv
-FinalBoardingCall,Final Boarding Call,<ski map>,race-airport/race-airport.blend,1,You caught the plane. It goes to the wrong place.,The plane left without you. Catch it next time.
+FinalBoardingCall,Final Boarding Call,<ski map>,race-airport/race-airport.blend,1,You caught the plane. It goes to the wrong place.,"You got on, but not first. Catch it faster next time."
 
 race_places.csv
 FinalBoardingCall,The start,0
@@ -151,7 +165,7 @@ A simulated car drives on exactly the shapes that the game's race export makes s
 
 ## Solid or not
 
-**Solid:** the ground, the road, and every object in collection 07 whose property `solid` is on, like the posts, gantries, parked planes and the floor of Flight 10. Roofs, signs, flags, kerb posts and the hull of Flight 10 are only to look at.
+**Solid:** the ground, the road, and every object in collection 07 whose property `solid` is on, like the posts, gantries and parked planes. Roofs, signs, flags and kerb posts are only to look at. Flight 10 gets its solid parts from the code.
 
 **Losing a jump:** `Jump n • catch volume` and **recovery.json** say who gets put back where, as on the coast.
 
@@ -163,6 +177,7 @@ Run in this folder with Blender's Python (`bpy` 5.3.1), numpy, scipy, numba and 
 python source/route.py          # prints the route and checks it
 python source/land.py           # the terrain
 python source/build.py          # race-airport.blend and recovery.json
+python source/plane_code.py     # the game's own code for the plane. Needs clang++ or g++
 python source/verify.py         # runs the game's race export, checks markers, colours and names
 python source/clearance.py
 python source/pack.py           # the driving test

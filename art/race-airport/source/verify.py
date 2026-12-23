@@ -1,5 +1,5 @@
 """Run the game's own race export on the finished file and check both: markers against race-coast, where they stand, colours, and that
-every exported part comes back the same size. Writes work/collision-game.npz: exactly what the game makes solid.
+every exported part comes back the same size. Writes work/collision-game.npz: exactly what the game makes solid. Run source/plane_code.py first.
 python source/verify.py   (about 40 s)"""
 import bpy,re,os,sys,json,logging,numpy as np
 logging.disable(logging.INFO)
@@ -51,7 +51,10 @@ for name,i in lay['meshes'].items():
  for o in new:bpy.data.objects.remove(o)
 for p in lay['places']:
  if p['role'] not in('solid','track_solid','drop'):continue
- M=np.array(p['matrix']);t=geo[p['mesh']];T.append((t@M[:3,:3].T+M[:3,3]).astype('f4'));I.append(np.full(len(t),len(N),'i4'));N.append(p['mesh'])
+ M=np.array(p['matrix']);t=geo[p['mesh']]
+ if p['mesh']=='Flight_10_hull':continue
+ if p['mesh']=='Flight_10_floor':t=np.load('work/plane-boxes.npz')['tri']   # the game's own code makes the plane solid, see source/plane_code.py
+ T.append((t@M[:3,:3].T+M[:3,3]).astype('f4'));I.append(np.full(len(t),len(N),'i4'));N.append(p['mesh'])
 g=np.concatenate(g);q=np.load('work/land.npz');np.savez('work/collision-game.npz',tri=np.vstack(T),id=np.concatenate(I),names=np.array(N),gx=q['x'][0],gy=q['y'][:,0],H=q['z'],water=-50.);need(np.abs(np.array([g[:,2].min()-q['z'].min(),g[:,2].max()-q['z'].max()])).max()<.02,'ground heights changed')
 roles={r:sorted({p['mesh'] for p in lay['places'] if p['role']==r}) for r in ('solid','track_solid','drop')};print(len(geo),'parts came back,',len(N),'placed as solid:',roles,'| route length',round(lay['route']['length'],1),'jumps',len(lay['route']['jumps']),'bridges',lay['route']['bridges'],'cuts',len(lay['route']['cuts']))
 print('\n'.join(['PROBLEM '+b for b in bad]) or 'all good');sys.exit(bool(bad))

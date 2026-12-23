@@ -1,5 +1,5 @@
 """Chase the rolling plane. The coast's test car (map-coast/source/roam.py) with a second set of shapes that moves: Flight 10's ramp and hold.
-Tests single cars at every speed and delay, on every line, then whole packs. Run source/verify.py first.
+Tests single cars at every speed and delay, on every line, then whole packs. The plane is the boxes of the game's own code. Run source/verify.py first.
 python source/boarding.py   (under a minute; writes boarding-results.json)"""
 import sys,json,csv;sys.path[:0]=['source'];import numpy as np,numba;sys.path.append('../map-coast/source');import roam   # numba first: map-coast has a coverage.py too
 from roam import floor_at,ray,ground
@@ -22,9 +22,10 @@ def top(W,M,x,y,z,ox,oy,shut):
  b=floor_at(M[0],M[1],M[3],M[4],M[5],M[6],M[7],X,Y,z)[0]
  return (b,True) if b>a else (a,False)
 @njit(cache=True)
-def chase(W,M,TABLE,X0,Y0,C0,S0,park,last,length,back,u0,turn,speed,delay,aim,limit):
+def chase(W,M,TABLE,X0,Y0,C0,S0,park,last,length,back,u0,turn,speed,delay,aim,limit,sx,sy):
  """A car starts `back` metres before the call, `delay` seconds after the first racer passed it. aim: how much of its line it keeps when it sees the door.
- Returns result (1 inside, 2 on the line but beside the door, 3 late, 4 stuck, 0 time), seconds from the call to the line, side at the line, bumps, highest bounce, seconds until it is still inside or over the last line, station."""
+ sx, sy: its seat. From the line on it drives like ARacePlane::Settle in the game, which gives up after eight seconds and flies it to the seat.
+ Returns result (1 in its seat, 2 over the line, but it has to be flown there, 3 late, 4 stuck, 0 time), seconds from the call to the line, side at the line, bumps, highest bounce, seconds until it is still inside or over the last line, station."""
  dt=1/60.;x=X0-C0*back+S0*u0;y=Y0-S0*back-C0*u0;a=np.arctan2(S0,C0)+turn;c=np.cos(a);s=np.sin(a);v=speed;t=delay;vz=0.;air=False
  z=ground(W[7],W[6],x,y);z=top(W,M,x,y,z+.8,0.,0.,True)[0];line=-1.;side=0.;bumps=0;slow=0.;hop=0.;d=np.zeros(3);o=np.zeros(3);n=np.zeros(2)
  for step in range(int(limit*60)):
@@ -35,8 +36,9 @@ def chase(W,M,TABLE,X0,Y0,C0,S0,park,last,length,back,u0,turn,speed,delay,aim,li
   # ---- steer for a point ahead on the own line, and for the door once it is near
   far=tail-st;want=u0
   if not shut and far<70:want=u0*aim
-  if line>=0:want=u0*aim*.5
-  look=6+v*.35;off=np.arctan2(-(want-u)*C0+look*S0,(want-u)*S0+look*C0);e=off-np.arctan2(s,c);e=np.arctan2(np.sin(e),np.cos(e))
+  look=6+v*.35
+  if line>=0:want=sy;look=min(max(tail+sx-st,4.),10.)
+  off=np.arctan2(-(want-u)*C0+look*S0,(want-u)*S0+look*C0);e=off-np.arctan2(s,c);e=np.arctan2(np.sin(e),np.cos(e))
   if not air:most=min(2.2,24./max(v,4.))*dt;e=min(max(e,-most),most);cc=c*np.cos(e)-s*np.sin(e);s=c*np.sin(e)+s*np.cos(e);c=cc
   f=0.;r=0.;ride=False
   for w in (-.95,.95):
@@ -57,7 +59,7 @@ def chase(W,M,TABLE,X0,Y0,C0,S0,park,last,length,back,u0,turn,speed,delay,aim,li
     v=w+vf
    if not air:
     goal=speed
-    if line>=0:goal=vp+sqrt(max(0.,2*6*(tail+HOLD-14-st)))                   # inside: brake against the plane
+    if line>=0:goal=vp+sqrt(max(0.,11*(tail+sx-st)));goal=max(min(goal,v),min(goal,vp+8))      # inside: brake against the plane, or creep on
     pull=13.*min(max((1-v/max(goal,.1))*2.4,0.),1.)-9.81*slope/sqrt(1+slope*slope)*.4
     if v>goal:pull-=min((v-goal)*3.,9.) if line>=0 else min((v-goal)*.9,7.)
     v=max(v+pull*dt,0.)
@@ -77,13 +79,14 @@ def chase(W,M,TABLE,X0,Y0,C0,S0,park,last,length,back,u0,turn,speed,delay,aim,li
     if keep<.5:v=vp if which else 0.;x+=nx*.1;y+=ny*.1
     else:v=vw+(v-vw)*keep;tx+=nx*.12;ty+=ny*.12;m=hypot(tx,ty);c=tx/m;s=ty/m;x+=nx*.08;y+=ny*.08
   x+=c*v*dt;y+=s*v*dt;t+=dt
-  if line>=0 and ride and st>tail+15 and abs(v-vp)<1.2:return 1,line,side,bumps,hop,t,st
-  if line>=0 and t>line+9:return (1 if ride else 2),line,side,bumps,hop,t,st
+  if line>=0 and ride and hypot(tail+sx-st,u-sy)<1.5 and abs(v-vp)<.9:return 1,line,side,bumps,hop,t,st
+  if line>=0 and t>line+8:return 2,line,side,bumps,hop,t,st
   slow=slow+dt if v<1.5 and line<0 and t>delay+1 else 0.
   if slow>2:return 4,t,u,bumps,hop,t,st
  return 0,t,0.,bumps,hop,t,(x-X0)*C0+(y-Y0)*S0
 LASTM,LENM=R.LAST-R.CALL,R.L-R.CALL
-def go(back,u,turn,v,delay,aim=.5,limit=110.):return chase(W,M,TABLE,X0,Y0,C0,S0,PARK-R.CALL,LASTM,LENM,back,u,turn,v,delay,aim,limit)
+SEATS=np.load('work/plane-boxes.npz')['seats']                          # from the game's own code, see source/plane_code.py
+def go(back,u,turn,v,delay,aim=.5,limit=110.,seat=0):return chase(W,M,TABLE,X0,Y0,C0,S0,PARK-R.CALL,LASTM,LENM,back,u,turn,v,delay,aim,limit,*SEATS[seat])
 SPEED=(11.1,13.9,17.2,21.1,26.4,30.,36.)
 LINES=np.linspace(-11,11,12);PACKS=(('close pack, 25 m either side',-25,25),('rivals up to 120 m ahead',0,120),('player far behind, rivals 120 to 260 m ahead',120,260))
 D='../../data/';rows=lambda f:list(csv.DictReader(open(D+f,encoding='utf8')))
@@ -95,15 +98,15 @@ def job(j):
  kind,v=j[:2];g=np.random.default_rng(int(v*10)+7*len(j));kmh=round(v*3.6)
  if kind=='first':                                                      # the first racer passes the call itself, so the plane starts right in front of it
   aim=j[2];rs=[go(0,u,radians(a),v,0.,aim) for u in LINES for a in (-6,0,6)];b=[r for r in rs if r[0]==1];r_=[r[1] for r in rs if r[0] in(1,2)]
-  return dict(test='first at the call, '+('aims for the door' if aim<1 else 'nobody steers'),kmh=kmh,runs=len(rs),in_the_hold=len(b),over_the_line_but_beside_the_door=sum(r[0]==2 for r in rs),late=sum(r[0]==3 for r in rs),stuck=sum(r[0] in(0,4) for r in rs),seconds_to_the_line=round(float(np.median(r_)),1) if r_ else None,seconds_until_it_stands_inside=round(float(np.median([r[5]-r[1] for r in b])),1) if b else None,highest_bounce_m=round(max(r[4] for r in rs),2))
+  return dict(test='first at the call, '+('aims for the door' if aim<1 else 'nobody steers'),kmh=kmh,runs=len(rs),drives_to_its_seat=len(b),over_the_line_but_flown_to_its_seat=sum(r[0]==2 for r in rs),late=sum(r[0]==3 for r in rs),stuck=sum(r[0] in(0,4) for r in rs),seconds_to_the_line=round(float(np.median(r_)),1) if r_ else None,seconds_until_it_sits=round(float(np.median([r[5]-r[1] for r in b])),1) if b else None,highest_bounce_m=round(max(r[4] for r in rs),2))
  if kind=='late':
-  res=[(d,[go(0,u,0.,v,d,.45) for u in (-8,-3,3,8)]) for d in np.arange(0,42,1.)];ok=[d for d,rs in res if all(r[0]==1 for r in rs)];late=[r for d,rs in res for r in rs if r[0]==3]
-  return dict(test='late at the call',kmh=kmh,runs=4*len(res),still_gets_in_up_to_s=max(ok) if ok else None,missed_it_and_drives_over_the_last_line=len(late),seconds_from_shut_door_to_last_line_at_most=round(max(r[5]-R.DOOR for r in late),1) if late else None,over_the_line_but_beside_the_door=sum(r[0]==2 for d,rs in res for r in rs),stuck=sum(r[0] in(0,4) for d,rs in res for r in rs))
- name,lo_,hi_=PACKS[j[2]];n=80;me_in=me_late=all_in=nobody=stuck=0       # whole races: the pack as the game spreads it
+  res=[(d,[go(0,u,0.,v,d,.45,seat=n%8) for n,u in enumerate((-8,-3,3,8),int(d))]) for d in np.arange(0,42,1.)];ok=[d for d,rs in res if all(r[0] in(1,2) for r in rs)];late=[r for d,rs in res for r in rs if r[0]==3]
+  return dict(test='late at the call',kmh=kmh,runs=4*len(res),still_gets_in_up_to_s=max(ok) if ok else None,missed_it_and_drives_over_the_last_line=len(late),seconds_from_shut_door_to_last_line_at_most=round(max(r[5]-R.DOOR for r in late),1) if late else None,over_the_line_but_flown_to_its_seat=sum(r[0]==2 for d,rs in res for r in rs),stuck=sum(r[0] in(0,4) for d,rs in res for r in rs))
+ name,lo_,hi_=PACKS[j[2]];n=80;me_in=me_late=all_in=nobody=stuck=flown=0       # whole races: the pack as the game spreads it
  for _ in range(n):
-  gap=g.uniform(lo_,hi_,7);cars=[(0.,v,g.uniform(-6,6))]+[(d,v*m*pace(d+rule['PackLag']),l*5+g.uniform(-2.2,2.2)) for d,(m,l) in zip(gap,riv)];lead=min(-d/w for d,w,_ in cars);rs=[go(0,u,0.,w,-d/w-lead,.45) for d,w,u in cars]
-  me_in+=rs[0][0]==1;me_late+=rs[0][0]==3;all_in+=all(r[0]==1 for r in rs);nobody+=not any(r[0] in(1,2) for r in rs);stuck+=sum(r[0] in(0,4) for r in rs)
- return dict(test='whole pack, '+name,kmh=kmh,races=n,player_gets_in=me_in,player_is_late=me_late,all_eight_get_in=all_in,nobody_gets_in=nobody,stuck=stuck)
+  gap=g.uniform(lo_,hi_,7);cars=[(0.,v,g.uniform(-6,6))]+[(d,v*m*pace(d+rule['PackLag']),l*5+g.uniform(-2.2,2.2)) for d,(m,l) in zip(gap,riv)];lead=min(-d/w for d,w,_ in cars);rs=[go(0,u,0.,w,-d/w-lead,.45) for d,w,u in cars];row=np.argsort([r[1] if r[0] in(1,2) else 999 for r in rs]);rs=[go(0,u,0.,w,-d/w-lead,.45,seat=int(np.flatnonzero(row==i)[0])) for i,(d,w,u) in enumerate(cars)]
+  me_in+=rs[0][0] in(1,2);flown+=sum(r[0]==2 for r in rs);me_late+=rs[0][0]==3;all_in+=all(r[0] in(1,2) for r in rs);nobody+=not any(r[0] in(1,2) for r in rs);stuck+=sum(r[0] in(0,4) for r in rs)
+ return dict(test='whole pack, '+name,kmh=kmh,races=n,player_gets_in=me_in,player_is_late=me_late,all_eight_get_in=all_in,nobody_gets_in=nobody,cars_flown_to_their_seat=flown,of_cars=8*n,stuck=stuck)
 if __name__=='__main__':
  print('door closes %.1f s after the call'%R.DOOR);go(0,0.,0.,20.,0.)
  with Pool(4) as p:out=p.map(job,[('first',v,a) for v in SPEED for a in (.45,1.)]+[('late',v) for v in SPEED]+[('pack',v,k) for v in (17.2,21.1,26.4) for k in range(3)],1)
