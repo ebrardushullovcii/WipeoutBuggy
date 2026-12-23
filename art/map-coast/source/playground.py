@@ -30,11 +30,16 @@ for x0,x1,y0,y1 in pp.hollows:
  for a in np.arange(y0+6.5,y1,24):c=blend(c,mud,.3*smooth(.6,.1,abs(abs(y-a+.3*S(x*.2))-1.1)+.2*N)*(w<0))
 for a,b in pp.kickers:
  r=np.hypot(x-a,y-b);c=blend(c,trail,.75*smooth(16.5,12.5,r+.9*N+.8*M)*smooth(4.9,6.4,D))
-for x0,x1,y0,y1,side,z in pp.banks:
+for x0,x1,y0,y1,side,z,_far in pp.banks:
  run={'N':y-y1,'S':y0-y,'E':x-x1,'W':x0-x}[side];lat=np.maximum(0,np.maximum(x0-x,x-x1) if side in 'NS' else np.maximum(y0-y,y-y1))
  mid=abs((x-(x0+x1)/2) if side in 'NS' else (y-(y0+y1)/2));lane_=np.minimum(abs(mid-0),99);wide=5. if side=='E' else 7.
  c=blend(c,trail,.92*smooth(wide+1.2,wide-1.4,lane_+.8*N+.6*M)*smooth(-2,0,run)*smooth(24,15,run)*smooth(4.9,6.4,D))       # a worn track says: drive up here
  c=blend(c,mud,.45*smooth(.6,.1,abs(abs(lane_-wide*.45)-1.05)+.2*N)*smooth(-2,0,run)*smooth(21,13,run)*smooth(4.9,6.4,D))
+# Golden beaches: light dry sand, a warm beige strip where it is wet. The game makes colours stronger and more orange, so they are pale here.
+shore_=smooth(4.4,2.7,H+.5*M+.25*N)*smooth(.75,.5,grad)*(1-smooth(20,16,abs(x-1.5))*smooth(-56,-50,y)*(y<20))*(H>-9)
+golden=blend(rgb('f1ddae'),rgb('fbecc6'),smooth(-.6,.6,M+.4*N+.3*Q));wetsand=blend(rgb('d8c39a'),rgb('e2cfa8'),smooth(-.5,.5,N+Q))
+golden=blend(golden,wetsand,smooth(.62,.3,H+.08*N)*smooth(-.9,-.25,H));golden=blend(golden,rgb('c9c3a0'),smooth(-1.5,-6,H))
+c=blend(c,golden,shore_*(1-.9*smooth(8.5,5.5,D+.5*N)*(H>.35)))
 c=np.clip(c,0,1)
 # ---- Ground, on the wider grid, and the two road skins
 ground=s.objects['Sunbreak • ground'];old=verts(ground);tx,ty,tH=R.tower_ground
@@ -68,6 +73,9 @@ for c0 in (cliff,green,low,hardware,mark):
 data.batch_remove(out);[data.meshes.remove(m) for m in list(data.meshes) if m.users==0 and m.name.startswith(('The stitch','Regatta','Reef runner','Salt Rush • departure'))]      # frees the old names for the new pieces
 for o in list(sea.objects):
  if o.name.startswith('Channel float') and not sp.keep('Channel float',*o.location.xy):data.objects.remove(o,do_unlink=True)
+for o in hardware.objects:                                       # the lighthouse and the ring round its loot move with the hill
+ if o.name.startswith('Sunbreak Light') and hypot(o.location.x-77,o.location.y+55)<3:o.location=V((pp.LIGHT[0]+2,pp.LIGHT[1]-1,13.89))
+ if o.data and o.data.name=='Cache':o.location=V((0,-17,0))
 print('removed',gone,'re-seated',moved,round(time.time()-t0),'s',flush=True)
 # ---- New pieces
 ran.seed(41);DECK=pp.DECK;exec(compile(open('source/shapes.py',encoding='utf8').read(),'shapes.py','exec'),dict(globals()));added={}
@@ -141,7 +149,7 @@ print('markers moved (name, north, up)',moves)
 # ---- What is solid, written on every piece as well as in the README
 for c0 in (cliff,green,hardware,mark):
  for o in c0.objects:
-  n=o.data.name if o.type=='MESH' else '';o['solid']=int(n.startswith(('Tuff','Palm','Citrus','Town house','Beach-ball','Reef runner • landing','The stitch','Salt Rush','LOCK','Derby','Sunbreak Light','Wind pump')))
+  n=o.data.name if o.type=='MESH' else '';o['solid']=int(n.startswith(('Tuff','Palm','Citrus','Town house','Roof','Beach-ball','Reef runner • landing','The stitch','Salt Rush','LOCK','Derby','Sunbreak Light','Wind pump')))
 layout=json.load(open('work/layout.json')) if os.path.exists('work/layout.json') else {}
 layout.update(lines=[q.tolist() for q in lines],plots=[list(map(float,p[:4])) for p in sites],sites=[list(map(float,p)) for p in sites],gate=[198,146,3.03],loot=[[o['display_name'],o.location.x,o.location.y,o.location.z-.82] for o in sorted((o for o in game.objects if o.name.startswith('Loot_')),key=lambda o:o.name)],
  groups=[dict(name=g.name,kind=g.kind,x=g.x,y=g.y,deg=g.deg,level=h,squares=[j for j,q in enumerate(sites,1) if q[5]==i],outline=[g.world(*k) for k in g.corners()]) for i,(g,h) in enumerate(foundations,1)],kickers=pp.kickers,ships=[list(q) for q in ships],houses=pp.houses)
@@ -154,7 +162,7 @@ for n,p,t,lens in seats.views(height):
  view(n,p,t,lens)
 bad=[o.name for c0 in (cliff,green,low,hardware,mark,sea) for o in c0.objects if o.type=='MESH' and o.data.name[-4:-3]=='.' and o.data.name[-3:].isdigit() and not o.data.name.startswith('Skerry')];assert not bad,bad
 s.camera=data.objects['overview'];bpy.ops.outliner.orphans_purge(do_recursive=True)
-data.libraries.write(os.path.abspath('work/play-kit.blend'),{o for o in data.objects if o.data and o.type=='MESH' and o.data.name in ('Town house 0','Town house 1','Town house 2','Beach-ball kicker','Reef runner • landing ship','Reef runner • sail and pennants','The stitch • causeway','Regatta pennants','Salt Rush • departure pier')},compress=True)
+data.libraries.write(os.path.abspath('work/play-kit.blend'),{o for o in data.objects if o.data and o.type=='MESH' and o.data.name in ('Town house 0','Town house 1','Town house 2','Roof bridge','Roof wedge 18','Roof wedge 18 low','Roof wedge 8','Beach-ball kicker','Reef runner • landing ship','Reef runner • sail and pennants','The stitch • causeway','Regatta pennants','Salt Rush • departure pier')},compress=True)
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.getenv('SAVE_AS','map-coast.blend')),compress=True)
 print('objects',{c.name:len(c.objects) for c in s.collection.children},'seconds',round(time.time()-t0))

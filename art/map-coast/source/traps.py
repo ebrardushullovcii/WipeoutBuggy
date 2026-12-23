@@ -5,13 +5,13 @@ from scipy import ndimage as nd
 from numba import njit
 import roam
 @njit(cache=True)
-def survey(T,N,ids,start,items,m,lo,G,X,Y,first,step):
+def survey(T,N,ids,start,items,m,lo,G,X,Y,first,step,low=-1.1):
  """For every cell: clearance above the ground, and which solid is in the way between 0.45 and 1.7 m."""
  up=np.full((len(Y),len(X)),99.,np.float32);who=np.full((len(Y),len(X)),-1,np.int32);shut=np.zeros((len(Y),len(X)),np.bool_);U=np.array([0.,0.,1.])
  for j in range(len(Y)):
   for i in range(len(X)):
    z=roam.ground(G,lo,X[i],Y[j])
-   if z<-1.1:continue
+   if z<low:continue
    t,k=roam.ray(T,start,items,m,lo,np.array([X[i],Y[j],z+.06]),U,8.)
    if k>=0:
     up[j,i]=t+.06
@@ -26,7 +26,9 @@ def survey(T,N,ids,start,items,m,lo,G,X,Y,first,step):
  return up,who,shut
 if __name__=='__main__':
  for p in sys.argv[1:]:
-  w=roam.load(p);step=.25;X=np.arange(-235,250,step);Y=np.arange(-85,300,step);up,who,shut=survey(*roam.args(w),X,Y,0,step);a=step*step
+  w=roam.load(p);step=.25;X=np.arange(-235,250,step);Y=np.arange(-85,300,step)
+  if w['water']<0:X=np.arange(w['ax'][0]+8,w['ax'][-1]-8,step);Y=np.arange(w['ay'][0]+8,w['ay'][-1]-8,step)       # a dry map: look everywhere
+  up,who,shut=survey(*roam.args(w),X,Y,0,step,-1.1 if w['water']>=0 else -99.);a=step*step
   open_=~shut&(up>.5);ol,_=nd.label(open_);main=ol==np.bincount(ol[open_]).argmax()                            # sealed insides don't count
   crawl=(up>.55)&(up<2.6)&main;lab,n=nd.label(nd.binary_closing(crawl,np.ones((3,3))));size=nd.sum(crawl,lab,range(1,n+1))*a;big=size>1.5
   mid=nd.center_of_mass(crawl,lab,range(1,n+1));free=who<0

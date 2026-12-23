@@ -43,5 +43,5 @@ if not old:
 tell('Sun Loft and east',66,191,0,(15.,17.,19.,21.,26.4),7,(128,191,10.8));tell('Net Loft and east',-172,66,0,(15.,17.,19.,21.,26.4),7,(-111,66,10.8))
 if not old:
  for n,x,y,q in [('Town from the north',134,246,-90),('Town from the south',154,142,90),('Town from the beach',198,191,180),('Town NE bank',186,215,180),('Village from road 3',-99,112,-90),('Village from the east',-48,66,180),('Bluff to village',-108,22,90)]:tell(n,x,y,q,SP,6)
-for n,x,y,q,v,g in [('Pearl Key',131,12,-90,18.,(131,-52,5.1)),('Gull Key',-126,186,90,18.,(-126,249,5.1)),('Gorge',-38,-44,0,20.,(21,-44,22.5)),('Windmill',66,165,90,18.,(66,221,21.)),('East Knoll',94,-5,90,17.,(94,28,16)),('West Bluff',-106,-4,90,17.,(-106,29,16)),('North Cut',-25,34,90,17.,(-25,61,14.8)),('Light Ledge',57,-28,-63,15.,(69,-52,14))]:tell(n,x,y,q,(v,v+3,26.4),7,g)
+for n,x,y,q,v,g in [('Pearl Key',131,12,-90,18.,(131,-52,5.1)),('Gull Key',-126,186,90,18.,(-126,249,5.1)),('Gorge flat out',-38,-44,0,23.4,(55,-44,8.4)),('Gorge',-38,-44,0,20.,(21,-44,22.5)),('Windmill',66,165,90,18.,(66,221,21.)),('East Knoll',94,-5,90,17.,(94,28,16)),('West Bluff',-106,-4,90,17.,(-106,29,16)),('North Cut',-25,34,90,17.,(-25,61,14.8)),('Light Ledge',66,-38,-85,15.,(69,-69,14))]:tell(n,x,y,q,(v,v+3,26.4),7,g)
 tell('Bridge west to east',-22,-21.5,0,(21.,26.4),7);tell('Bridge east to west',50,-20,180,(21.,26.4),7)

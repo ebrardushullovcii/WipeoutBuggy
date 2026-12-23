@@ -56,10 +56,6 @@ for x0,x1,y0,y1 in pp.hollows:
  w=np.maximum(0,box(x0,x1,y0,y1)-4)
  H=mix(H,smin(smax(H,pp.STREET-.3*w,1.2),pp.STREET+.42*w,1.2),(1-keep)*smooth(60,40,w))
  H=np.where(w<=0,mix(H,pp.STREET+.03*N,1-keep),H)
-for x0,x1,y0,y1,side,z in pp.banks:
- run={'N':y-y1,'S':y0-y,'E':x-x1,'W':x0-x}[side];lat=np.maximum(0,np.maximum(x0-x,x-x1) if side in 'NS' else np.maximum(y0-y,y-y1))
- ramp=z-.1-pp.BANK*np.maximum(0,run)-.62*lat
- H=np.where(run>-1.6,mix(H,smax(H,ramp,.5),1-keep),H)
 # ---- The four big launches: wider, and a slope you can also climb from behind
 for label,a,b,dx,dy,l,h in stunts:
  t=(x-a)*dx+(y-b)*dy;w=abs((y-b)*dx-(x-a)*dy);foot=pp.STREET if 'Loft' in label else -.3
@@ -94,8 +90,11 @@ fair=_pchip([lo,lo+12,.5*(lo+hi)-2,hi-12,hi],[zq(lo),zq(lo+12)-.05,pp.CREST_Z,zq
 H=np.where(near<16,mix(H,fair(np.clip(arc,lo,hi))+.02*N,smooth(15,6.5,near)*smooth(lo-3,lo+5,arc)*smooth(hi+3,hi-5,arc)*smooth(.4,3,pad)*(1-smooth(0,.05,fan))),H)
 # ---- Causeway under the race pier: sand up to the deck, nothing to drive under
 H=np.maximum(H,2.98-.42*box(190,248,146-9.6,146+9.6)*(x>170)-(x<=170)*99)
-# ---- The lighthouse bluff rolls down to the beach on every side
-r=np.hypot(x-75,y+54);H=np.where((r<44)&(x>36),mix(H,smax(H,13.9-.56*np.maximum(0,r-9),1),(1-keep)*smooth(2.5,5,E)*(1-smooth(0,.05,fan))),H)
+# ---- The lighthouse hill stands further south, out of the line of the gorge jump. Where it was, a long slope falls away
+# to the east: whoever jumps the gorge flat out lands on it and rolls down to the beach.
+hx,hy=pp.LIGHT;fallaway=profile([(40,7.4,-.02),(50,7.0,-.09),(60,5.6,-.17),(74,3.2,-.16),(98,.4,-.08)],x)+.24*np.minimum(0,y+54)+.05*N
+zone=smooth(40,46,x)*smooth(110,98,x)*smooth(-13,-35,y)*smooth(-104,-94,y)*(1-smooth(0,.05,fan));H=mix(H,np.maximum(fallaway,np.minimum(H,.3)),zone*(1-keep))
+r=np.hypot(x-hx,y-hy);H=np.where((r<48)&(x>36),mix(H,smax(H,13.9-.56*np.maximum(0,r-9),1),(1-keep)*(1-smooth(0,.05,fan))),H)
 # ---- Fair every slope that would stop a car, except the gorge
 cap=tan(radians(29));free=(1-keep)*(1-gorge)*smooth(-.2,.4,H)
 for _,a,b,dx,dy,l,h in stunts:
@@ -107,6 +106,15 @@ for _ in range(70):
  g0=np.hypot(*np.gradient(H,gy,gx));k=np.clip((_most(g0)-cap)*3,0,1)*free
  if k.max()<=0:break
  H=mix(H,(np.roll(H,1,0)+np.roll(H,-1,0)+np.roll(H,1,1)+np.roll(H,-1,1))*.25,k)
+# ---- Banks onto the roofs: one long curve from the hill to the roof edge, without a dip in front of it
+for x0,x1,y0,y1,side,z,far in pp.banks:
+ ns=side in 'NS';run={'N':y-y1,'S':y0-y,'E':x-x1,'W':x0-x}[side];l0,l1=(x0,x1) if ns else (y0,y1);q=x if ns else y;lat=np.maximum(0,np.maximum(l0-q,q-l1));s=np.linspace(l0,l1,13)
+ edge={'N':y1,'S':y0,'E':x1,'W':x0}[side];sign=1 if side in 'NE' else -1
+ def line(d):return np.array([np.mean([height(*((k+e,edge+sign*d) if ns else (edge+sign*d,k+e))) for e in (-2,0,2)]) for k in s])
+ h0=line(far);m0=np.clip((line(far+1.5)-line(far-1.5))/3,-.34,.34);inside=np.clip(q,l0,l1);h0,m0=np.interp(inside,s,h0),np.interp(inside,s,m0)
+ top=z-.1;m1=-np.clip((top-h0)/far*.55,-.12,.2);t=np.clip(run/far,0,1)                                     # slopes are per metre away from the house
+ curve_=top*(1+2*t)*(1-t)**2+m1*far*t*(1-t)**2+h0*t*t*(3-2*t)+m0*far*t*t*(t-1)
+ on=(run>-1.6)&(run<far);H=np.where(on,mix(H,np.clip(H,curve_-.6*lat,curve_+.6*lat),1-smooth(8.5,6.5,D)*(D<20)-(1-smooth(8.5,6.5,D)*(D<20))*smooth(2.6,1.7,pad)),H)
 H=mix(H,before,smooth(0,.3,fan)*(y>-55))                              # the ways up from under the bridge and the falls stay as they were
 # ---- Ground under each kicker is faired to a plane
 kick=[]

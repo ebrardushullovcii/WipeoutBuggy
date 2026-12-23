@@ -21,7 +21,7 @@ def in_gorge(u,v):return abs(u-1.5)<17 and -56<v<15
 def ship_at(u,v,r=20):return any(hypot(u-a,v-b)<r for a,b,_ in moor)
 def on_bank(u,v):
  """On the track up to a roof?"""
- for x0,x1,y0,y1,side,z in pp.banks:
+ for x0,x1,y0,y1,side,z,_far in pp.banks:
   run={'N':v-y1,'S':y0-v,'E':u-x1,'W':x0-u}[side];mid=abs(u-(x0+x1)/2 if side in 'NS' else v-(y0+y1)/2)
   if -2<run<24 and mid<(7.5 if side in 'NS' else 5.5):return True
  return False
@@ -49,8 +49,8 @@ def keep(n,u,v,r=1.):
   return u<186 or abs(v-146)>10.5
  return True
 # Trees stand in a few groves. (x, y, half width, half depth, trees, kind)
-groves=[(-108,-68,11,6,7,'palm'),(-206,108,8,12,8,'palm'),(-88,205,22,16,12,'citrus'),(-4,272,13,7,7,'palm'),(150,256,12,7,7,'palm'),
-        (216,92,7,13,7,'palm'),(198,-16,11,6,6,'palm'),(12,37,8,5,3,'palm'),(86,-66,6,6,2,'palm')]
+groves=[(-108,-68,11,6,7,'palm'),(-206,108,8,12,8,'palm'),(-88,205,22,16,12,'citrus'),(-4,272,13,7,7,'palm'),(180,250,9,8,7,'palm'),
+        (216,92,7,13,7,'palm'),(198,-16,11,6,6,'palm'),(12,37,8,5,3,'palm'),(90,-82,5,5,2,'palm')]
 rocks=[(-150,214,3),(224,62,3),(-42,-72,2)]
 def open_spot(u,v,r):
  return height(u,v)>.5 and at(D,u,v)>10+r and at(pad,u,v)>6+r and at(E,u,v)>5+r and at(grad,u,v)<.55 and not lane(u,v,13+r) and not in_town(u,v,10) and solid_far(u,v,9,4) and at(fan,u,v)<.01 and not ship_at(u,v,26) and not(abs(u-1.5)<16 and v<14) and not(u>150 and abs(v-146)<24)
@@ -62,6 +62,8 @@ def new():
  g=random.Random(77);out=[];trunks=[]
  def add(n,c,u,v,z,t=0.,s=1.,up=None):out.append((n,c,u,v,z,t,s,up))
  for u,v,z,k in pp.houses:add('Town house %d'%k,'06',u,v,z,pi/2*(int(u+v)%2))
+ for u,v,z in pp.bridges:add('Roof bridge','06',u,v,z)
+ for u,v,z,w,*k in pp.wedges:add('Roof wedge %d'%w+''.join(k),'06',u,v,z)
  for u,v,z,a,b in R.kick:n=np.array([-a,-b,1.]);add('Beach-ball kicker','06',u,v,z,g.uniform(0,6.28),1.,tuple(n/np.linalg.norm(n)))
  for a,b,t in moor:
   for n in ('Reef runner • landing ship','Reef runner • sail and pennants'):add(n,'06',a,b,.03,t)
@@ -80,7 +82,7 @@ def new():
    for _ in range(400):
     if len(got)>=k:break
     r,t=sqrt(g.random()),g.uniform(0,tau);u,v=x0+w*r*cos(t),y0+d*r*sin(t)
-    if (open_spot(u,v,0) if kind=='palm' and (x0,y0) not in ((12,37),(86,-66)) else height(u,v)>.5 and at(D,u,v)>9 and at(pad,u,v)>6 and at(E,u,v)>4 and at(grad,u,v)<.6 and not lane(u,v,9)) and tree('Coconut • wind %d'%g.randrange(5),u,v,g.uniform(.85,1.45)):got.append((u,v))
+    if (open_spot(u,v,0) if kind=='palm' and (x0,y0) not in ((12,37),(90,-82)) else height(u,v)>.5 and at(D,u,v)>9 and at(pad,u,v)>6 and at(E,u,v)>4 and at(grad,u,v)<.6 and not lane(u,v,9)) and tree('Coconut • wind %d'%g.randrange(5),u,v,g.uniform(.85,1.45)):got.append((u,v))
   for u,v in got:                       # bushes hug the trunks, so the lanes between the trees read as lanes
    for _ in range(5):
     t,r=g.uniform(0,tau),g.uniform(.4,1.7);a,b=u+r*cos(t),v+r*sin(t)

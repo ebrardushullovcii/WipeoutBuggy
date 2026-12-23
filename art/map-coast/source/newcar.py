@@ -28,7 +28,7 @@ for i,((sx,sy,ang,dx,dy),q) in enumerate(zip(R.ships,R.lines),1):
   if v==pp.NEW_CAR[0]:                                              # and home again from the sandbank, through the shallows
    s=pp.SPIT[i-1];c=pp.BANK_AT;back=[(c,0),(c*.93,s*24),(c*.62,s*41),(c*.3,s*41),(0,s*34),(-9,s*20)];r=go([(a+t*dx-u*dy,b+t*dy+u*dx) for t,u in back],v,first=0.,limit=40);bad+=r[0]!=4;print('   back from its sandbank:',fine(r))
 loot={o[0]:o[1:] for o in json.load(open('work/layout.json'))['loot']}
-runs=dict([('Pearl Key',((131,16),-90)),('Gull Key',((-126,180),90)),('Net Loft',((-176,66),0)),('Sun Loft',((62,191),0)),('Light Ledge',((56,-30),-60)),('Gorge Flight',((-42,-44),0)),('North Cut',((-25,30),90)),('West Bluff',((-106,-6),90)),('Spring',((1,44),-90)),('East Knoll',((94,-6),90)),('Windmill',((66,160),90))])
+runs=dict([('Pearl Key',((131,16),-90)),('Gull Key',((-126,180),90)),('Net Loft',((-176,66),0)),('Sun Loft',((62,191),0)),('Light Ledge',((66,-34),-85)),('Gorge Flight',((-42,-44),0)),('North Cut',((-25,30),90)),('West Bluff',((-106,-6),90)),('Spring',((1,44),-90)),('East Knoll',((94,-6),90)),('Windmill',((66,160),90))])
 can={}
 for n,(x,y,z) in loot.items():
  if n=='Spray':can[n]='any (the blowhole throws you there)';continue
