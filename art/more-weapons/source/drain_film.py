@@ -3,8 +3,8 @@
 import sys,os;HERE=os.path.dirname(os.path.abspath(__file__));A_=[int(x) for x in sys.argv[sys.argv.index('--')+1:]];sys.argv=['shot.py','--','black-hole-drain'];__file__=HERE+'/shot.py'
 exec(open(HERE+'/shot.py').read().replace('exec(SCENE)',''))
 exec(open(SRC+'/hole.py').read());exec(open(SRC+'/drain.py').read().split('def drain()')[0].split('from regions4')[1].split('\n',1)[1])
-F0,F1,PC,SP=(A_+[1,180,60,10][len(A_):])[:4]
-SLIDE,DROP=40,25;SURF=[(18,60,0),(33,200,4),(48,300,2),(63,120,5),(78,230,1)]   # first frame, angle, look
+F0,F1,PC,SP=(A_+[1,182,60,10][len(A_):])[:4]
+SLIDE,DROP=40,25;SURF=[(18,60,0),(40,200,4),(62,300,2),(84,230,1)]   # first frame, angle, look
 def sucked(t,a0):
  # t: frames since he fell in. Forty frames round and down on his back, the last ten also tipping him upright, then Surfer_Flushed. In the drain's own space
  u=min(1,t/SLIDE);r=3.5-2.75*u**1.7;a=radians(a0)-3.6*u**1.5-1.0*u;o=V((sin(a),-cos(a),0));up=smoothstep(SLIDE-10,SLIDE,t);r*=1-up;z=zz(max(r,.9))+.50-.62*up
@@ -17,7 +17,7 @@ crowd(p-d*6,-d,26,6.8,12,keep=lambda q:(q-c).xy.length>6,look=tuple(c),bigs=0)
 def drain_at(f):
  # which clip on which frame. Gulp instead of Swirl as soon as somebody is on the way down
  if f<=19:return 'Drain_Open',f
- if f>138:return 'Drain_Close',min(37,f-138)
+ if f>142:return 'Drain_Close',min(37,f-142)
  return ('Drain_Gulp' if any(SLIDE-16<f-s<SLIDE+DROP for s,_,_ in SURF) else 'Drain_Swirl'),1+(f-19)%48
 S.cycles.texture_limit_render='1024'
 mo=next(o for o in PARTS_ if o.name.startswith('Drain_Mouth'));H=Hole(M,2.1,.2);open_=[o for o in D.objects if o==GR or o.name.startswith('Switchback')];cut(open_,[H]);R_N=[]
