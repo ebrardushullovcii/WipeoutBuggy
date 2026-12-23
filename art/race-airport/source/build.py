@@ -287,10 +287,7 @@ for i,name in enumerate(cut_names):
  point(name+' • fork',pt(0),t,main_m=float(cuts[i][0]));point(name+' • join',pt(d),t,main_m=float(cuts[i][1]))
 # New on this track: the plane and the belts
 marker('Plane • call',CALL);marker('Plane • waits',PLANE,roll_mps=ROLL,start_mps2=GO);marker('Plane • last call',LAST,lift_mps2=LIFT,door_seconds=float(DOOR));marker('Plane • parked',PARK)
-rows=[]
-for j,(name,b0,b1,u0,u1,v) in enumerate(belts,1):marker('Belt %d'%j,b0,(u0+u1)/2,.06,to_m=float(b1),left_m=u0,right_m=u1,speed_mps=v);rows.append(['FinalBoardingCall','Belt',name,'','','','',round(u1-u0,1),'',round(b0,1),round(b1,1),round((u0+u1)/2,1),v])
-os.makedirs('data',exist_ok=True)
-with open('data/map_zones.csv','w',newline='') as f_:w_=csv.writer(f_,lineterminator='\n');w_.writerow('Map,Kind,Name,X,Y,ToX,ToY,Width,Road,FromM,ToM,SideM,Speed'.split(','));w_.writerows(rows)
+for j,(name,b0,b1,u0,u1,v) in enumerate(belts,1):marker('Belt %d'%j,b0,(u0+u1)/2,.06,to_m=float(b1),left_m=u0,right_m=u1,speed_mps=v)   # the game reads data/race_belts.csv, and source/belts.py compares the two
 Path('recovery.json').write_text(json.dumps(rescue,indent=1,ensure_ascii=False)+'\n')
 # ================================================================ light and sky
 sun=db.lights.new('Sun','SUN');sun.energy=3.6;sun.angle=.05;sun.color=(1,.94,.86);o=db.objects.new('Sun',sun);cols[13].objects.link(o);o.rotation_euler=V((-.42,-.62,.66)).normalized().to_track_quat('Z','Y').to_euler()

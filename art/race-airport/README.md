@@ -8,7 +8,7 @@ Open **race-airport.blend** in Blender 5.3.1. It is a **layout in plain gray sha
 
 One unit is one metre, Z is up. The race starts at the origin along +X. The road is 2,469 m long and 20 to 30 m wide between its kerbs, more where cars land. Collections and marker names are the same as in [race-coast](../race-coast/README.md) and [race-canyon](../race-canyon/README.md), so the game's race export reads it as it is.
 
-**Nothing here has been tried in Unreal.** All results below come from a simple simulated car. The belts were not simulated at all.
+**Nothing here has been tried in Unreal.** All results below come from a simple simulated car. The code for the belts was compiled only against a stand-in for Unreal.
 
 ## The best moments
 
@@ -46,7 +46,28 @@ Stations are metres along the road. `source/route.py` holds the whole route, wit
 
 There are 23 crests to hop over between the jumps, painted with a pale stripe.
 
-**The belts are only painted.** The track works with them standing still. Where they are and which way they run is in **data/map_zones.csv**. It uses the columns of the belts for the new maps, plus `SideM` (metres to the right of the middle) and `Speed` (metres per second, minus runs against you). `FromM`, `ToM` and `SideM` follow the race road.
+## The belts
+
+Whoever drives on a belt is carried along at 5 m/s, you like every rival. The yellow arrows run with you, the red ones come towards you.
+
+- **Where they are** is in [data/race_belts.csv](../../data/race_belts.csv), in metres along the road. Any other race can have belts, too: add rows, and nothing else.
+- **The code** is `RaceBelts.h` and `RaceBelts.cpp`. It uses the airport map's belts from PR 175: your wheels only know the belt, and in the air you simply keep your speed.
+- **Rivals** move off a belt that runs against them. Three of four look for the one that helps.
+- **In the F1 menu**, page "Race belts": on or off, their speed, whether rivals look for the better one, and a race from just before any of them.
+
+**To put it in:** first PR 175 with its `docs/new-maps-code/hooks.patch`, then
+
+```
+git -c core.autocrlf=false apply --3way --ignore-whitespace art/race-airport/game/belts.patch
+```
+
+Without the patch everything compiles, and the belts only lie there with their arrows running. Its lines for `RaceRival.h` are the same as in Black Run's `fading-gravity.patch` (PR 177). Either can go in first.
+
+**What the tests say** (`source/belts.py`, all numbers in **belt-results.json**). The test car can't feel a belt, so it drives with the belt's speed on top of its own:
+
+- At 62 and 76 km/h all 480 rides over the four belts arrive, with shoves.
+- Holding full boost all the way around the carousel's outer belt, 38 of 60 stay on the road. On the other three belts it's 180 of 180.
+- Jump 1 right after the check-in belt works from every line and angle, 135 of 135, even with all of the belt's speed left.
 
 ## The rolling plane
 
@@ -83,7 +104,7 @@ The cars in this test drive at a steady speed and pass through each other. Pushi
 5. **The door closes** when the tail is at `Plane • last call`. Whoever is over the line stays aboard. The plane speeds up by 4 m/s² and lifts off.
 6. **Missed it.** If the player isn't aboard then, the race ends about three seconds later with their place, its own text and the normal retry. Without this a late player keeps driving to a line that no longer means anything.
 
-**For the F1 menu:** start the plane now, its speed, its head start, the seconds until the door closes, and the belts on or off with their speed.
+**For the F1 menu:** start the plane now, its speed, its head start, and the seconds until the door closes.
 
 ### Rows for the shared tables
 
@@ -141,10 +162,11 @@ Run in this folder with Blender's Python (`bpy` 5.3.1), numpy, scipy, numba and 
 ```
 python source/route.py          # prints the route and checks it
 python source/land.py           # the terrain
-python source/build.py          # race-airport.blend, recovery.json and data/map_zones.csv
+python source/build.py          # race-airport.blend and recovery.json
 python source/verify.py         # runs the game's race export, checks markers, colours and names
 python source/clearance.py
 python source/pack.py           # the driving test
+python source/belts.py          # the same car on the belts
 python source/boarding.py       # the rolling plane
 python source/render.py         # pictures, then source/label.py for the map
 ```
