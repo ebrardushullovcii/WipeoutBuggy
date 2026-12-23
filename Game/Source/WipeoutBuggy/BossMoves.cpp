@@ -87,6 +87,16 @@ void ACrowd::Hum(FName Loop, const FVector& At, float Volume)
 	V = FMath::Max(V, Volume * FMath::Clamp(1.3f - float(FVector::Dist(At, Round->Car()->GetActorLocation())) / 7000.f, 0.f, 1.f));
 }
 
+void ACrowd::HitTower(int32 Index, float Damage)
+{
+	const ATowerActor* T = Round->Tower(Index);
+	if (!T) return;
+	// No full tower breaks from one hit, as soon as rules.csv has the rule for it.
+	static const FName Most("TowerHitMost");
+	if (FGameData::Get().Table("rules").Find(Most)) Damage = FMath::Min(Damage, T->MaxHealth * Round->Rule(Most));
+	Round->HurtTower(Index, Damage);
+}
+
 bool ACrowd::StrikeAhead(FSurfer& S, const FBossStrike& Hit)
 {
 	const FVector2f F = BossArt::Front(S);
@@ -99,7 +109,7 @@ bool ACrowd::StrikeAhead(FSurfer& S, const FBossStrike& Hit)
 	};
 	if (Hit.TowerDamage > 0.f)
 		for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
-			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && InStrip(T->GetActorLocation(), 300.f)) Round->HurtTower(i, Hit.TowerDamage * Force(S));
+			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && InStrip(T->GetActorLocation(), 300.f)) HitTower(i, Hit.TowerDamage * Force(S));
 	if (Hit.CarDamage <= 0.f || !SeeCar(S).bDown || !InStrip(Round->Car()->GetActorLocation(), 0.f)) return false;
 	Round->HurtCar(Hit.CarDamage * Force(S), S.Info->Name.ToString(), &S);
 	Round->Car()->Toss(FVector(F.X * Hit.Kick, F.Y * Hit.Kick, Hit.Up) * 100.f);
@@ -475,7 +485,7 @@ bool ACrowd::MoveShark(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 		{
 			// The number is for the tower next to her. Towers in the round can be gone or in ruins by now.
 			const ATowerActor* T = Round->Tower(B.Tower);
-			if (T && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), S.Pos) < 1500.) Round->HurtTower(B.Tower, FBossMoves::Of(S, TEXT("PopDamage"), 40.f) * Force(S));
+			if (T && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), S.Pos) < 1500.) HitTower(B.Tower, FBossMoves::Of(S, TEXT("PopDamage"), 40.f) * Force(S));
 			FBossStrike Hit;
 			Hit.Reach = FBossMoves::Of(S, TEXT("StrikeReach"), 10.5f); Hit.Width = FBossMoves::Of(S, TEXT("StrikeWidth"), 5.f); Hit.CarDamage = S.Info->CarDamage;
 			StrikeAhead(S, Hit);
@@ -530,7 +540,7 @@ bool ACrowd::MoveKing(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 			SendWave(W);
 			const float Near = FBossMoves::Of(S, TEXT("WaveTowers"), 25.f) * 100.f, Damage = FBossMoves::Of(S, TEXT("WaveKnock"), 35.f) * Force(S);
 			for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
-				if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), S.Pos) < Near) { Round->HurtTower(i, Damage); Round->Splash(T->GetActorLocation() + FVector(0, 0, 200), 1.5f); }
+				if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), S.Pos) < Near) { HitTower(i, Damage); Round->Splash(T->GetActorLocation() + FVector(0, 0, 200), 1.5f); }
 		}
 		if (B.Time >= Warning + FMath::Max(ClipSeconds(S, ESurferClip::BigWave) - BossArt::WaveLeaves, 0.3f)) EndAct(S);
 		return true;

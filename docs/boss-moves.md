@@ -39,6 +39,7 @@ Everything is a function of `ACrowd`. Include `BossMoves.h`.
 | A hit on a strip in front of the boss | Fill in an `FBossStrike` and call `StrikeAhead(S, Hit)` in the frame it lands. It hits the car if it's on the ground, and towers if `TowerDamage` is above 0. True when it got the car |
 | A wave that rolls | Fill in an `FBossWave` and call `SendWave(Wave)` once. With a `Road` it follows the road, without one it rolls along `Way`. It moves, hits, sounds and draws itself, even after the boss is beaten |
 | Surfers who jump off | `DropCrew(S, Seats, Many, "Surfer")`. Seats are in meters: to the side, forward, up |
+| Hurt a tower | `HitTower(Index, Damage)`. No single hit takes more than `TowerHitMost` in `rules.csv`, once that rule is there |
 | Move on during a long move | `Coast(S, Dt)` every frame. Only on the road, and it stops before the tank |
 | Nobody can see, find or hurt the boss | `S.bUnder = true`. Set it back yourself, on every way out of the move |
 | Where the car is | `SeeCar(S)` gives the direction, the distance and whether it's on the ground |
@@ -46,9 +47,9 @@ Everything is a function of `ACrowd`. Include `BossMoves.h`.
 | A sound loop | `Hum("king_ride_loop", S.Pos, 0.8f)` every frame. It fades out by itself |
 | Something to draw | Add it to `DrawMoves` |
 
-`StrikeAhead`, `SendWave`, `DropCrew`, `Coast`, `StartMove` and `BossNamed` are public. The others only work in functions of `ACrowd`.
+`StrikeAhead`, `SendWave`, `DropCrew`, `Coast`, `HitTower`, `StartMove` and `BossNamed` are public. The others only work in functions of `ACrowd`.
 
-`StrikeAhead` and `DropCrew` already count in how strong the boss is in this wave. For `FBossWave::CarDamage` and `HurtTower`, multiply by `Force(S)` yourself.
+`StrikeAhead` and `DropCrew` already count in how strong the boss is in this wave. For `FBossWave::CarDamage` and `HitTower`, multiply by `Force(S)` yourself.
 
 **A whole new move,** in the style of the others:
 

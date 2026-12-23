@@ -328,6 +328,8 @@ public:
 	void DropCrew(FSurfer& S, TConstArrayView<FVector> Seats, int32 Many, FName Enemy = "Surfer");
 	/** Glides on along the road while it does something else, at this share of its usual speed. Does nothing off the road and close to the tank. */
 	void Coast(FSurfer& S, float Dt, float Share = 1.f);
+	/** One hit of a boss at a tower. However hard it is, it only takes the share TowerHitMost in rules.csv, if that is there. */
+	void HitTower(int32 Index, float Damage);
 	/** Does this move right now, whatever it was busy with. False when it can't here, for example with no other road to fly to. */
 	bool StartMove(FSurfer& S, EBossAct Move);
 	/** The closest living boss of this kind to a place, or none. */
