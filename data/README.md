@@ -41,6 +41,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **Enemy health** = `Health` × the wave's `HealthMultiplier` × the difficulty. Bosses use `BossHealth` instead of `EnemyHealth`. Damage works the same way.
 
+**Weapon size.** `Size` in `weapon_levels` is how big a weapon looks: 1 is the full size from the pictures. Every weapon starts small and grows with each level. It says nothing about how far it hits, that is `Radius` and `Reach`. Super weapons start at their `Size` and grow with every wave after the merge.
+
 **Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Playtest` for the 5-wave version. For the full game, take the map's `WaveMode` from `maps`: `Normal` is the coast and `Redwater` is Redwater. `wave_scaling` works the same way. `MidBoss` and `EndBoss` are looked up in `maps`. `MapChests` is how many chests appear on the map. `StartingWeaponLevel` can level the personal wave up by itself, for a version without loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
 
 **Endless.** After the last wave, go through `endless_waves` again and again. Each step copies one of the map's waves. Multiply by the three `Endless…Growth` rules once per extra wave, starting from the last wave's numbers. From extra wave `EndlessBothBossesFrom` on, boss waves also bring the halfway boss. Two finished towers may only merge in endless mode, for `MergeXp`.

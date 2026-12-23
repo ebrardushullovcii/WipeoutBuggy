@@ -19,6 +19,8 @@ struct FShot
 	const FWeaponLevelInfo* L = nullptr;
 	int32 Count = 1, Bounces = 0;
 	float Reach = 0, Radius = 0, Damage = 0, Seconds = 0;
+	/** How big it looks. The radius says how far it hits. */
+	float Look = 1;
 	FName Name() const { return Info ? Info->Name : NAME_None; }
 };
 
@@ -88,6 +90,11 @@ public:
 	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;
 	/** Every weapon picks its targets its own way. Off: whoever happens to be in reach, as it used to be. */
 	static inline bool bTastes = false;
+	/** How big weapons look, all of them and one by one. 1 is what weapon_levels.csv says. */
+	static inline float SizeAll = 1.f;
+	static inline TMap<FName, float> SizeOf;
+	/** Small at level 1, full size at the last level. A super weapon grows with every wave after the merge. */
+	float LookOf(FName Weapon) const;
 	/** Whoever gets blown away takes others along. */
 	static inline bool bBowling = false;
 	/** Ducks also burst when somebody hits the car. */
@@ -104,6 +111,7 @@ private:
 	struct FGun
 	{
 		double Next = 0, Fired = -100, Born = -100;
+		int32 BornWave = 0;
 		float Every = 1.f;
 		int32 Place = 0;
 		FPropMemo Memo[2];

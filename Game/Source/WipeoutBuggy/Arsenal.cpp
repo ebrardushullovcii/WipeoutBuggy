@@ -64,7 +64,7 @@ void AArsenal::Start(FName Starting)
 void AArsenal::Refresh()
 {
 	for (auto It = Guns.CreateIterator(); It; ++It) if (!Load.WeaponLevel(It.Key())) It.RemoveCurrent();
-	for (const FCarried& C : Load.Weapons) if (!Guns.Contains(C.Name)) { Guns.Add(C.Name).Next = Now() + 0.6; Preload(C.Name); }
+	for (const FCarried& C : Load.Weapons) if (!Guns.Contains(C.Name)) { FGun& G = Guns.Add(C.Name); G.Next = Now() + 0.6; G.BornWave = Round->Wave(); Preload(C.Name); }
 	PlaceParts();
 	if (ABuggyPawn* Car = Round->Car()) { Car->SetSize(Load.Power.CarSize); Car->SetBoostTank(Load.Power.BoostSeconds, Load.Power.BoostRefill); }
 }
@@ -203,7 +203,7 @@ void AArsenal::DrawParts(float Dt)
 		float Grow = 1.f;
 		if (Age < 0.45f) { const float U = Age / 0.45f - 1.f; Grow = FMath::Max(1.f + 2.9f * U * U * U + 1.9f * U * U, 0.02f); }
 		if (!M || !*M->Fire) Grow *= 1.f + 0.16f * FMath::Exp(-Shot * 9.f) * FMath::Cos(Shot * 30.f);
-		Grow *= Round->Car()->Model().PartSize;
+		Grow *= Round->Car()->Model().PartSize * FMath::Lerp(0.7f, 1.f, FMath::Min(LookOf(C.Name), 1.f)); // the part on the car grows along
 		At.SetScale3D(At.GetScale3D() * Grow);
 
 		const FName Fire = M ? FName(M->Fire) : NAME_None, Idle = M ? FName(M->Idle) : NAME_None;
@@ -345,6 +345,15 @@ FVector AArsenal::Lead(const FSurfer& S, float Seconds) const
 	return FVector(P.X, P.Y, Floor(P, S.Pos.Z));
 }
 
+float AArsenal::LookOf(FName Weapon) const
+{
+	float Look = FGameData::Get().Weapon(Weapon, FMath::Max(Load.WeaponLevel(Weapon), 1)).Size;
+	const FWeaponInfo* Info = Load.Weapon(Weapon);
+	if (Info && Info->bSuper) if (const FGun* G = Guns.Find(Weapon)) Look = FMath::Min(Look + 0.15f * FMath::Max(Round->Wave() - G->BornWave, 0), FMath::Max(Look, 1.f));
+	const float* Own = SizeOf.Find(Weapon);
+	return Look * SizeAll * (Own ? *Own : 1.f);
+}
+
 FShot AArsenal::MakeShot(FName Weapon) const
 {
 	FShot W;
@@ -358,6 +367,7 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.Radius = W.L->Radius * Area * 100.f;
 	W.Damage = W.L->Damage * Longer(TEXT("Damage")) * (1.f + (W.Info ? W.Info->MoreDamage : 0.f) * P.ExtraCount) * DamageScale;
 	W.Seconds = W.L->Seconds * Longer(TEXT("Seconds"));
+	W.Look = LookOf(Weapon);
 	W.Bounces = FMath::RoundToInt(W.L->Bounces * Longer(TEXT("Bounces")));
 	return W;
 }
@@ -455,7 +465,7 @@ void AArsenal::MoveBowls()
 		const FBowl B = Bowls[i];
 		Bowls.RemoveAtSwap(i);
 		int32 Hit = 0;
-		for (FSurfer* S : Crowd->Gather(FVector2f(B.At.X + B.Dir.X * 260., B.At.Y + B.Dir.Y * 260.), 210.f))
+		for (FSurfer* S : Crowd->Gather(FVector2f(B.At.X + B.Dir.X * 260., B.At.Y + B.Dir.Y * 260.), 300.f))
 		{
 			if (S->bDead || S->Info->bBoss || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Held || Crowd->InAir(*S) || ++Hit > 3) continue;
 			Crowd->Hurt(*S, B.Damage, { INDEX_NONE, "Bowling" });

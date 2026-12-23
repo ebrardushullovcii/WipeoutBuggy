@@ -139,7 +139,7 @@ bool FGameData::Load(const FString& From)
 		FWeaponLevelInfo L;
 		L.Level = R.Int("Level"); L.Count = R.Int("Count"); L.Damage = R.Num("Damage"); L.Interval = R.Num("Interval"); L.Radius = R.Num("Radius"); L.Reach = R.Num("Reach");
 		L.Arc = R.Num("ArcDegrees"); L.Push = R.Num("Push"); L.Seconds = R.Num("Seconds"); L.Slow = R.Num("Slow"); L.StopSeconds = R.Num("StopSeconds");
-		L.Bounces = R.Int("Bounces"); L.Grow = R.Num("GrowPerHit"); L.New = R.Text("NewAtThisLevel");
+		L.Bounces = R.Int("Bounces"); L.Grow = R.Num("GrowPerHit"); if (const float Z = R.Num("Size"); Z > 0.f) L.Size = Z; L.New = R.Text("NewAtThisLevel");
 		TArray<FWeaponLevelInfo>& All = WeaponLevels.FindOrAdd(R.Name("Weapon"));
 		if (All.Num() < L.Level) All.SetNum(L.Level);
 		All[L.Level - 1] = L;

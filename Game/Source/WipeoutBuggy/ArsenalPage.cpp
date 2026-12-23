@@ -112,4 +112,17 @@ namespace ArsenalPage
 		P.Number(TEXT("Beach ball grows with every 50 hits, 0 is never"), TEXT("%"), "BallGrowth", 0.5, 0, 25, 1, [] { return AArsenal::BallGrowth; }, [](double V) { AArsenal::BallGrowth = V; }).Starts(0);
 		P.Action(TEXT("Make the beach ball 500 hits older"), [Me] { if (ARoundGame* R = Round(Me->World())) R->Arms()->BallHits += 500; }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%.0f%% of its first size"), R ? R->Arms()->BallSize() * 100.f : 100.f); });
 	}, Shown);
+
+	static FTunePageMaker SizeLines(TEXT("Weapon sizes"), 45, [](FTunePage& P, UTunePanel&)
+	{
+		P.Number(TEXT("All weapons"), TEXT("%"), "SizeAll", 5, 20, 300, 0, [] { return AArsenal::SizeAll * 100.0; }, [](double V) { AArsenal::SizeAll = V / 100.0; }).Starts(100);
+		static const TPair<const TCHAR*, const TCHAR*> All[] = { { TEXT("Personal wave"), TEXT("PersonalWave") }, { TEXT("Shark pack"), TEXT("SharkPack") }, { TEXT("Beach ball"), TEXT("BeachBall") }, { TEXT("Coconut mortar"), TEXT("CoconutMortar") },
+			{ TEXT("Rubber duck army"), TEXT("RubberDuckArmy") }, { TEXT("Boomerang surfboard"), TEXT("BoomerangSurfboard") }, { TEXT("Tornado drift"), TEXT("TornadoDrift") }, { TEXT("Meteor landing"), TEXT("MeteorLanding") }, { TEXT("Fire trail"), TEXT("FireTrail") },
+			{ TEXT("Bubble blower"), TEXT("BubbleBlower") }, { TEXT("Whale drop"), TEXT("WhaleDrop") }, { TEXT("Harpoon chain"), TEXT("HarpoonChain") }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo") }, { TEXT("SUPER: Pinball"), TEXT("Pinball") }, { TEXT("SUPER: Tsunami"), TEXT("Tsunami") } };
+		for (const auto& W : All)
+		{
+			const FName Name(W.Value);
+			P.Number(W.Key, TEXT("%"), FName(*(FString(TEXT("Size")) + W.Value)), 5, 20, 300, 0, [Name] { const float* S = AArsenal::SizeOf.Find(Name); return S ? *S * 100.0 : 100.0; }, [Name](double V) { AArsenal::SizeOf.Add(Name, V / 100.0); }).Starts(100);
+		}
+	}, Shown);
 }
