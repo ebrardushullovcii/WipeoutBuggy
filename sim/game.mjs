@@ -45,7 +45,7 @@ export function getMap(d, name) {
     }
     return {id: r.Road, len: n, px, py, nx, ny, drive: r.BuggyDriveM};
   });
-  const m = d.map[name], sites = d.map_sites.filter(s => s.Map === name).map(s => ({id: s.Site, x: s.X, y: s.Y, group: s.Group}));
+  const m = d.map[name], sites = d.map_sites.filter(s => s.Map === name).map(s => ({id: s.Site, x: s.X, y: s.Y, group: s.Group, from: s.FromWave}));
   for (const s of sites) s.near = roads.map(r => { let best = 1e9, at = 0; for (let i = 0; i <= r.len; i++) { const q = (r.px[i]-s.x)**2 + (r.py[i]-s.y)**2; if (q < best) { best = q; at = i; } } return {d: Math.sqrt(best), s: at}; });
   const out = {roads, sites, chests: d.map_loot_spots.filter(l => l.Map === name).map(l => ({x: l.X, y: l.Y})), tank: {x: m.TankX, y: m.TankY}, info: m};
   mapCache.set(name, out); return out;

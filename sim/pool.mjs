@@ -8,7 +8,7 @@ const withReady = (d, ready) => { const names = new Set(SETS[ready] ?? ready.spl
 if (!isMainThread) {
   const d = load(), sets = {now: d};
   parentPort.on('message', m => { if (!m) process.exit(0);
-    const own = sets[m.o.ready] ??= withReady(d, String(m.o.ready)); let data = own; if (m.o.tweak) { data = structuredClone(own); for (const [t, n, c, v] of m.o.tweak) for (const r of data[t]) if (n === '*' || r.Name === n) r[c] = typeof v === 'string' && v[0] === '*' ? r[c]*Number(v.slice(1)) : v; }
+    const own = sets[m.o.ready] ??= withReady(d, String(m.o.ready)); let data = own; if (m.o.tweak) { data = structuredClone(own); for (const [t, n, c, v] of m.o.tweak) for (const r of data[t]) if (n === '*' || r.Name === n) r[c] = typeof v === 'string' && v[0] === '*' ? r[c]*Number(v.slice(1)) : v; data.bossMove = {}; for (const b of data.boss_moves) (data.bossMove[b.Boss] ??= {})[b.Stat] = b.Value; }
     data.rule = {...Object.fromEntries(data.rules.map(r => [r.Name, r.Value])), ...m.o.rules};
     parentPort.postMessage({i: m.i, r: m.o.bench ? bench(data, m.o) : m.o.career ? career(data, m.o) : m.o.journey ? journey(data, m.o) : playRound(data, m.o)}); });
 }

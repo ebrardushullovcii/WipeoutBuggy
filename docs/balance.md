@@ -240,10 +240,13 @@ Each number is 90 to 120 rounds, so luck moves it by up to 5 points.
 
 ## The giant dam, not final yet
 
-The first 15 waves exist, with the shark rider halfway and the surfer king at the end. The numbers are in `data`, but **don't judge them yet:** they run on the first draft of the map, and players win far too rarely there. Two of its four roads have too few tower squares close by, so I'm waiting for the final layout before tuning.
+The first 15 waves exist, with the shark rider halfway and the surfer king at the end. **The layout is being rebuilt right now** with tower squares closer to the roads, so the squares in `data` are still the old ones. On those, players win too rarely.
 
-- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11.
+- **Closer squares matter most.** With the same waves, wins went from 27% to 53% on medium and from 9% to 21% on hard. Shorter roads and the flooded squares made no measurable difference.
+- **The goal is the hardest map:** about 80% on medium and 55% on hard with today's buggy. Redwater has 90% and 71%. A trial of the new layout with these waves landed there, and the final one gets its own check.
+- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. 26 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
 - **King Kelvin** was agreed with whoever is modelling him. He warns with three plunges, then a wave rolls 35 m down his road, and you can jump over it. Hits from behind him, on the pink plug, do double damage. Below a third of his health he gets angry: a wave every 10 seconds instead of 16, and 8 surfers per drop instead of 5.
+- **His normal hits are weak on purpose.** He reaches 13 m, so he hits often. With his first numbers, those hits alone decided most lost finales.
 
 ## A change to the simulated player
 

@@ -31,7 +31,7 @@ export class Brain {
   site(g, type) {
     const range = g.d.tower_stats.find(s => s.Tower === type && s.Tier === 0 && s.Stat === 'Range').Value, open = g.scale(Math.min(g.wave + 1, 999)).roads;
     const have = g.map.roads.map((_, r) => g.towers.filter(t => t.site.near[r].d < 25).length); let best = null, top = 0;
-    for (const s of g.map.sites) { if (g.towers.some(t => t.site === s)) continue; let v = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d < range) { const p = n.s / g.map.roads[r].len; v += Math.sqrt(range*range - n.d*n.d) / range * (0.5 + p) / (0.6 + have[r]); } }
+    for (const s of g.map.sites) { if (g.towers.some(t => t.site === s) || s.from > Math.max(1, g.wave)) continue; let v = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d < range) { const p = n.s / g.map.roads[r].len; v += Math.sqrt(range*range - n.d*n.d) / range * (0.5 + p) / (0.6 + have[r]); } }
       if (this.o.neighbors && s.group && g.towers.some(t => t.site.group === s.group && t.type !== type && d2(t, s) < 500)) v *= 3; // wants to merge them later
       for (const t of g.towers) if (d2(t, s) < 1600 && t.type !== type) v *= 1.06; v *= 0.85 + 0.3*this.rand(); if (v > top) { top = v; best = s; } }
     return best;
