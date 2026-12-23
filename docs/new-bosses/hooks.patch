@@ -190,6 +190,15 @@ index 4e170dda..e64d2771 100644
  	TArray<FSurfer> Surfers;
  	/** From the F1 menu. */
  	/** Whoever roams freely goes around towers and what they stand on. Off: straight through, as before. */
+@@ -364,7 +371,7 @@ public:
+ 	inline static float CrusherHits = 0.5f;
+ 	/** What moving and drawing everyone cost in the last frame, for the speed test. */
+ 	double MoveMs = 0, DrawMs = 0;
+-	int32 Alive() const { return AliveCount + Births.Num(); }
++	int32 Alive() const { return AliveCount + Births.Num() + Fresh.Pending(); }
+ 	double Clock() const { return Now; }
+ 	float Ground(const FVector2f& At, float FromZ);
+ 
 diff --git a/Game/Source/WipeoutBuggy/SpecialJobs.cpp b/Game/Source/WipeoutBuggy/SpecialJobs.cpp
 index da5128a9..eeb20482 100644
 --- a/Game/Source/WipeoutBuggy/SpecialJobs.cpp

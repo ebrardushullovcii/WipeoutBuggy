@@ -477,6 +477,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 
 void FFreshBosses::RunEggs(float Dt)
 {
+	if (Round->IsOver()) { Eggs.Reset(); return; }
 	const ABuggyPawn* C = Car();
 	for (int32 i = Eggs.Num() - 1; i >= 0; --i)
 	{

@@ -57,6 +57,8 @@ public:
 	void Draw();
 	/** Packed into a suitcase, or its ears still ring: it does nothing. */
 	bool Quiets(const ATowerActor& T) const;
+	/** Unhatched eggs that will still bring surfers in, so a wave doesn't end before they are cleared. */
+	int32 Pending() const { return Eggs.Num(); }
 
 	// ---- numbers
 	/** <Boss>_<Stat> from data/boss_moves.csv, unless the F1 menu says otherwise. */
