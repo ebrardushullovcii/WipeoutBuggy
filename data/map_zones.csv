@@ -1,57 +1,57 @@
-Map,Kind,Name,X,Y,ToX,ToY,Width,Road,FromM,ToM
-Ship,RailGap,Gap 1,-198.2,150,,,28,,,
-Ship,RailGap,Gap 2,187.8,-148.3,,,28,,,
-Ship,RailGap,Gap 3,-190.2,-150,,,28,,,
-Ship,RailGap,Gap 4,186.2,148.5,,,28,,,
-Ship,RailGap,Gap 5,-34.2,150,,,14,,,
-Ship,RailGap,Gap 6,23.8,150,,,14,,,
-Ship,RailGap,Gap 7,77.8,150,,,14,,,
-Ship,RailGap,Gap 8,256.1,122.5,,,14,,,
-Ship,RailGap,Gap 9,-46.2,-150,,,14,,,
-Ship,RailGap,Gap 10,61.8,-150,,,14,,,
-Ship,RailGap,Gap 11,111.8,-150,,,14,,,
-Ship,RailGap,Gap 12,256.2,-122.5,,,14,,,
-Ship,RailGap,Gap 13,-236.2,150,,,18,,,
-Ship,RailGap,Gap 14,-138.2,-150,,,18,,,
-Ship,RailGap,Gap 15,287.4,88.5,,,18,,,
-Ship,RailGap,Gap 16,287.5,-88.4,,,18,,,
-Ship,RailGap,Gap 17,-306,0,,,22,,,
-Ship,RailGap,Gap 18,312,0,,,22,,,
-Ship,IceCube,The Ice Cube,208,-95,208,95,12,,,
-Ship,Pool,Closed pool,-122,-62,-62,-62,30,,,
-Corn,HarvestPath,There,-318,108,-150,103,24,,,
-Corn,HarvestPath,There,-150,103,-60,93,24,,,
-Corn,HarvestPath,There,-60,93,0,87,24,,,
-Corn,HarvestPath,There,0,87,110,97,24,,,
-Corn,HarvestPath,There,110,97,318,88,24,,,
-Corn,HarvestPath,Back,262,-206,100,-212,24,,,
-Corn,HarvestPath,Back,100,-212,-60,-214,24,,,
-Corn,HarvestPath,Back,-60,-214,-240,-200,24,,,
-Airport,Belt,Arrivals A,,,,,14,1,4,126
-Airport,Belt,Arrivals B,,,,,14,2,4,122
-Airport,Belt,Arrivals C,,,,,14,3,4,118
-Airport,Belt,Arrivals D,,,,,14,4,4,126
-Airport,Belt,Transfer A,,,,,14,1,172,246
-Airport,Belt,Transfer B,,,,,14,2,160,232
-Airport,BeltButton,Arrivals A,-159.5,115.7,,,6.8,,,
-Airport,BeltButton,Arrivals B,164.8,119.9,,,6.8,,,
-Airport,BeltButton,Arrivals C,-172.4,-81.1,,,6.8,,,
-Airport,BeltButton,Arrivals D,156.5,-103.5,,,6.8,,,
-Airport,BeltButton,Transfer A,-87.5,47.8,,,6.8,,,
-Airport,BeltButton,Transfer B,76.0,46.8,,,6.8,,,
-Airport,Runway,Runway,262,-132,-262,-132,44,,,
-Airport,PlaneStop,Flight 9,-46,-132,,,,,,
-Ski,Slope,West slope,-213.6,67.4,-99.2,31.3,46,,,
-Ski,Slope,North slope,0.0,208.0,0.0,104.0,46,,,
-Ski,Slope,Ski jump slope,115.0,180.5,55.9,87.7,46,,,
-Ski,Slope,East slope,230.2,67.8,107.4,31.6,46,,,
-Ski,Slope,South-east slope,94.2,-196.6,44.9,-93.8,46,,,
-Ski,Slope,South-west slope,-60.8,-198.9,-30.4,-99.5,46,,,
-Ski,Ice,Rink,-127,-22,-57,-22,50,,,
-Ski,SnowHead,Snowman,-60,262,,,,,,
-Ski,SnowRing,Way of the head,-22,10,,,136,,,
-Moon,Edge,Edge of the moon,-294,-249,294,249,,,,
-Moon,Lever,Lever,156,-24,,,,,,
-Moon,LooseChest,Left cheek crater,-172,-150,,,,,,
-Moon,LooseChest,Right cheek crater,162,-140,,,,,,
-Moon,LooseChest,Forehead crater,-60,212,,,,,,
+Name,Map,Kind,Label,X,Y,ToX,ToY,Width,Road,FromM,ToM
+Ship_RailGap1,Ship,RailGap,Gap 1,-198.2,150,-198.2,150,28,0,0,0
+Ship_RailGap2,Ship,RailGap,Gap 2,187.8,-148.3,187.8,-148.3,28,0,0,0
+Ship_RailGap3,Ship,RailGap,Gap 3,-190.2,-150,-190.2,-150,28,0,0,0
+Ship_RailGap4,Ship,RailGap,Gap 4,186.2,148.5,186.2,148.5,28,0,0,0
+Ship_RailGap5,Ship,RailGap,Gap 5,-34.2,150,-34.2,150,14,0,0,0
+Ship_RailGap6,Ship,RailGap,Gap 6,23.8,150,23.8,150,14,0,0,0
+Ship_RailGap7,Ship,RailGap,Gap 7,77.8,150,77.8,150,14,0,0,0
+Ship_RailGap8,Ship,RailGap,Gap 8,256.1,122.5,256.1,122.5,14,0,0,0
+Ship_RailGap9,Ship,RailGap,Gap 9,-46.2,-150,-46.2,-150,14,0,0,0
+Ship_RailGap10,Ship,RailGap,Gap 10,61.8,-150,61.8,-150,14,0,0,0
+Ship_RailGap11,Ship,RailGap,Gap 11,111.8,-150,111.8,-150,14,0,0,0
+Ship_RailGap12,Ship,RailGap,Gap 12,256.2,-122.5,256.2,-122.5,14,0,0,0
+Ship_RailGap13,Ship,RailGap,Gap 13,-236.2,150,-236.2,150,18,0,0,0
+Ship_RailGap14,Ship,RailGap,Gap 14,-138.2,-150,-138.2,-150,18,0,0,0
+Ship_RailGap15,Ship,RailGap,Gap 15,287.4,88.5,287.4,88.5,18,0,0,0
+Ship_RailGap16,Ship,RailGap,Gap 16,287.5,-88.4,287.5,-88.4,18,0,0,0
+Ship_RailGap17,Ship,RailGap,Gap 17,-306,0,-306,0,22,0,0,0
+Ship_RailGap18,Ship,RailGap,Gap 18,312,0,312,0,22,0,0,0
+Ship_IceCube1,Ship,IceCube,The Ice Cube,208,-95,208,95,12,0,0,0
+Ship_Pool1,Ship,Pool,Closed pool,-122,-62,-62,-62,30,0,0,0
+Corn_HarvestPath1,Corn,HarvestPath,There,-318,108,-150,103,24,0,0,0
+Corn_HarvestPath2,Corn,HarvestPath,There,-150,103,-60,93,24,0,0,0
+Corn_HarvestPath3,Corn,HarvestPath,There,-60,93,0,87,24,0,0,0
+Corn_HarvestPath4,Corn,HarvestPath,There,0,87,110,97,24,0,0,0
+Corn_HarvestPath5,Corn,HarvestPath,There,110,97,318,88,24,0,0,0
+Corn_HarvestPath6,Corn,HarvestPath,Back,262,-206,100,-212,24,0,0,0
+Corn_HarvestPath7,Corn,HarvestPath,Back,100,-212,-60,-214,24,0,0,0
+Corn_HarvestPath8,Corn,HarvestPath,Back,-60,-214,-240,-200,24,0,0,0
+Airport_Belt1,Airport,Belt,Arrivals A,0,0,0,0,14,1,4,126
+Airport_Belt2,Airport,Belt,Arrivals B,0,0,0,0,14,2,4,122
+Airport_Belt3,Airport,Belt,Arrivals C,0,0,0,0,14,3,4,118
+Airport_Belt4,Airport,Belt,Arrivals D,0,0,0,0,14,4,4,126
+Airport_Belt5,Airport,Belt,Transfer A,0,0,0,0,14,1,172,246
+Airport_Belt6,Airport,Belt,Transfer B,0,0,0,0,14,2,160,232
+Airport_BeltButton1,Airport,BeltButton,Arrivals A,-159.5,115.7,-159.5,115.7,6.8,0,0,0
+Airport_BeltButton2,Airport,BeltButton,Arrivals B,164.8,119.9,164.8,119.9,6.8,0,0,0
+Airport_BeltButton3,Airport,BeltButton,Arrivals C,-172.4,-81.1,-172.4,-81.1,6.8,0,0,0
+Airport_BeltButton4,Airport,BeltButton,Arrivals D,156.5,-103.5,156.5,-103.5,6.8,0,0,0
+Airport_BeltButton5,Airport,BeltButton,Transfer A,-87.5,47.8,-87.5,47.8,6.8,0,0,0
+Airport_BeltButton6,Airport,BeltButton,Transfer B,76.0,46.8,76.0,46.8,6.8,0,0,0
+Airport_Runway1,Airport,Runway,Runway,262,-132,-262,-132,44,0,0,0
+Airport_PlaneStop1,Airport,PlaneStop,Flight 9,-46,-132,-46,-132,0,0,0,0
+Ski_Slope1,Ski,Slope,West slope,-213.6,67.4,-99.2,31.3,46,0,0,0
+Ski_Slope2,Ski,Slope,North slope,0.0,208.0,0.0,104.0,46,0,0,0
+Ski_Slope3,Ski,Slope,Ski jump slope,115.0,180.5,55.9,87.7,46,0,0,0
+Ski_Slope4,Ski,Slope,East slope,230.2,67.8,107.4,31.6,46,0,0,0
+Ski_Slope5,Ski,Slope,South-east slope,94.2,-196.6,44.9,-93.8,46,0,0,0
+Ski_Slope6,Ski,Slope,South-west slope,-60.8,-198.9,-30.4,-99.5,46,0,0,0
+Ski_Ice1,Ski,Ice,Rink,-127,-22,-57,-22,50,0,0,0
+Ski_SnowHead1,Ski,SnowHead,Snowman,-60,262,-60,262,0,0,0,0
+Ski_SnowRing1,Ski,SnowRing,Way of the head,-22,10,-22,10,136,0,0,0
+Moon_Edge1,Moon,Edge,Edge of the moon,-294,-249,294,249,0,0,0,0
+Moon_Lever1,Moon,Lever,Lever,156,-24,156,-24,0,0,0,0
+Moon_LooseChest1,Moon,LooseChest,Left cheek crater,-172,-150,-172,-150,0,0,0,0
+Moon_LooseChest2,Moon,LooseChest,Right cheek crater,162,-140,162,-140,0,0,0,0
+Moon_LooseChest3,Moon,LooseChest,Forehead crater,-60,212,-60,212,0,0,0,0

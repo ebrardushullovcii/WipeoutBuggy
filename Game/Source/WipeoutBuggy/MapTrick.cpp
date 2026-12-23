@@ -244,7 +244,7 @@ void AMapTricks::Run(float Dt)
 	if (Dt > 0.f) Trick->Step(Dt);
 	if (!Plan || (Dt <= 0.f && !bAsked)) return;
 	if (bAsked && Clock.Stage == EMapEvent::Now) Trick->EventEnds();
-	switch (Clock.Move(*Plan, N, Round->WaveCount(), Round->IsEndless(), bFighting, bEventsCome, Dt))
+	switch (Clock.Move(*Plan, N, Round->WaveCount(), Round->IsEndless(), bFighting, Dt))
 	{
 	case EMapEventNews::Soon: Trick->EventSoon(); break;
 	case EMapEventNews::Began: bByHand = bAsked; Trick->EventBegins(); break;
@@ -267,7 +267,7 @@ void AMapTricks::EventLines(FTunePage& P, UTunePanel& Panel, const TCHAR* Map)
 	UTunePanel* Me = &Panel;
 	const FMapEventPlan* Plan = FMapTables::Event(FName(Map));
 	if (!Plan) return;
-	P.Action(*(TEXT("Start ") + Plan->Title + TEXT(" now")), [Me] { if (AMapTricks* T = Get(Me->World())) T->StartEvent(); },
+	P.Action(*(TEXT("Start the big event now: ") + Plan->Title), [Me] { if (AMapTricks* T = Get(Me->World())) T->StartEvent(); },
 		[Me] { const AMapTricks* T = Get(Me->World()); return T ? T->EventText() : FString(TEXT("-")); });
 }
 
@@ -276,7 +276,7 @@ void AMapTricks::WaveLines(FTunePage& P, const TCHAR* Map)
 	FMapEventPlan* Plan = FMapTables::Event(FName(Map));
 	if (!Plan) return;
 	const FString Key(Map);
-	P.Number(*(Plan->Title + TEXT(" comes in wave")), TEXT(""), FName(*(Key + TEXT("EventWave"))), 1, 0, 30, 0, [Plan] { return (double)Plan->Wave; }, [Plan](double V) { Plan->Wave = FMath::RoundToInt(V); }).Starts(Plan->Wave).EveryCar();
+	P.Number(*(Plan->Title + TEXT(" comes in wave (0 is never)")), TEXT(""), FName(*(Key + TEXT("EventWave"))), 1, 0, 30, 0, [Plan] { return (double)Plan->Wave; }, [Plan](double V) { Plan->Wave = FMath::RoundToInt(V); }).Starts(Plan->Wave).EveryCar();
 	P.Number(TEXT("How long it lasts at most"), TEXT("s"), FName(*(Key + TEXT("EventSeconds"))), 5, 5, 600, 0, [Plan] { return (double)Plan->Seconds; }, [Plan](double V) { Plan->Seconds = V; }).Starts(Plan->Seconds).EveryCar();
 	P.Number(TEXT("Chests from it"), TEXT(""), FName(*(Key + TEXT("EventChests"))), 1, 0, 12, 0, [Plan] { return (double)Plan->Chests; }, [Plan](double V) { Plan->Chests = FMath::RoundToInt(V); }).Starts(Plan->Chests).EveryCar();
 }

@@ -38,16 +38,17 @@ namespace
 		ReadTable(TEXT("map_tricks"), [&](TFunctionRef<FString(const TCHAR*)> C)
 		{
 			FMapNumber& N = B.Numbers.AddDefaulted_GetRef();
-			N.Map = FName(*C(TEXT("Map"))); N.Name = FName(*C(TEXT("Name"))); N.Line = C(TEXT("Line")); N.Unit = C(TEXT("Unit"));
+			N.Map = FName(*C(TEXT("Map"))); N.Name = FName(*C(TEXT("Number"))); N.Line = C(TEXT("Line")); N.Unit = C(TEXT("Unit"));
+			if (N.Unit == TEXT("None")) N.Unit.Reset();
 			N.Value = N.Start = FCString::Atod(*C(TEXT("Value"))); N.Step = FCString::Atod(*C(TEXT("Step")));
 			N.Least = FCString::Atod(*C(TEXT("Least"))); N.Most = FCString::Atod(*C(TEXT("Most"))); N.Digits = FCString::Atoi(*C(TEXT("Digits")));
 		});
 		ReadTable(TEXT("map_zones"), [&](TFunctionRef<FString(const TCHAR*)> C)
 		{
 			FMapZone& Z = B.Zones.AddDefaulted_GetRef();
-			Z.Map = FName(*C(TEXT("Map"))); Z.Kind = FName(*C(TEXT("Kind"))); Z.Name = FName(*C(TEXT("Name")));
-			Z.At = Z.To = ToGame(Num(C(TEXT("X"))), Num(C(TEXT("Y"))));
-			if (const FString X = C(TEXT("ToX")); !X.IsEmpty()) Z.To = ToGame(Num(X), Num(C(TEXT("ToY"))));
+			Z.Map = FName(*C(TEXT("Map"))); Z.Kind = FName(*C(TEXT("Kind"))); Z.Name = FName(*C(TEXT("Label")));
+			Z.At = ToGame(Num(C(TEXT("X"))), Num(C(TEXT("Y"))));
+			Z.To = ToGame(Num(C(TEXT("ToX"))), Num(C(TEXT("ToY"))));
 			Z.Width = Num(C(TEXT("Width"))) * 100.f; Z.Road = FCString::Atoi(*C(TEXT("Road")));
 			Z.From = Num(C(TEXT("FromM"))); Z.Until = Num(C(TEXT("ToM")));
 		});

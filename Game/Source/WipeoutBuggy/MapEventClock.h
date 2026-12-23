@@ -52,7 +52,7 @@ struct FMapEventClock
 	void StopNow() { if (Stage == EMapEvent::Now) bEnough = true; }
 
 	/** N is the wave that is on, or the next one between waves. Call it once per step with the seconds that passed on the round's clock. */
-	EMapEventNews Move(const FMapEventPlan& P, int32 N, int32 WaveCount, bool bEndless, bool bFighting, bool bOn, float Dt)
+	EMapEventNews Move(const FMapEventPlan& P, int32 N, int32 WaveCount, bool bEndless, bool bFighting, float Dt)
 	{
 		if (bAsked)
 		{
@@ -60,7 +60,7 @@ struct FMapEventClock
 			Stage = EMapEvent::Now; Seconds = 0.f; bHappened = true;
 			return EMapEventNews::Began;
 		}
-		if (bOn && bFighting && Served != N && P.IsIn(N, WaveCount, bEndless)) { Served = N; Wait = 0.f; }
+		if (bFighting && Served != N && P.IsIn(N, WaveCount, bEndless)) { Served = N; Wait = 0.f; }
 		if (Stage == EMapEvent::Now)
 		{
 			Seconds += Dt;
@@ -79,8 +79,8 @@ struct FMapEventClock
 				return EMapEventNews::Began;
 			}
 		}
-		if (bOn && !bHappened && Wait < 0.f && P.IsPast(N, WaveCount)) { bHappened = true; Stage = EMapEvent::Quiet; return EMapEventNews::Past; }
-		const bool bSoon = bOn && (Wait >= 0.f || P.IsSoon(N, WaveCount, bEndless) || (Served != N && P.IsIn(N, WaveCount, bEndless)));
+		if (!bHappened && Wait < 0.f && P.IsPast(N, WaveCount)) { bHappened = true; Stage = EMapEvent::Quiet; return EMapEventNews::Past; }
+		const bool bSoon = (Wait >= 0.f || P.IsSoon(N, WaveCount, bEndless) || (Served != N && P.IsIn(N, WaveCount, bEndless)));
 		const bool bNew = bSoon && Stage == EMapEvent::Quiet;
 		Stage = bSoon ? EMapEvent::Soon : EMapEvent::Quiet;
 		return bNew ? EMapEventNews::Soon : EMapEventNews::None;

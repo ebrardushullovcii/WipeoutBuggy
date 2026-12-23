@@ -171,8 +171,6 @@ public:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	FMapEventClock Clock;
 	const FMapEventPlan* Plan = nullptr;
-	/** The event comes by itself in its wave. For all maps. */
-	static inline bool bEventsCome = true;
 
 private:
 	friend class FMapTrick;
