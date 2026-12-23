@@ -7,6 +7,8 @@
 
 class UInstancedStaticMeshComponent;
 class UPuffField;
+class URaceSound;
+enum class ERaceNoise : uint8;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
 struct FBuggyLanding;
@@ -103,6 +105,7 @@ public:
 	/** Leaves the player out, for races between rivals only. */
 	void BenchPlayer();
 	int32 Seed = 0;
+	URaceSound* GetSound() const { return Sound; }
 
 private:
 	void Begin(FRacer& R);
@@ -129,6 +132,9 @@ private:
 	void Landed(FRacer& R, const FBuggyLanding& L);
 	void Splash(const FVector& At, float Size, const FLinearColor& Color, int32 Count = 26);
 	void Bits(const FVector& At, float Size, const FLinearColor& Color, int32 Count, float Up);
+	/** Louder when it happens near the player. */
+	void Noise(ERaceNoise What, const FVector& Where, float Volume = 1.f, float Pitch = 1.f);
+	void Motors();
 	UStaticMeshComponent* TakeProp(UStaticMesh* Mesh);
 	void Drop(FRaceThing& T);
 	FRacer* ByActor(const AActor* A);
@@ -137,6 +143,7 @@ private:
 	UPROPERTY() TObjectPtr<ARaceTrack> Track;
 	UPROPERTY() TArray<TObjectPtr<ARaceRival>> Rivals;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
+	UPROPERTY() TObjectPtr<URaceSound> Sound;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BoxFrames;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BoxPanels;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BoxMarks;

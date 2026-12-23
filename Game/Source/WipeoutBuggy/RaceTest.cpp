@@ -9,6 +9,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "RaceDirector.h"
+#include "RaceSound.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "UnrealClient.h"
@@ -67,7 +68,13 @@ void ARaceTest::Film()
 		if (!Pipe) { UE_LOG(LogTemp, Error, TEXT("RaceTest: cannot start %s"), *FFmpeg); Video.Reset(); return; }
 	}
 	fwrite(Pixels.GetData(), sizeof(FColor), Pixels.Num(), Pipe);
-	if (const FRacer* Me = Race->GetPlayer()) Me->Car->GetSound()->Render(Sound, 48000 / Rate, 48000);
+	if (const FRacer* Me = Race->GetPlayer())
+	{
+		TArray<float> Extra;
+		Me->Car->GetSound()->Render(Sound, 48000 / Rate, 48000);
+		Race->GetSound()->Render(Extra, 48000 / Rate, 48000);
+		for (int32 i = 0; i < Extra.Num(); ++i) Sound[Sound.Num() - Extra.Num() + i] += Extra[i];
+	}
 #endif
 }
 
