@@ -100,6 +100,8 @@ public:
 	void Join(ATowerActor& One, ATowerActor& Two);
 	bool HasPart(const ATowerActor& Tower) const { return Halves[0].Get() == &Tower || Halves[1].Get() == &Tower; }
 	ATowerActor* Part(int32 i) const { return Halves[i].Get(); }
+	/** Where this half stands when it isn't merged. */
+	const FTransform& HomeOf(const ATowerActor& Half) const { return Home[Halves[1].Get() == &Half ? 1 : 0]; }
 	/** Starts the attack now, even when nobody is there. */
 	void Attack();
 	bool IsAttacking() const { return AttackAt >= 0.f; }
