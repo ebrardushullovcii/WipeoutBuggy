@@ -8,6 +8,7 @@
 #include "Profile.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 
