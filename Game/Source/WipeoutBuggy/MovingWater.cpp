@@ -6,6 +6,7 @@
 #include "Crowd.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "FrameCost.h"
 #include "GameData.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMaterialLibrary.h"
@@ -184,6 +185,7 @@ void AMovingWater::HoldSurfers()
 
 void AMovingWater::Tick(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
 	if (!Map) return;
 	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; AddTickPrerequisiteActor(Round); }

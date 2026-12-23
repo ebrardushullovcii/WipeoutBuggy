@@ -17,6 +17,7 @@
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
 #include "Finds.h"
+#include "FrameCost.h"
 #include "FxField.h"
 #include "Kismet/GameplayStatics.h"
 #include "Items.h"
@@ -292,6 +293,8 @@ void ARoundGame::StartWave()
 void ARoundGame::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	FFrameCost::NextFrame();
+	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
 	{
@@ -311,14 +314,15 @@ void ARoundGame::Tick(float Dt)
 		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / 0.034f), 1, 4);
 		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(Dt / Steps);
 	}
-	for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
-	if (WaterTank) WaterTank->Animate(Dt, *this);
-	if (Sounds) Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt);
-	Surfers->Draw(Dt);
-	DrawWater();
-	Weapons->Draw(Dt);
-	Thrower->Draw(Dt);
-	Effects->Draw();
+	{
+		const FFrameCost::FScope Its(FFrameCost::TowerParts);
+		for (ATowerActor* T : Towers) T->Animate(bPaused ? FApp::GetDeltaTime() : Dt, bPaused);
+		if (WaterTank) WaterTank->Animate(Dt, *this);
+	}
+	if (Sounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bPaused ? FApp::GetDeltaTime() : Dt); }
+	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(Dt); }
+	{ const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(Dt); Thrower->Draw(Dt); }
+	{ const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
 }
 
 void ARoundGame::Fight(float Dt)
@@ -329,7 +333,7 @@ void ARoundGame::Fight(float Dt)
 	{
 		News.WaveSeconds = Now - WaveClock;
 		if (RushAt > 0.0 && Now >= RushAt) { RushAt = 0.0; Noise2D("LastRush"); }
-		const int32 Most = FMath::RoundToInt(Rule("MostEnemiesAlive"));
+		const int32 Most = ACrowd::MostAtOnce();
 		while (Queue.Num() && Queue[0].At <= Now && Surfers->Alive() < Most)
 		{
 			const FGroup G = Queue[0];
@@ -343,16 +347,16 @@ void ARoundGame::Fight(float Dt)
 		}
 	}
 	News.RoundSeconds += bRunning ? Dt : 0.f;
-	Surfers->Advance(Dt);
+	{ const FFrameCost::FScope Its(FFrameCost::Walk); Surfers->Advance(Dt); }
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
 	if (bRunning)
 	{
-		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt);
-		if (Buggy) { DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
+		{ const FFrameCost::FScope Its(FFrameCost::Towers); for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt); }
+		if (Buggy) { const FFrameCost::FScope Its(FFrameCost::Car); DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
 		FMax::Advance(*this, Dt);
 		FShore::Advance(*this, Dt);
 	}
-	Weapons->Advance(Dt);
+	{ const FFrameCost::FScope Its(FFrameCost::Weapons); Weapons->Advance(Dt); }
 	Trick.Advance(*this, Dt);
 	if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
 	Thrower->Advance(Dt);
@@ -369,7 +373,7 @@ void ARoundGame::Fight(float Dt)
 	for (FSnowRow& S : Snow) S.Time += Dt;
 	Snow.RemoveAll([](const FSnowRow& S) { return S.Time > S.Seconds; });
 	if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);
-	Effects->Advance(Dt);
+	{ const FFrameCost::FScope Its(FFrameCost::Shots); Effects->Advance(Dt); }
 	if (bRunning) CheckEnd();
 }
 
@@ -944,10 +948,10 @@ void ARoundGame::DrawWater()
 			Effects->Snowman(P, S.Yaw + 180.f, Pop * (1.f + 0.12f * (i % 2)));
 		}
 	}
-	const float Clock = Surfers->Clock();
+	const float Clock = Surfers->Clock(), Lies = Rule("XpDropSeconds");
 	for (const FXpDrop& D : Drops)
 	{
-		const float Left = Rule("XpDropSeconds") - D.Age;
+		const float Left = Lies - D.Age;
 		if (Left < 4.f && FMath::Fmod(Left, 0.5f) < 0.2f && D.Fly < 0.f) continue;
 		Effects->Star(D.At + FVector(0, 0, 70.f + 14.f * FMath::Sin(Clock * 3.f + D.FlyFrom.X)), Clock * 150.f + D.FlyFrom.Y, D.Fly >= 0.f ? 1.6f - D.Fly * 2.f : 1.6f, false);
 	}
@@ -1021,6 +1025,7 @@ void ARoundGame::PlaceSnowmen(int32 Road, float Along, float Seconds)
 
 void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Sounds);
 	if (Surfers && FTheDrop::Hushes(Sound, Surfers->Clock())) return;
 	if (Sounds) Sounds->Play(Sound, &At, Volume, Pitch);
 	// Loud things send the seagulls up. The number is how far they hear it, in metres.
@@ -1029,7 +1034,7 @@ void ARoundGame::Noise(FName Sound, const FVector& At, float Volume, float Pitch
 	if (const float* Reach = Loud.Find(Sound)) for (TActorIterator<ABirds> B(GetWorld()); B; ++B) B->Scare(At, *Reach * 100.f);
 	if (const float* Reach = Loud.Find(Sound)) for (TActorIterator<AWildlife> A(GetWorld()); A; ++A) A->Scare(At, *Reach * 100.f);
 }
-void ARoundGame::Noise2D(FName Sound, float Volume) { if (Sounds) Sounds->Play(Sound, nullptr, Volume); }
+void ARoundGame::Noise2D(FName Sound, float Volume) { const FFrameCost::FScope Cost(FFrameCost::Sounds); if (Sounds) Sounds->Play(Sound, nullptr, Volume); }
 
 // ---------------------------------------------------------------- building
 

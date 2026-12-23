@@ -37,6 +37,9 @@ public:
 
 private:
 	TArray<FPuff> Puffs;
-	int32 Next = 0;
+	/** Kept from frame to frame, so filling them takes no new memory. */
+	TArray<FTransform> Where;
+	TArray<float> Looks;
+	int32 Next = 0, Shown = 0;
 	bool bMoved = false;
 };

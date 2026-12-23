@@ -60,6 +60,8 @@ namespace
 	constexpr float SlotWidth = 118.f;
 }
 
+int32 ACrowd::MostAtOnce() { return MostHere > 0 ? MostHere : FMath::RoundToInt(FGameData::Get().Rule("MostEnemiesAlive")); }
+
 ACrowd::ACrowd()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
@@ -368,12 +370,24 @@ float ACrowd::Nearest(const FSurfer& S, float Window) const
 float ACrowd::Ground(const FVector2f& At, float FromZ)
 {
 	// Heights are traced once per metre and remembered. The first surfer over a spot pays, the rest are free.
+	const auto Middle = [](const float (&F)[3]) { return FMath::Max(FMath::Min(F[0], F[1]), FMath::Min(FMath::Max(F[0], F[1]), F[2])); };
 	const auto Cell = [&](int32 X, int32 Y)
 	{
-		if (const float* H = Heights.Find(FIntPoint(X, Y))) return *H;
+		if (const float* H = Heights.Find(X, Y)) return *H;
+		// Over a gap, looking again from the same height or lower finds the same things, as long as those are still below.
+		const FIntPoint Here(X, Y);
+		if (const FGroundHeights::FHoles* Old = Heights.Holes.Find(Here); Old && FromZ <= Old->From)
+		{
+			float Seen[3];
+			bool bSame = true;
+			for (int32 i = 0; i < 3; ++i) { Seen[i] = Old->bHit[i] ? Old->Found[i] : FromZ; bSame &= !Old->bHit[i] || Old->Found[i] < FromZ + 300.f; }
+			if (bSame) return Middle(Seen);
+		}
 		// The middle of three points off the grid. The gaps between a bridge's planks can lie exactly on whole metres, and a post can stand there.
 		static const FVector2f Points[3] = { { 11.f, 7.f }, { 31.f, 23.f }, { -17.f, 37.f } };
 		float Found[3];
+		FGroundHeights::FHoles Holes;
+		Holes.From = FromZ;
 		bool bAll = true;
 		for (int32 i = 0; i < 3; ++i)
 		{
@@ -382,10 +396,12 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 			const float PX = X * 100.f + Points[i].X, PY = Y * 100.f + Points[i].Y;
 			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(PX, PY, FromZ + 300.f), FVector(PX, PY, -1200.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q);
 			Found[i] = bHit ? (float)Hit.ImpactPoint.Z : FromZ;
+			Holes.Found[i] = Found[i]; Holes.bHit[i] = bHit;
 			bAll &= bHit;
 		}
-		const float Mid = FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2]));
-		if (bAll) Heights.Add(FIntPoint(X, Y), Mid); // a miss only says that somebody looked from too low, so it isn't worth remembering
+		const float Mid = Middle(Found);
+		// A miss can also mean that somebody looked from too low, so it only counts for others who are no higher.
+		if (bAll) { Heights.Add(X, Y, Mid); Heights.Holes.Remove(Here); } else Heights.Holes.Add(Here, Holes);
 		return Mid;
 	};
 	const float X = At.X / 100.f, Y = At.Y / 100.f;
@@ -396,9 +412,7 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 
 void ACrowd::FillCells()
 {
-	for (TPair<FIntPoint, TArray<int32>>& C : Cells) C.Value.Reset();
-	for (int32 i = 0; i < Surfers.Num(); ++i)
-		if (!Surfers[i].bDead) Cells.FindOrAdd(FIntPoint(CellOf(Surfers[i].Pos.X), CellOf(Surfers[i].Pos.Y))).Add(i);
+	Cells.Fill(Surfers.Num(), [this](int32 i, FVector2f& At) { At = Surfers[i].Flat(); return !Surfers[i].bDead; });
 }
 
 TArray<FSurfer*> ACrowd::Gather(const FVector2f& At, float Radius)
@@ -787,7 +801,9 @@ void ACrowd::PickTankSlot(FSurfer& S)
 	const FVector2f D = S.Flat() - Map->Tank;
 	const int32 PerRing = FMath::FloorToInt(2.f * PI * TankRing / SlotWidth);
 	const int32 Home = FMath::RoundToInt(FMath::Fmod(FMath::Atan2(D.Y, D.X) + 2.f * PI, 2.f * PI) * TankRing / SlotWidth);
-	for (int32 Ring = 0; Ring < 4; ++Ring) for (int32 k = 0; k < 28; ++k)
+	// Four rows were plenty for 450 surfers. With more, the next rows keep them from standing inside each other.
+	constexpr int32 Rows = 8;
+	for (int32 Ring = 0; Ring < Rows; ++Ring) for (int32 k = 0; k < 28; ++k)
 	{
 		const int32 Slot = ((Home + (k % 2 ? 1 : -1) * ((k + 1) / 2)) % PerRing + PerRing) % PerRing;
 		// Leave the garage doors free, front and back.
@@ -799,7 +815,7 @@ void ACrowd::PickTankSlot(FSurfer& S)
 		S.TankSlot = Id;
 		return;
 	}
-	S.TankSlot = 4000 + Home % PerRing;
+	S.TankSlot = Rows * 1000 + Home % PerRing;
 }
 
 void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)

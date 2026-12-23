@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CrowdLookups.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
@@ -109,19 +110,23 @@ struct FAttraction
 
 struct FSurfer
 {
+	// These come first and side by side, because everybody who looks for somebody reads them of the whole crowd.
 	int32 Id = 0;
+	bool bDead = false;
+	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
+	bool bOurs = false;
 	const FEnemyInfo* Info = nullptr;
+	FVector Pos = FVector::ZeroVector;
 	int32 Road = 0;
 	float Along = 0.f; // metres
 	float Off = 0.f;   // cm to the side
 	float WantOff = 0.f;
-	FVector Pos = FVector::ZeroVector, Was = FVector::ZeroVector, Vel = FVector::ZeroVector;
+	FVector Was = FVector::ZeroVector, Vel = FVector::ZeroVector;
 	float Yaw = 0.f, WasYaw = 0.f, Tilt = 0.f, Spin = 0.f, SpinSpeed = 0.f;
 	float Health = 1.f, MaxHealth = 1.f, Hits = 1.f;
 
 	ESurferMood Mood = ESurferMood::Walk;
 	float MoodTime = 0.f;
-	bool bDead = false;
 	int32 TankSlot = INDEX_NONE;
 	/** Metres to walk to the tank, whichever way they go. Kept up to date for everybody. */
 	float Left = 0.f;
@@ -150,8 +155,6 @@ struct FSurfer
 	bool bWhole = false;
 	/** Its armor is gone. */
 	bool bWashed = false;
-	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
-	bool bOurs = false;
 	/** What of his things this one wears, by bit: 1 the shirt, 2 the captain's gear. After the shirt has shrunk it sits on the head until ShrunkUntil. */
 	uint8 Kit = 0;
 	double ShrunkUntil = 0;
@@ -323,9 +326,7 @@ public:
 			return;
 		}
 		for (int32 x = X0; x <= X1; ++x) for (int32 y = Y0; y <= Y1; ++y)
-			if (const TArray<int32>* Cell = Cells.Find(FIntPoint(x, y)))
-				for (const int32 i : *Cell)
-					if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+			Cells.In(x, y, [&](int32 i) { if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]); });
 	}
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
@@ -366,11 +367,14 @@ public:
 	/** What moving and drawing everyone cost in the last frame, for the speed test. */
 	double MoveMs = 0, DrawMs = 0;
 	int32 Alive() const { return AliveCount + Births.Num(); }
+	/** Later groups wait on the ship while this many are alive. From the F1 menu, and 0 there means the number in rules.csv. */
+	static int32 MostAtOnce();
+	inline static int32 MostHere = 0;
 	double Clock() const { return Now; }
 	float Ground(const FVector2f& At, float FromZ);
 
 private:
-	static int32 CellOf(float V) { return FMath::FloorToInt(V / 300.f); }
+	static int32 CellOf(float V) { return FCrowdCells::Of(V); }
 	void FillCells();
 	void Move(FSurfer& S, float Dt);
 	// ---- away from the roads, in CrowdWalk.cpp
@@ -460,8 +464,8 @@ private:
 
 	ARoundGame* Round = nullptr;
 	const FRoadMap* Map = nullptr;
-	TMap<FIntPoint, TArray<int32>> Cells;
-	TMap<FIntPoint, float> Heights;
+	FCrowdCells Cells;
+	FGroundHeights Heights;
 	TSet<int32> TakenSlots;
 	double Now = 0;
 	int32 NextId = 1, AliveCount = 0, Swinging = 0;

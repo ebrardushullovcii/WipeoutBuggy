@@ -4,6 +4,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "FrameCost.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
@@ -221,6 +222,7 @@ void ABirds::Fly(FBird& B, const FVector& Want, float Speed, float Agile, float 
 
 void ABirds::Tick(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Nature);
 	Super::Tick(Dt);
 	if (Birds.IsEmpty()) return;
 	Dt = FMath::Min(Dt, .05f);

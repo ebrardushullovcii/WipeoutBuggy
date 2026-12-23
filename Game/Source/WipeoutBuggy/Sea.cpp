@@ -7,6 +7,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "FrameCost.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "PuffField.h"
@@ -366,6 +367,7 @@ void ASea::Show()
 
 void ASea::Tick(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Water);
 	Super::Tick(Dt);
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	if (!Cam) return;
