@@ -1,0 +1,76 @@
+# How smoothly the maps drive, and the ten fixes that matter most
+
+Test drives by agents in the cloud, 23 December 2026. The fixes are suggestions: they change ground and objects, never how the cars drive.
+
+**What drove:** all 11 cars, with the game's own driving code from `next`, for 136 hours. 40 hours on the coast, 30 in Redwater, 50 on the dam (half of it with the lake empty) and 120 runs of each race. Drivers were careful, fast, jumping and boosting everywhere, off the roads, or poking into corners. After 2 seconds without moving they reverse, so what counts here is what a player would feel too.
+
+**Positions** are x and y in Blender meters. In Unreal, take x × 100 and −y × 100. All pictures are **cloud renders** of the map files with the game's camera, so light and effects differ from the game.
+
+## The list, worst first
+
+| | Where | What happens | Fix |
+| --- | --- | --- | --- |
+| 1 | **Pipe Dream** (261, 8) | The wooden ramp at the end of shortcut 1 lies across the main road. Cars on the road drive into its edge or under it: 64 of 120 runs, in every car. In a closer look at 48 runs, 25 of the 26 that stayed on the main road hit it, and none of the 22 on the shortcut | Let the road stay north of the ramp, with its middle at y = 24 or more until x = 272, and join both between x = 275 and 310, where the ramp is down to road height. `source/clearance.py` didn't find it because it skips everything called `boardwalk` |
+| 2 | **Garage, all three maps**. Coast (24, 119), (40, 119), (24, 88), (40, 86), (46, 107), (18, 102). Redwater and dam (±8, ±14), (±13, ±7) | The red and white logs beside the four entrances are 0.9 m high. Cars that cut the corner hang on them or tip over: 220 of 960 drives on the coast, 140 of 720 in Redwater, 105 of 600 on the dam | Make the logs give way when touched, or lower them to 0.25 m with sloped sides. One model, so one fix for all maps |
+| 3 | **Coast, geyser gully** (8, 2), (−2, 7), (8, −14), (−4, −25), (−3, −42) | Narrow slots between rocks and wall, and walls that start steeply right at the water. A geyser or the waterfall pushes cars into them: 236 of 960 drives | Close the slots behind the rocks at (8, 2) and (−2, 7), or make those rocks fall-through. Round the foot of both walls over 3 to 4 m, so a car rides up and slides back |
+| 4 | **Redwater, town** (−34, −107), (−2, −107), (14, −117), (26, −116) | Between the tall houses, the ground climbs more than 3 m in 8 m, right under the roof bridges. Cars wedge themselves between ground and roof: 106 of 720 drives | Keep the ground under the bridges at 4.5 m or lower until y = −102, or close the gaps with something you can see from the road |
+| 5 | **Pipe Dream**, jump 4 (1301, −405) and jump 2 (685, −89) | Slow cars fall short: 17 and 9 of 120 runs. Mostly tow truck, lawnmower and a monster truck without upgrades, which leave the edge at 10 to 15 m/s | Shorten the gaps from 26 to 20 m and from 24 to 18 m, or raise the takeoff by 1 m |
+| 6 | **Coast, beach ball kicker** (112, 48) | Behind the kicker the ground turns up into a bank of about 25 degrees without a transition. Fast and careful drivers bump into it nose first: 24 of 960 drives | Fill the crease between kicker and bank with a 6 m curve, or move the kicker 8 m east |
+| 7 | **Dam with the lake empty, town** (−19, 102), (−30, 105), (−14, 107), (−37, 147) | The slope runs up along the houses to the edge of their roofs. Cars get jammed under that edge: 89 of 600 drives | Fill the ground up to the roof edge, so you drive onto the roof, or pull the slope 5 m away from the wall |
+| 8 | **Redwater, mine** (−108, 58), (−167, 58), (−167, 75) | At the corners of both entrances, the side wall comes out of the ground within 4 m, and it's dark there: 63 of 720 drives | Move those corners 3 m outward, and put a lamp or bright boards on them |
+| 9 | **Redwater, ferries** (117, 200) and (−189, 25) | The Sand Ferry's ramp has open sides and catches cars that come at an angle. Under the Express Ferry's bow a car falls over and can't get out: 32 of 720 drives | Pile sand up to both sides of the ramp for 5 m. Fill the space under the bow |
+| 10 | **Salt Rush**, jumps 1 (353, −2) and 3 (1009, 52) | The lawnmower and a monster truck without upgrades fall short: 7 and 5 of 120 runs. They leave the edge at 10 to 12.5 m/s | Shorten both gaps by 3 m |
+
+## Maps with the spots
+
+| Coast | Redwater |
+| --- | --- |
+| ![Coast](map-smoothness/map-coast.jpg) | ![Redwater](map-smoothness/map-redwater.jpg) |
+
+| Dam, lake empty | Salt Rush |
+| --- | --- |
+| ![Dam](map-smoothness/map-dam.jpg) | ![Salt Rush](map-smoothness/map-salt-rush.jpg) |
+
+![Pipe Dream](map-smoothness/map-pipe-dream.jpg)
+
+## Pictures
+
+| | |
+| --- | --- |
+| ![1. Pipe Dream, end of shortcut 1.](map-smoothness/1-pipe-dream-ramp-over-road.jpg) **1. Pipe Dream, end of shortcut 1.** Half a second before the crash | ![2. Garage.](map-smoothness/2-garage-barriers.jpg) **2. Garage.** Hanging on the log |
+| ![3. Geyser gully.](map-smoothness/3-geyser-gully-rocks.jpg) **3. Geyser gully.** Stuck between rock and wall | ![3. Geyser gully.](map-smoothness/3-geyser-gully-wall.jpg) **3. Geyser gully.** The wall starts right at the water |
+| ![4. Redwater, town.](map-smoothness/4-redwater-town-gaps.jpg) **4. Redwater, town.** The ground climbs up to the roof | ![5. Pipe Dream, jump 4.](map-smoothness/5-pipe-dream-jump-4.jpg) **5. Pipe Dream, jump 4.** Too short |
+| ![5. Pipe Dream, jump 2.](map-smoothness/5-pipe-dream-jump-2.jpg) **5. Pipe Dream, jump 2.** Too short | ![6. Beach ball kicker.](map-smoothness/6-coast-bank.jpg) **6. Beach ball kicker.** Nose first into the bank |
+| ![7. Dam, town.](map-smoothness/7-dam-town-slope.jpg) **7. Dam, town.** The slope between the houses | ![7. Dam, town.](map-smoothness/7-dam-town-roof-edge.jpg) **7. Dam, town.** Jammed under the roof edge |
+| ![8. Mine.](map-smoothness/8-redwater-mine.jpg) **8. Mine.** The corner of the entrance | ![9. Sand Ferry.](map-smoothness/9-sand-ferry.jpg) **9. Sand Ferry.** Caught by the open side |
+| ![9. Express Ferry.](map-smoothness/9-express-ferry.jpg) **9. Express Ferry.** Under the bow | ![10. Salt Rush, jump 1.](map-smoothness/10-salt-rush-jump-1.jpg) **10. Salt Rush, jump 1.** Too short |
+| ![10. Salt Rush, jump 3.](map-smoothness/10-salt-rush-jump-3.jpg) **10. Salt Rush, jump 3.** Too short |  |
+
+### The seconds before, for the worst three
+
+| 1. Pipe Dream | 2. Garage | 3. Geyser gully |
+| --- | --- | --- |
+| ![Ramp](map-smoothness/1-pipe-dream-ramp-over-road.gif) | ![Garage](map-smoothness/2-garage-barriers.gif) | ![Gully](map-smoothness/3-geyser-gully-wall.gif) |
+
+## What went well
+
+- **Every run of both races reached the finish.** Outside the spots above, no jump gave trouble to a car faster than 15 m/s.
+- **No holes in the ground.** The only cars that left a map drove over its outer edge, where the game puts them back.
+- **Small edges don't throw cars into trouble.** At speed you get one second of air at the garage's hill on the coast (37, 140) and at the dam's hills (−92, 7), (−52, 26) and (18, 70), and you land on your wheels. That's fun and should stay.
+- **Hardly any long stretch without something to do** on the coast. They showed up in 150 of 720 drives in Redwater, most of them in the south around (0, −200), and in 120 of 600 on the dam's empty lake bed. There were no surfers in these drives.
+
+House corners and awnings on the coast aren't on the list, because a fix for them is already being made.
+
+## What only a real drive can judge
+
+- How a bump feels, the camera, the light, and whether you see an obstacle in time.
+- **The rivals.** Their own code didn't run here: every car was driven by our test drivers. The spot at number 1 lies on the road's own middle line, so look at them there first.
+- Bumping into other cars, surfers and towers. They weren't there.
+- The cars' bodies hit things in a rebuilt version of Unreal's physics. Close, but not the same.
+
+## For the Mac: the same moments in the real game
+
+- [moments.json](map-smoothness/moments.json) has every picture's map, car, upgrades, position, direction, speed and time.
+- The folder [moments](map-smoothness/moments) has the ones on maps in the format of [moments.md](moments.md) (in `next`). `-RoundFrom=` opens the whole folder. Each starts one second before the bump. The dam's need the lake empty.
+
+[sim/drive](../sim/drive/README.md) is the tool. It runs on new maps too.
