@@ -26,7 +26,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
 
-**New: balancing has started** (23 December, evening). So far the game felt a bit too easy, and in the first waves you could just run everyone over. Two teams work out numbers independently of each other: strength, waves, XP and prices. The owner gets one proposal made from the best of both. The driving stays as it is.
+**New: balancing has started** (23 December, evening). So far the game felt a bit too easy, and in the first waves you could just run everyone over. Two teams work out numbers independently of each other: strength, waves, XP and prices. The owner gets one proposal made from the best of both. The driving stays as it is. What good balance means, in numbers: [balance-goals.md](balance-goals.md), suggested by agents. The numbers from before stay in the game, and F1 switches between the two on its page Balance.
 
 **New: the whale drop is far too strong.** It's insanely big and beats everything in one hit, so its size and damage come down.
 

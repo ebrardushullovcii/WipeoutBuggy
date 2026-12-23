@@ -71,6 +71,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 |---|---|
 | [data/README.md](../data/README.md) | What every table and column means. Read it before you change a CSV |
 | [balance.md](balance.md) | Why the numbers are what they are, and how to run the simulation in `sim` |
+| [balance-goals.md](balance-goals.md) | Who should win how often and how a round should feel, as numbers the simulation checks. Suggested by agents, 23 December |
 
 ## Art and sound
 

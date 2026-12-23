@@ -1,17 +1,18 @@
 // Plays the round with every kind of player and says which goals from docs/balance-goals.md it meets.
 // Use: node sim/balance.mjs [rounds each] [Easy,Medium,Hard] [kinds, with commas] [new,today,full]
-// MAP=Redwater plays another map. WAVES=1 also prints every wave. TRY=file.csv plays with other numbers (Table,Row,Column,New), for a before and after. HEALTH=1.2 gives everybody more health.
-import { runAll } from './pool.mjs'; import { KINDS } from './kinds.mjs'; import fs from 'node:fs';
-const number = v => v === '' || isNaN(v) ? v : +v, TRY = process.env.TRY && fs.readFileSync(process.env.TRY, 'utf8').trim().split(/\r?\n/).filter(l => l && l[0] !== '#'), head = TRY?.shift().split(','), at = n => head.indexOf(n);
-const tweak = TRY?.map(l => l.split(',')).map(c => [c[at('Table')], c[at('Row')], c[at('Column')], number(c[at('New')])]);
+// MAP=Redwater plays another map. WAVES=1 also prints every wave. TRY=file.csv plays with other numbers (Table,Row,Column,New), and TRY=data/balance_before.csv the ones from before the balancing. HEALTH=1.2 gives everybody more health.
+import { runAll } from './pool.mjs'; import { KINDS } from './kinds.mjs'; import { changes } from './balance-changes.mjs';
+const tweak = changes(process.env.TRY);
 const [N0, diffs, kinds, garages] = process.argv.slice(2), N = +N0 || 24, D = (diffs || 'Easy,Medium,Hard').split(','), K = kinds ? kinds.split(',') : Object.keys(KINDS), G = (garages || 'new,today').split(',');
 // How many rounds each kind should win, in percent. [from, to]
 export const WINS = {
-  'new Easy': {beginner: [80, 97], average: [90, 100], drives: [10, 50], rams: [0, 5], builds: [0, 20]},
-  'new Medium': {beginner: [15, 40], average: [50, 70], good: [75, 92], drives: [0, 15], rams: [0, 0], builds: [0, 5]},
-  'new Hard': {beginner: [0, 10], average: [10, 30], good: [35, 60], drives: [0, 5], rams: [0, 0], builds: [0, 0]},
-  'today Medium': {beginner: [35, 60], average: [70, 85], good: [88, 98], drives: [5, 25], rams: [0, 0], builds: [0, 5]},
-  'today Hard': {beginner: [5, 20], average: [35, 55], good: [60, 80], drives: [0, 10], rams: [0, 0], builds: [0, 0]},
+  'new Easy': {beginner: [55, 90], average: [85, 100], carfan: [80, 100], builder: [80, 100]},
+  'new Medium': {beginner: [10, 35], average: [50, 70], carfan: [45, 75], builder: [45, 75], good: [70, 90], drives: [0, 15], rams: [0, 0], builds: [0, 5]},
+  'new Hard': {beginner: [0, 10], average: [15, 35], good: [30, 55], drives: [0, 5], rams: [0, 0], builds: [0, 0]},
+  'today Medium': {beginner: [15, 45], average: [55, 80], good: [75, 95], rams: [0, 0], builds: [0, 5]},
+  'today Hard': {average: [25, 50], good: [40, 65], rams: [0, 0]},
+  'full Medium': {average: [65, 90], good: [80, 98], rams: [0, 0]},
+  'full Hard': {average: [35, 60], good: [50, 75], rams: [0, 0]},
 };
 const jobs = [], key = [], seed0 = +(process.env.SEED ?? 4000);
 for (const garage of G) for (const difficulty of D) for (const k of K) for (let s = 0; s < N; s++) { const {name, ...o} = KINDS[k]; jobs.push({garage, difficulty, ...(tweak ? {tweak} : {}), seed: seed0 + s*17, ...(process.env.HEALTH ? {healthMult: +process.env.HEALTH} : {}), ...o}); key.push([garage, difficulty, k]); }
