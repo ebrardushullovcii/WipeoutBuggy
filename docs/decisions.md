@@ -24,7 +24,7 @@ What's decided about the game, and what's still open. Read this before you chang
    | Drivers | 10 | 10 |
    | Bosses | 5 | 5 |
 
-3. **Only after that, more maps:** 7 to 10 in total, with a race between each of them, so 6 to 9 races.
+3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
 
 **No balancing for now.** The owner loves the game so far and knows that it isn't balanced yet. Agents fix what's broken or no fun, but don't spend rounds on numbers until he asks for it.
 
@@ -109,7 +109,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New: the coast looks and feels great the way it is now.** Only its steep spots change.
 - All of Redwater gets the look of its first finished corner.
 - Four risky shrines and two secrets to find.
-- Cars can surf on all water. This was picked, but see [still open](#still-open).
+- **New: cars can surf on all water, on every map.** That's settled now.
 - **New:** the dam's autumn look stays.
 - The dam's last wave has everything: the four old bosses come back weakened, the lake floods back twice, you collect things on a last ride you can't fail, and the dam bursts.
 
@@ -194,5 +194,4 @@ Don't treat a suggestion in another doc as the answer to any of these.
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
 
 **Maps**
-- Whether surfing on all water stays. It was picked, then asked again without an answer. Try it in the game first.
 - Whether the dam has the right number of jokes.
