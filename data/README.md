@@ -51,6 +51,8 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `wheel_fields` | One of the twelve fields of the Wheel of Misfortune. Even fields bless, odd ones curse |
 | `duck_places` | Where the Golden Duck's pole stands on one car, in metres from its middle, and how long it is |
 | `secret_towers`, `secret_cars` | What you have to find first: Gnorman, and the shopping cart, which copies the numbers of the car in `Like` |
+| `surprises` | One number of the chest that runs away or of the tank's hats, see [surprises-code.md](../docs/surprises-code.md) |
+| `tank_hats` | One hat for the water tank: its map, what you have to do for it and how often, its icon. `Ready` is False while something it needs isn't in the game |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
 | `wildlife` | One animal that lives on a map: how many, how shy and how fast. See [the animals](../docs/animals.md) |
 | `finale` | One number of the giant dam's finale, see [finale-code.md](../docs/finale-code.md) |

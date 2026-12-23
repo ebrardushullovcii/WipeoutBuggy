@@ -1,0 +1,16 @@
+Name,Value,Unit,What
+RunawayFirstWave,6,wave,Runaway chest: the first wave in which a chest can be one
+RunawayWaves,4,waves,Runaway chest: it comes in one of so many waves from then on. Waves with a boss or moving water are skipped
+RunawayNoticeMetres,18,metres,Runaway chest: how close the car comes before it notices
+RunawayLeadSeconds,1.6,seconds,Runaway chest: a fast car is noticed this long before it would get there
+RunawaySpeed,12,m/s,Runaway chest: how fast it runs
+RunawayTurn,300,degrees/s,Runaway chest: how fast it turns while running. Sharper turns are a skid
+RunawayThinkSeconds,0.15,seconds,Runaway chest: how often it looks for a better way
+RunawayTiredSeconds,0.45,seconds,Runaway chest: it takes this much longer to look again by the end of its time
+RunawayTankMetres,40,metres,Runaway chest: it never runs closer to the water tank than this
+RunawaySeconds,20,seconds,Runaway chest: not caught by then means it digs itself in
+RunawayPicks,2,picks,Runaway chest: how often you pick when you caught it
+RunawayXp,30,XP,Runaway chest: what it leaves behind when it got away
+HatSlipSeconds,0.7,seconds,Tank hats: from the pipe down over the eye
+HatFallSeconds,1,seconds,Tank hats: from the tank to the ground when it bursts
+HatBounceRest,0.5,seconds,Tank hats: a hit bounces the hat again only after this long
