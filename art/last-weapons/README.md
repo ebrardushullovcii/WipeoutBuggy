@@ -1,18 +1,22 @@
 # Wipeout Buggy · The last four weapons
 
-Sunscreen slick, lightning link, ghost cars and roof tower complete the 27 car weapons. Sunscreen slick, lightning link and ghost cars are finished, the roof tower follows.
+Sunscreen slick, lightning link, ghost cars and roof tower complete the 27 car weapons.
 
 One unit is one metre, Z is up, everything faces −Y like the buggy, 24 fps. Positions are in Blender axes. No downloaded models or generated images were used.
 
 ![The vampire on the roof, and everybody who followed him](renders/sunscreen-slick.jpg)
 ![The cat between two towers, and everybody who walked into it](renders/lightning-link.jpg)
 ![The buggy meets its own three ghosts](renders/ghost-cars.jpg)
+![The twins at work, with their proud father](renders/roof-tower.jpg)
 
 ## The jokes
 
 - **Sunscreen slick.** A vampire has booked a beach holiday. One ray of sun and he starts to smoke, so he pumps sunscreen like mad, and all of it lands on the road. His deckchair is a coffin, his parasol has bat wing edges. The number on the bottle grows with the level: SPF 5, 50, 500, 5000, and then infinity. The surfers slide like penguins. The tower breaker is covered in oil, so he does what everybody covered in oil does: he poses.
 - **Lightning link.** Rub a cat with a balloon and see what happens. One balloon sticks to her for every tower she is linked to. Her fur stands on end, her tail is bent like a lightning bolt, and the sign says DO NOT PET. At the other end a paw of lightning holds on to the tower, and it kneads. The sparks that run along the wire look like mice, because to a cat everything does. The surfers light up as X-rays, and one has swallowed a goldfish. The tower breaker has a whole rubber duck in there. He takes the shock for a hair dryer.
 - **Ghost cars.** What is a ghost? Somebody under a bed sheet. So your car's ghosts are cars under bed sheets, with two eye holes cut by hand. The sheet is too short, so the wheels stick out. The first ghost gets the good white sheet, the second one grandma's roses, and for the third only the picnic cloth was left. From behind you can read the washing instructions, and baby ghosts come out of the exhaust. On your car, a ghost in a sleeping cap irons the sheet he is wearing. The tower breaker covers his eyes: if he can't see the ghost, the ghost can't see him.
+- **Roof tower.** A mini tower is of course a baby tower. It sits in a child seat with a bib, booties and a TOWER ON BOARD sign, and when the pacifier pops out, somebody gets it. "Twin barrels" at level 5 means twins. The surfers think it's sweet and forget to attack. The tower breaker bends down to say coochie coo.
+
+![Riptide, Brain Freeze, Gusto, Livewire, Big Phony and Kicker as babies](renders/roof-tower-babies.jpg)
 
 ## Pieces
 
@@ -29,12 +33,15 @@ Each weapon has a `.blend` with everything, and three GLB files: the full one, `
 | | `Link_Paw` | Paw and one balloon, 7 bones | 3,486 | 1,184 | 343 |
 | | `Spark_Mouse` | A spark, 7 bones | 848 | 288 | 84 |
 | | `XRay_Surfer`, `XRay_Breaker` | Bodies for the X-ray, in the reaction files | 5,432, 5,668 | | |
-| Ghost cars | `IroningBoard` | On the car, 15 bones. At level 5 | 5,248 | 1,778 | 521 |
+| Ghost cars | `IroningBoard` | On the car, 14 bones. At level 5 | 5,248 | 1,778 | 521 |
 | | `Ghost_Buggy` | Sheet, eyes and tag, 6 bones | 6,453 | 2,193 | 648 |
 | | `Ghost_Motorcycle` | The same for Scorchfin | 3,794 | 1,288 | 384 |
 | | `Ghost_Monster` | The same for Cannonball | 6,453 | 2,192 | 642 |
 | | `Ghost_Puff` | Baby ghost from the exhaust | 584 | 198 | 57 |
 | | `Boo` | The word and a ring of sheet on the ground | 1,622 | 549 | 147 |
+| Roof tower | `BabySeat` | Seat, sign and one baby, at level 4 | 9,726 to 10,240 | about 3,300 | about 980 |
+| | `Baby_…` | One baby alone, 14 bones | 5,378 to 5,892 | about 1,900 | about 550 |
+| | `Shot_…` | What it shoots | 348 to 888 | 118 to 300 | 33 to 85 |
 
 All four share one 2048 colour map and one 2048 roughness/metal map (green is roughness, blue is metal). The bed sheets have their own 1024 maps, which tile.
 
@@ -128,6 +135,38 @@ A tower keeps its colour as long as it stays linked. `Link_Spot` at the tip of t
 
 **A new car** needs a sheet of its own. Add it to `source/cars.py` and to `GC` in `source/ghosts.py` (eyes, hem, tag), then run `drape.py <car>`, which drops a cloth on the model, and `package.py ghosts`. The ice cream truck and the tow truck still need theirs.
 
+## Roof tower
+
+**One seat, six babies so far.** Show the baby of the tower that it copies and hide the others:
+
+| Tower | Baby | Shot | Joke |
+|---|---|---|---|
+| Water cannon | `Baby_Riptide` | `Shot_Riptide`, water | The pacifier is the cork |
+| Freezer | `Baby_BrainFreeze` | `Shot_BrainFreeze`, an ice lolly with a bite out of it | Tired since birth, nods off |
+| Giant fan | `Baby_Gusto` | `Shot_Gusto`, a burp | Three months old, and the moustache is already coming |
+| Lightning tower | `Baby_Livewire` | `Shot_Livewire`, a spark | Has never slept a minute. Three teeth |
+| Decoy | `Baby_BigPhony` | `Shot_BigPhony`, a tomato | A plywood baby. Only the eyes are real |
+| Ramp tower | `Baby_Kicker` | `Shot_Kicker`, a coconut | The little sister of the kid with the slingshot |
+
+| Level | Also show | What it is |
+|---|---|---|
+| 2 | `Seat_Mobile`, `Mobile_Toys` | A mobile to look at |
+| 3 | `Seat_Milk` | A milk bottle with a straw |
+| 4 | `Seat_Crown` | A crown. By now the baby runs this car |
+| 5 | a second `BabySeat` | Twins. Put the two at x = −0.235 and +0.235 of the place, and start their clips at different times |
+
+- Shots leave at `Shot_Spot_…`. Turn the bone `head` about Z towards the target, up to 40° each way. For targets behind that, turn the whole seat.
+- `Shot_…` pieces point along −Y. Scale: Radius ÷ 2.5. Use the big tower's own splash, small.
+- All babies have the same 14 bones and the same clips, each with its own timing.
+
+| Clip | Frames | What happens |
+|---|---:|---|
+| `Baby_Suck` | 73 | Loop. Sucks the pacifier, looks around, kicks its feet |
+| `Baby_Fire` | 19 | Holds its breath, the pacifier pops out, shot on frame 6, giggles. Fits into the fastest interval of 1.2 s |
+| `Shot_Fly` | 13 | Loop, in place |
+
+**A new tower** needs one function in `source/babies.py`: call `body()` for nappy, bib and belts, model the head on the bones `head`, `lids`, `hair`, `jaw` and `gun` with the mouth at `MZ`, and end with `pacifier()`. Add it to `BABIES`, add a shot, and run `package.py babies`.
+
 ## Reactions
 
 `surfer-last` has the clips for the surfer's own 20-bone skeleton, `breaker-last` those for the tower breaker. Use the clips on the characters already in the game, not the meshes in these files. Hide the surfer's board, on the crowd by shrinking the bone `board` to zero. The root is on the ground.
@@ -140,6 +179,8 @@ A tower keeps its colour as long as it stays linked. `Link_Spot` at the tip of t
 | `Surfer_Zapped` | 13 | Loop, in the lightning. Everything straight out |
 | `Surfer_Frazzled` | 31 | Once, after the shock. Sways, twitches one last time on frame 19 |
 | `Surfer_Spooked` | 33 | Loop, near a ghost. Jumps up on frame 5, lands on 16, then bites his nails with knocking knees |
+| `Surfer_Aww` | 49 | Loop, for a moment, when he sees a baby tower. Both hands at his mouth, one foot up |
+| `Breaker_Coochie` | 49 | Loop, near a baby tower. Bends down and wiggles one hand |
 | `Breaker_CantSeeMe` | 49 | Loop, near a ghost. Both hands over his eyes, one careful look on frame 19 |
 | `Breaker_Blowdry` | 49 | Loop, in the lightning. Combs his hair back |
 | `Breaker_Pose` | 97 | Loop. Three bodybuilder poses while he glides past. He turns once, so don't spin him |
@@ -152,6 +193,8 @@ A tower keeps its colour as long as it stays linked. `Link_Spot` at the tip of t
 
 ## Known limits
 
+- The places are for the buggy. On the motorcycle, monster truck and ice cream truck these four parts still have to be placed and tested.
+- On the rear fenders, the last choice, the cat and the seats sink a few centimetres into the car.
 - Flashing X-rays and crackling lightning need a calm option in the settings.
 - Import into Unreal is not tested, and there are no collision shapes.
 - The surfer's face is fixed, so he smiles through everything.

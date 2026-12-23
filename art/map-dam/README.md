@@ -122,6 +122,8 @@ Tested at 47, 60, 75, 76 and 95 km/h on the empty lake. 02, 03 and 06 are island
 - **Everything new is only to look at,** so the car drives as tested. Exceptions are the gate posts. The trees and the guard house still need to become solid and be tested.
 - **The old water line** is at Z 20.4 on every wall and post. Above it colors are clean, below it there are algae, mussels and starfish.
 
+**Plants are stand-ins.** The finished ones come as their own set in **art/plants-dam**, in the format of **art/plants**. The corner already places them by name, so only the meshes have to be swapped: `MapleRed_00–02`, `MapleGold_00–02`, `Birch_00–02`, `Fir_00–01`, `Reed_00–02`, `Tuft_00–02`, `Fern_00–02` and `Moss_00–02`, each with `_LOD0`. [plants-stand-in.blend](plants-stand-in.blend) shows all 23 in the right size. The weed on the lake bed and the houses belongs to the town and stays here.
+
 `source/paint.py` paints the ground, `source/look.py` builds the corner with `look_town.py`, `look_shore.py` and `look_air.py`, and `source/corner_photo.py` takes the pictures.
 
 ## Import

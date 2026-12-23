@@ -12,9 +12,11 @@ SW = {  # name: (bottom colour, top colour, roughness, metallic)
  'ball3':('058a80','2ce0c4',.10,0),'ball4':('e02a78','ff8cc0',.10,0),'bolt':('fff3a0','ffffff',.2,0),'halo':('1a6cff','4fd8ff',.2,0),
  'ghost':('bcd8ea','ffffff',.7,0),'ghostdk':('8fb2cc','cfe4f2',.7,0),'glow':('ff9a0c','fff08a',.3,0),'bone':('f2ead0','ffffff',.4,0),
  'xblack':('05070f','0c1024',.6,0),'copper':('8a3a18','e07a44',.28,.8),'violet':('3a1f9a','7a5cf0',.36,0),'glass':('9fe6ff','e6fbff',.06,0),
+ 'lime':('4f9a14','b4e83a',.6,0),'joey':('b0561c','f09a4c',.6,0),'ply':('0f86a0','36c4c8',.6,0),'plydk':('0c4f9e','2f8ae0',.6,0),
 }
 R={}
 for i,k in enumerate(SW):R[k]=((i%16)*128,(i//16)*192,128,192)
+for i,k in enumerate(('lime','joey','ply','plydk')):R[k]=(1920,576+192*i,128,192)   # the free column on the right
 R.update({
  'spf1':(0,576,256,256),'spf2':(256,576,256,256),'spf3':(512,576,256,256),'spf4':(768,576,256,256),'spf5':(1024,576,256,256),'nopet':(1280,576,384,256),'bats':(1664,576,256,256),
  'eye':(0,832,320,320),'eyevamp':(320,832,320,320),'cateye':(640,832,320,320),'eyevio':(960,832,320,320),'eyeblue':(1280,832,320,320),'onboard':(1600,832,320,320),
