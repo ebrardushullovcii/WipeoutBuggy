@@ -33,7 +33,7 @@ if ($Package) {
   $drove = Get-ChildItem $new -Recurse -Filter package.json
   if (-not $drove -or (Get-Content $drove.FullName -Raw | ConvertFrom-Json).runs.Count -ne 3) { throw 'The new version did not drive its test.' }
   # And a piece of a round, with towers, crowd and screens.
-  $try = Start-Process (Join-Path $new 'Windows\WipeoutBuggy.exe') @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', '-RoundTest=mixed', '-RoundTag=package', '-FromWave=4', '-Xp=900', '-Seconds=45') -PassThru
+  $try = Start-Process (Join-Path $new 'Windows\WipeoutBuggy.exe') @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', '-RoundTest=mixed', '-RoundTag=package', '-FromWave=4', '-Xp=900', '-RoundSeconds=45') -PassThru
   if (-not $try.WaitForExit(240000)) { $try.Kill(); throw 'The new version did not finish its test round.' }
   if ($try.ExitCode) { throw "The new version stopped with code $($try.ExitCode) in its test round." }
   if (-not (Get-ChildItem $new -Recurse -Directory -Filter RoundTests)) { throw 'The new version did not play its test round.' }

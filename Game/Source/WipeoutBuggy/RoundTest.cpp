@@ -42,7 +42,7 @@ void ARoundTest::Begin(const FString& Names)
 	Dice.Initialize(Seed * 7919);
 	FParse::Value(FCommandLine::Get(), TEXT("FromWave="), FromWave);
 	FParse::Value(FCommandLine::Get(), TEXT("Xp="), StartXp);
-	FParse::Value(FCommandLine::Get(), TEXT("Seconds="), MostSeconds);
+	FParse::Value(FCommandLine::Get(), TEXT("RoundSeconds="), MostSeconds);
 	FString Video, FFmpeg;
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) Tape.Start(Video, FFmpeg);
 	TArray<FString> List;
