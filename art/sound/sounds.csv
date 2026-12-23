@@ -964,6 +964,26 @@ stretch_limo_land,effects,5,False,0.67,-21,1,150,5,True,Car: stretch limo,The li
 stretch_limo_pop,effects,6,False,0.38,-29,1,250,6,False,Car: stretch limo,Everything on the bar slides forward: clink.,Whenever you let go of the gas,,0
 limo_carpet_out,effects,2,False,1.67,-18.5,1,800,2,True,Car: stretch limo,"Red carpet: it rolls out, the photographers wake up, and somebody important waves.",The moment the trick starts,,0
 limo_carpet_rolls,effects,2,False,1.4,-20,1,500,3,True,Car: stretch limo,"The carpet rolls itself up, with everybody still on it.",When the end of the carpet starts to move,,0
+popcorn_fire,effects,9,False,0.17,-31,2,90,7,False,Weapons,Popcorn cannon: the cob spits a handful of kernels.,"Once per shot, however many kernels fly. Every 0.4 to 0.55 s for the whole round, so it stays soft",,0
+popcorn_pop,effects,12,False,0.11,-32,5,28,9,False,Weapons,Popcorn cannon: a kernel pops open on a surfer.,"On frame 1 of Pop_Burst. Eight kernels a shot make a crackle, never a machine gun",,0
+movie_tub_fall,effects,2,False,0.78,-28,1,1500,4,False,Mini evolutions,Movie Night: a tub of popcorn as big as a van is on its way down.,When the tub appears in the sky,,0
+movie_tub_land,effects,3,False,0.7,-23.5,1,1500,4,False,Mini evolutions,Movie Night: the tub lands. The film can start.,On frame 1 of Tub_Land,,0
+movie_tub_burst,effects,3,False,1.09,-21.5,1,1200,4,True,Mini evolutions,Movie Night: the end. The whole tub pops at once.,"On the moment the popcorn leaves, a third into Tub_Burst",,0
+squirt_loop,effects,1,True,4.0,-33,1,0,0,False,Weapons,"Squirt gun: the stream while it's on, and a goldfish who has opinions.","One loop however many jets there are. Fade in 0.08 s, out 0.15 s. It's on for most of the round, so it hides under everything",,0
+squirt_refill,effects,4,False,0.91,-31,1,1500,5,False,Weapons,"Squirt gun: the bowl fills up again, glug by glug.",Every few seconds. The fish is relieved,,0
+drill_bell,effects,3,False,0.52,-27,1,1500,3,False,Mini evolutions,"Fire Drill: the fish chief rings the bell. Everybody out of the way, please.",Together with drill_whip,,0
+drill_whip,effects,3,False,1.39,-23.5,1,1500,4,True,Mini evolutions,Fire Drill: the hose swings once around the car.,"1.1 s for one turn, with the jet",,0
+flop_throw,effects,9,False,0.24,-31,3,80,8,False,Weapons,Flip-flop launcher: the centipede kicks one off.,"When it leaves the foot, frame 5 of Pede_Throw",,0
+flop_slap,effects,10,False,0.19,-29.5,4,35,5,False,Weapons,Flip-flop launcher: slap. And the next one. And the next one.,The game raises the pitch with every surfer it jumps to,,0
+mates_whoosh,effects,3,False,0.55,-27.5,1,1000,4,False,Mini evolutions,Sole Mates: two flip-flops as big as surfboards open up.,"On frame 1 of Mates_Clap, the clap comes 0.54 s later",,0
+mates_clap,effects,4,False,0.5,-22,1,800,4,True,Mini evolutions,Sole Mates: they meet. There was somebody in between.,On frame 14 of Mates_Clap,,0
+drive_film_start,effects,2,False,1.34,-24,1,3000,5,True,Super weapons,"Drive-in: a cinema screen gets up behind the crowd. Three proud notes, and everybody sits down.","When the screen appears, on frame 1 of Screen_Up. It has to be heard from 40 m away",,0
+drive_film_loop,effects,1,True,4.0,-33,1,0,0,False,Super weapons,"Drive-in: the projector ticks, and the film has music.","As long as the film runs, at the screen. Fade in 0.1 s, out 0.1 s",,0
+drive_the_end,effects,3,False,1.15,-21.5,1,1500,5,True,Super weapons,"Drive-in: THE END. All the popcorn of a cinema at once, and everybody is thrown out.",On frame 1 of Screen_Down,,0
+brigade_loop,effects,1,True,4.0,-32,1,0,0,False,Super weapons,Fire brigade: a stream of water and a stream of fire that can't stand each other.,"One loop for all jets. Fade in 0.08 s, out 0.15 s. It's on for most of the round, so it stays quiet",,0
+brigade_steam,effects,6,False,0.72,-30,2,250,6,False,Super weapons,Fire brigade: fire meets water. Pshhh.,"On frame 1 of Steam_Puff, about twice a second",,0
+brigade_bucket,effects,4,False,0.76,-27.5,2,400,5,False,Super weapons,"Fire brigade: a full bucket takes off, a bit too proud.",When the bucket appears,,0
+brigade_fill,effects,4,False,0.69,-26,2,400,5,True,Super weapons,"Fire brigade: a bucket goes into the tank. Glug, and a little ding.",When the bucket arrives,,0
 music_battle_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave.",48 bars. Start all five layers on the same sample,,0
 music_battle_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Battle, layer 2: the full surf beat, ringing chords, claps.",On when the fight gets going,,0
 music_battle_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Battle, layer 3: the guitar tune.",On when it gets busy,,0

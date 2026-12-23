@@ -82,7 +82,7 @@ const FIXES = [ // the words of load.mjs -> how to fix it
   [/no enemy (\S+)$/, m => didYouMean(m[1], names('enemies'))], [/no driver (\S+)$/, m => didYouMean(m[1], names('drivers'))], [/no tower (\S+)$/, m => didYouMean(m[1], names('towers'))],
   [/no boss (\S+)$/, m => didYouMean(m[1], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))], [/no weapon (\S+)$/, m => didYouMean(m[1], names('weapons'))],
   [/unknown boss$/, (m, r) => ['MidBoss', 'EndBoss'].filter(c => r && !names('enemies').includes(r[c])).map(c => `${c} "${r[c]}" isn't in enemies. ${didYouMean(r[c], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))}`).join(' ')], [/unknown kind$/, () => 'Kind is Race, Tower or Driver.'],
-  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost'])],
+  [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost', 'Spray', 'Jet', 'Chain'])],
   [/cells, expected/, () => 'Every row needs as many commas as the first line. Put a text with a comma in it between "quotes".'], [/is used twice$/, () => 'Give one of them another name.'],
   [/^missing (\S+) (\S+) (\d)/, m => `Add the row ${m[1]}_${m[2]}_${m[3]} to tower_upgrades. Every path in towers needs tiers 1 to 6.`],
   [/^no numbers for (\S+) (\S+) (\d)/, m => `Add at least one row for ${m[1]}, ${m[2]}, ${m[3]} to tower_stats, or the upgrade does nothing.`],

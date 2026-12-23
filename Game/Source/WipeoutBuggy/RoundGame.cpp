@@ -631,6 +631,16 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 
 void ARoundGame::Splash(const FVector& At, float Size) { Effects->Splash(At, Size); }
 
+void ARoundGame::FillTank(float By)
+{
+	if (IsOver() || By <= 0.f) return;
+	const int32 Was = TankLook();
+	TankHealth = FMath::Min(TankHealth + By, TankMax);
+	if (TankLook() == Was) return;
+	News.TankLookChanged = Surfers->Clock();
+	if (WaterTank) WaterTank->SetLook(TankLook());
+}
+
 void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By)
 {
 	if (IsOver()) return;

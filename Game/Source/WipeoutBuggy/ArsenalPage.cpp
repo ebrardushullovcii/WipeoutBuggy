@@ -102,11 +102,12 @@ namespace ArsenalPage
 		P.Action(TEXT("A golden chest, like after a good jump"), [G] { if (ARoundGame* R = G()) R->Loot()->DropAhead(true); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d golden spots"), R ? R->Loot()->GoldSpots() : 0); });
 		P.Action(TEXT("A chest on every loot spot"), [G] { if (ARoundGame* R = G()) R->Loot()->DropEverywhere(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d spots"), R ? R->Loot()->Spots() : 0); });
 		P.Action(TEXT("Three chests on the same spot, they should land side by side"), [G] { if (ARoundGame* R = G()) R->Loot()->DropTogether(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%.1f m between the closest two"), R ? R->Loot()->Closest() : 0.f); });
-		P.Choice(TEXT("Six weapons at the top level (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("The first six"), TEXT("Things that fall and burn"), TEXT("The party"), TEXT("Two super weapons and friends") }; }, [] { return Mix; }, [](int32 I) { Mix = I; })
+		P.Choice(TEXT("Six weapons at the top level (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("The first six"), TEXT("Things that fall and burn"), TEXT("The party"), TEXT("Two super weapons and friends"), TEXT("The steady ones") }; }, [] { return Mix; }, [](int32 I) { Mix = I; })
 			.OnEnter([G]
 			{
-				static const TArray<const TCHAR*> Mixes[4] = { { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard") }, { TEXT("WhaleDrop"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("CoconutMortar") },
-					{ TEXT("DiscoBall"), TEXT("LoudSpeakers"), TEXT("HarpoonChain"), TEXT("GiantOctopus"), TEXT("SharkPack"), TEXT("BubbleBlower") }, { TEXT("Tsunami"), TEXT("Pinball"), TEXT("SharkPack"), TEXT("RubberDuckArmy"), TEXT("CoconutMortar"), TEXT("GiantOctopus") } };
+				static const TArray<const TCHAR*> Mixes[5] = { { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard") }, { TEXT("WhaleDrop"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("CoconutMortar") },
+					{ TEXT("DiscoBall"), TEXT("LoudSpeakers"), TEXT("HarpoonChain"), TEXT("GiantOctopus"), TEXT("SharkPack"), TEXT("BubbleBlower") }, { TEXT("Tsunami"), TEXT("Pinball"), TEXT("SharkPack"), TEXT("RubberDuckArmy"), TEXT("CoconutMortar"), TEXT("GiantOctopus") },
+					{ TEXT("PopcornCannon"), TEXT("SquirtGun"), TEXT("FlipFlopLauncher") } };
 				Fill(G(), Mixes[Mix], {});
 			});
 		P.Choice(TEXT("Everything for a merge, and a chest that asks (Enter)"), NAME_None, [G]

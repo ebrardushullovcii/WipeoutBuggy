@@ -346,6 +346,17 @@ PIECES.update({
 })
 LOOPS = re.compile(LOOPS.pattern + r'|Pirouette|Curtsy|_Blend$|Bob_Ride|Bomb_Fall|Bomb_Hang|Judges_Score|Surfer_Kart|Surfer_PitStop|^Kart')
 
+# The three steady weapons. Each draws its part on the car itself, because the top turns to the closest surfer, so nothing here has a name from steady-weapons/places.json.
+PIECES.update({
+    'popcorn-cannon': dict(Popcorn_Cart=dict(clips=0), Popcorn_Cob={}, Movie_Cart=dict(clips=0), Movie_Cob={}, Kernel=dict(shadow=0), Pop_Burst=dict(lod=1, shadow=0), Movie_Tub={}),
+    'squirt-gun': dict(Squirt_Stand=dict(clips=0), Squirt_Gun={}, Squirt_Fish={}, Squirt_Water=dict(shadow=0), Drill_Stand=dict(clips=0), Drill_Gun={}, Drill_Fish={}, Water_Jet=dict(shadow=0), Jet_Splash=dict(lod=1, shadow=0)),
+    'flip-flop-launcher': dict(Shoe_Box=dict(clips=0), Centipede={}, Mates_Box=dict(clips=0), Mates_Centipede={}, **{f'FlipFlop_{i}': dict(clips=0) for i in (1, 2, 3, 4)}, Slap_Star=dict(shadow=0), Sole_Mates={}),
+    # The two merges made of them. They use the popcorn, the water and the fish chief from above as well.
+    'drive-in': dict(Drive_Cart=dict(clips=0), Drive_Crew={}, Corn_Flop_1=dict(clips=0), Corn_Flop_2=dict(clips=0), Drive_Screen={}),
+    'fire-brigade': dict(Brigade_Engine=dict(clips=0), Brigade_Gun={}, Brigade_Flame={}, Fire_Jet=dict(shadow=0), Steam_Burst=dict(lod=1, shadow=0), Brigade_Bucket={}),
+})
+LOOPS = re.compile(LOOPS.pattern + r'|^(Movie)?Cob_Fire$|^(Gun|Drill|Fish|Chief)_Fire$|^(Fish|Chief)_Panic$|^(Jet|Fire)_Run$|^(Brigade|Spark)_Fire$|^Bucket_Fly$')
+
 
 def exr(path, rgba):
     """A plain uncompressed half-float EXR."""

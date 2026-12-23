@@ -4,10 +4,11 @@ Stages (environment variable WB_STAGES, comma separated): materials, paint, thin
 WB_MAP is the map to build, Coast if it isn't set. What differs from map_settings.json for a map is in Tools/maps/<name>.json.
 Imported assets are never edited by hand: change this script or the settings and run it again.
 """
-import hashlib, json, math, os, re, shutil, traceback
+import hashlib, json, math, os, re, shutil, sys, traceback
 import unreal as ue
 
 ROOT = ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())
+sys.path.insert(0, os.path.join(ROOT, 'Tools')); import extra_places  # Tools isn't on Unreal's list
 CACHE = os.path.join(ROOT, 'ArtCache')
 STAGES = os.environ.get('WB_STAGES', 'materials,plants,car,driver,meshes,map').split(',')
 SETTINGS = json.load(open(os.path.join(ROOT, 'Tools', 'map_settings.json'), encoding='utf8'))
@@ -463,7 +464,7 @@ def make_cars():
         os.makedirs(os.path.join(ROOT, 'Content', 'Data', 'cars'), exist_ok=True); shutil.copy(os.path.join(root, car, 'car.json'), os.path.join(ROOT, 'Content', 'Data', 'cars', car + '.json'))  # where weapons go
         places = os.path.join(ART, re.sub('(?<!^)(?=[A-Z])', '-', car).lower(), 'places.json')  # every place for each part, and what blocks it
         if car == 'ShoppingCart': places = os.path.join(ART, 'finds', 'cart-places.json')
-        if os.path.exists(places): shutil.copy(places, os.path.join(ROOT, 'Content', 'Data', 'cars', car + '_places.json'))
+        if os.path.exists(places): json.dump(extra_places.car(places, ART), open(os.path.join(ROOT, 'Content', 'Data', 'cars', car + '_places.json'), 'w', encoding='utf8'), separators=(',', ':'))
         dest = f'/Game/Art/Cars/{car}'; made = import_meshes(f'cars/{car}', dest); looks = {}
         for slot in made['Look'].static_materials: looks[str(slot.material_slot_name)] = slot.material_interface
         for name, mesh in made.items():

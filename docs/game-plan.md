@@ -92,6 +92,14 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 - **Boomerang surfboard:** flies out and comes back
 - **Laser headlights:** burn everything ahead
 
+### Steady weapons
+
+They always shoot the closest surfer, all the time. Easy to understand, so they're good first weapons. Finished in the cloud, not tested in the game yet.
+
+- **Popcorn cannon:** a handful of kernels, and each pops on a small area
+- **Squirt gun:** a constant jet that goes through everybody in a row
+- **Flip-flop launcher:** a slap that jumps from surfer to surfer
+
 ### Silly weapons
 
 - **Shark pack:** sharks swim through the ground around you
@@ -155,6 +163,8 @@ Every weapon changes once more at its last level, but only with the right effect
 | Crab bombers | Seagull swarm | Crab crew | Faster firing |
 | Slip and slide | Sunscreen slick | Frost exhaust | Speed is power |
 | Flamingo blender | Inflatable flamingo | Saw wheels | Critical hits |
+| Drive-in | Popcorn cannon | Flip-flop launcher | Chain reaction |
+| Fire Brigade | Squirt gun | Fire trail | Grudge |
 
 ## Cars
 
