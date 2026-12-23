@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-657 effects in 2229 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+694 effects in 2354 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -86,6 +86,12 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Walkies | A growl, 100 to 500 Hz | Long |
 | Sticky Ball | Chewing gum, 300 to 900 Hz | Long |
 | Dizzy Board | Chopped wind, 500 Hz to 1.5 kHz | Long |
+| Gulp | A throat, 150 to 500 Hz, and a squeak down a neck | Every 1 s |
+| Loose Screws | A thin ring that rolls, 600 Hz to 1.8 kHz | Long |
+| Conga Line | Hand drums, maracas and a crowd, on the beat | Long |
+| Wall of Sound | A round doof, 80 to 200 Hz | Every second beat |
+| Nest Egg | Cracking shells and a whistle, 700 Hz to 2 kHz | In groups |
+| Bubble Wrap | Soap skin, 300 to 900 Hz, with tiny pops | When you're attacked |
 
 Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
 
@@ -169,6 +175,10 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 - `ride_ring` counts up: play number 1 for the first ring you get, whichever it is. `ride_lift_call` and `ride_lift_jump` go by lift.
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
+
+## Merged towers
+
+`towers_merge` when two become one. Each of the four has one attack in a single file (`speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack`) that starts on frame 1 of its clip and includes everything that happens in it. For everything the two towers could do before, keep their own sounds.
 
 ## Big Phony's bag, and things you throw
 
@@ -454,6 +464,26 @@ The speeds and distances are proposals.
 | `dizzy_loop` | Dizzy Board: he thinks he's a helicopter. | 1 | yes | 4.8 s | -29 | 3 | - | - | In 3D on the board while he hovers, instead of boomerang_loop. Two turns per 0.8 s with four arms, like Dizzy_Hover. In 0.3 s. While he's dizzy, pitch down to 0.6 over 1 s |
 | `dizzy_blown` | Dizzy Board: the wind blows a surfer away, bottom first. | 8 | no | 0.5 s | -27.5 | 3 | 110 ms | ±8% | On frame 1 of Surfer_BlownAway |
 | `dizzy_sick` | Dizzy Board: now he feels it himself. His eyes roll over, and the wind stops. | 3 | no | 1.4 s | -26 | 2 | 500 ms | ±5% | On frame 1 of Dizzy_TurnSick, one second before the wind stops. It's the sign that he's about to go home |
+| `gulp_swallow` | Gulp: all you can eat. He swallows a surfer whole, and the lump squeaks down his neck. | 6 | no | 1.6 s | -24.5 | 3 | 220 ms | ±6% | On frame 1 of GulpNeck_Swallow, 24 frames a second. The beak shuts on frame 7, the lump arrives in the belly on frame 29 |
+| `gulp_burp` **!** | Gulp: he's full. He swells, he holds it... BUUURP. Five surfers, bubbles, and somebody's flip-flop. | 3 | no | 2.3 s | -19 | 1 | 800 ms | ±4% | On frame 1 of Gulp_Burp and GulpNeck_Burp. He lets go on frame 21 |
+| `gulp_appears` | Gulp: he ties on his bib and picks up knife and fork. | 2 | no | 0.8 s | -24 | 1 | 1500 ms | ±4% | On frame 1 of Gulp_Appear, right after evolve |
+| `loose_let_go` | Loose Screws: a very dizzy saw fish lets go of the wheel. | 5 | no | 0.8 s | -26.5 | 2 | 200 ms | ±7% | On frame 1 of Round_LetGo, 24 frames a second, then loose_roll_loop |
+| `loose_roll_loop` | Loose Screws: a round saw with a face rolls through the crowd. | 1 | yes | 3.2 s | -29.5 | 2 | - | - | In 3D on a rolling blade, for the two closest. Two turns per 1.08 s at 13 m/s, like Round_Roll. For the hits use saw_hit |
+| `loose_turn` | Loose Screws: he leans into the corner like a coin, and rolls back. | 4 | no | 0.8 s | -27.5 | 2 | 250 ms | ±7% | On frame 1 of Round_Turn |
+| `loose_clip_on` | Loose Screws: he clips back onto the wheel. Clonk, clink. | 5 | no | 0.7 s | -26 | 2 | 200 ms | ±7% | On frame 1 of Round_ClipOn, 24 frames a second |
+| `conga_loop` **!** | Conga Line: the whole beach dances after you. One, two, three, KICK. | 1 | yes | 6.0 s | -23.5 | 1 | - | - | 6 s, four bars of the battle music: start it on a bar and play all conga clips at 1.333 speed, then every kick is on the KICK. In 3D on the car. Turn the music's tune layer down by 4 dB meanwhile |
+| `conga_arrives` **!** | Conga Line: the bandleader drops in, lands on his drum and shakes his feathers. | 2 | no | 1.7 s | -20.5 | 1 | 1500 ms | ±3% | On frame 1 of Bandleader_Arrive. Then conga_loop on the next bar |
+| `conga_ends` | Conga Line: the music stops. Everybody bumps into the one in front. | 3 | no | 1.3 s | -23 | 1 | 1500 ms | ±4% | When a line ends, after 10 s at the latest. They are dizzy for one more second |
+| `wall_rises` **!** | Wall of Sound: a tower of old speakers shoots out of the ground. | 4 | no | 1.3 s | -21.5 | 2 | 150 ms | ±5% | On frame 1 of Tower_A_Rise or _B_Rise, 24 frames a second. Up to four at once: start them 0.1 s apart |
+| `wall_beat` | Wall of Sound: DOOF. Everybody nearby hops. | 4 | no | 0.6 s | -23 | 2 | 120 ms | - | On frames 1 and 25 of Tower_Beat. Play the clip at 1.333 speed, then a hit falls on every second beat of the battle music. One sound for all towers, on the closest one. Tuned: no random pitch |
+| `wall_hop` | Wall of Sound: a surfer is thrown up by the bass, and starts to like it. | 7 | no | 0.4 s | -28 | 2 | 200 ms | ±8% | On frame 3 of Surfer_BeatHop, for a few of them |
+| `wall_sinks` | Wall of Sound: the towers go back down. The mole takes his plug. | 3 | no | 0.9 s | -25 | 2 | 200 ms | ±5% | On frame 1 of Tower_Sink |
+| `egg_drops` | Nest Egg: an egg comes down on a fried egg, digs in, and puts its helmet on. | 5 | no | 1.8 s | -25 | 2 | 200 ms | ±6% | On frame 1 of Egg_Drop, 24 frames a second, right after duck_boom. The parachute opens on frame 8, it lands on frame 31 |
+| `egg_hatches` | Nest Egg: crack. The lid flies off, and there stands a recruit in half a shell. | 6 | no | 1.6 s | -24 | 3 | 150 ms | ±6% | On frame 1 of Egg_Hatch, the lid flies on frame 12, the helmet lands on his head on frame 27. Then duck_march_loop at pitch 1.3, and duck_boom |
+| `egg_sergeant` | Nest Egg: the mother of them all blows her whistle, and there is a new egg. | 4 | no | 0.9 s | -26.5 | 1 | 800 ms | ±5% | On frame 1 of Brood_Drill, whenever the machine drops ducks |
+| `wrap_grows` **!** | Bubble Wrap: a bubble swells up around your car. Fragile. Driver inside. | 2 | no | 1.5 s | -21.5 | 1 | 1500 ms | ±3% | On frame 1 of Wrap_Grow, 24 frames a second |
+| `wrap_hit` **!** | Bubble Wrap: a surfer bounces off. A few of the little bubbles pop, and he enjoyed that. | 8 | no | 0.7 s | -24 | 2 | 150 ms | ±7% | On frame 1 of Wrap_Hit, he is thrown back from frame 8. It replaces car_hit, because it doesn't hurt |
+| `wrap_bursts` **!** | Bubble Wrap: one last deep breath, and BANG. Everybody close by floats off in a bubble of their own. | 3 | no | 1.8 s | -19 | 1 | 1500 ms | ±4% | On frame 1 of Wrap_Burst, it goes off on frame 5 |
 
 ### Super weapons
 
@@ -687,6 +717,42 @@ The speeds and distances are proposals.
 | `king_cheer_loop` **!** | He won. He jumps for joy, and lands four times per clip. | 1 | yes | 4.8 s | -19 | 1 | - | - | With Cheer. 4.8 s, three rounds of the clip. He lands every 0.4 s, from frame 1 |
 | `king_puddle_loop` | He sits in his puddle and waves shyly. The crab in his wig waves, too. | 1 | yes | 7.2 s | -30 | 1 | - | - | With Puddle_Wave, 7.2 s, three rounds of the clip. In 3D, up to 40 m |
 | `king_float_loop` **!** | He drifts past in his seahorse swim ring and pretends that was the plan. | 1 | yes | 8.0 s | -27 | 1 | - | - | With Float, 8 s, four rounds of the clip. In 3D on him |
+
+### Speed Trap
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `speedtrap_attack` **!** | NO RUNNING! He whistles, she takes the photo, he writes the ticket, and pins them to the wall of shame. | 2 | no | 5.0 s | -17.5 | 1 | - | ±2% | On frame 1 of SpeedTrap_Attack, the whole 5 s in one file. The flash is on frame 18, that's when everybody stops: play speedtrap_caught on the closest ones |
+| `speedtrap_caught` | Caught. A surfer digs in his heels, hides his board, and looks guilty. | 7 | no | 0.8 s | -26 | 3 | 90 ms | ±7% | On frame 1 of Surfer_Caught, 0 to 5 frames after the flash |
+| `speedtrap_knocked` **!** | The Speed Trap is knocked out. She blinks, for the first time since 1887. | 1 | no | 2.0 s | -16 | 1 | - | - | On frame 1 of SpeedTrap_KnockedOut. Her counter drops to zero on frame 24 |
+
+### Flume of Doom
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `flume_ride` **!** | She yanks the chain, he opens wide, and eight surfers go up his tongue, once round the tower and out of her megaphone. That was a six. | 2 | no | 5.0 s | -16.5 | 1 | - | ±2% | On frame 1 of Ride, the whole 4.8 s in one file. He sucks from 0.55 s, the first one flies out at 2.05 s, the last one at 3.17 s |
+| `flume_knocked` **!** | The Flume of Doom is knocked out. Both faint, one of them politely. | 1 | no | 3.4 s | -16 | 1 | - | - | On frame 1 of KnockedOut. For everything else use the whirlpool_ and ramp_ sounds of the two, on the same clips |
+
+### Slushie Machine
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `slushie_attack` **!** | He drinks too fast, his brain freezes, he lets go of the lever, and a whole road turns blue. | 2 | no | 5.3 s | -15.5 | 1 | - | ±2% | On frame 1 of Slushie_Attack, the whole 5.5 s in one file. The blast is from frame 36 to 100 |
+| `slushie_stuck` | A surfer is stuck in blue slush up to the waist. He tastes it. Bad idea. | 7 | no | 0.7 s | -26 | 3 | 200 ms | ±7% | On Surfer_SlushCaught, and now and then during Surfer_SlushStuck |
+| `slushie_road_loop` | A road full of slush. It crackles, and it's blue, you can hear that. | 1 | yes | 5.0 s | -29 | 1 | - | - | In 3D on the closest stretch while it's there, 4 s. Out over 0.5 s |
+| `slushie_drinks` | The penguin drinks. One day he will learn. Not today. | 4 | no | 0.9 s | -29.5 | 1 | 5000 ms | ±6% | Now and then, with Slushie_Idle |
+| `slushie_knocked` **!** | The Slushie Machine is knocked out. Out of order, staff has brain freeze. | 1 | no | 2.6 s | -16 | 1 | - | - | On frame 1 of Slushie_KnockedOut. The sign falls on frame 24 |
+
+### Frankenfridge
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `frankenfridge_attack` **!** | Lightning strikes, both eyes open, the door flies open, and three snowmen jump out to hug people. It's alive! | 2 | no | 5.0 s | -15.5 | 1 | - | ±2% | On frame 1 of Attack, the whole 4.6 s in one file. The lightning is at 0.55 s, the snowmen jump at 1.35, 1.62 and 1.89 and land at 2.30, 2.57 and 2.84 |
+| `frankenfridge_march_loop` **!** | The snowmen march down the road with their arms out. Huuug. | 1 | yes | 6.0 s | -26 | 2 | - | - | In 3D on a snowman, for the two closest. Two steps per second, like Snowman_March. The second one at pitch 1.12 |
+| `frankenfridge_hug` | A snowman hugs a surfer. It is meant well, and very cold. | 7 | no | 1.6 s | -24.5 | 3 | 200 ms | ±7% | On frame 1 of Snowman_Hug, he grabs on frame 13 and lets go on frame 40 |
+| `frankenfridge_melt` | A snowman is done, and melts. Boots, nose and hat stay behind. | 4 | no | 1.3 s | -26 | 2 | 300 ms | ±6% | When a snowman is finished |
+| `frankenfridge_bump` | Please do not bump. They just fell asleep. | 3 | no | 1.4 s | -22.5 | 1 | 1500 ms | ±4% | On frame 1 of Bump, the door swings open at 0.30 s |
+| `frankenfridge_knocked` **!** | Frankenfridge is knocked out. Now both halves are asleep. | 1 | no | 2.7 s | -16 | 1 | - | - | On frame 1 of KnockedOut. For his own two attacks use the bolt_ sounds with Zap and freezer_breath with Chill |
 
 ### Giant dam
 
@@ -940,6 +1006,7 @@ The speeds and distances are proposals.
 | `tower_upgrade` | A normal upgrade: tiers 1, 2, 4 and 5. | 3 | no | 1.1 s | -18.5 | 1 | 100 ms | ±3% |  |
 | `tower_transform_3` **!** | The big change at tier 3. | 1 | no | 2.8 s | -16 | 1 | - | - |  |
 | `tower_transform_6` **!** | The final form at tier 6. Fits the full-screen moment. | 1 | no | 4.2 s | -13.5 | 1 | - | - | Turn the music down by 8 dB for 3.5 s |
+| `towers_merge` **!** | Two towers become one. They have been waiting for this. | 1 | no | 2.8 s | -15.5 | 1 | - | - | Once, when two linked towers merge. The new tower should be complete at 0.95 s |
 
 ### Tower trouble
 
@@ -1108,7 +1175,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |

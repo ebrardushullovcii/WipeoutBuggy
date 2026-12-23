@@ -12,7 +12,7 @@
 class ARoundController;
 class ARoundGame;
 
-enum class EMenu : uint8 { None, Title, Map, Ride, Towers, Garage, Settings, Pause, Result, Meet };
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
@@ -108,9 +108,13 @@ private:
 	bool IsNew() const;
 
 	// ---- before a round
-	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
+	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Hard || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
 	void Shell(Sign::FPainter& P);
 	void Map(Sign::FPainter& P);
+	/** Easy, medium or hard: three big cards, and nothing else. */
+	void HowHard(Sign::FPainter& P);
+	void StepHard(int32 Way);
+	void PickHard(int32 Which);
 	void Ride(Sign::FPainter& P);
 	void Towers(Sign::FPainter& P);
 	void GaragePage(Sign::FPainter& P);
@@ -138,6 +142,15 @@ private:
 	void LeaveSettings();
 	void Change(const FSettingRow& Row, int32 Way);
 	void Put(const FSettingRow& Row, int32 To);
+	/** Screen and resolution wait here until the player presses "Use this". */
+	TMap<FName, int32> Draft;
+	int32 Wanted(FName Key) const;
+	void UseDraft();
+	/** All choices of a row at once. */
+	FName ListOf;
+	void OpenList(const FSettingRow& Row);
+	void CloseList();
+	void Choices(Sign::FPainter& P);
 	void Listen(EAct A, bool bPad);
 	void Heard(const FKey& K);
 	const FSettingRow* RowHere() const;
