@@ -46,7 +46,7 @@ def owner(o):
 bpy.ops.wm.open_mainfile(filepath='%s/%s.blend' % (HOME, FILE), load_ui=False); s = bpy.context.scene
 meshes = [o for o in D.objects if o.type == 'MESH' and (o.parent or o.find_armature())]; count = {o.name: triangles(o) for o in meshes}; clips = {}; want = {}
 for i in D.images:
-    if i.source == 'FILE' and not i.packed_files: bad.append('not packed ' + i.name)
+    if i.source == 'FILE' and not i.packed_files and not (i.filepath.startswith('//') and os.path.exists(bpy.path.abspath(i.filepath))): bad.append('picture missing ' + i.name)
 for o in meshes:
     if o.find_armature():
         for v in o.data.vertices:

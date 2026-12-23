@@ -40,9 +40,9 @@ def piece(file, meshes, clip, frame, M=T()):
     for n in meshes: freeze(L[n], M)
 
 
-def surfer(look, clip, frame, M=T(), steam=0):
+def surfer(look, clip, frame, M=T(), steam=0, crowd=CROWD):
     """One of the six looks without his board, with steam if he is furious"""
-    o = library(CROWD)['surfer-%s_LOD0' % look]; a = o.find_armature()
+    o = library(crowd)['surfer-%s_LOD0' % look]; a = o.find_armature()
     if clip not in ACTS:
         for f in CLIPS:
             with D.libraries.load(os.path.join(ART, f)) as (x, y): y.actions = [n for n in x.actions if n == clip]

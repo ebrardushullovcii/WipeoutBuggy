@@ -15,6 +15,11 @@ TRACKS = [
     _t("music_redwater_3_tune", "Redwater, layer 3: the guitar, and somebody whistling.", True, "160, E with an F", "Like music_battle_3_tune"),
     _t("music_redwater_4_wild", "Redwater, layer 4: fast picking, organ, castanets.", True, "160, E with an F", "Like music_battle_4_wild"),
     _t("music_redwater_5_boss", "Redwater, extra layer while a boss is there: shell horns, giant drums, an anvil, the grumpy choir.", True, "160, E with an F", "Like music_battle_5_boss"),
+    _t("music_dam_1_groove", "The giant dam, layer 1: a bass walking down the stairs, a harpsichord made of guitar strings, and drops falling in a concrete hall.", True, "160, E minor", "Same rules as music_battle_1_groove, only on the third map"),
+    _t("music_dam_2_drive", "The giant dam, layer 2: the surf beat with a guard of honour, kettle drums, polite applause.", True, "160, E minor", "Like music_battle_2_drive"),
+    _t("music_dam_3_tune", "The giant dam, layer 3: a tune that struts. In the middle the title theme peeks through, with two recorders.", True, "160, E minor", "Like music_battle_3_tune"),
+    _t("music_dam_4_wild", "The giant dam, layer 4: the harpsichord goes wild, organ, rolling toms.", True, "160, E minor", "Like music_battle_4_wild"),
+    _t("music_dam_5_boss", "The giant dam, extra layer while a boss is there: shell horns, big kettle drums, and a court that says 'aah' because it has to.", True, "160, E minor", "Like music_battle_5_boss. For King Kelvin it stays on until he falls"),
     _t("music_build", "The building view and the time between waves.", True, "80, G major", "24 slow bars, exactly as long as the battle layers, on the same beat and scale"),
     _t("music_title", "The title screen, the garage and picking a map.", True, "128, G major", "32 bars. Starts light and grows, so it can begin at any time"),
     _t("music_race", "Races.", True, "180, A minor", "48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s"),
@@ -23,11 +28,19 @@ TRACKS = [
     _t("music_lose", "Tank burst or buggy wrecked.", False, "100, E minor", "After tank_burst or car_wrecked, see there"),
 ]
 LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_battle_3_tune", "music_battle_4_wild", "music_battle_5_boss"],
-          "redwater": [f"music_redwater_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")]}
-LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"], "redwater": ["Redwater's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
+          "redwater": [f"music_redwater_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")],
+          "dam": [f"music_dam_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")]}
+LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"], "redwater": ["Redwater's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"],
+          "dam": ["The giant dam's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
 DEMOS = [
+    dict(file="demo/demo_drivers.wav", title="The ten drivers, with your eyes closed",
+         text="New. Five seconds each: at the wheel, in the air, a hit, a win. Nana Nitro (0 s), Big Tuna (5 s), DJ Coconut (10 s), Captain Crumbs (15 s), Pinchy (20 s), Professor Puddle (25 s), Tina Torque (30 s), Lucky Lou (35 s), Sir Floats (40 s), Kevin (45 s)."),
+    dict(file="demo/demo_dam.wav", title="The giant dam's battle music",
+         text="New. The lake in autumn first, then the layers: groove (4 s), drive (10 s), the tune (16 s) with the title theme peeking through (28 s), wild (40 s), and the boss layer (52 s)."),
+    dict(file="demo/demo_evolutions.wav", title="The first ten mini evolutions",
+         text="The jingle, then every trick for about five seconds: Dinosaur Boots (2 s), Angry Palm (7 s), Joyride (12 s), Walkabout (17 s), Finders Keepers (22 s), Wobbly Tower (27 s), Frying Pan (32 s), Walkies (37 s), Sticky Ball (42 s) and Dizzy Board (47 s)."),
     dict(file="demo/demo_finale.wav", title="The finale of the giant dam",
-         text="New. First the lake falls: the horn, a sip through a straw, and a burp (16 s). Then the end of the fight. The king is beaten at 21 s, his wave breaks at 28 s, and you ride it to the postcard at 61 s. Listen for the guard, who sleeps through all of it."),
+         text="First the lake falls: the horn, a sip through a straw, and a burp (16 s). Then the end of the fight. The king is beaten at 21 s, his wave breaks at 28 s, and you ride it to the postcard at 61 s. Listen for the guard, who sleeps through all of it."),
     dict(file="demo/demo_new.wav", title="The new sounds in one minute",
          text="A round starts, then the new towers (11 s), the last weapons (20 s), the Dance floor and the Kraken (33 s), the Golden Duck (42 s) and King Kelvin, who arrives at 51 s and doesn't stay long."),
     dict(file="demo/demo_redwater.wav", title="Redwater, the desert's battle music",

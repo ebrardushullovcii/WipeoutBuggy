@@ -291,7 +291,7 @@ Three traps I ran into:
 
 `PickTankSlot` already spreads attackers around the tank, so it can stay.
 
-**Order:** 1. Grid file and `Left`, still on roads. 2. Free walking for basic surfers behind an F1 slider at 0%, **together with the new tower numbers**. 3. Tower breakers and distances. 4. The "whole road" upgrades. 5. Hits on the car from everybody, and slow car hunters. 6. Arrows and building view. Road items are [on hold](road-items.md). If something that attracts surfers comes back, as an item or as a tower, it needs the same check as Big Phony before a surfer chases the car.
+**Order:** 1. Grid file and `Left`, still on roads. 2. Free walking for basic surfers behind an F1 slider at 0%, **together with the new tower numbers**. 3. Tower breakers and distances. 4. The "whole road" upgrades. 5. Hits on the car from everybody, and slow car hunters. 6. Arrows and building view. [Items](road-items.md) are thrown from the car now and don't need the roads. If something that attracts surfers comes back, as an item or as a tower, it needs the same check as Big Phony before a surfer chases the car.
 
 Don't turn on free walking with today's ranges, not even for a first look at the dam: in two smaller checks on Hard, players won only 2 and 5 of 24 rounds there, and most lost around wave 4 or 5.
 
