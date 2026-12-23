@@ -202,7 +202,7 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 - Building is instant.
 - Each tower has 2 upgrade paths with 6 tiers each. You can take one path all the way, plus up to 2 tiers of the other.
 - Every tier changes how the tower looks, with a big transformation at tiers 3 and 6. The smaller tiers should also be easy to tell apart from far away.
-- Two tier 6 towers side by side can merge into one huge tower with both powers. That's rare in a normal round, so it's mostly for endless mode.
+- Two tier 6 towers side by side can merge into one huge tower with both powers. That's rare in a normal round, so it's mostly for endless mode. There are [twelve merged towers](proposals.md#c--merged-towers), so every set of four towers has at least one pair that can merge.
 - Some big towers take more squares but do more.
 - Some surfers can knock out some towers. A knocked-out tower stops working until you repair it: park next to it for a few seconds for free, or pause and pay XP from anywhere.
 
@@ -372,7 +372,7 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 
 ## Still to decide
 
-- What each pair of merged towers becomes. There are ten ideas in the [proposals](proposals.md#c--merged-towers).
+- The numbers for endless mode, see the [proposals](proposals.md#g--endless-mode)
 
 ## First playable test
 
