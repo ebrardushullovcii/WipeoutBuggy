@@ -58,7 +58,7 @@ These come by themselves once the map tricks are in. Without them, the bosses fi
 | Big Brenda | `Brenda_Egg`, `Brenda_Egg_Cracked` (their middle at 0), `Brenda_Shell`, `Brenda_Omelette` |
 | Excess Baggage | `Baggage_Case` (around a tower), `Baggage_Flying`, `Baggage_Sock`, `Baggage_Shell_Big`, `Baggage_Shell_Middle` |
 | Cuckoo Klaus | `Klaus_Hand_Big`, `Klaus_Hand_Small` (they point up, and 0 is the middle of the face) |
-| Planet Gouda | `Gouda_Ring_` and then `Cheese_A`, `Cheese_B`, `Cheese_C`, `DeckChair`, `ParkingMeter`, `Surfer`, `PedalBoat`, `Popcorn`, `Satellite`, `Goldfish` |
+| Planet Gouda | `Gouda_Ring_` and then `Cheese_A`, `Cheese_B`, `Cheese_C`, `DeckChair`, `ParkingMeter`, `Surfer`, `PedalBoat`, `Popcorn`, `Satellite`, `Goldfish`. Also `Gouda_Ring_Crumbs`, a straight 5 m strip that fills the circle between them |
 
 **Klaus's hands** show the real time to the next strike, so they can't be part of a baked movement. The code hangs them on his face, measured from the place of his hat. If they sit wrong, two lines on his F1 page move them.
 

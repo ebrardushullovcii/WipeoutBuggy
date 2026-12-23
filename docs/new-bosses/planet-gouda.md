@@ -22,7 +22,7 @@ The moon is made of cheese, and somebody had to notice. Gouda arrived as a mouse
 | **Shield** | A ring of ten things. With four or more of them left, she takes only 40% of all damage |
 | **Weak spot** | Her hot pink belly |
 
-**How you beat her.** The ring is tilted: on one side it nearly touches the ground, on the other it's 11 m high. **Drive or fly through a piece, and it's gone.** Towers and weapons break them too, one piece for every 4% of her health they would have done. When fewer than four are left, she sits down and holds her belly for 8 seconds and takes 50% more damage. Then she breathes in and starts a new ring.
+**How you beat her.** The ring is tilted: on the side where she looks it nearly touches the ground, behind her it's 11 m high. **Drive or fly through a piece, and it's gone.** Towers and weapons break them too, one piece for every 4% of her health they would have done. When fewer than four are left, she sits down and holds her belly for 8 seconds and takes 50% more damage. Then she breathes in and starts a new ring.
 
 **Her attacks**
 

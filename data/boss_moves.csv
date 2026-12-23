@@ -128,6 +128,8 @@ PlanetGouda_RingTaken,PlanetGouda,RingTaken,0.4,Share of damage taken while the 
 PlanetGouda_PieceHealth,PlanetGouda,PieceHealth,0.04,Every hit worth this share of her health breaks a thing out of the ring
 PlanetGouda_RingWide,PlanetGouda,RingWide,12.5,How far from her middle the ring runs (m)
 PlanetGouda_RingTilt,PlanetGouda,RingTilt,25,How many degrees the ring tilts
+PlanetGouda_RingLowSide,PlanetGouda,RingLowSide,0,Where the ring is lowest: 0 is where she looks and 180 is behind her (degrees)
+PlanetGouda_RingCrumbs,PlanetGouda,RingCrumbs,17,Strips of crumbs around each ring. 0 is none
 PlanetGouda_RingTurns,PlanetGouda,RingTurns,0.45,How fast the ring turns
 PlanetGouda_RingTouch,PlanetGouda,RingTouch,3.2,How close the car has to get to break a thing (m)
 PlanetGouda_RingXp,PlanetGouda,RingXp,5,XP for every thing the car breaks

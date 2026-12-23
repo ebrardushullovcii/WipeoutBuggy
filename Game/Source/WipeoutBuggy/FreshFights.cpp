@@ -834,15 +834,25 @@ bool FFreshBosses::Clock(FSurfer& S, FMind& M, float Dt)
 void FFreshBosses::FillRing(FMind& M) const { M.Ring.Init(true, FMath::Max(FMath::RoundToInt(Num(M.Who, M.Stage == 2 ? TEXT("RingLast") : TEXT("RingPieces"), M.Stage == 2 ? 14.f : 10.f)), 1)); M.Broken = 0.f; }
 int32 FFreshBosses::Left(const FMind& M) const { int32 N = 0; for (const bool b : M.Ring) N += b; return N; }
 
+int32 FFreshBosses::InFirst(const FMind& M) { const int32 All = FMath::Max(M.Ring.Num(), 1); return All > 11 ? (All + 1) / 2 : All; }
+
+FTransform FFreshBosses::RingPlane(const FSurfer& S, const FMind& M, bool bSecond, float& Wide) const
+{
+	// Its low side is where she looks, or it would go through her eyes. Two rings cross right in front of her.
+	const float Apart = InFirst(M) < M.Ring.Num() ? (bSecond ? 40.f : -40.f) : 0.f;
+	const float Low = FMath::DegreesToRadians(S.Yaw + Num(M.Who, TEXT("RingLowSide"), 0.f) + Apart);
+	Wide = Num(M.Who, TEXT("RingWide"), 12.5f) * 100.f * (M.Does == "Float" ? 1.5f : 1.f);
+	return FTransform(FQuat(FVector(-FMath::Sin(Low), FMath::Cos(Low), 0), FMath::DegreesToRadians(Num(M.Who, TEXT("RingTilt"), 25.f))), S.Pos + FVector(0, 0, 640));
+}
+
 FVector FFreshBosses::RingAt(const FSurfer& S, const FMind& M, int32 Piece) const
 {
-	// One ring, or two that cross. Always tilted the same way in the world, so you can learn where it comes down to the ground.
-	const int32 All = FMath::Max(M.Ring.Num(), 1), First = All > 11 ? (All + 1) / 2 : All;
+	const int32 All = FMath::Max(M.Ring.Num(), 1), First = InFirst(M);
 	const bool bSecond = Piece >= First;
 	const float A = (bSecond ? -M.Turned : M.Turned) + (bSecond ? (float)(Piece - First) / FMath::Max(All - First, 1) : (float)Piece / First) * 2.f * PI;
-	const float Wide = Num(M.Who, TEXT("RingWide"), 12.5f) * 100.f * (M.Does == "Float" ? 1.5f : 1.f);
-	const FQuat Tilt(FVector(FMath::Cos(bSecond ? 1.9f : .4f), FMath::Sin(bSecond ? 1.9f : .4f), 0), FMath::DegreesToRadians(Num(M.Who, TEXT("RingTilt"), 25.f)));
-	return S.Pos + FVector(0, 0, 640) + Tilt.RotateVector(FVector(FMath::Cos(A), FMath::Sin(A), 0) * Wide);
+	float Wide;
+	const FTransform Plane = RingPlane(S, M, bSecond, Wide);
+	return Plane.GetLocation() + Plane.GetRotation().RotateVector(FVector(FMath::Cos(A), FMath::Sin(A), 0) * Wide);
 }
 
 void FFreshBosses::BreakPiece(FSurfer& S, FMind& M, int32 Piece)
@@ -1108,6 +1118,20 @@ void FFreshBosses::DrawFights()
 		{
 			for (int32 i = 0; i < M.Ring.Num(); ++i)
 				if (M.Ring[i]) Show(RingPieces[i % UE_ARRAY_COUNT(RingPieces)], RingAt(*S, M, i), FQuat(FVector(.3f, .5f, .8f).GetSafeNormal(), (float)T * .7f + i * 1.7f), 1.f, 130.f, i % 3 ? Cheese : FLinearColor(.1f, .55f, .8f));
+			// Crumbs fill the circle, so it's a ring from far away. They fall out where a piece is gone.
+			const int32 First = InFirst(M), Crumbs = FMath::RoundToInt(Num(M.Who, TEXT("RingCrumbs"), 17.f));
+			if (bArt && Art.Has("Gouda_Ring_Crumbs")) for (int32 Of = 0; Of < (First < M.Ring.Num() ? 2 : 1); ++Of)
+			{
+				float Wide;
+				const FTransform Plane = RingPlane(*S, M, Of == 1, Wide);
+				const int32 Start = Of ? First : 0, Many = Of ? M.Ring.Num() - First : First;
+				for (int32 i = 0; i < Crumbs; ++i)
+				{
+					const float Share = (i + .5f) / Crumbs, A = (Of ? -M.Turned : M.Turned) + Share * 2.f * PI;
+					if (!M.Ring.IsValidIndex(Start) || !M.Ring[Start + FMath::RoundToInt(Share * Many) % Many]) continue;
+					Art.Put("Gouda_Ring_Crumbs", FTransform(Plane.GetRotation() * FQuat(FVector::UpVector, A + PI / 2.f), Plane.GetLocation() + Plane.GetRotation().RotateVector(FVector(FMath::Cos(A), FMath::Sin(A), 0) * Wide)));
+				}
+			}
 			if (M.Does == "Air" && bWarnings)
 				Fx->Disc(M.To, Num(M.Who, TEXT("HopReach"), 14.f) * 100.f, FLinearColor(1.f, .22f, .05f), .2f + .4f * FMath::Clamp(M.Time / 3.5f, 0.f, 1.f));
 			// King Kelvin lost to you halfway through the moon. Now he goes round her with everything else, and waves.

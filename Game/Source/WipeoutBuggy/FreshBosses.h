@@ -183,6 +183,10 @@ private:
 	void FillRing(FMind& M) const;
 	int32 Left(const FMind& M) const;
 	FVector RingAt(const FSurfer& S, const FMind& M, int32 Piece) const;
+	/** A tilted circle around her: its middle, how far out it runs, and the turn that tilts it. */
+	FTransform RingPlane(const FSurfer& S, const FMind& M, bool bSecond, float& Wide) const;
+	/** Pieces in the first of her rings. The others are in the second one. */
+	static int32 InFirst(const FMind& M);
 	void BreakPiece(FSurfer& S, FMind& M, int32 Piece);
 	void RunEggs(float Dt);
 	void RunSocks(float Dt);
