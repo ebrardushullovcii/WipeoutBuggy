@@ -18,7 +18,7 @@ One unit is one metre, +Y north, up is +Z. The ground covers X -340…340 and Y 
 | --- | --- |
 | **Works** | You can drive over everything. The ground never stopped the test car, only posts and walls did. Terminal, planes and suitcases are ramps from all sides |
 | **Works** | Every surfer rides a belt, because all of them start on one. Even though most leave the road later |
-| **Weak: the button, as planned** | Surfers who keep walking against the belt lose only 3 m. **Agents suggest that they sit down,** then it carries them back 31 m, see below |
+| **Changed: the button** | In the plan, surfers keep walking against the belt and lose only 3 m. **Now they sit down,** and it carries them back 31 m. Agents chose this, and it's a line in the F1 menu, see below |
 | **Weak: belts near the tank** | Most surfers have left the road by then. A press there catches 29% instead of 82% |
 | **Weak: belts help the enemy** | Nobody has to press a button. If you never do, everybody arrives 14 to 20 seconds sooner |
 | **Unknown until someone drives it** | How it feels when the ground moves under the car, and whether the jumps on the belts are fun |
@@ -65,8 +65,8 @@ Six belts, 14 m wide, lie flat in the ground on the four roads and run toward th
 
 | What surfers do meanwhile | Belt at a hall: caught | Carried back | Everybody arrives later by | Belt near the tank: caught | Later by |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Walk on against it, as planned | 82% | 3 m | 9.2 s | 29% | 3.3 s |
-| **Sit down, suggested** | **82%** | **31 m** | **12.8 s** | 29% | 4.4 s |
+| Walk on against it, as first planned | 82% | 3 m | 9.2 s | 29% | 3.3 s |
+| **Sit down, the default** | **82%** | **31 m** | **12.8 s** | 29% | 4.4 s |
 | Sit down, belt 9 m/s | 82% | 43 m | 14.3 s | 29% | 4.5 s |
 
 "Later" is the average of all 64, compared with not pressing. Sitting down also looks right: they're on a baggage belt. On the best tower square, the whole crowd then spends twice as long in reach.
@@ -123,17 +123,17 @@ Nothing outside this folder was changed. For a first drive, with belts standing 
 2. Add `Airport=[(1,-50.)]` to `STAGES` and `Airport='map-airport/map-airport.blend'` to `MAPS` in `../map-coast/source/grid.py`, and run it. It writes the same grid as `data/ground-airport.bin.gz`, and the note that the ground was checked.
 3. Import the map like the others. [launch.json](launch.json) has the engine's launch and no water.
 
-For the belts and Flight 9:
+For the belts and Flight 9. The code for this is written separately, together with the tricks of the other new maps, and reads the places from this folder:
 
 - **`data/map_zones.csv` says where they are.** `Belt` lies on a road from `FromM` to `ToM`, in metres from the spawn, and runs toward `ToM`. `BeltButton` belongs to the belt with the same name, and `Width` is how wide it is. `Runway` goes from where the plane touches down to its end, and `PlaneStop` is where it stops.
 - **Ride:** whoever stands within half the width moves along with the belt. In the air they keep their speed. Cars take on the belt's speed in about a third of a second.
 - **Press:** a car that touches the button, or passes less than 2.5 m above it, turns the belt around for 10 seconds. Then the button rests for 40.
-- **Sit:** surfers on a belt that runs backward sit down and don't walk. Tower breakers and bosses might keep walking.
+- **Sit:** surfers on a belt that runs backward sit down, don't walk and get carried back until it turns around again. Bosses keep walking. At the end of the belt they stay seated, each at their own place in the last metres, or they'd get up and walk right back onto it. There's no sitting clip yet. `Slide` is a loop, but it shows them lying flat.
 - **Landing:** move the plane along `Flight9Path`, then load the second walking grid and make the plane solid.
 - **Look only:** hall roofs, curtains, the button's plate and sign, the departure board and the planes' tails. They have "float" in their names, and cars go through them.
 - **Extra markers:** `RaceArrival`, `BeltPath_01` to `_06`, `BeltButton_01` to `_06`, `Flight9Path`, `Flight9Stop`, `BaggageHall_01` to `_04`, `DepartureBoard`. `RaceGate` still says `race-redwater`, because this map's race doesn't exist yet.
 
-**F1 menu, page "Airport":** how fast the belts run (5 m/s), how long they run backward (10 s), how long a button rests (40 s), turn all belts around now, belts move the car (on), how strongly (100%), surfers sit down when it runs backward (on), land Flight 9 now, take it away again, how long surfers queue (20 s), from how far (60 m), and how many suitcases it drops.
+**F1 menu, page "Airport":** how fast the belts run (5 m/s), how long they run backward (10 s), how long a button rests (40 s), turn all belts around now, belts move the car (on), how strongly (100%), "Surfers sit down when it runs backward" (on, off means they walk on against it), land Flight 9 now, take it away again, how long surfers queue (20 s), from how far (60 m), and how many suitcases it drops.
 
 ## Rebuild
 
