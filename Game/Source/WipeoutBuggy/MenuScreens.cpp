@@ -16,6 +16,7 @@ using namespace Sign;
 namespace
 {
 	const FKeyName KeyBack{ TEXT("Esc"), TEXT("B") }, KeyHonk{ TEXT("H"), TEXT("Y") };
+	const TCHAR* TitleTune = TEXT("music_title");
 	constexpr float WashStart = .3f, WashEnd = .72f, PlayTime = .76f;
 }
 
@@ -65,16 +66,18 @@ void SMenuScreens::Watch(float RealDt)
 	}
 	else bPaidOut = false;
 
-	if (IsCounting() && Now - CountFrom > 1.8) CountFrom = 0;
-	const bool bStill = IsOpen() && Page != EMenu::Result || IsCounting() || Round->IsBuilding();
-	if (World->IsPaused() != bStill) UGameplayStatics::SetGamePaused(World, bStill);
+	const uint8 Mood = CoversWorld() ? 2 : IsOpen() && Page != EMenu::Result ? 1 : 0;
+	if (Mood || Round->Mood == 1) Round->Mood = Mood;
+	// The round has its own way to stand still, with the countdown afterwards.
+	ARoundGame::bCountDown = FGameSettings::Live.bCountdown;
+	if (Round->IsPaused() != (Mood > 0)) Round->SetPaused(Mood > 0);
+	Round->Mood = Mood;
 	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld();
-	Round->Mood = CoversWorld() ? 2 : Page == EMenu::Pause || Page == EMenu::Settings ? 1 : 0;
 
 	// The title tune plays in all menus with a full picture and fades under the rest.
 	MusicLevel = FMath::FInterpConstantTo(MusicLevel, CoversWorld() ? 1.f : 0.f, RealDt, CoversWorld() ? 1.2f : 1.8f);
 	if (MusicLevel > 0.f && !Music)
-		if (USoundWave* S = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Sound/music_title.music_title"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		if (USoundWave* S = LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), TitleTune, TitleTune), nullptr, LOAD_NoWarn | LOAD_Quiet))
 			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, 1.f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Music.Reset(C); }
 	if (Music)
 	{
@@ -337,22 +340,9 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 {
 	SMenuScreens* My = const_cast<SMenuScreens*>(this);
 	if (!Owner.IsValid() || !Round || Round->bQuiet) return Layer;
-	const FPainter Whole(Out, Geo, Layer, Owner->UsingGamepad());
-	FPainter P = Whole.Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
+	FPainter P = FPainter(Out, Geo, Layer, Owner->UsingGamepad()).Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
 	if (FGameSettings::Live.bFrames) Frames(P);
-	if (!IsOpen())
-	{
-		if (IsCounting())
-		{
-			const float T = Now - CountFrom;
-			const int32 N = 3 - FMath::Clamp(FMath::FloorToInt(T / .6f), 0, 2);
-			float Angle; const float S = Slam(FMath::Frac(T / .6f) * 1.8f, Angle);
-			const FPainter C = P.Group({ W * .5f - 200, 300 }, { 400, 300 }, S, Angle);
-			C.Text(FString::FromInt(N), { 200, 0 }, EFont::Sign, 230, Mustard, EAlign::Center, 13, 6);
-			P.Layer = C.Layer;
-		}
-		return P.Layer + 1;
-	}
+	if (!IsOpen()) return P.Layer + 1;
 	My->bPainted = true;
 	Spots.Begin();
 	My->bUnder = bAsking || bCredits || bListening;

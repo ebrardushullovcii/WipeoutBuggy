@@ -130,7 +130,7 @@ void SMenuScreens::StartRound()
 	S.Map = Pick.Map; S.Difficulty = Pick.Difficulty; S.Car = Pick.Car; S.Driver = Pick.Driver; S.Towers = Pick.Towers;
 	S.Levels = Me().Levels(Pick.Car);
 	Open(EMenu::None);
-	bPaidOut = false; CountFrom = 0;
+	bPaidOut = false;
 	Round->Mood = 0;
 	Round->UseSetup(S);
 	Round->Restart();

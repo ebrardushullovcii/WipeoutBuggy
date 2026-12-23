@@ -74,9 +74,9 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 	// Gusts of air along the cone
 	const float Far = Range();
 	const FVector From = Muzzle();
-	for (int32 i = -2; i <= 2; ++i)
+	for (int32 i = -5; i <= 5; ++i)
 	{
-		const FVector2f U = To.GetRotated(i * Stat("ConeDegrees", 60.f) * 0.2f);
+		const FVector2f U = To.GetRotated((i + FMath::FRandRange(-0.4f, 0.4f)) * Stat("ConeDegrees", 60.f) * 0.09f);
 		const FVector2f E = Here + U * Far * FMath::FRandRange(0.7f, 0.95f);
 		Gusts.Add({ From, FVector(E.X, E.Y, C->Ground(E, From.Z) + FMath::FRandRange(80.f, 420.f)), 0.f });
 	}
@@ -89,7 +89,7 @@ void ATowerActor::DrawGusts(float Dt)
 	{
 		G.Time += Dt * 2.4f;
 		const float A = FMath::Clamp(G.Time - 0.25f, 0.f, 1.f), B = FMath::Clamp(G.Time, 0.f, 1.f);
-		if (B > A) Round->Fx()->Beam(FMath::Lerp(G.From, G.To, A), FMath::Lerp(G.From, G.To, B), 26.f + 70.f * B, Wind, 0.5f);
+		if (B > A) Round->Fx()->Beam(FMath::Lerp(G.From, G.To, A), FMath::Lerp(G.From, G.To, B), 7.f + 16.f * B, Wind, 0.7f);
 	}
 	Gusts.RemoveAll([](const FGust& G) { return G.Time > 1.25f; });
 	for (FBolt& B : Bolts) { B.Time += Dt; Round->Fx()->Bolt(B.From, B.To, B.Width * (1.f - B.Time / B.Seconds), B.Color, B.Seed + FMath::FloorToInt(B.Time * 30.f)); }

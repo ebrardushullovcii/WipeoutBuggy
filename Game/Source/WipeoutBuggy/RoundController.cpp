@@ -90,11 +90,12 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		if (Args.Event == IE_Released && Args.Key == EKeys::LeftMouseButton) Menus->MouseUp();
 		if (Menus->IsOpen())
 		{
+			bDrag = false;
 			if (bDown || Args.Event == IE_Repeat) Menus->Press(Args.Key, Args.Event == IE_Repeat);
 			// Sticks still have to reach the engine, or nobody could ask where they are.
 			return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;
 		}
-		if (Menus->IsCounting()) return Super::InputKey(Args);
+		if (Round->CountDown() > 0.f) return Super::InputKey(Args);
 		const bool bEsc = Args.Key == EKeys::Escape, bMenuKey = Args.Key == EKeys::Gamepad_Special_Right;
 		if (bDown && (bEsc || bMenuKey) && !Round->IsOver() && !(bEsc && Round->IsBuilding() && Panel && Panel->HasSomethingOpen())) { Menus->PauseGame(); return true; }
 	}
@@ -103,6 +104,13 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		const FKey& K = Args.Key;
 		if (Panel->IsModal())
 		{
+			if (Panel->IsMapOpen())
+			{
+				if (K == EKeys::MouseScrollUp || K == EKeys::MouseScrollDown) { Panel->ZoomBy(K == EKeys::MouseScrollUp ? 0.86f : 1.16f); return true; }
+				// Pressing may be the start of a drag, so on the map a click counts when the button comes up again.
+				if (K == EKeys::LeftMouseButton || K == EKeys::MiddleMouseButton) { bDrag = true; Dragged = 0.f; return true; }
+				if (K == EKeys::W || K == EKeys::A || K == EKeys::S || K == EKeys::D) return Super::InputKey(Args); // these move the view, see PlayerTick
+			}
 			if (K == EKeys::LeftMouseButton) { Panel->Click(); return true; }
 			const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 				: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
@@ -119,8 +127,14 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 				if (K == EKeys::One || K == EKeys::Gamepad_DPad_Left) { Round->NextDifficulty(); Round->Restart(); Round->Noise2D("Click"); return true; }
 				if (K == EKeys::Two || K == EKeys::Gamepad_DPad_Right) { Round->SetStage(Round->Stage() + 1); Round->Restart(); Round->Noise2D("Click"); return true; }
 			}
-			if (K == EKeys::H || !Menus && K == EKeys::Gamepad_Special_Right) { Panel->ToggleHelp(); return true; }
+			if (K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) { Round->SetPaused(true); return true; }
+			if (K == EKeys::H) { Panel->ToggleHelp(); return true; }
 		}
+	}
+	if (Args.Event == IE_Released && bDrag && (Args.Key == EKeys::LeftMouseButton || Args.Key == EKeys::MiddleMouseButton))
+	{
+		bDrag = false;
+		if (Dragged < 9.f && Args.Key == EKeys::LeftMouseButton && Panel && Panel->IsModal()) Panel->Click();
 	}
 	return Super::InputKey(Args);
 }
@@ -130,15 +144,15 @@ void ARoundController::PlayerTick(float Dt)
 	Super::PlayerTick(Dt);
 	if (!Round || !Panel) return;
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
-	const bool bBuild = Round->IsBuilding();
-	if (bBuild != bWasBuilding)
+	const bool bBuild = Round->IsBuilding(), bStop = bBuild || Round->IsPaused();
+	if (bBuild && !bWasBuilding) Panel->Opened();
+	bWasBuilding = bBuild;
+	if (bStop != bWasStopped)
 	{
-		bWasBuilding = bBuild;
-		if (bBuild) Panel->Opened();
+		bWasStopped = bStop;
 		// Keys that were down when the game paused must not stay stuck afterwards.
 		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 		FlushPressedKeys();
-		if (!bBuild && Menus && !Menus->IsOpen()) Menus->CountDown();
 	}
 	const bool bMenu = Menus && Menus->IsOpen();
 	if (Menus)
@@ -156,7 +170,12 @@ void ARoundController::PlayerTick(float Dt)
 	double X, Y;
 	if (bModal && GetMousePosition(X, Y))
 	{
-		if (FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5) { Mouse = FVector2D(X, Y); bPadNow = false; if (bMenu) Menus->MouseMoved(FVector2f(X, Y)); else Panel->MouseMoved(FVector2f(X, Y)); }
+		if (FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5) {
+			const FVector2D By = FVector2D(X, Y) - Mouse;
+			Mouse = FVector2D(X, Y); bPadNow = false;
+			if (bDrag) { Dragged += By.Size(); if (Dragged >= 9.f && Panel->IsMapOpen()) Panel->Drag(FVector2f(By)); }
+			else if (bMenu) Menus->MouseMoved(FVector2f(X, Y)); else Panel->MouseMoved(FVector2f(X, Y));
+		}
 	}
 	if (bModal)
 	{
@@ -166,7 +185,14 @@ void ARoundController::PlayerTick(float Dt)
 		else { if (StepWait <= 0.f) { const FVector2f Way = FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y)); if (bMenu) Menus->Step(Way); else Panel->Step(Way); StepWait = StepWait == 0.f ? 0.32f : 0.13f; } StepWait -= Real; if (StepWait == 0.f) StepWait = -0.001f; }
 		FVector2f Pan(GetInputAnalogKeyState(EKeys::Gamepad_RightX), -GetInputAnalogKeyState(EKeys::Gamepad_RightY));
 		if (Pan.Size() < 0.2f) Pan = FVector2f::ZeroVector;
-		if (bBuild && !bMenu && !bPadNow && !Panel->IsBoardOpen())
+		if (!bMenu && Panel->IsMapOpen())
+		{
+			const auto Down = [this](const FKey& K) { return IsInputKeyDown(K) ? 1.f : 0.f; };
+			Pan += FVector2f(Down(EKeys::D) - Down(EKeys::A), Down(EKeys::S) - Down(EKeys::W));
+			const float Pull = GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis) - GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis);
+			if (FMath::Abs(Pull) > 0.1f) Panel->ZoomBy(1.f + Pull * Real * 1.4f);
+		}
+		if (bBuild && !bMenu && !bPadNow && !bDrag && !Panel->IsBoardOpen())
 		{
 			// Mouse at the edge of the screen moves the map.
 			int32 W = 0, H = 0; GetViewportSize(W, H);
@@ -174,7 +200,7 @@ void ARoundController::PlayerTick(float Dt)
 		}
 		Panel->Pan(Pan);
 	}
-	else StepWait = 0.f;
+	else { StepWait = 0.f; bDrag = false; }
 	MoveView(Real);
 }
 
@@ -192,7 +218,7 @@ void ARoundController::MoveView(float Dt)
 	SkyDistance = FMath::FInterpTo(SkyDistance, Distance, Dt, 6.f);
 	SkyShift.X = FMath::FInterpTo(SkyShift.X, Shift.X, Dt, 6.f);
 	const float Close = FMath::Clamp((11500.f - SkyDistance) / 7300.f, 0.f, 1.f);
-	const FRotator Down(FMath::Lerp(-58.f, -24.f, Close), Yaw, 0.f);
+	const FRotator Down(FMath::Lerp(FMath::GetMappedRangeValueClamped(FVector2f(11500.f, 30000.f), FVector2f(-58.f, -64.f), SkyDistance), -24.f, Close), Yaw, 0.f);
 	const float Fov = 50.f;
 	// Moving the camera sideways puts the tower beside the board instead of behind it.
 	const FVector Side = FRotationMatrix(Down).GetUnitAxis(EAxis::Y) * (-SkyShift.X * 2.f * SkyDistance * FMath::Tan(FMath::DegreesToRadians(Fov * 0.5f)));

@@ -41,8 +41,6 @@ public:
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
 	bool CoversWorld() const { return Page == EMenu::Title || IsPrep() || Page == EMenu::Settings && From == EMenu::Title; }
-	/** 3, 2, 1 after a pause. The world stands still, the HUD is back. */
-	bool IsCounting() const { return CountFrom > 0.0; }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
@@ -54,8 +52,6 @@ public:
 	void Open(EMenu To);
 	/** Esc or the Menu button while driving or building, a lost gamepad, or another window in front. */
 	void PauseGame(bool bPadGone = false);
-	/** Counts down after building, when the player wants that. */
-	void CountDown();
 	/** Every frame, from the controller: pays when a round ends and keeps the clock where it belongs. */
 	void Watch(float RealDt);
 	/** The player leaves the program in the middle of a round: cleared waves still pay. */
@@ -184,7 +180,7 @@ private:
 
 	// pause and the end
 	bool bPaidOut = false, bPadGone = false, bWasBuilding = false;
-	double CountFrom = 0, OverAt = 0;
+	double OverAt = 0;
 	FPay Pay;
 	FRoundResult Last;
 	float FrameTime = 0.016f;

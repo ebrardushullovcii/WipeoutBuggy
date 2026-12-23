@@ -102,6 +102,13 @@ public:
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
 	void SetBuilding(bool bOn);
+	/** The pause menu. */
+	void SetPaused(bool bOn);
+	bool IsPaused() const { return bMenu; }
+	/** After a pause in the middle of a fight the world waits a moment: what is left of 3, 2, 1. Zero when it runs. */
+	float CountDown() const { return Waiting; }
+	/** From the F1 menu. */
+	static inline bool bCountDown = true;
 	bool CanBuild(int32 Site, FName Type) const;
 	ATowerActor* Build(int32 Site, FName Type);
 	bool PayUpgrade(ATowerActor& T, int32 Path);
@@ -231,7 +238,9 @@ private:
 	FCarInfo CarInfo;
 	FName Difficulty = "Medium", Mode = "Playtest";
 	ERoundPhase Phase = ERoundPhase::Ready;
-	bool bBuilding = false, bWrecked = false;
+	bool bBuilding = false, bWrecked = false, bMenu = false;
+	float Waiting = 0;
+	void Hold(bool bWas);
 	int32 WaveNow = 0, WaveSize = 0, RoundSeed = 1, WaveLevel = 1, CarStage = 1;
 	TArray<FGroup> Queue;
 	double WaveClock = 0, RushAt = 0;

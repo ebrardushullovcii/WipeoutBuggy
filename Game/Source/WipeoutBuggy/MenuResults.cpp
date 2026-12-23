@@ -19,8 +19,6 @@ void SMenuScreens::PauseGame(bool bGone)
 {
 	if (IsOpen() || !Round || Round->IsOver()) return;
 	bWasBuilding = Round->IsBuilding();
-	CountFrom = 0;
-	Sound(TEXT("ui_pause"));
 	Open(EMenu::Pause);
 	if (!bGone) return;
 	FAsk Q;
@@ -31,13 +29,9 @@ void SMenuScreens::PauseGame(bool bGone)
 	Ask(MoveTemp(Q));
 }
 
-void SMenuScreens::CountDown() { if (FGameSettings::Live.bCountdown && Round && Round->GetPhase() == ERoundPhase::Fighting) CountFrom = Now; }
-
 void SMenuScreens::Resume()
 {
-	Sound(TEXT("ui_resume"));
 	Open(EMenu::None);
-	if (!bWasBuilding) CountDown();
 }
 
 /** Leaving counts as a lost round: the waves that are done still pay. */
@@ -72,7 +66,7 @@ void SMenuScreens::Pause(FPainter& P)
 	const FString Lose = TEXT("This round: your towers and your XP."), Stays = Worth ? FString::Printf(TEXT("%s garage points for the %s you cleared."), *Number(Worth), *Few(Done, TEXT("wave"), TEXT("waves"))) : FString(TEXT("Everything in your garage."));
 	float Y = 234;
 	Y = Plank(P, "Resume", 58, Y, 430, bWasBuilding ? TEXT("Keep building") : TEXT("Keep driving"), [this] { Resume(); }, true, EPlate::Mustard, FString(), nullptr, 360);
-	Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); if (!b) CountDown(); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : &Build);
+	Y = Plank(P, "Build", 58, Y, 430, bWasBuilding ? TEXT("Back to driving") : TEXT("Build towers"), [this] { const bool b = !bWasBuilding; Open(EMenu::None); Round->SetBuilding(b); }, false, EPlate::Teal, FString(), bWasBuilding ? nullptr : &Build);
 	Y = Plank(P, "Settings", 58, Y, 430, TEXT("Settings"), [this] { OpenSettings(); });
 	Y = Plank(P, "Restart", 58, Y, 430, TEXT("Start over"), [this, Lose, Stays]
 	{

@@ -59,7 +59,8 @@ void ARoundGame::BeginPlay()
 void ARoundGame::Restart()
 {
 	FGameData::Reload(); // so an edited CSV counts from the next round on
-	SetBuilding(false);
+	bBuilding = bMenu = false; Waiting = 0.f;
+	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
 	Waves = D.Waves(Mode);
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
@@ -71,6 +72,7 @@ void ARoundGame::Restart()
 	CarInfo = D.Car("Buggy", Levels[CarStage]);
 	if (bSetup) TuneCar();
 	else if (Buggy) { if (CarStage == 1) Buggy->UseUsualTuning(); else Buggy->SetTuning([this](UBuggyTuning& T) { CarInfo.Drive(T); }); }
+	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
 	Dice.Initialize(RoundSeed);
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); CarWaves.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
@@ -182,6 +184,11 @@ void ARoundGame::Tick(float Dt)
 	Super::Tick(Dt);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning) TuneCar();
+	if (Waiting > 0.f)
+	{
+		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
+		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu); }
+	}
 	const bool bPaused = GetWorld()->IsPaused();
 	if (!bPaused)
 	{
@@ -798,9 +805,26 @@ void ARoundGame::Noise2D(FName Sound, float Volume) { if (Sounds) Sounds->Play(S
 void ARoundGame::SetBuilding(bool bOn)
 {
 	if (bOn && IsOver()) return;
+	const bool bWas = bBuilding || bMenu;
 	if (bOn != bBuilding) Noise2D(bOn ? "BuildOpen" : "BuildClose");
 	bBuilding = bOn;
-	UGameplayStatics::SetGamePaused(this, bOn);
+	Hold(bWas);
+}
+
+void ARoundGame::SetPaused(bool bOn)
+{
+	const bool bWas = bBuilding || bMenu;
+	if (bOn != bMenu && Mood < 2) Noise2D(bOn ? "BuildOpen" : "BuildClose");
+	bMenu = bOn;
+	Hold(bWas);
+}
+
+void ARoundGame::Hold(bool bWas)
+{
+	const bool bStop = bBuilding || bMenu;
+	// Coming back into a fight, the world waits for 3, 2, 1, so you can see the crowd before it moves.
+	Waiting = !bStop && bWas && bCountDown && Phase == ERoundPhase::Fighting && Surfers && Surfers->Alive() ? 1.8f : 0.f;
+	UGameplayStatics::SetGamePaused(this, bStop || Waiting > 0.f);
 }
 
 ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
