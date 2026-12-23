@@ -195,7 +195,7 @@ def make_crowd():
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
 
 
-TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower', 'MaxVolume': 'speaker-tower', 'ShirtCannon': 'shirt-tower', 'Bank': 'bank-tower'}  # and the folder in the art, if it comes with moves
+TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower', 'MaxVolume': 'speaker-tower', 'ShirtCannon': 'shirt-tower', 'Bank': 'bank-tower', 'HermitCrab': 'hermit-crab-tower', 'Signpost': 'signpost-tower'}  # and the folder in the art, if it comes with moves
 
 
 def tower_mesh(src, dest, p, mats):
@@ -251,7 +251,9 @@ def make_moves():
                 moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=n == 'KnockedOut', parts=parts, show=c.get('show', {}), hide=c.get('hide', {}), tilt=c.get('tilt', []))
             done[tower] = dict(fps=m.get('fps', 30), moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
         else:
-            fps = 30
+            fps = 40 if tower in ('HermitCrab', 'Signpost') else 30  # their hits don't fall on a thirtieth
+            if tower == 'HermitCrab':  # Sublet's legs move differently under a hotel, in a van and in a parcel: one move for each, like walk_hotel, with what they share
+                m = dict(m, moves={n + ('' if len(c['modes']) == 1 else '_' + mode): dict(c, parts={p: {**c['parts'].get(p, {}), **own.get(p, {})} for p in [*c['parts'], *(p for p in own if p not in c['parts'])]}) for n, c in m['moves'].items() for mode, own in c['modes'].items()})
             for n, c in m['moves'].items():
                 if tower == 'MaxVolume': n = ''.join(w.capitalize() for w in n.split('_'))  # his tape_throw is TapeThrow in the code. The others keep theirs
                 parts = {}
@@ -260,7 +262,7 @@ def make_moves():
                     if 'position' in k: e['loc'] = [place(v) for v in even(k['position'], s, fps, False)]
                     if 'rotation_wxyz' in k: e['rot'] = [turn(v[1], v[2], v[3], v[0]) for v in even(k['rotation_wxyz'], s, fps, True)]
                     if 'scale' in k: e['size'] = [[round(x, 4) for x in v] for v in even(k['scale'], s, fps, False)]
-                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=bool(c.get('hold', False)), events=c.get('events', {}), parts=parts)
+                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=bool(c.get('hold', c.get('holds_last_pose', False))), events=c.get('events', {}), parts=parts)
                 for p in [p for p in parts if p.endswith(' (throne)')]:  # Auntie Ouch's last chair rocks in its own way
                     other = parts.pop(p); moves[n + '_throne'] = {**moves[n], 'parts': {**parts, p[:-9]: other}}
             done[tower] = dict(fps=fps, moves=moves)

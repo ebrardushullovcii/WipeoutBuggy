@@ -37,7 +37,8 @@ namespace
 		TEXT("Surfer_BobRide|Ride|Tumble|Fall|Hit"), TEXT("Surfer_CamelSpin|Surfer_Spun|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_Pirouette|Breaker_Ballet|Tumble|Fall|Hit"), TEXT("Surfer_Kart|Kart|Tumble|Fall|Hit"), TEXT("Surfer_PitStop|KartPitStop|Breaker_HotFeet|Hit"),
 		TEXT("Surfer_Hop|Surfer_HotFeet|Breaker_HotFeet"),
 		TEXT("Surfer_Drift|Surfer_BobRide|Tumble|Fall|Hit"), TEXT("Surfer_DriftDown|Surfer_Dropped|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_WhichWay|Stunned|Hit"), TEXT("Surfer_Bonk|Surfer_Swatted|Breaker_Swatted|Hit"),
-		TEXT("Caught"), TEXT("Guilty"), TEXT("Shaken"), TEXT("Trapped"), TEXT("Scrubbed"), TEXT("Lick"), TEXT("LickStuck"), TEXT("LickFree"), TEXT("Souvenir"), TEXT("Wash"), TEXT("Refuse") };
+		TEXT("Caught"), TEXT("Guilty"), TEXT("Shaken"), TEXT("Trapped"), TEXT("Scrubbed"), TEXT("Lick"), TEXT("LickStuck"), TEXT("LickFree"), TEXT("Souvenir"), TEXT("Wash"), TEXT("Refuse"),
+		TEXT("Surfer_Baled") };
 	static_assert(UE_ARRAY_COUNT(ClipNames) == (int32)ESurferClip::Num, "Every ESurferClip needs its names in the art here, in the same order.");
 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f; };
 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
@@ -1107,7 +1108,7 @@ void ACrowd::Draw(float Dt)
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, ADamFinale::FloodZ); // on their boards while the lake is back
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, (double)(S.Info->bHuntsCar ? AMovingWater::GooseZ : AMovingWater::SwimZ)); // geese swim on top
 		At.Z += FCrowdHop::Lift(S, Now); // on the moon, and when the bass drops
-		if (S.Tilt != 0.f) Turn = Turn * FQuat(FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
+		if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 		// These clips turn around the middle of the body, the others stand on the ground.
 		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken) && C.bReal) At.Z += 85.f * S.Size;
 		// Until a real clip exists for falling, tumble and lie down with the whole body.

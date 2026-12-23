@@ -93,7 +93,7 @@ if ($Only -in 'all', 'round') {
   $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'
     'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'
     'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; 'tower:LifeguardPost' = 'lifeguard-tower\lifeguard-tower.blend'; 'tower:UrchinNursery' = 'urchin-tower\urchin-tower.blend'
-    'tower:MaxVolume' = 'speaker-tower\speaker-tower.blend'; 'tower:ShirtCannon' = 'shirt-tower\shirt-tower.blend'; 'tower:Bank' = 'bank-tower\bank-tower.blend'; tank = 'water-tank\water-tank.blend'
+    'tower:MaxVolume' = 'speaker-tower\speaker-tower.blend'; 'tower:ShirtCannon' = 'shirt-tower\shirt-tower.blend'; 'tower:Bank' = 'bank-tower\bank-tower.blend'; 'tower:HermitCrab' = 'hermit-crab-tower\hermit-crab-tower.blend'; 'tower:Signpost' = 'signpost-tower\signpost-tower.blend'; tank = 'water-tank\water-tank.blend'
     weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend'; snowman = 'freezer\freezer.blend' }
   foreach ($kind in $pieces.Keys) {
     Write-Host "Exporting $kind from Blender..."

@@ -527,7 +527,7 @@ def share_tank(folder):
 
 def make_meshes():
     layout = json.load(open(os.path.join(MAP_CACHE, 'layout.json'), encoding='utf8'))
-    info = {m['file']: m for m in layout['meshes'].values()}
+    info = {m['file']: m for m in layout['meshes'].values() if not (SETTINGS.get('tank_from') and m['role'] in ('tank', 'tank_trim'))}  # a borrowed tank is there already
     # Importing is slow, so pieces whose file and settings are the same as last time are left alone.
     memo = os.path.join(CACHE, 'imported.json') if MAP == 'Coast' else MAP_CACHE + '_imported.json'
     old = json.load(open(memo)) if os.path.exists(memo) else {}
