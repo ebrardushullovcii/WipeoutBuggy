@@ -1,4 +1,5 @@
 #include "RoundController.h"
+#include "MapActors.h"
 #include "BuggySim.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraActor.h"
@@ -16,6 +17,7 @@
 #include "Misc/Parse.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "TunePanel.h"
 #include "Widgets/SWeakWidget.h"
 #include "Engine/GameInstance.h"
 #include "TunePanel.h"
@@ -48,7 +50,8 @@ void ARoundController::BeginPlay()
 	SAssignNew(Menus, SMenuScreens, this);
 	SAssignNew(MenuHolder, SWeakWidget).PossiblyNullContent(Menus);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(MenuHolder.ToSharedRef(), 11);
-	Menus->Open(EMenu::Title);
+	if (ADriveMap::CameToPlay()) Menus->Arrive(); else Menus->Open(SMenuScreens::FirstPage);
+	SMenuScreens::FirstPage = EMenu::Title;
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& L, float)
 	{
 		if (bPadNow && L.Impact > 3.f) PlayDynamicForceFeedback(FMath::Clamp(L.Impact / 16.f, .1f, 1.f) * FGameSettings::Live.Vibration, .16f, true, true, true, true);
@@ -83,7 +86,8 @@ float ARoundController::ViewScale() const
 
 bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 {
-	const bool bDown = Args.Event == IE_Pressed;
+	// The second of two quick clicks comes as a double click. It has to count as well, or arrows only listen to every other one.
+	const bool bDown = Args.Event == IE_Pressed || Args.Event == IE_DoubleClick;
 	if (bDown) bPadNow = Args.Key.IsGamepadKey();
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
 	const FGameSettings& Set = FGameSettings::Get();
@@ -122,6 +126,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		else if (!Round->IsOver())
 		{
 			if (K == Set.KeyOf(EAct::Build, false) || K == Set.KeyOf(EAct::Build, true)) { Round->SetBuilding(true); return true; }
+			if (K == Set.KeyOf(EAct::Trick, false) || K == Set.KeyOf(EAct::Trick, true)) { Round->Trick.Press(*Round); return true; }
 			if (K == Set.KeyOf(EAct::Wave, false) || K == Set.KeyOf(EAct::Wave, true)) { if (Round->CanStartWave()) Round->StartWave(); return true; }
 			if (Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == 0 && !Round->HasSetup())
 			{
@@ -169,14 +174,21 @@ void ARoundController::PlayerTick(float Dt)
 		// Being hit shakes the gamepad, and the player's own game speed counts for the whole round.
 		if (Round->News.CarHit > SeenHit && bPadNow) PlayDynamicForceFeedback(.55f * FGameSettings::Live.Vibration, .12f, true, false, true, false);
 		SeenHit = Round->News.CarHit;
-		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed); }
+		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed * UTunePanel::TimeScale); }
 	}
 	const bool bModal = bMenu || Panel->IsModal();
-	// The duck is the cursor. The F1 menu lies on top of everything and needs a real one, also while driving.
+	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-	const bool bTune = Tune && Tune->IsOpen();
+	const bool bTune = Tune && Tune->IsOpen(), bMouse = bTune || bModal;
 	bShowMouseCursor = bTune || (bModal && !bPadNow);
-	CurrentMouseCursor = bTune ? EMouseCursor::Default : EMouseCursor::None;
+	CurrentMouseCursor = EMouseCursor::Default;
+	if (bMouse != bMouseInMenus)
+	{
+		// While driving, the engine holds on to the mouse and hides it. In menus it has to let go completely.
+		bMouseInMenus = bMouse;
+		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
+		else SetInputMode(FInputModeGameOnly());
+	}
 	double X, Y;
 	if (bModal && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
 	{

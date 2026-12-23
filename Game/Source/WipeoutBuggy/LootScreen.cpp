@@ -4,6 +4,7 @@
 #include "Crowd.h"
 #include "LootField.h"
 #include "RoundGame.h"
+#include "WeaponAct.h"
 
 using namespace Sign;
 
@@ -17,7 +18,8 @@ namespace
 	FString Many(FName Weapon)
 	{
 		static const TMap<FName, FString> Words = { { "SharkPack", TEXT("Sharks") }, { "BeachBall", TEXT("Balls") }, { "CoconutMortar", TEXT("Coconuts") }, { "RubberDuckArmy", TEXT("Ducks") }, { "BoomerangSurfboard", TEXT("Boards") }, { "BubbleBlower", TEXT("Bubbles") },
-			{ "WhaleDrop", TEXT("Whales") }, { "TornadoDrift", TEXT("Tornadoes") }, { "HarpoonChain", TEXT("Dogs") }, { "GiantOctopus", TEXT("Arms") }, { "InflatableFlamingo", TEXT("Flamingos") }, { "MeteorLanding", TEXT("Meteors") }, { "PersonalWave", TEXT("Waves") } };
+			{ "TornadoDrift", TEXT("Tornadoes") }, { "HarpoonChain", TEXT("Dogs") }, { "GiantOctopus", TEXT("Arms") }, { "InflatableFlamingo", TEXT("Flamingos") }, { "MeteorLanding", TEXT("Meteors") }, { "PersonalWave", TEXT("Waves") } };
+		if (const FWeaponActMaker* M = FWeaponActMaker::Find(Weapon)) return M->Many;
 		const FString* W = Words.Find(Weapon);
 		return W ? *W : TEXT("Shots");
 	}

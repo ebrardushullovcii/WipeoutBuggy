@@ -221,11 +221,11 @@ bool UTunePanel::CheckCars()
 	return bGood;
 }
 
-bool UTunePanel::Changed(const FTuneLine& L) const { return !L.Key.IsNone() && L.Get && L.Default.IsSet() && FMath::Abs(L.Get() - L.Default.GetValue()) > L.Tiny; }
+bool UTunePanel::Changed(const FTuneLine& L) const { return (!L.Key.IsNone() || (!L.bKeep && !L.Press && L.Set)) && L.Get && L.Default.IsSet() && FMath::Abs(L.Get() - L.Default.GetValue()) > L.Tiny; }
 
 // ---------------------------------------------------------------- start and end
 
-FString UTunePanel::File() { return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), TEXT("DrivingTune.json")); }
+FString UTunePanel::File() { FString Copy; if (FParse::Value(FCommandLine::Get(), TEXT("TuneFile="), Copy)) return Copy; return FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggy"), TEXT("Saved"), TEXT("DrivingTune.json")); }
 
 UWorld* UTunePanel::World() const { return GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr; }
 ABuggyPawn* UTunePanel::Buggy() const { const UWorld* W = World(); const APlayerController* C = W ? W->GetFirstPlayerController() : nullptr; return C ? Cast<ABuggyPawn>(C->GetPawn()) : nullptr; }
@@ -235,7 +235,7 @@ void UTunePanel::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	FString Test;
 	const TCHAR* Line = FCommandLine::Get();
-	const bool bTest = FParse::Value(Line, TEXT("DriveTest="), Test) || FParse::Value(Line, TEXT("RoundTest="), Test) || FParse::Value(Line, TEXT("WeaponTest="), Test) || FParse::Value(Line, TEXT("TowerTest="), Test);
+	const bool bTest = FParse::Value(Line, TEXT("DriveTest="), Test) || FParse::Value(Line, TEXT("RoundTest="), Test) || FParse::Value(Line, TEXT("WeaponTest="), Test) || FParse::Value(Line, TEXT("TowerTest="), Test) || FParse::Value(Line, TEXT("RaceTest="), Test);
 	UBuggyTuning::Plain(); // remembers the untouched numbers before anything changes them
 	FTunePageMaker::All().Sort([](const FTunePageMaker& A, const FTunePageMaker& B) { return A.Order < B.Order; });
 	// Makers with the same name share a page, so any file can add lines to one that exists.
@@ -254,8 +254,13 @@ void UTunePanel::Initialize(FSubsystemCollectionBase& Collection)
 	if (IsRunningCommandlet() || !FSlateApplication::IsInitialized()) return;
 	Last = FPlatformTime::Seconds();
 	Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UTunePanel::Tick));
+	// A test with a copy of somebody's file reads it and never writes.
+	FString Copy;
+	if (FParse::Value(Line, TEXT("TuneFile="), Copy)) Load();
 	if (bTest) return;
-	Load();
+	// Tests of the menus want the menu, but neither the player's numbers nor to change them.
+	bGuest = FParse::Value(Line, TEXT("MenuTest="), Test);
+	if (!bGuest) Load();
 	Keys = MakeShared<FTuneKeys>(this);
 	FSlateApplication::Get().RegisterInputPreProcessor(Keys);
 }
@@ -349,7 +354,7 @@ void UTunePanel::ChangeLine(int32 Line, int32 Way)
 void UTunePanel::ResetLine(int32 Line)
 {
 	if (!Pages.IsValidIndex(Page) || !Pages[Page].Lines.IsValidIndex(Line) || Locked(Pages[Page].Lines[Line])) return;
-	Reset(Pages[Page].Lines[Line]);
+	const FTuneLine& L = Pages[Page].Lines[Line]; if (L.Set && L.Default.IsSet() && !L.bCareful) L.Set(L.Default.GetValue()); // also for lines that aren't saved
 	Save();
 }
 
@@ -421,7 +426,7 @@ bool UTunePanel::Wheel(const FVector2D& At, float Clicks)
 	if (S.Part == ETunePart::None) return false;
 	const int32 Way = Clicks > 0.f ? 1 : -1;
 	const bool bLine = S.Part >= ETunePart::Slider && S.Part <= ETunePart::Value && Pages[Page].Lines.IsValidIndex(S.Index);
-	if (bLine && Pages[Page].Lines[S.Index].Change) { Picked = S.Index; ChangeLine(S.Index, Way); }
+	if (bLine && Pages[Page].Lines[S.Index].Change && !Pages[Page].Lines[S.Index].bCareful) { Picked = S.Index; ChangeLine(S.Index, Way); }
 	else Panel->ScrollBy(-3.f * Way);
 	return true;
 }
@@ -503,7 +508,7 @@ void UTunePanel::Load()
 void UTunePanel::Save()
 {
 	KeepSetup();
-	if (!Keys) return; // test drives never write the player's file
+	if (!Keys || bGuest) return; // tests never write the player's file
 	// Only what differs from the default is kept, so everything else follows a new version's defaults.
 	const auto Entry = [this](const FTuneLine& L, double Raw, const FString& Now)
 	{
@@ -534,7 +539,7 @@ void UTunePanel::Save()
 	for (const FName K : Known) if (K != "Buggy" && (Cars[K].Of[0].Num() || Cars[K].Of[1].Num() || Cars[K].Of[2].Num())) Rest->SetArrayField(K.ToString(), Three(K));
 	Root->SetObjectField(TEXT("cars"), Rest);
 	const TSharedRef<FJsonObject> Others = MakeShared<FJsonObject>();
-	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (!L.bSetup && Changed(L)) Others->SetObjectField(L.Key.ToString(), Entry(L, L.Get(), L.Text()));
+	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (!L.bSetup && !L.Key.IsNone() && Changed(L)) Others->SetObjectField(L.Key.ToString(), Entry(L, L.Get(), L.Text()));
 	Root->SetObjectField(TEXT("other"), Others);
 	FString Json;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));

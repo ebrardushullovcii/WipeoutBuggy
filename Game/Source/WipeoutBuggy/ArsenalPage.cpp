@@ -5,6 +5,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
+#include "WeaponAct.h"
 
 namespace ArsenalPage
 {
@@ -60,9 +61,15 @@ namespace ArsenalPage
 		const struct { const TCHAR* Text; const TCHAR* Name; int32 Most; } All[] = {
 			{ TEXT("Personal wave"), TEXT("PersonalWave"), 5 }, { TEXT("Shark pack"), TEXT("SharkPack"), 5 }, { TEXT("Beach ball"), TEXT("BeachBall"), 5 }, { TEXT("Coconut mortar"), TEXT("CoconutMortar"), 5 }, { TEXT("Rubber duck army"), TEXT("RubberDuckArmy"), 5 },
 			{ TEXT("Boomerang surfboard"), TEXT("BoomerangSurfboard"), 5 }, { TEXT("Tornado drift: drift for 2 seconds"), TEXT("TornadoDrift"), 5 }, { TEXT("Meteor landing: jump"), TEXT("MeteorLanding"), 5 }, { TEXT("Fire trail: boost"), TEXT("FireTrail"), 5 }, { TEXT("Bubble blower"), TEXT("BubbleBlower"), 5 },
-			{ TEXT("Whale drop"), TEXT("WhaleDrop"), 5 }, { TEXT("Loud speakers"), TEXT("LoudSpeakers"), 5 }, { TEXT("Disco ball"), TEXT("DiscoBall"), 5 }, { TEXT("Harpoon chain"), TEXT("HarpoonChain"), 5 }, { TEXT("Giant octopus"), TEXT("GiantOctopus"), 5 }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo"), 5 },
+			{ TEXT("Loud speakers"), TEXT("LoudSpeakers"), 5 }, { TEXT("Disco ball"), TEXT("DiscoBall"), 5 }, { TEXT("Harpoon chain"), TEXT("HarpoonChain"), 5 }, { TEXT("Giant octopus"), TEXT("GiantOctopus"), 5 }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo"), 5 },
 			{ TEXT("SUPER: Pinball"), TEXT("Pinball"), 1 }, { TEXT("SUPER: Tsunami"), TEXT("Tsunami"), 1 } };
 		for (const auto& W : All) Line(P, Me, W.Text, W.Name, W.Most, false, FName(W.Name) == "PersonalWave" ? 1 : 0);
+		// Weapons in their own files bring their lines along.
+		for (const FWeaponActMaker* M : FWeaponActMaker::All()) for (const FDataRow& R : FGameData::Get().Table("weapons").Rows) if (R.Cells[0] == M->Weapon)
+		{
+			const bool bSuper = R.Text("Kind") == TEXT("Super");
+			Line(P, Me, *((bSuper ? TEXT("SUPER: ") : TEXT("")) + R.Text("DisplayName")), FName(M->Weapon), bSuper ? 1 : 5, false, 0);
+		}
 		P.Action(TEXT("Take everything off the car"), [Me] { Fill(Round(Me->World()), {}, {}); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d of 6 slots used"), R ? R->Arms()->Load.Weapons.Num() : 0); });
 	}, Shown);
 
@@ -106,10 +113,26 @@ namespace ArsenalPage
 	static FTunePageMaker TasteLines(TEXT("Weapon habits"), 44, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		P.Switch(TEXT("Every weapon picks its own targets (off: anyone in reach)"), "WeaponTastes", [] { return AArsenal::bTastes; }, [](bool b) { AArsenal::bTastes = b; }).Starts(0);
-		P.Switch(TEXT("Surfers who get blown away knock others over"), "Bowling", [] { return AArsenal::bBowling; }, [](bool b) { AArsenal::bBowling = b; }).Starts(0);
-		P.Switch(TEXT("Rubber ducks burst when somebody hits you"), "DucksHitBack", [] { return AArsenal::bDucksHitBack; }, [](bool b) { AArsenal::bDucksHitBack = b; }).Starts(0);
-		P.Number(TEXT("Beach ball grows with every 50 hits, 0 is never"), TEXT("%"), "BallGrowth", 0.5, 0, 25, 1, [] { return AArsenal::BallGrowth; }, [](double V) { AArsenal::BallGrowth = V; }).Starts(0);
+		P.Choice(TEXT("Personal wave"), "WaveBeat", [] { return TArray<FString>{ TEXT("Every 3.5 s"), TEXT("Every 5 s, hits harder") }; }, [] { return AArsenal::WaveBeat; }, [](int32 I) { AArsenal::WaveBeat = I; }).Starts(0);
+		P.Switch(TEXT("Every weapon picks its own targets (off: anyone in reach)"), "WeaponTastes", [] { return AArsenal::bTastes; }, [](bool b) { AArsenal::bTastes = b; }).Starts(1);
+		P.Switch(TEXT("Surfers who get blown away knock others over"), "Bowling", [] { return AArsenal::bBowling; }, [](bool b) { AArsenal::bBowling = b; }).Starts(1);
+		P.Switch(TEXT("Rubber ducks burst when somebody hits you"), "DucksHitBack", [] { return AArsenal::bDucksHitBack; }, [](bool b) { AArsenal::bDucksHitBack = b; }).Starts(1);
+		P.Number(TEXT("Beach ball grows with every 50 hits, 0 is never"), TEXT("%"), "BallGrowth", 0.5, 0, 25, 1, [] { return AArsenal::BallGrowth; }, [](double V) { AArsenal::BallGrowth = V; }).Starts(2.5);
 		P.Action(TEXT("Make the beach ball 500 hits older"), [Me] { if (ARoundGame* R = Round(Me->World())) R->Arms()->BallHits += 500; }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%.0f%% of its first size"), R ? R->Arms()->BallSize() * 100.f : 100.f); });
+	}, Shown);
+
+	static FTunePageMaker SizeLines(TEXT("Weapon sizes"), 45, [](FTunePage& P, UTunePanel&)
+	{
+		P.Number(TEXT("All weapons"), TEXT("%"), "SizeAll", 5, 20, 300, 0, [] { return AArsenal::SizeAll * 100.0; }, [](double V) { AArsenal::SizeAll = V / 100.0; }).Starts(100);
+		static const TPair<const TCHAR*, const TCHAR*> All[] = { { TEXT("Personal wave"), TEXT("PersonalWave") }, { TEXT("Shark pack"), TEXT("SharkPack") }, { TEXT("Beach ball"), TEXT("BeachBall") }, { TEXT("Coconut mortar"), TEXT("CoconutMortar") },
+			{ TEXT("Rubber duck army"), TEXT("RubberDuckArmy") }, { TEXT("Boomerang surfboard"), TEXT("BoomerangSurfboard") }, { TEXT("Tornado drift"), TEXT("TornadoDrift") }, { TEXT("Meteor landing"), TEXT("MeteorLanding") }, { TEXT("Fire trail"), TEXT("FireTrail") },
+			{ TEXT("Bubble blower"), TEXT("BubbleBlower") }, { TEXT("Harpoon chain"), TEXT("HarpoonChain") }, { TEXT("Inflatable flamingo"), TEXT("InflatableFlamingo") }, { TEXT("SUPER: Pinball"), TEXT("Pinball") }, { TEXT("SUPER: Tsunami"), TEXT("Tsunami") } };
+		const auto Slider = [&P](const TCHAR* Text, const TCHAR* Weapon)
+		{
+			const FName Name(Weapon);
+			P.Number(Text, TEXT("%"), FName(*(FString(TEXT("Size")) + Weapon)), 5, 20, 300, 0, [Name] { const float* S = AArsenal::SizeOf.Find(Name); return S ? *S * 100.0 : 100.0; }, [Name](double V) { AArsenal::SizeOf.Add(Name, V / 100.0); }).Starts(100);
+		};
+		for (const auto& W : All) Slider(W.Key, W.Value);
+		for (const FWeaponActMaker* M : FWeaponActMaker::All()) for (const FDataRow& R : FGameData::Get().Table("weapons").Rows) if (R.Cells[0] == M->Weapon) Slider(*R.Text("DisplayName"), M->Weapon);
 	}, Shown);
 }

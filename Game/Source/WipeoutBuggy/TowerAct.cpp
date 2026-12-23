@@ -214,23 +214,33 @@ namespace TowerFit
 		return Free;
 	}
 
-	bool Fits(const ARoundGame& Round, int32 Site, FName Type)
+	/** Away from the squares there are trees and rocks. The rules look at 8 x 8 metres, and the ramp is bigger than that. */
+	static bool Clear(const ARoundGame& Round, const FTowerSite& S, float Yaw)
 	{
-		if (Type != "RampTower" || !Round.Map().Sites.IsValidIndex(Site)) return true;
-		// The ground never changes, so every place is measured once. It goes by where it is and not by its number, because free places can reuse one.
-		const FVector& At = Round.Map().Sites[Site].Where;
-		static TMap<TPair<TWeakObjectPtr<const UWorld>, FIntPoint>, bool> Known;
-		const TPair<TWeakObjectPtr<const UWorld>, FIntPoint> Key(Round.GetWorld(), FIntPoint(FMath::RoundToInt(At.X / 10.), FMath::RoundToInt(At.Y / 10.)));
-		if (const bool* Is = Known.Find(Key)) return *Is;
-		const FTowerSite& S = Round.Map().Sites[Site];
-		float Low; bool bFits = false;
-		for (int32 i = 0; i < 2 && !bFits; ++i) bFits = Level(Round.GetWorld(), S.Where, S.Yaw + 90.f * i, Low);
-		return Known.Add(Key, bFits);
+		if (!S.bAdded || !Round.Crowd() || !Round.Crowd()->Grid.IsLoaded()) return true;
+		const FTransform At(FRotator(0, Yaw, 0), S.Where);
+		for (int32 Y = -8; Y <= 8; ++Y) for (int32 X = -5; X <= 5; ++X)
+		{
+			const FVector P = At.TransformPosition(FVector(X * 100., Y * 100., 0));
+			if (!Round.Crowd()->Grid.CanWalk(FVector2f(P.X, P.Y))) return false;
+		}
+		return true;
 	}
 
-	FTransform Stand(const ARoundGame& Round, int32 Site, FName Type)
+	bool Fits(const ARoundGame& Round, const FTowerSite& S, FName Type)
 	{
-		const FTowerSite& S = Round.Map().Sites[Site];
+		if (Type != "RampTower") return true;
+		const auto Look = [&] { float Low; for (int32 i = 0; i < 2; ++i) if (Level(Round.GetWorld(), S.Where, S.Yaw + 90.f * i, Low) && Clear(Round, S, S.Yaw + 90.f * i)) return true; return false; };
+		if (S.bAdded) return Look();
+		// The ground under a square never changes, so each one is measured once.
+		static TMap<TPair<TWeakObjectPtr<const UWorld>, FIntPoint>, bool> Known;
+		const TPair<TWeakObjectPtr<const UWorld>, FIntPoint> Key(Round.GetWorld(), FIntPoint(FMath::RoundToInt(S.Where.X / 10.), FMath::RoundToInt(S.Where.Y / 10.)));
+		if (const bool* Is = Known.Find(Key)) return *Is;
+		return Known.Add(Key, Look());
+	}
+
+	FTransform Stand(const ARoundGame& Round, const FTowerSite& S, FName Type)
+	{
 		FTransform Out(FRotator(0, S.Yaw, 0), S.Where);
 		if (Type != "RampTower") return Out;
 		const UWorld* W = Round.GetWorld();
@@ -243,7 +253,7 @@ namespace TowerFit
 			float Yaw = S.Yaw + 90.f * i, Low;
 			FVector Way = FRotator(0, Yaw + 90.f, 0).Vector(); // her front is +Y
 			if ((Way | Road) < 0.) { Yaw += 180.f; Way = -Way; }
-			const bool bLevel = Level(W, S.Where, Yaw, Low);
+			const bool bLevel = Level(W, S.Where, Yaw, Low) && Clear(Round, S, Yaw);
 			const int32 Front = Runway(W, S.Where, Way), Back = Runway(W, S.Where, -Way);
 			float Score = Front + Back + FMath::Min(Front, Back) + (bLevel ? 100.f : 0.f) + 4.f * float(Way | Road);
 			// A linked square in the way will have a tower sooner or later.
@@ -255,7 +265,7 @@ namespace TowerFit
 
 	void Room(const ARoundGame& Round, int32 Site, FName Type, int32& Front, int32& Back)
 	{
-		const FTransform At = Stand(Round, Site, Type);
+		const FTransform At = Stand(Round, Round.Map().Sites[Site], Type);
 		const FVector Way = At.GetRotation().GetRightVector();
 		Front = Runway(Round.GetWorld(), Round.Map().Sites[Site].Where, Way); Back = Runway(Round.GetWorld(), Round.Map().Sites[Site].Where, -Way);
 	}

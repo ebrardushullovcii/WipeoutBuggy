@@ -5,15 +5,24 @@
 #include "TowerActor.h"
 
 // ---------------------------------------------------------------- the way, in one place
-// Everything here that has to know how surfers get to the tank asks these two. When they stop following roads, only these change.
+// Everything here that has to know how surfers get to the tank asks these two, on the roads and away from them.
 
 FVector2f ACrowd::BackFrom(const FSurfer& S, float Metres) const
 {
 	if (S.Info->bFlies) return S.Flat() + (S.Flat() - Map->Tank).GetSafeNormal() * Metres * 100.f; // straight away from the tank
-	return Map->Roads[S.Road].At(FMath::Max(S.Along - Metres, 0.f), S.Off);
+	if (!IsOffRoad(S)) return Map->Roads[S.Road].At(FMath::Max(S.Along - Metres, 0.f), S.Off);
+	// Uphill on the walking grid, step by step, and never into a wall or the sea.
+	FVector2f At = S.Flat();
+	for (float Left = Metres; Left > 0.f; Left -= 2.f)
+	{
+		const FVector2f Down = Grid.Way(S.Gate, At), Up = Down.IsNearlyZero() ? (At - Map->Tank).GetSafeNormal() : -Down, Next = At + Up * FMath::Min(Left, 2.f) * 100.f;
+		if (!Grid.CanWalk(Next)) break;
+		At = Next;
+	}
+	return At;
 }
 
-float ACrowd::LeftToTank(const FSurfer& S) const { return S.Info->bFlies ? FVector2f::Distance(S.Flat(), Map->Tank) / 100.f : Map->Roads[S.Road].Length() - S.Along; }
+float ACrowd::LeftToTank(const FSurfer& S) const { return S.Info->bFlies ? FVector2f::Distance(S.Flat(), Map->Tank) / 100.f : IsOffRoad(S) ? S.Left : Map->Roads[S.Road].Length() - S.Along; }
 
 // ---------------------------------------------------------------- what can happen to them
 
@@ -26,7 +35,7 @@ bool ACrowd::TurnBack(FSurfer& S, int32 ByTower)
 	S.BackLeft = Round->Rule("TurnBackMeters");
 	S.Lure = 0; S.bLureThere = false; S.Tower = INDEX_NONE; S.AngryUntil = 0;
 	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
-	if (S.Mood == ESurferMood::Gather || S.Mood == ESurferMood::HitTower || S.Mood == ESurferMood::Chase) SetMood(S, ESurferMood::GoHome);
+	if (S.Mood == ESurferMood::Gather || S.Mood == ESurferMood::HitTower || S.Mood == ESurferMood::Chase) SetMood(S, OnTheWay(S));
 	return true;
 }
 
@@ -38,7 +47,7 @@ void ACrowd::WrongWay(FSurfer& S, float Seconds)
 
 bool ACrowd::Slip(FSurfer& S, float Seconds, int32 ByTower)
 {
-	if (S.bDead || S.Info->bBoss || S.Info->bFlies || !CanStop(S) || (S.Mood != ESurferMood::Walk && S.Mood != ESurferMood::GoHome && S.Mood != ESurferMood::Chase)) return false;
+	if (S.bDead || S.Info->bBoss || S.Info->bFlies || !CanStop(S) || (S.Mood != ESurferMood::Walk && S.Mood != ESurferMood::GoHome && S.Mood != ESurferMood::Chase && S.Mood != ESurferMood::Roam)) return false;
 	Stop(S, Seconds, false, ByTower);
 	// Feet first, a little slide, and up again once the time is over.
 	const float A = FMath::DegreesToRadians(S.Yaw);
@@ -107,12 +116,13 @@ bool ACrowd::MoveTricked(FSurfer& S, float Dt, float Pace, const FVector2f& Away
 	S.Yaw += FMath::FindDeltaAngleDegrees(S.Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X))) * FMath::Min(9.f * Dt, 1.f);
 	Play(S, ESurferClip::Run, 1.35f);
 	if (bBack) S.BackLeft = FMath::Max(S.BackLeft - Run * Dt / 100.f, 0.f);
-	if (!S.Info->bFlies)
+	if (IsOffRoad(S)) { if (To.Size() < 60.f) { S.BackLeft = 0.f; S.WrongUntil = 0; } } // a wall or the sea behind them
+	else if (!S.Info->bFlies)
 	{
 		S.Along = Nearest(S, 12.f);
 		// Back at the very start there is nowhere left to run.
 		if (S.Along < 3.f) { S.BackLeft = 0.f; S.WrongUntil = 0; }
 	}
-	if (S.BackLeft <= 0.f && Now >= S.WrongUntil && S.Mood != ESurferMood::GoHome) SetMood(S, ESurferMood::GoHome);
+	if (S.BackLeft <= 0.f && Now >= S.WrongUntil && S.Mood != OnTheWay(S)) SetMood(S, OnTheWay(S));
 	return true;
 }

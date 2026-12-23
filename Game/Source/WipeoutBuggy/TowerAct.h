@@ -114,8 +114,9 @@ private:
 /** Where on a square a tower can stand. Most fit everywhere. Kicker's ramp needs level ground, and room to drive up to it. */
 namespace TowerFit
 {
-	bool Fits(const ARoundGame& Round, int32 Site, FName Type);
-	FTransform Stand(const ARoundGame& Round, int32 Site, FName Type);
+	/** For squares and for free places, also one that isn't in the map's list yet. Its Near has to be measured. */
+	bool Fits(const ARoundGame& Round, const FTowerSite& Site, FName Type);
+	FTransform Stand(const ARoundGame& Round, const FTowerSite& Site, FName Type);
 	/** How many steps of 3 m are free to drive in front and behind, up to 9. */
 	void Room(const ARoundGame& Round, int32 Site, FName Type, int32& Front, int32& Back);
 }

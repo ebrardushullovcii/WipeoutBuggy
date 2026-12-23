@@ -73,6 +73,8 @@ private:
 	int32 LostJump = 0, LostTime = 0, LostNever = 0;
 	double GoalChest = -1;
 	TArray<TSharedPtr<FJsonValue>> Supers;
+	/** Every chest: its wave, the cards in it and the one that was taken. */
+	TArray<TSharedPtr<FJsonValue>> CardLog;
 	int32 TourStep = 0, FromWave = 0, StartXp = 0;
 	float MostSeconds = 0.f;
 	/** Over a ramp on purpose: which tower, from which side (0 not now), and when next. */

@@ -408,25 +408,24 @@ private:
 		K.To = S->Pos + FVector(0, 0, 90);
 		const float Heavy = Light(*S) ? 1.f : 1.f + T.Stat("KickHeavy");
 		const float Damage = (K.bGold ? T.Stat("GoldenDamage") : T.Stat("KickDamage")) * Heavy;
-		const FRoad& Road = R.Map().Roads[S->Road];
-		const float Length = K.bGold ? 999.f : T.Stat("KickLength", 28.f), Back = FMath::Min3(Length, 60.f, S->Along);
+		const float Length = K.bGold ? 999.f : T.Stat("KickLength", 28.f), Back = C->IsOffRoad(*S) ? FMath::Min(Length, 60.f) : FMath::Min3(Length, 60.f, S->Along);
 		FBowl W{ S->Road, S->Along, FMath::Min(Length, S->Along), S->Off, (K.bGold ? T.Stat("GoldenWidth") : T.Stat("KickWidth")) * 100.f, Damage, 0.f, 0.f, S->Along, K.bGold };
 		W.Flight = FMath::Max(W.Length / (K.bGold ? 62.f : 38.f), 0.15f);
 		W.Done.Add(S->Id);
 		// Through the air, and down again exactly that far back on the road.
-		const FVector2f To = Road.At(FMath::Max(S->Along - Back, 0.f), S->Off);
+		const FVector2f To = C->BackFrom(*S, Back);
 		const float Air = FMath::Clamp(0.6f + Back * 0.012f, 0.65f, 1.35f);
 		const FVector Throw((To.X - S->Pos.X) / Air, (To.Y - S->Pos.Y) / Air, 0.5f * 1500.f * Air);
 		S->Kick = Throw;
-		const float Dest = FMath::Max(S->Along - Back, 0.f);
 		const FVector Hit = S->Pos;
+		const bool bRolls = !C->IsOffRoad(*S); // surfers only bowl over others along a road
 		C->Hurt(*S, Damage, Me());
 		if (!S->bDead)
 		{
 			S->Kick = FVector::ZeroVector;
-			if (!S->Info->bBoss && (Light(*S) || T.Stat("KickHeavy") > 0.f)) { S->Along = Dest; S->Tower = INDEX_NONE; C->KnockDown(*S, Throw); S->HeldBy = T.Index; S->HeldUntil = C->Clock() + 3.0; }
+			if (!S->Info->bBoss && (Light(*S) || T.Stat("KickHeavy") > 0.f)) { C->SetBack(*S, Back); C->KnockDown(*S, Throw); S->HeldBy = T.Index; S->HeldUntil = C->Clock() + 3.0; }
 		}
-		Bowls.Add(MoveTemp(W));
+		if (bRolls) Bowls.Add(MoveTemp(W));
 		R.Fx()->Ring(Hit, K.bGold ? 900.f : 420.f, K.bGold ? Sun : Milk, 0.35f);
 		R.Fx()->Burst(Hit + FVector(0, 0, 60), K.bGold ? 60 : 16, K.bGold ? 1.6f : 0.8f, K.bGold ? Sun : Milk, K.bGold ? Flame : Sun, K.bGold ? 1.3f : 0.4f);
 		if (K.bGold && R.Car()) R.Car()->Shake(FMath::Clamp(1.f - FVector::Dist(R.Car()->GetActorLocation(), Hit) / 6000.f, 0.f, 0.6f));

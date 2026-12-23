@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BuildRules.h"
+#include "CarTrick.h"
 #include "Crowd.h"
 #include "GameData.h"
 #include "GameFramework/Actor.h"
@@ -113,7 +115,7 @@ public:
 	// ---- what a player can do
 	void Restart();
 	/** Counts from the next Restart() on. */
-	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = true; Difficulty = S.Difficulty; }
+	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = bNewSetup = true; Difficulty = S.Difficulty; }
 	bool HasSetup() const { return bSetup; }
 	/** Goes up with every new round. */
 	int32 Serial = 0;
@@ -121,6 +123,8 @@ public:
 	FName DriverName() const { return bSetup ? Setup.Driver : FName("NanaNitro"); }
 	/** Whose bonus counts. The same, except for Kevin, who tries somebody else's every round. */
 	FName ActingDriver() const { return Acting; }
+	/** Whose bonus counts: the driver's own, or for Kevin anybody's. */
+	static FName WhoActs(FName Driver);
 	/** For the F1 menu: somebody else takes the wheel, right now. */
 	void SwapDriver(FName Name);
 	static inline bool bDriverBonus = true;
@@ -143,9 +147,13 @@ public:
 	bool CanBuild(int32 Site, FName Type) const;
 	/** Is the ground right for this kind of tower? */
 	bool Fits(int32 Site, FName Type) const;
-	/** Where on its square it will stand, and which way it looks. */
+	/** Where on its place it will stand, and which way it looks. */
 	FTransform Stand(int32 Site, FName Type) const;
+	/** A tower built away from the squares stands so close to this one that this kind doesn't fit. Without a kind: that no other fits. */
+	bool IsCrowded(int32 Site, FName Type = NAME_None) const;
 	ATowerActor* Build(int32 Site, FName Type);
+	/** Away from the squares. Checks the rules once more, pays and builds. */
+	ATowerActor* BuildAt(const FBuildSpot& Spot, FName Type);
 	bool PayUpgrade(ATowerActor& T, int32 Path);
 	bool FreeUpgrade(ATowerActor& T, int32 Path);
 	bool PayRepair(ATowerActor& T);
@@ -160,6 +168,8 @@ public:
 	void TakeCar();
 	void Splash(const FVector& At, float Size);
 	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
+	/** This many surfers land at one of the open places, like in a wave. */
+	void LandSurfers(int32 Count);
 	void DropSurfers(int32 Count, FName Enemy = "Surfer");
 	/** Sends nobody else this wave, so it ends with whoever is here. */
 	void SkipQueue() { Queue.Reset(); }
@@ -167,11 +177,13 @@ public:
 	void SetWeaponLevel(int32 Level);
 	/** A tower with these tiers on the closest square, whatever stood there before. */
 	ATowerActor* FreeTower(FName Type, int32 TierA, int32 TierB);
-	bool bEndlessHealth = false;
+	inline static bool bEndlessHealth = false;
 	/** The first so many of the four towers can be built. */
-	int32 KindsInPlay = 4;
+	inline static int32 KindsInPlay = 4;
 	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
-	static inline FName Mode = "Playtest";
+	static inline FName Mode = "Normal";
+	/** The list of waves for a map: the short test everywhere, or the map's own list. */
+	static FName WaveList(FName Map);
 	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }
 
 	// ---- called by surfers and towers
@@ -195,6 +207,9 @@ public:
 	void Noise2D(FName Sound, float Volume = 1.f);
 
 	// ---- for weapons and loot
+	/** The car's trick button. */
+	FCarTrick Trick;
+	void ResetTrick();
 	AArsenal* Arms() const { return Weapons; }
 	ALootField* Loot() const { return Chests; }
 	/** The world stands still while the player picks 1 of 3. */
@@ -289,7 +304,8 @@ private:
 	FName Acting = "NanaNitro";
 	bool bShield = false;
 	FRoundSetup Setup;
-	bool bSetup = false;
+	/** New from the menu, so its car counts. Starting over keeps the car you are in, also one from the F1 menu. */
+	bool bSetup = false, bNewSetup = false;
 	int32 SeenTuning = -1;
 	bool bEndless = false;
 	int32 UsualWaves = 0;

@@ -1,0 +1,106 @@
+#include "RaceData.h"
+#include "GameData.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/Csv/CsvParser.h"
+
+namespace
+{
+	/** Calls Row with a lookup by column name for every line of data/<File>.csv. */
+	void Read(const TCHAR* File, TFunctionRef<void(TFunctionRef<FString(const TCHAR*)>)> Row)
+	{
+		FString Text; const FString Path = FGameData::Folder() / File + TEXT(".csv");
+		if (!FFileHelper::LoadFileToString(Text, *Path)) { UE_LOG(LogTemp, Error, TEXT("Race: cannot read %s"), *Path); return; }
+		const FCsvParser Csv(Text);
+		const FCsvParser::FRows& Rows = Csv.GetRows();
+		if (Rows.IsEmpty()) return;
+		TMap<FString, int32> Head;
+		for (int32 i = 0; i < Rows[0].Num(); ++i) Head.Add(Rows[0][i], i);
+		for (int32 r = 1; r < Rows.Num(); ++r)
+		{
+			if (Rows[r].IsEmpty() || !*Rows[r][0]) continue;
+			Row([&](const TCHAR* Name) -> FString
+			{
+				const int32* i = Head.Find(Name);
+				if (!i) UE_LOG(LogTemp, Error, TEXT("Race: %s has no column %s"), File, Name);
+				return i && Rows[r].IsValidIndex(*i) ? FString(Rows[r][*i]) : FString();
+			});
+		}
+	}
+	using FGet = TFunctionRef<FString(const TCHAR*)>;
+	float N(FGet G, const TCHAR* C) { return FCString::Atof(*G(C)); }
+}
+
+FRaceData& FRaceData::Get()
+{
+	static FRaceData Data;
+	if (Data.Types.IsEmpty()) Data.Load();
+	return Data;
+}
+
+float FRaceData::Rule(FName Name) const
+{
+	const float* V = Rules.Find(Name);
+	if (!V) UE_LOG(LogTemp, Error, TEXT("Race: no rule %s"), *Name.ToString());
+	return V ? *V : 0.f;
+}
+
+const FRaceTrackRow& FRaceData::Track(FName Name) const
+{
+	static const FRaceTrackRow Unknown;
+	const FRaceTrackRow* T = Tracks.FindByPredicate([Name](const FRaceTrackRow& X) { return X.Name == Name; });
+	if (!T) UE_LOG(LogTemp, Error, TEXT("Race: no track %s in race_tracks.csv"), *Name.ToString());
+	return T ? *T : Unknown;
+}
+
+void FRaceData::Load()
+{
+	Types.Reset(); Rivals.Reset(); Points.Reset(); Rules.Reset(); Tracks.Reset();
+	Read(TEXT("race_types"), [this](FGet G)
+	{
+		FRaceType T;
+		T.Name = *G(TEXT("Name")); T.Title = G(TEXT("DisplayName"));
+		T.Mass = N(G, TEXT("Mass")); T.TopSpeed = N(G, TEXT("TopSpeed")); T.Accel = N(G, TEXT("Accel")); T.BoostSpeed = N(G, TEXT("BoostSpeed"));
+		T.BoostSeconds = N(G, TEXT("BoostSeconds")); T.BoostPerSecond = N(G, TEXT("BoostPerSecond")); T.SideGrip = N(G, TEXT("SideGrip"));
+		T.Toughness = N(G, TEXT("Toughness")); T.RamPower = N(G, TEXT("RamPower")); T.RamDamage = N(G, TEXT("RamDamage"));
+		Types.Add(T.Name, T);
+	});
+	Read(TEXT("race_rivals"), [this](FGet G)
+	{
+		FRaceRivalRow R;
+		R.Name = *G(TEXT("Name")); R.Title = G(TEXT("DisplayName")); R.Type = *G(TEXT("Type"));
+		R.Number = N(G, TEXT("Number")); R.Grid = N(G, TEXT("Grid")); R.Pace = N(G, TEXT("Pace")); R.Fight = N(G, TEXT("Fight")); R.Brave = N(G, TEXT("Brave"));
+		R.Slips = N(G, TEXT("SlipsPerMinute")); R.ItemWait = N(G, TEXT("ItemWait")); R.Lane = N(G, TEXT("Lane")); R.Tricks = N(G, TEXT("Tricks"));
+		Rivals.Add(R);
+	});
+	static const TCHAR* Order[] = { TEXT(""), TEXT("Balloon"), TEXT("Banana"), TEXT("Wave"), TEXT("Gull") };
+	Read(TEXT("race_items"), [this](FGet G)
+	{
+		for (int32 i = 1; i < 5; ++i) if (G(TEXT("Name")) == Order[i])
+		{
+			FRaceItemRow& R = Items[i];
+			R.Title = G(TEXT("DisplayName")); R.Damage = N(G, TEXT("Damage")); R.SpinSeconds = N(G, TEXT("SpinSeconds")); R.Reach = N(G, TEXT("Reach"));
+			R.Speed = N(G, TEXT("Speed")); R.Radius = N(G, TEXT("Radius")); R.Seconds = N(G, TEXT("Seconds"));
+			R.Front = N(G, TEXT("FrontWeight")); R.Middle = N(G, TEXT("MiddleWeight")); R.Back = N(G, TEXT("BackWeight"));
+		}
+	});
+	Read(TEXT("race_points"), [this](FGet G) { Points.Add(*G(TEXT("Name")), { G(TEXT("DisplayName")), G(TEXT("Call")), (int32)N(G, TEXT("StyleHits")) }); });
+	Read(TEXT("race_rules"), [this](FGet G) { Rules.Add(*G(TEXT("Name")), N(G, TEXT("Value"))); });
+	Read(TEXT("race_tracks"), [this](FGet G)
+	{
+		FRaceTrackRow& T = Tracks.AddDefaulted_GetRef();
+		T.Name = *G(TEXT("Name")); T.Title = G(TEXT("DisplayName")); T.OpensMap = *G(TEXT("OpensMap")); T.Won = G(TEXT("WonText")); T.Lost = G(TEXT("LostText")); T.RivalPace = N(G, TEXT("RivalPace"));
+	});
+	Read(TEXT("race_places"), [this](FGet G)
+	{
+		const FName Of = *G(TEXT("Track"));
+		if (FRaceTrackRow* T = Tracks.FindByPredicate([Of](const FRaceTrackRow& X) { return X.Name == Of; })) T->Places.Add({ G(TEXT("DisplayName")), N(G, TEXT("Station")) });
+	});
+	// For balancing: -RaceSet=LevelPace:1.02,PackHold:0.05 changes rules without touching the file.
+	FString Set;
+	if (FParse::Value(FCommandLine::Get(), TEXT("RaceSet="), Set, false))
+	{
+		TArray<FString> Parts; Set.ParseIntoArray(Parts, TEXT(","));
+		for (const FString& P : Parts) { FString K, V; if (P.Split(TEXT(":"), &K, &V)) Rules.Add(*K, FCString::Atof(*V)); }
+	}
+}
