@@ -11,6 +11,7 @@
 #include "Dom/JsonValue.h"
 #include "Endless.h"
 #include "Engine/World.h"
+#include "Finds.h"
 #include "HAL/PlatformTime.h"
 #include "LootField.h"
 #include "MergedTowers.h"
@@ -220,6 +221,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
 
 	// ---- towers
+	const AFinds* Finds = AFinds::Of(&R);
 	FList All, Merges;
 	TMap<const ATowerActor*, int32> Places;
 	for (const ATowerActor* T : R.Towers)
@@ -230,7 +232,9 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		Put(One, TEXT("kind"), T->Info->Name); One->SetNumberField(TEXT("square"), T->Site->Id); PutPlace(One, T->Site->Where);
 		if (T->Site->bAdded) { One->SetBoolField(TEXT("anywhere"), true); Put(One, TEXT("yaw"), T->Site->Yaw); Put(One, TEXT("base"), T->Site->Base); } // not on one of the map's squares
 		One->SetNumberField(TEXT("a"), T->Tier[0]); One->SetNumberField(TEXT("b"), T->Tier[1]);
-		Put(One, TEXT("bar"), T->Bar); One->SetBoolField(TEXT("free"), T->bFree);
+		float Bar = T->Bar;
+		const bool bGift = Finds && Finds->IsGift(*T, Bar); // the crown's upgrade is kept with the finds, or every tower would get one
+		Put(One, TEXT("bar"), Bar); One->SetBoolField(TEXT("free"), T->bFree && !bGift);
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsKnockedOut());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank, or when Whistler rescues again
@@ -252,6 +256,21 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		Merges.Add(MakeShared<FJsonValueObject>(Pair));
 	}
 	O->SetArrayField(TEXT("merges"), Merges);
+
+	// ---- what was found and won. Each of them only once per round
+	if (Finds)
+	{
+		const FFindsKept K = Finds->Kept();
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		One->SetBoolField(TEXT("duck"), K.bDuck); One->SetBoolField(TEXT("castle"), K.bCastle); One->SetBoolField(TEXT("leap"), K.bLeap); One->SetBoolField(TEXT("fished"), K.bFished);
+		One->SetNumberField(TEXT("wheel"), K.Wheel); One->SetNumberField(TEXT("curseEnds"), K.CurseEnds);
+		if (!K.Blessing.IsNone()) Put(One, TEXT("blessing"), K.Blessing);
+		if (!K.Curse.IsNone()) Put(One, TEXT("curse"), K.Curse);
+		FList Due;
+		for (const int32 What : K.Due) Due.Add(MakeShared<FJsonValueNumber>(What));
+		One->SetArrayField(TEXT("due"), Due);
+		O->SetObjectField(TEXT("finds"), One);
+	}
 
 	// ---- the car's weapons and effects, in the order of their places
 	const FLoadout& Load = R.Weapons->Load;
@@ -407,6 +426,19 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		if (One != Two && Here.IsValidIndex(One) && Here.IsValidIndex(Two) && Here[One] && Here[Two]) MergedTowers::Merge(R, *Here[One], *Here[Two]);
 	}
 	R.LinkTowers();
+
+	// ---- what was found and won. The wheel's blessing also counts for the car's health further down
+	if (const TSharedPtr<FJsonObject> One = Part(O, TEXT("finds"))) if (AFinds* Finds = AFinds::Of(&R))
+	{
+		FFindsKept K;
+		K.bDuck = Yes(One, TEXT("duck")); K.bCastle = Yes(One, TEXT("castle")); K.bLeap = Yes(One, TEXT("leap")); K.bFished = Yes(One, TEXT("fished"));
+		K.Wheel = Whole(One, TEXT("wheel"), 2); K.CurseEnds = Whole(One, TEXT("curseEnds"));
+		K.Blessing = RoundFile::Word(One, TEXT("blessing")); K.Curse = RoundFile::Word(One, TEXT("curse"));
+		const FList* Due = nullptr;
+		double What = 0.0;
+		if (One->TryGetArrayField(TEXT("due"), Due)) for (const TSharedPtr<FJsonValue>& V : *Due) if (K.Due.Num() < 8 && V && V->TryGetNumber(What) && What >= 0.0 && What <= 2.0) K.Due.Add(FMath::RoundToInt32(What));
+		Finds->PutBack(K);
+	}
 
 	// ---- where the round is
 	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), 100000) : Wave;
