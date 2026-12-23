@@ -1,0 +1,282 @@
+// The shared part of all maps' tricks: the clock of the big event, plain shapes, and handing the car its forces. The guide is docs/map-tricks.md.
+#include "MapTrick.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Components/StaticMeshComponent.h"
+#include "Crowd.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "LootField.h"
+#include "MapActors.h"
+#include "Materials/MaterialInterface.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
+#include "TunePanel.h"
+
+namespace
+{
+	const TCHAR* ShapePath[] = { TEXT("/Engine/BasicShapes/Cube.Cube"), TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Engine/BasicShapes/Sphere.Sphere") };
+	UStaticMesh* MeshOf(EToyShape Shape) { return Cast<UStaticMesh>(FSoftObjectPath(ShapePath[(int32)Shape]).TryLoad()); }
+}
+
+// ---------------------------------------------------------------- what a trick can use
+
+ARoundGame& FMapTrick::Round() const { return *Home->Round; }
+ACrowd& FMapTrick::Crowd() const { return *Home->Round->Crowd(); }
+ABuggyPawn* FMapTrick::Buggy() const { return Home->Round->Car(); }
+float FMapTrick::High(const FVector2f& At) const { return Crowd().Grid.HeightAt(At); }
+double FMapTrick::Now() const { return Crowd().Clock(); }
+bool FMapTrick::IsEventOn() const { return Home->Clock.Stage == EMapEvent::Now; }
+float FMapTrick::EventSeconds() const { return Home->Clock.Seconds; }
+float FMapTrick::EventShare() const { return Home->Plan ? FMath::Clamp(Home->Clock.Seconds / FMath::Max(Home->Plan->Seconds, .1f), 0.f, 1.f) : 0.f; }
+
+float FMapTrick::Carry(FVector& At, const FWalkGrid& Grid, float Dt)
+{
+	if (!Live) return 0.f;
+	const FVector2f Was(At.X, At.Y), By = Live->Slide(Was, Dt), New = Was + By;
+	// It stops where nobody could reach it any more.
+	if (By.IsZero() || !Grid.CanWalk(New)) return 0.f;
+	At.X = New.X; At.Y = New.Y;
+	return Grid.HeightAt(New) - Grid.HeightAt(Was);
+}
+
+FVector2f FMapTrick::Slope(const FVector2f& At) const
+{
+	constexpr float Step = 150.f;
+	return FVector2f(High(At + FVector2f(Step, 0)) - High(At - FVector2f(Step, 0)), High(At + FVector2f(0, Step)) - High(At - FVector2f(0, Step))) / (2.f * Step);
+}
+
+bool FMapTrick::IsFree(const FVector2f& At, float FromTank) const
+{
+	if (!Crowd().Grid.CanWalk(At) || FVector2f::Distance(At, Round().Map().Tank) < FromTank) return false;
+	for (const ATowerActor* T : Round().AllTowers()) if (T && FVector::DistSquared2D(T->GetActorLocation(), FVector(At.X, At.Y, 0)) < FMath::Square(900.)) return false;
+	return true;
+}
+
+void FMapTrick::SlideOn(FVector2f& At, FVector2f& Vel, const FVector2f& Pull, float Rub, float Air, float Dt) const
+{
+	constexpr float G = 981.f;
+	const FVector2f Force = Pull - Slope(At) * G;
+	const float Speed = Vel.Size();
+	if (Speed < 5.f && Force.Size() < Rub * G) { Vel = FVector2f::ZeroVector; return; }
+	Vel += Force * Dt;
+	// Rubbing only stops things, it never pushes them back.
+	const float Fast = Vel.Size();
+	if (Fast > 1.f) Vel *= FMath::Max(Fast - (Rub * G + Air * Fast) * Dt, 0.f) / Fast;
+	const FVector2f New = At + Vel * Dt;
+	if (Crowd().Grid.CanWalk(New)) At = New; else Vel *= -.35f;
+}
+
+bool FMapTrick::Shove(FSurfer& S, const FVector2f& By) const
+{
+	const FVector2f Was = S.Flat(), New = Was + By;
+	if (By.IsZero() || !Crowd().Grid.CanWalk(New)) return false;
+	S.Pos.X = New.X; S.Pos.Y = New.Y; S.Pos.Z += High(New) - High(Was);
+	return true;
+}
+
+bool FMapTrick::IsLight(const FSurfer& S) const
+{
+	return !S.bDead && !S.bOurs && !S.Info->bBoss && !Crowd().InAir(S) && S.Mood != ESurferMood::Held && S.Mood != ESurferMood::Fly;
+}
+
+void FMapTrick::Chests(const FVector2f& At, int32 Count, float Ring, bool bGold)
+{
+	ALootField* Loot = Round().Loot();
+	if (!Loot) return;
+	for (int32 i = 0; i < Count; ++i)
+	{
+		FVector2f Spot = At;
+		// Somewhere on a ring around it. After a few tries it lands right there.
+		for (int32 Try = 0; Try < 12 && Ring > 0.f; ++Try)
+		{
+			const float A = 2.f * PI * (i + Dice.FRandRange(-.3f, .3f)) / FMath::Max(Count, 1);
+			const FVector2f New = At + FVector2f(FMath::Cos(A), FMath::Sin(A)) * Ring * Dice.FRandRange(.6f, 1.f);
+			if (IsFree(New)) { Spot = New; break; }
+		}
+		const FVector Ground(Spot.X, Spot.Y, Round().Arms()->Floor(Spot, High(Spot) + 400.f));
+#if defined(WB_MAP_TRICKS)
+		if (bGold) { Loot->DropGold(Ground); continue; }
+#endif
+		Loot->Drop(Ground, false);
+	}
+}
+
+void FMapTrick::Put(EToyShape Shape, const FVector& Middle, const FVector& Size, const FLinearColor& Color, const FQuat& Turn, float Glow)
+{
+	const float Look[5] = { Color.R, Color.G, Color.B, Glow, 1.f };
+	Home->Shapes[(int32)Shape].Add(FTransform(Turn, Middle, Size / 100.), Look);
+}
+
+UStaticMeshComponent* FMapTrick::Wall(EToyShape Shape, const FVector& Size)
+{
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Home);
+	C->SetMobility(EComponentMobility::Movable);
+	C->SetStaticMesh(MeshOf(Shape));
+	C->SetVisibility(false);
+	C->SetCanEverAffectNavigation(false);
+	C->SetGenerateOverlapEvents(false);
+	C->SetCollisionObjectType(ECC_WorldDynamic);
+	C->SetCollisionResponseToAllChannels(ECR_Ignore);
+	C->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetUsingAbsoluteLocation(true);
+	C->SetUsingAbsoluteRotation(true);
+	C->SetUsingAbsoluteScale(true);
+	C->SetupAttachment(Home->GetRootComponent());
+	C->RegisterComponent();
+	C->SetWorldScale3D(Size / 100.);
+	Home->Walls.Add(C);
+	return C;
+}
+
+void FMapTrick::Place(UStaticMeshComponent* Wall, const FTransform& At, bool bThere)
+{
+	if (!Wall) return;
+	const bool bWas = Wall->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+	if (!bThere && !bWas) return;
+	// It moves like something solid while it is there, and only jumps to where it appears.
+	if (bThere) Wall->SetWorldLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, bWas ? ETeleportType::None : ETeleportType::TeleportPhysics);
+	if (bThere != bWas) Wall->SetCollisionEnabled(bThere ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+}
+
+// ---------------------------------------------------------------- the actor
+
+void UMapTrickStarter::OnWorldBeginPlay(UWorld& World)
+{
+	Super::OnWorldBeginPlay(World);
+	bool bMap = false;
+	if (TActorIterator<ADriveMap> It(&World); It) bMap = true;
+	if (!bMap) return;
+	const FName Name = ADriveMap::NameOf(&World);
+	if (!FMapTrickMaker::All().ContainsByPredicate([Name](const FMapTrickMaker* M) { return Name == M->Map; })) return;
+	if (AMapTricks* Is = World.SpawnActor<AMapTricks>()) Is->Open(Name);
+}
+
+AMapTricks::AMapTricks()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true; // to keep drawing. Everything else waits for the round's clock
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	RootComponent->SetMobility(EComponentMobility::Movable);
+}
+
+AMapTricks* AMapTricks::Get(const UWorld* World)
+{
+	if (World) if (TActorIterator<AMapTricks> It(World); It) return *It;
+	return nullptr;
+}
+
+bool AMapTricks::IsOn(const UWorld* World, const TCHAR* Map) { return World && ADriveMap::NameOf(World) == FName(Map) && Get(World); }
+
+FMapTrick* AMapTricks::On(UTunePanel* Panel)
+{
+	const AMapTricks* Me = Panel ? Get(Panel->World()) : nullptr;
+	return Me && Me->bBegun ? Me->Trick.Get() : nullptr;
+}
+
+void AMapTricks::Open(FName Map)
+{
+	MapName = Map;
+	Plan = FMapTables::Event(Map);
+	for (const FMapTrickMaker* M : FMapTrickMaker::All()) if (Map == M->Map) { Trick = M->Make(); break; }
+	if (Trick) { Trick->Home = this; Trick->Dice.Initialize(GetTypeHash(Map.ToString())); }
+	UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad());
+	for (int32 i = 0; i < (int32)EToyShape::Num; ++i)
+	{
+		UStaticMesh* Mesh = MeshOf((EToyShape)i);
+		if (!Mesh) continue;
+		Shapes[i].Mesh = FInstancePool::Make(this, Mesh, 5, true);
+		if (Paint) Shapes[i].Mesh->SetMaterial(0, Paint);
+		Meshes.Add(Shapes[i].Mesh);
+	}
+}
+
+void AMapTricks::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Trick && FMapTrick::Live == Trick.Get()) FMapTrick::Live = nullptr;
+	Super::EndPlay(Reason);
+}
+
+void AMapTricks::HandOver()
+{
+#if defined(WB_MAP_TRICKS)
+	if (ABuggyPawn* Car = Round->Car()) Car->SetPlace(Trick->Car);
+#endif
+}
+
+void AMapTricks::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	if (!Trick) return;
+	if (!Round) if (TActorIterator<ARoundGame> It(GetWorld()); It) { Round = *It; AddTickPrerequisiteActor(Round); }
+	if (!Round || !Round->Crowd() || !Round->Crowd()->Grid.IsLoaded()) return;
+	if (!bBegun) { bBegun = true; Trick->Begin(); FMapTrick::Live = Trick.Get(); }
+
+	const double Time = Round->Crowd()->Clock();
+	const float Passed = Seen < 0. || Time < Seen ? 0.f : FMath::Min(float(Time - Seen), .25f);
+	Seen = Time;
+	if (Serial != Round->Serial)
+	{
+		Serial = Round->Serial;
+		SeenWave = -1; bFought = bByHand = false;
+		Clock.Reset();
+		Trick->Car = FMapForces();
+		Trick->NewRound();
+	}
+	Run(Passed);
+	HandOver();
+
+	for (FInstancePool& P : Shapes) P.Begin();
+	Trick->Draw();
+	for (FInstancePool& P : Shapes) P.End();
+}
+
+void AMapTricks::Run(float Dt)
+{
+	const bool bFighting = Round->GetPhase() == ERoundPhase::Fighting, bAsked = Clock.IsAsked();
+	const int32 N = Round->GetPhase() == ERoundPhase::Ready ? Round->Wave() + 1 : Round->Wave();
+	if (N != SeenWave) { SeenWave = N; Trick->NewWave(N); }
+	// Whoever runs in a wave is over with it. One that was started by hand between two waves has its full time.
+	if (bFought && !bFighting && !bByHand) Clock.StopNow();
+	bFought = bFighting;
+	if (Dt > 0.f) Trick->Step(Dt);
+	if (!Plan || (Dt <= 0.f && !bAsked)) return;
+	if (bAsked && Clock.Stage == EMapEvent::Now) Trick->EventEnds();
+	switch (Clock.Move(*Plan, N, Round->WaveCount(), Round->IsEndless(), bFighting, bEventsCome, Dt))
+	{
+	case EMapEventNews::Soon: Trick->EventSoon(); break;
+	case EMapEventNews::Began: bByHand = bAsked; Trick->EventBegins(); break;
+	case EMapEventNews::Ended: Trick->EventEnds(); break;
+	case EMapEventNews::Past: Trick->EventPast(); break;
+	default: break;
+	}
+	if (Clock.Stage == EMapEvent::Now && Dt > 0.f) Trick->EventStep(Dt);
+}
+
+FString AMapTricks::EventText() const
+{
+	if (!Plan) return TEXT("-");
+	if (Clock.Stage == EMapEvent::Now) return FString::Printf(TEXT("%.0f of %.0f s"), Clock.Seconds, Plan->Seconds);
+	return Clock.Stage == EMapEvent::Soon ? FString::Printf(TEXT("Comes in wave %d"), Plan->Wave) : FString(TEXT("Enter"));
+}
+
+void AMapTricks::EventLines(FTunePage& P, UTunePanel& Panel, const TCHAR* Map)
+{
+	UTunePanel* Me = &Panel;
+	const FMapEventPlan* Plan = FMapTables::Event(FName(Map));
+	if (!Plan) return;
+	P.Action(*(TEXT("Start ") + Plan->Title + TEXT(" now")), [Me] { if (AMapTricks* T = Get(Me->World())) T->StartEvent(); },
+		[Me] { const AMapTricks* T = Get(Me->World()); return T ? T->EventText() : FString(TEXT("-")); });
+}
+
+void AMapTricks::WaveLines(FTunePage& P, const TCHAR* Map)
+{
+	FMapEventPlan* Plan = FMapTables::Event(FName(Map));
+	if (!Plan) return;
+	const FString Key(Map);
+	P.Number(*(Plan->Title + TEXT(" comes in wave")), TEXT(""), FName(*(Key + TEXT("EventWave"))), 1, 0, 30, 0, [Plan] { return (double)Plan->Wave; }, [Plan](double V) { Plan->Wave = FMath::RoundToInt(V); }).Starts(Plan->Wave).EveryCar();
+	P.Number(TEXT("How long it lasts at most"), TEXT("s"), FName(*(Key + TEXT("EventSeconds"))), 5, 5, 600, 0, [Plan] { return (double)Plan->Seconds; }, [Plan](double V) { Plan->Seconds = V; }).Starts(Plan->Seconds).EveryCar();
+	P.Number(TEXT("Chests from it"), TEXT(""), FName(*(Key + TEXT("EventChests"))), 1, 0, 12, 0, [Plan] { return (double)Plan->Chests; }, [Plan](double V) { Plan->Chests = FMath::RoundToInt(V); }).Starts(Plan->Chests).EveryCar();
+}
