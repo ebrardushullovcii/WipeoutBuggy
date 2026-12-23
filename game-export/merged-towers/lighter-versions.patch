@@ -1,0 +1,16 @@
+diff --git a/Game/Tools/bake_merged.py b/Game/Tools/bake_merged.py
+index fd3eca2c..53140338 100644
+--- a/Game/Tools/bake_merged.py
++++ b/Game/Tools/bake_merged.py
+@@ -93,9 +93,8 @@ def bake(g, name, spec):
+                 j = np.vectorize(table.get)(j)
+             else:
+                 b = base(i); m = rest.place(b)[0] if not flat(b) else np.eye(4)
+-                # A lighter part can sit a little differently below its own parent. Its own place at rest counts, seen from the full one.
+-                there = np.linalg.inv(rest.place(b)[0]) @ rest.place(i)[0] if i != b and not flat(b) else np.eye(4)
+-                m = m @ there; v = v @ m[:3, :3].T + m[:3, 3]; nrm = nrm @ np.linalg.inv(m[:3, :3]); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
++                # A lighter part has the shape and the place of the full one. Its own node in the GLB can't be trusted: the export leaves the full parts in the pose of a clip, but not the lighter ones.
++                v = v @ m[:3, :3].T + m[:3, 3]; nrm = nrm @ np.linalg.inv(m[:3, :3]); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+                 if np.linalg.det(m[:3, :3]) < 0: t = t[:, ::-1]
+                 still = not anims
+                 q = bone('still', None, np.eye(4)) if still else bone(b, b, np.linalg.inv(rest.place(b)[0]) if not flat(b) else np.eye(4), gone(b))

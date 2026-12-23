@@ -1,0 +1,964 @@
+{
+ "M_Slushie_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Slushie_Paint",
+  "orm": "Slushie_ORM"
+ },
+ "M_Slushie_Slush": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.1599999964237213,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Slushie_Slush"
+ },
+ "M_Slushie_Glass": {
+  "color": [
+   0.8199999928474426,
+   0.949999988079071,
+   1,
+   0.1599999964237213
+  ],
+  "rough": 0.05999999865889549,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": true
+ },
+ "Riptide_sunburnt_enamel_salt_PBR": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Enamel",
+  "orm": "Salt"
+ },
+ "Brain_Freeze_enamel_powder_frost": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Enamel_6037",
+  "orm": "Salt_80f6"
+ },
+ "M_Slushie_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 1.100000023841858,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "base": "Slushie_Paint",
+  "glow_map": "Slushie_Paint"
+ },
+ "M_Frankenfridge_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Frankenfridge_Paint",
+  "orm": "Frankenfridge_ORM"
+ },
+ "M_Frankenfridge_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 1.149999976158142,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "base": "Frankenfridge_Paint",
+  "glow_map": "Frankenfridge_Paint"
+ },
+ "M_Livewire_Enamel": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Livewire_Enamel",
+  "orm": "Livewire_ORM"
+ },
+ "M_Livewire_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 1.149999976158142,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "base": "Livewire_Enamel",
+  "glow_map": "Livewire_Enamel"
+ },
+ "M_Eel_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Eel_Paint",
+  "orm": "Eel_ORM"
+ },
+ "M_Eel_Bulbs_A": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.30000001192092896,
+  "metal": 0,
+  "glow": 0.800000011920929,
+  "glow_color": [
+   0.800000011920929,
+   0.800000011920929,
+   0.800000011920929
+  ],
+  "see": false,
+  "base": "Eel_Paint",
+  "glow_map": "Eel_Paint"
+ },
+ "M_Eel_Bulbs_B": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.30000001192092896,
+  "metal": 0,
+  "glow": 0.800000011920929,
+  "glow_color": [
+   0.800000011920929,
+   0.800000011920929,
+   0.800000011920929
+  ],
+  "see": false,
+  "base": "Eel_Paint",
+  "glow_map": "Eel_Paint"
+ },
+ "M_BadHair_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 0.75,
+  "glow_color": [
+   0.75,
+   0.75,
+   0.75
+  ],
+  "see": false,
+  "base": "BadHairDay_Paint",
+  "glow_map": "BadHairDay_Paint"
+ },
+ "Gusto_Enamel": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Gusto_Enamel",
+  "orm": "Gusto_ORM"
+ },
+ "Gusto_Signs": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.41999998688697815,
+  "metal": 0.05000000074505806,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Gusto_Signs"
+ },
+ "M_BadHair_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "BadHairDay_Paint",
+  "orm": "BadHairDay_ORM"
+ },
+ "M_BadHair_Air": {
+  "color": [
+   0.949999988079071,
+   0.9800000190734863,
+   1,
+   0.41999998688697815
+  ],
+  "rough": 0.5,
+  "metal": 0,
+  "glow": 0.3499999940395355,
+  "glow_color": [
+   0.3324999901652337,
+   0.3395000042319296,
+   0.3499999940395355
+  ],
+  "see": true
+ },
+ "M_CarWash_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "CarWash_Paint",
+  "orm": "CarWash_ORM"
+ },
+ "M_CarWash_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 1.100000023841858,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "base": "CarWash_Paint",
+  "glow_map": "CarWash_Paint"
+ },
+ "M_CarWash_Bubble": {
+  "color": [
+   0.7200000286102295,
+   0.8999999761581421,
+   1,
+   0.25999999046325684
+  ],
+  "rough": 0.03999999910593033,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": true
+ },
+ "M_SnowGlobe_Glass": {
+  "color": [
+   0.6200000047683716,
+   0.8999999761581421,
+   1,
+   1
+  ],
+  "rough": 0.03999999910593033,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": true
+ },
+ "M_SnowGlobe_Air": {
+  "color": [
+   0.8600000143051147,
+   0.949999988079071,
+   1,
+   0.46000000834465027
+  ],
+  "rough": 0.550000011920929,
+  "metal": 0,
+  "glow": 0.25,
+  "glow_color": [
+   0.21250000596046448,
+   0.23749999701976776,
+   0.25
+  ],
+  "see": true
+ },
+ "M_SnowGlobe_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "SnowGlobe_Paint",
+  "orm": "SnowGlobe_ORM"
+ },
+ "M_SnowGlobe_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 1.600000023841858,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "base": "SnowGlobe_Paint",
+  "glow_map": "SnowGlobe_Paint"
+ },
+ "M_SnowGlobe_Frozen": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.2199999988079071,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "SnowGlobe_Frozen"
+ },
+ "M_Dunk_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Dunk_Paint",
+  "orm": "Dunk_ORM"
+ },
+ "M_Dunk_Splash": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.14000000059604645,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Dunk_Water"
+ },
+ "M_Dunk_Glass": {
+  "color": [
+   0.800000011920929,
+   0.949999988079071,
+   1,
+   0.07000000029802322
+  ],
+  "rough": 0.05000000074505806,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": true
+ },
+ "M_Phony_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Phony_Paint",
+  "orm": "Phony_ORM"
+ },
+ "M_Phony_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 1.600000023841858,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "base": "Phony_Paint",
+  "glow_map": "Phony_Paint"
+ },
+ "M_Dunk_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 1.100000023841858,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "base": "Dunk_Paint",
+  "glow_map": "Dunk_Paint"
+ },
+ "M_Dunk_Pool": {
+  "color": [
+   1,
+   1,
+   1,
+   0.41999998688697815
+  ],
+  "rough": 0.07999999821186066,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": true,
+  "base": "Dunk_Water"
+ },
+ "M_Walter_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Walter_Paint",
+  "orm": "Walter_ORM"
+ },
+ "M_Walter_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 1.100000023841858,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "base": "Walter_Paint",
+  "glow_map": "Walter_Paint"
+ },
+ "M_Flume_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Flume_Paint",
+  "orm": "Flume_ORM"
+ },
+ "M_Flume_Water": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.11999999731779099,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Flume_Water"
+ },
+ "M_Gurgle_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Gurgle_Paint",
+  "orm": "Gurgle_ORM"
+ },
+ "M_Gurgle_Glass": {
+  "color": [
+   1,
+   1,
+   1,
+   0.30000001192092896
+  ],
+  "rough": 0.07999999821186066,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": true,
+  "base": "Gurgle_Paint"
+ },
+ "M_Kicker_Enamel": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Kicker_Enamel",
+  "orm": "Kicker_ORM"
+ },
+ "M_SpeedTrap_Flash": {
+  "color": [
+   1,
+   0.9599999785423279,
+   0.800000011920929,
+   0.550000011920929
+  ],
+  "rough": 0.5,
+  "metal": 0,
+  "glow": 2.200000047683716,
+  "glow_color": [
+   1,
+   0.949999988079071,
+   0.7799999713897705
+  ],
+  "see": true
+ },
+ "M_Glare_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Glare_Color",
+  "orm": "Glare_ORM"
+ },
+ "M_Glare_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 0.6000000238418579,
+  "glow_color": [
+   0.6000000238418579,
+   0.6000000238418579,
+   0.6000000238418579
+  ],
+  "see": false,
+  "base": "Glare_Color",
+  "glow_map": "Glare_Color"
+ },
+ "M_Whistler_Enamel": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Whistler_Enamel",
+  "orm": "Whistler_ORM"
+ },
+ "M_SpeedTrap_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "SpeedTrap_Paint",
+  "orm": "SpeedTrap_ORM"
+ },
+ "M_SpeedTrap_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 1.100000023841858,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "base": "SpeedTrap_Paint",
+  "glow_map": "SpeedTrap_Paint"
+ },
+ "M_BugZapper_Halo": {
+  "color": [
+   0.10000000149011612,
+   0.029999999329447746,
+   0.2199999988079071,
+   0.36000001430511475
+  ],
+  "rough": 0.25,
+  "metal": 0,
+  "glow": 1.25,
+  "glow_color": [
+   0.36000001430511475,
+   0.07999999821186066,
+   1
+  ],
+  "see": true
+ },
+ "M_BugZapper_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "BugZapper_Paint",
+  "orm": "BugZapper_ORM"
+ },
+ "M_BugZapper_Glow": {
+  "color": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "rough": 0.5,
+  "metal": 0,
+  "glow": 1.350000023841858,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "glow_map": "BugZapper_Paint"
+ },
+ "M_Free_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Free_Paint",
+  "orm": "Free_ORM"
+ },
+ "M_Free_Ice": {
+  "color": [
+   0.41999998688697815,
+   0.8299999833106995,
+   1,
+   0.3799999952316284
+  ],
+  "rough": 0.07999999821186066,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": true
+ },
+ "M_Free_Glow": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 0.4000000059604645,
+  "metal": 0,
+  "glow": 1.100000023841858,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "base": "Free_Paint",
+  "glow_map": "Free_Paint"
+ }
+}

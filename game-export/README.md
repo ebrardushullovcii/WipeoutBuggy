@@ -2,9 +2,17 @@
 
 **Files to fetch, not to merge.** Everything here is made by the game's own export scripts from the `.blend` files in `art`, so the PC can import it without Blender. Once it's imported, this branch can go.
 
-`ArtCache` has the same folders as `Game/ArtCache`, which Git ignores everywhere else.
+There are three packages. Each has an `ArtCache` with the folders of `Game/ArtCache`, which Git ignores everywhere else, so you can take them one after the other.
 
-## Fetch
+| Package | What | Size |
+|---|---|---:|
+| `ArtCache` | Gurgle, Glare, Whistler with his lifeguards, and the newer surfers | 213 MB |
+| `max-volume/ArtCache` | Max Volume. **Apply his patch before the import** | 34 MB |
+| `merged-towers/ArtCache` | All twelve merged towers, already baked | 695 MB |
+
+Nothing here starts Blender. The import lines start Unreal.
+
+## 1. Gurgle, Glare, Whistler and the newer surfers
 
 From the top folder of the repo, in PowerShell. Nothing gets checked out or merged:
 
@@ -15,11 +23,7 @@ tar -xf Game\Saved\export.tar -C Game --strip-components 1
 Remove-Item Game\Saved\export.tar
 ```
 
-For only one folder, name it in the second line, like `game-export/ArtCache/round/Whirlpool`.
-
-## Import, without Blender
-
-From `Game\Tools`:
+Then from `Game\Tools`:
 
 ```
 .\Import-Weapons.ps1 -Step bake
@@ -31,7 +35,36 @@ The first line only needs Python. It puts Whistler's lifeguards into `props.exr`
 
 Then set `Ready` to `True` in `data/towers.csv` for the towers that are in.
 
-## What's in it
+## 2. Max Volume
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/max-volume
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\max-volume\import.patch
+Copy-Item Game\Saved\max-volume\ArtCache\* Game\ArtCache -Recurse -Force
+```
+
+- **Merge PR 137 first.** The import reads his moves from `art/speaker-tower/moves.json`.
+- **Without the patch he lands in the folder for items.** It adds him to `export_round.py`, `Import-Art.ps1` and `TOWERS` in `build_round.py`, the lines his guide asks for. It also gives his moves the names `MaxAct.cpp` uses, like `TapeThrow` for `tape_throw`.
+- Then `.\Import-Art.ps1 -Only round -NoBlender`.
+- **For the code:** his cassette, his sweatband and the drop of sweat are pieces that no tier shows: `X_Cassette` with two reels, `X_Band` and `X_Sweat`. All ten sheets of the flip chart show at once until the code picks one. From Big Talk 5 on, `MV_Legs` and `B3_Sign` go 4 m up.
+
+## 3. Merged towers
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/merged-towers
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\merged-towers\lighter-versions.patch
+Copy-Item Game\Saved\merged-towers\ArtCache\* Game\ArtCache -Recurse -Force
+```
+
+- Then `.\Import-Merged.ps1 -Step import`. **Not `-Step bake` or `all`:** that would throw the finished files away and needs GLB files that only Blender writes.
+- **The patch fixes a mistake in `bake_merged.py`:** the lighter versions of the Frankenfridge had their parts up to 2.8 m away from where they belong, and those of Flume of Doom 14 cm. The files here are already right. The patch keeps it right the next time.
+- **Free Samples:** `BagReady` and `BagThrow` only move the drawer and its door. Played on the whole tower, they also show the ice and the sign SOLD OUT. His README says how to layer them. Nothing plays them yet.
+
+## What's in the first package
 
 | Folder | What | From |
 |---|---|---|
@@ -43,16 +76,14 @@ Then set `Ready` to `True` in `data/towers.csv` for the towers that are in.
 
 The moves of Gurgle and Whistler aren't here: the import reads them from `moves.json` in `art`. Glare's moves are in `GlareAct.cpp`.
 
-Made with Blender 5.3.1 from `next` at `d19a2e9e`, scripts included.
+Made with Blender 5.3.1 from `next` at `5be26f86`, scripts included, and Max Volume from PR 137.
 
 ## Checked
 
-Every GLB of the three towers was loaded back in and compared with its `.blend`:
+Everything was loaded back in and compared with its `.blend`:
 
-- Same size, same materials and same UV maps for every part, and the pictures are identical.
-- Put together again from `pieces.json`, every joint sits where it does in the art.
-- Every part that a move needs is there.
-- A few of the lighter versions have 1 to 30 triangles less. Those were doubles, lying exactly on another one.
-- The lifeguards went through `bake_props.py` with every move the game plays.
+- **The four towers:** same size, materials, UV maps and pictures for every part. Put together again from `pieces.json`, every joint sits where it does in the art. Every part that a move needs is there. A few lighter versions lost triangles that lay exactly on another one.
+- **The merged towers:** all models with all their pieces, compared in 1 to 3 frames of every move. Size, surface and place match to 2.3 mm. The lighter versions follow the full ones. The two bag moves of Free Samples were left out of that.
+- **The lifeguards** went through `bake_props.py` with every move the game plays.
 
-**Not checked:** the import in Unreal.
+**Not checked:** the import in Unreal, and the newer surfers next to their art.
