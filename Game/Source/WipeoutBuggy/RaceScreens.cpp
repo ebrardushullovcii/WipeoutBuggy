@@ -1,4 +1,5 @@
 #include "RaceScreens.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Challenges.h"
@@ -34,6 +35,7 @@ bool SRaceScreens::IsModal() const { return Owner.IsValid() && (Owner->IsStopped
 
 void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRaceScreens_Tick);
 	Now = Time; Dt = FMath::Min(InDt, .1f);
 	Settings.Tick(Time);
 	Race = Owner.IsValid() ? Owner->GetRace() : nullptr;
@@ -44,6 +46,7 @@ void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 
 int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRaceScreens_OnPaint);
 	if (!Race || !Me || !Race->GetTrack()) return Layer;
 	FPainter P(Out, Geo, Layer, Owner.IsValid() && Owner->UsingGamepad());
 	Spots.Begin();

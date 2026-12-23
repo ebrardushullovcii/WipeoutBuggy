@@ -74,8 +74,13 @@ Folded, the board stands on its long edge along the side of the car, with NO DIV
 | Tow truck | −2.15, 2.15, 0.775 | 1 | `Springboard_Bars` × 0.59 | 2.19 m | 2.84 m |
 | Motorcycle | −0.65, 1.80, 0.42 | 0.62 | `Springboard_BikeBars` | 1.29 m | 1.08 m |
 | Shopping cart | −1.60, 1.95, 0.75 | 1 | `Springboard_Bars` × 1.14 | 2.16 m | 2.29 m |
+| Lawnmower | −1.10, 1.30, 0.55 | 0.62 | `Springboard_Bars` × 1.05 | | |
+| Bumper car | −1.02, 1.25, 0.56 | 0.62 | `Springboard_Bars` × 0.76 | | |
+| Swan boat | −1.42, 1.65, 0.65 | 0.62 | `Springboard_Bars` × 1.16 | | |
+| Dragster | −1.25, 2.75, 0.70 | 0.62 | `Springboard_Bars` × 1.0 | | |
+| Stretch limo | −1.50, 2.50, 0.50 | 1 | `Springboard_Bars` × 0.55 | | |
 
-No turn on any car. The number behind the bars stretches them along their own X, so their ends disappear in the car. The heights are for the whole swing, so the board itself stays under 2.3 m even after you let go.
+The last five were fitted with boxes around the board's whole swing: it touches no part of the car, and of about 1,900 weapon places only 22, among them the first place of the tsunami flippers on the bumper car and the swan. No turn on any car. The number behind the bars stretches them along their own X, so their ends disappear in the car. The heights are for the whole swing, so the board itself stays under 2.3 m even after you let go.
 
 **Checked on real triangles,** through every frame of every clip: the board and its bars touch nothing on any car. That's 2,393 weapon places, at every level, with the super weapons, the racks, the turning wheels, all ten drivers, the [surfboards that flip out under the cars](../car-boards) and the mini evolutions that add something to the car. The mirror ants weren't tested, they stand on the headlights. The board covers none of the road ahead in the game's camera while it's held.
 

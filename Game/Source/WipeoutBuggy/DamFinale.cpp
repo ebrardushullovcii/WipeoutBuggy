@@ -1,5 +1,6 @@
 // The lake that falls, the wave that grows, and the king's last wave. The endings are in FinaleEnd.cpp.
 #include "DamFinale.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Crowd.h"
@@ -163,6 +164,7 @@ void ADamFinale::NewRound()
 
 void ADamFinale::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ADamFinale_Tick);
 	Super::Tick(Dt);
 	if (!FindAll()) return;
 	if (Serial != Round->Serial) NewRound();
