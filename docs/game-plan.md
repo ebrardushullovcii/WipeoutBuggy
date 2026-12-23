@@ -301,7 +301,7 @@ By default surfers go for the water tank and towers. Attack them and they can tu
 - **Kite captain:** flies between roads, so you need jumps or fans to bring him down
 - **Board giant:** uses his board as a shield and smashes towers
 - **Shark rider:** dives underground and pops up next to towers
-- **Surfer king:** the final boss
+- **Surfer king:** the final boss. In his wave, all four other bosses come back with a bit of health, the lake floods back twice, the last ride has things to collect, and the dam bursts behind you
 
 By the last waves there should be hundreds of surfers and effects everywhere.
 
@@ -323,6 +323,8 @@ Maps are big, with rolling natural hills. They shouldn't be flat with ramps on t
 - **Water looks like water:** clear in the shallows, deeper and bluer farther out. Birds fly.
 
 Falling into a gorge or off the edge should never feel like a punishment. There's always a quick and obvious way back.
+
+**Your car surfs on water,** on every map. When it's fast enough, it skims over deep water on a surfboard. When it gets too slow, it sinks and is put back on shore, as before. How to build it is in the [finale plan](../art/map-dam/finale.md#5-surfing-on-water), because the last map needs it most.
 
 **Hidden around the map**
 
