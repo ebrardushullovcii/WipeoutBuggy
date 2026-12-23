@@ -7,8 +7,8 @@ import glob, json, os, sys
 import bpy
 import numpy as np
 
-src, out = sys.argv[sys.argv.index('--') + 1:][:2]
-out = os.path.join(os.path.abspath(out), 'plants'); os.makedirs(out, exist_ok=True)
+src, out, *more = sys.argv[sys.argv.index('--') + 1:]
+out = os.path.join(os.path.abspath(out), f'plants-{more[0]}' if more else 'plants'); os.makedirs(out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 plain = bpy.data.materials.new('Plant')
 info = {}

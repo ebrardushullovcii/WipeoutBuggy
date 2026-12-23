@@ -188,6 +188,33 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
 
+## The two big events
+
+Every second is in the notes of the table. **All of it is 2D unless the note says otherwise.**
+
+**Storm tide on the coast** (group "Storm tide"), after wave 10:
+
+| When | Play |
+|---|---|
+| Waves 4, 7 and 10 end | `barry_puffs` 01, 02, 03, on Barry |
+| Second 0 | `tide_ooh` and `tide_rises`. He sits down at second 14, where the file ends |
+| Wave 11 | `tide_wave_loop` on each big wave for 9 s, then `tide_wave_breaks`. `tide_sweep` for each surfer you sweep off, `tide_munch` about every 10 s |
+| Wave 11 is beaten: second 0 | `tide_score`. 01 is 3 points, 08 is 10 points |
+| 1.5 | `tide_laughs`, and `popcorn_lands` for each piece |
+| 3 to 13 | `tide_falls`, then `barry_deflates` |
+
+**The Drop in Redwater** (group "The Drop"):
+
+| When | Play |
+|---|---|
+| Wave 8, the boss lands a hit | `flood_wobbles`, on the tap |
+| Second 0 | `flood_plip`. Fade the music out before it, and **keep everything quiet until second 3.** The silence is the joke |
+| 3 to 17 | `flood_rises` |
+| 15 and 18 | `regatta_wakes`, `regatta_starts` |
+| Wave 9 | `regatta_loop` on the three closest boats, started together with `Rower_Row`, one stroke per 1.2 s. `regatta_knocks`, `regatta_head`, `regatta_chest`, `regatta_jump`, `river_splash` when they happen |
+| Wave 9 is beaten: 0 to 11 | `flood_slurps`, the pop is at 11.0 s |
+| 11.5 | `flood_hiccup` |
+
 ## Car tricks
 
 - **Belly flop:** `flop_falls`, `flop_lands`, 0.25 s later `flop_judges`, and `flop_judges_leave` at the end. They replace the truck's own landing sounds.
@@ -208,7 +235,13 @@ One for each super weapon, on top of the sounds it already has. The Use text sta
 
 ## Merged towers
 
-`towers_merge` when two become one. Each of the four has one attack in a single file (`speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack`) that starts on frame 1 of its clip and includes everything that happens in it. For everything the two towers could do before, keep their own sounds.
+`towers_merge` when two become one. For everything the two towers could do before, keep their own sounds. All twelve work the same way:
+
+1. **The attack is one single file.** It starts on frame 1 of the attack clip and includes everything that happens in it, so there's nothing to line up: `speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack` and so on. For Dunk Tank, Wacky Walter, Bug Zapper and Free Samples: `dunk_attack`, `walter_slaps`, `zapper_attack`, `samples_attack`.
+2. **The four with Big Phony** also throw the handbag. `dunk_bag`, `walter_bag`, `zapper_bag` and `samples_bag` start with the throw clip, then `bag_flies`.
+3. **`_knocked`** starts with the KnockedOut clip.
+4. **The surfers' own sounds** (`dunk_wet`, `walter_look`, `zapper_lured`, `samples_lick`, `samples_stuck`, `samples_free`) are for a few of them, not for all. The table has the limits.
+5. **`walter_loop` and `zapper_loop`** run while the tower stands there, and stop during an attack.
 
 ## Big Phony's bag, and things you throw
 
@@ -266,9 +299,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `demo_storm.py`, `page.py` | Demo mixes, page and tables |

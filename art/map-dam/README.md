@@ -196,7 +196,7 @@ A drive lasts 25 seconds or until the car leaves the map, which 58 to 80% of the
 
 `source/ways.py` drives a new car with a weaker engine over all roads both ways, the way in from the race, the road on the dam, and every opening. It also tries the dam from both sides, all hills, kickers and ferries, the roofs, streets, loot, hoops, shrines and reset points. Result: 0 problems. It counts a few misses as fine:
 
-- 10 of 400 drives straight back over the dam get stopped, 9 of them by the edge of a bridge. Where the ground falls away into an opening, the end of the deck is in the way.
+- 10 of 400 drives straight back over the dam get stopped, 9 of them by the edge of a bridge. Where the ground falls away into an opening, the end of the deck is in the way. **Planned for later:** rounded ends on the four bridge decks, so a car slides past instead of stopping.
 - 14 of 1,800 starts from rest don't get 45 m far.
 - Going back over the roofs from the north only works all the way at 95 km/h on the west side. Otherwise you land in a street.
 - At 60 km/h the boat ramp is too slow for the roof on the other side. You land in the square, with a house ahead.
