@@ -602,6 +602,7 @@ The PC needs Node 22 or newer and nothing else. Run these from the repo folder. 
 13. `TOWERS=all TOUGH=14 node sim/lab.mjs towers 6` shows what each tier adds.
 14. `node sim/evenings.mjs 8 average` plays whole save games evening by evening and shows when what gets unlocked.
 15. If the map changes, run `sim/read-map.py` and `sim/read-ground.py` in Blender, then `node sim/import-map.mjs`. Each file starts with the exact command. A new map also needs a row in `maps` and its own waves.
+16. `node sim/mixes.mjs` ranks all weapons and effects at once with random mixes. How to read it is in [random-mixes.md](random-mixes.md).
 
 ## Next
 
