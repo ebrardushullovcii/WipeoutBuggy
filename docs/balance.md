@@ -238,13 +238,24 @@ Each number is 90 to 120 rounds, so luck moves it by up to 5 points.
 
 **Not in the simulation:** the cannon, the arches, the mine and the height of the mesas. The extra time in the air is only an estimate from the map's own test drives.
 
-## The giant dam, not final yet
+## The giant dam
 
-The first 15 waves exist, with the shark rider halfway and the surfer king at the end. **The layout is being rebuilt right now** with tower squares closer to the roads, so the squares in `data` are still the old ones. On those, players win too rarely.
+The last map, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
 
-- **Closer squares matter most.** With the same waves, wins went from 27% to 53% on medium and from 9% to 21% on hard. Shorter roads and the flooded squares made no measurable difference.
-- **The goal is the hardest map:** about 80% on medium and 55% on hard with today's buggy. Redwater has 90% and 71%. A trial of the new layout with these waves landed there, and the final one gets its own check.
-- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. 26 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
+| | Medium | Hard |
+|---|---:|---:|
+| New buggy | 48% | 17% |
+| Every part at level 5 | 75% | 36% |
+| **Today's buggy** | **75%** | **48%** |
+| Full buggy | 87% | 64% |
+| *Redwater, today's buggy* | *90%* | *71%* |
+
+Today's buggy has 120 rounds behind each number, the others 75, so differences under about 10 points can be luck.
+
+- **Every car can win it.** Upgraded as far as today's buggy, on medium: monster truck and tow truck 87%, ice cream truck 80%, motorcycle 58%.
+- **The king ends more rounds than any other wave,** as he should. Only a new buggy on hard mostly loses earlier, in waves 6 and 11.
+- **Close tower squares matter most.** On the first layout, players won 27% on medium. With the same waves and closer squares it was 53%. Shorter roads and the flooded squares made no measurable difference.
+- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. 28 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
 - **King Kelvin** was agreed with whoever is modelling him. He warns with three plunges, then a wave rolls 35 m down his road, and you can jump over it. Hits from behind him, on the pink plug, do double damage. Below a third of his health he gets angry: a wave every 10 seconds instead of 16, and 8 surfers per drop instead of 5.
 - **His normal hits are weak on purpose.** He reaches 13 m, so he hits often. With his first numbers, those hits alone decided most lost finales.
 

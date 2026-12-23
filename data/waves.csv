@@ -96,7 +96,7 @@ D05_Surfer,Dam,5,Surfer,66,6,0,0,30
 D05_Carrier,Dam,5,CrowdCarrier,3,1,0,8,20
 D05_Kite,Dam,5,KiteSurfer,3,1,0,14,12
 D06_Surfer,Dam,6,Surfer,82,6,0,0,32
-D06_Hunter,Dam,6,CarHunter,9,2,0,8,20
+D06_Hunter,Dam,6,CarHunter,5,1,0,8,20
 D06_Breaker,Dam,6,TowerBreaker,4,1,0,16,12
 D07_Surfer,Dam,7,Surfer,98,6,0,0,33
 D07_Carrier,Dam,7,CrowdCarrier,6,1,0,6,22

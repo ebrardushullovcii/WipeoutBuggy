@@ -1,7 +1,7 @@
 // A whole save game, evening by evening: maps, races, stars, garage points, cars, towers and drivers. evenings.mjs runs many of these.
 import { PARTS, LEVELS, TODAY, same } from './car.mjs'; import { playRound } from './players.mjs'; import { points } from './career.mjs'; import { rng } from './game.mjs';
 const EVENING = 45, BUILDING = 1.25, MENUS = 1.5, RACE = 3; // minutes. BUILDING: pausing to build makes a round this much longer
-const DAM = {map: 'Redwater', healthMult: 1.12}, DAM_FINAL = false; // the dam's own waves count once its layout is final
+const DAM = {map: 'Redwater', healthMult: 1.12}, DAM_FINAL = true; // false plays the dam as a harder Redwater
 const MAPS = ['Coast', 'Redwater', 'Dam'], LEVEL = ['Easy', 'Medium', 'Hard'];
 // Chance per evening to manage a challenge the simulation can't play, once somebody goes for it. Guesses for an average player.
 const TRY = {SeaDives: 0.8, IdleWave: 0.7, JumpsInARow: 0.35, PlacesInOneRound: 0.4, BossLandings: 0.5}, WHEELS = 4, WHEEL_FOUND = 0.2;
