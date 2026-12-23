@@ -15,6 +15,8 @@ TRUCK, BIKE, TOW, ICE = "Car: monster truck", "Car: motorcycle", "Car: tow truck
 RPM = dict(idle=.18, drive=.55, full=1.0)
 SPEED = dict(monster_truck=(21, 66), motorcycle=(24, 118), tow_truck=(25, 44), ice_cream_truck=(23, 70))
 
+GEARS = {}                                                         # how many gears you hear, 3 if a car isn't in here. 0: none, the pitch just follows the speed
+
 
 def fires(car, rpm):
     a, b = SPEED[car]
