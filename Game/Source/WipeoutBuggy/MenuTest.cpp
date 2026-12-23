@@ -8,8 +8,10 @@
 #include "Crowd.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "HAL/FileManager.h"
 #include "InputKeyEventArgs.h"
 #include "Arsenal.h"
 #include "LootField.h"
@@ -22,6 +24,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Problems.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -319,6 +322,73 @@ void AMenuTest::Fill()
 			}, [this] { ChestTime = 100.f * KillsWas / FMath::Max(Left2, 1.f); UE_LOG(LogTemp, Display, TEXT("MENU: %d towers, around them: %.2f%% of the time inside a base (%.0f looks)"), Round->AllTowers().Num(), ChestTime, Left2); return Left2 > 1000.f && ChestTime < 1.5f; } },
 			{ TEXT("walk_through"), 17.5f, [Walk] { Walk(false); }, [this] { const float Now = 100.f * KillsWas / FMath::Max(Left2, 1.f); UE_LOG(LogTemp, Display, TEXT("MENU: straight through: %.2f%% of the time inside a base (%.0f looks)"), Now, Left2); return Left2 > 1000.f && Now > ChestTime * 2.f; }, false },
 			{ TEXT("over"), .5f, [this] { ACrowd::bAroundTowers = true; Round->Restart(); }, nullptr, false } };
+		return;
+	}
+	if (Name == TEXT("kept"))
+	{
+		// F3 with real keys, back to that moment, and every chest on the map.
+		const auto Tap = [](const FKey& K, uint32 Letter = 0) { const FKeyEvent E(K, FModifierKeysState(), 0, false, Letter, 0); FSlateApplication::Get().ProcessKeyDownEvent(E); FSlateApplication::Get().ProcessKeyUpEvent(E); };
+		struct FThen { FVector Car = FVector::ZeroVector; int32 Xp = 0, Alive = 0, Towers = 0, Wave = 0, Before = 0; TArray<FVector> Chests; };
+		const TSharedRef<FThen> Was = MakeShared<FThen>();
+		const auto Folder = [] { return FProblems::Moments().Num() ? FPaths::GetPath(FProblems::Moments()[0].Key) : FString(); };
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->bEndlessHealth = true; }, [this] { return !Menu->IsOpen(); }, false },
+			{ TEXT("playing"), 4.f, [this]
+			{
+				Round->Xp = 5000;
+				for (float R = 40.f; R < 120.f; R += 6.f) if (const FBuildSpot S = FBuildRules::Check(*Round, Round->Map().Tank + FVector2f(R, R) * 70.f, "Freezer"); S.bOk) { Round->BuildAt(S, "Freezer"); break; }
+				Round->StartWave(); Round->SkipQueue(); Round->LandSurfers(25);
+				const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(R.Length() * .5f), F = R.Forward(R.Length() * .5f);
+				Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0));
+			}, [this] { return Round->Crowd()->Alive() > 15; }, false },
+			{ TEXT("f3"), 1.2f, [this, Tap, Was]
+			{
+				FProblems::LookAgain(); Was->Before = FProblems::Moments().Num();
+				Was->Car = Round->Car()->GetActorLocation(); Was->Xp = Round->Xp; Was->Alive = Round->Crowd()->Alive(); Was->Towers = Round->AllTowers().Num(); Was->Wave = Round->Wave();
+				Tap(EKeys::F3);
+			}, [this, Was, Folder]
+			{
+				const int64 Picture = IFileManager::Get().FileSize(*(Folder() / TEXT("picture.png"))), Moment = IFileManager::Get().FileSize(*(Folder() / TEXT("moment.json")));
+				UE_LOG(LogTemp, Display, TEXT("MENU: F3 kept a picture of %lld KB and a moment of %lld KB. The world stands still: %d"), Picture / 1024, Moment / 1024, GetWorld()->IsPaused());
+				return FProblems::Moments().Num() == Was->Before + 1 && Picture > 50000 && Moment > 1000 && GetWorld()->IsPaused();
+			} },
+			{ TEXT("words"), .8f, [this, Tap] { for (const TCHAR L : FString(TEXT("test"))) Then([Tap, L] { Tap(FKey(*FString::Chr(FChar::ToUpper(L))), L); }); Then([Tap] { Tap(EKeys::Enter); }); }, [this, Folder]
+			{
+				FString Text; FFileHelper::LoadFileToString(Text, *(Folder() / TEXT("problem.json")));
+				return Text.Contains(TEXT("\"test\"")) && !GetWorld()->IsPaused();
+			} },
+			{ TEXT("later"), 2.f, [this] { Round->Crowd()->Clear(); Round->LandSurfers(3); Round->Xp += 777; Round->Car()->BackToStart(); }, [this, Was] { return Round->Crowd()->Alive() < Was->Alive && Round->Xp != Was->Xp && FVector::Dist(Round->Car()->GetActorLocation(), Was->Car) > 2000.; }, false },
+			{ TEXT("back"), .7f, [this] { FString Why; if (!FProblems::Moments().Num() || !FProblems::GoTo(GetWorld(), FProblems::Moments()[0].Key, Why)) UE_LOG(LogTemp, Display, TEXT("MENU: can't go back: %s"), *Why); }, [this, Was]
+			{
+				const float Off = FVector::Dist(Round->Car()->GetActorLocation(), Was->Car) / 100.f;
+				UE_LOG(LogTemp, Display, TEXT("MENU: back again: car %.1f m off, %d of %d surfers, %d of %d XP, %d of %d towers, wave %d of %d"), Off, Round->Crowd()->Alive(), Was->Alive, Round->Xp, Was->Xp, Round->AllTowers().Num(), Was->Towers, Round->Wave(), Was->Wave);
+				return Off < 5.f && FMath::Abs(Round->Crowd()->Alive() - Was->Alive) <= 2 && FMath::Abs(Round->Xp - Was->Xp) < 200 && Round->AllTowers().Num() == Was->Towers && Round->Wave() == Was->Wave;
+			} },
+			// ---- chests
+			{ TEXT("goes_on"), 3.f, [] {}, [this] { return !GetWorld()->IsPaused(); }, false },
+			{ TEXT("every_spot"), 2.5f, [this, Was] { Round->bEndlessHealth = true; Round->Crowd()->Clear(); Round->LandSurfers(5); Round->Loot()->Clear(); Round->Loot()->Decide = [](const TArray<FOffer>&) { return 0; }; Round->Loot()->DropEverywhere(); Round->Loot()->DropEverywhere(); }, [this, Was]
+			{
+				for (const FChest& C : Round->Loot()->Chests()) Was->Chests.Add(C.At);
+				UE_LOG(LogTemp, Display, TEXT("MENU: %d chests on %d spots, twice on each, the closest two are %.1f m apart"), Was->Chests.Num(), Round->Loot()->Spots(), Round->Loot()->Closest());
+				return Was->Chests.Num() >= Round->Loot()->Spots() && Round->Loot()->Closest() >= 3.f;
+			} },
+			// To each of them in turn, right in front of it.
+			{ TEXT("open_all"), 22.f, [this, Was]
+			{
+				const TSharedRef<FTimerHandle> T = MakeShared<FTimerHandle>(); const TSharedRef<int32> Next = MakeShared<int32>(0);
+				KillsWas = 0;
+				GetWorld()->GetTimerManager().SetTimer(*T, [this, Was, T, Next]
+				{
+					// The one before had its time.
+					if (*Next > 0) if (const FVector Old = Was->Chests[*Next - 1]; Round->Loot()->Chests().ContainsByPredicate([&Old](const FChest& C) { return !C.bLeaving && FVector::Dist2D(C.At, Old) < 20.; })) { ++KillsWas; UE_LOG(LogTemp, Display, TEXT("MENU: the chest at %.0f, %.0f stays shut"), Old.X / 100., Old.Y / 100.); }
+					if (*Next >= Was->Chests.Num()) { GetWorld()->GetTimerManager().ClearTimer(*T); return; }
+					const FVector To = Was->Chests[(*Next)++];
+					Round->Car()->PlaceAt(To + FVector(150, 0, 80), FVector::ForwardVector);
+				}, .2f, true);
+			}, [this, Was] { UE_LOG(LogTemp, Display, TEXT("MENU: %d opened, %d stayed shut, %d still there"), Round->Loot()->Opened, KillsWas, Round->Loot()->Chests().Num()); return KillsWas == 0 && Round->Loot()->Opened >= Was->Chests.Num(); }, false },
+			{ TEXT("three"), 2.6f, [this] { Round->Loot()->Clear(); Round->Car()->BackToStart(); Then([this] { Round->Loot()->DropTogether(); }); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: %d on one spot, the closest two are %.1f m apart"), Round->Loot()->Chests().Num(), Round->Loot()->Closest()); return Round->Loot()->Chests().Num() == 3 && Round->Loot()->Closest() >= 3.f; } },
+			{ TEXT("drive_in"), 3.5f, [this] { ABuggyPawn* Car = Round->Car(); Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = .6f; }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: driving straight at them opened %d"), Round->Loot()->Opened); return Round->Loot()->Opened >= 1; } },
+			{ TEXT("over"), .5f, [this] { Round->Car()->AutoInput = FBuggyInput(); Round->Car()->bAutoDrive = false; Round->Loot()->Decide = nullptr; Round->Restart(); }, nullptr, false } };
 		return;
 	}
 	if (Name == TEXT("anywhere"))
