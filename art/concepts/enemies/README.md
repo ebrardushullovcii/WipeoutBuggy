@@ -112,13 +112,13 @@ Sings towers to sleep.
 
 Two in one giant shirt.
 
-![Get-along twins](get-along-twins.jpg)
-
-The crowd picture is still missing.
+| Front and at an angle | From the driver's seat |
+|---|---|
+| ![Get-along twins](get-along-twins.jpg) | ![Get-along twins in the crowd](get-along-twins-in-the-crowd.jpg) |
 
 - **The joke:** The shirt says WE GET ALONG. They do not.
 - **Size:** As tall as a surfer and about twice as wide.
-- **Do this differently:** One skeleton for both, with two heads that move on their own. The shirt stretches when they pull apart. Make their eyes as big and round as those of the other surfers, even when they glare.
+- **Do this differently:** One skeleton for both, with two heads that move on their own. The shirt stretches when they pull apart. Make their eyes as big and round as those of the other surfers, even when they glare. In the crowd picture they are closer than the others, about 20 m away.
 - **Other maps:** Desert: one giant poncho. Dam: one giant woollen jumper with two hoods.
 
 ## Tire roller
