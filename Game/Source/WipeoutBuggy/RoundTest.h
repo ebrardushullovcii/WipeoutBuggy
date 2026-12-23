@@ -4,6 +4,7 @@
 #include "FilmTape.h"
 #include "GameFramework/Actor.h"
 #include "BuggySim.h"
+#include "RouteFinder.h"
 #include "RoundTest.generated.h"
 
 class ABuggyPawn;
@@ -43,13 +44,20 @@ private:
 	int32 PickSite(FName Type);
 	void Decide();
 	void Drive(float Dt);
+	/** Where to steer right now to get there by road, bridge or whatever a car can drive. bEnds: nothing leads all the way, and this is as close as it gets. */
+	FVector2f Steer(const FVector2f& To, bool& bCorner, bool& bEnds);
+	FRouteFinder Finder;
+	TArray<FVector> Route;
+	FVector2f RouteTo = FVector2f::ZeroVector;
+	float NextRoute = 0.f;
 	int32 PickLoot(const TArray<struct FOffer>& Offers);
 	void Crowd(float Dt);
 	void Tour(float Dt);
 	// ---- loot
 	TMap<FName, float> Taste;
-	/** Chests this player has given up on, by the moment they appeared. */
-	TSet<double> GivenUp;
+	/** Chests where a jump just went wrong, by the moment they appeared, and when to try again. As in the simulation a miss costs a few seconds, not the chest. */
+	TMap<double, float> Missed;
+	int32 Misses = 0;
 	double GoalChest = -1;
 	TArray<TSharedPtr<FJsonValue>> Supers;
 	int32 TourStep = 0, FromWave = 0, StartXp = 0;
@@ -75,4 +83,8 @@ private:
 	TArray<TSharedPtr<FJsonValue>> Report, WaveRows;
 	float WaveTankWas = 1.f, StandTime = 0.f;
 	int32 Stands = 0, KillsWas = 0;
+	/** How the car was driven while a wave was on, and what was already lost when it began. */
+	float Drove = 0.f, Flew = 0.f, Boosted = 0.f, Drifted = 0.f, Metres = 0.f;
+	int32 WavePeak = 0, ChestsWas = 0;
+	TMap<FString, float> TankByWas, CarByWas;
 };

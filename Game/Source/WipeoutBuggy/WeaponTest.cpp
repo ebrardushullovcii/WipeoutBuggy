@@ -146,6 +146,7 @@ void AWeaponTest::Tick(float Dt)
 		}
 	}
 	Clock += Real;
+	if (Every <= 0.f && Real > 0.025f) UE_LOG(LogTemp, Display, TEXT("WeaponTest slow frame: %.0f ms, %.1f s into %s"), Real * 1000.f, Clock, Mode.IsEmpty() && Items.IsValidIndex(At) ? *Items[At].Weapon.ToString() : *Mode);
 	if (Tape.IsOn()) Tape.Frame(GetWorld());
 	if (Mode == TEXT("loot") || Mode == TEXT("parts")) { Loot(Dt); return; }
 	if (Mode == TEXT("chaos"))
@@ -154,7 +155,7 @@ void AWeaponTest::Tick(float Dt)
 		Drive(Dt);
 		// Saving a picture stops the game for a moment, so the frames right after one don't count.
 		if (Quiet > 0) --Quiet;
-		else if (Clock > 4.f) { Frames.Add(Real * 1000.f); if (Real > 0.04f) UE_LOG(LogTemp, Display, TEXT("WeaponTest slow frame: %.0f ms at %.1f s"), Real * 1000.f, Clock); }
+		else if (Clock > 4.f) Frames.Add(Real * 1000.f);
 		if (Every > 0.f && Clock > NextShot + 4.f) { NextShot += Every; Quiet = 15; Shot(FString::Printf(TEXT("chaos_%02d"), Taken++)); }
 		if (Clock < Seconds + 6.f) return;
 		Frames.Sort();

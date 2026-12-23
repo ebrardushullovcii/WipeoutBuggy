@@ -68,6 +68,8 @@ struct FRoundNews
 	FVector TankHitFrom = FVector::ZeroVector;
 	int32 TowerHitIndex = INDEX_NONE;
 	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
+	/** Who did it, by kind of enemy. Ramming someone counts extra, as "Surfer rammed". */
+	TMap<FString, float> TankBy, CarBy;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 };
 
@@ -134,10 +136,10 @@ public:
 	// ---- called by surfers and towers
 	void SurferHurt(FSurfer& S, float Real, const FDamageFrom& From);
 	void SurferBeaten(FSurfer& S, const FDamageFrom& From);
-	void HurtTank(float Damage, const FVector& From);
+	void HurtTank(float Damage, const FVector& From, const FString& By = TEXT("Other"));
 	void HurtTower(int32 Index, float Damage);
 	void SwingAtCar(FSurfer& S);
-	void HurtCar(float Damage);
+	void HurtCar(float Damage, const FString& By = TEXT("Other"));
 	void Roll(const FRollingWave& W) { Waters.Add(W); }
 	void Jet(const FVector& From, const FVector& To, bool bHot);
 	void IceBurst(const FVector& At, float RadiusMetres);

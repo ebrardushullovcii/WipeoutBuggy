@@ -3,9 +3,11 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
+#include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
+#include "MapActors.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -22,6 +24,13 @@ namespace
 	const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	int32 KindOf(FName Name) { for (int32 i = 0; i < 4; ++i) if (Types[i] == Name) return i; return 0; }
 	double R1(double V) { return FMath::RoundToDouble(V * 10) / 10; }
+	/** What was added to each since the last look. */
+	TSharedPtr<FJsonObject> Since(const TMap<FString, float>& Is, TMap<FString, float> Was)
+	{
+		TSharedPtr<FJsonObject> Out = MakeShared<FJsonObject>();
+		for (const TPair<FString, float>& X : Is) if (const float More = X.Value - Was.FindRef(X.Key); More > 0.05f) Out->SetNumberField(X.Key, R1(More));
+		return Out;
+	}
 }
 
 ARoundTest::ARoundTest()
@@ -60,15 +69,19 @@ void ARoundTest::StartRound()
 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
 	Clock = NextShop = NextDecision = NextShot = StandTime = 0.f;
 	SavedSite = INDEX_NONE; SavedType = NAME_None;
-	SeenWave = Stands = KillsWas = 0;
+	SeenWave = Stands = KillsWas = WavePeak = ChestsWas = 0;
+	Drove = Flew = Boosted = Drifted = Metres = 0.f;
+	TankByWas.Reset(); CarByWas.Reset();
 	WaveTankWas = 1.f;
 	bGoal = bRepair = bCrowdOut = false;
 	WaveRows.Reset(); Frames.Reset();
 	if (Index > 0) Round->Restart();
 	if (FromWave > 1) Round->SkipTo(FromWave);
 	if (StartXp > 0) Round->Xp = StartXp;
-	Taste.Reset(); GivenUp.Reset(); Supers.Reset(); GoalChest = -1;
+	Taste.Reset(); Missed.Reset(); Misses = 0; Supers.Reset(); GoalChest = -1;
 	Round->Loot()->Decide = [this](const TArray<FOffer>& Offers) { return PickLoot(Offers); };
+	if (!Finder.IsReady()) for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Finder.Measure(GetWorld(), It->PlayMin, It->PlayMax, It->WaterLevel, It->MaxWaterDepth);
+	Route.Reset(); NextRoute = 0.f;
 	Car->bAutoDrive = true;
 	bPlaying = true;
 }
@@ -97,7 +110,16 @@ void ARoundTest::Tick(float Dt)
 	if (Now == TEXT("crowd")) { Crowd(Dt); return; }
 	if (Now == TEXT("tour") || Now == TEXT("enemies") || Now == TEXT("cars")) { Tour(Dt); return; }
 
-	if (Round->GetPhase() == ERoundPhase::Fighting) SeenWave = Round->Wave();
+	const bool bFights = Round->GetPhase() == ERoundPhase::Fighting;
+	if (bFights)
+	{
+		SeenWave = Round->Wave(); WavePeak = FMath::Max(WavePeak, Round->Crowd()->Alive());
+		const FBuggyState& B = Car->GetState();
+		Drove += Dt; Metres += B.Velocity.Size2D() / 100.f * Dt;
+		if (B.GroundedWheels == 0) Flew += Dt;
+		if (B.bBoosting) Boosted += Dt;
+		if (B.bDrifting) Drifted += Dt;
+	}
 	else if (SeenWave)
 	{
 		// A wave just ended: write down how it went.
@@ -110,6 +132,11 @@ void ARoundTest::Tick(float Dt)
 		W->SetNumberField(TEXT("towers"), Round->AllTowers().Num());
 		W->SetNumberField(TEXT("kills"), Round->News.Kills - KillsWas);
 		KillsWas = Round->News.Kills;
+		W->SetNumberField(TEXT("peak"), WavePeak); WavePeak = 0;
+		W->SetNumberField(TEXT("chests"), Round->Loot()->Opened - ChestsWas); ChestsWas = Round->Loot()->Opened;
+		W->SetNumberField(TEXT("xp_earned"), R1(Round->News.XpEarned));
+		W->SetObjectField(TEXT("tank_lost_by"), Since(Round->News.TankBy, TankByWas)); TankByWas = Round->News.TankBy;
+		W->SetObjectField(TEXT("car_lost_by"), Since(Round->News.CarBy, CarByWas)); CarByWas = Round->News.CarBy;
 		WaveRows.Add(MakeShared<FJsonValueObject>(W));
 		SeenWave = 0;
 	}
@@ -244,7 +271,7 @@ void ARoundTest::Decide()
 	for (const FChest& B : Round->Loot()->Chests())
 	{
 		const float Eta = FVector::Dist2D(B.At, C) / 100.f / V;
-		if (B.bLeaving || GivenUp.Contains(B.Born) || Eta > Round->Loot()->SecondsLeft(B)) continue;
+		if (B.bLeaving || Missed.FindRef(B.Born) > Clock || Eta > Round->Loot()->SecondsLeft(B)) continue;
 		const float Was = Top;
 		Offer(Style.Chest * 3.f / (1.f + Eta / 8.f), FVector2f(B.At.X, B.At.Y), 0.f);
 		if (Top > Was) GoalChest = B.Born;
@@ -273,6 +300,29 @@ void ARoundTest::Decide()
 	for (const ATowerActor* T : Round->AllTowers()) if (T->IsKnockedOut() && Round->Xp < Round->RepairPrice(*T)) Offer(1.f, FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) , 0.f);
 }
 
+FVector2f ARoundTest::Steer(const FVector2f& To, bool& bCorner, bool& bEnds)
+{
+	const FVector C = Car->GetActorLocation();
+	bCorner = bEnds = false;
+	if (!Finder.IsReady() || Finder.Straight(C, FVector(To.X, To.Y, C.Z))) { Route.Reset(); return To; }
+	if (Route.IsEmpty() || Clock >= NextRoute || FVector2f::Distance(To, RouteTo) > 800.f)
+	{
+		TArray<FVector2f> Towers;
+		for (const ATowerActor* T : Round->AllTowers()) Towers.Add(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y));
+		Route = Finder.Find(C, To, Towers); RouteTo = To; NextRoute = Clock + 1.5f;
+	}
+	if (Route.IsEmpty()) return To;
+	int32 Here = 0;
+	for (int32 i = 1; i < Route.Num(); ++i) if (FVector::DistSquared2D(Route[i], C) < FVector::DistSquared2D(Route[Here], C)) Here = i;
+	// The furthest point ahead that a straight line leads to.
+	int32 Look = FMath::Min(Here + 2, Route.Num() - 1);
+	for (int32 i = Look + 1; i < Route.Num() && i < Here + 18; ++i) if (Finder.Straight(C, Route[i])) Look = i;
+	bCorner = Look + 1 < Route.Num();
+	bEnds = FVector2f::Distance(FVector2f(Route.Last().X, Route.Last().Y), To) > 700.f && FVector::Dist2D(Route.Last(), C) < 900.f;
+	if (bEnds && Route.Num() < 3) return To; // nothing leads out of here, so just try
+	return FVector2f(Route[Look].X, Route[Look].Y);
+}
+
 void ARoundTest::Drive(float Dt)
 {
 	const FBuggyState& S = Car->GetState();
@@ -283,31 +333,35 @@ void ARoundTest::Drive(float Dt)
 	if (Clock >= NextDecision) { NextDecision = Clock + 1.1f - 0.7f * Skill; if (!bRepair) Decide(); }
 	FBuggyInput In;
 	FVector2f To = Goal; float Most = 21.f;
+	bool bCorner = false, bEnds = false, bLined = false;
 	if (bRepair)
 	{
 		if (Round->CarHealth() >= Round->CarMax() * 0.99f || (Round->RepairWait() > 3.f && Round->RepairProgress() <= 0.f)) bRepair = false;
 		// Line up in front of the closer door first, then drive through.
 		const float Door = Me.Y > Tank.Y ? 1.f : -1.f;
-		const bool bLined = FMath::Abs(Me.X - Tank.X) < 260.f && FMath::Abs(Me.Y - Tank.Y) < 3600.f;
+		bLined = FMath::Abs(Me.X - Tank.X) < 260.f && FMath::Abs(Me.Y - Tank.Y) < 3600.f;
 		To = bLined ? Tank + FVector2f(0, -Door * 600.f) : Tank + FVector2f(0, Door * 2600.f);
 		Most = bLined ? 9.f : FVector2f::Distance(Me, To) < 2500.f ? 8.f : 21.f;
 	}
 	else if (!bGoal) { Car->AutoInput = In; return; }
 	else if (Orbit > 0.f) To += FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Orbit * 100.f;
+	const float Left = FVector2f::Distance(To, Me);
+	if (!bLined) To = Steer(To, bCorner, bEnds);
 	const FVector2f D = To - Me;
-	if (GoalChest >= 0. && !bRepair && D.Size() < 2400.f)
+	if (bCorner) Most = FMath::Min(Most, 9.f + D.Size() * 0.006f);
+	if (GoalChest >= 0. && !bRepair && (Left < 2400.f || bEnds))
 	{
 		// Roofs, cliffs and islands need a jump this driver can't do. As in the simulation it makes some of them and gives up on the others.
 		const FChest* B = Round->Loot()->Chests().FindByPredicate([this](const FChest& X) { return X.Born == GoalChest; });
 		if (!B) { GoalChest = -1; NextDecision = 0.f; }
-		else if (B->bJump && FMath::Abs(B->At.Z - C.Z) > 260.f)
+		else if (bEnds || (B->bJump && FMath::Abs(B->At.Z - C.Z) > 260.f))
 		{
-			if (Dice.FRand() < 0.45f + 0.5f * Skill) Car->PlaceAt(B->At, FVector(D.X, D.Y, 0), 8.f, false); else { GivenUp.Add(GoalChest); NextDecision = 0.f; }
+			if (Dice.FRand() < 0.45f + 0.5f * Skill) Car->PlaceAt(B->At, FVector(D.X, D.Y, 0), 8.f, false); else { Missed.Add(GoalChest, Clock + 5.f); ++Misses; NextDecision = 0.f; }
 			GoalChest = -1;
 		}
 	}
 	const float Turn = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)));
-	if (D.Size() < 250.f && Orbit <= 0.f && !bRepair) { Car->AutoInput = In; Car->AutoInput.Throttle = Speed > 3.f ? -0.5f : 0.f; return; }
+	if (Left < 250.f && Orbit <= 0.f && !bRepair) { Car->AutoInput = In; Car->AutoInput.Throttle = Speed > 3.f ? -0.5f : 0.f; return; }
 	In.Steer = FMath::Clamp(Turn / 20.f, -1.f, 1.f);
 	In.Throttle = Speed > Most + 1.f ? -0.6f : FMath::Abs(Turn) > 80.f && Speed > 13.f ? 0.1f : Speed < Most ? 1.f : 0.2f;
 	// Slide through sharp corners and use the boost on long straight bits, like people do.
@@ -558,6 +612,9 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetNumberField(TEXT("tower_damage"), R1(N.TowerDamage));
 	R->SetNumberField(TEXT("car_lost"), R1(N.CarLost));
 	R->SetNumberField(TEXT("tank_lost"), R1(N.TankLost));
+	R->SetObjectField(TEXT("tank_lost_by"), Since(N.TankBy, {})); R->SetObjectField(TEXT("car_lost_by"), Since(N.CarBy, {}));
+	const float Share = 100.f / FMath::Max(Drove, 1.f);
+	R->SetNumberField(TEXT("speed"), R1(Metres / FMath::Max(Drove, 1.f))); R->SetNumberField(TEXT("air_percent"), R1(Flew * Share)); R->SetNumberField(TEXT("boost_percent"), R1(Boosted * Share)); R->SetNumberField(TEXT("drift_percent"), R1(Drifted * Share));
 	R->SetNumberField(TEXT("xp_earned"), R1(N.XpEarned));
 	R->SetNumberField(TEXT("repairs"), N.Repairs);
 	R->SetNumberField(TEXT("paid"), N.Paid);
@@ -568,7 +625,7 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	TArray<TSharedPtr<FJsonValue>> T;
 	for (const ATowerActor* A : Round->AllTowers()) T.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d/%d"), *A->Info->Name.ToString(), A->Tier[0], A->Tier[1])));
 	R->SetArrayField(TEXT("towers"), T);
-	R->SetNumberField(TEXT("chests"), Round->Loot()->Opened); R->SetNumberField(TEXT("chests_seen"), Round->Loot()->Seen);
+	R->SetNumberField(TEXT("chests"), Round->Loot()->Opened); R->SetNumberField(TEXT("chests_seen"), Round->Loot()->Seen); R->SetNumberField(TEXT("missed_jumps"), Misses);
 	TArray<TSharedPtr<FJsonValue>> Picks, Own;
 	for (const FString& P : Round->Loot()->Picks) Picks.Add(MakeShared<FJsonValueString>(P));
 	for (const FCarried& X : Round->Arms()->Load.Weapons) Own.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.Level)));

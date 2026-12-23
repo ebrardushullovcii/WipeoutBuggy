@@ -204,16 +204,16 @@ From 12 simulated save games of an average player. An evening is one round of ab
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 hour | 2 | 2 to 3 | 1 to 2 | 1 | 1 to 2 | 0 | 12 | 0 | 1 |
 | 3 hours | 5 | 7 | 3 | 3 | 5 | 1 | 19 | 2 | 3 |
-| 10 hours | 17 | 12 | 3 | 5 | 8 to 9 | 2 | 30 | 24 | 8 |
-| 20 hours | 35 | 12 | 3 | 5 | 9 | 3 | 37 | 55 | 12 |
+| 10 hours | 17 | 11 to 12 | 3 | 5 | 8 to 9 | 2 | 29 | 23 | 7 |
+| 20 hours | 35 | 12 | 3 | 5 | 9 | 3 | 37 | 52 | 12 |
 
 - **Something new in 9 of 10 evenings** during the first five hours. From hour 5 to 10 it's about every second evening, and later 3 of 10. The longest wait is about six evenings.
 - **With garage levels, 9 of 10 evenings bring something,** all the way to hour 20.
 - **The first five hours are the fullest:** all three maps, nearly all towers, most drivers and the first car. After that it's cars, stickers, the secrets and records in endless mode.
 - **The ice cream truck comes after about 20 hours,** if you also upgrade your other cars. Whoever saves for it gets it much sooner.
-- **Beginners and very good players hardly differ,** because beginners lose more but still earn points. Someone who mostly plays on easy reaches the dam after about 7 hours instead of 2, and ends up with 9 stars and four of the five towers.
+- **Beginners and very good players hardly differ,** because beginners lose more but still earn points. Someone who mostly plays on easy reaches the dam after about 6 hours instead of 2, and ends up with 9 stars and four of the five towers.
 
-**What these numbers don't know:** how long people really pause to build (I add a quarter to every round), how often they win a race, and how fast they manage the challenges that can't be simulated: Kevin, Professor Puddle, DJ Coconut, Lucky Lou and Big Tuna. The dam is still played as a harder Redwater here.
+**What these numbers don't know:** how long people really pause to build (I add a quarter to every round), how often they win a race, and how fast they manage the challenges that can't be simulated: Kevin, Professor Puddle, DJ Coconut, Lucky Lou and Big Tuna.
 
 ## G · Endless mode
 

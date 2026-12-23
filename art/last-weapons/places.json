@@ -1,0 +1,727 @@
+{
+ "note": "Blender axes, buggy space, metres and degrees about Z, like more-weapons/places.json",
+ "parts": {
+  "Coffin": {
+   "weapon": "Sunscreen slick",
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.3,
+      2.18
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "BeachBlaster 1",
+      "Cat 1",
+      "Catcher 1",
+      "Flamingo 1",
+      "IroningBoard 1",
+      "Octopus 1",
+      "PinballMachine 1",
+      "SharkWasher 1",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Rear bumper",
+     "at": [
+      0,
+      2.62,
+      0.5
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 1",
+      "BabySeat 10",
+      "BabySeat 4",
+      "Cat 10",
+      "Cat 3",
+      "Cat 4",
+      "ChumBucket 1",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "IroningBoard 4",
+      "Rex 1",
+      "SharkWasher 2",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Front bumper",
+     "at": [
+      0,
+      -2.55,
+      0.6
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 5",
+      "Cat 5",
+      "IroningBoard 5",
+      "Kennel 3",
+      "Podium 3",
+      "Rex 3",
+      "Toolbox 3",
+      "Tub 3"
+     ]
+    },
+    {
+     "name": "Hood, middle",
+     "at": [
+      0,
+      -1.12,
+      1.06
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BabySeat 3",
+      "BeachBlaster 1",
+      "Cat 2",
+      "Flamingo 2",
+      "IroningBoard 2",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 2",
+      "Speakers 2",
+      "Tub 2",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Rear wing, edge",
+     "at": [
+      0,
+      2.12,
+      1.53
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 1",
+      "BabySeat 10",
+      "Cat 10",
+      "Cat 3",
+      "Cat 4",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 2",
+      "IroningBoard 3",
+      "IroningBoard 4",
+      "Kennel 1",
+      "Rex 1",
+      "SharkWasher 2"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.16,
+      1.46,
+      1.34
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 8",
+      "Cat 8",
+      "Mortar 1",
+      "RexMortar 1"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.16,
+      1.46,
+      1.34
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 9",
+      "BathTub 1",
+      "Cat 9",
+      "DuckDispenser 1",
+      "SauceDancer 1"
+     ]
+    }
+   ]
+  },
+  "Cat": {
+   "weapon": "Lightning link",
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.3,
+      2.18
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Coffin 1",
+      "Flamingo 1",
+      "IroningBoard 1",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Hood, middle",
+     "at": [
+      0,
+      -1.02,
+      1.045
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "Coffin 4",
+      "Flamingo 2",
+      "IroningBoard 2",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 2",
+      "Speakers 2",
+      "Tub 2",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Rear wing, middle",
+     "at": [
+      0,
+      1.64,
+      1.505
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 1",
+      "BabySeat 10",
+      "Catcher 1",
+      "Coffin 2",
+      "Coffin 5",
+      "Flamingo 3",
+      "FryBox 2",
+      "HotSauce 1",
+      "HotSauce 2",
+      "IroningBoard 3",
+      "Kennel 1",
+      "PinballMachine 1",
+      "Rex 1",
+      "SauceDancer 1",
+      "Snowman 1",
+      "Snowman 2"
+     ]
+    },
+    {
+     "name": "Rear bumper",
+     "at": [
+      0,
+      2.46,
+      0.5
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 1",
+      "BabySeat 10",
+      "BabySeat 4",
+      "ChumBucket 1",
+      "Coffin 2",
+      "Coffin 5",
+      "Flamingo 4",
+      "FryBox 1",
+      "IroningBoard 4",
+      "Kennel 1",
+      "Rex 1",
+      "SharkWasher 2",
+      "Snowman 2",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Front bumper",
+     "at": [
+      0,
+      -2.4,
+      0.6
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 5",
+      "Coffin 3",
+      "IroningBoard 5",
+      "Kennel 3",
+      "Podium 3",
+      "Rex 3",
+      "Toolbox 3",
+      "Tub 3"
+     ]
+    },
+    {
+     "name": "Right running board",
+     "at": [
+      -1.62,
+      0.0,
+      0.42
+     ],
+     "turn_z": -90,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 6",
+      "IroningBoard 7",
+      "TsunamiFlippers 1",
+      "WaveTaps 1"
+     ]
+    },
+    {
+     "name": "Left running board",
+     "at": [
+      1.62,
+      0.0,
+      0.42
+     ],
+     "turn_z": 90,
+     "blocked_by": [
+      "BabySeat 7",
+      "FryBox 3",
+      "IroningBoard 8",
+      "TsunamiFlippers 1",
+      "WaveTaps 1"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.16,
+      1.46,
+      1.34
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 8",
+      "Coffin 6",
+      "Mortar 1",
+      "RexMortar 1",
+      "Snowman 1"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.16,
+      1.46,
+      1.34
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 9",
+      "BathTub 1",
+      "Coffin 7",
+      "DuckDispenser 1",
+      "Snowman 2"
+     ]
+    },
+    {
+     "name": "Rear wing, edge",
+     "at": [
+      0,
+      1.98,
+      1.53
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 1",
+      "BabySeat 10",
+      "Catcher 1",
+      "Coffin 2",
+      "Coffin 5",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 2",
+      "HotSauce 1",
+      "HotSauce 2",
+      "IroningBoard 3",
+      "IroningBoard 4",
+      "Kennel 1",
+      "Rex 1",
+      "SauceDancer 1",
+      "SharkWasher 2",
+      "Snowman 1"
+     ]
+    }
+   ]
+  },
+  "IroningBoard": {
+   "weapon": "Ghost cars",
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.3,
+      2.18
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 1",
+      "Coffin 1",
+      "Flamingo 1",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Hood, middle",
+     "at": [
+      0,
+      -1.02,
+      1.045
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "Cat 2",
+      "Coffin 4",
+      "Flamingo 2",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 2",
+      "Speakers 2",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Rear wing, middle",
+     "at": [
+      0,
+      1.64,
+      1.505
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 1",
+      "BabySeat 10",
+      "Cat 10",
+      "Cat 3",
+      "Catcher 1",
+      "Coffin 5",
+      "Flamingo 3",
+      "FryBox 2",
+      "Kennel 1",
+      "PinballMachine 1",
+      "Rex 1"
+     ]
+    },
+    {
+     "name": "Rear bumper",
+     "at": [
+      0,
+      2.46,
+      0.5
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 1",
+      "BabySeat 10",
+      "BabySeat 4",
+      "Cat 10",
+      "Cat 4",
+      "ChumBucket 1",
+      "Coffin 2",
+      "Coffin 5",
+      "Flamingo 4",
+      "FryBox 1",
+      "SharkWasher 2",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Front bumper",
+     "at": [
+      0,
+      -2.4,
+      0.6
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 5",
+      "Cat 5",
+      "Coffin 3",
+      "Kennel 3",
+      "Podium 3",
+      "Rex 3",
+      "Toolbox 3",
+      "Tub 3"
+     ]
+    },
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      0.04,
+      0.91
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "Kennel 2",
+      "Octopus 3",
+      "Toolbox 2",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Right running board",
+     "at": [
+      -1.62,
+      0.0,
+      0.42
+     ],
+     "turn_z": -90,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 6",
+      "Cat 6",
+      "TsunamiFlippers 1",
+      "WaveTaps 1"
+     ]
+    },
+    {
+     "name": "Left running board",
+     "at": [
+      1.62,
+      0.0,
+      0.42
+     ],
+     "turn_z": 90,
+     "blocked_by": [
+      "BabySeat 7",
+      "Cat 7",
+      "FryBox 3",
+      "TsunamiFlippers 1",
+      "WaveTaps 1"
+     ]
+    }
+   ]
+  },
+  "BabySeat": {
+   "weapon": "Roof tower",
+   "places": [
+    {
+     "name": "Rear wing, middle",
+     "at": [
+      0,
+      1.64,
+      1.505
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Cat 10",
+      "Cat 3",
+      "Coffin 5",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 3",
+      "Kennel 1",
+      "PinballMachine 1",
+      "Rex 1",
+      "SauceDancer 1",
+      "Snowman 1",
+      "Snowman 2"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.3,
+      2.18
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Cat 1",
+      "Coffin 1",
+      "Flamingo 1",
+      "IroningBoard 1",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Hood, middle",
+     "at": [
+      0,
+      -1.02,
+      1.045
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Cat 2",
+      "Coffin 4",
+      "Flamingo 2",
+      "IroningBoard 2",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 2",
+      "Speakers 2",
+      "Tub 2",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Rear bumper",
+     "at": [
+      0,
+      2.42,
+      0.5
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 1",
+      "Cat 4",
+      "Coffin 2",
+      "Flamingo 4",
+      "FryBox 1",
+      "IroningBoard 4",
+      "SharkWasher 2",
+      "Snowman 1",
+      "Snowman 2",
+      "Toolbox 1",
+      "Tub 1"
+     ]
+    },
+    {
+     "name": "Front bumper",
+     "at": [
+      0,
+      -2.36,
+      0.6
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Cat 5",
+      "Coffin 3",
+      "IroningBoard 5",
+      "Kennel 3",
+      "Podium 3",
+      "Rex 3",
+      "Toolbox 3",
+      "Tub 3"
+     ]
+    },
+    {
+     "name": "Right running board",
+     "at": [
+      -1.62,
+      0.0,
+      0.42
+     ],
+     "turn_z": -90,
+     "blocked_by": [
+      "Arcade 3",
+      "Cat 6",
+      "IroningBoard 7",
+      "TsunamiFlippers 1",
+      "WaveTaps 1"
+     ]
+    },
+    {
+     "name": "Left running board",
+     "at": [
+      1.62,
+      0.0,
+      0.42
+     ],
+     "turn_z": 90,
+     "blocked_by": [
+      "Cat 7",
+      "FryBox 3",
+      "IroningBoard 8",
+      "TsunamiFlippers 1",
+      "WaveTaps 1"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.16,
+      1.46,
+      1.34
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Cat 8",
+      "Coffin 6",
+      "Mortar 1",
+      "RexMortar 1",
+      "Snowman 1"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.16,
+      1.46,
+      1.34
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BathTub 1",
+      "Cat 9",
+      "Coffin 7",
+      "DuckDispenser 1",
+      "Snowman 2"
+     ]
+    },
+    {
+     "name": "Rear wing, edge",
+     "at": [
+      0,
+      1.98,
+      1.53
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Cat 10",
+      "Cat 3",
+      "Cat 4",
+      "Coffin 2",
+      "Coffin 5",
+      "Flamingo 3",
+      "FryBox 2",
+      "HotSauce 1",
+      "HotSauce 2",
+      "IroningBoard 3",
+      "IroningBoard 4",
+      "Kennel 1",
+      "Rex 1",
+      "SauceDancer 1",
+      "SharkWasher 2",
+      "Snowman 1",
+      "Snowman 2"
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -13,7 +13,7 @@ map.roads.forEach((r, i) => {
   r.points.forEach((p, k) => { if (k) d += step(r.points[k-1], p); if (d >= next || k === r.points.length-1) { pts += `${NAME}_${i+1}_${two(n)},${NAME},${i+1},${n},${r1(p[0])},${r1(p[1])}\n`; n++; next = d + 5; } });
 });
 // Group 0 is a single square. Squares that share a group are neighbours and can merge.
-const sites = 'Name,Map,Site,X,Y,Group\n' + map.squares.map((s, i) => `${NAME}_Site_${two(i+1)},${NAME},${i+1},${r1(s.x)},${r1(s.y)},${s.group}\n`).join('');
+const sites = 'Name,Map,Site,X,Y,Group,FromWave\n' + map.squares.map((s, i) => `${NAME}_Site_${two(i+1)},${NAME},${i+1},${r1(s.x)},${r1(s.y)},${s.group},${s.dry ?? 1}\n`).join('');
 const loot = 'Name,Map,DisplayName,X,Y\n' + map.loot.map((l, i) => `${NAME}_Loot_${two(i+1)},${NAME},${l.name},${r1(l.x)},${r1(l.y)}\n`).join('');
 for (const [f, t] of [['map_roads', roads], ['map_road_points', pts], ['map_sites', sites], ['map_loot_spots', loot]]) {
   const file = path.join(out, f + '.csv'), others = fs.readFileSync(file, 'utf8').trimEnd().split('\n').slice(1).filter(l => l.split(',')[1] !== NAME), [head, ...rows] = t.trimEnd().split('\n');

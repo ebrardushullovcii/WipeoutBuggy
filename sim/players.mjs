@@ -31,7 +31,7 @@ export class Brain {
   site(g, type) {
     const range = g.d.tower_stats.find(s => s.Tower === type && s.Tier === 0 && s.Stat === 'Range').Value, open = g.scale(Math.min(g.wave + 1, 999)).roads;
     const have = g.map.roads.map((_, r) => g.towers.filter(t => t.site.near[r].d < 25).length); let best = null, top = 0;
-    for (const s of g.map.sites) { if (g.towers.some(t => t.site === s)) continue; let v = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d < range) { const p = n.s / g.map.roads[r].len; v += Math.sqrt(range*range - n.d*n.d) / range * (0.5 + p) / (0.6 + have[r]); } }
+    for (const s of g.map.sites) { if (g.towers.some(t => t.site === s) || s.from > g.wave + (this.pause ? 1 : 0)) continue; let v = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d < range) { const p = n.s / g.map.roads[r].len; v += Math.sqrt(range*range - n.d*n.d) / range * (0.5 + p) / (0.6 + have[r]); } }
       if (this.o.neighbors && s.group && g.towers.some(t => t.site.group === s.group && t.type !== type && d2(t, s) < 500)) v *= 3; // wants to merge them later
       for (const t of g.towers) if (d2(t, s) < 1600 && t.type !== type) v *= 1.06; v *= 0.85 + 0.3*this.rand(); if (v > top) { top = v; best = s; } }
     return best;
@@ -60,7 +60,7 @@ export class Brain {
     for (const tw of g.towers) { if (tw.ko || tw.free) continue; const u = this.next(g, tw); if (!u) continue; if (this.waits(g, tw)) continue; const cost = this.cost(g, u), busy = 0.4 + tw.earned / 400, v = busy * (1 + 0.5*tw[u.p]) / Math.sqrt(cost) * (0.7 + 0.6*this.rand()); if (v > top) { top = v; best = {...u, cost}; } }
     return this.saved = best;
   }
-  between(g) { for (const tw of g.towers) { tw.last = tw.earned - (tw.mark ?? 0); tw.mark = tw.earned; } this.saved = null; this.shop(g); }
+  between(g) { for (const tw of g.towers) { tw.last = tw.earned - (tw.mark ?? 0); tw.mark = tw.earned; } this.saved = null; this.pause = true; this.shop(g); this.pause = false; } // the lake falls right after a wave, so the next wave's squares are dry already
   think(g) { if (g.t >= this.nextShop) { this.nextShop = g.t + 14 - 6*g.skill(); this.shop(g); } }
   // ---------- driving ----------
   drive(g) {
@@ -90,7 +90,7 @@ export class Brain {
       const p = front/len, late = p > 0.8 ? 3 : p > 0.6 ? 1.6 : 1; danger = Math.max(danger, late*n/20); const eta = Math.sqrt((x/n-c.x)**2 + (y/n-c.y)**2)/v;
       const backed = g.towers.some(tw => !tw.ko && d2(tw, {x: x/n, y: y/n}) < 900); const want = st.fight + (1 - st.fight) * (p > 0.72 ? 1.3 : backed ? 0.7 : 0.05); offer(want * late * Math.min(3, 0.6 + n/12) / (1 + eta/12) * (hurt ? 0.5 : 1), {x: x/n, y: y/n, orbit: hurt ? 13 : st.keepAway ?? 7});
     }
-    const fl = g.enemies.filter(e => e.fly && d2(e, tank) < 8000); if (fl.length) { const at = fl.filter(e => d2(e, tank) < 1000); offer((0.5 + fl.length/8)*(st.fight*0.5 + 0.5) + (at.length ? 1 + g.skill() : 0), {x: (at[0] ?? fl[0]).x, y: (at[0] ?? fl[0]).y, orbit: 5}); } // the game warns when somebody is at the tank
+    const fl = g.enemies.filter(e => e.fly && d2(e, tank) < 8000); if (fl.length) { const at = fl.filter(e => d2(e, tank) < 1000); offer((0.5 + fl.length/8)*(st.fight*0.5 + 0.5) + (at.length ? (1 + g.skill())*(this.o.alarm ?? 1) : 0), {x: (at[0] ?? fl[0]).x, y: (at[0] ?? fl[0]).y, orbit: 5}); } // the game warns when somebody is at the tank
     if (st.fight > 0.5) for (const e of g.enemies) if (e.boss && !e.hidden) offer(1.2, {x: e.x, y: e.y, orbit: e.fly ? 5 : 10}); // a jump right next to a flying boss brings him down
     if (g.drops.length) for (let i = 0; i < 5; i++) { const p = g.drops[Math.floor(this.rand()*g.drops.length)]; let xp = 0; for (const o of g.drops) if (d2(o, p) < 225) xp += o.xp; const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.xp * Math.min(3, xp/25) / (1 + eta/6) / (1 + danger*0.3), p); }
     if (st.fight < 1 && !g.towers.every(tw => !tw.ko)) for (const tw of g.towers) if (tw.ko && g.xp < 30) offer(1, tw);

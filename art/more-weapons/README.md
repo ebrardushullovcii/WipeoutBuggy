@@ -6,6 +6,8 @@ One unit is one metre, Z is up, everything faces −Y like the buggy, 24 fps. Po
 
 ![Six weapons on the buggy, and the hot sauce on the motorcycle](renders/on-the-cars.png)
 ![The newer four, first places on the left, second and third on the right](renders/on-the-cars-2.png)
+![UFO, drain, gulls and crabs in all kinds of places](renders/on-the-cars-3.png)
+
 The second places of the first four are in [renders/second-places.png](renders/second-places.png).
 
 ## The jokes
@@ -67,7 +69,7 @@ The second places of the first four are in [renders/second-places.png](renders/s
 
 **Checked.** `source/places.py` sweeps every part through all its clips, and the mortar through a full turn, on real triangles against the car, Nana and every other part. Then it tries all 298,042 possible sets of six, with the parts of all six super weapons. A super weapon never meets its own parents, because they are gone for the round. **Every set fits.** Add each new part to `source/place_list.py` and run it again, it takes a few minutes. Parts that have not changed are remembered in `work/sweeps`. `source/probe.py` tries out new positions.
 
-- **Saw wheels, frost exhaust and laser headlights on every car.** `source/vehicles.py` tests them on the buggy, the motorcycle and Cannonball, with a driver, steered front wheels and wheels moved up and down. Turn everything at −X by 180° for the saw fish only.
+- **Saw wheels, frost exhaust and laser headlights on every car.** `source/vehicles.py` tests them on the buggy, the motorcycle and Cannonball, with a driver. On the buggy and Cannonball the front wheels are also steered and all wheels moved up and down, on the motorcycle everything stands straight. Turn the saw fish at −X by 180°.
 
 | | Buggy | Motorcycle | Cannonball |
 |---|---|---|---|
@@ -105,7 +107,7 @@ The second places of the first four are in [renders/second-places.png](renders/s
 | | `CrabKing`, 12 bones | 5,074 | | |
 | Inflatable flamingo | `PeckNeck`, 10 bones | 3,322 | `Flamingo`, 15 bones | 10,154 |
 | Saw wheels | `HalfBoards` | 488 | `SawFish`, four times | 3,058 |
-| Frost exhaust | `FrostCloud`, one slice | 6,476 | `Snowman`, 8 bones | 4,244 |
+| Frost exhaust | `FrostCloud`, one slice | 6,908 | `Snowman`, 8 bones | 4,244 |
 | | `IceBlock` | 928 | | |
 | Laser headlights | `LaserBeam` | 1,872 | `Ant_L` and `Ant_R`, 9 bones each | 9,324 |
 | | `BurnSpot` | 722 | | |

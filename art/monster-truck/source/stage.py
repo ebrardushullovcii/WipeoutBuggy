@@ -19,7 +19,7 @@ elif NAME == 'garage': truck(); L = (0, -10.5, 2.3); camera(L, (0, 0, 1.55), 58,
 elif NAME in DRIVERS:
     s = 1 if NAME in ('captain-crumbs', 'dj-coconut') else -1; truck(who=NAME, frame=13, steer=-10 * s); L = (-1.9, -5.6, 3.35); camera(L, (-.12, .1, 2.30), 58, 5, 5.2); face(L)
 elif NAME.startswith('weapons'):
-    truck(parts=[n for n in spots.SPOTS if n != 'PinballMachine']); L = (-5.6, 8.6, 5.2) if 'back' in NAME else (5.8, -9.0, 4.6); camera(L, (0, .1, 1.95), 50); face(L)
+    truck(parts=['WaveTap_L', 'WaveTap_R', 'ChumBucket', 'BeachBlaster', 'Mortar', 'DuckDispenser', 'Catcher', 'Washer', 'Tuba', 'WhaleSignal', 'Rex', 'HotSauce']); L = (-5.6, 8.6, 5.2) if 'back' in NAME else (5.8, -9.0, 4.6); camera(L, (0, .1, 1.95), 50); face(L)
 elif NAME == 'suspension':
     # in the air, at rest, landing
     for i, k in enumerate((dict(lift=(-DN,) * 4, flaps=0), dict(), dict(lift=(UP,) * 4, jaw=14, ten=.10, flaps=55))):
