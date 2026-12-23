@@ -32,12 +32,16 @@ struct FNewCarTry
 	/** The bumper car's ring from 0 to 1: front, back, left, right, puffed up. Then its pole: how far it leans in degrees, and which way, 0 is ahead and 90 is right. */
 	static inline float Ring[5] = {}, PoleLean = 0.f, PoleWay = 0.f;
 	static inline bool bBulbs = true, bRacks = false, bBoard = false, bGhost = false;
+	/** Without the board under it, or on the lily pad like every other car on its own board. And the star in the limo's hot tub. */
+	static inline bool bLilyPad = false, bFamous = true;
+	/** The swan's face: 0 whatever fits, 1 insulted, 2 eyes shut, 3 shocked, 4 honk. */
+	static inline int32 Face = 0;
 	/** The lawnmower's deck and bag, the swan's wings, the dragster's umbrella and nose, the limo's carpet, all from 0 to 1. */
 	static inline float Deck = 0.f, Bag = 0.f, Wings = 0.f, Umbrella = 0.f, Nose = 0.f, Unrolled = 0.f;
 	/** How wild all of it moves by itself: engine, gnome, neck, flags, water. */
 	static inline float Wild = 1.f;
-	/** How many degrees the dragster's nose comes up while it boosts, and how high the swan flaps. */
-	static inline float NoseUp = 8.f, Flap = 1.f;
+	/** How many degrees the dragster's nose comes up while it boosts, and how high the swan flaps, and how fast it pedals. */
+	static inline float NoseUp = 8.f, Flap = 1.f, Pedals = 1.f;
 };
 
 /**
@@ -51,7 +55,7 @@ struct FNewCarLooks
 	static void Wear(TSharedPtr<FNewCarLooks>& Mine, ABuggyPawn& Car);
 	/** For ABuggyPawn::MoveParts, after the body and the wheels: how far each wheel is above its place at rest in cm, and how far it has turned. */
 	void Move(ABuggyPawn& Car, float Dt, const float (&Up)[4], const float (&Turned)[4]);
-	/** Shows a rack of the bumper car or the lawnmower for as long as a weapon stands on it. Named like in the art. */
+	/** Shows a rack of a car for as long as a weapon stands on it. Named like in the art. */
 	void ShowRacks(const TArray<FString>& Names) { Racks = Names; }
 	/** True while plain shapes stand in for the car. */
 	bool IsPlain() const { return bPlain; }
@@ -63,12 +67,19 @@ private:
 		FName Name, Parent;
 		/** In the art's axes, in metres, at rest. Not compared to the parent. */
 		FVector At = FVector::ZeroVector;
+		/** How it is turned at rest, in the space of the car's body. Also not compared to the parent. */
+		FQuat Rest = FQuat::Identity;
 		TWeakObjectPtr<USceneComponent> Is;
 		bool bReal = false;
 	};
 	FPart* Find(FName Name) { return Parts.FindByPredicate([Name](const FPart& P) { return P.Name == Name; }); }
 	/** Turns, moves (in cm) and scales a part about its own pivot. Quiet when this car has none by that name. */
 	void Set(FName Name, const FQuat& Turn, const FVector& Off = FVector::ZeroVector, const FVector& Scale = FVector::OneVector);
+
+	/** The same for a part that knows its whole turn, seen from its parent. It stays where it hangs. */
+	void SetWhole(FName Name, const FQuat& Turn);
+	/** Where a part hangs on its parent. */
+	FVector Hangs(const FPart& P);
 
 	void MoveMower(ABuggyPawn& Car, float Dt);
 	void MoveBumper(ABuggyPawn& Car, float Dt);
@@ -82,6 +93,8 @@ private:
 	TArray<TPair<TWeakObjectPtr<UMaterialInstanceDynamic>, float>> Bulbs[2];
 	TArray<FString> Racks;
 	bool bPlain = false;
+	/** The swan: how hard it flaps from 0 to 1, where in the beat it is, how far the pedals are, how far it looks to the right, and seconds until it blinks. */
+	float Beat = 0.f, Beats = 0.f, Pedal = 0.f, Look = 0.f, Blink = 3.f;
 	float Clock = 0.f, Spun = 0.f;
 	/** Values on their way to where they should be. */
 	float Deck = 0.f, Flap = 0.f, Bag = 0.f, Wings = 0.f, Umbrella = 0.f, Nose = 0.f, Roll = 1.f;

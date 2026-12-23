@@ -86,7 +86,8 @@ public:
 	virtual void Landed(ARoundGame& Round) {}
 	/** The car ran into something hard. */
 	virtual void Bumped(ABuggyPawn& Car) {}
-	virtual void Draw(ARoundGame& Round, FPropArt& Art) {}
+	/** Art has the props, and Painted has what is painted in its points: the hay bale. */
+	virtual void Draw(ARoundGame& Round, FPropArt& Art, FPropArt& Painted) {}
 	virtual bool DropBale(ARoundGame& Round) { return false; }
 	/** How long it takes in all, from the seconds in the table. */
 	virtual float Long(float Seconds) const { return Seconds; }
