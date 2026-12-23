@@ -13,6 +13,9 @@
 | [how-to-run.md](how-to-run.md) | Playing, controls, the F1 menu, building and importing the art |
 | [building-on-the-driving.md](building-on-the-driving.md) | For whoever writes game code: files, hooks, axes, and rules that save time |
 | [rules-and-traps.md](rules-and-traps.md) | Design rules with their reasons, dead ends, traps and known gaps in the code |
+| [moments.md](moments.md) | Open any moment of a round in the real game and photograph it. Built by agents on 23 December, not compiled yet |
+| [play-log.md](play-log.md) | The F3 key for problems, the record of every round you play, and how agents read both |
+| [studio-tools.md](studio-tools.md) | Which studio tools we have, and which are ideas for later |
 | [cloud-guide.md](cloud-guide.md) | Who works on which computer, how work gets handed over, rules for models, Blender in the cloud |
 
 ## Plans to build from
