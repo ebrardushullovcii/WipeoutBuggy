@@ -268,15 +268,15 @@ private:
 	void Burst(int32 k)
 	{
 		const FTub B = Tubs[k];
-		const float Far = Tuned(TubReach) * 100.f, Hurts = B.W.Damage * Tuned(TubBurst);
+		const float Wide = Tuned(TubReach) * 100.f, Hurts = B.W.Damage * Tuned(TubBurst);
 		const FVector Middle = B.At + Skyward(150);
 		Say("movie_tub_burst", Middle);
 		Fx().Burst(Middle, 16, 1.2f, Corn, Butter, 0.3f);
-		Fx().Ring(B.At, Far, Butter, 0.35f);
+		Fx().Ring(B.At, Wide, Butter, 0.35f);
 		Shake(B.At, 0.3f);
 		TArray<int32> Hit;
 		for (const FGuest& G : B.Guests) Hit.Add(G.Id);
-		for (const FSurfer* S : Near(B.At, Far, B.W)) if (!S->bDead) Hit.AddUnique(S->Id);
+		for (const FSurfer* S : Near(B.At, Wide, B.W)) if (!S->bDead) Hit.AddUnique(S->Id);
 		for (const int32 Id : Hit)
 		{
 			FSurfer* S = Who(Id);

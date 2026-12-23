@@ -184,17 +184,17 @@ private:
 	void Whirl(float Dt)
 	{
 		if (Hose.T < 0.f || !Car()) return;
-		const float Turn = FMath::Max(Tuned(HoseTurn), 0.2f), Far = Tuned(HoseReach) * 100.f, Before = 360.f * Hose.T / Turn;
+		const float Turn = FMath::Max(Tuned(HoseTurn), 0.2f), Range = Tuned(HoseReach) * 100.f, Before = 360.f * Hose.T / Turn;
 		Hose.T += Dt;
 		const float After2 = FMath::Min(360.f * Hose.T / Turn, 370.f), Yaw = Hose.Start + After2;
 		Hose.From = FromCar() ? TopNow(Stand).TransformPosition(FVector(0, 0, 20)) : CarAt() + Skyward(150);
-		Hose.To = JetEnd(Hose.From, Hose.From + Toward(Yaw) * Far - Skyward(60), Far);
+		Hose.To = JetEnd(Hose.From, Hose.From + Toward(Yaw) * Range - Skyward(60), Range);
 		Fx().Puff(FMath::Lerp(Hose.From, Hose.To, (double)Dice().FRandRange(0.5f, 1.f)), 55.f, Froth, 0.45f, 0.7f);
 		Fx().Foam(Hose.To, 0.35f);
 
 		TArray<int32> Hit;
 		const FVector C = CarAt();
-		for (const FSurfer* S : Near(C, Far, Hose.W))
+		for (const FSurfer* S : Near(C, Range, Hose.W))
 		{
 			if (S->bDead || Hose.Done.Contains(S->Id)) continue;
 			const float At = FRotator::ClampAxis(YawAlong(S->Pos - C) - Hose.Start);

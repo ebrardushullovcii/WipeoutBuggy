@@ -217,13 +217,13 @@ private:
 	void Clap(int32 k)
 	{
 		const FPair B = Pairs[k];
-		const float Far = Tuned(ClapReach) * 100.f, Hurts = B.W.Damage * Tuned(ClapHit);
+		const float Wide = Tuned(ClapReach) * 100.f, Hurts = B.W.Damage * Tuned(ClapHit);
 		Say("mates_clap", B.At + Skyward(120));
 		Fx().Foam(B.At, 1.f);
-		Fx().Ring(B.At, Far, Pinky, 0.35f);
+		Fx().Ring(B.At, Wide, Pinky, 0.35f);
 		Shake(B.At, 0.3f);
 		TArray<int32> Hit;
-		for (const FSurfer* S : Near(B.At, Far, B.W)) if (!S->bDead) Hit.Add(S->Id);
+		for (const FSurfer* S : Near(B.At, Wide, B.W)) if (!S->bDead) Hit.Add(S->Id);
 		for (const int32 Id : Hit)
 		{
 			FSurfer* S = Who(Id);

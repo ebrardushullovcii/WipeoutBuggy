@@ -20,10 +20,10 @@ protected:
 	void Forget() { Target = 0; Look = Tilt = 0.f; Fired = -100; }
 
 	/** Everybody in reach, the closest first. */
-	TArray<FSurfer*> Closest(float Far, const FShot& W) const
+	TArray<FSurfer*> Closest(float Range, const FShot& W) const
 	{
 		const FVector C = CarAt();
-		TArray<FSurfer*> Out = Near(CarFlat(), Far, W);
+		TArray<FSurfer*> Out = Near(CarFlat(), Range, W);
 		Out.Sort([&C](const FSurfer& A, const FSurfer& B) { return FVector::DistSquared(A.Pos, C) < FVector::DistSquared(B.Pos, C); });
 		return Out;
 	}
@@ -66,22 +66,22 @@ protected:
 	bool OnTheRoad(const FVector& At) const
 	{
 		const FVector D = At - CarAt(), Way = Ahead().GetSafeNormal2D();
-		const double Far = D | Way;
-		return Far > 0. && Far < 4000. && FMath::Abs(D.X * Way.Y - D.Y * Way.X) < 450.;
+		const double Dist = D | Way;
+		return Dist > 0. && Dist < 4000. && FMath::Abs(D.X * Way.Y - D.Y * Way.X) < 450.;
 	}
 	/** Where a jet ends that goes from here through somebody: at the end of its reach, and never through the ground. */
-	FVector JetEnd(const FVector& From, const FVector& Through, float Far) const
+	FVector JetEnd(const FVector& From, const FVector& Through, float Range) const
 	{
 		const FVector D = Through - From;
 		const FVector Way = D.GetSafeNormal2D().IsNearlyZero() ? Ahead() : D.GetSafeNormal2D();
 		double Rise = FMath::Clamp(D.Z / FMath::Max(D.Size2D(), 50.), -0.6, 1.5);
 		for (int32 k = 2; k <= 6; ++k)
 		{
-			const double At = Far * k / 6.;
+			const double At = Range * k / 6.;
 			const FVector P = From + Way * At;
 			Rise = FMath::Max(Rise, (Floor(FVector2f(P.X, P.Y), From.Z) + 45. - From.Z) / At);
 		}
-		return From + (Way + Skyward(float(FMath::Min(Rise, 1.5)))) * Far;
+		return From + (Way + Skyward(float(FMath::Min(Rise, 1.5)))) * Range;
 	}
 	static bool InJet(const FSurfer& S, const FVector& From, const FVector& To, float Radius)
 	{
