@@ -195,7 +195,7 @@ def make_crowd():
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
 
 
-TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower'}  # and the folder in the art, if it comes with moves
+TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower', 'MaxVolume': 'speaker-tower'}  # and the folder in the art, if it comes with moves
 
 
 def tower_mesh(src, dest, p, mats):
@@ -248,13 +248,14 @@ def make_moves():
         else:
             fps = 30
             for n, c in m['moves'].items():
+                if tower == 'MaxVolume': n = ''.join(w.capitalize() for w in n.split('_'))  # his tape_throw is TapeThrow in the code. The others keep theirs
                 parts = {}
                 for p, k in c['parts'].items():
                     e = parts[p] = {}; s = c['seconds']
                     if 'position' in k: e['loc'] = [place(v) for v in even(k['position'], s, fps, False)]
                     if 'rotation_wxyz' in k: e['rot'] = [turn(v[1], v[2], v[3], v[0]) for v in even(k['rotation_wxyz'], s, fps, True)]
                     if 'scale' in k: e['size'] = [[round(x, 4) for x in v] for v in even(k['scale'], s, fps, False)]
-                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=c.get('hold', False), events=c.get('events', {}), parts=parts)
+                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=bool(c.get('hold', False)), events=c.get('events', {}), parts=parts)
                 for p in [p for p in parts if p.endswith(' (throne)')]:  # Auntie Ouch's last chair rocks in its own way
                     other = parts.pop(p); moves[n + '_throne'] = {**moves[n], 'parts': {**parts, p[:-9]: other}}
             done[tower] = dict(fps=fps, moves=moves)
