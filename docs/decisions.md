@@ -16,7 +16,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - Surfers attack a giant water tank. You drive a car with weapons and build towers. Silly wipeouts, no blood.
 - PC first and solo first. Phones and co-op are maybes for later.
 - About 15 waves and 20 minutes per map, on easy, medium or hard. You start each wave yourself.
-- You lose when the tank or your car is destroyed.
+- You lose when the tank or your car is destroyed. The only exception is the lifeguard tower's rescue, see [towers](#towers-and-items--23-december-2026).
 - The car matters, but playing mostly with the car, mostly with towers or with both should all work.
 - There's no money. XP builds and upgrades towers, never the car.
 
@@ -25,6 +25,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New: enemies leave the roads.** They still start at the four starting points, but most then walk everywhere and come from all sides. The car helps where the towers are weak.
 - **New:** some basic ones still follow the road.
 - **New: their main goal is always the water tank.** Only the ones made to chase the car go for the car.
+- **New: car hunters are slow.** They're always slower than the car, so one alone never catches you. The danger is how many there are.
 - **New:** big enemies that smash towers, like tower breakers, head for the tank too. They only turn on a tower when they come close to it, at a distance clearly shorter than that tower's own range.
 - **New:** a tower or item that attracts enemies only distracts those within its reach. The decoy, Big Phony, needs a longer reach than today.
 - **New:** weapons and towers, ranges included, get rebalanced around all this.
@@ -55,6 +56,8 @@ What's decided about the game, and what's still open. Read this before you chang
 - Paying XP for an upgrade resets that tower's own bar.
 - Nine towers: water cannon, freezer, fan, lightning, and five more that get better when you do something fun with the car: Big Phony, Kicker, Glare, Gurgle and Whistler.
 - Four paths that used to be alike now do different things. Blizzard slows for a long time, Superstar turns some around, Spin cycle stops them briefly so everything hurts more, and Beach patrol carries them off.
+- **New: Whistler, the lifeguard tower, can bring your wrecked car back.** That's a passive on top of his normal work and upgrades. It has a long cooldown, so it stays fair. Because of it, the tower itself is only about middle strength.
+- **New, for now:** you can build at most as many lifeguard towers as the map has entrances for enemies, so four on a map with four. More playing will show whether that's balanced.
 - The fan's lift: surfers get a short break before they're thrown up again.
 - Two finished towers side by side can merge. There are 12 merged towers, mostly for endless.
 - **New: road items.** Cheap things that do a job and then break. You bring two kinds to each map, next to your four towers. The first pair is Nana's Handbag, which attracts enemies, and Grandpa's Nap, which blasts them back.
@@ -80,8 +83,9 @@ What's decided about the game, and what's still open. Read this before you chang
 ### Progress and endless mode · 23 December 2026
 
 - **New: only winning the race opens the next map.** Losing it several times doesn't.
+- **New: the same rule opens every map.** The dam is a map like any other, with no rule of its own. It's only the last one for now, because more will follow.
 - Every map has four stars: for winning on easy, medium and hard, and for five waves of endless. Stars open the extra towers. Cars cost garage points.
-- **New: somebody who only plays on easy can reach the dam.** The old rule of 5 stars is gone.
+- **New: somebody who only plays on easy can reach the dam.**
 - **New: every map has endless mode.** After that comes the race to the next map.
 - In endless you can replace weapons, but never carry more than usual. A replaced weapon starts at level 1.
 - In endless both paths of a tower can be finished, and mixing weapons and towers sets off silly reactions.
@@ -98,16 +102,17 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by agents, not confirmed by the owner
 
-**How agents read two of the new answers.** The owner has been asked whether they're right.
+**How agents read some of the new answers.** These aren't the owner's own words, so they may still change.
 
-- **The dam needs no stars at all,** only a win on Redwater and a won race.
 - **Chests pause the game in endless too,** instead of leveling your weakest item without a stop.
+- **The limit on lifeguard towers also counts in endless,** and replaces the idea that they all share one rescue. Each one keeps its own cooldown.
 
 **Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.
 
 - **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
 - **Kicker:** flips make her shoot faster from the start, not only after her second upgrade.
 - **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
+- **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
 - **Merging two towers** costs 1,500 XP.
 - **Endless:** you can sell towers for all their XP and build every kind you've unlocked. Replaced effects also restart at level 1. Super weapons can't be picked directly.
 - **Road items:** their prices, one of each per wave, and all other numbers in [road-items.md](road-items.md).
@@ -122,8 +127,8 @@ What's decided about the game, and what's still open. Read this before you chang
 Don't treat a suggestion in another doc as the answer to any of these.
 
 **Enemies away from the roads**
-- All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, and how close a tower breaker has to come.
-- Whether a few strong enemies are tied to a fixed path as their weakness, and which ones.
+- All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.
+- Whether a few strong enemies are tied to a fixed path as their weakness, and which ones. That's only a maybe so far.
 - Whether more towers should heal or strengthen others.
 
 **Weapons and items**
@@ -133,8 +138,8 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Difficulty and progress**
 - Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
+- Whether opening the next map also takes a number of stars, on top of the won race. Whatever it is, it's the same for every map.
 - Which version of the first minute feels best.
-- Whether all lifeguard posts share one rescue of a wrecked car in endless. Agents suggest that they do.
 
 **Maps**
 - Whether surfing on all water stays. It was picked, then asked again without an answer. Try it in the game first.

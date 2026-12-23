@@ -240,7 +240,7 @@ Each number is 90 to 120 rounds, so luck moves it by up to 5 points.
 
 ## The giant dam
 
-The last map, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
+The last map for now, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
 
 | | Medium | Hard |
 |---|---:|---:|
