@@ -1,6 +1,6 @@
 # How to run it
 
-**Just play:** double-click **Wipeout Buggy** on the PC's desktop. It opens on the title. Press Enter five times and you're driving with what you picked last time. Alt+F4 closes it, Alt+Enter switches between full screen and a window.
+**Just play:** double-click **Wipeout Buggy** on the PC's desktop. It opens on the title. Press Enter four times and you're driving with what you picked last time. Alt+F4 closes it, Alt+Enter switches between full screen and a window.
 
 ## Controls
 
