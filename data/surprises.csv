@@ -44,8 +44,8 @@ BurpWarnSeconds,2,seconds,Plughole burps: how long before it lands its shadow sh
 BurpMetres,4,metres,Plughole burps: whoever is this close to where it lands gets hit
 BurpDamage,0.5,share,Plughole burps: damage as a share of what a basic surfer has
 DustinFirstWave,3,wave,Dustin the vacuum: he never comes before this wave
-DustinRest,2,waves,Dustin: after a visit so many waves are always without him
-DustinChance,0.4,share,Dustin: how likely he comes in every wave after that. About 3 visits in 15 waves
+DustinRest,3,waves,Dustin: after a visit so many waves are always without him
+DustinChance,0.4,share,Dustin: how likely he comes in every wave after that. About 2 or 3 visits in 15 waves
 DustinStaySeconds,60,seconds,Dustin: how long he waits for the car. The time between two waves does not count
 DustinSuckSeconds,3,seconds,Dustin: how long the stars keep coming in
 DustinFadedShare,0.5,share,Dustin: so much of the XP that faded since his last visit comes back. Everything that still lies there counts in full

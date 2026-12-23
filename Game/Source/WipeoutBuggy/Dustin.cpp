@@ -14,13 +14,13 @@
 
 namespace DustinFacts
 {
-	/** 1.35 m high in the art, so about as high as a buggy in the game. */
-	static constexpr float OnGround = 1.7f, OnCarSize = 1.15f;
+	/** 1.2 m high in the art without his hose, so about as high as a buggy in the game. */
+	static constexpr float OnGround = 2.1f, OnCarSize = 1.15f;
 	static constexpr float FallSeconds = 0.8f, FallFrom = 3000.f, FlySeconds = 3.2f;
 	/** The clips' lengths, from art/finds/dustin/README.md. */
 	static constexpr float HopSeconds = 0.6f, BurpSeconds = 1.2f;
-	/** The end of the hose above his feet while he sucks, in cm of the art. */
-	static constexpr float HoseHigh = 178.f;
+	/** The end of the hose while he sucks, ahead of and above his feet, in cm of the art. */
+	static constexpr float HoseAhead = 56.f, HoseHigh = 205.f;
 	/** Faded stars this close to each other count as one place, in cm. There are never more places than this. */
 	static constexpr float Together = 600.f;
 	static constexpr int32 MostPlaces = 150, MostFlow = 420;
@@ -142,7 +142,7 @@ float FDustin::Swollen() const { return 1.f + 0.55f * FMath::Clamp(Got / FMath::
 FVector FDustin::Hose(const ARoundGame& Game) const
 {
 	const FTransform T = OnCar(Game);
-	return T.GetLocation() + T.GetRotation().RotateVector(FVector(0, 0, HoseHigh * OnCarSize * Swollen()));
+	return T.GetLocation() + T.GetRotation().RotateVector(FVector(0, HoseAhead, HoseHigh) * (OnCarSize * Swollen()));
 }
 
 bool FDustin::Touches(const ARoundGame& Game) const
