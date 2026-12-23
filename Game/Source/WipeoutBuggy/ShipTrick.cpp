@@ -12,7 +12,7 @@
 namespace ShipTrick
 {
 	const TCHAR* Ship = TEXT("Ship");
-	const FMapValue Lean(Ship, TEXT("Lean")), Every(Ship, TEXT("Every")), Over(Ship, TEXT("LeanOver")), Stay(Ship, TEXT("LeanStay")), Picture(Ship, TEXT("Picture")), CarShare(Ship, TEXT("CarShare")),
+	const FMapValue Lean(Ship, TEXT("Lean")), Every(Ship, TEXT("Every")), Over(Ship, TEXT("LeanOver")), Stay(Ship, TEXT("LeanStay")), Picture(Ship, TEXT("Picture")), CarShare(Ship, TEXT("CarShare")), CarSlides(Ship, TEXT("CarSlides")),
 		CrowdPace(Ship, TEXT("CrowdPace")), Drift(Ship, TEXT("Drift")), Stunned(Ship, TEXT("Stunned")), Loose(Ship, TEXT("Loose")), Things(Ship, TEXT("Things")), Bounce(Ship, TEXT("RailBounce")), NetThrow(Ship, TEXT("NetThrow")),
 		CubeSize(Ship, TEXT("CubeSize")), CubeLean(Ship, TEXT("CubeLean")), CubeBumps(Ship, TEXT("CubeBumps")), CubeHurts(Ship, TEXT("CubeHurts"));
 	const FLinearColor Ice(.62f, .9f, 1.f), Stripe(.1f, .62f, .7f), White(.92f, .95f, .95f), Red(.9f, .2f, .16f);
@@ -254,6 +254,8 @@ private:
 		// A normal jump feels all of it. On the long way through the air from the launcher it fades, or nobody would land where the cork aims.
 		const float Fades = FMath::Clamp(3.f - C->GetState().AirTime, 0.f, 1.f);
 		Car.Pull = FVector(0, Pull.Y * CarShare / 100.f * Fades, 0);
+		// On the ground its tires hold against that, so the deck also takes it along a little. Otherwise nobody would notice the lean while driving.
+		Car.Carry = FVector(0, -Angle / 6.f * CarSlides * 100.f, 0);
 
 		NetPause -= Dt; RailPause -= Dt;
 		if (!C->IsFree()) return;
@@ -307,7 +309,7 @@ static FTunePageMaker ShipPage(TEXT("Ship"), 6, [](FTunePage& P, UTunePanel& Pan
 	AMapTricks::EventLines(P, Panel, TEXT("Ship"));
 	P.Action(TEXT("Lean to port now"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.LeanTo(1); }), Shown);
 	P.Action(TEXT("Lean to starboard now"), AMapTricks::Do<FShipTrick>(Me, [](FShipTrick& T) { T.LeanTo(-1); }), Shown);
-	FMapTables::Lines(P, "Ship", { TEXT("Lean"), TEXT("Every"), TEXT("LeanOver"), TEXT("LeanStay"), TEXT("Picture"), TEXT("CarShare"), TEXT("CrowdPace"), TEXT("Drift"), TEXT("Stunned"), TEXT("Loose"), TEXT("Things"),
+	FMapTables::Lines(P, "Ship", { TEXT("Lean"), TEXT("Every"), TEXT("LeanOver"), TEXT("LeanStay"), TEXT("Picture"), TEXT("CarShare"), TEXT("CarSlides"), TEXT("CrowdPace"), TEXT("Drift"), TEXT("Stunned"), TEXT("Loose"), TEXT("Things"),
 		TEXT("RailBounce"), TEXT("NetThrow"), TEXT("CubeSize"), TEXT("CubeLean"), TEXT("CubeBumps"), TEXT("CubeHurts") });
 	AMapTricks::WaveLines(P, TEXT("Ship"));
 }, [](UWorld* W) { return AMapTricks::IsOn(W, TEXT("Ship")); });

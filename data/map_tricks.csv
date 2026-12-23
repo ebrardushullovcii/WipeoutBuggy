@@ -4,7 +4,8 @@ Ship_Every,Ship,Every,45,s,5,20,180,0,How often it leans
 Ship_LeanOver,Ship,LeanOver,12,s,1,2,30,0,How long it takes to lean over
 Ship_LeanStay,Ship,LeanStay,8,s,1,0,40,0,How long it stays there
 Ship_Picture,Ship,Picture,100,%,10,0,150,0,How much the picture leans along
-Ship_CarShare,Ship,CarShare,100,%,10,0,300,0,How strongly it pulls the car
+Ship_CarShare,Ship,CarShare,100,%,10,0,300,0,How strongly it pulls the car in jumps and drifts
+Ship_CarSlides,Ship,CarSlides,0.5,m/s,0.1,0,5,1,How fast the car slides down the deck
 Ship_CrowdPace,Ship,CrowdPace,25,%,5,0,75,0,How much crowds speed up and slow down
 Ship_Drift,Ship,Drift,0.35,m/s,0.05,0,3,2,How fast crowds drift sideways
 Ship_Stunned,Ship,Stunned,0.65,m/s,0.05,0,5,2,How fast stunned surfers slide

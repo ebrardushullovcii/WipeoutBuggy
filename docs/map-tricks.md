@@ -63,7 +63,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 ### Ship
 
-- **The deck leans** every 45 seconds, to one side and then the other. The picture leans, the car gets pulled down the deck, crowds get faster or slower, and stunned surfers, XP, chests, loungers and beach balls slide.
+- **The deck leans** every 45 seconds, to one side and then the other. The picture leans, the car slides slowly down the deck and jumps farther that way, crowds get faster or slower, and stunned surfers, XP, chests, loungers and beach balls slide.
 - **The rail bounces you back** where it's closed, and the net throws you on deck again.
 - **The Ice Cube,** wave 10: seen on the horizon one wave earlier. It slides from side to side, knocks surfers over and breaks after five bumps or when its time is up.
 
@@ -123,6 +123,8 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **All tables fit:** every number in the code has its row and its F1 line, and the other way around. `node sim/check-data.mjs` and `node sim/load.mjs` find nothing.
 - **The event clock** ran on its own: once per round, seen one wave earlier, endless, picked up later, and by hand in any wave.
 - **The ways through the corn** match the simulator from PR 150 to 13 cm, on the real ground, with up to 40 drives.
+- **Today's maps drive exactly as before.** The game's own `BuggySim.cpp`, with and without the patch, drove the same 200 random drives of 40 seconds in the test world from PR 165. Every number came out the same, down to the last bit.
+- **The new forces work in that test world:** a belt at 5 m/s takes a parked car along at 5 m/s, driving with it is 5 m/s faster and against it 5 m/s slower. At WHY the car rises to 7.8 m and can be steered. With the moon's gravity the longest jump grows from 58 to 114 m, with 3 bad landings in 273 jumps, the same as with normal gravity.
 - **Not checked:** everything you can see, hear or feel, how fast it runs with thousands of surfers, and whether it's fun.
 
 ## Not built yet
