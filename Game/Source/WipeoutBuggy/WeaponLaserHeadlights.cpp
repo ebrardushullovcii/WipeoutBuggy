@@ -1,10 +1,14 @@
 #include "BuggyPawn.h"
 #include "FxField.h"
+#include "TunePanel.h"
 #include "WeaponTwinPart.h"
 
 /**
  * Laser headlights. Two ants with a magnifying glass each stand on the headlights and burn everything ahead, right through whole crowds.
  * One beam between the two shines straight ahead. At the last level, each ant has a beam of its own and points it at the longest queue it can find.
+ *
+ * Mini evolution, Hall of Mirrors: the ants hold up mirrors instead, and the beam bends. It jumps from surfer to surfer in a zigzag, in a new color every time, even behind you.
+ * It bounces off them because every surfer has a little mirror in the shorts, and has to take a look. Then the beam comes back.
  */
 class FLaserAct : public FTwinPartAct
 {
@@ -18,7 +22,20 @@ class FLaserAct : public FTwinPartAct
 	/** When each ant last got one, and whose turn it is to nod. */
 	double Got[2] = { -100, -100 };
 	int32 Turn = 0;
-	FPropMemo Ants[2];
+	FPropMemo Ants[2], Lamps[2];
+
+	/** One stretch of a bent beam. Host is who it ends at, and the end stays on his mirror. */
+	struct FStretch { int32 Host = 0; double Born = 0; FVector To = FVector::ZeroVector; FPropMemo Memo, Bend; };
+	/** One beam that jumps. It starts at Born, a moment after the shot if the ants still have to turn their mirrors around. */
+	struct FZigzag { FShot W; double Born = 0; int32 Ant = 0; bool bBegun = false, bEnds = false; TArray<FStretch> Path; TSet<int32> Done; };
+	/** Somebody who looks into his mirror. At Turns, the beam comes back. */
+	struct FVain { int32 Id = 0; double Turns = 0; FPropMemo Memo; };
+	TArray<FZigzag> Zigzags;
+	TArray<FVain> Vains;
+	/** When the ants last turned their mirrors to the front, when each one last sent off a beam, and which way it looks. */
+	double Flipped = -100, Flashed[2] = { -100, -100 };
+	float Looks[2] = {}, Turning[2] = {};
+	int32 Next = 0;
 
 	/** How far to the side a beam can aim, in degrees, how fast it turns, and how far apart the extra beams of the lower levels are. */
 	static constexpr float MostAside = 55.f, TurnSpeed = 14.f, Fan = 9.f;
@@ -31,12 +48,68 @@ class FLaserAct : public FTwinPartAct
 	/** So many burning spots at once for each time it burns. */
 	static constexpr int32 SpotsSeen = 3;
 
+	/** One note of mirrors_beam per jump, so the stretches come in the same rhythm. */
+	static constexpr float Beat = 0.055f;
+	/** The whole zigzag stays this long after its last jump, and gets thin at the end. */
+	static constexpr float Stays = 0.5f, Thins = 0.2f;
+	/** The ants put their mirrors up this many times as fast as in the art, and begin to admire themselves again after so many seconds without a shot. */
+	static constexpr float FlipRate = 1.8f, Bored = 1.6f;
+	/** The ants with mirrors are this big next to the old ones, or the octopus loses its place. */
+	static constexpr float MirrorAnt = 0.8f;
+	/** One stretch of the art is this long. It burns whoever stands this close to it, as a share of the Radius. */
+	static constexpr float StretchLong = 800.f, Narrow = 0.6f;
+	/** Seconds of admiring before the beam comes back. */
+	static constexpr float Admires = 0.35f;
+	static constexpr ESurferClip AdmireClip = WeaponClips::Admire<ESurferClip>(), DazzleClip = WeaponClips::Dazzled<ESurferClip>();
+
 public:
-	virtual TArray<FName> Pieces() const override { return { "Ant_Left", "Ant_Right", "LaserBeam", "BurnSpot" }; }
-	virtual void Clear() override { Rays.Reset(); Lit = Got[0] = Got[1] = -100; Turn = 0; }
+	/** The numbers of the mini evolution. A row in data/weapon_evolution_stats.csv wins, and the F1 page wins over that. */
+	static inline FTrickNumber MirrorJumps = FTrickNumber(TEXT("MirrorJumps"), 5.f); // so many surfers one beam gets
+	static inline FTrickNumber MirrorReach = FTrickNumber(TEXT("MirrorReach"), 14.f); // m, how far it jumps
+	static inline FTrickNumber MirrorDamage = FTrickNumber(TEXT("MirrorDamage"), 1.f); // as a share of the beam's Damage
+	static inline FTrickNumber MirrorDazzle = FTrickNumber(TEXT("MirrorDazzle"), 0.8f); // s, how long they stagger
+	static inline FTrickNumber MirrorWide = FTrickNumber(TEXT("MirrorWide"), 0.55f); // how thick the beam looks
+	static inline FTrickNumber MirrorFlash = FTrickNumber(TEXT("MirrorFlash"), 0.34f); // how big the flash on every bend is. From 0.5 on it hides the face
+
+	virtual TArray<FName> Pieces() const override
+	{
+		return { "Ant_Left", "Ant_Right", "LaserBeam", "BurnSpot", "MirrorAnt_L", "MirrorAnt_R", "MirrorLight_L", "MirrorLight_R",
+			"RainbowBeam_1", "RainbowBeam_2", "RainbowBeam_3", "RainbowBeam_4", "RainbowBeam_5", "RainbowBeam_6", "BounceFlash", "PocketMirror" };
+	}
+	virtual void Clear() override
+	{
+		Rays.Reset(); Lit = Got[0] = Got[1] = -100; Turn = 0;
+		Zigzags.Reset(); Vains.Reset(); Flipped = Flashed[0] = Flashed[1] = -100; Next = 0;
+		FTricks::Rests.Reset();
+	}
+
+	/** One beam that jumps, from one ant after the other. Two ants, so half as many beams as before. */
+	virtual bool FireEvolved(const FShot& W) override
+	{
+		if (!Car() || (Near(CarAt(), W.Reach, W).IsEmpty() && !Always())) return false;
+		const double T = Now();
+		double Starts = T;
+		if (T - FMath::Max(Flashed[0], Flashed[1]) > Bored)
+		{
+			// Enough admiring.
+			Flipped = T;
+			Starts += ClipSeconds("MirrorAnt_L", "MirrorAnt_L_Flip") / FlipRate;
+			Say("mirrors_flip", CarAt() + Skyward(100));
+		}
+		for (int32 i = 0; i < FMath::Max(W.Count / 2, 1); ++i)
+		{
+			FZigzag Z;
+			Z.W = W; Z.Ant = Next; Z.Born = Starts + 0.12 * i;
+			Flashed[Next] = Z.Born;
+			Next = 1 - Next;
+			Zigzags.Add(MoveTemp(Z));
+		}
+		return true;
+	}
 
 	virtual bool Fire(const FShot& W) override
 	{
+		if (IsOn() && !W.bEvolved) return FireEvolved(FTricks::Stronger(W));
 		if (!Car()) return false;
 		const bool bWasLit = Shining();
 		Set = W;
@@ -74,8 +147,9 @@ public:
 
 	virtual void Move(float Dt) override
 	{
-		WatchPart();
-		if (Level() == 0) Rays.Reset();
+		if (WatchPart()) { Fx().Burst(CarAt() + Ahead() * 180. + Skyward(150), 10, 0.7f, Sun, Froth, 0.5f); Say("mirrors_flip", CarAt() + Skyward(100)); }
+		if (Level() == 0 || IsOn()) Rays.Reset();
+		if (!Bends(Dt)) return;
 		if (!Car() || Rays.IsEmpty()) return;
 		Point(Dt);
 		if (Shining()) Hum("laser_loop", CarAt());
@@ -101,9 +175,11 @@ public:
 				Put("BurnSpot", FTransform(OnSlope(End, 0.f), End + Skyward(4), FVector(Wide)), "Burn_Loop", Clock(), &R.Mark);
 			}
 		}
+		DrawBends();
 		if (!PartShown()) return;
 		for (int32 s = 0; s < 2; ++s)
 		{
+			if (IsOn()) { DrawMirror(s); continue; }
 			FName Clip; float Time;
 			AntClip(s, Clip, Time);
 			Put(AntName(s), AntPlace(s), Clip, Time, &Ants[s]);
@@ -199,6 +275,195 @@ private:
 			R.To = R.From + (Way + Skyward(FMath::Min(Rise, Steepest))) * Set.Reach;
 		}
 	}
+
+	// ---- the mini evolution
+	static FName MirrorName(int32 s) { return s ? FName("MirrorAnt_R") : FName("MirrorAnt_L"); }
+	/** They admire themselves until there is something to do, put the mirror up, and send off one beam after the other. */
+	void MirrorClip(int32 s, FName& Clip, float& Time) const
+	{
+		static const FName Flash[2] = { "MirrorAnt_L_Flash", "MirrorAnt_R_Flash" }, Flip[2] = { "MirrorAnt_L_Flip", "MirrorAnt_R_Flip" }, Aim[2] = { "MirrorAnt_L_Aim", "MirrorAnt_R_Aim" }, Preen[2] = { "MirrorAnt_L_Preen", "MirrorAnt_R_Preen" };
+		const double T = Now();
+		const float Long = ClipSeconds(MirrorName(s), Flip[s]);
+		Clip = Flip[s]; Time = float(T - Flipped) * FlipRate;
+		if (Time >= 0.f && Time < Long) return;
+		Clip = Flash[s]; Time = float(T - Flashed[s]);
+		if (Time >= 0.f && Time < ClipSeconds(MirrorName(s), Clip)) return;
+		const float Idle = float(T - FMath::Max(Flashed[0], Flashed[1])) - Bored;
+		// Back to the mirror. That's the same clip the other way around.
+		if (Idle > 0.f && Idle < Long) { Clip = Flip[s]; Time = Long - Idle; return; }
+		Clip = Idle > 0.f ? Preen[s] : Aim[s];
+		Time = FMath::Fmod(Clock() + 0.7f * s, FMath::Max(ClipSeconds(MirrorName(s), Clip), 0.1f));
+	}
+	FTransform MirrorPlace(int32 s) const
+	{
+		const FTransform Left = PartShown() ? PartNow() : PartPlace(), Side = s ? OtherSide(Left) : Left;
+		return FTransform(FRotator(0, Looks[s], 0), FVector::ZeroVector, FVector(MirrorAnt * FMath::Max(Eased(SinceEvolved() / 0.3f), 0.05f))) * Side;
+	}
+	/** The middle of an ant's mirror, where a beam starts. */
+	FVector MirrorMiddle(int32 s) const
+	{
+		FName Clip; float Time;
+		MirrorClip(s, Clip, Time);
+		return MirrorPlace(s).TransformPosition(Spot(MirrorName(s), s ? FName("MirrorAnt_R_Beam") : FName("MirrorAnt_L_Beam"), Clip, Time).GetLocation());
+	}
+	void DrawMirror(int32 s)
+	{
+		FName Clip; float Time;
+		MirrorClip(s, Clip, Time);
+		const FTransform At = MirrorPlace(s);
+		Put(MirrorName(s), At, Clip, Time, &Ants[s]);
+		// The light from the lamp up to the mirror.
+		if (Now() >= Flashed[s] && Now() < Flashed[s] + ClipSeconds(MirrorName(s), Clip)) Put(s ? "MirrorLight_R" : "MirrorLight_L", At, Clip, Time, &Lamps[s]);
+	}
+
+	/** Everybody with a normal surfer's shorts has a mirror in them. */
+	static bool HasMirror(const FSurfer& S) { return AdmireClip != ESurferClip::Num && S.Kind == 0 && !TooHeavy(S); }
+	/** Where the beam bounces off somebody: the hand mirror beside the face, or else the chest. */
+	static FVector BounceOff(const FSurfer& S)
+	{
+		return HasMirror(S) ? FTransform(FPropArt::Facing(S.Yaw), S.Pos, FVector(S.Size)).TransformPosition(FVector(-30, 45, 181)) : S.Pos + Skyward((S.Info->bBoss ? 260.f : 110.f) * S.Size);
+	}
+
+	/** The next one it jumps to. The first time that's a big group anywhere around the car, and then always the nearest one it hasn't been to. */
+	FSurfer* NextBounce(const FZigzag& Z) const
+	{
+		const float Far = Tuned(MirrorReach) * 100.f;
+		if (Z.Path.IsEmpty())
+		{
+			const FVector C = CarAt();
+			return Choose(Near(C, Z.W.Reach, Z.W), 10, [&](const FSurfer& O) { return 10.f * FMath::Min(Around(O.Flat(), Far), 8) - float(FVector::Dist2D(O.Pos, C)) / 100.f; });
+		}
+		const FVector P = Z.Path.Last().To;
+		FSurfer* Best = nullptr;
+		double Nearest = 0;
+		for (FSurfer* S : Near(P, Far, Z.W))
+		{
+			const double D = FVector::DistSquared(S->Pos, P);
+			if (Z.Done.Contains(S->Id) || (Best && D >= Nearest)) continue;
+			Best = S; Nearest = D;
+		}
+		return Best;
+	}
+
+	/** One more jump. It hits whoever it jumps to, and everybody it passes. False if that ended the round. */
+	bool Jump(int32 k)
+	{
+		FZigzag& Z = Zigzags[k];
+		const bool bFirst = Z.Path.IsEmpty();
+		FSurfer* S = NextBounce(Z);
+		if (!S && !(bFirst && Always())) { Z.bEnds = true; return true; }
+		FRay R;
+		R.From = bFirst ? MirrorMiddle(Z.Ant) : Z.Path.Last().To;
+		R.To = S ? BounceOff(*S) : R.From + Ahead() * StretchLong;
+		if (bFirst) Turning[Z.Ant] = FMath::Clamp(FMath::FindDeltaAngleDegrees(YawAlong(Ahead()), YawAlong(R.To - R.From)), -AntTurns, AntTurns);
+		FStretch P;
+		P.Host = S ? S->Id : 0; P.Born = Now(); P.To = R.To;
+		Z.Path.Add(MoveTemp(P));
+		if (!S) { Z.bEnds = true; return true; }
+		Z.bEnds = Z.Path.Num() >= FMath::RoundToInt(Tuned(MirrorJumps));
+
+		// Who gets it. All of that first, because a hit can end the round.
+		FShot W = Z.W;
+		W.Radius *= Narrow;
+		TArray<int32> Burnt;
+		Burnt.Add(S->Id);
+		for (const FSurfer* O : Near((Flat(R.From) + Flat(R.To)) * 0.5f, FVector2f::Distance(Flat(R.From), Flat(R.To)) * 0.5f + W.Radius, W))
+			if (O->Id != S->Id && !Z.Done.Contains(O->Id) && InBeam(*O, R, W)) Burnt.Add(O->Id);
+		for (const int32 Id : Burnt) Z.Done.Add(Id);
+		Admire(*S, R.From);
+		Fx().Burst(R.To, 3, 0.5f, Rainbow[(Z.Path.Num() - 1) % 6], Froth, 0.35f);
+		const FVector Way = (R.To - R.From).GetSafeNormal2D();
+		for (const int32 Id : Burnt)
+		{
+			FSurfer* O = Who(Id);
+			if (!O) continue;
+			if (Now() >= O->StopUntil) O->HotUntil = Now() + 0.6; // they hop on
+			FBlow Blow; Blow.End = ESurferClip::HotFeet; Blow.Kick = Way * 250. + Skyward(Dice().FRandRange(650.f, 950.f));
+			Strike(*O, W.Damage * Tuned(MirrorDamage), W, Blow);
+			if (!Zigzags.IsValidIndex(k)) return false;
+		}
+		return true;
+	}
+
+	/** He turns to the beam, looks into his mirror and fixes his hair. */
+	void Admire(FSurfer& S, const FVector& From)
+	{
+		const float Dazzle = Tuned(MirrorDazzle);
+		if (!HasMirror(S) || Dazzle <= 0.f || !Crowd().CanStop(S) || S.Mood == ESurferMood::Held || S.Mood == ESurferMood::Fly) return;
+		Crowd().Stop(S, Admires + Dazzle, false);
+		S.StopClip = AdmireClip;
+		S.Yaw = YawAlong(From - S.Pos);
+		FVain V;
+		V.Id = S.Id; V.Turns = Now() + Admires;
+		Vains.Add(MoveTemp(V));
+	}
+
+	/** Moves everything that has to do with the bent beams. False if a hit ended the round. */
+	bool Bends(float Dt)
+	{
+		const double T = Now();
+		for (int32 s = 0; s < 2; ++s) Looks[s] = FMath::Lerp(Looks[s], Turning[s], FMath::Min(Dt * TurnSpeed, 1.f));
+		for (int32 k = 0; k < Zigzags.Num(); ++k)
+		{
+			if (T < Zigzags[k].Born) continue;
+			if (!Zigzags[k].bBegun) { Zigzags[k].bBegun = true; Say("mirrors_beam", CarAt() + Skyward(100)); }
+			while (!Zigzags[k].bEnds && T >= Zigzags[k].Born + Beat * Zigzags[k].Path.Num()) if (!Jump(k)) return false;
+			// The bends stay on the mirrors.
+			for (FStretch& P : Zigzags[k].Path) if (const FSurfer* S = Who(P.Host); S && !S->bDead) P.To = BounceOff(*S);
+		}
+		Zigzags.RemoveAll([T](const FZigzag& Z) { return Z.bEnds && (Z.Path.IsEmpty() || T > Z.Path.Last().Born + Stays); });
+		if (Zigzags.ContainsByPredicate([](const FZigzag& Z) { return Z.bBegun; })) Hum("laser_loop", CarAt());
+
+		for (int32 i = Vains.Num() - 1; i >= 0; --i)
+		{
+			FSurfer* S = Who(Vains[i].Id);
+			const bool bLooks = S && !S->bDead && T < S->StopUntil && S->StopClip == AdmireClip;
+			if (bLooks && T < Vains[i].Turns) continue;
+			if (bLooks) { S->StopClip = DazzleClip; Say("mirrors_dazzled", S->Pos + Skyward(150)); }
+			Vains.RemoveAtSwap(i);
+		}
+		return true;
+	}
+
+	void DrawBends()
+	{
+		if (!Car()) return;
+		const double T = Now();
+		const float Time = FMath::Fmod(Clock(), FMath::Max(ClipSeconds("RainbowBeam_1", "Beam_Run"), 0.05f)), Wide = Tuned(MirrorWide), Bright = Tuned(MirrorFlash), Pops = ClipSeconds("BounceFlash", "Flash_Pop");
+		const FVector Eye = Car()->CameraPlace().GetLocation();
+		for (FZigzag& Z : Zigzags)
+		{
+			if (Z.Path.IsEmpty()) continue;
+			const float Left = Z.bEnds ? float(Z.Path.Last().Born + Stays - T) : Stays, Slim = FMath::Clamp(Left / Thins, 0.05f, 1.f) * Wide;
+			FVector From = MirrorMiddle(Z.Ant);
+			for (int32 i = 0; i < Z.Path.Num(); ++i)
+			{
+				static const FName Colors[] = { "RainbowBeam_1", "RainbowBeam_2", "RainbowBeam_3", "RainbowBeam_4", "RainbowBeam_5", "RainbowBeam_6" };
+				FStretch& P = Z.Path[i];
+				// It shoots over to him within one note.
+				const float Age = float(T - P.Born);
+				const FVector D = (P.To - From) * FMath::Clamp((Age + 0.02f) / Beat, 0.1f, 1.f);
+				Put(Colors[i % 6], FTransform(Along(D), From, FVector(Slim, FMath::Max(D.Size() / StretchLong, 0.01), Slim)), "Beam_Run", Time, &P.Memo);
+				const FVector ToEye = (Eye - P.To).GetSafeNormal();
+				if (P.Host && Age >= Beat && Age - Beat < Pops && Bright > 0.f) Put("BounceFlash", FTransform(Along(ToEye), P.To + ToEye * 40., FVector(Bright)), "Flash_Pop", Age - Beat, &P.Bend);
+				From = P.To;
+			}
+		}
+		for (FVain& V : Vains)
+			if (const FSurfer* S = Who(V.Id); S && !S->bDead && S->Clip == AdmireClip)
+				Put("PocketMirror", FTransform(FPropArt::Facing(S->Yaw), S->Pos, FVector(S->Size)), "Surfer_Admire", FMath::Fmod(S->ClipTime, FMath::Max(ClipSeconds("PocketMirror", "Surfer_Admire"), 0.1f)), &V.Memo);
+	}
+	static inline const FLinearColor Rainbow[6] = { FLinearColor(1.f, 0.08f, 0.05f), FLinearColor(1.f, 0.4f, 0.03f), FLinearColor(1.f, 0.85f, 0.05f), FLinearColor(0.1f, 0.9f, 0.15f), FLinearColor(0.1f, 0.35f, 1.f), FLinearColor(0.6f, 0.15f, 1.f) };
 };
 
 static TWeaponAct<FLaserAct> LaserHeadlights(TEXT("LaserHeadlights"), TEXT("Beams"));
+
+static FTunePageMaker HallOfMirrorsLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel&)
+{
+	FTricks::Line(P, TEXT("Laser headlights, Hall of Mirrors: jumps"), TEXT(""), TEXT("LaserHeadlights"), FLaserAct::MirrorJumps, 1, 1, 12, 0);
+	FTricks::Line(P, TEXT("Laser headlights, Hall of Mirrors: how far it jumps"), TEXT("m"), TEXT("LaserHeadlights"), FLaserAct::MirrorReach, 1, 2, 40, 0);
+	FTricks::Line(P, TEXT("Laser headlights, Hall of Mirrors: damage, share of the beam"), TEXT(""), TEXT("LaserHeadlights"), FLaserAct::MirrorDamage, 0.1, 0, 3, 1);
+	FTricks::Line(P, TEXT("Laser headlights, Hall of Mirrors: they stagger for"), TEXT("s"), TEXT("LaserHeadlights"), FLaserAct::MirrorDazzle, 0.1, 0, 4, 1);
+	FTricks::Line(P, TEXT("Laser headlights, Hall of Mirrors: width of the beam"), TEXT(""), TEXT("LaserHeadlights"), FLaserAct::MirrorWide, 0.05, 0.1, 2, 2);
+	FTricks::Line(P, TEXT("Laser headlights, Hall of Mirrors: size of the flash"), TEXT(""), TEXT("LaserHeadlights"), FLaserAct::MirrorFlash, 0.02, 0, 1.5, 2);
+}, FTricks::Shown);

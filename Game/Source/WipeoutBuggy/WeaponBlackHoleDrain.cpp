@@ -3,11 +3,14 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "RoundGame.h"
 #include "WeaponAct.h"
+#include "WeaponWalkabout.h"
 
 /**
  * Black hole drain. The beach is a bathtub, and somebody pulls the plug: a hole opens at a random place, stays there, and everybody close by goes round and down.
  * Tower breakers are too wide for it. They get stuck in the middle, and while they are the plug nobody else gets through.
  * Whoever is still alive when the real plug drops back in is burped out again.
+ *
+ * Its mini evolution is in WeaponWalkabout.h.
  */
 class FDrainAct : public FWeaponAct
 {
@@ -322,4 +325,14 @@ private:
 	}
 };
 
-static TWeaponAct<FDrainAct> BlackHoleDrain(TEXT("BlackHoleDrain"), TEXT("Drains"));
+static TWeaponAct<TEvolvingAct<FDrainAct, FWalkaboutAct>> BlackHoleDrain(TEXT("BlackHoleDrain"), TEXT("Drains"));
+
+static FTunePageMaker WalkaboutLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel&)
+{
+	FTricks::Line(P, TEXT("Drain, Walkabout: it roams for"), TEXT("s"), TEXT("BlackHoleDrain"), FWalkaboutAct::WalkSeconds, 1, 2, 30, 0);
+	FTricks::Line(P, TEXT("Drain, Walkabout: how fast it walks"), TEXT("m/s"), TEXT("BlackHoleDrain"), FWalkaboutAct::WalkSpeed, 0.5, 1, 12, 1);
+	FTricks::Line(P, TEXT("Drain, Walkabout: damage of the water, share of the drain"), TEXT(""), TEXT("BlackHoleDrain"), FWalkaboutAct::WalkDamage, 0.1, 0, 3, 1);
+	FTricks::Line(P, TEXT("Drain, Walkabout: surfers per bite"), TEXT(""), TEXT("BlackHoleDrain"), FWalkaboutAct::LunchCount, 1, 0, 10, 0);
+	FTricks::Line(P, TEXT("Drain, Walkabout: damage of a bite, share of the drain in a second"), TEXT(""), TEXT("BlackHoleDrain"), FWalkaboutAct::LunchDamage, 0.5, 0, 12, 1);
+	FTricks::Line(P, TEXT("Drain, Walkabout: pause between two bites"), TEXT("s"), TEXT("BlackHoleDrain"), FWalkaboutAct::LunchPause, 0.5, 0, 8, 1);
+}, FTricks::Shown);
