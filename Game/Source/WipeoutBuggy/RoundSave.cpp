@@ -362,6 +362,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	R.SeatDriver(); // adds everything up and bolts it onto the car
 
 	// ---- towers. One that has no place or no kind any more gives its XP back
+	R.bEndless = bEndless; // before they are built, or only one path of each could go past tier 2
 	int32 Back = 0;
 	TArray<ATowerActor*> Here; // in the order of the file, with holes
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("towers")))
@@ -398,7 +399,6 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	R.LinkTowers();
 
 	// ---- where the round is
-	R.bEndless = bEndless;
 	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), 100000) : Wave;
 	if (bEndless) R.AddExtraWave();
 	R.Xp = Whole(O, TEXT("xp")) + Back; R.XpBank = (float)Num(O, TEXT("xpBank"), 0.0, 1.0);
