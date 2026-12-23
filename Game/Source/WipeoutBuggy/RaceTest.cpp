@@ -267,9 +267,11 @@ void ARaceTest::Trip(UWorld* Coast)
 	// Outside of any level, because it goes through three of them.
 	struct FTrip { int32 Step = 0, Before = 0; float Wait = 6.f; };
 	const TSharedRef<FTrip> T = MakeShared<FTrip>();
+	FName To = "Redwater"; // or -RaceTripTo=Dam
+	FParse::Value(FCommandLine::Get(), TEXT("RaceTripTo="), To);
 	const auto Check = [](const TCHAR* What, bool bOk) { UE_LOG(LogTemp, Display, TEXT("RaceTrip: %s %s"), bOk ? TEXT("ok   ") : TEXT("WRONG"), What); };
 	const auto Picture = [](const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/trip_") + Name + TEXT(".png")), true, false); };
-	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T, Check, Picture, Game = TWeakObjectPtr<UGameInstance>(Coast->GetGameInstance())](float Dt)
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T, To, Check, Picture, Game = TWeakObjectPtr<UGameInstance>(Coast->GetGameInstance())](float Dt)
 	{
 		UWorld* W = Game.IsValid() ? Game->GetWorld() : nullptr;
 		if (!W || (T->Wait -= FMath::Min(Dt, 0.1f)) > 0.f) return true;
@@ -280,11 +282,13 @@ void ARaceTest::Trip(UWorld* Coast)
 		{
 		case 0:
 			Me.WinMap("Coast", "Medium");
-			Check(TEXT("Redwater is still locked"), !Me.Owns("Map", "Redwater"));
-			Check(TEXT("the race to Redwater is open, and the one to the dam is not"), Me.IsRaceOpen("Redwater") && !Me.IsRaceOpen("Dam"));
-			Check(TEXT("the menus know the race"), FMenuHooks::Races("Redwater"));
+			if (To == "Dam") { Me.Unlock("Map", "Redwater"); Me.WinMap("Redwater", "Medium"); }
+			Check(TEXT("the next map is still locked"), !Me.Owns("Map", To));
+			Check(TEXT("the race to it is open"), Me.IsRaceOpen(To));
+			if (To == "Redwater") Check(TEXT("the one to the dam is not"), !Me.IsRaceOpen("Dam"));
+			Check(TEXT("the menus know the race"), FMenuHooks::Races(To));
 			T->Before = Me.Points();
-			if (FMenuHooks::Race) FMenuHooks::Race(W, "Redwater");
+			if (FMenuHooks::Race) FMenuHooks::Race(W, To);
 			T->Step = 1; T->Wait = 8.f;
 			break;
 		case 1:
@@ -301,7 +305,7 @@ void ARaceTest::Trip(UWorld* Coast)
 				const bool bWon = Race->GetPlayer()->Place == 1;
 				UE_LOG(LogTemp, Display, TEXT("RaceTrip: place %d, %d points before, %d for the race, %d now"), Race->GetPlayer()->Place, T->Before, Race->GetGaragePoints(), Me.Points());
 				Check(TEXT("the points on the sign are the points in the garage"), Me.Points() - T->Before == Race->GetGaragePoints());
-				Check(TEXT("winning opens Redwater, losing doesn't"), Me.Owns("Map", "Redwater") == bWon);
+				Check(TEXT("winning opens the next map, losing doesn't"), Me.Owns("Map", To) == bWon);
 				Picture(TEXT("result"));
 			}
 			T->Step = 3; T->Wait = 2.f;
