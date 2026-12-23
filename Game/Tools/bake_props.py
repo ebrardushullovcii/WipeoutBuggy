@@ -165,7 +165,7 @@ PIECES['norbert-loose'] = {n: {} for n in ('Sign_Ground', 'Sign_Ground_2', 'Sign
 # The six small surprises. One mesh each, in full: most of them stand there once
 PIECES.update({'lunch-break': dict(LunchHorn={}), 'gull-heist': dict(Nest={}), 'mirage': dict(Mirage=dict(shadow=0)), 'mirage-dive': dict(DiveHeap=dict(root='DiveHeap_LOD0', shadow=0)),
                'safety-inspection': {n: dict(root=n + '_LOD0') for n in ('InspectionSign', 'HatCrate')},
-               'plughole-burps': dict(**{n: dict(root=n + '_LOD0') for n in ('Piano', 'Fridge', 'TelephoneBox', 'LeftBoot', 'Bathtub', 'FishingRod', 'Sofa', 'WeedyChest')}, Burp_Shadow=dict(root='Shadow', shadow=0))})
+               'plughole-burps': dict(**{n: dict(root=n + '_LOD0') for n in ('Piano', 'Fridge', 'TelephoneBox', 'LeftBoot', 'FishingRod', 'Sofa', 'WeedyChest')}, OldBathtub=dict(root='Bathtub_LOD0'), Burp_Shadow=dict(root='Shadow', shadow=0))})
 LOOPS = re.compile(LOOPS.pattern + r'|^Nest_Sway$|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
 ONCE.add('Kraken_WalkTheDog')
 
@@ -419,6 +419,9 @@ if __name__ == '__main__':
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
     pieces, frames, pictures, notes, shapes = {}, {}, {}, {}, {}
+    # Neither Windows nor Unreal cares about capital letters, so BathTub and Bathtub would be one file, and the last one wins.
+    names = [n for list_ in PIECES.values() for n in list_]; twice = sorted(n for n in set(names) if [x.lower() for x in names].count(n.lower()) > 1)
+    if twice: raise SystemExit('two pieces with the same name: ' + ', '.join(twice))
     for file, list_ in PIECES.items():
         path = os.path.join(src, file + '.glb')
         if not os.path.exists(path): print('missing', file); continue
