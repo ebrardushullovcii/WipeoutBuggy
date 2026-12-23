@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "LootScreen.h"
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -51,6 +52,8 @@ private:
 	void Minimap(const Sign::FPainter& P) const;
 	void CarCorner(const Sign::FPainter& P) const;
 	void WeaponCorner(const Sign::FPainter& P) const;
+	/** Seconds left over every chest you can see. */
+	void ChestTags(const Sign::FPainter& P) const;
 	void Edges(const Sign::FPainter& P) const;
 	void Banner(const Sign::FPainter& P) const;
 	void Help(const Sign::FPainter& P) const;
@@ -86,13 +89,12 @@ private:
 	TWeakObjectPtr<ARoundController> Owner;
 	ARoundGame* Round = nullptr;
 	mutable Sign::FSpots Spots;
+	FLootScreen Loot;
 	float W = 1920, H = 1080, Scale = 1, Dt = 0;
 	double Now = 0;
 
 	float ShownBoost = 0, ShownXp = 0, ShownTank = 1, LagTank = 1, HelpFade = 1, OpenedAt = 0;
 	bool bHelp = true;
-	int32 LastWeapon = 1;
-	double WeaponNews = -100;
 	int32 LastPhase = 0;
 	double PhaseAt = 0;
 

@@ -25,6 +25,8 @@ public:
 	bool UsingGamepad() const { return bPadNow; }
 	/** Screen pixels for one design pixel. The design is 1080 high. */
 	float ViewScale() const;
+	/** A test is looking through its own camera. */
+	bool bOwnView = false;
 	SRoundScreens* Screens() const { return Panel.Get(); }
 
 private:
@@ -34,7 +36,7 @@ private:
 	UPROPERTY() TObjectPtr<ACameraActor> Sky;
 	TSharedPtr<SRoundScreens> Panel;
 	TSharedPtr<SWidget> Holder;
-	bool bPadNow = false, bWasBuilding = false, bWasStopped = false;
+	bool bPadNow = false, bWasBuilding = false, bWasStopped = false, bWasPicking = false;
 	float Lift = 0.f, StepWait = 0.f, Dragged = 0.f;
 	bool bDrag = false;
 	FVector2D Mouse = FVector2D::ZeroVector;

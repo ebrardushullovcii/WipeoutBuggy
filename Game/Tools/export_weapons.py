@@ -1,0 +1,36 @@
+"""Writes the weapons' .blend files as GLB with every clip, without touching the art: blender -b --factory-startup -P export_weapons.py -- <art folder> <output folder> [name ...]
+
+A file is only written again when its .blend is newer.
+"""
+import bpy, os, sys
+
+art, out = sys.argv[sys.argv.index('--') + 1:][:2]
+only = sys.argv[sys.argv.index('--') + 3:]
+FILES = {
+    'weapons': 'weapons-and-items/weapons', 'items': 'weapons-and-items/items',
+    **{n: 'more-weapons/' + n for n in ('tornado-drift', 'bubble-blower', 'meteor-landing', 'fire-trail', 'loud-speakers', 'disco-ball', 'harpoon-chain', 'giant-octopus', 'surfer-actions')},
+    **{n: 'whale-drop/' + n for n in ('whale', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
+    **{n: 'super-weapons/' + n for n in ('pinball', 'tsunami', 'surfer-super')},
+}
+# The personal wave has its own water and is exported with the round. Race items come later.
+SKIP = ('Wave_L', 'Wave_R', 'ItemBox', 'WaterBalloon', 'Banana', 'MiniWave', 'Seagull', 'Gull', 'icon')
+os.makedirs(out, exist_ok=True)
+for name, path in FILES.items():
+    src, dst = os.path.join(art, path + '.blend'), os.path.join(out, name + '.glb')
+    if (only and name not in only) or (os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src)): continue
+    bpy.ops.wm.open_mainfile(filepath=src, load_ui=False)
+    bpy.context.scene.frame_set(1)
+    chosen = []
+    for o in bpy.data.objects:
+        if o.name not in bpy.context.view_layer.objects: continue
+        o.hide_set(False); o.select_set(False)
+        if o.type not in ('MESH', 'ARMATURE', 'EMPTY') or o.get('icon_only') or o.name.startswith(SKIP) or any('Studio' in c.name for c in o.users_collection): continue
+        if name.startswith('surfer-') and not (o.type == 'ARMATURE' or (o.parent and o.parent.type == 'ARMATURE')): continue
+        o.select_set(True); chosen.append(o)
+    for o in chosen:
+        for t in o.animation_data.nla_tracks if o.animation_data else (): t.mute = False
+    bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
+    bpy.ops.export_scene.gltf(filepath=dst + '.tmp.glb', export_format='GLB', use_selection=True, export_yup=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_apply=False, export_morph=False,
+                              export_optimize_animation_size=False, export_optimize_animation_keep_anim_object=True, export_optimize_animation_keep_anim_armature=True, export_image_format='AUTO')
+    os.replace(dst + '.tmp.glb', dst)
+    print('WEAPONS', name, len(chosen), 'objects', os.path.getsize(dst) // 1024, 'KB', flush=True)

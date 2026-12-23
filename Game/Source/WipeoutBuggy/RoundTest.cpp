@@ -1,9 +1,11 @@
 #include "RoundTest.h"
+#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "LootField.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -54,7 +56,7 @@ void ARoundTest::Begin(const FString& Names)
 void ARoundTest::StartRound()
 {
 	Now = Plan[Index];
-	Style = Now == TEXT("car") ? FStyle{ 5, 0.35f, 0.35f, 1.f, 7.f } : Now == TEXT("tower") ? FStyle{ 15, 1.f, 1.2f, 0.25f, 10.f } : FStyle{ 9, 0.6f, 0.8f, 0.7f, 7.f };
+	Style = Now == TEXT("car") ? FStyle{ 5, 0.35f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 15, 1.f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 9, 0.6f, 0.8f, 0.7f, 7.f };
 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
 	Clock = NextShop = NextDecision = NextShot = StandTime = 0.f;
 	SavedSite = INDEX_NONE; SavedType = NAME_None;
@@ -65,6 +67,8 @@ void ARoundTest::StartRound()
 	if (Index > 0) Round->Restart();
 	if (FromWave > 1) Round->SkipTo(FromWave);
 	if (StartXp > 0) Round->Xp = StartXp;
+	Taste.Reset(); GivenUp.Reset(); Supers.Reset(); GoalChest = -1;
+	Round->Loot()->Decide = [this](const TArray<FOffer>& Offers) { return PickLoot(Offers); };
 	Car->bAutoDrive = true;
 	bPlaying = true;
 }
@@ -221,7 +225,7 @@ void ARoundTest::Decide()
 	if (Hp < 0.4f && FVector2f::Distance(Me, Tank) / 100.f / V >= Round->RepairWait() - 2.f) { bRepair = true; return; }
 	const bool bHurt = Hp < 0.35f;
 	const TArray<FSurfer>& All = Round->Crowd()->Surfers;
-	bGoal = false; Orbit = 0.f;
+	bGoal = false; Orbit = 0.f; GoalChest = -1;
 	if (bHurt && Dice.FRand() < 0.4f + 0.6f * Skill)
 	{
 		// Nearly wrecked and the garage isn't ready: keep a distance until it is.
@@ -236,7 +240,15 @@ void ARoundTest::Decide()
 		return;
 	}
 	float Top = 0.f, Danger = 0.f;
-	const auto Offer = [&](float Score, const FVector2f& To, float Round2) { if (Score > Top) { Top = Score; Goal = To; Orbit = Round2; bGoal = true; } };
+	const auto Offer = [&](float Score, const FVector2f& To, float Round2) { if (Score > Top) { Top = Score; Goal = To; Orbit = Round2; bGoal = true; GoalChest = -1; } };
+	for (const FChest& B : Round->Loot()->Chests())
+	{
+		const float Eta = FVector::Dist2D(B.At, C) / 100.f / V;
+		if (B.bLeaving || GivenUp.Contains(B.Born) || Eta > Round->Loot()->SecondsLeft(B)) continue;
+		const float Was = Top;
+		Offer(Style.Chest * 3.f / (1.f + Eta / 8.f), FVector2f(B.At.X, B.At.Y), 0.f);
+		if (Top > Was) GoalChest = B.Born;
+	}
 	for (int32 r = 0; r < Round->Map().Roads.Num(); ++r)
 	{
 		float Front = -1.f; for (const FSurfer& S : All) if (!S.bDead && S.Road == r) Front = FMath::Max(Front, S.Along);
@@ -283,6 +295,17 @@ void ARoundTest::Drive(float Dt)
 	else if (!bGoal) { Car->AutoInput = In; return; }
 	else if (Orbit > 0.f) To += FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Orbit * 100.f;
 	const FVector2f D = To - Me;
+	if (GoalChest >= 0. && !bRepair && D.Size() < 2400.f)
+	{
+		// Roofs, cliffs and islands need a jump this driver can't do. As in the simulation it makes some of them and gives up on the others.
+		const FChest* B = Round->Loot()->Chests().FindByPredicate([this](const FChest& X) { return X.Born == GoalChest; });
+		if (!B) { GoalChest = -1; NextDecision = 0.f; }
+		else if (B->bJump && FMath::Abs(B->At.Z - C.Z) > 260.f)
+		{
+			if (Dice.FRand() < 0.45f + 0.5f * Skill) Car->PlaceAt(B->At, FVector(D.X, D.Y, 0), 8.f, false); else { GivenUp.Add(GoalChest); NextDecision = 0.f; }
+			GoalChest = -1;
+		}
+	}
 	const float Turn = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)));
 	if (D.Size() < 250.f && Orbit <= 0.f && !bRepair) { Car->AutoInput = In; Car->AutoInput.Throttle = Speed > 3.f ? -0.5f : 0.f; return; }
 	In.Steer = FMath::Clamp(Turn / 20.f, -1.f, 1.f);
@@ -294,6 +317,27 @@ void ARoundTest::Drive(float Dt)
 	StandTime = FMath::Abs(In.Throttle) > 0.5f && Speed < 1.f && Round->RepairProgress() <= 0.f ? StandTime + Dt : 0.f;
 	if (StandTime > 1.f) { StandTime = 0.f; ++Stands; }
 	Car->AutoInput = In;
+}
+
+int32 ARoundTest::PickLoot(const TArray<FOffer>& Offers)
+{
+	// The taste of the player in sim/players.mjs: some things are more useful, everyone likes something else, and more levels at once are better.
+	static const TMap<FName, float> Useful = { { "MoreAtOnce", 1.2f }, { "BiggerArea", 1.15f }, { "FasterFiring", 1.15f }, { "LongerLasting", 0.8f }, { "Bounce", 1.f }, { "CriticalHits", 1.f }, { "SpeedIsPower", 1.f }, { "AirTime", 0.85f }, { "GiantMode", 0.9f }, { "Lucky", 0.8f }, { "Magnet", 0.7f }, { "BigTank", 0.6f }, { "Armor", 0.75f }, { "ChainReaction", 1.f }, { "LastStand", 0.6f } };
+	const FLoadout& L = Round->Arms()->Load;
+	int32 Best = 0; float Top = -1.f;
+	for (int32 i = 0; i < Offers.Num(); ++i)
+	{
+		const FOffer& O = Offers[i];
+		float* Like = Taste.Find(O.Name);
+		if (!Like) Like = &Taste.Add(O.Name, 0.7f + 0.6f * Dice.FRand());
+		const float Base = O.bEffect ? Useful.FindRef(O.Name) * (Now == TEXT("tower") && (O.Name == "Magnet" || O.Name == "Lucky" || O.Name == "Armor") ? 1.3f : 1.f) : O.From ? 1.1f + 0.08f * O.From : L.Weapons.Num() < 3 ? 1.25f : 0.8f;
+		// Skilled players follow the hint on the sign.
+		const float Hint = O.bCompletes ? 6.f : !O.LeadsTo.IsNone() && Skill > 0.6f ? 1.6f : 1.f;
+		const float Score = Base * *Like * (1.f + 0.45f * (O.To - O.From - 1)) * (0.85f + 0.3f * Dice.FRand()) * Hint;
+		if (Score > Top) { Top = Score; Best = i; }
+	}
+	if (Offers[Best].bCompletes) Supers.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s in wave %d"), *Offers[Best].LeadsTo.ToString(), Round->Wave())));
+	return Best;
 }
 
 // ---------------------------------------------------------------- the biggest crowd
@@ -425,6 +469,14 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	TArray<TSharedPtr<FJsonValue>> T;
 	for (const ATowerActor* A : Round->AllTowers()) T.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d/%d"), *A->Info->Name.ToString(), A->Tier[0], A->Tier[1])));
 	R->SetArrayField(TEXT("towers"), T);
+	R->SetNumberField(TEXT("chests"), Round->Loot()->Opened); R->SetNumberField(TEXT("chests_seen"), Round->Loot()->Seen);
+	TArray<TSharedPtr<FJsonValue>> Picks, Own;
+	for (const FString& P : Round->Loot()->Picks) Picks.Add(MakeShared<FJsonValueString>(P));
+	for (const FCarried& X : Round->Arms()->Load.Weapons) Own.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.Level)));
+	for (const FCarried& X : Round->Arms()->Load.Effects) Own.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.Level)));
+	TSharedPtr<FJsonObject> By = MakeShared<FJsonObject>();
+	for (const TPair<FName, float>& X : Round->Arms()->Dealt) By->SetNumberField(X.Key.ToString(), FMath::RoundToInt(X.Value));
+	R->SetArrayField(TEXT("picks"), Picks); R->SetArrayField(TEXT("carries"), Own); R->SetArrayField(TEXT("supers"), Supers); R->SetObjectField(TEXT("damage_by"), By);
 	R->SetArrayField(TEXT("waves"), WaveRows);
 	Report.Add(MakeShared<FJsonValueObject>(R));
 	UE_LOG(LogTemp, Display, TEXT("RoundTest: %s %s on wave %d after %.0f s, tank %.0f%%"), *Now, Why, Round->Wave(), N.RoundSeconds, Round->TankShare() * 100);

@@ -1,6 +1,7 @@
 #include "RoundScreens.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
+#include "LootField.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -30,7 +31,7 @@ void SRoundScreens::Construct(const FArguments&, ARoundController* InOwner)
 	SetVisibility(EVisibility::HitTestInvisible);
 }
 
-bool SRoundScreens::IsModal() const { return Round && (Round->IsBuilding() || Round->IsPaused() || (Round->IsOver() && Now - PhaseAt > 1.6)); }
+bool SRoundScreens::IsModal() const { return Round && (Round->IsBuilding() || Round->IsPaused() || Round->IsPicking() || (Round->IsOver() && Now - PhaseAt > 1.6)); }
 
 void SRoundScreens::Opened()
 {
@@ -63,7 +64,6 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	ShownTank = FMath::FInterpTo(ShownTank, Round->TankShare(), Dt, 9.f);
 	LagTank = LagTank < ShownTank ? ShownTank : FMath::FInterpTo(LagTank, ShownTank, Dt, 2.2f);
 	if (Round->Car()->HasDriven() && bHelp) { HelpFade -= Dt / 16.f; if (HelpFade <= 0.f) bHelp = false; }
-	if (Round->WeaponLevel() != LastWeapon) { if (Round->WeaponLevel() > LastWeapon) WeaponNews = Now; LastWeapon = Round->WeaponLevel(); }
 	if ((int32)Round->GetPhase() != LastPhase) { LastPhase = (int32)Round->GetPhase(); PhaseAt = Now; if (Round->GetPhase() == ERoundPhase::Fighting) bHelp = false; /* the wave sign needs the room, and H brings it back */ if (Round->IsOver()) Spots.Focus("First"); }
 	if (!Round->IsPaused()) Asking = 0;
 
@@ -131,7 +131,8 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 	if (!Round || !Round->Car() || Round->bQuiet) return Layer;
 	FPainter P(Out, Geo, Layer, Owner->UsingGamepad());
 	Spots.Begin();
-	if (Round->IsPaused()) Me->Pause(P);
+	if (Round->IsPicking()) Me->Loot.Paint(P, *Round, Spots, W, H, Now, Dt);
+	else if (Round->IsPaused()) Me->Pause(P);
 	else if (Now - SixAt < 60.0 && Round->IsBuilding()) Me->TierSix(P);
 	else if (Round->IsBuilding()) { if (Chosen.IsValid()) Me->Board(P); else Me->BuildMap(P); }
 	else if (Round->IsOver() && Now - PhaseAt > 1.6) { if (Round->GetPhase() == ERoundPhase::Won) Me->Won(P); else Me->Lost(P); }
@@ -156,7 +157,7 @@ void SRoundScreens::Drive(FPainter& P)
 	Minimap(P);
 	CarCorner(P);
 	WeaponCorner(P);
-	if (!Round->IsOver()) Edges(P);
+	if (!Round->IsOver()) { ChestTags(P); Edges(P); }
 	if (Round->CountDown() > 0.f)
 	{
 		const float C = Round->CountDown() / .6f, Part = FMath::Frac(C);
@@ -238,6 +239,15 @@ void SRoundScreens::Minimap(const FPainter& P) const
 		if (T->IsKnockedOut()) { P.Fill(C - FVector2f(8, 8), { 16, 16 }, Ink, 3); P.Line(TArray<FVector2f>{ C - FVector2f(6, 6), C + FVector2f(6, 6) }, Red, 5); P.Line(TArray<FVector2f>{ C + FVector2f(-6, 6), C + FVector2f(6, -6) }, Red, 5); }
 		else P.Outlined(C - FVector2f(6.5f, 6.5f), { 13, 13 }, T->bFree ? Purple : Teal, 3, 3, Cream);
 	}
+	for (const FChest& C : Round->Loot()->Chests())
+	{
+		if (C.bLeaving) continue;
+		const FVector2f D = At + MapDot(FVector2f(C.At.X, C.At.Y));
+		const float R = 9.f * Pulse;
+		P.Line(TArray<FVector2f>{ D + FVector2f(0, -R), D + FVector2f(R, 0), D + FVector2f(0, R), D + FVector2f(-R, 0), D + FVector2f(0, -R) }, Cream, 9.f);
+		P.Line(TArray<FVector2f>{ D + FVector2f(0, -R), D + FVector2f(R, 0), D + FVector2f(0, R), D + FVector2f(-R, 0), D + FVector2f(0, -R) }, Purple, 5.f);
+		P.Fill(D - FVector2f(5, 5), { 10, 10 }, Purple, 2);
+	}
 	const FVector2f Tk = At + MapDot(M.Tank);
 	P.Circle(Tk, 16, Ink); P.Circle(Tk, 12.5f, Water, 0); P.Line(TArray<FVector2f>{ Tk + FVector2f(0, -8), Tk + FVector2f(4.5f, 0), Tk + FVector2f(0, 4), Tk + FVector2f(-4.5f, 0), Tk + FVector2f(0, -8) }, Cream, 3);
 	const FVector C = Round->Car()->GetActorLocation();
@@ -308,32 +318,7 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 
 void SRoundScreens::WeaponCorner(const FPainter& P) const
 {
-	const FString Name = TEXT("Personal wave"), Level = FString::Printf(TEXT("Level %d"), Round->WeaponLevel());
-	const float TW = Measure(Name, Font(EFont::Sign, 30)).X, Wd = 84 + 20 + TW + 52;
-	const FVector2f At(W - 28 - Wd, H - 28 - 118);
-	P.Plate(EPlate::Navy, At, { Wd, 118 });
-	const float Kick = Round->Crowd()->Clock() - Round->News.WeaponFired;
-	const float Sz = 84.f * (1.f + .22f * FMath::Exp(-Kick * 9.f));
-	const FVector2f Mid = At + FVector2f(62, 58);
-	P.Image(TEXT("personal-wave"), Mid - FVector2f(Sz, Sz) * .5f, { Sz, Sz });
-	P.Text(Name, At + FVector2f(124, 22), EFont::Sign, 30);
-	P.Text(Level, At + FVector2f(124, 60), EFont::ExtraBold, 28);
-
-	const float T = Now - WeaponNews;
-	if (T < 2.3f)
-	{
-		float Angle; const float Sc = Slam(T / .4f, Angle);
-		const float Leave = FMath::Clamp((T - 1.7f) / .38f, 0.f, 1.f), A = Leave * Leave;
-		const FVector2f From(W - 60 - 240, H - 280 - 330), To = Mid;
-		const FVector2f C = FMath::Lerp(From + FVector2f(0, 150), To, A);
-		const float Size = FMath::Lerp(300.f, 84.f, A) * Sc;
-		P.Image(TEXT("personal-wave"), C - FVector2f(Size, Size) * .5f, { Size, Size }, FLinearColor::White, Angle);
-		if (T < 1.7f)
-		{
-			P.Text(Round->WeaponLevel() == 2 ? TEXT("HARDER WAVE!") : TEXT("SECOND WAVE!"), From + FVector2f(0, 270), EFont::Sign, 54, Cream, EAlign::Center, 7, 6);
-			P.Text(Round->WeaponLevel() == 2 ? TEXT("Level 2: hits harder") : TEXT("Level 3: one behind you too"), From + FVector2f(0, 344), EFont::Black, 32, Mustard, EAlign::Center, 5);
-		}
-	}
+	FLootScreen::Slots(P, *Round, W, H, Now);
 	if (Round->RepairProgress() > 0.f)
 	{
 		const FVector2f R(W * .5f - 320, H - 64 - 128);
@@ -341,6 +326,23 @@ void SRoundScreens::WeaponCorner(const FPainter& P) const
 		P.Text(TEXT("Fixing your buggy"), R + FVector2f(30, 20), EFont::Sign, 36);
 		P.Text(FString::Printf(TEXT("%d s"), FMath::CeilToInt((1.f - Round->RepairProgress()) * Round->RepairSeconds())), R + FVector2f(610, 20), EFont::Black, 40, Cream, EAlign::Right);
 		P.Bar(R + FVector2f(30, 72), { 580, 34 }, Round->RepairProgress(), Mustard, 9, true);
+	}
+}
+
+void SRoundScreens::ChestTags(const FPainter& P) const
+{
+	const FVector Eye = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
+	const FVector Look = Owner->PlayerCameraManager ? Owner->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
+	for (const FChest& C : Round->Loot()->Chests())
+	{
+		FVector2f S;
+		if (C.bLeaving || !C.bLanded || ((C.At - Eye) | Look) < 0. || !Project(C.At + FVector(0, 0, 330), S) || S.X < 90 || S.X > W - 90 || S.Y < 180 || S.Y > H - 60) continue;
+		const float Left = Round->Loot()->SecondsLeft(C), Size = FMath::Clamp(60.f * 6000.f / FMath::Max(float(FVector::Dist(C.At, Eye)), 1.f), 44.f, 74.f);
+		const bool bHurry = Left < 10.f;
+		const float Hop = bHurry ? FMath::Abs(FMath::Sin(Now * 7.0)) * 10.f : 3.f * FMath::Sin(Now * 3.0);
+		const FVector2f At(S.X, S.Y - Hop);
+		P.Circle(At, Size * .5f + 4.f, Ink); P.Circle(At, Size * .5f, Purple); P.Image(TEXT("chest"), At - FVector2f(Size, Size) * .42f, { Size * .84f, Size * .84f });
+		P.Text(FString::Printf(TEXT("%d s"), FMath::CeilToInt(Left)), At + FVector2f(0, Size * .5f - 2.f), EFont::Black, 28, bHurry ? Mustard : Cream, EAlign::Center, 5);
 	}
 }
 
@@ -366,6 +368,17 @@ void SRoundScreens::Edges(const FPainter& P) const
 	}
 	if (Clock - Round->News.TowerHit < 3.0) if (const ATowerActor* T = Round->Tower(Round->News.TowerHitIndex)) Point(T->GetActorLocation(), TEXT("edge-hit"), TEXT("enemy-surfer"), 0, TEXT("Hitting tower"), 1, true);
 	if (Round->CarHealth() <= Round->CarMax() * .3f && Round->RepairWait() <= 0.f) Point(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, 1900), TEXT("edge-home"), TEXT("driver-nana-nitro"), 0, TEXT("Repairs"), 1, false);
+	{
+		// The closest chest. Its tag takes over once it is in view.
+		const FChest* Best = nullptr; double Near = 1e18;
+		for (const FChest& C : Round->Loot()->Chests()) if (!C.bLeaving) if (const double D = FVector::DistSquared(C.At, Car); D < Near) { Near = D; Best = &C; }
+		FVector2f S;
+		if (Best && !(((Best->At - Eye) | FRotator(0, View, 0).Vector()) > 0. && Project(Best->At + FVector(0, 0, 330), S) && S.X > 90 && S.X < W - 90 && S.Y > 180 && S.Y < H - 60))
+		{
+			const FVector D = Best->At - Car;
+			List.Add({ (float)FRotator::ClampAxis(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - View), TEXT("edge-loot"), TEXT("chest"), 0, FString::Printf(TEXT("%d s"), FMath::CeilToInt(Round->Loot()->SecondsLeft(*Best))), 2, false });
+		}
+	}
 	for (int32 r = 0; r < Round->Map().Roads.Num(); ++r)
 	{
 		// The front group on each road
@@ -1029,6 +1042,7 @@ void SRoundScreens::MouseMoved(FVector2f Pixels)
 
 void SRoundScreens::Click()
 {
+	if (Round && Round->IsPicking()) { Loot.Act(*Round, Spots); return; }
 	if (Now - SixAt < 60.0) { if (Now - SixAt > 1.0) SixAt = -100; return; }
 	Spots.Act();
 }
@@ -1036,6 +1050,7 @@ void SRoundScreens::Click()
 bool SRoundScreens::Press(const FKey& K)
 {
 	if (!Round) return false;
+	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
 	if (Now - SixAt < 60.0) { if (Now - SixAt > 1.0) SixAt = -100; return true; }
 	if (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom) { Spots.Act(); return true; }
 	if (Round->IsPaused())

@@ -1,0 +1,201 @@
+#include "LootField.h"
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Engine/TargetPoint.h"
+#include "EngineUtils.h"
+#include "FxField.h"
+#include "RoundGame.h"
+
+namespace
+{
+	constexpr float FallSeconds = 0.95f, FallFrom = 5200.f, LeaveSeconds = 0.7f;
+	const FLinearColor LootPurple(0.45f, 0.13f, 1.f), LootGold(1.f, 0.7f, 0.12f);
+}
+
+ALootField::ALootField() { RootComponent = CreateDefaultSubobject<USceneComponent>("Root"); }
+double ALootField::Now() const { return Round->Crowd()->Clock(); }
+
+void ALootField::Setup(ARoundGame* InRound)
+{
+	Round = InRound;
+	Dice.Initialize(Round->Seed() * 13 + 5);
+	// The level's own markers know how high a roof is. The list in data only knows where it is from above.
+	Places.Reset();
+	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It) if (It->Tags.Num() && It->Tags[0] == "Loot") Places.Add(It->GetActorTransform());
+	if (Places.Num()) return;
+	for (const FDataRow& R : FGameData::Get().Table("map_loot_spots").Rows)
+	{
+		if (R.Name("Map") != "Coast") continue;
+		const FVector2f P = ToGame(R.Num("X"), R.Num("Y"));
+		Places.Add(FTransform(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 9000.f))));
+	}
+}
+
+void ALootField::Clear()
+{
+	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Picks.Reset();
+	bPicking = false;
+	Opened = Missed = Seen = 0;
+}
+
+void ALootField::PlanWave(int32 Count)
+{
+	Plan.Reset();
+	const double T = Now();
+	TArray<int32> Free;
+	for (int32 i = 0; i < Places.Num(); ++i) if (!Boxes.ContainsByPredicate([&](const FChest& C) { return FVector::Dist2D(C.At, Places[i].GetLocation()) < 400.; })) Free.Add(i);
+	const int32 N = FMath::RoundToInt(Count * ChestScale);
+	for (int32 i = 0; i < N && Free.Num(); ++i)
+	{
+		const int32 k = Dice.RandRange(0, Free.Num() - 1);
+		Plan.Add({ T + Round->Rule("ChestFirstSecond") + i * Round->Rule("ChestEverySeconds"), Free[k] });
+		Free.RemoveAtSwap(k);
+	}
+}
+
+void ALootField::Drop(const FVector& At, bool bJump)
+{
+	FChest C;
+	C.At = At; C.Born = Now(); C.bJump = bJump;
+	C.Until = C.Born + FallSeconds + (StaySeconds > 0.f ? StaySeconds : Round->Rule("ChestSeconds"));
+	if (const ABuggyPawn* Car = Round->Car()) C.Yaw = (Car->GetActorLocation() - At).Rotation().Yaw;
+	Boxes.Add(C);
+	++Seen;
+	Round->Noise2D("ChestAppear");
+}
+
+void ALootField::DropAhead()
+{
+	const ABuggyPawn* Car = Round->Car();
+	if (!Car) return;
+	const FVector P = Car->GetActorLocation() + Car->GetActorForwardVector().GetSafeNormal2D() * (1800. + Car->GetState().Velocity.Size2D() * 1.1);
+	Drop(FVector(P.X, P.Y, Round->Crowd()->Ground(FVector2f(P.X, P.Y), Car->GetActorLocation().Z)), false);
+}
+
+void ALootField::DropEverywhere() { for (const FTransform& P : Places) Drop(P.GetLocation(), true); }
+float ALootField::SecondsLeft(const FChest& C) const { return FMath::Max(float(C.Until - Now()), 0.f); }
+
+void ALootField::Advance(float Dt)
+{
+	const double T = Now();
+	while (Plan.Num() && T >= Plan[0].At) { const int32 P = Plan[0].Place; Plan.RemoveAt(0); if (Places.IsValidIndex(P)) Drop(Places[P].GetLocation(), true); }
+	const ABuggyPawn* Car = Round->Car();
+	if (!Car) return;
+	const FVector C = Car->GetActorLocation();
+	AFxField* Fx = Round->Fx();
+	const FChest* Closest = nullptr; double Best = 1e12;
+	for (FChest& B : Boxes) if (B.bLanded && !B.bLeaving) if (const double D = FVector::DistSquared(B.At, C); D < Best) { Best = D; Closest = &B; }
+	int32 Reached = INDEX_NONE;
+	float Hurry = 0.f;
+	for (int32 i = 0; i < Boxes.Num(); ++i)
+	{
+		FChest& B = Boxes[i];
+		const float Age = float(T - B.Born), Left = float(B.Until - T);
+		if (!B.bLanded && Age >= FallSeconds)
+		{
+			B.bLanded = true;
+			Round->Noise("LootDrop", B.At);
+			Fx->Burst(B.At, 14, 0.9f, FLinearColor(0.7f, 0.5f, 0.3f), LootGold, 0.4f);
+			Fx->Ring(B.At, 500.f, LootPurple, 0.5f);
+		}
+		if (!B.bLanded) continue;
+		// It keeps its eyes on you.
+		const FVector To = C - B.At;
+		B.Yaw += FMath::FindDeltaAngleDegrees(B.Yaw, float(To.Rotation().Yaw)) * FMath::Min(Dt * 4.f, 1.f);
+		if (&B == Closest)
+		{
+			if (Left < 10.f) Hurry = FMath::Clamp(1.4f - float(To.Size()) / 9000.f, 0.5f, 1.f);
+			B.Clack += Dt;
+			if (B.Clack > 4.f && Left >= 10.f) { B.Clack = 0.f; Round->Noise("LootIdle", B.At); }
+		}
+		if (!B.bLeaving && Left <= 0.f) { B.bLeaving = true; B.Until = T; ++Missed; Round->Noise("ChestGone", B.At); Fx->Foam(B.At + FVector(0, 0, 40), 1.f); }
+		if (!B.bLeaving && !bPicking && Reached == INDEX_NONE && To.Size2D() < 500. + 60. * (Car->GetSize() - 1.f) && FMath::Abs(To.Z) < 420.) Reached = i;
+	}
+	Boxes.RemoveAll([T](const FChest& B) { return B.bLeaving && T - B.Until > LeaveSeconds; });
+	Round->Arms()->Loops.FindOrAdd("chest_hurry_loop") = Hurry;
+	if (Reached != INDEX_NONE && Boxes.IsValidIndex(Reached)) Touch(Reached);
+}
+
+void ALootField::Touch(int32 i)
+{
+	const FVector At = Boxes[i].At;
+	Boxes.RemoveAt(i);
+	++Opened;
+	Round->Fx()->Confetti(At + FVector(0, 0, 80), 40);
+	Open();
+}
+
+void ALootField::Open()
+{
+	FLoadout& Load = Round->Arms()->Load;
+	Signs = Load.Roll(Dice);
+	if (Signs.IsEmpty())
+	{
+		// Nothing left to improve: the chest fixes the car instead.
+		Round->HealCar(25.f);
+		Round->Noise2D("RepairDone");
+		return;
+	}
+	if (Decide) { Take(FMath::Clamp(Decide(Signs), 0, Signs.Num() - 1)); Signs.Reset(); return; }
+	for (const FOffer& O : Signs) for (const FName N : { O.Name, O.LeadsTo }) Round->Arms()->Preload(N);
+	bPicking = true;
+	Round->Freeze(true);
+	Round->Noise2D("LootOpen");
+}
+
+FName ALootField::Take(int32 Sign)
+{
+	if (!Signs.IsValidIndex(Sign)) return NAME_None;
+	const FOffer O = Signs[Sign];
+	const FName Made = Round->Arms()->Load.Take(O);
+	Picks.Add(FString::Printf(TEXT("%d %s %d%s"), Round->Wave(), *O.Name.ToString(), O.To, Made.IsNone() ? TEXT("") : *(TEXT(" -> ") + Made.ToString())));
+	if (O.bEffect && Made.IsNone()) Round->Arms()->Refresh(); else Round->Arms()->Welcome(Made.IsNone() ? O.Name : Made);
+	return Made;
+}
+
+void ALootField::Close()
+{
+	if (!bPicking) return;
+	bPicking = false;
+	Signs.Reset();
+	Round->Freeze(false);
+}
+
+void ALootField::Draw(FPropArt& Art, float Dt)
+{
+	const double T = Now();
+	AFxField* Fx = Round->Fx();
+	for (FChest& B : Boxes)
+	{
+		const float Age = float(T - B.Born), Left = float(B.Until - T), Gone = B.bLeaving ? float(T - B.Until) / LeaveSeconds : 0.f;
+		float Z = 0.f, Wide = 1.f, High = 1.f;
+		FName Clip = "Loot_Idle"; float Time = Age;
+		if (!B.bLanded) { const float A = FMath::Min(Age / FallSeconds, 1.f); Z = FallFrom * (1.f - A * A); High = 1.25f; Wide = 0.9f; }
+		else if (B.bLeaving) { Z = 420.f * FMath::Sin(Gone * PI) ; Wide = High = FMath::Max(1.f - Gone * Gone, 0.02f); }
+		else
+		{
+			const float S = Age - FallSeconds;
+			const float Wobble = FMath::Exp(-S * 6.f) * FMath::Cos(S * 24.f);
+			High = 1.f - 0.4f * Wobble; Wide = 1.f + 0.3f * Wobble;
+			if (Left < 10.f)
+			{
+				// About to leave: it hops on the spot, faster and faster.
+				const float Pace = Left < 4.f ? 11.f : 7.f, H = FMath::Abs(FMath::Sin(float(T) * Pace));
+				Z = 45.f * H; High *= 0.9f + 0.18f * H; Time *= 2.5f;
+			}
+		}
+		const float Size = 1.7f;
+		Art.Put("LootBox", FTransform(FPropArt::Facing(B.Yaw), B.At + FVector(0, 0, Z), FVector(Wide, Wide, High) * Size), Clip, Time, &B.Memo, 1.f, Left < 4.f && !B.bLeaving && FMath::Frac(T * 4.) > 0.5 ? 0.35f : 0.f);
+		if (!Art.Has("LootBox")) Fx->Star(B.At + FVector(0, 0, 120.f + Z), float(T) * 90.f, 3.f, true);
+		if (B.bLeaving) continue;
+		// A column of light, so you find it from across the gorge. Thin enough not to hide anything.
+		const float Pulse = 1.f + 0.18f * FMath::Sin(float(T) * 3.f), Fade = FMath::Clamp(FMath::Min(Age * 2.f, Left), 0.f, 1.f);
+		const FVector Low = B.At + FVector(0, 0, 160.f), Top = B.At + FVector(0, 0, 5200.f);
+		Fx->Beam(Low, Top, 46.f * Pulse * Fade, LootGold, 1.6f);
+		for (int32 k = 0; k < 3; ++k)
+		{
+			const float H = FMath::Frac(float(T) * 0.35f + k / 3.f);
+			Fx->Disc(B.At + FVector(0, 0, 30.f + H * 600.f), (260.f - 150.f * H) * Fade, LootPurple, 0.5f * (1.f - H));
+		}
+	}
+}

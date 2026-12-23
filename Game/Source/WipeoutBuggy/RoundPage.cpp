@@ -29,7 +29,6 @@ namespace RoundPage
 		P.Choice(TEXT("Drop in surfers (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many]); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
-		P.Number(TEXT("Personal wave level"), TEXT(""), NAME_None, 1, 1, 8, 0, [G] { const ARoundGame* R = G(); return R ? R->WeaponLevel() : 1; }, [G](double V) { if (ARoundGame* R = G()) R->SetWeaponLevel(FMath::RoundToInt(V)); }).Starts(1);
 		P.Number(TEXT("Kinds of towers, from the next round on"), TEXT(""), NAME_None, 1, 1, 4, 0, [G] { const ARoundGame* R = G(); return R ? R->KindsInPlay : 4; }, [G](double V) { if (ARoundGame* R = G()) R->KindsInPlay = FMath::RoundToInt(V); }).Starts(4);
 		P.Choice(TEXT("Tower"), NAME_None, [] { return TArray<FString>{ TEXT("Water cannon"), TEXT("Freezer"), TEXT("Giant fan"), TEXT("Lightning tower") }; }, [] { return Tower; }, [](int32 I) { Tower = I; });
 		P.Choice(TEXT("Main path"), NAME_None, [] { const FTowerInfo* I = FGameData::Get().Tower(Types[Tower]); return I ? TArray<FString>{ I->Paths[0].ToString(), I->Paths[1].ToString() } : TArray<FString>{}; }, [] { return Main; }, [](int32 I) { Main = I; });

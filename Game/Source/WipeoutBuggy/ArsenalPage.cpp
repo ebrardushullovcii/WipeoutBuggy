@@ -1,0 +1,103 @@
+// The weapon, effect and loot pages of the F1 menu. Left and Right change a level, and it is on the car right away.
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "LootField.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "TunePanel.h"
+
+namespace ArsenalPage
+{
+	static ARoundGame* Round(const UWorld* W)
+	{
+		const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
+		ARoundGame* R = C ? C->GetRound() : nullptr;
+		return R && R->Arms() ? R : nullptr;
+	}
+	static bool Shown(UWorld* W) { return Round(W) != nullptr; }
+
+	static void Set(ARoundGame* R, FName Name, int32 Level)
+	{
+		if (!R) return;
+		const bool bNew = Level > 0 && !R->Arms()->Load.WeaponLevel(Name) && R->Arms()->Load.Weapon(Name);
+		R->Arms()->Load.Give(Name, Level);
+		if (bNew) R->Arms()->Welcome(Name); else R->Arms()->Refresh();
+	}
+
+	/** A line per weapon or effect. 0 means it isn't on the car. */
+	static void Line(FTunePage& P, UTunePanel* Me, const TCHAR* Text, FName Name, int32 Most, bool bEffect, int32 Start)
+	{
+		P.Number(Text, TEXT(""), NAME_None, 1, 0, Most, 0,
+			[Me, Name, bEffect, Start] { const ARoundGame* R = Round(Me->World()); return R ? bEffect ? R->Arms()->Load.EffectLevel(Name) : R->Arms()->Load.WeaponLevel(Name) : Start; },
+			[Me, Name](double V) { Set(Round(Me->World()), Name, FMath::RoundToInt(V)); }).Starts(Start);
+	}
+
+	static void Fill(ARoundGame* R, TConstArrayView<const TCHAR*> Weapons, TConstArrayView<const TCHAR*> Effects)
+	{
+		if (!R) return;
+		FLoadout& L = R->Arms()->Load;
+		L.Weapons.Reset(); L.Effects.Reset();
+		for (const TCHAR* W : Weapons) L.Give(W, 5);
+		for (const TCHAR* E : Effects) L.Give(E, 3);
+		R->Arms()->Refresh();
+		for (const TCHAR* W : Weapons) R->Arms()->Welcome(W);
+	}
+
+	/** One pick away from a super weapon, and the chest that has it. */
+	static void NearlySuper(ARoundGame* R, FName Super)
+	{
+		const FRecipe* Recipe = R ? R->Arms()->Load.Recipe(Super) : nullptr;
+		if (!Recipe) return;
+		FLoadout& L = R->Arms()->Load;
+		L.Weapons.Reset(); L.Effects.Reset(); L.Merged.Reset();
+		L.Give(Recipe->Weapon1, 5); L.Give(Recipe->Weapon2, 5);
+		R->Arms()->Refresh();
+	}
+
+	static FTunePageMaker WeaponLines(TEXT("Weapons"), 41, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		const struct { const TCHAR* Text; const TCHAR* Name; int32 Most; } All[] = {
+			{ TEXT("Personal wave"), TEXT("PersonalWave"), 5 }, { TEXT("Shark pack"), TEXT("SharkPack"), 5 }, { TEXT("Beach ball"), TEXT("BeachBall"), 5 }, { TEXT("Coconut mortar"), TEXT("CoconutMortar"), 5 }, { TEXT("Rubber duck army"), TEXT("RubberDuckArmy"), 5 },
+			{ TEXT("Boomerang surfboard"), TEXT("BoomerangSurfboard"), 5 }, { TEXT("Tornado drift: drift for 2 seconds"), TEXT("TornadoDrift"), 5 }, { TEXT("Meteor landing: jump"), TEXT("MeteorLanding"), 5 }, { TEXT("Fire trail: boost"), TEXT("FireTrail"), 5 }, { TEXT("Bubble blower"), TEXT("BubbleBlower"), 5 },
+			{ TEXT("Whale drop"), TEXT("WhaleDrop"), 5 }, { TEXT("Loud speakers"), TEXT("LoudSpeakers"), 5 }, { TEXT("Disco ball"), TEXT("DiscoBall"), 5 }, { TEXT("Harpoon chain"), TEXT("HarpoonChain"), 5 }, { TEXT("Giant octopus"), TEXT("GiantOctopus"), 5 },
+			{ TEXT("SUPER: Pinball"), TEXT("Pinball"), 1 }, { TEXT("SUPER: Tsunami"), TEXT("Tsunami"), 1 } };
+		for (const auto& W : All) Line(P, Me, W.Text, W.Name, W.Most, false, FName(W.Name) == "PersonalWave" ? 1 : 0);
+		P.Action(TEXT("Take everything off the car"), [Me] { Fill(Round(Me->World()), {}, {}); }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d of 6 slots used"), R ? R->Arms()->Load.Weapons.Num() : 0); });
+	}, Shown);
+
+	static FTunePageMaker EffectLines(TEXT("Effects"), 42, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		const TPair<const TCHAR*, const TCHAR*> All[] = { { TEXT("More at once"), TEXT("MoreAtOnce") }, { TEXT("Bigger area"), TEXT("BiggerArea") }, { TEXT("Faster firing"), TEXT("FasterFiring") }, { TEXT("Longer lasting"), TEXT("LongerLasting") }, { TEXT("Bounce"), TEXT("Bounce") },
+			{ TEXT("Critical hits"), TEXT("CriticalHits") }, { TEXT("Speed is power"), TEXT("SpeedIsPower") }, { TEXT("Air time"), TEXT("AirTime") }, { TEXT("Giant mode"), TEXT("GiantMode") }, { TEXT("Lucky"), TEXT("Lucky") }, { TEXT("Magnet"), TEXT("Magnet") }, { TEXT("Big tank"), TEXT("BigTank") },
+			{ TEXT("Armor"), TEXT("Armor") }, { TEXT("Chain reaction"), TEXT("ChainReaction") }, { TEXT("Last stand"), TEXT("LastStand") } };
+		for (const auto& E : All) Line(P, Me, E.Key, E.Value, 3, true, 0);
+		P.Action(TEXT("Take all effects off"), [Me] { if (ARoundGame* R = Round(Me->World())) { R->Arms()->Load.Effects.Reset(); R->Arms()->Load.Give("MoreAtOnce", 0); R->Arms()->Refresh(); } }, [Me] { const ARoundGame* R = Round(Me->World()); return FString::Printf(TEXT("%d of 6 slots used"), R ? R->Arms()->Load.Effects.Num() : 0); });
+	}, Shown);
+
+	static int32 Mix = 0, Super = 0;
+	static FTunePageMaker LootLines(TEXT("Loot"), 43, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		const auto G = [Me] { return Round(Me->World()); };
+		P.Action(TEXT("A chest right in front of the car"), [G] { if (ARoundGame* R = G()) R->Loot()->DropAhead(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the map"), R ? R->Loot()->Chests().Num() : 0); });
+		P.Action(TEXT("A chest on every loot spot"), [G] { if (ARoundGame* R = G()) R->Loot()->DropEverywhere(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d spots"), R ? R->Loot()->Spots() : 0); });
+		P.Choice(TEXT("Six weapons at the top level (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("The first six"), TEXT("Things that fall and burn"), TEXT("The party"), TEXT("Two super weapons and friends") }; }, [] { return Mix; }, [](int32 I) { Mix = I; })
+			.OnEnter([G]
+			{
+				static const TArray<const TCHAR*> Mixes[4] = { { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard") }, { TEXT("WhaleDrop"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("CoconutMortar") },
+					{ TEXT("DiscoBall"), TEXT("LoudSpeakers"), TEXT("HarpoonChain"), TEXT("GiantOctopus"), TEXT("SharkPack"), TEXT("BubbleBlower") }, { TEXT("Tsunami"), TEXT("Pinball"), TEXT("SharkPack"), TEXT("RubberDuckArmy"), TEXT("CoconutMortar"), TEXT("GiantOctopus") } };
+				Fill(G(), Mixes[Mix], {});
+			});
+		P.Choice(TEXT("One pick away from a super weapon (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("Pinball: take Bounce"), TEXT("Tsunami: take Bigger area") }; }, [] { return Super; }, [](int32 I) { Super = I; })
+			.OnEnter([G] { if (ARoundGame* R = G()) { NearlySuper(R, Super ? "Tsunami" : "Pinball"); R->Loot()->DropAhead(); } });
+		P.Number(TEXT("Chests per wave"), TEXT("%"), "ChestCount", 50, 0, 600, 0, [] { return ALootField::ChestScale * 100.0; }, [](double V) { ALootField::ChestScale = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Chests stay for, 0 is the usual time"), TEXT("s"), "ChestStay", 15, 0, 300, 0, [] { return ALootField::StaySeconds; }, [](double V) { ALootField::StaySeconds = V; }).Starts(0);
+		P.Number(TEXT("Damage of all weapons"), TEXT("%"), "WeaponDamage", 10, 0, 1000, 0, [] { return AArsenal::DamageScale * 100.0; }, [](double V) { AArsenal::DamageScale = V / 100.0; }).Starts(100);
+		P.Number(TEXT("How fast all weapons fire"), TEXT("%"), "WeaponRate", 10, 10, 500, 0, [] { return AArsenal::RateScale * 100.0; }, [](double V) { AArsenal::RateScale = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Shaking from big hits"), TEXT("%"), "WeaponShake", 10, 0, 300, 0, [] { return AArsenal::ShakeScale * 100.0; }, [](double V) { AArsenal::ShakeScale = V / 100.0; }).Starts(100);
+		P.Switch(TEXT("Waves roll out even with nobody around"), NAME_None, [] { return AArsenal::bAlways; }, [](bool b) { AArsenal::bAlways = b; }).Starts(0);
+		P.Switch(TEXT("Hide the parts on the car"), "HideParts", [] { return AArsenal::bHideParts; }, [](bool b) { AArsenal::bHideParts = b; }).Starts(0);
+	}, Shown);
+}
