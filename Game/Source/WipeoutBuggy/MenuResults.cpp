@@ -157,6 +157,12 @@ void SMenuScreens::Found(FPainter& P, FVector2f At, bool bBelow)
 	if (!bBelow) P.Wrapped(FString::Printf(TEXT("%d%% of your car's damage"), FMath::RoundToInt(Most / Sum * 100.f)), T + FVector2f(24, 112), Size.X - 48.f, EFont::Bold, 26);
 }
 
+float SMenuScreens::Thrown(const FPainter& P, FVector2f At, float Width) const
+{
+	const int32 Hits = Round->News.ItemHits;
+	return Hits > 0 ? Dotted(P, At, Width, TEXT("Grandpa and the goat"), Few(Hits, TEXT("hit"), TEXT("hits"))) : 0.f;
+}
+
 void SMenuScreens::ResultWon(FPainter& P)
 {
 	const float T = Now - PageAt;
@@ -183,6 +189,8 @@ void SMenuScreens::ResultWon(FPainter& P)
 		StarRow(Q, L + FVector2f(248, 108), 56, Pay.Stars, Pay.StarsBefore, T - 1.1f);
 		FPainter R = P.Faded(A);
 		Found(R, { W - 556, 232 + (1 - A) * 60 }, true);
+		// Between the garage and the two cards there is room for one line.
+		if (Round->News.ItemHits > 0) { R.Plate(EPlate::Navy, { W - 556, 658 + (1 - A) * 60 }, { 516, 74 }); Thrown(R, { W - 532, 664 + (1 - A) * 60 }, 468); }
 		// What the new stars opened, right under the title.
 		if (const float B = EaseOut((T - 2.f) / .4f); Pay.Opened.Num() && B > 0.f)
 		{
@@ -314,6 +322,7 @@ void SMenuScreens::ResultEndless(FPainter& P)
 	float L = 226;
 	L += Dotted(S, { 50, L }, 760, TEXT("Surfers wiped out"), Number(Last.Kills));
 	L += Dotted(S, { 50, L }, 760, TEXT("Extra waves"), Number(Extra) + (Pay.bBestWave && Extra ? TEXT(", your record") : TEXT("")));
+	L += Thrown(S, { 50, L }, 760);
 	S.Text(TEXT("On top of your win"), { 50, L + 18 }, EFont::Sign, 30);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); Bolt(S, { 760, L + 12 }, 50);
 	StarRow(S, { 430, L + 140 }, 62, Pay.Stars, Pay.StarsBefore, T - 1.1f);
@@ -356,6 +365,7 @@ void SMenuScreens::ResultLost(FPainter& P)
 	// Where it went wrong and what worked, because this is where people decide what to do differently.
 	if (!Story.Worst.IsNone()) L += Dotted(S, { 50, L }, 760, TEXT("Hurt the tank most"), FString::Printf(TEXT("%s, %d%%"), *SRoundScreens::Many(Story.Worst), FMath::RoundToInt(Story.WorstShare * 100)));
 	if (!Story.Best.IsNone()) L += Dotted(S, { 50, L }, 760, TEXT("Helped you most"), FString::Printf(TEXT("%s, %d%%"), *Round->NameOf(Story), FMath::RoundToInt(Story.BestShare * 100)));
+	L += Thrown(S, { 50, L }, 760);
 	S.Text(TEXT("You keep"), { 50, L + 18 }, EFont::Sign, 30);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); Bolt(S, { 760, L + 12 }, 50);
 	L += 84;

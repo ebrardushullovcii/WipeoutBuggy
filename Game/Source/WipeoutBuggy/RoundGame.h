@@ -78,13 +78,15 @@ struct FRoundNews
 	FString TrickText, TrickWorth;
 	FVector TankHitFrom = FVector::ZeroVector;
 	int32 TowerHitIndex = INDEX_NONE;
-	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
+	float CarDamage = 0, TowerDamage = 0, ItemDamage = 0, TankLost = 0, CarLost = 0;
 	/** Who did it, by kind of enemy. Ramming someone counts extra, as "Surfer rammed". */
 	TMap<FString, float> TankBy, CarBy;
 	/** Damage to surfers by weapon or kind of tower. */
 	TMap<FName, float> DoneBy;
 	/** What each kind of tower did. */
 	TMap<FString, float> TowerBy;
+	/** How often something thrown from the car hit somebody. */
+	int32 ItemHits = 0;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 	// For the drivers' challenges, see Challenges.h
 	int32 DropsTaken = 0, KnightsBeaten = 0, Landings = 0;

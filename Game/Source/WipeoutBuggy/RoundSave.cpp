@@ -79,10 +79,10 @@ namespace RoundFile
 	struct FCount { const TCHAR* Field; int32 FRoundNews::* Where; };
 	static const FCount AllCounts[] = {
 		{ TEXT("kills"), &FRoundNews::Kills }, { TEXT("tricks"), &FRoundNews::TricksLanded }, { TEXT("freeUpgrades"), &FRoundNews::FreeUpgrades }, { TEXT("repairs"), &FRoundNews::Repairs }, { TEXT("paid"), &FRoundNews::Paid },
-		{ TEXT("free"), &FRoundNews::Free }, { TEXT("knockedOut"), &FRoundNews::KnockedOut }, { TEXT("peak"), &FRoundNews::Peak }, { TEXT("dropsTaken"), &FRoundNews::DropsTaken } };
+		{ TEXT("free"), &FRoundNews::Free }, { TEXT("knockedOut"), &FRoundNews::KnockedOut }, { TEXT("peak"), &FRoundNews::Peak }, { TEXT("dropsTaken"), &FRoundNews::DropsTaken }, { TEXT("itemHits"), &FRoundNews::ItemHits } };
 	struct FSum { const TCHAR* Field; float FRoundNews::* Where; };
 	static const FSum AllSums[] = {
-		{ TEXT("seconds"), &FRoundNews::RoundSeconds }, { TEXT("xpEarned"), &FRoundNews::XpEarned }, { TEXT("carDamage"), &FRoundNews::CarDamage }, { TEXT("towerDamage"), &FRoundNews::TowerDamage },
+		{ TEXT("seconds"), &FRoundNews::RoundSeconds }, { TEXT("xpEarned"), &FRoundNews::XpEarned }, { TEXT("carDamage"), &FRoundNews::CarDamage }, { TEXT("towerDamage"), &FRoundNews::TowerDamage }, { TEXT("itemDamage"), &FRoundNews::ItemDamage },
 		{ TEXT("tankLost"), &FRoundNews::TankLost }, { TEXT("carLost"), &FRoundNews::CarLost }, { TEXT("bestTrickWorth"), &FRoundNews::BestTrickWorth } };
 
 	/** What a tower cost, for when it can't be put back. */
