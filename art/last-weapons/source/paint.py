@@ -108,6 +108,8 @@ for i in range(6):
  for j in range(4):hibiscus(45+i*88+(40 if j%2 else 0),44+j*80,24,'fff4d8','ffc21c',i+j)
 [ell(x,y,30,16,'a8623a') for x,y in((390,210),)];ell(390,210,22,10,'8a4424');stamp('boardcover',.75,0,3)
 canvas('boo','bcd8ea','ffffff');txt(256,150,250,'BOO!','0b1b30');stamp('boo',.6,0,1)
+canvas('wash','fffdf4');d.rounded_rectangle((6*Z,6*Z,250*Z,250*Z),14*Z,outline=hx('c23a34'),width=6*Z);txt(128,42,42,'WASH AT','0b1b30')
+line([(44,92),(62,178),(194,178),(212,92)],'0b1b30',10);line(bez((50,104),(80,84),(104,104),(128,122),(152,104),(176,84),(206,104)),'0b1b30',8);txt(128,146,50,'40°','c23a34','Arial Black');txt(128,214,24,'DO NOT TUMBLE HAUNT','0b1b30');stamp('wash',.8,0,2)
 canvas('basket','c78d3e')
 for j in range(11):
  for i in range(22):x,y=i*24+(12 if j%2 else 0),j*24;d.rounded_rectangle(((x-11)*Z,(y+2)*Z,(x+11)*Z,(y+21)*Z),7*Z,hx(mix('b06a22','f2bc62',((i*5+j*3)%7)/7)));line([(x-9,y+20),(x+9,y+20)],'6a3a10',2.4)

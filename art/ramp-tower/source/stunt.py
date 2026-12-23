@@ -48,7 +48,7 @@ HC=V((0,-3.55,4.65));HR=5.1
 loop(HC,F,HR,.21);ring(HC,F,HR-.24,.05,gold,48,5)
 for a in range(12):e=polar(0)*0+X*cos(tau*a/12)+Z*sin(tau*a/12);p=HC+e*(HR+.18);rod(p,p+e*.16,.13,navy,8)
 done('S3_Hoop',HC,'KK_Base')
-blaze(HC,F,HR+.10,38,2.0,.36,5,lambda a:.55 if abs((frame(F)[0]*cos(a)+frame(F)[1]*sin(a)).x)<.36 else 1.,HC.z-3.6);done('S3_FX_Flames',HC,'S3_Hoop')
+blaze(HC,F,HR+.10,38,2.0,.36,5,lambda a:.32 if abs((frame(F)[0]*cos(a)+frame(F)[1]*sin(a)).x)<.42 else 1.,HC.z-3.6);done('S3_FX_Flames',HC,'S3_Hoop')
 gx=2.45;gz=HC.z+sqrt(HR*HR-gx*gx)
 for s in(1,-1):arm('S3_',s,(s*(gx+.10),HC.y+.12,gz+.18),(s*5.6,.9,9.0),(-s*.25,-.9,-.35),(-s*.5,-.05,-.85),True)
 bigger(NECK,HS,HSH)                                # stunt helmet
@@ -75,7 +75,7 @@ GS=V((0,1.35,11.6));GZ=.6;CROWD=random.Random(11)
 for j in range(3):
  y=1.75+j*.85;z=11.75+GZ+j*1.05;w=6.6+j*.9;box((0,y,z),(w,.86,.18),wood,.03);box((0,y-.41,z-.02),(w+.04,.10,.26),lime if j%2 else cream,.02)
  for s in(1,-1):beam_=[V((s*w*.46,y,z)),V((s*1.1,1.1,10.4))];rod(*beam_,.10,navy,8)
- n=5+j
+ n=5+(j>0)
  for i in range(n):
   x=(i-(n-1)/2)*(w-.7)/(n-1);h=CROWD.uniform(.80,1.05);m=[orange,teal,yellow,pink,blue,plum,cream,red][CROWD.randrange(8)];p=V((x,y-.02,z+.1));q=p+Z*h
   lat(p,Z,[(0,.32),(h*.5,.37),(h*.9,.33),(h*1.12,.05)],m,7);mo=V((x,y-.36,z+.1+h*.52));ball(mo,(.13,.05,.17),mouth,8,4)
@@ -87,8 +87,8 @@ SG=V((0,4.05,17.0))
 for s in(1,-1):rod((s*2.5,3.9,14.4),(s*2.5,4.05,17.5),.10,navy,8)
 box(SG,(6.2,.22,1.9),navy,.05)
 for d in(F,Y):sticker(SG+d*.125,d,6.05,1.78,oooh)
-for i in range(11):
- for z in(-1,1):ball(SG+V(((i-5)*.6,-.02,z*1.02)),.12,glow,6,3)
+for i in range(9):
+ for z in(-1,1):ball(SG+V(((i-4)*.72,-.02,z*1.02)),.12,glow,6,3)
 done('S4_Stand',GS,'KK_Torso')
 # 5 three stunt buggies
 def buggy(name,p,d,up,m,parent,sc=1.):
@@ -109,7 +109,7 @@ d=(TAIL[13]-TAIL[9]).normalized();u=(Z+X*.4);u=(u-d*u.dot(d)).normalized();buggy
 MB=V((0,1.25,11.2))
 for s in(1,-1):pipe(catmull([(s*.9,1.05,11.0),(s*1.4,1.35,12.8),(s*2.4,1.25,14.8),(s*3.1,1.1,16.5)],4),.13,navy,8)
 H2=V((0,1.05,14.95));H3=V((0,1.05,21.75))
-loop(H2,F,3.95,.19,44,10,yellow,red);loop(H3,F,2.95,.17,40,10,lime,cream);rod(H2+Z*3.9,H3-Z*2.9,.20,navy,10);ring(H2+Z*3.95,Z,.26,.09,gold,14,6);ring(H3-Z*2.95,Z,.26,.09,gold,14,6)
+loop(H2,F,3.95,.19,36,9,yellow,red);loop(H3,F,2.95,.17,32,8,lime,cream);rod(H2+Z*3.9,H3-Z*2.9,.20,navy,10);ring(H2+Z*3.95,Z,.26,.09,gold,14,6);ring(H3-Z*2.95,Z,.26,.09,gold,14,6)
 done('S6_Hoops',MB,'KK_Torso')
 blaze(H2,F,4.02,20,1.5,.30,7,lambda a:.7,13.6);blaze(H3,F,3.0,20,1.35,.27,8);done('S6_FX_Flames',MB,'KK_Torso')
 def digit(poly,p,th,m0,m1,k):slab(p,X,Z,F,[(a*k,b*k) for a,b in poly],th,m0,.03)

@@ -29,6 +29,8 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 
 **You lose when a round ends:** the towers you built, and the weapons and effects you found.
 
+**How things get unlocked:** every map has four stars, for winning on easy, medium and hard, and for surviving five waves of endless. Stars open the five extra towers and the race to the giant dam. Cars cost garage points, and drivers come from challenges. The details are in the [proposals](proposals.md#f--how-everything-gets-unlocked).
+
 ## Playing a map
 
 - Pick a car, a driver and 4 types of tower to bring.
@@ -60,6 +62,16 @@ A minimap shows the crowds, and arrows on the edge of the screen point to danger
 Weapons fire automatically. They only come from loot, where you pick 1 of 3.
 
 You can carry **6 weapons and 6 effects**. Weapons have 5 levels. Two maxed weapons plus the right effect merge into a super weapon, which frees up a weapon slot.
+
+### How they should feel
+
+Decided after research on Vampire Survivors, Megabonk, Bloons and others.
+
+- **Strong from the first second.** In waves 1 and 2, the first surfers fall in one hit, and there are about three times as many of them.
+- **Few heavy hits instead of many small ones** for weapons that work up close. In a car you drive past, so you usually get one hit. That one has to count.
+- **Every weapon has its own taste.** No two weapons pick their targets the same way: sharks take loners, seagulls take flyers, crabs go for whoever attacks a tower, the UFO grabs the strongest, the octopus takes whoever is closest.
+- **One that circles you, one that hits back, one that grows:** the flamingo flies around the car on a long rope, rubber ducks also burst when you get hit, and the beach ball gets a bit bigger all round long.
+- **The buggy does about half of all damage** in the late waves, for somebody who drives and builds.
 
 ### Weapons
 
@@ -93,6 +105,11 @@ You can carry **6 weapons and 6 effects**. Weapons have 5 levels. Two maxed weap
 - **Bubble blower:** floats surfers away
 - **Whale drop:** a whale falls from the sky
 - **Inflatable flamingo:** pecks everything nearby
+
+### Picking loot
+
+- **One reroll per wave,** and you can throw one thing out for the rest of the round.
+- **Small signs on every card:** works by itself or you do it, strong now or grows, hits flyers or not.
 
 ### Effects
 
@@ -250,6 +267,12 @@ There's no money. XP builds and upgrades towers, and never upgrades your car.
 - **Tower XP:** each tower fills its own bar by fighting, then gets a free upgrade.
 - **The choice:** wait for the free upgrade, or spend your own XP to get it sooner. Paying resets the tower's own bar to zero, so you lose the progress it had. The upgrade screen has to make that clear.
 
+## Knowing what's going on
+
+- **Before a wave:** two or three small pictures show who's coming, and on which road.
+- **While you choose a square:** the piece of road the tower would reach lights up.
+- **After a wave:** two lines say what got through to the tank and what helped most. The same after a loss.
+
 ## Enemies
 
 By default surfers go for the water tank and towers. Attack them and they can turn on you, so you can pull them away.
@@ -261,6 +284,14 @@ By default surfers go for the water tank and towers. Attack them and they can tu
 - **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. Fast, and only chase you
 - **Flyers:** kite surfers hanging from their kite by their underpants. They skip the roads
 - **Crowd carriers:** nine small surfers in one coat, pretending to be an adult until they burst out
+
+- **Rubber surfers:** wrapped in thick rubber, so small hits bounce off. Strong hits, burning and the car all work.
+- **Surfer leaders:** carry a chest on their back. Beat one and it's yours. Some of the chests that used to appear by themselves are now with them.
+- **Surfer chains:** link arms around your car. Drive through at the weakest spot, or jump over them.
+
+**You see who's tough.** Stronger surfers wear something you recognize from far away, like helmets or armbands. Weak ones still come in the late waves too, so you notice how strong you've become.
+
+**Some waves have one clear theme,** where a third to half of the crowd is special, like a real goose stampede. An easier wave follows a hard one.
 
 **Bosses**
 
@@ -337,13 +368,11 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 1. Towers earn XP from damage dealt, not last hits, so your car can't steal their upgrades. Towers that slow surfers earn XP when others damage them.
 2. Losing or getting wrecked in a race just means trying again.
 3. You get some garage points even when you lose a map.
-4. Garage points unlock new cars. New towers come with the maps you beat. How that works with three maps is being worked out.
 5. The camera sits behind the car while you drive.
 
 ## Still to decide
 
 - What each pair of merged towers becomes. There are ten ideas in the [proposals](proposals.md#c--merged-towers).
-- How the five extra towers are unlocked with three maps
 
 ## First playable test
 

@@ -101,6 +101,8 @@ vs=np.linspace(0,GATE_W/2,601);v0=float(vs[under(vs)>3.3].max())
 for g in gates:
  v=abs(np.radians(ANG-g)*rad);w=np.maximum(v,v0);lip=CREST+1.45*(1-(np.minimum(w,GATE_W/2+6)/(GATE_W/2+6.5))**2)-1.33
  out=np.maximum(0,abs(S)-GATE_L/2-1.);Z=np.where((abs(S)>GATE_L/2-.6)&(v<GATE_W/2+6)&(v>v0-14)&(Y<OY),np.maximum(Z,lip-.5*out-1.*np.maximum(0,v0-v)),Z)
+# ---- The first row of houses holds back the tongue of land, so the street behind it is level
+Z=np.where((X>-75.6)&(X<11.6)&(Y>=98)&(Y<=141)&(D>7),np.minimum(Z,STREET+.45*np.maximum(0,np.maximum(-70-X,X-6))),Z)
 # ---- Rollers across the crest road
 for a in humps:
  u=np.radians(ANG-a)*rad;Z+=np.where((abs(S)<HALF+8)&(Y<OY),2.6*np.clip(1-abs(u)/16.,0,1)**1.35*ease(HALF+7,HALF-3,abs(S)),0)

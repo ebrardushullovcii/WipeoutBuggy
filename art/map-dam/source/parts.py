@@ -24,6 +24,16 @@ def barge():
  for k in (-1,1):
   q=[(k*15,-6,4.5),(k*15,6,4.5),(k*26,16,-1.),(k*26,-16,-1.)];s.face(q[::-1] if k>0 else q,teal)
  return s.data()
+def gate_legs(plan):
+ """Two steel posts per sluice gate, bolted to the lake side of the bridge deck above the passage, so no car on the ground meets them. They carry the raised gate. (x, y, turn in degrees)"""
+ out=[]
+ for x,y,g in plan['gates']:
+  for k in (-1,1):t=radians(g);out.append((x+k*13*cos(t)-14.1*sin(t),y+k*13*sin(t)+14.1*cos(t),g))
+ return out
+def foot(x,y,z0,z1,r=1.):
+ s=Shape();p=lambda i,z:(x+r*cos(tau*i/10),y+r*sin(tau*i/10),z)
+ for i in range(10):s.face([p(i,z0),p(i+1,z0),p(i+1,z1),p(i,z1)],orange)
+ return s.data()
 def lay(plan):
  """Shapes by name, and where they stand: (name, x, y, z, turn, up or None)."""
  shapes={'Lake house 0':house('4f9fb5',orange),'Lake house 1':house('e9a45c',teal),'Lake house 2':house('f3d27a',red),'Buoy kicker':rw.cone(),'Stranded barge':barge(),'Roof wedge':rw.wedge(18),'Roof bridge':rw.plank(),'Dam bridge • deck':deck(plan['gate_size'][1],plan['gate_size'][0])};put=[]
@@ -43,6 +53,7 @@ def solids(plan):
  shapes,put=lay(plan);out=[]
  for n,x,y,z,t,up in put:v,f,c=shapes[n];out.append((n,v@matrix(t,up).T+[x,y,z],f,c))
  for n,x,y,w,d,t,h in plan['barriers']:v,f,c=box_at(x,y,w,d,t,21.4 if n.startswith('LOCK') else 0,h,gold if n.startswith('LOCK') else teal);out.append((n,v,f,c))
+ for x,y,g in gate_legs(plan):out.append(('Gate leg',*foot(x,y,42.8,72)))
  v,f,c=box_at(0,0,21,28,0,35,37,navy);out.append(('Garage frame',v,f,c));out.append(('Tank base',*drum(0,0,37,11.8,18)));return out
 if __name__=='__main__':
  plan=json.loads(Path('work/map.json').read_text());Z=np.load('work/map.npz')['z'];X0,X1,Y0,Y1=plan['extent'];T=[];I=[];names=[]

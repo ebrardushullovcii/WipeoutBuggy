@@ -99,11 +99,38 @@ Tested at 47, 60, 75, 76 and 95 km/h on the empty lake. 02, 03 and 06 are island
 | `Shrine_LeapOfShame`, `Hoop_01` … `05` | Off the top of the dam. A new car gets all five hoops at 60 and at 75 km/h |
 | `CartWheel_03` | On a small ledge on the back of the dam. You can't see it from the top |
 
+## The finished look
+
+**A golden autumn morning in the mountains: warm in the sun, cool in the shade, clear air.** So far one corner has it: the dam with sluice gate 2, the shore and the sunken town. The rest follows once the corner is approved, so **map-dam.blend** still has the plain shapes.
+
+![The sunken town, the tank and the dam with its raised gate](renders/corner-1-town-and-dam.jpg)
+
+[Town street](renders/corner-2-street.jpg) · [The gate, when you arrive](renders/corner-3-gate.jpg) · [The shore](renders/corner-4-shore.jpg) · [Guard house](renders/corner-5-guard-house.jpg)
+
+| Where | Colors |
+| --- | --- |
+| Meadows | Gold in the sun, emerald moss in the shade, a little rusty bracken |
+| Lake floor | Jade and blue-green, with a pale ring at every height where the water stood |
+| Dam | Blue-grey concrete with dark water streaks, moss and rust |
+| Gates, edges, signs | Bright orange and cream. Nothing else on the map is that orange |
+| Trees | Red, orange and gold, a few dark firs, in small dense groups |
+| Water and the king's wave | Jade green |
+
+**The dam has a sense of humor.** "NO SURFING. THIS MEANS YOU, KELVIN" stands on its wall, the open gate says sorry, and its guard has been asleep since 1974. In the lake there's a giant wet floor sign.
+
+- **The raised gates** are the landmark. They hang from posts on the bridge, high above every car. In the driving test, stops went from 5.6 to 6.0%.
+- **Everything new is only to look at,** so the car drives as tested. Exceptions are the gate posts. The trees and the guard house still need to become solid and be tested.
+- **The old water line** is at Z 20.4 on every wall and post. Above it colors are clean, below it there are algae, mussels and starfish.
+
+**Plants are stand-ins.** The finished ones come as their own set in **art/plants-dam**, in the format of **art/plants**. The corner already places them by name, so only the meshes have to be swapped: `MapleRed_00–02`, `MapleGold_00–02`, `Birch_00–02`, `Fir_00–01`, `Reed_00–02`, `Tuft_00–02`, `Fern_00–02` and `Moss_00–02`, each with `_LOD0`. [plants-stand-in.blend](plants-stand-in.blend) shows all 23 in the right size. The weed on the lake bed and the houses belongs to the town and stays here.
+
+`source/paint.py` paints the ground, `source/look.py` builds the corner with `look_town.py`, `look_shore.py` and `look_air.py`, and `source/corner_photo.py` takes the pictures.
+
 ## Import
 
 The 12 collections and the coast's 121 markers have the same names. The settings are in [launch.json](launch.json): `geyser_launch_mps` is the Plughole, with a trigger radius of 4 m, and `water_level_m` is the full lake.
 
-**Solid:** the ground, `Lake house 0–2`, `Roof wedge`, `Roof bridge`, `Buoy kicker`, `Stranded barge`, `Dam bridge • deck`, `Race post`, `Arch • gate`, `LOCK • rising barrier` and the tank, with their own meshes. Everything else is only to look at.
+**Solid:** the ground, `Lake house 0–2`, `Roof wedge`, `Roof bridge`, `Buoy kicker`, `Stranded barge`, `Dam bridge • deck`, `Gate leg`, `Race post`, `Arch • gate`, `LOCK • rising barrier` and the tank, with their own meshes. Everything else is only to look at.
 
 **For the first test drive** nothing new is needed. Import it with `water_level_m` 20 for wave 1, or -50 for the empty lake.
 
@@ -129,11 +156,11 @@ The coast's test car starts from 4,000 random open spots in random directions, o
 
 | Speed | Dam, empty lake: stopped | between stops | in the air | a jump every | Redwater: stopped | between stops | in the air | a jump every |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 60 km/h | 5.6% | 4883 m | 27% | 74 m | 11% | 2154 m | 28% | 69 m |
-| 76 km/h | 5.4% | 5568 m | 41% | 67 m | 11% | 2343 m | 44% | 60 m |
-| 95 km/h | 5.6% | 5701 m | 57% | 69 m | 12% | 2328 m | 62% | 61 m |
+| 60 km/h | 6.0% | 4565 m | 27% | 74 m | 11% | 2154 m | 28% | 69 m |
+| 76 km/h | 6.0% | 5037 m | 41% | 67 m | 11% | 2343 m | 44% | 60 m |
+| 95 km/h | 6.3% | 5109 m | 57% | 69 m | 12% | 2328 m | 62% | 61 m |
 
-A drive lasts 25 seconds or until the car leaves the map, which 60 to 82% of them do. With the full lake, 27 to 28% end in the water. Then 3 to 4% are stopped, and there is a jump every 74 to 77 m.
+A drive lasts 25 seconds or until the car leaves the map, which 60 to 82% of them do. With the full lake, 27% end in the water. Then 4% are stopped at 60 km/h, and there is a jump every 77 m.
 
 `source/ways.py` drives a new car with a weaker engine over all roads both ways, the way in from the race, the road on the dam, and every opening. It also tries the dam from both sides, all hills, kickers and ferries, the roofs, streets, loot, hoops, shrines and reset points. Result: 0 problems. It counts a few misses as fine:
 
