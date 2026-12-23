@@ -25,7 +25,7 @@ The arrow keys work too. Landing flips and holding drifts fill the boost bar. A 
 
 Hold W or S over a big jump and the car flips by itself, also when you were holding it since the ground. It only starts a turn it can finish, so small hops stay level and holding W never ends on the roof. Let go and it straightens out. The other key stops the turn. Space does nothing in the air. To swap the direction of the flips, set `bGasFlipsForward=False` in `Game\Config\DefaultBuggy.ini`.
 
-You can change the buttons in the settings.
+You can change the buttons in the settings. In a race they're in the pause menu. There, E, Y and LB always use your item.
 
 ## Menus
 
@@ -114,6 +114,7 @@ Blue lines differ from the default.
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Go racing | Drive the first race, from the coast |
 | Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how many rivals there are, bridges, endless life |
+| Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, the lit road while building, the two lines after a wave |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
