@@ -1,6 +1,7 @@
 #include "RoundGame.h"
 #include "Birds.h"
 #include "BuggyPawn.h"
+#include "CarModels.h"
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
 #include "FxField.h"
@@ -49,10 +50,20 @@ void ARoundGame::BeginPlay()
 		const FTransform* At = Marks.Find("Tank");
 		WaterTank = GetWorld()->SpawnActor<ATankActor>(At ? At->GetLocation() : FVector(Roads.Tank.X, Roads.Tank.Y, 1700.), FRotator::ZeroRotator);
 	}
+	if (Buggy) Buggy->OnCarChanged.AddUObject(this, &ARoundGame::TakeCar);
 	if (Buggy) { Buggy->Wear(TEXT("/Game/Art/Items/WaveTap_L.WaveTap_L"), FVector(112, -2, 72)); Buggy->Wear(TEXT("/Game/Art/Items/WaveTap_R.WaveTap_R"), FVector(-112, -2, 72)); }
 	Surfers->Setup(this, &Roads);
 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
 	Restart();
+}
+
+void ARoundGame::TakeCar()
+{
+	const float Share = MaxHealth > 0.f ? Health / MaxHealth : 1.f;
+	CarInfo = FGameData::Get().Car(Buggy ? Buggy->Model().Name : FName("Buggy"), FCarModel::Levels(CarStage));
+	CarInfo.StartingWeapon = "PersonalWave"; // the other cars' own weapons come with the loot
+	if (Buggy) { if (CarStage == 1) Buggy->UseUsualTuning(); else Buggy->SetTuning([this](UBuggyTuning& T) { CarInfo.Drive(T); }); }
+	MaxHealth = CarInfo.Health; Health = MaxHealth * Share;
 }
 
 void ARoundGame::Restart()
@@ -66,10 +77,8 @@ void ARoundGame::Restart()
 	for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
 	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
 	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
-	// New, today's at about two thirds of its upgrades, or everything. Today's drives with the numbers in BuggyTuning.h and whatever the F1 panel says.
-	static const TMap<FName, int32> Levels[3] = { {}, { { "Engine", 7 }, { "Suspension", 6 }, { "Tires", 6 }, { "Armor", 7 } }, { { "Engine", 10 }, { "Suspension", 10 }, { "Tires", 10 }, { "Armor", 10 } } };
-	CarInfo = D.Car("Buggy", Levels[CarStage]);
-	if (Buggy) { if (CarStage == 1) Buggy->UseUsualTuning(); else Buggy->SetTuning([this](UBuggyTuning& T) { CarInfo.Drive(T); }); }
+	// New, today's at about two thirds of its upgrades, or everything. Today's drives with whatever the F1 menu says.
+	TakeCar();
 	Dice.Initialize(RoundSeed);
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); CarWaves.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
@@ -409,11 +418,11 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 	const FVector2f V(B.Velocity.X, B.Velocity.Y);
 	const FTransform Inv = FTransform(FRotator(0, Buggy->GetActorRotation().Yaw, 0), At);
 	const double Now = Surfers->Clock();
-	const FVector2f Box = ACrowd::CarBox();
+	const FVector2f Box = Buggy->Model().Box;
 	const FDamageFrom Ram{ INDEX_NONE, "Ram" };
 	int32 Bumps = 0;
 	for (int32 i = 0; i < Surfers->Surfers.Num(); ++i) if (Surfers->Surfers[i].Info->bBoss) Surfers->BossMeetsCar(Surfers->Surfers[i]);
-	for (FSurfer* S : Surfers->Gather(C, 340.f))
+	for (FSurfer* S : Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f)))
 	{
 		if (S->Info->bBoss) continue;
 		const FVector L = Inv.InverseTransformPosition(S->Pos);
@@ -423,10 +432,10 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 			S->RammedUntil = Now + 0.8;
 			const FVector2f Out = (S->Flat() - C).GetSafeNormal();
 			S->Vel = FVector(V.X, V.Y, 0) * 0.8;
-			const float Slow = 1.f - S->Info->RamSpeedLoss;
+			const float Slow = 1.f - S->Info->RamSpeedLoss * CarInfo.RamSlowdown;
 			Surfers->Hurt(*S, CarInfo.RamDamage * Speed / Buggy->Tuning().TopSpeed, Ram);
 			Buggy->Bump(Slow, CarInfo.RamMinSpeed);
-			HurtCar(S->Info->RamHurtsCar);
+			HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken);
 			if (!S->bDead) { Surfers->Anger(*S); Surfers->KnockDown(*S, FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f)); }
 			Effects->Foam(S->Pos + FVector(0, 0, 80), 0.6f);
 			++Bumps;

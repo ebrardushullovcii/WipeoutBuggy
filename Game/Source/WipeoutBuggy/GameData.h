@@ -81,12 +81,15 @@ struct FWeaponLevelInfo
 
 struct FCarInfo
 {
+	FName Name = "Buggy";
 	float Health = 100, RamDamage = 14, RamMinSpeed = 5, PickupRadius = 5, RepairTime = 1;
+	/** Ramming, next to the buggy: how much speed each surfer costs, and how much it hurts the car. */
+	float RamSlowdown = 1, RamDamageTaken = 1;
 	FName StartingWeapon;
 	/** Every number of cars.csv with the owned upgrades in place. */
 	TMap<FName, float> Stats;
 
-	/** Turns the driving numbers of today's buggy into this car's, as described in data/README.md. */
+	/** Turns the driving numbers of today's buggy into this car's, as described in data/README.md, and adds what belongs to the kind of car. */
 	void Drive(class UBuggyTuning& T) const;
 };
 

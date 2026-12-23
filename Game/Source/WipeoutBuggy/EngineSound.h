@@ -22,6 +22,8 @@ public:
 	std::atomic<float> Chime{ 0.f };
 	/** Loudness of all of it. */
 	std::atomic<float> Volume{ 1.f };
+	/** Below 1 a big slow engine, above 1 a small quick one. */
+	std::atomic<float> Pitch{ 1.f };
 
 	/** Makes sound straight into a buffer, for recording a video without speakers. */
 	void Render(TArray<float>& Out, int32 Num, int32 SampleRate) { Rate = SampleRate; const int32 At = Out.AddZeroed(Num); OnGenerateAudio(Out.GetData() + At, Num); }

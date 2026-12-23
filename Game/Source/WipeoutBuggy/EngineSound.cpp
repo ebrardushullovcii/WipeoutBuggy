@@ -31,7 +31,7 @@ int32 UEngineSound::OnGenerateAudio(float* Out, int32 Num)
 		SmSplash += (Splash.load() - SmSplash) * S;
 
 		// A flat four with a slightly uneven beat, softened so it can run for hours without nagging.
-		const float Hz = 34.f + SmRpm * 92.f + SmBoost * 16.f;
+		const float Hz = (34.f + SmRpm * 92.f + SmBoost * 16.f) * Pitch.load();
 		Phase += Hz / Rate;
 		if (Phase >= 2.f) Phase -= 2.f;
 		const float P = Phase * 2.f * PI;

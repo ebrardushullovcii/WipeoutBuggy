@@ -1,4 +1,5 @@
 #include "GameData.h"
+#include "CarModels.h"
 #include "BuggyTuning.h"
 #include "HAL/FileManager.h"
 #include "Misc/CommandLine.h"
@@ -231,6 +232,7 @@ FCarInfo FGameData::Car(FName Name, const TMap<FName, int32>& Levels) const
 	C.Health = Get(TEXT("Health"), C.Health); C.RamDamage = Get(TEXT("RamDamage"), C.RamDamage); C.RamMinSpeed = Get(TEXT("RamMinSpeed"), C.RamMinSpeed);
 	C.PickupRadius = Get(TEXT("PickupRadius"), C.PickupRadius); C.RepairTime = Get(TEXT("RepairTime"), 1.f);
 	C.StartingWeapon = R->Name("StartingWeapon");
+	C.Name = Name; C.RamSlowdown = Get(TEXT("RamSlowdown"), 1.f); C.RamDamageTaken = Get(TEXT("RamDamageTaken"), 1.f);
 	return C;
 }
 
@@ -256,4 +258,5 @@ void FCarInfo::Drive(UBuggyTuning& T) const
 		S->Accel = FMath::Max(1.f - (1.f - S->Accel) * Slow, 0.5f);
 		S->Grip *= Grip;
 	}
+	if (const FCarModel& Model = FCarModel::Of(Name); Model.Feel) Model.Feel(T);
 }

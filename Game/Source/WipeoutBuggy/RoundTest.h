@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "FilmTape.h"
 #include "GameFramework/Actor.h"
+#include "BuggySim.h"
 #include "RoundTest.generated.h"
 
 class ABuggyPawn;
@@ -17,6 +18,7 @@ class FJsonValue;
  * -RoundTest=crowd            the biggest crowd at once, to measure the frame rate   -Surfers=290
  * -RoundTest=tour             opens every screen once and takes a picture of each
  * -RoundVideo=file.mp4 -FFmpeg=...  films it   -FromWave=4 -Xp=900  starts there with that much XP   -RoundSeconds=60  stops after that long
+ * -RoundTest=cars             every car from outside and from the driver's seat, as pictures
  * -RoundTest=idle             nobody plays: how fast the tank falls
  */
 UCLASS()
@@ -45,6 +47,9 @@ private:
 	void Tour(float Dt);
 	int32 TourStep = 0, FromWave = 0, StartXp = 0;
 	float MostSeconds = 0.f;
+	/** Where the camera rides along beside the car, in the car's own directions, and what the car does meanwhile. For the tour of all cars. */
+	FVector Beside = FVector::ZeroVector;
+	FBuggyInput TourKeys;
 	FFilmTape Tape;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;

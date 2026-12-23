@@ -91,7 +91,7 @@ void ARoundTest::Tick(float Dt)
 		NextShot = Clock + ShotEvery;
 	}
 	if (Now == TEXT("crowd")) { Crowd(Dt); return; }
-	if (Now == TEXT("tour") || Now == TEXT("enemies")) { Tour(Dt); return; }
+	if (Now == TEXT("tour") || Now == TEXT("enemies") || Now == TEXT("cars")) { Tour(Dt); return; }
 
 	if (Round->GetPhase() == ERoundPhase::Fighting) SeenWave = Round->Wave();
 	else if (SeenWave)
@@ -450,8 +450,41 @@ void ARoundTest::Tour(float Dt)
 		Stops.Add({ TEXT("chase"), 3.2f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->Crowd()->Clear(); Round->DropSurfers(6, "CarHunter"); Round->DropSurfers(8, "KiteSurfer"); Round->DropSurfers(3, "TowerBreaker"); Round->DropSurfers(3, "CrowdCarrier"); Round->DropSurfers(40); } });
 		Stops.Add({ TEXT("chase_later"), 2.5f, [] {} });
 	}
+	if (Now == TEXT("cars"))
+	{
+		Stops.Reset();
+		S->SetVisibility(EVisibility::Hidden);
+		Round->bEndlessHealth = true;
+		const auto Put = [this]
+		{
+			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.36f;
+			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
+			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(D.X, D.Y, 0));
+		};
+		const auto Keys = [this](float Gas, float Steer, bool bDrift = false) { TourKeys = FBuggyInput(); TourKeys.Throttle = Gas; TourKeys.Steer = Steer; TourKeys.bDrift = bDrift; };
+		static TArray<FString> Names; Names.Reset(); // the stops only keep a pointer
+		const TArray<FName> List = FCarModel::Ready();
+		Names.Reserve(List.Num() * 7);
+		for (const FName C1 : List)
+		{
+			const float Far = FCarModel::Of(C1).Box.X * 2.9f;
+			const auto Add = [&](const TCHAR* What, float Seconds, TFunction<void()> Do) { Names.Add(C1.ToString() + TEXT("_") + What); Stops.Add({ *Names.Last(), Seconds, MoveTemp(Do) }); };
+			Add(TEXT("side"), 1.6f, [this, Put, Keys, C1, Far] { Car->DriveThis(C1); Put(); Keys(0, 0); Beside = FVector(Far * 0.12f, -Far, Far * 0.22f); });
+			Add(TEXT("front"), 0.3f, [this, Far] { Beside = FVector(Far * 0.85f, Far * 0.55f, Far * 0.3f); });
+			Add(TEXT("turn"), 2.6f, [this, Keys, Far] { Keys(1, 0.8f); Beside = FVector(-Far * 0.95f, -Far * 0.25f, Far * 0.42f); });
+			Add(TEXT("jump"), 0.75f, [this, Put, Keys, Far] { Put(); Keys(0.2f, 0); Car->Toss(Car->GetActorForwardVector() * 1500.0 + FVector(0, 0, 900)); Beside = FVector(Far * 0.1f, -Far, Far * 0.05f); });
+			Add(TEXT("landing"), 1.12f, [] {});
+			Add(TEXT("driver"), 2.2f, [this, Put, Keys, C] { Put(); Keys(1, 0); Beside = FVector::ZeroVector; const_cast<ARoundController*>(C)->Watch.Reset(); });
+			Add(TEXT("drift"), 1.6f, [Keys] { Keys(1, -1, true); });
+		}
+		if (!Beside.IsZero())
+		{
+			const FVector At = Car->GetActorLocation(), Eye = At + FRotator(0, Car->GetActorRotation().Yaw, 0).RotateVector(Beside);
+			const_cast<ARoundController*>(C)->Watch = FTransform((At - Eye).Rotation(), Eye);
+		}
+	}
 	Car->bAutoDrive = true;
-	Car->AutoInput = FBuggyInput();
+	Car->AutoInput = Now == TEXT("cars") ? TourKeys : FBuggyInput();
 	if (TourStep >= Stops.Num() * 2) { bPlaying = false; Rest = 1.f; TourStep = 0; return; }
 	// Two beats per stop: do it, and after its time take the picture.
 	const FStop& Stop = Stops[TourStep / 2];
