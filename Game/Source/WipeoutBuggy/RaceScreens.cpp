@@ -219,7 +219,7 @@ void SRaceScreens::Item(const FPainter& P) const
 	Q.Fill(At + FVector2f(-5, 4), { 262, 262 }, Hex(0x0E1B28, .6f), 31);
 	Q.Fill(At - FVector2f(5, 5), { 262, 262 }, Ink, 31);
 	// Slanted cream stripes, only on the four sides, so the see-through empty box stays dark inside.
-	const TPair<FVector2f, FVector2f> Sides[4] = { { { 4, 4 }, { 244, 14 } }, { { 4, 234 }, { 244, 14 } }, { { 4, 18 }, { 14, 216 } }, { { 234, 18 }, { 14, 216 } } };
+	const struct { FVector2f From, Size; } Sides[4] = { { { 4, 4 }, { 244, 14 } }, { { 4, 234 }, { 244, 14 } }, { { 4, 18 }, { 14, 216 } }, { { 234, 18 }, { 14, 216 } } };
 	for (const auto& [From, Size] : Sides)
 	{
 		Q.Fill(At + From, Size, Mustard);
