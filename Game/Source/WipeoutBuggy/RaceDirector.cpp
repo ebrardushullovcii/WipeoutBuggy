@@ -193,14 +193,17 @@ void ARaceDirector::DressPlayer()
 	if (!bDressed)
 	{
 		bDressed = true;
-		if (Mine) Me.Car->DriveThis(Mine->Loadout().Car);
+		if (Mine) { Driver = Mine->Loadout().Driver; Me.Car->SetDriver(Driver); Me.Car->DriveThis(Mine->Loadout().Car); }
 		Me.Car->OnCarChanged.AddWeakLambda(this, [this] { SeenTuning = -1; });
 	}
 	const FName Which = Me.Car->Model().Name;
 	// A new or a finished car from the F1 menu wins over the garage.
 	const int32 Stage = Panel ? Panel->PickedCar() : 1;
 	const bool bGarage = Mine && Stage == 1;
-	const FCarInfo Info = FGameData::Get().Car(Which, bGarage ? Mine->Levels(Which) : FCarModel::Levels(Stage));
+	FCarInfo Info = FGameData::Get().Car(Which, bGarage ? Mine->Levels(Which) : FCarModel::Levels(Stage));
+	// Every driver is good at something. In a race that counts as far as it is about the car.
+	const FDataRow& Good = FGameData::Get().Table("drivers").Get(Driver);
+	if (float* V = Info.Stats.Find(Good.Name("Stat")); V && Good.Text("Op") == TEXT("Multiply")) *V *= Good.Num("Value");
 	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
 	Me.Type.Toughness = Info.Health;
 }

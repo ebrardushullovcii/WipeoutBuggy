@@ -88,6 +88,8 @@ public:
 	int32 PlateAhead(float S, float Reach) const;
 	/** The plates take turns: right, left, right. */
 	float PlateLane(int32 Bridge) const { return Bridge % 2 ? -4.2f : 4.2f; }
+	/** Who sits in the player's car. */
+	FName GetDriver() const { return Driver; }
 	/** What the tables say about this course: name, texts, places. */
 	const FRaceTrackRow& Course() const;
 	int32 CountBehind(const FRacer& Me, float Near, float Far, bool& bPlayer) const;
@@ -192,6 +194,7 @@ private:
 	float Clock = 0.f, ScoreAge = 99.f, CallAge = 99.f, Wipe = 0.f, WrongWay = 0.f, DoneAge = 0.f, FirstFinish = -1.f, GasAge = -1.f, BounceClock = 0.f;
 	int32 SeenTuning = 0;
 	bool bDressed = false;
+	FName Driver = "NanaNitro";
 	int32 PlayerId = -1, Score = 0, StyleHits = 0, GaragePoints = 0, Runs = 0;
 	float PlaceAge = 99.f, HurtAge = 99.f, UsedAge = 99.f, BestTime = 0.f;
 	bool bNewBest = false, bTried = false;

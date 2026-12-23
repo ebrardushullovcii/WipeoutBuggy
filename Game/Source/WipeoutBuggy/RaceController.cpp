@@ -4,7 +4,9 @@
 #include "Engine/World.h"
 #include "InputKeyEventArgs.h"
 #include "Kismet/GameplayStatics.h"
+#include "MapActors.h"
 #include "MenuScreens.h"
+#include "Profile.h"
 #include "Misc/App.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
@@ -63,6 +65,19 @@ void ARaceController::Again()
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
 	if (ARaceDirector* Race = GetRace()) Race->Restart();
+}
+
+void ARaceController::GoOn()
+{
+	const FName To = GetRace() ? GetRace()->Course().OpensMap : NAME_None;
+	SetPause(false);
+	if (UProfile* Mine = UProfile::Get(this); Mine && ADriveMap::Exists(To))
+	{
+		// The map's sign is already on the right place the next time the menus open too.
+		FMenuPick Pick = Mine->Loadout(); Pick.Map = To; Mine->Choose(Pick);
+		if (ADriveMap::Travel(GetWorld(), To, true)) return;
+	}
+	Leave();
 }
 
 void ARaceController::Leave(bool bGarage)

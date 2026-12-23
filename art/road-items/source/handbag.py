@@ -358,14 +358,40 @@ def tug(s, f, N=24, strain=0.):
     return hide_stuff(posed(s, low, high, opened={n: (puff, -2.1 * puff) for n in SIDES} if strain else None, tag_=26 * sin(a + 1), scarf_=22 * sin(a + .4), handles=9 * sin(2 * a)), s)
 
 
-def drop(s, f):
-    """Falls out of the sky and lands on its feet. Frame 34 is frame 1 of the idle."""
+def held(s, f, N=48):
+    """Hangs from Big Phony's fingers by the handles, which come together. The purse stands on his palm. The game or his move swings the whole bag."""
+    a = tau * (f - 1) / N
+    hangs = s is not PURSE
+    low, high = squash(s, (1.03 if hangs else 1) + .014 * sin(2 * a), 0, 0, (.8 if hangs else 2) * sin(a))
+    D = posed(s, low, high, tag_=9 * sin(a), scarf_=8 * sin(a + 1), handles=-14)
+    if s is SMALL:                          # its handle is narrower than his hand, so it gives a little
+        for side, sg in (('front', -1), ('back', 1)):
+            at = V(bag_bones(s)['handle_' + side][0]) * s.k; D['handle_' + side] = D['handle_' + side] @ about(at, scl(1.9, 1, 1.25))
+    return hide_stuff(D, s)
+
+
+def grip(s):
+    """Where his fingers go through the handles, in _Held and measured from the root. For the purse it's the bottom."""
+    return Z * {'HandbagBig': 3.13, 'HandbagSmall': 2.02, 'Purse': 0.}[s.name]
+
+
+def fly(s, f, N=24):
+    """Tumbles through the air, once per loop, bottom first, the way it leaves his hand. The game moves it. Frame 1 is upright."""
+    a = tau * (f - 1) / N; k = s.k
+    low, high = squash(s, 1.05 + .05 * sin(2 * a), 0, 7 * sin(a), 6 * sin(a + .6))
+    M = about((0, 0, (s.z0 + s.h * .5) * k), rot('Y', 6 * sin(a)) @ rot('X', -360 * (f - 1) / N))
+    return hide_stuff(posed(s, M @ low, M @ high, tag_=48 * sin(2 * a + .5), scarf_=50 * sin(2 * a + 1.3), handles=24 + 22 * sin(a * 2)), s)
+
+
+def land(s, f):
+    """Hits the road, squashes flat, hops twice and stands. Frame 1 touches the ground, frame 28 is frame 1 of the idle."""
     t = f - 1; k = s.k
-    z = 15 * (1 - (t / 9) ** 1.7) if t < 9 else keys(t, [(9, 0), (12, 0), (16, .75 * k), (20, 0), (23, .16 * k), (26, 0)])
-    q = keys(t, [(0, 1.14), (8, 1.14), (11, .62), (15, 1.16), (20, .84), (24, 1.05), (28, .98), (33, 1)])
-    low, high = squash(s, q, keys(t, [(0, 10), (9, 4), (16, -5), (22, 2), (28, 0)]), keys(t, [(0, -50), (9, 0)]))
+    z = keys(t, [(0, 0), (3, 0), (7, .95 * k), (11, 0), (13, 0), (16, .22 * k), (19, 0)])
+    q = keys(t, [(0, 1.12), (3, .56), (7, 1.17), (11, .98), (13, .80), (16, 1.07), (19, .92), (23, 1.02), (27, 1)])
+    low, high = squash(s, q, keys(t, [(0, 0), (3, 0), (8, -9), (14, 5), (20, 0)]), 0, keys(t, [(0, 0), (3, 0), (8, 10), (14, -6), (21, 0)]), keys(t, [(0, 10), (3, 5), (8, -10), (14, 4), (20, 0)]))
     up = Matrix.Translation(Z * z)
-    return hide_stuff(posed(s, up @ low, up @ high, tag_=keys(t, [(0, 60), (9, 40), (13, -50), (19, 28), (25, -12), (33, 0)]), scarf_=keys(t, [(0, 70), (9, 50), (13, -40), (19, 22), (26, -8), (33, 5 * sin(1))]), handles=keys(t, [(0, -20), (9, 0), (12, 34), (18, -10), (24, 6), (33, 0)])), s)
+    return hide_stuff(posed(s, up @ low, up @ high, tag_=keys(t, [(0, 50), (3, 30), (7, -50), (13, 28), (20, -12), (27, 0)]), scarf_=keys(t, [(0, 60), (3, 40), (7, -40), (13, 22), (20, -8), (27, 5 * sin(1))]),
+                            handles=keys(t, [(0, 10), (4, 42), (9, -10), (13, 24), (19, -5), (27, 0)])), s)
 
 
 POP = 9                               # the frame on which a bag bursts, and on which the next one starts its _PopOut clip
@@ -432,8 +458,10 @@ def pop_out(s, f):
 
 def animate_bag(rig, s):
     go = lambda fn: (lambda f: move(rig, fn(f)))
-    if s is BIG: clip(rig, s.name + '_Drop', 34, go(lambda f: drop(s, f)), 1)
-    else: clip(rig, s.name + '_PopOut', 25, go(lambda f: pop_out(s, f)), 1)
+    clip(rig, s.name + '_Held', 49, go(lambda f: held(s, f)), 1)
+    clip(rig, s.name + '_Fly', 25, go(lambda f: fly(s, f)), 1)
+    clip(rig, s.name + '_Land', 28, go(lambda f: land(s, f)), 1)
+    if s is not BIG: clip(rig, s.name + '_PopOut', 25, go(lambda f: pop_out(s, f)), 1)
     clip(rig, s.name + '_Idle', 49, go(lambda f: idle(s, f)), 1)
     clip(rig, s.name + '_Tug', 25, go(lambda f: tug(s, f)), 1)
     clip(rig, s.name + '_Strain', 25, go(lambda f: tug(s, f, 24, 1.)), 1)

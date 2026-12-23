@@ -1,6 +1,9 @@
 #include "RaceScreens.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Challenges.h"
+#include "GameData.h"
+#include "MapActors.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceSound.h"
@@ -13,7 +16,7 @@ namespace
 	const TCHAR* Ends[] = { TEXT(""), TEXT("st"), TEXT("nd"), TEXT("rd"), TEXT("th"), TEXT("th"), TEXT("th"), TEXT("th"), TEXT("th") };
 	const TCHAR* Places[] = { TEXT(""), TEXT("FIRST PLACE!"), TEXT("SECOND PLACE"), TEXT("THIRD PLACE"), TEXT("FOURTH PLACE"), TEXT("FIFTH PLACE"), TEXT("SIXTH PLACE"), TEXT("SEVENTH PLACE"), TEXT("EIGHTH PLACE") };
 	const TCHAR* ItemPicture(ERaceItem I) { static const TCHAR* N[] = { TEXT(""), TEXT("water-balloon"), TEXT("banana-board"), TEXT("mini-wave"), TEXT("seagull-thief") }; return N[(int32)I]; }
-	FString Face(const FRacer& X) { return X.bPlayer ? FString(TEXT("driver-nana-nitro")) : TEXT("rival-") + X.Row.Name.ToString().ToLower(); }
+	FString Face(const ARaceDirector& Race, const FRacer& X) { return X.bPlayer ? FChallenges::Icon(Race.GetDriver(), true) : TEXT("rival-") + X.Row.Name.ToString().ToLower(); }
 	const FLinearColor RoadSand = Hex(0xD9BF8B);
 }
 
@@ -114,7 +117,7 @@ void SRaceScreens::Head(const FPainter& P, const FRacer& X, FVector2f C, float R
 	P.Circle(C, R + Line, Ring);
 	if (X.bPlayer) P.Circle(C, R, Mustard);
 	const float K = X.bPlayer ? R * .96f : R;
-	P.Image(Face(X), C - FVector2f(K, K), { K * 2, K * 2 });
+	P.Image(Face(*Race, X), C - FVector2f(K, K), { K * 2, K * 2 });
 }
 
 void SRaceScreens::TrackSign(const FPainter& P0) const
@@ -190,7 +193,7 @@ void SRaceScreens::CarCorner(const FPainter& P) const
 	const FVector2f Ring(26 + Jolt, H - 26 - 208);
 	P.Piece(FString::Printf(TEXT("life-ring-%d"), FMath::Clamp(FMath::CeilToInt(Hp / 12.5f), 0, 8)), Ring, { 208, 208 });
 	if (bLow) P.Circle(Ring + FVector2f(104, 104), 58, DarkRed);
-	P.Image(bLow || Race->GetHurtAge() < .8f ? TEXT("driver-nana-nitro-worried") : TEXT("driver-nana-nitro"), Ring + FVector2f(44, 40), { 121, 121 });
+	P.Image(FChallenges::Icon(Race->GetDriver(), true, bLow || Race->GetHurtAge() < .8f), Ring + FVector2f(44, 40), { 121, 121 });
 	P.Text(FString::FromInt(FMath::CeilToInt(Hp - .01f)), Ring + FVector2f(104, 156), EFont::Black, 58, Cream, EAlign::Center, 5);
 
 	const FVector2f Stack(248, H - 36 - 74);
@@ -261,7 +264,7 @@ void SRaceScreens::Edges(const FPainter& P) const
 		const float Pulse = E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
 		const FVector2f C(X, Y);
 		P.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Angle);
-		if (E.Racer >= 0) P.Image(Face(Race->GetRacers()[E.Racer]), C - FVector2f(37, 37), { 74, 74 });
+		if (E.Racer >= 0) P.Image(Face(*Race, Race->GetRacers()[E.Racer]), C - FVector2f(37, 37), { 74, 74 });
 		else P.Image(ItemPicture(E.Item), C - FVector2f(39, 41), { 78, 78 });
 		if (!E.Tag.IsEmpty()) P.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);
 	}
@@ -354,7 +357,7 @@ void SRaceScreens::Result(const FPainter& P) const
 		const FRacer& X = Race->GetRacers()[Order[Heads[k]]];
 		const FVector2f C(52 + Wide * (k + .5f), L + 44);
 		S.Circle(C, X.bPlayer ? 54 : 52, X.bPlayer ? Mustard : Cream); S.Circle(C, 48, Ink); S.Circle(C, 44, Teal);
-		S.Image(Face(X), C - FVector2f(44, 44), { 88, 88 });
+		S.Image(Face(*Race, X), C - FVector2f(44, 44), { 88, 88 });
 		S.Circle(C + FVector2f(-42, -32), 20, Mustard, 3, Ink);
 		S.Text(FString::FromInt(Heads[k] + 1), C + FVector2f(-42, -53), EFont::Sign, 26, Ink, EAlign::Center);
 		S.Text(X.Row.Title, C + FVector2f(0, 58), EFont::ExtraBold, 24, Cream, EAlign::Center);
@@ -373,8 +376,9 @@ void SRaceScreens::Result(const FPainter& P) const
 	S.Piece(TEXT("garage-bolt"), { 52 + 756 - 58, L + 14 }, { 58, 53 });
 	L += 104;
 	ARaceController* C = Owner.Get();
-	const struct { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; } Buttons[2] = {
-		{ "First", bWon ? TEXT("On to the maps") : TEXT("Race again"), EPlate::Mustard, [C, bWon] { if (bWon) C->Leave(); else C->Again(); } },
+	const struct { FName Id; FString Text; EPlate Kind; TFunction<void()> Act; } Buttons[2] = {
+		// The winner goes straight to the map they just opened, as soon as it is in the game.
+		{ "First", !bWon ? FString(TEXT("Race again")) : ADriveMap::Exists(Race->Course().OpensMap) ? TEXT("Defend ") + FGameData::Get().Table("maps").Get(Race->Course().OpensMap).Name("Name").ToString() : FString(TEXT("On to the maps")), EPlate::Mustard, [C, bWon] { if (bWon) C->GoOn(); else C->Again(); } },
 		{ "Second", TEXT("Visit the garage"), EPlate::Cream, [C] { C->Leave(true); } } };
 	for (int32 i = 0; i < 2; ++i)
 	{

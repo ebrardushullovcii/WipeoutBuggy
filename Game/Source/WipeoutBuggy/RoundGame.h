@@ -116,7 +116,7 @@ public:
 	bool HasSetup() const { return bSetup; }
 	/** Goes up with every new round. */
 	int32 Serial = 0;
-	FName MapName() const { return bSetup ? Setup.Map : FName("Coast"); }
+	FName MapName() const;
 	FName DriverName() const { return bSetup ? Setup.Driver : FName("NanaNitro"); }
 	/** Whose bonus counts. The same, except for Kevin, who tries somebody else's every round. */
 	FName ActingDriver() const { return Acting; }

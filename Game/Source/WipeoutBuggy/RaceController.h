@@ -28,6 +28,8 @@ public:
 	float ResumeLeft() const { return Resume; }
 	void Stop(bool bOn);
 	void Again();
+	/** After a win: straight into the map it opened, or to the menus if that map isn't in the game yet. */
+	void GoOn();
 	/** Back to the menus: the maps or the garage. */
 	void Leave(bool bGarage = false);
 

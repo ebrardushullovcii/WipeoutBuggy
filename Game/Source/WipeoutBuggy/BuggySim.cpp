@@ -170,6 +170,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		int32 Best = 1;
 		for (int32 g = 1; g < 8; ++g) if (Votes[g] > Votes[Best]) Best = g;
 		State.Ground = (EBuggyGround)Best;
+		State.GroundPace = Mix.TopSpeed;
 		State.GroundNormal = Normal;
 	}
 	else State.Ground = EBuggyGround::Air;

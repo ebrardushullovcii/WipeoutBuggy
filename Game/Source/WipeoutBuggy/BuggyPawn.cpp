@@ -508,7 +508,7 @@ void ABuggyPawn::LaunchFrom(const FVector& Speed, const FVector& From)
 	CamKick = 0.7f;
 	Sound->Splash = 1.f;
 	Sound->Thump = 0.8f;
-	for (int32 i = 0; i < 3; ++i) Burst(From + FVector(0, 0, 40.f * i), EBuggyGround::Water, 22, 1.f);
+	for (int32 i = 0; i < 3; ++i) Burst(From + FVector(0, 0, 40.f * i), ADriveMap::IsDesert(GetWorld()) ? EBuggyGround::Sand : EBuggyGround::Water, 22, 1.f);
 }
 
 void ABuggyPawn::Knock(const FVector& Push, float SpinSeconds, float Side)
