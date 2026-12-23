@@ -84,6 +84,8 @@ public:
 	bool Move(ATowerActor& T, int32 Site);
 	/** XP spent on a tower beyond building and upgrades, like the 1,500 for a merge. It comes back when it's sold. */
 	void AddWorth(const ATowerActor& T, int32 Xp);
+	/** That XP, for a saved round. */
+	int32 AddedWorth(const ATowerActor& T) const;
 
 	// ---- reactions
 	/** What a weapon or a tower leaves behind. Num for nothing. */

@@ -30,7 +30,7 @@ Without step 3 a merged tower still works: the two towers stay as they are, and 
 ### Together with the other new code
 
 - **The new towers** (Gurgle, Glare, Whistler, Max Volume) also add lines to `FTowerAct::For()` and the list of sounds. Keep both. `MakeMerged` belongs at the end.
-- **Selling and moving towers in endless mode:** after a merge, call `AEndless::Of(this)->AddWorth(Tower, Xp)`, as its guide says. Selling or moving one half splits the merged tower, so either sell all of it or leave merged towers out.
+- **Selling and moving towers in endless mode:** `Buy()` tells `AEndless` what the merge cost, so it comes back when that half is sold. Selling or moving one half splits the merged tower.
 
 ## How it works
 

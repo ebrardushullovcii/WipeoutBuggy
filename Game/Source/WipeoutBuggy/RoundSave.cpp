@@ -9,12 +9,14 @@
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
+#include "Endless.h"
 #include "Engine/World.h"
 #include "HAL/PlatformTime.h"
 #include "LootField.h"
 #include "MergedTowers.h"
 #include "Profile.h"
 #include "TankActor.h"
+#include "TowerAct.h"
 #include "TowerActor.h"
 
 namespace RoundFile
@@ -231,6 +233,8 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		Put(One, TEXT("bar"), T->Bar); One->SetBoolField(TEXT("free"), T->bFree);
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsKnockedOut());
+		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank
+		if (const AEndless* E = AEndless::Of(&R)) One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost
 		All.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("towers"), All);
@@ -362,6 +366,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	R.SeatDriver(); // adds everything up and bolts it onto the car
 
 	// ---- towers. One that has no place or no kind any more gives its XP back
+	R.bEndless = bEndless; // before they are built, or only one path of each could go past tier 2
 	int32 Back = 0;
 	TArray<ATowerActor*> Here; // in the order of the file, with holes
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("towers")))
@@ -369,26 +374,28 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		Here.Add(nullptr);
 		const FTowerInfo* I = D.Tower(RoundFile::Word(One, TEXT("kind")));
 		if (!I) continue;
-		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32);
+		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32), Worth = Whole(One, TEXT("worth"));
 		const FVector At = Place(One);
 		// By place first, because squares can be numbered anew.
 		int32 Site = R.Roads.Sites.IndexOfByPredicate([&At](const FTowerSite& T) { return FVector::Dist2D(T.Where, At) < 300.0; });
 		if (Site == INDEX_NONE) Site = R.Roads.Sites.IndexOfByPredicate([Id, &At](const FTowerSite& T) { return T.Id == Id && FVector::Dist2D(T.Where, At) < 3000.0; });
 		if (Yes(One, TEXT("anywhere"))) Site = I->bReady ? R.Roads.AddSite(At, (float)Num(One, TEXT("yaw"), -360.0, 360.0), (float)Num(One, TEXT("base"), 0.0, 5000.0)) : INDEX_NONE; // exactly where it stood
-		if (Site == INDEX_NONE || R.TowerAt(Site) || !I->bReady) { Back += CostOf(*I, Want[0], Want[1]); continue; }
+		if (Site == INDEX_NONE || R.TowerAt(Site) || !I->bReady) { Back += CostOf(*I, Want[0], Want[1]) + Worth; continue; }
 		const FTowerSite& Square = R.Roads.Sites[Site];
 		ATowerActor* T = R.GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), R.Stand(Site, I->Name));
-		if (!T) { Back += CostOf(*I, Want[0], Want[1]); continue; }
+		if (!T) { Back += CostOf(*I, Want[0], Want[1]) + Worth; continue; }
 		T->Build(&R, I->Name, &Square, R.Towers.Num());
 		R.Towers.Add(T);
 		Here.Last() = T;
 		// The shorter path first, or the longer one would close it.
 		const int32 First = Want[0] <= Want[1] ? 0 : 1;
 		for (const int32 Path : { First, 1 - First }) while (T->Tier[Path] < Want[Path] && T->CanUpgrade(Path)) T->Upgrade(Path);
+		if (AEndless* E = AEndless::Of(&R); E && Worth) E->AddWorth(*T, Worth);
 		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, FMath::Max(T->BarSize(), 0.f));
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) T->HurtTower(T->MaxHealth * 2.f);
 		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);
+		if (T->Character()) T->Character()->PutBack((float)Num(One, TEXT("saved"), 0.0, 1e6)); // last, because the bank spills half when it is knocked out
 	}
 	for (const TSharedPtr<FJsonObject>& Pair : Parts(O, TEXT("merges")))
 	{
@@ -398,10 +405,10 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	R.LinkTowers();
 
 	// ---- where the round is
-	R.bEndless = bEndless;
 	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), 100000) : Wave;
 	if (bEndless) R.AddExtraWave();
-	R.Xp = Whole(O, TEXT("xp")) + Back; R.XpBank = (float)Num(O, TEXT("xpBank"), 0.0, 1.0);
+	R.Xp = Whole(O, TEXT("xp"), 100000000, -100000) + Back; // below zero with credit from the bank
+	R.XpBank = (float)Num(O, TEXT("xpBank"), 0.0, 1.0);
 	R.TankHealth = FMath::Max((float)(Num(O, TEXT("tank"), 1.0, 1e9, R.TankMax) / Num(O, TEXT("tankMax"), 1.0, 1e9, R.TankMax)) * R.TankMax, 1.f);
 	R.TankHealth = FMath::Min(R.TankHealth, R.TankMax);
 	if (R.WaterTank) R.WaterTank->SetLook(R.TankLook());
