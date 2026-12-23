@@ -211,7 +211,7 @@ Every second is in the notes of the table. **All of it is 2D unless the note say
 | Second 0 | `flood_plip`. Fade the music out before it, and **keep everything quiet until second 3.** The silence is the joke |
 | 3 to 17 | `flood_rises` |
 | 15 and 18 | `regatta_wakes`, `regatta_starts` |
-| Wave 9 | `regatta_loop` on the three closest boats, one stroke per 0.75 s, that's two beats of the battle music. `regatta_knocks`, `regatta_head`, `regatta_chest`, `regatta_jump`, `river_splash` when they happen |
+| Wave 9 | `regatta_loop` on the three closest boats, started together with `Rower_Row`, one stroke per 1.2 s. `regatta_knocks`, `regatta_head`, `regatta_chest`, `regatta_jump`, `river_splash` when they happen |
 | Wave 9 is beaten: 0 to 11 | `flood_slurps`, the pop is at 11.0 s |
 | 11.5 | `flood_hiccup` |
 
@@ -304,4 +304,4 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `demo_storm.py`, `page.py` | Demo mixes, page and tables |
