@@ -214,12 +214,16 @@ void SRaceScreens::Item(const FPainter& P) const
 	const FPainter Q = P.Faded(bHas ? 1.f : .6f);
 	Q.Fill(At + FVector2f(-5, 4), { 262, 262 }, Hex(0x0E1B28, .6f), 31);
 	Q.Fill(At - FVector2f(5, 5), { 262, 262 }, Ink, 31);
-	Q.Fill(At, { 252, 252 }, Mustard, 26);
-	// Slanted cream stripes on the frame, then the dark middle over them
-	Q.Out.PushClip(FSlateClippingZone(Q.Geo.ToPaintGeometry(FVector2f(244, 244), FSlateLayoutTransform(At + FVector2f(4, 4)))));
-	for (int32 i = 0; i < 7; ++i) Q.Line({ At + FVector2f(i * 85.f - 10.f, -10.f), At + FVector2f(i * 85.f - 282.f, 262.f) }, Cream, 30);
-	Q.Out.PopClip();
-	Q.Fill(At + FVector2f(18, 18), { 216, 216 }, Hex(0x142638), 10);
+	// Slanted cream stripes, only on the four sides, so the see-through empty box stays dark inside.
+	const TPair<FVector2f, FVector2f> Sides[4] = { { { 4, 4 }, { 244, 14 } }, { { 4, 234 }, { 244, 14 } }, { { 4, 18 }, { 14, 216 } }, { { 234, 18 }, { 14, 216 } } };
+	for (const auto& [From, Size] : Sides)
+	{
+		Q.Fill(At + From, Size, Mustard);
+		Q.Out.PushClip(FSlateClippingZone(Q.Geo.ToPaintGeometry(Size, FSlateLayoutTransform(At + From))));
+		for (int32 i = 0; i < 7; ++i) Q.Line({ At + FVector2f(i * 85.f - 10.f, -10.f), At + FVector2f(i * 85.f - 282.f, 262.f) }, Cream, 30);
+		Q.Out.PopClip();
+	}
+	Q.Fill(At + FVector2f(18, 18), { 216, 216 }, Hex(0x142638));
 	for (const FVector2f& C : { FVector2f(9, 9), FVector2f(243, 9), FVector2f(9, 243), FVector2f(243, 243) }) Q.Circle(At + C, 19, Red, 4, Ink);
 	P.Layer = Q.Layer;
 	if (!bHas) return;

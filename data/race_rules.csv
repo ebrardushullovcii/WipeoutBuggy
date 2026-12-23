@@ -18,9 +18,10 @@ BridgeWarn,0.2,seconds,The bridge creaks before it falls
 BridgeFall,0.55,seconds,How long it falls
 BridgeDamage,35,health,
 BridgeReach,4.4,m,Half the length of road it hits
-PackNear,25,m,Rivals this close to the player drive at their own pace
-PackFar,160,m,Rivals this far away get the full help or holdup
-PackHelp,0.06,share,Top speed rivals gain when far behind the player
-PackHold,0.075,share,Top speed rivals lose when far ahead of the player
-LevelPace,1,times,Speed of all rivals. The main difficulty number
+PackNear,8,m,Rivals this close to the player drive at their own pace
+PackFar,80,m,Rivals this far away get the full help or holdup
+PackHelp,0.08,share,Top speed rivals gain when far behind the player
+PackHold,0.22,share,Top speed rivals lose when far ahead of the player
+PackLag,20,m,The pack gathers this far behind the player
+LevelPace,0.88,times,Speed of all rivals. The main difficulty number
 GiveUpSeconds,40,seconds,The race ends this long after the first one finishes

@@ -28,6 +28,8 @@ def race_materials(layout):
         for k, v in dict(Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'], Bump=min(s['bump'] * 14, .8)).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf}'))
+        if 'enamel' in low:  # the arrows on one of the bend signs are built inside out
+            o = mi.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); mi.set_editor_property('base_property_overrides', o)
         MEL.update_material_instance(mi)
     # The invisible driving surface only needs to know what it is made of.
     for surf in ('Dirt', 'Wood'):
@@ -150,7 +152,9 @@ def make_items():
 def make_screens_and_sounds():
     """The seven rivals' faces and the race's sounds. Item pictures, signs and the other sounds come with the round."""
     TEX = ue.TextureCompressionSettings
-    folder = os.path.join(CACHE, 'race_screens'); faces = [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith('.png')]
+    folder = os.path.join(CACHE, 'race_screens'); faces = [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith('.png')] + [os.path.join(os.environ['WB_ART'], 'screens', 'img', 'icons', 'driver-nana-nitro-worried.png')]
+    fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)
+    for f in os.listdir(os.path.join(os.environ['WB_ART'], 'screens', 'fonts')): open(os.path.join(fonts, f), 'wb').write(open(os.path.join(os.environ['WB_ART'], 'screens', 'fonts', f), 'rb').read())
     import_files(faces, '/Game/Art/Screens')
     for f in faces:
         t = EAL.load_asset('/Game/Art/Screens/' + os.path.basename(f)[:-4])

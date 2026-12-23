@@ -326,7 +326,7 @@ void ARaceDirector::Drive(float Dt)
 	float Middle = 0.f;
 	if (PlayerId >= 0) Middle = Racers[PlayerId].Spot.S;
 	else { for (const FRacer& X : Racers) Middle += X.Spot.S; Middle /= FMath::Max(Racers.Num(), 1); }
-	const float Near = R("PackNear"), Far = R("PackFar"), Help = R("PackHelp") * CatchUp, Hold = R("PackHold") * CatchUp, Level = R("LevelPace") * RivalSpeed;
+	const float Near = R("PackNear"), Far = R("PackFar"), Help = R("PackHelp") * CatchUp, Hold = R("PackHold") * CatchUp, Level = R("LevelPace") * RivalSpeed, Lag = R("PackLag") * CatchUp;
 
 	for (FRacer& X : Racers)
 	{
@@ -339,7 +339,8 @@ void ARaceDirector::Drive(float Dt)
 		}
 		if (X.bPlayer) { X.Car->bAutoDrive = true; X.Car->AutoInput = In; continue; }
 		X.Rival->Input = In;
-		const float Gap = X.Spot.S - Middle;
+		// The pack gathers a little behind the player, so a spin costs places but not the race.
+		const float Gap = X.Spot.S - Middle + (PlayerId >= 0 ? Lag : 0.f);
 		const float K = FMath::SmoothStep(Near, Far, FMath::Abs(Gap));
 		X.Rival->SetPace(X.bFinished ? 1.f : X.Row.Pace * Level * (1.f + (Gap > 0.f ? -Hold : Help) * K));
 		if (Phase == ERacePhase::Race && !X.bFinished && !X.State().bBoosting) X.AddBoost(X.Type.BoostPerSecond * Dt * (Gap < -Near ? 1.6f : Gap > Near ? 0.6f : 1.f));
