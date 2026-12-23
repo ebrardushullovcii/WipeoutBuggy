@@ -1,6 +1,7 @@
 // The cars. A new one needs its meshes (Tools/export_cars.py), its numbers in data/cars.csv and one entry here.
 #include "CarModels.h"
 #include "CarCart.h"
+#include "CarsNew.h"
 #include "BuggyTuning.h"
 #include "GameData.h"
 #include "Misc/PackageName.h"
@@ -103,7 +104,7 @@ namespace
 
 	const TArray<FCarModel>& All()
 	{
-		static const TArray<FCarModel> List = { MakeBuggy(), MakeMotorcycle(), MakeMonsterTruck(), MakeShoppingCart() };
+		static const TArray<FCarModel> List = { MakeBuggy(), MakeMotorcycle(), MakeMonsterTruck(), MakeShoppingCart(), MakeLawnmower(), MakeBumperCar(), MakeSwanBoat(), MakeDragster(), MakeStretchLimo() };
 		return List;
 	}
 }

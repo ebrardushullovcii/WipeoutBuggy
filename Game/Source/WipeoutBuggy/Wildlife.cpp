@@ -14,6 +14,7 @@
 #include "PropArt.h"
 #include "RoundGame.h"
 #include "Sea.h"
+#include "TankHats.h"
 
 namespace
 {
@@ -633,6 +634,7 @@ void AWildlife::Tumble(FAnimal& A, float Dt)
 		A.NextBump = 0.6f;
 		A.bDash = false;
 		SetMood(A, EMood::Bump);
+		++FTankHats::Bumped; // for the cowboy hat
 		break;
 	}
 	if (A.Mood == EMood::Rest || A.Mood == EMood::Notice) return;

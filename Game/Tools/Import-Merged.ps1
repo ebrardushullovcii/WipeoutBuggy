@@ -15,6 +15,7 @@ $cache = Join-Path $Game 'ArtCache'; $glb = Join-Path $cache 'merged\glb'
 New-Item -ItemType Directory -Force $glb | Out-Null
 if ($Step -in 'all', 'export') {
   Wait-Tool (Start-Tool $Blender (@('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_merged.py'), '--', $Art, $glb) + $Files) 'export-merged')
+  Export-BigMoves $Blender $Art -ForTowers | ForEach-Object { Copy-Item $_.FullName $glb -Force }
   Get-Content (Join-Path $Game 'Saved\Logs\export-merged.out.txt') | Select-String '^MERGED' | ForEach-Object { $_.Line }
 }
 if ($Step -in 'all', 'bake') {

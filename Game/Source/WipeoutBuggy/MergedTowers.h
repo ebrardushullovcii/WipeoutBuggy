@@ -52,6 +52,12 @@ struct FMerged
 	/** Good Coach, Bad Coach: her score from 6 to 10, or 0 to let the jump decide, and how many seconds the crowd has no idea where to run. */
 	static inline int32 Score = 0;
 	static inline float Hesitate = 0.5f;
+	/** Big enemies do what art/big-enemy-moves made for them. Off, they do what the table says, as before. */
+	static inline bool bOwnMoves = true;
+	/** Whether a boss stops for its joke: 0 never, 1 once per tower, 2 every time it's hit. */
+	static inline int32 Bosses = 1;
+	/** How big their snow globes and foam hats are, in percent of what fits them. */
+	static inline float Globe = 100.f, Foam = 100.f;
 };
 
 /** Two finished towers side by side become one. Follows merge() and runMerged() in sim/more-towers.mjs. */
@@ -144,20 +150,30 @@ protected:
 	void ThrowBack(FSurfer& S, float Metres);
 	/** Later: this one is hit in so many seconds. */
 	void HitLater(const FSurfer& S, float In) { Due.Add(S.Id, C->Clock() + In); }
-	ESurferClip ClipFor(const FSurfer& S) const { return Light(S) ? Merge.Clip : Merge.BigClip; }
+	virtual ESurferClip ClipFor(const FSurfer& S) const { return Light(S) ? Merge.Clip : Merge.BigClip; }
+	/** What a boss stops for when it's hit. Num is nothing. */
+	virtual ESurferClip BossClip() const { return ESurferClip::Num; }
+	/** This one has a move of its own and may use it. */
+	bool Own(const FSurfer& S, ESurferClip Clip) const { return FMerged::bOwnMoves && C->Has(S, Clip); }
+	/** On the own feet, or in the air by its own will. */
+	static bool Stands(const FSurfer& S) { return ACrowd::IsWalking(S) || S.Mood == ESurferMood::Chase || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower || S.Mood == ESurferMood::Gather; }
+	/** Somebody who is stuck slides to exactly this place within a moment, and comes down if it flies. */
+	void Place(FSurfer& S, const FVector2f& To, float Yaw);
 	float HoldFor() const { return Merge.HoldSeconds * FMerged::Hold / 100.f; }
 
 	/** Like the tornado of the weapons: somebody hangs on a named place of the model for a while, then flies off. */
 	struct FRide { int32 Id = INDEX_NONE; FName Spot; float From = 0.f, Until = 0.f; bool bOn = false; FVector Start = FVector::ZeroVector; };
 	/** Up to so many light ones, the closest first. Takes them out of Them. */
 	void PickRiders(TArray<FSurfer*>& Them, const TCHAR* Spots, int32 Most, TFunctionRef<void(int32, FRide&)> When);
+	virtual bool CanRide(const FSurfer& S) const { return Light(S) && !S.Info->bFlies; }
+	virtual ESurferClip RideClip(const FSurfer& S) const { return Merge.Clip; }
 	void MoveRides(float Is, float Dt);
 	void DropRiders();
 	virtual void RideEnds(FSurfer& S, const FVector& Speed);
 	TArray<FRide> Rides;
 
-	/** Makes them come closer while the attack winds up. */
-	void Lure(const FVector& To, float Seconds, float Ring);
+	/** Makes them come closer while the attack winds up. With Own, some keep a distance of their own and do OwnClip there, see FAttraction. */
+	void Lure(const FVector& To, float Seconds, float Ring, TFunction<float(const FSurfer&)> Own = {}, ESurferClip OwnClip = ESurferClip::Cheer);
 
 	void Say(const TCHAR* What, const FVector& From, float Volume = 1.f, float Pitch = 1.f);
 	/** A sound that goes on as long as this is called every frame, for example from Show(). The same as what the weapons do. */
@@ -189,6 +205,7 @@ private:
 	void ShareHealth();
 	void Settle();
 	void StrikeDue();
+	void MovePlaced();
 	void Hide(bool bOn);
 	TWeakObjectPtr<ATowerActor> Halves[2];
 	FTransform Home[2];
@@ -196,6 +213,10 @@ private:
 	FMergedMemo Memo;
 	/** Who gets it when, and who is stuck already and gets hurt when. */
 	TMap<int32, double> Due, Hurts;
+	struct FPlaced { int32 Id; FVector2f From, To; float YawFrom, Yaw, Lift; double Began; };
+	TArray<FPlaced> Placed;
+	/** Bosses that have stopped for this tower already. */
+	TSet<int32> Joined;
 	int32 Attraction = 0;
 	bool bLeaving = false, bFlushed = false;
 	/** The tiers of both when their shapes were last put in order. */

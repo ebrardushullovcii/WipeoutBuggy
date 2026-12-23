@@ -9,6 +9,7 @@
 #include "Misc/PackageName.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
+#include "TankHats.h"
 
 namespace
 {
@@ -459,6 +460,7 @@ void UProfile::StartFresh()
 {
 	File->SetAside(TEXT("before-fresh-start"));
 	FRoundSave::Get().Forget();
+	FTankHats::ForgetAll();
 	Raw = MakeShared<FJsonObject>();
 	ReadAll();
 	Save();

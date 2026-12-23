@@ -14,6 +14,9 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bake_props import FPS, P3, Clip, Glb, materials, save, slug, to_quat
 
+# Whose tongues there are
+LICKERS = {'': 'Surfer', '_tower_breaker': 'TowerBreaker', '_crowd_carrier': 'CrowdCarrier', '_car_hunter': 'CarHunter', '_kite_surfer': 'KiteSurfer', '_small_surfer': 'SmallSurfer'}
+
 # meshes: what it is made of, as the start of their names. rig: the armature, when there are several. clips: other names for some clips. aim: the bone that turns, with everything on it.
 # spots: bones the game asks for, a star stands for numbers. only: parts that belong to one clip and are gone in all others. loop: clips that go round. shadow: 0 for see-through things.
 # without: starts of names that belong to another model in the same file. drop: clips the game doesn't need. sets: the same clip several times with other parts showing, which are gone everywhere else. worn: hangs on this bone of the surfer in that file, and moves with his clips.
@@ -26,6 +29,7 @@ MODELS = {
     'BadHairDay': dict(file='bad-hair-day', meshes=['BadHairDay_'], spots=['live_head', 'gusto_head', 'fx_bolts', 'fx_wind'], solid='BadHairDay_Col_'),
     'CarWash': dict(file='car-wash', meshes=['CarWash_'], spots=['roller', 'light_go', 'light_wait'], solid='CarWash_Col_'),
     'Sweeper': dict(file='car-wash', meshes=['Sweeper_'], rig='Sweeper', loop=['Roll']),
+    'SurferFoam': dict(file='car-wash-SurferFoam', meshes=['SurferFoam'], shadow=0),  # written by art/big-enemy-moves/source/export.py, like the tongue below
     'SnowGlobe': dict(file='snow-globe', meshes=['SnowGlobe_'], spots=['globe', 'penguin_head', 'gusto_head', 'rider_*'], solid='SnowGlobe_Col_'),
     'SurferGlobe': dict(file='snow-globe', meshes=['SurferGlobe'], shadow=0),
     'DunkTank': dict(file='dunk-tank', meshes=['DunkTank_'], aim='riptide_turn', spots=['phony', 'riptide_turn', 'bag', 'splash'], solid='Dunk_Col_'),
@@ -45,6 +49,9 @@ MODELS = {
     'GoodCoachBadCoach': dict(file='good-coach-bad-coach', meshes=['GB_', 'KK_', 'MV_'], without=['GB_Arrow_', 'GB_Bonk'], clips={'Orders': 'Attack'}, solid='GB_Col_', leave=['GB_Col_Body'], spots=['KK_Head', 'MV_Head'],
                               sets={'Score': {f'Score_{n}': [f'KK_Card_{n:02}', f'MV_Card_{16 - n:02}'] for n in range(6, 11)}}),
     'CoachArrows': dict(file='good-coach-bad-coach', meshes=['GB_Arrow_', 'GB_Bonk'], shadow=0),
+    # One tongue for everybody, with clips for each one's own: Lick_CarHunter, LickStuck_CarHunter and so on.
+    'SurferTongue': dict(file='free-samples-SurferTongue', meshes=['SurferTongue'], shadow=0, loop=[f'{c}_{k}' for c in ('Lick', 'LickStuck') for k in LICKERS.values()],
+                         clips={f'Tongue_{c}{w}': f'{c}_{k}' for c in ('Lick', 'LickStuck', 'LickFree') for w, k in LICKERS.items()}),
 }
 
 
@@ -75,8 +82,8 @@ def bake(g, name, spec):
     anims = sorted((a for a in g.j.get('animations', []) if any(c['target'].get('node') in needs for c in a['channels'])), key=lambda a: a['name'])
     clips = []
     for a in anims or [None]:
-        c = Clip(g, a, None); c.span(needs); label = slug(a['name']).split('_')[-1] if a else 'Idle'
-        if label not in spec.get('drop', ()): clips += [(n, c) for n in spec.get('sets', {}).get(label, [spec.get('clips', {}).get(label, label)])]
+        c = Clip(g, a, None); c.span(needs); whole = slug(a['name']) if a else 'Idle'; label = whole.split('_')[-1]; names = spec.get('clips', {})
+        if label not in spec.get('drop', ()): clips += [(n, c) for n in spec.get('sets', {}).get(label, [names.get(whole, names.get(label, label))])]
     if len({n for n, _ in clips}) != len(clips): raise SystemExit(f'{name}: two clips with the same name: {[a["name"] for a in anims]}')
 
     shows = {k: {v} for k, v in spec.get('only', {}).items()}  # the clips it shows in, for parts that come and go

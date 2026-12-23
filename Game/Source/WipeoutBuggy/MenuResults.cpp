@@ -9,6 +9,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
+#include "TankHats.h"
 
 using namespace Sign;
 
@@ -192,13 +193,14 @@ void SMenuScreens::ResultWon(FPainter& P)
 		// Between the garage and the two cards there is room for one line.
 		if (Round->News.ItemHits > 0) { R.Plate(EPlate::Navy, { W - 556, 658 + (1 - A) * 60 }, { 516, 74 }); Thrown(R, { W - 532, 664 + (1 - A) * 60 }, 468); }
 		// What the new stars opened, right under the title.
-		if (const float B = EaseOut((T - 2.f) / .4f); Pay.Opened.Num() && B > 0.f)
+		TArray<FString> Wins = FTankHats::NewLines();
+		for (const FName U : Pay.Opened) Wins.Add(OpensText(U));
+		if (const float B = EaseOut((T - 2.f) / .4f); Wins.Num() && B > 0.f)
 		{
 			const FPainter O = P.Faded(B);
 			float Down = 214;
-			for (const FName U : Pay.Opened)
+			for (const FString& Line : Wins)
 			{
-				const FString Line = OpensText(U);
 				// Between the two signs at the sides there is room for this much.
 				const float Px = FMath::Min(32.f, 32.f * (W - 1330.f) / FMath::Max(Measure(Line, Font(EFont::Sign, 32)).X, 1.f)), SW = Measure(Line, Font(EFont::Sign, Px)).X;
 				O.Plate(EPlate::Mustard, { (W - SW) * .5f - 62, Down + (1 - B) * 30 }, { SW + 124, 76 });

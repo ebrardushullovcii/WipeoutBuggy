@@ -137,7 +137,7 @@ private:
 		int32 Place = 0;
 		FPropMemo Memo[2];
 	};
-	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; TArray<FString> Blocked; };
+	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; TArray<FString> Blocked, Needs; };
 	struct FPartLook { FName Weapon, Part; TArray<FPlace> Places; };
 
 	struct FRipple { FShot W; FVector At, Vel; float Yaw = 0, Arc = 130, Front = 150; int32 Riders = 0; bool bSeen = true; TSet<int32> Done; };

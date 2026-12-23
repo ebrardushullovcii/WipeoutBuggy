@@ -89,6 +89,11 @@ public:
 	/** The body touched something. The normal points away from what it hit. */
 	void Scrape(const FVector& Away) { bScraped = true; WallNormal = Away; WallTime = 0.12f; }
 
+	/** For the F1 menu: a flip only starts if there is time to finish it. */
+	static inline bool bOnlyWhatFits = true;
+	/** Boost while the nose of a flipping car points down. 0 pushes, 1 waits only if the flip is short on time, 2 always waits, which flies a lot farther. */
+	static inline int32 BoostInFlips = 1;
+
 	FBuggyState State;
 	/** Share of gravity that counts while no wheel touches the ground. */
 	float AirGravity = 1.f;
@@ -99,6 +104,8 @@ public:
 	float Guide = 0.f;
 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
+	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */
+	float Pace = 1.f;
 
 private:
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
@@ -112,7 +119,7 @@ private:
 	FVector EtaNormal = FVector::UpVector;
 	int32 EtaCountdown = 0;
 	bool bAirborne = false;
-	bool bTrickHeld = false;
+	bool bTrickHeld = false, bHurry = false;
 	bool bScraped = false;
 	bool bBailed = false;
 	float DriftSide = 1.f;

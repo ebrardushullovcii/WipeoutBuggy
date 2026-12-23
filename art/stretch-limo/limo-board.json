@@ -1,0 +1,27 @@
+{
+ "note": "Metres. Origin where the car stands: its wheels touch height 0 of the board. Put the wheels this far above the water while surfing.",
+ "boards": {
+  "Stretch Limo": {
+   "size": [
+    3.2,
+    10.12,
+    2.38
+   ],
+   "nose_y": -5.41,
+   "tail_y": 4.71,
+   "water_below_wheels": 0.199,
+   "triangles": {
+    "board": [
+     16217,
+     11528,
+     1877
+    ],
+    "wake": [
+     7808,
+     3060,
+     840
+    ]
+   }
+  }
+ }
+}

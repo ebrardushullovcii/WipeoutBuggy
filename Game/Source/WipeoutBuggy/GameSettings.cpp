@@ -85,7 +85,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		}
 		else for (FSettingPage& P : All) for (FSettingRow& R : P.Rows)
 		{
-			double V;
+			double V = 0.;
 			if ((R.Key != "mode" && R.Key != "res") || !(*First)->TryGetNumberField(R.Key.ToString(), V)) continue;
 			const int32 N = FMath::RoundToInt32(FMath::Clamp(V, 0., 1e9));
 			if (R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) R.Default = Values[R.Key] = N;

@@ -1,0 +1,98 @@
+{
+ "about": "Which bone carries the shrunk shirt, where (rest pose, metres) and how wide it is. rest is the same for the captain set and the team shirt: they hang on the skeleton",
+ "shrunk": {
+  "surfer": {
+   "bone": "head",
+   "at": [
+    0,
+    -0.02,
+    1.93
+   ],
+   "width": 0.34
+  },
+  "small": {
+   "bone": "head",
+   "at": [
+    0,
+    0.02,
+    1.02
+   ],
+   "width": 0.28
+  },
+  "hunter": {
+   "bone": "rider_head",
+   "at": [
+    0,
+    0.25,
+    2.82
+   ],
+   "width": 0.38
+  },
+  "kite": {
+   "bone": "head",
+   "at": [
+    0,
+    0,
+    2.28
+   ],
+   "width": 0.38
+  },
+  "breaker": {
+   "bone": "head",
+   "at": [
+    0,
+    -0.12,
+    2.84
+   ],
+   "width": 0.52
+  },
+  "carrier": {
+   "bone": "hat",
+   "at": [
+    0.03,
+    -0.05,
+    4.0
+   ],
+   "width": 0.6
+  }
+ },
+ "triangles": {
+  "Team_Shirt_surfer_LOD0": 1820,
+  "Team_Shirt_surfer_LOD1": 248,
+  "Team_Shirt_surfer_LOD2": 100,
+  "Captain_Set_surfer": 640,
+  "Team_Shirt_small_LOD0": 1820,
+  "Team_Shirt_small_LOD1": 248,
+  "Team_Shirt_small_LOD2": 100,
+  "Captain_Set_small": 640,
+  "Team_Shirt_hunter_LOD0": 1820,
+  "Team_Shirt_hunter_LOD1": 248,
+  "Team_Shirt_hunter_LOD2": 100,
+  "Captain_Set_hunter": 640,
+  "Team_Shirt_kite_LOD0": 2096,
+  "Team_Shirt_kite_LOD1": 320,
+  "Team_Shirt_kite_LOD2": 144,
+  "Team_Shirt_breaker_LOD0": 1820,
+  "Team_Shirt_breaker_LOD1": 248,
+  "Team_Shirt_breaker_LOD2": 100,
+  "Captain_Set_breaker": 640,
+  "Team_Shirt_carrier_LOD0": 1820,
+  "Team_Shirt_carrier_LOD1": 248,
+  "Team_Shirt_carrier_LOD2": 100,
+  "Captain_Set_carrier": 640,
+  "Shirt_Shrunk": 1112,
+  "Shirt_Boss": 2720
+ },
+ "clips": {
+  "ShirtOn": {
+   "frames": 24,
+   "fps": 30,
+   "about": "puts it on in 0.8 s. Show Team_Shirt from frame 11 on, the sleeves are up in the air there"
+  },
+  "ShirtProud": {
+   "frames": 36,
+   "fps": 30,
+   "about": "tugs at it twice, looks down at it, fists up"
+  }
+ }
+}
