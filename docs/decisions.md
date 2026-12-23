@@ -148,6 +148,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
 - **Losing:** after a lost race you just try again. A lost map still gives some garage points.
 - **Bosses:** which one comes on which map.
+- **The ten new enemies** that make it 20: which ones, their numbers, their waves and the order to build them, all in [new-enemies.md](new-enemies.md). Nobody has played with them yet.
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open
