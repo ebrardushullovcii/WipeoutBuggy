@@ -3,7 +3,7 @@ Writes ../lifeguards.blend. The GLBs come from export.py."""
 import sys,os;os.environ['ONLY']='none'
 exec(compile(open('build.py').read(),'build.py','exec'))
 import json
-PREFIX={'guard':'Lifeguard','muscle':'Muscle','hunk':'Hunk'};FACTS={};scn=bpy.context.scene
+DEEP={};PREFIX={'guard':'Lifeguard','muscle':'Muscle','hunk':'Hunk'};FACTS={};scn=bpy.context.scene
 def lift_belly(o,d):
  "the simplified body would poke through the pale belly patch, so the patch moves out a little"
  uv=o.data.uv_layers[0].data;c,r=belly%GRID,GRID-1-belly//GRID;V_=set()
@@ -49,10 +49,10 @@ def one(KIND):
  # moves. Whatever would sink into the ground is lifted onto it
  for p in rig.pose.bones:p.rotation_mode='QUATERNION'
  B0={n:rig.data.bones[n].matrix_local.copy() for n in['root']+ORDER};rig.animation_data_create();scn.render.fps=FPS;hang={i for a_,b_,n_ in TAGS if n_=='chest' for i in range(a_,b_)};solid=[(V(p),w) for i,(p,w) in enumerate(zip(VS,W)) if i not in hang][::3];info={}                 # the whistle may dangle into the sand
- for clip,(N,loop) in CLIPS.items():
+ for clip,(N,loop) in clips_of(KIND).items():
   act=bpy.data.actions.new(PRE+'_'+clip);act.use_fake_user=True;rig.animation_data.action=act;last={}
   for t in range(N+1):
-   A=move(KIND,clip,t%N if loop else t);low=min(sum((A[b]@p).z*w for b,w in ww) for p,ww in solid);up_=max(0,-low) if clip!='Hold' else 0
+   A=move(KIND,clip,t%N if loop else t);low=min(sum((A[b]@p).z*w for b,w in ww) for p,ww in solid);up_=max(0,-low) if clip!='Hold' and clip not in PAIRED and clip not in('CarryRun','ArmfulRun') else 0;DEEP[(KIND,clip)]=min(DEEP.get((KIND,clip),0),low/h) if clip in PAIRED or clip in('CarryRun','ArmfulRun') else 0
    M={n:(Matrix.Translation((0,0,up_)) if n!='root' else Matrix.Identity(4))@A[n]@B0[n] for n in['root']+ORDER}
    for n in['root']+ORDER:
     pb=rig.pose.bones[n];par=PARENT.get(n);L=(B0[par].inverted()@B0[n]).inverted()@(M[par].inverted()@M[n]) if par else B0[n].inverted()@M[n];l,q,_=L.decompose()
@@ -75,4 +75,4 @@ for i in bpy.data.images:
 for sc in bpy.data.screens:
  for a in sc.areas:
   if a.type=='VIEW_3D':v=a.spaces.active;v.shading.type='MATERIAL';v.region_3d.view_distance=12;v.region_3d.view_location=Z*2+X*2;v.region_3d.view_rotation=V((-3,-9,2)).to_track_quat('Z','Y')
-bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=D+'/lifeguards.blend',compress=True);print('OUT saved')
+bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=D+'/lifeguards.blend',compress=True);print('OUT saved, deepest foot in the carrying moves, share of his size:',{k[0]+' '+k[1]:round(v,3) for k,v in DEEP.items() if v<-.01})

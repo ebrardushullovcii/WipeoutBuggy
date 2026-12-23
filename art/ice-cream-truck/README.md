@@ -7,7 +7,6 @@ The fifth vehicle: a waffle hot rod dipped in strawberry sauce. Its front bumper
 **The joke.** The sign says FREE ICE CREAM. A little sign underneath says TOMORROW. So the queue never ends, and NOW SERVING counts how long it is.
 
 ![Sundae Driver](renders/hero.png)
-![From the driver's seat](renders/driver.png)
 
 | | |
 |---|---|
@@ -139,7 +138,7 @@ GPU=1 ./run.sh look.py hero                      # one quick picture of it
 GPU=1 ./run.sh package.py                        # bakes, then writes the .blend and .glb
 ./run.sh test.py wheels                          # also drivers and garage
 ./run.sh places.py table                         # weapon places, writes places.json
-GPU=1 ./run.sh shots.py hero,driver 100 40 renders
+GPU=1 ./run.sh shots.py hero 100 40 renders
 python readme.py                                 # this file
 ```
 
