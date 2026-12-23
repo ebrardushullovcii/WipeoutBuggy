@@ -49,7 +49,12 @@ def bassdrop(f):
  w=tau*(f-1)/24;q=s(w)
  pose(arm,(-8+5*q,12*s(w+1),14*q),(0,.03,-.80),(6,0,8+4*q),(6,0,8+4*q),(-6,-8,-14),ua=((-.62,-.12,.92),(.84,-.05,-.55)),fa=((-.50,-.14,1),(.72,-.20,-.70)),hand=((0,-14,0),(0,20,0)),
   th=((-.62,-.52,-.52+.10*q),(.66,-.10,-.78-.10*q)),ca=((-.10,.62,-.72),(.52,.28,-.86)),foot=((20,0,-10),(24,0,20)))
-CLIPS={'Surfer_Stuffed':(17,stuffed),'Surfer_StadiumWave':(25,stadium),'Surfer_SwingRide':(25,swing),'Surfer_Shampoo':(25,shampoo),'Surfer_Flamenco':(25,flamenco),'Surfer_Worm':(25,worm),'Surfer_DogRide':(15,dogride),'Surfer_BassDrop':(25,bassdrop)}
+def grounded(fn):
+ # lets the lowest point of his body touch the ground in every frame, no matter what the pose does
+ def g(f):
+  fn(f);bpy.context.view_layer.update();e=kip.evaluated_get(bpy.context.evaluated_depsgraph_get());m=e.to_mesh();z=min((e.matrix_world@v.co).z for v in m.vertices);e.to_mesh_clear();p=arm.pose.bones['pelvis'];p.location=p.location+p.bone.matrix_local.to_3x3().transposed()@V((0,0,-z))
+ return g
+CLIPS={'Surfer_Stuffed':(17,stuffed),'Surfer_StadiumWave':(25,stadium),'Surfer_SwingRide':(25,swing),'Surfer_Shampoo':(25,shampoo),'Surfer_Flamenco':(25,grounded(flamenco)),'Surfer_Worm':(25,grounded(worm)),'Surfer_DogRide':(15,dogride),'Surfer_BassDrop':(25,bassdrop)}
 def suit(n,m,k,lite):
  b=B();b.bone='spine';C_=V((0,-.03,.72));R_=.60;col=('coral','cream','teal','yellow','cream','blue')
  b.ball(C_,R_,lambda i,j:'vcream' if i in(0,m-1) else 'v'+col[(j*6//n)%6],n,m,phase=.0)
@@ -79,6 +84,7 @@ if not S.world:S.world=bpy.data.worlds.new('World')
 S.world.use_nodes=True;l=bpy.data.lights.new('Key','SUN');l.energy=3.6;l.angle=.2;q=bpy.data.objects.new('Key',l);COL.objects.link(q);q.rotation_euler=(.8,0,-.6);l=bpy.data.lights.new('Rim','SUN');l.energy=2;q=bpy.data.objects.new('Rim',l);COL.objects.link(q);q.rotation_euler=(-1,0,.35)
 bg=S.world.node_tree.nodes.get('Background')
 if bg:bg.inputs[0].default_value=(.6,.78,1,1);bg.inputs[1].default_value=.6
+arm.animation_data.nla_tracks[0].mute=False     # with every clip muted the file would open frozen
 bpy.ops.file.pack_all();TD={'__name__':'tidy','__file__':'x'};exec(open(os.path.join(ROOT,'source','tidy.py'),encoding='utf8').read(),TD);TD['tidy_save'](ROOT+'/surfer-super.blend')
 for t in arm.animation_data.nla_tracks:t.mute=False
 for o in ch:o.hide_set(False)

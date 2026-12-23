@@ -23,6 +23,8 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 3. The next map unlocks, and you can replay any map you've unlocked.
 4. The last map is the biggest dam, where you fight the surfer king riding the ultimate wave.
 
+**Three maps in total:** the hilly coast, the red canyon and the giant dam, with a race between each of them.
+
 **You keep:** map progress, garage points, car upgrades from the garage, and unlocked cars, drivers and towers.
 
 **You lose when a round ends:** the towers you built, and the weapons and effects you found.
@@ -131,15 +133,17 @@ You can carry **6 weapons and 6 effects**. Weapons have 5 levels. Two maxed weap
 
 ## Cars
 
-Each car has its own starting weapon, handling, favorite ground, tower bonus and unique trick.
+Each car has its own starting weapon, handling, favorite ground, tower bonus and trick. The bonuses and grounds are in the [proposals](proposals.md#b--cars).
 
-| Car | Feel | Starting weapon |
-|---|---|---|
-| Buggy | All-rounder | Personal wave |
-| Motorcycle | Very fast and weak | Fire trail |
-| Monster truck | Slow and tough | Meteor landing |
-| Tow truck | Heavy, drags crowds | Harpoon chain |
-| Ice cream truck | Music attracts surfers | Loud speakers |
+| Car | Feel | Starting weapon | Its trick |
+|---|---|---|---|
+| Buggy | All-rounder | Personal wave | **Crowd surfing:** puts its roof surfboard under the wheels and rides over everyone's heads |
+| Motorcycle | Very fast and weak | Fire trail | **Wheelie:** weapons fire 50% faster while you balance. Hold it too long and you fall on your back |
+| Monster truck | Slow and tough | Meteor landing | **Belly flop:** slams down out of a jump and leaves a crater |
+| Tow truck | Heavy, drags crowds | Harpoon chain | **Hammer throw:** spins on the spot with everyone on its chain, then lets go |
+| Ice cream truck | Music attracts surfers | Loud speakers | **Dropped scoop:** surfers fight over a giant scoop until it bursts |
+
+**One trick button.** It's the only extra button in the game. The tricks are for fun first, and the approved driving stays exactly as it is.
 
 **Garage:** spend points on engine, suspension, tires and armor. The driving from the second test version is how the buggy feels at 60 to 70% of its upgrades: a great standard car with good brakes, steering, grip and speed. A new one is clearly weaker, so you feel every upgrade, but it's still fun from the first minute. A fully upgraded one is even better. Other cars have different strengths. The weapons you find are still what make you powerful.
 
@@ -160,7 +164,19 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 | Sir Floats | A knight in pool-float armor | Ignores the first hit of every wave |
 | Kevin the intern | Has no idea what's going on | A different random bonus every round |
 
-**Unlocking:** new drivers come from funny challenges, like landing 50 tricks or beating a boss without repairs.
+**Unlocking:** new drivers come from funny challenges.
+
+| Driver | How you unlock them |
+|---|---|
+| Kevin the intern | From wave 3 on, do nothing for a whole wave and survive it |
+| Professor Puddle | Drive into the sea 10 times. For science |
+| Captain Crumbs | Hungry seagull: pick up 500 XP drops in one round |
+| Pinchy | Go sideways like a crab: drift for 10 minutes in total |
+| Big Tuna | Catch a big one: land on a boss |
+| DJ Coconut | Keep the beat: 6 jumps in a row with less than 4 seconds between them |
+| Sir Floats | A duel of honor: knock 50 knights off their geese with your car |
+| Lucky Lou | Get properly lost: visit 8 hidden places in one round |
+| Tina Torque | Win a map with at most one visit to the garage |
 
 ## Towers
 
@@ -179,7 +195,6 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 - **Freezer (Brain Freeze):** slows or freezes surfers
 - **Giant fan (Gusto):** blows flyers down and gives your car extra air
 - **Lightning tower (Livewire):** zaps groups, and hits wet surfers harder
-- **Decoy:** a tough tower that attracts surfers and wastes their time
 
 ### Upgrades
 
@@ -219,12 +234,13 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 | Tier 5 | Clouds over every nearby road | Charges your car as you drive past |
 | Tier 6 | **Big Bang:** one strike hits every surfer on the map | **Mega Battery:** saves up power all wave, then lets it all out |
 
-**Unlock later**
+**Five more towers.** Each one gets better when you do something fun with your car, and works without you too. Both upgrade paths are in the [proposals](proposals.md#a--five-towers), and what every tier looks like is in the [tower designs](tower-designs.md).
 
-- **Whirlpool:** traps surfers on the road
-- **Ramp tower:** shoots, and your car can launch off it
-- **Lighthouse:** burns surfers and makes other towers reach farther
-- **Lifeguard post:** sends lifeguards to block the road and repair towers
+- **Big Phony, the decoy:** a plywood water tank who thinks he's a movie star. Surfers leave the road to be near him. Ram him and he topples onto all of them.
+- **Kicker, the ramp tower:** a kangaroo stunt coach. You drive between her sneakers and fly. The better your flips, the faster her kid shoots from the pouch.
+- **Glare, the lighthouse:** one huge eye that never blinks. Her beam burns surfers and follows your car, so you aim it by driving. She also helps other towers reach farther.
+- **Gurgle, the whirlpool:** a posh toilet with a crown. He pulls surfers together in the road, faster when you drift next to it.
+- **Whistler, the lifeguard post:** a strict walrus whose lifeguards only run in slow motion. They block the road, fix towers and ride on your roof.
 
 ## XP
 
@@ -240,7 +256,7 @@ By default surfers go for the water tank and towers. Attack them and they can tu
 
 **Types**
 
-- **Basic surfers:** big, mixed crowds, with about six looks and the same strength. Their boards change with the map: surf, sand or snow.
+- **Basic surfers:** big, mixed crowds, with about six looks and the same strength. Their boards and gear change with the map.
 - **Tower breakers:** ignore you and knock out towers
 - **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. Fast, and only chase you
 - **Flyers:** kite surfers hanging from their kite by their underpants. They skip the roads
@@ -258,7 +274,9 @@ By the last waves there should be hundreds of surfers and effects everywhere.
 
 ## Maps and exploring
 
-The first map is a **hilly coast**: green hills and cliffs, with a beach where surfers land by ship. Later ideas are a desert canyon, a muddy jungle and a snowy mountain.
+1. **The hilly coast:** green hills and cliffs, with a beach where surfers land by ship.
+2. **Redwater, the red canyon:** hard ground on the rims, a sea of dunes in between, and a mining town to jump across.
+3. **The giant dam:** the finale, with the surfer king on the ultimate wave.
 
 Maps are big, with rolling natural hills. They shouldn't be flat with ramps on top, and they shouldn't be one big mountain to climb either. You can drive over most of the land in any direction, and rock and cliffs are only accents. The way to the next map is visible, like a locked bridge that opens when you win.
 
@@ -276,9 +294,9 @@ Falling into a gorge or off the edge should never feel like a punishment. There'
 **Hidden around the map**
 
 - Loot on rooftops, cliffs and islands that need a good jump
-- Risky shrines: survive a challenge for a strong reward
+- **Risky shrines,** each once per round: the Golden Duck you drive to its pond while it quacks, the Wheel of Misfortune with one blessing and one curse, King of the Sandcastle, and the Leap of Shame through five hoops. Details in the [proposals](proposals.md#d--things-to-find)
 - Shortcuts like tunnels and cannons
-- Secret cars or towers you find once and keep
+- **Secrets you find once and keep:** a shopping cart as a car, once you've found all its wheels, and Gnorman the garden gnome as a tower who does nothing at all, until a boss walks past
 
 The best loot appears during waves and disappears after a while, so getting it is a risk.
 
@@ -319,16 +337,13 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 1. Towers earn XP from damage dealt, not last hits, so your car can't steal their upgrades. Towers that slow surfers earn XP when others damage them.
 2. Losing or getting wrecked in a race just means trying again.
 3. You get some garage points even when you lose a map.
-4. Garage points also unlock new cars and towers.
+4. Garage points unlock new cars. New towers come with the maps you beat. How that works with three maps is being worked out.
 5. The camera sits behind the car while you drive.
 
 ## Still to decide
 
-- The two upgrade paths for the decoy and the towers you unlock later
-- What each pair of merged towers becomes
-- Each car's favorite ground, tower bonus and unique trick
-- The unlock challenge for each driver
-- How many maps there are in total
+- What each pair of merged towers becomes. There are ten ideas in the [proposals](proposals.md#c--merged-towers).
+- How the five extra towers are unlocked with three maps
 
 ## First playable test
 
