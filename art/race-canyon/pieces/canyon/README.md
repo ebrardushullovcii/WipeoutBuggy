@@ -42,9 +42,9 @@ Metres, Z up. Paint is in the colour layer `Dye`, without textures. The material
 | **roadside.blend** | `Kick 1` to `3 • deck` | 02 | yes, you drive on it | 2,400 each | |
 | | `Kick • trim` (new) | 08 | no | 5,004 | |
 | | `Timber face 0` to `2` | 07 | no | about 5,150 each | 2,050 |
-| | `Pool Roofs • boardwalk` | 02 | yes, you drive on it | 12,224 | |
-| | `Pool Roofs • bents` | 07 | no | 2,376 | 950 |
-| | `Pool Roofs • trim` (new) | 07 | no | 4,275 | 1,573 |
+| | `Pool Roofs • boardwalk` | 02 | yes, you drive on it | 9,216 | |
+| | `Pool Roofs • bents` | 07 | no | 1,320 | 528 |
+| | `Pool Roofs • trim` (new) | 07 | no | 3,509 | 1,304 |
 | | `Sail 0` | 08 | no | 270 | |
 | | `Course sign • LEAP` and three more | 08 | no | about 570 each | |
 
