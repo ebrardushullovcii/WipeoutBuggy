@@ -119,9 +119,10 @@ The coast's test car starts from 4,000 random open spots in random directions, o
 
 Nothing outside this folder was changed. For a first drive, with belts standing still:
 
-1. Add the rows from [data](data) to the tables with the same names, and a `Race` row for the map in `unlocks.csv`. Nobody can pick the map without it.
+1. Add the rows from [data](data) to the tables with the same names (the game's own `map_zones.csv` has these places already, with a unique `Name` for each), and a `Race` row for the map in `unlocks.csv`. Nobody can pick the map without it.
 2. Add `Airport=[(1,-50.)]` to `STAGES` and `Airport='map-airport/map-airport.blend'` to `MAPS` in `../map-coast/source/grid.py`, and run it. It writes the same grid as `data/ground-airport.bin.gz`, and the note that the ground was checked.
-3. Import the map like the others. [launch.json](launch.json) has the engine's launch and no water.
+3. Copy `data/ground-airport-flight9.bin.gz` into the game's `data` folder, next to the other ground files and under the same name. Without it people walk through Flight 9 after the landing.
+4. Import the map like the others. [launch.json](launch.json) has the engine's launch and no water.
 
 For the belts and Flight 9. The code for this is written separately, together with the tricks of the other new maps, and reads the places from this folder:
 
