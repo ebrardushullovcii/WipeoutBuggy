@@ -149,7 +149,10 @@ namespace MergedTowers
 		for (int32 r = 0; r < One.Site->Near.Num(); ++r) if (One.Site->Near[r].X < Closest) { Closest = One.Site->Near[r].X; Beside = Round.Map().Roads[r].At(One.Site->Near[r].Y); }
 		if (((FVector(Beside.X, Beside.Y, 0) - Where) | Front) < 0.) Front = -Front;
 		const float Floor = Round.Crowd()->Ground(FVector2f(Where.X, Where.Y), FMath::Max(One.GetActorLocation().Z, Two.GetActorLocation().Z) + 100.);
-		const FVector Stand(Where.X, Where.Y, FMath::Min3((float)One.GetActorLocation().Z, (float)Two.GetActorLocation().Z, Floor)); // a little too deep looks better than floating
+		// A little too deep looks better than floating. But squares on a slope have blocks under them, and it stands on those.
+		const bool bBlocks = One.Site->Base > 0.f || Two.Site->Base > 0.f;
+		const float Lower = FMath::Min((float)One.GetActorLocation().Z, (float)Two.GetActorLocation().Z);
+		const FVector Stand(Where.X, Where.Y, bBlocks ? Lower : FMath::Min(Lower, Floor));
 		const FRotator Facing(0, FMath::RadiansToDegrees(FMath::Atan2(Front.Y, Front.X)) - 90., 0); // the front is +Y
 
 		ATowerActor* Tower = Round.GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), FTransform(Facing, Stand));
@@ -401,7 +404,10 @@ void FMergedAct::Think(float Dt, TArray<FSurfer*>& InRange)
 	}
 	else if (T.Cooldown <= 0.f)
 	{
-		if (Targets().Num() >= FMerged::Least) Attack(); else T.Cooldown = 0.25f; // look again soon
+		// A boss is worth it even when it comes alone.
+		const TArray<FSurfer*> Them = Targets();
+		if (Them.Num() >= FMerged::Least || Them.ContainsByPredicate([](const FSurfer* S) { return S->Info->bBoss; })) Attack();
+		else T.Cooldown = 0.25f; // look again soon
 	}
 	Always(Dt);
 }
