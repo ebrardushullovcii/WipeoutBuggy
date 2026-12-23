@@ -203,6 +203,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 |---|---|
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
+| Changed `map_shapes.json`, the invisible shapes that keep cars from getting stuck | The same, and with `-Map Redwater` or `-Map Dam` for those. The four humps in the garage are on every map |
 | Only the cars changed | `.\Import-Art.ps1 -Only cars` |
 | Any of the newer enemies changed: rubber surfers, leaders, chains, their gear, or the ten with a job of their own | `.\Import-Enemies.ps1` |
 | New drivers | `.\Import-Art.ps1 -Only drivers` |

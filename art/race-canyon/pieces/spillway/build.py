@@ -2,13 +2,13 @@
 
   python build.py        writes spillway.blend and spillway-lods.blend next to this file
 
-Metres, Z up. The origin is the middle of the jump's lip. +Y is the way the cars fly, +X is to their right. The far side is 26 m away and 8.4 m lower, the water 18 m below."""
+Metres, Z up. The origin is the middle of the jump's lip. +Y is the way the cars fly, +X is to their right. The far side is 20 m away and 6.8 m lower, the water 18 m below."""
 import os,sys
 FOLDER=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.path.join(FOLDER,'..'))
 from race_kit import *
 WET=-18.;HALF=36.                                                      # height of the water, half the length of the two walls
 near=lambda z:float(np.interp(z,[-20,-18,-8,-2,0],[6.6,5.2,3.65,2.6,2.45]))         # the wall under the lip, just in front of the ground
-far=lambda z:float(np.interp(z,[-20,-18,-9,-8.5],[20.2,21.1,22.9,22.95]))          # the wall under the far side
+far=lambda z:float(np.interp(z,[-20,-18,-7.4,-6.9],[14.2,15.1,16.9,16.95]))          # the wall under the far side
 WATER,PALE,FOAM_='1583a4','4cc3d2','ecfbff';BROWN='8a5636'
 rim=lambda u:float(np.interp(abs(u),[0,18,24,27,31,36],[-.42,-.5,-.95,-1.3,-1.15,-.1]))
 def stone(top):
@@ -21,25 +21,25 @@ def leaves_on(b,place,n,seed,s=(.4,.75)):drift(b,place,n,seed,s)
 
 def walls():
  """Both walls, with their kerbs and the writing."""
- co,en,lv=Batch(1),Batch(2),Batch(3);du=1.5*(1,1.6,3,6)[level()];us=np.linspace(-HALF,HALF,int(2*HALF/du)+1);z2=np.linspace(-19.6,-8.75,(9,6,4,3)[level()])
- co.sheet(lambda u,v:V((u,far(v),v)),us,z2,stone(-8.6))
+ co,en,lv=Batch(1),Batch(2),Batch(3);du=1.5*(1,1.6,3,6)[level()];us=np.linspace(-HALF,HALF,int(2*HALF/du)+1);z2=np.linspace(-19.6,-7.15,(9,6,4,3)[level()])
+ co.sheet(lambda u,v:V((u,far(v),v)),us,z2,stone(-7))
  rows=(12,8,5,3)[level()];co.sheet(lambda u,v:V((-u,near(-19.6+(rim(u)+19.6)*v),-19.6+(rim(u)+19.6)*v)),us,np.linspace(0,1,rows),stone(-1))
  # kerbs in the colours of the dam's road
  n=(36,24,12,6)[level()];w=2*HALF/n
  for i in range(n):
-  u=-HALF+w*(i+.5);c=orange if i%2 else cream;en.box((u,24.35,-8.78),(w-.03,3.1,.36),c,None,.06);z=rim(u);r=degrees(atan2(rim(u+.5)-rim(u-.5),1));en.box((0,0,0),(w/cos(radians(r))-.02,1.25,.42),c,at(u,2.45,z)@rot('Y',-r),.06)
+  u=-HALF+w*(i+.5);c=orange if i%2 else cream;en.box((u,18.35,-7.18),(w-.03,3.1,.36),c,None,.06);z=rim(u);r=degrees(atan2(rim(u+.5)-rim(u-.5),1));en.box((0,0,0),(w/cos(radians(r))-.02,1.25,.42),c,at(u,2.45,z)@rot('Y',-r),.06)
  for s in (-1,1):                                                       # ribs, and a pier at every end
   for u in ((19.3,27.6) if level()<3 else ()):
-   P=[(s*u+i*.55,f(z)+d*e,z) for f,d,zs in ((far,-1,(-19.6,-9.2)),) for z in zs for e in (0,.75 if z<-10 else .45) for i in (-1,1)];co.add(P,[[2,3,7,6],[0,2,6,4],[1,5,7,3],[4,6,7,5]],stone(-8.6),False,None,.02,(s*u,far(-14)+.4,-14))
-  co.box((s*(HALF+.9),23.,-13.9),(2.4,5.2,12.6),stone(-7),None,.12);en.box((s*(HALF+.9),23.,-7.45),(2.8,5.6,.4),cream,None,.08)
+   P=[(s*u+i*.55,f(z)+d*e,z) for f,d,zs in ((far,-1,(-19.6,-7.6)),) for z in zs for e in (0,.75 if z<-10 else .45) for i in (-1,1)];co.add(P,[[2,3,7,6],[0,2,6,4],[1,5,7,3],[4,6,7,5]],stone(-7),False,None,.02,(s*u,far(-14)+.4,-14))
+  co.box((s*(HALF+.9),17.,-13.1),(2.4,5.2,14.2),stone(-5.4),None,.12);en.box((s*(HALF+.9),17.,-5.85),(2.8,5.6,.4),cream,None,.08)
   co.box((s*(HALF+.9),3.1,-9.4),(2.4,5.,20.8),stone(2),None,.12);en.box((s*(HALF+.9),3.1,1.15),(2.8,5.4,.4),cream,None,.08)
-  if s>0:leaves_on(lv,lambda q,s=s:V((s*(HALF+.9)+q.uniform(-1.1,1.1),23+q.uniform(-2.4,2.4),-7.22)),16,5)
+  if s>0:leaves_on(lv,lambda q,s=s:V((s*(HALF+.9)+q.uniform(-1.1,1.1),17+q.uniform(-2.4,2.4),-5.62)),16,5)
  S=at(HALF+.9,1.6,4.6)@rot('Z',-8)@rot('X',90)                          # a sign for visitors from the desert, on the right before the jump
  for x in (-2.9,2.9):p=S@V((x,-1.6,-.25));en.box((p.x,p.y,1.7),(.36,.36,5.),steel,None,.05)
  en.box((0,0,-.12),(8.5,3.5,.26),dark(CORAL,.35),S,.05);T=panel(en,S@at(0,0,-.05),8.6,3.6,.34,'fff3dc',CORAL,.2)
  if level()<3:words(en,flat(T),'CAREFUL!',7.2,1.1,CORAL,0,.82,.08,level()<2,.01);words(en,flat(T),'REAL WATER',7.6,1.3,NAVY,0,-.7,.08,level()<2,.01)
  # the writing on the wall, for everyone who can read it too late. And for those who look back
- lean=(far(-18)-far(-9))/9.;Z1=V((0,-lean,1)).normalized();F=face((0,far(-11.55)-.02,-11.55),X,Z1)
+ lean=(far(-18)-far(-7.4))/10.6;Z1=V((0,-lean,1)).normalized();F=face((0,far(-11.55)-.02,-11.55),X,Z1)
  quad(en,F,-18.2,18.2,-2.25,2.25,.03,worn(CORAL,.12,.5,.12));quad(en,F,-17.9,17.9,-1.95,1.95,.045,'fff3dc')
  words(en,flat(F),'NO JUMPING',34.,3.05,CORAL,0,0,.28 if level()<2 else .08,True,.006,edge=dark(CORAL,.35))
  lean=(near(-14)-near(-8))/6.;K=face((0,near(-6.6)+.03,-6.6),-X,V((0,-lean,1)));words(en,flat(K),'TOLD YOU SO',34,4.4,CREAM,0,0,.3 if level()<2 else .1,level()<2,.006,edge=CORAL)
@@ -76,7 +76,7 @@ def river():
  def c(p):
   u,y=p[0],p[1];edge=min(y-near(WET),far(WET)-y) if abs(u)<HALF+3 else 9;n=noise3((u*.11+4,y*1.15+.6*sin(u*.12),0),1.);f=.6*step(.7,.84,n)+.8*step(1.1,.1,edge+1.1*(noise3((u*.5,y,1),1)-.5))
   if 57<u<114:f+=step(7.5,.5,abs(y-14)+3*(noise3((u*.5,y*.5,2),1)-.5))
-  for s in (-1,1):f+=.9*step(5,.8,hypot(u-s*23.4,y-18.2)+1.5*(noise3((u,y,3),.9)-.5))
+  for s in (-1,1):f+=.9*step(5,.8,hypot(u-s*23.4,y-12.2)+1.5*(noise3((u,y,3),.9)-.5))
   for x,z in TEETH:f+=.8*step(1.3,.4,abs(z-y))*step(-7,-1,u-x)*step(.5,0,u-x)
   return mix(mix(WATER,PALE,.55*step(.3,.7,noise3((u*.07,y*.35,5),1.))),FOAM_,min(f,1)*(1,1,.35,.2)[level()])
  P=[V((u,y,WET)) for y in ys for u in us];n=len(us);b.add(P,[[j*n+i,j*n+i+1,j*n+n+i+1,j*n+n+i] for j in range(len(ys)-1) for i in range(n-1)],c,False,None,0);return {'river':b}

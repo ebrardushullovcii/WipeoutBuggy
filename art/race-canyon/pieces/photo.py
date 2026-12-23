@@ -8,7 +8,7 @@ file,out,*names=sys.argv[1:];out=os.path.abspath(out);bpy.ops.wm.open_mainfile(f
 J=jumps[3][0];P=lambda a,u=0,h=0:V([float(k) for k in cross(a,u)])+V((0,0,h));yaw=lambda a:float(line(a)[2]);LIP=float(cross(J,0)[2])
 AIR=lambda l,u,h,n:(V((*P(J+l,u)[:2],LIP+h)),yaw(J+l),n)                 # a buggy in the air, h above the height of the lip
 VIEW=dict(start=(P(-30,-7,6.5),P(40,-2.5,7.2),24,[(P(-3,-3.5),yaw(0),0),(P(-3,3.5),yaw(0),0),(P(-10,-3.5),yaw(0),0),(P(-10,3.5),yaw(0),0)]),
- jump=(V((*P(J-6,2)[:2],LIP+7)),V((*P(J+26,3.5)[:2],LIP-9)),20,[AIR(7,-2,.9,-.04)]),
+ jump=(V((*P(J-6,2)[:2],LIP+7)),V((*P(J+20,3.5)[:2],LIP-9)),20,[AIR(7,-2,.9,-.04)]),
  back=(P(J+58,-20,11),V((*P(J,15)[:2],LIP-3.5)),24,[AIR(20,2,.4,-.1),AIR(5,-6,1.3,.08)]),
  weir=(V((*P(J+27,20)[:2],LIP+2)),V((*P(J+12,80)[:2],LIP-9)),22,[]),
  ramp=(P(J-31,-4,5.6),P(J-2,1.5,2.6),22,[(P(J-9,3)+V((0,0,float(ramp_z(3,J-9,3)-cross(J-9,3)[2]))),yaw(J-9),.0)]),

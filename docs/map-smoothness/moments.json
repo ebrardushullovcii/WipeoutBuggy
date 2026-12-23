@@ -1,0 +1,398 @@
+{
+ "units": "Unreal centimeters, yaw in degrees, speed in m/s, seconds since the drive began",
+ "game_code": "next at a0963820",
+ "moments": [
+  {
+   "spot": 1,
+   "picture": "1-pipe-dream-ramp-over-road.jpg",
+   "map": "PipeDream",
+   "car": "Buggy",
+   "upgrades": "today's",
+   "driver": "racer",
+   "seed": 100001,
+   "what": "bump",
+   "one_second_before": {
+    "x": 24423,
+    "y": -2050,
+    "z": 1433,
+    "yaw": 47.1,
+    "speed": 20.9,
+    "seconds": 14.45
+   },
+   "at_the_moment": {
+    "x": 26056,
+    "y": -784,
+    "z": 1385,
+    "yaw": 29.6,
+    "speed": 13.8,
+    "seconds": 15.45
+   }
+  },
+  {
+   "spot": 2,
+   "picture": "2-garage-barriers.jpg",
+   "map": "Coast",
+   "car": "Buggy",
+   "upgrades": "all",
+   "driver": "jumper",
+   "seed": 100441,
+   "what": "stop",
+   "one_second_before": {
+    "x": 5808,
+    "y": -11116,
+    "z": 2014,
+    "yaw": -156.9,
+    "speed": 19.0,
+    "seconds": 97.82
+   },
+   "at_the_moment": {
+    "x": 3943,
+    "y": -11907,
+    "z": 1795,
+    "yaw": -155.6,
+    "speed": 4.1,
+    "seconds": 98.82
+   }
+  },
+  {
+   "spot": 3,
+   "picture": "3-geyser-gully-wall.jpg",
+   "map": "Coast",
+   "car": "Buggy",
+   "upgrades": "all",
+   "driver": "fast",
+   "seed": 100606,
+   "what": "stop",
+   "one_second_before": {
+    "x": 564,
+    "y": 3674,
+    "z": 405,
+    "yaw": 165.0,
+    "speed": 18.8,
+    "seconds": 39.38
+   },
+   "at_the_moment": {
+    "x": -344,
+    "y": 4293,
+    "z": 186,
+    "yaw": 118.6,
+    "speed": 2.4,
+    "seconds": 40.38
+   }
+  },
+  {
+   "spot": 3,
+   "picture": "3-geyser-gully-rocks.jpg",
+   "map": "Coast",
+   "car": "Buggy",
+   "upgrades": "today's",
+   "driver": "explorer",
+   "seed": 100903,
+   "what": "stop",
+   "one_second_before": {
+    "x": 765,
+    "y": 617,
+    "z": 57,
+    "yaw": -93.7,
+    "speed": 5.5,
+    "seconds": 46.87
+   },
+   "at_the_moment": {
+    "x": 905,
+    "y": -80,
+    "z": 96,
+    "yaw": -98.4,
+    "speed": 1.8,
+    "seconds": 47.87
+   }
+  },
+  {
+   "spot": 4,
+   "picture": "4-redwater-town-gaps.jpg",
+   "map": "Redwater",
+   "car": "Buggy",
+   "upgrades": "today's",
+   "driver": "jumper",
+   "seed": 100331,
+   "what": "stop",
+   "one_second_before": {
+    "x": -2962,
+    "y": 10669,
+    "z": 799,
+    "yaw": -57.3,
+    "speed": 5.3,
+    "seconds": 26.3
+   },
+   "at_the_moment": {
+    "x": -3398,
+    "y": 11010,
+    "z": 585,
+    "yaw": 19.8,
+    "speed": 1.6,
+    "seconds": 27.3
+   }
+  },
+  {
+   "spot": 5,
+   "picture": "5-pipe-dream-jump-4.jpg",
+   "map": "PipeDream",
+   "car": "Buggy",
+   "upgrades": "none",
+   "driver": "racer",
+   "seed": 100012,
+   "what": "missed",
+   "one_second_before": {
+    "x": 129107,
+    "y": 40583,
+    "z": 5442,
+    "yaw": -2.9,
+    "speed": 14.4,
+    "seconds": 160.35
+   },
+   "at_the_moment": {
+    "x": 130105,
+    "y": 40540,
+    "z": 4504,
+    "yaw": 4.5,
+    "speed": 9.5,
+    "seconds": 161.35
+   }
+  },
+  {
+   "spot": 5,
+   "picture": "5-pipe-dream-jump-2.jpg",
+   "map": "PipeDream",
+   "car": "MonsterTruck",
+   "upgrades": "none",
+   "driver": "racer",
+   "seed": 100080,
+   "what": "missed",
+   "one_second_before": {
+    "x": 67694,
+    "y": 8134,
+    "z": 3116,
+    "yaw": 41.0,
+    "speed": 12.5,
+    "seconds": 71.63
+   },
+   "at_the_moment": {
+    "x": 68473,
+    "y": 8830,
+    "z": 2152,
+    "yaw": 29.2,
+    "speed": 12.2,
+    "seconds": 72.63
+   }
+  },
+  {
+   "spot": 6,
+   "picture": "6-coast-bank.jpg",
+   "map": "Coast",
+   "car": "Buggy",
+   "upgrades": "none",
+   "driver": "fast",
+   "seed": 100760,
+   "what": "stop",
+   "one_second_before": {
+    "x": 12415,
+    "y": -4425,
+    "z": 1255,
+    "yaw": -172.4,
+    "speed": 13.1,
+    "seconds": 89.73
+   },
+   "at_the_moment": {
+    "x": 11081,
+    "y": -4848,
+    "z": 1166,
+    "yaw": -177.8,
+    "speed": 3.6,
+    "seconds": 90.73
+   }
+  },
+  {
+   "spot": 7,
+   "picture": "7-dam-town-slope.jpg",
+   "map": "Dam",
+   "lake_empty": true,
+   "car": "Buggy",
+   "upgrades": "today's",
+   "driver": "jumper",
+   "seed": 100397,
+   "what": "stop",
+   "one_second_before": {
+    "x": -2438,
+    "y": -10958,
+    "z": 1590,
+    "yaw": -5.7,
+    "speed": 6.8,
+    "seconds": 43.73
+   },
+   "at_the_moment": {
+    "x": -2058,
+    "y": -10553,
+    "z": 1729,
+    "yaw": 88.4,
+    "speed": 1.9,
+    "seconds": 44.73
+   }
+  },
+  {
+   "spot": 7,
+   "picture": "7-dam-town-roof-edge.jpg",
+   "map": "Dam",
+   "lake_empty": true,
+   "car": "MonsterTruck",
+   "upgrades": "all",
+   "driver": "explorer",
+   "seed": 100069,
+   "what": "stop",
+   "one_second_before": {
+    "x": -2436,
+    "y": -14304,
+    "z": 1588,
+    "yaw": -161.2,
+    "speed": 14.3,
+    "seconds": 99.97
+   },
+   "at_the_moment": {
+    "x": -3657,
+    "y": -14733,
+    "z": 1955,
+    "yaw": -157.2,
+    "speed": 2.7,
+    "seconds": 100.97
+   }
+  },
+  {
+   "spot": 8,
+   "picture": "8-redwater-mine.jpg",
+   "map": "Redwater",
+   "car": "Buggy",
+   "upgrades": "all",
+   "driver": "offroad",
+   "seed": 100353,
+   "what": "stop",
+   "one_second_before": {
+    "x": -14532,
+    "y": -7061,
+    "z": 622,
+    "yaw": -165.5,
+    "speed": 21.7,
+    "seconds": 94.8
+   },
+   "at_the_moment": {
+    "x": -16606,
+    "y": -7597,
+    "z": 634,
+    "yaw": -165.3,
+    "speed": 4.1,
+    "seconds": 95.8
+   }
+  },
+  {
+   "spot": 9,
+   "picture": "9-sand-ferry.jpg",
+   "map": "Redwater",
+   "car": "Buggy",
+   "upgrades": "today's",
+   "driver": "fast",
+   "seed": 100155,
+   "what": "stop",
+   "one_second_before": {
+    "x": 10896,
+    "y": -18198,
+    "z": 1244,
+    "yaw": 100.6,
+    "speed": 17.2,
+    "seconds": 137.02
+   },
+   "at_the_moment": {
+    "x": 11301,
+    "y": -19872,
+    "z": 757,
+    "yaw": -78.2,
+    "speed": 6.4,
+    "seconds": 138.02
+   }
+  },
+  {
+   "spot": 9,
+   "picture": "9-express-ferry.jpg",
+   "map": "Redwater",
+   "car": "ShoppingCart",
+   "upgrades": "all",
+   "driver": "careful",
+   "seed": 100638,
+   "what": "flip",
+   "one_second_before": {
+    "x": -18866,
+    "y": -2486,
+    "z": 952,
+    "yaw": 8.1,
+    "speed": 4.8,
+    "seconds": 123.12
+   },
+   "at_the_moment": {
+    "x": -18900,
+    "y": -2266,
+    "z": 1133,
+    "yaw": 50.4,
+    "speed": 2.9,
+    "seconds": 124.12
+   }
+  },
+  {
+   "spot": 10,
+   "picture": "10-salt-rush-jump-1.jpg",
+   "map": "SaltRush",
+   "car": "Lawnmower",
+   "upgrades": "today's",
+   "driver": "racer",
+   "seed": 100028,
+   "what": "missed",
+   "one_second_before": {
+    "x": 34304,
+    "y": 17,
+    "z": 1876,
+    "yaw": 6.8,
+    "speed": 12.0,
+    "seconds": 32.22
+   },
+   "at_the_moment": {
+    "x": 35343,
+    "y": 132,
+    "z": 1219,
+    "yaw": -2.9,
+    "speed": 8.6,
+    "seconds": 33.22
+   }
+  },
+  {
+   "spot": 10,
+   "picture": "10-salt-rush-jump-3.jpg",
+   "map": "SaltRush",
+   "car": "Lawnmower",
+   "upgrades": "today's",
+   "driver": "racer",
+   "seed": 100072,
+   "what": "missed",
+   "one_second_before": {
+    "x": 100972,
+    "y": -5147,
+    "z": 3505,
+    "yaw": -73.0,
+    "speed": 2.5,
+    "seconds": 131.33
+   },
+   "at_the_moment": {
+    "x": 101017,
+    "y": -4984,
+    "z": 3173,
+    "yaw": -124.9,
+    "speed": 9.0,
+    "seconds": 132.33
+   }
+  }
+ ]
+}

@@ -53,7 +53,7 @@ def build():
   shoulder_=ramp_z(i,np.minimum(p+l,p),u)-.082+np.maximum(l,0)*(m-.083*ease(20,27,abs(u)))
   z+=ease(-25,-18,l)*ease(4,2.05,l)*ease(37,28.5,abs(u))*(shoulder_-z)
   z-=.37*ease(.04,1.85,l)*ease(5,3,l)*ease(32,27,abs(u))
-  bed=float(grade(p+gap))-(8.,13.,9.,12.)[i];reach=(95.,62.,80.,120.)[i]      # each gap is a river bed that runs on to both sides
+  bed=float(grade(p+gap))-(8.,14.5,9.,13.6)[i];reach=(95.,62.,80.,120.)[i]      # each gap is a river bed that runs on to both sides
   c=l-gap/2-(0 if i==1 else 7*np.sin(u*.03))*ease(45,80,abs(u));half=gap/2-2.+ease(45,90,abs(u))*4
   cut=ease(half+.05,half-3.3,abs(c))*ease(reach,reach-22,abs(u)+4*N)*ease(4,12,np.where((S>p-60)&(S<p+run),99,e))
   z+=cut*(np.minimum(bed+.5*Q,z)-z)
@@ -70,7 +70,7 @@ def build():
  g=1-B;meadow=g*ease(.95,.55,slope);dye('d8ac3c',g);dye('4f9b56',meadow*ease(-.15,.5,M+.7*N));dye('b9622f',meadow*ease(.45,.95,Q+.4*F)*.8);dye('8d93a0',g*ease(.7,1.05,slope))
  dye('a65a36',B*.7*ease(3.2,.2,e+.4*F+.5*Q)*ease(-3,-1,e));dye('9c6a35',g*.6*ease(3.2,.2,e+.4*F+.5*Q)*ease(-3,-1,e))
  for i,(p,_,_,_,gap) in enumerate(jumps):                               # pale river beds
-  x0,y0,t0=line(p);l=(xx-x0)*cos(t0)+(yy-y0)*sin(t0);u=(xx-x0)*sin(t0)-(yy-y0)*cos(t0);dye('ffe3b0' if i<2 else '6f8f96',(abs(l-gap/2)<gap/2+14)*(abs(u)<125)*ease(3.5,1.5,z-(float(grade(p+gap))-(8.,13.,9.,12.)[i])))
+  x0,y0,t0=line(p);l=(xx-x0)*cos(t0)+(yy-y0)*sin(t0);u=(xx-x0)*sin(t0)-(yy-y0)*cos(t0);dye('ffe3b0' if i<2 else '6f8f96',(abs(l-gap/2)<gap/2+14)*(abs(u)<125)*ease(3.5,1.5,z-(float(grade(p+gap))-(8.,14.5,9.,13.6)[i])))
  def colour(k,off):
   c=n[k+'_c'].astype(float);c=np.stack([map_coordinates(c[...,j],[yy-off[1]-n[k+'_y'][0],xx-off[0]-n[k+'_x'][0]],order=1,mode='nearest') for j in range(3)],-1);return np.clip(c,0,1)**(1/2.2)
  for k,off,wt in (('red',RED,wr),('dam',DAM,wd)):
