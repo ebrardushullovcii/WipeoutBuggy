@@ -18,7 +18,9 @@ The ninth baby for the roof tower, the car weapon that puts a mini version of on
 | ![Whistler's baby](renders/whistler.jpg) | ![The face](renders/face.jpg) | ![The cap slips](renders/cap-slips.jpg) |
 | ![Holding his breath](renders/holds-his-breath.jpg) | ![Fire](renders/fires.jpg) | ![Feet and bib](renders/feet.jpg) |
 
-![The swimming ring](renders/shot.jpg)
+| Without the seat | What he throws |
+|---|---|
+| ![Without the seat](renders/alone.jpg) | ![The swimming ring](renders/shot.jpg) |
 
 ## Pieces
 
