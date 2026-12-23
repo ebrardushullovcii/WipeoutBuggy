@@ -277,6 +277,8 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 		if (M.Time >= Seconds(S, "Entrance", Kind.Entrance / 30.f)) { M.bArrived = true; Over(S, M); }
 		return true;
 	}
+	// Something outside FFreshBosses cut the move short, such as Gnorman throwing him back into the sea.
+	if (!M.Does.IsNone() && S.Boss.Act != Busy) { Over(S, M); M.Rolls = 0.f; M.bDown = false; }
 
 	// Worn down in steps, like the tank. The suitcase does that in its own fight.
 	if (M.Who != EFreshBoss::Baggage)
