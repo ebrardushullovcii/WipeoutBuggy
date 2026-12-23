@@ -328,7 +328,7 @@ Falling into a gorge or off the edge should never feel like a punishment. There'
 **The last wave at the giant dam has it all:**
 
 1. **All four old bosses come back** to help their king, each with 30% of their health.
-2. **The lake comes back twice,** when the king falls below 66% and 33%. It rises to 10 m within 2 seconds, stays for 8 and drains in 2. That's when you need to surf.
+2. **The lake comes back twice,** when the king falls below 66% and 33%. It rises to 9 m within 2 seconds, stays for 8 and drains in 2. That's when you need to surf.
 3. **The last ride counts:** along the way there are surfers and rings to collect by steering, all of them extra garage points. You still can't fail.
 4. **The dam bursts behind you:** cracks first, then water shoots through, and it breaks as you fly off the top.
 
