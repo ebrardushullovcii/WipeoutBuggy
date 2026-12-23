@@ -8,7 +8,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));sys.dont_write_byt
 from tiles import *
 S=684;HERE=os.path.dirname(os.path.abspath(__file__));F='/System/Library/Fonts/Supplemental/'
 pal=dict(skin='9b6a55',skindark='5f3c33',tusk='f1e2bd',cream='f3e6c4',red='d8342a',reddark='8f1f22',navy='203648',rub='17222d',steel='93a7a8',gold='e0a01c',orange='f07a22',teal='16918f',yellow='eab60c',white='fdf8ee',pink='d98480',
- timber='efe3c6',wood='a86238',rope='dcb274',suit='d8342a',towel='17828a',mouth='4a1319',beacon='4fd0ff',halo='ffd45a',slate='44566b',belly='7d93a3',shorts='d8342a',emblem='f3e6c4',sign='d8342a',norun='f3e6c4',closed='d8342a',taxi='eab60c',bus='17828a',plaster='e9b58c',hazard='f3e6c4',check='eab60c',tank='f3e6c4')
+ timber='efe3c6',wood='a86238',rope='dcb274',suit='d8342a',towel='17828a',mouth='4a1319',beacon='4fd0ff',halo='ffd45a',slate='a56a45',belly='f8e3bd',shorts='e8301f',emblem='f3e6c4',sign='d8342a',norun='f3e6c4',closed='d8342a',taxi='eab60c',bus='17828a',plaster='e9b58c',hazard='f3e6c4',check='eab60c',tank='f3e6c4')
 rough=dict(tusk=135,white=70,steel=120,gold=95,navy=170,rub=195,slate=150,belly=165,skin=190,skindark=190,mouth=150,beacon=120,halo=120)
 metal=dict(steel=190,gold=175)
 hide={'skin','skindark','slate','belly'};cloth={'suit','towel','shorts','tank','orange','red','reddark','navy'};board={'timber','wood'};signs={'emblem','sign','norun','closed','taxi','bus','hazard','check'}
