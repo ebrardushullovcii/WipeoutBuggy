@@ -12,7 +12,7 @@ The design is in [docs/max-volume.md](../../../docs/max-volume.md).
 
 **The new jokes, only when they stand together:**
 
-- **BAD on her chest, GOOD on his.** On their backs it says GOOD COACH and BAD COACH, the other way round. They don't agree on that either.
+- **BAD on her chest, GOOD on his.** From behind you read the whole name: GOOD COACH, BAD COACH.
 - **One whistle on two strings.**
 - The kid in the pouch does the sums on a flip board. The front says AGAIN! and the back says = 16. When they are knocked out, the kid throws in the towel.
 - **TODAY'S PLAN** on the blackboard: her arrow, his arrow, BONK, and THEN AGAIN.
