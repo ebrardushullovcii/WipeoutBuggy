@@ -17,16 +17,18 @@ namespace SpeedTestPage
 	/** The sum of the last half second, and the text made of it. */
 	static bool bShowCost = false;
 	static double Spent[FFrameCost::Num] = {}, Whole = 0.0;
+	static float Elapsed = 0.f;
 	static int32 Frames = 0;
 
-	static void ShowCost(UTunePanel& Panel)
+	static void ShowCost(UTunePanel& Panel, float Dt)
 	{
-		if (!bShowCost || ASpeedTest::IsRunning() || !HasRound(Panel.World())) { Frames = 0; return; }
-		if (Frames == 0) { Whole = 0.0; for (double& Ms : Spent) Ms = 0.0; }
+		if (!bShowCost || ASpeedTest::IsRunning() || !HasRound(Panel.World())) { Frames = 0; Elapsed = 0.f; return; }
+		if (Frames == 0) { Whole = 0.0; Elapsed = 0.f; for (double& Ms : Spent) Ms = 0.0; }
 		++Frames;
+		Elapsed += Dt;
 		Whole += FPlatformTime::ToMilliseconds(GGameThreadTime);
 		for (int32 i = 0; i < FFrameCost::Num; ++i) Spent[i] += FFrameCost::Last[i];
-		if (Whole < 500.0) return;
+		if (Elapsed < 0.5f) return;
 		TArray<int32> Order;
 		double Ours = 0.0;
 		for (int32 i = 0; i < FFrameCost::Num; ++i) { Order.Add(i); Ours += Spent[i]; }
@@ -50,7 +52,7 @@ namespace SpeedTestPage
 			[] { return ASpeedTest::IsRunning() ? ASpeedTest::StatusText() : FString(TEXT("Enter")); });
 
 		P.Switch(TEXT("Show where the time goes"), "SpeedCost", [] { return bShowCost; }, [](bool b) { bShowCost = b; }).EveryCar();
-		Panel.EveryFrame([Me](float) { ShowCost(*Me); });
+		Panel.EveryFrame([Me](float Dt) { ShowCost(*Me, Dt); });
 
 		for (const ASpeedTest::FSceneInfo& S : ASpeedTest::Scenes())
 		{
