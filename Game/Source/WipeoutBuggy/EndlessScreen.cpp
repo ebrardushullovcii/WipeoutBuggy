@@ -498,6 +498,7 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 			AEndless* Me = Mine();
 			if (!Me || !Chosen.IsValid() || !Me->Move(*Chosen, s)) { Round->Noise2D("Denied"); return; }
 			bMoving = false;
+			Chosen = Round->TowerAt(s); // it was built anew there
 			Spots.Focus(Spot(TEXT("Tower"), Chosen->Index));
 		} });
 	}
@@ -524,7 +525,7 @@ void SEndlessScreen::PaintTowers(FPainter& P)
 	if (bMoving) { P.Wrapped(TEXT("Pick an empty square on the map. Its upgrades, its XP bar and its health go with it."), Low + FVector2f(0, 20), 480, EFont::Bold, 28); return; }
 	Button(P, "Move", TEXT("Move it, for free"), FKey(), FKey(), Low, EPlate::Teal, [this]
 	{
-		if (Round->AllTowers().Num() >= Round->Map().Sites.Num()) { Round->Noise2D("Denied"); return; } // no empty square
+		if (FBuildRules::Count(*Round) >= Round->Map().Sites.Num()) { Round->Noise2D("Denied"); return; } // no empty square
 		bMoving = true; Round->Noise2D("Click");
 	});
 	const int32 Back2 = E->Refund(*T);

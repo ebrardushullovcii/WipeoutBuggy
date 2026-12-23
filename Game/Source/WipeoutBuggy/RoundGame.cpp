@@ -1053,8 +1053,8 @@ ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
 bool ARoundGame::IsCrowded(int32 SiteIndex, FName Type) const
 {
 	const FTowerSite& S = Roads.Sites[SiteIndex];
-	if (S.bAdded) return false; // the rules looked already
-	for (const ATowerActor* T : Towers) if (T->Site->bAdded && FVector::Dist2D(T->Site->Where, S.Where) < FBuildRules::Between(T->Info->Name, Type) * 100.f - 1.f) return true;
+	// Two squares are always fine. A free place whose tower was sold may have got a neighbour since.
+	for (const ATowerActor* T : Towers) if (T->Site != &S && (T->Site->bAdded || S.bAdded) && FVector::Dist2D(T->Site->Where, S.Where) < FBuildRules::Between(T->Info->Name, Type) * 100.f - 1.f) return true;
 	return false;
 }
 

@@ -1,6 +1,7 @@
 #include "TowerActor.h"
 #include "ClamAct.h"
 #include "Endless.h"
+#include "MergedTowers.h"
 #include "WhistlerAct.h"
 #include "TowerAct.h"
 #include "Components/CapsuleComponent.h"
@@ -239,7 +240,7 @@ int32 ATowerActor::Price(int32 Path) const { return Tier[Path] < 6 ? FClam::Pric
 
 bool ATowerActor::CanUpgrade(int32 Path) const
 {
-	if (Tier[Path] >= 6 || Info->Name == "Gnorman") return false;
+	if (Tier[Path] >= 6 || Info->Name == "Gnorman" || MergedTowers::IsMerged(*this)) return false;
 	const int32 Side = FMath::RoundToInt(FGameData::Get().Rule("OffPathTiers"));
 	// Going past the side limit makes this the main path, and only one path can be that.
 	return Tier[Path] < AEndless::SideTiers(Round, Side) || Tier[1 - Path] <= AEndless::SideTiers(Round, Side);
