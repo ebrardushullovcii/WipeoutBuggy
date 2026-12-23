@@ -90,7 +90,7 @@ export class Brain {
       const p = front/len, late = p > 0.8 ? 3 : p > 0.6 ? 1.6 : 1; danger = Math.max(danger, late*n/20); const eta = Math.sqrt((x/n-c.x)**2 + (y/n-c.y)**2)/v;
       const backed = g.towers.some(tw => !tw.ko && d2(tw, {x: x/n, y: y/n}) < 900); const want = st.fight + (1 - st.fight) * (p > 0.72 ? 1.3 : backed ? 0.7 : 0.05); offer(want * late * Math.min(3, 0.6 + n/12) / (1 + eta/12) * (hurt ? 0.5 : 1), {x: x/n, y: y/n, orbit: hurt ? 13 : st.keepAway ?? 7});
     }
-    const fl = g.enemies.filter(e => e.fly && d2(e, tank) < 8000); if (fl.length) { const at = fl.filter(e => d2(e, tank) < 1000); offer((0.5 + fl.length/8)*(st.fight*0.5 + 0.5) + (at.length ? 1 + g.skill() : 0), {x: (at[0] ?? fl[0]).x, y: (at[0] ?? fl[0]).y, orbit: 5}); } // the game warns when somebody is at the tank
+    const fl = g.enemies.filter(e => e.fly && d2(e, tank) < 8000); if (fl.length) { const at = fl.filter(e => d2(e, tank) < 1000); offer((0.5 + fl.length/8)*(st.fight*0.5 + 0.5) + (at.length ? (1 + g.skill())*(this.o.alarm ?? 1) : 0), {x: (at[0] ?? fl[0]).x, y: (at[0] ?? fl[0]).y, orbit: 5}); } // the game warns when somebody is at the tank
     if (st.fight > 0.5) for (const e of g.enemies) if (e.boss && !e.hidden) offer(1.2, {x: e.x, y: e.y, orbit: e.fly ? 5 : 10}); // a jump right next to a flying boss brings him down
     if (g.drops.length) for (let i = 0; i < 5; i++) { const p = g.drops[Math.floor(this.rand()*g.drops.length)]; let xp = 0; for (const o of g.drops) if (d2(o, p) < 225) xp += o.xp; const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.xp * Math.min(3, xp/25) / (1 + eta/6) / (1 + danger*0.3), p); }
     if (st.fight < 1 && !g.towers.every(tw => !tw.ko)) for (const tw of g.towers) if (tw.ko && g.xp < 30) offer(1, tw);

@@ -262,9 +262,27 @@ Today's buggy has 120 rounds behind each number, the others 75, so differences u
 
 ## A change to the simulated player
 
-**The simulated player now drives back when the tank is being hit.** Before, they ignored a few kites at the tank if a bigger crowd was somewhere else. The test driver in the real game weighs it about the same way.
+**The simulated player now drives back when the tank is being hit.** Before, they ignored a few kites at the tank if a bigger crowd was somewhere else. How quickly people really react decides a lot, so here are both. Today's buggy, average player:
 
-That makes all maps easier: today's buggy now wins 97% on medium and 86% on hard on the coast, and 90% and 71% on Redwater. **The tables above are from before this change.** I'll measure them again when the first automatic rounds with 15 waves from the real game are in, because then I can check which player is closer to the truth.
+| Wins | Medium, drives back | Medium, doesn't | Hard, drives back | Hard, doesn't |
+|---|---:|---:|---:|---:|
+| Coast | 97% | 89% | 86% | 70% |
+| Redwater | 90% | 87% | 71% | 64% |
+| Giant dam | 79% | 56% | 49% | 27% |
+
+The tables further up are from before this change, so they belong to "doesn't". The giant dam's own table belongs to "drives back".
+
+## The first rounds from the real game
+
+Three rounds on the coast on medium, one for each way of playing, all won by the game's test driver. Three rounds are far too few to change numbers, but they show where the simulation is right and where it isn't.
+
+- **Nearly the same:** XP, number of towers and crowd sizes in each wave, speed, boosting and drifting.
+- **Kites hurt the tank more in the game:** 473 and 587 health in two of the three rounds. The simulated player who drives back loses over 400 in at most 5% of rounds, the one who doesn't in up to 43%. The test driver has no rule for driving back, so that fits.
+- **The buggy does less of the damage in the game:** 24 to 35%, against 31 to 64% in the simulation. The reason isn't found yet.
+- **The buggy gets hit less in the game:** 133 to 195 damage, against 200 to 330. One reason is a bug that keeps car hunters from hitting a moving car. But hunters do only about 12 of that in the simulation, so there must be more.
+- **Rounds take longer in the game,** by up to a quarter.
+
+**Are waves 10 to 15 too easy?** The three rounds lost no tank health there. That's normal: in 48 to 83% of simulated rounds it's the same, depending on how you play. Still, nearly all lost rounds are lost in these waves.
 
 ## The 5-wave version
 
