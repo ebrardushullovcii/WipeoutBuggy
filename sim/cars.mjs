@@ -2,7 +2,7 @@
 // Levels can also be written as engine-suspension-tires-armor, like 10-0-0-0.
 import { runAll } from './pool.mjs';
 const [N0, car = 'Buggy', cars = 'new,today,full', diffs = 'Easy,Medium,Hard', mode = 'Normal', skill = '0.5'] = process.argv.slice(2), N = +N0 || 40, t0 = Date.now(), jobs = [], rows = [], STY = ['car', 'mixed', 'tower'];
-const playtest = mode === 'Playtest' ? {chests: false, brain: {types: {WaterCannon: 1, Freezer: 1}}} : {};
+const playtest = {};
 for (const difficulty of diffs.split(',')) for (const garage of cars.split(',')) { rows.push({difficulty, garage}); for (const style of STY) for (let s = 0; s < N; s++) jobs.push({difficulty, style, car, garage, mode, skill: +skill, seed: 5000 + s*13, ...playtest}); }
 const res = await runAll(jobs), pct = x => String(Math.round(x*100)).padStart(3) + '%';
 rows.forEach((r, k) => {

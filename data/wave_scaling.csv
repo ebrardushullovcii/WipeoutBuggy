@@ -14,8 +14,8 @@ N12,Normal,12,4,12,1.82,2,0,Heavy wave
 N13,Normal,13,4,15.3,1.89,2,0,Air raid
 N14,Normal,14,4,19.5,1.95,2,0,Everything at once
 N15,Normal,15,4,24.7,2.08,2,0,Final boss
-P01,Playtest,1,1,1,1,0,1,One road and one tower
-P02,Playtest,2,1,1.5,0.9,0,1,Bigger groups
-P03,Playtest,3,2,4.5,0.9,0,2,A second road opens
-P04,Playtest,4,3,6.8,0.8,0,3,A third road opens
-P05,Playtest,5,4,8.4,0.8,0,3,All four roads and a last rush for the tank
+P01,Playtest,1,1,1,1,2,0,One road and one tower
+P02,Playtest,2,1,1.7,0.9,2,0,Bigger groups
+P03,Playtest,3,2,6,0.9,3,0,A second road opens
+P04,Playtest,4,3,10.5,0.8,4,0,A third road opens
+P05,Playtest,5,4,15,0.8,4,0,All four roads and a last rush for the tank

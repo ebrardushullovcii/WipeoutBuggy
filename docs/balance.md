@@ -142,21 +142,22 @@ Medium, average player, mixing buggy and towers, with a buggy close to today's. 
 
 ## The 5-wave version
 
-The details below were measured before the garage change. The win rates in the first table are current.
+It now has loot: 2, 2, 3, 4 and 4 chests in its waves, all four towers, and only basic surfers. It takes about 8 minutes without pauses.
 
-It only uses basic surfers, the water cannon and the freezer. It takes about 8 minutes without pauses.
+| Wave | Roads | Surfers | Chests | Lasts |
+|---:|---:|---:|---:|---:|
+| 1 | 1 | 18 | 2 | 1:05 |
+| 2 | 1 | 38 | 2 | 1:05 |
+| 3 | 2 | 88 | 3 | 1:20 |
+| 4 | 3 | 150 | 4 | 1:40 |
+| 5 | 4 | 230, then a last rush of 60 | 4 | 2:00 |
 
-| Wave | Roads | Surfers | Lasts |
-|---:|---:|---:|---:|
-| 1 | 1 | 18 | 1:15 |
-| 2 | 1 | 38 | 1:20 |
-| 3 | 2 | 88 | 1:30 |
-| 4 | 3 | 150 | 1:45 |
-| 5 | 4 | 230, then a last rush of 60 | 2:05 |
+- **Why the surfers are tougher now:** with chests and the old health, everyone won every round, even on hard. In waves 2 to 5 they have 13, 33, 54 and 79% more health than before.
+- **On medium** players win 93 to 100%, and the tank gets hit in the last wave in 40 to 67% of rounds.
+- **On hard** an average player wins 60 to 87%, most often when they focus on the buggy.
+- **About 12 chests are opened per round,** 9 when focusing on towers. The buggy does 50 to 60% of the damage. A super weapon is a rare treat in five waves, so try them in the F1 menu.
 
-- **Before:** the tank was never hit. Tougher surfers didn't help, because it went from too easy to unfair within a small change.
-- **Now:** new roads open in the last two waves, so you can't cover everything. On medium the tank is hit in the last wave in 52 to 85% of rounds. It usually ends at 81 to 97% health, and at 49 to 88% in a bad round.
-- **Start on medium.** Even simulated beginners win 95 to 99% there. Easy is safe but calmer: the tank is only hit in the last wave in 27 to 60% of rounds.
+Each number is 30 to 60 simulated rounds with today's buggy and 11 weapons.
 
 ## Weapons
 
@@ -315,7 +316,7 @@ Change any of these if they feel wrong:
 - The drive-thru fully repairs the car in 4 seconds, then needs 40 seconds before it works again.
 - The tank looks damaged below 70% health and critical below 35%. It never heals during a round.
 - The surf van and board giant are the bosses on the coast.
-- The 5-wave version has no loot, so the personal wave levels up by itself.
+- How many chests the 5-wave version has, and how much tougher its surfers got for it.
 - What each new weapon does at every level, and that a storm grid also runs lightning between towers.
 
 ## Least sure about

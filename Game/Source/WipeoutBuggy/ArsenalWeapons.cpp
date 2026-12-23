@@ -7,10 +7,10 @@
 namespace
 {
 	const FLinearColor Sun(1.f, 0.72f, 0.1f), Fiery(1.f, 0.36f, 0.04f), Cocoa(0.24f, 0.1f, 0.03f), Coconut(0.95f, 0.92f, 0.82f), Duckling(1.f, 0.62f, 0.02f), Soap(0.75f, 0.92f, 1.f), Pinky(0.95f, 0.45f, 0.62f), Sea(0.16f, 0.56f, 0.95f), Froth(0.93f, 0.99f, 1.f), Dirt(0.42f, 0.2f, 0.08f);
-	FVector Up(float Z) { return FVector(0, 0, Z); }
-	float YawOf(const FVector& D) { return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); }
-	FVector Ahead(float Yaw) { return FRotator(0, Yaw, 0).Vector(); }
-	float Smooth(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
+	FVector Skyward(float Z) { return FVector(0, 0, Z); }
+	float YawAlong(const FVector& D) { return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); }
+	FVector Toward(float Yaw) { return FRotator(0, Yaw, 0).Vector(); }
+	float Eased(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
 }
 
 bool AArsenal::Fire(FName N, const FShot& W)
@@ -104,13 +104,13 @@ void AArsenal::BiteNow(FShark& K)
 	K.bBit = true;
 	if (const FSurfer* S = Who(K.Target)) K.Aim = S->Pos;
 	const FVector2f A(K.Aim.X, K.Aim.Y);
-	const FVector Dir = Ahead(K.Yaw);
+	const FVector Dir = Toward(K.Yaw);
 	for (FSurfer* S : Near(A, FMath::Max(K.W.Radius, 60.f), K.W))
 	{
-		FBlow B; B.Kick = Dir * Dice.FRandRange(200.f, 420.f) + Up(Dice.FRandRange(820.f, 1080.f)); B.End = Dice.FRand() < 0.5f ? ESurferClip::Dragged : ESurferClip::Num;
+		FBlow B; B.Kick = Dir * Dice.FRandRange(200.f, 420.f) + Skyward(Dice.FRandRange(820.f, 1080.f)); B.End = Dice.FRand() < 0.5f ? ESurferClip::Dragged : ESurferClip::Num;
 		Strike(*S, K.W.Damage, K.W, B);
 	}
-	Round->Fx()->Splash(K.Aim + Up(30), 0.55f * K.Size);
+	Round->Fx()->Splash(K.Aim + Skyward(30), 0.55f * K.Size);
 	Say("SharkBite", K.Aim, 1.f, K.Size > 1.5f ? 0.7f : 1.f);
 }
 
@@ -141,7 +141,7 @@ void AArsenal::MoveSharks(float Dt)
 			const FVector Spot = K.Aim - Dir * 190.f * K.Size;
 			const float A = FMath::Min(K.T / 0.28f, 1.f);
 			K.At = FMath::Lerp(K.From, Spot, A * A * (2.f - A));
-			if (!Dir.IsNearlyZero()) K.Yaw = YawOf(Dir);
+			if (!Dir.IsNearlyZero()) K.Yaw = YawAlong(Dir);
 			K.Deep = FMath::FInterpTo(K.Deep, 0.f, Dt, 16.f);
 			if (!K.bBit && K.T * Pace >= 0.6f) BiteNow(K);
 			if (K.T * Pace >= 1.15f) K.T = -1.f;
@@ -153,11 +153,11 @@ void AArsenal::MoveSharks(float Dt)
 			const FVector To = C + Going * 0.18f + FVector(FMath::Cos(A), FMath::Sin(A), 0) * R;
 			K.At += (To - K.At) * (1.f - FMath::Exp(-(4.f + Speed * 0.004f) * Dt));
 			const FVector Way2 = K.At - Was;
-			if (Way2.Size2D() > 1.f) K.Yaw += FMath::FindDeltaAngleDegrees(K.Yaw, YawOf(Way2)) * FMath::Min(Dt * 9.f, 1.f);
+			if (Way2.Size2D() > 1.f) K.Yaw += FMath::FindDeltaAngleDegrees(K.Yaw, YawAlong(Way2)) * FMath::Min(Dt * 9.f, 1.f);
 			K.Deep = FMath::FInterpTo(K.Deep, 1.f, Dt, 5.f);
 		}
 		K.At.Z = Floor(FVector2f(K.At.X, K.At.Y), C.Z);
-		if (K.Deep > 0.5f && Speed > 300.f && FMath::FRand() < Dt * 7.f) Round->Fx()->Puff(K.At + Up(15), 22.f, Froth, 0.35f, 1.f, 0.2f, Up(120));
+		if (K.Deep > 0.5f && Speed > 300.f && FMath::FRand() < Dt * 7.f) Round->Fx()->Puff(K.At + Skyward(15), 22.f, Froth, 0.35f, 1.f, 0.2f, Skyward(120));
 	}
 }
 
@@ -207,9 +207,9 @@ void AArsenal::MoveBalls(float Dt)
 		B.T += Dt / B.Flight;
 		if (B.T < 0.f) { B.At = B.From; continue; }
 		if (const FSurfer* S = Who(B.Target)) B.To = S->Pos;
-		const FVector To = B.To + Up(B.Radius * 0.9f);
+		const FVector To = B.To + Skyward(B.Radius * 0.9f);
 		const float A = FMath::Min(B.T, 1.f);
-		B.At = FMath::Lerp(B.From, To, A) + Up(B.Arch * 4.f * A * (1.f - A));
+		B.At = FMath::Lerp(B.From, To, A) + Skyward(B.Arch * 4.f * A * (1.f - A));
 		if (B.T < 1.f) continue;
 
 		// Bounce: everyone under it gets it, and it grows.
@@ -222,7 +222,7 @@ void AArsenal::MoveBalls(float Dt)
 		for (FSurfer* S : Near(P, Radius, W))
 		{
 			FBlow Blow; Blow.bAlone = true;
-			Blow.Kick = Dir * Dice.FRandRange(250.f, 600.f) + FVector(S->Flat().X - P.X, S->Flat().Y - P.Y, 0) * 2.5f + Up(Dice.FRandRange(520.f, 900.f));
+			Blow.Kick = Dir * Dice.FRandRange(250.f, 600.f) + FVector(S->Flat().X - P.X, S->Flat().Y - P.Y, 0) * 2.5f + Skyward(Dice.FRandRange(520.f, 900.f));
 			if (bSuper) Blow.End = ESurferClip::Stuffed;
 			Strike(*S, Damage, W, Blow);
 			++Hit;
@@ -239,8 +239,8 @@ void AArsenal::MoveBalls(float Dt)
 		++B.Hits;
 		B.Radius = FMath::Min(B.Radius * (1.f + W.L->Grow * 0.5f), Round->Rule("BallMostRadius") * 100.f * (1.f + Load.Power.Area));
 		FSurfer* Next = B.Hits < W.Bounces ? Any(Near(P, 1200.f, W)) : nullptr;
-		B.From = B.To + Up(B.Radius * 0.9f);
-		if (!Next) { B.Out = 0.f; B.Zip = Up(1000.f) + FMath::VRand() * 700.f; continue; }
+		B.From = B.To + Skyward(B.Radius * 0.9f);
+		if (!Next) { B.Out = 0.f; B.Zip = Skyward(1000.f) + FMath::VRand() * 700.f; continue; }
 		B.Target = Next->Id; B.To = Next->Pos; B.T = 0.f;
 		const float Far = FVector::Dist2D(B.From, B.To);
 		B.Flight = FMath::Clamp(Far / 2600.f, 0.24f, 0.46f); B.Arch = 170.f + Far * 0.18f + B.Radius * 0.6f;
@@ -287,7 +287,7 @@ void AArsenal::MoveBombs(float Dt)
 		if (const FSurfer* S = Who(B.Target); S && B.T < 0.7f) { const FVector To = Lead(*S, (1.f - B.T) * B.Flight); B.To = Was < 0.f ? To : FMath::VInterpTo(B.To, To, Dt, 6.f); }
 		B.To.Z = Floor(FVector2f(B.To.X, B.To.Y), B.To.Z);
 		const float A = FMath::Min(B.T, 1.f);
-		B.At = FMath::Lerp(B.From, B.To, A) + Up(B.Arch * 4.f * A * (1.f - A));
+		B.At = FMath::Lerp(B.From, B.To, A) + Skyward(B.Arch * 4.f * A * (1.f - A));
 		if (B.bSeen && FMath::FRand() < Dt * (B.bMeteor ? 90.f : 26.f)) Fx->Puff(B.At, B.bMeteor ? 60.f : 24.f, B.bMeteor ? Fiery : FLinearColor(0.9f, 0.88f, 0.85f), 0.45f, B.bMeteor ? 1.f : 0.5f, B.bMeteor ? 3.f : 0.1f);
 		if (B.T < 1.f) continue;
 		const FBomb Now2 = B;
@@ -296,7 +296,7 @@ void AArsenal::MoveBombs(float Dt)
 		for (FSurfer* S : Near(P, Now2.W.Radius, Now2.W))
 		{
 			const FVector Dir = (S->Pos - Now2.To).GetSafeNormal2D();
-			FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = Dir * Dice.FRandRange(450.f, 900.f) + Up(Dice.FRandRange(700.f, 1150.f));
+			FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = Dir * Dice.FRandRange(450.f, 900.f) + Skyward(Dice.FRandRange(700.f, 1150.f));
 			Strike(*S, Now2.Damage, Now2.W, Blow);
 		}
 		if (Now2.bSeen)
@@ -305,11 +305,11 @@ void AArsenal::MoveBombs(float Dt)
 			Fx->Burst(Now2.To, 18, 1.1f * Big, Now2.bMeteor ? Fiery : Cocoa, Now2.bMeteor ? Sun : Coconut, Now2.bMeteor ? 2.5f : 0.25f);
 			Fx->Burst(Now2.To, 8, 0.8f * Big, Fiery, Sun, 3.f, 200.f);
 			Fx->Ring(Now2.To, Now2.W.Radius, Now2.bMeteor ? Fiery : Sun, 0.35f);
-			if (Now2.bMeteor) Show("Footprint", "Footprint_Stomp", FTransform(OnSlope(Now2.To, Dice.FRand() * 360.f), Now2.To + Up(6), FVector(Now2.W.Radius / 600.f * 0.7f)), 3.f, 0.8f);
+			if (Now2.bMeteor) Show("Footprint", "Footprint_Stomp", FTransform(OnSlope(Now2.To, Dice.FRand() * 360.f), Now2.To + Skyward(6), FVector(Now2.W.Radius / 600.f * 0.7f)), 3.f, 0.8f);
 			else for (int32 k = 0; k < 2; ++k)
 			{
-				Show("Coconut_Halves", NAME_None, FTransform(FQuat(FMath::VRand(), FMath::FRand() * PI), Now2.To + Up(60), FVector(1.4f)), 1.3f, 0.3f);
-				if (Decor.Num()) { FDecor& D = Decor.Last(); D.Vel = FMath::VRand().GetSafeNormal2D() * 380. + Up(700); D.Turn = FRotator(FMath::FRandRange(200, 600), FMath::FRandRange(200, 600), 0); }
+				Show("Coconut_Halves", NAME_None, FTransform(FQuat(FMath::VRand(), FMath::FRand() * PI), Now2.To + Skyward(60), FVector(1.4f)), 1.3f, 0.3f);
+				if (Decor.Num()) { FDecor& D = Decor.Last(); D.Vel = FMath::VRand().GetSafeNormal2D() * 380. + Skyward(700); D.Turn = FRotator(FMath::FRandRange(200, 600), FMath::FRandRange(200, 600), 0); }
 			}
 		}
 		Say(Now2.bMeteor ? "MeteorLand" : "MortarLand", Now2.To, Now2.bMeteor ? 0.7f : 1.f);
@@ -331,12 +331,12 @@ void AArsenal::CarLanded(float AirTime)
 	for (FSurfer* S : Near(CarFlat(), W.Radius, W))
 	{
 		const FVector Dir = (S->Pos - At).GetSafeNormal2D();
-		FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = Dir * Dice.FRandRange(600.f, 1100.f) + Up(FMath::Min(700.f + 350.f * High, 1600.f));
+		FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = Dir * Dice.FRandRange(600.f, 1100.f) + Skyward(FMath::Min(700.f + 350.f * High, 1600.f));
 		Strike(*S, W.Damage * High, W, Blow);
 	}
 	if (AirTime < 0.45f) return;
 	const float Show2 = FMath::Clamp(0.6f + High * 0.4f, 0.6f, 1.6f), Yaw = Round->Car()->GetActorRotation().Yaw;
-	Show("Footprint", "Footprint_Stomp", FTransform(OnSlope(At, Yaw), At + Up(6), FVector(W.Radius / 600.f)), 4.f, 1.f);
+	Show("Footprint", "Footprint_Stomp", FTransform(OnSlope(At, Yaw), At + Skyward(6), FVector(W.Radius / 600.f)), 4.f, 1.f);
 	Round->Fx()->Burst(At, 26, Show2, Dirt, Fiery, 0.6f);
 	Round->Fx()->Ring(At, W.Radius, Fiery, 0.4f);
 	Say("MeteorLand", At, FMath::Clamp(0.7f + 0.3f * High, 0.7f, 1.4f));
@@ -385,7 +385,7 @@ void AArsenal::DuckBoom(FDuck& D)
 	D.Mood = 0;
 	for (FSurfer* S : Near(FVector2f(At.X, At.Y), W.Radius, W))
 	{
-		FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = (S->Pos - At).GetSafeNormal2D() * Dice.FRandRange(500.f, 800.f) + Up(Dice.FRandRange(650.f, 1000.f));
+		FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = (S->Pos - At).GetSafeNormal2D() * Dice.FRandRange(500.f, 800.f) + Skyward(Dice.FRandRange(650.f, 1000.f));
 		Strike(*S, W.Damage, W, Blow);
 	}
 	Round->Fx()->Burst(At, 13, FMath::Min(0.9f * Size, 1.7f), Duckling, Fiery, 1.1f);
@@ -425,7 +425,7 @@ void AArsenal::MoveDucks(float Dt)
 		{
 			// Hops out of the gumball machine and lands in the row.
 			D.T += Dt / 0.42f;
-			D.At = FMath::Lerp(D.From, Row, FMath::Min(D.T, 1.f)) + Up(260.f * 4.f * D.T * (1.f - FMath::Min(D.T, 1.f)));
+			D.At = FMath::Lerp(D.From, Row, FMath::Min(D.T, 1.f)) + Skyward(260.f * 4.f * D.T * (1.f - FMath::Min(D.T, 1.f)));
 			if (D.T >= 1.f) D.Mood = 2;
 		}
 		else if (D.Mood == 2) { D.At = FMath::Lerp(D.At, Row, 1.f - FMath::Exp(-14.f * Dt)); bMarch = true; }
@@ -435,7 +435,7 @@ void AArsenal::MoveDucks(float Dt)
 			D.T += Dt;
 			const FSurfer* S = Who(D.Target);
 			if (!S) { S = Any(Near(FVector2f(D.At.X, D.At.Y), 900.f, D.W)); if (S) D.Target = S->Id; }
-			const FVector To = S ? S->Pos : D.At + Ahead(D.Yaw) * 300.f;
+			const FVector To = S ? S->Pos : D.At + Toward(D.Yaw) * 300.f;
 			if (D.T > 0.f) D.At += (To - D.At).GetSafeNormal2D() * FMath::Min(2700.f * Dt, float(FVector::Dist2D(To, D.At)));
 			else D.At = FMath::Lerp(D.At, Row, 1.f - FMath::Exp(-14.f * Dt));
 			D.At.Z = Floor(FVector2f(D.At.X, D.At.Y), D.At.Z);
@@ -443,7 +443,7 @@ void AArsenal::MoveDucks(float Dt)
 			if (FVector::Dist2D(To, D.At) < 90.f || D.T > 1.1f) { DuckBoom(D); if (!Ducks.IsValidIndex(i)) return; continue; }
 		}
 		const FVector Step = D.At - Was;
-		if (Step.Size2D() > 1.5f) D.Yaw += FMath::FindDeltaAngleDegrees(D.Yaw, YawOf(Step)) * FMath::Min(Dt * 14.f, 1.f);
+		if (Step.Size2D() > 1.5f) D.Yaw += FMath::FindDeltaAngleDegrees(D.Yaw, YawAlong(Step)) * FMath::Min(Dt * 14.f, 1.f);
 	}
 	if (bMarch) Hum("duck_march_loop", C);
 }
@@ -506,7 +506,7 @@ void AArsenal::MoveBoards(float Dt)
 			if (B.Done[bBack].Contains(S->Id) || S->Pos.Z > P.Z + 250.f) continue;
 			B.Done[bBack].Add(S->Id);
 			FBlow Blow; Blow.bAlone = bBack; Blow.End = ESurferClip::Spun;
-			Blow.Kick = Go * Dice.FRandRange(500.f, 800.f) + Side * Dice.FRandRange(-350.f, 350.f) + Up(Dice.FRandRange(550.f, 850.f));
+			Blow.Kick = Go * Dice.FRandRange(500.f, 800.f) + Side * Dice.FRandRange(-350.f, 350.f) + Skyward(Dice.FRandRange(550.f, 850.f));
 			Strike(*S, W.Damage, W, Blow);
 			if (!Boards.IsValidIndex(b)) return;
 		}
@@ -554,7 +554,7 @@ void AArsenal::MoveStorms(float Dt)
 		if (DriftTime > 0.35f && G && T > G->Next - 0.4)
 		{
 			const float Full = FMath::Min(DriftTime / 2.f, 1.f), A = ArtClock * 14.f;
-			for (int32 i = 0; i < 2; ++i) if (FMath::FRand() < Dt * 60.f * Full) Round->Fx()->Puff(CarAt() + FVector(FMath::Cos(A + i * PI), FMath::Sin(A + i * PI), 0) * (170.f + 120.f * Full) + Up(-50.f + 160.f * FMath::FRand() * Full), 24.f + 26.f * Full, Pinky, 0.4f, 0.8f, 0.2f, FVector(-FMath::Sin(A + i * PI), FMath::Cos(A + i * PI), 0) * 500.f);
+			for (int32 i = 0; i < 2; ++i) if (FMath::FRand() < Dt * 60.f * Full) Round->Fx()->Puff(CarAt() + FVector(FMath::Cos(A + i * PI), FMath::Sin(A + i * PI), 0) * (170.f + 120.f * Full) + Skyward(-50.f + 160.f * FMath::FRand() * Full), 24.f + 26.f * Full, Pinky, 0.4f, 0.8f, 0.2f, FVector(-FMath::Sin(A + i * PI), FMath::Cos(A + i * PI), 0) * 500.f);
 		}
 	}
 	for (int32 k = 0; k < Storms.Num(); ++k)
@@ -567,7 +567,7 @@ void AArsenal::MoveStorms(float Dt)
 			{
 				S.bSaidBye = true;
 				Say("TornadoEnd", FVector(S.At.X, S.At.Y, CarAt().Z));
-				for (int32& Id : S.Caught) { if (FSurfer* V = Who(Id)) Crowd->LetGo(*V, FMath::VRand().GetSafeNormal2D() * 700. + Up(600)); Id = 0; }
+				for (int32& Id : S.Caught) { if (FSurfer* V = Who(Id)) Crowd->LetGo(*V, FMath::VRand().GetSafeNormal2D() * 700. + Skyward(600)); Id = 0; }
 			}
 			continue;
 		}
@@ -579,7 +579,7 @@ void AArsenal::MoveStorms(float Dt)
 		const FVector At(S.At.X, S.At.Y, Floor(S.At, CarAt().Z));
 		Hum("tornado_loop", At);
 		const float Scale = S.W.Radius / 300.f;
-		if (S.bSeen && FMath::FRand() < Dt * 24.f) { const float A = FMath::FRand() * 2.f * PI; Round->Fx()->Puff(At + FVector(FMath::Cos(A), FMath::Sin(A), 0) * S.W.Radius * 0.7f + Up(25), 45.f, FLinearColor(0.8f, 0.62f, 0.5f), 0.5f, 0.5f, 0.05f, FVector(-FMath::Sin(A), FMath::Cos(A), 0.4f) * 600.f); }
+		if (S.bSeen && FMath::FRand() < Dt * 24.f) { const float A = FMath::FRand() * 2.f * PI; Round->Fx()->Puff(At + FVector(FMath::Cos(A), FMath::Sin(A), 0) * S.W.Radius * 0.7f + Skyward(25), 45.f, FLinearColor(0.8f, 0.62f, 0.5f), 0.5f, 0.5f, 0.05f, FVector(-FMath::Sin(A), FMath::Cos(A), 0.4f) * 600.f); }
 		// Up to three ride in it, right where the model has room for them.
 		for (int32 c = 0; c < 3; ++c)
 		{
@@ -594,7 +594,7 @@ void AArsenal::MoveStorms(float Dt)
 			}
 			FVector Seat = Props.Spot("Tornado", Seats[c], "Tornado_Loop", float(T - S.Born)).GetLocation();
 			if (Seat.IsNearlyZero()) { const float A = S.Spin * 6.f + c * 2.1f; Seat = FVector(FMath::Cos(A) * 160.f, FMath::Sin(A) * 160.f, 250.f + 120.f * c); }
-			V->Pos = At + FPropArt::Facing(YawOf(CarAt() - At)).RotateVector(Seat * Scale) - Up(85);
+			V->Pos = At + FPropArt::Facing(YawAlong(CarAt() - At)).RotateVector(Seat * Scale) - Skyward(85);
 			V->Yaw += Dt * 540.f;
 		}
 		if (T < S.Next) continue;
@@ -648,9 +648,9 @@ void AArsenal::MoveBubbles(float Dt)
 		{
 			if (B.T < 0.f) { B.At = B.From = Bell; continue; }
 			// Wobbles over to its surfer and swallows them.
-			const float A = Smooth(B.T / 0.5f);
+			const float A = Eased(B.T / 0.5f);
 			const FVector To = S ? S->Pos : B.At;
-			B.At = FMath::Lerp(B.From, To, A) + Up(220.f * FMath::Sin(A * PI)) + FVector(FMath::Sin(B.T * 17.f), FMath::Cos(B.T * 13.f), 0) * 22.f;
+			B.At = FMath::Lerp(B.From, To, A) + Skyward(220.f * FMath::Sin(A * PI)) + FVector(FMath::Sin(B.T * 17.f), FMath::Cos(B.T * 13.f), 0) * 22.f;
 			if (B.T < 0.5f) continue;
 			if (!S) { B.Mood = 2; B.T = 0.f; continue; }
 			B.bHeld = Crowd->Hold(*S, FMath::Max(B.W.L->StopSeconds, 0.5f) + 0.1f, ESurferClip::Bubble);
@@ -662,12 +662,12 @@ void AArsenal::MoveBubbles(float Dt)
 			// Up they go, upside down as always.
 			const float Long = FMath::Max(B.W.L->StopSeconds, 0.5f);
 			const float A = FMath::Min(B.T / Long, 1.f);
-			B.At = B.From + Up(80.f + 330.f * Smooth(A)) + FVector(FMath::Sin(B.T * 2.3f + B.Yaw), FMath::Cos(B.T * 1.9f + B.Yaw), 0) * 60.f * A;
-			if (S) { S->Pos = B.At + Up(130.f - 85.f); S->Yaw += Dt * 40.f; }
+			B.At = B.From + Skyward(80.f + 330.f * Eased(A)) + FVector(FMath::Sin(B.T * 2.3f + B.Yaw), FMath::Cos(B.T * 1.9f + B.Yaw), 0) * 60.f * A;
+			if (S) { S->Pos = B.At + Skyward(130.f - 85.f); S->Yaw += Dt * 40.f; }
 			if (B.T < Long && S) continue;
 			B.Mood = 2; B.T = 0.f;
 			Say("BubblePop", B.At);
-			Round->Fx()->Burst(B.At + Up(130), 9, 0.8f, Soap, Froth, 0.6f, 350.f);
+			Round->Fx()->Burst(B.At + Skyward(130), 9, 0.8f, Soap, Froth, 0.6f, 350.f);
 			if (!S) continue;
 			const FShot W = B.W;
 			FBlow Blow; Blow.End = ESurferClip::Dropped; Blow.Kick = FVector(Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-90.f, 90.f), 60.f);
@@ -702,7 +702,7 @@ void AArsenal::MoveFire(float Dt)
 				FFire F;
 				F.At = FMath::Lerp(LastFire, At, (i + 0.5f) / N) - Dir * 260.f;
 				F.At.Z = Floor(FVector2f(F.At.X, F.At.Y), F.At.Z);
-				F.Turn = OnSlope(F.At, YawOf(Dir));
+				F.Turn = OnSlope(F.At, YawAlong(Dir));
 				F.Born = T; F.Until = T + W.Seconds; F.Next = T + 0.1 + 0.05 * (Fires.Num() % 5); F.Radius = W.Radius; F.Length = Gone / N / 100.f; F.W = W; F.bBlue = W.L->Level >= 4; F.Seed = Dice.RandRange(0, 1000);
 				Fires.Add(MoveTemp(F));
 			}
@@ -747,7 +747,7 @@ bool AArsenal::FireWhales(const FShot& W)
 		bAny = true;
 		FWhale B;
 		B.W = W; B.Target = S->Id; B.To = Lead(*S, 1.4f); B.T = -0.4f - 0.7f * i;
-		B.Yaw = YawOf(CarAt() - B.To); // she looks at you
+		B.Yaw = YawAlong(CarAt() - B.To); // she looks at you
 		B.bSeen = Out++ < 3;
 		Whales.Add(MoveTemp(B));
 	}
@@ -775,7 +775,7 @@ void AArsenal::MoveWhales(float Dt)
 			const float Out = FVector2f::Distance(S->Flat(), P) / FMath::Max(Hit.W.Radius, 1.f);
 			// Under her belly they go flat. At the edge the splash throws them.
 			if (Out < 0.72f) Blow.bFlat = true;
-			else { Blow.End = ESurferClip::Blasted; Blow.Kick = (S->Pos - Hit.To).GetSafeNormal2D() * 900. + Up(Dice.FRandRange(900.f, 1400.f)); }
+			else { Blow.End = ESurferClip::Blasted; Blow.Kick = (S->Pos - Hit.To).GetSafeNormal2D() * 900. + Skyward(Dice.FRandRange(900.f, 1400.f)); }
 			Strike(*S, Hit.W.Damage, Hit.W, Blow);
 		}
 		const float Size = Hit.W.Radius / 800.f;
@@ -783,7 +783,7 @@ void AArsenal::MoveWhales(float Dt)
 		{
 			const FTransform At(FPropArt::Facing(Hit.Yaw), Hit.To, FVector(Size));
 			Show("Splash", "Splash_Burst", At, 1.2f, 0.2f);
-			Show("Whale_Puddle", NAME_None, FTransform(OnSlope(Hit.To, Hit.Yaw), Hit.To + Up(14), FVector(Size)), 7.f, 1.5f);
+			Show("Whale_Puddle", NAME_None, FTransform(OnSlope(Hit.To, Hit.Yaw), Hit.To + Skyward(14), FVector(Size)), 7.f, 1.5f);
 			Fx->Splash(Hit.To, 2.6f); Fx->Splash(Hit.To, 2.2f);
 			Fx->Ring(Hit.To, Hit.W.Radius * 1.25f, Froth, 0.5f);
 		}
@@ -829,7 +829,7 @@ void AArsenal::MoveTides(float Dt)
 			// Some hop on and ride along. Their wipeout comes when the ring breaks.
 			if (R.bSeen && R.Riders.Num() < 14 && Dice.FRand() < 0.6f && Crowd->Hold(*S, 2.f - R.T + 0.2f, ESurferClip::StadiumWave, true)) { R.Riders.Add(S->Id); if (R.Riders.Num() == 1) Say("TsunamiRide", S->Pos); continue; }
 			const FVector Dir = (S->Pos - R.At).GetSafeNormal2D();
-			FBlow Blow; Blow.Kick = Dir * Dice.FRandRange(900.f, 1500.f) + Up(Dice.FRandRange(600.f, 1100.f));
+			FBlow Blow; Blow.Kick = Dir * Dice.FRandRange(900.f, 1500.f) + Skyward(Dice.FRandRange(600.f, 1100.f));
 			Strike(*S, W.Damage, W, Blow);
 			if (!Tides.IsValidIndex(k)) return;
 		}
@@ -845,7 +845,7 @@ void AArsenal::MoveTides(float Dt)
 			S->Pos = Flo.TransformPosition(Spot.IsNearlyZero() ? FVector(200.f * (i % 4) - 300.f, 0, 420.f) : Spot);
 			S->Yaw = A + 180.f;
 			if (!bEnd) continue;
-			FBlow Blow; Blow.Kick = Ahead(A) * Dice.FRandRange(700.f, 1100.f) + Up(Dice.FRandRange(700.f, 1000.f));
+			FBlow Blow; Blow.Kick = Toward(A) * Dice.FRandRange(700.f, 1100.f) + Skyward(Dice.FRandRange(700.f, 1000.f));
 			Crowd->LetGo(*S, Blow.Kick);
 			Strike(*S, W.Damage, W, Blow);
 			if (!Tides.IsValidIndex(k)) return;
@@ -880,7 +880,7 @@ void AArsenal::MoveBeats(float Dt)
 		{
 			if (B.Done.Contains(S->Id)) continue;
 			B.Done.Add(S->Id);
-			FBlow Blow; Blow.Kick = (S->Pos - B.At).GetSafeNormal2D() * 1000. + Up(560);
+			FBlow Blow; Blow.Kick = (S->Pos - B.At).GetSafeNormal2D() * 1000. + Skyward(560);
 			Touch(*S, W, (S->Flat() - CarFlat()).GetSafeNormal());
 			// Hands over the ears until it's over
 			if (Now() < S->StopUntil && S->StopClip == ESurferClip::Hit) S->StopClip = ESurferClip::Loud;
@@ -921,7 +921,7 @@ void AArsenal::MoveParty(float Dt)
 		{
 			Party.Guests.Add(S->Id);
 			Crowd->Stop(*S, Party.Dance, false);
-			if (Now() < S->StopUntil) { S->StopClip = Moves[S->Id % 3]; S->Yaw = YawOf(C - S->Pos); }
+			if (Now() < S->StopUntil) { S->StopClip = Moves[S->Id % 3]; S->Yaw = YawAlong(C - S->Pos); }
 			if (Dice.FRand() < 0.16f) Say("DiscoVoice", S->Pos);
 		}
 		Round->Fx()->Ring(Party.At, W.Reach, Pinky, 0.5f);
@@ -937,7 +937,7 @@ void AArsenal::MoveParty(float Dt)
 			const TArray<int32> Guests = Party.Guests.Array();
 			for (const int32 Id : Guests) if (FSurfer* S = Who(Id))
 			{
-				FBlow Blow; Blow.Kick = Up(900) + FMath::VRand().GetSafeNormal2D() * 400.; Blow.bAlone = Beat > 1;
+				FBlow Blow; Blow.Kick = Skyward(900) + FMath::VRand().GetSafeNormal2D() * 400.; Blow.bAlone = Beat > 1;
 				Wound(*S, W.Damage * 0.25f, W, Blow);
 			}
 			if (!Party.bOn) return;
@@ -963,7 +963,7 @@ bool AArsenal::FireDogs(const FShot& W)
 		FSurfer* S = List[k];
 		if (List.Num() > W.Count) List.RemoveAtSwap(k);
 		FDog D;
-		D.W = W; D.Target = S->Id; D.From = D.At = From; D.T = -0.13f - 0.08f * i; D.Yaw = YawOf(S->Pos - From); D.bSeen = Out++ < 8;
+		D.W = W; D.Target = S->Id; D.From = D.At = From; D.T = -0.13f - 0.08f * i; D.Yaw = YawAlong(S->Pos - From); D.bSeen = Out++ < 8;
 		Dogs.Add(MoveTemp(D));
 	}
 	Say("HarpoonFire", From);
@@ -981,12 +981,12 @@ void AArsenal::MoveDogs(float Dt)
 		if (D.Mood == 0)
 		{
 			// The dachshund flies, nose first.
-			if (D.T < 0.f) { D.At = D.From = Home; if (S) D.Yaw = YawOf(S->Pos - Home); continue; }
-			const FVector To = (S ? S->Pos : D.At) + Up(70);
+			if (D.T < 0.f) { D.At = D.From = Home; if (S) D.Yaw = YawAlong(S->Pos - Home); continue; }
+			const FVector To = (S ? S->Pos : D.At) + Skyward(70);
 			const float A = FMath::Min(D.T / 0.26f, 1.f);
-			const FVector Nose = Ahead(D.Yaw) * 190.f;
+			const FVector Nose = Toward(D.Yaw) * 190.f;
 			D.At = FMath::Lerp(D.From, To - Nose, A);
-			if (S) D.Yaw = YawOf(S->Pos - D.From);
+			if (S) D.Yaw = YawAlong(S->Pos - D.From);
 			if (A < 1.f) continue;
 			D.T = 0.f;
 			if (!S) { D.Mood = 2; D.From = D.At; continue; }
@@ -998,7 +998,7 @@ void AArsenal::MoveDogs(float Dt)
 			for (FSurfer* O : Near(FVector2f(At.X, At.Y), FMath::Max(W.Radius, 40.f), W))
 			{
 				if (O->Id == Id && bHooked) continue; // their hit comes when he lets go
-				FBlow Blow; Blow.Kick = Ahead(YawOf(O->Pos - Home)) * 500. + Up(700);
+				FBlow Blow; Blow.Kick = Toward(YawAlong(O->Pos - Home)) * 500. + Skyward(700);
 				Strike(*O, W.Damage, W, Blow);
 			}
 			if (!Dogs.IsValidIndex(k)) return;
@@ -1012,14 +1012,14 @@ void AArsenal::MoveDogs(float Dt)
 			const float Far = To.Size();
 			if (Far > D.Rope) S->Pos = Home + To * (D.Rope / Far);
 			S->Pos.Z = Floor(S->Flat(), Home.Z);
-			S->Yaw = YawOf(S->Pos - Home);
+			S->Yaw = YawAlong(S->Pos - Home);
 			D.Yaw = S->Yaw;
-			D.At = S->Pos + Up(55) - Ahead(D.Yaw) * 190.f;
+			D.At = S->Pos + Skyward(55) - Toward(D.Yaw) * 190.f;
 			Hum("harpoon_drag_loop", S->Pos);
-			if (FMath::FRand() < Dt * 22.f) Round->Fx()->Puff(S->Pos + Up(10), 34.f, FLinearColor(0.8f, 0.6f, 0.4f), 0.5f, 0.5f);
+			if (FMath::FRand() < Dt * 22.f) Round->Fx()->Puff(S->Pos + Skyward(10), 34.f, FLinearColor(0.8f, 0.6f, 0.4f), 0.5f, 0.5f);
 			if (D.T < D.W.L->StopSeconds) continue;
 			const FShot W = D.W;
-			FBlow Blow; Blow.Kick = Round->Car()->GetState().Velocity * 0.6 + Up(850) + FMath::VRand().GetSafeNormal2D() * 300.;
+			FBlow Blow; Blow.Kick = Round->Car()->GetState().Velocity * 0.6 + Skyward(850) + FMath::VRand().GetSafeNormal2D() * 300.;
 			D.Mood = 2; D.T = 0.f; D.From = D.At;
 			Crowd->LetGo(*S, Blow.Kick * 0.6);
 			Wound(*S, W.Damage, W, Blow);
@@ -1072,7 +1072,7 @@ void AArsenal::MoveArms(float Dt)
 			if (const FSurfer* S = Who(A.Target); S && !A.bHit) A.Aim = S->Pos;
 			const float Far = FVector::Dist2D(A.Aim, From);
 			const float Want = FMath::Clamp(Far / 900.f, 0.45f, 2.f);
-			A.Yaw += FMath::FindDeltaAngleDegrees(A.Yaw, YawOf(A.Aim - From)) * FMath::Min(Dt * 16.f, 1.f);
+			A.Yaw += FMath::FindDeltaAngleDegrees(A.Yaw, YawAlong(A.Aim - From)) * FMath::Min(Dt * 16.f, 1.f);
 			A.Size = FMath::FInterpTo(A.Size, Want, Dt, 14.f);
 			// The swatter lands 2.4 m lower than the shoulder at size 1. Tip the arm so that it meets the ground there.
 			A.Tip = FMath::RadiansToDegrees((240.f * A.Size - float(From.Z - A.Aim.Z)) / FMath::Max(900.f * A.Size, 1.f));
@@ -1085,7 +1085,7 @@ void AArsenal::MoveArms(float Dt)
 			{
 				FBlow Blow;
 				if (FVector::Dist2D(S->Pos, At) < W.Radius * 0.75f) Blow.bFlat = true;
-				else { Blow.End = ESurferClip::Swatted; Blow.Kick = (S->Pos - From).GetSafeNormal2D() * 700. + Up(600); }
+				else { Blow.End = ESurferClip::Swatted; Blow.Kick = (S->Pos - From).GetSafeNormal2D() * 700. + Skyward(600); }
 				Strike(*S, W.Damage, W, Blow);
 			}
 			if (!Arms.IsValidIndex(k)) return;
@@ -1119,7 +1119,7 @@ void AArsenal::DrawWeapons()
 		const float Size = FMath::Clamp(R.Front / 520.f, 0.35f, 2.6f), Rise = FMath::Clamp(FMath::Min(A * 5.f, (1.f + 500.f / Reach - A) * 2.6f), 0.f, 1.f);
 		const auto Put = [&](float Yaw)
 		{
-			FVector P = R.At + Ahead(Yaw) * (R.Front - 200.f * Size);
+			FVector P = R.At + Toward(Yaw) * (R.Front - 200.f * Size);
 			P.Z = Floor(FVector2f(P.X, P.Y), R.At.Z);
 			Fx->Wave({ P, Yaw, Size, Rise });
 		};
@@ -1131,9 +1131,9 @@ void AArsenal::DrawWeapons()
 	{
 		FShark& K = Sharks[i];
 		const bool bBite = K.T >= 0.f;
-		const FVector At = K.At - Up(62.f * K.Size * K.Deep);
+		const FVector At = K.At - Skyward(62.f * K.Size * K.Deep);
 		Props.Put("Shark", FTransform(FPropArt::Facing(K.Yaw), At, FVector(K.Size)), bBite ? FName("Shark_Bite") : FName("Shark_Swim"), bBite ? K.T * 1.55f : Blink * 1.4f + i * 0.37f, &K.Memo);
-		Props.Put("Shark_Ripple", FTransform(OnSlope(K.At, K.Yaw), K.At + Up(3), FVector(K.Size * (1.f - 0.45f * K.Deep), K.Size * (1.f - 0.35f * K.Deep), K.Size * (1.f - 0.5f * K.Deep))), NAME_None, 0.f, &K.Water);
+		Props.Put("Shark_Ripple", FTransform(OnSlope(K.At, K.Yaw), K.At + Skyward(3), FVector(K.Size * (1.f - 0.45f * K.Deep), K.Size * (1.f - 0.35f * K.Deep), K.Size * (1.f - 0.5f * K.Deep))), NAME_None, 0.f, &K.Water);
 	}
 	for (FBall& B : Balls)
 	{
@@ -1141,7 +1141,7 @@ void AArsenal::DrawWeapons()
 		const float Gone = B.Out >= 0.f ? FMath::Clamp(1.f - B.Out / 0.5f, 0.f, 1.f) : 1.f;
 		// Squashed on the ground, stretched in flight
 		const float Touch2 = B.Out >= 0.f ? 0.f : FMath::Clamp(1.f - FMath::Min(B.T, 1.f - FMath::Min(B.T, 1.f)) * 7.f, 0.f, 1.f), Sq = B.Hits || B.T > 0.5f ? 0.26f * Touch2 : 0.f;
-		const float Yaw = YawOf(CarAt() - B.At);
+		const float Yaw = YawAlong(CarAt() - B.At);
 		if (!B.bSuper) { const float S = B.Radius * 2.f / 100.f * Gone; Props.Put("BeachBall", FTransform(FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw - 90.f)) * FQuat(FVector::RightVector, FMath::DegreesToRadians(30.f * FMath::Sin(B.Spin * 0.03f))), B.At, FVector(S * (1.f + Sq * 0.6f), S * (1.f + Sq * 0.6f), S * (1.f - Sq))), NAME_None, 0.f, &B.Memo); }
 		else if (!B.bBonk) Props.Put("Boing", FTransform(FPropArt::Facing(Yaw), B.At, FVector(B.Radius / 200.f * Gone)), B.Hits % 4 == 3 ? FName("Boing_Flip") : FName("Boing_Bounce"), B.T * Props.Seconds("Boing", "Boing_Bounce"), &B.Memo);
 		else Props.Put("Bonk", FTransform(FQuat(FRotator(0, Yaw - 90.f + B.Spin * 0.4f, 0)), B.At, FVector(B.Radius / 225.f * Gone)), "Bonk_Bounce", B.T * Props.Seconds("Bonk", "Bonk_Bounce"), &B.Memo);
@@ -1155,10 +1155,10 @@ void AArsenal::DrawWeapons()
 			Props.Put("Meteor", FTransform(FRotationMatrix::MakeFromYZ(D, FVector::UpVector).ToQuat(), B.At, FVector(1.5f)), "Meteor_Fly", Blink, &B.Memo);
 			continue;
 		}
-		Props.Put("Coconut_Bomb", FTransform(FQuat(FRotator(B.T * 520.f, YawOf(B.To - B.From) + 90.f, B.T * 200.f)), B.At, FVector(2.3f)), NAME_None, 0.f, &B.Memo);
+		Props.Put("Coconut_Bomb", FTransform(FQuat(FRotator(B.T * 520.f, YawAlong(B.To - B.From) + 90.f, B.T * 200.f)), B.At, FVector(2.3f)), NAME_None, 0.f, &B.Memo);
 		// The target closes in while it falls.
 		const float S = B.W.Radius / 124.f * (1.25f - 0.4f * B.T) * (1.f + 0.04f * FMath::Sin(Blink * 22.f));
-		Props.Put("Coconut_Target", FTransform(OnSlope(B.To, Blink * 70.f), B.To + Up(12), FVector(S, S, 1.6f)), NAME_None, 0.f, nullptr, FMath::Min(B.T * 5.f, 1.f));
+		Props.Put("Coconut_Target", FTransform(OnSlope(B.To, Blink * 70.f), B.To + Skyward(12), FVector(S, S, 1.6f)), NAME_None, 0.f, nullptr, FMath::Min(B.T * 5.f, 1.f));
 	}
 	for (int32 i = 0; i < Ducks.Num(); ++i)
 	{
@@ -1172,7 +1172,7 @@ void AArsenal::DrawWeapons()
 		if (!S.bSeen) continue;
 		const float Age = float(T - S.Born), Bye = float(T - S.Until), In = Props.Seconds("Tornado", "Tornado_Appear");
 		const FVector At(S.At.X, S.At.Y, Floor(S.At, CarAt().Z));
-		const FTransform W(FPropArt::Facing(YawOf(CarAt() - At)), At, FVector(S.W.Radius / 300.f));
+		const FTransform W(FPropArt::Facing(YawAlong(CarAt() - At)), At, FVector(S.W.Radius / 300.f));
 		if (!Props.Has("Tornado")) { Fx->Tornado(At, S.W.Radius, 800.f, S.Spin * 7.f); continue; }
 		if (Bye > 0.f) Props.Put("Tornado", W, "Tornado_Vanish", Bye, &S.Memo, FMath::Clamp((1.6f - Bye) * 4.f, 0.f, 1.f));
 		else if (Age * 1.6f < In) Props.Put("Tornado", W, "Tornado_Appear", Age * 1.6f, &S.Memo);
@@ -1181,7 +1181,7 @@ void AArsenal::DrawWeapons()
 	for (FBubble& B : Bubbles)
 	{
 		if (B.Mood == 0 && B.T < 0.f) continue;
-		const float Grow = B.Mood == 0 ? 0.35f + 0.65f * Smooth(B.T / 0.45f) : 1.f;
+		const float Grow = B.Mood == 0 ? 0.35f + 0.65f * Eased(B.T / 0.45f) : 1.f;
 		Props.Put("Bubble", FTransform(FPropArt::Facing(B.Yaw), B.At, FVector(1.05f * Grow)), B.Mood == 2 ? FName("Bubble_Pop") : FName("Bubble_Float"), B.Mood == 2 ? B.T * 1.4f : Blink + B.Yaw, &B.Memo);
 	}
 	{
@@ -1196,12 +1196,12 @@ void AArsenal::DrawWeapons()
 			const FFire& F = Fires[Order[n].Value];
 			const float Age = float(T - F.Born), Bye = float(T - F.Until), Fade = FMath::Clamp(FMath::Min(Age * 5.f, -Bye * 2.f + 1.f), 0.f, 1.f);
 			const FName Trail = F.bBlue ? FName("Trail_Blue") : FName("Trail_Orange"), Flame = F.bBlue ? FName("Flame_Blue") : FName("Flame_Orange");
-			Props.Put(Trail, FTransform(F.Turn, F.At + Up(5), FVector(F.Radius / 200.f, F.Length / 2.f * 1.06f, 1.f)), NAME_None, 0.f, nullptr, Fade);
+			Props.Put(Trail, FTransform(F.Turn, F.At + Skyward(5), FVector(F.Radius / 200.f, F.Length / 2.f * 1.06f, 1.f)), NAME_None, 0.f, nullptr, Fade);
 			if (F.Seed % 2) continue;
 			const float Off = ((F.Seed % 100) / 50.f - 1.f) * F.Radius * 0.6f;
 			const FVector P = F.At + F.Turn.GetAxisX() * Off;
 			const float Size = (0.85f + (F.Seed % 7) * 0.09f) * FMath::Sqrt(F.Radius / 200.f);
-			const FTransform At(FPropArt::Facing(YawOf(C - P)), P, FVector(Size));
+			const FTransform At(FPropArt::Facing(YawAlong(C - P)), P, FVector(Size));
 			if (Bye > 0.f) Props.Put(Flame, At, "Flame_Out", Bye);
 			else if (Age < 0.4f) Props.Put(Flame, At, "Flame_Ignite", Age);
 			else Props.Put(Flame, At, "Flame_Dance", Age + F.Seed);
@@ -1214,16 +1214,16 @@ void AArsenal::DrawWeapons()
 		if (B.T < 1.f && B.T > -0.3f)
 		{
 			const FQuat Turn = OnSlope(B.To, 0.f);
-			Props.Put("Warning_Ring", FTransform(Turn * FQuat(FVector::UpVector, Blink * 0.6f), B.To + Up(22), FVector(Size)), NAME_None, 0.f, nullptr, FMath::Clamp((B.T + 0.3f) * 6.f, 0.f, 1.f));
-			Props.Put("Whale_Shadow", FTransform(OnSlope(B.To, B.Yaw), B.To + Up(18), FVector(Size * FMath::Lerp(0.2f, 1.f, FMath::Clamp(B.T, 0.f, 1.f)))));
+			Props.Put("Warning_Ring", FTransform(Turn * FQuat(FVector::UpVector, Blink * 0.6f), B.To + Skyward(22), FVector(Size)), NAME_None, 0.f, nullptr, FMath::Clamp((B.T + 0.3f) * 6.f, 0.f, 1.f));
+			Props.Put("Whale_Shadow", FTransform(OnSlope(B.To, B.Yaw), B.To + Skyward(18), FVector(Size * FMath::Lerp(0.2f, 1.f, FMath::Clamp(B.T, 0.f, 1.f)))));
 		}
 		if (B.T >= 0.f) Props.Put("Whale", FTransform(FPropArt::Facing(B.Yaw), B.To, FVector(Size)), "Whale_Drop", B.T, &B.Memo);
 	}
 	for (FFlat& F : Pancakes)
 	{
-		const FTransform At(FPropArt::Facing(F.Yaw), F.At + Up(3));
+		const FTransform At(FPropArt::Facing(F.Yaw), F.At + Skyward(3));
 		const float Peel = Props.Seconds("Squashed", "Squashed_Peel");
-		if (F.bGone && F.T > F.Life) Props.Put("Squashed", FTransform(At.GetRotation(), F.At + Up((F.T - F.Life) * 500.f)), "Squashed_Flutter", F.T, &F.Memo, FMath::Clamp((F.Life + 0.5f - F.T) * 4.f, 0.f, 1.f));
+		if (F.bGone && F.T > F.Life) Props.Put("Squashed", FTransform(At.GetRotation(), F.At + Skyward((F.T - F.Life) * 500.f)), "Squashed_Flutter", F.T, &F.Memo, FMath::Clamp((F.Life + 0.5f - F.T) * 4.f, 0.f, 1.f));
 		else if (F.T < 0.45f || F.bGone) Props.Put("Squashed", At, "Squashed_Splat", F.T * 1.5f, &F.Memo);
 		else Props.Put("Squashed", At, "Squashed_Peel", (F.T - 0.45f) / FMath::Max(F.Life - 0.45f, 0.1f) * Peel, &F.Memo);
 	}
@@ -1237,8 +1237,8 @@ void AArsenal::DrawWeapons()
 			// Ten whales, a tenth of the ring each. On a hill every one leans so that its ends meet its neighbours.
 			const float A = i * 36.f;
 			const FVector P = Ground(A), L = Ground(A - 18.f), N = Ground(A + 18.f);
-			const FQuat Lean(Ahead(A), -FMath::Atan2(float(N.Z - L.Z), float(FVector::Dist2D(N, L))));
-			Props.Put("FloWave", FTransform(Lean * FPropArt::Facing(A + 180.f), P - Up(500.f * Size * Sink), FVector(Size)), "Flo_StadiumWave", R.T + i * 0.08f, &R.Memo[i]);
+			const FQuat Lean(Toward(A), -FMath::Atan2(float(N.Z - L.Z), float(FVector::Dist2D(N, L))));
+			Props.Put("FloWave", FTransform(Lean * FPropArt::Facing(A + 180.f), P - Skyward(500.f * Size * Sink), FVector(Size)), "Flo_StadiumWave", R.T + i * 0.08f, &R.Memo[i]);
 		}
 	}
 	for (FBeat& B : Beats) if (B.bSeen) Props.Put("BeatRing", FTransform(FQuat::Identity, FVector(B.At.X, B.At.Y, Floor(CarFlat(), B.At.Z) + 8.f), FVector(B.W.Reach / 800.f)), "BeatRing_Pulse", B.T * 1.25f, &B.Memo);

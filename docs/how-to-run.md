@@ -61,7 +61,10 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Driving | New, today's or fully upgraded buggy, the three setups, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
-| Round | Endless health, skip to a wave, drop in surfers, any level of the personal wave, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
+| Round | Endless health, skip to a wave, drop in surfers, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
+| Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+| Effects | Every effect at any level |
+| Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
 | Sound | How loud the engine, music and everything else is |
 
 The new and the fully upgraded buggy have fixed numbers from `data/README.md`. Only today's buggy can be changed, except for the camera, which counts for all three.
