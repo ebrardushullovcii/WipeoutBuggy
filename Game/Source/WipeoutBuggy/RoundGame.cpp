@@ -133,6 +133,9 @@ void ARoundGame::TakeCar()
 
 void ARoundGame::Restart()
 {
+	// First, because merged towers still look at their tables when they go.
+	for (ATowerActor* T : Towers) if (T) T->Destroy();
+	Towers.Reset();
 	FGameData::Reload(); // so an edited CSV counts from the next round on
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
@@ -154,9 +157,8 @@ void ARoundGame::Restart()
 	TakeCar();
 	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
 	Dice.Initialize(RoundSeed);
-	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Roads.ForgetAdded();
-	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
+	Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
