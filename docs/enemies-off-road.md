@@ -214,7 +214,7 @@ Towers move closer together, which is good. Two things to watch: Whistler's Beac
 
 ### Healing and boosting towers
 
-Healing and boosting exist in part: Whistler repairs, Glare gives range, Overcharge 4 gives fire rate and Tailwind 5 gives range. So I'd add no healing tower. The support tower the owner wants is planned separately. For that plan: with the ranges above, 45 to 55 m is a good reach for a boost, because that covers 2 to 4 neighbours.
+Healing and boosting exist in part: Whistler repairs, Glare gives range, Overcharge 4 gives fire rate and Tailwind 5 gives range. So I'd add no healing tower. The support tower the owner wants is [Max Volume](max-volume.md). With the ranges above, 45 to 55 m is a good reach for a boost, because that covers 2 to 4 neighbours.
 
 ## Can one car cover the gaps?
 
