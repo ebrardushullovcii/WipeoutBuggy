@@ -12,7 +12,7 @@ The owner found the game too easy, and the robot rounds in the real game agreed:
 
 | What changed | Before | Now |
 |---|---:|---:|
-| Wave 5 on the coast: plain surfers, with pool noodles | 23, 34 | 60, 85 |
+| Wave 5 on the coast: plain surfers, with pool noodles | 23, 34 | 60, 100 |
 | Surfers in kitchen armor | health 900 | health 1,800, twice as many or more from wave 6 on |
 | Hit on the car by surfer, noodles, kitchen armor | 1.5 each | 2.5, 3.5, 5 |
 | Plain surfer's health | 9 | 6, so a new car's ram still wipes them out |
@@ -26,11 +26,13 @@ The owner found the game too easy, and the robot rounds in the real game agreed:
 
 | | Easy | Medium | Hard |
 |---|---:|---:|---:|
-| Beginner | 57, now 55 | 28, now 12 | 12, now 2 |
-| Average player | 100, now 95 | 93, now 58 | 60, now 22 |
-| Good player | 98, now 100 | 92, now 60 | 77, now 38 |
+| Beginner | 57, now 57 | 28, now 15 | 12, now 7 |
+| Average player | 100, now 98 | 93, now 65 | 60, now 40 |
+| Good player | 98, now 100 | 92, now 78 | 77, now 55 |
 
 Weapons and prices come from two other groups of agents and aren't in these numbers yet.
+
+**Waves shouldn't drag.** In a first version a single surfer in kitchen armor could be left over in waves 5 to 8 and slowly empty the tank while nobody was able to hurt them. So those waves bring more surfers with pool noodles instead, and wave 5 has three kites instead of four.
 
 **Towers:** an average player leaned on one tower with one path, 60 rounds each. The storm lightning tower won 18 points more often than the average, its other path 22 points less and both paths of the ramp tower 19 less. With the new numbers all paths of the five finished towers are within about 10 points. The decoy and the lifeguard post were too strong as well and got a bit weaker before they come into the game. The simulation can't judge Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha, because it doesn't know what they do.
 
