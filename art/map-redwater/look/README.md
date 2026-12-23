@@ -17,6 +17,8 @@ Everybody here is ready for the sea. It just hasn't come yet.
 
 ## The rest of the map
 
+[The tank](../renders/look-plaza.jpg) · [Water Mine](../renders/look-mine.jpg) · [Swimming lane](../renders/look-roof.jpg) · [Regatta](../renders/look-regatta.jpg) · [Harbour Lock](../renders/look-lock.jpg) · [Express Ferry](../renders/look-ferry.jpg) · [Whale](../renders/look-whale.jpg) · [Sandcastle](../renders/look-castle.jpg)
+
 - **Everywhere:** the round kickers are bath plugs (DO NOT PULL), the mine's roof is a swimming lane, tower squares are wooden berths, and buoys mark the racetrack as a shipping lane. Plants grow in about 100 groups, each region with its own favourites.
 - **To steer by:** a whale skeleton in the east with ribs you drive through, a rubber duck three storeys high in the north, a sandcastle in the west, beach huts in the south.
 - **[pieces](../pieces)** has the six big ones: Sand Ferry (four times, where the surfers arrive), Express Ferry with its landing pad, Harbour Lock, Water Mine (both ends), submarine Optimist and the Regatta. `build.py` puts every piece in its place as soon as its .blend is there. Without it, the layout's plain shape stays.

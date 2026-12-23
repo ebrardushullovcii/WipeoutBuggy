@@ -1,0 +1,49 @@
+diff --git a/sim/more-towers.mjs b/sim/more-towers.mjs
+index 99aaa2c..05d2b45 100644
+--- a/sim/more-towers.mjs
++++ b/sim/more-towers.mjs
+@@ -23,6 +23,18 @@ export const RUN = {
+       e.decoyRest = e.decoyUntil + g.R.DecoyRestSeconds; g.control(e, tw); if (s.LureXp && g.rand() < s.LureXpChance) g.drops.push({x: tw.x + (g.rand()-0.5)*16, y: tw.y + (g.rand()-0.5)*16, xp: s.LureXp, until: t + g.R.XpDropSeconds}); };
+     const falls = e => !e.boss && !e.lure && t >= e.decoyRest && (s.LuresAll || e.b.FirstTarget !== 'Car');
+     if (s.PremiereEvery && l.length > 5 && g.every(tw, 'premiere', s.PremiereEvery/tw.rate)) { for (const e of live(g.wholeRoad(tw, 60))) { if (!e.boss && !e.lure) fool(e, s.PremiereSeconds); g.hit(e, s.PremiereDamage, tw); } }
++    const B = g.o.bag, top = Math.max(tw.a ?? 0, tw.b ?? 0);
++    if (g.o.twin && (tw.odd ??= (g.twinN = (g.twinN ?? 0) + 1) % 2 === 0)) { // trial: every second one is a separate taunt tower. Holds more for longer, no tricks of its own
++      s.LureHolds = g.o.twin.holds + top*2; s.LureSeconds = g.o.twin.sec; s.LureRange = g.o.twin.range; }
++    if (B) { tw.bagAt ??= t + 10; const c = g.car;
++      if (tw.bag && (tw.bag.ko || t > tw.bag.until)) { g.stats.bagSec = (g.stats.bagSec ?? 0) + Math.min(t, tw.bag.until) - tw.bag.t0; tw.bag.ko = true; tw.bag = null; tw.bagAt = t + B.every; }
++      if (!tw.bag && t >= tw.bagAt) { const ok = e => !e.dead && !e.hidden && !e.boss && !e.fly && !e.lure && t >= e.decoyRest && D2(e, tw) > 100;
++        const chased = B.bump && D2(c, tw) < 196 ? g.near(c, 25).filter(e => (e.b.FirstTarget === 'Car' || t < e.aggroUntil) && !e.boss).length : 0; let e = null, n = 0;
++        const pool = g.near(tw, B.reach).filter(ok); for (let i = 0; i < 8 && pool.length; i++) { const q = pool[Math.floor(g.rand()*pool.length)], k = pool.filter(o => D2(o, q) < 144).length; if (k > n) { n = k; e = q; } }
++        const hunt = chased >= 5; if (hunt) { e = c; n = chased; }
++        if (e && n >= B.least) { const hp = (B.health + B.perWave*g.wave)*(top >= 5 ? 1 : top >= 3 ? 0.65 : 0.35); tw.bag = {x: e.x, y: e.y, s: {LureSpeed: 1.5}, isBag: true, owner: tw, hp, ko: false, t0: t, until: t + B.sec, hunt, holds: top >= 5 ? 15 : top >= 3 ? 12 : 8}; g.stats.bags = (g.stats.bags ?? 0) + 1; if (hunt) g.stats.hunts = (g.stats.hunts ?? 0) + 1; } }
++      if (tw.bag) { const b = tw.bag; let on = 0; for (const e of g.enemies) if (!e.dead && e.lure === b) on++;
++        if (on < b.holds) for (const e of g.near(b, B.pull)) if (on < b.holds && !e.boss && !e.fly && !e.lure && t >= e.decoyRest && (b.hunt || e.b.FirstTarget !== 'Car')) { on++; g.stats.bagged = (g.stats.bagged ?? 0) + 1; e.lure = b; e.lureStay = 0; e.aggroUntil = 0; e.decoyUntil = b.until; e.decoyRest = t + g.R.DecoyRestSeconds + 6; } } }
+     if (fans < s.LureHolds) for (const e of g.near(tw, s.LureRange*tw.reach)) if (fans < s.LureHolds && falls(e)) { fool(e, s.LureSeconds); fans++; }
+     if (s.FlashEvery && fans && g.every(tw, 'flash', s.FlashEvery/tw.rate)) for (const e of g.near(tw, s.FlashRadius)) { g.stop(e, s.FlashSeconds, tw); g.hit(e, s.FlashDamage, tw); }
+     if (s.SwingEvery) { tw.spot = swingSpot(g, tw); if (tw.spot?.n > 3 && g.every(tw, 'swing', s.SwingEvery/tw.rate)) swing(g, tw, 1); }
+@@ -89,7 +101,8 @@ export function busy(g, e, v) {
+   if (tw) {
+     if (tw.ko || t >= e.decoyUntil) e.lure = null;
+     else {
+-      const q = dist(e, tw); if (!e.fly) e.offRoad = true; g.control(e, tw); e.guard = null;
++      const q = dist(e, tw); if (!e.fly) e.offRoad = true; g.control(e, tw.owner ?? tw); e.guard = null;
++      if (tw.isBag) { if (q > 1.5 + b.AttackRange) { const run = Math.min(v*1.5, q); e.x += (tw.x-e.x)/q*run; e.y += (tw.y-e.y)/q*run; } else if (e.atk <= 0) { e.atk = b.AttackSeconds; tw.hp -= Math.max(1, b.TowerDamage)*e.dmg; if (tw.hp <= 0) tw.ko = true; } return true; }
+       if (q > 6 + b.AttackRange) { const run = Math.min(v*tw.s.LureSpeed, q); e.x += (tw.x-e.x)/q*run; e.y += (tw.y-e.y)/q*run; }
+       else if (e.lureStay) { e.decoyUntil = t + e.lureStay; e.decoyRest = e.decoyUntil + g.R.DecoyRestSeconds; e.lureStay = 0; }
+       else if (e.atk <= 0) { e.atk = b.AttackSeconds; g.hurtTower(tw, Math.max(1, b.TowerDamage)*e.dmg); if (tw.s.HitBack) for (const k of g.near(e, 2.5)) g.hit(k, tw.s.HitBack, tw); }
+diff --git a/sim/taunt-run.mjs b/sim/taunt-run.mjs
+new file mode 100644
+index 0000000..310be35
+--- /dev/null
++++ b/sim/taunt-run.mjs
+@@ -0,0 +1,10 @@
++// Trial for docs/big-phony.md: no taunt, Big Phony, Big Phony with the bag, and a stand-in for a second taunt tower. N=20 S=100 node sim/taunt-run.mjs
++import fs from 'node:fs'; import {runAll} from './pool.mjs'; const s=.75;
++const tab=fs.readFileSync(new URL('../docs/enemies-off-road/new-tower-numbers.csv',import.meta.url),'utf8').trim().split('\n').slice(1).map(l=>l.split(',')).map(l=>['tower_stats',l[0],'Value',+l[7]]);
++const f={roam:{share:s,type:{SmallSurfer:s,TowerBreaker:s}},tweak:tab}, bag={every:25,reach:75,pull:20,sec:12,health:120,perWave:12,least:4,bump:true};
++const G={'no taunt':{...f,no:1},'phony':f,'phony+bag':{...f,bag},'half phony, half taunt tower':{...f,twin:{holds:12,sec:8,range:75}}};
++const hm={Coast:1.8,Redwater:1.5,Dam:1.2},jobs=[],key=[],N=+process.env.N,S=+(process.env.S??0);
++for(const g in G)for(const map of ['Coast','Redwater','Dam'])for(const style of ['mixed','tower'])for(let i=S;i<S+N;i++){const{no,...o}=G[g];jobs.push({map,style,difficulty:'Hard',garage:'today',ready:'15',healthMult:hm[map],seed:7000+i*17,...o,brain:{first:no?undefined:'Decoy',types:{WaterCannon:1,Freezer:1,GiantFan:1,LightningTower:1,Decoy:no?0:2.5}}});key.push(g);}
++const t0=Date.now(),R=await runAll(jobs,+(process.env.W??4)),a=l=>l.reduce((x,y)=>x+y,0)/l.length;
++for(const g in G){const l=R.filter((_,i)=>key[i]===g),x=q=>a(l.map(q)).toFixed(1);console.log(g.padEnd(30),'n',l.length,'win',x(r=>100*!!r.won),'tank',x(r=>r.tank),'ko',x(r=>r.stats.knocked),'carhits',x(r=>r.stats.carHits),'fooled',x(r=>r.stats.fooled??0),'bags',x(r=>r.stats.bags??0),'on each',(a(l.map(r=>r.stats.bagged??0))/(a(l.map(r=>r.stats.bags??0))||1)).toFixed(1),'sec',(a(l.map(r=>r.stats.bagSec??0))/(a(l.map(r=>r.stats.bags??0))||1)).toFixed(1),'hunts',x(r=>r.stats.hunts??0),'decoys',x(r=>r.towers.filter(t=>t.type==='Decoy').length));}
++console.log((Date.now()-t0)/1000,'s');

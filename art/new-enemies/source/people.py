@@ -35,6 +35,12 @@ def ringz(b,c,R,r,sw,n,m,sq=1.0,tilt=0):
 # ---------------------------------------------------------------- rubber surfer
 # height, how far forward, radius, thickness, colour, bone. Wide at the bottom like a stacking toy
 RINGS=[(.485,-.02,.440,.140,'ringa','pelvis'),(.715,-.01,.385,.128,'ringb','pelvis'),(.925,-.015,.320,.112,'ringa','spine'),(1.105,-.045,.262,.094,'ringb','chest')]
+def buoy(b,c,d,R=.375,r=.130):
+ # the biggest ring he has stands upright on top of all the others, red and white like on every pier. You see it from 50 m
+ n=(32,16,12,8)[d];P=[(R*cos(tau*(i+.5)/n),0,R*sin(tau*(i+.5)/n)) for i in range(n)];b.on(T(c,(4,7,0)));b.tube(P,r,[('ringa','ringb')[(i+n//8)*4//n%2] for i in range(n)],(11,7,5,4)[d],up=Y,closed=True)
+ if d==0:
+  for k in range(4):a=tau*(k+.5)/4;p=V((cos(a),0,sin(a)));t=V((-sin(a),0,cos(a)));b.tube([p*(R+r*.98)-t*.10,p*(R+r*1.25)-t*.05,p*(R+r*1.28)+t*.05,p*(R+r*.98)+t*.10],.012,'rope',5,sm=2)
+ b.M=b.stack.pop()
 def rubber(d):
  b=B();b.bone='pelvis'
  for z,y,R,r,sw,bn in RINGS:
@@ -49,7 +55,8 @@ def rubber(d):
  # swimming cap with a small ring on top, goggles, nose clip
  b.bone='head';H=V((0,-.062,1.61));b.ball(H+V((0,.015,.02)),(.300,.292,.300),'cap',n_(20,d,6),n_(11,d,4),z0=.47 if d<3 else .5)
  # and the rest of his collection on top of it, so that you see him above the others
- for k,(z,R,r) in enumerate(((1.880,.165,.078),(2.018,.150,.074),(2.150,.136,.070),(2.276,.122,.066),(2.394,.106,.060))):ringz(b,(.012*(k%2)-.006*k,-.045+.012*(k%3),z),R,r,('ringb','ringa')[k%2],(16,10,6,5)[d],(8,5,4,3)[d],1,(3,-4,4,-3,5)[k])
+ for k,(z,R,r) in enumerate(((1.885,.185,.086),(2.035,.168,.082),(2.180,.150,.078))):ringz(b,(.012*(k%2)-.006*k,-.045+.012*(k%3),z),R,r,('ringb','ringa')[k%2],(16,10,6,5)[d],(8,5,4,3)[d],1,(3,-4,4)[k])
+ buoy(b,V((0,-.040,2.725)),d)
  if d<2:b.tube([(.292*sin(t),-.062-.283*cos(t),1.60+.020*cos(t)) for t in(tau*i/20 for i in range(20))],.016,'ringb',5,up=Z,closed=True)
  for s in(-1,1):
   if d<2:
@@ -126,11 +133,21 @@ def hp(x,y,v):return V((A_*x,CY_+A_*y,CZ_+H_*v))       # head space, like in the
 # cooking pots: height of the rim, radius, height, how far back, sideways tilt. Hair and hats differ, so every head gets its own size
 POTS={'coast':dict(kip=(1.735,.372,.33,-.055,4),coco=(1.930,.352,.30,-.010,-9),finn=(1.740,.358,.46,-.045,-3),luna=(1.735,.382,.27,-.045,-4),bo=(1.830,.352,.30,-.050,6),june=(1.800,.352,.42,-.050,5)),
  'desert':dict(kip=(1.850,.352,.29,-.055,4),coco=(2.030,.335,.36,.010,-9),finn=(1.850,.362,.38,-.045,-3),luna=(1.850,.372,.36,-.045,-4),bo=(1.830,.352,.30,-.050,6),june=(1.860,.352,.38,-.050,5))}
-def noodle(b,P,d,r=.056):
- # a pool noodle with dark rings, so that you can count them from far away
- P=[V(p) for p in P];q=catmull(P,(3,2,2,1)[d]);m=len(q);b.tube(q,r*(1.0 if d<2 else 1.15),[('navy' if (i*9//m)%3==2 else 'neon') for i in range(m)] if d<3 else 'neon',n_(9,d,4),up=X)
+def noodle(b,P,d,r=.080):
+ # a fat pool noodle in neon and black, seven broad stripes that you can still see at 50 m. Farther away it gets a little fatter
+ P=[V(p) for p in P];q=catmull(P,(3,2,2,1)[d]);m=len(q);b.tube(q,r*(1,1,1.2,1.4)[d],['neon' if (i*7//max(m-1,1))%2==0 else 'navy' for i in range(m)],n_(9,d,4),up=X)
  if d==0:
-  for e,f in((0,1),(-1,-2)):v=(q[e]-q[f]).normalized();b.disc(q[e]+v*.004,v,.022,'navy',8)
+  for e,f in((0,1),(-1,-2)):v=(q[e]-q[f]).normalized();b.disc(q[e]+v*.004,v,.030,'navy',8)
+def mitt(b,p,v,s,d):
+ # an oven mitt pulled over the tip of a noodle, like a raised fist. The kitchen was open anyway
+ k=1.12 if d==3 else 1;b.on(aim(V(p)-V(v).normalized()*.10,V(v).normalized(),-Y)@T(s=(k,k,k)) if d==3 else aim(V(p)-V(v).normalized()*.10,V(v).normalized(),-Y))
+ b.lathe([(.112,0),(.125,.03),(.120,.075)],'cream',n_(14,d,5),T(s=(1,1,1)),cap=False) if d<3 else 0
+ b.ball((0,0,.235),(.180,.120,.215),'mitt',n_(12,d,6),n_(8,d,4));b.ball((-s*.185,0,.185),(.075,.075,.125),'mitt',n_(8,d,4),n_(6,d,3),rot=(0,-s*38,0)) if d<3 else 0
+ b.M=b.stack.pop()
+def pennant(b,c,d):
+ # the flag that worried mothers put on bikes, so that everybody sees the child. Neon with a black border, on both sides
+ for s,h,sw in((1,.030,'navy'),(.68,.052,'neon')):
+  x0=.05+(1-s)*.20;b.prism([(x0,-.29*s),(x0+.80*s,0),(x0,.29*s)],h,sw,None,0,Matrix.Translation(c)@T(r=(0,-6,0))@frame(X,Z,-Y))
 def wings(b,d):
  # water wings, two fat chambers on each upper arm
  for s,n in((-1,'R'),(1,'L')):
@@ -141,12 +158,12 @@ def wings(b,d):
 def tough(step,look,where,d):
  b=B();wings(b,d);b.bone='chest'
  if step==1:
-  noodle(b,[(.05,.215,.90),(.085,.330,1.30),(.115,.430,1.75),(.130,.450,2.25),(.215,.445,2.66),(.375,.440,2.70),(.470,.435,2.52)],d)
+  noodle(b,[(.04,.235,.90),(.060,.360,1.30),(.050,.505,1.75),(.015,.535,2.35),(-.060,.525,2.98)],d);pennant(b,V((-.030,.527,2.74)),d)
   # one more across the chest, like a cartridge belt
   P=[(.205,-.02,1.255),(.13,-.215,1.150),(-.02,-.225,1.000),(-.175,-.120,.855),(-.205,.02,.815),(-.12,.155,.860),(.05,.165,1.02),(.175,.105,1.19)];W_=['chest','chest','spine','pelvis','pelvis','spine','chest','chest'];k=2 if d==0 else 1
   if d<3:q=catmull([V(p) for p in P],k,True);b.tube(q,.047,[('navy' if (i*8//len(q))%4==3 else 'neon') for i in range(len(q))],n_(9,d,4),closed=True,ws=[W_[i//k] for i in range(len(q))],up=Y)
  else:
-  for s in(-1,1):noodle(b,[(s*.06,.215,.90),(s*.13,.330,1.30),(s*.235,.420,1.80),(s*.350,.440,2.30),(s*.470,.440,2.72)],d)
+  for s in(-1,1):noodle(b,[(s*.085,.235,.90),(s*.15,.360,1.30),(s*.255,.490,1.80),(s*.375,.510,2.30),(s*.500,.510,2.74)],d);mitt(b,(s*.500,.510,2.74),(s*.27,0,1),s,d)
   # a barbecue grate for a breastplate
   nx,nz=(6,3) if d<2 else (2,1);fy=lambda x,z:-.262+.55*x*x+.10*(z-1.0)
   for bk in((1,0) if d<3 else (1,)):
@@ -181,6 +198,6 @@ def loose():
  # what floats in the whirlpool when Gurgle has washed it off. No skeleton, the origin is the middle of each piece
  out=[];b=B();b.lathe([(.36,-.14),(.385,-.15),(.39,-.13),(.372,-.12),(.37,.06),(.34,.15),(.26,.18),(0,.185)],'steel',16,cap=False);b.lathe([(.36,-.14),(.35,.05),(0,.12)],'dark',12,cap=False)
  for s in(-1,1):b.tube([(s*.36,-.085,0),(s*.455,-.075,0),(s*.465,.075,0),(s*.36,.085,0)],.021,'rubber',6,sm=1)
- out.append(b.make('loose_pot',None));b=B();noodle(b,[(-.85,0,0),(-.3,.05,.03),(.35,-.05,.03),(.85,.05,0)],1);out.append(b.make('loose_noodle',None));b=B()
+ out.append(b.make('loose_pot',None));b=B();noodle(b,[(-.85,0,0),(-.3,.05,.03),(.35,-.05,.03),(.85,.05,0)],1);out.append(b.make('loose_noodle',None));b=B();mitt(b,(0,0,-.10),(0,0,1),1,1);out.append(b.make('loose_mitt',None));b=B()
  b.lathe([(.082,-.115),(.135,-.110),(.172,-.070),(.166,-.018),(.140,.005),(.166,.028),(.170,.078),(.132,.115),(.082,.118)],['neon','neon','neon','neondk','neondk','neon','neon','neon'],12,frame(Y,Z,X),cap=False);out.append(b.make('loose_wing',None));b=B()
  b.box((.41,.02,.325),'dark',.006,None,1);b.prism([(-.2,-.16),(.2,-.16),(.2,.16),(-.2,.16)],.004,'grate','dark',0,T((0,-.013,0))@frame(X,Z,-Y),art=('grate',-.2,-.16,.2,.16));out.append(b.make('loose_grate',None));return out

@@ -217,9 +217,10 @@ namespace TowerFit
 	bool Fits(const ARoundGame& Round, int32 Site, FName Type)
 	{
 		if (Type != "RampTower" || !Round.Map().Sites.IsValidIndex(Site)) return true;
-		// The ground never changes, so every square is measured once.
-		static TMap<TPair<TWeakObjectPtr<const UWorld>, int32>, bool> Known;
-		const TPair<TWeakObjectPtr<const UWorld>, int32> Key(Round.GetWorld(), Site);
+		// The ground never changes, so every place is measured once. It goes by where it is and not by its number, because free places can reuse one.
+		const FVector& At = Round.Map().Sites[Site].Where;
+		static TMap<TPair<TWeakObjectPtr<const UWorld>, FIntPoint>, bool> Known;
+		const TPair<TWeakObjectPtr<const UWorld>, FIntPoint> Key(Round.GetWorld(), FIntPoint(FMath::RoundToInt(At.X / 10.), FMath::RoundToInt(At.Y / 10.)));
 		if (const bool* Is = Known.Find(Key)) return *Is;
 		const FTowerSite& S = Round.Map().Sites[Site];
 		float Low; bool bFits = false;
@@ -246,7 +247,7 @@ namespace TowerFit
 			const int32 Front = Runway(W, S.Where, Way), Back = Runway(W, S.Where, -Way);
 			float Score = Front + Back + FMath::Min(Front, Back) + (bLevel ? 100.f : 0.f) + 4.f * float(Way | Road);
 			// A linked square in the way will have a tower sooner or later.
-			for (const FTowerSite& O : Round.Map().Sites) if (O.Id != S.Id && FVector::Dist2D(O.Where, S.Where) < 2600. && FMath::Abs(float((O.Where - S.Where).GetSafeNormal2D() | Way)) > 0.8f) Score -= 9.f;
+			for (const FTowerSite& O : Round.Map().Sites) if (&O != &S && FVector::Dist2D(O.Where, S.Where) < 2600. && FMath::Abs(float((O.Where - S.Where).GetSafeNormal2D() | Way)) > 0.8f) Score -= 9.f;
 			if (Score > Best) { Best = Score; Out = FTransform(FRotator(0, Yaw, 0), FVector(S.Where.X, S.Where.Y, bLevel ? Low : S.Where.Z)); }
 		}
 		return Out;

@@ -1,0 +1,218 @@
+diff --git a/sim/game.mjs b/sim/game.mjs
+index c718445..24b0dbc 100644
+--- a/sim/game.mjs
++++ b/sim/game.mjs
+@@ -2,7 +2,7 @@
+ // All balance numbers come from data/. Constants in GUESS describe driving and crowds, which only the real game can measure.
+ import { bounce, carWith, garage, groundMap, surface, tuning } from './car.mjs';
+ import { RUN, busy, carAndTowers, guarded, merge, rescue, runGuards, runMerged, runPools } from './more-towers.mjs';
+-import * as roam from './roam.mjs';
++import * as roam from './roam.mjs'; import * as foes from './new-enemies.mjs';
+ import { barSpeed, extras, favorite, guards, runExtras, surfOver } from './car-extras.mjs';
+ export const DT = 0.25;
+ export const GUESS = {
+@@ -102,7 +102,7 @@ export class Round {
+     const r = this.map.roads[road], hp = b.Health * w.hp * (this.o.healthMult ?? 1) * (boss ? this.diff.BossHealth : this.diff.EnemyHealth);
+     const e = {b, type, road, s, off, x: 0, y: 0, hp, max: hp, xp: w.xp ?? 1, dmg: w.dmg * this.diff.EnemyDamage, boss, fly: b.Flies, downUntil: 0, slow: 0, slowUntil: 0, stopUntil: 0, stopRest: 0, frozenUntil: 0, wetUntil: 0, pushRest: 0, burn: 0, burnUntil: 0, burnBy: null, ctrl: null, ctrlUntil: 0, aggroUntil: 0, offRoad: false, atk: this.rand()*b.AttackSeconds, target: null, checked: null, dead: false, timer: 4, timer2: 0, dragUntil: 0, link: 0, dragHurt: 0, lureUntil: 0, lureRest: 0, hidden: false, brittle: 1, rammed: 0, smash: 0, smashBy: null, shatter: null, downTaken: 1, noBurst: false, lure: null, decoyUntil: 0, decoyRest: 0, lureStay: 0, guard: null, dizzyUntil: 0, litUntil: 0, litTaken: 1}; if (extra) Object.assign(e, extra);
+     if (e.fly) { e.x = r.px[0] + off; e.y = r.py[0] + off; } else this.place(e);
+-    if (this.roam) roam.plan(this, e, pack ?? {}); this.enemies.push(e); return e;
++    if (this.roam) roam.plan(this, e, pack ?? {}); this.enemies.push(e); foes.spawned(this, e, pack); return e;
+   }
+   place(e) { if (e.free) return; const r = this.map.roads[e.road], i = Math.max(0, Math.min(r.len, Math.round(e.s))); e.x = r.px[i] + r.nx[i]*e.off; e.y = r.py[i] + r.ny[i]*e.off; }
+   scale(wave) {
+@@ -134,7 +134,7 @@ export class Round {
+     if (this.o.chests !== false) for (let i = 0; i < sc.chests; i++) this.chestPlan.push({t: this.t + this.R.ChestFirstSecond + i*this.R.ChestEverySeconds, spot: spots.splice(Math.floor(this.rand()*spots.length), 1)[0]});
+   }
+   hit(e, dmg, src, isCar) {
+-    if (e.dead || e.hidden) return 0;
++    if (e.dead || e.hidden) return 0; foes.hurt(this, e, isCar); dmg = foes.balloon(this, e, dmg); if (!dmg) return 0;
+     if (this.t < e.frozenUntil) dmg *= e.brittle; if (this.t < e.litUntil) dmg *= e.litTaken;
+     if (e.b.Flies && this.t < e.downUntil) dmg *= e.downTaken ?? 1;
+     if (e.type === 'BoardGiant' && this.t >= e.frozenUntil) { const m = this.d.bossMove.BoardGiant; dmg *= isCar ? (1 + m.FrontDamageTaken) / 2 + 0.1 : m.FrontDamageTaken + (1 - m.FrontDamageTaken) * (1 - m.ShieldDegrees/360) * 0.6; }
+@@ -152,7 +152,7 @@ export class Round {
+   feed(tw, xp) { if (tw.free || tw.ko) return; const bar = this.bar(tw); if (bar === Infinity) return; if (this.car.extra) xp *= barSpeed(this, tw); tw.bar += xp; tw.earned += xp; if (tw.bar >= bar) { tw.bar -= bar; tw.free = 1; } }
+   bar(tw) { return tw.a + tw.b >= 6 + this.R.OffPathTiers ? Infinity : this.d.tower_bars[tw.a + tw.b].BarXp; }
+   kill(e, src, isCar) {
+-    e.dead = true; const b = e.b; this.xp += b.KillXp*e.xp; this.stats.xpKill += b.KillXp*e.xp; this.stats.kills++;
++    if (foes.saved(this, e)) return; e.dead = true; foes.killed(this, e); const b = e.b; this.xp += b.KillXp*e.xp; this.stats.xpKill += b.KillXp*e.xp; this.stats.kills++;
+     if (this.rand() < b.DropChance*e.xp) if (isCar && (src === 'SeagullSwarm' || src === 'CrabBombers')) { this.xp += b.DropXp; this.stats.xpDrop += b.DropXp; } else this.drops.push({x: e.x, y: e.y, xp: b.DropXp, until: this.t + this.R.XpDropSeconds});
+     if (isCar && e.type === 'CarHunter') this.stats.knights++;
+     const n = e.boss ? this.R.BossChests : this.rand() < b.ChestChance ? 1 : 0;
+@@ -162,7 +162,7 @@ export class Round {
+     if (isCar && s.ExplodeChance && this.rand() < s.ExplodeChance) this.blast(e, 4 * (1 + s.Area), e.max * s.ExplodeHealthShare, 'ChainReaction', true, true);
+     if (this.t < e.frozenUntil && e.shatter) this.blast(e, e.shatter.r, e.max * e.shatter.share, e.shatter.by, false);
+   }
+-  near(p, r) { const out = [], q = r*r, px = p.x, py = p.y, all = this.enemies; for (let i = 0; i < all.length; i++) { const e = all[i], x = e.x-px; if (x > r || x < -r) continue; const y = e.y-py; if (x*x + y*y <= q && !e.dead && !e.hidden) out.push(e); } return out; }
++  near(p, r) { const out = [], q = r*r, px = p.x, py = p.y, all = this.enemies; for (let i = 0; i < all.length; i++) { const e = all[i], x = e.x-px; if (x > r || x < -r) continue; const y = e.y-py; if (x*x + y*y <= q && !e.dead && !e.hidden && !foes.hiddenFrom(this, p, e)) out.push(e); } return out; }
+   blast(p, r, dmg, src, isCar, flyers = true) { for (const e of this.near(p, r)) if (flyers || !this.inAir(e)) this.hit(e, dmg, src, isCar); }
+   inAir(e) { return e.fly && this.t >= e.downUntil; }
+   push(e, m, tw) { if (this.t < e.pushRest || this.inAir(e) && tw?.type !== 'GiantFan') return; const p = m * e.b.PushTaken; if (p <= 0) return; e.pushRest = this.t + this.R.PushRestSeconds; if (e.fly) { const t = this.map.tank, l = dist(e, t) || 1; e.x += (e.x-t.x)/l*p; e.y += (e.y-t.y)/l*p; } else roam.shove(this, e, p); this.control(e, tw); }
+@@ -174,13 +174,13 @@ export class Round {
+   hurtCar(x, by) { const c = this.car; if (this.t < c.flyUntil || this.t < (c.launchUntil ?? 0)) return; if (c.shield) { c.shield = 0; return; } c.hp -= x * Math.max(0.2, 1 + c.s.DamageTaken); this.stats.carHits += x; this.stats.hurtBy[by] = (this.stats.hurtBy[by] ?? 0) + x; if (c.hp <= 0 && rescue(this)) return; if (c.hp <= 0 && !this.over) this.over = 'car'; }
+   hurtTower(tw, x) { if (tw.ko) return; tw.hp -= x*(tw.s.DamageTaken ?? 1)*(tw.armor ?? 1)*(this.car.extra ? guards(this, tw) : 1); if (tw.hp <= 0) { tw.ko = true; this.stats.knocked++; } }
+   moveEnemy(e) {
+-    const t = this.t, b = e.b, c = this.car;
++    const t = this.t, b = e.b, c = this.car; if (foes.first(this, e, DT)) return;
+     if (t < e.burnUntil) this.hit(e, e.burn*DT, e.burnBy, false); if (e.dead) return;
+     if (t < e.dragUntil) { // on the chain: slides along behind the car and forgets what it was doing
+       const n = 3 + e.link*0.7; e.x = c.x - c.dx*n; e.y = c.y - c.dy*n; e.offRoad = !e.fly; e.target = e.checked = null; if (c.v > 5) this.hit(e, e.dragHurt*DT, 'HarpoonChain', true); return; }
+     if (e.boss) this.bossMoves(e); if (this.roam && !e.free && e.s >= e.leaveAt && !e.offRoad && !e.fly) roam.goFree(this, e); if (e.hidden) { e.s += b.Speed*DT; this.place(e); return; }
+     if (t < e.stopUntil) return;
+-    const v = b.Speed * (t < e.slowUntil ? 1 - e.slow : 1) * DT * (e.fly && t < e.downUntil ? 0.6 : 1); e.atk -= DT; if (this.roam?.touch && roam.touch(this, e)) return;
++    const v = foes.pace(this, e) * b.Speed * (t < e.slowUntil ? 1 - e.slow : 1) * DT * (e.fly && t < e.downUntil ? 0.6 : 1); e.atk -= DT; if (this.roam?.touch && roam.touch(this, e)) return; if (!(t < e.dizzyUntil) && !e.lure && foes.move(this, e, v, DT)) return;
+     if (e.lure && busy(this, e, v)) return; if (t < e.dizzyUntil && !e.offRoad) { roam.shove(this, e, v*0.7); this.place(e); return; }
+     // Following the music. They want ice cream, so they don't attack anyone meanwhile
+     if (t < e.lureUntil) { const q = dist(e, c); if (q < c.base.LureRadius*1.6) { e.offRoad = true; e.target = null; if (q > 3) { e.x += (c.x-e.x)/q*Math.min(v, q); e.y += (c.y-e.y)/q*Math.min(v, q); } return; } e.lureUntil = 0; }
+@@ -210,7 +210,7 @@ export class Round {
+     if (e.s < r.len - 2) { e.s += v; this.place(e); } else if (e.atk <= 0) { e.atk = b.AttackSeconds; this.hurtTank(b.TankDamage*e.dmg, e.type); }
+   }
+   bossMoves(e) {
+-    const m = this.d.bossMove[e.type], c = this.car; e.timer -= DT; e.timer2 -= DT;
++    const m = this.d.bossMove[e.type] ?? {}, c = this.car; e.timer -= DT; e.timer2 -= DT;
+     if (m.DropEverySeconds && e.timer <= 0 && this.enemies.length < this.R.MostEnemiesAlive) { e.timer = m.DropEverySeconds; for (let i = 0; i < (m.AngryBelow && e.hp < e.max*m.AngryBelow ? m.AngryDropCount : m.DropCount); i++) this.spawn('Surfer', e.road, Math.max(0, e.s-3), (this.rand()-0.5)*8, this.wave); }
+     if (m.ChargeEverySeconds && e.timer2 <= 0 && dist(e, c) < m.ChargeRange) { e.timer2 = m.ChargeEverySeconds; if (this.rand() < 0.45 - 0.3*this.skill()) this.hurtCar(m.ChargeDamage*e.dmg, 'Charge'); }
+     if (m.SwitchRoadSeconds && e.way) e.timer = m.SwitchRoadSeconds;
+@@ -254,7 +254,7 @@ export class Round {
+   first(list, tw) { let best = null, m = 1e9; for (const e of list) { const left = this.roam ? roam.left(this, e) : e.fly ? dist(e, this.map.tank) : this.map.roads[e.road].len - e.s; if (left < m) { m = left; best = e; } } return best; }
+   every(tw, key, sec) { if (this.t >= (tw.timers[key] ?? 0)) { tw.timers[key] = this.t + sec; return true; } return false; }
+   runTower(tw) {
+-    if (tw.ko) return; const s = tw.s, t = this.t, range = s.Range * tw.reach; tw.cd -= DT * tw.rate;
++    if (tw.ko || foes.asleep(this, tw)) return; const s = tw.s, t = this.t, range = s.Range * tw.reach; tw.cd -= DT * tw.rate;
+     if (RUN[tw.type]) { if (t < (tw.hotUntil ?? 0)) tw.cd -= DT*tw.hot; return RUN[tw.type](this, tw, this.near(tw, range)); }
+     const rate = tw.rate, steady = s.BeamRampPerSecond || s.BeamDps || s.IceRoadSlow || s.StormDps || s.BossFreezeSeconds;
+     if (tw.type === 'GiantFan') tw.cd = Math.max(tw.cd, -1);
+@@ -392,7 +392,7 @@ export class Round {
+     if (!this.airborne()) {
+       const s = c.s, size = s.CarSize*(WIDTH[c.base.Name] ?? 1);
+       for (const e of this.swept(x0, y0, GUESS.ramRadius*size)) {
+-        if (t < (e.rammed ?? 0) || this.inAir(e)) continue; e.rammed = t + 0.8; if (c.extra && surfOver(this, e)) continue;
++        if (t < (e.rammed ?? 0) || this.inAir(e)) continue; e.rammed = t + 0.8; if (c.extra && surfOver(this, e)) continue; if (c.v > 7 && foes.rammed(this, e)) continue;
+         if (t < e.aggroUntil && e.b.CarDamage && this.hitters < this.R.CarHitLimit && this.rand() < GUESS.swing * (1.5 - this.skill())) { this.hitters++; this.hurtCar(e.b.CarDamage*e.dmg, e.type + ' passing'); }
+         if (e.smash && t < e.frozenUntil) { this.hit(e, e.smash, e.smashBy); e.smash = 0; }
+         if (s.CrushDamage && e.b.GiantModeCrushes) { this.hit(e, s.CrushDamage * (1 + s.Area), 'GiantMode', true); continue; }
+@@ -415,7 +415,7 @@ export class Round {
+     while (this.queue.length && this.queue[0].t <= this.t && this.enemies.length < this.R.MostEnemiesAlive) { const g = this.queue.shift(); let pack; for (let i = 0; i < g.k; i++) { if (this.roam && i % this.roam.pack === 0) pack = {}; this.spawn(g.type, g.road, this.rand()*6, (this.rand()-0.5)*2*GUESS.laneHalfWidth, this.wave, null, pack); } }
+     while (this.chestPlan?.length && this.chestPlan[0].t <= this.t) { const p = this.chestPlan.shift(); this.chests.push({...p.spot, until: this.t + this.R.ChestSeconds, jump: true}); this.stats.chestsSeen++; }
+     const n = this.enemies.length; for (let i = 0; i < n; i++) if (!this.enemies[i].dead) this.moveEnemy(this.enemies[i]);
+-    for (const tw of this.towers) this.runTower(tw); if (this.tornadoes.length) this.runTornadoes(); if (this.pools.length) runPools(this); if (this.guards.length) runGuards(this); if (this.merged.length) runMerged(this);
++    foes.castles(this); for (const tw of this.towers) this.runTower(tw); if (this.tornadoes.length) this.runTornadoes(); if (this.pools.length) runPools(this); if (this.guards.length) runGuards(this); if (this.merged.length) runMerged(this);
+     if (this.brain) { this.moveCar(this.brain.drive(this)); this.music(); this.snowball(); this.runWeapons(); if (this.zones.length) this.runZones(); this.pickUp(); this.brain.think(this); }
+     let k = 0; for (const e of this.enemies) if (!e.dead) this.enemies[k++] = e; this.enemies.length = k; this.stats.peak = Math.max(this.stats.peak, k); if (this.t % 1 === 0) this.look();
+   }
+@@ -425,7 +425,7 @@ export class Round {
+     for (const e of this.enemies) if (seen(e)) { n++; if (D2(e, c) < 1600) close++; }
+     up('view', n); up('close', close); up('xp', this.drops.length); up('xpView', this.drops.filter(seen).length); up('towers', this.towers.length); up('towersView', this.towers.filter(seen).length); up('towerTornadoes', this.tornadoes.length); up('chests', this.chests.length); const z = {}; for (const o of this.zones) z[o.w] = (z[o.w] ?? 0) + 1; for (const [w, v] of Object.entries(z)) up('piece ' + w, v);
+   }
+-  clear() { return !this.queue.length && !this.enemies.length; }
++  clear() { return !this.queue.length && !this.enemies.length && !this.castles?.length; }
+   // On maps with EndBossEndsRound the last wave is over when the final boss falls, even with surfers left. Not in endless mode.
+   crowned() { return this.map.info.EndBossEndsRound && !this.queue.some(q => this.d.enemy[q.type].Kind === 'Boss') && !this.enemies.some(e => e.boss); }
+   play(extraWaves = 0) {
+diff --git a/sim/new-enemies-run.mjs b/sim/new-enemies-run.mjs
+new file mode 100644
+index 0000000..cb7da72
+--- /dev/null
++++ b/sim/new-enemies-run.mjs
+@@ -0,0 +1,13 @@
++// Whole rounds with and without the ten new enemies. Use: node sim/new-enemies-run.mjs [rounds each] [Easy|Medium|Hard] [Coast,Redwater,Dam] [none,all,<one enemy>]
++import fs from 'node:fs'; import path from 'node:path'; import { runAll } from './pool.mjs';
++const docs = path.join(import.meta.dirname, '..', 'docs'), value = v => v === 'True' ? true : v === 'False' ? false : v !== '' && !isNaN(v) ? Number(v) : v;
++const read = f => { const [h, ...l] = fs.readFileSync(path.join(docs, f), 'utf8').trim().split('\n').map(r => r.split(',')); return l.map(r => Object.fromEntries(h.map((k, i) => [k, value(r[i])]))); };
++const enemies = read('new-enemies/enemies.csv'), waves = read('new-enemies/waves.csv'), tweak = read('enemies-off-road/new-tower-numbers.csv').map(r => ['tower_stats', r.Name, 'Value', r.New]);
++const [N = '20', difficulty = 'Hard', maps = 'Coast,Redwater,Dam', which = 'none,all'] = process.argv.slice(2), jobs = [], key = [];
++for (const w of which.split(',')) for (const map of maps.split(',')) for (let s = 0; s < +N; s++) { jobs.push({map, difficulty, style: ['mixed', 'car', 'tower'][s % 3], garage: 'today', ready: '15', seed: 500 + s*13, roam: {share: 0.75}, tweak, newEnemies: {enemies, waves: waves.filter(r => w === 'all' || r.Enemy === w)}}); key.push(`${w} | ${map}`); }
++const res = await runAll(jobs, +(process.env.WORKERS ?? 4));
++for (const [k, l] of Object.entries(Object.groupBy(res.map((r, i) => ({r, k: key[i]})), x => x.k))) {
++  const R = l.map(x => x.r), a = f => R.reduce((q, r) => q + (f(r) || 0), 0)/R.length, lost = {}; for (const r of R) if (!r.won) lost[`wave ${r.wave} ${r.over}`] = (lost[`wave ${r.wave} ${r.over}`] ?? 0) + 1;
++  const did = [...new Set(R.flatMap(r => Object.keys(r.stats.foes ?? {})))].map(x => [x, a(r => r.stats.foes?.[x])]).filter(x => x[1] > 0.05).map(x => `${x[0]} ${x[1].toFixed(1)}`).join(', ');
++  console.log(`${k.padEnd(22)} win ${(a(r => r.won)*100).toFixed(0)}%  tank left ${a(r => r.tank).toFixed(0)}  ${a(r => r.minutes).toFixed(0)} min  XP ${a(r => r.stats.xpKill + r.stats.xpDrop).toFixed(0)}  most at once ${Math.max(...R.flatMap(r => r.stats.waves.map(w => w.peak)))}  lost: ${JSON.stringify(lost)}\n   ${did}`);
++}
+diff --git a/sim/new-enemies.mjs b/sim/new-enemies.mjs
+new file mode 100644
+index 0000000..5b18a0f
+--- /dev/null
++++ b/sim/new-enemies.mjs
+@@ -0,0 +1,54 @@
++// Trial of the ten suggested enemies in docs/new-enemies.md. Game.mjs calls these, and without the rows from docs/new-enemies nothing changes.
++import * as roam from './roam.mjs';
++const d2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2, dist = (a, b) => Math.sqrt(d2(a, b));
++export const N = {combReach: 8, combCap: 60, combBack: 1.25, combFlee: 7, melonStop: 80, melonCar: 35, mumEvery: 5, mumHow: 3, mumReach: 12, mumGear: 0.5, tireBack: 30, tireShare: 0.35, tireMost: 10, hopIn: 5, hopSlow: 13, hopMost: 4, hopOff: 25, buildAt: 170, buildFor: 8, guestEvery: 5, guests: 12, pops: 8, popGap: 0.15, wakeAfter: 4, wakeWith: 0.5, dragPace: 0.6, singAt: 45, singFor: 3, sleepFor: 12, awakeFor: 20, wakeBy: 15};
++export const n = g => g.nf ??= {...N, ...g.o.foes}, S = g => g.stats.foes ??= {stolen: 0, back: 0, fled: 0, melons: 0, dressed: 0, bowled: 0, rode: 0, threw: 0, arrived: 0, castles: 0, smashed: 0, guests: 0, popped: 0, woke: 0, slept: 0, honked: 0};
++// true: this enemy is done for this step
++export function move(g, e, v, DT) {
++  const k = n(g), t = g.t, tank = g.map.tank;
++  if (e.type === 'Beachcomber') {
++    if (e.flee) { roam.shove(g, e, k.combFlee/e.b.Speed*v); if (!e.free) g.place(e); e.fleeT = (e.fleeT ?? 0) + DT; if (e.fleeT > (e.fleeFor ??= 220/k.combFlee)) { e.dead = true; S(g).fled += e.bag; } return true; }
++    if (t >= (e.beep ?? 0)) { e.beep = t + 0.5; let m = 0; for (const p of g.drops) if ((e.bag ?? 0) < k.combCap && d2(p, e) < k.combReach**2) { e.bag = (e.bag ?? 0) + p.xp; S(g).stolen += p.xp; } else g.drops[m++] = p; g.drops.length = m; if (e.bag >= k.combCap) { e.flee = true; e.target = null; } }
++  } else if (e.type === 'MelonDad' && dist(e, tank) < k.melonStop && !e.target) {
++    if (e.atk <= 0) { e.atk = e.b.AttackSeconds; const c = g.car; if (dist(c, e) < k.melonCar && !g.airborne() && g.rand() < 0.35) { if (c.v < 6 || g.rand() < 0.12) g.hurtCar(e.b.CarDamage*e.dmg, 'Melon'); } else { g.hurtTank(e.b.TankDamage*e.dmg, e.type); S(g).melons++; } } return true;
++  } else if (e.type === 'WorriedMum' && t >= (e.dress ?? 0)) {
++    e.dress = t + k.mumEvery; let left = k.mumHow; for (const o of g.near(e, k.mumReach)) if (left && o.b.Kind === 'Basic' && (o.gear ?? 0) < 2) { left--; o.gear = (o.gear ?? 0) + 1; o.hp += o.max*k.mumGear; S(g).dressed++; }
++  }
++  else if (e.type === 'Hitchhiker' && e.b && t >= (e.noHop ?? 0) && dist(e, g.car) < k.hopIn && g.car.v < k.hopSlow && !g.airborne() && riders(g) < k.hopMost) { e.riding = true; e.hidden = true; e.boarded = t; S(g).rode++; return true; }
++  else if (e.type === 'Builder' && !e.built && roam.left(g, e) < k.buildAt) {
++    e.from ??= t; if (t - e.from < k.buildFor) return true; e.built = true; S(g).castles++; (g.castles ??= []).push({x: e.x, y: e.y, road: e.road, s: e.s, free: e.free, left: k.guests, next: t + 2, wave: g.wave});
++  } else if (e.type === 'Lullaby') {
++    if (e.sing) { if (e.sing.ko || t < (e.sing.sleepUntil ?? 0)) e.sing = null; else if (t >= e.singT) { e.sing.sleepUntil = t + k.sleepFor; e.sing.awakeUntil = t + k.sleepFor + k.awakeFor; S(g).slept++; e.sing = null; } else return true; }
++    else if (((t*4) | 0) % 2 === 0) for (const tw of g.towers) if (!tw.ko && t >= (tw.awakeUntil ?? 0) && d2(tw, e) < k.singAt**2) { e.sing = tw; e.singT = t + k.singFor; break; }
++  }
++  return false;
++}
++const riders = g => { let c = 0; for (const e of g.enemies) if (e.riding && !e.dead) c++; return c; };
++// before anything else in a step. true: done
++export function first(g, e, DT) {
++  const k = n(g), t = g.t, c = g.car;
++  if (e.riding) { e.x = c.x; e.y = c.y; const home = dist(c, g.map.tank) < k.hopOff, off = t - e.boarded > 0.8 && (c.drift > 0.8 || c.landed > e.boarded && c.landed <= t && c.landed > t - 0.2 && c.airSeconds > 0.7);
++    if (home || off) { e.riding = e.hidden = false; e.noHop = t + 8; if (!e.free) { e.offRoad = true; if (home) e.s = Math.max(e.s, g.map.roads[e.road].len - 25); } if (home) S(g).arrived++; else { S(g).threw++; e.stopUntil = t + 2; g.hit(e, e.max*0.5, 'Thrown', true); for (const o of g.near(e, 4).slice(0, 4)) if (o !== e && !o.boss) g.hit(o, o.max*0.25, 'Thrown', true); } } return true; }
++  if (e.down) { const p = e.twin; if (!p || p.dead) { e.dead = true; return true; } e.x = p.x; e.y = p.y; e.s = p.s; if (t >= e.wakeAt) { e.down = e.hidden = false; e.hp = e.max*k.wakeWith; S(g).woke++; } return true; }
++  return false;
++}
++export const pace = (g, e) => e.twin && !e.twin.dead && e.twin.down ? n(g).dragPace : 1;
++export function spawned(g, e, pack) { if (e.type === 'Twins' && !pack?.twin) { const o = g.spawn('Twins', e.road, e.s, e.off, g.wave, null, {...pack, twin: true}); o.twin = e; e.twin = o; } }
++// a beaten twin only goes down while the other one is up
++export function saved(g, e) { if (e.type !== 'Twins' || !e.twin || e.twin.dead) return false; if (e.twin.down) { e.twin.dead = true; return false; } e.down = e.hidden = true; e.hp = 1; e.wakeAt = g.t + n(g).wakeAfter; return true; }
++export function balloon(g, e, dmg) { if (e.type !== 'BalloonSeller' || !g.inAir(e)) return dmg; if (g.t < (e.popAt ?? 0)) return 0; e.popAt = g.t + n(g).popGap; S(g).popped++; return e.max/n(g).pops*1.0001; }
++export function castles(g) {
++  if (!g.castles?.length) return; const k = n(g), t = g.t, c = g.car;
++  for (const q of g.castles) { if (d2(q, c) < 30 && c.v > 7) { q.left = 0; S(g).smashed++; continue; }
++    if (t >= q.next && g.enemies.length < g.R.MostEnemiesAlive) { q.next = t + k.guestEvery; q.left--; S(g).guests++; const e = g.spawn('SmallSurfer', q.road, q.s, 0, q.wave); if (q.free) { e.free = true; e.gate = -1; e.x = q.x; e.y = q.y; } } }
++  g.castles = g.castles.filter(q => q.left > 0);
++}
++export const asleep = (g, tw) => { if (!(g.t < (tw.sleepUntil ?? 0))) return false; if (d2(tw, g.car) < n(g).wakeBy**2) { tw.sleepUntil = 0; tw.awakeUntil = g.t + n(g).awakeFor; S(g).honked++; return false; } return true; };
++export function wishes(g, offer, v) { for (const q of g.castles ?? []) offer(1.1/(1 + dist(q, g.car)/v/8), {x: q.x, y: q.y}); for (const tw of g.towers) if (g.t < (tw.sleepUntil ?? 0)) offer(0.9/(1 + dist(tw, g.car)/v/6), {x: tw.x, y: tw.y}); }
++export const hiddenFrom = (g, p, e) => p.site && e.type === 'Sneak' && !e.found;
++export function hurt(g, e, isCar) { if (isCar && e.type === 'Sneak' && !e.found) { e.found = true; } }
++export function killed(g, e) { if (e.bag) { S(g).back += e.bag*n(g).combBack; g.drops.push({x: e.x, y: e.y, xp: e.bag*n(g).combBack, until: g.t + g.R.XpDropSeconds}); } }
++export function rammed(g, e) { // the car sends the tire back through the crowd
++  if (e.type !== 'TireRoller') return false; const k = n(g), way = k.tireBack/3; let left = k.tireMost; const seen = new Set([e]);
++  for (let i = 0; i < 3; i++) { roam.shove(g, e, way); if (!e.free) g.place(e); for (const o of g.near(e, 4)) if (left && !seen.has(o) && !o.boss && !g.inAir(o)) { seen.add(o); left--; S(g).bowled++; g.hit(o, o.max*k.tireShare, 'Bowling', true); g.stop(o, 1); } }
++  e.dizzyUntil = 0; e.stopUntil = g.t + 3; e.litUntil = g.t + 3; e.litTaken = 1.5; g.hit(e, e.max*0.25, 'Ram', true); return true; }
+diff --git a/sim/players.mjs b/sim/players.mjs
+index 0d6d940..13a14a5 100644
+--- a/sim/players.mjs
++++ b/sim/players.mjs
+@@ -1,3 +1,4 @@
++import * as foes from './new-enemies.mjs';
+ // Simple but believable players. They see what a player sees: crowds, chests, XP on the ground, tower bars and prices.
+ import { Round, DT } from './game.mjs'; import * as roam from './roam.mjs';
+ export const STYLES = {
+@@ -89,6 +90,7 @@ export class Brain {
+     // Nearly wrecked and the drive-thru isn't ready: most players keep their distance until it is. New players notice less often.
+     if (hurt && this.rand() < 0.4 + 0.6*g.skill()) { let far = -1; for (let i = 0; i < 6; i++) { const a = this.rand()*6.28, q = 30 + 45*this.rand(), p = {x: tank.x + Math.cos(a)*q, y: tank.y + Math.sin(a)*q}; let m = 1e9; for (const e of g.enemies) m = Math.min(m, d2(e, p)); if (m > far) { far = m; best = p; } } this.goal = best; return; }
+     for (const p of g.chests) { const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.chest * (p.boss ? 6 : 3) / (1 + eta/8), p); }
++    foes.wishes(g, offer, v);
+     // Crowds: the front group of each road
+     let danger = g.roam && !g.roam.oldBrain ? this.crowds(g, offer, v, hurt) : 0;
+     if (!g.roam || g.roam.oldBrain) for (let r = 0; r < g.map.roads.length; r++) {
+diff --git a/sim/pool.mjs b/sim/pool.mjs
+index a893431..c2799b7 100644
+--- a/sim/pool.mjs
++++ b/sim/pool.mjs
+@@ -10,6 +10,7 @@ if (!isMainThread) {
+   parentPort.on('message', m => { if (!m) process.exit(0);
+     const own = sets[m.o.ready] ??= withReady(d, String(m.o.ready)); let data = own; if (m.o.tweak) { data = structuredClone(own); for (const [t, n, c, v] of m.o.tweak) for (const r of data[t]) if (n === '*' || r.Name === n) r[c] = typeof v === 'string' && v[0] === '*' ? r[c]*Number(v.slice(1)) : v; data.bossMove = {}; for (const b of data.boss_moves) (data.bossMove[b.Boss] ??= {})[b.Stat] = b.Value; }
+     data.rule = {...Object.fromEntries(data.rules.map(r => [r.Name, r.Value])), ...m.o.rules};
++    if (m.o.newEnemies) data = {...data, waves: [...data.waves, ...m.o.newEnemies.waves], enemy: {...data.enemy, ...Object.fromEntries(m.o.newEnemies.enemies.map(e => [e.Name, e]))}};
+     parentPort.postMessage({i: m.i, r: m.o.bench ? bench(data, m.o) : m.o.career ? career(data, m.o) : m.o.journey ? journey(data, m.o) : playRound(data, m.o)}); });
+ }
+ export function runAll(jobs, workers = +(process.env.WORKERS ?? 2)) {

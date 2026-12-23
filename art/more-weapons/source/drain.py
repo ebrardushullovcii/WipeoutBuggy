@@ -4,30 +4,46 @@ SET=4
 from regions4 import R as REG
 def chain_(b,P,r=.045,sw='chrome',step=None):
  for p in P:b.ball(p,r,sw,7,5)
+# The hole is real: a funnel that goes 0.66 m below the ground, a chrome ring, and a throat below that. The ground is never cut, hole.py says how the game shows it.
+MOUTH=2.1;RIM=.20;DEEP=-.66;END=-1.95   # radius and height of the edge where the water drops, height of the ring, end of the throat
+WATER=[(.86,DEEP),(1.02,-.55),(1.25,-.36),(1.5,-.17),(1.8,.04),(MOUTH,RIM),(2.45,.275),(2.9,.325),(3.3,.35),(3.65,.35),(3.95,.27),(4.2,.10),(4.42,-.14),(4.75,-.75)]
+def zz(r):return interp([(0,-1.75),(.55,-1.15)]+WATER,r)
+def slope(r):return atan2(zz(r+.12)-zz(r-.12),.24)
 def drain():
- root=empty('Drain');b=B();n=48;prof=[(.56,.03),(.9,.035),(1.4,.05),(2.0,.09),(2.6,.12),(3.1,.16),(3.5,.20),(3.8,.19),(4.05,.10),(4.25,.0)];G=[];U=lambda x,y:(.5+x/8.7,.5+y/8.7)
- for r,z in prof:
-  g=[]
+ root=empty('Drain');b=B();n=48;G=[]
+ # the painted picture gets darker faster than the funnel gets narrower, because no shadow falls into it in the game
+ def U(p):
+  r=hypot(p.x,p.y);q=min(4.3,r if r>MOUTH else .42+(r-.86)*(MOUTH-.42)/(MOUTH-.86))/max(r,1e-6);return(.5+p.x*q/8.7,.5+p.y*q/8.7)
+ for r,z in WATER:
+  g=[];w=smoothstep(MOUTH,3.1,r)
   for i in range(n):
-   t=tau*i/n;l=1+.17*sin(3*t-r*1.7)*(r/4);rr=r*(1+.035*sin(5*t+r));g.append(b.vt((rr*cos(t),rr*sin(t),z*l)))
+   t=tau*i/n;l=1+.17*w*sin(3*t-r*1.7)*(r/4)*(r<4.3);rr=r*(1+.035*w*sin(5*t+r));g.append(b.vt((rr*cos(t),rr*sin(t),z*l)))
   G.append(g)
- b.fc(G[0][::-1],'vortex',[U(b.v[i].x,b.v[i].y) for i in G[0][::-1]])
  for A,C in zip(G,G[1:]):
-  for i in range(n):j=(i+1)%n;q=[A[i],C[i],C[j],A[j]];b.fc(q,'vortex',[U(b.v[k].x,b.v[k].y) for k in q])
+  for i in range(n):j=(i+1)%n;q=[A[i],C[i],C[j],A[j]];b.fc(q,'vortex',[U(b.v[k]) for k in q])
  b.close(0,0,Z)
- zz=lambda r:interp([(0,.03)]+prof,r)
- # foam arms winding in, and foam on the lip
+ # foam arms winding in and down to the ring, and foam on the lip
  for k in range(5):
   P=[];q=[]
-  for i in range(17):t=i/16;r=3.75-2.95*t**.9;a=tau*k/5-2.6*t;P.append((r*cos(a),r*sin(a),zz(r)+.05));w=.20*(1-t)**.8+.05;q.append((w,w*.55))
+  for i in range(21):t=i/20;r=3.75-2.87*t**.9;a=tau*k/5-3.0*t;P.append((r*cos(a),r*sin(a),zz(r)+.05-.02*t));w=.20*(1-t)**.8+.05;q.append((w,w*.55))
   q[-1]=(0,0);b.tube(P,q,'foam',7,up=Z)
-  for i in range(3):a=tau*k/5+.22+.23*i;r=3.72+.10*sin(i*3.);b.ball((r*cos(a),r*sin(a),.20),(.26-.04*i,.26-.04*i,.13),'foam',8,5)
+  for i in range(3):a=tau*k/5+.22+.23*i;r=3.72+.10*sin(i*3.);b.ball((r*cos(a),r*sin(a),.35),(.26-.04*i,.26-.04*i,.13),'foam',8,5)
  vx=b.make('Drain_Water',root,sharp=70)
- # the hole itself: chrome ring, crossbars, and whoever lives there
- b=B();b.lathe([(.50,.02),(.50,.13),(.56,.17),(.70,.15),(.76,.05),(.76,.0)],'chrome',32,cap=False);b.disc((0,0,.035),Z,.52,'ink',28)
- for a in(0,60,120):b.tube([(.53*cos(radians(a)),.53*sin(radians(a)),.115),(-.53*cos(radians(a)),-.53*sin(radians(a)),.115)],.038,'chrome',7)
- b.ball((0,0,.12),(.10,.10,.055),'chrome',12,6);hole=b.make('Drain_Hole',root)
- b=B()
+ # the ring, and the throat below it with stars on its wall. Whatever lives there has bent the grate open. Its origin is the ring
+ b=B();b.lathe([(.60,-.16),(.60,.02),(.66,.08),(.82,.06),(.90,-.04),(.90,-.10)],'chrome',32,cap=False)
+ T_=[(.62,-.10),(.60,-.45),(.55,-.95),(.50,END-DEEP)];v0,f0=len(b.v),len(b.f);m=24;H=[[b.vt((r*cos(tau*i/m),r*sin(tau*i/m),z)) for i in range(m)] for r,z in T_];S_=(.105,.075,.045,.02)
+ for a in range(3):
+  for i in range(m):
+   j=(i+1)%m;uv=lambda k,i:(.5+S_[k]*cos(tau*i/m),.5+S_[k]*sin(tau*i/m));q=[(a,i),(a,j),(a+1,j),(a+1,i)];b.fc([H[k][x] for k,x in q],'vortex',[uv(k,x) for k,x in q])
+ c=b.vt((0,0,END-DEEP));[b.fc([c,H[3][i],H[3][(i+1)%m]],'ink') for i in range(m)]
+ # all of it is seen from inside
+ for k in range(f0,len(b.f)):
+  q=[b.v[i] for i in b.f[k]];mid=sum(q,V((0,0,0)))/len(q);no=(q[1]-q[0]).cross(q[2]-q[0])
+  if no.dot(V((0,0,-.9))-mid)<0:b.f[k].reverse();b.uv[k][1]=b.uv[k][1][::-1] if b.uv[k][1] else None
+ for k in range(f0,len(b.f)):b.uv[k][1]=b.uv[k][1] or [(.5,.1)]*len(b.f[k])
+ for i in range(6):a=tau*i/6+.26;h=.06*sin(i*2.6);b.tube([(r*cos(a+t),r*sin(a+t),z) for r,z,t in((.64,.03,0),(.52,.02,.0),(.45,-.08,.05),(.44,-.24-h,.10+h))],[.040,.040,.038,.034],'chrome',7,sm=2,ends=True)
+ hole=b.make('Drain_Hole',root)
+ b=B();b.ball((0,.05,-.27),(.40,.38,.30),'ink',14,8)
  for s in(-1,1):c=V((s*.205,-.10,.06));b.eye(c,(.178,.190),(s*.10,-.42,1),up=Y,look=(0,.0),art='eye',n=16,flat=.42,rim='space')
  ey=b.make('Drain_Eyes',root)
  # the plug, with its chain
@@ -51,29 +67,35 @@ def drain():
  for i in range(14):a=i*2.4;r=.10+.40*sqrt(i/14);k=q.uniform(.12,.22);b.ball((r*cos(a),r*sin(a),.12+.25*q.random()),(k,k,k*.9),'mint' if i%3==0 else 'foam',8,5)
  pf=b.make('Drain_Burp',root);parts=[vx,hole,ey,pl,sh,pf]+[j[0] for j in junk]
  for o in parts:o.rotation_mode='XYZ'
+ # sits on the edge of the opening: its X is the radius of the hole, its Z the height, in every frame
+ mo=empty('Drain_Mouth',root,(MOUTH,0,RIM));parts.append(mo);last={}
  PS=V((4.95,-1.6,.42))
  def base():
   for o in parts:o.scale=(1,1,1);o.rotation_euler=(0,0,0);o.location=(0,0,0)
-  sh.scale=pf.scale=(.001,)*3;pl.location=PS;pl.rotation_euler=(radians(78),0,radians(64))
+  sh.scale=pf.scale=(.001,)*3;pl.location=PS;pl.rotation_euler=(radians(78),0,radians(64));sink(1,1)
+ def sink(k,h):
+  # the water at size k and height h. The ring goes down with it, and the opening is as wide as the water leaves it
+  u=smoothstep(.45,1,k);w=.85+.15*u;vx.scale=(k,k,h);hole.scale=(w,w,1);hole.location=(0,0,(DEEP*h-.05)*u+.05);mo.location=(max(MOUTH*k,.74*w),0,max(.03,RIM*h))
  def swirl_(ang,k=1,pull=0):
   vx.rotation_euler.z=ang
   for i,(o,r,a) in enumerate(junk):
-   rr=r*(1-pull)+.05;w=a+ang*(1 if i%2 else 2);o.location=(rr*cos(w)*k,rr*sin(w)*k,(zz(rr)+.03+.05*sin(ang*4+i))*min(1,k+.1));o.rotation_euler=(radians(9*sin(ang*3+i)),radians(-9),w+ang*2+i);s=max(.001,min(1,k)*(1-pull*.55));o.scale=(s,)*3
+   rr=r*(1-pull)+.05;w=a+ang*(1 if i%2 else 2);o.location=(rr*cos(w)*k,rr*sin(w)*k,(zz(rr)+.03+.05*sin(ang*4+i))*min(1,k+.1));e=(Matrix.Rotation(slope(max(.9,rr)),3,V((sin(w),-cos(w),0)))@Euler((radians(9*sin(ang*3+i)),radians(-9),w+ang*2+i)).to_matrix());last[i]=o.rotation_euler=e.to_euler('XYZ',last[i]) if i in last else e.to_euler('XYZ');s=max(.001,min(1,k)*(1-pull*.55));o.scale=(s,)*3
  def eyes(f_):
   # peeks, looks around, blinks
-  a=f_;ey.location=(.05*sin(a),.03*sin(2*a+1),.012);bl=1 if (sin(3*a+.4)<.97) else .12;ey.scale=(1,1,1);ey.rotation_euler=(radians(5*sin(2*a+1)),radians(9*sin(a)),0)
+  a=f_;ey.location=(.05*sin(a),.03*sin(2*a+1),DEEP+.05+.07*sin(a+2));bl=1 if (sin(3*a+.4)<.97) else .12;ey.scale=(1,1,1);ey.rotation_euler=(radians(5*sin(2*a+1)),radians(9*sin(a)),0)
  def open_(f):
   # plop: the plug leaves on frame 4, the swirl is full size on frame 19
-  t=f-1;base();k=ease([(0,.10),(4,.12),(12,.86),(16,1.05),(18,1)],t);vx.scale=(k,k,ease([(0,.05),(5,.4),(13,1.5),(18,1)],t));swirl_(tau*.75*(1-t/18)**2,k);h=ease([(0,.02),(3,.10),(9,2.9),(16,PS.z),(18,PS.z)],t) if t<9 else 2.9+(PS.z-2.9)*((t-9)/7)**2 if t<16 else PS.z+.10*sin(pi*(t-16)/2)
-  u=smoothstep(3,16,t);pl.location=(PS.x*u,PS.y*u,h);pl.rotation_euler=(radians(78*u+360*u),0,radians(64*u));q=ease([(0,1),(3,1.12),(6,.94),(9,1)],t);pl.scale=(1/q**.5,1/q**.5,q) if t<9 else (1,1,1);e=ease([(0,.001),(9,.001),(14,1.15),(18,1)],t);ey.scale=(e,)*3
+  t=f-1;base();k=ease([(0,.10),(4,.12),(12,.86),(16,1.05),(18,1)],t);sink(k,ease([(0,.05),(5,.4),(13,1.3),(18,1)],t));swirl_(tau*.75*(1-t/18)**2,k);h=ease([(0,.02),(3,.10),(9,2.9),(16,PS.z),(18,PS.z)],t) if t<9 else 2.9+(PS.z-2.9)*((t-9)/7)**2 if t<16 else PS.z+.10*sin(pi*(t-16)/2)
+  u=smoothstep(3,16,t);pl.location=(PS.x*u,PS.y*u,h);pl.rotation_euler=(radians(78*u+360*u),0,radians(64*u));q=ease([(0,1),(3,1.12),(6,.94),(9,1)],t);pl.scale=(1/q**.5,1/q**.5,q) if t<9 else (1,1,1);e=ease([(0,.001),(9,.001),(14,1.15),(18,1)],t);ey.scale=(e,)*3;ey.location=(0,0,hole.location.z+.05)
  def loop(f):base();a=tau*(f-1)/48;swirl_(-a);eyes(a)
+ def gulp(f):loop(f);ey.location=(0,0,END-.8)     # the same water, so the game can change over on any frame. Nobody in the way of the feet
  def close_(f):
   # the last things go down, a burp, somebody's shorts, and the plug drops back in on frame 31
-  t=f-1;base();k=ease([(0,1),(12,.42),(17,.16),(36,.14)],t);vx.scale=(k,k,max(.03,ease([(0,1),(14,.35),(20,.10),(36,.05)],t)));swirl_(-tau*.9*t/18 if t<18 else -tau*.9,1 if t<1 else max(.02,1-t/15),min(.97,t/13))
-  e=ease([(0,1),(14,1),(17,1.28),(21,1.1),(27,1),(29,.001),(36,.001)],t);ey.scale=(e,)*3;hole.scale=(1+.10*sin(pi*max(0,min(1,(t-15)/5))),)*2+(1,)
-  g=ease([(0,.001),(15,.001),(18,1.25),(24,.7),(28,.001),(36,.001)],t);pf.scale=(g,)*3;pf.location=(0,0,ease([(0,0),(15,0),(28,1.7),(36,1.7)],t));u=max(0,min(1,(t-16)/18));sh.scale=(1 if 16<=t<34 else .001,)*3 if t<33 else (max(.001,1-(t-33)/3),)*3;sh.location=(-2.6*u,-1.2*u,.5+12*u*(1-u)*1.0*(1) -.35*u);sh.rotation_euler=(radians(300*u),radians(140*u),radians(200*u))
+  t=f-1;base();k=ease([(0,1),(12,.42),(17,.16),(36,.14)],t);sink(k,max(.03,ease([(0,1),(14,.35),(20,.10),(36,.05)],t)));swirl_(-tau*.9*t/18 if t<18 else -tau*.9,1 if t<1 else max(.02,1-t/15),min(.97,t/13))
+  e=ease([(0,1),(14,1),(17,1.28),(21,1.1),(27,1),(29,.001),(36,.001)],t);ey.scale=(e,)*3;ey.location=(0,0,hole.location.z+.05);hole.scale=[x*(1+.10*sin(pi*max(0,min(1,(t-15)/5)))) for x in hole.scale[:2]]+[1]
+  g=ease([(0,.001),(15,.001),(18,1.25),(24,.7),(28,.001),(36,.001)],t);pf.scale=(g,)*3;pf.location=(0,0,ease([(0,-.6),(15,-.6),(28,1.7),(36,1.7)],t));u=max(0,min(1,(t-16)/18));sh.scale=(1 if 16<=t<34 else .001,)*3 if t<33 else (max(.001,1-(t-33)/3),)*3;sh.location=(-2.6*u,-1.2*u,-.4+12*u*(1-u)+.55*u);sh.rotation_euler=(radians(300*u),radians(140*u),radians(200*u))
   v=smoothstep(17,29,t);z=PS.z+(2.6-PS.z)*sin(pi*.5*smoothstep(15,24,t)) if t<25 else max(.05,2.6-2.55*((t-25)/5)**2);pl.location=(PS.x*(1-v),PS.y*(1-v),z);pl.rotation_euler=(radians(78*(1-v)+360*v),0,radians(64*(1-v)));q=ease([(0,1),(30,1),(31,.72),(33,1.10),(36,1)],t);pl.scale=(1/q**.5,1/q**.5,q)
- clip(parts,'Drain_Open',19,open_,1);clip(parts,'Drain_Close',37,close_,1);clip(parts,'Drain_Swirl',49,loop,1);linear('Drain_Swirl');return root
+ clip(parts,'Drain_Open',19,open_,1);last.clear();clip(parts,'Drain_Close',37,close_,1);last.clear();clip(parts,'Drain_Gulp',49,gulp,1);linear('Drain_Gulp');last.clear();clip(parts,'Drain_Swirl',49,loop,1);linear('Drain_Swirl');return root
 def tub():
  cb=empty('Tub');cb['socket']='flat';b=B();b.box((.80,.46,.030),'navy',.010,T((0,0,.015)));[b.ball((x,y,.031),.018,'gold',6,3) for x in(-.35,.35) for y in(-.19,.19)]
  # long side towards +Y. Feet, shell, rolled rim
@@ -123,7 +145,7 @@ def tub():
  return cb
 SPOTS={'Tub':[((0,2.42,.50),0,'Rear bumper'),((0,-1.02,1.045),180,'Hood, middle'),((0,-2.30,.60),180,'Front bumper')]}
 INSPECT={'Drain':(0,0,0),'Tub':(6.6,0,0)}
-FILE='black-hole-drain';LOOPS=('Drain_Swirl','Tub_Scrub');LIMIT={}
+FILE='black-hole-drain';LOOPS=('Drain_Swirl','Drain_Gulp','Tub_Scrub');LIMIT={}
 def build():
  collection('Black hole drain');return [drain(),tub()]
 def icon_scene():
