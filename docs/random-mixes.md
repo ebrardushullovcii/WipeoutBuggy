@@ -38,25 +38,26 @@ In PowerShell a setting goes in front: `$env:READY='now'; node sim/mixes.mjs`
 
 ## First result
 
-Measured on 23 December 2026 with `next` at `d2b8658`, **before the newer enemies and harder waves came in**: two runs of 4,000 rounds with different seeds, Hard, coast, new buggy, enemy health ×1.6, all weapons and 20 effects, 46% won. Average of the two:
+Measured on 23 December 2026 with the newer enemies and harder waves of `next`, and the updated simulation from the branch `claude/project-thread-dcy3mv` at `7013b66`: two runs of 4,000 rounds with different seeds, Hard, coast, new buggy, enemy health ×1.2, all weapons and 20 effects, 57% won. Average of the two:
 
 | | Strongest | Weakest |
 |---|---|---|
-| Weapons | Seagull swarm +11, UFO +6, Inflatable flamingo +6, Beach ball +6 | Fire trail −11, Saw wheels −6, Coconut mortar −6, Sunscreen slick −6 |
-| Effects | More at once +8, Air time +8, Bigger area +7 | Last stand −7, Big tank −7, Lucky −5 |
+| Weapons | Seagull swarm +14, Bubble blower +8, Whale drop +7, Inflatable flamingo +7 | Coconut mortar −10, Fire trail −9, Saw wheels −8, Sunscreen slick −6 |
+| Effects | More at once +7, Air time +7 | Lucky −7, Big tank −5, Snacks −4 |
 
-- **The stated error is honest.** The two runs differed by as much as the ±2 says, and so did four earlier ones on `main`.
-- **One run isn't a ranking of places.** Beach ball got +3 and +10. The ends of the list stay, the middle moves around.
-- On new seeds, the best mixes won 73 and 84%, middle ones 41 and 52%, and the worst 15 and 35%.
-- **Merging two weapons brings about 6 or 7 points** more than the two alone would explain.
-- Four runs with the older numbers in `main` had Seagull swarm and Air time near the top and Fire trail at the bottom too.
+- **The ends hold up.** Seagull swarm and Air time were near the top and Fire trail at or near the bottom in all eight full runs of that day, with three versions of the waves and enemies.
+- **The stated error is honest.** The runs of one version differed by as much as the ±2 says.
+- **One run isn't a ranking of places.** Roof tower got −1 and +6. The middle moves around, and with 20 effects even more.
+- On new seeds, the best mixes won 85 and 92%, middle ones 44 and 52%, and the worst 26%.
+- **Merging two weapons brings only about 4 points** more than the two alone would explain.
+- Surfers stayed on the roads in these runs.
 
 These are leads for later, not a request to change anything.
 
 ## What it can't tell
 
 - Every weapon comes at level 3 in wave 6. **A weapon that only gets good late, or is only good early, looks average.**
-- **The simulation has to know the newest tables.** With `next` at `ec681f2`, wins fell from 46% to 1%, because `sim/` ignores the new columns `HealthGrows`, `ShrugsOff`, `LeastDamage` and `WaterTaken` in `enemies.csv`. Surfers in kitchen armor then get far too tough. Rank again once `sim/` knows them, and distrust every sudden jump like this one.
+- **The simulation has to know the newest tables.** An older `sim/` ignored the new columns `HealthGrows`, `ShrugsOff`, `LeastDamage` and `WaterTaken` in `enemies.csv`, and wins fell from 46% to 1% within an hour. If `sim/game.mjs` doesn't mention `HealthGrows`, don't trust the ranking, and distrust every sudden jump like this one.
 - It plays with the simulation's rules, and its mistakes. Take the top and bottom few as leads, try them in the game, and only then change something.
 - A few points up or down are nothing. For one item with 4,000 rounds, about 6 points is the smallest difference it can call clear.
 
