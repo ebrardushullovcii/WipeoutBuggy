@@ -292,12 +292,12 @@ TArray<FSurfer*> AArsenal::Near(const FVector2f& At, float Radius, const FShot& 
 	return Out;
 }
 
-FSurfer* AArsenal::Choose(const TArray<FSurfer*>& List, int32 Looks, TFunctionRef<float(const FSurfer&)> Score)
+FSurfer* AArsenal::Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score)
 {
 	if (!bTastes || List.Num() < 2) return Any(List);
 	FSurfer* Best = nullptr; float Top = -MAX_flt;
-	const bool bAll = Looks >= List.Num();
-	for (int32 i = 0; i < FMath::Min(Looks, List.Num()); ++i)
+	const bool bAll = Tries >= List.Num();
+	for (int32 i = 0; i < FMath::Min(Tries, List.Num()); ++i)
 	{
 		FSurfer* S = List[bAll ? i : Dice.RandRange(0, List.Num() - 1)];
 		if (const float V = Score(*S); V > Top) { Top = V; Best = S; }

@@ -142,7 +142,7 @@ private:
 	FSurfer* Who(int32 Id);
 	TArray<FSurfer*> Near(const FVector2f& At, float Radius, const FShot& W);
 	/** The one with the highest score, out of that many looked at. Without tastes simply anyone. */
-	FSurfer* Choose(const TArray<FSurfer*>& List, int32 Looks, TFunctionRef<float(const FSurfer&)> Score);
+	FSurfer* Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score);
 	/** How many surfers stand around a point. */
 	int32 Around(const FVector2f& At, float Radius) const;
 	FSurfer* Any(const TArray<FSurfer*>& List) { return List.Num() ? List[Dice.RandRange(0, List.Num() - 1)] : nullptr; }
