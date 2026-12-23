@@ -112,6 +112,35 @@ None has collision.
 
 ![The surfers' two clips](renders/surfers.jpg)
 
+## The jump
+
+The ramp is driven with the game's own driving code, `BuggySim.cpp` from `main` on 23 December, outside Unreal. All five cars, each new, with today's upgrades and with all of them, in both directions, up to 3 m beside the middle and up to 20° crooked. That's 7,920 jumps on flat ground.
+
+**The size stays.** No car gets stuck, not even from a standstill right in front of the ramp. Aimed within 2 m of the middle, all 2,790 jumps without a flip land on their wheels and keep going.
+
+| Car, today's upgrades | Top speed: far | high | in the air | With boost: far | high | in the air |
+|---|---:|---:|---:|---:|---:|---:|
+| Buggy | 39 m | 7.6 m | 2.2 s | 67 m | 11.4 m | 2.8 s |
+| Motorcycle | 51 m | 8.5 m | 2.4 s | 75 m | 11.3 m | 2.9 s |
+| Monster truck | 28 m | 6.0 m | 1.8 s | 45 m | 8.5 m | 2.3 s |
+| Tow truck | 28 m | 5.9 m | 1.7 s | 50 m | 8.9 m | 2.3 s |
+| Ice cream truck | 34 m | 6.9 m | 2.0 s | 62 m | 10.5 m | 2.7 s |
+
+"High" is how far the wheels are above the ground. The shortest jump is a new tow truck without boost: 18 m far and 4.5 m high.
+
+- **Room under their hips:** at least 1.1 m above the monster truck, 3 m above the others.
+- **A smaller ramp is worse.** If the whole tower were only 1.2 times Kicker's size, some cars would hit a leg, and at her own size also the hips. A bigger one than now doesn't throw cars any farther, because the angle stays the same.
+- **Whoever aims at a shoe hits a leg:** 3 m beside the middle and 15 to 20° crooked. The car bounces off and drives on.
+
+**Two things in the game's flips have to be fixed,** or 291 of 2,970 jumps with the gas held down land on the nose or the roof. They don't come from this ramp and can happen on any steep, long jump. In `FBuggySim`:
+
+1. **A flip too many.** The turns are counted from the nose-up angle at the take-off. After a finished flip the nose only has to sink a little and the code believes that the next one has begun. In `Air`, `Part > 0.08f` should be `(Part > 0.08f && bTrickHeld)`.
+2. **Boost pushes a flipping car into the ground.** It pushes wherever the nose points, so halfway through a forward flip that's down, and the landing comes too early. In `Step`, only add the boost in the air with `if (!bTrickHeld || Fwd.Z > 0)`.
+
+I tried both changes in a copy: then all 2,970 land on their wheels. I didn't change the game's code.
+
+`python source/drive/drive.py` repeats the test, and `drive.py watch Buggy 1 76 boost` shows one jump step by step.
+
 ## Clips
 
 | Clip | Seconds | What happens |
@@ -171,7 +200,7 @@ The lighter versions are in the same .blend, with `_LOD1` and `_LOD2` behind the
 
 ## Weak spots
 
-- **The jump is not tested with this bigger ramp.** It has exactly the shape of Kicker's, which was driven in the simulation, but at 1.35 times the size a slow car needs more speed to get over it. Try 60, 75 and 95 km/h first.
+- **The jump is tested on flat ground only,** with a simple body for the car outside Unreal. Try it once in the game, also on a square with a slope.
 - The ramp is longer than the foundation of a linked pair. Where the road bends right before or after it, somebody has to look.
 - Seen exactly from the side, one head hides the other.
 - The kid only does sums here and doesn't shoot. In the design the shouting is the attack.
@@ -187,6 +216,7 @@ python surfers.py                       # the two surfer clips
 python save.py && python export.py      # the tower
 python verify.py blend                  # also tower, road, lod1, lod2, collision
 python check.py
+python drive/drive.py                   # all cars over the ramp, needs clang++ or g++
 python shots.py coast && python shots.py studio && python icon.py && python pictures.py
 ```
 
