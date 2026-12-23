@@ -88,6 +88,8 @@ void AFinds::MoveGnorman(float Dt)
 	Boss->StaggerUntil = T0 + 0.1;
 	Boss->Vel = FVector::ZeroVector;
 	Boss->bSwinging = false;
+	Boss->bUnder = false;
+	if (Boss->Boss.Act == EBossAct::Dive || Boss->Boss.Act == EBossAct::Under || Boss->Boss.Act == EBossAct::Pop) Boss->Boss.Act = EBossAct::None;
 	if (Time < Pull) { BossFrom = Boss->Pos; return; }
 
 	FPropArt& Art = Round->Arms()->Art();
