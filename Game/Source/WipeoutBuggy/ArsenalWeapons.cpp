@@ -135,7 +135,7 @@ void AArsenal::BiteNow(FShark& K)
 void AArsenal::MoveSharks(float Dt)
 {
 	const int32 Level = Load.WeaponLevel("SharkPack");
-	if (!Level) { Sharks.Reset(); return; }
+	if (!Level || Late("SharkPack")) { Sharks.Reset(); return; } // once evolved, they rehearse in their pool
 	const FShot W = MakeShot("SharkPack");
 	const int32 Want = FMath::Min(W.Count, 18);
 	const FVector C = CarAt();

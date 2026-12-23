@@ -52,7 +52,8 @@ void AWeaponTest::Begin(const FString& What)
 			for (const int32 Level : { 1, 5 }) Items.Add({ W, Level });
 		Items.Add({ "Tsunami", 1 }); Items.Add({ "Pinball", 1 });
 		// Weapons in their own files, and merged ones among them, which only have one level
-		for (const FWeaponActMaker* M : FWeaponActMaker::All()) for (const int32 Level : { 1, 5 }) if (Level <= FLoadout::MostWeaponLevel(M->Weapon)) Items.Add({ M->Weapon, Level });
+		// Names with a plus are only what an older weapon becomes, see TLateAct.
+		for (const FWeaponActMaker* M : FWeaponActMaker::All()) if (!FString(M->Weapon).EndsWith(TEXT("+"))) for (const int32 Level : { 1, 5 }) if (Level <= FLoadout::MostWeaponLevel(M->Weapon)) Items.Add({ M->Weapon, Level });
 		return;
 	}
 	What.ParseIntoArray(List, TEXT("+"));
