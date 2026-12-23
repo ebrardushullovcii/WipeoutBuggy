@@ -54,6 +54,7 @@ public:
 		T.SetSolid("KK_Col_Ramp", A < 1); T.SetSolid("S1_Col_Ramp", A >= 1);
 		for (const TCHAR* N : { TEXT("KK_Col_Guide_L"), TEXT("KK_Col_Guide_R"), TEXT("KK_Col_Leg_R"), TEXT("KK_Col_Body"), TEXT("KK_Col_Tail") }) T.SetSolid(N, true);
 		T.SetSolid("KK_Col_Leg_L", B < 3);
+		bOpen = false;
 	}
 
 	virtual void KnockedOut(bool bOut) override { Play("knocked_out", bOut ? 1.f : -1.4f); if (bOut) R.Noise2D("KickerOut"); bFlying = false; Guide = 0.f; }
@@ -270,7 +271,7 @@ private:
 			TrailDebt += Dt * 190.f;
 			for (; TrailDebt >= 1.f; TrailDebt -= 1.f) 
 			{
-				// Big and yellow at the car, small and red behind it, with no gaps in between.
+				// Spread over the way since the last frame, so a fast car leaves no gaps.
 				const float Back = FMath::FRand();
 				R.Fx()->Puff(At - Car.GetState().Velocity * Dt * Back + FMath::VRand() * 62. - FVector(0, 0, 30), FMath::FRandRange(14.f, 46.f), FMath::FRand() < 0.35f ? Sun : Flame, FMath::FRandRange(0.18f, 0.5f), 1.f, 1.2f, FVector(0, 0, 190));
 			}
