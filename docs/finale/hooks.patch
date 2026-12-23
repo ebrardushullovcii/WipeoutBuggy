@@ -1,0 +1,81 @@
+diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.cpp b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+index 4edf838..f463540 100644
+--- a/Game/Source/WipeoutBuggy/BuggyPawn.cpp
++++ b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+@@ -27,6 +27,7 @@
+ #include "PuffField.h"
+ #include "Sea.h"
+ #include "TunePanel.h"
++#include "WaterSkin.h"
+ 
+ namespace
+ {
+@@ -292,6 +293,7 @@ void ABuggyPawn::Tick(float Dt)
+ 	{
+ 		FScopeLock Lock(&Guard);
+ 		State = Sim.State;
++		if (Map) Sim.WaterLevel = AWaterSkin::LevelFor(*Map); // the lake falls, and a surfing car needs water under its wheels
+ 		for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
+ 	}
+ 	for (const FBuggyLanding& L : Landed) HandleLanding(L);
+diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
+index 7368863..0388489 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.cpp
++++ b/Game/Source/WipeoutBuggy/Crowd.cpp
+@@ -1,6 +1,7 @@
+ #include "Crowd.h"
+ #include "BuggyPawn.h"
+ #include "Camera/PlayerCameraManager.h"
++#include "DamFinale.h"
+ #include "Dom/JsonObject.h"
+ #include "Engine/StaticMesh.h"
+ #include "Engine/World.h"
+@@ -838,6 +839,7 @@ void ACrowd::Draw(float Dt)
+ 		const FClip& C = K.Clips[(int32)S.Clip];
+ 		FQuat Turn(FRotator(0, S.Yaw, 0));
+ 		FVector At = S.Pos;
++		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, ADamFinale::FloodZ); // on their boards while the lake is back
+ 		// These clips turn around the middle of the body, the others stand on the ground.
+ 		if (S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted && C.bReal) At.Z += 85.f * S.Size;
+ 		// Until a real clip exists for falling, tumble and lie down with the whole body.
+diff --git a/Game/Source/WipeoutBuggy/MenuScreens.cpp b/Game/Source/WipeoutBuggy/MenuScreens.cpp
+index bd7b382..a693af1 100644
+--- a/Game/Source/WipeoutBuggy/MenuScreens.cpp
++++ b/Game/Source/WipeoutBuggy/MenuScreens.cpp
+@@ -1,5 +1,6 @@
+ #include "MenuScreens.h"
+ #include "BuggyPawn.h"
++#include "DamFinale.h"
+ #include "Engine/GameViewportClient.h"
+ #include "Engine/World.h"
+ #include "Framework/Application/SlateApplication.h"
+@@ -64,7 +65,7 @@ void SMenuScreens::Watch(float RealDt)
+ 	if (Round->IsOver())
+ 	{
+ 		if (!bPaidOut) { bPaidOut = true; OverAt = Now; LastStar = 0; Last = UProfile::Read(*Round, Pick.Map); Pay = Round->IsEndless() ? Me().FinishEndless(Pick.Map, Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last); }
+-		else if (!IsOpen() && Now - OverAt > 1.6) Open(EMenu::Result);
++		else if (!IsOpen() && Now - OverAt > 1.6 && !ADamFinale::HoldsResults(World)) Open(EMenu::Result);
+ 	}
+ 	else bPaidOut = false;
+ 
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
+index acd2ee9..ac181ef 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.cpp
++++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
+@@ -4,6 +4,7 @@
+ #include "Birds.h"
+ #include "BuggyPawn.h"
+ #include "CarModels.h"
++#include "DamFinale.h"
+ #include "BuggyTuning.h"
+ #include "Engine/GameInstance.h"
+ #include "Engine/TargetPoint.h"
+@@ -940,7 +941,7 @@ ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
+ bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
+ {
+ 	const FTowerInfo* I = FGameData::Get().Tower(Type);
+-	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Xp >= I->BuildXp && !IsOver();
++	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Xp >= I->BuildXp && !IsOver() && ADamFinale::IsDry(*this, SiteIndex);
+ }
+ 
+ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)

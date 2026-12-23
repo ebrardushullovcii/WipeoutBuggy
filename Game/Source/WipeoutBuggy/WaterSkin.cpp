@@ -1,0 +1,99 @@
+#include "WaterSkin.h"
+#include "BuggyPawn.h"
+#include "Components/BoxComponent.h"
+#include "FinalePlan.h"
+#include "MapActors.h"
+#include "Sea.h"
+#include "TunePanel.h"
+
+namespace { constexpr float Thick = 100.f, Wide = 6000.f, Hidden = -1e6f; }
+
+AWaterSkin::AWaterSkin()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	Floor = CreateDefaultSubobject<UBoxComponent>("Floor");
+	RootComponent = Floor;
+	Floor->SetMobility(EComponentMobility::Movable);
+	Floor->SetBoxExtent(FVector(Wide, Wide, Thick));
+	// Wheels look for the ground on this channel. Nothing can bump into it.
+	Floor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Floor->SetCollisionObjectType(ECC_WorldDynamic);
+	Floor->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Floor->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+	Floor->SetCanEverAffectNavigation(false);
+	Floor->SetHiddenInGame(true);
+}
+
+AWaterSkin* AWaterSkin::Get(const UWorld* World)
+{
+	for (TActorIterator<AWaterSkin> It(World); It; ++It) return *It;
+	return nullptr;
+}
+
+float AWaterSkin::LevelFor(const ADriveMap& Map) { return Map.WaterLevel + Raised; }
+
+void AWaterSkin::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	if (!Car) { Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0)); if (Car) AddTickPrerequisiteActor(Car); }
+	if (!Map) for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) { Map = *It; break; }
+	if (!Sea) Sea = ASea::Get(GetWorld());
+	if (!Car || !Map) return;
+
+	const FFinalePlan& Plan = FFinalePlan::Get();
+	// The art says how high the wheels stand above the water on this car's board.
+	const float Level = Map->WaterLevel, Deep = Plan.IsReady() ? Plan.Rule("SurfDeep") * 100.f : 6.f, Deck = Level + (bBoards ? Plan.Car(Car->Model().Name).OverWater * 100.f : 0.f);
+	const FVector At = Car->GetActorLocation();
+	const float Foot = At.Z - Car->Model().HullHeight, Pace = Car->GetState().Velocity.Size() * .01f;
+	const bool bWas = bUp;
+	if (Mode == 0 || Level < -5000.f || !Car->IsFree()) bUp = false;
+	else if (bFlood) bUp = true;
+	else if (Mode < 2) bUp = false;
+	else if (bUp) bUp = Pace > Until;
+	// Somebody who is already down in the water doesn't shoot up out of it.
+	else bUp = Pace > From && Foot > Level - 30.f;
+
+	if (bUp && !bWas) Top = FMath::Min(Deck, Foot - 5.f);
+	if (bUp) Top = Top > Deck ? Deck : FMath::FInterpConstantTo(Top, Deck, Dt, 700.f);
+	else Top = Hidden;
+	Raised = bUp ? Deck + Deep - Level : 0.f;
+	if (bUp != bWas) Floor->SetCollisionEnabled(bUp ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+	if (bUp || bWas) SetActorLocation(FVector(At.X, At.Y, Top - Thick));
+	Draw(Dt, Level, Deck);
+}
+
+void AWaterSkin::Draw(float Dt, float Level, float Deck)
+{
+	const FVector At = Car->GetActorLocation();
+	const float Foot = At.Z - Car->Model().HullHeight;
+	// On the board only where the car really is on water, and not on wet sand.
+	const bool bNow = bUp && bBoards && Foot < Deck + 40.f && (!Sea || Sea->GroundAt(At) < -40.f);
+	if (bNow != bSurfs) { bSurfs = bNow; Since = 0.f; }
+	Since += Dt;
+	if (!bArt) { if (!bNow) return; bArt = true; Art.Setup(this, TEXT("finale.json")); }
+	Art.Begin();
+	const FName Name = Car->Model().Name;
+	const FName Piece(*(TEXT("Board_") + Name.ToString())), Foam(*(TEXT("Wake_") + Name.ToString()));
+	const FName Move = bSurfs ? (Since < Art.Seconds(Piece, "Board_Flip_Out") ? FName("Board_Flip_Out") : FName("Board_Surf")) : FName("Board_Fold_In");
+	if (bSurfs || Since < Art.Seconds(Piece, "Board_Fold_In"))
+	{
+		const FQuat Turn = FPropArt::Facing(Car->GetActorRotation().Yaw);
+		const FTransform T(Turn, FVector(At.X, At.Y, FMath::Max(Foot, Deck)));
+		Art.Put(Piece, T, Move, Since, &Board);
+		Art.Put(Foam, T, Move, Since, &Wake, FMath::Clamp(Car->GetState().Velocity.Size() / 1200.f, 0.f, 1.f));
+	}
+	Art.End();
+}
+
+// ---------------------------------------------------------------- the F1 menu
+
+static FTunePageMaker Page(TEXT("Surfing"), 36, [](FTunePage& P, UTunePanel& Panel)
+{
+	UTunePanel* Me = &Panel;
+	P.Choice(TEXT("Cars surf on water"), "SurfMode", [] { return TArray<FString>{ TEXT("Never"), TEXT("When the lake floods back"), TEXT("Everywhere") }; }, [] { return AWaterSkin::Mode; }, [](int32 To) { AWaterSkin::Mode = To; }).Starts(2).EveryCar();
+	P.Number(TEXT("From this speed on"), TEXT("m/s"), "SurfFrom", .5, 2, 30, 1, [] { return AWaterSkin::From; }, [](double V) { AWaterSkin::From = V; AWaterSkin::Until = FMath::Min(AWaterSkin::Until, AWaterSkin::From); }).Starts(9).EveryCar();
+	P.Number(TEXT("Sinks below"), TEXT("m/s"), "SurfUntil", .5, 0, 30, 1, [] { return AWaterSkin::Until; }, [](double V) { AWaterSkin::Until = V; AWaterSkin::From = FMath::Max(AWaterSkin::From, AWaterSkin::Until); }).Starts(7).EveryCar();
+	P.Switch(TEXT("Boards under the wheels"), "SurfBoards", [] { return AWaterSkin::bBoards; }, [](bool b) { AWaterSkin::bBoards = b; }).Starts(1).EveryCar();
+	P.Action(TEXT("Right now"), [] {}, [Me] { const AWaterSkin* S = AWaterSkin::Get(Me->World()); return FString(S && S->IsUp() ? TEXT("The water carries you") : TEXT("The car drives")); });
+}, [](UWorld* W) { return AWaterSkin::Get(W) != nullptr; });

@@ -111,6 +111,9 @@ void ASea::Refresh()
 void ASea::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Work.IsValid()) Work.Wait();
+	if (FindWork.IsValid()) FindWork.Wait();
+	if (Finding && Finding->Picture) FMemory::Free(Finding->Picture);
+	Finding.Reset();
 	Super::EndPlay(Reason);
 }
 
@@ -124,7 +127,7 @@ void ASea::FeelGround()
 	W = FMath::Max(FMath::CeilToInt(Size.X / Grain), 8);
 	H = FMath::Max(FMath::CeilToInt(Size.Y / Grain), 8);
 	Ground.SetNumUninitialized(W * H);
-	const float Level = GetActorLocation().Z;
+	const float Level = FeltAt = ShoreFor = GetActorLocation().Z;
 	const UWorld* World = GetWorld();
 	const FCollisionObjectQueryParams Fixed(ECC_WorldStatic);
 	ParallelFor(H, [&](int32 y)
@@ -134,30 +137,77 @@ void ASea::FeelGround()
 		for (int32 x = 0; x < W; ++x)
 		{
 			const FVector P(AreaMin.X + (x + .5f) * Grain, AreaMin.Y + (y + .5f) * Grain, Level);
-			const bool bAny = World->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 9000), P - FVector(0, 0, 900), Fixed, Q);
-			float G = bAny ? Hit.ImpactPoint.Z - Level : -900.f;
+			const bool bAny = World->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 9000), P - FVector(0, 0, Deepest), Fixed, Q);
+			float G = bAny ? Hit.ImpactPoint.Z - Level : -Deepest;
 			// Under a bridge or a pier the water goes on. Rocks, hulls and towers stand in it.
-			if (G > 90.f && IsOpenBelow(Hit) && World->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 90), P - FVector(0, 0, 900), Fixed, Q)) G = Hit.ImpactPoint.Z - Level;
+			if (G > 90.f && IsOpenBelow(Hit) && World->LineTraceSingleByObjectType(Hit, P + FVector(0, 0, 90), P - FVector(0, 0, Deepest), Fixed, Q)) G = Hit.ImpactPoint.Z - Level;
 			Ground[y * W + x] = G;
 		}
 	});
 
-	TArray<float> ToLand, ToWater;
-	ToLand.SetNumUninitialized(W * H); ToWater.SetNumUninitialized(W * H);
-	for (int32 i = 0; i < W * H; ++i) { const bool bLand = Ground[i] > 0.f; ToLand[i] = bLand ? 0.f : Never; ToWater[i] = bLand ? Never : 0.f; }
-	Spread(ToLand, W, H); Spread(ToWater, W, H);
-	Shore.SetNumUninitialized(W * H);
-	for (int32 i = 0; i < W * H; ++i) Shore[i] = (Ground[i] > 0.f ? .5f - ToWater[i] : ToLand[i] - .5f) * Grain * .01f;
-
-	TArray<FVector2f> Flow;
-	FindFlow(Flow);
+	FindShore(Ground, Shore);
+	FindFlow(Currents);
 	FloorMap = Blank(this, W, H);
 	FTexture2DMipMap& Mip = FloorMap->GetPlatformData()->Mips[0];
 	FFloat16Color* Out = static_cast<FFloat16Color*>(Mip.BulkData.Lock(LOCK_READ_WRITE));
-	for (int32 i = 0; i < W * H; ++i) Out[i] = FFloat16Color(FLinearColor(Ground[i] * .01f, FMath::Clamp(Shore[i], -20.f, 400.f), Flow[i].X, Flow[i].Y));
+	for (int32 i = 0; i < W * H; ++i) Out[i] = FFloat16Color(FLinearColor(Ground[i] * .01f, FMath::Clamp(Shore[i], -20.f, 400.f), Currents[i].X, Currents[i].Y));
 	Mip.BulkData.Unlock();
 	FloorMap->UpdateResource();
 	UE_LOG(LogTemp, Display, TEXT("Sea: felt %d x %d spots in %.0f ms"), W, H, (FPlatformTime::Seconds() - Start) * 1000.0);
+}
+
+void ASea::FindShore(const TArray<float>& High, TArray<float>& Out) const
+{
+	TArray<float> ToLand, ToWater;
+	ToLand.SetNumUninitialized(W * H); ToWater.SetNumUninitialized(W * H);
+	for (int32 i = 0; i < W * H; ++i) { const bool bLand = High[i] > 0.f; ToLand[i] = bLand ? 0.f : Never; ToWater[i] = bLand ? Never : 0.f; }
+	Spread(ToLand, W, H); Spread(ToWater, W, H);
+	Out.SetNumUninitialized(W * H);
+	for (int32 i = 0; i < W * H; ++i) Out[i] = (High[i] > 0.f ? .5f - ToWater[i] : ToLand[i] - .5f) * Grain * .01f;
+}
+
+void ASea::SetLevel(float Z)
+{
+	const FVector At = GetActorLocation();
+	if (!FMath::IsNearlyEqual((float)At.Z, Z, .01f)) SetActorLocation(FVector(At.X, At.Y, Z));
+	const bool bEmpty = Z < FeltAt - Deepest;
+	if (Sheet->IsVisible() == bEmpty) Sheet->SetVisibility(!bEmpty);
+	if (!bEmpty) ShowShore();
+}
+
+void ASea::ShowShore()
+{
+	if (Ground.IsEmpty() || !FloorMap) return;
+	if (Finding)
+	{
+		if (!FindWork.IsCompleted()) return;
+		Shore = MoveTemp(Finding->Far);
+		ShoreFor = Finding->Level;
+		if (Finding->Picture && FloorMap->GetResource())
+		{
+			// Unreal frees the picture once the graphics card has it.
+			FUpdateTextureRegion2D* All = new FUpdateTextureRegion2D(0, 0, 0, 0, W, H);
+			FloorMap->UpdateTextureRegions(0, 1, All, W * sizeof(FFloat16Color), sizeof(FFloat16Color), reinterpret_cast<uint8*>(Finding->Picture),
+				[](uint8* Data, const FUpdateTextureRegion2D* Region) { FMemory::Free(Data); delete Region; });
+		}
+		else if (Finding->Picture) FMemory::Free(Finding->Picture);
+		Finding.Reset();
+	}
+	const float Level = GetActorLocation().Z;
+	const double Time = FPlatformTime::Seconds();
+	if (FMath::Abs(Level - ShoreFor) < 4.f || Time < NextShore) return;
+	NextShore = Time + .2;
+	Finding = MakeShared<FNewShore>();
+	Finding->Level = Level;
+	FindWork = UE::Tasks::Launch(TEXT("Shoreline"), [this, New = Finding]
+	{
+		TArray<float> High;
+		High.SetNumUninitialized(W * H);
+		for (int32 i = 0; i < W * H; ++i) High[i] = Ground[i] + FeltAt - New->Level;
+		FindShore(High, New->Far);
+		New->Picture = static_cast<FFloat16Color*>(FMemory::Malloc(W * H * sizeof(FFloat16Color)));
+		for (int32 i = 0; i < W * H; ++i) New->Picture[i] = FFloat16Color(FLinearColor(High[i] * .01f, FMath::Clamp(New->Far[i], -20.f, 400.f), Currents[i].X, Currents[i].Y));
+	});
 }
 
 void ASea::FindFlow(TArray<FVector2f>& Flow) const
@@ -219,7 +269,7 @@ int32 ASea::Cell(const FVector& Where) const
 {
 	return FMath::Clamp((int32)((Where.Y - AreaMin.Y) / Grain), 0, H - 1) * W + FMath::Clamp((int32)((Where.X - AreaMin.X) / Grain), 0, W - 1);
 }
-float ASea::GroundAt(const FVector& Where) const { return Ground.IsEmpty() ? 0.f : Ground[Cell(Where)]; }
+float ASea::GroundAt(const FVector& Where) const { return Ground.IsEmpty() ? 0.f : Ground[Cell(Where)] + FeltAt - (float)GetActorLocation().Z; }
 float ASea::ShoreAt(const FVector& Where) const { return Shore.IsEmpty() ? 0.f : Shore[Cell(Where)]; }
 
 // ---------------------------------------------------------------- ripples

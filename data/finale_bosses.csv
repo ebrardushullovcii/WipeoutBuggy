@@ -1,0 +1,5 @@
+Name,Enemy,Road,Second,HealthShare
+Back_1,SurfVan,1,40,0.3
+Back_2,KiteCaptain,2,60,0.3
+Back_3,BoardGiant,3,80,0.3
+Back_4,SharkRider,2,100,0.3

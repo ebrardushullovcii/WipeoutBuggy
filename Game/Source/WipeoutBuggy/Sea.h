@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Math/Float16Color.h"
 #include "Tasks/Task.h"
 #include "Sea.generated.h"
 
@@ -59,6 +60,11 @@ public:
 
 	/** Height of the ground in cm above the water, below zero under water. */
 	float GroundAt(const FVector& Where) const;
+	/** The water rises or falls to this height, in cm. The shoreline follows a moment later. Far below everything means there is no water at all. */
+	void SetLevel(float Z);
+	/** How far below the first level it feels for the ground. Set it before the level starts, if the water will ever fall that far. */
+	float Deepest = 900.f;
+
 	/** Metres to the shoreline, negative on land. */
 	float ShoreAt(const FVector& Where) const;
 
@@ -69,6 +75,8 @@ public:
 
 private:
 	void FeelGround();
+	void FindShore(const TArray<float>& High, TArray<float>& Out) const;
+	void ShowShore();
 	void FindFlow(TArray<FVector2f>& Flow) const;
 	void MoveWindow(const FVector& Eye);
 	void Step();
@@ -84,7 +92,14 @@ private:
 	// The map of the ground
 	int32 W = 0, H = 0;
 	float Grain = 125.f; // cm per cell
-	TArray<float> Ground, Shore;
+	TArray<float> Ground, Shore; // ground above the level where it was felt
+	TArray<FVector2f> Currents;
+	float FeltAt = 0.f, ShoreFor = 0.f;
+	double NextShore = 0;
+	/** The shoreline of a new level, found on a worker thread while the game goes on. */
+	struct FNewShore { TArray<float> Far; FFloat16Color* Picture = nullptr; float Level = 0.f; };
+	TSharedPtr<FNewShore> Finding;
+	UE::Tasks::TTask<void> FindWork;
 
 	// Ripples around the camera
 	static constexpr int32 Side = 192;

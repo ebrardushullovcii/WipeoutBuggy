@@ -22,7 +22,16 @@ public:
 	void Setup(ARoundGame* InRound);
 	/** From the F1 menu. */
 	static inline float MusicVolume = 1.f, EffectVolume = 1.f;
-	/** At a place in the world, or everywhere when there is none. */
+	// ---- for the dam's finale
+	/** How loud the round's own music is. */
+	static inline float Hush = 1.f;
+	/** The boss layer plays before there is a boss. */
+	static inline bool bBossEarly = false;
+	/** Somebody else plays the end of the round, so it stays quiet here. */
+	static inline bool bOwnEnd = false;
+	/** More loops, by their names in sounds.csv, and how loud each one should be. */
+	static inline TMap<FName, float> Extra;
+	/** At a place in the world, or everywhere when there is none. A name from sounds.csv works as well, and "king_burp#2" is its second version. */
 	void Play(FName Event, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f);
 	/** Loops and music follow what is going on. */
 	void Follow(float Dt);
@@ -32,7 +41,7 @@ private:
 	{
 		TArray<TObjectPtr<USoundWave>> Files;
 		bool bLoop = false, bAlways = false;
-		int32 Most = 3, Last = -1;
+		int32 Most = 3, Last = -1, Next = -1;
 		float Gap = 0.f, Pitch = 0.f;
 		double Started = -100.0;
 		TArray<TWeakObjectPtr<UAudioComponent>> Now;
