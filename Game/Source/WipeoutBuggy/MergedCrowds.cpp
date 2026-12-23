@@ -1,5 +1,4 @@
 // The other eight merged towers: Car Wash, Snow Globe, Dunk Tank, Wacky Walter, Flume of Doom, Speed Trap, Bug Zapper and Free Samples.
-#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "MergedTowers.h"
@@ -113,10 +112,14 @@ protected:
 		// One big hop from the gate to where it starts.
 		const FVector Place = FMath::Lerp(Gate, BrushPlace(), In) + FVector(0, 0, FMath::Sin(In * PI) * FMath::Clamp(FVector::Dist2D(Gate, BrushPlace()) * 0.25, 300., 1800.));
 		Art.Put("Sweeper", FTransform(Facing(YawOf(Back)), Place, FVector(FMath::Max(Size, 0.01f))), Roll, &Memo2);
-		if (R.Arms()) R.Arms()->Hum("carwash_brush_loop", Place, Size);
+		Hum("carwash_brush_loop", Place, Size);
 	}
 
-	virtual void Stopped() override { Brush.bOn = false; Riders.Reset(); }
+	virtual void Stopped() override
+	{
+		for (const FRider& Rider : Riders) if (FSurfer* S = Someone(Rider.Id)) C->LetGo(*S, S->Vel);
+		Brush.bOn = false; Riders.Reset();
+	}
 
 private:
 	FVector BrushPlace() const
@@ -278,7 +281,7 @@ protected:
 
 	virtual void Strike(FSurfer& S) override { Hit(S); }
 
-	virtual void Show(float Dt) override { if (AttackAt < 0.f && !T.IsKnockedOut() && R.Arms()) R.Arms()->Hum("walter_loop", T.GetActorLocation() + FVector(0, 0, 1500), 0.9f); }
+	virtual void Show(float Dt) override { if (AttackAt < 0.f && !T.IsKnockedOut()) Hum("walter_loop", T.GetActorLocation() + FVector(0, 0, 1500), 0.9f); }
 
 private:
 	/** Seconds from the first to the last one he hits. */
@@ -406,7 +409,7 @@ protected:
 		for (int32 i = 0; i < 2; ++i) R.Fx()->Bolt(Heart, Heart + FVector(FMath::Cos(Turned + i * 3.f) * 420.f, FMath::Sin(Turned + i * 3.f) * 420.f, FMath::Sin(Turned * 1.7f) * 380.f), 20.f, Violet, Seed + i * 31);
 	}
 
-	virtual void Show(float Dt) override { if (AttackAt < 0.f && !T.IsKnockedOut() && R.Arms()) R.Arms()->Hum("zapper_loop", Where("lamp"), 0.9f); }
+	virtual void Show(float Dt) override { if (AttackAt < 0.f && !T.IsKnockedOut()) Hum("zapper_loop", Where("lamp"), 0.9f); }
 
 private:
 	int32 Bolts = 0;

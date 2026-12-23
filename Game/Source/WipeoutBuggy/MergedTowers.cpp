@@ -248,11 +248,13 @@ void FMergedAct::Settle()
 
 void FMergedAct::End()
 {
-	Stopped();
-	if (Attraction && IsValid(C)) C->StopAttracting(Attraction);
-	Attraction = 0;
 	const UWorld* World = T.GetWorld();
-	if (!World || World->bIsTearingDown || !bArt) return;
+	if (!World || World->bIsTearingDown || !IsValid(C)) return;
+	DropRiders();
+	Stopped();
+	if (Attraction) C->StopAttracting(Attraction);
+	Attraction = 0;
+	if (!bArt) return;
 	// Whoever is still there stands on its own square again, and has its own shapes back.
 	Hide(false);
 	for (int32 i = 0; i < 2; ++i)
@@ -302,7 +304,7 @@ void FMergedAct::KnockedOut(bool bOut)
 {
 	if (bOut)
 	{
-		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Rides.Reset();
+		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); DropRiders();
 		if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
 		Stopped();
 		PlayClip("KnockedOut");
@@ -354,6 +356,8 @@ TArray<FSurfer*> FMergedAct::Targets()
 
 void FMergedAct::Attack()
 {
+	if (T.IsKnockedOut()) return;
+	DropRiders();
 	const TArray<FSurfer*> Them = Targets();
 	AttackAt = 0.f; bFlushed = false; bAimFree = true;
 	T.Cooldown = Merge.Every * FMerged::Pause / 100.f;
@@ -361,13 +365,14 @@ void FMergedAct::Attack()
 	Say(TEXT("Attack"), T.GetActorLocation() + FVector(0, 0, 1000));
 	if (Merge.Turn > 0.f && Them.Num())
 	{
-		// Towards the middle of whoever is closest.
+		// At the road, or towards the middle of whoever is close.
 		FVector2f Sum = FVector2f::ZeroVector; int32 N = 0;
-		for (const FSurfer* S : Them) if (FVector2f::Distance(S->Flat(), Flat()) < 6000.f) { Sum += S->Flat(); ++N; }
+		if (Merge.bWholeRoad) { Sum = R.Map().Roads[Road].At(RoadAt); N = 1; }
+		else for (const FSurfer* S : Them) if (FVector2f::Distance(S->Flat(), Flat()) < 6000.f) { Sum += S->Flat(); ++N; }
 		if (N)
 		{
 			const FVector To = T.GetActorQuat().UnrotateVector(FVector(Sum.X / N, Sum.Y / N, 0) - FVector(T.GetActorLocation().X, T.GetActorLocation().Y, 0));
-			WantAim = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(-To.X, FMath::Max(To.Y, 1.))), -Merge.Turn, Merge.Turn);
+			WantAim = FMath::Clamp(float(FMath::RadiansToDegrees(FMath::Atan2(-To.X, FMath::Max(To.Y, 1.)))), -Merge.Turn, Merge.Turn);
 		}
 	}
 	Started(Them);
@@ -521,6 +526,12 @@ void FMergedAct::MoveRides(float Is, float Dt)
 	Rides.RemoveAll([](const FRide& Ride) { return Ride.Id == INDEX_NONE; });
 }
 
+void FMergedAct::DropRiders()
+{
+	for (const FRide& Ride : Rides) if (FSurfer* S = Ride.bOn ? Someone(Ride.Id) : nullptr) C->LetGo(*S, S->Vel);
+	Rides.Reset();
+}
+
 void FMergedAct::RideEnds(FSurfer& S, const FVector& Speed)
 {
 	S.Kick = Speed;
@@ -551,6 +562,17 @@ FVector FMergedAct::Where(FName Name) const
 {
 	FTransform Is;
 	return FMergedArt::Spot(Merge.Name, Name, Play.Clip, Play.Time, Is, Aim) ? T.GetActorTransform().TransformPosition(Is.GetLocation()) : T.GetActorLocation() + FVector(0, 0, 1500);
+}
+
+FVector2f FMergedAct::Flat() const { return FVector2f(T.GetActorLocation().X, T.GetActorLocation().Y); }
+
+void FMergedAct::Say(const TCHAR* What, const FVector& From, float Volume, float Pitch) { R.Noise(FName(*(Merge.Sound + What)), From, Volume, Pitch); }
+
+void FMergedAct::Hum(FName Sound, const FVector& From, float Volume)
+{
+	if (!R.Arms() || !R.Car()) return;
+	float& Level = R.Arms()->Loops.FindOrAdd(Sound);
+	Level = FMath::Max(Level, Volume * FMath::Clamp(1.3f - float(FVector::Dist(From, R.Car()->GetActorLocation())) / 7000.f, 0.f, 1.f));
 }
 
 void FMergedAct::Shape(float Dt)

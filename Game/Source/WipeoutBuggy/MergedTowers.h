@@ -139,20 +139,23 @@ protected:
 	/** Up to so many light ones, the closest first. Takes them out of Them. */
 	void PickRiders(TArray<FSurfer*>& Them, const TCHAR* Spots, int32 Most, TFunctionRef<void(int32, FRide&)> When);
 	void MoveRides(float Is, float Dt);
+	void DropRiders();
 	virtual void RideEnds(FSurfer& S, const FVector& Speed);
 	TArray<FRide> Rides;
 
 	/** Makes them come closer while the attack winds up. */
 	void Lure(const FVector& To, float Seconds, float Ring);
 
-	void Say(const TCHAR* What, const FVector& From, float Volume = 1.f, float Pitch = 1.f) { R.Noise(FName(*(Merge.Sound + What)), From, Volume, Pitch); }
+	void Say(const TCHAR* What, const FVector& From, float Volume = 1.f, float Pitch = 1.f);
+	/** A sound that goes on as long as this is called every frame, for example from Show(). The same as what the weapons do. */
+	void Hum(FName Sound, const FVector& From, float Volume = 1.f);
 	/** Close enough to the car to be worth a sound or a detail. */
 	bool Near(const FVector& That, float Within = 6000.f) const;
 	void PlayClip(FName Clip, float Rate = 1.f, float From = 0.f) { Play.Start(Clip, Rate, From); }
 	/** A place on the model in the world. Without the model it's somewhere on the tower. */
 	FVector Where(FName Name) const;
 	FVector OnGround(const FVector2f& P, float FromZ) const { return FVector(P.X, P.Y, C->Ground(P, FromZ)); }
-	FVector2f Flat() const { return FVector2f(T.GetActorLocation().X, T.GetActorLocation().Y); }
+	FVector2f Flat() const;
 
 	FMergedArt Art;
 	bool bArt = false;

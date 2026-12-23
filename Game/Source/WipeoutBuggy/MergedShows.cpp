@@ -1,5 +1,4 @@
 // The first four merged towers with a show of their own: Slushie Machine, Frankenfridge, Eel of Fortune and Bad Hair Day. What they share is in MergedTowers.cpp.
-#include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "MergedTowers.h"
@@ -91,7 +90,7 @@ protected:
 		}
 		for (const FPuddle& Spill : Puddles)
 			if (const float Out = Rise(C->Clock() - Spill.Began, 0.35f, Stay, 0.7f); Out > 0.f) { bAny = true; Art.Put("SlushPuddle", FTransform(FQuat::Identity, Spill.Where - FVector(0, 0, 130. * (1.f - Out)))); }
-		if (Closest < 1e11 && R.Arms()) R.Arms()->Hum("slushie_road_loop", Hears, 0.7f);
+		if (Closest < 1e11) Hum("slushie_road_loop", Hears, 0.7f);
 		// Up to the waist, with a heap around everybody.
 		if (Stuck.Num()) for (const FSurfer& S : C->Surfers) if (!S.bDead && C->Clock() < S.StopUntil && Stuck.Contains(S.Id)) Art.Put("SlushCollar", FTransform(Facing(S.Yaw), S.Pos, FVector(S.Size)));
 		if (!bAny) { Tiles.Reset(); Puddles.Reset(); Stuck.Reset(); }
@@ -131,7 +130,7 @@ protected:
 			if (Passed(Lands[i].Second, Was, Is))
 			{
 				FMan& Man = Men.AddDefaulted_GetRef();
-				Man.Look = i; Man.Where = T.GetActorTransform().TransformPositionNoScale(Lands[i].Where); Man.Yaw = T.GetActorRotation().Yaw + 90.f; Man.Clip.Clip = "March"; Man.Since = C->Clock();
+				Man.Look = i; Man.Where = T.GetActorTransform().TransformPositionNoScale(Lands[i].Where); Man.Yaw = Man.Seen = T.GetActorRotation().Yaw + 90.f; Man.Clip.Clip = "March"; Man.Since = C->Clock();
 			}
 	}
 
@@ -145,7 +144,7 @@ protected:
 			// One more jumps out of nowhere, a few steps away.
 			const float Turned = FMath::FRand() * 2.f * PI;
 			Man = &Men.AddDefaulted_GetRef();
-			Man->Look = FMath::RandRange(0, 2); Man->Where = S.Pos + FVector(FMath::Cos(Turned), FMath::Sin(Turned), 0) * 600.; Man->Clip.Start("Jump", 1.f, 0.5f);
+			Man->Look = FMath::RandRange(0, 2); Man->Where = S.Pos + FVector(FMath::Cos(Turned), FMath::Sin(Turned), 0) * 600.; Man->Yaw = Man->Seen = FMath::RadiansToDegrees(Turned) + 180.f; Man->Clip.Start("Jump", 1.f, 0.5f);
 		}
 		Man->Target = S.Id; Man->Since = C->Clock();
 		Man->Fast = FMath::Clamp(FVector::Dist2D(Man->Where, S.Pos) / 0.9, 900., 2600.);
@@ -207,7 +206,7 @@ protected:
 			Man.Seen += FMath::FindDeltaAngleDegrees(Man.Seen, Man.Yaw) * FMath::Min(Dt * 12.f, 1.f);
 			const FVector Down(0, 0, -60. * Sink);
 			Art.Put(Looks[Man.Look], FTransform(Facing(Man.Seen), Man.Where + Down), Man.Clip, &Man.Memo);
-			if (Man.Does == EDoes::Comes && Heard < 2 && R.Arms()) { ++Heard; R.Arms()->Hum("frankenfridge_march_loop", Man.Where, 0.8f); }
+			if (Man.Does == EDoes::Comes && Heard < 2) { ++Heard; Hum("frankenfridge_march_loop", Man.Where, 0.8f); }
 		}
 	}
 
