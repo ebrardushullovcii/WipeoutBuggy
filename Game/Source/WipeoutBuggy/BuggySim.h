@@ -101,7 +101,7 @@ private:
 	float RumblePhase = 0.f;
 	float ClimbSpeed = 0.f;
 	float LandGrace = 0.f;
-	float GroundEta = 10.f;
+	float GroundEta = 10.f, HighUp = 0.f; // metres above whatever is below, while in the air
 	FVector EtaNormal = FVector::UpVector;
 	int32 EtaCountdown = 0;
 	bool bAirborne = false;
