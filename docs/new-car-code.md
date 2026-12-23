@@ -18,7 +18,7 @@ The lawnmower, bumper car, swan pedal boat, dragster and stretch limo from [new-
 | `docs/new-car-code/hooks.patch` | Every line for existing files |
 | `data` and `sim` | The numbers, already in the tables. The simulation knows the new tricks and bonuses |
 
-The code files are in `Game/Source/WipeoutBuggy`. Until the patch is in, they're empty for the compiler. **The tables count from the moment this is merged:** the monster truck's new ground works right away, the rest waits for the patch.
+The code files are in `Game/Source/WipeoutBuggy`. Until the patch is in, they're empty for the compiler. So merging this alone changes nothing you can feel. The menu's texts about the two new grounds come from the tables and change right away.
 
 ## Hook it in
 
@@ -62,7 +62,7 @@ Everything is in the tables, so nothing here needs a build to change. The top sp
 
 **The two older cars:** mud is almost nowhere on the maps, and the driving code has no rock. The monster truck now has **sand, for jumps and flips only**, and the tow truck has **dirt roads, for drifts only**. Both fill 60% more boost instead of 40%, because only one kind of stunt counts. The new column `FavoriteFor` says which. So the bumper car and the monster truck share sand but not the way to use it, and so do the tow truck and the two dirt road cars.
 
-Favorite grounds only do something for the five new cars at first. For the older ones, turn on "Favorite grounds also count for the older cars" in F1, because that changes how fast their boost fills.
+No car's favorite ground did anything in the game before this. Now they work, but only for the five new cars at first. For the older ones, turn on "Favorite grounds also count for the older cars" in F1, because that changes how fast their boost fills.
 
 ## How the tricks work
 
