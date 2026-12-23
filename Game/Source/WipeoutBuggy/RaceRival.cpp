@@ -101,12 +101,8 @@ void ARaceRival::Setup(const FRaceRivalRow& Who, const FRaceType& What)
 	if (RideClip) { Rider->PlayAnimation(RideClip, true); Rider->SetPosition(FMath::FRandRange(0.f, 2.f)); }
 
 	Tuning = NewObject<UBuggyTuning>(this);
-	BaseTop = What.TopSpeed; BaseBoost = What.BoostSpeed;
-	Tuning->TopSpeed = BaseTop; Tuning->BoostTopSpeed = BaseBoost;
-	Tuning->EngineAccel = What.Accel;
-	Tuning->BoostSeconds = What.BoostSeconds;
-	Tuning->SideGrip = What.SideGrip;
 	Tuning->SpringHz = 1.9f; Tuning->DampingIn = 0.4f; Tuning->DampingOut = 0.34f;
+	TuneTo(What, UBuggyTuning::Get());
 
 	const float X = B.Base * 0.5f, Y = B.PhysTrack * 0.5f, Z = B.PhysRadius - HullHeight;
 	FScopeLock Lock(&Guard);
@@ -118,6 +114,20 @@ void ARaceRival::Setup(const FRaceRivalRow& Who, const FRaceType& What)
 	Sim.WaterLevel = 2.f;
 	Sim.State.Boost = 0.4f;
 	bReady = true;
+}
+
+void ARaceRival::TuneTo(const FRaceType& What, const UBuggyTuning& Car)
+{
+	FScopeLock Lock(&Guard);
+	BaseTop = What.TopSpeed * Car.TopSpeed;
+	BaseBoost = What.BoostSpeed * Car.BoostTopSpeed;
+	Tuning->TopSpeed = BaseTop;
+	Tuning->BoostTopSpeed = BaseBoost;
+	Tuning->EngineAccel = What.Accel * Car.EngineAccel;
+	Tuning->BoostAccel = What.Accel * Car.BoostAccel;
+	Tuning->BoostSeconds = What.BoostSeconds;
+	Tuning->DriftHoldSpeed = Car.DriftHoldSpeed;
+	Tuning->SideGrip = What.SideGrip;
 }
 
 void ARaceRival::AsyncPhysicsTickActor(float Dt, float SimTime)

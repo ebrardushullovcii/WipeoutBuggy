@@ -111,7 +111,7 @@ def trunk(me):
     return dict(a=[float(v) for v in pts[0]], b=[float(v) for v in pts[-1]], r=.24)
 
 
-NOT_SOLID = re.compile(r'pennant|sail |stake|bend|knots|berth|cache|glint|salvage|float|parasol|wayfinder|foam|falls|spring|star|crab|spray|flag', re.I)
+NOT_SOLID = re.compile(r'foundation|link_|link |pennant|sail |stake|bend|knots|berth|cache|glint|salvage|float|parasol|wayfinder|foam|falls|spring|star|crab|spray|flag', re.I)
 
 
 def role(coll, name, me):
@@ -128,6 +128,42 @@ def role(coll, name, me):
     if c == '09': return 'backdrop'
     if low.startswith('drum'): return 'knock'
     return 'prop' if NOT_SOLID.search(name) else 'solid'
+
+
+class Land:
+    """How high the ground is anywhere on the map."""
+    def __init__(self, me):
+        from mathutils.bvhtree import BVHTree
+        self.tree = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+
+    def raw(self, x, y):
+        hit = self.tree.ray_cast((x, y, 200), (0, 0, -1))
+        return hit[0].z if hit[0] else 0.0
+
+
+def markers():
+    """Named gameplay points: spawns, roads, tower squares, loot, recovery spots and so on."""
+    marks = {}
+    for coll in source.collection.children:
+        if coll.name[:2] != '11': continue
+        for o in coll.all_objects:
+            e = dict(matrix=[list(r) for r in o.matrix_world], props={k: v for k, v in o.items() if isinstance(v, (int, float, str))})
+            if o.type == 'CURVE':
+                e['points'] = [[list(o.matrix_world @ q.co.to_3d()) for q in sp.points] or [list(o.matrix_world @ q.co) for q in sp.bezier_points] for sp in o.data.splines][0]
+            marks[o.name] = e
+    return marks
+
+
+def low_things_are_scenery(places, meshes, land, least):
+    """Nothing lower than this may stop the car, so it loses its collision. Decks and ramps are meant to be driven on and stay."""
+    byfile = {i['file']: n for n, i in meshes.items()}; n = 0; shape = {}
+    for p in places:
+        if p['role'] != 'solid' or re.search('causeway|pier|deck|ship|arch|grid', p['mesh'], re.I): continue
+        me = bpy.data.meshes[byfile[p['mesh']]]; m = np.array(p['matrix'])
+        if me.name not in shape: shape[me.name] = np.array([v.co[:] for v in me.vertices])
+        w = shape[me.name] @ m[:3, :3].T + m[:3, 3]
+        if w[:, 2].max() - land.raw(m[0, 3], m[1, 3]) < least: p['role'] = 'prop'; n += 1
+    print('LOW', n, 'solid things are too low to matter')
 
 
 def do_map():
@@ -170,6 +206,11 @@ def do_map():
             if 'trigger_radius_m' in o:
                 place.update(role='geyser', trigger_radius_m=float(o['trigger_radius_m']))
             places.append(place)
+    tune = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'map_settings.json'), encoding='utf8'))
+    ground = next(n for n, i in meshes.items() if i['role'] == 'ground')
+    land = Land(bpy.data.meshes[ground])
+    marks = markers()
+    low_things_are_scenery(places, meshes, land, tune['lowest_obstacle_m'])
     # Exporting walks the whole active scene, so work in an empty one.
     bpy.context.window.scene = bpy.data.scenes.new('Export')
     for name, info in meshes.items():
@@ -192,15 +233,6 @@ def do_map():
         shaders[m.name] = dict(rough=b.inputs['Roughness'].default_value, glow=b.inputs['Emission Strength'].default_value,
                                freq=noise[0].inputs['Scale'].default_value if noise else 0,
                                bump=bump[0].inputs['Distance'].default_value if bump else 0)
-    # Named gameplay points: spawns, roads, tower squares, loot, recovery spots and so on.
-    marks = {}
-    for coll in source.collection.children:
-        if coll.name[:2] != '11': continue
-        for o in coll.all_objects:
-            e = dict(matrix=[list(r) for r in o.matrix_world], props={k: v for k, v in o.items() if isinstance(v, (int, float, str))})
-            if o.type == 'CURVE':
-                e['points'] = [[list(o.matrix_world @ q.co.to_3d()) for q in sp.points] or [list(o.matrix_world @ q.co) for q in sp.bezier_points] for sp in o.data.splines][0]
-            marks[o.name] = e
     cams = {o.name: [list(r) for r in o.matrix_world] for o in scene.objects if o.type == 'CAMERA'}
     suns = [dict(matrix=[list(r) for r in o.matrix_world], energy=o.data.energy, color=list(o.data.color))
             for o in scene.objects if o.type == 'LIGHT' and o.data.type == 'SUN']

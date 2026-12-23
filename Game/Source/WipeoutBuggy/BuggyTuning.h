@@ -31,12 +31,14 @@ public:
 	UPROPERTY(Config) float ReverseSpeed = 9.f;
 	UPROPERTY(Config) float EngineAccel = 13.f;
 	UPROPERTY(Config) float BrakeAccel = 24.f;
+	/** Space while driving straight. With steering it becomes a drift. */
+	UPROPERTY(Config) float HandbrakeAccel = 15.f;
 	/** How much of a hill's pull the engine cancels while on the throttle. */
 	UPROPERTY(Config) float HillHelp = 0.6f;
 
 	// Boost
-	UPROPERTY(Config) float BoostTopSpeed = 30.f;
-	UPROPERTY(Config) float BoostAccel = 22.f;
+	UPROPERTY(Config) float BoostTopSpeed = 26.4f;
+	UPROPERTY(Config) float BoostAccel = 19.f;
 	UPROPERTY(Config) float BoostSeconds = 3.2f;
 	UPROPERTY(Config) float BoostAirAccel = 5.f;
 	UPROPERTY(Config) float StartBoost = 0.5f;
@@ -59,8 +61,10 @@ public:
 	UPROPERTY(Config) float DriftTurn = 32.f;
 	/** How eagerly the tail swings to its angle. */
 	UPROPERTY(Config) float DriftSnap = 0.075f;
-	UPROPERTY(Config) float DriftSpeedKeep = 0.75f;
-	UPROPERTY(Config) float DriftBoostPerSecond = 0.14f;
+	/** The slide slows the car to this speed while the gas is down, and how eagerly it gets there. Higher brakes harder. */
+	UPROPERTY(Config) float DriftHoldSpeed = 16.f;
+	UPROPERTY(Config) float DriftBrake = 1.2f;
+	UPROPERTY(Config) float DriftBoostPerSecond = 0.087f;
 
 	// Suspension
 	UPROPERTY(Config) float SpringHz = 1.65f;
@@ -70,22 +74,30 @@ public:
 	UPROPERTY(Config) float TravelDown = 0.27f;
 	UPROPERTY(Config) float LandingAbsorb = 0.16f;
 	UPROPERTY(Config) float AntiRoll = 0.35f;
+	/** Tipping over sideways: the car leans freely up to FreeLean degrees, then gets pulled back onto its wheels. 0 turns the pull off. */
+	UPROPERTY(Config) float RollGuard = 1.f;
+	UPROPERTY(Config) float FreeLean = 16.f;
 
 	// Air
 	UPROPERTY(Config) float Gravity = 9.81f;
-	UPROPERTY(Config) float FlipRate = 6.6f;
-	UPROPERTY(Config) float SpinRate = 6.2f;
-	UPROPERTY(Config) float TrickResponse = 9.f;
+	/** True: gas flips forward and reverse flips backward. False: the other way round, like Hill Climb Racing. */
+	UPROPERTY(Config) bool bGasFlipsForward = true;
+	/** Fastest flip, in radians per second, how quickly holding the key builds up to it, and how quickly the other key stops it. */
+	UPROPERTY(Config) float FlipRate = 6.8f;
+	UPROPERTY(Config) float FlipBuild = 15.f;
+	UPROPERTY(Config) float FlipStop = 30.f;
+	/** Shorter jumps than this never flip, because a whole turn doesn't fit. In seconds. */
+	UPROPERTY(Config) float FlipMinAir = 1.1f;
 	UPROPERTY(Config) float RightingRate = 5.5f;
+	/** A and D in the air: how fast the nose turns and how fast the flight path bends, in radians per second. */
 	UPROPERTY(Config) float AirLean = 0.9f;
-	/** How much steering bends the flight path, in radians per second. */
 	UPROPERTY(Config) float AirTurn = 0.4f;
 
 	// Rewards, as a share of a full boost bar
-	UPROPERTY(Config) float FlipReward = 0.30f;
-	UPROPERTY(Config) float SpinReward = 0.22f;
-	UPROPERTY(Config) float AirReward = 0.06f;
-	UPROPERTY(Config) float ComboPower = 1.35f;
+	UPROPERTY(Config) float FlipReward = 0.13f;
+	UPROPERTY(Config) float SpinReward = 0.10f;
+	UPROPERTY(Config) float AirReward = 0.03f;
+	UPROPERTY(Config) float ComboPower = 1.75f;
 
 	// Ground
 	UPROPERTY(Config) FBuggySurface Dirt;

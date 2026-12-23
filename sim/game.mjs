@@ -1,19 +1,27 @@
 // One round of Wipeout Buggy on a flat top-down map. No graphics, real positions, fixed time steps.
 // All balance numbers come from data/. Constants in GUESS describe driving and crowds, which only the real game can measure.
+import { bounce, carWith, garage, groundMap, surface, tuning } from './car.mjs';
 export const DT = 0.25;
 export const GUESS = {
-  cruise: 0.72,        // average share of top speed over hills, in turns and while dodging
-  airShare: 0.14,      // share of driving time in the air on normal hills
+  cruise: 0.76,        // average share of top speed over hills, in turns and while dodging. The ground slows the car on top of this
+  pull: 0.75,          // share of the engine's acceleration left after hills, turns and easing off near top speed
+  airShare: 0.14,      // share of driving time in the air on normal hills, for a car at jumpSpeed. A slower car flies shorter
+  jumpSpeed: 15.8,     // average speed of a fully upgraded buggy, m/s
+  airSeconds: 1.1,     // its usual jump
+  trickShare: 0.6,     // share of the boost that comes from tricks and jumps. The rest comes from drifting
   laneHalfWidth: 5,    // surfers spread this far to each side of the road centre
   ramRadius: 1.6,      // how close a surfer must be to get rammed
   dodge: 0.5,          // share of surfers in the way that the driver steers around (average player)
   swing: 0.35,         // chance that an angry surfer lands a hit as you drive past it
   weaponAim: 1.3,      // the player points the car so front weapons catch more than their arc alone
 };
+// Ways to drive. air and drift are how much more than usual, and dodge is added to the share of surfers the driver steers around.
+export const HABITS = {normal: {air: 1, drift: 1, dodge: 0}, stunts: {air: 1.8, drift: 0.6, dodge: 0}, drifts: {air: 0.8, drift: 2.4, dodge: 0}, rams: {air: 0.8, drift: 0.8, dodge: -0.3}};
 const D2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;
 const dist = (a, b) => Math.sqrt(D2(a, b));
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
+const TUNING = tuning(), GROUND = {}, SETTLED = bounce(TUNING, {Damping: 1}), surfaces = new Map(), loose = new Map();
 const mapCache = new Map();
 export function getMap(d, name) {
   if (mapCache.has(name)) return mapCache.get(name);
@@ -41,10 +49,14 @@ export class Round {
     Object.assign(this, {d, o, R: d.rule, rand: rng(o.seed ?? 1), map: getMap(d, o.map ?? 'Coast'), mode: o.mode ?? 'Normal', diff: d.difficulty[o.difficulty ?? 'Medium']});
     this.t = 0; this.enemies = []; this.drops = []; this.chests = []; this.towers = []; this.tornadoes = []; this.zones = []; this.queue = [];
     this.xp = o.startXp ?? this.diff.StartXp; this.tankMax = this.tank = this.R.TankHealth; this.over = null; this.wave = 0;
-    this.stats = {car: 0, tower: 0, by: {}, xpKill: 0, xpDrop: 0, xpLost: 0, kills: 0, peak: 0, carHits: 0, hurtBy: {}, tankBy: {}, repairs: 0, knocked: 0, chests: 0, chestsSeen: 0, free: 0, paid: 0, spent: 0, freeXp: 0, waves: []};
-    const c = d.car[o.car ?? 'Buggy'], g = o.garage ?? {};
+    this.habit = HABITS[o.habit ?? 'normal'];
+    this.stats = {car: 0, tower: 0, by: {}, xpKill: 0, xpDrop: 0, xpLost: 0, kills: 0, peak: 0, carHits: 0, hurtBy: {}, tankBy: {}, repairs: 0, knocked: 0, chests: 0, chestsSeen: 0, on: {}, speed: 0, drove: 0, free: 0, paid: 0, spent: 0, freeXp: 0, waves: []};
+    const c = carWith(d, o.car ?? 'Buggy', garage(o.garage ?? 'new'));
     const drv = o.driver ? d.driver[o.driver === 'Kevin' ? d.drivers[Math.floor(this.rand()*9)].Name : o.driver] : null;
-    this.car = {x: this.map.tank.x, y: this.map.tank.y - 26, v: 0, base: c, garage: g, driver: drv, max: c.Health * (1 + (g.CarHealth ?? 0)), weapons: {[c.StartingWeapon]: 1, ...o.startWeapons}, effects: {...o.startEffects}, timers: {}, airUntil: 0, landed: -9, nextAir: 5, boost: 1, chargeUntil: 0, flyUntil: 0, flyReady: 0, repairReady: 0, busyUntil: 0, goal: null, angle: 0, trail: [], airSeconds: 1.1};
+    this.car = {x: this.map.tank.x, y: this.map.tank.y - 26, v: 0, base: c, driver: drv, max: c.Health, weapons: {[c.StartingWeapon]: 1, ...o.startWeapons}, effects: {...o.startEffects}, timers: {}, airUntil: 0, landed: -9, nextAir: 5, boost: 1, chargeUntil: 0, flyUntil: 0, flyReady: 0, repairReady: 0, busyUntil: 0, goal: null, angle: 0, trail: [], airSeconds: GUESS.airSeconds, looseUntil: 0, dx: 0, dy: 1};
+    this.ground = GROUND[o.map ?? 'Coast'] ??= groundMap(o.map ?? 'Coast');
+    if (!loose.has(c.Damping)) loose.set(c.Damping, Math.max(0, bounce(TUNING, c) - SETTLED)); this.car.loose = loose.get(c.Damping);
+    const key = c.SoftGroundSlowdown + ' ' + c.SoftGroundGrip; if (!surfaces.has(key)) surfaces.set(key, Object.fromEntries(['Dirt', 'Grass', 'Sand', 'Mud', 'Water'].map(k => [k, surface(TUNING, c, k)]))); this.surfaces = surfaces.get(key);
     this.car.hp = this.car.max; this.refreshCar();
     this.beside = this.map.roads.map(() => []);
   }
@@ -53,10 +65,11 @@ export class Round {
     const c = this.car, s = {ExtraCount: 0, Area: 0, FireRate: 0, Duration: 0, ExtraHits: 0, ExtraHitShare: 0, CritChance: 0, CritDamage: 2.5, DamageAtTopSpeed: 0, AirDamage: 0, CrushDamage: 0, CarSize: 1, Luck: 0, PickupRadius: c.base.PickupRadius, BoostSeconds: c.base.BoostSeconds, BoostRefill: 0, DamageTaken: 0, ExplodeChance: 0, ExplodeHealthShare: 0, LowHealthDamage: 0};
     for (const [n, l] of Object.entries(c.effects)) { const e = this.d.effect[n]; s[e.Stat] += e['Level'+l]; if (e.Stat2 !== 'None') { const v = e['Stat2Level'+l]; if (e.Stat2 === 'BoostRefill') s.BoostRefill += v; else s[e.Stat2] = v; } }
     if (c.driver) { const k = c.driver; if (k.Op === 'Multiply') s[k.Stat] *= k.Value; else if (k.Op === 'Add') s[k.Stat] += k.Value; else s[k.Stat] = k.Value; }
-    c.s = s; const top = c.base.TopSpeed * (1 + (c.garage.TopSpeed ?? 0)), refill = c.base.BoostRefillSeconds / (1 + s.BoostRefill);
+    c.s = s; const top = c.base.TopSpeed, refill = c.base.BoostRefillSeconds / (GUESS.trickShare*c.base.TrickBoost*this.habit.air + (1 - GUESS.trickShare)*c.base.DriftBoost*this.habit.drift) / (1 + s.BoostRefill);
     c.top = top; c.boostShare = s.BoostSeconds / (s.BoostSeconds + refill);
   }
-  carSpeed() { const c = this.car; return (c.top + (c.base.BoostSpeed - c.base.TopSpeed) * Math.min(1, c.boostShare + (this.t < (c.boostFull ?? 0) ? 0.4 : 0))) * GUESS.cruise; }
+  // Average speed on this ground. Boost is only slowed half as much by the ground, as in the game.
+  carSpeed(ground = 'Dirt') { const c = this.car, k = this.surfaces[ground].TopSpeed, on = Math.min(1, c.boostShare + (this.t < (c.boostFull ?? 0) ? 0.4 : 0)); return (c.top*k*(1 - on) + c.base.BoostSpeed*(1 + k)/2*on) * GUESS.cruise; }
   // ---------- enemies ----------
   spawn(type, road, s, off, wave, extra) {
     const b = this.d.enemy[type], w = this.scale(wave), boss = b.Kind === 'Boss';
@@ -281,7 +294,7 @@ export class Round {
       else if (info.Pattern === 'Line') { const l = near(); if (!l.length) fired = false; for (let i = 0; i < count && l.length; i++) for (const k of this.line(c, some(l), reach, R*2)) for (let b = 0; b <= L.Bounces; b++) hit(k, damage, b > 0); }
       else if (info.Pattern === 'Trail') { fired = this.near(c, 25).length > 0; if (fired) this.addZone({x: c.x, y: c.y, r: R, d: damage, until: t + seconds, w, info, L}); }
       else if (info.Pattern === 'Storm') { fired = this.near(c, 25).length > 0; for (let i = 0; i < count && fired; i++) { const e = some(this.near(c, 25)); this.addZone({x: e.x, y: e.y, r: R, d: damage, until: t + seconds, chase: 6, w, info, L}); } }
-      else if (info.Pattern === 'Blast') { const high = c.airUntil === c.landed ? c.airSeconds/1.1 : 1; for (let i = 0; i < count; i++) { const at = i ? this.cluster(c, 25, R, 4) : c; if (at) for (const k of this.near(at, R)) hit(k, damage*high); } }
+      else if (info.Pattern === 'Blast') { const high = c.airUntil === c.landed ? c.airSeconds/GUESS.airSeconds : 1; for (let i = 0; i < count; i++) { const at = i ? this.cluster(c, 25, R, 4) : c; if (at) for (const k of this.near(at, R)) hit(k, damage*high); } }
       else if (info.Pattern === 'Link') { const l = this.towers.filter(tw => !tw.ko && dist(tw, c) < reach).sort((a, b) => D2(a, c) - D2(b, c)).slice(0, count), done = new Set(), links = l.map(tw => [c, tw]); if (L.Bounces) for (const tw of l) { const o = this.towers.filter(q => q !== tw && !q.ko && dist(q, tw) < 60).sort((a, b) => D2(a, tw) - D2(b, tw))[0]; if (o) links.push([tw, o]); } for (const [from, to] of links) for (const k of this.line(from, to, 0, R*2)) if (!done.has(k)) { done.add(k); hit(k); } fired = l.length > 0; }
       else if (info.Pattern === 'Ghost') { const step = Math.round(L.Seconds/DT); for (let i = 1; i <= count; i++) { const p = c.trail.at(-1 - step*i) ?? c.trail[0]; for (const k of this.near(p, R)) hit(k); } }
       else throw new Error('no such pattern: ' + info.Pattern);
@@ -290,8 +303,11 @@ export class Round {
   }
   moveCar(goal) {
     const c = this.car, t = this.t; if (t < c.busyUntil) { c.v = 0; return; }
-    const target = this.carSpeed(), q = goal ? dist(c, goal) : 0;
-    c.v = Math.min(target, c.v + 9*DT); const x0 = c.x, y0 = c.y; if (!goal || q < 1.5) { c.v = Math.min(c.v, 6); } else { const st = Math.min(q, c.v*DT); c.x += (goal.x-c.x)/q*st; c.y += (goal.y-c.y)/q*st; }
+    const land = this.ground(c.x, c.y), kind = land === 'Grass' ? this.o.grass ?? land : land, target = this.carSpeed(kind), slip = t >= c.landed && t < c.looseUntil, q = goal ? dist(c, goal) : 0;
+    this.stats.on[kind] = (this.stats.on[kind] ?? 0) + DT; this.stats.speed += c.v*DT; this.stats.drove += DT;
+    const pull = c.base.Acceleration*this.surfaces[kind].Accel*GUESS.pull*DT; c.v = c.v > target ? Math.max(target, c.v - 7*DT) : slip ? c.v : Math.min(target, c.v + pull); const x0 = c.x, y0 = c.y;
+    if (slip) { c.x += c.dx*c.v*DT; c.y += c.dy*c.v*DT; } // still bouncing: no grip to turn or speed up
+    else if (!goal || q < 1.5) { c.v = Math.min(c.v, 6); } else { const st = Math.min(q, c.v*DT); c.dx = (goal.x-c.x)/q; c.dy = (goal.y-c.y)/q; c.x += c.dx*st; c.y += c.dy*st; }
     let jump = 1;
     for (const tw of this.towers) if (tw.type === 'GiantFan' && !tw.ko && D2(tw, c) < tw.s.HelpRadius**2) {
       const s = tw.s; jump = Math.max(jump, 1 + s.JumpBonus);
@@ -300,7 +316,7 @@ export class Round {
       if (s.LaunchSpeed && goal && q > 60 && this.every(tw, 'launch', s.LaunchEvery)) { c.busyUntil = c.launchUntil = t + q/s.LaunchSpeed; c.x = goal.x; c.y = goal.y; c.v = target; c.landed = c.launchUntil; this.blast(goal, s.LaunchBlastRadius, s.LaunchBlastDamage, tw, false); }
     }
     for (const tw of this.towers) if (tw.s.CarChargeSeconds && !tw.ko && D2(tw, c) < 625 && this.every(tw, 'charge', tw.s.CarChargeEvery)) { c.chargeUntil = t + tw.s.CarChargeSeconds; c.chargeRate = tw.s.CarChargeFireRate; }
-    if (c.v > 8 && t >= c.nextAir) { const len = 1.1 * Math.sqrt(jump) * (1 + (c.garage.JumpHeight ?? 0)/2); c.airSeconds = len; c.airUntil = t + len; c.landed = c.airUntil; c.nextAir = t + len/GUESS.airShare/jump * (0.6 + 0.8*this.rand()); for (const e of this.near(c, 7)) if (e.fly) this.ground(e, 4); }
+    if (c.v > 8 && t >= c.nextAir) { const pace = Math.min(1.5, c.v/GUESS.jumpSpeed), len = GUESS.airSeconds * Math.sqrt(jump) * pace; c.airSeconds = len; c.airUntil = t + len; c.landed = c.airUntil; c.looseUntil = c.landed + c.loose; c.nextAir = t + GUESS.airSeconds*Math.sqrt(jump)/GUESS.airShare/jump/pace/this.habit.air * (0.6 + 0.8*this.rand()); for (const e of this.near(c, 7)) if (e.fly) this.ground(e, 4); }
     if (!this.airborne()) {
       const s = c.s, size = s.CarSize;
       for (const e of this.swept(x0, y0, GUESS.ramRadius*size)) {
@@ -308,7 +324,7 @@ export class Round {
         if (t < e.aggroUntil && e.b.CarDamage && this.hitters < this.R.CarHitLimit && this.rand() < GUESS.swing * (1.5 - this.skill())) { this.hitters++; this.hurtCar(e.b.CarDamage*e.dmg, e.type + ' passing'); }
         if (e.smash && t < e.frozenUntil) { this.hit(e, e.smash, e.smashBy); e.smash = 0; }
         if (s.CrushDamage && e.b.GiantModeCrushes) { this.hit(e, s.CrushDamage * (1 + s.Area), 'GiantMode', true); continue; }
-        if (this.rand() < GUESS.dodge + 0.4*(this.skill() - 0.5)) continue;
+        if (this.rand() < GUESS.dodge + this.habit.dodge + 0.4*(this.skill() - 0.5)) continue;
         this.hit(e, c.base.RamDamage * c.v / c.top, 'Ram', true); c.v = Math.max(c.base.RamMinSpeed, c.v * (1 - e.b.RamSpeedLoss)); this.hurtCar(e.b.RamHurtsCar, e.type + ' rammed'); e.aggroUntil = t + this.R.AggroSeconds;
       }
     }
@@ -320,7 +336,7 @@ export class Round {
     for (const p of this.drops) { if (D2(p, c) < r) { this.xp += p.xp; this.stats.xpDrop += p.xp; } else if (p.until > t) this.drops[n++] = p; else this.stats.xpLost += p.xp; } this.drops.length = n;
     n = 0; for (const p of this.chests) { if (D2(p, c) < 25 && t >= c.busyUntil) { if (p.jump && this.rand() > 0.45 + 0.5*this.skill()) { c.busyUntil = t + 4; this.chests[n++] = p; continue; } this.stats.chests++; this.brain.pickLoot(this); } else if (p.until > t) this.chests[n++] = p; } this.chests.length = n;
   }
-  garage() { const c = this.car; if (this.t >= c.repairReady && dist(c, this.map.tank) < 6) { c.busyUntil = this.t + this.R.RepairSeconds; c.repairReady = c.busyUntil + this.R.RepairCooldown; c.hp = c.max; c.goal = null; this.stats.repairs++; } }
+  garage() { const c = this.car; if (this.t >= c.repairReady && dist(c, this.map.tank) < 6) { c.busyUntil = this.t + this.R.RepairSeconds * c.base.RepairTime; c.repairReady = c.busyUntil + this.R.RepairCooldown; c.hp = c.max; c.goal = null; this.stats.repairs++; } }
   // ---------- one step ----------
   step() {
     this.t += DT; this.hitters = 0;

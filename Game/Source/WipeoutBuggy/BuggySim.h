@@ -10,10 +10,8 @@ struct FBuggyInput
 {
 	float Throttle = 0.f; // -1 brake or reverse, 1 gas
 	float Steer = 0.f;
-	/** Forward and back for flips. Same keys as the throttle on a keyboard, the left stick on a gamepad. */
-	float Pitch = 0.f;
 	bool bBoost = false;
-	/** Drift on the ground, tricks in the air. */
+	/** Handbrake on the ground, and a drift together with steering. Does nothing in the air. */
 	bool bDrift = false;
 };
 
@@ -84,6 +82,8 @@ public:
 	/** Hit by something: whole turns on the spot while it keeps sliding forward, with no control until it ends. */
 	void SpinOut(float Seconds, int32 Turns, float Side) { SpinTime = SpinLength = Seconds; SpinTurn = Turns * 2.f * PI * (Side < 0 ? -1.f : 1.f); }
 	bool IsSpinning() const { return SpinTime > 0.f; }
+	/** Multiplies the car's speed along the ground, for running into things. */
+	void ScaleSpeed(float By, float Least) { SpeedScale *= By; SpeedFloor = Least; }
 	/** The body touched something. The normal points away from what it hit. */
 	void Scrape(const FVector& Away) { bScraped = true; WallNormal = Away; WallTime = 0.12f; }
 
@@ -107,8 +107,12 @@ private:
 	float DriftSide = 1.f;
 	float DriftExit = 0.f;
 	float SpinTime = 0.f, SpinLength = 1.f, SpinTurn = 0.f;
+	float HeldFromGround = 0.f; // gas or reverse that was already down at takeoff
+	float OtherWay = 0.f; // seconds the player has steered against the slide
+	float SwingOver = 0.f; // counts down while the car swings from one side to the other
 	FVector WallNormal = FVector::ZeroVector;
 	float WallTime = 0.f;
 	float WallSide = 0.f;
+	float SpeedScale = 1.f, SpeedFloor = 0.f;
 	TArray<FBuggyLanding> Landings;
 };

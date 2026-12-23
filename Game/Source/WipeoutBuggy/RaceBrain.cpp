@@ -78,8 +78,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	{
 		if (B.LipAsked == j || T.Lips[j] < P.S || T.Lips[j] - P.S > 40.f) continue;
 		B.LipAsked = j;
-		B.Trick = FVector2f::ZeroVector;
-		if (B.Dice.FRand() < Who.Tricks) B.Trick = B.Dice.FRand() < 0.62f ? FVector2f(B.Dice.FRand() < 0.6f ? -1.f : 1.f, 0.f) : FVector2f(0.f, B.Dice.FRand() < 0.5f ? -1.f : 1.f);
+		B.Flip = B.Dice.FRand() < Who.Tricks ? (B.Dice.FRand() < 0.6f ? -1.f : 1.f) : 0.f;
 	}
 
 	// ---- Mistakes
@@ -236,12 +235,10 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 		In.bDrift = false;
 		In.Steer = 0.f;
 		In.bBoost = false;
-		if (!B.Trick.IsZero() && B.LipAsked >= 0 && P.S > T.Lips[B.LipAsked] - 2.f && P.S < T.Lips[B.LipAsked] + 60.f && S.AirTime > 0.12f && S.AirTime < (B.Trick.X != 0.f ? 1.04f : 1.1f))
-		{
-			In.bDrift = true;
-			In.Pitch = B.Trick.X;
-			In.Steer = B.Trick.Y;
-		}
+		// Gas that was down at takeoff does nothing, so let go first, then hold it until the turn is nearly round. The car levels the rest.
+		In.Throttle = 0.f;
+		const bool bOffLip = B.LipAsked >= 0 && P.S > T.Lips[B.LipAsked] - 2.f && P.S < T.Lips[B.LipAsked] + 60.f;
+		if (B.Flip != 0.f && bOffLip && S.AirTime > 0.1f && FMath::Abs(S.AirFlips) < 0.78f) In.Throttle = B.Flip;
 	}
 
 	// ---- Items

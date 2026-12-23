@@ -6,9 +6,10 @@
 /DerivedDataCache/
 /Intermediate/
 /Saved/
-/Packaged/
+/Packaged*/
 /.vs/
 /.vsconfig
 *.sln
 *.slnx
 /Data/
+__pycache__/

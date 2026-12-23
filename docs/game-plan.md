@@ -43,9 +43,9 @@ A minimap shows the crowds, and arrows on the edge of the screen point to danger
 
 - Fun, bouncy arcade driving over big hills.
 - **Moves:** boost, drift and air tricks. Landing tricks fills your boost, and bigger tricks fill more.
-- **Speed:** 76 km/h without boost feels right. Boost goes up to about 95 km/h and fills slowly enough that you don't always have it.
-- **Space** is the brake. With steering it drifts, which also slows you down a bit. While you hold it, you can swing from a drift on one side straight into one on the other.
-- **In the air:** W and S flip the car forward and backward, like in Hill Climb Racing. The longer you hold, the more it turns. A and D steer it slightly, and Space does nothing.
+- **Speed:** 76 km/h without boost feels right for a buggy with about two thirds of its upgrades. Boost goes up to about 95 km/h and fills slowly enough that you don't always have it. A new car is slower, see [Cars](#cars).
+- **Space** is the brake. With steering it drifts, which also slows you down a bit. While you hold it, you can swing from a drift on one side slowly over into one on the other, in about a second and a half.
+- **In the air:** hold W to flip forward or S to flip backward, a bit under 2 seconds for a full turn. It only happens on jumps that are long enough, so small hops stay level. Letting go levels the car. A and D steer it slightly, and Space does nothing.
 - **Never stuck:** nothing low stops the car, and if it gets caught anyway, the game frees it by itself.
 - **Ground:** rock, sand and mud each change how the car drives.
 - **Ramming** slows you down, so you can't just plow through a crowd. Giant mode is the exception for small surfers.
@@ -139,7 +139,7 @@ Each car has its own starting weapon, handling, favorite ground, tower bonus and
 | Tow truck | Heavy, drags crowds | Harpoon chain |
 | Ice cream truck | Music attracts surfers | Loud speakers |
 
-**Garage:** spend points on engine, suspension, tires and armor. Each level is a small improvement, so the weapons you find are still what make you powerful.
+**Garage:** spend points on engine, suspension, tires and armor. The driving from the second test version is how the buggy feels at 60 to 70% of its upgrades: a great standard car with good brakes, steering, grip and speed. A new one is clearly weaker, so you feel every upgrade, but it's still fun from the first minute. A fully upgraded one is even better. Other cars have different strengths. The weapons you find are still what make you powerful.
 
 ## Drivers
 
@@ -238,11 +238,11 @@ By default surfers go for the water tank and towers. Attack them and they can tu
 
 **Types**
 
-- **Basic surfers:** big crowds. Their boards change with the map: surf, sand or snow.
+- **Basic surfers:** big, mixed crowds, with about six looks and the same strength. Their boards change with the map: surf, sand or snow.
 - **Tower breakers:** ignore you and knock out towers
-- **Car hunters:** fast, and only chase you
-- **Flyers:** kite surfers who skip the roads
-- **Crowd carriers:** burst into lots of small surfers
+- **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. Fast, and only chase you
+- **Flyers:** kite surfers hanging from their kite by their underpants. They skip the roads
+- **Crowd carriers:** nine small surfers in one coat, pretending to be an adult until they burst out
 
 **Bosses**
 
@@ -303,7 +303,9 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 - **The water tank:** a character too. It wears swimming goggles, and the garage is its mouth. It cracks, leaks and cries as it takes damage, then bursts into a flood.
 - **Making models:** ready-made packs for trees, rocks and props, and custom work for cars, towers and surfers.
 
-**Screens:** the look and layout of all game screens are approved, including the rubber duck cursor. A title screen, pause menu and settings are still missing.
+**Screens:** the look and layout of all game screens are approved, including the rubber duck cursor, the title screen and the logo with the goggles.
+
+**Sound:** surf rock and silly, chunky effects, all made by us. The first set for a tower defense round is approved and sets the style for the rest.
 
 ## Later
 

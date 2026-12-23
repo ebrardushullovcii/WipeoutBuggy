@@ -141,7 +141,7 @@ FString ARaceDirector::NameOf(int32 Id) const { return Racers.IsValidIndex(Id) ?
 void ARaceDirector::Begin(FRacer& X)
 {
 	const FTransform& At = Track->Grid[FMath::Clamp(X.Row.Grid - 1, 0, Track->Grid.Num() - 1)];
-	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->SetGhost(false); X.Rival->SetPace(X.Row.Pace); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; }
+	if (X.Rival) { X.Rival->ClimbBackOn(); X.Rival->TuneTo(X.Type, UBuggyTuning::Get()); X.Rival->SetGhost(false); X.Rival->SetPace(X.Row.Pace); X.Rival->Input = FBuggyInput(); X.Rival->bHold = true; }
 	else { X.Car->bHold = true; X.Car->bAutoDrive = bBot; X.Car->AutoInput = FBuggyInput(); X.Row = BotRow; X.Row.Title = TEXT("You"); X.Row.Grid = 8; }
 	X.PutAt(At.GetLocation(), At.GetRotation().GetForwardVector(), 0.f);
 	X.AddBoost(-1.f);
@@ -195,7 +195,11 @@ void ARaceDirector::Restart()
 	for (FRacer& X : Racers)
 	{
 		// Numbers may have been edited since the last race.
-		if (!X.bPlayer) if (const FRaceRivalRow* Row = FRaceData::Get().Rivals.FindByPredicate([&](const FRaceRivalRow& O) { return O.Name == X.Row.Name; })) X.Row = *Row;
+		if (!X.bPlayer)
+		{
+			if (const FRaceRivalRow* Row = FRaceData::Get().Rivals.FindByPredicate([&](const FRaceRivalRow& O) { return O.Name == X.Row.Name; })) X.Row = *Row;
+			if (const FRaceType* Type = FRaceData::Get().Types.Find(X.Row.Type)) X.Type = *Type;
+		}
 		Begin(X);
 	}
 }

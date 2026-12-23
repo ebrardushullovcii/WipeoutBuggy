@@ -8,7 +8,8 @@ struct FRaceType
 {
 	FName Name;
 	FString Title;
-	float Mass = 600, TopSpeed = 21, Accel = 13, BoostSpeed = 30, BoostSeconds = 3, BoostPerSecond = 0.05f, SideGrip = 29, Toughness = 50, RamPower = 1, RamDamage = 8;
+	/** Speeds and acceleration are shares of the player's car. */
+	float Mass = 600, TopSpeed = 1, Accel = 1, BoostSpeed = 1, BoostSeconds = 3, BoostPerSecond = 0.05f, SideGrip = 29, Toughness = 50, RamPower = 1, RamDamage = 8;
 };
 
 struct FRaceRivalRow

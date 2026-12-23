@@ -37,6 +37,13 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	FParse::Value(Line, TEXT("RaceTag="), Tag);
 	FParse::Value(Line, TEXT("RaceVideo="), Video);
 	FParse::Value(Line, TEXT("FFmpeg="), FFmpeg);
+	// -RaceCar=0.79 races with a weaker car, like a new one without upgrades.
+	float Car = 1.f;
+	if (FParse::Value(Line, TEXT("RaceCar="), Car))
+	{
+		UBuggyTuning* Tune = GetMutableDefault<UBuggyTuning>();
+		for (float* V : { &Tune->TopSpeed, &Tune->BoostTopSpeed, &Tune->EngineAccel, &Tune->BoostAccel, &Tune->DriftHoldSpeed }) *V *= Car;
+	}
 	FString Text;
 	if (FParse::Value(Line, TEXT("RaceFilm="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { FilmFrom = FCString::Atof(*A); FilmTo = FCString::Atof(*B); } }
 	if (FParse::Value(Line, TEXT("RaceShots="), Text)) { TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+")); for (const FString& P : Parts) Shots.Add(FCString::Atof(*P)); }

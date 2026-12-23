@@ -33,6 +33,7 @@ public:
 	virtual void PawnClientRestart() override;
 
 	const FBuggyState& GetState() const { return State; }
+	FVector CameraSpot() const;
 	UEngineSound* GetSound() const { return Sound; }
 	bool HasDriven() const { return bHasDriven; }
 	bool UsingGamepad() const { return bGamepad; }
@@ -41,6 +42,10 @@ public:
 	void LaunchFrom(const FVector& Speed, const FVector& From);
 	/** Puts the car down upright, at rest or already moving. */
 	void PlaceAt(const FVector& Where, const FVector& Heading, float Speed = 0.f, bool bCutCamera = true);
+	/** Thrown with this speed in cm/s, without any show. */
+	void Toss(const FVector& Speed);
+	/** Slows the car by a share, down to a least speed in m/s. For running into things. */
+	void Bump(float Keep, float Least);
 	/** Back to the last good bit of ground. */
 	void Recover(const TCHAR* Why = TEXT("asked"));
 	void AddBoost(float Amount);
@@ -65,6 +70,10 @@ public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
 	FOnBuggyLanded OnLanded;
 	int32 Recoveries = 0;
+	/** Times the car freed itself with a small hop. */
+	int32 TotalHops = 0;
+	/** What the car last ran into and what last pushed the camera in, for the tests. */
+	FString Touched, CamBlock;
 	/** Where and why the car had to be put back, in map coordinates. */
 	TArray<FString> Troubles;
 
@@ -95,7 +104,6 @@ private:
 	UPROPERTY() TObjectPtr<UInputMappingContext> Keys;
 	UPROPERTY() TObjectPtr<UInputAction> GasAction;
 	UPROPERTY() TObjectPtr<UInputAction> SteerAction;
-	UPROPERTY() TObjectPtr<UInputAction> PitchAction;
 	UPROPERTY() TObjectPtr<UInputAction> BoostAction;
 	UPROPERTY() TObjectPtr<UInputAction> DriftAction;
 	UPROPERTY() TObjectPtr<UInputAction> ResetAction;
@@ -114,7 +122,8 @@ private:
 
 	struct FSafeSpot { FVector Where; FVector Heading; float Time; };
 	TArray<FSafeSpot> Safe;
-	float SafeTimer = 0.f, StuckTime = 0.f, LyingTime = 0.f, HardTime = 0.f, LastRecovery = -100.f;
+	float SafeTimer = 0.f, StuckTime = 0.f, LyingTime = 0.f, HardTime = 0.f, LastRecovery = -100.f, HopRest = 0.f;
+	int32 Hops = 0;
 
 	float WheelTurn[4] = {};
 	float DustDebt = 0.f, FlameDebt = 0.f;
@@ -122,7 +131,7 @@ private:
 
 	FVector CamDir = FVector::ForwardVector;
 	FVector CamFocus = FVector::ZeroVector;
-	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f;
+	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f, CamLift = 0.f;
 	bool bCutCamera = true;
 	TArray<const AActor*> RacersNearby;
 };

@@ -2,6 +2,7 @@
   "note": "Everything here is safe to edit; run Import-Art.ps1 -Only map afterwards.",
   "water_level_m": 0.02,
   "edge_margin_m": 6,
+  "lowest_obstacle_m": 0.55,
   "geyser_launch_mps": [7.3, 0, 17.2],
   "look": {
     "dye_gamma": 2.2,

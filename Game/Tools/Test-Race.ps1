@@ -7,7 +7,7 @@
   .\Test-Race.ps1 -Set 'LevelPace:1.02'       # try a rule without changing the file
   .\Test-Race.ps1 -Races 1 -Video D:\race.mp4 -Film 0-60
 #>
-param([int]$Races = 4, [ValidateSet('average', 'careful', 'good', 'none')][string]$Player = 'average', [int]$Seed = 1, [string]$Tag = 'last', [string]$Set,
+param([int]$Races = 4, [ValidateSet('average', 'careful', 'good', 'none')][string]$Player = 'average', [int]$Seed = 1, [string]$Tag = 'last', [string]$Set, [double]$Car = 1,
   [string]$Video, [string]$Film, [string]$Shots, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
@@ -16,6 +16,7 @@ $Engine = Find-Engine $Engine
 Wait-Turn -FreeGB 4
 $a = @($Project, '/Game/Maps/SaltRush', '-game', '-unattended', '-nosplash', '-nosound', '-benchmark', '-UseFixedTimeStep', '-FPS=60', "-RaceTest=$Races", "-RacePlayer=$Player", "-RaceSeed=$Seed", "-RaceTag=$Tag")
 if ($Set) { $a += "-RaceSet=$Set" }
+if ($Car -ne 1) { $a += "-RaceCar=$Car" }
 if ($Video -or $Shots) { $a += '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080' } else { $a += '-nullrhi' }
 if ($Shots) { $a += "-RaceShots=$Shots" }
 if ($Video) { $raw = [IO.Path]::ChangeExtension($Video, 'raw.mp4'); $a += "-RaceVideo=$raw", "-FFmpeg=$FFmpeg"; if ($Film) { $a += "-RaceFilm=$Film" } }

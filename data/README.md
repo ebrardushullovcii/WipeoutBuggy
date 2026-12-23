@@ -22,13 +22,17 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 | `wave_scaling` | One wave: open roads, enemy health and damage, chests on the map |
 | `enemies`, `boss_moves` | One enemy, and one number of a boss's special move |
 | `water_tank` | One look of the tank, used from that share of health down |
-| `cars` | One car |
+| `cars` | One car as you get it, before any upgrades |
 | `towers`, `tower_upgrades` | One tower, and one of its 12 upgrades with price and text |
 | `tower_stats` | One number of a tower or upgrade |
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
 | `weapons`, `weapon_levels`, `super_weapons` | One weapon or super weapon, one of its levels, and one merge |
 | `effects`, `loot` | One effect with its 3 levels, and one rarity |
-| `drivers`, `garage_upgrades`, `garage_points` | One driver, one garage level, and one way to earn points |
+| `drivers` | One driver |
+| `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
+| `garage_points` | One way to earn points |
+| `race_types`, `race_rivals` | One kind of rival vehicle, and one of the seven rivals with their character |
+| `race_items`, `race_points`, `race_rules` | One race item, one way to earn style points, and every other race number |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast, copied from the map project |
 
 ## How the numbers combine
@@ -51,11 +55,90 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 **Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones. Once you own one weapon of a super weapon, the parts you don't have yet are offered `RecipeOfferWeight` times as often. Only offer weapons with `Kind` `Weapon` and `Ready` `True`, and only count super weapons that are `Ready`.
 
+**Race rivals.** `TopSpeed`, `Accel` and `BoostSpeed` in `race_types` are shares of the player's car, and `Pace` in `race_rivals` multiplies them. So rivals get faster when the player upgrades. `Fight`, `Brave` and `Tricks` are chances from 0 to 1. `LevelPace` in `race_rules` makes all rivals faster or slower at once.
+
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 
 **Tower squares.** Squares in `map_sites` with the same `Group` are neighbors that can merge. Group 0 is a single square.
 
 **Lengths.** `LengthM` in `map_roads` is the length used everywhere. Change it to try a longer or shorter road.
+
+## Cars and the garage
+
+`cars` holds the **new** car. Every car has 4 parts with 10 levels, and each car is upgraded separately. For every level you own, `garage_stats` replaces the car's number with `Value`. A fully upgraded buggy drives exactly like the numbers in `BuggyTuning.h`, so load the car's numbers over the tuning when a round starts.
+
+| Column | What to do in `BuggyTuning` |
+|---|---|
+| `TopSpeed`, `Acceleration` | Set `TopSpeed` and `EngineAccel` |
+| `BoostSpeed`, `BoostAcceleration`, `BoostSeconds` | Set `BoostTopSpeed`, `BoostAccel` and `BoostSeconds` |
+| `Damping` | Multiply `DampingIn`, `DampingOut` and `LandingAbsorb` |
+| `TrickBoost` | Multiply `FlipReward`, `SpinReward` and `AirReward` |
+| `DriftBoost` | Multiply `DriftBoostPerSecond` |
+| `SoftGroundSlowdown` | For `Sand`, `Mud` and `Water`: `TopSpeed` and `Accel` become 1 − (1 − value) × this, but never less than 0.5 |
+| `SoftGroundGrip` | For `Sand`, `Mud` and `Water`: multiply `Grip` |
+
+**Two numbers must follow the car's top speed,** or a slower car steers and drifts differently:
+
+- `SteerAngleFast` = 38 − 23 × `TopSpeed` ÷ 21. Then every car turns the wheels equally far at the same speed.
+- `DriftHoldSpeed` = 16 × `TopSpeed` ÷ 21. Left at 16, a new buggy would be faster on sand by drifting than by driving.
+
+The camera already follows, because it compares the speed with `BoostTopSpeed`. That helps a slow car feel fast.
+
+Everything else stays the same for every level: steering response, grip on dirt and grass, brakes, flips, drift angle, gravity and springs.
+
+The rest belongs to the round, not the driving: `Health`, `RamDamage`, `RamMinSpeed`, `PickupRadius`, and `RepairTime`, which multiplies `RepairSeconds`. `BoostRefillSeconds` is only used by the simulation: roughly how long an average player needs to fill the boost with tricks and drifts when `TrickBoost` and `DriftBoost` are 1. `UnlockCost` is the price of the car.
+
+**Points.** Add up `garage_points` and multiply by the difficulty's `GaragePoints`. `RoundPlayed` counts once wave 1 is cleared, so even a quick loss buys a first level.
+
+### What each level changes on the buggy
+
+A new buggy, then the value after each level. **Bold** is what Ebrar drove.
+
+| Part | Levels | Numbers in `BuggyTuning` | New | After each of those levels |
+|---|---|---|---:|---|
+| Engine | 1, 4, 10 | `TopSpeed` | 17.2 | 18.5, 19.8, **21** |
+| | | `EngineAccel` | 10 | 11, 12, **13** |
+| | | `SteerAngleFast` | 19.2 | 17.7, 16.3, **15** |
+| | | `DriftHoldSpeed` | 13.1 | 14.1, 15.1, **16** |
+| Engine | 2, 5, 8 | `BoostTopSpeed` | 20.8 | 22.8, 24.6, **26.4** |
+| | | `BoostAccel` | 14 | 15.7, 17.4, **19** |
+| Engine | 3, 6, 7, 9 | `BoostSeconds` | 2 | 2.3, 2.6, 2.9, **3.2** |
+| Suspension | 1, 3, 5, 7, 9 | `DampingIn` | 0.224 | 0.24, 0.256, 0.269, 0.288, **0.32** |
+| | | `DampingOut` | 0.182 | 0.195, 0.208, 0.218, 0.234, **0.26** |
+| | | `LandingAbsorb` | 0.112 | 0.12, 0.128, 0.134, 0.144, **0.16** |
+| Suspension | 2, 4, 6, 8, 10 | `FlipReward` | 0.091 | 0.099, 0.107, 0.114, 0.122, **0.13** |
+| | | `SpinReward` | 0.07 | 0.076, 0.082, 0.088, 0.094, **0.1** |
+| | | `AirReward` | 0.021 | 0.023, 0.025, 0.026, 0.028, **0.03** |
+| Tires | 1, 4, 7, 10 | `Sand` TopSpeed / Accel / Grip | 0.675 / 0.6 / 0.638 | 0.727 / 0.664 / 0.669, 0.779 / 0.728 / 0.699, 0.825 / 0.784 / 0.73, **0.87 / 0.84 / 0.76** |
+| | | `Mud` TopSpeed / Accel / Grip | 0.5 / 0.5 / 0.42 | 0.5 / 0.5 / 0.44, 0.558 / 0.592 / 0.46, 0.649 / 0.676 / 0.48, **0.74 / 0.76 / 0.5** |
+| | | `Water` TopSpeed / Accel / Grip | 0.5 / 0.55 / 0.588 | 0.538 / 0.622 / 0.616, 0.626 / 0.694 / 0.644, 0.703 / 0.757 / 0.672, **0.78 / 0.82 / 0.7** |
+| Tires | 2, 3, 5, 6, 8, 9 | `DriftBoostPerSecond` | 0.056 | 0.061, 0.066, 0.071, 0.077, 0.082, **0.087** |
+
+Armor changes no driving numbers: `Health` 100 to 108, 116, 123 and 130 at levels 1, 4, 7 and 10, `RamDamage` 8 to 10, 12 and 14 at 2, 5 and 8, and repairs 5.5 to 5, 4.5 and 4 seconds at 3, 6 and 9.
+
+**To try the new buggy without compiling,** put this under the section line in `Game/Config/DefaultBuggy.ini`, replacing the `Sand`, `Mud` and `Water` lines that are there:
+
+```ini
+TopSpeed=17.2
+EngineAccel=10
+SteerAngleFast=19.2
+DriftHoldSpeed=13.1
+BoostTopSpeed=20.8
+BoostAccel=14
+BoostSeconds=2
+DampingIn=0.224
+DampingOut=0.182
+LandingAbsorb=0.112
+FlipReward=0.091
+SpinReward=0.07
+AirReward=0.021
+DriftBoostPerSecond=0.056
+Sand=(Grip=0.638,Accel=0.6,TopSpeed=0.675,Drag=3.4,Rumble=0.5)
+Mud=(Grip=0.42,Accel=0.5,TopSpeed=0.5,Drag=3.2,Rumble=1.1)
+Water=(Grip=0.588,Accel=0.55,TopSpeed=0.5,Drag=4.2,Rumble=0.3)
+```
+
+`node sim/feel.mjs` shows what a player notices at each level, and `node sim/feel.mjs Motorcycle` or `MonsterTruck` does the same for the other cars.
 
 ## Weapons
 
