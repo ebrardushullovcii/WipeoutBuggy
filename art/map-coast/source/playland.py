@@ -153,6 +153,11 @@ for a,b,u,v,z in pp.pools:
 a,b,u,v,z=pp.spring;H=mix(H,np.minimum(H,z+.03*Q),smooth(1,.45,np.hypot((x-a)/u,(y-b)/v)))
 H=np.where(pad<=1.35,before,H)
 H=np.where((D<5.5)&~((near<16)&(arc>lo-3)&(arc<hi+3))&(before>.2)&(x<186)&((abs(x-1.5)>19)|(abs(y+21)>9)),before,H)
+# ---- Every bit of ground a car can reach is drivable. drivable_coast.py works out the change, because Blender has no fast Python
+import os
+RAW=H.copy();_f='source/drivable-coast.npz'
+if os.path.exists(_f) and not os.environ.get('RAW_GROUND'):
+ _z=np.load(_f);assert _z['d'].shape==H.shape and abs(H[::16,::16]-_z['was']).max()<.03,'The ground has changed: run python source/drivable_coast.py again';H=H+_z['d']/100.
 grad=np.hypot(*np.gradient(H,gy,gx))
 def floorz(a,b):return 12.05 if -13.5<a<16.5 and pp.DECK[0]<b<pp.DECK[1] else height(a,b)
 old_lines=lines;lines=[np.c_[q[:,:2],[floorz(a,b) for a,b,_ in q]] for q in lines]

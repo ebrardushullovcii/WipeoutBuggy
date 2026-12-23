@@ -327,14 +327,38 @@ def _(r, i):
     return x
 
 
-@fx("worrier_down", E, "The worried mum is beaten, and wears everything herself.", 2, -21.5, 1, 500, 5, real=((.9, 1.9), (300, 2700), (.02, 1.0), (.04, 1.6), "a laundry basket with a kind face"), note="With Mum_Down")
+@fx("worrier_down", E, "The worried mum is beaten. The bag tips over her, and now she wears everything herself.", 2, -21.5, 1, 500, 5, real=((1.5, 2.8), (300, 2700), (.02, 1.0), (.04, 2.5), "a laundry basket with a kind face"), note="On frame 1 of Mum_Down. The bag is over her on frame 25, the tissue waves from frame 55", hits=(.8,))
 def _(r, i):
-    x = np.zeros(secs(1.6))
+    x = np.zeros(secs(2.5))
     f = (1, 1.08)[i]
-    add(x, _flap(r, .7, .15), 0, 1.0); add(x, stuff(r, .5, 9, f), .05, .7); add(x, modes(np.array([430, 700, 1130, 1660]) * f, [.2, .15, .1, .06], [1, .8, .6, .4], .4, .0006), .45, 1.1)      # the pot
-    add(x, small(r, [(0, .5, "oeo", (1.3, 1.6, 1.0), 1)], 320 * f, 1.12), .25, .7)
-    for k in range(3): add(x, squeak(r, [(0, 480 * f), (.05, 700 * f), (.1, 520 * f)], .11, .3, 1300), .85 + .13 * k, .5)
+    add(x, _flap(r, .7, .15), 0, .8); add(x, small(r, [(0, .5, "oeo", (1.3, 1.6, 1.0), 1)], 320 * f, 1.12), .15, .7); add(x, whoosh(r, .3, 350, 1300, .9, 1.4, -.6), .52, .5)
+    add(x, _thunk(r, .25, 1.4 * f), .80, 1.0); add(x, stuff(r, .5, 9, f), .80, .7); add(x, modes(np.array([430, 700, 1130, 1660]) * f, [.2, .15, .1, .06], [1, .8, .6, .4], .4, .0006), .80, 1.6)      # the pot
+    for k in range(2): add(x, squeak(r, [(0, 480 * f), (.05, 700 * f), (.1, 520 * f)], .11, .3, 1300), 1.15 + .13 * k, .5)
+    for k in range(4): add(x, _flap(r, 1.8, .04), 1.80 + .14 * k, .45)                                          # the white flag
+    add(x, small(r, [(0, .3, "@o", (1.1, .8), 1)], 290 * f), 1.88, .4)
     return x
+
+
+@fx("worrier_spits", E, "The worried mum spits on a tissue and wipes a surfer's face. Hold still!", 4, -25, 1, 900, 6, real=((1.2, 2.2), (300, 2700), (.1, 1.4), (.03, 2.0), "every aunt there ever was"), note="On frame 1 of Mum_Spit. She wipes from frame 28 to 46")
+def _(r, i):
+    x = np.zeros(secs(1.95))
+    f = 2 ** ((i * 3 % 4) / 11 - .12)
+    add(x, _flap(r, 1.8, .04), .05, .4)
+    for k in range(2): add(x, bp(white(r, secs(.05)), 900, 3300, 1) * np.exp(-tline(.05) / .009), .42 + .14 * k, 1.1); add(x, plop(r, 620 * f, .05, 1.6), .43 + .14 * k, .6)      # ptt ptt
+    for k in range(5): add(x, squeak(r, [(0, (430, 610)[k % 2] * f), (.09, (640, 420)[k % 2] * f)], .10, .3, 1300), .90 + .122 * k, .8); add(x, bp(foam(r, secs(.1), 220), 600, 2300) * np.sin(np.pi * tline(.1) / .1), .90 + .122 * k, .5)
+    add(x, small(r, [(0, .5, ("ueu", "eue", "uou", "eoe")[i], (1.3, 1.7, 1.2), 1)], 400 * f, 1.25, .1, 1900), .93, .5)      # the victim
+    add(x, small(r, [(.12 * k, .10, ("wo", "ma", "me", "yo")[(k + i) % 4], (1.1, 1.3, 1.0), 1) for k in range(2)], 310, 1.12), 1.58, .5)      # there!
+    return x
+
+
+@fx("worrier_swings", E, "The worried mum hits you with the bag that says JUST IN CASE.", 3, -22, 1, 400, 6, real=((.8, 1.6), (250, 2700), (.3, .7), (.04, 1.4), "a handbag full of kitchen"), note="On frame 1 of Mum_Attack, she hits on frame 19", hits=(.6,))
+def _(r, i):
+    x = np.zeros(secs(1.25))
+    f = (1, 1.1, .92)[i]
+    add(x, small(r, [(0, .3, "@i", (1.1, 1.6), 1)], 320 * f, 1.12), .05, .5); add(x, whoosh(r, .4, 280 * f, 1500 * f, .85, 1.3, -.7), .26, 1.1)
+    add(x, _thunk(r, .22, 1.3 * f), .60, 1.7); add(x, stuff(r, .3, 7, f), .60, .8); add(x, modes(np.array([430, 700, 1130]) * f, [.12, .08, .05], [1, .8, .6], .25, .0006), .60, 1.2)
+    return x
+
 
 
 # ================================================================ the cardboard sneak

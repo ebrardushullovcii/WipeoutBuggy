@@ -16,6 +16,8 @@ So whenever you add or change something you can see, hear or feel in the game, a
 
 ## Leave the computers tidy
 
+- **No Blender on the owner's PC until he says so** (since 23 December, 19:14). Everything that needs Blender runs on the Mac or in the cloud.
+- **He plays other games on that PC.** Write code there as usual, but compile one at a time, and start Unreal for tests and imports only while he isn't playing anything.
 - **Close what you started.** Before you finish, stop every Blender, Unreal, server and watcher of yours that's still running.
 - **Before you decide that a computer is full, look at what's using it.** Close leftovers from agents that have finished.
 - **If you can't tell who started something, or it has a window open, leave it** and say what it is. It may hold unsaved work.
