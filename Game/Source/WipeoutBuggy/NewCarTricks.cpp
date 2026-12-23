@@ -232,7 +232,7 @@ private:
 		S->Kick = FVector::ZeroVector;
 		if (S->bDead) return;
 		B.Id = Id;
-		B.bTied = Tie(C, *S);
+		B.bTied = NewCarTricks::Tie(C, *S); // Unreal has a Tie of its own
 	}
 
 	void Roll(ARoundGame& Round, FBale& B, float Dt)

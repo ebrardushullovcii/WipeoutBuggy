@@ -36,7 +36,9 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// Tied into a hay bale by the lawnmower
 	Baled,
 	// One of Tank Topps's shirts
-	ShirtOn, ShirtProud, Num };
+	ShirtOn, ShirtProud,
+	// What Whistler's lifeguards do to a crowd carrier, and The Big Hunk to a boss. Each follows a move of theirs frame by frame, see Pose()
+	Grabbed, Carried, Tossed, Flying, Wrestled, Num };
 /** In Show a boss stands still and plays one move for the player. */
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash, Show };
 
@@ -290,10 +292,12 @@ public:
 	/** Whether this one's model knows a move, without anything standing in for it. */
 	bool Has(const FSurfer& S, ESurferClip Clip) const { return Kind(S).Clips[(int32)Clip].bReal; }
 	/** For the merged towers, from art/big-enemy-moves/moves.json: how big a small snow globe has to be to fit around this one, and how far it stands from a small cone and from Big Phony, in metres. */
-	struct FAtTowers { float Globe = 1.f, Cone = 0.f, Phony = 0.f; };
+	struct FAtTowers { float Globe = 1.f, Cone = 0.f, Phony = 0.f, /** From The Big Hunk while they wrestle. 0 for whoever can't. */ Wrestle = 0.f; };
 	const FAtTowers& AtTowers(const FSurfer& S) const { return Kind(S).Towers; }
 	/** Where something that belongs to its move sits in the world right now: "Foam" while it is washed, "Globe" on a boss with a souvenir. False at any other moment. */
 	bool Wears(const FSurfer& S, FName Thing, FTransform& Out) const;
+	/** Exactly this moment of a move, for somebody who is held or a boss who is stopped, so that it fits whoever has got hold of him. Call it every step. bCut is for a new place where the picture stays the same. */
+	void Pose(FSurfer& S, ESurferClip Clip, float Time, bool bCut = false);
 	/** A boss stops and plays this once. False when it doesn't know the move or is busy with something else. */
 	bool Show(FSurfer& S, ESurferClip Clip, int32 ByTower = INDEX_NONE);
 	/** Frozen all over. Whoever only hangs on the ice by the tongue still moves. */

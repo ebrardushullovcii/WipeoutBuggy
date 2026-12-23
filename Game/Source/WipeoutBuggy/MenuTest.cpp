@@ -3,14 +3,17 @@
 #include "TimerManager.h"
 #include "BuggyPawn.h"
 #include "BuildRules.h"
+#include "Components/StaticMeshComponent.h"
 #include "Challenges.h"
 #include "Crowd.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameData.h"
 #include "GameSettings.h"
 #include "InputKeyEventArgs.h"
 #include "Arsenal.h"
 #include "LootField.h"
+#include "MergedTowers.h"
 #include "RoundSave.h"
 #include "TimerManager.h"
 #include "MapActors.h"
@@ -228,6 +231,94 @@ void AMenuTest::Fill()
 			{ TEXT("wave"), 6.f, [this] { Press(EKeys::Enter); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting && Round->Crowd()->Alive() > 0; } },
 			{ TEXT("won"), 6.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return (Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet) && Me().HasWon("Redwater", "Easy") && !Me().HasWon("Coast", "Easy"); } },
 			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Pick.Map == "Redwater"; } } };
+		return;
+	}
+	if (Name == TEXT("slopes"))
+	{
+		// Towers on steep ground, what stands under them, and people who walk around them.
+		const auto Steepest = [this](FName Type)
+		{
+			FBuildSpot Best;
+			for (int32 X = -120; X <= 120; X += 4) for (int32 Y = -120; Y <= 120; Y += 4) if (const FBuildSpot S = FBuildRules::Check(*Round, Round->Map().Tank + FVector2f(X, Y) * 100.f, Type); S.bOk && S.Base > Best.Base) Best = S;
+			return Best;
+		};
+		// The car stands downhill and looks at it. That's where most of the base is above the ground.
+		const auto LookUp = [this](const FVector& At, float Metres)
+		{
+			const FWalkGrid& Grid = Round->Crowd()->Grid;
+			FVector2f Best = FVector2f::ZeroVector; float Low = MAX_flt;
+			for (int32 k = 0; k < 24; ++k) if (const FVector2f P = FVector2f(FVector2D(At)) + FVector2f(FMath::Cos(k * PI / 12.f), FMath::Sin(k * PI / 12.f)) * Metres * 100.f; Grid.CanWalk(P) && Grid.HeightAt(P) < Low) { Low = Grid.HeightAt(P); Best = P; }
+			if (Low < MAX_flt) Round->Car()->PlaceAt(FVector(Best.X, Best.Y, Low + 90.), FVector(At.X - Best.X, At.Y - Best.Y, 0).GetSafeNormal());
+		};
+		const auto Newest = [this]() -> const ATowerActor* { return Round->AllTowers().Num() ? Round->AllTowers().Last() : nullptr; };
+		const auto Merged = [this]() -> const ATowerActor* { for (const ATowerActor* T : Round->AllTowers()) if (T && MergedTowers::IsMerged(*T)) return T; return nullptr; };
+		// How far the lowest part of what it stands on is below its feet, in metres, and whether that's a model of its own
+		const auto Under = [](const ATowerActor* T, bool& bModel)
+		{
+			float Deep = 0.f; bModel = false;
+			if (T) for (const UActorComponent* C : T->GetComponents()) if (const UStaticMeshComponent* M = Cast<UStaticMeshComponent>(C); M && M->GetStaticMesh() && M->IsVisible())
+			{
+				const FString Mesh = M->GetStaticMesh()->GetName();
+				if (!Mesh.StartsWith(TEXT("TowerBase_")) && Mesh != TEXT("Cube")) continue;
+				bModel = Mesh.StartsWith(TEXT("TowerBase_"));
+				Deep = FMath::Max(Deep, float(T->GetActorLocation().Z - M->Bounds.GetBox().Min.Z) / 100.f);
+			}
+			return Deep;
+		};
+		// A hundred people outside of the ring of towers, on their way to the tank. Counts how often one of them is inside a base.
+		const auto Walk = [this](bool bAround)
+		{
+			ACrowd::bAroundTowers = bAround;
+			Round->Crowd()->Clear(); Round->LandSurfers(100);
+			const FWalkGrid& Grid = Round->Crowd()->Grid; int32 k = 0;
+			for (FSurfer& S : Round->Crowd()->Surfers) for (int32 Try = 0; Try < 40; ++Try, ++k)
+			{
+				const FVector2f P = Round->Map().Tank + FVector2f(FMath::Cos(k * 2.4f), FMath::Sin(k * 2.4f)) * (8800.f + k % 7 * 200.f);
+				if (!Grid.CanWalk(P) || Grid.Left(P) <= 0.f) continue;
+				S.Pos = FVector(P.X, P.Y, Grid.HeightAt(P)); S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE; S.Mood = ESurferMood::Roam; S.StuckAt = P; S.StuckTime = 0.f; S.Health = S.MaxHealth = 1e6f;
+				++k; break;
+			}
+			KillsWas = 0; Left2 = 0.f;
+			TSharedRef<FTimerHandle> T = MakeShared<FTimerHandle>(); TSharedRef<int32> Looks = MakeShared<int32>(0);
+			GetWorld()->GetTimerManager().SetTimer(*T, [this, T, Looks]
+			{
+				for (const FSurfer& S : Round->Crowd()->Surfers)
+				{
+					if (S.bDead || S.Mood != ESurferMood::Roam) continue;
+					Left2 += 1.f;
+					for (const ATowerActor* W : Round->AllTowers()) if (W && !MergedTowers::IsMerged(*W) && FVector2f::Distance(S.Flat(), FVector2f(FVector2D(W->GetActorLocation()))) < 420.f) { ++KillsWas; break; }
+				}
+				if (++*Looks >= 80) GetWorld()->GetTimerManager().ClearTimer(*T);
+			}, .2f, true);
+		};
+		Stops = {
+			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->Xp = 100000; }, [this] { return !Menu->IsOpen() && FBuildRules::Knows(*Round); }, false },
+			{ TEXT("points"), 1.f, [this, Steepest] { Round->Xp = 100000; Round->SetBuilding(true); const FBuildSpot S = Steepest("Freezer"); ChestTime = S.Base / 100.f; Player->Screens()->TestPick("Freezer", FVector2f(FVector2D(S.Where))); Player->Screens()->ZoomBy(.35f); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: the steepest place needs a base of %.1f m"), ChestTime); return Round->IsBuilding() && ChestTime > 2.6f && ChestTime < 5.3f; } },
+			{ TEXT("built"), 1.f, [this, Steepest, Newest] { if (const FBuildSpot S = Steepest("Freezer"); S.bOk) Round->BuildAt(S, "Freezer"); if (const ATowerActor* T = Newest()) Player->Screens()->TestPick(NAME_None, FVector2f(FVector2D(T->GetActorLocation()))); }, [this, Under, Newest]
+			{
+				bool bModel = false; const float Deep = Under(Newest(), bModel);
+				UE_LOG(LogTemp, Display, TEXT("MENU: it stands on %s, %.1f m deep"), bModel ? TEXT("this map's base") : TEXT("a plain block"), Deep);
+				return Newest() && Newest()->Info->Name == "Freezer" && Deep >= ChestTime;
+			} },
+			{ TEXT("from_below"), 2.f, [this, LookUp, Newest] { Round->SetBuilding(false); if (const ATowerActor* T = Newest()) LookUp(T->GetActorLocation(), 24.f); }, [this] { return !Round->IsBuilding(); } },
+			{ TEXT("merged"), 2.5f, [this, LookUp, Merged] { UE_LOG(LogTemp, Display, TEXT("MENU: %s"), *FRoundSave::Tricky(*Round)); if (const ATowerActor* T = Merged()) LookUp(T->GetActorLocation(), 34.f); }, [this, Merged, Under]
+			{
+				bool bModel = false; const ATowerActor* T = Merged(); const float Deep = Under(T, bModel);
+				UE_LOG(LogTemp, Display, TEXT("MENU: %s stands on %s, %.1f m deep"), T ? *T->Info->Name.ToString() : TEXT("nothing merged"), bModel ? TEXT("a wide base") : TEXT("a plain block"), Deep);
+				return T && Deep > 1.f;
+			} },
+			{ TEXT("merged_side"), 1.5f, [this, Merged] { if (const ATowerActor* T = Merged()) { const FVector Side = T->GetActorForwardVector().GetSafeNormal2D(), P = T->GetActorLocation() + Side * 3800.; Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Grid.HeightAt(FVector2f(P.X, P.Y)) + 90.), -Side); } } },
+			// A ring of towers that do nothing, and people who have to get past it. First around them, then straight through as before.
+			{ TEXT("walk_around"), 17.5f, [this, Walk]
+			{
+				Round->Xp = 100000; Round->bEndlessHealth = true;
+				for (const float R : { 55.f, 72.f }) for (int32 k = 0; k < 48; ++k) if (const FBuildSpot S = FBuildRules::Check(*Round, Round->Map().Tank + FVector2f(FMath::Cos(k * PI / 24.f), FMath::Sin(k * PI / 24.f)) * R * 100.f, "Freezer"); S.bOk) Round->BuildAt(S, "Freezer");
+				Round->StartWave(); Round->SkipQueue();
+				for (int32 i = 0; i < Round->AllTowers().Num(); ++i) Round->HurtTower(i, 1e7f);
+				Round->Car()->BackToStart(); Walk(true);
+			}, [this] { ChestTime = 100.f * KillsWas / FMath::Max(Left2, 1.f); UE_LOG(LogTemp, Display, TEXT("MENU: %d towers, around them: %.2f%% of the time inside a base (%.0f looks)"), Round->AllTowers().Num(), ChestTime, Left2); return Left2 > 1000.f && ChestTime < 1.5f; } },
+			{ TEXT("walk_through"), 17.5f, [Walk] { Walk(false); }, [this] { const float Now = 100.f * KillsWas / FMath::Max(Left2, 1.f); UE_LOG(LogTemp, Display, TEXT("MENU: straight through: %.2f%% of the time inside a base (%.0f looks)"), Now, Left2); return Left2 > 1000.f && Now > ChestTime * 2.f; }, false },
+			{ TEXT("over"), .5f, [this] { ACrowd::bAroundTowers = true; Round->Restart(); }, nullptr, false } };
 		return;
 	}
 	if (Name == TEXT("anywhere"))

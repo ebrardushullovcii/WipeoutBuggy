@@ -40,7 +40,8 @@ namespace
 		TEXT("Surfer_Drift|Surfer_BobRide|Tumble|Fall|Hit"), TEXT("Surfer_DriftDown|Surfer_Dropped|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_WhichWay|Stunned|Hit"), TEXT("Surfer_Bonk|Surfer_Swatted|Breaker_Swatted|Hit"),
 		TEXT("Caught"), TEXT("Guilty"), TEXT("Shaken"), TEXT("Trapped"), TEXT("Scrubbed"), TEXT("Lick"), TEXT("LickStuck"), TEXT("LickFree"), TEXT("Souvenir"), TEXT("Wash"), TEXT("Refuse"),
 		TEXT("Surfer_Baled"),
-		TEXT("ShirtOn|Fall|Tumble|Cheer|Hit"), TEXT("ShirtProud|Crash|Cheer|Idle") };
+		TEXT("ShirtOn|Fall|Tumble|Cheer|Hit"), TEXT("ShirtProud|Crash|Cheer|Idle"),
+		TEXT("Grabbed"), TEXT("Carried"), TEXT("Tossed"), TEXT("Flying"), TEXT("Wrestled") };
 	static_assert(UE_ARRAY_COUNT(ClipNames) == (int32)ESurferClip::Num, "Every ESurferClip needs its names in the art here, in the same order.");
 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f; };
 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
@@ -97,7 +98,11 @@ void ACrowd::LoadClips()
 			K.Hats.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)), FVector(N(0), N(1), N(2)), FVector(N(7))));
 		}
 		const TSharedPtr<FJsonObject>* Own = nullptr;
-		if (From->TryGetObjectField(TEXT("towers"), Own)) K.Towers = { (float)(*Own)->GetNumberField(TEXT("globe")), (float)(*Own)->GetNumberField(TEXT("cone")), (float)(*Own)->GetNumberField(TEXT("phony")) };
+		if (From->TryGetObjectField(TEXT("towers"), Own))
+		{
+			K.Towers = { (float)(*Own)->GetNumberField(TEXT("globe")), (float)(*Own)->GetNumberField(TEXT("cone")), (float)(*Own)->GetNumberField(TEXT("phony")) };
+			(*Own)->TryGetNumberField(TEXT("wrestle"), K.Towers.Wrestle);
+		}
 		if (From->TryGetObjectField(TEXT("wears"), Own)) for (const auto& Thing : (*Own)->Values)
 		{
 			const TSharedPtr<FJsonObject> T = Thing.Value->AsObject();
@@ -144,6 +149,14 @@ bool ACrowd::Wears(const FSurfer& S, FName Thing, FTransform& Out) const
 	Out.SetScale3D(Out.GetScale3D() * FMath::Max(S.ClipBlend, 0.05f)); // it grows while they slide into the move
 	Out = Out * FTransform(FQuat(FRotator(0, S.Yaw - 90.f, 0)), S.Pos, FVector(S.Size));
 	return true;
+}
+
+void ACrowd::Pose(FSurfer& S, ESurferClip Clip, float Time, bool bCut)
+{
+	(S.Mood == ESurferMood::Held ? S.HoldClip : S.StopClip) = Clip;
+	Play(S, Clip, 0.f);
+	S.ClipTime = Time;
+	if (bCut) { S.ClipBlend = 1.f; S.Was = S.Pos; S.WasYaw = S.Yaw; }
 }
 
 void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
@@ -867,13 +880,15 @@ void ACrowd::Beat(FSurfer& S, const FDamageFrom& From)
 	Dir = Dir.IsNearlyZero() ? FVector2f(1, 0) : Dir.GetSafeNormal();
 	const FKind& K = Kind(S);
 	const float Kick = FMath::Max(FVector2f(S.Vel.X, S.Vel.Y).Size() * 0.8f, Dice.FRandRange(320.f, 620.f));
-	S.Vel = !S.Kick.IsZero() ? S.Kick * FMath::Max(K.Kick, 0.25f) : FVector(Dir.X * Kick + Dice.FRandRange(-120.f, 120.f), Dir.Y * Kick + Dice.FRandRange(-120.f, 120.f), Dice.FRandRange(420.f, 720.f)) * K.Kick;
+	// Crowd carriers are too heavy to fly, unless somebody really throws them.
+	const bool bThrown = S.EndClip == ESurferClip::Flying && Has(S, ESurferClip::Flying);
+	S.Vel = !S.Kick.IsZero() ? S.Kick * (bThrown ? 1.f : FMath::Max(K.Kick, 0.25f)) : FVector(Dir.X * Kick + Dice.FRandRange(-120.f, 120.f), Dir.Y * Kick + Dice.FRandRange(-120.f, 120.f), Dice.FRandRange(420.f, 720.f)) * K.Kick;
 	if (S.Info->bBoss) S.Vel = FVector::ZeroVector;
 	S.GoneAt = Now + K.Lasts;
 	S.Pos.Z += 10.f;
 	S.SpinSpeed = K.Kick > 0.5f ? Dice.FRandRange(260.f, 620.f) * (Dice.FRand() < 0.5f ? -1.f : 1.f) : 0.f;
 	S.Mood = ESurferMood::Fly; S.MoodTime = 0.f; S.bSwinging = false;
-	const bool bOwnEnd = S.EndClip != ESurferClip::Num && K.Kick > 0.5f && !S.Info->bFlies && K.Clips[(int32)S.EndClip].bReal;
+	const bool bOwnEnd = S.EndClip != ESurferClip::Num && (K.Kick > 0.5f || bThrown) && !S.Info->bFlies && K.Clips[(int32)S.EndClip].bReal;
 	if (bOwnEnd) S.SpinSpeed *= 0.4f;
 	if (S.Info->bFlies) { S.Vel.Z = 0.f; S.GoneAt = Now + 8.0; Play(S, ESurferClip::Slide, 1.f, true); }
 	else Play(S, bOwnEnd ? S.EndClip : (ESurferClip)((int32)ESurferClip::WipeoutA + Dice.RandRange(0, 2)), 1.f, true);
@@ -1141,7 +1156,7 @@ void ACrowd::Draw(float Dt)
 		At.Z += FCrowdHop::Lift(S, Now); // on the moon, and when the bass drops
 		if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 		// These clips turn around the middle of the body, the others stand on the ground.
-		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken) && C.bReal) At.Z += 85.f * S.Size;
+		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;
 		// Until a real clip exists for falling, tumble and lie down with the whole body.
 		if (!C.bReal && S.Clip != ESurferClip::Run && S.Clip != ESurferClip::Idle && S.Clip != ESurferClip::Attack && S.Clip != ESurferClip::Cheer)
 		{
