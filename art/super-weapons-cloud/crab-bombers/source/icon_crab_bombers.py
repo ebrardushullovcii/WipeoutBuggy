@@ -9,5 +9,5 @@ for v in of('body'):v.co.z=.75+(v.co.z-.75)*.72
 crab_=[v for v in bm.verts if dm[v.index][:2]=='p_'];c=mid_(of('p_body'));put(crab_,c,1.75,(.08,-1.7,3.10))
 for v in of('p_claw_L','p_jaw_L'):v.co+=V((.18,0,-.62))
 for v in of('p_claw_R','p_jaw_R'):v.co+=V((-.24,-.1,.16))
-fr=of('fry');c=mid_(fr);put(fr,c,1.75,(-1.62,-2.6,1.10))
+fr=of('fry');c=mid_(fr);put(fr,c,1.75,(-2.02,-2.6,.80))
 bmesh.ops.delete(bm,geom=[v for v in bm.verts if dm[v.index][:4] in('wing','prop') or dm[v.index] in('feet','tail','load','line','scarf1','scarf2','rod','rod2') or (dm[v.index]=='body' and v.co.y>-.75)],context='VERTS');bm.to_mesh(f.data);bm.free();obs=[f];az,el=14,4

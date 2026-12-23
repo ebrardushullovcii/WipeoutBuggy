@@ -7,15 +7,19 @@ BODY=[(1.95,.34,0,0),(1.88,.33,.26,.18),(1.55,.22,.66,.52),(1.05,.06,1.04,.92),(
 def girth(y):
  # middle height, half width and half height of the body at y
  R_=[(-r[0],r[1:]) for r in BODY];return tuple(interp([(a,q[k]) for a,q in R_],-y) for k in range(3))
-W1,W2,W3=V((1.0,-.05,.42)),V((2.45,-.05,.46)),V((3.45,0,.46));SEAT=T((0,.16,2.10),(0,0,0),.62)
-ROD=[(.93,.02,1.60),(.87,-.62,2.02),(.62,-1.9,2.86),(.22,-3.2,3.36),(.0,-4.10,3.30)];TIP=V(ROD[-1]);FRY=V((0,-4.10,1.28));LOAD=V((0,.10,-1.62));PROP=V((2.25,-1.62,.30))
+W1,W2,W3=V((1.0,-.05,.42)),V((2.45,-.05,.46)),V((3.45,0,.46));SEAT=T((0,.22,2.72),(0,0,0),.80)
+ROD=[(1.20,.04,2.07),(1.12,-.79,2.62),(1.34,-2.1,3.80),(1.44,-3.4,4.66),(1.42,-4.05,4.70)];TIP=V(ROD[-1]);FRY=V((1.42,-4.05,3.22));LOAD=V((0,.10,-1.62));PROP=V((2.25,-1.62,.30))
+# From 45 m on all you see of a gull is his face, so it is the biggest thing on him: wide, tall and flat. The fry hangs above and beside it and never hides an eye
+NECK,FACE_=V((0,-1.12,.55)),V((1.46,1.12,1.44))
+def bigger(p,t=1):p=V(p);return p.lerp(NECK+V([(a-b)*k for a,b,k in zip(p,NECK,FACE_)]),t)
+HEAD=('head','jaw','tongue','brows')
 def wing_edges(s):return -1.02+.06*sin(pi*s)+.50*s**2.4,.98-.42*s+.05*abs(sin(pi*s*7))
 def bomber():
- root=empty('CrabBomber');h={'root':((0,0,0),None),'body':((0,0,0),'root'),'head':((0,-1.12,.55),'body'),'jaw':((0,-2.24,.84),'head'),'tongue':((0,-2.40,.80),'jaw'),'brows':((0,-2.5,1.7),'head'),'bib':((0,-1.50,-.10),'body'),'tail':((0,1.70,.32),'body'),'feet':((0,.22,-.98),'body'),'load':(LOAD,'feet')}
+ root=empty('CrabBomber');h={'root':((0,0,0),None),'body':((0,0,0),'root'),'head':((0,-1.12,.55),'body'),'jaw':(bigger((0,-2.24,.84)),'head'),'tongue':(bigger((0,-2.40,.80)),'jaw'),'brows':(bigger((0,-2.5,1.7)),'head'),'bib':((0,-1.50,-.10),'body'),'tail':((0,1.70,.32),'body'),'feet':((0,.22,-.98),'body'),'load':(LOAD,'feet')}
  for s,q in((1,'L'),(-1,'R')):
   m=V((s,1,1));h['wing1_'+q]=(W1*m,'body');h['wing2_'+q]=(W2*m,'wing1_'+q);h['wing3_'+q]=(W3*m,'wing2_'+q);h['prop_'+q]=(PROP*m,'wing1_'+q)
   for k in('wing1_','wing2_','wing3_','prop_'):h[k+q]=(V([a*c for a,c in zip({'wing1_':W1,'wing2_':W2,'wing3_':W3,'prop_':PROP}[k],m)]),h[k+q][1])
- h.update(crab_bones('p_',SEAT,'body',False));h.update({'rod':(ROD[1],'p_claw_L'),'rod2':(ROD[2],'rod'),'line':(TIP,'rod2'),'fry':(FRY+Z*.62,'line'),'scarf1':((0,.72,1.98),'p_body'),'scarf2':((0,1.65,2.10),'scarf1')})
+ h.update(crab_bones('p_',SEAT,'body',False));h.update({'rod':(ROD[1],'p_claw_L'),'rod2':(ROD[2],'rod'),'line':(TIP,'rod2'),'fry':(FRY+Z*.80,'line'),'scarf1':((0,.95,2.62),'p_body'),'scarf2':((0,1.88,2.74),'scarf1')})
  rig=armature('CrabBomber_Rig',bone_table(h),root);b=B()
  # ---- body and head
  E_=[tuple(max(0,v) if i>1 else v for i,v in enumerate(p)) for p in zip(*[catmull([e[k] for e in BODY],2) for k in range(4)])]
@@ -24,8 +28,8 @@ def bomber():
  b.bone='head';b.ball((0,-1.72,1.08),(.82,.80,.78),'gull',22,13)
  for s in(-1,1):b.ball((s*.44,-2.02,.86),(.34,.36,.30),'gull',12,8)       # greedy cheeks
  for s in(-1,1):
-  c=V((s*.355,-2.27,1.38));d=V((s*.24,-1,.06)).normalized();b.eye(c,(.37,.43),d,look=(-.20*s,-.17),art='eye',n=22,flat=.62,rim='gullgrey');b.lid(c,(.385,.45),d,Z,'gullgrey',.80,roll=-10*s,flat=.66,n=16)
-  b.bone='brows';b.tube([(s*.10,-2.62,1.98),(s*.36,-2.60,1.96),(s*.72,-2.30,1.80)],[(.05,.06),(.075,.095),(.025,.03)],'navy',8,sm=3,ends=True);b.bone='head'
+  c=V((s*.355,-2.27,1.38));d=V((s*.24,-1,.06)).normalized();b.eye(c,(.385,.45),d,look=(.17-.10*s,.20),art='eye',n=22,flat=.62,rim=None,z=1.16);b.lathe([(.36,-.16),(.475,-.05),(.48,.03),(.40,.06)],'navy',22,aim(c,d)@T(s=(1,1.16,1)),cap=False);b.lid(c,(.41,.475),d,Z,'gulldk',.86,roll=-10*s,flat=.68,n=16)
+  b.bone='brows';b.tube([(s*.09,-2.60,2.04),(s*.38,-2.58,2.03),(s*.78,-2.28,1.84)],[(.06,.08),(.09,.125),(.03,.04)],'navy',8,sm=3,ends=True);b.bone='head'
  for x,l,y in((-.13,.34,-1.60),(-.02,.52,-1.72),(.10,.42,-1.55),(.20,.26,-1.70)):b.tube([(x*.7,y,1.78),(x*1.5,y+.06,1.86+l*.6),(x*3.2,y+.24,1.84+l)],[.10,.075,.012],'gull',7,sm=2)
  # beak wide open. Ketchup on the tip from the last one
  b.ball((0,-2.34,.90),(.30,.24,.20),'mouth',12,7);b.tube([(0,-2.30,1.05),(0,-2.76,1.12),(0,-3.20,1.02),(0,-3.42,.74)],[(.36,.20),(.31,.18),(.20,.15),(.045,.05)],'beak',14,up=Z,sm=3)
@@ -34,9 +38,9 @@ def bomber():
  b.bone='jaw';b.tube([(0,-2.26,.78),(0,-2.66,.62),(0,-3.08,.52)],[(.31,.09),(.26,.10),(.08,.05)],'beak',13,up=Z,sm=3);b.bone='tongue';b.tube([(0,-2.34,.84),(.02,-2.76,.70),(.08,-3.12,.66),(.17,-3.30,.42),(.20,-3.30,.20)],[(.16,.045),(.17,.05),(.165,.05),(.14,.045),(.05,.03)],'tongue',10,up=Z,sm=3,ends=True)
  b.ball((.21,-3.31,.05),(.050,.050,.085),'soap',7,6);b.ball((.21,-3.31,-.17),(.035,.035,.06),'soap',6,5)
  # checkered napkin, for the great day
- b.bone='body';b.tube([(.86*sin(tau*i/26),-1.25-.17*cos(tau*i/26),.44-.66*cos(tau*i/26)) for i in range(26)],(.13,.11),'red',8,up=Y,closed=True)
+ b.bone='body';b.tube([(1.17*sin(tau*i/26),-1.20-.24*cos(tau*i/26),.38-.98*cos(tau*i/26)) for i in range(26)],(.17,.15),'red',8,up=Y,closed=True)
  bw=lambda t:{'body':1-smoothstep(0,.5,t),'bib':smoothstep(0,.5,t)}
- cloth(b,[[(V((.86*(1-t)**.8*(i/4-1),-1.46-.22*sin(pi*min(1,t+.16))*(1-.5*abs(i/4-1))+.26*abs(i/4-1)**2*(1-t)+.10*t,-.12-1.30*t+.22*abs(i/4-1)*(1-t))),bw(t)) for i in range(9)] for t in [j/7 for j in range(8)]],'checks','red',lambda u,v:(.03+.94*v,.97-.94*u),.035);b.bone='body'
+ cloth(b,[[(V((1.16*(1-t)**.8*(i/4-1),-1.52-.24*sin(pi*min(1,t+.16))*(1-.5*abs(i/4-1))+.34*abs(i/4-1)**2*(1-t)+.24*t,-.42-1.24*t+.46*abs(i/4-1)**2*(1-t))),bw(t)) for i in range(9)] for t in [j/7 for j in range(8)]],'checks','red',lambda u,v:(.03+.94*v,.97-.94*u),.035);b.bone='body'
  # ---- wings: thick at the shoulder, painted on both sides, three joints
  for s,q in((1,'L'),(-1,'R')):
   w1,w2,w3='wing1_'+q,'wing2_'+q,'wing3_'+q
@@ -81,30 +85,33 @@ def bomber():
  for y in(-.42,.78):
   z,a,k=girth(y);b.tube([(a*1.02*sin(t),y,z-k*1.02*cos(t)) for t in(tau*i/30 for i in range(30))],(.11,.035),'leather',6,up=Y,closed=True)
   for s in(-1,1):t=radians(118);b.box((.30,.26,.07),'gold',.03,aim((s*a*1.04*sin(t),y,z-k*1.04*cos(t)),(s*sin(t),0,-cos(t)),Y),1)
- carton(b,V((0,.20,.72)),(.66,.60),(.94,.86),(1.02,1.42),24)
- for s in(-1,1):decal(b,(s*.905,.20,1.42),(s,0,-.20),1.52,.42,'frybywire')
- b.disc((0,1.03,1.62),(0,1,-.18),.27,'roundel',20,bulge=.02)
- for i,(x,y,l) in enumerate(((-.70,.66,.40),(-.55,.80,.28),(.62,.76,.36))):b.box((.13,.13,1.0),'fry',.02,T((x,y,1.75+l*.5),(-8,x*14,20*i)),1)
+ carton(b,V((0,.26,.72)),(.70,.62),(1.12,.98),(1.50,1.92),24)
+ for s in(-1,1):decal(b,(s*1.05,.26,1.62),(s,0,-.24),1.76,.48,'frybywire')
+ b.disc((0,1.20,1.86),(0,1,-.20),.32,'roundel',20,bulge=.02)
+ for i,(x,y,l) in enumerate(((-.82,.74,.52),(-.62,.92,.36),(.74,.86,.46))):b.box((.17,.17,1.2),'fry',.02,T((x,y,2.10+l*.5),(-8,x*14,20*i)),1)
  # ---- the pilot, his rod and the fry
  crab(b,'p_',SEAT,'grin','spanner',legs=False,goggles=True,cap='pilot',look=(0,-.03),fine=.8)
- P_=catmull(ROD,4);b.tube(P_,[.055-.034*i/(len(P_)-1) for i in range(len(P_))],lambda i,j:'wood' if i>4 else 'navy',7,ws=[(lambda t:{'rod':1-t,'rod2':t} if .01<t<.99 else {'rod2' if t>.5 else 'rod':1})(smoothstep(.9,2.6,-p.y)) for p in P_]);b.bone='rod'
+ P_=catmull(ROD,4);b.tube(P_,[.080-.044*i/(len(P_)-1) for i in range(len(P_))],lambda i,j:'wood' if i>4 else 'navy',7,ws=[(lambda t:{'rod':1-t,'rod2':t} if .01<t<.99 else {'rod2' if t>.5 else 'rod':1})(smoothstep(.9,2.6,-p.y)) for p in P_]);b.bone='rod'
  q=V(ROD[1]);b.lathe([(.16,-.09),(.16,.09)],'gold',14,aim(q+V((.02,-.22,-.08)),X));b.lathe([(.05,.09),(.05,.18)],'chrome',7,aim(q+V((.02,-.22,-.08)),X));b.ball(q+V((.20,-.30,-.02)),.05,'coral',7,5)
  for i in(5,9,12):p=P_[i];b.bone='rod' if i<6 else 'rod2';b.ring(p-Z*.07,.05,.014,'chrome',9,4,M=I4)
- b.bone='line';b.tube([TIP,FRY+Z*.60],.016,'cream',5);b.ball(FRY+Z*1.35,.13,lambda i,j:'red' if i>3 else 'white',12,8)
+ b.bone='line';b.tube([TIP,FRY+Z*.82],.030,'cream',5);b.ball(FRY+Z*1.16,.17,lambda i,j:'red' if i>3 else 'white',12,8)
  b.bone='fry'
- with b.on(at(FRY,rot('Y',14)@rot('Z',30))):
+ with b.on(at(FRY,rot('Y',14)@rot('Z',30)@Matrix.Scale(1.35,4))):
   b.box((.30,.30,1.22),'fry',.05,Matrix.Translation(FRY),2);b.ball(FRY-Z*.56,(.225,.225,.22),'ketchup',14,8);[b.tube([FRY+V((x,y,-.40)),FRY+V((x*1.04,y*1.04,-.10)),FRY+V((x*1.03,y*1.03,l))],[.075,.065,.045],'ketchup',7,ends=True) for x,y,l in((.13,-.13,.10),(-.13,-.10,.0),(.0,.15,.06))]
   b.ring((0,0,0),.215,.022,'rope',4,4,M=T(FRY+Z*.50,(0,0,45)))
- b.ring(FRY+Z*.66,.055,.018,'chrome',9,4,M=I4)
+ b.ring(FRY+Z*.86,.070,.018,'chrome',9,4,M=I4)
  # racing scarf
- sw=lambda y:(lambda t:{'scarf1':1-t,'scarf2':t})(smoothstep(1.35,2.0,y))
- cloth(b,[[(V(((i/4-.5)*(.42+.40*t),.68+1.95*t,2.10+.42*t+.07*sin(5*t+i))),sw(.68+1.95*t)) for i in range(5)] for t in [j/9 for j in range(10)]],'flag','coral',lambda u,v:(.02+.96*v,.02+.96*((u*2)%1.0001)),.04)
+ sw=lambda y:(lambda t:{'scarf1':1-t,'scarf2':t})(smoothstep(1.57,2.22,y))
+ cloth(b,[[(V(((i/4-.5)*(.56+.52*t),.90+1.95*t,2.74+.42*t+.07*sin(5*t+i))),sw(.90+1.95*t)) for i in range(5)] for t in [j/9 for j in range(10)]],'flag','coral',lambda u,v:(.02+.96*v,.02+.96*((u*2)%1.0001)),.04)
  # ---- feet round a trapeze, where the jumpers hang
  b.bone='feet'
  for s in(-1,1):
   b.tube([(s*.42,.24,-.92),(s*.44,.24,-1.20),(s*.42,.12,-1.46)],[.17,.10,.085],['gull','beak','beak'],9,sm=2);b.ring((s*.435,.24,-1.16),.13,.045,'gull',10,5,M=I4)
   for a in(-26,0,26):b.tube([V((s*.42,.12,-1.46)),V((s*.42+.16*sin(radians(a)),-.14,-1.50)),V((s*.42+.20*sin(radians(a)),-.12,-1.70)),V((s*.42+.18*sin(radians(a)),.06,-1.74))],[.070,.062,.052,.02],'beak',7,sm=2,ends=True)
  b.tube([(-.72,.08,-1.60),(.72,.08,-1.60)],.065,'wood',9);[b.ball((s*.74,.08,-1.60),.10,'gold',9,6) for s in(-1,1)]
+ for i,w in enumerate(b.w):
+  q=sum(v for k,v in w.items() if k in HEAD) if isinstance(w,dict) else w in HEAD
+  if q:b.v[i]=bigger(b.v[i],q)
  o=b.make('CrabBomber_Mesh',rig=rig,sharp=50)
  # what the crew brings home: a bucket of tips, in stars
  b=B();b.bone='load';c=LOAD+V((0,0,-1.02))
@@ -137,18 +144,19 @@ def bomber_pose(P,**k):
  g=dict(M=I4,w1=0,w2=0,w3=0,tw=0,prop=0,head=(0,0,0),reach=0,jaw=0,brow=0,bib=0,tail=(0,0),feet=0,rod=(0,0),bend=0,fry=(0,0),fs=1,tong=0,ts=1,pilot=I4,pe=(0,0),pl=(0,0,0),pr=(0,0,0),pj=0,cap=0,scarf=(0,0),load=0);g.update(k);D={'root':I4};M=g['M'];D['body']=M
  J=lambda n,p,R,o=(0,0,0):D.__setitem__(n,D[p]@at(P[n],R,o));h=g['head'];J('head','body',rot('Z',h[2])@rot('X',h[0])@rot('Y',h[1]),(0,-g['reach'],.15*g['reach']));J('jaw','head',rot('X',g['jaw']));J('tongue','jaw',rot('X',g['tong'])@Matrix.Scale(g['ts'],4));J('brows','head',I4,(0,0,g['brow']));J('bib','body',rot('X',g['bib']));J('tail','body',rot('X',g['tail'][0])@rot('Z',g['tail'][1]));J('feet','body',rot('X',g['feet']));J('load','feet',rot('X',g['load']))
  for s,q in((1,'L'),(-1,'R')):
-  a=[x[0 if s>0 else 1] if isinstance(x,tuple) else x for x in(g['w1'],g['w2'],g['w3'])];J('wing1_'+q,'body',rot('Y',-s*a[0])@rot('X',g['tw']));J('wing2_'+q,'wing1_'+q,rot('Y',-s*a[1])@rot('X',g['tw']*.6));J('wing3_'+q,'wing2_'+q,rot('Y',-s*a[2]));J('prop_'+q,'wing1_'+q,rot('Y',s*g['prop']))
+  a=[x[0 if s>0 else 1] if isinstance(x,tuple) else x for x in(g['w1'],g['w2'],g['w3'])];J('wing1_'+q,'body',rot('Y',-s*a[0])@rot('X',g['tw']));J('wing2_'+q,'wing1_'+q,rot('Y',-s*a[1])@rot('X',g['tw']*.6+TILT));J('wing3_'+q,'wing2_'+q,rot('Y',-s*a[2]));J('prop_'+q,'wing1_'+q,rot('Y',s*g['prop']))
  crab_pose(D,'p_',SEAT,M@g['pilot'],eyes=g['pe'],l=g['pl'],r=g['pr'],jr=g['pj'],cap=g['cap'],legs=False)
  J('rod','p_claw_L',rot('X',g['rod'][0])@rot('Z',g['rod'][1]));J('rod2','rod',rot('X',g['bend'])@rot('Z',g['rod'][1]*.4))
  # the line hangs from wherever the tip of the rod is
  tip=D['rod2']@TIP;up_=M.to_3x3()@Z;D['line']=Matrix.Translation(tip)@rot('X',g['fry'][0])@rot('Y',g['fry'][1])@Matrix.Translation(-TIP);J('fry','line',rot('X',g['fry'][0]*.7)@rot('Y',g['fry'][1]*.7)@Matrix.Scale(max(.003,g['fs']),4))
  J('scarf1','p_body',rot('X',g['scarf'][0]));J('scarf2','scarf1',rot('X',g['scarf'][1])@rot('Z',g['scarf'][1]*.6));return D
+TILT=-26      # the outer wings lean back, so the stripes underneath face whoever stands in front
 FN=24
 def fly(f):
  # two heavy flaps a second. He has never been this close to a fry in his life
  a=tau*(f-1)/FN;s,c=sin,cos
  return dict(M=Matrix.Translation(Z*(-.26*s(a)))@rot('X',2.5*s(a+.8)),w1=8+24*s(a),w2=2+20*s(a-.8),w3=4+24*s(a-1.5),tw=7*c(a),prop=360*2*(f-1)/FN,head=(-3-4*s(a+.8),0,5*s(a+.5)),jaw=7+7*s(2*a),brow=.05*s(2*a),bib=-10+9*s(a-1),tail=(8*s(a-1.2),4*s(a)),feet=6*s(a-.9),
-  rod=(2.5*s(a+.5),3*s(a+.5)),bend=3*s(a-.4),fry=(7*s(a-1.1),9*s(a-.6)),pilot=at((0,.16,1.7),rot('X',4*s(a-.6)),(0,0,.035*s(2*a))),pe=(0,8*s(a+.5)),pl=(-4+3*s(a+.5),0,0),pr=(-58+9*s(2*a),0,14),pj=.5+.5*s(2*a),cap=4*s(a-1),scarf=(14+9*s(a-1.4),10*s(a-2.3)),load=-7*s(a-1.4))
+  rod=(2.5*s(a+.5),3*s(a+.5)),bend=3*s(a-.4),fry=(7*s(a-1.1),9*s(a-.6)),pilot=at((0,.22,2.2),rot('X',4*s(a-.6)),(0,0,.035*s(2*a))),pe=(0,8*s(a+.5)),pl=(-4+3*s(a+.5),0,0),pr=(-58+9*s(2*a),0,14),pj=.5+.5*s(2*a),cap=4*s(a-1),scarf=(14+9*s(a-1.4),10*s(a-2.3)),load=-7*s(a-1.4))
 def mixd(x,y,t):
  o={}
  for k in set(x)|set(y):
@@ -164,14 +172,14 @@ def drop(f):
  # frame 8: feet open. Two crabs lighter, he shoots up, and the pilot nearly goes with them
  t=f-1;e=lambda *K:keys(t,K);d=fly(f)
  return plus(d,M=at((0,0,0),rot('X',e((0,0),(5,9),(12,-13),(18,4),(24,0))),(0,0,e((0,0),(6,-.45),(13,1.05),(19,-.12),(24,0)))),w1=e((0,0),(6,16),(12,-26),(19,6),(24,0)),w2=e((0,0),(6,8),(13,-14),(24,0)),feet=e((0,0),(5,-10),(8,26),(13,-14),(24,0)),pr=(e((0,0),(4,-30),(8,44),(13,20),(24,0)),0,0),
-  pilot=at((0,.16,1.7),rot('X',e((0,0),(6,8),(13,-9),(24,0))),(0,0,e((0,0),(8,0),(14,.30),(19,-.04),(24,0)))),cap=e((0,0),(9,0),(14,-20),(20,4),(24,0)),head=(e((0,0),(5,8),(12,-12),(24,0)),0,0),bend=e((0,0),(8,-8),(14,14),(24,0)),fry=(e((0,0),(6,-10),(13,24),(19,-12),(24,0)),0),brow=e((0,0),(8,0),(12,.12),(24,0)))
+  pilot=at((0,.22,2.2),rot('X',e((0,0),(6,8),(13,-9),(24,0))),(0,0,e((0,0),(8,0),(14,.30),(19,-.04),(24,0)))),cap=e((0,0),(9,0),(14,-20),(20,4),(24,0)),head=(e((0,0),(5,8),(12,-12),(24,0)),0,0),bend=e((0,0),(8,-8),(14,14),(24,0)),fry=(e((0,0),(6,-10),(13,24),(19,-12),(24,0)),0),brow=e((0,0),(8,0),(12,.12),(24,0)))
 def snack(f):
  # the way home. He stretches, he snaps, and for the first time in history a seagull gets the fry. Without it nobody is steering
  t=f-1;e=lambda *K:keys(t,K);d=fly(1+t%24)
  q=e((0,0),(6,.0),(14,1),(16,1),(24,0));bite=e((0,0),(10,16),(14,22),(16,-15),(20,-4),(22,-15),(25,-4),(28,-15),(31,-8),(48,-8));r_=smoothstep(28,48,t)
  return plus(d,reach=.52*q,head=(e((0,0),(8,10),(13,-13),(16,6),(24,-14),(30,0),(48,0)),0,0),jaw=bite,ts=-e((0,0),(14,0),(16,.8),(30,.8),(36,0),(48,0)),fs=-1 if t>=15 else 0,brow=e((0,0),(12,.14),(18,.02),(26,.16),(48,.16)),
-  M=at((0,0,0),rot('X',e((0,0),(9,-6),(15,9),(24,-6),(34,-34),(48,-58)))@rot('Y',360*r_),(0,0,e((0,0),(24,.1),(30,-.6),(48,3.2)))),w1=e((0,0),(24,0),(34,22),(48,30)),rod=(e((0,0),(10,-6),(16,22),(20,-10),(26,0),(48,0)),0),bend=e((0,0),(10,0),(15,30),(19,-22),(25,6),(48,0)),
-  pe=(e((0,0),(15,0),(18,14),(48,10)),0),pl=(e((0,0),(18,0),(26,-46),(48,-60)),0,0),pr=(e((0,0),(18,0),(26,-14),(48,-10)),0,0),cap=e((0,0),(16,0),(22,-26),(30,-8),(48,-20)),pilot=at((0,.16,1.7),rot('X',e((0,0),(16,0),(20,8),(26,-8),(48,-10))),(0,0,e((0,0),(16,0),(21,.22),(26,.04),(48,.05)))))
+  M=at((0,0,0),rot('X',e((0,0),(9,-6),(15,9),(24,-6),(34,-34),(48,-58)))@rot('Y',360*r_),(0,0,e((0,0),(24,.1),(30,-.6),(48,3.2)))),w1=e((0,0),(24,0),(34,22),(48,30)),rod=(e((0,0),(10,-6),(16,22),(20,-10),(26,0),(48,0)),e((0,0),(8,0),(14,-19),(17,-19),(24,0),(48,0))),bend=e((0,0),(10,0),(15,40),(19,-22),(25,6),(48,0)),
+  pe=(e((0,0),(15,0),(18,14),(48,10)),0),pl=(e((0,0),(18,0),(26,-46),(48,-60)),0,0),pr=(e((0,0),(18,0),(26,-14),(48,-10)),0,0),cap=e((0,0),(16,0),(22,-26),(30,-8),(48,-20)),pilot=at((0,.22,2.2),rot('X',e((0,0),(16,0),(20,8),(26,-8),(48,-10))),(0,0,e((0,0),(16,0),(21,.22),(26,.04),(48,.05)))))
 def bomber_clips(rig):
  P={b.name:b.head_local.copy() for b in rig.data.bones};go=lambda fn,end=None:(lambda f:move(rig,shrunk(bomber_pose(P,**fn(f)),end(f) if end else 1)))
  def shrunk(D,k):return D if k>=1 else {n:Matrix.Scale(max(.003,k),4)@m for n,m in D.items()}
