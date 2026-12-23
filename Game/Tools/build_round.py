@@ -24,8 +24,8 @@ def stamp(path, recipe): return hashlib.sha1(open(path, 'rb').read() + str(recip
 
 
 def remember(stamps):
-    """Writes them down in one go. First beside the list, so that a crash never leaves half of one."""
-    memory().update(stamps)
+    """Writes them down in one go. First beside the list, so that a crash never leaves half of one. Another import may have written in the meantime, so it reads the list again."""
+    _memo.clear(); memory().update(stamps)
     with open(MEMO + '.new', 'w') as f: json.dump(_memo, f, indent=0)
     os.replace(MEMO + '.new', MEMO)
 
