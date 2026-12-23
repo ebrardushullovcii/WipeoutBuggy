@@ -10,11 +10,12 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Engine = Find-Engine $Engine
 $batch = "$Engine\Engine\Build\BatchFiles"
-# A few compile jobs at a time keep a 16 GB PC usable.
+# A few compile jobs at a time keep a 16 GB PC usable. Each one needs up to 1 GB.
+# Without -UBADisableWaitOnMem, Unreal runs only one at a time as soon as the page file is 80% full, and here it nearly always is.
 # Only one compiler can run at a time, across all checkouts. -WaitMutex waits for the other one, the compile inside RunUAT would just fail.
 $targets = if ($SkipCompile -or ($Swap -and -not $Package)) { @() } elseif ($GameOnly) { @('WipeoutBuggy') } elseif ($Package) { @('WipeoutBuggyEditor', 'WipeoutBuggy') } else { @('WipeoutBuggyEditor') }
 foreach ($target in $targets) {
-  & "$batch\Build.bat" $target Win64 Development "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs"
+  & "$batch\Build.bat" $target Win64 Development "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs" -UBADisableWaitOnMem
   if ($LASTEXITCODE) { throw "Compiling $target failed." }
 }
 $out = Join-Path $Game 'Packaged'

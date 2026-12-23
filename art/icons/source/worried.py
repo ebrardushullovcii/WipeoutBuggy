@@ -5,9 +5,11 @@ FEAR={'nana-nitro':dict(m=(1022,610),heal=(240,132),size=(118,74),lip='8a3526',g
  'big-tuna':dict(m=(1022,585),heal=(215,125),size=(112,70),lip='7a2a1c',gap=.3,lift=.012,wink='R',r=.064,drops=((.86,.40,.14,-8),(.80,.24,.10,-14))),
  'dj-coconut':dict(m=(1030,590),heal=(200,125),size=(110,74),lip='5e2118',lift=.012,wink='LR',r=.066,drops=((.83,.52,.14,-8),(.76,.23,.10,-14))),
  'pinchy':dict(up=190,m=(1020,470),heal=(215,190),size=(140,98),lip='7a120c',gap=.2,lift=.012,drops=((.735,.37,.13,-8),(.28,.42,.10,12))),
- 'professor-puddle':dict(m=(1018,610),heal=(225,125),size=(108,68),lip='8a3526',gap=0,lift=.008,drops=((.92,.38,.13,-8),(.655,.29,.065,10))),
- 'tina-torque':dict(m=(1020,595),heal=(205,118),size=(108,70),lip='54190f',lift=.010,drops=((.87,.39,.14,-8),(.81,.245,.10,-14))),
- 'lucky-lou':dict(m=(1025,612),heal=(220,128),size=(112,72),lip='7d1f14',gap=-.3,lift=.010,drops=((.90,.36,.14,-8),(.48,.27,.10,12)))}
+ 'professor-puddle':dict(small=((.71,.62,.14,-8),(.25,.57,.10,12)),m=(1018,610),heal=(225,125),size=(108,68),lip='8a3526',gap=0,lift=.008,drops=((.92,.38,.13,-8),(.655,.29,.065,10))),
+ 'tina-torque':dict(small=((.84,.62,.15,-8),(.82,.36,.10,-10)),m=(1020,595),heal=(205,118),size=(108,70),lip='54190f',lift=.010,drops=((.87,.39,.14,-8),(.81,.245,.10,-14))),
+ 'sir-floats':dict(m=(1021,593),heal=(225,130),size=(116,72),lip='54190f',lift=.008,drops=((.85,.37,.13,-8),(.55,.36,.09,12)),small=((.735,.55,.15,-8),(.15,.44,.10,12))),
+ 'kevin-the-intern':dict(m=(1027,612),heal=(205,110),size=(108,70),lip='9a3f2c',lift=.012,drops=((.90,.48,.14,-8),(.52,.40,.09,12)),small=((.86,.62,.15,-8),(.14,.42,.10,12))),
+ 'lucky-lou':dict(small=((.90,.60,.15,-8),(.16,.36,.10,12)),m=(1025,612),heal=(220,128),size=(112,72),lip='7d1f14',gap=-.3,lift=.010,drops=((.90,.36,.14,-8),(.48,.27,.10,12)))}
 def fear_mouth(im,c):
  # heal the smile, then an open, trembling frown: dark inside, tongue, a few upper teeth, thin lip line. Clear skin all around it
  import numpy as np
@@ -36,7 +38,7 @@ def fear_mouth(im,c):
   if 'gap' in c:P=put(P,'431424',cov(np.minimum(np.minimum(d-8,top+34-y),9-abs(x-mx-c['gap']*W))))
  a[y0:y1,x0:x1,:3]=np.clip(P,0,1);im.pixels.foreach_set(a[::-1].ravel());im.update();return old
 def worry(n,M,v):
- c=FEAR[n];im=next(i for i in bpy.data.images if 'Paint' in i.name and i.users and not i.name.startswith('Arsenal') and any(i==t.image for o in M for m in o.data.materials for t in m.node_tree.nodes if t.type=='TEX_IMAGE'))
+ c=FEAR[base(n)];c=dict(c,drops=c['small']) if n!=base(n) else c;n=base(n);im=next(i for i in bpy.data.images if 'Paint' in i.name and i.users and not i.name.startswith('Arsenal') and any(i==t.image for o in M for m in o.data.materials for t in m.node_tree.nodes if t.type=='TEX_IMAGE'))
  old=fear_mouth(im,c) if 'm' in c else None;dg=bpy.context.evaluated_depsgraph_get();new=[]
  for o in M:
   me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg);q=bpy.data.objects.new('worried',me);bpy.context.scene.collection.objects.link(q);q.matrix_world=o.matrix_world;o.hide_render=True;new.append(q)

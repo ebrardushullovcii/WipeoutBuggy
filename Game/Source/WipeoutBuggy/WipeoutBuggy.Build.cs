@@ -4,7 +4,9 @@ public class WipeoutBuggy : ModuleRules
 {
 	public WipeoutBuggy(ReadOnlyTargetRules Target) : base(Target)
 	{
-		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		PCHUsage = PCHUsageMode.NoSharedPCHs; // the shared one brings the whole editor along
+		PrivatePCHHeaderFile = "WipeoutBuggyPCH.h";
+		PrivateIncludePaths.Add(ModuleDirectory);
 		bUseUnity = false; // small pieces: less memory each, and only what changed is compiled again
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "PhysicsCore", "Chaos" });
 		PrivateDependencyModuleNames.AddRange(new[] { "Slate", "SlateCore", "AudioMixer", "Json" });

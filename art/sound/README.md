@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-234 effects in 826 files and 10 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+265 effects in 905 files and 10 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -64,6 +64,20 @@ Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, t
 
 These numbers are proposals, tested in the demo mix but not in the game.
 
+## Engines
+
+The buggy's engine is made by the game's code. The other four cars use loops, on the same values: `Rpm` (0.18 standing, 1.0 flat out), `Load` and `Boost`. `engines.csv` has all the numbers, `mix()` in `source/demo_cars.py` is this recipe as working code.
+
+1. **Speed.** All three loops of a car always run at the same number of explosions per second: `FiresBase + FiresPerRpm × Rpm`. So the pitch of each loop is that number divided by the same formula with its own Rpm (`IdleRpm`, `DriveRpm`, `FullRpm`).
+2. **Volume.** `_drive_loop` takes over from `_idle_loop` between `DriveFrom` and `DriveTo`, `_full_loop` from there between `FullFrom` and `FullTo`. Use the square root of the share, so it stays equally loud.
+3. **Gas.** Without gas multiply the volume by `VolumeNoGas` and put a low-pass at `LowPassNoGas` Hz. With full gas 1.0 and `LowPassGas`.
+4. **Boost.** `_boost_start` once, and `_boost_loop` on top of the engine while it lasts. The pitch of the boost loop stays 1.0.
+5. **From the game's code** keep wind, tires, splash and the trick chime. Switch off the engine tone, boost and thump for these cars.
+
+The loops are as loud as the buggy after its 8 dB, so play them at volume 1.0.
+
+**The jingle** of the ice cream truck always plays. It is as long as the battle music and shares its beat and notes, so start it together with the music and leave it running. It is quiet on purpose and changes every 6 s.
+
 ## The race
 
 1. **Start:** play `race_countdown`. 3, 2, 1 and GO are 1.0 s apart. Start `music_race` on the same sample as GO. `race_crowd_loop` runs at the gate, `race_crowd_cheer` comes at GO.
@@ -89,6 +103,57 @@ The speeds and distances are proposals.
 | `car_repair` | The drive-thru garage works on the buggy. Exactly 4 s, like the repair. | 1 | no | 4.0 s | -21 | 1 | - | - | Stop with a 0.2 s fade if the player leaves early |
 | `car_repair_done` | The buggy is as good as new. | 1 | no | 1.1 s | -18 | 1 | - | - |  |
 | `boost_full` | Your boost is full. | 3 | no | 0.6 s | -25 | 1 | 3000 ms | ±2% | 2D, with the pulsing surfboard. Not again before half of it was used |
+
+### Car: monster truck
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `monster_truck_idle_loop` **!** | Cannonball stands and waits. | 1 | yes | 4.0 s | -29 | 1 | - | - | How to mix the three: see Engines |
+| `monster_truck_drive_loop` **!** | Cannonball drives. | 1 | yes | 4.0 s | -25.5 | 1 | - | - | How to mix the three: see Engines |
+| `monster_truck_full_loop` **!** | Cannonball goes flat out. | 1 | yes | 4.0 s | -23.5 | 1 | - | - | How to mix the three: see Engines |
+| `monster_truck_boost_start` **!** | Boost: both lids fly open and fire comes out. | 3 | no | 0.7 s | -20 | 1 | 200 ms | ±4% |  |
+| `monster_truck_boost_loop` **!** | Boost: flames in two stacks, the blower screams, the lids chatter. | 1 | yes | 3.0 s | -23.5 | 1 | - | - | On top of the engine while boosting. In 0.08 s, out 0.25 s |
+| `monster_truck_land` **!** | Cannonball lands on four fat tires. | 5 | no | 0.9 s | -19 | 1 | 150 ms | ±5% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing. Then monster_truck_weight |
+| `monster_truck_weight` **!** | The ten-ton weight in the bed slams down after the wheels. | 5 | no | 0.7 s | -18.5 | 1 | 150 ms | ±4% | 0.12 s after a small landing, up to 0.28 s after a big one, when the TenTon hits the bed. Same volume as the landing |
+| `monster_truck_lid` | The exhaust lids clap: when you let go of the gas, and on bumps. | 6 | no | 0.2 s | -28 | 2 | 90 ms | ±8% |  |
+
+### Car: motorcycle
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `motorcycle_idle_loop` **!** | Scorchfin stands and waits. | 1 | yes | 4.0 s | -30 | 1 | - | - | How to mix the three: see Engines |
+| `motorcycle_drive_loop` **!** | Scorchfin drives. | 1 | yes | 4.0 s | -26 | 1 | - | - | How to mix the three: see Engines |
+| `motorcycle_full_loop` **!** | Scorchfin goes flat out. | 1 | yes | 4.0 s | -24 | 1 | - | - | How to mix the three: see Engines |
+| `motorcycle_boost_start` **!** | Boost: the twin burners light up, one after the other. | 3 | no | 0.6 s | -20 | 1 | 200 ms | ±4% |  |
+| `motorcycle_boost_loop` **!** | Boost: twin burners, a tearing jet. | 1 | yes | 3.0 s | -23.5 | 1 | - | - | On top of the engine while boosting. In 0.05 s, out 0.2 s |
+| `motorcycle_land` **!** | Scorchfin lands: light, hard, and the back wheel skips. | 5 | no | 0.3 s | -20.5 | 1 | 120 ms | ±6% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `motorcycle_pop` | Pops and bangs in the pipes when you let go of the gas. | 6 | no | 0.2 s | -25.5 | 2 | 120 ms | ±8% | After at least 1 s of full gas, now and then. Always when boost ends |
+
+### Car: tow truck
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `tow_truck_idle_loop` **!** | The tow truck stands and waits. | 1 | yes | 4.0 s | -29.5 | 1 | - | - | How to mix the three: see Engines |
+| `tow_truck_drive_loop` **!** | The tow truck drives. | 1 | yes | 4.0 s | -26 | 1 | - | - | How to mix the three: see Engines |
+| `tow_truck_full_loop` **!** | The tow truck goes flat out. | 1 | yes | 4.0 s | -24 | 1 | - | - | How to mix the three: see Engines |
+| `tow_truck_boost_start` **!** | Boost: the air brake lets go and the turbo spools up. | 3 | no | 0.9 s | -21 | 1 | 200 ms | ±4% |  |
+| `tow_truck_boost_loop` **!** | Boost: turbo whistle, and every chain stands straight out. | 1 | yes | 3.0 s | -24 | 1 | - | - | On top of the engine while boosting. In 0.1 s, out 0.3 s |
+| `tow_truck_land` **!** | The tow truck lands, and then its whole toolbox does. | 5 | no | 0.9 s | -19.5 | 1 | 150 ms | ±5% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `tow_truck_chain` | Hooks and chains swing in bends and over bumps. | 6 | no | 0.4 s | -28 | 2 | 160 ms | ±8% |  |
+| `tow_truck_winch_loop` | The winch pulls: while surfers hang on the chain. | 1 | yes | 2.0 s | -28 | 1 | - | - | Together with harpoon_drag_loop. Pitch 0.9 with one surfer, 1.2 when the chain is full |
+
+### Car: ice cream truck
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `ice_cream_truck_idle_loop` **!** | The ice cream truck stands and waits. | 1 | yes | 4.0 s | -31 | 1 | - | - | How to mix the three: see Engines |
+| `ice_cream_truck_drive_loop` **!** | The ice cream truck drives. | 1 | yes | 4.0 s | -27 | 1 | - | - | How to mix the three: see Engines |
+| `ice_cream_truck_full_loop` **!** | The ice cream truck goes flat out. | 1 | yes | 4.0 s | -25 | 1 | - | - | How to mix the three: see Engines |
+| `ice_cream_truck_boost_start` **!** | Boost: somebody leans on the whipped cream. | 3 | no | 0.6 s | -21.5 | 1 | 200 ms | ±4% |  |
+| `ice_cream_truck_boost_loop` **!** | Boost: whipped cream at full pressure. | 1 | yes | 3.0 s | -25 | 1 | - | - | On top of the engine while boosting. In 0.06 s, out 0.25 s |
+| `ice_cream_truck_land` **!** | The ice cream truck lands: a wobble, and every cone hops. | 5 | no | 0.5 s | -20.5 | 1 | 150 ms | ±5% | Instead of the thump from the game's code. Volume 0.25 to 1.0 with the power of the landing |
+| `surfer_voice_icecream` | A surfer hears the jingle and drops everything: 'ooh!' | 6 | no | 0.6 s | -26 | 2 | 450 ms | ±9% | When somebody starts to follow. About 1 in 3 |
+| `ice_cream_truck_jingle_loop` **!** | The jingle that lures surfers. It always plays. | 1 | yes | 72.0 s | -30 | 1 | - | - | 72 s, as long as the battle and the building music. Start it together with them, at the same position. Every 6 s the drum has turned once and the tune comes back in other clothes. Louder by 4 dB for 3 s when somebody starts to follow. Organ clip at speed 0.889 |
 
 ### Weapons
 
@@ -449,6 +514,7 @@ python3 -m venv ../work/venv
 ../work/venv/bin/python demo.py
 ../work/venv/bin/python demo_late.py trouble save    # also shows how clearly each sound is heard
 ../work/venv/bin/python demo_race.py save
+../work/venv/bin/python demo_cars.py save    # also writes engines.csv
 ../work/venv/bin/python fight.py             # any six weapons together
 ../work/venv/bin/python page.py              # index.html, README.md, sounds.csv
 ```
@@ -460,9 +526,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `page.py` | Demo mixes, page and tables |
