@@ -403,7 +403,7 @@ void ARoundTest::Tour(float Dt)
 		if (TourStep == 0)
 		{
 			// Out on the open road, looking at the ships, so everyone comes towards the camera and nothing big is in the way
-			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.55f;
+			const FRoad& Way = Round->Map().Roads[0]; const float Half = Way.Length() * 0.36f;
 			const FVector2f G = Way.At(Half), D = Way.Forward(Half);
 			Car->PlaceAt(FVector(G.X, G.Y, Round->Crowd()->Ground(G, 3000.f) + 90.f), FVector(-D.X, -D.Y, 0));
 		}
