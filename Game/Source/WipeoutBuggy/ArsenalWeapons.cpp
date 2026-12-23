@@ -333,8 +333,10 @@ void AArsenal::CarLanded(float AirTime)
 	const FVector At(C.X, C.Y, Floor(CarFlat(), C.Z));
 	if (C.Z - At.Z > 400.) return; // on a roof or a bridge: nobody down there feels it
 	const float High = AirTime / 1.1f;
-	G->Fired = Landed; ++Shots.FindOrAdd("MeteorLanding");
-	for (FSurfer* S : Near(CarFlat(), W.Radius, W))
+	G->Fired = Landed;
+	const TArray<FSurfer*> Under = Near(CarFlat(), W.Radius, W);
+	if (Under.Num()) ++Shots.FindOrAdd("MeteorLanding"); // a landing far from everybody says nothing about the weapon
+	for (FSurfer* S : Under)
 	{
 		const FVector Dir = (S->Pos - At).GetSafeNormal2D();
 		FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = Dir * Dice.FRandRange(600.f, 1100.f) + Skyward(FMath::Min(700.f + 350.f * High, 1600.f));
