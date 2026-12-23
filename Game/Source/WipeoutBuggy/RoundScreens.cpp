@@ -62,7 +62,12 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	ShownXp = FMath::Abs(ShownXp - Xp) < 1.f ? Xp : FMath::FInterpTo(ShownXp, Xp, Dt, 9.f);
 	ShownTank = FMath::FInterpTo(ShownTank, Round->TankShare(), Dt, 9.f);
 	LagTank = LagTank < ShownTank ? ShownTank : FMath::FInterpTo(LagTank, ShownTank, Dt, 2.2f);
-	if (Round->Car()->HasDriven() && bHelp) { HelpFade -= Dt / 16.f; if (HelpFade <= 0.f) bHelp = false; }
+	const float Pace = Round->Car()->GetState().Velocity.Size() / 100.f;
+	StoodFor = Pace < 2.f ? StoodFor + Dt : 0.f;
+	if (Pace > 2.f && Round->Car()->HasDriven() && bHelp && !bHelpAsked) { HelpFade -= Dt / 6.f; if (HelpFade <= 0.f) bHelp = false; }
+	// Big while you stand and right after a wave. On the move the road matters more.
+	const bool bBig = !bSlimSign || StoodFor > (SignSize > .5f ? 0.f : 1.2f) || (Round->Wave() > 0 && Now - PhaseAt < 3.0);
+	SignSize = FMath::FInterpConstantTo(SignSize, bBig ? 1.f : 0.f, Dt, 3.5f);
 	if (Round->WeaponLevel() != LastWeapon) { if (Round->WeaponLevel() > LastWeapon) WeaponNews = Now; LastWeapon = Round->WeaponLevel(); }
 	if ((int32)Round->GetPhase() != LastPhase) { LastPhase = (int32)Round->GetPhase(); PhaseAt = Now; if (Round->GetPhase() == ERoundPhase::Fighting) bHelp = false; /* the wave sign needs the room, and H brings it back */ if (Round->IsOver()) Spots.Focus("First"); }
 	if (!Round->IsPaused()) Asking = 0;
@@ -475,6 +480,24 @@ void SRoundScreens::Banner(const FPainter& P) const
 	};
 	if (Round->GetPhase() == ERoundPhase::Ready)
 	{
+		if (SignSize < .5f)
+		{
+			// One slim line under the tank's bar: the key, the wave and who is coming.
+			const FPainter Q = P.Faded(1.f - SignSize * 2.f);
+			const FString Name = FString::Printf(TEXT("Wave %d"), Info->Number);
+			const float KW = FPainter::KeyWidth(KeyStart, P.bPad), NW = Measure(Name, Font(EFont::Sign, 28)).X;
+			float CW = -16.f; for (const auto& C : Coming) CW += 40 + 16 + (C.Value ? 8 + Measure(FString::Printf(TEXT("×%d"), C.Value), Font(EFont::Black, 28)).X : 0.f);
+			const float Flag = bOpens ? 48.f : 0.f, All4 = 18 + KW + 16 + NW + 20 + CW + Flag + 22;
+			const FVector2f At(W * .5f - All4 * .5f, Round->TankLook() >= 2 ? 232.f : 160.f);
+			Q.Plate(EPlate::Navy, At, { All4, 66 });
+			Q.Key(KeyStart, At + FVector2f(18, 10));
+			Q.Text(Name, At + FVector2f(34 + KW, 15), EFont::Sign, 28);
+			Chips(Q, At + FVector2f(54 + KW + NW, 13), 40, 28, 16, false);
+			if (bOpens) { const FVector2f C = At + FVector2f(All4 - 42, 33); Q.Circle(C, 19, Cream); Q.Circle(C, 15, RoadTints[(New - 1) % 4]); Q.Text(FString::FromInt(New), C - FVector2f(0, 14), EFont::Sign, 22, Ink, EAlign::Center); }
+			P.Layer = Q.Layer;
+			return;
+		}
+		const FPainter Q = P.Faded(SignSize * 2.f - 1.f);
 		const FVector2f At(W * .5f - 280, 172);
 		if (Round->Wave() == 0)
 		{
@@ -482,22 +505,23 @@ void SRoundScreens::Banner(const FPainter& P) const
 			static const TCHAR* Cars[3] = { TEXT("New buggy"), TEXT("Today's buggy"), TEXT("Fully upgraded buggy") };
 			const FKeyName K1{ TEXT("1"), TEXT("Left") }, K2{ TEXT("2"), TEXT("Right") };
 			const FVector2f B = At + FVector2f(0, 238);
-			P.Plate(EPlate::Navy, B, { 560, 132 });
-			const float A1 = P.Key(K1, B + FVector2f(26, 16)), A2 = P.Key(K2, B + FVector2f(26, 72));
-			P.Text(TEXT("Difficulty: ") + Round->DifficultyInfo().DisplayName, B + FVector2f(42 + A1, 19), EFont::Bold, 30);
-			P.Text(Cars[Round->Stage()], B + FVector2f(42 + A2, 75), EFont::Bold, 30);
+			Q.Plate(EPlate::Navy, B, { 560, 132 });
+			const float A1 = Q.Key(K1, B + FVector2f(26, 16)), A2 = Q.Key(K2, B + FVector2f(26, 72));
+			Q.Text(TEXT("Difficulty: ") + Round->DifficultyInfo().DisplayName, B + FVector2f(42 + A1, 19), EFont::Bold, 30);
+			Q.Text(Cars[Round->Stage()], B + FVector2f(42 + A2, 75), EFont::Bold, 30);
 		}
 		const float More = Coming.Num() > 1 ? 58.f : 0.f; // several kinds get a row of their own
-		P.Plate(EPlate::Navy, At, { 560, 226 + More });
-		P.Text(FString::Printf(TEXT("Wave %d is waiting"), Info->Number), At + FVector2f(26, 14), EFont::Sign, 38);
-		const float Row = Chips(P, At + FVector2f(26, 62), 62, More > 0.f ? 34 : 38, 22, false);
+		Q.Plate(EPlate::Navy, At, { 560, 226 + More });
+		Q.Text(FString::Printf(TEXT("Wave %d is waiting"), Info->Number), At + FVector2f(26, 14), EFont::Sign, 38);
+		const float Row = Chips(Q, At + FVector2f(26, 62), 62, More > 0.f ? 34 : 38, 22, false);
 		const float CW = More > 0.f ? -96.f : Row - 70.f;
 		// The theme starts right after the count and shrinks if it is long.
 		const FString Theme = bOpens ? Round->Map().Roads[New - 1].DisplayName + TEXT(" road opens") : Info->Theme;
 		const float Room = 560.f - 96.f - CW - 52.f - (bOpens ? 60.f : 0.f), Px = FMath::Min(26.f, 26.f * Room / FMath::Max(Measure(Theme, Font(EFont::Sign, 26)).X, 1.f));
-		RoadLine(P, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + More * 1.05f - Px * .5f), Px, 40);
-		const float KW = P.Key(KeyStart, At + FVector2f(26, 154 + More));
-		P.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);
+		RoadLine(Q, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + More * 1.05f - Px * .5f), Px, 40);
+		const float KW = Q.Key(KeyStart, At + FVector2f(26, 154 + More));
+		Q.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);
+		P.Layer = Q.Layer;
 		return;
 	}
 	const float T = Round->Crowd()->Clock() - Round->News.WaveStarted;
@@ -525,11 +549,14 @@ void SRoundScreens::Help(const FPainter& P) const
 		{ { TEXT("W S"), TEXT("RT LT") }, TEXT("Gas, brake. Hold in the air to flip") }, { { TEXT("A D"), TEXT("L") }, TEXT("Steer") }, { { TEXT("Shift"), TEXT("A") }, TEXT("Boost") },
 		{ { TEXT("Space"), TEXT("B") }, TEXT("Brake. With steering: drift") }, { { TEXT("R"), TEXT("D-pad up") }, TEXT("Back on track") } };
 	const FVector2f At(30, 196);
-	P.Plate(EPlate::Navy, At, { 520, 36.f + UE_ARRAY_COUNT(Rows) * 54.f });
+	// The longest key and the longest line decide how wide it gets, also with a gamepad's labels.
+	float Keys = 0, Words = 0;
+	for (const auto& R : Rows) { Keys = FMath::Max(Keys, (float)FPainter::KeyWidth(R.K, P.bPad)); Words = FMath::Max(Words, (float)Measure(R.What, Font(EFont::Bold, 27)).X); }
+	P.Plate(EPlate::Navy, At, { 26 + Keys + 22 + Words + 30, 36.f + UE_ARRAY_COUNT(Rows) * 54.f });
 	for (int32 i = 0; i < UE_ARRAY_COUNT(Rows); ++i)
 	{
 		P.Key(Rows[i].K, At + FVector2f(26, 24 + i * 54));
-		P.Text(Rows[i].What, At + FVector2f(168, 27 + i * 54), EFont::Bold, 27);
+		P.Text(Rows[i].What, At + FVector2f(48 + Keys, 27 + i * 54), EFont::Bold, 27);
 	}
 }
 
