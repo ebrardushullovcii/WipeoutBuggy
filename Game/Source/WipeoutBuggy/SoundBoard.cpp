@@ -34,7 +34,7 @@ namespace
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
-			{ "WaveStart", { { TEXT("wave_start") } } }, { "LastRush", { { TEXT("wave_last_rush") } } }, { "RoadOpen", { { TEXT("road_open") } } }, { "WaveClear", { { TEXT("wave_clear") } } },
+			{ "RoundStart", { { TEXT("round_start") } } }, { "WaveStart", { { TEXT("wave_start") } } }, { "LastRush", { { TEXT("wave_last_rush") } } }, { "RoadOpen", { { TEXT("road_open") } } }, { "WaveClear", { { TEXT("wave_clear") } } },
 			{ "DuckHop", { { TEXT("ui_hop") } } }, { "Click", { { TEXT("ui_click") } } }, { "BuildOpen", { { TEXT("ui_pause") } } }, { "BuildClose", { { TEXT("ui_resume") } } },
 			{ "TowerRepair", { { TEXT("tower_repair_done") } } }, { "TowerRepairPaid", { { TEXT("tower_repair_paid") } } }, { "TowerPark", { { TEXT("tower_repair_park") } } }, { "Denied", { { TEXT("ui_denied") } } }, { "TowerFree", { { TEXT("xp_large"), 1.f, 1.12f } } }, { "TowerOut", { { TEXT("tower_knocked") } } }, { "Trick", { { TEXT("xp_large") } } },
 			// ---- the car's weapons
@@ -231,5 +231,7 @@ void USoundBoard::Music(float Dt)
 	Loop("music_battle_5_boss", Round->Crowd()->Boss() && !Round->IsOver() ? (Round->IsBuilding() ? 0.001f : Duck) : 0.f, Dt, 1.5f);
 	// The calm tune plays while building and between waves, once the all clear has rung out.
 	const bool bCalm = Round->Mood == 1 || Round->Mood == 0 && (Round->IsBuilding() || (Round->GetPhase() == ERoundPhase::Ready && Now - Round->News.WaveCleared > 3.0));
-	Loop("music_build", bCalm ? Duck : 0.f, Dt, 1.7f);
+	// The start of a round is three seconds of that same tune, so it begins right after.
+	const bool bOpening = Round->GetWorld()->GetRealTimeSeconds() - Round->News.Began < 3.0;
+	Loop("music_build", bCalm && !bOpening ? Duck : 0.f, Dt, 1.7f);
 }

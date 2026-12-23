@@ -36,6 +36,7 @@ bool FRoadMap::Load(FName Map)
 		if (R.Name("Map") != Map) continue;
 		FRoad Road;
 		Road.Id = R.Int("Road"); Road.DisplayName = R.Text("DisplayName");
+		if (R.Columns->Contains("StartZ")) Road.StartZ = R.Num("StartZ");
 		TArray<TPair<int32, FVector2f>> Raw;
 		for (const FDataRow& P : D.Table("map_road_points").Rows) if (P.Name("Map") == Map && P.Int("Road") == Road.Id) Raw.Add({ P.Int("Point"), ToGame(P.Num("X"), P.Num("Y")) });
 		Raw.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; });

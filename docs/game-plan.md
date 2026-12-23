@@ -42,7 +42,7 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 - **Lose:** the water tank or your car is destroyed. Only Whistler, the lifeguard post, can bring a wrecked car back.
 - **Endless:** optional after winning, on every map. It gives garage points and records, and can't undo your win.
 
-A minimap shows the crowds, and arrows on the edge of the screen point to danger.
+A minimap shows the crowds, and arrows on the edge of the screen point to danger you can't see, like somebody at your tank. There are no warnings about what's near your car, because noticing that is part of the skill.
 
 ## Driving
 
@@ -221,6 +221,8 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 
 ### Items
 
+**Being rethought, so please don't build them yet.** Surfers come from everywhere now, so nobody knows where to put an item. The one that draws surfers in may become a tower instead. Two cheap, breakable kinds per map is still the wish.
+
 Small, cheap things you put down between your towers. They do one job, and then they're used up. You bring two kinds to every map. The first two:
 
 - **Nana's Handbag:** surfers stop to fight over it until it bursts, and there's a smaller bag inside every time.
@@ -292,7 +294,7 @@ There's no money. XP builds and upgrades towers, and never upgrades your car.
 
 ## Enemies
 
-By default surfers go for the water tank. Attack them and they can turn on you, so you can pull them away.
+By default surfers go for the water tank. Attack them and they can turn on you, so you can pull them away. And everybody hits your car when it comes close enough, each with their own attack. Driving fast through small ones costs you little, but getting stuck in a crowd hurts a lot.
 
 **They come from everywhere.** Decided on 23 December 2026, and it changes how the game plays: the roads are only a suggestion. Your towers can't cover everything, so your car helps wherever they're weak.
 
@@ -332,7 +334,7 @@ By the last waves there should be hundreds of surfers and effects everywhere.
 
 1. **The hilly coast:** green hills and cliffs, with a beach where surfers land by ship.
 2. **Redwater, the red canyon:** hard ground on the rims, a sea of dunes in between, and a mining town to jump across.
-3. **The giant dam:** the finale, with the surfer king on the ultimate wave.
+3. **The giant dam:** the last map for now, with the surfer king on the ultimate wave.
 
 Maps are big, with rolling natural hills. They shouldn't be flat with ramps on top, and they shouldn't be one big mountain to climb either. You can drive over most of the land in any direction, and rock and cliffs are only accents. The way to the next map is visible, like a locked bridge that opens when you win.
 

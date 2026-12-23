@@ -116,7 +116,44 @@ The loops are as loud as the buggy after its 8 dB, so play them at volume 1.0.
 - **The Wheel:** one `wheel_tick` for each peg that passes, so the rattle always fits the speed. Stop `wheel_music_loop` before `wheel_cheat`.
 - **Gnorman:** `gnorman_too_small` is one file with all its silences. Keep everything else quiet from 5.6 to 10.2 s, or the joke is gone.
 - **King Kelvin:** each move is one file that starts with its clip. `king_wave` warns for two seconds, then `king_wave_loop` rolls with the wave until `king_wave_break`.
-- **His fall:** stop the music at once and play `king_wipeout`. It has near silence from 0.9 to 1.5 s, and its last second is only the shadow of the ultimate wave. The breaking wave itself, at 7.0 s, is not made yet.
+- **His fall:** stop the music at once and play `king_wipeout`. It has near silence from 0.9 to 1.5 s, and its last second is only the shadow of the ultimate wave. The breaking wave behind him is `ultimate_wave_breaks`.
+
+## The giant dam
+
+The times are the ones in [finale.md](../map-dam/finale.md).
+
+**A falling lake,** seconds after the wave is beaten:
+
+| Second | Play |
+|---:|---|
+| 0 | `dam_horn` |
+| 1 | `king_sip` |
+| 2 | `lake_falls`. Over the same 12 s cross from one `far_wave` loop to the next |
+| 14 | `road_open`, and 2 s later `king_burp`, number 1 to 3 |
+
+**Wave 15:** stop the battle music and play `king_rides_down`, then `king_entrance` at 5.0 s. Cross to `far_wave_5_loop` when he shoots up. Below 66% health add `far_wave_crumbles`, below 33% `far_wave_leans`. `lake_flood_in` and `lake_flood_out` are the two floods.
+
+**He is beaten,** seconds after his health is zero:
+
+| Second | Play |
+|---:|---|
+| 0 | Stop the music within 0.04 s. `king_wipeout` |
+| 2.4 | `ultimate_wave_breaks`. It breaks at second 7.0 |
+| 7.6 | `music_ride` and `ride_board_loop` |
+| 9 to 24 | `plughole_loop` in 3D, `ride_cheer` and `tsunami_ride` left and right |
+| 27 to 29 | `ride_awning` for each awning |
+| 31 | `tank_happy`, and `king_float_loop` on the king |
+| 35.0 | `dam_cracks` |
+| 38.6 | `dam_bursts`. Fade `ride_board_loop` out in 0.1 s |
+| 39.0 | `guard_snore`, because the music holds its breath |
+| 39.6 | `camera_click`, and cut everything except the music within 0.03 s |
+| 41.8 | `music_win` |
+
+- `king_wipeout`, `ultimate_wave_breaks` and `music_ride` belong together. If the first half second runs in slow motion, start `king_wipeout` later, so that its pop at 0.83 s still meets the plug, and move everything after it by the same time.
+- **Skipping the ride:** fade everything in 0.2 s, then `camera_click` and `music_win`.
+- `ride_ring` counts up: play number 1 for the first ring you get, whichever it is. `ride_lift_call` and `ride_lift_jump` go by lift.
+
+**He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
 
 ## The race
 
@@ -146,6 +183,7 @@ python3 -m venv ../work/venv
 ../work/venv/bin/python make.py              # all effects, or: make.py surfer cannon_shot
 ../work/venv/bin/python music.py             # all music, or: music.py build
 ../work/venv/bin/python redwater.py          # the second map's battle music
+../work/venv/bin/python ride.py              # the last ride
 ../work/venv/bin/python check.py             # measures every effect and lists problems
 ../work/venv/bin/python check.py music
 ../work/venv/bin/python demo.py
@@ -163,9 +201,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
-| `music.py`, `redwater.py`, `music_table.py` | All music and its facts |
+| `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `page.py` | Demo mixes, page and tables |

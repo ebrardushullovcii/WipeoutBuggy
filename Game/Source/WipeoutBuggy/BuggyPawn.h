@@ -14,6 +14,7 @@ class UCapsuleComponent;
 class UEngineSound;
 class UInputAction;
 class UInputMappingContext;
+class UMaterialInterface;
 class UPuffField;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
@@ -64,6 +65,8 @@ public:
 	/** Makes the world behind a menu soft, from 0 to 1. */
 	void SetBlur(float Power);
 	/** Rattles the camera, from 0 to 1. */
+	/** The houses the camera looks through right now. */
+	TArray<UPrimitiveComponent*> SeenThrough() const;
 	void Shake(float Power) { CamKick = FMath::Max(CamKick, FMath::Min(Power, 1.f)); }
 	/** Giant mode. Only the looks and the camera grow, so the car still fits everywhere it did before. */
 	void SetSize(float To) { WantSize = To; }
@@ -117,6 +120,9 @@ private:
 	void Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale = FVector::OneVector) const;
 	void MakeEffects(float Dt);
 	void MoveCamera(float Dt);
+	/** True for a house: it turns see-through, so it may stand between the camera and the car. */
+	bool MayFade(const UPrimitiveComponent* C) const;
+	void FadeWalls(float Dt, const FVector& Aim, const FVector& Eye);
 	void MakeNoise(float Dt);
 	void Burst(const FVector& At, EBuggyGround Ground, int32 Count, float Power);
 	static FLinearColor GroundColor(EBuggyGround Ground);
@@ -129,6 +135,7 @@ private:
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Driver;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
+	UPROPERTY() TObjectPtr<UMaterialInterface> ThinPaint;
 	/** Dust and smoke: soft clouds instead of solid bits. */
 	UPROPERTY() TObjectPtr<UPuffField> Dust;
 	UPROPERTY() TObjectPtr<UEngineSound> Sound;
@@ -151,7 +158,7 @@ private:
 	bool bReady = false;
 
 	FBuggyState State;
-	FBuggyInput Wanted;
+	FBuggyInput Wanted, Used; // what the player asks for, and what the car gets after automatic gas, holding and so on
 	bool bHasDriven = false, bWrecked = false, bHeld = false;
 	FVector HoldSpot = FVector::ZeroVector;
 	float SmokeDebt = 0.f;
@@ -178,4 +185,6 @@ private:
 	FVector CamFocus = FVector::ZeroVector;
 	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f, CamLift = 0.f;
 	bool bCutCamera = true;
+	struct FThinWall { TWeakObjectPtr<UStaticMeshComponent> Is; float Seen = 1.f, Hold = 0.f; };
+	TArray<FThinWall> Thin;
 };
