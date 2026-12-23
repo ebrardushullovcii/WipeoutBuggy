@@ -17,6 +17,7 @@
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundScreens.h"
 #include "RoundTest.h"
 #include "SignKit.h"
 #include "UnrealClient.h"
@@ -138,6 +139,11 @@ void AMenuTest::Fill()
 			{ TEXT("map_three"), 1.2f, [this] { Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 3; } },
 			{ TEXT("map_dam"), .8f, Keys({ EKeys::Right, EKeys::Right }), [this] { return Menu->ShownMap == 2; } },
 			// One rule for all races: with three stars the coast is still enough, with four it isn't.
+			// The full 15 waves: who waits there, on the map page and on the sign before every wave.
+			{ TEXT("bosses_map"), 1.f, [this] { ARoundGame::Mode = "Normal"; Menu->Open(EMenu::Map); Then([this] { Menu->Spots.Focus("Map0"); }); }, [this] { return SRoundScreens::BossesIn(FGameData::Get().Waves("Normal", "Coast")).Num() == 2; } },
+			{ TEXT("bosses_sign"), 1.4f, [this] { Menu->StartRound(); }, [this] { return Round->WaveCount() == 15; } },
+			{ TEXT("bosses_now"), 1.4f, [this] { Round->SkipTo(8); }, [this] { return Round->WaveInfo() && Round->WaveInfo()->Number == 8; } },
+			{ TEXT("bosses_out"), .5f, [this] { ARoundGame::Mode = "Playtest"; Menu->Open(EMenu::Map); }, Is(EMenu::Map), false },
 			{ TEXT("race_4"), .8f, [this] { UProfile::RaceStars = 4; Menu->Open(EMenu::Map); Press(EKeys::Right); }, [this] { return !Me().IsRaceOpen("Redwater") && Me().StarsToRace("Redwater") == 1; } },
 			{ TEXT("race_3"), .3f, [this] { UProfile::RaceStars = 3; }, [this] { return Me().IsRaceOpen("Redwater"); }, false },
 			{ TEXT("race_data"), .3f, [this] { UProfile::RaceStars = 0; }, [this] { return Me().IsRaceOpen("Redwater") && UProfile::StarsForRace() == 1; }, false },

@@ -46,6 +46,8 @@ namespace RoundPage
 		P.Number(TEXT("Personal wave, how big it looks"), TEXT("%"), "WaveLook", 10, 20, 250, 0, [] { return ARoundGame::WaveSizeShown / 0.75 * 100.0; }, [](double V) { ARoundGame::WaveSizeShown = V / 100.0 * 0.75; }).Starts(100);
 		P.Number(TEXT("Height of the building view"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [](double V) { SRoundScreens::StartZoom = V; }).Starts(260);
 		P.Switch(TEXT("Lit road for the tower you choose"), "ReachShown", [] { return SRoundScreens::bReachShown; }, [](bool b) { SRoundScreens::bReachShown = b; });
+		P.Number(TEXT("Arrows for bosses and crowds from this far on"), TEXT("m"), "WarnFrom", 10, 0, 300, 0, [] { return SRoundScreens::WarnFrom; }, [](double V) { SRoundScreens::WarnFrom = V; }).Starts(60);
+		P.Switch(TEXT("Bosses in the preview"), "BossShown", [] { return SRoundScreens::bBossShown; }, [](bool b) { SRoundScreens::bBossShown = b; });
 		P.Switch(TEXT("Two lines after every wave"), "StoryShown", [] { return SRoundScreens::bStoryShown; }, [](bool b) { SRoundScreens::bStoryShown = b; });
 		P.Switch(TEXT("Roads under the pictures before a wave"), "RoadsShown", [] { return SRoundScreens::bRoadsShown; }, [](bool b) { SRoundScreens::bRoadsShown = b; });
 		P.Switch(TEXT("Wave sign shrinks while you drive"), "SlimSign", [] { return SRoundScreens::bSlimSign; }, [](bool b) { SRoundScreens::bSlimSign = b; });

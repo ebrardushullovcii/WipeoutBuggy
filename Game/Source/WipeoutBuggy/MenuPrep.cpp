@@ -3,6 +3,7 @@
 #include "GameData.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundScreens.h"
 
 using namespace Sign;
 
@@ -176,6 +177,19 @@ void SMenuScreens::Map(FPainter& P)
 		Fitted(Q, C.Title, { 120, 158 }, 212, EFont::Sign, 24, Ink, EAlign::Center);
 		P.Layer = Q.Layer;
 		Add(Id, At, Size, [this, i] { ShownMap = i; Next(); });
+	}
+
+	// Which bosses wait there, so nobody brings the wrong towers.
+	{
+		const FName List = ARoundGame::Mode == "Playtest" ? FName("Playtest") : FGameData::Get().Table("maps").Get(M.Name).Name("WaveMode");
+		const TArray<TPair<FName, int32>> Bosses = SRoundScreens::bBossShown ? SRoundScreens::BossesIn(FGameData::Get().Waves(List, M.Name)) : TArray<TPair<FName, int32>>();
+		if (Bosses.Num() && Me().Owns("Map", M.Name))
+		{
+			const FVector2f B(30, 128);
+			P.Plate(EPlate::Navy, B, { 600, 74.f + Bosses.Num() * 106.f });
+			P.Text(Bosses.Num() == 1 ? TEXT("The boss") : TEXT("The bosses"), B + FVector2f(28, 16), EFont::Sign, 32, Cream);
+			for (int32 i = 0; i < Bosses.Num(); ++i) SRoundScreens::BossLine(P, B + FVector2f(28, 66 + i * 106), 544, Bosses[i].Key, FString::Printf(TEXT("Wave %d"), Bosses[i].Value));
+		}
 	}
 
 	const float High = bOpen ? 700.f : 420.f;

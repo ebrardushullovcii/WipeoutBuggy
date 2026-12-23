@@ -18,6 +18,13 @@ public:
 	/** "Kite surfers" */
 	static FString Many(FName Enemy);
 	/** From the F1 menu. */
+	/** Arrows for bosses and crowds only point at what is farther away than this, in metres. What's close is up to the driver. */
+	static inline float WarnFrom = 60.f;
+	static inline bool bBossShown = true;
+	/** The bosses of a list of waves, with the wave they come in. */
+	static TArray<TPair<FName, int32>> BossesIn(const TArray<FWaveInfo>& Waves);
+	/** One boss on a sign: picture, name, when, and what helps. Returns how high it is. */
+	static float BossLine(const Sign::FPainter& P, FVector2f At, float Width, FName Boss, const FString& When);
 	static inline bool bReachShown = true, bStoryShown = true, bRoadsShown = true;
 	SLATE_BEGIN_ARGS(SRoundScreens) {}
 	SLATE_END_ARGS()
