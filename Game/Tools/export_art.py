@@ -1,4 +1,4 @@
-"""Exports the private Blender art to GLB files plus a layout file that Unreal rebuilds the map from.
+"""Exports the Blender art to GLB files plus a layout file that Unreal rebuilds the map from.
 
 Run through Import-Art.ps1, or directly:
   blender -b <file.blend> --python-exit-code 1 -P export_art.py -- <map|car|driver> <output folder>
