@@ -292,7 +292,7 @@ void ARoundTest::Drive(float Dt)
 	In.bBoost = !bRepair && FMath::Abs(Turn) < 12.f && D.Size() > 4500.f && S.Boost > 0.3f;
 	if (S.GroundedWheels == 0) { In.Throttle = 0.f; In.bDrift = false; }
 	StandTime = FMath::Abs(In.Throttle) > 0.5f && Speed < 1.f && Round->RepairProgress() <= 0.f ? StandTime + Dt : 0.f;
-	if (StandTime > 1.f) { StandTime = 0.f; ++Stands; }
+	if (StandTime > 1.f) { StandTime = 0.f; ++Stands; StandPlaces.Add(FString::Printf(TEXT("stood at %.0f, %.0f, touched %s, going to %.0f, %.0f"), C.X / 100, -C.Y / 100, *Car->Touched, To.X / 100, -To.Y / 100)); }
 	Car->AutoInput = In;
 }
 
@@ -344,13 +344,16 @@ void ARoundTest::Tour(float Dt)
 	const auto Press = [S](const FKey& K) { S->Press(K); };
 	const auto First = [this] { return Round->AllTowers().Num() ? Round->AllTowers()[0].Get() : nullptr; };
 	// A tower on the closest square, the car a little back from it, and a crowd in between
-	const auto Show = [this](int32 Kind, int32 A, int32 B)
+	const auto Show = [this, C](int32 Kind, int32 A, int32 B)
 	{
 		Round->bEndlessHealth = true;
 		if (const ATowerActor* T = Round->FreeTower(Types[Kind], A, B))
 		{
 			const FVector At = T->GetActorLocation(), Side = FRotator(0, 200, 0).Vector();
 			Car->PlaceAt(At + Side * 3000., -Side);
+			// Stand across from it, with its road in between
+			const FVector Eye = At + FRotator(0, 160, 0).Vector() * 3300. + FVector(0, 0, 1700);
+			const_cast<ARoundController*>(C)->Watch = FTransform((At + FVector(0, 0, 600) - Eye).Rotation(), Eye);
 		}
 		Round->DropSurfers(60);
 	};
@@ -367,7 +370,16 @@ void ARoundTest::Tour(float Dt)
 		{ TEXT("tier6"), 1.6f, [Press, First] { if (ATowerActor* T = First()) T->bFree = false; for (int32 i = 0; i < 3; ++i) Press(EKeys::Enter); } },
 		{ TEXT("map_again"), 1.2f, [Press] { Press(EKeys::Escape); Press(EKeys::Escape); } },
 		{ TEXT("wave_start"), 1.2f, [this] { Round->SetBuilding(false); Round->StartWave(); } },
-		{ TEXT("fight"), 4.f, [this] { Round->DropSurfers(50); } },
+		{ TEXT("surfers"), 0.4f, [this, C]
+			{
+				// Face to face with the first ones on their way
+				const TArray<FSurfer>& All = Round->Crowd()->Surfers;
+				if (All.IsEmpty()) return;
+				const FSurfer& S = All[0];
+				const FVector F = FRotator(0, S.Yaw, 0).Vector(), Eye = S.Pos + F * 620. + FVector(-F.Y, F.X, 0) * 160. + FVector(0, 0, 190);
+				const_cast<ARoundController*>(C)->Watch = FTransform((S.Pos + FVector(0, 0, 90) - Eye).Rotation(), Eye);
+			} },
+		{ TEXT("fight"), 4.f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->DropSurfers(50); } },
 		{ TEXT("fight_wave_level3"), 1.0f, [this] { Round->SetWeaponLevel(3); Round->DropSurfers(50); } },
 		{ TEXT("freezer"), 3.f, [Show] { Show(1, 5, 2); } },
 		{ TEXT("cannon_flood"), 2.2f, [Show] { Show(0, 5, 2); } },
@@ -378,7 +390,7 @@ void ARoundTest::Tour(float Dt)
 		{ TEXT("lightning"), 2.1f, [Show] { Show(3, 2, 1); } },
 		{ TEXT("lightning_storm"), 3.f, [Show] { Show(3, 6, 2); } },
 		{ TEXT("lightning_battery"), 2.1f, [Show] { Show(3, 0, 6); } },
-		{ TEXT("tank_worried"), 1.0f, [this] { Round->bEndlessHealth = false; Round->HurtTank(Round->Rule("TankHealth") * 0.45f, Car->GetActorLocation()); } },
+		{ TEXT("tank_worried"), 1.0f, [this, C] { const_cast<ARoundController*>(C)->Watch.Reset(); Round->bEndlessHealth = false; Round->HurtTank(Round->Rule("TankHealth") * 0.45f, Car->GetActorLocation()); } },
 		{ TEXT("tank_crying"), 1.0f, [this] { Round->HurtTank(Round->Rule("TankHealth") * 0.3f, Car->GetActorLocation()); } },
 		{ TEXT("lost_tank"), 4.f, [this] { Round->HurtTank(100000.f, Car->GetActorLocation()); } },
 		{ TEXT("pause"), 1.f, [this] { Round->Restart(); Round->SetPaused(true); } },
@@ -425,6 +437,11 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	TArray<TSharedPtr<FJsonValue>> T;
 	for (const ATowerActor* A : Round->AllTowers()) T.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d/%d"), *A->Info->Name.ToString(), A->Tier[0], A->Tier[1])));
 	R->SetArrayField(TEXT("towers"), T);
+	TArray<TSharedPtr<FJsonValue>> Where;
+	for (const FString& P : StandPlaces) Where.Add(MakeShared<FJsonValueString>(P));
+	for (const FString& P : Car->Troubles) Where.Add(MakeShared<FJsonValueString>(P));
+	Car->Troubles.Reset(); Car->Recoveries = 0; StandPlaces.Reset();
+	R->SetArrayField(TEXT("troubles"), Where);
 	R->SetArrayField(TEXT("waves"), WaveRows);
 	Report.Add(MakeShared<FJsonValueObject>(R));
 	UE_LOG(LogTemp, Display, TEXT("RoundTest: %s %s on wave %d after %.0f s, tank %.0f%%"), *Now, Why, Round->Wave(), N.RoundSeconds, Round->TankShare() * 100);

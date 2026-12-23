@@ -64,9 +64,10 @@ void ARoundGame::Restart()
 	const FGameData& D = FGameData::Get();
 	Waves = D.Waves(Mode);
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
-	if (KindsInPlay < 4) Kinds.SetNum(KindsInPlay);
-	if (bSetup && Setup.Towers.Num() && KindsInPlay >= 4) Kinds = Setup.Towers;
-	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K); });
+	if (bSetup && Setup.Towers.Num()) Kinds = Setup.Towers; // the four picked in the menu
+	else for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
+	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
+	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
 	// New, today's at about two thirds of its upgrades, or everything. Today's drives with the numbers in BuggyTuning.h and whatever the F1 panel says.
 	static const TMap<FName, int32> Levels[3] = { {}, { { "Engine", 7 }, { "Suspension", 6 }, { "Tires", 6 }, { "Armor", 7 } }, { { "Engine", 10 }, { "Suspension", 10 }, { "Tires", 10 }, { "Armor", 10 } } };
 	CarInfo = D.Car("Buggy", Levels[CarStage]);
@@ -713,7 +714,8 @@ void ARoundGame::DrawWater()
 	for (const FCarWave& W : CarWaves)
 	{
 		const float A = W.Front / W.Reach;
-		const float Size = FMath::Clamp(W.Front / 520.f, 0.35f, 2.6f), Rise = FMath::Clamp(FMath::Min(A * 5.f, (1.f + 500.f / W.Reach - A) * 2.6f), 0.f, 1.f);
+		// Low enough to look over: the crowd behind it is what the player wants to see.
+		const float Size = FMath::Clamp(W.Front / 700.f, 0.3f, 1.5f) * WaveSizeShown, Rise = FMath::Clamp(FMath::Min(A * 5.f, (1.f + 500.f / W.Reach - A) * 2.6f), 0.f, 1.f);
 		const auto Put = [&](float Yaw)
 		{
 			const FVector F = FRotator(0, Yaw, 0).Vector();

@@ -29,6 +29,8 @@ public:
 	SRoundScreens* Screens() const { return Panel.Get(); }
 	/** Title, garage, settings, pause and results. None in test rounds, which start right away. */
 	SMenuScreens* Menu() const { return Menus.Get(); }
+	/** A camera that stands somewhere and looks, for tests and films. */
+	TOptional<FTransform> Watch;
 
 private:
 	void MoveView(float Dt);

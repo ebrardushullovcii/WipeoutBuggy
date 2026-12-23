@@ -29,11 +29,12 @@ def texture(path, dest, kind='color'):
         import_files([path], dest)
         t = EAL.load_asset(full)
         if not t: raise RuntimeError('no texture from ' + path)
-        t.set_editor_property('srgb', kind in ('color', 'ui', 'photo'))
-        t.set_editor_property('compression_settings', {'color': TEX.TC_DEFAULT, 'orm': TEX.TC_DEFAULT, 'ui': TEX.TC_EDITOR_ICON, 'photo': TEX.TC_BC7, 'data': TEX.TC_HDR}[kind])
+        t.set_editor_property('srgb', kind in ('color', 'ui', 'photo', 'crowd'))
+        t.set_editor_property('compression_settings', {'color': TEX.TC_DEFAULT, 'crowd': TEX.TC_DEFAULT, 'orm': TEX.TC_DEFAULT, 'ui': TEX.TC_EDITOR_ICON, 'photo': TEX.TC_BC7, 'data': TEX.TC_HDR}[kind])
         if kind in ('ui', 'photo'):
             t.set_editor_property('lod_group', ue.TextureGroup.TEXTUREGROUP_UI); t.set_editor_property('never_stream', True)
             t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+        if kind == 'crowd': t.set_editor_property('never_stream', True)  # Unreal can't tell how close instanced surfers are, and would keep it blurry
         if kind == 'data':
             t.set_editor_property('never_stream', True); t.set_editor_property('filter', ue.TextureFilter.TF_NEAREST)
             t.set_editor_property('mip_gen_settings', ue.TextureMipGenSettings.TMGS_NO_MIPMAPS)
@@ -187,7 +188,7 @@ def make_crowd():
     for look in clips['looks']:
         look, picture = look['name'], look['picture']
         mi = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, parent)
-        MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(src, f'T_{picture}_Base.png'), dest)); MEL.update_material_instance(mi)
+        MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(src, f'T_{picture}_Base.png'), dest, 'crowd')); MEL.update_material_instance(mi)
         for f in sorted(glob.glob(os.path.join(src, look + '_*.glb'))): plain_mesh(f, dest, dict(Crowd=mi))
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'surfer_clips.json'), DATA)
     say('crowd', clips['looks'])
