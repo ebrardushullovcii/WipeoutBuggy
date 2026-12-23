@@ -37,6 +37,8 @@ public:
 	static bool Has(FName Model) { return Find(Model) != nullptr; }
 	/** Length of a clip, or 0 when there is none. */
 	static float Seconds(FName Model, FName Clip);
+	/** The names of all its clips. */
+	static TArray<FName> Clips(FName Model);
 	/** A named place on the model at that moment, in the model's own space. False when there is none. */
 	static bool Spot(FName Model, FName Name, FName Clip, float Time, FTransform& Out, float Aim = 0.f);
 

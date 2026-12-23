@@ -7,6 +7,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
@@ -332,7 +333,10 @@ private:
 	FTape Tape() const { return { T.Stat("TapeDamage"), T.Stat("TapeFireRate"), T.Stat("TapeSeconds"), T.Stat("TapeReach"), &T }; }
 
 	/** Live on Air: every tower on the map hears him. */
-	void OnAir(float Seconds)
+	void OnAir(float Seconds) { Everybody(Seconds); Play("OnAir"); R.Noise2D("MaxOnAir"); }
+
+public:
+	void Everybody(float Seconds)
 	{
 		FStage& S = StageOf(R);
 		TArray<ATowerActor*> All;
@@ -340,10 +344,8 @@ private:
 		const FVector At = R.Car() ? R.Car()->GetActorLocation() : T.GetActorLocation();
 		All.Sort([&At](const ATowerActor& X, const ATowerActor& Y) { return FVector::DistSquared2D(X.GetActorLocation(), At) < FVector::DistSquared2D(Y.GetActorLocation(), At); });
 		for (int32 i = 0; i < FMath::Min(All.Num(), 2); ++i) R.Noise("MaxTapePlays", All[i]->GetActorLocation());
-		Play("OnAir"); R.Noise2D("MaxOnAir");
 	}
 
-public:
 	/** One cassette, about 0.6 m wide, or big enough to see it fly. */
 	static UStaticMeshComponent* Cassette(AActor& Owner, USceneComponent* On, bool bLarge)
 	{
@@ -452,7 +454,8 @@ namespace
 			if (!T || Talks(*T)) continue;
 			const FHeard H = Hear(S, *T, Now);
 			const bool bTries = Ghost && FVector::Dist2D(Ghost->GetActorLocation(), T->GetActorLocation()) <= FMax::Reach(*Ghost);
-			const bool bWant = FMax::Bands == 2 || (FMax::Bands == 1 && ((H.By > 0.f && !T->IsKnockedOut()) || bTries));
+			// The heads of two towers that merged are hidden, so there is nothing to wear it on.
+			const bool bWant = (FMax::Bands == 2 || (FMax::Bands == 1 && ((H.By > 0.f && !T->IsKnockedOut()) || bTries))) && !MergedTowers::Whole(R, *T);
 			if (!bWant && !S.Listeners.ContainsByPredicate([T](const FListener& X) { return X.Who.Get() == T; })) continue;
 			FListener& L = ListenerOf(S, *T);
 			if (bWant) MakeBands(L, *T);
@@ -628,5 +631,6 @@ float FMax::Worth(const ARoundGame& Round, const FVector& Where, FName Type)
 	return V;
 }
 
+void FMax::Motivate(ARoundGame& Round, const ATowerActor& Max, float Seconds) { if (FMaxAct* Act = ActOf(&Max)) Act->Everybody(Seconds); }
 float FMax::Share() { return Current.Done > 0 ? float(Current.Gained / Current.Done) : 0.f; }
 int32 FMax::Handed() { return Current.Handed; }

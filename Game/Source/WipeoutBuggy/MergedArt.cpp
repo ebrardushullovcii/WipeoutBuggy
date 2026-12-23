@@ -78,6 +78,14 @@ float FMergedArt::Seconds(FName Model, FName Clip)
 	return C ? FMath::Max(C->Count - 1.f, 0.f) / Fps : 0.f;
 }
 
+TArray<FName> FMergedArt::Clips(FName Model)
+{
+	TArray<FName> Out;
+	if (const FModel* M = Find(Model)) M->Clips.GetKeys(Out);
+	Out.Sort(FNameLexicalLess());
+	return Out;
+}
+
 bool FMergedArt::Spot(FName Model, FName Name, FName Clip, float Time, FTransform& Out, float Aim)
 {
 	const FModel* M = Find(Model);
