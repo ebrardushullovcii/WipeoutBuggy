@@ -491,12 +491,12 @@ void SRoundScreens::ItemSlots(const FPainter& P) const
 	if (SeenNoItem != T->Refused) { SeenNoItem = T->Refused; const_cast<SRoundScreens*>(this)->Shake(T->RefusedSlot ? FName("Item1") : FName("Item0")); }
 	for (int32 i = 0; i < AItemThrower::Slots; ++i)
 	{
-		const bool bReady = T->Left(i) > 0, bHeld = T->HeldSlot() == i;
-		const float Hop = T->SinceFilled(i) < .45f && !FGameSettings::Live.bCalm ? FMath::Sin(T->SinceFilled(i) / .45f * PI) * 22.f : 0.f, R = bHeld ? 53.f : 47.f;
+		const bool bReady = T->Left(i) > 0, bInHand = T->HeldSlot() == i;
+		const float Hop = T->SinceFilled(i) < .45f && !FGameSettings::Live.bCalm ? FMath::Sin(T->SinceFilled(i) / .45f * PI) * 22.f : 0.f, R = bInHand ? 53.f : 47.f;
 		// Above the weapons, side by side
 		const FVector2f C(W - 28 - 170 - 60 + i * 122 + ShakeOf(i ? FName("Item1") : FName("Item0")), H - 28 - 178 - 74 - Hop);
 		P.Circle(C, R + 5.f, Ink);
-		P.Circle(C, R, bHeld ? ItemColor(i) : NavyLight, 4.f, bReady ? Cream : Hex(0x6C7E8E));
+		P.Circle(C, R, bInHand ? ItemColor(i) : NavyLight, 4.f, bReady ? Cream : Hex(0x6C7E8E));
 		if (!bReady && T->Charge(i) > 0.f)
 		{
 			TArray<FVector2f> Rim;
