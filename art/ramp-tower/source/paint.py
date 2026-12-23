@@ -9,10 +9,10 @@ from tiles import *
 S=684;HERE=os.path.dirname(os.path.abspath(__file__));F='/System/Library/Fonts/Supplemental/'
 pal=dict(fur='c67a40',furdark='6f3a20',cream='fff0c6',lime='8ccb12',limedark='4f8f12',navy='203648',rub='141f2b',steel='9fb7b9',gold='f0a91c',orange='ff8420',red='f04b26',teal='109d9e',
  blue='2b7fd0',yellow='f2c400',white='fffaf0',pink='f08a86',wood='ab5830',rope='e4b977',coconut='6b4128',mouth='5a1420',flame='ff9a1a',glow='b6ff2a',deck='8ccb12',mat='17697a',
- sign='203648',badge='ff8420',coach='8ccb12',oooh='f04b26',digits='fff0c6',watch='fff0c6',star='f04b26',warn='f2c400',spark='fff6d8',belt='f0a91c',plum='6d3f9c',gift='f0a91c')
-rough=dict(fur=150,furdark=150,cream=95,lime=92,limedark=100,navy=109,rub=185,steel=83,gold=60,orange=80,red=85,teal=80,blue=80,yellow=80,white=60,pink=140,wood=180,rope=186,coconut=190,mouth=120,deck=120,mat=150,belt=70)
-metal=dict(steel=205,gold=190,belt=170,navy=90,lime=25,teal=45,red=35,blue=45,orange=30,yellow=60)
-clean={'rub','wood','rope','coconut','mouth','white','pink','flame','glow','spark','sign','badge','coach','oooh','digits','watch','warn','belt','fur','furdark'}
+ sign='203648',badge='ff8420',coach='8ccb12',oooh='f04b26',digits='fff0c6',watch='fff0c6',star='f04b26',warn='f2c400',spark='fff6d8',belt='f0a91c',plum='6d3f9c',gift='f2a000')
+rough=dict(fur=150,furdark=150,cream=95,lime=92,limedark=100,navy=109,rub=185,steel=83,gold=60,orange=80,red=85,teal=80,blue=80,yellow=80,white=60,pink=140,wood=180,rope=186,coconut=190,mouth=120,deck=120,mat=150,belt=70,gift=58)
+metal=dict(steel=205,gift=215,gold=190,belt=170,navy=90,lime=25,teal=45,red=35,blue=45,orange=30,yellow=60)
+clean={'rub','wood','rope','coconut','mouth','white','pink','flame','glow','spark','sign','badge','coach','oooh','digits','watch','warn','belt','gift','fur','furdark'}
 def paint(i):
  name=NAMES[i];R=random.Random(23+i);rs=np.random.RandomState(207+i);C=lambda c:'#'+pal.get(c,c)
  noise=lambda w,h:np.array(Image.fromarray(rs.normal(size=(h,w)).astype('f')).resize((S,S),Image.Resampling.BICUBIC))
@@ -38,7 +38,7 @@ def paint(i):
   for j in range(-40,80):line([(j*34,0),(j*34-740,1000)],'ae7842',7)
  if name=='deck':                                             # one panel: v runs up towards the crest
   rr(0,0,1000,1000,0,'lime')
-  for j in range(-1,5):y=j*250-130;poly([(0,y+300),(500,y),(1000,y+300),(1000,y+425),(500,y+125),(0,y+425)],'navy' if j%2 else 'cream')
+  for j in range(-2,5):y=j*250-60;poly([(0,y+640),(500,y),(1000,y+640),(1000,y+775),(500,y+135),(0,y+775)],'navy' if j%2 else 'cream')
  if name=='mat':
   rr(0,0,1000,1000,0,'mat')
   for x in(0,500,1000):line([(x,0),(x,1000)],'0e4b5a',16);line([(x+16,0),(x+16,1000)],'3f9aa8',5)
