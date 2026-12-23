@@ -74,6 +74,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	Map = InMap;
 	Dice.Initialize(Round->Seed());
 	LoadClips();
+	MeasureRoads();
 	for (FKind& K : Kinds) for (const FString& Name : K.LookNames) for (int32 L = 0; L < 4; ++L)
 	{
 		UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Crowd/%s_%d.%s_%d"), *Name, L, *Name, L)).TryLoad());
@@ -88,6 +89,40 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 	}
 	// Someone without a mesh would be invisible, so their kind doesn't count until its art is in.
 	for (int32 i = Kinds.Num() - 1; i > 0; --i) if (Kinds[i].Looks.IsEmpty()) Kinds.RemoveAt(i);
+}
+
+void ACrowd::MeasureRoads()
+{
+	Rooms.Reset();
+	for (const FRoad& R : Map->Roads)
+	{
+		TArray<float>& Wide = Rooms.AddDefaulted_GetRef();
+		const int32 N = R.Points.Num();
+		float Z = 1500.f;
+		int32 Tight = 0;
+		for (int32 i = 0; i < N; ++i)
+		{
+			// Following the road from the ship keeps this on top of bridges, and remembers their height before anyone walks below them.
+			Z = Ground(R.At(i), Z);
+			float Most = LaneHalf;
+			for (const float Way : { -1.f, 1.f })
+			{
+				float Was = Z;
+				for (float Off = 50.f; Off <= LaneHalf + 50.f; Off += 50.f)
+				{
+					const float H = Ground(R.At(i, Off * Way), Z);
+					if (FMath::Abs(H - Was) > 75.f) { Most = FMath::Min(Most, FMath::Max(Off - 130.f, 80.f)); break; }
+					Was = H;
+				}
+			}
+			Tight += Most < LaneHalf;
+			Wide.Add(Most);
+		}
+		// They close up a few metres before a narrow stretch instead of jumping aside.
+		for (int32 i = 1; i < N; ++i) Wide[i] = FMath::Min(Wide[i], Wide[i - 1] + 45.f);
+		for (int32 i = N - 2; i >= 0; --i) Wide[i] = FMath::Min(Wide[i], Wide[i + 1] + 45.f);
+		UE_LOG(LogTemp, Display, TEXT("Crowd: road %d is %d m long, %d m of it are narrow, the tightest spot leaves %.1f m to each side"), R.Id, N, Tight, FMath::Min(Wide) / 100.f);
+	}
 }
 
 void ACrowd::Clear()
@@ -129,7 +164,9 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	S.Road = FMath::Clamp(Road, 0, Map->Roads.Num() - 1);
 	S.Along = Along;
 	S.Off = Off;
-	S.WantOff = FMath::Clamp(Off * 1.f, -LaneHalf, LaneHalf);
+	if (S.Info->bBoss) S.Off = 0.f; // they need the whole road
+	S.WantOff = FMath::Clamp(S.Off, -LaneHalf, LaneHalf);
+	if (!S.Info->bFlies) S.Off = FMath::Clamp(S.Off, -Room(S.Road, Along), Room(S.Road, Along));
 	S.Health = S.MaxHealth = S.Info->Health * HealthScale;
 	S.Hits = HitScale;
 	S.Look = Dice.FRand();
@@ -137,7 +174,7 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	S.ClipTime = Dice.FRand() * 2.f;
 	S.NextAttack = Now + Dice.FRand() * S.Info->AttackSeconds;
 	const FRoad& R = Map->Roads[S.Road];
-	const FVector2f P = R.At(Along, Off), F = R.Forward(Along);
+	const FVector2f P = R.At(Along, S.Off), F = R.Forward(Along);
 	S.Yaw = S.WasYaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
 	S.Pos = FVector(P.X, P.Y, Ground(P, 1500.f));
 	if (S.Info->bFlies) { S.Lift = KiteHeight; S.Pos.Z += S.Lift; }
@@ -406,7 +443,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	// ---- back to the road
 	if (S.Mood == ESurferMood::GoHome)
 	{
-		const FVector2f Spot = R.At(S.Along + 1.5f, FMath::Clamp(S.WantOff, -300.f, 300.f));
+		const FVector2f Spot = R.At(S.Along + 1.5f, FMath::Clamp(S.WantOff, -FMath::Min(300.f, Room(S.Road, S.Along + 1.5f)), FMath::Min(300.f, Room(S.Road, S.Along + 1.5f))));
 		const FVector2f To = Spot - S.Flat();
 		if (To.Size() < 260.f)
 		{
@@ -428,7 +465,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	}
 	const FVector2f F = R.Forward(S.Along), Side(-F.Y, F.X);
 	S.Along += (Pace + FVector2f::DotProduct(Away, F) * 0.6f) * Dt / 100.f;
-	S.Off = FMath::Clamp(S.Off + (FVector2f::DotProduct(Away, Side) + (S.WantOff - S.Off) * 0.25f) * Dt, -LaneHalf, LaneHalf);
+	S.Off = FMath::Clamp(S.Off + (FVector2f::DotProduct(Away, Side) + (S.WantOff - S.Off) * 0.25f) * Dt, -Room(S.Road, S.Along), Room(S.Road, S.Along));
 	if (S.Along >= R.Length() - 3.f || FVector2f::Distance(S.Flat(), Map->Tank) < TankRing + 260.f) { PickTankSlot(S); SetMood(S, ESurferMood::HitTank); return; }
 	const FVector2f Spot = R.At(S.Along, S.Off);
 	const FVector2f D = Spot - S.Flat();
