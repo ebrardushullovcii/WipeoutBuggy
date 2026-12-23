@@ -429,6 +429,18 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	return Real;
 }
 
+void ACrowd::BlowToSea(FSurfer& S, float Along)
+{
+	if (S.TankSlot != INDEX_NONE) { TakenSlots.Remove(S.TankSlot); S.TankSlot = INDEX_NONE; }
+	const FRoad& R = Map->Roads[S.Road];
+	S.Along = Along; S.Tower = INDEX_NONE; S.AngryUntil = 0; S.bSwinging = false;
+	const FVector2f P = R.At(Along, S.Off);
+	S.Pos = FVector(P.X, P.Y, Ground(P, 1500.f) + 700.f);
+	S.Was = S.Pos; S.Vel = FVector(0, 0, -200.f);
+	SetMood(S, ESurferMood::Fly);
+	Play(S, ESurferClip::WipeoutA, 1.f, true);
+}
+
 void ACrowd::Anger(FSurfer& S)
 {
 	if (S.Info->CarDamage > 0.f) S.AngryUntil = Now + Round->Rule("AggroSeconds");

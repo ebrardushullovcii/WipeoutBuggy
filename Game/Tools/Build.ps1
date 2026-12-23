@@ -1,8 +1,9 @@
 <#
 .SYNOPSIS
   Compiles the game code. Add -Package to also make the playable build and the desktop shortcut.
+  With -NoSwap the new build waits in PackagedNew and the desktop version stays as it is.
 #>
-param([switch]$Package, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
+param([switch]$Package, [switch]$NoSwap, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Engine = Find-Engine $Engine
@@ -25,6 +26,12 @@ if ($Package) {
   if ($try.ExitCode) { throw "The new version stopped with code $($try.ExitCode)." }
   $drove = Get-ChildItem $new -Recurse -Filter package.json
   if (-not $drove -or (Get-Content $drove.FullName -Raw | ConvertFrom-Json).runs.Count -ne 3) { throw 'The new version did not drive its test.' }
+  # And a piece of a round, with towers, crowd and screens.
+  $try = Start-Process (Join-Path $new 'Windows\WipeoutBuggy.exe') @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', '-RoundTest=mixed', '-RoundTag=package', '-FromWave=4', '-Xp=900', '-Seconds=45') -PassThru
+  if (-not $try.WaitForExit(240000)) { $try.Kill(); throw 'The new version did not finish its test round.' }
+  if ($try.ExitCode) { throw "The new version stopped with code $($try.ExitCode) in its test round." }
+  if (-not (Get-ChildItem $new -Recurse -Directory -Filter RoundTests)) { throw 'The new version did not play its test round.' }
+  if ($NoSwap) { Write-Host "Ready beside the current version: $new\Windows\WipeoutBuggy.exe"; return }
   if (Get-Process WipeoutBuggy* -ErrorAction SilentlyContinue) { throw "The game is open, so the old version stays. The new one is ready in $new." }
   $old = Join-Path $Game 'PackagedOld'
   if (Test-Path $old) { Remove-Item $old -Recurse -Force }

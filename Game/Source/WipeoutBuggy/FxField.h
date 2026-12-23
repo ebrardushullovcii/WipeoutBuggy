@@ -47,6 +47,11 @@ public:
 
 	// Drawn for one frame, so call them every frame while they last.
 	void Wave(const FFxWave& W, bool bLeftAndRight = true);
+	/** A crooked beam that looks different for every seed. */
+	void Bolt(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, int32 Seed);
+	/** A dark little storm cloud, for one moment. */
+	void Cloud(const FVector& At);
+	void Tornado(const FVector& At, float Radius, float Height, float Spin);
 	void Beam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow);
 	void Star(const FVector& At, float Yaw, float Size, bool bLarge);
 	void Snowman(const FVector& At, float Yaw, float Size);

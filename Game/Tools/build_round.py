@@ -198,7 +198,7 @@ def make_round():
     towers = {}
     for folder in sorted(os.listdir(os.path.join(CACHE, 'round'))):
         src = os.path.join(CACHE, 'round', folder); info = json.load(open(os.path.join(src, 'pieces.json'), encoding='utf8'))
-        dest = '/Game/Art/Towers/' + folder if folder in ('WaterCannon', 'Freezer') else '/Game/Art/Tank' if folder == 'tank' else '/Game/Art/Items'
+        dest = '/Game/Art/Towers/' + folder if folder in ('WaterCannon', 'Freezer', 'GiantFan', 'LightningTower') else '/Game/Art/Tank' if folder == 'tank' else '/Game/Art/Items'
         mats = {}
         for name, s in info['materials'].items():
             low = name.lower(); water, glass = 'water' in low, 'glass' in low
@@ -224,7 +224,7 @@ def data(name, what): os.makedirs(DATA, exist_ok=True); json.dump(what, open(os.
 def make_screens():
     dest = '/Game/Art/Screens'; n = 0
     img = os.path.join(ART, 'screens')
-    for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/img/towers/*.png') + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png', img + '/img/bg/build-clean-5.jpg', img + '/img/bg/late.jpg']:
+    for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png', img + '/img/bg/build-clean-5.jpg', img + '/img/bg/late.jpg']:
         if any(k in os.path.basename(f) for k in ('logo', 'gamepad', 'race')): continue
         texture(os.path.normpath(f), dest, 'ui'); n += 1
     fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)

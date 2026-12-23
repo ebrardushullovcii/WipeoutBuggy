@@ -1,6 +1,6 @@
 """Exports the towers, the water tank and the items for a round. Every piece keeps its own pivot, so it can turn, slide or be swapped.
 
-  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tank|weapons|items> <output folder>
+  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tank|weapons|items> <output folder>
 
 Pieces share their textures: each GLB holds only shapes, and pieces.json says which material is which. Never saves the .blend.
 """
@@ -81,7 +81,7 @@ def write(file, objs, root=None):
     if len(copies) > 1: bpy.ops.object.join()
     c = bpy.context.view_layer.objects.active
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, file + '.glb'), export_format='GLB', use_selection=True, export_yup=True, export_apply=False,
-                              export_animations=False, export_normals=True, export_materials='PLACEHOLDER', export_skins=False, export_morph=False, use_active_scene=True)
+                              export_animations=False, export_normals=True, export_materials='EXPORT', export_image_format='NONE', export_skins=False, export_morph=False, use_active_scene=True)
     bpy.data.objects.remove(c)
 
 
@@ -91,16 +91,43 @@ stage = bpy.data.scenes.new('Export')
 bpy.context.window.scene = stage
 pieces = []
 
+
+def when():
+    """For towers whose art comes with its own table: the tiers at which each part shows, as pairs like '30' for path A at 3 and path B at 0."""
+    folder = os.path.dirname(bpy.data.filepath); legal = [(a, b) for a in range(7) for b in range(7) if min(a, b) <= 2]; out = {}
+    table, rules = os.path.join(folder, 'parts.json'), os.path.join(folder, 'source', 'tiers.py')
+    if name == 'GiantFan':
+        t = json.load(open(table, encoding='utf8'))
+        for a, b in legal:
+            on = set(t['core'])
+            for key in [f'H{i}' for i in range(1, a + 1)] + [f'T{i}' for i in range(1, b + 1)]: on |= set(t['tiers'][key]['show']); on -= set(t['tiers'][key]['hide'])
+            for n in on: out.setdefault(n, []).append(f'{a}{b}')
+    if name == 'LightningTower':
+        found = {}; exec(compile(open(rules, encoding='utf8').read(), rules, 'exec'), found)
+        for a, b in legal:
+            for n in found['visible'](a, b): out.setdefault(n, []).append(f'{a}{b}')
+    return out
+
+
+shows = when()
+SPIN = {  # axis and degrees per second, from the moving parts tables of the two towers
+    'GF_T6_Carousel': 'Z40', 'GF_H6_Hurricane': 'Z30', 'GF_H6_Debris': 'Z46', 'GF_T4_Blower_L': 'X500', 'GF_T4_Blower_R': 'X500', 'GF_Rotor': 'Y620', 'GF_H2_Rotor': 'Y800', 'GF_H3_RotorFront': 'Y820', 'GF_H3_RotorBack': 'Y-820',
+    'GF_H3_Updraft_L': 'Z240', 'GF_H3_Updraft_R': 'Z-240', 'GF_H4_Tornado': 'Z420', 'GF_H5_Tornado_L': 'Z420', 'GF_H5_Tornado_R': 'Z-420', 'GF_H6_RotorFront': 'Y900', 'GF_T5_Pinwheel_1': 'Y200', 'GF_T5_Pinwheel_2': 'Y200', 'GF_T5_Pinwheel_3': 'Y200', 'GF_T5_Pinwheel_4': 'Y200',
+    'S3_Drops': 'Z60', 'S5_Clouds': 'Z12', 'S6_Storm': 'Z26', 'S6_Core': 'Z120', 'S6_Ring_A': 'X90', 'S6_Ring_B': 'Y130', 'O1_Flywheel': 'Z420', 'O2_Stars': 'Z110', 'O6_Cells': 'Z50'}
+
 if kind.startswith('tower:') or kind == 'tank':
-    ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave'}
+    ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
     todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X']; done = set()
+    if shows: print('without a tier:', [o.name for o in todo if o.name not in shows], 'missing:', [n for n in shows if n not in [o.name for o in todo]])
     while todo:  # parents first
         o = next(o for o in todo if o.parent is None or o.parent.name in done); todo.remove(o); done.add(o.name)
         p = dict(name=slug(o.name), **place(local(o)))
         if o.parent: p['parent'] = slug(o.parent.name)
         if kind == 'tank': p['states'] = o['states'].replace(',', '')
         else:
-            p['module'] = str(o.get('module', o.get('Module')))
+            p['module'] = str(o.get('module', o.get('Module', '')))
+            if shows: p['when'] = shows.get(o.name, [])
+            if o.name in SPIN: p['spin'] = [float(a == SPIN[o.name][0]) for a in 'XYZ']; p['speed'] = float(SPIN[o.name][1:])
             if o.name in ROLE: p['role'] = ROLE[o.name]
             spin = o.get('Spin') or (o.get('Motion', '') if o.get('Motion', '').startswith('Spin') else '')
             if spin: p['spin'] = [float(a in spin[-1]) for a in 'XYZ']; p['speed'] = {'B1': 540, 'P6': 150, 'B5': 200, 'E3': 220, 'E6': 90}.get(p['module'], 45)

@@ -10,20 +10,13 @@ using namespace Sign;
 namespace
 {
 	const FKeyName KeyBuild{ TEXT("B"), TEXT("Y") }, KeyStart{ TEXT("Enter"), TEXT("View") }, KeyBack{ TEXT("Esc"), TEXT("B") }, KeyLeave{ TEXT("B"), TEXT("B") };
-	const FName Cannon("WaterCannon");
 
-	/** How strong a tower looks on its board, 0 to 10 after each tier, from the approved screens. */
-	struct FMeters { const TCHAR* Names[3]; int32 Base[3]; int32 Path[2][6][3]; };
-	const FMeters CannonMeters = { { TEXT("Push"), TEXT("Damage"), TEXT("Reach") }, { 2, 1, 3 },
-		{ { { 3, 1, 3 }, { 5, 1, 3 }, { 6, 3, 4 }, { 7, 4, 5 }, { 9, 5, 6 }, { 10, 7, 10 } }, { { 2, 2, 5 }, { 2, 4, 5 }, { 3, 6, 6 }, { 3, 8, 6 }, { 3, 9, 9 }, { 4, 10, 10 } } } };
-	const FMeters FreezerMeters = { { TEXT("Slow"), TEXT("Freeze time"), TEXT("Reach") }, { 3, 1, 3 },
-		{ { { 5, 1, 3 }, { 6, 1, 4 }, { 7, 3, 5 }, { 8, 4, 5 }, { 9, 5, 7 }, { 10, 7, 10 } }, { { 3, 2, 5 }, { 3, 4, 5 }, { 4, 6, 6 }, { 4, 7, 7 }, { 5, 8, 7 }, { 6, 10, 9 } } } };
-
-	const TCHAR* PathWhat(FName Type, int32 Path)
-	{
-		if (Type == Cannon) return Path ? TEXT("Hurt strong enemies") : TEXT("Push crowds");
-		return Path ? TEXT("Stop one enemy") : TEXT("Slow everyone");
-	}
+	struct FPathLook { const TCHAR* What; uint32 Color; int32 Tier[6][3]; };
+	struct FTowerLook { const TCHAR* Name; const TCHAR* Picture; const TCHAR* Number; const TCHAR* Role; const TCHAR* Meters[3]; int32 Base[3]; FPathLook Path[2]; };
+	const FTowerLook Looks[] = {
+#include "TowerLooks.inl"
+	};
+	const FTowerLook& LookOf(FName Type) { for (const FTowerLook& L : Looks) if (Type == L.Name) return L; return Looks[0]; }
 	FString PathName(const FTowerInfo& I, int32 Path) { const FString S = I.Paths[Path].ToString(); return S == TEXT("IceBeam") ? TEXT("Ice beam") : S; }
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
 	FVector2f MapDot(FVector2f World) { return FVector2f(((World.X / 100.f + 272.f) * .6f - 12.f) * 1.0855f + 10.f, ((326.f + World.Y / 100.f) * .6f - 4.f) * 1.0843f + 10.f); }
@@ -69,7 +62,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	LagTank = LagTank < ShownTank ? ShownTank : FMath::FInterpTo(LagTank, ShownTank, Dt, 2.2f);
 	if (Round->Car()->HasDriven() && bHelp) { HelpFade -= Dt / 16.f; if (HelpFade <= 0.f) bHelp = false; }
 	if (Round->WeaponLevel() != LastWeapon) { if (Round->WeaponLevel() > LastWeapon) WeaponNews = Now; LastWeapon = Round->WeaponLevel(); }
-	if ((int32)Round->GetPhase() != LastPhase) { LastPhase = (int32)Round->GetPhase(); PhaseAt = Now; if (Round->IsOver()) Spots.Focus("First"); }
+	if ((int32)Round->GetPhase() != LastPhase) { LastPhase = (int32)Round->GetPhase(); PhaseAt = Now; if (Round->GetPhase() == ERoundPhase::Fighting) bHelp = false; /* the wave sign needs the room, and H brings it back */ if (Round->IsOver()) Spots.Focus("First"); }
 
 	if (Round->IsBuilding())
 	{
@@ -442,7 +435,10 @@ void SRoundScreens::Banner(const FPainter& P) const
 		P.Text(FString::Printf(TEXT("Wave %d is waiting"), Info->Number), At + FVector2f(26, 14), EFont::Sign, 38);
 		P.Image(TEXT("enemy-surfer"), At + FVector2f(26, 62), { 62, 62 });
 		const float CW = P.Text(FString::Printf(TEXT("×%d"), Count), At + FVector2f(96, 72), EFont::Black, 38);
-		RoadLine(P, At + FVector2f(FMath::Max(330.f, 130.f + CW + 150.f), 78), 26, 40);
+		// The theme starts right after the count and shrinks if it is long.
+		const FString Theme = bOpens ? Round->Map().Roads[New - 1].DisplayName + TEXT(" road opens") : Info->Theme;
+		const float Room = 560.f - 96.f - CW - 52.f - (bOpens ? 60.f : 0.f), Px = FMath::Min(26.f, 26.f * Room / FMath::Max(Measure(Theme, Font(EFont::Sign, 26)).X, 1.f));
+		RoadLine(P, At + FVector2f(96.f + CW + 26.f + (Room + (bOpens ? 60.f : 0.f)) * .5f, 90.f - Px * .5f), Px, 40);
 		const float KW = P.Key(KeyStart, At + FVector2f(26, 154));
 		P.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157), EFont::Bold, 30);
 		return;
@@ -496,9 +492,9 @@ void SRoundScreens::Wallet(const FPainter& P, float X) const
 void SRoundScreens::Shake(FName What) { ShakeWhat = What; ShakeAt = Now; if (Round) Round->Noise2D("Denied"); }
 float SRoundScreens::ShakeOf(FName What) const { const float T = Now - ShakeAt; return (What == ShakeWhat || What == "Wallet") && T < .38f ? 12.f * FMath::Sin(T * 42.f) * (1.f - T / .38f) : 0.f; }
 
-FString SRoundScreens::TowerNumber(FName Type) const { return Type == Cannon ? TEXT("01") : TEXT("02"); }
-FString SRoundScreens::TowerPicture(FName Type, int32 Path, int32 Tier) const { const TCHAR* K = Type == Cannon ? TEXT("cannon") : TEXT("freezer"); return Tier ? FString::Printf(TEXT("%s-%s%d"), K, Path ? TEXT("b") : TEXT("a"), Tier) : FString::Printf(TEXT("%s-0"), K); }
-const FLinearColor& SRoundScreens::PathColor(FName Type, int32 Path) const { static const FLinearColor C[4] = { Hex(0x2B86DC), Hex(0xF24A22), Hex(0x0C8784), Hex(0x6656D6) }; return C[(Type == Cannon ? 0 : 2) + Path]; }
+FString SRoundScreens::TowerNumber(FName Type) const { return LookOf(Type).Number; }
+FString SRoundScreens::TowerPicture(FName Type, int32 Path, int32 Tier) const { const TCHAR* K = LookOf(Type).Picture; return Tier ? FString::Printf(TEXT("%s-%s%d"), K, Path ? TEXT("b") : TEXT("a"), Tier) : FString::Printf(TEXT("%s-0"), K); }
+FLinearColor SRoundScreens::PathColor(FName Type, int32 Path) const { return Hex(LookOf(Type).Path[Path].Color); }
 
 void SRoundScreens::BuildMap(FPainter& P)
 {
@@ -559,7 +555,7 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 	if (T.IsKnockedOut()) P.Text(TEXT("Knocked out"), At + FVector2f(80, 12), EFont::Sign, 24);
 	else
 	{
-		for (int32 p = 0; p < 2; ++p) for (int32 i = 0; i < 6; ++i) P.Fill(At + FVector2f(80 + i * 17, 14 + p * 18), { 14, 14 }, i < T.Tier[p] ? (p ? Hex(0xFF7B55) : T.Info->Name == Cannon ? WaterLight : Hex(0x4FD0C8)) : Hex(0x4A6680), 3);
+		for (int32 p = 0; p < 2; ++p) for (int32 i = 0; i < 6; ++i) P.Fill(At + FVector2f(80 + i * 17, 14 + p * 18), { 14, 14 }, i < T.Tier[p] ? FMath::Lerp(PathColor(T.Info->Name, p), FLinearColor::White, .28f) : Hex(0x4A6680), 3);
 		P.Bar(At + FVector2f(188, 19), { 70, 22 }, T.bFree ? 1.f : T.Bar / FMath::Max(T.BarSize(), 1.f), Purple, 7);
 		if (T.bFree)
 		{
@@ -574,8 +570,8 @@ void SRoundScreens::Tag(FPainter& P, ATowerActor& T)
 
 void SRoundScreens::Cards(FPainter& P)
 {
-	const FName Types[] = { "WaterCannon", "Freezer" };
-	float X = W * .5f - 411;
+	const TArray<FName>& Types = Round->TowerKinds();
+	float X = W * .5f - (Types.Num() * 422 - 22) * .5f;
 	for (const FName Type : Types)
 	{
 		const FTowerInfo* I = FGameData::Get().Tower(Type);
@@ -588,7 +584,7 @@ void SRoundScreens::Cards(FPainter& P)
 		const FLinearColor Text = Pick == Type && !bPoor ? Ink : Cream;
 		P.Standing(TowerPicture(Type, 0, 0), At + FVector2f(16, -20), { 138, 214 }, bPoor ? FLinearColor(.55f, .55f, .55f) : FLinearColor::White);
 		P.Text(I->DisplayName, At + FVector2f(158, 14), EFont::Sign, 29, Text);
-		P.Wrapped(Type == Cannon ? TEXT("Pushes crowds back") : TEXT("Slows and freezes surfers"), At + FVector2f(158, 56), 222, EFont::Bold, 25, Text, 1.12f);
+		P.Wrapped(LookOf(Type).Role, At + FVector2f(158, 56), 222, EFont::Bold, 25, Text, 1.12f);
 		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - Round->Xp), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
 		const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
 		P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
@@ -647,13 +643,13 @@ void SRoundScreens::Board(FPainter& P)
 	const FVector2f R = D + FVector2f(250, 0);
 	P.Text(U.DisplayName, R + FVector2f(0, -8), EFont::Sign, 37);
 	const float Th = P.Wrapped(U.What, R + FVector2f(0, 44), 790, EFont::Bold, 29);
-	const FMeters& M = I.Name == Cannon ? CannonMeters : FreezerMeters;
+	const FTowerLook& M = LookOf(I.Name);
 	for (int32 i = 0; i < 3; ++i)
 	{
-		const auto Of = [&](int32 a, int32 b) { return FMath::Max(a ? M.Path[0][a - 1][i] : M.Base[i], b ? M.Path[1][b - 1][i] : M.Base[i]); };
-		const int32 Was = Of(T.Tier[0], T.Tier[1]), Then = FMath::Max(Was, M.Path[SubPath][SubTier - 1][i]);
+		const auto Of = [&](int32 a, int32 b) { return FMath::Max(a ? M.Path[0].Tier[a - 1][i] : M.Base[i], b ? M.Path[1].Tier[b - 1][i] : M.Base[i]); };
+		const int32 Was = Of(T.Tier[0], T.Tier[1]), Then = FMath::Max(Was, M.Path[SubPath].Tier[SubTier - 1][i]);
 		const FVector2f L = R + FVector2f(0, 52 + Th + i * 32);
-		P.Text(M.Names[i], L + FVector2f(0, -4), EFont::ExtraBold, 26);
+		P.Text(M.Meters[i], L + FVector2f(0, -4), EFont::ExtraBold, 26);
 		for (int32 k = 0; k < 10; ++k) { FLinearColor Col = k < Was ? Cream : k < Then ? Mustard : Ink; if (k >= Was && k < Then) Col.A = .65f + .35f * FMath::Sin(Now * 7.0); P.Fill(L + FVector2f(154 + k * 29.4f, 3), { 25.4f, 21 }, Col, 4); }
 		if (Then > Was) P.Text(FString::Printf(TEXT("+%d"), Then - Was), L + FVector2f(460, -4), EFont::ExtraBold, 26, Mustard);
 	}
@@ -668,11 +664,11 @@ void SRoundScreens::Board(FPainter& P)
 void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f At)
 {
 	const FTowerInfo& I = *T.Info;
-	const FLinearColor& Col = PathColor(I.Name, Path);
+	const FLinearColor Col = PathColor(I.Name, Path);
 	const FString Name = PathName(I, Path);
 	const float NW = Measure(Name, Font(EFont::Sign, 29)).X + 32;
 	P.Outlined(At, { NW, 44 }, Col, 9, 3); P.Text(Name, At + FVector2f(16, 2), EFont::Sign, 29);
-	P.Text(PathWhat(I.Name, Path), At + FVector2f(NW + 14, 5), EFont::Bold, 27);
+	P.Text(LookOf(I.Name).Path[Path].What, At + FVector2f(NW + 14, 5), EFont::Bold, 27);
 	P.Fill(At + FVector2f(10, 112), { 1036, 30 }, Ink, 8);
 	if (T.Tier[Path]) P.Fill(At + FVector2f(14, 116), { FMath::Min(1.f, (T.Tier[Path] - .5f) / 6.f + .08f) * 1028.f, 22 }, Col, 5);
 	const bool bShut = T.Tier[1 - Path] > 2;
@@ -797,7 +793,7 @@ void SRoundScreens::Buy()
 	if (SubTier != NextTier(T, SubPath)) return;
 	const int32 Path = SubPath, Tier = SubTier;
 	if (!Round->PayUpgrade(T, Path)) { Shake("Buy"); return; }
-	if (Tier == 6) { SixAt = Now; SixPicture = TowerPicture(T.Info->Name, Path, 6); SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What; }
+	if (Tier == 6) { SixAt = Now; SixPicture = TowerPicture(T.Info->Name, Path, 6) + TEXT("-full"); SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What; }
 	if (const int32 N = NextTier(T, Path)) SubTier = N;
 	Spots.Focus(SpotId(TEXT("Tier"), SubPath * 10 + SubTier));
 }
@@ -809,7 +805,7 @@ void SRoundScreens::TakeFree()
 	if (SubTier != NextTier(T, SubPath)) return;
 	const int32 Path = SubPath, Tier = SubTier;
 	if (!Round->FreeUpgrade(T, Path)) return;
-	if (Tier == 6) { SixAt = Now; SixPicture = TowerPicture(T.Info->Name, Path, 6); SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What; }
+	if (Tier == 6) { SixAt = Now; SixPicture = TowerPicture(T.Info->Name, Path, 6) + TEXT("-full"); SixName = T.Info->Upgrades[Path][5].DisplayName; SixWhat = T.Info->Upgrades[Path][5].What; }
 	if (const int32 N = NextTier(T, Path)) SubTier = N;
 	Spots.Focus(SpotId(TEXT("Tier"), SubPath * 10 + SubTier));
 }
@@ -828,7 +824,11 @@ void SRoundScreens::TierSix(const FPainter& P)
 	P.Fill({ 0, 0 }, { W, H }, Water);
 	const FVector2f C(W * .5f, H * .52f);
 	for (int32 i = 0; i < 20; ++i) { const float A = FMath::DegreesToRadians(i * 18.f + (float)Now * 9.f); P.Line(TArray<FVector2f>{ C, C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 1500.f }, WaterLight, 120.f); }
-	P.Fill({ 0, H - 200 }, { W, 200 }, Teal); for (float x = -FMath::Fmod((float)Now * 58.f, 140.f); x < W; x += 140) P.Circle({ x + 70, H - 200 }, 60, Teal, 14);
+	// Waves: all the cream crests first, then the water over their lower halves.
+	const float Roll = -FMath::Fmod((float)Now * 58.f, 140.f);
+	for (float x = Roll - 140; x < W + 140; x += 140) P.Circle({ x + 70, H - 196 }, 78, Cream);
+	for (float x = Roll - 140; x < W + 140; x += 140) P.Circle({ x + 70, H - 188 }, 74, Teal);
+	P.Fill({ 0, H - 200 }, { W, 200 }, Teal);
 	const float Up = T > .12f ? Pop((T - .12f) / .6f) : 0.f;
 	if (Up > 0.f) P.Standing(SixPicture, { W * .5f - 450 * Up, H - 200 - 790 * Up }, FVector2f(900, 790) * Up);
 	float Y, An; Drop((T - .3f) / .7f, Y, An);
@@ -874,7 +874,7 @@ void SRoundScreens::Won(FPainter& P)
 	}
 	const bool bHard = Round->DifficultyInfo().DisplayName == TEXT("Hard");
 	const struct { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; } Cards[2] = {
-		{ EPlate::Red, TEXT("late"), bHard ? TEXT("Hard, once more") : TEXT("Now try Hard"), TEXT("Bigger crowds that hit harder. Same island, same two towers."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") }, [this] { Round->SetDifficulty("Hard"); Round->Restart(); } },
+		{ EPlate::Red, TEXT("late"), bHard ? TEXT("Hard, once more") : TEXT("Now try Hard"), TEXT("Bigger crowds that hit harder. Same island, same towers."), TEXT("Bring it on"), { TEXT("1"), TEXT("A") }, [this] { Round->SetDifficulty("Hard"); Round->Restart(); } },
 		{ EPlate::Teal, TEXT("build-clean-5"), TEXT("Play again"), TEXT("Put your towers somewhere else and see what happens."), TEXT("One more round"), { TEXT("2"), TEXT("X") }, [this] { Round->Restart(); } } };
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)

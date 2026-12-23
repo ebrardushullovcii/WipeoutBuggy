@@ -82,6 +82,8 @@ public:
 	/** Up onto a wave that moves with this speed. */
 	void StartRide(FSurfer& S, const FVector2f& Direction, float Seconds);
 	void Anger(FSurfer& S);
+	/** Back to the very start of its road, near the ship. */
+	void BlowToSea(FSurfer& S, float Along);
 	void Celebrate();
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)

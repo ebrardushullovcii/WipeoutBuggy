@@ -30,12 +30,20 @@ public:
 	/** XP from its own fighting. */
 	void Feed(float Xp);
 	float BarSize() const;
+	bool Every(FName Key, float Seconds);
+	/** A bolt of lightning that lasts a moment. */
+	void Zap(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Seconds);
 	void HurtTower(float Damage);
 	void Repair();
 	bool IsKnockedOut() const { return bOut; }
 
 	float Stat(FName Name, float Or = 0.f) const { const float* V = Stats.Find(Name); return V ? *V : Or; }
-	float Range() const { return Stat("Range") * 100.f; }
+	float Range() const { return Stat("Range") * 100.f * Reach; }
+	/** Help from towers nearby: how much farther this one reaches and how much faster it fires. */
+	float Reach = 1.f, Rate = 1.f;
+	/** True once per wave after the Mega Battery has let go. */
+	bool bReleased = false;
+	float Charge = 0.f;
 	TMap<FName, float> StatsWith(int32 Path) const;
 
 	/** Shows the finished shape of these tiers, for previews. */
@@ -61,11 +69,21 @@ private:
 		FQuat Rest = FQuat::Identity;
 		float SpinSpeed = 0.f;
 		TObjectPtr<USceneComponent> Part;
+		/** Tiers this part shows at, as path A times ten plus path B. Empty for towers whose modules decide. */
+		TArray<int32> When;
 	};
 	void LoadPieces();
 	void ThinkCannon(float Dt, TArray<FSurfer*>& InRange);
 	void ThinkFreezer(float Dt, TArray<FSurfer*>& InRange);
-	bool Every(FName Key, float Seconds);
+	// StormTowers.cpp
+	void ThinkFan(float Dt, TArray<FSurfer*>& InRange);
+	void ThinkLightning(float Dt, TArray<FSurfer*>& InRange);
+	void DrawGusts(float Dt);
+	struct FGust { FVector From, To; float Time; };
+	struct FBolt { FVector From, To; float Width, Seconds, Time; int32 Seed; FLinearColor Color; };
+	TArray<FGust> Gusts;
+	TArray<FBolt> Bolts;
+	FRandomStream Dice;
 	FSurfer* First(const TArray<FSurfer*>& From) const;
 	FSurfer* Strongest(const TArray<FSurfer*>& From) const;
 	FSurfer* Locked() const;
@@ -77,6 +95,7 @@ private:
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> Parts;
+	UPROPERTY() TObjectPtr<class UCapsuleComponent> Block;
 	TArray<FPiece> Pieces;
 	int32 YawPiece = INDEX_NONE, PitchPiece = INDEX_NONE, HeavePiece = INDEX_NONE;
 	TMap<FName, float> Stats;

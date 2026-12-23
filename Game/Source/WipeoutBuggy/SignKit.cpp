@@ -45,7 +45,9 @@ namespace Sign
 		if (UTexture2D* T = Cast<UTexture2D>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Screens/%s.%s"), *Name, *Name)).TryLoad()))
 		{
 			L.Texture.Reset(T);
-			L.Size = FVector2f(T->GetSizeX(), T->GetSizeY());
+			// The size of the file. The texture itself may still be getting ready and say something else.
+			const FIntPoint Real = T->GetImportedSize();
+			L.Size = Real.X > 0 ? FVector2f(Real.X, Real.Y) : FVector2f(T->GetSizeX(), T->GetSizeY());
 			L.Brush = MakeShared<FSlateImageBrush>(T, FVector2f(L.Size));
 		}
 		else
@@ -120,17 +122,35 @@ namespace Sign
 	void FPainter::Plate(EPlate Kind, FVector2f At, FVector2f Size) const
 	{
 		static const TCHAR* Names[] = { TEXT("plate-navy"), TEXT("plate-navy-rivets"), TEXT("plate-red"), TEXT("plate-teal"), TEXT("plate-mustard"), TEXT("plate-cream"), TEXT("plate-off"), TEXT("plate-focus") };
-		static TSharedPtr<FSlateBrush> Boxes[8];
-		TSharedPtr<FSlateBrush>& B = Boxes[(int32)Kind];
-		if (!B)
+		// The picture is cut into nine parts, so the corners never stretch: 26% on every side, drawn at half size like the design.
+		// (Unreal's own Box brush sizes corners by what it thinks the texture measures, and gets that wrong for these.)
+		// A strip much thinner than its piece of the picture would blur, so it takes only a sliver from the middle.
+		static TSharedPtr<FSlateBrush> Parts[8][4][9];
+		const bool bLow = Size.Y < 130.f, bSlim = Size.X < 130.f;
+		TSharedPtr<FSlateBrush>* P = Parts[(int32)Kind][(bLow ? 1 : 0) + (bSlim ? 2 : 0)];
+		constexpr float Cut = 0.26f;
+		if (!P[0])
 		{
-			B = MakeShared<FSlateBrush>(*Picture(Names[(int32)Kind]));
-			B->DrawAs = ESlateBrushDrawType::Box;
-			B->Margin = FMargin(.26f);
-			// Drawn at half size, like the design.
-			B->ImageSize = FVector2f(212, 213);
+			const float U[4] = { 0.f, Cut, 1.f - Cut, 1.f };
+			for (int32 i = 0; i < 9; ++i)
+			{
+				P[i] = MakeShared<FSlateBrush>(*Picture(Names[(int32)Kind]));
+				P[i]->DrawAs = ESlateBrushDrawType::Image;
+				FVector2f A(U[i % 3], U[i / 3]), B(U[i % 3 + 1], U[i / 3 + 1]);
+				if (bSlim && i % 3 == 1) { A.X = 0.495f; B.X = 0.505f; }
+				if (bLow && i / 3 == 1) { A.Y = 0.495f; B.Y = 0.505f; }
+				P[i]->SetUVRegion(FBox2f(A, B));
+			}
 		}
-		FSlateDrawElement::MakeBox(Out, ++Layer, Geo.ToPaintGeometry(Size + FVector2f(52, 53), FSlateLayoutTransform(At - FVector2f(26, 26))), B.Get(), ESlateDrawEffect::None, FLinearColor(1, 1, 1, Fade));
+		const FVector2f Whole = PictureSize(Names[(int32)Kind]) * 0.5f, Corner = Whole * Cut;
+		const FVector2f From = At - FVector2f(26, 26), Full = Size + FVector2f(52, 53);
+		const float X[4] = { 0.f, Corner.X, Full.X - Corner.X, Full.X }, Y[4] = { 0.f, Corner.Y, Full.Y - Corner.Y, Full.Y };
+		++Layer;
+		for (int32 i = 0; i < 9; ++i)
+		{
+			const FVector2f A(X[i % 3], Y[i / 3]), B(X[i % 3 + 1], Y[i / 3 + 1]);
+			if (B.X - A.X > 0.f && B.Y - A.Y > 0.f) FSlateDrawElement::MakeBox(Out, Layer, Geo.ToPaintGeometry(B - A, FSlateLayoutTransform(From + A)), P[i].Get(), ESlateDrawEffect::None, FLinearColor(1, 1, 1, Fade));
+		}
 	}
 
 	void FPainter::FocusRing(FVector2f At, FVector2f Size, float Round, const FLinearColor& Color) const

@@ -281,6 +281,22 @@ FVector ABuggyPawn::CameraSpot() const { return Camera->GetComponentLocation(); 
 FTransform ABuggyPawn::CameraPlace() const { return FTransform(Camera->GetComponentQuat(), Camera->GetComponentLocation()); }
 float ABuggyPawn::CameraFov() const { return Camera->FieldOfView; }
 
+void ABuggyPawn::SetAir(float Gravity, bool bFly)
+{
+	float Floor = 0.f;
+	if (bFly)
+	{
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyFly), true, this);
+		const FVector At = GetActorLocation(), Ahead = At + GetVelocity().GetSafeNormal2D() * 900.;
+		for (const FVector& P : { At, Ahead }) if (GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0, 0, 200), P - FVector(0, 0, 8000), ECC_Vehicle, Q)) Floor = FMath::Max(Floor, (float)Hit.ImpactPoint.Z);
+	}
+	FScopeLock Lock(&Guard);
+	Sim.AirGravity = Gravity;
+	Sim.bFly = bFly;
+	Sim.FlyZ = Floor + 780.f;
+}
+
 void ABuggyPawn::Wear(const TCHAR* Mesh, const FVector& At)
 {
 	UStaticMesh* M = Load<UStaticMesh>(Mesh);

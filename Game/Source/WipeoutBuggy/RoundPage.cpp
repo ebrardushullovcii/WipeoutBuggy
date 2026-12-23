@@ -16,7 +16,7 @@ namespace RoundPage
 	}
 	static int32 Wave = 0, Many = 0, Tower = 0, Main = 0, Tier = 3, Side = 0;
 	static const int32 Counts[3] = { 10, 50, 300 };
-	static const FName Types[2] = { "WaterCannon", "Freezer" };
+	static const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 
 	static FTunePageMaker Page(TEXT("Round"), 40, [](FTunePage& P, UTunePanel& Panel)
 	{
@@ -29,7 +29,8 @@ namespace RoundPage
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many]); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
 		P.Number(TEXT("Personal wave level"), TEXT(""), NAME_None, 1, 1, 8, 0, [G] { const ARoundGame* R = G(); return R ? R->WeaponLevel() : 1; }, [G](double V) { if (ARoundGame* R = G()) R->SetWeaponLevel(FMath::RoundToInt(V)); }).Starts(1);
-		P.Choice(TEXT("Tower"), NAME_None, [] { return TArray<FString>{ TEXT("Water cannon"), TEXT("Freezer") }; }, [] { return Tower; }, [](int32 I) { Tower = I; });
+		P.Number(TEXT("Kinds of towers, from the next round on"), TEXT(""), NAME_None, 1, 1, 4, 0, [G] { const ARoundGame* R = G(); return R ? R->KindsInPlay : 4; }, [G](double V) { if (ARoundGame* R = G()) R->KindsInPlay = FMath::RoundToInt(V); }).Starts(4);
+		P.Choice(TEXT("Tower"), NAME_None, [] { return TArray<FString>{ TEXT("Water cannon"), TEXT("Freezer"), TEXT("Giant fan"), TEXT("Lightning tower") }; }, [] { return Tower; }, [](int32 I) { Tower = I; });
 		P.Choice(TEXT("Main path"), NAME_None, [] { const FTowerInfo* I = FGameData::Get().Tower(Types[Tower]); return I ? TArray<FString>{ I->Paths[0].ToString(), I->Paths[1].ToString() } : TArray<FString>{}; }, [] { return Main; }, [](int32 I) { Main = I; });
 		P.Number(TEXT("Main path tier"), TEXT(""), NAME_None, 1, 0, 6, 0, [] { return Tier; }, [](double V) { Tier = FMath::RoundToInt(V); }).Starts(3);
 		P.Number(TEXT("Other path tier"), TEXT(""), NAME_None, 1, 0, 2, 0, [] { return Side; }, [](double V) { Side = FMath::RoundToInt(V); }).Starts(0);

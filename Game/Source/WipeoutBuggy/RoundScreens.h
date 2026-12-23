@@ -71,7 +71,7 @@ private:
 	bool Project(const FVector& World, FVector2f& Out) const;
 	FString TowerNumber(FName Type) const;
 	FString TowerPicture(FName Type, int32 Path, int32 Tier) const;
-	const FLinearColor& PathColor(FName Type, int32 Path) const;
+	FLinearColor PathColor(FName Type, int32 Path) const;
 
 	TWeakObjectPtr<ARoundController> Owner;
 	ARoundGame* Round = nullptr;

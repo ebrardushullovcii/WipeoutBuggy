@@ -4,6 +4,7 @@
 #include "Crowd.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "RoundGame.h"
 #include "Serialization/Csv/CsvParser.h"
@@ -26,6 +27,8 @@ namespace
 			{ "CannonShot", { { TEXT("cannon_shot") } } }, { "CannonSplash", { { TEXT("cannon_splash") } } }, { "CannonWave", { { TEXT("cannon_wave") } } }, { "CannonJet", { { TEXT("cannon_jet") } } }, { "CannonFlood", { { TEXT("cannon_flood") } } },
 			{ "FreezerShot", { { TEXT("freezer_breath") } } }, { "FreezeHit", { { TEXT("freezer_freeze") }, { TEXT("surfer_voice_cold"), .2f } } }, { "IceBurst", { { TEXT("freezer_shatter") } } },
 			{ "Snowmen", { { TEXT("freezer_snowball_throw") } } }, { "SnowballHit", { { TEXT("freezer_snowball_hit") } } }, { "IceAge", { { TEXT("freezer_ice_age") } } },
+			{ "FanGust", { { TEXT("fan_gust") } } }, { "FanLift", { { TEXT("fan_lift"), .4f } } }, { "FanTornado", { { TEXT("fan_tornado_start") } } }, { "FanCategory6", { { TEXT("fan_category6") } } }, { "FanBoost", { { TEXT("fan_boost") } } }, { "FanLaunch", { { TEXT("fan_launch") } } }, { "FanCircus", { { TEXT("fan_circus_start") } } },
+			{ "Lightning", { { TEXT("bolt_zap") } } }, { "LightningBig", { { TEXT("bolt_big") } } }, { "LightningCloud", { { TEXT("bolt_cloud") } } }, { "BigBang", { { TEXT("bolt_big_bang") } } }, { "Battery", { { TEXT("bolt_battery_fire") } } }, { "BoltCharge", { { TEXT("bolt_charge_car") } } },
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
@@ -69,6 +72,7 @@ void USoundBoard::Setup(ARoundGame* InRound)
 		for (int32 v = 1; v <= FMath::Max(N, 1); ++v)
 		{
 			const FString File = N > 1 ? FString::Printf(TEXT("%s_%02d"), *Name, v) : Name;
+			if (!FPackageName::DoesPackageExist(TEXT("/Game/Art/Sound/") + File)) continue; // the table lists far more than a round needs
 			if (USoundWave* W = Cast<USoundWave>(FSoftObjectPath(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File)).TryLoad())) { S.Files.Add(W); Keep.Add(W); }
 		}
 		S.bLoop = Cell(CLoop).ToBool(); S.bAlways = Cell(CAlways).ToBool();

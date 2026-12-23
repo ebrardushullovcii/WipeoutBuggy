@@ -38,6 +38,16 @@ struct FCarWave
 	TSet<int32> Done;
 };
 
+/** A tornado from the giant fan. */
+struct FTornado
+{
+	FVector2f At = FVector2f::ZeroVector;
+	int32 Road = 0, Tower = INDEX_NONE;
+	float Along = 0, Radius = 500, Dps = 0, Spin = 0;
+	double Until = 0;
+	bool bChases = false;
+};
+
 struct FXpDrop
 {
 	FVector At = FVector::ZeroVector;
@@ -88,10 +98,14 @@ public:
 	void SkipTo(int32 WaveNumber);
 	/** Puts a crowd on the closest road, just ahead of the car. */
 	void DropSurfers(int32 Count);
+	/** Sends nobody else this wave, so it ends with whoever is here. */
+	void SkipQueue() { Queue.Reset(); }
 	void SetWeaponLevel(int32 Level);
 	/** A tower with these tiers on the closest square, whatever stood there before. */
 	ATowerActor* FreeTower(FName Type, int32 TierA, int32 TierB);
 	bool bEndlessHealth = false;
+	/** The first so many of the four towers can be built. */
+	int32 KindsInPlay = 4;
 	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }
 
 	// ---- called by surfers and towers
@@ -153,6 +167,12 @@ public:
 	int32 GaragePoints() const;
 	const TArray<FXpDrop>& Stars() const { return Drops; }
 
+	int32 QueueLeft() const { return Queue.Num(); }
+	/** The tower kinds of this round, in the order of their numbers. */
+	const TArray<FName>& TowerKinds() const { return Kinds; }
+	/** Towers help each other: longer reach and faster fire. Call after any change. */
+	void LinkTowers();
+	TArray<FTornado> Tornadoes;
 	int32 Xp = 0;
 	FRoundNews News;
 	/** -Round plays by itself; the screens read this to stay out of the way. */
@@ -167,6 +187,12 @@ private:
 	void MoveDrops(float Dt);
 	void Garage(float Dt);
 	void ParkAtTowers(float Dt);
+	void TowersHelpCar(float Dt);
+	void MoveTornadoes(float Dt);
+	TArray<FName> Kinds;
+	double ChargedUntil = 0, FlyUntil = 0, FlyReady = 0;
+	float ChargeRate = 0, FlyDamage = 1;
+	int32 LaunchedBy = INDEX_NONE;
 	void CheckEnd();
 	void Lose(bool bCar);
 	void DrawWater();
