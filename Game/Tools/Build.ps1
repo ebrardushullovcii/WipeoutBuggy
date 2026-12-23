@@ -22,7 +22,7 @@ $out = Join-Path $Game 'Packaged'
 $new = Join-Path $Game 'PackagedNew'
 if ($Package) {
   # Build next to the playable version, drive the new one for a few seconds, and only then swap them. There is always a working game.
-  # The numbers travel with the game. On this PC it still reads the data folder itself, so an edited CSV counts right away.
+  # The numbers travel with the game, and it only reads that copy. Start it with -DataDir=<folder> to try others.
   New-Item -ItemType Directory -Force (Join-Path $Game 'Content\Data') | Out-Null
   Copy-Item (Join-Path $Game '..\data\*.csv') (Join-Path $Game 'Content\Data') -Force
   if (Test-Path $new) { Remove-Item $new -Recurse -Force }
@@ -51,6 +51,7 @@ if ($Package -or $Swap) {
   $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Wipeout Buggy.lnk'))
   $link.TargetPath = $exe
   $link.WorkingDirectory = Split-Path $exe
+  $link.Arguments = ''
   $link.Save()
   Write-Host "Ready: $exe"
 }

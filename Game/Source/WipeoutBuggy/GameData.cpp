@@ -52,7 +52,9 @@ FString FGameData::Folder()
 {
 	FString Given;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DataDir="), Given)) return Given;
-	// On the PC where the game is made, the repo's own data folder wins, so an edited CSV works without packaging again.
+	// A packaged game brings its own copy, so nobody's work on the numbers can change a finished version. -DataDir= still reads another folder.
+	// While developing, the repo's data folder counts, so an edited CSV works at once.
+#if WITH_EDITOR
 	FString Up = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
 	for (int32 i = 0; i < 6; ++i)
 	{
@@ -60,6 +62,7 @@ FString FGameData::Folder()
 		Up = FPaths::GetPath(Up.EndsWith(TEXT("/")) ? Up.LeftChop(1) : Up);
 		if (Up.IsEmpty()) break;
 	}
+#endif
 	return FPaths::ProjectContentDir() / TEXT("Data");
 }
 
