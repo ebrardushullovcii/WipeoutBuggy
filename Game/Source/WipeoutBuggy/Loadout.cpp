@@ -88,17 +88,17 @@ void FLoadout::AddUp()
 
 // ---------------------------------------------------------------- mini evolutions
 
-TArray<FName> FLoadout::KeysOf(FName Weapon) const
+TArray<FName> FLoadout::KeysOf(FName Of) const
 {
 	TArray<FName> Out;
-	for (const FRecipe& R : Recipes) if (R.Weapon1 == Weapon || R.Weapon2 == Weapon) for (const FName E : { R.Effect, R.Effect2 }) if (R.IsKey(E) && Effect(E)) Out.AddUnique(E);
+	for (const FRecipe& R : Recipes) if (R.Weapon1 == Of || R.Weapon2 == Of) for (const FName E : { R.Effect, R.Effect2 }) if (R.IsKey(E) && Effect(E)) Out.AddUnique(E);
 	return Out;
 }
 
-FName FLoadout::KeyFor(FName Weapon) const
+FName FLoadout::KeyFor(FName Of) const
 {
 	const int32 Need = FMath::Max(FMath::RoundToInt(FGameData::Get().Rule("EvolutionEffectLevel")), 1);
-	for (const FName E : KeysOf(Weapon)) if (EffectLevel(E) >= Need) return E;
+	for (const FName E : KeysOf(Of)) if (EffectLevel(E) >= Need) return E;
 	return NAME_None;
 }
 

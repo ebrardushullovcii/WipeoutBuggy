@@ -251,10 +251,10 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 
 	// ---- the car's weapons and effects, in the order of their places
 	const FLoadout& Load = R.Weapons->Load;
-	const auto Carried = [&O](const TCHAR* Field, const TArray<FCarried>& List)
+	const auto Carried = [&O, &Load](const TCHAR* Field, const TArray<FCarried>& List)
 	{
 		FList L;
-		for (const FCarried& C : List) { const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>(); Put(One, TEXT("name"), C.Name); One->SetNumberField(TEXT("level"), C.Level); L.Add(MakeShared<FJsonValueObject>(One)); }
+		for (const FCarried& C : List) { const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>(); Put(One, TEXT("name"), C.Name); One->SetNumberField(TEXT("level"), C.Level); if (C.bEvolved) Put(One, TEXT("evolvedFor"), float(Load.Clock - C.Since)); L.Add(MakeShared<FJsonValueObject>(One)); }
 		O->SetArrayField(Field, L);
 	};
 	Carried(TEXT("weapons"), Load.Weapons); Carried(TEXT("effects"), Load.Effects);
@@ -282,10 +282,13 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
 		Put(One, TEXT("name"), S.Name); One->SetBoolField(TEXT("effect"), S.bEffect); One->SetNumberField(TEXT("from"), S.From); One->SetNumberField(TEXT("to"), S.To); One->SetNumberField(TEXT("rarity"), S.Rarity);
 		Put(One, TEXT("leadsTo"), S.LeadsTo); One->SetBoolField(TEXT("completes"), S.bCompletes);
+		if (!S.Evolves.IsNone()) { Put(One, TEXT("evolves"), S.Evolves); Put(One, TEXT("key"), S.Key); One->SetBoolField(TEXT("evolvesNow"), S.bEvolves); }
 		Signs.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("chests"), Boxes); O->SetArrayField(TEXT("stars"), Stars); O->SetArrayField(TEXT("signs"), Signs);
-	O->SetBoolField(TEXT("goldSigns"), Signs.Num() && R.Chests->bOpenGold);
+	O->SetBoolField(TEXT("goldSigns"), R.Chests->bPicking && R.Chests->bOpenGold);
+	// A chest that still waits for an answer about a merge has no signs yet.
+	O->SetBoolField(TEXT("asks"), R.Chests->bPicking && R.Chests->Merges.Num() > 0);
 
 	// ---- what the end of the round talks about
 	const TSharedRef<FJsonObject> News = MakeShared<FJsonObject>();
@@ -363,7 +366,12 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	Load.Merged.Append(Names(O, TEXT("merged")));
 	R.Weapons->BallHits = Whole(O, TEXT("ballHits"));
 	EachSum(O, TEXT("dealt"), [&R](const FString& N, float V) { R.Weapons->Dealt.Add(FName(*N), V); });
+	Load.Clock = R.Surfers->Clock();
 	R.SeatDriver(); // adds everything up and bolts it onto the car
+	// They had their tricks already, so nobody has to hear about it again. The wait before a merge goes on where it was.
+	Load.News.Reset();
+	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("weapons")))
+		if (const FName N = RoundFile::Word(One, TEXT("name")); FCarried* C = Load.Weapons.FindByPredicate([N](const FCarried& X) { return X.Name == N; })) if (C->bEvolved) C->Since = Load.Clock - Num(One, TEXT("evolvedFor"), 0.0, 100000.0);
 
 	// ---- towers. One that has no place or no kind any more gives its XP back
 	R.bEndless = bEndless; // before they are built, or only one path of each could go past tier 2
@@ -436,10 +444,12 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	{
 		FOffer F;
 		F.Name = RoundFile::Word(One, TEXT("name")); F.bEffect = Yes(One, TEXT("effect")); F.LeadsTo = RoundFile::Word(One, TEXT("leadsTo")); F.bCompletes = Yes(One, TEXT("completes"));
+		if (const FName E = RoundFile::Word(One, TEXT("evolves")); FLoadout::Evolution(E)) { F.Evolves = E; F.Key = RoundFile::Word(One, TEXT("key")); F.bEvolves = Yes(One, TEXT("evolvesNow")); }
 		F.From = Whole(One, TEXT("from"), 10); F.To = Whole(One, TEXT("to"), 10, 1); F.Rarity = Whole(One, TEXT("rarity"), 2);
 		if (F.bEffect ? Load.Effect(F.Name) != nullptr : Load.Weapon(F.Name) != nullptr) R.Chests->Signs.Add(F);
 	}
-	if (R.Chests->Signs.Num())
+	if (Yes(O, TEXT("asks"))) R.Chests->Open(Yes(O, TEXT("goldSigns"))); // asks again, or shows its signs
+	else if (R.Chests->Signs.Num())
 	{
 		// The same three signs as before, so nobody leaves to roll them again.
 		for (const FOffer& F : R.Chests->Signs) for (const FName N : { F.Name, F.LeadsTo }) R.Weapons->Preload(N);

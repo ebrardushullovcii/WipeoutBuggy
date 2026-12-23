@@ -103,14 +103,14 @@ public:
 	/** Does it do its new trick? */
 	bool IsEvolved(FName Name) const;
 	/** Null for super weapons, and for a weapon without a line in the table. */
-	static const FEvolution* Evolution(FName Weapon) { return Evolutions.Find(Weapon); }
-	static float EvolvedDamage(FName Weapon) { const FEvolution* E = Evolution(Weapon); return DamageShare > 0.f ? DamageShare : E ? E->DamageShare : 1.f; }
+	static const FEvolution* Evolution(FName Of) { return Evolutions.Find(Of); }
+	static float EvolvedDamage(FName Of) { const FEvolution* E = Evolution(Of); return DamageShare > 0.f ? DamageShare : E ? E->DamageShare : 1.f; }
 	/** Every effect that opens a merge of this weapon. */
-	TArray<FName> KeysOf(FName Weapon) const;
+	TArray<FName> KeysOf(FName Of) const;
 	/** The one of them that is on the car, or none. */
-	FName KeyFor(FName Weapon) const;
+	FName KeyFor(FName Of) const;
 	/** Weapons that lose their trick when this effect goes. */
-	TArray<FName> NeedsFor(FName Effect) const;
+	TArray<FName> NeedsFor(FName Of) const;
 	/** Weapons that have just learned their trick. Whoever shows it empties the list. */
 	TArray<FName> News;
 	/** Seconds that stop with the game. The arsenal sets it. */
