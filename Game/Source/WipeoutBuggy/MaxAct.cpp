@@ -37,6 +37,11 @@ namespace
 		{ "Lighthouse", "GL_Pitch", FVector(0, 0, 1.6), FVector(1.95, 1.95, 0.45) },
 		{ "LifeguardPost", "LP_Head", FVector(0, -0.8, 1.85), FVector(1.25, 1.8, 0.4) },
 		{ "UrchinNursery", "AO_Body", FVector(0, -0.35, 5.75), FVector(1.95, 1.95, 0.45), -22.8f }, // from her model's guide, not measured
+		{ "Signpost", "NB_Head", FVector(0, -0.05, 1.7), FVector(1.08, 1.08, 0.28), 4.f }, // his tusk comes out in the middle
+		{ "HermitCrab", "HC_Stalk_R", FVector(-0.24, -0.76, 4.05), FVector(1.04, 1.04, 0.26), 6.f }, // around his right eye. He has two heads, so to speak
+		{ "Bank", "CL_Hat", FVector(0, 0, 0.12), FVector(1.0, 1.0, 0.24) }, // around the brim of her hat
+		{ "Bank", "S3_Hat", FVector(0, 0, 0.12), FVector(1.0, 1.0, 0.24) },
+		{ "ShirtCannon", "TT_Head", FVector(0, 0.05, 1.25), FVector(1.6, 1.6, 0.4), 19.f }, // below the visor, from his model's guide
 	};
 
 	/** The sheets of his flip chart. */

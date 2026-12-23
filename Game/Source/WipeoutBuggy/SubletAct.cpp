@@ -1,33 +1,50 @@
 // Sublet, the hermit crab and estate agent. The only tower that leaves its square: he walks to the enemies, hits them, and goes home when nobody is left. Follows docs/new-towers.md.
 #include "SubletAct.h"
 #include "BuggyPawn.h"
-#include "Components/TextRenderComponent.h"
 #include "FxField.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
 
 namespace
 {
-	const FLinearColor Mint(0.28f, 0.72f, 0.52f), Crab(0.9f, 0.36f, 0.08f), CrabDark(0.6f, 0.2f, 0.04f), Cream(0.92f, 0.86f, 0.72f), White(0.92f, 0.9f, 0.84f), Navy(0.02f, 0.06f, 0.16f), Teal(0.03f, 0.42f, 0.42f), Wood(0.2f, 0.09f, 0.035f), Sand(0.62f, 0.42f, 0.2f), Coal(1.f, 0.25f, 0.03f), Card(0.45f, 0.27f, 0.12f);
+	const FLinearColor Mint(0.28f, 0.72f, 0.52f), Clay(0.9f, 0.36f, 0.08f), Sand(0.62f, 0.42f, 0.2f), Coal(1.f, 0.25f, 0.03f), Card(0.45f, 0.27f, 0.12f);
 
-	const FToy Post("Sublet_Sign", { { TEXT("Cube"), Wood, FVector(0, 0, 120), FVector(20, 20, 240) }, { TEXT("Cube"), Cream, FVector(0, 14, 215), FVector(260, 14, 120) } });
-	const FToy Pot("Flowerpot", { { TEXT("Cone"), Crab, FVector(0, 0, 40), FVector(95, 95, 110), FRotator(0, 0, 180) }, { TEXT("Sphere"), Mint, FVector(0, 0, 105), FVector(80, 80, 70) }, { TEXT("Sphere"), White, FVector(20, 10, 145), FVector(35, 35, 25) } });
-	const FToy Mate("Flatmate", { { TEXT("Sphere"), Crab, FVector(0, 20, 60), FVector(140, 110, 75) }, { TEXT("Sphere"), Mint, FVector(0, -30, 110), FVector(130, 130, 120) }, { TEXT("Sphere"), Crab, FVector(85, 75, 55), FVector(70, 80, 50) }, { TEXT("Sphere"), Crab, FVector(-85, 75, 55), FVector(45, 55, 35) }, { TEXT("Sphere"), White, FVector(22, 65, 115), FVector(24, 24, 28) }, { TEXT("Sphere"), White, FVector(-22, 65, 115), FVector(24, 24, 28) } });
-	const FToy Mound("Sublet_Mound", { { TEXT("Sphere"), Sand, FVector::ZeroVector, FVector(780, 780, 330) }, { TEXT("Sphere"), Sand, FVector(220, 130, 0), FVector(420, 420, 220) }, { TEXT("Sphere"), Sand, FVector(-240, -90, 0), FVector(460, 460, 240) } });
-
-	/** Metres per second faster while he follows you, how often he looks for somebody new, and the highest step he climbs in cm. */
+	/** So much faster while he follows you, how often he looks for somebody new, and the highest step he climbs in cm. */
 	constexpr float Hurries = 1.4f, LooksEvery = 0.7f, Climbs = 210.f;
 	/** After following you he does his own thing for so long. */
 	constexpr float KeysRest = 15.f;
-	/** The claw or the house comes down so long after the move began. */
-	constexpr float Lands = 0.35f;
-	/** Seconds into a delivery: he is gone, he comes out, and it is over. */
-	constexpr float Sinks = 1.f, Bursts = 1.6f, Shipped = 2.2f;
+	/** Seconds into his moves: the claw comes down, the house lands, and when he may walk on after that. */
+	constexpr float ClawLands = 0.42f, HouseLands = 0.72f, ClawEnds = 0.9f, HouseEnds = 1.4f, Rises = 1.5f;
+	/** The middle of the claw's blow, from his own middle: so far in front and so far to his left, in cm. */
+	constexpr float ClawAhead = 800.f, ClawAside = 300.f;
+	/** Seconds into a delivery: the drill goes in, he is under the ground and moves, he bursts out, and it is over. */
+	constexpr float Drills = 0.7f, Under = 1.5f, Bursts = 2.f, Shipped = 3.f;
+	/** A pot leaves an old lobster's hands, and lies there in pieces for so long. */
+	constexpr float PotLeaves = 0.4f, PotLies = 3.f;
+	/** Metres per second at which his feet don't slide, for each kind of move, and where walking turns into running. */
+	constexpr float WalkFits = 5.f, RunFits = 10.f, DriveFits = 13.823f, RunsFrom = 7.f;
+	/** The hotel: the door takes them in, and he sits there until all of it is over. */
+	constexpr float DoorOpens = 0.5f, HotelEnds = 4.5f;
+	/** A flatmate's claw closes so long after the move began, and their legs can't go faster than so many times the clip. */
+	constexpr float Pinches = 0.23f, MatePinch = 0.6f, MateLegs = 3.5f;
+
+	/** What he lives in, and the ending of the moves that go with it. The hut and the villa share theirs. */
+	enum EHome : int32 { Hut, Villa, Hotel, Van, Parcel };
+	const TCHAR* const Endings[] = { TEXT("legs"), TEXT("legs"), TEXT("hotel"), TEXT("van"), TEXT("parcel") };
+	/** Where the chimney and the shutter sit on each home, in cm in Unreal's axes, and how big the shutter is. From places in his parts.json. */
+	const FVector Chimneys[] = { FVector(385, -155, 230), FVector(562, -275, 230), FVector(552, -275, 230), FVector(435, -25, 0), FVector(462, -140, 230) };
+	const FVector Shutters[] = { FVector(0, 282, 510), FVector(0, 325, 495), FVector(0, 482, 765), FVector(0, 355, 415), FVector(0, 355, 325) };
+	const FVector Shutter[] = { FVector(1, 1, 1), FVector(1.25, 1, .96), FVector(1.62, 1, 1.45), FVector(1.42, 1, 1.22), FVector(1.62, 1, .98) };
+	const TCHAR* const Legs[] = { TEXT("L1"), TEXT("L2"), TEXT("L3"), TEXT("R1"), TEXT("R2"), TEXT("R3") };
+	const FName Struts[] = { "M3_Strut_FL", "M3_Strut_FR", "M3_Strut_BL", "M3_Strut_BR" };
+	const FName Bodies[] = { "Flatmate_Teapot", "Flatmate_Boot", "Flatmate_Bucket" }, Seats[] = { "M5_Mate_Teapot", "M5_Mate_Boot", "M5_Mate_Bucket" };
+	const TCHAR* const MoveNames[] = { TEXT("slam"), TEXT("sit"), TEXT("rise"), TEXT("settle"), TEXT("throw_pot_L"), TEXT("throw_pot_R"), TEXT("check_in"), TEXT("ship"), TEXT("knocked_out"), TEXT("revive") };
+
 	constexpr int32 ShipCrowd = 6, HotelCrowd = 4;
-	constexpr float MatePace = 13.f, MateEvery = 1.5f, CheckIn = 0.4f;
+	constexpr float MatePace = 13.f, MateEvery = 1.5f;
 
 	struct FGuest { int32 Id = 0; FVector From = FVector::ZeroVector; double In = 0, Out = 0; };
-	struct FMate { FVector At = FVector::ZeroVector, To = FVector::ZeroVector; float Yaw = 0.f, Wait = 0.f, Look = 0.f; bool bGoes = false; FPropMemo Memo; };
+	struct FMate { FVector At = FVector::ZeroVector, To = FVector::ZeroVector; float Yaw = 0.f, Wait = 0.f, Look = 0.f, Bite = -1.f, Steps = 0.f; bool bGoes = false, bIn = true; FPropMemo Memo; };
 }
 
 class FSubletAct : public FShoreAct
@@ -52,21 +69,24 @@ public:
 
 	virtual void TiersChanged() override
 	{
-		if (IsPlain()) Dress();
+		Lives = A >= 6 ? Hotel : A >= 3 ? Villa : B >= 6 ? Parcel : B >= 3 ? Van : Hut;
 		Girth = 560.f;
-		T.SetBlock(bAway ? 0.f : 420.f);
-		if (!bAway) Loop("Home");
+		T.SetBlock(bAway ? 0.f : Blocks());
+		if (!bAway) Loop(For("home"));
+		LoopPace = 1.f;
 	}
 
 	virtual void KnockedOut(bool bOut) override
 	{
 		FShoreAct::KnockedOut(bOut);
-		Play(bOut ? "KnockedOut" : "Revive");
+		// He stays in the last pose until somebody repairs him, and gets up from there on his legs. If that was at home, he sits down by himself.
+		if (bOut) Play(For("knocked_out"));
+		else { StopMove(For("knocked_out")); Play(For("revive"), 1.f, 0.f); Loop(For("idle")); LoopPace = 1.f; bAway = true; T.SetBlock(0.f); StandsUntil = Now() + Rises; }
 		R.Noise(bOut ? "SubletOut" : "SubletVoice", T.GetActorLocation());
 		if (!bOut) return;
-		if (Ship >= 0.f) { Ship = -1.f; T.SetActorHiddenInGame(false); T.SetActorLocationAndRotation(At, FRotator(0, Yaw, 0)); }
+		if (Ship >= 0.f) { Ship = -1.f; StopMove("ship"); }
 		CheckOut(true);
-		FollowUntil = 0; Way.Reset(); Slam = -1.f; bWalks = false;
+		FollowUntil = 0; Way.Reset(); Slam = PotIn = -1.f; bWalks = false; Mounds.Reset();
 	}
 
 	virtual FVector Middle() const override { return bStands ? Home.GetLocation() : T.GetActorLocation(); }
@@ -75,6 +95,7 @@ public:
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override
 	{
 		if (Ship >= 0.f) { Deliver(Dt); return; }
+		if (Wants("Move")) Try();
 		const float Leash = Reach() * FSublet::Lease / 100.f;
 		const FVector2f Door(Home.GetLocation().X, Home.GetLocation().Y);
 		const ABuggyPawn* Car = R.Car();
@@ -97,9 +118,11 @@ public:
 			for (auto It = Rolled.CreateIterator(); It; ++It) if (Now() > It.Value()) It.RemoveCurrent();
 		}
 		const bool bHomeward = !bFollows && Prey == INDEX_NONE;
-		const float Stops = bHomeward ? 15.f : bFollows ? 450.f : Cm("SplashRadius") * 0.5f;
-		// He stands still for a blow.
-		if (Slam >= 0.f && Slam < 0.6f) bWalks = false;
+		// With his claw he stops so that it comes down on them, and with the house as close as he can.
+		const bool bHouse = A >= 3;
+		const float Stops = bHomeward ? 15.f : bFollows ? 450.f : bHouse ? Cm("SplashRadius") * 0.5f : ClawAhead;
+		// He stands still for a blow, for his guests, and until he is up.
+		if (Slam >= 0.f || Now() < StandsUntil) { bWalks = false; if (bAway) { Loop(For("idle")); LoopPace = 1.f; } }
 		else Walk(Dt, Stops, T.Stat("WalkSpeed") * 100.f * FSublet::Pace / 100.f * (bFollows ? Hurries : 1.f), bHomeward);
 
 		// ---- running people over on the way
@@ -118,18 +141,21 @@ public:
 		{
 			const float Was = Slam;
 			Slam += Dt;
+			const float Lands = bSits ? HouseLands : ClawLands;
 			if (Was < Lands && Slam >= Lands) Smash(Harder);
-			if (Slam > 1.f) Slam = -1.f;
+			if (Slam > (bSits ? HouseEnds : ClawEnds)) Slam = -1.f;
 		}
 		else if (T.Cooldown <= 0.f)
 		{
-			bool bAny = false;
-			C->Near(Here(), Cm("SplashRadius"), [&](FSurfer& S) { bAny |= OnFoot(S); });
-			if (bAny) { Rest(); Slam = 0.f; Play(A >= 3 ? "Sit" : "Slam"); Nudge(); }
+			// From his square he gets up first. Whoever stands right under him gets hit too, although the claw comes down in front.
+			const auto Any = [this](const FVector2f& Place) { bool bAny = false; C->Near(Place, Cm("SplashRadius"), [&](FSurfer& S) { bAny |= OnFoot(S); }); return bAny; };
+			const bool bAhead = !bHouse && Any(Claw());
+			if (bAway && Now() >= StandsUntil && (bAhead || Any(Here()))) { Rest(); Slam = 0.f; bSits = bHouse; bUnder = !bAhead; Play(For(bHouse ? "sit" : "slam")); }
 		}
 
 		// ---- from the balcony
-		if (T.Stat("PotEvery") > 0.f && Due("pot", T.Stat("PotEvery"))) ThrowPot(Harder);
+		if (T.Stat("PotEvery") > 0.f && Due("pot", T.Stat("PotEvery"))) { PotIn = PotLeaves; bGranny = !bGranny; Play(bGranny ? "throw_pot_L" : "throw_pot_R"); }
+		if (PotIn > 0.f && (PotIn -= Dt) <= 0.f) ThrowPot(Harder);
 
 		// ---- the hotel
 		const bool bNow = Wants("Moment");
@@ -137,7 +163,7 @@ public:
 		{
 			int32 N = 0;
 			C->Near(Here(), 1200.f, [&](FSurfer& S) { N += OnFoot(S) && !S.Info->bBoss; });
-			if (N > (bNow ? 0 : HotelCrowd) && (bNow || Due("hotel", T.Stat("HotelEvery")))) Welcome();
+			if (bAway && Slam < 0.f && Now() >= StandsUntil && N > (bNow ? 0 : HotelCrowd) && (bNow || Due("hotel", T.Stat("HotelEvery")))) Welcome();
 		}
 		CheckOut(false);
 
@@ -145,22 +171,27 @@ public:
 		Roommates(Dt, Door, Leash);
 
 		// ---- a parcel for the thickest crowd
-		if (T.Stat("ShipEvery") > 0.f && !bFollows && Guests.IsEmpty() && C->Alive() > (bNow ? 0 : ShipCrowd) && (bNow || Due("ship", T.Stat("ShipEvery"))))
+		const bool bToMe = Wants("ShipMe") && Car;
+		if (Lives == Parcel && (bToMe || (T.Stat("ShipEvery") > 0.f && !bFollows && Slam < 0.f && Guests.IsEmpty() && C->Alive() > (bNow ? 0 : ShipCrowd) && (bNow || Due("ship", T.Stat("ShipEvery"))))))
 		{
 			TArray<FVector> Taken;
 			for (const FShoreAct* O : FShore::All(R)) if (O != this && O->Tower().Info->Name == "HermitCrab") Taken.Add(O->Tower().GetActorLocation());
 			FVector To;
 			float Z;
-			if (Cluster(FVector2f(R.Map().Tank.X, R.Map().Tank.Y), 60000.f, Cm("ShipRadius"), 14, To, Taken) && FShore::CanStand(R, FVector2f(To.X, To.Y), To.Z + 60.f, Z))
+			if (bToMe) To = Car->GetActorLocation() + Car->GetActorForwardVector() * 2500.;
+			if ((bToMe || Cluster(FVector2f(R.Map().Tank.X, R.Map().Tank.Y), 60000.f, Cm("ShipRadius"), 14, To, Taken)) && FShore::CanStand(R, FVector2f(To.X, To.Y), To.Z + 60.f, Z))
 			{
 				ShipTo = FVector(To.X, To.Y, Z);
 				Ship = 0.f; Slam = -1.f; bWalks = false; Prey = INDEX_NONE; Way.Reset();
-				Leave();
-				Play("Ship"); R.Noise("SubletTape", T.GetActorLocation());
+				if (!bAway) { bAway = true; T.SetBlock(0.f); }
+				Loop(For("idle")); LoopPace = 1.f; Play("ship"); R.Noise("SubletTape", T.GetActorLocation());
 			}
 		}
 		if (bAway && T.Every("talk", 16.f)) R.Noise("SubletVoice", T.GetActorLocation() + FVector(0, 0, 900));
 	}
+
+	/** Whoever sleeps doesn't think. He sits down wherever he is. */
+	virtual void Always(float Dt) override { if (C->Special.Sleeps(T)) { bWalks = false; Loop(For("home")); LoopPace = 1.f; } }
 
 	virtual void MeetCar(float Dt, ABuggyPawn& Car) override
 	{
@@ -176,10 +207,19 @@ public:
 
 	virtual void Draw(FPropArt& Art) override
 	{
-		if (bAway) FToy::Put(Art, "Sublet_Sign", FTransform(Home.GetRotation(), Home.GetLocation()));
-		if (Ship >= Sinks * 0.8f) FToy::Put(Art, "Sublet_Mound", Stand(ShipTo, 0.f, Ship < Bursts ? 0.25f + 0.75f * (Ship - Sinks * 0.8f) / (Bursts - Sinks * 0.8f) : FMath::Max((Shipped - Ship) / (Shipped - Bursts), 0.02f)));
+		// On the corner of his square, so the doormat lies in the middle.
+		if (bAway) Art.Put("Sublet_Sign", FTransform(Home.GetRotation(), Home.TransformPosition(FVector(-260, 60, 0))));
+		// Earth around the hole where he goes in, and around the one where he comes out.
+		for (const FMound& M : Mounds) if (const float Is = float(Now() - M.From); Is > 0.f && Is < 2.6f) Art.Put("Sublet_Mound", Stand(M.At, 0.f, FMath::Clamp(FMath::Min(Is * 4.f, (2.6f - Is) * 3.f), 0.02f, 1.f)));
+		for (const FMound& M : Broken) if (const float Is = float(Now() - M.From); Is < PotLies) Art.Put("Flowerpot_Broken", Stand(M.At, float(M.At.X), FMath::Clamp((PotLies - Is) * 3.f, 0.02f, 1.f)));
 		const float Sec = float(FMath::Fmod(C->Clock(), 3600.0));
-		if (!T.IsKnockedOut()) for (FMate& M : Mates) FToy::Put(Art, "Flatmate", Stand(M.At, M.Yaw), M.bGoes ? "Walk" : M.Wait > MateEvery - 0.5f ? "Pinch" : "Idle", Sec + M.Look, &M.Memo, M.bGoes ? 9.f * FMath::Sin((Sec + M.Look) * 17.f) : 0.f);
+		if (!T.IsKnockedOut()) for (int32 i = 0; i < Mates.Num(); ++i)
+		{
+			FMate& M = Mates[i];
+			if (M.bIn) continue;
+			const bool bBites = M.Bite >= 0.f;
+			Art.Put(Bodies[i % 3], Stand(M.At, M.Yaw), bBites ? "Flatmate_Pinch" : M.bGoes ? "Flatmate_Walk" : "Flatmate_Idle", bBites ? M.Bite : M.bGoes ? M.Steps : Sec + M.Look, &M.Memo);
+		}
 		if (!FSublet::bWay) return;
 		R.Fx()->Disc(Home.GetLocation(), Reach() * FSublet::Lease / 100.f, Mint, 0.14f);
 		FVector From = T.GetActorLocation() + FVector(0, 0, 120);
@@ -189,32 +229,107 @@ public:
 protected:
 	virtual void Shape(float Dt) override
 	{
-		Beat(Dt);
-		Up = FMath::FInterpConstantTo(Up, bAway && !T.IsKnockedOut() ? 1.f : 0.f, Dt, 0.8f);
-		if (!Body) return;
-		const bool bRolls = B >= 3;
-		const float Hit = Slam < 0.f ? 0.f : Slam < Lands ? -Slam / Lands : FMath::Max(1.f - (Slam - Lands) / 0.5f, 0.f);
-		const float Sits = A >= 3 ? FMath::Max(Hit, 0.f) : 0.f, High = Up * (bRolls ? 0.55f : 1.f);
-		// Under his legs is a gate for your car, so the body goes up a long way.
-		const float Tall = FMath::Lerp(190.f, 700.f, High * (1.f - Sits * 0.8f)) + 12.f * FMath::Sin(Clock * 2.f) + (bWalks ? 22.f * FMath::Abs(FMath::Sin(Stride)) : 0.f);
-		Body->SetRelativeTransform(FTransform(Gaze(0.f, bWalks ? -3.f : 0.f) * FQuat(FVector::RightVector, FMath::DegreesToRadians(bWalks ? 4.f * FMath::Sin(Stride) : 0.f)), FVector(0, 0, Tall * (1.f - Sunk * 0.6f))));
-		House->SetRelativeTransform(FTransform(FQuat::Identity, FVector(0, -40, 90 - Sunk * 60.f), FVector(1.f + 0.04f * FMath::Max(A, B))));
-		Claw->SetRelativeRotation(Gaze(12.f * Hit, 40.f + (Hit < 0.f ? -Hit * 90.f : Hit * -50.f) - Sunk * 30.f).Rotator());
-		Stalks->SetRelativeScale3D(FVector(1, 1, 1.f - Sunk * 0.95f));
-		for (int32 i = 0; i < Legs.Num(); ++i)
+		const auto Goes = [this](FName Name) { return Playing(For(Name)) >= 0.f; };
+		// Two parts sit in another place on each home. The shutter falls in his moves, so that comes on top.
+		if (const int32 I = Piece("P2_Chimney"); I != INDEX_NONE) Pose[I].SetTranslation(Chimneys[Lives]);
+		if (const int32 I = Piece("HC_KO_Shutter"); I != INDEX_NONE) { Pose[I].SetTranslation(Shutters[Lives]); Pose[I].SetScale3D(Pose[I].GetScale3D() * Shutter[Lives]); }
+		Show("HC_KO_Shutter", Goes("knocked_out") || Goes("revive"));
+		Show("HC_Cloth", !bAway || Goes("rise") || Goes("settle"));
+		const float Mails = Playing("ship");
+		Show("M6_Tape_Mouth", Mails >= 0.3f); Show("M6_FX_Tape", Mails >= 0.f);
+		// Hot coals jump out of the chimney when he hits.
+		const float Hot = Slam < 0.f || T.Stat("BurnShare") <= 0.f ? -1.f : Slam - (bSits ? HouseLands : ClawLands);
+		Show("P2_FX_Coals", Hot > 0.f && Hot < 0.45f);
+		if (const int32 I = Piece("P2_FX_Coals"); I != INDEX_NONE) Pose[I].AddToTranslation(FVector(0, 0, 700.f * Hot - 1500.f * Hot * Hot));
+		// Whoever is out working doesn't look out of the window.
+		for (int32 i = 0; i < Mates.Num(); ++i) if (!Mates[i].bIn) Show(Seats[i % 3], false);
+		if (C->Special.Sleeps(T))
 		{
-			// From the body down to a foot on the ground. Three step while the other three stand.
-			const float X = i % 2 ? 1.f : -1.f, Row = float(i / 2 - 1), Phase = Stride + (i % 2 ? PI : 0.f) + (i / 2 == 1 ? PI : 0.f);
-			const FVector Hip(X * 210., Row * 170., 0.);
-			const FVector Foot(X * FMath::Lerp(330.f, 520.f, Up), Row * FMath::Lerp(230.f, 330.f, Up) + (bWalks ? 120.f * FMath::Sin(Phase) : 0.f), -Tall * (1.f - Sunk * 0.6f) + (bWalks ? 90.f * FMath::Max(FMath::Cos(Phase), 0.f) : 0.f));
-			const FVector Knee = (Hip + Foot) * 0.5 + FVector(X * 190., 0, 170. + 120. * Up);
-			const auto Bone = [](UStaticMeshComponent* S, const FVector& From, const FVector& To, float Thick) { const FVector D = To - From; S->SetRelativeTransform(FTransform(FQuat::FindBetweenNormals(FVector::UpVector, D.GetSafeNormal()), From + D * 0.5, FVector(Thick, Thick, D.Size() / 100.))); };
-			Bone(Legs[i].Thigh, Hip, Knee, 0.75f); Bone(Legs[i].Shin, Knee, Foot, 0.55f);
-			Legs[i].Shoe->SetRelativeLocation(Foot + FVector(0, 20, 35));
+			for (const FName Lid : { FName("HC_Lid_L"), FName("HC_Lid_R") }) if (const int32 I = Piece(Lid); I != INDEX_NONE) Pose[I].SetRotation(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(-116.f)));
+			Show("HC_Brow_R", false); // the nightcap goes there
 		}
+		// Feet and wheels follow the ground. Not while he jumps, drills or lies down.
+		const bool bLevel = !FSublet::bFeet || T.IsKnockedOut() || Mails >= 0.f || Goes("revive") || Goes("sit") || Goes("check_in");
+		Firm = FMath::FInterpConstantTo(Firm, !bAway || bLevel ? 0.f : 1.f, Dt, 4.f);
+		if (Lives == Van) Roll(Dt); else for (int32 i = 0; i < 6; ++i) Plant(i, Dt);
 	}
 
 private:
+	/** The version of a move that goes with his home. Some exist only once. */
+	FName For(FName Name) const
+	{
+		const FName Own(*(Name.ToString() + TEXT("_") + Endings[Lives]));
+		return AllMoves() && AllMoves()->Find(Own) ? Own : Name;
+	}
+	/** How much room he needs at home. */
+	float Blocks() const { return Lives == Van ? 480.f : 420.f; }
+	/** Where his claw comes down. */
+	FVector2f Claw() const { const FVector P = T.GetActorLocation() + T.GetActorRightVector() * double(ClawAhead) + T.GetActorForwardVector() * double(ClawAside); return FVector2f(float(P.X), float(P.Y)); }
+
+	/** The ground, or what stands under him at home. */
+	float Floor(const FVector2f& P, float FromZ) const
+	{
+		if (T.Site && T.Site->Base > 0.f)
+		{
+			const FVector In = Home.InverseTransformPosition(FVector(P.X, P.Y, Home.GetLocation().Z));
+			if (FMath::Abs(In.X) < FSublet::Foot && FMath::Abs(In.Y) < FSublet::Foot) return float(Home.GetLocation().Z);
+		}
+		return C->Ground(P, FromZ);
+	}
+	/** How far the ground under a point of him is above the ground in his middle. */
+	float Rise(const FVector& Mine) const
+	{
+		const FVector P = T.GetActorTransform().TransformPosition(Mine);
+		return Firm > 0.f ? FMath::Clamp(Floor(FVector2f(float(P.X), float(P.Y)), float(P.Z)) - float(T.GetActorLocation().Z), -100.f, 200.f) * Firm : 0.f;
+	}
+	/** A part as it stands on the tower, with everything it hangs on. */
+	FTransform Whole(int32 I) const { FTransform Out = Pose[I]; for (int32 P = T.Pieces[I].Parent; P != INDEX_NONE; P = T.Pieces[P].Parent) Out = Out * Pose[P]; return Out; }
+
+	/** Puts one foot on the ground: the thigh and the shin turn until the ankle is where it should be, and the knee stays on its side. */
+	void Plant(int32 Leg, float Dt)
+	{
+		const FString Which = Legs[Leg];
+		const int32 Thigh = Piece(FName(*(TEXT("HC_Thigh_") + Which))), Shin = Piece(FName(*(TEXT("HC_Shin_") + Which))), Foot = Piece(FName(*(TEXT("HC_Foot_") + Which))), Shoe = Piece(FName(*(TEXT("M1_Shoe_") + Which)));
+		if (Thigh == INDEX_NONE || Shin == INDEX_NONE || Foot == INDEX_NONE) return;
+		const FTransform Top = Whole(Thigh), Mid = Whole(Shin), End3 = Whole(Foot);
+		const FVector Hip = Top.GetLocation(), Knee = Mid.GetLocation(), Ankle = End3.GetLocation();
+		Lifts[Leg] = FMath::FInterpTo(Lifts[Leg], Rise(Ankle), Dt, 14.f);
+		if (FMath::Abs(Lifts[Leg]) < 1.f) return;
+		const double Upper = FVector::Dist(Hip, Knee), Lower = FVector::Dist(Knee, Ankle);
+		FVector To = Ankle + FVector(0, 0, Lifts[Leg]) - Hip;
+		const double Far = FMath::Clamp(To.Size(), FMath::Abs(Upper - Lower) + 1., (Upper + Lower) * 0.999);
+		To = To.GetSafeNormal();
+		const double Along = (Upper * Upper - Lower * Lower + Far * Far) / (2. * Far), Out = FMath::Sqrt(FMath::Max(Upper * Upper - Along * Along, 0.));
+		const FVector Bend = ((Knee - Hip) - To * ((Knee - Hip) | To)).GetSafeNormal(), NewKnee = Hip + To * Along + Bend * Out, NewAnkle = Hip + To * Far;
+		const FQuat TopNow = FQuat::FindBetweenVectors(Knee - Hip, NewKnee - Hip) * Top.GetRotation(), MidNow = FQuat::FindBetweenVectors(Ankle - Knee, NewAnkle - NewKnee) * Mid.GetRotation();
+		const FQuat Hang = Top.GetRotation() * Pose[Thigh].GetRotation().Inverse(); // of what the thigh hangs on
+		Pose[Thigh].SetRotation((Hang.Inverse() * TopNow).GetNormalized());
+		Pose[Shin].SetRotation((TopNow.Inverse() * MidNow).GetNormalized());
+		// The foot stays as flat as it was.
+		const FQuat Flat = (MidNow.Inverse() * End3.GetRotation()).GetNormalized();
+		Pose[Foot].SetRotation(Flat);
+		if (Shoe != INDEX_NONE) Pose[Shoe].SetRotation(Flat);
+	}
+
+	/** The four wheels go up and down on their struts. */
+	void Roll(float Dt)
+	{
+		for (int32 i = 0; i < 4; ++i) if (const int32 I = Piece(Struts[i]); I != INDEX_NONE)
+		{
+			Lifts[i] = FMath::FInterpTo(Lifts[i], FMath::Min(Rise(Pose[I].GetTranslation()), 100.f), Dt, 14.f);
+			Pose[I].AddToTranslation(FVector(0, 0, Lifts[i]));
+		}
+	}
+
+	/** The F1 menu plays one of his moves. Some only exist for one home. */
+	void Try()
+	{
+		StopMove(For("knocked_out"));
+		const FName Name = For(MoveNames[FMath::Clamp(FSublet::Move, 0, (int32)UE_ARRAY_COUNT(MoveNames) - 1)]);
+		StandsUntil = Now() + 3.0;
+		Play(Name, 1.f, FSublet::Move == 9 ? 0.f : 0.12f);
+	}
+
 	/** Close to the tank, close to him, and best of all many at once. Two of him don't go for the same crowd. */
 	const FSurfer* Choose(const FVector2f& Door, float Leash)
 	{
@@ -254,7 +369,8 @@ private:
 		if (bAway) return;
 		bAway = true;
 		T.SetBlock(0.f); // every car can drive under him
-		Play("Rise"); R.Noise("SubletRise", T.GetActorLocation());
+		StandsUntil = Now() + Rises;
+		Play(For("rise")); R.Noise("SubletRise", T.GetActorLocation());
 	}
 	void Arrive()
 	{
@@ -262,33 +378,48 @@ private:
 		bAway = false; bWalks = false;
 		At = Home.GetLocation(); Yaw = float(Home.Rotator().Yaw);
 		T.SetActorLocationAndRotation(At, Home.Rotator());
-		T.SetBlock(420.f);
+		T.SetBlock(Blocks());
 		R.LinkTowers();
-		Play("Settle"); Loop("Home");
+		Play(For("settle")); Loop(For("home")); LoopPace = 1.f;
 	}
 
 	void Walk(float Dt, float Stops, float Speed, bool bHomeward)
 	{
 		bWalks = false;
 		while (Step < Way.Num() - 1 && FVector::Dist2D(Way[Step], At) < 80.) ++Step;
-		if (!Way.IsValidIndex(Step)) { if (bHomeward && !bAway) return; Loop("Stand"); return; }
+		if (!Way.IsValidIndex(Step)) { if (!bAway) return; Waits(); return; }
 		// Whoever he goes to moves on meanwhile.
 		if (Step == Way.Num() - 1 && Prey != INDEX_NONE) if (const FSurfer* S = Find(Prey)) if (FVector::Dist2D(S->Pos, Way[Step]) < 900.) Way[Step] = S->Pos;
 		const FVector D = (Way[Step] - At) * FVector(1, 1, 0);
 		const float Left = D.Size();
-		if (Left <= (Step == Way.Num() - 1 ? Stops : 60.f)) { if (bHomeward) Arrive(); else if (bAway) Loop("Stand"); return; }
-		Leave();
+		if (Left <= (Step == Way.Num() - 1 ? Stops : 60.f))
+		{
+			if (!bAway) return;
+			// He turns to them, so that his claw comes down in their middle, and at home the way he always sits there.
+			const float Want = bHomeward ? float(Home.Rotator().Yaw) : YawOf(FVector2f(float(D.X), float(D.Y))) - 90.f + (A < 3 && Now() >= FollowUntil ? FMath::RadiansToDegrees(FMath::Atan2(ClawAside, ClawAhead)) : 0.f);
+			if (bHomeward || Left > 200.f) TurnTo(Want, Dt, 120.f);
+			if (bHomeward && FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw, Want)) < 3.f) { Arrive(); return; }
+			T.SetActorLocationAndRotation(At, FRotator(0, Yaw, 0));
+			Waits();
+			return;
+		}
+		if (!bAway) { Leave(); return; }
 		const float By = FMath::Min(Speed * Dt, Left);
 		At += D.GetSafeNormal() * double(By);
-		At.Z = FMath::FInterpTo(At.Z, double(C->Ground(FVector2f(At.X, At.Y), At.Z)), double(Dt), 9.);
-		const float Want = YawOf(FVector2f(float(D.X), float(D.Y))) - 90.f; // the art looks along +Y
-		Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(Yaw, Want), -200.f * Dt, 200.f * Dt);
+		At.Z = FMath::FInterpTo(At.Z, double(Floor(FVector2f(At.X, At.Y), At.Z)), double(Dt), 9.);
+		TurnTo(YawOf(FVector2f(float(D.X), float(D.Y))) - 90.f, Dt, 200.f); // the art looks along +Y
 		T.SetActorLocationAndRotation(At, FRotator(0, Yaw, 0));
-		bWalks = true; Stride += By / 95.f; FSublet::Walked += By / 100.f;
-		Loop(Now() < FollowUntil ? "Follow" : "Walk");
+		bWalks = true; FSublet::Walked += By / 100.f;
+		// The loop runs as fast as the ground goes by, so his feet don't slide.
+		const bool bFollows = Now() < FollowUntil, bRuns = !bFollows && Speed > RunsFrom * 100.f;
+		if (Lives == Van) { Loop(bFollows ? "follow_drive" : "drive"); LoopPace = Speed / 100.f / DriveFits; }
+		else { Loop(For(bFollows ? "follow" : bRuns ? "run" : "walk")); LoopPace = Speed / 100.f / (bRuns ? RunFits : WalkFits); }
 		if (T.Every("step", FMath::Clamp(300.f / FMath::Max(Speed, 1.f), 0.12f, 0.6f))) R.Noise("SubletStep", At);
 		Moved();
 	}
+
+	void Waits() { Loop(For("idle")); LoopPace = 1.f; }
+	void TurnTo(float Want, float Dt, float Fast) { Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(Yaw, Want), -Fast * Dt, Fast * Dt); }
 
 	/** Towers nearby help each other, and the road he stands on is a different one now. */
 	void Moved()
@@ -303,16 +434,17 @@ private:
 	void Smash(float Harder)
 	{
 		const float Wide = Cm("SplashRadius"), Damage = Hits("Damage") * Harder;
-		for (FSurfer* S : C->Gather(Here(), Wide))
+		const FVector2f Hit = bSits || bUnder ? Here() : Claw();
+		for (FSurfer* S : C->Gather(Hit, Wide))
 		{
 			if (!OnFoot(*S)) continue;
 			const float D = Damage * (Light(*S) || S->Info->bBoss ? 1.f : T.Stat("BigDamage", 1.f));
 			if (T.Stat("BurnShare") > 0.f) Ignite(*S, D * T.Stat("BurnShare"), T.Stat("BurnSeconds"));
 			C->Hurt(*S, D, Me());
 		}
-		const FVector P = T.GetActorLocation();
+		const FVector P(Hit.X, Hit.Y, Floor(Hit, float(T.GetActorLocation().Z)));
 		R.Fx()->Ring(P, Wide, T.Stat("BurnShare") > 0.f ? Coal : Mint, 0.35f); R.Fx()->Foam(P + FVector(0, 0, 60), 1.f);
-		R.Noise(A >= 3 ? "SubletSits" : "SubletSlam", P);
+		R.Noise(bSits ? "SubletSits" : "SubletSlam", P);
 	}
 
 	void ThrowPot(float Harder)
@@ -326,13 +458,15 @@ private:
 		if (Kites.Num() && (++Pots % 2 == 0 || !Cluster(Here(), Far, Cm("PotRadius"), 4, To))) { const FSurfer* S = Kites[T.Dice.RandHelper(Kites.Num())]; Who = S->Id; To = S->Pos; }
 		else if (!Cluster(Here(), Far, Cm("PotRadius"), 4, To)) return;
 		FThrown P;
-		P.Piece = "Flowerpot"; P.From = T.GetActorLocation() + FVector(0, 0, 1150); P.To = To;
+		P.Piece = "Flowerpot"; P.From = A >= 6 ? T.GetActorLocation() + FVector(0, 0, 2000) : Spot(bGranny ? "P4_Pot_L" : "P4_Pot_R"); P.To = To; // the two old lobsters don't show at the hotel
 		P.Flight = 0.7f; P.Arch = 250.f;
 		if (Who != INDEX_NONE) P.Follow = [this, Who](FVector& Out) { const FSurfer* S = Find(Who); if (S) Out = S->Pos + FVector(0, 0, 60); return S != nullptr; };
 		P.Land = [this, Who, Harder](const FVector& Hit)
 		{
 			for (FSurfer* S : C->Gather(FVector2f(Hit.X, Hit.Y), Cm("PotRadius"))) if (Who != INDEX_NONE || OnFoot(*S)) C->Hurt(*S, Hits("PotDamage") * Harder, Me());
-			R.Fx()->Burst(Hit + FVector(0, 0, 40), 8, 0.7f, Crab, Mint);
+			R.Fx()->Burst(Hit + FVector(0, 0, 40), 8, 0.7f, Clay, Mint);
+			// Only the last few stay for a moment.
+			Broken.Add({ Hit, Now() }); if (Broken.Num() > 6) Broken.RemoveAt(0);
 			if (T.Every("crash", 0.15f)) R.Noise("SubletPot", Hit);
 		};
 		Throw(MoveTemp(P));
@@ -340,7 +474,10 @@ private:
 
 	// ---------------------------------------------------------------- the hotel
 
-	FVector Lobby() const { return T.GetActorLocation() + T.GetActorRightVector() * 330. + FVector(0, 0, 60); }
+	/** The revolving door is on the ground while he sits. */
+	FVector Lobby() const { return T.GetActorLocation() + T.GetActorRightVector() * 200. + FVector(0, 0, 30); }
+	/** The end of the laundry chute, high up on his right. */
+	FVector Chute() const { const int32 I = Piece("P6_Chute"); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1300) : T.Pieces[I].Part->GetComponentTransform().TransformPosition(FVector(-880, 210, 1080)); }
 
 	void Welcome()
 	{
@@ -351,15 +488,15 @@ private:
 			if (Free <= 0) break;
 			if (!OnFoot(*S) || S->Info->bBoss || S->Mood == ESurferMood::Fly) continue;
 			const FVector From = S->Pos;
-			if (!C->Hold(*S, Stay + 6.f, ESurferClip::Cheer, true)) continue;
+			if (!C->Hold(*S, Stay + 7.f, ESurferClip::Cheer, true)) continue;
 			Claim(*S);
 			--Free;
 			FGuest& G = Guests.AddDefaulted_GetRef();
 			G.Id = S->Id; G.From = From; G.In = Now();
-			G.Out = Now() + Stay + 0.07 * Guests.Num(); // one after the other
+			G.Out = Now() + DoorOpens + Stay + 0.03 * Guests.Num(); // one after the other, before he gets up again
 			++FSublet::Guests;
 		}
-		Play("Sit"); R.Noise("SubletHotel", T.GetActorLocation(), 1.2f);
+		Play("check_in"); StandsUntil = Now() + HotelEnds; R.Noise("SubletHotel", T.GetActorLocation(), 1.2f);
 	}
 
 	/** Guests on their way in, inside, and out through the laundry chute at the top. */
@@ -373,13 +510,13 @@ private:
 			const double Time = Now() - G.In;
 			if (!bAll && Now() < G.Out)
 			{
-				S->Pos = FMath::Lerp(G.From, Lobby(), FMath::Clamp(Time / CheckIn, 0., 1.));
-				if (Time > CheckIn) S->FlatUntil = Now() + 0.2; // inside, so nobody sees them
+				S->Pos = FMath::Lerp(G.From, Lobby(), FMath::Clamp((Time - 0.1) / DoorOpens, 0., 1.));
+				if (Time > DoorOpens + 0.1) S->FlatUntil = Now() + 0.2; // inside, so nobody sees them
 				continue;
 			}
 			Guests.RemoveAt(i);
 			S->FlatUntil = 0;
-			S->Pos = S->Was = T.GetActorLocation() + FVector(0, 0, bAll ? 300 : 1900);
+			S->Pos = S->Was = bAll ? T.GetActorLocation() + FVector(0, 0, 300) : Chute();
 			// Back the way they came, and without their towels.
 			const FVector2f Back = (C->BackFrom(*S, 20.f) - S->Flat()).GetSafeNormal();
 			const FVector Fly(Back.X * 900.f + T.Dice.FRandRange(-350.f, 350.f), Back.Y * 900.f + T.Dice.FRandRange(-350.f, 350.f), bAll ? 300.f : 700.f);
@@ -404,13 +541,28 @@ private:
 		{
 			FMate& M = Mates[i];
 			M.Wait -= Dt;
+			if (M.bIn) M.At = T.GetActorLocation();
+			if (M.Bite >= 0.f)
+			{
+				// The claw closes a moment after they got there.
+				const float Was = M.Bite;
+				M.Bite += Dt;
+				if (Was < Pinches && M.Bite >= Pinches)
+				{
+					for (FSurfer* S : C->Gather(FVector2f(M.At.X, M.At.Y), Cm("MateRadius"))) if (OnFoot(*S)) C->Hurt(*S, Hits("MateDamage"), Me());
+					R.Fx()->Foam(M.At + FVector(0, 0, 60), 0.5f);
+					if (T.Every("pinch", 0.2f)) R.Noise("SubletPinch", M.At);
+				}
+				if (M.Bite > MatePinch) M.Bite = -1.f;
+				continue;
+			}
 			if (M.Wait <= 0.f && !M.bGoes)
 			{
 				// Everybody to a crowd of their own.
 				TArray<FVector> Taken;
 				for (int32 k = 0; k < Mates.Num(); ++k) if (k != i && Mates[k].bGoes) Taken.Add(Mates[k].To);
 				M.bGoes = Cluster(Door, Leash, Cm("MateRadius"), 4, M.To, Taken);
-				if (!M.bGoes) { M.To = T.GetActorLocation() + FVector(FMath::Cos(i * 2.1f), FMath::Sin(i * 2.1f), 0) * 600.; M.Wait = 0.3f; }
+				if (M.bGoes) M.bIn = false; else { M.To = T.GetActorLocation(); M.Wait = 0.3f; }
 			}
 			const FVector D = (M.To - M.At) * FVector(1, 1, 0);
 			const float Left = D.Size();
@@ -419,13 +571,11 @@ private:
 				M.At += D.GetSafeNormal() * double(FMath::Min(MatePace * 100.f * Dt, Left));
 				M.At.Z = C->Ground(FVector2f(M.At.X, M.At.Y), M.At.Z);
 				M.Yaw = YawOf(FVector2f(float(D.X), float(D.Y)));
+				M.Steps += MateLegs * Dt;
 				if (Left > 180.f) continue;
 			}
-			if (!M.bGoes) continue;
-			M.bGoes = false; M.Wait = Wait(MateEvery);
-			for (FSurfer* S : C->Gather(FVector2f(M.At.X, M.At.Y), Cm("MateRadius"))) if (OnFoot(*S)) C->Hurt(*S, Hits("MateDamage"), Me());
-			R.Fx()->Foam(M.At + FVector(0, 0, 60), 0.5f);
-			if (T.Every("pinch", 0.2f)) R.Noise("SubletPinch", M.At);
+			if (!M.bGoes) { M.bIn = true; continue; } // nobody left, so back in and to the window
+			M.bGoes = false; M.Wait = Wait(MateEvery); M.Bite = 0.f;
 		}
 	}
 
@@ -433,13 +583,13 @@ private:
 	{
 		const float Was = Ship;
 		Ship += Dt;
-		if (Ship < Sinks) { T.SetActorLocationAndRotation(At - FVector(0, 0, 1700. * FMath::Square(Ship / Sinks)), FRotator(0, Yaw + 360.f * Ship, 0)); if (T.Every("drill", 0.15f)) R.Fx()->Burst(At, 5, 0.8f, Sand, Card, 0.f); return; }
-		if (Was < Sinks) { T.SetActorHiddenInGame(true); R.Noise("SubletDrill", ShipTo); }
+		// The move does the digging. He is moved while nobody can see him.
+		if (Was < Drills && Ship >= Drills) { Mounds.Reset(); Mounds.Add({ At, Now() }); Mounds.Add({ ShipTo, Now() + Under - Drills }); }
+		if (Ship >= Drills && Ship < Under && T.Every("drill", 0.15f)) R.Fx()->Burst(At, 5, 0.8f, Sand, Card, 0.f);
+		if (Was < Under && Ship >= Under) { At = ShipTo; T.SetActorLocationAndRotation(At, FRotator(0, Yaw, 0)); R.Noise("SubletDrill", ShipTo); }
 		if (Ship < Bursts) return;
 		if (Was < Bursts)
 		{
-			At = ShipTo;
-			T.SetActorHiddenInGame(false);
 			const float Wide = Cm("ShipRadius");
 			for (FSurfer* S : C->Gather(FVector2f(At.X, At.Y), Wide))
 			{
@@ -453,62 +603,22 @@ private:
 			R.Noise("SubletShipped", At, 1.4f);
 			Moved();
 		}
-		// Out of the ground again.
-		const float Q = FMath::Min((Ship - Bursts) / (Shipped - Bursts), 1.f);
-		T.SetActorLocationAndRotation(At - FVector(0, 0, 900. * FMath::Square(1.f - Q)), FRotator(0, Yaw, 0));
 		if (Ship >= Shipped) Ship = -1.f;
 	}
 
-	// ---------------------------------------------------------------- until his model is there
-
-	struct FLeg { UStaticMeshComponent* Thigh = nullptr, *Shin = nullptr, *Shoe = nullptr; };
-
-	void Dress()
-	{
-		if (!Body)
-		{
-			Body = Joint(T.GetRootComponent(), FVector(0, 0, 190));
-			Put(Body, TEXT("Sphere"), Crab, FVector(0, 60, 0), FVector(560, 520, 300));
-			Put(Body, TEXT("Cube"), Navy, FVector(0, 322, -20), FVector(50, 12, 130)); // the tie
-			Stalks = Joint(Body, FVector(0, 250, 90));
-			for (const float X : { -90.f, 90.f }) Put(Stalks, TEXT("Cylinder"), CrabDark, FVector(X, 0, 90), FVector(34, 34, 200));
-			Eyes(Stalks, FVector(0, 10, 225), 90.f, 105.f);
-			Claw = Joint(Body, FVector(300, 170, 30));
-			Put(Claw, TEXT("Cylinder"), CrabDark, FVector(40, 0, -100), FVector(110, 110, 230));
-			Put(Claw, TEXT("Sphere"), Crab, FVector(60, 30, -290), FVector(300, 230, 330));
-			Put(Claw, TEXT("Sphere"), Crab, FVector(-30, 60, -440), FVector(120, 150, 230));
-			Knocker = Put(Claw, TEXT("Sphere"), Sand, FVector(90, 150, -300), FVector(170, 90, 170));
-			USceneComponent* Hand = Joint(Body, FVector(-300, 170, 10));
-			Put(Hand, TEXT("Sphere"), Crab, FVector(0, 60, -110), FVector(130, 160, 130));
-			Put(Hand, TEXT("Cube"), Cream, FVector(20, 130, -60), FVector(120, 14, 160), FRotator(0, 0, 20)); // the clipboard
-			for (int32 i = 0; i < 6; ++i)
-			{
-				FLeg& L = Legs.AddDefaulted_GetRef();
-				L.Thigh = Put(Body, TEXT("Cylinder"), Crab, FVector::ZeroVector, FVector(75, 75, 100));
-				L.Shin = Put(Body, TEXT("Cylinder"), CrabDark, FVector::ZeroVector, FVector(55, 55, 100));
-				L.Shoe = Put(Body, TEXT("Sphere"), CrabDark, FVector::ZeroVector, FVector(110, 170, 80));
-			}
-			House = Joint(Body, FVector(0, -40, 90));
-			// One house per main path, and the small hut before that.
-			const auto Room = [this](const FVector& Mid, const FVector& Size, const FLinearColor& Color, int32 Kind, const TCHAR* Shape = TEXT("Cube"), const FRotator& Turned = FRotator::ZeroRotator) { Walls.Add({ Put(House, Shape, Color, Mid, Size, Turned), Kind }); };
-			Room(FVector(0, -40, 240), FVector(400, 380, 380), Mint, 0); Room(FVector(0, -40, 520), FVector(480, 460, 200), White, 0, TEXT("Cone")); Room(FVector(0, 155, 190), FVector(150, 14, 260), Cream, 0);
-			Room(FVector(0, -40, 250), FVector(760, 620, 440), White, 1); Room(FVector(0, -60, 600), FVector(560, 480, 280), White, 1); Room(FVector(0, -40, 485), FVector(800, 660, 30), Mint, 1); Room(FVector(0, 275, 190), FVector(170, 14, 300), Mint, 1);
-			Room(FVector(0, -80, 860), FVector(600, 520, 260), Cream, 2); Room(FVector(0, -40, 1000), FVector(660, 560, 30), Mint, 2);
-			Room(FVector(0, -80, 1190), FVector(560, 480, 360), White, 3); Room(FVector(0, -80, 1460), FVector(170, 170, 240), Sand, 3, TEXT("Cylinder"));
-			Room(FVector(0, -40, 270), FVector(460, 760, 400), Mint, 4, TEXT("Sphere")); Room(FVector(0, -40, 190), FVector(450, 780, 160), Cream, 4); Room(FVector(0, 330, 300), FVector(300, 30, 130), Teal, 4);
-			Room(FVector(0, -40, 380), FVector(640, 640, 700), Card, 5); Room(FVector(0, -40, 735), FVector(150, 650, 14), Cream, 5);
-			Sign = Write(House, TEXT("GRAND HOTEL"), FVector(0, 205, 1230), 90.f, FColor(250, 200, 90));
-			Chimney = Put(House, TEXT("Cylinder"), CrabDark, FVector(-290, -200, 520), FVector(110, 110, 420));
-		}
-		// 0 the hut, 1 the villa, 2 its extension, 3 the hotel, 4 the camper van, 5 the parcel.
-		for (const FWall& W : Walls) W.Part->SetVisibility(W.Kind == 0 ? A < 3 && B < 3 : W.Kind == 1 ? A >= 3 : W.Kind == 2 ? A >= 5 : W.Kind == 3 ? A >= 6 : W.Kind == 4 ? B >= 3 && B < 6 : B >= 6);
-		Sign->SetVisibility(A >= 6); Chimney->SetVisibility(A >= 2); Knocker->SetVisibility(A >= 1);
-		for (const FLeg& L : Legs) Tint(L.Shoe, B >= 1 ? White : CrabDark);
-	}
-
+	/** Something that lies on the ground for a moment. */
+	struct FMound { FVector At = FVector::ZeroVector; double From = 0; };
 	FTransform Home;
 	FVector At = FVector::ZeroVector, ShipTo = FVector::ZeroVector;
-	float Yaw = 0.f, Slam = -1.f, Ship = -1.f, Stride = 0.f, Up = 0.f;
+	EHome Lives = Hut;
+	/** Until then he stays where he is. */
+	double StandsUntil = 0;
+	float Yaw = 0.f, Slam = -1.f, Ship = -1.f, PotIn = -1.f;
+	/** How far each foot or wheel is above or below where the move has it, in cm, and how much of that counts right now. */
+	float Lifts[6] = {}, Firm = 0.f;
+	/** The blow right now: with the house, and with the claw on somebody right under him. */
+	bool bSits = false, bUnder = false, bGranny = false;
+	TArray<FMound> Mounds, Broken;
 	bool bStands = false, bAway = false, bWalks = false, bFollowed = false;
 	double FollowUntil = 0, HomeUntil = 0;
 	int32 Prey = INDEX_NONE, Step = 0, Pots = 0;
@@ -518,13 +628,11 @@ private:
 	TMap<int32, double> NotNow, Rolled;
 	TArray<FGuest> Guests;
 	TArray<FMate> Mates;
-	// Kept alive by the tower.
-	struct FWall { UStaticMeshComponent* Part; int32 Kind; };
-	USceneComponent* Body = nullptr, *House = nullptr, *Claw = nullptr, *Stalks = nullptr;
-	UStaticMeshComponent* Knocker = nullptr, *Chimney = nullptr;
-	UTextRenderComponent* Sign = nullptr;
-	TArray<FWall> Walls;
-	TArray<FLeg> Legs;
 };
+
+TArray<FString> FSublet::Moves()
+{
+	return { TEXT("Claw"), TEXT("Sit down on them"), TEXT("Get up"), TEXT("Settle"), TEXT("Granny throws"), TEXT("Grandpa throws"), TEXT("Check in (Grand Hotel)"), TEXT("Ship (parcel)"), TEXT("Knocked out"), TEXT("Back on his feet") };
+}
 
 TSharedPtr<FTowerAct> MakeSublet(ATowerActor& Tower) { return MakeShared<FSubletAct>(Tower); }
