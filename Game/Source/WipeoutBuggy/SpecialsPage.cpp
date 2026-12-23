@@ -1,0 +1,48 @@
+// The enemies with a job of their own, on the page "Newer enemies" of the F1 menu. Which one to drop in is chosen at the top of that page, in EnemiesPage.cpp.
+#include "Crowd.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "SpecialEnemies.h"
+#include "TunePanel.h"
+
+#ifdef WITH_SPECIAL_ENEMIES // from Crowd.h, once docs/newest-enemies/hooks.patch is in
+namespace SpecialsPage
+{
+	/** A number from data/enemy_moves.csv. Show turns it into what people read, for example a share into percent. */
+	static void Line(FTunePage& P, const TCHAR* Name, const TCHAR* Unit, const TCHAR* Stat, double Step, double Least, double Most, int32 Digits, double Show = 1.0)
+	{
+		const FName S(Stat);
+		P.Number(Name, Unit, FName(*(FString(TEXT("Special")) + Stat)), Step, Least, Most, Digits, [S, Show] { return FSpecialEnemies::Num(S) * Show; }, [S, Show](double V) { FSpecialEnemies::SetNum(S, (float)(V / Show)); });
+	}
+
+	static FTunePageMaker Specials(TEXT("Newer enemies"), 43, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		P.Switch(TEXT("Special enemies come in the waves"), "SpecialsOn", [] { return FSpecialEnemies::bInWaves; }, [](bool b) { FSpecialEnemies::bInWaves = b; });
+		P.Number(TEXT("How many of them"), TEXT("x"), "SpecialsMany", 0.25, 0, 5, 2, [] { return FSpecialEnemies::HowMany; }, [](double V) { FSpecialEnemies::HowMany = (float)V; }).Starts(1);
+		P.Switch(TEXT("Also those without a model of their own"), "SpecialsPlain", [] { return FSpecialEnemies::bWithoutModel; }, [](bool b) { FSpecialEnemies::bWithoutModel = b; });
+		P.Switch(TEXT("Simple shapes show who has no model yet"), "SpecialsShapes", [] { return FSpecialEnemies::bShapes; }, [](bool b) { FSpecialEnemies::bShapes = b; });
+		P.Action(TEXT("The closest one shows its next move"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); const FString Said = E ? E->ShowOff() : FString(); Me->Say(Said.IsEmpty() ? FString(TEXT("Nobody here who has a model of their own")) : Said); }, [] { const FSpecialEnemies* E = FSpecialEnemies::Get(); return E ? E->Say() : FString(); });
+		P.Action(TEXT("Somebody takes the closest one's things"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); if (!E || !E->RobClosest()) Me->Say(TEXT("Nobody here who still has something")); });
+
+		Line(P, TEXT("Worried mum: how big she is"), TEXT("x"), TEXT("MumSize"), 0.05, 0.5, 3, 2);
+		Line(P, TEXT("Worried mum: dresses the others every"), TEXT("s"), TEXT("DressEvery"), 0.5, 1.5, 20, 1);
+		Line(P, TEXT("Worried mum: how far"), TEXT("m"), TEXT("DressReach"), 1, 2, 40, 0);
+		Line(P, TEXT("Worried mum: how many at a time"), TEXT(""), TEXT("DressCount"), 1, 0, 20, 0);
+		Line(P, TEXT("Worried mum: extra health for each piece"), TEXT("%"), TEXT("GearHealth"), 10, 0, 300, 0, 100);
+		Line(P, TEXT("Beachcomber: XP in his sack"), TEXT(""), TEXT("SackXp"), 5, 5, 300, 0);
+		Line(P, TEXT("Melon dad: stops this far away"), TEXT("m"), TEXT("ThrowFrom"), 5, 20, 200, 0);
+		Line(P, TEXT("Melon dad: how often at the car"), TEXT("%"), TEXT("MelonCarChance"), 5, 0, 100, 0, 100);
+		P.Switch(TEXT("Cardboard sneak: towers see him"), "SpecialsSeen", [] { return FSpecialEnemies::bTowersSeeSneaks; }, [](bool b) { FSpecialEnemies::bTowersSeeSneaks = b; });
+		Line(P, TEXT("Hitchhiker: jumps on below"), TEXT("m/s"), TEXT("JumpBelow"), 1, 0, 60, 0);
+		Line(P, TEXT("Hitchhiker: how much each one slows you"), TEXT("%"), TEXT("RiderSlows"), 1, 0, 20, 0, 100);
+		Line(P, TEXT("Sandcastle: takes this long to build"), TEXT("s"), TEXT("BuildSeconds"), 1, 1, 30, 0);
+		Line(P, TEXT("Sandcastle: small surfers from one"), TEXT(""), TEXT("Guests"), 1, 1, 60, 0);
+		Line(P, TEXT("Balloon seller: balloons"), TEXT(""), TEXT("Balloons"), 1, 1, 20, 0);
+		Line(P, TEXT("Lullaby singer: towers sleep for"), TEXT("s"), TEXT("SleepSeconds"), 1, 1, 60, 0);
+		Line(P, TEXT("Twins: time to beat the second one"), TEXT("s"), TEXT("WakeSeconds"), 0.5, 0.5, 20, 1);
+		Line(P, TEXT("Tire roller: how far a rammed tire rolls"), TEXT("m"), TEXT("RollBack"), 5, 5, 100, 0);
+	});
+}
+
+#endif
