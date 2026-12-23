@@ -79,4 +79,10 @@ namespace WeaponClips
 	template <class E> constexpr E Thrown() { if constexpr (requires { E::Thrown; }) return E::Thrown; else return E::Num; }
 	template <class E> constexpr E Huddled() { if constexpr (requires { E::Huddled; }) return E::Huddled; else return E::Num; }
 	template <class E> constexpr E Wrapped() { if constexpr (requires { E::Wrapped; }) return E::Wrapped; else return E::Num; }
+	// The merged weapons Slip and slide, Flamingo blender and Crab bombers
+	template <class E> constexpr E BobRide() { if constexpr (requires { E::BobRide; }) return E::BobRide; else return E::Num; }
+	template <class E> constexpr E CamelSpin() { if constexpr (requires { E::CamelSpin; }) return E::CamelSpin; else return E::Num; }
+	template <class E> constexpr E Pirouette() { if constexpr (requires { E::Pirouette; }) return E::Pirouette; else return E::Num; }
+	template <class E> constexpr E Kart() { if constexpr (requires { E::Kart; }) return E::Kart; else return E::Num; }
+	template <class E> constexpr E PitStop() { if constexpr (requires { E::PitStop; }) return E::PitStop; else return E::Num; }
 }
