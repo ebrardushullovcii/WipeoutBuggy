@@ -335,7 +335,6 @@ void ASpeedTest::Tick(float Dt)
 		GpuMs.Add(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
 		CrowdMoveSum += Round->Crowd()->MoveMs;
 		CrowdDrawSum += Round->Crowd()->DrawMs;
-		CostsLate = FFrameCost::At == GFrameCounter ? 0 : 1;
 		FCosts& C = Costs.AddDefaulted_GetRef();
 		for (int32 i = 0; i < FFrameCost::Num; ++i) C.Ms[i] = float(FFrameCost::Last[i]);
 	}
@@ -577,7 +576,6 @@ void ASpeedTest::SetupScene(const FSceneInfo& Scene)
 	Measure = Session.MeasureSeconds;
 	CrowdMoveSum = CrowdDrawSum = 0.0;
 	Costs.Reset(); Costs.Reserve(3000);
-	CostsLate = 0;
 	FrameMs.Reset(); GameMs.Reset(); RenderMs.Reset(); GpuMs.Reset();
 	FrameMs.Reserve(3000); GameMs.Reserve(3000); RenderMs.Reserve(3000); GpuMs.Reserve(3000);
 
@@ -674,21 +672,21 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 	R.Alive = Round->Crowd()->Alive();
 	R.Towers = Round->AllTowers().Num();
 	R.Weapons = Round->Arms()->Load.Weapons.Num();
-	if (const int32 Count = FMath::Min(Costs.Num() - CostsLate, GameMs.Num()); Count > 0)
+	if (const int32 Count = FMath::Min(Costs.Num(), GameMs.Num()); Count > 0)
 	{
 		// Before the lists get sorted: what was different in the slowest frames
 		TArray<int32> Slow;
 		for (int32 i = 0; i < Count; ++i)
 		{
 			Slow.Add(i);
-			for (int32 k = 0; k < FFrameCost::Num; ++k) R.Cost[k] += Costs[i + CostsLate].Ms[k] / Count;
+			for (int32 k = 0; k < FFrameCost::Num; ++k) R.Cost[k] += Costs[i].Ms[k] / Count;
 		}
 		Slow.Sort([this](int32 A, int32 B) { return FrameMs[A] > FrameMs[B]; });
 		Slow.SetNum(FMath::Min(Count, FMath::Max(Count / 100, 1)));
 		for (const int32 i : Slow)
 		{
 			R.SlowGameMs += GameMs[i] / Slow.Num();
-			for (int32 k = 0; k < FFrameCost::Num; ++k) R.SlowCost[k] += Costs[i + CostsLate].Ms[k] / Slow.Num();
+			for (int32 k = 0; k < FFrameCost::Num; ++k) R.SlowCost[k] += Costs[i].Ms[k] / Slow.Num();
 		}
 		for (int32 k = 0; k < FFrameCost::Num; ++k) { R.CostMs += R.Cost[k]; R.SlowCostMs += R.SlowCost[k]; }
 	}

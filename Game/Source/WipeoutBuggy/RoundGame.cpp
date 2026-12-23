@@ -293,7 +293,6 @@ void ARoundGame::StartWave()
 void ARoundGame::Tick(float Dt)
 {
 	Super::Tick(Dt);
-	FFrameCost::NextFrame();
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
