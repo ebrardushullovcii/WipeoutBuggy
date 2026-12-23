@@ -50,6 +50,7 @@ FlamingoBlender_PerGlass,FlamingoBlender,PerGlass,25
 FlamingoBlender_Glasses,FlamingoBlender,Glasses,12
 FlamingoBlender_PourMetres,FlamingoBlender,PourMetres,20
 FlamingoBlender_BossShare,FlamingoBlender,BossShare,0.03
+FlamingoBlender_HatSeconds,FlamingoBlender,HatSeconds,6
 NuclearDucks_On,NuclearDucks,On,1
 NuclearDucks_FoamRadius,NuclearDucks,FoamRadius,8
 NuclearDucks_FoamApart,NuclearDucks,FoamApart,7

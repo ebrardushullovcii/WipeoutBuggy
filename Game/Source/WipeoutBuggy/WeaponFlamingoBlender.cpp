@@ -4,7 +4,7 @@
 
 /**
  * Flamingo blender: inflatable flamingo and saw wheels. Eleven flamingos in tutus made of saw fish dance Swan Lake in two rings around the car.
- * Round effect, Smoothie: whoever they beat ends up in the blender. Close to a boss, the whole jug goes over him.
+ * Round effect, Smoothie: whoever they beat ends up in the jug around the blender. Close to a boss, all of it goes over him, and he is a milkshake for a while.
  */
 class FFlamingoBlenderAct : public FWearAct
 {
@@ -18,10 +18,17 @@ class FFlamingoBlenderAct : public FWearAct
 
 	/** The jug: how many are in it, and how many of its glasses have rung already. */
 	int32 Blended = 0, Rung = 0;
+	/** When the ring last hit somebody, and when the jug last went over and how full it was. */
+	double Struck = -100, PouredAt = -100;
+	float PouredFrom = 0;
 	/** What flies towards a boss right now. T is below 0 while nothing does. */
 	struct FPour { float T = -1; int32 Boss = 0, Glasses = 0; FVector From = FVector::ZeroVector, To = FVector::ZeroVector; } Pour;
 	struct FPuddle { FVector At = FVector::ZeroVector; float T = 0, Wide = 0; };
 	TArray<FPuddle> Puddles;
+	/** Whipped cream, a cherry and a straw on the boss's head. T is since it landed, Gone since it started to melt. */
+	struct FHat { int32 Boss = 0; float T = 0, Left = 0, Gone = 0; FTransform At; FPropMemo Memo; };
+	TArray<FHat> Hats;
+	FPropMemo Jug, Blob;
 
 	/** Where the rings are, as a share of the reach: 5.9 and 11.1 m of 14. A tutu reaches 2.9 m to each side, so together they cover all of it. */
 	static constexpr float InnerAt = 5.9f / 14.f, OuterAt = 11.1f / 14.f, InnerTurns = 55.f, OuterTurns = -38.f;
@@ -29,20 +36,21 @@ class FFlamingoBlenderAct : public FWearAct
 	static constexpr float Notices = 1.7f, StaysFor = 2.5f;
 	/** Nobody dances in front of the camera: closer than the first they are gone, up to the second they come back. */
 	static constexpr float HideNear = 500.f, HideUntil = 750.f;
-	/** The sound of the pour hits after 0.45 s. */
-	static constexpr float Hits = 0.45f, DriesIn = 5.f, Arch = 420.f;
+	/** The sound of the pour hits after 0.45 s. In the art the smoothie leaves the jug at frame 6, and a jug that isn't nearly full must not play the clip that starts brim-full. */
+	static constexpr float Leaves = 5 / 30.f, Hits = 0.45f, NearlyFull = 0.85f, DriesIn = 5.f, Arch = 420.f;
 	static constexpr int32 MostTutus = 8;
 	static inline const FLinearColor Smoothie = FLinearColor(1.f, 0.24f, 0.5f), Cream = FLinearColor(1.f, 0.72f, 0.82f);
 
 public:
-	virtual TArray<FName> Pieces() const override { return { "SawBallerina", "Tutu" }; }
+	virtual TArray<FName> Pieces() const override { return { "SawBallerina", "Tutu", "SmoothieJug", "SmoothieBlob", "SmoothieSplash", "SmoothiePuddle", "SmoothieHat" }; }
 	/** The blender runs as long as they dance. */
 	virtual FPartClips Part() const override { return { IsDancing() ? TEXT("MusicBlender_Blend") : TEXT("MusicBlender_Idle"), TEXT(""), 1.f }; }
 	virtual void Clear() override
 	{
 		FMergeAct::Clear();
 		for (FDancer& D : Dancers) D = FDancer();
-		TurnIn = TurnOut = 0; Audience = -100; Blended = Rung = 0; Pour = FPour(); Puddles.Reset();
+		TurnIn = TurnOut = 0; Audience = -100; Blended = Rung = 0; Pour = FPour(); Puddles.Reset(); Hats.Reset();
+		Struck = PouredAt = -100; PouredFrom = 0;
 	}
 
 	virtual bool Fire(const FShot& W) override
@@ -51,6 +59,7 @@ public:
 		TArray<int32> Caught;
 		for (const FSurfer* S : Near(C, W.Reach, W)) Caught.Add(S->Id);
 		if (Caught.IsEmpty()) return false;
+		Struck = Now();
 		const int32 Serial = Round().Serial;
 		int32 Heard = 0;
 		for (const int32 Id : Caught)
@@ -79,12 +88,14 @@ public:
 
 	virtual void Move(float Dt) override
 	{
+		WatchPart(); // without it PartShown() is never true, and there is no jug
 		Dance(Dt);
 		if (Level() == 0) { Blended = Rung = 0; }
 		if (AskedFor()) Blended = PerGlass() * FMath::RoundToInt(Effect(TEXT("Glasses")));
 		Ring();
 		for (FPuddle& P : Puddles) P.T += Dt;
 		Puddles.RemoveAll([](const FPuddle& P) { return P.T >= DriesIn; });
+		MoveHats(Dt);
 		if (Pour.T < 0.f) LookForBoss(); else PourOn(Dt);
 	}
 
@@ -92,7 +103,10 @@ public:
 	{
 		DrawDancers();
 		DrawJug();
-		for (const FPuddle& P : Puddles) Fx().Disc(P.At + Skyward(8), P.Wide * Eased(P.T * 4.f), Smoothie, 0.75f * FMath::Clamp((DriesIn - P.T) * 0.7f, 0.f, 1.f));
+		DrawPour();
+		DrawHats();
+		// The art is 16 cm high at a radius of a metre. On the road it stays that flat.
+		for (const FPuddle& P : Puddles) { const float R = FMath::Max(P.Wide * Eased(P.T * 4.f) / 100.f, 0.02f); Put("SmoothiePuddle", FTransform(OnSlope(P.At, P.Wide), P.At + Skyward(4), FVector(R, R, 0.8f)), NAME_None, 0.f, nullptr, FMath::Clamp((DriesIn - P.T) * 0.7f, 0.f, 1.f)); }
 		Wear("Tutu", WeaponClips::Pirouette<ESurferClip>(), "Surfer_Pirouette", MostTutus);
 	}
 
@@ -191,19 +205,26 @@ private:
 		Fx().Burst(At, 8, 0.6f, Smoothie, Cream, 0.8f, 500.f);
 	}
 
-	/** The glass on the blender, from 30 to 67 cm above its foot in the art. */
-	FTransform Glass() const { return FTransform(FQuat::Identity, FVector::ZeroVector, FVector(PartScale())) * PartPlace(); }
-	FVector Lid() const { return Car() && Level() > 0 ? Glass().TransformPosition(FVector(0, 0, 70)) : CarAt() + Skyward(200); }
+	/** The blender's own transform. The jug stands around its glass, so it has to jump along with every hit, as in AArsenal::DrawParts. */
+	FTransform Blender() const
+	{
+		FTransform At = PartNow();
+		const float Since = float(Now() - Struck);
+		At.SetScale3D(At.GetScale3D() * double(1.f + 0.16f * FMath::Exp(-Since * 9.f) * FMath::Cos(Since * 30.f)));
+		return At;
+	}
+	FVector Lid() const { return Car() && Level() > 0 ? PartNow().TransformPosition(FVector(0, 0, 70)) : CarAt() + Skyward(200); }
+	float Fills() const { return FMath::Clamp(float(Blended) / FMath::Max(PerGlass() * Effect(TEXT("Glasses")), 1.f), 0.f, 1.f); }
 
-	/** The jug for the car isn't made yet. So the blender's own glass fills up, and once it's full, it foams over. */
 	void DrawJug()
 	{
-		if (!PartShown() || !EffectOn() || Blended == 0) return;
-		const float Fills = float(Blended) / FMath::Max(PerGlass() * Effect(TEXT("Glasses")), 1.f);
-		const FTransform At = Glass();
-		const float Size = float(At.GetScale3D().Z);
-		Fx().Beam(At.TransformPosition(FVector(0, 0, 31)), At.TransformPosition(FVector(0, 0, 31 + 35.f * FMath::Clamp(Fills, 0.05f, 1.f))), 41.f * Size, Smoothie, 0.7f);
-		if (Fills >= 1.f && FMath::FRand() < 0.15f) Fx().Puff(Lid(), FMath::FRandRange(12.f, 24.f) * Size, Cream, 0.7f, 0.9f, 0.5f, Skyward(90));
+		if (!PartShown() || !EffectOn()) return;
+		const float Since = float(Now() - PouredAt), Tips = ClipSeconds("SmoothieJug", "SmoothieJug_Pour");
+		if (Since < Tips && PouredFrom >= NearlyFull) { Put("SmoothieJug", Blender(), "SmoothieJug_Pour", Since, &Jug); return; }
+		// This clip isn't played: every moment of it is one level, from empty to brim-full.
+		const float Shows = Since < Tips ? FMath::Lerp(PouredFrom, Fills(), FMath::Clamp((Since - Leaves) / (Tips - Leaves), 0.f, 1.f)) : Fills();
+		Put("SmoothieJug", Blender(), "SmoothieJug_Fill", Shows * ClipSeconds("SmoothieJug", "SmoothieJug_Fill"), &Jug);
+		if (Fills() >= 1.f && FMath::FRand() < 0.1f) Fx().Puff(Lid(), FMath::FRandRange(12.f, 24.f), Cream, 0.7f, 0.9f, 0.5f, Skyward(90));
 	}
 
 	void LookForBoss()
@@ -216,13 +237,81 @@ private:
 				if (!Boss || S.MaxHealth > Boss->MaxHealth) Boss = &S;
 		if (!Boss) return;
 		Pour = FPour();
-		Pour.T = 0.f; Pour.Boss = Boss->Id; Pour.Glasses = Full(); Pour.From = Lid(); Pour.To = Face(*Boss);
+		Pour.T = 0.f; Pour.Boss = Boss->Id; Pour.Glasses = Full(); Pour.From = Lid(); Pour.To = Mouth(*Boss);
+		PouredAt = Now(); PouredFrom = Fills();
 		Say("smoothie_pour", CarAt());
 		// The whole ballet jumps for it.
 		for (FDancer& D : Dancers) if (D.Step == EDance::Turn) { D.Step = EDance::Leap; D.T = 0.f; }
 	}
 
-	static FVector Face(const FSurfer& S) { return S.Pos + Skyward(260.f * FMath::Max(S.Size, 1.f)); }
+	/** ACrowd::Hat() comes with the hook-up. Without it the bosses with a model get no hat. */
+	template <class C> static bool HatOf(const C& In, const FSurfer& S, FTransform& Out)
+	{
+		if constexpr (requires { In.Hat(S, Out); }) return In.Hat(S, Out); else return false;
+	}
+
+	/** Where a hat sits on him right now. False if nobody knows. */
+	bool HatPlace(const FSurfer& S, FTransform& Out) const
+	{
+		FTransform Sits(FQuat::Identity, FVector(0, 0, 172), FVector(0.25f)); // as long as a boss has no model, a big surfer stands in
+		if (S.Kind && !HatOf(Crowd(), S, Sits)) return false;
+		Out = Sits * FTransform(FPropArt::Facing(S.Yaw), S.Pos, FVector(S.Size));
+		return true;
+	}
+
+	/** Below the hat, on the side of his head that the car sees. */
+	FVector Mouth(const FSurfer& S) const
+	{
+		FTransform H;
+		if (!HatPlace(S, H)) return S.Pos + Skyward(260.f * FMath::Max(S.Size, 1.f));
+		const float R = float(H.GetScale3D().X) * 100.f;
+		return H.GetLocation() + (CarAt() - H.GetLocation()).GetSafeNormal2D() * (R * 1.1f) - Skyward(R * 0.6f);
+	}
+
+	static float PowerOf(int32 Glasses) { return FMath::Lerp(0.6f, 1.6f, FMath::Min(Glasses / 12.f, 1.f)); }
+	FVector OnArc(float U) const { return FMath::Lerp(Pour.From, Pour.To, double(U)) + Skyward(Arch * 4.f * U * (1.f - U)); }
+
+	/** One huge gulp on its way to his face. */
+	void DrawPour()
+	{
+		if (Pour.T < Leaves || Pour.T >= Hits) return;
+		const float U = (Pour.T - Leaves) / (Hits - Leaves);
+		Put("SmoothieBlob", FTransform(Along(OnArc(U + 0.03f) - OnArc(U)), OnArc(U), FVector(PowerOf(Pour.Glasses) * FMath::Min(0.3f + U * 2.f, 1.f))), "SmoothieBlob_Fly", Pour.T, &Blob);
+	}
+
+	void MoveHats(float Dt)
+	{
+		for (FHat& H : Hats)
+		{
+			H.T += Dt; H.Left -= Dt;
+			if (!Who(H.Boss)) H.Left = FMath::Min(H.Left, 0.f); // it melts where he was
+			if (H.Left <= 0.f) H.Gone += Dt;
+		}
+		Hats.RemoveAll([this](const FHat& H) { return H.Gone >= ClipSeconds("SmoothieHat", "SmoothieHat_Off"); });
+	}
+
+	void DrawHats()
+	{
+		const float Lands = ClipSeconds("SmoothieHat", "SmoothieHat_On");
+		for (FHat& H : Hats)
+		{
+			if (const FSurfer* S = Who(H.Boss)) HatPlace(*S, H.At);
+			const FName Clip = H.Gone > 0.f ? "SmoothieHat_Off" : H.T < Lands ? "SmoothieHat_On" : "SmoothieHat_Idle";
+			Put("SmoothieHat", H.At, Clip, H.Gone > 0.f ? H.Gone : H.T < Lands ? H.T : H.T - Lands, &H.Memo);
+		}
+	}
+
+	void PutOnHat(const FSurfer& S)
+	{
+		const float Lasts = Effect(TEXT("HatSeconds"));
+		FTransform At;
+		if (Lasts <= 0.f || !HatPlace(S, At)) return;
+		const int32 Id = S.Id;
+		if (FHat* Old = Hats.FindByPredicate([Id](const FHat& H) { return H.Boss == Id && H.Gone <= 0.f; })) { Old->Left = Lasts; return; }
+		FHat H;
+		H.Boss = Id; H.Left = Lasts; H.At = At;
+		Hats.Add(MoveTemp(H));
+	}
 
 	void PourOn(float Dt)
 	{
@@ -230,17 +319,12 @@ private:
 		Pour.T += Dt;
 		const FSurfer* Boss = Who(Pour.Boss);
 		if (!Boss || Boss->bDead) { Pour.T = -1.f; return; } // the jug stays full
-		Pour.To = Face(*Boss); Pour.From = Lid();
-		const float Power = FMath::Lerp(0.6f, 1.6f, FMath::Min(Pour.Glasses / 12.f, 1.f));
+		Pour.To = Mouth(*Boss); Pour.From = Lid();
+		const float Power = PowerOf(Pour.Glasses);
 		if (Pour.T < Hits)
 		{
-			// One thick arc from the jug to his face. It gets longer and fatter with every frame.
-			for (int32 i = 0; i < 14; ++i)
-			{
-				const float U = Pour.T / Hits * (i + FMath::FRand()) / 14.f;
-				const FVector P = FMath::Lerp(Pour.From, Pour.To, double(U)) + Skyward(Arch * 4.f * U * (1.f - U)) + FMath::VRand() * (30. * Power);
-				Fx().Puff(P, FMath::FRandRange(45.f, 85.f) * Power * (0.5f + U), i % 4 ? Smoothie : Cream, 0.3f, 1.f, 0.5f);
-			}
+			// What the gulp loses on the way
+			if (Pour.T >= Leaves) for (int32 i = 0; i < 3; ++i) Fx().Puff(OnArc((Pour.T - Leaves) / (Hits - Leaves) * FMath::FRand()) + FMath::VRand() * (30. * Power), FMath::FRandRange(20.f, 45.f) * Power, i ? Smoothie : Cream, 0.3f, 1.f, 0.5f);
 			return;
 		}
 		if (Was >= Hits) { Pour.T = -1.f; return; }
@@ -248,8 +332,8 @@ private:
 		const FVector At = Pour.To, Feet = OnFloor(FVector2f(At.X, At.Y), At.Z);
 		Pour.T = -1.f;
 		Blended = FMath::Max(Blended - Glasses * PerGlass(), 0); Rung = Full();
-		Fx().Burst(At, 30, 2.2f * Power, Smoothie, Cream, 0.6f);
-		Fx().Burst(At + Skyward(120), 16, 1.4f * Power, Sun, Sea, 0.8f); // fruit and flip-flops
+		Show("SmoothieSplash", "SmoothieSplash_Burst", FTransform(FPropArt::Facing(YawAlong(CarAt() - At)), At, FVector(Power)), ClipSeconds("SmoothieSplash", "SmoothieSplash_Burst"), 0.1f);
+		Fx().Burst(At, 12, 1.6f * Power, Smoothie, Cream, 0.6f);
 		Fx().Foam(Feet + Skyward(40), 1.6f * Power);
 		Fx().Ring(Feet, 900.f * Power, Smoothie, 0.5f);
 		for (int32 i = 0; i < 5; ++i)
@@ -260,6 +344,7 @@ private:
 			Puddles.Add(P);
 		}
 		Shake(Feet, 0.35f * Power);
+		if (const FSurfer* S = Who(Id)) PutOnHat(*S);
 		if (FSurfer* S = Who(Id)) Crowd().Hurt(*S, S->MaxHealth * Effect(TEXT("BossShare")) * Glasses, { INDEX_NONE, Weapon });
 	}
 };
