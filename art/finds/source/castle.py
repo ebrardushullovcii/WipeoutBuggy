@@ -35,12 +35,12 @@ def big_tower():
     """Stands four times on the slope, 9.6 m from the middle. Origin on the sand."""
     f = Find('Tower'); m = kit.Mesh(); tower(m, (0, 0, 0), 1.2, 2.7); f.add('Low', m); m = kit.Mesh(); tower(m, (0, 0, 2.62), .76, 1.55); m.box((0, -.755, 3.35), (.13, .04, .24), M('sandd'), .04); m.lathe((0, -.74, 3.59), -Y, [(-.03, .13), (.055, .13)], M('sandd'), 12)
     for x, z, k in ((.55, 1.05, .16), (-.62, 1.75, .13), (.1, .62, .12)): d = V((x, -sqrt(max(.1, 1.17 ** 2 - x * x)), z)); n = V((d.x, d.y, 0)).normalized(); [m.ball(d + n * .02 + V((n.y * q, -n.x * q, abs(q) * -.9 + .05)) * k * 1.0, (k * .26, k * .26, k * .5), M('pink'), 8, 5) for q in (-.55, -.28, 0, .28, .55)]
-    f.add('High', m, (0, 0, 2.62), 'Low'); m = kit.Mesh(); m.tube([(0, 0, 4.0), (0, 0, 6.9)], .055, M('white'), 9); m.ball((0, 0, 6.94), .13, M('gold'), 12, 7); f.add('Pole', m, (0, 0, 4.1), 'High'); return f
+    f.add('High', m, (0, 0, 2.62), 'Low'); m = kit.Mesh(); m.tube([(0, 0, 4.0), (0, 0, 8.1)], .065, M('white'), 9); m.ball((0, 0, 8.16), .17, M('gold'), 12, 7); f.add('Pole', m, (0, 0, 4.1), 'High'); return f
 def flag():
     """One flag for each quarter of the 30 seconds. Six pieces in a row, so it can wave. White here, the game gives it a colour."""
-    f = Find('Flag'); par = None; n = 6; L = 1.75; h = lambda u: .62 * (1 - .82 * u)
+    f = Find('Flag'); par = None; n = 6; L = 2.5; h = lambda u: .86 * (1 - .82 * u)
     for i in range(n):
-        a, b = i / n, (i + 1.04) / n; m = kit.Mesh(); m.sheet([[(.05 + L * a, 0, -h(a) * s), (.05 + L * b, 0, -h(min(1, b)) * s)] for s in (0, 1, 2)], M('white'), .03); f.add('Cloth_%d' % (i + 1), m, (.05 + L * a, 0, -h(a)), par); par = 'Cloth_%d' % (i + 1)
+        a, b = i / n, (i + 1.04) / n; m = kit.Mesh(); m.sheet([[(.07 + L * a, 0, -h(a) * s), (.07 + L * b, 0, -h(min(1, b)) * s)] for s in (0, 1, 2)], M('white'), .03); f.add('Cloth_%d' % (i + 1), m, (.05 + L * a, 0, -h(a)), par); par = 'Cloth_%d' % (i + 1)
     return f
 def small_tower():
     f = Find('Small'); m = kit.Mesh(); tower(m, (0, 0, 0), .66, 1.25, n=16, k=6); f.add('Low', m); return f
@@ -58,7 +58,7 @@ def breathe(t): return dict(High=(.6 * S(t, 4), .6 * S(t, 4, .25), 0), Pole=(1.2
 def wave(t): return {'Cloth_%d' % i: (0, 0, (5 + 3.2 * i) * sin(tau * t / 1.0 - i * .95)) for i in range(1, 7)}
 def spin(t): return dict(Crown=dict(rot=(4 * S(t, 2), 0, 360 * t / 8), move=(0, 0, .10 * S(t, 2))))
 def win(t): q = K(t, (0, 0), (.25, 1), (.5, 0), (.7, .35), (.9, 0)); return dict(Crown=dict(rot=(0, 0, K(t, (0, 0), (1.2, 360))), move=(0, 0, .9 * q), size=1 + .35 * q))
-CLIPS = {'Tower': dict(Sway=Clip(4, breathe, True, 'Nearly nothing, so it feels soft'), Squash=Clip(1.6, squash, False, 'Something drives through: flat for half a second, then it pops up')), 'Small': dict(Squash=Clip(1.6, small_squash, False, 'The same for the small towers')), 'Flag': dict(Wave=Clip(1, wave, True, 'Waves. The game raises it 2.2 m along the pole')), 'Crown': dict(Float=Clip(8, spin, True, 'Above the king'), Win=Clip(1.2, win, False, 'After 30 seconds'))}
+CLIPS = {'Tower': dict(Sway=Clip(4, breathe, True, 'Nearly nothing, so it feels soft'), Squash=Clip(1.6, squash, False, 'Something drives through: flat for half a second, then it pops up')), 'Small': dict(Squash=Clip(1.6, small_squash, False, 'The same for the small towers')), 'Flag': dict(Wave=Clip(1, wave, True, 'Waves. The game raises it 2 m along the pole')), 'Crown': dict(Float=Clip(8, spin, True, 'Above the king'), Win=Clip(1.2, win, False, 'After 30 seconds'))}
 FINDS = dict(Hill=hill, Tower=big_tower, Flag=flag, Small=small_tower, Crown=crown)
 def spots():      # (kind, place, turn)
     o = []
