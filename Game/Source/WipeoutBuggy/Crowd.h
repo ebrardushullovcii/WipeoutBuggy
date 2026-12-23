@@ -353,6 +353,8 @@ public:
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
 	/** Same, reusing the caller's list to avoid a heap allocation every step. */
 	void Gather(const FVector2f& At, float Radius, TArray<FSurfer*>& Out);
+	/** Surfers inside a beam from From along unit Dir of Length and HalfWidth, walking only the 3 m cells the beam touches. */
+	void Along(const FVector2f& From, const FVector2f& Dir, float Length, float HalfWidth, TArray<FSurfer*>& Out);
 	/** O(1) lookup by Id. Skips dead surfers unless bIncludeDead is true. */
 	FSurfer* Find(int32 Id, bool bIncludeDead = false)
 	{

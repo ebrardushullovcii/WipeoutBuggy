@@ -121,10 +121,10 @@ private:
 	struct FBolt { FVector From, To; float Width, Seconds, Time; int32 Seed; FLinearColor Color; };
 	TArray<FGust> Gusts;
 	TArray<FBolt> Bolts;
-	/** Reused target list for Think() so wide range queries don't allocate a fresh array every step. */
-	TArray<FSurfer*> Targets;
+	/** Reused target lists so range and beam queries don't allocate a fresh array every step. */
+	TArray<FSurfer*> Targets, BeamHits;
 	FSurfer* Locked() const;
-	TArray<FSurfer*> Line(const FSurfer& To, float Length, float Width) const;
+	void Line(const FSurfer& To, float Length, float Width, TArray<FSurfer*>& Out) const;
 	void AimAt(const FVector& P);
 	FVector Muzzle() const;
 	bool Clear(float Dt);

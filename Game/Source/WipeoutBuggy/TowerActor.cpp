@@ -329,21 +329,27 @@ FSurfer* ATowerActor::Locked() const
 	return FVector2f::Distance(S->Flat(), Me) <= Range() ? S : nullptr;
 }
 
-TArray<FSurfer*> ATowerActor::Line(const FSurfer& To, float Length, float Width) const
+void ATowerActor::Line(const FSurfer& To, float Length, float Width, TArray<FSurfer*>& Out) const
 {
+	Out.Reset();
 	const FVector2f Me(Stand().X, Stand().Y);
 	const FVector2f D = To.Flat() - Me;
-	const float L = FMath::Max((float)D.Size(), 1.f), Far = FMath::Max(L + 300.f, Length);
+	const float RawL = float(D.Size());
+	if (RawL < 1e-4f) return;
+	const float L = FMath::Max(RawL, 1.f), Far = FMath::Max(L + 300.f, Length), HalfW = Width * 0.5f + 60.f;
+	if (RawL >= 1.f)
+	{
+		Round->Crowd()->Along(Me, D / L, Far, HalfW, Out);
+		return;
+	}
 	const FVector2f U = D / L;
-	TArray<FSurfer*> Out;
 	for (FSurfer& S : Round->Crowd()->Surfers)
 	{
 		if (S.bDead) continue;
 		const FVector2f V = S.Flat() - Me;
 		const float A = FVector2f::DotProduct(V, U);
-		if (A > 0.f && A < Far && FMath::Abs(V.X * U.Y - V.Y * U.X) < Width * 0.5f + 60.f) Out.Add(&S);
+		if (A > 0.f && A < Far && FMath::Abs(V.X * U.Y - V.Y * U.X) < HalfW) Out.Add(&S);
 	}
-	return Out;
 }
 
 int32 ATowerActor::BusiestRoad(float Within) const
@@ -448,7 +454,9 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		Round->Fx()->Beam(Muzzle(), End, 55.f + 30.f * Ramp, FLinearColor(1.f, 0.42f, 0.08f), 2.f + Ramp);
 		Round->Fx()->Beam(Muzzle(), End, 26.f + 12.f * Ramp, FLinearColor(1.f, 0.95f, 0.7f), 5.f);
 		if (FMath::FRand() < Dt * 24.f) Round->Fx()->Splash(End, 0.35f, EFxLook::Heat);
-		for (FSurfer* S : Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f)) if (S != T) { S->WetUntil = Now + Wet; C->Hurt(*S, D * 0.5f, Me); }
+		Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f, BeamHits);
+		for (FSurfer* S : BeamHits) if (S != T) { S->WetUntil = Now + Wet; C->Hurt(*S, D * 0.5f, Me); }
+		BeamHits.Reset();
 		T->WetUntil = Now + Wet;
 		C->Hurt(*T, D * Stat("StrongestDamage", 1.f), Me);
 		return;
@@ -487,11 +495,12 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 		if (Stat("LineLength") > 0.f)
 		{
 			// The cutting jet is instant and goes through everyone in line.
-			const TArray<FSurfer*> Hit = Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f);
+			Line(*T, Stat("LineLength") * 100.f, Stat("LineWidth") * 100.f, BeamHits);
 			const FVector2f Dir = (T->Flat() - FVector2f(From.X, From.Y)).GetSafeNormal();
 			const FVector End = T->Pos + FVector(Dir.X, Dir.Y, 0) * FMath::Max(Stat("LineLength") * 100.f - FVector::Dist2D(From, T->Pos), 300.f);
 			Round->Jet(From, FVector(End.X, End.Y, C->Ground(FVector2f(End.X, End.Y), T->Pos.Z) + 60.f), Burn > 0.f);
-			for (FSurfer* S : Hit) Strike(*S, S == T, Dir);
+			for (FSurfer* S : BeamHits) Strike(*S, S == T, Dir);
+			BeamHits.Reset();
 			continue;
 		}
 		FFxShot Shot;
