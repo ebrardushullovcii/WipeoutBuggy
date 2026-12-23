@@ -103,9 +103,9 @@ public:
 		if (Wants("Dress"))
 		{
 			// The one who was dropped in last.
-			FSurfer* Last = nullptr;
-			for (FSurfer& S : C->Surfers) if (S.Info->Name == FTopps::Wearer && !S.bDead && !S.bOurs && (!Last || S.Id > Last->Id)) Last = &S;
-			if (Last) Wear(*Last, false, true);
+			FSurfer* Newest = nullptr;
+			for (FSurfer& S : C->Surfers) if (S.Info->Name == FTopps::Wearer && !S.bDead && !S.bOurs && (!Newest || S.Id > Newest->Id)) Newest = &S;
+			if (Newest) Wear(*Newest, false, true);
 		}
 
 		const bool bNow = Wants("Moment");
@@ -254,9 +254,9 @@ private:
 	/** The end of a snout, as it was drawn last. From Team spirit 3 on he has three, and from Star signing 4 on the one in the middle is a cannon. */
 	FVector Muzzle(int32 Pipe) const
 	{
-		const FName Names[] = { B >= 4 ? "S4_Cannon" : "TT_Snout", "T3_Snout_L", "T3_Snout_R" };
+		const FName Muzzles[] = { B >= 4 ? "S4_Cannon" : "TT_Snout", "T3_Snout_L", "T3_Snout_R" };
 		const FVector Ends[] = { FVector(0, 540, 0), FVector(-160, 385, -23), FVector(160, 455, -23) };
-		const int32 K = A >= 3 ? Pipe % 3 : 0, I = Piece(Names[K]);
+		const int32 K = A >= 3 ? Pipe % 3 : 0, I = Piece(Muzzles[K]);
 		return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1230) : T.Pieces[I].Part->GetComponentTransform().TransformPosition(Ends[K]);
 	}
 
