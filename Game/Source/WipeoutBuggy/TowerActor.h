@@ -75,6 +75,8 @@ public:
 	void Keep(USceneComponent* C) { Parts.Add(C); }
 	/** Puts something down to the ground under it on a slope, or changes what's there. See TowerBase.h. */
 	void SetBase();
+	/** Only for a preview: to another place, with its base. Yes when it got a new part that still needs the preview's color. */
+	bool MoveTo(const FTransform& To);
 	/** The halves of a merged tower that stands on a wide one don't show theirs. */
 	void HideBase(bool bHide) { if (bBaseHidden != bHide) { bBaseHidden = bHide; SetBase(); } }
 	/** Only for a merged tower on a slope, set before Build(): how far the ground falls under it, in cm. */

@@ -300,6 +300,8 @@ public:
 	FSpecialEnemies Special;
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
+	/** Whoever roams freely goes around towers and what they stand on. Off: straight through, as before. */
+	inline static bool bAroundTowers = true;
 	/** The share of basic surfers that leaves the roads, how far around the tank they go in degrees, how long a detour may be, how many share a plan, and how much they weave. */
 	inline static float FreeShare = 0.f, Around = 180.f, Detour = 1.7f, Weave = 30.f;
 	inline static int32 GroupSize = 8;
@@ -345,6 +347,8 @@ private:
 	uint32 GuessedFor = 0;
 	void MeasureLeft(FSurfer& S) const;
 	FVector2f Heading(FSurfer& S, float Dt);
+	/** The same way, but around towers and what they stand on. */
+	FVector2f AroundTowers(const FSurfer& S, const FVector2f& Way) const;
 	int32 TowerNear(const FSurfer& S) const;
 	/** Back to whatever they were doing before something got in the way. */
 	ESurferMood OnTheWay(const FSurfer& S) const { return S.bFree && S.Along >= S.LeaveAt ? ESurferMood::Roam : ESurferMood::GoHome; }

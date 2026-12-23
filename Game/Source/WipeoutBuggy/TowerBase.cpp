@@ -83,26 +83,31 @@ bool FTowerBase::Needs(const ARoundGame& Round, FName Merged, const FVector2f& A
 	return High - Low > Level;
 }
 
-UStaticMeshComponent* FTowerBase::Make(ATowerActor& Tower, const FTransform& Place, float Drop, bool bMerged)
+void FTowerBase::Settle(UStaticMeshComponent& Base, const ATowerActor& Tower, const FTransform& Place, float Drop, bool bMerged)
 {
+	const UStaticMesh* Mesh = Base.GetStaticMesh();
+	if (!Mesh) return;
 	const FFootprint Print = bMerged ? FootprintOf(Tower.Info->Name) : FFootprint{ NAME_None, 0.f, FVector2f(415.f, 415.f) };
 	const FTransform Foot(Place.GetRotation(), Place.TransformPosition(FVector(Print.Mid, 0, 0)));
-	UStaticMeshComponent* B = NewObject<UStaticMeshComponent>(&Tower);
 	const float Deep = FMath::Max(Drop, 0.f) + 40.f;
-	FTransform At = Foot;
-	if (UStaticMesh* Mesh = Model(Tower.GetWorld(), bMerged))
+	if (Mesh->GetName().StartsWith(TEXT("TowerBase_")))
 	{
 		// It goes 6.2 m down, and whatever isn't needed is in the ground. On the steepest slopes the F1 menu allows it gets longer, so it never floats.
-		B->SetStaticMesh(Mesh);
 		const float Has = -Mesh->GetBoundingBox().Min.Z;
 		const FVector2f Size = bMerged ? Print.Half / WideHalf : FVector2f(1.f, 1.f);
-		At = FTransform(FRotator(0, Downhill(Tower, Foot, bMerged), 0), Foot.GetLocation() + FVector(0, 0, 2.f), FVector(Size.X, Size.Y, Has > 0.f ? FMath::Max(1.f, Deep / Has) : 1.f));
+		Base.SetWorldTransform(FTransform(FRotator(0, Downhill(Tower, Foot, bMerged), 0), Foot.GetLocation() + FVector(0, 0, 2.f), FVector(Size.X, Size.Y, Has > 0.f ? FMath::Max(1.f, Deep / Has) : 1.f)));
 	}
+	else Base.SetWorldTransform(FTransform(Foot.GetRotation(), Foot.GetLocation() - FVector(0, 0, Deep * 0.5f - 2.f), FVector(Print.Half.X / 50.f, Print.Half.Y / 50.f, Deep / 100.f)));
+}
+
+UStaticMeshComponent* FTowerBase::Make(ATowerActor& Tower, const FTransform& Foot, float Drop, bool bMerged)
+{
+	UStaticMeshComponent* B = NewObject<UStaticMeshComponent>(&Tower);
+	if (UStaticMesh* Mesh = Model(Tower.GetWorld(), bMerged)) B->SetStaticMesh(Mesh);
 	else
 	{
 		B->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Cube.Cube")).TryLoad()));
 		if (UMaterialInterface* M = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/MI_Marine_enamel.MI_Marine_enamel")).TryLoad())) B->SetMaterial(0, M);
-		At = FTransform(Foot.GetRotation(), Foot.GetLocation() - FVector(0, 0, Deep * 0.5f - 2.f), FVector(Print.Half.X / 50.f, Print.Half.Y / 50.f, Deep / 100.f));
 	}
 	// Only the car bumps into it, and a preview stops nobody.
 	B->SetCollisionEnabled(Tower.Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
@@ -113,7 +118,7 @@ UStaticMeshComponent* FTowerBase::Make(ATowerActor& Tower, const FTransform& Pla
 	// It doesn't squash and stretch with the tower.
 	B->SetUsingAbsoluteLocation(true); B->SetUsingAbsoluteRotation(true); B->SetUsingAbsoluteScale(true);
 	B->SetupAttachment(Tower.GetRootComponent());
-	B->SetWorldTransform(At);
+	Settle(*B, Tower, Foot, Drop, bMerged);
 	B->RegisterComponent();
 	return B;
 }

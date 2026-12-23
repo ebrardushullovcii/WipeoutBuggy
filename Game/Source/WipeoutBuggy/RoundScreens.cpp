@@ -137,7 +137,9 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 			const FTowerInfo* I = FGameData::Get().Tower(Type);
 			const bool bOk = Aim.bOk && I && FClam::Purse(*Round) >= I->BuildXp;
 			const bool bMoved = !AimSite.Where.Equals(Aim.Where, 1.) || Type != GhostType || !bGhostFree;
-			AimSite.Where = Aim.Where; AimSite.Yaw = Aim.Yaw; AimSite.bAdded = true; AimSite.Base = 0.f;
+			AimSite.Where = Aim.Where; AimSite.Yaw = Aim.Yaw; AimSite.bAdded = true;
+			// With what it will stand on. Beside the map and over cliffs that would only be a very long pole.
+			AimSite.Base = Aim.Base < 1500.f ? Aim.Base : 0.f;
 			// Some turn on their place, like the ramp.
 			if (bMoved) { Round->Map().Measure(AimSite); AimStand = TowerFit::Stand(*Round, AimSite, Type); }
 			if (!bGhostFree || Type != GhostType)
@@ -155,7 +157,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 			if (Ghost.IsValid())
 			{
 				if (bOk != bGhostOk) { bGhostOk = bOk; Ghost->SetGhost(true, bOk); }
-				Ghost->SetActorLocationAndRotation(AimStand.GetLocation(), AimStand.GetRotation());
+				if (Ghost->MoveTo(AimStand)) Ghost->SetGhost(true, bOk);
 			}
 		}
 		else if (bGhostFree && Chosen.IsValid()) { if (Ghost.IsValid()) Ghost->Destroy(); Ghost = nullptr; GhostType = NAME_None; bGhostFree = false; }
