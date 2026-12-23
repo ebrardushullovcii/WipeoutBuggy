@@ -1,5 +1,5 @@
 #include "FxField.h"
-#include "WeaponAct.h"
+#include "WeaponWobblyTower.h"
 
 /**
  * Crab crew: a racing driver's pit crew that takes every ankle for a wheel nut. They jump out of the toolbox, run sideways to whoever attacks a tower,
@@ -158,4 +158,15 @@ private:
 	static float WayTo(const FCrab& B) { return 0.25f + float(FVector::Dist2D(B.From, B.To)) / Pace; }
 };
 
-static TWeaponAct<FCrabAct> CrabWeapon(TEXT("CrabCrew"), TEXT("Crabs"));
+static TWeaponAct<TEvolvingAct<FCrabAct, FWobblyTowerAct>> CrabWeapon(TEXT("CrabCrew"), TEXT("Crabs"));
+
+static FTunePageMaker WobblyTowerLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel&)
+{
+	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: towers at once"), TEXT(""), TEXT("CrabCrew"), FWobblyTowerAct::Most, 1, 1, 6, 0);
+	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: a new one every"), TEXT("s"), TEXT("CrabCrew"), FWobblyTowerAct::Every, 0.5, 1, 10, 1);
+	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: how fast it runs"), TEXT("m/s"), TEXT("CrabCrew"), FWobblyTowerAct::Pace, 1, 2, 20, 0);
+	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: falls over after"), TEXT("s"), TEXT("CrabCrew"), FWobblyTowerAct::FallAfter, 0.5, 0.5, 10, 1);
+	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: or with this many surfers ahead"), TEXT(""), TEXT("CrabCrew"), FWobblyTowerAct::FallOn, 1, 1, 15, 0);
+	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: width that gets hit"), TEXT("m"), TEXT("CrabCrew"), FWobblyTowerAct::Wide, 0.2, 1, 6, 1);
+	FTricks::Line(P, TEXT("Crabs, Wobbly Tower: height"), TEXT("crabs"), TEXT("CrabCrew"), FWobblyTowerAct::Crabs, 1, 4, 18, 0);
+}, FTricks::Shown);

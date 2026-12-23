@@ -1,5 +1,5 @@
 #include "FxField.h"
-#include "WeaponAct.h"
+#include "WeaponJoyride.h"
 
 /**
  * UFO: an alien on holiday who found the best claw machine in the galaxy. Saucers leave the arcade machine on the car, stop at random places and stay there.
@@ -241,4 +241,12 @@ private:
 	}
 };
 
-static TWeaponAct<FUfoAct> UfoWeapon(TEXT("UFO"), TEXT("Saucers"));
+static TWeaponAct<TEvolvingAct<FUfoAct, FJoyrideAct>> UfoWeapon(TEXT("UFO"), TEXT("Saucers"));
+
+static FTunePageMaker JoyrideLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel&)
+{
+	FTricks::Line(P, TEXT("UFO, Joyride: aliens at once"), TEXT(""), TEXT("UFO"), FJoyrideAct::Most, 1, 1, 6, 0);
+	FTricks::Line(P, TEXT("UFO, Joyride: how fast they fly"), TEXT("m/s"), TEXT("UFO"), FJoyrideAct::Pace, 1, 5, 25, 0);
+	FTricks::Line(P, TEXT("UFO, Joyride: tips the net out after"), TEXT("s"), TEXT("UFO"), FJoyrideAct::TipAfter, 0.2, 1.6, 4.4, 1);
+	FTricks::Line(P, TEXT("UFO, Joyride: surfers in a net"), TEXT(""), TEXT("UFO"), FJoyrideAct::Room, 1, 1, 6, 0);
+}, FTricks::Shown);
