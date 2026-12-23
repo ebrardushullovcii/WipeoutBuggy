@@ -371,7 +371,14 @@ def do_driver():
     skin = [o for o in scene.objects if o.type == 'MESH' and (o.parent == rig or o.find_armature() == rig)]
     # Nana's is called Nitro_Drive, everybody else's ends with Drive too.
     act = bpy.data.actions.get('Nitro_Drive') or next(a for a in bpy.data.actions if a.name.endswith('Drive'))
-    if who: return do_everybody(rig, skin, act, next((a for a in bpy.data.actions if a.name.endswith('Ride')), None)) # Captain Crumbs has none yet
+    if who:
+        ride = next((a for a in bpy.data.actions if a.name.endswith('Ride')), None)
+        if not ride:
+            # Captain Crumbs learned to ride in the motorcycle's file.
+            with bpy.data.libraries.load(os.path.join(os.path.dirname(bpy.data.filepath), '..', '..', 'motorcycle', 'riding-actions.blend')) as (there, here):
+                here.actions = [n for n in there.actions if n == who.replace('Captain', '') + '_Ride']
+            ride = here.actions[0] if here.actions else None
+        return do_everybody(rig, skin, act, ride)
     for a in list(bpy.data.actions):
         if a != act: bpy.data.actions.remove(a)
     rig.animation_data_create(); rig.animation_data.action = act
