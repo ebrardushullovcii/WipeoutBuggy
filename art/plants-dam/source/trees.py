@@ -3,9 +3,9 @@ from crowns import *
 
 REDS=[['5e0f28','bc2026','dc3022','ea4a1e'],['7c1522','d42e1e','ea521c','f0761f'],
       ['4f0d28','a81c28','c62828','de3220'],['94260f','e04c14','ee761e','f59628']]
-GOLDS=[['a04a0c','ee9a18','f5b01e','fcc93a'],['963c0e','e8801c','f09a18','f5b01e'],
-       ['ae5e08','f4aa1c','fac22e','ffd658'],['8a340e','dc6c16','e8801c','f09a18']]
-BIRCHES=[['a8640c','eea416','f5b21e','fcc930'],['b87410','f5b21e','fcc930','ffd85a'],['98580c','e69812','f5b21e','fcc930']]
+GOLDS=sunlit([['b8600f','f5a226','f8bc33','ffd65a'],['a84c12','ef8a2a','f5a226','f8bc33'],
+              ['c27414','f8bc33','ffd65a','ffde6e'],['9c4410','e67c22','ef8a2a','f5a226']])
+BIRCHES=sunlit([['c07a14','f5ac2a','f8bc33','ffd44a'],['cc8a18','f8bc33','ffd44a','ffe37a'],['b46c10','f2a424','f8bc33','ffd44a']])
 BARK=['4a2a26','74432f','93593a','8a5638','5e3429']
 
 # Middle of each cluster from the trunk, its radius, flatness and palette. One list per variant.
@@ -49,14 +49,58 @@ def maple(idx,lod,bounds,palettes,seed):
 def red(idx,lod,bounds): return maple(idx,lod,bounds,REDS,3)
 def gold(idx,lod,bounds): return maple(idx,lod,bounds,GOLDS,23)
 
-BIRCH_PLANS=[
-    [(0,0,4.6,1.25,1.1,0),(.66,.40,3.95,.98,1.05,1),(-.72,.32,4.35,1.00,1.05,2),(.05,-.76,4.15,.98,1.05,0),(.46,-.12,5.55,1.12,1.1,1),(-.38,.14,6.05,1.05,1.1,0),(.10,.05,6.95,1.02,1.25,2),(.0,0,7.9,.74,1.5,1)],
-    [(0,0,4.7,1.24,1.1,1),(-.64,-.46,4.0,1.00,1.05,0),(.72,-.14,4.45,1.00,1.05,2),(-.10,.74,4.2,.98,1.05,1),(-.40,-.05,5.6,1.10,1.1,2),(.38,.14,6.2,1.03,1.1,0),(-.05,-.02,7.0,1.00,1.25,1),(.06,0,7.95,.72,1.5,0)],
-    [(0,0,4.5,1.25,1.1,2),(.60,-.52,4.0,.99,1.05,0),(-.46,-.58,4.55,.98,1.05,1),(-.60,.52,3.95,.98,1.05,0),(.62,.44,4.7,.99,1.05,1),(.05,-.05,5.8,1.15,1.15,0),(-.12,.10,6.9,1.02,1.25,1),(.02,0,7.9,.74,1.5,2)]]
+def plume(f,seed,lod,lean,low,high,wide):
+    """The birch crown: one slim drop with soft boughs winding up around it, shingled with hanging leaves."""
+    def body(t,a,grow=1):
+        r=wide*sin(pi*(.045+.955*t)**.60)**.72*(1-.10*t)
+        r*=1+.17*sin(2*a+7.5*t+seed*2.1)*(1-.5*t)+.11*sin(3*a-11*t+seed)
+        return V((lean*sin(pi*t)*.9,.12*sin(4*t+seed),mix(low,high,t)))+ray(a)*r*grow
+    def face(t,a):
+        u=body(t,a+.04)-body(t,a-.04)
+        v=body(min(.995,t+.02),a)-body(max(.005,t-.02),a)
+        return u.cross(v).normalized()
+    def tone(t,a):
+        # Wide drifts of lighter and deeper gold instead of one color per ball.
+        x=.5+.5*sin(2*a+7.5*t+seed*2.1)
+        return .34+.30*t+.26*x+.08*sin(5*a+13*t+seed)
+    def shade(t): return .80+.24*t
+    n,h=[(12,9),(9,6),(7,6),(6,5)][lod]
+    grow=[.94,.97,1.05,1.08][lod]
+    dark=[.74,.80,1,1][lod]
+    rows=[]
+    bottom=f.v(body(0,0,0)+Z*.10,ramp(BIRCHES[0],.12)*dark,.24)
+    for k in range(1,h):
+        t=(k-.55)/(h-.55)
+        ring=[]
+        for j in range(n):
+            a=tau*(j+.5*(k%2))/n
+            ring.append(f.v(body(t,a,grow),ramp(BIRCHES[(k+j)%3],tone(t,a))*shade(t)*dark,.24+.10*t))
+        rows.append(ring)
+    top=f.v(body(1,0,0),ramp(BIRCHES[1],.95),.45)
+    for j in range(n): f.face(bottom,rows[0][(j+1)%n],rows[0][j]); f.face(rows[-1][j],rows[-1][(j+1)%n],top)
+    for k,(x,y) in enumerate(zip(rows,rows[1:])):
+        # Ring k+1 is turned by half a step whenever k is even.
+        for j in range(n):
+            i=(j+1)%n
+            if k%2: f.face(x[j],x[i],y[i]); f.face(x[j],y[i],y[j])
+            else: f.face(x[j],x[i],y[j]); f.face(y[j],x[i],y[i])
+    if lod>2: return
+    total=[225,96,26][lod]
+    for j in range(total):
+        rng=Random(seed*409+j)
+        t=1-((j+.5)/total)**.78
+        a=j*2.39996+seed
+        out=face(max(.01,t),a)
+        root=body(t,a)
+        down=-Z-out*(-Z).dot(out)
+        down=down.normalized() if down.length>.1 else ray(a)
+        aim=(down+down.cross(out)*rng.uniform(-.42,.42)+out*rng.uniform(.06,.30)-Z*.35).normalized()
+        size=.80*rng.uniform(.74,1.30)*[1,1.42,1.9][lod]*(1-.25*t)
+        c=ramp(BIRCHES[j%3],max(0,min(1,tone(t,a)+.10+rng.uniform(-.13,.13))))*shade(t)*rng.uniform(.94,1.06)
+        leaf(f,'birch',lod,root-aim*size*.30+out*size*.04,out,aim,size,c,.24+.10*t,rng.uniform(.08,.26),rng.uniform(-.22,.22))
 
 def birch(idx,lod,bounds):
     f=Form()
-    plan=[(V(c[:3]),*c[3:]) for c in BIRCH_PLANS[idx]]
     bend=[.16,-.14,.10][idx]
     axis=bent([V((0,0,-.51)),V((0,0,.5)),V((bend,.05,2.1)),V((bend*.4,0,3.9)),V((0,0,5.4))])
     rad=lambda t:.20+.12*(1-t)+.17*max(0,1-t*3.2)**2
@@ -77,7 +121,7 @@ def birch(idx,lod,bounds):
             spots=[f.v(p+ray(a+x*wide)*(r if x else r*1.02)+Z*z*high,c,.1*t*t) for x,z in [(-1,.2),(-.1,-1),(1,-.1),(.15,1)]]
             f.face(spots[0],spots[1],spots[3])
             f.face(spots[1],spots[2],spots[3])
-    crown(f,plan,lod,'birch',.68,38,BIRCHES,51+idx,[(8,5),(7,4),(6,3),(4,3)],.26,.45,-.8)
+    plume(f,3.1*idx+1,lod,[.22,-.20,.12][idx],[2.75,2.95,2.6][idx],9.3,[1.62,1.58,1.66][idx])
     return f,pinned(f,bounds,[(axis(0),axis(.5),.42,.38),(axis(.5),axis(.9),.38,.32)])
 
 FIRS=['12483d','1f6f52','2f8559','3f9a63','6cb878']

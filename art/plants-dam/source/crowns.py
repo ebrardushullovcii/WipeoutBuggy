@@ -12,6 +12,13 @@ LEAVES={
     'bush':([(0,0),(.30,.26),(.31,.60),(0,1),(-.31,.60),(-.30,.26)],[(0,0),(.36,.45),(0,1),(-.36,.45)],[(0,0),(.42,.45),(0,1),(-.42,.45)]),
 }
 
+def sunlit(ramps):
+    """Deepens golds, so that they still look like the given colors in the dam's bright morning sun and not like sand."""
+    def deep(code):
+        c=[x*k for x,k in zip(paint(code),(.82,.70,.20))]
+        return bytes(round(255*(1.055*x**(1/2.4)-.055 if x>.0031308 else 12.92*x)) for x in c).hex()
+    return [[deep(c) for c in colors] for colors in ramps]
+
 def inside(p,c,k):
     """Is p inside cluster c, shrunk to k?"""
     q,r=c[0],c[1]

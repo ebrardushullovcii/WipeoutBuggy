@@ -28,6 +28,7 @@ def build(family):
     color.location=(-420,240)
     bs=nt.nodes['Principled BSDF']
     bs.inputs['Roughness'].default_value=.56
+    bs.inputs['Specular IOR Level'].default_value=.3         # as in the game
     nt.links.new(color.outputs[0],bs.inputs['Base Color'])
     maker,count=FAMILIES[family]
     levels=[]
