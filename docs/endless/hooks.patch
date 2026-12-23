@@ -1,0 +1,216 @@
+diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
+index 7368863..d83d613 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.cpp
++++ b/Game/Source/WipeoutBuggy/Crowd.cpp
+@@ -1,4 +1,5 @@
+ #include "Crowd.h"
++#include "Endless.h"
+ #include "BuggyPawn.h"
+ #include "Camera/PlayerCameraManager.h"
+ #include "Dom/JsonObject.h"
+@@ -639,6 +640,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
+ 	S.Health -= Real;
+ 	if (Real > S.MaxHealth * 0.02f) S.Flash = 1.f;
+ 	Round->SurferHurt(S, Real, From);
++	AEndless::Touched(Round, S, From);
+ 	if (From.IsCar() && Dice.FRand() < S.Info->TurnsOnCarChance) Anger(S);
+ 	if (S.Health <= 0.001f) Beat(S, From);
+ 	return Real;
+diff --git a/Game/Source/WipeoutBuggy/GameData.cpp b/Game/Source/WipeoutBuggy/GameData.cpp
+index f2ad21a..8a84220 100644
+--- a/Game/Source/WipeoutBuggy/GameData.cpp
++++ b/Game/Source/WipeoutBuggy/GameData.cpp
+@@ -84,7 +84,7 @@ bool FGameData::Reload()
+ 
+ bool FGameData::Load(const FString& From)
+ {
+-	for (const TCHAR* Name : { TEXT("rules"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
++	for (const TCHAR* Name : { TEXT("rules"), TEXT("endless"), TEXT("reactions"), TEXT("leaves"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
+ 		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
+ 		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("boss_moves") })
+ 	{
+diff --git a/Game/Source/WipeoutBuggy/LootField.cpp b/Game/Source/WipeoutBuggy/LootField.cpp
+index 72d935f..04a5337 100644
+--- a/Game/Source/WipeoutBuggy/LootField.cpp
++++ b/Game/Source/WipeoutBuggy/LootField.cpp
+@@ -1,4 +1,5 @@
+ #include "LootField.h"
++#include "Endless.h"
+ #include "MapActors.h"
+ #include "Arsenal.h"
+ #include "BuggyPawn.h"
+@@ -165,7 +166,7 @@ void ALootField::Open(bool bGold)
+ 	if (Signs.IsEmpty())
+ 	{
+ 		// Nothing left to improve: the chest fixes the car instead.
+-		Round->HealCar(25.f);
++		AEndless::FullChest(Round);
+ 		Round->Noise2D("RepairDone");
+ 		return;
+ 	}
+@@ -196,6 +197,7 @@ void ALootField::Close()
+ 
+ void ALootField::Draw(FPropArt& Art, float Dt)
+ {
++	if (AEndless* E = AEndless::Of(Round)) E->Draw(Art, Dt);
+ 	const double T = Now();
+ 	AFxField* Fx = Round->Fx();
+ 	for (FChest& B : Boxes)
+diff --git a/Game/Source/WipeoutBuggy/RoundController.cpp b/Game/Source/WipeoutBuggy/RoundController.cpp
+index ef2c2da..5eb0d45 100644
+--- a/Game/Source/WipeoutBuggy/RoundController.cpp
++++ b/Game/Source/WipeoutBuggy/RoundController.cpp
+@@ -1,4 +1,5 @@
+ #include "RoundController.h"
++#include "Endless.h"
+ #include "BuggySim.h"
+ #include "BuggyPawn.h"
+ #include "Camera/CameraActor.h"
+@@ -175,7 +176,7 @@ void ARoundController::PlayerTick(float Dt)
+ 	// The duck is the cursor. The F1 menu lies on top of everything and needs a real one, also while driving.
+ 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+ 	const bool bTune = Tune && Tune->IsOpen();
+-	bShowMouseCursor = bTune || (bModal && !bPadNow);
++	bShowMouseCursor = bTune || (bModal && !bPadNow) || AEndless::WantsMouse(Round);
+ 	CurrentMouseCursor = bTune ? EMouseCursor::Default : EMouseCursor::None;
+ 	double X, Y;
+ 	if (bModal && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
+index acd2ee9..a1fc5f6 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.cpp
++++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
+@@ -1,4 +1,5 @@
+ #include "RoundGame.h"
++#include "Endless.h"
+ #include "MapActors.h"
+ #include "Arsenal.h"
+ #include "Birds.h"
+@@ -71,6 +72,7 @@ void ARoundGame::BeginPlay()
+ 	Chests = GetWorld()->SpawnActor<ALootField>();
+ 	Chests->Setup(this);
+ 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
++	GetWorld()->SpawnActor<AEndless>()->Setup(this);
+ 	Restart();
+ }
+ 
+@@ -296,6 +298,7 @@ void ARoundGame::Fight(float Dt)
+ 	Jets.RemoveAll([](const FJet& J) { return J.Time > 0.3f; });
+ 	for (FSnowRow& S : Snow) S.Time += Dt;
+ 	Snow.RemoveAll([](const FSnowRow& S) { return S.Time > S.Seconds; });
++	if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);
+ 	Effects->Advance(Dt);
+ 	if (bRunning) CheckEnd();
+ }
+@@ -390,6 +393,7 @@ void ARoundGame::KeepGoing()
+ {
+ 	if (Phase != ERoundPhase::Won) return;
+ 	bEndless = true;
++	AEndless::AddKinds(this, Kinds);
+ 	AddExtraWave();
+ 	Phase = ERoundPhase::Ready;
+ 	News.Ended = -100;
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.h b/Game/Source/WipeoutBuggy/RoundGame.h
+index 0da1867..6bd9c06 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.h
++++ b/Game/Source/WipeoutBuggy/RoundGame.h
+@@ -263,6 +263,7 @@ public:
+ 	bool bQuiet = false;
+ 
+ private:
++	friend class AEndless; // sells and moves towers
+ 	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };
+ 	void Fight(float Dt);
+ 	void DriveIntoSurfers(float Dt);
+diff --git a/Game/Source/WipeoutBuggy/RoundScreens.cpp b/Game/Source/WipeoutBuggy/RoundScreens.cpp
+index 9f55a82..a3cc746 100644
+--- a/Game/Source/WipeoutBuggy/RoundScreens.cpp
++++ b/Game/Source/WipeoutBuggy/RoundScreens.cpp
+@@ -1,4 +1,5 @@
+ #include "RoundScreens.h"
++#include "Endless.h"
+ #include "BuggyPawn.h"
+ #include "Challenges.h"
+ #include "FxField.h"
+@@ -839,17 +840,20 @@ void SRoundScreens::Reach(const FPainter& P) const
+ 	P.Text(S, At + FVector2f(26, 11), EFont::Bold, 27);
+ }
+ 
+-void SRoundScreens::Cards(FPainter& P)
++void SRoundScreens::Cards(FPainter& All)
+ {
+ 	const TArray<FName>& Types = Round->TowerKinds();
+-	float X = W * .5f - (Types.Num() * 422 - 22) * .5f;
++	// Endless brings more kinds than the usual four, so the cards shrink until all of them fit.
++	const float Row = FMath::Max(Types.Num() * 422.f - 22.f, 1.f), Fit = FMath::Min(1.f, (W - 40.f) / Row);
++	float X = W * .5f - Row * Fit * .5f;
+ 	for (const FName Type : Types)
+ 	{
+ 		const FTowerInfo* I = FGameData::Get().Tower(Type);
+ 		if (!I) continue;
+ 		const bool bPoor = Round->Xp < I->BuildXp;
+ 		const FName Id(*(TEXT("Card") + Type.ToString()));
+-		const FVector2f At(X + ShakeOf(Id), H - 28 - 206), Size(400, 206);
++		const FVector2f Place(X + ShakeOf(Id), H - 28 - 206 * Fit), At(0, 0), Size(400, 206);
++		FPainter P = All.Group(Place, Size, Fit, 0.f, { 0, 0 });
+ 		if (Spots.Is(Id)) P.FocusRing(At, Size);
+ 		P.Plate(bPoor ? EPlate::Off : Pick == Type ? EPlate::Mustard : EPlate::Navy, At, Size);
+ 		const FLinearColor Text = Pick == Type && !bPoor ? Ink : Cream;
+@@ -859,8 +863,9 @@ void SRoundScreens::Cards(FPainter& P)
+ 		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - Round->Xp), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
+ 		const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
+ 		P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
+-		Spots.Add({ Id, At, Size, [this, Type] { ChooseCard(Type); }, false, FVector2f(At.X + 200, H + 4000.f) });
+-		X += 422;
++		All.Layer = P.Layer;
++		Spots.Add({ Id, Place, Size * Fit, [this, Type] { ChooseCard(Type); }, false, FVector2f(Place.X + 200 * Fit, H + 4000.f) });
++		X += 422 * Fit;
+ 	}
+ }
+ 
+@@ -924,7 +929,7 @@ void SRoundScreens::Board(FPainter& P)
+ 		for (int32 k = 0; k < 10; ++k) { FLinearColor Col = k < Was ? Cream : k < Then ? Mustard : Ink; if (k >= Was && k < Then) Col.A = .65f + .35f * Beat(Now * 7.0); P.Fill(L + FVector2f(154 + k * 29.4f, 3), { 25.4f, 21 }, Col, 4); }
+ 		if (Then > Was) P.Text(FString::Printf(TEXT("+%d"), Then - Was), L + FVector2f(460, -4), EFont::ExtraBold, 26, Mustard);
+ 	}
+-	if (SubTier == 3 && NextTier(T, SubPath) == 3)
++	if (SubTier == 3 && NextTier(T, SubPath) == 3 && !AEndless::BothPaths(Round))
+ 	{
+ 		P.Piece(TEXT("lock"), R + FVector2f(0, 196), { 32, 32 });
+ 		P.Text(FString::Printf(TEXT("Makes %s the main path. %s then stops at tier 2."), *PathName(I, SubPath), *PathName(I, 1 - SubPath)), R + FVector2f(44, 196), EFont::ExtraBold, 26, Mustard);
+@@ -942,7 +947,7 @@ void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f A
+ 	P.Text(LookOf(I.Name).Path[Path].What, At + FVector2f(NW + 14, 5), EFont::Bold, 27);
+ 	P.Fill(At + FVector2f(10, 112), { 1036, 30 }, Ink, 8);
+ 	if (T.Tier[Path]) P.Fill(At + FVector2f(14, 116), { FMath::Min(1.f, (T.Tier[Path] - .5f) / 6.f + .08f) * 1028.f, 22 }, Col, 5);
+-	const bool bShut = T.Tier[1 - Path] > 2;
++	const bool bShut = T.Tier[1 - Path] > 2 && !AEndless::BothPaths(Round);
+ 	for (int32 i = 0; i < 6; ++i)
+ 	{
+ 		const int32 N = i + 1;
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
+index 1bb187b..54bf5b7 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.cpp
++++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
+@@ -1,4 +1,5 @@
+ #include "TowerActor.h"
++#include "Endless.h"
+ #include "Components/CapsuleComponent.h"
+ #include "Components/StaticMeshComponent.h"
+ #include "Crowd.h"
+@@ -176,7 +177,7 @@ bool ATowerActor::CanUpgrade(int32 Path) const
+ 	if (Tier[Path] >= 6) return false;
+ 	const int32 Side = FMath::RoundToInt(FGameData::Get().Rule("OffPathTiers"));
+ 	// Going past the side limit makes this the main path, and only one path can be that.
+-	return Tier[Path] < Side || Tier[1 - Path] <= Side;
++	return Tier[Path] < AEndless::SideTiers(Round, Side) || Tier[1 - Path] <= AEndless::SideTiers(Round, Side);
+ }
+ 
+ TMap<FName, float> ATowerActor::StatsWith(int32 Path) const
+@@ -189,7 +190,8 @@ void ATowerActor::Upgrade(int32 Path)
+ 	if (!CanUpgrade(Path)) return;
+ 	++Tier[Path];
+ 	Stats = FGameData::Get().TowerStats(Info->Name, Tier[0], Tier[1]);
+-	ShowTiers(Tier[0], Tier[1]);
++	const FIntPoint Look = AEndless::LookOf(Round, *this);
++	ShowTiers(Look.X, Look.Y);
+ 	Squash = 0.f;
+ 	LockId = INDEX_NONE;
+ }

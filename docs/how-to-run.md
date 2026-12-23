@@ -138,6 +138,7 @@ Blue lines differ from the default.
 | More tricks | The wheelie, the hammer throw and the dropped scoop: do one right now, skip to its next part, how high, how wild, how many surfers and how far they fly |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
 | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
+| Endless | Start endless right now, the swap screen, all 15 reactions on the surfers near the car, how strong they are, how long wet or cold lasts, the big names, both paths of a tower to tier 6, what comes back when you sell one |
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
 | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
 | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |

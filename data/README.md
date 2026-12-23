@@ -20,6 +20,9 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `difficulties` | Easy, Medium or Hard. Multiplies enemy health, damage and count |
 | `waves` | One type of enemy in one wave |
 | `endless_waves` | One step of endless mode, and which wave it copies |
+| `endless` | One number of what's special in endless, like how much XP selling a tower gives back |
+| `reactions` | One of the 15 reactions: its two states, the damage as a share of full health, how far it reaches |
+| `leaves` | What a hit from one weapon or tower leaves on a surfer: wet, cold, hot, zappy, floaty or bonked |
 | `unlocks` | One thing you unlock, and what it takes |
 | `wave_scaling` | One wave: open roads, enemy health and damage, `XpMultiplier`, chests on the map |
 | `enemies`, `boss_moves` | One enemy, and one number of a boss's special move |

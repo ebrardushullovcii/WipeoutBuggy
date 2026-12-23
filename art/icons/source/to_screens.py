@@ -20,7 +20,7 @@ def put(im,f):
   if o.size==im.size and o.tobytes()==im.tobytes():return 0
  im.save(f,optimize=True);return 1
 n=0
-for d in('icons','weapons-and-items/icons','more-weapons/icons','last-weapons/icons','super-weapons/icons','whale-drop/icons','finds/icons'):
+for d in('icons','weapons-and-items/icons','more-weapons/icons','last-weapons/icons','super-weapons/icons','whale-drop/icons','finds/icons','reaction-stickers/icons'):
  for f,im in ({f[:-4]:Image.open(f'{A}/icons/{f}') for f in sorted(os.listdir(A+'/icons')) if f.endswith('.png') and 'overview' not in f} if d=='icons' else committed(d)).items():
   im=im.convert('RGBA')
   if im.size[0]==im.size[1]:n+=put(im.resize((256,256),Image.LANCZOS),O+name(f)+'.png')+put(im,U+name(f)+'.png')
