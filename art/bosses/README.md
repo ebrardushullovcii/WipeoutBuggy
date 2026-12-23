@@ -1,5 +1,7 @@
 # Wipeout Buggy · The first two bosses
 
+The bosses of the second map, the shark rider and the kite captain, have their own page: [REDWATER.md](REDWATER.md).
+
 **Party Wave**, the surf van, is the boss halfway. **Tiny**, the board giant, is the boss on the last wave.
 
 ![Both bosses beside a tower breaker, the buggy, a surfer and the water cannon](renders/lineup.png)

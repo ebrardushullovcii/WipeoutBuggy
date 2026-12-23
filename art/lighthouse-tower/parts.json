@@ -1,0 +1,2334 @@
+{
+ "base": [
+  "GL_House",
+  "GL_Counter",
+  "GL_Shaft",
+  "GL_Plate",
+  "GL_Gallery",
+  "GL_Yoke",
+  "GL_Hood",
+  "GL_Roof",
+  "GL_Vane",
+  "GL_LidTop",
+  "GL_LidBottom",
+  "GL_Brow_L",
+  "GL_Brow_R",
+  "GL_Eye",
+  "GL_Iris",
+  "GL_Pupil"
+ ],
+ "pivots": [
+  "GL_Root",
+  "GL_Sway",
+  "GL_Crane",
+  "GL_Yaw",
+  "GL_Pitch"
+ ],
+ "tiers": {
+  "S1": {
+   "does": "Brighter bulb",
+   "looks": "The eye glows orange, with a sunburst of cooling fins",
+   "show": [
+    "S1_Iris",
+    "S1_Fins"
+   ],
+   "hide": [
+    "GL_Iris"
+   ]
+  },
+  "S2": {
+   "does": "The beam follows your car",
+   "looks": "A theater lamp frame with four flaps, and a seat for nobody",
+   "show": [
+    "S2_Frame",
+    "S2_Flap_T",
+    "S2_Flap_B",
+    "S2_Flap_L",
+    "S2_Flap_R",
+    "S2_Seat"
+   ],
+   "hide": []
+  },
+  "S3": {
+   "does": "One very hot spot",
+   "looks": "Magnifying glass, 7 m across, on a steel arm",
+   "show": [
+    "S3_Glass"
+   ],
+   "hide": []
+  },
+  "S4": {
+   "does": "Sunburn is contagious",
+   "looks": "Bright red and peeling, cream on her nose, a giant bottle of SPF 0",
+   "show": [
+    "S4_Hood",
+    "S4_Cream",
+    "S4_LidTop",
+    "S4_LidBottom",
+    "S4_Shaft",
+    "S4_Bottle"
+   ],
+   "hide": [
+    "GL_Hood",
+    "GL_LidTop",
+    "GL_LidBottom",
+    "GL_Shaft"
+   ]
+  },
+  "S5": {
+   "does": "Second eye",
+   "looks": "A second eye on a stalk that looks the other way",
+   "show": [
+    "S5_Stalk",
+    "S5_Eye",
+    "S5_Lid"
+   ],
+   "hide": []
+  },
+  "S6": {
+   "does": "High Noon",
+   "looks": "Her head is a small sun with a crown of flames, a cowboy hat, a sheriff's star and a belt of light bulbs. The second eye wears the hat's hat",
+   "show": [
+    "S6_Sun",
+    "S6_Flames",
+    "S6_Corona",
+    "S6_Hat",
+    "S6_SmallEye",
+    "S6_SmallHat",
+    "S6_Badge",
+    "S6_LidTop",
+    "S6_LidBottom"
+   ],
+   "hide": [
+    "S1_Fins",
+    "S2_Frame",
+    "S2_Flap_T",
+    "S2_Flap_B",
+    "S2_Flap_L",
+    "S2_Flap_R",
+    "S3_Glass",
+    "S4_Hood",
+    "S4_Cream",
+    "S4_LidTop",
+    "S4_LidBottom",
+    "S4_Bottle",
+    "S5_Stalk",
+    "S5_Eye",
+    "S5_Lid",
+    "GL_Roof",
+    "GL_Vane"
+   ]
+  },
+  "L1": {
+   "does": "Nearby towers reach farther",
+   "looks": "Binoculars as long as a bus. She only needs one half, so a gull lives in the other",
+   "show": [
+    "L1_Binoculars"
+   ],
+   "hide": []
+  },
+  "L2": {
+   "does": "Helps towers farther away",
+   "looks": "Four long lines of signal flags from the gallery to the ground",
+   "show": [
+    "L2_Flags"
+   ],
+   "hide": []
+  },
+  "L3": {
+   "does": "Lit surfers take more damage",
+   "looks": "Prison searchlight tower: steel frame, ring of lamps, red crosshair, peaked cap",
+   "show": [
+    "L3_Frame",
+    "L3_Ring",
+    "L3_Cap"
+   ],
+   "hide": [
+    "GL_Shaft",
+    "GL_Plate",
+    "GL_Roof",
+    "GL_Vane"
+   ]
+  },
+  "L4": {
+   "does": "Your weapons cover more ground",
+   "looks": "Car headlights as earrings, each as big as the buggy",
+   "show": [
+    "L4_Hooks",
+    "L4_Lamp_L",
+    "L4_Lamp_R"
+   ],
+   "hide": []
+  },
+  "L5": {
+   "does": "One honk and every nearby tower shoots again",
+   "looks": "A brass horn 8 m long over her shoulder, held up by a crane",
+   "show": [
+    "L5_Crane",
+    "L5_Horn"
+   ],
+   "hide": []
+  },
+  "L6": {
+   "does": "Every tower on the map reaches much farther",
+   "looks": "The eye floats free above a striped pyramid, inside two turning brass rings, with small eyes around it like moons",
+   "show": [
+    "L6_Pyramid",
+    "L6_Glow",
+    "L6_Band",
+    "L6_Ring_A",
+    "L6_Ring_B",
+    "L6_Moons"
+   ],
+   "hide": [
+    "GL_House",
+    "GL_Counter",
+    "GL_Gallery",
+    "GL_Yoke",
+    "GL_Hood",
+    "L1_Binoculars",
+    "L3_Frame",
+    "L3_Ring",
+    "L3_Cap",
+    "L4_Hooks",
+    "L4_Lamp_L",
+    "L4_Lamp_R",
+    "L5_Crane",
+    "L5_Horn",
+    "S2_Seat",
+    "S2_Flap_T",
+    "S2_Flap_B",
+    "S2_Flap_L",
+    "S2_Flap_R"
+   ]
+  }
+ },
+ "crane_lift": {
+  "S6": 2.6,
+  "L6": 5.2
+ },
+ "extra": {
+  "GL_KO_Counter": "The sign back at zero. Swap it with GL_Counter when she is knocked out",
+  "GL_FX_Beam": "The beam, 30 m long. Child of the eye, starts at the pupil, runs along local -Y. Scale Y for the length",
+  "GL_FX_Spot": "Hot spot on the ground, 4.4 m across. Spin on Z, scale for the size",
+  "GL_FX_Burn": "Flames and smoke for the seat of a burning surfer's shorts, about 1 m tall",
+  "S3_FX_Beam": "With Searchlight 3 to 5, instead of GL_FX_Beam: from the eye to the glass",
+  "S3_FX_Focus": "Goes with it: from the glass down to one hot point, 24 m long. Runs along local -Y. Scale Y so the point meets the ground",
+  "L5_FX_Honk": "Three rings in front of the horn. Scale up and fade out with every honk"
+ },
+ "parts": {
+  "GL_Root": {
+   "parent": null,
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    0,
+    0,
+    0
+   ]
+  },
+  "GL_Sway": {
+   "parent": "GL_Root",
+   "pivot": [
+    0.0,
+    0.0,
+    2.95
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    0,
+    0,
+    0
+   ]
+  },
+  "GL_Crane": {
+   "parent": "GL_Sway",
+   "pivot": [
+    0.0,
+    0.0,
+    9.1
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    0,
+    0,
+    0
+   ]
+  },
+  "GL_Yaw": {
+   "parent": "GL_Crane",
+   "pivot": [
+    0.0,
+    0.0,
+    10.3
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    0,
+    0,
+    0
+   ]
+  },
+  "GL_Pitch": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    0,
+    0,
+    0
+   ]
+  },
+  "GL_House": {
+   "parent": "GL_Root",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    6696,
+    3012,
+    1070
+   ]
+  },
+  "GL_Counter": {
+   "parent": "GL_House",
+   "pivot": [
+    1.589,
+    -1.449,
+    1.25
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    94,
+    60,
+    60
+   ]
+  },
+  "GL_KO_Counter": {
+   "parent": "GL_House",
+   "pivot": [
+    1.589,
+    -1.449,
+    1.25
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    94,
+    60,
+    60
+   ]
+  },
+  "GL_Shaft": {
+   "parent": "GL_Sway",
+   "pivot": [
+    0.0,
+    0.0,
+    2.95
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    5045,
+    2269,
+    807
+   ]
+  },
+  "GL_Plate": {
+   "parent": "GL_Sway",
+   "pivot": [
+    0.0,
+    0.0,
+    2.95
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    118,
+    60,
+    60
+   ]
+  },
+  "GL_Gallery": {
+   "parent": "GL_Crane",
+   "pivot": [
+    0.0,
+    0.0,
+    9.1
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    7352,
+    3308,
+    1176
+   ]
+  },
+  "GL_Yoke": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    0.0,
+    0.0,
+    10.3
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    3276,
+    1474,
+    524
+   ]
+  },
+  "GL_Hood": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    5746,
+    2584,
+    919
+   ]
+  },
+  "GL_Roof": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1664,
+    748,
+    266
+   ]
+  },
+  "GL_Vane": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    17.73
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    240,
+    108,
+    60
+   ]
+  },
+  "GL_LidTop": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    2472,
+    1111,
+    394
+   ]
+  },
+  "GL_LidBottom": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1724,
+    774,
+    275
+   ]
+  },
+  "GL_Brow_L": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    -1.02,
+    -1.95,
+    16.34
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    628,
+    282,
+    100
+   ]
+  },
+  "GL_Brow_R": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    1.02,
+    -1.95,
+    16.34
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    628,
+    282,
+    100
+   ]
+  },
+  "GL_Eye": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    2780,
+    1250,
+    444
+   ]
+  },
+  "GL_Iris": {
+   "parent": "GL_Eye",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1296,
+    582,
+    207
+   ]
+  },
+  "GL_Pupil": {
+   "parent": "GL_Eye",
+   "pivot": [
+    0.0,
+    -2.15,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    346,
+    154,
+    60
+   ]
+  },
+  "S1_Iris": {
+   "parent": "GL_Eye",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1296,
+    582,
+    207
+   ]
+  },
+  "S1_Fins": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    2360,
+    1062,
+    377
+   ]
+  },
+  "S2_Frame": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    504,
+    226,
+    80
+   ]
+  },
+  "S2_Flap_T": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    -2.38,
+    17.18
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    164,
+    72,
+    60
+   ]
+  },
+  "S2_Flap_B": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    -0.0,
+    -2.38,
+    11.22
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    164,
+    72,
+    60
+   ]
+  },
+  "S2_Flap_R": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    2.98,
+    -2.38,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    164,
+    72,
+    60
+   ]
+  },
+  "S2_Flap_L": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    -2.98,
+    -2.38,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    164,
+    72,
+    60
+   ]
+  },
+  "S2_Seat": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    0.0,
+    0.0,
+    10.3
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1132,
+    508,
+    180
+   ]
+  },
+  "S3_Glass": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    4680,
+    2105,
+    748
+   ]
+  },
+  "S4_Hood": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    5746,
+    2584,
+    919
+   ]
+  },
+  "S4_Cream": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1040,
+    468,
+    166
+   ]
+  },
+  "S4_LidTop": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    2472,
+    1111,
+    394
+   ]
+  },
+  "S4_LidBottom": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1724,
+    774,
+    275
+   ]
+  },
+  "S4_Shaft": {
+   "parent": "GL_Sway",
+   "pivot": [
+    0.0,
+    0.0,
+    2.95
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    5165,
+    2323,
+    825
+   ]
+  },
+  "S4_Bottle": {
+   "parent": "GL_Sway",
+   "pivot": [
+    0.0,
+    0.0,
+    2.95
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1412,
+    635,
+    225
+   ]
+  },
+  "S5_Stalk": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    0.0,
+    0.0,
+    10.3
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    3236,
+    1456,
+    517
+   ]
+  },
+  "S5_Eye": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    3.3,
+    1.3,
+    19.7
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1032,
+    464,
+    164
+   ]
+  },
+  "S5_Lid": {
+   "parent": "S5_Eye",
+   "pivot": [
+    3.3,
+    1.3,
+    19.7
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    2092,
+    941,
+    333
+   ]
+  },
+  "S6_Sun": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    5746,
+    2584,
+    919
+   ]
+  },
+  "S6_Flames": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1008,
+    452,
+    160
+   ]
+  },
+  "S6_Corona": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1872,
+    842,
+    298
+   ]
+  },
+  "S6_Hat": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    2430,
+    1092,
+    388
+   ]
+  },
+  "S6_SmallEye": {
+   "parent": "S6_Hat",
+   "pivot": [
+    0.0,
+    0.0,
+    20.23
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1032,
+    464,
+    165
+   ]
+  },
+  "S6_SmallHat": {
+   "parent": "S6_SmallEye",
+   "pivot": [
+    0.0,
+    0.0,
+    20.23
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1460,
+    656,
+    232
+   ]
+  },
+  "S6_Badge": {
+   "parent": "GL_Sway",
+   "pivot": [
+    0.0,
+    0.0,
+    2.95
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    3146,
+    1414,
+    502
+   ]
+  },
+  "S6_LidTop": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    2472,
+    1111,
+    394
+   ]
+  },
+  "S6_LidBottom": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1724,
+    774,
+    275
+   ]
+  },
+  "L1_Binoculars": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    0.0,
+    0.0,
+    10.3
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    4384,
+    1972,
+    700
+   ]
+  },
+  "L2_Flags": {
+   "parent": "GL_Sway",
+   "pivot": [
+    0.0,
+    0.0,
+    2.95
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    3184,
+    1432,
+    508
+   ]
+  },
+  "L3_Frame": {
+   "parent": "GL_Root",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    6306,
+    2836,
+    1008
+   ]
+  },
+  "L3_Ring": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    4906,
+    2206,
+    783
+   ]
+  },
+  "L3_Cap": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    3096,
+    1392,
+    495
+   ]
+  },
+  "L4_Hooks": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    0.0,
+    0.0,
+    10.3
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    944,
+    424,
+    150
+   ]
+  },
+  "L4_Lamp_L": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    -5.5,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1418,
+    638,
+    225
+   ]
+  },
+  "L4_Lamp_R": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    5.5,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1418,
+    638,
+    226
+   ]
+  },
+  "L5_Crane": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    0.0,
+    0.0,
+    10.3
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1304,
+    586,
+    208
+   ]
+  },
+  "L5_Horn": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    4.55,
+    3.5,
+    17.75
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    3508,
+    1577,
+    560
+   ]
+  },
+  "L6_Pyramid": {
+   "parent": "GL_Root",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    4982,
+    2240,
+    796
+   ]
+  },
+  "L6_Glow": {
+   "parent": "GL_Root",
+   "pivot": [
+    0.0,
+    0.0,
+    11.4
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    3072,
+    1382,
+    490
+   ]
+  },
+  "L6_Band": {
+   "parent": "GL_Pitch",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    5800,
+    2610,
+    927
+   ]
+  },
+  "L6_Ring_A": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    46.0,
+    12.0,
+    0.0
+   ],
+   "triangles": [
+    3872,
+    1742,
+    618
+   ]
+  },
+  "L6_Ring_B": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    -50.0,
+    -10.0,
+    0.0
+   ],
+   "triangles": [
+    4480,
+    2016,
+    716
+   ]
+  },
+  "L6_Moons": {
+   "parent": "GL_Yaw",
+   "pivot": [
+    0.0,
+    0.0,
+    14.2
+   ],
+   "tilt": [
+    27.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    4820,
+    2168,
+    771
+   ]
+  },
+  "GL_FX_Beam": {
+   "parent": "GL_Eye",
+   "pivot": [
+    0.0,
+    -2.2,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    816,
+    366,
+    130
+   ]
+  },
+  "GL_FX_Spot": {
+   "parent": "GL_Root",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1416,
+    636,
+    226
+   ]
+  },
+  "GL_FX_Burn": {
+   "parent": "GL_Root",
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    972,
+    436,
+    154
+   ]
+  },
+  "S3_FX_Beam": {
+   "parent": "GL_Eye",
+   "pivot": [
+    0.0,
+    -2.2,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    72,
+    60,
+    60
+   ]
+  },
+  "S3_FX_Focus": {
+   "parent": "S3_Glass",
+   "pivot": [
+    0.0,
+    -6.1,
+    14.2
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    284,
+    127,
+    59
+   ]
+  },
+  "L5_FX_Honk": {
+   "parent": "L5_Horn",
+   "pivot": [
+    4.55,
+    -4.186,
+    18.211
+   ],
+   "tilt": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": [
+    1548,
+    696,
+    246
+   ]
+  }
+ },
+ "triangles": {
+  "S0L0": [
+   40105,
+   18058,
+   6522
+  ],
+  "S0L1": [
+   44489,
+   20030,
+   7222
+  ],
+  "S0L2": [
+   47673,
+   21462,
+   7730
+  ],
+  "S0L3": [
+   54914,
+   24711,
+   8823
+  ],
+  "S0L4": [
+   58694,
+   26411,
+   9424
+  ],
+  "S0L5": [
+   63506,
+   28574,
+   10192
+  ],
+  "S0L6": [
+   40084,
+   18025,
+   6406
+  ],
+  "S1L0": [
+   42465,
+   19120,
+   6899
+  ],
+  "S1L1": [
+   46849,
+   21092,
+   7599
+  ],
+  "S1L2": [
+   50033,
+   22524,
+   8107
+  ],
+  "S1L3": [
+   57274,
+   25773,
+   9200
+  ],
+  "S1L4": [
+   61054,
+   27473,
+   9801
+  ],
+  "S1L5": [
+   65866,
+   29636,
+   10569
+  ],
+  "S1L6": [
+   42444,
+   19087,
+   6783
+  ],
+  "S2L0": [
+   44757,
+   20142,
+   7399
+  ],
+  "S2L1": [
+   49141,
+   22114,
+   8099
+  ],
+  "S2L2": [
+   52325,
+   23546,
+   8607
+  ],
+  "S2L3": [
+   59566,
+   26795,
+   9700
+  ],
+  "S2L4": [
+   63346,
+   28495,
+   10301
+  ],
+  "S2L5": [
+   68158,
+   30658,
+   11069
+  ],
+  "S2L6": [
+   42948,
+   19313,
+   6863
+  ],
+  "S3L0": [
+   49437,
+   22247,
+   8147
+  ],
+  "S3L1": [
+   53821,
+   24219,
+   8847
+  ],
+  "S3L2": [
+   57005,
+   25651,
+   9355
+  ],
+  "S4L0": [
+   52009,
+   23404,
+   8556
+  ],
+  "S4L1": [
+   56393,
+   25376,
+   9256
+  ],
+  "S4L2": [
+   59577,
+   26808,
+   9764
+  ],
+  "S5L0": [
+   58369,
+   26265,
+   9570
+  ],
+  "S5L1": [
+   62753,
+   28237,
+   10270
+  ],
+  "S5L2": [
+   65937,
+   29669,
+   10778
+  ],
+  "S6L0": [
+   50401,
+   22684,
+   8139
+  ],
+  "S6L1": [
+   54785,
+   24656,
+   8839
+  ],
+  "S6L2": [
+   57969,
+   26088,
+   9347
+  ]
+ },
+ "channels": {
+  "GL_Yaw": "Head and everything on it, Z, all the way around",
+  "GL_Pitch": "Head, X, -10 (up) to +15 (down). The eyeball does the rest",
+  "GL_Eye": "Eyeball inside the head, X and Z, -28 to +28 each. With Searchlight 3 to 5: X -10 to +23, and Z within 6, so the beam meets the glass",
+  "GL_Pupil": "Pupil, scale X and Z, 0.4 (burning) to 1.4 (delighted, so never)",
+  "*_LidTop": "Upper eyelid, X, -24 (shocked) to +40 (shut). GL_, S4_ or S6_, whichever is visible",
+  "*_LidBottom": "Lower eyelid, X, +16 (open) to -22 (shut). Add 0.8 times the downward angle of GL_Eye, so it never covers the pupil",
+  "GL_Brow_L": "Eyebrow, Y, +14 (angry) to -12 (worried), and up to 0.35 m up",
+  "GL_Brow_R": "Eyebrow, Y, -14 (angry) to +12 (worried), and up to 0.35 m up",
+  "GL_Crane": "Neck: slides up on Z on top of the tier lift, 0 to +1.0, and leans on X, -4 to +6",
+  "GL_Sway": "The striped shaft leans on X and Y, up to 3. Keep it at 0 from Lookout 3 on, the steel frame does not bend",
+  "GL_Vane": "Weather vane, Z, turns with the wind",
+  "S2_Flap_T": "Lamp flap, X, 0 to +30 closes it",
+  "S2_Flap_B": "Lamp flap, X, 0 to -30 closes it",
+  "S2_Flap_L": "Lamp flap, Z, 0 to +30 closes it",
+  "S2_Flap_R": "Lamp flap, Z, 0 to -30 closes it",
+  "S3_Glass": "Magnifying glass on its arm, X, always the same X as GL_Eye",
+  "S5_Eye": "Second eye, Z all the way around, X -25 to +25. It looks where the big one does not",
+  "S6_Flames": "Crown of flames, Y, rocks -6 to +6. Scale 0.95 to 1.05 to flicker",
+  "S6_SmallEye": "Eye on the hat, Z, all the way around",
+  "L4_Lamp_L": "Earring, X, swings -12 to +12",
+  "L4_Lamp_R": "Earring, X, swings -12 to +12",
+  "L5_Horn": "Horn, slides back up to 0.35 on Y and swells to 1.08 with every honk",
+  "L6_Ring_A": "Inner ring, its own Z, continuous spin",
+  "L6_Ring_B": "Outer ring, its own Z, continuous spin the other way",
+  "L6_Moons": "Small eyes, their own Z, continuous slow spin",
+  "L6_Glow": "Light that carries the eye. Scale X and Y 0.9 to 1.1 to pulse"
+ },
+ "poses": {
+  "rest": {
+   "*_LidTop": {
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   "*_LidBottom": {
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   "GL_Brow_L": {
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0
+    ]
+   },
+   "GL_Brow_R": {
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0
+    ]
+   },
+   "GL_Pupil": {
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "S5_Eye": {
+    "rot": [
+     4,
+     0,
+     128
+    ]
+   },
+   "GL_Pitch": {
+    "rot": [
+     4,
+     0,
+     0
+    ]
+   }
+  },
+  "watching": {
+   "*_LidTop": {
+    "rot": [
+     7,
+     0,
+     0
+    ]
+   },
+   "*_LidBottom": {
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   "GL_Brow_L": {
+    "rot": [
+     0,
+     6,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0
+    ]
+   },
+   "GL_Brow_R": {
+    "rot": [
+     0,
+     -6,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0
+    ]
+   },
+   "GL_Pupil": {
+    "scale": [
+     0.9,
+     1,
+     0.9
+    ]
+   },
+   "S5_Eye": {
+    "rot": [
+     4,
+     0,
+     128
+    ]
+   },
+   "GL_Pitch": {
+    "rot": [
+     9,
+     0,
+     0
+    ]
+   },
+   "GL_Yaw": {
+    "rot": [
+     0,
+     0,
+     18
+    ]
+   },
+   "GL_Eye": {
+    "rot": [
+     3,
+     0,
+     16
+    ]
+   }
+  },
+  "burning": {
+   "*_LidTop": {
+    "rot": [
+     14,
+     0,
+     0
+    ]
+   },
+   "*_LidBottom": {
+    "rot": [
+     -9,
+     0,
+     0
+    ]
+   },
+   "GL_Brow_L": {
+    "rot": [
+     0,
+     14,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     -0.08
+    ]
+   },
+   "GL_Brow_R": {
+    "rot": [
+     0,
+     -14,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     -0.08
+    ]
+   },
+   "GL_Pupil": {
+    "scale": [
+     0.5,
+     1,
+     0.5
+    ]
+   },
+   "S5_Eye": {
+    "rot": [
+     4,
+     0,
+     128
+    ]
+   },
+   "GL_Pitch": {
+    "rot": [
+     12,
+     0,
+     0
+    ]
+   },
+   "GL_Crane": {
+    "rot": [
+     5,
+     0,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0.2
+    ]
+   }
+  },
+  "saw_that": {
+   "*_LidTop": {
+    "rot": [
+     -22,
+     0,
+     0
+    ]
+   },
+   "*_LidBottom": {
+    "rot": [
+     5,
+     0,
+     0
+    ]
+   },
+   "GL_Brow_L": {
+    "rot": [
+     0,
+     -3,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0.32
+    ]
+   },
+   "GL_Brow_R": {
+    "rot": [
+     0,
+     3,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0.32
+    ]
+   },
+   "GL_Pupil": {
+    "scale": [
+     0.72,
+     1,
+     0.72
+    ]
+   },
+   "S5_Eye": {
+    "rot": [
+     4,
+     0,
+     128
+    ]
+   },
+   "GL_Pitch": {
+    "rot": [
+     6,
+     0,
+     0
+    ]
+   },
+   "GL_Crane": {
+    "rot": [
+     3,
+     0,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0.9
+    ]
+   }
+  },
+  "unimpressed": {
+   "*_LidTop": {
+    "rot": [
+     19,
+     0,
+     0
+    ]
+   },
+   "*_LidBottom": {
+    "rot": [
+     -4,
+     0,
+     0
+    ]
+   },
+   "GL_Brow_L": {
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     -0.05
+    ]
+   },
+   "GL_Brow_R": {
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     -0.05
+    ]
+   },
+   "GL_Pupil": {
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "S5_Eye": {
+    "rot": [
+     4,
+     0,
+     128
+    ]
+   },
+   "GL_Pitch": {
+    "rot": [
+     -5,
+     0,
+     0
+    ]
+   },
+   "GL_Eye": {
+    "rot": [
+     12,
+     0,
+     -20
+    ]
+   }
+  },
+  "honk": {
+   "*_LidTop": {
+    "rot": [
+     24,
+     0,
+     0
+    ]
+   },
+   "*_LidBottom": {
+    "rot": [
+     -15,
+     0,
+     0
+    ]
+   },
+   "GL_Brow_L": {
+    "rot": [
+     0,
+     10,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "GL_Brow_R": {
+    "rot": [
+     0,
+     -10,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "GL_Pupil": {
+    "scale": [
+     0.6,
+     1,
+     0.6
+    ]
+   },
+   "S5_Eye": {
+    "rot": [
+     4,
+     0,
+     128
+    ]
+   },
+   "GL_Pitch": {
+    "rot": [
+     2,
+     0,
+     0
+    ]
+   },
+   "GL_Crane": {
+    "rot": [
+     -3,
+     0,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0.1
+    ]
+   },
+   "L5_Horn": {
+    "scale": [
+     1.08,
+     1.08,
+     1.08
+    ],
+    "move": [
+     0,
+     0.3,
+     0
+    ]
+   }
+  },
+  "knocked_out": {
+   "*_LidTop": {
+    "rot": [
+     40,
+     0,
+     0
+    ]
+   },
+   "*_LidBottom": {
+    "rot": [
+     -22,
+     0,
+     0
+    ]
+   },
+   "GL_Brow_L": {
+    "rot": [
+     0,
+     -12,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0.12
+    ]
+   },
+   "GL_Brow_R": {
+    "rot": [
+     0,
+     12,
+     0
+    ],
+    "move": [
+     0,
+     0,
+     0.12
+    ]
+   },
+   "GL_Pupil": {
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "S5_Eye": {
+    "rot": [
+     4,
+     0,
+     128
+    ]
+   },
+   "GL_Pitch": {
+    "rot": [
+     15,
+     0,
+     0
+    ]
+   },
+   "GL_Crane": {
+    "rot": [
+     6,
+     0,
+     0
+    ]
+   },
+   "GL_Sway": {
+    "rot": [
+     2.5,
+     2.5,
+     0
+    ]
+   },
+   "GL_Vane": {
+    "rot": [
+     0,
+     0,
+     75
+    ]
+   }
+  }
+ },
+ "moves": {
+  "idle": {
+   "loop": true,
+   "keys": [
+    [
+     0,
+     "rest"
+    ],
+    [
+     2.5,
+     "rest"
+    ],
+    [
+     4.5,
+     "unimpressed"
+    ],
+    [
+     7.0,
+     "unimpressed"
+    ],
+    [
+     9.0,
+     "rest"
+    ]
+   ]
+  },
+  "follow_car": {
+   "loop": false,
+   "note": "GL_Yaw turns to the car at up to 70 degrees a second, GL_Eye leads by up to 16 degrees",
+   "keys": [
+    [
+     0,
+     "rest"
+    ],
+    [
+     0.8,
+     "watching"
+    ]
+   ]
+  },
+  "burn": {
+   "loop": false,
+   "note": "Hold for as long as the beam is on. The beam fades in at 0.35 s",
+   "keys": [
+    [
+     0,
+     "watching"
+    ],
+    [
+     0.35,
+     "burning"
+    ]
+   ]
+  },
+  "spot": {
+   "loop": false,
+   "note": "A new surfer comes into reach. I SAW THAT.",
+   "keys": [
+    [
+     0,
+     "rest"
+    ],
+    [
+     0.25,
+     "saw_that"
+    ],
+    [
+     1.1,
+     "saw_that"
+    ],
+    [
+     1.9,
+     "watching"
+    ]
+   ]
+  },
+  "honk": {
+   "loop": false,
+   "note": "The honk is at 0.30 s. L5_FX_Honk grows from 0.6 to 3 and fades until 1.0 s",
+   "keys": [
+    [
+     0,
+     "watching"
+    ],
+    [
+     0.24,
+     "unimpressed"
+    ],
+    [
+     0.3,
+     "honk"
+    ],
+    [
+     0.7,
+     "honk"
+    ],
+    [
+     1.3,
+     "watching"
+    ]
+   ]
+  },
+  "knocked_out": {
+   "loop": false,
+   "note": "Beam and lamps go off at 0.2 s. At 0.9 s the eye shuts and GL_KO_Counter takes the place of GL_Counter. To wake up, play it backwards at half speed",
+   "keys": [
+    [
+     0,
+     "watching"
+    ],
+    [
+     0.2,
+     "saw_that"
+    ],
+    [
+     0.9,
+     "knocked_out"
+    ]
+   ]
+  }
+ }
+}
