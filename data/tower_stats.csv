@@ -268,6 +268,9 @@ RampTower_Base_0_SplashRadius,RampTower,Base,0,SplashRadius,Set,3.5
 RampTower_Base_0_RampReach,RampTower,Base,0,RampReach,Set,20
 RampTower_Base_0_RampEvery,RampTower,Base,0,RampEvery,Set,6
 RampTower_Base_0_RampAir,RampTower,Base,0,RampAir,Set,1.7
+RampTower_Base_0_TrickFireRate,RampTower,Base,0,TrickFireRate,Set,0.1
+RampTower_Base_0_TrickMost,RampTower,Base,0,TrickMost,Set,4
+RampTower_Base_0_TrickSeconds,RampTower,Base,0,TrickSeconds,Set,8
 RampTower_StuntShow_1_RampAir,RampTower,StuntShow,1,RampAir,Set,2.3
 RampTower_StuntShow_1_Damage,RampTower,StuntShow,1,Damage,Add,16
 RampTower_StuntShow_2_TrickFireRate,RampTower,StuntShow,2,TrickFireRate,Set,0.3

@@ -23,7 +23,13 @@ namespace
 #include "TowerLooks.inl"
 	};
 	const FTowerLook& LookOf(FName Type) { for (const FTowerLook& L : Looks) if (Type == L.Name) return L; return Looks[0]; }
-	FString PathName(const FTowerInfo& I, int32 Path) { const FString S = I.Paths[Path].ToString(); return S == TEXT("IceBeam") ? TEXT("Ice beam") : S; }
+	FString PathName(const FTowerInfo& I, int32 Path) 
+	{
+		// "StuntShow" reads as "Stunt show".
+		FString Out;
+		for (const TCHAR C : I.Paths[Path].ToString()) { if (Out.Len() && FChar::IsUpper(C)) { Out += TEXT(' '); Out += FChar::ToLower(C); } else Out += C; }
+		return Out;
+	}
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
 	FVector2f MapDot(FVector2f World) { return FVector2f(((World.X / 100.f + 272.f) * .6f - 12.f) * 1.0855f + 10.f, ((326.f + World.Y / 100.f) * .6f - 4.f) * 1.0843f + 10.f); }
 	int32 NextTier(const ATowerActor& T, int32 Path) { return T.CanUpgrade(Path) ? T.Tier[Path] + 1 : 0; }

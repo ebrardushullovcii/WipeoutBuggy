@@ -31,6 +31,14 @@ namespace
 			{ "Snowmen", { { TEXT("freezer_snowball_throw") } } }, { "SnowballHit", { { TEXT("freezer_snowball_hit") } } }, { "IceAge", { { TEXT("freezer_ice_age") } } },
 			{ "FanGust", { { TEXT("fan_gust") } } }, { "FanLift", { { TEXT("fan_lift"), .4f } } }, { "FanTornado", { { TEXT("fan_tornado_start") } } }, { "FanCategory6", { { TEXT("fan_category6") } } }, { "FanBoost", { { TEXT("fan_boost") } } }, { "FanLaunch", { { TEXT("fan_launch") } } }, { "FanCircus", { { TEXT("fan_circus_start") } } },
 			{ "Lightning", { { TEXT("bolt_zap") } } }, { "LightningBig", { { TEXT("bolt_big") } } }, { "LightningCloud", { { TEXT("bolt_cloud") } } }, { "BigBang", { { TEXT("bolt_big_bang") } } }, { "Battery", { { TEXT("bolt_battery_fire") } } }, { "BoltCharge", { { TEXT("bolt_charge_car") } } },
+			// ---- Kicker. She borrows her sounds until she gets a voice of her own.
+			{ "KickerNut", { { TEXT("mortar_fire"), 1.f, 1.35f, 0.f, .8f } } }, { "KickerNutBig", { { TEXT("mortar_fire"), 1.f, .95f } } }, { "KickerNutLand", { { TEXT("mortar_land") } } },
+			{ "KickerJump", { { TEXT("fan_jump"), 1.f, .9f } } }, { "KickerSpring", { { TEXT("fan_jump"), 1.f, 1.12f } } }, { "KickerOoh", { { TEXT("race_crowd_ooh") } } },
+			{ "KickerLand", { { TEXT("meteor_land"), 1.f, 1.15f } } }, { "KickerScore", { { TEXT("tsunami_cheer") } } }, { "KickerTen", { { TEXT("race_crowd_cheer") } } }, { "KickerOuch", { { TEXT("race_crowd_ooh"), 1.f, .85f } } },
+			{ "KickerKick", { { TEXT("ball_throw"), 1.f, .8f }, { TEXT("surfer_bonk"), 1.f, .8f, .05f } } }, { "KickerPins", { { TEXT("pinball_bumper"), 1.f, .8f } } }, { "KickerGold", { { TEXT("tiny_smash"), 1.f, 1.2f } } },
+			// ---- Big Phony, with borrowed sounds too
+			{ "PhonyThrow", { { TEXT("ball_throw"), 1.f, 1.15f, 0.f, .8f } } }, { "PhonySplat", { { TEXT("bubble_pop"), 1.f, .7f } } }, { "PhonyPunch", { { TEXT("small_slap"), 1.f, .8f } } }, { "PhonyFlash", { { TEXT("bolt_jump") } } }, { "PhonyPremiere", { { TEXT("race_crowd_cheer") } } },
+			{ "PhonyRam", { { TEXT("tower_hit"), 1.f, .7f } } }, { "PhonyFall", { { TEXT("meteor_land"), 1.f, .85f } } }, { "PhonyFireworks", { { TEXT("duck_boom"), 1.f, 1.2f } } }, { "PhonyRocket", { { TEXT("fan_launch"), 1.f, .8f } } }, { "PhonyBlast", { { TEXT("whale_flop"), 1.f, .9f } } },
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },

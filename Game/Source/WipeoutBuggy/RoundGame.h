@@ -70,6 +70,8 @@ struct FRoundNews
 	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
 	/** Who did it, by kind of enemy. Ramming someone counts extra, as "Surfer rammed". */
 	TMap<FString, float> TankBy, CarBy;
+	/** Damage by kind of tower. */
+	TMap<FName, float> TowerBy;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 };
 
@@ -123,6 +125,7 @@ public:
 	/** Health and ramming follow when the car is switched in the middle of a round. */
 	void TakeCar();
 	void Splash(const FVector& At, float Size);
+	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
 	void DropSurfers(int32 Count, FName Enemy = "Surfer");
 	/** Sends nobody else this wave, so it ends with whoever is here. */
 	void SkipQueue() { Queue.Reset(); }

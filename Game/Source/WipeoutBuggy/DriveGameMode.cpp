@@ -9,6 +9,7 @@
 #include "Misc/ConfigCacheIni.h"
 #include "RoundController.h"
 #include "RoundTest.h"
+#include "TowerTest.h"
 #include "WeaponTest.h"
 
 ADriveGameMode::ADriveGameMode()
@@ -55,5 +56,6 @@ void ADriveGameMode::StartPlay()
 	if (FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests)) GetWorld()->SpawnActor<ADriveTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Tests)) GetWorld()->SpawnActor<AMenuTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Tests)) GetWorld()->SpawnActor<ARoundTest>()->Begin(Tests);
+	if (FParse::Value(FCommandLine::Get(), TEXT("TowerTest="), Tests)) GetWorld()->SpawnActor<ATowerTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Tests)) GetWorld()->SpawnActor<AWeaponTest>()->Begin(Tests);
 }

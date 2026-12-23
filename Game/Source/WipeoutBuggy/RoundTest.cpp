@@ -16,13 +16,15 @@
 #include "RoundScreens.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "KickerAct.h"
 #include "TowerActor.h"
 #include "UnrealClient.h"
 
 namespace
 {
 	const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
-	int32 KindOf(FName Name) { for (int32 i = 0; i < 4; ++i) if (Types[i] == Name) return i; return 0; }
+	/** The first four keep their numbers, newer ones follow. */
+	int32 KindOf(FName Name) { for (int32 i = 0; i < 4; ++i) if (Types[i] == Name) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(Name), 0, 8); }
 	double R1(double V) { return FMath::RoundToDouble(V * 10) / 10; }
 	/** What was added to each since the last look. */
 	TSharedPtr<FJsonObject> Since(const TMap<FString, float>& Is, TMap<FString, float> Was)
@@ -67,6 +69,13 @@ void ARoundTest::StartRound()
 	Now = Plan[Index];
 	Style = Now == TEXT("car") ? FStyle{ 5, 0.35f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 15, 1.f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 9, 0.6f, 0.8f, 0.7f, 7.f };
 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
+	FRandomStream More(Dice.GetCurrentSeed() ^ 77); // so rounds with only the first four go on as they always did
+	for (int32 i = 4; i < 9; ++i) { MainPath[i] = More.RandRange(0, 1); Like[i] = 0.5f + More.FRand(); }
+	FString Given;
+	if (Allowed.IsEmpty() && FParse::Value(FCommandLine::Get(), TEXT("Build="), Given)) { TArray<FString> L; Given.ParseIntoArray(L, TEXT("+")); for (const FString& S : L) Allowed.Add(FName(*S)); }
+	if (Allowed.Num() && FParse::Value(FCommandLine::Get(), TEXT("Path="), Given)) MainPath[KindOf(Allowed[0])] = Given == TEXT("b");
+	if (Allowed.Num()) Like[KindOf(Allowed[0])] = 2.f;
+	NextRamp = 0.f; RampSide = 0; FKicker::Jumps = 0;
 	Clock = NextShop = NextDecision = NextShot = StandTime = 0.f;
 	SavedSite = INDEX_NONE; SavedType = NAME_None;
 	SeenWave = Stands = KillsWas = WavePeak = ChestsWas = 0;
@@ -181,7 +190,7 @@ int32 ARoundTest::PickSite(FName Type)
 	int32 Best = INDEX_NONE; float Top = 0.f;
 	for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
 	{
-		if (Round->TowerAt(i)) continue;
+		if (Round->TowerAt(i) || !Round->Fits(i, Type)) continue;
 		const FTowerSite& S = Round->Map().Sites[i];
 		float V = 0.f;
 		for (int32 r = 0; r < Open; ++r)
@@ -207,9 +216,9 @@ bool ARoundTest::Wants(int32& Site, FName& Type, ATowerActor*& Tower, int32& Pat
 		if (SavedSite == INDEX_NONE || Round->TowerAt(SavedSite))
 		{
 			// What this player likes best and doesn't have too many of yet. A giant fan is nobody's first tower.
-			int32 N[4] = {}; for (const ATowerActor* T : All) ++N[KindOf(T->Info->Name)];
+			int32 N[9] = {}; for (const ATowerActor* T : All) ++N[KindOf(T->Info->Name)];
 			float TopLike = -1.f;
-			for (const FName K : Round->TowerKinds()) { const int32 i = KindOf(K); const float V = Like[i] / (1 + N[i]) * (All.IsEmpty() && i == 2 ? 0.2f : 1.f); if (V > TopLike) { TopLike = V; SavedType = K; } }
+			for (const FName K : Allowed.Num() ? Allowed : Round->TowerKinds()) { const int32 i = KindOf(K); const float V = Like[i] / (1 + N[i]) * (All.IsEmpty() && i == 2 ? 0.2f : 1.f); if (V > TopLike) { TopLike = V; SavedType = K; } }
 			SavedSite = PickSite(SavedType);
 		}
 		if (SavedSite != INDEX_NONE) { Site = SavedSite; Type = SavedType; Cost = FGameData::Get().Tower(Type)->BuildXp; return true; }
@@ -343,6 +352,7 @@ void ARoundTest::Drive(float Dt)
 		To = bLined ? Tank + FVector2f(0, -Door * 600.f) : Tank + FVector2f(0, Door * 2600.f);
 		Most = bLined ? 9.f : FVector2f::Distance(Me, To) < 2500.f ? 8.f : 21.f;
 	}
+	else if (TakeRamp(In, Dt)) { Car->AutoInput = In; return; }
 	else if (!bGoal) { Car->AutoInput = In; return; }
 	else if (Orbit > 0.f) To += FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Orbit * 100.f;
 	const float Left = FVector2f::Distance(To, Me);
@@ -371,6 +381,44 @@ void ARoundTest::Drive(float Dt)
 	StandTime = FMath::Abs(In.Throttle) > 0.5f && Speed < 1.f && Round->RepairProgress() <= 0.f ? StandTime + Dt : 0.f;
 	if (StandTime > 1.f) { StandTime = 0.f; ++Stands; StandPlaces.Add(FString::Printf(TEXT("stood at %.0f, %.0f, touched %s, going to %.0f, %.0f"), C.X / 100, -C.Y / 100, *Car->Touched, To.X / 100, -To.Y / 100)); }
 	Car->AutoInput = In;
+}
+
+/** A player who has Kicker uses her: when a ramp is close and there is somebody to land on, line up, drive over it and hold the gas for a flip. */
+bool ARoundTest::TakeRamp(FBuggyInput& In, float Dt)
+{
+	const FVector C = Car->GetActorLocation();
+	const FBuggyState& S = Car->GetState();
+	if (!RampSide)
+	{
+		if (Clock < NextRamp || S.GroundedWheels < 3) return false;
+		NextRamp = Clock + 1.f;
+		RampTower = INDEX_NONE;
+		for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
+		{
+			const ATowerActor* T = Round->AllTowers()[i];
+			if (T->Info->Name == "RampTower" && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), C) < 5500. && Round->Crowd()->Gather(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y), 5000.f).Num() > 5) RampTower = i;
+		}
+		if (RampTower == INDEX_NONE || Dice.FRand() > 0.35f + 0.5f * Skill) return false;
+		const FTransform At = Round->AllTowers()[RampTower]->GetActorTransform();
+		RampSide = At.InverseTransformPositionNoScale(C).Y > 0. ? 1 : -1; RampLeg = 0; RampTime = 0.f;
+	}
+	const ATowerActor* T = Round->Tower(RampTower);
+	RampTime += Dt;
+	if (!T || T->IsKnockedOut() || RampTime > 16.f) { RampSide = 0; NextRamp = Clock + 8.f; return false; }
+	const FTransform At(T->GetActorRotation(), T->GetActorLocation());
+	const FVector L = At.InverseTransformPositionNoScale(C);
+	In = FBuggyInput(); In.Throttle = 1.f;
+	if (S.GroundedWheels == 0) { RampLeg = L.Y * RampSide < 300. ? 2 : RampLeg; return true; } // gas in the air is a front flip
+	if (RampLeg == 2 || L.Y * RampSide < -900.) { RampSide = 0; NextRamp = Clock + 9.f; return false; }
+	if (RampLeg == 0 && (FMath::Abs(L.X) < 500. && L.Y * RampSide > 1300. && L.Y * RampSide < 3400.)) RampLeg = 1;
+	const FVector To = At.TransformPositionNoScale(RampLeg ? FVector(0, 0, 0) : FVector(0, RampSide * 2500., 0));
+	bool bCorner = false, bEnds = false;
+	const FVector2f Aim = RampLeg ? FVector2f(To.X, To.Y) : Steer(FVector2f(To.X, To.Y), bCorner, bEnds);
+	const float Turn = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(Aim.Y - C.Y, Aim.X - C.X))), Speed = S.Velocity.Size2D() / 100.f;
+	In.Steer = FMath::Clamp(Turn / 20.f, -1.f, 1.f);
+	if (FMath::Abs(Turn) > 40.f && Speed > 8.f) In.Throttle = -0.4f;
+	In.bBoost = RampLeg == 1 && FMath::Abs(Turn) < 12.f;
+	return true;
 }
 
 int32 ARoundTest::PickLoot(const TArray<FOffer>& Offers)
@@ -625,6 +673,9 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	TArray<TSharedPtr<FJsonValue>> T;
 	for (const ATowerActor* A : Round->AllTowers()) T.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d/%d"), *A->Info->Name.ToString(), A->Tier[0], A->Tier[1])));
 	R->SetArrayField(TEXT("towers"), T);
+	TSharedPtr<FJsonObject> Kinds = MakeShared<FJsonObject>();
+	for (const TPair<FName, float>& X : N.TowerBy) Kinds->SetNumberField(X.Key.ToString(), FMath::RoundToInt(X.Value));
+	R->SetObjectField(TEXT("tower_damage_by"), Kinds); R->SetNumberField(TEXT("ramp_jumps"), FKicker::Jumps); R->SetNumberField(TEXT("flips_landed"), N.TricksLanded);
 	R->SetNumberField(TEXT("chests"), Round->Loot()->Opened); R->SetNumberField(TEXT("chests_seen"), Round->Loot()->Seen); R->SetNumberField(TEXT("missed_jumps"), Misses);
 	TArray<TSharedPtr<FJsonValue>> Picks, Own;
 	for (const FString& P : Round->Loot()->Picks) Picks.Add(MakeShared<FJsonValueString>(P));

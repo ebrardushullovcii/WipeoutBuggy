@@ -370,6 +370,7 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 {
 	(From.IsCar() ? News.CarDamage : News.TowerDamage) += Real;
 	if (From.IsCar()) Weapons->CountDamage(From.Weapon, Real);
+	else if (const ATowerActor* By = Tower(From.Tower)) News.TowerBy.FindOrAdd(By->Info->Name) += Real;
 	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
 	const FName* Cry = Ouch.Find(S.Info->Name);
 	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
@@ -421,7 +422,7 @@ void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By)
 
 void ARoundGame::HurtTower(int32 Index, float Damage)
 {
-	if (ATowerActor* T = Tower(Index)) { if (!bEndlessHealth) T->HurtTower(Damage); News.TowerHit = Surfers->Clock(); News.TowerHitIndex = Index; Noise("TowerHit", T->GetActorLocation()); if (T->Health < T->MaxHealth * 0.6f && !T->IsKnockedOut()) Noise2D("TowerAlarm"); }
+	if (ATowerActor* T = Tower(Index)) { if (!bEndlessHealth) T->HurtTower(Damage); News.TowerHit = Surfers->Clock(); News.TowerHitIndex = Index; Noise("TowerHit", T->GetActorLocation()); if (T->Health < T->MaxHealth * (T->Info->Name == "Decoy" ? 0.25f : 0.6f) && !T->IsKnockedOut()) Noise2D("TowerAlarm"); /* being poked is the decoy's job */ }
 }
 
 void ARoundGame::HurtCar(float Damage, const FString& By)

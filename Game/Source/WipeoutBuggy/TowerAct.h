@@ -43,9 +43,10 @@ public:
 
 protected:
 	/** Plays a move once, on top of the loop. Speed below 0 plays it backwards. Restarts it if it is already playing. */
-	void Play(FName Move, float Speed = 1.f);
+	void Play(FName Move, float Speed = 1.f, float EaseIn = 0.12f);
 	void Loop(FName Move);
 	void StopMove(FName Move) { Plays.RemoveAll([Move](const FPlay& P) { return P.Name == Move; }); }
+	const FTowerMoves* AllMoves() const { return Moves; }
 	/** Seconds into a move, or -1. */
 	float Playing(FName Move) const;
 	virtual void OnEvent(FName Move, FName Event) {}
@@ -78,16 +79,17 @@ protected:
 	int32 A = 0, B = 0;
 
 private:
-	struct FPlay { FName Name; const FTowerMove* Move; float Time, Speed; bool bNew = true; };
+	struct FPlay { FName Name; const FTowerMove* Move; float Time, Speed, Ease; bool bNew = true; };
 	void Lay(const FTowerMove& M, float Time, float Weight);
 	const FTowerMoves* Moves;
 	TMap<FName, int32> Names;
-	TArray<FTransform> Rest, Last;
-	TArray<bool> Now;
+	TArray<FTransform> Base, Last;
+	TArray<bool> Seen;
 	TArray<FPlay> Plays;
 	FName LoopName;
-	const FTowerMove* LoopMove = nullptr;
-	float LoopTime = 0.f, Skipped = 0.f;
+	/** The loop before this one fades out below it. */
+	const FTowerMove* LoopMove = nullptr, *LoopWas = nullptr;
+	float LoopTime = 0.f, LoopWasTime = 0.f, LoopFade = 1.f, Skipped = 0.f;
 };
 
 /** Where on a square a tower can stand. Most fit everywhere. Kicker's ramp needs level ground, and room to drive up to it. */
@@ -95,4 +97,6 @@ namespace TowerFit
 {
 	bool Fits(const ARoundGame& Round, int32 Site, FName Type);
 	FTransform Stand(const ARoundGame& Round, int32 Site, FName Type);
+	/** How many steps of 3 m are free to drive in front and behind, up to 9. */
+	void Room(const ARoundGame& Round, int32 Site, FName Type, int32& Front, int32& Back);
 }

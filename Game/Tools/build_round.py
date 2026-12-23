@@ -243,7 +243,7 @@ def make_moves():
         if 'clips' in m:
             for n, c in m['clips'].items():
                 parts = {p: dict(loc=[place(v) for v in k['loc']], rot=[turn(*v) for v in k['rot']], **({'size': [[1, 1, round(v, 4)] for v in k['stretch_z']]} if 'stretch_z' in k else {})) for p, k in c['parts'].items()}
-                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], parts=parts, show=c.get('show', {}), hide=c.get('hide', {}), tilt=c.get('tilt', []))
+                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=n == 'KnockedOut', parts=parts, show=c.get('show', {}), hide=c.get('hide', {}), tilt=c.get('tilt', []))
             done[tower] = dict(fps=m['fps'], moves=moves, support=[[x * 100, -y * 100] for x, y in m['support']], ball=m['ball_radius'] * 100)
         else:
             fps = 30

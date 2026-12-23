@@ -38,7 +38,7 @@ namespace
 	const FTowerFace TowerFaces[] = {
 		{ "WaterCannon", TEXT("Water cannon"), TEXT("cannon-0"), TEXT("Pushes crowds back") }, { "Freezer", TEXT("Freezer"), TEXT("freezer-0"), TEXT("Slows and freezes surfers") },
 		{ "GiantFan", TEXT("Giant fan"), TEXT("gusto-0"), TEXT("Blows flyers down, lifts your car") }, { "LightningTower", TEXT("Lightning tower"), TEXT("livewire-0"), TEXT("Zaps groups, loves wet surfers") },
-		{ "Decoy", TEXT("Decoy"), TEXT("tower-decoy"), TEXT("") }, { "Whirlpool", TEXT("Whirlpool"), TEXT("tornado-drift"), TEXT("") }, { "RampTower", TEXT("Ramp tower"), TEXT("part-suspension"), TEXT("") },
+		{ "Decoy", TEXT("Decoy"), TEXT("phony-0"), TEXT("Surfers waste their time on him") }, { "Whirlpool", TEXT("Whirlpool"), TEXT("tornado-drift"), TEXT("") }, { "RampTower", TEXT("Ramp tower"), TEXT("kicker-0"), TEXT("Her ramp makes you fly") },
 		{ "Lighthouse", TEXT("Lighthouse"), TEXT("laser-headlights"), TEXT("") }, { "LifeguardPost", TEXT("Lifeguard post"), TEXT("driver-sir-floats"), TEXT("") } };
 	const FTowerFace* FaceOf(FName Name) { for (const FTowerFace& T : TowerFaces) if (T.Name == Name) return &T; return nullptr; }
 

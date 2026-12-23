@@ -252,6 +252,7 @@ void ACrowd::Advance(float Dt)
 		KnockDown(S, bJumps ? B.Speed : FVector(FMath::Cos(A) * V, FMath::Sin(A) * V, Dice.FRandRange(450.f, 800.f)));
 	}
 	FillCells();
+	Allure();
 	Swinging = 0; Widest = 1.f;
 	for (const FSurfer& S : Surfers) { if (S.bSwinging && S.bSwingAtCar) ++Swinging; if (!S.bDead) Widest = FMath::Max(Widest, Kind(S).Wide); }
 	const int32 Count = Surfers.Num();
@@ -352,7 +353,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		if (S.MoodTime > 0.42f)
 		{
 			S.Along = R.Closest(S.Flat(), S.Along, 45.f);
-			SetMood(S, Now < S.AngryUntil ? ESurferMood::Chase : ESurferMood::GoHome);
+			SetMood(S, S.Lure ? ESurferMood::Gather : Now < S.AngryUntil ? ESurferMood::Chase : ESurferMood::GoHome);
 		}
 		return;
 	}
@@ -391,6 +392,39 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	// A move plays at normal speed when they go as fast as the numbers say, so feet keep hold of the ground.
 	const float Stride = Kind(S).Stride > 0.f ? Kind(S).Stride * 100.f : S.Kind ? S.Info->Speed * 100.f : 400.f;
 	const auto WalkRate = [&](float V) { return FMath::Clamp(V / Stride, 0.25f, 1.6f); };
+
+	// ---- to something better than a water tank
+	if (S.Lure)
+	{
+		FAttraction* A = Attraction(S.Lure);
+		if (!A || Now >= S.LureUntil) Unlure(S);
+		else
+		{
+			if (S.Mood != ESurferMood::Gather) SetMood(S, ESurferMood::Gather);
+			if (A->Tower != INDEX_NONE) { S.HeldBy = A->Tower; S.HeldUntil = Now + 3.0; }
+			const FVector2f To = FVector2f(A->At.X, A->At.Y) - S.Flat();
+			// Everyone has a favourite distance, so they stand in loose rings. Whoever has arrived doesn't mind being shoved about a bit.
+			const float Close = (A->Ring + 0.4f + S.Look * 1.8f) * 100.f + (Kind(S).Wide - 1.f) * 60.f;
+			if (!S.bSwinging && To.Size() > Close + (S.bLureThere ? 220.f : 0.f))
+			{
+				const float Run = Pace * A->Speed;
+				Face(To, 9.f); Play(S, ESurferClip::Run, WalkRate(Run)); Step(To.GetSafeNormal() * Run + Away);
+				return;
+			}
+			if (!S.bLureThere)
+			{
+				// The time starts now. The way there doesn't count.
+				S.bLureThere = true;
+				S.LureUntil = Now + S.LureStay;
+				for (TPair<FName, double>& T : S.Tired) if (T.Key == A->Kind) T.Value = S.LureUntil + A->Rest;
+				S.NextAttack = Now + Dice.FRand() * S.Info->AttackSeconds;
+				if (A->Arrives) { const TFunction<void(FSurfer&)> Tell = A->Arrives; Tell(S); if (S.bDead) return; A = Attraction(S.Lure); if (!A) return; }
+			}
+			Face(To, 9.f);
+			if (S.bSwinging || (A->Poke && Now >= S.NextAttack)) Swing(S, Dt, false); else { Play(S, A->Clip); Step(Away); }
+			return;
+		}
+	}
 
 	// ---- after the car
 	if (Car && !S.Info->bBoss && S.Info->CarDamage > 0.f && (S.Mood == ESurferMood::Chase || Now < S.AngryUntil || S.Info->bHuntsCar))
@@ -539,6 +573,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 		if (S.bSwingAtCar) Round->SwingAtCar(S);
 		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * S.Hits, S.Pos, S.Info->Name.ToString());
 		else if (S.Mood == ESurferMood::HitTower) Round->HurtTower(S.Tower, S.Info->TowerDamage * S.Hits);
+		else if (S.Mood == ESurferMood::Gather) if (const FAttraction* A = Attraction(S.Lure); A && A->Poke) { const TFunction<void(FSurfer&)> Hit = A->Poke; Hit(S); if (S.bDead) return; }
 	}
 	const float Length = C.bReal ? FMath::Clamp((C.Count - 1) / C.Fps, 0.5f, S.Info->AttackSeconds) : 0.7f;
 	if (S.SwingTime >= Length) { S.bSwinging = false; S.NextAttack = Now + FMath::Max(S.Info->AttackSeconds - Length, 0.05f); }
@@ -726,6 +761,78 @@ void ACrowd::StartRide(FSurfer& S, const FVector2f& Direction, float Seconds)
 	SetMood(S, ESurferMood::Ride);
 	S.RideSide = Seconds;
 	Play(S, ESurferClip::Ride, 1.f, true);
+}
+
+// ---------------------------------------------------------------- gathering around something
+
+int32 ACrowd::Attract(FAttraction A)
+{
+	A.Id = NextAttraction++;
+	A.Began = A.Next = Now;
+	if (A.Where) A.At = A.Where();
+	Attractions.Add(MoveTemp(A));
+	return Attractions.Last().Id;
+}
+
+TArray<FSurfer*> ACrowd::Fans(int32 Id)
+{
+	TArray<FSurfer*> Out;
+	if (Id) for (FSurfer& S : Surfers) if (!S.bDead && S.Lure == Id && S.bLureThere) Out.Add(&S);
+	return Out;
+}
+
+void ACrowd::StopAttracting(int32 Id)
+{
+	const int32 I = Attractions.IndexOfByPredicate([Id](const FAttraction& A) { return A.Id == Id; });
+	if (I == INDEX_NONE) return;
+	const FAttraction A = MoveTemp(Attractions[I]);
+	Attractions.RemoveAt(I);
+	if (A.Ends) A.Ends(Fans(Id));
+	// Whoever is flying or lying down notices as soon as they are up again.
+	for (FSurfer& S : Surfers) if (!S.bDead && S.Lure == Id && S.Mood == ESurferMood::Gather) Unlure(S);
+}
+
+void ACrowd::Unlure(FSurfer& S)
+{
+	S.Lure = 0; S.bLureThere = false;
+	S.Along = Map->Roads[S.Road].Closest(S.Flat(), S.Along, 90.f);
+	SetMood(S, ESurferMood::GoHome);
+}
+
+bool ACrowd::Lure(FSurfer& S, int32 Id, float Stay)
+{
+	FAttraction* A = Attraction(Id);
+	if (!A || S.bDead || S.Info->bBoss || S.Lure || S.Mood == ESurferMood::Cheer || (S.Info->bHuntsCar && !A->bHunters)) return false;
+	TPair<FName, double>* Tired = S.Tired.FindByPredicate([A](const TPair<FName, double>& T) { return T.Key == A->Kind; });
+	if (Tired && Now < Tired->Value) return false;
+	S.Lure = Id; S.bLureThere = false; S.Tower = INDEX_NONE;
+	S.LureStay = Stay < 0.f ? A->Stay : Stay;
+	S.LureUntil = Now + A->Walk;
+	const double Until = S.LureUntil + A->Rest;
+	if (Tired) Tired->Value = Until; else S.Tired.Add({ A->Kind, Until });
+	if (A->Tower != INDEX_NONE) { S.HeldBy = A->Tower; S.HeldUntil = Now + 3.0; }
+	++A->Coming;
+	if (A->Falls) { const TFunction<void(FSurfer&)> Tell = A->Falls; Tell(S); }
+	return true;
+}
+
+void ACrowd::Allure()
+{
+	if (Attractions.IsEmpty()) return;
+	TArray<int32> Over;
+	for (FAttraction& A : Attractions) { A.Coming = A.There = 0; if (A.Where) A.At = A.Where(); if (A.Seconds > 0.f && Now > A.Began + A.Seconds) Over.Add(A.Id); }
+	for (const int32 Id : Over) StopAttracting(Id);
+	for (const FSurfer& S : Surfers) if (S.Lure && !S.bDead) if (FAttraction* A = Attraction(S.Lure)) ++(S.bLureThere ? A->There : A->Coming);
+	for (int32 i = 0; i < Attractions.Num(); ++i)
+	{
+		FAttraction& A = Attractions[i];
+		if (!A.bPulls || Now < A.Next || A.Coming + A.There >= A.Holds) continue;
+		A.Next = Now + 0.2;
+		const int32 Id = A.Id, Free = A.Holds - A.Coming - A.There;
+		TArray<FSurfer*> Around = Gather(FVector2f(A.At.X, A.At.Y), A.Reach * 100.f);
+		int32 Sent = 0;
+		for (FSurfer* S : Around) if (Sent < Free && Lure(*S, Id)) ++Sent;
+	}
 }
 
 void ACrowd::Celebrate()

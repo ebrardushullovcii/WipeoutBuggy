@@ -9,7 +9,7 @@
 
 class ARoundGame;
 
-enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held };
+enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held, Gather };
 enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, WipeoutA, WipeoutB, WipeoutC, Cheer, Arrive, SpecialIn, SpecialLoop, SpecialOut, Dazed,
 	// What the car's weapons do to them
 	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave, Num };
@@ -30,6 +30,43 @@ struct FBossState
 	float Time = 0.f, Haste = 1.f, Wait[3] = {};
 	int32 Count = 0;
 	FVector2f Aim = FVector2f::ZeroVector;
+};
+
+struct FSurfer;
+
+/**
+ * Something surfers leave the road for: a decoy, a shrine, the music of the ice cream truck. They run there, stand around it, and walk back to their road.
+ * Hand it to ACrowd::Attract() and keep the number it returns. While they are there, everything else works on them as usual.
+ */
+struct FAttraction
+{
+	/** After it, a surfer ignores this kind for Rest seconds. Other kinds still work. */
+	FName Kind;
+	FVector At = FVector::ZeroVector;
+	/** For places that move. Asked every step. */
+	TFunction<FVector()> Where;
+	/** In metres: from how far it pulls them in, and how close they come. */
+	float Reach = 30.f, Ring = 4.f;
+	/** How many at once, how much faster than usual they run there, how long each one stays once it has arrived, and the longest it may take to get there. */
+	int32 Holds = 10;
+	float Speed = 1.f, Stay = 4.f, Rest = 12.f, Walk = 15.f;
+	/** Car hunters fall for it too. */
+	bool bHunters = false;
+	/** Off: nobody new comes by itself, only whoever Lure() sends. */
+	bool bPulls = true;
+	/** Whose work this is, for the tower's own XP. */
+	int32 Tower = INDEX_NONE;
+	/** What they do there. With Poke they also hit it now and then. */
+	ESurferClip Clip = ESurferClip::Cheer;
+	TFunction<void(FSurfer&)> Falls, Arrives, Poke;
+	/** When it is over, with everybody who is there. */
+	TFunction<void(const TArray<FSurfer*>&)> Ends;
+	/** Over by itself after so many seconds. 0 lasts until StopAttracting(). */
+	float Seconds = 0.f;
+
+	// Kept by the crowd
+	int32 Id = 0, Coming = 0, There = 0;
+	double Began = 0, Next = 0;
 };
 
 struct FSurfer
@@ -56,6 +93,12 @@ struct FSurfer
 	// ---- from the car's weapons
 	/** While held, whoever holds them sets the position. HotUntil: hopping over burning ground. FlatUntil: pressed flat, drawn by the weapon. */
 	double HoldUntil = 0, HotUntil = 0, FlatUntil = 0;
+	/** Which attraction it has fallen for, 0 for none, until when, and whether it has arrived. Kinds it is tired of, and until when. */
+	int32 Lure = 0;
+	double LureUntil = 0;
+	float LureStay = 0.f;
+	bool bLureThere = false;
+	TArray<TPair<FName, double>> Tired;
 	/** What they do while they can't move, and how they go down when the next hit beats them. Num means the usual. */
 	ESurferClip StopClip = ESurferClip::Hit, HoldClip = ESurferClip::Bubble, EndClip = ESurferClip::Num;
 	/** Where that hit throws them, if it has an opinion. */
@@ -118,6 +161,17 @@ public:
 	/** Out of reach for water on the road and for anyone who isn't jumping. */
 	bool InAir(const FSurfer& S) const { return S.Info->bFlies && Now >= S.DownUntil; }
 	void Celebrate();
+
+	// ---- things to gather around
+	int32 Attract(FAttraction A);
+	/** Tells it who is there, and sends them back to their roads. */
+	void StopAttracting(int32 Id);
+	/** To change its numbers on the way. None once it is over. */
+	FAttraction* Attraction(int32 Id) { return Id ? Attractions.FindByPredicate([Id](const FAttraction& A) { return A.Id == Id; }) : nullptr; }
+	/** Sends this one, however far away it is. Stay below 0 takes the usual time. */
+	bool Lure(FSurfer& S, int32 Id, float Stay = -1.f);
+	/** Everybody who stands there right now. */
+	TArray<FSurfer*> Fans(int32 Id);
 	/** Bosses are bigger than the usual bump: this one checks their whole body against the car. */
 	void BossMeetsCar(FSurfer& S);
 	const FSurfer* Boss() const { return Surfers.FindByPredicate([](const FSurfer& S) { return S.Info->bBoss && !S.bDead; }); }
@@ -151,6 +205,10 @@ private:
 	void Beat(FSurfer& S, const FDamageFrom& From);
 	void SetMood(FSurfer& S, ESurferMood Mood);
 	void Play(FSurfer& S, ESurferClip Clip, float Rate = 1.f, bool bRestart = false);
+	void Allure();
+	void Unlure(FSurfer& S);
+	TArray<FAttraction> Attractions;
+	int32 NextAttraction = 1;
 	void PickTankSlot(FSurfer& S);
 	void LoadClips();
 	/** Measures how far from the middle of each road the ground goes on, so nobody walks on air beside a bridge. */

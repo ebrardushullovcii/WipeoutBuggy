@@ -104,6 +104,12 @@ void ATowerActor::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+void ATowerActor::SetBlock(float Radius)
+{
+	if (Radius > 0.f) Block->SetCapsuleRadius(Radius);
+	Block->SetCollisionEnabled(Radius > 0.f && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+}
+
 void ATowerActor::SetSolid(FName Name, bool bOn)
 {
 	// A preview stops nobody.
@@ -242,7 +248,7 @@ void ATowerActor::Feed(float Xp)
 void ATowerActor::HurtTower(float Damage)
 {
 	if (bOut) return;
-	Health -= Damage;
+	Health -= Damage * Stat("DamageTaken", 1.f);
 	Kick = FMath::Max(Kick, 0.5f);
 	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); Round->TowerOut(*this); }
 }

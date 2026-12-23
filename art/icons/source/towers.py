@@ -1,9 +1,9 @@
-# All 48 tier pictures and the 4 plain towers: one camera, one light, one scale. Reads the tower files, never writes to them.
+# All tier pictures and the plain towers: one camera, one light, one scale. Reads the tower files, never writes to them.
 # TOWERS="cannon freezer" ONLY="a1 b6" RESUME=1 (skip what is there) PX=256 SPP=8 blender -b -t 3 -P towers.py -> ../work/towers/<tower>-<tier>.png and <tower>-<tier>-new.png (mask of what this tier adds)
 import os,json
 exec(open(os.path.dirname(os.path.abspath(__file__))+'/common.py').read())
 OUT=os.path.dirname(HERE)+'/work/towers';os.makedirs(OUT,exist_ok=True)
-FILE={'cannon':'water-cannon-upgrades/water-cannon-upgrades','freezer':'freezer/freezer','gusto':'giant-fan/giant-fan','livewire':'lightning-tower/lightning-tower'}
+FILE={'cannon':'water-cannon-upgrades/water-cannon-upgrades','freezer':'freezer/freezer','gusto':'giant-fan/giant-fan','livewire':'lightning-tower/lightning-tower','kicker':'ramp-tower/ramp-tower','phony':'decoy-tower/decoy-tower'}
 AZ,EL,SIZE,LOW=-32,8,28.0,-1.8   # view, metres the picture covers, metres below the ground at its lower edge
 def cannon(f,p):
  a={'01','02','RT'}
@@ -25,7 +25,10 @@ def gusto(h,t):
  return lambda n:n in a
 _L={};exec(open(ART+'/lightning-tower/source/tiers.py').read(),_L)
 def livewire(s,o):a={r[0] for r in _L['PARTS'] if r[1](s,o)};return lambda n:n in a
-RULE=dict(cannon=cannon,freezer=freezer,gusto=gusto,livewire=livewire)
+_K=json.load(open(ART+'/ramp-tower/parts.json'))['visible'];_P=json.load(open(ART+'/decoy-tower/parts.json'))['when']
+def kicker(s,k):a=set(_K[f'{s},{k}']);return lambda n:n in a
+def phony(a,s):return lambda n:f'{a}{s}' in _P.get(n,[])
+RULE=dict(cannon=cannon,freezer=freezer,gusto=gusto,livewire=livewire,kicker=kicker,phony=phony)
 import re
 TIERS=['0']+['a%d'%i for i in range(1,7)]+['b%d'%i for i in range(1,7)]
 pair=lambda t:(0,0) if t=='0' else (int(t[1]),0) if t[0]=='a' else (0,int(t[1]))

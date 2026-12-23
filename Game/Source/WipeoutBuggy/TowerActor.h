@@ -6,6 +6,7 @@
 
 class ARoundGame;
 class FTowerAct;
+class UStaticMeshComponent;
 struct FSurfer;
 struct FTowerInfo;
 struct FTowerSite;
@@ -68,6 +69,8 @@ public:
 	void Keep(USceneComponent* C) { Parts.Add(C); }
 	/** Switches one of the shapes that stop the car. */
 	void SetSolid(FName Name, bool bOn);
+	/** The simple round body, in cm. 0 lets cars through. */
+	void SetBlock(float Radius);
 	FSurfer* First(const TArray<FSurfer*>& From) const;
 	FSurfer* Strongest(const TArray<FSurfer*>& From) const;
 	int32 BusiestRoad(float Within) const;

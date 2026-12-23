@@ -4,18 +4,20 @@
 #include "TowerActor.h"
 
 TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakePhony(ATowerActor& Tower);
 
 TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
 {
 	if (Tower.Info->Name == "RampTower") return MakeKicker(Tower);
+	if (Tower.Info->Name == "Decoy") return MakePhony(Tower);
 	return nullptr;
 }
 
 FTowerAct::FTowerAct(ATowerActor& InTower) : T(InTower), R(*InTower.Game()), C(InTower.Game()->Crowd()), Moves(FTowerMoves::Of(InTower.Info->Name))
 {
-	for (const ATowerActor::FPiece& P : T.Pieces) { Names.Add(P.Name, Rest.Num()); Rest.Add(FTransform(P.Rest, P.Pivot, P.Size)); }
-	Pose = Last = Rest;
-	Shown.Init(false, Rest.Num()); Now.Init(true, Rest.Num());
+	for (const ATowerActor::FPiece& P : T.Pieces) { Names.Add(P.Name, Base.Num()); Base.Add(FTransform(P.Rest, P.Pivot, P.Size)); }
+	Pose = Last = Base;
+	Shown.Init(false, Base.Num()); Seen.Init(true, Base.Num());
 }
 
 FDamageFrom FTowerAct::Me() const { return { T.Index, NAME_None }; }
@@ -23,24 +25,25 @@ FDamageFrom FTowerAct::Me() const { return { T.Index, NAME_None }; }
 void FTowerAct::SetTiers(int32 InA, int32 InB)
 {
 	A = InA; B = InB;
-	for (int32 i = 0; i < T.Pieces.Num(); ++i) { Now[i] = T.Pieces[i].When.Contains(A * 10 + B); T.Pieces[i].Part->SetVisibility(Now[i], false); }
+	for (int32 i = 0; i < T.Pieces.Num(); ++i) { Seen[i] = T.Pieces[i].When.Contains(A * 10 + B); T.Pieces[i].Part->SetVisibility(Seen[i], false); }
 	TiersChanged();
 }
 
 // ---------------------------------------------------------------- moves
 
-void FTowerAct::Play(FName Name, float Speed)
+void FTowerAct::Play(FName Name, float Speed, float EaseIn)
 {
 	const FTowerMove* M = Moves ? Moves->Find(Name) : nullptr;
 	if (!M) return;
 	StopMove(Name);
-	Plays.Add({ Name, M, Speed < 0.f ? M->Seconds : 0.f, Speed });
+	Plays.Add({ Name, M, Speed < 0.f ? M->Seconds : 0.f, Speed, EaseIn });
 }
 
 void FTowerAct::Loop(FName Name)
 {
 	if (LoopName == Name) return;
-	LoopName = Name; LoopTime = 0.f;
+	LoopName = Name;
+	LoopWas = LoopMove; LoopWasTime = LoopTime; LoopFade = 0.f; LoopTime = 0.f;
 	LoopMove = Moves ? Moves->Find(Name) : nullptr;
 }
 
@@ -66,6 +69,7 @@ void FTowerAct::Lay(const FTowerMove& M, float Time, float Weight)
 void FTowerAct::Animate(float Dt)
 {
 	if (LoopMove) LoopTime = FMath::Fmod(LoopTime + Dt, LoopMove->Seconds);
+	LoopFade = FMath::Min(LoopFade + Dt * 4.f, 1.f);
 	TArray<TPair<FName, FName>> Happened;
 	for (int32 i = 0; i < Plays.Num(); ++i)
 	{
@@ -86,13 +90,14 @@ void FTowerAct::Animate(float Dt)
 		if (Skipped < (Far > 16000. ? 0.1f : Far > 8000. ? 0.045f : 0.f)) return;
 	}
 	const float Step = Skipped; Skipped = 0.f;
-	Pose = Rest;
+	Pose = Base;
 	const int32 Mix = A * 10 + B;
 	for (int32 i = 0; i < Shown.Num(); ++i) Shown[i] = T.Pieces[i].When.Contains(Mix);
-	if (LoopMove) Lay(*LoopMove, LoopTime, 1.f);
+	if (LoopWas && LoopFade < 1.f) Lay(*LoopWas, LoopWasTime, 1.f);
+	if (LoopMove) Lay(*LoopMove, LoopTime, LoopWas ? LoopFade : 1.f);
 	for (const FPlay& P : Plays)
 	{
-		const float In = P.Time / 0.12f, Out = P.Move->bHold ? 1.f : (P.Move->Seconds - P.Time) / 0.15f;
+		const float In = P.Ease > 0.f ? P.Time / P.Ease : 1.f, Out = P.Move->bHold ? 1.f : (P.Move->Seconds - P.Time) / 0.15f;
 		Lay(*P.Move, P.Time, FMath::Clamp(FMath::Min(P.Speed < 0.f ? 1.f : In, Out), 0.f, 1.f));
 	}
 	Shape(Step);
@@ -101,7 +106,7 @@ void FTowerAct::Animate(float Dt)
 	for (int32 i = Needed.Num() - 1; i >= 0; --i) if (Needed[i] && T.Pieces[i].Parent != INDEX_NONE) Needed[T.Pieces[i].Parent] = true;
 	for (int32 i = 0; i < Pose.Num(); ++i)
 	{
-		if (Shown[i] != Now[i]) { Now[i] = Shown[i]; T.Pieces[i].Part->SetVisibility(Now[i], false); }
+		if (Shown[i] != Seen[i]) { Seen[i] = Shown[i]; T.Pieces[i].Part->SetVisibility(Seen[i], false); }
 		if (!Needed[i] || Pose[i].Equals(Last[i], 0.0005)) continue;
 		Last[i] = Pose[i];
 		T.Pieces[i].Part->SetRelativeTransform(Pose[i]);
@@ -247,5 +252,12 @@ namespace TowerFit
 			if (Score > Best) { Best = Score; Out = FTransform(FRotator(0, Yaw, 0), FVector(S.Where.X, S.Where.Y, bLevel ? Low : S.Where.Z)); }
 		}
 		return Out;
+	}
+
+	void Room(const ARoundGame& Round, int32 Site, FName Type, int32& Front, int32& Back)
+	{
+		const FTransform At = Stand(Round, Site, Type);
+		const FVector Way = At.GetRotation().GetRightVector();
+		Front = Runway(Round.GetWorld(), Round.Map().Sites[Site].Where, Way); Back = Runway(Round.GetWorld(), Round.Map().Sites[Site].Where, -Way);
 	}
 }

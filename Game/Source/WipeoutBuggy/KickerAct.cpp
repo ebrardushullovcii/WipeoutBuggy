@@ -119,9 +119,9 @@ public:
 		Play("score");
 		R.Noise(Score >= 9 ? "KickerTen" : "KickerScore", T.GetActorLocation(), 1.2f);
 		if (Score >= 10) R.Fx()->Confetti(T.GetActorLocation() + FVector(0, 0, 1700), 70);
-		if (Flips && T.Stat("TrickFireRate") > 0.f) { Hot = FMath::Min(T.Stat("TrickMost", 4.f), (float)Flips) * T.Stat("TrickFireRate"); HotUntil = Now + T.Stat("TrickSeconds", 8.f); }
+		if (Flips && T.Stat("TrickFireRate") > 0.f) { Hot = FMath::Min(T.Stat("TrickMost", 4.f), (float)Flips) * T.Stat("TrickFireRate"); HotUntil = Now + T.Stat("TrickSeconds", 8.f); T.Cooldown = FMath::Min(T.Cooldown, 0.15f); }
 		if (const float Damage = T.Stat("LandDamage"); Damage > 0.f && bRewarded) FireLanding(Damage);
-		return FString::Printf(TEXT(". Kicker: %d of 10"), Score);
+		return FString::Printf(TEXT(". Kicker: %d of 10%s"), Score, Now < HotUntil && Flips ? TEXT(", her kid shoots faster") : TEXT(""));
 	}
 
 	// ---------------------------------------------------------------- fighting
@@ -130,7 +130,12 @@ public:
 	{
 		const double Now = C->Clock();
 		MoveNuts(Dt); MoveBowls(Dt); MoveStunts(Dt);
-		if (Now < HotUntil) T.Cooldown -= Dt * T.Rate * Hot;
+		if (Now < HotUntil)
+		{
+			// Hot from your flips: the slingshot smokes and sparkles.
+			T.Cooldown -= Dt * T.Rate * Hot;
+			if (FMath::FRand() < Dt * (10.f + 22.f * Hot)) R.Fx()->Puff(Spot("KK_Kid_Head") + FMath::VRand() * 110., FMath::FRandRange(18.f, 40.f), FMath::FRand() < 0.5f ? Flame : Sun, 0.7f, 0.9f, 4.f, FVector(0, 0, 260));
+		}
 		if (const FSurfer* S = T.First(InRange)) { AimAt = S->Pos; bAim = true; } else bAim = false;
 
 		// The kid's slingshot
@@ -185,8 +190,8 @@ protected:
 		Look("KK_Head", See, Yaw, Pitch);
 		HeadYaw = FMath::FInterpTo(HeadYaw, bOut ? 0.f : FMath::Clamp(FMath::Abs(Yaw) > 130.f ? 0.f : Yaw, -40.f, 40.f), Dt, 5.f);
 		if (Playing("cover_eyes") < 0.f) Turn("KK_Head", Gaze(HeadYaw, 0.f));
-		const float Rest = FMath::Clamp(Yaw - HeadYaw, -28.f, 28.f);
-		for (const TCHAR* E : { TEXT("KK_Eye_L"), TEXT("KK_Eye_R") }) Turn(E, Gaze(bOut ? 0.f : Rest, FMath::Clamp(Pitch, -28.f, 20.f)));
+		const float Side = FMath::Clamp(Yaw - HeadYaw, -28.f, 28.f);
+		for (const TCHAR* E : { TEXT("KK_Eye_L"), TEXT("KK_Eye_R") }) Turn(E, Gaze(bOut ? 0.f : Side, FMath::Clamp(Pitch, -28.f, 20.f)));
 		EarYaw = FMath::FInterpTo(EarYaw, bOut ? 0.f : FMath::Clamp(Yaw * 0.5f, -50.f, 50.f), Dt, 7.f);
 		static const FVector EarL = FVector(0.6223, -0.0657, 0.78).GetSafeNormal(), EarR = FVector(-0.6223, -0.0657, 0.78).GetSafeNormal();
 		Turn("KK_Ear_L", FQuat(EarL, FMath::DegreesToRadians(EarYaw))); Turn("KK_Ear_R", FQuat(EarR, FMath::DegreesToRadians(EarYaw)));
