@@ -17,6 +17,8 @@ FILES = {
     **{n: f'evolutions/{n}/{n}' for n in ('spare-sheets', 'day-out', 'static-cling', 'loose-screws')},
     **{n: f'evolutions/{n}/{n}' for n in ('gulp', 'bouncy-whale', 'bubble-wrap', 'conga-line', 'juggling-act', 'gift-wrap')}, 'surfer-gulped': 'evolutions/gulp/surfer-gulped', 'surfer-boing': 'evolutions/bouncy-whale/surfer-boing', 'surfer-wrap': 'evolutions/bubble-wrap/surfer-boing', **{n: 'evolutions/conga-line/' + n for n in ('surfer-conga', 'breaker-conga')},
     'surfer-juggled': 'evolutions/juggling-act/surfer-juggled', 'surfer-wrapped': 'evolutions/gift-wrap/surfer-wrapped', 'surfer-huddled': 'evolutions/synchronised-sharks/surfer-huddled',
+    **{n: f'evolutions/{n}/{n}' for n in ('its-catching', 'hall-of-mirrors', 'finders-keepers', 'walkabout')},
+    'surfer-achoo': 'evolutions/its-catching/surfer-achoo', 'surfer-mirror': 'evolutions/hall-of-mirrors/surfer-mirror', 'surfer-robbed': 'evolutions/finders-keepers/surfer-robbed',
     'surfer-spare': 'evolutions/spare-sheets/surfer-spare', **{n: 'evolutions/static-cling/' + n for n in ('surfer-cling', 'breaker-cling')},
 }
 # The personal wave has its own water and is exported with the round. Race items come later.

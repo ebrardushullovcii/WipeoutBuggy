@@ -24,7 +24,8 @@ namespace
 		TEXT("Surfer_Cling_Toe|Breaker_Cling|Tumble|Fall|Hit"), TEXT("Surfer_Cling_Shorts|Breaker_Cling|Tumble|Fall|Hit"), TEXT("Surfer_Plop|Tumble|Fall|Hit"), TEXT("Spare_Catch|Hit"), TEXT("Spare_Run|Run"), TEXT("Spare_Boo|Hit"),
 		TEXT("Surfer_Gulped|Tumble|Fall|Hit"), TEXT("Surfer_Burped|Tumble|Fall|Hit"), TEXT("Surfer_Boing|Tumble|Fall|Hit"), TEXT("Surfer_Boing_Wrap|Tumble|Fall|Hit"),
 		TEXT("Surfer_Conga|Breaker_Conga|Cheer|Idle"), TEXT("Surfer_Conga_First|Breaker_Conga|Cheer|Idle"),
-		TEXT("Surfer_Juggled|Tumble|Fall|Hit"), TEXT("Surfer_Thrown|Tumble|Fall|Hit"), TEXT("Surfer_Huddled|Idle"), TEXT("Surfer_Wrapped|Tumble|Fall|Hit") };
+		TEXT("Surfer_Juggled|Tumble|Fall|Hit"), TEXT("Surfer_Thrown|Tumble|Fall|Hit"), TEXT("Surfer_Huddled|Idle"), TEXT("Surfer_Wrapped|Tumble|Fall|Hit"),
+		TEXT("Surfer_Achoo|Hit"), TEXT("Surfer_Admire|Hit"), TEXT("Surfer_Dazzled|Hit"), TEXT("Surfer_Robbed|Hit"), TEXT("Surfer_ChaseBoard|Run"), TEXT("Surfer_ChaseFist|Run") };
 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f; };
 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
 		{ TEXT("SurfVan"), 1.233f, 8.f, 0.f, 5.2f, 11.f }, { TEXT("BoardGiant"), 1.533f, 8.f, 0.f, 6.f } };

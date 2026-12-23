@@ -37,7 +37,8 @@ PIECES = {
     'sunscreen-slick': dict(Slick=dict(shadow=0, lod=1), Slick_Sun=dict(shadow=0, lod=1), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), Coffin_Bald=dict(root='Coffin', but=['Bottle_'], hide=['shade']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
-    'frost-exhaust': dict(Snowman={}, FrostCloud=dict(shadow=0), IceBlock=dict(shadow=0)),
+    # WeaponFrostExhaust.cpp draws both snowmen itself. Once they are contagious, the ice bag goes and somebody else sits on the head.
+    'frost-exhaust': dict(Snowman_Cold=dict(root='Snowman'), Snowman_Host=dict(root='Snowman', hide=['bag'], spots=['head']), FrostCloud=dict(shadow=0), FrostCloud_Plain=dict(root='FrostCloud', but=['FrostCloud_Germs'], shadow=0), IceBlock=dict(shadow=0)),
     # WeaponLaserHeadlights.cpp draws the ants itself, because their heads turn. So they aren't called Ant_L and Ant_R like in places.json, or the arsenal would draw them too.
     'laser-headlights': dict(Ant_Left=dict(root='Ant_L', spots=['Ant_L_Beam']), Ant_Right=dict(root='Ant_R', spots=['Ant_R_Beam']), LaserBeam=dict(shadow=0), BurnSpot=dict(shadow=0)),
     'seagull-swarm': dict(Gull=dict(but=['Gull_XP']), Gull_XP=dict(root='Gull', only=['Gull_XP'], shadow=0), Fry={}, FryBox=dict(but=['FryBox_HitchArms']), FryBox_HitchArms=dict(root='FryBox', only=['FryBox_HitchArms'], clips=0)),
@@ -73,6 +74,13 @@ PIECES = {
     'day-out': dict(**{'Day_' + n: dict(root=f'Day_{n}_Rig', spots=['Day_Shot_' + n]) for n in ('Riptide', 'BrainFreeze', 'Gusto', 'Livewire', 'BigPhony', 'Kicker', 'Glare', 'Gurgle')}, Seat_Back={}),
     'static-cling': dict(Fluff_Body=dict(root='FluffCat', but=['FluffCat_Balloon_'], spots=['Cling_Spot_1', 'Cling_Spot_2', 'Cling_Spot_3', 'Cling_Spot_4']), **{f'Fluff_Balloon_{i}': dict(root='FluffCat', only=[f'FluffCat_Balloon_{i}']) for i in (1, 2, 3, 4)},
                          **{f'ClingLine_{i}': dict(root=f'^ClingLine_{i}', shadow=0) for i in (1, 2, 3, 4)}, **{f'ClingPeg_{i}': dict(root='ClingPeg', only=['Peg_Mesh', 'Peg_LOD', f'Peg_Bow_{i}'], lod=1, spots=['Peg_Grip']) for i in (1, 2, 3, 4)}, OddSock={}),
+    'its-catching': dict(Germ=dict(but=['Germ_Hat'], lod=1), **{f'Germ_Hat_{i}': dict(root='Germ', only=[f'Germ_Hat_{i}'], lod=1) for i in (1, 2, 3)}, Passenger=dict(lod=1)),
+    'hall-of-mirrors': dict(**{f'MirrorAnt_{s}': dict(but=[f'MirrorAnt_{s}_Light'], lod=1, spots=[f'MirrorAnt_{s}_Beam']) for s in 'LR'}, **{f'MirrorLight_{s}': dict(root=f'MirrorAnt_{s}', only=[f'MirrorAnt_{s}_Light'], shadow=0) for s in 'LR'},
+                            **{f'RainbowBeam_{i}': dict(shadow=0, lod=1) for i in range(1, 7)}, BounceFlash=dict(shadow=0, lod=1)),
+    'surfer-mirror': dict(PocketMirror=dict(root='surfer', only=['Extra_PocketMirror'], shadow=0)),
+    'finders-keepers': dict(Thief=dict(but=['Loot_', 'Thief_XP'], lod=1, spots=['cargo']), **{f'Loot_{n}': dict(root='Thief', only=[f'Loot_{n}'], lod=1) for n in ('Kip', 'Coco', 'Finn', 'Luna', 'Bo', 'June')}, Thief_XP=dict(root='Thief', only=['Thief_XP'], lod=1, shadow=0), Fury=dict(lod=1, shadow=0),
+                            FryBox_Loot=dict(root='FryBox', only=['FryBox_Loot']), FryBox_Mask=dict(root='FryBox', only=['Guard_Disguise'])),
+    'walkabout': dict(Walkabout=dict(lod=1, spots=['mouth'])),
     'loose-screws': dict(RoundSaw=dict(lod=1), SawHub=dict(spots=['Round_Spot'])),
     # The flamingo's small heads are pieces of their own, because the one whose long neck is out has to go.
     'gulp': dict(Gulp=dict(but=['Gulp_HitchArms', 'Gulp_Head_'], lod=1, spots=['Gulp_Spot_1', 'Gulp_Spot_2', 'Gulp_Spot_3']), **{f'Gulp_Head_{i}': dict(root='Gulp', only=[f'Gulp_Head_{i}'], lod=1) for i in (1, 2, 3)}, Gulp_HitchArms=dict(root='Gulp', only=['Gulp_HitchArms'], clips=0),
@@ -86,7 +94,7 @@ PIECES = {
                         Wrap_Print=dict(root='BubbleWrap', only=['Wrap_Tape', 'Wrap_Labels'], shadow=0), Wrap_Burst=dict(root='BubbleWrap', only=['Wrap_Burst'], lod=1, shadow=0)),
 }
 LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard')
-ONCE = {'Flippers_Wave'}
+ONCE = {'Flippers_Wave', 'Walkabout_Rise', 'Walkabout_Gulp', 'Walkabout_Leave'}
 
 
 def slug(s): return re.sub(r'[^A-Za-z0-9]+', '_', unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()).strip('_') or 'Piece'

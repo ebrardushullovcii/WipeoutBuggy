@@ -15,6 +15,9 @@ MORE = dict(Surfer=['surfer-actions', 'surfer-super', 'surfer-cling', 'surfer-sp
 KEEPS_BOARD = {'Surfer_StadiumWave'}
 RENAME = {('surfer-wrap.glb', 'Surfer_Boing'): 'Surfer_Boing_Wrap'}  # two evolutions have a clip with the same name
 ONCE = {'Surfer_Flushed', 'Surfer_Plop', 'Spare_Catch', 'Spare_Boo', 'Surfer_Boing_Wrap'}  # everything else goes round
+# It's Catching, Hall of Mirrors and Finders Keepers
+MORE['Surfer'] += ['surfer-achoo', 'surfer-mirror', 'surfer-robbed']
+ONCE |= {'Surfer_Achoo', 'Surfer_Dazzled', 'Surfer_Robbed'}
 
 
 def read_exr(path):

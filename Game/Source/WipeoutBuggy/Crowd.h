@@ -17,7 +17,9 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// The mini evolutions Static Cling and Spare Sheets
 	ClingToe, ClingShorts, Plop, SpareCatch, SpareRun, SpareBoo,
 	// Gulp, Bouncy Whale, Bubble Wrap, Conga Line, Juggling Act and Gift Wrap
-	Gulped, Burped, Boing, FlatOnWrap, Conga, CongaFirst, Juggled, Thrown, Huddled, Wrapped, Num };
+	Gulped, Burped, Boing, FlatOnWrap, Conga, CongaFirst, Juggled, Thrown, Huddled, Wrapped,
+	// It's Catching, Hall of Mirrors and Finders Keepers
+	Achoo, Admire, Dazzled, Robbed, ChaseBoard, ChaseFist, Num };
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash };
 
 /** Who caused some damage: the car's weapon, or a tower by its index in the round. */
