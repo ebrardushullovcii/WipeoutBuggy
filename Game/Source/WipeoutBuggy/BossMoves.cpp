@@ -2,6 +2,7 @@
 #include "BossMoves.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "DamFinale.h"
 #include "FxField.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
@@ -52,7 +53,7 @@ namespace BossArt
 	static FVector2f Front(const FSurfer& S) { const float A = FMath::DegreesToRadians(S.Yaw); return FVector2f(FMath::Cos(A), FMath::Sin(A)); }
 	static float YawOf(const FVector2f& D) { return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); }
 	/** Swimming in a storm tide or a flood, so there is no sand to throw around. */
-	static bool Swims(const FVector& At) { return At.Z <= AMovingWater::SwimZ + 20.; }
+	static bool Swims(const FVector& At) { return At.Z <= FMath::Max((double)AMovingWater::SwimZ, ADamFinale::FloodZ) + 20.; }
 	/** How high the captain hangs during his swoop. The art keeps him in one place, so the game brings him down to the car and back up. */
 	static float SwoopHeight(float Time, float Length)
 	{
