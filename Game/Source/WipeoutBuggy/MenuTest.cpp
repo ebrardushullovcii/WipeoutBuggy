@@ -270,12 +270,14 @@ void AMenuTest::Fill()
 
 	// The normal pointer: there in every menu, gone while driving.
 	const auto Pointer = [this] { return Player->bShowMouseCursor && Player->CurrentMouseCursor == EMouseCursor::Default; };
+	// In the middle of a settings row sits its left arrow, so those get clicked on their name.
+	const auto Aside = [](FName Id) { return Id.ToString().StartsWith(TEXT("Row_")) ? FVector2f(330.f, 0.f) : FVector2f::ZeroVector; };
 	if (Name == TEXT("mouse"))
 	{
 		// From the title into a round, through the settings and back, with nothing but clicks.
-		const auto ClickOn = [this](FName Id) { return TFunction<void()>([this, Id] { Then([this, Id]
+		const auto ClickOn = [this, Aside](FName Id) { return TFunction<void()>([this, Aside, Id] { Then([this, Aside, Id]
 		{
-			const FVector2f M = Menu->Spots.MiddleOf(Id);
+			const FVector2f M = Menu->Spots.MiddleOf(Id) - Aside(Id);
 			Menu->MouseMoved(M * Player->ViewScale() * Menu->Fit);
 			for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, E, E == IE_Pressed ? 1.f : 0.f));
 		}); }); };
@@ -310,10 +312,10 @@ void AMenuTest::Fill()
 	if (Name == TEXT("pointer"))
 	{
 		// For Tools/Test-Pointer.ps1, which reads these lines and moves the real mouse of Windows: look here, click there, or make sure it's gone.
-		const auto Tell = [this](const TCHAR* What, FName Id) { return TFunction<void()>([this, What, Id]
+		const auto Tell = [this, Aside](const TCHAR* What, FName Id) { return TFunction<void()>([this, Aside, What, Id]
 		{
 			for (int32 i = 0; i < 12; ++i) Then([] {}); // the page has to be on the screen first
-			Then([this, What, Id] { const FVector2f M = Id.IsNone() ? FVector2f(Menu->W, Menu->H) * .5f : Menu->Spots.MiddleOf(Id); UE_LOG(LogTemp, Display, TEXT("POINTER: %s %.4f %.4f"), What, M.X / Menu->W, M.Y / Menu->H); });
+			Then([this, Aside, What, Id] { const FVector2f M = Id.IsNone() ? FVector2f(Menu->W, Menu->H) * .5f : Menu->Spots.MiddleOf(Id) - Aside(Id); UE_LOG(LogTemp, Display, TEXT("POINTER: %s %.4f %.4f"), What, M.X / Menu->W, M.Y / Menu->H); });
 		}); };
 		Stops = {
 			{ TEXT("title"), 3.f, Tell(TEXT("look"), NAME_None), Pointer, false },
