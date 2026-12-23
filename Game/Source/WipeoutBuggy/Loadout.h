@@ -144,6 +144,8 @@ public:
 	void Give(FName Name, int32 Level);
 	/** After a rule has changed in the F1 menu. */
 	void Recount() { AddUp(); }
+	/** Reads what the effects do again, after the numbers in data have changed. */
+	void TakeNumbers();
 	/** Takes everything off, and what it did with it. */
 	void Clear() { Weapons.Reset(); Effects.Reset(); AddUp(); }
 	bool IsFull() const;

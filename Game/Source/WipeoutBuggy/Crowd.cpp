@@ -822,7 +822,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 	{
 		if (S.bSwingAtCar) Round->SwingAtCar(S);
 		else if (S.Mood == ESurferMood::HitTank) Round->HurtTank(S.Info->TankDamage * Force(S), S.Pos, S.Info->Name.ToString());
-		else if (S.Mood == ESurferMood::HitTower) Round->HurtTower(S.Tower, S.Info->TowerDamage * Force(S));
+		else if (S.Mood == ESurferMood::HitTower) Round->SwingAtTower(S.Tower, S.Info->TowerDamage * Force(S));
 		else if (S.Mood == ESurferMood::Gather) if (const FAttraction* A = Attraction(S.Lure); A && A->Poke) { const TFunction<void(FSurfer&)> Hit = A->Poke; Hit(S); if (S.bDead) return; }
 	}
 	const float Length = C.bReal ? FMath::Clamp((C.Count - 1) / C.Fps, 0.5f, S.Info->AttackSeconds) : 0.7f;

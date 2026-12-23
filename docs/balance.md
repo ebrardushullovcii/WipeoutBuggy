@@ -4,6 +4,38 @@
 
 The numbers are in [data](../data/README.md) and the simulation is in `sim`. All results come from simulated players, not real ones.
 
+## Newest: the balancing of 23 December
+
+The owner found the game too easy, and the robot in the real game agreed: it won 22 of 24 rounds on medium. He then decided that **difficulty comes from many more enemies, not from stronger ones**, and that waves come one after the other. What two teams found and which number was taken is in [balance-proposal.md](balance-proposal.md), the goals are in [balance-goals.md](balance-goals.md), and every changed number with its old value and reason is in [balance_before.csv](../data/balance_before.csv). F1 switches between both on its page Balance. **The tables further down are from before this.**
+
+| What changed | Before | Now |
+|---|---:|---:|
+| Enemies in 15 waves on the coast, Redwater, the dam | 2,478, 2,555, 2,557 | 6,530, 5,916, 6,035 |
+| In wave 1, 5, 10 and 15 on the coast | 54, 61, 215, 397 | 90, 223, 595, 947 |
+| On the island at once in wave 5 and from wave 10 | 50, 130 to 240 | 180, 380 to 435 |
+| Most at once, later groups wait on the ship | 450 | 400, until a speed test allows more |
+| Surfers' health | | the same or lower. Plain ones 9, now 6, so a new car's ram still wipes them out |
+| Hit on the car by surfer, noodles, kitchen armor | 1.5 each | 2.5, 3, 4 |
+| A melon on the tank, a kite's hit on it | 14, 5 | 9, 2 |
+| One hit on a tower | could knock out a full one | at most 60% of its health |
+| Easy: health of enemies and bosses, damage | 0.75, 0.7, 0.7 | 0.55, 0.6, 0.55 |
+| Hard: health of bosses, damage | 1.4, 1.15 | 1.5, 1.25 |
+| XP | | about the same per round and steadier, so one surfer pays less than half and a boss 2.3 times as much |
+
+**Rounds won out of 100, before and now.** New car on the coast, 60 simulated rounds each, so luck moves them by about 6 points. Now means nonstop waves:
+
+| | Easy | Medium | Hard |
+|---|---:|---:|---:|
+| Beginner | 75, now 68 | 58, now 13 | 28, now 3 |
+| Average player | 100, now 95 | 97, now 73 | 83, now 32 |
+| Good player | 100, now 100 | 98, now 70 | 85, now 42 |
+
+An average player on medium wins about 50 of 100 on Redwater and the dam. With today's car it's 82 on the coast, with every upgrade 84.
+
+**How far the simulation can be trusted:** on the old numbers it wins 84 of 100 rounds where the robot in the real game won 10 of 12, and crowd size, XP and car damage per wave fit well. Kites took 2.7 times too much from the tank in it, so they count less there now. The real robot has never played the new numbers.
+
+**Towers:** an average player leaned on one tower with one path. With the new numbers all paths of the five finished towers win 67 to 83 of 100 (24 rounds each, so ±9). Before, the storm lightning tower was 18 points above the average, its other path 22 points and the ramp tower 19 below. The lifeguard post's Rescue is still too strong and needs another look before it comes into the game. The simulation can't judge Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha, because it doesn't know what they do.
+
 ## The buggy: new, today and full
 
 | | New | Today (26 of 40 levels) | Full |
