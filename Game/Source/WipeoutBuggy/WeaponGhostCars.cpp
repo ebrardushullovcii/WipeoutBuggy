@@ -312,7 +312,7 @@ private:
 		FSpare B;
 		B.Id = S.Id; B.Cloth = Pattern; B.W = W; B.Born = B.Rest = Now(); B.At = S.Pos; B.Yaw = S.Yaw; B.Size = S.Size;
 		Spares.Add(MoveTemp(B));
-		Say("ghost_start", S.Pos, 0.6f, 1.5f); // the same flap as for the car, for somebody smaller
+		Say("spare_catch", S.Pos);
 		return true;
 	}
 
@@ -328,6 +328,7 @@ private:
 		}
 		const double T = Now();
 		const float Last = FMath::Min(Tuned(SheetSeconds), 5.8f); // nobody is held for longer than 6
+		FVector Closest = FVector::ZeroVector; float Nearest = MAX_flt;
 		for (int32 k = 0; k < Spares.Num(); ++k)
 		{
 			FSpare& B = Spares[k];
@@ -343,12 +344,14 @@ private:
 			if (B.Do == EDo::Caught && B.T >= ClipSeconds("Spare_White", "Spare_Catch")) { B.Do = EDo::Runs; B.T = 0.f; }
 			else if (B.Do == EDo::Shouts && B.T >= ClipSeconds("Spare_White", "Spare_Boo")) { B.Do = EDo::Runs; B.T = 0.f; B.Goal = 0; B.Rest = T + 0.3; }
 			if (B.Do == EDo::Runs) Run(B, Dt);
+			if (const float D = FVector::Dist(B.At, CarAt()); B.Do == EDo::Runs && D < Nearest) { Nearest = D; Closest = B.At; }
 			S->Pos = B.At; S->Yaw = B.Yaw; S->Vel = FVector::ZeroVector;
 			// What he does under the sheet has to fit the sheet, or he looks out.
 			S->HoldClip = B.Do == EDo::Caught ? (CatchClip != ESurferClip::Num ? CatchClip : ESurferClip::Hit) : B.Do == EDo::Runs ? (RunClip != ESurferClip::Num ? RunClip : ESurferClip::Run) : BooClip != ESurferClip::Num ? BooClip : ESurferClip::Cheer;
 			if (S->Clip == S->HoldClip) S->ClipTime = SpareTime(B);
 			if (B.Do == EDo::Shouts && !B.bShouted && B.T >= Strikes) { B.bShouted = true; Squeak(k); if (Spares.IsEmpty()) return; }
 		}
+		if (Nearest < MAX_flt) Hum("spare_run_loop", Closest);
 	}
 
 	/** Blind, but always towards the next group that he hasn't met yet. */
@@ -369,7 +372,7 @@ private:
 		if (const FSurfer* S = Who(B.Goal))
 		{
 			const FVector2f To = S->Flat() - Here;
-			if (To.Size() < Radius * 0.6f && Now() >= B.Rest) { B.Do = EDo::Shouts; B.T = 0.f; B.bShouted = false; Say("ghost_boo", B.At, 0.7f, 1.45f); return; }
+			if (To.Size() < Radius * 0.6f && Now() >= B.Rest) { B.Do = EDo::Shouts; B.T = 0.f; B.bShouted = false; Say("spare_boo", B.At); return; }
 			B.Yaw += FMath::FindDeltaAngleDegrees(B.Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X))) * (1.f - FMath::Exp(-6.f * Dt));
 		}
 		else B.Yaw += 70.f * FMath::Sin(Clock() * 2.f + B.Id) * Dt; // nobody there, so he zigzags
@@ -405,6 +408,7 @@ private:
 	void Uncover(const FSpare& B, FSurfer& S)
 	{
 		Show(Cloth(B.Cloth), "Spare_Vanish", FTransform(FPropArt::Facing(B.Yaw), B.At - Toward(B.Yaw) * 70., FVector(B.Size)), ClipSeconds("Spare_White", "Spare_Vanish") + 0.3f, 0.3f);
+		Say("spare_vanish", B.At);
 		if (S.Mood == ESurferMood::Held) Release(S, Toward(B.Yaw) * 150. + Skyward(250));
 		FBlow Blow; Blow.End = ESurferClip::Dropped; Blow.Kick = Toward(B.Yaw) * 250. + Skyward(Dice().FRandRange(650.f, 900.f));
 		Strike(S, B.W.Damage, B.W, Blow);
@@ -416,6 +420,7 @@ private:
 		const FTransform At(FPropArt::Facing(B.Yaw), B.At, FVector(B.Size));
 		const float Falls = ClipSeconds("Spare_White", "Spare_Vanish");
 		Show(Cloth(B.Cloth), "Spare_Vanish", At, Falls + 0.2f, 0.2f);
+		Say("spare_vanish", B.At);
 		Show("FlipFlops", NAME_None, At, Falls + 2.f, 0.4f);
 		if (FSurfer* S = Crowd().Surfers.FindByPredicate([&B](const FSurfer& O) { return O.Id == B.Id; })) S->GoneAt = FMath::Min(S->GoneAt, Crowd().Clock());
 	}

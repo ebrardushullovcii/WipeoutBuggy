@@ -13,12 +13,14 @@
 class FCarPartAct : public FTrickAct
 {
 protected:
-	/** Call it at the start of Move(). It remembers when the part came onto the car, and when it evolved. */
-	void WatchPart()
+	/** Call it at the start of Move(). It remembers when the part came onto the car, and when it evolved. True in the moment when it evolves. */
+	bool WatchPart()
 	{
 		if (Level() == 0) Came = -1.0;
 		else if (Came < 0.0 || Came > Now()) Came = Now();
-		if (IsOn() != bGrown || Grew > Now()) { bGrown = IsOn(); Grew = Now(); }
+		if (IsOn() == bGrown && Grew <= Now()) return false;
+		bGrown = IsOn(); Grew = Now();
+		return bGrown;
 	}
 	/** Seconds since it evolved, for the clip that shows it happen. */
 	float SinceEvolved() const { return bGrown ? float(Now() - Grew) : 0.f; }

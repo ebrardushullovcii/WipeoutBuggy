@@ -120,7 +120,7 @@ private:
 
 	void Shock(const TArray<FTouch>& Hit, const FShot& W) const
 	{
-		Say("link_zap", Hit[0].S->Pos);
+		if (!W.bEvolved) Say("link_zap", Hit[0].S->Pos); // with pegs on the line it is the peg that bites
 		int32 Seen = 0;
 		for (const FTouch& X : Hit)
 		{
@@ -138,7 +138,7 @@ public:
 
 	virtual void Move(float Dt) override
 	{
-		WatchPart();
+		if (WatchPart()) Say("cling_poof", CarAt());
 		const double T = Now();
 		Links.RemoveAll([&](const FLink& K) { return (K.Gone >= 0.0 && T - K.Gone > ClipSeconds("Link_Paw", "Paw_Let_Go")) || !Round().Tower(K.Tower); });
 		if (!Car()) return;
@@ -310,6 +310,7 @@ private:
 			H.Id = S.Id; H.Tower = X.Tower; H.Color = K->Color % 4; H.U = U; H.W = W; H.Born = Now(); H.From = S.Pos; H.Hook = P;
 			H.bHeavy = bHeavy; H.Yaw = S.Yaw; H.Phase = Dice().FRandRange(0.f, 2.f);
 			Hangs.Add(MoveTemp(H));
+			Say("cling_peg", P);
 			return true;
 		}
 		return false;
@@ -380,7 +381,7 @@ private:
 			const FShot W = H.W; // copies, because a hit can end the round and clear the list
 			const FVector At = S->Pos;
 			H.Id = 0;
-			Say("surfer_bonk", At);
+			Say("cling_drop", At);
 			Fx().Puff(At + Skyward(20), 45.f, Froth, 0.35f, 0.6f, 0.5f, Skyward(60));
 			FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = Skyward(Dice().FRandRange(550.f, 800.f));
 			Wound(*S, W.Damage * Tuned(DropDamage), W, Blow);

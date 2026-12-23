@@ -340,7 +340,7 @@ private:
 				const float U = FMath::Min(Ago / Climbing, 1.f);
 				D.At = FMath::Lerp(D.From, D.To, (double)Eased(U)) + Skyward(60.f * 4.f * U * (1.f - U));
 				D.Size = FMath::Lerp(D.Small, Tall, U);
-				if (U >= 1.f) { D.At = D.To; Begin(D, EDo::Hops, T); Say("baby_babble", D.At, 1.f, 1.35f); }
+				if (U >= 1.f) { D.At = D.To; Begin(D, EDo::Hops, T); Say("dayout_lands", D.At); }
 				break;
 			}
 			case EDo::Hops:
@@ -353,10 +353,11 @@ private:
 			case EDo::Walks:
 			{
 				Want = YawAlong(Way);
+				Hum("dayout_walk_loop", D.At);
 				const FVector Next = D.At + Toward(D.Yaw) * (40.f * D.Size * Dt / FMath::Max(ClipSeconds(Baby(D.Kind).Day, "Day_Walk"), 0.1f)); // 0.40 m a loop
 				if (const float Ground = Floor(FVector2f(Next.X, Next.Y), D.At.Z); FMath::Abs(Ground - D.At.Z) < 40.f) D.At = FVector(Next.X, Next.Y, Ground);
 				// It never catches a car that drives. After a while it puts its arms up: carry me!
-				if (Ago > 3.f || Way.Size() < 350.) { D.From = D.At; Begin(D, EDo::Up, T); Say("baby_babble", D.At, 1.f, 1.25f); }
+				if (Ago > 3.f || Way.Size() < 350.) { D.From = D.At; Begin(D, EDo::Up, T); Say("dayout_carry", D.At); }
 				break;
 			}
 			case EDo::Up:
@@ -366,7 +367,7 @@ private:
 				if (Way.Size() > 5000. && Ago > Wait) { Fx().Puff(D.At + Skyward(60), 60.f, Froth, 0.4f, 0.6f, 0.5f, Skyward(100)); Days.RemoveAt(k--); continue; } // too far to fly, it is simply back
 				D.At = FMath::Lerp(D.From, Home, (double)(U * U)) + Skyward(250.f * 4.f * U * (1.f - U));
 				D.Size = FMath::Lerp(Tall, D.Small, U);
-				if (U >= 1.f) { Days.RemoveAt(k--); continue; }
+				if (U >= 1.f) { Say("baby_babble", Home); Days.RemoveAt(k--); continue; }
 				break;
 			}
 			}
