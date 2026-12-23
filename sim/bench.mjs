@@ -2,13 +2,14 @@
 // Returns the damage the whole team did, so support (slow, push, range, boost) counts as much as raw damage.
 import { Round, DT } from './game.mjs'; import { Brain } from './players.mjs';
 export function bench(d, o) {
-  const late = o.wave >= 9, g = new Round(d, {seed: o.seed, chests: false, difficulty: 'Medium', startXp: 0, healthMult: o.tough ?? (late ? (o.team === false ? 14 : 5) : 6)});
+  const late = o.wave >= 9, g = new Round(d, {merge: o.merge, seed: o.seed, chests: false, difficulty: 'Medium', startXp: 0, healthMult: o.tough ?? (late ? (o.team === false ? 14 : 5) : 6)});
   g.tank = 1e9; g.wave = o.wave; const roads = g.scale(o.wave).roads, R = g.map.roads[0], c = g.car;
   // Sites sorted by distance to the middle stretch of road 1
   const mid = {x: R.px[Math.round(R.len*0.72)], y: R.py[Math.round(R.len*0.72)]}, sites = g.map.sites.filter(s => s.near[0].d < 20).sort((a, b) => Math.hypot(a.x-mid.x, a.y-mid.y) - Math.hypot(b.x-mid.x, b.y-mid.y));
   if (o.tower) { const t = g.build(o.tower, sites[0]); t.a = o.a ?? 0; t.b = o.b ?? 0; }
+  if (o.pair) { const l = sites.filter(s => s.group), a = l.find(s => l.some(q => q !== s && q.group === s.group)); [a, l.find(q => q !== a && q.group === a.group)].forEach((s, i) => { const t = g.build(o.pair[i], s); t[o.pairPaths[i]] = 6; }); } // two tier 6 towers side by side
   const team = late ? [['WaterCannon', 3, 0], ['LightningTower', 3, 0]] : [['WaterCannon', 1, 0], ['LightningTower', 1, 0]];
-  if (o.team !== false) team.forEach(([n, a, b], i) => { const t = g.build(n, sites[i+1]); t.a = a; t.b = b; });
+  if (o.team !== false) team.forEach(([n, a, b], i) => { const t = g.build(n, o.pair ? sites.filter(s => !g.towers.some(t => t.site === s))[0] : sites[i+1]); t.a = a; t.b = b; });
   if (o.extra) g.build(o.extra, sites[3]);
   if (o.props) for (const s of sites.slice(1, 4)) g.build('WaterCannon', s).cd = Infinity; // towers that never shoot, for weapons that need towers
   g.refreshTowers(); for (const t of g.towers) t.hp = 1e9;

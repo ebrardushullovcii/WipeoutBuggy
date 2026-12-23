@@ -46,6 +46,9 @@ public:
 	void Save();
 	double Field(FName Name) const;
 	void SetField(FName Name, double Value, bool bAnyCar);
+	/** The number as the game came, and a counter that goes up with every change. */
+	double PlainField(FName Name) const;
+	int32 Version = 0;
 
 private:
 	bool Changed(const FTuneLine& L) const;

@@ -47,6 +47,15 @@ struct FXpDrop
 	FVector FlyFrom = FVector::ZeroVector;
 };
 
+/** What the menus give a round. Without one, so in tests, a round picks for itself. */
+struct FRoundSetup
+{
+	FName Map = "Coast", Difficulty = "Medium", Car = "Buggy", Driver = "NanaNitro";
+	/** Garage levels by part. */
+	TMap<FName, int32> Levels;
+	TArray<FName> Towers;
+};
+
 /** Things the screens react to. */
 struct FRoundNews
 {
@@ -75,6 +84,13 @@ public:
 
 	// ---- what a player can do
 	void Restart();
+	/** Counts from the next Restart() on. */
+	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = true; Difficulty = S.Difficulty; }
+	bool HasSetup() const { return bSetup; }
+	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
+	uint8 Mood = 0;
+	FName DifficultyName() const { return Difficulty; }
+	const TArray<FWaveInfo>& AllWaves() const { return Waves; }
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
 	void SetBuilding(bool bOn);
@@ -209,6 +225,11 @@ private:
 	float ChargeRate = 0, FlyDamage = 1;
 	int32 LaunchedBy = INDEX_NONE;
 	void CheckEnd();
+	/** The car from the garage, with the driver's bonus and whatever the F1 menu changed. */
+	void TuneCar();
+	FRoundSetup Setup;
+	bool bSetup = false;
+	int32 SeenTuning = -1;
 	void Lose(bool bCar);
 	void DrawWater();
 	void CarLanded(const struct FBuggyLanding& L, float Earned);
