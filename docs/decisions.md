@@ -168,6 +168,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Five new towers** that make it 15: Auntie Ouch (traps that wait), Sublet (walks to the enemies), Tank Topps (makes surfers fight for you), Norbert (sends them the long way) and Clamantha (saves your XP). Which five, their numbers, looks, upgrades and merges are in [new-towers.md](new-towers.md). Nobody has played with them yet. With 15 towers not every team of four can merge any more, so eight more merged towers are suggested there.
 - **The five new effects** that make it 20: which ones, their numbers, and a second effect that opens nine of the merges, all in [more-effects.md](more-effects.md). Nobody has played with them yet.
 - **Small surprises:** a chest that runs away, six jokes in the middle of a wave, hats for the water tank and places for the coast are only ideas so far, in [more-surprises.md](more-surprises.md).
+- **The next five maps:** which ones, their order, tricks, events and races are only suggestions so far, in [next-maps.md](next-maps.md): a cruise ship, a corn field, an airport, a ski valley and the moon. Building waits until the first three maps and both races are finished.
 - **What opens when:** a plan for the first 10 hours and a ranked list of ideas, such as new cars that arrive half upgraded and weapons that come in three groups, are only suggestions so far, in [progression.md](progression.md).
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
@@ -192,6 +193,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
+- How much a better car should help you win. Today the rivals' speed follows the player's car completely, garage upgrades included, so races stay close but an upgrade hardly helps. That's how agents planned it. Their idea for later: rivals follow only part of the upgrades, the pack waits half as much, and all rivals are 5% faster.
 
 **Maps**
 - Whether the dam has the right number of jokes.

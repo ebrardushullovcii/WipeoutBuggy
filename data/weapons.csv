@@ -5,27 +5,27 @@ BeachBall,Beach ball,Weapon,True,Ball,Always,1,Bounces,1,0,Bounces between surfe
 CoconutMortar,Coconut mortar,Weapon,True,Bomb,Always,0.3,None,0,0,Bombs the biggest crowd from far away
 RubberDuckArmy,Rubber duck army,Weapon,True,Pick,Always,0.3,Reach,0.4,0,Ducks follow you and explode near surfers
 BoomerangSurfboard,Boomerang surfboard,Weapon,True,Line,Always,1,Reach,0.3,0,Flies out through everyone and comes back
-FireTrail,Fire trail,Weapon,False,Trail,Boost,0.3,Seconds,1,0.2,Boosting burns the ground behind you
+FireTrail,Fire trail,Weapon,True,Trail,Boost,0.3,Seconds,1,0.2,Boosting burns the ground behind you
 MeteorLanding,Meteor landing,Weapon,True,Blast,Landing,0.3,None,0,0,Jumps end in a blast. Higher jumps make bigger ones
-GhostCars,Ghost cars,Weapon,False,Ghost,Always,0.6,Damage,0.4,0,Copies repeat your last few seconds of driving and shooting
-RoofTower,Roof tower,Weapon,False,Bomb,Always,0.6,None,0,0,A mini version of one of your towers on your car
+GhostCars,Ghost cars,Weapon,True,Ghost,Always,0.6,Damage,0.4,0,Copies repeat your last few seconds of driving and shooting
+RoofTower,Roof tower,Weapon,True,Bomb,Always,0.6,None,0,0,A mini version of one of your towers on your car
 LoudSpeakers,Loud speakers,Weapon,False,Ring,Always,1,None,0,0.15,Every beat makes the surfers around you stumble
 TornadoDrift,Tornado drift,Weapon,False,Storm,Drift,1,Seconds,1,0,Drifting in circles makes a tornado that hunts crowds
 HarpoonChain,Harpoon chain,Weapon,False,Pick,Always,1,None,0,0,Hooks surfers and drags them behind you
-LightningLink,Lightning link,Weapon,False,Link,Always,1,None,0,0,Electricity between your car and nearby towers
-SawWheels,Saw wheels,Weapon,False,Ring,Always,0,None,0,0.15,Blades cut anyone beside you
+LightningLink,Lightning link,Weapon,True,Link,Always,1,None,0,0,Electricity between your car and nearby towers
+SawWheels,Saw wheels,Weapon,True,Ring,Always,0,None,0,0.15,Blades cut anyone beside you
 FrostExhaust,Frost exhaust,Weapon,False,Ring,Always,0.3,Damage,0.3,0.15,Freezes whoever chases you
 LaserHeadlights,Laser headlights,Weapon,False,Line,Always,1,None,0,0,Burn everything ahead
 SeagullSwarm,Seagull swarm,Weapon,False,Pick,Always,1.5,Damage,0.35,0,Dives at surfers. When it beats one you get the XP right away
 GiantOctopus,Giant octopus,Weapon,False,Pick,Always,0.6,Damage,0.35,0,Slaps everything from your roof
 BlackHoleDrain,Black hole drain,Weapon,False,Bomb,Always,0.5,Seconds,1,0,Sucks surfers down
-UFO,UFO,Weapon,False,Pick,Always,1,None,0,0,Lifts surfers and drops them on others
-CrabCrew,Crab crew,Weapon,False,Pick,Always,0,Damage,0.35,0,Runs out and pinches ankles
+UFO,UFO,Weapon,True,Pick,Always,1,None,0,0,Lifts surfers and drops them on others
+CrabCrew,Crab crew,Weapon,True,Pick,Always,0,Damage,0.35,0,Runs out and pinches ankles
 DiscoBall,Disco ball,Weapon,False,Ring,Always,0.3,Damage,0.4,0.15,Surfers stop to dance
-SunscreenSlick,Sunscreen slick,Weapon,False,Trail,Always,0,Seconds,1,0.2,Surfers slip and slide on what you leave behind
+SunscreenSlick,Sunscreen slick,Weapon,True,Trail,Always,0,Seconds,1,0.2,Surfers slip and slide on what you leave behind
 BubbleBlower,Bubble blower,Weapon,True,Pick,Always,1,Damage,0.3,0,Floats surfers away and drops them
 WhaleDrop,Whale drop,Weapon,True,Bomb,Always,0.3,None,0,0,A whale falls from the sky
-InflatableFlamingo,Inflatable flamingo,Weapon,False,Pick,Always,1,Damage,0.35,0,Pecks everything nearby
+InflatableFlamingo,Inflatable flamingo,Weapon,True,Pick,Always,1,Damage,0.35,0,Circles the car on a long rope and knocks everyone over
 Pinball,Pinball,Super,True,Ball,Always,1,Bounces,1,0,Giant balls and boards that never stop bouncing
 FireTornado,Fire tornado,Super,False,Storm,Always,1,Seconds,1,0,Burning tornadoes hunt the crowds
 Sharknado,Sharknado,Super,False,Storm,Always,1,Seconds,1,0,Tornadoes full of sharks

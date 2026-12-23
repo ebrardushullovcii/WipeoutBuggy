@@ -1,0 +1,133 @@
+#include "CarTrick.h"
+#include "BuggyPawn.h"
+#include "Crowd.h"
+#include "FxField.h"
+#include "GameData.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "TunePanel.h"
+
+namespace
+{
+	const FName Surf("CrowdSurf"), Flop("BellyFlop");
+	/** What exists in the game so far. The other cars get theirs with their models. */
+	bool IsReady(FName Kind) { return Kind == Surf || Kind == Flop; }
+	const FDamageFrom ByTrick{ INDEX_NONE, "Trick" };
+}
+
+void FCarTrick::Reset(FName InCar)
+{
+	Car = InCar;
+	Kind = NAME_None; bOn = false; Rest = Left = Beat = 0.f;
+	for (const FDataRow& R : FGameData::Get().Table("car_extras").Rows)
+	{
+		if (Forced.IsNone() ? R.Name("Car") != Car : R.Name("Trick") != Forced) continue;
+		if (!IsReady(R.Name("Trick"))) return;
+		Kind = R.Name("Trick"); Every = R.Num("TrickEvery"); Seconds = R.Num("TrickSeconds"); Radius = R.Num("TrickRadius"); HealthShare = R.Num("TrickHealthShare"); BossShare = R.Num("TrickBossShare");
+		return;
+	}
+}
+
+const TCHAR* FCarTrick::Title() const { return Kind == Surf ? TEXT("Crowd surf") : Kind == Flop ? TEXT("Belly flop") : TEXT(""); }
+float FCarTrick::Charge() const { return bOn && Seconds > 0.f ? Left / (Seconds * LengthScale) : 1.f - FMath::Clamp(Rest / FMath::Max(Every * RestScale, .1f), 0.f, 1.f); }
+float FCarTrick::Share(const FSurfer& S) const { return S.MaxHealth * (S.Info->bBoss ? BossShare : HealthShare) * PowerScale; }
+
+bool FCarTrick::Press(ARoundGame& Round)
+{
+	ABuggyPawn* Buggy = Round.Car();
+	if (!Exists() || bOn || !Buggy || Round.IsOver()) return false;
+	const FBuggyState& B = Buggy->GetState();
+	const bool bAir = B.GroundedWheels == 0;
+	// A flop needs height, and a surfboard needs something under it.
+	if (Rest > 0.f || (Kind == Flop ? !bAir || B.AirTime < .15f : bAir)) { ++Refused; Round.Noise2D("TrickNo"); return false; }
+	bOn = true; ++Used;
+	Left = Kind == Surf ? Seconds * LengthScale : 3.f;
+	Beat = 0.f;
+	if (Kind == Surf) { Buggy->SetSurfing(true); Round.Noise("BoardThrow", Buggy->GetActorLocation(), 1.2f); Round.Noise2D("TsunamiCheer", .5f); }
+	else
+	{
+		// Down, now. A little of the way forward stays.
+		Buggy->Toss(FVector(B.Velocity.X * .55, B.Velocity.Y * .55, -3400.));
+		Round.Noise("WhaleFall", Buggy->GetActorLocation(), .8f, 1.5f);
+	}
+	return true;
+}
+
+void FCarTrick::Stop(ARoundGame& Round)
+{
+	bOn = false; Left = 0.f;
+	Rest = Every * RestScale;
+	if (Kind == Surf && Round.Car()) { Round.Car()->SetSurfing(false); Round.Noise("BoardCatch", Round.Car()->GetActorLocation(), 1.2f); }
+}
+
+void FCarTrick::Advance(ARoundGame& Round, float Dt)
+{
+	if (!Exists()) return;
+	if (!bOn) { Rest = FMath::Max(Rest - Dt, 0.f); return; }
+	Left -= Dt;
+	ABuggyPawn* Buggy = Round.Car();
+	if (Left <= 0.f || !Buggy) { Stop(Round); return; }
+	if (Kind != Surf) return;
+	const FVector At = Buggy->GetActorLocation();
+	const float Speed = Buggy->GetState().Velocity.Size2D() / 100.f;
+	Beat += Dt * Speed;
+	if (Beat > 5.f) { Beat = 0.f; Round.Fx()->Foam(At + Buggy->GetActorForwardVector() * 190. - FVector(0, 0, 40), 1.f); }
+	// Bosses are too tall to surf over, but the edge of the board still hurts.
+	for (FSurfer& S : Round.Crowd()->Surfers)
+		if (S.Info->bBoss && !S.bDead && S.TrickUse != Used && FVector2f::Distance(S.Flat(), FVector2f(At.X, At.Y)) < 700.f) { S.TrickUse = Used; Round.Crowd()->Hurt(S, Share(S), ByTrick); }
+}
+
+bool FCarTrick::Meets(ARoundGame& Round, FSurfer& S)
+{
+	if (!bOn || Kind != Surf || Round.Crowd()->InAir(S)) return false;
+	if (S.TrickUse == Used) return true; // each of them carries the car once
+	S.TrickUse = Used;
+	ACrowd* C = Round.Crowd();
+	C->Hurt(S, Share(S), ByTrick);
+	Round.Fx()->Foam(S.Pos + FVector(0, 0, 150), .5f);
+	if (S.bDead) return true;
+	// Arms up! They have to hold it, after all.
+	C->Stop(S, 1.1f, false);
+	S.StopClip = ESurferClip::DancePoint;
+	return true;
+}
+
+void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
+{
+	if (!bOn || Kind != Flop || !Round.Car()) return;
+	Stop(Round);
+	const FVector At = Round.Car()->GetActorLocation();
+	const float Reach = Radius * 100.f;
+	ACrowd* C = Round.Crowd();
+	for (FSurfer* S : C->Gather(FVector2f(At.X, At.Y), Reach + 250.f))
+	{
+		if (C->InAir(*S) || FVector2f::Distance(S->Flat(), FVector2f(At.X, At.Y)) > Reach + (S->Info->bBoss ? 250.f : 0.f)) continue;
+		const FVector2f Out = (S->Flat() - FVector2f(At.X, At.Y)).GetSafeNormal();
+		C->Hurt(*S, Share(*S), ByTrick);
+		if (!S->bDead && !S->Info->bBoss) C->KnockDown(*S, FVector(Out.X * 520.f, Out.Y * 520.f, 620.f));
+	}
+	Round.Fx()->Ring(At - FVector(0, 0, 60), Reach, FLinearColor(1.f, .72f, .35f), .5f);
+	Round.Fx()->Splash(At - FVector(0, 0, 60), 2.2f);
+	Round.Car()->Shake(.9f);
+	Round.Noise("WhaleFlop", At, .9f);
+}
+
+// ---------------------------------------------------------------- the F1 menu
+
+namespace TrickPage
+{
+	static ARoundGame* RoundOf(const UWorld* W) { const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; return C ? C->GetRound() : nullptr; }
+	static const FName Kinds[3] = { NAME_None, "CrowdSurf", "BellyFlop" };
+
+	static FTunePageMaker Page(TEXT("Trick"), 42, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		const auto R = [Me] { return RoundOf(Me->World()); };
+		P.Choice(TEXT("Trick on the button"), "TrickKind", [] { return TArray<FString>{ TEXT("The car's own"), TEXT("Crowd surfing"), TEXT("Belly flop") }; }, [] { for (int32 i = 1; i < 3; ++i) if (FCarTrick::Forced == Kinds[i]) return i; return 0; },
+			[R](int32 I) { FCarTrick::Forced = Kinds[FMath::Clamp(I, 0, 2)]; if (ARoundGame* G = R()) G->ResetTrick(); });
+		P.Number(TEXT("Rest between two tricks"), TEXT("%"), "TrickRest", 10, 0, 300, 0, [] { return FCarTrick::RestScale * 100.0; }, [](double V) { FCarTrick::RestScale = V / 100.0; }).Starts(100);
+		P.Number(TEXT("How long crowd surfing lasts"), TEXT("%"), "TrickLength", 10, 20, 500, 0, [] { return FCarTrick::LengthScale * 100.0; }, [](double V) { FCarTrick::LengthScale = V / 100.0; }).Starts(100);
+		P.Number(TEXT("How hard tricks hit"), TEXT("%"), "TrickPower", 10, 0, 500, 0, [] { return FCarTrick::PowerScale * 100.0; }, [](double V) { FCarTrick::PowerScale = V / 100.0; }).Starts(100);
+		P.Action(TEXT("Ready again, and a crowd ahead"), [R] { if (ARoundGame* G = R()) { G->Trick.MakeReady(); G->DropSurfers(60); } }, [R] { const ARoundGame* G = R(); return G && G->Trick.Exists() ? FString::Printf(TEXT("%s, used %d times"), G->Trick.Title(), G->Trick.Used) : FString(TEXT("This car has none yet")); });
+	}, [](UWorld* W) { return RoundOf(W) != nullptr; });
+}

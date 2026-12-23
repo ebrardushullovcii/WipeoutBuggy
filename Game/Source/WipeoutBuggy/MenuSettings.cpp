@@ -155,7 +155,7 @@ void SMenuScreens::Heard(const FKey& K)
 	FGameSettings& S = FGameSettings::Get();
 	if (K == EKeys::Escape) { bListening = false; Sound(TEXT("ui_back"), 2); return; }
 	// The other device, the mouse and the sticks don't count.
-	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || K == EKeys::F1 || K == EKeys::F2) return;
+	if (K.IsGamepadKey() != bListenPad || K.IsMouseButton() || K.IsAxis1D() || K.IsAxis2D() || FGameSettings::IsStick(K) || K == EKeys::F1 || K == EKeys::F2) return;
 	const EAct Had = S.Holder(K, bListenPad);
 	if (Had == ListenFor) { bListening = false; return; }
 	if (Had != EAct::Count && FGameSettings::IsFixed(Had, bListenPad))
@@ -182,14 +182,15 @@ void SMenuScreens::Buttons(FPainter& P)
 	const FVector2f L(96, 132);
 	P.Text(TEXT("KEYBOARD"), L + FVector2f(638, 28), EFont::ExtraBold, 26, Cream, EAlign::Center);
 	P.Text(TEXT("GAMEPAD"), L + FVector2f(882, 28), EFont::ExtraBold, 26, Cream, EAlign::Center);
+	const float Row = 690.f / (int32)EAct::Count;
 	for (int32 a = 0; a < (int32)EAct::Count; ++a)
 	{
-		const FVector2f R = L + FVector2f(28, 68 + a * 69);
-		if (a % 2 == 0) P.Fill(R, { 964, 69 }, Hex(0x0E1B28, .34f), 12);
-		P.Text(FGameSettings::NameOf((EAct)a), R + FVector2f(26, 16), EFont::Bold, 31);
+		const FVector2f R = L + FVector2f(28, 68 + a * Row);
+		if (a % 2 == 0) P.Fill(R, { 964, Row }, Hex(0x0E1B28, .34f), 12);
+		P.Text(FGameSettings::NameOf((EAct)a), R + FVector2f(26, Row * .5f - 20), EFont::Bold, 30);
 		for (int32 p = 0; p < 2; ++p)
 		{
-			const FVector2f C = R + FVector2f(495 + p * 244, 5), Size(230, 59);
+			const FVector2f C = R + FVector2f(495 + p * 244, 4), Size(230, Row - 8);
 			const FString Text = FGameSettings::Label(S.KeyOf((EAct)a, p == 1));
 			const FKeyName K{ *Text, *Text };
 			const bool bFixed = FGameSettings::IsFixed((EAct)a, p == 1);
@@ -202,8 +203,8 @@ void SMenuScreens::Buttons(FPainter& P)
 			}
 			FPainter Q = P; Q.bPad = p == 1;
 			const float KW = FPainter::KeyWidth(K, Q.bPad);
-			Q.Key(K, C + FVector2f(115 - KW * .5f - (bFixed ? 22 : 0), 8));
-			if (bFixed) Lock(Q, C + FVector2f(115 + KW * .5f + 6, 28), 32);
+			Q.Key(K, C + FVector2f(115 - KW * .5f - (bFixed ? 22 : 0), Size.Y * .5f - 21));
+			if (bFixed) Lock(Q, C + FVector2f(115 + KW * .5f + 6, Size.Y * .5f), 32);
 			P.Layer = Q.Layer;
 		}
 	}

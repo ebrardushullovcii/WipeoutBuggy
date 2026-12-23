@@ -42,7 +42,7 @@ private:
 	TSharedPtr<SWidget> Holder, MenuHolder;
 	FDelegateHandle WindowFocus, Pads;
 	double SeenHit = -100;
-	float SeenSpeed = 1.f;
+	float SeenSpeed = -1.f; // so a saved speed counts from the first frame
 	/** The mouse belongs to a menu right now, and not to the driving. */
 	bool bMouseInMenus = false;
 	bool bPadNow = false, bWasBuilding = false, bWasStopped = false, bWasPicking = false;

@@ -61,11 +61,13 @@ public:
 	const UBuggyTuning& Tuning() const;
 	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
 	void Wear(const TCHAR* Mesh, const FVector& At);
-	void ForgetKeys() { Wanted = FBuggyInput(); }
+	void ForgetKeys() { Wanted = FBuggyInput(); bBoostOn = bBoostHeld = false; }
 	/** Whether somebody is driving right now, or just sitting there. */
 	bool IsTouched() const { const FBuggyInput& I = bAutoDrive ? AutoInput : Wanted; return FMath::Abs(I.Throttle) > .1f || FMath::Abs(I.Steer) > .1f || I.bBoost || I.bDrift; }
 	/** Who sits behind the wheel, by the name in data/drivers.csv. */
 	void SetDriver(FName Name);
+	/** Takes the surfboard off the roof and rides on it, up on the heads of the crowd. Only looks: the wheels still drive on the ground. */
+	void SetSurfing(bool bOn) { bSurfing = bOn; }
 	static FString DriverFolder(FName Name);
 	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
 	USceneComponent* GetBody() const;
@@ -100,6 +102,19 @@ public:
 	void Recover(const TCHAR* Why = TEXT("asked"));
 	void AddBoost(float Amount);
 
+	// ---- For races
+	/** Shoves the car by a change of speed in cm/s and, if asked, spins it out. */
+	void Knock(const FVector& Push, float SpinSeconds = 0.f, float Side = 1.f);
+	/** Decides where the car goes when it needs putting back. Return false to use the normal way. */
+	TFunction<bool(const TCHAR* Why)> OnRecover;
+	void SetOthers(const TArray<const AActor*>& Racers);
+	/** Waiting for the start: the engine revs, the car stays. */
+	bool bHold = false;
+	const FBuggyInput& GetInput() const { return bAutoDrive ? AutoInput : Wanted; }
+	UPuffField* GetPuffs() const { return Puffs; }
+	/** Shakes the camera, 0 to 1. */
+	void Jolt(float Power) { CamKick = FMath::Max(CamKick, Power); }
+
 	/** Lets a test or a replay drive instead of the player. */
 	bool bAutoDrive = false;
 	FBuggyInput AutoInput;
@@ -123,6 +138,9 @@ private:
 	int32 SeenKeys = 0;
 	FName DriverNow = "NanaNitro";
 	void LoadDriver();
+	bool bSurfing = false;
+	/** How far the board is under the wheels, from 0 to 1, how long it has been swaying, and how high that lifts the car in cm. */
+	float Surfed = 0.f, Swing = 0.f, SurfLift = 0.f;
 	bool bBoostHeld = false, bBoostOn = false;
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);
@@ -143,6 +161,7 @@ private:
 	UPROPERTY() TObjectPtr<UBoxComponent> Hull;
 	UPROPERTY() TObjectPtr<UCapsuleComponent> Roof;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Board;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Wheels[4];
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Calipers[4];
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Driver;
@@ -198,6 +217,7 @@ private:
 	FVector CamFocus = FVector::ZeroVector;
 	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f, CamLift = 0.f;
 	bool bCutCamera = true;
+	TArray<const AActor*> RacersNearby;
 	struct FThinWall { TWeakObjectPtr<UStaticMeshComponent> Is; float Seen = 1.f, Hold = 0.f; };
 	TArray<FThinWall> Thin;
 };

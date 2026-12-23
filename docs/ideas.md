@@ -11,7 +11,7 @@ Ideas that came up but aren't in the [game plan](game-plan.md).
 - **Tricks that power up weapons:** huge tricks make weapons stronger for a few seconds.
 - **Early start bonus:** extra XP for starting the next wave quickly.
 
-Small surprises during a wave, places for the coast, hats for the water tank and the next two maps have [their own page](more-surprises.md).
+Small surprises during a wave, places for the coast, and hats for the water tank have [their own page](more-surprises.md). So do [the next five maps](next-maps.md).
 
 ## F1 test menu
 
@@ -23,7 +23,6 @@ The menu keeps growing, see [AGENTS.md](../AGENTS.md). Ideas for more:
 - **World:** time of day, waves, wind
 - **Vehicles:** every vehicle, driver and upgrade level
 - **Fighting:** dropping in 10, 50 or 300 surfers, any weapon at any level, any tower at any tier for free, skipping to a wave, health that never runs out
-- **Races:** how strong the rivals are, any item, starting from any point of the track
 
 ## Races
 

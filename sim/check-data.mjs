@@ -3,7 +3,7 @@
 //      node sim/check-data.mjs todo    also lists what isn't finished yet, for example before you set a row to Ready
 // load.mjs has the rules the simulation can't run without. They come first here and aren't repeated below.
 // Rows with Ready False, and everything the game doesn't offer yet, never count as a mistake just because something is missing.
-import fs from 'node:fs'; import path from 'node:path'; import { load, read } from './load.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { load, read } from './load.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..'), DATA = path.join(ROOT, 'data'), CODE = path.join(ROOT, 'Game/Source/WipeoutBuggy'), ART = path.join(ROOT, 'art');
 const mistakes = [], todo = [], skipped = [];
@@ -54,7 +54,7 @@ for (const f of files(DATA, '.csv')) {
   need(raw[0] !== '\uFEFF', place, 'The file starts with an invisible mark, so the first column has the wrong name.', 'Save it as plain "UTF-8", not as "UTF-8 with BOM" or "CSV UTF-8".');
   need(head.includes(',') || !head.includes(';'), place, 'The columns are separated by semicolons.', 'Save it with commas. Excel uses semicolons in some countries.');
   need(!raw.includes('\uFFFD'), place, 'Some letters are broken.', 'Save the file as UTF-8 and type those letters again.');
-  need(raw.replace('\uFEFF', '').startsWith('Name,') || head.includes(';'), place, 'The first column isn\'t Name.', 'Put the Name column back in front.');
+  need(raw.replace('\uFEFF', '').startsWith(f === 'race_places.csv' ? 'Track,' : 'Name,') || head.includes(';'), place, 'The first column isn\'t Name.', 'Put the Name column back in front.');
   need(raw.trim().split('\n').length > 1, place, 'The table is empty, and the game won\'t start a round without it.', 'Add its rows back.');
 }
 const readme = text(path.join(DATA, 'README.md')), listedFiles = [...(/## Files\n([\s\S]*?)\n## /.exec(readme)?.[1] ?? '').matchAll(/^\| (`[^|]*) \|/gm)].flatMap(m => [...m[1].matchAll(/`(\w+)`/g)].map(x => x[1])); // only plain names are tables, `ground-*.bin.gz` isn't one
@@ -225,7 +225,9 @@ const order = names('maps'), opens = kind => table('unlocks').filter(u => u.Kind
 for (const [t, kind] of [['maps', 'Race'], ['drivers', 'Driver']]) table(t).filter(r => !opens(kind).includes(r.Name)).slice(1).forEach(r => need(!table('unlocks').length, at(t, r), 'Nothing unlocks it, so nobody can ever pick it.', `Add a row with Kind ${kind} to unlocks.`));
 for (const r of table('towers')) if (!r.Ready && !opens('Tower').includes(r.Name)) say(todo, at('towers', r), 'It has no row in unlocks, so it would be there from the start.', 'Add a row with Kind Tower to unlocks if players should earn it.');
 table('unlocks').forEach((u, i, all) => { need(!all.slice(0, i).some(x => x.Kind === u.Kind && x.Unlocks === u.Unlocks), at('unlocks', u), `Another row already unlocks ${u.Unlocks}.`, 'Remove one of them.');
-  if (u.Needs !== 'Stars') return; const maps = u.Kind === 'Race' ? order.indexOf(u.Unlocks) : order.length; need(maps < 0 || u.Amount <= 4*maps, at('unlocks', u), `It needs ${u.Amount} stars, but there are only ${4*maps} by then.`, 'Every map has 4 stars. Lower Amount.'); });
+  if (u.Kind === 'Race') { need(u.Needs === 'StarsForRace' && !u.Amount, at('unlocks', u), 'All races share one rule, StarsForRace in rules.', 'Write StarsForRace under Needs and leave Amount at 0.'); return; }
+  if (u.Needs !== 'Stars') return; need(u.Amount <= 4*order.length, at('unlocks', u), `It needs ${u.Amount} stars, but there are only ${4*order.length}.`, 'Every map has 4 stars. Lower Amount.'); });
+for (const r of table('rules').filter(r => r.Name === 'StarsForRace')) need(r.Value >= 1 && r.Value <= 4, at('rules', r), `A map has 4 stars, so nobody can get ${r.Value}.`, 'Use 1 to 4.');
 
 // ---------------------------------------------------------------- words that the game or the simulation has to know
 
@@ -289,5 +291,17 @@ else {
     const events = new Set([...cues.matchAll(/\{ "(\w+)", \{ \{/g)].map(m => m[1]));
     for (const [f, c] of Object.entries(code)) c.split('\n').forEach((l, i) => { for (const [, call] of l.matchAll(/\bNoise(?:2D)?\(([^;]*);/g)) { const first = call.split(/,(?![^(]*\))/)[0].replace(/\w+\("\w+"\)\s*[<>=]/g, ''); for (const [, e] of first.matchAll(/"(\w+)"/g)) need(events.has(e), `Game/Source/WipeoutBuggy/${f} line ${i + 1}`, `It plays "${e}", but SoundBoard.cpp has no sound for that, so nothing is heard.`, typo(e, events) ? `Did you mean "${typo(e, events)}"?` : 'Add it to Cues() in SoundBoard.cpp, or remove the call.'); } });
   }
+}
+// ---------------------------------------------------------------- the maps' ground
+
+// Everything a car can reach has to be drivable. grid.py measures that before it writes a walking grid, and notes which files passed.
+const passed = JSON.parse(text(path.join(DATA, 'ground-checked.json')) || '{}'), print = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+for (const m of table('maps')) {
+  const name = `ground-${m.Name.toLowerCase()}.bin.gz`, grid = path.join(DATA, name), ok = passed[m.Name], again = `Run art/map-coast/source/grid.py ${m.Name} again, with the map's newest solid shapes. It says which places are too steep.`;
+  if (!fs.existsSync(grid)) { missing('maps', m, `It has no walking grid, data/${name}.`, again); continue; }
+  if (!ok) { need(false, `data/${name}`, "Nobody has checked that a car can drive on all of this map's ground.", again); continue; }
+  need(print(grid) === ok.grid, `data/${name}`, "It isn't the grid that passed the check for steep ground.", again);
+  const file = path.join(ROOT, ok.map); if (!fs.existsSync(file)) skipped.push(`whether ${ok.map} is the map that was checked for steep ground, because it isn't there`);
+  else need(print(file) === ok.mapFile, ok.map, 'It has changed since its ground was checked for steep places.', again);
 }
 finish();

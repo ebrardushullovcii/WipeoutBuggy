@@ -27,8 +27,12 @@ struct FTowerSite
 	int32 Id = 0, Group = 0;
 	FVector Where = FVector::ZeroVector;
 	float Yaw = 0.f;
+	/** On a slope: how far a block under the tower has to reach down, in cm. Where is the top of it. 0 on level ground. */
+	float Base = 0.f;
 	/** Per road: distance in metres, and where along the road that is. */
 	TArray<FVector2f> Near;
+	/** Built away from the marked squares. */
+	bool bAdded = false;
 };
 
 /** The roads and tower squares of a map, from data/map_*.csv. */
@@ -36,7 +40,16 @@ class FRoadMap
 {
 public:
 	bool Load(FName Map);
+	FName Name;
 	TArray<FRoad> Roads;
+	/** The marked squares, and after them every free place that has a tower. Towers point into this list, so it never moves in memory. */
 	TArray<FTowerSite> Sites;
+	/** How many of them are marked squares. */
+	int32 OwnSites = 0;
+	/** The distances from a place to all roads. */
+	void Measure(FTowerSite& Site) const;
+	/** Room for one more free place. INDEX_NONE when the list is full. */
+	int32 AddSite(const FVector& Where, float Yaw, float Base);
+	void ForgetAdded() { Sites.SetNum(OwnSites, EAllowShrinking::No); }
 	FVector2f Tank = FVector2f::ZeroVector;
 };

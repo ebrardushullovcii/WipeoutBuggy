@@ -1,4 +1,5 @@
 #include "RoundController.h"
+#include "MapActors.h"
 #include "BuggySim.h"
 #include "BuggyPawn.h"
 #include "Camera/CameraActor.h"
@@ -16,6 +17,7 @@
 #include "Misc/Parse.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "TunePanel.h"
 #include "Widgets/SWeakWidget.h"
 #include "Engine/GameInstance.h"
 #include "TunePanel.h"
@@ -48,7 +50,8 @@ void ARoundController::BeginPlay()
 	SAssignNew(Menus, SMenuScreens, this);
 	SAssignNew(MenuHolder, SWeakWidget).PossiblyNullContent(Menus);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(MenuHolder.ToSharedRef(), 11);
-	Menus->Open(EMenu::Title);
+	if (ADriveMap::CameToPlay()) Menus->Arrive(); else Menus->Open(SMenuScreens::FirstPage);
+	SMenuScreens::FirstPage = EMenu::Title;
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& L, float)
 	{
 		if (bPadNow && L.Impact > 3.f) PlayDynamicForceFeedback(FMath::Clamp(L.Impact / 16.f, .1f, 1.f) * FGameSettings::Live.Vibration, .16f, true, true, true, true);
@@ -123,6 +126,7 @@ bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 		else if (!Round->IsOver())
 		{
 			if (K == Set.KeyOf(EAct::Build, false) || K == Set.KeyOf(EAct::Build, true)) { Round->SetBuilding(true); return true; }
+			if (K == Set.KeyOf(EAct::Trick, false) || K == Set.KeyOf(EAct::Trick, true)) { Round->Trick.Press(*Round); return true; }
 			if (K == Set.KeyOf(EAct::Wave, false) || K == Set.KeyOf(EAct::Wave, true)) { if (Round->CanStartWave()) Round->StartWave(); return true; }
 			if (Round->GetPhase() == ERoundPhase::Ready && Round->Wave() == 0 && !Round->HasSetup())
 			{
@@ -170,7 +174,7 @@ void ARoundController::PlayerTick(float Dt)
 		// Being hit shakes the gamepad, and the player's own game speed counts for the whole round.
 		if (Round->News.CarHit > SeenHit && bPadNow) PlayDynamicForceFeedback(.55f * FGameSettings::Live.Vibration, .12f, true, false, true, false);
 		SeenHit = Round->News.CarHit;
-		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed); }
+		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed * UTunePanel::TimeScale); }
 	}
 	const bool bModal = bMenu || Panel->IsModal();
 	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.

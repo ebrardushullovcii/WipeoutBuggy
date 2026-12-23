@@ -93,8 +93,12 @@ public:
 	int32 Stars() const;
 	static constexpr int32 EndlessForStar = 5;
 	int32 BestExtra(FName Map) const { return Extras.FindRef(Map); }
-	/** The race to this map opens with a win on the map before it. */
+	/** The race to this map opens with enough stars on the map before it. One rule for all of them, from data/rules.csv or the F1 menu. */
 	bool IsRaceOpen(FName Map) const;
+	static int32 StarsForRace();
+	static inline int32 RaceStars = 0;
+	/** How many are still missing. */
+	int32 StarsToRace(FName Map) const;
 	/** The map where that race starts. */
 	static FName RaceFrom(FName Map);
 	/** How many stars a tower takes, 0 when it's there from the start. */
@@ -122,6 +126,10 @@ public:
 	void Choose(const FMenuPick& L);
 
 	// ---- for the F1 menu
+	/** Before the F1 menu changes anything here: puts a copy of the real save aside, once each time the game runs. */
+	void KeepCopy();
+	/** How many entries the saved file has under this name. For tests. */
+	int32 InFile(const TCHAR* Field) const;
 	void SetPoints(int32 To);
 	void UnlockEverything();
 	void WinMap(FName Map, FName Difficulty);
@@ -149,13 +157,15 @@ private:
 	TUniquePtr<FSafeFile> File;
 	/** The file as it was read. Things this version doesn't know stay in it. */
 	TSharedPtr<FJsonObject> Raw;
+	bool bCopied = false;
 
 	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0;
 	float Seconds = 0, SinceTry = 0;
 	TMap<FName, TMap<FName, int32>> Garage;
 	/** By kind: Car, Driver, Tower, Map. */
 	TMap<FName, TSet<FName>> Open;
-	struct FRecord { bool bWon = false; int32 Wave = 0; float Seconds = 0; };
+	/** Of is how many waves that round had: five short waves aren't a record for fifteen. */
+	struct FRecord { bool bWon = false; int32 Wave = 0; float Seconds = 0; int32 Of = 0; };
 	/** By map and difficulty. */
 	TMap<FName, TMap<FName, FRecord>> Records;
 	TSet<FName> RacesWon;

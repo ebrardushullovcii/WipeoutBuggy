@@ -45,6 +45,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `MenuTest` + `Tools/Test-Menus.ps1` | Plays through the menus and takes pictures |
 | `ProgressPage` | The F1 page for all of it |
 | `Challenges` | Watches a round for the drivers' challenges and unlocks them. The words and numbers are in `data/drivers.csv` |
+| `CarTrick` | The trick button: crowd surfing and the belly flop, and its F1 page. The driving stays as it is |
 | `MenuDrivers`, `DriverPage` | A new driver's entrance and the notes while driving, and the F1 page |
 
 - **A round from the menu** starts with `ARoundGame::UseSetup()`. Test rounds have no setup and no menu.

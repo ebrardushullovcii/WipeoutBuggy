@@ -10,11 +10,13 @@
 | Steer | A, D | Left stick |
 | Boost | Shift | A |
 | Brake, and drift with steering | Space | B, X or RB |
+| The car's trick, crowd surfing for the buggy | F | Press the right stick (R3) |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
 | Back on track | R | D-pad up |
 | Start the wave | Enter | View |
 | Build and upgrade towers | B | Y |
+| Use your item, in a race | E | Y or LB |
 | Pause, settings, start over, leave | Esc | Menu |
 | Show or hide controls | H | |
 | Menu for trying things out | F1 | |
@@ -24,7 +26,7 @@ The arrow keys work too. Landing flips and holding drifts fill the boost bar. A 
 
 Hold W or S over a big jump and the car flips by itself, also when you were holding it since the ground. It only starts a turn it can finish, so small hops stay level and holding W never ends on the roof. Let go and it straightens out. The other key stops the turn. Space does nothing in the air. To swap the direction of the flips, set `bGasFlipsForward=False` in `Game\Config\DefaultBuggy.ini`.
 
-You can change the buttons in the settings.
+You can change the buttons in the settings. In a race they're in the pause menu. There, E, Y and LB always use your item.
 
 ## Menus
 
@@ -47,6 +49,7 @@ It's in `%LOCALAPPDATA%\WipeoutBuggy\Saved`, outside the game's folder, so a new
 | `Settings.json` | Settings and buttons |
 | `*.copy.json` | The same save once more. Used if the first one breaks |
 | `*.previous.json`, `*.older-1.json` to `*.older-3.json` | The save before, and copies from three earlier days |
+| `*.before-f1-*` | Your save as it was before the F1 menu first changed points, stars, drivers or cars, one for each time you played |
 
 If a file is broken, the game goes back to the newest good one, keeps the broken one beside it, and tells you on the title.
 
@@ -56,7 +59,7 @@ Surfers come off the ships and walk to the water tank. Keep it from bursting for
 
 - **Start each wave yourself** with Enter, when you're ready.
 - **Your buggy** sends out a wave of its own whenever surfers are close. Driving into them works too, but it slows you down and hurts a little.
-- **Towers:** B stops time and lifts the camera. Pick a square, then a tower. Every tower has two paths with 6 upgrades. Only one path can go past 2.
+- **Towers:** B stops time and lifts the camera. Pick a tower, then any place on the ground: green is fine, red says why not. Or the place first and then the tower. The marked squares are always good places. With a gamepad, the right stick moves the view and the tower goes in its middle. Every tower has two paths with 6 upgrades. Only one path can go past 2.
 - **Two ways to upgrade:** pay with XP, or wait until the tower has filled its own bar by fighting. Paying empties that bar.
 - **Damaged buggy:** drive into the garage under the tank. It takes a few seconds.
 - **Knocked-out tower:** park next to it, or pay.
@@ -74,6 +77,18 @@ The short list of 5 waves only has normal surfers. Switch to all 15 waves on the
 You lose when the tank is empty or the buggy is wrecked.
 
 In the building view, the mouse, the arrow keys or the left stick pick things. Enter or A confirms, Esc or B goes back. Drag, W A S D or the right stick move the view, and the mouse wheel or the triggers zoom.
+
+## A race
+
+Win Sunbreak Cay, then pick Redwater on the map and choose **Go race for it**. The first win opens Redwater. To race without that, press F1, turn to the page **Go racing** and press Enter. **Salt Rush** is about 1.9 km long, with seven rivals, and you drive your own car with its garage upgrades.
+
+- **Flying start:** press the gas just before GO.
+- **Hurt the others:** ram them, land on them, or throw what you find in the item boxes. The first 10 hits pay 4 garage points each.
+- **Red signs on the road** drop the bridge above onto whoever drives behind you.
+- **Shortcuts:** two wooden piers cut off a bend each. Falling off costs more than they save.
+- **Your life ring** empties when you're hit. At zero you wipe out, and come back with a full one.
+
+Backspace starts the race over at any time.
 
 ## The F1 menu
 
@@ -103,11 +118,17 @@ Blue lines differ from the default.
 | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
 | Camera | Two ready-made views, far and high or closer and lower, then distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
-| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave |
+| Go racing | Drive the first race, from the coast |
+| Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how many rivals there are, bridges, endless life |
+| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building |
+| Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, 5,000 XP |
+| Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
-| Weapon habits | Old and new side by side: whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
+| Weapon habits | Old and new side by side: how often the personal wave comes and how hard it hits, whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
+| Weapon sizes | How big weapons look, all at once or one by one. It changes nothing about how far they hit |
+| Trick | Crowd surfing or the belly flop on any car, how long and how hard, how much rest in between |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
 | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
 | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
@@ -139,6 +160,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
+| Changed the race track, rivals or items | `.\Import-Race.ps1` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
 | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
@@ -159,3 +181,7 @@ Every number is in `Game\Config\DefaultBuggy.ini`, with names and defaults in `B
 ## Test the driving
 
 `.\Test-Drive.ps1` drives every jump, road and way out of the gorge, plus some careless random driving, and prints what happened. No window needed. `.\Test-Drive.ps1 -Runs 'show_*' -Video D:\drive.mp4` films it. `-Runs 'water_*' -Shots 1.5` saves pictures of the beach, the gorge and the open sea.
+
+## Test the race
+
+`.\Test-Race.ps1 -Races 6` runs races with a simulated average player and prints places, times, overtakes, falls and trouble spots. `-Player none` lets the rivals race alone, and `-Player careful` or `good` changes who plays. `-Races 1 -Video D:\race.mp4 -Film 0-60` films the first minute, with sound. The numbers are in `data\race_*.csv` and are read again at every start.

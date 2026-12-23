@@ -1,0 +1,49 @@
+#pragma once
+
+#include "BuggyPawn.h"
+#include "WeaponAct.h"
+
+/**
+ * For weapons that show their part on the car themselves, because it turns, changes with the level or sits in the wheels.
+ * Bake the part under other names than the one in places.json. Then AArsenal::DrawParts finds nothing to show, and PartPlace() still knows the place.
+ */
+class FCarPartAct : public FWeaponAct
+{
+protected:
+	/** Call it at the start of Move(). It remembers when the part came onto the car. */
+	void WatchPart()
+	{
+		if (Level() == 0) Came = -1.0;
+		else if (Came < 0.0 || Came > Now()) Came = Now();
+	}
+	bool PartShown() const { return Level() > 0 && Came >= 0.0 && Car() && !AArsenal::bHideParts; }
+	/** From 0 to a little over 1 and back to 1: it pops up out of nothing when it is new. */
+	float PartPop() const
+	{
+		const float U = FMath::Min(float(Now() - Came) / 0.45f, 1.f) - 1.f;
+		return FMath::Max(1.f + 2.9f * U * U * U + 1.9f * U * U, 0.02f);
+	}
+	/** As big as AArsenal::DrawParts shows all other parts: small at level 1, and it grows along. */
+	float PartScale() const { return PartPop() * Car()->Model().PartSize * FMath::Lerp(0.7f, 1.f, FMath::Min(Arms->LookOf(Weapon), 1.f)); }
+	FTransform PartNow() const { return FTransform(FQuat::Identity, FVector::ZeroVector, FVector(PartScale())) * PartPlace(); }
+	/** The car's body, with its origin on the ground, the way art sits on it: +Y is ahead and +X is left. */
+	FTransform BodyNow() const { return Car()->GetBody()->GetComponentTransform(); }
+
+	/** How far each wheel is above its place at rest, in cm. The same as in ABuggyPawn::MoveParts. */
+	void WheelsUp(float (&Up)[4]) const
+	{
+		const UBuggyTuning& T = Car()->Tuning();
+		for (int32 i = 0; i < 4; ++i) Up[i] = FMath::Clamp(Car()->GetState().Wheels[i].Lift, 0.f, (T.TravelDown + T.TravelUp) * 100.f + 4.f) - T.TravelDown * 100.f;
+		if (!Car()->Model().bBike) return;
+		Up[0] = Up[1] = (Up[0] + Up[1]) * 0.5f;
+		Up[2] = Up[3] = (Up[2] + Up[3]) * 0.5f;
+	}
+	/** The middle of a wheel on the body. A bike has both of a pair in one place. */
+	static FVector WheelAt(const FCarModel& C, int32 i, float Up) { return FVector(C.bBike ? 0. : -C.Wheels[i].Y, C.Wheels[i].X, C.Wheels[i].Z + Up); }
+
+	/** Turns art so that its face looks along any direction, also up and down. */
+	static FQuat Along(const FVector& Dir) { return FRotationMatrix::MakeFromYZ(Dir.IsNearlyZero() ? FVector::RightVector : Dir, FMath::Abs(Dir.GetSafeNormal().Z) > 0.99 ? FVector::ForwardVector : FVector::UpVector).ToQuat(); }
+
+private:
+	double Came = -1.0;
+};

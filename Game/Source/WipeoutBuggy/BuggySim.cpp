@@ -54,9 +54,11 @@ void FBuggySim::ClearAir()
 	Landings.Reset();
 }
 
-void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T)
+void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& Given, const UBuggyTuning& T)
 {
 	++State.Steps;
+	SpinTime = FMath::Max(SpinTime - Dt, 0.f);
+	const FBuggyInput In = SpinTime > 0.f ? FBuggyInput() : Given;
 	const FQuat Rot = Body.R();
 	const FVector Pos = Body.X();
 	const FVector Com = Pos + Rot.RotateVector(Body.CenterOfMass());
@@ -77,6 +79,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(BuggyWheel), true, Self);
 	Query.bReturnPhysicalMaterial = true;
+	Query.AddIgnoredActors(Others);
 
 	// ---- Suspension
 	FVector Force = FVector::ZeroVector, Torque = FVector::ZeroVector;
@@ -280,7 +283,15 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		}
 		else if (WallTime <= 0.f) WallSide = 0.f;
 
-		if (State.bDrifting)
+		if (SpinTime > 0.f)
+		{
+			// Fastest at first, easing out as the car comes round to face the way it slides.
+			const float Yaw = SpinTurn * 2.f * SpinTime / FMath::Square(SpinLength);
+			Spin += Normal * ((Yaw - (Spin | Normal)) * FMath::Min(16.f * Dt, 1.f));
+			Body.SetW(Spin);
+			Force -= FVector::VectorPlaneProject(Vel, Normal).GetSafeNormal() * (FMath::Min((float)Vel.Size() / Dt, 7.f * Metre) * Mass * Contact);
+		}
+		else if (State.bDrifting)
 		{
 			// Lean is how far the weight has swung over: 1 fully into a right slide, -1 fully into a left one. Changing sides moves
 			// it slowly from one to the other, and it drives both the pull and the slide angle. So the car eases out of one slide,
@@ -467,6 +478,7 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		GroundEta = 10.f;
 		EtaNormal = FVector::UpVector;
 		FCollisionQueryParams Query(SCENE_QUERY_STAT(BuggyLanding), true, Self);
+		Query.AddIgnoredActors(Others);
 		FHitResult Below;
 		HighUp = World->LineTraceSingleByChannel(Below, Pos, Pos - FVector(0, 0, 10000), ECC_Vehicle, Query) ? Below.Distance / Metre : 100.f;
 		FVector From = Pos;
