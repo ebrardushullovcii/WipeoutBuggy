@@ -295,7 +295,7 @@ void SMenuScreens::Ride(FPainter& P)
 	else if (!bUse)
 	{
 		Lock(P, At + FVector2f(52, 226), 44);
-		if (!bCar && UProfile::InGame("Driver", Name) && !FChallenges::IsKnown(Name, Me())) P.Wrapped(FString::Printf(TEXT("Waits for you on the next map: %s"), *FChallenges::MapOf(Name)), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
+		if (!bCar && UProfile::InGame("Driver", Name) && !FChallenges::IsKnown(Name, Me())) P.Wrapped(FString::Printf(TEXT("Waits for you here: %s"), *FChallenges::MapOf(Name)), At + FVector2f(88, 206), 492, EFont::Bold, 27, Cream, 1.15f);
 		else if (bCar || !UProfile::InGame("Driver", Name)) P.Text(TEXT("Coming soon"), At + FVector2f(88, 208), EFont::ExtraBold, 29, Mustard); // nobody should save up for something that can't be driven yet
 		else
 		{
