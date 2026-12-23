@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "MapActors.h"
 #include "MenuTest.h"
+#include "Misc/ConfigCacheIni.h"
 #include "RoundController.h"
 #include "RoundTest.h"
 
@@ -19,8 +20,11 @@ void ADriveGameMode::InitGame(const FString& MapName, const FString& Options, FS
 {
 	Super::InitGame(MapName, Options, Error);
 	// Test drives and -JustDrive have the island to themselves. Everything else is a round.
+	// A package can be made for driving only with JustDrive=True under [WipeoutBuggy] in DefaultGame.ini.
 	FString Tests;
-	if (FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests) || FParse::Param(FCommandLine::Get(), TEXT("JustDrive"))) return;
+	bool bJustDrive = false;
+	GConfig->GetBool(TEXT("WipeoutBuggy"), TEXT("JustDrive"), bJustDrive, GGameIni);
+	if (bJustDrive || FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests) || FParse::Param(FCommandLine::Get(), TEXT("JustDrive"))) return;
 	PlayerControllerClass = ARoundController::StaticClass();
 	HUDClass = nullptr;
 }

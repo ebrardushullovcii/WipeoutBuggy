@@ -21,6 +21,7 @@
 #include "Materials/MaterialInterface.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "PuffField.h"
+#include "Sea.h"
 
 namespace
 {
@@ -93,6 +94,8 @@ ABuggyPawn::ABuggyPawn()
 
 	Puffs = CreateDefaultSubobject<UPuffField>("Puffs");
 	Puffs->SetupAttachment(Hull);
+	Dust = CreateDefaultSubobject<UPuffField>("Dust");
+	Dust->SetupAttachment(Hull);
 	Sound = CreateDefaultSubobject<UEngineSound>("Sound");
 	Sound->SetupAttachment(Hull);
 	Sound->bAutoActivate = true;
@@ -131,8 +134,11 @@ void ABuggyPawn::BeginPlay()
 	}
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (UMaterialInterface* PuffLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, PuffLook);
+	Dust->SetStaticMesh(Puffs->GetStaticMesh());
+	if (UMaterialInterface* DustLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist"))) Dust->SetMaterial(0, DustLook);
 
 	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Map = *It;
+	Sea = ASea::Get(GetWorld());
 
 	FScopeLock Lock(&Guard);
 	Sim.World = GetWorld();
@@ -588,7 +594,7 @@ void ABuggyPawn::Burst(const FVector& At, EBuggyGround Ground, int32 Count, floa
 		const FVector Out = FMath::VRand().GetSafeNormal2D();
 		P.Pos = At + Out * 20.f;
 		P.Vel = Out * FMath::FRandRange(120.f, 380.f) * (0.5f + Power) + FVector(0, 0, FMath::FRandRange(80.f, bWet ? 760.f : 260.f) * (0.4f + Power)) + State.Velocity * 0.25f;
-		P.Size = FMath::FRandRange(bWet ? 6.f : 16.f, bWet ? 22.f : 40.f);
+		P.Size = FMath::FRandRange(bWet ? 6.f : 34.f, bWet ? 22.f : 78.f);
 		P.Grow = bWet ? 0.7f : 3.2f;
 		P.Solid = bWet ? 1.f : 0.6f;
 		P.Life = FMath::FRandRange(0.4f, 0.95f);
@@ -597,7 +603,7 @@ void ABuggyPawn::Burst(const FVector& At, EBuggyGround Ground, int32 Count, floa
 		P.Color = GroundColor(Ground) * FMath::FRandRange(0.85f, 1.15f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
-		Puffs->Add(P);
+		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 }
 
@@ -613,7 +619,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		Amount = FMath::Clamp((Speed - 5.f) / 18.f, 0.f, 1.f) * 34.f;
 		if (State.bDrifting) Amount += 90.f;
 		if (State.bBoosting) Amount += 16.f;
-		if (State.Ground == EBuggyGround::Water) Amount = Amount * 1.8f + FMath::Min(Speed * 3.f, 40.f);
+		if (State.Ground == EBuggyGround::Water) Amount = Sea ? 0.f : Amount * 1.8f + FMath::Min(Speed * 3.f, 40.f);
 		if (State.Ground == EBuggyGround::Sand) Amount *= 1.5f;
 		if (State.Ground == EBuggyGround::Wood) Amount *= 0.2f;
 	}
@@ -627,7 +633,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		FPuff P;
 		P.Pos = W.Contact + FMath::VRand() * 14.f + FVector(0, 0, 8);
 		P.Vel = Back * FMath::FRandRange(60.f, 260.f) + State.Velocity * 0.22f + FMath::VRand() * 90.f + FVector(0, 0, bWet ? FMath::FRandRange(180.f, 480.f) : bClod ? 260.f : 90.f);
-		P.Size = bWet ? FMath::FRandRange(5.f, 18.f) : bClod ? FMath::FRandRange(4.f, 10.f) : FMath::FRandRange(14.f, 30.f);
+		P.Size = bWet ? FMath::FRandRange(5.f, 18.f) : bClod ? FMath::FRandRange(4.f, 10.f) : FMath::FRandRange(34.f, 66.f);
 		P.Grow = bWet || bClod ? 0.8f : 3.6f;
 		P.Solid = bWet || bClod ? 1.f : 0.5f;
 		P.Life = FMath::FRandRange(0.35f, 0.85f);
@@ -636,7 +642,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		P.Color = GroundColor(W.Ground) * FMath::FRandRange(0.85f, 1.2f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
-		Puffs->Add(P);
+		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
 	// Flames from the two exhausts
@@ -653,7 +659,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		P.Drag = 1.f;
 		P.Color = FMath::RandBool() ? FLinearColor(1.f, 0.30f, 0.03f) : FLinearColor(0.15f, 0.8f, 1.f);
 		P.Glow = 5.f;
-		Puffs->Add(P);
+		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
 	SmokeDebt = bWrecked ? SmokeDebt + Dt * 26.f : 0.f;
@@ -664,17 +670,33 @@ void ABuggyPawn::MakeEffects(float Dt)
 		P.Vel = FVector(FMath::FRandRange(-60.f, 60.f), FMath::FRandRange(-60.f, 60.f), FMath::FRandRange(180.f, 340.f));
 		P.Size = FMath::FRandRange(26.f, 48.f); P.Grow = 2.6f; P.Life = FMath::FRandRange(0.8f, 1.7f); P.Gravity = -60.f; P.Drag = 0.8f; P.Solid = 0.75f;
 		P.Color = FLinearColor(0.05f, 0.055f, 0.07f) * FMath::FRandRange(0.8f, 1.6f);
-		Puffs->Add(P);
+		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
+	}
+
+	// Wheels in the water push up waves and spray
+	if (Sea) for (int32 i = 0; i < 4; ++i)
+	{
+		const FBuggyWheelState& W = State.Wheels[i];
+		if (!W.bGrounded || W.Ground != EBuggyGround::Water) continue;
+		const FVector At(W.Contact.X, W.Contact.Y, Sea->GetActorLocation().Z);
+		Sea->Disturb(At, State.Velocity, 48.f, 1.f);
+		Sea->Spray(At, State.Velocity, i < 2 ? 0.8f : State.bDrifting || State.bBoosting ? 2.2f : 1.4f, Dt);
 	}
 
 	const bool bWet = State.Ground == EBuggyGround::Water;
-	if (bWet && !bWasWet && Speed > 5.f)
+	if (Sea && bWet && !bWasWet && Speed > 5.f)
+	{
+		Sea->Splash(GetActorLocation() - FVector(0, 0, 60), State.Velocity, FMath::Clamp(Speed / 17.f, 0.5f, 1.35f), 70);
+		Sound->Splash = 1.f;
+	}
+	else if (bWet && !bWasWet && Speed > 5.f)
 	{
 		for (const FBuggyWheelState& W : State.Wheels) if (W.bGrounded) Burst(W.Contact, EBuggyGround::Water, 9, 0.7f);
 		Sound->Splash = 1.f;
 	}
 	bWasWet = bWet;
 	Puffs->Advance(Dt);
+	Dust->Advance(Dt);
 }
 
 void ABuggyPawn::MakeNoise(float Dt)

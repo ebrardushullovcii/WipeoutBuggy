@@ -39,12 +39,11 @@ public:
 	/** Outgoing speed in cm/s. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Geyser") FVector Launch = FVector(730, 0, 1720);
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Geyser") float Radius = 235.f;
-	/** The painted spring, which swells when the geyser fires. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Geyser") TObjectPtr<AActor> Spring;
 
 private:
 	float Cooldown = 0.f;
-	float Burst = 0.f;
+	float Burst = 0.f, Debt = 0.f;
+	UPROPERTY() TObjectPtr<class ASea> Sea;
 };
 
 /** Holds the map's repeated plants, rocks and props as instances, so thousands cost a handful of draw calls. */
@@ -58,4 +57,11 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Art")
 	void AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where, FName Collision, float CullDistance, bool bShadow);
+
+	/** How strong the breeze in the plants is. 1 is normal. For the F1 test menu. */
+	void SetWind(float Strength);
+
+	/** For the import: gives a mesh these convex pieces as its only collision. Points of all pieces in a row, Counts says how many each has. */
+	UFUNCTION(BlueprintCallable, Category = "Art")
+	static void SetHulls(UStaticMesh* Mesh, const TArray<FVector>& Points, const TArray<int32>& Counts);
 };

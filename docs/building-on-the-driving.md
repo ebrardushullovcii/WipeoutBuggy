@@ -14,6 +14,9 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `MapActors` | `ADriveMap` (bounds, water level, start, recovery points), `AGeyser`, `AArtInstances`. |
 | `DriveGameMode`, `DriveHud` | Starts the drive. The HUD is simple Slate, waiting to be replaced by the approved screens in the art repo. |
 | `PuffField` | Dust, spray and flames in one draw call. |
+| `Sea` + `Tools/shaders/sea_*.hlsl` | All water: colors, swell, foam, rivers, wakes, spray and waterfall mist. |
+| `Birds` | The seagulls. |
+| `Leaves` | Leaves and petals that fly up when a car drives through plants or bumps into a tree. |
 | `DriveTest` + `Tests/drives.json` | Test drives, frame-by-frame logs, pictures and video. |
 | `Tools/build_content.py` | Imports the art and builds the whole level. |
 
@@ -40,6 +43,17 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 - **The race:** set `FMenuHooks::Race`. Then the map page and the end of a round offer it instead of "coming soon". When it's over, call `UProfile::FinishRace()` and `Menu()->Open(EMenu::Map)`.
 - **A new car, driver or map:** add its name in `UProfile::InGame()`. Towers follow the `Ready` column of `towers.csv`.
 - **A new setting:** a row in `GameSettings.cpp`, and what it does in `Apply()`.
+
+## Water and birds
+
+- **The sea needs nothing from the art except the ground.** When a level starts, `ASea` feels out the ground, piers and rocks. From that it knows the depth, the shoreline and how rivers run. A new map only needs `place_sea()` in `build_content.py`.
+- **Make waves:** `ASea::Get(World)->Disturb(where, speed)` for anything moving through water, and `Splash(where, along, power, count)` for something falling in. `GroundAt` and `ShoreAt` tell you the depth and the distance to the shore.
+- **The swell is only for the eye.** Driving uses the flat `water_level_m`.
+- **Waterfalls and pools** are found in the art by their materials. The export replaces each painted waterfall with one clean sheet, and leaves out painted foam, sea sheets and birds.
+- **Gulls** pick their own places to sit. `ABirds::Scare(where, reach)` sends them up, for example for an explosion. Any pawn that comes close does it too.
+- **Plants** come from the art repo's `plants` folder: one mesh each with three lighter versions for the distance, all in one material that sways in one breeze. Trees stop the car with their trunk only. A map places them by name, like `Palm_00_LOD0`.
+- **What stops the car** is written on the pieces of the map as `solid`, 1 or 0. Things lower than `lowest_obstacle_m` never do.
+- **Looks:** `water`, `gulls`, `wind` and `plants_seen_m` in `map_settings.json`, then `Import-Art.ps1 -Only look`.
 
 ## Still to add
 
