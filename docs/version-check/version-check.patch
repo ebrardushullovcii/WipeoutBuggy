@@ -1,0 +1,387 @@
+diff --git a/Game/Tools/Build.ps1 b/Game/Tools/Build.ps1
+index b26ab6b..1690397 100644
+--- a/Game/Tools/Build.ps1
++++ b/Game/Tools/Build.ps1
+@@ -3,17 +3,21 @@
+   Compiles the game code. Add -Package to also make the playable build and the desktop shortcut.
+   With -NoSwap the new build waits in PackagedNew and the desktop version stays as it is.
+   -Swap only puts that waiting build behind the shortcut, after you have tried it.
++  Every new version has to drive and play by itself first. If that fails, the desktop version stays, and you read why. -Anyway takes it all the same.
++  -Check repeats only that check on the waiting build. -NoSpeed leaves out the speed comparison, which takes about five minutes.
++  -CrashReporter packs Unreal's crash tool too. Not tried yet, so it's off by default.
+   On a shared PC, packaging can be split into a step that only compiles and one that never does: -GameOnly, then -Package -SkipCompile.
+ #>
+-param([switch]$Package, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
++param([switch]$Package, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
+ $ErrorActionPreference = 'Stop'
+ . (Join-Path $PSScriptRoot 'Common.ps1')
++. (Join-Path $PSScriptRoot 'Version.ps1')
+ $Engine = Find-Engine $Engine
+ $batch = "$Engine\Engine\Build\BatchFiles"
+ # A few compile jobs at a time keep a 16 GB PC usable. Each one needs up to 1 GB.
+ # Without -UBADisableWaitOnMem, Unreal runs only one at a time as soon as the page file is 80% full, and here it nearly always is.
+ # Only one compiler can run at a time, across all checkouts. -WaitMutex waits for the other one, the compile inside RunUAT would just fail.
+-$targets = if ($SkipCompile -or ($Swap -and -not $Package)) { @() } elseif ($GameOnly) { @('WipeoutBuggy') } elseif ($Package) { @('WipeoutBuggyEditor', 'WipeoutBuggy') } else { @('WipeoutBuggyEditor') }
++$targets = if ($SkipCompile -or (($Swap -or $Check) -and -not $Package)) { @() } elseif ($GameOnly) { @('WipeoutBuggy') } elseif ($Package) { @('WipeoutBuggyEditor', 'WipeoutBuggy') } else { @('WipeoutBuggyEditor') }
+ foreach ($target in $targets) {
+   & "$batch\Build.bat" $target Win64 Development "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs" -UBADisableWaitOnMem
+   if ($LASTEXITCODE) { throw "Compiling $target failed." }
+@@ -25,33 +29,44 @@ if ($Package) {
+   # The numbers travel with the game, and it only reads that copy. Start it with -DataDir=<folder> to try others.
+   New-Item -ItemType Directory -Force (Join-Path $Game 'Content\Data') | Out-Null
+   Copy-Item (Join-Path $Game '..\data\*.csv') (Join-Path $Game 'Content\Data') -Force
+-  if (Test-Path $new) { Remove-Item $new -Recurse -Force }
+-  & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Development -skipbuild -nocompileeditor -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output
++  if (Test-Path $new) { Save-Version $new; Remove-Item $new -Recurse -Force }
++  $more = @(if ($CrashReporter) { '-CrashReporter' })
++  & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Development -skipbuild -nocompileeditor -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output @more
+   if ($LASTEXITCODE) { throw 'Packaging failed.' }
+   # Much is loaded by name, so nothing warns when a folder was left out of the package. Compare what is there with what got cooked.
+   $listed = Get-Content (Join-Path $new 'Windows\Manifest_UFSFiles_Win64.txt') -Raw
+   foreach ($folder in Get-ChildItem (Join-Path $Game 'Content\Art') -Directory | Where-Object Name -notin 'Parts', 'Map', 'Plants', 'Water', 'Birds') {
+     if ((Get-ChildItem $folder.FullName -Recurse -Filter *.uasset | Select-Object -First 1) -and $listed -notmatch "Art/$($folder.Name)/") { throw "Content\Art\$($folder.Name) did not get into the package. Add it to DefaultGame.ini." }
+   }
+-  $try = Start-Process (Join-Path $new 'Windows\WipeoutBuggy.exe') @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', '-DriveTest=garage+weave_keys+trick_backflip', "-DriveFile=$(Join-Path $Game 'Tests\drives.json')", '-DriveTag=package') -PassThru
+-  if (-not $try.WaitForExit(240000)) { $try.Kill(); throw 'The new version did not finish its test drive.' }
+-  if ($try.ExitCode) { throw "The new version stopped with code $($try.ExitCode)." }
+-  $drove = Get-ChildItem $new -Recurse -Filter package.json
+-  if (-not $drove -or (Get-Content $drove.FullName -Raw | ConvertFrom-Json).runs.Count -ne 3) { throw 'The new version did not drive its test.' }
+-  # And a piece of a round, with towers, crowd and screens.
+-  $try = Start-Process (Join-Path $new 'Windows\WipeoutBuggy.exe') @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', '-RoundTest=mixed', '-RoundTag=package', '-FromWave=4', '-Xp=900', '-RoundSeconds=45') -PassThru
+-  if (-not $try.WaitForExit(240000)) { $try.Kill(); throw 'The new version did not finish its test round.' }
+-  if ($try.ExitCode) { throw "The new version stopped with code $($try.ExitCode) in its test round." }
+-  if (-not (Get-ChildItem $new -Recurse -Directory -Filter RoundTests)) { throw 'The new version did not play its test round.' }
++  # A crash file can only be read together with the debug file of exactly this build.
++  $bin = Join-Path $new 'Windows\WipeoutBuggy\Binaries\Win64'
++  $pdb = Join-Path $Game 'Binaries\Win64\WipeoutBuggy.pdb'
++  if ((Test-Path $pdb) -and -not (Test-Path (Join-Path $bin 'WipeoutBuggy.pdb'))) { Copy-Item $pdb $bin }
++  Set-Version $new
++}
++if ($Package -or $Check) {
++  if (-not (Test-Path (Join-Path $new 'Windows\WipeoutBuggy.exe'))) { throw 'There is no new version waiting in PackagedNew.' }
++  Test-Version $new $out -NoSpeed:$NoSpeed
++  $problems = @(Get-Problems $new)
++  if ($problems -and -not $Anyway) { throw "The new version failed its check, so the desktop version stays as it was. $($problems -join ' ')" }
+   if ($NoSwap) { Write-Host "Ready beside the current version: $new\Windows\WipeoutBuggy.exe"; return }
+ }
+ if ($Package -or $Swap) {
+   if (-not (Test-Path (Join-Path $new 'Windows\WipeoutBuggy.exe'))) { throw 'There is no new version waiting in PackagedNew.' }
+   if (Get-Process WipeoutBuggy* -ErrorAction SilentlyContinue) { throw "The game is open, so the old version stays. The new one is ready in $new." }
++  $problems = @(Get-Problems $new)
++  if ($problems) {
++    if (-not $Anyway) { Show-Problems $new; throw "This version may not replace the desktop version. $($problems -join ' ')" }
++    Write-Warning "Taken although it failed its check: $($problems -join ' ')"
++  }
+   $old = Join-Path $Game 'PackagedOld'
++  # Logs and crash files live inside the game's folder, so they have to be saved before it goes.
++  Save-Version $old -WithProgram
++  Save-Version $out -WithProgram
+   if (Test-Path $old) { Remove-Item $old -Recurse -Force }
+   if (Test-Path $out) { Rename-Item $out 'PackagedOld' }
+   Rename-Item $new 'Packaged'
++  Add-KnownErrors $out
+   $exe = Join-Path $out 'Windows\WipeoutBuggy.exe'
+   $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Wipeout Buggy.lnk'))
+   $link.TargetPath = $exe
+diff --git a/Game/Tools/Version.ps1 b/Game/Tools/Version.ps1
+new file mode 100644
+index 0000000..d6fc753
+--- /dev/null
++++ b/Game/Tools/Version.ps1
+@@ -0,0 +1,277 @@
++# Checks a freshly packaged game before it may replace the desktop version, compares its speed with the old one,
++# and keeps logs, crash files and test results of every version. Build.ps1 uses it. See docs/version-check.md.
++
++# ---------------------------------------------------------------- where things are kept
++
++# Not in the game's folder, because every new version replaces that one.
++function Get-Kept {
++  $dir = if ($env:WB_VERSIONS) { $env:WB_VERSIONS } else { Join-Path $env:LOCALAPPDATA 'WipeoutBuggy\Versions' }
++  New-Item -ItemType Directory -Force $dir | Out-Null
++  $dir
++}
++
++function Write-Json($Data, [string]$File) { ConvertTo-Json $Data -Depth 8 | Set-Content $File -Encoding UTF8 }
++function Read-Json([string]$File) { if (Test-Path $File) { try { Get-Content $File -Raw | ConvertFrom-Json } catch { $null } } }
++
++# Date, commit, and whether there were changes that aren't committed.
++function Set-Version([string]$Folder) {
++  $hash = ''; $changed = $false
++  try {
++    $hash = "$(git -C $Game rev-parse --short HEAD)".Trim()
++    $changed = [bool](git -C $Game status --porcelain --untracked-files=no)
++  } catch { $hash = '' }
++  $name = (Get-Date).ToString('yyyy-MM-dd_HHmmss', [Globalization.CultureInfo]::InvariantCulture)
++  if ($hash) { $name += "_$hash" }
++  if ($changed) { $name += '-changed' }
++  Write-Json ([ordered]@{ version = $name; commit = $hash; uncommitted_changes = $changed }) (Join-Path $Folder 'version.json')
++}
++
++# Versions from before this script have no stamp. The date of the game file names them.
++function Get-Version([string]$Folder) {
++  $stamp = Read-Json (Join-Path $Folder 'version.json')
++  if ($stamp) { return $stamp.version }
++  $exe = Get-Item (Join-Path $Folder 'Windows\WipeoutBuggy.exe') -ErrorAction SilentlyContinue
++  if ($exe) { $exe.LastWriteTime.ToString('yyyy-MM-dd_HHmmss', [Globalization.CultureInfo]::InvariantCulture) + '_unstamped' }
++}
++
++# Copies what a packaged version wrote. -WithProgram adds the program and its debug file if it crashed, since a crash file can't be read without them.
++function Save-Version([string]$Folder, [switch]$WithProgram) {
++  if (-not (Test-Path $Folder)) { return }
++  $name = Get-Version $Folder
++  if (-not $name) { return }
++  $root = Get-Kept
++  $to = Join-Path $root $name
++  New-Item -ItemType Directory -Force $to | Out-Null
++  foreach ($file in 'version.json', 'check.json') { $from = Join-Path $Folder $file; if (Test-Path $from) { Copy-Item $from $to -Force } }
++  $inside = Join-Path $Folder 'Windows\WipeoutBuggy'
++  foreach ($part in 'Logs', 'Crashes') {
++    $from = Join-Path $inside "Saved\$part"
++    if (Test-Path $from) { New-Item -ItemType Directory -Force (Join-Path $to $part) | Out-Null; Copy-Item (Join-Path $from '*') (Join-Path $to $part) -Recurse -Force }
++  }
++  if ($WithProgram -and (Get-ChildItem (Join-Path $to 'Crashes') -Directory -ErrorAction SilentlyContinue)) {
++    New-Item -ItemType Directory -Force (Join-Path $to 'Program') | Out-Null
++    Get-ChildItem (Join-Path $inside 'Binaries\Win64\*') -Include *.exe, *.pdb -ErrorAction SilentlyContinue | ForEach-Object {
++      if (-not (Test-Path (Join-Path $to "Program\$($_.Name)"))) { Copy-Item $_.FullName (Join-Path $to 'Program') }
++    }
++  }
++  # Logs of the last 20 versions, programs of the last 2 that crashed. Only folders named by this script are ever removed.
++  $all = @(Get-ChildItem $root -Directory | Where-Object Name -match '^\d{4}-\d\d-\d\d_\d{6}_' | Sort-Object Name -Descending)
++  $all | Select-Object -Skip 20 | ForEach-Object { Remove-Item $_.FullName -Recurse -Force }
++  $all | Select-Object -First 20 | ForEach-Object { Join-Path $_.FullName 'Program' } | Where-Object { Test-Path $_ } | Select-Object -Skip 2 | ForEach-Object { Remove-Item $_ -Recurse -Force }
++}
++
++# ---------------------------------------------------------------- playing by itself
++
++# The packaged exe only starts the real game, so both have to go. This is always a game that this script started.
++function Stop-Game($Process) { cmd /c "taskkill /PID $($Process.Id) /T /F >nul 2>&1" }
++
++# Starts the packaged game in $Folder with a test and waits. The log goes to $Log, so the player's own logs stay as they are.
++function Invoke-Game([string]$Folder, [string[]]$Arguments, [string]$Log, [int]$Seconds = 240) {
++  if (Test-Path $Log) { Remove-Item $Log }
++  $always = @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', "-abslog=$Log")
++  $job = Start-Tool (Join-Path $Folder 'Windows\WipeoutBuggy.exe') ($always + $Arguments) "check-$([IO.Path]::GetFileNameWithoutExtension($Log))"
++  $done = $job.Process.WaitForExit($Seconds * 1000)
++  if (-not $done) { Stop-Game $job.Process; $null = $job.Process.WaitForExit(20000) }
++  $lines = @(if (Test-Path $Log) { Get-Content $Log })
++  $code = if ($done) { $job.Process.ExitCode } else { $null }
++  # An Unreal crash prints its reason right after "Fatal error".
++  $at = -1
++  for ($i = 0; $i -lt $lines.Count; ++$i) { if ($lines[$i] -match 'Fatal error|Unhandled Exception|Assertion failed') { $at = $i; break } }
++  $why = if ($at -ge 0) { ($lines[$at..([Math]::Min($at + 3, $lines.Count - 1))] | ForEach-Object { ($_ -replace '^\[.*?\]\[.*?\]', '' -replace '^\w+: (Error: )?', '').Trim() } | Where-Object { $_ -match '\w' } | Select-Object -Unique) -join ' / ' }
++  [pscustomobject]@{
++    TimedOut = -not $done
++    Crashed = $at -ge 0
++    Code = $code
++    Why = "$why"
++    Errors = @($lines | Where-Object { $_ -match 'Error: \S|Ensure condition failed' -and $_ -notmatch '\[Callstack\]|===' } | ForEach-Object { Get-Plain $_ } | Select-Object -Unique)
++    Seconds = $Seconds
++    Log = $Log
++  }
++}
++
++# The same error reads the same every time: without the clock, numbers and addresses.
++function Get-Plain([string]$Line) {
++  $text = ($Line -replace '^\[.*?\]\[.*?\]', '' -replace '0x[0-9a-fA-F]+', '#' -replace '\d+([.,]\d+)?', '#').Trim()
++  if ($text.Length -gt 220) { $text.Substring(0, 220) } else { $text }
++}
++
++# ---------------------------------------------------------------- what counts as failed
++
++# Every answer below is a list with one plain sentence per problem. Notes are worth reading, but don't stop anything.
++function Test-Drives($Result, $Plan, [string[]]$Names) {
++  $bad = @(); $notes = @()
++  if (-not $Result) { return @{ Bad = @('The test drive left no result.'); Notes = @() } }
++  foreach ($name in $Names) {
++    $run = @($Result.runs | Where-Object name -eq $name)[0]
++    if (-not $run) { $bad += "The drive ""$name"" is missing from the result."; continue }
++    $asked = @($Plan.runs | Where-Object name -eq $name)[0]
++    # Weaving, random and holding runs have no finish. They always end when their time is over.
++    $free = $asked -and @($asked.PSObject.Properties.Name | Where-Object { $_ -in 'weave', 'random', 'hold' })
++    if ($run.result -ne 'finished' -and -not $free) { $bad += "The drive ""$name"" didn't reach its finish ($($run.result) after $($run.time) s and $($run.travelled) m)." }
++    if ($run.max_speed -lt 3) { $bad += "In the drive ""$name"" the car hardly moved (fastest $($run.max_speed) m/s)." }
++    $places = @($run.troubles | Where-Object { $_ })
++    # Coordinates are metres east and north, as in the map notes. What the camera did is only a note.
++    $where = @($places | Where-Object { $_ -notmatch '^camera|^rolled over' } | Select-Object -First 3) -join '; '
++    $where = if ($where) { " ($where)" }
++    if ($run.recoveries -gt 0) { $bad += "In the drive ""$name"" the car had to be put back on the road $($run.recoveries)x$where." }
++    elseif ($run.stands -gt 0) { $bad += "In the drive ""$name"" the car didn't move for $($run.stands) s with the gas down$where." }
++    foreach ($place in $places) { $notes += "${name}: $place" }
++  }
++  @{ Bad = $bad; Notes = $notes }
++}
++
++function Test-Round($Result) {
++  $bad = @(); $notes = @()
++  $round = if ($Result) { @($Result.rounds)[0] }
++  if (-not $round) { return @{ Bad = @('The test round left no result.'); Notes = @() } }
++  if ($round.result -eq 'took too long') { $bad += 'The test round never ended.' }
++  if ($round.kills -le 0) { $bad += "Nobody was knocked out in $($round.seconds) s, neither by the car nor by the towers." }
++  if ($round.speed -lt 1) { $bad += "The car hardly moved in the test round ($($round.speed) m/s on average)." }
++  if (-not @($round.towers | Where-Object { $_ }).Count) { $notes += 'round: no tower was built' }
++  foreach ($place in @($round.troubles | Where-Object { $_ })) { $notes += "round: $place" }
++  @{ Bad = $bad; Notes = $notes }
++}
++
++# Plays one test. A crash counts at once. Anything else gets a second try, because Unreal now and then hangs while another program works hard.
++function Invoke-Check([string]$Title, [string]$Folder, [string[]]$Arguments, [string]$Result, [scriptblock]$Judge, [string]$To, [string[]]$Known) {
++  $notes = @()
++  $file = Join-Path $Folder "Windows\WipeoutBuggy\Saved\$Result"
++  $name = $Title -replace ' ', '-'
++  foreach ($try in 1, 2) {
++    Write-Host "Checking the new version: $Title$(if ($try -eq 2) { ', second try' })..."
++    if (Test-Path $file) { Remove-Item $file }
++    $played = Invoke-Game $Folder $Arguments (Join-Path $To "$name-$try.log")
++    $wrote = Test-Path $file
++    if ($wrote) { Copy-Item $file (Join-Path $To "$name-$try.json") -Force }
++    $bad = @()
++    if ($played.Crashed) { $bad += "The game crashed in the $Title. $($played.Why)" }
++    elseif ($played.Code -and -not $wrote) { $bad += "The game closed with code $($played.Code) before the $Title was done." }
++    elseif ($played.TimedOut) { $bad += "The $Title wasn't done after $($played.Seconds) s, so the game hung or was far too slow." }
++    else {
++      $say = & $Judge (Read-Json $file)
++      $bad += $say.Bad
++      foreach ($one in $say.Notes) { if ($one -notin $notes) { $notes += $one } }
++      if ($played.Code) { $notes += "The $Title was done, but the game closed with code $($played.Code)" }
++      if ($null -ne $Known) {
++        $fresh = @($played.Errors | Where-Object { $_ -notin $Known })
++        $bad += @($fresh | Select-Object -First 5 | ForEach-Object { "New error in the log: $_" })
++        if ($fresh.Count -gt 5) { $bad += "And $($fresh.Count - 5) more kinds of new errors, see the log." }
++      }
++    }
++    if (-not $bad -or $played.Crashed) { break }
++    if ($try -eq 1) { $notes += $bad | ForEach-Object { "first try of the ${Title}: $_" } }
++  }
++  # What went wrong twice is a problem, not a note.
++  $notes = @($notes | Where-Object { $_ -notin @($bad | ForEach-Object { "first try of the ${Title}: $_" }) })
++  [pscustomobject]@{ Bad = @($bad); Notes = @($notes); Errors = @($played.Errors); Log = $played.Log }
++}
++
++# ---------------------------------------------------------------- speed
++
++function Get-Middle([double[]]$Numbers) { $s = @($Numbers | Sort-Object); $s[[Math]::Floor($s.Count / 2)] }
++
++# Slower only counts when it's more than the limit AND more than the old version's own ups and downs.
++function Compare-Speed($Old, $New) {
++  $say = @()
++  foreach ($kind in @(@('median_fps', 'Usual speed', 0.05), @('low_1_fps', 'Slowest 1% of the pictures', 0.10))) {
++    $was = @($Old | ForEach-Object { [double]$_.($kind[0]) }); $is = @($New | ForEach-Object { [double]$_.($kind[0]) })
++    $a = Get-Middle $was; $b = Get-Middle $is
++    if ($a -le 0) { continue }
++    $range = $was | Measure-Object -Maximum -Minimum
++    $slower = ($a - $b) -gt $a * $kind[2] -and ($a - $b) -gt ($range.Maximum - $range.Minimum)
++    $say += [pscustomobject]@{ What = $kind[1]; Old = $a; New = $b; Percent = [Math]::Round(($b / $a - 1) * 100, 1); Slower = $slower }
++  }
++  $say
++}
++
++# Old and new take turns, so a warm PC or a busy moment hits both.
++function Measure-Speed([string]$Old, [string]$New, [string]$To) {
++  $out = [pscustomobject]@{ Bad = @(); Notes = @(); Lines = @(); Log = '' }
++  if (-not (Test-Path (Join-Path $Old 'Windows\WipeoutBuggy.exe'))) { $out.Notes += 'speed: not compared, there is no old version yet'; return $out }
++  if (Get-Process WipeoutBuggy* -ErrorAction SilentlyContinue) { $out.Notes += 'speed: not compared, because the game is open'; return $out }
++  # Both with the player's picture settings.
++  $ini = 'Windows\WipeoutBuggy\Saved\Config\Windows\GameUserSettings.ini'
++  if (Test-Path (Join-Path $Old $ini)) { New-Item -ItemType Directory -Force (Split-Path (Join-Path $New $ini)) | Out-Null; Copy-Item (Join-Path $Old $ini) (Join-Path $New $ini) -Force }
++  $runs = @{ old = @(); new = @() }
++  foreach ($turn in 1..3) {
++    foreach ($which in 'old', 'new') {
++      Write-Host "Measuring speed: $which version, $turn of 3..."
++      $folder = if ($which -eq 'old') { $Old } else { $New }
++      $file = Join-Path $folder 'Windows\WipeoutBuggy\Saved\RoundTests\speed.json'
++      if (Test-Path $file) { Remove-Item $file }
++      $played = Invoke-Game $folder @('-RoundTest=crowd', '-RoundTag=speed', '-ExecCmds=t.MaxFPS 0, r.VSync 0') (Join-Path $To "speed-$which-$turn.log")
++      $data = Read-Json $file
++      if ($data -and -not $played.Crashed -and -not $played.TimedOut -and @($data.rounds)[0].median_fps) { $runs[$which] += @($data.rounds)[0]; continue }
++      if ($which -eq 'new' -and $played.Crashed) { $out.Bad += "The game crashed with the biggest crowd. $($played.Why)"; $out.Log = $played.Log }
++      else { $out.Notes += "speed: not compared, the $which version gave no result in turn $turn" }
++      return $out
++    }
++  }
++  foreach ($one in Compare-Speed $runs.old $runs.new) {
++    $text = '{0}: {1:0} fps before, {2:0} fps now ({3:+0.0;-0.0;0}%)' -f $one.What, $one.Old, $one.New, $one.Percent
++    if ($one.Slower) { $text += '  SLOWER' }
++    $out.Lines += $text
++  }
++  $mb = [Math]::Round((Get-ChildItem (Join-Path $New 'Windows\WipeoutBuggy\Content') -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1MB)
++  [pscustomobject]@{ version = Get-Version $New; median_fps = Get-Middle $runs.new.median_fps; low_1_fps = Get-Middle $runs.new.low_1_fps; worst_ms = Get-Middle $runs.new.worst_ms; content_mb = $mb; compared_with = Get-Version $Old; old_median_fps = Get-Middle $runs.old.median_fps; old_low_1_fps = Get-Middle $runs.old.low_1_fps } |
++    Export-Csv (Join-Path (Get-Kept) 'speed.csv') -Append -NoTypeInformation -Encoding UTF8
++  $out
++}
++
++# ---------------------------------------------------------------- all together
++
++# Checks the version waiting in $New. The answer goes into its check.json, and -Swap reads it.
++function Test-Version([string]$New, [string]$Old, [switch]$NoSpeed) {
++  $verdict = Join-Path $New 'check.json'
++  if (Test-Path $verdict) { Remove-Item $verdict }
++  $to = Join-Path (Join-Path (Get-Kept) (Get-Version $New)) 'Checks'
++  New-Item -ItemType Directory -Force $to | Out-Null
++  $list = Join-Path (Get-Kept) 'known-errors.txt'
++  $known = if (Test-Path $list) { , @(Get-Content $list | Where-Object { $_ }) } else { $null }
++  $names = 'garage', 'weave_keys', 'trick_backflip'
++  $file = Join-Path $Game 'Tests\drives.json'
++  $plan = Read-Json $file
++  $parts = @(Invoke-Check 'test drive' $New @("-DriveTest=$($names -join '+')", "-DriveFile=$file", '-DriveTag=package') 'DriveTests\package.json' { param($r) Test-Drives $r $plan $names } $to $known)
++  # And a piece of a round, with towers, crowd and screens.
++  $parts += Invoke-Check 'test round' $New @('-RoundTest=mixed', '-RoundTag=package', '-FromWave=4', '-Xp=900', '-RoundSeconds=45') 'RoundTests\package.json' { param($r) Test-Round $r } $to $known
++  $speed = $null
++  # No need to measure a version that already failed.
++  if (-not $NoSpeed -and -not @($parts.Bad | Where-Object { $_ }).Count) { $speed = Measure-Speed $Old $New $to; $parts += $speed }
++  $bad = @($parts.Bad | Where-Object { $_ } | Select-Object -Unique); $notes = @($parts.Notes | Where-Object { $_ })
++  $errors = @($parts.Errors | Where-Object { $_ } | Select-Object -Unique)
++  Write-Json ([ordered]@{ version = Get-Version $New; passed = -not $bad.Count; problems = $bad; notes = $notes; speed = @(if ($speed) { $speed.Lines }); errors = $errors; files = $to }) $verdict
++  Save-Version $New
++  if ($notes) { Write-Host 'Worth a look, but no reason to stop:'; $notes | ForEach-Object { Write-Host "  - $_" } }
++  if ($null -eq $known -and $errors) { Write-Host "$($errors.Count) kinds of errors in the log. They become the list of known ones once this version is on the desktop." }
++  if ($speed) { $speed.Lines | ForEach-Object { Write-Host $_ } }
++  if ($speed -and ($speed.Lines -match 'SLOWER$')) { Write-Warning 'The new version is slower than the one on the desktop. This only warns. Close other programs and measure again with -Check before you believe it.' }
++  if ($bad) { return Show-Problems $New }
++  Write-Host "The new version passed. Logs and results: $to"
++}
++
++# Says why a version isn't good enough. Empty when it is.
++function Get-Problems([string]$New) {
++  $check = Read-Json (Join-Path $New 'check.json')
++  if (-not $check) { return 'It was never checked to the end.' }
++  if (-not $check.passed) { @($check.problems) }
++}
++
++function Show-Problems([string]$New) {
++  $check = Read-Json (Join-Path $New 'check.json')
++  Write-Host ''
++  Write-Host 'THE NEW VERSION FAILED ITS CHECK' -ForegroundColor Red
++  Get-Problems $New | ForEach-Object { Write-Host "  - $_" -ForegroundColor Red }
++  if ($check) { Write-Host "  Logs and results: $($check.files)" }
++  Write-Host '  Check it again without packaging:   .\Build.ps1 -Check'
++  Write-Host '  Put it on the desktop all the same: .\Build.ps1 -Swap -Anyway'
++  Write-Host ''
++}
++
++# What the accepted version still writes into its log is known from now on.
++function Add-KnownErrors([string]$Folder) {
++  $check = Read-Json (Join-Path $Folder 'check.json')
++  if (-not $check) { return }
++  $list = Join-Path (Get-Kept) 'known-errors.txt'
++  $all = @(if (Test-Path $list) { Get-Content $list }) + @($check.errors) | Where-Object { $_ } | Select-Object -Unique
++  Set-Content $list @($all) -Encoding UTF8
++}
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 6bbc34b..207f9fd 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -140,10 +140,14 @@ All of these are in `Game\Tools`. Run them in PowerShell.
+ | Changed the code | `.\Build.ps1` |
+ | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
+ | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
++| Repeat the check of a waiting version | `.\Build.ps1 -Check` |
++| Take a version although it failed its check | `.\Build.ps1 -Swap -Anyway` |
+ | Open the editor | `Game\WipeoutBuggy.uproject` |
+ 
+ Importing never edits the `art` folder. It exports from Blender into `Game\ArtCache`, then rebuilds `Game\Content`. Git ignores both folders because the import makes them. Don't edit anything in `Content` by hand, since the next import replaces it.
+ 
++A new version has to drive and play by itself before it replaces the one on the desktop. What it checks, and where logs and crash files are kept, is in [version-check.md](version-check.md).
++
+ If scripts are blocked, start them with `powershell -ExecutionPolicy Bypass -File .\Build.ps1`.
+ 
+ ## Tune the driving
