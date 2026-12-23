@@ -116,6 +116,7 @@ void ABuggyPawn::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("Vehicle="), First); // for tests
 	Shape = &FCarModel::Of(First);
 	WearShape();
+	if (UGameInstance* Game = GetGameInstance()) if (UTunePanel* Panel = Game->GetSubsystem<UTunePanel>()) Panel->ShowVehicle(Shape->Name); // and its numbers
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (UMaterialInterface* PuffLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, PuffLook);
 	Dust->SetStaticMesh(Puffs->GetStaticMesh());
