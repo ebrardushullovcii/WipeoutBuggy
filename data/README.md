@@ -46,6 +46,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `duck_places` | Where the Golden Duck's pole stands on one car, in metres from its middle, and how long it is |
 | `secret_towers`, `secret_cars` | What you have to find first: Gnorman, and the shopping cart, which copies the numbers of the car in `Like` |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
+| `wildlife` | One animal that lives on a map: how many, how shy and how fast. See [the animals](../docs/animals.md) |
 | `ground-*.bin.gz` | Where surfers can walk on each map, and how far it is to the tank. Made by `art/map-coast/source/grid.py`, see [Walking grids](#walking-grids) |
 
 ## How the numbers combine
