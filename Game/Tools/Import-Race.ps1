@@ -4,7 +4,7 @@
 .EXAMPLE
   .\Import-Race.ps1                      # everything
   .\Import-Race.ps1 -Only track,map      # just the track
-  .\Import-Race.ps1 -Only track,map -Track SaltRush  # a certain track from data\race_tracks.csv
+  .\Import-Race.ps1 -Only track,map -Track SaltRush  # a certain track from data\race_tracks.csv. What it needs beyond the coast's is in races\<Track>.json
   .\Import-Race.ps1 -Only map -NoExport  # place the level again without opening Blender
 #>
 param(
@@ -37,6 +37,17 @@ if (-not $NoExport) {
   foreach ($j in $jobs) {
     Write-Host "Exporting $($j[1])..."
     Wait-Tool (Start-Tool $Blender @('-b', '-noaudio', '-t', '4', (Join-Path $Art $j[1]), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_race.py'), '--', $j[0], $cache) "export-$([IO.Path]::GetFileNameWithoutExtension($j[1]))")
+  }
+  # A race can bring its own plants, from the folders of the maps it runs through.
+  $own = Join-Path $PSScriptRoot "races\$Track.json"
+  if ($Only -contains 'track' -and (Test-Path $own)) {
+    $from = (Get-Content $own -Raw -Encoding UTF8 | ConvertFrom-Json).plants_from
+    if ($from) {
+      $out = Join-Path $cache "plants-$Track"
+      if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+      Write-Host 'Exporting the plants of the race...'
+      Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (($from | ForEach-Object { Join-Path $Art $_ }) -join '|'), $cache, $Track, "race_$Track") "export-plants-$Track")
+    }
   }
 }
 if ($Only -contains 'screens') { python -X utf8 (Join-Path $PSScriptRoot 'race_faces.py') (Join-Path $Art 'screens\img\rivals') (Join-Path $cache 'race_screens'); if ($LASTEXITCODE) { throw 'No faces.' } }
