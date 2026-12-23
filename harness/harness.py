@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Plays rounds of the real game without Unreal and says how they went. docs/harness.md explains it.
+
+  harness.py build                         compiles the game's code, about two minutes the first time
+  harness.py run scenario.txt [...]        plays it and prints the results
+  harness.py show scenario.txt             the results from last time, without playing
+  harness.py draw scenario.txt             pictures from above, and a film you can scrub through
+  harness.py real scenario.txt             the same start as files for the real game, to compare
+  harness.py names enemies                 what enemies, towers, weapons and so on are called
+"""
+import argparse, hashlib, json, os, subprocess, sys, time
+from pathlib import Path
+
+import results
+import scenario
+
+HERE = Path(__file__).resolve().parent
+REPO = scenario.REPO
+BUILD = Path(os.environ.get("HARNESS_BUILD", HERE / "build"))
+RUNS = Path(os.environ.get("HARNESS_RUNS", HERE / "runs"))
+
+
+def maps():
+    """The solid ground of the maps is too big for Git. It lies in the project's shared folder, and unpacked in harness/maps."""
+    for p in (os.environ.get("HARNESS_MAPS"), HERE / "maps"):
+        if p and Path(p).exists():
+            return Path(p)
+    return unpack()
+
+
+def unpack():
+    packed = Path(os.environ.get("HARNESS_PACKED", "/mnt/project-files/harness/maps/"))
+    files = sorted(packed.glob("*.xz")) if packed.exists() else []
+    if not files:
+        raise scenario.Wrong("the solid ground of the maps is missing. docs/harness.md says where to get it")
+    out = HERE / "maps"
+    out.mkdir(exist_ok=True)
+    print("Unpacking the maps, only this once", file=sys.stderr)
+    for f in files:
+        with open(out / f.stem, "wb") as to:
+            subprocess.run(["xz", "-dc", str(f)], stdout=to, check=True)
+    return out
+
+
+def build(quiet=False):
+    r = subprocess.run(["make", "-C", str(HERE), f"OUT={BUILD}", f"GAME={REPO}/Game/Source/WipeoutBuggy", f"-j{os.cpu_count() or 2}"], capture_output=True, text=True)
+    if r.returncode:
+        errors = [l for l in r.stderr.splitlines() if "error:" in l or "undefined" in l]
+        print("\n".join(errors[:30] or r.stderr.splitlines()[-30:]))
+        sys.exit("\nIt doesn't compile. When the game's code uses something of Unreal for the first time, the small engine in harness/engine has to learn it.")
+    if not quiet:
+        print(f"Ready: {BUILD / 'play'}")
+
+
+def folder(path, job):
+    """Rounds are kept as long as neither the scenario, the tables nor the game's code changes. So asking for more rounds only plays the new ones."""
+    h = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
+    for f in sorted((REPO / "data").glob("*.csv")):
+        h.update(f.read_bytes())
+    if (BUILD / "play").exists():
+        h.update((BUILD / "play").read_bytes())
+    safe = "".join(c if c.isalnum() else "-" for c in job["name"])[:50].strip("-") or "x"
+    return RUNS / Path(path).stem / f"{safe}-{h.hexdigest()[:10]}"
+
+
+def play(path, s, rounds, first, workers, quiet=False):
+    todo = []
+    for job in s["jobs"]:
+        out = folder(path, job)
+        out.mkdir(parents=True, exist_ok=True)
+        seeds = [i for i in range(first, first + rounds) if not (out / f"{i}.json").exists()]
+        todo.append((job, out, seeds))
+    whole, done, start = sum(len(x[2]) for x in todo), 0, time.time()
+    for job, out, seeds in todo:
+        if not seeds:
+            continue
+        f = out / "job.json"
+        f.write_text(json.dumps({**job, "seeds": seeds, "workers": workers}), encoding="utf-8")
+        p = subprocess.Popen([str(BUILD / "play"), "job", str(REPO), str(maps()), str(f), str(out)], stdout=subprocess.PIPE, text=True)
+        for line in p.stdout:
+            done += 1
+            if not quiet and sys.stderr.isatty():
+                print(f"\r{done} of {whole} rounds, {done / max(time.time() - start, 0.1) * 60:.0f} a minute ", end="", file=sys.stderr)
+        if p.wait() not in (0, 1):
+            sys.exit(f"The rounds of '{job['name']}' couldn't start")
+    if whole and not quiet:
+        print(f"\r{whole} rounds in {time.time() - start:.0f} s, {whole / (time.time() - start) * 60:.0f} a minute", file=sys.stderr)
+
+
+def load(path, s, rounds, first):
+    out = []
+    for job in s["jobs"]:
+        f = folder(path, job)
+        rows = [json.loads(p.read_text(encoding="utf-8")) for i in range(first, first + rounds) if (p := f / f"{i}.json").exists()]
+        out.append((job, rows))
+    return out
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("what", choices=["build", "run", "show", "draw", "real", "names"])
+    a.add_argument("files", nargs="*")
+    a.add_argument("-n", "--rounds", type=int, help="how many rounds for each variant, instead of what the file says")
+    a.add_argument("-j", "--workers", type=int, default=os.cpu_count() or 2)
+    a.add_argument("--seed", type=int, help="the first seed")
+    a.add_argument("-w", "--waves", action="store_true", help="also wave by wave")
+    a.add_argument("--json", metavar="FILE", help="the numbers as a file")
+    a.add_argument("--results", nargs="+", metavar="FILE", help="real: reports from the real game to compare with")
+    o = a.parse_args()
+    try:
+        if o.what == "build":
+            return build()
+        if o.what == "names":
+            t = scenario.Tables()
+            for n in o.files or ["enemies", "towers", "weapons", "effects", "super_weapons", "cars", "drivers", "difficulties", "maps"]:
+                print(f"{n}: {', '.join(t.names(n))}")
+            return
+        if not (BUILD / "play").exists():
+            build(True)
+        every = {}
+        for f in o.files:
+            s = scenario.read(f)
+            n, first = o.rounds or s["rounds"], o.seed or s["seed"]
+            if o.what == "draw":
+                import draw
+                draw.scenario(f, s, n, first, o, sys.modules[__name__])
+                continue
+            if o.what == "real":
+                import real
+                real.scenario(f, s, n, first, o, sys.modules[__name__])
+                continue
+            if o.what == "run":
+                play(f, s, n, first, o.workers)
+            got = load(f, s, n, first)
+            every[s["title"]] = results.show(s, got, o.waves)
+        if o.json:
+            Path(o.json).write_text(json.dumps(every, indent=1), encoding="utf-8")
+    except scenario.Wrong as e:
+        sys.exit(f"{e}")
+
+
+if __name__ == "__main__":
+    main()

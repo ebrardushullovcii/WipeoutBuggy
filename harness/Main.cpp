@@ -1,0 +1,37 @@
+#include "Stage.h"
+#include <chrono>
+#include <cstdio>
+
+int PlayJob(const std::string& Repo, const std::string& Maps, const std::string& JobFile, const std::string& Out);
+
+namespace
+{
+	double Clock() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+	std::string Setting(const char* Name, const char* Without) { const char* V = std::getenv(Name); return V ? V : Without; }
+
+	/** The game's own tests, with its own switches, like on Unreal's command line. Their reports land in the folder HARNESS_SAVED. */
+	int PlayGame(int N, char** A)
+	{
+		const double T0 = Clock();
+		FHarnessFiles::Saved = Setting("HARNESS_SAVED", "saved") + "/";
+		FStage::Wake(A[1]);
+		if (!FStage::LoadMap(A[2], A[3])) { std::puts("no such map"); return 1; }
+		std::string Switches;
+		for (int i = 4; i < N; ++i) Switches += std::string(" ") + A[i];
+		const double T1 = Clock();
+		UWorld* W = FStage::Open(FString(Switches.c_str()), 1);
+		const double T2 = Clock(), Last = std::atof(Setting("HARNESS_SECONDS", "3000").c_str());
+		while (!FStage::bQuit && W->TimeSeconds < Last && W->RealTimeSeconds < Last * 2) W->Step(2 * 0.008333f);
+		std::printf("map %.2f s, level %.2f s, then %.1f s of the game in %.2f s\n", T1 - T0, T2 - T1, W->TimeSeconds, Clock() - T2);
+		return FStage::QuitCode;
+	}
+}
+
+int main(int N, char** A)
+{
+	GLogLevel = ELogVerbosity::Type(std::atoi(Setting("HARNESS_LOG", N == 6 ? "2" : "4").c_str()));
+	if (N == 6 && std::string(A[1]) == "job") return PlayJob(A[2], A[3], A[4], A[5]);
+	if (N >= 4) return PlayGame(N, A);
+	std::puts("play job <repo> <maps folder> <job file> <out folder>       what harness.py uses\nplay <repo> <maps folder> <map> [the game's own switches]   for example -RoundTest=mixed -Seed=3");
+	return 1;
+}
