@@ -147,7 +147,7 @@ Import `unreal/plate-*.png` as a Box brush. The PNG is 424 × 424 at 2× with 52
 |---|---|---|---|
 | Wave sign | top left 30, 28 | 428 × 134 | Red block with the wave, navy block with enemies left and a draining bar. Says CLEAR! between waves |
 | Tank | top middle, y 18 | 610 × 132 | Face 190 wide, bar 440 × 64. Over 70 calm, 36–70 worried with sweat, 35 or less crying, red bar, cracks, red screen edge and "Tank is leaking!" |
-| Minimap | top right 30, 28 | 350 × 290 | North up, whole island. Red circles are crowds, radius 4 + 1.5 × √count. Teal squares are towers, a red cross is a knocked-out one, a purple diamond is loot. Closed roads are faint |
+| Minimap | top right 30, 28 | 350 × 290 | North up, whole island. Red circles are crowds, radius 4 + 1.5 × √count. Teal squares are towers, a red cross is a knocked-out one, a purple diamond is loot. Closed roads are faint. Redwater and the dam have pictures of their own, `minimap-redwater` and `minimap-dam`, drawn from the real ground by `work/minimaps.py` |
 | Life ring | bottom left 26, 26 | 208 | Segments lit = health ÷ 12.5, rounded up. The number is exact. At 30 or less the middle turns red, it shakes and the driver's worried face takes over. Drivers with a wide sticker show their `-small` one, which is only the face |
 | XP and boost | right of the ring | star 80, board 356 × 74 | Board fills left to right and pulses when full |
 | Slots | bottom right 28, 28 | about 520 × 190 | Weapons 72 px on top, effects 58 px below, gap 10, navy plate at 86%. Badge shows level, MAX at 5. A slot kicks when its weapon fires |
