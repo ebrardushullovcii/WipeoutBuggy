@@ -68,6 +68,9 @@ protected:
 	UPROPERTY() TMap<FName, TObjectPtr<UAudioComponent>> Loops;
 	TMap<FName, float> LoopLevel;
 	TMap<FName, FSound> All;
+	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
+	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };
+	TArray<FVoice> Voices;
 	/** Groups whose sounds wait for each other, and when the last one of each started. */
 	TMap<FName, double> Groups;
 	bool bCrit = false;
