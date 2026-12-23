@@ -81,7 +81,7 @@ python source/package.py                  # ice-pop
 python source/verify.py ice-pop           # also surfer-ice-pop
 python source/stage.py popsicle-all 100 28 work       # also bursting
 python source/studio.py 1600              # close-ups. LOD=1 or 2 shows the lighter versions
-python source/film.py 720 10              # work/ice-pop.mp4
+python source/film.py 640 8               # work/ice-pop.mp4
 python source/pictures.py                 # small JPGs for renders/
 ```
 

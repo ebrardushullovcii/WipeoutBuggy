@@ -4,7 +4,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PX, SPP_ = (int(a) for a in (sys.argv[1:] + ['720', '10'][len(sys.argv) - 1:])[:2])
+SIZE, SPP_ = (int(a) for a in (sys.argv[1:] + ['720', '10'][len(sys.argv) - 1:])[:2])
 text = open(HERE + '/studio.py', encoding='utf8').read()
 sys.argv = ['studio.py']; os.environ['SPP'] = str(SPP_); __file__ = HERE + '/studio.py'
 exec(text[:text.index('for name in WANT or VIEWS:')])
@@ -14,7 +14,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.rende
 az, view = 14, 4.6; target = V((0, 0, 1.85)); v = P(az, 6); q = (-v).to_track_quat('-Z', 'Y').to_matrix(); studio(az, -.004, view)
 for a, e, p, c, w in ((-42, 40, 38, (1, .95, .87), 1.), (58, 16, 13, (.8, .9, 1), 1.4), (172, 46, 34, (1, 1, 1), .9)): soft(target, view * 1.3, az + a, e, p, c, w)
 cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); s.collection.objects.link(cam); s.camera = cam; cam.data.lens = 85; cam.data.clip_end = 2000
-cam.location = target + v * view * 85 / 36 * 1.03; cam.rotation_euler = q.to_euler(); s.render.resolution_x = s.render.resolution_y = PX; s.render.resolution_percentage = 100
+cam.location = target + v * view * 85 / 36 * 1.03; cam.rotation_euler = q.to_euler(); s.render.resolution_x = s.render.resolution_y = SIZE; s.render.resolution_percentage = 100
 s.render.use_persistent_data = True; s.cycles.max_bounces = 3; s.render.image_settings.file_format = 'JPEG'; s.render.image_settings.quality = 95
 os.makedirs(HOME + '/work/film', exist_ok=True)
 for i, (clip_, f) in enumerate(STEPS):
