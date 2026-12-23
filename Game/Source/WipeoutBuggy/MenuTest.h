@@ -48,6 +48,7 @@ private:
 	int32 Rest = 0;
 	FFilmTape Tape;
 	double Film = 0, Picking = 0;
+	int32 KillsWas = 0;
 	float ChestTime = 0, Left2 = 0;
 	bool bDrive = false;
 	int32 At = -1, Failed = 0;

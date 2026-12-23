@@ -182,15 +182,15 @@ void SMenuScreens::ResultWon(FPainter& P)
 		if (const float B = EaseOut((T - 2.f) / .4f); Pay.Opened.Num() && B > 0.f)
 		{
 			const FPainter O = P.Faded(B);
-			float Y = 214;
+			float Down = 214;
 			for (const FName U : Pay.Opened)
 			{
-				const FString S = OpensText(U);
-				const float SW = Measure(S, Font(EFont::Sign, 32)).X;
-				O.Plate(EPlate::Mustard, { (W - SW) * .5f - 62, Y + (1 - B) * 30 }, { SW + 124, 76 });
-				O.Star({ (W - SW) * .5f - 26, Y + 38 + (1 - B) * 30 }, 21, Cream);
-				O.Text(S, { (W - SW) * .5f + 14, Y + 17 + (1 - B) * 30 }, EFont::Sign, 32, Ink);
-				Y += 90;
+				const FString Line = OpensText(U);
+				const float SW = Measure(Line, Font(EFont::Sign, 32)).X;
+				O.Plate(EPlate::Mustard, { (W - SW) * .5f - 62, Down + (1 - B) * 30 }, { SW + 124, 76 });
+				O.Star({ (W - SW) * .5f - 26, Down + 38 + (1 - B) * 30 }, 21, Cream);
+				O.Text(Line, { (W - SW) * .5f + 14, Down + 17 + (1 - B) * 30 }, EFont::Sign, 32, Ink);
+				Down += 90;
 			}
 			P.Layer = O.Layer;
 		}
