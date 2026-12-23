@@ -74,7 +74,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 		{
 			B.CutAsked = c;
 			// The second one is narrower. Heavy boats mostly know better.
-			B.bTakeCut = B.Dice.FRand() < Who.Brave * (c ? 0.75f : 0.95f) && B.Slip == FRaceBrain::ESlip::None;
+			B.bTakeCut = B.Dice.FRand() < Who.Brave * (T.IsFirstCut(c) ? 0.95f : 0.75f) && B.Slip == FRaceBrain::ESlip::None;
 		}
 	}
 	const bool bToCut = B.bTakeCut && B.CutAsked >= 0 && P.S > T.Cuts[B.CutAsked].Start - 40.f && P.S < T.Cuts[B.CutAsked].End;
@@ -111,7 +111,7 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 		float RowS = 0.f;
 		if (const int32 Box = Race.BoxAhead(P.S + 6.f, P.S + 48.f, B.Lane, RowS); Box >= 0)
 		{
-			const int32 RowId = Box / 4;
+			const int32 RowId = Box / 4 + T.LapAt(RowS) * 1000; // a new choice in every lap
 			if (B.RowAsked != RowId) { B.RowAsked = RowId; B.bWantBox = B.Dice.FRand() < 0.85f; }
 			if (B.bWantBox) Want = Race.BoxLane(Box);
 		}
@@ -119,9 +119,9 @@ FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
 	// The plate that drops a bridge: worth it when someone is close behind
 	if (const int32 Br = Race.PlateAhead(P.S, 34.f); Br >= 0)
 	{
-		if (B.BridgeAsked != Br)
+		if (const int32 Ask = Br + T.LapAt(P.S) * 1000; B.BridgeAsked != Ask)
 		{
-			B.BridgeAsked = Br;
+			B.BridgeAsked = Ask;
 			bool bPlayerThere = false;
 			const int32 Behind = Race.CountBehind(Me, 6.f, 24.f, bPlayerThere);
 			B.bWantBridge = Behind > 0 && B.Dice.FRand() < (Me.bPlayer ? 0.7f : Who.Fight * (bPlayerThere ? 0.75f : 0.3f));

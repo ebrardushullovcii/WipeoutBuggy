@@ -202,17 +202,18 @@ def do_track():
     for j, (p, *_) in enumerate(R.jumps):
         for us, slot in ((np.linspace(-15, 15, 13), 1), (np.linspace(-27, -15, 6), 0), (np.linspace(15, 27, 6), 0)):
             ribbon('deck', [across(a, us, j) for a in np.linspace(p - 20, p, 41)], slot, verts, faces, slots)
+    CUT = getattr(R, 'CUT_GROUND', 'Wood')  # shortcuts are piers, unless the course says what else they are made of
     cuts = []
     for i in range(len(R.cuts)):
         d = R.cutlen(i); half = lambda l: float(R.shortcut_width(i, l))
         rows = [[(p[0], p[1], p[2]) for p in (R.short(i, l, u) for u in np.linspace(-half(l), half(l), 7))] for l in np.linspace(0, d, 187)]
         lip = lambda l, at: [(p[0], p[1], p[2] - .3) for p in (R.short(i, l, u) for u in np.linspace(-half(at), half(at), 7))]
-        ribbon('pier', [lip(-1.5, 0)] + rows + [lip(d + 1.5, d)], 1, verts, faces, slots)
+        ribbon('pier', [lip(-1.5, 0)] + rows + [lip(d + 1.5, d)], 1 if CUT == 'Wood' else 2, verts, faces, slots)
         ls = np.arange(0, d + .01, STEP)
         cuts.append(dict(start=float(R.cuts[i][0]), end=float(R.cuts[i][1]), length=float(d),
                          points=[[float(v) for v in R.short(i, l)] for l in ls], half=[half(l) for l in ls]))
     me = bpy.data.meshes.new('Track_solid'); me.from_pydata([tuple(float(c) for c in v) for v in verts], [], faces); me.update()
-    for nm in ('Solid_Dirt', 'Solid_Wood'): me.materials.append(bpy.data.materials.new(nm))
+    for nm in ('Solid_Dirt', 'Solid_Wood') + (('Solid_' + CUT,) if CUT != 'Wood' else ()): me.materials.append(bpy.data.materials.new(nm))
     me.polygons.foreach_set('material_index', np.array(slots, np.int32)); me.update()
     meshes[me.name] = dict(file='Track_solid', role='track_solid', material='Solid_Dirt')
     places.append(dict(mesh='Track_solid', role='track_solid', name='Track_solid', matrix=np.eye(4).tolist()))
@@ -291,7 +292,7 @@ def do_track():
     suns = [dict(matrix=[list(r) for r in o.matrix_world], energy=o.data.energy, color=list(o.data.color)) for o in source.objects if o.type == 'LIGHT' and o.data.type == 'SUN']
     st = np.arange(-46, R.L + 60, STEP)
     x, y, t = R.line(st)
-    route = dict(step=STEP, first=float(st[0]), length=float(R.L), points=np.stack([x, y, R.grade(st)], 1).tolist(), heading=t.tolist(),
+    route = dict(step=STEP, first=float(st[0]), length=float(R.L), lap=float(getattr(R, 'LAP', 0)), lap_from=float(getattr(R, 'LAP0', 0)), points=np.stack([x, y, R.grade(st)], 1).tolist(), heading=t.tolist(),
                  half=R.racing(st).tolist(), shoulder=R.shoulder(st).tolist(), bank=np.asarray(R.bank(st)).tolist(), cuts=cuts,
                  jumps=[dict(lip=float(p), gap=float(g)) for p, _, _, _, g in R.jumps], bridges=[float(m['props']['station_m']) for n, m in sorted(marks.items()) if n.startswith('Pivot')],
                  crests=[float(c[0]) for c in getattr(R, 'crests', [])])

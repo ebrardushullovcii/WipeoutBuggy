@@ -136,6 +136,8 @@ private:
 	void Begin(FRacer& R);
 	void DressPlayer();
 	void Look();
+	/** The player starts another lap: other signs, and a call. */
+	void NewLap();
 	void Rank(float Dt);
 	void Drive(float Dt);
 	void Watch(float Dt);
@@ -193,6 +195,8 @@ private:
 	ERacePhase Phase = ERacePhase::Count;
 	float Clock = 0.f, ScoreAge = 99.f, CallAge = 99.f, Wipe = 0.f, WrongWay = 0.f, DoneAge = 0.f, FirstFinish = -1.f, GasAge = -1.f, BounceClock = 0.f;
 	int32 SeenTuning = 0;
+	TArray<TPair<TWeakObjectPtr<AActor>, int32>> LapSigns;
+	int32 ShownLap = 0;
 	/** Height of the sea. A race through dry land has it far below everything. */
 	float SeaZ = 0.f;
 	bool HasSea() const { return SeaZ > -1000.f; }

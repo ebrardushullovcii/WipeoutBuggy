@@ -43,6 +43,7 @@ EXIT = [(246., 0)]
 course = ENTRY + loop + loop[:UP] + EXIT
 segs, _end = lay(course); L = float(_end[0])
 at = lambda i: float(segs[i, 0])
+CUT_GROUND = 'Grass'                                       # the shortcuts lead over flat corn, not over a pier
 LAP0 = at(1); SPLIT = float(lay(loop[:UP])[1][0])          # where a lap begins, and how far into it the way to the finish turns off
 FORK = LAP0 + LAP + SPLIT                                  # the station where the second lap leaves for the finish
 once = [(-60., LAP0 + LAP), (FORK, L + 60.)]               # every road once, without the repeat

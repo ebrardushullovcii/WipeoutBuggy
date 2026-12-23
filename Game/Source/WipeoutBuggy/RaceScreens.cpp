@@ -137,9 +137,11 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 		const FVector2f A = OnMap(C.Start), B = OnMap(C.End);
 		for (int32 i = 1; i < 6; ++i) P.Circle(FMath::Lerp(A, B, i / 6.f), 3.2f, Mustard);
 	}
-	const int32 Done = FMath::Clamp(FMath::CeilToInt(Me->Spot.S / T.Length * 120), 1, 120);
+	// Every lap starts with an empty road.
+	const int32 Lap = T.LapAt(Me->Spot.S), Begun = Lap > 1 ? FMath::Clamp(FMath::FloorToInt((T.LapFrom + (Lap - 1) * T.Lap) / T.Length * 120), 0, 119) : 0;
+	const int32 Done = FMath::Clamp(FMath::CeilToInt(Me->Spot.S / T.Length * 120), Begun + 1, 120);
 	P.Line(Road, Ink, 20); P.Line(Road, RoadSand, 12);
-	P.Line(TConstArrayView<FVector2f>(Road.GetData(), Done + 1), Mustard, 12);
+	P.Line(TConstArrayView<FVector2f>(Road.GetData() + Begun, Done - Begun + 1), Mustard, 12);
 	for (int32 i = 0; i < T.Bridges.Num(); ++i)
 	{
 		if (!Race->BridgeUp(i)) continue;
@@ -161,6 +163,7 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 	Head(P, *Me, C, 24, Ink, 4);
 	const float Left = FMath::Max(T.Length - Me->Spot.S, 0.f);
 	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26, 186 }, EFont::Black, 32, Left < 140.f ? Mustard : Cream);
+	if (T.Laps() > 1) P.Text(FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { 614, 186 }, EFont::Black, 32, Cream, EAlign::Right);
 	P0.Layer = P.Layer;
 }
 
