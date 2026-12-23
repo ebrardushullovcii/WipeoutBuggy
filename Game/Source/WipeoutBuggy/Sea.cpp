@@ -224,13 +224,16 @@ float ASea::ShoreAt(const FVector& Where) const { return Shore.IsEmpty() ? 0.f :
 
 // ---------------------------------------------------------------- ripples
 
-void ASea::Disturb(const FVector& At, const FVector& Velocity, float Radius, float Power)
+void ASea::Disturb(const FVector& At, const FVector& Velocity, float Radius, float Power, float Sixtieths)
 {
+	// Too far away to be seen. It would only keep the water awake.
+	const float Reach = Side * Fine * .5f + Radius * 2.f + 300.f;
+	if (FMath::Abs(At.X - Middle.X) > Reach || FMath::Abs(At.Y - Middle.Y) > Reach) return;
 	const float Speed = Velocity.Size2D() * .01f;
 	FPoke P;
 	P.At = FVector2f(FVector2D(At));
 	P.Radius = Radius;
-	P.Push = Power * FMath::Min(Speed / 16.f, 1.3f) * .05f;
+	P.Push = Power * FMath::Min(Speed / 16.f, 1.3f) * .05f * FMath::Min(Sixtieths, 3.f); // the same wake at any frame rate
 	P.Foam = Power * FMath::Clamp((Speed - 1.5f) / 9.f, 0.f, 1.f);
 	Pokes.Add(P);
 	Quiet = 0.f;
@@ -320,6 +323,8 @@ void ASea::Tick(float Dt)
 	Sheet->ResetSceneVelocity(); // the sheet follows the camera, the water on it doesn't
 
 	const float Level = GetActorLocation().Z;
+	const FVector Front = Eye + Fwd.GetSafeNormal2D() * 1500.f;
+	Middle = FVector2f(Front.X, Front.Y);
 	if (Work.IsValid()) Work.Wait();
 	Quiet += Dt;
 
@@ -333,7 +338,7 @@ void ASea::Tick(float Dt)
 		const float Few = 1.f - .6f * FMath::Clamp(Far / 16000.f, 0.f, 1.f);
 		for (int32 k = 0; bLow && k < 3; ++k)
 		{
-			Disturb(Foot + F.Across * FMath::FRandRange(-.5f, .5f) * F.Width + F.Face * FMath::FRandRange(-60.f, 220.f), FVector(900, 0, 0), FMath::FRandRange(60.f, 130.f), FMath::FRandRange(.5f, 1.1f));
+			Disturb(Foot + F.Across * FMath::FRandRange(-.5f, .5f) * F.Width + F.Face * FMath::FRandRange(-60.f, 220.f), FVector(900, 0, 0), FMath::FRandRange(60.f, 130.f), FMath::FRandRange(.5f, 1.1f), Dt * 60.f);
 		}
 		MistDebt += Dt * F.Width * .035f * Few;
 		for (; MistDebt >= 1.f; MistDebt -= 1.f)
@@ -360,14 +365,16 @@ void ASea::Tick(float Dt)
 	Mist->Advance(Dt);
 
 	if (Quiet > 6.f || !RippleMap) { Pokes.Reset(); return; }
-	Show();
-	MoveWindow(Eye + Fwd.GetSafeNormal2D() * 1500.f);
+	if (bStepped) Show(); // nothing new to send otherwise
+	bStepped = false;
+	MoveWindow(Front);
 	Debt = FMath::Min(Debt + Dt * 60.f, 3.f);
 	const int32 Steps = (int32)Debt;
 	Debt -= Steps;
 	if (Steps < 1) return;
 	Doing = MoveTemp(Pokes);
 	Pokes.Reset();
+	bStepped = true;
 	Work = UE::Tasks::Launch(TEXT("Ripples"), [this, Steps] { for (int32 i = 0; i < Steps; ++i) Step(); });
 }
 

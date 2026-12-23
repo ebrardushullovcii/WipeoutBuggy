@@ -93,7 +93,7 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 |---|---|
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
-| Camera | Distance, height, how quickly it follows, width of the view, shake |
+| Camera | Distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |

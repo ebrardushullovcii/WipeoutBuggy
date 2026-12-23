@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
+#include "DynamicRHI.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -11,6 +12,7 @@
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "RenderTimer.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
@@ -46,6 +48,8 @@ void ARoundTest::Begin(const FString& Names)
 	FParse::Value(FCommandLine::Get(), TEXT("Rounds="), Times);
 	FParse::Value(FCommandLine::Get(), TEXT("RoundTag="), Tag);
 	FParse::Value(FCommandLine::Get(), TEXT("Surfers="), Surfers);
+	FParse::Value(FCommandLine::Get(), TEXT("CrowdTowers="), CrowdTowers);
+	FParse::Value(FCommandLine::Get(), TEXT("CrowdArms="), CrowdArms, false);
 	FParse::Value(FCommandLine::Get(), TEXT("RoundShots="), ShotEvery);
 	FParse::Value(FCommandLine::Get(), TEXT("Skill="), Skill);
 	int32 Seed = 1;
@@ -403,8 +407,13 @@ void ARoundTest::Crowd(float Dt)
 		bCrowdOut = true;
 		Round->bEndlessHealth = true;
 		Round->Xp = 100000;
-		for (int32 i = 0; i < Round->Map().Sites.Num() && Round->AllTowers().Num() < 9; i += 2)
+		for (const int32 Odd : { 0, 1 }) for (int32 i = Odd; i < Round->Map().Sites.Num() && Round->AllTowers().Num() < CrowdTowers; i += 2)
 			if (ATowerActor* T = Round->Build(i, Types[(i / 2) % 4])) for (int32 k = 0; k < 6; ++k) Round->PayUpgrade(*T, (i / 4) % 2);
+		// For example PersonalWave+SharkPack+Seagulls, all at their highest level.
+		TArray<FString> Arms;
+		CrowdArms.ParseIntoArray(Arms, TEXT("+"));
+		for (const FString& A : Arms) Round->Arms()->Load.Give(FName(*A), FLoadout::MostWeaponLevel(FName(*A)));
+		if (Arms.Num()) Round->Arms()->Refresh();
 	}
 	// The last rush at its worst: everybody on the island at once, a third of them close to the camera. Whoever is beaten is replaced.
 	const TArray<FRoad>& Ways = Round->Map().Roads;
@@ -419,8 +428,14 @@ void ARoundTest::Crowd(float Dt)
 	for (const FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) if (const float D = FVector2f::DistSquared(S.Flat(), Round->Map().Tank); D < Near) { Near = D; Goal = S.Flat(); }
 	Orbit = 9.f; NextDecision = Clock + 10.f;
 	Drive(Dt);
-	if (Clock > 3.f) Frames.Add(FApp::GetDeltaTime() * 1000.f);
+	if (Clock > 3.f) { Frames.Add(FApp::GetDeltaTime() * 1000.f); MoveMs += Round->Crowd()->MoveMs; DrawMs += Round->Crowd()->DrawMs;
+		GameMs += FPlatformTime::ToMilliseconds(GGameThreadTime); RenderMs += FPlatformTime::ToMilliseconds(GRenderThreadTime); GpuMs += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+	}
+	Round->Crowd()->MoveMs = Round->Crowd()->DrawMs = 0;
 	if (Clock < 28.f) return;
+	const double Each = 1.0 / FMath::Max(Frames.Num(), 1);
+	UE_LOG(LogTemp, Display, TEXT("RoundTest crowd: per frame, moving everyone took %.2f ms and drawing them %.2f ms. Game thread %.2f ms, render thread %.2f ms, graphics card %.2f ms. %d weapons"), MoveMs * Each, DrawMs * Each, GameMs * Each, RenderMs * Each, GpuMs * Each, Round->Arms()->Load.Weapons.Num());
+	MoveMs = DrawMs = GameMs = RenderMs = GpuMs = 0;
 	Frames.Sort();
 	const auto At = [&](float Q) { return Frames[FMath::Clamp(FMath::FloorToInt(Frames.Num() * Q), 0, Frames.Num() - 1)]; };
 	UE_LOG(LogTemp, Display, TEXT("RoundTest crowd: %d alive, %d towers, median %.1f fps, slowest 1%% %.1f fps, worst frame %.1f ms"), Round->Crowd()->Alive(), Round->AllTowers().Num(), 1000.f / At(0.5f), 1000.f / At(0.99f), Frames.Last());

@@ -78,6 +78,10 @@ private:
 	FName SavedType;
 	FVector2f Goal = FVector2f::ZeroVector;
 	bool bGoal = false, bRepair = false, bPlaying = false, bCrowdOut = false;
+	/** For the biggest crowd: how many towers stand around, and which weapons fire. */
+	int32 CrowdTowers = 9;
+	FString CrowdArms;
+	double MoveMs = 0, DrawMs = 0, GameMs = 0, RenderMs = 0, GpuMs = 0;
 	TArray<float> Frames;
 	TArray<FString> StandPlaces;
 	TArray<TSharedPtr<FJsonValue>> Report, WaveRows;

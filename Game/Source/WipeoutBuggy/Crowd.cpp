@@ -12,6 +12,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TowerActor.h"
+#include "Misc/ScopeExit.h"
 
 namespace
 {
@@ -101,12 +102,13 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 
 void ACrowd::MeasureRoads()
 {
-	Rooms.Reset();
+	Rooms.Reset(); Levels.Reset();
 	for (const FRoad& R : Map->Roads)
 	{
 		TArray<float>& Wide = Rooms.AddDefaulted_GetRef();
+		TArray<float>& High = Levels.AddDefaulted_GetRef();
 		const int32 N = R.Points.Num();
-		float Z = 1500.f;
+		float Z = R.StartZ * 100.f;
 		int32 Tight = 0, WorstAt = 0;
 		float Worst = 0.f;
 		for (int32 i = 0; i < N; ++i)
@@ -127,6 +129,7 @@ void ACrowd::MeasureRoads()
 			}
 			Tight += Most < LaneHalf;
 			Wide.Add(Most);
+			High.Add(Z);
 		}
 		// They close up a few metres before a narrow stretch instead of jumping aside.
 		for (int32 i = 1; i < N; ++i) Wide[i] = FMath::Min(Wide[i], Wide[i - 1] + 45.f);
@@ -194,6 +197,23 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	return S;
 }
 
+float ACrowd::Nearest(const FSurfer& S, float Window) const
+{
+	const FRoad& R = Map->Roads[S.Road];
+	const TArray<float>& High = Levels[S.Road];
+	const int32 Last = R.Points.Num() - 1, From = FMath::Clamp(FMath::FloorToInt(S.Along - Window), 0, Last), Until = FMath::Clamp(FMath::CeilToInt(S.Along + Window), From, Last);
+	const float Z = S.Pos.Z - S.Lift;
+	float Best = TNumericLimits<float>::Max();
+	int32 At = From;
+	for (int32 i = From; i <= Until; ++i)
+	{
+		// Steps up to a metre and a half are just rough ground.
+		const float D = FVector2f::DistSquared(R.Points[i], S.Flat()) + FMath::Square(FMath::Max(FMath::Abs(High[i] - Z) - 150.f, 0.f) * 4.f);
+		if (D < Best) { Best = D; At = i; }
+	}
+	return (float)At;
+}
+
 float ACrowd::Ground(const FVector2f& At, float FromZ)
 {
 	// Heights are traced once per metre and remembered. The first surfer over a spot pays, the rest are free.
@@ -203,6 +223,7 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 		// The middle of three points off the grid. The gaps between a bridge's planks can lie exactly on whole metres, and a post can stand there.
 		static const FVector2f Points[3] = { { 11.f, 7.f }, { 31.f, 23.f }, { -17.f, 37.f } };
 		float Found[3];
+		bool bAll = true;
 		for (int32 i = 0; i < 3; ++i)
 		{
 			FHitResult Hit;
@@ -210,8 +231,11 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 			const float PX = X * 100.f + Points[i].X, PY = Y * 100.f + Points[i].Y;
 			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(PX, PY, FromZ + 300.f), FVector(PX, PY, -1200.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q);
 			Found[i] = bHit ? (float)Hit.ImpactPoint.Z : FromZ;
+			bAll &= bHit;
 		}
-		return Heights.Add(FIntPoint(X, Y), FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2])));
+		const float Mid = FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2]));
+		if (bAll) Heights.Add(FIntPoint(X, Y), Mid); // a miss only says that somebody looked from too low, so it isn't worth remembering
+		return Mid;
 	};
 	const float X = At.X / 100.f, Y = At.Y / 100.f;
 	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);
@@ -236,6 +260,8 @@ TArray<FSurfer*> ACrowd::Gather(const FVector2f& At, float Radius)
 
 void ACrowd::Advance(float Dt)
 {
+	const double Began = FPlatformTime::Seconds();
+	ON_SCOPE_EXIT { MoveMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
 	Now += Dt;
 	for (int32 i = Births.Num() - 1; i >= 0; --i)
 	{
@@ -252,8 +278,14 @@ void ACrowd::Advance(float Dt)
 		KnockDown(S, bJumps ? B.Speed : FVector(FMath::Cos(A) * V, FMath::Sin(A) * V, Dice.FRandRange(450.f, 800.f)));
 	}
 	FillCells();
-	Swinging = 0; Widest = 1.f;
-	for (const FSurfer& S : Surfers) { if (S.bSwinging && S.bSwingAtCar) ++Swinging; if (!S.bDead) Widest = FMath::Max(Widest, Kind(S).Wide); }
+	Swinging = 0; Widest = 1.f; Bosses.Reset();
+	for (int32 i = 0; i < Surfers.Num(); ++i)
+	{
+		const FSurfer& S = Surfers[i];
+		if (S.bSwinging && S.bSwingAtCar) ++Swinging;
+		if (S.bDead) continue;
+		if (S.Info->bBoss) Bosses.Add(i); else Widest = FMath::Max(Widest, Kind(S).Wide);
+	}
 	const int32 Count = Surfers.Num();
 	for (int32 i = 0; i < Count; ++i)
 	{
@@ -309,7 +341,16 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	ABuggyPawn* Car = Round->Car();
 
 	if (S.Mood == ESurferMood::Fly || S.bDead) { MoveFlying(S, Dt); return; }
-	if (S.Mood == ESurferMood::Cheer) { Play(S, ESurferClip::Cheer); return; }
+	if (S.Mood == ESurferMood::Cheer)
+	{
+		// Whoever was in the air comes down first. Kites may hang around and cheer up there.
+		const float Floor = InAir(S) ? S.Pos.Z : Ground(S.Flat(), S.Pos.Z);
+		S.Vel.Z = S.Pos.Z > Floor + 1.f ? S.Vel.Z - 1500.f * Dt : 0.f;
+		S.Pos.Z = FMath::Max(S.Pos.Z + S.Vel.Z * Dt, Floor);
+		S.Spin *= FMath::Exp(-9.f * Dt);
+		Play(S, ESurferClip::Cheer);
+		return;
+	}
 	if (S.Mood == ESurferMood::Held)
 	{
 		Play(S, S.HoldClip);
@@ -351,11 +392,16 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		Play(S, ESurferClip::GetUp, 1.6f);
 		if (S.MoodTime > 0.42f)
 		{
-			S.Along = R.Closest(S.Flat(), S.Along, 45.f);
-			SetMood(S, Now < S.AngryUntil ? ESurferMood::Chase : ESurferMood::GoHome);
+			S.Along = Nearest(S, 45.f);
+			// A push doesn't make anyone forget their tower, as long as it still stands and isn't far.
+			const ATowerActor* T = S.Tower != INDEX_NONE && Now >= S.AngryUntil ? Round->Tower(S.Tower) : nullptr;
+			if (T && (T->IsKnockedOut() || FVector::DistSquared2D(T->GetActorLocation(), S.Pos) > FMath::Square(3500.f))) T = nullptr;
+			if (!T) S.Tower = INDEX_NONE;
+			SetMood(S, T ? ESurferMood::HitTower : Now < S.AngryUntil ? ESurferMood::Chase : ESurferMood::GoHome);
 		}
 		return;
 	}
+	if (S.Info->bBoss && Now < S.StaggerUntil) { S.ClipRate = 0.f; return; }
 	if (S.Info->bBoss && S.Kind && MoveBoss(S, Dt)) return;
 	if (Now < S.StopUntil) { if (Now >= S.FrozenUntil) Play(S, S.StopClip); else S.ClipRate = 0.f; return; }
 
@@ -371,7 +417,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	// Room between surfers. Everyone gives way a little, so a crowd flows instead of stacking.
 	FVector2f Away = FVector2f::ZeroVector;
 	const float MyRoom = Personal * 0.5f * Kind(S).Wide;
-	Near(S.Flat(), MyRoom + Personal * 0.5f * Widest, [&](FSurfer& O)
+	const auto GiveWay = [&](const FSurfer& O)
 	{
 		if (O.Id == S.Id || O.Info->bFlies != S.Info->bFlies) return;
 		const float Room = MyRoom + Personal * 0.5f * Kind(O).Wide;
@@ -380,12 +426,16 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		if (L >= Room) return;
 		if (L < 1.f) D = FVector2f((S.Id * 7919) % 13 - 6.f, (S.Id * 104729) % 13 - 6.f);
 		Away += D.GetSafeNormal() * (1.f - L / Room);
-	});
+	};
+	Near(S.Flat(), MyRoom + Personal * 0.5f * Widest, [&](FSurfer& O) { if (!O.Info->bBoss) GiveWay(O); });
+	for (const int32 i : Bosses) if (!Surfers[i].bDead) GiveWay(Surfers[i]);
 	Away = Away.GetClampedToMaxSize(1.6f) * 210.f;
 	const auto Step = [&](const FVector2f& V)
 	{
 		S.Pos.X += V.X * Dt; S.Pos.Y += V.Y * Dt;
 		const float Floor = Ground(S.Flat(), S.Pos.Z);
+		// Over an edge while running after the car: they fall instead of gliding down the wall.
+		if (!S.Info->bFlies && !S.Info->bBoss && S.Pos.Z - Floor > 130.f && (S.Mood == ESurferMood::Chase || S.Mood == ESurferMood::GoHome)) { KnockDown(S, FVector(V.X, V.Y, 60.f)); return; }
 		S.Pos.Z = FMath::FInterpTo(S.Pos.Z, Floor + S.Lift, Dt, S.Info->bFlies ? 5.f : 16.f);
 	};
 	// A move plays at normal speed when they go as fast as the numbers say, so feet keep hold of the ground.
@@ -401,7 +451,8 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		if (S.Info->bHuntsCar || (Now < S.AngryUntil && Far < Round->Rule("AggroLeash") * 100.f))
 		{
 			if (S.Mood != ESurferMood::Chase) { SetMood(S, ESurferMood::Chase); S.Tower = INDEX_NONE; }
-			const float Reach = S.Info->AttackRange * 100.f + 110.f;
+			// From the edge of the car, so a truck or a giant buggy is as easy to reach as a small one.
+			const float Gap = Round->GapToCar(S.Pos), Reach = S.Info->AttackRange * 100.f - 20.f;
 			if (S.Info->bHuntsCar)
 			{
 				// Geese run in wide curves and keep running while they bite, so a sharp turn shakes them off.
@@ -409,19 +460,19 @@ void ACrowd::Move(FSurfer& S, float Dt)
 				S.Yaw += FMath::Clamp(FMath::FindDeltaAngleDegrees(S.Yaw, Want), -110.f * Dt, 110.f * Dt);
 				const FVector2f Nose(FMath::Cos(FMath::DegreesToRadians(S.Yaw)), FMath::Sin(FMath::DegreesToRadians(S.Yaw)));
 				const float Ahead = FVector2f::DotProduct(Nose, To.GetSafeNormal());
-				if (S.bSwinging || (Far < Reach && Ahead > 0.6f && Now >= S.NextAttack)) Swing(S, Dt, true);
+				if (S.bSwinging || (Gap < Reach && Ahead > 0.6f && Now >= S.NextAttack)) Swing(S, Dt, true);
 				else Play(S, ESurferClip::Run, WalkRate(Pace));
 				// Stops with the beak at the bumper instead of inside the car.
-				Step(Nose * Pace * FMath::Clamp((Far - 330.f) / 260.f, Ahead > 0.3f ? 0.f : 0.5f, 1.f) + Away);
+				Step(Nose * Pace * FMath::Clamp((Gap - 150.f) / 260.f, Ahead > 0.3f ? 0.f : 0.5f, 1.f) + Away);
 				return;
 			}
 			Face(To, 9.f);
-			if (S.bSwinging || (Far < Reach && Now >= S.NextAttack)) { Swing(S, Dt, true); Step(Away); return; }
-			if (Far < Reach * 0.85f) { Play(S, ESurferClip::Idle); Step(Away); }
+			if (S.bSwinging || (Gap < Reach && Now >= S.NextAttack)) { Swing(S, Dt, true); Step(Away); return; }
+			if (Gap < Reach - 45.f) { Play(S, ESurferClip::Idle); Step(Away); }
 			else { Play(S, ESurferClip::Run, WalkRate(Pace) * 1.1f); Step(To.GetSafeNormal() * Pace + Away); }
 			return;
 		}
-		S.Along = R.Closest(S.Flat(), S.Along, 60.f);
+		S.Along = Nearest(S, 60.f);
 		SetMood(S, ESurferMood::GoHome);
 	}
 	if (S.Info->bFlies && S.Mood != ESurferMood::HitTank)
@@ -455,7 +506,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	if (S.Mood == ESurferMood::HitTower)
 	{
 		ATowerActor* T = Round->Tower(S.Tower);
-		if (!T || T->IsKnockedOut()) { S.Tower = INDEX_NONE; S.Along = R.Closest(S.Flat(), S.Along, 40.f); SetMood(S, ESurferMood::GoHome); return; }
+		if (!T || T->IsKnockedOut()) { S.Tower = INDEX_NONE; S.Along = Nearest(S, 40.f); SetMood(S, ESurferMood::GoHome); return; }
 		const FVector2f To = FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) - S.Flat();
 		if (To.Size() > 520.f + (Kind(S).Wide - 1.f) * 60.f && !S.bSwinging) { Face(To, 8.f); Play(S, ESurferClip::Run, WalkRate(Pace)); Step(To.GetSafeNormal() * Pace + Away); return; }
 		Face(To, 8.f);
@@ -666,8 +717,15 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 
 void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool bForce)
 {
-	if (S.bDead || (!bForce && Now < S.StopRest)) return;
-	if (S.Info->bBoss && !bForce) Seconds *= 0.1f;
+	if (S.bDead || (!bForce && !CanStop(S))) return;
+	if (S.Info->bBoss && !bForce)
+	{
+		S.StaggerUntil = Now + Seconds * 0.1;
+		S.StaggerRest = S.StaggerUntil + Round->Rule("StunRestSeconds");
+		if (bFrozen) { S.FrozenUntil = S.StaggerUntil; S.FrozenBy = ByTower; }
+		if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
+		return;
+	}
 	S.StopUntil = FMath::Max(S.StopUntil, Now + Seconds);
 	S.StopClip = ESurferClip::Hit;
 	S.StopRest = S.StopUntil + Round->Rule("StunRestSeconds");
@@ -702,6 +760,7 @@ bool ACrowd::Hold(FSurfer& S, float Seconds, ESurferClip Clip, bool bForce)
 	S.HoldUntil = Now + Seconds;
 	S.StopRest = S.HoldUntil + Round->Rule("StunRestSeconds");
 	S.HoldClip = Clip;
+	S.Tower = INDEX_NONE; // wherever they end up, they forgot about it
 	S.Vel = FVector::ZeroVector;
 	S.Spin = S.SpinSpeed = 0.f;
 	SetMood(S, ESurferMood::Held);
@@ -730,13 +789,15 @@ void ACrowd::StartRide(FSurfer& S, const FVector2f& Direction, float Seconds)
 
 void ACrowd::Celebrate()
 {
-	for (FSurfer& S : Surfers) if (!S.bDead) SetMood(S, ESurferMood::Cheer);
+	for (FSurfer& S : Surfers) if (!S.bDead) { if (S.Mood != ESurferMood::Fly) S.Vel = FVector::ZeroVector; SetMood(S, ESurferMood::Cheer); }
 }
 
 // ---------------------------------------------------------------- drawing
 
 void ACrowd::Draw(float Dt)
 {
+	const double Began = FPlatformTime::Seconds();
+	ON_SCOPE_EXIT { DrawMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
 	FVector Eye = FVector::ZeroVector;
 	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0)) Eye = Cam->GetCameraLocation();
 	const bool bStill = GetWorld()->IsPaused();

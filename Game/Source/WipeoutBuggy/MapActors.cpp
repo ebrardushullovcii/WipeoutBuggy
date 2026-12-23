@@ -110,17 +110,21 @@ void AArtInstances::SetWind(float Strength)
 	TMap<UMaterialInterface*, UMaterialInstanceDynamic*> Copies; // one copy per material, so everything stays in as few draws as before
 	for (UInstancedStaticMeshComponent* C : All)
 	{
-		UMaterialInterface* M = C->GetMaterial(0);
-		float Now = 0.f;
-		if (!M || !M->GetScalarParameterValue(FHashedMaterialParameterInfo("Strength"), Now)) continue;
-		UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(M);
-		if (!D)
+		for (int32 i = 0; i < C->GetNumMaterials(); ++i)
 		{
-			UMaterialInstanceDynamic*& Copy = Copies.FindOrAdd(M);
-			if (!Copy) Copy = UMaterialInstanceDynamic::Create(M, this);
-			D = Copy;
-			C->SetMaterial(0, D);
+			UMaterialInterface* M = C->GetMaterial(i);
+			float Usual = 0.f;
+			if (!M || !M->GetScalarParameterValue(FHashedMaterialParameterInfo("Strength"), Usual)) continue;
+			UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(M);
+			if (!D)
+			{
+				UMaterialInstanceDynamic*& Copy = Copies.FindOrAdd(M);
+				if (!Copy) Copy = UMaterialInstanceDynamic::Create(M, this);
+				D = Copy;
+				C->SetMaterial(i, D);
+			}
+			else if (D->Parent) D->Parent->GetScalarParameterValue(FHashedMaterialParameterInfo("Strength"), Usual);
+			D->SetScalarParameterValue("Strength", Usual * Strength);
 		}
-		D->SetScalarParameterValue("Strength", Strength);
 	}
 }

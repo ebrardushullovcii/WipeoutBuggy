@@ -128,7 +128,7 @@ void ARoundGame::Restart()
 	RepairReady = 0; RepairTime = 0; WaveClock = 0;
 	if (WaterTank) WaterTank->Reset();
 	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->BackToStart(); }
-	if (Mood < 2) Noise2D("RoundStart");
+	if (Mood < 2) { Noise2D("RoundStart"); News.Began = GetWorld()->GetRealTimeSeconds(); }
 }
 
 const FDifficultyInfo& ARoundGame::DifficultyInfo() const
@@ -432,12 +432,20 @@ void ARoundGame::HurtCar(float Damage, const FString& By)
 	if (Health <= 0.f) Lose(true);
 }
 
+float ARoundGame::GapToCar(const FVector& From) const
+{
+	if (!Buggy) return 1e9f;
+	const FVector L = FRotator(0, Buggy->GetActorRotation().Yaw, 0).UnrotateVector(From - Buggy->GetActorLocation());
+	const FVector2f Box = Buggy->Model().Box * Buggy->GetSize();
+	return FVector2f(FMath::Max(FMath::Abs(L.X) - Box.X, 0.f), FMath::Max(FMath::Abs(L.Y) - Box.Y, 0.f)).Size();
+}
+
 void ARoundGame::SwingAtCar(FSurfer& S)
 {
 	if (!Buggy) return;
 	const FVector D = Buggy->GetActorLocation() - S.Pos;
 	const bool bAir = Buggy->GetState().GroundedWheels == 0 && Buggy->GetState().AirTime > 0.15f;
-	if (bAir || D.Size2D() > S.Info->AttackRange * 100.f + 210.f || FMath::Abs(D.Z) > 260.f) return;
+	if (bAir || GapToCar(S.Pos) > S.Info->AttackRange * 100.f + 60.f || FMath::Abs(D.Z) > 260.f) return;
 	HurtCar(S.Info->CarDamage * S.Hits, S.Info->Name.ToString());
 }
 

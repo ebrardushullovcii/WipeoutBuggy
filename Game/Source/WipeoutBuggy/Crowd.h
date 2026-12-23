@@ -66,6 +66,8 @@ struct FSurfer
 	float RideSide = 0.f;
 
 	ESurferClip Clip = ESurferClip::Run, LastClip = ESurferClip::Run;
+	/** Bosses shrug off short stops: whatever they are doing pauses for a blink, and goes on. */
+	double StaggerUntil = 0, StaggerRest = 0;
 	float ClipTime = 0.f, LastClipTime = 0.f, ClipBlend = 1.f, ClipRate = 1.f, WasFrame = 0.f;
 	float Flash = 0.f, Look = 0.f, Size = 1.f;
 	/** Which sort of enemy it is, and which of that kind's looks it has. */
@@ -102,6 +104,8 @@ public:
 	/** Slides them back. Direction zero means back down the road. */
 	void Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower = INDEX_NONE);
 	void Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower = INDEX_NONE, bool bForce = false);
+	/** Whether a normal stop would work on it right now. */
+	bool CanStop(const FSurfer& S) const { return Now >= (S.Info->bBoss ? S.StaggerRest : S.StopRest); }
 	void Chill(FSurfer& S, float Share, float Seconds, int32 ByTower = INDEX_NONE);
 	void KnockDown(FSurfer& S, const FVector& Speed);
 	/** Somebody has them: a bubble, a tornado, a dog. The holder sets Pos and Yaw until then. False when they can't be held right now. */
@@ -126,6 +130,13 @@ public:
 	{
 		const int32 X0 = CellOf(At.X - Radius), X1 = CellOf(At.X + Radius), Y0 = CellOf(At.Y - Radius), Y1 = CellOf(At.Y + Radius);
 		const float R2 = Radius * Radius;
+		if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) > Surfers.Num())
+		{
+			// So wide that asking everyone is quicker than looking into every cell.
+			for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
+				if (!Surfers[i].bDead && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+			return;
+		}
 		for (int32 x = X0; x <= X1; ++x) for (int32 y = Y0; y <= Y1; ++y)
 			if (const TArray<int32>* Cell = Cells.Find(FIntPoint(x, y)))
 				for (const int32 i : *Cell)
@@ -137,10 +148,11 @@ public:
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	float SpeedScale = 1.f;
+	/** What moving and drawing everyone cost in the last frame, for the speed test. */
+	double MoveMs = 0, DrawMs = 0;
 	int32 Alive() const { return AliveCount + Births.Num(); }
 	double Clock() const { return Now; }
 	float Ground(const FVector2f& At, float FromZ);
-	static FVector2f CarBox() { return FVector2f(190.f, 125.f); }
 
 private:
 	static int32 CellOf(float V) { return FMath::FloorToInt(V / 300.f); }
@@ -157,10 +169,16 @@ private:
 	void MeasureRoads();
 	float Room(int32 Road, float Along) const { const TArray<float>& R = Rooms[Road]; return R[FMath::Clamp(FMath::RoundToInt(Along), 0, R.Num() - 1)]; }
 	TArray<TArray<float>> Rooms;
+	/** How high each road lies, for every metre of it. */
+	TArray<TArray<float>> Levels;
+	/** The nearest spot on its road. Height counts too, so somebody below a bridge isn't on it. */
+	float Nearest(const FSurfer& S, float Window) const;
 	int32 PickLook(const FSurfer& Me);
 	void Burst(const FSurfer& S);
 	bool MoveBoss(FSurfer& S, float Dt);
 	void Act(FSurfer& S, EBossAct Next);
+	/** The end of a move, whether it ran through or was cut short. Either way the next one has to be waited for. */
+	void EndAct(FSurfer& S);
 	float BossTakes(FSurfer& S, float Damage, const FDamageFrom& From);
 	float ClipSeconds(const FSurfer& S, ESurferClip Clip) const;
 
@@ -190,7 +208,9 @@ private:
 	/** The ones about to jump out of a coat. They wait here, because adding someone in the middle of a loop would move the whole list. */
 	struct FBirth { FName Enemy; int32 Road; float Along, Health, Hits; FVector At; double When; FVector Speed = FVector::ZeroVector; };
 	TArray<FBirth> Births;
+	/** The widest one alive, without bosses. Those have their own short list, so one of them doesn't make everybody search far around. */
 	float Widest = 1.f;
+	TArray<int32> Bosses;
 
 	ARoundGame* Round = nullptr;
 	const FRoadMap* Map = nullptr;

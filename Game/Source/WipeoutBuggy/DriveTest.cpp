@@ -447,6 +447,7 @@ void ADriveTest::Tick(float Dt)
 		CamWorst = FMath::Max(CamWorst, Moved);
 		const bool bJump = Moved > 75.f;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(CameraCheck), false, Car);
+		Q.AddIgnoredComponents(Car->SeenThrough()); // looking through a house on purpose
 		const bool bInside = GetWorld()->OverlapBlockingTestByChannel(Car->CameraSpot(), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(6.f), Q);
 		CamJumps += bJump; CamInside += bInside;
 		if ((bJump || bInside) && CamSpots.Num() < 6) CamSpots.Add(FString::Printf(TEXT("camera %s at %.0f, %.0f after %.1f s (%.0f cm, %s)"), bJump ? TEXT("jumped") : TEXT("inside something"), At.X / 100, -At.Y / 100, Clock, Moved, *Car->CamBlock));
