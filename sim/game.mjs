@@ -25,6 +25,7 @@ export const GUESS = {
   dodge: 0.5,          // share of surfers in the way that the driver steers around (average player)
   lineHits: 0.35,      // share of a crowd in its way that a boomerang really touches. From the first real rounds
   nextBounce: 0.88,    // chance that a beach ball finds the next surfer. From the first real rounds
+  kitesAtTank: 0.4,    // share of a kite's hits on the tank that really land. In 24 real rounds of 23 December kites took 66 of the tank's 1,000 per round, here it was 178
   weaponAim: 1.3,      // the player points the car so front weapons catch more than their arc alone
 };
 const HILLS = {Redwater: 1.25}; // how much more time a car spends in the air than on the coast, from the drives in the map's README
@@ -156,11 +157,12 @@ export class Round {
     if (e.hp <= 1e-6) this.kill(e, src, isCar);
     return real;
   }
-  feed(tw, xp) { if (tw.free || tw.ko) return; const bar = this.bar(tw); if (bar === Infinity) return; if (this.car.extra) xp *= barSpeed(this, tw); tw.bar += xp; tw.earned += xp; if (tw.bar >= bar) { tw.bar -= bar; tw.free = 1; } }
+  feed(tw, xp) { if (tw.ko) return; const bar = this.bar(tw); if (bar === Infinity) return; if (this.car.extra) xp *= barSpeed(this, tw); tw.bar += xp; tw.earned += xp; this.fill(tw); }
+  fill(tw) { const bar = this.bar(tw); if (!tw.free && tw.bar >= bar) { tw.bar -= bar; tw.free = 1; } }
   bar(tw) { return tw.a + tw.b >= 6 + this.R.OffPathTiers ? Infinity : this.d.tower_bars[tw.a + tw.b].BarXp; }
   kill(e, src, isCar) {
     e.dead = true; const b = e.b, worth = b.KillXp*e.xp*(this.car.extra ? vip(this, src) : 1); this.xp += worth; this.stats.xpKill += worth; this.stats.kills++;
-    if (this.rand() < b.DropChance*e.xp) if (isCar && (src === 'SeagullSwarm' || src === 'CrabBombers')) { this.xp += b.DropXp; this.stats.xpDrop += b.DropXp; } else this.drops.push({x: e.x, y: e.y, xp: b.DropXp, until: this.t + this.R.XpDropSeconds});
+    const star = b.DropXp*Math.max(1, b.DropChance*e.xp); if (this.rand() < b.DropChance*e.xp) if (isCar && (src === 'SeagullSwarm' || src === 'CrabBombers')) { this.xp += star; this.stats.xpDrop += star; } else this.drops.push({x: e.x, y: e.y, xp: star, until: this.t + this.R.XpDropSeconds});
     if (isCar && e.type === 'CarHunter') this.stats.knights++;
     if (isCar && this.car.s.SnackChance && (this.snacks ?? 0) < (this.R.SnackMost ?? 8) && this.rand() < this.car.s.SnackChance) { this.snacks = (this.snacks ?? 0) + 1; this.drops.push({x: e.x, y: e.y, xp: 0, snack: 1, until: this.t + this.R.XpDropSeconds}); }
     const n = e.boss ? this.R.BossChests : this.rand() < b.ChestChance ? 1 : 0;
@@ -185,7 +187,7 @@ export class Round {
   force(e) { return e.dmg * (this.t < (e.weakUntil ?? 0) ? e.weak : 1); }
   hurtTank(x, by) { this.tank -= x; this.stats.tankBy[by] = (this.stats.tankBy[by] ?? 0) + x; if (this.tank <= 0 && !this.over) this.over = 'tank'; }
   hurtCar(x, by, e) { const c = this.car; if (e && c.s.Thorns && this.t >= (e.pricked ?? 0)) { e.pricked = this.t + this.R.ThornRestSeconds; this.stop(e, 0.5); this.hit(e, e.max*c.s.Thorns*(e.boss ? this.R.ThornBossShare : 1), 'CactusHug', true); } if (this.t < c.flyUntil || this.t < (c.launchUntil ?? 0)) return; if (c.shield) { c.shield = 0; return; } ducksHitBack(this); c.hp -= x * Math.max(0.2, 1 + c.s.DamageTaken); this.stats.carHits += x; this.stats.hurtBy[by] = (this.stats.hurtBy[by] ?? 0) + x; if (c.hp <= 0 && rescue(this)) return; if (c.hp <= 0 && !this.over) this.over = 'car'; }
-  hurtTower(tw, x) { if (tw.ko) return; tw.hp -= x*(tw.s.DamageTaken ?? 1)*(tw.armor ?? 1)*(this.car.extra ? guards(this, tw) : 1); if (tw.hp <= 0) { tw.ko = true; this.stats.knocked++; } }
+  hurtTower(tw, x) { if (tw.ko) return; tw.hp -= Math.min(x, this.d.tower[tw.type].Health*(this.R.TowerHitMost ?? 1e9))*(tw.s.DamageTaken ?? 1)*(tw.armor ?? 1)*(this.car.extra ? guards(this, tw) : 1); if (tw.hp <= 0) { tw.ko = true; this.stats.knocked++; } }
   moveEnemy(e) {
     const t = this.t, b = e.b, c = this.car;
     if (t < e.burnUntil) this.hit(e, e.burn*DT, e.burnBy, false, true); if (e.dead) return;
@@ -211,7 +213,7 @@ export class Round {
     if (e.type === 'MelonDad' && throwsMelons(this, e)) return;
     if (e.fly) { // straight to the tank, or first over to another road
       if (e.way) { const q = dist(e, e.way); if (q > 4 && !(e.boss ? false : dist(e, this.map.tank) < (this.roam?.ring ?? 0))) { e.x += (e.way.x-e.x)/q*v; e.y += (e.way.y-e.y)/q*v; return; } e.way = null; }
-      const q = dist(e, this.map.tank); if (q > 15) { e.x += (this.map.tank.x-e.x)/q*v; e.y += (this.map.tank.y-e.y)/q*v; e.s = 200 - q; } else if (e.atk <= 0) { e.atk = b.AttackSeconds; this.hurtTank(b.TankDamage*this.force(e), e.type); } return;
+      const q = dist(e, this.map.tank); if (q > 15) { e.x += (this.map.tank.x-e.x)/q*v; e.y += (this.map.tank.y-e.y)/q*v; e.s = 200 - q; } else if (e.atk <= 0) { e.atk = b.AttackSeconds; this.hurtTank(b.TankDamage*this.force(e)*(e.boss ? 1 : GUESS.kitesAtTank), e.type); } return;
     }
     if (e.free) { e.offRoad = false; if (this.guards.length && !e.target && guarded(this, e, v)) return; roam.walk(this, e, v); return; }
     const r = this.map.roads[e.road];
@@ -371,7 +373,7 @@ export class Round {
       if (info.Pattern === 'Ring') { const l = near(), share = Math.min(1, L.ArcDegrees/360*GUESS.weaponAim*(1 + 0.2*s.ExtraCount)); if (!l.length) fired = false; for (const e of l) if (share === 1 || this.rand() < share) hit(e); }
       else if (info.Pattern === 'Pick') { const l = near(); if (!l.length) fired = false; const used = new Set(w === 'HarpoonChain' ? l.filter(e => e.boss || t < e.dragUntil) : []); for (let i = 0; i < count && l.length; i++) { const e = pick(this, w, l, used); if (!R) hit(e); else for (const k of this.near(e, R)) if (info.FlyerDamage > 0 || !this.inAir(k)) hit(k); if (w === 'HarpoonChain') for (const k of [e, ...this.near(e, R)]) this.hook(k, L.StopSeconds, damage); } }
       else if (info.Pattern === 'Ball') { const l = near(); if (!l.length) fired = false; for (let i = 0; i < count && l.length; i++) { let e = thickest(this, l, R), r = R*grownBall(this, w); const n = Math.round(L.Bounces*longer('Bounces')) + s.ExtraHits; /* Bounce makes the ball jump more often */ for (let b = 0; b < n && e && (!b || this.rand() < GUESS.nextBounce); b++) { const at = {x: e.x, y: e.y}, d = damage*(1 + L.GrowPerHit*b); for (const k of this.near(at, r)) hit(k, d, true); r = Math.min(r*(1 + L.GrowPerHit/2), this.R.BallMostRadius*area); const nx = this.near(at, 12); e = nx.length ? thickest(this, nx, r) : null; } } }
-      else if (info.Pattern === 'Bomb') { let any = false; const shells = count + (w === 'CoconutMortar' && (this.airborne() || t < c.landed + 1.5) ? s.AirDamage : 0); /* Air time throws more coconuts */ for (let i = 0; i < shells; i++) { const e = w === 'WhaleDrop' ? heaviest(this, near(), R) : this.cluster(c, reach, R, i ? 4 : 10); if (!e) break; any = true; if (seconds) this.addZone({x: e.x, y: e.y, r: R, d: damage, until: t + seconds, w, info, L}); else for (const k of this.near(e, R)) hit(k); } fired = any; }
+      else if (info.Pattern === 'Bomb') { let any = false; const shells = count + (w === 'CoconutMortar' && (this.airborne() || t < c.landed + 1.5) ? s.AirDamage : 0); /* Air time throws more coconuts */ for (let i = 0; i < shells; i++) { const e = w === 'WhaleDrop' ? heaviest(this, near(), R) : this.cluster(c, reach, R, i ? 4 : 10); if (!e) break; any = true; if (seconds) this.addZone({x: e.x, y: e.y, r: R, d: damage, until: t + seconds, w, info, L}); else if (w === 'WhaleDrop') { /* full damage under her belly, a splash around it, and every whale after the first is a calf */ const size = i ? this.R.WhaleCalfSize ?? 1 : 1, r = R*size, D = damage*(i ? this.R.WhaleCalfDamage ?? 1 : 1); for (const k of this.near(e, r)) hit(k, Math.hypot(k.x - e.x, k.y - e.y) < r*(this.R.WhaleBelly ?? 1) ? D : D*(this.R.WhaleEdgeDamage ?? 1)); } else for (const k of this.near(e, R)) hit(k); } fired = any; }
       else if (info.Pattern === 'Line') { const l = near(); if (!l.length) fired = false; for (let i = 0; i < count && l.length; i++) for (const k of this.line(c, fullest(this, l, reach, R*2), reach, R*2)) for (let b = 0; b <= L.Bounces; b++) if (this.rand() < GUESS.lineHits) hit(k, damage, b > 0); }
       else if (info.Pattern === 'Trail') { fired = this.near(c, 25).length > 0; const l = c.laid[w], gap = l && t - l.t < 1.3*L.Interval + DT ? dist(l, c) : 0, n = Math.max(1, Math.floor(gap/(1.8*R))); // one unbroken trail, not dots
         if (fired) for (let i = 1; i <= n; i++) this.addZone({x: l && gap ? l.x + (c.x-l.x)*i/n : c.x, y: l && gap ? l.y + (c.y-l.y)*i/n : c.y, r: R, d: damage, until: t + seconds, w, info, L}); c.laid[w] = {x: c.x, y: c.y, t}; }
@@ -462,11 +464,12 @@ export class Round {
     for (let n = 1; n <= last + extraWaves; n++) {
       const t0 = this.t, tank0 = this.tank, xp0 = this.stats.xpKill + this.stats.xpDrop, car0 = this.stats.car, ram0 = this.stats.by.Ram ?? 0, tw0 = this.stats.tower, k0 = this.stats.kills, hits0 = this.stats.carHits, tb0 = {...this.stats.tankBy}, hb0 = {...this.stats.hurtBy}; this.stats.peak = 0; this.stats.most = {}; const earn0 = this.towers.map(t => [t, t.earned, t.a + t.b]);
       if (this.o.give?.wave === n) { for (const w of this.o.give.drop ?? []) delete this.car.weapons[w]; Object.assign(this.car.weapons, this.o.give.weapons); this.refreshCar(); }
-      this.startWave(n); while (!this.over && !this.clear() && !(n === last && this.crowned())) { this.step(); if (this.t - t0 > 400) { this.over = 'stuck'; } }
+      this.startWave(n); const stop = this.o.nonstop, few = stop?.left && n !== last ? Math.floor(stop.left*this.queue.reduce((q, g) => q + g.k, 0)) : 0;
+      while (!this.over && !this.clear() && !(few && !this.queue.length && this.enemies.length <= few && !this.enemies.some(e => e.boss)) && !(n === last && this.crowned())) { this.step(); if (this.t - t0 > 400) { this.over = 'stuck'; } }
       this.stats.waves.push({n, sec: this.t - t0, tankLost: tank0 - Math.max(0, this.tank), xp: this.stats.xpKill + this.stats.xpDrop - xp0, car: this.stats.car - car0, ram: (this.stats.by.Ram ?? 0) - ram0, purse: this.xp, tankBy: grew(this.stats.tankBy, tb0), hurtBy: grew(this.stats.hurtBy, hb0), tower: this.stats.tower - tw0, kills: this.stats.kills - k0, peak: this.stats.peak, carHits: this.stats.carHits - hits0, towers: this.towers.length, top: Math.max(0, ...this.towers.map(t => Math.max(t.a, t.b))), tank: this.tank, hp: this.car.hp, earned: earn0.map(([t, e, u]) => [u, t.earned - e]), most: this.stats.most, pairs: this.pairs(), own: {...this.car.weapons}, supers: this.d.super_weapons.filter(s => this.car.weapons[s.Name]).length});
       if (this.over) break; if (n === last) { this.won = true; this.queue = []; this.enemies = []; }
-      for (let i = 0; i < (this.o.rest ?? 25)/DT; i++) this.step(); // collects leftovers. Players start the next wave themselves, so they repair the car and the towers first
-      if (this.o.rest !== 0) { this.car.hp = this.car.max; for (const tw of this.towers) if (tw.ko) { tw.ko = false; tw.hp = this.d.tower[tw.type].Health; } }
+      for (let i = 0; i < (stop?.rest ?? this.o.rest ?? 25)/DT; i++) this.step(); // collects leftovers. When players start the next wave themselves, they repair the car and the towers first. With nonstop waves nobody waits for that
+      if (!stop && this.o.rest !== 0) { this.car.hp = this.car.max; for (const tw of this.towers) if (tw.ko) { tw.ko = false; tw.hp = this.d.tower[tw.type].Health; } }
       this.brain.between?.(this); if (this.over) break;
     }
     return {won: !!this.won, over: this.over, wave: this.wave, minutes: this.t/60, stats: this.stats, towers: this.towers.map(t => ({type: t.type, a: t.a, b: t.b, earned: t.earned})), weapons: this.car.weapons, effects: this.car.effects, tank: Math.max(0, this.tank), picks: this.brain.picks, xp: this.xp};

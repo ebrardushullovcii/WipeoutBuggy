@@ -26,6 +26,12 @@ namespace BalancePage
 			if (ARoundGame* R = Round(Me->World())) R->NumbersChanged();
 		}).Starts(0);
 		Share(P, TEXT("How many surfers come, from the next wave on"), "MoreSurfers", ARoundGame::MoreSurfers);
+		P.Number(TEXT("Most on the map at once. Later groups wait on the ship"), TEXT(""), "MostAtOnce", 50, 50, 1500, 0, [] { return (double)ARoundGame::MostAlive(); }, [](double V)
+		{
+			// The number from the table isn't kept, so later changes there still count.
+			const int32 N = FMath::RoundToInt(V);
+			ARoundGame::MostAtOnce = N == FMath::RoundToInt(FGameData::Get().Rule("MostEnemiesAlive")) ? 0 : N;
+		}).Starts(FGameData::Get().Rule("MostEnemiesAlive"));
 		Share(P, TEXT("Health of everyone who lands from now on"), "TougherSurfers", ARoundGame::TougherSurfers);
 		Share(P, TEXT("Health of the next boss"), "TougherBosses", ARoundGame::TougherBosses);
 	}, [](UWorld* W) { return Round(W) != nullptr; });

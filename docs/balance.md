@@ -6,35 +6,35 @@ The numbers are in [data](../data/README.md) and the simulation is in `sim`. All
 
 ## Newest: the balancing of 23 December
 
-The owner found the game too easy, and the robot rounds in the real game agreed: 92 of 100 were won, and on medium 15 of the newest 16. The goals are in [balance-goals.md](balance-goals.md), every changed number with its old value and reason in [balance_before.csv](../data/balance_before.csv). F1 switches between both on its page Balance. **The tables further down are from before this.**
-
-**Why it was too easy:** normal crowds never got to the tank. In most waves they could have taken four to eight times as much before anyone came through. Only kites and melon dads took water, and four melon dads could empty the whole tank alone. Running people over isn't the reason any more: a new car that only rams loses by wave 3.
+The owner found the game too easy, and the robot in the real game agreed: it won 22 of 24 rounds on medium. He then decided that **difficulty comes from many more enemies, not from stronger ones**, and that waves come one after the other. What two teams found and which number was taken is in [balance-proposal.md](balance-proposal.md), the goals are in [balance-goals.md](balance-goals.md), and every changed number with its old value and reason is in [balance_before.csv](../data/balance_before.csv). F1 switches between both on its page Balance. **The tables further down are from before this.**
 
 | What changed | Before | Now |
 |---|---:|---:|
-| Wave 5 on the coast: plain surfers, with pool noodles | 23, 34 | 60, 100 |
-| Surfers in kitchen armor | health 900 | health 1,800, twice as many or more from wave 6 on |
-| Hit on the car by surfer, noodles, kitchen armor | 1.5 each | 2.5, 3.5, 5 |
-| Plain surfer's health | 9 | 6, so a new car's ram still wipes them out |
-| A melon on the tank, a kite's hit on it | 14, 5 | 6, 2 |
-| Special enemies' health, waves 9 to 14 | | 25 to 50% more on the coast |
-| Easy: enemies' health and damage | 0.75, 0.7 | 0.6, 0.55 |
-| Hard: enemies' health | 1.4 | 1.25 |
-| XP | | the same per wave, spread over more surfers |
+| Enemies in 15 waves on the coast, Redwater, the dam | 2,478, 2,555, 2,557 | 6,530, 5,916, 6,035 |
+| In wave 1, 5, 10 and 15 on the coast | 54, 61, 215, 397 | 90, 223, 595, 947 |
+| On the island at once in wave 5 and from wave 10 | 50, 130 to 240 | 180, 380 to 435 |
+| Most at once, later groups wait on the ship | 450 | 400, until a speed test allows more |
+| Surfers' health | | the same or lower. Plain ones 9, now 6, so a new car's ram still wipes them out |
+| Hit on the car by surfer, noodles, kitchen armor | 1.5 each | 2.5, 3, 4 |
+| A melon on the tank, a kite's hit on it | 14, 5 | 9, 2 |
+| One hit on a tower | could knock out a full one | at most 60% of its health |
+| Easy: health of enemies and bosses, damage | 0.75, 0.7, 0.7 | 0.55, 0.6, 0.55 |
+| Hard: health of bosses, damage | 1.4, 1.15 | 1.5, 1.25 |
+| XP | | about the same per round and steadier, so one surfer pays less than half and a boss 2.3 times as much |
 
-**Rounds won out of 100, before and now.** New car on the coast, 60 simulated rounds each, so luck moves them by about 6 points:
+**Rounds won out of 100, before and now.** New car on the coast, 60 simulated rounds each, so luck moves them by about 6 points. Now means nonstop waves:
 
 | | Easy | Medium | Hard |
 |---|---:|---:|---:|
-| Beginner | 57, now 57 | 28, now 15 | 12, now 7 |
-| Average player | 100, now 98 | 93, now 65 | 60, now 40 |
-| Good player | 98, now 100 | 92, now 78 | 77, now 55 |
+| Beginner | 75, now 68 | 58, now 13 | 28, now 3 |
+| Average player | 100, now 95 | 97, now 73 | 83, now 32 |
+| Good player | 100, now 100 | 98, now 70 | 85, now 42 |
 
-Weapons and prices come from two other groups of agents and aren't in these numbers yet.
+An average player on medium wins about 50 of 100 on Redwater and the dam. With today's car it's 82 on the coast, with every upgrade 84.
 
-**Waves shouldn't drag.** In a first version a single surfer in kitchen armor could be left over in waves 5 to 8 and slowly empty the tank while nobody was able to hurt them. So those waves bring more surfers with pool noodles instead, and wave 5 has three kites instead of four.
+**How far the simulation can be trusted:** on the old numbers it wins 84 of 100 rounds where the robot in the real game won 10 of 12, and crowd size, XP and car damage per wave fit well. Kites took 2.7 times too much from the tank in it, so they count less there now. The real robot has never played the new numbers.
 
-**Towers:** an average player leaned on one tower with one path, 60 rounds each. The storm lightning tower won 18 points more often than the average, its other path 22 points less and both paths of the ramp tower 19 less. With the new numbers all paths of the five finished towers are within about 10 points. The decoy and the lifeguard post were too strong as well and got a bit weaker before they come into the game. The simulation can't judge Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha, because it doesn't know what they do.
+**Towers:** an average player leaned on one tower with one path. With the new numbers all paths of the five finished towers win 67 to 83 of 100 (24 rounds each, so ±9). Before, the storm lightning tower was 18 points above the average, its other path 22 points and the ramp tower 19 below. The lifeguard post's Rescue is still too strong and needs another look before it comes into the game. The simulation can't judge Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha, because it doesn't know what they do.
 
 ## The buggy: new, today and full
 

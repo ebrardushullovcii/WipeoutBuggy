@@ -51,7 +51,7 @@ export class Brain {
     if (this.o.noTowers) return; const cap = this.o.towerCap ?? this.st.towers;
     for (let i = 0; i < 40; i++) {
       let did = false;
-      for (const tw of g.towers) if (tw.free) { const u = this.nextFree(g, tw); tw.free = 0; if (u) { g.stats.freeXp += this.cost(g, u); tw[u.p]++; g.stats.free++; g.refreshTowers(); did = true; } }
+      for (const tw of g.towers) if (tw.free) { const u = this.nextFree(g, tw); tw.free = 0; if (u) { g.stats.freeXp += this.cost(g, u); tw[u.p]++; g.stats.free++; g.fill(tw); g.refreshTowers(); did = true; } }
       for (const tw of g.towers) if (tw.ko) { const c = g.d.tower[tw.type].BuildXp * g.R.RepairCostShare; if (g.xp >= c) { g.xp -= c; g.stats.repairXp = (g.stats.repairXp ?? 0) + c; tw.ko = false; tw.hp = g.d.tower[tw.type].Health; did = true; } }
       const want = this.want(g, cap); if (!want) { if (did) continue; break; }
       if (g.xp < want.cost) break; g.xp -= want.cost; g.stats.spent += want.cost;

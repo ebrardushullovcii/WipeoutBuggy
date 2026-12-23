@@ -1,21 +1,22 @@
 // Plays the round with every kind of player and says which goals from docs/balance-goals.md it meets.
 // Use: node sim/balance.mjs [rounds each] [Easy,Medium,Hard] [kinds, with commas] [new,today,full]
-// MAP=Redwater plays another map. WAVES=1 also prints every wave. TRY=file.csv plays with other numbers (Table,Row,Column,New), and TRY=data/balance_before.csv the ones from before the balancing. HEALTH=1.2 gives everybody more health.
+// MAP=Redwater plays another map. WAVES=1 also prints every wave. TRY=file.csv plays with other numbers (Table,Row,Column,New), and TRY=data/balance_before.csv the ones from before the balancing. HEALTH=1.2 gives everybody more health. NONSTOP=6 starts the next wave by itself after 6 seconds, and NONSTOP=6/15 already counts them down when 15% are left.
 import { runAll } from './pool.mjs'; import { KINDS } from './kinds.mjs'; import { changes } from './balance-changes.mjs';
 const tweak = changes(process.env.TRY);
 const [N0, diffs, kinds, garages] = process.argv.slice(2), N = +N0 || 24, D = (diffs || 'Easy,Medium,Hard').split(','), K = kinds ? kinds.split(',') : Object.keys(KINDS), G = (garages || 'new,today').split(',');
 // How many rounds each kind should win, in percent. [from, to]
 export const WINS = {
   'new Easy': {beginner: [55, 90], average: [85, 100], carfan: [80, 100], builder: [80, 100]},
-  'new Medium': {beginner: [10, 35], average: [50, 70], carfan: [45, 75], builder: [45, 75], good: [70, 90], drives: [0, 15], rams: [0, 0], builds: [0, 5]},
-  'new Hard': {beginner: [0, 10], average: [15, 35], good: [30, 55], drives: [0, 5], rams: [0, 0], builds: [0, 0]},
+  'new Medium': {beginner: [10, 35], average: [55, 75], carfan: [45, 75], builder: [45, 75], good: [70, 90], drives: [0, 15], rams: [0, 0], builds: [0, 5]},
+  'new Hard': {beginner: [0, 10], average: [20, 40], good: [30, 55], drives: [0, 5], rams: [0, 0], builds: [0, 0]},
   'today Medium': {beginner: [15, 45], average: [55, 80], good: [75, 95], rams: [0, 0], builds: [0, 5]},
   'today Hard': {average: [25, 50], good: [40, 65], rams: [0, 0]},
   'full Medium': {average: [65, 90], good: [80, 98], rams: [0, 0]},
   'full Hard': {average: [35, 60], good: [50, 75], rams: [0, 0]},
 };
+const nonstop = process.env.NONSTOP && (([rest, left]) => ({rest, left: (left ?? 0)/100}))(process.env.NONSTOP.split('/').map(Number)); // waves that come by themselves
 const jobs = [], key = [], seed0 = +(process.env.SEED ?? 4000);
-for (const garage of G) for (const difficulty of D) for (const k of K) for (let s = 0; s < N; s++) { const {name, ...o} = KINDS[k]; jobs.push({garage, difficulty, ...(tweak ? {tweak} : {}), seed: seed0 + s*17, ...(process.env.HEALTH ? {healthMult: +process.env.HEALTH} : {}), ...o}); key.push([garage, difficulty, k]); }
+for (const garage of G) for (const difficulty of D) for (const k of K) for (let s = 0; s < N; s++) { const {name, ...o} = KINDS[k]; jobs.push({garage, difficulty, ...(tweak ? {tweak} : {}), ...(nonstop ? {nonstop} : {}), seed: seed0 + s*17, ...(process.env.HEALTH ? {healthMult: +process.env.HEALTH} : {}), ...o}); key.push([garage, difficulty, k]); }
 const t0 = Date.now(), res = await runAll(jobs, +(process.env.WORKERS ?? 4)), rows = Object.groupBy(res.map((r, i) => ({r, k: key[i].join(' ')})), x => x.k), mean = (l, f) => l.reduce((q, x) => q + f(x), 0)/(l.length || 1);
 // Averages per round, the biggest first
 const who = (W, f) => { const q = {}; for (const w of W) for (const [k, v] of Object.entries(f(w))) q[k] = (q[k] ?? 0) + v/W.length; return Object.entries(q).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') || 'nobody'; };

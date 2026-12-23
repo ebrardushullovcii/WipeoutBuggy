@@ -96,6 +96,8 @@ public:
 	/** From data/enemy_moves.csv, unless the F1 menu says otherwise. */
 	static float Num(FName Stat);
 	static void SetNum(FName Stat, float Value);
+	/** Reads the table again, after the numbers in data have changed. */
+	static void TakeNumbers() { Table(true); }
 	/** The number from the table, whatever the F1 menu says. What isn't there counts as Or. */
 	static float Usual(FName Stat, float Or = 0.f);
 	static ESpecialJob JobOf(FName Enemy);

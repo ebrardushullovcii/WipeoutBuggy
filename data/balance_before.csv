@@ -1,294 +1,319 @@
 Name,Table,Row,Column,Before,Now,Why
-difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.6,Easy stays easy and hard stays fair now that the waves are tougher
+difficulties_Easy_EnemyHealth,difficulties,Easy,EnemyHealth,0.75,0.55,Easy stays easy and hard stays fair now that the waves are tougher
+difficulties_Easy_BossHealth,difficulties,Easy,BossHealth,0.7,0.6,Beginners should win most rounds on easy
 difficulties_Easy_EnemyDamage,difficulties,Easy,EnemyDamage,0.7,0.55,Beginners should win most rounds on easy
-difficulties_Hard_EnemyHealth,difficulties,Hard,EnemyHealth,1.4,1.25,Easy stays easy and hard stays fair now that the waves are tougher
+difficulties_Hard_BossHealth,difficulties,Hard,BossHealth,1.4,1.5,Hard was easier than it sounds
+difficulties_Hard_EnemyDamage,difficulties,Hard,EnemyDamage,1.15,1.25,The waves got tougher so everyone needs less extra health but hits harder and bosses last longer
 enemies_Surfer_Health,enemies,Surfer,Health,9,6,A new buggy's ram still wipes out a plain surfer
 enemies_Surfer_CarDamage,enemies,Surfer,CarDamage,1.5,2.5,Standing in a crowd has to hurt the car
-enemies_SurferNoodles_CarDamage,enemies,SurferNoodles,CarDamage,1.5,3.5,Standing in a crowd has to hurt the car
-enemies_SurferKitchen_Health,enemies,SurferKitchen,Health,900,1800,The one crowd member who can get through to the tank late in a round
-enemies_SurferKitchen_CarDamage,enemies,SurferKitchen,CarDamage,1.5,5,Standing in a crowd has to hurt the car
+enemies_SurferNoodles_CarDamage,enemies,SurferNoodles,CarDamage,1.5,3,Standing in a crowd has to hurt the car
+enemies_SurferKitchen_CarDamage,enemies,SurferKitchen,CarDamage,1.5,4,Standing in a crowd has to hurt the car
 enemies_KiteSurfer_TankDamage,enemies,KiteSurfer,TankDamage,5,2,Four kites took a fifth of the tank in wave 5
-enemies_MelonDad_TankDamage,enemies,MelonDad,TankDamage,14,6,Four melon dads could empty the whole tank alone
+enemies_MelonDad_TankDamage,enemies,MelonDad,TankDamage,14,9,Threw from out of reach and four of them could empty the tank. They come closer now
+enemies_SurfVan_KillXp,enemies,SurfVan,KillXp,60,140,Pays about as much as before although each surfer now pays less than half
+enemies_SurfVan_DropXp,enemies,SurfVan,DropXp,120,275,Pays about as much as before although each surfer now pays less than half
+enemies_KiteCaptain_Health,enemies,KiteCaptain,Health,800,650,Took half the tank alone at the end of a wave
+enemies_KiteCaptain_KillXp,enemies,KiteCaptain,KillXp,60,140,Pays about as much as before although each surfer now pays less than half
+enemies_KiteCaptain_DropXp,enemies,KiteCaptain,DropXp,120,275,Pays about as much as before although each surfer now pays less than half
+enemies_BoardGiant_KillXp,enemies,BoardGiant,KillXp,80,185,Pays about as much as before although each surfer now pays less than half
+enemies_BoardGiant_DropXp,enemies,BoardGiant,DropXp,150,345,Pays about as much as before although each surfer now pays less than half
+enemies_SharkRider_Health,enemies,SharkRider,Health,1400,1100,Took half the tank alone at the end of a wave
+enemies_SharkRider_KillXp,enemies,SharkRider,KillXp,70,160,Pays about as much as before although each surfer now pays less than half
+enemies_SharkRider_DropXp,enemies,SharkRider,DropXp,140,320,Pays about as much as before although each surfer now pays less than half
+enemies_SurferKing_KillXp,enemies,SurferKing,KillXp,150,345,Pays about as much as before although each surfer now pays less than half
+enemies_SurferKing_DropXp,enemies,SurferKing,DropXp,300,690,Pays about as much as before although each surfer now pays less than half
 maps_Dam_MidBoss,maps,Dam,MidBoss,SharkRider,BoardGiant,No boss comes twice in a row from map to map
-wave_scaling_N01_XpMultiplier,wave_scaling,N01,XpMultiplier,0.4,0.27,More surfers come but a wave still pays the same
-wave_scaling_N02_XpMultiplier,wave_scaling,N02,XpMultiplier,0.4,0.287,More surfers come but a wave still pays the same
-wave_scaling_N03_XpMultiplier,wave_scaling,N03,XpMultiplier,0.5,0.328,More surfers come but a wave still pays the same
-wave_scaling_N04_XpMultiplier,wave_scaling,N04,XpMultiplier,0.667,0.331,More surfers come but a wave still pays the same
-wave_scaling_N05_XpMultiplier,wave_scaling,N05,XpMultiplier,1.053,0.411,More surfers come but a wave still pays the same
-wave_scaling_N06_XpMultiplier,wave_scaling,N06,XpMultiplier,0.928,0.455,More surfers come but a wave still pays the same
-wave_scaling_N07_XpMultiplier,wave_scaling,N07,XpMultiplier,0.996,0.512,More surfers come but a wave still pays the same
-wave_scaling_N08_XpMultiplier,wave_scaling,N08,XpMultiplier,1.042,0.442,More surfers come but a wave still pays the same
-wave_scaling_N09_HealthMultiplier,wave_scaling,N09,HealthMultiplier,5.255,6.569,Special enemies fell behind the towers from wave 9 on
-wave_scaling_N09_XpMultiplier,wave_scaling,N09,XpMultiplier,0.861,0.461,More surfers come but a wave still pays the same
-wave_scaling_N10_HealthMultiplier,wave_scaling,N10,HealthMultiplier,5.616,7.02,Special enemies fell behind the towers from wave 9 on
-wave_scaling_N10_XpMultiplier,wave_scaling,N10,XpMultiplier,0.881,0.41,More surfers come but a wave still pays the same
-wave_scaling_N11_HealthMultiplier,wave_scaling,N11,HealthMultiplier,7.962,9.953,Special enemies fell behind the towers from wave 9 on
-wave_scaling_N11_XpMultiplier,wave_scaling,N11,XpMultiplier,1.103,0.635,More surfers come but a wave still pays the same
-wave_scaling_N12_HealthMultiplier,wave_scaling,N12,HealthMultiplier,12.6,15.75,Special enemies fell behind the towers from wave 9 on
-wave_scaling_N12_XpMultiplier,wave_scaling,N12,XpMultiplier,1.288,0.74,More surfers come but a wave still pays the same
-wave_scaling_N13_HealthMultiplier,wave_scaling,N13,HealthMultiplier,9.18,13.77,Special enemies fell behind the towers from wave 9 on
-wave_scaling_N13_XpMultiplier,wave_scaling,N13,XpMultiplier,1.109,0.489,More surfers come but a wave still pays the same
-wave_scaling_N14_HealthMultiplier,wave_scaling,N14,HealthMultiplier,27.3,40.95,Special enemies fell behind the towers from wave 9 on
-wave_scaling_N14_XpMultiplier,wave_scaling,N14,XpMultiplier,0.887,0.569,More surfers come but a wave still pays the same
-wave_scaling_N15_XpMultiplier,wave_scaling,N15,XpMultiplier,0.84,0.575,More surfers come but a wave still pays the same
-wave_scaling_R01_XpMultiplier,wave_scaling,R01,XpMultiplier,0.4,0.27,More surfers come but a wave still pays the same
-wave_scaling_R02_XpMultiplier,wave_scaling,R02,XpMultiplier,0.4,0.273,More surfers come but a wave still pays the same
-wave_scaling_R03_XpMultiplier,wave_scaling,R03,XpMultiplier,0.5,0.311,More surfers come but a wave still pays the same
-wave_scaling_R04_XpMultiplier,wave_scaling,R04,XpMultiplier,0.667,0.419,More surfers come but a wave still pays the same
-wave_scaling_R05_XpMultiplier,wave_scaling,R05,XpMultiplier,1.098,0.386,More surfers come but a wave still pays the same
-wave_scaling_R06_XpMultiplier,wave_scaling,R06,XpMultiplier,0.936,0.481,More surfers come but a wave still pays the same
-wave_scaling_R07_XpMultiplier,wave_scaling,R07,XpMultiplier,1.013,0.546,More surfers come but a wave still pays the same
-wave_scaling_R08_HealthMultiplier,wave_scaling,R08,HealthMultiplier,4.88,4.392,Special enemies fell behind the towers from wave 9 on
-wave_scaling_R08_XpMultiplier,wave_scaling,R08,XpMultiplier,1.081,0.49,More surfers come but a wave still pays the same
-wave_scaling_R09_HealthMultiplier,wave_scaling,R09,HealthMultiplier,5.661,6.51,Special enemies fell behind the towers from wave 9 on
-wave_scaling_R09_XpMultiplier,wave_scaling,R09,XpMultiplier,0.662,0.454,More surfers come but a wave still pays the same
-wave_scaling_R10_HealthMultiplier,wave_scaling,R10,HealthMultiplier,6.616,7.608,Special enemies fell behind the towers from wave 9 on
-wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,0.487,More surfers come but a wave still pays the same
-wave_scaling_R11_HealthMultiplier,wave_scaling,R11,HealthMultiplier,11.351,9.787,Special enemies fell behind the towers from wave 9 on
-wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,0.525,More surfers come but a wave still pays the same
-wave_scaling_R12_HealthMultiplier,wave_scaling,R12,HealthMultiplier,13.668,15.72,Special enemies fell behind the towers from wave 9 on
-wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,0.959,More surfers come but a wave still pays the same
-wave_scaling_R13_HealthMultiplier,wave_scaling,R13,HealthMultiplier,10.812,14.92,Special enemies fell behind the towers from wave 9 on
-wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,0.426,More surfers come but a wave still pays the same
-wave_scaling_R14_HealthMultiplier,wave_scaling,R14,HealthMultiplier,30.422,41.98,Special enemies fell behind the towers from wave 9 on
-wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,0.578,More surfers come but a wave still pays the same
-wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,0.577,More surfers come but a wave still pays the same
-wave_scaling_D01_XpMultiplier,wave_scaling,D01,XpMultiplier,0.4,0.244,More surfers come but a wave still pays the same
-wave_scaling_D02_XpMultiplier,wave_scaling,D02,XpMultiplier,0.4,0.29,More surfers come but a wave still pays the same
-wave_scaling_D03_XpMultiplier,wave_scaling,D03,XpMultiplier,0.5,0.315,More surfers come but a wave still pays the same
-wave_scaling_D04_XpMultiplier,wave_scaling,D04,XpMultiplier,0.667,0.409,More surfers come but a wave still pays the same
-wave_scaling_D05_XpMultiplier,wave_scaling,D05,XpMultiplier,1.434,0.56,More surfers come but a wave still pays the same
-wave_scaling_D06_XpMultiplier,wave_scaling,D06,XpMultiplier,0.993,0.476,More surfers come but a wave still pays the same
-wave_scaling_D07_XpMultiplier,wave_scaling,D07,XpMultiplier,1.163,0.615,More surfers come but a wave still pays the same
-wave_scaling_D08_XpMultiplier,wave_scaling,D08,XpMultiplier,1.074,0.479,More surfers come but a wave still pays the same
-wave_scaling_D09_HealthMultiplier,wave_scaling,D09,HealthMultiplier,3.998,4.997,Special enemies fell behind the towers from wave 9 on
-wave_scaling_D09_XpMultiplier,wave_scaling,D09,XpMultiplier,0.63,0.405,More surfers come but a wave still pays the same
-wave_scaling_D10_HealthMultiplier,wave_scaling,D10,HealthMultiplier,3.917,4.896,Special enemies fell behind the towers from wave 9 on
-wave_scaling_D10_XpMultiplier,wave_scaling,D10,XpMultiplier,1.048,0.531,More surfers come but a wave still pays the same
-wave_scaling_D11_HealthMultiplier,wave_scaling,D11,HealthMultiplier,6.177,7.721,Special enemies fell behind the towers from wave 9 on
-wave_scaling_D11_XpMultiplier,wave_scaling,D11,XpMultiplier,1.546,0.746,More surfers come but a wave still pays the same
-wave_scaling_D12_HealthMultiplier,wave_scaling,D12,HealthMultiplier,8.8,11,Special enemies fell behind the towers from wave 9 on
-wave_scaling_D12_XpMultiplier,wave_scaling,D12,XpMultiplier,1.322,0.851,More surfers come but a wave still pays the same
-wave_scaling_D13_HealthMultiplier,wave_scaling,D13,HealthMultiplier,6.365,9.547,Special enemies fell behind the towers from wave 9 on
-wave_scaling_D13_XpMultiplier,wave_scaling,D13,XpMultiplier,1.029,0.537,More surfers come but a wave still pays the same
-wave_scaling_D14_HealthMultiplier,wave_scaling,D14,HealthMultiplier,18.659,27.99,Special enemies fell behind the towers from wave 9 on
-wave_scaling_D14_XpMultiplier,wave_scaling,D14,XpMultiplier,0.98,0.719,More surfers come but a wave still pays the same
-wave_scaling_D15_XpMultiplier,wave_scaling,D15,XpMultiplier,0.853,0.723,More surfers come but a wave still pays the same
-waves_N01_Surfer_Count,waves,N01_Surfer,Count,54,80,Normal crowds never reached the tank
-waves_N01_Surfer_GroupSize,waves,N01_Surfer,GroupSize,7,8,About eleven groups each so they keep coming
-waves_N02_Surfer_Count,waves,N02_Surfer,Count,90,110,Normal crowds never reached the tank
-waves_N02_Surfer_GroupSize,waves,N02_Surfer,GroupSize,9,10,About eleven groups each so they keep coming
+wave_scaling_N01_XpMultiplier,wave_scaling,N01,XpMultiplier,0.4,0.56,Pays 80 XP instead of 35
+wave_scaling_N02_XpMultiplier,wave_scaling,N02,XpMultiplier,0.4,0.44,Pays 96 XP instead of 58
+wave_scaling_N03_HealthMultiplier,wave_scaling,N03,HealthMultiplier,0.945,0.8316,The crowd is twice as big here and new players still learn
+wave_scaling_N03_XpMultiplier,wave_scaling,N03,XpMultiplier,0.5,0.43,Pays 115 XP instead of 84
+wave_scaling_N04_HealthMultiplier,wave_scaling,N04,HealthMultiplier,1.473,1.296,The crowd is twice as big here and new players still learn
+wave_scaling_N04_XpMultiplier,wave_scaling,N04,XpMultiplier,0.667,0.43,Pays 138 XP instead of 97
+wave_scaling_N05_XpMultiplier,wave_scaling,N05,XpMultiplier,1.053,0.43,Pays 166 XP instead of 118
+wave_scaling_N06_XpMultiplier,wave_scaling,N06,XpMultiplier,0.928,0.35,Pays 199 XP instead of 206
+wave_scaling_N07_XpMultiplier,wave_scaling,N07,XpMultiplier,0.996,0.39,Pays 239 XP instead of 234
+wave_scaling_N08_XpMultiplier,wave_scaling,N08,XpMultiplier,1.042,0.43,Pays 407 XP instead of 301
+wave_scaling_N09_XpMultiplier,wave_scaling,N09,XpMultiplier,0.861,0.35,Pays 344 XP instead of 308
+wave_scaling_N10_XpMultiplier,wave_scaling,N10,XpMultiplier,0.881,0.31,Pays 413 XP instead of 438
+wave_scaling_N11_XpMultiplier,wave_scaling,N11,XpMultiplier,1.103,0.32,Pays 495 XP instead of 692
+wave_scaling_N12_XpMultiplier,wave_scaling,N12,XpMultiplier,1.288,0.40,Pays 594 XP instead of 718
+wave_scaling_N13_XpMultiplier,wave_scaling,N13,XpMultiplier,1.109,0.32,Pays 713 XP instead of 816
+wave_scaling_N14_XpMultiplier,wave_scaling,N14,XpMultiplier,0.887,0.30,Pays 856 XP instead of 1225
+wave_scaling_N15_XpMultiplier,wave_scaling,N15,XpMultiplier,0.84,0.30,Pays 1027 XP instead of 1297
+wave_scaling_R01_XpMultiplier,wave_scaling,R01,XpMultiplier,0.4,0.56,Pays 80 XP instead of 38
+wave_scaling_R02_XpMultiplier,wave_scaling,R02,XpMultiplier,0.4,0.42,Pays 96 XP instead of 64
+wave_scaling_R03_XpMultiplier,wave_scaling,R03,XpMultiplier,0.5,0.50,Pays 115 XP instead of 80
+wave_scaling_R04_XpMultiplier,wave_scaling,R04,XpMultiplier,0.667,0.47,Pays 138 XP instead of 122
+wave_scaling_R05_XpMultiplier,wave_scaling,R05,XpMultiplier,1.098,0.40,Pays 166 XP instead of 126
+wave_scaling_R06_XpMultiplier,wave_scaling,R06,XpMultiplier,0.936,0.34,Pays 199 XP instead of 226
+wave_scaling_R07_XpMultiplier,wave_scaling,R07,XpMultiplier,1.013,0.39,Pays 239 XP instead of 256
+wave_scaling_R08_XpMultiplier,wave_scaling,R08,XpMultiplier,1.081,0.46,Pays 407 XP instead of 351
+wave_scaling_R09_XpMultiplier,wave_scaling,R09,XpMultiplier,0.662,0.30,Pays 344 XP instead of 399
+wave_scaling_R10_XpMultiplier,wave_scaling,R10,XpMultiplier,0.902,0.34,Pays 413 XP instead of 496
+wave_scaling_R11_XpMultiplier,wave_scaling,R11,XpMultiplier,0.796,0.48,Pays 495 XP instead of 444
+wave_scaling_R12_XpMultiplier,wave_scaling,R12,XpMultiplier,1.777,0.50,Pays 594 XP instead of 768
+wave_scaling_R13_XpMultiplier,wave_scaling,R13,XpMultiplier,0.928,0.34,Pays 713 XP instead of 729
+wave_scaling_R14_XpMultiplier,wave_scaling,R14,XpMultiplier,0.854,0.34,Pays 856 XP instead of 1169
+wave_scaling_R15_XpMultiplier,wave_scaling,R15,XpMultiplier,0.765,0.36,Pays 1027 XP instead of 1212
+wave_scaling_D01_XpMultiplier,wave_scaling,D01,XpMultiplier,0.4,0.43,Pays 80 XP instead of 42
+wave_scaling_D02_XpMultiplier,wave_scaling,D02,XpMultiplier,0.4,0.34,Pays 96 XP instead of 79
+wave_scaling_D03_XpMultiplier,wave_scaling,D03,XpMultiplier,0.5,0.43,Pays 115 XP instead of 82
+wave_scaling_D04_XpMultiplier,wave_scaling,D04,XpMultiplier,0.667,0.35,Pays 138 XP instead of 147
+wave_scaling_D05_XpMultiplier,wave_scaling,D05,XpMultiplier,1.434,0.40,Pays 166 XP instead of 160
+wave_scaling_D06_XpMultiplier,wave_scaling,D06,XpMultiplier,0.993,0.33,Pays 199 XP instead of 230
+wave_scaling_D07_XpMultiplier,wave_scaling,D07,XpMultiplier,1.163,0.39,Pays 239 XP instead of 280
+wave_scaling_D08_XpMultiplier,wave_scaling,D08,XpMultiplier,1.074,0.39,Pays 407 XP instead of 364
+wave_scaling_D09_XpMultiplier,wave_scaling,D09,XpMultiplier,0.63,0.32,Pays 344 XP instead of 321
+wave_scaling_D10_XpMultiplier,wave_scaling,D10,XpMultiplier,1.048,0.32,Pays 413 XP instead of 558
+wave_scaling_D11_XpMultiplier,wave_scaling,D11,XpMultiplier,1.546,0.39,Pays 495 XP instead of 603
+wave_scaling_D12_XpMultiplier,wave_scaling,D12,XpMultiplier,1.322,0.39,Pays 594 XP instead of 895
+wave_scaling_D13_XpMultiplier,wave_scaling,D13,XpMultiplier,1.029,0.38,Pays 713 XP instead of 772
+wave_scaling_D14_XpMultiplier,wave_scaling,D14,XpMultiplier,0.98,0.35,Pays 856 XP instead of 1356
+wave_scaling_D15_XpMultiplier,wave_scaling,D15,XpMultiplier,0.853,0.34,Pays 1027 XP instead of 1528
+waves_N01_Surfer_Count,waves,N01_Surfer,Count,54,90,Many more surfers instead of stronger ones
+waves_N01_Surfer_GroupSize,waves,N01_Surfer,GroupSize,7,8,About a dozen groups so they keep coming
+waves_N02_Surfer_Count,waves,N02_Surfer,Count,90,120,Many more surfers instead of stronger ones
+waves_N02_Surfer_GroupSize,waves,N02_Surfer,GroupSize,9,11,About a dozen groups so they keep coming
 waves_N02_Noodles_Mode,waves,N02_Noodles,Mode,Off,Normal,New row. Off means that nobody from it comes
-waves_N03_Surfer_Count,waves,N03_Surfer,Count,72,90,Normal crowds never reached the tank
-waves_N03_Noodles_Count,waves,N03_Noodles,Count,12,45,Normal crowds never reached the tank
-waves_N03_Noodles_GroupSize,waves,N03_Noodles,GroupSize,8,5,About eleven groups each so they keep coming
-waves_N04_Surfer_Count,waves,N04_Surfer,Count,58,95,Normal crowds never reached the tank
-waves_N04_Surfer_GroupSize,waves,N04_Surfer,GroupSize,6,8,About eleven groups each so they keep coming
-waves_N04_Noodles_Count,waves,N04_Noodles,Count,23,72,Normal crowds never reached the tank
-waves_N04_Noodles_GroupSize,waves,N04_Noodles,GroupSize,6,7,About eleven groups each so they keep coming
-waves_N05_Surfer_Count,waves,N05_Surfer,Count,23,60,Normal crowds never reached the tank
-waves_N05_Surfer_GroupSize,waves,N05_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
-waves_N05_Noodles_Count,waves,N05_Noodles,Count,34,100,Normal crowds never reached the tank
-waves_N05_Noodles_GroupSize,waves,N05_Noodles,GroupSize,4,9,About eleven groups each so they keep coming
-waves_N05_Kite_Count,waves,N05_Kite,Count,4,3,Normal crowds never reached the tank
-waves_N05_Kite_GroupSize,waves,N05_Kite,GroupSize,2,1,About eleven groups each so they keep coming
-waves_N06_Surfer_Count,waves,N06_Surfer,Count,30,60,Normal crowds never reached the tank
-waves_N06_Surfer_GroupSize,waves,N06_Surfer,GroupSize,4,6,About eleven groups each so they keep coming
-waves_N06_Noodles_Count,waves,N06_Noodles,Count,44,140,Normal crowds never reached the tank
-waves_N06_Noodles_GroupSize,waves,N06_Noodles,GroupSize,4,13,About eleven groups each so they keep coming
-waves_N06_Kitchen_Count,waves,N06_Kitchen,Count,1,3,Normal crowds never reached the tank
-waves_N06_Kitchen_GroupSize,waves,N06_Kitchen,GroupSize,4,1,About eleven groups each so they keep coming
-waves_N07_Surfer_Count,waves,N07_Surfer,Count,34,60,Normal crowds never reached the tank
-waves_N07_Surfer_GroupSize,waves,N07_Surfer,GroupSize,4,6,About eleven groups each so they keep coming
-waves_N07_Noodles_Count,waves,N07_Noodles,Count,48,140,Normal crowds never reached the tank
-waves_N07_Noodles_GroupSize,waves,N07_Noodles,GroupSize,4,13,About eleven groups each so they keep coming
-waves_N07_Kitchen_Count,waves,N07_Kitchen,Count,2,3,Normal crowds never reached the tank
-waves_N07_Kitchen_GroupSize,waves,N07_Kitchen,GroupSize,4,1,About eleven groups each so they keep coming
-waves_N08_Surfer_Count,waves,N08_Surfer,Count,35,60,Normal crowds never reached the tank
-waves_N08_Surfer_GroupSize,waves,N08_Surfer,GroupSize,4,6,About eleven groups each so they keep coming
-waves_N08_Noodles_Count,waves,N08_Noodles,Count,40,130,Normal crowds never reached the tank
-waves_N08_Noodles_GroupSize,waves,N08_Noodles,GroupSize,4,12,About eleven groups each so they keep coming
-waves_N08_Kitchen_Count,waves,N08_Kitchen,Count,3,7,Normal crowds never reached the tank
-waves_N08_Kitchen_GroupSize,waves,N08_Kitchen,GroupSize,4,1,About eleven groups each so they keep coming
-waves_N09_Surfer_Count,waves,N09_Surfer,Count,36,60,Normal crowds never reached the tank
-waves_N09_Surfer_GroupSize,waves,N09_Surfer,GroupSize,4,6,About eleven groups each so they keep coming
-waves_N09_Noodles_Count,waves,N09_Noodles,Count,48,130,Normal crowds never reached the tank
-waves_N09_Noodles_GroupSize,waves,N09_Noodles,GroupSize,4,11,About eleven groups each so they keep coming
-waves_N09_Kitchen_Count,waves,N09_Kitchen,Count,6,45,Normal crowds never reached the tank
-waves_N10_Surfer_Count,waves,N10_Surfer,Count,124,240,Normal crowds never reached the tank
-waves_N10_Surfer_GroupSize,waves,N10_Surfer,GroupSize,10,18,About eleven groups each so they keep coming
-waves_N10_Noodles_Count,waves,N10_Noodles,Count,56,130,Normal crowds never reached the tank
-waves_N10_Noodles_GroupSize,waves,N10_Noodles,GroupSize,4,10,About eleven groups each so they keep coming
-waves_N10_Kitchen_Count,waves,N10_Kitchen,Count,10,85,Normal crowds never reached the tank
-waves_N10_Kitchen_GroupSize,waves,N10_Kitchen,GroupSize,4,6,About eleven groups each so they keep coming
-waves_N11_Surfer_Count,waves,N11_Surfer,Count,38,60,Normal crowds never reached the tank
-waves_N11_Surfer_GroupSize,waves,N11_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
-waves_N11_Noodles_Count,waves,N11_Noodles,Count,42,90,Normal crowds never reached the tank
-waves_N11_Noodles_GroupSize,waves,N11_Noodles,GroupSize,4,7,About eleven groups each so they keep coming
-waves_N11_Kitchen_Count,waves,N11_Kitchen,Count,15,120,Normal crowds never reached the tank
-waves_N11_Kitchen_GroupSize,waves,N11_Kitchen,GroupSize,4,11,About eleven groups each so they keep coming
-waves_N12_Surfer_Count,waves,N12_Surfer,Count,40,60,Normal crowds never reached the tank
-waves_N12_Surfer_GroupSize,waves,N12_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
-waves_N12_Noodles_Count,waves,N12_Noodles,Count,37,80,Normal crowds never reached the tank
-waves_N12_Noodles_GroupSize,waves,N12_Noodles,GroupSize,4,6,About eleven groups each so they keep coming
-waves_N12_Kitchen_Count,waves,N12_Kitchen,Count,23,122,Normal crowds never reached the tank
-waves_N12_Kitchen_GroupSize,waves,N12_Kitchen,GroupSize,4,11,About eleven groups each so they keep coming
-waves_N13_Surfer_Count,waves,N13_Surfer,Count,195,240,Normal crowds never reached the tank
-waves_N13_Surfer_GroupSize,waves,N13_Surfer,GroupSize,13,16,About eleven groups each so they keep coming
-waves_N13_Noodles_Count,waves,N13_Noodles,Count,56,100,Normal crowds never reached the tank
-waves_N13_Noodles_GroupSize,waves,N13_Noodles,GroupSize,4,7,About eleven groups each so they keep coming
-waves_N13_Kitchen_Count,waves,N13_Kitchen,Count,49,300,Normal crowds never reached the tank
-waves_N13_Kitchen_GroupSize,waves,N13_Kitchen,GroupSize,4,21,About eleven groups each so they keep coming
-waves_N14_Kitchen_Count,waves,N14_Kitchen,Count,92,330,Normal crowds never reached the tank
-waves_N14_Kitchen_GroupSize,waves,N14_Kitchen,GroupSize,6,24,About eleven groups each so they keep coming
-waves_N15_Kitchen_Count,waves,N15_Kitchen,Count,152,340,Normal crowds never reached the tank
-waves_N15_Kitchen_GroupSize,waves,N15_Kitchen,GroupSize,9,24,About eleven groups each so they keep coming
-waves_R01_Surfer_Count,waves,R01_Surfer,Count,60,89,Normal crowds never reached the tank
-waves_R01_Surfer_GroupSize,waves,R01_Surfer,GroupSize,7,8,About eleven groups each so they keep coming
-waves_R02_Surfer_Count,waves,R02_Surfer,Count,94,115,Normal crowds never reached the tank
-waves_R02_Surfer_GroupSize,waves,R02_Surfer,GroupSize,9,10,About eleven groups each so they keep coming
-waves_R02_Noodles_Count,waves,R02_Noodles,Count,5,28,Normal crowds never reached the tank
-waves_R02_Noodles_GroupSize,waves,R02_Noodles,GroupSize,5,3,About eleven groups each so they keep coming
-waves_R03_Surfer_Count,waves,R03_Surfer,Count,68,85,Normal crowds never reached the tank
-waves_R03_Noodles_Count,waves,R03_Noodles,Count,16,55,Normal crowds never reached the tank
-waves_R03_Noodles_GroupSize,waves,R03_Noodles,GroupSize,8,5,About eleven groups each so they keep coming
-waves_R04_Surfer_Count,waves,R04_Surfer,Count,54,88,Normal crowds never reached the tank
-waves_R04_Surfer_GroupSize,waves,R04_Surfer,GroupSize,6,8,About eleven groups each so they keep coming
-waves_R04_Noodles_Count,waves,R04_Noodles,Count,30,59,Normal crowds never reached the tank
-waves_R04_Noodles_GroupSize,waves,R04_Noodles,GroupSize,6,5,About eleven groups each so they keep coming
-waves_R05_Surfer_Count,waves,R05_Surfer,Count,23,60,Normal crowds never reached the tank
-waves_R05_Surfer_GroupSize,waves,R05_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
-waves_R05_Noodles_Count,waves,R05_Noodles,Count,34,119,Normal crowds never reached the tank
-waves_R05_Noodles_GroupSize,waves,R05_Noodles,GroupSize,4,11,About eleven groups each so they keep coming
-waves_R05_Kitchen_GroupSize,waves,R05_Kitchen,GroupSize,4,1,About eleven groups each so they keep coming
-waves_R06_Surfer_Count,waves,R06_Surfer,Count,30,60,Normal crowds never reached the tank
-waves_R06_Surfer_GroupSize,waves,R06_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
-waves_R06_Noodles_Count,waves,R06_Noodles,Count,43,140,Normal crowds never reached the tank
-waves_R06_Noodles_GroupSize,waves,R06_Noodles,GroupSize,4,13,About eleven groups each so they keep coming
-waves_R06_Kitchen_GroupSize,waves,R06_Kitchen,GroupSize,4,1,About eleven groups each so they keep coming
-waves_R07_Surfer_Count,waves,R07_Surfer,Count,34,60,Normal crowds never reached the tank
-waves_R07_Surfer_GroupSize,waves,R07_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
-waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,140,Normal crowds never reached the tank
-waves_R07_Noodles_GroupSize,waves,R07_Noodles,GroupSize,4,13,About eleven groups each so they keep coming
-waves_R07_Kitchen_Count,waves,R07_Kitchen,Count,3,1,Normal crowds never reached the tank
-waves_R07_Kitchen_GroupSize,waves,R07_Kitchen,GroupSize,4,1,About eleven groups each so they keep coming
-waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,60,Normal crowds never reached the tank
-waves_R08_Surfer_GroupSize,waves,R08_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
-waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,130,Normal crowds never reached the tank
-waves_R08_Noodles_GroupSize,waves,R08_Noodles,GroupSize,4,12,About eleven groups each so they keep coming
-waves_R08_Kitchen_Count,waves,R08_Kitchen,Count,4,2,Normal crowds never reached the tank
-waves_R08_Kitchen_GroupSize,waves,R08_Kitchen,GroupSize,4,1,About eleven groups each so they keep coming
-waves_R09_Surfer_Count,waves,R09_Surfer,Count,38,63,Normal crowds never reached the tank
-waves_R09_Surfer_GroupSize,waves,R09_Surfer,GroupSize,4,6,About eleven groups each so they keep coming
-waves_R09_Noodles_Count,waves,R09_Noodles,Count,48,130,Normal crowds never reached the tank
-waves_R09_Noodles_GroupSize,waves,R09_Noodles,GroupSize,4,12,About eleven groups each so they keep coming
-waves_R09_Kitchen_Count,waves,R09_Kitchen,Count,9,33,Normal crowds never reached the tank
-waves_R09_Kitchen_GroupSize,waves,R09_Kitchen,GroupSize,4,3,About eleven groups each so they keep coming
-waves_R10_Surfer_Count,waves,R10_Surfer,Count,124,240,Normal crowds never reached the tank
-waves_R10_Surfer_GroupSize,waves,R10_Surfer,GroupSize,10,22,About eleven groups each so they keep coming
-waves_R10_Noodles_Count,waves,R10_Noodles,Count,53,130,Normal crowds never reached the tank
-waves_R10_Noodles_GroupSize,waves,R10_Noodles,GroupSize,4,12,About eleven groups each so they keep coming
-waves_R10_Kitchen_Count,waves,R10_Kitchen,Count,13,53,Normal crowds never reached the tank
-waves_R10_Kitchen_GroupSize,waves,R10_Kitchen,GroupSize,4,5,About eleven groups each so they keep coming
-waves_R11_Surfer_Count,waves,R11_Surfer,Count,40,63,Normal crowds never reached the tank
-waves_R11_Surfer_GroupSize,waves,R11_Surfer,GroupSize,4,6,About eleven groups each so they keep coming
-waves_R11_Noodles_Count,waves,R11_Noodles,Count,40,90,Normal crowds never reached the tank
-waves_R11_Noodles_GroupSize,waves,R11_Noodles,GroupSize,4,8,About eleven groups each so they keep coming
-waves_R11_Kitchen_Count,waves,R11_Kitchen,Count,20,73,Normal crowds never reached the tank
-waves_R11_Kitchen_GroupSize,waves,R11_Kitchen,GroupSize,4,7,About eleven groups each so they keep coming
-waves_R12_Surfer_Count,waves,R12_Surfer,Count,36,54,Normal crowds never reached the tank
-waves_R12_Surfer_GroupSize,waves,R12_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
-waves_R12_Noodles_Count,waves,R12_Noodles,Count,28,80,Normal crowds never reached the tank
-waves_R12_Noodles_GroupSize,waves,R12_Noodles,GroupSize,4,7,About eleven groups each so they keep coming
-waves_R12_Kitchen_Count,waves,R12_Kitchen,Count,26,104,Normal crowds never reached the tank
-waves_R12_Kitchen_GroupSize,waves,R12_Kitchen,GroupSize,4,9,About eleven groups each so they keep coming
-waves_R13_Surfer_Count,waves,R13_Surfer,Count,195,240,Normal crowds never reached the tank
-waves_R13_Surfer_GroupSize,waves,R13_Surfer,GroupSize,13,22,About eleven groups each so they keep coming
-waves_R13_Noodles_Count,waves,R13_Noodles,Count,45,100,Normal crowds never reached the tank
-waves_R13_Noodles_GroupSize,waves,R13_Noodles,GroupSize,4,9,About eleven groups each so they keep coming
-waves_R13_Kitchen_Count,waves,R13_Kitchen,Count,60,303,Normal crowds never reached the tank
-waves_R13_Kitchen_GroupSize,waves,R13_Kitchen,GroupSize,4,28,About eleven groups each so they keep coming
-waves_R14_Surfer_GroupSize,waves,R14_Surfer,GroupSize,5,7,About eleven groups each so they keep coming
-waves_R14_Noodles_Count,waves,R14_Noodles,Count,42,54,Normal crowds never reached the tank
-waves_R14_Noodles_GroupSize,waves,R14_Noodles,GroupSize,4,5,About eleven groups each so they keep coming
-waves_R14_Kitchen_Count,waves,R14_Kitchen,Count,104,298,Normal crowds never reached the tank
-waves_R14_Kitchen_GroupSize,waves,R14_Kitchen,GroupSize,7,27,About eleven groups each so they keep coming
-waves_R15_Surfer_GroupSize,waves,R15_Surfer,GroupSize,6,10,About eleven groups each so they keep coming
-waves_R15_Noodles_Count,waves,R15_Noodles,Count,35,43,Normal crowds never reached the tank
-waves_R15_Kitchen_Count,waves,R15_Kitchen,Count,160,289,Normal crowds never reached the tank
-waves_R15_Kitchen_GroupSize,waves,R15_Kitchen,GroupSize,9,26,About eleven groups each so they keep coming
-waves_D01_Surfer_Count,waves,D01_Surfer,Count,66,108,Normal crowds never reached the tank
-waves_D01_Surfer_GroupSize,waves,D01_Surfer,GroupSize,7,10,About eleven groups each so they keep coming
-waves_D02_Surfer_Count,waves,D02_Surfer,Count,108,132,Normal crowds never reached the tank
-waves_D02_Surfer_GroupSize,waves,D02_Surfer,GroupSize,9,12,About eleven groups each so they keep coming
+waves_N03_Surfer_Count,waves,N03_Surfer,Count,72,105,Many more surfers instead of stronger ones
+waves_N03_Surfer_GroupSize,waves,N03_Surfer,GroupSize,8,10,About a dozen groups so they keep coming
+waves_N03_Noodles_Count,waves,N03_Noodles,Count,12,38,Many more surfers instead of stronger ones
+waves_N03_Noodles_GroupSize,waves,N03_Noodles,GroupSize,8,4,About a dozen groups so they keep coming
+waves_N04_Surfer_Count,waves,N04_Surfer,Count,58,125,Many more surfers instead of stronger ones
+waves_N04_Surfer_GroupSize,waves,N04_Surfer,GroupSize,6,11,About a dozen groups so they keep coming
+waves_N04_Noodles_Count,waves,N04_Noodles,Count,23,62,Many more surfers instead of stronger ones
+waves_N05_Surfer_Count,waves,N05_Surfer,Count,23,110,Many more surfers instead of stronger ones
+waves_N05_Surfer_GroupSize,waves,N05_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
+waves_N05_Noodles_Count,waves,N05_Noodles,Count,34,110,Many more surfers instead of stronger ones
+waves_N05_Noodles_GroupSize,waves,N05_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
+waves_N05_Kite_Count,waves,N05_Kite,Count,4,3,It hurt the tank more than anybody else in this wave
+waves_N05_Kite_GroupSize,waves,N05_Kite,GroupSize,2,1,About a dozen groups so they keep coming
+waves_N06_Surfer_Count,waves,N06_Surfer,Count,30,120,Many more surfers instead of stronger ones
+waves_N06_Surfer_GroupSize,waves,N06_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_N06_Noodles_Count,waves,N06_Noodles,Count,44,150,Many more surfers instead of stronger ones
+waves_N06_Noodles_GroupSize,waves,N06_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_N06_Kitchen_Count,waves,N06_Kitchen,Count,1,4,Many more surfers instead of stronger ones
+waves_N06_Kitchen_GroupSize,waves,N06_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
+waves_N07_Surfer_Count,waves,N07_Surfer,Count,34,130,Many more surfers instead of stronger ones
+waves_N07_Surfer_GroupSize,waves,N07_Surfer,GroupSize,4,12,About a dozen groups so they keep coming
+waves_N07_Noodles_Count,waves,N07_Noodles,Count,48,155,Many more surfers instead of stronger ones
+waves_N07_Noodles_GroupSize,waves,N07_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_N07_Kitchen_Count,waves,N07_Kitchen,Count,2,6,Many more surfers instead of stronger ones
+waves_N07_Kitchen_GroupSize,waves,N07_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
+waves_N08_Surfer_Count,waves,N08_Surfer,Count,35,130,Many more surfers instead of stronger ones
+waves_N08_Surfer_GroupSize,waves,N08_Surfer,GroupSize,4,12,About a dozen groups so they keep coming
+waves_N08_Noodles_Count,waves,N08_Noodles,Count,40,150,Many more surfers instead of stronger ones
+waves_N08_Noodles_GroupSize,waves,N08_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_N08_Kitchen_Count,waves,N08_Kitchen,Count,3,7,Many more surfers instead of stronger ones
+waves_N08_Kitchen_GroupSize,waves,N08_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
+waves_N09_Surfer_Count,waves,N09_Surfer,Count,36,140,Many more surfers instead of stronger ones
+waves_N09_Surfer_GroupSize,waves,N09_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
+waves_N09_Noodles_Count,waves,N09_Noodles,Count,48,150,Many more surfers instead of stronger ones
+waves_N09_Noodles_GroupSize,waves,N09_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_N09_Kitchen_Count,waves,N09_Kitchen,Count,6,90,Many more surfers instead of stronger ones
+waves_N09_Kitchen_GroupSize,waves,N09_Kitchen,GroupSize,4,8,About a dozen groups so they keep coming
+waves_N10_Surfer_Count,waves,N10_Surfer,Count,124,280,Many more surfers instead of stronger ones
+waves_N10_Surfer_GroupSize,waves,N10_Surfer,GroupSize,10,25,About a dozen groups so they keep coming
+waves_N10_Noodles_Count,waves,N10_Noodles,Count,56,150,Many more surfers instead of stronger ones
+waves_N10_Noodles_GroupSize,waves,N10_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_N10_Kitchen_Count,waves,N10_Kitchen,Count,10,140,Many more surfers instead of stronger ones
+waves_N10_Kitchen_GroupSize,waves,N10_Kitchen,GroupSize,4,12,About a dozen groups so they keep coming
+waves_N11_Surfer_Count,waves,N11_Surfer,Count,38,140,Many more surfers instead of stronger ones
+waves_N11_Surfer_GroupSize,waves,N11_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
+waves_N11_Noodles_Count,waves,N11_Noodles,Count,42,120,Many more surfers instead of stronger ones
+waves_N11_Noodles_GroupSize,waves,N11_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
+waves_N11_Kitchen_Count,waves,N11_Kitchen,Count,15,200,Many more surfers instead of stronger ones
+waves_N11_Kitchen_GroupSize,waves,N11_Kitchen,GroupSize,4,17,About a dozen groups so they keep coming
+waves_N12_Surfer_Count,waves,N12_Surfer,Count,40,140,Many more surfers instead of stronger ones
+waves_N12_Surfer_GroupSize,waves,N12_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
+waves_N12_Noodles_Count,waves,N12_Noodles,Count,37,110,Many more surfers instead of stronger ones
+waves_N12_Noodles_GroupSize,waves,N12_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
+waves_N12_Kitchen_Count,waves,N12_Kitchen,Count,23,230,Many more surfers instead of stronger ones
+waves_N12_Kitchen_GroupSize,waves,N12_Kitchen,GroupSize,4,19,About a dozen groups so they keep coming
+waves_N13_Surfer_Count,waves,N13_Surfer,Count,195,300,Many more surfers instead of stronger ones
+waves_N13_Surfer_GroupSize,waves,N13_Surfer,GroupSize,13,27,About a dozen groups so they keep coming
+waves_N13_Noodles_Count,waves,N13_Noodles,Count,56,130,Many more surfers instead of stronger ones
+waves_N13_Noodles_GroupSize,waves,N13_Noodles,GroupSize,4,12,About a dozen groups so they keep coming
+waves_N13_Kitchen_Count,waves,N13_Kitchen,Count,49,420,Many more surfers instead of stronger ones
+waves_N13_Kitchen_GroupSize,waves,N13_Kitchen,GroupSize,4,35,About a dozen groups so they keep coming
+waves_N14_Surfer_Count,waves,N14_Surfer,Count,79,160,Many more surfers instead of stronger ones
+waves_N14_Surfer_GroupSize,waves,N14_Surfer,GroupSize,5,15,About a dozen groups so they keep coming
+waves_N14_Noodles_Count,waves,N14_Noodles,Count,54,100,Many more surfers instead of stronger ones
+waves_N14_Noodles_GroupSize,waves,N14_Noodles,GroupSize,4,9,About a dozen groups so they keep coming
+waves_N14_Kitchen_Count,waves,N14_Kitchen,Count,92,480,Many more surfers instead of stronger ones
+waves_N14_Kitchen_GroupSize,waves,N14_Kitchen,GroupSize,6,40,About a dozen groups so they keep coming
+waves_N15_Surfer_Count,waves,N15_Surfer,Count,105,200,Many more surfers instead of stronger ones
+waves_N15_Surfer_GroupSize,waves,N15_Surfer,GroupSize,6,18,About a dozen groups so they keep coming
+waves_N15_Noodles_Count,waves,N15_Noodles,Count,43,90,Many more surfers instead of stronger ones
+waves_N15_Noodles_GroupSize,waves,N15_Noodles,GroupSize,4,8,About a dozen groups so they keep coming
+waves_N15_Kitchen_Count,waves,N15_Kitchen,Count,152,560,Many more surfers instead of stronger ones
+waves_N15_Kitchen_GroupSize,waves,N15_Kitchen,GroupSize,9,47,About a dozen groups so they keep coming
+waves_R01_Surfer_Count,waves,R01_Surfer,Count,60,90,Many more surfers instead of stronger ones
+waves_R01_Surfer_GroupSize,waves,R01_Surfer,GroupSize,7,8,About a dozen groups so they keep coming
+waves_R02_Surfer_Count,waves,R02_Surfer,Count,94,125,Many more surfers instead of stronger ones
+waves_R02_Surfer_GroupSize,waves,R02_Surfer,GroupSize,9,11,About a dozen groups so they keep coming
+waves_R02_Noodles_Count,waves,R02_Noodles,Count,5,16,Many more surfers instead of stronger ones
+waves_R02_Noodles_GroupSize,waves,R02_Noodles,GroupSize,5,1,About a dozen groups so they keep coming
+waves_R03_Surfer_Count,waves,R03_Surfer,Count,68,99,Many more surfers instead of stronger ones
+waves_R03_Surfer_GroupSize,waves,R03_Surfer,GroupSize,8,9,About a dozen groups so they keep coming
+waves_R03_Noodles_Count,waves,R03_Noodles,Count,16,27,Many more surfers instead of stronger ones
+waves_R03_Noodles_GroupSize,waves,R03_Noodles,GroupSize,8,2,About a dozen groups so they keep coming
+waves_R04_Surfer_Count,waves,R04_Surfer,Count,54,116,Many more surfers instead of stronger ones
+waves_R04_Surfer_GroupSize,waves,R04_Surfer,GroupSize,6,11,About a dozen groups so they keep coming
+waves_R04_Noodles_Count,waves,R04_Noodles,Count,30,35,Many more surfers instead of stronger ones
+waves_R04_Noodles_GroupSize,waves,R04_Noodles,GroupSize,6,3,About a dozen groups so they keep coming
+waves_R05_Surfer_Count,waves,R05_Surfer,Count,23,110,Many more surfers instead of stronger ones
+waves_R05_Surfer_GroupSize,waves,R05_Surfer,GroupSize,4,10,About a dozen groups so they keep coming
+waves_R05_Noodles_Count,waves,R05_Noodles,Count,34,124,Many more surfers instead of stronger ones
+waves_R05_Noodles_GroupSize,waves,R05_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R05_Kitchen_GroupSize,waves,R05_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
+waves_R06_Surfer_Count,waves,R06_Surfer,Count,30,120,Many more surfers instead of stronger ones
+waves_R06_Surfer_GroupSize,waves,R06_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R06_Noodles_Count,waves,R06_Noodles,Count,43,150,Many more surfers instead of stronger ones
+waves_R06_Noodles_GroupSize,waves,R06_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_R06_Kitchen_GroupSize,waves,R06_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
+waves_R07_Surfer_Count,waves,R07_Surfer,Count,34,130,Many more surfers instead of stronger ones
+waves_R07_Surfer_GroupSize,waves,R07_Surfer,GroupSize,4,12,About a dozen groups so they keep coming
+waves_R07_Noodles_Count,waves,R07_Noodles,Count,47,153,Many more surfers instead of stronger ones
+waves_R07_Noodles_GroupSize,waves,R07_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_R07_Kitchen_Count,waves,R07_Kitchen,Count,3,1,Makes room for the others
+waves_R07_Kitchen_GroupSize,waves,R07_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
+waves_R08_Surfer_Count,waves,R08_Surfer,Count,35,130,Many more surfers instead of stronger ones
+waves_R08_Surfer_GroupSize,waves,R08_Surfer,GroupSize,4,12,About a dozen groups so they keep coming
+waves_R08_Noodles_Count,waves,R08_Noodles,Count,39,115,Many more surfers instead of stronger ones
+waves_R08_Noodles_GroupSize,waves,R08_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
+waves_R08_Kitchen_Count,waves,R08_Kitchen,Count,4,1,Makes room for the others
+waves_R08_Kitchen_GroupSize,waves,R08_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
+waves_R09_Surfer_Count,waves,R09_Surfer,Count,38,148,Many more surfers instead of stronger ones
+waves_R09_Surfer_GroupSize,waves,R09_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
+waves_R09_Noodles_Count,waves,R09_Noodles,Count,48,150,Many more surfers instead of stronger ones
+waves_R09_Noodles_GroupSize,waves,R09_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_R09_Kitchen_Count,waves,R09_Kitchen,Count,9,59,Many more surfers instead of stronger ones
+waves_R09_Kitchen_GroupSize,waves,R09_Kitchen,GroupSize,4,5,About a dozen groups so they keep coming
+waves_R10_Surfer_Count,waves,R10_Surfer,Count,124,280,Many more surfers instead of stronger ones
+waves_R10_Surfer_GroupSize,waves,R10_Surfer,GroupSize,10,25,About a dozen groups so they keep coming
+waves_R10_Noodles_Count,waves,R10_Noodles,Count,53,150,Many more surfers instead of stronger ones
+waves_R10_Noodles_GroupSize,waves,R10_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_R10_Kitchen_Count,waves,R10_Kitchen,Count,13,79,Many more surfers instead of stronger ones
+waves_R10_Kitchen_GroupSize,waves,R10_Kitchen,GroupSize,4,7,About a dozen groups so they keep coming
+waves_R11_Surfer_Count,waves,R11_Surfer,Count,40,147,Many more surfers instead of stronger ones
+waves_R11_Surfer_GroupSize,waves,R11_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
+waves_R11_Noodles_Count,waves,R11_Noodles,Count,40,120,Many more surfers instead of stronger ones
+waves_R11_Noodles_GroupSize,waves,R11_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R11_Kitchen_Count,waves,R11_Kitchen,Count,20,99,Many more surfers instead of stronger ones
+waves_R11_Kitchen_GroupSize,waves,R11_Kitchen,GroupSize,4,9,About a dozen groups so they keep coming
+waves_R11_Rubber_Count,waves,R11_Rubber,Count,68,50,It hurt the tank more than anybody else in this wave
+waves_R12_Surfer_Count,waves,R12_Surfer,Count,36,126,Many more surfers instead of stronger ones
+waves_R12_Surfer_GroupSize,waves,R12_Surfer,GroupSize,4,11,About a dozen groups so they keep coming
+waves_R12_Noodles_Count,waves,R12_Noodles,Count,28,110,Many more surfers instead of stronger ones
+waves_R12_Noodles_GroupSize,waves,R12_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
+waves_R12_Kitchen_Count,waves,R12_Kitchen,Count,26,171,Many more surfers instead of stronger ones
+waves_R12_Kitchen_GroupSize,waves,R12_Kitchen,GroupSize,4,16,About a dozen groups so they keep coming
+waves_R13_Surfer_Count,waves,R13_Surfer,Count,195,300,Many more surfers instead of stronger ones
+waves_R13_Surfer_GroupSize,waves,R13_Surfer,GroupSize,13,27,About a dozen groups so they keep coming
+waves_R13_Noodles_Count,waves,R13_Noodles,Count,45,130,Many more surfers instead of stronger ones
+waves_R13_Noodles_GroupSize,waves,R13_Noodles,GroupSize,4,12,About a dozen groups so they keep coming
+waves_R13_Kitchen_Count,waves,R13_Kitchen,Count,60,370,Many more surfers instead of stronger ones
+waves_R13_Kitchen_GroupSize,waves,R13_Kitchen,GroupSize,4,34,About a dozen groups so they keep coming
+waves_R14_Surfer_Count,waves,R14_Surfer,Count,79,160,Many more surfers instead of stronger ones
+waves_R14_Surfer_GroupSize,waves,R14_Surfer,GroupSize,5,15,About a dozen groups so they keep coming
+waves_R14_Noodles_Count,waves,R14_Noodles,Count,42,100,Many more surfers instead of stronger ones
+waves_R14_Noodles_GroupSize,waves,R14_Noodles,GroupSize,4,9,About a dozen groups so they keep coming
+waves_R14_Kitchen_Count,waves,R14_Kitchen,Count,104,371,Many more surfers instead of stronger ones
+waves_R14_Kitchen_GroupSize,waves,R14_Kitchen,GroupSize,7,34,About a dozen groups so they keep coming
+waves_R15_Surfer_Count,waves,R15_Surfer,Count,105,200,Many more surfers instead of stronger ones
+waves_R15_Surfer_GroupSize,waves,R15_Surfer,GroupSize,6,18,About a dozen groups so they keep coming
+waves_R15_Noodles_Count,waves,R15_Noodles,Count,35,90,Many more surfers instead of stronger ones
+waves_R15_Noodles_GroupSize,waves,R15_Noodles,GroupSize,4,8,About a dozen groups so they keep coming
+waves_R15_Kitchen_Count,waves,R15_Kitchen,Count,160,396,Many more surfers instead of stronger ones
+waves_R15_Kitchen_GroupSize,waves,R15_Kitchen,GroupSize,9,36,About a dozen groups so they keep coming
+waves_D01_Surfer_Count,waves,D01_Surfer,Count,66,116,Many more surfers instead of stronger ones
+waves_D01_Surfer_GroupSize,waves,D01_Surfer,GroupSize,7,11,About a dozen groups so they keep coming
+waves_D02_Surfer_Count,waves,D02_Surfer,Count,108,144,Many more surfers instead of stronger ones
+waves_D02_Surfer_GroupSize,waves,D02_Surfer,GroupSize,9,13,About a dozen groups so they keep coming
 waves_D02_Noodles_Mode,waves,D02_Noodles,Mode,Off,Dam,New row. Off means that nobody from it comes
-waves_D03_Surfer_Count,waves,D03_Surfer,Count,83,104,Normal crowds never reached the tank
-waves_D03_Surfer_GroupSize,waves,D03_Surfer,GroupSize,8,9,About eleven groups each so they keep coming
-waves_D03_Noodles_Count,waves,D03_Noodles,Count,9,44,Normal crowds never reached the tank
-waves_D03_Noodles_GroupSize,waves,D03_Noodles,GroupSize,8,4,About eleven groups each so they keep coming
-waves_D04_Surfer_Count,waves,D04_Surfer,Count,71,116,Normal crowds never reached the tank
-waves_D04_Surfer_GroupSize,waves,D04_Surfer,GroupSize,6,11,About eleven groups each so they keep coming
-waves_D04_Noodles_Count,waves,D04_Noodles,Count,19,55,Normal crowds never reached the tank
-waves_D04_Noodles_GroupSize,waves,D04_Noodles,GroupSize,6,5,About eleven groups each so they keep coming
-waves_D05_Surfer_Count,waves,D05_Surfer,Count,35,91,Normal crowds never reached the tank
-waves_D05_Surfer_GroupSize,waves,D05_Surfer,GroupSize,4,8,About eleven groups each so they keep coming
-waves_D05_Noodles_Count,waves,D05_Noodles,Count,24,71,Normal crowds never reached the tank
-waves_D05_Noodles_GroupSize,waves,D05_Noodles,GroupSize,4,6,About eleven groups each so they keep coming
-waves_D06_Surfer_Count,waves,D06_Surfer,Count,37,74,Normal crowds never reached the tank
-waves_D06_Surfer_GroupSize,waves,D06_Surfer,GroupSize,4,7,About eleven groups each so they keep coming
-waves_D06_Kitchen_Mode,waves,D06_Kitchen,Mode,Off,Dam,New row. Off means that nobody from it comes
-waves_D06_Noodles_Count,waves,D06_Noodles,Count,37,140,Normal crowds never reached the tank
-waves_D06_Noodles_GroupSize,waves,D06_Noodles,GroupSize,4,13,About eleven groups each so they keep coming
-waves_D07_Surfer_Count,waves,D07_Surfer,Count,34,60,Normal crowds never reached the tank
-waves_D07_Surfer_GroupSize,waves,D07_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
+waves_D03_Surfer_Count,waves,D03_Surfer,Count,83,121,Many more surfers instead of stronger ones
+waves_D03_Surfer_GroupSize,waves,D03_Surfer,GroupSize,8,11,About a dozen groups so they keep coming
+waves_D03_Noodles_Count,waves,D03_Noodles,Count,9,32,Many more surfers instead of stronger ones
+waves_D03_Noodles_GroupSize,waves,D03_Noodles,GroupSize,8,3,About a dozen groups so they keep coming
+waves_D04_Surfer_Count,waves,D04_Surfer,Count,71,153,Many more surfers instead of stronger ones
+waves_D04_Surfer_GroupSize,waves,D04_Surfer,GroupSize,6,14,About a dozen groups so they keep coming
+waves_D04_Noodles_Count,waves,D04_Noodles,Count,19,42,Many more surfers instead of stronger ones
+waves_D04_Noodles_GroupSize,waves,D04_Noodles,GroupSize,6,4,About a dozen groups so they keep coming
+waves_D05_Surfer_Count,waves,D05_Surfer,Count,35,167,Many more surfers instead of stronger ones
+waves_D05_Surfer_GroupSize,waves,D05_Surfer,GroupSize,4,15,About a dozen groups so they keep coming
+waves_D05_Noodles_Count,waves,D05_Noodles,Count,24,75,Many more surfers instead of stronger ones
+waves_D05_Noodles_GroupSize,waves,D05_Noodles,GroupSize,4,7,About a dozen groups so they keep coming
+waves_D06_Surfer_Count,waves,D06_Surfer,Count,37,148,Many more surfers instead of stronger ones
+waves_D06_Surfer_GroupSize,waves,D06_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
+waves_D06_Noodles_Count,waves,D06_Noodles,Count,37,144,Many more surfers instead of stronger ones
+waves_D06_Noodles_GroupSize,waves,D06_Noodles,GroupSize,4,13,About a dozen groups so they keep coming
+waves_D07_Surfer_Count,waves,D07_Surfer,Count,34,130,Many more surfers instead of stronger ones
+waves_D07_Surfer_GroupSize,waves,D07_Surfer,GroupSize,4,12,About a dozen groups so they keep coming
 waves_D07_Kitchen_Mode,waves,D07_Kitchen,Mode,Off,Dam,New row. Off means that nobody from it comes
-waves_D07_Noodles_Count,waves,D07_Noodles,Count,52,140,Normal crowds never reached the tank
-waves_D07_Noodles_GroupSize,waves,D07_Noodles,GroupSize,5,13,About eleven groups each so they keep coming
-waves_D08_Surfer_Count,waves,D08_Surfer,Count,35,60,Normal crowds never reached the tank
-waves_D08_Surfer_GroupSize,waves,D08_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
-waves_D08_Noodles_Count,waves,D08_Noodles,Count,42,130,Normal crowds never reached the tank
-waves_D08_Noodles_GroupSize,waves,D08_Noodles,GroupSize,4,12,About eleven groups each so they keep coming
-waves_D08_Kitchen_Count,waves,D08_Kitchen,Count,1,4,Normal crowds never reached the tank
-waves_D08_Kitchen_GroupSize,waves,D08_Kitchen,GroupSize,4,1,About eleven groups each so they keep coming
-waves_D09_Surfer_Count,waves,D09_Surfer,Count,40,67,Normal crowds never reached the tank
-waves_D09_Surfer_GroupSize,waves,D09_Surfer,GroupSize,4,6,About eleven groups each so they keep coming
-waves_D09_Noodles_Count,waves,D09_Noodles,Count,57,130,Normal crowds never reached the tank
-waves_D09_Noodles_GroupSize,waves,D09_Noodles,GroupSize,5,12,About eleven groups each so they keep coming
-waves_D09_Kitchen_Count,waves,D09_Kitchen,Count,3,39,Normal crowds never reached the tank
-waves_D10_Surfer_Count,waves,D10_Surfer,Count,124,240,Normal crowds never reached the tank
-waves_D10_Surfer_GroupSize,waves,D10_Surfer,GroupSize,10,22,About eleven groups each so they keep coming
-waves_D10_Noodles_Count,waves,D10_Noodles,Count,61,130,Normal crowds never reached the tank
-waves_D10_Noodles_GroupSize,waves,D10_Noodles,GroupSize,5,12,About eleven groups each so they keep coming
-waves_D10_Kitchen_Count,waves,D10_Kitchen,Count,5,66,Normal crowds never reached the tank
-waves_D10_Kitchen_GroupSize,waves,D10_Kitchen,GroupSize,4,6,About eleven groups each so they keep coming
-waves_D11_Surfer_Count,waves,D11_Surfer,Count,44,69,Normal crowds never reached the tank
-waves_D11_Surfer_GroupSize,waves,D11_Surfer,GroupSize,4,6,About eleven groups each so they keep coming
-waves_D11_Noodles_Count,waves,D11_Noodles,Count,55,90,Normal crowds never reached the tank
-waves_D11_Noodles_GroupSize,waves,D11_Noodles,GroupSize,4,8,About eleven groups each so they keep coming
-waves_D11_Kitchen_Count,waves,D11_Kitchen,Count,11,112,Normal crowds never reached the tank
-waves_D11_Kitchen_GroupSize,waves,D11_Kitchen,GroupSize,4,10,About eleven groups each so they keep coming
-waves_D12_Surfer_Count,waves,D12_Surfer,Count,40,60,Normal crowds never reached the tank
-waves_D12_Surfer_GroupSize,waves,D12_Surfer,GroupSize,4,5,About eleven groups each so they keep coming
-waves_D12_Noodles_Count,waves,D12_Noodles,Count,45,80,Normal crowds never reached the tank
-waves_D12_Noodles_GroupSize,waves,D12_Noodles,GroupSize,4,7,About eleven groups each so they keep coming
-waves_D12_Kitchen_Count,waves,D12_Kitchen,Count,15,97,Normal crowds never reached the tank
-waves_D12_Kitchen_GroupSize,waves,D12_Kitchen,GroupSize,4,9,About eleven groups each so they keep coming
-waves_D13_Surfer_Count,waves,D13_Surfer,Count,198,244,Normal crowds never reached the tank
-waves_D13_Surfer_GroupSize,waves,D13_Surfer,GroupSize,14,22,About eleven groups each so they keep coming
-waves_D13_Noodles_Count,waves,D13_Noodles,Count,74,100,Normal crowds never reached the tank
-waves_D13_Noodles_GroupSize,waves,D13_Noodles,GroupSize,5,9,About eleven groups each so they keep coming
-waves_D13_Kitchen_Count,waves,D13_Kitchen,Count,32,216,Normal crowds never reached the tank
-waves_D13_Kitchen_GroupSize,waves,D13_Kitchen,GroupSize,4,20,About eleven groups each so they keep coming
-waves_D14_Surfer_GroupSize,waves,D14_Surfer,GroupSize,5,7,About eleven groups each so they keep coming
-waves_D14_Noodles_Count,waves,D14_Noodles,Count,88,54,Normal crowds never reached the tank
-waves_D14_Noodles_GroupSize,waves,D14_Noodles,GroupSize,6,5,About eleven groups each so they keep coming
-waves_D14_Kitchen_Count,waves,D14_Kitchen,Count,62,238,Normal crowds never reached the tank
-waves_D14_Kitchen_GroupSize,waves,D14_Kitchen,GroupSize,4,22,About eleven groups each so they keep coming
-waves_D15_Surfer_GroupSize,waves,D15_Surfer,GroupSize,6,10,About eleven groups each so they keep coming
-waves_D15_Noodles_Count,waves,D15_Noodles,Count,109,43,Normal crowds never reached the tank
-waves_D15_Noodles_GroupSize,waves,D15_Noodles,GroupSize,6,4,About eleven groups each so they keep coming
-waves_D15_Kitchen_Count,waves,D15_Kitchen,Count,92,199,Normal crowds never reached the tank
-waves_D15_Kitchen_GroupSize,waves,D15_Kitchen,GroupSize,5,18,About eleven groups each so they keep coming
+waves_D07_Noodles_Count,waves,D07_Noodles,Count,52,155,Many more surfers instead of stronger ones
+waves_D07_Noodles_GroupSize,waves,D07_Noodles,GroupSize,5,14,About a dozen groups so they keep coming
+waves_D08_Surfer_Count,waves,D08_Surfer,Count,35,130,Many more surfers instead of stronger ones
+waves_D08_Surfer_GroupSize,waves,D08_Surfer,GroupSize,4,12,About a dozen groups so they keep coming
+waves_D08_Noodles_Count,waves,D08_Noodles,Count,42,150,Many more surfers instead of stronger ones
+waves_D08_Noodles_GroupSize,waves,D08_Noodles,GroupSize,4,14,About a dozen groups so they keep coming
+waves_D08_Kitchen_GroupSize,waves,D08_Kitchen,GroupSize,4,1,About a dozen groups so they keep coming
+waves_D09_Surfer_Count,waves,D09_Surfer,Count,40,156,Many more surfers instead of stronger ones
+waves_D09_Surfer_GroupSize,waves,D09_Surfer,GroupSize,4,14,About a dozen groups so they keep coming
+waves_D09_Noodles_Count,waves,D09_Noodles,Count,57,150,Many more surfers instead of stronger ones
+waves_D09_Noodles_GroupSize,waves,D09_Noodles,GroupSize,5,14,About a dozen groups so they keep coming
+waves_D09_Kitchen_Count,waves,D09_Kitchen,Count,3,77,Many more surfers instead of stronger ones
+waves_D09_Kitchen_GroupSize,waves,D09_Kitchen,GroupSize,4,7,About a dozen groups so they keep coming
+waves_D10_Surfer_Count,waves,D10_Surfer,Count,124,280,Many more surfers instead of stronger ones
+waves_D10_Surfer_GroupSize,waves,D10_Surfer,GroupSize,10,25,About a dozen groups so they keep coming
+waves_D10_Noodles_Count,waves,D10_Noodles,Count,61,150,Many more surfers instead of stronger ones
+waves_D10_Noodles_GroupSize,waves,D10_Noodles,GroupSize,5,14,About a dozen groups so they keep coming
+waves_D10_Kitchen_Count,waves,D10_Kitchen,Count,5,107,Many more surfers instead of stronger ones
+waves_D10_Kitchen_GroupSize,waves,D10_Kitchen,GroupSize,4,10,About a dozen groups so they keep coming
+waves_D11_Surfer_Count,waves,D11_Surfer,Count,44,162,Many more surfers instead of stronger ones
+waves_D11_Surfer_GroupSize,waves,D11_Surfer,GroupSize,4,15,About a dozen groups so they keep coming
+waves_D11_Noodles_Count,waves,D11_Noodles,Count,55,120,Many more surfers instead of stronger ones
+waves_D11_Noodles_GroupSize,waves,D11_Noodles,GroupSize,4,11,About a dozen groups so they keep coming
+waves_D11_Kitchen_Count,waves,D11_Kitchen,Count,11,187,Many more surfers instead of stronger ones
+waves_D11_Kitchen_GroupSize,waves,D11_Kitchen,GroupSize,4,17,About a dozen groups so they keep coming
+waves_D12_Surfer_Count,waves,D12_Surfer,Count,40,140,Many more surfers instead of stronger ones
+waves_D12_Surfer_GroupSize,waves,D12_Surfer,GroupSize,4,13,About a dozen groups so they keep coming
+waves_D12_Noodles_Count,waves,D12_Noodles,Count,45,110,Many more surfers instead of stronger ones
+waves_D12_Noodles_GroupSize,waves,D12_Noodles,GroupSize,4,10,About a dozen groups so they keep coming
+waves_D12_Kitchen_Count,waves,D12_Kitchen,Count,15,173,Many more surfers instead of stronger ones
+waves_D12_Kitchen_GroupSize,waves,D12_Kitchen,GroupSize,4,16,About a dozen groups so they keep coming
+waves_D13_Surfer_Count,waves,D13_Surfer,Count,198,305,Many more surfers instead of stronger ones
+waves_D13_Surfer_GroupSize,waves,D13_Surfer,GroupSize,14,28,About a dozen groups so they keep coming
+waves_D13_Noodles_Count,waves,D13_Noodles,Count,74,130,Many more surfers instead of stronger ones
+waves_D13_Noodles_GroupSize,waves,D13_Noodles,GroupSize,5,12,About a dozen groups so they keep coming
+waves_D13_Kitchen_Count,waves,D13_Kitchen,Count,32,301,Many more surfers instead of stronger ones
+waves_D13_Kitchen_GroupSize,waves,D13_Kitchen,GroupSize,4,27,About a dozen groups so they keep coming
+waves_D14_Surfer_Count,waves,D14_Surfer,Count,81,164,Many more surfers instead of stronger ones
+waves_D14_Surfer_GroupSize,waves,D14_Surfer,GroupSize,5,15,About a dozen groups so they keep coming
+waves_D14_Noodles_Count,waves,D14_Noodles,Count,88,100,Many more surfers instead of stronger ones
+waves_D14_Noodles_GroupSize,waves,D14_Noodles,GroupSize,6,9,About a dozen groups so they keep coming
+waves_D14_Kitchen_Count,waves,D14_Kitchen,Count,62,344,Many more surfers instead of stronger ones
+waves_D14_Kitchen_GroupSize,waves,D14_Kitchen,GroupSize,4,31,About a dozen groups so they keep coming
+waves_D15_Surfer_Count,waves,D15_Surfer,Count,108,206,Many more surfers instead of stronger ones
+waves_D15_Surfer_GroupSize,waves,D15_Surfer,GroupSize,6,19,About a dozen groups so they keep coming
+waves_D15_Noodles_Count,waves,D15_Noodles,Count,109,90,Makes room for the others
+waves_D15_Noodles_GroupSize,waves,D15_Noodles,GroupSize,6,8,About a dozen groups so they keep coming
+waves_D15_Kitchen_Count,waves,D15_Kitchen,Count,92,296,Many more surfers instead of stronger ones
+waves_D15_Kitchen_GroupSize,waves,D15_Kitchen,GroupSize,5,27,About a dozen groups so they keep coming
+weapon_levels_SharkPack_3_Damage,weapon_levels,SharkPack_3,Damage,13,16,Its damage hardly grew after level 2
+weapon_levels_SharkPack_4_Damage,weapon_levels,SharkPack_4,Damage,13,19,Its damage hardly grew after level 2
+weapon_levels_SharkPack_5_Damage,weapon_levels,SharkPack_5,Damage,13,22,Its damage hardly grew after level 2
+weapon_levels_MeteorLanding_1_Radius,weapon_levels,MeteorLanding_1,Radius,6,5,Six blasts of 30 m with both effects beat up to 28 people in one landing
+weapon_levels_MeteorLanding_2_Radius,weapon_levels,MeteorLanding_2,Radius,6.5,5.4,Six blasts of 30 m with both effects beat up to 28 people in one landing
+weapon_levels_MeteorLanding_3_Radius,weapon_levels,MeteorLanding_3,Radius,7,5.8,Six blasts of 30 m with both effects beat up to 28 people in one landing
+weapon_levels_MeteorLanding_4_Radius,weapon_levels,MeteorLanding_4,Radius,8,6.4,Six blasts of 30 m with both effects beat up to 28 people in one landing
+weapon_levels_MeteorLanding_5_Radius,weapon_levels,MeteorLanding_5,Radius,9,7,Six blasts of 30 m with both effects beat up to 28 people in one landing
+weapon_levels_SeagullSwarm_5_Damage,weapon_levels,SeagullSwarm_5,Damage,75,65,Most damage of all at level 5 and never misses
+weapon_levels_SeagullSwarm_5_Interval,weapon_levels,SeagullSwarm_5,Interval,0.9,1,Most damage of all at level 5 and never misses
+weapon_levels_SeagullSwarm_5_Count,weapon_levels,SeagullSwarm_5,Count,7,6,Most damage of all at level 5 and never misses
+weapon_levels_UFO_4_Interval,weapon_levels,UFO_4,Interval,2.7,2.8,Third most damage of all at level 5
+weapon_levels_UFO_5_Interval,weapon_levels,UFO_5,Interval,2.5,2.8,Third most damage of all at level 5
+weapon_levels_UFO_5_Radius,weapon_levels,UFO_5,Radius,3.6,3.2,Third most damage of all at level 5
 tower_stats_GiantFan_Tailwind_1_Damage_Value,tower_stats,GiantFan_Tailwind_1_Damage,Value,18,26,Won 12 points less often than the average path
 tower_stats_GiantFan_Tailwind_2_Damage_Value,tower_stats,GiantFan_Tailwind_2_Damage,Value,32,50,Won 12 points less often than the average path
 tower_stats_GiantFan_Tailwind_3_Damage_Value,tower_stats,GiantFan_Tailwind_3_Damage,Value,260,380,Won 12 points less often than the average path
@@ -316,3 +341,117 @@ tower_stats_LifeguardPost_Rescue_2_RingDamage_Value,tower_stats,LifeguardPost_Re
 tower_stats_LifeguardPost_Rescue_3_RingDamage_Value,tower_stats,LifeguardPost_Rescue_3_RingDamage,Value,3,2.2,Won 24 points more often than the average path. Not in the game yet
 tower_stats_LifeguardPost_Rescue_4_AllyDamageTaken_Value,tower_stats,LifeguardPost_Rescue_4_AllyDamageTaken,Value,0.5,0.65,Won 24 points more often than the average path. Not in the game yet
 tower_stats_LifeguardPost_Rescue_4_RideDamage_Value,tower_stats,LifeguardPost_Rescue_4_RideDamage,Value,5,3.5,Won 24 points more often than the average path. Not in the game yet
+tower_stats_LifeguardPost_Rescue_5_RingRadius_Value,tower_stats,LifeguardPost_Rescue_5_RingRadius,Value,7,5.5,Won 24 points more often than the average path. Not in the game yet
+tower_stats_LifeguardPost_Rescue_6_RingCount_Value,tower_stats,LifeguardPost_Rescue_6_RingCount,Value,3,2,Won 24 points more often than the average path. Not in the game yet
+tower_stats_MaxVolume_BigTalk_5_PepDamage_Value,tower_stats,MaxVolume_BigTalk_5_PepDamage,Value,0.6,0.45,Far too strong by calculation. Not in the game yet
+tower_stats_MaxVolume_BigTalk_6_KeynoteDamage_Value,tower_stats,MaxVolume_BigTalk_6_KeynoteDamage,Value,0.6,0.45,Far too strong by calculation. Not in the game yet
+tower_stats_MaxVolume_Audiobook_6_LiveSeconds_Value,tower_stats,MaxVolume_Audiobook_6_LiveSeconds,Value,12,8,Far too strong by calculation. Not in the game yet
+tower_stats_MaxVolume_Audiobook_6_TapeDamage_Value,tower_stats,MaxVolume_Audiobook_6_TapeDamage,Value,1,0.65,Far too strong by calculation. Not in the game yet
+tower_stats_UrchinNursery_SharpLessons_6_SitDamage_Value,tower_stats,UrchinNursery_SharpLessons_6_SitDamage,Value,9000,5500,Too strong by calculation. Not in the game yet
+tower_stats_HermitCrab_PropertyLadder_6_Damage_Value,tower_stats,HermitCrab_PropertyLadder_6_Damage,Value,2,1.5,Too strong by calculation. Not in the game yet
+tower_stats_Signpost_RushHour_6_RushDamage_Value,tower_stats,Signpost_RushHour_6_RushDamage,Value,3800,2600,Too strong by calculation. Not in the game yet
+tower_stats_Bank_LoanShark_3_SharkDamage_Value,tower_stats,Bank_LoanShark_3_SharkDamage,Value,1500,420,Far too strong by calculation. Not in the game yet
+tower_stats_Bank_LoanShark_4_SharkDamage_Value,tower_stats,Bank_LoanShark_4_SharkDamage,Value,2,1.6,Far too strong by calculation. Not in the game yet
+tower_stats_Bank_LoanShark_5_SharkDamage_Value,tower_stats,Bank_LoanShark_5_SharkDamage,Value,2.2,1.7,Far too strong by calculation. Not in the game yet
+tower_stats_Bank_LoanShark_6_SharkDamage_Value,tower_stats,Bank_LoanShark_6_SharkDamage,Value,2.2,1.7,Far too strong by calculation. Not in the game yet
+tower_upgrades_WaterCannon_Flood_1_XpCost,tower_upgrades,WaterCannon_Flood_1,XpCost,60,50,Early choices cost less
+tower_upgrades_WaterCannon_Flood_2_XpCost,tower_upgrades,WaterCannon_Flood_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_WaterCannon_Flood_3_XpCost,tower_upgrades,WaterCannon_Flood_3,XpCost,220,180,Early choices cost less
+tower_upgrades_WaterCannon_Pressure_1_XpCost,tower_upgrades,WaterCannon_Pressure_1,XpCost,60,50,Early choices cost less
+tower_upgrades_WaterCannon_Pressure_2_XpCost,tower_upgrades,WaterCannon_Pressure_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_WaterCannon_Pressure_3_XpCost,tower_upgrades,WaterCannon_Pressure_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Freezer_Blizzard_1_XpCost,tower_upgrades,Freezer_Blizzard_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Freezer_Blizzard_2_XpCost,tower_upgrades,Freezer_Blizzard_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Freezer_Blizzard_3_XpCost,tower_upgrades,Freezer_Blizzard_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Freezer_IceBeam_1_XpCost,tower_upgrades,Freezer_IceBeam_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Freezer_IceBeam_2_XpCost,tower_upgrades,Freezer_IceBeam_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Freezer_IceBeam_3_XpCost,tower_upgrades,Freezer_IceBeam_3,XpCost,220,180,Early choices cost less
+tower_upgrades_GiantFan_Hurricane_1_XpCost,tower_upgrades,GiantFan_Hurricane_1,XpCost,60,50,Early choices cost less
+tower_upgrades_GiantFan_Hurricane_2_XpCost,tower_upgrades,GiantFan_Hurricane_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_GiantFan_Hurricane_3_XpCost,tower_upgrades,GiantFan_Hurricane_3,XpCost,220,180,Early choices cost less
+tower_upgrades_GiantFan_Tailwind_1_XpCost,tower_upgrades,GiantFan_Tailwind_1,XpCost,60,50,Early choices cost less
+tower_upgrades_GiantFan_Tailwind_2_XpCost,tower_upgrades,GiantFan_Tailwind_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_GiantFan_Tailwind_3_XpCost,tower_upgrades,GiantFan_Tailwind_3,XpCost,220,180,Early choices cost less
+tower_upgrades_LightningTower_Storm_1_XpCost,tower_upgrades,LightningTower_Storm_1,XpCost,60,50,Early choices cost less
+tower_upgrades_LightningTower_Storm_2_XpCost,tower_upgrades,LightningTower_Storm_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_LightningTower_Storm_3_XpCost,tower_upgrades,LightningTower_Storm_3,XpCost,220,180,Early choices cost less
+tower_upgrades_LightningTower_Overcharge_1_XpCost,tower_upgrades,LightningTower_Overcharge_1,XpCost,60,50,Early choices cost less
+tower_upgrades_LightningTower_Overcharge_2_XpCost,tower_upgrades,LightningTower_Overcharge_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_LightningTower_Overcharge_3_XpCost,tower_upgrades,LightningTower_Overcharge_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Decoy_Superstar_1_XpCost,tower_upgrades,Decoy_Superstar_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Decoy_Superstar_2_XpCost,tower_upgrades,Decoy_Superstar_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Decoy_Superstar_3_XpCost,tower_upgrades,Decoy_Superstar_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Decoy_Stuntman_1_XpCost,tower_upgrades,Decoy_Stuntman_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Decoy_Stuntman_2_XpCost,tower_upgrades,Decoy_Stuntman_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Decoy_Stuntman_3_XpCost,tower_upgrades,Decoy_Stuntman_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Whirlpool_SpinCycle_1_XpCost,tower_upgrades,Whirlpool_SpinCycle_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Whirlpool_SpinCycle_2_XpCost,tower_upgrades,Whirlpool_SpinCycle_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Whirlpool_SpinCycle_3_XpCost,tower_upgrades,Whirlpool_SpinCycle_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Whirlpool_Plughole_1_XpCost,tower_upgrades,Whirlpool_Plughole_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Whirlpool_Plughole_2_XpCost,tower_upgrades,Whirlpool_Plughole_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Whirlpool_Plughole_3_XpCost,tower_upgrades,Whirlpool_Plughole_3,XpCost,220,180,Early choices cost less
+tower_upgrades_RampTower_StuntShow_1_XpCost,tower_upgrades,RampTower_StuntShow_1,XpCost,60,50,Early choices cost less
+tower_upgrades_RampTower_StuntShow_2_XpCost,tower_upgrades,RampTower_StuntShow_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_RampTower_StuntShow_3_XpCost,tower_upgrades,RampTower_StuntShow_3,XpCost,220,180,Early choices cost less
+tower_upgrades_RampTower_Kickboxer_1_XpCost,tower_upgrades,RampTower_Kickboxer_1,XpCost,60,50,Early choices cost less
+tower_upgrades_RampTower_Kickboxer_2_XpCost,tower_upgrades,RampTower_Kickboxer_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_RampTower_Kickboxer_3_XpCost,tower_upgrades,RampTower_Kickboxer_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Lighthouse_Searchlight_1_XpCost,tower_upgrades,Lighthouse_Searchlight_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Lighthouse_Searchlight_2_XpCost,tower_upgrades,Lighthouse_Searchlight_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Lighthouse_Searchlight_3_XpCost,tower_upgrades,Lighthouse_Searchlight_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Lighthouse_Lookout_1_XpCost,tower_upgrades,Lighthouse_Lookout_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Lighthouse_Lookout_2_XpCost,tower_upgrades,Lighthouse_Lookout_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Lighthouse_Lookout_3_XpCost,tower_upgrades,Lighthouse_Lookout_3,XpCost,220,180,Early choices cost less
+tower_upgrades_LifeguardPost_BeachPatrol_1_XpCost,tower_upgrades,LifeguardPost_BeachPatrol_1,XpCost,60,50,Early choices cost less
+tower_upgrades_LifeguardPost_BeachPatrol_2_XpCost,tower_upgrades,LifeguardPost_BeachPatrol_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_LifeguardPost_BeachPatrol_3_XpCost,tower_upgrades,LifeguardPost_BeachPatrol_3,XpCost,220,180,Early choices cost less
+tower_upgrades_LifeguardPost_Rescue_1_XpCost,tower_upgrades,LifeguardPost_Rescue_1,XpCost,60,50,Early choices cost less
+tower_upgrades_LifeguardPost_Rescue_2_XpCost,tower_upgrades,LifeguardPost_Rescue_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_LifeguardPost_Rescue_3_XpCost,tower_upgrades,LifeguardPost_Rescue_3,XpCost,220,180,Early choices cost less
+tower_upgrades_MaxVolume_BigTalk_1_XpCost,tower_upgrades,MaxVolume_BigTalk_1,XpCost,60,50,Early choices cost less
+tower_upgrades_MaxVolume_BigTalk_2_XpCost,tower_upgrades,MaxVolume_BigTalk_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_MaxVolume_BigTalk_3_XpCost,tower_upgrades,MaxVolume_BigTalk_3,XpCost,220,180,Early choices cost less
+tower_upgrades_MaxVolume_Audiobook_1_XpCost,tower_upgrades,MaxVolume_Audiobook_1,XpCost,60,50,Early choices cost less
+tower_upgrades_MaxVolume_Audiobook_2_XpCost,tower_upgrades,MaxVolume_Audiobook_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_MaxVolume_Audiobook_3_XpCost,tower_upgrades,MaxVolume_Audiobook_3,XpCost,220,180,Early choices cost less
+tower_upgrades_UrchinNursery_Playtime_1_XpCost,tower_upgrades,UrchinNursery_Playtime_1,XpCost,60,50,Early choices cost less
+tower_upgrades_UrchinNursery_Playtime_2_XpCost,tower_upgrades,UrchinNursery_Playtime_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_UrchinNursery_Playtime_3_XpCost,tower_upgrades,UrchinNursery_Playtime_3,XpCost,220,180,Early choices cost less
+tower_upgrades_UrchinNursery_SharpLessons_1_XpCost,tower_upgrades,UrchinNursery_SharpLessons_1,XpCost,60,50,Early choices cost less
+tower_upgrades_UrchinNursery_SharpLessons_2_XpCost,tower_upgrades,UrchinNursery_SharpLessons_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_UrchinNursery_SharpLessons_3_XpCost,tower_upgrades,UrchinNursery_SharpLessons_3,XpCost,220,180,Early choices cost less
+tower_upgrades_HermitCrab_PropertyLadder_1_XpCost,tower_upgrades,HermitCrab_PropertyLadder_1,XpCost,60,50,Early choices cost less
+tower_upgrades_HermitCrab_PropertyLadder_2_XpCost,tower_upgrades,HermitCrab_PropertyLadder_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_HermitCrab_PropertyLadder_3_XpCost,tower_upgrades,HermitCrab_PropertyLadder_3,XpCost,220,180,Early choices cost less
+tower_upgrades_HermitCrab_AlwaysMoving_1_XpCost,tower_upgrades,HermitCrab_AlwaysMoving_1,XpCost,60,50,Early choices cost less
+tower_upgrades_HermitCrab_AlwaysMoving_2_XpCost,tower_upgrades,HermitCrab_AlwaysMoving_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_HermitCrab_AlwaysMoving_3_XpCost,tower_upgrades,HermitCrab_AlwaysMoving_3,XpCost,220,180,Early choices cost less
+tower_upgrades_ShirtCannon_TeamSpirit_1_XpCost,tower_upgrades,ShirtCannon_TeamSpirit_1,XpCost,60,50,Early choices cost less
+tower_upgrades_ShirtCannon_TeamSpirit_2_XpCost,tower_upgrades,ShirtCannon_TeamSpirit_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_ShirtCannon_TeamSpirit_3_XpCost,tower_upgrades,ShirtCannon_TeamSpirit_3,XpCost,220,180,Early choices cost less
+tower_upgrades_ShirtCannon_StarSigning_1_XpCost,tower_upgrades,ShirtCannon_StarSigning_1,XpCost,60,50,Early choices cost less
+tower_upgrades_ShirtCannon_StarSigning_2_XpCost,tower_upgrades,ShirtCannon_StarSigning_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_ShirtCannon_StarSigning_3_XpCost,tower_upgrades,ShirtCannon_StarSigning_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Signpost_ScenicRoute_1_XpCost,tower_upgrades,Signpost_ScenicRoute_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Signpost_ScenicRoute_2_XpCost,tower_upgrades,Signpost_ScenicRoute_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Signpost_ScenicRoute_3_XpCost,tower_upgrades,Signpost_ScenicRoute_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Signpost_RushHour_1_XpCost,tower_upgrades,Signpost_RushHour_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Signpost_RushHour_2_XpCost,tower_upgrades,Signpost_RushHour_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Signpost_RushHour_3_XpCost,tower_upgrades,Signpost_RushHour_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Bank_Savings_1_XpCost,tower_upgrades,Bank_Savings_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Bank_Savings_2_XpCost,tower_upgrades,Bank_Savings_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Bank_Savings_3_XpCost,tower_upgrades,Bank_Savings_3,XpCost,220,180,Early choices cost less
+tower_upgrades_Bank_LoanShark_1_XpCost,tower_upgrades,Bank_LoanShark_1,XpCost,60,50,Early choices cost less
+tower_upgrades_Bank_LoanShark_2_XpCost,tower_upgrades,Bank_LoanShark_2,XpCost,110,90,Early choices cost less. This one gave the least for its price
+tower_upgrades_Bank_LoanShark_3_XpCost,tower_upgrades,Bank_LoanShark_3,XpCost,220,180,Early choices cost less
+rules_MostEnemiesAlive_Value,rules,MostEnemiesAlive,Value,450,400,The biggest crowd that was really measured was 403. Raise it after a speed test
+rules_TowerHitMost_Value,rules,TowerHitMost,Value,1000,0.6,The board giant knocked full towers out in one hit
+effects_AirTime_Level1,effects,AirTime,Level1,1,0.8,With More at once the strongest effect in whole rounds
+effects_AirTime_Level2,effects,AirTime,Level2,2,1.6,With More at once the strongest effect in whole rounds
+effects_AirTime_Level3,effects,AirTime,Level3,3,2.3,With More at once the strongest effect in whole rounds
+effects_CactusHug_Level1,effects,CactusHug,Level1,0.3,0.12,A single touch took all of anybody's health however tough they are
+effects_CactusHug_Level2,effects,CactusHug,Level2,0.6,0.22,A single touch took all of anybody's health however tough they are
+effects_CactusHug_Level3,effects,CactusHug,Level3,1,0.35,A single touch took all of anybody's health however tough they are
+enemy_moves_MelonDad_ThrowFrom_Value,enemy_moves,MelonDad_ThrowFrom,Value,80,52,Threw from where no tower reaches
+garage_points_RoundPlayed_Points,garage_points,RoundPlayed,Points,60,0,Leaving after wave 1 paid three times as well as playing
+garage_points_WaveCleared_Points,garage_points,WaveCleared,Points,8,12,A full round pays the same as before

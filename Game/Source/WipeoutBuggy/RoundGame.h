@@ -141,6 +141,9 @@ public:
 	static inline bool bDriverBonus = true;
 	/** From the F1 menu: how many surfers come, and how much more they take. 1 is what the data says. */
 	static inline float MoreSurfers = 1.f, TougherSurfers = 1.f, TougherBosses = 1.f;
+	/** How many may be on the map at once. 0 takes MostEnemiesAlive from data/rules.csv. */
+	static inline int32 MostAtOnce = 0;
+	static int32 MostAlive() { return MostAtOnce > 0 ? MostAtOnce : FMath::RoundToInt(FGameData::Get().Rule("MostEnemiesAlive")); }
 	/** 0 in a round, 1 paused, 2 in a menu that covers everything. For the music. */
 	uint8 Mood = 0;
 	FName DifficultyName() const { return Difficulty; }
@@ -208,6 +211,8 @@ public:
 	void SurferBeaten(FSurfer& S, const FDamageFrom& From);
 	void HurtTank(float Damage, const FVector& From, const FString& By = TEXT("Other"));
 	void HurtTower(int32 Index, float Damage);
+	/** One hit from an enemy. However hard it is, it never takes more than TowerHitMost of the tower's full health, so there's time to come and help. */
+	void SwingAtTower(int32 Index, float Damage);
 	void SwingAtCar(FSurfer& S);
 	/** Who is only for those who hit the car themselves, so the cactus hug can prick them. */
 	void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr);

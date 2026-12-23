@@ -329,7 +329,7 @@ void ARoundGame::Fight(float Dt)
 	{
 		News.WaveSeconds = Now - WaveClock;
 		if (RushAt > 0.0 && Now >= RushAt) { RushAt = 0.0; Noise2D("LastRush"); }
-		const int32 Most = FMath::RoundToInt(Rule("MostEnemiesAlive"));
+		const int32 Most = MostAlive();
 		while (Queue.Num() && Queue[0].At <= Now && Surfers->Alive() < Most)
 		{
 			const FGroup G = Queue[0];
@@ -479,7 +479,8 @@ void ARoundGame::NumbersChanged()
 	if (Usual.Num() != UsualWaves) return;
 	for (int32 i = 0; i < Waves.Num(); ++i) Waves[i] = i < UsualWaves ? Usual[i] : D.EndlessWave(Usual, i + 1 - UsualWaves, MapName());
 	for (ATowerActor* T : Towers) if (T) T->TakeNumbers();
-	if (Weapons) Weapons->Refresh();
+	FSpecialEnemies::TakeNumbers();
+	if (Weapons) { Weapons->Load.TakeNumbers(); Weapons->Refresh(); }
 }
 
 void ARoundGame::SkipTo(int32 WaveNumber)
@@ -612,6 +613,11 @@ void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By)
 		Noise2D(TankLook() >= 2 ? "TankCritical" : "TankCrack");
 	}
 	if (TankHealth <= 0.f) Lose(false);
+}
+
+void ARoundGame::SwingAtTower(int32 Index, float Damage)
+{
+	if (const ATowerActor* T = Tower(Index)) HurtTower(Index, FMath::Min(Damage, T->MaxHealth * Rule("TowerHitMost")));
 }
 
 void ARoundGame::HurtTower(int32 Index, float Damage)
