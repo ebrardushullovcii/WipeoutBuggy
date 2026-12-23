@@ -73,6 +73,8 @@ public:
 	ARoundGame* Game() const { return Round; }
 	/** Keeps something a character made for as long as the tower stands. */
 	void Keep(USceneComponent* C) { Parts.Add(C); }
+	/** Puts something down to the ground under it on a slope, or changes what's there. See TowerBase.h. */
+	void SetBase();
 	/** Switches one of the shapes that stop the car. Up lifts it, in cm. */
 	void SetSolid(FName Name, bool bOn, float Up = 0.f);
 	/** How close attackers come to its middle, in cm. */
@@ -120,6 +122,9 @@ private:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> Parts;
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Block;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Under;
+	/** Where it was built. The actor itself may lean, or stand inside a merged tower. */
+	FTransform Foot;
 	TSharedPtr<FTowerAct> Act;
 	UPROPERTY() TMap<FName, TObjectPtr<UStaticMeshComponent>> Solids;
 	int32 YawPiece = INDEX_NONE, PitchPiece = INDEX_NONE, HeavePiece = INDEX_NONE;

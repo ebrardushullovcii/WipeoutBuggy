@@ -8,6 +8,7 @@
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
+#include "TowerBase.h"
 #include "TunePanel.h"
 #include "WhistlerAct.h"
 
@@ -63,6 +64,8 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 		bBlocked |= !Grid.CanWalk(P);
 	}
 	Out.Where.Z = High; Out.Base = High - Low > 10.f ? High - Low : 0.f;
+	// On a base it stands a little higher, so the ground doesn't come through. Not those that cars drive through.
+	if (Out.Base > 0.f && !bGate) { Out.Where.Z += FTowerBase::Lift; Out.Base += FTowerBase::Lift; }
 	if (!Grid.IsInside(At)) return No(TEXT("Off the map"));
 	const FVector2f D = At - Map.Tank;
 	if (D.Size() < FromTank * 100.f) return No(TEXT("Too close to the tank"));
@@ -103,6 +106,23 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 
 namespace BuildPage
 {
+	static FString Found;
+
+	/** To see what stands under a tower. It has to follow all the rules, so what it finds also depends on the lines above. */
+	static void Steepest(ARoundGame& Round)
+	{
+		const ABuggyPawn* Car = Round.Car();
+		const FTowerInfo* Kind = FGameData::Get().Tower("Freezer");
+		if (!Car || !Kind || !FBuildRules::Knows(Round)) { Found = TEXT("Not here"); return; }
+		const FVector2f Middle(Car->GetActorLocation().X, Car->GetActorLocation().Y);
+		FBuildSpot Best;
+		for (int32 x = -60; x <= 60; x += 4) for (int32 y = -60; y <= 60; y += 4)
+			if (const FBuildSpot S = FBuildRules::Check(Round, Middle + FVector2f(x, y) * 100.f, "Freezer"); S.bOk && S.Base > Best.Base) Best = S;
+		if (!Best.bOk) { Found = TEXT("No slope within 60 m"); return; }
+		Round.Xp += Kind->BuildXp;
+		Found = Round.BuildAt(Best, "Freezer") ? FString::Printf(TEXT("%.1f m uneven, %.0f m from the car"), Best.Base / 100.f, FVector::Dist2D(Best.Where, Car->GetActorLocation()) / 100.) : FString(TEXT("Not now"));
+	}
+
 	static FTunePageMaker Page(TEXT("Building"), 41, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
@@ -116,6 +136,13 @@ namespace BuildPage
 		P.Number(TEXT("Most towers in a round"), TEXT(""), "BuildMost", 5, 5, 100, 0, [] { return FBuildRules::MostTowers; }, [](double V) { FBuildRules::MostTowers = FMath::RoundToInt(V); }).Starts(35);
 		P.Switch(TEXT("Towers that could merge snap to each other"), "BuildSnap", [] { return FBuildRules::bSnap; }, [](bool b) { FBuildRules::bSnap = b; });
 		P.Number(TEXT("They snap at"), TEXT("m"), "BuildSnapTo", 1, 10, 30, 0, [] { return FBuildRules::SnapTo; }, [](double V) { FBuildRules::SnapTo = V; }).Starts(18);
+		P.Choice(TEXT("Under towers on a slope"), "BuildBase", [Me]
+		{
+			const TCHAR* const Own = FTowerBase::Shown == 0 && !FTowerBase::IsHere(Me->World()) ? TEXT("This map's own (not imported yet, so a block)") : TEXT("This map's own");
+			return TArray<FString>{ Own, TEXT("The coast's"), TEXT("Redwater's"), TEXT("The dam's"), TEXT("A plain block") };
+		}, [] { return FTowerBase::Shown; }, [G](int32 I) { FTowerBase::Shown = I; if (const ARoundGame* R = G()) FTowerBase::Renew(*R); }).Starts(0);
+		P.Number(TEXT("They stand above the ground by (next towers)"), TEXT("cm"), "BuildBaseLift", 2, 0, 60, 0, [] { return FTowerBase::Lift; }, [](double V) { FTowerBase::Lift = V; }).Starts(12);
+		P.Action(TEXT("Build a freezer on the steepest place around the car"), [G] { if (ARoundGame* R = G()) Steepest(*R); }, [] { return Found; });
 		P.Action(TEXT("5,000 XP for towers"), [G] { if (ARoundGame* R = G()) R->Xp += 5000; }, [G] { const ARoundGame* R = G(); return R ? FString::Printf(TEXT("%d towers, you have %d"), R->AllTowers().Num(), R->Xp) : FString(); });
 	}, [](UWorld* W) { const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; return C && C->GetRound(); });
 }
