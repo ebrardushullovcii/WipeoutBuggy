@@ -96,8 +96,9 @@ bool AArsenal::FireSharks(const FShot& W)
 	if (List.IsEmpty()) return false;
 	for (int32 i = 0; i < FMath::Max(W.Count, 1); ++i)
 	{
-		// Like real ones: whoever strays from the group.
-		FSurfer* S = Choose(List, 14, [this](const FSurfer& O) { return -float(Around(O.Flat(), 450.f)); });
+		// Like real ones: whoever strays from the group. Rather somebody ahead than somebody you have already passed.
+		const FVector Ahead = Round->Car()->GetActorForwardVector();
+		FSurfer* S = Choose(List, 18, [&](const FSurfer& O) { return 4.f * float((O.Pos - CarAt()).GetSafeNormal2D() | Ahead) - float(Around(O.Flat(), 450.f)); });
 		if (bTastes && List.Num() > W.Count) List.RemoveSingleSwap(S);
 		if (S->bDead) continue;
 		if (!Sharks.IsValidIndex(i)) { for (FSurfer* O : Near(S->Flat(), W.Radius, W)) Strike(*O, W.Damage, W); continue; }
@@ -157,8 +158,8 @@ void AArsenal::MoveSharks(float Dt)
 		}
 		else
 		{
-			// On patrol around the car, with nothing but the fin above the ground.
-			const float A = SharkTurn + i * 2.f * PI / FMath::Max(Sharks.Num(), 1), R = 420.f + 110.f * (i % 3) + Speed * 0.05f;
+			// An escort left and right of the car, with nothing but the fins above the ground. The first ones swim where the driver sees them.
+			const float A = FMath::DegreesToRadians(Round->Car()->GetActorRotation().Yaw + (i % 2 ? 1.f : -1.f) * (36.f + 27.f * (i / 2 % 5)) + 13.f * FMath::Sin(SharkTurn * 1.9f + i * 1.3f)), R = 440.f + 90.f * (i / 2 % 3) + Speed * 0.05f;
 			const FVector To = C + Going * 0.18f + FVector(FMath::Cos(A), FMath::Sin(A), 0) * R;
 			K.At += (To - K.At) * (1.f - FMath::Exp(-(4.f + Speed * 0.004f) * Dt));
 			const FVector Way2 = K.At - Was;
@@ -808,7 +809,7 @@ void AArsenal::MoveWhales(float Dt)
 		if (Hit.bSeen)
 		{
 			const FTransform At(FPropArt::Facing(Hit.Yaw), Hit.To, FVector(Size));
-			Show("Splash", "Splash_Burst", At, 1.2f, 0.2f);
+			Show("Splash", "Splash_Burst", FTransform(At.GetRotation(), At.GetLocation(), At.GetScale3D() * FMath::Lerp(0.35f, 1.f, FMath::Min(Hit.W.Look, 1.f))), 1.2f, 0.2f); // a small whale makes a small splash
 			Show("Whale_Puddle", NAME_None, FTransform(OnSlope(Hit.To, Hit.Yaw), Hit.To + Skyward(14), FVector(Size)), 7.f, 1.5f);
 			Fx->Splash(Hit.To, 2.6f); Fx->Splash(Hit.To, 2.2f);
 			Fx->Ring(Hit.To, Hit.W.Radius * 1.25f, Froth, 0.5f);
