@@ -1,0 +1,27 @@
+{
+ "note": "Metres. Same as car-boards.json. Origin where the car stands: its wheels touch height 0 of the board. Put the wheels this far above the water while surfing.",
+ "boards": {
+  "Dragster": {
+   "size": [
+    3.04,
+    10.24,
+    2.3
+   ],
+   "nose_y": -5.91,
+   "tail_y": 4.33,
+   "water_below_wheels": 0.21,
+   "triangles": {
+    "board": [
+     12470,
+     8218,
+     1602
+    ],
+    "wake": [
+     7808,
+     3060,
+     840
+    ]
+   }
+  }
+ }
+}
