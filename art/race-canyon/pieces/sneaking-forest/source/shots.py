@@ -29,8 +29,19 @@ def cast():
     for i, (n, *_) in enumerate(act.CAST):
         rig = have[n + ' rig'].copy(); o = have[n].copy(); C.objects.link(rig); C.objects.link(o); o.parent = rig; o.modifiers[0].object = rig; F[i] = rig, o; ad = rig.animation_data
     return F
+def hold(poses):
+    """Several figures at different moments. Blender knows only one frame at a time, so every pose is taken down and put back. poses: (rig, clip, frame)."""
+    keep = []
+    for rig, c, f in poses: play(rig, c, f); keep.append([(b, b.matrix_basis.copy()) for b in rig.pose.bones])
+    for rig, *_ in poses:
+        for t in rig.animation_data.nla_tracks: t.mute = True
+    bpy.context.view_layer.update()
+    for K in keep:
+        for b, m in K: b.matrix_basis = m
+    bpy.context.view_layer.update()
 def show(F, seconds, speed, ground):
-    for i, (rig, o) in F.items(): c, f, p, y = act.state(i, seconds, speed); play(rig, c, f); rig.matrix_world = Matrix.Translation((p.x, p.y, ground(p) - .04)) @ rot('Z', y) @ scale(act.CAST[i][3])
+    hold([(rig, *act.state(i, seconds, speed)[:2]) for i, (rig, o) in F.items()])
+    for i, (rig, o) in F.items(): c, f, p, y = act.state(i, seconds, speed); rig.matrix_world = Matrix.Translation((p.x, p.y, ground(p) - .04)) @ rot('Z', y) @ scale(act.CAST[i][3])
     bpy.context.view_layer.update()
 
 

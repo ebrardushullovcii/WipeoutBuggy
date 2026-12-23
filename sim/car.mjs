@@ -23,7 +23,8 @@ export function tuning() {
 const LETTER = {D: 'Dirt', G: 'Grass', S: 'Sand', M: 'Mud', W: 'Water', '.': 'Water'};
 const SOFT = {Sand: 1, Mud: 1, Water: 1}; // tires only change these
 // How one kind of ground drives with this car's tires. Never less than half, so mud doesn't stop a new car.
-export function surface(T, c, kind) { const s = T[kind], k = SOFT[kind] ? c.SoftGroundSlowdown : 1; return {TopSpeed: Math.max(0.5, 1 - (1 - s.TopSpeed)*k), Accel: Math.max(0.5, 1 - (1 - s.Accel)*k), Grip: s.Grip * (SOFT[kind] ? c.SoftGroundGrip : 1)}; }
+// The swan is a boat: on water it's 15% faster than on land, and tires don't matter there. See CarsNew.cpp.
+export function surface(T, c, kind) { if (c.Name === 'SwanBoat' && kind === 'Water') return {TopSpeed: 1.15, Accel: 1, Grip: T.Water.Grip}; const s = T[kind], k = SOFT[kind] ? c.SoftGroundSlowdown : 1; return {TopSpeed: Math.max(0.5, 1 - (1 - s.TopSpeed)*k), Accel: Math.max(0.5, 1 - (1 - s.Accel)*k), Grip: s.Grip * (SOFT[kind] ? c.SoftGroundGrip : 1)}; }
 export function groundMap(name) {
   const file = path.join(import.meta.dirname, `ground-${name.toLowerCase()}.json`); if (!fs.existsSync(file)) return () => 'Dirt'; // a map that is still being built
   const m = JSON.parse(fs.readFileSync(file));

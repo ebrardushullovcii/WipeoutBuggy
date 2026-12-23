@@ -98,9 +98,17 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 	{
 		if (B.Act != EBossAct::None) { EndAct(S); B.Wait[1] = FMath::Max(B.Wait[1], 4.f); }
 		if (Now < S.FrozenUntil) S.ClipRate = 0.f;
+		else if (S.StopClip == ESurferClip::Wrestled && Has(S, ESurferClip::Wrestled)) Play(S, ESurferClip::Wrestled);
 		else if (Kind(S).Clips[(int32)ESurferClip::Dazed].bReal) Play(S, ESurferClip::Dazed);
 		else S.ClipRate = 0.f;
 		return true;
+	}
+	if (B.Act == EBossAct::Show)
+	{
+		Play(S, B.Shows);
+		if (!S.Info->bFlies) Settle();
+		if (B.Time < ClipSeconds(S, B.Shows)) return true;
+		EndAct(S);
 	}
 	for (float& W : B.Wait) W -= Dt;
 
@@ -198,6 +206,20 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 		if (S.Clip == ESurferClip::Run && S.ClipRate > 0.f && B.Wait[1] <= 0.f) { B.Wait[1] = 0.8f / FMath::Max(S.ClipRate, 0.3f); Round->Noise("TinyStep", S.Pos); }
 	}
 	return false;
+}
+
+bool ACrowd::Show(FSurfer& S, ESurferClip Clip, int32 ByTower)
+{
+	if (S.bDead || !S.Info->bBoss || !Has(S, Clip) || S.Boss.Act != EBossAct::None || S.bSwinging || S.Mood == ESurferMood::Cheer) return false;
+	if (Now < S.StopUntil || Now < S.StaggerUntil || Now < S.FrozenUntil) return false;
+	Act(S, EBossAct::Show);
+	S.Boss.Shows = Clip;
+	Play(S, Clip, 1.f, true);
+	S.ClipTime = 0.f; // loops usually start anywhere
+	// It stops for this instead of the usual blink, so the rest starts after it.
+	S.StaggerRest = Now + ClipSeconds(S, Clip) + Round->Rule("StunRestSeconds");
+	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
+	return true;
 }
 
 float ACrowd::BossTakes(FSurfer& S, float Damage, const FDamageFrom& From)

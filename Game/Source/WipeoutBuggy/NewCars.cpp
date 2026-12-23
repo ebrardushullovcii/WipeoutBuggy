@@ -1,0 +1,386 @@
+// The tower bonuses, favorite grounds and habits of the five newest cars, and the plain shapes for everything they leave lying around.
+#include "NewCars.h"
+#include "Components/BoxComponent.h"
+
+#if defined(WB_NEW_CARS)
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Crowd.h"
+#include "Engine/StaticMesh.h"
+#include "FxField.h"
+#include "GameData.h"
+#include "NewCarLooks.h"
+#include "PropArt.h"
+#include "RoundGame.h"
+#include "TowerActor.h"
+
+namespace NewCars
+{
+	const FName Mower("Lawnmower"), Bumper("BumperCar"), Swan("SwanBoat"), Dragster("Dragster"), Limo("StretchLimo");
+	const FLinearColor Rubber(.02f, .02f, .022f), Gold(1.f, .6f, .08f), Rope(.62f, .02f, .05f), Straw(.86f, .6f, .16f), Clippings(.16f, .5f, .08f);
+
+	/** Numbers somebody changed in the F1 menu, by car and column. */
+	static TMap<FString, float>& Changed() { static TMap<FString, float> Is; return Is; }
+	static FString Key(FName Car, FName Column) { return Car.ToString() + TEXT(".") + Column.ToString(); }
+
+	struct FMark { FVector At = FVector::ZeroVector; float Yaw = 0.f; double Until = 0; };
+	/** What a round remembers about its car. */
+	struct FMemory
+	{
+		TMap<TWeakObjectPtr<ATowerActor>, double> Bouncy;
+		TSet<TWeakObjectPtr<ATowerActor>> LongNecks;
+		TArray<FMark> Marks;
+		TWeakObjectPtr<ATowerActor> Vip;
+		FVector2f LastMark = FVector2f::ZeroVector;
+		double NextLook = 0, NextChill = 0;
+		float Drifted = 0.f;
+	};
+	static FMemory& Memory() { static FMemory Is; return Is; }
+
+	static FName CarOf(const ARoundGame& Round) { return Round.Car() ? Round.Car()->Model().Name : NAME_None; }
+	static FVector2f FlatOf(const FVector& V) { return FVector2f(V.X, V.Y); }
+	static FVector FootOf(const ABuggyPawn& Car) { return Car.GetActorLocation() - Car.GetActorUpVector() * Car.Model().HullHeight; }
+	static float Away(const ATowerActor& T, const FVector& At) { return FVector::Dist2D(T.GetActorLocation(), At) / 100.f; }
+	static FName GroundName(EBuggyGround G)
+	{
+		switch (G)
+		{
+		case EBuggyGround::Dirt: return "Dirt";
+		case EBuggyGround::Grass: return "Grass";
+		case EBuggyGround::Sand: return "Sand";
+		case EBuggyGround::Mud: return "Mud";
+		case EBuggyGround::Water: return "Water";
+		case EBuggyGround::Wood: return "Wood";
+		default: return NAME_None;
+		}
+	}
+	/** How much more boost tricks or drifts fill here, as a share. 0.4 is 40% more. */
+	static float GroundBonus(const ABuggyPawn& Car, bool bDrift)
+	{
+		const FName Name = Car.Model().Name;
+		if (!FNewCars::Is(Name) && !FNewCars::bOlderCars) return 0.f;
+		const FDataRow* R = FGameData::Get().Table("car_extras").Find(Name);
+		if (!R || R->Name("FavoriteGround") != GroundName(Car.GetState().Ground)) return 0.f;
+		const FName For = R->Name("FavoriteFor");
+		return For == "Both" || For == (bDrift ? FName("Drifts") : FName("Tricks")) ? FMath::Max(FNewCars::Num(Name, "FavoriteBoost") - 1.f, 0.f) : 0.f;
+	}
+
+	// ---- plain shapes, one instanced mesh for each kind, like the stand-ins in ShoreKit.cpp
+	constexpr int32 Shapes = 4;
+	const TCHAR* const ShapeNames[Shapes] = { TEXT("Cube"), TEXT("Cylinder"), TEXT("Cone"), TEXT("Sphere") };
+	struct FBox { FInstancePool Pool; TWeakObjectPtr<UInstancedStaticMeshComponent> Mesh; };
+	static FBox Boxes[Shapes];
+}
+
+bool FNewCars::Is(FName Car) { return Car == NewCars::Mower || Car == NewCars::Bumper || Car == NewCars::Swan || Car == NewCars::Dragster || Car == NewCars::Limo; }
+
+float FNewCars::Usual(FName Car, FName Column)
+{
+	const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
+	return R ? R->Num(Column) : 0.f;
+}
+float FNewCars::Num(FName Car, FName Column) { const float* V = NewCars::Changed().Find(NewCars::Key(Car, Column)); return V ? *V : Usual(Car, Column); }
+void FNewCars::Set(FName Car, FName Column, float To)
+{
+	// The usual value stays out of the list, so a changed table still counts.
+	if (FMath::IsNearlyEqual(To, Usual(Car, Column), 1.e-4f)) NewCars::Changed().Remove(NewCars::Key(Car, Column));
+	else NewCars::Changed().Add(NewCars::Key(Car, Column), To);
+}
+
+// ---------------------------------------------------------------- the round
+
+void FNewCars::Reset(ARoundGame& Round)
+{
+	NewCars::Memory() = NewCars::FMemory();
+	FNewCarMoves::Forget();
+	if (Round.Car()) Round.Car()->SetPace(1.f);
+}
+
+void FNewCars::Advance(ARoundGame& Round, float Dt)
+{
+	ABuggyPawn* Car = Round.Car();
+	if (!Car) return;
+	const FName Name = NewCars::CarOf(Round);
+	NewCars::FMemory& M = NewCars::Memory();
+	const FBuggyState& B = Car->GetState();
+	const FVector At = Car->GetActorLocation();
+	ACrowd* C = Round.Crowd();
+	const double Now = C->Clock();
+
+	// ---- the favorite ground, while it slides. Counted together, so the boost bar isn't asked every frame
+	if (B.bDrifting)
+	{
+		if (const float More = NewCars::GroundBonus(*Car, true); More > 0.f) M.Drifted += More * Car->Tuning().DriftBoostPerSecond * FMath::Clamp((FMath::Abs(B.SlipAngle) - 10.f) / 16.f, 0.f, 1.f) * Dt;
+		if (M.Drifted > .01f) { Car->AddBoost(M.Drifted); M.Drifted = 0.f; }
+	}
+	if (!Is(Name)) return;
+	const float Reach = Num(Name, "TowerBonusRadius"), Value = Num(Name, "TowerBonusValue"), Lasts = Num(Name, "TowerBonusSeconds");
+
+	if (Name == NewCars::Bumper)
+	{
+		// ---- bouncy castle: touch a tower, and whoever comes to hit it flies back
+		for (ATowerActor* T : Round.AllTowers())
+		{
+			if (T->IsKnockedOut()) continue;
+			if (NewCars::Away(*T, At) < Reach + Car->Model().Box.X * .01f)
+			{
+				double& Until = M.Bouncy.FindOrAdd(T);
+				if (Until < Now) { Round.Noise("CastleUp", T->GetActorLocation()); Round.Fx()->Ring(T->GetActorLocation(), 520.f, NewCars::Rope, .5f); }
+				Until = Now + Lasts;
+			}
+			const double* Until = M.Bouncy.Find(T);
+			if (!Until || *Until < Now) continue;
+			const FVector2f Mid = NewCars::FlatOf(T->GetActorLocation());
+			for (FSurfer* S : C->Gather(Mid, T->Girth() + 130.f))
+			{
+				if (C->InAir(*S) || S->Mood == ESurferMood::Slide || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Held || FMath::Abs(S->Pos.Z - T->GetActorLocation().Z) > 600.) continue;
+				C->Push(*S, 6.f * Value, (S->Flat() - Mid).GetSafeNormal());
+				if (S->Mood == ESurferMood::Slide) { Round.Noise("CastleBoing", S->Pos); Round.Fx()->Puff(S->Pos + FVector(0, 0, 80), 70.f, NewCars::Rope, .3f, .5f); }
+			}
+		}
+		for (auto It = M.Bouncy.CreateIterator(); It; ++It) if (!It.Key().IsValid() || It.Value() < Now) It.RemoveCurrent();
+	}
+	else if (Name == NewCars::Swan)
+	{
+		// ---- the long neck. Towers are told when somebody comes or goes, a bit later on the way out, so nobody flickers at the edge
+		if (Now >= M.NextLook)
+		{
+			M.NextLook = Now + .25;
+			bool bNew = false;
+			for (ATowerActor* T : Round.AllTowers()) { const bool bHad = M.LongNecks.Contains(T); bNew |= bHad != (NewCars::Away(*T, At) < Reach + (bHad ? 2.f : 0.f)); }
+			if (bNew) Round.LinkTowers();
+		}
+	}
+	else if (Name == NewCars::Dragster)
+	{
+		// ---- burnt rubber: two black lines near towers, and nobody likes to walk through them
+		const float Speed = FMath::Abs(B.ForwardSpeed) / 100.f;
+		const FVector2f Here = NewCars::FlatOf(At);
+		if (B.GroundedWheels >= 2 && B.Ground != EBuggyGround::Water && Speed > 8.f && FVector2f::Distance(Here, M.LastMark) > 150.f
+			&& Round.AllTowers().ContainsByPredicate([&At, Reach](const ATowerActor* T) { return NewCars::Away(*T, At) < Reach; }))
+		{
+			M.LastMark = Here;
+			const FVector Back = Car->GetActorTransform().TransformPositionNoScale(FVector(Car->Model().Wheels[2].X, 0, 0));
+			M.Marks.Add({ FVector(Back.X, Back.Y, NewCars::FootOf(*Car).Z), float(Car->GetActorRotation().Yaw), Now + Lasts });
+			if (M.Marks.Num() > 160) M.Marks.RemoveAt(0);
+		}
+		M.Marks.RemoveAll([Now](const NewCars::FMark& X) { return X.Until < Now; });
+		if (Now >= M.NextChill)
+		{
+			M.NextChill = Now + .2;
+			for (const NewCars::FMark& X : M.Marks) C->Near(NewCars::FlatOf(X.At), 210.f, [C, &X, Value](FSurfer& S) { if (!C->InAir(S) && FMath::Abs(S.Pos.Z - X.At.Z) < 250.) C->Chill(S, Value, .5f); });
+		}
+	}
+	else if (Name == NewCars::Limo)
+	{
+		// ---- the closest tower is a very important tower
+		ATowerActor* Best = nullptr;
+		for (ATowerActor* T : Round.AllTowers()) if (!T->IsKnockedOut() && NewCars::Away(*T, At) < Reach && (!Best || NewCars::Away(*T, At) < NewCars::Away(*Best, At))) Best = T;
+		if (Best && M.Vip.Get() != Best) Round.Noise("VipRope", Best->GetActorLocation());
+		M.Vip = Best;
+
+		// ---- in a drift the back end swings out and clears the road
+		if (bSweep && B.bDrifting && B.GroundedWheels >= 2)
+		{
+			const FTransform Inv(FRotator(0, Car->GetActorRotation().Yaw, 0), At);
+			const FVector2f Box = Car->Model().Box * Car->GetSize();
+			const FVector Side = Car->GetActorRightVector();
+			int32 Swept = 0;
+			for (FSurfer* S : C->Gather(NewCars::FlatOf(At), Box.X + 250.f))
+			{
+				const FVector L = Inv.InverseTransformPosition(S->Pos);
+				// Only behind the middle, and only on the side it swings to: the slide goes the other way than the nose points.
+				if (S->Info->bBoss || C->InAir(*S) || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Held || Now < S->RammedUntil || L.X > 40.f || L.X < -Box.X - 160.f || L.Y * B.SlipAngle < 0.f || FMath::Abs(L.Y) > Box.Y + 190.f || FMath::Abs(L.Z) > 230.f) continue;
+				S->RammedUntil = Now + .8;
+				C->KnockDown(*S, (Side * FMath::Sign(L.Y) * 780. + B.Velocity * .3 + FVector(0, 0, 420)) * SweepPower);
+				++Swept;
+			}
+			if (Swept) Round.Noise("LimoSweep", At, FMath::Min(.6f + Swept * .1f, 1.2f));
+		}
+	}
+}
+
+void FNewCars::Link(ARoundGame& Round)
+{
+	NewCars::FMemory& M = NewCars::Memory();
+	const bool bSwan = NewCars::CarOf(Round) == NewCars::Swan;
+	TSet<TWeakObjectPtr<ATowerActor>> Near;
+	if (bSwan)
+		for (ATowerActor* T : Round.AllTowers())
+		{
+			if (NewCars::Away(*T, Round.Car()->GetActorLocation()) >= Num(NewCars::Swan, "TowerBonusRadius") + (M.LongNecks.Contains(T) ? 2.f : 0.f)) continue;
+			T->Reach *= 1.f + Num(NewCars::Swan, "TowerBonusValue");
+			Near.Add(T);
+		}
+	M.LongNecks = MoveTemp(Near);
+}
+
+float FNewCars::Worth(const ARoundGame& Round, const FDamageFrom& From)
+{
+	if (From.IsCar() || NewCars::CarOf(Round) != NewCars::Limo) return 1.f;
+	const ATowerActor* Vip = NewCars::Memory().Vip.Get();
+	return Vip && Vip == Round.Tower(From.Tower) ? 1.f + Num(NewCars::Limo, "TowerBonusValue") : 1.f;
+}
+
+void FNewCars::Beaten(ARoundGame& Round, const FSurfer& S, const FDamageFrom& From)
+{
+	// Whoever the mower runs over ends up in the bag, or at least their things do.
+	if (NewCars::CarOf(Round) != NewCars::Mower || !From.IsCar() || (From.Weapon != "Ram" && From.Weapon != "Trick")) return;
+	FNewCarMoves& Looks = FNewCarMoves::Get();
+	Looks.Bag += 1.f / FMath::Max(BagHolds, 1.f);
+	Round.Fx()->Burst(S.Pos + FVector(0, 0, 40), 6, .5f, NewCars::Clippings, NewCars::Straw);
+	if (Looks.Bag < 1.f) return;
+	Looks.Bag = 0.f; Looks.Burp = 1.f;
+	const FVector Mouth = Round.Car()->GetBody()->GetComponentTransform().TransformPosition(FVector(0, -105, 162));
+	Round.Fx()->Burst(Mouth, 26, .9f, NewCars::Clippings, NewCars::Straw);
+	Round.Noise("MowerBurp", Mouth);
+}
+
+float FNewCars::Landed(ARoundGame& Round, const FBuggyLanding& L, float Earned)
+{
+	if (!Round.Car() || Earned <= 0.f || !L.bClean) return 0.f;
+	const float More = Earned * NewCars::GroundBonus(*Round.Car(), false);
+	if (More > 0.f) Round.Car()->AddBoost(More);
+	return More;
+}
+
+void FNewCars::Bounced(ABuggyPawn& Car, const FVector2f& From, float Speed)
+{
+	FNewCarMoves& Looks = FNewCarMoves::Get();
+	Looks.BumpFrom = From.GetSafeNormal(); Looks.Bump = 0.f;
+	Car.Shake(FMath::Clamp(Speed / 40.f, .1f, .5f));
+}
+
+FString FNewCars::Say(const ARoundGame* Round)
+{
+	if (!Round || !Round->Car()) return FString();
+	const FName Name = NewCars::CarOf(*Round), Ground = NewCars::GroundName(Round->Car()->GetState().Ground);
+	const FDataRow* R = FGameData::Get().Table("car_extras").Find(Name);
+	return !R || Ground.IsNone() ? FString(TEXT("in the air")) : FString::Printf(TEXT("%s%s"), *Ground.ToString(), R->Name("FavoriteGround") == Ground ? TEXT(", its favorite") : TEXT(""));
+}
+
+void FNewCars::FillBag(float To) { FNewCarMoves& Looks = FNewCarMoves::Get(); if (To < Looks.Bag) Looks.Burp = 1.f; Looks.Bag = FMath::Clamp(To, 0.f, .99f); }
+void FNewCars::TryBump(ARoundGame& Round, const FVector2f& From)
+{
+	if (!Round.Car()) return;
+	Bounced(*Round.Car(), From, 12.f);
+	Rang(Round);
+}
+void FNewCars::Rang(ARoundGame& Round)
+{
+	Round.Noise("BumperBoing", Round.Car()->GetActorLocation());
+	if (FNewCarTrick* T = Round.Trick.IsOn() ? Round.Trick.Newer() : nullptr) T->Bumped(*Round.Car());
+}
+bool FNewCars::DropBale(ARoundGame& Round) { FNewCarTrick* T = Round.Trick.Newer(); return T && T->DropBale(Round); }
+
+/** Called first by ABuggyPawn::HitBody. True when it bounced, so the car doesn't also slide along what it hit. */
+bool ABuggyPawn::Bounce(const FVector& Away)
+{
+	if (Shape->Name != NewCars::Bumper || bHeld) return false;
+	const FVector2f Wall = FVector2f(Away.X, Away.Y).GetSafeNormal();
+	const float Now = GetWorld()->GetTimeSeconds();
+	// How fast it was before the wall. By the time anybody hears about a hit, physics has already taken that speed away.
+	const FVector V = State.Velocity;
+	const float Into = -(float(V.X) * Wall.X + float(V.Y) * Wall.Y);
+	// The ground and gentle slopes aren't walls. And one bump is one bump, however long they touch.
+	if (Away.Z > .55 || Wall.IsNearlyZero() || Into < FNewCars::BounceFrom * 100.f || Now < BounceRest) return false;
+	BounceRest = Now + .22f;
+	const float Speed = V.Size2D();
+	const FVector2f Back = (FVector2f(V.X, V.Y) + Wall * (2.f * Into)).GetSafeNormal() * Speed * FNewCars::BounceKeep;
+	Hull->SetPhysicsLinearVelocity(FVector(Back.X, Back.Y, FMath::Max(V.Z, 60.)));
+	// The nose comes round to the new way, or at least half of it when it hit head-on. Backwards is fine too, it's a bumper car.
+	const FVector Nose = GetActorForwardVector();
+	const float Turn = FMath::FindDeltaAngleDegrees(FMath::RadiansToDegrees(FMath::Atan2(Nose.Y, Nose.X)), FMath::RadiansToDegrees(FMath::Atan2(Back.Y, Back.X)));
+	Hull->SetPhysicsAngularVelocityInRadians(FVector(0, 0, FMath::Clamp(FMath::DegreesToRadians(Turn) * 2.2f, -4.5f, 4.5f) * FNewCars::BounceTurn));
+	const FVector From = GetActorRotation().UnrotateVector(-Away);
+	FNewCars::Bounced(*this, FVector2f(From.X, From.Y), Speed / 100.f);
+	OnBounced.Broadcast(Speed / 100.f);
+	return true;
+}
+
+// ---------------------------------------------------------------- showing it
+
+void FNewCars::Shape(const TCHAR* Which, const FLinearColor& Color, const FTransform& At, const FVector& Size, float Glow)
+{
+	for (int32 i = 0; i < NewCars::Shapes; ++i)
+		if (FCString::Strcmp(NewCars::ShapeNames[i], Which) == 0) NewCars::Boxes[i].Pool.Add(FTransform(At.GetRotation(), At.GetLocation(), At.GetScale3D() * Size / 100.), { Color.R, Color.G, Color.B, Glow, 1.f });
+}
+
+void FNewCars::Draw(ARoundGame& Round, FPropArt& Art)
+{
+	const FName Name = NewCars::CarOf(Round);
+	FNewCarTrick* Trick = Round.Trick.Newer();
+	const bool bNeeded = Is(Name) || Trick;
+	if (!Round.Fx() || (!bNeeded && !NewCars::Boxes[0].Mesh.IsValid())) return;
+	for (int32 i = 0; i < NewCars::Shapes; ++i)
+	{
+		NewCars::FBox& B = NewCars::Boxes[i];
+		if (!B.Mesh.IsValid())
+		{
+			B = NewCars::FBox();
+			if (UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), NewCars::ShapeNames[i], NewCars::ShapeNames[i])).TryLoad()))
+			{
+				// The puffs' material takes a color for every single one.
+				B.Mesh = FInstancePool::Make(Round.Fx(), Mesh, 5, true);
+				if (UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad())) B.Mesh->SetMaterial(0, Paint);
+			}
+			B.Pool.Mesh = B.Mesh.Get();
+		}
+		B.Pool.Begin();
+	}
+	if (Trick)
+	{
+		// The hay bale is painted in its points, so it's in the same list as the boards, which keeps that paint. Never deleted, because models can't be let go after the engine.
+		static FPropArt& Painted = *new FPropArt;
+		static TWeakObjectPtr<AActor> Holder;
+		if (Holder.Get() != Round.Fx()) { Holder = Round.Fx(); Painted.Setup(Round.Fx(), TEXT("finale.json")); }
+		Painted.Begin();
+		Trick->Draw(Round, Art, Painted);
+		Painted.End();
+	}
+
+	const NewCars::FMemory& M = NewCars::Memory();
+	const double Now = Round.Crowd()->Clock();
+	for (const NewCars::FMark& X : M.Marks)
+	{
+		// They get thinner at the end instead of vanishing all at once.
+		const float Left = FMath::Clamp(float(X.Until - Now), 0.f, 1.f), Track = Round.Car() ? FMath::Abs(Round.Car()->Model().Wheels[2].Y) : 100.f;
+		const FRotator Turn(0, X.Yaw, 0);
+		for (const float Side : { -Track, Track }) Shape(TEXT("Cube"), NewCars::Rubber, FTransform(Turn, X.At + Turn.RotateVector(FVector(0, Side, 1.5))), FVector(165, 40.f * Left, 2));
+	}
+	if (const ATowerActor* T = M.Vip.Get(); T && Name == NewCars::Limo)
+	{
+		constexpr int32 Posts = 8;
+		const FVector Mid = T->GetActorLocation();
+		FVector Before = FVector::ZeroVector;
+		for (int32 i = 0; i <= Posts; ++i)
+		{
+			const float A = 2.f * PI * i / Posts;
+			FVector P = Mid + FVector(FMath::Cos(A), FMath::Sin(A), 0) * 560.;
+			P.Z = Round.Crowd()->Ground(NewCars::FlatOf(P), Mid.Z);
+			const FVector Top = P + FVector(0, 0, 120);
+			if (i < Posts) { Shape(TEXT("Cylinder"), NewCars::Gold, FTransform(P + FVector(0, 0, 60)), FVector(12, 12, 120), .4f); Shape(TEXT("Sphere"), NewCars::Gold, FTransform(Top), FVector(24), .6f); }
+			if (i) // the rope hangs a little
+			{
+				const FVector Low = (Before + Top) * .5 - FVector(0, 0, 34);
+				for (const TPair<FVector, FVector>& L : { TPair<FVector, FVector>(Before, Low), TPair<FVector, FVector>(Low, Top) }) Shape(TEXT("Cylinder"), NewCars::Rope, FTransform(FQuat::FindBetweenVectors(FVector::UpVector, L.Value - L.Key), (L.Key + L.Value) * .5), FVector(13, 13, (L.Value - L.Key).Size()));
+			}
+			Before = Top;
+		}
+	}
+	for (const TPair<TWeakObjectPtr<ATowerActor>, double>& T : M.Bouncy)
+		if (const ATowerActor* Is = T.Key.Get(); Is && T.Value > Now)
+		{
+			// A rubber ring around its foot that wobbles.
+			constexpr int32 Bits = 14;
+			const float Wobble = 1.f + .04f * FMath::Sin(float(Now) * 9.f);
+			for (int32 i = 0; i < Bits; ++i) { const float A = 360.f * i / Bits; Shape(TEXT("Sphere"), i % 2 ? NewCars::Rope : FLinearColor(1.f, .75f, .1f), FTransform(FRotator(0, A, 0), Is->GetActorLocation() + FRotator(0, A, 0).RotateVector(FVector(430.f * Wobble, 0, 40))), FVector(110, 210, 110)); }
+		}
+	if (FNewCarTry::bGhost && Round.Car())
+	{
+		const FName Ghost(*(TEXT("Ghost_") + Name.ToString()));
+		if (Art.Has(Ghost)) Art.Put(Ghost, FTransform(FPropArt::Facing(Round.Car()->GetActorRotation().Yaw), NewCars::FootOf(*Round.Car()) - Round.Car()->GetActorForwardVector() * 700.), "Ghost_Drift", float(Now));
+	}
+	for (NewCars::FBox& B : NewCars::Boxes) B.Pool.End();
+}
+#endif

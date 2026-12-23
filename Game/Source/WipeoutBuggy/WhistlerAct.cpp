@@ -15,6 +15,12 @@ namespace
 	constexpr float Fps = 30.f, Lands = 13.f / Fps, Up = 41.f / Fps, Off1 = 13.f / Fps, On1 = 23.f / Fps, GrabLong = 32.f / Fps, Lets = 24.f / Fps, Dusts = 57.f / Fps;
 	/** The same for The Big Hunk with his arms full, and for his wrestling. */
 	constexpr float On7 = 27.f / Fps, ScoopLong = 44.f / Fps, Lets7 = 26.f / Fps, Toss7 = 66.f / Fps, Grips = 18.f / Fps, Slips = 108.f / Fps, WrestleLong = 126.f / Fps;
+	/** With a crowd carrier overhead, from art/big-enemy-moves/moves.json. He runs one whole round of CarryRun_Carrier, because only its end fits the throw. Bosses need until WrestledLong to find their feet again. */
+	constexpr float GrabBig = 48.f / Fps, CarryBig = 72.f / Fps, DustsBig = 96.f / Fps, WrestledLong = 150.f / Fps;
+	/** How far in front of him the crowd carrier stands before that, in cm. */
+	constexpr float StandsBefore = 215.f;
+	/** The Big Hunk starts this much further away from the two bosses who stand close to him, and is there by this second. */
+	constexpr float SlidesIn = 200.f, SlidesFor = 12.f / Fps, Tight = 500.f;
 	/** From the tower to 3 m above the road, and how long they run with a surfer. */
 	constexpr float Leap = 0.6f, CarryLong = 0.9f;
 	/** Whoever they hold is hurt this often. */
@@ -37,6 +43,8 @@ namespace
 	/** Only weight matters, not health. A normal surfer weighs 1, tower breakers and crowd carriers 3. */
 	float Weight(const FSurfer& S) { return S.Info->bBoss ? BossWeight : S.Info->PushTaken >= 0.8f ? 1.f : 3.f; }
 	/** Where the seven surfers in The Big Hunk's arms are, from carry.json. */
+	/** Where the middle of the crowd carrier is when he lets go. */
+	const FVector Released = Art3(-0.1, -1.342, 2.839);
 	const FVector Armful[] = { Art3(-1.203, -1.626, 3.161), Art3(-0.334, -1.871, 2.978), Art3(0.545, -1.841, 3.029), Art3(1.416, -1.576, 3.167), Art3(-0.817, -1.596, 4.143), Art3(0.125, -1.708, 4.316), Art3(1.063, -1.529, 4.124) };
 }
 
@@ -85,8 +93,12 @@ public:
 	// ---------------------------------------------------------------- the rest of the round
 
 	const ARoundGame* Where() const { return &R; }
+	bool Is(const ATowerActor& Tower) const { return &T == &Tower; }
 	bool CanRescue() const { return !T.IsKnockedOut() && T.Stat("RescueWaves") > 0.f && R.Wave() >= NextRescue; }
 	void Forget() { NextRescue = 0; }
+	/** The wave from which he rescues again. */
+	virtual float Savings() const override { return float(NextRescue); }
+	virtual void PutBack(float Saved) override { NextRescue = FMath::RoundToInt(Saved); }
 
 	/** Only what can't wait. The rest happens in the next step, because this can come from the middle of the crowd's loop. */
 	void Fetch()
@@ -205,6 +217,28 @@ public:
 		FlyHeli(Dt);
 	}
 
+	/** For the F1 menu, see FWhistler::Try. */
+	FString Try(FName Enemy)
+	{
+		const bool bBoss = FGameData::Get().Enemy(Enemy).bBoss;
+		if (T.IsKnockedOut()) return TEXT("He is knocked out");
+		if (A < (bBoss ? 6 : 3)) return bBoss ? TEXT("Only with Beach patrol at tier 6") : TEXT("Only with Beach patrol from tier 3");
+		int32 Road = INDEX_NONE;
+		for (int32 i = 0; i < T.Site->Near.Num(); ++i) if (Road == INDEX_NONE || T.Site->Near[i].X < T.Site->Near[Road].X) Road = i;
+		if (Road == INDEX_NONE) return TEXT("No road close enough");
+		// Only one of him at a time.
+		if (bBoss) for (FGuard& G : Crew) if (G.bHunk && G.Duty != EDuty::Leave) { Free(G); Send(G, EDuty::Leave); }
+		const float Along = FMath::Clamp(T.Site->Near[Road].Y, 4.f, FMath::Max(R.Map().Roads[Road].Length() - 24.f, 4.f));
+		FSurfer& S = C->Spawn(Enemy, Road, Along, 0.f, R.DifficultyInfo().EnemyHealth, R.DifficultyInfo().EnemyDamage);
+		if (bBoss) { S.Boss.Act = EBossAct::None; S.Boss.Time = 0.f; } // no big entrance
+		if (S.Info->bFlies) C->Ground(S, 10.f);
+		FGuard& G = Post(Road, Along + (bBoss ? 14.f : 5.f), 0.f, S.Pos.Z, S.Pos, 0.f, bBoss);
+		G.Pos = G.Spot; G.bLanded = true;
+		Send(G, EDuty::Stand);
+		if (bBoss) Grip(G, S); else PickUp(G, &S);
+		return FString();
+	}
+
 	// ---------------------------------------------------------------- drawing
 
 	void DrawCrew(FPropArt& Art)
@@ -216,6 +250,7 @@ public:
 			const float Long = Art.Seconds(Piece, Clip);
 			Art.Put(Piece, At, Clip, bLoop && Long > 0.f ? FMath::Fmod(FMath::Max(Time, 0.f), Long) : FMath::Clamp(Time, 0.f, Long), &Memo, Fade);
 		};
+		bLifts = Art.Has(Usual, "Grab_Carrier") && Art.Has(Usual, "CarryRun_Carrier") && Art.Has(Usual, "Toss_Carrier");
 		for (FGuard& G : Crew)
 		{
 			if (G.Duty == EDuty::Leap && G.T < 0.f) continue;
@@ -229,11 +264,14 @@ public:
 				Time = G.bRuns ? G.Steps : Clock + G.Look;
 				break;
 			case EDuty::Fetch: Clip = "Run"; Time = G.Steps; break;
-			case EDuty::Grab: Clip = G.bHunk ? FName("ScoopUp") : FName("Grab"); bLoop = false; break;
-			case EDuty::Carry: Clip = G.bHunk ? FName("ArmfulRun") : FName("CarryRun"); break;
-			case EDuty::Toss: Clip = G.bHunk ? FName("ArmfulToss") : FName("Toss"); bLoop = false; break;
+			case EDuty::Grab: Clip = G.bHunk ? FName("ScoopUp") : G.bBig ? FName("Grab_Carrier") : FName("Grab"); bLoop = false; break;
+			case EDuty::Carry: Clip = G.bHunk ? FName("ArmfulRun") : G.bBig ? FName("CarryRun_Carrier") : FName("CarryRun"); break;
+			case EDuty::Toss: Clip = G.bHunk ? FName("ArmfulToss") : G.bBig ? FName("Toss_Carrier") : FName("Toss"); bLoop = false; break;
 			// Closes in, holds on as long as it takes, and pushes away.
-			case EDuty::Wrestle: Clip = "Wrestle"; bLoop = false; Size = 1.5f; Time = G.bSlips ? Slips + G.T : G.T < Grips ? G.T : Grips + FMath::Fmod(G.T - Grips, Slips - Grips); break;
+			case EDuty::Wrestle:
+				Size = G.Big;
+				if (G.bCloses) { Clip = "Run"; Time = G.Steps; } else { Clip = "Wrestle"; bLoop = false; Time = WrestleTime(G); }
+				break;
 			case EDuty::Leave: Clip = "GoHome"; Time = G.T; Fade = FMath::Clamp((2.6f - G.T) / 0.6f, 0.f, 1.f); break;
 			}
 			Put(G.bHunk ? FName("GuardHunk") : Usual, FTransform(FPropArt::Facing(G.Yaw), G.Pos, FVector(Size)), Clip, Time, bLoop, G.Memo, Fade);
@@ -300,13 +338,13 @@ protected:
 		Turn(Top, Round); Turn(Tail, Side);
 		if (B < 5) return;
 		if (bAway) for (const FName N : { Hull, Top, Tail }) Show(N, false);
-		const FName Names[] = { Hull, Top, Tail };
+		const FName Which[] = { Hull, Top, Tail };
 		const FVector Place[] = { FVector::ZeroVector, bBig ? Art3(0, 0.0725, 2.494) : Art3(0, 0.05, 1.72), bBig ? Art3(0.232, 4.8575, 1.5225) : Art3(0.16, 3.35, 1.05) };
 		// Nose down when it hurries.
 		const FQuat Facing = FPropArt::Facing(HeliYaw) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(-FMath::Clamp(HeliSpeed / 200.f, 0.f, 16.f)));
 		for (int32 i = 0; i < 3; ++i)
 		{
-			if (bAway && (!Loose[i] || LooseOf != Hull)) { if (Loose[i]) Loose[i]->SetVisibility(false); Loose[i] = Copy(Names[i]); }
+			if (bAway && (!Loose[i] || LooseOf != Hull)) { if (Loose[i]) Loose[i]->SetVisibility(false); Loose[i] = Copy(Which[i]); }
 			if (!Loose[i]) continue;
 			Loose[i]->SetVisibility(bAway);
 			if (bAway) Loose[i]->SetWorldTransform(FTransform(Facing * (i == 1 ? Round : i == 2 ? Side : FQuat::Identity), HeliAt + Facing.RotateVector(Place[i])));
@@ -329,7 +367,7 @@ private:
 		FVector Pos = FVector::ZeroVector, Spot = FVector::ZeroVector, From = FVector::ZeroVector;
 		/** World degrees: where he looks, where he looks at his spot, and where he throws. */
 		float Yaw = 0.f, Watch = 0.f, Aim = 0.f;
-		float Health = 1.f, Tick = 0.f, Look = 0.f, Speed = 1.f, Steps = 0.f, Reach = 0.2f;
+		float Health = 1.f, Tick = 0.f, Look = 0.f, Speed = 1.f, Steps = 0.f, Reach = 0.2f, Big = 1.5f;
 		EDuty Duty = EDuty::Leap;
 		float T = 0.f;
 		/** When he may carry again, and when riders have had enough. */
@@ -337,6 +375,8 @@ private:
 		/** Ids of whoever he holds or carries. */
 		TArray<int32> Has;
 		bool bHunk = false, bRider = false, bLanded = false, bRuns = false, bWaits = false, bSlips = false, bTold = false;
+		/** He has a crowd carrier who knows how to be carried. For bosses who know how to be wrestled: he runs up to him, holds him, and pushes him away at the end. */
+		bool bBig = false, bOwn = false, bCloses = false, bPushes = false;
 		FPropMemo Memo;
 	};
 	struct FRing { FVector From = FVector::ZeroVector, To = FVector::ZeroVector; float T = 0.f, Long = 0.7f; bool bOff = false, bHit = false, bHeli = false; UStaticMeshComponent* Mesh = nullptr; };
@@ -352,6 +392,9 @@ private:
 	FVector World(const FVector& Local) const { return T.GetActorTransform().TransformPositionNoScale(Local); }
 	FVector Home() const { return World(B >= 6 ? Art3(0, -0.15, 19.55) : Art3(-4.4, -1.2, 19.4)); }
 	float Every2(const FGuard& G) const { return G.bHunk ? T.Stat("HunkCarryEvery", 3.f) : T.Stat("CarryEvery", 5.f) / T.Rate; }
+
+	/** The moment of Wrestle, and of Wrestled for the boss. He holds on for as long as it takes. */
+	static float WrestleTime(const FGuard& G) { return G.bSlips ? Slips + G.T : G.T < Grips ? G.T : Grips + FMath::Fmod(G.T - Grips, Slips - Grips); }
 
 	void Blast(const FVector& At, float Metres, float Damage, bool bGround)
 	{
@@ -379,7 +422,7 @@ private:
 		// 3 m of the way down are part of the move.
 		G.From = G.Pos = From - FVector(0, 0, 300);
 		G.Watch = G.Yaw = YawOf(-Way2.Forward(Along));
-		G.Health = bHunk ? T.Stat("HunkHealth", 2600.f) : T.Stat("GuardHealth", 70.f);
+		G.Health = bHunk ? T.Stat("HunkHealth", 2600.f) * FWhistler::Hunk / 100.f : T.Stat("GuardHealth", 70.f);
 		G.T = -Late; G.Look = T.Dice.FRand() * 12.f;
 		return G;
 	}
@@ -466,16 +509,18 @@ private:
 		}
 
 		// ---- had enough
-		if (G.Health <= 0.f || (G.bRider && Now >= G.LeaveAt)) { Free(G); Send(G, EDuty::Leave); return; }
+		if (G.Health <= 0.f || (G.bRider && Now >= G.LeaveAt))
+		{
+			// A boss gets a push first.
+			if (G.Duty == EDuty::Wrestle && G.bOwn && !G.bCloses && !G.bSlips && G.T >= Grips) { G.bSlips = G.bPushes = true; G.T = 0.f; }
+			if (!G.bPushes) { Free(G); Send(G, EDuty::Leave); return; }
+		}
 
 		// ---- a boss, for The Big Hunk
 		if (G.bHunk && Now >= G.Next && G.Duty != EDuty::Wrestle && !G.Has.Num())
-			if (const FSurfer* Boss = C->Boss(); Boss && !C->InAir(*Boss) && FVector::Dist2D(Boss->Pos, G.Pos) < 800. + Boss->Info->AttackRange * 100.f && T.Stat("HunkHolds") >= BossWeight)
-			{
-				Send(G, EDuty::Wrestle);
-				G.Has = { Boss->Id }; G.bSlips = false; G.Next = Now + 1.0;
-			}
-		if (G.Duty == EDuty::Wrestle) { Wrestle(G, Dt); return; }
+			if (FSurfer* Boss = Find(C->Boss() ? C->Boss()->Id : INDEX_NONE); Boss && !C->InAir(*Boss) && FVector::Dist2D(Boss->Pos, G.Pos) < 800. + Boss->Info->AttackRange * 100.f && T.Stat("HunkHolds") >= BossWeight)
+				Grip(G, *Boss);
+		if (G.Duty == EDuty::Wrestle) { Wrestle(G, Dt, Fast); return; }
 
 		// ---- carrying somebody off
 		const bool bCarries = G.bHunk || T.Stat("CarryEvery") > 0.f;
@@ -538,23 +583,25 @@ private:
 		S.StopClip = S.NextAttack - C->Clock() > S.Info->AttackSeconds - 0.9f ? ESurferClip::Attack : ESurferClip::Idle;
 	}
 
-	/** The toughest ones he is strong enough for. */
-	void PickUp(FGuard& G)
+	/** The toughest ones he is strong enough for, or only this one. */
+	void PickUp(FGuard& G, FSurfer* Only = nullptr)
 	{
 		const float Most = G.bHunk ? 9.f : T.Stat("CarryWeight", 1.f);
 		TArray<FSurfer*> All = C->Gather(Flat(G.Pos), G.bHunk ? 1400.f : T.Stat("CarryReach", 10.f) * 100.f);
 		All.RemoveAll([&](const FSurfer* S) { return S->bDead || S->Info->bBoss || C->InAir(*S) || Weight(*S) > Most || S->Mood == ESurferMood::Held || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride; });
+		if (Only) All = { Only };
 		if (!All.Num()) return;
 		All.Sort([](const FSurfer& X, const FSurfer& Y) { return X.Health > Y.Health; });
+		G.bBig = !G.bHunk && bLifts && FWhistler::bOwnMoves && All[0]->Info->Name == "CrowdCarrier" && C->Has(*All[0], ESurferClip::Grabbed) && C->Has(*All[0], ESurferClip::Carried) && C->Has(*All[0], ESurferClip::Tossed);
 		const float Every = Every2(G), Far = FVector::Dist2D(All[0]->Pos, G.Pos);
 		G.Next = C->Clock() + Every;
 		G.Reach = FMath::Clamp(Far / 900.f, 0.15f, G.bHunk ? 0.3f : 0.7f);
 		// Everything has to fit between two of them, so with many upgrades it goes faster.
-		G.Speed = FMath::Clamp((G.bHunk ? ScoopLong + CarryLong + Lets7 : GrabLong + CarryLong + Lets) / FMath::Max(Every * 0.9f - G.Reach, 0.3f), 1.f, 3.f);
+		G.Speed = FMath::Clamp((G.bHunk ? ScoopLong + CarryLong + Lets7 : G.bBig ? GrabBig + CarryBig + Lets : GrabLong + CarryLong + Lets) / FMath::Max(Every * 0.9f - G.Reach, 0.3f), 1.f, 3.f);
 		const int32 Count = G.bHunk ? FMath::RoundToInt(T.Stat("HunkCarries", 12.f)) : 1;
 		for (int32 i = 0; i < All.Num() && G.Has.Num() < Count; ++i)
 		{
-			if (!C->Hold(*All[i], 6.f, ESurferClip::Dazed, true)) continue;
+			if (!C->Hold(*All[i], 6.f, G.bBig ? ESurferClip::Idle : ESurferClip::Dazed, true)) continue;
 			Mine(*All[i]);
 			G.Has.Add(All[i]->Id);
 		}
@@ -583,24 +630,25 @@ private:
 			const FSurfer* S = Find(G.Has[0]);
 			const FVector D = (G.From - S->Pos).GetSafeNormal2D();
 			Face(YawTo(G.Pos, S->Pos), 14.f);
+			if (G.bBig) Find(G.Has[0])->Size = FMath::Lerp(S->Size, 1.f, FMath::Min(Dt * 10.f, 1.f)); // the two only fit together at their real sizes
 			if (!G.bHunk)
 			{
-				const FVector P = FMath::Lerp(G.From, S->Pos + (D.IsNearlyZero() ? Way(G.Watch + 180.f) : D) * (Size > 0.f ? 113. : 102.), (double)FMath::Clamp(G.T / G.Reach, 0.f, 1.f));
+				const FVector P = FMath::Lerp(G.From, S->Pos + (D.IsNearlyZero() ? Way(G.Watch + 180.f) : D) * (G.bBig ? StandsBefore : Size > 0.f ? 113. : 102.), (double)FMath::Clamp(G.T / G.Reach, 0.f, 1.f));
 				G.Pos = FVector(P.X, P.Y, C->Ground(Flat(P), P.Z + 150.f));
 				G.Steps += Dt * 2.4f;
 			}
-			if (G.T >= G.Reach) Send(G, EDuty::Grab);
+			if (G.T >= G.Reach) { if (G.bBig) G.Yaw = YawTo(G.Pos, S->Pos); Send(G, EDuty::Grab); }
 		}
-		else if (G.Duty == EDuty::Grab) { if (Clip >= (G.bHunk ? ScoopLong : GrabLong)) Send(G, EDuty::Carry); }
+		else if (G.Duty == EDuty::Grab) { if (Clip >= (G.bHunk ? ScoopLong : G.bBig ? GrabBig : GrabLong)) Send(G, EDuty::Carry); }
 		else if (G.Duty == EDuty::Carry)
 		{
 			Face(G.Aim, 9.f);
 			const FVector P = G.Pos + Way(G.Yaw) * (Fast * G.Speed * Dt);
 			const float Floor = C->Ground(Flat(P), P.Z + 150.f);
 			if (FMath::Abs(Floor - G.Pos.Z) < 60.f) G.Pos = FVector(P.X, P.Y, Floor); // not over an edge
-			if (Clip >= CarryLong) Send(G, EDuty::Toss);
+			if (Clip >= (G.bBig ? CarryBig : CarryLong)) Send(G, EDuty::Toss);
 		}
-		else if (Clip >= (G.bHunk ? Toss7 : Dusts) || C->Clock() >= G.Next) { Send(G, EDuty::Stand); return; }
+		else if (Clip >= (G.bHunk ? Toss7 : G.bBig ? DustsBig : Dusts) || C->Clock() >= G.Next) { Send(G, EDuty::Stand); return; }
 
 		// ---- where the surfers are meanwhile
 		const float Lift = G.Duty == EDuty::Fetch ? 0.f : G.Duty != EDuty::Grab ? 1.f : FMath::SmoothStep(0.f, 1.f, (Clip - Off1) / ((G.bHunk ? On7 : On1) - Off1));
@@ -612,6 +660,14 @@ private:
 			if (bLetGo) { Throw(G, *S, i); continue; }
 			Mine(*S);
 			S->Vel = FVector::ZeroVector;
+			if (G.bBig && G.Duty != EDuty::Fetch)
+			{
+				// Both stand on the same spot and look the same way. The move does the rest.
+				const bool bNew = S->HoldClip != (G.Duty == EDuty::Grab ? ESurferClip::Grabbed : G.Duty == EDuty::Carry ? ESurferClip::Carried : ESurferClip::Tossed);
+				S->Size = 1.f; S->Pos = G.Pos; S->Yaw = G.Yaw;
+				C->Pose(*S, G.Duty == EDuty::Grab ? ESurferClip::Grabbed : G.Duty == EDuty::Carry ? ESurferClip::Carried : ESurferClip::Tossed, G.T * G.Speed, bNew);
+				continue;
+			}
 			if (Lift <= 0.f) { S->Yaw = YawTo(S->Pos, G.Pos); continue; }
 			S->HoldClip = ESurferClip::Dragged;
 			// The middle of the body hangs there, and the crowd counts from the feet of somebody lying down.
@@ -627,33 +683,89 @@ private:
 	{
 		const FVector To = Way(G.Aim + (G.bHunk ? (Number % 7 - 3) * 9.f : 0.f));
 		G.Health -= FMath::Max(S.Info->TowerDamage, 1.f) * C->Force(S) * 2.f;
-		Beaten(S, (To * 900. + FVector(0, 0, 700)) * (FWhistler::Throw / 100.f));
+		const bool bFlying = G.bBig && C->Has(S, ESurferClip::Flying);
+		// Out of his flippers, from the middle of the coat. The crowd counts 85 cm lower, and lifts whoever is beaten by 10.
+		if (bFlying) S.Pos = G.Pos + FPropArt::Facing(G.Yaw).RotateVector(Released) - FVector(0, 0, 95);
+		Beaten(S, (To * 900. + FVector(0, 0, 700)) * (FWhistler::Throw / 100.f), bFlying ? ESurferClip::Flying : ESurferClip::Dropped);
+		if (bFlying && S.bDead) { S.ClipTime = 0.f; S.ClipBlend = 1.f; S.Was = S.Pos; }
 	}
 
-	void Beaten(FSurfer& S, const FVector& Kick)
+	void Beaten(FSurfer& S, const FVector& Kick, ESurferClip Last = ESurferClip::Dropped)
 	{
 		Mine(S);
-		S.bWhole = true; S.EndClip = ESurferClip::Dropped; S.Kick = Kick;
+		S.bWhole = true; S.EndClip = Last; S.Kick = Kick;
 		C->Hurt(S, S.Health * 50.f + 1.f, Me());
 		if (S.bDead) ++FWhistler::Carried;
 	}
 
+	/** He wants this boss. */
+	void Grip(FGuard& G, FSurfer& Boss)
+	{
+		Send(G, EDuty::Wrestle);
+		G.Has = { Boss.Id }; G.bSlips = G.bPushes = false; G.Next = C->Clock() + 1.0;
+		G.bOwn = G.bCloses = FWhistler::bOwnMoves && C->Has(Boss, ESurferClip::Wrestled) && C->AtTowers(Boss).Wrestle > 0.f;
+		G.Big = G.bOwn ? Boss.Size : 1.5f;
+	}
+
+	/** Face to face at exactly the distance their moves were made for, and both on the same frame. False while he is still running up to him or already pushing him away. */
+	bool Clinch(FGuard& G, FSurfer& S, float Dt, float Fast)
+	{
+		C->Stop(S, 0.3f, false, T.Index, true);
+		if (S.Info->bFlies)
+		{
+			C->Ground(S, 2.f);
+			S.Lift = FMath::FInterpTo(S.Lift, 0.f, Dt, 8.f);
+			S.Pos.Z = C->Ground(Flat(S.Pos), S.Pos.Z) + S.Lift;
+		}
+		const float Away = C->AtTowers(S).Wrestle * 100.f * S.Size, Gap = Away < Tight ? SlidesIn * (G.bSlips ? 0.f : G.bCloses ? 1.f : 1.f - FMath::SmoothStep(0.f, SlidesFor, G.T)) : 0.f;
+		FVector D = (G.Pos - S.Pos).GetSafeNormal2D();
+		if (D.IsNearlyZero()) D = Way(S.Yaw);
+		const FVector To = S.Pos + D * (Away + Gap);
+		const FVector Goal(To.X, To.Y, C->Ground(Flat(To), To.Z + 150.f));
+		const float Misses = FMath::FindDeltaAngleDegrees(S.Yaw, YawOf(Flat(D)));
+		S.Yaw += Misses * FMath::Min(Dt * 6.f, 1.f);
+		G.Yaw = YawOf(-Flat(D));
+		if (G.bCloses)
+		{
+			const FVector Left = Goal - G.Pos;
+			const FVector P = G.Pos + Left.GetSafeNormal2D() * FMath::Min((double)Fast * Dt, Left.Size2D());
+			G.Pos = FVector(P.X, P.Y, C->Ground(Flat(P), P.Z + 150.f)); G.Steps += Dt * 1.6f;
+			C->Pose(S, ESurferClip::Wrestled, 0.f);
+			if ((Left.Size2D() > 25. || FMath::Abs(Misses) > 6.f) && G.T < 3.f) return false;
+			G.bCloses = false; G.T = 0.f;
+			return true;
+		}
+		G.Pos = FMath::VInterpTo(G.Pos, Goal, Dt, 14.f);
+		if (!G.bPushes) { C->Pose(S, ESurferClip::Wrestled, WrestleTime(G)); return true; }
+		const bool bDone = G.T >= WrestleLong - Slips;
+		if (bDone) C->Stop(S, WrestledLong - WrestleLong, false, T.Index, true); // he finds his feet again
+		C->Pose(S, ESurferClip::Wrestled, WrestleTime(G));
+		if (bDone) { G.bPushes = false; G.Has.Reset(); Send(G, EDuty::Leave); }
+		return false;
+	}
+
 	/** Around the waist, for as long as he can take it. Whoever comes too close meanwhile is thrown out. */
-	void Wrestle(FGuard& G, float Dt)
+	void Wrestle(FGuard& G, float Dt, float Fast)
 	{
 		const double Now = C->Clock();
-		FSurfer* S = G.bSlips || !G.Has.Num() ? nullptr : Find(G.Has[0]);
+		FSurfer* S = (G.bSlips && !G.bPushes) || !G.Has.Num() ? nullptr : Find(G.Has[0]);
 		if (!S)
 		{
+			G.bPushes = false;
+			if (G.bCloses) { G.bCloses = false; G.Has.Reset(); Send(G, EDuty::Stand); return; } // somebody else was faster
 			if (!G.bSlips) { G.bSlips = true; G.T = 0.f; G.Has.Reset(); }
 			if (G.T >= WrestleLong - Slips) { Send(G, EDuty::Stand); G.Next = Now + 0.5; }
 			return;
 		}
-		Keep(*S, G.Pos);
-		const FVector D = (G.Pos - S->Pos).GetSafeNormal2D();
-		const FVector To = S->Pos + (D.IsNearlyZero() ? Way(S->Yaw) : D) * 360.; // 2.4 m, half as big again
-		G.Pos = FMath::VInterpTo(G.Pos, FVector(To.X, To.Y, C->Ground(Flat(To), To.Z + 150.f)), Dt, 6.f);
-		G.Yaw = YawTo(G.Pos, S->Pos);
+		if (G.bOwn) { if (!Clinch(G, *S, Dt, Fast)) return; }
+		else
+		{
+			Keep(*S, G.Pos);
+			const FVector D = (G.Pos - S->Pos).GetSafeNormal2D();
+			const FVector To = S->Pos + (D.IsNearlyZero() ? Way(S->Yaw) : D) * 360.; // 2.4 m, half as big again
+			G.Pos = FMath::VInterpTo(G.Pos, FVector(To.X, To.Y, C->Ground(Flat(To), To.Z + 150.f)), Dt, 6.f);
+			G.Yaw = YawTo(G.Pos, S->Pos);
+		}
 		if (G.T < Grips) return;
 		if (Now >= S->NextAttack) { S->NextAttack = Now + S->Info->AttackSeconds; G.Health -= FMath::Max(S->Info->TowerDamage, 1.f) * C->Force(*S); }
 		if ((G.Tick += Dt) >= Beat) { C->Hurt(*S, T.Stat("HunkDamage") * G.Tick, Me()); G.Tick = 0.f; }
@@ -676,7 +788,11 @@ private:
 	{
 		for (const int32 Id : G.Has) if (FSurfer* S = Find(Id))
 		{
-			if (S->Mood == ESurferMood::Held) C->LetGo(*S, FVector(0, 0, 150));
+			if (S->Mood == ESurferMood::Held)
+			{
+				if (G.bBig && (G.Duty == EDuty::Carry || G.Duty == EDuty::Toss)) S->Pos += Way(G.Yaw) * 20. + FVector(0, 0, 200); // from up there
+				C->LetGo(*S, FVector(0, 0, 150));
+			}
 			else if (!S->Info->bBoss) C->Fool(*S, 0.f);
 		}
 		G.Has.Reset();
@@ -783,6 +899,8 @@ private:
 	}
 
 	TArray<FGuard> Crew;
+	/** The lifeguards' model knows how to carry a crowd carrier. */
+	bool bLifts = false;
 	TArray<FRing> Rings;
 	TArray<FHelper> Helpers;
 	TArray<UStaticMeshComponent*> Spare;
@@ -808,6 +926,12 @@ bool FWhistler::Rescue(ARoundGame& Round)
 }
 
 void FWhistler::RescueAgain(ARoundGame& Round) { for (FWhistlerAct* W : Posts) if (W->Where() == &Round) W->Forget(); }
+
+FString FWhistler::Try(ARoundGame& Round, const ATowerActor& Tower, FName Enemy)
+{
+	for (FWhistlerAct* W : Posts) if (W->Where() == &Round && W->Is(Tower)) return W->Try(Enemy);
+	return TEXT("Put him somewhere first");
+}
 
 bool FWhistler::Room(const ARoundGame& Round, FName Type)
 {

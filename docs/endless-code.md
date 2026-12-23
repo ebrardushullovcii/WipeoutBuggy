@@ -50,7 +50,7 @@ The swap screen hears its keys by itself, before the game does, so `InputKey` st
 
 - **Once it runs,** take "Not hooked in yet" out of the line "Endless" in [how-to-run.md](how-to-run.md).
 - **The real ice pop.** Until its model is in the game, Popsicle shows a round bar of colored ice on a stick, made of simple shapes. When the suit and its clips from [art/endless/ice-pop](../art/endless/ice-pop/README.md) are baked in, add its clip to `ESurferClip`, put it where `Begin` in `EndlessReactions.cpp` says `S->StopClip = ESurferClip::Idle;`, and take the three `Beam` lines for Popsicle out of `DrawShow`. The flying pieces already show up by themselves once `IcePopBits_Tropical`, `_Melon` and `_Lagoon` are in `props.json`.
-- **Merged towers.** When two towers merge, call `AEndless::Of(this)->AddWorth(Tower, Xp)` with the merge's 1,500 XP and what the other tower had cost, so selling gives all of it back.
+- **Merged towers.** Merging adds its 1,500 XP to one of the two halves with `AddWorth`. Selling that half gives them back. Each half still counts what it cost itself.
 - **Building anywhere.** Moving a tower only offers the empty squares, because that's all the game knows today. When towers can stand nearly anywhere, let `AEndless::Move` and the page "Towers" use the same check as building.
 - **New weapons and towers** need a line in `data/leaves.csv`. Without one they work as usual and just never start a reaction.
 

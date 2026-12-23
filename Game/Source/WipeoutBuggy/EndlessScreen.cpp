@@ -355,6 +355,7 @@ void SEndlessScreen::PaintCar(FPainter& P, FVector2f At, FVector2f Size)
 			if (Spots.Is(Id)) P.FocusRing(A, S, 14);
 			P.Outlined(A, S, bOn ? Hex(0x3B6388) : NavyLight, 14, 4, bOn ? Mustard : Ink);
 			const float Pic = FMath::Min(S.Y - 46.f, 118.f);
+			if (!Row && Load.IsEvolved(N)) FLootScreen::TrickRing(P, A + FVector2f(S.X * .5f, 8 + Pic * .5f), Pic * .5f);
 			P.Image(FLootScreen::Icon(N), A + FVector2f(S.X * .5f - Pic * .5f, 8), { Pic, Pic });
 			Fitted(P, NameOf(N), A + FVector2f(S.X * .5f, S.Y - 36.f), S.X - 16.f, EFont::ExtraBold, 25, Cream, EAlign::Center);
 			const FWeaponInfo* Info = Row ? nullptr : Load.Weapon(N);
@@ -380,7 +381,11 @@ void SEndlessScreen::PaintChoices(FPainter& P, FVector2f At, FVector2f Size)
 	P.Plate(EPlate::Navy, At, Size);
 	if (Picked.IsNone()) { P.Text(TEXT("Nothing on the car yet"), At + FVector2f(30, 20), EFont::ExtraBold, 30); return; }
 	const TArray<FName> List = E->Choices(Round->Arms()->Load.Effect(Picked) != nullptr);
-	Fitted(P, FString::Printf(TEXT("Put this in instead of %s"), *NameOf(Picked)), At + FVector2f(30, 16), Size.X - 60.f, EFont::ExtraBold, 30, Cream);
+	// Without its effect, a weapon forgets its trick.
+	const TArray<FName> Lose = Round->Arms()->Load.NeedsFor(Picked);
+	FString Head = FString::Printf(TEXT("Put this in instead of %s"), *NameOf(Picked));
+	for (int32 i = 0; i < Lose.Num(); ++i) Head += (i ? TEXT(" and ") : TEXT(". That ends ")) + FLoadout::Evolution(Lose[i])->DisplayName;
+	Fitted(P, Head, At + FVector2f(30, 16), Size.X - 60.f, EFont::ExtraBold, 30, Lose.Num() ? Mustard : Cream);
 	const float About = 236.f, Room = Size.Y - 66.f - About - 12.f, Wide = Size.X - 48.f;
 	// As big as they can be with all of them on the screen.
 	float Cell = 170.f;

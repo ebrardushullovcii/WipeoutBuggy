@@ -525,7 +525,11 @@ void FSpecialEnemies::PlaceCap(FNap& N, const ATowerActor& T)
 		{ TEXT("RampTower"), 0, 0, 0, .2f, 15.4f, 1.6f, 0 },
 		{ TEXT("Lighthouse"), 0, 0, 0, .15f, 15.75f, 2.35f, 6 }, { TEXT("Lighthouse"), 1, 6, 0, 0, 18.7f, 2.2f, 0 }, { TEXT("Lighthouse"), 2, 3, 0, -.6f, 18.8f, 2.3f, 0 }, { TEXT("Lighthouse"), 2, 6, 0, .15f, 15.75f, 2.35f, 6 },
 		{ TEXT("Whirlpool"), 0, 0, 0, -.1f, 11.75f, 1.95f, 17 }, { TEXT("Whirlpool"), 1, 3, 0, 2.95f, 16.2f, 2.4f, 0 }, { TEXT("Whirlpool"), 1, 6, 0, 1.6f, 17.4f, 2.4f, 0 }, { TEXT("Whirlpool"), 2, 6, -.1f, .4f, 14.6f, 2.1f, 17 },
-		{ TEXT("LifeguardPost"), 0, 0, 0, 0, 14.95f, 1.6f, 0 }, { TEXT("LifeguardPost"), 2, 6, 0, -.1f, 21.6f, 1.7f, 0 } };
+		{ TEXT("LifeguardPost"), 0, 0, 0, 0, 14.95f, 1.6f, 0 }, { TEXT("LifeguardPost"), 2, 6, 0, -.1f, 21.6f, 1.7f, 0 },
+		{ TEXT("ShirtCannon"), 0, 0, 0, -.54f, 14.89f, 1.6f, -19 }, // on his visor, from his model's guide
+		{ TEXT("Signpost"), 0, 0, 0, -.05f, 8.55f, 1.1f, 4 }, { TEXT("Signpost"), 2, 6, 0, -.05f, 13.15f, 1.1f, 4 }, // the tusk goes through the cap
+		{ TEXT("HermitCrab"), 0, 0, -2.06f, -2.84f, 7.69f, 1.2f, -6 }, { TEXT("HermitCrab"), 1, 6, -3.2f, -2.84f, 7.32f, 1.2f, -6 }, // on his right eye. He sits down to sleep
+		{ TEXT("Bank"), 0, 0, -1.76f, -3.83f, 10.2f, 1.05f, 0 }, { TEXT("Bank"), 1, 3, -1.72f, -2.76f, 11.8f, 1.05f, 0 }, { TEXT("Bank"), 1, 6, -1.03f, -1.11f, 22.45f, .65f, 0 }, { TEXT("Bank"), 2, 3, -1.76f, -3.83f, 13.45f, 1.05f, 0 }, { TEXT("Bank"), 2, 6, -1.09f, -3.97f, 7.9f, .65f, 0 } }; // where her hat is while she sleeps
 	const FCap* On[3] = {};
 	for (const FCap& C : Caps) if (T.Info && T.Info->Name == C.Tower && (!C.Path || T.Tier[C.Path - 1] >= C.Tier)) On[C.Path] = &C; // they stand in the order of their tiers
 	const FCap* Best = On[1] && On[2] ? (On[1]->Z > On[2]->Z ? On[1] : On[2]) : On[1] ? On[1] : On[2] ? On[2] : On[0];

@@ -1,6 +1,6 @@
 """Rebuilds /Game/Art/Race and /Game/Maps/<track> from ArtCache. Run by Import-Race.ps1 inside the Unreal editor.
 
-Stages (environment variable WB_RACE, comma separated): track, rivals, items, screens, map
+Stages (environment variable WB_RACE, comma separated): track, rivals, items, screens, map. boxes and people only paint the item boxes and the spectators again
 Uses the helpers and master materials of build_content.py, so that has to have run once.
 """
 import os
@@ -13,6 +13,14 @@ TRACK = os.environ.get('WB_TRACK', 'SaltRush')  # a row of data/race_tracks.csv
 FOLDER = 'race_' + TRACK
 LAYOUT = lambda: json.load(open(os.path.join(CACHE, FOLDER, 'layout.json'), encoding='utf8'))
 RECIPE = 6  # raise this when the import settings below change
+# What this race needs beyond the coast's. A race without a file of its own is built with the coast's settings.
+_own = os.path.join(ROOT, 'Tools', 'races', TRACK + '.json')
+OWN = json.load(open(_own, encoding='utf8')) if os.path.exists(_own) else {}
+for _k, _v in OWN.items(): SETTINGS[_k] = {**SETTINGS[_k], **_v} if isinstance(SETTINGS.get(_k), dict) else _v
+if OWN.get('plants_from'): PLANT_CACHE, PLANTS = os.path.join(CACHE, 'plants-' + TRACK), f'{RACE}/Plants/{TRACK}'  # it brings its plants along, whichever maps are imported
+NANITE = OWN.get('nanite', True)
+# A race with a file of its own keeps its paints to itself: two races call theirs the same, but with other values.
+LOOKS = RACE + '/Materials' + ('/' + TRACK if OWN else '')
 
 
 def props(o, **kw):
@@ -25,7 +33,7 @@ def race_materials(layout):
         low = name.lower()
         parent = 'M_Leaf' if 'canopy' in low else 'M_Painted'
         surf = name.split('_')[1].split('.')[0] if name.startswith('Ground_') else 'Wood' if 'cedar' in low else 'Dirt'
-        mi = fresh('MI_' + clean(name), RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+        mi = fresh('MI_' + clean(name), LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/{parent}'))
         for k, v in dict(Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'], Bump=min(s['bump'] * 14, .8)).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
@@ -35,7 +43,7 @@ def race_materials(layout):
         MEL.update_material_instance(mi)
     # The invisible driving surface only needs to know what it is made of.
     for surf in ('Dirt', 'Wood'):
-        mi = fresh('MI_Solid_' + surf, RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+        mi = fresh('MI_Solid_' + surf, LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/M_Painted'))
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf}'))
         MEL.update_material_instance(mi)
@@ -44,13 +52,33 @@ def race_materials(layout):
 SOLID = ('ground', 'solid', 'track_solid')
 
 
+def river(name, way):
+    """Still water that runs one way, in Blender's directions."""
+    mi = fresh('MI_River_' + name, LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Sea'))
+    MEL.set_material_instance_vector_parameter_value(mi, 'Stream', ue.LinearColor(way[0] * .9, -way[1] * .9, 0, 0)); MEL.update_material_instance(mi)
+    return mi
+
+
+def falls_back(f):
+    """The dark sheet of a waterfall, as wide as this one. The maps share one, and it only fits the last fall that was imported."""
+    mi = fresh(f'MI_Falls_Back_{TRACK}_{clean(f["mesh"])}', LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Falls'))
+    for k, v in dict(Back=1, Width=f['width']).items(): MEL.set_material_instance_scalar_parameter_value(mi, k, v)
+    MEL.update_material_instance(mi)
+    return mi
+
+
 def make_track():
     layout = LAYOUT(); race_materials(layout)
     info = {m['file']: m for m in layout['meshes'].values()}
     memo = os.path.join(CACHE, FOLDER + '_imported.json')
     old = json.load(open(memo)) if os.path.exists(memo) else {}
     dest = RACE + '/Tracks/' + TRACK
-    new = {n: hashlib.sha1(open(os.path.join(CACHE, FOLDER, n + '.glb'), 'rb').read() + json.dumps([RECIPE, i['role'], i['material']] + ['by order'] * n.startswith(('Kip', 'Riptide'))).encode()).hexdigest() for n, i in info.items()}
+    # Lighter versions only come in when Unreal isn't told to thin the pieces out by itself.
+    lods = lambda i: [] if NANITE else i.get('lods', [])
+    versions = lambda i: [hashlib.sha1(open(os.path.join(CACHE, FOLDER, l + '.glb'), 'rb').read()).hexdigest() for l in lods(i)]
+    new = {n: hashlib.sha1(open(os.path.join(CACHE, FOLDER, n + '.glb'), 'rb').read() + json.dumps([RECIPE, i['role'], i['material']] + ['by order'] * n.startswith(('Kip', 'Riptide')) + versions(i) + [LOOKS] * bool(OWN)).encode()).hexdigest() for n, i in info.items()}
     have = {p.split('/')[-1].split('.')[0] for p in EAL.list_assets(dest)} if EAL.does_directory_exist(dest) else set()
     todo = {n for n in new if old.get(n) != new[n] or n not in have}
     for gone in have - set(new): EAL.delete_asset(f'{dest}/{gone}')
@@ -62,13 +90,22 @@ def make_track():
         if room < size(n) or len(groups[-1]) >= 16: groups.append(set()); room = 8e6
         groups[-1].add(n); room -= size(n)
     for group in groups:
-        got = import_meshes(FOLDER, dest, group)
+        got = import_meshes(FOLDER, dest, group | {l for n in group for l in lods(info[n])})
+        far = {l: got.pop(l) for n in group for l in lods(info[n])}
         for name, mesh in got.items():
-            role = info[name]['role']
-            if role == 'falls': mesh.set_material(0, EAL.load_asset(MATS + '/M_Falls'))
-            for i, s in enumerate([] if role == 'falls' else mesh.get_editor_property('static_materials')):
+            role = info[name]['role']; more = lods(info[name])
+            if more:
+                nanite(mesh, False, True)
+                for k, l in enumerate(more, 1):
+                    if SM.set_lod_from_static_mesh(mesh, k, far[l], 0, True) < 0: raise RuntimeError('no distance version for ' + l)
+                SM.set_lod_screen_sizes(mesh, [1., .3, .12, .045][:len(more) + 1])
+            if role == 'falls':  # a stream you can look at from all sides has no second sheet behind it
+                fall = next(f for f in layout['falls'] if f['mesh'] == name)
+                mesh.set_material(0, falls_back(fall) if fall.get('round') else EAL.load_asset(MATS + '/M_Falls'))
+            if role == 'pool': mesh.set_material(0, river(name, info[name]['stream']))
+            for i, s in enumerate([] if role in ('falls', 'pool') else mesh.get_editor_property('static_materials')):
                 label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
-                mi = EAL.load_asset(f'{RACE}/Materials/MI_{clean(label)}') or EAL.load_asset(f'{RACE}/Materials/MI_{clean(info[name]["material"])}')
+                mi = EAL.load_asset(f'{LOOKS}/MI_{clean(label)}') or EAL.load_asset(f'{LOOKS}/MI_{clean(info[name]["material"])}')
                 if not mi and name.startswith(('Kip', 'Riptide')):  # spectators keep the skin and hair they came with, and the others share them
                     if name.endswith('_001'): crowd[name[:-1], i] = mesh.get_material(i)
                     elif (name[:-1], i) in crowd: mesh.set_material(i, crowd[name[:-1], i])  # the same parts in the same order, without names
@@ -76,19 +113,22 @@ def make_track():
                     continue
                 if not mi: raise RuntimeError(f'no material for {name}: {label}')
                 mesh.set_material(i, mi)
-            nanite(mesh, role not in ('falls', 'track_solid', 'plate'), role in SOLID)
+            if not more: nanite(mesh, role not in ('falls', 'pool', 'track_solid', 'plate') and not name.endswith('_Solid'), role in SOLID)
             body = mesh.get_editor_property('body_setup')
             if role in SOLID: body.set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
             else:
                 SM.remove_collisions(mesh)
                 if role == 'knock': SM.add_simple_collisions(mesh, ue.ScriptCollisionShapeType.NDOP18)
-        got = mesh = body = None
+        for l in far: EAL.delete_asset(f'{dest}/{l}')
+        got = far = mesh = body = None
         EAL.save_directory(RACE, only_if_is_dirty=True, recursive=True); EAL.save_directory('/Game/Art/Parts/' + FOLDER, only_if_is_dirty=True, recursive=True)
         old.update({n: new[n] for n in group}); json.dump(old, open(memo, 'w'))
         ue.SystemLibrary.collect_garbage()
     EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
     json.dump(new, open(memo, 'w'))
+    if os.path.exists(os.path.join(CACHE, FOLDER, 'Kip_001.glb')): paint_people()
     say('track pieces', len(info))
+    if OWN.get('plants_from'): make_plants()
 
 
 def import_skinned(folder, file, dest, name, clips):
@@ -139,6 +179,49 @@ def make_rivals():
     say('rivals', len(riders), 'riders', len(rest), 'vehicle parts', {k: list(v) for k, v in look.items()})
 
 
+def paint_people():
+    """The spectators and their boards are copies as well, so they get the shared paint too, with the colours and pictures from their file."""
+    import struct
+    for kind in ('Kip', 'Riptide_6_ft'):
+        raw = open(os.path.join(CACHE, FOLDER, kind + '_001.glb'), 'rb').read(); doc = json.loads(raw[20:20 + struct.unpack('<I', raw[12:16])[0]])
+        look = []
+        for m in doc['materials']:
+            pbr = m.get('pbrMetallicRoughness', {}); mi = fresh(f'MI_{kind}_{clean(m["name"])}', RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+            MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Atlas'))
+            if 'baseColorTexture' in pbr:
+                name = doc['images'][doc['textures'][pbr['baseColorTexture']['index']]['source']]['name']; pic = EAL.load_asset(f'/Game/Art/Parts/{FOLDER}/{kind}_001/{kind}_001/Textures/{name}')
+                if not pic: raise RuntimeError(f'{kind} has no picture {name}')
+                MEL.set_material_instance_texture_parameter_value(mi, 'Base', pic)
+            MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*pbr.get('baseColorFactor', (1, 1, 1, 1))))
+            for k, v in dict(Rough=pbr.get('roughnessFactor', 1), Metal=pbr.get('metallicFactor', 1), Glow=.06).items(): MEL.set_material_instance_scalar_parameter_value(mi, k, v)
+            MEL.update_material_instance(mi); look.append(mi)
+        for i in '123':
+            mesh = EAL.load_asset(f'{RACE}/Tracks/{TRACK}/{kind}_00{i}'); n = len(mesh.get_editor_property('static_materials'))
+            if n != len(look): raise RuntimeError(f'{kind}_00{i} has {n} parts, but there are {len(look)} paints')
+            for k, mi in enumerate(look): mesh.set_material(k, mi)
+            nanite(mesh, False, False)  # the shared paint can't do Nanite, and these are simple figures
+        say(kind, 'painted with', len(look))
+
+
+def paint_boxes():
+    """All item boxes are drawn in one go, as copies. The paint from the Blender file isn't allowed for copies, and the game then shows them gray.
+    So they get the same shared paint as the towers, with their own pictures."""
+    pics = '/Game/Art/Parts/race_items/ItemBox_Frame/ItemBox_Frame/Textures/'
+    base, orm = EAL.load_asset(pics + 'Arsenal_Paint'), EAL.load_asset(pics + 'Arsenal_ORM')
+    if not base or not orm: raise RuntimeError('the item boxes have no pictures, import the items first')
+    props(orm, srgb=False, compression_settings=ue.TextureCompressionSettings.TC_DEFAULT)
+    look = {}
+    for kind, parent, numbers in (('Paint', 'M_Atlas', dict(Rough=1)), ('Glass', 'M_AtlasGlass', dict(Rough=.6, Alpha=.22, Glow=.12)), ('Glow', 'M_Atlas', dict(Rough=1, Glow=.6))):
+        mi = fresh('MI_Box_' + kind, RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+        MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/{parent}'))
+        for k, v in dict(Base=base, ORM=orm).items(): MEL.set_material_instance_texture_parameter_value(mi, k, v)
+        for k, v in numbers.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, v)
+        o = mi.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); mi.set_editor_property('base_property_overrides', o)
+        MEL.update_material_instance(mi); look['M_Arsenal_' + kind] = mi
+    for n in ('Frame', 'Panels', 'Question', 'Corner'): share(EAL.load_asset(f'{RACE}/Items/ItemBox_{n}'), look, 'ItemBox_' + n, 'M_Arsenal_Paint')
+    say('item boxes painted', {n: [m.get_name() for m in paints(EAL.load_asset(f'{RACE}/Items/ItemBox_{n}')).values()] for n in ('Frame', 'Panels', 'Question')})
+
+
 def make_items():
     folder = os.path.join(CACHE, 'race_items')
     if EAL.does_directory_exist('/Game/Art/Parts/race_items'): EAL.delete_directory('/Game/Art/Parts/race_items')
@@ -150,6 +233,7 @@ def make_items():
         share(mesh, look, name, 'M_Arsenal_Paint')
     import_skinned('race_items', 'Seagull', RACE + '/Seagull', 'Gull', ('Gull_Fly', 'Gull_Grab'))
     share(EAL.load_asset(RACE + '/Seagull/Gull'), look, 'Seagull', 'M_Arsenal_Paint')
+    paint_boxes()
 
 
 def make_screens_and_sounds():
@@ -205,7 +289,13 @@ def make_race_map():
             if role == 'track_solid': a.set_actor_hidden_in_game(True)
             if p['mesh'].startswith('Headlands'):
                 c, e = a.get_actor_bounds(False); corners += [c - e, c + e]
-        elif role == 'falls': place_falls(next(f for f in layout['falls'] if f['mesh'] == p['mesh']), mesh, place)
+        elif role == 'falls':
+            f = next(f for f in layout['falls'] if f['mesh'] == p['mesh'])
+            if f.get('round'): place(mesh, t, p['name'], 'NoCollision', shadow=False)
+            else: place_falls(f, mesh, place, falls_back(f))
+        elif role == 'pool': place(mesh, t, p['name'], 'NoCollision', shadow=False)
+        elif role == 'solid' and p['mesh'].endswith('_Solid'):  # the simple shape of something you see: it only stops cars
+            a = place(mesh, t, p['name'], 'BlockAll', shadow=False); a.static_mesh_component.set_visibility(False); a.set_actor_hidden_in_game(True); a.set_editor_property('tags', ['RockStop'])
         elif role == 'plant': plants.setdefault(p['mesh'], []).append(t)
         elif role == 'drop':
             spans.append((p['name'], place(mesh, t, p['name'], 'NoCollision', move=True)))
@@ -215,20 +305,20 @@ def make_race_map():
         else: batches.setdefault((p['mesh'], role), []).append(t)
     held = spawn(ue.ArtInstances, 'Rocks and props')
     for (name, role), ts in sorted(batches.items()):
-        cull = look['small_plant_distance'] * 100 if role in ('foliage', 'pebble') else 0
-        held.add_batch(mesh_of[name], ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull, True)
+        cull = look['small_plant_distance'] * 100 if role in ('foliage', 'pebble') else info[name].get('seen_m', 0) * 100
+        held.add_batch(mesh_of[name], ts, 'BlockAll' if role == 'solid' else 'NoCollision', cull, info[name].get('shadow', True))
     place_plants(plants, held, spawn)
     low, high = (ue.Vector(*(f(getattr(v, k) for v in corners) for k in 'xyz')) for f in (min, max))
     more = ue.Vector(9000, 9000, 0)  # rocks stand in the sea beyond the ground too
-    place_sea(layout['falls'], [], low - more, high + more, spawn)
-    place_birds(SETTINGS['gulls'], spawn)
+    if SETTINGS.get('sea', True): place_sea(layout['falls'], [], low - more, high + more, spawn)
+    if SETTINGS['gulls']: place_birds(SETTINGS['gulls'], spawn)
 
     # ---- What the race needs to know about the track
     r, marks = layout['route'], layout['markers']
     vec = lambda p: ue.Vector(p[0] * 100, -p[1] * 100, p[2] * 100)
     track = spawn(ue.RaceTrack, 'Race track')
     cuts = [props(ue.RaceCut(), start=c['start'], end=c['end'], length=c['length'], points=[vec(p) for p in c['points']], half=c['half']) for c in r['cuts']]
-    props(track, track_name=TRACK, step=r['step'], first=r['first'], length=r['length'], points=[vec(p) for p in r['points']], half=r['half'], bank=r['bank'], cuts=cuts,
+    props(track, track_name=TRACK, step=r['step'], first=r['first'], length=r['length'], points=[vec(p) for p in r['points']], half=r['half'], bank=r['bank'], shoulder=r['shoulder'], cuts=cuts,
           lips=[j['lip'] for j in r['jumps']], gaps=[j['gap'] for j in r['jumps']], bridges=r['bridges'], spans=[a for _, a in sorted(spans, key=lambda s: s[0])],
           grid=[heading(m['matrix']) for n, m in sorted(marks.items()) if n.startswith('Grid')],
           boxes=[vec([m['matrix'][i][3] for i in range(3)]) for n, m in sorted(marks.items()) if n.startswith('Item')], plate=mesh_of['Release_plate'])
@@ -243,7 +333,7 @@ def make_race_map():
     say('race map', len(layout['places']), 'placements,', len(batches), 'batches,', sum(map(len, plants.values())), 'plants,', len(spans), 'bridges,', len(resets), 'resets')
 
 
-for stage, fn in (('track', make_track), ('rivals', make_rivals), ('items', make_items), ('screens', make_screens_and_sounds), ('map', make_race_map)):
+for stage, fn in (('rivals', make_rivals), ('items', make_items), ('boxes', paint_boxes), ('people', paint_people), ('screens', make_screens_and_sounds), ('track', make_track), ('map', make_race_map)):
     if stage not in STAGES: continue
     try:
         fn()

@@ -74,8 +74,8 @@ namespace RacePage
 	static FTunePageMaker Way(TEXT("Go racing"), 38, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		// Every course in race_tracks.csv
-		for (const FRaceTrackRow& T : FRaceData::Get().Tracks)
+		// Every course in race_tracks.csv whose level has been imported
+		for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (FPackageName::DoesPackageExist(T.Level()))
 			P.Action(*(TEXT("Race: ") + T.Title), [Me, Level = T.Level()] { UGameplayStatics::OpenLevel(Me->World(), FName(*Level)); }, [] { return FString(TEXT("Press Enter")); });
 	}, [](UWorld* W) { return !Race(W); });
 }

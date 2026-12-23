@@ -77,8 +77,9 @@ def crown_(b,c,r,seed,cols=AUTUMN,n=7):
   if level()==0:
    for i in range(9):
     d=V((rr.gauss(0,1),rr.gauss(0,1),rr.gauss(.3,1))).normalized();leaf(b,Matrix.Translation(p+d*k_*1.02)@d.to_track_quat('Z','Y').to_matrix().to_4x4()@rot('Z',rr.uniform(0,360))@rot('X',24),k_*.62,rr.choice(cols))
-def save(folder,file,models,solids=(),after=None):
- """Like kit.deliver(), with the race's own names. solids: the names a car hits, they are marked with solid = 1. after(name, mesh): last touches."""
+def save(folder,file,models,solids=(),after=None,hidden={}):
+ """Like kit.deliver(), with the race's own names. solids: the names a car hits, they are marked with solid = 1. after(name, mesh): last touches.
+ hidden: simple shapes that only stop cars. Pictures leave them out, and they get no lighter versions."""
  fresh();count={}
  def make(name,f,solid):
   o=put_in(name,mesh(name,f()),solid);g=o.data.materials
@@ -87,6 +88,7 @@ def save(folder,file,models,solids=(),after=None):
    if m.name=='Redwater brass':m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.35
   return o
  for n,f in models.items():LEVEL[0]=0;count[n]=[tris(make(n,f,n in solids).data)]
+ for n,f in hidden.items():o=make(n,f,True);o.hide_render=True;o.display_type='WIRE';print('TRIANGLES',n,tris(o.data))
  write(os.path.join(folder,file+'.blend'));fresh()
  for n,f in models.items():
   for l in (1,2,3):LEVEL[0]=l;count[n].append(tris(make('%s_LOD%d'%(n,l),f,n in solids).data))

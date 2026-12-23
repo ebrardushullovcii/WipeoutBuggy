@@ -5,3 +5,8 @@ MonsterTruck,0.06,0.287,False
 TowTruck,0.07,0.265,True
 IceCreamTruck,0.07,0.287,False
 ShoppingCart,0.01,0.144,True
+Lawnmower,0.02,0.21,True
+BumperCar,0.02,0.155,True
+SwanBoat,0.02,0.177,False
+Dragster,0.02,0.21,False
+StretchLimo,0.02,0.199,False

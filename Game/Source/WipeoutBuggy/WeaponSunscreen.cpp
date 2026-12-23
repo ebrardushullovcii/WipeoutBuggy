@@ -37,7 +37,7 @@ public:
 		All.Append(Lane.Pieces());
 		return All;
 	}
-	virtual void Clear() override { Lane.Clear(); FTricks::Rests.Reset(); bGap = true; Patches.Reset(); Globs.Reset(); Rested.Reset(); LastAt = FVector::ZeroVector; Laid = 0; Pumped = -100; Grown = 0; }
+	virtual void Clear() override { Lane.Clear(); bGap = true; Patches.Reset(); Globs.Reset(); Rested.Reset(); LastAt = FVector::ZeroVector; Laid = 0; Pumped = -100; Grown = 0; }
 
 	/** The trail follows the car without gaps, so Move() lays it. This only says whether he is at it. */
 	virtual bool Fire(const FShot& W) override { return Now() - Pumped < 0.6; }

@@ -17,7 +17,10 @@
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
+#include "InputKeyEventArgs.h"
+#include "RaceSettings.h"
 #include "RaceSound.h"
+#include "RaceTrack.h"
 #include "RoundController.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
@@ -58,6 +61,8 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	FString Text;
 	if (FParse::Value(Line, TEXT("RaceFilm="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { FilmFrom = FCString::Atof(*A); FilmTo = FCString::Atof(*B); } }
 	if (FParse::Value(Line, TEXT("RaceShots="), Text)) { TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+")); for (const FString& P : Parts) Shots.Add(FCString::Atof(*P)); }
+
+	if (FParse::Value(Line, TEXT("RaceShotsAt="), Text)) { TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+")); for (const FString& P : Parts) ShotsAt.Add(FCString::Atof(*P)); }
 
 	FRaceRivalRow Bot;
 	float Human = 1.f;
@@ -136,6 +141,11 @@ void ARaceTest::Note()
 	Spread.Add(N(All[Order[0]].Spot.S - All[Order.Last()].Spot.S));
 }
 
+void ARaceTest::Picture(const FString& Name) const
+{
+	FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots") / Tag + TEXT("_") + Name + TEXT(".png")), true, false);
+}
+
 void ARaceTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -144,8 +154,20 @@ void ARaceTest::Tick(float Dt)
 	const float T = Race->GetClock();
 	if (Shots.Num() && T >= Shots[0])
 	{
-		FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("RaceTests/shots/%s_%05.1f.png"), *Tag, Shots[0])), true, false);
+		Picture(FString::Printf(TEXT("%05.1f"), Shots[0]));
 		Shots.RemoveAt(0);
+	}
+	else if (const FRacer* Me = Race->GetPlayer(); Me && ShotsAt.Num())
+	{
+		const ARaceTrack& Road = *Race->GetTrack();
+		for (int32 i = 0; i < Road.Bridges.Num(); ++i)
+		{
+			const float Ahead = Road.Bridges[i] - Me->Spot.S;
+			if (!Race->BridgeUp(i) && !SeenFall.Contains(i)) { SeenFall.Add(i); if (Ahead > 5.f && Ahead < 70.f) FallShot = T + 0.45f; } // it creaks first
+		}
+		const int32 k = Me->Fall > 0.f ? INDEX_NONE : ShotsAt.IndexOfByPredicate([Me](float S) { return Me->Spot.S >= S && Me->Spot.S < S + 12.f; });
+		if (FallShot >= 0.f && T >= FallShot) { Picture(FString::Printf(TEXT("falling_%.0f"), Me->Spot.S)); FallShot = -1.f; }
+		else if (k != INDEX_NONE) { Picture(FString::Printf(TEXT("at_%04.0f"), ShotsAt[k])); ShotsAt.RemoveAt(k); }
 	}
 	// Every flight: where it began, how long, and where across the road it ended. Shows which crests throw people off.
 	if (Race->GetPhase() == ERacePhase::Race) for (const FRacer& X : Race->GetRacers())
@@ -220,6 +242,42 @@ void ARaceTest::Tick(float Dt)
 	if (!FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) FPlatformMisc::RequestExit(false);
 }
 
+void ARaceTest::Look(UWorld* World)
+{
+	struct FStep { float Wait; const TCHAR* Name; TFunction<void(ARaceController&, ARaceDirector&)> Do; };
+	const TSharedRef<TArray<FStep>> Steps = MakeShared<TArray<FStep>>(TArray<FStep>{
+		{ 1.5f, TEXT("flight1"), [](ARaceController&, ARaceDirector&) {} },
+		{ 1.5f, TEXT("flight2"), [](ARaceController&, ARaceDirector&) {} },
+		{ 6.f, nullptr, [](ARaceController& C, ARaceDirector&) { C.Stop(true); } },
+		{ 1.f, TEXT("pause"), [](ARaceController&, ARaceDirector&) {} },
+		{ .5f, nullptr, [](ARaceController& C, ARaceDirector&) { FRaceSettings::OpenNow(&C); } },
+		{ 1.f, TEXT("settings1"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::E, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("settings2"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::E, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("settings3"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("pause_again"), [](ARaceController& C, ARaceDirector&) { C.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.f)); } },
+		{ 1.f, TEXT("three_two_one"), [](ARaceController&, ARaceDirector&) {} },
+		{ 3.f, nullptr, [](ARaceController& C, ARaceDirector& R) { UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), C.IsStopped() || C.IsPaused() ? TEXT("WRONG still paused") : TEXT("ok    goes on after the pause")); R.StartFrom(R.GetTrack()->Length - 32.f); } },
+		{ 5.5f, TEXT("winner1"), [](ARaceController&, ARaceDirector& R) { UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), R.GetPhase() == ERacePhase::Done ? TEXT("ok    over the line") : TEXT("WRONG not finished")); } },
+		{ 4.f, TEXT("winner2"), [](ARaceController& C, ARaceDirector&) { C.Again(); } },
+		{ 2.f, TEXT("again"), [](ARaceController&, ARaceDirector&) {} } });
+	const TSharedRef<int32> At = MakeShared<int32>(0);
+	const TSharedRef<double> Next = MakeShared<double>(FPlatformTime::Seconds() + (*Steps)[0].Wait + 1.0);
+	// In real seconds, because half of it happens while the race stands still.
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Steps, At, Next, W = TWeakObjectPtr<UWorld>(World)](float)
+	{
+		if (FPlatformTime::Seconds() < *Next) return true;
+		ARaceController* C = W.IsValid() ? Cast<ARaceController>(W->GetFirstPlayerController()) : nullptr;
+		if (!C || !C->GetRace() || *At >= Steps->Num()) { UE_LOG(LogTemp, Display, TEXT("RaceLook: finished after %d of %d steps"), *At, Steps->Num()); FPlatformMisc::RequestExit(false); return false; }
+		const FStep& S = (*Steps)[*At];
+		// The picture first, what comes next a moment later.
+		if (S.Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/menu_") + S.Name + TEXT(".png")), true, false); UE_LOG(LogTemp, Display, TEXT("RaceLook: %s"), S.Name); }
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Steps, I = *At, W](float) { if (ARaceController* Now = W.IsValid() ? Cast<ARaceController>(W->GetFirstPlayerController()) : nullptr; Now && Now->GetRace()) (*Steps)[I].Do(*Now, *Now->GetRace()); return false; }), .35f);
+		++*At;
+		*Next = FPlatformTime::Seconds() + .35 + (Steps->IsValidIndex(*At) ? (*Steps)[*At].Wait : 1.f);
+		return true;
+	}));
+}
+
 void ARaceTest::Trip(UWorld* Coast)
 {
 	static bool bRunning = false;
@@ -228,9 +286,11 @@ void ARaceTest::Trip(UWorld* Coast)
 	// Outside of any level, because it goes through three of them.
 	struct FTrip { int32 Step = 0, Before = 0; float Wait = 6.f; };
 	const TSharedRef<FTrip> T = MakeShared<FTrip>();
+	FName To = "Redwater"; // or -RaceTripTo=Dam
+	FParse::Value(FCommandLine::Get(), TEXT("RaceTripTo="), To);
 	const auto Check = [](const TCHAR* What, bool bOk) { UE_LOG(LogTemp, Display, TEXT("RaceTrip: %s %s"), bOk ? TEXT("ok   ") : TEXT("WRONG"), What); };
 	const auto Picture = [](const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/trip_") + Name + TEXT(".png")), true, false); };
-	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T, Check, Picture, Game = TWeakObjectPtr<UGameInstance>(Coast->GetGameInstance())](float Dt)
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T, To, Check, Picture, Game = TWeakObjectPtr<UGameInstance>(Coast->GetGameInstance())](float Dt)
 	{
 		UWorld* W = Game.IsValid() ? Game->GetWorld() : nullptr;
 		if (!W || (T->Wait -= FMath::Min(Dt, 0.1f)) > 0.f) return true;
@@ -241,11 +301,13 @@ void ARaceTest::Trip(UWorld* Coast)
 		{
 		case 0:
 			Me.WinMap("Coast", "Medium");
-			Check(TEXT("Redwater is still locked"), !Me.Owns("Map", "Redwater"));
-			Check(TEXT("the race to Redwater is open, and the one to the dam is not"), Me.IsRaceOpen("Redwater") && !Me.IsRaceOpen("Dam"));
-			Check(TEXT("the menus know the race"), FMenuHooks::Races("Redwater"));
+			if (To == "Dam") { Me.Unlock("Map", "Redwater"); Me.WinMap("Redwater", "Medium"); }
+			Check(TEXT("the next map is still locked"), !Me.Owns("Map", To));
+			Check(TEXT("the race to it is open"), Me.IsRaceOpen(To));
+			if (To == "Redwater") Check(TEXT("the one to the dam is not"), !Me.IsRaceOpen("Dam"));
+			Check(TEXT("the menus know the race"), FMenuHooks::Races(To));
 			T->Before = Me.Points();
-			if (FMenuHooks::Race) FMenuHooks::Race(W, "Redwater");
+			if (FMenuHooks::Race) FMenuHooks::Race(W, To);
 			T->Step = 1; T->Wait = 8.f;
 			break;
 		case 1:
@@ -262,7 +324,7 @@ void ARaceTest::Trip(UWorld* Coast)
 				const bool bWon = Race->GetPlayer()->Place == 1;
 				UE_LOG(LogTemp, Display, TEXT("RaceTrip: place %d, %d points before, %d for the race, %d now"), Race->GetPlayer()->Place, T->Before, Race->GetGaragePoints(), Me.Points());
 				Check(TEXT("the points on the sign are the points in the garage"), Me.Points() - T->Before == Race->GetGaragePoints());
-				Check(TEXT("winning opens Redwater, losing doesn't"), Me.Owns("Map", "Redwater") == bWon);
+				Check(TEXT("winning opens the next map, losing doesn't"), Me.Owns("Map", To) == bWon);
 				Picture(TEXT("result"));
 			}
 			T->Step = 3; T->Wait = 2.f;

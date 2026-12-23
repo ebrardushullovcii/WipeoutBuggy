@@ -154,7 +154,7 @@ private:
 	{
 		Shape = C.Name;
 		Clear();
-		const FString Kind = C.bBike ? TEXT("Motorcycle") : C.Name == "MonsterTruck" ? TEXT("Monster") : TEXT("Buggy");
+		const FString Kind = C.bBike ? TEXT("Motorcycle") : C.Name == "MonsterTruck" ? TEXT("Monster") : Arms->Art().Has(FName(*(TEXT("Ghost_") + C.Name.ToString()))) ? *C.Name.ToString() : TEXT("Buggy");
 		const TCHAR* More[3] = { TEXT(""), TEXT("_Roses"), TEXT("_Picnic") };
 		for (int32 i = 0; i < 3; ++i)
 		{

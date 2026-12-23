@@ -2,7 +2,8 @@
 
 A file is only written again when its .blend is newer.
 """
-import bpy, os, sys
+import bpy, math, os, re, sys
+import numpy as np
 
 art, out = sys.argv[sys.argv.index('--') + 1:][:2]
 only = sys.argv[sys.argv.index('--') + 3:]
@@ -33,18 +34,80 @@ FILES.update({n: 'super-weapons/' + n for n in ('sharknado', 'fire-tornado', 'kr
 FILES.update({n: f'super-weapons-cloud/{n}/{n}' for n in ('alien-abduction', 'crab-bombers', 'flamingo-blender', 'slip-and-slide')})
 FILES.update({'grown-up': 'super-weapons-cloud/ghost-army-grown-up/grown-up', 'tough-coast': 'new-enemies/tough-coast'})
 FILES.update({n: f'super-weapons-cloud/{d}/{n}' for d, n in (('slip-and-slide', 'surfer-bob'), ('flamingo-blender', 'surfer-ballet'), ('crab-bombers', 'surfer-crab'))})
+# The surprises: a chest that runs away, and what the water tank wears
+FILES.update({'runaway-chest': 'finds/runaway-chest/runaway-chest', 'tank-hats': 'tank-hats/tank-hats'})
+# The new cars' ghosts, and what a surfer does inside a hay bale
+FILES.update({'lawnmower-ghost': 'lawnmower/lawnmower-ghost', 'bumper-car-ghost': 'bumper-car/bumper-car-ghost', 'surfer-baled': 'lawnmower/surfer-baled'})
+FILES.update({'swan-boat-ghost': 'swan-boat/swan-boat-ghost', 'stretch-limo-ghost': 'stretch-limo/limo-ghost', 'red-carpet': 'stretch-limo/red-carpet', 'dragster-ghost': 'dragster/dragster-ghost'})
+# Tank Topps: what enemies wear and do, and the shirt that flies, the only piece his own file gives
+FILES.update({'team-shirts': 'shirt-tower/team-shirts', 'shirt-roll': 'shirt-tower/shirt-tower'})
+# Clamantha's sack, coupon, contract and star, and Mr. Please on his feet
+FILES['bank-loose'] = 'bank-tower/bank-tower'
+# Sublet's sign, pots and mound, and the three small crabs
+FILES.update({'sublet-loose': 'hermit-crab-tower/hermit-crab-tower', 'flatmates': 'hermit-crab-tower/flatmates'})
+# Norbert's signs, umbrella and buses
+FILES['norbert-loose'] = 'signpost-tower/signpost-tower'
+ONLY = {'shirt-roll': ('X_Shirt_Roll',), 'bank-loose': ('X_', 'CL_Star'), 'sublet-loose': ('HC_Post', 'P4_Pot_L', 'P4_Pot_Broken', 'M6_Mound'), 'norbert-loose': ('Sign_Ground', 'Guide_Umbrella', 'Bus')}
+# The six small surprises, and what surfers do and wear in them
+S = 'small-surprises/'
+FILES.update({'lunch-break': S + 'lunch-break/lunch-break', 'surfer-lunch': S + 'lunch-break/lunch-break', 'gull-heist': S + 'gull-heist/gull-heist', 'mirage': S + 'mirage/mirage', 'mirage-dive': S + 'mirage/mirage-dive', 'surfer-dive': S + 'mirage/mirage-dive',
+              'safety-inspection': S + 'safety-inspection/safety-inspection', 'surfer-hat': S + 'safety-inspection/safety-inspection', 'plughole-burps': S + 'plughole-burps/plughole-burps'})
+LIGHT = {'surfer-lunch': ('Surfer', 'Sandwich'), 'surfer-hat': ('Surfer', 'HardHat')}  # these keep their lighter versions
+ONLY.update({'lunch-break': ('LunchHorn',), 'gull-heist': ('Nest',), 'mirage': ('Mirage',), 'mirage-dive': ('DiveHeap',), 'surfer-dive': ('Surfer', 'Bones'), 'safety-inspection': ('InspectionSign', 'HatCrate'),
+             'plughole-burps': ('Piano', 'Fridge', 'TelephoneBox', 'LeftBoot', 'Bathtub', 'FishingRod', 'Sofa', 'WeedyChest', 'Shadow'), **LIGHT})
 if os.path.exists(os.path.join(art, 'super-weapons-cloud/crab-bombers/enemy-karts.blend')): FILES['enemy-karts'] = 'super-weapons-cloud/crab-bombers/enemy-karts'  # comes with pull request 131
 if os.path.exists(os.path.join(art, 'super-weapons-cloud/flamingo-blender/smoothie.blend')): FILES['smoothie'] = 'super-weapons-cloud/flamingo-blender/smoothie'  # this one too
 # What the two merged towers with Max Volume do to surfers. They come with pull request 137.
 FILES.update({n: f'merged-towers/{d}/{n}' for d, n in (('go-with-the-flow', 'surfer-flow'), ('good-coach-bad-coach', 'surfer-coach')) if os.path.exists(os.path.join(art, 'merged-towers', d, n + '.blend'))})
+
+
+def drive():
+    """The number 9 has no clip, only the numbers in Norbert's README: half a second with one turn of the wheels, which is 4.8 m, and the body goes up and down once by 6 cm and rolls 1.5 degrees to each side."""
+    bpy.context.scene.render.fps = 30; bpy.context.scene.frame_end = max(bpy.context.scene.frame_end, 16)
+    for o in [o for o in bpy.data.objects if re.fullmatch(r'Bus(_Double)?_(Body|Wheel_..)', o.name)]:
+        o.rotation_mode = 'XYZ'; at = o.location.copy()
+        for f in range(16):
+            t = 2 * math.pi * f / 15
+            if 'Wheel' in o.name: o.rotation_euler.x = t
+            else: o.location.z = at.z + .03 * (1 - math.cos(t)); o.rotation_euler.y = math.radians(1.5) * math.sin(t); o.keyframe_insert('location', frame=f + 1)
+            o.keyframe_insert('rotation_euler', frame=f + 1)
+        act = o.animation_data.action; track = o.animation_data.nla_tracks.new(); track.name = 'Drive'; track.strips.new('Drive', 1, act); o.animation_data.action = None
+
+
+def bones_only():
+    """A file with nothing but clips. A skeleton only gets written with something on it, so it carries one triangle that nobody bakes."""
+    rig = bpy.data.objects['Surfer']; me = bpy.data.meshes.new('Bones'); me.from_pydata([(0, 0, 0), (.01, 0, 0), (0, .01, 0)], [], [(0, 1, 2)])
+    o = bpy.data.objects.new('Bones', me); bpy.context.scene.collection.objects.link(o); o.parent = rig; o.modifiers.new('Armature', 'ARMATURE').object = rig
+    for b in rig.data.bones: o.vertex_groups.new(name=b.name)
+    o.vertex_groups['root'].add([0, 1, 2], 1, 'REPLACE'); bpy.context.view_layer.update()
+
+
+def soft_shadow():
+    """The burps' shadow keeps its strength in its points, but these pieces only know pictures. So the same strengths go into one, from the middle to the edge."""
+    o = bpy.data.objects['Shadow']; me = o.data; paint = me.color_attributes[0]; size = 256; half = max(v.co.length for v in me.vertices)
+    rings = sorted({(round(v.co.length, 3), paint.data[v.index].color[3]) for v in me.vertices}); far = [r for r, _ in rings]; strong = [a for _, a in rings]; c = paint.data[0].color_srgb
+    y, x = np.mgrid[:size, :size]; r = np.hypot(x + .5 - size / 2, y + .5 - size / 2) / (size / 2) * half; px = np.empty((size, size, 4), np.float32); px[..., :3] = c[:3]; px[..., 3] = np.interp(r, far, strong)
+    img = bpy.data.images.new('T_BurpShadow', size, size, alpha=True); img.alpha_mode = 'CHANNEL_PACKED'; img.pixels.foreach_set(px.ravel()); img.pack()
+    uv = (me.uv_layers[0] if me.uv_layers else me.uv_layers.new()).data
+    for l in me.loops: v = me.vertices[l.vertex_index].co; uv[l.index].uv = v.x / half / 2 + .5, v.y / half / 2 + .5
+    m = bpy.data.materials.new('M_BurpShadow_Picture'); m.use_nodes = True; m.surface_render_method = 'BLENDED'; t = m.node_tree; b = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'); p = t.nodes.new('ShaderNodeTexImage'); p.image = img; b.inputs['Roughness'].default_value = 1
+    t.links.new(p.outputs['Color'], b.inputs['Base Color']); t.links.new(p.outputs['Alpha'], b.inputs['Alpha']); me.materials[0] = m; me.color_attributes.remove(paint)
+
+
 for name, path in FILES.items():
     src, dst = os.path.join(art, path + '.blend'), os.path.join(out, name + '.glb')
     if (only and name not in only) or (os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src)): continue
     bpy.ops.wm.open_mainfile(filepath=src, load_ui=False)
     bpy.context.scene.frame_set(1)
+    if name in ('team-shirts', 'bank-loose'): bpy.context.scene.render.fps = 30  # what their moves are made for, not what the files say
+    for o in bpy.data.objects: o.hide_viewport = o.hide_viewport and name not in ('team-shirts', 'flatmates', *ONLY)  # the lighter shirts and all loose pieces are hidden
+    for c in bpy.data.collections: c.hide_viewport = c.hide_viewport and name not in ONLY
+    if name == 'norbert-loose': drive()
+    if name == 'surfer-dive': bones_only()
+    if name == 'plughole-burps': soft_shadow()
     chosen = []
     for o in bpy.data.objects:
-        if o.name not in bpy.context.view_layer.objects: continue
+        if o.name not in bpy.context.view_layer.objects or name in ONLY and (not o.name.startswith(ONLY[name]) or re.search('_LOD[1-9]', o.name) and name not in LIGHT): continue
         o.hide_set(False); o.select_set(False)
         if o.type not in ('MESH', 'ARMATURE', 'EMPTY') or o.get('icon_only') or name not in finds_pieces.FILES and o.name.startswith(SKIP) and not (name == 'seagull-swarm' and o.name.startswith('Gull')) or any('Studio' in c.name for c in o.users_collection): continue
         if name.startswith(('surfer-', 'breaker-')) and name != 'surfer-crowd' and not (o.type == 'ARMATURE' or (o.parent and o.parent.type == 'ARMATURE')): continue

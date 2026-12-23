@@ -8,6 +8,7 @@
 #include "FxField.h"
 #include "Misc/ScopeExit.h"
 #include "RoundGame.h"
+#include "Surprises.h"
 
 namespace
 {
@@ -61,7 +62,7 @@ float ALootField::DropAround(const FVector& At) const
 
 void ALootField::Clear()
 {
-	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Picks.Reset();
+	Plan.Reset(); Boxes.Reset(); Signs.Reset(); Merges.Reset(); Picks.Reset();
 	bPicking = false;
 	Opened = Missed = Seen = 0;
 }
@@ -115,6 +116,7 @@ void ALootField::Advance(float Dt)
 	const double Water = ADriveMap::WaterAt(GetWorld());
 	for (FChest& B : Boxes) B.At.Z = FMath::Max(B.Floor, Water);
 	if (!Car) return;
+	ASurprises::Watch(Round, Boxes); // one of them may get up and run
 	const FVector C = Car->GetActorLocation();
 	AFxField* Fx = Round->Fx();
 	const FChest* Closest = nullptr; double Best = 1e12;
@@ -163,38 +165,65 @@ void ALootField::Touch(int32 i)
 void ALootField::Open(bool bGold)
 {
 	bOpenGold = bGold;
-	FLoadout& Load = Round->Arms()->Load;
-	Signs = Load.Roll(Dice, bGold ? GoldLuck : 0.f, bGold);
-	if (Signs.IsEmpty())
+	Signs.Reset();
+	// Even with everything full, a merge can still be waiting.
+	Merges = Round->Arms()->Load.CanMerge();
+	if (Decide)
 	{
-		// Nothing left to improve: the chest fixes the car instead.
-		AEndless::FullChest(Round);
-		Round->Noise2D("RepairDone");
+		if (Merges.IsEmpty() ? Deal() : Answer(DecideMerge ? DecideMerge(Merges) : Merges[0])) Take(FMath::Clamp(Decide(Signs), 0, Signs.Num() - 1));
+		Signs.Reset();
 		return;
 	}
-	if (Decide) { Take(FMath::Clamp(Decide(Signs), 0, Signs.Num() - 1)); Signs.Reset(); return; }
-	for (const FOffer& O : Signs) for (const FName N : { O.Name, O.LeadsTo }) Round->Arms()->Preload(N);
+	if (Merges.IsEmpty() && !Deal()) return;
+	for (const FName N : Merges) Round->Arms()->Preload(N);
 	bPicking = true;
 	Round->Freeze(true);
 	Round->Noise2D("LootOpen");
 }
 
-FName ALootField::Take(int32 Sign)
+/** Three signs for what the car carries right now. */
+bool ALootField::Deal()
 {
-	if (!Signs.IsValidIndex(Sign)) return NAME_None;
+	Signs = Round->Arms()->Load.Roll(Dice, bOpenGold ? GoldLuck : 0.f, bOpenGold);
+	if (Signs.IsEmpty())
+	{
+		// Nothing left to improve: the chest fixes the car instead.
+		AEndless::FullChest(Round);
+		Round->Noise2D("RepairDone");
+		return false;
+	}
+	if (!Decide) for (const FOffer& O : Signs) for (const FName N : { O.Name, O.LeadsTo }) Round->Arms()->Preload(N);
+	return true;
+}
+
+bool ALootField::Answer(FName Super)
+{
+	const bool bYes = Merges.Contains(Super) && Round->Arms()->Load.Merge(Super);
+	Merges.Reset();
+	if (bYes)
+	{
+		Picks.Add(FString::Printf(TEXT("%d merged %s"), Round->Wave(), *Super.ToString()));
+		Round->Arms()->Welcome(Super);
+	}
+	return Deal();
+}
+
+void ALootField::Take(int32 Sign)
+{
+	if (!Signs.IsValidIndex(Sign)) return;
 	const FOffer O = Signs[Sign];
-	const FName Made = Round->Arms()->Load.Take(O);
-	Picks.Add(FString::Printf(TEXT("%d %s %d%s"), Round->Wave(), *O.Name.ToString(), O.To, Made.IsNone() ? TEXT("") : *(TEXT(" -> ") + Made.ToString())));
-	if (O.bEffect && Made.IsNone()) Round->Arms()->Refresh(); else Round->Arms()->Welcome(Made.IsNone() ? O.Name : Made);
-	return Made;
+	Round->Arms()->Load.Take(O);
+	Picks.Add(FString::Printf(TEXT("%d %s %d%s"), Round->Wave(), *O.Name.ToString(), O.To, O.bEvolves ? *(TEXT(" evolves ") + O.Evolves.ToString()) : TEXT("")));
+	if (O.bEffect) Round->Arms()->Refresh(); else Round->Arms()->Welcome(O.Name);
 }
 
 void ALootField::Close()
 {
 	if (!bPicking) return;
 	bPicking = false;
-	Signs.Reset();
+	Signs.Reset(); Merges.Reset();
 	Round->Freeze(false);
+	ASurprises::PickDone(Round); // the chest that ran away gives more than one
 }
 
 void ALootField::Draw(FPropArt& Art, float Dt)

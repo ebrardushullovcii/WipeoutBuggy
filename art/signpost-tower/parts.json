@@ -1,0 +1,3811 @@
+{
+ "units": "metres, Z up, front -Y, origin on the ground in the middle",
+ "rule": "Take the list in visible for your mix of Scenic route and Rush hour, for example \"3,1\". scenic_route and rush_hour show what each step changes while the other path is at 0.",
+ "base": [
+  "NB_Base",
+  "NB_Bucket",
+  "NB_Body",
+  "NB_Head",
+  "NB_Mouth",
+  "NB_Eye_L",
+  "NB_Eye_R",
+  "NB_Lid_L",
+  "NB_Lid_R",
+  "NB_Brow_L",
+  "NB_Brow_R",
+  "NB_Tusk",
+  "NB_Big",
+  "NB_Arm_R",
+  "NB_Fin_R",
+  "NB_Map",
+  "NB_Cord_L",
+  "NB_Cord_R",
+  "NB_Arm_L",
+  "NB_Fin_L",
+  "NB_Umbrella",
+  "NB_Grass",
+  "NB_Arrow_1",
+  "NB_Arrow_2",
+  "NB_Arrow_3",
+  "NB_Arrow_4",
+  "NB_Arrow_5",
+  "NB_Arrow_6",
+  "NB_Arrow_7",
+  "NB_Arrow_8"
+ ],
+ "scenic_route": {
+  "1": {
+   "show": [
+    "S1_Machine",
+    "S1_Tickets"
+   ],
+   "hide": []
+  },
+  "2": {
+   "show": [
+    "S2_Cards",
+    "S2_Post",
+    "S2_Rack",
+    "S2_Telescope"
+   ],
+   "hide": []
+  },
+  "3": {
+   "show": [
+    "S3_Carousel",
+    "S3_Island",
+    "S3_Posts",
+    "S3_Ring"
+   ],
+   "hide": [
+    "NB_Arrow_1",
+    "NB_Arrow_2",
+    "NB_Arrow_3",
+    "NB_Arrow_4",
+    "NB_Arrow_5",
+    "NB_Arrow_6",
+    "NB_Arrow_7",
+    "NB_Arrow_8",
+    "NB_Grass"
+   ]
+  },
+  "4": {
+   "show": [
+    "S4_Arm_L",
+    "S4_Fin_L",
+    "S4_Headset",
+    "S4_Headsets",
+    "S4_Open",
+    "S4_Umbrellas"
+   ],
+   "hide": [
+    "NB_Arm_L",
+    "NB_Fin_L",
+    "NB_Umbrella"
+   ]
+  },
+  "5": {
+   "show": [
+    "S5_Sign"
+   ],
+   "hide": []
+  },
+  "6": {
+   "show": [
+    "NB_Arm_L",
+    "NB_Fin_L",
+    "NB_Grass",
+    "NB_Umbrella",
+    "S6_Cars",
+    "S6_Lamps",
+    "S6_Pillars",
+    "S6_Roads"
+   ],
+   "hide": [
+    "S1_Machine",
+    "S2_Cards",
+    "S2_Post",
+    "S2_Rack",
+    "S2_Telescope",
+    "S3_Carousel",
+    "S3_Island",
+    "S3_Posts",
+    "S3_Ring",
+    "S4_Arm_L",
+    "S4_Fin_L",
+    "S4_Headsets",
+    "S4_Open",
+    "S4_Umbrellas",
+    "S5_Sign"
+   ]
+  }
+ },
+ "rush_hour": {
+  "1": {
+   "show": [
+    "R1_Arrow_1",
+    "R1_Arrow_2",
+    "R1_Arrow_3",
+    "R1_Arrow_4",
+    "R1_Arrow_5",
+    "R1_Arrow_6",
+    "R1_Arrow_7",
+    "R1_Arrow_8",
+    "R1_Rim",
+    "R1_Swing"
+   ],
+   "hide": [
+    "NB_Arrow_1",
+    "NB_Arrow_2",
+    "NB_Arrow_3",
+    "NB_Arrow_4",
+    "NB_Arrow_5",
+    "NB_Arrow_6",
+    "NB_Arrow_7",
+    "NB_Arrow_8"
+   ]
+  },
+  "2": {
+   "show": [
+    "R2_Bucket_L",
+    "R2_Bucket_R",
+    "R2_Line",
+    "R2_Roller"
+   ],
+   "hide": []
+  },
+  "3": {
+   "show": [
+    "R3_Cap",
+    "R3_Shelter"
+   ],
+   "hide": [
+    "R2_Roller"
+   ]
+  },
+  "4": {
+   "show": [
+    "R4_Button",
+    "R4_Post"
+   ],
+   "hide": []
+  },
+  "5": {
+   "show": [
+    "R5_Deck"
+   ],
+   "hide": []
+  },
+  "6": {
+   "show": [
+    "R6_Buses",
+    "R6_Clock",
+    "R6_Hour_1",
+    "R6_Hour_2",
+    "R6_Hour_3",
+    "R6_Hour_4",
+    "R6_Minute_1",
+    "R6_Minute_2",
+    "R6_Minute_3",
+    "R6_Minute_4",
+    "R6_Station"
+   ],
+   "hide": [
+    "NB_Grass",
+    "R1_Arrow_1",
+    "R1_Arrow_2",
+    "R1_Arrow_3",
+    "R1_Arrow_4",
+    "R1_Arrow_5",
+    "R1_Arrow_6",
+    "R1_Arrow_7",
+    "R1_Arrow_8",
+    "R1_Swing",
+    "R3_Shelter",
+    "R4_Button",
+    "R4_Post",
+    "R5_Deck"
+   ]
+  }
+ },
+ "lift": {
+  "when": "Rush hour 6",
+  "metres": 4.6,
+  "parts": [
+   "NB_Bucket",
+   "S1_Machine",
+   "S2_Post",
+   "S2_Rack"
+  ]
+ },
+ "not_in_any_tier": {
+  "NB_Mouth_Talk": "only while he talks: Explain and Hail swap it with NB_Mouth",
+  "NB_KO_Sign": "only while he is knocked out"
+ },
+ "visible": {
+  "0,0": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "NB_Arrow_1",
+   "NB_Arrow_2",
+   "NB_Arrow_3",
+   "NB_Arrow_4",
+   "NB_Arrow_5",
+   "NB_Arrow_6",
+   "NB_Arrow_7",
+   "NB_Arrow_8"
+  ],
+  "0,1": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "R1_Swing",
+   "R1_Rim"
+  ],
+  "0,2": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Roller",
+   "R2_Line"
+  ],
+  "0,3": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Shelter",
+   "R3_Cap"
+  ],
+  "0,4": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Shelter",
+   "R3_Cap",
+   "R4_Post",
+   "R4_Button"
+  ],
+  "0,5": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Shelter",
+   "R3_Cap",
+   "R4_Post",
+   "R4_Button",
+   "R5_Deck"
+  ],
+  "0,6": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Cap",
+   "R6_Station",
+   "R6_Buses",
+   "R6_Clock",
+   "R6_Hour_1",
+   "R6_Hour_2",
+   "R6_Hour_3",
+   "R6_Hour_4",
+   "R6_Minute_1",
+   "R6_Minute_2",
+   "R6_Minute_3",
+   "R6_Minute_4"
+  ],
+  "1,0": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "NB_Arrow_1",
+   "NB_Arrow_2",
+   "NB_Arrow_3",
+   "NB_Arrow_4",
+   "NB_Arrow_5",
+   "NB_Arrow_6",
+   "NB_Arrow_7",
+   "NB_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets"
+  ],
+  "1,1": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "R1_Swing",
+   "R1_Rim"
+  ],
+  "1,2": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Roller",
+   "R2_Line"
+  ],
+  "1,3": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Shelter",
+   "R3_Cap"
+  ],
+  "1,4": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Shelter",
+   "R3_Cap",
+   "R4_Post",
+   "R4_Button"
+  ],
+  "1,5": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Shelter",
+   "R3_Cap",
+   "R4_Post",
+   "R4_Button",
+   "R5_Deck"
+  ],
+  "1,6": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "S1_Machine",
+   "S1_Tickets",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Cap",
+   "R6_Station",
+   "R6_Buses",
+   "R6_Clock",
+   "R6_Hour_1",
+   "R6_Hour_2",
+   "R6_Hour_3",
+   "R6_Hour_4",
+   "R6_Minute_1",
+   "R6_Minute_2",
+   "R6_Minute_3",
+   "R6_Minute_4"
+  ],
+  "2,0": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "NB_Arrow_1",
+   "NB_Arrow_2",
+   "NB_Arrow_3",
+   "NB_Arrow_4",
+   "NB_Arrow_5",
+   "NB_Arrow_6",
+   "NB_Arrow_7",
+   "NB_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards"
+  ],
+  "2,1": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "R1_Swing",
+   "R1_Rim"
+  ],
+  "2,2": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Roller",
+   "R2_Line"
+  ],
+  "2,3": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack_Low",
+   "S2_Cards_Low",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Shelter",
+   "R3_Cap"
+  ],
+  "2,4": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack_Low",
+   "S2_Cards_Low",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Shelter",
+   "R3_Cap",
+   "R4_Post",
+   "R4_Button"
+  ],
+  "2,5": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "R1_Arrow_1",
+   "R1_Arrow_2",
+   "R1_Arrow_3",
+   "R1_Arrow_4",
+   "R1_Arrow_5",
+   "R1_Arrow_6",
+   "R1_Arrow_7",
+   "R1_Arrow_8",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack_Low",
+   "S2_Cards_Low",
+   "R1_Swing",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Shelter",
+   "R3_Cap",
+   "R4_Post",
+   "R4_Button",
+   "R5_Deck"
+  ],
+  "2,6": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Line",
+   "R3_Cap",
+   "R6_Station",
+   "R6_Buses",
+   "R6_Clock",
+   "R6_Hour_1",
+   "R6_Hour_2",
+   "R6_Hour_3",
+   "R6_Hour_4",
+   "R6_Minute_1",
+   "R6_Minute_2",
+   "R6_Minute_3",
+   "R6_Minute_4"
+  ],
+  "3,0": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "S3_Island",
+   "S3_Posts",
+   "S3_Ring",
+   "S3_Carousel"
+  ],
+  "3,1": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "S3_Island",
+   "S3_Posts",
+   "S3_Ring",
+   "S3_Carousel",
+   "R1_Rim",
+   "R1_Weights"
+  ],
+  "3,2": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "S3_Island",
+   "S3_Posts",
+   "S3_Ring",
+   "S3_Carousel",
+   "R1_Rim",
+   "R1_Weights",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Roller",
+   "R2_Line"
+  ],
+  "4,0": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "S3_Island",
+   "S3_Posts",
+   "S3_Ring",
+   "S3_Carousel",
+   "S4_Arm_L",
+   "S4_Fin_L",
+   "S4_Umbrellas",
+   "S4_Open",
+   "S4_Headsets",
+   "S4_Headset"
+  ],
+  "4,1": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "S3_Island",
+   "S3_Posts",
+   "S3_Ring",
+   "S3_Carousel",
+   "S4_Arm_L",
+   "S4_Fin_L",
+   "S4_Umbrellas",
+   "S4_Open",
+   "S4_Headsets",
+   "S4_Headset",
+   "R1_Rim",
+   "R1_Weights"
+  ],
+  "4,2": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "S3_Island",
+   "S3_Posts",
+   "S3_Ring",
+   "S3_Carousel",
+   "S4_Arm_L",
+   "S4_Fin_L",
+   "S4_Umbrellas",
+   "S4_Open",
+   "S4_Headsets",
+   "S4_Headset",
+   "R1_Rim",
+   "R1_Weights",
+   "R2_Bucket_R",
+   "R2_Bucket_L2",
+   "R2_Roller",
+   "R2_Line"
+  ],
+  "5,0": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "S3_Island",
+   "S3_Posts",
+   "S3_Ring",
+   "S3_Carousel",
+   "S4_Arm_L",
+   "S4_Fin_L",
+   "S4_Umbrellas",
+   "S4_Open",
+   "S4_Headsets",
+   "S4_Headset",
+   "S5_Sign"
+  ],
+  "5,1": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "S3_Island",
+   "S3_Posts",
+   "S3_Ring",
+   "S3_Carousel",
+   "S4_Arm_L",
+   "S4_Fin_L",
+   "S4_Umbrellas",
+   "S4_Open",
+   "S4_Headsets",
+   "S4_Headset",
+   "S5_Sign",
+   "R1_Rim",
+   "R1_Weights"
+  ],
+  "5,2": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "S1_Machine",
+   "S1_Tickets",
+   "S2_Post",
+   "S2_Telescope",
+   "S2_Rack",
+   "S2_Cards",
+   "S3_Island",
+   "S3_Posts",
+   "S3_Ring",
+   "S3_Carousel",
+   "S4_Arm_L",
+   "S4_Fin_L",
+   "S4_Umbrellas",
+   "S4_Open",
+   "S4_Headsets",
+   "S4_Headset",
+   "S5_Sign",
+   "R1_Rim",
+   "R1_Weights",
+   "R2_Bucket_R",
+   "R2_Bucket_L2",
+   "R2_Roller",
+   "R2_Line"
+  ],
+  "6,0": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "S1_Tickets",
+   "S4_Headset",
+   "S6_Roads",
+   "S6_Pillars",
+   "S6_Lamps",
+   "S6_Cars"
+  ],
+  "6,1": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "S1_Tickets",
+   "S4_Headset",
+   "S6_Roads",
+   "S6_Pillars",
+   "S6_Lamps",
+   "S6_Cars",
+   "R1_Rim"
+  ],
+  "6,2": [
+   "NB_Base",
+   "NB_Bucket",
+   "NB_Body",
+   "NB_Head",
+   "NB_Mouth",
+   "NB_Eye_L",
+   "NB_Eye_R",
+   "NB_Lid_L",
+   "NB_Lid_R",
+   "NB_Brow_L",
+   "NB_Brow_R",
+   "NB_Tusk",
+   "NB_Big",
+   "NB_Arm_R",
+   "NB_Fin_R",
+   "NB_Map",
+   "NB_Cord_L",
+   "NB_Cord_R",
+   "NB_Arm_L",
+   "NB_Fin_L",
+   "NB_Umbrella",
+   "NB_Grass",
+   "S1_Tickets",
+   "S4_Headset",
+   "S6_Roads",
+   "S6_Pillars",
+   "S6_Lamps",
+   "S6_Cars",
+   "R1_Rim",
+   "R2_Bucket_R",
+   "R2_Bucket_L",
+   "R2_Roller",
+   "R2_Line"
+  ]
+ },
+ "triangles": {
+  "0,0": [
+   27288,
+   15594,
+   5716
+  ],
+  "0,1": [
+   30456,
+   18066,
+   6478
+  ],
+  "0,2": [
+   32988,
+   19201,
+   6890
+  ],
+  "0,3": [
+   36260,
+   20673,
+   7393
+  ],
+  "0,4": [
+   37574,
+   21262,
+   7596
+  ],
+  "0,5": [
+   40806,
+   22716,
+   8077
+  ],
+  "0,6": [
+   53440,
+   27462,
+   9504
+  ],
+  "1,0": [
+   28978,
+   16205,
+   5926
+  ],
+  "1,1": [
+   32146,
+   18677,
+   6688
+  ],
+  "1,2": [
+   34678,
+   19812,
+   7100
+  ],
+  "1,3": [
+   37950,
+   21284,
+   7603
+  ],
+  "1,4": [
+   39264,
+   21873,
+   7806
+  ],
+  "1,5": [
+   42496,
+   23327,
+   8287
+  ],
+  "1,6": [
+   55130,
+   28073,
+   9714
+  ],
+  "2,0": [
+   31974,
+   17548,
+   6368
+  ],
+  "2,1": [
+   35142,
+   20020,
+   7130
+  ],
+  "2,2": [
+   37674,
+   21155,
+   7542
+  ],
+  "2,3": [
+   40418,
+   22392,
+   7986
+  ],
+  "2,4": [
+   41732,
+   22981,
+   8189
+  ],
+  "2,5": [
+   44964,
+   24435,
+   8670
+  ],
+  "2,6": [
+   58126,
+   29416,
+   10156
+  ],
+  "3,0": [
+   48498,
+   25036,
+   8663
+  ],
+  "3,1": [
+   52786,
+   26964,
+   9325
+  ],
+  "3,2": [
+   55318,
+   28099,
+   9737
+  ],
+  "4,0": [
+   56454,
+   28616,
+   9894
+  ],
+  "4,1": [
+   60742,
+   30544,
+   10556
+  ],
+  "4,2": [
+   63274,
+   31679,
+   10968
+  ],
+  "5,0": [
+   58918,
+   29724,
+   10274
+  ],
+  "5,1": [
+   63206,
+   31652,
+   10936
+  ],
+  "5,2": [
+   65738,
+   32787,
+   11348
+  ],
+  "6,0": [
+   48846,
+   24683,
+   8514
+  ],
+  "6,1": [
+   49486,
+   24971,
+   8612
+  ],
+  "6,2": [
+   52018,
+   26106,
+   9024
+  ]
+ },
+ "parts": {
+  "NB_Base": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "NB_Grass": {
+   "parent": "NB_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "NB_Bucket": {
+   "parent": "NB_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "NB_Body": {
+   "parent": "NB_Bucket",
+   "position": [
+    0.0,
+    0.0,
+    2.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    2.15
+   ]
+  },
+  "NB_Head": {
+   "parent": "NB_Body",
+   "position": [
+    0.0,
+    0.0,
+    4.7
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    6.85
+   ]
+  },
+  "NB_Mouth": {
+   "parent": "NB_Head",
+   "position": [
+    0.0,
+    -2.2,
+    0.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -2.2,
+    7.0
+   ]
+  },
+  "NB_Mouth_Talk": {
+   "parent": "NB_Head",
+   "position": [
+    0.0,
+    -2.2,
+    0.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -2.2,
+    7.0
+   ]
+  },
+  "NB_Eye_L": {
+   "parent": "NB_Head",
+   "position": [
+    0.96,
+    -1.5,
+    1.21
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.96,
+    -1.5,
+    8.06
+   ]
+  },
+  "NB_Lid_L": {
+   "parent": "NB_Head",
+   "position": [
+    0.96,
+    -1.5,
+    1.21
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.96,
+    -1.5,
+    8.06
+   ]
+  },
+  "NB_Brow_L": {
+   "parent": "NB_Head",
+   "position": [
+    0.98,
+    -1.8,
+    1.99
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.98,
+    -1.8,
+    8.84
+   ]
+  },
+  "NB_Eye_R": {
+   "parent": "NB_Head",
+   "position": [
+    -0.96,
+    -1.5,
+    1.21
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -0.96,
+    -1.5,
+    8.06
+   ]
+  },
+  "NB_Lid_R": {
+   "parent": "NB_Head",
+   "position": [
+    -0.96,
+    -1.5,
+    1.21
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -0.96,
+    -1.5,
+    8.06
+   ]
+  },
+  "NB_Brow_R": {
+   "parent": "NB_Head",
+   "position": [
+    -0.98,
+    -1.8,
+    1.99
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -0.98,
+    -1.8,
+    8.84
+   ]
+  },
+  "NB_Tusk": {
+   "parent": "NB_Head",
+   "position": [
+    0.0,
+    -0.05,
+    2.05
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -0.05,
+    8.9
+   ]
+  },
+  "NB_Big": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    1.3
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    10.2
+   ]
+  },
+  "NB_Arrow_1": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    2.72
+   ],
+   "rotation_wxyz": [
+    0.07846,
+    0.0,
+    0.0,
+    0.99692
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    11.62
+   ]
+  },
+  "NB_Arrow_2": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    3.52
+   ],
+   "rotation_wxyz": [
+    0.99255,
+    0.0,
+    0.0,
+    0.12187
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    12.42
+   ]
+  },
+  "NB_Arrow_3": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    4.37
+   ],
+   "rotation_wxyz": [
+    0.29237,
+    -0.0,
+    -0.0,
+    -0.9563
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    13.27
+   ]
+  },
+  "NB_Arrow_4": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    5.15
+   ],
+   "rotation_wxyz": [
+    0.95882,
+    -0.0,
+    -0.0,
+    -0.28402
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    14.05
+   ]
+  },
+  "NB_Arrow_5": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    5.88
+   ],
+   "rotation_wxyz": [
+    0.24192,
+    0.0,
+    0.0,
+    0.9703
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    14.78
+   ]
+  },
+  "NB_Arrow_6": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    6.55
+   ],
+   "rotation_wxyz": [
+    0.93969,
+    0.0,
+    0.0,
+    0.34202
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    15.45
+   ]
+  },
+  "NB_Arrow_7": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    7.15
+   ],
+   "rotation_wxyz": [
+    0.13917,
+    -0.0,
+    -0.0,
+    -0.99027
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    16.05
+   ]
+  },
+  "NB_Arrow_8": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    7.7
+   ],
+   "rotation_wxyz": [
+    0.98769,
+    -0.0,
+    -0.0,
+    -0.15643
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    16.6
+   ]
+  },
+  "NB_Arm_R": {
+   "parent": "NB_Body",
+   "position": [
+    -1.98,
+    -0.35,
+    3.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -1.98,
+    -0.35,
+    6.05
+   ]
+  },
+  "NB_Fin_R": {
+   "parent": "NB_Arm_R",
+   "position": [
+    -1.04,
+    -0.4,
+    0.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -3.02,
+    -0.75,
+    6.15
+   ]
+  },
+  "NB_Arm_L": {
+   "parent": "NB_Body",
+   "position": [
+    1.98,
+    -0.35,
+    3.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.98,
+    -0.35,
+    6.05
+   ]
+  },
+  "NB_Fin_L": {
+   "parent": "NB_Arm_L",
+   "position": [
+    1.0,
+    -0.5,
+    -0.7
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    2.98,
+    -0.85,
+    5.35
+   ]
+  },
+  "NB_Umbrella": {
+   "parent": "NB_Arm_L",
+   "position": [
+    0.72,
+    -0.35,
+    -1.05
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    2.7,
+    -0.7,
+    5.0
+   ]
+  },
+  "NB_Map": {
+   "parent": "NB_Body",
+   "position": [
+    0.0,
+    -2.92,
+    2.85
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -2.92,
+    5.0
+   ]
+  },
+  "NB_Cord_L": {
+   "parent": "NB_Body",
+   "position": [
+    1.0572,
+    -1.9303,
+    4.47
+   ],
+   "rotation_wxyz": [
+    0.4216,
+    0.86184,
+    -0.28192,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.0572,
+    -1.9303,
+    6.62
+   ],
+   "length": 1.3344
+  },
+  "NB_Cord_R": {
+   "parent": "NB_Body",
+   "position": [
+    -1.0572,
+    -1.9303,
+    4.47
+   ],
+   "rotation_wxyz": [
+    0.4216,
+    0.86184,
+    0.28192,
+    -0.0
+   ],
+   "pivot_on_the_tower": [
+    -1.0572,
+    -1.9303,
+    6.62
+   ],
+   "length": 1.3344
+  },
+  "NB_KO_Sign": {
+   "parent": "NB_Base",
+   "position": [
+    1.8,
+    -3.72,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.8,
+    -3.72,
+    0.0
+   ]
+  },
+  "S1_Machine": {
+   "parent": "NB_Base",
+   "position": [
+    -3.42,
+    -3.4,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -3.42,
+    -3.4,
+    0.0
+   ]
+  },
+  "S1_Tickets": {
+   "parent": "NB_Bucket",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S2_Post": {
+   "parent": "NB_Base",
+   "position": [
+    3.45,
+    -3.42,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.45,
+    -3.42,
+    0.0
+   ]
+  },
+  "S2_Telescope": {
+   "parent": "S2_Post",
+   "position": [
+    0.0,
+    0.0,
+    4.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.45,
+    -3.42,
+    4.35
+   ]
+  },
+  "S2_Rack": {
+   "parent": "NB_Base",
+   "position": [
+    3.42,
+    3.4,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.42,
+    3.4,
+    0.0
+   ]
+  },
+  "S2_Cards": {
+   "parent": "S2_Rack",
+   "position": [
+    0.0,
+    0.0,
+    0.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.42,
+    3.4,
+    0.4
+   ]
+  },
+  "S2_Rack_Low": {
+   "parent": "NB_Base",
+   "position": [
+    3.42,
+    3.4,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.42,
+    3.4,
+    0.0
+   ]
+  },
+  "S2_Cards_Low": {
+   "parent": "S2_Rack_Low",
+   "position": [
+    0.0,
+    0.0,
+    0.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.42,
+    3.4,
+    0.4
+   ]
+  },
+  "S3_Island": {
+   "parent": "NB_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S3_Ring": {
+   "parent": "NB_Base",
+   "position": [
+    0.0,
+    0.0,
+    2.86
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    2.86
+   ]
+  },
+  "S3_Posts": {
+   "parent": "S3_Island",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S3_Carousel": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    4.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    13.05
+   ]
+  },
+  "S4_Arm_L": {
+   "parent": "NB_Body",
+   "position": [
+    1.98,
+    -0.35,
+    3.9
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.98,
+    -0.35,
+    6.05
+   ]
+  },
+  "S4_Fin_L": {
+   "parent": "S4_Arm_L",
+   "position": [
+    1.12,
+    -0.45,
+    -0.3
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.1,
+    -0.8,
+    5.75
+   ]
+  },
+  "S4_Umbrellas": {
+   "parent": "S4_Fin_L",
+   "position": [
+    1.45,
+    -0.92,
+    0.55
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    4.55,
+    -1.72,
+    6.3
+   ]
+  },
+  "S4_Open": {
+   "parent": "S4_Fin_L",
+   "position": [
+    1.45,
+    -0.92,
+    0.55
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    4.55,
+    -1.72,
+    6.3
+   ]
+  },
+  "S4_Headsets": {
+   "parent": "S3_Carousel",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    13.05
+   ]
+  },
+  "S4_Headset": {
+   "parent": "NB_Head",
+   "position": [
+    0.0,
+    0.15,
+    1.17
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.15,
+    8.02
+   ]
+  },
+  "S5_Sign": {
+   "parent": "NB_Body",
+   "position": [
+    0.0,
+    3.15,
+    5.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    3.15,
+    7.55
+   ]
+  },
+  "S6_Roads": {
+   "parent": "NB_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S6_Pillars": {
+   "parent": "NB_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S6_Lamps": {
+   "parent": "S6_Roads",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "S6_Cars": {
+   "parent": "S6_Roads",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R1_Arrow_1": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    2.72
+   ],
+   "rotation_wxyz": [
+    0.07846,
+    0.0,
+    0.0,
+    0.99692
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    11.62
+   ]
+  },
+  "R1_Arrow_2": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    3.52
+   ],
+   "rotation_wxyz": [
+    0.99255,
+    0.0,
+    0.0,
+    0.12187
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    12.42
+   ]
+  },
+  "R1_Arrow_3": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    4.37
+   ],
+   "rotation_wxyz": [
+    0.29237,
+    -0.0,
+    -0.0,
+    -0.9563
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    13.27
+   ]
+  },
+  "R1_Arrow_4": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    5.15
+   ],
+   "rotation_wxyz": [
+    0.95882,
+    -0.0,
+    -0.0,
+    -0.28402
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    14.05
+   ]
+  },
+  "R1_Arrow_5": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    5.88
+   ],
+   "rotation_wxyz": [
+    0.24192,
+    0.0,
+    0.0,
+    0.9703
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    14.78
+   ]
+  },
+  "R1_Arrow_6": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    6.55
+   ],
+   "rotation_wxyz": [
+    0.93969,
+    0.0,
+    0.0,
+    0.34202
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    15.45
+   ]
+  },
+  "R1_Arrow_7": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    7.15
+   ],
+   "rotation_wxyz": [
+    0.13917,
+    -0.0,
+    -0.0,
+    -0.99027
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    16.05
+   ]
+  },
+  "R1_Arrow_8": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    7.7
+   ],
+   "rotation_wxyz": [
+    0.98769,
+    -0.0,
+    -0.0,
+    -0.15643
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    16.6
+   ]
+  },
+  "R1_Swing": {
+   "parent": "R1_Arrow_5",
+   "position": [
+    0.42,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -0.3708,
+    0.1972,
+    14.78
+   ]
+  },
+  "R1_Rim": {
+   "parent": "NB_Big",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    10.2
+   ]
+  },
+  "R1_Weights": {
+   "parent": "S3_Carousel",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    13.05
+   ]
+  },
+  "R2_Bucket_R": {
+   "parent": "NB_Fin_R",
+   "position": [
+    -0.7,
+    -0.27,
+    0.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -3.72,
+    -1.02,
+    6.3
+   ]
+  },
+  "R2_Bucket_L": {
+   "parent": "NB_Fin_L",
+   "position": [
+    0.12,
+    -0.23,
+    -0.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.1,
+    -1.08,
+    4.6
+   ]
+  },
+  "R2_Bucket_L2": {
+   "parent": "S4_Fin_L",
+   "position": [
+    0.65,
+    -0.38,
+    -0.03
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    3.75,
+    -1.18,
+    5.72
+   ]
+  },
+  "R2_Roller": {
+   "parent": "NB_Body",
+   "position": [
+    0.135,
+    2.4,
+    3.625
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.135,
+    2.4,
+    5.775
+   ]
+  },
+  "R2_Line": {
+   "parent": "NB_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R3_Shelter": {
+   "parent": "NB_Body",
+   "position": [
+    0.0,
+    2.3,
+    2.45
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    2.3,
+    4.6
+   ]
+  },
+  "R3_Cap": {
+   "parent": "NB_Head",
+   "position": [
+    0.0,
+    -0.05,
+    1.99
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -0.05,
+    8.84
+   ]
+  },
+  "R4_Post": {
+   "parent": "NB_Base",
+   "position": [
+    5.45,
+    0.35,
+    7.15
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    5.45,
+    0.35,
+    7.15
+   ]
+  },
+  "R4_Button": {
+   "parent": "R4_Post",
+   "position": [
+    0.0157,
+    -0.0983,
+    0.0098
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    5.4657,
+    0.2517,
+    7.1598
+   ]
+  },
+  "R5_Deck": {
+   "parent": "R3_Shelter",
+   "position": [
+    0.0,
+    0.0,
+    1.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    2.3,
+    6.0
+   ]
+  },
+  "R6_Station": {
+   "parent": "NB_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R6_Buses": {
+   "parent": "R6_Station",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R6_Clock": {
+   "parent": "NB_Tusk",
+   "position": [
+    0.0,
+    0.05,
+    2.5
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    11.4
+   ]
+  },
+  "R6_Hour_1": {
+   "parent": "R6_Clock",
+   "position": [
+    0.0,
+    -1.88,
+    4.39
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -1.88,
+    15.79
+   ]
+  },
+  "R6_Minute_1": {
+   "parent": "R6_Clock",
+   "position": [
+    0.0,
+    -1.88,
+    4.39
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -1.88,
+    15.79
+   ]
+  },
+  "R6_Hour_2": {
+   "parent": "R6_Clock",
+   "position": [
+    1.88,
+    -0.0,
+    4.39
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.88,
+    -0.0,
+    15.79
+   ]
+  },
+  "R6_Minute_2": {
+   "parent": "R6_Clock",
+   "position": [
+    1.88,
+    -0.0,
+    4.39
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.88,
+    -0.0,
+    15.79
+   ]
+  },
+  "R6_Hour_3": {
+   "parent": "R6_Clock",
+   "position": [
+    0.0,
+    1.88,
+    4.39
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.88,
+    15.79
+   ]
+  },
+  "R6_Minute_3": {
+   "parent": "R6_Clock",
+   "position": [
+    0.0,
+    1.88,
+    4.39
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.88,
+    15.79
+   ]
+  },
+  "R6_Hour_4": {
+   "parent": "R6_Clock",
+   "position": [
+    -1.88,
+    -0.0,
+    4.39
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -1.88,
+    -0.0,
+    15.79
+   ]
+  },
+  "R6_Minute_4": {
+   "parent": "R6_Clock",
+   "position": [
+    -1.88,
+    -0.0,
+    4.39
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -1.88,
+    -0.0,
+    15.79
+   ]
+  }
+ },
+ "pieces": {
+  "Sign_Ground": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Sign_Ground_2": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Sign_Ground_3": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Guide_Umbrella": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Bus": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Bus_Body": {
+   "parent": "Bus",
+   "position": [
+    0.0,
+    0.0,
+    0.76
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.76
+   ]
+  },
+  "Bus_Wheel_FL": {
+   "parent": "Bus",
+   "position": [
+    1.18,
+    -2.75,
+    0.76
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.18,
+    -2.75,
+    0.76
+   ]
+  },
+  "Bus_Wheel_FR": {
+   "parent": "Bus",
+   "position": [
+    -1.18,
+    -2.75,
+    0.76
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -1.18,
+    -2.75,
+    0.76
+   ]
+  },
+  "Bus_Wheel_BL": {
+   "parent": "Bus",
+   "position": [
+    1.18,
+    2.55,
+    0.76
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.18,
+    2.55,
+    0.76
+   ]
+  },
+  "Bus_Wheel_BR": {
+   "parent": "Bus",
+   "position": [
+    -1.18,
+    2.55,
+    0.76
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -1.18,
+    2.55,
+    0.76
+   ]
+  },
+  "Bus_Double": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Bus_Double_Body": {
+   "parent": "Bus_Double",
+   "position": [
+    0.0,
+    0.0,
+    0.76
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.76
+   ]
+  },
+  "Bus_Double_Wheel_FL": {
+   "parent": "Bus_Double",
+   "position": [
+    1.18,
+    -2.75,
+    0.76
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.18,
+    -2.75,
+    0.76
+   ]
+  },
+  "Bus_Double_Wheel_FR": {
+   "parent": "Bus_Double",
+   "position": [
+    -1.18,
+    -2.75,
+    0.76
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -1.18,
+    -2.75,
+    0.76
+   ]
+  },
+  "Bus_Double_Wheel_BL": {
+   "parent": "Bus_Double",
+   "position": [
+    1.18,
+    2.55,
+    0.76
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    1.18,
+    2.55,
+    0.76
+   ]
+  },
+  "Bus_Double_Wheel_BR": {
+   "parent": "Bus_Double",
+   "position": [
+    -1.18,
+    2.55,
+    0.76
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -1.18,
+    2.55,
+    0.76
+   ]
+  },
+  "Bus_Double_Deck": {
+   "parent": "Bus_Double_Body",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.76
+   ]
+  }
+ },
+ "piece_parts": {
+  "Sign_Ground": [
+   "Sign_Ground"
+  ],
+  "Sign_Ground_2": [
+   "Sign_Ground_2"
+  ],
+  "Sign_Ground_3": [
+   "Sign_Ground_3"
+  ],
+  "Guide_Umbrella": [
+   "Guide_Umbrella"
+  ],
+  "Bus": [
+   "Bus_Body",
+   "Bus_Wheel_FL",
+   "Bus_Wheel_FR",
+   "Bus_Wheel_BL",
+   "Bus_Wheel_BR"
+  ],
+  "Bus_Double": [
+   "Bus_Double_Body",
+   "Bus_Double_Wheel_FL",
+   "Bus_Double_Wheel_FR",
+   "Bus_Double_Wheel_BL",
+   "Bus_Double_Wheel_BR",
+   "Bus_Double_Deck"
+  ]
+ },
+ "piece_triangles": {
+  "Sign_Ground": [
+   162,
+   64,
+   64
+  ],
+  "Sign_Ground_2": [
+   162,
+   64,
+   64
+  ],
+  "Sign_Ground_3": [
+   162,
+   64,
+   64
+  ],
+  "Guide_Umbrella": [
+   356,
+   116,
+   39
+  ],
+  "Bus": [
+   13134,
+   4316,
+   1421
+  ],
+  "Bus_Double": [
+   19910,
+   6540,
+   2144
+  ]
+ },
+ "collision": {
+  "Norbert_Col_Bucket": "always, except at Rush hour 6",
+  "Norbert_Col_Body": "always, except at Rush hour 6",
+  "Norbert_Col_Bucket_Up": "Rush hour 6",
+  "Norbert_Col_Body_Up": "Rush hour 6",
+  "Norbert_Col_Machine": "Scenic route 1 to 5, not with Rush hour 6",
+  "Norbert_Col_Telescope": "Scenic route 2 to 5, not with Rush hour 6",
+  "Norbert_Col_Rack": "Scenic route 2 to 5 with Rush hour 0 to 2",
+  "Norbert_Col_Rack_Low": "Scenic route 2 with Rush hour 3 to 5",
+  "Norbert_Col_Stop": "Rush hour 4 and 5",
+  "Norbert_Col_Station": "Rush hour 6",
+  "Norbert_Col_Pillar1": "Scenic route 6",
+  "Norbert_Col_Pillar2": "Scenic route 6",
+  "Norbert_Col_Pillar3": "Scenic route 6",
+  "Norbert_Col_Pillar4": "Scenic route 6"
+ },
+ "driven": {
+  "NB_Big": "Z, all the way round: 0 points to +X. It has to point the way the player drives. Turn it in .24 to .45 s of Point, the move adds the wobble",
+  "S3_Ring": "Z, slowly, all the time",
+  "S3_Carousel": "Z, all the time, the other way than S3_Ring. S4_Headsets and R1_Weights turn with it. Stops in KnockedOut_Big",
+  "S2_Cards": "Z, a quarter turn now and then",
+  "R4_Button": "slides .30 m along its local press direction (see press) and back",
+  "R6_Hour_1 to 4, R6_Minute_1 to 4": "round their own clock face (see hands), each at its own speed and one of them backwards"
+ },
+ "press": [
+  -0.1572,
+  0.9827,
+  -0.0983
+ ],
+ "hands": {
+  "R6_Hour_1": [
+   0.0,
+   -1.0,
+   0.0
+  ],
+  "R6_Minute_1": [
+   0.0,
+   -1.0,
+   0.0
+  ],
+  "R6_Hour_2": [
+   1.0,
+   -0.0,
+   0.0
+  ],
+  "R6_Minute_2": [
+   1.0,
+   -0.0,
+   0.0
+  ],
+  "R6_Hour_3": [
+   0.0,
+   1.0,
+   0.0
+  ],
+  "R6_Minute_3": [
+   0.0,
+   1.0,
+   0.0
+  ],
+  "R6_Hour_4": [
+   -1.0,
+   -0.0,
+   0.0
+  ],
+  "R6_Minute_4": [
+   -1.0,
+   -0.0,
+   0.0
+  ]
+ },
+ "headwear": {
+  "middle": [
+   0,
+   -0.05,
+   8.55
+  ],
+  "radius": 1.05,
+  "tilt_degrees": [
+   4,
+   5,
+   0
+  ],
+  "note": "The tusk comes out in the middle, radius .43. Sleeping cap and sweatband both need a hole there. Hide R3_Cap while he wears one."
+ }
+}

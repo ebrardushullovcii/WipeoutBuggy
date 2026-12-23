@@ -41,6 +41,10 @@ public:
 	}
 
 protected:
+	virtual ESurferClip ClipFor(const FSurfer& S) const override { return Own(S, ESurferClip::Scrubbed) ? ESurferClip::Scrubbed : FMergedAct::ClipFor(S); }
+	/** Too heavy for the brush, so they have a wash where they stand. */
+	virtual ESurferClip BossClip() const override { return ESurferClip::Wash; }
+
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		// It starts beyond the first of them, so nobody gets away dry.
@@ -71,11 +75,14 @@ protected:
 			FSurfer& S = C->Surfers[i];
 			if (S.bDead || S.bOurs || C->Special.Hides(S) || S.Road != Brush.Road || C->IsOffRoad(S) || S.Along > Before + 2.f || S.Along < Brush.At - Front || Brush.Done.Contains(S.Id)) continue;
 			Brush.Done.Add(S.Id);
-			if (S.Along > 6.f && Light(S) && !S.Info->bFlies && Brush.At > 4.f && C->Hold(S, 12.f, ClipFor(S), true))
+			// The big ones too, once they have a move for it. A kite has to hang over the road for that.
+			const bool bOwn = Own(S, ESurferClip::Scrubbed), bCanRide = !S.Info->bFlies ? bOwn || Light(S) : bOwn && FVector2f::Distance(S.Flat(), Way.At(S.Along)) < 1200.f;
+			if (S.Along > 6.f && bCanRide && Brush.At > 4.f && C->Hold(S, 12.f, ClipFor(S), true))
 			{
 				// Full program: he stays in front of the brush until he is far enough back.
 				S.WetUntil = C->Clock() + 8.;
-				Riders.Add({ S.Id, FMath::Max(S.Along - Merge.PushBack * S.Info->PushTaken, 0.f), FMath::Clamp(S.Off, -480.f, 480.f), FMath::FRandRange(3.2f, Front) });
+				const float Far = S.Info->bFlies ? FMath::Min(KiteRide, Merge.PushBack) : Merge.PushBack * S.Info->PushTaken;
+				Riders.Add({ S.Id, FMath::Max(S.Along - Far, 0.f), FMath::Clamp(S.Off, -480.f, 480.f), bOwn ? FMath::FRandRange(5.f, 6.5f) : FMath::FRandRange(3.2f, Front) });
 				if (Near(S.Pos)) Say(TEXT("Caught"), S.Pos);
 			}
 			else Hit(S);
@@ -86,13 +93,14 @@ protected:
 			if (!S || S->Mood != ESurferMood::Held) { Rider.Id = INDEX_NONE; continue; }
 			S->Along = FMath::Max(Brush.At - Rider.Ahead, 0.f);
 			const FVector2f Spot2 = Way.At(S->Along, Rider.Side), Back = -Way.Forward(S->Along);
-			const FVector To = OnGround(Spot2, S->Pos.Z + 100.f) + FVector(0, 0, 25);
+			const FVector To = OnGround(Spot2, S->Pos.Z + 100.f) + FVector(0, 0, S->HoldClip == ESurferClip::Scrubbed ? 0 : 25);
 			S->Pos = FMath::VInterpTo(S->Pos, To, Dt, 14.f);
 			S->Yaw = YawOf(-Back); // backwards, he still looks at the tank
 			S->Vel = FVector(Back.X, Back.Y, 0) * 700. + FVector(0, 0, 380);
 			if (S->Along > Rider.Until && Brush.At > 0.f) continue;
 			Rider.Id = INDEX_NONE;
 			S->Kick = S->Vel;
+			if (S->Info->bFlies) S->DownUntil = C->Clock() + 4.; // being held kept it down for longer
 			Harm(*S);
 			if (!S->bDead) { S->Kick = FVector::ZeroVector; C->LetGo(*S, S->Vel); S->HeldBy = Either().Tower; S->HeldUntil = C->Clock() + 3.0; }
 		}
@@ -103,6 +111,13 @@ protected:
 
 	virtual void Show(float Dt) override
 	{
+		if (FMerged::Foam > 0.f) for (const FSurfer& S : C->Surfers)
+		{
+			FTransform Hat;
+			if (S.bDead || !Near(S.Pos, 9000.f) || !C->Wears(S, "Foam", Hat)) continue;
+			Hat.SetScale3D(Hat.GetScale3D() * (FMerged::Foam / 100.f));
+			Art.Put("SurferFoam", Hat);
+		}
 		if (!Brush.bOn) return;
 		const FRoad& Way = R.Map().Roads[Brush.Road];
 		const FVector2f Back = -Way.Forward(Brush.At);
@@ -135,6 +150,8 @@ private:
 	}
 	/** Seconds from the gate to the road, metres in front of the brush where they ride, and seconds until it is gone on the beach. */
 	static constexpr float Jump = 0.55f, Front = 5.5f, Leaves = 0.6f;
+	/** Kites were never pushed back by this tower, so they only go along for so many metres. */
+	static constexpr float KiteRide = 30.f;
 	struct FBrush { bool bOn = false; int32 Road = 0; float At = 0.f, Time = 0.f, Gone = 0.f; TSet<int32> Done; } Brush;
 	struct FRider { int32 Id; float Until, Side, Ahead; };
 	TArray<FRider> Riders;
@@ -152,6 +169,13 @@ public:
 	using FMergedAct::FMergedAct;
 
 protected:
+	virtual ESurferClip ClipFor(const FSurfer& S) const override { return Own(S, ESurferClip::Trapped) ? ESurferClip::Trapped : FMergedAct::ClipFor(S); }
+	/** No globe is big enough for them, but a small one gets stuck on them. */
+	virtual ESurferClip BossClip() const override { return ESurferClip::Souvenir; }
+	/** Of the big ones only those who fit in there with nine others: the tower breaker and the small surfer. */
+	virtual bool CanRide(const FSurfer& S) const override { return Own(S, ESurferClip::Shaken) ? !S.Info->bFlies && C->AtTowers(S).Globe < 1.5f : FMergedAct::CanRide(S); }
+	virtual ESurferClip RideClip(const FSurfer& S) const override { return Own(S, ESurferClip::Shaken) ? ESurferClip::Shaken : FMergedAct::RideClip(S); }
+
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		static const int32 Leaves[] = { 151, 156, 145, 151, 154, 147, 146, 154, 150, 148 };
@@ -163,8 +187,10 @@ protected:
 	virtual void Strike(FSurfer& S) override
 	{
 		// The other half of the time: Hit() stops them and hurts them when the globe has been there for a while.
-		if (bArt && !S.Info->bBoss && Globes.Num() < 60) Globes.Add({ S.Id, S.Pos, C->Clock(), S.Size });
+		const bool bOwn = Own(S, ESurferClip::Trapped);
+		if (bArt && !S.Info->bBoss && Globes.Num() < 60) Globes.Add({ S.Id, S.Pos, C->Clock(), bOwn ? S.Size * C->AtTowers(S).Globe * FMerged::Globe / 100.f : S.Size, bOwn });
 		FMergedAct::Strike(S);
+		if (bOwn && S.Info->bFlies && S.StopClip == ESurferClip::Trapped) Place(S, S.Flat(), S.Yaw); // the globe stands on the ground
 	}
 
 	virtual void Show(float Dt) override
@@ -182,17 +208,49 @@ protected:
 				Ball.Id = INDEX_NONE;
 				continue;
 			}
-			const FQuat Rocks = FQuat(FVector::ForwardVector, 0.09f * FMath::Sin(Age * 9.f + Ball.Id)) * FQuat(FVector::RightVector, 0.07f * FMath::Sin(Age * 7.3f + Ball.Id * 2.f));
+			// Big ones fill theirs, so it can hardly rock.
+			const float Much = Ball.bTight ? 0.2f : 1.f;
+			const FQuat Rocks = FQuat(FVector::ForwardVector, 0.09f * Much * FMath::Sin(Age * 9.f + Ball.Id)) * FQuat(FVector::RightVector, 0.07f * Much * FMath::Sin(Age * 7.3f + Ball.Id * 2.f));
 			Art.Put("SurferGlobe", FTransform(Rocks, Ball.Where, FVector(FMath::Max(FMath::SmoothStep(0.f, 0.2f, Age), 0.05f) * Ball.Size)));
 		}
 		Globes.RemoveAll([](const FGlobe& Ball) { return Ball.Id == INDEX_NONE; });
+
+		// The souvenirs of the bosses. They burst when the move is over.
+		for (const int32 Id : FindBosses()) if (const FSurfer* S = Someone(Id))
+		{
+			FTransform At;
+			if (!C->Wears(*S, "Globe", At)) continue;
+			At.SetScale3D(At.GetScale3D() * (FMerged::Globe / 100.f));
+			Souvenirs.Add(Id, At.GetLocation());
+			Art.Put("SurferGlobe", At);
+		}
+		for (auto It = Souvenirs.CreateIterator(); It; ++It)
+		{
+			const FSurfer* S = Someone(It.Key());
+			if (S && S->Clip == ESurferClip::Souvenir) continue;
+			R.Fx()->Splash(It.Value(), 1.f, EFxLook::Snow);
+			if (Near(It.Value())) Say(TEXT("Pops"), It.Value());
+			It.RemoveCurrent();
+		}
 	}
 
-	virtual void Stopped() override { Globes.Reset(); }
+	virtual void Stopped() override
+	{
+		// Whoever is still in there shouldn't knock on glass that is gone.
+		for (const FGlobe& Ball : Globes) if (FSurfer* S = Someone(Ball.Id)) if (S->StopClip == ESurferClip::Trapped) S->StopClip = ESurferClip::Hit;
+		Globes.Reset(); Souvenirs.Reset();
+	}
 
 private:
-	struct FGlobe { int32 Id; FVector Where; double Began; float Size; };
+	TArray<int32> FindBosses() const
+	{
+		TArray<int32> Out;
+		for (const FSurfer& S : C->Surfers) if (S.Info->bBoss && !S.bDead) Out.Add(S.Id);
+		return Out;
+	}
+	struct FGlobe { int32 Id; FVector Where; double Began; float Size; bool bTight = false; };
 	TArray<FGlobe> Globes;
+	TMap<int32, FVector> Souvenirs;
 };
 
 // ---------------------------------------------------------------- Dunk Tank
@@ -336,6 +394,14 @@ public:
 	using FMergedAct::FMergedAct;
 
 protected:
+	virtual ESurferClip ClipFor(const FSurfer& S) const override { return Own(S, ESurferClip::Caught) ? ESurferClip::Caught : FMergedAct::ClipFor(S); }
+
+	virtual void Always(float Dt) override
+	{
+		// First the fright, then the guilty look.
+		for (const int32 Id : Guilty) if (FSurfer* S = Someone(Id)) if (S->StopClip == ESurferClip::Caught && S->Clip == ESurferClip::Caught && S->ClipTime >= Fright) S->StopClip = ESurferClip::Guilty;
+	}
+
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		Guilty.Reset();
@@ -373,6 +439,8 @@ protected:
 	virtual void Stopped() override { Guilty.Reset(); }
 
 private:
+	/** How long Caught takes. */
+	static constexpr float Fright = 20.f / 30.f;
 	TSet<int32> Guilty;
 };
 
@@ -427,12 +495,48 @@ protected:
 	/** Big Phony is the ice cream, on the side of the second tower. */
 	FVector Phony() const { return T.GetActorLocation() + T.GetActorForwardVector() * Merge.Place[1]; }
 
-	virtual void Started(const TArray<FSurfer*>& Them) override { Lure(Phony(), Merge.HitSecond, 5.4f); }
+	virtual ESurferClip ClipFor(const FSurfer& S) const override { return Lickers.Contains(S.Id) ? ESurferClip::LickStuck : FMergedAct::ClipFor(S); }
+	/** Bosses don't fall for it. */
+	virtual ESurferClip BossClip() const override { return ESurferClip::Refuse; }
+
+	virtual void Started(const TArray<FSurfer*>& Them) override
+	{
+		// The big ones know exactly how far their tongue reaches.
+		ACrowd* Crowd = C;
+		Lure(Phony(), Merge.HitSecond, 5.4f, [Crowd](const FSurfer& S) { return FMerged::bOwnMoves && Crowd->Has(S, ESurferClip::Lick) && !Crowd->InAir(S) ? Crowd->AtTowers(S).Phony * 100.f * S.Size : -1.f; }, ESurferClip::Lick);
+	}
+
+	/** The ice cream that this one's tongue reaches with the fewest steps, and where he has to stand for it. False when there is none close enough. */
+	bool Reaches(const FSurfer& S, FVector& Ice, FVector2f& Stand) const
+	{
+		float Least = 350.f;
+		bool bAny = false;
+		const auto Try = [&](const FVector& That, float Far)
+		{
+			const float Steps = FMath::Abs(float(FVector::Dist2D(S.Pos, That)) - Far);
+			if (Steps >= Least) return;
+			FVector Out = (S.Pos - That).GetSafeNormal2D();
+			if (Out.IsNearlyZero()) Out = -FRotator(0, S.Yaw, 0).Vector();
+			Least = Steps; bAny = true; Ice = That; Stand = FVector2f(That.X + Out.X * Far, That.Y + Out.Y * Far);
+		};
+		const ACrowd::FAtTowers& His = C->AtTowers(S);
+		Try(Phony(), His.Phony * 100.f * S.Size);
+		for (const FCone& Cone : Cones) Try(Cone.Where, His.Cone * 100.f * S.Size);
+		return bAny;
+	}
 
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		// Whoever is too far away from the big one gets a small one, five to a cone.
-		TArray<FSurfer*> Far = Them.FilterByPredicate([this](const FSurfer* S) { return Light(*S) && !S->Info->bFlies && FVector::Dist2D(S->Pos, Phony()) > 1200.; });
+		// The big ones come first, each with one at the length of his own tongue. But they leave half of the cones for the others.
+		if (bArt) for (const FSurfer* S : Them)
+		{
+			FVector Ice; FVector2f Stand;
+			if (Cones.Num() >= (FMerged::Show + 1) / 2 || !Own(*S, ESurferClip::LickStuck) || !Stands(*S) || Reaches(*S, Ice, Stand)) continue;
+			const FVector Middle = S->Pos + FRotator(0, S->Yaw, 0).Vector() * (C->AtTowers(*S).Cone * 100.f * S->Size);
+			Cones.Add({ OnGround(FVector2f(Middle.X, Middle.Y), S->Pos.Z + 100.f), S->Yaw + 180.f, C->Clock() });
+		}
+		TArray<FSurfer*> Far = Them.FilterByPredicate([this](const FSurfer* S) { return Light(*S) && !S->Info->bFlies && !Own(*S, ESurferClip::LickStuck) && FVector::Dist2D(S->Pos, Phony()) > 1200.; });
 		while (bArt && Far.Num() && Cones.Num() < FMerged::Show)
 		{
 			const FSurfer* First = Far.Pop();
@@ -446,6 +550,15 @@ protected:
 
 	virtual void Strike(FSurfer& S) override
 	{
+		Lickers.Remove(S.Id);
+		FVector Ice; FVector2f Stand;
+		if (bArt && HoldFor() > 0.f && Own(S, ESurferClip::LickStuck) && Stands(S) && Reaches(S, Ice, Stand))
+		{
+			Lickers.Add(S.Id);
+			FMergedAct::Strike(S);
+			Place(S, Stand, FMath::RadiansToDegrees(FMath::Atan2(Ice.Y - Stand.Y, Ice.X - Stand.X)));
+			return;
+		}
 		// They look at their ice cream, because they can't look anywhere else.
 		FVector To = Phony(); double Least = FVector::DistSquared2D(S.Pos, To);
 		for (const FCone& Cone : Cones) if (const double Away = FVector::DistSquared2D(S.Pos, Cone.Where); Away < Least) { Least = Away; To = Cone.Where; }
@@ -453,9 +566,30 @@ protected:
 		FMergedAct::Strike(S);
 	}
 
+	virtual void Always(float Dt) override
+	{
+		// It comes off just before the time is up.
+		const double Now = C->Clock();
+		for (auto It = Lickers.CreateIterator(); It; ++It)
+		{
+			FSurfer* S = Someone(*It);
+			if (!S || Now >= S->StopUntil) It.RemoveCurrent();
+			else if (S->StopClip == ESurferClip::LickStuck && Now >= S->StopUntil - ComesOff) S->StopClip = ESurferClip::LickFree;
+		}
+	}
+
 	virtual void Show(float Dt) override
 	{
 		const double Now = C->Clock();
+		// The tongue is a model of its own that does the same as its owner.
+		for (const FSurfer& S : C->Surfers)
+		{
+			if (S.bDead || !Licks(S.Clip) || !Near(S.Pos, 6000.f)) continue;
+			FMergedPlay Does;
+			Does.Clip = TongueClip(S, S.Clip); Does.Time = S.ClipTime;
+			if (Licks(S.LastClip)) { Does.Was = TongueClip(S, S.LastClip); Does.WasTime = S.LastClipTime; Does.Blend = S.ClipBlend; }
+			Art.Put("SurferTongue", FTransform(Facing(S.Yaw), S.Pos, FVector(S.Size)), Does);
+		}
 		for (FCone& Cone : Cones)
 		{
 			const float Age = Now - Cone.Began, Size = Rise(Age, 0.2f, HoldFor(), 0.4f);
@@ -468,11 +602,22 @@ protected:
 		Cones.RemoveAll([&](const FCone& Cone) { return Now - Cone.Began > HoldFor() + 0.7; });
 	}
 
-	virtual void Stopped() override { Cones.Reset(); }
+	virtual void Stopped() override
+	{
+		for (const int32 Id : Lickers) if (FSurfer* S = Someone(Id)) if (S->StopClip == ESurferClip::LickStuck) S->StopClip = ESurferClip::Hit;
+		Lickers.Reset(); Cones.Reset();
+	}
 
 private:
 	/** How far a surfer stands from the middle of a small cone, in cm. */
 	static constexpr float Tongue = 193.f;
+	/** How long LickFree takes. */
+	static constexpr float ComesOff = 25.f / 30.f;
+	static bool Licks(ESurferClip Clip) { return Clip >= ESurferClip::Lick && Clip <= ESurferClip::LickFree; }
+	/** As bake_merged.py calls them, for example LickStuck_CarHunter. */
+	static FName TongueClip(const FSurfer& S, ESurferClip Clip) { return FName(*FString::Printf(TEXT("%s_%s"), Clip == ESurferClip::Lick ? TEXT("Lick") : Clip == ESurferClip::LickStuck ? TEXT("LickStuck") : TEXT("LickFree"), *S.Info->Name.ToString())); }
+	/** Whoever hangs there by the tongue. */
+	TSet<int32> Lickers;
 	struct FCone { FVector Where; float Yaw; double Began; bool bFree = false; };
 	TArray<FCone> Cones;
 };

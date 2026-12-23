@@ -72,7 +72,7 @@ public:
 		return { "Gull", "Gull_XP", "Fry", "Thief", "Thief_XP", "Fury", "FryBox_Loot", "FryBox_Mask", "Loot_Kip", "Loot_Coco", "Loot_Finn", "Loot_Luna", "Loot_Bo", "Loot_June" };
 	}
 	virtual FPartClips Part() const override { return { TEXT("FryBox_Guard"), TEXT("FryBox_Toss"), Rate }; }
-	virtual void Clear() override { Gulls.Reset(); Bitten = 0; Biter = INDEX_NONE; FTricks::Rests.Reset(); }
+	virtual void Clear() override { Gulls.Reset(); Bitten = 0; Biter = INDEX_NONE; }
 
 	virtual bool Fire(const FShot& W) override
 	{

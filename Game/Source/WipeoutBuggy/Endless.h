@@ -66,6 +66,9 @@ public:
 	static bool BothPaths(const ARoundGame* Game) { return SideTiers(Game, 0) > 0; }
 	/** Which finished shape a tower shows. There are no models for two long paths. */
 	static FIntPoint LookOf(const ARoundGame* Game, const ATowerActor& T);
+	/** The path that decides about that, INDEX_NONE while both are short. A saved round keeps it and gives it back. */
+	static int32 LeadOf(const ARoundGame* Game, const ATowerActor& T);
+	static void SetLead(const ARoundGame* Game, ATowerActor& T, int32 Path);
 	/** A chest found nothing left to improve. */
 	static void FullChest(ARoundGame* Game);
 	/** Somebody has just been hurt. Remembers what the hit left on them, and plans a reaction. */
@@ -78,12 +81,14 @@ public:
 	bool Replace(FName Old, FName New);
 	bool CanUndo() const;
 	bool Undo();
-	/** XP for selling it: everything that was ever paid for it, also when an upgrade was free. */
+	/** XP for selling it: everything that was ever paid for it, also when an upgrade was free. A coupon counts, so nobody earns XP by buying and selling. */
 	int32 Refund(const ATowerActor& T) const;
 	bool Sell(ATowerActor& T);
 	bool Move(ATowerActor& T, int32 Site);
-	/** XP spent on a tower beyond building and upgrades, like the 1,500 for a merge. It comes back when it's sold. */
+	/** XP spent on a tower beyond building and upgrades, like the 1,500 for a merge. Below zero for what a coupon saved. It counts when it's sold. */
 	void AddWorth(const ATowerActor& T, int32 Xp);
+	/** That XP, for a saved round. */
+	int32 AddedWorth(const ATowerActor& T) const;
 
 	// ---- reactions
 	/** What a weapon or a tower leaves behind. Num for nothing. */

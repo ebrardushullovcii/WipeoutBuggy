@@ -1,0 +1,635 @@
+diff --git a/Game/Source/WipeoutBuggy/Arsenal.cpp b/Game/Source/WipeoutBuggy/Arsenal.cpp
+index 4cf12239..dfbd8f88 100644
+--- a/Game/Source/WipeoutBuggy/Arsenal.cpp
++++ b/Game/Source/WipeoutBuggy/Arsenal.cpp
+@@ -155,6 +155,9 @@ void AArsenal::LoadPlaces()
+ 			Place.Turn = -S->GetNumberField(TEXT("turn_z"));
+ 			Place.Where = S->GetStringField(TEXT("name"));
+ 			for (const TSharedPtr<FJsonValue>& B : S->GetArrayField(TEXT("blocked_by"))) Place.Blocked.Add(B->AsString());
++			// Racks of the lawnmower and the bumper car that it stands on.
++			const TArray<TSharedPtr<FJsonValue>>* Needs = nullptr;
++			if (S->TryGetArrayField(TEXT("needs"), Needs)) for (const TSharedPtr<FJsonValue>& N : *Needs) Place.Needs.Add(N->AsString());
+ 		}
+ 	};
+ 	for (const auto& P : Root->GetObjectField(TEXT("parts"))->Values)
+@@ -227,6 +230,9 @@ void AArsenal::PlaceParts()
+ 	};
+ 	if (!Solve()) { Got.Reset(); Got.Init(0, List.Num()); }
+ 	for (int32 i = 0; i < List.Num(); ++i) if (FGun* G = Guns.Find(List[i]->Weapon)) G->Place = Got[i];
++	TArray<FString> Racks;
++	for (int32 i = 0; i < List.Num(); ++i) if (List[i]->Places.IsValidIndex(Got[i])) for (const FString& N : List[i]->Places[Got[i]].Needs) Racks.AddUnique(N);
++	if (Round->Car()) Round->Car()->ShowRacks(Racks);
+ }
+ 
+ TArray<FString> AArsenal::PartLabels() const
+diff --git a/Game/Source/WipeoutBuggy/Arsenal.h b/Game/Source/WipeoutBuggy/Arsenal.h
+index 070386ab..156f70c3 100644
+--- a/Game/Source/WipeoutBuggy/Arsenal.h
++++ b/Game/Source/WipeoutBuggy/Arsenal.h
+@@ -137,7 +137,7 @@ private:
+ 		int32 Place = 0;
+ 		FPropMemo Memo[2];
+ 	};
+-	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; TArray<FString> Blocked; };
++	struct FPlace { FVector At = FVector::ZeroVector; float Turn = 0; FString Where; TArray<FString> Blocked, Needs; };
+ 	struct FPartLook { FName Weapon, Part; TArray<FPlace> Places; };
+ 
+ 	struct FRipple { FShot W; FVector At, Vel; float Yaw = 0, Arc = 130, Front = 150; int32 Riders = 0; bool bSeen = true; TSet<int32> Done; };
+diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.cpp b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+index 83d45aaa..0a698d53 100644
+--- a/Game/Source/WipeoutBuggy/BuggyPawn.cpp
++++ b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+@@ -28,6 +28,7 @@
+ #include "Misc/Parse.h"
+ #include "PhysicalMaterials/PhysicalMaterial.h"
+ #include "MovingWater.h"
++#include "NewCarLooks.h"
+ #include "PuffField.h"
+ #include "Sea.h"
+ #include "TunePanel.h"
+@@ -329,7 +330,7 @@ FVector ABuggyPawn::CameraSpot() const { return Camera->GetComponentLocation();
+ FTransform ABuggyPawn::CameraPlace() const { return FTransform(Camera->GetComponentQuat(), Camera->GetComponentLocation()); }
+ float ABuggyPawn::CameraFov() const { return Camera->FieldOfView; }
+ 
+-void ABuggyPawn::SetAir(float Gravity, bool bFly)
++void ABuggyPawn::SetAir(float Gravity, bool bFly, float High)
+ {
+ 	float Floor = 0.f;
+ 	if (bFly)
+@@ -342,7 +343,7 @@ void ABuggyPawn::SetAir(float Gravity, bool bFly)
+ 	FScopeLock Lock(&Guard);
+ 	Sim.AirGravity = Gravity;
+ 	Sim.bFly = bFly;
+-	Sim.FlyZ = Floor + 780.f;
++	Sim.FlyZ = Floor + High;
+ }
+ 
+ void ABuggyPawn::Wear(const TCHAR* Mesh, const FVector& At)
+@@ -547,6 +548,7 @@ void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor*, UPrimitiveComponent*, FV
+ {
+ 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
+ 	Touched = NameOf(Hit);
++	if (Bounce(Away)) return;
+ 	FScopeLock Lock(&Guard);
+ 	Sim.Scrape(Away);
+ }
+@@ -703,8 +705,12 @@ void ABuggyPawn::WearShape()
+ 	// The taps of the personal wave were made for the buggy's sides.
+ 	for (UStaticMeshComponent* W : Worn) if (W) W->SetVisibility(C.Name == "Buggy");
+ 	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
++	FNewCarLooks::Wear(NewLooks, *this);
+ }
+ 
++void ABuggyPawn::ShowRacks(const TArray<FString>& Names) { if (NewLooks) NewLooks->ShowRacks(Names); }
++bool ABuggyPawn::HasPlainLooks() const { return NewLooks && NewLooks->IsPlain(); }
++
+ void ABuggyPawn::Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale) const
+ {
+ 	const FVector Foot(0, 0, -Shape->HullHeight);
+@@ -797,6 +803,7 @@ void ABuggyPawn::MoveParts(float Dt)
+ 		Pose(Wheels[i], At, Way * Roll * Art);
+ 		if (Calipers[i]->GetStaticMesh()) Pose(Calipers[i], At, Way * Art);
+ 	}
++	if (NewLooks) NewLooks->Move(*this, Dt, Up, WheelTurn);
+ 	if (Parts.IsEmpty()) return;
+ 
+ 	// The weight in the bed floats up in the air and comes down just after the wheels: a second thud.
+diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.h b/Game/Source/WipeoutBuggy/BuggyPawn.h
+index 4c0c76fb..e37cf3a4 100644
+--- a/Game/Source/WipeoutBuggy/BuggyPawn.h
++++ b/Game/Source/WipeoutBuggy/BuggyPawn.h
+@@ -53,8 +53,10 @@ public:
+ 	void LetGo() { bHeld = false; }
+ 	/** Neither held in place nor flying. */
+ 	bool IsFree() const { return !bHeld && !Sim.bFly; }
+-	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now. */
+-	void SetAir(float Gravity, bool bFly);
++	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now, this many cm above the ground. */
++	void SetAir(float Gravity, bool bFly, float High = 780.f);
++	/** A trick that makes the car faster without boost: 1.2 is 20% more top speed and push. 1 is as always. */
++	void SetPace(float To) { FScopeLock Lock(&Guard); Sim.Pace = To; }
+ 	/** Helps the player steer: this many degrees a second to the right, until it is set again. */
+ 	void SetGuide(float Degrees) { FScopeLock Lock(&Guard); Sim.Guide = FMath::DegreesToRadians(Degrees); }
+ 	/** For driving under something: the camera stays below this height for one frame. Call it every frame. */
+@@ -75,6 +77,10 @@ public:
+ 	void SetDriver(FName Name);
+ 	/** Takes the surfboard off the roof and rides on it, up on the heads of the crowd. Only looks: the wheels still drive on the ground. */
+ 	void SetSurfing(bool bOn) { bSurfing = bOn; }
++	/** The racks that weapons need to stand on, for the lawnmower and the bumper car. */
++	void ShowRacks(const TArray<FString>& Names);
++	/** Plain shapes stand in for a car whose model isn't imported yet. */
++	bool HasPlainLooks() const;
+ 	/** For a wheelie: the nose goes this many degrees up about the rear axle, smoothly. For a hammer throw: everything is turned this far, at once. Only looks, too. */
+ 	void SetStunt(float InNoseUp, float InTurn) { WantNose = InNoseUp; StuntTurn = InTurn; }
+ 	static FString DriverFolder(FName Name);
+@@ -130,6 +136,9 @@ public:
+ 
+ 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
+ 	FOnBuggyLanded OnLanded;
++	/** The bumper car bounced off something, this fast in m/s. */
++	DECLARE_MULTICAST_DELEGATE_OneParam(FOnBuggyBounced, float);
++	FOnBuggyBounced OnBounced;
+ 	int32 Recoveries = 0;
+ 	/** How often it went into deep water. The rescue is so quick that nobody else may see it. */
+ 	int32 Dips = 0;
+@@ -147,6 +156,11 @@ private:
+ 	int32 SeenKeys = 0;
+ 	FName DriverNow = "NanaNitro";
+ 	void LoadDriver();
++	/** In NewCars.cpp. True when it bounced off instead of sliding along. */
++	bool Bounce(const FVector& Away);
++	float BounceRest = 0.f;
++	/** The parts that only one of the five newest cars has. Empty for all others. */
++	TSharedPtr<struct FNewCarLooks> NewLooks;
+ 	bool bSurfing = false;
+ 	/** How far the board is under the wheels, from 0 to 1, how long it has been swaying, and how high that lifts the car in cm. */
+ 	float Surfed = 0.f, Swing = 0.f, SurfLift = 0.f;
+diff --git a/Game/Source/WipeoutBuggy/BuggySim.cpp b/Game/Source/WipeoutBuggy/BuggySim.cpp
+index 062f9642..8662c304 100644
+--- a/Game/Source/WipeoutBuggy/BuggySim.cpp
++++ b/Game/Source/WipeoutBuggy/BuggySim.cpp
+@@ -228,7 +228,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+ 		DriftExit = State.bDrifting ? 0.f : FMath::Max(DriftExit - Dt, 0.f);
+ 
+ 		// ---- Engine and brakes
+-		const float Cap = (State.bBoosting ? T.BoostTopSpeed * FMath::Lerp(Mix.TopSpeed, 1.f, 0.5f) : T.TopSpeed * Mix.TopSpeed) * Metre;
++		const float Cap = (State.bBoosting ? T.BoostTopSpeed * FMath::Lerp(Mix.TopSpeed, 1.f, 0.5f) * FMath::Lerp(1.f, Pace, 0.5f) : T.TopSpeed * Mix.TopSpeed * Pace) * Metre;
+ 		// Too slow to slide yet, but steering with the gas down: the player wants to get going, so the brake lets go.
+ 		const bool bHandbrake = In.bDrift && !State.bDrifting && !(In.Throttle > 0.3f && FMath::Abs(In.Steer) > 0.25f && FMath::Abs(Vf) < 6.5f * Metre);
+ 		float Push = 0.f;
+@@ -241,7 +241,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
+ 		else if (In.Throttle > 0.02f)
+ 		{
+ 			const float Left = 1.f - Vf / Cap;
+-			Push = Vf < -1.f * Metre ? T.BrakeAccel * Metre : T.EngineAccel * Metre * Mix.Accel * FMath::Clamp(Left * 2.4f, 0.f, 1.f) * In.Throttle;
++			Push = Vf < -1.f * Metre ? T.BrakeAccel * Metre : T.EngineAccel * Metre * Mix.Accel * Pace * FMath::Clamp(Left * 2.4f, 0.f, 1.f) * In.Throttle;
+ 		}
+ 		else if (In.Throttle < -0.02f)
+ 		{
+diff --git a/Game/Source/WipeoutBuggy/BuggySim.h b/Game/Source/WipeoutBuggy/BuggySim.h
+index b338e168..492506c4 100644
+--- a/Game/Source/WipeoutBuggy/BuggySim.h
++++ b/Game/Source/WipeoutBuggy/BuggySim.h
+@@ -99,6 +99,8 @@ public:
+ 	float Guide = 0.f;
+ 	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
+ 	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
++	/** From a trick: this many times its top speed and push. Boost gets half of it. 1 for as long as no trick asks. */
++	float Pace = 1.f;
+ 
+ private:
+ 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);
+diff --git a/Game/Source/WipeoutBuggy/CarModels.cpp b/Game/Source/WipeoutBuggy/CarModels.cpp
+index 09800dd5..3e438d68 100644
+--- a/Game/Source/WipeoutBuggy/CarModels.cpp
++++ b/Game/Source/WipeoutBuggy/CarModels.cpp
+@@ -1,6 +1,7 @@
+ // The cars. A new one needs its meshes (Tools/export_cars.py), its numbers in data/cars.csv and one entry here.
+ #include "CarModels.h"
+ #include "CarCart.h"
++#include "CarsNew.h"
+ #include "BuggyTuning.h"
+ #include "GameData.h"
+ #include "Misc/PackageName.h"
+@@ -103,7 +104,7 @@ namespace
+ 
+ 	const TArray<FCarModel>& All()
+ 	{
+-		static const TArray<FCarModel> List = { MakeBuggy(), MakeMotorcycle(), MakeMonsterTruck(), MakeShoppingCart() };
++		static const TArray<FCarModel> List = { MakeBuggy(), MakeMotorcycle(), MakeMonsterTruck(), MakeShoppingCart(), MakeLawnmower(), MakeBumperCar(), MakeSwanBoat(), MakeDragster(), MakeStretchLimo() };
+ 		return List;
+ 	}
+ }
+diff --git a/Game/Source/WipeoutBuggy/CarModels.h b/Game/Source/WipeoutBuggy/CarModels.h
+index 616e0825..c1228f19 100644
+--- a/Game/Source/WipeoutBuggy/CarModels.h
++++ b/Game/Source/WipeoutBuggy/CarModels.h
+@@ -4,6 +4,9 @@
+ 
+ class UBuggyTuning;
+ 
++/** The five newest cars are hooked in: CarsNew, NewCars, NewCarTricks, NewCarLooks and NewCarPages. */
++#define WB_NEW_CARS 1
++
+ /** How a part of a car follows the wheels. Places are in the art's own axes, in metres, as the README of each car lists them. */
+ enum class ECarPart : uint8
+ {
+@@ -76,6 +79,8 @@ struct FCarModel
+ 	float PartSize = 1.f;
+ 	/** How much bigger the car's own wave has to be to fit it. */
+ 	float WaveSize = 1.f;
++	/** A boat: it floats at any speed and needs no surfboard. */
++	bool bFloats = false;
+ 
+ 	/** The part of the driving that belongs to the kind of car and not to its upgrades: weight, springs, camera. Runs after the numbers from data/cars.csv. */
+ 	void (*Feel)(UBuggyTuning&) = nullptr;
+diff --git a/Game/Source/WipeoutBuggy/CarTrick.cpp b/Game/Source/WipeoutBuggy/CarTrick.cpp
+index 3472f240..cfbbd0eb 100644
+--- a/Game/Source/WipeoutBuggy/CarTrick.cpp
++++ b/Game/Source/WipeoutBuggy/CarTrick.cpp
+@@ -3,6 +3,7 @@
+ #include "Crowd.h"
+ #include "FxField.h"
+ #include "GameData.h"
++#include "NewCars.h"
+ #include "RoundController.h"
+ #include "RoundGame.h"
+ #include "TunePanel.h"
+@@ -11,7 +12,7 @@ namespace
+ {
+ 	const FName Surf("CrowdSurf"), Flop("BellyFlop"), Wheelie("Wheelie"), Hammer("HammerThrow"), Scoop("DroppedScoop");
+ 	/** What exists in the game so far. The other cars get theirs with their models. */
+-	bool IsReady(FName Kind) { return Kind == Surf || Kind == Flop || Kind == Wheelie || Kind == Hammer || Kind == Scoop; }
++	bool IsReady(FName Kind) { return Kind == Surf || Kind == Flop || Kind == Wheelie || Kind == Hammer || Kind == Scoop || FNewCarTrick::Knows(Kind); }
+ 	const FDamageFrom ByTrick{ INDEX_NONE, "Trick" };
+ }
+ 
+@@ -20,17 +21,19 @@ void FCarTrick::Reset(FName InCar)
+ 	Car = InCar;
+ 	Kind = NAME_None; bOn = false; Rest = Left = Beat = 0.f;
+ 	ForgetMore();
++	New.Reset();
+ 	for (const FDataRow& R : FGameData::Get().Table("car_extras").Rows)
+ 	{
+ 		if (Forced.IsNone() ? R.Name("Car") != Car : R.Name("Trick") != Forced) continue;
+ 		if (!IsReady(R.Name("Trick"))) return;
+ 		Kind = R.Name("Trick"); Every = R.Num("TrickEvery"); Seconds = R.Num("TrickSeconds"); Radius = R.Num("TrickRadius"); HealthShare = R.Num("TrickHealthShare"); BossShare = R.Num("TrickBossShare"); Value = R.Num("TrickValue");
++		New = FNewCarTrick::Make(Kind);
+ 		return;
+ 	}
+ }
+ 
+-const TCHAR* FCarTrick::Title() const { return Kind == Surf ? TEXT("Crowd surf") : Kind == Flop ? TEXT("Belly flop") : Kind == Wheelie ? TEXT("Wheelie") : Kind == Hammer ? TEXT("Hammer throw") : Kind == Scoop ? TEXT("Dropped scoop") : TEXT(""); }
+-float FCarTrick::Charge() const { return bOn && Seconds > 0.f ? Left / (Seconds * LengthScale) : 1.f - FMath::Clamp(Rest / FMath::Max(Every * RestScale, .1f), 0.f, 1.f); }
++const TCHAR* FCarTrick::Title() const { return Kind == Surf ? TEXT("Crowd surf") : Kind == Flop ? TEXT("Belly flop") : Kind == Wheelie ? TEXT("Wheelie") : Kind == Hammer ? TEXT("Hammer throw") : Kind == Scoop ? TEXT("Dropped scoop") : FNewCarTrick::TitleOf(Kind); }
++float FCarTrick::Charge() const { return bOn && New ? FMath::Clamp(Left / FMath::Max(New->Whole, .1f), 0.f, 1.f) : bOn && Seconds > 0.f ? Left / (Seconds * LengthScale) : 1.f - FMath::Clamp(Rest / FMath::Max(Every * RestScale, .1f), 0.f, 1.f); }
+ float FCarTrick::Share(const FSurfer& S) const { return S.MaxHealth * (S.Info->bBoss ? BossShare : HealthShare) * PowerScale; }
+ 
+ bool FCarTrick::Press(ARoundGame& Round)
+@@ -41,14 +44,16 @@ bool FCarTrick::Press(ARoundGame& Round)
+ 	const FBuggyState& B = Buggy->GetState();
+ 	const bool bAir = B.GroundedWheels == 0;
+ 	// A flop needs height, and a surfboard needs something under it.
+-	if (Rest > 0.f || (Kind == Flop ? !bAir || B.AirTime < .15f : bAir) || (Kind == Wheelie && B.ForwardSpeed < WheelieFrom * 100.f)) { ++Refused; Round.Noise2D("TrickNo"); return false; }
++	if (Rest > 0.f || (Kind == Flop ? !bAir || B.AirTime < .15f : bAir) || (Kind == Wheelie && B.ForwardSpeed < WheelieFrom * 100.f) || (New && !New->CanStart(Round))) { ++Refused; Round.Noise2D("TrickNo"); return false; }
+ 	bOn = true; ++Used;
+ 	Left = Kind == Flop ? 3.f : Seconds * LengthScale;
+ 	Beat = 0.f;
++	if (New) { New->Since = 0.f; New->Whole = Left = New->Long(Left); }
+ 	if (Kind == Surf) { Buggy->SetSurfing(true); Round.Noise("BoardThrow", Buggy->GetActorLocation(), 1.2f); Round.Noise2D("TsunamiCheer", .5f); }
+ 	else if (Kind == Wheelie) StartWheelie(Round);
+ 	else if (Kind == Hammer) StartHammerThrow(Round);
+ 	else if (Kind == Scoop) StartDroppedScoop(Round);
++	else if (New) New->Start(Round);
+ 	else
+ 	{
+ 		// Down, now. A little of the way forward stays.
+@@ -66,6 +71,7 @@ void FCarTrick::Stop(ARoundGame& Round)
+ 	if (Kind == Wheelie) StopWheelie(Round);
+ 	else if (Kind == Hammer) StopHammerThrow(Round);
+ 	else if (Kind == Scoop) StopDroppedScoop(Round);
++	else if (New) New->Stop(Round, Left > 0.f);
+ 	Left = 0.f;
+ 	if (Kind == Surf && Round.Car()) { Round.Car()->SetSurfing(false); Round.Noise("BoardCatch", Round.Car()->GetActorLocation(), 1.2f); }
+ }
+@@ -74,6 +80,12 @@ void FCarTrick::Advance(ARoundGame& Round, float Dt)
+ {
+ 	if (!Exists()) return;
+ 	AdvanceLeftovers(Round, Dt);
++	if (New)
++	{
++		// The F1 menu can change these in the middle of it.
++		Every = New->Num(TEXT("TrickEvery")); Seconds = New->Num(TEXT("TrickSeconds"));
++		New->Always(Round, Dt);
++	}
+ 	if (!bOn) { Rest = FMath::Max(Rest - Dt, 0.f); return; }
+ 	Left -= Dt;
+ 	ABuggyPawn* Buggy = Round.Car();
+@@ -81,6 +93,7 @@ void FCarTrick::Advance(ARoundGame& Round, float Dt)
+ 	if (Kind == Wheelie) { AdvanceWheelie(Round, Dt); return; }
+ 	if (Kind == Hammer) { AdvanceHammerThrow(Round, Dt); return; }
+ 	if (Kind == Scoop) { AdvanceDroppedScoop(Round, Dt); return; }
++	if (New) { New->Since += Dt; New->Advance(Round, Dt); return; }
+ 	if (Kind != Surf) return;
+ 	const FVector At = Buggy->GetActorLocation();
+ 	const float Speed = Buggy->GetState().Velocity.Size2D() / 100.f;
+@@ -93,6 +106,7 @@ void FCarTrick::Advance(ARoundGame& Round, float Dt)
+ 
+ bool FCarTrick::Meets(ARoundGame& Round, FSurfer& S)
+ {
++	if (bOn && New) return New->Meets(Round, S);
+ 	if (!bOn || Kind != Surf || Round.Crowd()->InAir(S)) return false;
+ 	if (S.TrickUse == Used) return true; // each of them carries the car once
+ 	S.TrickUse = Used;
+@@ -108,6 +122,7 @@ bool FCarTrick::Meets(ARoundGame& Round, FSurfer& S)
+ 
+ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
+ {
++	if (New && Round.Car()) New->Landed(Round);
+ 	if (!bOn || Kind != Flop || !Round.Car()) return;
+ 	Stop(Round);
+ 	const FVector At = Round.Car()->GetActorLocation();
+@@ -131,14 +146,14 @@ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
+ namespace TrickPage
+ {
+ 	static ARoundGame* RoundOf(const UWorld* W) { const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; return C ? C->GetRound() : nullptr; }
+-	static const FName Kinds[6] = { NAME_None, "CrowdSurf", "BellyFlop", "Wheelie", "HammerThrow", "DroppedScoop" };
++	static const FName Kinds[11] = { NAME_None, "CrowdSurf", "BellyFlop", "Wheelie", "HammerThrow", "DroppedScoop", "FreshCut", "DingDing", "UglyTakeoff", "ParasolBrake", "RedCarpet" };
+ 
+ 	static FTunePageMaker Page(TEXT("Trick"), 42, [](FTunePage& P, UTunePanel& Panel)
+ 	{
+ 		UTunePanel* Me = &Panel;
+ 		const auto R = [Me] { return RoundOf(Me->World()); };
+-		P.Choice(TEXT("Trick on the button"), "TrickKind", [] { return TArray<FString>{ TEXT("The car's own"), TEXT("Crowd surfing"), TEXT("Belly flop"), TEXT("Wheelie"), TEXT("Hammer throw"), TEXT("Dropped scoop") }; }, [] { for (int32 i = 1; i < 6; ++i) if (FCarTrick::Forced == Kinds[i]) return i; return 0; },
+-			[R](int32 I) { FCarTrick::Forced = Kinds[FMath::Clamp(I, 0, 5)]; if (ARoundGame* G = R()) G->ResetTrick(); });
++		P.Choice(TEXT("Trick on the button"), "TrickKind", [] { return TArray<FString>{ TEXT("The car's own"), TEXT("Crowd surfing"), TEXT("Belly flop"), TEXT("Wheelie"), TEXT("Hammer throw"), TEXT("Dropped scoop"), TEXT("Fresh cut"), TEXT("Ding ding"), TEXT("Ugly takeoff"), TEXT("Parasol brake"), TEXT("Red carpet") }; }, [] { for (int32 i = 1; i < 11; ++i) if (FCarTrick::Forced == Kinds[i]) return i; return 0; },
++			[R](int32 I) { FCarTrick::Forced = Kinds[FMath::Clamp(I, 0, 10)]; if (ARoundGame* G = R()) G->ResetTrick(); });
+ 		P.Number(TEXT("Rest between two tricks"), TEXT("%"), "TrickRest", 10, 0, 300, 0, [] { return FCarTrick::RestScale * 100.0; }, [](double V) { FCarTrick::RestScale = V / 100.0; }).Starts(100);
+ 		P.Number(TEXT("How long tricks last, all but the belly flop"), TEXT("%"), "TrickLength", 10, 20, 500, 0, [] { return FCarTrick::LengthScale * 100.0; }, [](double V) { FCarTrick::LengthScale = V / 100.0; }).Starts(100);
+ 		P.Number(TEXT("How hard tricks hit"), TEXT("%"), "TrickPower", 10, 0, 500, 0, [] { return FCarTrick::PowerScale * 100.0; }, [](double V) { FCarTrick::PowerScale = V / 100.0; }).Starts(100);
+diff --git a/Game/Source/WipeoutBuggy/CarTrick.h b/Game/Source/WipeoutBuggy/CarTrick.h
+index c468beb3..34c2bfa4 100644
+--- a/Game/Source/WipeoutBuggy/CarTrick.h
++++ b/Game/Source/WipeoutBuggy/CarTrick.h
+@@ -48,6 +48,8 @@ public:
+ 	void MakeReady() { Rest = 0.f; }
+ 	/** On to the next part of a wheelie, a hammer throw or a dropped scoop. */
+ 	void HurryUp();
++	/** The trick itself, when it is one from NewCarTricks.cpp. */
++	class FNewCarTrick* Newer() const { return New.Get(); }
+ 	/** Speed in m/s a wheelie needs to start. */
+ 	static inline float WheelieFrom = 6.f;
+ 
+@@ -70,6 +72,7 @@ private:
+ 	void ForgetMore();
+ 	float Value = 0.f;
+ 	TSharedPtr<struct FTrickMore> More;
++	TSharedPtr<class FNewCarTrick> New;
+ 
+ 	FName Kind, Car;
+ 	float Every = 16.f, Seconds = 4.f, Radius = 9.f, HealthShare = .4f, BossShare = .03f;
+diff --git a/Game/Source/WipeoutBuggy/CarTricksMore.cpp b/Game/Source/WipeoutBuggy/CarTricksMore.cpp
+index 4b4347ab..0de823bd 100644
+--- a/Game/Source/WipeoutBuggy/CarTricksMore.cpp
++++ b/Game/Source/WipeoutBuggy/CarTricksMore.cpp
+@@ -161,7 +161,7 @@ void FCarTrick::HurryUp()
+ {
+ 	if (!bOn) return;
+ 	const float Full = Seconds * LengthScale;
+-	if (Kind == MoreTricks::Wheelie) Left = 0.f;
++	if (Kind == MoreTricks::Wheelie || New) Left = 0.f;
+ 	else if (Kind == MoreTricks::Hammer) Left = FMath::Min(Left, Full * (1.f - MoreTricks::LetGoAt));
+ 	else if (Kind == MoreTricks::Scoop) Left = Left > Full * MoreTricks::Half ? Full * MoreTricks::Half : Left > Full * MoreTricks::Nearly ? Full * MoreTricks::Nearly : 0.f;
+ }
+diff --git a/Game/Source/WipeoutBuggy/MenuPrep.cpp b/Game/Source/WipeoutBuggy/MenuPrep.cpp
+index e19298c8..f4a81512 100644
+--- a/Game/Source/WipeoutBuggy/MenuPrep.cpp
++++ b/Game/Source/WipeoutBuggy/MenuPrep.cpp
+@@ -34,7 +34,17 @@ namespace
+ 	const FCarFace Cars[] = {
+ 		{ "Buggy", TEXT("Buggy"), TEXT("buggy"), TEXT("Good at everything"), TEXT("Personal wave") }, { "Motorcycle", TEXT("Motorcycle"), TEXT("car-motorcycle"), TEXT("Very fast, very fragile"), TEXT("Fire trail") },
+ 		{ "MonsterTruck", TEXT("Monster truck"), TEXT("car-monster-truck"), TEXT("Slow and tough"), TEXT("Meteor landing") }, { "TowTruck", TEXT("Tow truck"), TEXT("car-tow-truck"), TEXT("Heavy, drags crowds"), TEXT("Harpoon chain") },
+-		{ "IceCreamTruck", TEXT("Ice cream truck"), TEXT("car-ice-cream-truck"), TEXT("Its music attracts surfers"), TEXT("Loud speakers") } };
++		{ "IceCreamTruck", TEXT("Ice cream truck"), TEXT("car-ice-cream-truck"), TEXT("Its music attracts surfers"), TEXT("Loud speakers") },
++		{ "Lawnmower", TEXT("Lawnmower"), TEXT("car-lawnmower"), TEXT("Small, slow and hungry"), TEXT("Saw wheels") }, { "BumperCar", TEXT("Bumper car"), TEXT("car-bumper-car"), TEXT("Bounces off everything"), TEXT("Lightning link") },
++		{ "SwanBoat", TEXT("Swan pedal boat"), TEXT("car-swan-boat"), TEXT("Slides a lot, loves water"), TEXT("Rubber duck army") }, { "Dragster", TEXT("Dragster"), TEXT("car-dragster"), TEXT("Fastest of all, hates corners"), TEXT("Ghost cars") },
++		{ "StretchLimo", TEXT("Stretch limo"), TEXT("car-stretch-limo"), TEXT("Long, tough, sweeps in drifts"), TEXT("Disco ball") } };
++	/** The first five are always there, also while they are still coming soon. The others show up once they are in the game. */
++	TArray<int32> CarTiles()
++	{
++		TArray<int32> Out;
++		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(Cars); ++i) if (i < 5 || UProfile::InGame("Car", Cars[i].Name)) Out.Add(i);
++		return Out;
++	}
+ 
+ 	/** Where the lines from the four signs end on each car, in the order of PartCards. */
+ 	struct FCarView { FName Name; const TCHAR* Side; const TCHAR* Photo; FVector2f Dot[4], Bend[4]; };
+@@ -358,7 +368,8 @@ void SMenuScreens::HowHard(FPainter& P)
+ void SMenuScreens::Ride(FPainter& P)
+ {
+ 	for (int32 i = 0; i < 10; ++i) if (On(SpotId(TEXT("Driver"), i))) { ShownDriver = i; bCarInfo = false; }
+-	for (int32 i = 0; i < 5; ++i) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
++	const TArray<int32> Tiles = CarTiles();
++	for (const int32 i : Tiles) if (On(SpotId(TEXT("Car"), i))) { ShownCar = i; bCarInfo = true; }
+ 	const FName Seen = bCarInfo ? Pick.Driver : Drivers[ShownDriver].Name;
+ 	const TCHAR* CarPhoto = bCarInfo && UProfile::InGame("Car", Cars[ShownCar].Name) ? ViewOf(Cars[ShownCar].Name).Photo : nullptr;
+ 	Backdrop(P, CarPhoto ? CarPhoto : *FChallenges::Photo(Seen), false, CarPhoto || Me().CanUse("Driver", Seen) ? 0.f : .5f);
+@@ -382,19 +393,22 @@ void SMenuScreens::Ride(FPainter& P)
+ 		Add(Id, C, Size, [this, i, bUse, bMine] { if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Driver = Drivers[i].Name; Sound(TEXT("pick_driver"), 10, i + 1); }, true);
+ 	}
+ 	const FVector2f B(1216 + (W - 1920), H - 292);
+-	P.Plate(EPlate::Navy, B, { 674, 146 });
+-	for (int32 i = 0; i < 5; ++i)
++	// Five in a row, and a second row grows upwards.
++	const int32 Rows = (Tiles.Num() + 4) / 5;
++	P.Plate(EPlate::Navy, B - FVector2f(0, (Rows - 1) * 128), { 674, 146.f + (Rows - 1) * 128 });
++	for (int32 Tile = 0; Tile < Tiles.Num(); ++Tile)
+ 	{
++		const int32 i = Tiles[Tile];
+ 		const FCarFace& K = Cars[i];
+ 		const FName Id = SpotId(TEXT("Car"), i);
+-		const FVector2f C = B + FVector2f(20 + i * 128, 18), Size(116, 110);
++		const FVector2f C = B + FVector2f(20 + Tile % 5 * 128, 18 - (Rows - 1 - Tile / 5) * 128), Size(116, 110);
+ 		const bool bMine = Pick.Car == K.Name, bUse = Me().CanUse("Car", K.Name), bSale = !bUse && UProfile::InGame("Car", K.Name);
+ 		if (On(Id)) P.FocusRing(C, Size, 14, Cream);
+ 		P.Outlined(C, Size, bMine ? Mustard : NavyLight, 14, 3);
+ 		if (i == 0) P.Image(K.Icon, C + FVector2f(6, 10), { 104, 89 }); else P.Image(K.Icon, C + FVector2f(11, 8), { 94, 94 }, bUse || bSale ? FLinearColor::White : Shadow);
+ 		if (bSale) { const FString Cost = Number(UProfile::PriceOf(K.Name)); const float CW = Measure(Cost, Font(EFont::Black, 22)).X + 44; P.Outlined(C + FVector2f(58 - CW * .5f, 84), { CW, 32 }, Me().Points() >= UProfile::PriceOf(K.Name) ? Mustard : Hex(0x46586A), 10, 3, Ink); Bolt(P, C + FVector2f(58 - CW * .5f + 8, 88), 24); P.Text(Cost, C + FVector2f(58 - CW * .5f + 35, 85), EFont::Black, 22, Me().Points() >= UProfile::PriceOf(K.Name) ? Ink : Cream); }
+ 		else if (!bUse) Lock(P, C + FVector2f(100, 94), 42);
+-		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 5, i + 1); }, true);
++		Add(Id, C, Size, [this, i, bUse, bMine, bSale] { if (bSale) { BuyCar(i); return; } if (!bUse) { Shake("Info"); return; } if (bMine) { Next(); return; } Pick.Car = Cars[i].Name; Sound(TEXT("pick_car"), 5, i % 5 + 1); }, true);
+ 	}
+ 	Button(P, "Go", EPlate::Mustard, { B.X, H - 126 }, { 674, 96 }, TEXT("Next"), 42, [this] { Next(); }, &KeyNext);
+ 
+@@ -508,7 +522,7 @@ void SMenuScreens::BuyCar(int32 Which)
+ 		if (!Me().BuyCar(Cars[Which].Name)) { Shake("Info"); return; }
+ 		Pick.Car = Cars[Which].Name; ShownCar = Which; bCarInfo = true;
+ 		Me().Choose(Pick);
+-		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 5, Which + 1);
++		Sound(TEXT("unlock_new")); Sound(TEXT("pick_car"), 5, Which % 5 + 1);
+ 		for (const float X : { .25f, .5f, .75f }) Confetti({ W * X, H * .35f }, 40);
+ 	};
+ 	Ask(MoveTemp(Q));
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
+index 3d8b3af4..439ea0d3 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.cpp
++++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
+@@ -5,6 +5,7 @@
+ #include "ShoreKit.h"
+ #include "ClamAct.h"
+ #include "MapActors.h"
++#include "NewCars.h"
+ #include "Arsenal.h"
+ #include "Birds.h"
+ #include "BuggyPawn.h"
+@@ -99,6 +100,7 @@ void ARoundGame::BeginPlay()
+ 	Chests->Setup(this);
+ 	GetWorld()->SpawnActor<AFinds>()->Setup(this);
+ 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
++	if (Buggy) Buggy->OnBounced.AddWeakLambda(this, [this](float) { FNewCars::Rang(*this); });
+ 	GetWorld()->SpawnActor<AEndless>()->Setup(this);
+ 	Restart();
+ }
+@@ -179,6 +181,7 @@ void ARoundGame::Restart()
+ void ARoundGame::ResetTrick()
+ {
+ 	if (Buggy) { Buggy->SetSurfing(false); Buggy->SetStunt(0.f, 0.f); }
++	FNewCars::Reset(*this);
+ 	Trick.Reset(Buggy ? Buggy->Model().Name : FName("Buggy"));
+ }
+ 
+@@ -347,6 +350,7 @@ void ARoundGame::Fight(float Dt)
+ 	}
+ 	Weapons->Advance(Dt);
+ 	Trick.Advance(*this, Dt);
++	if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
+ 	Thrower->Advance(Dt);
+ 	// The Dance floor's Drop: everything fires at once and reloads from there.
+ 	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
+@@ -502,7 +506,7 @@ void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.Starti
+ int32 ARoundGame::WeaponLevel() const { return Weapons ? Weapons->Load.WeaponLevel(CarInfo.StartingWeapon) : 1; }
+ float ARoundGame::CarCharge() const { return (Surfers->Clock() < ChargedUntil ? ChargeRate : 0.f) + Trick.FireRate(); }
+ float ARoundGame::FlyBonus() const { return Surfers->Clock() < FlyUntil ? FlyDamage : 0.f; }
+-void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); Trick.Draw(*this, Art); }
++void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); Trick.Draw(*this, Art); FNewCars::Draw(*this, Art); }
+ 
+ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
+ {
+@@ -553,8 +557,10 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
+ {
+ 	Surfers->Special.Beaten(S, From);
+ 	++News.Kills; ++News.WaveKills;
+-	XpBank += S.Info->KillXp * XpShare();
+-	News.XpEarned += S.Info->KillXp * XpShare();
++	const float KillXp = S.Info->KillXp * XpShare() * FNewCars::Worth(*this, From);
++	XpBank += KillXp;
++	News.XpEarned += KillXp;
++	FNewCars::Beaten(*this, S, From);
+ 	const int32 Whole = FMath::FloorToInt(XpBank);
+ 	Xp += Whole; XpBank -= Whole;
+ 	if (Dice.FRand() < S.Info->DropChance * XpShare()) { const FVector Down(S.Pos.X, S.Pos.Y, S.Info->bFlies ? Weapons->Floor(S.Flat(), S.Pos.Z) : S.Pos.Z); Drops.Add({ Down, S.Info->DropXp, 0.f, -1.f, Down }); }
+@@ -750,6 +756,7 @@ void ARoundGame::ParkAtTowers(float Dt)
+ 
+ void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
+ {
++	Earned += FNewCars::Landed(*this, L, Earned);
+ 	Weapons->CarLanded(L.AirTime);
+ 	Trick.Landed(*this, L);
+ 	++News.Landings; News.LastAir = L.AirTime;
+@@ -796,6 +803,7 @@ void ARoundGame::LinkTowers()
+ 		}
+ 	}
+ 	FMax::Link(*this);
++	FNewCars::Link(*this);
+ }
+ 
+ void ARoundGame::TowersHelpCar(float Dt)
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index 7fca1e13..b8fe8fa0 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -110,6 +110,15 @@ namespace
+ 			{ "HarpoonFire", { { TEXT("harpoon_fire") } } }, { "HarpoonBite", { { TEXT("harpoon_bite") } } }, { "HarpoonHome", { { TEXT("harpoon_home") } } }, { "OctopusSwat", { { TEXT("octopus_swat") } } }, { "OctopusBored", { { TEXT("octopus_bored") } } },
+ 			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } }, { "TrickNo", { { TEXT("ui_denied"), .8f } } },
+ 			{ "WheelieUp", { { TEXT("wheelie_up") } } }, { "WheelieDown", { { TEXT("wheelie_down") } } }, { "WheelieFalls", { { TEXT("wheelie_falls") } } }, { "HammerSpins", { { TEXT("hammer_spins") } } }, { "HammerThrow", { { TEXT("hammer_throw") } } },
++			// The five newest cars. No sounds of their own yet, so these are borrowed.
++			{ "MowerCut", { { TEXT("carwash_wash"), 1.f, 1.4f, 0.f, .7f } } }, { "MowerSuck", { { TEXT("whirlpool_gulp"), 1.f, 1.5f, 0.f, .5f } } }, { "MowerShoot", { { TEXT("ramp_shoot"), 1.f, 1.2f, 0.f, .7f } } }, { "MowerBowl", { { TEXT("surfer_bonk"), 1.f, .9f, 0.f, .8f } } },
++			{ "MowerBreak", { { TEXT("kite_crash"), 1.f, .8f, 0.f, .4f } } }, { "MowerScrape", { { TEXT("carwash_scrubbed"), 1.f, 1.3f, 0.f, .7f } } }, { "MowerCompost", { { TEXT("tower_repair_done"), 1.f, 1.2f, 0.f, .6f } } }, { "MowerBurp", { { TEXT("whirlpool_burp"), 1.f, 1.3f, 0.f, .8f } } },
++			{ "BumperBoing", { { TEXT("ball_bounce"), 1.f, .85f, 0.f, .8f } } }, { "BumperBell", { { TEXT("max_points"), 1.f, 1.f, 0.f, .9f } } }, { "BumperDing", { { TEXT("pinball_bumper"), 1.f, 1.f, 0.f, .8f } } }, { "BumperEnds", { { TEXT("pinball_bonk"), 1.f, .7f, 0.f, .6f } } },
++			{ "CastleUp", { { TEXT("bubble_blow"), 1.f, .7f, 0.f, .7f } } }, { "CastleBoing", { { TEXT("pinball_bounce"), 1.f, .8f, 0.f, .6f } } },
++			{ "SwanTakeoff", { { TEXT("goose_honk"), 1.f, .7f, 0.f, 1.f } } }, { "SwanFlap", { { TEXT("fan_gust"), 1.f, 1.6f, 0.f, .4f } } }, { "SwanLands", { { TEXT("surfer_slide"), 1.f, .8f, 0.f, .9f }, { TEXT("goose_honk"), 1.f, .6f, .3f, .5f } } },
++			{ "ParasolOpens", { { TEXT("boomerang_throw"), 1.f, .7f, 0.f, .8f } } }, { "ParasolBlast", { { TEXT("ramp_fire_land") } } },
++			{ "CarpetOut", { { TEXT("max_on_air"), 1.f, 1.f, 0.f, .6f }, { TEXT("surfer_voice_cheer"), 1.f, 1.f, 0.f, .5f } } }, { "CarpetRolls", { { TEXT("surfer_slide"), 1.f, .6f, 0.f, .8f } } }, { "CarpetGrabs", { { TEXT("small_slap"), 1.f, .8f, 0.f, .4f } } }, { "CarpetDumps", { { TEXT("strike_pin"), 1.f, .8f, 0.f, .8f } } },
++			{ "LimoSweep", { { TEXT("strike_pin"), 1.f, 1.f, 0.f, .6f } } }, { "VipRope", { { TEXT("loot_choose"), 1.f, 1.3f, 0.f, .4f } } },
+ 			{ "ScoopFalls", { { TEXT("scoop_falls") } } }, { "ScoopLands", { { TEXT("scoop_lands") } } }, { "ScoopShrinks", { { TEXT("scoop_shrinks") } } }, { "ScoopBursts", { { TEXT("scoop_bursts") } } },
+ 			// ---- loot
+ 			{ "LootDrop", { { TEXT("loot_drop") } } }, { "LootIdle", { { TEXT("loot_idle") } } }, { "LootOpen", { { TEXT("loot_open"), 1.f, 1.f, 0.f, 1.f, .6f } } }, { "LootChoose", { { TEXT("loot_choose") } } }, { "LootRare", { { TEXT("loot_rare") } } }, { "LootEpic", { { TEXT("loot_epic") } } },
+diff --git a/Game/Source/WipeoutBuggy/WaterSkin.cpp b/Game/Source/WipeoutBuggy/WaterSkin.cpp
+index 1063d646..86ab346f 100644
+--- a/Game/Source/WipeoutBuggy/WaterSkin.cpp
++++ b/Game/Source/WipeoutBuggy/WaterSkin.cpp
+@@ -3,6 +3,8 @@
+ #include "Components/BoxComponent.h"
+ #include "FinalePlan.h"
+ #include "MapActors.h"
++#include "NewCarLooks.h"
++#include "NewCars.h"
+ #include "Sea.h"
+ #include "TunePanel.h"
+ 
+@@ -43,12 +45,14 @@ void AWaterSkin::Tick(float Dt)
+ 
+ 	const FFinalePlan& Plan = FFinalePlan::Get();
+ 	// The art says how high the wheels stand above the water on this car's board.
+-	const float Level = Map->WaterLevel, Deep = Plan.IsReady() ? Plan.Rule("SurfDeep") * 100.f : 6.f, Deck = Level + (bBoards ? Plan.Car(Car->Model().Name).OverWater * 100.f : 0.f);
++	const float Level = Map->WaterLevel, Deep = Plan.IsReady() ? Plan.Rule("SurfDeep") * 100.f : 6.f, Deck = Level + (bBoards || Car->Model().bFloats ? Plan.Car(Car->Model().Name).OverWater * 100.f : 0.f);
+ 	const FVector At = Car->GetActorLocation();
+ 	const float Foot = At.Z - Car->Model().HullHeight, Pace = Car->GetState().Velocity.Size() * .01f;
+ 	const bool bWas = bUp;
+ 	if (Mode == 0 || Level < -5000.f || !Car->IsFree()) bUp = false;
+ 	else if (bFlood) bUp = true;
++	// A boat floats at any speed, and comes up again from as deep as it can get.
++	else if (Car->Model().bFloats) bUp = Foot > Level - 150.f;
+ 	else if (Mode < 2) bUp = false;
+ 	else if (bUp) bUp = Pace > Until;
+ 	// Somebody who is already down in the water doesn't shoot up out of it.
+@@ -68,7 +72,7 @@ void AWaterSkin::Draw(float Dt, float Level, float Deck)
+ 	const FVector At = Car->GetActorLocation();
+ 	const float Foot = At.Z - Car->Model().HullHeight;
+ 	// On the board only where the car really is on water, and not on wet sand.
+-	const bool bNow = bUp && bBoards && Foot < Deck + 40.f && (!Sea || Sea->GroundAt(At) < -40.f);
++	const bool bNow = (FNewCarTry::bBoard && FNewCars::Is(Car->Model().Name)) || (bUp && bBoards && !Car->Model().bFloats && Foot < Deck + 40.f && (!Sea || Sea->GroundAt(At) < -40.f));
+ 	if (bNow != bSurfs) { bSurfs = bNow; Since = 0.f; }
+ 	Since += Dt;
+ 	if (!bArt) { if (!bNow) return; bArt = true; Art.Setup(this, TEXT("finale.json")); }
+diff --git a/Game/Source/WipeoutBuggy/WeaponBubbleWrap.cpp b/Game/Source/WipeoutBuggy/WeaponBubbleWrap.cpp
+index 6252d775..489be183 100644
+--- a/Game/Source/WipeoutBuggy/WeaponBubbleWrap.cpp
++++ b/Game/Source/WipeoutBuggy/WeaponBubbleWrap.cpp
+@@ -110,7 +110,7 @@ private:
+ 	/** The bubble was made for the buggy. The bigger ones would stick out of it. The numbers are from its README. */
+ 	float Fit() const
+ 	{
+-		static const TMap<FName, float> Sizes = { { "Motorcycle", 0.8f }, { "MonsterTruck", 1.25f }, { "TowTruck", 1.45f }, { "IceCreamTruck", 1.3f } };
++		static const TMap<FName, float> Sizes = { { "Motorcycle", 0.8f }, { "MonsterTruck", 1.25f }, { "TowTruck", 1.45f }, { "IceCreamTruck", 1.3f }, { "BumperCar", .95f }, { "SwanBoat", 1.1f }, { "Dragster", 1.2f }, { "StretchLimo", 1.3f } };
+ 		const float* Found = Sizes.Find(Car()->Model().Name);
+ 		return (Found ? *Found : 1.f) * FMath::Max(Car()->GetSize(), 1.f);
+ 	}
+diff --git a/Game/Source/WipeoutBuggy/WeaponGhostCars.cpp b/Game/Source/WipeoutBuggy/WeaponGhostCars.cpp
+index 255ec443..6b9ded42 100644
+--- a/Game/Source/WipeoutBuggy/WeaponGhostCars.cpp
++++ b/Game/Source/WipeoutBuggy/WeaponGhostCars.cpp
+@@ -154,7 +154,7 @@ private:
+ 	{
+ 		Shape = C.Name;
+ 		Clear();
+-		const FString Kind = C.bBike ? TEXT("Motorcycle") : C.Name == "MonsterTruck" ? TEXT("Monster") : TEXT("Buggy");
++		const FString Kind = C.bBike ? TEXT("Motorcycle") : C.Name == "MonsterTruck" ? TEXT("Monster") : Arms->Art().Has(FName(*(TEXT("Ghost_") + C.Name.ToString()))) ? *C.Name.ToString() : TEXT("Buggy");
+ 		const TCHAR* More[3] = { TEXT(""), TEXT("_Roses"), TEXT("_Picnic") };
+ 		for (int32 i = 0; i < 3; ++i)
+ 		{
+diff --git a/Game/Source/WipeoutBuggy/WeaponSawWheels.cpp b/Game/Source/WipeoutBuggy/WeaponSawWheels.cpp
+index e513db35..afbb6fb4 100644
+--- a/Game/Source/WipeoutBuggy/WeaponSawWheels.cpp
++++ b/Game/Source/WipeoutBuggy/WeaponSawWheels.cpp
+@@ -144,7 +144,7 @@ private:
+ 	/** From the middle of the car to the side. The art's README has the tested places. */
+ 	float HubSide(int32 i) const
+ 	{
+-		static const TMap<FName, FVector2f> Hubs = { { "Buggy", FVector2f(119.f, 122.5f) }, { "Motorcycle", FVector2f(33.5f, 42.f) }, { "MonsterTruck", FVector2f(174.f, 174.f) } };
++		static const TMap<FName, FVector2f> Hubs = { { "Buggy", FVector2f(119.f, 122.5f) }, { "Motorcycle", FVector2f(33.5f, 42.f) }, { "MonsterTruck", FVector2f(174.f, 174.f) }, { "BumperCar", FVector2f(122.f, 122.f) } };
+ 		const FCarModel& C = Car()->Model();
+ 		if (const FVector2f* Known = Hubs.Find(C.Name)) return i < 2 ? Known->X : Known->Y;
+ 		return FMath::Abs(C.Wheels[i].Y) + 22.f;
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 53be9a0d..2d92b8c7 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -161,6 +161,7 @@ Blue lines differ from the default.
+ | Trick | Any car's trick on any car, how long and how hard, how much rest in between |
+ | More tricks | The wheelie, the hammer throw and the dropped scoop: do one right now, skip to its next part, how high, how wild, how many surfers and how far they fly |
+ | Items | Grandpa and the goat: how far you can throw them, how big the ring is, how hard they hit and how far people fly, when he shouts, how long the goat stays. How many you get, how soon the next one is ready, how the ring finds crowds and moves, slow motion while aiming, RB for drifting again. The springboard and how deep it bends, the rope of floats or drawn lines, the column of light, and every movement of the models in front of the car |
++| Lawnmower, Bumper car, Swan boat, Dragster, Stretch limo | One page for each of the five newest cars: drive it now, its trick on any car, a crowd ahead, every number of its trick, tower bonus and favorite ground, and each moving part held where you want to look at it. Until a model is imported, plain shapes stand in for the car. How it drives is on the page Driving while you sit in it |
+ | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
+ | Surfing | Whether cars surf on water, never, only when the lake floods back or everywhere, from which speed on, and the boards under the wheels |
+ | Moving water | Let the storm tide or Redwater's flood come and go, any height by hand, how high and how fast it comes, from which depth on surfers swim, whether ships and buckets float, a hole in the water. Only once it is [hooked in](moving-water.md) |

@@ -158,6 +158,25 @@ def free(P,gap=1.):
   if any(-.8<p[2]-H[i]<9 and hypot(Q[i][0]-p[0],Q[i][1]-p[1])<W[i]+gap for i in near):return False
  return True
 LAYERS=['cf5636','f0a05c','e06a3e','a13f36','ef8d4f','f7c080','c64c31'];GRANITE=['b3aca0','9d9a96','c8bfae','8d8f90'];PARTS=8;SPLIT=2020./PARTS
+REACH=25.;SOLID=[[] for _ in range(PARTS)]                               # so far beside a road the big rocks stop cars; their simple shapes, stretch by stretch
+def beside(P):
+ """Metres from the nearest road's edge, whatever its height."""
+ if not _road:free([(0,0,0)])
+ d,i=_road[0].query([p[:2] for p in P]);return float((d-way()[1][i]).min())
+def simple_ledge(k,V_):
+ """Top and front of a ledge, a corner every second metre or so."""
+ n=len(V_)//4;J=sorted({0,n-1,*range(0,n-1,2)}) if n>3 else list(range(n));m=len(J);P=[q for j in J for q in (V_[4*j],(V_[4*j+1]+V_[4*j+2]*2)/3,V_[4*j+3])]
+ SOLID[k].append((P,[[3*a+q,3*a+3+q,3*a+3+(q+1)%3,3*a+(q+1)%3] for a in range(m-1) for q in range(3)]+[[0,1,2],[3*m-1,3*m-2,3*m-3]],sum(P,V())/len(P)))
+def simple_stone(k,x,y,s,h):
+ n=6;P=[V((x+s*w*1.25*cos(tau*i/n),y+s*w*sin(tau*i/n),h+s*z*.95)) for z,w in ((-.5,.95),(.5,.92),(.78,.5)) for i in range(n)]
+ SOLID[k].append((P,[[q*n+i,q*n+(i+1)%n,q*n+n+(i+1)%n,q*n+n+i] for q in (0,1) for i in range(n)]+[[2*n+i for i in range(n)],[n-1-i for i in range(n)]],V((x,y,h))))
+def stop(k):
+ """What the car hits of the big rocks: nothing you see, and about a quarter of the triangles."""
+ def f():
+  b=Batch(500+k)
+  for P,F,mid in SOLID[k]:b.add(P,F,SAND[2],False,None,0,mid)
+  return {'stone':b}
+ return f
 _rocks=[]
 def rocks():
  """Ledges of rock on the slopes above and between the cliffs, along the lines of equal height, and stones below them. Red sandstone in the canyon, grey rock in the mountains."""
@@ -201,6 +220,7 @@ def slope(k):
     for a,h in ((-run-.9,z1-.06),(w-.34,z1),(w,z1-.26),(w-.12,low)):p=q+o*a;V_.append(V((p[0],p[1],h)))
    if not free(V_):continue
    F=[[a*4+s,a*4+4+s,a*4+5+s,a*4+1+s] for a in range(n-1) for s in range(3)]+[[0,1,2,3],[4*n-4,4*n-3,4*n-2,4*n-1]];mid=sum(V_,V())/len(V_)-Z*.4
+   if level()==0 and beside(V_)<REACH:simple_ledge(k,V_)
    b.add(V_,F,[(hi,light(hi,.12),tone)[s] for a in range(n-1) for s in range(3)]+[mix(tone,lo,.35)]*2,False,None,.07,mid)
    if level()<2 and rnd<.75:                                             # stones that broke off
     for _ in range(r.randint(1,4) if level()==0 else 1):
@@ -209,7 +229,9 @@ def slope(k):
      R_=[V((p[0]+k_*r.uniform(.75,1.2)*cos(tau*i/m),p[1]+k_*r.uniform(.75,1.2)*sin(tau*i/m),h+k_*f_)) for f_ in (-.4,.35) for i in range(m)]+[V((p[0],p[1],h+k_*.75))]
      b.add(R_,[[i,(i+1)%m,m+(i+1)%m,m+i] for i in range(m)]+[[m+i,m+(i+1)%m,2*m] for i in range(m)],[tone]*m+[hi]*m,False,None,.08,(p[0],p[1],h))
   for x,y,s,h in BOULDERS:
-   if part_of((x,y))==k:boulder(b,x,y,s,h=h)
+   if part_of((x,y))==k:
+    boulder(b,x,y,s,h=h)
+    if level()==0:simple_stone(k,x,y,s,float(on(H,x,y)[0]) if h is None else h)
   return {'stone':b}
  return f
 def boulder(b,x,y,s,cols=('a13f36','cf5636','f0a05c'),top='f7c080',h=None):
@@ -236,7 +258,9 @@ def meadow(k):
  for x,y,z,part,q in [p for p in plants() if p[3]==k][::step_]:
   r=Random(int(q*1e6))
   if q<.07:                                                              # a stone
-   if level()<3:boulder(st,x,y,r.uniform(.3,.85),('7d7f80','9d9a96','b3aca0'),'c8c6ba')
+   s=r.uniform(.3,.85)
+   if level()<3:boulder(st,x,y,s,('7d7f80','9d9a96','b3aca0'),'c8c6ba')
+   if level()==0 and s>.55 and beside([(x,y)])<REACH:simple_stone(part_of((x,y)),x,y,s,z)
   elif q<.27:                                                            # leaves that fell from the maples
    for _ in range((5,4,2,1)[level()]):a,b_=x+r.gauss(0,1.1),y+r.gauss(0,1.1);leaf(b,at(a,b_,float(on(land()[2],a,b_)[0])+.09)@rot('Z',r.uniform(0,360))@rot('X',r.uniform(-14,14)),r.uniform(.4,.65),r.choice(AUTUMN))
   else:
@@ -314,4 +338,4 @@ def pipe_planks():
  return {'cedar':b}
 MODELS={'Kick 4 • deck':ramp,'Kick 4 • trim':ramp_trim,'Course sign':pool_sign,'Course sign.001':pipe_sign,'PASS_Post':post,'Dam derby • gate':dam_gate,'Dam gate • winches':dam_trim,'LOCK • rising barrier':barrier,'Dam sign':dam_sign,'Open Pipe • planks':pipe_planks}
 MODELS.update({f'Slope rocks {k+1}':slope(k) for k in range(PARTS)});MODELS.update({f'Hill grass {k+1}':lambda k=k:meadow(k) for k in range(4)});MODELS.update({f'Road edge {k+1}':lambda k=k:skirt(k) for k in range(PARTS)})
-if __name__=='__main__':save(FOLDER,'track',MODELS,('Kick 4 • deck','Dam derby • gate'))
+if __name__=='__main__':save(FOLDER,'track',MODELS,('Kick 4 • deck','Dam derby • gate'),None,{f'Slope rocks {k+1}_Solid':stop(k) for k in range(PARTS)});print([len(q) for q in SOLID],'rocks stop the car')

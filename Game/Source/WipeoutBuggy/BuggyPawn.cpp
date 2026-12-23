@@ -28,6 +28,7 @@
 #include "Misc/Parse.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "MovingWater.h"
+#include "NewCarLooks.h"
 #include "PuffField.h"
 #include "Sea.h"
 #include "TunePanel.h"
@@ -329,7 +330,7 @@ FVector ABuggyPawn::CameraSpot() const { return Camera->GetComponentLocation(); 
 FTransform ABuggyPawn::CameraPlace() const { return FTransform(Camera->GetComponentQuat(), Camera->GetComponentLocation()); }
 float ABuggyPawn::CameraFov() const { return Camera->FieldOfView; }
 
-void ABuggyPawn::SetAir(float Gravity, bool bFly)
+void ABuggyPawn::SetAir(float Gravity, bool bFly, float High)
 {
 	float Floor = 0.f;
 	if (bFly)
@@ -342,7 +343,7 @@ void ABuggyPawn::SetAir(float Gravity, bool bFly)
 	FScopeLock Lock(&Guard);
 	Sim.AirGravity = Gravity;
 	Sim.bFly = bFly;
-	Sim.FlyZ = Floor + 780.f;
+	Sim.FlyZ = Floor + High;
 }
 
 void ABuggyPawn::Wear(const TCHAR* Mesh, const FVector& At)
@@ -547,6 +548,7 @@ void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor*, UPrimitiveComponent*, FV
 {
 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
 	Touched = NameOf(Hit);
+	if (Bounce(Away)) return;
 	FScopeLock Lock(&Guard);
 	Sim.Scrape(Away);
 }
@@ -703,7 +705,11 @@ void ABuggyPawn::WearShape()
 	// The taps of the personal wave were made for the buggy's sides.
 	for (UStaticMeshComponent* W : Worn) if (W) W->SetVisibility(C.Name == "Buggy");
 	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
+	FNewCarLooks::Wear(NewLooks, *this);
 }
+
+void ABuggyPawn::ShowRacks(const TArray<FString>& Names) { if (NewLooks) NewLooks->ShowRacks(Names); }
+bool ABuggyPawn::HasPlainLooks() const { return NewLooks && NewLooks->IsPlain(); }
 
 void ABuggyPawn::Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale) const
 {
@@ -744,7 +750,8 @@ void ABuggyPawn::MoveParts(float Dt)
 	Swing = Surfed > 0.f ? Swing + Dt : 0.f;
 	const float Eased = Surfed * Surfed * (3.f - 2.f * Surfed);
 	SurfLift = 128.f * Eased + 7.f * Eased * FMath::Sin(Swing * 5.3f);
-	NoseUp = FMath::FInterpTo(NoseUp, WantNose, Dt, 8.f);
+	NoseUp = FMath::FInterpTo(NoseUp, FMath::Max(WantNose, Rears), Dt, 8.f);
+	Rears = 0.f;
 	if (Board->GetStaticMesh())
 	{
 		// On the roof the piece sits where the art has it. Its middle is there, in cm.
@@ -797,6 +804,7 @@ void ABuggyPawn::MoveParts(float Dt)
 		Pose(Wheels[i], At, Way * Roll * Art);
 		if (Calipers[i]->GetStaticMesh()) Pose(Calipers[i], At, Way * Art);
 	}
+	if (NewLooks) NewLooks->Move(*this, Dt, Up, WheelTurn);
 	if (Parts.IsEmpty()) return;
 
 	// The weight in the bed floats up in the air and comes down just after the wheels: a second thud.
@@ -817,7 +825,7 @@ void ABuggyPawn::MoveParts(float Dt)
 		const FVector From = C.FromArt(P.Is.At), To = C.FromArt(P.Is.To);
 		const float Left = Up[P.Is.Axle * 2], Right = Up[P.Is.Axle * 2 + 1];
 		const FVector AxleRest(C.Wheels[P.Is.Axle * 2].X, 0, C.Wheels[P.Is.Axle * 2].Z - C.HullHeight), AxleNow = AxleRest + FVector(0, 0, (Left + Right) * 0.5f);
-		const FQuat Tilt = FQuat::FindBetweenVectors(FVector::RightVector, FVector(0, 2.0 * FMath::Abs(C.Wheels[0].Y), Right - Left));
+		const FQuat Tilt = FQuat::FindBetweenVectors(FVector::RightVector, FVector(0, 2.0 * FMath::Abs(C.Wheels[P.Is.Axle * 2].Y), Right - Left));
 		switch (P.Is.Kind)
 		{
 		case ECarPart::Axle: Pose(P.Mesh, AxleNow, Tilt * Art); break;
@@ -912,14 +920,14 @@ void ABuggyPawn::MakeEffects(float Dt)
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
-	// Flames from the two exhausts
-	FlameDebt = State.bBoosting ? FlameDebt + Dt * 110.f : 0.f;
+	// Flames from the exhausts
+	FlameDebt = State.bBoosting ? FlameDebt + Dt * 110.f * FMath::Sqrt(float(Shape->Pipes)) : 0.f;
 	for (; FlameDebt >= 1.f; FlameDebt -= 1.f)
 	{
-		const FVector Pipe = Shape->Exhaust * FVector(1, FMath::RandBool() ? 1.f : -1.f, 1);
+		const FVector Side(1, FMath::RandBool() ? 1.f : -1.f, 1), Pipe = (Shape->Exhaust + Shape->NextPipe * FMath::RandRange(0, Shape->Pipes - 1)) * Side;
 		FPuff P;
 		P.Pos = GetActorTransform().TransformPosition(Pipe) + FMath::VRand() * 5.f;
-		P.Vel = State.Velocity * 0.9f + GetActorQuat().RotateVector(Shape->FlameWay) * FMath::FRandRange(500.f, 950.f) + FMath::VRand() * 60.f;
+		P.Vel = State.Velocity * 0.9f + GetActorQuat().RotateVector(Shape->FlameWay * Side) * FMath::FRandRange(500.f, 950.f) + FMath::VRand() * 60.f;
 		P.Size = FMath::FRandRange(16.f, 34.f) * Shape->FlameSize;
 		P.Grow = 0.35f;
 		P.Life = FMath::FRandRange(0.10f, 0.24f);

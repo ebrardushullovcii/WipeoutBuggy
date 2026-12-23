@@ -3,6 +3,8 @@
 #include "Components/BoxComponent.h"
 #include "FinalePlan.h"
 #include "MapActors.h"
+#include "NewCarLooks.h"
+#include "NewCars.h"
 #include "Sea.h"
 #include "TunePanel.h"
 
@@ -43,12 +45,15 @@ void AWaterSkin::Tick(float Dt)
 
 	const FFinalePlan& Plan = FFinalePlan::Get();
 	// The art says how high the wheels stand above the water on this car's board.
-	const float Level = Map->WaterLevel, Deep = Plan.IsReady() ? Plan.Rule("SurfDeep") * 100.f : 6.f, Deck = Level + (bBoards ? Plan.Car(Car->Model().Name).OverWater * 100.f : 0.f);
+	const bool bBoat = Car->Model().bFloats && !FNewCarTry::bLilyPad;
+	const float Level = Map->WaterLevel, Deep = Plan.IsReady() ? Plan.Rule("SurfDeep") * 100.f : 6.f, Deck = Level + (bBoat ? -Car->Model().Draft : bBoards ? Plan.Car(Car->Model().Name).OverWater * 100.f : 0.f);
 	const FVector At = Car->GetActorLocation();
 	const float Foot = At.Z - Car->Model().HullHeight, Pace = Car->GetState().Velocity.Size() * .01f;
 	const bool bWas = bUp;
 	if (Mode == 0 || Level < -5000.f || !Car->IsFree()) bUp = false;
 	else if (bFlood) bUp = true;
+	// A boat floats at any speed, and comes up again from as deep as it can get.
+	else if (bBoat) bUp = Foot > Level - 150.f;
 	else if (Mode < 2) bUp = false;
 	else if (bUp) bUp = Pace > Until;
 	// Somebody who is already down in the water doesn't shoot up out of it.
@@ -68,7 +73,7 @@ void AWaterSkin::Draw(float Dt, float Level, float Deck)
 	const FVector At = Car->GetActorLocation();
 	const float Foot = At.Z - Car->Model().HullHeight;
 	// On the board only where the car really is on water, and not on wet sand.
-	const bool bNow = bUp && bBoards && Foot < Deck + 40.f && (!Sea || Sea->GroundAt(At) < -40.f);
+	const bool bNow = (FNewCarTry::bBoard && FNewCars::Is(Car->Model().Name)) || (bUp && bBoards && (!Car->Model().bFloats || FNewCarTry::bLilyPad) && Foot < Deck + 40.f && (!Sea || Sea->GroundAt(At) < -40.f));
 	if (bNow != bSurfs) { bSurfs = bNow; Since = 0.f; }
 	Since += Dt;
 	if (!bArt) { if (!bNow) return; bArt = true; Art.Setup(this, TEXT("finale.json")); }
