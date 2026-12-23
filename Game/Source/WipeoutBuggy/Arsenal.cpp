@@ -49,7 +49,8 @@ void AArsenal::Setup(ARoundGame* InRound)
 void AArsenal::Start(FName Starting)
 {
 	Ripples.Reset(); Sharks.Reset(); Balls.Reset(); Bombs.Reset(); Ducks.Reset(); Boards.Reset(); Storms.Reset(); Bubbles.Reset(); Fires.Reset(); Whales.Reset(); Pancakes.Reset(); Tides.Reset(); Beats.Reset(); Dogs.Reset(); Arms.Reset();
-	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Bowls.Reset(); Birds.Reset(); BallHits = 0; DucksRest = 0; Loops.Reset(); Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset();
+	for (TPair<FName, float>& L : Loops) L.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
+	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Bowls.Reset(); Birds.Reset(); BallHits = 0; DucksRest = 0; Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset();
 	Party = FParty();
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false;
 	Load.Reset(Starting);

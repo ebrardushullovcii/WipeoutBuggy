@@ -36,7 +36,7 @@ namespace ArsenalPage
 	{
 		if (!R) return;
 		FLoadout& L = R->Arms()->Load;
-		L.Weapons.Reset(); L.Effects.Reset();
+		L.Clear();
 		for (const TCHAR* W : Weapons) L.Give(W, 5);
 		for (const TCHAR* E : Effects) L.Give(E, 3);
 		R->Arms()->Refresh();
@@ -49,7 +49,7 @@ namespace ArsenalPage
 		const FRecipe* Recipe = R ? R->Arms()->Load.Recipe(Super) : nullptr;
 		if (!Recipe) return;
 		FLoadout& L = R->Arms()->Load;
-		L.Weapons.Reset(); L.Effects.Reset(); L.Merged.Reset();
+		L.Clear(); L.Merged.Reset();
 		L.Give(Recipe->Weapon1, 5); L.Give(Recipe->Weapon2, 5);
 		R->Arms()->Refresh();
 	}

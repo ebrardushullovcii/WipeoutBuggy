@@ -77,6 +77,8 @@ public:
 	FName Take(const FOffer& O);
 	/** For the F1 menu and tests. Level 0 takes it away. */
 	void Give(FName Name, int32 Level);
+	/** Takes everything off, and what it did with it. */
+	void Clear() { Weapons.Reset(); Effects.Reset(); AddUp(); }
 	bool IsFull() const;
 
 	TArray<FCarried> Weapons, Effects;
