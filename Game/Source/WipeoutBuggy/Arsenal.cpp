@@ -437,16 +437,16 @@ FSurfer* AArsenal::Thickest(const FVector2f& At, float Reach, float Blast, const
 
 FVector AArsenal::Lead(const FSurfer& S, float Seconds) const
 {
-	if (S.Mood != ESurferMood::Walk || Now() < S.StopUntil) return S.Pos;
+	if ((S.Mood != ESurferMood::Walk && S.Mood != ESurferMood::Roam) || Now() < S.StopUntil) return S.Pos;
+	const float Pace = S.Info->Speed * (Now() < S.SlowUntil ? 1.f - S.Slow : 1.f) * Crowd->SpeedScale; // m/s
 	if (Crowd->InAir(S))
 	{
 		// Flyers don't follow the road, they go straight for the tank.
 		const FVector2f To = Round->Map().Tank - S.Flat();
-		const FVector2f P2 = S.Flat() + To.GetSafeNormal() * FMath::Min(S.Info->Speed * (Now() < S.SlowUntil ? 1.f - S.Slow : 1.f) * Crowd->SpeedScale * Seconds * 100.f, To.Size());
+		const FVector2f P2 = S.Flat() + To.GetSafeNormal() * FMath::Min(Pace * Seconds * 100.f, To.Size());
 		return FVector(P2.X, P2.Y, Floor(P2, S.Pos.Z));
 	}
-	const FRoad& R = Round->Map().Roads[S.Road];
-	const FVector2f P = R.At(S.Along + S.Info->Speed * (Now() < S.SlowUntil ? 1.f - S.Slow : 1.f) * Crowd->SpeedScale * Seconds, S.Off);
+	const FVector2f P = S.Mood == ESurferMood::Roam ? Crowd->Farther(S, Pace * FMath::Clamp(Seconds, 0.f, 6.f) * 100.f) : Round->Map().Roads[S.Road].At(S.Along + Pace * Seconds, S.Off);
 	return FVector(P.X, P.Y, Floor(P, S.Pos.Z));
 }
 

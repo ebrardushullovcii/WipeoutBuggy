@@ -241,6 +241,8 @@ public:
 	float LeftToTank(const FSurfer& S) const;
 	/** Walks over the open ground instead of along a road. Along doesn't change for these, so never put them somewhere by it. */
 	bool IsOffRoad(const FSurfer& S) const { return OnTheWay(S) == ESurferMood::Roam; }
+	/** Where somebody who walks freely will be after so many centimetres, around houses and cliffs. For whoever aims ahead. */
+	FVector2f Farther(const FSurfer& S, float Far) const;
 	/** On the own feet to the tank, on whichever way, and nothing else in mind. */
 	static bool IsWalking(const FSurfer& S) { return S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam; }
 	/** Lets them go on from wherever they are: over the open ground, or back to the closest bit of their road within so many metres. */
