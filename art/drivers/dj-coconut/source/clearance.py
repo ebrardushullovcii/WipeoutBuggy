@@ -1,0 +1,43 @@
+"""Check the shipped GLB and the current, unmodified buggy at matching origins."""
+import bpy,os
+from mathutils.bvhtree import BVHTree
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=os.path.abspath('dj-coconut.glb'))
+s=bpy.context.scene
+rig=next(o for o in s.objects if o.type=='ARMATURE')
+pilot=next(o for o in s.objects if o.type=='MESH')
+with bpy.data.libraries.load(os.path.abspath('../../hero-buggy/buggy.blend')) as (src,dst):
+ dst.scenes=src.scenes[:1]
+bpy.context.window.scene=dst.scenes[0]
+bpy.context.view_layer.update()
+car={}
+for obj in bpy.data.collections['HERO BUGGY'].all_objects:
+ if obj.type!='MESH':continue
+ vs=[obj.matrix_world@v.co for v in obj.data.vertices]
+ car[obj.name]=BVHTree.FromPolygons(vs,[p.vertices[:] for p in obj.data.polygons])
+bpy.context.window.scene=s
+rig.animation_data.use_nla=False
+checked=set()
+for a in bpy.data.actions:
+ if not any(k in a.name for k in ['Seated','Drive']):continue
+ rig.animation_data.action=a
+ if len(a.slots):rig.animation_data.action_slot=a.slots[0]
+ for f in range(1,int(a.frame_range.y)+1):
+  s.frame_set(f)
+  ob=pilot.evaluated_get(bpy.context.evaluated_depsgraph_get())
+  vs=[ob.matrix_world@v.co for v in ob.data.vertices]
+  polygons=[p.vertices[:] for p in ob.data.polygons]
+  act=BVHTree.FromPolygons(vs,polygons)
+  hands=set()
+  for name,b in car.items():
+   for i,j in act.overlap(b):
+    assert name=='Flight deck',(name,a.name,f)
+    for v in polygons[i]:
+     bone=pilot.vertex_groups[max(pilot.data.vertices[v].groups,key=lambda g:g.weight).group].name
+     assert bone.startswith(('hand','thumb','index')),(a.name,f,bone)
+     hands.add(bone[-1])
+  assert hands=={'L','R'},(a.name,f,hands)
+ checked.add(f)
+ print('Passed',a.name,f,'frames, both hands in contact, no other intersections')
+
+assert checked=={2,49}

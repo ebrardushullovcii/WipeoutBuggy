@@ -1,0 +1,248 @@
+{
+ "tiers": {
+  "H1": {
+   "show": [
+    "GF_H1_LongNozzle"
+   ],
+   "hide": []
+  },
+  "H2": {
+   "show": [
+    "GF_H2_Engines",
+    "GF_H2_Rotor"
+   ],
+   "hide": [
+    "GF_Rotor"
+   ]
+  },
+  "H3": {
+   "show": [
+    "GF_H3_Shroud",
+    "GF_H3_RotorFront",
+    "GF_H3_RotorBack",
+    "GF_H3_Jaw",
+    "GF_H3_Updraft_L",
+    "GF_H3_Updraft_R",
+    "GF_H3_BeachBall",
+    "GF_H3_FloatBoard",
+    "GF_H3_Brows"
+   ],
+   "hide": [
+    "GF_Shroud",
+    "GF_Cage",
+    "GF_H2_Rotor",
+    "GF_Brows"
+   ]
+  },
+  "H4": {
+   "show": [
+    "GF_H4_Launcher",
+    "GF_H4_Tornado"
+   ],
+   "hide": []
+  },
+  "H5": {
+   "show": [
+    "GF_H5_Launcher_L",
+    "GF_H5_Launcher_R",
+    "GF_H5_Tornado_L",
+    "GF_H5_Tornado_R",
+    "GF_H5_Face_L",
+    "GF_H5_Face_R"
+   ],
+   "hide": [
+    "GF_H4_Launcher",
+    "GF_H4_Tornado"
+   ]
+  },
+  "H6": {
+   "show": [
+    "GF_H6_Shroud",
+    "GF_H6_Jaw",
+    "GF_H6_RotorFront",
+    "GF_H6_Hurricane",
+    "GF_H6_Debris",
+    "GF_H6_StormGear",
+    "GF_H6_Brows"
+   ],
+   "hide": [
+    "GF_H3_Shroud",
+    "GF_H3_RotorFront",
+    "GF_H3_RotorBack",
+    "GF_H3_Jaw",
+    "GF_H3_Updraft_L",
+    "GF_H3_Updraft_R",
+    "GF_H3_BeachBall",
+    "GF_H3_FloatBoard",
+    "GF_H3_Brows",
+    "GF_ScarfTail"
+   ]
+  },
+  "T1": {
+   "show": [
+    "GF_T1_BoostStation"
+   ],
+   "hide": []
+  },
+  "T2": {
+   "show": [
+    "GF_T2_JumpSprings"
+   ],
+   "hide": []
+  },
+  "T3": {
+   "show": [
+    "GF_T3_Shroud",
+    "GF_T3_Anchors",
+    "GF_T3_SkyVacuum",
+    "GF_T3_CaughtKite",
+    "GF_T3_Brows"
+   ],
+   "hide": [
+    "GF_Shroud",
+    "GF_Brows"
+   ]
+  },
+  "T4": {
+   "show": [
+    "GF_T4_WindTunnel",
+    "GF_T4_Blower_L",
+    "GF_T4_Blower_R"
+   ],
+   "hide": [
+    "GF_Pedestal"
+   ]
+  },
+  "T5": {
+   "show": [
+    "GF_T5_CompassArms",
+    "GF_T5_Pinwheel_1",
+    "GF_T5_Pinwheel_2",
+    "GF_T5_Pinwheel_3",
+    "GF_T5_Pinwheel_4"
+   ],
+   "hide": []
+  },
+  "T6": {
+   "show": [
+    "GF_T6_CircusShroud",
+    "GF_T6_TriplaneWings",
+    "GF_T6_Mast",
+    "GF_T6_Carousel",
+    "GF_T6_Bunting",
+    "GF_T6_Brows"
+   ],
+   "hide": [
+    "GF_T3_Shroud",
+    "GF_T3_Anchors",
+    "GF_T3_SkyVacuum",
+    "GF_T3_CaughtKite",
+    "GF_T3_Brows"
+   ]
+  }
+ },
+ "core": [
+  "GF_Base",
+  "GF_Pedestal",
+  "GF_Yaw",
+  "GF_Scarf",
+  "GF_ScarfTail",
+  "GF_Tilt",
+  "GF_Shroud",
+  "GF_Cage",
+  "GF_Rotor",
+  "GF_Face",
+  "GF_Moustache",
+  "GF_Brows"
+ ],
+ "yaw_z": 4.93,
+ "yaw_z_tailwind2": 6.83,
+ "moves": {
+  "GF_Yaw": "Z, continuous turn",
+  "GF_Tilt": "X, -8 (up) to +12 (down) degrees",
+  "GF_ScarfTail": "Z/X, small flutter",
+  "GF_T6_Carousel": "Z, continuous spin",
+  "GF_H6_Hurricane": "Z, slow spin",
+  "GF_H6_Debris": "Z, spin, a little faster than the storm",
+  "GF_H3_BeachBall": "free tumble and bob",
+  "GF_H3_FloatBoard": "free tumble and bob",
+  "GF_T4_Blower_L": "X, spin",
+  "GF_T4_Blower_R": "X, spin",
+  "GF_Rotor": "Y, continuous spin",
+  "GF_H2_Rotor": "Y, continuous spin",
+  "GF_H3_RotorFront": "Y, continuous spin",
+  "GF_H3_RotorBack": "Y, continuous spin",
+  "GF_H3_Updraft_L": "local Z, continuous spin",
+  "GF_H3_Updraft_R": "local Z, continuous spin",
+  "GF_H4_Tornado": "local Z, continuous spin",
+  "GF_H5_Tornado_L": "local Z, continuous spin",
+  "GF_H5_Tornado_R": "local Z, continuous spin",
+  "GF_H6_RotorFront": "Y, continuous spin",
+  "GF_T5_Pinwheel_1": "Y, continuous spin",
+  "GF_T5_Pinwheel_2": "Y, continuous spin",
+  "GF_T5_Pinwheel_3": "Y, continuous spin",
+  "GF_T5_Pinwheel_4": "Y, continuous spin"
+ },
+ "triangles": {
+  "GF_Base": 5512,
+  "GF_Pedestal": 10412,
+  "GF_Yaw": 896,
+  "GF_Scarf": 1164,
+  "GF_ScarfTail": 776,
+  "GF_Tilt": 3818,
+  "GF_Shroud": 7250,
+  "GF_Cage": 3420,
+  "GF_Rotor": 2040,
+  "GF_Face": 5492,
+  "GF_Moustache": 2596,
+  "GF_Brows": 1376,
+  "GF_H1_LongNozzle": 5820,
+  "GF_H2_Engines": 6108,
+  "GF_H2_Rotor": 2584,
+  "GF_H3_Shroud": 6098,
+  "GF_H3_RotorFront": 1912,
+  "GF_H3_RotorBack": 1788,
+  "GF_H3_Jaw": 3210,
+  "GF_H3_Updraft_L": 804,
+  "GF_H3_Updraft_R": 804,
+  "GF_H3_BeachBall": 620,
+  "GF_H3_FloatBoard": 180,
+  "GF_H3_Brows": 1376,
+  "GF_H4_Launcher": 1040,
+  "GF_H4_Tornado": 1844,
+  "GF_H5_Launcher_L": 1040,
+  "GF_H5_Tornado_L": 1844,
+  "GF_H5_Face_L": 2312,
+  "GF_H5_Launcher_R": 1040,
+  "GF_H5_Tornado_R": 1844,
+  "GF_H5_Face_R": 2312,
+  "GF_H6_Shroud": 6866,
+  "GF_H6_RotorFront": 2264,
+  "GF_H6_Jaw": 3386,
+  "GF_H6_Hurricane": 10000,
+  "GF_H6_Debris": 2134,
+  "GF_H6_StormGear": 1150,
+  "GF_H6_Brows": 2320,
+  "GF_T1_BoostStation": 3540,
+  "GF_T2_JumpSprings": 5614,
+  "GF_T3_Shroud": 6146,
+  "GF_T3_SkyVacuum": 6980,
+  "GF_T3_Anchors": 2328,
+  "GF_T3_CaughtKite": 792,
+  "GF_T3_Brows": 1376,
+  "GF_T4_WindTunnel": 8206,
+  "GF_T4_Blower_L": 580,
+  "GF_T4_Blower_R": 580,
+  "GF_T5_CompassArms": 4012,
+  "GF_T5_Pinwheel_1": 308,
+  "GF_T5_Pinwheel_2": 308,
+  "GF_T5_Pinwheel_3": 308,
+  "GF_T5_Pinwheel_4": 308,
+  "GF_T6_CircusShroud": 7716,
+  "GF_T6_TriplaneWings": 3208,
+  "GF_T6_Mast": 724,
+  "GF_T6_Carousel": 9220,
+  "GF_T6_Bunting": 856,
+  "GF_T6_Brows": 1376
+ }
+}

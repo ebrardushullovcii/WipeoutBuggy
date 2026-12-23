@@ -1,0 +1,115 @@
+{
+  "random": [
+    {
+      "kmh": 60,
+      "runs": 4000,
+      "solid": 565,
+      "grade": 0,
+      "boundary": 1515,
+      "clear_160m": 1920,
+      "mean_m": 115.5,
+      "median_m": 152.4,
+      "wedges": 0
+    },
+    {
+      "kmh": 75,
+      "runs": 4000,
+      "solid": 559,
+      "grade": 0,
+      "boundary": 1516,
+      "clear_160m": 1925,
+      "mean_m": 115.6,
+      "median_m": 152.9,
+      "wedges": 0
+    },
+    {
+      "kmh": 95,
+      "runs": 4000,
+      "solid": 554,
+      "grade": 0,
+      "boundary": 1515,
+      "clear_160m": 1931,
+      "mean_m": 115.8,
+      "median_m": 153.4,
+      "wedges": 0
+    }
+  ],
+  "jumps": [
+    {
+      "speed": 60,
+      "roof_clearance_m": [
+        0.83,
+        0.56,
+        0.56
+      ],
+      "roof_touchdown_x": [
+        -52.64,
+        -29.63,
+        -4.13
+      ],
+      "south_range_m": 27.1,
+      "south_prize_delta_m": -11.43
+    },
+    {
+      "speed": 75,
+      "roof_clearance_m": [
+        1.51,
+        0.91,
+        0.91
+      ],
+      "roof_touchdown_x": [
+        -44.56,
+        -27.29,
+        -1.79
+      ],
+      "south_range_m": 38.5,
+      "south_prize_delta_m": -4.58
+    },
+    {
+      "speed": 95,
+      "roof_clearance_m": [
+        1.97,
+        1.68,
+        1.15
+      ],
+      "roof_touchdown_x": [
+        null,
+        -26.02,
+        1.33
+      ],
+      "south_range_m": 57.4,
+      "south_prize_delta_m": 0.0
+    }
+  ],
+  "route_stops": {
+    "60": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "75": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "95": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "sand_quads": 71911,
+  "fast_quads": 166097,
+  "connected_cells": 220718,
+  "unreachable_cells": 0,
+  "failed_targets": 0
+}

@@ -1,0 +1,9 @@
+.DS_Store
+*.blend1
+*.glb
+__pycache__/
+preview/
+beach_prev/
+work/
+first-version/
+second-version/
