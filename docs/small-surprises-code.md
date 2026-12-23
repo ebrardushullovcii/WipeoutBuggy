@@ -65,7 +65,7 @@ If a file has moved on too far, these are the lines by hand:
 
 **The Plughole's burps.** Seven things land where most surfers are, with a growing shadow for the last 2 seconds. Whoever is within 4 m loses half of what a basic surfer of that wave has. The car and the towers are never hurt. The eighth is a chest that lands 20 to 35 m from the car.
 
-**Saved rounds** know how many have come, in which wave, and which one is next. One that runs isn't saved. It counts as done.
+**Saved rounds** know how many have come, in which wave, and which one is next. The game only saves between waves, when none of them runs. Whoever leaves in the middle of one gets that wave again, with its surprise.
 
 ## Test it
 
