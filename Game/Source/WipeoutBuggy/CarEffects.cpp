@@ -298,7 +298,7 @@ void FCarEffects::DrawSigns()
 	{
 		const float Age = float(T - F.Born);
 		if (Age < 0.f || Age > PrintSeconds) continue;
-		Put(F.bDrops ? "Drops" : "Footprint", FTransform(F.Turn, F.At), NAME_None, 0.f, nullptr, FMath::Min(1.f, (PrintSeconds - Age) * 1.5f));
+		Put(F.bDrops ? "Drops" : "WetFootprint", FTransform(F.Turn, F.At), NAME_None, 0.f, nullptr, FMath::Min(1.f, (PrintSeconds - Age) * 1.5f));
 	}
 	for (const int32 Id : Closest)
 	{
@@ -475,7 +475,7 @@ void FCarEffects::Draw()
 	}
 }
 
-TArray<FName> FCarEffects::Pieces() const { return { "Aerial", "Aerial_Rod", "Pickup_HotDog", "Note_KickMe", "Spines", "Footprint", "Drops", "Score_6_5", "Score_7", "Charm_WetSocks", "Charm_Grudge", "Charm_ShowOff", "Charm_Snacks", "Charm_CactusHug" }; }
+TArray<FName> FCarEffects::Pieces() const { return { "Aerial", "Aerial_Rod", "Pickup_HotDog", "Note_KickMe", "Spines", "WetFootprint", "Drops", "Score_6_5", "Score_7", "Charm_WetSocks", "Charm_Grudge", "Charm_ShowOff", "Charm_Snacks", "Charm_CactusHug" }; }
 
 // ---------------------------------------------------------------- for the F1 menu
 

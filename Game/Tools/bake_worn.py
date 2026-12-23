@@ -1,0 +1,60 @@
+"""What the surfers wear because of the car's effects: wet socks, up to three notes and cactus spines. Runs after bake_reactions.py, as often as you like.
+
+  python bake_worn.py <ArtCache> <art folder> <folder with effect-charms.glb>
+
+They become meshes on the surfers' own bones, like the beach ball in bake_reactions.py, so they play every clip without a movement of their own.
+"""
+import json, os, sys
+import numpy as np
+import bake_props as b
+
+# From "On the surfers" in art/effect-charms/README.md: the piece, its bone, its place in metres and turn in degrees (x, y) in the pose the surfer was built in, and its size. Blender's axes.
+HANGS = dict(Note1=('Note_KickMe', 'chest', (0, .112, 1.17), (-4, 7), 1), Note2=('Note_KickMe', 'pelvis', (.05, .165, .86), (4, -12), .8), Note3=('Note_KickMe', 'board', (.60, -.222, 1.42), (0, 9), 1),
+             Spines=('Spines', 'pelvis', (.04, .12, .70), (8, 0), 1.5))
+SURFER = 'surfers/crowd/surfer-crowd.glb'
+AXES = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)  # Blender to glTF
+
+
+def turned(x, y):
+    x, y = np.radians((x, y)); a, c = np.eye(3), np.eye(3)
+    a[1:, 1:] = [[np.cos(x), -np.sin(x)], [np.sin(x), np.cos(x)]]; c[::2, ::2] = [[np.cos(y), np.sin(y)], [-np.sin(y), np.cos(y)]]
+    return c @ a
+
+
+def skeleton(g, skin):
+    return {g.nodes[i]['name']: m for i, m in zip(skin['joints'], g.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1))}
+
+
+def put(prims, g, p, v, n, j, w):
+    s = prims.setdefault('Crowd', dict(at={}, tris=[], n=0))
+    for key, a in dict(POSITION=v, NORMAL=n / np.linalg.norm(n, axis=1, keepdims=True), TEXCOORD_0=g.get(p['attributes']['TEXCOORD_0']), TEXCOORD_1=j[:, :2], TEXCOORD_2=w[:, :2], TEXCOORD_3=np.stack([j[:, 2], w[:, 2]], 1)).items(): s['at'].setdefault(key, []).append(np.asarray(a, np.float32))
+    s['tris'].append(g.get(p['indices']).reshape(-1, 3).astype(int) + s['n']); s['n'] += len(v)
+
+
+if __name__ == '__main__':
+    cache, art, src = sys.argv[1:4]
+    file = os.path.join(src, 'effect-charms.glb')
+    if not os.path.exists(file): print('missing effect-charms'); raise SystemExit
+    base = b.Glb(os.path.join(art, SURFER)); own = skeleton(base, base.j['skins'][0]); about = os.path.join(cache, 'crowd', 'crowd.json')
+    order = (json.load(open(about))['kinds']['Surfer'].get('bones') if os.path.exists(about) else None) or list(own)  # the order bake_crowd.py used
+    g = b.Glb(file); out = os.path.join(cache, 'weapons', 'worn'); os.makedirs(out, exist_ok=True); made = dict(Socks={})
+    for name in ('Sock_L', 'Sock_R'):
+        x = g.nodes[g.by[name]]; skin = g.j['skins'][x['skin']]; bind = skeleton(g, skin); names = list(bind)
+        # The same place on each bone, even if the two skeletons should rest a little differently.
+        fit = np.stack([np.linalg.inv(own[n]) @ bind[n] if n in own else np.eye(4) for n in names])
+        for p in g.j['meshes'][x['mesh']]['primitives']:
+            at = p['attributes']; j, w = g.get(at['JOINTS_0']).astype(int), g.get(at['WEIGHTS_0']).astype(float); q = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, q, 1), np.take_along_axis(w, q, 1); w /= w.sum(1, keepdims=True); j = np.where(w > 1e-4, j, j[:, :1])
+            lost = {names[i] for i in np.unique(j)} - set(order)
+            if lost: raise SystemExit(f'{name}: the surfer has no {sorted(lost)}')
+            m = (fit[j] * w[..., None, None]).sum(1); v = np.einsum('vij,vj->vi', m[:, :3, :3], g.get(at['POSITION'])) + m[:, :3, 3]; n = np.einsum('vij,vj->vi', m[:, :3, :3], g.get(at['NORMAL']))
+            put(made['Socks'], g, p, v, n, np.array([order.index(k) if k in order else 0 for k in names])[j], w)
+    for name, (piece, bone, place, turn, size) in HANGS.items():
+        if bone not in order: raise SystemExit(f'{name}: the surfer has no {bone}')
+        made[name] = {}; r = AXES @ turned(*turn) @ AXES.T; t = AXES @ np.array(place, float)
+        for p in g.j['meshes'][g.nodes[g.by[piece]]['mesh']]['primitives']:
+            v = g.get(p['attributes']['POSITION']) @ r.T * size + t; k = len(v)
+            put(made[name], g, p, v, g.get(p['attributes']['NORMAL']) @ r.T, np.full((k, 3), order.index(bone)), np.tile([1., 0, 0], (k, 1)))
+    for name, prims in made.items(): b.save(os.path.join(out, f'Worn_{name}.glb'), prims)
+    m = g.j['materials'][g.j['meshes'][g.nodes[g.by['Spines']]['mesh']]['primitives'][0]['material']]['pbrMetallicRoughness']
+    open(os.path.join(out, 'T_Worn_Base.png'), 'wb').write(g.view(g.j['images'][g.j['textures'][m['baseColorTexture']['index']]['source']]['bufferView'])[0])
+    print('The surfers wear', ', '.join(f"{n} ({sum(len(t) for t in p['Crowd']['tris'])} triangles)" for n, p in made.items()))
