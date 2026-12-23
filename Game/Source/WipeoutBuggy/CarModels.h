@@ -5,7 +5,7 @@
 class UBuggyTuning;
 
 /** The five newest cars are hooked in: CarsNew, NewCars, NewCarTricks, NewCarLooks and NewCarPages. */
-#define WB_NEW_CARS 2
+#define WB_NEW_CARS 3
 
 /** How a part of a car follows the wheels. Places are in the art's own axes, in metres, as the README of each car lists them. */
 enum class ECarPart : uint8
@@ -68,6 +68,9 @@ struct FCarModel
 	const TCHAR* DriverMove = TEXT("/Game/Art/Driver/Nitro_Drive.Nitro_Drive");
 	/** Exhausts in cm from the middle of the box, on the right side. The left one mirrors it. */
 	FVector Exhaust = FVector(-182, 58, -14), FlameWay = FVector(-1, 0, 0);
+	/** More than one pipe on each side: how many, and how far it is from one to the next. FlameWay points to the right there, and the left side mirrors that too. */
+	int32 Pipes = 1;
+	FVector NextPipe = FVector::ZeroVector;
 	float FlameSize = 1.f, DustSize = 1.f;
 	/** Only for cars without recordings in art/sound: below 1 a big slow engine, above 1 a small quick one. */
 	float EnginePitch = 1.f;

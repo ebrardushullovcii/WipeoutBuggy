@@ -83,6 +83,8 @@ public:
 	bool HasPlainLooks() const;
 	/** For a wheelie: the nose goes this many degrees up about the rear axle, smoothly. For a hammer throw: everything is turned this far, at once. Only looks, too. */
 	void SetStunt(float InNoseUp, float InTurn) { WantNose = InNoseUp; StuntTurn = InTurn; }
+	/** The same wheelie for a car that always does it on boost, so no trick has to know. For one frame, call it every frame. */
+	void LiftNose(float Degrees) { Rears = Degrees; }
 	static FString DriverFolder(FName Name);
 	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
 	USceneComponent* GetBody() const;
@@ -164,7 +166,7 @@ private:
 	bool bSurfing = false;
 	/** How far the board is under the wheels, from 0 to 1, how long it has been swaying, and how high that lifts the car in cm. */
 	float Surfed = 0.f, Swing = 0.f, SurfLift = 0.f;
-	float WantNose = 0.f, NoseUp = 0.f, StuntTurn = 0.f;
+	float WantNose = 0.f, NoseUp = 0.f, StuntTurn = 0.f, Rears = 0.f;
 	bool bBoostHeld = false, bBoostOn = false;
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);
