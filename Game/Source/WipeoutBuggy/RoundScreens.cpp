@@ -50,7 +50,7 @@ namespace
 	FName SpotId(const TCHAR* Kind, int32 N) { return FName(*FString::Printf(TEXT("%s%d"), Kind, N)); }
 	/** Which square of 40 m somebody is in. Both maps count crowds by them. */
 	FIntPoint SquareOf(const FSurfer& S) { return FIntPoint(FMath::FloorToInt(S.Pos.X / 4000.), FMath::FloorToInt(S.Pos.Y / 4000.)); }
-	/** The small map of a level: its picture, which spot is in its middle in meters, north up, and how many pixels a meter gets. art/screens/work/minimaps.py draws the pictures and prints these numbers. */
+	/** The small map of a level: its picture, which spot is in its middle in meters, north up, and how many pixels a meter gets. Game/Tools/make_minimaps.py draws the pictures and prints these numbers. */
 	struct FMiniMap { const TCHAR* Picture; float X, Y, Scale; };
 	FMiniMap MiniMapOf(FName Map)
 	{
@@ -58,7 +58,7 @@ namespace
 		if (Map == "Dam") return { TEXT("minimap-dam"), -11.3f, 96.5f, .6218f };
 		return { TEXT("minimap-base"), 1.3f, 111.f, .651f };
 	}
-	FMiniMap MiniNow = MiniMapOf(NAME_None);
+	FMiniMap MiniNow = { TEXT("minimap-base"), 1.3f, 111.f, .651f };
 	/** Whoever is beyond the edge of the small map stays at its edge. */
 	FVector2f MapDot(FVector2f World) { return FVector2f(FMath::Clamp((World.X / 100.f - MiniNow.X) * MiniNow.Scale + 175.f, 14.f, 336.f), FMath::Clamp((World.Y / 100.f + MiniNow.Y) * MiniNow.Scale + 145.5f, 14.f, 277.f)); }
 	int32 NextTier(const ATowerActor& T, int32 Path) { return T.CanUpgrade(Path) ? T.Tier[Path] + 1 : 0; }
