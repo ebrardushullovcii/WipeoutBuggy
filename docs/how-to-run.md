@@ -146,7 +146,7 @@ Blue lines differ from the default.
 | Clamantha | The bank at any tier, fill the vault, pay out, send the shark, her best trick right now, 50 XP next to her, 25 surfers for her, interest, how much fits into the vault, credit on or off, and how much XP she saved in this round |
 | Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off. The same page has the ten with a job of their own: drop them in, let the closest one show its next move, take his things, expose all cardboard sneaks, let a hitchhiker jump on, and what each of them does, from how many people the worried mum dresses to how long a tower sleeps |
 | Enemies in the waves | Which of the newer enemies come in the waves, all or one by one, whether those without a model come too, and how many. Good for leaving somebody out whose model or code doesn't work yet |
-| Merged towers | Put any of the twelve on the closest pair of squares, start its attack, send surfers, drive through it, knock it out, split it again. Damage, pauses, how long surfers are stuck, how many get the full show, a calm version, and merging in normal rounds or for free. How to switch them on is in [merged-towers.md](merged-towers.md) |
+| Merged towers | Put any of the fourteen on the closest pair of squares, start its attack, send surfers, drive through it, knock it out, split it again. Damage, pauses, how long surfers are stuck, how many get the full show, a calm version, and merging in normal rounds or for free. Play any of their movements. For the two with Max Volume: open the whirlpool or the arrows in front of you, how big and how fast the whirlpool is, the rubber rings, the coach's score, and how long the crowd hesitates. How to switch them on is in [merged-towers.md](merged-towers.md) |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Effect extras | Drop five hot dogs, get hungry, prick the nearest surfer, a trick without a trick, the grudge in numbers above every enemy, the aerial with its charms, how big it and they are, and all of them in turn, how many enemies show their socks, notes and spines, a second effect as the key for nine merges, and how long wet socks, show-off and the stumble last |
@@ -199,7 +199,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Only the animals changed | `.\Import-Wildlife.ps1` |
 | New splashes, fire, smoke or lightning in `art/effects` | `.\Import-Art.ps1 -Only effects` |
 | The dam's finale | `.\Import-Finale.ps1 -Baked finale-baked.zip`, see [finale-code.md](finale-code.md) |
-| Merged towers | `.\Import-Merged.ps1` |
+| Merged towers | `.\Import-Merged.ps1`, and `.\Import-Weapons.ps1` for what surfers do in the two with Max Volume |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the race track, rivals or items | `.\Import-Race.ps1` |
 | Changed the code | `.\Build.ps1` |

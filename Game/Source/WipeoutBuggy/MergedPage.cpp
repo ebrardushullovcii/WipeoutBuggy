@@ -70,7 +70,7 @@ namespace MergedPage
 		return MergedTowers::Merge(*R, *First, *Second) ? Info->DisplayName + (FMergedArt::Has(Name) ? TEXT("") : TEXT(", but its model isn't imported")) : FString(TEXT("Couldn't merge them, see the log"));
 	}
 
-	static int32 Which = 0;
+	static int32 Which = 0, Move = 0;
 
 	static FTunePageMaker Merged(TEXT("Merged towers"), 42, [](FTunePage& P, UTunePanel& Panel)
 	{
@@ -87,6 +87,19 @@ namespace MergedPage
 		P.Action(TEXT("Put it on the closest pair of squares, for free"), [G, Me, Names] { const TArray<FName> All = Names(); if (All.IsValidIndex(Which)) Me->Say(Try(G(), All[Which]), 2.5f); });
 		P.Action(TEXT("Start its attack"), [G, Me] { if (FMergedAct* Act = Closest(G())) Act->Attack(); else Me->Say(TEXT("Put one somewhere first")); },
 			[G] { const FMergedAct* Act = Closest(G()); return !Act ? FString(TEXT("None yet")) : Act->IsAttacking() ? Act->Merge.DisplayName + TEXT(" attacks") : Act->Merge.DisplayName; });
+		P.Choice(TEXT("One of its movements"), NAME_None, [G]
+		{
+			TArray<FString> Out;
+			if (const FMergedAct* Act = Closest(G())) for (const FName N : FMergedArt::Clips(Act->Merge.Name)) Out.Add(N.ToString().Replace(TEXT("_"), TEXT(" ")));
+			if (Out.IsEmpty()) Out.Add(TEXT("None"));
+			return Out;
+		}, [] { return Move; }, [](int32 I) { Move = I; });
+		P.Action(TEXT("Play that movement"), [G, Me]
+		{
+			FMergedAct* Act = Closest(G());
+			const TArray<FName> All = Act ? FMergedArt::Clips(Act->Merge.Name) : TArray<FName>();
+			if (All.Num()) Act->TryClip(All[FMath::Clamp(Move, 0, All.Num() - 1)]); else Me->Say(TEXT("Put one with a model somewhere first"));
+		});
 		P.Action(TEXT("Send 40 surfers to try it on"), [G] { if (ARoundGame* R = G()) R->DropSurfers(40); });
 		P.Action(TEXT("Make everybody wet"), [G] { if (ARoundGame* R = G()) for (FSurfer& S : R->Crowd()->Surfers) S.WetUntil = R->Crowd()->Clock() + 20.; });
 		P.Action(TEXT("Drive me through it"), [G, Me]
@@ -95,7 +108,7 @@ namespace MergedPage
 			FVector Start, Heading;
 			const FMergedAct* Act = Closest(R);
 			if (!Act || !Act->Way(Start, Heading)) { Me->Say(Act ? TEXT("This one has no way through") : TEXT("Put one somewhere first")); return; }
-			R->Car()->PlaceAt(Start, Heading, 12.f);
+			R->Car()->PlaceAt(Start, Heading, Act->Merge.Ramp > 1.f ? 21.f : 12.f); // over the big ramp it takes more
 		});
 		P.Action(TEXT("Knock it out, or repair it"), [G, Me]
 		{
@@ -114,5 +127,19 @@ namespace MergedPage
 		P.Switch(TEXT("Calm: no fast flashing"), "MergedCalm", [] { return FMerged::bCalm; }, [](bool b) { FMerged::bCalm = b; });
 		P.Switch(TEXT("Merge in normal rounds too"), "MergedAnyRound", [] { return FMerged::bAnyRound; }, [](bool b) { FMerged::bAnyRound = b; });
 		P.Switch(TEXT("Merging costs nothing"), "MergedFree", [] { return FMerged::bFree; }, [](bool b) { FMerged::bFree = b; });
+		// ---- Go With the Flow and Good Coach, Bad Coach
+		P.Action(TEXT("Whirlpool or arrows, 25 m in front of me"), [G, Me]
+		{
+			ARoundGame* R = G();
+			FMergedAct* Act = Closest(R);
+			if (!Act || (Act->Merge.Name != "GoWithTheFlow" && Act->Merge.Name != "GoodCoachBadCoach")) { Me->Say(TEXT("Only with Max Volume in it: Go With the Flow or Good Coach, Bad Coach")); return; }
+			Act->TryHere(R->Car()->GetActorLocation() + R->Car()->GetActorForwardVector().GetSafeNormal2D() * 2500.);
+		});
+		P.Number(TEXT("Go With the Flow: size of the whirlpool"), TEXT("%"), "MergedPool", 10, 40, 250, 0, [] { return FMerged::Pool; }, [](double V) { FMerged::Pool = V; }).Starts(100);
+		P.Number(TEXT("Go With the Flow: how fast they drift to the middle"), TEXT("%"), "MergedInwards", 10, 20, 400, 0, [] { return FMerged::Inwards; }, [](double V) { FMerged::Inwards = V; }).Starts(100);
+		P.Switch(TEXT("Go With the Flow: rubber rings and cucumber"), "MergedRings", [] { return FMerged::bRings; }, [](bool b) { FMerged::bRings = b; });
+		P.Choice(TEXT("Good Coach, Bad Coach: her score"), "MergedScore", [] { return TArray<FString>{ TEXT("As good as the jump"), TEXT("6, and he says 10"), TEXT("7, and he says 9"), TEXT("8, and he says 8"), TEXT("9, and he says 7"), TEXT("10, and he says 6") }; },
+			[] { return FMath::Max(FMerged::Score - 5, 0); }, [](int32 V) { FMerged::Score = V ? V + 5 : 0; });
+		P.Number(TEXT("Good Coach, Bad Coach: how long the crowd hesitates"), TEXT("s"), "MergedHesitate", 0.1, 0, 1, 1, [] { return FMerged::Hesitate; }, [](double V) { FMerged::Hesitate = V; }).Starts(0.5);
 	}, [](UWorld* W) { return Round(W) != nullptr; });
 }
