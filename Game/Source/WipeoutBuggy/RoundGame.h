@@ -93,6 +93,7 @@ public:
 	float CountDown() const { return Waiting; }
 	/** From the F1 menu. */
 	static inline bool bCountDown = true;
+	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
 	ATowerActor* Build(int32 Site, FName Type);
 	bool PayUpgrade(ATowerActor& T, int32 Path);

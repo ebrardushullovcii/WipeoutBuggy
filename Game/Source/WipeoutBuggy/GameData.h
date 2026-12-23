@@ -62,6 +62,8 @@ struct FTowerInfo
 	FString DisplayName, What;
 	int32 BuildXp = 60;
 	float Health = 100;
+	/** Has its model and its rules in the game. Rows without the Ready column count as ready. */
+	bool bReady = true;
 	FName Paths[2];
 	FUpgradeInfo Upgrades[2][6];
 };

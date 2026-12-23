@@ -59,6 +59,7 @@ private:
 	FVector2f Goal = FVector2f::ZeroVector;
 	bool bGoal = false, bRepair = false, bPlaying = false, bCrowdOut = false;
 	TArray<float> Frames;
+	TArray<FString> StandPlaces;
 	TArray<TSharedPtr<FJsonValue>> Report, WaveRows;
 	float WaveTankWas = 1.f, StandTime = 0.f;
 	int32 Stands = 0, KillsWas = 0;
