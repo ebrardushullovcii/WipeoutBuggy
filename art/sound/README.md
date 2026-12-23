@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-713 effects in 2398 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+729 effects in 2446 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -12,6 +12,7 @@
 - **Loudness** is in LUFS and is already in the file. Play everything at volume 1.0 and the mix is right. Effects are measured on their loudest 0.4 s, loops and music as a whole.
 - **At once** is the most copies that may play. When it's full, skip the new one, and keep the ones closest to the camera.
 - **Gap** is the shortest time between two starts of the same sound, over all sources together.
+- **`GroupGapMs`** in `sounds.csv` is the time since *any* sound of the same Group started. Skip the sound if it's shorter. It's 0 for almost everything, and 4000 for the drivers' lines, so nobody has to remember that.
 - **Pitch** is the random change for each play.
 - **!** marks sounds that must always be heard. They may push out others.
 - `sounds.csv` has the same facts for import.
@@ -197,7 +198,7 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 ## The drivers
 
-`<driver>_start`, `_boost`, `_jump`, `_ouch`, `_win` and `_lose` for all ten, always 2D and only for the one at the wheel. **Never more than one at a time, and at least 4 s apart**, except for `_ouch`. They are meant to be missed when they're gone, so rather play too few than too many. The names are the ones of the folders in `art/drivers`, with Kevin as `kevin`.
+`<driver>_start`, `_boost`, `_jump`, `_ouch`, `_win` and `_lose` for all ten, always 2D and only for the one at the wheel. **Never more than one at a time, and at least 4 s apart**, except for `_ouch`. The table says so in `GroupGapMs`. They are meant to be missed when they're gone, so rather play too few than too many. The names are the ones of the folders in `art/drivers`, with Kevin as `kevin`.
 
 ## The race
 
@@ -787,6 +788,42 @@ The speeds and distances are proposals.
 | `frankenfridge_bump` | Please do not bump. They just fell asleep. | 3 | no | 1.4 s | -22.5 | 1 | 1500 ms | ±4% | On frame 1 of Bump, the door swings open at 0.30 s |
 | `frankenfridge_knocked` **!** | Frankenfridge is knocked out. Now both halves are asleep. | 1 | no | 2.7 s | -16 | 1 | - | - | On frame 1 of KnockedOut. For his own two attacks use the bolt_ sounds with Zap and freezer_breath with Chill |
 
+### Snow Globe
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `globe_attack` **!** | Gusto blows ten tourists into the globe, and for the first time ever the penguin is wide awake. It shakes. It throws. It pours. | 2 | no | 6.7 s | -16.5 | 1 | - | ±2% | On frame 1 of SnowGlobe_Attack, the whole 6.5 s in one file. Gusto blows from frame 18, the five shakes start on frame 87, they fall out from frame 145 |
+| `globe_trapped` | A surfer in a snow globe of his own knocks on the glass. | 6 | no | 0.8 s | -26 | 3 | 200 ms | ±7% | With Surfer_Trapped, for a few of them. When the globe pops use globe_pops |
+| `globe_pops` | The small globe pops. A bit of snow, and off he goes. | 5 | no | 0.5 s | -25 | 3 | 100 ms | ±8% | When his time in the globe is up |
+| `globe_jiggle` | The penguin holds the globe like a job it hates, and gives it a little jiggle. | 3 | no | 1.1 s | -29 | 1 | 4000 ms | ±5% | On frame 60 of SnowGlobe_Idle, now and then |
+| `globe_knocked` **!** | The Snow Globe is knocked out. Hat off, eyes closed. | 1 | no | 2.5 s | -16 | 1 | - | - | On frame 1 of SnowGlobe_KnockedOut |
+
+### Car Wash
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `carwash_attack` **!** | A slap on Riptide's head, water marsch, and the big brush leaves for the road. Everybody gets the full program. | 2 | no | 5.2 s | -16.5 | 1 | - | ±2% | On frame 1 of CarWash_Attack, the whole 5 s in one file. The brush leaves on frame 24: start carwash_brush_loop on it |
+| `carwash_wash` **!** | You drive through: shower, brushes, dryer, free wax, and a full boost. | 3 | no | 2.6 s | -17 | 1 | 1500 ms | ±2% | On frame 1 of CarWash_Wash. The boost fills on frame 30: the three notes are for it, so skip boost_full |
+| `carwash_brush_loop` **!** | The big brush rolls down the road and takes everybody back to the beach. | 1 | yes | 5.0 s | -23 | 1 | - | - | In 3D on the brush. One turn per second, like Sweeper_Roll. Out over 0.5 s |
+| `carwash_scrubbed` | A surfer rides backwards on his board, washes his hair, and sings. | 7 | no | 1.1 s | -26.5 | 3 | 250 ms | ±7% | With Surfer_Scrubbed, for a few of them |
+| `carwash_knocked` **!** | The Car Wash is knocked out. The foam collapses, the moustache droops. | 1 | no | 2.5 s | -16 | 1 | - | - | On frame 1 of CarWash_KnockedOut |
+
+### Eel of Fortune
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `eel_spin` **!** | Spin the wheel! It ticks, it slows down, it stands on TOASTER... and slips to SHOCK. | 2 | no | 6.0 s | -16.5 | 1 | - | - | On frame 1 of EelOfFortune_Spin, the whole 6 s in one file. The shock is on frame 120. For the wet surfers use link_zap |
+| `eel_host` | Livewire talks to the audience. He has waited for this his whole life. | 5 | no | 1.5 s | -27 | 1 | 5000 ms | ±5% | Now and then, with EelOfFortune_Idle |
+| `eel_knocked` **!** | The Eel of Fortune is knocked out. The show is cancelled. | 1 | no | 2.4 s | -16 | 1 | - | - | On frame 1 of EelOfFortune_KnockedOut, the wheel rolls to a stop |
+
+### Bad Hair Day
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `hairday_attack` **!** | The switch slides from COOL to OOPS. Full wind, the hair stands on end, BOOM, and both of them laugh. | 2 | no | 5.0 s | -16.5 | 1 | - | ±2% | On frame 1 of BadHairDay_Attack, the whole 5 s in one file. The boom is on frame 41 |
+| `hairday_cling` | Five surfers stick together and zap each other. Three times a second. | 6 | no | 0.7 s | -24.5 | 3 | 160 ms | ±6% | On frame 1 of Surfer_Cling, one for each clump |
+| `hairday_knocked` **!** | Bad Hair Day is knocked out. No power, no volume. | 1 | no | 2.4 s | -16 | 1 | - | - | On frame 1 of BadHairDay_KnockedOut |
+
 ### Giant dam
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -1208,7 +1245,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |

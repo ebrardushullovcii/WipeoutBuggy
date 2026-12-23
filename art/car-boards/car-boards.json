@@ -1,0 +1,137 @@
+{
+ "note": "Metres. Origin where the car stands: its wheels touch height 0 of the board. Put the wheels this far above the water while surfing.",
+ "boards": {
+  "Buggy": {
+   "size": [
+    3.24,
+    7.76,
+    1.72
+   ],
+   "nose_y": -4.15,
+   "tail_y": 3.61,
+   "water_below_wheels": 0.221,
+   "triangles": {
+    "board": [
+     11585,
+     7357,
+     1124
+    ],
+    "wake": [
+     7808,
+     3060,
+     840
+    ]
+   }
+  },
+  "Motorcycle": {
+   "size": [
+    1.72,
+    6.6,
+    1.48
+   ],
+   "nose_y": -3.5,
+   "tail_y": 3.1,
+   "water_below_wheels": 0.177,
+   "triangles": {
+    "board": [
+     10824,
+     7322,
+     1816
+    ],
+    "wake": [
+     7808,
+     3060,
+     840
+    ]
+   }
+  },
+  "Monster Truck": {
+   "size": [
+    4.4,
+    9.62,
+    2.3
+   ],
+   "nose_y": -5.1,
+   "tail_y": 4.52,
+   "water_below_wheels": 0.287,
+   "triangles": {
+    "board": [
+     12265,
+     8790,
+     1690
+    ],
+    "wake": [
+     7808,
+     3060,
+     840
+    ]
+   }
+  },
+  "Tow Truck": {
+   "size": [
+    4.61,
+    8.67,
+    1.9
+   ],
+   "nose_y": -4.35,
+   "tail_y": 4.32,
+   "water_below_wheels": 0.265,
+   "triangles": {
+    "board": [
+     10675,
+     7023,
+     1522
+    ],
+    "wake": [
+     7808,
+     3060,
+     840
+    ]
+   }
+  },
+  "Ice Cream Truck": {
+   "size": [
+    3.84,
+    9.53,
+    2.0
+   ],
+   "nose_y": -4.56,
+   "tail_y": 4.97,
+   "water_below_wheels": 0.287,
+   "triangles": {
+    "board": [
+     11567,
+     7611,
+     1014
+    ],
+    "wake": [
+     7808,
+     3060,
+     840
+    ]
+   }
+  },
+  "Shopping Cart": {
+   "size": [
+    3.12,
+    7.97,
+    1.38
+   ],
+   "nose_y": -4.52,
+   "tail_y": 3.45,
+   "water_below_wheels": 0.144,
+   "triangles": {
+    "board": [
+     12659,
+     9022,
+     3320
+    ],
+    "wake": [
+     7808,
+     3060,
+     840
+    ]
+   }
+  }
+ }
+}
