@@ -82,7 +82,7 @@ He hung in the lobby of Hotel Igloo and was five minutes early for forty years. 
 | `Stunned` | 60, loop | Both eyes go round like clock hands |
 | `Wipeout` | 200 | The end from above. **Switch to step 3 on frame 96.** The flag comes up on 140, "cuckoo" on 172 |
 
-**Separate models:** `spring` to bounce away (200 triangles) and `number-seven` (150). The dancers are normal surfers of the ski valley.
+**Separate models,** besides the hands: `Klaus_Spring` (200 triangles) and `Klaus_Number_Seven` (150). They fall off him at the damage steps. The dancers are normal surfers of the ski valley.
 
 **At the towers**
 

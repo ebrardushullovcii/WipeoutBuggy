@@ -57,7 +57,7 @@ These come by themselves once the map tricks are in. Without them, the bosses fi
 | Lord Thermidor | `Thermidor_Butter` (10 m wide), `Thermidor_Band` (the rubber band of a claw), `Thermidor_Tray`, `Thermidor_BowTie`. The last two sit on normal surfers |
 | Big Brenda | `Brenda_Egg`, `Brenda_Egg_Cracked` (their middle at 0), `Brenda_Shell`, `Brenda_Omelette` |
 | Excess Baggage | `Baggage_Case` (around a tower), `Baggage_Flying`, `Baggage_Sock`, `Baggage_Shell_Big`, `Baggage_Shell_Middle` |
-| Cuckoo Klaus | `Klaus_Hand_Big`, `Klaus_Hand_Small` (they point up, and 0 is the middle of the face) |
+| Cuckoo Klaus | `Klaus_Hand_Big`, `Klaus_Hand_Small` (they point up, and 0 is the middle of the face), `Klaus_Number_Seven`, `Klaus_Spring` |
 | Planet Gouda | `Gouda_Ring_` and then `Cheese_A`, `Cheese_B`, `Cheese_C`, `DeckChair`, `ParkingMeter`, `Surfer`, `PedalBoat`, `Popcorn`, `Satellite`, `Goldfish`. Also `Gouda_Ring_Crumbs`, a straight 5 m strip that fills the circle between them |
 
 **Lord Thermidor beaten:** in step 3 the hidden trolley waits 60 m behind him. Set the bounds of that mesh by hand, or he may switch to his simpler versions at the wrong distance.

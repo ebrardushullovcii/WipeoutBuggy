@@ -193,9 +193,18 @@ bool FFreshBosses::Strike(FSurfer& S, float From, float To, float Half, float To
 			{
 				const FVector2f D = FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) - S.Flat();
 				const float Ahead = FVector2f::DotProduct(D, F), Aside = FMath::Abs(D.X * F.Y - D.Y * F.X), Room = T->Girth() * 0.7f;
-				if (Ahead > From * 100.f - Room && Ahead < To * 100.f + Room && Aside < Half * 100.f + Room) Round->HurtTower(i, ToTowers * S.Hits);
+				if (Ahead > From * 100.f - Room && Ahead < To * 100.f + Room && Aside < Half * 100.f + Room) HitTower(i, ToTowers * S.Hits);
 			}
 	return bHit;
+}
+
+void FFreshBosses::HitTower(int32 Index, float Damage)
+{
+	const ATowerActor* T = Round->Tower(Index);
+	if (!T) return;
+	static const FName Most("TowerHitMost");
+	if (FGameData::Get().Table("rules").Find(Most)) Damage = FMath::Min(Damage, T->MaxHealth * Round->Rule(Most));
+	Round->HurtTower(Index, Damage);
 }
 
 bool FFreshBosses::Blast(FSurfer& S, const FVector& At, float Radius, float ToCarDamage, float Fling, float TowerRadius, float ToTowers)
@@ -210,7 +219,7 @@ bool FFreshBosses::Blast(FSurfer& S, const FVector& At, float Radius, float ToCa
 	}
 	if (ToTowers > 0.f)
 		for (int32 i = 0; i < Round->AllTowers().Num(); ++i)
-			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), At) < TowerRadius * 100.f) Round->HurtTower(i, ToTowers * S.Hits);
+			if (const ATowerActor* T = Round->Tower(i); T && !T->IsKnockedOut() && FVector::Dist2D(T->GetActorLocation(), At) < TowerRadius * 100.f) HitTower(i, ToTowers * S.Hits);
 	return bHit;
 }
 
@@ -282,6 +291,12 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 			{
 				const FVector2f F = Forward(S), At = S.Flat() + (F * 1.f + FVector2f(F.Y, -F.X) * (Claw ? -9.f : 9.f)) * 100.f;
 				Litter.Add({ "Thermidor_Band", FVector(At.X, At.Y, Crowd->Ground(At, S.Pos.Z + 200.f) + 50.f), S.Yaw + 40.f, Now(), Now() + 15., 90.f, FLinearColor(.05f, .2f, .8f) });
+			}
+			// The seven falls off the clock face, and later a spring jumps out.
+			if (M.Who == EFreshBoss::Clock) for (int32 Lost = M.Stage; Lost < Stage; ++Lost)
+			{
+				const FVector2f F = Forward(S), At = S.Flat() + (F * 6.f + FVector2f(F.Y, -F.X) * (Lost ? -4.f : 3.f)) * 100.f;
+				Litter.Add({ Lost ? FName("Klaus_Spring") : FName("Klaus_Number_Seven"), FVector(At.X, At.Y, Crowd->Ground(At, S.Pos.Z + 200.f) + 40.f), S.Yaw + 30.f, Now(), Now() + 15., 70.f, FLinearColor(1.f, .55f, .08f) });
 			}
 		}
 		M.Stage = Stage;

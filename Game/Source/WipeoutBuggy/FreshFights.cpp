@@ -823,8 +823,10 @@ bool FFreshBosses::Clock(FSurfer& S, FMind& M, float Dt)
 	if (S.bSwinging) return false;
 	if (Wants(M, "Boot", CarDown() && To.Size() < N(TEXT("BootReach"), 6.f) * 100.f + 50.f && M.Hand < .85f)) { Do(S, M, "Boot"); M.Rest.Add("Boot", N(TEXT("BootEvery"), 7.f)); return true; }
 	if (!ACrowd::IsWalking(S)) return false;
-	// He moves for 0.4 seconds of every second and stands still for the rest, with the same speed all in all.
-	if (FMath::Fmod(M.Step, 1.f) < .4f) { S.Boss.Haste = 2.5f; return false; }
+	// He moves in the first 11 frames of every second and stands still for the rest, with the same speed all in all.
+	// A step starts and ends softly, exactly like in the clip Tick, or his boots would slide.
+	const float Step = FMath::Fmod(M.Step, 1.f) / (11.f * Art30);
+	if (Step < 1.f) { S.Boss.Haste = FMath::Max(6.f * Step * (1.f - Step) / (11.f * Art30), .01f); return false; }
 	Crowd->Play(S, ESurferClip::Run); Settle(S, Dt);
 	return true;
 }

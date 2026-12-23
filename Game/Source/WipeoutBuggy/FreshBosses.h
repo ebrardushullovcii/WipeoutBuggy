@@ -153,6 +153,8 @@ private:
 	static void Mark(FMind& M, float From, float To, float Half, float Share);
 	/** Everything on a strip in front of him, in metres. Returns true if the car was hit. */
 	bool Strike(FSurfer& S, float From, float To, float Half, float ToCarDamage, float Fling, float ToTowers, FName Sound);
+	/** One hit at a tower. However hard it is, it only takes the share TowerHitMost in rules.csv, if that is there. */
+	void HitTower(int32 Index, float Damage);
 	/** Everything around a place. */
 	bool Blast(FSurfer& S, const FVector& At, float Radius, float ToCarDamage, float Fling, float TowerRadius, float ToTowers);
 	void Drop(FSurfer& S, FName Who, int32 Count, const FVector& At, float Fling);
