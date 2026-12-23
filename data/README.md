@@ -134,7 +134,7 @@ Armor changes no driving numbers:
 
 | | New | Today (65%) | Full | Value from this level on |
 |---|---:|---:|---:|---|
-| `Health` | 100 | **130** | 160 | 1: 110, 4: 120, 7: 130, 8: 145, 10: 160 |
+| `Health` | 108 | **130** | 160 | 1: 115, 4: 122, 7: 130, 8: 145, 10: 160 |
 | `RamDamage` | 8 | **14** | 18 | 2: 11, 5: 14, 9: 18 |
 | Seconds in the drive-thru | 5.5 | **4** | 4 | 3: 4.75, 6: 4 |
 
@@ -234,9 +234,32 @@ The simulation works out hits right away, so it never waits for a ball or tornad
 
 | Weapon | Pieces at level 5 | With every effect | Show at most |
 |---|---:|---:|---:|
-SCREENTABLE
+| Personal wave | 2 | 15 | 6 |
+| Shark pack | 12 | 27 | 18 |
+| Beach ball | 6 | 54 | 12 |
+| Coconut mortar | 3 | 12 | 8 |
+| Rubber duck army | 8 | 11 | 11 |
+| Boomerang surfboard | 6 | 24 | 12 |
+| Whale drop | 2 | 5 | 3 |
+| Tornado drift | 2 | 25 | 6 |
+| Bubble blower | 16 | 55 | 20 |
+| Meteor landing | 3 | 6 | 6 |
+| Loud speakers | 1 | 8 | 3 |
+| Disco ball | 1 | 8 | 1 |
+| Harpoon chain | 4 | 14 | 8 |
+| Giant octopus, arms | 4 | 7 | 8 |
+| Pinball | 25 | 176 | 8 |
+| Tsunami, rings | 2 | 16 | 3 |
+| Sharknado | 6 | 36 | 8 |
+| Nuclear ducks | 6 | 18 | 10 |
+| Meteor shower | 5 | 16 | 12 |
+| Fire tornado | 4 | 40 | 8 |
 
-Every effect means three More at once, Longer lasting, Faster firing, DJ Coconut and a charged-up car from the lightning tower. That's possible but very rare. How many surfers and towers there are is in [docs/balance.md](../docs/balance.md#on-screen-at-once).
+Every effect means three More at once, Longer lasting, Faster firing, DJ Coconut and a charged-up car from the lightning tower. That's possible but very rare.
+
+**Fire trail** is longer than it looks: one full boost of today's buggy is about 85 m, or 42 of the 2 m tiles, and it burns for up to 15 seconds, or 30 with Longer lasting. Don't hide burning ground that's close to the car, because surfers would drop for no visible reason. Use longer tiles, show about 150 at most, and hide the ones farthest away first.
+
+How many surfers and towers there are is in [docs/balance.md](../docs/balance.md#on-screen-at-once).
 
 ## Tower number names
 
