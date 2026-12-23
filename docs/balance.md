@@ -244,18 +244,19 @@ The last map, with the shark rider halfway and the surfer king at the end. It's 
 
 | | Medium | Hard |
 |---|---:|---:|
-| New buggy | 48% | 17% |
-| Every part at level 5 | 75% | 36% |
-| **Today's buggy** | **75%** | **48%** |
-| Full buggy | 87% | 64% |
+| New buggy | 43% | 12% |
+| Every part at level 5 | 69% | 40% |
+| **Today's buggy** | **79%** | **49%** |
+| Full buggy | 87% | 63% |
 | *Redwater, today's buggy* | *90%* | *71%* |
 
 Today's buggy has 120 rounds behind each number, the others 75, so differences under about 10 points can be luck.
 
-- **Every car can win it.** Upgraded as far as today's buggy, on medium: monster truck and tow truck 87%, ice cream truck 80%, motorcycle 58%.
-- **The king ends more rounds than any other wave,** as he should. Only a new buggy on hard mostly loses earlier, in waves 6 and 11.
+- **Every car can win it.** Upgraded as far as today's buggy, on medium: monster truck 88%, ice cream truck 85%, tow truck 78%, motorcycle 70%. Those are 60 rounds each.
+- **The king ends more rounds than any other wave,** as he should. Only a new buggy on hard mostly loses earlier, often in waves 6 and 11.
 - **Close tower squares matter most.** On the first layout, players won 27% on medium. With the same waves and closer squares it was 53%. Shorter roads and the flooded squares made no measurable difference.
-- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. 28 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
+- **The round is won when the king falls,** even with surfers left. He reaches his road at second 15 and then needs about 142 seconds to the tank. The whole finale is in [its own plan](../art/map-dam/finale.md).
+- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. It falls right after the wave before, so you can already build there in the break. 28 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
 - **King Kelvin** was agreed with whoever is modelling him. He warns with three plunges, then a wave rolls 35 m down his road, and you can jump over it. Hits from behind him, on the pink plug, do double damage. Below a third of his health he gets angry: a wave every 10 seconds instead of 16, and 8 surfers per drop instead of 5.
 - **His normal hits are weak on purpose.** He reaches 13 m, so he hits often. With his first numbers, those hits alone decided most lost finales.
 

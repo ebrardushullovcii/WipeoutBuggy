@@ -31,7 +31,7 @@ export class Brain {
   site(g, type) {
     const range = g.d.tower_stats.find(s => s.Tower === type && s.Tier === 0 && s.Stat === 'Range').Value, open = g.scale(Math.min(g.wave + 1, 999)).roads;
     const have = g.map.roads.map((_, r) => g.towers.filter(t => t.site.near[r].d < 25).length); let best = null, top = 0;
-    for (const s of g.map.sites) { if (g.towers.some(t => t.site === s) || s.from > Math.max(1, g.wave)) continue; let v = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d < range) { const p = n.s / g.map.roads[r].len; v += Math.sqrt(range*range - n.d*n.d) / range * (0.5 + p) / (0.6 + have[r]); } }
+    for (const s of g.map.sites) { if (g.towers.some(t => t.site === s) || s.from > g.wave + (this.pause ? 1 : 0)) continue; let v = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d < range) { const p = n.s / g.map.roads[r].len; v += Math.sqrt(range*range - n.d*n.d) / range * (0.5 + p) / (0.6 + have[r]); } }
       if (this.o.neighbors && s.group && g.towers.some(t => t.site.group === s.group && t.type !== type && d2(t, s) < 500)) v *= 3; // wants to merge them later
       for (const t of g.towers) if (d2(t, s) < 1600 && t.type !== type) v *= 1.06; v *= 0.85 + 0.3*this.rand(); if (v > top) { top = v; best = s; } }
     return best;
@@ -60,7 +60,7 @@ export class Brain {
     for (const tw of g.towers) { if (tw.ko || tw.free) continue; const u = this.next(g, tw); if (!u) continue; if (this.waits(g, tw)) continue; const cost = this.cost(g, u), busy = 0.4 + tw.earned / 400, v = busy * (1 + 0.5*tw[u.p]) / Math.sqrt(cost) * (0.7 + 0.6*this.rand()); if (v > top) { top = v; best = {...u, cost}; } }
     return this.saved = best;
   }
-  between(g) { for (const tw of g.towers) { tw.last = tw.earned - (tw.mark ?? 0); tw.mark = tw.earned; } this.saved = null; this.shop(g); }
+  between(g) { for (const tw of g.towers) { tw.last = tw.earned - (tw.mark ?? 0); tw.mark = tw.earned; } this.saved = null; this.pause = true; this.shop(g); this.pause = false; } // the lake falls right after a wave, so the next wave's squares are dry already
   think(g) { if (g.t >= this.nextShop) { this.nextShop = g.t + 14 - 6*g.skill(); this.shop(g); } }
   // ---------- driving ----------
   drive(g) {
