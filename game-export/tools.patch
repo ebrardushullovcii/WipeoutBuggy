@@ -26,7 +26,7 @@ index 97a8af4d..d91f478f 100644
  function Build-Content([string]$Engine, [string]$Art, [string]$Stages, [string]$Name) {
    $env:WB_ART = $Art; $env:WB_STAGES = $Stages
 diff --git a/Game/Tools/Import-Art.ps1 b/Game/Tools/Import-Art.ps1
-index 3460539e..a63f3782 100644
+index 3460539e..eb3544d5 100644
 --- a/Game/Tools/Import-Art.ps1
 +++ b/Game/Tools/Import-Art.ps1
 @@ -72,7 +72,7 @@ if ($Only -in 'all', 'cars', 'driver') {
@@ -44,7 +44,7 @@ index 3460539e..a63f3782 100644
      'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'
 -    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; 'tower:LifeguardPost' = 'lifeguard-tower\lifeguard-tower.blend'; 'tower:UrchinNursery' = 'urchin-tower\urchin-tower.blend'; 'tower:MaxVolume' = 'speaker-tower\speaker-tower.blend'; tank = 'water-tank\water-tank.blend'
 +    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; 'tower:LifeguardPost' = 'lifeguard-tower\lifeguard-tower.blend'; 'tower:UrchinNursery' = 'urchin-tower\urchin-tower.blend'
-+    'tower:MaxVolume' = 'speaker-tower\speaker-tower.blend'; 'tower:ShirtCannon' = 'shirt-tower\shirt-tower.blend'; 'tower:Bank' = 'bank-tower\bank-tower.blend'; tank = 'water-tank\water-tank.blend'
++    'tower:MaxVolume' = 'speaker-tower\speaker-tower.blend'; 'tower:ShirtCannon' = 'shirt-tower\shirt-tower.blend'; 'tower:Bank' = 'bank-tower\bank-tower.blend'; 'tower:HermitCrab' = 'hermit-crab-tower\hermit-crab-tower.blend'; 'tower:Signpost' = 'signpost-tower\signpost-tower.blend'; tank = 'water-tank\water-tank.blend'
      weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend'; snowman = 'freezer\freezer.blend' }
    foreach ($kind in $pieces.Keys) {
      Write-Host "Exporting $kind from Blender..."
@@ -73,14 +73,27 @@ index a7273a33..10181a24 100644
  }
  if ($Step -in 'all', 'bake') {
 diff --git a/Game/Tools/bake_finale.py b/Game/Tools/bake_finale.py
-index cc7cd0c1..aa6c7faf 100644
+index cc7cd0c1..7f605ecc 100644
 --- a/Game/Tools/bake_finale.py
 +++ b/Game/Tools/bake_finale.py
-@@ -28,6 +28,8 @@ PIECES = {
+@@ -10,7 +10,7 @@ import json, math, os, re, shutil, sys
+ import numpy as np
+ import bake_props as B
+ 
+-LOOPS = {'Foam_Roll', 'Foam_Break', 'Soap_Surf', 'Ring_Bob', 'Lift_Bob', 'Lift_Wait', 'Lift_Party', 'Wave_Cheer', 'Wave_Belly', 'DamLeak_Loop', 'DamBurst_Pour', 'Whirl_Loop', 'Toys_Loop', 'Ride', 'Puddle_Wave', 'Float', 'Cheer', 'Roll', 'Board_Surf', 'Still'}
++LOOPS = {'Foam_Roll', 'Foam_Break', 'Soap_Surf', 'Ring_Bob', 'Lift_Bob', 'Lift_Wait', 'Lift_Party', 'Wave_Cheer', 'Wave_Belly', 'DamLeak_Loop', 'DamBurst_Pour', 'Whirl_Loop', 'Toys_Loop', 'Ride', 'Puddle_Wave', 'Float', 'Cheer', 'Roll', 'Board_Surf', 'Still', 'Tub_Float', 'Fir_Sneak', 'Fir_Frozen', 'Fir_Run', 'Fir_Peek', 'Toll_Sleep', 'Toll_Paper', 'Toll_Paper_Torn'}
+ B.LOOPS, B.ONCE = re.compile('^(?:' + '|'.join(sorted(LOOPS)) + ')$'), set()
+ 
+ SURFERS = ('kip', 'coco', 'finn', 'luna', 'bo', 'june')
+@@ -28,6 +28,12 @@ PIECES = {
      'kings-board': dict(KingsBoard=dict(root='Kings_Board')),
      'kings-ride-wave': dict(KingsRideWave=dict(root='KR_Rig', shadow=0)),
      'car-boards': {**{'Board_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Board ' + c]) for c in CARS}, **{'Wake_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Wake ' + c], shadow=0) for c in CARS}},
 +    **{c.lower().replace(' ', '-') + '-board': {'Board_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Board ' + c]), 'Wake_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Wake ' + c], shadow=0)} for c in ('Lawnmower', 'Bumper Car', 'Swan Boat', 'Stretch Limo')},
++    # Pipe Dream's surprises. The surfer in the tub is a piece of his own, drawn at the tub's place with the same clip and frame
++    'pipe-tub': dict(PipeTub=dict(root='Pipe Tub rig', only=['Pipe Tub']), PipeTub_Kip=dict(root='Pipe Tub rig', only=['surfer-kip_LOD0'])),
++    'sneaky-firs': {'SneakyFir_' + n: dict(root=f'Sneaky Fir {n} rig') for n in ('Flowers', 'Stripes', 'Kid')},
++    'toll-booth': dict(TollBooth=dict(root='Toll Booth rig'), TollPaper=dict(root='Toll Paper rig')),
 +    'hay-bale': dict(HayBale=dict(root='HayBale')),
  }
  
@@ -129,10 +142,10 @@ index a703655a..3f9fdceb 100644
  
      shows = {k: {v} for k, v in spec.get('only', {}).items()}  # the clips it shows in, for parts that come and go
 diff --git a/Game/Tools/bake_props.py b/Game/Tools/bake_props.py
-index 8158f837..8094c21f 100644
+index 8158f837..f2d309f8 100644
 --- a/Game/Tools/bake_props.py
 +++ b/Game/Tools/bake_props.py
-@@ -142,7 +142,22 @@ PIECES.update({
+@@ -142,7 +142,27 @@ PIECES.update({
      # What Mum takes off the surfers
      'tough-coast': {f'Loose_{n.title()}': dict(root=f'loose_{n}', clips=0) for n in ('pot', 'noodle', 'mitt', 'wing', 'grate')},
  })
@@ -152,7 +165,12 @@ index 8158f837..8094c21f 100644
 +PIECES['team-shirts'] = dict(Shirt_Shrunk=dict(clips=0), Shirt_Boss=dict(clips=0))
 +# Clamantha's loose pieces, and Mr. Please, the loan shark, on his feet
 +PIECES['bank-loose'] = dict(Xp_Sack=dict(root='X_Sack', clips=0), Coupon=dict(root='X_Coupon', clips=0), Contract=dict(root='X_Contract', clips=0), Loan_Shark=dict(root='X_Shark', clips=['Shark_Walk', 'Shark_Bite']), Clam_Star=dict(root='CL_Star', clips=0))
-+LOOPS = re.compile(LOOPS.pattern + r'|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
++# Sublet's loose pieces and his three flatmates, who share their bones and clips
++PIECES['sublet-loose'] = dict(Sublet_Sign=dict(root='HC_Post'), Flowerpot=dict(root='P4_Pot_L'), Flowerpot_Broken=dict(root='P4_Pot_Broken'), Sublet_Mound=dict(root='M6_Mound'))
++PIECES['flatmates'] = {'Flatmate_' + n: dict(root='Flatmate', only=['Flatmate_' + n]) for n in ('Teapot', 'Boot', 'Bucket')}
++# Norbert's loose pieces. The buses play Drive, 4.8 m for each round
++PIECES['norbert-loose'] = {n: {} for n in ('Sign_Ground', 'Sign_Ground_2', 'Sign_Ground_3', 'Guide_Umbrella', 'Bus', 'Bus_Double')}
++LOOPS = re.compile(LOOPS.pattern + r'|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
  ONCE.add('Kraken_WalkTheDog')
  
  
@@ -266,7 +284,7 @@ index 7c876e34..5641989f 100644
      if not os.path.exists(file): print('missing effect-charms'); raise SystemExit
      base = b.Glb(os.path.join(art, SURFER)); own = skeleton(base, base.j['skins'][0]); about = os.path.join(cache, 'crowd', 'crowd.json')
 diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
-index 1d97c363..97767764 100644
+index 1d97c363..7fe83366 100644
 --- a/Game/Tools/build_round.py
 +++ b/Game/Tools/build_round.py
 @@ -195,7 +195,7 @@ def make_crowd():
@@ -274,11 +292,11 @@ index 1d97c363..97767764 100644
  
  
 -TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower', 'MaxVolume': 'speaker-tower'}  # and the folder in the art, if it comes with moves
-+TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower', 'MaxVolume': 'speaker-tower', 'ShirtCannon': 'shirt-tower', 'Bank': 'bank-tower'}  # and the folder in the art, if it comes with moves
++TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower', 'MaxVolume': 'speaker-tower', 'ShirtCannon': 'shirt-tower', 'Bank': 'bank-tower', 'HermitCrab': 'hermit-crab-tower', 'Signpost': 'signpost-tower'}  # and the folder in the art, if it comes with moves
  
  
  def tower_mesh(src, dest, p, mats):
-@@ -242,9 +242,14 @@ def make_moves():
+@@ -242,11 +242,18 @@ def make_moves():
          m = json.load(open(os.path.join(ART, folder, 'moves.json'), encoding='utf8')); moves = {}
          if 'clips' in m:
              for n, c in m['clips'].items():
@@ -292,8 +310,22 @@ index 1d97c363..97767764 100644
 -            done[tower] = dict(fps=m['fps'], moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
 +            done[tower] = dict(fps=m.get('fps', 30), moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
          else:
-             fps = 30
+-            fps = 30
++            fps = 40 if tower in ('HermitCrab', 'Signpost') else 30  # their hits don't fall on a thirtieth
++            if tower == 'HermitCrab':  # Sublet's legs move differently under a hotel, in a van and in a parcel: one move for each, like walk_hotel, with what they share
++                m = dict(m, moves={n + ('' if len(c['modes']) == 1 else '_' + mode): dict(c, parts={p: {**c['parts'].get(p, {}), **own.get(p, {})} for p in [*c['parts'], *(p for p in own if p not in c['parts'])]}) for n, c in m['moves'].items() for mode, own in c['modes'].items()})
              for n, c in m['moves'].items():
+                 if tower == 'MaxVolume': n = ''.join(w.capitalize() for w in n.split('_'))  # his tape_throw is TapeThrow in the code. The others keep theirs
+                 parts = {}
+@@ -255,7 +262,7 @@ def make_moves():
+                     if 'position' in k: e['loc'] = [place(v) for v in even(k['position'], s, fps, False)]
+                     if 'rotation_wxyz' in k: e['rot'] = [turn(v[1], v[2], v[3], v[0]) for v in even(k['rotation_wxyz'], s, fps, True)]
+                     if 'scale' in k: e['size'] = [[round(x, 4) for x in v] for v in even(k['scale'], s, fps, False)]
+-                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=bool(c.get('hold', False)), events=c.get('events', {}), parts=parts)
++                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=bool(c.get('hold', c.get('holds_last_pose', False))), events=c.get('events', {}), parts=parts)
+                 for p in [p for p in parts if p.endswith(' (throne)')]:  # Auntie Ouch's last chair rocks in its own way
+                     other = parts.pop(p); moves[n + '_throne'] = {**moves[n], 'parts': {**parts, p[:-9]: other}}
+             done[tower] = dict(fps=fps, moves=moves)
 diff --git a/Game/Tools/build_weapons.py b/Game/Tools/build_weapons.py
 index bbb61e9a..ae49e87a 100644
 --- a/Game/Tools/build_weapons.py
@@ -346,10 +378,21 @@ index 2ca6dead..054a181e 100644
  everything = list(bpy.data.collections[car['collection']].all_objects) if 'collection' in car else [o for o in bpy.data.objects if top(o).name == car['root']]
  meshes = [o for o in everything if o.type == 'MESH' and '_LOD' not in o.name]
 diff --git a/Game/Tools/export_finale.py b/Game/Tools/export_finale.py
-index 9c47ec26..c968dff5 100644
+index 9c47ec26..ea638699 100644
 --- a/Game/Tools/export_finale.py
 +++ b/Game/Tools/export_finale.py
-@@ -19,6 +19,12 @@ FILES = {
+@@ -4,8 +4,9 @@
+ 
+ The .blend files themselves never change.
+ """
+-import os, sys
++import json, math, os, sys
+ import bpy
++from mathutils import Matrix
+ 
+ DAM, KING = 'map-dam/pieces/', 'bosses/surfer-king/'
+ # What the GLB is called, then the .blend, then the only meshes it needs. Nothing means all of them.
+@@ -19,6 +20,16 @@ FILES = {
      'kings-board': (KING + 'kings-board', None),
      'kings-ride-wave': (KING + 'kings-ride-wave', None),
      'car-boards': ('car-boards/car-boards', None),
@@ -358,33 +401,74 @@ index 9c47ec26..c968dff5 100644
 +    'bumper-car-board': ('bumper-car/bumper-car-board', None),
 +    'swan-boat-board': ('swan-boat/swan-boat-board', None),
 +    'stretch-limo-board': ('stretch-limo/limo-board', None),
++    # Pipe Dream's surprises beside the road
++    'pipe-tub': ('race-canyon/pieces/bathtub/bathtub', None),
++    'sneaky-firs': ('race-canyon/pieces/sneaking-forest/sneaking-forest', None),
++    'toll-booth': ('race-canyon/pieces/toll-booth/toll-booth', None),
 +    'hay-bale': ('lawnmower/hay-bale', ('HayBale',)),
  }
  
  
+@@ -33,12 +44,29 @@ def passengers(art):
+             if m.type == 'ARMATURE': m.object = rig
+ 
+ 
++def bather(art):
++    """Kip sits in Pipe Dream's bathtub. He hangs on its bone, so his piece goes wherever the tub's goes, and his clips get the tub's names."""
++    folder = os.path.join(art, 'race-canyon/pieces/bathtub'); seat = json.load(open(os.path.join(folder, 'bathtub.json'), encoding='utf8'))['seat']; tub = bpy.data.objects['Pipe Tub rig']; own = set(bpy.data.objects)
++    with bpy.data.libraries.load(os.path.join(folder, 'surfer-bathtub.blend')) as (there, here): here.objects = [n for n in there.objects if n.startswith('surfer-')]
++    for o in set(bpy.data.objects) - own:
++        bpy.context.scene.collection.objects.link(o)
++        if o.type != 'ARMATURE': continue
++        bone = tub.data.bones[seat['bone']]; o.parent, o.parent_type, o.parent_bone = tub, 'BONE', seat['bone']
++        o.matrix_parent_inverse = (bone.matrix_local @ Matrix.Translation((0, bone.length, 0))).inverted()
++        o.matrix_basis = Matrix.Translation((seat['x'], seat['y'], seat['z'])) @ Matrix.Rotation(math.radians(seat['yaw']), 4, 'Z') @ Matrix.Scale(seat['scale'], 4)
++        for t in o.animation_data.nla_tracks: t.name = t.name.replace('_Rider', '')
++        for rig in (tub, o):  # the tub starts a thousand times too small, inside the pipe. Nothing may be written down in that size
++            for t in rig.animation_data.nla_tracks: t.mute = True
++            for b in rig.pose.bones: b.matrix_basis = Matrix()
++
++
+ def main(art, out, only):
+     os.makedirs(out, exist_ok=True)
+     for name, (path, meshes) in FILES.items():
+         if only and name not in only: continue
+         bpy.ops.wm.open_mainfile(filepath=os.path.join(art, path + '.blend'))
+         if name == 'passengers': passengers(art)
++        if name == 'pipe-tub': bather(art)
+         used = [o for o in bpy.data.objects if o.type == 'MESH' and (not meshes or o.name in meshes)]
+         if meshes and len(used) != len(meshes): raise SystemExit(f'{name}: wanted {meshes}, found {[o.name for o in used]}')
+         bpy.ops.object.select_all(action='DESELECT'); n = 0
 diff --git a/Game/Tools/export_round.py b/Game/Tools/export_round.py
-index 6a2ba16d..adabd612 100644
+index 6a2ba16d..8574f50c 100644
 --- a/Game/Tools/export_round.py
 +++ b/Game/Tools/export_round.py
 @@ -1,6 +1,6 @@
  """Exports the towers, the water tank and the items for a round. Every piece keeps its own pivot, so it can turn, slide or be swapped.
  
 -  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tower:RampTower|tower:Decoy|tower:MaxVolume|tank|weapons|items|snowman> <output folder>
-+  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tower:RampTower|tower:Decoy|tower:MaxVolume|tower:ShirtCannon|tower:Bank|tank|weapons|items|snowman> <output folder>
++  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tower:RampTower|tower:Decoy|tower:MaxVolume|tower:ShirtCannon|tower:Bank|tower:HermitCrab|tower:Signpost|tank|weapons|items|snowman> <output folder>
  
  Pieces share their textures: each GLB holds only shapes, and pieces.json says which material is which. Never saves the .blend.
  """
-@@ -115,7 +115,8 @@ def when():
+@@ -111,11 +111,14 @@ def when():
+         found = {}; exec(compile(open(rules, encoding='utf8').read(), rules, 'exec'), found)
+         for a, b in legal:
+             for n in found['visible'](a, b): out.setdefault(n, []).append(f'{a}{b}')
+-    if name in ('RampTower', 'LifeguardPost', 'UrchinNursery', 'MaxVolume'):
++    if name in ('RampTower', 'LifeguardPost', 'UrchinNursery', 'MaxVolume', 'HermitCrab', 'Signpost'):
          t = json.load(open(table, encoding='utf8')); out = {n: [] for n in [*t['parts'], *(t['extras'] if name == 'MaxVolume' else ())]}  # his cassette, sweatband and drop of sweat come along as loose pieces
          for mix, on in t['visible'].items():
              for n in on: out[n].append(mix.replace(',', ''))
 -    if name in ('Decoy', 'Whirlpool'): out = json.load(open(table, encoding='utf8'))['when']
++        if name == 'HermitCrab':
++            for n in ('HC_Root', 'HC_Frame', 'HC_House'): out[n] = [mix.replace(',', '') for mix in t['visible']]  # joints without a shape, always there
 +    if name in ('Decoy', 'Whirlpool', 'ShirtCannon', 'Bank'): out = json.load(open(table, encoding='utf8'))['when']
 +    if name == 'Bank': out = {n: on for n, on in out.items() if not n.startswith('X_')}  # her sack, coupon and contract and Mr. Please come with the weapons
      if name == 'Lighthouse':
          t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['extra']}
          for a, b in legal:
-@@ -141,7 +142,10 @@ def lighter():
+@@ -141,7 +144,14 @@ def lighter():
      return out
  
  
@@ -393,19 +477,27 @@ index 6a2ba16d..adabd612 100644
 +if name == 'Bank':  # all of Clamantha moves and shrinks when the building below her grows: how far, in centimetres, and her size at each pair of tiers
 +    t = json.load(open(os.path.join(os.path.dirname(bpy.data.filepath), 'parts.json'), encoding='utf8'))['place']
 +    places['CL_Head'] = {mix: [round(v['move'][0] * 100, 2), round(-v['move'][1] * 100, 2), round(v['move'][2] * 100, 2), v['size']] for mix, v in t.items()}
++if name == 'HermitCrab':  # Sublet's chimney and shutter sit somewhere else on each house: where in the house, in centimetres, and their size
++    t = json.load(open(os.path.join(os.path.dirname(bpy.data.filepath), 'parts.json'), encoding='utf8'))
++    for mix, house in t['house'].items():
++        for part, v in t['places'][house].items(): places.setdefault(part, {})[mix.replace(',', '')] = [round(v['position'][0] * 100, 2), round(-v['position'][1] * 100, 2), round(v['position'][2] * 100, 2), *v['scale']]
  SPIN = {  # axis and degrees per second, from the moving parts tables of the two towers
      'GF_T6_Carousel': 'Z40', 'GF_H6_Hurricane': 'Z30', 'GF_H6_Debris': 'Z46', 'GF_T4_Blower_L': 'X500', 'GF_T4_Blower_R': 'X500', 'GF_Rotor': 'Y620', 'GF_H2_Rotor': 'Y800', 'GF_H3_RotorFront': 'Y820', 'GF_H3_RotorBack': 'Y-820',
      'GF_H3_Updraft_L': 'Z240', 'GF_H3_Updraft_R': 'Z-240', 'GF_H4_Tornado': 'Z420', 'GF_H5_Tornado_L': 'Z420', 'GF_H5_Tornado_R': 'Z-420', 'GF_H6_RotorFront': 'Y900', 'GF_T5_Pinwheel_1': 'Y200', 'GF_T5_Pinwheel_2': 'Y200', 'GF_T5_Pinwheel_3': 'Y200', 'GF_T5_Pinwheel_4': 'Y200',
-@@ -150,7 +154,7 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
+@@ -150,10 +160,10 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
  if kind.startswith('tower:') or kind == 'tank':
      ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
      todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X' or (o.type == 'EMPTY' and o.name in shows)]; done = set()
 -    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost', 'UrchinNursery', 'MaxVolume') else {}
-+    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost', 'UrchinNursery', 'MaxVolume', 'ShirtCannon', 'Bank') else {}
++    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost', 'UrchinNursery', 'MaxVolume', 'ShirtCannon', 'Bank', 'HermitCrab', 'Signpost') else {}
      if lods:
          # Shapes to bump into. Blocks are written as points, the ramp as a mesh.
-         solid = [o for o in todo if o.get('collision') or '_Col_' in o.name]; todo = [o for o in todo if o.name in shows]
-@@ -168,6 +172,7 @@ if kind.startswith('tower:') or kind == 'tank':
+-        solid = [o for o in todo if o.get('collision') or '_Col_' in o.name]; todo = [o for o in todo if o.name in shows]
++        solid = [o for o in todo if (o.get('collision') or '_Col_' in o.name) and name != 'HermitCrab']; todo = [o for o in todo if o.name in shows]
+         for o in solid:
+             m = world(o); pts = [m @ v.co for v in o.data.vertices]; mesh = o.get('collision') == 'mesh'
+             pieces.append(dict(name=slug(o.name), module='', solid=[] if mesh else [[round(v.x * 100, 2), round(-v.y * 100, 2), round(v.z * 100, 2)] for v in pts]))
+@@ -168,6 +178,7 @@ if kind.startswith('tower:') or kind == 'tank':
          else:
              p['module'] = str(o.get('module', o.get('Module', '')))
              if shows: p['when'] = shows.get(o.name, [])
@@ -414,10 +506,19 @@ index 6a2ba16d..adabd612 100644
              if o.name in ROLE: p['role'] = ROLE[o.name]
              spin = o.get('Spin') or (o.get('Motion', '') if o.get('Motion', '').startswith('Spin') else '')
 diff --git a/Game/Tools/export_weapons.py b/Game/Tools/export_weapons.py
-index 8cd901f9..5a13d5e4 100644
+index 8cd901f9..4d3c558a 100644
 --- a/Game/Tools/export_weapons.py
 +++ b/Game/Tools/export_weapons.py
-@@ -33,6 +33,16 @@ FILES.update({n: 'super-weapons/' + n for n in ('sharknado', 'fire-tornado', 'kr
+@@ -2,7 +2,7 @@
+ 
+ A file is only written again when its .blend is newer.
+ """
+-import bpy, os, sys
++import bpy, math, os, re, sys
+ 
+ art, out = sys.argv[sys.argv.index('--') + 1:][:2]
+ only = sys.argv[sys.argv.index('--') + 3:]
+@@ -33,18 +33,51 @@ FILES.update({n: 'super-weapons/' + n for n in ('sharknado', 'fire-tornado', 'kr
  FILES.update({n: f'super-weapons-cloud/{n}/{n}' for n in ('alien-abduction', 'crab-bombers', 'flamingo-blender', 'slip-and-slide')})
  FILES.update({'grown-up': 'super-weapons-cloud/ghost-army-grown-up/grown-up', 'tough-coast': 'new-enemies/tough-coast'})
  FILES.update({n: f'super-weapons-cloud/{d}/{n}' for d, n in (('slip-and-slide', 'surfer-bob'), ('flamingo-blender', 'surfer-ballet'), ('crab-bombers', 'surfer-crab'))})
@@ -430,20 +531,43 @@ index 8cd901f9..5a13d5e4 100644
 +FILES.update({'team-shirts': 'shirt-tower/team-shirts', 'shirt-roll': 'shirt-tower/shirt-tower'})
 +# Clamantha's sack, coupon, contract and star, and Mr. Please on his feet
 +FILES['bank-loose'] = 'bank-tower/bank-tower'
-+ONLY = {'shirt-roll': ('X_Shirt_Roll',), 'bank-loose': ('X_', 'CL_Star')}
++# Sublet's sign, pots and mound, and the three small crabs
++FILES.update({'sublet-loose': 'hermit-crab-tower/hermit-crab-tower', 'flatmates': 'hermit-crab-tower/flatmates'})
++# Norbert's signs, umbrella and buses
++FILES['norbert-loose'] = 'signpost-tower/signpost-tower'
++ONLY = {'shirt-roll': ('X_Shirt_Roll',), 'bank-loose': ('X_', 'CL_Star'), 'sublet-loose': ('HC_Post', 'P4_Pot_L', 'P4_Pot_Broken', 'M6_Mound'), 'norbert-loose': ('Sign_Ground', 'Guide_Umbrella', 'Bus')}
  if os.path.exists(os.path.join(art, 'super-weapons-cloud/crab-bombers/enemy-karts.blend')): FILES['enemy-karts'] = 'super-weapons-cloud/crab-bombers/enemy-karts'  # comes with pull request 131
  if os.path.exists(os.path.join(art, 'super-weapons-cloud/flamingo-blender/smoothie.blend')): FILES['smoothie'] = 'super-weapons-cloud/flamingo-blender/smoothie'  # this one too
  # What the two merged towers with Max Volume do to surfers. They come with pull request 137.
-@@ -42,9 +52,11 @@ for name, path in FILES.items():
+ FILES.update({n: f'merged-towers/{d}/{n}' for d, n in (('go-with-the-flow', 'surfer-flow'), ('good-coach-bad-coach', 'surfer-coach')) if os.path.exists(os.path.join(art, 'merged-towers', d, n + '.blend'))})
++
++
++def drive():
++    """The number 9 has no clip, only the numbers in Norbert's README: half a second with one turn of the wheels, which is 4.8 m, and the body goes up and down once by 6 cm and rolls 1.5 degrees to each side."""
++    bpy.context.scene.render.fps = 30; bpy.context.scene.frame_end = max(bpy.context.scene.frame_end, 16)
++    for o in [o for o in bpy.data.objects if re.fullmatch(r'Bus(_Double)?_(Body|Wheel_..)', o.name)]:
++        o.rotation_mode = 'XYZ'; at = o.location.copy()
++        for f in range(16):
++            t = 2 * math.pi * f / 15
++            if 'Wheel' in o.name: o.rotation_euler.x = t
++            else: o.location.z = at.z + .03 * (1 - math.cos(t)); o.rotation_euler.y = math.radians(1.5) * math.sin(t); o.keyframe_insert('location', frame=f + 1)
++            o.keyframe_insert('rotation_euler', frame=f + 1)
++        act = o.animation_data.action; track = o.animation_data.nla_tracks.new(); track.name = 'Drive'; track.strips.new('Drive', 1, act); o.animation_data.action = None
++
++
+ for name, path in FILES.items():
+     src, dst = os.path.join(art, path + '.blend'), os.path.join(out, name + '.glb')
      if (only and name not in only) or (os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src)): continue
      bpy.ops.wm.open_mainfile(filepath=src, load_ui=False)
      bpy.context.scene.frame_set(1)
 +    if name in ('team-shirts', 'bank-loose'): bpy.context.scene.render.fps = 30  # what their moves are made for, not what the files say
-+    for o in bpy.data.objects: o.hide_viewport = o.hide_viewport and name not in ('team-shirts', *ONLY)  # the lighter shirts and all loose pieces are hidden
++    for o in bpy.data.objects: o.hide_viewport = o.hide_viewport and name not in ('team-shirts', 'flatmates', *ONLY)  # the lighter shirts and all loose pieces are hidden
++    for c in bpy.data.collections: c.hide_viewport = c.hide_viewport and name not in ONLY
++    if name == 'norbert-loose': drive()
      chosen = []
      for o in bpy.data.objects:
 -        if o.name not in bpy.context.view_layer.objects: continue
-+        if o.name not in bpy.context.view_layer.objects or name in ONLY and not o.name.startswith(ONLY[name]): continue
++        if o.name not in bpy.context.view_layer.objects or name in ONLY and (not o.name.startswith(ONLY[name]) or '_LOD' in o.name): continue
          o.hide_set(False); o.select_set(False)
          if o.type not in ('MESH', 'ARMATURE', 'EMPTY') or o.get('icon_only') or name not in finds_pieces.FILES and o.name.startswith(SKIP) and not (name == 'seagull-swarm' and o.name.startswith('Gull')) or any('Studio' in c.name for c in o.users_collection): continue
          if name.startswith(('surfer-', 'breaker-')) and name != 'surfer-crowd' and not (o.type == 'ARMATURE' or (o.parent and o.parent.type == 'ARMATURE')): continue

@@ -7,9 +7,9 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 | Package | What | Size |
 |---|---|---:|
 | **`tools.patch`** | **All changes to the import scripts that `next` doesn't have yet, in one patch. Apply it first** | |
-| **`newest/ArtCache`** | Tank Topps with his shirts, Clamantha with Mr. Please, the lawnmower, the bumper car, the swan boat, the stretch limo, the bases for slopes, and what merged towers do to big enemies | 306 MB |
+| **`newest/ArtCache`** | Tank Topps with his shirts, Clamantha with Mr. Please, Sublet with the three small crabs, Norbert with his buses, the lawnmower, the bumper car, the swan boat, the stretch limo, the bases for slopes, and what merged towers do to big enemies | 476 MB |
 | **`merged-towers/ArtCache`** | All fourteen merged towers, already baked, now with Max Volume's two, the foam hats and the frozen tongues | 771 MB |
-| **`finale`** | `finale-baked.zip`, now with the four new cars' surfboards and the hay bale | 68 MB |
+| **`finale`** | `finale-baked.zip`, now with Pipe Dream's three surprises: the bathtub, the sneaking firs, and the dam's guard with his paper barrier | 86 MB |
 | `surprises/ArtCache` | The runaway chest and the nine hats for the water tank | 14 MB |
 | `ArtCache` | Gurgle, Glare, Whistler with his lifeguards, and the newer surfers | 213 MB |
 | `max-volume/ArtCache` | Max Volume | 34 MB |
@@ -24,7 +24,7 @@ Nothing here starts Blender. The import lines start Unreal.
 
 ## The newest batch
 
-**1. Merge the art first.** The import reads moves and weapon places from it: PR 151 (Tank Topps), 154 (Clamantha), 145 at `613216bc` or later (big enemies), 134 (bases), 143, 146, 156 and 157 (cars), 149 and 140 (chest and hats).
+**1. Merge the art first.** The import reads moves and weapon places from it: PR 151 (Tank Topps), 154 (Clamantha), 158 (Sublet), 160 (Norbert), 135 (Pipe Dream's surprises, for the places beside the road), 145 at `613216bc` or later (big enemies), 134 (bases), 143, 146, 156 and 157 (cars), 149 and 140 (chest and hats).
 
 **2. Fetch and copy.** From the top folder of the repo, in PowerShell. Nothing gets checked out:
 
@@ -62,6 +62,11 @@ Copy-Item Game\Saved\newest\ArtCache\*, Game\Saved\surprises\ArtCache\*, Game\Sa
 | New clips of the crowd | `crowd.json` | `ShirtOn`, `ShirtProud`, and `Surfer_Baled` for the hay bale. From the merged towers `Caught`, `Guilty`, `Shaken`, `Trapped`, `Scrubbed`, `Lick`, `LickStuck`, `LickFree`, for the bosses `Souvenir`, `Wash`, `Refuse` |
 | Clamantha | tower `Bank` | Parts and moves as in `art/bank-tower`. `show` and `hide` are lists of changes, like Tank Topps's. `CL_Head` stays where it is in the file, and its place and size for each pair of tiers are in `tower_parts.json` under `places` |
 | Her loose pieces | `props.json` | `Xp_Sack`, `Coupon`, `Contract`, `Clam_Star`, and `Loan_Shark` with `Shark_Walk` and `Shark_Bite` |
+| Sublet | tower `HermitCrab` | Parts and moves as in `art/hermit-crab-tower`, 40 frames a second. A move that differs from house to house is one move for each, such as `walk_legs`, `walk_van` and `walk_hotel`. Where chimney and shutter sit on each house is under `places` |
+| His loose pieces | `props.json` | `Sublet_Sign`, `Sublet_Mound`, `Flowerpot`, `Flowerpot_Broken`, and `Flatmate_Teapot`, `Flatmate_Boot`, `Flatmate_Bucket` with `Flatmate_Walk`, `Flatmate_Pinch`, `Flatmate_Idle` |
+| Norbert | tower `Signpost` | Parts and moves as in `art/signpost-tower`, 40 frames a second. `NB_Mouth_Talk` and `NB_KO_Sign` have no tier, and the shapes `Norbert_Col_*` are `solid` |
+| His loose pieces | `props.json` | `Sign_Ground`, `Sign_Ground_2`, `Sign_Ground_3`, `Guide_Umbrella`, and `Bus` and `Bus_Double` with `Drive` |
+| Pipe Dream's surprises | `finale.json` | `PipeTub` and `PipeTub_Kip` with `Tub_Launch` and `Tub_Float`. `SneakyFir_Flowers`, `SneakyFir_Stripes` and `SneakyFir_Kid` with `Fir_Sneak`, `Fir_Freeze`, `Fir_Frozen`, `Fir_Panic`, `Fir_Run`, `Fir_Plant`, `Fir_Peek`. `TollBooth` with `Toll_Sleep` and `Toll_Wake`, `TollPaper` with `Toll_Paper`, `Toll_Paper_Burst`, `Toll_Paper_Torn` |
 | New cars | `/Game/Art/Cars/<Car>` | `Lawnmower`, `BumperCar`, `SwanBoat`, `StretchLimo`, each moving part under its own name, racks included |
 | Their ghosts | `props.json` | `Ghost_<Car>`, `Ghost_<Car>_Roses`, `Ghost_<Car>_Picnic` |
 | Their surfboards, the hay bale | `finale.json` | `Board_<Car>`, `Wake_<Car>`, `HayBale` |
@@ -69,6 +74,9 @@ Copy-Item Game\Saved\newest\ArtCache\*, Game\Saved\surprises\ArtCache\*, Game\Sa
 | Merged towers | `merged.json` | New: `GoWithTheFlow`, `FlowPool`, `FlowRing`, `FlowSlices`, `GoodCoachBadCoach`, `CoachArrows`, `SurferFoam`, `SurferTongue` |
 | Chest and hats | `props.json` | `RunawayChest`, `Spill`, `Sand`, and `Hat_SunHat`, `Hat_IceCreamCone`, `Hat_MoonCheese`, `Hat_CowboyHat`, `Hat_Cactus`, `Hat_SharkFin`, `Hat_HardHat`, `Hat_ShowerCap`, `Hat_Crown` |
 
+- **Kip in the bathtub** is a piece of his own. Draw him at the tub's place with the same clip and frame, and he sits in it. His size and seat are already in.
+- **Where the surprises stand** is in `bathtub.json`, `sneaking-forest.json` and `toll-booth.json` in `art/race-canyon/pieces`. The race itself comes from PR 132. The surprises aren't in its folder, so importing one leaves the other alone.
+- **Norbert's `Drive`** isn't in his art file. The export makes it from the numbers in his README: half a second, one turn of the wheels for 4.8 m, the body goes 6 cm up and down and rolls 1.5 degrees. His lift of 4.6 m at Rush hour 6 isn't in the parts either, so the code has to do it.
 - **Some car parts are turned at rest.** `turn` in `car.json` isn't zero for the swan's `Wing_*` and `WingTip_*` and for the limo's springs, shocks, links and shafts. A part has to start from that turn, or the wings point the wrong way.
 - **Shape keys don't come along,** like for all cars. The limo's flags and tub water have some, so the code has to move those parts itself.
 - **The chest is at size 1** and needs 1.7, like the normal one. Where a hat goes is in `art/tank-hats/places.json`.
@@ -190,7 +198,7 @@ cd Game\Tools
 
 The moves of Gurgle and Whistler aren't here: the import reads them from `moves.json` in `art`. Glare's moves are in `GlareAct.cpp`.
 
-Made with Blender 5.3.1. The newest batch uses the scripts of `next` at `5af304e4` with `tools.patch`, and the art of PR 134 at `a97d706b`, 143 at `880bba60`, 145 at `613216bc`, 146 at `519160a8`, 151 at `1eb3ac1e`, 154 at `8a6aff7d`, 156 at `41e285a0` and 157 at `b674182a`. The earlier packages were made with `next` at `5be26f86` (1 to 3) and `2e21c4d9` (the others). The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
+Made with Blender 5.3.1. The newest batch uses the scripts of `next` at `5af304e4` with `tools.patch`, and the art of PR 134 at `a97d706b`, 143 at `880bba60`, 145 at `613216bc`, 146 at `519160a8`, 151 at `1eb3ac1e`, 154 at `8a6aff7d`, 156 at `41e285a0`, 157 at `b674182a`, 158 at `817fadd9`, 160 at `3f8b1a4d`, and 135 at `bd8acda4` for the surprises. The earlier packages were made with `next` at `5be26f86` (1 to 3) and `2e21c4d9` (the others). The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
 
 ## Checked
 
@@ -204,11 +212,13 @@ Everything was loaded back in and compared with its `.blend`:
 - **The bake ran through** with all of it: weapons, reactions, what surfers wear, all enemies, animals. All 469 pieces move exactly as without it.
 - **The finale:** exported and baked again from today's art, every file in the zip came out the same.
 - **The chest and the hats:** every mesh in several frames of every clip, no difference. With them in the bake, `props.exr` is 291 x 7,999 and the other pieces move exactly as before.
-- **Towers:** Tank Topps with 94 parts and Clamantha with 107, all with two lighter versions, put together again from `pieces.json`. Every joint sits where it does in the art. Mr. Please matches his moves to about 1 mm.
+- **Towers:** Tank Topps with 94 parts, Clamantha with 107, Sublet with 106 and Norbert with 101, put together again from `pieces.json`. Every joint sits where it does in the art. Mr. Please matches his moves to about 1 mm.
+- **Sublet's and Norbert's moves** against their `moves.json`: no part is missing. Between two frames, Norbert is at most 1.7 cm and 3.9 degrees off. His paper roll and small roads come with one side instead of two, which looks the same because the towers' materials show both sides.
+- **Pipe Dream's surprises:** the baked pieces against the `.blend` in up to 7 frames of every clip, at most 1.1 cm off, because places far from the origin are rounded. The 53 pieces that were in the finale before are the same as before.
 - **Cars:** every part and body of all four matches its `.blend` to 0.01 mm, with the same triangles and materials. Boards, ghosts, carpet and bale match to 0.3 mm.
 - **Shirts:** on five kinds of enemies in 24 poses each, within 1.6 mm.
 - **Merged towers:** all fourteen baked again together. The first twelve towers' files came out the same as before. Foam and tongues match in all 18 clips. In the lightest versions of a few towers, single parts are 0.3 to 1.3 m off the middle of the full ones, because thinning took triangles away.
-- **Bakes:** weapons, crowd, shirts, merged towers and finale all ran through with everything in. The 490 pieces that were there before move exactly as they did, and `props.exr` is 291 x 8,000.
+- **Bakes:** weapons, crowd, shirts, merged towers and finale all ran through with everything in. The 490 pieces that were there before move exactly as they did, and `props.exr` is 291 x 7,999.
 - **`tools.patch`** applies to a clean `next` at `5af304e4`, and all scripts compile in Python.
 
 **Not checked:** the import in Unreal, and the PowerShell lines on Windows.
