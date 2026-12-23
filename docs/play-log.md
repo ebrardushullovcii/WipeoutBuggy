@@ -1,0 +1,43 @@
+# Your rounds and your problems, written down
+
+**Built by agents, 23 December 2026. Checked with a stand-in compiler, but not compiled in Unreal yet, and nobody has seen it run.**
+
+Both live only on the computer the game runs on, in `%LOCALAPPDATA%\WipeoutBuggy\Saved`. **Nothing is ever sent anywhere.**
+
+## F3: something is wrong, annoying or great
+
+Press F3 at any moment, also in a race. The game keeps a picture, the last 15 seconds of driving in numbers and the exact moment. Then the world stands still and you can type a few words. Tab switches between problem, annoying, great and idea. Enter is done, Escape leaves it without words.
+
+Each one gets its own folder in `Problems`, with `problem.json`, `picture.png` and `moment.json`. Agents read them like this, in `Game/Tools`:
+
+```
+python problems.py                                          what is still open
+python problems.py show 2026-12-23_191405                   everything about one
+python problems.py done 2026-12-23_191405 "fixed in abc1234"
+```
+
+**To go back to that moment,** pick it on the Problems page of the F1 menu. Agents can also photograph it without playing, see [moments.md](moments.md). A `.json` that somebody puts into the folder `Moments` shows up on the same page. A round started this way pays no garage points, and your own waiting round stays as it is.
+
+## Every round you play
+
+One file per round in `Runs`, one JSON object per line. `python play_report.py` lists the last ten and what they have in common, `python play_report.py -n 1 -w` tells the last one wave by wave.
+
+| Line | What's in it |
+|---|---|
+| `start` | Version, map, difficulty, driver, car, seed, tower kinds, what differs in F1 |
+| `wave` | Seconds of fighting and of building before it, tank and car with who hurt them, damage by weapon and tower, XP before and after, repairs, chests, speed, boost, drift and air, slow pictures with their place, and the way you drove, one point per second |
+| `event` | A chest with what it offered, what you took and how long you thought. A tower built, upgraded or gone. A hard hit, a leak in the tank, stuck, put back on the road, an F1 line you used, a broken rule |
+| `end` | Won, lost by the car, lost by the tank or left, with the totals |
+
+- **`counts` is false once F1 changed the rules of that round,** so those don't mix with real ones. Camera, sound and looks don't matter.
+- **It costs almost nothing:** it looks four times a second and writes a few lines when a wave is over. The page "Your rounds" in F1 switches it off.
+- **The number that matters most is car damage per minute.** Every simulated win rate depends on it.
+- Robots write the same files with `-RoundTest=mixed -PlayLog`, into `Game/Saved/Runs`. That's how a robot and a person can be compared.
+
+## Rules that must always be true
+
+Once a second the game checks a few things, for you and for robots with `-PlayLog`: the car is on the map, health and XP make sense, what hurt the tank adds up, a wave ends when nobody is left, and no surfer stands around for 15 seconds without a reason. A broken rule becomes a problem of the kind "Rule" with a picture and a moment, once per round. New rules go into `RoundRules.cpp`.
+
+## Later, with real players
+
+Only an idea, and nothing of it is built. The game would first ask, clearly and with "no" as an equal choice, whether it may send these same files. They have no name in them, and they'd have to stay that way: no computer name, no address, no typed words. A small server would keep them for a limited time, and players could have them deleted. Steam's own playtest and its crash and hardware numbers come first, because they need no server.

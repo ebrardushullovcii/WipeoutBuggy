@@ -58,6 +58,13 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	Invalidate(EInvalidateWidgetReason::Paint);
 }
 
+FPay SMenuScreens::NoPay()
+{
+	FPay P;
+	P.Before = Me().Points(); P.StarsBefore = P.Stars = Me().StarsOn(Round->MapName());
+	return P;
+}
+
 void SMenuScreens::Watch(float RealDt)
 {
 	if (!Round || !Owner.IsValid()) return;
@@ -79,7 +86,7 @@ void SMenuScreens::Watch(float RealDt)
 	Goals.Watch(*Round, Me(), World->IsPaused() ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
 	if (Round->IsOver())
 	{
-		if (!bPaidOut) { bPaidOut = true; OverAt = Now; LastStar = 0; Last = UProfile::Read(*Round, Round->MapName()); Pay = Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last); }
+		if (!bPaidOut) { bPaidOut = true; OverAt = Now; LastStar = 0; Last = UProfile::Read(*Round, Round->MapName()); Pay = FRoundSave::Get().HasGuest() ? NoPay() : Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last); }
 		else if (!IsOpen() && Now - OverAt > 1.6 && !ADamFinale::HoldsResults(World)) Open(EMenu::Result);
 	}
 	else bPaidOut = false;

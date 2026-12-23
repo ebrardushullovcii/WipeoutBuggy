@@ -259,6 +259,8 @@ private:
 	bool bPaidOut = false, bPadGone = false, bWasBuilding = false;
 	double OverAt = 0;
 	FPay Pay;
+	/** For a round that came from a kept moment. */
+	FPay NoPay();
 	FRoundResult Last;
 	float FrameTime = 0.016f;
 

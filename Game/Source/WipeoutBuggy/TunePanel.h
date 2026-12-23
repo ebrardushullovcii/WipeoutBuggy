@@ -10,6 +10,9 @@ class ABuggyPawn;
 class SWidget;
 class UBuggyTuning;
 
+/** One line that isn't at its default. */
+struct FTuneDifference { FString Page, Name, Text; };
+
 /**
  * F1: the menu for trying things out while playing. Its pages come from TuneMenu.h, and any file can add one.
  * Changed lines are kept outside the game's folder, in %LOCALAPPDATA%\WipeoutBuggy\Saved\DrivingTune.json, so a new version never touches them.
@@ -70,6 +73,10 @@ public:
 	/** Adds what the player changed about the driving to a car the garage has put together: each change counts as a share, so 10% faster stays 10% faster on any level. */
 	void AddChanges(UBuggyTuning& Into) const;
 	int32 Version = 0;
+	/** Every line that differs from its default right now, for the records of rounds and problems. */
+	TArray<FTuneDifference> Differences() const;
+	/** Told whenever somebody changes a line or presses Enter on it, with the names of the page and the line. */
+	TFunction<void(const FString&, const FString&)> OnUsed;
 
 private:
 	friend class STuneView;
@@ -85,6 +92,7 @@ private:
 	/** One step on a line, from the keys, a button or the wheel. */
 	void ChangeLine(int32 Line, int32 Way);
 	void ResetLine(int32 Line);
+	void Tell(const FTuneLine& L) const { if (OnUsed && Pages.IsValidIndex(Page)) OnUsed(Pages[Page].Name, L.Name); }
 	void SlideTo(const FVector2D& At);
 	/** Remembers what the player changed on this car, and fills in all numbers for the picked car, stage and setup. */
 	void KeepSetup();
