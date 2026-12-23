@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-614 effects in 2088 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+632 effects in 2166 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -574,6 +574,24 @@ The speeds and distances are proposals.
 | `small_run_loop` | Lots of little feet. One loop for all small surfers. | 1 | yes | 3.0 s | -35 | 1 | - | - | Fade in from 3 of them, full at 15 |
 | `small_wipeout` | A small surfer lands on their bum, then their own board bonks them. | 7 | no | 0.7 s | -26 | 3 | 90 ms | ±9% | On frame 15 of Wipeout, the bonk comes 0.37 s later |
 | `small_slap` | A small surfer slaps the ground with the board. | 5 | no | 0.1 s | -28 | 2 | 110 ms | ±8% | On frame 13 of Attack |
+| `rubber_boing` | Rubber surfer: a small hit. It does nothing at all, and everybody can hear it. | 9 | no | 0.4 s | -26 | 3 | 80 ms | ±8% | On frame 1 of Rubber_Boing_A or _B, instead of surfer_bonk. So you hear that you need something stronger |
+| `rubber_pop` | Rubber surfer: a strong hit. The plug pops, he gets thin, and plugs himself again. | 4 | no | 1.8 s | -23.5 | 2 | 300 ms | ±6% | On frame 1 of Rubber_Pop. The plug pops on frame 4, he is tight again on frame 45 |
+| `rubber_pump` | Rubber surfer: three strokes with the air pump. He always leaks a bit. | 3 | no | 1.5 s | -29.5 | 1 | 1500 ms | ±6% | On frame 1 of Rubber_Pump, three strokes in 1.6 s |
+| `rubber_deflate` **!** | Rubber surfer: somebody pulled the plug for good. He flies off like a balloon, and lies flat. | 5 | no | 2.2 s | -22 | 2 | 250 ms | ±6% | On frame 1 of Rubber_Deflate. He takes off on frame 9 and lies flat from frame 53 |
+| `leader_loop` **!** | The leader: a general in a newspaper hat hums his own march. On his back the loot rattles. | 1 | yes | 6.0 s | -28.5 | 1 | - | - | In 3D on the closest leader, up to 90 m, so you can find him by ear. 6 s, four bars of the battle music. His steps fit if Leader_March plays at 0.8 speed, otherwise nobody will count |
+| `leader_command` | The leader: there! There! And THERE! Nobody listens. | 5 | no | 1.7 s | -24 | 1 | 3000 ms | ±5% | On frame 1 of Leader_Command, he points on frames 14, 24 and 34 |
+| `leader_beaten` **!** | The leader is beaten: his own chest pushes itself off, and he lands on his face. | 4 | no | 1.4 s | -21.5 | 1 | 600 ms | ±5% | On frame 1 of Leader_Beaten. The chest leaves on frame 6, he hits the ground on frame 21. Start leader_chest at the same time as Chest_Free |
+| `leader_chest` **!** | The leader's chest is free! One somersault, a laugh, and on go the sunglasses. | 2 | no | 2.5 s | -19.5 | 1 | 1000 ms | ±3% | On frame 1 of Chest_Free, it lands on frame 25. Then it is the normal loot chest |
+| `chain_link` **!** | The chain: everybody grabs a hand. Click, click, click. | 4 | no | 1.0 s | -23.5 | 1 | 600 ms | ±5% | On frame 1 of Chain_Link, the hands meet on frame 8 |
+| `chain_cancan_loop` **!** | The chain: they have closed in, so there is time for a dance. The boards on their backs kick along. | 1 | yes | 6.0 s | -26 | 1 | - | - | In 3D on the closest one, while they play Chain_Kick or Chain_Sway. 6 s, four bars of the battle music: play the clips at 1.067 speed and every kick is on the beat |
+| `chain_weak` **!** | The chain: the weakest link really needs the toilet. Drive through there! | 6 | no | 0.8 s | -25 | 1 | 1800 ms | ±5% | In 3D exactly on him, about every 3 s while the ring is closed. It's how you find the weak spot by ear |
+| `chain_close` **!** | The chain: four small steps to the middle. It gets tight. | 3 | no | 1.4 s | -23.5 | 1 | 1000 ms | ±4% | On frame 1 of Chain_Close, one step every 0.4 s |
+| `chain_look_up` | The chain: you jump over them, and nine heads follow. Ooooooh. | 3 | no | 1.9 s | -23.5 | 1 | 1500 ms | ±4% | On frame 1 of Chain_LookUp, you are right above them on frame 31 |
+| `chain_torn` **!** | The chain tears: one spins round twice, and then looks for the hand he was holding. | 5 | no | 1.6 s | -21 | 1 | 500 ms | ±5% | On frame 1 of Chain_Torn_R or _L, for the one beside the car |
+| `tough_hit` | A tough one, step 1: water wings and pool noodles take the hit. | 7 | no | 0.2 s | -26.5 | 3 | 80 ms | ±8% | Instead of surfer_bonk, as long as he wears step 1 |
+| `tough_hit_pot` | A tough one, step 2: a hit on the cooking pot. BONG. | 8 | no | 0.4 s | -25 | 3 | 90 ms | ±7% | Instead of surfer_bonk, as long as he wears step 2. The more often you hear it, the more you should bring something bigger |
+| `tough_off` **!** | A tough one loses his gear: pot, grate and noodles, all over the road. | 4 | no | 0.9 s | -22.5 | 2 | 250 ms | ±6% | When he drops from step 2 to 1. For step 1 to none use tough_off_small |
+| `tough_off_small` | A tough one loses his water wings. Mother won't be happy. | 4 | no | 0.7 s | -24.5 | 2 | 250 ms | ±6% | When he drops from step 1 to none |
 
 ### Tower breakers
 
@@ -1054,7 +1072,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
