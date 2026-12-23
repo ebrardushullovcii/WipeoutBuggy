@@ -8,7 +8,7 @@ A huge, strict walrus on a lifeguard chair that's much too tall. He blows his wh
 
 | | |
 |---|---|
-| Files | `lifeguard-tower.blend` is the tower, `lifeguards.blend` the three kinds of lifeguards with skeleton and moves. `parts.json` and `moves.json` are for the game. `icon.png` is the sticker |
+| Files | `lifeguard-tower.blend` is the tower, `lifeguards.blend` the three kinds of lifeguards with skeleton and moves, `surfers-carried.blend` the moves of the surfers they carry off. `parts.json`, `moves.json` and `carry.json` are for the game. `icon.png` is the sticker |
 | Size | 16.5 m tall, up to 22 m at tier 6 |
 | Origin | On the ground in the middle of the way through. Metres, Z up, he looks to −Y |
 | Materials | `M_Whistler_Enamel` and `M_Whistler_Glow`, on one 4096 px color map and one 2048 px roughness/metal map (green is roughness, blue is metal). The lifeguards use the same maps |
@@ -18,9 +18,10 @@ A huge, strict walrus on a lifeguard chair that's much too tall. He blows his wh
 ```sh
 blender -b lifeguard-tower.blend --factory-startup --python-exit-code 1 -P source/export.py
 blender -b lifeguards.blend --factory-startup --python-exit-code 1 -P source/export.py
+blender -b surfers-carried.blend --factory-startup --python-exit-code 1 -P source/export.py
 ```
 
-That writes the tower, its two lighter versions and its collision shapes, then one file for each kind of lifeguard.
+That writes the tower, its two lighter versions and its collision shapes, then one file for each kind of lifeguard, and the surfers' side of being carried off.
 
 ![Holding the road on the coast map](renders/action.jpg)
 
@@ -128,7 +129,7 @@ From Beach patrol 3 on both flippers are busy, so he throws at the event `throw`
 | `lifeguard-hunk.glb` | The Big Hunk, Beach patrol 6 | 7.2 m | 10,108 | 4,042 | 1,364 | 418 |
 <!-- /crew -->
 
-- All three have the same 24 bones and the same moves, 30 frames a second. They face −Y, and the root stays at the origin.
+- All three have the same 24 bones and share the 12 moves below, 30 frames a second. The moves for carrying are further down. They face −Y, and the root stays at the origin.
 - **Pieces:** `Body` always shows. `Hair` (with the sunglasses) and `Cap` take turns: show `Cap` from Beach patrol 2 on and hide `Hair`. `Float` is the red rescue float, only on the normal ones.
 - `belly`, `pecs`, `quiff` and `whisker.L`, `whisker.R` are extra bones for the wobble. You can add physics to them, but the moves already have it.
 - With 12 on the map, use LOD1 from about 15 m, LOD2 from 40 m and LOD3 from 90 m. Those distances are my estimate.
@@ -156,6 +157,56 @@ From Beach patrol 3 on both flippers are busy, so he throws at the event `throw`
 - **On the buggy's roof:** (±0.64, 0.40, 2.10) in the buggy's own axes, turned 9° outward, with `Hold`. That leaves the middle free, so the player still sees the road. They need the roof, so check the roof places in `more-weapons/places.json`: with a weapon up there, let them stay on the ground or move them.
 - Don't blend out of `Arrive` before frame 41, when both flippers are back on the ground.
 
+## Carrying surfers off
+
+![Carrying surfers off](renders/carrying.jpg)
+
+Beach patrol's own job: they pick surfers up, carry them to the edge of the road and throw them towards the sea.
+
+**One rule for every pair: put the surfer's actor exactly on the lifeguard's.** Same position, same turn, scale 1, and start both moves on the same frame. The hanging, kicking and wobbling is already inside the moves, so nothing has to be attached to a bone. The surfer keeps his board: it's under the lifeguard's other flipper.
+
+The surfers' side is in `surfers-carried.blend`. It holds only skeletons and moves, with one plain body to look at. `surfer-carried.glb` fits the skeleton of all six looks in `../surfers/crowd`, `tower-breaker-carried.glb` the tower breaker's. Nothing in `../surfers` was changed.
+
+| Lifeguard | Normal ones play | Muscle Beach plays | Surfer or breaker plays | Frames |
+|---|---|---|---|---:|
+| Picks up | `Grab` | `Grab` | `Grabbed`, `Grabbed_Muscle` | 32 |
+| Carries, loops | `CarryRun` | `CarryRun` | `Carried`, `Carried_Muscle` | 72 |
+| Throws | `Toss` | `Toss` | `Tossed`, `Tossed_Muscle` until frame 24, then `Flying` | 96 |
+
+The names with `_Muscle` belong to the Muscle Beach lifeguards. The breaker only has those, because only Muscle Beach is strong enough for him.
+
+- **Before `Grab`,** slide the surfer to the place in the table and turn him towards the lifeguard. A fifth of a second is enough.
+- **`Grab`:** touches him on frame 13, he lies on the shoulder from frame 23.
+- **`CarryRun`:** the proud look to the side is built in. The soles don't slide at the same speeds as `Run`.
+- **`Toss`:** lets go on frame 24. Then he dusts off his flippers until about frame 57 and looks left (74) and right (84) to see if anybody was watching.
+- **`Flying`** loops every 26 frames. **Its origin is the middle of the body, not the feet.** Move the actor to the release point and throw it from there. I'd start with 9 m/s forwards and 7 m/s up. The board tumbles along.
+
+**Where exactly the surfer hangs.** Middle of the pelvis in metres, in the lifeguard's own space (Blender axes, he looks to −Y, +X is his left):
+
+<!-- carry -->
+| Lifeguard | Carries | Stands before `Grab` at | Hangs at (frame 0 of `CarryRun`) | Let go at |
+|---|---|---|---|---|
+| Normal | Surfer | (0.00, -1.02, 0.00), feet | (0.25, -0.07, 1.71) | (0.10, -0.98, 1.86) |
+| Muscle Beach | Surfer | (0.00, -1.13, 0.00), feet | (0.44, -0.08, 2.05) | (0.12, -1.22, 2.31) |
+| Muscle Beach | Tower breaker | (0.00, -1.61, 0.00), feet | (0.57, -0.15, 2.21) | (0.12, -1.43, 2.54) |
+| The Big Hunk | Seven surfers | In front of him | Pressed to his chest, see `carry.json` | See `carry.json` |
+<!-- /carry -->
+
+### The Big Hunk
+
+| He plays | The seven surfers play | Frames | |
+|---|---|---:|---|
+| `ScoopUp` | `Scooped_1` to `Scooped_7` | 44 | Lifts them from frame 13, all are up by frame 27 |
+| `ArmfulRun` | `Armful_1` to `Armful_7` | 72 | Loops |
+| `ArmfulToss` | `Flung_1` to `Flung_7`, then `Flying` | 66 | Lets go on frame 26 |
+| `Wrestle` | - | 126 | For bosses. Closes in until frame 18, holds on for 3 seconds until 108, pushes away on 116 |
+
+The same rule: all seven actors sit exactly on the Big Hunk's. The places work alone too, so for six surfers leave one out. Where each one stands before and is let go is in `carry.json`. For the throw, give each of them a slightly different direction. `Flung` ends upright and `Flying` starts tilted, so blend over about 4 frames.
+
+**`Wrestle`** needs a boss in front of him, chest to chest. The Big Hunk's chest is 1.7 m in front of his origin and his flippers meet about 3.1 m in front of it, so the middle of the boss belongs at about 2.4 m. The bosses have no matching move. They are also taller than he is (Tiny is 15 m with his board), so he'll have Tiny around the waist or a leg. Making him 1.5 times bigger for that moment would help.
+
+**Checked:** both GLB files loaded together, and the surfers stay with the lifeguard while they are carried. Not checked: `Wrestle` with a real boss, the crowd carrier, and Unreal. The crowd carrier has a skeleton of his own and no moves for this yet.
+
 ## Triangles of the tower
 
 <!-- triangles -->
@@ -174,7 +225,7 @@ The two lighter versions have the same part names with `_LOD1` or `_LOD2` at the
 
 ## What was checked
 
-- All GLB files imported into Blender again. Tower: names, parents, pivots, rest rotations, triangles and textures match `parts.json`. Lifeguards: bones, weights (at most four per point), all 12 moves, and every loop closes.
+- All GLB files imported into Blender again. Tower: names, parents, pivots, rest rotations, triangles and textures match `parts.json`. Lifeguards: bones, weights (at most four per point), all moves, and every loop closes.
 - Height of the way through in all moves, measured on every part.
 - Not tested: Unreal itself, Whistler beside every other tower, and the riders on the other cars.
 
@@ -193,8 +244,10 @@ From `source`, with Blender 5.3. `paint.py` needs Pillow, NumPy and the macOS fo
 python paint.py                              # both maps. They aren't in Git, the .blend files have them packed
 sh run.sh "save" save.py                     # the tower, parts.json, moves.json
 sh run.sh "rig" rig.py                       # the lifeguards
+sh run.sh "carry" carry_save.py              # the surfers they carry off, and carry.json
 sh run.sh "verify" verify.py blend           # also glb, lod1, lod2, collision after export.py
 sh run.sh "verify" verify_guards.py Hunk     # also Lifeguard, Muscle
+sh run.sh "verify" verify_carry.py surfer guard   # also surfer muscle, surfer hunk, breaker muscle
 sh run.sh "check" check.py room              # also mix and turn
 sh run.sh "sheet" film.py Lifeguard Run,Block,Arrive   # film strips of any moves
 sh run.sh "hero" shots.py hero               # also path-patrol, path-rescue, moves, crew, guard-moves. PCT=100 SPP=20 OUT=folder
@@ -202,6 +255,6 @@ sh run.sh "coast" coast.py action            # also seat
 sh run.sh "icon" icon.py && python icon.py
 ```
 
-Before committing: `python ../../privacy.py clean ../lifeguard-tower.blend ../lifeguards.blend`
+Before committing: `python ../../privacy.py clean ../lifeguard-tower.blend ../lifeguards.blend ../surfers-carried.blend`
 
 Everything is our own work, made in Blender from code. No downloaded models, no generated images.
