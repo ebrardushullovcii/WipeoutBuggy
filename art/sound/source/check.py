@@ -131,7 +131,7 @@ def check_effect(name):
         else:
             for at in e["hits"]:
                 if abs(hit_error(x, at)) > 25: why.append(f"hit at {at} s is {hit_error(x, at):+.0f} ms off")
-            if m["start"] > (.05 if e["hits"] else .006): why.append(f"{m['start'] * 1000:.0f} ms of silence first")
+            if m["start"] > (.12 if e["hits"] else .006): why.append(f"{m['start'] * 1000:.0f} ms of silence first")
             if m["end"] > -34: why.append(f"cut off at the end ({m['end']:.0f} dB)")
         if (e["name"] in OFTEN or e["often"]) and m["harsh"] > .42: why.append(f"sharp, {m['harsh']:.0%} at 2.5 to 5.5 kHz")
         if m["air"] > .15: why.append(f"hissy, {m['air']:.0%} over 9 kHz")

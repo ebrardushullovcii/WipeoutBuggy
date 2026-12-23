@@ -1,6 +1,6 @@
 # Redwater · the second map
 
-A red desert canyon. Hard ground lies high, and a sea of dunes is sunk between its rims. You race on the rims, fly off them and surf the sand. Open **map-redwater.blend** in Blender 5.3.1. It is still a layout in plain shapes and colors. The finished art comes after the coast has been driven.
+A red desert canyon. Hard ground lies high, and a sea of dunes is sunk between its rims. You race on the rims, fly off them and surf the sand. Open **map-redwater.blend** in Blender 5.3.1. It is still a layout in plain shapes and colors. **How it looks when it's finished** is in [look](look/README.md): one finished corner and the kit for the rest.
 
 ![Redwater with its roads, tower squares and loot](renders/plan.png)
 

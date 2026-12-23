@@ -181,7 +181,7 @@ def kennel():
   # three quick ones and a proper throw. He turns no page and lifts one brow
   t=f-1;a=0;p=keys(t,[(0,0),(5,1),(8,0),(13,1),(16,0),(22,1),(29,0)]);return yoyo(octo({'root':I4},a,br=smoothstep(3,8,t)*(1-smoothstep(22,28,t)),jolt=.8*sin(t*1.3)*(1-t/29)),.05+.21*p,-90*t if t<29 else -2610+0,-7+22*(p-.5)*(1 if 0<t<29 else 0)+11*(1 if 0<t<29 else 0)*0,.10*sin(t*.7)*(1-t/29))
  clip(rig,'KrakenKennel_Read',73,lambda f:move(rig,idle(f)),2);clip(rig,'KrakenKennel_Throw',30,lambda f:move(rig,fire(f)),1);rest(rig);return root
-KEEP=('dog_head','dog_jaw','oct_head','oct_paper');LODS={'KrakenArm_Mesh':(.32,.10),'KrakenKennel_Mesh':(.30,.10)}
+KEEP=('dog_head','dog_jaw','oct_head','oct_paper');LODS={'KrakenArm_Mesh':(.32,.12),'KrakenKennel_Mesh':(.30,.10)}
 def build_kraken(layout=True):
  for n,fn,p in(('01 Kraken arm walking the dog',kraken_arm,(0,0,0)),('02 Reading on the kennel',kennel,(-6,0,0))):
   collection(n);r=fn()

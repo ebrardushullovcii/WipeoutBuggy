@@ -40,8 +40,8 @@ w0=H1+d*.35;timber_(w0,w0+d*1.35,(.44,.24),steel,.03)
 for a in(0,1):
  for s in(1,-1):timber_(w0+d*(1.25+.12)+t*s*.18,w0+d*2.15+t*s*.54,(.36,.25),steel,.03)
 done('R3_Arm2',E1,'R3_Arm1')
-for k in range(4):lifering(V((-4.55,-2.6,.30+k*.46)),Z,.95,.25,22,7,red if k%2 else orange,cream)
-rod((-4.55,-2.6,0),(-4.55,-2.6,2.2),.10,steel,8);done('R3_Rings',(-4.55,-2.6,0),'R3_Station')
+for k in range(4):lifering(V((4.98,2.95,.30+k*.46)),Z,.95,.25,22,7,red if k%2 else orange,cream)
+rod((4.98,2.95,0),(4.98,2.95,2.2),.10,steel,8);done('R3_Rings',(4.98,2.95,0),'R3_Station')
 # 4 life jackets
 R=[];n=36                                                    # his own: open at the front, because it doesn't close
 for k,z in enumerate([8.55+3.05*q/12 for q in range(13)]):
@@ -58,7 +58,7 @@ def jacket(p,k,d):
  pipe(catmull([p+u*-.42*k+Z*.5*k,p+u*-.2*k+Z*.95*k,p+u*.2*k+Z*.95*k,p+u*.42*k+Z*.5*k],3),.12*k,orange,7);box(p+d*.20*k,(.20*k,.1*k,.16*k),yellow,.01,(u,d,Z))
 for sx in(1,-1):
  for sy in(1,-1):
-  for z,k in((4.55,.95),(3.05,.95)):t=z/DECK_Z;p=FOOT(sx,sy).lerp(TOP(sx,sy),t);jacket(V((sx*4.32,p.y*.92+sy*.1,z)),k,(sx,sy*.25,0))
+  for z,k in((4.55,.95),(3.05,.95)):jacket(V((sx*3.43,sy*4.18,z)),k,(0,sy,0))
 done('R4_Jackets',O,'LP_Base')
 # 5 and 6: the helicopter
 def heli(pre,c,k,parent,ladder):

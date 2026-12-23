@@ -14,14 +14,14 @@ bigger(None,1);start()
 # ---- two swimming lane ropes mark the way through. They always stay
 def guide_line():
  "inner edge of the right-hand side, back to front: straight between the legs, opening like a funnel at both ends"
- return [(4.15,5.9),(3.62,5.0),(3.16,4.2),(2.93,3.5),(2.88,2.6)]+[(2.88,y) for y in(1.3,0,-1.3)]+[(2.88,-2.6),(2.93,-3.9),(3.16,-5.0),(3.62,-5.9),(4.15,-6.7)]
+ return [(5.0,7.15),(4.45,6.0),(3.86,4.75),(3.28,3.55),(2.92,2.6)]+[(2.88,y) for y in(1.3,0,-1.3)]+[(2.92,-2.6),(3.28,-3.55),(3.86,-4.75),(4.45,-6.0),(5.0,-7.15)]
 for s in(1,-1):
  L_=catmull([V((s*(x+.12),y,.30)) for x,y in guide_line()],5);pipe(L_[::2],.07,rope,5);acc=0
  for i in range(1,len(L_)):
   acc+=(L_[i]-L_[i-1]).length
   if acc>.50:
    acc=0;k=round((L_[i].y+8)/.5);d=(L_[min(i+1,len(L_)-1)]-L_[i-1]).normalized();m=red if int((L_[i].y+8)//1.5)%2 else cream;lat(L_[i]-d*.20,d,[(0,.12),(.04,.27),(.36,.27),(.40,.12)],m,10)
- for y in(5.9,-6.7):p=V((s*4.27,y,0));lat(p-Z*.05,Z,[(0,.40),(.10,.44),(.34,.36),(.46,.16)],navy,14)
+ for y in(7.15,-7.15):p=V((s*5.12,y,0));lat(p-Z*.05,Z,[(0,.40),(.10,.44),(.34,.36),(.46,.16)],navy,14)
 done('LP_Base',O)
 # ---- the chair. Everything that stands on the ground is beside the way through
 FOOT=lambda sx,sy:V((sx*3.78,sy*3.45,0));TOP=lambda sx,sy:V((sx*3.12,sy*2.05+.2,DECK_Z-.1))

@@ -1,0 +1,3188 @@
+{
+ "units": "metres, Z up, front -Y, origin on the ground in the middle of the way through",
+ "base": [
+  "LP_Base",
+  "LP_Torso",
+  "LP_Head",
+  "LP_Tusks",
+  "LP_Pad_L",
+  "LP_Pad_R",
+  "LP_Eye_L",
+  "LP_Eye_R",
+  "LP_Lid_L",
+  "LP_Lid_R",
+  "LP_Brow_L",
+  "LP_Brow_R",
+  "LP_Cord",
+  "LP_Cord_L",
+  "LP_Cord_R",
+  "LP_UpArm_R",
+  "LP_Flipper_R",
+  "LP_UpArm_L",
+  "LP_Flipper_L",
+  "LP_Ring",
+  "LP_Body",
+  "LP_Tail_L",
+  "LP_Tail_R",
+  "LP_Whistle",
+  "LP_Legs",
+  "LP_Platform",
+  "LP_Roof",
+  "LP_Slide",
+  "LP_Cap"
+ ],
+ "rule": "A part shows if both paths show it. Start with base, apply Beach patrol 1 upwards, then Rescue 1 upwards. A part that one path has hidden stays hidden.",
+ "beach_patrol": {
+  "1": {
+   "show": [
+    "P1_Rack",
+    "P1_Slide"
+   ],
+   "hide": []
+  },
+  "2": {
+   "show": [
+    "P2_SwimCap"
+   ],
+   "hide": [
+    "LP_Cap"
+   ]
+  },
+  "3": {
+   "show": [
+    "P3_Barbell",
+    "P3_Body",
+    "P3_Flipper_L",
+    "P3_Flipper_R",
+    "P3_Gym",
+    "P3_UpArm_L",
+    "P3_UpArm_R"
+   ],
+   "hide": [
+    "LP_Body",
+    "LP_Flipper_L",
+    "LP_Flipper_R",
+    "LP_Ring",
+    "LP_UpArm_L",
+    "LP_UpArm_R"
+   ]
+  },
+  "4": {
+   "show": [
+    "P4_Board",
+    "P4_Stand"
+   ],
+   "hide": [
+    "LP_Slide"
+   ]
+  },
+  "5": {
+   "show": [
+    "P5_Barrier_L",
+    "P5_Barrier_R",
+    "P5_Flag_1",
+    "P5_Flag_2",
+    "P5_Flag_3",
+    "P5_Flag_4",
+    "P5_Sign"
+   ],
+   "hide": []
+  },
+  "6": {
+   "show": [
+    "P6_Backpack",
+    "P6_Body",
+    "P6_Cape",
+    "P6_Flipper_L",
+    "P6_Flipper_R",
+    "P6_Tail",
+    "P6_UpArm_L",
+    "P6_UpArm_R",
+    "P6_Whistle"
+   ],
+   "hide": [
+    "LP_Legs",
+    "LP_Platform",
+    "LP_Tail_L",
+    "LP_Tail_R",
+    "LP_Whistle",
+    "P1_Rack",
+    "P1_Slide",
+    "P3_Barbell",
+    "P3_Body",
+    "P3_Flipper_L",
+    "P3_Flipper_R",
+    "P3_Gym",
+    "P3_UpArm_L",
+    "P3_UpArm_R",
+    "P4_Board",
+    "P4_Stand",
+    "P5_Barrier_L",
+    "P5_Barrier_R",
+    "P5_Flag_1",
+    "P5_Flag_2",
+    "P5_Flag_3",
+    "P5_Flag_4",
+    "P5_Sign"
+   ]
+  }
+ },
+ "rescue": {
+  "1": {
+   "show": [
+    "R1_Kit"
+   ],
+   "hide": []
+  },
+  "2": {
+   "show": [
+    "R2_BusStop",
+    "R2_TaxiSign"
+   ],
+   "hide": []
+  },
+  "3": {
+   "show": [
+    "R3_Arm1",
+    "R3_Arm2",
+    "R3_ArmBase",
+    "R3_Rings",
+    "R3_Station"
+   ],
+   "hide": []
+  },
+  "4": {
+   "show": [
+    "R4_Jacket",
+    "R4_Jackets"
+   ],
+   "hide": []
+  },
+  "5": {
+   "show": [
+    "R5_Heli",
+    "R5_Rotor",
+    "R5_TailRotor"
+   ],
+   "hide": []
+  },
+  "6": {
+   "show": [
+    "R6_Halo",
+    "R6_Heli",
+    "R6_Pad",
+    "R6_Rotor",
+    "R6_TailRotor",
+    "R6_TaxiSign",
+    "R6_Wing_L",
+    "R6_Wing_R"
+   ],
+   "hide": [
+    "LP_Roof",
+    "R2_TaxiSign",
+    "R5_Heli",
+    "R5_Rotor",
+    "R5_TailRotor"
+   ]
+  }
+ },
+ "visible": {
+  "0,0": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap"
+  ],
+  "0,1": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "R1_Kit"
+  ],
+  "0,2": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop"
+  ],
+  "0,3": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings"
+  ],
+  "0,4": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings",
+   "R4_Jacket",
+   "R4_Jackets"
+  ],
+  "0,5": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings",
+   "R4_Jacket",
+   "R4_Jackets",
+   "R5_Heli",
+   "R5_Rotor",
+   "R5_TailRotor"
+  ],
+  "0,6": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Slide",
+   "LP_Cap",
+   "R1_Kit",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings",
+   "R4_Jacket",
+   "R4_Jackets",
+   "R6_Pad",
+   "R6_Heli",
+   "R6_Rotor",
+   "R6_TailRotor",
+   "R6_Halo",
+   "R6_Wing_L",
+   "R6_Wing_R",
+   "R6_TaxiSign"
+  ],
+  "1,0": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "P1_Slide",
+   "P1_Rack"
+  ],
+  "1,1": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "P1_Slide",
+   "P1_Rack",
+   "R1_Kit"
+  ],
+  "1,2": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "P1_Slide",
+   "P1_Rack",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop"
+  ],
+  "1,3": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "P1_Slide",
+   "P1_Rack",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings"
+  ],
+  "1,4": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "P1_Slide",
+   "P1_Rack",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings",
+   "R4_Jacket",
+   "R4_Jackets"
+  ],
+  "1,5": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "LP_Cap",
+   "P1_Slide",
+   "P1_Rack",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings",
+   "R4_Jacket",
+   "R4_Jackets",
+   "R5_Heli",
+   "R5_Rotor",
+   "R5_TailRotor"
+  ],
+  "1,6": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Slide",
+   "LP_Cap",
+   "P1_Slide",
+   "P1_Rack",
+   "R1_Kit",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings",
+   "R4_Jacket",
+   "R4_Jackets",
+   "R6_Pad",
+   "R6_Heli",
+   "R6_Rotor",
+   "R6_TailRotor",
+   "R6_Halo",
+   "R6_Wing_L",
+   "R6_Wing_R",
+   "R6_TaxiSign"
+  ],
+  "2,0": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap"
+  ],
+  "2,1": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "R1_Kit"
+  ],
+  "2,2": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop"
+  ],
+  "2,3": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings"
+  ],
+  "2,4": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings",
+   "R4_Jacket",
+   "R4_Jackets"
+  ],
+  "2,5": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings",
+   "R4_Jacket",
+   "R4_Jackets",
+   "R5_Heli",
+   "R5_Rotor",
+   "R5_TailRotor"
+  ],
+  "2,6": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_UpArm_R",
+   "LP_Flipper_R",
+   "LP_UpArm_L",
+   "LP_Flipper_L",
+   "LP_Ring",
+   "LP_Body",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Slide",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "R1_Kit",
+   "R2_BusStop",
+   "R3_Station",
+   "R3_ArmBase",
+   "R3_Arm1",
+   "R3_Arm2",
+   "R3_Rings",
+   "R4_Jacket",
+   "R4_Jackets",
+   "R6_Pad",
+   "R6_Heli",
+   "R6_Rotor",
+   "R6_TailRotor",
+   "R6_Halo",
+   "R6_Wing_L",
+   "R6_Wing_R",
+   "R6_TaxiSign"
+  ],
+  "3,0": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "P3_Body",
+   "P3_UpArm_L",
+   "P3_Flipper_L",
+   "P3_UpArm_R",
+   "P3_Flipper_R",
+   "P3_Barbell",
+   "P3_Gym"
+  ],
+  "3,1": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "P3_Body",
+   "P3_UpArm_L",
+   "P3_Flipper_L",
+   "P3_UpArm_R",
+   "P3_Flipper_R",
+   "P3_Barbell",
+   "P3_Gym",
+   "R1_Kit"
+  ],
+  "3,2": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "LP_Slide",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "P3_Body",
+   "P3_UpArm_L",
+   "P3_Flipper_L",
+   "P3_UpArm_R",
+   "P3_Flipper_R",
+   "P3_Barbell",
+   "P3_Gym",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop"
+  ],
+  "4,0": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "P3_Body",
+   "P3_UpArm_L",
+   "P3_Flipper_L",
+   "P3_UpArm_R",
+   "P3_Flipper_R",
+   "P3_Barbell",
+   "P3_Gym",
+   "P4_Board",
+   "P4_Stand"
+  ],
+  "4,1": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "P3_Body",
+   "P3_UpArm_L",
+   "P3_Flipper_L",
+   "P3_UpArm_R",
+   "P3_Flipper_R",
+   "P3_Barbell",
+   "P3_Gym",
+   "P4_Board",
+   "P4_Stand",
+   "R1_Kit"
+  ],
+  "4,2": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "P3_Body",
+   "P3_UpArm_L",
+   "P3_Flipper_L",
+   "P3_UpArm_R",
+   "P3_Flipper_R",
+   "P3_Barbell",
+   "P3_Gym",
+   "P4_Board",
+   "P4_Stand",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop"
+  ],
+  "5,0": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "P3_Body",
+   "P3_UpArm_L",
+   "P3_Flipper_L",
+   "P3_UpArm_R",
+   "P3_Flipper_R",
+   "P3_Barbell",
+   "P3_Gym",
+   "P4_Board",
+   "P4_Stand",
+   "P5_Flag_1",
+   "P5_Flag_2",
+   "P5_Flag_3",
+   "P5_Flag_4",
+   "P5_Barrier_L",
+   "P5_Barrier_R",
+   "P5_Sign"
+  ],
+  "5,1": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "P3_Body",
+   "P3_UpArm_L",
+   "P3_Flipper_L",
+   "P3_UpArm_R",
+   "P3_Flipper_R",
+   "P3_Barbell",
+   "P3_Gym",
+   "P4_Board",
+   "P4_Stand",
+   "P5_Flag_1",
+   "P5_Flag_2",
+   "P5_Flag_3",
+   "P5_Flag_4",
+   "P5_Barrier_L",
+   "P5_Barrier_R",
+   "P5_Sign",
+   "R1_Kit"
+  ],
+  "5,2": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Tail_L",
+   "LP_Tail_R",
+   "LP_Whistle",
+   "LP_Legs",
+   "LP_Platform",
+   "LP_Roof",
+   "P1_Slide",
+   "P1_Rack",
+   "P2_SwimCap",
+   "P3_Body",
+   "P3_UpArm_L",
+   "P3_Flipper_L",
+   "P3_UpArm_R",
+   "P3_Flipper_R",
+   "P3_Barbell",
+   "P3_Gym",
+   "P4_Board",
+   "P4_Stand",
+   "P5_Flag_1",
+   "P5_Flag_2",
+   "P5_Flag_3",
+   "P5_Flag_4",
+   "P5_Barrier_L",
+   "P5_Barrier_R",
+   "P5_Sign",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop"
+  ],
+  "6,0": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Roof",
+   "P2_SwimCap",
+   "P6_Body",
+   "P6_Tail",
+   "P6_UpArm_L",
+   "P6_Flipper_L",
+   "P6_UpArm_R",
+   "P6_Flipper_R",
+   "P6_Whistle",
+   "P6_Cape",
+   "P6_Backpack"
+  ],
+  "6,1": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Roof",
+   "P2_SwimCap",
+   "P6_Body",
+   "P6_Tail",
+   "P6_UpArm_L",
+   "P6_Flipper_L",
+   "P6_UpArm_R",
+   "P6_Flipper_R",
+   "P6_Whistle",
+   "P6_Cape",
+   "P6_Backpack",
+   "R1_Kit"
+  ],
+  "6,2": [
+   "LP_Base",
+   "LP_Torso",
+   "LP_Head",
+   "LP_Tusks",
+   "LP_Pad_L",
+   "LP_Pad_R",
+   "LP_Eye_L",
+   "LP_Eye_R",
+   "LP_Lid_L",
+   "LP_Lid_R",
+   "LP_Brow_L",
+   "LP_Brow_R",
+   "LP_Cord",
+   "LP_Cord_L",
+   "LP_Cord_R",
+   "LP_Roof",
+   "P2_SwimCap",
+   "P6_Body",
+   "P6_Tail",
+   "P6_UpArm_L",
+   "P6_Flipper_L",
+   "P6_UpArm_R",
+   "P6_Flipper_R",
+   "P6_Whistle",
+   "P6_Cape",
+   "P6_Backpack",
+   "R1_Kit",
+   "R2_TaxiSign",
+   "R2_BusStop"
+  ]
+ },
+ "triangles": {
+  "0,0": [
+   43332,
+   18194,
+   6623
+  ],
+  "0,1": [
+   44900,
+   18852,
+   6825
+  ],
+  "0,2": [
+   61604,
+   25866,
+   9104
+  ],
+  "0,3": [
+   67924,
+   28516,
+   10213
+  ],
+  "0,4": [
+   76040,
+   31923,
+   11266
+  ],
+  "0,5": [
+   80942,
+   33979,
+   12020
+  ],
+  "0,6": [
+   84308,
+   35392,
+   12612
+  ],
+  "1,0": [
+   47356,
+   19882,
+   7144
+  ],
+  "1,1": [
+   48924,
+   20540,
+   7346
+  ],
+  "1,2": [
+   65628,
+   27554,
+   9625
+  ],
+  "1,3": [
+   71948,
+   30204,
+   10734
+  ],
+  "1,4": [
+   80064,
+   33611,
+   11787
+  ],
+  "1,5": [
+   84966,
+   35667,
+   12541
+  ],
+  "1,6": [
+   88332,
+   37080,
+   13133
+  ],
+  "2,0": [
+   48866,
+   20517,
+   7341
+  ],
+  "2,1": [
+   50434,
+   21175,
+   7543
+  ],
+  "2,2": [
+   67138,
+   28189,
+   9822
+  ],
+  "2,3": [
+   73458,
+   30839,
+   10931
+  ],
+  "2,4": [
+   81574,
+   34246,
+   11984
+  ],
+  "2,5": [
+   86476,
+   36302,
+   12738
+  ],
+  "2,6": [
+   89842,
+   37715,
+   13330
+  ],
+  "3,0": [
+   56208,
+   23598,
+   8175
+  ],
+  "3,1": [
+   57776,
+   24256,
+   8377
+  ],
+  "3,2": [
+   74480,
+   31270,
+   10656
+  ],
+  "4,0": [
+   62920,
+   26416,
+   9098
+  ],
+  "4,1": [
+   64488,
+   27074,
+   9300
+  ],
+  "4,2": [
+   81192,
+   34088,
+   11579
+  ],
+  "5,0": [
+   67976,
+   28530,
+   10146
+  ],
+  "5,1": [
+   69544,
+   29188,
+   10348
+  ],
+  "5,2": [
+   86248,
+   36202,
+   12627
+  ],
+  "6,0": [
+   49930,
+   20967,
+   7392
+  ],
+  "6,1": [
+   51498,
+   21625,
+   7594
+  ],
+  "6,2": [
+   68202,
+   28639,
+   9873
+  ]
+ },
+ "parts": {
+  "LP_Base": {
+   "parent": null,
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Legs": {
+   "parent": "LP_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Platform": {
+   "parent": "LP_Legs",
+   "position": [
+    0.0,
+    0.0,
+    6.35
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    6.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Roof": {
+   "parent": "LP_Base",
+   "position": [
+    0.0,
+    3.2,
+    16.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    3.2,
+    16.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Slide": {
+   "parent": "LP_Platform",
+   "position": [
+    3.35,
+    1.1,
+    0.27
+   ],
+   "pivot_on_the_tower": [
+    3.35,
+    1.1,
+    6.62
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Torso": {
+   "parent": "LP_Base",
+   "position": [
+    0.0,
+    0.25,
+    7.13
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.25,
+    7.13
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Body": {
+   "parent": "LP_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.25,
+    7.13
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Tail_L": {
+   "parent": "LP_Base",
+   "position": [
+    0.8,
+    -2.35,
+    7.42
+   ],
+   "pivot_on_the_tower": [
+    0.8,
+    -2.35,
+    7.42
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Tail_R": {
+   "parent": "LP_Base",
+   "position": [
+    -0.8,
+    -2.35,
+    7.42
+   ],
+   "pivot_on_the_tower": [
+    -0.8,
+    -2.35,
+    7.42
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Head": {
+   "parent": "LP_Torso",
+   "position": [
+    0.0,
+    -0.15,
+    5.47
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.1,
+    12.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Tusks": {
+   "parent": "LP_Head",
+   "position": [
+    0.0,
+    -2.05,
+    0.85
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -1.95,
+    13.45
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Pad_L": {
+   "parent": "LP_Head",
+   "position": [
+    0.74,
+    -1.66,
+    1.03
+   ],
+   "pivot_on_the_tower": [
+    0.74,
+    -1.56,
+    13.63
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Pad_R": {
+   "parent": "LP_Head",
+   "position": [
+    -0.74,
+    -1.66,
+    1.03
+   ],
+   "pivot_on_the_tower": [
+    -0.74,
+    -1.56,
+    13.63
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Eye_L": {
+   "parent": "LP_Head",
+   "position": [
+    0.8,
+    -1.38,
+    1.81
+   ],
+   "pivot_on_the_tower": [
+    0.8,
+    -1.28,
+    14.41
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Lid_L": {
+   "parent": "LP_Head",
+   "position": [
+    0.8,
+    -1.38,
+    1.81
+   ],
+   "pivot_on_the_tower": [
+    0.8,
+    -1.28,
+    14.41
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Brow_L": {
+   "parent": "LP_Head",
+   "position": [
+    0.78,
+    -1.54,
+    2.23
+   ],
+   "pivot_on_the_tower": [
+    0.78,
+    -1.44,
+    14.83
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Eye_R": {
+   "parent": "LP_Head",
+   "position": [
+    -0.8,
+    -1.38,
+    1.81
+   ],
+   "pivot_on_the_tower": [
+    -0.8,
+    -1.28,
+    14.41
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Lid_R": {
+   "parent": "LP_Head",
+   "position": [
+    -0.8,
+    -1.38,
+    1.81
+   ],
+   "pivot_on_the_tower": [
+    -0.8,
+    -1.28,
+    14.41
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Brow_R": {
+   "parent": "LP_Head",
+   "position": [
+    -0.78,
+    -1.54,
+    2.23
+   ],
+   "pivot_on_the_tower": [
+    -0.78,
+    -1.44,
+    14.83
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Cap": {
+   "parent": "LP_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.1,
+    12.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Whistle": {
+   "parent": "LP_Torso",
+   "position": [
+    0.0,
+    -3.55,
+    3.22
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -3.3,
+    10.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Cord_L": {
+   "parent": "LP_Torso",
+   "position": [
+    1.0689,
+    -2.1326,
+    4.82
+   ],
+   "pivot_on_the_tower": [
+    1.0689,
+    -1.8826,
+    11.95
+   ],
+   "rotation_wxyz": [
+    0.5095,
+    0.69714,
+    -0.50439,
+    0.0
+   ],
+   "length": 2.0798
+  },
+  "LP_Cord_R": {
+   "parent": "LP_Torso",
+   "position": [
+    -1.1073,
+    -2.1965,
+    4.82
+   ],
+   "pivot_on_the_tower": [
+    -1.1073,
+    -1.9465,
+    11.95
+   ],
+   "rotation_wxyz": [
+    0.50668,
+    0.67868,
+    0.53167,
+    -0.0
+   ],
+   "length": 2.0553
+  },
+  "LP_Cord": {
+   "parent": "LP_Torso",
+   "position": [
+    0.0,
+    -0.15,
+    5.47
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.1,
+    12.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_UpArm_R": {
+   "parent": "LP_Torso",
+   "position": [
+    -2.2,
+    -0.8,
+    4.42
+   ],
+   "pivot_on_the_tower": [
+    -2.2,
+    -0.55,
+    11.55
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Flipper_R": {
+   "parent": "LP_UpArm_R",
+   "position": [
+    -1.0893,
+    -0.3683,
+    0.0188
+   ],
+   "pivot_on_the_tower": [
+    -3.2893,
+    -0.9183,
+    11.5688
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_UpArm_L": {
+   "parent": "LP_Torso",
+   "position": [
+    2.2,
+    -0.8,
+    4.42
+   ],
+   "pivot_on_the_tower": [
+    2.2,
+    -0.55,
+    11.55
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Flipper_L": {
+   "parent": "LP_UpArm_L",
+   "position": [
+    1.1058,
+    -0.1588,
+    -0.2729
+   ],
+   "pivot_on_the_tower": [
+    3.3058,
+    -0.7088,
+    11.2771
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "LP_Ring": {
+   "parent": "LP_Flipper_L",
+   "position": [
+    1.1442,
+    -1.8412,
+    -2.5271
+   ],
+   "pivot_on_the_tower": [
+    4.45,
+    -2.55,
+    8.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P1_Slide": {
+   "parent": "LP_Platform",
+   "position": [
+    -3.35,
+    1.1,
+    0.27
+   ],
+   "pivot_on_the_tower": [
+    -3.35,
+    1.1,
+    6.62
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P1_Rack": {
+   "parent": "LP_Platform",
+   "position": [
+    -3.75,
+    0.9,
+    0.2
+   ],
+   "pivot_on_the_tower": [
+    -3.75,
+    0.9,
+    6.55
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P2_SwimCap": {
+   "parent": "LP_Head",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.1,
+    12.6
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P3_Body": {
+   "parent": "LP_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.25,
+    7.13
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P3_UpArm_L": {
+   "parent": "LP_Torso",
+   "position": [
+    2.2,
+    -0.8,
+    4.42
+   ],
+   "pivot_on_the_tower": [
+    2.2,
+    -0.55,
+    11.55
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P3_Flipper_L": {
+   "parent": "P3_UpArm_L",
+   "position": [
+    1.5643,
+    -0.0496,
+    0.6078
+   ],
+   "pivot_on_the_tower": [
+    3.7643,
+    -0.5996,
+    12.1578
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P3_UpArm_R": {
+   "parent": "LP_Torso",
+   "position": [
+    -2.2,
+    -0.8,
+    4.42
+   ],
+   "pivot_on_the_tower": [
+    -2.2,
+    -0.55,
+    11.55
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P3_Flipper_R": {
+   "parent": "P3_UpArm_R",
+   "position": [
+    -1.5643,
+    -0.0496,
+    0.6078
+   ],
+   "pivot_on_the_tower": [
+    -3.7643,
+    -0.5996,
+    12.1578
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P3_Barbell": {
+   "parent": "LP_Torso",
+   "position": [
+    0.0,
+    -1.5,
+    9.82
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -1.25,
+    16.95
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P3_Gym": {
+   "parent": "LP_Platform",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    6.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P4_Board": {
+   "parent": "LP_Platform",
+   "position": [
+    3.2,
+    0.6,
+    0.35
+   ],
+   "pivot_on_the_tower": [
+    3.2,
+    0.6,
+    6.7
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P4_Stand": {
+   "parent": "LP_Platform",
+   "position": [
+    3.2,
+    0.6,
+    0.35
+   ],
+   "pivot_on_the_tower": [
+    3.2,
+    0.6,
+    6.7
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P5_Flag_1": {
+   "parent": "LP_Base",
+   "position": [
+    3.95,
+    -3.05,
+    4.05
+   ],
+   "pivot_on_the_tower": [
+    3.95,
+    -3.05,
+    4.05
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P5_Flag_2": {
+   "parent": "LP_Base",
+   "position": [
+    -3.95,
+    -3.05,
+    4.05
+   ],
+   "pivot_on_the_tower": [
+    -3.95,
+    -3.05,
+    4.05
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P5_Flag_3": {
+   "parent": "LP_Base",
+   "position": [
+    3.95,
+    3.55,
+    4.05
+   ],
+   "pivot_on_the_tower": [
+    3.95,
+    3.55,
+    4.05
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P5_Flag_4": {
+   "parent": "LP_Base",
+   "position": [
+    -3.95,
+    3.55,
+    4.05
+   ],
+   "pivot_on_the_tower": [
+    -3.95,
+    3.55,
+    4.05
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P5_Barrier_L": {
+   "parent": "LP_Base",
+   "position": [
+    3.35,
+    -3.55,
+    3.25
+   ],
+   "pivot_on_the_tower": [
+    3.35,
+    -3.55,
+    3.25
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P5_Barrier_R": {
+   "parent": "LP_Base",
+   "position": [
+    -3.35,
+    -3.55,
+    3.25
+   ],
+   "pivot_on_the_tower": [
+    -3.35,
+    -3.55,
+    3.25
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P5_Sign": {
+   "parent": "LP_Platform",
+   "position": [
+    0.0,
+    -3.02,
+    -1.52
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -3.02,
+    4.83
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P6_Body": {
+   "parent": "LP_Torso",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.25,
+    7.13
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P6_Tail": {
+   "parent": "LP_Base",
+   "position": [
+    0.0,
+    0.1,
+    7.4
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.1,
+    7.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P6_UpArm_R": {
+   "parent": "LP_Torso",
+   "position": [
+    -2.2,
+    -0.8,
+    4.42
+   ],
+   "pivot_on_the_tower": [
+    -2.2,
+    -0.55,
+    11.55
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P6_Flipper_R": {
+   "parent": "P6_UpArm_R",
+   "position": [
+    -1.3261,
+    -0.2472,
+    0.1476
+   ],
+   "pivot_on_the_tower": [
+    -3.5261,
+    -0.7972,
+    11.6976
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P6_UpArm_L": {
+   "parent": "LP_Torso",
+   "position": [
+    2.2,
+    -0.8,
+    4.42
+   ],
+   "pivot_on_the_tower": [
+    2.2,
+    -0.55,
+    11.55
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P6_Flipper_L": {
+   "parent": "P6_UpArm_L",
+   "position": [
+    1.3926,
+    -0.3458,
+    0.0859
+   ],
+   "pivot_on_the_tower": [
+    3.5926,
+    -0.8958,
+    11.6359
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P6_Whistle": {
+   "parent": "LP_Torso",
+   "position": [
+    0.0,
+    -3.55,
+    3.22
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -3.3,
+    10.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P6_Cape": {
+   "parent": "P6_Body",
+   "position": [
+    0.0,
+    1.15,
+    5.17
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.4,
+    12.3
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "P6_Backpack": {
+   "parent": "LP_Torso",
+   "position": [
+    0.0,
+    3.1,
+    2.07
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    3.35,
+    9.2
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R1_Kit": {
+   "parent": "LP_Base",
+   "position": [
+    0.0,
+    4.55,
+    9.35
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    4.55,
+    9.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R2_TaxiSign": {
+   "parent": "LP_Roof",
+   "position": [
+    0.0,
+    -1.45,
+    1.35
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    1.75,
+    17.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R2_BusStop": {
+   "parent": "LP_Base",
+   "position": [
+    -4.75,
+    2.45,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    -4.75,
+    2.45,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R3_Station": {
+   "parent": "LP_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R3_ArmBase": {
+   "parent": "R3_Station",
+   "position": [
+    4.35,
+    2.9,
+    5.75
+   ],
+   "pivot_on_the_tower": [
+    4.35,
+    2.9,
+    5.75
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R3_Arm1": {
+   "parent": "R3_ArmBase",
+   "position": [
+    0.0,
+    0.0,
+    0.35
+   ],
+   "pivot_on_the_tower": [
+    4.35,
+    2.9,
+    6.1
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R3_Arm2": {
+   "parent": "R3_Arm1",
+   "position": [
+    1.35,
+    0.3,
+    2.4
+   ],
+   "pivot_on_the_tower": [
+    5.7,
+    3.2,
+    8.5
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R3_Rings": {
+   "parent": "R3_Station",
+   "position": [
+    4.98,
+    2.95,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    4.98,
+    2.95,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R4_Jacket": {
+   "parent": "LP_Torso",
+   "position": [
+    0.0,
+    -0.15,
+    3.17
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.1,
+    10.3
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R4_Jackets": {
+   "parent": "LP_Base",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R5_Heli": {
+   "parent": "LP_Platform",
+   "position": [
+    -4.4,
+    -1.2,
+    13.05
+   ],
+   "pivot_on_the_tower": [
+    -4.4,
+    -1.2,
+    19.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R5_Rotor": {
+   "parent": "R5_Heli",
+   "position": [
+    0.0,
+    0.05,
+    1.72
+   ],
+   "pivot_on_the_tower": [
+    -4.4,
+    -1.15,
+    21.12
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R5_TailRotor": {
+   "parent": "R5_Heli",
+   "position": [
+    0.16,
+    3.35,
+    1.05
+   ],
+   "pivot_on_the_tower": [
+    -4.24,
+    2.15,
+    20.45
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R6_Pad": {
+   "parent": "LP_Head",
+   "position": [
+    0.0,
+    0.1,
+    4.2
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    0.2,
+    16.8
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R6_Heli": {
+   "parent": "R6_Pad",
+   "position": [
+    0.0,
+    -0.35,
+    2.75
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -0.15,
+    19.55
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R6_Rotor": {
+   "parent": "R6_Heli",
+   "position": [
+    0.0,
+    0.0725,
+    2.494
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    -0.0775,
+    22.044
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R6_TailRotor": {
+   "parent": "R6_Heli",
+   "position": [
+    0.232,
+    4.8575,
+    1.5225
+   ],
+   "pivot_on_the_tower": [
+    0.232,
+    4.7075,
+    21.0725
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R6_Halo": {
+   "parent": "LP_Base",
+   "position": [
+    0.0,
+    2.05,
+    14.3
+   ],
+   "pivot_on_the_tower": [
+    0.0,
+    2.05,
+    14.3
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R6_Wing_L": {
+   "parent": "LP_Base",
+   "position": [
+    2.35,
+    2.55,
+    12.3
+   ],
+   "pivot_on_the_tower": [
+    2.35,
+    2.55,
+    12.3
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R6_Wing_R": {
+   "parent": "LP_Base",
+   "position": [
+    -2.35,
+    2.55,
+    12.3
+   ],
+   "pivot_on_the_tower": [
+    -2.35,
+    2.55,
+    12.3
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R6_TaxiSign": {
+   "parent": "R6_Pad",
+   "position": [
+    -3.1,
+    -1.9,
+    1.55
+   ],
+   "pivot_on_the_tower": [
+    -3.1,
+    -1.7,
+    18.35
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "collision": {
+  "LP_Col_Side_L": {
+   "shape": "convex",
+   "when": "always"
+  },
+  "P6_Col_Tail_L": {
+   "shape": "convex",
+   "when": "Beach patrol 6"
+  },
+  "LP_Col_Side_R": {
+   "shape": "convex",
+   "when": "always"
+  },
+  "P6_Col_Tail_R": {
+   "shape": "convex",
+   "when": "Beach patrol 6"
+  },
+  "LP_Col_Body": {
+   "shape": "convex",
+   "when": "always"
+  }
+ },
+ "slide_path": [
+  [
+   3.35,
+   1.1,
+   6.62
+  ],
+  [
+   4.029,
+   0.891,
+   6.594
+  ],
+  [
+   4.575,
+   0.309,
+   6.241
+  ],
+  [
+   4.859,
+   -0.554,
+   5.377
+  ],
+  [
+   4.9,
+   -1.55,
+   3.95
+  ],
+  [
+   4.902,
+   -2.539,
+   2.394
+  ],
+  [
+   4.9,
+   -3.425,
+   1.279
+  ],
+  [
+   4.9,
+   -4.196,
+   0.68
+  ],
+  [
+   4.9,
+   -4.85,
+   0.52
+  ],
+  [
+   4.9,
+   -5.349,
+   0.497
+  ]
+ ],
+ "board_tip": [
+  8.5,
+  0.05,
+  5.07
+ ]
+}
