@@ -21,13 +21,13 @@
 namespace
 {
 	/** What the game knows about each of them besides the numbers. Lands is when a hit on the tank counts, Breaks when he changes to his last look, Lasts when he is gone, all as frames of the art. */
-	struct FFreshKind { const TCHAR* Name; EFreshBoss Who; float Lands, Breaks, Lasts, Entrance, Stride; const TCHAR* Arrives; const TCHAR* Beaten; };
+	struct FFreshKind { const TCHAR* Name; EFreshBoss Who; float Lands, Breaks, Lasts, Entrance, Stride; const TCHAR* Arrives; };
 	const FFreshKind FreshKinds[] = {
-		{ TEXT("LordThermidor"), EFreshBoss::Lobster, 34.f, 70.f, 300.f, 110.f, 0.f, TEXT("ThermidorArrives"), TEXT("ThermidorBeaten") },
-		{ TEXT("BigBrenda"), EFreshBoss::Hen, 32.f, 60.f, 190.f, 110.f, 3.4f, TEXT("BrendaArrives"), TEXT("BrendaBeaten") },
-		{ TEXT("ExcessBaggage"), EFreshBoss::Baggage, 36.f, 30.f, 170.f, 110.f, 2.25f, TEXT("BaggageArrives"), TEXT("BaggageBeaten") },
-		{ TEXT("CuckooKlaus"), EFreshBoss::Clock, 32.f, 96.f, 200.f, 120.f, 0.f, TEXT("KlausArrives"), TEXT("KlausBeaten") },
-		{ TEXT("PlanetGouda"), EFreshBoss::Mouse, 38.f, 270.f, 420.f, 120.f, 2.8f, TEXT("GoudaArrives"), TEXT("GoudaBeaten") } };
+		{ TEXT("LordThermidor"), EFreshBoss::Lobster, 34.f, 70.f, 300.f, 110.f, 0.f, TEXT("ThermidorArrives") },
+		{ TEXT("BigBrenda"), EFreshBoss::Hen, 32.f, 60.f, 190.f, 110.f, 3.4f, TEXT("BrendaArrives") },
+		{ TEXT("ExcessBaggage"), EFreshBoss::Baggage, 36.f, 30.f, 170.f, 110.f, 2.25f, TEXT("BaggageArrives") },
+		{ TEXT("CuckooKlaus"), EFreshBoss::Clock, 32.f, 96.f, 200.f, 120.f, 0.f, TEXT("KlausArrives") },
+		{ TEXT("PlanetGouda"), EFreshBoss::Mouse, 38.f, 270.f, 420.f, 120.f, 2.8f, TEXT("GoudaArrives") } };
 	const FFreshKind* KindFor(EFreshBoss Who) { for (const FFreshKind& K : FreshKinds) if (K.Who == Who) return &K; return nullptr; }
 	const FLinearColor WarnColor(1.f, .22f, .05f);
 	/** None of the older bosses' acts, so towers and garden gnomes see that he is busy and nobody takes it for one of theirs. */
@@ -401,7 +401,6 @@ void FFreshBosses::After(float Dt)
 		if (M.Does != "Beaten")
 		{
 			M.Does = "Beaten"; M.Count = 0; M.MarkShare = 0.f; M.Rolls = 0.f; M.From = S->Pos; M.To = FVector(Forward(*S).X, Forward(*S).Y, 0);
-			Round->Noise(Kind.Beaten, S->Pos);
 			if (M.Who == EFreshBoss::Baggage && !Here(EFreshBoss::Baggage)) Hushed.RemoveAll([](const FQuiet& Q) { return Q.bCase; });
 			if (WaitersTo == S->Id) { Crowd->StopAttracting(WaitersCall); WaitersCall = 0; WaitersDue = 0; }
 		}
