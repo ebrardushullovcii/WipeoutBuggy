@@ -39,7 +39,7 @@ The bodies are the same size. Hair and hats make some up to 14 cm taller than th
 
 His upper teeth were painted right up against his nose, which looked like a light band. The same grin now sits lower, with a lip line and clear skin under the nose, like on his icon. Freckles, blush and everything else are the original. This is in `../animated/surfer.blend` and in the crowd.
 
-**Export him with `blender -b -P source/approved.py -- glb`.** The older `../animated/tools/export.py` still reads the old picture in `../source/maps` and would bring the old mouth back.
+The first model `../surfer.blend` and its pictures in `../source/maps` have it too, so no rebuild brings the old mouth back.
 
 To use the corrected face in another file, put `source/maps/surfer-face.png` in place of `face0.png`, or `source/maps/surfer-base.png` in place of `surfer-base`. Both fit the old UVs exactly.
 

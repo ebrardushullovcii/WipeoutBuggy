@@ -22,6 +22,6 @@ if __name__ == "__main__":
     jobs = [(k, i) for k, e in enumerate(effects.LIST) for i in range(e["versions"])
             if not want or any(e["name"].startswith(w) for w in want)]
     t = time.time()
-    with ProcessPoolExecutor(2, initializer=quiet) as pool:
+    with ProcessPoolExecutor(int(os.environ.get("WORKERS", 2)), initializer=quiet) as pool:
         done = list(pool.map(one, jobs, chunksize=2))
     print(f"{len(done)} files, {len(set(done))} sounds, {time.time() - t:.0f} s")

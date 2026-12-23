@@ -1,7 +1,7 @@
 # One surfer, one try. It never holds
 # PLACE 2 262
 W=weapon('ufo');surfers([('Surfer_Clawed',f) for f in(1,7,13)]+[('Surfer_Dropped',4),('Surfer_Dropped',10)],big=(1,15));breakers([('Breaker_Clawed',7)])
-p,d,n=road(PL[0],PL[1]);bp=on(p+d*4.6+n*3.0);h=yaw(-d);cam=on(p+d*12.2-n*.4,5.0);R_=W['UFO']
+p,d,n=road(PL[0],PL[1]);bp=on(p+d*2.6+n*3.7);h=yaw(-d);cam=on(p+d*12.2-n*.4,5.0);R_=W['UFO']
 buggy(bp,h-9,0,0,[([m for m in piece(W['Arcade'],'Arcade_Idle',9)],spot(SPOTS_['Arcade'][0]))])
 def fly(q,clipname,f,a=0,tilt_=(0,0)):M=Matrix.Translation(q)@T(r=(0,0,yaw(cam-q)+a))@T(r=(tilt_[0],tilt_[1],0));put(piece(R_,clipname,f),M);return M
 def hang(M,k,f,low=0,a=0):q=(M@V((0,0,-.66-low)));put(ACTS[k,f],Matrix.Translation(q)@T(r=(0,0,yaw(cam-q)+a)))

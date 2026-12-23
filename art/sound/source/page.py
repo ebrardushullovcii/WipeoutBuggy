@@ -5,7 +5,7 @@ import music_table
 from core import *
 from check import balance
 
-GROUPS = ["Buggy", "Weapons", "Super weapons", "Loot", "Surfers", "Enemies", "Tower breakers", "Boss: surf van", "Boss: board giant", "Water cannon", "Freezer", "Giant fan", "Lightning tower", "Building", "Tower trouble", "Water tank", "XP and waves", "Race", "Race: rivals", "Title and garage", "Menus", "Background"]
+GROUPS = ["Buggy", "Car: monster truck", "Car: motorcycle", "Car: tow truck", "Car: ice cream truck", "Weapons", "Super weapons", "Loot", "Surfers", "Enemies", "Tower breakers", "Boss: surf van", "Boss: board giant", "Water cannon", "Freezer", "Giant fan", "Lightning tower", "Building", "Tower trouble", "Water tank", "XP and waves", "Race", "Race: rivals", "Title and garage", "Menus", "Background"]
 
 
 def peaks(x, k=160):

@@ -19,8 +19,12 @@ TRACKS = [
 LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_battle_3_tune", "music_battle_4_wild", "music_battle_5_boss"]}
 LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
 DEMOS = [
+    dict(file="demo/demo_jingle.wav", title="The ice cream truck's jingle",
+         text="New. First alone, from 24 s on with the battle music. The tune comes back every 6 s in other clothes: organ, music box, waffles, two voices, a duck."),
+    dict(file="demo/demo_cars.wav", title="Five cars, the same short drive",
+         text="New. The buggy, then the monster truck (14 s), the motorcycle (27 s), the tow truck (41 s) and the ice cream truck (55 s). Each one waits, drives through three gears, boosts, jumps, lands and stops."),
     dict(file="demo/demo_race_start.wav", title="The start of a race",
-         text="New. 3, 2, 1, GO into the music. Then a flamingo kart gets bumped, a rocket surfboard flies off, a shark boat comes up from behind on the right, and a bridge lands on two racers."),
+         text="3, 2, 1, GO into the music. Then a flamingo kart gets bumped, a rocket surfboard flies off, a shark boat comes up from behind on the right, and a bridge lands on two racers."),
     dict(file="demo/demo_late_wave_2.wav", title="A late wave with a tower in trouble",
          text="The bell on the right at 20 s says that breakers are smashing a tower on the far side. It is knocked out at 27 s, you park next to it at 36 s. A chest calls at 32 s and leaves at 48 s. Sharks, freezer and fan are the lifted ones."),
     dict(file="demo/demo_late_wave.wav", title="A late wave: six weapons, four towers and Tiny",

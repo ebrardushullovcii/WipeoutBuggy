@@ -238,7 +238,7 @@ def music_report(names):
     found = sorted(f[6:-4] for f in os.listdir(os.path.join(ROOT, "music")) if f.endswith(".wav"))
     names = [n for n in found if not names or any(n.startswith(w) for w in names)]
     print(" " * 78 + "against a finished mix, in dB, 40 Hz to 16 kHz")
-    with ProcessPoolExecutor(2, initializer=quiet) as pool:
+    with ProcessPoolExecutor(int(os.environ.get("WORKERS", 2)), initializer=quiet) as pool:
         res = list(pool.map(check_track, names))
     bad = [b for r in res for b in r[1]]
     for r in res: print(r[0])

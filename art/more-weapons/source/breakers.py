@@ -63,6 +63,30 @@ def pinched(arm,f):
  a=tau*(f-1)/12;s_=sin(a);l,r=max(0,s_),max(0,-s_);q=sin(4*a)
  pose(arm,(4,5*s_,3*q),(0,0,0),(6,0,0),(12,0,2*q),(20,5*s_,10*sin(a)),
   ua=((-.62,-.62,-.46),(.62,-.62,-.46)),fa=((.40,-.42,.80+.03*q),(-.40,-.42,.80-.03*q)),th=((.10,-.62*r-.22,-.90),(-.10,-.62*l-.22,-.90)),ca=((-.10,.62*r+.24,-.86),(.10,.62*l+.24,-.86)),foot=((52,0,10),(52,0,-10)))
-CLIPS={'Breaker_Clawed':(25,clawed,1),'Breaker_Stuck':(49,stuck,1),'Breaker_Pecked':(25,pecked,1),'Breaker_Pinched':(13,pinched,1),'Breaker_Spun':(25,spun,1),'Breaker_Bubble':(49,bubbled,2),'Breaker_Blasted':(25,blasted,1),'Breaker_HotFeet':(13,hotfeet,1),'Breaker_Headbang':(25,headbang,1),'Breaker_Ballet':(97,ballet,2),'Breaker_Dragged':(25,dragged,1),'Breaker_Swatted':(49,swatted,2)}
+def bonked(arm,f):
+ # something touched his hair. Looks up left, looks up right, scratches his head. The beak has a dent now
+ a=tau*(f-1)/72;q=sin(a);w=sin(6*a);u=smoothstep(-.2,.4,q)
+ pose(arm,(0,2*q,7*q),(0,0,0),(-2,0,3*q),(-4,0,6*q),(-20,7*q,34*q),
+  ua=((-.66,-.30,.52),(.62,-.10,-.78)),fa=((.42+.05*w,-.10,.90),(-.45,-.36,-.72)),th=((-.30,-.08,-.95),(.30,-.08,-.95)),ca=((-.04,.10,-1),(.04,.10,-1)),foot=((0,0,-18),(0,0,18)))
+def sawn(arm,f):
+ # the board held. The belt did not. Both hands on his trousers, tiny steps, nobody look
+ a=tau*(f-1)/16;q=sin(a);l,r=max(0,q),max(0,-q);j=sin(2*a)
+ pose(arm,(12,5*q,6*q),(0,0,0),(8,0,0),(10,0,-5*q),(4,0,24*sin(a+.4)),
+  ua=((-.72,.16,-.66),(.72,.16,-.66)),fa=((.52,-.58,-.60+.04*j),(-.52,-.58,-.60+.04*j)),th=((.05,-.40*r-.14,-.96),(-.05,-.40*l-.14,-.96)),ca=((-.12,.40*r+.16,-.94),(.12,.40*l+.16,-.94)),foot=((14*r,0,10),(14*l,0,-10)))
+def shiver(arm,f):
+ # he is not cold. Arms crossed, chin up. The knees say something else
+ a=tau*(f-1)/12;j=sin(3*a);q=sin(4*a)
+ pose(arm,(-3,0,1.6*q),(.012*q,0,0),(-4,0,0),(-6,0,1.5*q),(-9,2.5*q,3*sin(a)),
+  ua=((-.66,-.54,-.52),(.66,-.54,-.52)),fa=((.88,-.42,.10+.03*q),(-.88,-.40,-.08-.03*q)),th=((.10+.09*j,-.22,-.95),(-.10+.09*j,-.22,-.95)),ca=((-.22-.09*j,.22,-.93),(.22-.09*j,.22,-.93)),foot=((0,0,8),(0,0,-8)))
+def frozen(arm,f):
+ # if it has to be an ice block, then at least a good one: both arms up, all muscles. Goes inside IceBlock at 1.55
+ a=tau*(f-1)/24;w=max(0,sin(a))*sin(8*a)
+ pose(arm,(0,.8*w,0),(.018*w,0,0),(-4,0,0),(-6,0,0),(-6,0,16),ua=((-.80,-.18,.12),(.80,-.18,.12)),fa=((.40,-.10,.92),(-.40,-.10,.92)),th=((-.42,-.08,-.90),(.42,-.08,-.90)),ca=((-.12,.06,-1),(.12,.06,-1)),foot=((0,0,-24),(0,0,24)))
+def tan_(arm,f):
+ # laser? He calls it sun. Hands behind his head, eyes to the light, and turning so that he gets brown all over
+ a=tau*(f-1)/96;q=sin(4*a);yaw_=360*(f-1)/96
+ pose(arm,(-7,4*q,yaw_),(0,0,0),(-6,-3*q,0),(-10,0,0),(-20,4*q,0),
+  ua=((-.86,.06,.48),(.86,.06,.48)),fa=((.70,.32,.62),(-.70,.32,.62)),th=((-.26-.05*q,-.10-.10*max(0,q),-.96),(.26-.05*q,-.10-.10*max(0,-q),-.96)),ca=((-.02,.10+.14*max(0,q),-1),(.02,.10+.14*max(0,-q),-1)),foot=((0,0,-18),(0,0,18)))
+CLIPS={'Breaker_Bonked':(73,bonked,2),'Breaker_Sawn':(17,sawn,1),'Breaker_Shiver':(13,shiver,1),'Breaker_Frozen':(25,frozen,1),'Breaker_Tan':(97,tan_,2),'Breaker_Clawed':(25,clawed,1),'Breaker_Stuck':(49,stuck,1),'Breaker_Pecked':(25,pecked,1),'Breaker_Pinched':(13,pinched,1),'Breaker_Spun':(25,spun,1),'Breaker_Bubble':(49,bubbled,2),'Breaker_Blasted':(25,blasted,1),'Breaker_HotFeet':(13,hotfeet,1),'Breaker_Headbang':(25,headbang,1),'Breaker_Ballet':(97,ballet,2),'Breaker_Dragged':(25,dragged,1),'Breaker_Swatted':(49,swatted,2)}
 LOOPS=tuple(CLIPS);LIMIT={'Knuckles':24000};FREE=('Breaker_Spun','Breaker_Bubble','Breaker_Blasted')
 if ARGS and ARGS[0]=='save':save()
