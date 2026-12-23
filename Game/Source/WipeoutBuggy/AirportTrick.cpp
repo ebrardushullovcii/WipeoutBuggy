@@ -3,6 +3,9 @@
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
 #include "FxField.h"
 #include "GameData.h"
 #include "MapTrick.h"
@@ -102,6 +105,18 @@ public:
 	}
 
 	virtual FVector2f Slide(const FVector2f& At, float Dt) override { return Push(At) * Dt; }
+
+	/** Somebody off the roads whose gate lies against the belt would walk on it forever, because it's faster than they are. They forget the gate and go straight to the tank. */
+	virtual FVector2f Way(FSurfer& S, const FVector2f& Wants) override
+	{
+		if (S.Gate < 0) return Wants;
+		const int32 i = SquareOf(S.Flat());
+		if (i == INDEX_NONE || !Squares[i] || Belts[Squares[i] - 1].Flow <= 0.f) return Wants;
+		if ((Wants.GetSafeNormal() | Push(S.Flat()).GetSafeNormal()) > -.5f) return Wants;
+		S.Gate = INDEX_NONE;
+		const FVector2f Straight = Crowd().Grid.Way(INDEX_NONE, S.Flat());
+		return Straight.IsNearlyZero() ? Wants : Straight;
+	}
 
 	virtual float Pace(const FSurfer& S) override
 	{
@@ -225,10 +240,13 @@ public:
 		}
 		const bool bFlies = Showing > 0.f && !bStands;
 		PlaceWalls(bStands);
+		if (Model) Model->SetVisibility(bFlies || bStands);
+		if (Waiting.IsValid()) Waiting->SetActorHiddenInGame(bFlies || bStands);
 		if (!bFlies && !bStands) return;
 		const FVector P = bStands ? OnMap(Stop) : PlaneAt(Showing);
 		const float Nose = bFlies ? (Showing < Approach ? 6.f : 4.f * FMath::Sin((Showing - Approach) * 5.f)) : 0.f, Yaw = FMath::RadiansToDegrees(FMath::Atan2(Heading.Y, Heading.X));
 		const FQuat Q(FRotator(Nose, Yaw, 0));
+		if (Model) { Model->SetWorldLocationAndRotation(P, Q); return; }
 		const auto Bit = [&](EToyShape Shape, const FVector& At, const FVector& Size, const FLinearColor& Color, const FRotator& Turned = FRotator::ZeroRotator, float Glow = 0.f) { Put(Shape, P + Q.RotateVector(At), Size, Color, Q * FQuat(Turned), Glow); };
 		const float Up = bStands ? 0.f : 330.f;
 		Bit(EToyShape::Cylinder, FVector(0, 0, 190 + Up), FVector(960, 960, 4600), White, FRotator(90, 0, 0));
@@ -350,7 +368,7 @@ private:
 		if (Crowd().Grid.Load(bPlane ? Other : M.Name, M.Tank)) { bOtherGrid = bPlane; Crowd().Grid.UseWave(Round().Wave()); }
 	}
 
-	/** Four slopes, so it's a ramp from every side. Around the plane's middle, with the nose along X. */
+	/** Only until the map's own shape is imported: four slopes, so it's nearly a ramp from every side. Around the plane's middle, with the nose along X. */
 	static TArray<FSlab> Slabs()
 	{
 		using namespace AirportTrick;
@@ -367,8 +385,23 @@ private:
 		return Out;
 	}
 
+	/** The map's own plane, once it's imported: what you see, and the same shape as something solid. It's a skin over the ground, so nobody gets under it. */
+	void FindPlane()
+	{
+		if (bLooked) return;
+		bLooked = true;
+		UStaticMesh* Look = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Maps/Airport/Meshes/Flight_9_float.Flight_9_float")).TryLoad());
+		if (UStaticMesh* Shape = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Maps/Airport/Meshes/Flight_9_Solid.Flight_9_Solid")).TryLoad())) Skin = Wall(Shape);
+		if (!Look) return;
+		// It never stops anybody itself. The one that waits outside the map goes away as long as this one is there.
+		Model = Wall(Look);
+		for (TActorIterator<AStaticMeshActor> It(Home->GetWorld()); It; ++It) if (It->GetStaticMeshComponent() && It->GetStaticMeshComponent()->GetStaticMesh() == Look) Waiting = *It;
+	}
+
 	void PlaceWalls(bool bThere)
 	{
+		if (bThere || Showing > 0.f) FindPlane();
+		if (Skin) { Place(Skin, FTransform(FQuat(FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(Heading.Y, Heading.X)), 0)), OnMap(Stop)), bThere); return; }
 		if (!bThere && Solid.IsEmpty()) return;
 		const TArray<FSlab> All = Slabs();
 		if (Solid.IsEmpty()) for (const FSlab& S : All) Solid.Add(Wall(EToyShape::Cube, S.Size));
@@ -407,11 +440,14 @@ private:
 	TArray<uint8> Squares;
 	TArray<FBag> Bags;
 	TArray<UStaticMeshComponent*> Solid;
+	UStaticMeshComponent* Skin = nullptr;
+	UStaticMeshComponent* Model = nullptr;
+	TWeakObjectPtr<AStaticMeshActor> Waiting;
 	TMap<int32, double> Grumpy;
 	FVector2f Ride = FVector2f::ZeroVector, Start = FVector2f::ZeroVector, Stop = FVector2f::ZeroVector, Heading = FVector2f(-1.f, 0.f);
 	float Showing = 0.f, HitRest = 0.f, StopZ = 0.f;
 	int32 Dropped = 0, QueueId = 0;
-	bool bStands = false, bOtherGrid = false;
+	bool bStands = false, bOtherGrid = false, bLooked = false;
 };
 
 static FMapTrickMaker AirportMaker(TEXT("Airport"), [] { return TUniquePtr<FMapTrick>(new FAirportTrick); });

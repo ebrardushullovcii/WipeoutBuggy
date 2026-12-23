@@ -110,9 +110,16 @@ void FMapTrick::Put(EToyShape Shape, const FVector& Middle, const FVector& Size,
 
 UStaticMeshComponent* FMapTrick::Wall(EToyShape Shape, const FVector& Size)
 {
+	UStaticMeshComponent* C = Wall(MeshOf(Shape));
+	C->SetWorldScale3D(Size / 100.);
+	return C;
+}
+
+UStaticMeshComponent* FMapTrick::Wall(UStaticMesh* Mesh)
+{
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Home);
 	C->SetMobility(EComponentMobility::Movable);
-	C->SetStaticMesh(MeshOf(Shape));
+	C->SetStaticMesh(Mesh);
 	C->SetVisibility(false);
 	C->SetCanEverAffectNavigation(false);
 	C->SetGenerateOverlapEvents(false);
@@ -125,7 +132,6 @@ UStaticMeshComponent* FMapTrick::Wall(EToyShape Shape, const FVector& Size)
 	C->SetUsingAbsoluteScale(true);
 	C->SetupAttachment(Home->GetRootComponent());
 	C->RegisterComponent();
-	C->SetWorldScale3D(Size / 100.);
 	Home->Walls.Add(C);
 	return C;
 }

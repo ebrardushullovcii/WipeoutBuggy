@@ -14,6 +14,7 @@ class FWalkGrid;
 class AMapTricks;
 class ARoundGame;
 class FTunePage;
+class UStaticMesh;
 class UStaticMeshComponent;
 class UTunePanel;
 struct FSurfer;
@@ -116,6 +117,8 @@ protected:
 	void Put(EToyShape Shape, const FVector& Middle, const FVector& Size, const FLinearColor& Color, const FQuat& Turn = FQuat::Identity, float Glow = 0.f);
 	/** Something invisible that stops only cars, and that they can drive on. Size in cm. It moves with SetWorldLocationAndRotation. */
 	UStaticMeshComponent* Wall(EToyShape Shape, const FVector& Size);
+	/** The same in the shape of a mesh, in its own size. What stops cars are the mesh's own collision settings. */
+	UStaticMeshComponent* Wall(UStaticMesh* Mesh);
 	/** Puts a wall somewhere, or away. Moving walls shove the car. */
 	static void Place(UStaticMeshComponent* Wall, const FTransform& At, bool bThere);
 	/** Seconds on the round's clock. */

@@ -76,8 +76,8 @@ It ends early when its wave is over. In a round that is picked up later, what it
 
 ### Airport
 
-- **Belts carry everybody to the tank.** Drive over a button and that belt runs backward for 10 seconds. Surfers sit down and ride back. Then the button rests for 40 seconds.
-- **Flight 9,** wave 11: a plane lands on the runway, stops across the road and stays. Surfers queue at it for a while, and suitcases fall out. With `ground-airport-flight9.bin.gz` from PR 168 surfers walk around it from then on.
+- **Belts carry everybody to the tank.** Drive over a button and that belt runs backward for 10 seconds. Surfers sit down and ride back. Then the button rests for 40 seconds. Surfers off the road never fight a belt: if their way leads against it, they turn straight to the tank.
+- **Flight 9,** wave 11: a plane lands on the runway, stops across the road and stays. Surfers queue at it for a while, and suitcases fall out. With `ground-airport-flight9.bin.gz` from PR 168 surfers walk around it from then on. You can drive up on it from every side once its solid shape from PR 168 is imported (`Flight_9_Solid`, and `Flight_9_float` to look at). Until then it is made of plain slabs, and a car can get stuck on their open sides.
 
 ### Moon
 
@@ -125,6 +125,7 @@ It ends early when its wave is over. In a round that is picked up later, what it
 - **The ways through the corn** match the simulator from PR 150 to 13 cm, on the real ground, with up to 40 drives.
 - **Today's maps drive exactly as before.** The game's own `BuggySim.cpp`, with and without the patch, drove the same 200 random drives of 40 seconds in the test world from PR 165. Every number came out the same, down to the last bit.
 - **The new forces work in that test world:** a belt at 5 m/s takes a parked car along at 5 m/s, driving with it is 5 m/s faster and against it 5 m/s slower. At WHY the car rises to 7.8 m and can be steered. With the moon's gravity the longest jump grows from 58 to 114 m, with 3 bad landings in 273 jumps, the same as with normal gravity.
+- **The belts match the airport's own crowd test:** a press catches 82% of the surfers, takes them 24 m back and costs everybody 11.8 seconds on average.
 - **Not checked:** everything you can see, hear or feel, how fast it runs with thousands of surfers, and whether it's fun.
 
 ## Not built yet
