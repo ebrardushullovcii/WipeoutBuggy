@@ -8,11 +8,11 @@ Sixteen animated picture strips for everything dry. They have no color of their 
 
 Moving: [every strip](renders/all-strips.mp4) and [over the game](renders/in-the-game.mp4).
 
-They use the same file format and the same material as the [wet strips](../wet/README.md) (splashes, slush, foam). The two bits of shader code, `art/effects/strip.hlsl` and `art/effects/strip_uv.hlsl`, come with that pull request, so **merge that one first**.
+They use the same file format and the same material as the [wet strips](../wet/README.md) (splashes, slush, foam). [docs/strips.md](../../../docs/strips.md) says how the game plays them, with one line of code.
 
 ## The strips
 
-All numbers are also in [`strips.csv`](strips.csv), so nothing has to be typed over. Frames run left to right, then the next row. Looks follow each other: look 2 of `Boom` starts at frame 16.
+All numbers are also in [`data/strips.csv`](../../../data/strips.csv), one table for all 32 strips, so nothing has to be typed over. Frames run left to right, then the next row. Looks follow each other: look 2 of `Boom` starts at frame 16.
 
 | Strip | Grid | Looks × frames | Per second | Size | Faces | Blending | For |
 |---|---|---|---|---|---|---|---|
@@ -66,13 +66,7 @@ From the driver's camera, in real pixels of a 1920 × 1080 screen:
 
 ## Into Unreal
 
-What the four channels hold, the material as a snippet for `build_content.py`, facing and sorting are in the [wet strips' guide](../wet/README.md#into-unreal). In short:
-
-1. **Import** `strips/*.png` with sRGB off, BC7, mips on, Clamp. Together about 30 MB on the graphics card. If that is too much, halve `Smoke_Puff`, `Smoke_Column` and `Spark_Burst` first.
-2. **One material instance and one instanced quad for each strip** of the shared `M_Strip`, with `Strip`, `Grid`, `Shade` and `Bright`. Leave `Clear` at 0.
-3. **Six numbers for each instance:** main color (3), glow, solid, frame.
-4. **The frame** is `look * FramesPerLook + floor(age * Fps)`. Looping strips take the remainder within their look; the others are gone after their last frame. Give every looping one a random start, or a row of flames moves in step.
-5. **Mirror** every other one, but not `Bolt_Link`.
+`Import-Art.ps1 -Only effects` and `FxStrips.cpp` do all of this, see [docs/strips.md](../../../docs/strips.md). What the four channels hold is in the [wet strips' guide](../wet/README.md#what-the-colors-in-the-files-mean). The dry ones take about 30 MB on the graphics card. If that is too much, halve `Smoke_Puff`, `Smoke_Column` and `Spark_Burst` first.
 
 What is different for the dry ones:
 
@@ -81,11 +75,9 @@ What is different for the dry ones:
 - **Longer strikes:** play `Bolt_Strike` two or three times, 0.15 s apart, with the other look each time.
 - **`Flame_Jet` from straight behind** gets very short. For the driver's own boost let it hang a little down and out, or add a `Flame` at 0.4 that faces the camera in each pipe.
 
-With Niagara instead: a sprite with SubUV, the grid as Sub Image Size, the same material reading color and frame from the particle, and the pivot as Pivot in UV Space.
-
 ### Colors to start with
 
-As on screen; the material takes linear colors, so convert Main and Bright. Shade is a multiplier for the main color, not a color.
+The game reads them from [`data/strip_paints.csv`](../../../data/strip_paints.csv). As on screen; it turns Main and Bright into linear colors itself. Shade is a multiplier for the main color, not a color.
 
 | | Main | Shade | Bright | Glow |
 |---|---|---|---|---|
@@ -116,9 +108,7 @@ The 11 for `Boom` is right: orange has almost no blue in it, and its ash should 
 
 ## For the F1 menu
 
-- The "Strips" page the wet strips ask for can hold these too: play each one 10 m ahead of the car, with sliders for size, speed, glow and the colors.
-- Buttons for the five combinations above.
-- A switch between today's cylinder bolts and `Bolt_Link`.
+The pages Strips and Every strip play all of these, see [docs/strips.md](../../../docs/strips.md). Still missing: a switch between today's cylinder bolts and `Bolt_Link`.
 
 ## Weak spots
 

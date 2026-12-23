@@ -1,9 +1,9 @@
 """Plays the finished strips over the game's own pictures, with the same sums as ../../strip.hlsl."""
-import csv, os
+import os, sys
 import numpy as np
 from PIL import Image
 
-HERE = os.path.dirname(os.path.abspath(__file__)); ROW = {r['Name']: r for r in csv.DictReader(open(os.path.join(HERE, '..', 'strips.csv')))}
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', '..')); import table; ROW = table.rows('dry')
 TO_LIN = np.where(np.arange(256) <= 10, np.arange(256) / 255 / 12.92, ((np.arange(256) / 255 + .055) / 1.055) ** 2.4).astype(np.float32)
 _x = np.linspace(0, 1, 4096); TO_SCREEN = (np.where(_x <= .0031308, _x * 12.92, 1.055 * np.maximum(_x, 1e-9) ** (1 / 2.4) - .055) * 255 + .5).astype(np.uint8)
 rgb = lambda h: TO_LIN[[int(h[i:i + 2], 16) for i in (0, 2, 4)]]

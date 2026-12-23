@@ -2,15 +2,16 @@
 
   python make.py                 all of them, about 5 minutes on 4 cores
   python make.py Water_Splash    only these
-  python make.py --table         only strips.csv
+  python make.py --table         only the table
 """
-import csv, os, sys, time
+import os, sys, time
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 import strips as X
 
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'strips')
+sys.path.insert(0, os.path.join(HERE, '..', '..')); import table as strip_table
 
 
 TILES = 'Water_Jet', 'Foam_Front'   # these meet themselves at the edges
@@ -39,13 +40,13 @@ def sheet(name):
 
 
 def table():
-    with open(os.path.join(OUT, '..', 'strips.csv'), 'w', newline='\n') as f:
-        c = csv.writer(f, lineterminator='\n'); c.writerow('Name,Columns,Rows,FramesPerLook,Looks,Fps,Loop,CellWidthM,CellHeightM,PivotU,PivotV,Blend,Facing'.split(','))
-        for n, s in X.STRIPS.items():
-            w, h = s['cell']; mid = s['middle']; mid = mid if isinstance(mid, tuple) else (mid,) * s['looks']
-            face = 'Ground' if s['pitch'] == 90 else 'Along' if n == 'Water_Jet' else 'Upright' if s['foot'] not in (.5, 0.) else 'Camera'
-            c.writerow([n, s['cols'], s['rows'], s['frames'], s['looks'], s['fps'], s['loop'], s['meters'], round(s['meters'] * h / w, 3),
-                        '|'.join(f'{.5 - m / s["meters"]:.3f}' for m in mid), round(1 - s['foot'], 3), s['blend'], face])
+    new = []
+    for n, s in X.STRIPS.items():
+        w, h = s['cell']; mid = s['middle']; mid = mid if isinstance(mid, tuple) else (mid,) * s['looks']
+        face = 'Ground' if s['pitch'] == 90 else 'Along' if n == 'Water_Jet' else 'Upright' if s['foot'] not in (.5, 0.) else 'Camera'
+        new.append([n, s['cols'], s['rows'], s['frames'], s['looks'], s['fps'], s['loop'], float(s['meters']), round(s['meters'] * h / w, 3),
+                    '|'.join(f'{.5 - m / s["meters"]:.3f}' for m in mid), round(1 - s['foot'], 3), s['blend'], face])
+    strip_table.save(new)
 
 
 if __name__ == '__main__':

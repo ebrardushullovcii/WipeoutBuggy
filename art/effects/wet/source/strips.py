@@ -1,7 +1,7 @@
 """What each strip shows: shapes for every frame. Run make.py to draw them.
 
 Frame functions get the variant and the time t from 0 to 1. `once` strips end empty, `loop` strips meet their own start.
-Sizes are meters. The same numbers land in strips.csv, so the game and the pictures never disagree."""
+Sizes are meters. The same numbers land in data/strips.csv, so the game and the pictures never disagree."""
 import numpy as np
 import blobs as B
 from blobs import ball, rod, cube
