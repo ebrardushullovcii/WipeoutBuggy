@@ -10,7 +10,7 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 
 ## The basics
 
-- **Platform:** PC first
+- **Platform:** PC first. Phones are a maybe for later, so easy choices that keep that possible are welcome, but never at the cost of the PC version.
 - **Players:** solo first, co-op maybe later
 - **Map length:** about 20 minutes, around 15 waves
 - **Difficulty:** easy, medium or hard for each map, with better rewards for harder ones
