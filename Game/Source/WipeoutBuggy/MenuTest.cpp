@@ -146,8 +146,8 @@ void AMenuTest::Fill()
 		{ TEXT("loot_back"), .8f, Keys({ Esc }), [this] { return !Menu->IsOpen() && Round->IsPicking() && GetWorld()->IsPaused(); } },
 		{ TEXT("loot_taken"), 2.6f, Keys({ Enter }), [this] { return !Round->IsPicking() && !GetWorld()->IsPaused(); } },
 		// A chest waits while you build.
-		{ TEXT("chest"), 1.6f, [this] { Round->Loot()->DropAhead(); }, [this] { if (Round->Loot()->Chests().Num()) Left = Round->Loot()->SecondsLeft(Round->Loot()->Chests().Last()); return Left > 5.f; } },
-		{ TEXT("chest_build"), 3.f, Keys({ EKeys::B }), [this] { return Round->IsBuilding() && Round->Loot()->Chests().Num() && FMath::Abs(Round->Loot()->SecondsLeft(Round->Loot()->Chests().Last()) - Left) < .9f; } },
+		{ TEXT("chest"), 1.6f, [this] { Round->Loot()->DropAhead(); }, [this] { if (Round->Loot()->Chests().Num()) ChestTime = Round->Loot()->SecondsLeft(Round->Loot()->Chests().Last()); return ChestTime > 5.f; } },
+		{ TEXT("chest_build"), 3.f, Keys({ EKeys::B }), [this] { return Round->IsBuilding() && Round->Loot()->Chests().Num() && FMath::Abs(Round->Loot()->SecondsLeft(Round->Loot()->Chests().Last()) - ChestTime) < .9f; } },
 		{ TEXT("chest_back"), 2.4f, Keys({ EKeys::B }), [this] { return !Round->IsBuilding(); } },
 		{ TEXT("pause"), .9f, Keys({ Esc }), [this] { return Menu->Current() == EMenu::Pause && GetWorld()->IsPaused(); } },
 		{ TEXT("pause_settings"), .6f, Keys({ Down, Down, Enter }), Is(EMenu::Settings) },
