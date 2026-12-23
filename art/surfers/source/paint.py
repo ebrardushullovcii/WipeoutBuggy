@@ -145,3 +145,6 @@ for b in [0,1]:
   x=random.randrange(768);y=random.randrange(512)
   r=random.choice([1,1,1,2,2,3]);oval(x,y,r,r,random.choice(['#dd7b46','#a64d38','#b85637'] if b else ['#ffaa60','#d67f42','#f7904a']))
  save('skin'+str(b),.94)
+# his corrected mouth: lower, with clear skin under the nose. ../crowd/source/mouth.py replays this script in another folder, where this step does nothing
+if os.path.exists('../crowd/source/maps/surfer-face.png'):
+ import shutil;shutil.copyfile('../crowd/source/maps/surfer-face.png','maps/face0.png')
