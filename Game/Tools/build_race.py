@@ -263,7 +263,7 @@ def make_race_map():
     say('race map', len(layout['places']), 'placements,', len(batches), 'batches,', sum(map(len, plants.values())), 'plants,', len(spans), 'bridges,', len(resets), 'resets')
 
 
-for stage, fn in (('track', make_track), ('rivals', make_rivals), ('items', make_items), ('boxes', paint_boxes), ('screens', make_screens_and_sounds), ('map', make_race_map)):
+for stage, fn in (('rivals', make_rivals), ('items', make_items), ('boxes', paint_boxes), ('screens', make_screens_and_sounds), ('track', make_track), ('map', make_race_map)):
     if stage not in STAGES: continue
     try:
         fn()
