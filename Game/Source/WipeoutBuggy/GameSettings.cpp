@@ -116,8 +116,9 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		bool bTaken = false;
 		for (int32 a = 0; a < (int32)EAct::Count; ++a) bTaken |= a != U.Key && Keys[a][U.Value] == Keys[U.Key][U.Value];
 		if (!bTaken) continue;
-		static const FKey Spare[2][8] = { { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::LeftShift, EKeys::SpaceBar }, { EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_FaceButton_Left } };
-		for (const FKey& K : Spare[U.Value]) if (Holder(K, U.Value == 1) == EAct::Count) { Keys[U.Key][U.Value] = K; break; }
+		// Q and E, and left and right on the D-pad, stay free: they are for the two items the car will drop.
+		static const FKey Spare[2][8] = { { EKeys::F, EKeys::G, EKeys::T, EKeys::V, EKeys::C, EKeys::X, EKeys::LeftShift, EKeys::SpaceBar }, { EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_LeftThumbstick, EKeys::Gamepad_RightThumbstick, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_FaceButton_Left } };
+		for (const FKey& K : Spare[U.Value]) if (K.IsValid() && Holder(K, U.Value == 1) == EAct::Count) { Keys[U.Key][U.Value] = K; break; }
 	}
 	Raw->TryGetBoolField(TEXT("ownPicture"), bPicture);
 	Labels();
