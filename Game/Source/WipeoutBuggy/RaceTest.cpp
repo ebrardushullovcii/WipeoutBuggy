@@ -62,6 +62,8 @@ void ARaceTest::Prepare(ARaceDirector& InRace, int32 Races)
 	if (FParse::Value(Line, TEXT("RaceFilm="), Text)) { FString A, B; if (Text.Split(TEXT("-"), &A, &B)) { FilmFrom = FCString::Atof(*A); FilmTo = FCString::Atof(*B); } }
 	if (FParse::Value(Line, TEXT("RaceShots="), Text)) { TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+")); for (const FString& P : Parts) Shots.Add(FCString::Atof(*P)); }
 
+	if (FParse::Value(Line, TEXT("RaceShotsAt="), Text)) { TArray<FString> Parts; Text.ParseIntoArray(Parts, TEXT("+")); for (const FString& P : Parts) ShotsAt.Add(FCString::Atof(*P)); }
+
 	FRaceRivalRow Bot;
 	float Human = 1.f;
 	Bot.Pace = 1.f; Bot.Fight = 0.35f; Bot.Brave = 0.45f; Bot.Slips = 1.4f; Bot.ItemWait = 1.6f; Bot.Tricks = 0.45f;
@@ -139,6 +141,11 @@ void ARaceTest::Note()
 	Spread.Add(N(All[Order[0]].Spot.S - All[Order.Last()].Spot.S));
 }
 
+void ARaceTest::Picture(const FString& Name) const
+{
+	FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots") / Tag + TEXT("_") + Name + TEXT(".png")), true, false);
+}
+
 void ARaceTest::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -147,8 +154,20 @@ void ARaceTest::Tick(float Dt)
 	const float T = Race->GetClock();
 	if (Shots.Num() && T >= Shots[0])
 	{
-		FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("RaceTests/shots/%s_%05.1f.png"), *Tag, Shots[0])), true, false);
+		Picture(FString::Printf(TEXT("%05.1f"), Shots[0]));
 		Shots.RemoveAt(0);
+	}
+	else if (const FRacer* Me = Race->GetPlayer(); Me && ShotsAt.Num())
+	{
+		const ARaceTrack& Road = *Race->GetTrack();
+		for (int32 i = 0; i < Road.Bridges.Num(); ++i)
+		{
+			const float Ahead = Road.Bridges[i] - Me->Spot.S;
+			if (!Race->BridgeUp(i) && !SeenFall.Contains(i)) { SeenFall.Add(i); if (Ahead > 5.f && Ahead < 70.f) FallShot = T + 0.45f; } // it creaks first
+		}
+		const int32 k = Me->Fall > 0.f ? INDEX_NONE : ShotsAt.IndexOfByPredicate([Me](float S) { return Me->Spot.S >= S && Me->Spot.S < S + 12.f; });
+		if (FallShot >= 0.f && T >= FallShot) { Picture(FString::Printf(TEXT("falling_%.0f"), Me->Spot.S)); FallShot = -1.f; }
+		else if (k != INDEX_NONE) { Picture(FString::Printf(TEXT("at_%04.0f"), ShotsAt[k])); ShotsAt.RemoveAt(k); }
 	}
 	// Every flight: where it began, how long, and where across the road it ended. Shows which crests throw people off.
 	if (Race->GetPhase() == ERacePhase::Race) for (const FRacer& X : Race->GetRacers())
