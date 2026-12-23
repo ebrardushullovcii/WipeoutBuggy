@@ -73,7 +73,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 
 **The giant dam** has only a layout in plain shapes so far, and nobody has test-driven it. The game also has to respect `FromWave` before the map can go into a menu, or players build under water.
 
-**Lengths.** `LengthM` in `map_roads` is the length used everywhere. Change it to try a longer or shorter road.
+**Lengths.** `LengthM` in `map_roads` is the length used everywhere. Change it to try a longer or shorter road. `StartZ` is the height of the ground in metres where the road begins, so the game knows where to look for it. On the coast it is 15 for every road.
 
 ## Cars and the garage
 
