@@ -1,0 +1,127 @@
+#include "WildArt.h"
+#include "Dom/JsonObject.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StreamableManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+
+void FWildPose::Play(FName New, float BlendSeconds)
+{
+	if (Clip == New) return;
+	LastClip = Clip.IsNone() ? New : Clip;
+	LastTime = Clip.IsNone() ? 0.f : Time;
+	Blend = Clip.IsNone() || BlendSeconds <= 0.f ? 1.f : 0.f;
+	BlendRate = 1.f / FMath::Max(BlendSeconds, 0.01f);
+	Clip = New;
+	Time = 0.f;
+}
+
+FString FWildArt::Path(FName Piece, int32 Level)
+{
+	const FString Name = FString::Printf(TEXT("Wild_%s_%d"), *Piece.ToString(), Level);
+	return TEXT("/Game/Art/Props/") + Name + TEXT(".") + Name;
+}
+
+bool FWildArt::Setup(AActor* InOwner)
+{
+	Owner = InOwner;
+	Pieces.Reset();
+	FString Text;
+	TSharedPtr<FJsonObject> Root;
+	const TSharedPtr<FJsonObject>* All = nullptr;
+	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/wildlife.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("pieces"), All)) return false;
+	for (const auto& P : (*All)->Values)
+	{
+		const TSharedPtr<FJsonObject>& J = P.Value->AsObject();
+		FPiece& Piece = Pieces.Add(FName(*P.Key));
+		Piece.Levels = FMath::Clamp((int32)J->GetNumberField(TEXT("levels")), 1, 4);
+		for (const auto& C : J->GetObjectField(TEXT("clips"))->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& N = C.Value->AsArray();
+			Piece.Clips.Add(FName(*C.Key), { (float)N[0]->AsNumber(), (float)N[1]->AsNumber(), (float)N[2]->AsNumber(), N[3]->AsBool() });
+		}
+	}
+	return Pieces.Num() > 0;
+}
+
+void FWildArt::Need(const TArray<FName>& Names)
+{
+	TArray<FSoftObjectPath> Paths;
+	for (const FName N : Names) if (const FPiece* P = Pieces.Find(N)) for (int32 L = 0; L < P->Levels; ++L) Paths.Add(FSoftObjectPath(Path(N, L)));
+	if (Paths.Num()) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+}
+
+void FWildArt::Make(FName Name, FPiece& P)
+{
+	P.bMade = true;
+	for (int32 L = 0; L < P.Levels; ++L)
+	{
+		UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(Path(Name, L)).TryLoad());
+		if (!M) { UE_LOG(LogTemp, Warning, TEXT("Wildlife: no model %s"), *Path(Name, L)); continue; }
+		// Only the two finest cast a shadow. Farther away nobody can tell.
+		UInstancedStaticMeshComponent* C = FInstancePool::Make(Owner, M, 5, L < 2);
+		C->SetWorldPositionOffsetDisableDistance(0);
+		C->BoundsScale = 3.f;
+		P.Pools[L].Mesh = C;
+	}
+}
+
+void FWildArt::Begin() { for (TPair<FName, FPiece>& P : Pieces) for (FInstancePool& One : P.Value.Pools) One.Begin(); }
+void FWildArt::End() { for (TPair<FName, FPiece>& P : Pieces) for (FInstancePool& One : P.Value.Pools) One.End(); }
+
+float FWildArt::Frame(const FPiece& P, FName Clip, float Time) const
+{
+	const FClip* C = P.Clips.Find(Clip);
+	if (!C) return 0.f;
+	const float Last = FMath::Max(C->Count - 1.f, 0.f), T = FMath::Max(Time, 0.f) * C->Fps;
+	return C->Start + (C->bLoop && Last > 0.f ? FMath::Fmod(T, Last) : FMath::Min(T, Last));
+}
+
+float FWildArt::Seconds(FName Piece, FName Clip) const
+{
+	const FPiece* P = Pieces.Find(Piece);
+	const FClip* C = P ? P->Clips.Find(Clip) : nullptr;
+	return C ? FMath::Max(C->Count - 1.f, 1.f) / C->Fps : 1.f;
+}
+
+bool FWildArt::Loops(FName Piece, FName Clip) const
+{
+	const FPiece* P = Pieces.Find(Piece);
+	const FClip* C = P ? P->Clips.Find(Clip) : nullptr;
+	return C && C->bLoop;
+}
+
+TArray<FName> FWildArt::Clips(FName Piece) const
+{
+	TArray<FName> Out;
+	if (const FPiece* P = Pieces.Find(Piece)) P->Clips.GetKeys(Out);
+	return Out;
+}
+
+void FWildArt::Put(FName Name, const FTransform& At, int32 Level, const FWildPose& Pose, float Fade)
+{
+	FPiece* P = Pieces.Find(Name);
+	if (!P || Fade <= 0.f) return;
+	if (!P->bMade)
+	{
+		if (Loading && !Loading->HasLoadCompleted()) return; // a moment later is early enough
+		Make(Name, *P);
+	}
+	int32 L = FMath::Clamp(Level, 0, P->Levels - 1);
+	while (L > 0 && !P->Pools[L].Mesh) --L;
+	const float Now = Frame(*P, Pose.Clip, Pose.Time), From = Pose.Blend < 1.f ? Frame(*P, Pose.LastClip, Pose.LastTime) : Now;
+	const bool bKnown = Pose.Seen + 1 >= GFrameCounter && Pose.Seen > 0;
+	P->Pools[L].Add(At, bKnown ? Pose.Was : At, { From, Now, Pose.Blend, bKnown ? Pose.WasFrame : Now, Fade });
+}
+
+void FWildArt::Remember(FName Name, const FTransform& At, FWildPose& Pose) const
+{
+	const FPiece* P = Pieces.Find(Name);
+	if (!P) return;
+	Pose.Was = At;
+	Pose.WasFrame = Frame(*P, Pose.Clip, Pose.Time);
+	Pose.Seen = GFrameCounter;
+}

@@ -158,6 +158,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Losing:** after a lost race you just try again. A lost map still gives some garage points.
 - **Bosses:** which one comes on which map.
 - **The ten new enemies** that make it 20: which ones, their numbers, their waves and the order to build them, all in [new-enemies.md](new-enemies.md). Nobody has played with them yet.
+- **Animals on the maps:** only a few at a time, always near the car. They startle and get away but never get hurt, slow anybody down or give XP. All in [animals.md](animals.md).
 - **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
 
 ## Still open
