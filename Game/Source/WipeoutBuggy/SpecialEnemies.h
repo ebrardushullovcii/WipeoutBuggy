@@ -116,6 +116,8 @@ public:
 	int32 ExposeAll();
 	/** The closest hitchhiker within 30 m jumps onto the car, however fast it is. */
 	bool JumpOnNow();
+	/** The closest tire roller within 60 m rolls away, as if the car had hit him. */
+	bool RamNow();
 	FString Say() const;
 
 private:
@@ -167,7 +169,10 @@ private:
 		float Force = 1.f;
 		// Tire roller
 		FVector2f Way = FVector2f::ZeroVector;
-		float Left = 0.f, Slope = 0.f, Turned = 0.f;
+		float Left = 0.f, Slope = 0.f;
+		/** How far the tire has turned, in tenths of a turn, and where it was then. */
+		float Turned = 0.f;
+		FVector2f Rolled = FVector2f::ZeroVector;
 		TSet<int32> Bowled;
 
 		/** Which movement of their own they show instead of the crowd's, since when, and what was there before. Asked is from the F1 menu. */
@@ -288,6 +293,10 @@ private:
 	/** The place on the car, which way she looks there, and how big she is. */
 	FTransform SeatOf(const FJob& J) const;
 	void Bowl(FSurfer& S, FJob& J);
+	void TurnTire(const FSurfer& S, FJob& J) const;
+	/** Which movement fits what he is doing, with the tire or without it. */
+	FName RollerClip(const FSurfer& S, const FJob& J, double& Time) const;
+	void LoseTire(const FSurfer& S, FJob& J);
 	float Pop(FSurfer& S, FJob& J, const FDamageFrom& From);
 	int32 Balloons(const FSurfer& S) const;
 	void PairUp();
