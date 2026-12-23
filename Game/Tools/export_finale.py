@@ -19,6 +19,12 @@ FILES = {
     'kings-board': (KING + 'kings-board', None),
     'kings-ride-wave': (KING + 'kings-ride-wave', None),
     'car-boards': ('car-boards/car-boards', None),
+    # The new cars. The hay bale comes along because it's painted in its points too.
+    'lawnmower-board': ('lawnmower/lawnmower-board', None),
+    'bumper-car-board': ('bumper-car/bumper-car-board', None),
+    'swan-boat-board': ('swan-boat/swan-boat-board', None),
+    'stretch-limo-board': ('stretch-limo/limo-board', None),
+    'hay-bale': ('lawnmower/hay-bale', ('HayBale',)),
 }
 
 

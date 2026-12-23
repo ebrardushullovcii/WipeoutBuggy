@@ -7,6 +7,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__)); RIDE = os.path.normpath(os.path.join(HERE, '..', '..', '..', '..', 'map-dam', 'pieces', 'last-ride', 'source')); sys.dont_write_bytecode = True
 for p in (RIDE, HERE): p in sys.path or sys.path.insert(0, p)
 from kit import *
+import kit
 
 HERE = os.path.dirname(os.path.abspath(__file__)); HOME = os.path.dirname(HERE); RACE = os.path.normpath(os.path.join(HOME, '..', '..')); os.makedirs(HOME + '/work', exist_ok=True)
 CORAL, BRASS, BRASS2, SEA, DEEP, SUDS = 'e4513a', 'd9973a', 'f3bd55', '35b4c4', '1a7f9a', 'f4fbfa'
@@ -16,3 +17,10 @@ HANG = V((-11.5, -7.4, 3.2)); SEAT = V((0, -.72, .62)) * SIZE     # where it han
 # The frames everything is timed to, at 30 a second
 OUT, TOP, OPEN, LOOK, DROP, SPLASH, UP, END = 16, 38, 41, 63, 75, 92, 116, 151
 LEAD = 3.7                                              # seconds before the car reaches the lip of the jump
+
+
+def materials():
+    """The last ride's materials, drawn from the front only."""
+    M = kit.materials()
+    for i, m in enumerate(M): m.use_backface_culling = i < 3
+    return M

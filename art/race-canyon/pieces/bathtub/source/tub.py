@@ -81,10 +81,10 @@ def mouth(b):
     """The pipe swallows hard: a bulge that comes down the main, and the torn lip that spits."""
     way = (FAR - ELBOW).normalized(); q = (-way).to_track_quat('Z', 'Y').to_matrix().to_4x4(); b.m = RUBBER; b.bone = 'bulge'; K = Matrix.Translation(ELBOW) @ q; teal = lambda p: mix('138995', '35b4b4', .5 + .5 * sin(((K.inverted() @ p).z) * 5))
     b.lathe([(1.70, -2.6), (1.80, -2.2), (2.15, -1.4), (2.62, -.6), (2.75, 0), (2.62, .6), (2.15, 1.4), (1.80, 2.2), (1.70, 2.6)], 28, teal, K, True, (False, False)); b.m = PAINT
-    b.bone = 'lip'; n = 36; P = []; r = brush.Random(4); rim = [r.uniform(-.25, .35) for _ in range(n)]
+    b.bone = 'lip'; b.d = -1 if b.level else 0; n = (36, 24, 16, 12)[b.level]; P = []; r = brush.Random(4); rim = [r.uniform(-.25, .35) for _ in range(n)]
     L = ELBOW.y; prof = [(1.90, L - .15, 0), (2.02, L * .72, 0), (2.18, L * .4, 0), (2.44, .02, 1), (2.52, -.04, 1), (2.34, .0, 1), (2.12, L * .4, 0), (1.92, L * .75, 0)]
     for rr, y, jag in prof: P += [(rr * cos(tau * i / n), y - rim[i] * jag, rr * sin(tau * i / n)) for i in range(n)]
-    F = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(prof) - 1) for i in range(n)]; b.add(P, F, [c for c in (CORAL, 'd4452f', CORAL, 'ff8a6a', 'ff8a6a', '7a2a2a', '4a1c24') for _ in range(n)], True, None, .01)
+    F = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(prof) - 1) for i in range(n)]; b.add(P, F, [c for c in (CORAL, 'd4452f', CORAL, 'ff8a6a', 'ff8a6a', '7a2a2a', '4a1c24') for _ in range(n)], True, None, .01); b.d = 0
 
 
 def water(b):

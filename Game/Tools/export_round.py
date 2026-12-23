@@ -1,6 +1,6 @@
 """Exports the towers, the water tank and the items for a round. Every piece keeps its own pivot, so it can turn, slide or be swapped.
 
-  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tower:RampTower|tower:Decoy|tower:MaxVolume|tank|weapons|items|snowman> <output folder>
+  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tower:RampTower|tower:Decoy|tower:MaxVolume|tower:ShirtCannon|tower:Bank|tank|weapons|items|snowman> <output folder>
 
 Pieces share their textures: each GLB holds only shapes, and pieces.json says which material is which. Never saves the .blend.
 """
@@ -115,7 +115,8 @@ def when():
         t = json.load(open(table, encoding='utf8')); out = {n: [] for n in [*t['parts'], *(t['extras'] if name == 'MaxVolume' else ())]}  # his cassette, sweatband and drop of sweat come along as loose pieces
         for mix, on in t['visible'].items():
             for n in on: out[n].append(mix.replace(',', ''))
-    if name in ('Decoy', 'Whirlpool'): out = json.load(open(table, encoding='utf8'))['when']
+    if name in ('Decoy', 'Whirlpool', 'ShirtCannon', 'Bank'): out = json.load(open(table, encoding='utf8'))['when']
+    if name == 'Bank': out = {n: on for n, on in out.items() if not n.startswith('X_')}  # her sack, coupon and contract and Mr. Please come with the weapons
     if name == 'Lighthouse':
         t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['extra']}
         for a, b in legal:
@@ -141,7 +142,10 @@ def lighter():
     return out
 
 
-shows = when()
+shows = when(); places = {}
+if name == 'Bank':  # all of Clamantha moves and shrinks when the building below her grows: how far, in centimetres, and her size at each pair of tiers
+    t = json.load(open(os.path.join(os.path.dirname(bpy.data.filepath), 'parts.json'), encoding='utf8'))['place']
+    places['CL_Head'] = {mix: [round(v['move'][0] * 100, 2), round(-v['move'][1] * 100, 2), round(v['move'][2] * 100, 2), v['size']] for mix, v in t.items()}
 SPIN = {  # axis and degrees per second, from the moving parts tables of the two towers
     'GF_T6_Carousel': 'Z40', 'GF_H6_Hurricane': 'Z30', 'GF_H6_Debris': 'Z46', 'GF_T4_Blower_L': 'X500', 'GF_T4_Blower_R': 'X500', 'GF_Rotor': 'Y620', 'GF_H2_Rotor': 'Y800', 'GF_H3_RotorFront': 'Y820', 'GF_H3_RotorBack': 'Y-820',
     'GF_H3_Updraft_L': 'Z240', 'GF_H3_Updraft_R': 'Z-240', 'GF_H4_Tornado': 'Z420', 'GF_H5_Tornado_L': 'Z420', 'GF_H5_Tornado_R': 'Z-420', 'GF_H6_RotorFront': 'Y900', 'GF_T5_Pinwheel_1': 'Y200', 'GF_T5_Pinwheel_2': 'Y200', 'GF_T5_Pinwheel_3': 'Y200', 'GF_T5_Pinwheel_4': 'Y200',
@@ -150,7 +154,7 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
 if kind.startswith('tower:') or kind == 'tank':
     ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
     todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X' or (o.type == 'EMPTY' and o.name in shows)]; done = set()
-    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost', 'UrchinNursery', 'MaxVolume') else {}
+    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost', 'UrchinNursery', 'MaxVolume', 'ShirtCannon', 'Bank') else {}
     if lods:
         # Shapes to bump into. Blocks are written as points, the ramp as a mesh.
         solid = [o for o in todo if o.get('collision') or '_Col_' in o.name]; todo = [o for o in todo if o.name in shows]
@@ -168,6 +172,7 @@ if kind.startswith('tower:') or kind == 'tank':
         else:
             p['module'] = str(o.get('module', o.get('Module', '')))
             if shows: p['when'] = shows.get(o.name, [])
+            if o.name in places: p['places'] = places[o.name]
             if o.name in SPIN: p['spin'] = [float(a == SPIN[o.name][0]) for a in 'XYZ']; p['speed'] = float(SPIN[o.name][1:])
             if o.name in ROLE: p['role'] = ROLE[o.name]
             spin = o.get('Spin') or (o.get('Motion', '') if o.get('Motion', '').startswith('Spin') else '')

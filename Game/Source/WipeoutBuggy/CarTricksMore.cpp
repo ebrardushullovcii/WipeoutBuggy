@@ -161,7 +161,7 @@ void FCarTrick::HurryUp()
 {
 	if (!bOn) return;
 	const float Full = Seconds * LengthScale;
-	if (Kind == MoreTricks::Wheelie) Left = 0.f;
+	if (Kind == MoreTricks::Wheelie || New) Left = 0.f;
 	else if (Kind == MoreTricks::Hammer) Left = FMath::Min(Left, Full * (1.f - MoreTricks::LetGoAt));
 	else if (Kind == MoreTricks::Scoop) Left = Left > Full * MoreTricks::Half ? Full * MoreTricks::Half : Left > Full * MoreTricks::Nearly ? Full * MoreTricks::Nearly : 0.f;
 }

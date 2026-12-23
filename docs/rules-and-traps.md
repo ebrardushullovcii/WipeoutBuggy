@@ -51,4 +51,4 @@ Found by reading the code at `e6bdd6e` on 23 December 2026. Nobody ran the game 
 - **Water cannon, Flood from tier 4:** the rolling wave replaces the normal splash and only hits people on its road. It skips everyone in the air, and whoever has left the road or stands right at the tank can be missed (`TowerActor.cpp`, `RoundGame.cpp`, `W.Life`).
 - **Freezer, Absolute Zero:** no C++ reads `BossFreezeSeconds`, `BossFreezeEvery` and `BossSmashDamage`, so bosses don't seem to freeze.
 - **Snowmen:** the code loads `/Game/Art/Items/Snowman`, but no import script makes that model, so they're probably invisible.
-- **Tow truck:** its favorite ground is rock, and the driving seems to know no rock.
+- **Favorite grounds:** nothing in the game reads them until the patch in [new-car-code.md](new-car-code.md) is in.

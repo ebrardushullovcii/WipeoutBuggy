@@ -12,7 +12,7 @@ def crown(b, which):
     m = y.meshes[0]; P = np.array([v.co[:] for v in m.vertices]); D = np.empty(len(m.vertices) * 4, 'f'); m.color_attributes['Dye'].data.foreach_get('color', D); D = np.clip(D.reshape(-1, 4)[:, :3], 0, 1) ** (1 / 2.2)
     F = [tuple(p.vertices) for p in m.polygons]; low = [np.hypot(*P[list(f), :2].T).max() < 1.1 and P[list(f), 2].max() < 2.6 for f in F]
     for trunk in (True, False):
-        G = [f for f, l in zip(F, low) if l == trunk]; use = sorted({i for f in G for i in f}); to = {q: i for i, q in enumerate(use)}; Q = [V(P[i]) + Z * (0 if trunk else LIFT) for i in use]; b.bone = 'trunk' if trunk else sway; b.m = PAINT; k = len(b.f)
+        G = [f for f, l in zip(F, low) if l == trunk]; use = sorted({i for f in G for i in f}); to = {q: i for i, q in enumerate(use)}; Q = [V(P[i]) + Z * (0 if trunk else LIFT) for i in use]; b.bone = 'trunk' if trunk else sway; b.m = 3; k = len(b.f)
         b.add(Q, [[to[i] for i in f] for f in G], LEAF, False, None, 0); b.c[k:] = [[D[i] for i in f] for f in G]
         if not trunk: b.lit[k:] = [True] * (len(b.f) - k)
     bpy.data.meshes.remove(m)
@@ -24,7 +24,7 @@ def sway(p):
 def leaf(b, M, long, wide, a, c):
     """One of the fir's leaves: a thick pointed plate with a fold."""
     P = [(0, 0, 0)] + [(k * wide * w, 0 - .02, -long * t) for t, w in ((.25, .8), (.6, 1.), (.85, .55)) for k in (-1, 1)] + [(0, .02, -long), (0, .13 * wide, -long * .3), (0, .16 * wide, -long * .65)]
-    front = [[0, 1, 8], [0, 8, 2], [1, 3, 9, 8], [8, 9, 4, 2], [3, 5, 9], [9, 6, 4], [5, 7, 9], [9, 7, 6]]; col = lambda p: mix(a, c, clamp(-(M.inverted() @ p).z / long)); b.add(P, [f[::-1] for f in front], col, False, M, .01); b.add([(x, y + .05, z) for x, y, z in P], front, lambda p: mix(DEEP, a, .4), False, M, .01)
+    front = [[0, 1, 8], [0, 8, 2], [1, 3, 9, 8], [8, 9, 4, 2], [3, 5, 9], [9, 6, 4], [5, 7, 9], [9, 7, 6]]; col = lambda p: mix(a, c, clamp(-(M.inverted() @ p).z / long)); b.add(P, front, col, False, M, .01); b.add([(x, y + .05, z) for x, y, z in P], [f[::-1] for f in front], lambda p: mix(DEEP, a, .4), False, M, .01)
 
 
 def legs(b, look):
@@ -71,11 +71,11 @@ def arms(b):
 
 def face(b):
     for k, s in ((1, 'L'), (-1, 'R')):
-        p = V((k * EYE.x, EYE.y, EYE.z)); b.m = RUBBER; b.d = 0; b.bone = 'eye.' + s; b.eye(p, EYE_R, V((-k * .10, -1, -.02)), 'e08a2c', 18)
+        p = V((k * EYE.x, EYE.y, EYE.z)); b.even = True; b.m = RUBBER; b.d = 0; b.bone = 'eye.' + s; b.eye(p, EYE_R, V((-k * .10, -1, -.02)), 'e08a2c', 18)
         # the lid is half a ball that lies in front of the eye when it is shut. The bone turns it up and out of the way
         b.bone = 'lid.' + s; b.m = PAINT; n, m, R = 18, 5, EYE_R * 1.17; K = Matrix.Translation(p) @ rot('X', 90); P = [(0, 0, R)] + [(R * sin(pi / 2 * j / m) * cos(tau * i / n), R * sin(pi / 2 * j / m) * sin(tau * i / n), R * cos(pi / 2 * j / m)) for j in range(1, m + 1) for i in range(n)] + [(R * .93 * cos(tau * i / n), R * .93 * sin(tau * i / n), 0) for i in range(n)]
         F = [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)] + [[1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n] for j in range(m) for i in range(n)]; b.add(P, F, lambda q: mix(LEAF, DEEP, clamp((q.z - p.z) / R * .5 + .35)), True, K, .01)
-        b.bone = 'brow.' + s; t = [p + V((k * x, -.42 - .02 * abs(x), .74 + z)) for x, z in ((-.42, -.05), (0, .10), (.48, .02))]; b.tube(t, [.10, .15, .07], 8, DEEP)
+        b.even = False; b.bone = 'brow.' + s; t = [p + V((k * x, -.42 - .02 * abs(x), .74 + z)) for x, z in ((-.42, -.05), (0, .10), (.48, .02))]; b.tube(t, [.10, .15, .07], 8, DEEP)
     b.bone = 'mouth'; b.m = RUBBER; c = MOUTH; b.ball(c, (.42, .20, .32), '3a1420', 16, 8); b.ball(c + V((0, -.05, -.10)), (.25, .15, .14), 'e4607a', 10, 6); b.ball(c + V((0, -.12, .19)), (.21, .09, .08), WHITE, 8, 5)
     b.m = PAINT; b.bone = 'hips'; b.ball(NOSE, (.22, .34, .21), BARK2, 12, 7)         # the nose is a fat cone
 

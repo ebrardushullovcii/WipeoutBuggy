@@ -48,6 +48,8 @@ public:
 	void MakeReady() { Rest = 0.f; }
 	/** On to the next part of a wheelie, a hammer throw or a dropped scoop. */
 	void HurryUp();
+	/** The trick itself, when it is one from NewCarTricks.cpp. */
+	class FNewCarTrick* Newer() const { return New.Get(); }
 	/** Speed in m/s a wheelie needs to start. */
 	static inline float WheelieFrom = 6.f;
 
@@ -70,6 +72,7 @@ private:
 	void ForgetMore();
 	float Value = 0.f;
 	TSharedPtr<struct FTrickMore> More;
+	TSharedPtr<class FNewCarTrick> New;
 
 	FName Kind, Car;
 	float Every = 16.f, Seconds = 4.f, Radius = 9.f, HealthShare = .4f, BossShare = .03f;

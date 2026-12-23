@@ -228,7 +228,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		DriftExit = State.bDrifting ? 0.f : FMath::Max(DriftExit - Dt, 0.f);
 
 		// ---- Engine and brakes
-		const float Cap = (State.bBoosting ? T.BoostTopSpeed * FMath::Lerp(Mix.TopSpeed, 1.f, 0.5f) : T.TopSpeed * Mix.TopSpeed) * Metre;
+		const float Cap = (State.bBoosting ? T.BoostTopSpeed * FMath::Lerp(Mix.TopSpeed, 1.f, 0.5f) * FMath::Lerp(1.f, Pace, 0.5f) : T.TopSpeed * Mix.TopSpeed * Pace) * Metre;
 		// Too slow to slide yet, but steering with the gas down: the player wants to get going, so the brake lets go.
 		const bool bHandbrake = In.bDrift && !State.bDrifting && !(In.Throttle > 0.3f && FMath::Abs(In.Steer) > 0.25f && FMath::Abs(Vf) < 6.5f * Metre);
 		float Push = 0.f;
@@ -241,7 +241,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		else if (In.Throttle > 0.02f)
 		{
 			const float Left = 1.f - Vf / Cap;
-			Push = Vf < -1.f * Metre ? T.BrakeAccel * Metre : T.EngineAccel * Metre * Mix.Accel * FMath::Clamp(Left * 2.4f, 0.f, 1.f) * In.Throttle;
+			Push = Vf < -1.f * Metre ? T.BrakeAccel * Metre : T.EngineAccel * Metre * Mix.Accel * Pace * FMath::Clamp(Left * 2.4f, 0.f, 1.f) * In.Throttle;
 		}
 		else if (In.Throttle < -0.02f)
 		{

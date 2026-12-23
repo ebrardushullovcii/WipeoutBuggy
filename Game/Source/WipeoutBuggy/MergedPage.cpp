@@ -70,7 +70,34 @@ namespace MergedPage
 		return MergedTowers::Merge(*R, *First, *Second) ? Info->DisplayName + (FMergedArt::Has(Name) ? TEXT("") : TEXT(", but its model isn't imported")) : FString(TEXT("Couldn't merge them, see the log"));
 	}
 
-	static int32 Which = 0, Move = 0;
+	static int32 Which = 0, Move = 0, Big = 0;
+
+	/** Big enemies and bosses, as far as the data knows them. */
+	static TArray<FName> BigOnes()
+	{
+		TArray<FName> Out;
+		for (const FName N : { FName("TowerBreaker"), FName("CrowdCarrier"), FName("CarHunter"), FName("KiteSurfer"), FName("SmallSurfer"), FName("SurfVan"), FName("BoardGiant"), FName("KiteCaptain"), FName("SharkRider"), FName("SurferKing") })
+			if (FGameData::Get().Enemies.Contains(N)) Out.Add(N);
+		return Out;
+	}
+
+	/** One of them on the road in front of the closest merged tower, which attacks at once. */
+	static FString SendBig(ARoundGame* R)
+	{
+		const TArray<FName> All = BigOnes();
+		ATowerActor* T = nullptr;
+		FMergedAct* Act = Closest(R, &T);
+		if (!Act || !T->Site || !All.IsValidIndex(Big)) return TEXT("Put one somewhere first");
+		if (R->IsOver() || T->IsKnockedOut()) return TEXT("Not now");
+		int32 Road = INDEX_NONE;
+		for (int32 r = 0; r < T->Site->Near.Num(); ++r) if (Road == INDEX_NONE || T->Site->Near[r].X < T->Site->Near[Road].X) Road = r;
+		if (Road == INDEX_NONE) return TEXT("No road close enough");
+		FSurfer& S = R->Crowd()->Spawn(All[Big], Road, FMath::Clamp(T->Site->Near[Road].Y, 1.f, R->Map().Roads[Road].Length() - 18.f), 0.f, R->DifficultyInfo().EnemyHealth, R->DifficultyInfo().EnemyDamage);
+		// No big entrance, or the attack would be over before the boss is.
+		if (S.Info->bBoss) { S.Boss.Act = EBossAct::None; S.Boss.Time = 0.f; }
+		Act->Attack();
+		return FString();
+	}
 
 	static FTunePageMaker Merged(TEXT("Merged towers"), 42, [](FTunePage& P, UTunePanel& Panel)
 	{
@@ -101,6 +128,12 @@ namespace MergedPage
 			if (All.Num()) Act->TryClip(All[FMath::Clamp(Move, 0, All.Num() - 1)]); else Me->Say(TEXT("Put one with a model somewhere first"));
 		});
 		P.Action(TEXT("Send 40 surfers to try it on"), [G] { if (ARoundGame* R = G()) R->DropSurfers(40); });
+		P.Choice(TEXT("Send a big enemy or boss and attack (Enter)"), NAME_None, [] { TArray<FString> Out; for (const FName N : BigOnes()) Out.Add(FGameData::Get().Enemy(N).DisplayName); if (Out.IsEmpty()) Out.Add(TEXT("None")); return Out; },
+			[] { return Big; }, [](int32 I) { Big = I; }).OnEnter([G, Me] { if (const FString Why = SendBig(G()); !Why.IsEmpty()) Me->Say(Why); });
+		P.Switch(TEXT("Big enemies have moves of their own"), "MergedOwnMoves", [] { return FMerged::bOwnMoves; }, [](bool b) { FMerged::bOwnMoves = b; });
+		P.Choice(TEXT("Bosses stop for their joke"), "MergedBosses", [] { return TArray<FString>{ TEXT("Never"), TEXT("Once per tower"), TEXT("Every time") }; }, [] { return FMerged::Bosses; }, [](int32 I) { FMerged::Bosses = I; });
+		P.Number(TEXT("Snow globes of the big ones"), TEXT("%"), "MergedGlobe", 5, 50, 200, 0, [] { return FMerged::Globe; }, [](double V) { FMerged::Globe = V; }).Starts(100);
+		P.Number(TEXT("Foam hats"), TEXT("%"), "MergedFoam", 5, 0, 200, 0, [] { return FMerged::Foam; }, [](double V) { FMerged::Foam = V; }).Starts(100);
 		P.Action(TEXT("Make everybody wet"), [G] { if (ARoundGame* R = G()) for (FSurfer& S : R->Crowd()->Surfers) S.WetUntil = R->Crowd()->Clock() + 20.; });
 		P.Action(TEXT("Drive me through it"), [G, Me]
 		{

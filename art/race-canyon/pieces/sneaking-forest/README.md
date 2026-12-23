@@ -18,11 +18,13 @@ The second surprise in the mountain half of [Pipe Dream](../../README.md). In th
 
 Metres, Z up, walking towards −Y, 30 frames a second. The crowns are the [finished firs](../../../plants-dam/README.md) with their own lighter versions, so a planted sneaky fir looks like any other. Color is painted into the layer `Dye`, there are no textures.
 
+**The material `Fir leaves two-sided` has to be two-sided in the game**, like the plants' own, because the crowns are thin leaves. All others are drawn from the front only.
+
 | Fir | Triangles, near to far |
 |---|---:|
-| `Sneaky Fir Flowers`: red shorts with flowers, barefoot | 9,682 / 3,932 / 1,258 / 455 |
-| `Sneaky Fir Stripes`: striped shorts and flip-flops | 7,578 / 3,024 / 952 / 343 |
-| `Sneaky Fir Kid`: yellow shorts, a swim ring with a duck, always last | 8,722 / 3,528 / 1,124 / 406 |
+| `Sneaky Fir Flowers`: red shorts with flowers, barefoot | 9,682 / 3,932 / 1,575 / 518 |
+| `Sneaky Fir Stripes`: striped shorts and flip-flops | 7,578 / 3,024 / 1,225 / 394 |
+| `Sneaky Fir Kid`: yellow shorts, a swim ring with a duck, always last | 8,722 / 3,526 / 1,450 / 473 |
 
 They are 14.4 m high on their feet. `size` in the JSON makes them 9 to 15 m. The origin is on the ground between the feet.
 
@@ -62,4 +64,4 @@ Heights come from the ground. `state` in `source/act.py` has these rules as code
 
 ## What was checked
 
-`check.py`: both files go through a GLB and come back the same, the loops close, no foot slides or goes into the ground, a planted fir covers the finished one, and at 54, 95 and 130 km/h no fir runs into another, into a plant, onto the road or up a slope steeper than 38 degrees. The pictures use the game's camera at 95 km/h, and the dam's finished plants. It has not been in Unreal yet.
+`check.py`: both files go through a GLB and come back the same, the loops close, no foot slides or goes into the ground, a planted fir covers the finished one, and at 54, 95 and 130 km/h no fir runs into another, into a plant, onto the road or up a slope steeper than 38 degrees. Seen from anywhere, no version shows holes. The pictures use the game's camera at 95 km/h, and the dam's finished plants. It has not been in Unreal yet.

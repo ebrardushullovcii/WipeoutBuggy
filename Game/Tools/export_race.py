@@ -4,21 +4,30 @@
   blender -b dart.blend       --python-exit-code 1 -P export_race.py -- race_rivals <ArtCache>   (then float, tug)
   blender -b items.blend      --python-exit-code 1 -P export_race.py -- race_items <ArtCache>
 
-Never saves a .blend. Shares its helpers with export_art.py.
+What a track needs beyond the coast's race is in Tools/races/<Name>.json, if it has one. Never saves a .blend. Shares its helpers with export_art.py.
 """
 import os, sys
 sys.dont_write_bytecode = True  # the import never changes the art
 HERE = os.path.dirname(os.path.abspath(__file__))
 exec(compile(open(os.path.join(HERE, 'export_art.py'), encoding='utf8').read().rsplit("\n{'map': do_map", 1)[0], 'export_art.py', 'exec'))
-import math
+import glob, importlib.util, math
 from mathutils import Matrix, Vector
+
+_own = os.path.join(HERE, 'races', kind[5:] + '.json')
+OWN = json.load(open(_own, encoding='utf8')) if os.path.exists(_own) else {}
 
 STEP = 2.0  # metres between the samples of the driving line
 
 
 # ---------------------------------------------------------------- track
-def race_role(coll, name):
+def race_role(coll, name, ob=None):
     c, low = coll[:2], name.lower()
+    if OWN:
+        if c == '12': return 'far'  # the next map in the distance: only to look at
+        if low.endswith('_solid'): return 'solid'
+        # Finished pieces say themselves whether they stop a car. Plain ones go by their name.
+        if c == '07' and ob and 'solid' in ob: return 'solid' if ob['solid'] else 'prop'
+        if c == '07' and re.search(OWN['solid'], low): return 'solid'
     if c == '01': return 'ground'
     if c == '02': return 'road'
     if c == '04': return 'solid'
@@ -44,6 +53,51 @@ def paint_surfaces(me):
         m = mat.copy(); m.name = 'Ground_' + nm; me.materials.append(m)
     me.polygons.foreach_set('material_index', np.where(grass, 0, 1).astype(np.int32)); me.update()
     return dict(grass=int(grass.sum()), sand=int((~grass).sum()))
+
+
+def finish():
+    """Puts the finished pieces of the track in place of the plain shapes, with the art's own scripts. Only in memory."""
+    for i, script in enumerate(OWN.get('pieces', [])):
+        path = os.path.join(os.path.dirname(bpy.data.filepath), *script.split('/'))
+        spec = importlib.util.spec_from_file_location(f'pieces_{i}', path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        m.place(); print('PIECES', script)
+    bpy.context.view_layer.update()
+
+
+def lighter(wanted):
+    """The versions for far away that were made by hand: name of the piece -> meshes, from near to far. They are called X_LOD1 to X_LOD3 or X • far."""
+    found = {}
+    for pattern in OWN.get('lighter', []):
+        for file in sorted(glob.glob(os.path.join(os.path.dirname(bpy.data.filepath), *pattern.split('/')))):
+            with bpy.data.libraries.load(file) as (have, want):
+                names = [(n, re.fullmatch(r'(.+?)(?:_LOD([1-9])| • far)', n)) for n in have.meshes]
+                names = [(n, m) for n, m in names if m and m[1] in wanted]; want.meshes = [n for n, _ in names]
+            for (_, m), me in zip(names, want.meshes): found.setdefault(m[1], []).append((int(m[2] or 1), me))
+    return {n: [me for _, me in sorted(v, key=lambda k: k[0])] for n, v in found.items()}
+
+
+def keep_falls(ob, name):
+    """Falling water that is made for the game already keeps its shape. It brings UV 0 in metres across and down and UV 1 from 0 to 1,
+    or Flow: around the stream and down it, 4 metres to 1."""
+    me = ob.data.copy(); me.name = name; me.transform(ob.matrix_world); round_ = 'Flow' in me.uv_layers
+    n = len(me.loops); uv = np.empty(n * 2, np.float32); me.uv_layers['Flow' if round_ else 'UVMap'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2).astype(float)
+    if round_:  # a stream has no sides where the water could end
+        uv = uv * 4; down = uv[:, 1] - uv[:, 1].min(); part = np.stack([np.full(n, .5), 1 - down / down.max()], 1); uv = np.stack([uv[:, 0], 1 - down], 1)
+        while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
+        for layer, v in (('UVMap', uv), ('Part', part)): me.uv_layers.new(name=layer).data.foreach_set('uv', v.astype(np.float32).ravel())
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3).astype(float)
+    hi, lo = (co[pick].mean(0) for pick in (co[:, 2] >= np.percentile(co[:, 2], 90), co[:, 2] <= np.percentile(co[:, 2], 10)))
+    face = np.array([lo[0] - hi[0], lo[1] - hi[1], 0]); face /= np.linalg.norm(face); across = np.array([-face[1], face[0], 0])
+    print('FALLS', name, 'kept as it is')
+    return me, dict(mesh=name, top=hi.tolist(), foot=lo.tolist(), across=across.tolist(), face=face.tolist(), width=float(np.ptp(uv[:, 0])), round=round_)
+
+
+def stream(ob, falls):
+    """Which way a river runs: along its length, away from the closest waterfall."""
+    p = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])[:, :2]; mid = (p.min(0) + p.max(0)) / 2
+    way = np.linalg.svd(p - p.mean(0), full_matrices=False)[2][0]
+    near = min((np.array(f['foot'][:2]) for f in falls), key=lambda f: np.linalg.norm(f - mid), default=mid)
+    return (way * (1 if (mid - near) @ way >= 0 else -1)).tolist()
 
 
 def tiles(me, size):
@@ -84,15 +138,25 @@ def ribbon(name, rows, slot, verts, faces, slots):
 def do_track():
     sys.path.insert(0, os.path.join(os.path.dirname(bpy.data.filepath), 'source'))
     import route as R
+    finish()
+    rivers = []
     meshes, places, used, falls, report = {}, [], {}, [], {}
     for coll in scene.collection.children:
         if coll.name[:2] in ('10', '11', '13'): continue
         for o in coll.all_objects:
-            if o.type != 'MESH' or o.hide_render: continue
+            if o.type != 'MESH' or (o.hide_render and not o.data.name.endswith('_Solid')): continue
             me, water = o.data, wet(o)
+            if OWN.get('rivers') and coll.name[:2] in ('03', '12'):
+                if water == 'pool':
+                    s = slug(me.name); meshes[me.name] = dict(file=s, role='pool', material=''); rivers.append((me.name, o))
+                    places.append(dict(mesh=s, role='pool', name=o.name, matrix=[list(r) for r in o.matrix_world])); continue
+                if 'Flow' in me.uv_layers or 'Part' in me.uv_layers:
+                    me, info = keep_falls(o, f'Race_falls_{len(falls) + 1}'); falls.append(info)
+                    meshes[me.name] = dict(file=me.name, role='falls', material='')
+                    places.append(dict(mesh=me.name, role='falls', name=me.name, matrix=np.eye(4).tolist())); continue
             # The game makes its own sea, foam, birds and item boxes.
-            if water == 'skip' or me.name.startswith('Box') or coll.name[:2] == '12' or (coll.name[:2] == '03' and 'curtain' not in me.name): continue
-            if water == 'falls' or coll.name[:2] == '03':
+            if water == 'skip' or me.name.startswith('Box') or (coll.name[:2] == '12' and not OWN.get('distance')) or (coll.name[:2] == '03' and 'curtain' not in me.name and not (OWN.get('rivers') and water is None)): continue
+            if water == 'falls' or (coll.name[:2] == '03' and water):
                 me, info = make_falls(o, f'Race_falls_{len(falls) + 1}'); falls.append(info)
                 meshes[me.name] = dict(file=me.name, role='falls', material='')
                 places.append(dict(mesh=me.name, role='falls', name=me.name, matrix=np.eye(4).tolist())); continue
@@ -100,7 +164,7 @@ def do_track():
                 places.append(dict(mesh=me.name.split('_LOD0')[0], role='plant', name=o.name, matrix=[list(r) for r in o.matrix_world])); continue
             if coll.name[:2] == '01':
                 report[slug(me.name)] = paint_surfaces(me)
-                for t in tiles(me, 200):
+                for t in tiles(me, 1000 if OWN.get('far_ground') and re.search(OWN['far_ground'], me.name) else 200):  # land you never reach comes in bigger pieces
                     meshes[t.name] = dict(file=slug(t.name), role='ground', material=t.materials[0].name)
                     places.append(dict(mesh=slug(t.name), role='ground', name=t.name, matrix=[list(r) for r in o.matrix_world]))
                 continue
@@ -108,7 +172,7 @@ def do_track():
                 s = slug(me.name)
                 while s in used: s += '_b'
                 used[s] = 1
-                meshes[me.name] = dict(file=s, role=race_role(coll.name, me.name), material=me.materials[0].name if me.materials and me.materials[0] else '')
+                meshes[me.name] = dict(file=s, role=race_role(coll.name, me.name, o), material=me.materials[0].name if me.materials and me.materials[0] else '')
             places.append(dict(mesh=meshes[me.name]['file'], role=meshes[me.name]['role'], name=o.name, matrix=[list(r) for r in o.matrix_world]))
 
     # ---- One smooth driving surface under the planks and tyre marks, so nothing small can trip a wheel.
@@ -179,18 +243,39 @@ def do_track():
         pm.materials.append(enamel)
         meshes[pm.name] = dict(file='Release_plate', role='plate', material=enamel.name)
 
+    for name, o in rivers: meshes[name]['stream'] = stream(o, falls)
+    far_away = []
+    if OWN:
+        size = {}
+        for coll in scene.collection.children:
+            for o in coll.all_objects:
+                if o.type == 'MESH': size[o.data.name] = max(size.get(o.data.name, 0), *o.dimensions)
+        for name, info in meshes.items():
+            if info['role'] not in ('prop', 'knock', 'far'): continue
+            small = size.get(name, 99) < OWN['small_m']
+            if small or info['role'] == 'far' or re.search(OWN['no_shadow'], name): info['shadow'] = False
+            if small: info['seen_m'] = OWN['small_seen_m']
+        for name, versions in lighter({n for n, i in meshes.items() if i['role'] in ('prop', 'solid', 'road', 'drop', 'knock')}).items():
+            for k, me in enumerate(versions, 1):
+                for i, m in enumerate(me.materials):  # they bring copies of the same paint
+                    base = re.sub(r'\.\d{3}$', '', m.name)
+                    if base in bpy.data.materials: me.materials[i] = bpy.data.materials[base]
+                file = f"{meshes[name]['file']}_LOD{k}"; meshes[name].setdefault('lods', []).append(file); far_away.append((file, me))
     bpy.context.window.scene = bpy.data.scenes.new('Export')
-    for name, info in meshes.items():
-        me = bpy.data.meshes[name]
-        if info['role'] == 'solid' and (n := face_up(me)): print('UPSIDE DOWN', name, n, 'faces turned round')
-        t = temp_scene_object(info['file'], me)
+    def write(file, me):
+        t = temp_scene_object(file, me)
         painted = 'Dye' in me.color_attributes
         if painted:
             me.color_attributes.active_color = me.color_attributes['Dye']
             me.color_attributes.render_color_index = me.color_attributes.find('Dye')
-        info['painted'] = painted
-        (bare if re.match(r'(Kip|Riptide).*00[23]$', info['file']) else export)([t], info['file'], export_vertex_color='ACTIVE' if painted else 'NONE', export_all_vertex_colors=False)
+        (bare if re.match(r'(Kip|Riptide).*00[23]$', file) else export)([t], file, export_vertex_color='ACTIVE' if painted else 'NONE', export_all_vertex_colors=False)
         bpy.data.objects.remove(t)
+        return painted
+    for name, info in meshes.items():
+        me = bpy.data.meshes[name]
+        if info['role'] == 'solid' and not OWN and (n := face_up(me)): print('UPSIDE DOWN', name, n, 'faces turned round')
+        info['painted'] = write(info['file'], me)
+    for file, me in far_away: write(file, me)
     shaders = {}
     for m in {m for n in meshes for m in bpy.data.meshes[n].materials if m}:
         if not m.node_tree or not any(n.type == 'VERTEX_COLOR' for n in m.node_tree.nodes): continue

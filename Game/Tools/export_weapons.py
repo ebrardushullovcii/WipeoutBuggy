@@ -33,6 +33,16 @@ FILES.update({n: 'super-weapons/' + n for n in ('sharknado', 'fire-tornado', 'kr
 FILES.update({n: f'super-weapons-cloud/{n}/{n}' for n in ('alien-abduction', 'crab-bombers', 'flamingo-blender', 'slip-and-slide')})
 FILES.update({'grown-up': 'super-weapons-cloud/ghost-army-grown-up/grown-up', 'tough-coast': 'new-enemies/tough-coast'})
 FILES.update({n: f'super-weapons-cloud/{d}/{n}' for d, n in (('slip-and-slide', 'surfer-bob'), ('flamingo-blender', 'surfer-ballet'), ('crab-bombers', 'surfer-crab'))})
+# The surprises: a chest that runs away, and what the water tank wears
+FILES.update({'runaway-chest': 'finds/runaway-chest/runaway-chest', 'tank-hats': 'tank-hats/tank-hats'})
+# The new cars' ghosts, and what a surfer does inside a hay bale
+FILES.update({'lawnmower-ghost': 'lawnmower/lawnmower-ghost', 'bumper-car-ghost': 'bumper-car/bumper-car-ghost', 'surfer-baled': 'lawnmower/surfer-baled'})
+FILES.update({'swan-boat-ghost': 'swan-boat/swan-boat-ghost', 'stretch-limo-ghost': 'stretch-limo/limo-ghost', 'red-carpet': 'stretch-limo/red-carpet'})
+# Tank Topps: what enemies wear and do, and the shirt that flies, the only piece his own file gives
+FILES.update({'team-shirts': 'shirt-tower/team-shirts', 'shirt-roll': 'shirt-tower/shirt-tower'})
+# Clamantha's sack, coupon, contract and star, and Mr. Please on his feet
+FILES['bank-loose'] = 'bank-tower/bank-tower'
+ONLY = {'shirt-roll': ('X_Shirt_Roll',), 'bank-loose': ('X_', 'CL_Star')}
 if os.path.exists(os.path.join(art, 'super-weapons-cloud/crab-bombers/enemy-karts.blend')): FILES['enemy-karts'] = 'super-weapons-cloud/crab-bombers/enemy-karts'  # comes with pull request 131
 if os.path.exists(os.path.join(art, 'super-weapons-cloud/flamingo-blender/smoothie.blend')): FILES['smoothie'] = 'super-weapons-cloud/flamingo-blender/smoothie'  # this one too
 # What the two merged towers with Max Volume do to surfers. They come with pull request 137.
@@ -42,9 +52,11 @@ for name, path in FILES.items():
     if (only and name not in only) or (os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src)): continue
     bpy.ops.wm.open_mainfile(filepath=src, load_ui=False)
     bpy.context.scene.frame_set(1)
+    if name in ('team-shirts', 'bank-loose'): bpy.context.scene.render.fps = 30  # what their moves are made for, not what the files say
+    for o in bpy.data.objects: o.hide_viewport = o.hide_viewport and name not in ('team-shirts', *ONLY)  # the lighter shirts and all loose pieces are hidden
     chosen = []
     for o in bpy.data.objects:
-        if o.name not in bpy.context.view_layer.objects: continue
+        if o.name not in bpy.context.view_layer.objects or name in ONLY and not o.name.startswith(ONLY[name]): continue
         o.hide_set(False); o.select_set(False)
         if o.type not in ('MESH', 'ARMATURE', 'EMPTY') or o.get('icon_only') or name not in finds_pieces.FILES and o.name.startswith(SKIP) and not (name == 'seagull-swarm' and o.name.startswith('Gull')) or any('Studio' in c.name for c in o.users_collection): continue
         if name.startswith(('surfer-', 'breaker-')) and name != 'surfer-crowd' and not (o.type == 'ARMATURE' or (o.parent and o.parent.type == 'ARMATURE')): continue

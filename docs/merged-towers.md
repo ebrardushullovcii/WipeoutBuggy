@@ -30,7 +30,7 @@ Without step 3 a merged tower still works: the two towers stay as they are, and 
 ### Together with the other new code
 
 - **The new towers** (Gurgle, Glare, Whistler, Max Volume) also add lines to `FTowerAct::For()` and the list of sounds. Keep both. `MakeMerged` belongs at the end.
-- **Selling and moving towers in endless mode:** after a merge, call `AEndless::Of(this)->AddWorth(Tower, Xp)`, as its guide says. Selling or moving one half splits the merged tower, so either sell all of it or leave merged towers out.
+- **Selling and moving towers in endless mode:** `Buy()` tells `AEndless` what the merge cost, so it comes back when that half is sold. Selling or moving one half splits the merged tower.
 
 ## How it works
 
@@ -103,9 +103,25 @@ The docs left these open. All are easy to change.
 - **Max reaches as far as before the merge.** His half still counts from the place where he stood.
 - **The coaches' heads don't stop the car.** Only their legs do, so nobody bumps into them during the jump.
 
+## Big enemies and bosses
+
+Four towers use the moves from [art/big-enemy-moves](../art/big-enemy-moves/README.md). Whoever has no model or no move of his own does what `BigClip` in the table says.
+
+| Tower | Tower breaker, crowd carrier, car hunter, kite surfer, small surfer | Bosses |
+|---|---|---|
+| Snow Globe | Each is stuck in a globe of his own size. The tower breaker and the small surfer can also ride in the big one. | A small globe gets stuck on them and bursts after 4 seconds |
+| Car Wash | They ride in front of the brush with a foam hat. The kite surfer goes along for 30 m at most, and only if he hangs over the road. | They wash where they stand, 2.1 seconds |
+| Free Samples | They lick, get stuck by the tongue, and come off again. If no ice cream is within 3.5 m of where they would have to stand, they get a cone of their own, up to half of all cones. | They refuse, 3 seconds |
+| Speed Trap | A fright, then the guilty look | Nothing new |
+
+- **A boss stops for his joke once per tower,** instead of the short blink that stops him otherwise. After that he only blinks, as before. While he opens doors, charges or smashes, nothing interrupts him.
+- **The numbers come from `moves.json`** next to the art: how big each globe is, how far each tongue reaches, and where the hat sits. `bake_reactions.py` puts them into `crowd.json`.
+- **Import:** first `Import-Weapons.ps1`, then `Import-Merged.ps1`. Both write the files they need from the art.
+
 ## Still missing
 
-- **Surfer moves made for the merges aren't in the crowd yet, for the first twelve.** Similar moves stand in. For a new one, add it to `ESurferClip` and to `ClipNames` in `MergedTowers.cpp`, then change `Clip` in the table. The two with Max already have their own. `BigClip` is the place for the coming moves of big enemies.
+- **Surfer moves made for the merges aren't in the crowd yet, for the first twelve.** Similar moves stand in. For a new one, add it to `ESurferClip` and to `ClipNames` in `MergedTowers.cpp`, then change `Clip` in the table. The two with Max already have their own.
+- **Nobody is carried off or wrestled yet.** Those moves for big enemies are finished in [art/big-enemy-moves](../art/big-enemy-moves/README.md), but no tower uses them.
 - **Bags for Big Phony's four merges.** The models have the moves and the sounds exist, but throwing waits for Big Phony himself.
 - **Flume of Doom, Speed Trap and Big Phony's four** need towers that aren't in the game. Their new power can be tried in the F1 menu.
 - **Sounds for the two with Max.** Sounds of Gurgle, Kicker and Max stand in for now. One file per movement is enough: `FlowAttack`, `FlowKnocked`, `FlowCaught`, `FlowFaster`, `FlowShush`, `FlowGone`, `CoachAttack`, `CoachKnocked`, `CoachCaught`, `CoachBonk`, `CoachScore`, `CoachBlame`, and `Revive` and `Idle` for both. When each moment happens is in `art/speaker-tower/sounds.md` from pull request 137.

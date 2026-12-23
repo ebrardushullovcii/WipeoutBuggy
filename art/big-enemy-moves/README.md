@@ -28,7 +28,7 @@ Moves that the finished characters didn't have yet. They are clips on the skelet
 | `free-samples.blend` | the same ten and `SurferTongue` | `Lick`, `LickStuck` and `LickFree` for the enemies with their tongues, `Refuse` for the bosses |
 | `moves.json` | | Lengths, important frames, distances, sizes, and where the globe and the foam sit |
 
-In the files each clip carries its character's name in front, like `tower-breaker_Guilty`. The meshes in there are only light previews in one colour, so use just the clips, on the finished characters. `python source/export.py` writes one GLB per skeleton in a few seconds, with the clip names on their own. GLBs aren't in Git.
+In the files each clip carries its character's name in front, like `tower-breaker_Guilty`. The meshes in there are only light previews in one colour, so use just the clips, on the finished characters. `python source/export.py` writes one GLB per skeleton in a few seconds, with the clip names on their own. It also writes the finished foam hat and the finished tongue, `car-wash-SurferFoam.glb` and `free-samples-SurferTongue.glb`. GLBs aren't in Git.
 
 One unit is one metre, Z is up and the front is −Y. All clips run at 30 frames a second, stay in place and move only bones. Faces that are bones, like jaws and brows, move a little on the bosses, the car hunter and nobody else. The scared, frozen and dizzy faces are a separate job.
 
@@ -171,12 +171,12 @@ Everything that isn't in the towers' own READMEs is my idea, so it can all be ch
 
 ## What the game still needs
 
-1. Import the clips onto the skeletons that are already in the game.
-2. **Snow Globe, Car Wash and Free Samples:** let the big enemies play these clips where the surfers play theirs, with the sizes and distances from `moves.json`. How long they're held, how far they're pushed and how much damage they take is up to the game.
-3. **Speed Trap:** let these five play `Caught` and `Guilty` instead of whatever they do now.
-4. **Muscle Beach:** allow the crowd carrier as something to carry, with the numbers from `moves.json`.
-5. **The Big Hunk:** bring boss and lifeguard to the distance from the table before the first frame, face to face.
-6. **F1 menu:** one line each for "Everybody guilty now", "Carry off a crowd carrier now", "Wrestle this boss now", "Everybody into a globe now", "Everybody scrubbed now", "Everybody stuck to an ice cream now" and "This boss: souvenir, wash or no, thank you", so the owner can try them right away. The size of each globe and foam hat would be good to have there too.
+The game code for the Snow Globe, the Car Wash, Free Samples and the Speed Trap is a patch: [big-enemy-moves.patch](../../docs/merged-towers/big-enemy-moves.patch). It imports the clips, plays them and adds lines to the F1 menu page "Merged towers". **It was never compiled in Unreal.** These two are still open:
+
+1. **Muscle Beach:** allow the crowd carrier as something to carry, with the numbers from `moves.json`.
+2. **The Big Hunk:** bring boss and lifeguard to the distance from the table before the first frame, face to face.
+
+Both should also get a line in the F1 menu.
 
 ## Checked
 
@@ -194,7 +194,7 @@ Everything that isn't in the towers' own READMEs is my idea, so it can all be ch
 
 ## Weak spots
 
-- **Unreal is not tested.**
+- **Unreal is not tested,** neither the clips nor the patch.
 - **Damaged bosses, desert and dam:** I only looked at one moment of each move, not at the whole clip. The nose of the dam's small surfer's board sticks up in front of his face in `Scrubbed`.
 - **The first and last 12 frames with Tiny and the captain are tight.** Tiny's board goes through the Big Hunk and the comb is under his feet. Let the Big Hunk start 2 m further back and slide in until frame 12, and slide back out after frame 126.
 - **`Shaken` on the tower's moving bones** was only looked at in one moment. A hand can poke through the glass.
