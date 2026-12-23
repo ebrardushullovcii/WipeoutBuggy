@@ -87,9 +87,22 @@ The camera already follows, because it compares the speed with `BoostTopSpeed`. 
 
 Everything else is the same at every level: steering response, drift angle, flip speed and springs.
 
-The rest belongs to the round, not the driving: `Health`, `RamDamage`, `RamMinSpeed`, `PickupRadius`, and `RepairTime`, which multiplies `RepairSeconds`. `BoostRefillSeconds` is only used by the simulation: roughly how long an average player needs to fill the boost with tricks and drifts when `TrickBoost` and `DriftBoost` are 1. `UnlockCost` is the price of the car.
+The rest belongs to the round, not the driving:
 
-**Points.** Add up `garage_points` and multiply by the difficulty's `GaragePoints`. `RoundPlayed` counts once wave 1 is cleared, so even a quick loss buys a first level.
+| Column | What it does |
+|---|---|
+| `Health`, `PickupRadius` | The car's health, and how close XP must be |
+| `RamDamage` | Damage of a ram at top speed. At half speed it's half |
+| `RamSlowdown` | Multiplies the enemy's `RamSpeedLoss`. The car never drops below `RamMinSpeed` from ramming |
+| `RamDamageTaken` | Multiplies the enemy's `RamHurtsCar` |
+| `RepairTime` | Multiplies `RepairSeconds` |
+| `UnlockCost` | The price of the car in garage points |
+
+`BoostRefillSeconds` is gone. Boost only fills through tricks and drifts, as in the driving.
+
+**Points for a round.** Add up the rows without `Race` in `garage_points` and multiply by the difficulty's `GaragePoints`. `RoundPlayed` counts once wave 1 is cleared, so even a quick loss buys a first level.
+
+**Points for a race.** `RaceFinish`, plus `RaceStyleHit` for each hit up to `RaceMostStyleHits`, plus `RaceWin` when you win, plus `RaceFirstWin` the first time you win that race. The difficulty doesn't count. `RaceMostStyleHits` is a limit, not points.
 
 ### What each level changes on the buggy
 
@@ -179,7 +192,9 @@ Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)
 
 ## Weapons
 
-**`Ready`** is `True` when a weapon has its model and may be offered. Right now that's the personal wave, shark pack, beach ball, coconut mortar, rubber duck army and boomerang surfboard. A super weapon is `Ready` when both its weapons are, so only Pinball can be reached today. To add a weapon, set its `Ready` to `True`, and do the same for its super weapon in both `weapons` and `super_weapons` once both parts are in. `node sim/load.mjs` complains if they don't match.
+**`Ready`** is `True` when a weapon works in the game and may be offered. Only whoever builds it into the game changes this column. Set a super weapon to `Ready` in both `weapons` and `super_weapons`, and only when both its weapons are. `node sim/load.mjs` complains otherwise. It's fine if both weapons are ready and their super weapon isn't yet.
+
+The simulation can play with weapons that aren't ready: `READY=11` or `READY=15` in front of a command, or a list of names. The two sets are in `sim/pool.mjs`.
 
 **"Leads to" on the loot screen.** Look up the offered weapon or effect in `Weapon1`, `Weapon2` and `EffectNeeded` of `super_weapons`. Only show rows that are `Ready`, or players will chase something they can't get.
 
@@ -194,19 +209,34 @@ Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)
 | `Bomb` | Drops `Count` hits of size `Radius` on the biggest crowds within `Reach` |
 | `Ball` | `Count` balls that jump `Bounces` times and get `GrowPerHit` stronger with each |
 | `Line` | Hits everyone in `Count` lines of length `Reach` and half-width `Radius`. `Bounces` 1 means it comes back and hits again |
-| `Trail` | Leaves a patch of size `Radius` on the ground behind the car |
+| `Trail` | Covers the ground the car drove over since the last time, `Radius` to each side, without gaps |
 | `Storm` | Starts `Count` storms of size `Radius` that chase crowds at 6 m/s |
 | `Blast` | Hits everyone within `Radius` of the car. `Count` above 1 also hits nearby crowds. Damage grows with air time: × seconds in the air ÷ 1.1 |
 | `Link` | Hits everyone within `Radius` of the lines between the car and its `Count` nearest towers within `Reach`. `Bounces` 1 also links each tower to its closest neighbor |
 | `Ghost` | `Count` ghosts drive where the car was, each `Seconds` behind the last, and hit everyone within `Radius` |
 
-**`Trigger`** is `Always`, or the weapon only works while boosting (`Boost`), when landing (`Landing`) or after drifting in a circle (`Drift`).
+**`Trigger`** says when a weapon works:
+
+- `Always`
+- `Boost`: only while boosting.
+- `Landing`: once per landing. The damage grows with the time in the air, so small hops do little and don't need a rule of their own.
+- `Drift`: after 2 seconds in one drift, a bit over half a circle. If `Interval` has passed too, the tornado starts.
 
 **`Damage`** is per hit. For `Trail`, `Storm` and any `Bomb` with `Seconds` above 0 it's per second, and `Seconds` is how long the thing stays. `Slow` is a share of speed taken away for 2 seconds. `StopSeconds` is how long a surfer dances, floats, slips or is frozen, and `StunRestSeconds` applies afterward.
 
 **Longer lasting** multiplies the number named in `LongerLastingStat` by (1 + bonus × `LongerLastingShare`). **More at once** adds to `Count`. Weapons without a count get `MoreAtOnceDamage` more damage per extra instead, and the personal wave also gets a 20% wider arc.
 
 **Special cases.** The roof tower's damage is in its own rows, but it should act like the tower it copies, such as making surfers wet or slowing them. XP from surfers beaten by the seagull swarm or crab bombers goes straight to you.
+
+## How much is on screen
+
+The simulation works out hits right away, so it never waits for a ball or tornado to finish. In the game they overlap, and extra effects multiply them. **Show at most this many. When a weapon would pass its limit, let the hit count and leave out the picture.**
+
+| Weapon | Pieces at level 5 | With every effect | Show at most |
+|---|---:|---:|---:|
+SCREENTABLE
+
+Every effect means three More at once, Longer lasting, Faster firing, DJ Coconut and a charged-up car from the lightning tower. That's possible but very rare. How many surfers and towers there are is in [docs/balance.md](../docs/balance.md#on-screen-at-once).
 
 ## Tower number names
 
