@@ -31,6 +31,8 @@ class ARoundTest : public AActor
 public:
 	ARoundTest();
 	void Begin(const FString& Names);
+	/** Plays along in somebody else's test: writes its report, but leaves the game running. */
+	bool bGuest = false;
 	virtual void Tick(float Dt) override;
 
 private:
@@ -57,6 +59,9 @@ private:
 	void Tour(float Dt);
 	/** Opens every page of the F1 menu while the car drives on, clicks through it with a made-up mouse and takes pictures. */
 	void ClickMenu(float Dt);
+	/** What a crowd does to the car: once fast through the middle of it, and once stuck in it. */
+	void InTheCrowd(float Dt);
+	float HealthWas = 0.f, StageAt = 0.f;
 	// ---- loot
 	TMap<FName, float> Taste;
 	/** Chests where a jump just went wrong, by the moment they appeared, and when to try again. As in the simulation a miss costs a few seconds, not the chest. */

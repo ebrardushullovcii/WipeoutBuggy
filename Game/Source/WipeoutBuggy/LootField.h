@@ -57,6 +57,8 @@ public:
 	void Close();
 
 	const TArray<FChest>& Chests() const { return Boxes; }
+	/** Where chests can land. These are the map's hidden places. */
+	const TArray<FTransform>& AllPlaces() const { return Places; }
 	float SecondsLeft(const FChest& C) const;
 	int32 Spots() const { return Places.Num(); }
 	int32 GoldSpots() const { int32 N = 0; for (const bool b : Hard) N += b; return N; }

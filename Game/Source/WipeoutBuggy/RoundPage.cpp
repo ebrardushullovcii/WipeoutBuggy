@@ -43,8 +43,17 @@ namespace RoundPage
 		P.Action(TEXT("Put it on the closest square, for free"), [G] { if (ARoundGame* R = G()) R->FreeTower(Types[Tower], Main == 0 ? Tier : Side, Main == 0 ? Side : Tier); });
 		P.Action(TEXT("500 XP"), [G] { if (ARoundGame* R = G()) R->Xp += 500; }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("You have %d"), R ? R->Xp : 0); });
 		P.Number(TEXT("Surfers' speed"), TEXT("%"), NAME_None, 10, 0, 400, 0, [G] { const ARoundGame* R = G(); return R && R->Crowd() ? R->Crowd()->SpeedScale * 100.0 : 100.0; }, [G](double V) { if (ARoundGame* R = G()) R->Crowd()->SpeedScale = V / 100.0; }).Starts(100);
+		P.Switch(TEXT("Everybody hits the car when it's close"), "AllHitCar", [] { return ACrowd::bAllHitCar; }, [](bool b) { ACrowd::bAllHitCar = b; });
+		P.Number(TEXT("How hard surfers hit the car"), TEXT("%"), "CarHitPower", 10, 0, 400, 0, [] { return ACrowd::CarHitPower * 100.0; }, [](double V) { ACrowd::CarHitPower = V / 100.0; }).Starts(100);
+		P.Switch(TEXT("Fast driving flattens small surfers"), "FlattenSmall", [] { return ACrowd::bFlattenSmall; }, [](bool b) { ACrowd::bFlattenSmall = b; });
+		P.Number(TEXT("Hits on the monster truck while it's fast"), TEXT("%"), "CrusherHits", 10, 0, 200, 0, [] { return ACrowd::CrusherHits * 100.0; }, [](double V) { ACrowd::CrusherHits = V / 100.0; }).Starts(50);
+		P.Number(TEXT("Fast means at least"), TEXT("km/h"), "FastFrom", 2, 10, 100, 0, [] { return ACrowd::FastFrom * 3.6; }, [](double V) { ACrowd::FastFrom = V / 3.6; }).Starts(43.2);
+		P.Number(TEXT("Geese run at most, compared with your car"), TEXT("%"), "GoosePace", 5, 20, 200, 0, [] { return ACrowd::GoosePace * 100.0; }, [](double V) { ACrowd::GoosePace = V / 100.0; }).Starts(85);
 		P.Number(TEXT("Personal wave, how big it looks"), TEXT("%"), "WaveLook", 10, 20, 250, 0, [] { return ARoundGame::WaveSizeShown / 0.75 * 100.0; }, [](double V) { ARoundGame::WaveSizeShown = V / 100.0 * 0.75; }).Starts(100);
 		P.Number(TEXT("Height of the building view"), TEXT("m"), "BuildHeight", 20, 70, 520, 0, [] { return SRoundScreens::StartZoom; }, [](double V) { SRoundScreens::StartZoom = V; }).Starts(260);
+		P.Switch(TEXT("Lit road for the tower you choose"), "ReachShown", [] { return SRoundScreens::bReachShown; }, [](bool b) { SRoundScreens::bReachShown = b; });
+		P.Switch(TEXT("Two lines after every wave"), "StoryShown", [] { return SRoundScreens::bStoryShown; }, [](bool b) { SRoundScreens::bStoryShown = b; });
+		P.Switch(TEXT("Roads under the pictures before a wave"), "RoadsShown", [] { return SRoundScreens::bRoadsShown; }, [](bool b) { SRoundScreens::bRoadsShown = b; });
 		P.Switch(TEXT("Wave sign shrinks while you drive"), "SlimSign", [] { return SRoundScreens::bSlimSign; }, [](bool b) { SRoundScreens::bSlimSign = b; });
 		P.Switch(TEXT("3, 2, 1 after a pause"), NAME_None, [] { return ARoundGame::bCountDown; }, [G](bool b) { ARoundGame::bCountDown = b; if (ARoundGame* R = G()) FGameSettings::Get().Set("count", b, R->GetWorld()); }); // the same as in the settings
 		P.Action(TEXT("Start the round over"), [G] { if (ARoundGame* R = G()) R->Restart(); });

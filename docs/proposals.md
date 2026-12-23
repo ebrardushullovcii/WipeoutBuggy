@@ -18,6 +18,8 @@ Endless mode (G) got its rules later, see [endless.md](endless.md). What's still
 
 **A plywood water tank who thinks he's a movie star. Surfers fall for it, leave the road and sprint over to be near him. Ram him and he topples onto all of them, then bounces back up.**
 
+**New:** he also throws Nana's Handbag. The newest version of all his upgrades and his merged towers is in [big-phony.md](big-phony.md).
+
 | | Superstar: turn them around | Stuntman: fall on them |
 |---|---|---|
 | Tier 1 | Spotlights: fools them from farther away, and some run back | Boxing gloves for whoever pokes him |

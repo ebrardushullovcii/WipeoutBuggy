@@ -353,6 +353,34 @@ void ABuggyPawn::SetBlur(float Power)
 
 USceneComponent* ABuggyPawn::GetBody() const { return Body; }
 
+FString ABuggyPawn::DriverFolder(FName Name) { return Name == "NanaNitro" ? FString(TEXT("/Game/Art/Driver/")) : FString::Printf(TEXT("/Game/Art/Drivers/%s/"), *Name.ToString()); }
+
+void ABuggyPawn::SetDriver(FName Name)
+{
+	if (Name == DriverNow) return;
+	DriverNow = Name;
+	if (Shape) LoadDriver();
+}
+
+void ABuggyPawn::LoadDriver()
+{
+	const FCarModel& C = *Shape;
+	USkeletalMesh* Who = nullptr;
+	UAnimSequence* Move = nullptr;
+	if (DriverNow != "NanaNitro")
+	{
+		// Everybody but Nana has one model with a loop for the wheel and one for the handlebar.
+		const FString Folder = DriverFolder(DriverNow), Loop = C.bBike ? TEXT("Ride") : TEXT("Drive");
+		Who = LoadObject<USkeletalMesh>(nullptr, *(Folder + TEXT("Driver.Driver")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		Move = LoadObject<UAnimSequence>(nullptr, *(Folder + Loop + TEXT(".") + Loop), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+	// Nana, or somebody who isn't imported yet: then she drives for them.
+	if (!Who || !Move) { Who = Load<USkeletalMesh>(C.Driver); Move = Load<UAnimSequence>(C.DriverMove); }
+	if (!Who) return;
+	if (Who != Driver->GetSkeletalMeshAsset()) Driver->SetSkeletalMeshAsset(Who);
+	if (Move) Driver->PlayAnimation(Move, true);
+}
+
 const UBuggyTuning& ABuggyPawn::Tuning() const { return Own ? *Own : UBuggyTuning::Get(); }
 
 void ABuggyPawn::SetTuning(TFunctionRef<void(UBuggyTuning&)> Change)
@@ -629,11 +657,7 @@ void ABuggyPawn::WearShape()
 		P->RegisterComponent();
 		PartMeshes.Add(P); Parts.Add({ P, Is });
 	}
-	if (USkeletalMesh* Who = Load<USkeletalMesh>(C.Driver); Who && Who != Driver->GetSkeletalMeshAsset())
-	{
-		Driver->SetSkeletalMeshAsset(Who);
-		if (UAnimSequence* Move = Load<UAnimSequence>(C.DriverMove)) Driver->PlayAnimation(Move, true);
-	}
+	LoadDriver();
 	Driver->SetRelativeLocation(ArtTurn.UnrotateVector(C.Seat));
 	Sound->UseVoice(FCarVoice::Of(C.Name));
 	// The taps of the personal wave were made for the buggy's sides.

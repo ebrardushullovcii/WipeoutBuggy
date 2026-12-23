@@ -4,7 +4,7 @@ from PIL import Image
 A=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));O=A+'/screens/img/icons/'
 U=A+'/screens/unreal/icons/';os.makedirs(U,exist_ok=True)   # the same names at 512 px, for import
 # icons/ name -> name in the screens, where it differs
-AS={'kite-surfer':'enemy-flyer','car-hunter':'enemy-hunter','crowd-carrier':'enemy-carrier','small-surfer':'enemy-small','surf-van':'enemy-boss-van','board-giant':'enemy-boss','big-tuna':'driver-big-tuna','dj-coconut':'driver-dj-coconut','motorcycle':'car-motorcycle','surfer':'enemy-surfer','tower-breaker':'enemy-breaker','nana-nitro':'driver-nana-nitro','captain-crumbs':'driver-captain-crumbs','pinchy':'driver-pinchy','professor-puddle':'driver-professor-puddle','tina-torque':'driver-tina-torque','lucky-lou':'driver-lucky-lou','sir-floats':'driver-sir-floats','kevin-the-intern':'driver-kevin-the-intern','monster-truck':'car-monster-truck'}
+AS={'kite-surfer':'enemy-flyer','car-hunter':'enemy-hunter','crowd-carrier':'enemy-carrier','small-surfer':'enemy-small','surf-van':'enemy-boss-van','board-giant':'enemy-boss','big-tuna':'driver-big-tuna','dj-coconut':'driver-dj-coconut','motorcycle':'car-motorcycle','surfer':'enemy-surfer','tower-breaker':'enemy-breaker','nana-nitro':'driver-nana-nitro','captain-crumbs':'driver-captain-crumbs','pinchy':'driver-pinchy','professor-puddle':'driver-professor-puddle','tina-torque':'driver-tina-torque','lucky-lou':'driver-lucky-lou','sir-floats':'driver-sir-floats','kevin-the-intern':'driver-kevin-the-intern','monster-truck':'car-monster-truck','tow-truck':'car-tow-truck','ice-cream-truck':'car-ice-cream-truck','kite-captain':'enemy-boss-kite-captain','shark-rider':'enemy-boss-shark-rider','surfer-king':'enemy-boss-surfer-king'}
 def name(n):
  # keeps -small and -worried at the end
  b=n.removesuffix('-worried').removesuffix('-small');return AS.get(b,b)+n[len(b):]
@@ -27,8 +27,8 @@ for d in('icons','weapons-and-items/icons','more-weapons/icons','last-weapons/ic
 # towers made by other people bring one icon.png each
 TOWERS={'decoy-tower':'tower-decoy','whirlpool-tower':'tower-whirlpool','ramp-tower':'tower-ramp','lighthouse-tower':'tower-lighthouse','lifeguard-tower':'tower-lifeguard'}
 for d,k in TOWERS.items():
- im=committed(d).get('icon')
+ im=committed(d).get('icon') or committed(d+'/renders').get('icon')
  if im:im=im.convert('RGBA');n+=put(im.resize((256,256),Image.LANCZOS),O+k+'.png')+put(im,U+k+'.png')
 print(n,'pictures changed')
 c=open(A+'/screens/CREDITS.md').read();b=[l.split('`')[1] for l in c.splitlines() if l.startswith('| `')]
-print('still borrowed:',', '.join(b))
+print('still borrowed:',', '.join(b) or 'none')

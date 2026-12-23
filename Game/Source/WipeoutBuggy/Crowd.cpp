@@ -407,7 +407,8 @@ void ACrowd::Move(FSurfer& S, float Dt)
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
 	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : KiteHeight + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
-	const float Pace = S.Info->Speed * 100.f * SpeedScale * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : 1.f);
+	const float Usual = S.Info->Speed * 100.f * SpeedScale * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : 1.f);
+	const float Pace = S.Info->bHuntsCar && Car ? FMath::Min(Usual, FMath::Max(Car->CouldDrive() * GoosePace, 300.f)) : Usual;
 	const auto Face = [&](const FVector2f& D, float Rate)
 	{
 		if (D.IsNearlyZero()) return;
@@ -476,6 +477,17 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		}
 		S.Along = Nearest(S, 60.f);
 		SetMood(S, ESurferMood::GoHome);
+	}
+	// ---- the car right beside them: everybody hits it with their own attack, and walks on once it's gone
+	if (Car && bAllHitCar && !S.Info->bBoss && S.Info->CarDamage > 0.f && !InAir(S) && (S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::HitTank || S.Mood == ESurferMood::HitTower) && (!S.bSwinging || S.bSwingAtCar))
+	{
+		const FVector At = Car->GetActorLocation();
+		const FVector2f To = FVector2f(At.X, At.Y) - S.Flat();
+		const FBuggyState& Its = Car->GetState();
+		const bool bNear = FMath::Abs(To.X) < 1500.f && FMath::Abs(To.Y) < 1500.f && FMath::Abs(At.Z - S.Pos.Z) < 260.f && (Its.GroundedWheels > 0 || Its.AirTime < 0.15f) && Round->GapToCar(S.Pos) < S.Info->AttackRange * 100.f - 20.f;
+		if (S.bSwinging || (bNear && Now >= S.NextAttack && Swinging < FMath::RoundToInt(Round->Rule("CarHitLimit")))) { Face(To, 9.f); Swing(S, Dt, true); Step(Away * 0.4f); return; }
+		// Between two hits they wait for a car that is stuck, but not for one that drives by.
+		if (bNear && Now < S.NextAttack && Its.Velocity.Size2D() < 300.f) { Face(To, 9.f); Play(S, ESurferClip::Idle); Step(Away * 0.4f); return; }
 	}
 	if (S.Info->bFlies && S.Mood != ESurferMood::HitTank)
 	{
@@ -647,7 +659,7 @@ void ACrowd::BlowToSea(FSurfer& S, float Along)
 
 void ACrowd::Anger(FSurfer& S)
 {
-	if (S.Info->CarDamage > 0.f) S.AngryUntil = Now + Round->Rule("AggroSeconds");
+	if (S.Info->CarDamage > 0.f && (S.Info->TurnsOnCarChance > 0.f || S.Info->bHuntsCar)) S.AngryUntil = Now + Round->Rule("AggroSeconds");
 }
 
 void ACrowd::Beat(FSurfer& S, const FDamageFrom& From)

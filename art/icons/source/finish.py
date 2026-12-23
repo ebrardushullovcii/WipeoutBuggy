@@ -25,7 +25,7 @@ def soften(im):
   m=((X-cx)*s>0)&((X-cx)*s<=q+3)&(Y>y1-q)&(np.hypot(X-cx,Y-(y1-q))>q);a[...,3][m]=0
  return Image.fromarray(a)
 # busts: an ellipse (centre x, y, radius x, y as parts of the raw picture) rounds off shoulders and loose ends
-BUST={'surfer':(.5,.40,.62,.585),'tower-breaker':(.5,.42,.355,.59),'nana-nitro':(.52,.46,.50,.54),'captain-crumbs':(.5,.5,.60,.50),'tina-torque':(.56,.5,.58,.52),
+BUST={'surfer-king':(.385,.66,.395,.62),'kite-captain':(.474,.80,.40,.415),'surfer':(.5,.40,.62,.585),'tower-breaker':(.5,.42,.355,.59),'nana-nitro':(.52,.46,.50,.54),'captain-crumbs':(.5,.5,.60,.50),'tina-torque':(.56,.5,.58,.52),
  'professor-puddle-small':(.475,.65,.43,.43),'lucky-lou-small':(.55,.56,.47,.50),'tina-torque-small':(.49,.52,.45,.50),'sir-floats-small':(.46,.62,.40,.44),'kevin-the-intern-small':(.5,.52,.50,.50)}
 def bust(im,b):
  W,H=im.size;Y,X=np.mgrid[:H,:W];a=np.asarray(im).copy();e=1-np.hypot((X/W-b[0])/b[2],(Y/H-b[1])/b[3]);a[...,3]=np.uint8(a[...,3]*np.clip(e*W*.4+.5,0,1));return Image.fromarray(a)
