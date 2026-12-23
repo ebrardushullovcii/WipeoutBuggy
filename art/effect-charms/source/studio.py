@@ -12,6 +12,7 @@ VIEWS = {
     'aerial': ([('Aerial', 'Aerial_Idle', 1, (0, 0, 0), 180, 1)], 0, 4, (0, 0, .82), 2.0, .62),
     'hot-dog': ([('Pickup_HotDog', 'HotDog_Bob', 1, (0, 0, 0), 0, 1)], 20, 14, (0, 0, .42), 1.25, 1.2),
     'grudge-side': ([('Charm_Grudge', 'Grudge_Flap', 60, (0, 0, 0), 0, 1), ('Charm_Grudge', 'Grudge_Flap', 28, (0, .34, 0), 0, 1)], 80, 4, (0, .17, -.12), .7, 1.4),
+    'scores-back': ([('Score_6_5', 'Score_Pop', 25, (0, 0, 0), 0, 1), ('Score_7', 'Score_Pop', 25, (1.15, 0, 0), 0, 1)], 180, 3, (.57, 0, .53), 2.4, 1.6),
     'scores': ([('Score_6_5', 'Score_Pop', 25, (0, 0, 0), 0, 1), ('Score_7', 'Score_Pop', 25, (1.15, 0, 0), 0, 1)], 10, 3, (.57, 0, .53), 2.4, 1.6),
 }
 CHARMS = ('Charm_CactusHug', 'Charm_Snacks', 'Charm_ShowOff', 'Charm_Grudge', 'Charm_WetSocks')
@@ -53,7 +54,7 @@ if __name__ == '__main__' and 'STUDIO' not in globals():
     os.makedirs(os.path.dirname(HERE) + '/work', exist_ok=True)
     for name in WANT or [*VIEWS, 'charms', 'enemy']:
         bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.world = bpy.data.worlds.new('w'); PIECES.clear(); bpy.context.scene.render.fps = 30; f = studio()
-        if name == 'charms': dressed(I4, CHARMS + ('Charm_CactusHug 2',), (1, 1, 1, 1, 1, 1)); f['z'] = -.98; shoot(name, 180, 3, (0, .06, .98), 1.32, .62, f)
+        if name == 'charms': dressed(I4, CHARMS + ('Charm_CactusHug 2',), (1, 1, 1, 1, 1, 1)); f['z'] = -.87; shoot(name, 180, 3, (0, .06, .87), 1.95, .62, f)
         elif name == 'levels':
             for i, k in enumerate((.8, 1, 1.3)): dressed(T((1.15 * (1 - i), 0, 0)), CHARMS + ('Charm_WetSocks',), (k,) * 6)
             f['z'] = -.9; shoot(name, 180, 3, (0, .06, .86), 3.7, 1.7, f)

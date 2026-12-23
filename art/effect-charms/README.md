@@ -79,7 +79,7 @@ Each piece with bones sits on a rig called `<piece>_Rig`. The two socks share `S
 | **Motorcycle** | **Shopping cart** |
 | ![Motorcycle](renders/car-motorcycle.jpg) | ![Shopping cart](renders/car-shopping-cart.jpg) |
 
-Every car with six weapons, both tower babies and six charms at level 3. Below, the same cars from the game's camera. The aerial stays beside the road ahead:
+Every car with six weapons, both tower babies and six charms at level 3. Below, the same cars from the owner's camera, 8.4 m back, 4.7 m up and 90 degrees wide on the buggy, and the same step back on the others. The aerial stays out of the middle, where the road is:
 
 ![Six cars from the game's camera](renders/chase.jpg)
 
@@ -107,7 +107,7 @@ Every car with six weapons, both tower babies and six charms at level 3. Below, 
 
 ## Good to know
 
-- On the real game screen the charms are small. You recognize the colors and the 6.5, but not the names on the notepad.
+- **The charms are small on the game screen,** above all from the owner's farther camera. There you see a colorful pole, and only from closer the single charms. If they should say more, `size` can grow on cars with room, but then `places.py check` has to pass again.
 - Notes and spines are on the back, so you see them on surfers who have turned round or whom you have passed.
 - `Aerial_Rod`, `Score_7`, `Spines`, `Footprint` and `Drops` were not on the list of models. The effects needed them.
 - The larger parts in the first concept pictures were not built, because the final design hangs everything on the aerial.
@@ -125,5 +125,6 @@ python space.py                       # the space all weapons take, once. Then: 
 python places.py check                # tests the places and writes places.json
 python studio.py charms enemy         # close-ups
 python car.py tow-truck back          # one full car. chase: from the game's camera
-python stage.py effects 100 40        # on the coast map
+python stage.py effects 100 14        # on the coast map. VIEW=aerial and VIEW=seat for the other two
+python pictures.py                    # the JPGs in renders
 ```

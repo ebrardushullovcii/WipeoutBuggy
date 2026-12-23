@@ -24,7 +24,7 @@ def dress(m, s_, look_, clip_, f, yaw, socks, things, up=0):
     if socks and not up:
         for i in range(4):
             d_ = W_ @ V((.17 if i % 2 else -.17, .6 + .5 * i, 0)); place(ground('Footprint'), Matrix.Translation(on(d_.x, d_.y, .02)) @ W_.to_quaternion().to_matrix().to_4x4())
-dress(7.2, -.7, 'kip', 'Run', 4, 176, True, ('note 1',)); dress(9.8, -2.4, 'bo', 'Run', 14, 168, False, ('note 1', 'note 2', 'note 3')); dress(11.4, -4.7, 'coco', 'Hit', 5, 215, False, ('spines',), .45)
+dress(7.0, -1.3, 'kip', 'Run', 4, 176, True, ('note 1',)); dress(9.8, -2.4, 'bo', 'Run', 14, 168, False, ('note 1', 'note 2', 'note 3')); dress(11.4, -4.7, 'coco', 'Hit', 5, 215, False, ('spines',), .45)
 dress(14.5, -6.0, 'june', 'Run', 7, 8, True, ()); dress(12.6, -.6, 'finn', 'Run', 1, -6, True, ()); dress(13.5, -4.0, 'luna', 'Run', 13, 4, True, ()); dress(12.0, 2.6, 'kip', 'Run', 19, -10, True, ())
 crowd(100, HOLES, [], near=17, far=60)
 if os.getenv('VIEW') == 'aerial': shots([('effects-aerial', CM @ V((.2, 5.2, 3.3)), CM @ V((.55, .54, 2.95)), 50, -.35)])
