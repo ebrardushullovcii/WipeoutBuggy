@@ -21,6 +21,10 @@ WeaponSlots,6,slots,
 EffectSlots,6,slots,
 WeaponMaxLevel,5,levels,
 EffectMaxLevel,3,levels,
+EvolutionEffectLevel,1,level,An effect needs this level to give a weapon at its last level the mini evolution
+EvolutionHoldSeconds,6,seconds,A mini evolution carries or leads a surfer at most this long
+EvolutionRestSeconds,6,seconds,After that no evolution can catch the same surfer for this long
+MergeWaitSeconds,30,seconds,Chests offer a merge only this long after its second weapon got its mini evolution
 TowerAssistShare,0.35,share,Tower XP a tower gets from damage others do to enemies it slowed pushed or froze
 MostSlow,0.7,share,Slows never stack past this
 PushRestSeconds,2.5,seconds,After a push a surfer cannot be pushed again for this long

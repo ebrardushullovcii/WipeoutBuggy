@@ -4,7 +4,7 @@
 void FLoadout::Reset(FName Starting)
 {
 	const FGameData& D = FGameData::Get();
-	Kinds.Reset(); EffectKinds.Reset(); WeaponOrder.Reset(); EffectOrder.Reset(); Recipes.Reset(); Merged.Reset();
+	Kinds.Reset(); EffectKinds.Reset(); WeaponOrder.Reset(); EffectOrder.Reset(); Recipes.Reset(); Merged.Reset(); News.Reset(); Evolutions.Reset();
 	for (const FDataRow& R : D.Table("weapons").Rows)
 	{
 		FWeaponInfo W;
@@ -24,6 +24,7 @@ void FLoadout::Reset(FName Starting)
 	}
 	for (const FDataRow& R : D.Table("super_weapons").Rows)
 		Recipes.Add({ FName(*R.Cells[0]), R.Name("Weapon1"), R.Name("Weapon2"), R.Name("EffectNeeded"), FMath::Max(R.Int("EffectLevelNeeded"), 1), R.Flag("Ready"), R.Name("Effect2") });
+	for (const FDataRow& R : D.Table("weapon_evolutions").Rows) Evolutions.Add(FName(*R.Cells[0]), { R.Text("DisplayName"), R.Text("What"), R.Num("DamageShare"), R.Flag("Ready") });
 	First = Starting;
 	Weapons = { { Starting, 1 } };
 	Effects.Reset();
@@ -82,6 +83,86 @@ void FLoadout::AddUp()
 		Add(E->Stat, E->Level[i]);
 		if (E->Stat2 != "None" && !E->Stat2.IsNone()) Add(E->Stat2, E->Level2[i]);
 	}
+	Evolve();
+}
+
+// ---------------------------------------------------------------- mini evolutions
+
+TArray<FName> FLoadout::KeysOf(FName Weapon) const
+{
+	TArray<FName> Out;
+	for (const FRecipe& R : Recipes) if (R.Weapon1 == Weapon || R.Weapon2 == Weapon) for (const FName E : { R.Effect, R.Effect2 }) if (R.IsKey(E) && Effect(E)) Out.AddUnique(E);
+	return Out;
+}
+
+FName FLoadout::KeyFor(FName Weapon) const
+{
+	const int32 Need = FMath::Max(FMath::RoundToInt(FGameData::Get().Rule("EvolutionEffectLevel")), 1);
+	for (const FName E : KeysOf(Weapon)) if (EffectLevel(E) >= Need) return E;
+	return NAME_None;
+}
+
+/** After every change: whatever has its last level and its effect learns its trick, and whatever has lost one of them forgets it. */
+void FLoadout::Evolve()
+{
+	const int32 Max = FMath::RoundToInt(FGameData::Get().Rule("WeaponMaxLevel"));
+	for (FCarried& C : Weapons)
+	{
+		const FWeaponInfo* W = Weapon(C.Name);
+		const bool bWas = C.bEvolved;
+		C.bEvolved = W && !W->bSuper && (C.bForced || (C.Level >= Max && (bAnyEffect || !KeyFor(C.Name).IsNone())));
+		if (!C.bEvolved || bWas) continue;
+		C.Since = Clock;
+		if (IsEvolved(C.Name)) News.AddUnique(C.Name);
+	}
+	News.RemoveAll([this](FName N) { return !IsEvolved(N); });
+}
+
+bool FLoadout::IsEvolved(FName Name) const
+{
+	const FEvolution* E = Evolution(Name);
+	if (!bEvolutions || !E) return false;
+	const FCarried* C = Weapons.FindByPredicate([Name](const FCarried& X) { return X.Name == Name; });
+	return C && C->bEvolved && (E->bReady || C->bForced);
+}
+
+TArray<FName> FLoadout::NeedsFor(FName Of) const
+{
+	TArray<FName> Out;
+	for (const FCarried& C : Weapons)
+	{
+		if (!IsEvolved(C.Name) || C.bForced || bAnyEffect) continue;
+		const TArray<FName> Keys = KeysOf(C.Name);
+		if (Keys.Contains(Of) && !Keys.ContainsByPredicate([this, Of](FName E) { return E != Of && EffectLevel(E) > 0; })) Out.Add(C.Name);
+	}
+	return Out;
+}
+
+TArray<FName> FLoadout::CanMerge(bool bNow) const
+{
+	TArray<FName> Out;
+	const auto Half = [this](FName N) { return Weapons.FindByPredicate([N](const FCarried& X) { return X.Name == N && X.bEvolved; }); };
+	for (const FRecipe& R : Recipes)
+	{
+		if (!R.bReady || WeaponLevel(R.Name) || KeyLevel(R) < R.EffectLevel) continue;
+		const FCarried* A = Half(R.Weapon1); const FCarried* B = Half(R.Weapon2);
+		if (A && B && (bNow || Clock - FMath::Max(A->Since, B->Since) >= WaitForMerge())) Out.Add(R.Name);
+	}
+	return Out;
+}
+
+bool FLoadout::Merge(FName Super)
+{
+	const FRecipe* R = Recipe(Super);
+	if (!R || WeaponLevel(Super)) return false;
+	// The super weapon takes the first one's slot, the other slot is free again.
+	const int32 At = Weapons.IndexOfByPredicate([R](const FCarried& X) { return X.Name == R->Weapon1; });
+	if (At == INDEX_NONE || !WeaponLevel(R->Weapon2)) return false;
+	Weapons[At] = { Super, 1 };
+	Weapons.RemoveAll([R](const FCarried& X) { return X.Name == R->Weapon2; });
+	Merged.Add(R->Weapon1); Merged.Add(R->Weapon2);
+	AddUp();
+	return true;
 }
 
 bool FLoadout::IsFull() const
@@ -147,6 +228,7 @@ TArray<FOffer> FLoadout::Roll(FRandomStream& Dice, float ExtraLuck, bool bRareFo
 		}
 		O.To = FMath::Min(O.From + Levels, O.bEffect ? MostEffect : MostWeapon);
 		O.LeadsTo = LeadsTo(O, O.bCompletes);
+		LeadsToTrick(O);
 		Out.Add(O);
 	}
 	// The sure one shouldn't always hang on the left.
@@ -171,26 +253,36 @@ FName FLoadout::LeadsTo(const FOffer& O, bool& bCompletes) const
 	return Best;
 }
 
-FName FLoadout::Take(const FOffer& O)
+/** Which mini evolution this is a part of. For an effect that can be more than one, and then it's the weapon with the highest level. */
+void FLoadout::LeadsToTrick(FOffer& O) const
+{
+	if (!bEvolutions) return;
+	const int32 Max = FMath::RoundToInt(FGameData::Get().Rule("WeaponMaxLevel")), Need = FMath::Max(FMath::RoundToInt(FGameData::Get().Rule("EvolutionEffectLevel")), 1);
+	const auto CanLearn = [this](FName N) { const FEvolution* E = Evolution(N); return E && E->bReady && !IsEvolved(N); };
+	if (!O.bEffect)
+	{
+		const TArray<FName> Keys = KeysOf(O.Name);
+		if (!CanLearn(O.Name) || Keys.IsEmpty()) return;
+		const FName Has = KeyFor(O.Name);
+		O.Evolves = O.Name; O.Key = Has.IsNone() ? Keys[0] : Has;
+		O.bEvolves = O.To >= Max && !Has.IsNone();
+		return;
+	}
+	int32 Top = 0;
+	for (const FCarried& C : Weapons)
+	{
+		if (C.Level <= Top || !CanLearn(C.Name) || !KeyFor(C.Name).IsNone() || !KeysOf(C.Name).Contains(O.Name)) continue;
+		Top = C.Level;
+		O.Evolves = C.Name; O.Key = O.Name; O.bEvolves = C.Level >= Max && O.To >= Need;
+	}
+}
+
+void FLoadout::Take(const FOffer& O)
 {
 	TArray<FCarried>& In = O.bEffect ? Effects : Weapons;
 	if (FCarried* C = In.FindByPredicate([&](const FCarried& X) { return X.Name == O.Name; })) C->Level = O.To;
 	else In.Add({ O.Name, O.To });
-	const int32 Max = FMath::RoundToInt(FGameData::Get().Rule("WeaponMaxLevel"));
-	FName Made;
-	for (const FRecipe& R : Recipes)
-	{
-		if (!R.bReady || WeaponLevel(R.Name) || WeaponLevel(R.Weapon1) < Max || WeaponLevel(R.Weapon2) < Max || KeyLevel(R) < R.EffectLevel) continue;
-		// The super weapon takes the first one's slot, the other slot is free again.
-		const int32 At = Weapons.IndexOfByPredicate([&](const FCarried& X) { return X.Name == R.Weapon1; });
-		Weapons[At] = { R.Name, 1 };
-		Weapons.RemoveAll([&](const FCarried& X) { return X.Name == R.Weapon2; });
-		Merged.Add(R.Weapon1); Merged.Add(R.Weapon2);
-		Made = R.Name;
-		break;
-	}
 	AddUp();
-	return Made;
 }
 
 void FLoadout::Give(FName Name, int32 Level)
@@ -198,7 +290,9 @@ void FLoadout::Give(FName Name, int32 Level)
 	const bool bEffect = EffectKinds.Contains(Name);
 	if (!bEffect && !Kinds.Contains(Name)) return;
 	TArray<FCarried>& In = bEffect ? Effects : Weapons;
-	Level = FMath::Min(Level, bEffect ? 3 : MostWeaponLevel(Name));
+	const int32 Most = bEffect ? 3 : MostWeaponLevel(Name);
+	const bool bForce = !bEffect && Level > Most && Evolution(Name);
+	Level = FMath::Min(Level, Most);
 	const int32 At = In.IndexOfByPredicate([&](const FCarried& X) { return X.Name == Name; });
 	if (Level <= 0) { if (At != INDEX_NONE) In.RemoveAt(At); }
 	else if (At != INDEX_NONE) In[At].Level = Level;
@@ -208,5 +302,6 @@ void FLoadout::Give(FName Name, int32 Level)
 		if (In.Num() >= FGameData::Get().Rule(bEffect ? "EffectSlots" : "WeaponSlots")) In.RemoveAt(0);
 		In.Add({ Name, Level });
 	}
+	if (!bEffect) for (FCarried& C : Weapons) if (C.Name == Name) C.bForced = bForce;
 	AddUp();
 }

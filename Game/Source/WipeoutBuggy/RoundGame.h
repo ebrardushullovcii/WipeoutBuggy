@@ -76,6 +76,9 @@ struct FRoundNews
 	double Began = -100;
 	double WaveStarted = -100, WaveCleared = -100, TankHit = -100, CarHit = -100, XpGained = -100, WeaponFired = -100, TowerHit = -100, Trick = -100, Ended = -100, TankLookChanged = -100;
 	FString TrickText, TrickWorth;
+	/** When a weapon last got its mini evolution, and which one. */
+	double Evolved = -100;
+	FName EvolvedWhat;
 	FVector TankHitFrom = FVector::ZeroVector;
 	int32 TowerHitIndex = INDEX_NONE;
 	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
