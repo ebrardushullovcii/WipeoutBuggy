@@ -115,6 +115,11 @@ private:
 	void Shake(FName What);
 	float ShakeOf(FName What) const;
 	bool Project(const FVector& World, FVector2f& Out) const;
+	/** What it takes to find a place in the world on the screen. The same for every point of one picture. */
+	struct FLens { FMatrix Matrix = FMatrix::Identity; FIntRect View; float Scale = 1.f; bool bOk = false; };
+	FLens MakeLens() const;
+	/** Only set while painting. In between the camera moves, so everybody else gets a fresh one. */
+	mutable TOptional<FLens> Lens;
 	FString TowerNumber(FName Type) const;
 	FString TowerPicture(FName Type, int32 Path, int32 Tier) const;
 	FLinearColor PathColor(FName Type, int32 Path) const;

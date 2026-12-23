@@ -2,6 +2,8 @@
 #include "Endless.h"
 #include "BuggyPawn.h"
 #include "Challenges.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
 #include "FxField.h"
 #include "GameSettings.h"
 #include "MenuScreens.h"
@@ -11,8 +13,10 @@
 #include "LootScreen.h"
 #include "MaxAct.h"
 #include "Misc/PackageName.h"
+#include "Misc/ScopeExit.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "SceneView.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
 
@@ -180,11 +184,27 @@ void SRoundScreens::BuildView(FVector& Focus, float& Distance, float& Yaw, FVect
 	Distance = Zoom;
 }
 
+SRoundScreens::FLens SRoundScreens::MakeLens() const
+{
+	FLens L;
+	const ULocalPlayer* Me = Owner.IsValid() ? Owner->GetLocalPlayer() : nullptr;
+	FSceneViewProjectionData Data;
+	if (!Me || !Me->ViewportClient || !Me->GetProjectionData(Me->ViewportClient->Viewport, Data)) return L;
+	L.Matrix = Data.ComputeViewProjectionMatrix();
+	L.View = Data.GetConstrainedViewRect();
+	L.Scale = Owner->ViewScale();
+	L.bOk = true;
+	return L;
+}
+
 bool SRoundScreens::Project(const FVector& World, FVector2f& Out) const
 {
+	// The same as APlayerController::ProjectWorldLocationToScreen, which works out the whole camera again for every point.
+	const FLens Fresh = Lens.IsSet() ? FLens() : MakeLens();
+	const FLens& L = Lens.IsSet() ? Lens.GetValue() : Fresh;
 	FVector2D P;
-	if (!Owner.IsValid() || !Owner->ProjectWorldLocationToScreen(World, P, false)) return false;
-	Out = FVector2f(P) / FMath::Max(Owner->ViewScale() * HudScale, .01f);
+	if (!L.bOk || !FSceneView::ProjectWorldToScreen(World, L.View, L.Matrix, P)) return false;
+	Out = FVector2f(P) / FMath::Max(L.Scale * HudScale, .01f);
 	return true;
 }
 
@@ -192,6 +212,8 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 {
 	SRoundScreens* Me = const_cast<SRoundScreens*>(this);
 	if (!Round || !Round->Car() || Round->bQuiet || Owner->Menu() && Owner->Menu()->IsOpen()) return Layer;
+	Lens = MakeLens();
+	ON_SCOPE_EXIT { Lens.Reset(); };
 	FPainter P(Out, Geo, Layer, Owner->UsingGamepad());
 	if (Owner->Menu() && !Round->IsBuilding() && !Round->IsPicking())
 	{
