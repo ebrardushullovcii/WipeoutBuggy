@@ -41,6 +41,7 @@ void AArsenal::Setup(ARoundGame* InRound)
 	Dice.Initialize(Round->Seed() * 31 + 7);
 	Props.Setup(this);
 	LoadPlaces();
+	if (Round->Car()) Round->Car()->OnCarChanged.AddWeakLambda(this, [this] { LoadPlaces(); PlaceParts(); });
 	// The pictures on the loot signs, so the first chest opens without a hitch.
 	for (const FName Table : { FName("weapons"), FName("effects"), FName("super_weapons") }) for (const FDataRow& R : FGameData::Get().Table(Table).Rows) if (Table == FName("effects") || R.Flag("Ready")) Sign::Picture(FLootScreen::Icon(FName(*R.Cells[0])));
 }
@@ -110,6 +111,28 @@ void AArsenal::LoadPlaces()
 			Place.Where = S->GetStringField(TEXT("name"));
 			for (const TSharedPtr<FJsonValue>& B : S->GetArrayField(TEXT("blocked_by"))) Place.Blocked.Add(B->AsString());
 		}
+	}
+	// That list is for the buggy. Other cars bring one place of their own for every part, named Spot_ in their model.
+	const FCarModel* Car = Round->Car() ? &Round->Car()->Model() : nullptr;
+	if (!Car || Car->Name == "Buggy") return;
+	const TSharedPtr<FJsonObject>* Spots = nullptr;
+	Root.Reset(); Text.Reset();
+	if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / FString::Printf(TEXT("Data/cars/%s.json"), *Car->Name.ToString()))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root) Root->TryGetObjectField(TEXT("spots"), Spots);
+	for (FPartLook& Look : Looks)
+	{
+		const TSharedPtr<FJsonObject>* Spot = nullptr;
+		const FString Name = TEXT("Spot_") + (Look.Part == "WaveTaps" ? FString(TEXT("WaveTap_L")) : Look.Part.ToString());
+		if (!Spots || !(*Spots)->TryGetObjectField(Name, Spot))
+		{
+			// No place yet: where it would be on the buggy, moved along with the seat.
+			for (FPlace& P : Look.Places) P.At += FVector(0, Car->Seat.X, Car->Seat.Z);
+			continue;
+		}
+		const TArray<TSharedPtr<FJsonValue>>& At = (*Spot)->GetArrayField(TEXT("at"));
+		FPlace Only;
+		Only.At = FVector(At[0]->AsNumber(), -At[1]->AsNumber(), At[2]->AsNumber()) * 100.;
+		Only.Turn = -FMath::RadiansToDegrees((*Spot)->GetNumberField(TEXT("turn")));
+		Look.Places = { Only };
 	}
 }
 

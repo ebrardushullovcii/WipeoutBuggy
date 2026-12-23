@@ -3,7 +3,7 @@
 Stages (environment variable WB_STAGES, comma separated): materials, plants, car, driver, meshes, crowd, round, screens, sounds, map
 Imported assets are never edited by hand: change this script or map_settings.json and run it again.
 """
-import hashlib, json, math, os, re, traceback
+import hashlib, json, math, os, re, shutil, traceback
 import unreal as ue
 
 ROOT = ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())
@@ -389,6 +389,7 @@ def make_cars():
     """Every car besides the buggy. All parts of a car share the materials that came in with its Look mesh."""
     root = os.path.join(CACHE, 'cars')
     for car in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+        os.makedirs(os.path.join(ROOT, 'Content', 'Data', 'cars'), exist_ok=True); shutil.copy(os.path.join(root, car, 'car.json'), os.path.join(ROOT, 'Content', 'Data', 'cars', car + '.json'))  # where weapons go
         dest = f'/Game/Art/Cars/{car}'; made = import_meshes(f'cars/{car}', dest); looks = {}
         for slot in made['Look'].static_materials: looks[str(slot.imported_material_slot_name)] = slot.material_interface
         for name, mesh in made.items():

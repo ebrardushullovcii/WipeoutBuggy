@@ -52,7 +52,13 @@ void ARoundGame::BeginPlay()
 		const FTransform* At = Marks.Find("Tank");
 		WaterTank = GetWorld()->SpawnActor<ATankActor>(At ? At->GetLocation() : FVector(Roads.Tank.X, Roads.Tank.Y, 1700.), FRotator::ZeroRotator);
 	}
-	if (Buggy) Buggy->OnCarChanged.AddUObject(this, &ARoundGame::TakeCar);
+	if (Buggy) Buggy->OnCarChanged.AddWeakLambda(this, [this]
+	{
+		// In the middle of a round the weapons stay. The new car's own one comes with the next round.
+		const FName Had = CarInfo.StartingWeapon;
+		TakeCar();
+		if (!Had.IsNone()) CarInfo.StartingWeapon = Had;
+	});
 	Surfers->Setup(this, &Roads);
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
 	Weapons->Setup(this);
@@ -66,7 +72,6 @@ void ARoundGame::TakeCar()
 {
 	const float Share = MaxHealth > 0.f ? Health / MaxHealth : 1.f;
 	CarInfo = FGameData::Get().Car(Buggy ? Buggy->Model().Name : FName("Buggy"), FCarModel::Levels(CarStage));
-	CarInfo.StartingWeapon = "PersonalWave"; // the other cars' own weapons come with the loot
 	if (Buggy) { if (CarStage == 1) Buggy->UseUsualTuning(); else Buggy->SetTuning([this](UBuggyTuning& T) { CarInfo.Drive(T); }); }
 	MaxHealth = CarInfo.Health; Health = MaxHealth * Share;
 }
