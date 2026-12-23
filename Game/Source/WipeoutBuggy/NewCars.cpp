@@ -4,6 +4,7 @@
 #if defined(WB_NEW_CARS)
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Components/BoxComponent.h"
 #include "Crowd.h"
 #include "Engine/StaticMesh.h"
 #include "FxField.h"
