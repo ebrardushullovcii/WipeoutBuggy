@@ -53,6 +53,7 @@ void ACrowd::EndAct(FSurfer& S)
 	case EBossAct::Switch:
 		// Over the last half of the way he already belongs to the road he was flying to.
 		if (FVector2f::Distance(S.Flat(), S.Boss.To) < S.Boss.Long * 0.5f && Map->Roads.IsValidIndex(S.Boss.Road)) S.Road = S.Boss.Road;
+		S.Along = Map->Roads[S.Road].Closest(S.Flat());
 		Wait[0] = FBossMoves::Of(S, TEXT("SwitchEvery"), 14.f);
 		break;
 	case EBossAct::Fall: case EBossAct::Crash: case EBossAct::Down: case EBossAct::TakeOff:

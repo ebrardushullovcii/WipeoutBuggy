@@ -2,6 +2,7 @@
 #include "BossMoves.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "DamFinale.h"
 #include "FxField.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
@@ -52,7 +53,7 @@ namespace BossArt
 	static FVector2f Front(const FSurfer& S) { const float A = FMath::DegreesToRadians(S.Yaw); return FVector2f(FMath::Cos(A), FMath::Sin(A)); }
 	static float YawOf(const FVector2f& D) { return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); }
 	/** Swimming in a storm tide or a flood, so there is no sand to throw around. */
-	static bool Swims(const FVector& At) { return At.Z <= AMovingWater::SwimZ + 20.; }
+	static bool Swims(const FVector& At) { return At.Z <= FMath::Max((double)AMovingWater::SwimZ, ADamFinale::FloodZ) + 20.; }
 	/** How high the captain hangs during his swoop. The art keeps him in one place, so the game brings him down to the car and back up. */
 	static float SwoopHeight(float Time, float Length)
 	{
@@ -127,7 +128,7 @@ void ACrowd::MoveSmash(FSurfer& S, float Dt, float Was, const FCarSeen& Car)
 	const float Time = S.Boss.Time, Lands = Kind(S).Lands, Length = ClipSeconds(S, ESurferClip::Attack);
 	if (Was <= 0.f)
 	{
-		static const TMap<FName, FName> Sounds = { { "BoardGiant", "TinySmash" }, { "KiteCaptain", "CaptainSwoop" }, { "SharkRider", "SharkBite" }, { "SurferKing", "KingAttack" } };
+		static const TMap<FName, FName> Sounds = { { "BoardGiant", "TinySmash" }, { "KiteCaptain", "CaptainSwoop" }, { "SharkRider", "SharkRiderBite" }, { "SurferKing", "KingAttack" } };
 		if (const FName* Sound = Sounds.Find(S.Info->Name)) Round->Noise(*Sound, S.Pos);
 	}
 	Play(S, ESurferClip::Attack);
@@ -210,9 +211,14 @@ bool ACrowd::StartMove(FSurfer& S, EBossAct Move)
 void ACrowd::SendWave(const FBossWave& Wave)
 {
 	TSharedPtr<FBossWave> W = MakeShared<FBossWave>(Wave);
-	if (Map->Roads.IsValidIndex(W->Road)) { W->At = Map->Roads[W->Road].At(W->Along); W->Way = Map->Roads[W->Road].Forward(W->Along); }
+	float Hint = W->Pos.IsZero() ? (Levels.IsValidIndex(0) && Levels[0].Num() ? Levels[0].Last() : 1500.f) : (float)W->Pos.Z;
+	if (Map->Roads.IsValidIndex(W->Road))
+	{
+		W->At = Map->Roads[W->Road].At(W->Along); W->Way = Map->Roads[W->Road].Forward(W->Along);
+		if (Levels.IsValidIndex(W->Road) && Levels[W->Road].Num()) Hint = Levels[W->Road][FMath::Clamp(FMath::RoundToInt(W->Along), 0, Levels[W->Road].Num() - 1)];
+	}
 	W->Way = W->Way.GetSafeNormal();
-	W->Pos = FVector(W->At.X, W->At.Y, Ground(W->At, W->Pos.IsZero() ? 1500.f : W->Pos.Z));
+	W->Pos = FVector(W->At.X, W->At.Y, Ground(W->At, Hint));
 	W->Yaw = BossArt::YawOf(W->Way);
 	Waves.Add(W);
 }
@@ -585,10 +591,9 @@ void ACrowd::DrawMoves(FPropArt& Art)
 		const float Time = W.Out >= 0.f ? W.Out : W.Time < Rise ? W.Time : Loop(W.Piece, "Roll", W.Time - Rise);
 		Art.Put(W.Piece, FTransform(FPropArt::Facing(W.Yaw), W.Pos, FVector(W.Width / FMath::Max(W.PieceWidth, 0.1f))), Clip, Time, &W.Memo, FMath::Clamp((0.9f - W.Out) * 5.f, 0.f, 1.f));
 	}
-	for (const int32 i : Bosses)
+	for (const FSurfer& S : Surfers)
 	{
-		if (!Surfers.IsValidIndex(i) || Surfers[i].bDead) continue;
-		const FSurfer& S = Surfers[i];
+		if (S.bDead || !S.Info->bBoss) continue;
 		const FBossState& B = S.Boss;
 		if (S.Info->Name == "KiteCaptain")
 		{
