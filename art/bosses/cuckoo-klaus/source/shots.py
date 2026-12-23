@@ -121,7 +121,7 @@ def go():
     if NAME == 'frozen': valley(); boss('Stopped', 20, 0, (0, 6, 0), radians(10)); cam((-7, -18, 7.5), (0, 4, 8.6), 36)
     if NAME == 'face': studio(); boss('Tick', 31, 0); cam((-3.2, -19, 8.6), (.0, -2.5, 10.0), 62, 1400, 1200)
     if NAME == 'heart': studio(); boss('Tick', 4, 0); cam((-5.5, -14, 1.9), (0, -.9, 3.3), 52)
-    if NAME == 'back': studio(); boss('Tick', 1, 0); cam((-13, 26, 10), (0, 0, 7.7), 48, 1200, 1300)
+    if NAME == 'back': studio(); boss('Backfire', 21, 0, ang=radians(152)); cam((-3, -31, 9), (.6, 0, 8.6), 48, 1200, 1300)
     if NAME == 'bird': studio(); boss('Door', 21, 0); cam((.2, -12.5, 12.6), (.85, -2.4, 12.75), 66)
     if NAME == 'damage': studio(); [boss('Tick' if i < 3 else 'Wipeout', 1 if i < 3 else 200, i, (-16.5 + 11 * i, 0, 0), radians(-8 + 5 * i), (11, 55) if i < 3 else None) for i in range(4)]; cam((.5, -60, 9), (.5, 0, 7), 44, 2000, 860)
     if NAME == 'worst': studio(); boss('Tick', 1, 2); cam((-7, -25, 9), (0, 0, 8.3), 48, 1300, 1300)
