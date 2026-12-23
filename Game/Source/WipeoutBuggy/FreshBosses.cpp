@@ -88,6 +88,7 @@ void FFreshBosses::Setup(ACrowd& InCrowd, ARoundGame& InRound)
 void FFreshBosses::Clear()
 {
 	Minds.Reset(); Puddles.Reset(); Eggs.Reset(); Litter.Reset(); Hushed.Reset(); Socks.Reset(); Trail.Reset();
+	if (Crowd && WaitersCall) Crowd->StopAttracting(WaitersCall);
 	WaitersDue = 0; WaitersTo = INDEX_NONE; WaitersCall = 0;
 	Feels = FBossForces();
 	if (ABuggyPawn* C = bFelt ? Car() : nullptr) C->SetBoss(Feels);
