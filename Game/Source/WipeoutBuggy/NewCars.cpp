@@ -1,5 +1,6 @@
 // The tower bonuses, favorite grounds and habits of the five newest cars, and the plain shapes for everything they leave lying around.
 #include "NewCars.h"
+#include "Components/BoxComponent.h"
 
 #if defined(WB_NEW_CARS)
 #include "Arsenal.h"
