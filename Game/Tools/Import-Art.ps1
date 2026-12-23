@@ -9,7 +9,7 @@
 #>
 param(
   [ValidateSet('all', 'map', 'plants', 'car', 'driver', 'round', 'look')][string]$Only = 'all',
-  [string]$Art = (Join-Path $PSScriptRoot '..\..\..\WipeoutBuggy-art'),
+  [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
   [string]$Engine = $env:UE_ROOT
 )
