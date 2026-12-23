@@ -73,7 +73,7 @@ def _(r, i):
 @fx("tide_sweep", TIDE, "Storm tide: you sweep a surfer off his wave. He was just getting good.", 6, -20.5, 3, 120, 7, prio="high", real=((.6, 1.4), (300, 2300), (0, .4), (.04, 1.2), "a waiter who didn't look where he was going"), note="For each one you sweep off at 9 m/s or more")
 def _(r, i):
     x = np.zeros(secs(1.2))
-    f = 2 ** ((i * 3 % 6) / 9 - .25)
+    f = 2 ** ((i * 5 % 6) / 9 - .25)
     add(x, _pop(r, .9 * f), 0, 1.4); add(x, splash(r, 2.0, .7, .95), .01, 1.1); add(x, small(r, [(0, .5, "w" + ("ao", "eo", "io")[i % 3], (1.3, 1.9, 1.1), 1)], 330 * f), .03, .8)
     for k, m in enumerate(((71, 76), (74, 79), (76, 83), (67, 74), (79, 83), (71, 79))[i]): add(x, marimba(m, .4), .03 + .07 * k, .7)
     add(x, plop(r, 300 * f, .12, .6), .72, .9)
@@ -227,7 +227,7 @@ def _(r, i):
 @fx("regatta_knocks", DROP, "The Drop: a boat goes through the surfers in the river. Sorry! We have waited 115 years!", 6, -21.5, 3, 200, 7, real=((.6, 1.5), (200, 2300), (0, .5), (.04, 1.3), "a rowing club in a public pool"), note="When a boat pushes surfers aside, once per group")
 def _(r, i):
     x = np.zeros(secs(1.25))
-    f = 2 ** ((i * 3 % 6) / 10 - .25)
+    f = 2 ** ((i * 5 % 6) / 10 - .25)
     add(x, modes(np.array([240, 450, 790]) * f, [.08, .06, .035], [1, .7, .4], .14, .0008), 0, 1.7); add(x, splash(r, 2.6, .8, .85), .01, 1.1); add(x, _thunk(r, .2, 1.4 * f), 0, .8)
     for k in range(2): add(x, small(r, [(0, .42, "w" + ("ao", "ou", "ea")[(i + k) % 3], (1.3, 1.7, 1.0), 1)], (320, 260)[k] * f), .04 + .07 * k, .55)
     for k in range(4): add(x, bone(r, (71, 67, 64, 59)[k]), .30 + .06 * k, .5)
@@ -268,7 +268,7 @@ def _(r, i):
 @fx("river_splash", DROP, "The Drop: surfers have come to a desert for water, and here it is. They splash like children.", 6, -25, 2, 350, 7, often=True, real=((.7, 1.7), (300, 2500), (0, 1.1), (.04, 1.4), "the first day of summer holidays"), note="When a group reaches the river and stops for 3 s")
 def _(r, i):
     x = np.zeros(secs(1.45))
-    f = 2 ** ((i * 3 % 6) / 9 - .25)
+    f = 2 ** ((i * 5 % 6) / 9 - .25)
     for k in range(3): add(x, splash(r, .9, .45, 1.0), .02 + .30 * k * r.uniform(.8, 1.2), .8)
     for k in range(3): add(x, small(r, [(0, .4, ("yui", "wia", "ie", "yei")[(i + k) % 4], (1.1, 1.8, 1.4), 1)], (340, 420, 290)[k] * f), .08 + .24 * k, .55)
     return x

@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-864 effects in 2912 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+886 effects in 2983 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -208,7 +208,13 @@ One for each super weapon, on top of the sounds it already has. The Use text sta
 
 ## Merged towers
 
-`towers_merge` when two become one. Each of the four has one attack in a single file (`speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack`) that starts on frame 1 of its clip and includes everything that happens in it. For everything the two towers could do before, keep their own sounds.
+`towers_merge` when two become one. For everything the two towers could do before, keep their own sounds. All twelve work the same way:
+
+1. **The attack is one single file.** It starts on frame 1 of the attack clip and includes everything that happens in it, so there's nothing to line up: `speedtrap_attack`, `flume_ride`, `slushie_attack`, `frankenfridge_attack` and so on. For Dunk Tank, Wacky Walter, Bug Zapper and Free Samples: `dunk_attack`, `walter_slaps`, `zapper_attack`, `samples_attack`.
+2. **The four with Big Phony** also throw the handbag. `dunk_bag`, `walter_bag`, `zapper_bag` and `samples_bag` start with the throw clip, then `bag_flies`.
+3. **`_knocked`** starts with the KnockedOut clip.
+4. **The surfers' own sounds** (`dunk_wet`, `walter_look`, `zapper_lured`, `samples_lick`, `samples_stuck`, `samples_free`) are for a few of them, not for all. The table has the limits.
+5. **`walter_loop` and `zapper_loop`** run while the tower stands there, and stop during an attack.
 
 ## Big Phony's bag, and things you throw
 
@@ -782,7 +788,9 @@ The speeds and distances are proposals.
 | `comber_flees_loop` **!** | The beachcomber runs home with everything you've earned. | 1 | yes | 3.6 s | -23.5 | 1 | - | - | In 3D on him, up to 120 m. He's gone after about 30 s |
 | `comber_bursts` **!** | The beachcomber is caught. The sack bursts, and there's a bit more in it than he took. | 3 | no | 1.6 s | -17.5 | 1 | 500 ms | ±4% | When he's beaten with something in the sack. Then the normal xp sounds |
 | `worrier_dresses` | The worried mum puts water wings on somebody. Nobody goes surfing without water wings! | 6 | no | 1.1 s | -23 | 1 | 600 ms | ±5% | When the gear appears, once for the group. Beat her first |
-| `worrier_down` | The worried mum is beaten, and wears everything herself. | 2 | no | 1.2 s | -21.5 | 1 | 500 ms | ±5% | With Mum_Down |
+| `worrier_down` | The worried mum is beaten. The bag tips over her, and now she wears everything herself. | 2 | no | 2.5 s | -21.5 | 1 | 500 ms | ±5% | On frame 1 of Mum_Down. The bag is over her on frame 25, the tissue waves from frame 55 |
+| `worrier_spits` | The worried mum spits on a tissue and wipes a surfer's face. Hold still! | 4 | no | 1.8 s | -25 | 1 | 900 ms | ±6% | On frame 1 of Mum_Spit. She wipes from frame 28 to 46 |
+| `worrier_swings` | The worried mum hits you with the bag that says JUST IN CASE. | 3 | no | 1.3 s | -22 | 1 | 400 ms | ±6% | On frame 1 of Mum_Attack, she hits on frame 19 |
 | `sneak_loop` **!** | The cardboard sneak: tip, toe, tip, toe. Trees don't do that. | 1 | yes | 6.0 s | -28.5 | 1 | - | - | In 3D on the closest one within 35 m, while he still has his cardboard. It's the only hint |
 | `sneak_caught` **!** | The cardboard sneak is caught. The tree falls over, and there he stands in his underpants. | 4 | no | 1.3 s | -20 | 1 | 300 ms | ±5% | When the cardboard is knocked away. From now on towers see him |
 | `builder_loop` **!** | The sandcastle builder digs. In eight seconds he opens a hotel. | 1 | yes | 4.0 s | -23.5 | 1 | - | - | In 3D on him for the 8 s, up to 90 m. Pitch from 0.9 to 1.2 over that time |
@@ -976,6 +984,46 @@ The speeds and distances are proposals.
 | `hairday_attack` **!** | The switch slides from COOL to OOPS. Full wind, the hair stands on end, BOOM, and both of them laugh. | 2 | no | 5.0 s | -16.5 | 1 | - | ±2% | On frame 1 of BadHairDay_Attack, the whole 5 s in one file. The boom is on frame 41 |
 | `hairday_cling` | Five surfers stick together and zap each other. Three times a second. | 6 | no | 0.7 s | -24.5 | 3 | 160 ms | ±6% | On frame 1 of Surfer_Cling, one for each clump |
 | `hairday_knocked` **!** | Bad Hair Day is knocked out. No power, no volume. | 1 | no | 2.4 s | -16 | 1 | - | - | On frame 1 of BadHairDay_KnockedOut |
+
+### Dunk Tank
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `dunk_attack` **!** | A ball hits the target, the seat drops, he runs on nothing, and falls. SPLASH. He stays dry. You don't. | 2 | no | 5.7 s | -16 | 1 | - | ±2% | On frame 1 of Dunk_Attack, the whole 5.5 s in one file. The ball hits on frame 20, he lands in the water on frame 52: that's when the wave leaves and everybody gets wet |
+| `dunk_bag` | The handbag jumps out of the tank, dripping. | 3 | no | 1.6 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of Dunk_Bag, it's on its way after 0.70 s. Then bag_flies |
+| `dunk_wet` | A surfer lands on his backside and shakes himself like a wet dog. That was not the deal. | 6 | no | 1.4 s | -25.5 | 3 | 150 ms | ±7% | On frame 1 of Surfer_Dunked, he shakes himself from frame 25 |
+| `dunk_knocked` **!** | The Dunk Tank is knocked out. The ring loses its air, and down he goes. HIM 1. | 1 | no | 3.2 s | -16 | 1 | - | - | On frame 1 of Dunk_KnockedOut, 3 s |
+
+### Wacky Walter
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `walter_loop` **!** | Wacky Walter dances. Everything must go! Nobody can look away. | 1 | yes | 4.0 s | -26 | 1 | - | - | In 3D on the closest one, up to 80 m. 4 s like Walter_Idle: he folds up at 2.05 s and shoots up again |
+| `walter_slaps` **!** | Wacky Walter winds up, takes a very deep breath, and slaps a whole crowd into the sea. | 3 | no | 4.7 s | -16 | 1 | - | ±2% | On frame 1 of Walter_Attack. The hand hits the ground on frame 44 and sweeps until 50 |
+| `walter_bag` **!** | Wacky Walter throws the handbag from thirty-seven metres up. Free delivery! | 2 | no | 2.2 s | -20.5 | 1 | 1500 ms | ±3% | On frame 1 of Walter_Throw, he lets go on frame 31. Then bag_flies |
+| `walter_look` | A surfer looks up. And up. And starts to dance like him. | 6 | no | 1.0 s | -26.5 | 2 | 250 ms | ±7% | On frame 1 of Surfer_Look, for a few of them |
+| `walter_knocked` **!** | Wacky Walter is knocked out. Thirty-eight metres of him come down, one after the other. | 1 | no | 2.9 s | -16 | 1 | - | - | On frame 1 of Walter_KnockedOut |
+
+### Bug Zapper
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `zapper_loop` **!** | The Bug Zapper: a violet light with a heartbeat. Ooh, pretty. | 1 | yes | 4.0 s | -27 | 1 | - | - | In 3D on the lamp, up to 80 m. 4 s like BugZapper_Idle. It should sound like something you want to go to |
+| `zapper_lured` | A surfer has seen the light. Ooooh. | 7 | no | 0.9 s | -26.5 | 2 | 250 ms | ±7% | On frame 1 of Surfer_LightWalk, for a few of them |
+| `zapper_attack` **!** | Big Phony can't resist. He reaches out, he touches the lamp. BZZZZT. For everybody. | 2 | no | 5.5 s | -15.5 | 1 | - | ±2% | On frame 1 of BugZapper_Attack, the whole 5.5 s in one file. He touches it on frame 33, the zap is from 36 to 78 |
+| `zapper_bag` | The lid flips open, and the handbag shoots out of the lamp, glowing. | 3 | no | 1.4 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of BugZapper_BagThrow, it's off on frame 14. Then bag_flies |
+| `zapper_knocked` **!** | The Bug Zapper is knocked out. The light flickers and goes out. His second opera death today. | 1 | no | 3.0 s | -16 | 1 | - | - | On frame 1 of BugZapper_KnockedOut, the sign falls on frame 28 |
+
+### Free Samples
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `samples_attack` **!** | Free samples! Everybody has a lick. The penguin pulls the cord without looking up, and there they hang by their tongues. | 2 | no | 7.0 s | -16.5 | 1 | - | ±2% | On frame 1 of FreeSamples_Attack, the whole 6.8 s in one file. They're frozen on frame 36, the ice lets go on frame 186 |
+| `samples_lick` | A surfer has a free lick. Mmh! | 6 | no | 0.7 s | -27 | 2 | 180 ms | ±7% | With Surfer_Lick, for a few of them |
+| `samples_stuck` | A surfer hangs by his tongue. Hepp! Hepp me! | 7 | no | 0.9 s | -25.5 | 3 | 250 ms | ±7% | With Surfer_LickStuck, now and then. When it comes off use samples_free |
+| `samples_free` | Thwip! The tongue is back. It has a new length. | 6 | no | 0.4 s | -25 | 4 | 60 ms | ±8% | On frame 1 of Surfer_LickFree |
+| `samples_bag` | The freezer door swings open, and the drawer kicks a frozen handbag out. | 3 | no | 1.6 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of FreeSamples_BagThrow, it's off on frame 16. For FreeSamples_BagReady nothing. Then bag_flies |
+| `samples_knocked` **!** | Free Samples is knocked out. The wig melts, he faints with a hand on his forehead. Sold out. | 1 | no | 3.3 s | -16 | 1 | - | - | On frame 1 of FreeSamples_KnockedOut, the sign falls on frame 28 |
 
 ### Giant dam
 
@@ -1405,7 +1453,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py`, `evolutions2.py`, `merged.py`, `tricks.py`, `merged2.py`, `merged3.py`, `evolutions3.py`, `mergefx.py`, `maxvolume.py`, `crowd10.py`, `events.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
