@@ -1077,11 +1077,14 @@ ATowerActor* ARoundGame::BuildAt(const FBuildSpot& Spot, FName Type)
 	// Things may have moved since somebody pointed there.
 	const FBuildSpot Now = FBuildRules::Check(*this, FVector2f(Spot.Where.X, Spot.Where.Y), Type);
 	if (!Now.bOk) return nullptr;
-	const int32 At = Roads.AddSite(Now.Where, Now.Yaw, Now.Base);
+	// Places whose tower was sold get used again first, or the list would run full.
+	int32 At = INDEX_NONE;
+	for (int32 i = Roads.OwnSites; i < Roads.Sites.Num() && At == INDEX_NONE; ++i) if (!TowerAt(i)) At = i;
+	if (At != INDEX_NONE) Roads.ReuseSite(At, Now.Where, Now.Yaw, Now.Base); else At = Roads.AddSite(Now.Where, Now.Yaw, Now.Base);
 	if (At == INDEX_NONE) return nullptr;
 	ATowerActor* T = Build(At, Type);
 	// A free place without a tower must never stay in the list.
-	if (!T) Roads.Sites.SetNum(At, EAllowShrinking::No);
+	if (!T && At == Roads.Sites.Num() - 1) Roads.Sites.SetNum(At, EAllowShrinking::No);
 	return T;
 }
 

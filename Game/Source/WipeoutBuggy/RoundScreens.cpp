@@ -958,7 +958,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	}
 	for (int32 i = 0; i < M.Sites.Num(); ++i)
 	{
-		if (Round->TowerAt(i) || Round->IsCrowded(i)) continue;
+		if (Round->TowerAt(i) || M.Sites[i].bAdded || Round->IsCrowded(i)) continue; // a free place without its tower is only ground again
 		const FTowerSite& S = M.Sites[i];
 		// The square itself, painted flat on the ground
 		TArray<FVector2f> Q; bool bSeen = true;
@@ -1229,7 +1229,7 @@ void SRoundScreens::ChooseCard(FName Type)
 	Pick = Pick == Type ? NAME_None : Type;
 	if (Pick.IsNone()) return;
 	int32 Best = INDEX_NONE;
-	for (int32 i = 0; i < Round->Map().Sites.Num(); ++i) if (!Round->TowerAt(i) && (Best == INDEX_NONE || FVector::DistSquared2D(Round->Map().Sites[i].Where, LookAt) < FVector::DistSquared2D(Round->Map().Sites[Best].Where, LookAt))) Best = i;
+	for (int32 i = 0; i < Round->Map().OwnSites; ++i) if (!Round->TowerAt(i) && (Best == INDEX_NONE || FVector::DistSquared2D(Round->Map().Sites[i].Where, LookAt) < FVector::DistSquared2D(Round->Map().Sites[Best].Where, LookAt))) Best = i;
 	if (Best != INDEX_NONE) Spots.Focus(SpotId(TEXT("Pad"), Best));
 }
 

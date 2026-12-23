@@ -83,6 +83,13 @@ void FRoadMap::Measure(FTowerSite& S) const
 	for (const FRoad& Road : Roads) { const float M = Road.Closest(P); S.Near.Add(FVector2f(FVector2f::Distance(Road.At(M), P) / 100.f, M)); }
 }
 
+void FRoadMap::ReuseSite(int32 Site, const FVector& Where, float Yaw, float Base)
+{
+	FTowerSite& S = Sites[Site];
+	S.Where = Where; S.Yaw = Yaw; S.Base = Base;
+	Measure(S);
+}
+
 int32 FRoadMap::AddSite(const FVector& Where, float Yaw, float Base)
 {
 	if (Sites.Num() >= Sites.Max()) return INDEX_NONE;
