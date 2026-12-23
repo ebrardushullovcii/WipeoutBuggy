@@ -83,7 +83,8 @@ float ARoundController::ViewScale() const
 
 bool ARoundController::InputKey(const FInputKeyEventArgs& Args)
 {
-	const bool bDown = Args.Event == IE_Pressed;
+	// The second of two quick clicks comes as a double click. It has to count as well, or arrows only listen to every other one.
+	const bool bDown = Args.Event == IE_Pressed || Args.Event == IE_DoubleClick;
 	if (bDown) bPadNow = Args.Key.IsGamepadKey();
 	else if (Args.Key.IsGamepadKey() && FMath::Abs(Args.AmountDepressed) > 0.4f) bPadNow = true;
 	const FGameSettings& Set = FGameSettings::Get();
@@ -172,11 +173,18 @@ void ARoundController::PlayerTick(float Dt)
 		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed); }
 	}
 	const bool bModal = bMenu || Panel->IsModal();
-	// The duck is the cursor. The F1 menu lies on top of everything and needs a real one, also while driving.
+	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-	const bool bTune = Tune && Tune->IsOpen();
+	const bool bTune = Tune && Tune->IsOpen(), bMouse = bTune || bModal;
 	bShowMouseCursor = bTune || (bModal && !bPadNow);
-	CurrentMouseCursor = bTune ? EMouseCursor::Default : EMouseCursor::None;
+	CurrentMouseCursor = EMouseCursor::Default;
+	if (bMouse != bMouseInMenus)
+	{
+		// While driving, the engine holds on to the mouse and hides it. In menus it has to let go completely.
+		bMouseInMenus = bMouse;
+		if (bMouse) { FInputModeGameAndUI Free; Free.SetHideCursorDuringCapture(false); Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock); SetInputMode(Free); }
+		else SetInputMode(FInputModeGameOnly());
+	}
 	double X, Y;
 	if (bModal && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
 	{

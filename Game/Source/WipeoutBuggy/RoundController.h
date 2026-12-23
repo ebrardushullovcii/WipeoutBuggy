@@ -43,6 +43,8 @@ private:
 	FDelegateHandle WindowFocus, Pads;
 	double SeenHit = -100;
 	float SeenSpeed = 1.f;
+	/** The mouse belongs to a menu right now, and not to the driving. */
+	bool bMouseInMenus = false;
 	bool bPadNow = false, bWasBuilding = false, bWasStopped = false, bWasPicking = false;
 	float Lift = 0.f, StepWait = 0.f, Dragged = 0.f;
 	bool bDrag = false;

@@ -100,8 +100,10 @@ void SMenuScreens::Open(EMenu To)
 	Page = To; PageAt = Now;
 	if (To == EMenu::Meet) { MeetStep = 0; MeetShown = NAME_None; Spots.Focus("Take"); }
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
+	ListOf = NAME_None; Draft.Reset();
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
 	if (To == EMenu::Map) Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap)));
+	else if (To == EMenu::Hard) Spots.Focus(Pick.Difficulty == "Easy" ? FName("Hard0") : Pick.Difficulty == "Hard" ? FName("Hard2") : FName("Hard1"));
 	else if (To == EMenu::Ride) { bCarInfo = false; Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
@@ -127,6 +129,8 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
 	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
 
+	if (!ListOf.IsNone()) { if (bBack) { CloseList(); Sound(TEXT("ui_back"), 2); } else if (bGo) Spots.Act(); return true; }
+
 	const bool bLeft = K == EKeys::Q || K == EKeys::Gamepad_LeftShoulder, bRight = K == EKeys::E || K == EKeys::Gamepad_RightShoulder;
 	switch (Page)
 	{
@@ -134,7 +138,7 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 		if (K == EKeys::H || K == EKeys::Gamepad_FaceButton_Top) { Honk(); return true; }
 		if (bBack) { Ask({ TEXT("Leaving already?"), TEXT("The surfers will think they won."), TEXT(""), TEXT(""), TEXT("Quit"), TEXT("Stay"), EPlate::Red, [this] { UKismetSystemLibrary::QuitGame(Round, Owner.Get(), EQuitPreference::Quit, false); } }); return true; }
 		break;
-	case EMenu::Map: case EMenu::Ride: case EMenu::Towers: case EMenu::Garage:
+	case EMenu::Map: case EMenu::Hard: case EMenu::Ride: case EMenu::Towers: case EMenu::Garage:
 		if (bLeft || bRight) { Tab(bRight ? 1 : -1); return true; }
 		if (bBack) { BackOne(); return true; }
 		// Enter and A pick what the duck sits on. If that's picked already they move on, so someone in a hurry only needs one key.
@@ -167,6 +171,7 @@ bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 void SMenuScreens::Step(FVector2f D)
 {
 	if (bListening || bGoing) return;
+	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
 	if (Page == EMenu::Settings && !bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
 	const FName Was = Spots.Current;
 	Spots.Step(D);
@@ -190,16 +195,18 @@ void SMenuScreens::MouseMoved(FVector2f Pixels)
 
 void SMenuScreens::Click()
 {
-	if (bListening || bGoing) return;
+	if (bListening) { bListening = false; Sound(TEXT("ui_back"), 2); return; }
+	if (bGoing) return;
 	// Only what the mouse is really on. The duck may sit somewhere else.
 	const bool bHit = Spots.Hover(MouseAt);
-	if (Page == EMenu::Settings && !bAsking)
+	if (Page == EMenu::Settings && !bAsking && ListOf.IsNone())
 	{
 		const auto Inside = [this](FVector2f At, FVector2f Size) { return MouseAt.X >= At.X && MouseAt.Y >= At.Y && MouseAt.X <= At.X + Size.X && MouseAt.Y <= At.Y + Size.Y; };
 		for (const FArrow& A : Arrows) if (Inside(A.At, A.Size)) { Change(*A.Row, A.Way); return; }
 		for (const FSlider& S : Sliders) if (Inside(S.At - FVector2f(8, 8), S.Size + FVector2f(16, 16))) { bDragging = true; MouseMoved(MouseAt * Owner->ViewScale() * Fit); return; }
 	}
 	if (bHit) Spots.Act();
+	else if (!ListOf.IsNone() && !bAsking) { CloseList(); Sound(TEXT("ui_back"), 2); }
 	else if (Page == EMenu::Title && !bAsking && !bCredits && MouseAt.X > W * .5f && MouseAt.Y > H * .5f) Honk();
 }
 
@@ -359,11 +366,12 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (!IsOpen()) { if (Round->HasSetup() && !Round->IsBuilding() && !Round->IsPicking()) { My->Notes(P); My->Bits(P); } return P.Layer + 1; }
 	My->bPainted = true;
 	Spots.Begin();
-	My->bUnder = bAsking || bCredits || bListening;
+	My->bUnder = bAsking || bCredits || bListening || !ListOf.IsNone();
 	switch (Page)
 	{
 	case EMenu::Title: My->Title(P); break;
 	case EMenu::Map: My->Map(P); break;
+	case EMenu::Hard: My->HowHard(P); break;
 	case EMenu::Ride: My->Ride(P); break;
 	case EMenu::Towers: My->Towers(P); break;
 	case EMenu::Garage: My->GaragePage(P); break;
@@ -376,6 +384,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	My->bUnder = false;
 	if (bAsking) My->Question(P);
 	else if (bCredits) My->Credits(P);
+	else if (!ListOf.IsNone()) My->Choices(P);
 	Spots.End();
 	if (Me().bUnsaved || FGameSettings::Get().bUnsaved)
 	{
