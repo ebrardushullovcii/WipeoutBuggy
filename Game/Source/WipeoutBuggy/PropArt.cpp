@@ -1,6 +1,8 @@
 #include "PropArt.h"
 #include "Dom/JsonObject.h"
+#include "Engine/AssetManager.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StreamableManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
@@ -42,6 +44,9 @@ void FPropArt::Setup(AActor* InOwner)
 				}
 			}
 	}
+	TArray<FSoftObjectPath> Paths;
+	for (const TPair<FName, FPiece>& P : Pieces) Paths.Add(FSoftObjectPath(P.Value.Mesh));
+	if (Paths.Num()) Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
 }
 
 void FPropArt::Need(FName Name)

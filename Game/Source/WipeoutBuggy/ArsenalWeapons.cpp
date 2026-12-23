@@ -364,7 +364,10 @@ bool AArsenal::FireDucks(const FShot& W)
 	const double T = Now();
 	for (int32 i = 0; i < W.Count; ++i)
 	{
-		FSurfer* S = List[Dice.RandRange(0, List.Num() - 1)];
+		// Of three surfers it takes the one furthest ahead, so most of the show is in front of the driver.
+		FSurfer* S = nullptr;
+		float Best = -1e9f;
+		for (int32 k = 0; k < 3; ++k) { FSurfer* O = List[Dice.RandRange(0, List.Num() - 1)]; const float D = (O->Pos - CarAt()) | Round->Car()->GetActorForwardVector(); if (D > Best) { Best = D; S = O; } }
 		if (Ducks.IsValidIndex(i) && (Ducks[i].Mood == 1 || Ducks[i].Mood == 2))
 		{
 			FDuck& D = Ducks[i];
@@ -405,20 +408,16 @@ void AArsenal::MoveDucks(float Dt)
 	while (Ducks.Num() < Want) { FDuck D; D.Ready = T + 0.3 + 0.13 * Ducks.Num(); Ducks.Add(D); }
 	const FVector C = CarAt();
 	bool bMarch = false;
-	float Behind = 330.f * Round->Car()->GetSize();
+	const FVector Ahead = Round->Car()->GetActorForwardVector().GetSafeNormal2D(), Side(-Ahead.Y, Ahead.X, 0);
+	const float Car = Round->Car()->GetSize();
 	for (int32 i = 0; i < Ducks.Num(); ++i)
 	{
 		FDuck& D = Ducks[i];
-		D.Size = Level >= 5 && i == Want - 1 ? 2.3f : 1.15f;
-		// Its place in the row: that far back along the way the car came.
-		Behind += 62.f * D.Size;
-		FVector Row = C;
-		float Left = Behind;
-		bool bFound = false;
-		FVector P(C.X, C.Y, C.Z);
-		for (int32 k = Way.Num() - 1; k >= 0; --k) { const float L = FVector::Dist2D(P, Way[k]); if (L >= Left) { Row = FMath::Lerp(P, Way[k], Left / FMath::Max(L, 1.f)); bFound = true; break; } Left -= L; P = Way[k]; }
-		if (!bFound) Row = P - Round->Car()->GetActorForwardVector().GetSafeNormal2D() * Left; // the car has hardly moved yet
-		Behind += 62.f * D.Size;
+		const bool bGiant = Level >= 5 && i == Want - 1;
+		D.Size = bGiant ? 2.3f : 1.35f;
+		// Two columns beside the car, where the driver can see them march. The giant leads the way on the left.
+		const int32 Line = i / 2;
+		FVector Row = C + (bGiant ? Ahead * 330.f * Car - Side * 430.f * Car : Ahead * (90.f - 165.f * Line) * Car + Side * (i % 2 ? -1.f : 1.f) * (270.f + 25.f * (Line % 2)) * Car);
 		Row.Z = Floor(FVector2f(Row.X, Row.Y), C.Z);
 
 		const FVector Was = D.At;
@@ -430,7 +429,7 @@ void AArsenal::MoveDucks(float Dt)
 			D.At = FMath::Lerp(D.From, Row, FMath::Min(D.T, 1.f)) + Skyward(260.f * 4.f * D.T * (1.f - FMath::Min(D.T, 1.f)));
 			if (D.T >= 1.f) D.Mood = 2;
 		}
-		else if (D.Mood == 2) { D.At = FMath::Lerp(D.At, Row, 1.f - FMath::Exp(-14.f * Dt)); bMarch = true; }
+		else if (D.Mood == 2) { D.At = FMath::Lerp(D.At, Row, 1.f - FMath::Exp(-22.f * Dt)); bMarch = true; }
 		else
 		{
 			// Charge!
@@ -439,7 +438,7 @@ void AArsenal::MoveDucks(float Dt)
 			if (!S) { S = Any(Near(FVector2f(D.At.X, D.At.Y), 900.f, D.W)); if (S) D.Target = S->Id; }
 			const FVector To = S ? S->Pos : D.At + Toward(D.Yaw) * 300.f;
 			if (D.T > 0.f) D.At += (To - D.At).GetSafeNormal2D() * FMath::Min(2700.f * Dt, float(FVector::Dist2D(To, D.At)));
-			else D.At = FMath::Lerp(D.At, Row, 1.f - FMath::Exp(-14.f * Dt));
+			else D.At = FMath::Lerp(D.At, Row, 1.f - FMath::Exp(-22.f * Dt));
 			D.At.Z = Floor(FVector2f(D.At.X, D.At.Y), D.At.Z);
 			bMarch = true;
 			if (FVector::Dist2D(To, D.At) < 90.f || D.T > 1.1f) { DuckBoom(D); if (!Ducks.IsValidIndex(i)) return; continue; }

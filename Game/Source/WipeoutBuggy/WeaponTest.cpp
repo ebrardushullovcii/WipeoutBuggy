@@ -152,8 +152,10 @@ void AWeaponTest::Tick(float Dt)
 	{
 		KeepCrowd(Surfers, 95.f);
 		Drive(Dt);
-		if (Clock > 4.f) Frames.Add(Real * 1000.f);
-		if (Every > 0.f && Clock > NextShot + 4.f) { NextShot += Every; Shot(FString::Printf(TEXT("chaos_%02d"), Taken++)); }
+		// Saving a picture stops the game for a moment, so the frames right after one don't count.
+		if (Quiet > 0) --Quiet;
+		else if (Clock > 4.f) { Frames.Add(Real * 1000.f); if (Real > 0.04f) UE_LOG(LogTemp, Display, TEXT("WeaponTest slow frame: %.0f ms at %.1f s"), Real * 1000.f, Clock); }
+		if (Every > 0.f && Clock > NextShot + 4.f) { NextShot += Every; Quiet = 15; Shot(FString::Printf(TEXT("chaos_%02d"), Taken++)); }
 		if (Clock < Seconds + 6.f) return;
 		Frames.Sort();
 		const auto Q = [&](float A) { return 1000.f / Frames[FMath::Clamp(FMath::FloorToInt(Frames.Num() * A), 0, Frames.Num() - 1)]; };

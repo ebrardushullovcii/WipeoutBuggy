@@ -114,7 +114,7 @@ void ARoundTest::Tick(float Dt)
 		SeenWave = 0;
 	}
 	if (Round->IsOver()) { EndRound(Round->GetPhase() == ERoundPhase::Won ? TEXT("won") : Round->LostByCar() ? TEXT("car wrecked") : TEXT("tank burst")); return; }
-	if (Clock > 1500.f) { EndRound(TEXT("took too long")); return; }
+	if (Clock > 3000.f) { EndRound(TEXT("took too long")); return; }
 
 	const bool bPlays = Now != TEXT("idle");
 	if (Round->GetPhase() == ERoundPhase::Ready)

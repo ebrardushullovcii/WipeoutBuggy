@@ -47,5 +47,6 @@ private:
 	float Clock = 0, Rest = 2.f, Seconds = 9.f, Every = 1.f, NextShot = 0, NextToss = 2.f;
 	bool bAbove = false, bReady = false;
 	TArray<float> Frames;
+	int32 Quiet = 0;
 	TArray<FString> Lines;
 };

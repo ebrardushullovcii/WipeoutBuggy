@@ -18,6 +18,7 @@ struct FPropMemo
 class FPropArt
 {
 public:
+	/** Reads the list. The models then load in the background, so nothing has to stop the game when it shows up for the first time. */
 	void Setup(AActor* InOwner);
 	bool Has(FName Piece) const { return Pieces.Contains(Piece); }
 	/** Loads a piece ahead of its first show, for example while the loot screen is open. */
@@ -47,4 +48,5 @@ private:
 	float Frame(const FPiece& P, FName Clip, float Time) const;
 	TMap<FName, FPiece> Pieces;
 	AActor* Owner = nullptr;
+	TSharedPtr<struct FStreamableHandle> Loading;
 };
