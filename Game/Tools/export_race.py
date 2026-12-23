@@ -189,7 +189,7 @@ def do_track():
             me.color_attributes.active_color = me.color_attributes['Dye']
             me.color_attributes.render_color_index = me.color_attributes.find('Dye')
         info['painted'] = painted
-        export([t], info['file'], export_materials='PLACEHOLDER' if re.match(r'(Kip|Riptide).*00[23]$', info['file']) else 'EXPORT', export_vertex_color='ACTIVE' if painted else 'NONE', export_all_vertex_colors=False)
+        (bare if re.match(r'(Kip|Riptide).*00[23]$', info['file']) else export)([t], info['file'], export_vertex_color='ACTIVE' if painted else 'NONE', export_all_vertex_colors=False)
         bpy.data.objects.remove(t)
     shaders = {}
     for m in {m for n in meshes for m in bpy.data.meshes[n].materials if m}:
@@ -213,6 +213,28 @@ def do_track():
     with open(os.path.join(out, 'layout.json'), 'w') as f:
         json.dump(dict(meshes=meshes, places=places, shaders=shaders, markers=marks, suns=suns, route=route, ground=report, falls=falls), f)
     print('RACE', len(meshes), 'meshes', len(places), 'placements', report)
+
+
+def name_paints(path, names):
+    """Blender leaves out the names along with the textures. Unreal needs them, or it melts all parts of a piece into one.
+    names: the paints in the order of the parts, or a single one for everything."""
+    import struct
+    raw = open(path, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; doc = json.loads(raw[20:20 + n]); rest = raw[20 + n:]
+    parts = [q for m in doc['meshes'] for q in m['primitives']]
+    if len(names) not in (1, len(parts)): raise RuntimeError(f'{path}: {len(parts)} parts, but {len(names)} paints')
+    doc['materials'] = [dict(name=x) for x in names]
+    for i, q in enumerate(parts): q['material'] = i if len(names) > 1 else 0
+    text = json.dumps(doc, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4)
+    open(path, 'wb').write(raw[:8] + struct.pack('<I', 20 + len(text) + len(rest)) + struct.pack('<I', len(text)) + raw[16:20] + text + rest)
+
+
+def bare(objs, name, **kw):
+    """Exports without textures, for pieces that share the paint of another one."""
+    export(objs, name, export_materials='PLACEHOLDER', **kw)
+    used = []
+    for o in objs:
+        if o.type == 'MESH': used += [o.data.materials[i].name for i in sorted({q.material_index for q in o.data.polygons})]
+    name_paints(os.path.join(out, name + '.glb'), used[:1] if len(set(used)) == 1 else used)
 
 
 # ---------------------------------------------------------------- rivals
@@ -254,12 +276,12 @@ def do_rivals():
         bpy.data.objects.remove(t)
         for i, w in enumerate(sorted(wheels, key=lambda o: (o.matrix_world.translation.y, o.matrix_world.translation.x))):
             at = Matrix.Translation(w.matrix_world.translation)
-            t = joined([w], f'{slot}_Wheel{i}', at); export([t], t.name, export_materials='PLACEHOLDER')  # the body brings the paint
+            t = joined([w], f'{slot}_Wheel{i}', at); bare([t], t.name)  # the body brings the paint
             e['wheels'].append(dict(pos=list(w.matrix_world.translation), radius=float(max(t.dimensions.y, t.dimensions.z) / 2)))
             bpy.data.objects.remove(t)
         if spin:
             at = Matrix.Translation(spin[0].matrix_world.translation)
-            t = joined(spin, slot + '_Prop', at); export([t], t.name, export_materials='PLACEHOLDER'); e['prop'] = list(spin[0].matrix_world.translation)
+            t = joined(spin, slot + '_Prop', at); bare([t], t.name); e['prop'] = list(spin[0].matrix_world.translation)
             bpy.data.objects.remove(t)
         skin = [o for o in scene.objects if o.type == 'MESH' and o.find_armature() == rig]
         ad = rig.animation_data; ad.action = None
@@ -269,7 +291,7 @@ def do_rivals():
             for s in tr.strips: s.name = tr.name
         rig.name = slot + '_Rig'
         world = rig.matrix_world.copy(); rig.parent = None; rig.matrix_world = world
-        export([rig] + skin, slot + '_Rider', export_materials='PLACEHOLDER', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_skins=True, export_def_bones=False)
+        bare([rig] + skin, slot + '_Rider', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_skins=True, export_def_bones=False)
         e['bones'] = [b.name for b in rig.data.bones]
         info[slot] = e
         print('RIVAL', slot, len(body), 'body parts', len(wheels), 'wheels', len(spin), 'propellers', [s.name for s in skin], e['bones'])
@@ -293,7 +315,7 @@ def do_items():
         for o in objs: o.scale = (1, 1, 1); o.rotation_euler = (0, 0, 0)
         if file.startswith('ItemBox_'): bpy.data.objects['ItemBox_Spin'].rotation_euler = (0, 0, 0)
         bpy.context.view_layer.update()
-        t = joined(objs, file, at(base)); export([t], file, export_materials='EXPORT' if file in ('ItemBox_Frame', 'ItemBox_Panels', 'ItemBox_Question', 'MiniWave') else 'PLACEHOLDER'); print('ITEM', file, [round(v, 2) for v in t.dimensions], [m.name for m in t.data.materials])
+        t = joined(objs, file, at(base)); (export if file in ('ItemBox_Frame', 'ItemBox_Panels', 'ItemBox_Question', 'MiniWave') else bare)([t], file); print('ITEM', file, [round(v, 2) for v in t.dimensions], [m.name for m in t.data.materials])
         bpy.data.objects.remove(t)
     rig = bpy.data.objects['Seagull']
     skin = [o for o in scene.objects if o.type == 'MESH' and o.find_armature() == rig]
@@ -301,7 +323,7 @@ def do_items():
     rig.animation_data.action = None
     rig.parent = None; rig.matrix_world = Matrix()
     bpy.context.view_layer.update()
-    export([rig] + skin, 'Seagull', export_materials='PLACEHOLDER', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_skins=True, export_def_bones=False)
+    bare([rig] + skin, 'Seagull', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_skins=True, export_def_bones=False)
     print('ITEM Seagull', [s.name for s in skin], [t.name for t in rig.animation_data.nla_tracks])
 
 
