@@ -73,8 +73,9 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, 
 	if (FMath::Abs(D.X) < 1000.f && FMath::Abs(D.Y) < 4000.f) return No(TEXT("Keep the garage free"));
 	// Surfers can wade, so walking is fine in shallow water. Building isn't.
 	if (Low < Grid.Water()) return No(TEXT("Not in the water"));
-	if (bBlocked) return No(High - Low > Uneven * 100.f ? TEXT("Too steep") : TEXT("Something is in the way"));
-	if (High - Low > Uneven * 100.f) return No(TEXT("Too steep"));
+	const float Steepest = (bGate ? FMath::Min(Uneven, UnevenForGates) : Uneven) * 100.f;
+	if (bBlocked) return No(High - Low > Steepest ? TEXT("Too steep") : TEXT("Something is in the way"));
+	if (High - Low > Steepest) return No(TEXT("Too steep"));
 
 	if (Count(Round) >= Most(Round)) { Out.Why = FString::Printf(TEXT("%d towers is the most"), Most(Round)); return Out; }
 	for (const ATowerActor* T : Round.AllTowers()) if (T)
@@ -132,7 +133,7 @@ namespace BuildPage
 		P.Number(TEXT("Distance to the middle of a road"), TEXT("m"), "BuildFromRoad", 1, 0, 30, 0, [] { return FBuildRules::FromRoads; }, [](double V) { FBuildRules::FromRoads = V; }).Starts(12);
 		P.Number(TEXT("Distance to the tank"), TEXT("m"), "BuildFromTank", 2, 14, 80, 0, [] { return FBuildRules::FromTank; }, [](double V) { FBuildRules::FromTank = V; }).Starts(26);
 		P.Number(TEXT("Distance to where surfers land"), TEXT("m"), "BuildFromShip", 5, 0, 80, 0, [] { return FBuildRules::FromShips; }, [](double V) { FBuildRules::FromShips = V; }).Starts(25);
-		P.Number(TEXT("How uneven the ground may be"), TEXT("m"), "BuildUneven", 0.5, 0.5, 8, 1, [] { return FBuildRules::Uneven; }, [](double V) { FBuildRules::Uneven = V; }).Starts(2.5);
+		P.Number(TEXT("How uneven the ground may be"), TEXT("m"), "BuildUneven", 0.5, 0.5, 8, 1, [] { return FBuildRules::Uneven; }, [](double V) { FBuildRules::Uneven = V; }).Starts(5);
 		P.Number(TEXT("Most towers in a round"), TEXT(""), "BuildMost", 5, 5, 100, 0, [] { return FBuildRules::MostTowers; }, [](double V) { FBuildRules::MostTowers = FMath::RoundToInt(V); }).Starts(35);
 		P.Switch(TEXT("Towers that could merge snap to each other"), "BuildSnap", [] { return FBuildRules::bSnap; }, [](bool b) { FBuildRules::bSnap = b; });
 		P.Number(TEXT("They snap at"), TEXT("m"), "BuildSnapTo", 1, 10, 30, 0, [] { return FBuildRules::SnapTo; }, [](double V) { FBuildRules::SnapTo = V; }).Starts(18);

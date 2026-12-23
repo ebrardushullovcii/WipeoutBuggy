@@ -12,6 +12,8 @@ class FTowerBase
 public:
 	/** Foot is where the tower stands and how it is turned, Drop is how far below that the lowest ground is, in cm. A merged tower gets a wide one. */
 	static UStaticMeshComponent* Make(ATowerActor& Tower, const FTransform& Foot, float Drop, bool bMerged = false);
+	/** Moves one that is there already, for the tower somebody is pointing with. */
+	static void Settle(UStaticMeshComponent& Base, const ATowerActor& Tower, const FTransform& Foot, float Drop, bool bMerged = false);
 	/** Whether this merged tower needs a wide one here, because the ground isn't level. Then Top is how high it stands, and Drop how far below that the lowest ground is. */
 	static bool Needs(const ARoundGame& Round, FName Merged, const FVector2f& At, float Yaw, float& Top, float& Drop);
 	/** Whether this map's own model has been imported. */
