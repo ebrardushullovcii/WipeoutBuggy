@@ -14,6 +14,12 @@ namespace
 		{ "NanaNitro", TEXT("nana-nitro"), false }, { "CaptainCrumbs", TEXT("captain-crumbs"), false }, { "BigTuna", TEXT("big-tuna"), false }, { "DJCoconut", TEXT("dj-coconut"), false }, { "Pinchy", TEXT("pinchy"), false },
 		{ "ProfessorPuddle", TEXT("professor-puddle"), true }, { "TinaTorque", TEXT("tina-torque"), true }, { "LuckyLou", TEXT("lucky-lou"), true }, { "SirFloats", TEXT("sir-floats"), true }, { "Kevin", TEXT("kevin-the-intern"), true } };
 	const FFile& FileOf(FName Driver) { for (const FFile& F : Files) if (F.Name == Driver) return F; return Files[0]; }
+	const FDataRow& RuleOf(FName Driver)
+	{
+		static const FDataRow None;
+		for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") == KDriver && R.Name("Unlocks") == Driver) return R;
+		return None;
+	}
 	/** Deep enough to be a dip and not a puddle, in cm. */
 	constexpr float Deep = 40.f;
 	/** A hop over a bump isn't a jump. */
@@ -26,10 +32,15 @@ const TArray<FName>& FChallenges::Everyone()
 	return List;
 }
 
-float FChallenges::Need(FName Driver) { return FMath::Max(FGameData::Get().Table("drivers").Get(Driver).Num("ChallengeCount"), 1.f); }
-FString FChallenges::Text(FName Driver) { return FGameData::Get().Table("drivers").Get(Driver).Text("Challenge"); }
-bool FChallenges::IsKnown(FName Driver, const UProfile& Me) { return Me.Owns("Map", FGameData::Get().Table("drivers").Get(Driver).Name("ChallengeMap")); }
-FString FChallenges::MapOf(FName Driver) { return FGameData::Get().Table("maps").Get(FGameData::Get().Table("drivers").Get(Driver).Name("ChallengeMap")).Text("DisplayName"); }
+float FChallenges::Need(FName Driver)
+{
+	// For some, the number in the table is a condition and not a count: which wave Kevin starts at, or how often Tina may fix the car.
+	const FName What = RuleOf(Driver).Name("Needs");
+	return What == "IdleWave" || What == "WinWithRepairs" ? 1.f : FMath::Max(RuleOf(Driver).Num("Amount"), 1.f);
+}
+FString FChallenges::Text(FName Driver) { return RuleOf(Driver).Text("What"); }
+bool FChallenges::IsKnown(FName Driver, const UProfile& Me) { return Me.Owns("Map", RuleOf(Driver).Name("OpensWith")); }
+FString FChallenges::MapOf(FName Driver) { return FGameData::Get().Table("maps").Get(RuleOf(Driver).Name("OpensWith")).Text("DisplayName"); }
 FString FChallenges::Icon(FName Driver, bool bSmall, bool bWorried) { const FFile& F = FileOf(Driver); return FString(TEXT("driver-")) + F.Slug + (bSmall && F.bCloseUp ? TEXT("-small") : TEXT("")) + (bWorried ? TEXT("-worried") : TEXT("")); }
 FString FChallenges::Photo(FName Driver) { return Driver == "NanaNitro" ? FString(TEXT("nana")) : FString(TEXT("photo-")) + FileOf(Driver).Slug; }
 
@@ -82,12 +93,12 @@ void FChallenges::Watch(ARoundGame& Round, UProfile& Me, float Dt)
 	int32 Up = 0; for (const ATowerActor* T : Round.AllTowers()) Up += T != nullptr;
 	if (bFight && (!bFighting || Wave != Round.Wave())) { bIdle = true; Wave = Round.Wave(); Towers = Up; Paid = N.Paid; Free = N.Free; }
 	if (bFight && (Car->IsTouched() || Up > Towers || N.Paid != Paid || N.Free != Free)) bIdle = false;
-	if (bFighting && !bFight && Round.GetPhase() != ERoundPhase::Lost && bIdle && Wave >= 3 && Round.Wave() == Wave) Count(Me, "Kevin", 1.f);
+	if (bFighting && !bFight && Round.GetPhase() != ERoundPhase::Lost && bIdle && Wave >= RuleOf("Kevin").Int("Amount") && Round.Wave() == Wave) Count(Me, "Kevin", 1.f);
 	bFighting = bFight;
 
 	if (Round.IsOver())
 	{
-		if (!bOver && Round.GetPhase() == ERoundPhase::Won && N.Repairs <= 1) Count(Me, "TinaTorque", 1.f);
+		if (!bOver && Round.GetPhase() == ERoundPhase::Won && N.Repairs <= RuleOf("TinaTorque").Int("Amount")) Count(Me, "TinaTorque", 1.f);
 		bOver = true;
 		return;
 	}

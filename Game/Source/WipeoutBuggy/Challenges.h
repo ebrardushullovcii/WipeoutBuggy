@@ -7,7 +7,7 @@ class UProfile;
 
 /**
  * The funny challenges that bring new drivers. Watches a round that was started from the menu, and remembers what counts in the profile.
- * How many of something a driver wants, and the words for it, are in data/drivers.csv.
+ * How many of something a driver wants, the words for it and the map that brings it are in data/unlocks.csv.
  */
 class FChallenges
 {
