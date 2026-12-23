@@ -6,7 +6,7 @@ from math import *
 from mathutils import Matrix,Vector as V
 s=bpy.context.scene;dg=bpy.context.evaluated_depsgraph_get()
 # name, car x, y, heading in degrees, how far the camera looks up, optional: height of a deck or roof the car stands on
-SEATS=[('look-harbour',109,-92,187,2.4),('look-dunes',95,-90,173,1.4),('look-rock',28,-172,-22,3.2),('look-roofs',14,-107,2,1.2,14.4),('look-street',-22,-119,3,1.6),('look-drip',79,-110,99,4.6),('look-pier',52,-114,12,1.2,7)]
+SEATS=[('look-harbour',109,-92,187,2.4),('look-dunes',95,-90,173,1.4),('look-rock',28,-172,-22,3.2),('look-roofs',14,-107,2,1.2,11.),('look-street',-22,-119,3,1.6),('look-drip',79,-110,99,4.6),('look-pier',52,-114,12,1.2,3.6)]
 def ht(x,y,top=60):r=s.ray_cast(dg,V((x,y,top)),V((0,0,-1)));return r[1].z
 with bpy.data.libraries.load(os.path.abspath('../hero-buggy/buggy.blend')) as (a,b):b.collections=['HERO BUGGY']
 # The real water tank stands in for the layout's plain one. Only linked for the picture.
