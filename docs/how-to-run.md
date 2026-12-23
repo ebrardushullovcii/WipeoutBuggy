@@ -9,12 +9,15 @@
 | Gas, brake and reverse | W, S | RT, LT |
 | Steer | A, D | Left stick |
 | Boost | Shift | A |
-| Drift | Space while turning | X or RB while turning |
-| Tricks, in the air | Hold Space + W or S to flip, A or D to spin | Hold X or RB + left stick |
+| Brake, and drift with steering | Space | X or RB |
+| Flip, in the air | Press W for forward, S for backward | Press RT or LT |
+| Steer a little, in the air | A, D | Left stick |
 | Back on track | R | Y |
 | Show or hide controls | H | Menu |
 
-The arrow keys work too. Landing tricks and holding drifts fill the boost bar. Let go of the trick button before you land and the car straightens itself out.
+The arrow keys work too. Landing flips and holding drifts fill the boost bar. A drift also slows you down, so you can brake into a bend with it. Keep Space held and steer the other way to swing from one drift into the next.
+
+Flips start when you press W or S in the air. The longer you hold, the faster the car turns, and the other key stops the turn. Let go and it straightens itself for the landing. If you were already holding W when you took off, nothing flips until you let go and press again. Space does nothing in the air. To swap the direction of the flips, set `bGasFlipsForward=False` in `Game\Config\DefaultBuggy.ini`.
 
 ## What you need to build it
 

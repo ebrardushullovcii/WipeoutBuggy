@@ -27,6 +27,11 @@ namespace
 	const TCHAR* CarPath = TEXT("/Game/Art/Car/");
 	const TCHAR* WheelNames[4] = { TEXT("FR"), TEXT("FL"), TEXT("RR"), TEXT("RL") }; // the art names sides as seen from the front
 
+	FString NameOf(const FHitResult& Hit)
+	{
+		const UStaticMeshComponent* C = Cast<UStaticMeshComponent>(Hit.GetComponent());
+		return C && C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : GetNameSafe(Hit.GetComponent());
+	}
 	template <class T> T* Load(const FString& Path) { return Cast<T>(FSoftObjectPath(Path).TryLoad()); }
 }
 
@@ -161,7 +166,6 @@ void ABuggyPawn::Bind()
 	};
 	GasAction = Make(TEXT("Gas"), EInputActionValueType::Axis1D);
 	SteerAction = Make(TEXT("Steer"), EInputActionValueType::Axis1D);
-	PitchAction = Make(TEXT("Pitch"), EInputActionValueType::Axis1D);
 	BoostAction = Make(TEXT("Boost"), EInputActionValueType::Boolean);
 	DriftAction = Make(TEXT("Drift"), EInputActionValueType::Boolean);
 	ResetAction = Make(TEXT("Reset"), EInputActionValueType::Boolean);
@@ -179,13 +183,9 @@ void ABuggyPawn::Bind()
 		}
 		if (bNegate) Row.Modifiers.Add(NewObject<UInputModifierNegate>(Keys));
 	};
-	for (UInputAction* A : { GasAction.Get(), PitchAction.Get() })
-	{
-		Map1(A, EKeys::W); Map1(A, EKeys::Up);
-		Map1(A, EKeys::S, true); Map1(A, EKeys::Down, true);
-	}
+	Map1(GasAction, EKeys::W); Map1(GasAction, EKeys::Up);
+	Map1(GasAction, EKeys::S, true); Map1(GasAction, EKeys::Down, true);
 	Map1(GasAction, EKeys::Gamepad_RightTriggerAxis); Map1(GasAction, EKeys::Gamepad_LeftTriggerAxis, true);
-	Map1(PitchAction, EKeys::Gamepad_LeftY);
 	Map1(SteerAction, EKeys::D); Map1(SteerAction, EKeys::Right);
 	Map1(SteerAction, EKeys::A, true); Map1(SteerAction, EKeys::Left, true);
 	Map1(SteerAction, EKeys::Gamepad_LeftX);
@@ -221,7 +221,6 @@ void ABuggyPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	};
 	Axis(GasAction, &FBuggyInput::Throttle);
 	Axis(SteerAction, &FBuggyInput::Steer);
-	Axis(PitchAction, &FBuggyInput::Pitch);
 	auto Hold = [E, this](UInputAction* A, bool FBuggyInput::* Field)
 	{
 		E->BindActionValueLambda(A, ETriggerEvent::Started, [this, Field](const FInputActionValue&) { Wanted.*Field = true; });
@@ -269,6 +268,8 @@ void ABuggyPawn::Tick(float Dt)
 	MoveCamera(Dt);
 	MakeNoise(Dt);
 }
+
+FVector ABuggyPawn::CameraSpot() const { return Camera->GetComponentLocation(); }
 
 void ABuggyPawn::AddBoost(float Amount)
 {
@@ -337,6 +338,18 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	StuckTime = LyingTime = HardTime = 0.f;
 }
 
+void ABuggyPawn::Toss(const FVector& Speed)
+{
+	SetActorLocation(GetActorLocation() + FVector(0, 0, 40), false, nullptr, ETeleportType::TeleportPhysics);
+	Hull->SetPhysicsLinearVelocity(Speed);
+}
+
+void ABuggyPawn::Bump(float Keep, float Least)
+{
+	FScopeLock Lock(&Guard);
+	Sim.ScaleSpeed(Keep, Least);
+}
+
 void ABuggyPawn::LaunchFrom(const FVector& Speed, const FVector& From)
 {
 	Hull->SetPhysicsLinearVelocity(Speed);
@@ -350,6 +363,7 @@ void ABuggyPawn::LaunchFrom(const FVector& Speed, const FVector& From)
 void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor*, UPrimitiveComponent*, FVector, const FHitResult& Hit)
 {
 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
+	Touched = NameOf(Hit);
 	FScopeLock Lock(&Guard);
 	Sim.Scrape(Away);
 }
@@ -358,7 +372,7 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 {
 	++Recoveries;
 	const FVector Here = GetActorLocation() / 100.;
-	Troubles.Add(FString::Printf(TEXT("%s at %.0f, %.0f (height %.1f)"), Why, Here.X, -Here.Y, Here.Z));
+	Troubles.Add(FString::Printf(TEXT("%s at %.0f, %.0f (height %.1f, touched %s)"), Why, Here.X, -Here.Y, Here.Z, *Touched));
 	const float Now = GetWorld()->GetTimeSeconds();
 	// Skip the newest spot: it may be the very edge the car just drove off.
 	while (Safe.Num() > 1 && Now - Safe.Last().Time < 1.f) Safe.Pop();
@@ -413,8 +427,22 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	HardTime = (Up.Z < 0.4f || State.GroundedWheels == 0) && Speed < 500.f ? HardTime + Dt : 0.f;
 
 	const FBuggyInput& In = bAutoDrive ? AutoInput : Wanted;
-	StuckTime = FMath::Abs(In.Throttle) > 0.5f && Speed < 90.f ? StuckTime + Dt : 0.f;
-	if (StuckTime > 1.6f || HardTime > 2.6f) Recover(StuckTime > 1.6f ? TEXT("stuck") : TEXT("on its roof"));
+	StuckTime = FMath::Abs(In.Throttle) > 0.5f && Speed < 90.f && (!In.bDrift || FMath::Abs(In.Steer) > 0.25f) ? StuckTime + Dt : 0.f; // holding the brake is not being stuck
+	HopRest -= Dt;
+	if (StuckTime > 0.9f && Hops < 2)
+	{
+		// Going nowhere: a small hop the way the player wants to go, before anyone thinks of pressing R. The second one tries the side.
+		StuckTime = 0.f;
+		++Hops; ++TotalHops; HopRest = 4.f;
+		const FVector Go = GetActorForwardVector().GetSafeNormal2D() * FMath::Sign(In.Throttle);
+		const FVector Side(-Go.Y, Go.X, 0);
+		const float Lean = FMath::Abs(In.Steer) > 0.2f ? FMath::Sign(In.Steer) : Hops % 2 ? 0.35f : -1.f;
+		Hull->SetPhysicsLinearVelocity(FVector(0, 0, 430.f + 90.f * Hops) + Go * (Hops == 1 ? 330.f : 120.f) + Side * (Lean * (Hops == 1 ? 120.f : 330.f)));
+		FScopeLock Lock(&Guard);
+		Sim.ClearAir();
+	}
+	else if (HopRest <= 0.f) Hops = 0;
+	if (StuckTime > 0.9f || HardTime > 2.6f) { Recover(StuckTime > 0.9f ? TEXT("stuck") : TEXT("on its roof")); Hops = 0; }
 }
 
 // ---------------------------------------------------------------- looks
@@ -565,13 +593,13 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const FVector Going = Vel.GetSafeNormal2D();
 	CamBack = State.ForwardSpeed < -150.f && !bAir ? CamBack + Dt : 0.f;
 	FVector Want = CamDir;
-	if (bAir) { if (Speed > 3.f) Want = Going; }
+	if (bAir) { if (Speed > 3.f && (Going | CamDir) > -0.3f) Want = Going; } // bounced off something: don't whip round
 	else if (CamBack > 1.1f) Want = Nose * -1.f;
 	else if (Speed > 4.f && (Going | Nose) > 0.f) Want = (Going * 0.62f + Nose * 0.38f).GetSafeNormal2D();
 	else if (CamBack <= 0.f) Want = Nose;
 	const float TurnRate = T.CamTurn * (bAir ? 0.55f : FMath::Clamp(Speed / 9.f, 0.35f, 1.f));
 	const float Yaw = FMath::FindDeltaAngleDegrees(CamDir.Rotation().Yaw, Want.Rotation().Yaw);
-	CamDir = CamDir.RotateAngleAxis(Yaw * (1.f - FMath::Exp(-TurnRate * Dt)), FVector::UpVector);
+	CamDir = CamDir.RotateAngleAxis(FMath::Clamp(Yaw * (1.f - FMath::Exp(-TurnRate * Dt)), -230.f * Dt, 230.f * Dt), FVector::UpVector);
 
 	if (bCutCamera) { CamFocus = Car; CamPull = 1.f; CamAir = CamSlope = 0.f; }
 	// Sideways and forward the view sticks to the car; up and down it lags, which is what makes jumps feel high.
@@ -597,10 +625,24 @@ void ABuggyPawn::MoveCamera(float Dt)
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCamera), true, this);
 	FHitResult Hit;
 	float Pull = 1.f;
-	if (GetWorld()->SweepSingleByChannel(Hit, Aim, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(35.f), Q)) Pull = FMath::Max(Hit.Time, 0.3f);
-	CamPull = Pull < CamPull ? FMath::FInterpTo(CamPull, Pull, Dt, 18.f) : FMath::FInterpTo(CamPull, Pull, Dt, 2.5f);
+	if (GetWorld()->SweepSingleByChannel(Hit, Aim, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(35.f), Q)) { Pull = FMath::Max(Hit.Time, 0.2f); CamBlock = NameOf(Hit); }
+	// Look a quarter of a second ahead too, and start moving in gently before a wall forces it.
+	const FVector Next = Vel * 0.25f;
+	float Soon = 1.f;
+	if (!bCutCamera && !GetWorld()->LineTraceTestByChannel(Aim, Aim + Next, ECC_Camera, Q)
+		&& GetWorld()->SweepSingleByChannel(Hit, Aim + Next, Eye + Next, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(60.f), Q)) Soon = FMath::Max(Hit.Time, 0.3f);
+	CamPull = Pull < CamPull ? FMath::FInterpTo(CamPull, Pull, Dt, 18.f) : Soon < CamPull ? FMath::FInterpTo(CamPull, Soon, Dt, 6.f) : FMath::FInterpTo(CamPull, FMath::Min(Pull, Soon), Dt, 2.5f);
 	Eye = FMath::Lerp(Aim, Eye, CamPull);
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye + FVector(0, 0, 400), Eye - FVector(0, 0, 90), ECC_Camera, Q)) Eye.Z = FMath::Max(Eye.Z, Hit.ImpactPoint.Z + 90.f);
+	// Keep a little height above the ground. Look for it from just above the camera only: anything higher is a roof, a beam
+	// or a bridge, and the camera belongs under that. The lift is eased, so even a step in the ground can't make it jump.
+	float Lift = 0.f;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye + FVector(0, 0, 45), Eye - FVector(0, 0, 90), ECC_Camera, Q) && !Hit.bStartPenetrating && Hit.ImpactNormal.Z > 0.3f) Lift = FMath::Max(Hit.ImpactPoint.Z + 90.f - Eye.Z, 0.f);
+	CamLift = bCutCamera ? Lift : FMath::FInterpTo(CamLift, Lift, Dt, Lift > CamLift ? 14.f : 4.f);
+	if (CamLift > 1.f)
+	{
+		const FVector Up(0, 0, CamLift);
+		Eye += GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Up, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(20.f), Q) && !Hit.bStartPenetrating ? Up * Hit.Time : Up;
+	}
 
 	const float Shake = T.CamShake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f : 0.f));
 	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (CamDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;

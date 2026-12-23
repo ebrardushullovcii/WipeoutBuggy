@@ -170,6 +170,17 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 	}
 	else State.Ground = EBuggyGround::Air;
 
+	if (SpeedScale < 1.f)
+	{
+		const float Flat = Vel.Size2D();
+		if (Flat > SpeedFloor * M)
+		{
+			const float To = FMath::Max(Flat * SpeedScale, SpeedFloor * M) / Flat;
+			Vel.X *= To; Vel.Y *= To;
+			Body.SetV(Vel);
+		}
+		SpeedScale = 1.f;
+	}
 	const float FlatSpeed = Vel | Fwd;
 	State.ForwardSpeed = FlatSpeed;
 
@@ -199,22 +210,32 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		{
 			State.bDrifting = true;
 			DriftSide = FMath::Sign(In.Steer);
+			OtherWay = SwingOver = 0.f;
+		}
+		else if (State.bDrifting)
+		{
+			// Steering clearly the other way swings the car through the middle into a slide on that side.
+			OtherWay = In.Steer * DriftSide < -0.4f ? OtherWay + Dt : 0.f;
+			if (OtherWay > 0.05f) { DriftSide = -DriftSide; OtherWay = 0.f; SwingOver = 0.45f; }
+			SwingOver = FMath::Max(SwingOver - Dt, 0.f);
 		}
 		if (bWasDrifting && !State.bDrifting) DriftExit = 0.45f;
 		DriftExit = State.bDrifting ? 0.f : FMath::Max(DriftExit - Dt, 0.f);
 
 		// ---- Engine and brakes
 		const float Cap = (State.bBoosting ? T.BoostTopSpeed * FMath::Lerp(Mix.TopSpeed, 1.f, 0.5f) : T.TopSpeed * Mix.TopSpeed) * M;
-		// In a slide it's the speed along the path that counts, or drifting would be faster than driving straight.
-		const float Pace = State.bDrifting ? (float)Vel.Size() : Vf;
+		// Too slow to slide yet, but steering with the gas down: the player wants to get going, so the brake lets go.
+		const bool bHandbrake = In.bDrift && !State.bDrifting && !(In.Throttle > 0.3f && FMath::Abs(In.Steer) > 0.25f && FMath::Abs(Vf) < 6.5f * M);
 		float Push = 0.f;
-		if (State.bBoosting)
+		if (bHandbrake) Push = -FMath::Clamp(Vf / Dt, -T.HandbrakeAccel * M, T.HandbrakeAccel * M);
+		else if (State.bDrifting) Push = 0.f; // the slide has its own speed, below
+		else if (State.bBoosting)
 		{
-			Push = T.BoostAccel * M * FMath::Clamp((Cap - Pace) / (6.f * M), 0.f, 1.f);
+			Push = T.BoostAccel * M * FMath::Clamp((Cap - Vf) / (6.f * M), 0.f, 1.f);
 		}
 		else if (In.Throttle > 0.02f)
 		{
-			const float Left = 1.f - Pace / Cap;
+			const float Left = 1.f - Vf / Cap;
 			Push = Vf < -1.f * M ? T.BrakeAccel * M : T.EngineAccel * M * Mix.Accel * FMath::Clamp(Left * 2.4f, 0.f, 1.f) * In.Throttle;
 		}
 		else if (In.Throttle < -0.02f)
@@ -223,13 +244,14 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			else Push = T.EngineAccel * M * Mix.Accel * In.Throttle * FMath::Clamp((1.f + Vf / (T.ReverseSpeed * M)) * 2.f, 0.f, 1.f);
 		}
 		// Ease back to the limit after a boost or a downhill run rather than hitting a wall.
-		if (Vf > Cap && !State.bBoosting) Push -= FMath::Min((Vf - Cap) * 0.9f, 7.f * M);
+		if (Vf > Cap && !State.bBoosting && !State.bDrifting) Push -= FMath::Min((Vf - Cap) * 0.9f, 7.f * M);
 		// Rolling drag. Holds the car still on gentle slopes when nothing is pressed.
-		if (FMath::Abs(In.Throttle) < 0.05f && !State.bBoosting) Push -= FMath::Clamp(Vf / Dt, -Mix.Drag * M, Mix.Drag * M);
+		if (FMath::Abs(In.Throttle) < 0.05f && !State.bBoosting && !State.bDrifting) Push -= FMath::Clamp(Vf / Dt, -Mix.Drag * M, Mix.Drag * M);
 		if (Depth > 25.f) Push -= Vf * FMath::Min((Depth - 25.f) * 0.02f, 1.6f);
 
 		const float HillPull = -G * F.Z;
-		if (HillPull * FMath::Sign(In.Throttle + (State.bBoosting ? 1.f : 0.f)) < 0.f) Push -= HillPull * T.HillHelp;
+		if (bHandbrake) { if (FMath::Abs(Vf) < 1.5f * M) Push -= HillPull; }
+		else if (HillPull * FMath::Sign(In.Throttle + (State.bBoosting ? 1.f : 0.f)) < 0.f) Push -= HillPull * T.HillHelp;
 		else if (FMath::Abs(In.Throttle) < 0.05f && FMath::Abs(Vf) < 1.5f * M) Push -= HillPull;
 		Force += F * (Push * Mass * Contact);
 
@@ -258,20 +280,25 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		{
 			const float Into = In.Steer * DriftSide; // 1 steers into the turn, -1 counter-steers
 			const float WantSlip = T.DriftAngle * (Into > 0 ? 0.68f + 0.32f * Into : 0.68f + 0.46f * Into);
-			const float Curve = T.DriftTurn * M * FMath::Lerp(Mix.Grip, 1.f, 0.5f) * (Into > 0 ? 0.62f + 0.38f * Into : 0.62f + 0.5f * Into);
 			const FVector Dir = FVector::VectorPlaneProject(Vel, Normal).GetSafeNormal();
-			const FVector Inward = (Normal ^ Dir) * DriftSide;
 			const float Flat = FMath::Max((float)Vel.Size(), 5.f * M);
+			// The path curves less hard as the slide slows down, so the car turns at the same pace in a tighter bend.
+			const float Curve = T.DriftTurn * M * FMath::Clamp(Flat / (T.TopSpeed * M), 0.6f, 1.f) * FMath::Lerp(Mix.Grip, 1.f, 0.5f) * (Into > 0 ? 0.62f + 0.38f * Into : 0.62f + 0.5f * Into);
+			const FVector Inward = (Normal ^ Dir) * DriftSide;
 			// Ease the pull in as the slide builds, so it starts with a swing rather than a jerk.
 			const float Slide = -State.SlipAngle * DriftSide;
-			Force += Inward * (Curve * FMath::Clamp(0.35f + Slide / T.DriftAngle, 0.35f, 1.f) * Mass * Contact);
+			Force += Inward * (Curve * FMath::Clamp((SwingOver > 0.f ? 0.6f : 0.35f) + Slide / T.DriftAngle, SwingOver > 0.f ? 0.45f : 0.35f, 1.f) * Mass * Contact);
 			// Turn with the path, plus whatever is needed to hold the angle.
-			const float Yaw = DriftSide * (Curve / Flat + FMath::Clamp((WantSlip - Slide) * T.DriftSnap, -2.4f, 2.8f));
+			const float Yaw = DriftSide * (Curve / Flat + FMath::Clamp((WantSlip - Slide) * T.DriftSnap, -2.4f, SwingOver > 0.f ? 4.4f : 2.8f));
 			Spin += Normal * ((Yaw - (Spin | Normal)) * FMath::Min(9.f * Dt, 1.f));
 			Body.SetW(Spin);
-			const float DriftCap = Cap * 0.94f;
-			if (In.Throttle > 0.f && Flat < DriftCap) Force += Dir * (T.EngineAccel * M * Mass * T.DriftSpeedKeep * Contact);
-			const float Good = FMath::Clamp((Slide - 10.f) / 16.f, 0.f, 1.f);
+			// Space is the brake here too: the slide scrubs speed off, quickly at first, down to a pace the gas can hold for as
+			// long as you like. Without gas it keeps slowing, and boost pushes through it. Swinging across costs nothing extra.
+			const float Hold = (State.bBoosting ? T.TopSpeed : In.Throttle > 0.02f ? T.DriftHoldSpeed * FMath::Lerp(1.f, Mix.TopSpeed, 0.5f) : 3.f) * M;
+			const float Slow = In.Throttle < -0.02f ? T.BrakeAccel * M : FMath::Min((Flat - Hold) * T.DriftBrake, T.HandbrakeAccel * M) * (SwingOver > 0.f ? 0.4f : 1.f);
+			Force += Dir * (FMath::Clamp(-Slow, -T.BrakeAccel * M, (State.bBoosting ? T.BoostAccel : T.EngineAccel * 0.75f) * M) * Mass * Contact);
+			// The swing itself counts too, so weaving left and right keeps the boost coming.
+			const float Good = SwingOver > 0.f ? 1.f : FMath::Clamp((Slide - 10.f) / 16.f, 0.f, 1.f);
 			AddBoost(Good * T.DriftBoostPerSecond * Dt);
 		}
 		else
@@ -320,11 +347,41 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		if (State.bBoosting) Force += Fwd * (T.BoostAirAccel * M * Mass);
 	}
 
+	// ---- Tipping over sideways. With one side up on a bank or thrown up by a bump, look a moment ahead at where the roll is
+	// going. A lean is fine and stays loose; past that the roll is slowed and turned round, harder the further it goes.
+	// Flips turn about the car's side axis, so this never touches them.
+	if (T.RollGuard > 0.f && !(Grounded == 0 && bTrickHeld))
+	{
+		// On a slope the ground counts as level, as long as enough wheels stand on it to know.
+		const FVector Level = Grounded >= 3 ? Normal : Grounded ? (Normal + FVector::UpVector).GetSafeNormal() : FVector::UpVector;
+		if ((Up | Level) > 0.f)
+		{
+			const float Lean = FMath::Asin(FMath::Clamp(float(Rot.GetRightVector() | Level), -1.f, 1.f)), Rolling = Spin | Fwd;
+			const float Free = FMath::DegreesToRadians(T.FreeLean), Soon = Lean + Rolling * 0.16f;
+			const float Over = FMath::Abs(Soon) - Free;
+			if (Over > 0.f)
+			{
+				const float Side = FMath::Sign(Soon), Want = -Side * FMath::Min(Over * 4.f, 3.2f);
+				if ((Rolling - Want) * Side > 0.f)
+				{
+					Spin += Fwd * ((Want - Rolling) * FMath::Min(T.RollGuard * FMath::Min(5.f + Over * 26.f, 24.f) * Dt, 1.f));
+					Body.SetW(Spin);
+				}
+			}
+		}
+	}
+
 	// ---- Jumps and landings
 	LandGrace = FMath::Max(LandGrace - Dt, 0.f);
 	if (Grounded == 0)
 	{
-		if (!bAirborne) { ClearAir(); bAirborne = true; EtaCountdown = 0; }
+		if (!bAirborne)
+		{
+			ClearAir();
+			bAirborne = true;
+			EtaCountdown = 0;
+			HeldFromGround = FMath::Abs(In.Throttle) > 0.25f ? FMath::Sign(In.Throttle) : 0.f;
+		}
 		if (bScraped)
 		{
 			// The body hit something. Tumbling along the ground doesn't count as air or tricks.
@@ -383,7 +440,7 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		EtaNormal = FVector::UpVector;
 		FCollisionQueryParams Query(SCENE_QUERY_STAT(BuggyLanding), true, Self);
 		FVector From = Pos;
-		for (float Time = 0.f; Time < 2.4f; Time += 0.12f)
+		for (float Time = 0.f; Time < 3.6f; Time += 0.12f)
 		{
 			const float Next = Time + 0.12f;
 			const FVector To = Pos + Vel * Next - FVector(0, 0, 0.5f * T.Gravity * M * Next * Next);
@@ -399,14 +456,19 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 	}
 	GroundEta -= Dt;
 
-	const FVector2f Stick(FMath::Abs(In.Pitch) > 0.3f ? In.Pitch : 0.f, FMath::Abs(In.Steer) > 0.3f ? In.Steer : 0.f);
-	const bool bTrick = In.bDrift && !Stick.IsZero() && State.AirTime > 0.06f && !bBailed;
-	bTrickHeld = bTrick;
-	if (bTrick)
+	// ---- Flips, as in Hill Climb Racing: press gas or reverse in the air and the turn builds up while the key is down.
+	// Everybody holds the gas while driving, so gas that was already down at takeoff does nothing. A flip is always a decision.
+	const float Gas = FMath::Abs(In.Throttle) > 0.25f ? FMath::Sign(In.Throttle) : 0.f;
+	if (Gas != HeldFromGround) HeldFromGround = 0.f;
+	const float Rolling = FMath::Abs(float(Spin | Right));
+	const bool bFlip = Gas != 0.f && HeldFromGround == 0.f && !bBailed && State.AirTime + GroundEta > T.FlipMinAir;
+	bTrickHeld = bFlip;
+	if (bFlip)
 	{
-		// Flips turn about the car's own side axis, spins about its own up axis, so they can be mixed.
-		const FVector Want = Right * (Stick.X * T.FlipRate) + Up * (Stick.Y * T.SpinRate);
-		Spin += (Want - Spin) * FMath::Min(T.TrickResponse * Dt, 1.f);
+		// A half-pressed trigger turns more slowly. The other key stops the turn quicker than it built up, for lining up a landing.
+		const float Now = Spin | Right, Goal = In.Throttle * (T.bGasFlipsForward ? 1.f : -1.f) * T.FlipRate;
+		const float Build = (Goal * Now < 0.f ? T.FlipStop : T.FlipBuild) * Dt;
+		Spin = Right * (Now + FMath::Clamp(Goal - Now, -Build, Build)) + (Spin - Right * Now) * FMath::Exp(-5.f * Dt);
 	}
 	else
 	{
@@ -425,6 +487,8 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		if (Delta.W < 0) Delta = FQuat(-Delta.X, -Delta.Y, -Delta.Z, -Delta.W);
 		FVector Axis; double Angle;
 		Delta.ToAxisAndAngle(Axis, Angle);
+		// Past the halfway point of a flip, carry on the way it was already turning.
+		if (Angle > 2.3 && Rolling > 1.5f && (Axis | (Right * FMath::Sign(Spin | Right))) < 0.0) { Axis = -Axis; Angle = 2.0 * PI - Angle; }
 		// Turn faster when there is little time left, but never so fast that it looks like a snap.
 		const float Hurry = FMath::Clamp(Angle / FMath::Max(GroundEta, 0.12f), 0.f, T.RightingRate * 1.7f);
 		const float Rate = FMath::Max(FMath::Min((float)Angle * 3.2f, T.RightingRate), Hurry * 0.8f);
@@ -432,7 +496,7 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		Spin += (Want - Spin) * FMath::Min(6.f * Dt, 1.f);
 	}
 	Body.SetW(Spin);
-	if (!bTrick && !bBailed && FMath::Abs(In.Steer) > 0.1f) Body.SetV(Vel.RotateAngleAxis(FMath::RadiansToDegrees(In.Steer * T.AirTurn * Dt), FVector::UpVector));
+	if (!bBailed && FMath::Abs(In.Steer) > 0.1f) Body.SetV(Vel.RotateAngleAxis(FMath::RadiansToDegrees(In.Steer * T.AirTurn * Dt), FVector::UpVector));
 
 	State.AirFlips += (Spin | Right) * Dt / (2.f * PI);
 	State.AirSpins += (Spin | Up) * Dt / (2.f * PI);
