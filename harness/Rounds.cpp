@@ -26,6 +26,7 @@
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -60,7 +61,7 @@ namespace
 		struct FDo { FJson What; bool bDone = false; }; std::vector<FDo> Plan;
 		FList Notes, Frames, Moments; double NextFrame = 0, Every = 0; int32 Cleared = 0;
 		/** Who came close to the tank, by where they landed and by kind, for each wave. */
-		std::map<int32, std::map<std::string, int32>> Reached; TSet<int32> Near; float LeastCar = 1e9f, Careless = 0; int32 SiteWas = INDEX_NONE;
+		std::map<int32, std::map<std::string, int32>> Reached; TSet<int32> Near; struct FWalker { int32 Road; float Left; int32 Seen; }; std::map<int32, FWalker> Walkers; std::map<int32, float> Longest; std::map<int32, std::array<int32, 10>> Fell; int32 Look = 0; float LeastCar = 1e9f, Careless = 0; int32 SiteWas = INDEX_NONE;
 
 		void Note(const FString& S) { Notes.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("wave %d, %.0f s: %s"), Game->Wave(), Game->News.RoundSeconds, *S))); }
 		double WaveSeconds() const { return Game->Crowd()->Clock() - Game->WaveClock; }
@@ -215,8 +216,20 @@ namespace
 				const bool bNow = !Wave ? Game->News.RoundSeconds >= Sec : Sec < 0 || Yes(D.What, TEXT("before")) ? bReady && Game->Wave() == Wave - 1 : (bFights && Game->Wave() == Wave && WaveSeconds() >= Sec) || Game->Wave() > Wave;
 				if (bNow) { D.bDone = true; Do(D.What); }
 			}
+			if (++Look % 4 == 0) SeeWhoFell();
 			if (bFights) for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs && S.Left < 18.f && !Near.Contains(S.Id)) { Near.Add(S.Id); ++Reached[Game->Wave()][ToUtf8(*FString::Printf(TEXT("road %d %s"), S.Road + 1, *S.Info->Name.ToString()))]; }
 			if (Every > 0 && Game->News.RoundSeconds >= NextFrame) { NextFrame = Game->News.RoundSeconds + Every; Film(); }
+		}
+		/** How far everybody got, in tenths of their road from the sea to the tank. */
+		void SeeWhoFell()
+		{
+			for (const FSurfer& S : Game->Surfers->Surfers) if (!S.bDead && !S.bOurs) { Walkers[S.Id] = { S.Road, S.Left, Look }; float& Whole = Longest[S.Road]; Whole = FMath::Max(Whole, S.Left); }
+			for (auto It = Walkers.begin(); It != Walkers.end();)
+			{
+				if (It->second.Seen == Look) { ++It; continue; }
+				++Fell[Game->Wave()][FMath::Clamp(int32(10 * (1 - It->second.Left / FMath::Max(Longest[It->second.Road], 1.f))), 0, 9)];
+				It = Walkers.erase(It);
+			}
 		}
 		void Film()
 		{
@@ -254,7 +267,7 @@ namespace
 			{
 				All->SetNumberField(TEXT("least_car"), R1(LeastCar * 100)); All->SetNumberField(TEXT("xp_left"), Game->Xp); All->SetNumberField(TEXT("extra_waves"), Game->ExtraCleared());
 				// What the game's own log wrote about every wave, and what happened in it.
-				if (UPlayLog* L = UPlayLog::Get(Game)) { if (L->bInWave) L->EndWave(); L->Flush(); FString S; FList Waves, Events; if (FFileHelper::LoadFileToString(S, *L->File)) { TArray<FString> Lines; S.ParseIntoArrayLines(Lines); for (const FString& X : Lines) if (const FJson O = Parsed(X)) { const FString Kind = Text(O, TEXT("line")); if (Kind == TEXT("event")) Events.Add(MakeShared<FJsonValueObject>(O)); if (Kind == TEXT("wave")) { FJson By = MakeShared<FJsonObject>(); for (const auto& R : Reached[int32(Num(O, TEXT("wave"), 0))]) By->SetNumberField(FString(R.first.c_str()), R.second); O->SetObjectField(TEXT("reached_tank"), By); Waves.Add(MakeShared<FJsonValueObject>(O)); } } } All->SetArrayField(TEXT("waves"), Waves); All->SetArrayField(TEXT("events"), Events); }
+				if (UPlayLog* L = UPlayLog::Get(Game)) { if (L->bInWave) L->EndWave(); L->Flush(); FString S; FList Waves, Events; if (FFileHelper::LoadFileToString(S, *L->File)) { TArray<FString> Lines; S.ParseIntoArrayLines(Lines); for (const FString& X : Lines) if (const FJson O = Parsed(X)) { const FString Kind = Text(O, TEXT("line")); if (Kind == TEXT("event")) Events.Add(MakeShared<FJsonValueObject>(O)); if (Kind == TEXT("wave")) { FJson By = MakeShared<FJsonObject>(); for (const auto& R : Reached[int32(Num(O, TEXT("wave"), 0))]) By->SetNumberField(FString(R.first.c_str()), R.second); O->SetObjectField(TEXT("reached_tank"), By); FList At; for (const int32 N : Fell[int32(Num(O, TEXT("wave"), 0))]) At.Add(MakeShared<FJsonValueNumber>(N)); O->SetArrayField(TEXT("fell_at"), At); Waves.Add(MakeShared<FJsonValueObject>(O)); } } } All->SetArrayField(TEXT("waves"), Waves); All->SetArrayField(TEXT("events"), Events); }
 				if (Yes(Job, TEXT("moments")) || Moments.Num()) { TArray<FString> Files; IFileManager::Get().FindFiles(Files, *(Saved / TEXT("RoundTests/shots/*.json")), true, false); Files.Sort(); for (const FString& F : Files) if (const FJson M = FMoments::Read(Saved / TEXT("RoundTests/shots") / F)) Moments.Add(MakeShared<FJsonValueObject>(M)); All->SetArrayField(TEXT("moments"), Moments); }
 				if (Frames.Num()) All->SetArrayField(TEXT("film"), Frames);
 			}

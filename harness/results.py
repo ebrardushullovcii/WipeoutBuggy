@@ -124,7 +124,8 @@ def look(job, rows):
             dealt.update(x.get("done_by") or {})
             tank.update(x.get("tank_lost_by") or {})
             car.update(x.get("car_lost_by") or {})
-        out["waves"].append({"wave": w, "rounds": m, **{key: mean(x.get(key, 0) or 0 for x in rs) for key in ("seconds", "tank_from", "tank_to", "tank_lost", "car_to", "car_lost", "kills", "peak", "xp_earned", "xp_to", "repairs", "towers_out", "chests")},
+        fell = [sum(x["fell_at"][i] for x in rs if x.get("fell_at")) / m for i in range(10)]
+        out["waves"].append({"wave": w, "rounds": m, "fell_at": fell, **{key: mean(x.get(key, 0) or 0 for x in rs) for key in ("seconds", "tank_from", "tank_to", "tank_lost", "car_to", "car_lost", "kills", "peak", "xp_earned", "xp_to", "repairs", "towers_out", "chests")},
                              "reached": {a: v / m for a, v in reached.most_common()}, "done_by": {a: v / m for a, v in dealt.most_common()}, "tank_by": {a: v / m for a, v in tank.most_common()}, "car_by": {a: v / m for a, v in car.most_common()}})
     return out
 
@@ -190,10 +191,15 @@ def one(x, waves):
         print(f"  The tank lost {x['tank_lost'][0]:.0f} to {top(x['tank_lost_by'])}")
     if x["car_lost_by"]:
         print(f"  The car lost {x['car_lost'][0]:.0f} to {top(x['car_lost_by'])}")
+    fell = [sum(w["fell_at"][i] * w["rounds"] for w in x["waves"]) for i in range(10)]
+    if sum(fell):
+        print("  They fell, in tenths of the road from the sea to the tank: " + " ".join(pct(v / sum(fell)) for v in fell))
     if waves and x["waves"]:
-        print("  Wave  rounds  seconds  beaten  at once  tank after  car after  XP earned  XP left  who got to the tank")
+        print("  Wave  rounds  seconds  beaten  at once  tank after  car after  XP earned  XP left  last fifth  who got to the tank")
         for w in x["waves"]:
-            print(f"  {w['wave']:4}  {w['rounds']:6}  {w['seconds']:7.0f}  {w['kills']:6.0f}  {w['peak']:7.0f}  {w['tank_to']:9.0f}%  {w['car_to']:9.0f}  {w['xp_earned']:9.0f}  {w['xp_to']:7.0f}  " + ", ".join(f"{v:.1f} {a}" for a, v in list(w["reached"].items())[:3] if v >= 0.05))
+            print(f"  {w['wave']:4}  {w['rounds']:6}  {w['seconds']:7.0f}  {w['kills']:6.0f}  {w['peak']:7.0f}  {w['tank_to']:9.0f}%  {w['car_to']:9.0f}  {w['xp_earned']:9.0f}  {w['xp_to']:7.0f}  {pct(sum(w['fell_at'][8:]) / (sum(w['fell_at']) or 1)):>10}  " + ", ".join(f"{v:.1f} {a}" for a, v in list(w["reached"].items())[:3] if v >= 0.05))
+            if w["tank_lost"] >= 1:
+                print(f"{'':56}the tank lost {w['tank_lost']:.0f} to {top(w['tank_by'], 4)}")
 
 
 def table(all_):

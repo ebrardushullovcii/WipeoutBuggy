@@ -90,6 +90,7 @@ Add numbers to any of them: `player: mixed, skill 0.4, fight 0.5, keep away 6, c
 - **The range is what counts.** "Won 9 of 12" can mean anything from 47% to 91%. Telling 50% from 60% takes about 400 rounds for each side.
 - **"Not chance"** means 95% sure. With many variants and many numbers, one in twenty looks sure by accident, so play a surprise again with `--seed 1000`.
 - With fewer than 8 rounds everything is called a hint.
+- **`-w` shows every wave:** who got to the tank on which road, what the tank lost to whom, and how many fell in the last fifth of their road. If nobody gets that far, the tank isn't in danger.
 - **Damage for each XP a tower is worth** also depends on where it stands and what else shoots there. For a fair duel, use a fixed crowd as in `tower-duel.txt`.
 
 ## Is it the real game?
