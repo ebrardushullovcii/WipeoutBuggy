@@ -83,13 +83,32 @@ protected:
 		}
 		return From + (Way + Skyward(float(FMath::Min(Rise, 1.5)))) * Range;
 	}
+	static bool AtJetHeight(const FSurfer& S, const FVector& From, const FVector& To)
+	{
+		const FVector2f A(From.X, From.Y), Way = FVector2f(To.X, To.Y) - A;
+		const float U = FMath::Clamp(((S.Flat() - A) | Way) / FMath::Max(Way.SizeSquared(), 1.f), 0.f, 1.f);
+		const double JetZ = FMath::Lerp(From.Z, To.Z, (double)U);
+		return FMath::Abs(Belly(S).Z - JetZ) < 450. || FMath::Abs(S.Pos.Z - S.Lift - JetZ) < 450.;
+	}
+	/** True if a jet from From aimed at S reaches S's height (not blocked by a bridge deck or a cliff). */
+	bool JetReaches(const FSurfer& S, const FVector& From, float Range, int32* Budget = nullptr) const
+	{
+		const FVector D = Belly(S) - From;
+		const double Across = FMath::Max(D.Size2D(), 50.);
+		const double Low = From.Z - 0.6 * Across, HighZ = From.Z + 1.5 * Across;
+		const double MidZ = Belly(S).Z, BaseZ = S.Pos.Z - S.Lift;
+		if ((MidZ < Low - 450. && BaseZ < Low - 450.) || (MidZ > HighZ + 450. && BaseZ > HighZ + 450.)) return false;
+		if (Budget && --(*Budget) < 0) return false;
+		return AtJetHeight(S, From, JetEnd(From, Belly(S), Range));
+	}
 	static bool InJet(const FSurfer& S, const FVector& From, const FVector& To, float Radius)
 	{
 		const FVector2f A(From.X, From.Y), Way = FVector2f(To.X, To.Y) - A;
 		const float U = ((S.Flat() - A) | Way) / FMath::Max(Way.SizeSquared(), 1.f);
 		if (U < 0.f || U > 1.f || FVector2f::Distance(S.Flat(), A + Way * U) > Radius) return false;
 		// Through a kite and through the crowd below it, but not to the bridge above or the gorge below.
-		return FMath::Abs(S.Pos.Z - S.Lift - FMath::Lerp(From.Z, To.Z, (double)U)) < 450.;
+		const double JetZ = FMath::Lerp(From.Z, To.Z, (double)U);
+		return FMath::Abs(Belly(S).Z - JetZ) < 450. || FMath::Abs(S.Pos.Z - S.Lift - JetZ) < 450.;
 	}
 	/** Draws ten metres of water or fire from here to there, or as far as it has come. */
 	void DrawJet(FName Piece, FName Runs, const FVector& From, const FVector& To, float Long, float Wide, FPropMemo& Memo) const

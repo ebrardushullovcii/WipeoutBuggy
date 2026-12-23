@@ -37,12 +37,19 @@ public:
 	{
 		if (!Car()) return false;
 		const TArray<FSurfer*> List = Closest(W.Reach, W);
-		if (List.IsEmpty() && !Always()) return false;
+		const FVector MuzzleAt = (Muzzle(Roof, WaterNozzle) + Muzzle(Roof, FireNozzle)) * 0.5;
+		int32 Budget = 24;
+		const auto Pick = [&](const TSet<int32>* Skip) -> const FSurfer*
+		{
+			for (const FSurfer* O : List) if (!O->bDead && (!Skip || !Skip->Contains(O->Id)) && JetReaches(*O, MuzzleAt, W.Reach, &Budget)) return O;
+			return nullptr;
+		};
+		const FSurfer* First = Pick(nullptr);
+		if (!First && !Always()) return false;
 		const bool bWas = Shining();
 		const FVector C = CarAt();
 		// They stay on somebody until somebody else is clearly closer, or they would flicker between two.
-		const FSurfer* First = List.Num() ? List[0] : nullptr;
-		if (const FSurfer* Old = Who(Target); First && Old && !Old->bDead && List.Contains(Old) && FVector::Dist(Old->Pos, C) < FVector::Dist(First->Pos, C) * 1.2) First = Old;
+		if (const FSurfer* Old = Who(Target); First && Old && !Old->bDead && List.Contains(Old) && FVector::Dist(Old->Pos, C) < FVector::Dist(First->Pos, C) * 1.2 && JetReaches(*Old, MuzzleAt, W.Reach)) First = Old;
 		Target = First ? First->Id : 0;
 		Set = W; Fired = Now();
 
@@ -52,8 +59,7 @@ public:
 		int32 N = 0;
 		for (int32 i = 0; i < FMath::Max(W.Count, 1); ++i)
 		{
-			const FSurfer* S = i ? nullptr : First;
-			if (i) for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id)) { S = O; break; }
+			const FSurfer* S = i ? Pick(&Done) : First;
 			if (i && !S) break;
 			if (!Pairs.IsValidIndex(i)) Pairs.AddDefaulted();
 			FPair& P = Pairs[i];
@@ -62,8 +68,8 @@ public:
 			Point(P);
 			++N;
 			const FVector From = (P.Water + P.Fire) * 0.5, To = (P.WaterEnd + P.FireEnd) * 0.5, Way = (To - From).GetSafeNormal2D();
-			for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id) && (O == S || InJet(*O, From, To, W.Radius))) { Done.Add(O->Id); Hit.Add({ O->Id, Way }); }
-			if (S && Now() >= P.NextSteam) { P.NextSteam = Now() + FMath::Max(Effect(TEXT("SteamEvery")), 0.2f); Steam.Add(Belly(*S)); }
+			for (const FSurfer* O : List) if (!O->bDead && !Done.Contains(O->Id) && ((O == S && AtJetHeight(*O, From, To)) || InJet(*O, From, To, W.Radius))) { Done.Add(O->Id); Hit.Add({ O->Id, Way }); }
+			if (S && Done.Contains(S->Id) && Now() >= P.NextSteam) { P.NextSteam = Now() + FMath::Max(Effect(TEXT("SteamEvery")), 0.2f); Steam.Add(Belly(*S)); }
 		}
 		Pairs.SetNum(N);
 
