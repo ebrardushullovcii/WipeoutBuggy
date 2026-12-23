@@ -4,6 +4,7 @@
 #include "GameSettings.h"
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
+#include "Finds.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -59,6 +60,7 @@ namespace
 			{ "CarrierHit", { { TEXT("carrier_hit") } } }, { "CarrierBurst", { { TEXT("carrier_burst") } } }, { "CarrierAttack", { { TEXT("carrier_attack") } } },
 			{ "VanArrives", { { TEXT("van_entrance") } } }, { "VanHorn", { { TEXT("van_horn") } } }, { "VanDoorsOpen", { { TEXT("van_doors_open") } } }, { "VanDrop", { { TEXT("van_drop") } } }, { "VanDoorsClose", { { TEXT("van_doors_close") } } }, { "VanRam", { { TEXT("van_ram") } } }, { "VanRamHit", { { TEXT("van_ram_hit") } } }, { "VanHit", { { TEXT("van_hit") } } }, { "VanWeak", { { TEXT("van_hit_weak") } } }, { "VanDown", { { TEXT("van_breakdown") } } },
 			{ "TinyArrives", { { TEXT("tiny_entrance") } } }, { "TinyStep", { { TEXT("tiny_step") } } }, { "TinyBlock", { { TEXT("tiny_block") } } }, { "TinyHurt", { { TEXT("tiny_hurt") } } }, { "TinyHit", { { TEXT("tiny_hit") } } }, { "TinySmash", { { TEXT("tiny_smash") } } }, { "TinyDown", { { TEXT("tiny_wipeout") } } },
+#include "FindsCues.inl"
 			{ "Win", { { TEXT("music_win") } } }, { "Lose", { { TEXT("music_lose"), 1.f, 1.f, 1.8f } } },
 		};
 		return Map;
@@ -125,6 +127,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
+	if (AFinds::IsBig(Event)) DuckTime = 3.f;
 }
 
 void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch, float Delay, float From)
@@ -179,6 +182,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	else if (const int32* Step = FSoundStep::Now.Find(Name)) Pick = FMath::Clamp(*Step - 1, 0, S->Files.Num() - 1); // the weapon says how high
 	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
+	if (const int32 Step = AFinds::StepOf(Name); Step >= 0) Pick = FMath::Min(Step, S->Files.Num() - 1);
 	S->Last = Pick; S->Started = Now;
 	if (Talked)
 	{
@@ -244,7 +248,7 @@ void USoundBoard::Follow(float Dt)
 void USoundBoard::Music(float Dt)
 {
 	DuckTime = FMath::Max(DuckTime - Dt, 0.f);
-	const float Duck = Round->IsPicking() ? .4f : DuckTime > 0.f ? .55f : 1.f;
+	const float Duck = AFinds::bHush ? 0.f : Round->IsPicking() ? .4f : DuckTime > 0.f ? .55f : 1.f;
 	const bool bFight = Round->GetPhase() == ERoundPhase::Fighting;
 	const double Now = Round->Crowd()->Clock(), Since = Now - Round->News.WaveStarted;
 	float Wild = Now - Round->News.TankHit < 5.0 ? .3f : 0.f;

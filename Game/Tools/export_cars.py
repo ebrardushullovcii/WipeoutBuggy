@@ -9,6 +9,7 @@ import bpy, json, os, re, sys
 # Which meshes belong to the car, and which of them move on their own.
 CARS = {
     'MonsterTruck': dict(collection='MONSTER TRUCK', moving=r'Wheel_|Caliper_|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|TenTon$|Jaw$|Flap_'),
+    'ShoppingCart': dict(collection='find Cart', moving=r'Wheel_|Fork_'),
     'Motorcycle': dict(root='Scorchfin_Lean', moving=r'Steer$|Slider$|FrontWheel$|RearWheel$|Swingarm$|ShockTop_|ShockRod_'),
 }
 name, cache = sys.argv[sys.argv.index('--') + 1:][:2]
@@ -23,7 +24,7 @@ def top(o):
 
 bpy.context.view_layer.update()
 everything = list(bpy.data.collections[car['collection']].all_objects) if 'collection' in car else [o for o in bpy.data.objects if top(o).name == car['root']]
-meshes = [o for o in everything if o.type == 'MESH']
+meshes = [o for o in everything if o.type == 'MESH' and '_LOD' not in o.name]
 if not meshes: raise SystemExit('no meshes found for ' + name)
 stage = bpy.data.scenes.new('Export'); bpy.context.window.scene = stage
 

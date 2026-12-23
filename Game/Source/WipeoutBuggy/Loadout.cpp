@@ -1,4 +1,5 @@
 #include "Loadout.h"
+#include "Finds.h"
 
 void FLoadout::Reset(FName Starting)
 {
@@ -72,6 +73,7 @@ void FLoadout::AddUp()
 		else if (Stat == "SnackHeal") Power.SnackHeal = V;
 	};
 	if (!GiftStat.IsNone()) Add(GiftStat, Gift);
+	for (const TPair<FName, float>& B : AFinds::Blessings) Add(B.Key, B.Value);
 	for (const FCarried& C : Effects)
 	{
 		const FEffectInfo* E = Effect(C.Name);

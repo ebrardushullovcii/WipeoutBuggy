@@ -7,6 +7,7 @@ props.json says where each clip starts, and where named places such as the seats
 """
 import hashlib, json, os, re, shutil, struct, sys, unicodedata
 import numpy as np
+import finds_pieces
 
 FPS = 30
 MAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'last-weapons', 'source', 'maps')
@@ -96,6 +97,7 @@ PIECES = {
     'effect-charms': dict(Aerial=dict(root='Aerial_Rig', spots=[f'Hook_{i}' for i in range(1, 7)]), Aerial_Rod={}, **{'Charm_' + n: dict(root=f'Charm_{n}_Rig') for n in ('WetSocks', 'Grudge', 'ShowOff', 'Snacks', 'CactusHug')}, Pickup_HotDog=dict(root='Pickup_HotDog_Rig', lod=1), Score_6_5=dict(root='Score_6_5_Rig', shadow=0), Score_7=dict(root='Score_7_Rig', shadow=0),
                           Note_KickMe=dict(shadow=0), Spines=dict(shadow=0), WetFootprint=dict(root='Footprint', shadow=0), Drops=dict(shadow=0)),
 }
+PIECES.update(finds_pieces.PIECES)
 LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob')
 ONCE = {'Flippers_Wave', 'Walkabout_Rise', 'Walkabout_Gulp', 'Walkabout_Leave'}
 
@@ -349,7 +351,7 @@ if __name__ == '__main__':
         if not os.path.exists(path): print('missing', file); continue
         g = Glb(path); used = set()
         for name, spec in list_.items():
-            prims, m, clips, places, size = bake(g, name, spec)
+            prims, m, clips, places, size = finds_pieces.bake_cut(bake, g, name, spec)
             save(os.path.join(out, 'pieces', name + '.glb'), prims); used |= set(prims)
             for c in clips.values(): c[0] += start
             pieces[name] = dict(mesh=f'/Game/Art/Props/{name}.{name}', shadow=bool(spec.get('shadow', 1)), first=next((c for c in clips if LOOPS.search(c) and c not in ONCE), next(iter(clips))), clips=clips, spots=places)

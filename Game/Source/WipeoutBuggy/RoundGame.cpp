@@ -9,6 +9,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
+#include "Finds.h"
 #include "FxField.h"
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
@@ -84,6 +85,7 @@ void ARoundGame::BeginPlay()
 	Weapons->Setup(this);
 	Chests = GetWorld()->SpawnActor<ALootField>();
 	Chests->Setup(this);
+	GetWorld()->SpawnActor<AFinds>()->Setup(this);
 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
 	Restart();
 }
@@ -129,6 +131,7 @@ void ARoundGame::Restart()
 	else for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
 	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
 	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
+	AFinds::AddKinds(this, Kinds);
 	++Serial;
 	Acting = WhoActs(DriverName());
 	// The menu says which car. Without it, so in tests, it stays the one that's there.
@@ -327,6 +330,7 @@ void ARoundGame::Fight(float Dt)
 	// The Dance floor's Drop: everything fires at once and reloads from there.
 	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
 	if (bRunning && !IsOver()) Chests->Advance(Dt);
+	if (AFinds* F = AFinds::Of(this)) F->Advance(Dt);
 	MoveWaters(Dt);
 	MoveTornadoes(Dt);
 	MoveDrops(Dt);
@@ -475,7 +479,7 @@ void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.Starti
 int32 ARoundGame::WeaponLevel() const { return Weapons ? Weapons->Load.WeaponLevel(CarInfo.StartingWeapon) : 1; }
 float ARoundGame::CarCharge() const { return Surfers->Clock() < ChargedUntil ? ChargeRate : 0.f; }
 float ARoundGame::FlyBonus() const { return Surfers->Clock() < FlyUntil ? FlyDamage : 0.f; }
-void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); }
+void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); }
 
 ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 {

@@ -404,6 +404,7 @@ def make_cars():
     for car in sorted(os.listdir(root)) if os.path.isdir(root) else []:
         os.makedirs(os.path.join(ROOT, 'Content', 'Data', 'cars'), exist_ok=True); shutil.copy(os.path.join(root, car, 'car.json'), os.path.join(ROOT, 'Content', 'Data', 'cars', car + '.json'))  # where weapons go
         places = os.path.join(ART, re.sub('(?<!^)(?=[A-Z])', '-', car).lower(), 'places.json')  # every place for each part, and what blocks it
+        if car == 'ShoppingCart': places = os.path.join(ART, 'finds', 'cart-places.json')
         if os.path.exists(places): shutil.copy(places, os.path.join(ROOT, 'Content', 'Data', 'cars', car + '_places.json'))
         dest = f'/Game/Art/Cars/{car}'; made = import_meshes(f'cars/{car}', dest); looks = {}
         for slot in made['Look'].static_materials: looks[str(slot.material_slot_name)] = slot.material_interface

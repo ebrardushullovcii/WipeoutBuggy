@@ -16,6 +16,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Finds.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
@@ -282,6 +283,7 @@ void ABuggyPawn::ReadInput(float Dt)
 		for (const FKey& K : { EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_RightTrigger, EKeys::Gamepad_LeftTrigger })
 			if (PC->IsInputKeyDown(K)) bGamepad = true;
 	}
+	AFinds::Steer(this, Now);
 	Used = Now;
 	FScopeLock Lock(&Guard);
 	SharedInput = Now;

@@ -4,6 +4,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Finds.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
@@ -473,7 +474,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		const FVector2f C(Car->GetActorLocation().X, Car->GetActorLocation().Y);
 		const FVector2f To = C - S.Flat();
 		const float Far = To.Size();
-		if (S.Info->bHuntsCar || (Now < S.AngryUntil && Far < Round->Rule("AggroLeash") * 100.f))
+		if (S.Info->bHuntsCar || (Now < S.AngryUntil && Far < FMath::Max(Round->Rule("AggroLeash"), AFinds::CallRadius) * 100.f))
 		{
 			if (S.Mood != ESurferMood::Chase) { SetMood(S, ESurferMood::Chase); S.Tower = INDEX_NONE; }
 			// From the edge of the car, so a truck or a giant buggy is as easy to reach as a small one.
@@ -882,6 +883,7 @@ void ACrowd::Draw(float Dt)
 		FQuat Turn(FRotator(0, S.Yaw, 0));
 		FVector At = S.Pos;
 		At.Z += FCrowdHop::Lift(S, Now); // on the moon, and when the bass drops
+		if (S.Tilt != 0.f) Turn = Turn * FQuat(FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 		// These clips turn around the middle of the body, the others stand on the ground.
 		if (S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted && C.bReal) At.Z += 85.f * S.Size;
 		// Until a real clip exists for falling, tumble and lie down with the whole body.

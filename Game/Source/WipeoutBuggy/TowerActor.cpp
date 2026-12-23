@@ -192,7 +192,7 @@ int32 ATowerActor::Price(int32 Path) const { return Tier[Path] < 6 ? Info->Upgra
 
 bool ATowerActor::CanUpgrade(int32 Path) const
 {
-	if (Tier[Path] >= 6) return false;
+	if (Tier[Path] >= 6 || Info->Name == "Gnorman") return false;
 	const int32 Side = FMath::RoundToInt(FGameData::Get().Rule("OffPathTiers"));
 	// Going past the side limit makes this the main path, and only one path can be that.
 	return Tier[Path] < Side || Tier[1 - Path] <= Side;
@@ -312,6 +312,7 @@ void ATowerActor::Think(float Dt)
 		OutTime += Dt;
 		return;
 	}
+	if (Info->Name == "Gnorman") return; // he does nothing at all, see FindsGnorman.cpp
 	Cooldown -= Dt * Rate;
 	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
 	TArray<FSurfer*> InRange = Round->Crowd()->Gather(Me, Range());

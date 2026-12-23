@@ -22,6 +22,9 @@ FILES = {
     'effect-charms': 'effect-charms/effect-charms',
     'surfer-spare': 'evolutions/spare-sheets/surfer-spare', **{n: 'evolutions/static-cling/' + n for n in ('surfer-cling', 'breaker-cling')},
 }
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import finds_pieces
+FILES.update(finds_pieces.FILES)
 # The personal wave has its own water and is exported with the round. Race items come later.
 SKIP = ('Wave_L', 'Wave_R', 'ItemBox', 'WaterBalloon', 'Banana', 'MiniWave', 'Seagull', 'Gull', 'icon')
 os.makedirs(out, exist_ok=True)
@@ -39,7 +42,7 @@ for name, path in FILES.items():
     for o in bpy.data.objects:
         if o.name not in bpy.context.view_layer.objects: continue
         o.hide_set(False); o.select_set(False)
-        if o.type not in ('MESH', 'ARMATURE', 'EMPTY') or o.get('icon_only') or o.name.startswith(SKIP) and not (name == 'seagull-swarm' and o.name.startswith('Gull')) or any('Studio' in c.name for c in o.users_collection): continue
+        if o.type not in ('MESH', 'ARMATURE', 'EMPTY') or o.get('icon_only') or name not in finds_pieces.FILES and o.name.startswith(SKIP) and not (name == 'seagull-swarm' and o.name.startswith('Gull')) or any('Studio' in c.name for c in o.users_collection): continue
         if name.startswith(('surfer-', 'breaker-')) and name != 'surfer-crowd' and not (o.type == 'ARMATURE' or (o.parent and o.parent.type == 'ARMATURE')): continue
         o.select_set(True); chosen.append(o)
     for o in chosen:
