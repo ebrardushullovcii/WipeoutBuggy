@@ -548,7 +548,11 @@ void ARaceDirector::EndRace()
 	// Paid into the garage, and the first win opens the next map.
 	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
 	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, Place == 1, StyleHits) : FPay();
-	if (Paid.bFirstWin) Line(TEXT("First win here"), Pay("RaceFirstWin"));
+	if (Paid.bFirstWin)
+	{
+		ResultLines.Add({ FGameData::Get().Table("maps").Get(Course().OpensMap).Text("DisplayName"), 0, TEXT("Unlocked!") });
+		Line(TEXT("First win here"), Pay("RaceFirstWin"));
+	}
 	if (Place == 1) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
 	Line(FString::Printf(TEXT("Style hits: %d of %d"), FMath::Min(StyleHits, FMath::RoundToInt(Pay("RaceMostStyleHits"))), FMath::RoundToInt(Pay("RaceMostStyleHits"))), Score);
 	GaragePoints = Total;

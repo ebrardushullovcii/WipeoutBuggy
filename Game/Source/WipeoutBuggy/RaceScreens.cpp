@@ -351,10 +351,13 @@ void SRaceScreens::Result(const FPainter& P) const
 	const FVector2f Base(W - 70 - 860, 64);
 	const FPainter S = P.Group(Base + FVector2f(0, Y), { 860, 850 }, 1, An, { .5f, -.25f });
 	S.Rope(130, 0); S.Rope(712, 0);
-	S.Plate(EPlate::Navy, { 0, 0 }, { 860, 846 });
+	// As tall as what's on it: a first win has more to say than an eighth place.
+	const FString Words = bWon ? Race->Course().Won : Race->Course().Lost;
+	const float Tall = 150 + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 66 * Race->GetResultLines().Num() + 104 + 92 + 40;
+	S.Plate(EPlate::Navy, { 0, 0 }, { 860, Tall });
 	S.Text(Me->bFinished ? Places[Place] : TEXT("OUT OF TIME"), { 52, 26 }, EFont::Sign, 92, Mustard);
 	float L = 150;
-	L += S.Wrapped(bWon ? Race->Course().Won : Race->Course().Lost, { 52, L }, 756, EFont::Sign, 38, Cream, 1.15f) + 34;
+	L += S.Wrapped(Words, { 52, L }, 756, EFont::Sign, 38, Cream, 1.15f) + 34;
 
 	TArray<int32> Heads;
 	for (int32 i = 0; i < FMath::Min(4, Order.Num()); ++i) Heads.Add(i);
