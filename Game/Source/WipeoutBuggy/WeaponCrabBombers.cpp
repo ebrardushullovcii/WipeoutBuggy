@@ -4,7 +4,7 @@
 
 /**
  * Crab bombers: seagull swarm and crab crew. Gulls with a crab in the cockpit drop mechanics on every crowd. Where one lands, everybody leaves as a racing car, and the gulls bring the XP home.
- * Round effect, pit stop for the big ones: every crab that hits a boss bolts something onto him. With four wheels and a wing he races back along his road, straight through his own surfers.
+ * Round effect, pit stop for the big ones: every crab that hits a boss bolts something onto him. With four giant wheels and a wing he races back along his road, straight through his own surfers.
  */
 class FCrabBombersAct : public FSendBackAct
 {
@@ -13,13 +13,18 @@ class FCrabBombersAct : public FSendBackAct
 	/** A crab in the air. T is below 0 while it still hangs below its gull. */
 	struct FBomb { FShot W; FVector From = FVector::ZeroVector, To = FVector::ZeroVector; int32 Target = 0; float T = 0, Yaw = 0; bool bSeen = true; FPropMemo Memo; };
 	struct FStop { FVector At = FVector::ZeroVector; float T = 0, Yaw = 0, Size = 1; FPropMemo Memo; };
+	/** Where the parts sit on each boss, in metres: to the side, to the front and up. From the table in the art's README. The wheels stand on the ground. */
+	struct FFit { const TCHAR* Boss; float Wheels; FVector2f Front, Rear; float Wing; FVector WingAt; };
 	/** What a boss has on him already. T is the seconds since GO, below 0 while he isn't driving. */
-	struct FPit { int32 Boss = 0, Parts = 0, Runs = 0; double Next = 0, Bolted[5] = {}; float T = -1; FWayBack Back; TArray<int32> Met; FPropMemo Memos[5]; };
+	struct FPit { int32 Boss = 0, Parts = 0, Runs = 0; double Next = 0, Bolted[5] = {}; float T = -1; FWayBack Back; TArray<int32> Met; FTransform At; const FFit* Fit = nullptr; FPropMemo Memos[5]; };
+	/** A wheel or the wing after it has come off. */
+	struct FLoose { FName Piece; FTransform At; FVector Vel = FVector::ZeroVector, Axis = FVector::ForwardVector; float T = 0, Spin = 0, Rest = 0; FPropMemo Memo; };
 
 	TArray<FPlane> Planes;
 	TArray<FBomb> Bombs;
 	TArray<FStop> Stops;
 	TArray<FPit> Pits;
+	TArray<FLoose> Loose;
 	int32 Tips = 0;
 
 	/** More of them still drop, but nobody sees them. */
@@ -29,13 +34,21 @@ class FCrabBombersAct : public FSendBackAct
 	static constexpr float High = 950.f, Falls = 0.55f, Before = 1800.f, Speed = 2000.f, MadeFor = 350.f, SnackChance = 0.12f, GullSize = 0.85f;
 	/** From the middle of a gull down to the feet of its passenger: 1.61 m to the hook, and 2.4 m of crab. */
 	static constexpr float Hook = 240.f, Hangs = (161.f + Hook) * GullSize;
-	/** How fast a boss drives home, in metres a second, and how big a surfer's kart has to be for him. */
-	static constexpr float RaceSpeed = 30.f, BigKart = 2.7f, HalfWide = 230.f, HalfLong = 270.f;
+	/** How fast a boss drives home, in metres a second, and how far in front of him the tyres smoke, in cm. */
+	static constexpr float RaceSpeed = 30.f, Smokes = 270.f;
+	/** The wheels in the art, in cm, and how long a part jumps around after it has come off. */
+	static constexpr float FrontRadius = 150.f, RearRadius = 170.f, LooseFor = 2.2f, PopsIn = 0.25f;
+	static FName BossPart(int32 i)
+	{
+		static const FName Names[] = { "BossKart_Wheel_FL", "BossKart_Wheel_FR", "BossKart_Wheel_RL", "BossKart_Wheel_RR", "BossKart_Wing" };
+		return Names[i];
+	}
 
 public:
-	virtual TArray<FName> Pieces() const override { return { "CrabBomber", "CrabBomber_Tips", "CrabBomb", "KartKit", "Crab" }; }
+	virtual TArray<FName> Pieces() const override { return { "CrabBomber", "CrabBomber_Tips", "CrabBomb", "KartKit", "Kart_TowerBreaker", "Kart_CarHunter", "Kart_KiteSurfer", "Kart_SmallSurfer", "Kart_CrowdCarrier",
+		BossPart(0), BossPart(1), BossPart(2), BossPart(3), BossPart(4) }; }
 	virtual FPartClips Part() const override { return { TEXT("Tower_Idle"), TEXT("Tower_Launch"), 1.f }; }
-	virtual void Clear() override { FMergeAct::Clear(); Planes.Reset(); Bombs.Reset(); Stops.Reset(); Pits.Reset(); Tips = 0; }
+	virtual void Clear() override { FMergeAct::Clear(); Planes.Reset(); Bombs.Reset(); Stops.Reset(); Pits.Reset(); Loose.Reset(); Tips = 0; }
 
 	virtual bool Fire(const FShot& W) override
 	{
@@ -77,6 +90,7 @@ public:
 		MovePlanes(Dt);
 		for (FStop& P : Stops) P.T += Dt;
 		Stops.RemoveAll([this](const FStop& P) { return P.T >= ClipSeconds("CrabBomb", "Bomb_Land"); });
+		MoveLoose(Dt);
 		if (!MoveBombs(Dt)) return;
 		if (AskedFor()) GoNow();
 		MovePits(Dt);
@@ -93,8 +107,15 @@ public:
 		}
 		for (FStop& P : Stops) Put("CrabBomb", FTransform(OnSlope(P.At, P.Yaw), P.At, FVector(P.Size)), "Bomb_Land", P.T, &P.Memo);
 		for (FPit& P : Pits) DrawPit(P);
-		Wear("KartKit", WeaponClips::Kart<ESurferClip>(), "Surfer_Kart", MostKarts);
-		Wear("KartKit", WeaponClips::PitStop<ESurferClip>(), "Surfer_PitStop", MostKarts / 2);
+		for (FLoose& L : Loose)
+		{
+			FTransform At = L.At;
+			At.SetScale3D(At.GetScale3D() * double(FMath::Clamp((LooseFor - L.T) * 4.f, 0.03f, 1.f)));
+			Put(L.Piece, At, NAME_None, 0.f, &L.Memo);
+		}
+		// Everybody has a kart that fits: the crowd's, or one for the enemy's own bones, such as Kart_TowerBreaker.
+		Wear("KartKit", WeaponClips::Kart<ESurferClip>(), "Surfer_Kart", MostKarts, TEXT("Kart_"), "Kart");
+		Wear("KartKit", WeaponClips::PitStop<ESurferClip>(), "Surfer_PitStop", MostKarts / 2, TEXT("Kart_"), "KartPitStop");
 	}
 
 private:
@@ -225,7 +246,7 @@ private:
 			Strike(*S, B.W.Damage, B.W, Blow);
 			if (Round().Serial != Serial || Round().IsOver()) return false;
 			S = Who(Id);
-			if (S && !S->bDead) { if (T < S->StopUntil && !S->Info->bBoss) S->StopClip = OnJack(); }
+			if (S && !S->bDead) { if (T < S->StopUntil && !S->Info->bBoss && !Crowd().InAir(*S)) S->StopClip = OnJack(); }
 			else if (Gone++ < 2) Say("bomber_kart", Where);
 		}
 		return true;
@@ -262,6 +283,8 @@ private:
 		P.T = 0.f; ++P.Runs; P.Met.Reset();
 		P.Back.Id = S.Id; P.Back.Left = Effect(TEXT("BackMetres")); P.Back.Speed = RaceSpeed;
 		TurnAround(S);
+		// His feet stand still in the wheels.
+		S.LastClip = S.Clip; S.LastClipTime = S.ClipTime; S.ClipBlend = 0.f; S.Clip = ESurferClip::Idle; S.ClipTime = 0.f;
 		Say("pitstop_go", S.Pos);
 		Fx().Confetti(S.Pos + Skyward(300), 24);
 		Shake(S.Pos, 0.5f);
@@ -286,13 +309,14 @@ private:
 		for (int32 k = 0; k < Pits.Num(); ++k)
 		{
 			const FSurfer* S = Who(Pits[k].Boss);
-			if (!S || S->bDead) { Pits.RemoveAt(k--); continue; }
+			if (!S || S->bDead) { ComeOff(Pits[k]); Pits.RemoveAt(k--); continue; }
+			Pits[k].At = Under(*S); Pits[k].Fit = &FitOf(*S);
 			if (Pits[k].T < 0.f) continue;
 			FPit& P = Pits[k];
 			P.T += Dt;
 			Hum("pitstop_loop", S->Pos);
 			const bool bDrives = GoBack(P.Back, Dt);
-			if (FMath::FRand() < Dt * 40.f) Fx().Puff(S->Pos + Toward(S->Yaw) * double(HalfLong) + Skyward(40), 70.f, FMath::RandBool() ? Fiery : Dirt, 0.6f, 0.8f, 0.6f);
+			if (FMath::FRand() < Dt * 40.f) Fx().Puff(S->Pos + Toward(S->Yaw) * double(Smokes) + Skyward(40), 70.f, FMath::RandBool() ? Fiery : Dirt, 0.6f, 0.8f, 0.6f);
 			if (!RunsOver(k)) return;
 			if (bDrives || !Pits.IsValidIndex(k)) continue;
 			if (!Halts(k)) return;
@@ -334,6 +358,7 @@ private:
 		const int32 Serial = Round().Serial;
 		const float Dizzy = Effect(TEXT("DizzySeconds"));
 		FPit& P = Pits[k];
+		ComeOff(P);
 		P.T = -1.f; P.Parts = 0; P.Next = Now() + Dizzy + Effect(TEXT("RestSeconds"));
 		FSurfer* S = Who(P.Boss);
 		if (!S) return true;
@@ -348,21 +373,76 @@ private:
 
 	static FVector Aside(const FVector& Dir) { return FVector(-Dir.Y, Dir.X, 0); }
 
-	/** The giant wheels and the wing aren't made yet. So a crab holds on at every corner, and once he drives, he sits in a surfer's kart that is far too big for a surfer. */
+	/** Where his feet are. In the air he takes the parts with him. */
+	FTransform Under(const FSurfer& S) const { return FTransform(Crowd().InAir(S) ? FPropArt::Facing(S.Yaw) : OnSlope(S.Pos, S.Yaw), S.Pos, FVector(FMath::Max(S.Size, 0.5f))); }
+
+	static const FFit& FitOf(const FSurfer& S)
+	{
+		static const FFit Fits[] = {
+			{ TEXT("SurfVan"), 1.f, { 3.f, 3.43f }, { 3.f, -3.43f }, 1.f, { 0, -4.6, 7.4 } },
+			{ TEXT("BoardGiant"), 0.8f, { 3.45f, 1.95f }, { 3.45f, -1.f }, 1.35f, { 0, -2.5, 7.3 } },
+			{ TEXT("SharkRider"), 0.85f, { 2.9f, 2.6f }, { 2.7f, -2.6f }, 1.f, { 0, -3., 4.2 } },
+			{ TEXT("KiteCaptain"), 0.45f, { 1.f, 0.85f }, { 1.f, -0.85f }, 0.5f, { 0, -0.75, 2.5 } },
+			{ TEXT("SurferKing"), 1.9f, { 8.9f, 3.6f }, { 8.9f, -4.2f }, 1.9f, { 0, -4.6, 10.6 } } };
+		// As long as a boss has no model, a big surfer stands in.
+		static const FFit OnSurfer = { TEXT(""), 0.3f, { 0.65f, 0.6f }, { 0.65f, -0.6f }, 0.25f, { 0, -0.3, 1.2 } };
+		if (S.Kind) for (const FFit& F : Fits) if (S.Info->Name == F.Boss) return F;
+		return S.Kind ? Fits[0] : OnSurfer;
+	}
+
+	/** The place of one part on him. Turned is how far the wheels have rolled, in cm. */
+	static FTransform PartOn(const FFit& F, int32 i, const FTransform& At, float Turned)
+	{
+		if (i == 4) return FTransform(FQuat::Identity, F.WingAt * 100., FVector(F.Wing)) * At;
+		const FVector2f& W = i < 2 ? F.Front : F.Rear;
+		const float R = (i < 2 ? FrontRadius : RearRadius) * F.Wheels;
+		return FTransform(FQuat(FVector::ForwardVector, FMath::Fmod(Turned / (R * float(At.GetScale3D().X)), 2.f * PI)), FVector((i % 2 ? -W.X : W.X) * 100.f, W.Y * 100.f, R), FVector(F.Wheels)) * At;
+	}
+
+	/** Each part jumps on: from nothing to a little too big, and back. */
 	void DrawPit(FPit& P)
 	{
 		const FSurfer* S = P.Parts > 0 ? Who(P.Boss) : nullptr;
 		if (!S) return;
-		const float Size = FMath::Max(S->Size, 0.5f);
-		const FTransform At(OnSlope(S->Pos, S->Yaw), S->Pos);
-		if (P.T >= 0.f) Put("KartKit", FTransform(At.GetRotation(), S->Pos, FVector(BigKart * Size * Eased(P.T * 5.f + 0.2f))), "Surfer_Kart", P.T * 2.f, &P.Memos[4]);
-		static const FVector Corners[] = { FVector(1, 1, 0), FVector(-1, 1, 0), FVector(1, -1, 0), FVector(-1, -1, 0) };
-		for (int32 i = 0; i < FMath::Min(P.Parts, 4); ++i)
+		const FFit& F = FitOf(*S);
+		const FTransform At = Under(*S);
+		for (int32 i = 0; i < P.Parts; ++i)
 		{
-			const FVector Where = At.TransformPosition(FVector(Corners[i].X * HalfWide, Corners[i].Y * HalfLong, 0.) * double(Size));
-			const float Pops = Eased(float(Now() - P.Bolted[i]) * 5.f);
-			Put("Crab", FTransform(FPropArt::Facing(YawAlong(S->Pos - Where)), Where, FVector(4.f * Size * FMath::Max(Pops, 0.05f))), "Crab_Hold", Clock() + 0.2f * i, &P.Memos[i]);
+			const float U = FMath::Clamp(float(Now() - P.Bolted[i]) / PopsIn, 0.03f, 1.f);
+			FTransform X = PartOn(F, i, At, FMath::Max(P.T, 0.f) * RaceSpeed * 100.f);
+			X.SetScale3D(X.GetScale3D() * double(U < 0.6f ? U * 2.f : FMath::Lerp(1.2f, 1.f, (U - 0.6f) / 0.4f)));
+			Put(BossPart(i), X, NAME_None, 0.f, &P.Memos[i]);
 		}
+	}
+
+	/** All his parts jump off, each to its own side. */
+	void ComeOff(const FPit& P)
+	{
+		if (!P.Fit) return;
+		for (int32 i = 0; i < P.Parts; ++i)
+		{
+			FLoose L;
+			L.Piece = BossPart(i); L.At = PartOn(*P.Fit, i, P.At, 0.f);
+			const FVector Out = (L.At.GetLocation() - P.At.GetLocation()).GetSafeNormal2D();
+			L.Vel = Out * Dice().FRandRange(500.f, 900.f) + Skyward(Dice().FRandRange(700.f, 1100.f));
+			L.Axis = Out.IsNearlyZero() ? FVector::RightVector : FVector(-Out.Y, Out.X, 0); L.Spin = Dice().FRandRange(4.f, 9.f);
+			L.Rest = i == 4 ? 60.f : float(L.At.GetScale3D().X) * (i < 2 ? FrontRadius : RearRadius);
+			Loose.Add(MoveTemp(L));
+		}
+	}
+
+	void MoveLoose(float Dt)
+	{
+		for (FLoose& L : Loose)
+		{
+			L.T += Dt; L.Vel.Z -= 1900.f * Dt;
+			FVector To = L.At.GetLocation() + L.Vel * Dt;
+			const float Ground = Floor(FVector2f(To.X, To.Y), To.Z) + L.Rest;
+			if (To.Z < Ground && L.Vel.Z < 0.) { To.Z = Ground; L.Vel.Z *= -0.45; L.Vel.X *= 0.8; L.Vel.Y *= 0.8; L.Spin *= 0.7f; }
+			L.At.SetLocation(To);
+			L.At.SetRotation(FQuat(L.Axis, L.Spin * Dt) * L.At.GetRotation());
+		}
+		Loose.RemoveAll([](const FLoose& L) { return L.T >= LooseFor; });
 	}
 };
 
