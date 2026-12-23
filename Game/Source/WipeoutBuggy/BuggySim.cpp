@@ -192,7 +192,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 	// ---- Boost
 	const bool bWasBoosting = State.bBoosting;
 	State.bBoosting = In.bBoost && State.Boost > (bWasBoosting ? 0.f : 0.04f);
-	if (State.bBoosting) State.Boost = FMath::Max(State.Boost - Dt / T.BoostSeconds, 0.f);
+	if (State.bBoosting) State.Boost = FMath::Max(State.Boost - Dt / (T.BoostSeconds + ExtraBoostSeconds), 0.f);
 
 	const bool bOnGround = Grounded >= 2;
 	if (Grounded)
@@ -307,7 +307,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 			const float Slow = In.Throttle < -0.02f ? T.BrakeAccel * Metre : FMath::Min((Flat - Hold) * T.DriftBrake, T.HandbrakeAccel * Metre) * (Flat > Hold ? T.SpaceBrake : 1.f) * (bSwinging ? 0.4f : 1.f);
 			Force += Dir * (FMath::Clamp(-Slow, -T.BrakeAccel * T.SpaceBrake * Metre, (State.bBoosting ? T.BoostAccel : T.EngineAccel * 0.75f) * Metre) * Mass * Contact);
 			// Swinging across counts too, so weaving left and right keeps the boost coming.
-			AddBoost((bSwinging ? 1.f : FMath::Clamp((Slide - 10.f) / 16.f, 0.f, 1.f)) * T.DriftBoostPerSecond * Dt);
+			AddBoost((bSwinging ? 1.f : FMath::Clamp((Slide - 10.f) / 16.f, 0.f, 1.f)) * T.DriftBoostPerSecond * BoostGain * Dt);
 		}
 		else
 		{

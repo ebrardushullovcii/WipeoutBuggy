@@ -32,7 +32,7 @@ public:
 	virtual void Tick(float Dt) override;
 
 private:
-	struct FStyle { int32 Towers = 5; float PerWave = 0.6f, Xp = 0.8f, Fight = 0.7f, KeepAway = 7.f; };
+	struct FStyle { int32 Towers = 5; float PerWave = 0.6f, Xp = 0.8f, Fight = 0.7f, KeepAway = 7.f, Chest = 0.65f; };
 	void StartRound();
 	void EndRound(const TCHAR* Why);
 	void Finish();
@@ -43,8 +43,15 @@ private:
 	int32 PickSite(FName Type);
 	void Decide();
 	void Drive(float Dt);
+	int32 PickLoot(const TArray<struct FOffer>& Offers);
 	void Crowd(float Dt);
 	void Tour(float Dt);
+	// ---- loot
+	TMap<FName, float> Taste;
+	/** Chests this player has given up on, by the moment they appeared. */
+	TSet<double> GivenUp;
+	double GoalChest = -1;
+	TArray<TSharedPtr<FJsonValue>> Supers;
 	int32 TourStep = 0, FromWave = 0, StartXp = 0;
 	float MostSeconds = 0.f;
 	/** Where the camera rides along beside the car, in the car's own directions, and what the car does meanwhile. For the tour of all cars. */

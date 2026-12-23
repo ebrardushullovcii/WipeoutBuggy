@@ -1,5 +1,5 @@
 """Pictures. shots.py <scene> [percent] [samples] [out folder] [truck file].   Reads the sibling art folders, never writes to them.
-Beach stage: hero side face garage nana-nitro captain-crumbs big-tuna dj-coconut suspension weapons weapons-back.   Coast map: chase air."""
+Beach stage: hero side face back organ weapons weapons-back lineup driver:<name>.   Coast map: queue."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from place import *
 import weapons, spots
@@ -8,8 +8,8 @@ if ',' in a[0]:                 # several pictures in one go, so they share one 
     me, base = open(os.path.abspath(__file__)).read(), sys.argv[:sys.argv.index('--') + 1]
     for one in a[0].split(','): sys.argv = base + [one] + a[1:]; Paint.images.clear(); exec(compile(me, __file__, 'exec'), {'__name__': 'shot', '__file__': __file__}); print('RESULT picture', one, flush=True)
     sys.exit(0)
-NAME = a[0]; PCT = int(a[1]) if len(a) > 1 else 45; SPP = int(a[2]) if len(a) > 2 else 12; OUT = os.path.join(ROOT, a[3] if len(a) > 3 else 'work'); FILE = os.path.join(ROOT, a[4] if len(a) > 4 else 'monster-truck.blend')
-D = bpy.data; DRIVERS = ('nana-nitro', 'captain-crumbs', 'big-tuna', 'dj-coconut'); COAST = {'chase': (2, 262), 'air': (4, 200)}; ran = random.Random(7); U = ran.uniform
+NAME = a[0]; PCT = int(a[1]) if len(a) > 1 else 45; SPP = int(a[2]) if len(a) > 2 else 12; OUT = os.path.join(ROOT, a[3] if len(a) > 3 else 'work'); FILE = os.path.join(ROOT, a[4] if len(a) > 4 else 'ice-cream-truck.blend')
+D = bpy.data; COAST = {'queue': (2, 262)}; ran = random.Random(7); U = ran.uniform
 if NAME in COAST:
     k, i = COAST[NAME]; cut = ROOT + '/work/place_%d_%d.blend' % (k, i)
     if not os.path.exists(cut):         # a light working copy of this stretch of road, without far undergrowth
@@ -45,16 +45,21 @@ def driver(name, frame=10, act='Drive'):
     rig.animation_data.use_nla = False; rig.animation_data.action = ac; rig.animation_data.action_slot = ac.slots[0]; S.frame_set(frame); ms = freeze(skin); D.batch_remove(o); return ms
 
 
-def truck(M=Matrix(), who='nana-nitro', frame=10, parts=(), **k):
-    o, _ = bring(FILE, lambda n: not n.startswith(('Spot', 'QL', 'PROJ', 'Truck'))); O = {q.name.split('.')[0]: q for q in o if q.type == 'MESH'}
-    root = D.objects.new('Truck root', None); ACT.objects.link(root)
-    for q in O.values(): q.parent = root; q.matrix_parent_inverse = Matrix()
-    bpy.context.view_layer.update(); O['Jaw'].location = JAW; pose(O, **k)
+def truck(M=Matrix(), who='nana-nitro', frame=10, parts=(), at=1.42, **k):
+    """at: the moment of the tune, in seconds. None keeps every scoop in its cone. parts: weapon names, or (name, which place)."""
+    o, _ = bring(FILE, lambda n: not n.startswith(('Spot', 'QL', 'PROJ', 'Truck'))); O = {q.name.split('.')[0]: q for q in o if q.type == 'MESH'}; root = D.objects.new('Truck root', None); ACT.objects.link(root)
+    for q in O.values(): q.parent = root; q.matrix_parent_inverse = Matrix(); q.rotation_mode = 'XYZ'
+    if at is not None: h, d = music(at); k = dict(dict(hop=h, drum=d), **k)
+    O['Banana'].location = BANANA; O['Tomorrow'].location = TOMORROW; O['Drum'].location = DRUM
+    for i, p in enumerate(REEL): O['Reel_%d' % (i + 1)].location = p
+    pose(O, **k)
     if who: put(driver(who, frame), Matrix.Translation(C), root)
     if parts:
-        W = weapons.load(parts)
-        for n, r in W.items():
-            c = weapons.clips(r); weapons.play(r, c[0] if c else ''); S.frame_set(1); ms = freeze([q for q in r.children_recursive], r.matrix_world.inverted()); p, rz = spots.SPOTS[n]; put(ms, Matrix.Translation(p) @ Matrix.Rotation(radians(rz), 4, 'Z'), root); [setattr(q, 'hide_render', True) for q in r.children_recursive]
+        parts = [(p, 0) if isinstance(p, str) else p for p in parts]; W = weapons.load([p for p, _ in parts] + (['WaveTap_L', 'WaveTap_R'] if ('WaveTaps', 0) in parts else []))
+        for n, i in parts:
+            (x, y, z), rz, _ = spots.PLACES[n][i]
+            for r, px in (((W['WaveTap_L'], x), (W['WaveTap_R'], -x)) if n == 'WaveTaps' else ((W[n], x),)):
+                c = weapons.clips(r); weapons.play(r, c[0] if c else ''); S.frame_set(1); ms = freeze([q for q in r.children_recursive], r.matrix_world.inverted()); put(ms, Matrix.Translation((px, y, z)) @ Matrix.Rotation(radians(rz), 4, 'Z'), root); [setattr(q, 'hide_render', True) for q in r.children_recursive]
     root.matrix_world = M; return O
 
 
@@ -67,7 +72,7 @@ def render(tag='', px=(1600, 1000)):
     gpu(S, SPP); S.cycles.use_denoising = True; S.cycles.max_bounces = 5; S.cycles.use_adaptive_sampling = True; S.render.resolution_x, S.render.resolution_y = px; S.render.resolution_percentage = PCT; S.render.image_settings.file_format = 'PNG'; S.render.use_persistent_data = False
     for k_ in dir(S.render):
         if k_.startswith('use_stamp'): setattr(S.render, k_, False)        # no private folder paths in the pictures
-    S.render.filepath = OUT + '/' + NAME + tag + '.png'; os.makedirs(OUT, exist_ok=True)
+    S.render.filepath = OUT + '/' + NAME.replace(':', '-') + tag + '.png'; os.makedirs(OUT, exist_ok=True)
     for i in range(3):
         try: bpy.ops.render.render(write_still=True); break
         except RuntimeError as e: print('RESULT no graphics memory, trying again', i); time.sleep(20)

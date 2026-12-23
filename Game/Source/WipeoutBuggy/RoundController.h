@@ -36,7 +36,7 @@ private:
 	UPROPERTY() TObjectPtr<ACameraActor> Sky;
 	TSharedPtr<SRoundScreens> Panel;
 	TSharedPtr<SWidget> Holder;
-	bool bPadNow = false, bWasBuilding = false, bWasStopped = false;
+	bool bPadNow = false, bWasBuilding = false, bWasStopped = false, bWasPicking = false;
 	float Lift = 0.f, StepWait = 0.f, Dragged = 0.f;
 	bool bDrag = false;
 	FVector2D Mouse = FVector2D::ZeroVector;

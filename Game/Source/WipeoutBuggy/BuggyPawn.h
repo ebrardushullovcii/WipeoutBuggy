@@ -59,6 +59,17 @@ public:
 	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
 	void Wear(const TCHAR* Mesh, const FVector& At);
 	void ForgetKeys() { Wanted = FBuggyInput(); }
+	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
+	USceneComponent* GetBody() const;
+	/** Makes the world behind a menu soft, from 0 to 1. */
+	void SetBlur(float Power);
+	/** Rattles the camera, from 0 to 1. */
+	void Shake(float Power) { CamKick = FMath::Max(CamKick, FMath::Min(Power, 1.f)); }
+	/** Giant mode. Only the looks and the camera grow, so the car still fits everywhere it did before. */
+	void SetSize(float To) { WantSize = To; }
+	float GetSize() const { return Size; }
+	/** The big tank: more seconds of boost, and every reward fills more of it. */
+	void SetBoostTank(float ExtraSeconds, float ExtraRefill) { FScopeLock Lock(&Guard); Sim.ExtraBoostSeconds = ExtraSeconds; Sim.BoostGain = 1.f + ExtraRefill; }
 	UEngineSound* GetSound() const { return Sound; }
 	/** The round has music and a crowd, so the engine steps back there. */
 	float SoundScale = 1.f;
@@ -100,7 +111,7 @@ private:
 	void MoveParts(float Dt);
 	void WearShape();
 	/** Leans everything visible of a bike about the line where it touches the ground. */
-	void Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Size = FVector::OneVector) const;
+	void Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale = FVector::OneVector) const;
 	void MakeEffects(float Dt);
 	void MoveCamera(float Dt);
 	void MakeNoise(float Dt);
@@ -157,7 +168,7 @@ private:
 	bool bBoostWas = false;
 	float BikeLean = 0.f, WeightUp = 0.f, WeightSpeed = 0.f, JawOpen = 0.f, JawSpeed = 0.f, FlapOpen = 0.f;
 	float WheelTurn[4] = {};
-	float DustDebt = 0.f, FlameDebt = 0.f;
+	float DustDebt = 0.f, FlameDebt = 0.f, Size = 1.f, WantSize = 1.f;
 	bool bWasWet = false;
 
 	FVector CamDir = FVector::ForwardVector;

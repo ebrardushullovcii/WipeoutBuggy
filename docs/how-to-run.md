@@ -72,7 +72,10 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
-| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, any level of the personal wave, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
+| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
+| Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+| Effects | Every effect at any level |
+| Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
 | Sound | How loud the engine, music and everything else is |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.

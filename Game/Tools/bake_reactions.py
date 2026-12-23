@@ -1,0 +1,58 @@
+"""Adds what the car's weapons do to the enemies to the crowd's movements: spinning, dancing, hopping over hot ground. Runs after bake_crowd.py, as often as you like.
+
+  python bake_reactions.py <ArtCache> <art folder> <folder with surfer-actions.glb and surfer-super.glb>
+
+The clips are made for the same skeleton, so only rows are added to the picture of bone movements. The beach ball that surfers get stuffed into becomes a mesh of its own on those bones.
+"""
+import json, os, struct, sys
+import numpy as np
+import bake_props as b
+
+cache, art, src = sys.argv[1:4]
+crowd = os.path.join(cache, 'crowd'); new = os.path.join(crowd, 'crowd.json')
+BASE = dict(Surfer='surfers/crowd/surfer-crowd.glb', TowerBreaker='surfers/animated/tower-breaker.glb')
+MORE = dict(Surfer=['surfer-actions', 'surfer-super'], TowerBreaker=['breaker-actions'])
+KEEPS_BOARD = {'Surfer_StadiumWave'}
+
+
+def read_exr(path):
+    raw = open(path, 'rb').read(); i = raw.index(b'dataWindow\0box2i\0') + 17 + 4
+    _, _, x, y = struct.unpack('<4i', raw[i:i + 16]); w, h = x + 1, y + 1; size = w * 8; at = len(raw) - h * (size + 8)
+    return np.stack([np.frombuffer(raw, '<f2', w * 4, at + r * (size + 8) + 8).reshape(4, w)[[3, 2, 1, 0]].T for r in range(h)]).astype(np.float32)
+
+
+about = json.load(open(new)) if os.path.exists(new) else None
+kinds = about['kinds'] if about else dict(Surfer=json.load(open(os.path.join(crowd, 'surfer_clips.json'))))
+for kind, data in kinds.items():
+    files = [f for f in (os.path.join(src, n + '.glb') for n in MORE.get(kind, ())) if os.path.exists(f)]
+    if not files: continue
+    sheet = os.path.join(crowd, kind, f'bones_{kind}.exr') if about else os.path.join(crowd, 'bones.exr')
+    order = data.get('bones')  # the order bake_crowd.py used
+    if not order: g = b.Glb(os.path.join(art, BASE[kind])); order = [g.nodes[i]['name'] for i in g.j['skins'][0]['joints']]
+    own = {k: c for k, c in data['clips'].items() if not c.get('added')}
+    count = sum(c['count'] for c in own.values()); rows = [read_exr(sheet)[:count]]; clips = dict(own)
+    for f in files:
+        h = b.Glb(f); skin = h.j['skins'][0]; names = [h.nodes[i]['name'] for i in skin['joints']]; inv = h.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
+        gone = set(order) - set(names)  # some clips were made without the board
+        if gone - {'board'} or set(names) - set(order): raise SystemExit(f'{f}: different skeleton {sorted(set(names) ^ set(order))}')
+        for a in h.j['animations']:
+            name = a['name'].split('|')[-1].strip(); c = b.Clip(h, a, None); c.span({n for n, _ in ((ch['target']['node'], 0) for ch in a['channels'])})
+            m = np.stack([c.place(skin['joints'][names.index(n)]) @ inv[names.index(n)] if n in names else np.tile(np.eye(4), (c.n, 1, 1)) for n in order], 1)
+            out = np.zeros((c.n, len(order), 3, 4)); out[..., :3] = b.P3 @ m[..., :3, :3] @ b.P3; out[..., 3] = m[..., :3, 3] @ b.P3
+            if 'board' in order and (gone or name not in KEEPS_BOARD):
+                # Without their board: it shrinks to a point inside the body.
+                k = skin['joints'][names.index('pelvis')]; i = order.index('board'); out[:, i, :, :3] = 0; out[:, i, :, 3] = c.place(k)[:, :3, 3] @ b.P3
+            clips[name] = dict(start=count, count=c.n, fps=b.FPS, loop=name != 'Surfer_Flushed', added=True); rows.append(out.reshape(c.n, -1, 4)); count += c.n
+        suit = next((n for n in h.by if n == 'Extra_BeachBall'), None)
+        if suit:
+            to = np.array([order.index(n) for n in names]); folder = os.path.join(cache, 'weapons', 'suit'); os.makedirs(folder, exist_ok=True); prims = {}
+            for p in h.j['meshes'][h.nodes[h.by[suit]]['mesh']]['primitives']:
+                at = p['attributes']; j, w = to[h.get(at['JOINTS_0']).astype(int)], h.get(at['WEIGHTS_0']).astype(float); q = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, q, 1), np.take_along_axis(w, q, 1); w /= w.sum(1, keepdims=True)
+                s = prims.setdefault('Crowd', dict(at={}, tris=[], n=0))
+                for key, v in dict(POSITION=h.get(at['POSITION']), NORMAL=h.get(at['NORMAL']), TEXCOORD_0=h.get(at['TEXCOORD_0']), TEXCOORD_1=j[:, :2], TEXCOORD_2=w[:, :2], TEXCOORD_3=np.stack([j[:, 2], w[:, 2]], 1)).items(): s['at'].setdefault(key, []).append(np.asarray(v, np.float32))
+                s['tris'].append(h.get(p['indices']).reshape(-1, 3).astype(int) + s['n']); s['n'] += len(j)
+                m = h.j['materials'][p['material']]['pbrMetallicRoughness']; open(os.path.join(folder, 'T_Suit_Base.png'), 'wb').write(h.view(h.j['images'][h.j['textures'][m['baseColorTexture']['index']]['source']]['bufferView'])[0])
+            b.save(os.path.join(folder, 'Suit_0.glb'), prims)
+    b.exr(sheet, np.concatenate(rows)); data['clips'] = clips
+    print(kind, len(own), 'moves of its own,', len(clips) - len(own), 'reactions,', count, 'frames:', ', '.join(k for k, c in clips.items() if c.get('added')))
+json.dump(about or kinds['Surfer'], open(new if about else os.path.join(crowd, 'surfer_clips.json'), 'w'), indent=1)

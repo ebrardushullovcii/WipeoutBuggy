@@ -213,7 +213,8 @@ void ABuggyPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	Axis(SteerAction, &FBuggyInput::Steer);
 	auto Hold = [E, this](UInputAction* A, bool FBuggyInput::* Field)
 	{
-		E->BindActionValueLambda(A, ETriggerEvent::Started, [this, Field](const FInputActionValue&) { Wanted.*Field = true; });
+		// Every frame while it is down, so a key held through a pause still counts afterwards.
+		E->BindActionValueLambda(A, ETriggerEvent::Triggered, [this, Field](const FInputActionValue&) { Wanted.*Field = true; });
 		E->BindActionValueLambda(A, ETriggerEvent::Completed, [this, Field](const FInputActionValue&) { Wanted.*Field = false; });
 	};
 	Hold(BoostAction, &FBuggyInput::bBoost);
@@ -300,6 +301,17 @@ void ABuggyPawn::Wear(const TCHAR* Mesh, const FVector& At)
 	Worn.Add(C);
 }
 
+void ABuggyPawn::SetBlur(float Power)
+{
+	FPostProcessSettings& P = Camera->PostProcessSettings;
+	const bool bOn = Power > 0.02f;
+	P.bOverride_DepthOfFieldFocalDistance = P.bOverride_DepthOfFieldFstop = P.bOverride_DepthOfFieldSensorWidth = bOn;
+	// Focused on the tip of your nose
+	P.DepthOfFieldFocalDistance = 60.f; P.DepthOfFieldSensorWidth = 60.f; P.DepthOfFieldFstop = FMath::Lerp(16.f, 1.6f, FMath::Clamp(Power, 0.f, 1.f));
+}
+
+USceneComponent* ABuggyPawn::GetBody() const { return Body; }
+
 const UBuggyTuning& ABuggyPawn::Tuning() const { return Own ? *Own : UBuggyTuning::Get(); }
 
 void ABuggyPawn::SetTuning(TFunctionRef<void(UBuggyTuning&)> Change)
@@ -352,6 +364,7 @@ void ABuggyPawn::HandleLanding(const FBuggyLanding& L)
 		if (L.AirTime > 0.7f) Earned += T.AirReward * L.AirTime;
 		if (Tricks) Earned += (Flips * T.FlipReward + Spins * T.SpinReward) * FMath::Pow((float)Tricks, T.ComboPower - 1.f);
 	}
+	{ FScopeLock Lock(&Guard); Earned *= Sim.BoostGain; }
 	if (Earned > 0.f) AddBoost(Earned);
 
 	if (L.Impact > 1.5f)
@@ -573,16 +586,17 @@ void ABuggyPawn::WearShape()
 	BikeLean = WeightUp = WeightSpeed = JawOpen = JawSpeed = FlapOpen = 0.f;
 }
 
-void ABuggyPawn::Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Size) const
+void ABuggyPawn::Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale) const
 {
+	const FVector Foot(0, 0, -Shape->HullHeight);
 	if (BikeLean != 0.f)
 	{
 		const FQuat Lean(FVector::ForwardVector, -FMath::DegreesToRadians(BikeLean));
-		const FVector Foot(0, 0, -Shape->HullHeight);
 		At = Foot + Lean.RotateVector(At - Foot);
 		Turn = Lean * Turn;
 	}
-	Part->SetRelativeTransform(FTransform(Turn, At, Size));
+	// Giant mode: everything grows from the ground up.
+	Part->SetRelativeTransform(FTransform(Turn, Foot + (At - Foot) * Size, Scale * Size));
 }
 
 void ABuggyPawn::MoveParts(float Dt)
@@ -591,6 +605,7 @@ void ABuggyPawn::MoveParts(float Dt)
 	const FCarModel& C = *Shape;
 	const FQuat Art(ArtTurn);
 	const bool bAir = State.GroundedWheels == 0 && State.AirTime > 0.08f;
+	Size = FMath::FInterpTo(Size, WantSize, Dt, 5.f);
 	float Up[4]; // how far each wheel is above its place at rest, in cm
 	for (int32 i = 0; i < 4; ++i) Up[i] = FMath::Clamp(State.Wheels[i].Lift, 0.f, (T.TravelDown + T.TravelUp) * 100.f + 4.f) - T.TravelDown * 100.f;
 
@@ -865,11 +880,11 @@ void ABuggyPawn::MoveCamera(float Dt)
 	CamClock += Dt;
 
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
-	const float Dist = (T.CamDistance + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f)) * 100.f;
+	const float Dist = (T.CamDistance + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f)) * 100.f * FMath::Lerp(1.f, Size, 0.7f);
 	const float Tilt = FMath::DegreesToRadians(CamSlope);
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
 	const FVector BackDir = -(CamDir * FMath::Cos(Tilt) + FVector::UpVector * FMath::Sin(Tilt));
-	FVector Eye = CamFocus + BackDir * Dist + FVector(0, 0, T.CamHeight * 100.f);
+	FVector Eye = CamFocus + BackDir * Dist + FVector(0, 0, T.CamHeight * 100.f * FMath::Lerp(1.f, Size, 0.7f));
 
 	// Never let a hill or a rock come between the camera and the car.
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCamera), true, this);

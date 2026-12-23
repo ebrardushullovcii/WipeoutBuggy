@@ -207,9 +207,73 @@ def octopus(m, dur):
         if m.r.random() < .1: m.play("octopus_bored", s + .7, 0, .02, "octopus")
 
 
+def ufo(m, dur):
+    for s in _groups(m, 2.8, dur, .5):
+        m.play("ufo_fire", s, 0, .02, "UFO")
+        m.loop("ufo_hover_loop", s + .5, min(s + 2.6, dur), .3, .12, "UFO", fade=.15)
+        for b in range(2):
+            m.play("ufo_grab", s + .7 + .14 * b, m.r.uniform(-.6, .6), .12, "UFO")
+            m.play("ufo_drop", s + 1.9 + .16 * b, m.r.uniform(-.6, .6), .12, "UFO")
+
+
+def drain(m, dur):
+    for s in _groups(m, 8, dur, 1.0):
+        m.play("drain_open", s, .3, .12, "drain")
+        m.loop("drain_loop", s + .3, min(s + 4.1, dur), .3, .12, "drain")
+        m.play("drain_close", s + 4.0, .3, .12, "drain")
+
+
+def gulls(m, dur):
+    for s in _groups(m, 1.1, dur, .4):
+        m.play("gull_toss", s, 0, .02, "seagulls")
+        for b in range(4): m.play("gull_dive", s + .4 + m.r.uniform(0, .5), m.r.uniform(-.7, .7), m.r.uniform(.05, .2), "seagulls")
+        if m.r.random() < .12: m.play("gull_squabble", s + .8, .4, .15, "seagulls")
+
+
+def crabs(m, dur):
+    m.loop("crab_run_loop", 1, dur - 1, 0, .08, "crab crew")
+    for s in _groups(m, 1.3, dur, .4):
+        m.play("crab_out", s, 0, .02, "crab crew")
+        for b in range(5): m.play("crab_pinch", s + .5 + m.r.uniform(0, .6), m.r.uniform(-.6, .6), m.r.uniform(.03, .15), "crab crew")
+        if m.r.random() < .4: m.play("crab_king", s + .9, .2, .08, "crab crew")
+
+
+def sharknado(m, dur):
+    m.play("sharknado_start", .5, .2, .08, "sharknado")
+    m.loop("sharknado_loop", 1.5, dur - 2, .1, .08, "sharknado")
+    m.play("sharknado_end", dur - 2.2, .2, .08, "sharknado")
+
+
+def shower(m, dur):
+    for s in _groups(m, 2.2, dur, .5):
+        m.play("shower_fire", s, 0, .02, "meteor shower")
+        for b in range(5):
+            p, f = m.r.uniform(-.8, .8), m.r.uniform(.12, .4)
+            m.play("shower_fall", s + .55 + .17 * b, p, f, "meteor shower")
+            m.play("shower_land", s + 1.4 + .17 * b, p, f, "meteor shower")
+
+
+def fire_tornado(m, dur):
+    m.play("fire_tornado_start", .5, .2, .08, "fire tornado")
+    m.loop("fire_tornado_loop", 1.5, dur - 2, -.1, .08, "fire tornado")
+    m.play("fire_tornado_end", dur - 2.2, .2, .08, "fire tornado")
+
+
+def nuke(m, dur):
+    for s in _groups(m, 2.0, dur, .5):
+        m.play("nuke_tub", s, 0, .02, "nuclear ducks")
+        for b in range(6):
+            p, f, at = m.r.uniform(-.8, .8), m.r.uniform(.08, .35), s + 1.0 + .25 * b
+            m.play("nuke_fuse", at, p, f, "nuclear ducks")
+            m.play("nuke_boom", at + 1.33, p, f, "nuclear ducks")
+
+
 WEAPONS = {"personal wave": personal_wave, "shark pack": shark_pack, "beach ball": beach_ball, "coconut mortar": coconut_mortar,
            "duck army": duck_army, "boomerang": boomerang, "whale": whale, "tornado": tornado, "bubble blower": bubbles_,
-           "meteor landing": meteor, "fire trail": fire, "loud speakers": speakers, "disco ball": disco, "harpoon": harpoon, "octopus": octopus, "pinball": pinball, "tsunami": tsunami}
+           "meteor landing": meteor, "fire trail": fire, "loud speakers": speakers, "disco ball": disco, "harpoon": harpoon, "octopus": octopus,
+           "UFO": ufo, "drain": drain, "seagulls": gulls, "crab crew": crabs}
+SUPERS = {"pinball": pinball, "tsunami": tsunami, "sharknado": sharknado, "meteor shower": shower, "fire tornado": fire_tornado, "nuclear ducks": nuke}
+WEAPONS.update(SUPERS)
 
 
 def background(m, dur, music=("1_groove", "2_drive", "3_tune", "4_wild")):
@@ -277,16 +341,13 @@ def trial(names):
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     r = rng("combos")
-    names = list(WEAPONS)[:-2]
-    combos = [tuple(["personal wave"] + list(r.choice(names[1:], 5, replace=False))) for _ in range(9)]
-    combos.append(("personal wave", "harpoon", "octopus", "shark pack", "coconut mortar", "boomerang"))
-    combos.append(("personal wave", "harpoon", "octopus", "loud speakers", "disco ball", "tornado"))
-    combos.append(("personal wave", "loud speakers", "disco ball", "whale", "bubble blower", "meteor landing"))
-    combos.append(("personal wave", "whale", "meteor landing", "bubble blower", "beach ball", "coconut mortar"))     # all the low ones
-    combos.append(("personal wave", "shark pack", "boomerang", "duck army", "fire trail", "tornado"))                # all the busy ones
-    combos.append(("pinball", "tsunami", "duck army", "tornado", "fire trail", "bubble blower"))
-    combos.append(("pinball", "tsunami", "coconut mortar", "shark pack", "meteor landing", "duck army"))
+    normal, supers = [n for n in WEAPONS if n not in SUPERS], list(SUPERS)
     names = list(WEAPONS)
+    combos = [tuple(r.choice(normal, 6, replace=False)) for _ in range(9)]                       # six normal ones
+    combos += [tuple(supers[k:k + 2]) + tuple(r.choice(normal, 4, replace=False)) for k in (0, 2, 4)]      # two super weapons and four normal ones
+    combos += [("personal wave", "UFO", "drain", "seagulls", "crab crew", "tornado")]
+    want = sys.argv[1:]                                            # only sets with these
+    combos = [c for c in combos if not want or any(w in n for w in want for n in c)]
     with ProcessPoolExecutor(int(os.environ.get("WORKERS", 2)), initializer=quiet) as p:
         res = list(p.map(trial, combos))
     print(f"{len(combos)} sets of six weapons, everything else running. dB over the rest of the mix (above 0 audible, above 4 clear)")

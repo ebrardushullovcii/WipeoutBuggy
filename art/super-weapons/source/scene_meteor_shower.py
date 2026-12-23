@@ -5,7 +5,9 @@ def coco(m,s_,z,clip,f,yaw=0,pitch=0,roll=0):
  p=road(m,s_)[0];place(still(MS,'CocoMeteor_Mesh',clip,f),facing(p+Z*z,CAM,yaw=yaw,pitch=pitch,roll=roll));HERO.append((p+Z*(z+1.6),2.5 if z else 3.5));z==0 and HOLES.append((m,s_,4.3))
  if z:   # the way it came, as a streak
   t_=Mesh();d=V((-.25*(1 if s_>0 else -1),.1,1)).normalized();q0=p+Z*(z+3.2)
-  for c,w,l in((CO[1],1.5,8),(CO[2],1.0,11),(CO[0],.45,13)):t_.tube([q0+d*l*e for e in np.linspace(0,1,8)],[w*(1-e)**.7+.01 for e in np.linspace(0,1,8)],c,10)
+  sd=d.cross(Y).normalized();u_=sd.cross(d)
+  for n_ in range(9):
+   an=n_*2.4;o=(sd*cos(an)+u_*sin(an))*(.5+.42*(n_%4));l=5.5+2.6*((n_*5)%4);b0=.6*(n_%3);t_.tube([q0+o+d*(b0+l*e) for e in np.linspace(0,1,7)],[.13*sin(pi*(.12+.88*e)) for e in np.linspace(0,1,7)],CO[n_%3],6)
   show(t_,'streak')
 CO=[mat('st%d'%i,c,.5,.6) for i,c in enumerate(('fff0b0','ff9a1e','ff5a14'))]
 coco(13.8,-4.2,0,'Coco_Land',34,10);coco(19,6.0,0,'Coco_Land',7,-10);coco(36,-1.0,0,'Coco_Land',40,0);coco(25,-9.5,8.4,'Coco_Fall',2,14,-8,-8);coco(32,7.0,10.0,'Coco_Fall',9,-10,-8,10)

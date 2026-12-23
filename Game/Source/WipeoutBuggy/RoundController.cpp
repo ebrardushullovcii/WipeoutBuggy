@@ -105,6 +105,12 @@ void ARoundController::PlayerTick(float Dt)
 		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 		FlushPressedKeys();
 	}
+	if (Round->IsPicking() != bWasPicking)
+	{
+		// Unlike a pause this happens while driving, so whatever the player still holds down afterwards counts right away.
+		bWasPicking = Round->IsPicking();
+		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
+	}
 	const bool bModal = Panel->IsModal();
 	// The duck is the cursor.
 	bShowMouseCursor = bModal && !bPadNow;

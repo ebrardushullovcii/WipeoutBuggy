@@ -50,12 +50,24 @@ for n, q in spots.PLACES.items():
 def hit(a, b): return all(a[1][i] < b[2][i] and b[1][i] < a[2][i] for i in range(3)) and len(a[0].overlap(b[0]))
 
 
+import hashlib                       # comparisons are remembered in work/, by shape and place, so a small change only costs a few seconds
+SIG = {k: hashlib.md5(repr([(round(q.x, 4), round(q.y, 4), round(q.z, 4)) for q in map(V, (NODE[k][1], NODE[k][2]))] + [len(spots.PLACES[k[0]]) * 0, k[0], spots.PLACES[k[0]][k[1]][:2]]).encode()).hexdigest() for k in NODE}; CSIG = {n: hashlib.md5(open(path, 'rb').read() + n.encode() + repr((UP, DN, LOCK, tuple(C))).encode()).hexdigest() if not n.startswith('DRIVER') else n + repr(tuple(C)) for n in CAR}
+memo_ = ROOT + '/work/compare.pickle'; MEMO = pickle.load(open(memo_, 'rb')) if os.path.exists(memo_) else {}
+
+
+def hit2(a, b, ka, kb):
+    k = ka + kb
+    if k not in MEMO: MEMO[k] = hit(a, b)
+    return MEMO[k]
+
+
 K = list(NODE); X_ = {k: set() for k in K}; bad = 0
 for p, q in itertools.combinations(K, 2):
-    if p[0] != q[0] and hit(NODE[p], NODE[q]): X_[p].add(q); X_[q].add(p)
+    if p[0] != q[0] and hit2(NODE[p], NODE[q], SIG[p], SIG[q]): X_[p].add(q); X_[q].add(p)
 for k in K:
-    lo, hi = NODE[k][1:]; touch = {n: hit(NODE[k], c) for n, c in CAR.items() if hit(NODE[k], c)}; b = [n for n in touch if n.startswith(('MOVING', 'DRIVER'))]; bad += bool(b)
+    lo, hi = NODE[k][1:]; touch = {n: h for n, c in CAR.items() if (h := hit2(NODE[k], c, SIG[k], CSIG[n]))}; b = [n for n in touch if n.startswith(('MOVING', 'DRIVER'))]; bad += bool(b)
     print('RESULT %-15s %d %-22s x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f' % (k[0], k[1] + 1, spots.PLACES[k[0]][k[1]][2], lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]), 'BAD' if b else '', touch, '|', ' '.join('%s%d' % (p, q + 1) for p, q in sorted(X_[k])))
+pickle.dump(MEMO, open(memo_, 'wb')); print('RESULT compared %d s' % (time.time() - t0), flush=True)
 BIT = {k: 1 << i for i, k in enumerate(K)}; BAN = {n: [((n, i), BIT[n, i], sum(BIT[b] for b in X_[n, i])) for i in range(len(spots.PLACES[n])) if (n, i) in BIT] for n in spots.PLACES}
 
 

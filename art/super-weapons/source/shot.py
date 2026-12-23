@@ -40,6 +40,9 @@ def still(f,mesh,clip=None,frame=1):
  return _st[k]
 _ps={}
 def surfer(loc,ang,big=False,f=1,pitch=0,roll=0,sc=1,board=True):
+ if not big:     # everyone but the tower breaker comes from the mixed crowd, which has the corrected mouth
+  p_=V(loc);d_=(p_-CAM).length if 'CAM' in globals() else 20
+  return [place(look(deal(p_,_kq),'Run',f,0 if d_<18 else 1 if d_<40 else 2,board),Matrix.Translation(p_)@Matrix.Rotation(ang,4,'Z')@Matrix.Rotation(pitch,4,'X')@Matrix.Rotation(roll,4,'Y')@Matrix.Scale(sc,4))]
  F=AR+'/surfers/%s.blend'%('tower-breaker' if big else 'surfer');k=(big,f)
  if k not in _ps:
   L=lib(F);_ps[k]=[]
@@ -100,15 +103,19 @@ def look(name,action,frame,lod=1,board=True):
 def deal(p,q):
  """The rule from the crowd README: skip the looks of the four nearest, take the rarest one left"""
  near={l for _,l in sorted(_near,key=lambda a:(a[0]-p).length_squared)[:4]};cnt={l:sum(1 for _,x in _near if x==l) for l in LOOKS};c=min([l for l in LOOKS if l not in near] or LOOKS,key=lambda l:(cnt[l],q.random()));_near.append((p.copy(),c));return c
-def crowd(n,holes=(),HERO=(),near=6,far=60,width=6.4,seed=4,skip=None):
+def crowd(n,holes=(),HERO=(),near=6,far=60,width=6.4,seed=4,skip=None,pose=None,start=(0,0,3.6)):
+ # pose(p, m, s) -> (clip, frame, heading or None) puts them into another clip, without boards
  q=random.Random(seed);pl=[(0,0,3.6)]+list(holes);k=0
  for i in range(9000):
   if k>=n:break
   m=near+(far-near)*q.random()**.8;s_=q.uniform(-1,1)*(width+.07*m);big=q.random()<.05;r_=1.3 if big else .62
+  if pose:big=False;r_=pose.__dict__.get('room',.62)
   if any(math.hypot(m-a,s_-b)<r_+c for a,b,c in pl):continue
   p,an=road(m,s_)
   if hides(p+Z*1,HERO) or (skip and skip(p)):continue
   pl.append((m,s_,r_));w=face_(an)+q.uniform(-.3,.3)
+  if pose:
+   c_,f_,h_=pose(p,m,s_);far_=(p-CAM).length;place(look(deal(p,q),c_,f_,0 if far_<22 else 1 if far_<40 else 2,False),Matrix.Translation(p)@Matrix.Rotation(w if h_ is None else h_,4,'Z'));k+=1;continue
   if big:surfer(p,w,True,q.choice((1,5,10,15,19)))
   else:place(look(deal(p,q),'Run',1+3*q.randrange(8),0 if m<16 else 1 if m<34 else 2),Matrix.Translation(p)@Matrix.Rotation(w,4,'Z'))
   k+=1
@@ -118,6 +125,14 @@ def kid(M,clip,f,extra=None):
  l=deal(M.translation,_kq);far=(M.translation-CAM).length;r=[place(look(l,clip,f,0 if far<22 else 1,False),M)]
  if extra:r.append(place(still(SS,extra,clip,f),M@Matrix.Translation(Z*{'june':.08,'bo':.10,'coco':.06,'finn':.05}.get(l,0))))
  return r
+def bone_at(f,rig,clip,frame,bone):
+ # where a bone has carried its surroundings, relative to the root of the piece
+ L=lib(f);a=L[rig]
+ for t_ in a.animation_data.nla_tracks:t_.mute=t_.name!=clip
+ LAB.frame_set(frame);e=a.evaluated_get(LAB.view_layers[0].depsgraph);r=e.data.bones[bone];return e.pose.bones[bone].matrix@r.matrix_local.inverted(),r.head_local.copy()
+def lay(p,yaw_dir,reach=4.):
+ # stands at p, -Y towards yaw_dir, tilted with the ground
+ d=V((yaw_dir.x,yaw_dir.y,0)).normalized();s_=(height(*(p+d*reach).xy)-height(*(p-d*reach).xy))/(2*reach);y=-(d+Z*s_).normalized();x=y.cross(Z).normalized();return Matrix.Translation(p)@Matrix((x,y,x.cross(y))).transposed().to_4x4()
 def views(name,lens=26,ex=-.35,high=38):
  C={'x':(name,CAM,TGT,lens,ex),'above':(name+'-from-above',HI+Z*high+d2*24,HI,30,ex)};w=SC.split('-')[-1];shots(list(C.values()) if w=='all' else [C['above' if w=='above' else 'x']])
 exec(open(ROOT_+'/source/scene_%s.py'%SC.rsplit('-',1)[0].replace('-','_') if SC.endswith(('-all','-above')) else ROOT_+'/source/scene_%s.py'%SC.replace('-','_'),encoding='utf8').read())
