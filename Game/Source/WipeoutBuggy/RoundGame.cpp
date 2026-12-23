@@ -663,12 +663,7 @@ void ARoundGame::TowerOut(ATowerActor& T) { LinkTowers(); ++News.KnockedOut; Eff
 
 int32 ARoundGame::TowerBeside(int32 Road, float Along) const
 {
-	for (int32 i = 0; i < Towers.Num(); ++i)
-	{
-		const FVector2f N = FShore::Beside(*Towers[i], Road);
-		if (!Towers[i]->IsKnockedOut() && N.X < 20.f && FMath::Abs(N.Y - Along) < 3.f) return i;
-	}
-	return INDEX_NONE;
+	return Surfers ? Surfers->TowerBeside(Road, Along) : INDEX_NONE;
 }
 
 // ---------------------------------------------------------------- the car
@@ -814,6 +809,7 @@ void ARoundGame::LinkTowers()
 	}
 	FMax::Link(*this);
 	FNewCars::Link(*this);
+	if (Surfers) Surfers->MarkTowersDirty();
 }
 
 void ARoundGame::TowersHelpCar(float Dt)

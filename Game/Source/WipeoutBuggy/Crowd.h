@@ -294,7 +294,12 @@ public:
 		const auto Fix = [Index](int32& T) { if (T == Index) T = INDEX_NONE; else if (T > Index) --T; };
 		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); Fix(S.DizzyBy); }
 		for (FAttraction& A : Attractions) Fix(A.Tower);
+		MarkTowersDirty();
 	}
+	/** Call whenever a tower is built, sold, merged, split, knocked out, repaired, or moves. */
+	void MarkTowersDirty() { bTowersDirty = true; }
+	/** First non-knocked-out tower within 20 m of Road and within 3 m of Along. */
+	int32 TowerBeside(int32 Road, float Along) const;
 	/** Bosses are bigger than the usual bump: this one checks their whole body against the car. */
 	void BossMeetsCar(FSurfer& S);
 	/** Where a hat sits on this one right now, in the space of its model. The scale is how big the hat has to be. False if it has no place for one. */
@@ -408,6 +413,7 @@ private:
 	/** The same way, but around towers and what they stand on. */
 	FVector2f AroundTowers(const FSurfer& S, const FVector2f& Way) const;
 	int32 TowerNear(const FSurfer& S) const;
+	void RebuildTowers() const;
 	/** Back to whatever they were doing before something got in the way. */
 	ESurferMood OnTheWay(const FSurfer& S) const { return S.bFree && S.Along >= S.LeaveAt ? ESurferMood::Roam : ESurferMood::GoHome; }
 	void MoveFlying(FSurfer& S, float Dt);
@@ -484,6 +490,11 @@ private:
 	const FRoadMap* Map = nullptr;
 	FCrowdCells<300> Cells;
 	FCrowdCells<1200> WideCells;
+	mutable TArray<FTowerSnap> TowerSnaps;
+	mutable FCrowdCells<2400, 128> TowerCells;
+	mutable TArray<TArray<TArray<FRoadTower>>> RoadTowers;
+	mutable int32 BuiltForTowers = -1;
+	mutable bool bTowersDirty = true;
 	FGroundHeights Heights;
 	TSet<int32> TakenSlots;
 	double Now = 0;

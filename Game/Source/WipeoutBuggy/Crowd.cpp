@@ -287,7 +287,7 @@ void ACrowd::MeasureRoads()
 
 void ACrowd::Clear()
 {
-	Surfers.Reset(); Cells.Reset(); WideCells.Reset(); TakenSlots.Reset(); Births.Reset(); Plans.Reset();
+	Surfers.Reset(); Cells.Reset(); WideCells.Reset(); TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	AliveCount = Swinging = 0;
 	Newer.Clear();
 	Special.Clear();

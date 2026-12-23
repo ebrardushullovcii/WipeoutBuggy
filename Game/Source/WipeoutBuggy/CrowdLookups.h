@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 /** Who stands in which square, rebuilt twice a step. Three flat lists instead of a map of lists, so looking into a square costs next to nothing. */
-template <int32 StepCm = 300>
+template <int32 StepCm = 300, int32 MinShelves = 1024>
 struct FCrowdCells
 {
 	static constexpr float Step = float(StepCm);
@@ -14,7 +14,7 @@ struct FCrowdCells
 	/** Take(i, Out) says whether number i counts, and where it stands. */
 	template <class F> void Fill(int32 Count, F&& Take)
 	{
-		const int32 Want = FMath::RoundUpToPowerOfTwo(FMath::Max(Count * 2, 1024));
+		const int32 Want = FMath::RoundUpToPowerOfTwo(FMath::Max(Count * 2, MinShelves));
 		Mask = Want - 1;
 		First.Reset(); First.SetNumZeroed(Want + 1);
 		Put.Reset();
@@ -82,4 +82,23 @@ private:
 	static constexpr int32 Half = 32;
 	static constexpr float Unknown = 1e30f;
 	TArray<TArray<float>> Blocks;
+};
+
+/** Cached geometry of one tower for walking surfers so they never scan every tower or touch merged-tower tables. */
+struct FTowerSnap
+{
+	int32 Index = INDEX_NONE;
+	FVector2f Middle = FVector2f::ZeroVector;
+	FVector2f Axis = FVector2f(1.f, 0.f);
+	float BaseRoom = 560.f;
+	bool bLong = false;
+	bool bBlocks = true;
+	bool bTargetable = true;
+};
+
+/** One tower standing within 20 m of a road, for TowerBeside(). */
+struct FRoadTower
+{
+	int32 Index = INDEX_NONE;
+	float Along = 0.f;
 };
