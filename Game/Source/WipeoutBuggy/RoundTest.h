@@ -22,6 +22,7 @@ class FJsonValue;
  * -RoundTest=cars             every car from outside and from the driver's seat, as pictures
  * -Build=RampTower+Freezer    only these towers   -Path=a or b  always this path first, for the first of them
  * -RoundTest=idle             nobody plays: how fast the tank falls
+ * -RoundMoments               takes a picture at every wave, boss, big leak, standstill and reset, and at the end. The report lists them with everything about that moment.
  * -RoundTest=film             always the same route through the crowd on the first road, to film two versions side by side
  */
 UCLASS()
@@ -86,6 +87,14 @@ private:
 	FVector Beside = FVector::ZeroVector;
 	FBuggyInput TourKeys;
 	FFilmTape Tape;
+	// ---- pictures of the moments worth looking at
+	void Moment(const FString& What);
+	void WatchMoments();
+	bool bMoments = false, bBossSeen = false, bResultNext = false;
+	TArray<FString> PicturesWaiting;
+	TArray<TSharedPtr<FJsonValue>> MomentRows;
+	float MiddleAt = 0.f, BossAt = 0.f, NextLeak = 0.f, NextStuck = 0.f, LeakFrom = 1.f, LeakSince = 0.f;
+	int32 MomentWave = 0, StandsSeen = 0, ResetsSeen = 0;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ABuggyPawn> Car;

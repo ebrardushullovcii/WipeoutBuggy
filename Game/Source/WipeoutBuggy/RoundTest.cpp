@@ -57,6 +57,7 @@ void ARoundTest::Begin(const FString& Names)
 	FParse::Value(FCommandLine::Get(), TEXT("CrowdTowers="), CrowdTowers);
 	FParse::Value(FCommandLine::Get(), TEXT("CrowdArms="), CrowdArms, false);
 	FParse::Value(FCommandLine::Get(), TEXT("RoundShots="), ShotEvery);
+	bMoments = FParse::Param(FCommandLine::Get(), TEXT("RoundMoments"));
 	FParse::Value(FCommandLine::Get(), TEXT("Skill="), Skill);
 	int32 Seed = 1;
 	FParse::Value(FCommandLine::Get(), TEXT("Seed="), Seed);
@@ -87,6 +88,8 @@ void ARoundTest::StartRound()
 	Clock = NextShop = NextDecision = NextShot = StandTime = 0.f;
 	SavedSite = INDEX_NONE; SavedType = NAME_None;
 	SeenWave = Stands = KillsWas = WavePeak = ChestsWas = 0;
+	MiddleAt = BossAt = NextLeak = NextStuck = LeakSince = 0.f; LeakFrom = 1.f;
+	MomentWave = StandsSeen = 0; ResetsSeen = Car->Recoveries; bBossSeen = bResultNext = false;
 	Drove = Flew = Boosted = Drifted = Metres = 0.f;
 	TankByWas.Reset(); CarByWas.Reset();
 	WaveTankWas = 1.f;
@@ -110,9 +113,16 @@ void ARoundTest::Tick(float Dt)
 	if (!Round) if (const ARoundController* C = Cast<ARoundController>(GetWorld()->GetFirstPlayerController())) Round = C->GetRound();
 	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Round || !Car || !Round->Crowd()) return;
+	// One picture per frame: a second request would replace the first.
+	if (PicturesWaiting.Num() && !FScreenshotRequest::IsScreenshotRequested())
+	{
+		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("RoundTests/shots") / PicturesWaiting[0], true, false);
+		PicturesWaiting.RemoveAt(0);
+	}
 	if (!bPlaying)
 	{
 		Rest -= Dt;
+		if (bResultNext && Rest < 3.f) { bResultNext = false; Moment(TEXT("result")); }
 		if (Rest > 0.f) return;
 		if (++Index >= Plan.Num()) { Finish(); return; }
 		StartRound();
@@ -167,6 +177,7 @@ void ARoundTest::Tick(float Dt)
 		WaveRows.Add(MakeShared<FJsonValueObject>(W));
 		SeenWave = 0;
 	}
+	if (bMoments) WatchMoments();
 	if (Round->IsOver()) { EndRound(Round->GetPhase() == ERoundPhase::Won ? TEXT("won") : Round->LostByCar() ? TEXT("car wrecked") : TEXT("tank burst")); return; }
 	if (Clock > 3000.f) { EndRound(TEXT("took too long")); return; }
 
@@ -179,6 +190,47 @@ void ARoundTest::Tick(float Dt)
 	}
 	else if (bShops && Clock >= NextShop) { NextShop = Clock + 14.f - 6.f * Skill; Shop(); }
 	if (bPlays) Drive(Dt);
+}
+
+// ---------------------------------------------------------------- pictures of the moments worth looking at
+
+/** Wants a picture of right now. Its name says where and when, the list in the report says the rest. */
+void ARoundTest::Moment(const FString& What)
+{
+	if (!bMoments) return;
+	const FVector At = Car->GetActorLocation();
+	const FString File = FString::Printf(TEXT("%s_%d_%s_w%02d_%04ds_x%.0f_y%.0f_%s.png"), *Tag, Index, *Now, Round->Wave(), FMath::RoundToInt(Clock), At.X / 100, -At.Y / 100, *What);
+	PicturesWaiting.Add(File);
+	TSharedPtr<FJsonObject> M = MakeShared<FJsonObject>();
+	M->SetStringField(TEXT("picture"), File); M->SetStringField(TEXT("what"), What); M->SetStringField(TEXT("map"), UGameplayStatics::GetCurrentLevelName(this)); M->SetNumberField(TEXT("round"), Index);
+	M->SetNumberField(TEXT("wave"), Round->Wave()); M->SetNumberField(TEXT("seconds"), R1(Clock)); M->SetNumberField(TEXT("x"), R1(At.X / 100)); M->SetNumberField(TEXT("y"), R1(-At.Y / 100)); M->SetNumberField(TEXT("z"), R1(At.Z / 100));
+	M->SetNumberField(TEXT("tank"), R1(Round->TankShare() * 100)); M->SetNumberField(TEXT("car"), R1(Round->CarHealth())); M->SetNumberField(TEXT("xp"), Round->Xp); M->SetNumberField(TEXT("surfers"), Round->Crowd()->Alive());
+	TArray<TSharedPtr<FJsonValue>> Stand, Own;
+	for (const ATowerActor* A : Round->AllTowers()) Stand.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d/%d"), *A->Info->Name.ToString(), A->Tier[0], A->Tier[1])));
+	for (const FCarried& X : Round->Arms()->Load.Weapons) Own.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.Level)));
+	for (const FCarried& X : Round->Arms()->Load.Effects) Own.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.Level)));
+	M->SetArrayField(TEXT("towers"), Stand); M->SetArrayField(TEXT("carries"), Own);
+	MomentRows.Add(MakeShared<FJsonValueObject>(M));
+}
+
+void ARoundTest::WatchMoments()
+{
+	const bool bFights = Round->GetPhase() == ERoundPhase::Fighting;
+	if (bFights && Round->Wave() != MomentWave) { MomentWave = Round->Wave(); MiddleAt = Clock + 20.f; Moment(TEXT("wave")); }
+	// The start of a wave shows what stands there, and the middle how it goes.
+	if (MiddleAt > 0.f && Clock >= MiddleAt) { MiddleAt = 0.f; if (bFights) Moment(TEXT("middle")); }
+	const bool bBoss = Round->Crowd()->Boss() != nullptr;
+	if (bBoss && !bBossSeen) BossAt = Clock + 3.f;
+	bBossSeen = bBoss;
+	if (BossAt > 0.f && Clock >= BossAt) { BossAt = 0.f; Moment(TEXT("boss")); }
+	// A lot of water gone within five seconds.
+	const float Tank = Round->TankShare();
+	if (Tank > LeakFrom || Clock >= LeakSince + 5.f) { LeakFrom = Tank; LeakSince = Clock; }
+	if (LeakFrom - Tank > 0.08f && Clock >= NextLeak) { NextLeak = Clock + 15.f; LeakFrom = Tank; LeakSince = Clock; Moment(TEXT("leak")); }
+	if (Stands != StandsSeen && Clock >= NextStuck) { NextStuck = Clock + 10.f; Moment(TEXT("stuck")); }
+	StandsSeen = Stands;
+	if (Car->Recoveries > ResetsSeen) Moment(TEXT("reset"));
+	ResetsSeen = Car->Recoveries;
 }
 
 // ---------------------------------------------------------------- buying
@@ -809,9 +861,11 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetArrayField(TEXT("waves"), WaveRows);
 	Report.Add(MakeShared<FJsonValueObject>(R));
 	UE_LOG(LogTemp, Display, TEXT("RoundTest: %s %s on wave %d after %.0f s, tank %.0f%%"), *Now, Why, Round->Wave(), N.RoundSeconds, Round->TankShare() * 100);
+	Moment(FString(Why).Replace(TEXT(" "), TEXT("-")));
+	bResultNext = bMoments;
 	Car->AutoInput = FBuggyInput();
 	bPlaying = false;
-	Rest = ShotEvery > 0.f ? 6.f : 0.5f;
+	Rest = ShotEvery > 0.f || bMoments ? 6.f : 0.5f;
 }
 
 void ARoundTest::Finish()
@@ -819,6 +873,7 @@ void ARoundTest::Finish()
 	Tape.Stop();
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetArrayField(TEXT("rounds"), Report);
+	if (bMoments) Root->SetArrayField(TEXT("moments"), MomentRows);
 	FString Json;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
 	FFileHelper::SaveStringToFile(Json, *(FPaths::ProjectSavedDir() / TEXT("RoundTests") / Tag + TEXT(".json")));
