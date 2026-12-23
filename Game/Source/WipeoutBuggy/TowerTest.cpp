@@ -28,7 +28,7 @@ void ATowerTest::Begin(const FString& What)
 	const TCHAR* L = FCommandLine::Get();
 	What.ParseIntoArray(Parts, TEXT("+"));
 	FString Text, FFmpeg;
-	if (FParse::Value(L, TEXT("Tower="), Text)) Type = FName(*Text);
+	if (FParse::Value(L, TEXT("Tower="), Text)) Wanted = FName(*Text);
 	FParse::Value(L, TEXT("TowerTag="), Tag); FParse::Value(L, TEXT("Site="), SiteId);
 	if (FParse::Value(L, TEXT("TowerVideo="), Text) && FParse::Value(L, TEXT("FFmpeg="), FFmpeg)) Tape.Start(Text, FFmpeg);
 	Dice.Initialize(5);
@@ -49,6 +49,8 @@ void ATowerTest::Tick(float Dt)
 	if (Part == TEXT("ramps")) Ramps(Dt);
 	else if (Part == TEXT("tiers")) Tiers(Dt);
 	else if (Part == TEXT("film")) Film(Dt);
+	else if (Part == TEXT("tank")) AtTank(Dt);
+	else if (Part == TEXT("smash")) Smash(Dt);
 	else { if (Part == TEXT("sites")) Sites(); NextPart(); }
 }
 
@@ -59,6 +61,8 @@ void ATowerTest::NextPart()
 	Round->Restart();
 	Round->bEndlessHealth = true;
 	Car->bAutoDrive = true; Car->AutoInput = FBuggyInput();
+	Healths.Reset(); Hurt.Reset(); Lost = 0.f;
+	Type = Part == TEXT("tank") ? FName("WaterCannon") : Part == TEXT("smash") ? FName("Freezer") : Wanted;
 	// A square where it fits, with room on both sides
 	Site = INDEX_NONE;
 	float Best = -1.f;
@@ -69,6 +73,7 @@ void ATowerTest::NextPart()
 		TowerFit::Room(*Round, i, Type, Front, Back);
 		if (FMath::Min(Front, Back) * 10 + Front + Back > Best) { Best = FMath::Min(Front, Back) * 10 + Front + Back; Site = i; }
 	}
+	if (Part == TEXT("tank") && !SiteId) for (int32 i = 0; i < Round->Map().Sites.Num(); ++i) if (Site == INDEX_NONE || FVector2f::Distance(FVector2f(Round->Map().Sites[i].Where.X, Round->Map().Sites[i].Where.Y), Round->Map().Tank) < FVector2f::Distance(FVector2f(Round->Map().Sites[Site].Where.X, Round->Map().Sites[Site].Where.Y), Round->Map().Tank)) Site = i;
 	UE_LOG(LogTemp, Display, TEXT("TowerTest: %s with %s on square %d"), *Part, *Type.ToString(), Site == INDEX_NONE ? 0 : Round->Map().Sites[Site].Id);
 	if (Site == INDEX_NONE) { Finish(); return; }
 	if (Part == TEXT("ramps"))
@@ -248,6 +253,66 @@ void ATowerTest::Film(float Dt)
 	}
 	else if (!S.GroundedWheels) Step = 1;
 	Car->AutoInput = In;
+}
+
+void ATowerTest::AtTank(float Dt)
+{
+	// Everybody walks up to the tank first. Only then the cannon is built, and only hits on those who stand there count.
+	ACrowd* C = Round->Crowd();
+	if (Step == 0)
+	{
+		Step = 1;
+		for (int32 r = 0; r < Round->Map().Roads.Num(); ++r) for (int32 i = 0; i < 14; ++i) C->Spawn(i % 7 == 6 ? "KiteSurfer" : "Surfer", r, Round->Map().Roads[r].Length() - 26.f + i * 0.5f, Dice.FRandRange(-350.f, 350.f), 5000.f, 1.f);
+	}
+	int32 There = 0;
+	for (const FSurfer& S : C->Surfers) There += !S.bDead && S.Mood == ESurferMood::HitTank;
+	if (Step == 1 && Clock > 9.f)
+	{
+		const FString Tiers = Split(TEXT("Flood="), TEXT("4"))[0];
+		Put(FCString::Atoi(*Tiers), 0); Step = 2; Clock = 0.f;
+		UE_LOG(LogTemp, Display, TEXT("TowerTest tank: %d of %d stand at the tank, now the cannon with flood %s"), There, C->Alive(), *Tiers);
+	}
+	if (Step == 2) for (const FSurfer& S : C->Surfers)
+	{
+		float& Was = Healths.FindOrAdd(S.Id, S.Health);
+		if (S.Health < Was - 0.01f && S.Along > Round->Map().Roads[S.Road].Length() - 4.5f) { Lost += Was - S.Health; Hurt.Add(S.Id); }
+		Was = S.Health;
+	}
+	if (Step == 2 && Clock > 15.f)
+	{
+		UE_LOG(LogTemp, Display, TEXT("TowerTest tank: in 15 s %d different surfers at the tank were hit for %.0f damage"), Hurt.Num(), Lost);
+		NextPart();
+	}
+}
+
+void ATowerTest::Smash(float Dt)
+{
+	ACrowd* C = Round->Crowd();
+	if (Step == 0)
+	{
+		Put(0, 6); Step = 1; Clock = 0.f;
+		if (!Tower) { NextPart(); return; }
+		const FTowerSite& S = Round->Map().Sites[Site];
+		int32 Road = 0; for (int32 r = 1; r < S.Near.Num(); ++r) if (S.Near[r].X < S.Near[Road].X) Road = r;
+		C->Spawn("BoardGiant", Road, FMath::Max(S.Near[Road].Y - 8.f, 4.f), 0.f, 3.f, 1.f);
+	}
+	const FSurfer* Boss = C->Boss();
+	if (!Boss || Clock > 45.f) { UE_LOG(LogTemp, Display, TEXT("TowerTest smash: %s"), Boss ? TEXT("FAILED, never frozen or never hit") : TEXT("the boss is gone")); NextPart(); return; }
+	if (Step == 1 && Boss->Smash > 0.f && C->Clock() < Boss->FrozenUntil)
+	{
+		Step = 2; Lost = Boss->Health;
+		const FVector2f F = Round->Map().Roads[Boss->Road].Forward(Boss->Along);
+		Car->PlaceAt(Boss->Pos - FVector(F.X, F.Y, 0) * 1800. + FVector(0, 0, 200), FVector(F.X, F.Y, 0), 20.f);
+		Clock = 0.f;
+		if (Parts.Contains(TEXT("tiers"))) Shot(TEXT("Smash_before"));
+	}
+	Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = Step == 2 ? 1.f : 0.f;
+	if (Step == 2 && Boss->Smash <= 0.f)
+	{
+		UE_LOG(LogTemp, Display, TEXT("TowerTest smash: rammed after %.1f s, the boss went from %.0f to %.0f health"), Clock, Lost, Boss->Health);
+		NextPart();
+	}
+	else if (Step == 2 && Clock > 4.f) { UE_LOG(LogTemp, Display, TEXT("TowerTest smash: FAILED, the car missed")); NextPart(); }
 }
 
 void ATowerTest::Finish()

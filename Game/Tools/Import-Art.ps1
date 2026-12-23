@@ -47,7 +47,7 @@ if ($Only -in 'all', 'round') {
   $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'
     'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'
     'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Decoy' = 'decoy-tower\decoy-tower.blend'; tank = 'water-tank\water-tank.blend'
-    weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend' }
+    weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend'; snowman = 'freezer\freezer.blend' }
   foreach ($kind in $pieces.Keys) {
     Write-Host "Exporting $kind from Blender..."
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $pieces[$kind]), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_round.py'), '--', $kind, $cache) "export-$($kind -replace ':', '-')")

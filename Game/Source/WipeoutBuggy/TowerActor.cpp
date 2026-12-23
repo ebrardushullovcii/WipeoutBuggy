@@ -354,7 +354,7 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 	if (Stat("RoadFloodEvery") > 0.f && InRange.Num() && Every("flood", Stat("RoadFloodEvery") / Rate))
 	{
 		FRollingWave W;
-		W.Road = BusiestRoad(40.f); W.From = W.At = Round->Map().Roads[W.Road].Length() - 8.f; W.To = 0.f; W.Speed = 48.f; W.Size = 2.1f;
+		W.Road = BusiestRoad(40.f); W.From = W.At = Round->Map().Roads[W.Road].Length(); W.To = 0.f; W.Speed = 48.f; W.Size = 2.1f;
 		W.Damage = Stat("RoadFloodDamage"); W.Push = Stat("RoadFloodPush"); W.Wet = Wet; W.Tower = Index; W.bForce = true;
 		Round->Roll(W);
 		Round->Noise2D("CannonFlood");
@@ -429,17 +429,20 @@ void ATowerActor::ThinkCannon(float Dt, TArray<FSurfer*>& InRange)
 			ACrowd* K = Round->Crowd();
 			Round->Fx()->Splash(At, 0.8f + Radius / 900.f);
 			Round->Noise("CannonSplash", At);
-			if (WaveLength > 0.f)
+			const FVector2f Spot(At.X, At.Y);
+			// Whoever stands where it lands is hit right away, also at the tank, at a tower or in the air. The wave takes the rest.
+			TSet<int32> Hit;
+			const FSurfer* Main = K->Surfers.FindByPredicate([Id](const FSurfer& X) { return X.Id == Id && !X.bDead; });
+			const bool bWave = WaveLength > 0.f && !(Main && K->InAir(*Main));
+			for (FSurfer* S : K->Gather(Spot, Radius)) { Hit.Add(S->Id); Strike(*S, S->Id == Id, FVector2f::ZeroVector); }
+			if (bWave)
 			{
 				FRollingWave W;
-				W.Road = Road; W.From = W.At = FMath::Min(Along + 3.f, Round->Map().Roads[Road].Length() - 6.f); W.To = FMath::Max(Along - WaveLength, 0.f); W.Speed = 26.f; W.Size = WaveLength > 25.f ? 1.25f : 0.8f;
-				W.Damage = Damage; W.Push = PushBy; W.Wet = Wet; W.Slide = Slide; W.Tower = Index;
+				W.Road = Road; W.From = W.At = FMath::Min(Along + 3.f, Round->Map().Roads[Road].Length()); W.To = FMath::Max(Along - WaveLength, 0.f); W.Speed = 26.f; W.Size = WaveLength > 25.f ? 1.25f : 0.8f;
+				W.Damage = Damage; W.Push = PushBy; W.Wet = Wet; W.Slide = Slide; W.Tower = Index; W.Done = MoveTemp(Hit);
 				Round->Roll(W);
 				Round->Noise("CannonWave", At);
-				return;
 			}
-			const FVector2f Spot(At.X, At.Y);
-			for (FSurfer* S : K->Gather(Spot, Radius)) Strike(*S, S->Id == Id, FVector2f::ZeroVector);
 		};
 		Round->Fx()->Throw(MoveTemp(Shot));
 	}

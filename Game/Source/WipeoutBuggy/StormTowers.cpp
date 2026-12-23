@@ -44,7 +44,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 			if (!S) continue;
 			FTornado T;
 			T.At = S->Flat(); T.Road = S->Road; T.Along = S->Along; T.Until = C->Clock() + Stat("TornadoSeconds", 10.f);
-			T.Radius = Stat("TornadoRadius", 5.f) * 100.f; T.Dps = Stat("TornadoDps"); T.Tower = Index; T.bChases = Stat("TornadoChases") > 0.f;
+			T.Radius = Stat("TornadoRadius", 5.f) * 100.f; T.Dps = Stat("TornadoDps"); T.Tower = Index; T.bChases = Stat("TornadoChases") > 0.f; T.bAir = C->InAir(*S);
 			Round->Tornadoes.Add(T);
 		}
 		Round->Noise("FanTornado", GetActorLocation());

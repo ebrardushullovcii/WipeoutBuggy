@@ -1,6 +1,6 @@
 """Exports the towers, the water tank and the items for a round. Every piece keeps its own pivot, so it can turn, slide or be swapped.
 
-  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tower:RampTower|tower:Decoy|tank|weapons|items> <output folder>
+  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tower:RampTower|tower:Decoy|tank|weapons|items|snowman> <output folder>
 
 Pieces share their textures: each GLB holds only shapes, and pieces.json says which material is which. Never saves the .blend.
 """
@@ -180,5 +180,15 @@ elif kind == 'items':
     by = {o.name: o for o in objects}
     write('XP_Small', [by['XP_Small']]); write('XP_Large', [by['XP_Large_Star'], by['XP_Large_Orbit']], by['XP_Large'])
     pieces += [dict(name=n) for n in ('XP_Small', 'XP_Large')]
+elif kind == 'snowman':
+    # One of the two on the freezer's plough steps down onto the road: feet at zero, and small enough that five fit side by side.
+    import bmesh
+    o = next(o for o in objects if o.name == 'B4_RoadBlock'); keep, o.data = o.data, o.data.copy(); o.data.transform(world(o))
+    b = bmesh.new(); b.from_mesh(o.data)
+    bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().x < 0], context='FACES')
+    low = min(v.co.z for v in b.verts); bmesh.ops.transform(b, matrix=Matrix.Scale(.62, 4) @ Matrix.Translation((-2.33, 3.25, -low)), verts=b.verts)
+    size = [max(v.co[i] for v in b.verts) - min(v.co[i] for v in b.verts) for i in range(3)]; print('SNOWMAN', [round(v, 2) for v in size], len(b.faces), 'faces')
+    if not (1.4 < size[0] < 2.6 and 1.6 < size[2] < 3): raise SystemExit('that is not one snowman')
+    b.to_mesh(o.data); b.free(); write('Snowman', [o]); o.data = keep; pieces.append(dict(name='Snowman'))
 json.dump(dict(pieces=pieces, materials=materials), open(os.path.join(out, 'pieces.json'), 'w', encoding='utf8'), indent=1, ensure_ascii=False)
 print('ROUND', name, len(pieces), 'pieces', len(materials), 'materials', len(images), 'textures')

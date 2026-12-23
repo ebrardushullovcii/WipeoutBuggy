@@ -37,7 +37,8 @@ struct FTornado
 	int32 Road = 0, Tower = INDEX_NONE;
 	float Along = 0, Radius = 500, Dps = 0, Spin = 0;
 	double Until = 0;
-	bool bChases = false;
+	/** Aimed at somebody with a kite, so it follows the straight line to the tank instead of a road. */
+	bool bChases = false, bAir = false;
 };
 
 struct FXpDrop

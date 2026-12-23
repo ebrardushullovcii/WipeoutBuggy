@@ -655,6 +655,7 @@ void ARoundGame::MoveTornadoes(float Dt)
 			Surfers->Near(T.At, 3000.f, [&](FSurfer& S) { const float D = FVector2f::DistSquared(S.Flat(), T.At); if (D > FMath::Square(300.f) && D < Best) { Best = D; To = &S; } });
 			if (To) T.At += (To->Flat() - T.At).GetSafeNormal() * 600.f * Dt;
 		}
+		else if (T.bAir) T.At += (T.At - Roads.Tank).GetSafeNormal() * 400.f * Dt; // kites come straight for the tank, so it goes to meet them there
 		else { T.Along = FMath::Max(T.Along - 4.f * Dt, 0.f); T.At = Roads.Roads[T.Road].At(T.Along); }
 		for (FSurfer* S : Surfers->Gather(T.At, T.Radius))
 		{
@@ -688,8 +689,10 @@ void ARoundGame::MoveWaters(float Dt)
 		for (FSurfer& S : Surfers->Surfers)
 		{
 			if (S.bDead || S.Road != W.Road || Surfers->InAir(S) || W.Done.Contains(S.Id)) continue;
-			// Surfers off chasing the car are out of the water's way.
-			if (S.Along > Was + 1.5f || S.Along < W.At - 1.f || FVector2f::Distance(S.Flat(), R.At(S.Along)) > 900.f) continue;
+			if (S.Along > Was + 1.5f || S.Along < W.At - 1.f) continue;
+			// Off chasing the car, gathering somewhere or in the air, they are out of the water's way. At the tank and at towers they aren't, wherever they stand around them.
+			if (S.Mood == ESurferMood::Chase || S.Mood == ESurferMood::Gather || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) continue;
+			if (S.Mood != ESurferMood::HitTank && S.Mood != ESurferMood::HitTower && FVector2f::Distance(S.Flat(), R.At(S.Along)) > 900.f) continue;
 			W.Done.Add(S.Id);
 			S.WetUntil = Now + W.Wet;
 			if (W.Slide > 0.f) Surfers->Stop(S, W.Slide, false, W.Tower);

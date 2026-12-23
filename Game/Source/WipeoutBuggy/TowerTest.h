@@ -17,6 +17,8 @@ class FJsonValue;
  * sites   which squares it fits on, and how
  * ramps   drives every car over Kicker's ramp: 3 speeds, beside the middle, crooked, from both sides.  -Cars=Buggy+MonsterTruck  -Stunt=0+1+6 tiers of her first path
  * tiers   a picture of every tier, with a crowd in front
+ * tank    do floods from the water cannon reach surfers who are already at the tank?
+ * smash   freezes a boss with Absolute Zero and rams it
  * film    from the driver's seat.  -Mixes=00+32+62  -TowerVideo=file.mp4 -FFmpeg=...
  * Results go to Saved/TowerTests.
  */
@@ -44,13 +46,19 @@ private:
 	void Ramps(float Dt);
 	void Tiers(float Dt);
 	void Film(float Dt);
+	void AtTank(float Dt);
+	void Smash(float Dt);
+	/** For those two: health of everyone last frame, and what they lost. */
+	TMap<int32, float> Healths;
+	TSet<int32> Hurt;
+	float Lost = 0.f;
 	void Look(float Yaw, float Back, float Up, float At);
 	void Shot(const FString& Name);
 	ARoundController* Player() const;
 
 	TArray<FString> Parts;
 	FString Tag = TEXT("last"), Part;
-	FName Type = "RampTower";
+	FName Wanted = "RampTower", Type = "RampTower";
 	int32 PartAt = -1, SiteId = 0, Site = INDEX_NONE, At = -1, Step = 0;
 	float Clock = 0.f, Wait = 2.f;
 	TArray<FCase> Cases;

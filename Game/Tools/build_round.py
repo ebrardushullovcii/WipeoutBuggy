@@ -265,14 +265,14 @@ def make_round():
     for folder in sorted(os.listdir(os.path.join(CACHE, 'round'))):
         src = os.path.join(CACHE, 'round', folder); info = json.load(open(os.path.join(src, 'pieces.json'), encoding='utf8'))
         dest = '/Game/Art/Towers/' + folder if folder in TOWERS else '/Game/Art/Tank' if folder == 'tank' else '/Game/Art/Items'
-        mats = {}
+        mats = {}; pics = '/Game/Art/Parts/round/' + ('Freezer' if folder == 'snowman' else folder)  # the snowman wears the freezer's paint
         for name, s in info['materials'].items():
             if TOWERS.get(folder) and 'base' not in s and 'glow_map' in s: s['base'] = s['glow_map']  # lamps and flames glow in the colors they are painted in
             low = name.lower(); water, glass = 'water' in low, 'glass' in low
             mi = fresh(f'MI_{folder}_{clean(name)}', MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
             MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + ('/M_AtlasWater' if water else '/M_AtlasGlass' if glass else '/M_Atlas')))
-            if 'base' in s: MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(src, s['base'] + '.png'), f'/Game/Art/Parts/round/{folder}'))
-            if 'orm' in s: MEL.set_material_instance_texture_parameter_value(mi, 'ORM', texture(os.path.join(src, s['orm'] + '.png'), f'/Game/Art/Parts/round/{folder}', 'orm'))
+            if 'base' in s: MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(src, s['base'] + '.png'), pics))
+            if 'orm' in s: MEL.set_material_instance_texture_parameter_value(mi, 'ORM', texture(os.path.join(src, s['orm'] + '.png'), pics, 'orm'))
             values = dict(Rough=1 if 'orm' in s else s['rough'], Metal=1 if 'orm' in s else s['metal'], Glow=min(s['glow'], 6) if max(s['glow_color'][:3]) > 0 else 0, GlowPainted=1 if 'glow_map' in s else 0, Alpha=min(s['alpha'], .32))
             for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
             MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(1, 1, 1, 1) if 'base' in s else ue.LinearColor(*s['color']))
