@@ -49,6 +49,11 @@ public:
 	void Save();
 	double Field(FName Name) const;
 	void SetField(FName Name, double Value, bool bAnyCar);
+	/** The number as the game came, and a counter that goes up with every change. */
+	double PlainField(FName Name) const;
+	/** Adds what the player changed about the driving to a car the garage has put together: each change counts as a share, so 10% faster stays 10% faster on any level. */
+	void AddChanges(UBuggyTuning& Into) const;
+	int32 Version = 0;
 
 private:
 	bool Changed(const FTuneLine& L) const;
@@ -70,6 +75,8 @@ private:
 	/** Per car and setup: what differs from that car's own numbers, by key. */
 	struct FSetups { TMap<FName, double> Of[3]; };
 	TMap<FName, FSetups> Cars;
+	/** Today's numbers of the car that is showing, before the player's changes. */
+	TMap<FName, double> Untouched;
 	TMap<FName, double>& Mine() { return Cars.FindOrAdd(Showing).Of[Setup]; }
 	bool bOpen = false;
 	TSharedPtr<SWidget> Panel, Note;

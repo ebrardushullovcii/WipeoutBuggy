@@ -2,6 +2,7 @@
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
 #include "CarModels.h"
+#include "GameData.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -105,8 +106,24 @@ FTuneLine& FTunePage::Action(const TCHAR* LineName, TFunction<void()> Do, TFunct
 
 double UTunePanel::Field(FName Name) const { const FFloatProperty* P = FloatField(Name); return P ? P->GetPropertyValue_InContainer(GetDefault<UBuggyTuning>()) : 0.0; }
 
+double UTunePanel::PlainField(FName Name) const { const FFloatProperty* P = FloatField(Name); return P ? P->GetPropertyValue_InContainer(&UBuggyTuning::Plain()) : 0.0; }
+
+void UTunePanel::AddChanges(UBuggyTuning& Into) const
+{
+	for (const FTunePage& Page1 : Pages) for (const FTuneLine& L : Page1.Lines)
+	{
+		// The camera and other shared lines go straight to every car.
+		const FFloatProperty* P = L.bSetup && !L.bAnyCar ? FloatField(L.Key) : nullptr;
+		const double* Was = P ? Untouched.Find(L.Key) : nullptr;
+		if (!Was || !Changed(L)) continue;
+		const double Now = Field(L.Key);
+		P->SetPropertyValue_InContainer(&Into, FMath::Abs(*Was) > 1e-6 ? P->GetPropertyValue_InContainer(&Into) * Now / *Was : Now);
+	}
+}
+
 void UTunePanel::SetField(FName Name, double Value, bool bAnyCar)
 {
+	++Version;
 	const FFloatProperty* P = FloatField(Name);
 	if (!P) return;
 	P->SetPropertyValue_InContainer(GetMutableDefault<UBuggyTuning>(), Value);
@@ -126,8 +143,11 @@ void UTunePanel::KeepSetup()
 void UTunePanel::UseNumbers()
 {
 	UBuggyTuning* T = GetMutableDefault<UBuggyTuning>();
+	++Version;
 	// Today's version of this car is what "default" means in the menu.
 	FCarModel::Numbers(Showing, 1, *T);
+	Untouched.Reset();
+	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (L.bSetup && !L.Key.IsNone()) Untouched.Add(L.Key, Field(L.Key));
 	for (FTunePage& P : Pages) for (FTuneLine& L : P.Lines) if (L.bSetup && L.Get) L.Default = L.Get();
 	if (Car != 1) FCarModel::Numbers(Showing, Car, *T);
 	const TMap<FName, double>& Kept = Mine();
@@ -162,19 +182,28 @@ void UTunePanel::PickSetup(int32 Which)
 bool UTunePanel::CheckCars()
 {
 	const auto All = [] { FString S; const UBuggyTuning* T = GetDefault<UBuggyTuning>(); for (TFieldIterator<FProperty> P(T->GetClass()); P; ++P) { FString V; P->ExportTextItem_InContainer(V, T, nullptr, nullptr, PPF_None); S += P->GetName() + TEXT("=") + V + TEXT("\n"); } return S; };
-	const FString Untouched = All();
+	const FString Untouched1 = All();
 	const double Was = Field("DriftAngle"), Cam = Field("CamDistance");
 	SetField("DriftAngle", Was + 6, false); SetField("CamDistance", Cam + 1, true); // as if the player had changed something
 	const FString Before = All();
 	PickCar(0); const FString New = All(); const bool bView = FMath::IsNearlyEqual(Field("CamDistance"), Cam + 1, 0.001) && FMath::IsNearlyEqual(Field("DriftAngle"), Was, 0.001);
 	PickCar(2); const FString Full = All(); PickCar(1);
 	bool bGood = All() == Before && New != Before && Full != Before && New != Full && bView;
-	PickSetup(1); bGood &= All() == Untouched;
+	PickSetup(1); bGood &= All() == Untouched1;
 	PickSetup(0); bGood &= All() == Before;
 	SetField("DriftAngle", Was, false); SetField("CamDistance", Cam, true);
-	bGood &= All() == Untouched;
+	bGood &= All() == Untouched1;
 	// Every other car has to leave the buggy's numbers exactly as they were, too.
-	for (const FName Other : { FName("MonsterTruck"), FName("Motorcycle") }) { ShowVehicle(Other); bGood &= All() != Untouched; PickCar(2); PickCar(1); ShowVehicle("Buggy"); bGood &= All() == Untouched; }
+	for (const FName Other : { FName("MonsterTruck"), FName("Motorcycle") }) { ShowVehicle(Other); bGood &= All() != Untouched1; PickCar(2); PickCar(1); ShowVehicle("Buggy"); bGood &= All() == Untouched1; }
+	// A garage car keeps its level when setups change, and a change in F1 counts on top of the level.
+	UBuggyTuning* Garage = NewObject<UBuggyTuning>();
+	const auto Speed = [&] { FCarModel::Numbers("Buggy", 1, *Garage); FGameData::Get().Car("Buggy", { { "Engine", 3 } }).Drive(*Garage); AddChanges(*Garage); return Garage->TopSpeed; };
+	const float Level3 = Speed(), Top = Field("TopSpeed");
+	SetField("TopSpeed", Top * 1.1, false); bGood &= FMath::IsNearlyEqual(Speed(), Level3 * 1.1f, 0.01f);
+	PickSetup(1); bGood &= FMath::IsNearlyEqual(Speed(), Level3, 0.001f);
+	PickSetup(0); bGood &= FMath::IsNearlyEqual(Speed(), Level3 * 1.1f, 0.01f);
+	SetField("TopSpeed", Top, false); bGood &= All() == Untouched1 && FMath::IsNearlyEqual(Speed(), Level3, 0.001f);
+	UE_LOG(LogTemp, Display, TEXT("F1 menu: engine level 3 drives %.1f m/s, and still does after F2"), Level3);
 	return bGood;
 }
 

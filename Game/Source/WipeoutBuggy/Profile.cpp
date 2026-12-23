@@ -1,0 +1,321 @@
+#include "Profile.h"
+#include "Dom/JsonObject.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "GameData.h"
+#include "RoundGame.h"
+
+namespace
+{
+	const FName KCar("Car"), KDriver("Driver"), KTower("Tower"), KMap("Map");
+	const TCHAR* FieldOf(FName Kind) { return Kind == KCar ? TEXT("cars") : Kind == KDriver ? TEXT("drivers") : Kind == KTower ? TEXT("towers") : TEXT("maps"); }
+
+	TSharedRef<FJsonObject> Child(const TSharedRef<FJsonObject>& Of, const FString& Name)
+	{
+		const TSharedPtr<FJsonObject>* Is = nullptr;
+		if (Of->TryGetObjectField(Name, Is)) return Is->ToSharedRef();
+		const TSharedRef<FJsonObject> New = MakeShared<FJsonObject>();
+		Of->SetObjectField(Name, New);
+		return New;
+	}
+	const TSharedPtr<FJsonObject> Look(const TSharedPtr<FJsonObject>& Of, const TCHAR* Name)
+	{
+		const TSharedPtr<FJsonObject>* Is = nullptr;
+		return Of && Of->TryGetObjectField(Name, Is) ? *Is : nullptr;
+	}
+	/** Numbers from a file can be anything. */
+	int32 Whole(const TSharedPtr<FJsonObject>& Of, const TCHAR* Name, int32 Most = 100000000)
+	{
+		double V = 0;
+		return Of && Of->TryGetNumberField(Name, V) && FMath::IsFinite(V) ? FMath::RoundToInt32(FMath::Clamp(V, 0.0, (double)Most)) : 0;
+	}
+	float Rate(FName Difficulty) { const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Difficulty); return D ? D->GaragePoints : 1.f; }
+	float PointsOf(const TCHAR* Row) { return FGameData::Get().Table("garage_points").Get(Row).Num("Points"); }
+	/** Rows without a Ready column count as ready. */
+	bool Ready(FName Table, FName Name)
+	{
+		const FDataRow* R = FGameData::Get().Table(Table).Find(Name);
+		return R && (!R->Columns->Contains("Ready") || R->Flag("Ready"));
+	}
+}
+
+const TArray<FName>& UProfile::Parts() { static const TArray<FName> List = { "Engine", "Suspension", "Tires", "Armor" }; return List; }
+
+UProfile* UProfile::Get(const UObject* Anything)
+{
+	const UWorld* W = Anything ? Anything->GetWorld() : nullptr;
+	const UGameInstance* G = W ? W->GetGameInstance() : nullptr;
+	return G ? G->GetSubsystem<UProfile>() : nullptr;
+}
+
+void UProfile::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	File = MakeUnique<FSafeFile>(TEXT("Profile"), FSafeFile::IsTest());
+	FSafeFile::EFound Found;
+	Raw = File->Load(Found);
+	ReadAll();
+	if (Found == FSafeFile::EFound::Backup) { Notice = TEXT("Your saved game was damaged. We went back to the last good one."); Save(); }
+	else if (Found == FSafeFile::EFound::Lost) Notice = TEXT("Your saved game was damaged and has no good copy. The damaged files are still in the save folder.");
+}
+
+// ---------------------------------------------------------------- the file
+
+void UProfile::ReadAll()
+{
+	Bank = Whole(Raw, TEXT("points"));
+	Garage.Reset(); Open.Reset(); Records.Reset(); RacesWon.Reset();
+	const auto Names = [](const TSharedPtr<FJsonObject>& Of, const TCHAR* Field, TSet<FName>& Into)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+		FString S;
+		if (Of && Of->TryGetArrayField(Field, List)) for (const TSharedPtr<FJsonValue>& V : *List) if (V && V->TryGetString(S) && S.Len() < NAME_SIZE && !S.IsEmpty()) Into.Add(FName(*S));
+	};
+	const TSharedPtr<FJsonObject> Owned = Look(Raw, TEXT("unlocked"));
+	for (const FName Kind : { KCar, KDriver, KTower, KMap }) Names(Owned, FieldOf(Kind), Open.Add(Kind));
+	if (const TSharedPtr<FJsonObject> Cars = Look(Raw, TEXT("garage")))
+		for (const FDataRow& Car : FGameData::Get().Table("cars").Rows)
+			if (const TSharedPtr<FJsonObject> One = Look(Cars, *Car.Cells[0]))
+				for (const FName Part : Parts()) Garage.FindOrAdd(FName(*Car.Cells[0])).Add(Part, Whole(One, *Part.ToString(), MostLevels));
+	if (const TSharedPtr<FJsonObject> Maps = Look(Raw, TEXT("records")))
+		for (const auto& Map : Maps->Values)
+			for (const TPair<FName, FDifficultyInfo>& D : FGameData::Get().Difficulties)
+				if (const TSharedPtr<FJsonObject> One = Look(Look(Maps, *FString(Map.Key)), *D.Key.ToString()))
+				{
+					FRecord& R = Records.FindOrAdd(FName(*FString(Map.Key))).Add(D.Key);
+					One->TryGetBoolField(TEXT("won"), R.bWon); R.Wave = Whole(One, TEXT("bestWave"), 10000); R.Seconds = Whole(One, TEXT("bestSeconds"));
+				}
+	Names(Raw, TEXT("racesWon"), RacesWon);
+	const TSharedPtr<FJsonObject> All = Look(Raw, TEXT("totals"));
+	Played = Whole(All, TEXT("rounds")); Wins = Whole(All, TEXT("wins")); Kills = Whole(All, TEXT("surfers")); Flips = Whole(All, TEXT("flips")); Earned = Whole(All, TEXT("pointsEarned")); Seconds = Whole(All, TEXT("seconds"));
+	Choice = FMenuPick();
+	if (const TSharedPtr<FJsonObject> L = Look(Raw, TEXT("lastChoice")))
+	{
+		const auto Word = [&L](const TCHAR* Field, FName& Into) { FString S; if (L->TryGetStringField(Field, S) && !S.IsEmpty() && S.Len() < NAME_SIZE) Into = FName(*S); };
+		Word(TEXT("map"), Choice.Map); Word(TEXT("difficulty"), Choice.Difficulty); Word(TEXT("driver"), Choice.Driver); Word(TEXT("car"), Choice.Car);
+		TSet<FName> Set; Names(L, TEXT("towers"), Set); Choice.Towers = Set.Array();
+	}
+	Fix();
+}
+
+/** Whatever the file said, what comes out of here can be played. */
+void UProfile::Fix()
+{
+	if (!CanUse(KMap, Choice.Map)) Choice.Map = "Coast";
+	if (!FGameData::Get().Difficulties.Contains(Choice.Difficulty)) Choice.Difficulty = "Medium";
+	if (!CanUse(KDriver, Choice.Driver)) Choice.Driver = "NanaNitro";
+	if (!CanUse(KCar, Choice.Car)) Choice.Car = "Buggy";
+	Choice.Towers.RemoveAll([this](FName T) { return !CanUse(KTower, T); });
+	if (Choice.Towers.Num() > 4) Choice.Towers.SetNum(4);
+	// New players, and anyone whose towers are gone, get the first ones that work.
+	if (Choice.Towers.IsEmpty()) for (const FName T : FGameData::Get().TowerOrder) if (Choice.Towers.Num() < 4 && CanUse(KTower, T)) Choice.Towers.Add(T);
+}
+
+void UProfile::Save()
+{
+	++Changes;
+	const TSharedRef<FJsonObject> Root = Raw.ToSharedRef();
+	Root->SetNumberField(TEXT("version"), FMath::Max(Whole(Raw, TEXT("version")), 1));
+	Root->SetNumberField(TEXT("points"), Bank);
+	const auto List = [](const TSharedRef<FJsonObject>& Into, const TCHAR* Field, TArray<FName> Names, bool bSort = true)
+	{
+		if (bSort) Names.Sort(FNameLexicalLess());
+		TArray<TSharedPtr<FJsonValue>> Out;
+		for (const FName N : Names) Out.Add(MakeShared<FJsonValueString>(N.ToString()));
+		Into->SetArrayField(Field, Out);
+	};
+	const TSharedRef<FJsonObject> Owned = Child(Root, TEXT("unlocked"));
+	for (const TPair<FName, TSet<FName>>& O : Open) List(Owned, FieldOf(O.Key), O.Value.Array());
+	const TSharedRef<FJsonObject> Cars = Child(Root, TEXT("garage"));
+	for (const auto& Car : Garage) for (const auto& Part : Car.Value) Child(Cars, Car.Key.ToString())->SetNumberField(Part.Key.ToString(), Part.Value);
+	const TSharedRef<FJsonObject> Maps = Child(Root, TEXT("records"));
+	for (const auto& Map : Records) for (const auto& D : Map.Value)
+	{
+		const TSharedRef<FJsonObject> One = Child(Child(Maps, Map.Key.ToString()), D.Key.ToString());
+		One->SetBoolField(TEXT("won"), D.Value.bWon); One->SetNumberField(TEXT("bestWave"), D.Value.Wave); One->SetNumberField(TEXT("bestSeconds"), FMath::RoundToInt(D.Value.Seconds));
+	}
+	List(Root, TEXT("racesWon"), RacesWon.Array());
+	const TSharedRef<FJsonObject> All = Child(Root, TEXT("totals"));
+	All->SetNumberField(TEXT("rounds"), Played); All->SetNumberField(TEXT("wins"), Wins); All->SetNumberField(TEXT("surfers"), Kills); All->SetNumberField(TEXT("flips"), Flips);
+	All->SetNumberField(TEXT("pointsEarned"), Earned); All->SetNumberField(TEXT("seconds"), FMath::RoundToInt(Seconds));
+	const TSharedRef<FJsonObject> L = Child(Root, TEXT("lastChoice"));
+	L->SetStringField(TEXT("map"), Choice.Map.ToString()); L->SetStringField(TEXT("difficulty"), Choice.Difficulty.ToString()); L->SetStringField(TEXT("driver"), Choice.Driver.ToString()); L->SetStringField(TEXT("car"), Choice.Car.ToString());
+	List(L, TEXT("towers"), Choice.Towers, false); // their order is their number key
+	if (!File->Save(Root)) Notice = TEXT("The game can't save right now. Is the disk full?");
+}
+
+// ---------------------------------------------------------------- the garage
+
+int32 UProfile::Level(FName Car, FName Part) const { const TMap<FName, int32>* C = Garage.Find(Car); return C ? C->FindRef(Part) : 0; }
+
+TMap<FName, int32> UProfile::Levels(FName Car) const
+{
+	TMap<FName, int32> Out;
+	for (const FName Part : Parts()) Out.Add(Part, Level(Car, Part));
+	return Out;
+}
+
+FGarageOffer UProfile::Offer(FName Car, FName Part) const
+{
+	FGarageOffer O;
+	O.Part = Part;
+	const int32 Next = Level(Car, Part) + 1;
+	for (const FDataRow& R : FGameData::Get().Table("garage_upgrades").Rows)
+		if (R.Name("Car") == Car && R.Name("Part") == Part && R.Int("Level") == Next) { O.Level = Next; O.Cost = R.Int("Cost"); O.What = R.Text("What"); }
+	return O;
+}
+
+FGarageOffer UProfile::Cheapest(FName Car) const
+{
+	FGarageOffer Best;
+	for (const FName Part : Parts()) if (const FGarageOffer O = Offer(Car, Part); O.Level && (!Best.Level || O.Cost < Best.Cost)) Best = O;
+	return Best;
+}
+
+int32 UProfile::CanAfford(FName Car) const
+{
+	int32 N = 0;
+	for (const FName Part : Parts()) if (const FGarageOffer O = Offer(Car, Part); O.Level && O.Cost <= Bank) ++N;
+	return N;
+}
+
+bool UProfile::Buy(FName Car, FName Part)
+{
+	const FGarageOffer O = Offer(Car, Part);
+	if (!O.Level || O.Cost > Bank) return false;
+	Bank -= O.Cost;
+	Garage.FindOrAdd(Car).Add(Part, O.Level);
+	Save();
+	return true;
+}
+
+// ---------------------------------------------------------------- what is open
+
+bool UProfile::InGame(FName Kind, FName Name)
+{
+	// Add a name here when its model and driving are in. Towers follow the Ready column.
+	if (Kind == KCar) return Name == "Buggy";
+	if (Kind == KDriver) return Name == "NanaNitro";
+	if (Kind == KMap) return Name == "Coast";
+	return Ready("towers", Name);
+}
+
+bool UProfile::Owns(FName Kind, FName Name) const
+{
+	if (Kind == KCar && Name == "Buggy" || Kind == KDriver && Name == "NanaNitro" || Kind == KMap && Name == "Coast") return true;
+	// The first five towers are there from the start.
+	if (Kind == KTower) if (const int32 I = FGameData::Get().TowerOrder.Find(Name); I != INDEX_NONE && I < 5) return true;
+	const TSet<FName>* Set = Open.Find(Kind);
+	return Set && Set->Contains(Name);
+}
+
+void UProfile::Unlock(FName Kind, FName Name)
+{
+	if (Owns(Kind, Name)) return;
+	Open.FindOrAdd(Kind).Add(Name);
+	Save();
+}
+
+bool UProfile::HasWon(FName Map, FName Difficulty) const
+{
+	const TMap<FName, FRecord>* M = Records.Find(Map);
+	if (M) for (const auto& D : *M) if (D.Value.bWon && (Difficulty.IsNone() || D.Key == Difficulty)) return true;
+	return false;
+}
+
+int32 UProfile::BestWave(FName Map, FName Difficulty) const { const auto* M = Records.Find(Map); const FRecord* R = M ? M->Find(Difficulty) : nullptr; return R ? R->Wave : 0; }
+float UProfile::BestSeconds(FName Map, FName Difficulty) const { const auto* M = Records.Find(Map); const FRecord* R = M ? M->Find(Difficulty) : nullptr; return R ? R->Seconds : 0.f; }
+
+// ---------------------------------------------------------------- earning
+
+FRoundResult UProfile::Read(const ARoundGame& Round, FName Map)
+{
+	FRoundResult R;
+	R.Map = Map; R.Difficulty = Round.DifficultyName();
+	R.Waves = Round.WaveCount();
+	R.bWon = Round.GetPhase() == ERoundPhase::Won;
+	const bool bAll = R.bWon || Round.GetPhase() == ERoundPhase::Ready;
+	R.Cleared = FMath::Max(bAll ? Round.Wave() : Round.Wave() - 1, 0);
+	// Which bosses come is written with the map.
+	const FDataRow* Place = FGameData::Get().Table("maps").Find(Map);
+	if (Place) for (const FWaveInfo& W : Round.AllWaves()) if (W.Number <= R.Cleared) for (const FWaveGroup& G : W.Groups) { R.bMidBoss |= G.Enemy == Place->Name("MidBoss"); R.bEndBoss |= G.Enemy == Place->Name("EndBoss"); }
+	R.Kills = Round.News.Kills; R.Flips = Round.News.TricksLanded; R.Seconds = Round.News.RoundSeconds;
+	return R;
+}
+
+/** See "Points for a round" in data/README.md. */
+int32 UProfile::PointsFor(const FRoundResult& R, bool bFirstWin)
+{
+	const int32 Extra = FMath::Max(R.Cleared - R.Waves, 0);
+	float Sum = PointsOf(TEXT("WaveCleared")) * FMath::Min(R.Cleared, R.Waves) + PointsOf(TEXT("EndlessWave")) * Extra + PointsOf(TEXT("EndlessEveryFive")) * (Extra / 5);
+	if (R.Cleared > 0) Sum += PointsOf(TEXT("RoundPlayed"));
+	if (R.bMidBoss) Sum += PointsOf(TEXT("MidBoss"));
+	if (R.bEndBoss) Sum += PointsOf(TEXT("EndBoss"));
+	if (R.bWon) Sum += PointsOf(TEXT("Win"));
+	if (R.bWon && bFirstWin) Sum += PointsOf(TEXT("FirstWinOnMap"));
+	return FMath::RoundToInt(Sum * Rate(R.Difficulty));
+}
+
+FPay UProfile::FinishRound(const FRoundResult& R)
+{
+	FPay Pay;
+	FRecord& Best = Records.FindOrAdd(R.Map).FindOrAdd(R.Difficulty);
+	Pay.Before = Bank;
+	Pay.bFirstWin = R.bWon && !Best.bWon;
+	Pay.bBestWave = R.Cleared > Best.Wave;
+	Pay.bBestTime = R.bWon && (Best.Seconds <= 0.f || R.Seconds < Best.Seconds);
+	Pay.Points = PointsFor(R, Pay.bFirstWin);
+	Best.bWon |= R.bWon;
+	Best.Wave = FMath::Max(Best.Wave, R.Cleared);
+	if (Pay.bBestTime) Best.Seconds = R.Seconds;
+	Bank += Pay.Points; Earned += Pay.Points;
+	++Played; Wins += R.bWon; Kills += R.Kills; Flips += R.Flips; Seconds += R.Seconds;
+	Save();
+	return Pay;
+}
+
+FPay UProfile::FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits)
+{
+	FPay Pay;
+	Pay.Before = Bank;
+	Pay.bFirstWin = bWon && !RacesWon.Contains(Race);
+	Pay.Points = FMath::RoundToInt(PointsOf(TEXT("RaceFinish")) + PointsOf(TEXT("RaceStyleHit")) * FMath::Clamp((float)StyleHits, 0.f, PointsOf(TEXT("RaceMostStyleHits"))) + (bWon ? PointsOf(TEXT("RaceWin")) : 0.f) + (Pay.bFirstWin ? PointsOf(TEXT("RaceFirstWin")) : 0.f));
+	Bank += Pay.Points; Earned += Pay.Points;
+	if (bWon) { RacesWon.Add(Race); if (!OpensMap.IsNone()) Open.FindOrAdd(KMap).Add(OpensMap); }
+	Save();
+	return Pay;
+}
+
+void UProfile::Choose(const FMenuPick& L)
+{
+	Choice = L;
+	Fix();
+	Save();
+}
+
+// ---------------------------------------------------------------- trying things out
+
+void UProfile::SetPoints(int32 To) { Bank = FMath::Clamp(To, 0, 1000000); Save(); }
+
+void UProfile::UnlockEverything()
+{
+	for (const FDataRow& R : FGameData::Get().Table("drivers").Rows) Open.FindOrAdd(KDriver).Add(FName(*R.Cells[0]));
+	for (const FDataRow& R : FGameData::Get().Table("cars").Rows) Open.FindOrAdd(KCar).Add(FName(*R.Cells[0]));
+	for (const FName T : FGameData::Get().TowerOrder) Open.FindOrAdd(KTower).Add(T);
+	for (const TCHAR* Map : { TEXT("Redwater"), TEXT("Jungle"), TEXT("Snow"), TEXT("Dam") }) Open.FindOrAdd(KMap).Add(Map);
+	Save();
+}
+
+void UProfile::WinMap(FName Map, FName Difficulty)
+{
+	Records.FindOrAdd(Map).FindOrAdd(Difficulty).bWon = true;
+	Save();
+}
+
+void UProfile::StartFresh()
+{
+	File->SetAside(TEXT("before-fresh-start"));
+	Raw = MakeShared<FJsonObject>();
+	ReadAll();
+	Save();
+}

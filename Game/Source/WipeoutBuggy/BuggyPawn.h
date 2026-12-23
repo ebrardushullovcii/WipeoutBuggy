@@ -105,6 +105,9 @@ public:
 private:
 	UFUNCTION() void HitBody(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* Theirs, FVector Push, const FHitResult& Hit);
 	void Bind();
+	void MapKeys();
+	int32 SeenKeys = 0;
+	bool bBoostHeld = false, bBoostOn = false;
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);
 	void WatchForTrouble(float Dt);

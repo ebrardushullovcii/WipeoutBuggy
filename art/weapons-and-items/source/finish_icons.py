@@ -9,7 +9,10 @@ def grow(a,r):
  return np.asarray(Image.fromarray(np.uint8(D*255)).filter(ImageFilter.GaussianBlur(1.6)).resize(im.size and (S//2,S//2),Image.LANCZOS))/255.
 for n in N:
  f=R+'/work/icons_raw/'+n+'.png'
- if not os.path.exists(f):continue
+ if not os.path.exists(f):   # not rendered this time: keep the finished one
+  g=R+'/icons/'+n+'.png'
+  if os.path.exists(g):out[n]=Image.open(g).convert('RGBA')
+  continue
  im=Image.open(f).convert('RGBA');a=np.asarray(im)[...,3];ys,xs=np.where(a>40);im=im.crop((xs.min(),ys.min(),xs.max()+1,ys.max()+1));w,h=im.size;k=(512-2*27)/max(w,h);p=Image.fromarray(np.asarray(im)).convert('RGBa').resize((max(1,round(w*k)),max(1,round(h*k))),Image.LANCZOS).convert('RGBA');C=Image.new('RGBA',(512,512));C.paste(p,((512-p.size[0])//2,(512-p.size[1])//2))
  x=np.asarray(C).astype(float)/255;al=x[...,3];rgb=x[...,:3]
  g=rgb.mean(-1,keepdims=True);rgb=np.clip(g+(rgb-g)*1.22,0,1);rgb=np.clip((rgb-.5)*1.05+.515,0,1)

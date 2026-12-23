@@ -1,0 +1,56 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "FilmTape.h"
+#include "GameFramework/Actor.h"
+#include "InputCoreTypes.h"
+#include "MenuTest.generated.h"
+
+class ARoundController;
+class ARoundGame;
+class SMenuScreens;
+class UProfile;
+
+/**
+ * Goes through the menus by itself with real key presses, takes a picture of every page and checks that it did what it should.
+ * -MenuTest=tour     every page and question         -MenuTest=pad   the same way to a round, with a gamepad
+ * -MenuTest=hurry    from the title to driving with Enter only, and how long that takes
+ * -MenuTest=save     plays, buys and changes settings   -MenuTest=load   a second start that has to find all of it   -MenuTest=damaged   the same after the file was broken
+ * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
+ * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
+ */
+UCLASS()
+class AMenuTest : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AMenuTest();
+	void Begin(const FString& InName);
+	virtual void Tick(float Dt) override;
+
+private:
+	struct FStop { FString Name; float Seconds; TFunction<void()> Do; TFunction<bool()> Check; bool bShot = true; };
+	/** One after the other, with a painted frame in between, the way fingers do it. */
+	void Press(const FKey& K);
+	void Point(FName Spot);
+	void Then(TFunction<void()> Do) { Typing.Add(MoveTemp(Do)); }
+	void Fill();
+	void Drive();
+	UProfile& Me() const;
+
+	TArray<FStop> Stops;
+	FString Name, Tag = TEXT("menu");
+	TArray<TFunction<void()>> Typing;
+	int32 Rest = 0;
+	FFilmTape Tape;
+	double Film = 0, Picking = 0;
+	float ChestTime = 0;
+	bool bDrive = false;
+	int32 At = -1, Failed = 0;
+	double Since = 0, Began = 0;
+	bool bShotTaken = false;
+	TWeakObjectPtr<ARoundController> Player;
+	SMenuScreens* Menu = nullptr;
+	ARoundGame* Round = nullptr;
+};

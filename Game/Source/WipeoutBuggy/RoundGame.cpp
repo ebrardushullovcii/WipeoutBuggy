@@ -3,6 +3,8 @@
 #include "Birds.h"
 #include "BuggyPawn.h"
 #include "CarModels.h"
+#include "BuggyTuning.h"
+#include "Engine/GameInstance.h"
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
 #include "FxField.h"
@@ -13,6 +15,7 @@
 #include "SoundBoard.h"
 #include "TankActor.h"
 #include "TowerActor.h"
+#include "TunePanel.h"
 
 ARoundGame::ARoundGame()
 {
@@ -70,9 +73,27 @@ void ARoundGame::BeginPlay()
 
 void ARoundGame::TakeCar()
 {
+	const FGameData& D = FGameData::Get();
 	const float Share = MaxHealth > 0.f ? Health / MaxHealth : 1.f;
-	CarInfo = FGameData::Get().Car(Buggy ? Buggy->Model().Name : FName("Buggy"), FCarModel::Levels(CarStage));
-	if (Buggy) { if (CarStage == 1) Buggy->UseUsualTuning(); else Buggy->SetTuning([this](UBuggyTuning& T) { CarInfo.Drive(T); }); }
+	const FName Car = Buggy ? Buggy->Model().Name : FName("Buggy");
+	UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	SeenTuning = Panel ? Panel->Version : 0;
+	// New, today's at about two thirds of its upgrades, or everything. With the menus, the middle one is what the garage has.
+	const int32 Stage = Panel && bSetup ? Panel->PickedCar() : CarStage;
+	const bool bGarage = bSetup && Stage == 1;
+	CarInfo = D.Car(Car, bGarage ? Setup.Levels : FCarModel::Levels(Stage));
+	if (bSetup)
+	{
+		const FDataRow& Bonus = D.Table("drivers").Get(Setup.Driver);
+		if (float* V = CarInfo.Stats.Find(Bonus.Name("Stat"))) { if (Bonus.Text("Op") == TEXT("Multiply")) *V *= Bonus.Num("Value"); }
+		if (const float* V = CarInfo.Stats.Find("PickupRadius")) CarInfo.PickupRadius = *V;
+	}
+	if (Buggy)
+	{
+		// Today's car without a garage drives with whatever the F1 menu holds. With one, the garage sets the numbers and what F1 changed counts on top.
+		if (!bGarage && Stage == 1) Buggy->UseUsualTuning();
+		else Buggy->SetTuning([this, Panel, bGarage](UBuggyTuning& T) { CarInfo.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
+	}
 	MaxHealth = CarInfo.Health; Health = MaxHealth * Share;
 }
 
@@ -82,13 +103,16 @@ void ARoundGame::Restart()
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
-	Waves = D.Waves(Mode);
+	Waves = D.Waves(Mode, bSetup ? Setup.Map : FName("Coast"));
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
-	for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
+	if (bSetup && Setup.Towers.Num()) Kinds = Setup.Towers; // the four picked in the menu
+	else for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
 	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
 	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
-	// New, today's at about two thirds of its upgrades, or everything. Today's drives with whatever the F1 menu says.
+	// The menu says which car. Without it, so in tests, it stays the one that's there.
+	if (bSetup && Buggy) Buggy->DriveThis(Setup.Car);
 	TakeCar();
+	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
 	Dice.Initialize(RoundSeed);
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
@@ -104,7 +128,7 @@ void ARoundGame::Restart()
 	RepairReady = 0; RepairTime = 0; WaveClock = 0;
 	if (WaterTank) WaterTank->Reset();
 	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->BackToStart(); }
-	Noise2D("RoundStart");
+	if (Mood < 2) Noise2D("RoundStart");
 }
 
 const FDifficultyInfo& ARoundGame::DifficultyInfo() const
@@ -178,6 +202,12 @@ void ARoundGame::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
+	{
+		const FName Had = CarInfo.StartingWeapon; // weapons stay for the rest of the round
+		TakeCar();
+		if (!Had.IsNone()) CarInfo.StartingWeapon = Had;
+	}
 	if (Waiting > 0.f)
 	{
 		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
@@ -761,7 +791,7 @@ void ARoundGame::SetBuilding(bool bOn)
 void ARoundGame::SetPaused(bool bOn)
 {
 	const bool bWas = bBuilding || bMenu;
-	if (bOn != bMenu) Noise2D(bOn ? "BuildOpen" : "BuildClose");
+	if (bOn != bMenu && Mood < 2) Noise2D(bOn ? "BuildOpen" : "BuildClose");
 	bMenu = bOn;
 	Hold(bWas);
 }
