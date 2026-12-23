@@ -1,16 +1,108 @@
 # Wipeout Buggy art
 
-Source files for the 3D art, pictures, sounds and screens. The [game plan](../docs/game-plan.md) explains the game.
+Everything you see and hear in the game: Blender files, pictures, sounds and screens. All of it is our own work, made in Blender or in code, except the fonts and a few borrowed icons listed in the [credits](screens/CREDITS.md). The [game plan](../docs/game-plan.md) explains the game.
 
-After cloning, run `git config core.hooksPath .githooks` once. It stops commits with private folder paths, font files or working notes, because this repo is public.
+![All ten drivers around the buggy](drivers/group/renders/all-drivers.png)
+
+Most folders have their own README with more pictures, sizes, moving parts and how to rebuild everything.
+
+## Cars
 
 | Folder | What it is |
 |---|---|
-| `hero-buggy` | Main car |
-| `surfers` | Basic surfer and tower breaker |
-| `water-cannon` | First tower, sets the style for all towers |
-| `drivers/nana-nitro` | Starter driver |
-| `drivers/captain-crumbs` | Second driver |
-| `astra-buggy`, `claude-buggy` | Earlier cars the main one was built from |
+| [`hero-buggy`](hero-buggy/renders/hero.png) | The main car: a yellow-orange beach buggy with a grin, a roof surfboard and a rubber duck on the hood |
+| [`motorcycle`](motorcycle) | Scorchfin 77, a very fast drag bike that sets the ground on fire |
+| [`monster-truck`](monster-truck) | Cannonball, a grumpy pickup on huge wheels with a ten-ton weight in the bed |
+| [`astra-buggy`](astra-buggy/renders/hero.png), [`claude-buggy`](claude-buggy/renders/hero.png) | Two earlier buggies the main one was built from |
 
-GLB files are left out because they can be exported again from the Blender files.
+![Cannonball beside the buggy](monster-truck/renders/hero.png)
+
+## Drivers
+
+Any driver can use any car, so each one has poses for the buggy and the motorcycle.
+
+| Folder | Who it is |
+|---|---|
+| [`nana-nitro`](drivers/nana-nitro) | A speed-obsessed grandma in racing goggles. Everybody starts with her |
+| [`captain-crumbs`](drivers/captain-crumbs) | A seagull in a captain's hat with stolen fries |
+| [`big-tuna`](drivers/big-tuna) | A fisherman who swears it was *this big* |
+| [`dj-coconut`](drivers/dj-coconut) | Wears a coconut as a helmet and never stops dancing |
+| [`pinchy`](drivers/pinchy) | A crab steering with both claws |
+| [`professor-puddle`](drivers/professor-puddle) | A scientist in a leaking diving suit |
+| [`tina-torque`](drivers/tina-torque) | A mechanic who fixes everything with tape |
+| [`lucky-lou`](drivers/lucky-lou) | A lost tourist with a camera and a terrible sunburn |
+| [`sir-floats`](drivers/sir-floats) | A knight in pool-float armor with a crowned flamingo |
+| [`kevin-the-intern`](drivers/kevin-the-intern) | Thought this was an office job |
+| [`group`](drivers/group) | The picture of all ten at the top of this page |
+
+## Towers and the water tank
+
+Every tower is a character about 15 meters tall, with two upgrade paths of six tiers each.
+
+| Folder | What it is |
+|---|---|
+| [`water-cannon`](water-cannon/renders/hero.png) | Riptide, the first tower. It set the style for all the others |
+| [`water-cannon-upgrades`](water-cannon-upgrades) | Riptide's 12 upgrades, up to the Tsunami Machine and the Boss Melter |
+| [`freezer`](freezer) | Brain Freeze, an unimpressed penguin on an old beach fridge |
+| [`giant-fan`](giant-fan) | Gusto, a vain showman with a huge mustache |
+| [`lightning-tower`](lightning-tower) | Livewire, a wide-awake maniac with too much coffee |
+| [`water-tank`](water-tank) | High Tide, the giant tank you protect. It worries, cries and finally bursts, and its mouth is your garage |
+
+![The water cannon's two final forms](water-cannon-upgrades/renders/hero.png)
+
+[All 48 upgrades on one page](icons/towers-overview.png)
+
+## Surfers and bosses
+
+| Folder | What it is |
+|---|---|
+| [`surfers`](surfers/crowd) | The crowd: six surfers who share one body and all their moves. Also the first surfer and the tower breaker, [animated](surfers/animated) |
+| [`more-enemies`](more-enemies) | The kite surfer, a sandcastle knight on a furious goose, nine kids in one coat, and the small surfers inside it |
+| [`bosses`](bosses) | Party Wave, a surf van with tusks, and Tiny, a giant who hides behind a board that says NOPE |
+| [`rivals`](rivals) | The Tank Chasers, seven racers on rocket boards, flamingo karts and shark boats |
+
+![The surf van and the board giant beside a tower](bosses/renders/lineup.png)
+
+## Weapons
+
+| Folder | What it is |
+|---|---|
+| [`weapons-and-items`](weapons-and-items) | The first six car weapons, the loot box, XP and the four race items |
+| [`more-weapons`](more-weapons) | Twelve more, from a bubble-blowing pufferfish to a UFO |
+| [`whale-drop`](whale-drop) | Belly Flo, a whale who takes belly flopping very seriously |
+| [`super-weapons`](super-weapons) | What two finished weapons turn into, such as pinball, sharknado and tsunami |
+
+![Sharknado: sharks on a fairground swing ride](super-weapons/renders/sharknado.png)
+
+## Maps
+
+| Folder | What it is |
+|---|---|
+| [`map-coast`](map-coast) | Sunbreak Cay, the first map: green hills to jump off, flat roofs, a gorge and a ship |
+| [`race-coast`](race-coast) | Salt Rush, the first race, from the coast into a red canyon |
+| [`map-redwater`](map-redwater) | The second map: a red canyon in a sea of dunes. Still a layout in plain shapes |
+| [`plants`](plants) | Palms, cacti, grass and flowers, light enough to grow by the hundred |
+
+![Sunbreak Cay from above](map-coast/renders/overview.png)
+
+## Screens
+
+| Folder | What it is |
+|---|---|
+| [`screens`](screens) | Every game screen as a clickable prototype, plus the pieces for Unreal. Download it and open `index.html` |
+| [`icons`](icons) | Stickers of all effects, enemies, drivers, cars and garage parts |
+| [`playtests`](playtests/01-driving) | Films and pictures from the game itself |
+
+![The driving screen with a boss](screens/renders/drive-boss.png)
+
+[All icons on one page](icons/overview.jpg)
+
+## Sound
+
+[`sound`](sound) has all effects and music, made with code: no samples, no libraries. Download it and open `index.html` to listen.
+
+## Working with these files
+
+- Everything is made with Blender 5.3.1. One unit is one meter, up is +Z and forward is −Y. The maps use +Y as north.
+- GLB files are left out because the scripts export them again from the Blender files.
+- After cloning, run `git config core.hooksPath .githooks` once. It stops commits with private folder paths, font files or working notes, because this repo is public.

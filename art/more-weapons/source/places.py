@@ -43,6 +43,9 @@ for path,names in FILES.items():
    continue
   r=bpy.data.objects[P['root']];obs=[r]+[o for o in r.children_recursive if not any(k in o.name for k in('RoofArms','BumperArms','HitchArms','Beam','_LOD'))]
   v,f=sweep(r,obs,P.get('step',4),bpy.data.objects.get(P.get('aim','')),P.get('skip',()))
+  if P.get('copies'):   # the same part several times, like one on every wheel
+   v0,f0=v,f;v,f=[],[]
+   for c in P['copies']:M2=T(c[0],(0,0,c[1]));k=len(v);v+=[M2@x for x in v0];f+=[[k+i for i in x] for x in f0]
   if P.get('root2'):v2,f2=sweep(bpy.data.objects[P['root2']],list(bpy.data.objects[P['root2']].children_recursive),4);M2=T(P['shift2']);k=len(v);v+=[M2@x for x in v2];f+=[[k+i for i in x] for x in f2]
   pickle.dump(([tuple(p) for p in v],f),open(key[n],'wb'));SHAPE[n]=v,f
   for i,q in enumerate(P['spots']):NODE[n,i]=place(v,f,q)
