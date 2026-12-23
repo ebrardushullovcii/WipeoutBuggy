@@ -221,6 +221,8 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 
 ### Items
 
+**Being rethought, so please don't build them yet.** Surfers come from everywhere now, so nobody knows where to put an item. The one that draws surfers in may become a tower instead. Two cheap, breakable kinds per map is still the wish.
+
 Small, cheap things you put down between your towers. They do one job, and then they're used up. You bring two kinds to every map. The first two:
 
 - **Nana's Handbag:** surfers stop to fight over it until it bursts, and there's a smaller bag inside every time.
