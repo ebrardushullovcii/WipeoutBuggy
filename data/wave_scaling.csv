@@ -22,18 +22,18 @@ P05,Playtest,5,4,12.5,0.7,1,4,0,All four roads and a last rush for the tank
 R01,Redwater,1,1,0.513,0.433,0.27,1,0,Warm-up on the salt flats
 R02,Redwater,2,1,0.617,0.433,0.273,1,0,More of the same
 R03,Redwater,3,1,1.115,0.65,0.311,1,0,A windy day. The first kites already
-R04,Redwater,4,2,1.733,0.9,0.39,1,0,A second road and the first tower breakers
+R04,Redwater,4,2,1.733,0.9,0.419,1,0,A second road and the first tower breakers
 R05,Redwater,5,2,3.07,1.4,0.367,1,0,First kite surfers
 R06,Redwater,6,2,3.6,1.46,0.534,1,0,First car hunters
-R07,Redwater,7,3,4.24,1.52,0.609,2,0,Crowd carriers and the first chain
-R08,Redwater,8,3,4.88,1.6,0.54,1,0,Halfway boss
-R09,Redwater,9,3,7.076,1.503,0.449,1,0,Goose stampede
-R10,Redwater,10,3,8.27,1.47,0.466,0,0,A big easy crowd
-R11,Redwater,11,4,14.19,1.944,0.465,1,0,Everything bounces off
-R12,Redwater,12,4,17.09,1.674,0.949,1,0,Air raid
-R13,Redwater,13,4,16.22,1.64,0.414,1,0,Another easy crowd
-R14,Redwater,14,4,45.63,2.28,0.55,1,0,Everything at once
-R15,Redwater,15,4,38.63,2.08,0.546,2,0,Final boss
+R07,Redwater,7,3,4.24,1.52,0.618,2,0,Crowd carriers and the first chain
+R08,Redwater,8,3,4.392,1.6,0.559,1,0,Halfway boss
+R09,Redwater,9,3,6.51,1.503,0.462,1,0,Goose stampede
+R10,Redwater,10,3,7.608,1.47,0.487,0,0,A big easy crowd
+R11,Redwater,11,4,9.787,1.944,0.536,1,0,Everything bounces off
+R12,Redwater,12,4,15.72,1.674,0.997,1,0,Air raid
+R13,Redwater,13,4,14.92,1.64,0.426,1,0,Another easy crowd
+R14,Redwater,14,4,41.98,2.28,0.578,1,0,Everything at once
+R15,Redwater,15,4,38.63,2.08,0.577,2,0,Final boss
 D01,Dam,1,1,0.363,0.45,0.244,1,0,The lake is still full. One road along the shore
 D02,Dam,2,1,0.437,0.45,0.29,1,0,More of the same and the first breaker
 D03,Dam,3,1,0.785,0.69,0.315,1,0,Kites over the lake

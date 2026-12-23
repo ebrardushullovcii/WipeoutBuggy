@@ -42,7 +42,7 @@ Rounds won out of 100, with 15 waves on the coast. The other maps may be up to 1
 | Share of the car's weapons | 60 to 90% of the damage in waves 1 to 3, 35 to 60% later. Towers do the rest |
 | Crowds | At least 100 on the island at once from wave 5, at least 200 in waves 10 and 13 |
 | XP lying around unused | Less than the price of one good upgrade |
-| A wave | 50 to 110 seconds |
+| A wave | 50 to 130 seconds |
 | Endless | Everybody loses at some point. Strong combos get much further than the rest, and may look absurd |
 
 ## Rules for changing numbers

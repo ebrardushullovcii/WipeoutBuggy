@@ -4,6 +4,36 @@
 
 The numbers are in [data](../data/README.md) and the simulation is in `sim`. All results come from simulated players, not real ones.
 
+## Newest: the balancing of 23 December
+
+The owner found the game too easy, and the robot rounds in the real game agreed: 92 of 100 were won, and on medium 15 of the newest 16. The goals are in [balance-goals.md](balance-goals.md), every changed number with its old value and reason in [balance_before.csv](../data/balance_before.csv). F1 switches between both on its page Balance. **The tables further down are from before this.**
+
+**Why it was too easy:** normal crowds never got to the tank. In most waves they could have taken four to eight times as much before anyone came through. Only kites and melon dads took water, and four melon dads could empty the whole tank alone. Running people over isn't the reason any more: a new car that only rams loses by wave 3.
+
+| What changed | Before | Now |
+|---|---:|---:|
+| Wave 5 on the coast: plain surfers, with pool noodles | 23, 34 | 60, 85 |
+| Surfers in kitchen armor | health 900 | health 1,800, twice as many or more from wave 6 on |
+| Hit on the car by surfer, noodles, kitchen armor | 1.5 each | 2.5, 3.5, 5 |
+| Plain surfer's health | 9 | 6, so a new car's ram still wipes them out |
+| A melon on the tank, a kite's hit on it | 14, 5 | 6, 2 |
+| Special enemies' health, waves 9 to 14 | | 25 to 50% more on the coast |
+| Easy: enemies' health and damage | 0.75, 0.7 | 0.6, 0.55 |
+| Hard: enemies' health | 1.4 | 1.25 |
+| XP | | the same per wave, spread over more surfers |
+
+**Rounds won out of 100, before and now.** New car on the coast, 60 simulated rounds each, so luck moves them by about 6 points:
+
+| | Easy | Medium | Hard |
+|---|---:|---:|---:|
+| Beginner | 57, now 55 | 28, now 12 | 12, now 2 |
+| Average player | 100, now 95 | 93, now 58 | 60, now 22 |
+| Good player | 98, now 100 | 92, now 60 | 77, now 38 |
+
+Weapons and prices come from two other groups of agents and aren't in these numbers yet.
+
+**Towers:** an average player leaned on one tower with one path, 60 rounds each. The storm lightning tower won 18 points more often than the average, its other path 22 points less and both paths of the ramp tower 19 less. With the new numbers all paths of the five finished towers are within about 10 points. The decoy and the lifeguard post were too strong as well and got a bit weaker before they come into the game. The simulation can't judge Max Volume, Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha, because it doesn't know what they do.
+
 ## The buggy: new, today and full
 
 | | New | Today (26 of 40 levels) | Full |
