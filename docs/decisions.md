@@ -1,0 +1,141 @@
+# Decisions
+
+What's decided about the game, and what's still open. Read this before you change how the game plays, looks or sounds.
+
+**The newest decision wins.** If another doc says something else, including the [game plan](game-plan.md), go by the newer date. The other docs hold the details and may need a while to catch up.
+
+**When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
+
+*Last updated: 23 December 2026, after that afternoon's talks about the whole game. Lines marked **new** come from those talks and beat everything older.*
+
+## Decided by the owner
+
+### The basics · 22 and 23 December 2026
+
+- **New: the name stays Wipeout Buggy.** This is settled, so don't bring it up again.
+- Surfers attack a giant water tank. You drive a car with weapons and build towers. Silly wipeouts, no blood.
+- PC first and solo first. Phones and co-op are maybes for later.
+- About 15 waves and 20 minutes per map, on easy, medium or hard. You start each wave yourself.
+- You lose when the tank or your car is destroyed.
+- The car matters, but playing mostly with the car, mostly with towers or with both should all work.
+- There's no money. XP builds and upgrades towers, never the car.
+
+### Enemies · 23 December 2026
+
+- **New: enemies leave the roads.** They still start at the four starting points, but most then walk everywhere and come from all sides. The car helps where the towers are weak.
+- **New:** some basic ones still follow the road.
+- **New: their main goal is always the water tank.** Only the ones made to chase the car go for the car.
+- **New:** big enemies that smash towers, like tower breakers, head for the tank too. They only turn on a tower when they come close to it, at a distance clearly shorter than that tower's own range.
+- **New:** a tower or item that attracts enemies only distracts those within its reach. The decoy, Big Phony, needs a longer reach than today.
+- **New:** weapons and towers, ranges included, get rebalanced around all this.
+- If you attack surfers, they can turn on you, so you can pull them away.
+- Rubber surfers shrug off small hits, leaders carry a chest, chains of surfers form a ring around the car, and some waves have one theme. Tough ones wear gear you can recognize from far away.
+
+### Car weapons · 23 December 2026
+
+- 27 weapons and 15 effects. You carry 6 of each. They fire by themselves and only come from loot, where you pick 1 of 3.
+- **New: every weapon gets a mini evolution.** It happens at the last level, and only with the right effect, the same one the weapon needs for merging. It adds something new to see and a new ability, not just more of the same. Merging stays the bigger step, with special effects of its own.
+- **New:** every weapon keeps a way to merge.
+- **New: the black hole drain and the UFO** appear in random places, not only on roads, and stay there. Evolved, they roam around.
+- **New: sizes.** Small but clear at level 1, bigger with every level, huge and dramatic near the end.
+- Strong from the start: the first surfers fall in one hit, and about three times as many come. Weapons that work up close hit less often, but much harder.
+- Every weapon picks its targets in its own way. The flamingo circles you, the ducks hit back and the beach ball grows.
+- Upgrades found in a round do big things, not small ones.
+
+### Loot and information · 23 December 2026
+
+- **New: chests pause the game** as soon as the car touches one. You pick something, and the game goes on exactly where it stopped. No button, and no waiting until after the wave.
+- One loot reroll per wave, and small signs on the cards.
+- You see what the next wave brings, which ground a tower would reach before you build it, and what got through after each wave.
+
+### Towers and items · 23 December 2026
+
+- You can pause at any time to build, and building is instant. You bring 4 kinds of towers.
+- Each tower has two paths with 6 tiers: one all the way, plus up to 2 tiers of the other.
+- Paying XP for an upgrade resets that tower's own bar.
+- Nine towers: water cannon, freezer, fan, lightning, and five more that get better when you do something fun with the car: Big Phony, Kicker, Glare, Gurgle and Whistler.
+- Four paths that used to be alike now do different things. Blizzard slows for a long time, Superstar turns some around, Spin cycle stops them briefly so everything hurts more, and Beach patrol carries them off.
+- The fan's lift: surfers get a short break before they're thrown up again.
+- Two finished towers side by side can merge. There are 12 merged towers, mostly for endless.
+- **New: road items.** Cheap things that do a job and then break. You bring two kinds to each map, next to your four towers. The first pair is Nana's Handbag, which attracts enemies, and Grandpa's Nap, which blasts them back.
+- **New:** Big Phony stays a tower. The handbag is its own thing.
+
+### Driving and cars · 23 December 2026
+
+- **The driving is approved** as it was in the third test version. That's a buggy with 60 to 70% of its upgrades, so a new one is clearly weaker.
+- Ramming slows you down.
+- Five cars. Each has one trick, and all tricks share one button.
+- Ten drivers. Any driver can use any car. Funny challenges unlock them.
+
+### Maps · 23 December 2026
+
+- Three maps to start with: the coast, Redwater and the giant dam. **New:** more maps and races keep coming after the dam.
+- Maps are playgrounds for jumping: rolling hills, flat roofs, wide ramps that work from every side, few things in the way, and nothing to get trapped in.
+- All of Redwater gets the look of its first finished corner.
+- Four risky shrines and two secrets to find.
+- Cars can surf on all water. This was picked, but see [still open](#still-open).
+- **New:** the dam's autumn look stays.
+- The dam's last wave has everything: the four old bosses come back weakened, the lake floods back twice, you collect things on a last ride you can't fail, and the dam bursts.
+
+### Progress and endless mode · 23 December 2026
+
+- **New: only winning the race opens the next map.** Losing it several times doesn't.
+- Every map has four stars: for winning on easy, medium and hard, and for five waves of endless. Stars open the extra towers. Cars cost garage points.
+- **New: somebody who only plays on easy can reach the dam.** The old rule of 5 stars is gone.
+- **New: every map has endless mode.** After that comes the race to the next map.
+- In endless you can replace weapons, but never carry more than usual. A replaced weapon starts at level 1.
+- In endless both paths of a tower can be finished, and mixing weapons and towers sets off silly reactions.
+
+### Look and sound · 22 and 23 December 2026
+
+- Like Beach Buggy Racing, but more modern and with more detail. The first prototypes are not a reference.
+- Approved: the main buggy, the basic surfer and the tower breaker, the mixed crowd, the water cannon as the style for all towers, the list of drivers, the four newer enemies, the screens, the title and logo, and the first set of sounds.
+
+### F1 test menu · 23 December 2026
+
+- It keeps growing with everything that's added, see [AGENTS.md](../AGENTS.md).
+- **New:** opening it shows the mouse cursor, everything in it can be clicked, and the game keeps running.
+
+## Decided by agents, not confirmed by the owner
+
+**How agents read two of the new answers.** The owner has been asked whether they're right.
+
+- **The dam needs no stars at all,** only a won race. The data still asks for 4.
+- **Chests pause the game in endless too,** instead of leveling your weakest item without a stop.
+
+**Choices agents made themselves.** They're in the plan or the data, but the owner didn't pick them. They're fine to build on and easy to change.
+
+- **Damage:** the car should do about half of it late in a round. Towers earn XP for damage, not for last hits.
+- **Kicker:** flips make her shoot faster from the start, not only after her second upgrade.
+- **Turned-around surfers** run back about 80 m, twice at most. Bosses never turn around.
+- **Merging two towers** costs 1,500 XP.
+- **Endless:** you can sell towers for all their XP and build every kind you've unlocked. Replaced effects also restart at level 1. Super weapons can't be picked directly.
+- **Road items:** their prices, one of each per wave, and all other numbers in [road-items.md](road-items.md).
+- **The dam:** you win the moment the king falls, even with surfers left. Only 15 solid trees stand inside the map. The timing of the finale is in [finale.md](../art/map-dam/finale.md).
+- **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
+- **Losing:** after a lost race you just try again. A lost map still gives some garage points.
+- **Bosses:** which one comes on which map.
+- **Balance numbers:** the lists called "My choices, not yours" in [balance.md](balance.md).
+
+## Still open
+
+Don't treat a suggestion in another doc as the answer to any of these.
+
+**Enemies away from the roads**
+- All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, and how close a tower breaker has to come.
+- Whether a few strong enemies are tied to a fixed path as their weakness, and which ones.
+- Whether more towers should heal or strengthen others.
+
+**Weapons and items**
+- Which mini evolution each weapon gets. There are suggestions for all 27, but none is picked.
+- Whether all 14 weapon merges stay. Every weapon should keep one, so dropping a merge means finding its weapons a new partner.
+- Which road items come after the first two.
+
+**Difficulty and progress**
+- Whether hard should be as hard as the new enemies make it. In simulation, players win about 4 in 10 rounds at the dam.
+- Which version of the first minute feels best.
+- Whether all lifeguard posts share one rescue of a wrecked car in endless. Agents suggest that they do.
+
+**Maps**
+- Whether surfing on all water stays. It was picked, then asked again without an answer. Try it in the game first.
+- Whether the dam has the right number of jokes.
