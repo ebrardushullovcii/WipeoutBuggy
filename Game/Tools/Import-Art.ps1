@@ -72,7 +72,7 @@ if ($Only -in 'all', 'cars', 'driver') {
 }
 if ($Only -in 'all', 'cars') {
   $jobs | ForEach-Object { Wait-Tool $_ }
-  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend'; ShoppingCart = 'finds\shopping-cart.blend'; Lawnmower = 'lawnmower\lawnmower.blend'; BumperCar = 'bumper-car\bumper-car.blend'; SwanBoat = 'swan-boat\swan-boat.blend'; StretchLimo = 'stretch-limo\stretch-limo.blend' }
+  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend'; ShoppingCart = 'finds\shopping-cart.blend'; Lawnmower = 'lawnmower\lawnmower.blend'; BumperCar = 'bumper-car\bumper-car.blend'; SwanBoat = 'swan-boat\swan-boat.blend'; StretchLimo = 'stretch-limo\stretch-limo.blend'; Dragster = 'dragster\dragster.blend' }
   foreach ($car in $cars.Keys) {
     Write-Host "Exporting $car from Blender..."
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $cars[$car]), '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_cars.py'), '--', $car, $cache) "export-$car")

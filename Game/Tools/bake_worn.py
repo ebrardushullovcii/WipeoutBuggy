@@ -58,9 +58,30 @@ def shirts(cache, art, src):
     print('The team wears', len(made), 'pieces:', ', '.join(f"{n} ({sum(len(t) for t in p['Crowd']['tris'])} triangles)" for n, p in made.items()))
 
 
+def small_surprises(cache, src):
+    """The sandwich, whole and with a bite out of it, and the inspector's hard hat: <name>_0 to _2 for the three distances, on the surfer's bones."""
+    about = os.path.join(cache, 'crowd', 'crowd.json'); out = os.path.join(cache, 'weapons', 'lunch-and-hats')
+    order = json.load(open(about))['kinds']['Surfer'].get('bones') if os.path.exists(about) else None
+    for file, names in (('surfer-lunch', ('Sandwich', 'SandwichBite')), ('surfer-hat', ('HardHat',))):
+        path = os.path.join(src, file + '.glb')
+        if not order or not os.path.exists(path): print('missing', file); continue
+        os.makedirs(out, exist_ok=True); g = b.Glb(path)
+        for name in names:
+            for i in range(3):
+                x = g.nodes[g.by[f'{name}_LOD{i}']]; bones = list(skeleton(g, g.j['skins'][x['skin']])); prims = {}
+                for p in g.j['meshes'][x['mesh']]['primitives']:
+                    at = p['attributes']; j, w = g.get(at['JOINTS_0']).astype(int), g.get(at['WEIGHTS_0']).astype(float); q = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, q, 1), np.take_along_axis(w, q, 1); w /= w.sum(1, keepdims=True); j = np.where(w > 1e-4, j, j[:, :1])
+                    put(prims, g, p, g.get(at['POSITION']), g.get(at['NORMAL']), np.array([order.index(n) for n in bones])[j], w)
+                b.save(os.path.join(out, f'{name}_{i}.glb'), prims)
+        m = g.j['materials'][g.j['meshes'][x['mesh']]['primitives'][0]['material']]['pbrMetallicRoughness']
+        open(os.path.join(out, f'T_{file}_Base.png'), 'wb').write(g.view(g.j['images'][g.j['textures'][m['baseColorTexture']['index']]['source']]['bufferView'])[0])
+        print('The surfers also have', ', '.join(names))
+
+
 if __name__ == '__main__':
     cache, art, src = sys.argv[1:4]
     shirts(cache, art, src)
+    small_surprises(cache, src)
     file = os.path.join(src, 'effect-charms.glb')
     if not os.path.exists(file): print('missing effect-charms'); raise SystemExit
     base = b.Glb(os.path.join(art, SURFER)); own = skeleton(base, base.j['skins'][0]); about = os.path.join(cache, 'crowd', 'crowd.json')

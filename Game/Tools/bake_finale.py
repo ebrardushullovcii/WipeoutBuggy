@@ -28,7 +28,7 @@ PIECES = {
     'kings-board': dict(KingsBoard=dict(root='Kings_Board')),
     'kings-ride-wave': dict(KingsRideWave=dict(root='KR_Rig', shadow=0)),
     'car-boards': {**{'Board_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Board ' + c]) for c in CARS}, **{'Wake_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Wake ' + c], shadow=0) for c in CARS}},
-    **{c.lower().replace(' ', '-') + '-board': {'Board_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Board ' + c]), 'Wake_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Wake ' + c], shadow=0)} for c in ('Lawnmower', 'Bumper Car', 'Swan Boat', 'Stretch Limo')},
+    **{c.lower().replace(' ', '-') + '-board': {'Board_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Board ' + c]), 'Wake_' + c.replace(' ', ''): dict(root=c + ' board rig', only=['Wake ' + c], shadow=0)} for c in ('Lawnmower', 'Bumper Car', 'Swan Boat', 'Stretch Limo', 'Dragster')},
     # Pipe Dream's surprises. The surfer in the tub is a piece of his own, drawn at the tub's place with the same clip and frame
     'pipe-tub': dict(PipeTub=dict(root='Pipe Tub rig', only=['Pipe Tub']), PipeTub_Kip=dict(root='Pipe Tub rig', only=['surfer-kip_LOD0'])),
     'sneaky-firs': {'SneakyFir_' + n: dict(root=f'Sneaky Fir {n} rig') for n in ('Flowers', 'Stripes', 'Kid')},
