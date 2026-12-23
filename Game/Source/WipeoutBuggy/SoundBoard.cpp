@@ -110,14 +110,14 @@ namespace
 			{ "HarpoonFire", { { TEXT("harpoon_fire") } } }, { "HarpoonBite", { { TEXT("harpoon_bite") } } }, { "HarpoonHome", { { TEXT("harpoon_home") } } }, { "OctopusSwat", { { TEXT("octopus_swat") } } }, { "OctopusBored", { { TEXT("octopus_bored") } } },
 			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } }, { "TrickNo", { { TEXT("ui_denied"), .8f } } },
 			{ "WheelieUp", { { TEXT("wheelie_up") } } }, { "WheelieDown", { { TEXT("wheelie_down") } } }, { "WheelieFalls", { { TEXT("wheelie_falls") } } }, { "HammerSpins", { { TEXT("hammer_spins") } } }, { "HammerThrow", { { TEXT("hammer_throw") } } },
-			// The five newest cars. No sounds of their own yet, so these are borrowed.
-			{ "MowerCut", { { TEXT("carwash_wash"), 1.f, 1.4f, 0.f, .7f } } }, { "MowerSuck", { { TEXT("whirlpool_gulp"), 1.f, 1.5f, 0.f, .5f } } }, { "MowerShoot", { { TEXT("ramp_shoot"), 1.f, 1.2f, 0.f, .7f } } }, { "MowerBowl", { { TEXT("surfer_bonk"), 1.f, .9f, 0.f, .8f } } },
-			{ "MowerBreak", { { TEXT("kite_crash"), 1.f, .8f, 0.f, .4f } } }, { "MowerScrape", { { TEXT("carwash_scrubbed"), 1.f, 1.3f, 0.f, .7f } } }, { "MowerCompost", { { TEXT("tower_repair_done"), 1.f, 1.2f, 0.f, .6f } } }, { "MowerBurp", { { TEXT("whirlpool_burp"), 1.f, 1.3f, 0.f, .8f } } },
-			{ "BumperBoing", { { TEXT("ball_bounce"), 1.f, .85f, 0.f, .8f } } }, { "BumperBell", { { TEXT("max_points"), 1.f, 1.f, 0.f, .9f } } }, { "BumperDing", { { TEXT("pinball_bumper"), 1.f, 1.f, 0.f, .8f } } }, { "BumperEnds", { { TEXT("pinball_bonk"), 1.f, .7f, 0.f, .6f } } },
+			// The five newest cars. Whatever nothing else in the game sounds like has its own sound, the rest is borrowed.
+			{ "MowerCut", { { TEXT("mower_blades") } } }, { "MowerSuck", { { TEXT("whirlpool_gulp"), 1.f, 1.5f, 0.f, .5f } } }, { "MowerShoot", { { TEXT("ramp_shoot"), 1.f, 1.2f, 0.f, .7f } } }, { "MowerBowl", { { TEXT("surfer_bonk"), 1.f, .9f, 0.f, .8f } } },
+			{ "MowerBreak", { { TEXT("kite_crash"), 1.f, .8f, 0.f, .4f } } }, { "MowerScrape", { { TEXT("carwash_scrubbed"), 1.f, 1.3f, 0.f, .7f } } }, { "MowerCompost", { { TEXT("tower_repair_done"), 1.f, 1.2f, 0.f, .6f } } }, { "MowerBurp", { { TEXT("mower_burp") } } },
+			{ "BumperBoing", { { TEXT("bumper_boing") } } }, { "BumperBell", { { TEXT("bumper_bell") } } }, { "BumperDing", { { TEXT("pinball_bumper"), 1.f, 1.f, 0.f, .8f } } }, { "BumperEnds", { { TEXT("pinball_bonk"), 1.f, .7f, 0.f, .6f } } },
 			{ "CastleUp", { { TEXT("bubble_blow"), 1.f, .7f, 0.f, .7f } } }, { "CastleBoing", { { TEXT("pinball_bounce"), 1.f, .8f, 0.f, .6f } } },
-			{ "SwanTakeoff", { { TEXT("goose_honk"), 1.f, .7f, 0.f, 1.f } } }, { "SwanFlap", { { TEXT("fan_gust"), 1.f, 1.6f, 0.f, .4f } } }, { "SwanLands", { { TEXT("surfer_slide"), 1.f, .8f, 0.f, .9f }, { TEXT("goose_honk"), 1.f, .6f, .3f, .5f } } },
-			{ "ParasolOpens", { { TEXT("boomerang_throw"), 1.f, .7f, 0.f, .8f } } }, { "ParasolBlast", { { TEXT("ramp_fire_land") } } },
-			{ "CarpetOut", { { TEXT("max_on_air"), 1.f, 1.f, 0.f, .6f }, { TEXT("surfer_voice_cheer"), 1.f, 1.f, 0.f, .5f } } }, { "CarpetRolls", { { TEXT("surfer_slide"), 1.f, .6f, 0.f, .8f } } }, { "CarpetGrabs", { { TEXT("small_slap"), 1.f, .8f, 0.f, .4f } } }, { "CarpetDumps", { { TEXT("strike_pin"), 1.f, .8f, 0.f, .8f } } },
+			{ "SwanTakeoff", { { TEXT("swan_honk") } } }, { "SwanFlap", { { TEXT("swan_flap") } } }, { "SwanLands", { { TEXT("surfer_slide"), 1.f, .8f, 0.f, .9f }, { TEXT("swan_honk"), 1.f, .9f, .3f, .4f } } },
+			{ "ParasolOpens", { { TEXT("dragster_parasol") } } }, { "ParasolBlast", { { TEXT("ramp_fire_land") } } },
+			{ "CarpetOut", { { TEXT("limo_carpet_out") } } }, { "CarpetRolls", { { TEXT("limo_carpet_rolls") } } }, { "CarpetGrabs", { { TEXT("small_slap"), 1.f, .8f, 0.f, .4f } } }, { "CarpetDumps", { { TEXT("strike_pin"), 1.f, .8f, 0.f, .8f } } },
 			{ "LimoSweep", { { TEXT("strike_pin"), 1.f, 1.f, 0.f, .6f } } }, { "VipRope", { { TEXT("loot_choose"), 1.f, 1.3f, 0.f, .4f } } },
 			{ "ScoopFalls", { { TEXT("scoop_falls") } } }, { "ScoopLands", { { TEXT("scoop_lands") } } }, { "ScoopShrinks", { { TEXT("scoop_shrinks") } } }, { "ScoopBursts", { { TEXT("scoop_bursts") } } },
 			// ---- loot

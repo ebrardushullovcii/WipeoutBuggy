@@ -33,6 +33,24 @@ namespace
 	}
 }
 
+float& FCarVoice::Gears(FName Car)
+{
+	static TMap<FName, float> All;
+	static float Usual = 3.f;
+	if (All.IsEmpty())
+	{
+		All.Add(NAME_None, Usual);
+		if (FString Text; FFileHelper::LoadFileToString(Text, *(Folder() / TEXT("engines.csv"))))
+		{
+			const FCsvParser Csv(MoveTemp(Text));
+			const FCsvParser::FRows& Rows = Csv.GetRows();
+			for (int32 r = 1; r < Rows.Num(); ++r) if (Rows[r].Num() > 14) All.Add(FName(Rows[r][0]), FCString::Atof(Rows[r][14]));
+		}
+	}
+	float* Has = All.Find(Car);
+	return Has ? *Has : Usual;
+}
+
 TSharedPtr<const FCarVoice, ESPMode::ThreadSafe> FCarVoice::Of(FName Car)
 {
 	static TMap<FName, TSharedPtr<const FCarVoice, ESPMode::ThreadSafe>> Known;
