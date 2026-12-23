@@ -78,9 +78,10 @@ void AEndless::SetNum(FName Name, float To)
 void AEndless::NewRound()
 {
 	Serial = Round->Serial;
-	Marks.Reset(); Sparks.Reset(); Shows.Reset(); Places.Reset(); Swaps.Reset(); Looks.Reset();
-	// A saved round brings its towers and their worth before this. Only those of the last round go.
+	Marks.Reset(); Sparks.Reset(); Shows.Reset(); Places.Reset(); Swaps.Reset();
+	// A saved round brings its towers, their worth and their looks before this. Only those of the last round go.
 	for (auto It = Worth.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
+	for (auto It = Looks.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
 	Shout = FReactionShout(); Seen = 0; LastReaction = -100; Tidied = 0; Trying = EReaction::Num;
 	ReadTables();
 	if (Panel) Panel->Open(false);
@@ -156,6 +157,16 @@ FIntPoint AEndless::LookOf(const ARoundGame* Game, const ATowerActor& T)
 	// The car drives through the fan's wind tunnel, so once it's there it has to be seen.
 	const int32 Main = T.Info->Name == "GiantFan" && T.Tier[1] >= 4 ? 1 : FMath::Max(L.Main, 0);
 	return Main == 0 ? FIntPoint(Real.X, 2) : FIntPoint(2, Real.Y);
+}
+
+int32 AEndless::Leads(const ATowerActor& T) const { const FPathLook* L = Looks.Find(&T); return L ? L->Main : INDEX_NONE; }
+
+void AEndless::SetLeads(ATowerActor& T, int32 Path)
+{
+	if (Path < 0 || Path > 1 || T.Tier[Path] <= 2) return;
+	Looks.Add(&T, FPathLook{ Path, T.Tier[Path] >= 6 });
+	const FIntPoint Look = LookOf(Round, T);
+	T.ShowTiers(Look.X, Look.Y);
 }
 
 void AEndless::AddWorth(const ATowerActor& T, int32 Xp) { Worth.FindOrAdd(&T) += Xp; }

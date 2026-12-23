@@ -234,7 +234,11 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsKnockedOut());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank, or when Whistler rescues again
-		if (const AEndless* E = AEndless::Of(&R)) One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost, less what coupons saved
+		if (const AEndless* E = AEndless::Of(&R))
+		{
+			One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost, less what coupons saved
+			One->SetNumberField(TEXT("leads"), E->Leads(*T)); // the path that came first shows, when both are long
+		}
 		All.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("towers"), All);
@@ -390,7 +394,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		// The shorter path first, or the longer one would close it.
 		const int32 First = Want[0] <= Want[1] ? 0 : 1;
 		for (const int32 Path : { First, 1 - First }) while (T->Tier[Path] < Want[Path] && T->CanUpgrade(Path)) T->Upgrade(Path);
-		if (AEndless* E = AEndless::Of(&R); E && Worth) E->AddWorth(*T, Worth);
+		if (AEndless* E = AEndless::Of(&R)) { if (Worth) E->AddWorth(*T, Worth); E->SetLeads(*T, FMath::RoundToInt32(Num(One, TEXT("leads"), -1.0, 1.0, -1.0))); }
 		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, FMath::Max(T->BarSize(), 0.f));
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) T->HurtTower(T->MaxHealth * 2.f);

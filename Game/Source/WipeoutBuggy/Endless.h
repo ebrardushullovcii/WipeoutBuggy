@@ -66,6 +66,9 @@ public:
 	static bool BothPaths(const ARoundGame* Game) { return SideTiers(Game, 0) > 0; }
 	/** Which finished shape a tower shows. There are no models for two long paths. */
 	static FIntPoint LookOf(const ARoundGame* Game, const ATowerActor& T);
+	/** Which path came first, for a saved round. INDEX_NONE while both are short. */
+	int32 Leads(const ATowerActor& T) const;
+	void SetLeads(ATowerActor& T, int32 Path);
 	/** A chest found nothing left to improve. */
 	static void FullChest(ARoundGame* Game);
 	/** Somebody has just been hurt. Remembers what the hit left on them, and plans a reaction. */
