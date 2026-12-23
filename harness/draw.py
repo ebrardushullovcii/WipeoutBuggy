@@ -76,7 +76,8 @@ def moment(ground, m, title):
         dot(d, cm(s), 6 if s.get("most", 1) < 600 else 11, color(s["kind"]))
     for t in m.get("towers", []):
         p = cm(t)
-        d.regular_polygon((p[0], p[1], 19), 6, fill="#868e96" if t.get("out") else "#087f5b", outline="white", width=3)
+        full = "#e8590c" if max(t["a"], t["b"]) >= 6 else "#087f5b" if t["a"] + t["b"] >= 3 else "#74b89e"
+        d.regular_polygon((p[0], p[1], 19), 6, fill="#868e96" if t.get("out") else full, outline="white", width=3)
         label(d, (p[0], p[1] + 30), f"{t['kind']} {t['a']}/{t['b']}", 17)
     if "car" in who:
         c = who["car"]

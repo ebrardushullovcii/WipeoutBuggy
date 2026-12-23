@@ -110,16 +110,18 @@ def changed(old, new):
 # What the robot in RoundTest.cpp can be told. "game" ones are its own, the others are made from them.
 # By itself it stops at 9 towers, or 5 and 15 for car and tower, however much XP it has. The owner wants three to four times as many by the end of a round
 # (23 December), and there is enough XP for them, so players here go on building. "like the game's robot" still stops where the robot does.
-MANY = {"mixed": {"towers": 30, "per_wave": 2}, "car": {"towers": 12, "per_wave": 0.8}, "tower": {"towers": 35, "per_wave": 2.5}, "idle": {}}
+# At the end of a map there should be about 30 towers, half of them fully upgraded and the rest about half, and on the car about 4 weapons with their mini
+# evolution or 1 or 2 merged ones (also 23 December). mixed, tower and expert play towards that: "full" and "weapons" are the plan in Rounds.cpp.
+MANY = {"mixed": {"towers": 30, "per_wave": 2, "full": 15, "weapons": 4}, "car": {"towers": 12, "per_wave": 0.8}, "tower": {"towers": 35, "per_wave": 2.5, "full": 17, "weapons": 4}, "idle": {}}
 PLAYERS = {
     "mixed": ("mixed", {}), "car": ("car", {}), "tower": ("tower", {}), "idle": ("idle", {}),
     "rammer": ("car", {"towers": 0, "per_wave": 0, "fight": 1, "keep_away": 0, "chests": 0, "stars": 0.2}),
     "driver": ("car", {"towers": 0, "per_wave": 0, "fight": 1, "keep_away": 6, "chests": 1, "stars": 0.3}),
     "builder": ("tower", {"fight": 0.02, "keep_away": 14, "chests": 0.1, "stars": 1.3}),
-    "beginner": ("mixed", {"skill": 0.15, "careless": 0.5, "chests": 0.4, "towers": 18, "per_wave": 1.2}),
-    "expert": ("mixed", {"skill": 0.95, "chests": 0.9, "towers": 35, "per_wave": 2.5}),
+    "beginner": ("mixed", {"skill": 0.15, "careless": 0.5, "chests": 0.4, "towers": 18, "per_wave": 1.2, "weapons": 0}),
+    "expert": ("mixed", {"skill": 0.95, "chests": 0.9, "towers": 35, "per_wave": 2.5, "full": 17}),
 }
-KNOBS = {"skill": "skill", "towers": "towers", "towers per wave": "per_wave", "stars": "stars", "fight": "fight", "keep away": "keep_away", "chests": "chests", "careless": "careless"}
+KNOBS = {"skill": "skill", "towers": "towers", "towers per wave": "per_wave", "stars": "stars", "fight": "fight", "keep away": "keep_away", "chests": "chests", "careless": "careless", "full towers": "full", "weapons": "weapons"}
 
 
 def player(text, into):

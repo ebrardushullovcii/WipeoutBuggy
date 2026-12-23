@@ -69,6 +69,17 @@ def tower_costs(tables):
     return worth
 
 
+# What the owner wants at the end of a map (23 December): about 30 towers, half of them fully upgraded and the rest about half,
+# and on the car about 4 weapons with their mini evolution, or 1 or 2 merged ones.
+WANTED = {"towers": 30, "full": 15, "half": 15, "evolved": 4, "merged": 1}
+
+
+def wanted_cost(tables):
+    """What those towers cost at these prices, if nothing came for free: an average tower, half of them at 6/2 and half at 3/1."""
+    worth, kinds = tower_costs(tables), ("WaterCannon", "Freezer", "GiantFan", "LightningTower")
+    return sum(WANTED["full"] * worth(k + " 6/2")[1] + WANTED["half"] * worth(k + " 3/1")[1] for k in kinds) / len(kinds)
+
+
 def look(job, rows):
     """The numbers of one variant."""
     fine = [r for r in rows if r.get("result") not in ("crashed", "couldn't start", "took too long to work out")]
@@ -97,6 +108,15 @@ def look(job, rows):
             kind, xp = worth(t)
             cost[kind] += xp / n
             builds[kind] += 1
+    ends = [r["stood"][-1][1:] for r in fine if r.get("stood")]
+    out["stood"] = [mean(e[i] for e in ends) for i in range(6)] if ends else None
+    out["car_there"] = sum(e[4] >= WANTED["evolved"] or e[5] >= WANTED["merged"] for e in ends)
+    by_wave = defaultdict(list)
+    for r in fine:
+        for s in r.get("stood", []):
+            by_wave[s[0]].append(s[1:])
+    out["stood_by"] = {w: [mean(s[i] for s in v) for i in (0, 1, 2, 4, 5)] for w, v in sorted(by_wave.items())}
+    out["wanted_cost"] = wanted_cost(tables_of(job))
     out["damage_by"] = dict(sorted(by.items(), key=lambda x: -x[1]))
     out["carried"], out["tower_xp"], out["towers"] = carried, dict(cost), {a: b / n for a, b in builds.items()}
     # ---- what went well with what
@@ -191,6 +211,10 @@ def one(x, waves):
         print("  Damage for each XP a tower is worth: " + ", ".join(f"{a} {x['damage_by'].get('tower ' + a, 0) / c:.1f}" for a, c in sorted(x["tower_xp"].items(), key=lambda k: -x["damage_by"].get("tower " + k[0], 0) / max(k[1], 1)) if c))
     if x["built"][0]:
         print(f"  Towers: {x['built'][0]:.0f} at the end with {x['tiers'][0]:.1f} upgrades each, {x['xp_left'][0]:,.0f} of {x['xp_earned'][0]:,.0f} XP unspent")
+    if x["stood"] and not x["timed"]:
+        n, full, half, low, evolved, merged = x["stood"]
+        print(f"  Against the target: {n:.0f} of {WANTED['towers']} towers, {full:.1f} of {WANTED['full']} full, {half:.1f} half, {low:.1f} low. On the car {evolved:.1f} of {WANTED['evolved']} evolved weapons, {merged:.1f} merged, enough in {x['car_there']} of {x['rounds']} rounds")
+        print(f"  Those towers are worth {sum(x['tower_xp'].values()):,.0f} XP with their free upgrades, the target's {x['wanted_cost']:,.0f}")
     if x["tank_lost_by"]:
         print(f"  The tank lost {x['tank_lost'][0]:.0f} to {top(x['tank_lost_by'])}")
     if x["car_lost_by"]:
@@ -199,6 +223,8 @@ def one(x, waves):
     if sum(fell):
         print("  They fell, in tenths of the road from the sea to the tank: " + " ".join(pct(v / sum(fell)) for v in fell))
     if waves and x["waves"]:
+        if x["stood"] and not x["timed"]:
+            print("  Towers (full, half) and evolved + merged weapons after each wave: " + ", ".join(f"{w} {a:.0f} ({b:.0f}, {c:.0f}) {d:.0f}+{e:.0f}" for w, (a, b, c, d, e) in x["stood_by"].items()))
         print("  Wave  rounds  seconds  beaten  at once  tank after  car after  XP earned  XP left  last fifth  who got to the tank")
         for w in x["waves"]:
             print(f"  {w['wave']:4}  {w['rounds']:6}  {w['seconds']:7.0f}  {w['kills']:6.0f}  {w['peak']:7.0f}  {w['tank_to']:9.0f}%  {w['car_to']:9.0f}  {w['xp_earned']:9.0f}  {w['xp_to']:7.0f}  {pct(sum(w['fell_at'][8:]) / (sum(w['fell_at']) or 1)):>10}  " + ", ".join(f"{v:.1f} {a}" for a, v in list(w["reached"].items())[:3] if v >= 0.05))

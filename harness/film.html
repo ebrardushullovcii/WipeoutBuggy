@@ -11,7 +11,7 @@
   canvas { max-width: 100%; max-height: 100%; object-fit: contain; }
   button, select { font: inherit; background: #495057; color: inherit; border: 0; border-radius: 6px; padding: 7px 14px; min-width: 76px; }
   input { flex: 1; min-width: 200px; accent-color: #ffd43b; }
-  .kind { display: inline-flex; align-items: center; gap: 6px; } .kind i { width: 11px; height: 11px; border-radius: 50%; }
+  .kind { display: inline-flex; align-items: center; gap: 6px; } .kind i { width: 11px; height: 11px; border-radius: 50%; border: 1px solid white; }
 </style>
 <header><h1 id="title"></h1><span id="now"></span><span id="legend" style="display:flex;gap:12px;flex-wrap:wrap"></span></header>
 <main><canvas id="map"></canvas></main>
@@ -23,15 +23,16 @@ const X = x => (x - D.left) * D.scale, Y = y => (-y - D.top) * D.scale;
 let towers = []; const stands = D.frames.map(f => towers = f[7] || towers);
 $('title').textContent = `${D.title}, ${D.result}`; $('time').max = D.frames.length - 1;
 function text(s, x, y, size) { G.font = `600 ${size}px system-ui`; G.textAlign = 'center'; G.lineWidth = 5; G.strokeStyle = '#212529'; G.strokeText(s, x, y); G.fillStyle = 'white'; G.fillText(s, x, y); }
+const shade = (a, b, up) => !up ? '#868e96' : Math.max(a, b) >= 6 ? '#e8590c' : a + b >= 3 ? '#087f5b' : '#74b89e';
 function draw() {
   const i = Math.floor(at), f = D.frames[i], n = D.frames[Math.min(i + 1, D.frames.length - 1)], k = at - i;
   G.drawImage(ground, 0, 0);
   if (D.tank) { G.fillStyle = '#1864ab'; G.strokeStyle = 'white'; G.lineWidth = 4; G.beginPath(); G.rect(X(D.tank[0]) - 28, Y(D.tank[1]) - 28, 56, 56); G.fill(); G.stroke(); text(Math.round(f[2]) + '%', X(D.tank[0]), Y(D.tank[1]) + 7, 20); }
   const count = {}; G.lineWidth = 1.5;
   for (let j = 0; j < f[6].length; j += 4) { const [kind, x, y, health] = f[6].slice(j, j + 4); count[kind] = (count[kind] || 0) + 1; G.beginPath(); G.arc(X(x), Y(y), 7, 0, 7); G.fillStyle = D.colors[kind]; G.globalAlpha = .45 + .55 * health / 100; G.fill(); G.globalAlpha = 1; G.strokeStyle = 'white'; G.stroke(); }
-  for (const [t, x, y, a, b, up] of stands[i]) { G.beginPath(); for (let e = 0; e < 6; ++e) G.lineTo(X(x) + 19 * Math.cos(e * Math.PI / 3), Y(y) + 19 * Math.sin(e * Math.PI / 3)); G.closePath(); G.fillStyle = up ? '#087f5b' : '#868e96'; G.fill(); G.lineWidth = 3; G.strokeStyle = 'white'; G.stroke(); text(`${D.towers[t]} ${a}/${b}`, X(x), Y(y) + 40, 17); }
+  for (const [t, x, y, a, b, up] of stands[i]) { G.beginPath(); for (let e = 0; e < 6; ++e) G.lineTo(X(x) + 19 * Math.cos(e * Math.PI / 3), Y(y) + 19 * Math.sin(e * Math.PI / 3)); G.closePath(); G.fillStyle = shade(a, b, up); G.fill(); G.lineWidth = 3; G.strokeStyle = 'white'; G.stroke(); text(`${D.towers[t]} ${a}/${b}`, X(x), Y(y) + 40, 17); }
   const c = f[5], m = n[5], a = -c[2] * Math.PI / 180; G.save(); G.translate(X(c[0] + (m[0] - c[0]) * k), Y(c[1] + (m[1] - c[1]) * k)); G.rotate(a); G.beginPath(); G.moveTo(26, 0); G.lineTo(-16, 14); G.lineTo(-8, 0); G.lineTo(-16, -14); G.closePath(); G.fillStyle = '#ffd43b'; G.fill(); G.lineWidth = 3; G.strokeStyle = 'black'; G.stroke(); G.restore();
-  $('now').textContent = `Wave ${f[1]}, ${Math.floor(f[0] / 60)}:${String(Math.floor(f[0] % 60)).padStart(2, '0')}, tank ${Math.round(f[2])}%, car ${c[4]}, ${c[3]} m/s, ${f[3]} XP, ${f[4]} beaten`;
+  $('now').textContent = `Wave ${f[1]}, ${Math.floor(f[0] / 60)}:${String(Math.floor(f[0] % 60)).padStart(2, '0')}, tank ${Math.round(f[2])}%, car ${c[4]}, ${c[3]} m/s, ${f[3]} XP, ${f[4]} beaten, ${stands[i].length} towers: ${stands[i].filter(t => Math.max(t[3], t[4]) >= 6).length} full (orange), ${stands[i].filter(t => Math.max(t[3], t[4]) < 6 && t[3] + t[4] >= 3).length} half`;
   $('legend').replaceChildren(...Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([kind, many]) => { const s = document.createElement('span'), dot = document.createElement('i'); s.className = 'kind'; dot.style.background = D.colors[kind]; s.append(dot, `${many} ${D.kinds[kind]}`); return s; }));
   const e = D.events.filter(e => e[0] <= f[0] && e[0] > f[0] - 6).pop(); $('event').textContent = e ? `${e[2]} ${e[3]}` : ''; $('time').value = i;
 }

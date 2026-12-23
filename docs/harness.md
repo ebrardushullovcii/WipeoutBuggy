@@ -83,7 +83,7 @@ It's the game's own test robot, and you can bend it.
 | `rammer`, `driver`, `builder` | Only rams, only drives and fights, only builds |
 | `beginner`, `expert` | Less and more skill. The beginner also builds and chooses carelessly |
 
-**How many towers they build:** the game's own robot stops at 9 towers (5 and 15 for `car` and `tower`), however much XP it has. Here, `mixed` goes on to 30, `car` to 12, `tower` and `expert` to 35, and `beginner` to 18, because the owner wants three to four times as many by the end of a round. `towers 40, towers per wave 3` changes both. `like the game's robot: yes` keeps the robot's 9.
+**They play towards the owner's target** for the end of a map: about 30 towers, half of them fully upgraded and the rest about half, and on the car about 4 evolved weapons or 1 or 2 merged ones. `mixed` builds up to 30 towers over the round, brings all of them to half first and then finishes 15. It saves up for expensive upgrades, puts its cards into 4 weapons and takes the effects that evolve them. `tower` and `expert` do the same with 35 towers. `towers 24, towers per wave 1.5, full towers 8, weapons 3` changes the plan, and `weapons 0` leaves the shopping to the game's own robot. `car` and `beginner` have no plan and stop at 12 and 18 towers. `like the game's robot: yes` plays exactly like the robot in Unreal, which stops at 9.
 
 Add numbers to any of them: `player: mixed, skill 0.4, fight 0.5, keep away 6, chests 0.3, careless 0.3`. Or tastes: `likes SharkPack`, `avoids WhaleDrop`, `builds only Freezer GiantFan`, `path WaterCannon b`.
 
@@ -103,6 +103,7 @@ rounds: 40
 - **"Not chance"** means 95% sure. With many variants and many numbers, one in twenty looks sure by accident, so play a surprise again with `--seed 1000`.
 - With fewer than 8 rounds everything is called a hint.
 - **`-w` shows every wave:** who got to the tank on which road, what the tank lost to whom, and how many fell in the last fifth of their road. If nobody gets that far, the tank isn't in danger.
+- **"Against the target"** shows how close the end of the round is to what the owner wants (see "Who plays"). Full means a path at 6, half at least 3 upgrades, low fewer. The line below it compares what the towers are worth with what the target costs at these prices. `-w` shows how it grows from wave to wave. A weapon counts as evolved once it's at its last level with the right effect, also while its new trick isn't switched on in the game.
 - **Damage for each XP a tower is worth** also depends on where it stands and what else shoots there. For a fair duel, use a fixed crowd as in `tower-duel.txt`.
 
 ## Is it the real game?
