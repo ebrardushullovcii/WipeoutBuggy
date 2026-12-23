@@ -30,7 +30,7 @@ index 208cf56..2e19395 100644
  	if (!bBack && !bWrong) return false;
  
 diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
-index 1d38099..36448c7 100644
+index d458700..28e74c6 100644
 --- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
 +++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
 @@ -59,6 +59,9 @@ namespace
@@ -73,7 +73,7 @@ index 79879ac..7c93b9f 100644
  	{ TEXT("ShirtCannon"), TEXT("topps"), TEXT("13"), TEXT("Enemies in his shirts fight for you"), { TEXT("Damage"), TEXT("Team"), TEXT("Reach") }, { 2, 2, 4 }, { { TEXT("A bigger team"), 0x0C8784, { { 2, 3, 4 }, { 3, 3, 4 }, { 4, 5, 4 }, { 5, 5, 4 }, { 6, 7, 4 }, { 8, 10, 4 } } }, { TEXT("Stronger players"), 0xE86A1C, { { 3, 2, 4 }, { 4, 2, 4 }, { 6, 3, 4 }, { 7, 4, 4 }, { 8, 5, 4 }, { 10, 7, 4 } } } } },
 +	{ TEXT("Signpost"), TEXT("norbert"), TEXT("14"), TEXT("Sends them past your other towers"), { TEXT("Detour"), TEXT("Damage"), TEXT("Reach") }, { 4, 1, 4 }, { { TEXT("Longer detours"), 0x3C9A3A, { { 5, 1, 4 }, { 6, 1, 4 }, { 8, 2, 4 }, { 8, 3, 4 }, { 9, 4, 4 }, { 10, 5, 6 } } }, { TEXT("Bring a bus"), 0xF24A22, { { 4, 2, 4 }, { 4, 3, 4 }, { 4, 6, 4 }, { 5, 7, 4 }, { 5, 9, 4 }, { 5, 10, 10 } } } } },
 diff --git a/data/README.md b/data/README.md
-index 62a9396..ead77b6 100644
+index 3284c32..eb442b5 100644
 --- a/data/README.md
 +++ b/data/README.md
 @@ -443,6 +443,15 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
@@ -93,7 +93,7 @@ index 62a9396..ead77b6 100644
  
  ## Walking grids
 diff --git a/data/tower_stats.csv b/data/tower_stats.csv
-index 5280eb3..2893f95 100644
+index 90d3c2c..ca81d82 100644
 --- a/data/tower_stats.csv
 +++ b/data/tower_stats.csv
 @@ -599,3 +599,52 @@ ShirtCannon_StarSigning_6_BossSeconds,ShirtCannon,StarSigning,6,BossSeconds,Set,
@@ -188,11 +188,11 @@ index 5983646..b53ac2a 100644
  Tower_ShirtCannon,Tower,ShirtCannon,Stars,7,Coast,
 +Tower_Signpost,Tower,Signpost,Stars,9,Coast,
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
-index dad4c22..9ed7fca 100644
+index 76e94b0..b5c46b0 100644
 --- a/docs/how-to-run.md
 +++ b/docs/how-to-run.md
 @@ -112,6 +112,7 @@ Blue lines differ from the default.
- | Auntie Ouch | The urchins at any tier, fill or clear the ground, eight on your bumper, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
+ | Auntie Ouch | The urchins at any tier, fill or clear the ground, three on your bumper, any of her moves, an urchin, Big Sister or the beanbag in front of you, everybody near you hops, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
  | Sublet | The hermit crab at any tier, follow me, go home, his best trick right now, 25 surfers for him, how far he goes, how fast he walks, how long he follows you, and a line along his way |
  | Tank Topps | The shirt cannon at any tier, a shirt for everyone near you, his best trick right now, 25 surfers for him, how many are on the team, how long a shirt lasts, how hard the team hits, how many on the whole map, and one team member who never changes back |
 +| Norbert | The signpost at any tier, point where your car looks, one bus now, his best trick right now, 25 surfers for him, how far they walk, how many follow a sign, how often one surfer believes him, and lines where the detours go |

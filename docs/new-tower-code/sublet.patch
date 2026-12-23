@@ -1,11 +1,11 @@
 diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
-index 3825c18..c9218b1 100644
+index 90c0899..779a1b7 100644
 --- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
 +++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
 @@ -52,6 +52,10 @@ namespace
  			// ---- Auntie Ouch. No sounds of her own yet
  			{ "OuchVoice", { { TEXT("mother_call"), .5f, 1.1f } } }, { "OuchSend", { { TEXT("small_voice_cheer"), .5f, 1.3f } } }, { "OuchStep", { { TEXT("surfer_voice_hurt"), .6f, 1.2f }, { TEXT("bubble_pop") } } }, { "OuchLift", { { TEXT("duck_out"), 1.f, 1.2f } } },
- 			{ "OuchSister", { { TEXT("small_voice_cheer"), 1.f, .7f } } }, { "OuchSchool", { { TEXT("whale_fall") }, { TEXT("small_voice_cheer"), 1.f, 1.3f, .4f } } }, { "OuchSitDown", { { TEXT("ballet_appear") } } }, { "OuchSitPop", { { TEXT("whale_flop"), 1.f, 1.2f } } }, { "OuchOut", { { TEXT("tower_knocked") } } },
+ 			{ "OuchBell", { { TEXT("pinball_bumper"), .8f, .5f } } }, { "OuchSister", { { TEXT("small_voice_cheer"), 1.f, .7f } } }, { "OuchSchool", { { TEXT("whale_fall") }, { TEXT("small_voice_cheer"), 1.f, 1.3f, .4f } } }, { "OuchSitDown", { { TEXT("ballet_appear") } } }, { "OuchSitPop", { { TEXT("whale_flop"), 1.f, 1.2f } } }, { "OuchOut", { { TEXT("tower_knocked") } } },
 +			// ---- Sublet. No sounds of his own yet
 +			{ "SubletVoice", { { TEXT("pinchy_boost"), .5f, .7f } } }, { "SubletRise", { { TEXT("walkabout_rise") } } }, { "SubletStep", { { TEXT("tiny_step"), 1.f, 1.2f, 0.f, .5f } } }, { "SubletSlam", { { TEXT("crab_pinch"), 1.f, .7f }, { TEXT("tiny_smash"), .5f, 1.3f } } }, { "SubletSits", { { TEXT("whale_flop") } } },
 +			{ "SubletKeys", { { TEXT("pinchy_win"), 1.f, .8f } } }, { "SubletRoll", { { TEXT("surfer_bonk") } } }, { "SubletPot", { { TEXT("palm_throw") } } }, { "SubletHotel", { { TEXT("van_doors_open") }, { TEXT("van_doors_close"), 1.f, 1.f, .6f } } }, { "SubletChute", { { TEXT("ufo_drop"), 1.f, 1.2f } } },
@@ -43,7 +43,7 @@ index 776257e..2280783 100644
  	{ TEXT("UrchinNursery"), TEXT("ouch"), TEXT("11"), TEXT("Sleeping urchins in the sand"), { TEXT("Damage"), TEXT("Urchins"), TEXT("Reach") }, { 2, 3, 3 }, { { TEXT("Urchins everywhere"), 0xF2B01E, { { 2, 5, 3 }, { 3, 5, 4 }, { 4, 7, 4 }, { 6, 7, 5 }, { 7, 9, 6 }, { 9, 10, 6 } } }, { TEXT("Steps that hurt"), 0x6656D6, { { 3, 3, 3 }, { 4, 3, 3 }, { 6, 4, 3 }, { 7, 4, 3 }, { 9, 5, 3 }, { 10, 5, 3 } } } } },
 +	{ TEXT("HermitCrab"), TEXT("sublet"), TEXT("12"), TEXT("Walks to the enemies himself"), { TEXT("Damage"), TEXT("Speed"), TEXT("Reach") }, { 2, 3, 5 }, { { TEXT("Bigger houses, harder hits"), 0xE86A1C, { { 3, 3, 5 }, { 4, 3, 5 }, { 6, 3, 5 }, { 7, 3, 5 }, { 9, 3, 5 }, { 10, 3, 5 } } }, { TEXT("Faster and farther"), 0x3C9A3A, { { 2, 5, 5 }, { 3, 5, 7 }, { 5, 8, 7 }, { 6, 8, 8 }, { 7, 9, 8 }, { 9, 10, 10 } } } } },
 diff --git a/data/README.md b/data/README.md
-index 563a59e..43dcde1 100644
+index 143c41b..2e245ab 100644
 --- a/data/README.md
 +++ b/data/README.md
 @@ -428,6 +428,14 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
@@ -62,7 +62,7 @@ index 563a59e..43dcde1 100644
  
  ## Walking grids
 diff --git a/data/tower_stats.csv b/data/tower_stats.csv
-index 82f4920..a52c8a0 100644
+index 4d9e063..66fbc97 100644
 --- a/data/tower_stats.csv
 +++ b/data/tower_stats.csv
 @@ -510,3 +510,53 @@ UrchinNursery_SharpLessons_6_SitSeconds,UrchinNursery,SharpLessons,6,SitSeconds,
@@ -158,13 +158,13 @@ index 9e25254..5c3dbb3 100644
  Tower_UrchinNursery,Tower,UrchinNursery,Stars,4,Coast,
 +Tower_HermitCrab,Tower,HermitCrab,Stars,2,Coast,
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
-index 5fd99f4..a4c7cb0 100644
+index 6178820..13e906e 100644
 --- a/docs/how-to-run.md
 +++ b/docs/how-to-run.md
 @@ -110,6 +110,7 @@ Blue lines differ from the default.
  | Max Volume | The speaker at any tier, a tape for you, a tape for every tower, all the way up, how strong his boosts are, how far he reaches, how long tapes play, how often and how close you have to pass, whether boosts add up, who wears a sweatband and where it sits, lines to everybody he reaches, how loud he talks, and how much of the damage came from him |
  | New towers | For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha: all five for free, the best trick of the closest one, knock it out, repair it, how hard they hit, how often they do things, how far they reach |
- | Auntie Ouch | The urchins at any tier, fill or clear the ground, eight on your bumper, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
+ | Auntie Ouch | The urchins at any tier, fill or clear the ground, three on your bumper, any of her moves, an urchin, Big Sister or the beanbag in front of you, everybody near you hops, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
 +| Sublet | The hermit crab at any tier, follow me, go home, his best trick right now, 25 surfers for him, how far he goes, how fast he walks, how long he follows you, and a line along his way |
  | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
  | Effects | Every effect at any level |
