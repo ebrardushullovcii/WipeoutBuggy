@@ -83,6 +83,8 @@ It's the game's own test robot, and you can bend it.
 | `rammer`, `driver`, `builder` | Only rams, only drives and fights, only builds |
 | `beginner`, `expert` | Less and more skill. The beginner also builds and chooses carelessly |
 
+**How many towers they build:** the game's own robot stops at 9 towers (5 and 15 for `car` and `tower`), however much XP it has. Here, `mixed` goes on to 30, `car` to 12, `tower` and `expert` to 35, and `beginner` to 18, because the owner wants three to four times as many by the end of a round. `towers 40, towers per wave 3` changes both. `like the game's robot: yes` keeps the robot's 9.
+
 Add numbers to any of them: `player: mixed, skill 0.4, fight 0.5, keep away 6, chests 0.3, careless 0.3`. Or tastes: `likes SharkPack`, `avoids WhaleDrop`, `builds only Freezer GiantFan`, `path WaterCannon b`.
 
 ## Reading the results

@@ -107,14 +107,17 @@ def changed(old, new):
 
 # ---------------------------------------------------------------- players
 
-# What the robot in RoundTest.cpp can be told. "game" ones are its own three, the others are made from them.
+# What the robot in RoundTest.cpp can be told. "game" ones are its own, the others are made from them.
+# By itself it stops at 9 towers, or 5 and 15 for car and tower, however much XP it has. The owner wants three to four times as many by the end of a round
+# (23 December), and there is enough XP for them, so players here go on building. "like the game's robot" still stops where the robot does.
+MANY = {"mixed": {"towers": 30, "per_wave": 2}, "car": {"towers": 12, "per_wave": 0.8}, "tower": {"towers": 35, "per_wave": 2.5}, "idle": {}}
 PLAYERS = {
     "mixed": ("mixed", {}), "car": ("car", {}), "tower": ("tower", {}), "idle": ("idle", {}),
     "rammer": ("car", {"towers": 0, "per_wave": 0, "fight": 1, "keep_away": 0, "chests": 0, "stars": 0.2}),
     "driver": ("car", {"towers": 0, "per_wave": 0, "fight": 1, "keep_away": 6, "chests": 1, "stars": 0.3}),
     "builder": ("tower", {"fight": 0.02, "keep_away": 14, "chests": 0.1, "stars": 1.3}),
-    "beginner": ("mixed", {"skill": 0.15, "careless": 0.5, "chests": 0.4}),
-    "expert": ("mixed", {"skill": 0.95, "chests": 0.9}),
+    "beginner": ("mixed", {"skill": 0.15, "careless": 0.5, "chests": 0.4, "towers": 18, "per_wave": 1.2}),
+    "expert": ("mixed", {"skill": 0.95, "chests": 0.9, "towers": 35, "per_wave": 2.5}),
 }
 KNOBS = {"skill": "skill", "towers": "towers", "towers per wave": "per_wave", "stars": "stars", "fight": "fight", "keep away": "keep_away", "chests": "chests", "careless": "careless"}
 
@@ -342,6 +345,7 @@ def build(lines, name, beside=Path()):
             known(k, tables, "towers")
         state["picked"] = state["kinds"] = kinds
         job["state"] = state
+        job["player"] = {**MANY[job["style"]], **job["player"]}
     elif first > 1:
         raise Wrong("the game's own robot starts with wave 1")
     if "film" in one:

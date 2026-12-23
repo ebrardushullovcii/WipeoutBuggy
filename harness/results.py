@@ -81,6 +81,8 @@ def look(job, rows):
     out["lost_in"] = Counter(r["wave"] for r in fine if not won(r))
     for key in ("tank", "car", "least_car", "seconds", "kills", "peak", "car_damage", "tower_damage", "item_damage", "tank_lost", "car_lost", "xp_earned", "xp_left", "chests", "repairs", "knocked_out", "resets", "speed", "air_percent"):
         out[key] = (mean(r.get(key, 0) or 0 for r in fine), spread(r.get(key, 0) or 0 for r in fine))
+    stand = [[sum(map(int, t.split()[1].split("/"))) for t in r.get("towers", [])] for r in fine]
+    out["built"], out["tiers"] = (mean(map(len, stand)), spread(map(len, stand))), (sum(map(sum, stand)) / max(sum(map(len, stand)), 1), 0)
     # ---- who did the damage. The car's by weapon, the towers' by kind
     by, carried, cost, builds = defaultdict(float), Counter(), defaultdict(float), Counter()
     worth = tower_costs(tables_of(job))
@@ -187,6 +189,8 @@ def one(x, waves):
         print(f"  Most of it: {top(x['damage_by'], 8)}")
     if x["tower_xp"]:
         print("  Damage for each XP a tower is worth: " + ", ".join(f"{a} {x['damage_by'].get('tower ' + a, 0) / c:.1f}" for a, c in sorted(x["tower_xp"].items(), key=lambda k: -x["damage_by"].get("tower " + k[0], 0) / max(k[1], 1)) if c))
+    if x["built"][0]:
+        print(f"  Towers: {x['built'][0]:.0f} at the end with {x['tiers'][0]:.1f} upgrades each, {x['xp_left'][0]:,.0f} of {x['xp_earned'][0]:,.0f} XP unspent")
     if x["tank_lost_by"]:
         print(f"  The tank lost {x['tank_lost'][0]:.0f} to {top(x['tank_lost_by'])}")
     if x["car_lost_by"]:
@@ -232,7 +236,7 @@ def compare(a, b):
         text += f"{'won just as often' if not d else 'the difference in wins could be chance'} ({d * 100:+.0f} points, anything from {lo * 100:+.0f} to {hi * 100:+.0f}). To see a difference of 10 points it takes about {enough(0.1)} rounds each."
     print(text)
     sure = []
-    for key, name in (("tank", "tank left"), ("least_car", "car at its lowest"), ("tank_lost", "tank lost"), ("car_lost", "car lost"), ("seconds", "seconds"), ("car_damage", "car's damage"), ("tower_damage", "towers' damage"), ("xp_earned", "XP earned"), ("kills", "beaten")):
+    for key, name in (("built", "towers"), ("tank", "tank left"), ("least_car", "car at its lowest"), ("tank_lost", "tank lost"), ("car_lost", "car lost"), ("seconds", "seconds"), ("car_damage", "car's damage"), ("tower_damage", "towers' damage"), ("xp_earned", "XP earned"), ("kills", "beaten")):
         (m1, s1), (m2, s2) = a[key], b[key]
         if abs(m2 - m1) > math.hypot(s1, s2) and abs(m2 - m1) > 0.02 * max(abs(m1), 1):
             sure.append(f"{name} {m1:,.0f} to {m2:,.0f}")
