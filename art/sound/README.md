@@ -1,0 +1,468 @@
+# Wipeout Buggy sound
+
+234 effects in 826 files and 10 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+
+**Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
+
+## How to use the tables
+
+- Files are 48 kHz, 16 bit WAV. Effects are mono, music is stereo.
+- `effects/name_01.wav`, `_02` and so on are versions of the same sound. Pick one at random, never the same twice in a row. A sound with one version has no number.
+- When the Versions column names something, such as "by tower", don't pick at random. The notes say which number belongs to what. "Step up" means play them in order. In `sounds.csv` that is `VersionPer`.
+- **Loudness** is in LUFS and is already in the file. Play everything at volume 1.0 and the mix is right. Effects are measured on their loudest 0.4 s, loops and music as a whole.
+- **At once** is the most copies that may play. When it's full, skip the new one, and keep the ones closest to the camera.
+- **Gap** is the shortest time between two starts of the same sound, over all sources together.
+- **Pitch** is the random change for each play.
+- **!** marks sounds that must always be heard. They may push out others.
+- `sounds.csv` has the same facts for import.
+
+## Mix
+
+- Everything together is about -14.5 LUFS in an early fight and -12.5 in a late one with a boss. Turn the main output down by 2 dB and put a limiter at -1 dB behind it.
+- **Turn the engine down by 8 dB.** `EngineSound.cpp` is louder than the whole soundtrack as it is.
+- Use 24 effect voices in total, loops not counted. When they are full, skip everything except sounds marked **!**. Drop far sounds first.
+- 3D sounds: full volume up to 15 m, then down to silence at 120 m, with less treble far away. Music, menus, XP, the start and clear signals and `beach_loop` are 2D.
+- In the building view, silence all 3D sounds and keep `beach_loop`.
+
+## Timing
+
+Sounds that follow an animation start on the frame named in the notes. Where a sound has to hit at a certain moment, that moment was measured in the file and is within 0.025 s of the clip. If a clip plays faster or slower, change the pitch of the sound by the same factor.
+
+## Six weapons at once
+
+Every weapon has its own place, so any six work together. `source/fight.py` plays a late fight and measures it. If you add or change one, keep it in its place:
+
+| Weapon | Its place | Rhythm |
+|---|---|---|
+| Whale, meteor | Deep boom | Rare |
+| Bubble tuba | One low note that fits the music, 75 to 200 Hz | Every 2 s |
+| Beach ball | Rubber, 150 to 350 Hz, lower as it grows | Bounces |
+| Personal wave | Soft water, 250 to 900 Hz | Every 1.5 s |
+| Tornado | A howl going round, 400 to 900 Hz, and a rattling zipper | Long |
+| Coconut mortar | Dry wood, 500 to 1400 Hz | Every 3 s |
+| Rubber ducks | Squeaks, 700 to 1800 Hz | In groups |
+| Boomerang | Chopped swish, 1.2 to 2.5 kHz | Long |
+| Sharks | Teeth, 1.5 to 3 kHz | Very short |
+| Fire | Snaps, 1.5 to 5 kHz | Long |
+| Loud speakers | A round doof, 80 to 110 Hz, with a tiny run of lights on top | On the beat |
+| Disco ball | A funk groove in time with the battle music | 2 to 3 s |
+| Harpoon chain | Barks, 400 to 800 Hz, and rattling links on top | Every 2 s |
+| Giant octopus | A flat wet slap, 400 Hz to 2 kHz | Every 1.3 s |
+
+Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
+
+## Music in the game
+
+1. Start all five battle layers together and in sync, with 2 to 5 silent. Change only their volume.
+2. **When:** play layer 1 on the last hit of `wave_start`, 2.05 s after it begins. Open a layer on the next bar (every 1.5 s) with a 0.05 s fade, and close it over 3 s.
+3. **How wild:** surfers near the buggy or tank ÷ 100, plus 0.3 if the tank was hit in the last 5 s. Layer 2 from 0.15, layer 3 from 0.4, layer 4 from 0.75. Keep a layer open for at least 12 s. The last rush opens all four.
+   **Boss:** layer 5 comes on with the bar after `van_entrance` or `tiny_entrance`, whatever the other layers do, and keeps 1 to 3 on. It goes off over 3 s when the boss is beaten.
+4. **Building view:** cross to `music_build` over 0.6 s at the same position. Both are 72 s long and share the beat and the scale, so the cross stays in time. The chords differ, so keep it short.
+5. **All clear:** on the next bar, fade the battle music in 0.06 s and play `wave_clear`.
+
+6. **Races:** start `music_race` on GO. **Title, garage and map:** `music_title`.
+
+These numbers are proposals, tested in the demo mix but not in the game.
+
+## The race
+
+1. **Start:** play `race_countdown`. 3, 2, 1 and GO are 1.0 s apart. Start `music_race` on the same sample as GO. `race_crowd_loop` runs at the gate, `race_crowd_cheer` comes at GO.
+2. **Rivals:** each vehicle has its own `_engine_loop`, `_pass` and `ram_` sounds: `dart` is the rocket surfboard, `float` the flamingo kart, `tug` the shark boat. Behind the camera an engine is 4 dB louder than in front.
+3. **Ramming:** `_light` up to 5 m/s difference in speed, `_hit` from 5 to 12, `_off` above that or when a racer leaves the road. Play the sound of the rival, `car_hit` only when you lose health.
+4. **Bridges:** `bridge_creak` (1.6 s), `bridge_fall` (0.9 s), `bridge_crash`, and `bridge_flat` if somebody was under it. If a bridge falls sooner, cut the creak, not the fall.
+5. **Finish:** 300 m before the line `race_final` on the next bar (every 1.333 s), then `race_final_loop` in time with the music. On the line stop both and play `race_finish_win` or `race_finish_lose`.
+
+The speeds and distances are proposals.
+
+## Effects
+
+### Buggy
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `personal_wave` | The buggy's starting weapon rolls out, levels 1 and 2. Play on every shot. | 8 | no | 1.0 s | -27 | 2 | - | ±8% | Every 1.3 to 1.8 s for the whole round, so it stays soft and low. Never play the same version twice in a row |
+| `personal_wave_big` | The same weapon from level 3: a second wave and later a full ring. Use instead of the small one. | 6 | no | 1.2 s | -25 | 2 | - | ±8% |  |
+| `car_hit` **!** | A surfer hits the buggy. | 6 | no | 0.2 s | -22.5 | 2 | 150 ms | ±8% |  |
+| `car_critical` **!** | The buggy drops to 30 health or less. Once, then start the loop. | 1 | no | 1.3 s | -18 | 1 | - | - |  |
+| `car_critical_loop` | Runs quietly while the buggy has 30 health or less. | 1 | yes | 2.4 s | -33 | 1 | - | - |  |
+| `car_wrecked` **!** | The buggy falls apart and the round is lost. | 1 | no | 3.8 s | -14 | 1 | - | - | Start music_lose 1.8 s later |
+| `car_repair` | The drive-thru garage works on the buggy. Exactly 4 s, like the repair. | 1 | no | 4.0 s | -21 | 1 | - | - | Stop with a 0.2 s fade if the player leaves early |
+| `car_repair_done` | The buggy is as good as new. | 1 | no | 1.1 s | -18 | 1 | - | - |  |
+| `boost_full` | Your boost is full. | 3 | no | 0.6 s | -25 | 1 | 3000 ms | ±2% | 2D, with the pulsing surfboard. Not again before half of it was used |
+
+### Weapons
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `shark_bite` | Shark pack: one shark jumps and snaps. | 10 | no | 0.5 s | -28.5 | 3 | 110 ms | ±9% | Start on frame 9 of Shark_Bite, the teeth close 0.2 s later. The huge shark of level 5: pitch 0.7 |
+| `ball_throw` | Beach ball: the air pump spits a ball out. | 4 | no | 0.3 s | -28 | 2 | 80 ms | ±6% | With the Pump clip |
+| `ball_bounce` | Beach ball: it bounces off a surfer or the ground. | 8 | no | 0.3 s | -29.5 | 3 | 70 ms | ±5% | The ball grows: pitch 1.0 for the first bounce, then 0.95 times that for each hit, down to 0.6 |
+| `mortar_fire` | Coconut mortar: a coconut leaves the bamboo tube. | 5 | no | 0.5 s | -26 | 3 | 90 ms | ±6% | On frame 3 of Mortar_Fire |
+| `mortar_fall` | Coconut mortar: the coconut comes down. Only for the one closest to you. | 3 | no | 0.6 s | -34 | 1 | 500 ms | ±5% | Start 0.6 s before it lands |
+| `mortar_land` | Coconut mortar: the coconut cracks open in the crowd. | 7 | no | 0.4 s | -24.5 | 3 | 90 ms | ±8% |  |
+| `duck_out` | Duck army: a duck drops out of the gumball machine. | 5 | no | 0.5 s | -30 | 2 | 90 ms | ±6% |  |
+| `duck_march_loop` | Duck army: the ducks waddle along. One loop for all ducks. | 1 | yes | 4.0 s | -38 | 1 | - | - | Fade out when the last duck is gone |
+| `duck_boom` | Duck army: a duck blows up next to surfers. | 8 | no | 0.5 s | -25 | 3 | 100 ms | ±8% | The giant duck of level 5: pitch 0.65 |
+| `boomerang_throw` | Boomerang surfboard: the glove throws it. | 4 | no | 0.5 s | -28 | 2 | 90 ms | ±6% | On frame 6 of Catcher_Throw |
+| `boomerang_loop` | Boomerang surfboard: it spins through the air. One loop per board, up to 3. | 1 | yes | 2.0 s | -34 | 3 | - | - | In 3D on the board. Pitch 0.95, 1.0 and 1.06 for three boards |
+| `boomerang_catch` | Boomerang surfboard: back in the glove. | 4 | no | 0.2 s | -28 | 2 | 90 ms | ±6% |  |
+| `whale_fall` | Whale drop: Belly Flo falls from the sky. | 2 | no | 1.1 s | -25 | 2 | 300 ms | ±4% | Exactly 1.0 s: start on frame 1 of Whale_Drop. whale_flop follows on the landing |
+| `whale_flop` **!** | Whale drop: the belly flop. Her peg pops off, she sprays, plugs it and takes a bow. | 3 | no | 2.5 s | -17 | 1 | 300 ms | ±4% | On frame 31 of Whale_Drop. Turn the music down by 2 dB for 0.8 s |
+| `whale_exit` | Whale drop: she jumps back up and the stuck surfers peel off. | 2 | no | 1.1 s | -23 | 1 | 300 ms | ±4% | On frame 89 of Whale_Drop |
+| `tornado_start` | Tornado drift: the spin cycle lets go of a tornado. | 2 | no | 1.1 s | -23.5 | 2 | 300 ms | ±5% | 1.0 s, with Tornado_Appear |
+| `tornado_loop` | Tornado drift: the pink tornado hunts. One loop per tornado. | 1 | yes | 4.0 s | -28 | 2 | - | - | In 3D on the tornado, for 4 to 6 s. Fade in 0.3 s, fade out 0.3 s |
+| `tornado_end` | Tornado drift: out of wind. The boxers drop, the sock lands on top. | 3 | no | 1.1 s | -28 | 2 | 300 ms | ±6% | 1.25 s, with Tornado_Vanish |
+| `washer_loop` | Tornado drift: the washing machine on the roof spins while you drift. | 1 | yes | 2.1 s | -36 | 1 | - | - | Fade in and out 0.2 s |
+| `bubble_blow` | Bubble blower: the pufferfish toots, a bubble leaves the tuba. | 6 | no | 0.7 s | -26 | 2 | 200 ms | - | Start on frame 8 of Tuba_Blow. No random pitch, the notes fit the music. One toot per shot, however many bubbles |
+| `bubble_pop` | Bubble blower: a bubble pops and drops its surfer. | 7 | no | 0.1 s | -31 | 3 | 70 ms | ±10% | On frame 4 of Bubble_Pop |
+| `meteor_fall` | Meteor landing: a little meteor comes down with you (level 3 and up). | 3 | no | 0.7 s | -29 | 2 | 150 ms | ±6% | Start 0.7 s before it lands |
+| `meteor_land` | Meteor landing: your landing, or a meteor hits. Higher jumps: louder by up to 3 dB. | 5 | no | 1.1 s | -21 | 2 | 120 ms | ±6% | On frame 1 of Footprint_Stomp. It replaces the landing thump from the game's code |
+| `meteor_rex` | Meteor landing: the tiny T-rex roars. About 1 landing in 3. | 4 | no | 0.5 s | -29 | 1 | 2500 ms | ±5% | 0.25 s after the landing |
+| `fire_start` | Fire trail: the flip-flop slaps the hot sauce and the exhaust lights up. | 4 | no | 0.8 s | -25 | 1 | 200 ms | ±6% | Start on frame 5 of Sauce_Slap, when the boost begins |
+| `fire_loop` | Fire trail: the road burns behind you. One loop for the whole trail, at its closest point. | 1 | yes | 5.0 s | -33 | 1 | - | - | Fade in 0.2 s, fade out 0.8 s after the last flame. Louder close to the camera |
+| `speaker_beat` | Loud speakers: the bass lands on the woofer and the bass drops. | 8 | no | 0.6 s | -25.5 | 2 | 250 ms | - | On frame 1 of Speakers_Beat. No random pitch, the notes fit the music. If it can wait up to 0.19 s for the next half beat of the battle music, it grooves. Level 4 and 5: pitch 0.84 |
+| `speaker_loud` | Loud speakers: surfers cover their ears. About 1 in 8. | 5 | no | 0.4 s | -28 | 2 | 450 ms | ±10% |  |
+| `disco_start` | Disco ball: the armadillo curls up, shoots into the sky and opens as the ball. | 2 | no | 1.4 s | -22 | 1 | 1000 ms | - | With Dillo_Tuck, Disco_Rise follows after 0.5 s. Start disco_loop 1.125 s in, on a beat of the battle music if you can |
+| `disco_loop` **!** | Disco ball: everybody has to dance. | 1 | yes | 3.0 s | -25 | 1 | - | - | 3 s, two bars of the battle music. Turn the music down by 3 dB while it plays, fade out 0.15 s. Play Disco_Party and the dance clips at speed 1.33, then every hop is on the beat |
+| `disco_voice` | Disco ball: a dancing surfer: 'ooh', 'uh-huh', 'yeah'. About 1 in 6. | 6 | no | 0.4 s | -26 | 2 | 375 ms | ±7% |  |
+| `disco_end` | Disco ball: the party is over. He drops back onto the car, dizzy. | 2 | no | 1.9 s | -25 | 1 | 1000 ms | ±4% | With Disco_Fall, Dillo_Dizzy follows after 0.8 s |
+| `harpoon_fire` | Harpoon chain: the kennel fires a dachshund on an anchor chain. | 6 | no | 0.5 s | -26 | 2 | 90 ms | ±6% | On frame 5 of Kennel_Fire. One for all dogs of a shot, 0.1 s apart at most two |
+| `harpoon_bite` | Harpoon chain: he bites a surfer by the shorts and doesn't let go. | 7 | no | 0.4 s | -26 | 3 | 90 ms | ±8% | On frame 7 of Dog_Bite |
+| `harpoon_drag_loop` | Harpoon chain: a surfer is dragged over the sand behind the car. One loop for all of them. | 1 | yes | 2.1 s | -30 | 1 | - | - | While anyone hangs on a chain, 1 to 1.6 s. Fade in 0.05 s, out 0.15 s |
+| `harpoon_home` | Harpoon chain: reeled in, back into the kennel. | 5 | no | 0.8 s | -28 | 2 | 120 ms | ±6% | Start on frame 1 of Kennel_Home, the clonk comes 0.25 s later |
+| `octopus_swat` | Giant octopus: a fly swatter as big as a car comes down. | 9 | no | 0.7 s | -29 | 3 | 100 ms | ±7% | Start on frame 7 of Arm_Swat, the slap is on frame 13, 0.25 s later. Made from his animation script before the model was finished, so check the timing once |
+| `octopus_bored` | Giant octopus: 'hmm'. He turns a page. About 1 swat in 10. | 4 | no | 1.0 s | -28 | 1 | 5000 ms | ±5% | During Octopus_Read |
+
+### Super weapons
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `pinball_fire` | Pinball: the machine on the roof shoots five balls. | 3 | no | 1.1 s | -26 | 1 | 400 ms | - | On frame 1 of Machine_Fire, the balls leave from 0.3 to 0.7 s |
+| `pinball_bounce` | Pinball: a giant ball bounces off the ground or a crowd. | 8 | no | 0.4 s | -30.5 | 3 | 90 ms | ±4% | On frame 1 of Boing_Bounce |
+| `pinball_bumper` | Pinball: a surfer is hit and scores. The bells climb with every hit. | 8, step up | no | 0.2 s | -31 | 3 | 60 ms | - | Versions 1 to 8 are notes going up. Play the next one for each hit of a shot and stay on 8. Back to 1 with pinball_fire |
+| `pinball_bonk` | Pinball: Bonk, the board with the clown nose, hits somebody. | 5 | no | 0.2 s | -26 | 2 | 110 ms | ±6% | On frame 1 of Bonk_Bounce |
+| `pinball_kid` | Pinball: a surfer stuffed into a beach ball bounces along. | 6 | no | 0.2 s | -30 | 3 | 120 ms | ±8% | On every second landing of BallKid_Bounce |
+| `tsunami_wave` | Tsunami: a ring of water and ten whales roll out from the buggy. | 8 | no | 1.7 s | -23 | 2 | - | ±5% | On every shot, 1.5 s apart, instead of personal_wave_big. As soft as that one on purpose |
+| `tsunami_cheer` | Tsunami: the whales are proud of their stadium wave. About 1 ring in 5. | 3 | no | 1.0 s | -25 | 1 | 4000 ms | - | 0.6 s after the wave |
+| `tsunami_ride` | Tsunami: surfers are carried off on the ring and love it. | 5 | no | 0.8 s | -28 | 2 | 500 ms | ±9% |  |
+
+### Loot
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `loot_drop` **!** | A loot box lands on the map. | 3 | no | 0.9 s | -21 | 2 | 200 ms | ±4% | On touchdown. Everyone may hear it, quieter from far away |
+| `loot_idle` | The box clacks its teeth while it waits. For the closest box only. | 4 | no | 0.3 s | -30 | 1 | 1500 ms | ±5% | On frame 34 of Loot_Idle, every second time |
+| `loot_open` **!** | The box shakes, bursts open and rolls its tongue out. Three bubbles rise. | 2 | no | 2.6 s | -17 | 1 | 300 ms | - | On frame 1 of Loot_Open. The burst comes after 1.08 s. Turn the battle music down by 8 dB until the choice is made |
+| `loot_choose` | You take one of the three: the sticker grows and dives into its slot. | 3 | no | 1.2 s | -20 | 1 | 200 ms | - | 0.78 s to the slot. No sound of its own for the two signs that fall |
+| `loot_rare` | A rare find among the three. | 1 | no | 1.4 s | -19 | 1 | - | - | When its sign flies out. Plays instead of the epic one, never both |
+| `loot_epic` **!** | An epic find: everybody claps. | 1 | no | 2.6 s | -16.5 | 1 | - | - | When its sign flies out |
+| `loot_merge` **!** | Two maxed weapons and the right effect become a super weapon. | 1 | no | 5.0 s | -13 | 1 | - | - | The three stickers meet after 0.9 s, the name lands at 1.15 s. Turn the music down by 10 dB for 4 s |
+| `chest_appear` **!** | A chest has appeared somewhere: 'yoo-hoo'. | 3 | no | 1.0 s | -19 | 1 | 1000 ms | - | 2D, panned to its side. Together with loot_drop in 3D |
+| `chest_hurry_loop` **!** | The chest is about to leave: its teeth tick like a clock. | 1 | yes | 1.0 s | -26 | 1 | - | - | For the closest chest, in its last 10 s. Pitch 1.0, then 1.3 in the last 4 s. 3D, but never below half volume while the arrow to it shows |
+| `chest_gone` | Too late: the chest shuts and hops off. | 2 | no | 1.2 s | -21 | 1 | 500 ms | ±3% |  |
+
+### Surfers
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `surfer_bonk` | Any hit on a surfer that doesn't beat them. | 10 | no | 0.2 s | -25 | 4 | 45 ms | ±10% | The most frequent sound of all. Above the limit, skip new ones instead of cutting old ones |
+| `surfer_slide` | A surfer slips on soapy water or ice, or gets pushed back. | 6 | no | 0.5 s | -29 | 3 | 120 ms | ±10% |  |
+| `surfer_wipeout` | A surfer is beaten: they go down with a splash. | 10 | no | 0.7 s | -23 | 5 | 50 ms | ±9% | In big crowds this is the main reward sound |
+| `surfer_voice_hurt` | A short 'ow' or 'oof' on some hits. About 1 hit in 6. | 8 | no | 0.2 s | -26 | 2 | 220 ms | ±12% |  |
+| `surfer_voice_wipeout` | A tumbling 'waaah' when a surfer is beaten. About 1 wipeout in 4. | 8 | no | 0.7 s | -25 | 2 | 300 ms | ±12% |  |
+| `surfer_voice_cheer` | Surfers land from the ship, start an attack or hit something. Now and then. | 6 | no | 0.5 s | -28 | 2 | 600 ms | ±12% |  |
+| `surfer_voice_cold` | A shivering 'brrr' when a surfer is slowed or frozen. About 1 in 5. | 4 | no | 0.6 s | -28 | 2 | 500 ms | ±10% |  |
+| `crowd_far` | A crowd in the distance. Volume follows how many surfers are near the camera. | 1 | yes | 20.0 s | -34 | 1 | - | - | Fade in from 5 surfers, full at 40 |
+| `crowd_big` | A big crowd close by. Fade it in on top of the far one. | 1 | yes | 16.0 s | -29 | 1 | - | - | Fade in from 40 surfers, full at 150 |
+| `surfer_voice_hot` | Hot feet: 'hoo, hah, hee' on the burning road. About 1 surfer in 6. | 6 | no | 0.5 s | -27 | 2 | 350 ms | ±11% |  |
+
+### Enemies
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `kite_fly_loop` | A kite surfer in the air: the ray flutters, the cords hum. | 1 | yes | 4.8 s | -28 | 3 | - | - | In 3D on the kite. For the 3 closest ones, the others are silent |
+| `kite_voice` | A kite surfer whoops up in the sky, so you look up. | 5 | no | 1.0 s | -23 | 1 | 1800 ms | ±8% | When kites come near, then every 4 to 7 s while any are close |
+| `kite_attack` | A kite surfer dives and kicks. | 4 | no | 0.8 s | -24 | 2 | 200 ms | ±6% | Start on frame 5 of Attack, the kick lands 0.4 s later |
+| `kite_hit` | A kite surfer is hit and spins on the cords. | 5 | no | 0.4 s | -26 | 2 | 120 ms | ±9% |  |
+| `kite_fall` | A kite surfer drops out of the sky, screaming happily. | 5 | no | 1.6 s | -23 | 2 | 250 ms | ±7% | When Fall begins. Stop it with a 0.05 s fade when they reach the ground and play kite_crash |
+| `kite_crash` | Head first into the sand. Then the underpants snap back. | 4 | no | 1.7 s | -21 | 2 | 200 ms | ±5% | On frame 1 of Crash. The snap comes on frame 34 |
+| `goose_honk` **!** | The furious goose is coming. This is the warning: you hear it before you see it. | 7 | no | 0.5 s | -18 | 2 | 350 ms | ±4% | Every 1.2 to 2 s from 60 m away, in 3D, from the side it comes from. Full volume up to 30 m. Every 0.6 s closer than 12 m |
+| `goose_run_loop` **!** | Big wet feet, a rattling bucket and a panting goose. | 1 | yes | 2.4 s | -25 | 2 | - | - | In 3D on the goose, up to 45 m. Speed 1.0 is 13 m/s |
+| `goose_bite` **!** | The goose bites the buggy. | 4 | no | 0.7 s | -21 | 2 | 200 ms | ±6% | Start on frame 5 of Attack, the beak closes 0.27 s later |
+| `goose_hit` | The knight on the goose is hit: his bucket rings. | 5 | no | 0.2 s | -23 | 2 | 120 ms | ±7% |  |
+| `goose_wipeout` **!** | The goose somersaults, the knight lands on his bucket, an egg comes out. | 2 | no | 2.6 s | -17.5 | 1 | 400 ms | ±4% | On frame 1 of Wipeout. The knight lands on frame 22, the egg on frame 46 |
+| `carrier_walk_loop` | Nine kids in one coat pretend to be an adult. They mumble and shush each other. | 1 | yes | 4.8 s | -28 | 2 | - | - | In 3D, for the 2 closest ones |
+| `carrier_attack` | The whole stack slams its sleeves down. | 3 | no | 1.0 s | -22 | 2 | 200 ms | ±6% | Start on frame 6 of Attack, the slam comes 0.5 s later |
+| `carrier_hit` | The coat is hit: somebody inside says ow. | 6 | no | 0.3 s | -25 | 2 | 100 ms | ±8% |  |
+| `carrier_burst` **!** | The coat swells, pops, and nine small surfers fly out. | 4 | no | 1.9 s | -18 | 2 | 250 ms | ±4% | On frame 1 of Burst, the pop is on frame 15 |
+| `small_voice_hurt` | A small surfer is hit: a tiny 'eep'. About 1 hit in 6. | 8 | no | 0.2 s | -28 | 2 | 200 ms | ±10% |  |
+| `small_voice_wipeout` | A small surfer is beaten: a tumbling squeal, then a giggle. About 1 in 5. | 7 | no | 0.8 s | -27 | 2 | 300 ms | ±10% |  |
+| `small_voice_cheer` | Small surfers run in: 'yiii', 'yahoo', 'nanana'. | 7 | no | 0.4 s | -29 | 2 | 500 ms | ±10% |  |
+| `small_run_loop` | Lots of little feet. One loop for all small surfers. | 1 | yes | 3.0 s | -35 | 1 | - | - | Fade in from 3 of them, full at 15 |
+| `small_wipeout` | A small surfer lands on their bum, then their own board bonks them. | 7 | no | 0.7 s | -26 | 3 | 90 ms | ±9% | On frame 15 of Wipeout, the bonk comes 0.37 s later |
+| `small_slap` | A small surfer slaps the ground with the board. | 5 | no | 0.1 s | -28 | 2 | 110 ms | ±8% | On frame 13 of Attack |
+
+### Tower breakers
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `breaker_step` | A tower breaker stomps along. | 8 | no | 0.4 s | -25 | 3 | 110 ms | ±6% | Every 0.33 s per breaker, on both steps of Run. For the 3 closest ones |
+| `breaker_growl` **!** | A breaker has picked a tower: a cocky 'hrrm'. | 5 | no | 0.7 s | -21 | 1 | 1500 ms | ±6% | When one comes within 40 m of a tower, then about every 5 s |
+| `breaker_smash` **!** | A breaker winds up and slams both fists into a tower. | 5 | no | 1.4 s | -18.5 | 2 | 180 ms | ±5% | On frame 1 of Attack, the hit comes on frame 25. Includes the tower's own crack, so don't add tower_hit |
+| `breaker_hit` | A tower breaker is hit: solid muscle. | 6 | no | 0.3 s | -25 | 3 | 80 ms | ±7% |  |
+| `breaker_voice_hurt` | 'Hey!' and 'oof' from a tower breaker. About 1 hit in 6. | 5 | no | 0.3 s | -23 | 1 | 400 ms | ±7% |  |
+| `breaker_wipeout` **!** | A tower breaker is beaten: he flips over and lands like a piano. | 5 | no | 1.9 s | -19 | 2 | 150 ms | ±5% | On frame 1 of both wipeouts, he lands 0.87 s later |
+
+### Boss: surf van
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `van_entrance` **!** | Party Wave jumps off a ramp, lands and honks. | 1 | no | 3.0 s | -14 | 1 | - | - | On frame 1 of Entrance, it lands on frame 13. Start music_battle_5_boss on the next bar |
+| `van_horn` | The van honks now and then, about every 8 s. | 3 | no | 1.3 s | -21 | 1 | 4000 ms | - |  |
+| `van_drive_loop` **!** | The van drives. In 3D on the van. | 1 | yes | 4.0 s | -26 | 1 | - | - | Pitch 0.85 when it stands still, 1.0 at 11 m/s, 1.35 when it rams |
+| `van_doors_open` **!** | The van kneels, the hatches lift and the ramps drop: surfers are coming. | 1 | no | 1.4 s | -18 | 1 | - | - | On frame 1 of Doors_Open, the ramps hit the ground on frame 23 |
+| `van_drop` | A surfer jumps off the ramp. | 5 | no | 0.5 s | -26 | 2 | 110 ms | ±8% | For each surfer that leaves |
+| `van_doors_close` | The ramps and hatches slam shut. | 1 | no | 1.0 s | -20 | 1 | - | - | On frame 1 of Doors_Close |
+| `van_ram` **!** | The van is about to ram you: engine up, hand to a fist, then it shoots forward. | 2 | no | 2.2 s | -15 | 1 | - | - | On frame 1 of Ram, it strikes on frame 38. The rising part is the warning to dodge |
+| `van_ram_hit` **!** | The ram hits the buggy. | 2 | no | 0.8 s | -16 | 1 | 500 ms | ±5% |  |
+| `van_hit` | A shot hits the van's armor. | 7 | no | 0.1 s | -26 | 3 | 90 ms | ±7% |  |
+| `van_hit_weak` | A shot hits a weak spot: the engine or the open cabin. It should feel good. | 5 | no | 0.3 s | -23 | 3 | 90 ms | ±6% |  |
+| `van_breakdown` **!** | The van is beaten: the ram drops, the wheels splay, everything falls off. | 1 | no | 5.2 s | -13 | 1 | - | - | On frame 1 of Breakdown, the body drops on frame 31 |
+
+### Boss: board giant
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `tiny_entrance` **!** | Tiny plants his board, roars and shakes his fist. | 1 | no | 3.5 s | -13.5 | 1 | - | - | On frame 1 of Entrance, the board lands on frame 19. Start music_battle_5_boss on the next bar |
+| `tiny_step` **!** | Tiny's flip-flops. | 6 | no | 0.8 s | -19.5 | 2 | 300 ms | ±5% | Every 0.8 s, on frames 1 and 25 of Walk. Shake the camera a little when he is closer than 25 m |
+| `tiny_block` | A shot hits the NOPE board: no damage worth mentioning. | 7 | no | 0.3 s | -24 | 3 | 90 ms | ±7% |  |
+| `tiny_hurt` | A shot hits his sunburn: 'ow!'. About 1 hit in 5, tiny_hit for the others. | 6 | no | 0.4 s | -20 | 1 | 500 ms | ±5% |  |
+| `tiny_hit` | A shot hits Tiny himself. | 6 | no | 0.4 s | -24 | 3 | 90 ms | ±7% |  |
+| `tiny_smash` **!** | The board goes overhead, then comes down up to 14 m in front of him. | 2 | no | 3.0 s | -13.5 | 1 | - | - | On frame 1 of Smash, the hit is on frame 47. The groan and the rising wind are the warning |
+| `tiny_stunned_loop` **!** | Tiny sees stars: his front and back are open. | 1 | yes | 4.0 s | -24 | 1 | - | - | With Stunned. Two loops of the clip |
+| `tiny_wipeout` **!** | Tiny slips, surfs his own board and belly-flops. The gull lands on him. | 1 | no | 5.3 s | -12.5 | 1 | - | - | On frame 1 of Wipeout, the belly flop is on frame 46 |
+
+### Water cannon
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `cannon_shot` | The tower fires. All tiers of Flood, and Pressure before tier 3. | 8 | no | 0.6 s | -24 | 4 | 60 ms | ±7% | Twin barrels: play two versions 90 ms apart. Monster waves: pitch 0.85 |
+| `cannon_splash` | The shot lands on the road. | 8 | no | 0.8 s | -25 | 4 | 60 ms | ±9% |  |
+| `cannon_wave` | A rolling wave runs down the road (Flood tiers 4 and 5). | 5 | no | 1.8 s | -22 | 3 | 150 ms | ±7% | Tier 5: pitch 0.85 |
+| `cannon_jet` | One cutting shot through a line (Pressure tiers 3 to 5). | 6 | no | 0.6 s | -23 | 3 | 80 ms | ±6% |  |
+| `cannon_beam_start` | The Boss Melter's beam opens. Start the loop with it, 0.15 s fade in. | 1 | no | 0.7 s | -21 | 2 | - | - |  |
+| `cannon_beam_loop` | The beam while it hits. | 1 | yes | 4.0 s | -27 | 2 | - | - | It hits harder over time: raise pitch from 1.0 to 1.25 |
+| `cannon_beam_end` | The beam stops. Fade the loop out over 0.1 s. | 1 | no | 0.9 s | -26 | 2 | - | - |  |
+| `cannon_flood` **!** | The Tsunami Machine floods the whole road, every 16 s. | 2 | no | 6.0 s | -16 | 1 | - | - | Turn the music down by 4 dB for 3 s |
+
+### Freezer
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `freezer_breath` | The penguin breathes out cold air: its normal attack. | 6 | no | 0.8 s | -25.5 | 3 | 80 ms | ±7% |  |
+| `freezer_freeze` | A surfer or group freezes solid. | 6 | no | 0.6 s | -25 | 3 | 90 ms | ±9% |  |
+| `freezer_shatter` | Frozen surfers break free or burst into ice. | 6 | no | 0.7 s | -23 | 3 | 80 ms | ±9% |  |
+| `freezer_snowball_throw` | The penguin throws its giant snowball (Blizzard tier 3). | 3 | no | 0.7 s | -23 | 2 | 150 ms | ±7% |  |
+| `freezer_snowball_loop` | The snowball rolls down the road. | 1 | yes | 4.0 s | -26 | 2 | - | - |  |
+| `freezer_snowball_hit` | The snowball bursts. | 4 | no | 0.7 s | -21 | 2 | 120 ms | ±8% |  |
+| `freezer_ice_age` **!** | Ice Age: the whole map freezes (Blizzard tier 6). | 1 | no | 3.1 s | -16 | 1 | - | - | Turn the music down by 4 dB for 3 s |
+
+### Giant fan
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `fan_gust` | Gusto blows: his normal shot. | 6 | no | 1.0 s | -23 | 2 | 120 ms | ±6% | Every 2 s. From Hurricane 2: pitch 0.85 |
+| `fan_blades_loop` | The blades turn. For the closest fan only. | 1 | yes | 3.0 s | -37 | 1 | - | - | Hurricane 6: pitch 0.75 |
+| `fan_lift` | Small surfers are lifted, then dropped (Hurricane 3 to 5). | 4 | no | 1.6 s | -24 | 2 | 200 ms | ±6% | They hit the ground after 1.2 s |
+| `fan_tornado_start` | A tornado leaves the top of his head (Hurricane 4 and up). | 2 | no | 1.3 s | -22 | 2 | 200 ms | ±5% | Every 9 s |
+| `fan_tornado_loop` | Gusto's tornadoes chase the crowd. Deeper and wider than the one from the buggy. | 1 | yes | 4.0 s | -27 | 2 | - | - | In 3D on the tornado, for 10 s. Fade in 0.3 s, fade out 0.6 s |
+| `fan_category6` **!** | Category 6: a whole road of surfers flies into the sea. | 1 | no | 6.6 s | -14 | 1 | - | - | Every 18 s. Turn the music down by 4 dB for 4 s |
+| `fan_boost` | Tailwind 1: driving past fills your boost. | 3 | no | 0.8 s | -21 | 1 | 500 ms | ±3% |  |
+| `fan_jump` | Tailwind 2: the springs throw you much higher. | 3 | no | 0.9 s | -20 | 1 | 300 ms | ±4% |  |
+| `fan_pull` | Tailwind 3: the big horn sucks a flyer out of the sky. | 4 | no | 1.4 s | -23 | 2 | 200 ms | ±6% | Ends with the kite in the horn, after 0.95 s |
+| `fan_launch` **!** | Tailwind 4: the wind tunnel shoots the buggy across the map. | 2 | no | 2.4 s | -15.5 | 1 | 1000 ms | ±3% | The shot comes after 0.5 s |
+| `fan_circus_start` **!** | Tailwind 6: Flying Circus, the buggy takes off. | 1 | no | 2.3 s | -16 | 1 | - | - | Then fan_circus_loop for 9 s |
+| `fan_circus_loop` **!** | The carousel organ plays while you fly. | 1 | yes | 6.0 s | -25 | 1 | - | - | 6 s, four bars of the battle music. Start it on a bar if you can. Turn the music down by 3 dB |
+
+### Lightning tower
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `bolt_zap` | Livewire's normal shot. | 8 | no | 0.3 s | -24 | 3 | 80 ms | ±6% | Every 1.4 to 2 s |
+| `bolt_jump` | The spark hops on to the next surfer. | 6 | no | 0.1 s | -30 | 3 | 55 ms | ±5% | 70 ms after the zap, one per hop. Each hop 6% higher |
+| `bolt_wet` | Storm 3: a wet surfer shocks everyone nearby. | 4 | no | 0.4 s | -25 | 2 | 110 ms | ±6% |  |
+| `bolt_big` **!** | Overcharge 3 and up: one huge bolt from the horns. | 5 | no | 0.8 s | -19 | 2 | 200 ms | ±5% | Overcharge 5 and 6: pitch 0.9 |
+| `bolt_stun` | Overcharge 2: the surfers it hits see stars. | 4 | no | 0.8 s | -28 | 2 | 180 ms | ±5% |  |
+| `bolt_idle_loop` | The coil hums and Livewire's teeth chatter. For the closest one only. | 1 | yes | 3.0 s | -38 | 1 | - | - |  |
+| `bolt_cloud_loop` | Storm 4 and up: rain falls from the clouds. One loop for all clouds. | 1 | yes | 6.0 s | -34 | 1 | - | - |  |
+| `bolt_cloud` | Storm 4 and up: a cloud strikes the road. | 6 | no | 0.4 s | -25 | 2 | 150 ms | ±7% | Every 1.2 s per cloud |
+| `bolt_big_bang` **!** | Big Bang: one strike hits every surfer on the map. | 1 | no | 5.8 s | -13.5 | 1 | - | - | Every 22 s, the strike comes after 1.1 s. Turn the music down by 6 dB for 3 s |
+| `bolt_charge_car` | Overcharge 5: the boom plugs in and your weapons fire faster. | 2 | no | 1.1 s | -19 | 1 | 1000 ms | ±3% |  |
+| `bolt_battery_loop` | Overcharge 6: the Mega Battery fills up all wave long. | 1 | yes | 4.0 s | -36 | 1 | - | - | Raise pitch from 0.7 when empty to 1.4 when full |
+| `bolt_battery_fire` **!** | The Mega Battery lets everything out at once. | 1 | no | 4.2 s | -14 | 1 | - | - | Turn the music down by 6 dB for 2.5 s |
+
+### Building
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `tower_build` | A new tower drops onto its square. | 3 | no | 0.7 s | -18.5 | 1 | 100 ms | ±3% |  |
+| `tower_upgrade` | A normal upgrade: tiers 1, 2, 4 and 5. | 3 | no | 1.1 s | -18.5 | 1 | 100 ms | ±3% |  |
+| `tower_transform_3` **!** | The big change at tier 3. | 1 | no | 2.8 s | -16 | 1 | - | - |  |
+| `tower_transform_6` **!** | The final form at tier 6. Fits the full-screen moment. | 1 | no | 4.2 s | -13.5 | 1 | - | - | Turn the music down by 8 dB for 3.5 s |
+
+### Tower trouble
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `tower_alarm` **!** | A tower is being smashed. Heard everywhere on the map. | 2 | no | 1.1 s | -17.5 | 1 | 2500 ms | - | 2D at full volume, only panned to the side where the tower is. On the first smash, then every 6 s per tower while it goes on |
+| `tower_hit` | Other surfers hit a tower. | 6 | no | 0.2 s | -24 | 2 | 160 ms | ±7% |  |
+| `tower_knocked` **!** | A tower is knocked out: it groans, sags and switches off. | 4, by tower | no | 3.0 s | -15.5 | 1 | 300 ms | - | 1 water cannon, 2 freezer, 3 giant fan, 4 lightning tower. Other towers: 1. 2D like tower_alarm, turn the music down by 3 dB for 1.5 s |
+| `tower_down_loop` | A knocked-out tower drips, creaks and lets off steam, so you can find it. | 1 | yes | 4.0 s | -27.5 | 2 | - | - | In 3D on the tower, up to 60 m |
+| `tower_repair_park` **!** | You park next to a broken tower: the free repair. Exactly 3 s, the last second counts up. | 1 | no | 3.1 s | -20 | 1 | - | - | Start when the buggy stands still. If you leave, fade out in 0.15 s. At 3 s play tower_repair_done |
+| `tower_repair_done` **!** | The tower works again. | 2 | no | 1.6 s | -17.5 | 1 | 200 ms | - |  |
+| `tower_repair_paid` | You pay XP: the repair happens at once. | 2 | no | 2.0 s | -17.5 | 1 | 200 ms | - | On the click. The tower is fixed after 0.5 s |
+
+### Water tank
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `tank_hit` **!** | Surfers hit the tank. | 6 | no | 0.9 s | -20 | 2 | 180 ms | ±6% |  |
+| `tank_crack` **!** | A new crack: once at 70% health and again at 35%. | 2 | no | 1.6 s | -17 | 1 | - | - |  |
+| `tank_alarm_loop` **!** | The tank is leaking badly (35% or less) and a wave is running. | 1 | yes | 3.0 s | -24 | 1 | - | - | One loop is 3 s: two sobbing horn calls and a bell. After 9 s turn it down by 6 dB |
+| `tank_burst` **!** | The tank bursts and the round is lost. | 1 | no | 6.5 s | -12.5 | 1 | - | - | Stop the battle music with a 0.3 s fade and start music_lose 2.5 s later |
+
+### XP and waves
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `xp_small` | Picking up a small drop. | 5, step up | no | 0.2 s | -30 | 3 | 35 ms | ±2% | Versions are 5 notes going up. In a row of pickups play 1, 2, 3, 4, 5 and stay on 5. Start again after 0.6 s |
+| `xp_large` | Picking up a big drop. | 3 | no | 0.9 s | -23 | 2 | 120 ms | ±2% |  |
+| `wave_start` **!** | The start signal: the sign drops and the ships land. | 1 | no | 3.3 s | -16 | 1 | - | - | 2.9 s, as long as the sign hangs |
+| `wave_last_rush` **!** | LAST RUSH! drops in during the final wave. | 1 | no | 3.0 s | -15.5 | 1 | - | - |  |
+| `road_open` **!** | A new road opens. Play it at the new landing, and quieter for everyone. | 1 | no | 2.7 s | -17 | 1 | - | - |  |
+| `wave_clear` **!** | All clear: the wave is beaten. | 1 | no | 3.5 s | -16 | 1 | - | - | The battle music goes back to its first layer |
+
+### Race
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `race_item_box` | Driving through an item box. | 3 | no | 0.6 s | -20 | 2 | 80 ms | ±4% |  |
+| `race_balloon_throw` | Throwing the water balloon. | 3 | no | 0.6 s | -23 | 2 | 80 ms | ±7% |  |
+| `race_balloon_burst` | The water balloon bursts on a racer or the road. | 5 | no | 0.8 s | -20 | 3 | 60 ms | ±8% |  |
+| `race_banana_drop` | A banana board lands on the road. | 3 | no | 0.4 s | -23 | 2 | 80 ms | ±6% |  |
+| `race_banana_slip` | Someone slips on the banana board and spins. | 4 | no | 1.1 s | -20 | 2 | 120 ms | ±6% |  |
+| `race_wave_roll` | A mini wave races down the track. | 3 | no | 1.5 s | -22 | 2 | 150 ms | ±6% |  |
+| `race_wave_hit` | The mini wave carries a racer off. | 3 | no | 1.0 s | -20 | 2 | 120 ms | ±7% |  |
+| `race_gull_call` **!** | The seagull thief is on its way: a warning for whoever is hunted. | 3 | no | 1.0 s | -20 | 1 | 400 ms | ±4% |  |
+| `race_gull_grab` **!** | The seagull swoops in and steals the item. | 3 | no | 1.0 s | -20 | 1 | 200 ms | ±6% |  |
+| `race_gull_laugh` | The gull got away with it: heh heh heh. | 2 | no | 1.2 s | -22 | 1 | 600 ms | ±5% |  |
+| `race_countdown` **!** | 3, 2, 1, GO! It leads straight into the race music. | 1 | no | 4.8 s | -14.5 | 1 | - | - | 3, 2, 1 and GO are exactly 1.0 s apart, that is 3 beats of the music. Start music_race on the same sample as GO, 3.0 s in. The screen still counts every 0.9 s, change that to 1.0 s |
+| `bridge_creak` **!** | A bridge is about to drop: the warning. | 2 | no | 1.7 s | -17 | 1 | 400 ms | - | From the moment it's released until it falls, about 1.6 s. In 3D from 80 m, never below half volume for whoever is under it |
+| `bridge_fall` | The bridge comes down. | 2 | no | 1.1 s | -18 | 1 | 400 ms | ±4% | 0.9 s. Stop it when it lands and play bridge_crash |
+| `bridge_crash` **!** | The bridge lands on the road, and on whoever is below. | 2 | no | 2.9 s | -13.5 | 1 | 400 ms | - | With at least one racer under it add bridge_flat. Turn the music down by 3 dB for 1 s |
+| `bridge_flat` | Racers get flattened under a bridge. | 3 | no | 1.1 s | -20 | 1 | 400 ms | ±6% | 0.1 s after bridge_crash |
+| `race_overtake` | You gain a place. | 4, 1 to 3 random, 4 first place | no | 0.7 s | -21 | 1 | 350 ms | - | 2D. Several places at once: play it once. Use 4 when you take the lead |
+| `race_overtaken` | Somebody passes you. | 3 | no | 0.6 s | -22 | 1 | 350 ms | - | 2D. Not more often than every 0.35 s |
+| `race_final` **!** | The last meters start. | 1 | no | 2.9 s | -16.5 | 1 | - | - | 300 m before the finish, on the next bar of music_race (every 1.333 s). race_final_loop starts 2.667 s later |
+| `race_final_loop` **!** | Drums and claps on top of the race music until the finish. | 1 | yes | 2.7 s | -21 | 1 | - | - | Two bars, 2.667 s, in time with music_race. Give it the same pitch as the music. Stop at the finish line |
+| `race_finish_win` **!** | You cross the finish line first. | 1 | no | 4.0 s | -13.5 | 1 | - | - | Stop music_race in 0.06 s and play it on the line. 4 s later start music_title for the result |
+| `race_finish_lose` **!** | You cross the finish line, but not first. | 1 | no | 3.9 s | -16.5 | 1 | - | - | Stop music_race in 0.3 s. No shame in it, so it stays friendly |
+| `race_crowd_loop` | The surfers at the start and the finish: chatter, clapping, whistling. | 1 | yes | 16.0 s | -27 | 1 | - | - | In 3D at the start gate and the finish. Heard from 90 m, full at 25 m |
+| `race_crowd_cheer` | The crowd goes wild: at GO and when anyone wins. | 3 | no | 2.3 s | -19 | 1 | 1500 ms | ±4% | In 3D at the start or finish. When you win, play it too: even they are impressed |
+| `race_crowd_ooh` | The crowd goes 'ooooh' at a big hit or a falling bridge near them. | 2 | no | 1.5 s | -21 | 1 | 2500 ms | ±4% | Only within 90 m of the start or finish |
+
+### Race: rivals
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `dart_engine_loop` **!** | Rocket surfboard: thin and whiny. In 3D on the vehicle. | 1 | yes | 4.0 s | -25 | 3 | - | - | From 45 m away. Behind the camera 4 dB louder than in front, so you hear who is coming. Pitch 0.75 standing, 1.0 at 20 m/s, 1.2 with boost. Every racer 3% different |
+| `dart_pass` | Rocket surfboard races past you, or you past it. | 3 | no | 1.9 s | -21 | 2 | 250 ms | ±5% | Start 0.75 s before you are side by side, when the difference in speed is more than 4 m/s. Panned from back to front or front to back |
+| `float_engine_loop` **!** | Flamingo kart: a mower with a squeaky pool toy on it. In 3D on the vehicle. | 1 | yes | 4.0 s | -24.5 | 2 | - | - | From 45 m away. Behind the camera 4 dB louder than in front, so you hear who is coming. Pitch 0.75 standing, 1.0 at 20 m/s, 1.2 with boost. Every racer 3% different |
+| `float_pass` | Flamingo kart races past you, or you past it. | 3 | no | 1.9 s | -20.5 | 2 | 250 ms | ±5% | Start 0.75 s before you are side by side, when the difference in speed is more than 4 m/s. Panned from back to front or front to back |
+| `tug_engine_loop` **!** | Shark boat: deep, slow, with water in the hull. In 3D on the vehicle. | 1 | yes | 4.0 s | -23.5 | 2 | - | - | From 45 m away. Behind the camera 4 dB louder than in front, so you hear who is coming. Pitch 0.75 standing, 1.0 at 20 m/s, 1.2 with boost. Every racer 3% different |
+| `tug_pass` | Shark boat races past you, or you past it. | 3 | no | 1.9 s | -19.5 | 2 | 250 ms | ±5% | Start 0.75 s before you are side by side, when the difference in speed is more than 4 m/s. Panned from back to front or front to back |
+| `ram_dart_light` | You touch a rocket surfboard. | 5 | no | 0.2 s | -25 | 2 | 140 ms | ±7% | Difference in speed up to 5 m/s |
+| `ram_dart_hit` **!** | You ram a rocket surfboard: it's knocked aside easily. | 4 | no | 1.0 s | -19.5 | 2 | 200 ms | ±6% | 5 to 12 m/s |
+| `ram_dart_off` **!** | A rocket surfboard spins off the road, whistling. | 3 | no | 2.0 s | -17 | 1 | 400 ms | ±4% | 12 m/s or more. The landing comes after 1.1 s |
+| `ram_float_light` | You touch a flamingo kart: it squeaks. | 5 | no | 0.4 s | -25 | 2 | 140 ms | ±7% | Difference in speed up to 5 m/s |
+| `ram_float_hit` **!** | You ram a flamingo kart: a big rubbery squeal. | 4 | no | 1.1 s | -19.5 | 2 | 200 ms | ±6% | 5 to 12 m/s |
+| `ram_float_off` **!** | A flamingo kart flies off the road and loses its air. | 3 | no | 2.5 s | -17 | 1 | 400 ms | ±4% | 12 m/s or more. The landing comes after 1.0 s |
+| `ram_tug_light` | You touch a shark boat: you feel it more than it does. | 5 | no | 0.3 s | -24 | 2 | 140 ms | ±7% | Difference in speed up to 5 m/s |
+| `ram_tug_hit` **!** | A shark boat rams you, or you ram it: heavy steel. | 4 | no | 1.2 s | -18 | 2 | 200 ms | ±6% | 5 to 12 m/s |
+| `ram_tug_off` **!** | A shark boat goes over the edge, horn and all. | 3 | no | 2.8 s | -15.5 | 1 | 400 ms | ±4% | 12 m/s or more. The landing comes after 1.0 s |
+
+### Title and garage
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `title_logo` **!** | The logo drops in on its ropes and lands with a splash. | 1 | no | 2.6 s | -15.5 | 1 | - | - | When the animation starts, it lands after 0.48 s. Then title_honk 1 after 1.3 s. Start music_title with the splash or 2 s later |
+| `title_honk` | The car honks on the title screen. | 3, by word | no | 0.6 s | -18 | 1 | 150 ms | - | 1 HONK!, 2 QUACK!, 3 HONK HONK! |
+| `pick_car` | Each car says hello when you pick it. | 5, by car | no | 1.3 s | -19 | 1 | 150 ms | - | 1 buggy, 2 motorcycle, 3 monster truck, 4 tow truck, 5 ice cream truck. A new one cuts the last one |
+| `pick_driver` | Each driver has a little entrance. | 10, by driver | no | 1.1 s | -19.5 | 1 | 150 ms | - | 1 Nana Nitro, 2 Captain Crumbs, 3 Big Tuna, 4 DJ Coconut, 5 Pinchy, 6 Professor Puddle, 7 Tina Torque, 8 Lucky Lou, 9 Sir Floats, 10 Kevin. A new one cuts the last one |
+| `pick_difficulty` | Easy, medium or hard. | 3, by difficulty | no | 1.3 s | -19.5 | 1 | 100 ms | - | 1 easy, 2 medium, 3 hard |
+| `garage_buy` | You pay garage points and a part gets better. | 4, by part | no | 1.6 s | -18.5 | 1 | 150 ms | - | 1 engine, 2 suspension, 3 tires, 4 armor. The bar fills after 0.45 s |
+| `unlock_new` **!** | A new car, driver, tower or map is yours. | 1 | no | 4.0 s | -14.5 | 1 | - | - | The padlock opens after 0.75 s. For a car or driver, play its own pick sound 2.6 s in. Turn the music down by 8 dB for 3.5 s |
+
+### Menus
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `ui_hop` | The duck hops onto something new. | 6 | no | 0.1 s | -30 | 1 | 40 ms | ±4% | 2D. A new hop cuts the last one |
+| `ui_click` | Pressing a button. | 3 | no | 0.2 s | -25 | 1 | 60 ms | ±3% | 2D |
+| `ui_back` | Going back or closing. | 2 | no | 0.2 s | -26 | 1 | 60 ms | ±3% | 2D |
+| `ui_denied` | You can't afford that. Together with the shaking button. | 2 | no | 0.4 s | -22 | 1 | 150 ms | ±2% | 2D |
+| `ui_pause` | Time stops: pausing or opening the building view. | 1 | no | 0.7 s | -21 | 1 | - | - | 2D. Cross to music_build over 0.6 s |
+| `ui_resume` | Time runs again: back to driving. | 1 | no | 0.7 s | -21 | 1 | - | - | 2D. Cross back to the battle music over 0.4 s |
+
+### Background
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `beach_loop` | The quiet beach under everything, also behind menus. | 1 | yes | 60.0 s | -38 | 1 | - | - | 2D. For a wide beach play it twice, left and right, the second one started 23 s in |
+
+## Music
+
+| Name | What it's for | Loop | Length | Loudness | Tempo and key | Notes |
+|---|---|---|---:|---:|---|---|
+| `music_battle_1_groove` | Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave. | yes | 72.0 s | -25.0 | 160, E minor | 48 bars. Start all five layers on the same sample |
+| `music_battle_2_drive` | Battle, layer 2: the full surf beat, ringing chords, claps. | yes | 72.0 s | -23.0 | 160, E minor | On when the fight gets going |
+| `music_battle_3_tune` | Battle, layer 3: the guitar tune. | yes | 72.0 s | -23.5 | 160, E minor | On when it gets busy |
+| `music_battle_4_wild` | Battle, layer 4: fast picking, organ, rolling toms. | yes | 72.0 s | -25.5 | 160, E minor | On for the wildest part and the last rush |
+| `music_battle_5_boss` | Battle, extra layer while a boss is there: shell horns, giant drums, a grumpy choir. | yes | 72.0 s | -24.0 | 160, E minor | Runs along silently from the start, like the others. On with the bar after the entrance, off over 3 s when the boss is beaten. Keep layers 1 to 3 on |
+| `music_build` | The building view and the time between waves. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, exactly as long as the battle layers, on the same beat and scale |
+| `music_title` | The title screen, the garage and picking a map. | yes | 60.0 s | -19.0 | 128, G major | 32 bars. Starts light and grows, so it can begin at any time |
+| `music_race` | Races. | yes | 64.0 s | -18.5 | 180, A minor | 48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s |
+| `music_win` | All waves cleared. | no | 8.0 s | -17.0 | 160, G major | Then beach_loop, or music_build after 2 s |
+| `music_lose` | Tank burst or buggy wrecked. | no | 5.3 s | -19.0 | 100, E minor | After tank_burst or car_wrecked, see there |
+
+## Make them again
+
+Needs Python 3.12 or newer and ffmpeg for the page. Run from `source`:
+
+```sh
+python3 -m venv ../work/venv
+../work/venv/bin/pip install numpy scipy numba matplotlib
+../work/venv/bin/python make.py              # all effects, or: make.py surfer cannon_shot
+../work/venv/bin/python music.py             # all music, or: music.py build
+../work/venv/bin/python check.py             # measures every effect and lists problems
+../work/venv/bin/python check.py music
+../work/venv/bin/python demo.py
+../work/venv/bin/python demo_late.py trouble save    # also shows how clearly each sound is heard
+../work/venv/bin/python demo_race.py save
+../work/venv/bin/python fight.py             # any six weapons together
+../work/venv/bin/python page.py              # index.html, README.md, sounds.csv
+```
+
+On Windows the paths are `..\work\venv\Scripts\python`. The same script always makes the same sound. Change facts like loudness or limits next to the sound's code, and texts of this page in `source/readme.md`.
+
+| Script | What it does |
+|---|---|
+| `core.py` | Filters, loudness, limiter, files |
+| `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
+| `effects.py` | The first set and its facts |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py` | Everything after it, same rules |
+| `library.py` | All sounds together |
+| `fight.py` | Plays a late fight and measures if everything can be heard |
+| `music.py`, `music_table.py` | All music and its facts |
+| `check.py` | Compares every sound with real-life ranges |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `page.py` | Demo mixes, page and tables |

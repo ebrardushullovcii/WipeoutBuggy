@@ -22,7 +22,7 @@ struct FMenuHooks
 
 /**
  * Everything around a round: title, map, driver and car, towers, garage, settings, the pause menu and the end of a round.
- * Rebuilt from title, prep, settings, pause and result in the art repo's screens folder. One widget over the running level, so nothing has to load.
+ * Rebuilt from title, prep, settings, pause and result in the art/screens folder. One widget over the running level, so nothing has to load.
  * MenuPrep.cpp, MenuSettings.cpp and MenuResults.cpp hold their own pages.
  */
 class SMenuScreens : public SLeafWidget

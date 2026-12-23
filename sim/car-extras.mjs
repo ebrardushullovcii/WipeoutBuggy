@@ -3,7 +3,7 @@
 import { DT } from './game.mjs';
 const near = (a, b, r) => (a.x-b.x)**2 + (a.y-b.y)**2 < r*r;
 export const extras = (g, d, car) => g.o.extras ? d.car_extras.find(x => x.Car === car) ?? null : null;
-export function favorite(g) { const c = g.car, x = c.extra; return x && g.ground(c.x, c.y) === x.FavoriteGround ? x.FavoriteBoost : 1; }
+export function favorite(g) { const c = g.car, x = c.extra; return x && g.landAt(c.x, c.y) === x.FavoriteGround ? x.FavoriteBoost : 1; }
 export function barSpeed(g, tw) { const x = g.car.extra; return x?.TowerBonus === 'BarSpeed' && near(tw, g.car, x.TowerBonusRadius) ? 1 + x.TowerBonusValue : 1; }
 export function guards(g, tw) { const x = g.car.extra; return x?.TowerBonus === 'Bodyguard' && near(tw, g.car, x.TowerBonusRadius) ? 1 - x.TowerBonusValue : 1; }
 const flatten = (g, e, x) => g.hit(e, e.max*(e.boss ? x.TrickBossShare : x.TrickHealthShare), 'Trick', true);

@@ -59,11 +59,11 @@ TornadoDrift_2,TornadoDrift,2,32,7.5,1,3.4,0,0,0,0,0,5,0,0.5,Lasts longer
 TornadoDrift_3,TornadoDrift,3,55,7,1,3.8,0,0,0,0,0,5,0,0.6,Stronger wind
 TornadoDrift_4,TornadoDrift,4,55,6.5,1,4.2,0,0,0,0,0,6,0,0.7,Lasts much longer
 TornadoDrift_5,TornadoDrift,5,55,6,2,4.5,0,0,0,0,0,6,0,0.8,Two tornadoes that throw everyone around
-HarpoonChain_1,HarpoonChain,1,53,2.5,1,1.5,18,0,0,0,0,0,0,1,Hooks one surfer
-HarpoonChain_2,HarpoonChain,2,53,2.4,2,1.5,20,0,0,0,0,0,0,1,A second harpoon
-HarpoonChain_3,HarpoonChain,3,130,2.3,2,1.8,22,0,0,0,0,0,0,1.2,Sharper hooks
-HarpoonChain_4,HarpoonChain,4,130,2.2,3,2,24,0,0,0,0,0,0,1.4,A third harpoon
-HarpoonChain_5,HarpoonChain,5,130,2,4,2.5,26,0,0,0,0,0,0,1.6,Drags a whole pile behind you
+HarpoonChain_1,HarpoonChain,1,22,2.5,1,1.5,18,0,0,0,0,0,0,1,Hooks one surfer
+HarpoonChain_2,HarpoonChain,2,24,2.4,2,1.5,20,0,0,0,0,0,0,1,A second harpoon
+HarpoonChain_3,HarpoonChain,3,50,2.3,2,1.8,22,0,0,0,0,0,0,1.2,Sharper hooks
+HarpoonChain_4,HarpoonChain,4,55,2.2,3,2,24,0,0,0,0,0,0,1.4,A third harpoon
+HarpoonChain_5,HarpoonChain,5,60,2,4,2.5,26,0,0,0,0,0,0,1.6,Drags a whole pile behind you
 LightningLink_1,LightningLink,1,30,0.6,1,1.4,35,0,0,0,0,0,0,0,Links to the nearest tower
 LightningLink_2,LightningLink,2,50,0.6,1,1.6,38,0,0,0,0,0,0,0,Thicker lightning
 LightningLink_3,LightningLink,3,50,0.55,2,1.7,42,0,0,0,0,0,0,0,Links to two towers

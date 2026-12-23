@@ -1,0 +1,12 @@
+* text=auto
+# These run in a Unix shell, also on Windows.
+*.sh text eol=lf
+*.zsh text eol=lf
+.githooks/* text eol=lf
+art/**/source/render text eol=lf
+*.blend binary
+*.png binary
+*.jpg binary
+*.wav binary
+*.mp4 binary
+*.ttf binary

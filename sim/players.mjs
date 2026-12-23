@@ -68,6 +68,8 @@ export class Brain {
     if (this.o.guard) { const p = this.o.guard, l = g.near(p, 40); g.car.circling = true; g.car.angle += DT_ANGLE; let x = p.x, y = p.y; if (l.length) { const e = g.first(l); x = e.x; y = e.y; } return {x: x + Math.cos(g.car.angle)*7, y: y + Math.sin(g.car.angle)*7}; }
     const c = g.car, t = g.t;
     if (this.mode === 'repair') { g.garage(); if (c.hp >= c.max*0.99 || t < c.busyUntil) this.mode = null; else return g.map.tank; }
+    // With a crowd on a strong chain, players pull it away from the tank before it lets go.
+    if (c.base.DragTime > 1 && this.o.pull !== false && c.hp > c.max*0.4) { let n = 0; for (const e of g.enemies) if (t < e.dragUntil) n++; if (n >= Math.max(3, c.base.DragMost*0.6)) { const k = g.map.tank, q = Math.sqrt(d2(c, k)) || 1; c.circling = false; return {x: c.x + (c.x-k.x)/q*40, y: c.y + (c.y-k.y)/q*40}; } }
     c.angle += DT_ANGLE; if (t >= this.nextDecision) { this.nextDecision = t + 1.1 - 0.7*g.skill(); this.decide(g); }
     c.circling = !!this.goal?.orbit; if (!this.goal) return null; if (this.goal.orbit) { const r = this.goal.orbit;
       if (g.habit.charge && c.hp > c.max*0.4) { const m = g.habit.charge, a = this.way ??= this.rand()*6.28, p = {x: this.goal.x + Math.cos(a)*m, y: this.goal.y + Math.sin(a)*m}; if (d2(p, c) < 25) this.way = a + Math.PI + (this.rand() - 0.5); return p; }
@@ -89,7 +91,7 @@ export class Brain {
       const backed = g.towers.some(tw => !tw.ko && d2(tw, {x: x/n, y: y/n}) < 900); const want = st.fight + (1 - st.fight) * (p > 0.72 ? 1.3 : backed ? 0.7 : 0.05); offer(want * late * Math.min(3, 0.6 + n/12) / (1 + eta/12) * (hurt ? 0.5 : 1), {x: x/n, y: y/n, orbit: hurt ? 13 : st.keepAway ?? 7});
     }
     const fl = g.enemies.filter(e => e.fly && d2(e, tank) < 8000); if (fl.length) offer((0.5 + fl.length/8)*(st.fight*0.5 + 0.5), {x: fl[0].x, y: fl[0].y, orbit: 5});
-    if (st.fight > 0.5) for (const e of g.enemies) if (e.boss && !e.hidden) offer(1.2, {x: e.x, y: e.y, orbit: 10});
+    if (st.fight > 0.5) for (const e of g.enemies) if (e.boss && !e.hidden) offer(1.2, {x: e.x, y: e.y, orbit: e.fly ? 5 : 10}); // a jump right next to a flying boss brings him down
     if (g.drops.length) for (let i = 0; i < 5; i++) { const p = g.drops[Math.floor(this.rand()*g.drops.length)]; let xp = 0; for (const o of g.drops) if (d2(o, p) < 225) xp += o.xp; const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.xp * Math.min(3, xp/25) / (1 + eta/6) / (1 + danger*0.3), p); }
     if (st.fight < 1 && !g.towers.every(tw => !tw.ko)) for (const tw of g.towers) if (tw.ko && g.xp < 30) offer(1, tw);
     for (const tw of g.towers) if (tw.ko && d2(tw, c) < 100) { tw.near = (tw.near ?? 0) + 1.1 - 0.7*g.skill(); if (tw.near >= g.R.DriveRepairSeconds) { tw.ko = false; tw.near = 0; tw.hp = g.d.tower[tw.type].Health; } }

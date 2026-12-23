@@ -19,9 +19,9 @@ export const RUN = {
   Decoy(g, tw, l) {
     const s = tw.s, t = g.t; heal(g, tw, s.SelfRepair*DT);
     ranged(g, tw, l); let fans = 0; for (const e of g.enemies) if (!e.dead && e.lure === tw) fans++;
-    const fool = (e, sec) => { g.stats.fooled = (g.stats.fooled ?? 0) + 1; e.lure = tw; e.lureStay = sec; e.lureUntil = t + 15; // the walk over there doesn't count, unless it takes forever
-      e.lureRest = e.lureUntil + g.R.LureRestSeconds; g.control(e, tw); if (s.LureXp && g.rand() < s.LureXpChance) g.drops.push({x: tw.x + (g.rand()-0.5)*16, y: tw.y + (g.rand()-0.5)*16, xp: s.LureXp, until: t + g.R.XpDropSeconds}); };
-    const falls = e => !e.boss && !e.lure && t >= e.lureRest && (s.LuresAll || e.b.FirstTarget !== 'Car');
+    const fool = (e, sec) => { g.stats.fooled = (g.stats.fooled ?? 0) + 1; e.lure = tw; e.lureStay = sec; e.decoyUntil = t + 15; // the walk over there doesn't count, unless it takes forever
+      e.decoyRest = e.decoyUntil + g.R.DecoyRestSeconds; g.control(e, tw); if (s.LureXp && g.rand() < s.LureXpChance) g.drops.push({x: tw.x + (g.rand()-0.5)*16, y: tw.y + (g.rand()-0.5)*16, xp: s.LureXp, until: t + g.R.XpDropSeconds}); };
+    const falls = e => !e.boss && !e.lure && t >= e.decoyRest && (s.LuresAll || e.b.FirstTarget !== 'Car');
     if (s.PremiereEvery && l.length > 5 && g.every(tw, 'premiere', s.PremiereEvery/tw.rate)) { const road = g.busiest(tw, 60); for (const e of live(g.enemies)) if (e.road === road) { if (!e.boss && !e.lure) fool(e, s.PremiereSeconds); g.hit(e, s.PremiereDamage, tw); } }
     if (fans < s.LureHolds) for (const e of g.near(tw, s.LureRange*tw.reach)) if (fans < s.LureHolds && falls(e)) { fool(e, s.LureSeconds); fans++; }
     if (s.FlashEvery && fans && g.every(tw, 'flash', s.FlashEvery/tw.rate)) for (const e of g.near(tw, s.FlashRadius)) { g.stop(e, s.FlashSeconds, tw); g.hit(e, s.FlashDamage, tw); }
@@ -85,11 +85,11 @@ function post(g, tw, road, s, rider) { const q = tw.s, x = {tw, road, s, hp: q.G
 export function busy(g, e, v) {
   const t = g.t, b = e.b, tw = e.lure;
   if (tw) {
-    if (tw.ko || t >= e.lureUntil) e.lure = null;
+    if (tw.ko || t >= e.decoyUntil) e.lure = null;
     else {
       const q = dist(e, tw); if (!e.fly) e.offRoad = true; g.control(e, tw); e.guard = null;
       if (q > 6 + b.AttackRange) { const run = Math.min(v*tw.s.LureSpeed, q); e.x += (tw.x-e.x)/q*run; e.y += (tw.y-e.y)/q*run; }
-      else if (e.lureStay) { e.lureUntil = t + e.lureStay; e.lureRest = e.lureUntil + g.R.LureRestSeconds; e.lureStay = 0; }
+      else if (e.lureStay) { e.decoyUntil = t + e.lureStay; e.decoyRest = e.decoyUntil + g.R.DecoyRestSeconds; e.lureStay = 0; }
       else if (e.atk <= 0) { e.atk = b.AttackSeconds; g.hurtTower(tw, Math.max(1, b.TowerDamage)*e.dmg); if (tw.s.HitBack) for (const k of g.near(e, 2.5)) g.hit(k, tw.s.HitBack, tw); }
       return true;
     }

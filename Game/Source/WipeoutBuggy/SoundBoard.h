@@ -11,7 +11,7 @@ class USoundWave;
 
 /**
  * Plays the game's sounds by event name. Which files that means, how many may play at once and how often comes from
- * the art repo's sound table (Content/Data/sounds.csv), so new or better files need no code. Missing files stay silent.
+ * the art folder's sound table (Content/Data/sounds.csv), so new or better files need no code. Missing files stay silent.
  */
 UCLASS()
 class USoundBoard : public UObject

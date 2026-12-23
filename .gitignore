@@ -1,0 +1,7 @@
+__pycache__/
+.DS_Store
+*.blend1
+# Working notes stay on this disk. What others need to know belongs in a README.
+NOTES.md
+DESIGN.md
+notes/

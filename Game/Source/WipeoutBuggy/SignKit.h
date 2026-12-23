@@ -8,7 +8,7 @@
 #include "Styling/SlateBrush.h"
 #include "UObject/StrongObjectPtr.h"
 
-/** The enamel-sign look from the art repo's screens folder. Every screen of the game is painted with these few brushes. */
+/** The enamel-sign look from the art/screens folder. Every screen of the game is painted with these few brushes. */
 namespace Sign
 {
 	/** sRGB hex, as written in the screens README. */
