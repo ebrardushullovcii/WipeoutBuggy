@@ -12,7 +12,7 @@ class ARoundGame;
 enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held, Gather };
 enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, WipeoutA, WipeoutB, WipeoutC, Cheer, Arrive, SpecialIn, SpecialLoop, SpecialOut, Dazed,
 	// What the car's weapons do to them
-	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave, Num };
+	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave, Hop, Num };
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash };
 
 /** Who caused some damage: the car's weapon, or a tower by its index in the round. */

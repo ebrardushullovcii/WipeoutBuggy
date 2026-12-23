@@ -11,8 +11,8 @@ import bake_props as b
 cache, art, src = sys.argv[1:4]
 crowd = os.path.join(cache, 'crowd'); new = os.path.join(crowd, 'crowd.json')
 BASE = dict(Surfer='surfers/crowd/surfer-crowd.glb', TowerBreaker='surfers/animated/tower-breaker.glb')
-MORE = dict(Surfer=['surfer-actions', 'surfer-super'], TowerBreaker=['breaker-actions'])
-KEEPS_BOARD = {'Surfer_StadiumWave'}
+MORE = dict(Surfer=['surfer-actions', 'surfer-super', 'surfer-hop'], TowerBreaker=['breaker-actions'])
+KEEPS_BOARD = {'Surfer_StadiumWave', 'Surfer_Hop'}
 
 
 def read_exr(path):

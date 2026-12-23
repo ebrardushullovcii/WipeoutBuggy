@@ -132,10 +132,13 @@ void ATowerActor::SetBlock(float Radius)
 	Block->SetCollisionEnabled(Radius > 0.f && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 }
 
-void ATowerActor::SetSolid(FName Name, bool bOn)
+void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
 {
 	// A preview stops nobody.
-	if (const TObjectPtr<UStaticMeshComponent>* S = Solids.Find(Name)) (*S)->SetCollisionEnabled(bOn && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	const TObjectPtr<UStaticMeshComponent>* S = Solids.Find(Name);
+	if (!S) return;
+	(*S)->SetWorldLocation(GetActorLocation() + FVector(0, 0, Up));
+	(*S)->SetCollisionEnabled(bOn && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 }
 
 void ATowerActor::LoadPieces()

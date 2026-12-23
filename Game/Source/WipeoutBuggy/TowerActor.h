@@ -69,8 +69,8 @@ public:
 	ARoundGame* Game() const { return Round; }
 	/** Keeps something a character made for as long as the tower stands. */
 	void Keep(USceneComponent* C) { Parts.Add(C); }
-	/** Switches one of the shapes that stop the car. */
-	void SetSolid(FName Name, bool bOn);
+	/** Switches one of the shapes that stop the car. Up lifts it, in cm. */
+	void SetSolid(FName Name, bool bOn, float Up = 0.f);
 	/** How close attackers come to its middle, in cm. */
 	float Girth() const;
 	/** The simple round body, in cm. 0 lets cars through. */
