@@ -2,7 +2,7 @@
 
 The models for [Nana's Handbag and Grandpa's Nap](../../docs/road-items.md), the first two things you put down to stop the crowd. Built with Blender in a cloud session, with the tools, light and coast map of [`super-weapons`](../super-weapons/README.md).
 
-> **May change (23 December 2026):** enemies now come from all sides, so the items are being thought through again. The handbag may become part of a tower that lures enemies, and Grandpa may change too. Check [decisions.md](../../docs/decisions.md) before you build them into the game.
+> **Changed on 23 December 2026:** Grandpa is thrown from the car now and shouts right after he lands. The models stay as they are, and [the plan](../../docs/road-items.md#grandpa-with-the-model-he-has) says which clips to play. The handbag is thrown by Big Phony, see [decisions.md](../../docs/decisions.md).
 
 **Nana's Handbag.** Every surfer wants to know what's inside, so they stop and fight over it. It bursts, and inside is a smaller handbag. In that one is a purse, and in the purse are only Nana's false teeth, which snap at everybody and run off in their little trainers. The bag is in Nana Nitro's style: teal, gold, pearls, polka dots, a bolt and chequers.
 
