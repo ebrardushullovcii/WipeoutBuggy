@@ -6,22 +6,82 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 | Package | What | Size |
 |---|---|---:|
+| **`dragster-and-surprises/ArtCache`** | The dragster with its ghost, the six small surprises, and the lifeguards who carry off crowd carriers and wrestle bosses | 86 MB |
 | **`newest/ArtCache`** | Tank Topps with his shirts, Clamantha with Mr. Please, Sublet with the three small crabs, Norbert with his buses, the lawnmower, the bumper car, the swan boat, the stretch limo, the bases for slopes, and what merged towers do to big enemies | 476 MB |
 | **`merged-towers/ArtCache`** | All fourteen merged towers, already baked, now with Max Volume's two, the foam hats and the frozen tongues | 771 MB |
-| **`finale`** | `finale-baked.zip`, now with Pipe Dream's three surprises: the bathtub, the sneaking firs, and the dam's guard with his paper barrier | 86 MB |
+| **`finale`** | `finale-baked.zip`, now with Pipe Dream's three surprises: the bathtub, the sneaking firs, and the dam's guard with his paper barrier, and with the dragster's surfboard | 86 MB |
 | `surprises/ArtCache` | The runaway chest and the nine hats for the water tank | 14 MB |
 | `ArtCache` | Gurgle, Glare, Whistler with his lifeguards, and the newer surfers | 213 MB |
 | `max-volume/ArtCache` | Max Volume | 34 MB |
 | `weapons/ArtCache` | The evolutions, weapon merges, effect charms, enemy karts, finds, the giant scoop, and weapons 5 to 8 | 642 MB |
 | `enemies/ArtCache` | The ten newest enemies, with everything they throw, build and lose | 264 MB |
 | `auntie-ouch/ArtCache` | Auntie Ouch, her children, Big Sister, the beanbag and the hop | 66 MB |
-| `animals/ArtCache` | Vulture, heron, beaver, tumbleweed and gopher, already baked | 6 MB |
+| `animals/ArtCache` | Vulture, heron, beaver, tumbleweed and gopher, already baked, now with the golden tumbleweed, the start numbers and the beaver's whistle and checklist | 8 MB |
 
-**No patch is needed any more.** `next` has all changes to the import scripts since `d2b86586`, and all the art they read.
+**The latest batch needs `tools.patch`.** All the others only need `next` at `d2b86586` or newer, which has their import lines and the art they read.
 
 Nothing here starts Blender. The import lines start Unreal.
 
-## The newest batch
+## The latest batch: dragster, small surprises, lifeguards' moves, Clamantha
+
+**1. Use `next` at `25d04834` or newer.** It has the art of the first three, and the lifeguards' code. **Then merge PR 154 at `48a32dda`:** Clamantha has a new necklace and new XP piles, and the import reads her moves from its `art/bank-tower/moves.json`. **Import "The batch before it" below first,** if it isn't in yet.
+
+**2. Fetch, copy and patch.** From the top folder of the repo, in PowerShell:
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/dragster-and-surprises game-export/finale game-export/animals game-export/newest/ArtCache/round/Bank game-export/tools.patch
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+Remove-Item Game\Saved\export.tar
+Copy-Item Game\Saved\dragster-and-surprises\ArtCache\*, Game\Saved\animals\ArtCache\* Game\ArtCache -Recurse -Force
+Copy-Item Game\Saved\newest\ArtCache\round\Bank Game\ArtCache\round -Recurse -Force
+git apply --3way Game\Saved\tools.patch
+```
+
+The patch only changes import scripts in `Game/Tools`. Commit it, so the next export has the same lines.
+
+**3. Bake and import.** From `Game\Tools`, one after the other:
+
+```
+.\Import-Weapons.ps1 -Step bake
+.\Import-Art.ps1 -Only round -NoBlender
+.\Import-Weapons.ps1 -Step import
+.\Import-Art.ps1 -Only cars -NoBlender
+.\Import-Wildlife.ps1 -Step import
+.\Import-Finale.ps1 -Baked ..\Saved\finale\finale-baked.zip
+```
+
+**The bosses need this bake even if their moves are in already.** Tiny's board vanished while he got his souvenir, his wash or his refusal, and now it stays.
+
+### Names for the code
+
+| What | Where | Names |
+|---|---|---|
+| Dragster | `/Game/Art/Cars/Dragster` | `Body` and 47 parts under their own names, racks included |
+| Its umbrella | the same | Seven poses, one shown at a time, all with the same `at`, `turn` and `parent`: `Umbrella` (closed), `Umbrella_1`, `Umbrella_2`, `Umbrella_3`, `Umbrella_Open`, `Umbrella_Blown`, `Umbrella_InsideOut` |
+| Its places | `spots` in `car.json` | Besides `Spot_*` also `Nose`, `Pipe_L1` to `Pipe_R4`, `Smoke_L`, `Smoke_R` and `Umbrella_Tip` |
+| Its ghost, its surfboard | `props.json`, `finale.json` | `Ghost_Dragster`, `Ghost_Dragster_Roses`, `Ghost_Dragster_Picnic`, and `Board_Dragster`, `Wake_Dragster` |
+| Clamantha | tower `Bank` | All names stay. New are the shapes of `CL_Pearls`, `CL_KO_Sign` and `CL_Pile_1` to `_4`, and where the piles go in seven moves |
+| Lunch break | `props.json` | `LunchHorn` with `Horn_Blow` and `Horn_Idle` |
+| The surfers' lunch | `crowd.json`, `/Game/Art/Crowd` | `Lunch_Sit`, `Lunch_Chew`, `Lunch_ChewFast`, `Lunch_GetUp`, and `Sandwich_0` to `_2` and `SandwichBite_0` to `_2` with `MI_Sandwich` |
+| Seagull heist | `props.json` | `Nest` with `Nest_Sway` and `Nest_Burst` |
+| Mirage | `props.json` | `Mirage` with `Mirage_Appear`, `Mirage_Idle`, `Mirage_Vanish`, and `DiveHeap` |
+| Surfers in the mirage | `crowd.json` | `Mirage_Dive`, `Mirage_Stuck`, `Mirage_Out` |
+| Tumbleweed derby | `wildlife.json` | `GoldenTumbleweed`, `ChestInside` and `StartNumber_01` to `_12`, all with the tumbleweed's clips and `Golden_Burst` |
+| Safety inspection | `props.json` | `InspectionSign`, `HatCrate` |
+| Its inspector | `wildlife.json` | `Beaver` himself with `Beaver_Whistle` and `Beaver_Point`, and `Whistle` and `Checklist`, which move with him |
+| The surfers' hard hats | `/Game/Art/Crowd` | `HardHat_0` to `_2` with `MI_HardHat` |
+| Plughole burps | `props.json` | `Piano`, `Fridge`, `TelephoneBox`, `LeftBoot`, `Bathtub`, `FishingRod`, `Sofa`, `WeedyChest`, and `Burp_Shadow` |
+| Shapes to bump into | `/Game/Art/Finds` | `LunchHorn_Col`, `Nest_Col`, `HatCrate_Col`, `InspectionSign_Col_1` and `_2`, `Piano_Col`, `Fridge_Col`, `TelephoneBox_Col_1` and `_2`, `LeftBoot_Col_1` and `_2`, `Bathtub_Col`, `FishingRod_Col_1` and `_2`, `Sofa_Col_1` and `_2`, `WeedyChest_Col` |
+| Carrying off | `props.json`, `crowd.json` | `GuardMuscle` with `Grab_Carrier`, `CarryRun_Carrier`, `Toss_Carrier`, and `CrowdCarrier` with `Grabbed`, `Carried`, `Tossed`, `Flying` |
+| Wrestling | `crowd.json` | `SurfVan` and `BoardGiant` with `Wrestled`, and how far they stand from the lifeguard as `wrestle` under `towers` |
+
+- **These clips go round,** everything else plays once: `Horn_Idle`, `Nest_Sway`, `Mirage_Idle`, `Lunch_Chew`, `Lunch_ChewFast`, `Mirage_Stuck`, `Beaver_Point`, `Carried`, `Flying`, `RollLoop`, `DashLoop`, `Rest`. All have 30 frames a second.
+- **Sandwiches and hard hats** lie on the surfers' own bones, like the shirts. Draw them with the surfer's place, clip and frame.
+- **The dragster's springs, shocks, links and `Shaft_R` are turned at rest,** like the limo's. `turn` in `car.json` says how much.
+- **The kite captain, the shark rider and the surfer king** have their `Wrestled` file in the package. It gets baked as soon as their skeletons are in the crowd, and that wasn't tested.
+
+## The batch before it
 
 **1. Use `next` at `d2b86586` or newer.** The import reads moves and weapon places from its `art` folder.
 
@@ -50,7 +110,7 @@ Copy-Item Game\Saved\newest\ArtCache\*, Game\Saved\surprises\ArtCache\*, Game\Sa
 - **For the merged towers not `-Step bake` or `all`.** That throws the finished files away and needs files that only Blender writes.
 - **The other packages have to be in `Game\ArtCache` already,** or the bake leaves them out and prints `missing`.
 
-### Names for the code
+### Names for the code, the batch before it
 
 | What | Where | Names |
 |---|---|---|
@@ -74,7 +134,6 @@ Copy-Item Game\Saved\newest\ArtCache\*, Game\Saved\surprises\ArtCache\*, Game\Sa
 
 - **Kip in the bathtub** is a piece of his own. Draw him at the tub's place with the same clip and frame, and he sits in it. His size and seat are already in.
 - **Where the surprises stand** is in `bathtub.json`, `sneaking-forest.json` and `toll-booth.json` in `art/race-canyon/pieces`. The race itself comes from PR 132. The surprises aren't in its folder, so importing one leaves the other alone.
-- **The big enemies' moves at the lifeguards,** being carried off and wrestling, aren't baked, because no tower's code plays them yet. Their files are already in `art/big-enemy-moves`.
 - **Norbert's `Drive`** isn't in his art file. The export makes it from the numbers in his README: half a second, one turn of the wheels for 4.8 m, the body goes 6 cm up and down and rolls 1.5 degrees. His lift of 4.6 m at Rush hour 6 isn't in the parts either, so the code has to do it.
 - **Some car parts are turned at rest.** `turn` in `car.json` isn't zero for the swan's `Wing_*` and `WingTip_*` and for the limo's springs, shocks, links and shafts. A part has to start from that turn, or the wings point the wrong way.
 - **Shape keys don't come along,** like for all cars. The limo's flags and tub water have some, so the code has to move those parts itself.
@@ -123,7 +182,7 @@ Copy-Item Game\Saved\max-volume\ArtCache\* Game\ArtCache -Recurse -Force
 
 ## 3. Merged towers
 
-They're in the newest batch above.
+They're in "The batch before it".
 
 - **Free Samples:** `BagReady` and `BagThrow` only move the drawer and its door. Played on the whole tower, they also show the ice and the sign SOLD OUT. His README says how to layer them. Nothing plays them yet.
 
@@ -197,7 +256,7 @@ cd Game\Tools
 
 The moves of Gurgle and Whistler aren't here: the import reads them from `moves.json` in `art`. Glare's moves are in `GlareAct.cpp`.
 
-Made with Blender 5.3.1. The newest batch uses the scripts that `next` has since `d2b86586`, and the art of PR 134 at `a97d706b`, 143 at `880bba60`, 145 at `613216bc`, 146 at `519160a8`, 151 at `1eb3ac1e`, 154 at `8a6aff7d`, 156 at `41e285a0`, 157 at `b674182a`, 158 at `817fadd9`, 160 at `3f8b1a4d`, and 135 at `bd8acda4` for the surprises. The earlier packages were made with `next` at `5be26f86` (1 to 3) and `2e21c4d9` (the others). The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
+Made with Blender 5.3.1. The latest batch uses `next` at `25d04834` with `tools.patch`. The batch before it uses the scripts that `next` has since `d2b86586`, and the art of PR 134 at `a97d706b`, 143 at `880bba60`, 145 at `613216bc`, 146 at `519160a8`, 151 at `1eb3ac1e`, 154 at `48a32dda`, 156 at `41e285a0`, 157 at `b674182a`, 158 at `817fadd9`, 160 at `3f8b1a4d`, and 135 at `bd8acda4` for the surprises. The earlier packages were made with `next` at `5be26f86` (1 to 3) and `2e21c4d9` (the others). The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
 
 ## Checked
 
@@ -219,5 +278,11 @@ Everything was loaded back in and compared with its `.blend`:
 - **Merged towers:** all fourteen baked again together. The first twelve towers' files came out the same as before. Foam and tongues match in all 18 clips. In the lightest versions of a few towers, single parts are 0.3 to 1.3 m off the middle of the full ones, because thinning took triangles away.
 - **Bakes:** weapons, crowd, shirts, merged towers and finale all ran through with everything in. The 490 pieces that were there before move exactly as they did, and `props.exr` is 291 x 7,999.
 - **The scripts** in `next` at `d2b86586` have every line that this export was made with.
+
+- **Dragster:** the body and 40 parts match the `.blend` to 0.01 mm, with the same triangles and materials, and so do all seven poses of the umbrella. Its surfboard is at most 2.5 mm off in all clips and its ghost 12 mm, because its clips were made with 24 frames a second and the game plays 30.
+- **Small surprises:** every piece in several frames of every clip, at most 8.8 mm off.
+- **Lifeguards' moves:** the joints of the crowd carrier and the two bosses are at most 6.1 mm off. `GuardMuscle` is up to 7.6 cm off at some points of his skin, because the game bends each point with three bones and not four. With three bones in Blender too, it's 1 mm.
+- **Clamantha again:** all 107 pieces with their lighter versions against the new `.blend`: same size, triangles, UV map, materials and pictures, and every joint sits where it does there. Her loose pieces came out the same as before.
+- **The bakes with the latest batch:** the old pieces of weapons, finale and animals and all old clips of the crowd move exactly as before, besides Tiny's board. `props.exr` is 297 x 7,999. `tools.patch` was tested on a clean `next` at `25d04834`.
 
 **Not checked:** the import in Unreal, and the PowerShell lines on Windows.
