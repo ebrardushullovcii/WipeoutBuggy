@@ -135,7 +135,7 @@ FName FTankHats::Shown()
 void FTankHats::Reset()
 {
 	*this = FTankHats();
-	Fresh.Reset(); Bumped = 0;
+	Fresh.Reset(); Bumped = Queued = 0;
 	RescuesWas = FWhistler::Rescues;
 	HatBox::Read(); // so an edited table counts from the next round on
 }
@@ -161,6 +161,7 @@ int32 FTankHats::Count(const ARoundGame& Game, const FHatInfo& H) const
 	if (H.Goal == "Flips") return Game.News.TricksLanded;
 	if (H.Goal == "Tumbleweeds") return Bumped;
 	if (H.Goal == "Plughole") return Spat;
+	if (H.Goal == "Queue") return Queued;
 	if (H.Goal == "CactusHug") return Game.Arms()->Load.EffectLevel("CactusHug");
 	return 0;
 }
@@ -168,7 +169,7 @@ int32 FTankHats::Count(const ARoundGame& Game, const FHatInfo& H) const
 bool FTankHats::IsDone(const ARoundGame& Game, const FHatInfo& H) const
 {
 	const bool bWon = Game.GetPhase() == ERoundPhase::Won;
-	if (H.Goal == "Flips" || H.Goal == "Tumbleweeds" || H.Goal == "Plughole") return Count(Game, H) >= H.Amount;
+	if (H.Goal == "Flips" || H.Goal == "Tumbleweeds" || H.Goal == "Plughole" || H.Goal == "Queue") return Count(Game, H) >= H.Amount;
 	if (!bWon || Game.WaveCount() < HatBox::RealRound) return false;
 	if (H.Goal == "CleanTank") return !bEarlyHit;
 	if (H.Goal == "CactusHug") return Count(Game, H) >= H.Amount;
@@ -225,6 +226,7 @@ void FTankHats::Save(FJsonObject& Into) const
 {
 	Into.SetNumberField(TEXT("tumbleweeds"), Bumped);
 	Into.SetNumberField(TEXT("spat"), Spat);
+	Into.SetNumberField(TEXT("queued"), Queued);
 	Into.SetBoolField(TEXT("earlyHit"), bEarlyHit);
 	Into.SetBoolField(TEXT("rescued"), bRescued);
 }
@@ -234,6 +236,7 @@ void FTankHats::Load(const FJsonObject& O)
 	double V = 0.0;
 	if (O.TryGetNumberField(TEXT("tumbleweeds"), V) && FMath::IsFinite(V)) Bumped = FMath::RoundToInt32(FMath::Clamp(V, 0.0, 1e6));
 	if (O.TryGetNumberField(TEXT("spat"), V) && FMath::IsFinite(V)) Spat = FMath::RoundToInt32(FMath::Clamp(V, 0.0, 1e6));
+	if (O.TryGetNumberField(TEXT("queued"), V) && FMath::IsFinite(V)) Queued = FMath::RoundToInt32(FMath::Clamp(V, 0.0, 1e6));
 	O.TryGetBoolField(TEXT("earlyHit"), bEarlyHit);
 	O.TryGetBoolField(TEXT("rescued"), bRescued);
 }
