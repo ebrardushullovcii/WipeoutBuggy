@@ -2,7 +2,7 @@
 
 python fight.py              six weapons at a time, all combinations that matter
 The rates come from the game's weapon_levels.csv, level 3 to 5."""
-import itertools, sys
+import itertools, os, sys
 import demo
 import library
 from core import *
@@ -287,7 +287,7 @@ if __name__ == "__main__":
     combos.append(("pinball", "tsunami", "duck army", "tornado", "fire trail", "bubble blower"))
     combos.append(("pinball", "tsunami", "coconut mortar", "shark pack", "meteor landing", "duck army"))
     names = list(WEAPONS)
-    with ProcessPoolExecutor(2, initializer=quiet) as p:
+    with ProcessPoolExecutor(int(os.environ.get("WORKERS", 2)), initializer=quiet) as p:
         res = list(p.map(trial, combos))
     print(f"{len(combos)} sets of six weapons, everything else running. dB over the rest of the mix (above 0 audible, above 4 clear)")
     print(f"{'':16}{'typical':>9}{'worst set':>11}{'weak starts':>13}{'LUFS':>8}")

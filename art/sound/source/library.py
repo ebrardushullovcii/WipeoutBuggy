@@ -2,6 +2,6 @@
 import importlib, os
 from effects import LIST, build, files
 
-for part in ("weapons", "loot", "enemies", "bosses", "towers", "breakers", "screens", "racing", "party", "pets"):
+for part in ("weapons", "loot", "enemies", "bosses", "towers", "breakers", "screens", "racing", "party", "pets", "cars"):
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), part + ".py")):
         importlib.import_module(part)

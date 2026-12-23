@@ -513,5 +513,5 @@ if __name__ == "__main__":
     import time
     from concurrent.futures import ProcessPoolExecutor
     t = time.time()
-    with ProcessPoolExecutor(2) as p:
+    with ProcessPoolExecutor(int(os.environ.get("WORKERS", 2))) as p:
         print(list(p.map(make, [t for t in TRACKS if not sys.argv[1:] or any(t.startswith(w) for w in sys.argv[1:])], chunksize=1)), f"{time.time() - t:.0f} s")
