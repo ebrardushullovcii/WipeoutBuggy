@@ -1,12 +1,12 @@
 # Wipeout Buggy · Road items
 
-The models for Nana's Handbag, which [Big Phony](../decoy-tower/README.md) throws, and for [Grandpa's Nap](../../docs/road-items.md). Built with Blender in a cloud session, with the tools, light and coast map of [`super-weapons`](../super-weapons/README.md).
+The models for Nana's Handbag, which Big Phony throws, and for Grandpa's Nap, which you throw from the car. Built with Blender in a cloud session, with the tools, light and coast map of [`super-weapons`](../super-weapons/README.md).
 
-> **Where they stand (23 December 2026):** the handbag is no longer an item. It belongs to Big Phony, the taunt tower, and [his moves with it](#big-phony-throws-it) are here too, so it can be built in along with [his plan](../../docs/decisions.md). **Don't build Grandpa's Nap yet:** items will be thrown from the car, and that plan is still being written.
+> **Changed on 23 December 2026:** both can be built into the game now. The handbag is no longer an item. It belongs to the taunt tower: [his plan](../../docs/big-phony.md) has the rules, and [his moves with the bag](#big-phony-throws-it) are here. Grandpa is thrown from the car and shouts right after he lands. His model stays as it is, and [the plan for items](../../docs/road-items.md#grandpa-with-the-model-he-has) says which clips to play.
 
 **Nana's Handbag.** Big Phony "borrowed" it and throws it into the thickest crowd. Every surfer wants to know what's inside, so they stop and fight over it. It bursts, and inside is a smaller handbag. In that one is a purse, and in the purse are only Nana's false teeth, which snap at everybody and run off in their little trainers. The bag is in Nana Nitro's style: teal, gold, pearls, polka dots, a bolt and chequers.
 
-**Grandpa's Nap.** He sleeps in his deckchair in the middle of the road, under THE DAILY NAP (today: NOTHING HAPPENED). DO NOT DISTURB, says the sign on the back. When it gets too loud, he jumps up, takes a deep breath and shouts the whole crowd away. Then he claps his chair together and stomps off, grumbling. Nobody gets hurt.
+**Grandpa's Nap.** He lands in the crowd in his deckchair, still asleep under THE DAILY NAP (today: NOTHING HAPPENED). DO NOT DISTURB, says the sign on the back. Then he jumps up, takes a deep breath and shouts the whole crowd away. Then he claps his chair together and stomps off, grumbling. Nobody gets hurt.
 
 ![Big Phony has just thrown the handbag](renders/throw.jpg)
 
@@ -49,7 +49,7 @@ His model and his own moves stay as they are. `phony-bag-moves.json` has eight m
 | Hands: Superstar 0–2, no Stuntman | The purse, like his tomatoes | `PurseTake` 0.9 s → `PurseHold` loop 1.5 s → `PurseThrow` 1.3 s | 0.63 s |
 | Hands: Superstar 3–5, no Stuntman | A handbag, swung by its handles | `BagTake` 1.0 s → `BagHold` loop 3.0 s → `BagThrow` 2.1 s | 1.40 s |
 | Boxing gloves: Stuntman 1–6 | One glove tosses it up, the other punches it away | `BagPunch` 1.7 s | 1.07 s |
-| Superstar 6 | Both hands hold his statue, so it shoots out of the souvenir shop | `BagShop` 1.6 s | 0.80 s |
+| Superstar 6, with or without gloves | Both hands hold his statue, so it shoots out of the souvenir shop | `BagShop` 1.6 s | 0.80 s |
 
 **Which bag:** the higher of his two paths decides. Purse at 0–2, smaller handbag at 3–4, big handbag at 5–6.
 
@@ -58,14 +58,14 @@ His model and his own moves stay as they are. `phony-bag-moves.json` has eight m
 1. **Turn him to the crowd first.** Every throw goes to his front, −Y.
 2. **While he has the bag,** put its root where `bag.tracks.<bag>` says, relative to the part in `bag.on`, from `bag.starts` until `bag.let_go`. The bag plays its `_Held` clip. In `PurseTake`, `BagTake` and `BagPunch` it grows as it comes out from behind his back.
 3. **When he lets go,** the game moves the bag. `bag.flight` has the place of its root at that moment, from the middle of the tower, and the frame of `_Fly` to start on, so nothing jumps. Keep the root upright, let the bag's size go to 1 within 0.1 s, and turn its front to the camera on the way.
-4. **It should land upright.** Set the speed of `_Fly` so that it reaches frame 25 when the bag touches the ground. A good start is one more somersault for every 30 m, and 0.9 to 1.8 s in the air.
+4. **It should land upright.** Play `_Fly` until it reaches frame 25 for the second time, exactly when the bag touches the ground. For the 1.6 s of the plan, its speed is (49 − start frame) ÷ 48, so 0.83 for a start on frame 9.
 5. **On the ground:** `_Land`, then `_Idle`, and the fight starts.
 
-If he's knocked over or knocked out while he holds a bag, hide it and let him take a new one afterwards.
+If he's knocked out or topples while he holds a bag, hide it and let him take a new one afterwards.
 
 ![The flight and the landing](renders/handbag-flight.jpg)
 
-**For the F1 menu**, on his page: throw a bag now (each of the three bags), which move he uses, seconds between bags, how high and how long it flies, somersaults, and the size of the bag in his hand.
+**For the F1 menu:** his page is in [the plan](../../docs/big-phony.md#the-f1-page). Three more lines would help to tune these moves: how long the bag flies, how high, and how many somersaults it makes.
 
 ## Pieces
 
@@ -120,7 +120,7 @@ The .blend files hold the lighter meshes as `<piece>_LOD1` and `_LOD2`, on the s
 ## In the game
 
 - **The chain:** `Held` → `Fly` → `Land` → `Idle` until the first surfer arrives → `Tug` → `Strain` when little of this bag's health is left → `Burst`. On frame 9 of the burst, start the next piece's `PopOut` at the same place. The last burst lets out `Teeth_PopOut`, then `Teeth_Chatter`, then `Teeth_Gone`.
-- **Grandpa:** `Drop` → `Sleep` → `Stir` when the crowd is nearly too loud → `Wake` → `Shout` → `Fold` → `Stomp`. Throw the crowd back on frame 21 of `Shout`. If the car boosts past, go straight from `Sleep` to `Wake`.
+- **Grandpa:** `Sleep` in the air, the end of `Drop` when he lands, then at once `Wake` → `Shout` → `Fold` → `Stomp`. Throw the crowd back on frame 21 of `Shout`. If too few surfers are near, he sleeps on. [The plan](../../docs/road-items.md#grandpa-with-the-model-he-has) has the details, and `Stir` is there if he should fidget first.
 - **The game moves two loops** along −Y: the teeth 1.36 m per loop (3.4 m a second) and the stomping Grandpa 2.93 m per loop (3.7 m a second). At these speeds their feet don't slide.
 - `HandbagBig_Drop` is gone, because the bag no longer falls from the sky.
 - **Turn them to the camera when they land**, up to about 25° off. The badge, the tag and the newspaper are on the front. The sign is on the back.

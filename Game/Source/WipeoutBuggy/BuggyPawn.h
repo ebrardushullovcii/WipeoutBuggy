@@ -72,6 +72,8 @@ public:
 	/** Makes the world behind a menu soft, from 0 to 1. */
 	void SetBlur(float Power);
 	/** Rattles the camera, from 0 to 1. */
+	/** The speed this car could reach on the ground it is on, without boost, in cm/s. */
+	float CouldDrive() const { return Tuning().TopSpeed * State.GroundPace * 100.f; }
 	/** The houses the camera looks through right now. */
 	TArray<UPrimitiveComponent*> SeenThrough() const;
 	void Shake(float Power) { CamKick = FMath::Max(CamKick, FMath::Min(Power, 1.f)); }

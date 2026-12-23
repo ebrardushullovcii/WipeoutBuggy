@@ -26,8 +26,10 @@ LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_bat
           "redwater": [f"music_redwater_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")]}
 LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"], "redwater": ["Redwater's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
 DEMOS = [
+    dict(file="demo/demo_evolutions.wav", title="The first ten mini evolutions",
+         text="New. The jingle, then every trick for about five seconds: Dinosaur Boots (2 s), Angry Palm (7 s), Joyride (12 s), Walkabout (17 s), Finders Keepers (22 s), Wobbly Tower (27 s), Frying Pan (32 s), Walkies (37 s), Sticky Ball (42 s) and Dizzy Board (47 s)."),
     dict(file="demo/demo_finale.wav", title="The finale of the giant dam",
-         text="New. First the lake falls: the horn, a sip through a straw, and a burp (16 s). Then the end of the fight. The king is beaten at 21 s, his wave breaks at 28 s, and you ride it to the postcard at 61 s. Listen for the guard, who sleeps through all of it."),
+         text="First the lake falls: the horn, a sip through a straw, and a burp (16 s). Then the end of the fight. The king is beaten at 21 s, his wave breaks at 28 s, and you ride it to the postcard at 61 s. Listen for the guard, who sleeps through all of it."),
     dict(file="demo/demo_new.wav", title="The new sounds in one minute",
          text="A round starts, then the new towers (11 s), the last weapons (20 s), the Dance floor and the Kraken (33 s), the Golden Duck (42 s) and King Kelvin, who arrives at 51 s and doesn't stay long."),
     dict(file="demo/demo_redwater.wav", title="Redwater, the desert's battle music",

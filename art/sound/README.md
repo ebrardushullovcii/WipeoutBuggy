@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-512 effects in 1759 files and 16 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+553 effects in 1917 files and 16 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -71,6 +71,21 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Sharknado, fire tornado | Each plays its own music in time with the battle | Long |
 | Meteor shower | Deep wooden cracks | In groups of five |
 | Nuclear ducks | Three gulps going up, then a soft boom | In groups of six |
+
+**Mini evolutions** keep the place of their weapon and are quieter than the super weapons. Their loops replace the loop of the weapon, the notes say which. `evolve` is the one short jingle for all of them.
+
+| Evolution | Its place | Rhythm |
+|---|---|---|
+| Dinosaur Boots | Wet rubber, 90 to 300 Hz | Every 0.6 s |
+| Angry Palm | Grumbling, 300 to 700 Hz | Every 1 s |
+| Joyride | The UFO's hum with wind and a scarf | Long |
+| Walkabout | Lips and bath water, 150 to 500 Hz | Long |
+| Finders Keepers | A gull's laugh and an angry kettle, 900 Hz to 1.7 kHz | Every 1 s |
+| Wobbly Tower | Creaking and small feet, 500 Hz to 2 kHz | Long |
+| Frying Pan | Sizzling, 2 to 4 kHz | Long |
+| Walkies | A growl, 100 to 500 Hz | Long |
+| Sticky Ball | Chewing gum, 300 to 900 Hz | Long |
+| Dizzy Board | Chopped wind, 500 Hz to 1.5 kHz | Long |
 
 Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
 
@@ -318,6 +333,52 @@ The speeds and distances are proposals.
 | `ghost_boo` | Ghost cars: 'boo!' And everybody around jumps. | 7 | no | 0.4 s | -27.5 | 2 | 200 ms | ±7% | On frame 6 of Ghost_Boo, or at Boo_Pop |
 | `baby_fire` | Roof tower: the pacifier pops out, somebody gets it, and the baby giggles. | 8 | no | 0.9 s | -27 | 2 | 250 ms | ±7% | On frame 1 of Baby_Fire, the shot is on frame 6. The hit uses the big tower's own sound at half volume and pitch 1.4 |
 | `baby_babble` | Roof tower: the baby talks to the surfers. About every 8 s. | 6 | no | 0.5 s | -29 | 1 | 5000 ms | ±7% |  |
+
+### Mini evolutions
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `evolve` **!** | A weapon has learned a new trick. The same short jingle for all 27. | 1 | no | 1.0 s | -18.5 | 1 | - | - | Once, right when it evolves. 2D. The game goes on and so does the music, its notes fit both. If two evolve at once, play it once |
+| `boots_drop` | Dinosaur Boots: two giant rubber boots fall from the sky. LEFT, and ALSO LEFT. | 3 | no | 1.3 s | -22 | 1 | 800 ms | ±4% | On frame 1 of Boots_Drop. They land on frames 8 and 12 |
+| `boots_step` | Dinosaur Boots: a step, with nobody in it. | 7 | no | 0.4 s | -26.5 | 2 | 200 ms | ±5% | On frames 1 and 19 of Boots_Walk |
+| `boots_leave` | Dinosaur Boots: they click their heels twice, and jump home. | 3 | no | 1.8 s | -24 | 1 | 1500 ms | ±4% | On frame 1 of Boots_Leave. The heels click on frames 18 and 26, they jump on frame 36 |
+| `palm_grow` | Angry Palm: the coconut cracks, and somebody who was asleep in it isn't any more. | 4 | no | 0.9 s | -23.5 | 2 | 250 ms | ±5% | On frame 1 of Palm_Grow, after mortar_land. He is full size on frame 13 |
+| `palm_throw` | Angry Palm: he pulls a coconut out of his own hair and throws it. | 7 | no | 0.8 s | -26 | 2 | 150 ms | ±7% | On frame 1 of Palm_Throw, the coconut leaves on frame 12. For the hit play mortar_land at volume 0.5 and pitch 1.25 |
+| `palm_grumble` | Angry Palm: he mutters, and lets off steam. | 5 | no | 1.1 s | -29.5 | 1 | 3500 ms | ±6% | Now and then, with Palm_Grumble. For the seedling in the barrel at pitch 1.6 and half volume |
+| `palm_leave` | Angry Palm: he sinks into the ground. The last thing you see is his fist. | 3 | no | 1.2 s | -26 | 1 | 500 ms | ±5% | On frame 1 of Palm_Leave |
+| `joyride_loop` | Joyride: the roof is down, the scarf flaps, and he has his tongue out like a dog. | 1 | yes | 4.8 s | -29 | 2 | - | - | In 3D on the saucer, instead of ufo_hover_loop. The second one at pitch 1.1. With a full net at pitch 0.88 |
+| `joyride_scoop` | Joyride: the net goes through a whole group. | 5 | no | 1.0 s | -25 | 2 | 300 ms | ±6% | On frame 1 of Joyride_Scoop, the ring drags through the group on frames 10 to 20 |
+| `joyride_tip` | Joyride: all change! He tips everybody out over the next group. | 5 | no | 1.2 s | -25 | 2 | 300 ms | ±6% | On frame 1 of Joyride_Tip, everybody is out between frames 14 and 24. For the landing use surfer_bonk |
+| `walkabout_rise` | Walkabout: the plug pops, and somebody pushes his mouth up through the drain. | 3 | no | 1.2 s | -23.5 | 2 | 500 ms | ±4% | On frame 1 of Walkabout_Rise, the plug pops on frame 5 |
+| `walkabout_loop` | Walkabout: a hungry hole goes looking for lunch. The plug rattles along behind. | 1 | yes | 6.4 s | -29 | 2 | - | - | In 3D on the hole, instead of drain_loop. Two steps per 1.6 s, like Walkabout_Roam. The second one at pitch 1.1 |
+| `walkabout_gulp` | Walkabout: he opens wide, snaps shut, chews and swallows. Lunch. | 5 | no | 1.4 s | -24 | 2 | 400 ms | ±5% | On frame 1 of Walkabout_Gulp. The lips snap shut on frame 14, he swallows on frame 28 |
+| `walkabout_leave` | Walkabout: a burp, somebody's shorts, and the plug drops back into the hole. | 3 | no | 1.6 s | -24.5 | 2 | 500 ms | ±4% | On frame 1 of Walkabout_Leave. The burp is on frame 11, the plug drops in on frame 36 |
+| `thief_grab` | Finders Keepers: a gull in a mask steals a board, and laughs about it. | 8 | no | 0.9 s | -26 | 3 | 130 ms | ±7% | On frame 1 of Thief_Grab, the claws close on frame 7. Instead of gull_dive |
+| `thief_victim` | Finders Keepers: hey, my board! He runs after it with steam coming out of his ears. | 8 | no | 1.1 s | -26.5 | 2 | 350 ms | ±7% | On frame 1 of Surfer_Robbed or while he chases, for the closest ones |
+| `thief_drop` | Finders Keepers: the gull gets bored and lets go of the board. | 4 | no | 0.8 s | -28 | 2 | 200 ms | ±7% | On frame 1 of Thief_Drop, he lets go on frame 6. Then thief_board when it hits the ground |
+| `thief_board` | Finders Keepers: the board is back. It clatters on the road. | 5 | no | 0.5 s | -26 | 2 | 150 ms | ±8% | When the falling board touches the ground |
+| `wobbly_build` | Wobbly Tower: nine crabs climb on top of each other. The sign says three. | 4 | no | 2.0 s | -24 | 1 | 800 ms | ±4% | On frame 1 of Tower_Build, 24 frames a second. One lands every 0.13 s, the king last, on frame 38 |
+| `wobbly_loop` | Wobbly Tower: it creaks, it sways, and the one at the bottom is running. | 1 | yes | 6.0 s | -31 | 1 | - | - | In 3D on the tower. It sways once every 2 s, like Tower_Wobble. Instead of crab_run_loop |
+| `wobbly_snap` | Wobbly Tower: the king on top snaps at a flyer. | 4 | no | 0.7 s | -26 | 1 | 300 ms | ±6% | On frame 1 of Tower_Snap, the claw is shut on frame 9 |
+| `wobbly_fall` | Wobbly Tower: a long whistle, nine crabs, and all their pans. | 4 | no | 2.2 s | -21.5 | 1 | 600 ms | ±5% | On frame 1 of Tower_Fall, 24 frames a second. It hits the ground on frame 21 |
+| `pan_closes` **!** | Frying Pan: the circle is closed. CLANG. | 3 | no | 1.3 s | -20.5 | 1 | 1200 ms | ±4% | The moment the loop closes and the pan appears, 24 frames a second. Pitch 1.15 for a small pan, 0.9 for the biggest |
+| `pan_sizzle_loop` | Frying Pan: everything in it sizzles. One loop for the whole pan. | 1 | yes | 5.0 s | -28 | 1 | - | - | In 3D on the pan, on top of fire_loop. For the hopping surfers use surfer_voice_hot |
+| `pan_butter_drop` | Frying Pan: a pat of butter falls in, and makes himself comfortable. | 3 | no | 1.2 s | -24.5 | 1 | 1200 ms | ±5% | On frame 1 of Butter_Drop, 24 frames a second. He lands on frame 9 |
+| `pan_butter_melt` | Frying Pan: he melts with a smile. The sunglasses go last. | 3 | no | 1.4 s | -26 | 1 | 1200 ms | ±5% | On frame 1 of Butter_Melt. Then the pan shrinks: pan_gone |
+| `pan_gone` | Frying Pan: the pan shrinks away, and somebody forgot to jump. | 3 | no | 1.0 s | -24 | 1 | 1200 ms | ±5% | When Pan_Size runs backwards, 0.33 s |
+| `fluffy_appear` | Walkies: he pours up from the ground, pulls up his shorts, and the collar snaps shut. WOOF. | 3 | no | 1.6 s | -22 | 1 | 800 ms | ±4% | On frame 1 of Fluffy_Appear, 24 frames a second. The collar snaps on frame 18 |
+| `fluffy_loop` | Walkies: a tornado called Fluffy strains at his lead. Half growl, half wind. | 1 | yes | 6.0 s | -28 | 1 | - | - | In 3D on him, instead of tornado_loop. He sways once every 2 s, like Fluffy_Loop. Pitch 1.1 while he swings to the other side |
+| `fluffy_bark` | Walkies: he has seen somebody. | 5 | no | 0.4 s | -25.5 | 1 | 1800 ms | ±6% | When he catches a surfer, not every time |
+| `fluffy_lead` | Walkies: the lead creaks when it's taut. | 6 | no | 0.4 s | -30 | 1 | 700 ms | ±8% | Each time he swings to the other side |
+| `fluffy_shake` | Walkies: he shakes himself like a wet dog, everybody flies, and he's gone. | 3 | no | 1.3 s | -22.5 | 1 | 800 ms | ±5% | On frame 1 of Fluffy_Shake, 24 frames a second. He shakes from frame 5 to 25 |
+| `sticky_loop` | Sticky Ball: a ball of bubblegum rolls over the road. | 1 | yes | 5.0 s | -30.5 | 3 | - | - | In 3D on the ball. One turn per second at 12.6 m/s, like Sticky_Roll, so pitch follows the speed, 0.7 to 1.2 |
+| `sticky_stick` | Sticky Ball: smack. Another one. | 9 | no | 0.3 s | -27.5 | 3 | 70 ms | ±9% | Each time a surfer sticks to the ball |
+| `sticky_full` | Sticky Ball: he's full. He swells... | 3 | no | 0.8 s | -26 | 2 | 500 ms | ±5% | On frame 1 of Sticky_Full, 0.83 s. sticky_burst follows on its last frame |
+| `sticky_burst` **!** | Sticky Ball: ...and bursts. Everybody flies, and his face stays. | 4 | no | 1.3 s | -20.5 | 2 | 300 ms | ±5% | On frame 1 of Gum_Burst |
+| `dizzy_unfold` | Dizzy Board: he stops in the air and unfolds two more arms. Clack, clack, clack. | 4 | no | 0.9 s | -26 | 2 | 200 ms | ±6% | On frame 1 of Dizzy_Unfold. The arms snap out on frames 8, 11 and 14 |
+| `dizzy_loop` | Dizzy Board: he thinks he's a helicopter. | 1 | yes | 4.8 s | -29 | 3 | - | - | In 3D on the board while he hovers, instead of boomerang_loop. Two turns per 0.8 s with four arms, like Dizzy_Hover. In 0.3 s. While he's dizzy, pitch down to 0.6 over 1 s |
+| `dizzy_blown` | Dizzy Board: the wind blows a surfer away, bottom first. | 8 | no | 0.5 s | -27.5 | 3 | 110 ms | ±8% | On frame 1 of Surfer_BlownAway |
+| `dizzy_sick` | Dizzy Board: now he feels it himself. His eyes roll over, and the wind stops. | 3 | no | 1.4 s | -26 | 2 | 500 ms | ±5% | On frame 1 of Dizzy_TurnSick, one second before the wind stops. It's the sign that he's about to go home |
 
 ### Super weapons
 
@@ -918,9 +979,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `page.py` | Demo mixes, page and tables |

@@ -59,6 +59,9 @@ private:
 	void Tour(float Dt);
 	/** Opens every page of the F1 menu while the car drives on, clicks through it with a made-up mouse and takes pictures. */
 	void ClickMenu(float Dt);
+	/** What a crowd does to the car: once fast through the middle of it, and once stuck in it. */
+	void InTheCrowd(float Dt);
+	float HealthWas = 0.f, StageAt = 0.f;
 	// ---- loot
 	TMap<FName, float> Taste;
 	/** Chests where a jump just went wrong, by the moment they appeared, and when to try again. As in the simulation a miss costs a few seconds, not the chest. */

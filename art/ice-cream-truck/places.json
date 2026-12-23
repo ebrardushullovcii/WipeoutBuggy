@@ -1,49 +1,8 @@
 {
- "note": "Blender axes, ice cream truck space, metres and degrees about Z. Use the first place that is not blocked by a part already on the car; if that fails, move the others.",
+ "note": "Blender axes, ice cream truck space, metres and degrees about Z. Use the first place that is not blocked by a part already on the car. If that fails, move the others: there is always an answer for any six weapons. Made by car-places/source.",
  "parts": {
-  "Speakers": {
-   "replaces": [],
-   "places": [
-    {
-     "name": "Deck behind the seats",
-     "at": [
-      0,
-      1.63,
-      1.425
-     ],
-     "turn_z": 0,
-     "blocked_by": []
-    },
-    {
-     "name": "Hood, front",
-     "at": [
-      0,
-      -1.44,
-      1.335
-     ],
-     "turn_z": 0,
-     "blocked_by": [
-      "Arcade 2",
-      "BeachBlaster 2",
-      "Catcher 2",
-      "Flamingo 2",
-      "FryBox 1",
-      "Kennel 1",
-      "Mortar 2",
-      "Octopus 2",
-      "Podium 2",
-      "Rex 1",
-      "RexMortar 2",
-      "SharkWasher 2",
-      "SharkWasher 4",
-      "Toolbox 3",
-      "Tub 1",
-      "Washer 3"
-     ]
-    }
-   ]
-  },
   "WaveTaps": {
+   "weapon": "Personal wave",
    "replaces": [],
    "places": [
     {
@@ -54,13 +13,30 @@
       0.7
      ],
      "turn_z": 0,
-     "blocked_by": [
-      "TsunamiFlippers 1"
-     ]
+     "blocked_by": []
+    }
+   ],
+   "each": [
+    {
+     "at": [
+      1.06,
+      -0.06,
+      0.7
+     ],
+     "turn_z": 0
+    },
+    {
+     "at": [
+      -1.06,
+      -0.06,
+      0.7
+     ],
+     "turn_z": 0
     }
    ]
   },
   "ChumBucket": {
+   "weapon": "Shark pack",
    "replaces": [],
    "places": [
     {
@@ -73,18 +49,308 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "Coffin 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
       "Flamingo 3",
+      "IroningBoard 1",
+      "JudgeDesk 1",
       "Kennel 4",
-      "Rex 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "NightShift 1",
       "RexMortar 5",
-      "SharkWasher 5",
+      "Rex 4",
       "Toolbox 2",
-      "Tub 2"
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0.0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     }
    ]
   },
   "BeachBlaster": {
+   "weapon": "Beach ball",
    "replaces": [],
    "places": [
     {
@@ -96,15 +362,30 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "BabySeat 6",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
       "Flamingo 1",
       "FryBox 3",
+      "IroningBoard 6",
       "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
       "Octopus 1",
-      "PinballMachine 1",
       "Podium 1",
       "SharkWasher 1",
+      "Tuba 6",
       "Tub 3",
-      "Washer 1"
+      "Washer 1",
+      "WhaleSignal 6"
      ]
     },
     {
@@ -118,19 +399,29 @@
      "blocked_by": [
       "Arcade 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
       "Flamingo 2",
       "FryBox 1",
+      "IroningBoard 8",
       "Kennel 1",
+      "KrakenKennel 8",
       "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
       "Octopus 2",
       "Podium 2",
-      "Rex 1",
       "RexMortar 2",
+      "Rex 1",
       "SharkWasher 2",
       "Speakers 2",
       "Toolbox 3",
+      "Tuba 7",
       "Tub 1",
-      "Washer 3"
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     },
     {
@@ -142,12 +433,28 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "BabySeat 4",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
       "DuckDispenser 1",
       "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
       "Octopus 5",
       "Podium 5",
       "Rex 5",
-      "Tub 6"
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
      ]
     },
     {
@@ -159,97 +466,33 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "BabySeat 3",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
       "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
       "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
       "Octopus 6",
       "Podium 6",
-      "RexMortar 1"
-     ]
-    }
-   ]
-  },
-  "Catcher": {
-   "replaces": [],
-   "places": [
-    {
-     "name": "Roof, right half",
-     "at": [
-      -0.4,
-      0.4,
-      2.325
-     ],
-     "turn_z": 0,
-     "blocked_by": [
-      "Flamingo 1",
-      "FryBox 3",
-      "Kennel 3",
-      "Octopus 1",
-      "PinballMachine 1",
-      "Podium 1",
-      "SharkWasher 1",
-      "Tub 3",
-      "Washer 1"
-     ]
-    },
-    {
-     "name": "Hood",
-     "at": [
-      0,
-      -1.12,
-      1.375
-     ],
-     "turn_z": 0,
-     "blocked_by": [
-      "Arcade 2",
-      "BeachBlaster 2",
-      "Flamingo 2",
-      "FryBox 1",
-      "Kennel 1",
-      "Mortar 2",
-      "Octopus 2",
-      "Podium 2",
-      "Rex 1",
-      "RexMortar 2",
-      "SharkWasher 2",
-      "Speakers 2",
-      "Toolbox 3",
-      "Tub 1",
-      "Washer 3"
-     ]
-    }
-   ]
-  },
-  "PinballMachine": {
-   "replaces": [
-    "BeachBlaster",
-    "Catcher"
-   ],
-   "places": [
-    {
-     "name": "Whole roof",
-     "at": [
-      0,
-      0.2,
-      2.345
-     ],
-     "turn_z": 0,
-     "blocked_by": [
-      "BeachBlaster 1",
-      "Catcher 1",
-      "Flamingo 1",
-      "FryBox 3",
-      "Kennel 3",
-      "Octopus 1",
-      "Podium 1",
-      "RexMortar 2",
-      "SharkWasher 1",
-      "Tub 3",
-      "Washer 1"
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
      ]
     }
    ]
   },
   "Mortar": {
+   "weapon": "Coconut mortar",
    "replaces": [],
    "places": [
     {
@@ -261,11 +504,26 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "BabySeat 3",
       "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
       "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
       "Octopus 6",
       "Podium 6",
-      "RexMortar 1"
+      "Tuba 4",
+      "WhaleSignal 4"
      ]
     },
     {
@@ -280,18 +538,29 @@
       "Arcade 2",
       "BeachBlaster 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
       "Flamingo 2",
       "FryBox 1",
+      "IroningBoard 8",
+      "JudgeDesk 5",
+      "JudgeDesk 6",
       "Kennel 1",
+      "KrakenKennel 8",
+      "MumPhone 8",
+      "MusicBlender 8",
       "Octopus 2",
       "Podium 2",
       "Rex 1",
-      "RexMortar 2",
       "SharkWasher 2",
       "Speakers 2",
       "Toolbox 3",
+      "Tuba 7",
       "Tub 1",
-      "Washer 3"
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     },
     {
@@ -304,120 +573,31 @@
      "turn_z": 0,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
-      "Octopus 4",
-      "Podium 4",
-      "Rex 3",
-      "RexMortar 4",
-      "SharkWasher 4",
-      "Toolbox 5",
-      "Tub 5",
-      "Tuba 2",
-      "Washer 5",
-      "WhaleSignal 1"
-     ]
-    }
-   ]
-  },
-  "RexMortar": {
-   "replaces": [
-    "Mortar",
-    "Rex"
-   ],
-   "places": [
-    {
-     "name": "Left rear fender",
-     "at": [
-      1.14,
-      1.3,
-      1.675
-     ],
-     "turn_z": 0,
-     "blocked_by": [
-      "BeachBlaster 4",
-      "FryBox 7",
-      "Mortar 1",
-      "Octopus 6",
-      "Podium 6",
-      "TsunamiFlippers 1"
-     ]
-    },
-    {
-     "name": "Hood",
-     "at": [
-      0,
-      -1.12,
-      1.375
-     ],
-     "turn_z": 180,
-     "blocked_by": [
-      "Arcade 2",
-      "BeachBlaster 2",
-      "Catcher 2",
-      "Flamingo 2",
-      "FryBox 1",
-      "Kennel 1",
-      "Mortar 2",
-      "Octopus 2",
-      "PinballMachine 1",
-      "Podium 2",
-      "Rex 1",
-      "SharkWasher 2",
-      "Speakers 2",
-      "Toolbox 3",
-      "Tub 1",
-      "Washer 3"
-     ]
-    },
-    {
-     "name": "Right front fender",
-     "at": [
-      -1.1,
-      -1.36,
-      1.345
-     ],
-     "turn_z": 0,
-     "blocked_by": [
-      "Arcade 4",
-      "BathTub 1",
-      "Flamingo 4",
-      "FryBox 5",
-      "Kennel 5",
-      "Octopus 3",
-      "Podium 3",
-      "Rex 2",
-      "SharkWasher 3",
-      "Toolbox 4",
-      "Tub 4",
-      "Tuba 1",
-      "Washer 4"
-     ]
-    },
-    {
-     "name": "Left front fender",
-     "at": [
-      1.1,
-      -1.36,
-      1.345
-     ],
-     "turn_z": 0,
-     "blocked_by": [
-      "Arcade 5",
-      "BathTub 2",
-      "Flamingo 5",
-      "FryBox 4",
-      "Kennel 6",
-      "Mortar 3",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
       "Rex 3",
       "SharkWasher 4",
       "Toolbox 5",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "Washer 5",
       "WhaleSignal 1"
      ]
@@ -425,26 +605,181 @@
     {
      "name": "Behind the spoon",
      "at": [
-      0,
-      3.42,
-      0.56
+      0.0,
+      3.3,
+      0.54
      ],
-     "turn_z": 180,
+     "turn_z": 0,
      "blocked_by": [
       "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
       "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
       "Flamingo 3",
       "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
       "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
       "Rex 4",
       "SharkWasher 5",
       "Toolbox 2",
-      "Tub 2"
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "Coffin 5",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
      ]
     }
    ]
   },
   "DuckDispenser": {
+   "weapon": "Rubber duck army",
    "replaces": [],
    "places": [
     {
@@ -456,44 +791,161 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "BabySeat 4",
       "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
       "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
       "Octopus 5",
       "Podium 5",
       "Rex 5",
-      "Tub 6"
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
      ]
-    }
-   ]
-  },
-  "BathTub": {
-   "replaces": [
-    "DuckDispenser",
-    "Tuba"
-   ],
-   "places": [
+    },
     {
-     "name": "Right front fender",
+     "name": "Behind the spoon",
      "at": [
-      -1.03,
-      -1.6,
-      1.345
+      0.0,
+      3.3,
+      0.54
      ],
      "turn_z": 180,
      "blocked_by": [
-      "Arcade 4",
-      "Flamingo 4",
-      "FryBox 5",
-      "Kennel 5",
-      "Octopus 3",
-      "Podium 3",
-      "Rex 2",
-      "RexMortar 3",
-      "SharkWasher 3",
-      "Toolbox 4",
-      "Tub 4",
-      "Tuba 1",
-      "Washer 4"
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
      ]
     },
     {
@@ -506,25 +958,192 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "Rex 3",
       "RexMortar 4",
+      "Rex 3",
       "SharkWasher 4",
       "Toolbox 5",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "Washer 5",
       "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BabySeat 7",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0.0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
+     ]
+    }
+   ]
+  },
+  "Catcher": {
+   "weapon": "Boomerang surfboard",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, right half",
+     "at": [
+      -0.4,
+      0.4,
+      2.325
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 6",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "Coffin 5",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     }
    ]
   },
   "WhaleSignal": {
+   "weapon": "Whale drop",
    "replaces": [],
    "places": [
     {
@@ -537,27 +1156,202 @@
      "turn_z": 0,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "Rex 3",
       "RexMortar 4",
+      "Rex 3",
       "SharkWasher 4",
       "Toolbox 5",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "Washer 5"
      ]
-    }
-   ]
-  },
-  "Tuba": {
-   "replaces": [],
-   "places": [
+    },
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "Speakers 1"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1"
+     ]
+    },
     {
      "name": "Right front fender",
      "at": [
@@ -565,52 +1359,79 @@
       -1.6,
       1.345
      ],
-     "turn_z": 32,
+     "turn_z": 180,
      "blocked_by": [
       "Arcade 4",
+      "BabySeat 7",
       "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
       "Flamingo 4",
       "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
       "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
       "Octopus 3",
       "Podium 3",
-      "Rex 2",
       "RexMortar 3",
+      "Rex 2",
       "SharkWasher 3",
       "Toolbox 4",
+      "Tuba 1",
       "Tub 4",
       "Washer 4"
      ]
     },
     {
-     "name": "Left front fender",
+     "name": "Hood",
      "at": [
-      1.03,
-      -1.6,
-      1.345
+      0.0,
+      -1.12,
+      1.375
      ],
-     "turn_z": -32,
+     "turn_z": 180,
      "blocked_by": [
-      "Arcade 5",
-      "BathTub 2",
-      "Flamingo 5",
-      "FryBox 4",
-      "Kennel 6",
-      "Mortar 3",
-      "Octopus 4",
-      "Podium 4",
-      "Rex 3",
-      "RexMortar 4",
-      "SharkWasher 4",
-      "Toolbox 5",
-      "Tub 5",
-      "Washer 5",
-      "WhaleSignal 1"
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3"
      ]
     }
    ]
   },
   "Washer": {
+   "weapon": "Tornado drift",
    "replaces": [],
    "places": [
     {
@@ -622,23 +1443,38 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "BabySeat 6",
       "BeachBlaster 1",
       "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
       "Flamingo 1",
       "FryBox 3",
+      "IroningBoard 6",
       "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
       "Octopus 1",
       "PinballMachine 1",
       "Podium 1",
-      "SharkWasher 1",
-      "Tub 3"
+      "Tuba 6",
+      "Tub 3",
+      "WhaleSignal 6"
      ]
     },
     {
      "name": "Passenger seat",
      "at": [
       0.33,
-      0.45999999999999996,
+      0.46,
       1.18
      ],
      "turn_z": 180,
@@ -660,18 +1496,27 @@
       "Arcade 2",
       "BeachBlaster 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
       "Flamingo 2",
       "FryBox 1",
+      "IroningBoard 8",
       "Kennel 1",
+      "KrakenKennel 8",
       "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
       "Octopus 2",
       "Podium 2",
-      "Rex 1",
       "RexMortar 2",
-      "SharkWasher 2",
+      "Rex 1",
       "Speakers 2",
       "Toolbox 3",
-      "Tub 1"
+      "Tuba 7",
+      "Tub 1",
+      "WhaleSignal 8"
      ]
     },
     {
@@ -684,18 +1529,33 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 4",
+      "BabySeat 7",
       "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
       "Flamingo 4",
       "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
       "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
       "Octopus 3",
       "Podium 3",
-      "Rex 2",
       "RexMortar 3",
-      "SharkWasher 3",
+      "Rex 2",
       "Toolbox 4",
+      "Tuba 1",
       "Tub 4",
-      "Tuba 1"
+      "WhaleSignal 7"
      ]
     },
     {
@@ -708,78 +1568,41 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "Rex 3",
       "RexMortar 4",
-      "SharkWasher 4",
+      "Rex 3",
       "Toolbox 5",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "WhaleSignal 1"
      ]
     }
    ]
   },
-  "SharkWasher": {
-   "replaces": [
-    "ChumBucket",
-    "Washer"
-   ],
+  "Tuba": {
+   "weapon": "Bubble blower",
+   "replaces": [],
    "places": [
-    {
-     "name": "Roof, middle",
-     "at": [
-      0,
-      0.42,
-      2.325
-     ],
-     "turn_z": 0,
-     "blocked_by": [
-      "BeachBlaster 1",
-      "Catcher 1",
-      "Flamingo 1",
-      "FryBox 3",
-      "Kennel 3",
-      "Octopus 1",
-      "PinballMachine 1",
-      "Podium 1",
-      "Tub 3",
-      "Washer 1"
-     ]
-    },
-    {
-     "name": "Hood",
-     "at": [
-      0,
-      -1.12,
-      1.375
-     ],
-     "turn_z": 0,
-     "blocked_by": [
-      "Arcade 2",
-      "BeachBlaster 2",
-      "Catcher 2",
-      "Flamingo 2",
-      "Flamingo 5",
-      "FryBox 1",
-      "Kennel 1",
-      "Mortar 2",
-      "Octopus 2",
-      "Podium 2",
-      "Rex 1",
-      "RexMortar 2",
-      "Speakers 2",
-      "Toolbox 3",
-      "Tub 1",
-      "Washer 3"
-     ]
-    },
     {
      "name": "Right front fender",
      "at": [
@@ -787,21 +1610,37 @@
       -1.6,
       1.345
      ],
-     "turn_z": 180,
+     "turn_z": 32,
      "blocked_by": [
+      "Ant_L 1",
       "Arcade 4",
-      "BathTub 1",
+      "BabySeat 7",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
       "Flamingo 4",
       "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
       "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
       "Octopus 3",
       "Podium 3",
-      "Rex 2",
       "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
       "Toolbox 4",
       "Tub 4",
-      "Tuba 1",
-      "Washer 4"
+      "Washer 4",
+      "WhaleSignal 7"
      ]
     },
     {
@@ -811,22 +1650,34 @@
       -1.6,
       1.345
      ],
-     "turn_z": 180,
+     "turn_z": -32,
      "blocked_by": [
       "Arcade 5",
-      "BathTub 2",
+      "BabySeat 5",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "Rex 3",
       "RexMortar 4",
-      "Speakers 2",
+      "Rex 3",
+      "SharkWasher 4",
       "Toolbox 5",
       "Tub 5",
-      "Tuba 2",
       "Washer 5",
       "WhaleSignal 1"
      ]
@@ -834,140 +1685,38 @@
     {
      "name": "Behind the spoon",
      "at": [
-      0,
-      3.16,
+      0.0,
+      3.66,
       0.54
      ],
-     "turn_z": 0,
+     "turn_z": 180,
      "blocked_by": [
       "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
       "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
       "Flamingo 3",
       "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
       "Kennel 4",
-      "Rex 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
       "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
       "Toolbox 2",
-      "Tub 2"
-     ]
-    }
-   ]
-  },
-  "Octopus": {
-   "replaces": [],
-   "places": [
-    {
-     "name": "Roof, middle",
-     "at": [
-      0,
-      0.42,
-      2.325
-     ],
-     "turn_z": 180,
-     "blocked_by": [
-      "BeachBlaster 1",
-      "Catcher 1",
-      "Flamingo 1",
-      "FryBox 3",
-      "Kennel 3",
-      "PinballMachine 1",
-      "Podium 1",
-      "SharkWasher 1",
-      "Tub 3",
-      "Washer 1"
-     ]
-    },
-    {
-     "name": "Hood",
-     "at": [
-      0,
-      -1.12,
-      1.375
-     ],
-     "turn_z": 180,
-     "blocked_by": [
-      "Arcade 2",
-      "BeachBlaster 2",
-      "Catcher 2",
-      "Flamingo 2",
-      "FryBox 1",
-      "Kennel 1",
-      "Mortar 2",
-      "Podium 2",
-      "Rex 1",
-      "RexMortar 2",
-      "SharkWasher 2",
-      "Speakers 2",
-      "Toolbox 3",
-      "Tub 1",
-      "Washer 3"
-     ]
-    },
-    {
-     "name": "Right front fender",
-     "at": [
-      -1.03,
-      -1.6,
-      1.345
-     ],
-     "turn_z": 180,
-     "blocked_by": [
-      "Arcade 4",
-      "BathTub 1",
-      "Flamingo 4",
-      "FryBox 5",
-      "Kennel 5",
-      "Podium 3",
-      "Rex 2",
-      "RexMortar 3",
-      "SharkWasher 3",
-      "Toolbox 4",
-      "Tub 4",
-      "Tuba 1",
-      "Washer 4"
-     ]
-    },
-    {
-     "name": "Left front fender",
-     "at": [
-      1.03,
-      -1.6,
-      1.345
-     ],
-     "turn_z": 180,
-     "blocked_by": [
-      "Arcade 5",
-      "BathTub 2",
-      "Flamingo 5",
-      "FryBox 4",
-      "Kennel 6",
-      "Mortar 3",
-      "Podium 4",
-      "Rex 3",
-      "RexMortar 4",
-      "SharkWasher 4",
-      "Toolbox 5",
-      "Tub 5",
-      "Tuba 2",
-      "Washer 5",
-      "WhaleSignal 1"
-     ]
-    },
-    {
-     "name": "Right rear fender",
-     "at": [
-      -1.14,
-      1.58,
-      1.675
-     ],
-     "turn_z": 180,
-     "blocked_by": [
-      "BeachBlaster 3",
-      "DuckDispenser 1",
-      "FryBox 6",
-      "Podium 5",
-      "Rex 5",
-      "Tub 6"
+      "Tub 2",
+      "WhaleSignal 2"
      ]
     },
     {
@@ -979,16 +1728,143 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 3",
       "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
       "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
       "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
       "Podium 6",
-      "RexMortar 1"
+      "RexMortar 1",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.5,
+      1.56,
+      1.735
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "TsunamiFlippers 1",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "Coffin 5",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0.0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "PinballMachine 1",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "SharkWasher 4",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     }
    ]
   },
   "Rex": {
+   "weapon": "Meteor landing",
    "replaces": [],
    "places": [
     {
@@ -1003,18 +1879,27 @@
       "Arcade 2",
       "BeachBlaster 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
       "Flamingo 2",
       "FryBox 1",
+      "IroningBoard 8",
       "Kennel 1",
+      "KrakenKennel 8",
       "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
       "Octopus 2",
       "Podium 2",
-      "RexMortar 2",
       "SharkWasher 2",
       "Speakers 2",
       "Toolbox 3",
+      "Tuba 7",
       "Tub 1",
-      "Washer 3"
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     },
     {
@@ -1027,18 +1912,33 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 4",
+      "BabySeat 7",
       "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
       "Flamingo 4",
       "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
       "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
       "Octopus 3",
       "Podium 3",
-      "RexMortar 3",
       "SharkWasher 3",
       "Toolbox 4",
-      "Tub 4",
       "Tuba 1",
-      "Washer 4"
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
      ]
     },
     {
@@ -1051,18 +1951,31 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "RexMortar 4",
       "SharkWasher 4",
       "Toolbox 5",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "Washer 5",
       "WhaleSignal 1"
      ]
@@ -1077,14 +1990,30 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
       "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
       "Flamingo 3",
       "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
       "Kennel 4",
-      "RexMortar 5",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
       "SharkWasher 5",
       "Toolbox 2",
-      "Tub 2"
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
      ]
     },
     {
@@ -1096,17 +2025,132 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 4",
       "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
       "DuckDispenser 1",
       "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
       "Octopus 5",
       "Podium 5",
-      "Tub 6"
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    }
+   ]
+  },
+  "HotSauce": {
+   "weapon": "Fire trail",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right exhaust",
+     "at": [
+      -1.02,
+      2.7,
+      0.64
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Snowman 2"
+     ]
+    },
+    {
+     "name": "Left exhaust",
+     "at": [
+      1.02,
+      2.7,
+      0.64
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Snowman 1"
+     ]
+    }
+   ]
+  },
+  "Speakers": {
+   "weapon": "Loud speakers",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Hood, front",
+     "at": [
+      0,
+      -1.44,
+      1.335
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "SharkWasher 4",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     }
    ]
   },
   "Podium": {
+   "weapon": "Disco ball",
    "replaces": [],
    "places": [
     {
@@ -1118,16 +2162,31 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 6",
       "BeachBlaster 1",
       "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DuckDispenser 5",
       "Flamingo 1",
       "FryBox 3",
+      "IroningBoard 6",
       "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
       "Octopus 1",
       "PinballMachine 1",
       "SharkWasher 1",
+      "Tuba 6",
       "Tub 3",
-      "Washer 1"
+      "Washer 1",
+      "WhaleSignal 6"
      ]
     },
     {
@@ -1142,18 +2201,27 @@
       "Arcade 2",
       "BeachBlaster 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DuckDispenser 8",
       "Flamingo 2",
       "FryBox 1",
+      "IroningBoard 8",
       "Kennel 1",
+      "KrakenKennel 8",
       "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
       "Octopus 2",
-      "Rex 1",
       "RexMortar 2",
+      "Rex 1",
       "SharkWasher 2",
       "Speakers 2",
       "Toolbox 3",
+      "Tuba 7",
       "Tub 1",
-      "Washer 3"
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     },
     {
@@ -1166,18 +2234,33 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 4",
+      "BabySeat 7",
       "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DuckDispenser 7",
       "Flamingo 4",
       "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
       "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
       "Octopus 3",
-      "Rex 2",
       "RexMortar 3",
+      "Rex 2",
       "SharkWasher 3",
       "Toolbox 4",
-      "Tub 4",
       "Tuba 1",
-      "Washer 4"
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
      ]
     },
     {
@@ -1190,18 +2273,31 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DuckDispenser 6",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
-      "Rex 3",
       "RexMortar 4",
+      "Rex 3",
       "SharkWasher 4",
       "Toolbox 5",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "Washer 5",
       "WhaleSignal 1"
      ]
@@ -1215,12 +2311,27 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 4",
       "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
       "DuckDispenser 1",
       "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
       "Octopus 5",
       "Rex 5",
-      "Tub 6"
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
      ]
     },
     {
@@ -1232,16 +2343,32 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 3",
       "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DuckDispenser 4",
       "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
       "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
       "Octopus 6",
-      "RexMortar 1"
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
      ]
     }
    ]
   },
   "Kennel": {
+   "weapon": "Harpoon chain",
    "replaces": [],
    "places": [
     {
@@ -1256,25 +2383,34 @@
       "Arcade 2",
       "BeachBlaster 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
       "Flamingo 2",
       "FryBox 1",
+      "IroningBoard 8",
       "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
       "Octopus 2",
       "Podium 2",
-      "Rex 1",
       "RexMortar 2",
+      "Rex 1",
       "SharkWasher 2",
       "Speakers 2",
       "Toolbox 3",
+      "Tuba 7",
       "Tub 1",
-      "Washer 3"
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     },
     {
      "name": "Passenger seat",
      "at": [
       0.33,
-      0.45999999999999996,
+      0.46,
       1.18
      ],
      "turn_z": 180,
@@ -1293,16 +2429,31 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "BabySeat 6",
       "BeachBlaster 1",
       "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
       "Flamingo 1",
       "FryBox 3",
+      "IroningBoard 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
       "Octopus 1",
       "PinballMachine 1",
       "Podium 1",
       "SharkWasher 1",
+      "Tuba 6",
       "Tub 3",
-      "Washer 1"
+      "Washer 1",
+      "WhaleSignal 6"
      ]
     },
     {
@@ -1315,14 +2466,30 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
       "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
       "Flamingo 3",
       "FryBox 2",
-      "Rex 4",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
       "RexMortar 5",
+      "Rex 4",
       "SharkWasher 5",
       "Toolbox 2",
-      "Tub 2"
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
      ]
     },
     {
@@ -1335,18 +2502,33 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 4",
+      "BabySeat 7",
       "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
       "Flamingo 4",
       "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
       "Octopus 3",
       "Podium 3",
-      "Rex 2",
       "RexMortar 3",
+      "Rex 2",
       "SharkWasher 3",
       "Toolbox 4",
-      "Tub 4",
       "Tuba 1",
-      "Washer 4"
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
      ]
     },
     {
@@ -1359,33 +2541,266 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "Rex 3",
       "RexMortar 4",
+      "Rex 3",
       "SharkWasher 4",
       "Toolbox 5",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "Washer 5",
       "WhaleSignal 1"
      ]
     }
    ]
   },
+  "Octopus": {
+   "weapon": "Giant octopus",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.58,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    }
+   ]
+  },
   "Arcade": {
+   "weapon": "UFO",
    "replaces": [],
    "places": [
     {
      "name": "Passenger seat",
      "at": [
       0.33,
-      0.45999999999999996,
-      1.1500000000000001
+      0.46,
+      1.15
      ],
      "turn_z": 0,
      "blocked_by": [
@@ -1405,19 +2820,28 @@
      "blocked_by": [
       "BeachBlaster 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
       "Flamingo 2",
       "FryBox 1",
+      "IroningBoard 8",
       "Kennel 1",
+      "KrakenKennel 8",
       "Mortar 2",
+      "MusicBlender 8",
       "Octopus 2",
       "Podium 2",
-      "Rex 1",
       "RexMortar 2",
+      "Rex 1",
       "SharkWasher 2",
       "Speakers 2",
       "Toolbox 3",
+      "Tuba 7",
       "Tub 1",
-      "Washer 3"
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     },
     {
@@ -1429,15 +2853,31 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "BabySeat 1",
+      "Cat 1",
       "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
       "Flamingo 3",
       "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
       "Kennel 4",
-      "Rex 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MusicBlender 1",
+      "NightShift 1",
       "RexMortar 5",
+      "Rex 4",
       "SharkWasher 5",
       "Toolbox 2",
-      "Tub 2"
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
      ]
     },
     {
@@ -1449,19 +2889,34 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 7",
       "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
       "Flamingo 4",
       "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
       "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MusicBlender 7",
+      "NightShift 7",
       "Octopus 3",
       "Podium 3",
-      "Rex 2",
       "RexMortar 3",
+      "Rex 2",
       "SharkWasher 3",
       "Toolbox 4",
-      "Tub 4",
       "Tuba 1",
-      "Washer 4"
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
      ]
     },
     {
@@ -1473,19 +2928,32 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "Rex 3",
       "RexMortar 4",
+      "Rex 3",
       "SharkWasher 4",
       "Toolbox 5",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "Washer 5",
       "WhaleSignal 1"
      ]
@@ -1493,6 +2961,7 @@
    ]
   },
   "Tub": {
+   "weapon": "Black hole drain",
    "replaces": [],
    "places": [
     {
@@ -1507,18 +2976,27 @@
       "Arcade 2",
       "BeachBlaster 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
       "Flamingo 2",
       "FryBox 1",
+      "IroningBoard 8",
       "Kennel 1",
+      "KrakenKennel 8",
       "Mortar 2",
+      "MusicBlender 8",
       "Octopus 2",
       "Podium 2",
-      "Rex 1",
       "RexMortar 2",
+      "Rex 1",
       "SharkWasher 2",
       "Speakers 2",
       "Toolbox 3",
-      "Washer 3"
+      "Tuba 7",
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     },
     {
@@ -1531,14 +3009,30 @@
      "turn_z": 0,
      "blocked_by": [
       "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
       "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
       "Flamingo 3",
       "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
       "Kennel 4",
-      "Rex 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MusicBlender 1",
+      "NightShift 1",
       "RexMortar 5",
+      "Rex 4",
       "SharkWasher 5",
-      "Toolbox 2"
+      "Toolbox 2",
+      "Tuba 3",
+      "WhaleSignal 2"
      ]
     },
     {
@@ -1550,16 +3044,31 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 6",
       "BeachBlaster 1",
       "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
       "Flamingo 1",
       "FryBox 3",
+      "IroningBoard 6",
       "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MusicBlender 6",
+      "NightShift 6",
       "Octopus 1",
       "PinballMachine 1",
       "Podium 1",
       "SharkWasher 1",
-      "Washer 1"
+      "Tuba 6",
+      "Washer 1",
+      "WhaleSignal 6"
      ]
     },
     {
@@ -1572,18 +3081,33 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 4",
+      "BabySeat 7",
       "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
       "Flamingo 4",
       "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
       "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MusicBlender 7",
+      "NightShift 7",
       "Octopus 3",
       "Podium 3",
-      "Rex 2",
       "RexMortar 3",
+      "Rex 2",
       "SharkWasher 3",
       "Toolbox 4",
       "Tuba 1",
-      "Washer 4"
+      "Washer 4",
+      "WhaleSignal 7"
      ]
     },
     {
@@ -1596,15 +3120,28 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "Rex 3",
       "RexMortar 4",
+      "Rex 3",
       "SharkWasher 4",
       "Toolbox 5",
       "Tuba 2",
@@ -1621,17 +3158,33 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 4",
       "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
       "DuckDispenser 1",
       "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MusicBlender 5",
+      "NightShift 4",
       "Octopus 5",
       "Podium 5",
-      "Rex 5"
+      "Rex 5",
+      "Tuba 5",
+      "WhaleSignal 5"
      ]
     }
    ]
   },
   "FryBox": {
+   "weapon": "Seagull swarm",
    "replaces": [],
    "places": [
     {
@@ -1646,18 +3199,27 @@
       "Arcade 2",
       "BeachBlaster 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "DJBooth 8",
+      "DuckDispenser 8",
       "Flamingo 2",
+      "IroningBoard 8",
       "Kennel 1",
+      "KrakenKennel 8",
       "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
       "Octopus 2",
       "Podium 2",
-      "Rex 1",
       "RexMortar 2",
+      "Rex 1",
       "SharkWasher 2",
       "Speakers 2",
       "Toolbox 3",
+      "Tuba 7",
       "Tub 1",
-      "Washer 3"
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     },
     {
@@ -1670,13 +3232,29 @@
      "turn_z": 0,
      "blocked_by": [
       "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
       "Flamingo 3",
+      "IroningBoard 1",
+      "JudgeDesk 1",
       "Kennel 4",
-      "Rex 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
       "RexMortar 5",
+      "Rex 4",
       "SharkWasher 5",
       "Toolbox 2",
-      "Tub 2"
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
      ]
     },
     {
@@ -1688,16 +3266,31 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 6",
       "BeachBlaster 1",
       "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "DJBooth 6",
+      "DuckDispenser 5",
       "Flamingo 1",
+      "IroningBoard 6",
       "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
       "Octopus 1",
       "PinballMachine 1",
       "Podium 1",
       "SharkWasher 1",
+      "Tuba 6",
       "Tub 3",
-      "Washer 1"
+      "Washer 1",
+      "WhaleSignal 6"
      ]
     },
     {
@@ -1710,18 +3303,31 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "Flamingo 5",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "Rex 3",
       "RexMortar 4",
+      "Rex 3",
       "SharkWasher 4",
       "Toolbox 5",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "Washer 5",
       "WhaleSignal 1"
      ]
@@ -1736,18 +3342,33 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 4",
+      "BabySeat 7",
       "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
       "Flamingo 4",
+      "IroningBoard 7",
+      "JudgeDesk 6",
       "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
       "Octopus 3",
       "Podium 3",
-      "Rex 2",
       "RexMortar 3",
+      "Rex 2",
       "SharkWasher 3",
       "Toolbox 4",
-      "Tub 4",
       "Tuba 1",
-      "Washer 4"
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
      ]
     },
     {
@@ -1759,12 +3380,27 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 4",
       "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "DJBooth 4",
       "DuckDispenser 1",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
       "Octopus 5",
       "Podium 5",
       "Rex 5",
-      "Tub 6"
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
      ]
     },
     {
@@ -1776,23 +3412,39 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 3",
       "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
       "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
       "Octopus 6",
       "Podium 6",
-      "RexMortar 1"
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
      ]
     }
    ]
   },
   "Toolbox": {
+   "weapon": "Crab crew",
    "replaces": [],
    "places": [
     {
      "name": "Passenger seat",
      "at": [
       0.33,
-      0.39999999999999997,
+      0.4,
       1.18
      ],
      "turn_z": -90,
@@ -1812,14 +3464,30 @@
      "turn_z": 0,
      "blocked_by": [
       "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
       "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
       "Flamingo 3",
       "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
       "Kennel 4",
-      "Rex 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
       "RexMortar 5",
+      "Rex 4",
       "SharkWasher 5",
-      "Tub 2"
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
      ]
     },
     {
@@ -1834,18 +3502,27 @@
       "Arcade 2",
       "BeachBlaster 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "DJBooth 8",
+      "DuckDispenser 8",
       "Flamingo 2",
       "FryBox 1",
+      "IroningBoard 8",
       "Kennel 1",
+      "KrakenKennel 8",
       "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
       "Octopus 2",
       "Podium 2",
-      "Rex 1",
       "RexMortar 2",
+      "Rex 1",
       "SharkWasher 2",
       "Speakers 2",
+      "Tuba 7",
       "Tub 1",
-      "Washer 3"
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     },
     {
@@ -1857,20 +3534,34 @@
      ],
      "turn_z": 180,
      "blocked_by": [
-      "Ant_L 1",
       "Arcade 4",
+      "BabySeat 7",
       "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
       "Flamingo 4",
       "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
       "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
       "Octopus 3",
       "Podium 3",
-      "Rex 2",
       "RexMortar 3",
+      "Rex 2",
       "SharkWasher 3",
-      "Tub 4",
       "Tuba 1",
-      "Washer 4"
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
      ]
     },
     {
@@ -1883,18 +3574,31 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "Flamingo 5",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "Rex 3",
       "RexMortar 4",
+      "Rex 3",
       "SharkWasher 4",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "Washer 5",
       "WhaleSignal 1"
      ]
@@ -1902,6 +3606,7 @@
    ]
   },
   "Flamingo": {
+   "weapon": "Inflatable flamingo",
    "replaces": [],
    "places": [
     {
@@ -1913,16 +3618,32 @@
      ],
      "turn_z": 180,
      "blocked_by": [
+      "BabySeat 6",
       "BeachBlaster 1",
       "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "Coffin 5",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
       "FryBox 3",
+      "IroningBoard 6",
       "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "NightShift 6",
       "Octopus 1",
       "PinballMachine 1",
       "Podium 1",
       "SharkWasher 1",
+      "Tuba 6",
       "Tub 3",
-      "Washer 1"
+      "Washer 1",
+      "WhaleSignal 6"
      ]
     },
     {
@@ -1937,18 +3658,27 @@
       "Arcade 2",
       "BeachBlaster 2",
       "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
       "FryBox 1",
+      "IroningBoard 8",
       "Kennel 1",
+      "KrakenKennel 8",
       "Mortar 2",
+      "MumPhone 8",
       "Octopus 2",
       "Podium 2",
-      "Rex 1",
       "RexMortar 2",
+      "Rex 1",
       "SharkWasher 2",
       "Speakers 2",
       "Toolbox 3",
+      "Tuba 7",
       "Tub 1",
-      "Washer 3"
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     },
     {
@@ -1961,14 +3691,30 @@
      "turn_z": 0,
      "blocked_by": [
       "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
       "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
       "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
       "Kennel 4",
-      "Rex 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "NightShift 1",
       "RexMortar 5",
+      "Rex 4",
       "SharkWasher 5",
       "Toolbox 2",
-      "Tub 2"
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
      ]
     },
     {
@@ -1981,18 +3727,33 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 4",
+      "BabySeat 7",
       "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
       "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
       "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "NightShift 7",
       "Octopus 3",
       "Podium 3",
-      "Rex 2",
       "RexMortar 3",
+      "Rex 2",
       "SharkWasher 3",
       "Toolbox 4",
-      "Tub 4",
       "Tuba 1",
-      "Washer 4"
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
      ]
     },
     {
@@ -2005,91 +3766,90 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 5",
+      "BabySeat 5",
       "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
       "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
       "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
       "Mortar 3",
+      "MumPhone 4",
+      "NightShift 5",
       "Octopus 4",
       "Podium 4",
-      "Rex 3",
       "RexMortar 4",
+      "Rex 3",
       "SharkWasher 2",
       "SharkWasher 4",
       "Toolbox 5",
-      "Tub 5",
       "Tuba 2",
+      "Tub 5",
       "Washer 5",
       "WhaleSignal 1"
      ]
     }
    ]
   },
-  "HotSauce": {
+  "SawFish": {
+   "weapon": "Saw wheels",
    "replaces": [],
    "places": [
     {
-     "name": "Right exhaust",
+     "name": "All four hubs",
      "at": [
-      -1.02,
-      2.7,
-      0.64
+      0,
+      0,
+      0
      ],
      "turn_z": 0,
-     "blocked_by": [
-      "SauceDancer 1",
-      "Snowman 2"
-     ]
-    },
-    {
-     "name": "Left exhaust",
-     "at": [
-      1.02,
-      2.7,
-      0.64
-     ],
-     "turn_z": 0,
-     "blocked_by": [
-      "SauceDancer 2",
-      "Snowman 1"
-     ]
+     "blocked_by": []
     }
-   ]
-  },
-  "SauceDancer": {
-   "replaces": [
-    "HotSauce",
-    "Washer"
    ],
-   "places": [
+   "each": [
     {
-     "name": "Right exhaust",
      "at": [
-      -1.02,
-      2.7,
-      0.64
+      1.23,
+      -1.55,
+      0.5
      ],
-     "turn_z": 0,
-     "blocked_by": [
-      "HotSauce 1",
-      "Snowman 2"
-     ]
+     "turn_z": 0
     },
     {
-     "name": "Left exhaust",
      "at": [
-      1.02,
-      2.7,
-      0.64
+      -1.23,
+      -1.55,
+      0.5
      ],
-     "turn_z": 0,
-     "blocked_by": [
-      "HotSauce 2",
-      "Snowman 1"
-     ]
+     "turn_z": 180
+    },
+    {
+     "at": [
+      1.4,
+      1.5,
+      0.66
+     ],
+     "turn_z": 0
+    },
+    {
+     "at": [
+      -1.4,
+      1.5,
+      0.66
+     ],
+     "turn_z": 180
     }
    ]
   },
   "Snowman": {
+   "weapon": "Frost exhaust",
    "replaces": [],
    "places": [
     {
@@ -2120,22 +3880,8 @@
     }
    ]
   },
-  "SawFish": {
-   "replaces": [],
-   "places": [
-    {
-     "name": "All four hubs",
-     "at": [
-      0,
-      0,
-      0
-     ],
-     "turn_z": 0,
-     "blocked_by": []
-    }
-   ]
-  },
   "Ant_L": {
+   "weapon": "Laser headlights",
    "replaces": [],
    "places": [
     {
@@ -2147,12 +3893,1129 @@
      ],
      "turn_z": 0,
      "blocked_by": [
-      "Toolbox 4"
+      "BabySeat 5",
+      "BabySeat 7",
+      "Cat 5",
+      "Cat 7",
+      "Coffin 4",
+      "Coffin 7",
+      "CrabTower 5",
+      "CrabTower 7",
+      "JudgeDesk 6",
+      "Mortar 8",
+      "NightShift 7",
+      "Octopus 3",
+      "SharkWasher 3",
+      "Tuba 1"
+     ]
+    }
+   ],
+   "each": [
+    {
+     "at": [
+      0.63,
+      -2.3,
+      1.15
+     ],
+     "turn_z": 0
+    },
+    {
+     "at": [
+      -0.63,
+      -2.3,
+      1.15
+     ],
+     "turn_z": 0
+    }
+   ]
+  },
+  "Coffin": {
+   "weapon": "Sunscreen slick",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.36,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.5,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "TsunamiFlippers 1",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      -0.24,
+      1.57,
+      1.485
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Catcher 1",
+      "Cat 2",
+      "ChumBucket 3",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "Flamingo 1",
+      "IroningBoard 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "LaserCat 4",
+      "LaserCat 6",
+      "Mortar 5",
+      "Mortar 7",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "PinballMachine 1",
+      "Speakers 1",
+      "Tuba 6",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "TsunamiFlippers 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    }
+   ]
+  },
+  "Cat": {
+   "weapon": "Lightning link",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "PinballMachine 1",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 2",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    }
+   ]
+  },
+  "IroningBoard": {
+   "weapon": "Ghost cars",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "PinballMachine 1",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0.0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
+     ]
+    }
+   ]
+  },
+  "BabySeat": {
+   "weapon": "Roof tower",
+   "replaces": [],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 4",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    }
+   ]
+  },
+  "PinballMachine": {
+   "weapon": "Pinball",
+   "replaces": [
+    "BeachBlaster",
+    "Catcher"
+   ],
+   "places": [
+    {
+     "name": "Whole roof",
+     "at": [
+      0,
+      0.2,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 6",
+      "Cat 2",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "Coffin 5",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 2",
+      "IroningBoard 6",
+      "JudgeDesk 2",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "Podium 1",
+      "RexMortar 2",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tuba 7",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
      ]
     }
    ]
   },
   "TsunamiFlippers": {
+   "weapon": "Tsunami",
    "replaces": [
     "WaveTaps",
     "WhaleSignal"
@@ -2167,8 +5030,2633 @@
      ],
      "turn_z": 0,
      "blocked_by": [
+      "Coffin 2",
+      "Coffin 6",
       "RexMortar 1",
-      "WaveTaps 1"
+      "Tuba 5"
+     ]
+    }
+   ]
+  },
+  "SharkWasher": {
+   "weapon": "Sharknado",
+   "replaces": [
+    "ChumBucket",
+    "Washer"
+   ],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "Tuba 6",
+      "Tub 3",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "LaserCat 5",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "WhaleSignal 8"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "Speakers 2",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tuba 7",
+      "Tub 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0,
+      3.16,
+      0.54
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    }
+   ]
+  },
+  "BathTub": {
+   "weapon": "Nuclear ducks",
+   "replaces": [
+    "DuckDispenser",
+    "Tuba"
+   ],
+   "places": [
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BabySeat 7",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    }
+   ]
+  },
+  "RexMortar": {
+   "weapon": "Meteor shower",
+   "replaces": [
+    "Mortar",
+    "Rex"
+   ],
+   "places": [
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.3,
+      1.675
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "TsunamiFlippers 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "PinballMachine 1",
+      "Podium 2",
+      "SharkWasher 2",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.1,
+      -1.36,
+      1.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.1,
+      -1.36,
+      1.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0,
+      3.42,
+      0.56
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    }
+   ]
+  },
+  "SauceDancer": {
+   "weapon": "Fire tornado",
+   "replaces": [
+    "HotSauce",
+    "Washer"
+   ],
+   "places": [
+    {
+     "name": "Right exhaust",
+     "at": [
+      -1.02,
+      2.7,
+      0.64
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Snowman 2"
+     ]
+    },
+    {
+     "name": "Left exhaust",
+     "at": [
+      1.02,
+      2.7,
+      0.64
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Snowman 1"
+     ]
+    }
+   ]
+  },
+  "KrakenKennel": {
+   "weapon": "Kraken",
+   "replaces": [
+    "Octopus",
+    "Kennel"
+   ],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0.0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
+     ]
+    }
+   ]
+  },
+  "DJBooth": {
+   "weapon": "Dance floor",
+   "replaces": [
+    "Podium",
+    "Speakers"
+   ],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0.0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
+     ]
+    }
+   ]
+  },
+  "NightShift": {
+   "weapon": "Ghost army",
+   "replaces": [
+    "IroningBoard",
+    "BabySeat"
+   ],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 4",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    }
+   ]
+  },
+  "LaserCat": {
+   "weapon": "Storm grid",
+   "replaces": [
+    "Cat",
+    "Ant_L"
+   ],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.51,
+      1.425
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -0.96,
+      1.56,
+      1.735
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "ChumBucket 5",
+      "Coffin 2",
+      "Coffin 5",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 2",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 2",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "ChumBucket 6",
+      "Coffin 3",
+      "Coffin 5",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "JudgeDesk 2",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    }
+   ]
+  },
+  "MumPhone": {
+   "weapon": "Alien abduction",
+   "replaces": [
+    "Arcade",
+    "Tub"
+   ],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0.0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MusicBlender 8",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Washer 3",
+      "WhaleSignal 8"
+     ]
+    }
+   ]
+  },
+  "CrabTower": {
+   "weapon": "Crab bombers",
+   "replaces": [
+    "FryBox",
+    "Toolbox"
+   ],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.54,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.26,
+      1.62,
+      1.735
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "Flamingo 1",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "MusicBlender 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0.0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "Flamingo 2",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "MusicBlender 8",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "Speakers 2",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
+     ]
+    }
+   ]
+  },
+  "JudgeDesk": {
+   "weapon": "Slip and slide",
+   "replaces": [
+    "Coffin",
+    "Snowman"
+   ],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 1",
+      "ChumBucket 2",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "Flamingo 3",
+      "FryBox 2",
+      "IroningBoard 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "MusicBlender 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "Cat 4",
+      "ChumBucket 3",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "LaserCat 4",
+      "LaserCat 6",
+      "Mortar 5",
+      "MumPhone 5",
+      "MusicBlender 2",
+      "NightShift 2",
+      "PinballMachine 1",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "MusicBlender 4",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "MusicBlender 5",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "Flamingo 5",
+      "FryBox 4",
+      "IroningBoard 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 2",
+      "Mortar 3",
+      "MumPhone 4",
+      "MusicBlender 3",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "Flamingo 4",
+      "FryBox 5",
+      "IroningBoard 7",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 2",
+      "Mortar 8",
+      "MumPhone 7",
+      "MusicBlender 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    }
+   ]
+  },
+  "MusicBlender": {
+   "weapon": "Flamingo blender",
+   "replaces": [
+    "Flamingo",
+    "SawFish"
+   ],
+   "places": [
+    {
+     "name": "Behind the spoon",
+     "at": [
+      0.0,
+      3.3,
+      0.54
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BabySeat 1",
+      "Cat 1",
+      "ChumBucket 2",
+      "Coffin 1",
+      "CrabTower 1",
+      "DJBooth 1",
+      "DuckDispenser 2",
+      "FryBox 2",
+      "IroningBoard 1",
+      "JudgeDesk 1",
+      "Kennel 4",
+      "KrakenKennel 1",
+      "LaserCat 1",
+      "Mortar 4",
+      "MumPhone 1",
+      "NightShift 1",
+      "RexMortar 5",
+      "Rex 4",
+      "SharkWasher 5",
+      "Toolbox 2",
+      "Tuba 3",
+      "Tub 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Deck behind the seats",
+     "at": [
+      0.0,
+      1.63,
+      1.425
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 2",
+      "Cat 2",
+      "ChumBucket 3",
+      "Coffin 5",
+      "CrabTower 2",
+      "DJBooth 2",
+      "DuckDispenser 3",
+      "IroningBoard 2",
+      "JudgeDesk 2",
+      "KrakenKennel 2",
+      "LaserCat 2",
+      "Mortar 5",
+      "MumPhone 5",
+      "NightShift 2",
+      "Speakers 1",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 5",
+      "BabySeat 5",
+      "BathTub 2",
+      "Cat 5",
+      "ChumBucket 7",
+      "Coffin 4",
+      "CrabTower 5",
+      "DJBooth 5",
+      "DuckDispenser 6",
+      "FryBox 4",
+      "IroningBoard 5",
+      "JudgeDesk 5",
+      "Kennel 6",
+      "KrakenKennel 5",
+      "LaserCat 5",
+      "Mortar 3",
+      "MumPhone 4",
+      "NightShift 5",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 4",
+      "Rex 3",
+      "SharkWasher 4",
+      "Toolbox 5",
+      "Tuba 2",
+      "Tub 5",
+      "Washer 5",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Left rear fender",
+     "at": [
+      1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 3",
+      "BeachBlaster 4",
+      "Cat 3",
+      "ChumBucket 4",
+      "Coffin 6",
+      "CrabTower 3",
+      "DJBooth 3",
+      "DuckDispenser 4",
+      "FryBox 7",
+      "IroningBoard 3",
+      "JudgeDesk 3",
+      "KrakenKennel 3",
+      "LaserCat 3",
+      "Mortar 1",
+      "MumPhone 2",
+      "NightShift 3",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tuba 4",
+      "WhaleSignal 4"
+     ]
+    },
+    {
+     "name": "Right rear fender",
+     "at": [
+      -1.14,
+      1.56,
+      1.675
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 4",
+      "BeachBlaster 3",
+      "Cat 4",
+      "ChumBucket 5",
+      "Coffin 2",
+      "CrabTower 4",
+      "DJBooth 4",
+      "DuckDispenser 1",
+      "FryBox 6",
+      "IroningBoard 4",
+      "JudgeDesk 4",
+      "KrakenKennel 4",
+      "LaserCat 4",
+      "Mortar 6",
+      "MumPhone 3",
+      "NightShift 4",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 5",
+      "Tuba 5",
+      "Tub 6",
+      "WhaleSignal 5"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0.0,
+      0.42,
+      2.325
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BabySeat 6",
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Cat 6",
+      "ChumBucket 6",
+      "Coffin 3",
+      "CrabTower 6",
+      "DJBooth 6",
+      "DuckDispenser 5",
+      "FryBox 3",
+      "IroningBoard 6",
+      "Kennel 3",
+      "KrakenKennel 6",
+      "LaserCat 6",
+      "Mortar 7",
+      "MumPhone 6",
+      "NightShift 6",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Tuba 6",
+      "Tub 3",
+      "Washer 1",
+      "WhaleSignal 6"
+     ]
+    },
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.03,
+      -1.6,
+      1.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "BabySeat 7",
+      "BathTub 1",
+      "Cat 7",
+      "ChumBucket 8",
+      "Coffin 7",
+      "CrabTower 7",
+      "DJBooth 7",
+      "DuckDispenser 7",
+      "FryBox 5",
+      "IroningBoard 7",
+      "JudgeDesk 6",
+      "Kennel 5",
+      "KrakenKennel 7",
+      "LaserCat 7",
+      "Mortar 8",
+      "MumPhone 7",
+      "NightShift 7",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 3",
+      "Rex 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tuba 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 7"
+     ]
+    },
+    {
+     "name": "Hood",
+     "at": [
+      0.0,
+      -1.12,
+      1.375
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 2",
+      "ChumBucket 9",
+      "CrabTower 8",
+      "DJBooth 8",
+      "DuckDispenser 8",
+      "FryBox 1",
+      "IroningBoard 8",
+      "Kennel 1",
+      "KrakenKennel 8",
+      "Mortar 2",
+      "MumPhone 8",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 2",
+      "Rex 1",
+      "SharkWasher 2",
+      "Speakers 2",
+      "Toolbox 3",
+      "Tuba 7",
+      "Tub 1",
+      "Washer 3",
+      "WhaleSignal 8"
      ]
     }
    ]
