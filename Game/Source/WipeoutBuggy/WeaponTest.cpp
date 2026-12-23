@@ -11,6 +11,7 @@
 #include "RoundScreens.h"
 #include "TowerActor.h"
 #include "UnrealClient.h"
+#include "WeaponAct.h"
 
 AWeaponTest::AWeaponTest()
 {
@@ -47,9 +48,11 @@ void AWeaponTest::Begin(const FString& What)
 	if (Mode.Len()) return;
 	if (What == TEXT("all"))
 	{
-		for (const TCHAR* W : { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("WhaleDrop"), TEXT("LoudSpeakers"), TEXT("DiscoBall"), TEXT("HarpoonChain"), TEXT("GiantOctopus") })
+		for (const TCHAR* W : { TEXT("PersonalWave"), TEXT("SharkPack"), TEXT("BeachBall"), TEXT("CoconutMortar"), TEXT("RubberDuckArmy"), TEXT("BoomerangSurfboard"), TEXT("TornadoDrift"), TEXT("MeteorLanding"), TEXT("FireTrail"), TEXT("BubbleBlower"), TEXT("LoudSpeakers"), TEXT("DiscoBall"), TEXT("HarpoonChain"), TEXT("GiantOctopus") })
 			for (const int32 Level : { 1, 5 }) Items.Add({ W, Level });
 		Items.Add({ "Tsunami", 1 }); Items.Add({ "Pinball", 1 });
+		// Weapons in their own files, and merged ones among them, which only have one level
+		for (const FWeaponActMaker* M : FWeaponActMaker::All()) for (const int32 Level : { 1, 5 }) if (Level <= FLoadout::MostWeaponLevel(M->Weapon)) Items.Add({ M->Weapon, Level });
 		return;
 	}
 	What.ParseIntoArray(List, TEXT("+"));
@@ -89,6 +92,16 @@ void AWeaponTest::Next()
 	const float Along = R.Length() * 0.27f;
 	const FVector2f P = R.At(Along), F = -R.Forward(Along);
 	Car->PlaceAt(FVector(P.X, P.Y, Round->Arms()->Floor(P, 2600.f)), FVector(F.X, F.Y, 0), 6.f);
+	if (Items[At].Weapon == "LightningLink" || Items[At].Weapon == "RoofTower")
+	{
+		// These two need towers: the four closest places to this stretch of road, a different kind on each.
+		static const FName Kinds[4] = { "LightningTower", "Freezer", "GiantFan", "WaterCannon" };
+		Round->Xp = 100000;
+		TArray<int32> Order;
+		for (int32 i = 0; i < Round->Map().Sites.Num(); ++i) Order.Add(i);
+		Order.Sort([&](int32 A, int32 B) { const TArray<FTowerSite>& S = Round->Map().Sites; return FVector::DistSquared2D(S[A].Where, FVector(P.X, P.Y, 0)) < FVector::DistSquared2D(S[B].Where, FVector(P.X, P.Y, 0)); });
+		for (int32 i = 0; i < FMath::Min(Order.Num(), 4); ++i) Round->Build(Order[i], Kinds[i]);
+	}
 	Car->bAutoDrive = true;
 	Clock = 0.f; NextShot = 1.f; NextToss = 1.2f; bAbove = false; Taken = 0;
 	KeepCrowd(Crowd, 38.f);

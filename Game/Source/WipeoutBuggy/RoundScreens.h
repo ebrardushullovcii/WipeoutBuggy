@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BuildRules.h"
+#include "RoadMap.h"
 #include "LootScreen.h"
 #include "SignKit.h"
 #include "Widgets/SLeafWidget.h"
@@ -18,6 +20,15 @@ public:
 	/** "Kite surfers" */
 	static FString Many(FName Enemy);
 	/** From the F1 menu. */
+	/** Arrows for bosses and crowds only point at what is farther away than this, in metres. What's close is up to the driver. */
+	static inline float WarnFrom = 60.f;
+	/** Thin lines in the building view where surfers will walk. */
+	static inline bool bTrailsShown = true;
+	static inline bool bBossShown = true;
+	/** The bosses of a list of waves, with the wave they come in. */
+	static TArray<TPair<FName, int32>> BossesIn(const TArray<FWaveInfo>& Waves);
+	/** One boss on a sign: picture, name, when, and what helps. Returns how high it is. */
+	static float BossLine(const Sign::FPainter& P, FVector2f At, float Width, FName Boss, const FString& When);
 	static inline bool bReachShown = true, bStoryShown = true, bRoadsShown = true;
 	SLATE_BEGIN_ARGS(SRoundScreens) {}
 	SLATE_END_ARGS()
@@ -35,12 +46,12 @@ public:
 	bool IsModal() const;
 	bool IsBoardOpen() const { return Chosen.IsValid(); }
 	/** Esc has something to close here before it opens the menu. */
-	bool HasSomethingOpen() const { return Chosen.IsValid() || !Pick.IsNone() || Pad != INDEX_NONE || Now - SixAt < 60.0; }
+	bool HasSomethingOpen() const { return Chosen.IsValid() || !Pick.IsNone() || Pad != INDEX_NONE || bHeld || Now - SixAt < 60.0; }
 	void Opened();
 	/** Where the build camera should look, and how close. */
 	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
 	void ToggleHelp() { bHelp = bHelpAsked = !bHelp; HelpFade = 1.f; }
-	void Pan(FVector2f By) { PanBy = By; }
+	void Pan(FVector2f By) { PanBy = By; if (!By.IsNearlyZero() && !bMouse) bCentre = true; }
 	/** Pulls the building view along with the mouse, in screen pixels. */
 	void Drag(FVector2f Pixels);
 	/** Below 1 goes closer. */
@@ -54,6 +65,8 @@ public:
 	/** For tests: open a certain state. */
 	void Select(ATowerActor* T, int32 Path);
 	int32 PickedSite() const { return Pad; }
+	void TestPick(FName Type, FVector2f At) { Pick = Type; Pad = INDEX_NONE; bHeld = false; Chosen = nullptr; LookAt = FVector(At.X, At.Y, LookAt.Z); }
+	const FBuildSpot& TestAim() const { return Aim; }
 
 private:
 	void Drive(Sign::FPainter& P);
@@ -63,6 +76,8 @@ private:
 	void Story(const Sign::FPainter& P) const;
 	/** In the building view: the piece of road a tower on this square would reach. */
 	void Reach(const Sign::FPainter& P) const;
+	/** In the building view: where people away from the roads will walk. */
+	void Trails(const Sign::FPainter& P) const;
 	FString StoryIcon(const struct FWaveStory& S) const;
 	void TankBar(const Sign::FPainter& P) const;
 	void BossBar(const Sign::FPainter& P);
@@ -108,6 +123,7 @@ private:
 	ARoundGame* Round = nullptr;
 	mutable Sign::FSpots Spots;
 	FLootScreen Loot;
+	mutable int32 SeenRefused = 0;
 	float W = 1920, H = 1080, Scale = 1, Dt = 0, HudScale = 1;
 	double Now = 0;
 
@@ -120,6 +136,27 @@ private:
 
 	// building
 	int32 Pad = INDEX_NONE;
+	/** Any place on the ground: where the pointer is, or the middle of the view with a gamepad or keys. */
+	FBuildSpot Aim;
+	/** Chosen without a tower in hand. Now the card with the towers waits. */
+	bool bHeld = false;
+	FVector2f HeldAt = FVector2f::ZeroVector;
+	/** The mouse is on something that can be clicked. */
+	bool bOver = false;
+	/** The view was moved with the stick or keys, so its middle is where towers go. */
+	bool bCentre = false;
+	FVector2f MousePx = FVector2f::ZeroVector;
+	/** The see-through tower needs a square of its own while it moves around. */
+	FTowerSite AimSite;
+	bool bGhostOk = false, bGhostFree = false;
+	/** Whether pointing at the ground means building there right now. */
+	bool OnGround() const;
+	bool PointedAt(FVector2f& Out) const;
+	void ChooseGround();
+	bool BuildHere(FName Type);
+	void Ground(const Sign::FPainter& P);
+	/** Mustard ring, lit roads and how many surfers a tower would see. */
+	void Reach(const Sign::FPainter& P, const FVector& Where, FName Kind, bool bAllowed) const;
 	FName Pick;
 	TWeakObjectPtr<ATowerActor> Chosen;
 	int32 SubPath = 0, SubTier = 1;

@@ -8,7 +8,7 @@
 namespace WorldPage
 {
 	// Kept here, so they survive a new level and can be read from the saved file before there is one.
-	static double Waves = 100, Clear = 100, Wind = 100, Shy = 100, Gulls = 64;
+	static double Waves = 200, Clear = 100, Wind = 300, Shy = 100, Gulls = 64;
 	constexpr double UsualGulls = 64;
 	/** As many as the map asks for. That counts until somebody picks another number in F1. */
 	static int32 MapGulls = 64;

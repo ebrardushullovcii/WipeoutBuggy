@@ -54,9 +54,11 @@ void FBuggySim::ClearAir()
 	Landings.Reset();
 }
 
-void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T)
+void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& Given, const UBuggyTuning& T)
 {
 	++State.Steps;
+	SpinTime = FMath::Max(SpinTime - Dt, 0.f);
+	const FBuggyInput In = SpinTime > 0.f ? FBuggyInput() : Given;
 	const FQuat Rot = Body.R();
 	const FVector Pos = Body.X();
 	const FVector Com = Pos + Rot.RotateVector(Body.CenterOfMass());
@@ -77,6 +79,7 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(BuggyWheel), true, Self);
 	Query.bReturnPhysicalMaterial = true;
+	Query.AddIgnoredActors(Others);
 
 	// ---- Suspension
 	FVector Force = FVector::ZeroVector, Torque = FVector::ZeroVector;
@@ -280,7 +283,15 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		}
 		else if (WallTime <= 0.f) WallSide = 0.f;
 
-		if (State.bDrifting)
+		if (SpinTime > 0.f)
+		{
+			// Fastest at first, easing out as the car comes round to face the way it slides.
+			const float Yaw = SpinTurn * 2.f * SpinTime / FMath::Square(SpinLength);
+			Spin += Normal * ((Yaw - (Spin | Normal)) * FMath::Min(16.f * Dt, 1.f));
+			Body.SetW(Spin);
+			Force -= FVector::VectorPlaneProject(Vel, Normal).GetSafeNormal() * (FMath::Min((float)Vel.Size() / Dt, 7.f * Metre) * Mass * Contact);
+		}
+		else if (State.bDrifting)
 		{
 			// Lean is how far the weight has swung over: 1 fully into a right slide, -1 fully into a left one. Changing sides moves
 			// it slowly from one to the other, and it drives both the pull and the slide angle. So the car eases out of one slide,
@@ -353,7 +364,14 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		State.bDrifting = false;
 		DriftExit = 0.f;
 		State.SlipAngle = 0.f;
-		if (State.bBoosting) Force += Fwd * (T.BoostAirAccel * Metre * Mass);
+		if (State.bBoosting)
+		{
+			// Like a rocket: wherever the nose points, up to the same top speed as on the ground. Even a heavy car has to beat gravity.
+			const float Push = FMath::Max(T.BoostAccel, T.Gravity * 1.7f) * T.BoostAir, Climb = FMath::Max((float)Fwd.Z, 0.f);
+			// Straight up it gets less far, and high above the ground it runs out of breath. Nobody should leave the island by accident.
+			const float Cap = T.BoostTopSpeed * (1.f - 0.4f * Climb) * Metre, Breath = 1.f - Climb * FMath::Clamp((HighUp - 18.f) / 14.f, 0.f, 1.f);
+			Force += Fwd * (Push * Metre * Mass * Breath * FMath::Clamp((Cap - float(Vel | Fwd)) / (6.f * Metre), 0.f, 1.f));
+		}
 	}
 	if (bFly)
 	{
@@ -460,6 +478,9 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		GroundEta = 10.f;
 		EtaNormal = FVector::UpVector;
 		FCollisionQueryParams Query(SCENE_QUERY_STAT(BuggyLanding), true, Self);
+		Query.AddIgnoredActors(Others);
+		FHitResult Below;
+		HighUp = World->LineTraceSingleByChannel(Below, Pos, Pos - FVector(0, 0, 10000), ECC_Vehicle, Query) ? Below.Distance / Metre : 100.f;
 		FVector From = Pos;
 		for (float Time = 0.f; Time < 3.6f; Time += 0.12f)
 		{
@@ -511,7 +532,12 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		FQuat Target = FRotationMatrix::MakeFromZX(WantUp, Heading).ToQuat();
 		// Before the landing takes over, let the nose follow the arc of the jump a little, and let the player lean.
 		const float Arc = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Vel.Z, FMath::Max(FlatVel.Size(), 5.f * Metre))), -30.f, 30.f);
-		const float Lean = (Arc * 0.55f) * (1.f - Blend);
+		float Lean = (Arc * 0.55f) * (1.f - Blend);
+		// While boosting, the nose stays with the flight, up or down, instead of levelling out. The landing still takes over in time.
+		const bool bRocket = State.bBoosting && T.BoostAir > 0.f;
+		// Reverse pulls the nose up, also when the jump is too short for a flip.
+		if (bRocket && In.Throttle < -0.25f) Lean = 72.f * (1.f - Blend);
+		else if (bRocket) Lean = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Vel.Z, FMath::Max(FlatVel.Size(), 2.f * Metre))), -65.f, 75.f) * (1.f - Blend);
 		Target = Target * FQuat(FRotator(Lean, 0, 0));
 
 		FQuat Delta = Target * Rot.Inverse();
@@ -522,7 +548,8 @@ void FBuggySim::Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBug
 		if (Angle > 2.3 && Rolling > 1.5f && (Axis | (Right * FMath::Sign(Spin | Right))) < 0.0) { Axis = -Axis; Angle = 2.0 * PI - Angle; }
 		// Turn faster when there is little time left, but never so fast that it looks like a snap.
 		const float Hurry = FMath::Clamp(Angle / FMath::Max(GroundEta, 0.12f), 0.f, T.RightingRate * 1.7f);
-		const float Rate = FMath::Max(FMath::Min((float)Angle * 3.2f, T.RightingRate), Hurry * 0.8f);
+		const float Calm = bRocket && In.Throttle >= -0.25f ? FMath::Lerp(0.35f, 1.f, Blend) : 1.f;
+		const float Rate = FMath::Max(FMath::Min((float)Angle * 3.2f, T.RightingRate) * Calm, Hurry * 0.8f);
 		const FVector Want = Axis * FMath::Min(Rate, (float)Angle * 9.f) + FVector(0, 0, In.Steer * T.AirLean * T.AirSteer);
 		Spin += (Want - Spin) * FMath::Min(6.f * Dt, 1.f);
 	}

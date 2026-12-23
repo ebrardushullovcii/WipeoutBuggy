@@ -275,6 +275,8 @@ Three signs, 462 × 556, 52 apart, hang from ropes at y 172 with the chest looki
 
 Position sign (330 × 226) turns mustard in first place. The track sign (640 × 236) is the real route with all 8 racers, bridges you can drop (red) and shortcuts (dotted). Hits add to style points at the top right with the last three listed. The held item sits in its striped box at the bottom right. Life ring and boost stay where they are while driving.
 
+The sign with the race controls is `controls-sign.html`, and for Unreal `unreal/controls-sign.png`, 660 × 744 with the usual 52 px of empty space around it at double size. It shows the buttons the game came with, not the ones a player picked. The picture import skips names with "race" in them, so its name has none.
+
 ## Controls
 
 | Action | Keys | Gamepad (Xbox names) |

@@ -71,7 +71,17 @@ def make_weapons():
         if own != old: MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones)
         MEL.update_material_instance(mi); plain_mesh(os.path.join(suit, 'Suit_0.glb'), crowd, dict(Crowd=mi))
     big = os.path.join(CACHE, 'weapons', 'chest-big.png'); shutil.copy(os.path.join(ART, 'screens', 'img', 'props', 'chest.png'), big); texture(big, '/Game/Art/Screens', 'ui')
-    shutil.copy(os.path.join(src, 'props.json'), DATA); shutil.copy(os.path.join(ART, 'more-weapons', 'places.json'), os.path.join(DATA, 'weapon_places.json'))
+    shutil.copy(os.path.join(src, 'props.json'), DATA)
+    # Two lists of places on the car. Only the newer one says which parts of the older one are in the way, and the game asks both ways round.
+    places, last = (json.load(open(os.path.join(ART, d, 'places.json'), encoding='utf8')) for d in ('more-weapons', 'last-weapons'))
+    places['parts'].update(last['parts'])
+    for part, p in places['parts'].items():
+        for i, place in enumerate(p['places'], 1):
+            for other in place['blocked_by']:
+                name, k = other.rsplit(' ', 1); back = places['parts'].get(name, {}).get('places', [])[int(k) - 1:int(k)]
+                for b in back:
+                    if f'{part} {i}' not in b['blocked_by']: b['blocked_by'].append(f'{part} {i}')
+    json.dump(places, open(os.path.join(DATA, 'weapon_places.json'), 'w', encoding='utf8'), separators=(',', ':'))
     say('weapons', len(files), 'pieces,', len(mats), 'materials')
 
 

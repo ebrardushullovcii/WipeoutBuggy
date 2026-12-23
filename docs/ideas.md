@@ -23,7 +23,6 @@ The menu keeps growing, see [AGENTS.md](../AGENTS.md). Ideas for more:
 - **World:** time of day, waves, wind
 - **Vehicles:** every vehicle, driver and upgrade level
 - **Fighting:** dropping in 10, 50 or 300 surfers, any weapon at any level, any tower at any tier for free, skipping to a wave, health that never runs out
-- **Races:** how strong the rivals are, any item, starting from any point of the track
 
 ## Races
 

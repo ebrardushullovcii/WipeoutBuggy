@@ -42,6 +42,8 @@ public:
 	/** 0 a new car, 1 today's with the player's own changes, 2 one with every upgrade. The numbers come from data/cars.csv. */
 	void PickCar(int32 Which);
 	int32 PickedCar() const { return Car; }
+	/** "Speed of time" from the F1 menu. It multiplies the game speed from the settings. */
+	static inline float TimeScale = 1.f;
 	/** Which car the numbers are for, by its name in data/cars.csv. The car calls this itself when it is switched. */
 	void ShowVehicle(FName Which);
 	FName Vehicle() const { return Showing; }
@@ -63,6 +65,8 @@ public:
 	void SetField(FName Name, double Value, bool bAnyCar);
 	/** The number as the game came, and a counter that goes up with every change. */
 	double PlainField(FName Name) const;
+	/** The same number in today's version of the car that is showing, before the player changed anything. */
+	double UsualField(FName Name) const { const double* V = Untouched.Find(Name); return V ? *V : PlainField(Name); }
 	/** Adds what the player changed about the driving to a car the garage has put together: each change counts as a share, so 10% faster stays 10% faster on any level. */
 	void AddChanges(UBuggyTuning& Into) const;
 	int32 Version = 0;
@@ -99,7 +103,7 @@ private:
 	TSharedPtr<class STuneView> Panel;
 	TSharedPtr<SWidget> Note;
 	double NextStep = 0; // while − or + is held down
-	bool bUnsaved = false;
+	bool bUnsaved = false, bGuest = false;
 	TSharedPtr<class FTuneKeys> Keys;
 	TArray<TFunction<void(float)>> Frames;
 	FTSTicker::FDelegateHandle Ticker;

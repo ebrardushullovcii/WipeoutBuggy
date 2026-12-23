@@ -51,7 +51,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **New:** a tower or item that attracts enemies only distracts those within its reach. The decoy, Big Phony, needs a longer reach than today.
 - **New:** weapons and towers, ranges included, get rebalanced around all this.
 - **New: you have to prepare for the final boss.** That takes a few strong weapons against a single target. A build made only for crowds may lose to it. The game shows which boss is coming from the start of the round, so you have time to get ready.
-- **New: every enemy attacks the car when it's in range,** not only car hunters. Each one uses its own attack, with its own range and damage, just like against the tank or a tower. So some hurt a lot and some only a little. Touching them does no extra damage by itself.
+- **New: every enemy attacks the car when it's in range,** not only car hunters. Each one uses its own attack, with its own range and damage, just like against the tank or a tower. So some hurt a lot and some only a little. Touching them does no extra damage by itself. *Exception by an agent:* kite surfers in the air don't hit the car, because they hang high above it and the car can't reach them either. On the ground they do.
 - If you attack surfers, they can turn on you, so you can pull them away.
 - Rubber surfers shrug off small hits, leaders carry a chest, chains of surfers form a ring around the car, and some waves have one theme. Tough ones wear gear you can recognize from far away.
 
@@ -193,6 +193,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
+- How much a better car should help you win. Today the rivals' speed follows the player's car completely, garage upgrades included, so races stay close but an upgrade hardly helps. That's how agents planned it. Their idea for later: rivals follow only part of the upgrades, the pack waits half as much, and all rivals are 5% faster.
 
 **Maps**
 - Whether the dam has the right number of jokes.

@@ -1,0 +1,268 @@
+#include "RaceBrain.h"
+#include "BuggyPawn.h"
+#include "Components/PrimitiveComponent.h"
+#include "RaceDirector.h"
+#include "RaceRival.h"
+
+AActor* FRacer::Actor() const { return bPlayer ? static_cast<AActor*>(Car) : static_cast<AActor*>(Rival); }
+const FBuggyState& FRacer::State() const { return bPlayer ? Car->GetState() : Rival->GetState(); }
+void FRacer::PutAt(const FVector& Where, const FVector& Heading, float Speed) { if (bPlayer) Car->PlaceAt(Where, Heading, Speed); else Rival->PlaceAt(Where, Heading, Speed); }
+void FRacer::Knock(const FVector& Push, float SpinSeconds, float Side) { if (bPlayer) Car->Knock(Push, SpinSeconds, Side); else Rival->Knock(Push, SpinSeconds, Side); }
+float FRacer::Mass() const
+{
+	const UPrimitiveComponent* Root = bPlayer && Car ? Cast<UPrimitiveComponent>(Car->GetRootComponent()) : nullptr;
+	return Root ? FMath::Max(Root->GetMass(), 100.f) : Type.Mass;
+}
+void FRacer::AddBoost(float Amount) { if (bPlayer) Car->AddBoost(Amount); else Rival->AddBoost(Amount); }
+
+namespace
+{
+	/** A point further along the way this racer means to go: the road, a shortcut, or from one onto the other. */
+	FVector PointAhead(const ARaceTrack& T, const FRacer& Me, float Ahead, float Lane)
+	{
+		const FTrackSpot& P = Me.Spot;
+		int32 c = P.Cut;
+		float L = P.CutS;
+		if (c < 0 && Me.Brain.bTakeCut && T.Cuts.IsValidIndex(Me.Brain.CutAsked) && P.S < T.Cuts[Me.Brain.CutAsked].End - 30.f)
+		{
+			c = Me.Brain.CutAsked;
+			L = P.S - T.Cuts[c].Start; // the first metres of both lines run together
+		}
+		if (c >= 0 && L + Ahead > 0.f)
+		{
+			const FRaceCut& C = T.Cuts[c];
+			const float To = L + Ahead;
+			if (To <= C.Length) return T.At(To, FMath::Clamp(Lane, 1.8f - T.HalfAt(To, c), T.HalfAt(To, c) - 1.8f), c);
+			return T.At(C.End + To - C.Length, FMath::Clamp(Lane, -6.f, 6.f));
+		}
+		return T.At(P.S + Ahead, Lane);
+	}
+}
+
+FBuggyInput RaceThink(ARaceDirector& Race, FRacer& Me, float Dt)
+{
+	FRaceBrain& B = Me.Brain;
+	const ARaceTrack& T = *Race.GetTrack();
+	const FBuggyState& S = Me.State();
+	const FTrackSpot& P = Me.Spot;
+	const FRaceRivalRow& Who = Me.Row;
+	const float Speed = S.Velocity.Size2D() * 0.01f;
+	const float ToLip = T.ToLip(P.S);
+	const bool bOnCut = P.Cut >= 0;
+	const bool bBoat = Me.Type.Name == "Boat", bBoard = Me.Type.Name == "Board";
+	B.Clock += Dt;
+	B.bUseItem = false;
+
+	FBuggyInput In;
+	In.Throttle = 1.f;
+
+	// ---- After the finish: roll out and stop before the tank
+	if (Me.bFinished)
+	{
+		const float Off = FMath::FindDeltaAngleDegrees(Me.Actor()->GetActorRotation().Yaw, (T.At(P.S + 12.f, Me.Id * 1.6f - 6.f) - Me.Pos).Rotation().Yaw);
+		In.Steer = FMath::Clamp(Off / 20.f, -0.6f, 0.6f);
+		const float Left = T.Length + 20.f - P.S;
+		In.Throttle = S.ForwardSpeed < 100.f ? 0.f : Speed > FMath::Sqrt(FMath::Max(Left, 0.f) * 16.f) ? -0.8f : 0.f;
+		return In;
+	}
+
+	// ---- Decisions that are made once per place
+	for (int32 c = 0; c < T.Cuts.Num(); ++c)
+	{
+		const float To = T.Cuts[c].Start - P.S;
+		if (To > 0.f && To < 55.f && B.CutAsked != c)
+		{
+			B.CutAsked = c;
+			// The second one is narrower. Heavy boats mostly know better.
+			B.bTakeCut = B.Dice.FRand() < Who.Brave * (c ? 0.75f : 0.95f) && B.Slip == FRaceBrain::ESlip::None;
+		}
+	}
+	const bool bToCut = B.bTakeCut && B.CutAsked >= 0 && P.S > T.Cuts[B.CutAsked].Start - 40.f && P.S < T.Cuts[B.CutAsked].End;
+	if (B.bTakeCut && !bOnCut && P.S > T.Cuts[B.CutAsked].Start + 45.f) B.bTakeCut = false; // missed it, stay on the road
+
+	for (int32 j = 0; j < T.Lips.Num(); ++j)
+	{
+		if (B.LipAsked == j || T.Lips[j] < P.S || T.Lips[j] - P.S > 40.f) continue;
+		B.LipAsked = j;
+		B.Flip = B.Dice.FRand() < Who.Tricks ? (B.Dice.FRand() < 0.6f ? -1.f : 1.f) : 0.f;
+	}
+
+	// ---- Mistakes
+	const bool bCalm = !bToCut && !bOnCut && ToLip > 45.f && T.GapAt(P.S, 25.f) < 0 && S.GroundedWheels >= 3;
+	B.SlipTime -= Dt;
+	if (B.SlipTime <= 0.f) B.Slip = FRaceBrain::ESlip::None;
+	if (B.Slip == FRaceBrain::ESlip::None && bCalm && Race.GetClock() > 6.f && B.Dice.FRand() < Who.Slips * (Me.bPlayer ? 1.f : ARaceDirector::RivalMistakes) * Dt / 60.f)
+	{
+		const float R = B.Dice.FRand();
+		B.Slip = R < 0.45f ? FRaceBrain::ESlip::Wide : R < 0.75f ? FRaceBrain::ESlip::Lift : FRaceBrain::ESlip::Wobble;
+		B.SlipTime = B.Dice.FRandRange(0.8f, 1.7f);
+		B.SlipSide = B.Dice.FRand() < 0.5f ? -1.f : 1.f;
+	}
+
+	// ---- Where across the road to be
+	const float Edge = FMath::Max(P.Half - (bBoat ? 2.f : bBoard ? 1.2f : 1.7f), 0.3f);
+	const float Bend = (T.BendAt(P.S + 14.f) + T.BendAt(P.S + 26.f)) * 0.5f;
+	float Want = Who.Lane * P.Half * 0.45f + FMath::Clamp(Bend * 55.f, -1.f, 1.f) * Edge * 0.6f;
+	Want += FMath::PerlinNoise1D(B.Clock * 0.23f + Me.Id * 17.3f) * 2.2f;
+
+	// Item boxes
+	if (Me.Item == ERaceItem::None && !bToCut && !bOnCut)
+	{
+		float RowS = 0.f;
+		if (const int32 Box = Race.BoxAhead(P.S + 6.f, P.S + 48.f, B.Lane, RowS); Box >= 0)
+		{
+			const int32 RowId = Box / 4;
+			if (B.RowAsked != RowId) { B.RowAsked = RowId; B.bWantBox = B.Dice.FRand() < 0.85f; }
+			if (B.bWantBox) Want = Race.BoxLane(Box);
+		}
+	}
+	// The plate that drops a bridge: worth it when someone is close behind
+	if (const int32 Br = Race.PlateAhead(P.S, 34.f); Br >= 0)
+	{
+		if (B.BridgeAsked != Br)
+		{
+			B.BridgeAsked = Br;
+			bool bPlayerThere = false;
+			const int32 Behind = Race.CountBehind(Me, 6.f, 24.f, bPlayerThere);
+			B.bWantBridge = Behind > 0 && B.Dice.FRand() < (Me.bPlayer ? 0.7f : Who.Fight * (bPlayerThere ? 0.75f : 0.3f));
+		}
+		const float PlateLane = Race.PlateLane(Br);
+		if (B.bWantBridge) Want = PlateLane;
+		else if (!Me.bPlayer && FMath::Abs(Want - PlateLane) < 3.2f) Want = PlateLane - FMath::Sign(PlateLane) * 3.6f; // leave it for others
+	}
+
+	// ---- Fighting
+	B.FightRest -= Dt;
+	B.Anger -= Dt;
+	bool bCharge = false;
+	if (B.Anger <= 0.f)
+	{
+		B.Target = -1;
+		if (B.FightRest <= 0.f && bCalm && Race.GetClock() > 5.f)
+		{
+			B.FightRest = B.Dice.FRandRange(1.2f, 3.2f);
+			if (B.Dice.FRand() < Who.Fight * (Me.bPlayer ? 1.f : ARaceDirector::RivalFight))
+			{
+				float Best = 1e9f;
+				for (const FRacer& O : Race.GetRacers())
+				{
+					if (O.Id == Me.Id || O.bFinished || O.Down > 0.f || O.Fall > 0.f || O.Mercy > 0.f || O.Spot.Cut >= 0) continue;
+					const float Ds = O.Spot.S - P.S, Du = O.Spot.U - P.U;
+					if (Ds < -3.f || Ds > (bBoat ? 16.f : 9.f) || FMath::Abs(Du) > 7.f) continue;
+					// Small ones don't pick on the big ones, and nobody can resist the buggy.
+					const float Far = (FMath::Abs(Ds) + FMath::Abs(Du)) * (O.bPlayer ? 0.6f : 1.f) * (O.Mass() > Me.Mass() * 1.6f ? 3.f : 1.f);
+					if (Far < Best) { Best = Far; B.Target = O.Id; }
+				}
+				if (Best > 30.f) B.Target = -1;
+				if (B.Target >= 0) B.Anger = B.Dice.FRandRange(1.1f, 2.f);
+			}
+		}
+	}
+	if (B.Target >= 0 && B.Anger > 0.f)
+	{
+		const FRacer& O = Race.GetRacers()[B.Target];
+		const float Ds = O.Spot.S - P.S;
+		if (Ds < -5.f || Ds > 20.f || O.Down > 0.f || O.Fall > 0.f || !bCalm) { B.Target = -1; B.Anger = 0.f; }
+		else
+		{
+			// Alongside: swing out a touch, then lean in. From behind: go for the back corner.
+			const float Du = O.Spot.U - P.U;
+			Want = Ds < 3.5f ? O.Spot.U + FMath::Sign(Du) * 1.5f : O.Spot.U + (P.U > O.Spot.U ? 0.8f : -0.8f);
+			bCharge = true;
+		}
+	}
+	else
+	{
+		// ---- Not hitting things: slow racers and bananas
+		for (const FRacer& O : Race.GetRacers())
+		{
+			if (O.Id == Me.Id || O.Fall > 0.f) continue;
+			const float Ds = O.Spot.S - P.S, Du = O.Spot.U - P.U;
+			const float Room = bBoat ? 3.2f : 2.6f;
+			const float Slower = Speed - O.Vel.Size2D() * 0.01f;
+			if (Ds > 2.f && Ds < 7.f + FMath::Max(Slower, 0.f) * 1.6f && FMath::Abs(O.Spot.U - Want) < Room && Slower > -1.5f)
+			{
+				const float Side = O.Spot.U > Edge - 2.5f ? -1.f : O.Spot.U < -Edge + 2.5f ? 1.f : Du > 0.f ? -1.f : 1.f;
+				Want = O.Spot.U + Side * Room;
+			}
+		}
+	}
+	if (const float Dodge = Race.BananaAhead(Me, 5.f, 34.f); Dodge != 0.f && !bOnCut) Want = Dodge;
+
+	if (B.Slip == FRaceBrain::ESlip::Wide) Want = B.SlipSide * (P.Half + 1.5f);
+	if (ToLip < 34.f) Want = FMath::Clamp(Want, -Edge * 0.6f, Edge * 0.6f);
+	if (bToCut || bOnCut) Want = FMath::Clamp(Want, -3.6f, 3.6f);
+	Want = FMath::Clamp(Want, -Edge - (B.Slip == FRaceBrain::ESlip::Wide ? 3.f : 0.f), Edge + (B.Slip == FRaceBrain::ESlip::Wide ? 3.f : 0.f));
+	B.Lane = FMath::FInterpConstantTo(B.Lane, Want, Dt, bCharge ? 9.f : 5.5f);
+
+	// ---- Steering
+	const float Ahead = 4.5f + Speed * 0.42f;
+	const FVector Aim = PointAhead(T, Me, Ahead, B.Lane);
+	const FVector Dir = S.GroundedWheels && Speed > 3.f && !S.bDrifting ? Me.Actor()->GetActorForwardVector() : S.Velocity.GetSafeNormal2D();
+	const float Off = FMath::FindDeltaAngleDegrees(Dir.Rotation().Yaw, (Aim - Me.Pos).Rotation().Yaw);
+	In.Steer = FMath::Clamp(Off / 14.f, -1.f, 1.f);
+	if (FMath::Abs(Off) > 55.f && Speed > 9.f) In.Throttle = 0.1f;
+	if (FMath::Abs(Off) > 100.f && Speed < 6.f) { In.Throttle = -1.f; In.Steer = -In.Steer; }
+	if (bToCut && !bOnCut && P.S > T.Cuts[B.CutAsked].Start - 15.f && FMath::Abs(Off) > 9.f && Speed > 17.f) In.Throttle = -0.3f;
+	if (B.Slip == FRaceBrain::ESlip::Lift) In.Throttle = 0.f;
+	if (B.Slip == FRaceBrain::ESlip::Wobble) In.Steer = FMath::Clamp(In.Steer + FMath::Sin(B.Clock * 13.f) * 0.9f, -1.f, 1.f);
+
+	// ---- Off the gas, or on the brake, before a crest that would throw it off the road
+	float Limit = 1e3f;
+	if (!bOnCut && !bToCut && ARaceDirector::bBrakes)
+		for (float D = 0.f; D < 56.f; D += 2.f) Limit = FMath::Min(Limit, FMath::Sqrt(FMath::Square(T.SafeAt(P.S + D) * (0.94f + 0.12f * Who.Brave)) + 2.f * 11.f * FMath::Max(D - 3.f, 0.f)));
+	if (Speed > Limit && S.GroundedWheels && B.Slip == FRaceBrain::ESlip::None) In.Throttle = FMath::Min(In.Throttle, Speed > Limit + 1.f ? -0.7f : 0.f);
+
+	// ---- Drifting through bends fills the boost, for them as for the player
+	B.DriftRest -= Dt;
+	if (S.GroundedWheels >= 3 && !bToCut && !bOnCut && ToLip > 30.f && Speed > 13.f && B.Slip == FRaceBrain::ESlip::None && !bCharge)
+	{
+		const FVector Far = T.At(P.S + 21.f, B.Lane);
+		const float Turn = FMath::FindDeltaAngleDegrees(S.Velocity.Rotation().Yaw, (Far - Me.Pos).Rotation().Yaw);
+		if (B.DriftSide == 0.f && FMath::Abs(Turn) > 8.f && B.DriftRest <= 0.f)
+		{
+			B.DriftRest = 1.5f;
+			if (B.Dice.FRand() < (bBoat ? 0.25f : 0.35f + 0.5f * Who.Tricks)) B.DriftSide = FMath::Sign(Turn);
+		}
+		else if (FMath::Abs(Turn) < 3.f || Turn * B.DriftSide < 0.f) B.DriftSide = 0.f;
+		if (B.DriftSide != 0.f)
+		{
+			In.bDrift = true;
+			In.Throttle = 1.f;
+			In.Steer = S.bDrifting ? FMath::Clamp(Turn / 14.f, -1.f, 1.f) : B.DriftSide;
+		}
+	}
+	else B.DriftSide = 0.f;
+
+	// ---- Boost on straights, to catch up, or to hit someone
+	const bool bStraight = FMath::Abs(T.BendAt(P.S + 10.f)) < 0.006f && FMath::Abs(T.BendAt(P.S + 28.f)) < 0.012f;
+	const bool bSafe = !bOnCut && !bToCut && Speed < Limit - 2.f && FMath::Abs(Off) < 10.f && (ToLip > 26.f || Who.Brave > 0.6f);
+	if (!B.bBoosting && bSafe && ((S.Boost > (bCharge ? 0.15f : 0.45f) && (bStraight || bCharge)) || S.Boost > 0.95f)) B.bBoosting = true;
+	if (S.Boost < 0.03f || !bSafe) B.bBoosting = false;
+	In.bBoost = B.bBoosting && !In.bDrift;
+
+	// ---- In the air
+	if (S.GroundedWheels == 0)
+	{
+		In.bDrift = false;
+		In.Steer = 0.f;
+		In.bBoost = false;
+		// Gas that was down at takeoff does nothing, so let go first, then hold it until the turn is nearly round. The car levels the rest.
+		In.Throttle = 0.f;
+		const bool bOffLip = B.LipAsked >= 0 && P.S > T.Lips[B.LipAsked] - 2.f && P.S < T.Lips[B.LipAsked] + 60.f;
+		if (B.Flip != 0.f && bOffLip && S.AirTime > 0.1f && FMath::Abs(S.AirFlips) < 0.78f) In.Throttle = B.Flip;
+	}
+
+	// ---- Items
+	if (Me.Item != ERaceItem::None && Me.ItemAge > B.ItemWait && (bCalm || Me.Item == ERaceItem::Gull)) B.bUseItem = Race.WorthUsing(Me) || Me.ItemAge > 11.f;
+
+	if (B.Human > 0.f)
+	{
+		// A person sees, decides, then moves. Steering comes in with a delay and never quite right.
+		const float K = 1.f - FMath::Exp(-Dt / (0.12f * B.Human));
+		const float Miss = FMath::PerlinNoise1D(B.Clock * 1.7f) * 0.22f * B.Human;
+		if (!S.bDrifting && S.GroundedWheels) In.Steer = FMath::Clamp(B.Late.Steer + (In.Steer + Miss - B.Late.Steer) * K, -1.f, 1.f);
+		B.Late = In;
+	}
+	return In;
+}

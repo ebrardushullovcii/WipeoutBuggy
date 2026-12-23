@@ -276,6 +276,18 @@ namespace Sign
 		FSlateDrawElement::MakeLines(Out, ++Layer, Geo.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, C, true, Thick);
 	}
 
+	void FPainter::Shape(TConstArrayView<FVector2f> Corners, const FLinearColor& Color) const
+	{
+		if (Corners.Num() < 3) return;
+		const FSlateResourceHandle White = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush"));
+		const FSlateRenderTransform& T = Geo.GetAccumulatedRenderTransform();
+		const FColor A = Color.CopyWithNewOpacity(Color.A * Fade).ToFColor(true);
+		TArray<FSlateVertex> V; TArray<SlateIndex> I;
+		for (const FVector2f& C : Corners) V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, C, FVector2f(.5f, .5f), A));
+		for (int32 k = 2; k < Corners.Num(); ++k) I.Append({ (SlateIndex)0, (SlateIndex)(k - 1), (SlateIndex)k });
+		FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
+	}
+
 	void FPainter::Star(FVector2f Center, float Radius, const FLinearColor& Color, float Degrees) const
 	{
 		const FSlateResourceHandle White = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush"));
