@@ -39,6 +39,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - 27 weapons and 15 effects. You carry 6 of each. They fire by themselves and only come from loot, where you pick 1 of 3.
 - **New: every weapon gets a mini evolution.** It happens at the last level, and only with the right effect, the same one the weapon needs for merging. It adds something new to see and a new ability, not just more of the same.
 - **New: merging two weapons is something crazy.** It's a huge jump, clearly above a mini evolution, and it changes the whole round, because it takes a lot to get there. It has special effects of its own. Every weapon keeps a way to merge.
+- **New: no extra limit on merged weapons.** The six places are the limit. A merge needs two weapons, so you can carry at most five merged ones plus one with a mini evolution. In a normal round there won't be time for that many, and endless only comes after you win.
 - **New: the black hole drain and the UFO** appear in random places, not only on roads, and stay there. Evolved, they roam around.
 - **New: sizes.** Small but clear at level 1, bigger with every level, huge and dramatic near the end.
 - Strong from the start: the first surfers fall in one hit, and about three times as many come. Weapons that work up close hit less often, but much harder.
