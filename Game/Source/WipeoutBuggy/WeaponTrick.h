@@ -119,6 +119,10 @@ public:
 	virtual bool FireEvolved(const FShot& W) override { return Ready().Fire(W); }
 	virtual void Move(float Dt) override { TBefore::Move(Dt); Ready().Move(Dt); }
 	virtual void Draw() override { TBefore::Draw(); Ready().Draw(); }
+	virtual void Landed(float AirTime) override { TBefore::Landed(AirTime); Ready().Landed(AirTime); }
+	virtual void CarHit() override { TBefore::CarHit(); Ready().CarHit(); }
+	virtual void Beaten(const FSurfer& S, bool bMine) override { TBefore::Beaten(S, bMine); Ready().Beaten(S, bMine); }
+	virtual void Evolve() override { TBefore::Evolve(); Ready().Evolve(); }
 	virtual void Clear() override { TBefore::Clear(); Ready().Clear(); FTricks::Rests.Reset(); }
 	virtual TArray<FName> Pieces() const override { TArray<FName> All = TBefore::Pieces(); All.Append(Evolved.Pieces()); return All; }
 };
