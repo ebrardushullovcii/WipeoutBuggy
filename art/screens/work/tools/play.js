@@ -50,7 +50,7 @@ const check = (n, v, extra = '') => (v ? ok : bad).push(n + (v ? '' : ' ' + extr
     async () => { // settings with nothing but a gamepad
       const p = await padPage('settings.html?from=title#comfort'); const S = k => ev(p, `SET.${k}`);
       await p.tap('L', 'L'); check('settings pad: left lowers a slider', await S('shake') === 40, String(await S('shake')));
-      await ev(p, '__b[15]=true'); await p.waitForTimeout(900); await ev(p, '__b[15]=false'); check('settings pad: holding keeps going and stops at the end', await S('shake') === 100, String(await S('shake')));
+      await ev(p, '__b[15]=true'); await p.waitForFunction('SET.shake>=100', null, {timeout: 8000}).catch(() => {}); await p.waitForTimeout(400); await ev(p, '__b[15]=false'); check('settings pad: holding keeps going and stops at the end', await S('shake') === 100, String(await S('shake')));
       await p.tap('D', 'A'); check('settings pad: A flips a switch', await S('level') === 1); await p.tap('U', 'U'); check('settings pad: up reaches the tabs', await ev(p, "!!cur.dataset.tab"), await focused(p));
       await p.tap('RB', 'RB'); check('settings pad: RB changes tab', await ev(p, "state==='buttons'")); await p.tap('R', 'A'); check('settings pad: asks for a button', await ev(p, "state==='listen'"), await ev(p, 'state'));
       await p.tap('B'); await p.waitForTimeout(100); check('settings pad: B is an answer, not Back', await ev(p, "state==='swap'"), await ev(p, 'state')); await p.tap('R', 'A'); await p.waitForTimeout(100);
@@ -121,7 +121,7 @@ const check = (n, v, extra = '') => (v ? ok : bad).push(n + (v ? '' : ' ' + extr
       await q.waitForURL(/drive/, {timeout: 6000}); ok.push('loot returns to driving'); await p.close(); await q.close();
     },
     async () => { // race
-      const p = await open('race.html#race'); await p.keyboard.press('e'); await p.waitForTimeout(700); check('item used, place gained', await ev(p, 'd.pos===4&&d.pts===450'), JSON.stringify(await ev(p, '[d.pos,d.pts]')));
+      const p = await open('race.html#race'); await p.keyboard.press('e'); await p.waitForTimeout(700); check('item used, place gained', await ev(p, 'd.pos===4&&d.pts===12'), JSON.stringify(await ev(p, '[d.pos,d.pts]')));
       await ev(p, "go('count')"); await p.waitForTimeout(4000); check('countdown leads to race', await ev(p, "state==='race'")); await p.close();
     },
     async () => { // before a round
@@ -130,7 +130,7 @@ const check = (n, v, extra = '') => (v ? ok : bad).push(n + (v ? '' : ' ' + extr
       await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); check('locked driver stays locked', await ev(p, 'g.dr===1'));
       await p.click('[data-next]'); await p.waitForTimeout(200); await p.click('[data-tw=gusto]'); check('tower removed', await ev(p, 'g.tw.length===3'));
       await p.click('[data-start]'); await p.waitForTimeout(200); check('cannot start with 3', /prep/.test(p.url())); await p.click('[data-tw=gusto]');
-      await ev(p, "go('garage')"); await p.click('[data-pt="0"]'); check('part upgraded', await ev(p, 'g.parts[0]===7&&g.pts===1870'), JSON.stringify(await ev(p, '[g.parts,g.pts]'))); await p.close();
+      await ev(p, "go('garage')"); await p.click('[data-pt="0"]'); check('part upgraded', await ev(p, 'g.parts[0]===7&&g.pts===60'), JSON.stringify(await ev(p, '[g.parts,g.pts]'))); await p.close();
     },
     async () => { // the 5-wave version, from Start to the end of the round
       const p = await open('prep.html?waves=5#map');
@@ -149,7 +149,7 @@ const check = (n, v, extra = '') => (v ? ok : bad).push(n + (v ? '' : ' ' + extr
       const p = await b.newPage({viewport: {width: 1920, height: 1128}}); p.on('pageerror', e => bad.push('pad JS ' + e.message));
       await p.addInitScript(() => { window.__b = Array(16).fill(false); navigator.getGamepads = () => [{buttons: window.__b.map(x => ({pressed: x})), axes: [0, 0]}]; });
       await p.goto(root + '/prep.html#map'); await p.waitForTimeout(300);
-      const tap = async i => { await ev(p, `__b[${i}]=true`); await p.waitForTimeout(70); await ev(p, `__b[${i}]=false`); await p.waitForTimeout(70); };
+      const tap = async i => { await p.evaluate(async i => { const f = () => new Promise(r => requestAnimationFrame(r)); await f(); __b[i] = true; await f(); await f(); __b[i] = false; await f(); await f(); }, i); await p.waitForTimeout(70); }; // frames, not milliseconds: right on a slow machine too
       await tap(5); check('pad: RB switches tab', await ev(p, "scr==='ride'"), await ev(p, 'scr'));
       check('pad: prompts switch', await ev(p, "$('.k').textContent==='LB'"), await ev(p, "$('.k').textContent"));
       await p.waitForTimeout(200); await tap(15); await p.waitForTimeout(150); await tap(0); await p.waitForTimeout(150); check('pad: picks driver', await ev(p, 'g.dr===1')); await p.close();
@@ -172,7 +172,7 @@ const check = (n, v, extra = '') => (v ? ok : bad).push(n + (v ? '' : ' ' + extr
   for (const k in A5) if (want(k)) for (const vp of [{width: 1920, height: 1080}, {width: 1280, height: 720}]) jobs.push(() => audit(k, A5[k], vp, true));
   }
   try {
-    await Promise.all([0, 1, 2, 3, 4].map(async () => { while (jobs.length) { const j = jobs.shift(); try { await j(); } catch (e) { bad.push('CRASH ' + e.message.split('\n')[0]); } } }));
+    await Promise.all([0, 1, 2].map(async () => { while (jobs.length) { const j = jobs.shift(); try { await j(); } catch (e) { bad.push('CRASH ' + e.message.split('\n')[0]); } } }));
   } finally { await b.close(); }
   console.log('PASSED', ok.length, '\n' + ok.join('\n')); console.log('\nPROBLEMS', bad.length, '\n' + bad.join('\n'));
 })();

@@ -18,6 +18,6 @@ for r,y in zip(R,rows):
  if r[0][0]!=last:last=r[0][0];d.text((m+6,y-50),last,(251,240,208),font=F(34))
  for i,(t,c,new,n,im) in enumerate(r):
   x=m+i*cw;d.rounded_rectangle((x+5,y,x+cw-5,y+ch-12),20,c,(251,240,208),3);b=im.resize((300,300),Image.LANCZOS);S.paste(b,(x+15,y+6),b);d.rounded_rectangle((x+14,y+346,x+cw-14,y+ch-22),12,(29,51,73))
-  d.text((x+cw/2,y+326),{'big-tuna':'Big Tuna','dj-coconut':'DJ Coconut','nana-nitro':'Nana Nitro','captain-crumbs':'Captain Crumbs','professor-puddle':'Professor Puddle','tina-torque':'Tina Torque','lucky-lou':'Lucky Lou'}.get(n.removesuffix('-worried')) or n.replace('part-','').replace('-',' ').capitalize(),(253,185,42) if new else (251,240,208),font=F(27,'BarlowSemiCondensed-Bold'),anchor='mm',stroke_width=2,stroke_fill=(14,27,40))
+  d.text((x+cw/2,y+326),{'big-tuna':'Big Tuna','dj-coconut':'DJ Coconut','nana-nitro':'Nana Nitro','captain-crumbs':'Captain Crumbs','professor-puddle':'Professor Puddle','tina-torque':'Tina Torque','lucky-lou':'Lucky Lou','pinchy':'Pinchy','ufo':'UFO'}.get(n.removesuffix('-worried')) or n.replace('part-','').replace('-',' ').capitalize(),(253,185,42) if new else (251,240,208),font=F(27,'BarlowSemiCondensed-Bold'),anchor='mm',stroke_width=2,stroke_fill=(14,27,40))
   q=im.resize((58,58),Image.LANCZOS);t_=Image.new('RGB',(58,58),(29,51,73));t_.paste(q,(0,0),q);S.paste(t_,(x+85,y+359));S.paste(t_.convert('L').convert('RGB'),(x+187,y+359))
 S.save(A+'/icons/overview.png',optimize=True);print(S.size)
