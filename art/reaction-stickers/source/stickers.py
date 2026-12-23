@@ -28,21 +28,19 @@ CURL={'thigh.L':(.35,-1,.75),'calf.L':(.0,-.25,-1),'foot.L':(.1,-1,-.35),'thigh.
 STAR={'upperarm.L':(1,-.1,.75),'forearm.L':(.8,-.1,1),'hand.L':(.7,-.1,1),'upperarm.R':(-1,-.1,.75),'forearm.R':(-.8,-.1,1),'hand.R':(-.7,-.1,1),'thigh.L':(.85,-.25,-.9),'calf.L':(.7,0,-1),'thigh.R':(-.85,-.25,-.9),'calf.R':(-.7,0,-1)}
 FEAR=dict(eyes='wide',pupil=.62,brow=(30,.022))
 def popsicle(b):
- # rounded bar with two bites out of the top right corner: the outline is measured from the middle, so it can never fold over
- w,top,c0=.90,2.42,V((0,1.30));P=[(-w,.0),(w,.0)]
- for a in np.linspace(radians(-20),radians(200),110):
-  u=V((cos(a),sin(a)));r=.05
-  while True:
-   q=c0+u*r;out=abs(q.x)>w or (q.y>top-w and hypot(q.x,q.y-(top-w))>w) or any(hypot(q.x-x,q.y-y)<R for x,y,R in((1.02,1.80,.30),(.74,2.18,.30),(.36,2.50,.26)))
-   if out or r>2:break
-   r+=.004
-  P.append(tuple(q))
- b.mat='ice';b.prism(P,.80,'white',bev=.07,M=FRONT((0,.12,0)));b.mat='paint'
- b.box((.36,.15,1.0),'wood',.06,T((0,.12,-.42)));b.ball((0,.12,-.90),(.18,.075,.13),'wood',14,8)
- b.mat='icelt'
- for x,l,r in((-.66,.30,.11),(-.34,.17,.09),(.44,.36,.12),(.72,.16,.09)):b.tube([(x,-.05,.12),(x,-.05,-l*.5),(x,-.05,-l)],[r*.8,r*.62,r],'white',12,sm=3,ends=True)
- b.mat='paint';b.tube([(-.74,-.31,.35),(-.76,-.31,.85),(-.70,-.31,1.30)],[.02,.05,.02],'white',8,sm=3)
- person('kip',mouth='grit',look_at=(0,0),**FEAR,aim={'upperarm.L':(1,-.55,.05),'forearm.L':(.25,-.9,.9),'hand.L':(.2,-.3,1),'upperarm.R':(-1,-.55,.05),'forearm.R':(-.25,-.9,.9),'hand.R':(-.2,-.3,1),'thigh.L':(.25,-.3,-1),'thigh.R':(-.25,-.3,-1)},M=T((-.05,.02,-.02),(0,-5,0)),head=1.42,hands=1.4)
+ # the ice pop of the game itself, from endless/ice-pop: without its splash, with a shorter stick and a bigger hole for a bigger face
+ R=T((0,0,0),(0,-6,0))
+ with bpy.data.libraries.load(ART+'/endless/ice-pop/surfer-ice-pop.blend') as (x,y):y.objects=['Extra_IcePop_Tropical']
+ o=y.objects[0];o.modifiers.clear();o.parent=None;o.matrix_world=R;bpy.context.scene.collection.objects.link(o)
+ bm=bmesh.new();bm.from_mesh(o.data);c0=V((.01,0,2.215))
+ for c in islands(bm):
+  if max(v.co.z for v in c)<.6:bmesh.ops.delete(bm,geom=c,context='VERTS');continue
+  for v in c:
+   if v.co.z<1.02 and len(c)==40:v.co.z=.95+(v.co.z-1.02)*.76
+   d=v.co-c0;r=hypot(d.x/.42,d.z/.46)
+   if v.co.y<.17 and r<1.5 and v.co.z>1.6 and len(c)!=96:k=1+.27*min(1,(1.5-r)/.45);v.co.x=c0.x+d.x*k;v.co.z=c0.z+d.z*k
+ bm.to_mesh(o.data);bm.free()
+ person('kip',mouth='grit',look_at=(0,0),**FEAR,aim={'upperarm.L':(.98,-.02,.06),'forearm.L':(.9,-.1,.45),'hand.L':(.3,-.1,1),'upperarm.R':(-.98,-.02,.06),'forearm.R':(-.9,-.1,.45),'hand.R':(-.3,-.1,1),'thigh.L':(.42,.12,-.9),'calf.L':(.15,-.12,-1),'foot.L':(.45,-1,-.45),'thigh.R':(-.42,.12,-.9),'calf.R':(-.15,-.22,-1),'foot.R':(-.45,-1,-.45)},M=R@T((0,-.12,.60)),head=1.36,hands=1.6)
  return (10,3)
 def geyser(b):
  b.mat='paint'
