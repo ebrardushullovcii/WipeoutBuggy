@@ -38,6 +38,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
 | `merge_effect_stats` | One number of a merged weapon's round effect. The `On` row turns the effect off, and the weapon still works. The rules are in [docs/merge-effects.md](../docs/merge-effects.md) |
 | `weapons`, `weapon_levels`, `super_weapons` | One weapon or super weapon, one of its levels, and one merge |
+| `weapon_evolutions`, `weapon_evolution_stats` | The mini evolution of one weapon, and one number of it. See [weapon-evolutions.md](../docs/weapon-evolutions.md) |
 | `effects`, `loot` | One effect with its 3 levels, and one rarity |
 | `drivers` | One driver |
 | `strips`, `strip_paints` | One picture strip of `art/effects`: its grid, speed, size and where it stands; and one set of colors for them. See [docs/strips.md](../docs/strips.md) |
@@ -68,6 +69,28 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 **Enemy health** = `Health` × the wave's `HealthMultiplier` × the difficulty. Bosses use `BossHealth` instead of `EnemyHealth`. Damage works the same way.
 
 **Weapon size.** `Size` in `weapon_levels` is how big a weapon looks: 1 is the full size from the pictures. Every weapon starts small and grows with each level. It says nothing about how far it hits, that is `Radius` and `Reach`. Super weapons start at their `Size` and grow with every wave after the merge.
+
+**Tougher surfers you can recognize.** Enemies with `HealthGrows` `False` ignore the wave's `HealthMultiplier`. Only the difficulty and endless mode make them tougher. That's how basic surfers come in three steps, and a wave gets harder by mixing in more of the tough ones:
+
+| | Health | What you see |
+|---|---:|---|
+| `Surfer` | 9 | Nothing special. Falls in one hit, also in the last wave |
+| `SurferNoodles` | 80 | Water wings and pool noodles |
+| `SurferKitchen` | 900 | A cooking pot on the head and a barbecue grate in front |
+
+**Rubber surfers.** Each hit from a tower loses `ShrugsOff` × the surfer's full health, but at least `LeastDamage` of it always gets through. Damage per second counts as many small hits. Burning and everything from the car ignore this. They wear all their swim rings at once and simply float, so water cannons and whirlpools only do `WaterTaken` of their damage, before the rule above. Lightning, fire, strong hits and the car are the answer. A Spin cycle at tier 5 washes the rubber off, and then none of this counts.
+
+**Surfer leaders** always drop a chest (`ChestChance` 1), where they fall. If one gets through to the tank, the chest is lost. `MapChests` is lower in waves with leaders, so the total stays about the same.
+
+**Surfer chains.** Each group of `ChainSurfer` is one chain. They walk like normal surfers until the car is within `ChainRange` of at least `ChainLeast` of them. Then they run around it and close the ring within `ChainCloseSeconds`.
+
+1. If the car is in the air when the ring closes, it's out.
+2. If it drives through the weak one, who can be told apart (he needs the toilet), the ring breaks, the car loses 40% of its speed and all of them stumble for 1 second.
+3. Otherwise the ring holds the car for `ChainHoldSeconds`. Every surfer in it hits for `ChainHoldHits` of its `CarDamage`.
+
+After that the chain leaves the car alone for `ChainRestSeconds`. With fewer than `ChainLeast` left it falls apart for good, and they are normal surfers.
+
+**Running back.** A fan goes back `TurnBackMeters` along his road at `TurnSpeed` times his speed, but not past the start, and then comes again. He doesn't attack anyone meanwhile. Each surfer turns around at most `TurnMost` times, whichever tower does it. Nobody turns around when the wave has fewer than `TurnNotBelow` surfers left, counting those still to come. Bosses never do. Kites fly the same distance straight away from the tank. The World Premiere uses the same rules for everyone on the busiest road at once.
 
 **Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Playtest` for the 5-wave version. For the full game, take the map's `WaveMode` from `maps`: `Normal` is the coast and `Redwater` is Redwater. `wave_scaling` works the same way. `MidBoss` and `EndBoss` are looked up in `maps`. `MapChests` is how many chests appear on the map. `StartingWeaponLevel` can level the personal wave up by itself, for a version without loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
 
@@ -298,7 +321,9 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 
 **"Leads to" on the loot screen.** Look up the offered weapon or effect in `Weapon1`, `Weapon2`, `EffectNeeded` and `Effect2` of `super_weapons`. Only show rows that are `Ready`, or players will chase something they can't get.
 
-**Merging.** Both weapons at level 5 plus the effect at `EffectLevelNeeded`. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
+**Mini evolutions.** A weapon at `WeaponMaxLevel` learns a new trick as soon as an effect that opens one of its merges has `EvolutionEffectLevel`. That effect isn't in `weapon_evolutions`, so the tables can't disagree: it's always `EffectNeeded` or `Effect2` of a merge with that weapon. `DamageShare` multiplies the damage of the last level. With `Ready` at `False` the weapon doesn't change, but it still counts as evolved for merging.
+
+**Merging.** Both weapons evolved, plus the effect at `EffectLevelNeeded`. It never happens by itself: `MergeWaitSeconds` after the second one evolved, the next chest asks, and whoever says no is asked again by the one after that. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
 
 **`Pattern`** says how a weapon works, so 41 weapons need only 10 pieces of code:
 

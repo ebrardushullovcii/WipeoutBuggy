@@ -21,6 +21,10 @@ WeaponSlots,6,slots,
 EffectSlots,6,slots,
 WeaponMaxLevel,5,levels,
 EffectMaxLevel,3,levels,
+EvolutionEffectLevel,1,level,An effect needs this level to give a weapon at its last level the mini evolution
+EvolutionHoldSeconds,6,seconds,A mini evolution carries or leads a surfer at most this long
+EvolutionRestSeconds,6,seconds,After that no evolution can catch the same surfer for this long
+MergeWaitSeconds,30,seconds,Chests offer a merge only this long after its second weapon got its mini evolution
 TowerAssistShare,0.35,share,Tower XP a tower gets from damage others do to enemies it slowed pushed or froze
 MostSlow,0.7,share,Slows never stack past this
 PushRestSeconds,2.5,seconds,After a push a surfer cannot be pushed again for this long
@@ -47,3 +51,13 @@ ItemTapSeconds,0.2,seconds,Letting go of an item's button sooner than this drops
 ItemFlightSeconds,0.7,seconds,Time in the air of a thrown item before the distance is added
 ItemFlightSpeed,50,m/s,Every metre of a throw adds one over this in seconds
 ItemAimAngle,35,degrees,The ring looks for a crowd up to this far to either side of where the camera looks
+TurnMost,2,times,So often a surfer can be turned around in total
+TurnBackMeters,80,m,So far fans run back before they come again
+TurnSpeed,1.6,times,Fans run back this much faster than they walk
+TurnNotBelow,12,surfers,Nobody turns around anymore when fewer are left in the wave
+ChainLeast,4,surfers,With fewer left a chain lets go and they are normal surfers
+ChainRange,22,m,A chain closer than this runs around the car
+ChainCloseSeconds,2.2,seconds,From the first step until the ring is closed. That is the time to jump or drive through
+ChainHoldSeconds,1.5,seconds,How long a closed ring holds the car
+ChainHoldHits,0.35,hits,Damage of a closed ring as a share of one hit from every surfer in it
+ChainRestSeconds,12,seconds,Then the chain can try again

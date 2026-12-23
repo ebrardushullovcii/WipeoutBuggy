@@ -219,10 +219,13 @@ void AWeaponTest::Loot(float Dt)
 		{ TEXT("signs_step"), 0.4f, [S] { S->Step({ 1, 0 }); } },
 		{ TEXT("chosen"), 0.45f, [Press] { Press(EKeys::One); } },
 		{ TEXT("on_the_car"), 1.6f, [] {} },
-		{ TEXT("nearly_super"), 1.7f, [this, Carry] { Carry({ TEXT("PersonalWave4"), TEXT("BeachBall5"), TEXT("BoomerangSurfboard5"), TEXT("SharkPack2"), TEXT("BiggerArea2") }); Round->Loot()->Open(); for (int32 i = 0; i < 400 && !Round->Loot()->Offers().ContainsByPredicate([](const FOffer& O) { return O.bCompletes; }); ++i) Round->Loot()->Open(); } },
-		{ TEXT("merge_flying"), 1.62f, [this, Press] { const TArray<FOffer>& O = Round->Loot()->Offers(); const int32 i = O.IndexOfByPredicate([](const FOffer& X) { return X.bCompletes; }); Press(i == 1 ? EKeys::Two : i == 2 ? EKeys::Three : EKeys::One); } },
+		{ TEXT("nearly_super"), 1.7f, [this, Carry] { Carry({ TEXT("PersonalWave4"), TEXT("BeachBall5"), TEXT("BoomerangSurfboard5"), TEXT("SharkPack2"), TEXT("BiggerArea2") }); Round->Loot()->Open(); for (int32 i = 0; i < 400 && !Round->Loot()->Offers().ContainsByPredicate([](const FOffer& O) { return O.IsBig(); }); ++i) Round->Loot()->Open(); } },
+		{ TEXT("evolving"), 1.9f, [this, Press] { const TArray<FOffer>& O = Round->Loot()->Offers(); const int32 i = O.IndexOfByPredicate([](const FOffer& X) { return X.IsBig(); }); Press(i == 1 ? EKeys::Two : i == 2 ? EKeys::Three : EKeys::One); } },
+		{ TEXT("merge_question"), 1.7f, [this] { FLoadout::MergeWait = 0.f; Round->Loot()->Open(); } },
+		{ TEXT("merge_flying"), 0.7f, [Press] { Press(EKeys::One); } },
 		{ TEXT("merge"), 1.7f, [] {} },
-		{ TEXT("super_on_the_car"), 1.8f, [Press] { Press(EKeys::Enter); } },
+		{ TEXT("signs_after_merge"), 1.7f, [Press] { Press(EKeys::Enter); } },
+		{ TEXT("super_on_the_car"), 1.8f, [Press] { Press(EKeys::One); } },
 	};
 	const TArray<FStop> PartStops = {
 		{ TEXT("first_six"), 1.5f, [Carry] { Carry({ TEXT("PersonalWave5"), TEXT("SharkPack5"), TEXT("BeachBall5"), TEXT("CoconutMortar5"), TEXT("RubberDuckArmy5"), TEXT("BoomerangSurfboard5") }); } },

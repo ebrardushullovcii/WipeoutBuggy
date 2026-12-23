@@ -232,7 +232,7 @@ private:
 		S->Kick = FVector::ZeroVector;
 		if (S->bDead) return;
 		B.Id = Id;
-		B.bTied = Tie(C, *S);
+		B.bTied = NewCarTricks::Tie(C, *S); // Unreal has a Tie of its own
 	}
 
 	void Roll(ARoundGame& Round, FBale& B, float Dt)
@@ -475,9 +475,15 @@ public:
 	{
 		using namespace NewCarTricks;
 		ABuggyPawn& Car = *Round.Car();
-		if (bTurned) { Car.SetPace(FMath::Max(Car.Tuning().BoostTopSpeed / FMath::Max(Car.Tuning().TopSpeed * Car.GetState().GroundPace, 1.f), 1.f)); return; }
+		if (bTurned)
+		{
+			// The umbrella holds until just after the blast, and closes on the way out.
+			FNewCarMoves::Get().bInsideOut = Since < FNewCars::ParasolStop + .1f;
+			Car.SetPace(FMath::Max(Car.Tuning().BoostTopSpeed / FMath::Max(Car.Tuning().TopSpeed * Car.GetState().GroundPace, 1.f), 1.f));
+			return;
+		}
 		const float Stops = FMath::Max(FNewCars::ParasolStop, .1f), A = Since / Stops;
-		FNewCarMoves::Get().bInsideOut = A > .45f;
+		FNewCarMoves::Get().bInsideOut = A > .75f;
 		if (A < 1.f || Car.GetState().GroundedWheels < 2)
 		{
 			// Down to walking pace in that time, however fast it was. Only what you see turns: the car itself would tip over.

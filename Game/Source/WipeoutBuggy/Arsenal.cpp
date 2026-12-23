@@ -70,8 +70,9 @@ void AArsenal::Start(FName Starting)
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false;
 	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Clear();
 	// What the merges tell the rest of the game outlives a change of map, and the clock starts at 0 again there. A weapon that isn't made yet can't take it back.
-	FSecondPlace::Now.Reset(); FCarSafe::Until = -1.0; FMoonTime::Clear(); FTheDrop::Clear(); FPluggedIn::Unplug(); FStripped::Until.Reset(); FBouncer::Shut = INDEX_NONE; FTricks::Rests.Reset();
+	FSecondPlace::Now.Reset(); FCarSafe::Until = -1.0; FMoonTime::Clear(); FTheDrop::Clear(); FPluggedIn::Unplug(); FStripped::Until.Reset(); FBouncer::Shut = INDEX_NONE; FTricks::Read();
 	Extras();
+	Load.Clock = Now();
 	Load.Reset(Starting);
 	Refresh();
 }
@@ -89,6 +90,25 @@ void AArsenal::Welcome(FName Weapon)
 	Refresh();
 	if (FGun* G = Guns.Find(Weapon)) { G->Born = Now(); G->Next = Now() + 0.7; }
 	if (Round->Car()) Round->Fx()->Confetti(PartPlace(Weapon).GetLocation(), 16);
+}
+
+/** A weapon has just learned its trick. The game goes on: a jingle, a purple ring around the car, and its name beside the slots. */
+void AArsenal::ShowTricks()
+{
+	if (Load.News.IsEmpty()) return;
+	const TArray<FName> Mine = MoveTemp(Load.News);
+	Load.News.Reset();
+	const FLinearColor Violet(0.4f, 0.11f, 0.89f);
+	for (const FName N : Mine)
+	{
+		Preload(N);
+		if (FWeaponAct* X = Act(N)) X->Evolve(); else if (FLateAct* L = Late(N)) L->Evolve();
+		Round->Fx()->Confetti(PartPlace(N).GetLocation(), 30);
+		Round->News.Evolved = Now(); Round->News.EvolvedWhat = N;
+	}
+	Round->Fx()->Ring(CarAt(), 800.f, Violet, 0.7f);
+	Round->Fx()->Burst(CarAt() + FVector(0, 0, 120), 18, 1.f, Violet, FLinearColor(1.f, 0.72f, 0.1f), 1.5f);
+	Round->Noise2D("evolve");
 }
 
 FCarEffects& AArsenal::Extras()
@@ -465,6 +485,7 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.Bounces = FMath::RoundToInt(W.L->Bounces * Longer(TEXT("Bounces")));
 	W.Look = LookOf(Weapon);
 	W.bEvolved = Load.IsEvolved(Weapon);
+	if (W.bEvolved) W.Damage *= FLoadout::EvolvedDamage(Weapon);
 	// The effect a weapon needs for its merge has to be worth something before the merge, too.
 	if (W.Info && W.Info->Pattern == "Ball") W.Bounces += P.ExtraHits; // balls don't pass hits on, they jump more often instead
 	if (Weapon == "GiantOctopus" || Weapon == "HarpoonChain") { const float Big = FMath::Max(P.CarSize, 1.f); W.Radius *= Big; W.Reach *= Big; W.Look *= Big; } // a giant car has giant arms and a giant dog
@@ -681,6 +702,8 @@ void AArsenal::Advance(float Dt)
 	RememberWay();
 
 	const double T = Now();
+	Load.Clock = T;
+	ShowTricks();
 	const FBuggyState& State = Car->GetState();
 	// A drift counts as one as long as it only pauses for a moment, like over a bump or while swinging to the other side.
 	DriftTime = State.bDrifting ? DriftTime + Dt : FMath::Max(DriftTime - Dt * 6.f, 0.f);

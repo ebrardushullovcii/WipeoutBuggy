@@ -23,20 +23,27 @@ struct FTrickNumber
 	FTrickNumber(const TCHAR* InStat, float InStart) : Stat(InStat), Start(InStart), Value(InStart) {}
 	const TCHAR* Stat;
 	const float Start;
+	/** From the F1 menu, while bMine is on. */
 	float Value;
+	bool bMine = false;
 };
 
 struct FTricks
 {
 	/** F1: every weapon on the car that has a mini evolution uses it right away, on any level. */
 	static inline bool bTry = false;
-	/** DamageShare from the planned data/weapon_evolutions.csv, for trying out. The real one comes with the shot. */
-	static constexpr float DamageShare = 1.25f;
-	/** Until when a surfer can't be caught by any evolution again, by Id. */
-	static inline TMap<int32, double> Rests;
+	/** F1: how long an evolution may hold somebody, and how long nobody may catch them after that. Below 0 is what rules.csv says. */
+	static inline float HoldFor = -1.f, RestFor = -1.f;
+	static float HoldSeconds() { return HoldFor >= 0.f ? HoldFor : FGameData::Get().Rule("EvolutionHoldSeconds"); }
+	static float RestSeconds() { return RestFor >= 0.f ? RestFor : FGameData::Get().Rule("EvolutionRestSeconds"); }
 
-	/** What the evolved weapon fires while somebody is only trying it out: a bit more damage, like the table will give it. */
-	static FShot Stronger(const FShot& W) { FShot Out = W; if (!W.bEvolved) Out.Damage *= DamageShare; Out.bEvolved = true; return Out; }
+	/** What the evolved weapon fires while somebody is only trying it out. A shot of a weapon that has really evolved is already that strong, see AArsenal::MakeShot. */
+	static FShot Stronger(const FShot& W) { FShot Out = W; if (!W.bEvolved) Out.Damage *= FLoadout::EvolvedDamage(W.Name()); Out.bEvolved = true; return Out; }
+
+	/** Reads data/weapon_evolution_stats.csv again, like all tables at the start of a round. */
+	static void Read();
+	/** A number from that table, or the other one if it has none. */
+	static float Table(FName OfWeapon, FName Stat, float Otherwise);
 
 	/** The name an evolution without its weapon is registered under, see TLateAct. */
 	static FName Late(FName OfWeapon);
@@ -60,27 +67,23 @@ public:
 	virtual void DrawOn(const FTransform& Turned, float Since) {}
 
 protected:
-	/** Nobody is held longer than this, falling included. Then they have the same time off. */
+	/** Nobody is held longer than this, falling included. Clips and flights are cut to fit into it, so a rule can only make it shorter. */
 	static constexpr float LongestHold = 6.f;
 
 	bool IsOn() const { return Level() > 0 && (IsEvolved() || FTricks::bTry); }
-	float Tuned(const FTrickNumber& N) const { return N.Value == N.Start ? Trick(FName(N.Stat), N.Start) : N.Value; }
+	float Tuned(const FTrickNumber& N) const { return N.bMine ? N.Value : Trick(FName(N.Stat), N.Start); }
 
 	/** Bosses, surf vans and tower breakers only take damage. */
 	static bool TooHeavy(const FSurfer& S) { return S.Info->bBoss || S.Info->PushTaken < 0.2f; }
 	bool CanGrab(const FSurfer& S) const
 	{
-		const double* Until = FTricks::Rests.Find(S.Id);
-		// A time far ahead is from a round that is over.
-		return !S.bDead && !TooHeavy(S) && S.Mood != ESurferMood::Held && Crowd().CanStop(S) && !(Until && Now() < *Until && *Until < Now() + 2. * LongestHold + 1.);
+		return !TooHeavy(S) && Crowd().CanStop(S) && Crowd().CanFool(S); // that knows who is held and who is still resting
 	}
 	/** Like Catch(), with the time off that evolutions owe. */
 	bool Grab(FSurfer& S, float Seconds, ESurferClip Clip) const
 	{
-		const float Held = FMath::Min(Seconds, LongestHold);
-		if (!CanGrab(S) || !Catch(S, Held, Clip)) return false;
-		FTricks::Rests.Add(S.Id, Now() + Held + LongestHold);
-		return true;
+		const float Held = FMath::Min3(Seconds, LongestHold, FTricks::HoldSeconds());
+		return CanGrab(S) && Catch(S, Held, Clip, FTricks::RestSeconds());
 	}
 
 	/** Where something that belongs to the part on the car goes: as big as the part itself. */
@@ -123,7 +126,7 @@ public:
 	virtual void CarHit() override { TBefore::CarHit(); Ready().CarHit(); }
 	virtual void Beaten(const FSurfer& S, bool bMine) override { TBefore::Beaten(S, bMine); Ready().Beaten(S, bMine); }
 	virtual void Evolve() override { TBefore::Evolve(); Ready().Evolve(); }
-	virtual void Clear() override { TBefore::Clear(); Ready().Clear(); FTricks::Rests.Reset(); }
+	virtual void Clear() override { TBefore::Clear(); Ready().Clear(); }
 	virtual TArray<FName> Pieces() const override { TArray<FName> All = TBefore::Pieces(); All.Append(Evolved.Pieces()); return All; }
 };
 
@@ -156,6 +159,7 @@ public:
 	virtual bool Fire(const FShot& W) override { return Ready().Fire(W); }
 	virtual void Move(float Dt) override { Ready().Move(Dt); }
 	virtual void Draw() override { Ready().Draw(); }
-	virtual void Clear() override { Ready().Clear(); FTricks::Rests.Reset(); }
+	virtual void Evolve() override { Ready().Evolve(); }
+	virtual void Clear() override { Ready().Clear(); }
 	virtual TArray<FName> Pieces() const override { return Evolved.Pieces(); }
 };

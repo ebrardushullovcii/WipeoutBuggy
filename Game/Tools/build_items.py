@@ -13,12 +13,12 @@ def make_items():
         for k, v in dict(Rough=s['rough'], Metal=s['metal'], Glow=s['glow'], Alpha=.92, AlphaPainted=1 if s['see'] else 0).items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
         MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
     files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb')))
-    for f in files: plain_mesh(f, dest, mats, True)
+    new = plain_meshes(files, dest, mats, True)
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'items.json'), DATA)
     # The two round pictures at the bottom of the screen
     for name, f in (('item-grandpa', 'road-items/icons/grandpas-nap.png'), ('item-goat', 'angry-goat/icons/angry-goat.png')):
         to = os.path.join(CACHE, 'items', name + '.png'); shutil.copy2(os.path.join(ART, f), to); texture(to, '/Game/Art/Screens', 'ui')
-    say('items', len(files), 'pieces,', len(mats), 'materials')
+    say('items', len(files), 'pieces,', new, 'new,', len(mats), 'materials')
 
 
 ROUND_STAGES += (('items', make_items),)

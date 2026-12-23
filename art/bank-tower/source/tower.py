@@ -172,10 +172,12 @@ HATMESH = finish('CL_Hat', MATS); on_lid = lambda jaw, angle: jaw @ move(HAT) @ 
 link('CL_Hat', HATMESH, 'CL_Jaw', on_lid(JAW, OPEN))
 
 # ───────── the pearls around her neck ─────────
-start()
-for i in range(27):
-    t = i / 13 - 1; e = edge(asin(t * 3.9 / WIDE)); ball(HINGE + V((e.x, e.y - .26, -.36 - .62 * (1 - t * t))), .15 * (1 + .45 * (1 - abs(t)) ** 2), 'pearl', 9, 6)
-c = HINGE + V((0, -2 * LONG - .30, -1.28)); lathe(c, F, [(-.10, .25), (0, .30), (.06, .25), (.08, .02)], 'gold', 14); star(c + F * .15, .25, 'xp')
+start()                                                                         # a deep V of big pearls with gold in between. A white row along the lip looks like teeth
+for i in range(19):
+    if i == 9: continue                                                         # the star hangs there
+    t = i / 9 - 1; x = t * 2.35; e = edge(asin(x / WIDE)); round_ = i % 2 == 1
+    ball(HINGE + V((x, e.y - .26 - .12 * (1 - abs(t)), -.30 - 1.22 * (1 - abs(t)))), .30 if round_ else .15, 'pearl' if round_ else 'gold', 10 if round_ else 7, 7 if round_ else 4)
+c = HINGE + V((0, -2 * LONG - .42, -1.52)); lathe(c, F, [(-.10, .34), (0, .44), (.06, .37), (.08, .02)], 'gold', 16); star(c + F * .16, .40, 'xp')
 put('CL_Pearls', 'CL_Nod', move(HINGE + V((0, -2 * LONG, -.2))), HINGE + V((0, -2 * LONG, -.2)))
 
 # ───────── arms: thin, with long satin gloves. Each part points down its own -Z ─────────
@@ -224,25 +226,45 @@ start(); star(O, .62); put('CL_Star', 'CL_Hand_R', REST[1][2] @ move((.18, -.76,
 import random
 
 
-def heap(k, count, wide, high, sides, middle=0, out=2.6):
+def heap(k, count, wide, high, sides, middle=0, out=2.6, deep=1.3):
     'stars on a hill in the shell, in front of the cushion'
     r = random.Random(40 + k + int(middle)); base = HINGE + V((0, -5.95, -.76))
 
     def top(x, y): q = abs(x) / wide; return (high + sides * exp(-((abs(x) - out) / .85) ** 2)) * max(0, 1 - q ** 4 - (y / 1.35) ** 2)
     def at(x, y, up): m = x + middle; return base + V((m, y + .058 * m * m, .055 * m * m * .8 + up))      # the shell gets flatter and narrower to the sides
-    def hill(u, v): x, y = wide * (1 - .98 * v) * cos(tau * u), 1.3 * (1 - .98 * v) * sin(tau * u); return at(x, y, top(x, y) * .85 - .35 * (v < .01))
+    def hill(u, v): x, y = wide * (1 - .98 * v) * cos(tau * u), deep * (1 - .98 * v) * sin(tau * u); return at(x, y, top(x, y) * .85 - .35 * (v < .01))
     grid(hill, 26, 5, 'xp', lambda u, v: (.5 + .4 * (1 - v) * cos(tau * u), .5 + .4 * (1 - v) * sin(tau * u)))
     for i in range(count):
-        q = sqrt((i + .5) / count) * .97; a = i * 2.39996 + r.uniform(-.2, .2); x, y = wide * q * cos(a), 1.22 * q * sin(a)
+        q = sqrt((i + .5) / count) * .97; a = i * 2.39996 + r.uniform(-.2, .2); x, y = wide * q * cos(a), deep * .94 * q * sin(a)
         n = V((x / wide * .5, y / 1.3 - .65, .8)) + V((r.uniform(-.4, .4), r.uniform(-.3, .2), 0)); w = V((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-.2, 1))); n.normalize(); w = (w - n * w.dot(n)).normalized()
-        star(at(x, y, .10 + top(x, y)), r.uniform(.40, .56), 'xplight' if i % 3 == 0 else 'xp', (n.cross(w), -n, w))
+        star(at(x, y, .10 + top(x, y)), r.uniform(.40, .56), 'xplight' if i % 3 == 0 else 'xp', (n.cross(w), -n, w), flat=True)
+
+
+def big_star(x, y, z, size, r, n=None, flat=False):
+    n = (n or V((r.uniform(-.35, .35), -.9, r.uniform(.1, .5)))).normalized(); w = V((r.uniform(-.7, .7), r.uniform(-.2, .2), 1)); w = (w - n * w.dot(n)).normalized(); star(HINGE + V((x, y, z)), size, 'xplight' if r.random() < .45 else 'xp', (n.cross(w), -n, w), flat=flat)
+
+
+def mound(x, y, wide, deep, high, count, size, r, low=.35):
+    'a steep solid hill with big stars lying on it all around, so that none of them floats'
+    def at(a, v, more=0): q = (1 - v) ** .72; return V((x + (wide * q + more) * cos(a), y + (deep * q + more) * sin(a), low + (high - low) * v + more * .4))
+    grid(lambda u, v: HINGE + at(tau * u, v * .995), 14, 4, 'xp', lambda u, v: (.5 + .4 * (1 - v) * cos(tau * u), .5 + .4 * (1 - v) * sin(tau * u)))
+    for i in range(count):
+        v = .06 + .90 * (i + .5) / count; a = i * 2.39996 + 4.5; p = at(a, v, .10); e = .02; n = (at(a + e, v) - at(a - e, v)).cross(at(a, v + e) - at(a, v - e)).normalized()
+        big_star(p.x, p.y, p.z, size * r.uniform(.88, 1.1), r, n + V((r.uniform(-.2, .2), r.uniform(-.2, .2), r.uniform(-.1, .2))), True)
+    big_star(x, y - .05, high + .12, size, r)
 
 
 def pile(k):
-    'one heap, two heaps, all along her lip, and too much. The eyes stay free, and each size shows from the car, far below'
-    if k < 3: [heap(k, 9, 1.15, 1.08, 0, m) for m in (-2.85, 2.85)[:k]]
-    elif k == 3: heap(3, 30, 3.7, .95, .75)
-    else: heap(4, 38, 4.3, 1.0, 1.75, 0, 3.0)
+    """A new place fills up each time, so the size shows from far away: a heap on one side, a heap on both sides, high up both sides, and then a mountain behind her eyes that
+    runs over her lip. Her eyes stay free. In the moves the pile gets flat when the shell shuts"""
+    r = random.Random(9); sides = (1,) if k == 1 else (1, -1)
+    if k < 3: [heap(k, 7, 1.15, 1.0, 0, 2.85 * s) for s in sides]
+    else: heap(3, 16 if k == 3 else 9, 3.9, .75, .9, 0, 2.9, .85)
+    for s in sides:
+        mound(3.05 * s, -4.75, .95, .95, 1.75, 10, .56, r) if k < 3 else mound(3.25 * s, -4.55, 1.05, 1.15, 3.05, 17, .60, r)
+        if k == 4:                                                              # over the lip and down
+            for x, y, z, q in ((3.0, -7.35, .60, .66), (3.7, -6.95, .35, .62), (3.3, -7.45, -.20, .64), (3.0, -7.55, -.85, .52)): big_star(s * x, y, z, q, r, flat=True)
+    if k == 4: mound(0, -3.0, 3.5, 1.45, 4.55, 28, .78, r)
 
 
 for k in (1, 2, 3, 4): start(); pile(k); put_world(f'CL_Pile_{k}', 'CL_Nod', HINGE + V((0, -5.95, -.76)))
@@ -257,7 +279,7 @@ for s in (-1, 1):
 pipe([c + V((.42 * cos(a), .0, .52 + .50 * sin(a))) for a in [pi * q / 10 for q in range(11)]], .13, 'steel', 9); [rod(c + V((s * .42, 0, .55)), c + V((s * .42, 0, .1)), .13, 'steel', 9) for s in (-1, 1)]
 slab(c + Z * -.42, X, Z, F, rect(1.5, 1.25, .30, 3), .55, 'gold', .08); lathe(c + V((0, -.27, -.34)), F, [(0, .20), (.04, .17)], 'navy', 14); box(c + V((0, -.30, -.60)), (.13, .05, .36), 'navy')
 put_world('CL_KO_Padlock', 'CL_Nod', c)
-start(); q = c + V((0, .10, -1.62)); sign(q, F, 2.9, 1.45, 'closed', .12, 'wood', .07)
+start(); q = c + V((0, -.36, -1.62)); sign(q, F, 2.9, 1.45, 'closed', .12, 'wood', .07)
 for s in (-1, 1): rod(q + V((s * 1.1, 0, .66 + s * .08)), c + V((s * .35, 0, -.75)), .035, 'wood', 5)
 put_world('CL_KO_Sign', 'CL_Nod', c)
 start(); r = random.Random(3)

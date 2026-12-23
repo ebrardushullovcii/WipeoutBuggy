@@ -32,7 +32,7 @@ If the files have changed too much for that, here is every line by its place:
 | `build_round.py`, `Import-Art.ps1`, `Import-Weapons.ps1` | | Their models come along with everything else |
 | `how-to-run.md` | | The enemies, the F1 page and the import |
 
-The data has to know them too. Their rows and columns are on `package-c`. Without them nothing changes, and the F1 page says so.
+The data has to know them too. Their rows and columns are in `enemies.csv`, `rules.csv` and `waves.csv`. What the columns mean is in [data/README.md](../data/README.md).
 
 Then bring in the models with `Game\Tools\Import-Enemies.ps1`. Without them, a normal surfer stands in.
 

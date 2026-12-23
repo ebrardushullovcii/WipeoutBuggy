@@ -81,11 +81,11 @@ public:
 	bool Replace(FName Old, FName New);
 	bool CanUndo() const;
 	bool Undo();
-	/** XP for selling it: everything that was ever paid for it, also when an upgrade was free. */
+	/** XP for selling it: everything that was ever paid for it, also when an upgrade was free. A coupon counts, so nobody earns XP by buying and selling. */
 	int32 Refund(const ATowerActor& T) const;
 	bool Sell(ATowerActor& T);
 	bool Move(ATowerActor& T, int32 Site);
-	/** XP spent on a tower beyond building and upgrades, like the 1,500 for a merge. It comes back when it's sold. */
+	/** XP spent on a tower beyond building and upgrades, like the 1,500 for a merge. Below zero for what a coupon saved. It counts when it's sold. */
 	void AddWorth(const ATowerActor& T, int32 Xp);
 	/** That XP, for a saved round. */
 	int32 AddedWorth(const ATowerActor& T) const;

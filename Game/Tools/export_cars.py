@@ -5,6 +5,7 @@
 Never saves the .blend. A new car needs one line in CARS, and its shape in Game/Source/WipeoutBuggy/CarModels.cpp.
 """
 import bpy, json, os, re, sys
+import numpy as np
 
 # Which meshes belong to the car, and which of them move on their own. more: a second file with parts, like racks.
 CARS = {
@@ -15,6 +16,9 @@ CARS = {
     'BumperCar': dict(collection='BUMPER CAR', moving=r'Wheel_|Caliper_|Ring$|Pole$|PoleTop$|Canopy$|Bell$|Rack_'),
     'SwanBoat': dict(collection='SWAN BOAT', moving=r'Wheel_|Caliper_|Neck_|Beak$|Lid_|Crown$|Wing|Pedals$|Tail$|Sign$|Rope$|Rack_'),
     'StretchLimo': dict(collection='STRETCH LIMO', moving=r'Wheel_|Caliper_|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|CarpetRoll$|TubWater$|Famous$|Flag_|Plant$'),
+    'Dragster': dict(collection='DRAGSTER', moving=r'Wheel_|Caliper_|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|Engine$|Blower$|SunHat$|Umbrella$|Rack_', points=r'Nose$|Pipe_|Smoke_|Umbrella_Tip$',
+                     # The umbrella opens with shape keys, which the game doesn't have. So it comes in seven poses, and the game shows one at a time.
+                     steps={'Umbrella': dict(Umbrella_1=dict(Open=.25, Halfway=.75), Umbrella_2=dict(Open=.5, Halfway=1), Umbrella_3=dict(Open=.75, Halfway=.75), Umbrella_Open=dict(Open=1), Umbrella_Blown=dict(Open=1, InsideOut=.5), Umbrella_InsideOut=dict(Open=1, InsideOut=1))}),
 }
 name, cache = sys.argv[sys.argv.index('--') + 1:][:2]
 car = CARS[name]; out = os.path.join(os.path.abspath(cache), 'cars', name); os.makedirs(out, exist_ok=True)
@@ -55,12 +59,20 @@ def save(label, pieces, pictures=False):
     bpy.data.objects.remove(o); return dict(low=[round(v, 4) for v in lo], high=[round(v, 4) for v in hi], faces=n)
 
 
-info = dict(parts={}, spots={o.name: dict(at=[round(v, 4) for v in o.matrix_world.translation], turn=round(o.matrix_world.to_euler().z, 4)) for o in everything if o.type == 'EMPTY' and o.name.startswith('Spot_')})
+
+def step(o, keys):
+    """A copy of its mesh with some of its shape keys pushed in for good."""
+    of = lambda k: np.array([p.co[:] for p in k.data]); all_ = o.data.shape_keys.key_blocks; rest = of(all_[0]); at = rest + sum(v * (of(all_[k]) - rest) for k, v in keys.items())
+    me = o.data.copy(); t = bpy.data.objects.new('t', me); t.shape_key_clear(); bpy.data.objects.remove(t); me.vertices.foreach_set('co', at.astype(np.float32).ravel()); me.update(); return me
+
+
+info = dict(parts={}, spots={o.name: dict(at=[round(v, 4) for v in o.matrix_world.translation], turn=round(o.matrix_world.to_euler().z, 4)) for o in everything if o.type == 'EMPTY' and (o.name.startswith('Spot_') or re.match(car.get('points', '$^'), o.name))})
 moving = [o for o in meshes if re.match(car['moving'], o.name)]
 for o in moving:
     q = o.matrix_world.to_quaternion(); at = list(o.matrix_world.translation); size = o.matrix_world.to_scale()
     if max(abs(s - 1) for s in size) > 1e-4: raise SystemExit(f'{o.name} is scaled')
     info['parts'][o.name] = dict(at=[round(v, 5) for v in at], turn=[round(v, 5) for v in q], parent=o.parent.name if o.parent else '', **save(o.name, [(o.data, None)]))
+    for new, keys in car.get('steps', {}).get(o.name, {}).items(): info['parts'][new] = dict(info['parts'][o.name], **save(new, [(step(o, keys), None)]))
 # All parts share a few large textures. They travel once, on a scrap of geometry that wears every material.
 looks = []
 for o in meshes:

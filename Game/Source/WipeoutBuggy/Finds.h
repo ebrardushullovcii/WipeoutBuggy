@@ -37,6 +37,18 @@ struct FWheelField
 	float Value = 0, Every = 0;
 };
 
+/** What a saved round has to remember, so that nothing here can be had twice. */
+struct FFindsKept
+{
+	bool bDuck = false, bCastle = false, bLeap = false, bFished = false;
+	/** 0: the wheel waits, 1: he still owes a curse, 2: done. */
+	int32 Wheel = 0;
+	FName Blessing, Curse;
+	int32 CurseEnds = 0;
+	/** What was won and not handed out yet: 0 a chest of epics, 1 a free upgrade, 2 a weapon. */
+	TArray<int32> Due;
+};
+
 /** What the wheel's fields do to the player's hands. Written once per step, read once per frame. */
 struct FFindHands
 {
@@ -84,6 +96,12 @@ public:
 	static int32 FoundWheel(const UObject* Where, int32 Number, bool bKeep = true);
 	static int32 WheelsFound(const UObject* Where);
 	static bool HasWheel(const UObject* Where, int32 Number);
+
+	// ---- for a saved round
+	FFindsKept Kept() const;
+	void PutBack(const FFindsKept& Kept);
+	/** The castle's crown lets every tower choose, but only one gets it. Such a tower has nothing of its own yet. Bar is what it had fought for. */
+	bool IsGift(const ATowerActor& T, float& Bar) const;
 
 	// ---- for the F1 menu
 	/** A number from data/finds.csv, or what the menu made of it. */

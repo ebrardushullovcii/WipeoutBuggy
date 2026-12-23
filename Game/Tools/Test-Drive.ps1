@@ -24,7 +24,8 @@ $job = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $a "drive
 $job.Process.WaitForExit()
 python -X utf8 (Join-Path $PSScriptRoot 'drive_report.py') $Tag
 if ($Video) {
-  & $FFmpeg -y -loglevel error -i $raw -i ([IO.Path]::ChangeExtension($raw, 'wav')) -c:v libx264 -preset medium -crf 21 -maxrate 6M -bufsize 12M -pix_fmt yuv420p -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 128k -movflags +faststart -shortest $Video
+  $codec = Get-FilmCodec $FFmpeg 6M 12M
+  & $FFmpeg -y -loglevel error -i $raw -i ([IO.Path]::ChangeExtension($raw, 'wav')) @codec -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 128k -movflags +faststart -shortest $Video
   if ($LASTEXITCODE) { throw 'Could not finish the video.' }
   Remove-Item $raw, ([IO.Path]::ChangeExtension($raw, 'wav'))
   Write-Host "Video: $Video"

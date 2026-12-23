@@ -25,6 +25,9 @@ MORE['Surfer'] += ['surfer-flow', 'surfer-coach']
 ONCE |= {'Surfer_DriftDown', 'Surfer_Bonk'}
 # Tied into a hay bale by the lawnmower
 MORE['Surfer'] += ['surfer-baled']
+# Lunch break, and headfirst into a lake that isn't there
+MORE['Surfer'] += ['surfer-lunch', 'surfer-dive']
+ONCE |= {'Lunch_Sit', 'Lunch_GetUp', 'Mirage_Dive', 'Mirage_Out'}
 # The other enemies drive karts of their own. All five drivers stand side by side in one file, each on his own skeleton. Where they have a board, it's part of the kart.
 DRIVERS = dict(TowerBreaker='tower-breaker', CarHunter='car-hunter', KiteSurfer='kite-surfer', SmallSurfer='small-surfer', CrowdCarrier='crowd-carrier')
 for kind in DRIVERS: MORE.setdefault(kind, []).append('enemy-karts')
@@ -38,7 +41,12 @@ RIGS = {'enemy-karts.glb': DRIVERS, 'team-shirts.glb': SHIRTS}  # which skeleton
 AT_TOWERS = dict(DRIVERS, SurfVan='surf-van', BoardGiant='board-giant', KiteCaptain='kite-captain', SharkRider='shark-rider', SurferKing='surfer-king')
 for kind, who in AT_TOWERS.items(): MORE.setdefault(kind, []).extend(f'{tower}-{who}' for tower in ('guilty', 'snow-globe', 'car-wash', 'free-samples'))
 ONCE |= {'Caught', 'LickFree', 'Refuse'}
-KEEPS_BOARD |= {'Caught', 'Guilty', 'Shaken', 'Trapped', 'Scrubbed', 'Lick', 'LickStuck', 'LickFree'}
+KEEPS_BOARD |= {'Caught', 'Guilty', 'Shaken', 'Trapped', 'Scrubbed', 'Lick', 'LickStuck', 'LickFree', 'Souvenir', 'Wash', 'Refuse'}
+# Whistler's lifeguards: Muscle Beach carries off crowd carriers, and The Big Hunk wrestles bosses. The lifeguard's side of the first one is in bake_props.py.
+MORE['CrowdCarrier'].append('carry-off-crowd-carrier')
+for kind, who in AT_TOWERS.items():
+    if kind not in DRIVERS: MORE[kind].append(f'wrestling-{who}')
+ONCE |= {'Grabbed', 'Tossed', 'Wrestled'}; KEEPS_BOARD |= {'Grabbed', 'Carried', 'Tossed', 'Flying', 'Wrestled'}
 
 
 def read_exr(path):
@@ -91,12 +99,12 @@ for kind, (bone, x, y, z, big, nod) in HATS.items():
     at = (m[:, :, :3] @ [x, -y, z] + m[:, :, 3]) * 100; turn = m[:, :, :3] @ [[1, 0, 0], [0, c, -s], [0, s, c]]
     kinds[kind]['hat'] = [round(float(v), 3) for p, r in zip(at, turn) for v in (*p, *b.to_quat(r), big)]
     print(kind, 'has a place for a hat in', len(m), 'frames')
-# The merged towers again: how big everybody's globe is and how far he stands from the ice cream, both in metres at size 1, and where the foam and the bosses' small globe sit in every frame of their clip, like the hats above
+# The merged towers again: how big everybody's globe is, how far he stands from the ice cream and a boss from The Big Hunk, in metres at size 1, and where the foam and the bosses' small globe sit in every frame of their clip, like the hats above
 moves = json.load(open(os.path.join(art, 'big-enemy-moves', 'moves.json')))
 for kind, who in AT_TOWERS.items():
     if kind not in kinds or 'bones' not in kinds[kind] or 'free-samples' not in moves: continue
     data = kinds[kind]; far = moves['free-samples']['stands_from'].get(who, {})
-    data['towers'] = dict(globe=moves['snow-globe']['globe_scale'].get(who, 1), cone=far.get('sample_cone', 0), phony=far.get('big_phony', 0)); data['wears'] = {}
+    data['towers'] = dict(globe=moves['snow-globe']['globe_scale'].get(who, 1), cone=far.get('sample_cone', 0), phony=far.get('big_phony', 0), wrestle=moves['wrestling']['away'].get(who, 0)); data['wears'] = {}
     for thing, clip, where in (('Foam', 'Scrubbed', moves['car-wash']['foam']), ('Foam', 'Wash', moves['car-wash']['foam']), ('Globe', 'Souvenir', moves['snow-globe']['souvenir_globe'])):
         if clip not in data['clips'] or who not in where: continue
         c, on = data['clips'][clip], where[who]; m = read_exr(os.path.join(crowd, kind, f'bones_{kind}.exr')).astype(float)[c['start']:c['start'] + c['count']]; m = m.reshape(len(m), -1, 3, 4)[:, data['bones'].index(on['bone'])]

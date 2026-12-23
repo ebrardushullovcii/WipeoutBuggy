@@ -1,6 +1,6 @@
 """Turns the animals of art/wildlife into plain meshes plus one small picture of all their movements, like bake_props.py does for the weapons.
 
-  python bake_wildlife.py <folder with the GLB files> <output folder>
+  python bake_wildlife.py <folder with the GLB files> <output folder> [folder with the GLB files of export_wildlife.py]
 
 Two things are different here: the animals have no pictures, only paint in their points, and every animal has four meshes, from close up to far away.
 In wildlife.exr every row is one frame and every bone takes three pixels. wildlife.json says where each clip starts.
@@ -11,7 +11,9 @@ from bake_props import FPS, P3, Clip, Glb, exr
 
 # File, then the pieces in it. The gopher runs in the ball's skeleton, so both play the same clips.
 PIECES = {'Vulture': ['Vulture'], 'Heron': ['Heron'], 'Beaver': ['Beaver'], 'Tumbleweed': ['Tumbleweed', 'Gopher']}
-LOOPS = {'SitIdle', 'Fly', 'FlyGlide', 'StandIdle', 'ReedIdle', 'GnawIdle', 'RunLoop', 'Swim', 'Rest', 'DashLoop', 'RollLoop'}
+# What the small surprises add, on the same skeletons: more pieces, and more clips for them. The beaver plays his new ones himself, but the plain ball never bursts.
+MORE = {'Tumbleweed': ('tumbleweed-derby', ['GoldenTumbleweed', 'ChestInside', *(f'StartNumber_{i:02}' for i in range(1, 13))], []), 'Beaver': ('beaver-inspector', ['Checklist', 'Whistle'], ['Beaver'])}
+LOOPS = {'SitIdle', 'Fly', 'FlyGlide', 'StandIdle', 'ReedIdle', 'GnawIdle', 'RunLoop', 'Swim', 'Rest', 'DashLoop', 'RollLoop', 'Beaver_Point'}
 LEVELS = 4
 
 
@@ -47,10 +49,10 @@ def save(path, at, tris):
     with open(path, 'wb') as f: f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(data)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(data), b'BIN\0') + data)
 
 
-def moves(g, joints, bind):
+def moves(g, joints, bind, but=()):
     """Every bone in every frame of every clip, in Unreal's axes and still in metres."""
     rows, table = [], {}
-    for a in sorted(g.j['animations'], key=lambda a: a['name']):
+    for a in sorted((a for a in g.j['animations'] if a['name'] not in but), key=lambda a: a['name']):
         c = Clip(g, a, None); n = c.span(set(joints))
         m = np.stack([c.place(k) @ b for k, b in zip(joints, bind)], 1)
         out = np.zeros((n, len(joints), 3, 4)); out[..., :3] = P3 @ m[..., :3, :3] @ P3; out[..., 3] = m[..., :3, 3] @ P3
@@ -58,7 +60,7 @@ def moves(g, joints, bind):
     return np.concatenate(rows), table
 
 
-def main(src, out):
+def main(src, out, extra=None):
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(os.path.join(out, 'pieces'))
     pieces, sheets, start = {}, [], 0
@@ -67,15 +69,22 @@ def main(src, out):
         skin = g.j['skins'][g.nodes[g.by[names[0] + '_LOD0']]['skin']]; joints = skin['joints']
         bind = g.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)
         sheet, clips = moves(g, joints, bind)
+        old = dict(clips); add = os.path.join(extra or '', MORE[file][0] + '.glb') if file in MORE else ''; h = Glb(add) if extra and os.path.exists(add) else None
+        if file in MORE and not h: print('missing', MORE[file][0])
+        if h:
+            names_ = [g.nodes[i]['name'] for i in joints]; theirs = h.j['skins'][h.nodes[h.by[MORE[file][1][0] + '_LOD0']]['skin']]['joints']; there = {h.nodes[i]['name']: i for i in theirs}
+            if set(there) != set(names_): raise SystemExit(f'{add}: different skeleton {sorted(set(there) ^ set(names_))}')
+            more, new = moves(h, [there[n] for n in names_], bind, old)
+            clips.update({k: [c[0] + len(sheet), *c[1:]] for k, c in new.items()}); sheet = np.concatenate([sheet, more])
         lost = LOOPS & set(clips) ^ {n for n, c in clips.items() if c[3]}
         if lost: raise SystemExit(f'{file}: {lost}')
         for c in clips.values(): c[0] += start
-        for name in names:
-            tris = []
+        for name in [*names, *(MORE[file][1] if h else ())]:
+            tris = []; own = name in names; f = g if own else h; mine = joints if own else [there[n] for n in names_]; can = clips if not own or not h or name in MORE[file][2] else {k: clips[k] for k in old}
             for level in range(LEVELS):
-                at, t = mesh(g, f'{name}_LOD{level}', joints); save(os.path.join(out, 'pieces', f'Wild_{name}_{level}.glb'), at, t); tris.append(len(t))
-            pieces[name] = dict(levels=LEVELS, clips=clips)
-            print(f'{name:11} {"/".join(map(str, tris))} triangles, {len(joints)} bones  {" ".join(f"{k}:{v[1]}{"~" if v[3] else ""}" for k, v in clips.items())}')
+                at, t = mesh(f, f'{name}_LOD{level}', mine); save(os.path.join(out, 'pieces', f'Wild_{name}_{level}.glb'), at, t); tris.append(len(t))
+            pieces[name] = dict(levels=LEVELS, clips=can)
+            print(f'{name:11} {"/".join(map(str, tris))} triangles, {len(joints)} bones  {" ".join(f"{k}:{v[1]}{"~" if v[3] else ""}" for k, v in can.items())}')
         sheets.append(sheet); start += len(sheet)
     wide = max(s.shape[1] for s in sheets); all_ = np.zeros((start, wide * 3, 4)); y = 0
     for s in sheets: all_[y:y + len(s), :s.shape[1] * 3] = s.reshape(len(s), -1, 4); y += len(s)
@@ -84,4 +93,4 @@ def main(src, out):
     print('wildlife.exr', all_.shape[1], 'x', all_.shape[0], 'largest move', round(float(np.abs(all_[..., 3]).max()), 1), 'm')
 
 
-if __name__ == '__main__': main(*sys.argv[1:3])
+if __name__ == '__main__': main(*sys.argv[1:4])

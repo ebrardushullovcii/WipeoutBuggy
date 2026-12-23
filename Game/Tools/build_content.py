@@ -326,7 +326,11 @@ def make_sky():
     m.set_editor_property('is_sky', True)
     up = g.op('Saturate', g.mask(g.op('Normalize', g.node('WorldPosition')), 'b'))
     k = g.op('Power', up, g.scalar('Power', USUAL['sky_power']))
-    g.out(g.lerp(g.vector('Horizon', USUAL['sky_horizon'] + [1]), g.vector('Top', USUAL['sky_top'] + [1]), k), 'EMISSIVE_COLOR')
+    # Three colours: horizon, middle and top. Peach and teal mixed directly only make grey.
+    low, high, mid = USUAL['sky_horizon'], USUAL['sky_top'], g.scalar('MiddleAt', .5)
+    middle = g.vector('Middle', [(a + b) / 2 for a, b in zip(low, high)] + [1])
+    first = g.lerp(g.vector('Horizon', low + [1]), middle, g.op('Saturate', g.op('Divide', k, mid)))
+    g.out(g.lerp(first, g.vector('Top', high + [1]), g.op('Saturate', g.op('Divide', g.op('Subtract', k, mid), g.op('Subtract', g.num(1), mid)))), 'EMISSIVE_COLOR')
     MEL.recompile_material(m)
 
 
@@ -367,7 +371,7 @@ def make_materials():
 
 def make_paint():
     """One instance per material the map's .blend uses."""
-    if MAP != 'Coast' and 'Power' not in [str(n) for n in MEL.get_scalar_parameter_names(EAL.load_asset(MATS + '/M_Sky'))]: make_sky()  # from before maps had skies of their own
+    if MAP != 'Coast' and 'MiddleAt' not in [str(n) for n in MEL.get_scalar_parameter_names(EAL.load_asset(MATS + '/M_Sky'))]: make_sky()  # from before maps had skies of their own
     if 'ground' in SETTINGS: exec(compile(open(os.path.join(ROOT, 'Tools', SETTINGS['ground'] + '.py'), encoding='utf8').read(), SETTINGS['ground'] + '.py', 'exec'), globals())
     ground = make_ground_material() if 'ground' in SETTINGS else None
     shaders = json.load(open(os.path.join(MAP_CACHE, 'layout.json'), encoding='utf8'))['shaders']
@@ -592,8 +596,10 @@ def make_light(m, spawn, place):
     sky.static_mesh_component.set_material(0, EAL.load_asset(MATS + '/M_Sky'))
     if MAP != 'Coast':
         own = fresh('MI_Sky', PAINT, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(own, EAL.load_asset(MATS + '/M_Sky'))
-        for k, c in (('Horizon', 'sky_horizon'), ('Top', 'sky_top')): MEL.set_material_instance_vector_parameter_value(own, k, ue.LinearColor(*look[c], 1))
-        MEL.set_material_instance_scalar_parameter_value(own, 'Power', look['sky_power']); MEL.update_material_instance(own); sky.static_mesh_component.set_material(0, own)
+        middle = look.get('sky_middle') or [(a + b) / 2 for a, b in zip(look['sky_horizon'], look['sky_top'])]
+        for k, c in (('Horizon', look['sky_horizon']), ('Middle', middle), ('Top', look['sky_top'])): MEL.set_material_instance_vector_parameter_value(own, k, ue.LinearColor(*c, 1))
+        for k, c in (('Power', look['sky_power']), ('MiddleAt', look.get('sky_middle_at', .5))): MEL.set_material_instance_scalar_parameter_value(own, k, c)
+        MEL.update_material_instance(own); sky.static_mesh_component.set_material(0, own)
     amb = spawn(ue.SkyLight, 'Sky light', ue.Vector(0, 0, 3000)); c = amb.light_component
     c.set_mobility(ue.ComponentMobility.MOVABLE); c.set_intensity(look['sky_light']); c.set_light_color(ue.LinearColor(*look['sky_light_color'], 1)); c.set_editor_property('lower_hemisphere_is_black', False)
     c.set_editor_property('lower_hemisphere_color', ue.LinearColor(*look['ground_bounce'], 1))
@@ -601,6 +607,8 @@ def make_light(m, spawn, place):
     c.set_editor_property('fog_density', look['haze']); c.set_editor_property('fog_height_falloff', .02)
     c.set_editor_property('fog_inscattering_luminance', ue.LinearColor(*look['haze_color'], 1)); c.set_editor_property('start_distance', 9000)
     c.set_editor_property('fog_max_opacity', .8)
+    if look.get('haze_spares_sky'):  # otherwise it paints the whole sky in its own colour
+        far = sky.get_actor_bounds(False)[1].z * .8; c.set_editor_property('fog_cutoff_distance', far); say('the haze ends at', round(far / 100), 'm, before the sky')
     pp = spawn(ue.PostProcessVolume, 'Look'); pp.set_editor_property('unbound', True)
     s = pp.get_editor_property('settings')
     for k, v in dict(auto_exposure_method=ue.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=look['exposure'],
@@ -611,12 +619,13 @@ def make_light(m, spawn, place):
     pp.set_editor_property('settings', s)
 
 
-def place_falls(f, mesh, place):
+def place_falls(f, mesh, place, dark=None):
     """Two sheets: one with gaps in front, a darker one just behind it."""
-    MEL.set_material_instance_scalar_parameter_value(EAL.load_asset(MATS + '/MI_Falls_Back'), 'Width', f['width'])
+    if not dark:
+        dark = EAL.load_asset(MATS + '/MI_Falls_Back'); MEL.set_material_instance_scalar_parameter_value(dark, 'Width', f['width'])
     place(mesh, ue.Transform(), f['mesh'], 'NoCollision', shadow=False)
     back = ue.Transform(location=ue.Vector(-f['face'][0] * 38, f['face'][1] * 38, -6))
-    place(mesh, back, f['mesh'] + ' back', 'NoCollision', shadow=False).static_mesh_component.set_material(0, EAL.load_asset(MATS + '/MI_Falls_Back'))
+    place(mesh, back, f['mesh'] + ' back', 'NoCollision', shadow=False).static_mesh_component.set_material(0, dark)
 
 
 def place_sea(falls, pools, low, high, spawn):

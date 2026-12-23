@@ -52,9 +52,12 @@ public:
 
 	// ---- the pick
 	bool IsPicking() const { return bPicking; }
+	/** The merges this chest asks about first. While there are any, there are no signs yet. */
+	const TArray<FName>& Asks() const { return Merges; }
+	/** Merge into this one, or none to keep both weapons. Then the chest shows its three signs. False if it has nothing more to show. */
+	bool Answer(FName Super);
 	const TArray<FOffer>& Offers() const { return Signs; }
-	/** Takes a sign. Returns the super weapon it made, if any. */
-	FName Take(int32 Sign);
+	void Take(int32 Sign);
 	/** The world runs again. */
 	void Close();
 
@@ -68,6 +71,8 @@ public:
 
 	/** A test decides by itself, without the screen and without a pause. */
 	TFunction<int32(const TArray<FOffer>&)> Decide;
+	/** Without it, a test says yes to the first merge. */
+	TFunction<FName(const TArray<FName>&)> DecideMerge;
 	int32 Opened = 0, Missed = 0, Seen = 0;
 	/** Everything that was picked this round, with the wave: for the tests. */
 	TArray<FString> Picks;
@@ -79,6 +84,7 @@ private:
 	friend class FRoundSave;
 	struct FPlan { double At; int32 Place; };
 	void Touch(int32 Chest);
+	bool Deal();
 	double Now() const;
 	/** How much of a spot's surroundings is a drop or water. Measured, so a new map needs no list. */
 	float DropAround(const FVector& At) const;
@@ -90,6 +96,7 @@ private:
 	TArray<FPlan> Plan;
 	TArray<FChest> Boxes;
 	TArray<FOffer> Signs;
+	TArray<FName> Merges;
 	bool bPicking = false;
 	FRandomStream Dice;
 };

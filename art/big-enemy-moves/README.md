@@ -171,12 +171,14 @@ Everything that isn't in the towers' own READMEs is my idea, so it can all be ch
 
 ## What the game still needs
 
-The game code for the Snow Globe, the Car Wash, Free Samples and the Speed Trap is a patch: [big-enemy-moves.patch](../../docs/merged-towers/big-enemy-moves.patch). It imports the clips, plays them and adds lines to the F1 menu page "Merged towers". **It was never compiled in Unreal.** These two are still open:
+The game code comes as two patches. **Neither was ever compiled in Unreal by its author.**
 
-1. **Muscle Beach:** allow the crowd carrier as something to carry, with the numbers from `moves.json`.
-2. **The Big Hunk:** bring boss and lifeguard to the distance from the table before the first frame, face to face.
+| Patch | What it plays | F1 menu page |
+|---|---|---|
+| [big-enemy-moves.patch](../../docs/merged-towers/big-enemy-moves.patch) | Snow Globe, Car Wash, Free Samples and Speed Trap | Merged towers |
+| [lifeguard-moves.patch](../../docs/merged-towers/lifeguard-moves.patch) | Muscle Beach carries off the crowd carrier, and The Big Hunk wrestles all five bosses | Whistler |
 
-Both should also get a line in the F1 menu.
+The second one needs `carry-off-*.glb` and `wrestling-*.glb` from `python export.py carry-off wrestling`. Its changed `bake_props.py` puts the lifeguard's three clips into `GuardMuscle`, and `bake_reactions.py` puts the others into the crowd.
 
 ## Checked
 
@@ -194,9 +196,9 @@ Both should also get a line in the F1 menu.
 
 ## Weak spots
 
-- **Unreal is not tested,** neither the clips nor the patch.
+- **Unreal is not tested,** neither the clips nor the patches.
 - **Damaged bosses, desert and dam:** I only looked at one moment of each move, not at the whole clip. The nose of the dam's small surfer's board sticks up in front of his face in `Scrubbed`.
-- **The first and last 12 frames with Tiny and the captain are tight.** Tiny's board goes through the Big Hunk and the comb is under his feet. Let the Big Hunk start 2 m further back and slide in until frame 12, and slide back out after frame 126.
+- **The first and last 12 frames with Tiny and the captain are tight.** Tiny's board goes through the Big Hunk and the comb is under his feet. So in the game The Big Hunk starts 2 m further back and slides in until frame 12.
 - **`Shaken` on the tower's moving bones** was only looked at in one moment. A hand can poke through the glass.
 - **The knight** scrubs the goose more in general than in detail, and the noodle drags through the sand.
 - **The tower breaker** pushes his whole face into the ice cream when the tongue snaps back.

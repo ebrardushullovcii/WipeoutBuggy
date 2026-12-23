@@ -220,6 +220,14 @@ for (const s of table('super_weapons')) {
   for (const c of ['Weapon1', 'Weapon2']) need(row('weapons', s[c])?.Kind !== 'Super', at('super_weapons', s), `${c} ${s[c]} is a super weapon itself.`, 'Only normal weapons can merge.');
   need(s.EffectLevelNeeded >= 1 && s.EffectLevelNeeded <= (rule('EffectMaxLevel') ?? 3), at('super_weapons', s), `Effects have no level ${s.EffectLevelNeeded}.`, `Use 1 to ${rule('EffectMaxLevel') ?? 3}.`);
 }
+// Which effect evolves a weapon isn't in the table, because it's always one that opens a merge of that weapon.
+for (const e of table('weapon_evolutions')) {
+  need(row('weapons', e.Name) && row('weapons', e.Name).Kind !== 'Super', at('weapon_evolutions', e), `There's no normal weapon called ${e.Name}.`, 'Use a Name from weapons that isn\'t a super weapon.');
+  need(table('super_weapons').some(s => s.Weapon1 === e.Name || s.Weapon2 === e.Name), at('weapon_evolutions', e), `${e.Name} is in no merge, so no effect can evolve it.`, 'Add a merge with it to super_weapons.');
+  need(e.DamageShare > 0, at('weapon_evolutions', e), 'DamageShare must be above 0.', 'Write 1.25 for 25% more damage.');
+  need(!e.Ready || row('weapons', e.Name)?.Ready, at('weapon_evolutions', e), 'Ready, but the weapon itself isn\'t.', 'Set it to False until the weapon is in the game.');
+}
+for (const s of table('weapon_evolution_stats')) need(row('weapon_evolutions', s.Weapon) && s.Name === `${s.Weapon}_${s.Stat}`, at('weapon_evolution_stats', s), `Its Name should be ${s.Weapon}_${s.Stat}, and ${s.Weapon} should have a row in weapon_evolutions.`, 'Correct Name, Weapon or Stat.');
 // Everything that isn't there from the start needs a way to open it, one that players can reach.
 const order = names('maps'), opens = kind => table('unlocks').filter(u => u.Kind === kind).map(u => u.Unlocks);
 for (const [t, kind] of [['maps', 'Race'], ['drivers', 'Driver']]) table(t).filter(r => !opens(kind).includes(r.Name)).slice(1).forEach(r => need(!table('unlocks').length, at(t, r), 'Nothing unlocks it, so nobody can ever pick it.', `Add a row with Kind ${kind} to unlocks.`));

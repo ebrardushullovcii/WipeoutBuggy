@@ -544,10 +544,12 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 
 void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 {
-	(From.IsCar() ? News.CarDamage : News.TowerDamage) += Real;
+	const bool bThrown = !From.Item.IsNone();
+	(bThrown ? News.ItemDamage : From.IsCar() ? News.CarDamage : News.TowerDamage) += Real;
+	News.ItemHits += bThrown;
 	if (const ATowerActor* T = From.IsCar() ? nullptr : Tower(From.Tower)) News.DoneBy.FindOrAdd(T->Info->Name) += Real; else if (From.IsCar()) News.DoneBy.FindOrAdd(From.Weapon) += Real;
 	if (From.IsCar()) Weapons->CountDamage(From.Weapon, Real);
-	else { const ATowerActor* By = Tower(From.Tower); News.TowerBy.FindOrAdd(By ? By->Info->Name.ToString() : FString(TEXT("Other"))) += Real; }
+	else if (!bThrown) { const ATowerActor* By = Tower(From.Tower); News.TowerBy.FindOrAdd(By ? By->Info->Name.ToString() : FString(TEXT("Other"))) += Real; }
 	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
 	const FName* Cry = Ouch.Find(S.Info->Name);
 	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
@@ -1071,11 +1073,11 @@ ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
 	return nullptr;
 }
 
-bool ARoundGame::IsCrowded(int32 SiteIndex, FName Type) const
+bool ARoundGame::IsCrowded(int32 SiteIndex, FName Type, const ATowerActor* Leaving) const
 {
 	const FTowerSite& S = Roads.Sites[SiteIndex];
 	// Two squares are always fine. A free place whose tower was sold may have got a neighbour since.
-	for (const ATowerActor* T : Towers) if (T->Site != &S && (T->Site->bAdded || S.bAdded) && FVector::Dist2D(T->Site->Where, S.Where) < FBuildRules::Between(T->Info->Name, Type) * 100.f - 1.f) return true;
+	for (const ATowerActor* T : Towers) if (T->Site != &S && !(Leaving && T->Site == Leaving->Site) && (T->Site->bAdded || S.bAdded) && FVector::Dist2D(T->Site->Where, S.Where) < FBuildRules::Between(T->Info->Name, Type) * 100.f - 1.f) return true;
 	return false;
 }
 
@@ -1123,7 +1125,10 @@ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
 bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path)
 {
 	if (T.bFree || T.IsKnockedOut() || !T.CanUpgrade(Path) || FClam::Purse(*this) < T.Price(Path)) return false;
-	Xp -= T.Price(Path);
+	const int32 Costs = T.Price(Path);
+	Xp -= Costs;
+	// What Clamantha's coupon took off doesn't come back when the tower is sold.
+	if (const int32 Off = T.Info->Upgrades[Path][T.Tier[Path]].XpCost - Costs; Off > 0) if (AEndless* Endless = AEndless::Of(this)) Endless->AddWorth(T, -Off);
 	T.Bar = 0.f; // paying empties the bar
 	T.Upgrade(Path);
 	LinkTowers();

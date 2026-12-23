@@ -28,9 +28,17 @@ namespace ArsenalPage
 	/** A line per weapon or effect. 0 means it isn't on the car. */
 	static void Line(FTunePage& P, UTunePanel* Me, const TCHAR* Text, FName Name, int32 Most, bool bEffect, int32 Start)
 	{
-		P.Number(Text, TEXT(""), NAME_None, 1, 0, Most, 0,
-			[Me, Name, bEffect, Start] { const ARoundGame* R = Round(Me->World()); return R ? bEffect ? R->Arms()->Load.EffectLevel(Name) : R->Arms()->Load.WeaponLevel(Name) : Start; },
-			[Me, Name](double V) { Set(Round(Me->World()), Name, FMath::RoundToInt(V)); }).Starts(Start);
+		// One step after the last level is the mini evolution, even without its effect.
+		const bool bTrick = !bEffect && FGameData::Get().Table("weapon_evolutions").Find(Name) != nullptr;
+		const auto Level = [Me, Name, bEffect, bTrick, Most, Start]
+		{
+			const ARoundGame* R = Round(Me->World());
+			if (!R) return Start;
+			const FLoadout& L = R->Arms()->Load;
+			return bEffect ? L.EffectLevel(Name) : bTrick && L.IsEvolved(Name) ? Most + 1 : L.WeaponLevel(Name);
+		};
+		FTuneLine& X = P.Number(Text, TEXT(""), NAME_None, 1, 0, bTrick ? Most + 1 : Most, 0, Level, [Me, Name](double V) { Set(Round(Me->World()), Name, FMath::RoundToInt(V)); }).Starts(Start);
+		if (bTrick) X.Text = [Level, Most, Name] { const int32 N = Level(); const FEvolution* E = FLoadout::Evolution(Name); return N > Most && E ? E->DisplayName : FString::FromInt(N); };
 	}
 
 	static void Fill(ARoundGame* R, TConstArrayView<const TCHAR*> Weapons, TConstArrayView<const TCHAR*> Effects)
@@ -44,14 +52,15 @@ namespace ArsenalPage
 		for (const TCHAR* W : Weapons) R->Arms()->Welcome(W);
 	}
 
-	/** One pick away from a super weapon, and the chest that has it. */
+	/** Both weapons of a merge with their tricks, and a chest that asks. */
 	static void NearlySuper(ARoundGame* R, FName Super)
 	{
 		const FRecipe* Recipe = R ? R->Arms()->Load.Recipe(Super) : nullptr;
 		if (!Recipe) return;
 		FLoadout& L = R->Arms()->Load;
 		L.Clear(); L.Merged.Reset();
-		L.Give(Recipe->Weapon1, 5); L.Give(Recipe->Weapon2, 5);
+		L.Give(Recipe->Weapon1, 5); L.Give(Recipe->Weapon2, 5); L.Give(Recipe->Effect, FMath::Max(Recipe->EffectLevel, 1));
+		for (FCarried& C : L.Weapons) C.Since = -1000.;
 		R->Arms()->Refresh();
 	}
 
@@ -99,8 +108,18 @@ namespace ArsenalPage
 					{ TEXT("DiscoBall"), TEXT("LoudSpeakers"), TEXT("HarpoonChain"), TEXT("GiantOctopus"), TEXT("SharkPack"), TEXT("BubbleBlower") }, { TEXT("Tsunami"), TEXT("Pinball"), TEXT("SharkPack"), TEXT("RubberDuckArmy"), TEXT("CoconutMortar"), TEXT("GiantOctopus") } };
 				Fill(G(), Mixes[Mix], {});
 			});
-		P.Choice(TEXT("One pick away from a super weapon (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("Pinball: take Bounce"), TEXT("Tsunami: take Bigger area") }; }, [] { return Super; }, [](int32 I) { Super = I; })
-			.OnEnter([G] { if (ARoundGame* R = G()) { NearlySuper(R, Super ? "Tsunami" : "Pinball"); R->Loot()->DropAhead(); } });
+		P.Choice(TEXT("Everything for a merge, and a chest that asks (Enter)"), NAME_None, [G]
+			{
+				TArray<FString> Out;
+				if (const ARoundGame* R = G()) for (const FRecipe& X : R->Arms()->Load.AllRecipes()) { const FWeaponInfo* I = R->Arms()->Load.Weapon(X.Name); Out.Add((I ? I->DisplayName : X.Name.ToString()) + (X.bReady ? TEXT("") : TEXT(", not in the game yet"))); }
+				if (Out.IsEmpty()) Out.Add(TEXT("Only in a round"));
+				return Out;
+			}, [] { return Super; }, [](int32 I) { Super = I; })
+			.OnEnter([G] { if (ARoundGame* R = G()) if (const TArray<FRecipe>& All = R->Arms()->Load.AllRecipes(); All.IsValidIndex(Super)) { NearlySuper(R, All[Super].Name); R->Loot()->DropAhead(); } });
+		P.Action(TEXT("Merge now, if two weapons on the car are ready"), [G] { if (ARoundGame* R = G()) for (const FName N : R->Arms()->Load.CanMerge(true)) if (R->Arms()->Load.Merge(N)) { R->Arms()->Welcome(N); R->Noise2D("LootMerge"); break; } },
+			[G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d possible"), R ? R->Arms()->Load.CanMerge(true).Num() : 0); });
+		const float Waits = FGameData::Get().Rule("MergeWaitSeconds");
+		P.Number(TEXT("Wait before a chest offers a merge"), TEXT("s"), "MergeWait", 5, 0, 300, 0, [] { return FLoadout::WaitForMerge(); }, [Waits](double V) { FLoadout::MergeWait = FMath::IsNearlyEqual(float(V), Waits) ? -1.f : float(V); }).Starts(Waits);
 		P.Number(TEXT("Chests per wave"), TEXT("%"), "ChestCount", 50, 0, 600, 0, [] { return ALootField::ChestScale * 100.0; }, [](double V) { ALootField::ChestScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Chests stay for, 0 is the usual time"), TEXT("s"), "ChestStay", 15, 0, 300, 0, [] { return ALootField::StaySeconds; }, [](double V) { ALootField::StaySeconds = V; }).Starts(0);
 		P.Number(TEXT("Extra luck in golden chests"), TEXT("%"), "GoldLuck", 20, 0, 400, 0, [] { return ALootField::GoldLuck * 100.0; }, [](double V) { ALootField::GoldLuck = V / 100.0; }).Starts(120);

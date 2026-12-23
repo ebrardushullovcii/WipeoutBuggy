@@ -19,6 +19,8 @@ OWN = json.load(open(_own, encoding='utf8')) if os.path.exists(_own) else {}
 for _k, _v in OWN.items(): SETTINGS[_k] = {**SETTINGS[_k], **_v} if isinstance(SETTINGS.get(_k), dict) else _v
 if OWN.get('plants_from'): PLANT_CACHE, PLANTS = os.path.join(CACHE, 'plants-' + TRACK), f'{RACE}/Plants/{TRACK}'  # it brings its plants along, whichever maps are imported
 NANITE = OWN.get('nanite', True)
+# A race with a file of its own keeps its paints to itself: two races call theirs the same, but with other values.
+LOOKS = RACE + '/Materials' + ('/' + TRACK if OWN else '')
 
 
 def props(o, **kw):
@@ -31,7 +33,7 @@ def race_materials(layout):
         low = name.lower()
         parent = 'M_Leaf' if 'canopy' in low else 'M_Painted'
         surf = name.split('_')[1].split('.')[0] if name.startswith('Ground_') else 'Wood' if 'cedar' in low else 'Dirt'
-        mi = fresh('MI_' + clean(name), RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+        mi = fresh('MI_' + clean(name), LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/{parent}'))
         for k, v in dict(Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'], Bump=min(s['bump'] * 14, .8)).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
@@ -41,7 +43,7 @@ def race_materials(layout):
         MEL.update_material_instance(mi)
     # The invisible driving surface only needs to know what it is made of.
     for surf in ('Dirt', 'Wood'):
-        mi = fresh('MI_Solid_' + surf, RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+        mi = fresh('MI_Solid_' + surf, LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/M_Painted'))
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf}'))
         MEL.update_material_instance(mi)
@@ -52,9 +54,18 @@ SOLID = ('ground', 'solid', 'track_solid')
 
 def river(name, way):
     """Still water that runs one way, in Blender's directions."""
-    mi = fresh('MI_River_' + name, RACE + '/Materials', ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+    mi = fresh('MI_River_' + name, LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
     MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Sea'))
     MEL.set_material_instance_vector_parameter_value(mi, 'Stream', ue.LinearColor(way[0] * .9, -way[1] * .9, 0, 0)); MEL.update_material_instance(mi)
+    return mi
+
+
+def falls_back(f):
+    """The dark sheet of a waterfall, as wide as this one. The maps share one, and it only fits the last fall that was imported."""
+    mi = fresh(f'MI_Falls_Back_{TRACK}_{clean(f["mesh"])}', LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+    MEL.set_material_instance_parent(mi, EAL.load_asset(MATS + '/M_Falls'))
+    for k, v in dict(Back=1, Width=f['width']).items(): MEL.set_material_instance_scalar_parameter_value(mi, k, v)
+    MEL.update_material_instance(mi)
     return mi
 
 
@@ -67,7 +78,7 @@ def make_track():
     # Lighter versions only come in when Unreal isn't told to thin the pieces out by itself.
     lods = lambda i: [] if NANITE else i.get('lods', [])
     versions = lambda i: [hashlib.sha1(open(os.path.join(CACHE, FOLDER, l + '.glb'), 'rb').read()).hexdigest() for l in lods(i)]
-    new = {n: hashlib.sha1(open(os.path.join(CACHE, FOLDER, n + '.glb'), 'rb').read() + json.dumps([RECIPE, i['role'], i['material']] + ['by order'] * n.startswith(('Kip', 'Riptide')) + versions(i)).encode()).hexdigest() for n, i in info.items()}
+    new = {n: hashlib.sha1(open(os.path.join(CACHE, FOLDER, n + '.glb'), 'rb').read() + json.dumps([RECIPE, i['role'], i['material']] + ['by order'] * n.startswith(('Kip', 'Riptide')) + versions(i) + [LOOKS] * bool(OWN)).encode()).hexdigest() for n, i in info.items()}
     have = {p.split('/')[-1].split('.')[0] for p in EAL.list_assets(dest)} if EAL.does_directory_exist(dest) else set()
     todo = {n for n in new if old.get(n) != new[n] or n not in have}
     for gone in have - set(new): EAL.delete_asset(f'{dest}/{gone}')
@@ -89,12 +100,12 @@ def make_track():
                     if SM.set_lod_from_static_mesh(mesh, k, far[l], 0, True) < 0: raise RuntimeError('no distance version for ' + l)
                 SM.set_lod_screen_sizes(mesh, [1., .3, .12, .045][:len(more) + 1])
             if role == 'falls':  # a stream you can look at from all sides has no second sheet behind it
-                alone = next(f for f in layout['falls'] if f['mesh'] == name).get('round')
-                mesh.set_material(0, EAL.load_asset(MATS + ('/MI_Falls_Back' if alone else '/M_Falls')))
+                fall = next(f for f in layout['falls'] if f['mesh'] == name)
+                mesh.set_material(0, falls_back(fall) if fall.get('round') else EAL.load_asset(MATS + '/M_Falls'))
             if role == 'pool': mesh.set_material(0, river(name, info[name]['stream']))
             for i, s in enumerate([] if role in ('falls', 'pool') else mesh.get_editor_property('static_materials')):
                 label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
-                mi = EAL.load_asset(f'{RACE}/Materials/MI_{clean(label)}') or EAL.load_asset(f'{RACE}/Materials/MI_{clean(info[name]["material"])}')
+                mi = EAL.load_asset(f'{LOOKS}/MI_{clean(label)}') or EAL.load_asset(f'{LOOKS}/MI_{clean(info[name]["material"])}')
                 if not mi and name.startswith(('Kip', 'Riptide')):  # spectators keep the skin and hair they came with, and the others share them
                     if name.endswith('_001'): crowd[name[:-1], i] = mesh.get_material(i)
                     elif (name[:-1], i) in crowd: mesh.set_material(i, crowd[name[:-1], i])  # the same parts in the same order, without names
@@ -281,7 +292,7 @@ def make_race_map():
         elif role == 'falls':
             f = next(f for f in layout['falls'] if f['mesh'] == p['mesh'])
             if f.get('round'): place(mesh, t, p['name'], 'NoCollision', shadow=False)
-            else: place_falls(f, mesh, place)
+            else: place_falls(f, mesh, place, falls_back(f))
         elif role == 'pool': place(mesh, t, p['name'], 'NoCollision', shadow=False)
         elif role == 'solid' and p['mesh'].endswith('_Solid'):  # the simple shape of something you see: it only stops cars
             a = place(mesh, t, p['name'], 'BlockAll', shadow=False); a.static_mesh_component.set_visibility(False); a.set_actor_hidden_in_game(True); a.set_editor_property('tags', ['RockStop'])

@@ -40,7 +40,7 @@ PIECES = {
     'sunscreen-slick': dict(Slick=dict(shadow=0), Slick_Sun=dict(shadow=0), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), Coffin_Bald=dict(root='Coffin', but=['Bottle_'], hide=['shade']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
     'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
-    'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW)),
+    'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW + ['Grab_Carrier', 'CarryRun_Carrier', 'Toss_Carrier'])),
     'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
     'urchin-small': dict(Urchin_Small=dict(root='Urchin', only=['Urchin_Small']), Urchin_Yellow=dict(root='Urchin', only=['Urchin_Yellow'])),
     'urchin-sister': dict(Urchin_Sister=dict(root='UrchinSister', only=['Urchin_Sister'])),
@@ -146,7 +146,7 @@ PIECES.update({
 PIECES['runaway-chest'] = dict(RunawayChest={}, Spill=dict(shadow=0), Sand=dict(shadow=0))
 PIECES['tank-hats'] = {'Hat_' + n: dict(root=f'Hat_{n}_Rig') for n in ('SunHat', 'IceCreamCone', 'MoonCheese', 'CowboyHat', 'Cactus', 'SharkFin', 'HardHat', 'ShowerCap', 'Crown')}
 # The new cars' ghosts, in the same three patterns as the others
-for n, file in dict(Lawnmower='lawnmower', BumperCar='bumper-car', SwanBoat='swan-boat', StretchLimo='stretch-limo').items():
+for n, file in dict(Lawnmower='lawnmower', BumperCar='bumper-car', SwanBoat='swan-boat', StretchLimo='stretch-limo', Dragster='dragster').items():
     PIECES[file + '-ghost'] = {'Ghost_' + n + p: dict(root='Ghost_' + n, spots=['Puff_Spot_' + n], paint=dict(M_Weapons6_Sheet_White='Sheet' + p) if p else {}) for p in ('', '_Roses', '_Picnic')}
 # The limo wears all three cloths at once, so they change places
 PIECES['stretch-limo-ghost']['Ghost_StretchLimo_Roses']['paint'] = dict(M_Weapons6_Sheet_White='Sheet_Roses', M_Weapons6_Sheet_Roses='Sheet_Picnic', M_Weapons6_Sheet_Picnic='M_Weapons6_Sheet_White')
@@ -162,8 +162,15 @@ PIECES['sublet-loose'] = dict(Sublet_Sign=dict(root='HC_Post'), Flowerpot=dict(r
 PIECES['flatmates'] = {'Flatmate_' + n: dict(root='Flatmate', only=['Flatmate_' + n]) for n in ('Teapot', 'Boot', 'Bucket')}
 # Norbert's loose pieces. The buses play Drive, 4.8 m for each round
 PIECES['norbert-loose'] = {n: {} for n in ('Sign_Ground', 'Sign_Ground_2', 'Sign_Ground_3', 'Guide_Umbrella', 'Bus', 'Bus_Double')}
-LOOPS = re.compile(LOOPS.pattern + r'|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
+# The six small surprises. One mesh each, in full: most of them stand there once
+PIECES.update({'lunch-break': dict(LunchHorn={}), 'gull-heist': dict(Nest={}), 'mirage': dict(Mirage=dict(shadow=0)), 'mirage-dive': dict(DiveHeap=dict(root='DiveHeap_LOD0', shadow=0)),
+               'safety-inspection': {n: dict(root=n + '_LOD0') for n in ('InspectionSign', 'HatCrate')},
+               'plughole-burps': dict(**{n: dict(root=n + '_LOD0') for n in ('Piano', 'Fridge', 'TelephoneBox', 'LeftBoot', 'FishingRod', 'Sofa', 'WeedyChest')}, OldBathtub=dict(root='Bathtub_LOD0'), Burp_Shadow=dict(root='Shadow', shadow=0))})
+LOOPS = re.compile(LOOPS.pattern + r'|^Nest_Sway$|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
 ONCE.add('Kraken_WalkTheDog')
+
+# Clips that lie in a file of their own, on the same skeleton. The lifeguard carries off the crowd carrier: art/big-enemy-moves/source/export.py writes both sides of it.
+ALSO = {'lifeguard-muscle': ['carry-off-muscle']}
 
 
 class Glb:
@@ -184,6 +191,13 @@ class Glb:
         else: out = np.frombuffer(raw, t, a['count'] * w, o).reshape(a['count'], w)
         out = out / np.iinfo(t).max if a.get('normalized') else out
         self.kept[i] = out; return out
+
+    def borrow(self, other):
+        """The clips of another file with the same bones."""
+        def mine(i): key = other, i; self.kept[key] = other.get(i); return key
+        for a in other.j['animations']:
+            chans = [dict(c, target=dict(c['target'], node=self.by[other.nodes[c['target']['node']]['name']])) for c in a['channels'] if other.nodes[c['target']['node']]['name'] in self.by]
+            self.j['animations'].append(dict(name=a['name'], channels=chans, samplers=[dict(s, input=mine(s['input']), output=mine(s['output'])) for s in a['samplers']]))
 
     def below(self, i):
         out = [i]
@@ -347,20 +361,20 @@ def exr(path, rgba):
         for y in range(h): f.write(struct.pack('<ii', y, size) + half[y][:, [3, 2, 1, 0]].T.tobytes())
 
 
-def pack(blocks, tall=8000):
-    """Finds a place for the movements of every piece: its first row and its first bone. The same movements lie in the picture only once."""
-    known, where, height, width = {}, {}, [], []
-    for name, m in sorted(blocks.items(), key=lambda b: (-b[1].shape[1], -len(b[1]), b[0])):
+def pack(blocks, before, tall=8000):
+    """Finds a place for the movements of every piece: its first row and its first bone. The same movements lie in the picture only once.
+    A mesh knows its first bone. So every piece stays in the column it had before, or one new weapon would change hundreds of old meshes, and Unreal would import them all again."""
+    known, where, had = {}, {}, before.get('pieces', {}); columns = [[x, w, 0] for x, w in before.get('columns', [])]  # first bone, width, rows in use
+    for name, m in sorted(blocks.items(), key=lambda b: (b[0] not in had, -b[1].shape[1], -len(b[1]), b[0])):
         key = m.shape, hashlib.sha1(np.ascontiguousarray(m)).digest()
-        if key not in known:
-            if len(m) > tall: raise SystemExit(f'{name}: {len(m)} frames are too many for one picture')
-            c = next((c for c, h in enumerate(height) if h + len(m) <= tall), len(height))
-            if c == len(height): height.append(0); width.append(m.shape[1])  # the widest comes first, so everything after it fits
-            known[key] = height[c], sum(width[:c]); height[c] += len(m)
-        where[name] = known[key]
-    sheet = np.zeros((max(height), sum(width) * 3, 4))
+        if len(m) > tall: raise SystemExit(f'{name}: {len(m)} frames are too many for one picture')
+        fits = [c for c in columns if c[1] >= m.shape[1] and c[2] + len(m) <= tall]; own = [c for c in fits if c[0] == had.get(name)]
+        if key in known and (known[key][1] == had.get(name) or not own): where[name] = known[key]; continue
+        if not fits: fits = [[sum(c[1] for c in columns), m.shape[1], 0]]; columns += fits
+        c = (own or fits)[0]; where[name] = c[2], c[0]; known.setdefault(key, where[name]); c[2] += len(m)
+    sheet = np.zeros((max(c[2] for c in columns), sum(c[1] for c in columns) * 3, 4))
     for name, m in blocks.items(): y, x = where[name]; sheet[y:y + len(m), x * 3:(x + m.shape[1]) * 3] = m.reshape(len(m), -1, 4)
-    return where, sheet
+    return where, sheet, dict(columns=[c[:2] for c in columns], pieces={n: x for n, (y, x) in sorted(where.items())})
 
 
 def save(path, prims):
@@ -401,13 +415,20 @@ def materials(g, used, out, pictures, notes):
 
 if __name__ == '__main__':
     src, out = sys.argv[1:3]
+    kept = os.path.join(out, 'columns.json'); before = json.load(open(kept)) if os.path.exists(kept) else {}
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(os.path.join(out, 'pictures')); os.makedirs(os.path.join(out, 'pieces'))
     pieces, frames, pictures, notes, shapes = {}, {}, {}, {}, {}
+    # Neither Windows nor Unreal cares about capital letters, so BathTub and Bathtub would be one file, and the last one wins.
+    names = [n for list_ in PIECES.values() for n in list_]; twice = sorted(n for n in set(names) if [x.lower() for x in names].count(n.lower()) > 1)
+    if twice: raise SystemExit('two pieces with the same name: ' + ', '.join(twice))
     for file, list_ in PIECES.items():
         path = os.path.join(src, file + '.glb')
         if not os.path.exists(path): print('missing', file); continue
         g = Glb(path); used = set()
+        for more in ALSO.get(file, ()):
+            if os.path.exists(os.path.join(src, more + '.glb')): g.borrow(Glb(os.path.join(src, more + '.glb')))
+            else: print('missing', more)
         for name, spec in list_.items():
             prims, m, clips, places, size = finds_pieces.bake_cut(bake, g, name, spec)
             shapes[name] = prims; used |= set(prims)
@@ -420,7 +441,7 @@ if __name__ == '__main__':
             for old, new in spec.get('paint', {}).items():
                 if new in notes: continue
                 notes[new] = dict(notes[old], base=new); shutil.copy(os.path.join(MAPS, new + '.png'), os.path.join(out, 'pictures'))
-    where, sheet = pack(frames)
+    where, sheet, columns = pack(frames, before)
     for name, prims in shapes.items():
         y, x = where[name]
         for c in pieces[name]['clips'].values(): c[0] += y
@@ -428,6 +449,6 @@ if __name__ == '__main__':
             for v in p['at']['TEXCOORD_1']: v += x
             for v in p['at']['TEXCOORD_3']: v[:, 0] += x
         save(os.path.join(out, 'pieces', name + '.glb'), prims)
-    exr(os.path.join(out, 'props.exr'), sheet)
+    exr(os.path.join(out, 'props.exr'), sheet); json.dump(columns, open(kept, 'w'), indent=0)
     json.dump(dict(pieces=pieces), open(os.path.join(out, 'props.json'), 'w'), separators=(',', ':')); json.dump(notes, open(os.path.join(out, 'materials.json'), 'w'), indent=1)
     print('props.exr', sheet.shape[1], 'x', sheet.shape[0], 'largest move', round(float(np.abs(sheet[..., 3]).max()), 1), 'm,', len(pictures), 'pictures')

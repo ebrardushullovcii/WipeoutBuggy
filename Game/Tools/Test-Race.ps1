@@ -7,9 +7,10 @@
   .\Test-Race.ps1 -Set 'LevelPace:1.02'       # try a rule without changing the file
   .\Test-Race.ps1 -Player steady -Rivals 0 -Car 1.27  # one car alone, to test the road at 95 km/h
   .\Test-Race.ps1 -Races 1 -Video D:\race.mp4 -Film 0-60
+  .\Test-Race.ps1 -Track PipeDream -Races 1 -ShotsAt 795+905  # pictures at these metres along the road, and of every falling bridge
 #>
 param([int]$Races = 4, [ValidateSet('average', 'careful', 'good', 'steady', 'none')][string]$Player = 'average', [int]$Seed = 1, [string]$Tag = 'last', [string]$Set, [double]$Car = 1,
-  [string]$Video, [string]$Film, [string]$Shots, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT,
+  [string]$Video, [string]$Film, [string]$Shots, [string]$ShotsAt, [string]$FFmpeg = $(if ($env:FFMPEG) { $env:FFMPEG } else { 'ffmpeg' }), [string]$Engine = $env:UE_ROOT,
   [string]$Track = 'SaltRush', [switch]$NoBrakes, [int]$From, [int]$Rivals = 7, [string]$Art = $(if ($env:WB_ART) { $env:WB_ART } else { Join-Path $PSScriptRoot '..\..\art' }))
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
@@ -20,8 +21,9 @@ if ($From) { $a += "-RaceFrom=$From" }
 if ($NoBrakes) { $a += '-RaceNoBrakes' }
 if ($Rivals -ne 7) { $a += "-RaceRivals=$Rivals" }
 if ($Car -ne 1) { $a += "-RaceCar=$Car" }
-if ($Video -or $Shots) { $a += '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080' } else { $a += '-nullrhi' }
+if ($Video -or $Shots -or $ShotsAt) { $a += '-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080' } else { $a += '-nullrhi' }
 if ($Shots) { $a += "-RaceShots=$Shots" }
+if ($ShotsAt) { $a += "-RaceShotsAt=$ShotsAt" }
 if ($Video) { $raw = [IO.Path]::ChangeExtension($Video, 'raw.mp4'); $a += "-RaceVideo=$raw", "-FFmpeg=$FFmpeg"; if ($Film) { $a += "-RaceFilm=$Film" } }
 $job = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $a "race-$Tag"
 $job.Process.WaitForExit()
@@ -29,7 +31,8 @@ python -X utf8 (Join-Path $PSScriptRoot 'race_report.py') $Tag "--track=$Track"
 if ($Video) {
   $mix = [IO.Path]::ChangeExtension($raw, 'mix.wav')
   python -X utf8 (Join-Path $PSScriptRoot 'race_mix.py') ([IO.Path]::ChangeExtension($raw, 'csv')) ([IO.Path]::ChangeExtension($raw, 'wav')) $mix (Join-Path $Art 'sound')
-  & $FFmpeg -y -loglevel error -i $raw -i $mix -c:v libx264 -preset medium -crf 21 -maxrate 8M -bufsize 16M -pix_fmt yuv420p -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 160k -movflags +faststart -shortest $Video
+  $codec = Get-FilmCodec $FFmpeg 8M 16M
+  & $FFmpeg -y -loglevel error -i $raw -i $mix @codec -af loudnorm=I=-18 -ar 48000 -c:a aac -b:a 160k -movflags +faststart -shortest $Video
   if ($LASTEXITCODE) { throw 'Could not finish the video.' }
   Remove-Item $raw, $mix, ([IO.Path]::ChangeExtension($raw, 'wav')), ([IO.Path]::ChangeExtension($raw, 'csv'))
   Write-Host "Video: $Video"

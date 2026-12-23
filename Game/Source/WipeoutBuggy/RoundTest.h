@@ -22,6 +22,9 @@ class FJsonValue;
  * -RoundTest=cars             every car from outside and from the driver's seat, as pictures
  * -Build=RampTower+Freezer    only these towers   -Path=a or b  always this path first, for the first of them
  * -RoundTest=idle             nobody plays: how fast the tank falls
+ * -RoundMoments               takes a picture at every wave, boss, big leak, standstill and reset, and at the end. The report lists them with everything about that moment.
+ * -RoundFrom=file or folder   goes on from saved rounds or moments (see Moments.h), one after the other, opens their maps and takes a picture of each, from behind the car and from above
+ *                             -MomentAfter=1.5+10 says after how many seconds, -MomentView=car or above only one of the two. With -RoundMoments it plays on to the end.
  * -RoundTest=film             always the same route through the crowd on the first road, to film two versions side by side
  */
 UCLASS()
@@ -86,6 +89,27 @@ private:
 	FVector Beside = FVector::ZeroVector;
 	FBuggyInput TourKeys;
 	FFilmTape Tape;
+	// ---- pictures of the moments worth looking at
+	void Moment(const FString& What);
+	void WatchMoments();
+	/** The robot goes on from this file, instead of from the start. False when that has to wait for another map or can't be done. */
+	bool Bring(const FString& File);
+	/** The pictures of a moment from a file: when, and from where. */
+	void TakePhotos(float Dt);
+	/** Not before they are taken, or the towers would be others. */
+	bool PhotosDone() const { return !PhotoAt.IsValidIndex(NextPhoto) && !Above; }
+	void LookFromAbove(bool bOn);
+	TArray<FString> Files;
+	TArray<float> PhotoAt;
+	FString Brought, PhotoOf;
+	float PhotoClock = 0.f, AboveAt = 0.f;
+	int32 NextPhoto = 0, Above = 0;
+	bool bPlaysOn = false, bFromCar = true, bFromAbove = true;
+	bool bMoments = false, bBossSeen = false, bResultNext = false;
+	TArray<FString> PicturesWaiting;
+	TArray<TSharedPtr<FJsonValue>> MomentRows;
+	float MiddleAt = 0.f, BossAt = 0.f, NextLeak = 0.f, NextStuck = 0.f, LeakFrom = 1.f, LeakSince = 0.f;
+	int32 MomentWave = 0, StandsSeen = 0, ResetsSeen = 0;
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TObjectPtr<ABuggyPawn> Car;
