@@ -72,6 +72,7 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 - **Few heavy hits instead of many small ones** for weapons that work up close. In a car you drive past, so you usually get one hit. That one has to count.
 - **Every weapon has its own taste.** No two weapons pick their targets the same way: sharks take loners, seagulls take flyers, crabs go for whoever attacks a tower, the UFO grabs the strongest, the octopus takes whoever is closest.
 - **One that circles you, one that hits back, one that grows:** the flamingo flies around the car on a long rope, rubber ducks also burst when you get hit, and the beach ball gets a bit bigger all round long.
+- **Small at first, huge at the end.** At level 1, every weapon is easy to recognize but small. It visibly grows with each level, and only the last one is the big, dramatic show. Super weapons grow too: the alien's mothership starts far smaller than a tower.
 - **The buggy does about half of all damage** in the late waves, for somebody who drives and builds.
 
 ### Weapons
