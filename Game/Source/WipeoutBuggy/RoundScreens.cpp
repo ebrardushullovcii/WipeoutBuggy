@@ -528,7 +528,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 
 const TCHAR* SRoundScreens::EnemyIcon(FName Enemy)
 {
-	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") }, { "KiteCaptain", TEXT("enemy-boss-kite") }, { "SharkRider", TEXT("enemy-boss-shark") }, { "SurferKing", TEXT("enemy-boss-king") } };
+	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") }, { "KiteCaptain", TEXT("enemy-boss-kite-captain") }, { "SharkRider", TEXT("enemy-boss-shark-rider") }, { "SurferKing", TEXT("enemy-boss-surfer-king") } };
 	const TCHAR* const* I = Icons.Find(Enemy);
 	if (!I) return TEXT("enemy-surfer");
 	// The giant stands in for bosses whose picture isn't there yet.

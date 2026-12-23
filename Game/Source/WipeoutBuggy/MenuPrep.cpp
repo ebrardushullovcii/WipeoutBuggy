@@ -249,8 +249,8 @@ void SMenuScreens::Map(FPainter& P)
 	else
 	{
 		Lock(P, { In.X + 27, Y + 30 }, 54);
-		const FString Before = TitleOf(UProfile::RaceFrom(M.Name)), LockedText = Me().IsRaceOpen(M.Name) ? FString::Printf(TEXT("Win the race from %s to open this map."), *Before)
-			: UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s, then win the race from there."), *Before) : FString::Printf(TEXT("Get %d stars on %s, then win the race from there."), UProfile::StarsForRace(), *Before);
+		const FString First = TitleOf(UProfile::RaceFrom(M.Name)), LockedText = Me().IsRaceOpen(M.Name) ? FString::Printf(TEXT("Win the race from %s to open this map."), *First)
+			: UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s, then win the race from there."), *First) : FString::Printf(TEXT("Get %d stars on %s, then win the race from there."), UProfile::StarsForRace(), *First);
 		P.Wrapped(bSoon ? TEXT("The road there is open. The map is coming soon.") : *LockedText, { In.X + 68, Y + (bSoon ? 0 : 12) }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
 		if (!bSoon)
 		{
@@ -258,8 +258,8 @@ void SMenuScreens::Map(FPainter& P)
 			if (ShownMap > 1 && !Me().Owns("Map", Maps[ShownMap - 1].Name)) {}
 			else if (!Me().IsRaceOpen(To))
 			{
-				const FString Before = TitleOf(UProfile::RaceFrom(To)); const int32 Short = Me().StarsToRace(To);
-				Button(P, "Go", EPlate::Off, { W - 570, H - 134 }, { 540, 104 }, UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win %s first"), *Before) : FString::Printf(TEXT("%d more star%s on %s"), Short, Short == 1 ? TEXT("") : TEXT("s"), *Before), 32, [this] { Shake("Go"); });
+				const int32 Short = Me().StarsToRace(To);
+				Button(P, "Go", EPlate::Off, { W - 570, H - 134 }, { 540, 104 }, UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win %s first"), *First) : FString::Printf(TEXT("%d more star%s on %s"), Short, Short == 1 ? TEXT("") : TEXT("s"), *First), 32, [this] { Shake("Go"); });
 			}
 			else if (FMenuHooks::Race) Button(P, "Go", EPlate::Red, { W - 450, H - 134 }, { 420, 104 }, TEXT("Go race for it"), 38, [this, To] { Keep(); Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), To); });
 			else Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, TEXT("Race: coming soon"), 34, [this] { Shake("Go"); });
