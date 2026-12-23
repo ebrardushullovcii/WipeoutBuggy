@@ -7,5 +7,5 @@ VIEWS.update({
     'egg': (lambda: E('Egg_Wait', 20), 14, 10, 1.1, 1.14, None), 'parachute': (lambda: E('Egg_Drop', 15, T((0, 0, -.6))), 16, 7, .8, 1.14, lambda p: p.z > .3),
     'recruit': (lambda: R_(4), -20, 7, .85, 1.14, None), 'recruit-back': (lambda: R_(11), 146, 10, .85, 1.14, None),
     'hatching': (lambda: sum((E('Egg_Hatch', f, T((1.9 * i, 0, 0), (0, 0, 0))) for i, f in enumerate((8, 14, 19, 25, 29, 36))), []), 0, 8, 3.6, 1.05, None),
-    'sergeant': (lambda: machine(T(r=(0, 0, 180))) + [(still(NE, 'BroodNest_Mesh', 'Brood_Guard', 1), T((0, -.18, 1.03), s=.8))], -24, 8, .8, 1.12, None),
+    'sergeant': (lambda: machine(T(r=(0, 0, 180))) + [(still(NE, 'BroodShelf_Mesh'), T(r=(0, 0, 60))), (still(NE, 'BroodNest_Mesh', 'Brood_Guard', 1), T((.658, -.38, .39), s=.8))], 6, 10, 1.05, 1.12, None),
     'sergeant-drill': (lambda: [(still(NE, 'BroodNest_Mesh', 'Brood_Drill', 12), I4)], 16, 8, .85, 1.12, None)})

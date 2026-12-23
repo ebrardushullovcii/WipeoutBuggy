@@ -29,6 +29,7 @@ rgb_ = np.stack([np.interp(k, range(7), [c[i] for c in hues]) for i in range(3)]
 band = (.5 + .5 * np.sin(s * tau * .95)) ** 2.2; edge = np.clip(1 - np.abs(((s * .95 - .02) % 1) - .5) / .035, 0, 1) * .8
 rgb_ = rgb_ * (1 - .55 * edge[..., None]) + 255 * .55 * edge[..., None]; lo = np.clip((.30 - v) / .30, 0, 1)
 a = .03 + .19 * band + .13 * edge + .10 * lo ** 1.5
+a *= 1 - .55 * np.clip((np.cos(u) - .55) / .3, 0, 1)          # clearer at the back, where the chase camera looks through
 sheet = Image.new('RGBA', (1024, 768)); sheet.paste(Image.fromarray(np.dstack([rgb_, a * 255]).clip(0, 255).astype(np.uint8), 'RGBA'), (0, 0))
 # one small bubble of the wrap, seen from above: clear in the middle, soap colours towards a bright rim
 v, u = np.mgrid[0:256, 0:256]; u, v = (u - 127.5) / 128, (127.5 - v) / 128; r = np.hypot(u, v); k = ((np.arctan2(v, u) / tau + .5) * 2 + r * .8) % 1 * 6

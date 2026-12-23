@@ -19,11 +19,12 @@ One unit is one meter, Z is up, the front is −Y, 24 frames per second. The tub
 | Mesh | What it is | Triangles, full and two lighter ones |
 |---|---|---:|
 | `Wrap_Film` | The soap skin, see-through | 2,064 / 928 / 330 |
-| `Wrap_Bumps_1`, `_2`, `_3` | The little bubbles in three groups, see-through | 2,856 / 1,285 / 571 each, the third a bit less |
+| `Wrap_Bumps_1`, `_2`, `_3` | The little bubbles in three groups, see-through | 1,400 / 629 / 280, the others a bit less |
 | `Wrap_Tape` | The FRAGILE tape and the shine | 336 / 201 / 201 |
 | `Wrap_Labels` | The labels in front and at the back | 320 |
 | `Wrap_Burst` | Splashes and drops, only for the burst | 4,876 / 1,950 / 715 |
 
+- **A clear window for the driver:** there are no little bubbles where the chase camera looks at the car and the road ahead, on this side and on the far one, and the film is thinner there. They used to cover 40% of the road ahead, now none of it.
 - **Size:** 5.2 m wide, 6.4 m long and 3.75 m high. Its pivot is the car's pivot, on the ground.
 - **Two materials:** `M_BubbleWrap_Paint` is solid. `M_BubbleWrap_Film` is see-through and gets its transparency from the texture `BubbleWrap_Film`. In Unreal it wants a translucent material with a bright edge.
 - **`Wrap_Middle`** marks the middle, 1.3 m above the ground, for effects.
@@ -78,7 +79,6 @@ The icon is [icons/bubble-wrap.png](icons/bubble-wrap.png).
 
 ## Known limits
 
-- **It's a little busy from behind.** The little bubbles lie in front of the car. If that bothers you while driving, make the film clearer first and then hide a group.
 - The surfers keep smiling while they're flat against the skin. Their face has no clip of its own.
 - The burst wants real drops and mist from the game.
 - Not yet imported into Unreal. Opened again as `.blend` and as GLB in Blender, every clip was the same.
