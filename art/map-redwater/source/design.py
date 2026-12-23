@@ -85,6 +85,13 @@ cones=[(53.0, -12.0), (-65.0, -10.0), (31.0, 69.0), (64.0, 36.0), (55.0, -138.0)
 # Launch markers: x, y, heading
 lips=[(-60,-107,0),(-43,-203,0),(132,54,0),(-137,10,180)]
 gate=(224,14)
+# How far the ferry at the end of each road is turned from the road, in degrees. At Kiln Bend a mesa is in the way
+ferry_turn=(0,25,0,0)
+# The submarine in the great dune sea: x, y, bow (degrees), height of the sand round its hull
+submarine=(-258,16,15,1.5)
+# The Regatta's start on the racetrack: x, y, direction, and how high its stand is above the track. The stand's place comes from pieces/regatta
+regatta=(159,-112,48,3.5)
+regatta_stand_at=(8.,20.5)
 cannon=(-172,24)
 catch=(141,24)
 def barriers():

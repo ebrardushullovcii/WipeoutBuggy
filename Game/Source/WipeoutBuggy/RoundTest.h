@@ -31,6 +31,8 @@ class ARoundTest : public AActor
 public:
 	ARoundTest();
 	void Begin(const FString& Names);
+	/** Plays along in somebody else's test: writes its report, but leaves the game running. */
+	bool bGuest = false;
 	virtual void Tick(float Dt) override;
 
 private:

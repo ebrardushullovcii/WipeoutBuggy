@@ -145,7 +145,7 @@ def barrels():
 def make(paint,wood,brass,wet):
  out={}
  def add(n,b,m):out[n]=b.save(n,m)
- add('The Drip',drip(),brass);add('The Drip • drop',drop(),wet);add('Bathtub',tub(),paint);[add('Bucket %d'%k,pail(k),paint) for k in range(4)];add('Harbour pier',pier(),wood);add('Pier posts',pier(True),wood);add('Fishing boat Hope',trawler(),paint)
+ add('The Drip',drip(),brass);add('The Drip • drop',drop(),wet);add('Bathtub',tub(),paint);[add('Drum bucket %d'%k,pail(k),paint) for k in range(4)];add('Harbour pier',pier(),wood);add('Pier posts',pier(True),wood);add('Fishing boat Hope',trawler(),paint)
  for k in range(3):add('Rowing boat %d'%k,rowboat(k),paint)
  for k,n in (('gate','Harbour gate'),('diving','Sign • no diving'),('tide','Sign • tide'),('drop','Sign • next drop'),('hire','Sign • boat hire'),('ice','Sign • surf school')):add(n,sign(k),paint)
  add('Lifeguard chair',lifeguard(),paint);add('Deck chairs',beach(),paint);add('Rain barrels',barrels(),wood);return out

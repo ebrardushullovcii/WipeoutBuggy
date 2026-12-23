@@ -88,7 +88,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p)
 		{
 			FString S;
-			if (IsFixed((EAct)a, p == 1) || !(*Is)->TryGetStringField(FString::Printf(TEXT("%s, %s"), NameOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), S)) continue;
+			if (IsFixed((EAct)a, p == 1) || !(*Is)->TryGetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), S)) continue;
 			const FKey K{ FName(*S) };
 			if (K.IsValid() && K.IsGamepadKey() == (p == 1)) Keys[a][p] = K;
 		}
@@ -109,14 +109,14 @@ void FGameSettings::Save()
 	Raw->SetNumberField(TEXT("version"), 1);
 	const TSharedRef<FJsonObject> V = MakeShared<FJsonObject>(), B = MakeShared<FJsonObject>();
 	for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) V->SetNumberField(R.Key.ToString(), Values[R.Key]);
-	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) B->SetStringField(FString::Printf(TEXT("%s, %s"), NameOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), Keys[a][p].ToString());
+	for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) B->SetStringField(FString::Printf(TEXT("%s, %s"), IdOf((EAct)a), p ? TEXT("gamepad") : TEXT("keyboard")), Keys[a][p].ToString());
 	Raw->SetObjectField(TEXT("values"), V);
 	Raw->SetObjectField(TEXT("buttons"), B);
 	Raw->SetBoolField(TEXT("ownPicture"), bPicture);
-	File.Save(Raw.ToSharedRef());
+	bUnsaved = !File.Save(Raw.ToSharedRef());
 }
 
-void FGameSettings::Set(FName Key, int32 To, UWorld* World)
+void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
 {
 	if (Num(Key) == To) return;
 	Values.Add(Key, To);
@@ -125,7 +125,7 @@ void FGameSettings::Set(FName Key, int32 To, UWorld* World)
 	const bool bScreen = Picture && Picture->Rows.ContainsByPredicate([Key](const FSettingRow& R) { return R.Key == Key; }) && Key != "bright" && Key != "fov" && Key != "ctr";
 	if (bScreen) { bPicture = true; ApplyPicture(); }
 	Apply(World);
-	Save();
+	if (bKeep) Save();
 }
 
 void FGameSettings::Reset(const TCHAR* Page, UWorld* World)
@@ -188,11 +188,14 @@ void FGameSettings::Apply(UWorld* World)
 
 // ---------------------------------------------------------------- buttons
 
-const TCHAR* FGameSettings::NameOf(EAct A)
+/** The names in the settings file. They stay as they are, whatever the screen calls them. */
+const TCHAR* FGameSettings::IdOf(EAct A)
 {
 	static const TCHAR* Names[] = { TEXT("Go"), TEXT("Brake and reverse"), TEXT("Steer left"), TEXT("Steer right"), TEXT("Boost"), TEXT("Drift"), TEXT("Build towers"), TEXT("Start the next wave"), TEXT("Back on track"), TEXT("Pause menu") };
 	return A < EAct::Count ? Names[(int32)A] : TEXT("");
 }
+
+const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : IdOf(A); }
 
 void FGameSettings::DefaultKeys()
 {

@@ -32,6 +32,18 @@ def look(T,start,items,m,lo,G,nx,ny):
      if t>=0 and 1.9-s>.7:full[j,i]+=.25
  return g,top,tri,room,full
 @njit(cache=True)
+def walls(T,N,start,items,m,lo,H,nx,ny):
+ """Cells with an upright wall in them, at knee, hip and chest height. From above a wall has no width, so look() can't see it, and houses would seem open."""
+ wall=np.zeros((ny,nx),np.bool_);ways=((-.5,0.,1.,0.),(0.,-.5,0.,1.))
+ for j in range(ny):
+  for i in range(nx):
+   for h in (.6,1.,1.5):
+    for a,b,u,v in ways:
+     for e in (-.25,.25):
+      s,t=roam.ray(T,start,items,m,lo,np.array([lo[0]+i+.5+a+e*v,lo[1]+j+.5+b+e*u,H[j,i]+h]),np.array([u,v,0.]),1.)
+      if t>=0 and abs(N[t,2])<.5:wall[j,i]=True
+ return wall
+@njit(cache=True)
 def walk(H,shut,wet,seed):
  """Metres to the tank along the ground, over the 8 neighbours, without cutting corners."""
  ny,nx=H.shape;D=np.full((ny,nx),np.inf);q=[(0.,0,0)];q.pop()
@@ -65,6 +77,7 @@ def make(name,npz,roads,png=None):
    if (owner[j[on],i[on]]==o).sum()>=2:decks.add(o)
  deck=np.isin(owner,list(decks));low=(tri>=0)&(top-g<=3.2)&(room<HEAD);H=np.where(deck|low,top,g)
  shut=((full>=.5)&~deck&~low)|((room<HEAD)&~deck&~low)
+ shut|=walls(T,N,start,items,m,lo,H,nx,ny)
  y,x=np.mgrid[0:ny,0:nx];tank=np.hypot(lo[0]+x+.5-tx,lo[1]+y+.5-ty)<=TANK;H=np.where(tank,g,H);shut&=~tank
  out=[];ever=np.zeros((ny,nx),bool)
  for wave,level in STAGES[name]:D=walk(H,shut,(level-H)>DEEP,tank);ever|=np.isfinite(D);out.append((wave,level,D))
