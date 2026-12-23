@@ -192,6 +192,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
+- How much a better car should help you win. Today the rivals' speed follows the player's car completely, garage upgrades included, so races stay close but an upgrade hardly helps. That's how agents planned it. Their idea for later: rivals follow only part of the upgrades, the pack waits half as much, and all rivals are 5% faster.
 
 **Maps**
 - Whether the dam has the right number of jokes.
