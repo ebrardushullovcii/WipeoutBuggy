@@ -50,21 +50,21 @@ def _(r, i):
     d = 6.0
     t = tline(d)
     f = loop_of(lambda s: foam(r, secs(s), 110, .5, -.95), d, .5)
-    x = 1.3 * loop_filter(f, lambda y: svf(y, 1300, .8)[0]) * (.85 + .15 * np.sin(TAU * t / 3)) + .5 * loop_of(lambda s: rumble(r, s, 1, 50, 150), d, .5)
+    x = 1.3 * loop_filter(f, lambda y: svf(y, 1300, .8)[0]) * (.85 + .15 * np.sin(TAU * t / 3)) + .5 * loop_of(lambda s: rumble(r, s, 1, 75, 170), d, .5)
     for k in range(18):
         q, l = r.uniform(260, 470), r.uniform(.3, .8)
         w = ("wou", "yea", "wui", "uoa", "wao")[r.integers(5)]
         add_wrapped(x, small(r, [(0, l, w, (1.0, r.uniform(1.4, 1.9), r.uniform(.9, 1.4)), 1)], q), d / 18 * k + r.uniform(0, .25), r.uniform(.10, .26))
-    return x
+    return loop_filter(x, lambda y: hp(y, 75))
 
 
 @fx("tide_wave_breaks", TIDE, "Storm tide: the wave breaks, and sixteen surfers land on the grass.", 4, -17.5, 2, 400, 5, prio="high", real=((1.5, 3.0), (130, 1700), (.05, .9), (.1, 2.6), "a wave with too much on it"), note="When it reaches the shore, 3.5 s apart")
 def _(r, i):
     d = 2.4
-    f = (1, 1.1, .92, 1.05)[i]
+    f = (1, 1.22, .80, 1.10)[i]
     e = env([(0, .4), (.15, 1), (.7, .6), (d, 0)], d, 1.2)
     x = big_water(r, d, e, 260 * f, 2000 * f, 120) * 1.3
-    add(x, splash(r, 5, 1.3, .8), .10, 1.0); add(x, quake(r, .7, 1.1 * f), .10, .6)
+    add(x, splash(r, 5, 1.3, .8), .10 + (0, .1, .03, .17)[i], (1.0, 1.5, .7, 1.3)[i]); add(x, quake(r, .7, 1.1 * f), .10, .6)
     for k in range(14): at = .25 + .06 * k * r.uniform(.7, 1.3); add(x, bp(white(r, secs(.06)), 260, 1500, 1) * np.exp(-tline(.06) / .01), at, .7 * .95 ** k); add(x, rubber(r, r.uniform(150, 260), .1, .05, .04, .2), at, .3)
     for k in range(5): add(x, small(r, [(0, .4, "w" + "oaueo"[k], (1.2, 1.6, .9), 1)], 320 * r.uniform(.8, 1.3)), .15 + .08 * k, .26)
     return x
@@ -91,12 +91,12 @@ def _(r, i):
 @fx("tide_score", TIDE, "Storm tide: the moon holds up a card with your score. 3 to 10 points.", 8, -17.5, 1, 0, 0, per="by points", prio="high", real=((1.2, 2.8), (200, 2300), (.02, 1.5), (.1, 2.4), "a figure skating jury with one member"), note="Second 0 when wave 11 is beaten. Version 1 is 3 points, version 8 is 10 points. Then tide_laughs at 1.5 s")
 def _(r, i):
     x = np.zeros(secs(2.2))
-    add(x, whoosh(r, .4, 160, 700, .7, 1.2, -.9), 0, 1.0); add(x, _flap(r, .5, .2), .28, 1.6); add(x, _thunk(r, .4, .8), .30, .9)
+    add(x, whoosh(r, .4, 160, 700, .7, 1.2, -.9), 0, 1.0); add(x, _flap(r, .5, .2), .28, 1.6); add(x, _thunk(r, .4, .8), .30, 1.2)
     scale = (67, 69, 71, 74, 76, 79, 81, 83, 86, 91)
-    for k in range(i + 3): add(x, vibes(scale[k], .6), .42 + .075 * k, .55); add(x, marimba(scale[k] - 12, .4), .42 + .075 * k, .8)      # one note for each point
+    for k in range(i + 3): add(x, vibes(scale[k], .9), .42 + .075 * k, .55); add(x, marimba(scale[k] - 12, .4), .42 + .075 * k, .8)      # one note for each point
     at = .42 + .075 * (i + 3)
     if i > 4: add(x, chord("g", .9, .9, .010, .6), at, 1.0)
-    if i == 7: add(x, people(r, .8, 16, lambda q: q.uniform(0, .3)), at + .1, .5)
+    if i == 7: add(x, people(r, .8, 16, lambda q: q.uniform(0, .3)), at + .1, .25)
     return x
 
 
@@ -118,6 +118,7 @@ def _(r, i):
 def _(r, i):
     x = np.zeros(secs(.65))
     f = 2 ** ((i * 3 % 7) / 9 - .3)
+    add(x, crunch(r, .10, env([(0, 1300), (.10, 200)], .10), 500, 2500), .27, .55); add(x, _thunk(r, .12, 2.1 * f), .27, .45); add(x, rubber(r, 270 * f, .12, .1, .05, .3), .36, .3)      # it bounces once
     add(x, _pop(r, 1.0 * f), 0, 1.0); add(x, crunch(r, .12, env([(0, 1700), (.12, 200)], .12), 500, 2500), 0, 1.0); add(x, _thunk(r, .15, 1.8 * f), 0, .8); add(x, rubber(r, 240 * f, .15, .1, .05, .3), .16, .5)
     add(x, marimba((79, 83, 86, 76, 88, 81, 91)[i], .3), .03, .6)
     return x
@@ -139,7 +140,7 @@ def _(r, i):
     x = np.zeros(secs(1.45))
     f = (1.25, 1.0, .78)[i]
     for k in range(i + 2): add(x, svf(pink(r, secs(.2), -.4), glide([(0, 500 * f), (.2, 1700 * f)], .2), 2.3)[1] * np.sin(np.pi * tline(.2) / .2), .02 + .24 * k, 1.0); add(x, squeak(r, [(0, 360 * f), (.16, 560 * f)], .17, .35, 1100), .05 + .24 * k, .6)
-    add(x, small(r, [(0, .3, ("ou", "@o", "uo")[i], ((1.0, 1.2), (1.2, 1.7), (1.3, 1.0))[i], 1)], 260 * f, 1.2, .2, 1900), .10 + .24 * (i + 2), .8)
+    add(x, small(r, [(0, .3, ("ou", "@o", "uo")[i], ((1.0, 1.2), (1.2, 1.7), (1.3, 1.0))[i], 1)], 260 * f, 1.2, .2, 1900), .10 + .24 * (i + 2), 1.4)
     return x
 
 
@@ -158,7 +159,7 @@ def _(r, i):
 def _(r, i):
     d = 1.3
     t = tline(d)
-    f = (150, 170, 135)[i]
+    f = (155, 175, 146)[i]
     x = np.sin(phase(f * (1 + .22 * np.sin(TAU * (6, 7, 5)[i] * t) * np.exp(-t / .45)))) * np.exp(-t / .4) * np.clip(t / .02, 0, 1)
     add(x, plop(r, 2.2 * f, .1, 1.5), .05, .5)
     return x + .4 * lp(x, 200)
@@ -216,7 +217,7 @@ def _(r, i):
 @fx("regatta_loop", DROP, "The Drop: a boat full of skeletons rows by. Clack, clack, clack, splash.", 1, -21.5, 3, loop=True, prio="high", note="In 3D on a boat, for the three closest. Pitch 1.0, 1.07 and 0.94. One stroke per 0.75 s, on the beat of the battle music if you start it there")
 def _(r, i):
     d = 6.0
-    x = .55 * loop_of(lambda s: svf(foam(r, secs(s), 110, .5, -.9), 900, .9)[0], d, .4)
+    x = .55 * loop_of(lambda s: svf(foam(r, secs(s), 110, .5, -.6), 900, .9)[1], d, .4)
     for k in range(8):
         for q in range(5): add_wrapped(x, bone(r, (59, 64, 67, 71, 76)[(q + k) % 5]), .75 * k + .035 * q, .75)                                                                             # everybody leans forward
         add_wrapped(x, splash(r, 1.6, .5, .85), .75 * k + .24, .6); add_wrapped(x, creak(r, .2, [(0, 45), (.2, 70)], (300, 660, 1250)), .75 * k + .22, .5)
@@ -240,27 +241,27 @@ def _(r, i):
     f = 2 ** ((i * 2 % 5) / 11 - .18)
     add(x, _pop(r, 1.1 * f), 0, 1.5); add(x, modes(np.array([620, 1130, 1850]) * f, [.06, .04, .025], [1, .6, .3], .1, .0003), 0, 1.1)
     y = small(r, [(0, .75, "uauau", (1.0, 1.4, 1.0, 1.4, 1.1), 1)], 210 * f, 1.0, 0, 2100); add(x, y * (.5 + .5 * np.sin(phase(np.full(len(y), 5.0)))), .08, .8)      # round it goes
-    add(x, modes(np.array([620, 1130, 1850]) * f, [.05, .035, .02], [1, .6, .3], .1, .0003), .90, 1.6); add(x, small(r, [(0, .2, "@a", (1.0, .8), 1)], 200 * f, 1.0), 1.05, .7)
-    return x
+    add(x, modes(np.array([620, 1130, 1850]) * f, [.05, .035, .02], [1, .6, .3], .1, .0003), .90, 1.6); y = small(r, [(0, .24, "@a", (1.0, .8), 1)], 200 * f, 1.0); add(x, y * np.linspace(1, 0, len(y)) ** .7, 1.05, .8); add(x, modes([620 * f], [.12], [1], .4, .0003), 1.06, .12)
+    return x * env([(0, 1), (1.3, 1), (1.5, 0)], 1.5)
 
 
 @fx("regatta_chest", DROP, "The Drop: you catch up with a boat, and the crew throws you its chest.", 3, -18, 1, 400, 4, prio="high", real=((.9, 1.9), (300, 2700), (.02, 1.0), (.05, 1.6), "pirates in a very good mood"), note="Within 4 m of a boat with a chest. The chest is in your car after 0.7 s, then the normal chest sounds", hits=(.7,))
 def _(r, i):
     x = np.zeros(secs(1.65))
-    f = (1, 1.06, .95)[i]
-    for k in range(3): add(x, small(r, [(0, .24, "@e", (1.0, 1.3), 1)], (165, 205, 250)[k] * f, 1.0), .02 + .015 * k, .55)                                                                       # hey!
+    f = (1, 1.16, .86)[i]
+    for k in range(3): add(x, small(r, [(0, .24, ("@e", "oa", "ei")[i], (1.0, 1.3), 1)], (165, 205, 250)[k] * f, 1.0), .02 + .015 * k, .55)                                                                       # hey!
     add(x, whoosh(r, .5, 260, 1100, .5, 1.3, -.8), .22, 1.0); add(x, rattle(r, .4, 9, lambda k: modes([r.uniform(1500, 2500)], [.05], [1], .08, .0002)), .26, .5)
     add(x, _thunk(r, .3, 1.2 * f), .70, 1.6); add(x, modes(np.array([270, 510, 890]) * f, [.09, .06, .04], [1, .7, .4], .18, .001), .70, 1.6)
-    for k, m in enumerate((74, 79, 83, 86)): add(x, vibes(m, .8), .78 + .07 * k, .6); add(x, marimba(m, .4), .78 + .07 * k, .8)
+    for k, m in enumerate(((74, 79, 83, 86), (76, 83, 88, 91), (71, 74, 79, 83))[i]): add(x, vibes(m, .8), .78 + .07 * k, .6); add(x, marimba(m, .4), .78 + .07 * k, .8)
     return x
 
 
 @fx("regatta_jump", DROP, "The Drop: you drive up a boat's wave and fly over it. Eight skulls look up.", 3, -21, 1, 800, 4, prio="high", real=((.8, 1.8), (250, 2700), (.02, .9), (.04, 1.5), "a xylophone looking at the sky"), note="When you take off behind a boat")
 def _(r, i):
     x = np.zeros(secs(1.45))
-    f = (1, 1.07, .94)[i]
-    add(x, splash(r, 2.2, .7, .9), 0, 1.0); add(x, whoosh(r, .6, 260, 1500, .3, 1.2, -.8), .02, 1.0)
-    for k in range(8): add(x, bone(r, (59, 62, 64, 67, 71, 74, 76, 79)[k]), .16 + .05 * k, .8)               # heads turn, one after the other
+    f = (1, 1.2, .84)[i]
+    add(x, splash(r, 2.2, .7, .9 * f), 0, 1.0); add(x, whoosh(r, .6, 260, 1500, .3, 1.2, -.8), .02, 1.0)
+    for k in range(8): add(x, bone(r, ((59, 62, 64, 67, 71, 74, 76, 79), (64, 67, 71, 74, 76, 79, 83, 86), (52, 55, 59, 62, 64, 67, 71, 74))[i][k]), .16 + .05 * k, .8)               # heads turn, one after the other
     for k in range(4): add(x, small(r, [(0, .55, "ou", (1.0, 1.4, 1.1), 1)], (150, 190, 170, 215)[k] * f, 1.0, 0, 1700), .30 + .02 * k, .32)
     return x
 

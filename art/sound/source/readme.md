@@ -188,6 +188,33 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
 
+## The two big events
+
+Every second is in the notes of the table. **All of it is 2D unless the note says otherwise.**
+
+**Storm tide on the coast** (group "Storm tide"), after wave 10:
+
+| When | Play |
+|---|---|
+| Waves 4, 7 and 10 end | `barry_puffs` 01, 02, 03, on Barry |
+| Second 0 | `tide_ooh` and `tide_rises`. He sits down at second 14, where the file ends |
+| Wave 11 | `tide_wave_loop` on each big wave for 9 s, then `tide_wave_breaks`. `tide_sweep` for each surfer you sweep off, `tide_munch` about every 10 s |
+| Wave 11 is beaten: second 0 | `tide_score`. 01 is 3 points, 08 is 10 points |
+| 1.5 | `tide_laughs`, and `popcorn_lands` for each piece |
+| 3 to 13 | `tide_falls`, then `barry_deflates` |
+
+**The Drop in Redwater** (group "The Drop"):
+
+| When | Play |
+|---|---|
+| Wave 8, the boss lands a hit | `flood_wobbles`, on the tap |
+| Second 0 | `flood_plip`. Fade the music out before it, and **keep everything quiet until second 3.** The silence is the joke |
+| 3 to 17 | `flood_rises` |
+| 15 and 18 | `regatta_wakes`, `regatta_starts` |
+| Wave 9 | `regatta_loop` on the three closest boats, one stroke per 0.75 s, that's two beats of the battle music. `regatta_knocks`, `regatta_head`, `regatta_chest`, `regatta_jump`, `river_splash` when they happen |
+| Wave 9 is beaten: 0 to 11 | `flood_slurps`, the pop is at 11.0 s |
+| 11.5 | `flood_hiccup` |
+
 ## Car tricks
 
 - **Belly flop:** `flop_falls`, `flop_lands`, 0.25 s later `flop_judges`, and `flop_judges_leave` at the end. They replace the truck's own landing sounds.

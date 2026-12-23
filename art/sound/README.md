@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-886 effects in 2983 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+911 effects in 3055 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -187,6 +187,33 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 - `ride_ring` counts up: play number 1 for the first ring you get, whichever it is. `ride_lift_call` and `ride_lift_jump` go by lift.
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
+
+## The two big events
+
+Every second is in the notes of the table. **All of it is 2D unless the note says otherwise.**
+
+**Storm tide on the coast** (group "Storm tide"), after wave 10:
+
+| When | Play |
+|---|---|
+| Waves 4, 7 and 10 end | `barry_puffs` 01, 02, 03, on Barry |
+| Second 0 | `tide_ooh` and `tide_rises`. He sits down at second 14, where the file ends |
+| Wave 11 | `tide_wave_loop` on each big wave for 9 s, then `tide_wave_breaks`. `tide_sweep` for each surfer you sweep off, `tide_munch` about every 10 s |
+| Wave 11 is beaten: second 0 | `tide_score`. 01 is 3 points, 08 is 10 points |
+| 1.5 | `tide_laughs`, and `popcorn_lands` for each piece |
+| 3 to 13 | `tide_falls`, then `barry_deflates` |
+
+**The Drop in Redwater** (group "The Drop"):
+
+| When | Play |
+|---|---|
+| Wave 8, the boss lands a hit | `flood_wobbles`, on the tap |
+| Second 0 | `flood_plip`. Fade the music out before it, and **keep everything quiet until second 3.** The silence is the joke |
+| 3 to 17 | `flood_rises` |
+| 15 and 18 | `regatta_wakes`, `regatta_starts` |
+| Wave 9 | `regatta_loop` on the three closest boats, one stroke per 0.75 s, that's two beats of the battle music. `regatta_knocks`, `regatta_head`, `regatta_chest`, `regatta_jump`, `river_splash` when they happen |
+| Wave 9 is beaten: 0 to 11 | `flood_slurps`, the pop is at 11.0 s |
+| 11.5 | `flood_hiccup` |
 
 ## Car tricks
 
@@ -1024,6 +1051,41 @@ The speeds and distances are proposals.
 | `samples_free` | Thwip! The tongue is back. It has a new length. | 6 | no | 0.4 s | -25 | 4 | 60 ms | ±8% | On frame 1 of Surfer_LickFree |
 | `samples_bag` | The freezer door swings open, and the drawer kicks a frozen handbag out. | 3 | no | 1.6 s | -21.5 | 1 | 1500 ms | ±4% | On frame 1 of FreeSamples_BagThrow, it's off on frame 16. For FreeSamples_BagReady nothing. Then bag_flies |
 | `samples_knocked` **!** | Free Samples is knocked out. The wig melts, he faints with a hand on his forehead. Sold out. | 1 | no | 3.3 s | -16 | 1 | - | - | On frame 1 of FreeSamples_KnockedOut, the sign falls on frame 28 |
+
+### Storm tide
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `tide_ooh` **!** | Storm tide: the moon stands up. OOOOOH. Even if you look the other way, you know that something is happening. | 1 | no | 3.7 s | -15 | 1 | - | - | Second 0, right after wave 10. 2D, from the north-east. Let the gulls fly up at the same time |
+| `tide_rises` **!** | Storm tide: the sea comes up six metres, because the moon wants a better seat. | 1 | no | 14.6 s | -20.5 | 1 | - | - | Seconds 0 to 14, slowly at first. 2D. At second 14 he sits down, that's at the end of this file |
+| `tide_wave_loop` **!** | Storm tide: a big wave with sixteen surfers on it. They have waited all their lives, and they're terrible. | 1 | yes | 6.0 s | -21 | 2 | - | - | In 3D on the wave, for the two closest, 9 s until it lands. The second one at pitch 1.08. Then tide_wave_breaks |
+| `tide_wave_breaks` **!** | Storm tide: the wave breaks, and sixteen surfers land on the grass. | 4 | no | 2.4 s | -17.5 | 2 | 400 ms | ±5% | When it reaches the shore, 3.5 s apart |
+| `tide_sweep` **!** | Storm tide: you sweep a surfer off his wave. He was just getting good. | 6 | no | 0.8 s | -20.5 | 3 | 120 ms | ±7% | For each one you sweep off at 9 m/s or more |
+| `tide_munch` | Storm tide: far away the moon eats popcorn. Loudly. | 4 | no | 2.4 s | -28 | 1 | 6000 ms | ±5% | During wave 11, about every 10 s, from the north-east |
+| `tide_score` **!** | Storm tide: the moon holds up a card with your score. 3 to 10 points. | 8, by points | no | 1.7 s | -17.5 | 1 | - | - | Second 0 when wave 11 is beaten. Version 1 is 3 points, version 8 is 10 points. Then tide_laughs at 1.5 s |
+| `tide_laughs` **!** | Storm tide: the moon laughs so hard that his popcorn flies all over the island. | 2 | no | 3.9 s | -15 | 1 | - | - | 1.5 s after tide_score. The popcorn rains from second 0.3 of it: popcorn_lands for each piece |
+| `popcorn_lands` | Storm tide: a giant piece of popcorn lands. It's worth XP. | 7 | no | 0.4 s | -24 | 4 | 70 ms | ±8% | For each piece that lands. In water at pitch 0.8 |
+| `tide_falls` **!** | Storm tide: the moon shuffles back, and the sea goes with him. | 1 | no | 10.7 s | -21 | 1 | - | - | Seconds 3 to 13 after wave 11 is beaten. 2D |
+| `barry_puffs` | Barry the puffer fish is the island's barometer. He puffs up a little more. BREEZY, UH-OH, BATH TIME. | 3, step up | no | 1.1 s | -23 | 1 | - | - | After waves 4, 7 and 10, in 3D on him in front of the garage |
+| `barry_deflates` **!** | Barry lets out all his air. Fine weather again. | 1 | no | 2.4 s | -20.5 | 1 | - | - | When the sea is down again, second 13, in 3D on him |
+
+### The Drop
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `flood_wobbles` | The Drop: the fat drop on the giant tap wobbles. Not yet. | 3 | no | 1.3 s | -26 | 1 | 1500 ms | ±4% | In wave 8, each time the boss lands a hit. In 3D on the tap, up to 200 m |
+| `flood_plip` **!** | The Drop: after 115 years it falls. Plip. And then: nothing. | 1 | no | 3.6 s | -15.5 | 1 | - | - | Second 0, when the drop lets go. It lands at 1.7 s. Fade all music out before, and keep everything quiet until second 3: the silence belongs to it |
+| `flood_rises` **!** | The Drop: it was a very concentrated drop. The ground rumbles, and then the whole desert goes under. | 1 | no | 15.0 s | -19 | 1 | - | - | Seconds 3 to 17. 2D. The river fills in the last 3 s. regatta_wakes comes at second 15, regatta_starts at 18 |
+| `regatta_wakes` **!** | The Drop: eight crews of skeletons sit up in their boats, stretch, and grab their oars. | 1 | no | 2.1 s | -20 | 1 | - | - | Second 15 |
+| `regatta_starts` **!** | The Drop: the starting pistol. Click. ...Click. They go anyway. | 1 | no | 1.9 s | -17.5 | 1 | - | - | Second 18, when the flag says NOW! |
+| `regatta_loop` **!** | The Drop: a boat full of skeletons rows by. Clack, clack, clack, splash. | 1 | yes | 6.0 s | -21.5 | 3 | - | - | In 3D on a boat, for the three closest. Pitch 1.0, 1.07 and 0.94. One stroke per 0.75 s, on the beat of the battle music if you start it there |
+| `regatta_knocks` | The Drop: a boat goes through the surfers in the river. Sorry! We have waited 115 years! | 6 | no | 0.8 s | -21.5 | 3 | 200 ms | ±7% | When a boat pushes surfers aside, once per group |
+| `regatta_head` **!** | The Drop: you bump into a boat and its rower loses his head. He catches it again. | 5 | no | 1.3 s | -20.5 | 2 | 300 ms | ±5% | When your car touches a boat, he has it back after 0.9 s |
+| `regatta_chest` **!** | The Drop: you catch up with a boat, and the crew throws you its chest. | 3 | no | 1.7 s | -18 | 1 | 400 ms | ±4% | Within 4 m of a boat with a chest. The chest is in your car after 0.7 s, then the normal chest sounds |
+| `regatta_jump` **!** | The Drop: you drive up a boat's wave and fly over it. Eight skulls look up. | 3 | no | 0.9 s | -21 | 1 | 800 ms | ±4% | When you take off behind a boat |
+| `river_splash` | The Drop: surfers have come to a desert for water, and here it is. They splash like children. | 6 | no | 1.1 s | -25 | 2 | 350 ms | ±7% | When a group reaches the river and stops for 3 s |
+| `flood_slurps` **!** | The Drop: the tap wants its water back. All of it, through a straw. | 1 | no | 11.7 s | -17 | 1 | - | - | Seconds 0 to 11 when wave 9 is beaten. The last bit goes in with a pop at 11.0 s, then flood_hiccup |
+| `flood_hiccup` **!** | The Drop: the tap hiccups. Next drop: tomorrow. | 1 | no | 1.3 s | -18.5 | 1 | - | - | Second 11.5. One tiny new drop hangs there |
 
 ### Giant dam
 
