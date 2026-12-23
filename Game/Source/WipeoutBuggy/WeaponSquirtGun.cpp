@@ -44,7 +44,7 @@ public:
 	static inline FTrickNumber HoseCrowd = FTrickNumber(TEXT("HoseCrowd"), 4.f); // so many surfers have to be there
 
 	virtual TArray<FName> Pieces() const override { return { "Squirt_Stand", "Squirt_Gun", "Squirt_Fish", "Squirt_Water", "Drill_Stand", "Drill_Gun", "Drill_Fish", "Water_Jet", "Jet_Splash" }; }
-	virtual void Clear() override { Forget(); Jets.Reset(); Wet.Reset(); Hose = FHose(); NextHose = 0; Tank = 1.f; bRefill = false; }
+	virtual void Clear() override { Forget(); Jets.Reset(); Wet.Reset(); Hose = FHose(); Set = FShot(); NextHose = 0; Tank = 1.f; bRefill = false; }
 
 	virtual bool Fire(const FShot& W) override
 	{

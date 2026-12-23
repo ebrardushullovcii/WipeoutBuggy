@@ -31,7 +31,7 @@ class FFireBrigadeAct : public FSteadyAct
 
 public:
 	virtual TArray<FName> Pieces() const override { return { "Brigade_Engine", "Brigade_Gun", "Brigade_Flame", "Drill_Fish", "Squirt_Water", "Water_Jet", "Fire_Jet", "Jet_Splash", "Steam_Burst", "Brigade_Bucket" }; }
-	virtual void Clear() override { FMergeAct::Clear(); Forget(); Pairs.Reset(); Wet.Reset(); Buckets.Reset(); Filled = Given = 0; OfWave = 0; }
+	virtual void Clear() override { FMergeAct::Clear(); Forget(); Pairs.Reset(); Wet.Reset(); Buckets.Reset(); Set = FShot(); Filled = Given = 0; OfWave = 0; }
 
 	virtual bool Fire(const FShot& W) override
 	{
