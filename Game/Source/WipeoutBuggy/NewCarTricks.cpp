@@ -557,7 +557,7 @@ public:
 
 		// ---- the limo is faster on its own carpet
 		ABuggyPawn& Car = *Round.Car();
-		float Along, Side;
+		float Along = 0.f, Side = 0.f;
 		Place(FlatOf(Car.GetActorLocation()), Along, Side);
 		Car.SetPace(Along > -6.f && Along < Head + 2.f && FMath::Abs(Side) < Half + 150.f && Car.GetState().GroundedWheels > 0 ? 1.f + Num(TEXT("TrickValue")) : 1.f);
 
