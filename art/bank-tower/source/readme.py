@@ -78,13 +78,15 @@ The GLB files are not in Git. `build.py save` writes them again.
 
 ![Empty, the four sizes, and nearly shut with light in between](renders/pile.jpg)
 
+![Empty and the four sizes, 60 m from the driver's seat](renders/pile-far.jpg)
+
 | Part | Show it while she is |
 |---|---|
 | none | empty |
-| `CL_Pile_1` | up to a quarter full: a heap at her right |
-| `CL_Pile_2` | up to half full: a heap on each side |
-| `CL_Pile_3` | up to three quarters full: all along her lip. On in the file |
-| `CL_Pile_4` | full: much higher at both sides |
+| `CL_Pile_1` | up to a quarter full: one heap, on the right when you look at her |
+| `CL_Pile_2` | up to half full: a heap on both sides |
+| `CL_Pile_3` | up to three quarters full: both heaps as high as her brows. On in the file |
+| `CL_Pile_4` | full: a mountain behind her eyes as well, and it runs over her lip |
 | `CL_Glow` | nearly shut and not empty: violet light between the two halves |
 
 They are violet five-point stars like the XP the surfers drop in the game.

@@ -245,12 +245,13 @@ def ribbon(path, width, tile, across=X, thick=.03, uv=None, back=None):
             face(q, tl, u, True)
 
 
-def star(p, r, tile='xp', axes=(X, Y, Z), fat=.24):
-    'the game\'s XP drop: a puffy star that faces -Y. 60 triangles'
+def star(p, r, tile='xp', axes=(X, Y, Z), fat=.24, flat=False):
+    'the game\'s XP drop: a puffy star that faces -Y. 60 triangles, or 38 with a flat back for stars that lie on something'
     u, v, w = axes; p = V(p); b = len(G.vs); q = lambda i: r * (1 if i % 2 == 0 else .56)
     ang = [pi / 2 + pi * i / 5 for i in range(10)]
     G.vs.extend([p + (u * cos(a) + w * sin(a)) * q(i) for i, a in enumerate(ang)])
-    for s in (-1, 1):
+    if flat: face([b + i for i in range(10)][::-1], tile, [(.5 + .5 * cos(a) * (1 if i % 2 == 0 else .56), .5 + .5 * sin(a) * (1 if i % 2 == 0 else .56)) for i, a in enumerate(ang)][::-1])
+    for s in (-1,) if flat else (-1, 1):
         c = len(G.vs); G.vs.extend([p + (u * cos(a) + w * sin(a)) * q(i) * .70 + v * s * fat * r for i, a in enumerate(ang)] + [p + v * s * fat * r * 1.12])
         for i in range(10):
             j = (i + 1) % 10; U = lambda k, m: (.5 + .5 * m * cos(ang[k]) * (1 if k % 2 == 0 else .56), .5 + .5 * m * sin(ang[k]) * (1 if k % 2 == 0 else .56))
