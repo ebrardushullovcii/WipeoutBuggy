@@ -20,6 +20,8 @@ namespace
 	constexpr float TireReach = 150.f;   // cm from the middle of the tire to whoever it knocks over
 	constexpr float TireTenth = 0.754f;  // m: a tenth of a turn
 	constexpr double Shaken = 10. / 30.; // rammed, the first ten frames shake
+	/** The middles of the balloons in the first frame of Float_Pop, in cm from his feet. The same on all three maps. */
+	const FVector Middles[8] = { { -5.9, -30.5, 504.6 }, { -82.3, 75.2, 408.5 }, { 30.3, 51.9, 504.2 }, { 19., -75.2, 420.9 }, { 22.4, 105.7, 424.7 }, { -85.7, -36.5, 411.6 }, { 84.3, 12.1, 415.8 }, { -61.9, 39.5, 497.6 } };
 	const FName RamName("Ram"), JumpSits("Hitch_Jump_A"), JumpHangs("Hitch_Jump_B"), Waves("Hitch_Wave"), GetsUp("GetUp"), RideSits("Hitch_Ride_A"), RideHangs("Hitch_Ride_B"), Thanks("Hitch_Thanks"), Thrown("Hitch_Off"), Wobble("Tire_Wobble"), Dizzy("Tire_Dizzy"), UpName("Tire_Up"), DragLeft("Twin_DragLeft"), DragRight("Twin_DragRight"), WakeLeft("Twin_WakeLeft"), WakeRight("Twin_WakeRight");
 	constexpr double TakesOff = 7. / 30.; // after frame 8 of her jump she leaves the ground
 	constexpr float OffLands = 21.f / 30.f, ThanksLands = 11.f / 30.f, TentOpens = 37.f / 30.f; // frames 22, 12 and 38
@@ -418,7 +420,7 @@ int32 FSpecialEnemies::Balloons(const FSurfer& S) const
 float FSpecialEnemies::Pop(FSurfer& S, FJob& J, const FDamageFrom& From)
 {
 	const double Now = Crowd->Clock();
-	if (J.bPopsAll) { J.bPopsAll = false; return S.Health; }
+	if (J.bPopsAll) { J.bPopsAll = false; for (int32 i = 8 - FMath::Min(Balloons(S), 8); i < 8; ++i) ShowPop(S, i); Round->Noise("BalloonPop", S.Pos); return S.Health; }
 	if (!J.bPopsOne)
 	{
 		// Beams and fire hit in every step. That is one hit every now and then, not sixty in a second.
@@ -434,12 +436,46 @@ float FSpecialEnemies::Pop(FSurfer& S, FJob& J, const FDamageFrom& From)
 	J.LastPop = Now;
 	const float All = FMath::Max(FMath::RoundToFloat(Num("Balloons")), 1.f);
 	const int32 Left = Balloons(S) - 1;
-	const FVector At = S.Pos + FVector(0, 0, 350. * S.Size);
+	const int32 Which = FMath::Clamp(7 - Left, 0, 7);
+	const FVector At = S.Kind ? S.Pos + FPropArt::Facing(S.Yaw).RotateVector(Middles[Which] * S.Size) : S.Pos + FVector(0, 0, 350. * S.Size);
 	Round->Fx()->Burst(At, 7, 0.6f, FLinearColor(.95f, .16f, .42f), FLinearColor(1.f, .78f, .08f), 0.3f, 500.f);
-	ShowOnce("BalloonPop", NAME_None, At, FMath::FRandRange(0.f, 360.f), 0.6f);
+	ShowPop(S, Which);
 	Round->Noise("BalloonPop", At, 1.f, 1.f + 0.05f * FMath::Clamp(All - Left, 0.f, 10.f));
+	J.Was = NAME_None; // so the next one starts with a short blend, even if the last one isn't over
 	Show(J, Left == 1 ? "Float_Last" : "Float_Pop");
 	return Left > 0 ? S.Health - S.MaxHealth * Left / All : S.Health;
+}
+
+void FSpecialEnemies::ShowPop(const FSurfer& S, int32 Which)
+{
+	const FName Piece = Local(*FString::Printf(TEXT("BalloonPop%d"), Which + 1));
+	if (!S.Kind || !Props.Has(Piece)) return;
+	// Torn pieces where its middle was. They fall for eight frames.
+	FShow X;
+	X.Piece = Piece;
+	X.Since = Crowd->Clock();
+	X.Seconds = 8.f / 30.f;
+	X.At = FTransform(FPropArt::Facing(S.Yaw), S.Pos + FPropArt::Facing(S.Yaw).RotateVector(Middles[Which] * S.Size), FVector(S.Size * 1.2f));
+	X.Lands = 10.f;
+	Shows.Add(X);
+}
+
+float FSpecialEnemies::FliesAt(const FSurfer& S, float Usual) const
+{
+	const FJob* J = Find(S);
+	if (!J || J->Is != ESpecialJob::Balloon) return Usual;
+	return FMath::Max(Num("FloatHeight") - Num("SinkEach") * (FMath::RoundToFloat(Num("Balloons")) - Balloons(S)), 0.6f) * 100.f;
+}
+
+FName FSpecialEnemies::BalloonClip(const FSurfer& S, double& Time) const
+{
+	if (S.bSwinging || (S.Clip > ESurferClip::Ride && S.Clip != ESurferClip::Cheer)) return FName();
+	const bool bOne = Balloons(S) == 1;
+	Time = Crowd->Clock() + S.Look * 2.;
+	if (Crowd->InAir(S)) return FName(bOne ? "Float_One" : "Run");
+	// Pulled down he runs on tiptoe, and otherwise stands there, still holding on.
+	if (S.Clip == ESurferClip::Run) Time = S.ClipTime; else Time = 0.;
+	return FName("Float_Run");
 }
 
 // ---------------------------------------------------------------- get-along twins: both or none

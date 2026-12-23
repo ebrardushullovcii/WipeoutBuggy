@@ -113,6 +113,7 @@ for on, file in (('', 'coast'), ('_Desert', 'desert'), ('_Dam', 'dam')):
     PIECES['cutout-' + file] = {'SneakBoard' + on: dict(root='cutout-loose_LOD0')}
     PIECES['tent-' + file] = {'Tent' + on: dict(root='hitchhiker-tent_LOD0', clips=0)}
     PIECES['tire-' + file] = {'TireLoose' + on: dict(root='tire_loose_LOD0', clips=0)}
+    PIECES['pops-' + file] = {f'BalloonPop{i}' + on: dict(root=f'balloon_pop_{i}_LOD0', clips=0, shadow=0) for i in range(1, 9)}
 PIECES['sleep'] = dict(Nightcap=dict(root='nightcap'), Zzz=dict(root='zzz', lod=1, shadow=0))
 LOOPS = re.compile(r'Cap_Sleep|Hotel_Open|Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob|Urchin_Waddle|Urchin_Sleep|Urchin_Ride')
 ONCE = {'Flippers_Wave', 'Walkabout_Rise', 'Walkabout_Gulp', 'Walkabout_Leave'}
