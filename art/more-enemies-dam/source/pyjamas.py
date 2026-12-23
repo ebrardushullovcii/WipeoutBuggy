@@ -20,13 +20,14 @@ def sign(g, lod):
     for s in (1, -1): a = P[0][nu if s > 0 else 0]; Q = [a + V((-s * .05, -.0, 0))] + [around(s * t, z, .03) for t, z in ((.42, 1.82), (.50, 1.93), (.62, 2.0))] + [V((s * .33, -.10, 2.075))]; g.tube(Q, .020, 'cord', 6, axis=X, w=[W[0][nu if s > 0 else 0]] + [carried(p) for p in Q[1:4]] + [{'chest': .5, 'neck': .5}], cap=0)
 
 
+OUT = .09      # how far the middle of a pillow sits outside of the hand
 def pillows(g, lod):
-    """About as big as his fists and the desert's mitts, so the clips fit. Read from the front, left to right: NIGHT NIGHT."""
+    """They stick out to the outside, because his hands go to his head in half of the clips. Read from the front, left to right: NIGHT NIGHT."""
     for s, t in ((1, '.L'), (-1, '.R')):
-        g.part = 'pillows'; h, e = B['hand' + t]; g.bone = 'hand' + t; d = (V((0, -.218, -.121))).normalized(); side = X; up = side.cross(d); up = up if up.z > 0 else -up; q = lambda a, x, y=0: h + d * a + side * x + up * y
-        rows = [(.015, .15, .13), (.055, .26, .15), (.10, .375, .115), (.17, .385, .205), (.27, .372, .265), (.38, .368, .280), (.49, .374, .250), (.58, .392, .165), (.635, .405, .070), (.650, .385, .020)]
+        g.part = 'pillows'; h, e = B['hand' + t]; g.bone = 'hand' + t; d = (V((0, -.218, -.121))).normalized(); side = X; up = side.cross(d); up = up if up.z > 0 else -up; q = lambda a, x, y=0: h + d * a + side * (x + s * OUT * min(1, max(0, a - .03) / .14)) + up * y
+        rows = [(.015, .15, .13), (.050, .22, .145), (.09, .300, .115), (.15, .325, .180), (.24, .318, .225), (.34, .314, .235), (.44, .318, .210), (.51, .320, .140), (.555, .318, .060), (.570, .298, .018)]
         if lod: rows = [rows[i] for i in ((0, 2, 5, 9) if lod == 2 else (0, 4, 8))]
-        def art(p, a, f, c=h): v = V(p) - c; return ((.25 if v.dot(up) > -.001 and not .25 < f < .75 else .75) + .235 * v.x / .41, 1 - min(1, max(0, v.dot(d) / .65)))
+        def art(p, a, f, c=h): v = V(p) - c; return ((.25 if v.dot(up) > -.001 and not .25 < f < .75 else .75) + .235 * (v.x - s * OUT) / .35, 1 - min(1, max(0, v.dot(d) / .585)))
         g.loft([(q(a, 0), side * x, up * y) for a, x, y in rows], 'pillow', (24, 0, 6, 4)[lod], k=.92, cap=2, art=art)
         if lod: continue
         P = [q(a, sx * x, 0) for sx, L in ((1, rows[2:]), (-1, rows[:1:-1])) for a, x, y in L]; g.tube(P, .016, 'cord', 6, axis=up, cap=3)      # piping all around
@@ -39,17 +40,17 @@ def slippers(g, lod):
     """Two bunnies. They look where he walks."""
     for s, t in ((1, '.L'), (-1, '.R')):
         g.part = 'slippers'; g.bone = 'foot' + t; a = V((s * .505, .035, 0)); f = V((s * .20, -.98, 0)).normalized(); r = V((-f.y, f.x, 0)); q = lambda x, y, z: a + r * x + f * y + Z * z; n = (18, 0, 6, 4)[lod]
-        rows = [(0, .20, .335, .265, 'sole'), (.035, .215, .355, .27, 'bunny'), (.12, .240, .410, .240, 'bunny'), (.20, .222, .370, .200, 'bunny'), (.275, .185, .285, .110, 'bunny'), (.335, .150, .185, .05, 'bunny'), (.345, .10, .12, .02, 'bunny')]
+        rows = [(0, .20, .335, .265, 'sole'), (.035, .215, .355, .27, 'bunny'), (.12, .240, .410, .240, 'bunny'), (.20, .222, .370, .200, 'bunny'), (.255, .182, .275, .110, 'bunny'), (.292, .150, .185, .05, 'bunny'), (.298, .10, .12, .02, 'bunny')]
         if lod: rows = [rows[i] for i in ((0, 2, 4, 5) if lod == 2 else (0, 2, 5))]
-        g.loft([(q(0, y, z), r * w, f * l) for z, w, l, y, _ in rows], [k[4] for k in rows[:-1]], n, k=.92, cap=2 if lod else 3, fn=lambda p, i: V(p) + Z * (.05 * max(0, ((V(p) - a).dot(f) - .40) / .25) ** 2 if i < 3 else 0))
+        g.loft([(q(0, y, z), r * w, f * l) for z, w, l, y, _ in rows], [k[4] for k in rows[:-1]], n, k=.92, cap=2 if lod else 3, fn=lambda p, i: V(p) + Z * (.075 * max(0, ((V(p) - a).dot(f) - .26) / .36) ** 2 if i < 3 else 0))
         for x in (1, -1):
             e = [q(x * .080, .39, .23), q(x * .115, .425, .36), q(x * .175, .43, .47), q(x * .240, .41, .54)]
             if lod: lod == 2 and g.tube([e[0], e[2], e[3]], [(.06, .03), (.07, .03), (.02, .02)], 'bunny', 3, axis=r, cap=2); continue
             g.tube(e, [(.052, .030), (.072, .034), (.066, .030), (.018, .014)], 'bunny', 8, axis=r, cap=2, sub=2); g.tube([p + f * .037 for p in e[:3]] + [e[3] + f * .028 - Z * .03], [(.020, .012), (.040, .016), (.036, .014), (.008, .006)], 'inner', 6, axis=r, cap=2, sub=2)
-            c = q(x * .095, .535, .215); g.ball(c, (.040, .036, .050), 'ink', 9, 6); g.ball(c + f * .030 + r * .012 + Z * .020, (.012, .010, .014), 'fluff', 6, 4); g.ball(q(x * .058, .625, .105), (.068, .050, .052), 'inner', 9, 6)
+            c = q(x * .095, .535, .215); g.ball(c, (.040, .036, .050), 'ink', 9, 6); g.ball(c + f * .030 + r * .012 + Z * .020, (.012, .010, .014), 'fluff', 6, 4); g.ball(q(x * .058, .610, .138), (.068, .050, .052), 'inner', 9, 6)
         if lod: continue
-        g.ball(q(0, .665, .155), (.038, .028, .026), 'cord', 8, 5); [g.ball(q(x * .021, .668, .062), (.019, .012, .030), 'fluff', 6, 4) for x in (1, -1)]
-        g.tube([q(.150 * cos(i), .045 + .165 * sin(i), .335 + .012 * (k % 2)) for k, i in enumerate([tau * j / 16 for j in range(16)])], [(.052, .046) if k % 2 else (.040, .040) for k in range(16)], 'fluff', 7, closed=True, axis=Z); g.ball(q(0, -.195, .15), .075, 'fluff', 9, 6)
+        g.ball(q(0, .645, .188), (.038, .028, .026), 'cord', 8, 5); [g.ball(q(x * .021, .650, .096), (.019, .012, .030), 'fluff', 6, 4) for x in (1, -1)]
+        g.tube([q(.150 * cos(i), .045 + .165 * sin(i), .300 + .012 * (k % 2)) for k, i in enumerate([tau * j / 16 for j in range(16)])], [(.052, .046) if k % 2 else (.040, .040) for k in range(16)], 'fluff', 7, closed=True, axis=Z); g.ball(q(0, -.195, .15), .075, 'fluff', 9, 6)
 
 
 def nightcap(g, lod, hair):
@@ -66,7 +67,7 @@ def nightcap(g, lod, hair):
     for i in range(n):
         j = (i + 1) % n; fc([tip, ids[0][i], ids[0][j]], [((i + .5) / n, 1), (i / n, at_(0)), ((i + 1) / n, at_(0))])
         for r in range(m_ - 1): fc([ids[r][i], ids[r + 1][i], ids[r + 1][j], ids[r][j]], [(i / n, at_(r)), (i / n, at_(r + 1)), ((i + 1) / n, at_(r + 1)), ((i + 1) / n, at_(r))])
-    o = c + ax * (top - .06); T = [o, o + V((.03, .07, .16)), o + V((.17, .15, .27)), o + V((.38, .20, .25)), o + V((.55, .22, .09)), o + V((.62, .22, -.10))]; R = [.27, .215, .165, .125, .085, .05]
+    o = c + ax * (top - .06); T = [o, o + V((-.01, .03, .19)), o + V((.03, .13, .29)), o + V((.16, .29, .23)), o + V((.33, .38, .05)), o + V((.43, .36, -.13))]; R = [.25, .205, .160, .120, .085, .05]
     if lod == 3: g.loft([(T[1], X * .2, Y * .2), (T[5], X * .08, Y * .08)], 'cap', 4, cap=0); return
     g.tube(T if not lod else [T[0], T[2], T[4]], R if not lod else [R[0], R[2], .07], 'cap', 14 if not lod else 5, sub=2 if not lod else 0, axis=V((.6, -.8, 0)), cap=0); g.ball(T[-1] - Z * .07 if not lod else T[-1], .135, 'cord', 12 if not lod else 4, 8 if not lod else 3, fn=(lambda p, i: V(p) + (V(p) - (T[-1] - Z * .07)) * (.10 if round(atan2(p[1] - T[-1].y, p[0] - T[-1].x) / tau * 12 + i) % 2 else -.04)) if not lod else None)
-    if not lod: g.tube([p + (p - c).normalized() * .012 for p in P[-1]], [(.062, .055) if i % 2 else (.050, .050) for i in range(n)], 'fluff', 8, closed=True, axis=ax)
+    if not lod: g.tube([p + (p - c).normalized() * .012 for p in P[-1]], [(.050, .044) if i % 2 else (.040, .040) for i in range(n)], 'fluff', 8, closed=True, axis=ax)
