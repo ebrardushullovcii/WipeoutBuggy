@@ -69,11 +69,16 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 		float D = Stat("Damage");
 		if (Stat("LiftSeconds") > 0.f && S->Info->PushTaken >= 0.8f && !S->Info->bBoss)
 		{
-			// Up they go, and down again.
-			C->Stop(*S, Stat("LiftSeconds"), false, Index);
-			C->KnockDown(*S, FVector(To.X * 260.f, To.Y * 260.f, 980.f));
+			// Up they go, and down again. Then they get a short break: once back on their feet they can walk a bit before a fan lifts them again. It still hurts and pushes them.
 			D += Stat("FallDamage");
-			Round->Noise("FanLift", S->Pos);
+			if (C->Clock() >= S->StopRest && S->Mood != ESurferMood::Fly && S->Mood != ESurferMood::Held)
+			{
+				constexpr float Rise = 980.f, Air = 2.f * Rise / 1500.f, GettingUp = 0.6f;
+				C->Stop(*S, Stat("LiftSeconds"), false, Index);
+				C->KnockDown(*S, FVector(To.X * 260.f, To.Y * 260.f, Rise));
+				S->StopRest = C->Clock() + Air + GettingUp + Round->Rule("StunRestSeconds");
+				Round->Noise("FanLift", S->Pos);
+			}
 		}
 		C->Hurt(*S, D, Me);
 	}
