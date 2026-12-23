@@ -5,10 +5,11 @@
   .\Import-Art.ps1                 # everything
   .\Import-Art.ps1 -Only map       # just the map: export, meshes and level
   .\Import-Art.ps1 -Only round     # surfers, towers, tank, items, screens and sounds
+  .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
 #>
 param(
-  [ValidateSet('all', 'map', 'car', 'driver', 'round', 'look')][string]$Only = 'all',
+  [ValidateSet('all', 'map', 'car', 'driver', 'round', 'screens', 'look')][string]$Only = 'all',
   [string]$Art = (Join-Path $PSScriptRoot '..\..\..\WipeoutBuggy-art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
   [string]$Engine = $env:UE_ROOT
@@ -47,13 +48,13 @@ if ($Only -in 'all', 'round') {
   python -X utf8 (Join-Path $PSScriptRoot 'bake_crowd.py') $cache @looks
   if ($LASTEXITCODE) { throw 'Could not bake the surfers.' }
 }
-if ($Only -ne 'look' -and -not (Test-Path "$cache\noise.png")) {
+if ($Only -notin 'look', 'screens' -and -not (Test-Path "$cache\noise.png")) {
   $jobs += Start-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
 }
 $jobs | ForEach-Object { Wait-Tool $_ }
 
 $env:WB_ART = $Art
-$env:WB_STAGES = @{ all = 'materials,car,driver,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; map = 'materials,meshes,map'; car = 'car'; driver = 'driver'; look = 'materials,map' }[$Only]
+$env:WB_STAGES = @{ all = 'materials,car,driver,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,meshes,map'; car = 'car'; driver = 'driver'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 if ($env:WB_STAGES -match 'driver') {
   $old = Join-Path $Game 'Content\Art\Driver'

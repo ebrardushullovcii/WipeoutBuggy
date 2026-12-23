@@ -110,6 +110,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 |---|---|
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
+| New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
