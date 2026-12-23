@@ -1,0 +1,365 @@
+diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.cpp b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+index 4edf838b..822d04e6 100644
+--- a/Game/Source/WipeoutBuggy/BuggyPawn.cpp
++++ b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+@@ -15,6 +15,7 @@
+ #include "Engine/OverlapResult.h"
+ #include "Engine/SkeletalMesh.h"
+ #include "Engine/StaticMesh.h"
++#include "Finds.h"
+ #include "InputAction.h"
+ #include "InputMappingContext.h"
+ #include "InputModifiers.h"
+@@ -277,6 +278,7 @@ void ABuggyPawn::ReadInput(float Dt)
+ 		for (const FKey& K : { EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_RightTrigger, EKeys::Gamepad_LeftTrigger })
+ 			if (PC->IsInputKeyDown(K)) bGamepad = true;
+ 	}
++	AFinds::Steer(this, Now);
+ 	Used = Now;
+ 	FScopeLock Lock(&Guard);
+ 	SharedInput = Now;
+diff --git a/Game/Source/WipeoutBuggy/CarModels.cpp b/Game/Source/WipeoutBuggy/CarModels.cpp
+index 8ce4fb53..be807e72 100644
+--- a/Game/Source/WipeoutBuggy/CarModels.cpp
++++ b/Game/Source/WipeoutBuggy/CarModels.cpp
+@@ -1,5 +1,6 @@
+ // The cars. A new one needs its meshes (Tools/export_cars.py), its numbers in data/cars.csv and one entry here.
+ #include "CarModels.h"
++#include "CarCart.h"
+ #include "BuggyTuning.h"
+ #include "GameData.h"
+ #include "Misc/PackageName.h"
+@@ -102,7 +103,7 @@ namespace
+ 
+ 	const TArray<FCarModel>& All()
+ 	{
+-		static const TArray<FCarModel> List = { MakeBuggy(), MakeMotorcycle(), MakeMonsterTruck() };
++		static const TArray<FCarModel> List = { MakeBuggy(), MakeMotorcycle(), MakeMonsterTruck(), MakeShoppingCart() };
+ 		return List;
+ 	}
+ }
+diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
+index 73688630..1ce57b28 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.cpp
++++ b/Game/Source/WipeoutBuggy/Crowd.cpp
+@@ -4,6 +4,7 @@
+ #include "Dom/JsonObject.h"
+ #include "Engine/StaticMesh.h"
+ #include "Engine/World.h"
++#include "Finds.h"
+ #include "GameFramework/PlayerController.h"
+ #include "Kismet/GameplayStatics.h"
+ #include "Misc/FileHelper.h"
+@@ -449,7 +450,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
+ 		const FVector2f C(Car->GetActorLocation().X, Car->GetActorLocation().Y);
+ 		const FVector2f To = C - S.Flat();
+ 		const float Far = To.Size();
+-		if (S.Info->bHuntsCar || (Now < S.AngryUntil && Far < Round->Rule("AggroLeash") * 100.f))
++		if (S.Info->bHuntsCar || (Now < S.AngryUntil && Far < FMath::Max(Round->Rule("AggroLeash"), AFinds::CallRadius) * 100.f))
+ 		{
+ 			if (S.Mood != ESurferMood::Chase) { SetMood(S, ESurferMood::Chase); S.Tower = INDEX_NONE; }
+ 			// From the edge of the car, so a truck or a giant buggy is as easy to reach as a small one.
+@@ -838,6 +839,7 @@ void ACrowd::Draw(float Dt)
+ 		const FClip& C = K.Clips[(int32)S.Clip];
+ 		FQuat Turn(FRotator(0, S.Yaw, 0));
+ 		FVector At = S.Pos;
++		if (S.Tilt != 0.f) Turn = Turn * FQuat(FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
+ 		// These clips turn around the middle of the body, the others stand on the ground.
+ 		if (S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted && C.bReal) At.Z += 85.f * S.Size;
+ 		// Until a real clip exists for falling, tumble and lie down with the whole body.
+diff --git a/Game/Source/WipeoutBuggy/GameData.cpp b/Game/Source/WipeoutBuggy/GameData.cpp
+index f2ad21a1..76571f64 100644
+--- a/Game/Source/WipeoutBuggy/GameData.cpp
++++ b/Game/Source/WipeoutBuggy/GameData.cpp
+@@ -1,6 +1,7 @@
+ #include "GameData.h"
+ #include "CarModels.h"
+ #include "BuggyTuning.h"
++#include "Finds.h"
+ #include "HAL/FileManager.h"
+ #include "Misc/CommandLine.h"
+ #include "Misc/FileHelper.h"
+@@ -86,7 +87,8 @@ bool FGameData::Load(const FString& From)
+ {
+ 	for (const TCHAR* Name : { TEXT("rules"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
+ 		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
+-		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("boss_moves") })
++		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("boss_moves"),
++		TEXT("finds"), TEXT("wheel_fields"), TEXT("find_spots"), TEXT("duck_places"), TEXT("secret_towers"), TEXT("secret_cars") })
+ 	{
+ 		TArray<FString> Lines;
+ 		if (!FFileHelper::LoadFileToStringArray(Lines, *(From / Name + TEXT(".csv"))) || Lines.Num() < 2) { UE_LOG(LogTemp, Error, TEXT("Game data: %s.csv is missing or empty"), Name); return false; }
+@@ -146,6 +148,7 @@ bool FGameData::Load(const FString& From)
+ 	}
+ 	for (const FDataRow& R : Files["water_tank"].Rows) TankLooks.Add({ R.Int("LookState"), R.Num("FromHealthShare") });
+ 	TankLooks.Sort([](const auto& A, const auto& B) { return A.Value > B.Value; });
++	AFinds::AddData(Files, Towers);
+ 	return Enemies.Num() && Towers.Num() && Difficulties.Num() && Files["cars"].Rows.Num() && WeaponLevels.Num();
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/Loadout.cpp b/Game/Source/WipeoutBuggy/Loadout.cpp
+index 1b502e0f..29bd84d8 100644
+--- a/Game/Source/WipeoutBuggy/Loadout.cpp
++++ b/Game/Source/WipeoutBuggy/Loadout.cpp
+@@ -1,4 +1,5 @@
+ #include "Loadout.h"
++#include "Finds.h"
+ 
+ void FLoadout::Reset(FName Starting)
+ {
+@@ -64,6 +65,7 @@ void FLoadout::AddUp()
+ 		else if (Stat == "ExplodeHealthShare") Power.ExplodeHealthShare = V;
+ 	};
+ 	if (!GiftStat.IsNone()) Add(GiftStat, Gift);
++	for (const TPair<FName, float>& B : AFinds::Blessings) Add(B.Key, B.Value);
+ 	for (const FCarried& C : Effects)
+ 	{
+ 		const FEffectInfo* E = Effect(C.Name);
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
+index acd2ee9c..c46572a1 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.cpp
++++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
+@@ -8,6 +8,7 @@
+ #include "Engine/GameInstance.h"
+ #include "Engine/TargetPoint.h"
+ #include "EngineUtils.h"
++#include "Finds.h"
+ #include "FxField.h"
+ #include "Kismet/GameplayStatics.h"
+ #include "LootField.h"
+@@ -70,6 +71,7 @@ void ARoundGame::BeginPlay()
+ 	Weapons->Setup(this);
+ 	Chests = GetWorld()->SpawnActor<ALootField>();
+ 	Chests->Setup(this);
++	GetWorld()->SpawnActor<AFinds>()->Setup(this);
+ 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
+ 	Restart();
+ }
+@@ -114,6 +116,7 @@ void ARoundGame::Restart()
+ 	else for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
+ 	Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; });
+ 	if (KindsInPlay < Kinds.Num()) Kinds.SetNum(KindsInPlay);
++	AFinds::AddKinds(this, Kinds);
+ 	++Serial;
+ 	Acting = DriverName();
+ 	if (Acting == "Kevin") { TArray<FName> Others; for (const FDataRow& R : D.Table("drivers").Rows) if (const FName Who(*R.Cells[0]); Who != "Kevin") Others.Add(Who); if (Others.Num()) Acting = Others[FMath::RandHelper(Others.Num())]; }
+@@ -289,6 +292,7 @@ void ARoundGame::Fight(float Dt)
+ 	}
+ 	Weapons->Advance(Dt);
+ 	if (bRunning) Chests->Advance(Dt);
++	if (AFinds* F = AFinds::Of(this)) F->Advance(Dt);
+ 	MoveWaters(Dt);
+ 	MoveTornadoes(Dt);
+ 	MoveDrops(Dt);
+@@ -428,7 +432,7 @@ void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.Starti
+ int32 ARoundGame::WeaponLevel() const { return Weapons ? Weapons->Load.WeaponLevel(CarInfo.StartingWeapon) : 1; }
+ float ARoundGame::CarCharge() const { return Surfers->Clock() < ChargedUntil ? ChargeRate : 0.f; }
+ float ARoundGame::FlyBonus() const { return Surfers->Clock() < FlyUntil ? FlyDamage : 0.f; }
+-void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); }
++void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); }
+ 
+ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
+ {
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index 50b2ddb1..bcc3d2d4 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -4,6 +4,7 @@
+ #include "GameSettings.h"
+ #include "Components/AudioComponent.h"
+ #include "Crowd.h"
++#include "Finds.h"
+ #include "Kismet/GameplayStatics.h"
+ #include "Misc/FileHelper.h"
+ #include "Misc/PackageName.h"
+@@ -58,6 +59,7 @@ namespace
+ 			{ "CarrierHit", { { TEXT("carrier_hit") } } }, { "CarrierBurst", { { TEXT("carrier_burst") } } }, { "CarrierAttack", { { TEXT("carrier_attack") } } },
+ 			{ "VanArrives", { { TEXT("van_entrance") } } }, { "VanHorn", { { TEXT("van_horn") } } }, { "VanDoorsOpen", { { TEXT("van_doors_open") } } }, { "VanDrop", { { TEXT("van_drop") } } }, { "VanDoorsClose", { { TEXT("van_doors_close") } } }, { "VanRam", { { TEXT("van_ram") } } }, { "VanRamHit", { { TEXT("van_ram_hit") } } }, { "VanHit", { { TEXT("van_hit") } } }, { "VanWeak", { { TEXT("van_hit_weak") } } }, { "VanDown", { { TEXT("van_breakdown") } } },
+ 			{ "TinyArrives", { { TEXT("tiny_entrance") } } }, { "TinyStep", { { TEXT("tiny_step") } } }, { "TinyBlock", { { TEXT("tiny_block") } } }, { "TinyHurt", { { TEXT("tiny_hurt") } } }, { "TinyHit", { { TEXT("tiny_hit") } } }, { "TinySmash", { { TEXT("tiny_smash") } } }, { "TinyDown", { { TEXT("tiny_wipeout") } } },
++#include "FindsCues.inl"
+ 			{ "Win", { { TEXT("music_win") } } }, { "Lose", { { TEXT("music_lose"), 1.f, 1.f, 1.8f } } },
+ 		};
+ 		return Map;
+@@ -114,6 +116,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
+ 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
+ 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
+ 	if (Event == "PinballFire") BumperStep = 0;
++	if (AFinds::IsBig(Event)) DuckTime = 3.f;
+ }
+ 
+ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch, float Delay, float From)
+@@ -159,6 +162,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
+ 	}
+ 	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
+ 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
++	if (const int32 Step = AFinds::StepOf(Name); Step >= 0) Pick = FMath::Min(Step, S->Files.Num() - 1);
+ 	S->Last = Pick; S->Started = Now;
+ 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
+ 	UAudioComponent* C = At ? UGameplayStatics::SpawnSoundAtLocation(Round, S->Files[Pick], *At, FRotator::ZeroRotator, Volume * EffectVolume * FGameSettings::Live.Effects, Tone, From, Far)
+@@ -216,7 +220,7 @@ void USoundBoard::Follow(float Dt)
+ void USoundBoard::Music(float Dt)
+ {
+ 	DuckTime = FMath::Max(DuckTime - Dt, 0.f);
+-	const float Duck = Round->IsPicking() ? .4f : DuckTime > 0.f ? .55f : 1.f;
++	const float Duck = AFinds::bHush ? 0.f : Round->IsPicking() ? .4f : DuckTime > 0.f ? .55f : 1.f;
+ 	const bool bFight = Round->GetPhase() == ERoundPhase::Fighting;
+ 	const double Now = Round->Crowd()->Clock(), Since = Now - Round->News.WaveStarted;
+ 	float Wild = Now - Round->News.TankHit < 5.0 ? .3f : 0.f;
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.cpp b/Game/Source/WipeoutBuggy/TowerActor.cpp
+index 1bb187bf..811a244a 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.cpp
++++ b/Game/Source/WipeoutBuggy/TowerActor.cpp
+@@ -173,7 +173,7 @@ int32 ATowerActor::Price(int32 Path) const { return Tier[Path] < 6 ? Info->Upgra
+ 
+ bool ATowerActor::CanUpgrade(int32 Path) const
+ {
+-	if (Tier[Path] >= 6) return false;
++	if (Tier[Path] >= 6 || Info->Name == "Gnorman") return false;
+ 	const int32 Side = FMath::RoundToInt(FGameData::Get().Rule("OffPathTiers"));
+ 	// Going past the side limit makes this the main path, and only one path can be that.
+ 	return Tier[Path] < Side || Tier[1 - Path] <= Side;
+@@ -292,6 +292,7 @@ void ATowerActor::Think(float Dt)
+ 		OutTime += Dt;
+ 		return;
+ 	}
++	if (Info->Name == "Gnorman") return; // he does nothing at all, see FindsGnorman.cpp
+ 	Cooldown -= Dt * Rate;
+ 	const FVector2f Me(GetActorLocation().X, GetActorLocation().Y);
+ 	TArray<FSurfer*> InRange = Round->Crowd()->Gather(Me, Range());
+diff --git a/Game/Tools/Import-Art.ps1 b/Game/Tools/Import-Art.ps1
+index 8be2d987..a7549d3a 100644
+--- a/Game/Tools/Import-Art.ps1
++++ b/Game/Tools/Import-Art.ps1
+@@ -43,7 +43,7 @@ if ($Only -in 'all', 'cars', 'driver') {
+ }
+ if ($Only -in 'all', 'cars') {
+   $jobs | ForEach-Object { Wait-Tool $_ }
+-  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend' }
++  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend'; ShoppingCart = 'finds\shopping-cart.blend' }
+   foreach ($car in $cars.Keys) {
+     Write-Host "Exporting $car from Blender..."
+     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $cars[$car]), '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_cars.py'), '--', $car, $cache) "export-$car")
+diff --git a/Game/Tools/Import-Weapons.ps1 b/Game/Tools/Import-Weapons.ps1
+index 509bcc76..0ea808dd 100644
+--- a/Game/Tools/Import-Weapons.ps1
++++ b/Game/Tools/Import-Weapons.ps1
+@@ -5,7 +5,7 @@
+   .\Import-Weapons.ps1               # everything that changed
+   .\Import-Weapons.ps1 -Step export  # only one of: export (Blender), bake (Python), import (Unreal)
+ #>
+-param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @(), [string]$Stages = 'weapons,sounds')
++param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @(), [string]$Stages = 'weapons,sounds,finds')
+ $ErrorActionPreference = 'Stop'
+ . (Join-Path $PSScriptRoot 'Common.ps1')
+ if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
+@@ -14,6 +14,7 @@ $cache = Join-Path $Game 'ArtCache'; $glb = Join-Path $cache 'weapons\glb'
+ New-Item -ItemType Directory -Force $glb | Out-Null
+ if ($Step -in 'all', 'export') {
+   Wait-Tool (Start-Tool $Blender (@('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_weapons.py'), '--', $Art, $glb) + $Files) 'export-weapons')
++  Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_finds.py'), '--', $Art, (Join-Path $cache 'finds')) 'export-finds')
+   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
+ }
+ if ($Step -in 'all', 'bake') {
+diff --git a/Game/Tools/bake_props.py b/Game/Tools/bake_props.py
+index 06c517cc..ac5037e0 100644
+--- a/Game/Tools/bake_props.py
++++ b/Game/Tools/bake_props.py
+@@ -7,6 +7,7 @@ props.json says where each clip starts, and where named places such as the seats
+ """
+ import hashlib, json, os, re, shutil, struct, sys, unicodedata
+ import numpy as np
++import finds_pieces
+ 
+ FPS = 30
+ TYPES = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}
+@@ -33,6 +34,7 @@ PIECES = {
+     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
+     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
+ }
++PIECES.update(finds_pieces.PIECES)
+ LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave')
+ ONCE = {'Flippers_Wave'}
+ 
+@@ -247,7 +249,7 @@ if __name__ == '__main__':
+         if not os.path.exists(path): print('missing', file); continue
+         g = Glb(path); used = set()
+         for name, spec in list_.items():
+-            prims, m, clips, places, size = bake(g, name, spec)
++            prims, m, clips, places, size = finds_pieces.bake_cut(bake, g, name, spec)
+             save(os.path.join(out, 'pieces', name + '.glb'), prims); used |= set(prims)
+             for c in clips.values(): c[0] += start
+             pieces[name] = dict(mesh=f'/Game/Art/Props/{name}.{name}', shadow=bool(spec.get('shadow', 1)), first=next((c for c in clips if LOOPS.search(c) and c not in ONCE), next(iter(clips))), clips=clips, spots=places)
+diff --git a/Game/Tools/build_content.py b/Game/Tools/build_content.py
+index d4727815..f61630d0 100644
+--- a/Game/Tools/build_content.py
++++ b/Game/Tools/build_content.py
+@@ -404,6 +404,7 @@ def make_cars():
+     for car in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+         os.makedirs(os.path.join(ROOT, 'Content', 'Data', 'cars'), exist_ok=True); shutil.copy(os.path.join(root, car, 'car.json'), os.path.join(ROOT, 'Content', 'Data', 'cars', car + '.json'))  # where weapons go
+         places = os.path.join(ART, re.sub('(?<!^)(?=[A-Z])', '-', car).lower(), 'places.json')  # every place for each part, and what blocks it
++        if car == 'ShoppingCart': places = os.path.join(ART, 'finds', 'cart-places.json')
+         if os.path.exists(places): shutil.copy(places, os.path.join(ROOT, 'Content', 'Data', 'cars', car + '_places.json'))
+         dest = f'/Game/Art/Cars/{car}'; made = import_meshes(f'cars/{car}', dest); looks = {}
+         for slot in made['Look'].static_materials: looks[str(slot.material_slot_name)] = slot.material_interface
+diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
+index 725fd377..a54dbc69 100644
+--- a/Game/Tools/build_round.py
++++ b/Game/Tools/build_round.py
+@@ -254,7 +254,7 @@ def make_sounds():
+     dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); rows = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
+     # Only what the game plays: every sound named in the code, in all its versions.
+     used = set(); code = os.path.join(ROOT, 'Source', 'WipeoutBuggy')
+-    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
++    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp', 'FindsCues.inl', 'Finds.cpp', 'FindsWheel.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
+     files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
+     todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
+     import_files(todo, dest)
+@@ -273,3 +273,4 @@ def make_sounds():
+ 
+ ROUND_STAGES = (('crowd', make_crowd), ('round', make_round), ('screens', make_screens), ('sounds', make_sounds))
+ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf8').read(), 'build_weapons.py', 'exec'))
++exec(compile(open(os.path.join(ROOT, 'Tools', 'build_finds.py'), encoding='utf8').read(), 'build_finds.py', 'exec'))
+diff --git a/Game/Tools/export_cars.py b/Game/Tools/export_cars.py
+index 0433092d..2ca6dead 100644
+--- a/Game/Tools/export_cars.py
++++ b/Game/Tools/export_cars.py
+@@ -9,6 +9,7 @@ import bpy, json, os, re, sys
+ # Which meshes belong to the car, and which of them move on their own.
+ CARS = {
+     'MonsterTruck': dict(collection='MONSTER TRUCK', moving=r'Wheel_|Caliper_|Axle_|Spring_|ShockTop_|ShockRod_|Link_|Shaft_|TenTon$|Jaw$|Flap_'),
++    'ShoppingCart': dict(collection='find Cart', moving=r'Wheel_|Fork_'),
+     'Motorcycle': dict(root='Scorchfin_Lean', moving=r'Steer$|Slider$|FrontWheel$|RearWheel$|Swingarm$|ShockTop_|ShockRod_'),
+ }
+ name, cache = sys.argv[sys.argv.index('--') + 1:][:2]
+@@ -23,7 +24,7 @@ def top(o):
+ 
+ bpy.context.view_layer.update()
+ everything = list(bpy.data.collections[car['collection']].all_objects) if 'collection' in car else [o for o in bpy.data.objects if top(o).name == car['root']]
+-meshes = [o for o in everything if o.type == 'MESH']
++meshes = [o for o in everything if o.type == 'MESH' and '_LOD' not in o.name]
+ if not meshes: raise SystemExit('no meshes found for ' + name)
+ stage = bpy.data.scenes.new('Export'); bpy.context.window.scene = stage
+ 
+diff --git a/Game/Tools/export_weapons.py b/Game/Tools/export_weapons.py
+index 0cb76ee4..d1342b91 100644
+--- a/Game/Tools/export_weapons.py
++++ b/Game/Tools/export_weapons.py
+@@ -12,6 +12,9 @@ FILES = {
+     **{n: 'whale-drop/' + n for n in ('whale', 'squashed-surfer', 'marks', 'splash', 'whale-signal')},
+     **{n: 'super-weapons/' + n for n in ('pinball', 'tsunami', 'surfer-super')},
+ }
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import finds_pieces
++FILES.update(finds_pieces.FILES)
+ # The personal wave has its own water and is exported with the round. Race items come later.
+ SKIP = ('Wave_L', 'Wave_R', 'ItemBox', 'WaterBalloon', 'Banana', 'MiniWave', 'Seagull', 'Gull', 'icon')
+ os.makedirs(out, exist_ok=True)
+@@ -24,7 +27,7 @@ for name, path in FILES.items():
+     for o in bpy.data.objects:
+         if o.name not in bpy.context.view_layer.objects: continue
+         o.hide_set(False); o.select_set(False)
+-        if o.type not in ('MESH', 'ARMATURE', 'EMPTY') or o.get('icon_only') or o.name.startswith(SKIP) or any('Studio' in c.name for c in o.users_collection): continue
++        if o.type not in ('MESH', 'ARMATURE', 'EMPTY') or o.get('icon_only') or name not in finds_pieces.FILES and o.name.startswith(SKIP) or any('Studio' in c.name for c in o.users_collection): continue
+         if name.startswith(('surfer-', 'breaker-')) and name != 'surfer-crowd' and not (o.type == 'ARMATURE' or (o.parent and o.parent.type == 'ARMATURE')): continue
+         o.select_set(True); chosen.append(o)
+     for o in chosen:

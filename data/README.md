@@ -35,6 +35,11 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `drivers` | One driver |
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
+| `finds` | One number of the hidden things on the maps, see [finds.md](../docs/finds.md) |
+| `find_spots` | Where one of them is, for maps whose level has no marker for it. Metres of the map project, `Heading` is the way you drive there |
+| `wheel_fields` | One of the twelve fields of the Wheel of Misfortune. Even fields bless, odd ones curse |
+| `duck_places` | Where the Golden Duck's pole stands on one car, in metres from its middle, and how long it is |
+| `secret_towers`, `secret_cars` | What you have to find first: Gnorman, and the shopping cart, which copies the numbers of the car in `Like` |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast and Redwater, copied from the map project |
 | `ground-*.bin.gz` | Where surfers can walk on each map, and how far it is to the tank. Made by `art/map-coast/source/grid.py`, see [Walking grids](#walking-grids) |
 
