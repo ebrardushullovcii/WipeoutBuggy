@@ -102,7 +102,7 @@ Six materials. Three belong to the finished towers and use their maps, so load e
 - The way through was measured on every sixth frame of all three clips, on the whole surface.
 - Kip, June and Bo were looked at in both surfer clips. The other three have the same skeleton, but I only saw them in the crowd.
 
-**Not done:** Unreal is not tested. From right below the gate, Whistler's whiskers hide his eyes. From about 40 m away you see them well. The light of the flash in the picture is a lamp, so the game needs its own short light at `glare_bulb`. The clips for the surfers don't cover the big enemies.
+**Not done:** Unreal is not tested. From right below the gate, Whistler's whiskers hide his eyes. From about 40 m away you see them well. The light of the flash in the picture is a lamp, so the game needs its own short light at `glare_bulb`. The clips for the surfers don't cover the big enemies. Theirs are in [big-enemy-moves](../../big-enemy-moves).
 
 ## Rebuild
 
