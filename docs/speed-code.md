@@ -1,5 +1,7 @@
 # Frame-Time Audit of `next`
 
+> **Checked afterwards (23 December):** findings 1, 3, 4, 5 and 8 were compared with the code. The double sound from finding 5 is fixed. `TActorIterator` only collects the actors of the class it is asked for (`GetObjectsOfClass` in Unreal's `EngineUtils.h`), so finding 9 and those parts of 4 and 5 cost far less than written here. All milliseconds are estimates until the speed test has run on the PC, see [speed-test.md](speed-test.md).
+
 Static audit of `Game/Source/WipeoutBuggy` on `origin/next` (~61,000 lines of C++), checked against a 60 fps frame budget (**16.7 ms** total).
 
 **Worst case used for every calculation:** 290 surfers alive, 35 towers (some merged), 6 car weapons at max level with evolutions and merges, 5 car effects, a boss, wildlife and birds active, splashes everywhere, and the building screen open.
