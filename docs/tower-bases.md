@@ -61,7 +61,7 @@ Until now a merged tower on a slope stood as low as the lower one of its two hal
 ## What's weak
 
 - **You can't drive through a merged tower on a wide base** from below. Uphill the edge is 12 cm high, so from there it may work.
-- **Surfers don't know about the bases.** They go around towers as before, so at the ends of a wide one some may walk through it.
+- **Surfers go around towers and bases** when they roam freely. Where there's no room beside one, they still walk through. The F1 line "Surfers go around towers" switches it off.
+- **Merged towers on steep ground:** now that the ground may be 5 m uneven, about 4 in 10 pairs on the coast and at the dam and half of them in Redwater need a base deeper than 6.2 m, so it gets stretched. For 1 in 20 it's 10 m or more.
 - **The numbers for the lift and the 60 cm** are guesses.
-- **The free preview** shows a tower without its base until you build it. It was like that before.
 - **How fast it draws** with 35 towers on slopes isn't measured. Every base is one mesh with two to four materials and two lighter versions.

@@ -1,6 +1,7 @@
 // Surfers away from the roads. They land at the four places, leave the road somewhere, and walk downhill on the walking grid: first to a gate somewhere around the tank, and from there to it.
 #include "Crowd.h"
 #include "GameData.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 
@@ -133,6 +134,37 @@ int32 ACrowd::TowerNear(const FSurfer& S) const
 	return Best;
 }
 
+FVector2f ACrowd::AroundTowers(const FSurfer& S, const FVector2f& Way) const
+{
+	const FVector2f At = S.Flat();
+	const float Wide = Kind(S).Wide;
+	bool bAny = false;
+	FVector2f Out = FVector2f::ZeroVector;
+	float Deep = 0.f;
+	for (const ATowerActor* T : Round->AllTowers())
+	{
+		if (!T || !T->Info) continue;
+		const FVector2f Middle(T->GetActorLocation().X, T->GetActorLocation().Y);
+		if (FVector2f::DistSquared(Middle, At) > FMath::Square(2600.f)) continue;
+		// A merged tower is a long one, 30 x 12 m. All others fit on 8 x 8 m.
+		const bool bLong = MergedTowers::IsMerged(*T);
+		const FVector F = T->GetActorForwardVector().GetSafeNormal2D();
+		const FVector2f Axis(F.X, F.Y), D = At - Middle, From = D - Axis * (bLong ? FMath::Clamp(D | Axis, -900.f, 900.f) : 0.f);
+		const float Room = (bLong ? 700.f : 560.f) + (Wide - 1.f) * 60.f + 160.f;
+		if (const float In = Room - From.Size(); In > Deep && (From | Way) < 0.f) { Deep = In; bAny = true; Out = From.GetSafeNormal(); }
+	}
+	if (!bAny) return Way;
+	// Along its side, the shorter way first. Where that's a wall, the other one, and if there's no way at all, straight on.
+	const FVector2f Side = (Way | FVector2f(-Out.Y, Out.X)) >= (S.Look - .5f) * .1f ? FVector2f(-Out.Y, Out.X) : FVector2f(Out.Y, -Out.X);
+	const float Turn = FMath::Clamp(Deep / 160.f, 0.f, 1.f);
+	for (const float Sign : { 1.f, -1.f })
+	{
+		const FVector2f New = FMath::Lerp(Way, Side * Sign + Out * (Deep > 200.f ? .5f : 0.f), Turn).GetSafeNormal();
+		if (!New.IsNearlyZero() && Grid.CanWalk(At + New * 180.f)) return New;
+	}
+	return Way;
+}
+
 FVector2f ACrowd::Heading(FSurfer& S, float Dt)
 {
 	const FVector2f At = S.Flat();
@@ -158,5 +190,6 @@ FVector2f ACrowd::Heading(FSurfer& S, float Dt)
 		const FVector2f Sway = Way.GetRotated(Weave * FMath::Sin(Now * 0.45 + S.Look * 40.f));
 		if (Grid.CanWalk(At + Sway * 180.f)) Way = Sway;
 	}
+	if (bAroundTowers && Now >= S.EscapeUntil) Way = AroundTowers(S, Way);
 	return Way;
 }
