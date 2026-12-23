@@ -422,7 +422,7 @@ void ARoundGame::HurtTank(float Damage, const FVector& From, const FString& By)
 
 void ARoundGame::HurtTower(int32 Index, float Damage)
 {
-	if (ATowerActor* T = Tower(Index)) { if (!bEndlessHealth) T->HurtTower(Damage); News.TowerHit = Surfers->Clock(); News.TowerHitIndex = Index; Noise("TowerHit", T->GetActorLocation()); if (T->Health < T->MaxHealth * (T->Info->Name == "Decoy" ? 0.25f : 0.6f) && !T->IsKnockedOut()) Noise2D("TowerAlarm"); /* being poked is the decoy's job */ }
+	if (ATowerActor* T = Tower(Index)) { if (!bEndlessHealth) T->HurtTower(Damage); News.TowerHit = Surfers->Clock(); News.TowerHitIndex = Index; Noise("TowerHit", T->GetActorLocation()); if (T->Health < T->MaxHealth * 0.6f && !T->IsKnockedOut()) Noise2D("TowerAlarm"); }
 }
 
 void ARoundGame::HurtCar(float Damage, const FString& By)

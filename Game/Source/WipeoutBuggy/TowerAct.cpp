@@ -4,12 +4,10 @@
 #include "TowerActor.h"
 
 TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower);
-TSharedPtr<FTowerAct> MakePhony(ATowerActor& Tower);
 
 TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
 {
 	if (Tower.Info->Name == "RampTower") return MakeKicker(Tower);
-	if (Tower.Info->Name == "Decoy") return MakePhony(Tower);
 	return nullptr;
 }
 

@@ -23,7 +23,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `LootField`, `LootScreen` | Chests on the map, the pick of 1 of 3, and the 12 slots. |
 | `PropArt` | Shows the animated weapon models as instances. |
 | `TowerActor`, `StormTowers` | All towers: health, upgrades, parts and tiers, and how the first four fight. |
-| `TowerAct`, `KickerAct`, `PhonyAct` | Towers with a character of their own. Moves come from `TowerMoves`, which reads what the art wrote. |
+| `TowerAct`, `KickerAct` | Towers with a character of their own. Moves come from `TowerMoves`, which reads what the art wrote. |
 | `TowerTest` | Tries out one tower: squares it fits on, a picture of every tier, test drives over Kicker's ramp. Its options are at the top of the header. |
 | `WeaponTest` | Films every weapon in a crowd and measures the frame rate. Its options are at the top of the header. |
 | `Tools/Import-Weapons.ps1` | Exports, bakes and imports the weapon models. |

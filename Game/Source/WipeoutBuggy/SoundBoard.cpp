@@ -36,9 +36,6 @@ namespace
 			{ "KickerCoach", { { TEXT("ramp_coach") } } }, { "KickerNut", { { TEXT("ramp_shoot") } } }, { "KickerNutLand", { { TEXT("ramp_coconut") } } }, { "KickerLaunch", { { TEXT("ramp_launch") } } }, { "KickerHoop", { { TEXT("ramp_hoop") } } },
 			{ "KickerOoh", { { TEXT("ramp_ooh") } } }, { "KickerTeam", { { TEXT("ramp_team") } } }, { "KickerLand", { { TEXT("ramp_fire_land") } } }, { "KickerScore", { { TEXT("ramp_score") } } }, { "KickerTen", { { TEXT("ramp_perfect") } } }, { "KickerOuch", { { TEXT("ramp_cover_eyes") } } },
 			{ "KickerKick", { { TEXT("ramp_kick") } } }, { "KickerOneTwo", { { TEXT("ramp_one_two") } } }, { "KickerGold", { { TEXT("ramp_golden") } } }, { "KickerOut", { { TEXT("ramp_knocked") } } },
-			// ---- Big Phony, the decoy
-			{ "PhonyWave", { { TEXT("decoy_wave") } } }, { "PhonyThrow", { { TEXT("decoy_throw") } } }, { "PhonySplat", { { TEXT("decoy_tomato") } } }, { "PhonySweat", { { TEXT("decoy_sweat"), .5f } } }, { "PhonyPunch", { { TEXT("decoy_punch") } } }, { "PhonyFlash", { { TEXT("decoy_flash") } } }, { "PhonyPremiere", { { TEXT("decoy_premiere") } } },
-			{ "PhonyRam", { { TEXT("tower_hit"), 1.f, .7f } } }, { "PhonyTopple", { { TEXT("decoy_topple") } } }, { "PhonyFireworks", { { TEXT("decoy_fireworks") } } }, { "PhonyRocket", { { TEXT("decoy_rocket") } } }, { "PhonyFalling", { { TEXT("mortar_fall"), 1.f, .7f } } }, { "PhonyBlast", { { TEXT("decoy_rocket_land") } } }, { "PhonyOut", { { TEXT("decoy_death") } } },
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
@@ -122,7 +119,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "PhonyPremiere", 5.f }, { "PhonyOut", 5.f } }; // the music steps back this long
+	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f } }; // the music steps back this long
 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
 }
 
