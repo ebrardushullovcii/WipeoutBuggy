@@ -564,8 +564,6 @@ bool FFreshBosses::Baggage(FSurfer& S, FMind& M, float Dt)
 		if (M.Time >= 59.f * Art30) { Over(S, M); FromHere(S); }
 		return true;
 	}
-	for (int32 i = 0; i < 2; ++i)
-		if (Ramps[i].IsValid() && Ramps[i]->GetCollisionEnabled() != ECollisionEnabled::NoCollision && !Litter.ContainsByPredicate([i](const FLitter& L) { return L.Piece == (i ? FName("Baggage_Shell_Middle") : FName("Baggage_Shell_Big")); })) Ramps[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (M.Stage < 2 && S.Health <= S.MaxHealth * (N(M.Stage ? TEXT("MiddleUntil") : TEXT("BigUntil"), M.Stage ? .18f : .5f) + .002f))
 	{
 		Do(S, M, M.Stage ? FName("Burst_2") : FName("Burst_1"));

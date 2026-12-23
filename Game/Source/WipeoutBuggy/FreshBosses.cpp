@@ -364,6 +364,8 @@ void FFreshBosses::Advance(float Dt)
 	});
 	Puddles.RemoveAll([T](const FPuddle& P) { return T >= P.Until; });
 	Litter.RemoveAll([T](const FLitter& L) { return T >= L.Until; });
+	for (int32 i = 0; i < 2; ++i)
+		if (Ramps[i].IsValid() && Ramps[i]->GetCollisionEnabled() != ECollisionEnabled::NoCollision && !Litter.ContainsByPredicate([i](const FLitter& L) { return L.Piece == (i ? FName("Baggage_Shell_Middle") : FName("Baggage_Shell_Big")); })) Ramps[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	for (const FPuddle& P : Puddles)
 	{
 		if (T < P.Since) continue;
