@@ -366,10 +366,17 @@ float AArsenal::Floor(const FVector2f& At, float FromZ, bool bBed) const
 	{
 		const FIntVector Key(X, Y, Level);
 		if (const float* H = Floors.Find(Key)) return *H;
-		FHitResult Hit;
-		const FVector P(X * 100., Y * 100., 0.);
-		const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(P.X, P.Y, Top), FVector(P.X, P.Y, -1200.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(WeaponFloor), true));
-		return Floors.Add(Key, bHit ? (float)Hit.ImpactPoint.Z : FromZ);
+		// The middle of three points off the grid, like for the surfers. The gaps between a bridge's planks can lie exactly on whole metres, and then the ground would be the river below.
+		static const FVector2f Points[3] = { { 11.f, 7.f }, { 31.f, 23.f }, { -17.f, 37.f } };
+		float Found[3];
+		for (int32 k = 0; k < 3; ++k)
+		{
+			FHitResult Hit;
+			const FVector P(X * 100. + Points[k].X, Y * 100. + Points[k].Y, 0.);
+			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(P.X, P.Y, Top), FVector(P.X, P.Y, -1200.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(WeaponFloor), true));
+			Found[k] = bHit ? (float)Hit.ImpactPoint.Z : FromZ;
+		}
+		return Floors.Add(Key, FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2])));
 	};
 	const float X = At.X / 100.f, Y = At.Y / 100.f;
 	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);
