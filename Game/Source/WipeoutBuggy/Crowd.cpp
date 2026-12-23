@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "BossMoves.h"
 #include "Endless.h"
 #include "MaxAct.h"
 #include "BuggyPawn.h"
@@ -43,14 +44,15 @@ namespace
 		TEXT("Surfer_Baled"),
 		TEXT("ShirtOn|Fall|Tumble|Cheer|Hit"), TEXT("ShirtProud|Crash|Cheer|Idle"),
 		TEXT("Grabbed"), TEXT("Carried"), TEXT("Tossed"), TEXT("Flying"), TEXT("Wrestled"),
-		TEXT("Lunch_Sit"), TEXT("Lunch_Chew"), TEXT("Lunch_ChewFast"), TEXT("Lunch_GetUp"), TEXT("Mirage_Dive"), TEXT("Mirage_Stuck"), TEXT("Mirage_Out") };
+		TEXT("Lunch_Sit"), TEXT("Lunch_Chew"), TEXT("Lunch_ChewFast"), TEXT("Lunch_GetUp"), TEXT("Mirage_Dive"), TEXT("Mirage_Stuck"), TEXT("Mirage_Out"),
+		TEXT("Dash"), TEXT("Crash"), TEXT("Take_Off"), TEXT("Dive"), TEXT("Pop"), TEXT("Big_Wave"), TEXT("Drop"), TEXT("Tantrum") };
 	static_assert(UE_ARRAY_COUNT(ClipNames) == (int32)ESurferClip::Num, "Every ESurferClip needs its names in the art here, in the same order.");
-	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f, Breaks = 0.f; };
+	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f, Breaks = 0.f, Stand = 0.f; };
 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
 		{ TEXT("RubberSurfer"), 0.667f, 1.25f, 0.f, 2.4f }, { TEXT("SurferLeader"), 0.667f, 1.25f, 0.f, 2.1f },
 		{ TEXT("WorriedMum"), 0.6f, 1.5f, 0.f, 2.8f }, { TEXT("MelonDad"), 0.667f, 1.6f, 0.f, 3.3f }, { TEXT("Lullaby"), 0.667f, 1.5f, 0.f, 3.3f, 2.9f }, { TEXT("Builder"), 0.6f, 1.25f, 0.f, 2.8f, 4.f }, { TEXT("Twins"), 0.667f, 1.25f, 0.f, 3.2f, 4.f }, { TEXT("BalloonSeller"), 0.533f, 1.6f, 0.f, 3.4f }, { TEXT("TireRoller"), 0.133f, 1.8f, 0.f, 3.9f, 6.46f }, { TEXT("Beachcomber"), 0.533f, 1.6f, 0.f, 3.6f, 3.f }, { TEXT("Sneak"), 0.567f, 1.4f, 0.f, 3.f, 3.f }, { TEXT("Hitchhiker"), 0.4f, 1.4f, 0.f, 3.4f, 4.f },
 		{ TEXT("SurfVan"), 1.233f, 8.f, 0.f, 5.2f, 11.f, 1.f }, { TEXT("BoardGiant"), 1.533f, 8.f, 0.f, 6.f },
-		{ TEXT("KiteCaptain"), 1.433f, 8.f, 0.f, 8.5f, 0.f, 1.933f }, { TEXT("SharkRider"), 1.033f, 8.f, 0.f, 7.6f, 0.f, 1.333f }, { TEXT("SurferKing"), 0.867f, 8.f, 0.f, 9.f, 0.f, 3.067f } };
+		{ TEXT("KiteCaptain"), 1.433f, 8.f, 0.f, 8.5f, 0.f, 1.933f }, { TEXT("SharkRider"), 1.033f, 8.f, 0.f, 7.6f, 0.f, 1.333f, 160.f }, { TEXT("SurferKing"), 0.867f, 8.f, 0.f, 9.f, 0.f, 3.067f, 420.f } };
 	constexpr float KiteHeight = 330.f;    // cm between the ground and a flyer's board
 	constexpr float CaptainHeight = 430.f; // the same for the kite captain, whose manta hangs lower than a board
 	float FlyHeight(const FSurfer& S) { return S.Info->bBoss ? CaptainHeight : KiteHeight; }
@@ -85,7 +87,7 @@ void ACrowd::LoadClips()
 		const TSharedPtr<FJsonObject> From = Pair.Value->AsObject(), Moves = From->GetObjectField(TEXT("clips"));
 		FKind& K = Called == TEXT("Surfer") ? Kinds[0] : Kinds.AddDefaulted_GetRef();
 		K.Name = FName(*Called);
-		for (const FWays& W : Ways) if (Called == W.Kind) { K.Lands = W.Lands; K.Wide = W.Wide; K.Kick = W.Kick; K.Lasts = W.Lasts; K.Stride = W.Stride; K.Breaks = W.Breaks; }
+		for (const FWays& W : Ways) if (Called == W.Kind) { K.Lands = W.Lands; K.Wide = W.Wide; K.Kick = W.Kick; K.Lasts = W.Lasts; K.Stride = W.Stride; K.Breaks = W.Breaks; K.Stand = W.Stand; }
 		for (const TSharedPtr<FJsonValue>& V : From->GetArrayField(TEXT("looks"))) K.LookNames.Add(V->AsObject()->GetStringField(TEXT("name")));
 		for (int32 i = 0; i < (int32)ESurferClip::Num; ++i)
 		{
@@ -287,6 +289,7 @@ void ACrowd::Clear()
 {
 	Surfers.Reset(); Cells.Reset(); TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	AliveCount = Swinging = 0;
+	Waves.Reset(); Pieces.Reset(); Hums.Reset();
 	Newer.Clear();
 	Special.Clear();
 }
@@ -415,6 +418,7 @@ void ACrowd::Advance(float Dt)
 	const double Began = FPlatformTime::Seconds();
 	ON_SCOPE_EXIT { MoveMs += (FPlatformTime::Seconds() - Began) * 1000.0; };
 	Now += Dt;
+	for (TPair<FName, float>& H : Hums) H.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
 	for (int32 i = Births.Num() - 1; i >= 0; --i)
 	{
 		if (Now < Births[i].When) continue;
@@ -454,6 +458,7 @@ void ACrowd::Advance(float Dt)
 		Move(S, Dt);
 		if (!S.bDead) MeasureLeft(S);
 	}
+	MoveWaves(Dt);
 	Special.After(Dt);
 	for (int32 i = Surfers.Num() - 1; i >= 0; --i)
 	{
@@ -588,7 +593,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		Away += D.GetSafeNormal() * (1.f - L / Room);
 	};
 	Near(S.Flat(), MyRoom + Personal * 0.5f * Widest, [&](FSurfer& O) { if (!O.Info->bBoss) GiveWay(O); });
-	for (const int32 i : Bosses) if (!Surfers[i].bDead) GiveWay(Surfers[i]);
+	for (const int32 i : Bosses) if (!Surfers[i].bDead && !Surfers[i].bUnder) GiveWay(Surfers[i]);
 	Away = Away.GetClampedToMaxSize(1.6f) * 210.f;
 	const auto Step = [&](const FVector2f& V)
 	{
@@ -724,7 +729,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 		ATowerActor* T = Round->Tower(S.Tower);
 		if (!T || T->IsKnockedOut()) { S.Tower = INDEX_NONE; if (OnTheWay(S) == ESurferMood::GoHome) S.Along = Nearest(S, 40.f); SetMood(S, OnTheWay(S)); return; }
 		const FVector2f To = FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) - S.Flat();
-		if (To.Size() > T->Girth() + (Kind(S).Wide - 1.f) * 60.f && !S.bSwinging) { Face(To, 8.f); Play(S, ESurferClip::Run, WalkRate(Pace)); Step(To.GetSafeNormal() * Pace + Away); return; }
+		if (To.Size() > T->Girth() + (Kind(S).Wide - 1.f) * 60.f + Kind(S).Stand && !S.bSwinging) { Face(To, 8.f); Play(S, ESurferClip::Run, WalkRate(Pace)); Step(To.GetSafeNormal() * Pace + Away); return; }
 		Face(To, 8.f);
 		if (S.bSwinging || Now >= S.NextAttack) Swing(S, Dt, false); else { Play(S, ESurferClip::Idle); Step(Away); }
 		return;
@@ -809,7 +814,7 @@ void ACrowd::Swing(FSurfer& S, float Dt, bool bAtCar)
 		if (bAtCar && Swinging >= FMath::RoundToInt(Round->Rule("CarHitLimit"))) { Play(S, ESurferClip::Idle); return; }
 		S.bSwinging = true; S.bSwingAtCar = bAtCar; S.SwingTime = 0.f;
 		if (bAtCar) ++Swinging;
-		static const TMap<FName, FName> Shouts = { { "SmallSurfer", "SmallAttack" }, { "TowerBreaker", "BreakerAttack" }, { "CarHunter", "GooseAttack" }, { "KiteSurfer", "KiteAttack" }, { "CrowdCarrier", "CarrierAttack" }, { "WorriedMum", "MumAttack" }, { "TireRoller", "TireTank" }, { "SurfVan", "VanRam" }, { "BoardGiant", "TinySmash" } };
+		static const TMap<FName, FName> Shouts = { { "SmallSurfer", "SmallAttack" }, { "TowerBreaker", "BreakerAttack" }, { "CarHunter", "GooseAttack" }, { "KiteSurfer", "KiteAttack" }, { "CrowdCarrier", "CarrierAttack" }, { "WorriedMum", "MumAttack" }, { "TireRoller", "TireTank" }, { "SurfVan", "VanRam" }, { "BoardGiant", "TinySmash" }, { "KiteCaptain", "CaptainSwoop" }, { "SharkRider", "SharkBite" }, { "SurferKing", "KingAttack" } };
 		if (const FName* Shout = Shouts.Find(S.Info->Name)) Round->Noise(*Shout, S.Pos);
 		Play(S, ESurferClip::Attack, 1.f, true);
 	}
@@ -851,7 +856,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 
 float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
-	if (S.bDead || S.bOurs || Damage <= 0.f) return 0.f;
+	if (S.bDead || S.bOurs || S.bUnder || Damage <= 0.f) return 0.f;
 	Damage *= FMax::Boost(*Round, From) * Taken(S);
 	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
@@ -912,7 +917,7 @@ void ACrowd::Beat(FSurfer& S, const FDamageFrom& From)
 		// The kite captain's end starts up there but stands on the ground, so he changes over at once, without a blend.
 		S.Lift = 0.f; S.Pos.Z = Ground(S.Flat(), S.Pos.Z);
 		Play(S, ESurferClip::WipeoutA, 1.f, true); S.ClipBlend = 1.f;
-		Round->Noise("KiteCrash", S.Pos);
+		if (S.Info->Name != "KiteCaptain") Round->Noise("KiteCrash", S.Pos); // his own sound has it all
 	}
 	else if (S.Info->bFlies) { S.Vel.Z = 0.f; S.GoneAt = Now + 8.0; Play(S, ESurferClip::Slide, 1.f, true); }
 	else Play(S, bOwnEnd ? S.EndClip : (ESurferClip)((int32)ESurferClip::WipeoutA + Dice.RandRange(0, 2)), 1.f, true);
@@ -956,6 +961,15 @@ void ACrowd::Burst(const FSurfer& S)
 void ACrowd::Ground(FSurfer& S, float Seconds, float Taken)
 {
 	if (!S.Info->bFlies) return;
+	if (S.Info->Name == "KiteCaptain" && S.Kind)
+	{
+		// He falls, gets up and takes off again as one long move, always just as long. Then he has learned something for a while.
+		FBossState& B = S.Boss;
+		const bool bDown = B.bFalls || FBossMoves::IsDown(B.Act);
+		if (S.bDead || B.Act == EBossAct::Arrive || (!bDown && Now < B.Rest)) return;
+		if (!bDown) { B.bFalls = true; S.Vel.Z = 0.f; S.DownTaken = 1.f; }
+		Seconds = 5.f;
+	}
 	if (Now >= S.DownUntil) S.DownTaken = 1.f;
 	S.DownUntil = FMath::Max(S.DownUntil, Now + Seconds);
 	S.DownTaken = FMath::Max(S.DownTaken, Taken);
@@ -964,7 +978,7 @@ void ACrowd::Ground(FSurfer& S, float Seconds, float Taken)
 void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 ByTower, bool bForce)
 {
 	if (InAir(S)) { const ATowerActor* T = Round->Tower(ByTower); if (!T || !T->Info || T->Info->Name != "GiantFan") return; }
-	if (S.bDead || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
+	if (S.bDead || S.bUnder || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
 	const float P = Metres * S.Info->PushTaken;
 	if (P <= 0.05f) return;
 	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) S.Along = FMath::Max(S.Along - P, 0.f); return; } // a boss only loses a little ground
@@ -980,7 +994,7 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 
 void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool bForce)
 {
-	if (S.bDead || (!bForce && !CanStop(S))) return;
+	if (S.bDead || S.bUnder || (!bForce && !CanStop(S))) return;
 	if (S.Info->bBoss && !bForce)
 	{
 		S.StaggerUntil = Now + Seconds * 0.1;
@@ -999,7 +1013,7 @@ void ACrowd::Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower, bool b
 
 void ACrowd::Chill(FSurfer& S, float Share, float Seconds, int32 ByTower)
 {
-	if (S.bDead) return;
+	if (S.bDead || S.bUnder) return;
 	Share = FMath::Min(Round->Rule("MostSlow"), Share * S.Info->SlowTaken);
 	if (Now >= S.SlowUntil || Share >= S.Slow) { S.Slow = Share; S.SlowUntil = Now + Seconds; }
 	if (ByTower != INDEX_NONE) { S.HeldBy = ByTower; S.HeldUntil = Now + 3.0; }
@@ -1136,7 +1150,7 @@ void ACrowd::Allure()
 
 void ACrowd::Celebrate()
 {
-	for (FSurfer& S : Surfers) if (!S.bDead) { if (S.Mood != ESurferMood::Fly) S.Vel = FVector::ZeroVector; SetMood(S, ESurferMood::Cheer); }
+	for (FSurfer& S : Surfers) if (!S.bDead) { S.bUnder = false; if (S.Mood != ESurferMood::Fly) S.Vel = FVector::ZeroVector; SetMood(S, ESurferMood::Cheer); }
 }
 
 // ---------------------------------------------------------------- drawing
@@ -1165,7 +1179,7 @@ void ACrowd::Draw(float Dt)
 	static const FQuat Art(FRotator(0, -90, 0)); // the model faces +Y once it is in Unreal
 	for (FSurfer& S : Surfers)
 	{
-		if (Now < S.FlatUntil) continue;
+		if (Now < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under)) continue;
 		if (!bStill)
 		{
 			S.ClipTime += Dt * (Stiff(S) ? 0.f : S.ClipRate);

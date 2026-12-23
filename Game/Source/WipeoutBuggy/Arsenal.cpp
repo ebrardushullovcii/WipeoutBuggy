@@ -786,5 +786,6 @@ void AArsenal::Draw(float Dt)
 	Round->DrawLoot(Props, Dt);
 	FWhistler::Draw(*Round, Props);
 	FShore::Draw(*Round, Props);
+	Round->Crowd()->DrawMoves(Props);
 	Props.End();
 }

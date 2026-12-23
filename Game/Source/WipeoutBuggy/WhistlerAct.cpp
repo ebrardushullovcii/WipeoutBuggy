@@ -518,7 +518,7 @@ private:
 
 		// ---- a boss, for The Big Hunk
 		if (G.bHunk && Now >= G.Next && G.Duty != EDuty::Wrestle && !G.Has.Num())
-			if (FSurfer* Boss = Find(C->Boss() ? C->Boss()->Id : INDEX_NONE); Boss && !C->InAir(*Boss) && FVector::Dist2D(Boss->Pos, G.Pos) < 800. + Boss->Info->AttackRange * 100.f && T.Stat("HunkHolds") >= BossWeight)
+			if (FSurfer* Boss = Find(C->Boss() ? C->Boss()->Id : INDEX_NONE); Boss && !Boss->bUnder && !C->InAir(*Boss) && FVector::Dist2D(Boss->Pos, G.Pos) < 800. + Boss->Info->AttackRange * 100.f && T.Stat("HunkHolds") >= BossWeight)
 				Grip(G, *Boss);
 		if (G.Duty == EDuty::Wrestle) { Wrestle(G, Dt, Fast); return; }
 

@@ -434,6 +434,7 @@ float FSpecialEnemies::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 
 bool FSpecialEnemies::Hides(const FSurfer& S) const
 {
+	if (S.bUnder) return true;
 	const FJob* J = Find(S);
 	return J && ((J->Is == ESpecialJob::Sneak && !J->bFound && !bTowersSeeSneaks) || (J->Is == ESpecialJob::Hitcher && J->Phase) || J->bHangs);
 }

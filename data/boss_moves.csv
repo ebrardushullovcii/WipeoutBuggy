@@ -9,11 +9,23 @@ KiteCaptain_SwitchEvery,KiteCaptain,SwitchRoadSeconds,14,Flies to another road t
 KiteCaptain_SwitchForward,KiteCaptain,SwitchForward,50,He crosses on a slant and gets this much closer to the tank (m)
 KiteCaptain_AirArmor,KiteCaptain,AirDamageTaken,0.5,Share of damage taken while flying
 KiteCaptain_DownSeconds,KiteCaptain,DownSeconds,7,How long a fan or a jump hit keeps him on the ground
+KiteCaptain_SwitchSpeed,KiteCaptain,SwitchSpeed,12,How fast he flies to another road (m/s). Cold slows him
+KiteCaptain_DownRest,KiteCaptain,DownRestSeconds,8,After he takes off again nothing brings him down for this long
+KiteCaptain_StrikeEvery,KiteCaptain,StrikeEverySeconds,5,Pause between two swoops at the car
+KiteCaptain_StrikeReach,KiteCaptain,StrikeReach,9,His swoop hits up to this far in front of him (m)
+KiteCaptain_StrikeWidth,KiteCaptain,StrikeWidth,5,Width of his swoop (m)
 BoardGiant_Shield,BoardGiant,FrontDamageTaken,0.45,Share of damage taken from the front while the board is up
 BoardGiant_ShieldArc,BoardGiant,ShieldDegrees,140,Width of the board shield
+BoardGiant_StrikeEvery,BoardGiant,StrikeEverySeconds,5,Pause between two smashes at the car
+BoardGiant_StrikeReach,BoardGiant,StrikeReach,15,His board hits up to this far in front of him (m)
+BoardGiant_StrikeWidth,BoardGiant,StrikeWidth,8.4,Width of the board on the ground (m)
 SharkRider_DiveEvery,SharkRider,DiveEverySeconds,12,Dives this often
 SharkRider_DiveSeconds,SharkRider,DiveSeconds,3,Cannot be hit while under the ground
 SharkRider_PopDamage,SharkRider,PopTowerDamage,40,Damage to the tower it pops up next to
+SharkRider_PopReach,SharkRider,PopReach,30,She only dives to towers this close to her road and this close ahead (m)
+SharkRider_StrikeEvery,SharkRider,StrikeEverySeconds,5,Pause between two bites at the car
+SharkRider_StrikeReach,SharkRider,StrikeReach,10.5,Her bite hits up to this far in front of her (m)
+SharkRider_StrikeWidth,SharkRider,StrikeWidth,5,Width of her bite (m)
 SurferKing_WaveEvery,SurferKing,WaveEverySeconds,16,Sends a big wave this often
 SurferKing_WaveWarning,SurferKing,WaveWarningSeconds,2,He plunges three times and the wave leaves on the third
 SurferKing_WaveSpeed,SurferKing,WaveSpeed,12,How fast the wave rolls along the road in front of him (m/s)
@@ -21,7 +33,8 @@ SurferKing_WaveStart,SurferKing,WaveStartsAt,12,It appears this far in front of 
 SurferKing_WaveReach,SurferKing,WaveReach,35,It rolls this far (m)
 SurferKing_WaveWidth,SurferKing,WaveWidth,18,Width of the wave (m)
 SurferKing_WaveDamage,SurferKing,WaveCarDamage,20,Damage to the car if the wave hits. In the air it does nothing
-SurferKing_WaveKnock,SurferKing,WaveTowerDamage,35,Damage to towers within 25 m of him when the wave leaves
+SurferKing_WaveKnock,SurferKing,WaveTowerDamage,35,Damage to towers close to him when the wave leaves
+SurferKing_WaveTowers,SurferKing,WaveTowerReach,25,How close to him towers get hurt when the wave leaves (m)
 SurferKing_DropEvery,SurferKing,DropEverySeconds,6,Surfers jump off his wave this often
 SurferKing_DropCount,SurferKing,DropCount,5,Surfers per drop. More than 5 come in a second batch 0.3 seconds later
 SurferKing_Plug,SurferKing,PlugDamageTaken,2,Hits from the car that come from behind him do this many times the damage
@@ -29,3 +42,6 @@ SurferKing_Step1,SurferKing,FirstStepBelow,0.66,Below this share of health his r
 SurferKing_Step2,SurferKing,AngryBelow,0.33,Below this share of health he loses the robe and gets angry
 SurferKing_AngryWave,SurferKing,AngryWaveEverySeconds,10,Time between big waves when he is angry
 SurferKing_AngryDrop,SurferKing,AngryDropCount,8,Surfers per drop when he is angry
+SurferKing_StrikeEvery,SurferKing,StrikeEverySeconds,6,Pause between two hits at the car
+SurferKing_StrikeReach,SurferKing,StrikeReach,12.3,His hit reaches this far in front of him (m)
+SurferKing_StrikeWidth,SurferKing,StrikeWidth,10,Width of his hit (m)

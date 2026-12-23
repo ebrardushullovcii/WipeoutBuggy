@@ -69,7 +69,7 @@ void AFinds::MoveGnorman(float Dt)
 		if (bFished || Fisher.IsValid() || T->IsKnockedOut()) continue;
 		FSurfer* Boss = Round->Crowd()->Surfers.FindByPredicate([&](const FSurfer& S)
 		{
-			return S.Info->bBoss && !S.bDead && S.Boss.Act != EBossAct::Arrive && FVector::Dist2D(S.Pos, T->GetActorLocation()) < Num("GnormanReach") * 100.f;
+			return S.Info->bBoss && !S.bDead && !S.bUnder && S.Boss.Act != EBossAct::Arrive && FVector::Dist2D(S.Pos, T->GetActorLocation()) < Num("GnormanReach") * 100.f;
 		});
 		if (Boss) StartFishing(*T, *Boss);
 	}
