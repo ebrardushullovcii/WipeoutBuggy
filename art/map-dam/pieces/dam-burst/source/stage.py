@@ -59,7 +59,7 @@ def main():
     for o in board:
         if o.type not in ('MESH', 'ARMATURE', 'EMPTY'): o.hide_render = True
         elif o.parent is None: o.parent = hold
-    s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = NUM[1]; s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'; s.cycles.max_bounces = 4; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 1600, 900, NUM[0]; s.render.use_persistent_data = True
+    s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = NUM[1]; s.cycles.use_denoising = True; s.cycles.transparent_max_bounces = 32; s.cycles.denoiser = 'OPENIMAGEDENOISE'; s.cycles.max_bounces = 4; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 1600, 900, NUM[0]; s.render.use_persistent_data = True
     for v, (t, eye, to, lens) in film() if WANT == ['film'] else [(v, VIEWS[v]) for v in WANT or VIEWS]:
         p, R = seat(t); car.hide_render = hold.hide_render = t > ride[-1][0];  car.matrix_world = Matrix.Translation(ORIGIN + p + R.col[2] * .12) @ R.to_4x4(); hold.matrix_world = Matrix.Translation(ORIGIN + p) @ R.to_4x4(); leak, burst = rigs['DamLeak_Rig'], rigs['DamBurst_Rig']; clip = [(leak, 'DamLeak_Run', (t - 35) * FPS + 1)] if t < 38.6 else [(leak, 'DamLeak_Loop', (t - 38.6) * FPS + 1), (burst, 'DamBurst_Break', (t - 38.6) * FPS + 1)]
         for o in piece: o.hide_render = t < 38.6 and 'Burst' in o.name
