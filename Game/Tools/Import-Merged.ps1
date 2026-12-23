@@ -1,12 +1,14 @@
 <#
 .SYNOPSIS
   Rebuilds the merged towers from the art: models, movements and what the car bumps into. Import-Art.ps1 has to have run once before.
+.PARAMETER Anew
+  Imports everything again, not only what is new. For when the import itself has changed.
 .EXAMPLE
   .\Import-Merged.ps1                         # everything that changed
   .\Import-Merged.ps1 -Step export            # only one of: export (Blender), bake (Python), import (Unreal)
   .\Import-Merged.ps1 -Files slushie-machine  # exports only this model again, then bakes and imports all
 #>
-param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @())
+param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @(), [switch]$Anew)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
@@ -22,6 +24,7 @@ if ($Step -in 'all', 'bake') {
   python -X utf8 (Join-Path $PSScriptRoot 'bake_merged.py') $glb (Join-Path $cache 'merged\baked'); if ($LASTEXITCODE) { throw 'Could not bake the merged towers.' }
 }
 if ($Step -in 'all', 'import') {
+  $env:WB_ANEW = if ($Anew) { '1' } else { '' }
   $Engine = Find-Engine $Engine
   $env:WB_ART = $Art; $log = Join-Path $Game 'Saved\Logs\ImportMerged.log'
   if (Test-Path $log) { Remove-Item $log }

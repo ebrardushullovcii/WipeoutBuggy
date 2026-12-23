@@ -2,7 +2,7 @@
 
 **Research, 23 December 2026.** Read on `main` at `4320aa5` and `package-c` at `3ff9e6b`.
 
-**Since then:** numbers 1 and 2 of the list are a patch, see [version-check.md](version-check.md). Numbers 3 and 5 onward are only ideas.
+**Since then:** numbers 1 and 2 of the list are a patch, see [version-check.md](version-check.md). Numbers 5 and 6 are built, see [play-log.md](play-log.md). Number 3 and the rest are only ideas.
 
 ## In short
 

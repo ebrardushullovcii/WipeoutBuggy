@@ -85,7 +85,7 @@ def make_finale():
         for k, v in dict(Painted=1 if s['painted'] else 0, Rough=s['rough'], Metal=s['metal'] if s.get('orm') else 0, Glow=min(max(s['glow'], .16 if water else .06), 3), Run=.35 if water else 0).items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
         MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*s['color'][:3], 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
     files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb')))
-    for f in files: plain_mesh(f, dest, dict(Great_Wave=kinds['M_GreatWave']) if 'GreatWave' in f else mats, True)
+    plain_meshes([f for f in files if 'GreatWave' in f], dest, dict(Great_Wave=kinds['M_GreatWave']), True); plain_meshes([f for f in files if 'GreatWave' not in f], dest, mats, True)
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'finale.json'), DATA)
     say('finale', len(files), 'meshes,', len(mats), 'materials')
 

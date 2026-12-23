@@ -1,11 +1,13 @@
 <#
 .SYNOPSIS
   Rebuilds the models, movements and sounds of the car's weapons and the loot from the art. Import-Art.ps1 has to have run once before.
+.PARAMETER Anew
+  Imports everything again, not only what is new. For when the import itself has changed.
 .EXAMPLE
   .\Import-Weapons.ps1               # everything that changed
   .\Import-Weapons.ps1 -Step export  # only one of: export (Blender), bake (Python), import (Unreal)
 #>
-param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @(), [string]$Stages = 'weapons,sounds,finds,tricks')
+param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @(), [string]$Stages = 'weapons,sounds,finds,tricks', [switch]$Anew)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
@@ -42,6 +44,7 @@ if ($Step -in 'all', 'bake') {
   if (Test-Path (Join-Path $cache 'enemies\*.glb')) { & (Join-Path $PSScriptRoot 'Import-Enemies.ps1') -Step bake -Art $Art }
 }
 if ($Step -in 'all', 'import') {
+  $env:WB_ANEW = if ($Anew) { '1' } else { '' }
   $Engine = Find-Engine $Engine
   Build-Content $Engine $Art $Stages 'ImportWeapons'
 }
