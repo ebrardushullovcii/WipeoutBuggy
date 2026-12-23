@@ -321,8 +321,18 @@ Maps are big, with rolling natural hills. They shouldn't be flat with ramps on t
 - **Ramps work from every side,** and ramps and bridges are wide.
 - **Ships and other big things** are easy to jump onto at full speed, with a way off at the other end.
 - **Water looks like water:** clear in the shallows, deeper and bluer farther out. Birds fly.
+- **Your car can surf.** At speed it skims over any water on its roof surfboard. When it gets slow, it sinks, and the shore gives it back.
 
 Falling into a gorge or off the edge should never feel like a punishment. There's always a quick and obvious way back.
+
+**The last wave at the giant dam has it all:**
+
+1. **All four old bosses come back** to help their king, each with 30% of their health.
+2. **The lake comes back twice,** when the king falls below 66% and 33%. It rises to 10 m within 2 seconds, stays for 8 and drains in 2. That's when you need to surf.
+3. **The last ride counts:** along the way there are surfers and rings to collect by steering, all of them extra garage points. You still can't fail.
+4. **The dam bursts behind you:** cracks first, then water shoots through, and it breaks as you fly off the top.
+
+Every step of the king's entrance and the last ride is in [art/map-dam/finale.md](../art/map-dam/finale.md).
 
 **Hidden around the map**
 
