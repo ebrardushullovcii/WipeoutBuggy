@@ -4,6 +4,7 @@
 #include "GameData.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
+#include "NewerEnemies.h"
 #include "RoadMap.h"
 #include "WalkGrid.h"
 #include "Crowd.generated.h"
@@ -194,6 +195,10 @@ public:
 	float LeftToTank(const FSurfer& S) const;
 	/** Walks over the open ground instead of along a road. Along doesn't change for these, so never put them somewhere by it. */
 	bool IsOffRoad(const FSurfer& S) const { return OnTheWay(S) == ESurferMood::Roam; }
+	/** On the own feet to the tank, on whichever way, and nothing else in mind. */
+	static bool IsWalking(const FSurfer& S) { return S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam; }
+	/** Lets them go on from wherever they are: over the open ground, or back to the closest bit of their road within so many metres. */
+	void WalkOn(FSurfer& S, float Window = 60.f) { if (!IsOffRoad(S)) S.Along = Nearest(S, Window); SetMood(S, OnTheWay(S)); }
 	/** Wherever they land now, they have so many metres more to go. For everybody who is thrown or carried to BackFrom(). */
 	void SetBack(FSurfer& S, float Metres) const { S.Tower = INDEX_NONE; if (!IsOffRoad(S)) S.Along = FMath::Max(S.Along - Metres, 0.f); }
 	/** Runs back towards the beach for a while. False if this one can't or won't. */
@@ -257,6 +262,8 @@ public:
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
 
+	/** The rubber surfer, the leader, the chain and the tough ones. */
+	FNewerEnemies Newer;
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	/** The share of basic surfers that leaves the roads, how far around the tank they go in degrees, how long a detour may be, how many share a plan, and how much they weave. */

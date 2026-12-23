@@ -72,6 +72,10 @@ The short list of 5 waves only has normal surfers. Switch to all 15 waves on the
 - **Car hunters:** only want you. Your car is faster, so one alone is harmless, but they come in packs and cut off your way.
 - **Kite surfers:** fly straight to the tank. Jump into them, or let the giant fan blow them down.
 - **Crowd carriers:** nine small surfers in one coat. They all jump out when you beat it.
+- **Rubber surfers:** wear all their swim rings at once. Small hits bounce off and water does almost nothing. Use lightning, fire, strong hits or your car.
+- **Leaders:** carry a chest on their back. Beat one and it's yours. If he reaches the tank, it's gone.
+- **Chains:** run around your car, join hands and close the ring. Jump out, or drive through the one who needs the toilet.
+- **Tough surfers:** water wings and pool noodles mean tough, a cooking pot on the head means very tough.
 - **Surf van:** the boss halfway. It stops to let surfers out, and it rams you. When it stops turning, get out of its way.
 - **Board giant:** the last boss. His board takes most of the damage from the front. Ram him from behind to stun him.
 
@@ -125,6 +129,7 @@ Blue lines differ from the default.
 | Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, 5,000 XP |
 | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
 | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
@@ -158,6 +163,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
 | Only the cars changed | `.\Import-Art.ps1 -Only cars` |
+| Rubber surfers, leaders, chains or their gear changed | `.\Import-Enemies.ps1` |
 | New drivers | `.\Import-Art.ps1 -Only drivers` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
