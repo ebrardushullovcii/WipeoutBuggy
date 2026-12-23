@@ -22,7 +22,7 @@ He was the catch of the day in 1987. Nobody dared to order him, so he grew, and 
 | **Armor** | On his wheels he takes half of all damage, from every side |
 | **Weak spot** | His hot pink belly. It only shows when he has tipped over |
 
-**How you beat him.** Ram him from the side at 36 km/h or more, and the trolley rolls 18 m away from you. If he rolls into a tower, a wall or anything else solid, **he tips over for 6 seconds and takes double damage.** Then he can't tip again for 12 seconds. Towers do it without you: a water cannon or a fan rolls him 6 m. While he rolls, he flattens his own surfers.
+**How you beat him.** Ram him from the side at 36 km/h or more, and the trolley rolls 18 m away from you. If he rolls into a tower, a wall or anything else solid, **he tips over for 6 seconds and takes double damage.** Then he can't tip again for 12 seconds. Towers do it without you: a water cannon or a fan rolls him 6 m, every 10 seconds at most. While he rolls, he flattens his own surfers.
 
 **His attacks**
 
@@ -30,7 +30,7 @@ He was the catch of the day in 1987. Nobody dared to order him, so he grew, and 
 |---|---|---|
 | **Snip** | One claw goes up and clacks twice, 1.3 s | It snaps shut 12 m in front of him, 5 m wide. 16 damage and a toss. 45 to a tower |
 | **Butter** | He tips the gravy boat, 1.2 s. Every 15 s | A golden puddle, 10 m wide, for 10 s. Cars slide on it, surfers slide forward on it. He rolls twice as far on it, so it helps you too |
-| **Room service**, below 66% | He rings the bell three times, 1.5 s. Every 22 s | Six waiters run to him with trays. Each one who arrives heals him by 2%. Stop them |
+| **Room service**, below 66% | He rings the bell three times, 1.5 s. Every 22 s | Six waiters run to him with trays. Each one who arrives heals him by 1%, but never back over the two thirds or the third he is already below. Stop them |
 
 **The three phases:** first there are blue rubber bands on both claws, so a snip is only a bonk. Below 66%, the left one snaps off and he starts to ring for waiters. Below 33%, both are gone, he snips twice in a row, and the trolley has lost a wheel, so every bump rolls him half as far again.
 
@@ -81,7 +81,7 @@ He was the catch of the day in 1987. Nobody dared to order him, so he grew, and 
 | `Stunned` | 60, loop | Upright, spiral eyes, feelers droop |
 | `Wipeout` | 180 | The end from above. **Switch to step 3 on frame 70**, when the lid falls. It lifts on frame 140 |
 
-**Separate models:** `butter` (a flat golden puddle, 10 m, 600 triangles), `waiter-tray` (a small tray with a lid that a normal surfer holds, 500), `rubber-band` (snapped, to fly away, 200).
+**Separate models,** named in the game `Thermidor_Butter`, `Thermidor_Tray` and `Thermidor_BowTie` (for the waiters): `butter` (a flat golden puddle, 10 m, 600 triangles), `waiter-tray` (a small tray with a lid that a normal surfer holds, 500), `rubber-band` (snapped, to fly away, 200).
 
 **At the towers**
 

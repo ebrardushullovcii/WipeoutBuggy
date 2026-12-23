@@ -31,6 +31,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
 | [new-enemies.md](new-enemies.md) | Ten more enemies, with [models](new-enemies/models.md) |
+| [new-bosses.md](new-bosses.md) | Five more bosses for the next five maps, with a modelling brief each and [the game code](new-bosses/game-code.md) |
 | [weapon-evolutions.md](weapon-evolutions.md) | The mini evolution of all 27 weapons |
 | [merge-effects.md](merge-effects.md) | One big effect for every merged weapon |
 | [more-effects.md](more-effects.md) | Five more effects, with [models](more-effects/models.md) |

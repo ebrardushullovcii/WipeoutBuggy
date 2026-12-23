@@ -29,3 +29,125 @@ SurferKing_Step1,SurferKing,FirstStepBelow,0.66,Below this share of health his r
 SurferKing_Step2,SurferKing,AngryBelow,0.33,Below this share of health he loses the robe and gets angry
 SurferKing_AngryWave,SurferKing,AngryWaveEverySeconds,10,Time between big waves when he is angry
 SurferKing_AngryDrop,SurferKing,AngryDropCount,8,Surfers per drop when he is angry
+LordThermidor_WheelsTaken,LordThermidor,WheelsTaken,0.5,Share of damage taken while he is on his wheels
+LordThermidor_BellyTaken,LordThermidor,BellyTaken,2,Times the damage taken while he lies on his back
+LordThermidor_BellySeconds,LordThermidor,BellySeconds,6,Seconds on his back
+LordThermidor_TipRest,LordThermidor,TipRest,12,Seconds until he can tip over again
+LordThermidor_RollFrom,LordThermidor,RollFrom,10,The car has to hit his side at least this fast (m/s)
+LordThermidor_RollCar,LordThermidor,RollCar,18,How far the car makes him roll (m)
+LordThermidor_RollWater,LordThermidor,RollWater,6,How far water and wind make him roll (m)
+LordThermidor_RollRest,LordThermidor,RollRest,10,Seconds until water and wind can roll him again
+LordThermidor_RollLean,LordThermidor,RollLean,14,How far he rolls for every 6 degrees the deck leans (m)
+LordThermidor_RollButter,LordThermidor,RollButter,2,Times the distance he rolls on butter
+LordThermidor_RollBroken,LordThermidor,RollBroken,1.5,Times the distance he rolls below a third of his health
+LordThermidor_RollDamage,LordThermidor,RollDamage,60,Damage to every surfer he rolls over
+LordThermidor_SnipEvery,LordThermidor,SnipEvery,5,Seconds between two snips
+LordThermidor_SnipReach,LordThermidor,SnipReach,12,How far a snip reaches (m)
+LordThermidor_SnipDamage,LordThermidor,SnipDamage,16,Damage to the car if the claw hits
+LordThermidor_SnipTower,LordThermidor,SnipTower,45,Damage to every tower the claw hits
+LordThermidor_ButterEvery,LordThermidor,ButterEvery,15,Pours a puddle of melted butter this often in seconds
+LordThermidor_ButterSeconds,LordThermidor,ButterSeconds,10,Seconds a puddle stays
+LordThermidor_ButterWide,LordThermidor,ButterWide,10,Width of a puddle (m)
+LordThermidor_ButterGrip,LordThermidor,ButterGrip,0.25,Share of the tires' grip on butter
+LordThermidor_ButterSpeed,LordThermidor,ButterSpeed,3,Surfers on butter are this much faster (m/s)
+LordThermidor_RingEvery,LordThermidor,RingEvery,22,Rings for waiters this often in seconds. Starts below two thirds of his health
+LordThermidor_Waiters,LordThermidor,Waiters,6,Waiters who come when he rings
+LordThermidor_WaiterHeals,LordThermidor,WaiterHeals,0.01,Share of his health that every waiter gives back who gets there
+BigBrenda_BehindTaken,BigBrenda,BehindTaken,1.3,Times the damage taken from behind
+BigBrenda_LineLength,BigBrenda,LineLength,14,How long the straight line in front of her has to be (m)
+BigBrenda_LineSpeed,BigBrenda,LineSpeed,12,How fast you have to drive it (m/s)
+BigBrenda_LineWithin,BigBrenda,LineWithin,12,How far from her beak the line may be (m)
+BigBrenda_StareSeconds,BigBrenda,StareSeconds,5,Seconds she stares at the line
+BigBrenda_StareTaken,BigBrenda,StareTaken,1.75,Times the damage taken while she stares
+BigBrenda_StareRest,BigBrenda,StareRest,14,Seconds until another line works
+BigBrenda_EggEvery,BigBrenda,EggEvery,12,Lays eggs this often in seconds
+BigBrenda_EggsMost,BigBrenda,EggsMost,5,Eggs on the map at once
+BigBrenda_EggRolls,BigBrenda,EggRolls,16,How far an egg rolls at most (m)
+BigBrenda_EggHatches,BigBrenda,EggHatches,9,Seconds until an egg hatches
+BigBrenda_EggSurfers,BigBrenda,EggSurfers,6,Small surfers in every egg
+BigBrenda_EggXp,BigBrenda,EggXp,12,XP for an omelette
+BigBrenda_PeckEvery,BigBrenda,PeckEvery,6,Seconds between two rows of three pecks
+BigBrenda_PeckDamage,BigBrenda,PeckDamage,8,Damage to the car for every peck
+BigBrenda_PeckTower,BigBrenda,PeckTower,18,Damage to a tower for every peck
+BigBrenda_FlapEvery,BigBrenda,FlapEvery,18,Flaps this often in seconds. Starts below two thirds of her health
+BigBrenda_FlapReach,BigBrenda,FlapReach,26,How far the wind reaches (m)
+BigBrenda_FlapPush,BigBrenda,FlapPush,18,How hard the wind pushes the car (m/s2)
+BigBrenda_LiftDamage,BigBrenda,LiftDamage,0.06,Share of her health she loses when a UFO drops her. Drive one full circle around her in the corn
+BigBrenda_LastHaste,BigBrenda,LastHaste,1.25,Times her speed below a third of her health
+ExcessBaggage_BigUntil,ExcessBaggage,BigUntil,0.5,The big suitcase bursts at this share of health
+ExcessBaggage_MiddleUntil,ExcessBaggage,MiddleUntil,0.18,The middle one bursts at this share of health
+ExcessBaggage_MiddleSpeed,ExcessBaggage,MiddleSpeed,4.2,Speed of the middle one (m/s)
+ExcessBaggage_SmallSpeed,ExcessBaggage,SmallSpeed,10,Speed of the small one (m/s)
+ExcessBaggage_MiddleHits,ExcessBaggage,MiddleHits,0.6,Share of the big one's damage to tank and towers that the middle one does
+ExcessBaggage_SmallHits,ExcessBaggage,SmallHits,0.25,Share of the big one's damage to the tank that the small one does
+ExcessBaggage_PackEvery,ExcessBaggage,PackEvery,14,Packs a tower this often in seconds
+ExcessBaggage_PackSeconds,ExcessBaggage,PackSeconds,15,Seconds a tower stays packed. Bump into it to free it
+ExcessBaggage_PackWithin,ExcessBaggage,PackWithin,60,How far it throws a suitcase (m)
+ExcessBaggage_PackMost,ExcessBaggage,PackMost,2,Packed towers at once
+ExcessBaggage_TimberEvery,ExcessBaggage,TimberEvery,9,Seconds between two falls of the big one
+ExcessBaggage_TimberDamage,ExcessBaggage,TimberDamage,22,Damage to the car when the big one falls on it
+ExcessBaggage_TimberTower,ExcessBaggage,TimberTower,50,Damage to every tower the big one falls on
+ExcessBaggage_TimberSeconds,ExcessBaggage,TimberSeconds,3,Seconds the big one lies there
+ExcessBaggage_TimberTaken,ExcessBaggage,TimberTaken,1.5,Times the damage taken while it lies there
+ExcessBaggage_LaundryEvery,ExcessBaggage,LaundryEvery,9,Seconds between two loads of laundry from the middle one
+ExcessBaggage_Socks,ExcessBaggage,Socks,10,Socks per load
+ExcessBaggage_SockDamage,ExcessBaggage,SockDamage,3,Damage to the car for every sock
+ExcessBaggage_SockSlows,ExcessBaggage,SockSlows,0.04,Every sock on the car takes this share of its speed
+ExcessBaggage_SockSeconds,ExcessBaggage,SockSeconds,5,Seconds a sock sticks
+ExcessBaggage_SmallRam,ExcessBaggage,SmallRam,0.34,Share of the small one's health that every ram takes
+ExcessBaggage_ZigzagWide,ExcessBaggage,ZigzagWide,3.5,How far the small one swerves to each side (m)
+ExcessBaggage_ZigzagPace,ExcessBaggage,ZigzagPace,3.2,How quickly the small one swerves
+ExcessBaggage_BiteEvery,ExcessBaggage,BiteEvery,7,Seconds between two bites of the small one
+ExcessBaggage_BiteDamage,ExcessBaggage,BiteDamage,5,Damage to the car for a bite
+ExcessBaggage_HangSeconds,ExcessBaggage,HangSeconds,8,The small one hangs on the bumper this long at most. Drift or jump to lose it
+ExcessBaggage_HangDamage,ExcessBaggage,HangDamage,1,Damage to the car every second while it hangs there
+ExcessBaggage_MiddleNotices,ExcessBaggage,MiddleNotices,4,The middle one gets off a belt that runs back after this many seconds
+ExcessBaggage_ShellSeconds,ExcessBaggage,ShellSeconds,60,Seconds the empty suitcases stay. The big one is a ramp
+CuckooKlaus_HandSeconds,CuckooKlaus,HandSeconds,12,Seconds the big hand needs for one round. Then he strikes
+CuckooKlaus_PunchDamage,CuckooKlaus,PunchDamage,14,Damage to the car for every punch
+CuckooKlaus_PunchTower,CuckooKlaus,PunchTower,40,Damage to every tower a punch hits
+CuckooKlaus_PunchReach,CuckooKlaus,PunchReach,18,How far the cuckoo flies out (m)
+CuckooKlaus_PendulumRest,CuckooKlaus,PendulumRest,6,Seconds until the pendulum can be hit again
+CuckooKlaus_BackfireLast,CuckooKlaus,BackfireLast,4,Hit the pendulum in the last seconds before he strikes and it backfires. This many seconds
+CuckooKlaus_BackfireDamage,CuckooKlaus,BackfireDamage,0.05,Share of his health a backfire takes
+CuckooKlaus_DizzySeconds,CuckooKlaus,DizzySeconds,4,Seconds he is dizzy after a backfire
+CuckooKlaus_DizzyTaken,CuckooKlaus,DizzyTaken,1.75,Times the damage taken while he is dizzy
+CuckooKlaus_BootEvery,CuckooKlaus,BootEvery,7,Seconds between two stomps
+CuckooKlaus_BootReach,CuckooKlaus,BootReach,6,How far a stomp reaches (m)
+CuckooKlaus_BootDamage,CuckooKlaus,BootDamage,12,Damage to the car for a stomp
+CuckooKlaus_MidnightReach,CuckooKlaus,MidnightReach,24,Midnight makes towers this close stop shooting (m). Every fourth strike below two thirds of his health
+CuckooKlaus_MidnightSeconds,CuckooKlaus,MidnightSeconds,3,Seconds those towers don't shoot
+CuckooKlaus_MidnightSurfers,CuckooKlaus,MidnightSurfers,10,Surfers who come out of the small doors at midnight
+CuckooKlaus_SnowSeconds,CuckooKlaus,SnowSeconds,8,Seconds he stands still after an avalanche
+CuckooKlaus_FaceAhead,CuckooKlaus,FaceAhead,3.2,Place of the clock face: ahead of his hat (m)
+CuckooKlaus_FaceBelowHat,CuckooKlaus,FaceBelowHat,6.3,Place of the clock face: below his hat (m)
+PlanetGouda_RingPieces,PlanetGouda,RingPieces,10,Things in her ring
+PlanetGouda_RingLast,PlanetGouda,RingLast,14,Things in her two rings below a third of her health
+PlanetGouda_RingHolds,PlanetGouda,RingHolds,4,The ring protects her as long as it has this many things
+PlanetGouda_RingTaken,PlanetGouda,RingTaken,0.4,Share of damage taken while the ring protects her
+PlanetGouda_PieceHealth,PlanetGouda,PieceHealth,0.04,Every hit worth this share of her health breaks a thing out of the ring
+PlanetGouda_RingWide,PlanetGouda,RingWide,12.5,How far from her middle the ring runs (m)
+PlanetGouda_RingTilt,PlanetGouda,RingTilt,25,How many degrees the ring tilts
+PlanetGouda_RingTurns,PlanetGouda,RingTurns,0.45,How fast the ring turns
+PlanetGouda_RingTouch,PlanetGouda,RingTouch,3.2,How close the car has to get to break a thing (m)
+PlanetGouda_RingXp,PlanetGouda,RingXp,5,XP for every thing the car breaks
+PlanetGouda_BellySeconds,PlanetGouda,BellySeconds,8,Seconds she holds her belly when the ring is gone
+PlanetGouda_BellyTaken,PlanetGouda,BellyTaken,1.5,Times the damage taken while she holds her belly
+PlanetGouda_InhaleEvery,PlanetGouda,InhaleEvery,17,Breathes in this often in seconds. Twice as often below a third of her health
+PlanetGouda_InhaleSeconds,PlanetGouda,InhaleSeconds,3,Seconds she breathes in
+PlanetGouda_InhaleReach,PlanetGouda,InhaleReach,40,How far she pulls (m)
+PlanetGouda_InhalePull,PlanetGouda,InhalePull,11,How hard she pulls the car (m/s2)
+PlanetGouda_InhaleCatches,PlanetGouda,InhaleCatches,3,Surfers she catches at most when she breathes in. Each one fills a gap in the ring
+PlanetGouda_MouthDamage,PlanetGouda,MouthDamage,18,Damage to the car in front of her mouth
+PlanetGouda_SwingFaster,PlanetGouda,SwingFaster,0.4,The car gets this much faster when it flies past her side while she breathes in
+PlanetGouda_SwingSeconds,PlanetGouda,SwingSeconds,2,Seconds that lasts
+PlanetGouda_BurpReach,PlanetGouda,BurpReach,30,How far a burp reaches (m)
+PlanetGouda_BurpDamage,PlanetGouda,BurpDamage,8,Damage to the car for a burp
+PlanetGouda_BurpTowerReach,PlanetGouda,BurpTowerReach,18,A burp hits towers this close (m)
+PlanetGouda_BurpTower,PlanetGouda,BurpTower,30,Damage to those towers
+PlanetGouda_HopEvery,PlanetGouda,HopEvery,16,Hops this often in seconds. Starts below two thirds of her health
+PlanetGouda_HopFar,PlanetGouda,HopFar,40,How far she hops along her road (m)
+PlanetGouda_HopSeconds,PlanetGouda,HopSeconds,3.5,Seconds she is in the air
+PlanetGouda_HopReach,PlanetGouda,HopReach,14,She hits everything this close to where she lands (m)
+PlanetGouda_HopDamage,PlanetGouda,HopDamage,24,Damage to the car when she lands
+PlanetGouda_HopTower,PlanetGouda,HopTower,50,Damage to towers when she lands

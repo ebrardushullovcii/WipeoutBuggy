@@ -18,6 +18,8 @@ Each one belongs to one of [the next five maps](next-maps.md) and is its last bo
 
 *Concept pictures from simple shapes. The finished models follow, one job per boss.*
 
+**The game code is written:** [how to put it in and try it](new-bosses/game-code.md). Never compiled in Unreal yet.
+
 ## No two play the same
 
 | Boss | What only he does | What you do | How towers beat him without you |

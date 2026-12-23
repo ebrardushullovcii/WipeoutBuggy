@@ -1,6 +1,6 @@
 # Ten new enemies
 
-**Decided by the owner on 23 December 2026:** the game gets about 20 normal enemies instead of 10, and it stays at five bosses.
+**Decided by the owner on 23 December 2026:** the game gets about 20 normal enemies instead of 10. Later that day the bosses went from five to ten, see [new-bosses.md](new-bosses.md).
 
 **Everything else here is our suggestion:** which ten, their names, waves and every number. Nobody has played with them. The numbers were only tried in the simulation.
 
@@ -21,7 +21,7 @@ The looks, sizes and movements for whoever models them are in [new-enemies/model
 - **Four more have models, but no waves, numbers or code:** rubber surfer, surfer leader, surfer chain, and tough surfers in gear.
 - **All ten together have eight different jobs:** walk and hit (surfer, small and tough ones), smash towers, hunt the car, fly, burst into many, shrug off small hits, carry a prize, trap the car.
 - **Seven of those eight walk up to something and hit it.** Nobody attacks from far away, helps the others, takes something from you or switches a tower off.
-- **Bosses:** five for six places. The shark rider is Redwater's last boss and also the dam's halfway boss. That's fine for now.
+- **Bosses:** five for six places on the first three maps. The shark rider is Redwater's last boss and also the dam's halfway boss. [new-bosses.md](new-bosses.md) suggests the board giant for the dam instead.
 
 **Next to other games:** Bloons TD 6 has few shapes, but nearly every one [asks for a different answer](https://tvtropes.org/pmwiki/pmwiki.php/Characters/BloonsTowerDefenseBloons): some can't be seen by most towers, some can't be frozen, blown up or pierced, some grow back. Vampire Survivors has [hundreds of enemies](https://vampire-survivors.fandom.com/wiki/Enemies), but most just walk at you, and the crowd is the challenge. This game has both a crowd and towers, so it needs the first kind of variety more than the second.
 
@@ -218,7 +218,7 @@ To try it: apply `sim-roam.patch` as described in [enemies-off-road.md](enemies-
 
 ## Thought about and left out
 
-- **Another boss.** The owner says five are enough. If the dam should get its own halfway boss one day: the king's royal taster, who drinks your tank from 50 m away through a giant bendy straw, until you drive through the straw.
+- **Another boss for the dam.** The five new bosses belong to the next five maps. If the dam should get its own halfway boss one day: the king's royal taster, who drinks your tank from 50 m away through a giant bendy straw, until you drive through the straw.
 - **Surfers under an upside-down rowing boat,** safe from towers until you land on them. Good, but too close to the cardboard sneak and the board giant. The first one to add if there should be an eleventh.
 - **Someone who heals others.** The worried mum does the same job, and gear is easier to see than health.
 - **Swimmers.** They'd only fit where there's water, and it's still open whether cars keep surfing on all water.

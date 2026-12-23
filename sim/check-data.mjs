@@ -292,7 +292,7 @@ else {
   const groups = new Set(soundRows.map(s => s.Group.toLowerCase())), group = (t, r, g) => { if (!groups.has(g.toLowerCase())) missing(t, r, `It has no sounds: art/sound/sounds.csv has no Group "${g}".`, 'Add them, or use this DisplayName as their Group.'); };
   for (const t of table('towers')) group('towers', t, t.DisplayName); for (const c of table('cars')) group('cars', c, c.Name === 'Buggy' ? 'Buggy' : `Car: ${c.DisplayName.toLowerCase()}`); for (const e of table('enemies')) if (e.Kind === 'Boss') group('enemies', e, `Boss: ${e.DisplayName.toLowerCase()}`);
   // What the game's code plays: an event from the list in SoundBoard.cpp, which may only name sounds that exist, or a sound by its own name.
-  const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1];
+  const cues = /Cues\(\)\s*\{([\s\S]*?)\n\t\}/.exec(code['SoundBoard.cpp'] ?? '')?.[1]?.replace(/#include "(\w+\.inl)"/g, (_, f) => code[f] ?? '');
   if (!cues) skipped.push('which sounds the game plays, because Cues() in SoundBoard.cpp looks different now');
   else {
     for (const [, n] of cues.matchAll(/TEXT\("(\w+)"\)/g)) need(sound.has(n), 'Game/Source/WipeoutBuggy/SoundBoard.cpp', `It plays "${n}", which isn't in art/sound/sounds.csv.`, typo(n, sound.keys()) ? `Did you mean "${typo(n, sound.keys())}"?` : 'Add the sound, or play another one.');

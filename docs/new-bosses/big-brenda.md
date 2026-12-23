@@ -80,7 +80,7 @@ It's a real thing that hens stare at a line drawn in front of their beak and for
 | `Lifted` | 90, once | The UFO tries: feet off the ground from 20 to 60, legs run, drops on frame 64 |
 | `Wipeout` | 190 | The end from above. **Switch to step 3 on frame 60**, on her back on frame 96. The egg opens on frame 150 |
 
-**Separate models:** `egg` with the clips `Wobble` (30, loop) and `Hatch` (24), white with teal and orange flowers, 900 triangles. `omelette`, flat, 3 m, 400. `feather`, 60.
+**Separate models,** named in the game `Brenda_Egg`, `Brenda_Egg_Cracked`, `Brenda_Shell` and `Brenda_Omelette`: an `egg`, once whole and once with cracks, plus half a shell. The code makes it wobble. White with teal and orange flowers, 900 triangles. `omelette`, flat, 3 m, 400. `feather`, 60.
 
 **At the towers**
 

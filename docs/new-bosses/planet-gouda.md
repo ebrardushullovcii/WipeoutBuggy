@@ -84,7 +84,7 @@ The moon is made of cheese, and somebody had to notice. Gouda arrived as a mouse
 | `Wipeout` | 150 | Hiccup on 20, swells up until 60. **Leaves on frame 64**, and shrinks to nothing. The game flies her in loops |
 | `Tiny_Land`, `Tiny_Loop` | 60, 60 loop | Step 3: falls into the dust, finds a crumb, nibbles |
 
-**Separate models:** the ten ring pieces, 1.5 to 2.6 m, 300 to 900 triangles each, on one shared 1024 picture. `kelvin-in-orbit`: use the clip `Float` of [King Kelvin](../../art/bosses/surfer-king/README.md), nothing new.
+**Separate models:** the ten ring pieces ([their names in the game](game-code.md#the-models)), 1.5 to 2.6 m, 300 to 900 triangles each, on one shared 1024 picture. `kelvin-in-orbit`: use the clip `Float` of [King Kelvin](../../art/bosses/surfer-king/README.md), nothing new.
 
 **At the towers**
 

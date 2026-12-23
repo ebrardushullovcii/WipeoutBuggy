@@ -63,9 +63,9 @@ He hung in the lobby of Hotel Igloo and was five minutes early for forty years. 
 
 ## What to make
 
-**Bones, about 42:** root, case, roof, two eyes, two lids, two brows, jaw, `hand_big`, `hand_small`, small door, folding arm of four, glove, cuckoo with head and wings, two big doors, stage, two chains of two with cones, two legs of three, pendulum, three springs, chimney.
+**Bones, about 40:** root, case, roof, two eyes, two lids, two brows, jaw, small door, folding arm of four, glove, cuckoo with head and wings, two big doors, stage, two chains of two with cones, two legs of three, pendulum, three springs, chimney.
 
-**The two hands belong to the game.** Leave `hand_big` and `hand_small` still in every clip. The code turns them, because they show the real time to the next strike.
+**The two hands are two loose models,** `Klaus_Hand_Big` and `Klaus_Hand_Small`. They point up, and 0 is the middle of the face. The code hangs them on his face and turns them, because they show the real time to the next strike. So don't put any hands on the body, except on the beaten one, and write down where the middle of the face is, measured from `Point_Hat`.
 
 | Clip | Frames | What happens |
 |---|---:|---|

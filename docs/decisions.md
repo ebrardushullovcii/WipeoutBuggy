@@ -22,7 +22,7 @@ What's decided about the game, and what's still open. Read this before you chang
    | Cars | 5 | 10 |
    | Towers | 10, with Max Volume | More. No number from the owner, agents aim for 15 |
    | Drivers | 10 | 10 |
-   | Bosses | 5 | 10. New, because of the many maps |
+   | Bosses | 5 | 10. New, because of the many maps. [Which five](new-bosses.md) is the agents' suggestion |
 
 3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
 
@@ -167,7 +167,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **The six finds:** shrines start only during a wave and pay once per round, but you can retry the sandcastle and the leap. Which blessings and curses the wheel has besides double jump and square wheels, where everything stands, that Gnorman is an extra tower card, and that the shopping cart drives like a light buggy. All in [finds.md](finds.md).
 - **Stars and prices:** how many stars each tower needs, and cars for 2,000 to 5,000 garage points.
 - **Losing:** after a lost race you just try again. A lost map still gives some garage points.
-- **Bosses:** which one comes on which map.
+- **Bosses:** which one comes on which map, and the five new ones that make it ten: Lord Thermidor (ship), Big Brenda (corn field), Excess Baggage (airport), Cuckoo Klaus (ski valley) and Planet Gouda (moon). Each is the last boss of its map, and each of the five old ones comes back once, halfway, in new clothes. Their names, looks, moves and every number are in [new-bosses.md](new-bosses.md). Nobody has played with them yet.
 - **The ten new enemies** that make it 20: which ones, their numbers, their waves and the order to build them, all in [new-enemies.md](new-enemies.md). Nobody has played with them yet.
 - **Five new towers** that make it 15: Auntie Ouch (traps that wait), Sublet (walks to the enemies), Tank Topps (makes surfers fight for you), Norbert (sends them the long way) and Clamantha (saves your XP). Which five, their numbers, looks, upgrades and merges are in [new-towers.md](new-towers.md). Nobody has played with them yet. With 15 towers not every team of four can merge any more, so eight more merged towers are suggested there.
 - **The five new effects** that make it 20: which ones, their numbers, and a second effect that opens nine of the merges, all in [more-effects.md](more-effects.md). Nobody has played with them yet.

@@ -79,21 +79,19 @@ That makes **8 maps and 7 races**.
 
 ## The bosses
 
-There are five bosses, and that stays. Each of the four older ones is the last boss of exactly one new map, in new clothes. No boss comes back on the very next map.
+**There will be ten bosses,** decided by the owner on 23 December in the evening. Each new map ends with one of its own that you've never seen, and each of the five old ones comes back exactly once, halfway, in new clothes. No boss comes back on the very next map. Which five and what they do is our suggestion, all in [new-bosses.md](new-bosses.md).
 
-| Map | Halfway | Last | Why it's funny here |
+| Map | Halfway, wave 8 | Last, wave 15 | Why it's funny here |
 |---|---|---|---|
-| The ship | Board giant | **Kite captain** | He's finally a captain. The ship has no wheel |
-| The corn | Surf van | **Shark rider** | You only see a fin above the corn |
-| The airport | Kite captain | **Board giant** | He's oversize baggage |
-| The ski valley | Shark rider | **Surf van** | It's a snowplough now. It makes things worse |
-| The moon | Kite captain | **King Kelvin** | He wears a goldfish bowl. The goldfish is upset |
+| The ship | Kite captain | **Lord Thermidor** | A captain at last, and then a lobster on a serving trolley. The deck leans, and he rolls away |
+| The corn | Surf van | **Big Brenda** | A prize hen as big as a barn, who hides eggs in the corn |
+| The airport | Board giant | **Excess Baggage** | OVERSIZE BAGGAGE, and then real baggage that packs your towers |
+| The ski valley | Shark rider | **Cuckoo Klaus** | A cuckoo clock on legs that strikes on the hour |
+| The moon | King Kelvin | **Planet Gouda** | He wears a goldfish bowl. She has eaten half the moon and has a ring |
 
-**The king has a running joke.** He lost his job when the dam burst. On each map before the moon you see him once, working: washing dishes on the ship, standing in for a scarecrow, waiting in the security line, teaching children to ski. On the moon he's king again, of nobody.
+**The king has a running joke.** He lost his job when the dam burst. On each map before the moon you see him once, working: washing dishes on the ship, standing in for a scarecrow, waiting in the security line, teaching children to ski. On the moon he's king again, of nobody. He loses in wave 8 and spends wave 15 in Gouda's ring, waving.
 
 This makes the fight on the moon the real end of the game. The one at the dam stays as it is.
-
-**Still missing:** the kite captain, surf van and shark rider need more health when they come last. That's a number, so it waits until the owner wants balancing.
 
 ## The surfers get dressed again
 
@@ -179,4 +177,4 @@ To run it: `pip install numpy scipy matplotlib numba`, then `python docs/next-ma
 
 - What the 20 new stars open. Towers shouldn't need more stars than today, because [new maps would then make things harder to get](progression.md). Tank hats and car looks would fit.
 - Whether the ship leans the picture, too, or only the car. Some people get seasick, so there should be a setting.
-- Whether the moon is really the end, or whether King Kelvin stays only at the dam.
+- Whether the moon is really the end, and whether King Kelvin may lose there a second time.

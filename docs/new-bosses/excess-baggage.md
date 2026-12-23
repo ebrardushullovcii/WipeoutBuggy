@@ -81,7 +81,7 @@ Inside each lid, hot pink quilted lining, socks and shirts hanging out. No real 
 
 `Souvenir`, `Wash`, `Refuse` and `Wrestled` are only needed for the big and the middle one, the middle ones with `Mid_` in front. If time is short, only the big one.
 
-**Separate models:** `packed-tower` (a suitcase that fits around a tower base of 8 × 8 × 14 m, teal with a yellow strap, clips `Snap` 18 and `Pop` 24, 3,000 triangles), `flying-case` (1.6 m, 500), `sock-ball` (0.5 m, 200), `empty-shell` (the open big case as a ramp of 25°, 2,500), `granny` (a static old lady with three clips is enough, or one of our passengers).
+**Separate models,** named in the game `Baggage_Case`, `Baggage_Flying`, `Baggage_Sock`, `Baggage_Shell_Big` and `Baggage_Shell_Middle`: `packed-tower` (a suitcase that fits around a tower base of 8 × 8 × 14 m, teal with a yellow strap, clips `Snap` 18 and `Pop` 24, 3,000 triangles), `flying-case` (1.6 m, 500), `sock-ball` (0.5 m, 200), `empty-shell` (the open big case as a ramp of 25°, 2,500), `granny` (a static old lady with three clips is enough, or one of our passengers).
 
 **At the towers**
 
