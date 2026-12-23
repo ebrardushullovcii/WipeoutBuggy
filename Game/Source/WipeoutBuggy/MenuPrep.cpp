@@ -15,8 +15,8 @@ namespace
 	struct FMapCard { FName Name; const TCHAR* Title; const TCHAR* Text; const TCHAR* Small; const TCHAR* Big; };
 	const FMapCard Maps[] = {
 		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Green hills, sandy beaches, and surfers arriving by ship."), TEXT("overview"), TEXT("overview") },
-		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("race-finish"), TEXT("race-finish") },
-		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), nullptr, nullptr } };
+		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("map-redwater"), TEXT("map-redwater") },
+		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), TEXT("map-dam"), TEXT("map-dam") } };
 	/** A map by the name on its card. */
 	FString TitleOf(FName Map) { for (const FMapCard& M : Maps) if (M.Name == Map) return M.Title; return FGameData::Get().Table("maps").Get(Map).Text("DisplayName"); }
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
