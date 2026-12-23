@@ -1,51 +1,51 @@
-Name,Mode,Wave,RoadsOpen,HealthMultiplier,DamageMultiplier,MapChests,StartingWeaponLevel,Theme
-N01,Normal,1,1,1.3,1.3,1,0,Warm-up on one road
-N02,Normal,2,1,1.56,1.3,1,0,More of the same
-N03,Normal,3,1,1.89,1.3,1,0,First tower breakers
-N04,Normal,4,2,2.21,1.3,2,0,A second road opens
-N05,Normal,5,2,2.6,1.37,1,0,First kite surfers
-N06,Normal,6,2,3.06,1.43,2,0,First car hunters
-N07,Normal,7,3,3.58,1.49,2,0,A third road and crowd carriers
-N08,Normal,8,3,4.16,1.56,1,0,Halfway boss
-N09,Normal,9,3,5.46,1.63,2,0,Kite surfers everywhere
-N10,Normal,10,3,7.02,1.69,1,0,Carriers and breakers
-N11,Normal,11,4,9.1,1.76,2,0,The fourth road and a pack of hunters
-N12,Normal,12,4,12,1.82,2,0,Heavy wave
-N13,Normal,13,4,15.3,1.89,2,0,Air raid
-N14,Normal,14,4,19.5,1.95,2,0,Everything at once
-N15,Normal,15,4,24.7,2.08,2,0,Final boss
-P01,Playtest,1,1,1,1,2,0,One road and one tower
-P02,Playtest,2,1,1.7,0.9,2,0,Bigger groups
-P03,Playtest,3,2,6,0.9,3,0,A second road opens
-P04,Playtest,4,3,10.5,0.8,4,0,A third road opens
-P05,Playtest,5,4,15,0.8,4,0,All four roads and a last rush for the tank
-R01,Redwater,1,1,1.54,1.3,1,0,Warm-up on the salt flats
-R02,Redwater,2,1,1.85,1.3,1,0,More of the same
-R03,Redwater,3,1,2.23,1.3,1,0,A windy day. The first kites already
-R04,Redwater,4,2,2.6,1.35,2,0,A second road and the first tower breakers
-R05,Redwater,5,2,3.07,1.4,1,0,The first geese
-R06,Redwater,6,2,3.6,1.46,2,0,Kites and breakers together
-R07,Redwater,7,3,4.24,1.52,2,0,A third road and crowd carriers
-R08,Redwater,8,3,4.88,1.6,1,0,Halfway boss in the sky
-R09,Redwater,9,3,6.47,1.67,2,0,Goose stampede
-R10,Redwater,10,3,8.27,1.73,1,0,Carriers and breakers
-R11,Redwater,11,4,10.81,1.8,2,0,The fourth road and a kite festival
-R12,Redwater,12,4,14.2,1.86,2,0,Heavy wave
-R13,Redwater,13,4,18.02,1.93,2,0,Stampede with air cover
-R14,Redwater,14,4,21.73,2,2,0,Everything at once
-R15,Redwater,15,4,25.97,2.08,2,0,Final boss under the sand
-D01,Dam,1,1,1.09,1.35,1,0,The lake is still full. One road along the shore
-D02,Dam,2,1,1.31,1.35,1,0,More of the same and the first breaker
-D03,Dam,3,1,1.57,1.38,1,0,Kites over the lake
-D04,Dam,4,2,1.82,1.42,2,0,The water drops. A second road opens
-D05,Dam,5,2,2.14,1.48,1,0,First carriers
-D06,Dam,6,2,2.53,1.54,2,0,Geese along the shore
-D07,Dam,7,3,2.94,1.6,2,0,The sunken town comes up and with it a third road
-D08,Dam,8,3,3.46,1.68,2,0,Halfway boss. The shark rider likes the shrinking lake
-D09,Dam,9,3,4.48,1.75,2,0,Kites everywhere
-D10,Dam,10,3,5.76,1.82,2,0,Carriers and breakers
-D11,Dam,11,4,7.55,1.88,2,0,The lake floor. The fourth road opens
-D12,Dam,12,4,9.86,1.95,2,0,Heavy wave
-D13,Dam,13,4,12.48,2.02,2,0,Air raid and a goose stampede
-D14,Dam,14,4,15.68,2.1,3,0,The last bit of water. Everybody at once
-D15,Dam,15,4,17.92,2.15,3,0,The surfer king on the ultimate wave
+Name,Mode,Wave,RoadsOpen,HealthMultiplier,DamageMultiplier,XpMultiplier,MapChests,StartingWeaponLevel,Theme
+N01,Normal,1,1,0.433,0.433,0.4,1,0,Warm-up on one road
+N02,Normal,2,1,0.52,0.433,0.4,1,0,More of the same
+N03,Normal,3,1,0.945,0.65,0.5,1,0,First tower breakers
+N04,Normal,4,2,1.473,0.867,0.667,2,0,A second road opens
+N05,Normal,5,2,2.6,1.37,1,1,0,First kite surfers
+N06,Normal,6,2,3.06,1.43,1,2,0,First car hunters
+N07,Normal,7,3,3.58,1.49,1,2,0,A third road and crowd carriers
+N08,Normal,8,3,4.16,1.56,1,1,0,Halfway boss
+N09,Normal,9,3,5.46,1.63,1,2,0,Kite surfers everywhere
+N10,Normal,10,3,7.02,1.69,1,1,0,Carriers and breakers
+N11,Normal,11,4,9.1,1.76,1,2,0,The fourth road and a pack of hunters
+N12,Normal,12,4,12,1.82,1,2,0,Heavy wave
+N13,Normal,13,4,15.3,1.89,1,2,0,Air raid
+N14,Normal,14,4,19.5,1.95,1,2,0,Everything at once
+N15,Normal,15,4,24.7,2.08,1,2,0,Final boss
+P01,Playtest,1,1,0.333,0.333,0.4,2,0,One road and one tower
+P02,Playtest,2,1,0.567,0.3,0.4,2,0,Bigger groups
+P03,Playtest,3,2,3,0.45,0.5,3,0,A second road opens
+P04,Playtest,4,3,10.5,0.8,1,4,0,A third road opens
+P05,Playtest,5,4,15,0.8,1,4,0,All four roads and a last rush for the tank
+R01,Redwater,1,1,0.513,0.433,0.4,1,0,Warm-up on the salt flats
+R02,Redwater,2,1,0.617,0.433,0.4,1,0,More of the same
+R03,Redwater,3,1,1.115,0.65,0.5,1,0,A windy day. The first kites already
+R04,Redwater,4,2,1.733,0.9,0.667,2,0,A second road and the first tower breakers
+R05,Redwater,5,2,3.07,1.4,1,1,0,The first geese
+R06,Redwater,6,2,3.6,1.46,1,2,0,Kites and breakers together
+R07,Redwater,7,3,4.24,1.52,1,2,0,A third road and crowd carriers
+R08,Redwater,8,3,4.88,1.6,1,1,0,Halfway boss in the sky
+R09,Redwater,9,3,6.47,1.67,1,2,0,Goose stampede
+R10,Redwater,10,3,8.27,1.73,1,1,0,Carriers and breakers
+R11,Redwater,11,4,10.81,1.8,1,2,0,The fourth road and a kite festival
+R12,Redwater,12,4,14.2,1.86,1,2,0,Heavy wave
+R13,Redwater,13,4,18.02,1.93,1,2,0,Stampede with air cover
+R14,Redwater,14,4,21.73,2,1,2,0,Everything at once
+R15,Redwater,15,4,25.97,2.08,1,2,0,Final boss under the sand
+D01,Dam,1,1,0.363,0.45,0.4,1,0,The lake is still full. One road along the shore
+D02,Dam,2,1,0.437,0.45,0.4,1,0,More of the same and the first breaker
+D03,Dam,3,1,0.785,0.69,0.5,1,0,Kites over the lake
+D04,Dam,4,2,1.213,0.947,0.667,2,0,The water drops. A second road opens
+D05,Dam,5,2,2.14,1.48,1,1,0,First carriers
+D06,Dam,6,2,2.53,1.54,1,2,0,Geese along the shore
+D07,Dam,7,3,2.94,1.6,1,2,0,The sunken town comes up and with it a third road
+D08,Dam,8,3,3.46,1.68,1,2,0,Halfway boss. The shark rider likes the shrinking lake
+D09,Dam,9,3,4.48,1.75,1,2,0,Kites everywhere
+D10,Dam,10,3,5.76,1.82,1,2,0,Carriers and breakers
+D11,Dam,11,4,7.55,1.88,1,2,0,The lake floor. The fourth road opens
+D12,Dam,12,4,9.86,1.95,1,2,0,Heavy wave
+D13,Dam,13,4,12.48,2.02,1,2,0,Air raid and a goose stampede
+D14,Dam,14,4,15.68,2.1,1,3,0,The last bit of water. Everybody at once
+D15,Dam,15,4,17.92,2.15,1,3,0,The surfer king on the ultimate wave
