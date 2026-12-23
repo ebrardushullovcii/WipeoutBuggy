@@ -82,7 +82,7 @@ void AMenuTest::Fill()
 			{ TEXT("jumps_6"), 1.2f, [this] { for (int32 i = 0; i < 6; ++i) Then([this] { ++Round->News.Landings; Round->News.LastAir = .8f; }); }, Mine("DJCoconut"), false },
 			// Really sideways, for the last three seconds of ten minutes.
 			{ TEXT("sideways"), 9.f, [this, Go] { Me().SetChallenge("Pinchy", FChallenges::Need("Pinchy") - 1.f); Go(1.f, 0.f, false); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [this, Go] { Go(1.f, 1.f, true); KillsWas = Me().Changes; }, 2.2f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: saved %d times while drifting between two waves"), Me().Changes - KillsWas); return Me().Owns("Driver", "Pinchy") && Me().Changes - KillsWas < 8; }, false },
-			{ TEXT("places"), 1.6f, [this, Go] { Go(0.f, 0.f, false); const TArray<FTransform> All = Round->Loot()->AllPlaces(); for (int32 i = 0; i < All.Num(); ++i) Then([this, At = All[i].GetLocation()] { Round->Car()->PlaceAt(At + FVector(0, 0, 60), FVector::ForwardVector); }); }, Mine("LuckyLou") },
+			{ TEXT("places"), 1.6f, [this, Go] { Go(0.f, 0.f, false); const TArray<FTransform> All = Round->Loot()->AllPlaces(); for (int32 i = 0; i < All.Num(); ++i) Then([this, Place = All[i].GetLocation()] { Round->Car()->PlaceAt(Place + FVector(0, 0, 60), FVector::ForwardVector); }); }, Mine("LuckyLou") },
 			// Into the sea, for real, for the tenth time.
 			{ TEXT("sea"), 3.f, [this] { Me().SetChallenge("ProfessorPuddle", 9.f); const FVector T(Round->Map().Tank.X, Round->Map().Tank.Y, 0); Round->Car()->PlaceAt(FVector(30000., T.Y, 60.), FVector::ForwardVector, 5.f); }, Mine("ProfessorPuddle"), false },
 			// Touching the wheel in wave 3 spoils it. In wave 4 nobody moves.
@@ -178,12 +178,12 @@ void AMenuTest::Fill()
 	if (Name == TEXT("anywhere"))
 	{
 		// Towers away from the squares: the rules, a click on the ground, the stick, and a clean list afterwards.
-		const auto Why = [this](FVector2f At) { return FBuildRules::Check(*Round, At, "WaterCannon").Why; };
+		const auto Why = [this](FVector2f Place) { return FBuildRules::Check(*Round, Place, "WaterCannon").Why; };
 		const auto Count = [this] { return Round->Map().Sites.Num() - Round->Map().OwnSites; };
 		// The first good place on a spiral around the tank, at least this far from it.
 		const auto Good = [this](float From) { for (float R = From; R < 160.f; R += 3.f) for (int32 k = 0; k < 24; ++k) { const FVector2f P = Round->Map().Tank + FVector2f(FMath::Cos(k * PI / 12.f), FMath::Sin(k * PI / 12.f)) * R * 100.f; if (FBuildRules::Check(*Round, P, "WaterCannon").bOk) return P; } return FVector2f::ZeroVector; };
 		// Where a place on the ground is on the screen, as the mouse sees it.
-		const auto Hand = [this](const FVector& At) { FVector2D S; Player->ProjectWorldLocationToScreen(At, S, false); Player->Screens()->MouseMoved(FVector2f(S)); };
+		const auto Hand = [this](const FVector& Place) { FVector2D S; Player->ProjectWorldLocationToScreen(Place, S, false); Player->Screens()->MouseMoved(FVector2f(S)); };
 		const auto Click = [this] { for (const EInputEvent E : { IE_Pressed, IE_Released }) Player->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::LeftMouseButton, E, E == IE_Pressed ? 1.f : 0.f)); };
 		Stops = {
 			{ TEXT("start"), 1.5f, [this] { Menu->Pick.Difficulty = "Easy"; Menu->StartRound(); Round->Xp = 20000; }, [this] { return !Menu->IsOpen() && FBuildRules::Knows(*Round); }, false },
@@ -233,11 +233,11 @@ void AMenuTest::Fill()
 			{ TEXT("nobody_locked_in"), .3f, [] {}, [this]
 			{
 				const FWalkGrid& Grid = Round->Crowd()->Grid; const FVector2f Tank = Round->Map().Tank;
-				constexpr int32 N = 190; const auto At = [&](int32 i) { return Tank + FVector2f(i % N - N / 2, i / N - N / 2) * 200.f; };
+				constexpr int32 N = 190; const auto Spot = [&](int32 i) { return Tank + FVector2f(i % N - N / 2, i / N - N / 2) * 200.f; };
 				const auto Reached = [&](const TArray<const ATowerActor*>& Towers)
 				{
 					TArray<uint8> Free; Free.SetNumZeroed(N * N);
-					for (int32 i = 0; i < N * N; ++i) { const FVector2f P = At(i); bool b = Grid.CanWalk(P); for (const ATowerActor* T : Towers) { const FVector2f D = (P - FVector2f(FVector2D(T->GetActorLocation()))).GetRotated(-T->GetActorRotation().Yaw); b &= FMath::Max(FMath::Abs(D.X), FMath::Abs(D.Y)) > 600.f; } Free[i] = b; }
+					for (int32 i = 0; i < N * N; ++i) { const FVector2f P = Spot(i); bool b = Grid.CanWalk(P); for (const ATowerActor* T : Towers) { const FVector2f D = (P - FVector2f(FVector2D(T->GetActorLocation()))).GetRotated(-T->GetActorRotation().Yaw); b &= FMath::Max(FMath::Abs(D.X), FMath::Abs(D.Y)) > 600.f; } Free[i] = b; }
 					TArray<int32> Todo; const FRoad& R = Round->Map().Roads[0]; const FVector2f From = (R.At(R.Length() * .5f) - Tank) / 200.f; const int32 First = (FMath::RoundToInt(From.Y) + N / 2) * N + FMath::RoundToInt(From.X) + N / 2;
 					if (Free.IsValidIndex(First) && Free[First]) { Free[First] = 2; Todo.Add(First); }
 					for (int32 t = 0; t < Todo.Num(); ++t) for (const int32 Step : { -1, 1, -N, N }) { const int32 To = Todo[t] + Step; if (Free.IsValidIndex(To) && Free[To] == 1) { Free[To] = 2; Todo.Add(To); } }
@@ -259,8 +259,8 @@ void AMenuTest::Fill()
 			{ TEXT("ghost"), .8f, [this, Good, Hand] { const FVector2f P = Good(45.f); Hand(FBuildRules::Check(*Round, P, "WaterCannon").Where); }, [this] { return Player->Screens()->TestAim().bOk; } },
 			{ TEXT("built"), 1.f, [Click] { Click(); }, [this, Count, Why] { return Round->AllTowers().Num() == 1 && Count() == 1 && Round->TowerAt(Round->Map().OwnSites) == Round->AllTowers()[0] && Why(FVector2f(FVector2D(Round->AllTowers()[0]->GetActorLocation()))) == TEXT("Too close to another tower"); } },
 			// Right on top of it nothing is built, and the sign says why
-			{ TEXT("red_look"), 1.5f, [this] { if (Round->AllTowers().Num()) { const FVector At = Round->AllTowers()[0]->GetActorLocation(); Player->Screens()->TestPick("Freezer", FVector2f(At.X, At.Y)); } }, nullptr, false },
-			{ TEXT("red"), .8f, [this, Hand, Click] { if (Round->AllTowers().IsEmpty()) return; const FVector At = Round->AllTowers()[0]->GetActorLocation() + FVector(900, 0, 0); Hand(At); Then([Click] { Click(); }); }, [this, Count] { return Round->AllTowers().Num() == 1 && Count() == 1 && !Player->Screens()->TestAim().bOk; } },
+			{ TEXT("red_look"), 1.5f, [this] { if (Round->AllTowers().Num()) { const FVector Place = Round->AllTowers()[0]->GetActorLocation(); Player->Screens()->TestPick("Freezer", FVector2f(Place.X, Place.Y)); } }, nullptr, false },
+			{ TEXT("red"), .8f, [this, Hand, Click] { if (Round->AllTowers().IsEmpty()) return; const FVector Place = Round->AllTowers()[0]->GetActorLocation() + FVector(900, 0, 0); Hand(Place); Then([Click] { Click(); }); }, [this, Count] { return Round->AllTowers().Num() == 1 && Count() == 1 && !Player->Screens()->TestAim().bOk; } },
 			// First the place, then the card
 			{ TEXT("held_look"), 1.8f, [this, Good] { Player->Screens()->TestPick(NAME_None, Good(70.f)); }, nullptr, false },
 			{ TEXT("held"), .8f, [this, Good, Hand, Click] { Then([this, Good, Hand] { const FVector2f P = Good(70.f); Hand(FVector(P.X, P.Y, FBuildRules::Check(*Round, P, "WaterCannon").Where.Z)); }); Then([Click] { Click(); }); }, [this] { return Player->Screens()->HasSomethingOpen() && Round->AllTowers().Num() == 1; } },
