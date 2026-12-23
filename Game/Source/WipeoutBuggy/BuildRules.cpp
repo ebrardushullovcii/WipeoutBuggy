@@ -36,8 +36,11 @@ FBuildSpot FBuildRules::Check(const ARoundGame& Round, const FVector2f& At, FNam
 	return Look(Round, At, Type);
 }
 
-FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& At, FName Type)
+FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& Pointed, FName Type)
 {
+	// The two that cars drive through need traces to find out how they stand. On half metres that happens once per place and not in every frame.
+	const bool bGate = Type == "RampTower" || Type == "LifeguardPost";
+	const FVector2f At = bGate ? FVector2f(FMath::RoundToFloat(Pointed.X / 50.f), FMath::RoundToFloat(Pointed.Y / 50.f)) * 50.f : Pointed;
 	FBuildSpot Out;
 	Out.Where = FVector(At.X, At.Y, 0.);
 	const FWalkGrid& Grid = Round.Crowd()->Grid;

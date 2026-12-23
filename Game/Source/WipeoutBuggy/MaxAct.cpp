@@ -610,6 +610,7 @@ void FMax::Preview(ARoundGame& Round, const ATowerActor* Ghost, const ATowerActo
 
 FString FMax::Promise(const ARoundGame& Round, const FVector& Where, FName Type)
 {
+	if (Type != "MaxVolume") return FString(); // asked in every frame, for every kind
 	const TMap<FName, float> Stats = FGameData::Get().TowerStats(Type, 0, 0);
 	const float Metres = Stats.FindRef("PepRadius");
 	const FTowerInfo* I = FGameData::Get().Tower(Type);

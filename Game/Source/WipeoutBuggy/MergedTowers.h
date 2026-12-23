@@ -183,6 +183,8 @@ private:
 	TMap<int32, double> Due, Hurts;
 	int32 Attraction = 0;
 	bool bLeaving = false, bFlushed = false;
+	/** The tiers of both when their shapes were last put in order. */
+	int32 SettledAt = -1;
 	float IdleWas = 0.f;
 };
 

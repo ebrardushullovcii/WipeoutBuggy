@@ -233,6 +233,11 @@ void FMergedAct::Hide(bool bOn)
 void FMergedAct::Settle()
 {
 	if (!Solid.IsValid()) return;
+	// Only an upgrade brings the shapes of the two back.
+	int32 Tiers = 0;
+	for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (const ATowerActor* Tower = Half.Get()) Tiers = Tiers * 100 + Tower->Tier[0] * 10 + Tower->Tier[1];
+	if (Tiers == SettledAt) return;
+	SettledAt = Tiers;
 	for (const TWeakObjectPtr<ATowerActor>& Half : Halves)
 	{
 		ATowerActor* Tower = Half.Get();
