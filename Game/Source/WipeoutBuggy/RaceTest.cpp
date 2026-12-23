@@ -242,7 +242,8 @@ void ARaceTest::Trip(UWorld* Coast)
 		case 0:
 			Me.WinMap("Coast", "Medium");
 			Check(TEXT("Redwater is still locked"), !Me.Owns("Map", "Redwater"));
-			Check(TEXT("the menus know the race"), (bool)FMenuHooks::Race);
+			Check(TEXT("the race to Redwater is open, and the one to the dam is not"), Me.IsRaceOpen("Redwater") && !Me.IsRaceOpen("Dam"));
+			Check(TEXT("the menus know the race"), FMenuHooks::Races("Redwater"));
 			T->Before = Me.Points();
 			if (FMenuHooks::Race) FMenuHooks::Race(W, "Redwater");
 			T->Step = 1; T->Wait = 8.f;

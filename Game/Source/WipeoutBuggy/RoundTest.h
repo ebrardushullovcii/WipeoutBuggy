@@ -31,6 +31,8 @@ class ARoundTest : public AActor
 public:
 	ARoundTest();
 	void Begin(const FString& Names);
+	/** Plays along in somebody else's test: writes its report, but leaves the game running. */
+	bool bGuest = false;
 	virtual void Tick(float Dt) override;
 
 private:
@@ -55,6 +57,8 @@ private:
 	int32 PickLoot(const TArray<struct FOffer>& Offers);
 	void Crowd(float Dt);
 	void Tour(float Dt);
+	/** Opens every page of the F1 menu while the car drives on, clicks through it with a made-up mouse and takes pictures. */
+	void ClickMenu(float Dt);
 	// ---- loot
 	TMap<FName, float> Taste;
 	/** Chests where a jump just went wrong, by the moment they appeared, and when to try again. As in the simulation a miss costs a few seconds, not the chest. */
@@ -83,6 +87,10 @@ private:
 	FName SavedType;
 	FVector2f Goal = FVector2f::ZeroVector;
 	bool bGoal = false, bRepair = false, bPlaying = false, bCrowdOut = false;
+	/** For the biggest crowd: how many towers stand around, and which weapons fire. */
+	int32 CrowdTowers = 9;
+	FString CrowdArms;
+	double MoveMs = 0, DrawMs = 0, GameMs = 0, RenderMs = 0, GpuMs = 0;
 	TArray<float> Frames;
 	TArray<FString> StandPlaces;
 	TArray<TSharedPtr<FJsonValue>> Report, WaveRows;

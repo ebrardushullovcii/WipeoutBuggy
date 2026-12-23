@@ -17,6 +17,8 @@
 #include "RoundGame.h"
 #include "RoundScreens.h"
 #include "Widgets/SWeakWidget.h"
+#include "Engine/GameInstance.h"
+#include "TunePanel.h"
 
 ARoundController::ARoundController()
 {
@@ -171,11 +173,13 @@ void ARoundController::PlayerTick(float Dt)
 		if (SeenSpeed != FGameSettings::Live.Speed) { SeenSpeed = FGameSettings::Live.Speed; UGameplayStatics::SetGlobalTimeDilation(this, SeenSpeed); }
 	}
 	const bool bModal = bMenu || Panel->IsModal();
-	// The duck is the cursor.
-	bShowMouseCursor = bModal && !bPadNow;
-	CurrentMouseCursor = EMouseCursor::None;
+	// The duck is the cursor. The F1 menu lies on top of everything and needs a real one, also while driving.
+	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	const bool bTune = Tune && Tune->IsOpen();
+	bShowMouseCursor = bTune || (bModal && !bPadNow);
+	CurrentMouseCursor = bTune ? EMouseCursor::Default : EMouseCursor::None;
 	double X, Y;
-	if (bModal && GetMousePosition(X, Y))
+	if (bModal && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
 	{
 		if (FVector2D::Distance(Mouse, FVector2D(X, Y)) > 1.5) {
 			const FVector2D By = FVector2D(X, Y) - Mouse;

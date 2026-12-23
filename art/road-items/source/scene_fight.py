@@ -1,0 +1,11 @@
+"""The pair at work: the crowd fights over the handbag, and Grandpa still sleeps behind it. Run by stage.py."""
+exec(open(HERE + '/scene_common.py', encoding='utf8').read())
+stretch(3, 430, back=9.4, side=3.0, up=5.6, look=(15, .3, 1.9))
+p = road(16.5, -2.6)[0]; bag_at = facing(p, CAM, yaw=-14)
+piece(NB, BAG_MESH, 'HandbagBig_Tug', 8, bag_at)
+ring_of(bag_at, [(a, outline(a) + .42) for a in (-118, -88, -62, 66, 92, 120, 150, 180, -150)], 'Surfer_Tug')
+ring_of(bag_at, [(a, 3.2 + .35 * (i % 2)) for i, a in enumerate((-135, -104, -74, 78, 106, 136, 165, -165))], 'Attack', 5)
+g = road(26, 5.2)[0]; piece(GN, HIM, 'Grandpa_Sleep', 62, facing(g, CAM, yaw=10))
+crowd(170, [(16.5, -2.6, 4.4), (26, 5.2, 2.8), (21, 4, 2.0), (12, 0, 3)], [(p + Z * 1.6, 2.2), (g + Z * 2.6, 2.4)], near=15, far=66)
+HI = on(*road(21, 0)[0].xy, 0)
+views('fight', high=24)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Challenges.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "Profile.h"
@@ -11,19 +12,22 @@
 class ARoundController;
 class ARoundGame;
 
-enum class EMenu : uint8 { None, Title, Map, Ride, Towers, Garage, Settings, Pause, Result };
+enum class EMenu : uint8 { None, Title, Map, Ride, Towers, Garage, Settings, Pause, Result, Meet };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
 {
 	/** Starts the race that opens this map. When it's over, call UProfile::FinishRace and SMenuScreens::Open(EMenu::Map). */
 	static inline TFunction<void(UWorld*, FName OpensMap)> Race;
+	/** Whether the race that opens this map is in the game yet. */
+	static inline TFunction<bool(FName OpensMap)> HasRace;
+	static bool Races(FName OpensMap) { return Race && (!HasRace || HasRace(OpensMap)); }
 };
 
 /**
  * Everything around a round: title, map, driver and car, towers, garage, settings, the pause menu and the end of a round.
  * Rebuilt from title, prep, settings, pause and result in the art/screens folder. One widget over the running level, so nothing has to load.
- * MenuPrep.cpp, MenuSettings.cpp and MenuResults.cpp hold their own pages.
+ * MenuPrep.cpp, MenuSettings.cpp, MenuResults.cpp and MenuDrivers.cpp hold their own pages.
  */
 class SMenuScreens : public SLeafWidget
 {
@@ -43,7 +47,7 @@ public:
 	/** While a menu is open it gets every key, and the round's own signs are hidden. */
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || IsPrep() || Page == EMenu::Settings && From == EMenu::Title; }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || Page == EMenu::Settings && From == EMenu::Title; }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
@@ -59,6 +63,8 @@ public:
 	void Watch(float RealDt);
 	/** The player leaves the program in the middle of a round: cleared waves still pay. */
 	void SaveUnfinished();
+	/** For the F1 menu: the win is paid, and endless begins. */
+	void SkipToEndless();
 
 private:
 	friend class AMenuTest;
@@ -85,6 +91,10 @@ private:
 	void Backdrop(Sign::FPainter& P, const TCHAR* Picture, bool bBlurred = false, float Dim = 0) const;
 	void Lock(const Sign::FPainter& P, FVector2f Middle, float Size) const;
 	void Bolt(const Sign::FPainter& P, FVector2f At, float Size) const;
+	/** The four stars of a map. New ones slam in one after the other, T seconds after the page opened. */
+	void StarRow(const Sign::FPainter& P, FVector2f At, float Size, int32 Has, int32 Had = -1, float T = 100.f) const;
+	/** What a row of data/unlocks.csv opens, as a line for a sign. */
+	FString OpensText(FName Unlock) const;
 	float Dotted(const Sign::FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right, bool bBolt = false) const;
 	void Question(Sign::FPainter& P);
 	void Ask(FAsk Q) { Asked = MoveTemp(Q); bAsking = true; AskedAt = Now; Before = Spots.Current; Spots.Focus("No"); Sound(TEXT("ui_click"), 3); }
@@ -115,7 +125,14 @@ private:
 	void BackOne();
 	void Keep();
 	void BuyPart(FName Part, FVector2f Middle);
+	/** Asks first, because a car costs many rounds. */
+	void BuyCar(int32 Which);
 	void StartRound();
+
+	// ---- new drivers
+	void Notes(Sign::FPainter& P);
+	void Meet(Sign::FPainter& P);
+	void Greeted(FName Who);
 
 	// ---- settings
 	void Settings(Sign::FPainter& P);
@@ -140,6 +157,8 @@ private:
 	void Found(Sign::FPainter& P, FVector2f At, bool bBelow);
 	void ResultWon(Sign::FPainter& P);
 	void ResultLost(Sign::FPainter& P);
+	void ResultEndless(Sign::FPainter& P);
+	void Stay();
 	void Frames(const Sign::FPainter& P) const;
 
 	UProfile& Me() const { return *Profile; }
@@ -170,6 +189,12 @@ private:
 	bool bCarInfo = false;
 	float ShownPoints = 0;
 
+	// new drivers
+	FChallenges Goals;
+	EMenu AfterMeet = EMenu::Title;
+	int32 MeetStep = 0;
+	FName MeetShown, Heralded;
+
 	// settings
 	int32 Tabs = 0;
 	bool bDragging = false, bListening = false, bListenPad = false;
@@ -183,6 +208,7 @@ private:
 	TArray<FArrow> Arrows;
 
 	// pause and the end
+	mutable int32 LastStar = 0;
 	bool bPaidOut = false, bPadGone = false, bWasBuilding = false;
 	double OverAt = 0;
 	FPay Pay;

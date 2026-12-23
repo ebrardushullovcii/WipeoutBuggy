@@ -28,9 +28,37 @@ void ACrowd::Act(FSurfer& S, EBossAct Next)
 	S.bSwinging = false;
 }
 
+namespace
+{
+	constexpr float VanUnload = 1.6f; // seconds for everyone to jump out
+	constexpr float ShieldEvery = 12.f;
+}
+
+void ACrowd::EndAct(FSurfer& S)
+{
+	const EBossAct Was = S.Boss.Act;
+	float* Wait = S.Boss.Wait;
+	Act(S, EBossAct::None);
+	switch (Was)
+	{
+	case EBossAct::DoorsOpen: case EBossAct::Unload: case EBossAct::DoorsClose:
+		Wait[0] = 2.f * Of(S, TEXT("DropEvery"), 4.f) - ClipSeconds(S, ESurferClip::SpecialIn) - ClipSeconds(S, ESurferClip::SpecialOut) - VanUnload;
+		break;
+	case EBossAct::Warn: case EBossAct::Charge:
+		Wait[2] = Of(S, TEXT("ChargeEvery"), 11.f);
+		Wait[0] = FMath::Max(Wait[0], 1.5f);
+		if (Was == EBossAct::Warn) break;
+		S.Along = Nearest(S, 70.f);
+		if (S.Mood == ESurferMood::Walk) SetMood(S, ESurferMood::GoHome); // it drives back instead of jumping there
+		break;
+	case EBossAct::Shield: Wait[0] = ShieldEvery - ClipSeconds(S, ESurferClip::SpecialIn) - ClipSeconds(S, ESurferClip::SpecialLoop); break;
+	case EBossAct::Smash: Wait[2] = 5.f; S.NextAttack = Now + 0.5; break;
+	default: break;
+	}
+}
+
 bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 {
-	const FRoad& R = Map->Roads[S.Road];
 	ABuggyPawn* Car = Round->Car();
 	const bool bVan = S.Info->Name == "SurfVan", bTiny = S.Info->Name == "BoardGiant";
 	FBossState& B = S.Boss;
@@ -68,7 +96,7 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 	}
 	if (Now < S.StopUntil)
 	{
-		if (B.Act != EBossAct::None) { Act(S, EBossAct::None); B.Wait[1] = FMath::Max(B.Wait[1], 4.f); }
+		if (B.Act != EBossAct::None) { EndAct(S); B.Wait[1] = FMath::Max(B.Wait[1], 4.f); }
 		if (Now < S.FrozenUntil) S.ClipRate = 0.f;
 		else if (Kind(S).Clips[(int32)ESurferClip::Dazed].bReal) Play(S, ESurferClip::Dazed);
 		else S.ClipRate = 0.f;
@@ -80,7 +108,7 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 	{
 		const float Out = ClipSeconds(S, ESurferClip::SpecialIn), In = ClipSeconds(S, ESurferClip::SpecialOut), Every = Of(S, TEXT("DropEvery"), 4.f);
 		const int32 Many = FMath::RoundToInt(Of(S, TEXT("DropCount"), 3.f) * 2.f);
-		constexpr float Unload = 1.6f;
+		constexpr float Unload = VanUnload;
 		// One long stop every other time: as many surfers per minute as the numbers ask for, with time to see the doors open.
 		B.Haste = 2.f * Every / FMath::Max(2.f * Every - Out - In - Unload, 1.f);
 		switch (B.Act)
@@ -106,7 +134,7 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 		case EBossAct::DoorsClose:
 			if (Was <= 0.f) Round->Noise("VanDoorsClose", S.Pos);
 			Play(S, ESurferClip::SpecialOut);
-			if (B.Time >= In) { Act(S, EBossAct::None); B.Wait[0] = 2.f * Every - Out - In - Unload; }
+			if (B.Time >= In) EndAct(S);
 			return true;
 		case EBossAct::Warn:
 			// It looks at you, revs and pulls back the ram. The last moment before it goes, it stops turning: then you can dodge.
@@ -122,13 +150,7 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 			S.Pos.X += B.Aim.X * Speed * Dt; S.Pos.Y += B.Aim.Y * Speed * Dt; Settle();
 			if (FMath::FRand() < Dt * 14.f) Round->FoamPuff(S.Pos - FVector(B.Aim.X, B.Aim.Y, 0) * 500.f, 1.2f);
 			const bool bAtTank = FVector2f::Distance(S.Flat() + B.Aim * 650.f, Map->Tank) < 1150.f;
-			if (B.Time > Of(S, TEXT("ChargeRange"), 40.f) * 115.f / Speed || bAtTank || B.Count)
-			{
-				Act(S, EBossAct::None);
-				B.Wait[2] = Of(S, TEXT("ChargeEvery"), 11.f); B.Wait[0] = FMath::Max(B.Wait[0], 1.5f);
-				S.Along = R.Closest(S.Flat(), S.Along, 70.f);
-				if (S.Mood == ESurferMood::Walk) SetMood(S, ESurferMood::GoHome);
-			}
+			if (B.Time > Of(S, TEXT("ChargeRange"), 40.f) * 115.f / Speed || bAtTank || B.Count) EndAct(S);
 			return true;
 		}
 		default: break;
@@ -142,14 +164,14 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 	if (bTiny)
 	{
 		const float Down = ClipSeconds(S, ESurferClip::SpecialIn), Hold = ClipSeconds(S, ESurferClip::SpecialLoop);
-		constexpr float Every = 12.f;
+		constexpr float Every = ShieldEvery;
 		B.Haste = Every / FMath::Max(Every - Down - Hold, 1.f);
 		switch (B.Act)
 		{
 		case EBossAct::Shield:
 			Play(S, B.Time < Down ? ESurferClip::SpecialIn : ESurferClip::SpecialLoop); Settle();
 			TurnTo(ToCar, 25.f);
-			if (B.Time >= Down + Hold) { Act(S, EBossAct::None); B.Wait[0] = Every - Down - Hold; }
+			if (B.Time >= Down + Hold) EndAct(S);
 			return true;
 		case EBossAct::Smash:
 			if (Was <= 0.f) Round->Noise("TinySmash", S.Pos);
@@ -167,7 +189,7 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 					Car->Toss(FVector(F.X * 900.f, F.Y * 900.f, 620.f));
 				}
 			}
-			if (B.Time >= ClipSeconds(S, ESurferClip::Attack)) { Act(S, EBossAct::None); B.Wait[2] = 5.f; S.NextAttack = Now + 0.5; }
+			if (B.Time >= ClipSeconds(S, ESurferClip::Attack)) EndAct(S);
 			return true;
 		default: break;
 		}
@@ -210,6 +232,7 @@ void ACrowd::BossMeetsCar(FSurfer& S)
 	if (FMath::Abs(X) > Long + 150.f || FMath::Abs(Y) > Wide + 110.f || D.Z < -300.f || D.Z > 760.f) return;
 	S.RammedUntil = Now + 1.2;
 	const FVector V = Car->GetState().Velocity;
+	if (Car->GetState().GroundedWheels == 0 && Car->GetState().AirTime > .4f && V.Z < 0.) Round->News.bOnBoss = true; // landed on it
 	const float Speed = V.Size2D() / 100.f;
 	FVector2f Out = FMath::Abs(X) / Long > FMath::Abs(Y) / Wide ? F * FMath::Sign(X) : FVector2f(-F.Y, F.X) * FMath::Sign(Y);
 	if (S.Boss.Act == EBossAct::Charge)
@@ -227,7 +250,7 @@ void ACrowd::BossMeetsCar(FSurfer& S)
 	if (Speed > Info.RamMinSpeed * 0.8f)
 	{
 		Hurt(S, Info.RamDamage * Speed / FMath::Max(Car->Tuning().TopSpeed, 1.f), { INDEX_NONE, "Ram" });
-		Round->HurtCar(S.Info->RamHurtsCar, S.Info->Name.ToString() + TEXT(" rammed"));
+		Round->HurtCar(S.Info->RamHurtsCar * Info.RamDamageTaken, S.Info->Name.ToString() + TEXT(" rammed"));
 		Round->Noise("Ram", Car->GetActorLocation());
 		// A good kick where the note on his back asks for it.
 		if (!S.bDead && S.Info->Name == "BoardGiant" && X < 0.f && Now >= S.StopRest) { S.StopUntil = Now + 2.0; S.StopRest = Now + 9.0; Round->Noise("TinyHurt", S.Pos); }

@@ -1,6 +1,7 @@
 #include "Birds.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -113,6 +114,10 @@ void ABirds::FindPerches()
 		for (const UInstancedStaticMeshComponent* C : All)
 			for (int32 i = 0; i < C->GetInstanceCount(); ++i) { FTransform T; C->GetInstanceTransform(i, T, true); Consider(C->GetStaticMesh(), T, C->GetCollisionEnabled() != ECollisionEnabled::NoCollision); }
 	}
+
+	// Houses stand on their own, so the camera can look through one of them.
+	for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+		if (const UStaticMeshComponent* C = It->GetStaticMeshComponent(); C && C->ComponentHasTag("Fades") && C->GetStaticMesh()) Consider(C->GetStaticMesh(), C->GetComponentTransform(), true);
 
 	// ---- Beaches and calm water, in small parties
 	if (Sea && Land.IsValid)

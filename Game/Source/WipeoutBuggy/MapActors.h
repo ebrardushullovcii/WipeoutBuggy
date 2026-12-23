@@ -58,7 +58,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Art")
 	void AddBatch(UStaticMesh* Mesh, const TArray<FTransform>& Where, FName Collision, float CullDistance, bool bShadow);
 
-	/** How strong the breeze in the plants is. 1 is normal. For the F1 test menu. */
+	/** How strong the breeze in the plants is. 1 is what the map asks for. For the F1 test menu. */
 	void SetWind(float Strength);
 
 	/** For the import: gives a mesh these convex pieces as its only collision. Points of all pieces in a row, Counts says how many each has. */

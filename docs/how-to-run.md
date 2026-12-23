@@ -63,8 +63,8 @@ Surfers come off the ships and walk to the water tank. Keep it from bursting for
 The short list of 5 waves only has normal surfers. Switch to all 15 waves on the Round page of the F1 menu to meet the rest:
 
 - **Small surfers:** quick and weak.
-- **Tower breakers:** go for your towers and leave you alone.
-- **Car hunters:** only want you. They're fast but run in wide curves, so turn sharply to shake them off.
+- **Tower breakers:** head for the tank and smash the towers they come close to on the way.
+- **Car hunters:** only want you. Your car is faster, so one alone is harmless, but they come in packs and cut off your way.
 - **Kite surfers:** fly straight to the tank. Jump into them, or let the giant fan blow them down.
 - **Crowd carriers:** nine small surfers in one coat. They all jump out when you beat it.
 - **Surf van:** the boss halfway. It stops to let surfers out, and it rams you. When it stops turning, get out of its way.
@@ -90,6 +90,10 @@ Backspace starts the race over at any time.
 
 F1 opens a menu for trying things out while you play. Changes work right away.
 
+**With the mouse:** click a page, a line or a value. Numbers have a slider to drag, and − and + that keep going while you hold them. The wheel scrolls, or changes the value it's over. The round arrow resets a line, and "Reset this page" the whole page. The game keeps running and you keep driving with the keyboard.
+
+**With the keys:**
+
 | Key | What it does |
 |---|---|
 | Tab | Next page |
@@ -100,22 +104,23 @@ F1 opens a menu for trying things out while you play. Changes work right away.
 | Backspace | Reset everything |
 | F2 | Switch between your three saved setups, also while the menu is closed |
 
-Keep driving with W, A, S and D while it's open. Blue lines differ from the default.
+Blue lines differ from the default.
 
 | Page | What's on it |
 |---|---|
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
 | Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
-| Camera | Distance, height, how quickly it follows, width of the view, shake |
+| Camera | Distance, height, how quickly it follows, width of the view, shake, how see-through houses get when they stand in the way |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Go racing | Drive the first race, from the coast |
 | Race | Start from any point of the track, take any item, how fast the rivals are, how much they fight, how many mistakes they make, how much the pack stays together, how many rivals there are, bridges, endless life |
-| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
+| Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, the lit road while building, the two lines after a wave |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
 | Weapon habits | Old and new side by side: whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
-| Progress | Garage points, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
+| Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
+| Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
 | Sound | How loud the engine, music and everything else is |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
@@ -141,6 +146,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
 | Only the cars changed | `.\Import-Art.ps1 -Only cars` |
+| New drivers | `.\Import-Art.ps1 -Only drivers` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |

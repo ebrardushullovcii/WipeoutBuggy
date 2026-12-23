@@ -1,6 +1,7 @@
 // The race's page of the F1 menu, and the way to the race from the coast.
 #include "Kismet/GameplayStatics.h"
 #include "MenuScreens.h"
+#include "Misc/PackageName.h"
 #include "RaceController.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
@@ -17,6 +18,10 @@ namespace RacePage
 		{
 			for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (T.OpensMap == OpensMap) { UGameplayStatics::OpenLevel(W, FName(*T.Level())); return; }
 			UE_LOG(LogTemp, Error, TEXT("Race: no course opens %s"), *OpensMap.ToString());
+		};
+		FMenuHooks::HasRace = [](FName OpensMap)
+		{
+			return FRaceData::Get().Tracks.ContainsByPredicate([OpensMap](const FRaceTrackRow& T) { return T.OpensMap == OpensMap && FPackageName::DoesPackageExist(T.Level()); });
 		};
 		return true;
 	}();

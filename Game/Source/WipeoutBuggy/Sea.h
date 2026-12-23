@@ -43,7 +43,7 @@ public:
 	static ASea* Get(const UWorld* World);
 
 	/** Something moves through the water: wheels, boards, falling things. Speed in cm/s. */
-	void Disturb(const FVector& At, const FVector& Velocity, float Radius = 60.f, float Power = 1.f);
+	void Disturb(const FVector& At, const FVector& Velocity, float Radius = 60.f, float Power = 1.f, float Sixtieths = 1.f);
 	/** Throws up water. */
 	void Splash(const FVector& At, const FVector& Along, float Power, int32 Count);
 	/** Spray for one frame of driving. */
@@ -92,6 +92,8 @@ private:
 	struct FPoke { FVector2f At; float Radius, Push, Foam; };
 	TArray<float> Now, Before, Foam;
 	TArray<FPoke> Pokes, Doing;
+	FVector2f Middle = FVector2f::ZeroVector; // of the water that can have ripples, just ahead of the camera
+	bool bStepped = false;
 	FIntPoint Corner = FIntPoint(MAX_int32, 0);
 	UE::Tasks::TTask<void> Work;
 	float Debt = 0.f, Quiet = 100.f, MistDebt = 0.f, DropDebt = 0.f, SprayDebt = 0.f;

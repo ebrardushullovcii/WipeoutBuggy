@@ -13,12 +13,14 @@
 #include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "MapActors.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -121,6 +123,7 @@ void ABuggyPawn::BeginPlay()
 	Puffs->SetStaticMesh(Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	if (UMaterialInterface* PuffLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"))) Puffs->SetMaterial(0, PuffLook);
 	Dust->SetStaticMesh(Puffs->GetStaticMesh());
+	ThinPaint = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Thin.M_Thin"));
 	if (UMaterialInterface* DustLook = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Mist.M_Mist"))) Dust->SetMaterial(0, DustLook);
 
 	for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Map = *It;
@@ -240,7 +243,7 @@ void ABuggyPawn::SetupPlayerInputComponent(UInputComponent* Input)
 	};
 	Hold(BoostAction, &FBuggyInput::bBoost);
 	Hold(DriftAction, &FBuggyInput::bDrift);
-	E->BindActionValueLambda(ResetAction, ETriggerEvent::Started, [this](const FInputActionValue&) { Recover(); });
+	E->BindActionValueLambda(ResetAction, ETriggerEvent::Started, [this](const FInputActionValue&) { if (!bHeld && !bWrecked) Recover(); });
 	E->BindActionValueLambda(HelpAction, ETriggerEvent::Started, [this](const FInputActionValue&)
 	{
 		if (const APlayerController* PC = Cast<APlayerController>(GetController())) if (ADriveHud* H = PC->GetHUD<ADriveHud>()) H->ToggleHelp();
@@ -275,6 +278,7 @@ void ABuggyPawn::ReadInput(float Dt)
 		for (const FKey& K : { EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_RightTrigger, EKeys::Gamepad_LeftTrigger })
 			if (PC->IsInputKeyDown(K)) bGamepad = true;
 	}
+	Used = Now;
 	FScopeLock Lock(&Guard);
 	SharedInput = Now;
 	if (bHold) { SharedInput = FBuggyInput(); SharedInput.Steer = Now.Steer; }
@@ -351,6 +355,34 @@ void ABuggyPawn::SetBlur(float Power)
 
 USceneComponent* ABuggyPawn::GetBody() const { return Body; }
 
+FString ABuggyPawn::DriverFolder(FName Name) { return Name == "NanaNitro" ? FString(TEXT("/Game/Art/Driver/")) : FString::Printf(TEXT("/Game/Art/Drivers/%s/"), *Name.ToString()); }
+
+void ABuggyPawn::SetDriver(FName Name)
+{
+	if (Name == DriverNow) return;
+	DriverNow = Name;
+	if (Shape) LoadDriver();
+}
+
+void ABuggyPawn::LoadDriver()
+{
+	const FCarModel& C = *Shape;
+	USkeletalMesh* Who = nullptr;
+	UAnimSequence* Move = nullptr;
+	if (DriverNow != "NanaNitro")
+	{
+		// Everybody but Nana has one model with a loop for the wheel and one for the handlebar.
+		const FString Folder = DriverFolder(DriverNow), Loop = C.bBike ? TEXT("Ride") : TEXT("Drive");
+		Who = LoadObject<USkeletalMesh>(nullptr, *(Folder + TEXT("Driver.Driver")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		Move = LoadObject<UAnimSequence>(nullptr, *(Folder + Loop + TEXT(".") + Loop), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+	// Nana, or somebody who isn't imported yet: then she drives for them.
+	if (!Who || !Move) { Who = Load<USkeletalMesh>(C.Driver); Move = Load<UAnimSequence>(C.DriverMove); }
+	if (!Who) return;
+	if (Who != Driver->GetSkeletalMeshAsset()) Driver->SetSkeletalMeshAsset(Who);
+	if (Move) Driver->PlayAnimation(Move, true);
+}
+
 const UBuggyTuning& ABuggyPawn::Tuning() const { return Own ? *Own : UBuggyTuning::Get(); }
 
 void ABuggyPawn::SetTuning(TFunctionRef<void(UBuggyTuning&)> Change)
@@ -368,6 +400,7 @@ void ABuggyPawn::SetWrecked(bool bOn)
 {
 	bWrecked = bOn;
 	if (!bOn) return;
+	bBoostOn = bBoostHeld = false;
 	Hull->AddImpulse(FVector(0, 0, 620.f), NAME_None, true);
 	CamKick = 1.f;
 	Sound->Thump = 1.f;
@@ -376,7 +409,7 @@ void ABuggyPawn::SetWrecked(bool bOn)
 
 void ABuggyPawn::BackToStart()
 {
-	bHeld = false; bHasDriven = false;
+	bHeld = false; bHasDriven = false; bBoostOn = bBoostHeld = false;
 	Safe.Reset();
 	const FTransform At = Map ? Map->Start : GetActorTransform();
 	PlaceAt(At.GetLocation(), At.GetRotation().GetForwardVector());
@@ -451,6 +484,7 @@ void ABuggyPawn::PlaceAt(const FVector& Where, const FVector& Heading, float Spe
 	Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
 	Sim.ClearAir();
 	Sim.SpinOut(0.f, 0, 1.f);
+	Sim.State.WaterDepth = State.WaterDepth = 0.f; // or the next frame thinks it's still under water
 	if (bCut) { bCutCamera = true; CamDir = Flat; }
 	StuckTime = LyingTime = HardTime = 0.f;
 }
@@ -548,6 +582,9 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 		if (bOut || State.WaterDepth > Map->MaxWaterDepth) { Recover(bOut ? TEXT("left the map") : TEXT("deep water")); return; }
 	}
 
+	// Held in the garage or wrecked, it stands still on purpose.
+	if (bHeld || bWrecked) { StuckTime = LyingTime = HardTime = 0.f; return; }
+
 	// On its roof or side: hop, and the car rights itself in the air.
 	const bool bLying = State.GroundedWheels < 2 && Speed < 350.f;
 	LyingTime = bLying ? LyingTime + Dt : 0.f;
@@ -559,7 +596,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 	}
 	HardTime = (Up.Z < 0.4f || State.GroundedWheels == 0) && Speed < 500.f ? HardTime + Dt : 0.f;
 
-	const FBuggyInput& In = bAutoDrive ? AutoInput : Wanted;
+	const FBuggyInput& In = Used;
 	StuckTime = !bHold && FMath::Abs(In.Throttle) > 0.5f && Speed < 90.f && (!In.bDrift || FMath::Abs(In.Steer) > 0.25f) ? StuckTime + Dt : 0.f; // holding the brake is not being stuck
 	HopRest -= Dt;
 	if (StuckTime > 0.9f && Hops < 2)
@@ -587,10 +624,19 @@ void ABuggyPawn::DriveThis(FName Car)
 	if (bNew)
 	{
 		const FVector At = GetActorLocation(), Nose = GetActorForwardVector();
-		const float Speed = State.ForwardSpeed / 100.f;
+		const FVector Fast = Hull->GetPhysicsLinearVelocity(), Turning = Hull->GetPhysicsAngularVelocityInRadians();
+		const float Speed = State.ForwardSpeed / 100.f, Taller = To.HullHeight - Shape->HullHeight;
 		Shape = &To;
 		WearShape();
-		PlaceAt(At, Nose, Speed, false);
+		if (State.GroundedWheels > 0) PlaceAt(At, Nose, Speed, false);
+		else
+		{
+			// In the middle of a jump the new car simply flies on.
+			FScopeLock Lock(&Guard);
+			SetActorLocation(At + GetActorUpVector() * Taller, false, nullptr, ETeleportType::TeleportPhysics);
+			Hull->SetPhysicsLinearVelocity(Fast);
+			Hull->SetPhysicsAngularVelocityInRadians(Turning);
+		}
 	}
 	// The F1 menu holds the numbers of today's car, so it has to know which one that is.
 	if (UGameInstance* Game = GetGameInstance()) if (UTunePanel* Panel = Game->GetSubsystem<UTunePanel>()) Panel->ShowVehicle(Shape->Name);
@@ -631,11 +677,7 @@ void ABuggyPawn::WearShape()
 		P->RegisterComponent();
 		PartMeshes.Add(P); Parts.Add({ P, Is });
 	}
-	if (USkeletalMesh* Who = Load<USkeletalMesh>(C.Driver); Who && Who != Driver->GetSkeletalMeshAsset())
-	{
-		Driver->SetSkeletalMeshAsset(Who);
-		if (UAnimSequence* Move = Load<UAnimSequence>(C.DriverMove)) Driver->PlayAnimation(Move, true);
-	}
+	LoadDriver();
 	Driver->SetRelativeLocation(ArtTurn.UnrotateVector(C.Seat));
 	Sound->UseVoice(FCarVoice::Of(C.Name));
 	// The taps of the personal wave were made for the buggy's sides.
@@ -855,7 +897,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		const FBuggyWheelState& W = State.Wheels[i];
 		if (!W.bGrounded || W.Ground != EBuggyGround::Water) continue;
 		const FVector At(W.Contact.X, W.Contact.Y, Sea->GetActorLocation().Z);
-		Sea->Disturb(At, State.Velocity, 48.f, 1.f);
+		Sea->Disturb(At, State.Velocity, 48.f, 1.f, Dt * 60.f);
 		Sea->Spray(At, State.Velocity, i < 2 ? 0.8f : State.bDrifting || State.bBoosting ? 2.2f : 1.4f, Dt);
 	}
 
@@ -902,6 +944,66 @@ void ABuggyPawn::MakeNoise(float Dt)
 	Sound->Splash = FMath::Max(Wet, Sound->Splash.load() - Dt * 2.2f);
 }
 
+bool ABuggyPawn::MayFade(const UPrimitiveComponent* C) const
+{
+	return ThinPaint && Tuning().CamWallSeen < 0.99f && C && C->ComponentHasTag("Fades") && C->IsA<UStaticMeshComponent>();
+}
+
+TArray<UPrimitiveComponent*> ABuggyPawn::SeenThrough() const
+{
+	TArray<UPrimitiveComponent*> L;
+	for (const FThinWall& W : Thin) if (W.Is.IsValid()) L.Add(W.Is.Get());
+	return L;
+}
+
+void ABuggyPawn::FadeWalls(float Dt, const FVector& Aim, const FVector& Eye)
+{
+	// Everything that hides the middle or a side of the car, and whatever the camera itself is touching.
+	TSet<UStaticMeshComponent*> InTheWay;
+	const FVector Side = (CamDir ^ FVector::UpVector) * 90.f * Size;
+	for (const float S : { 0.f, -1.f, 1.f })
+	{
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCameraWalls), true, this);
+		FHitResult Hit;
+		for (int32 i = 0; i < 6 && GetWorld()->LineTraceSingleByChannel(Hit, Eye, Aim + Side * S, ECC_Camera, Q); ++i)
+		{
+			if (MayFade(Hit.GetComponent())) InTheWay.Add(Cast<UStaticMeshComponent>(Hit.GetComponent()));
+			Q.AddIgnoredComponent(Hit.GetComponent());
+		}
+	}
+	TArray<FOverlapResult> Touching;
+	GetWorld()->OverlapMultiByChannel(Touching, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(45.f), FCollisionQueryParams(SCENE_QUERY_STAT(BuggyCameraWalls), true, this));
+	for (const FOverlapResult& O : Touching) if (MayFade(O.GetComponent())) InTheWay.Add(Cast<UStaticMeshComponent>(O.GetComponent()));
+
+	for (UStaticMeshComponent* C : InTheWay)
+	{
+		FThinWall* W = Thin.FindByPredicate([C](const FThinWall& T) { return T.Is == C; });
+		if (!W)
+		{
+			for (int32 i = 0; i < C->GetNumMaterials(); ++i)
+			{
+				UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(ThinPaint, C);
+				M->CopyMaterialUniformParameters(C->GetMaterial(i));
+				M->SetScalarParameterValue("Seen", 1.f);
+				C->SetMaterial(i, M);
+			}
+			W = &Thin.AddDefaulted_GetRef(); W->Is = C;
+		}
+		W->Hold = 0.3f; // a wall that comes and goes at the edge of the view shouldn't flicker
+	}
+	for (int32 i = Thin.Num() - 1; i >= 0; --i)
+	{
+		FThinWall& W = Thin[i];
+		UStaticMeshComponent* C = W.Is.Get();
+		if (!C) { Thin.RemoveAtSwap(i); continue; }
+		W.Hold -= Dt;
+		const float To = W.Hold > 0.f ? Tuning().CamWallSeen : 1.f;
+		W.Seen = bCutCamera ? To : FMath::FInterpTo(W.Seen, To, Dt, To < W.Seen ? 11.f : 5.f);
+		if (To >= 1.f && W.Seen > 0.98f) { C->EmptyOverrideMaterials(); Thin.RemoveAtSwap(i); continue; }
+		for (int32 m = 0; m < C->GetNumMaterials(); ++m) if (auto* M = Cast<UMaterialInstanceDynamic>(C->GetMaterial(m))) M->SetScalarParameterValue("Seen", W.Seen);
+	}
+}
+
 void ABuggyPawn::MoveCamera(float Dt)
 {
 	const UBuggyTuning& T = Tuning();
@@ -943,22 +1045,39 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const FVector BackDir = -(CamDir * FMath::Cos(Tilt) + FVector::UpVector * FMath::Sin(Tilt));
 	FVector Eye = CamFocus + BackDir * Dist + FVector(0, 0, T.CamHeight * 100.f * FMath::Lerp(1.f, Size, 0.7f));
 
-	// Never let a hill or a rock come between the camera and the car.
+	// Never let a hill or a rock come between the camera and the car. A house only pushes the camera part of the way in, and slowly:
+	// it turns see-through for as long as it's in the way.
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCamera), true, this);
 	Q.AddIgnoredActors(RacersNearby);
 	FHitResult Hit;
-	float Pull = 1.f;
-	if (GetWorld()->SweepSingleByChannel(Hit, Aim, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(35.f), Q)) { Pull = FMath::Max(Hit.Time, 0.2f); CamBlock = NameOf(Hit); }
+	const float Nearest = FMath::Clamp(T.CamNearest, 0.2f, 1.f);
+	const auto Room = [&](const FVector& Shift, float Ball, float Least, float& House)
+	{
+		FCollisionQueryParams Past = Q;
+		for (int32 i = 0; i < 6 && GetWorld()->SweepSingleByChannel(Hit, Aim + Shift, Eye + Shift, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(Ball), Past); ++i)
+		{
+			if (Shift.IsZero()) CamBlock = NameOf(Hit);
+			if (!MayFade(Hit.GetComponent())) return FMath::Max(Hit.Time, Least);
+			House = FMath::Min(House, FMath::Max(Hit.Time, Nearest));
+			Past.AddIgnoredComponent(Hit.GetComponent());
+		}
+		return 1.f;
+	};
+	float House = 1.f;
+	const float Closest = FMath::Max(0.2f, 0.2f + 0.0035f * (Shape->Hull.X - 158.f)); // a long truck needs more, or the camera ends up in its bed
+	const float Pull = Room(FVector::ZeroVector, 35.f, Closest, House);
 	// Look a quarter of a second ahead too, and start moving in gently before a wall forces it.
 	const FVector Next = Vel * 0.25f;
 	float Soon = 1.f;
-	if (!bCutCamera && !GetWorld()->LineTraceTestByChannel(Aim, Aim + Next, ECC_Camera, Q)
-		&& GetWorld()->SweepSingleByChannel(Hit, Aim + Next, Eye + Next, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(60.f), Q)) Soon = FMath::Max(Hit.Time, 0.3f);
+	if (!bCutCamera && !GetWorld()->LineTraceTestByChannel(Aim, Aim + Next, ECC_Camera, Q)) Soon = Room(Next, 60.f, FMath::Max(0.3f, Closest), House);
+	Soon = FMath::Min(Soon, House);
 	CamPull = Pull < CamPull ? FMath::FInterpTo(CamPull, Pull, Dt, 18.f) : Soon < CamPull ? FMath::FInterpTo(CamPull, Soon, Dt, 6.f) : FMath::FInterpTo(CamPull, FMath::Min(Pull, Soon), Dt, 2.5f);
 	Eye = FMath::Lerp(Aim, Eye, CamPull);
+	FadeWalls(Dt, Aim, Eye);
 	// Keep a little height above the ground. Look for it from just above the camera only: anything higher is a roof, a beam
 	// or a bridge, and the camera belongs under that. The lift is eased, so even a step in the ground can't make it jump.
 	float Lift = 0.f;
+	Q.AddIgnoredComponents(SeenThrough());
 	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye + FVector(0, 0, 45), Eye - FVector(0, 0, 90), ECC_Camera, Q) && !Hit.bStartPenetrating && Hit.ImpactNormal.Z > 0.3f) Lift = FMath::Max(Hit.ImpactPoint.Z + 90.f - Eye.Z, 0.f);
 	CamLift = bCutCamera ? Lift : FMath::FInterpTo(CamLift, Lift, Dt, Lift > CamLift ? 14.f : 4.f);
 	if (CamLift > 1.f)
