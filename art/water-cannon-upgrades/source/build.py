@@ -325,23 +325,25 @@ for side in S:
 for v in vs:v.x*=.796
 part('F4_FX_Spout')
 # Broad combers wrap around the shoulder, with whitewater at the rolling lip
-def breaker(a,d,k):
+def breaker(a,d,k,slim=1.,thin=1.):
+ # slim and thin: how wide and how thick a comber is, for the same height
  spine=[(0,0),(.78,.24),(1.39,.69),(1.831,1.504),(2.02,2.405),(1.955,3.21),(1.676,3.864),(1.07,4.29),(.417,4.326),(-.188,4.055),(-.466,3.59),(-.427,3.151),(-.156,2.92),(.161,3.119)]
+ spine=[(x*slim,z) for x,z in spine]
  widths=[.22,.49,.78,.821,.749,.696,.69,.738,.667,.61,.481,.379,.257,.058]
  rows=[]
  for i,(x,z) in enumerate(spine):
   t=V(spine[min(i+1,len(spine)-1)])-V(spine[max(0,i-1)]);t.normalize()
   u=d*t.y-Z*t.x;v=Z.cross(d)
-  rows.append([a+(d*x+Z*z+(u*cos(tau*j/14)+v*1.03*sin(tau*j/14))*widths[i])*k for j in range(14)])
+  rows.append([a+(d*x+Z*z+(u*thin*cos(tau*j/14)+v*1.03*sin(tau*j/14))*widths[i])*k for j in range(14)])
  join(rows,water,14,True,True,False,lambda i,j:(sky if i in [0,13] else surf if i in [4,5,6,7,8,9] else water))
  for i in [1,6,9,12]:
   taper([r[i] for r in rows],[w*k*.097 for w in widths],foam if i in [6,9] else surf,6)
  for i in range(5,13):
   x,z=spine[i]
   for j in [0,1]:
-   ball(a+(d*(x+(.395 if i<7 else -.31))+Z*(z+(.53 if i<10 else .05))+F*(j-.5)*.59)*k,random.uniform(.269,.51)*k,foam,9,5)
+   ball(a+(d*(x+(.395*slim if i<7 else -.31*slim))+Z*(z+(.53 if i<10 else .05))+F*(j-.5)*.59)*k,random.uniform(.269,.51)*k,foam,9,5)
  for x,z,r in [(2.31,4.41,.136),(1.67,5.23,.233),(.839,5.54,.133),(-.94,4.26,.211),(-.636,2.57,.172)]:
-  ball(a+(d*x+Z*z)*k,k*r,surf,8,4)
+  ball(a+(d*x*slim+Z*z)*k,k*r,surf,8,4)
 for side in S:
  d=X*side;a=pt(side*2.78,0,1.56)
  pipe([H+d*2.74,H+d*2.74+Z*1.73],.446,deep)
@@ -355,7 +357,7 @@ part('FW_FX_Rollers',T,head)
 for side in S:
  a=pt(side*2.74,0,1.94)
  plume(curve(a,a+Z*.463,a+X*side*.91,a+X*side*1.809+Z*.213),[.454]*9,water,surf,8)
- breaker(pt(side*4.47,0,2.107),X*side,1.75)
+ breaker(pt(side*4.25,0,2.107),X*side,1.75,.635,.78)      # two of these stand 18 m apart, so a side must stay under 9 m
 for v in vs:v.x+=copysign(min(1,max(0,(v.z-15)/3))*1.124,v.x)
 part('F6_FX_KingTide',T,head)
 eyes(True,True);mouths(True)
