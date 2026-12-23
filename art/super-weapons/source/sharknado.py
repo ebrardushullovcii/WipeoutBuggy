@@ -190,8 +190,8 @@ def shark_washer():
   b.lathe([(.125,-.05),(.10,.06),(.06,.17),(.048,.22)],'shark',10);b.prism([(-.08,.19),(-.24,.31),(-.29,.43),(-.21,.42),(0,.28),(.21,.42),(.29,.43),(.24,.31),(.08,.19)],.05,'shark','sharkdk',.015,BACK())
  b.bone='body'
  for i in range(8):a=tau*i/8;b.ball((.305,-.02+.135*cos(a),.44+.135*sin(a)),.04+.014*(i%3),'foam',6,4)
- b.make('SharkWasher_Mesh',rig=rig,sharp=50);b=B()     # only shown at the back of the car, where nothing holds it up
- for s in(-1,1):b.tube([(s*.21,.16,.0),(s*.21,-.22,-.005),(s*.20,-.36,.02),(s*.19,-.46,.03)],.034,'gold',8,sm=2,ends=True);b.box((.10,.05,.12),'navy',.012,T((s*.19,-.45,.03)));b.ball((s*.21,-.10,-.035),.022,'chrome',6,4)
+ b.make('SharkWasher_Mesh',rig=rig,sharp=50);b=B()     # only shown at the back of the car, where nothing holds it up. The washer stands 20 cm to the right of the middle there, the feet stay in the middle
+ for s in(-1,1):b.tube([(s*.21,.16,.0),(s*.21,-.22,-.005),(.10+s*.20,-.41,.01),(.20+s*.19,-.59,.03)],.034,'gold',8,sm=2,ends=True);b.box((.10,.05,.12),'navy',.012,T((.20+s*.19,-.58,.03)));b.ball((s*.21,-.10,-.035),.022,'chrome',6,4)
  b.tube([(-.21,-.20,-.005),(.21,-.20,-.005)],.026,'navy',7);b.make('SharkWasher_HitchArms',root,sharp=50)
  at=lambda c,M,o=V((0,0,0)):Matrix.Translation(V(c)+o)@M@Matrix.Translation(-V(c))
  def spin(f,N,go):
