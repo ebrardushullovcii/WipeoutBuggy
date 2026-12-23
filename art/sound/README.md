@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-463 effects in 1596 files and 15 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+480 effects in 1685 files and 15 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -66,6 +66,8 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Flamingo blender | A music box, 1 to 2.5 kHz, in time with the battle music | Long |
 | Ghost army | Giant babies, 180 to 500 Hz: BOO, HOO | Every 0.6 s |
 | Storm grid | Purring thunder, 60 to 250 Hz, with sparks on top | Long |
+| Crab bombers | Tin propellers, 250 to 600 Hz, spanners and very small engines | Every 1.5 s |
+| Slip and slide | A coffin with bottles on ice, 700 Hz to 1.6 kHz | Long |
 | Sharknado, fire tornado | Each plays its own music in time with the battle | Long |
 | Meteor shower | Deep wooden cracks | In groups of five |
 | Nuclear ducks | Three gulps going up, then a soft boom | In groups of six |
@@ -332,6 +334,23 @@ The speeds and distances are proposals.
 | `storm_chatter` | Storm grid: the cat on the car has seen it too. Ek-ek-ek-ek. | 5 | no | 0.6 s | -28 | 1 | 4000 ms | ±5% | Now and then, with LaserCat_Aim |
 | `storm_start` **!** | Storm grid: a small cloud that was having a quiet day. | 2 | no | 2.5 s | -18 | 1 | - | - | On frame 1 of Storm_Appear. She is big on frame 19 |
 | `storm_end` | Storm grid: she has rained herself empty. | 2 | no | 1.6 s | -22 | 1 | - | - | On frame 1 of Storm_Vanish |
+| `bomber_tower` | Crab bombers: the tower talks to the planes, into a french fry. | 5 | no | 0.9 s | -30 | 1 | 6000 ms | ±4% | Now and then, with Tower_Idle |
+| `bomber_launch` | Crab bombers: WAIT turns to GO, and the next plane leaves the drawer. | 5 | no | 1.1 s | -27 | 1 | 500 ms | ±5% | On frame 1 of Tower_Launch. The board turns on frame 6, the plane takes off from 9 to 16 |
+| `bomber_fly_loop` **!** | Crab bombers: a seagull with tin propellers, and one fry just out of reach. | 1 | yes | 4.8 s | -31 | 2 | - | - | In 3D on a bomber, for the two closest. The second one at pitch 1.09. Two flaps per 0.8 s, like Bomber_Fly |
+| `bomber_drop` | Crab bombers: the feet let go, the gull shoots up, and a mechanic is on his way down. | 7 | no | 1.2 s | -26.5 | 3 | 130 ms | ±7% | On frame 1 of Bomber_Drop, the feet open on frame 8 |
+| `bomber_land` **!** | Crab bombers: he lands, the helmet pops off, four wheels, a whirl of spanners. GO! | 8 | no | 1.3 s | -25.5 | 3 | 180 ms | ±6% | On frame 1 of Bomb_Land, that is the hit. The helmet flies on frame 3, the spanners whirl from 7 to 31, GO is on frame 34 |
+| `bomber_kart` | Crab bombers: too fast! A surfer leaves as a racing car. | 8 | no | 1.2 s | -27.5 | 3 | 130 ms | ±9% | On GO, with Surfer_Kart. He is gone after 1.5 s |
+| `bomber_tips` | Crab bombers: a gull brings the XP home in a bucket. Tips! | 4 | no | 0.9 s | -26 | 1 | 600 ms | ±5% | When a gull with CrabBomber_Tips is over the car |
+| `bomber_snack` **!** | Crab bombers: a seagull finally gets the fry. Now nobody is steering. | 4 | no | 2.1 s | -21 | 1 | 900 ms | ±4% | On frame 1 of Bomber_Snack. The beak snaps shut on frame 16 |
+| `slide_freeze` | Slip and slide: sunscreen on the road, a sneeze on top, and there's your bob run. | 8 | no | 1.0 s | -27 | 1 | 600 ms | ±7% | On frame 1 of IceRun_Freeze, the sneeze is on frame 9. One for each new stretch, not for each tile |
+| `slide_spin` | Slip and slide: nobody can stand on it. A surfer discovers figure skating. | 9 | no | 0.6 s | -26.5 | 3 | 110 ms | ±8% | On frame 1 of Surfer_CamelSpin or Surfer_Slide |
+| `slide_bob_loop` **!** | Slip and slide: three surfers in a coffin marked JUST BURIED, with bottles rattling behind it. | 1 | yes | 4.8 s | -27.5 | 2 | - | - | In 3D on the coffin, for the two closest. The second one at pitch 1.1. It leans over every 0.8 s, like Bob_Ride |
+| `slide_bob_start` | Slip and slide: a coffin climbs out of the snow like its owner out of bed, and the count gives it a push. | 5 | no | 1.4 s | -24 | 2 | 400 ms | ±5% | On frame 1 of Bob_Appear, it flops down on frame 15 |
+| `slide_bob_jump` | Slip and slide: over the end of the run. For a moment nobody is sitting on anything. | 5 | no | 1.4 s | -24 | 2 | 400 ms | ±5% | On frame 1 of Bob_Jump, it takes off on frame 6 and lands on frame 29 |
+| `slide_bob_crash` **!** | Slip and slide: nose into the snow, three surfers out, and the coffin stands there like a tombstone. Number 13. | 5 | no | 1.9 s | -20.5 | 2 | 500 ms | ±4% | On frame 1 of Bob_Crash. The nose digs in on frame 9, the surfers land around frame 28 |
+| `slide_score` | Slip and slide: the vampire pumps, and gives it a 13. Like everything else. | 5 | no | 2.3 s | -25 | 1 | 5000 ms | ±4% | On frame 1 of Judges_Score. Pumps on frames 4, 16 and 28, the 13 is up on frame 44 |
+| `slide_judge_sneeze` **!** | Slip and slide: aah... aaah... CHOO. The snowman's cards fly up, and all three come back. | 5 | no | 1.8 s | -21.5 | 1 | 4000 ms | ±4% | On frame 1 of Judges_Sneeze, the sneeze is on frame 17. Sometimes instead of slide_freeze |
+| `slide_melt` | Slip and slide: the run sags and sinks into the road. | 4 | no | 0.9 s | -30 | 1 | 1500 ms | ±5% | On frame 1 of IceRun_Melt, for a whole stretch |
 
 ### Loot
 
@@ -818,7 +837,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `music_table.py` | All music and its facts |
