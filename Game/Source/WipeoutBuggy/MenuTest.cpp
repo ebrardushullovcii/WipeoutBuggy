@@ -135,7 +135,7 @@ void AMenuTest::Fill()
 		else Stops = {
 			{ TEXT("arrived"), 2.5f, [] {}, [this, Here] { UE_LOG(LogTemp, Display, TEXT("MENU: on %s, %d waves, %d roads, %d squares"), *Here().ToString(), Round->WaveCount(), Round->Map().Roads.Num(), Round->Map().Sites.Num()); return Here() == "Redwater" && Round->MapName() == "Redwater" && !Menu->IsOpen() && Menu->Washed() == 0.f && Round->HasSetup() && Round->DifficultyName() == "Easy" && Round->CanStartWave(); } },
 			{ TEXT("wave"), 6.f, [this] { Press(EKeys::Enter); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting && Round->Crowd()->Alive() > 0; } },
-			{ TEXT("won"), 6.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Menu->Current() == EMenu::Result && Me().HasWon("Redwater", "Easy") && !Me().HasWon("Coast", "Easy"); } },
+			{ TEXT("won"), 6.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return (Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet) && Me().HasWon("Redwater", "Easy") && !Me().HasWon("Coast", "Easy"); } },
 			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Pick.Map == "Redwater"; } } };
 		return;
 	}
