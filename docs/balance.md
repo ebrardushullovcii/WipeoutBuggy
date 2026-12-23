@@ -177,7 +177,7 @@ Every player got one weapon at wave 6 on level 3, on hard with today's buggy. Wi
 Each number is about 100 to 200 rounds, so 5 points either way are luck.
 
 - **No must-have.** The bubble blower is the strongest, but players without it do fine.
-- **Nothing useless.** The loud speakers used to add only 2 points. Now every beat makes the surfers around you stumble, which interrupts their attack, and slows them for 2 seconds. They protect you more than they hurt: your car takes about a tenth less damage.
+- **Nothing useless.** The loud speakers used to add only 2 points. Now every beat makes the surfers around you stumble, which interrupts their attack, and slows them for 2 seconds. They protect you more than they hurt: your car takes almost a fifth less damage than without them.
 - **The mortar does the most damage by far,** about 20% of the car's total, but mostly to crowds the towers would beat anyway.
 
 ### Who gets which super weapon?
