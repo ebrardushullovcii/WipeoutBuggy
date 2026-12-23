@@ -18,7 +18,7 @@ export const GUESS = {
   swing: 0.35,         // chance that an angry surfer lands a hit as you drive past it
   weaponAim: 1.3,      // the player points the car so front weapons catch more than their arc alone
 };
-const WIDTH = {Motorcycle: 0.6, MonsterTruck: 1.5}; // how wide the models are, against the buggy
+const WIDTH = {Motorcycle: 0.6, MonsterTruck: 1.5, TowTruck: 1.25, IceCreamTruck: 1.25}; // how wide the models are, against the buggy
 // Ways to drive. air is how many more jumps, big how much longer they are, drift the share of circling a crowd that is spent drifting, charge how far they shoot through a crowd before they turn round, and dodge is added to the share of surfers the driver steers around.
 export const HABITS = {normal: {air: 1, big: 1, drift: 0.3, dodge: 0}, stunts: {air: 1.5, big: 1.35, drift: 0.2, dodge: 0}, drifts: {air: 0.8, big: 1, drift: 0.65, dodge: 0}, rams: {air: 0.8, big: 1, drift: 0.2, dodge: -0.45, charge: 16}};
 const D2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;
@@ -54,7 +54,7 @@ export class Round {
     this.t = 0; this.enemies = []; this.drops = []; this.chests = []; this.towers = []; this.tornadoes = []; this.zones = []; this.queue = [];
     this.xp = o.startXp ?? this.diff.StartXp; this.tankMax = this.tank = this.R.TankHealth; this.over = null; this.wave = 0;
     this.habit = HABITS[o.habit ?? 'normal'];
-    this.stats = {car: 0, tower: 0, by: {}, xpKill: 0, xpDrop: 0, xpLost: 0, kills: 0, peak: 0, carHits: 0, hurtBy: {}, tankBy: {}, repairs: 0, knocked: 0, chests: 0, chestsSeen: 0, on: {}, speed: 0, drove: 0, boosted: 0, drifted: 0, flips: 0, free: 0, paid: 0, spent: 0, freeXp: 0, waves: []};
+    this.stats = {car: 0, tower: 0, by: {}, xpKill: 0, xpDrop: 0, xpLost: 0, kills: 0, peak: 0, carHits: 0, hurtBy: {}, tankBy: {}, repairs: 0, knocked: 0, chests: 0, chestsSeen: 0, on: {}, speed: 0, drove: 0, boosted: 0, drifted: 0, flips: 0, dragged: 0, chain: 0, lured: 0, free: 0, paid: 0, spent: 0, freeXp: 0, waves: []};
     const c = carWith(d, o.car ?? 'Buggy', garage(o.garage ?? 'new'));
     const drv = o.driver ? d.driver[o.driver === 'Kevin' ? d.drivers[Math.floor(this.rand()*9)].Name : o.driver] : null;
     this.car = {x: this.map.tank.x, y: this.map.tank.y - 26, v: 0, base: c, driver: drv, max: c.Health, weapons: {[c.StartingWeapon]: 1, ...o.startWeapons}, effects: {...o.startEffects}, timers: {}, airUntil: 0, landed: -9, nextAir: 5, bar: TUNING.StartBoost, boosting: false, drift: 0, laid: {}, chargeUntil: 0, flyUntil: 0, flyReady: 0, repairReady: 0, busyUntil: 0, goal: null, angle: 0, trail: [], airSeconds: GUESS.airSeconds, looseUntil: 0, dx: 0, dy: 1};
@@ -91,7 +91,7 @@ export class Round {
   spawn(type, road, s, off, wave, extra) {
     const b = this.d.enemy[type], w = this.scale(wave), boss = b.Kind === 'Boss';
     const r = this.map.roads[road], hp = b.Health * w.hp * (this.o.healthMult ?? 1) * (boss ? this.diff.BossHealth : this.diff.EnemyHealth);
-    const e = {b, type, road, s, off, x: 0, y: 0, hp, max: hp, dmg: w.dmg * this.diff.EnemyDamage, boss, fly: b.Flies, downUntil: 0, slow: 0, slowUntil: 0, stopUntil: 0, stopRest: 0, frozenUntil: 0, wetUntil: 0, pushRest: 0, burn: 0, burnUntil: 0, burnBy: null, ctrl: null, ctrlUntil: 0, aggroUntil: 0, offRoad: false, atk: this.rand()*b.AttackSeconds, target: null, checked: null, dead: false, timer: 4, timer2: 0, hidden: false, brittle: 1, rammed: 0, smash: 0, smashBy: null, shatter: null, downTaken: 1, noBurst: false}; if (extra) Object.assign(e, extra);
+    const e = {b, type, road, s, off, x: 0, y: 0, hp, max: hp, dmg: w.dmg * this.diff.EnemyDamage, boss, fly: b.Flies, downUntil: 0, slow: 0, slowUntil: 0, stopUntil: 0, stopRest: 0, frozenUntil: 0, wetUntil: 0, pushRest: 0, burn: 0, burnUntil: 0, burnBy: null, ctrl: null, ctrlUntil: 0, aggroUntil: 0, offRoad: false, atk: this.rand()*b.AttackSeconds, target: null, checked: null, dead: false, timer: 4, timer2: 0, dragUntil: 0, link: 0, dragHurt: 0, lureUntil: 0, lureRest: 0, hidden: false, brittle: 1, rammed: 0, smash: 0, smashBy: null, shatter: null, downTaken: 1, noBurst: false}; if (extra) Object.assign(e, extra);
     if (e.fly) { e.x = r.px[0] + off; e.y = r.py[0] + off; } else this.place(e);
     this.enemies.push(e); return e;
   }
@@ -163,9 +163,13 @@ export class Round {
   moveEnemy(e) {
     const t = this.t, b = e.b, c = this.car;
     if (t < e.burnUntil) this.hit(e, e.burn*DT, e.burnBy, false); if (e.dead) return;
+    if (t < e.dragUntil) { // on the chain: slides along behind the car and forgets what it was doing
+      const n = 3 + e.link*0.7; e.x = c.x - c.dx*n; e.y = c.y - c.dy*n; e.offRoad = !e.fly; e.target = e.checked = null; if (c.v > 5) this.hit(e, e.dragHurt*DT, 'HarpoonChain', true); return; }
     if (e.boss) this.bossMoves(e); if (e.hidden) { e.s += b.Speed*DT; this.place(e); return; }
     if (t < e.stopUntil) return;
     const v = b.Speed * (t < e.slowUntil ? 1 - e.slow : 1) * DT * (e.fly && t < e.downUntil ? 0.6 : 1); e.atk -= DT;
+    // Following the music. They want ice cream, so they don't attack anyone meanwhile
+    if (t < e.lureUntil) { const q = dist(e, c); if (q < c.base.LureRadius*1.6) { e.offRoad = true; e.target = null; if (q > 3) { e.x += (c.x-e.x)/q*Math.min(v, q); e.y += (c.y-e.y)/q*Math.min(v, q); } return; } e.lureUntil = 0; }
     // Chasing the car
     const wants = b.FirstTarget === 'Car' || t < e.aggroUntil;
     if (wants && b.CarDamage > 0 && !e.boss) {
@@ -195,6 +199,21 @@ export class Round {
     if (m.SwitchRoadSeconds && e.timer <= 0) { e.timer = m.SwitchRoadSeconds; const r = this.map.roads[Math.floor(this.rand()*this.scale(this.wave).roads)], q = dist(e, this.map.tank), i = Math.max(0, Math.round(r.len - q)); e.x = (e.x + r.px[i])/2; e.y = (e.y + r.py[i])/2; }
     if (m.DiveEverySeconds && e.timer <= 0) { if (!e.hidden) { e.hidden = true; e.timer = m.DiveSeconds; } else { e.hidden = false; e.timer = m.DiveEverySeconds - m.DiveSeconds; const tw = this.towers.filter(k => !k.ko && k.site.near[e.road].d < 30).sort((a, b) => D2(a, e) - D2(b, e))[0]; if (tw) { e.s = Math.max(e.s, Math.min(e.s + 30, tw.site.near[e.road].s)); this.hurtTower(tw, m.PopTowerDamage*e.dmg); } } }
     if (m.WaveEverySeconds && e.timer2 <= 0) { e.timer2 = m.WaveEverySeconds; if (dist(e, c) < 35 && !this.airborne() && this.rand() < 0.6 - 0.35*this.skill()) this.hurtCar(m.WaveCarDamage*e.dmg, 'KingWave'); for (const tw of this.towers) if (D2(tw, e) < 625) this.hurtTower(tw, m.WaveTowerDamage*e.dmg); }
+  }
+  // The harpoon chain pulls whoever it hooks behind the car. When the time is up they have to walk back to their road.
+  hook(e, seconds, damage) {
+    const c = this.car; if (e.boss || e.dead || this.t < e.dragUntil) return;
+    const link = this.enemies.reduce((n, o) => n + (this.t < o.dragUntil), 0); if (link >= c.base.DragMost) return;
+    e.link = link; e.dragHurt = damage*this.R.DragDamageShare; e.dragUntil = this.t + seconds*c.base.DragTime; e.stopUntil = 0; if (e.fly) e.downUntil = Math.max(e.downUntil, e.dragUntil); this.stats.dragged++; this.stats.chain = Math.max(this.stats.chain, link + 1);
+  }
+  // On the tow truck, whoever hangs on the chain grabs others all along it, until it is full.
+  snowball() {
+    const c = this.car; if (!c.base.DragGrab || c.v < 5) return; const on = this.enemies.filter(e => this.t < e.dragUntil && !e.dead); if (!on.length || on.length >= c.base.DragMost) return;
+    const left = Math.max(...on.map(e => e.dragUntil)) - this.t, long = 3 + on.length*0.7; for (const e of this.swept(c.x - c.dx*long, c.y - c.dy*long, c.base.DragGrab)) if (!this.inAir(e) && this.t >= e.dragUntil) this.hook(e, left/c.base.DragTime + 0.5, on[0].dragHurt/this.R.DragDamageShare);
+  }
+  music() {
+    const c = this.car; if (!c.base.LureRadius || this.t % 0.5) return;
+    for (const e of this.near(c, c.base.LureRadius)) if (!e.boss && !e.fly && e.b.FirstTarget === 'Tank' && this.t >= e.lureRest) { e.lureUntil = this.t + c.base.LureSeconds; e.lureRest = e.lureUntil + this.R.LureRestSeconds; this.stats.lured++; }
   }
   skill() { return this.o.skill ?? 0.5; }
   // ---------- towers ----------
@@ -305,7 +324,7 @@ export class Round {
       const near = () => this.near(c, reach).filter(e => info.FlyerDamage > 0 || !this.inAir(e)); let fired = true;
       if (info.Trigger === 'Landing' && !landing || info.Trigger === 'Boost' && !c.boosting || info.Trigger === 'Drift' && c.drift < GUESS.tornadoDrift) continue;
       if (info.Pattern === 'Ring') { const l = near(), share = Math.min(1, L.ArcDegrees/360*GUESS.weaponAim*(1 + 0.2*s.ExtraCount)); if (!l.length) fired = false; for (const e of l) if (share === 1 || this.rand() < share) hit(e); }
-      else if (info.Pattern === 'Pick') { const l = near(); if (!l.length) fired = false; for (let i = 0; i < count && l.length; i++) { const e = some(l); if (!R) hit(e); else for (const k of this.near(e, R)) if (info.FlyerDamage > 0 || !this.inAir(k)) hit(k); } }
+      else if (info.Pattern === 'Pick') { const l = near(); if (!l.length) fired = false; const first = w === 'HarpoonChain' ? l.filter(e => (e.fly || e.b.FirstTarget === 'Tower') && !e.boss && t >= e.dragUntil) : []; for (let i = 0; i < count && l.length; i++) { const e = first.pop() ?? some(l); if (!R) hit(e); else for (const k of this.near(e, R)) if (info.FlyerDamage > 0 || !this.inAir(k)) hit(k); if (w === 'HarpoonChain') for (const k of [e, ...this.near(e, R)]) this.hook(k, L.StopSeconds, damage); } }
       else if (info.Pattern === 'Ball') { const l = near(); if (!l.length) fired = false; for (let i = 0; i < count && l.length; i++) { let e = some(l), r = R; const n = Math.round(L.Bounces*longer('Bounces')); for (let b = 0; b < n && e; b++) { const at = {x: e.x, y: e.y}, d = damage*(1 + L.GrowPerHit*b); for (const k of this.near(at, r)) hit(k, d, true); r = Math.min(r*(1 + L.GrowPerHit/2), this.R.BallMostRadius*area); const nx = this.near(at, 12); e = nx.length ? some(nx) : null; } } }
       else if (info.Pattern === 'Bomb') { let any = false; for (let i = 0; i < count; i++) { const e = this.cluster(c, reach, R, i ? 4 : 10); if (!e) break; any = true; if (seconds) this.addZone({x: e.x, y: e.y, r: R, d: damage, until: t + seconds, w, info, L}); else for (const k of this.near(e, R)) hit(k); } fired = any; }
       else if (info.Pattern === 'Line') { const l = near(); if (!l.length) fired = false; for (let i = 0; i < count && l.length; i++) for (const k of this.line(c, some(l), reach, R*2)) for (let b = 0; b <= L.Bounces; b++) hit(k, damage, b > 0); }
@@ -363,7 +382,7 @@ export class Round {
     while (this.chestPlan?.length && this.chestPlan[0].t <= this.t) { const p = this.chestPlan.shift(); this.chests.push({...p.spot, until: this.t + this.R.ChestSeconds, jump: true}); this.stats.chestsSeen++; }
     const n = this.enemies.length; for (let i = 0; i < n; i++) if (!this.enemies[i].dead) this.moveEnemy(this.enemies[i]);
     for (const tw of this.towers) this.runTower(tw); if (this.tornadoes.length) this.runTornadoes();
-    if (this.brain) { this.moveCar(this.brain.drive(this)); this.runWeapons(); if (this.zones.length) this.runZones(); this.pickUp(); this.brain.think(this); }
+    if (this.brain) { this.moveCar(this.brain.drive(this)); this.music(); this.snowball(); this.runWeapons(); if (this.zones.length) this.runZones(); this.pickUp(); this.brain.think(this); }
     let k = 0; for (const e of this.enemies) if (!e.dead) this.enemies[k++] = e; this.enemies.length = k; this.stats.peak = Math.max(this.stats.peak, k); if (this.t % 1 === 0) this.look();
   }
   // What is on screen right now: everywhere, and in front of the car within 120 m, the way the camera looks.

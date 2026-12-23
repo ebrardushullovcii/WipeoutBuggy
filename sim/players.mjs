@@ -67,6 +67,8 @@ export class Brain {
     if (this.o.guard) { const p = this.o.guard, l = g.near(p, 40); g.car.circling = true; g.car.angle += DT_ANGLE; let x = p.x, y = p.y; if (l.length) { const e = g.first(l); x = e.x; y = e.y; } return {x: x + Math.cos(g.car.angle)*7, y: y + Math.sin(g.car.angle)*7}; }
     const c = g.car, t = g.t;
     if (this.mode === 'repair') { g.garage(); if (c.hp >= c.max*0.99 || t < c.busyUntil) this.mode = null; else return g.map.tank; }
+    // With a crowd on a strong chain, players pull it away from the tank before it lets go.
+    if (c.base.DragTime > 1 && this.o.pull !== false && c.hp > c.max*0.4) { let n = 0; for (const e of g.enemies) if (t < e.dragUntil) n++; if (n >= Math.max(3, c.base.DragMost*0.6)) { const k = g.map.tank, q = Math.sqrt(d2(c, k)) || 1; c.circling = false; return {x: c.x + (c.x-k.x)/q*40, y: c.y + (c.y-k.y)/q*40}; } }
     c.angle += DT_ANGLE; if (t >= this.nextDecision) { this.nextDecision = t + 1.1 - 0.7*g.skill(); this.decide(g); }
     c.circling = !!this.goal?.orbit; if (!this.goal) return null; if (this.goal.orbit) { const r = this.goal.orbit;
       if (g.habit.charge && c.hp > c.max*0.4) { const m = g.habit.charge, a = this.way ??= this.rand()*6.28, p = {x: this.goal.x + Math.cos(a)*m, y: this.goal.y + Math.sin(a)*m}; if (d2(p, c) < 25) this.way = a + Math.PI + (this.rand() - 0.5); return p; }

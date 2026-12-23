@@ -1,6 +1,6 @@
 # Balance
 
-**Status:** the numbers for the full 15 waves are ready, with 11 or 15 weapons and all three cars. The simulation now drives like the third test version: boost only comes from jumps, flips and drifts, and drifting slows the car down.
+**Status:** the numbers for the full 15 waves are ready, with 11 or 15 weapons and all five cars. The simulation now drives like the third test version: boost only comes from jumps, flips and drifts, and drifting slows the car down.
 
 The numbers are in [data](../data/README.md) and the simulation is in `sim`. All results come from simulated players, not real ones.
 
@@ -88,37 +88,82 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 
 **Points:** a round that clears wave 1 now always pays 60 extra points times the difficulty. That guarantees the first level after the first round, even after a quick loss.
 
-## Motorcycle and monster truck, first version
+## The five cars
 
-| | Full buggy | Full motorcycle | Full monster truck |
-|---|---:|---:|---:|
-| Top speed | 79 km/h | **90 km/h** | 68 km/h |
-| With boost | 99 km/h | **104 km/h** | 85 km/h |
-| Boost lasts | 3.8 s | **4.7 s** | 3.5 s |
-| Flips to fill the boost | 7 | **3 to 4** | 7 |
-| Jump off the same ramp at top speed | 36 m | **51 m** | 25 m |
-| Slowed down by sand | 7% | 21% | **not at all** |
-| Health | 160 | 110 | **225** |
-| Ramming damage | 18 | 7 | **200** |
-| Wins on medium, new | 67% | 53% | 71% |
-| Wins on medium, 65% | 89% | 87% | 90% |
-| Wins on medium, full | 95% | 90% | 93% |
+All fully upgraded:
 
-Each has its own starting weapon. How they do on hard at 65%, by way of driving:
+| | Buggy | Motorcycle | Monster truck | Tow truck | Ice cream truck |
+|---|---:|---:|---:|---:|---:|
+| Top speed | 79 km/h | **90 km/h** | 68 km/h | 71 km/h | 75 km/h |
+| With boost | 99 km/h | **104 km/h** | 85 km/h | 91 km/h | 95 km/h |
+| Boost lasts | 3.8 s | **4.7 s** | 3.5 s | 3.6 s | 4.3 s |
+| Health | 160 | 110 | **225** | 164 | 167 |
+| Ramming damage | 18 | 7 | **200** | 90 | 8 |
+| Slowed down by sand | 7% | 21% | **not at all** | 5% | 5% |
+| Surfers on the harpoon chain | 4 | 4 | 4 | **16** | 4 |
+| Music reaches | | | | | **26 m** |
+| Picks up XP within | 5 m | 5 m | 6 m | 5 m | **8 m** |
+| Price in points | | 2,000 | 3,000 | 4,000 | 5,000 |
+
+**None is a must-have or a dud.** Wins with 15 weapons, normal driving, all three ways to play:
+
+| | Buggy | Motorcycle | Monster truck | Tow truck | Ice cream truck |
+|---|---:|---:|---:|---:|---:|
+| Medium, new | 70% | 55% | 66% | 68% | 73% |
+| Medium, 65% | 92% | 81% | 93% | 92% | 85% |
+| Medium, full | 92% | 92% | 93% | 90% | 87% |
+| Hard, new | 43% | 39% | 46% | 49% | 48% |
+| Hard, 65% | 67% | 76% | 73% | 79% | 77% |
+| Hard, full | 81% | 82% | 75% | 81% | 78% |
+
+Each number is 120 rounds, so luck moves it by 3 to 5 points. On easy, the new tow truck wins 93% and the new ice cream truck 94%.
+
+### Why pick which one
+
+- **Buggy:** the best at nothing, but good at everything.
+- **Motorcycle: jump, boost and touch nobody.** The fastest, with by far the biggest jumps, and it fills its boost about twice as fast. Ramming ruins it.
+- **Monster truck: jump into crowds, or drive right through them.** The toughest, and its meteor landing likes big jumps.
+- **Tow truck: carry the crowd away.** Its chain grabs kite surfers and tower breakers first, picks up everyone it touches until it's full, and drops them far from their road. Kite surfers do about a fifth less damage to the tank than with the buggy.
+- **Ice cream truck: keep the crowd busy.** Everyone on foot leaves the road and queues behind it without attacking. It drifts well, but it's the worst rammer after the motorcycle.
+
+How they do on hard at 65%, by way of driving:
 
 | | Normal | Lots of jumps | Lots of drifts | Ramming |
 |---|---:|---:|---:|---:|
 | Buggy | 74% | 82% | 67% | 57% |
 | Motorcycle | 67% | 67% | 63% | 47% |
 | Monster truck | 73% | 78% | 72% | **69%** |
+| Tow truck | 79% | 78% | **83%** | 67% |
+| Ice cream truck | 77% | **83%** | 78% | 58% |
 
-These are 90 to 240 rounds each, so 5 points either way mean nothing.
+The first three rows are from an earlier test with 11 weapons, so compare within a row.
 
-- **Motorcycle: jump, boost and touch nobody.** It's the fastest, has the longest boost and by far the biggest jumps, and earns boost about twice as fast. With stunts or drifts, its fire trail does up to half as much damage again. Ramming wrecks it in 4 of 10 rounds.
-- **Monster truck: jump into crowds, or drive right through them.** Its meteor landing does about half as much damage again when it jumps a lot. It's the only car that can live off ramming: it loses half the speed per hit and takes a quarter of the damage.
-- **Buggy:** the best at nothing, but good at everything.
+### What dragging and music are worth
 
-Neither of the new two has been driven yet. Expect these numbers to change.
+Hard, at 65%, with everything else the same:
+
+| | Wins | Damage the car takes each minute |
+|---|---:|---:|
+| Tow truck | 78% | 10.5 |
+| Tow truck with a normal chain | 78% | 17 |
+| Ice cream truck | 81% | 12.3 |
+| Ice cream truck without music | 74% | 19.4 |
+
+- **You feel it more than you see it in the win rate.** Both take over a third off the damage to the car. The music won 7 points more here, and 5 to 17 in an earlier test. The chain made no difference here and won 4 to 5 points in the test before, which is within luck.
+- **The harpoon chain works differently now.** Before, the hook killed most surfers right away, so there was nobody left to drag. Now the hook hurts little and the dragging hurts a lot. On the buggy it adds about 3 points, a bit less than before.
+
+### Which weapons and towers suit the two trucks
+
+- **Towers:** all four work. The water cannon and the freezer are slightly better than the fan and the lightning tower for both, by 2 to 7 points, which is about as much as luck.
+- **Tow truck:** weapons that hit everyone close by, because its crowd hangs right behind it. The giant octopus also leads to Kraken, since the truck starts with the harpoon.
+- **Ice cream truck:** weapons that need a tight crowd, like whale, meteor or mortar. The disco ball leads to Dance floor, since it starts with the loud speakers.
+
+The advice about weapons comes from how they work. In an earlier test, the coconut mortar helped both trucks most, but the differences were mostly luck.
+
+### Not in these numbers
+
+- **Tricks, tower bonuses and favorite grounds** from the proposals. The cars are balanced without them.
+- **How it feels.** None of the four other cars has been driven yet. Whether a truck with 16 surfers behind it is still fun to steer is the first thing to try.
 
 ## How a normal round goes
 
@@ -171,7 +216,7 @@ Every player got one weapon at wave 6 on level 3, on hard with today's buggy. Wi
 | Whale drop | 9 | Fire trail | 7 |
 | Shark pack | 8 | Beach ball | 6 |
 | Tornado drift | 8 | Coconut mortar | 5 |
-| Harpoon chain | 8 | Rubber duck army | 5 |
+| Harpoon chain | 3 | Rubber duck army | 5 |
 | Giant octopus | 8 | Loud speakers | 11 |
 
 Each number is about 100 to 200 rounds, so 5 points either way are luck.
@@ -309,7 +354,10 @@ Change any of these if they feel wrong:
 - Tires and suspension cost 40% less than engine and armor.
 - Tires also give more boost from drifting, better brakes and corner grip, because sand and mud alone are too rare on the coast.
 - Today's buggy has engine and armor at level 7, and suspension and tires at level 6.
-- Every car is upgraded separately. The motorcycle costs 2,000 points and the monster truck 3,000. The screens show 4,000 and 6,500 as placeholders.
+- Every car is upgraded separately. The prices are 2,000, 3,000, 4,000 and 5,000 points. The screens show other numbers as placeholders.
+- Being dragged hurts, the hook itself hardly does. The tow truck's chain picks up others on the way.
+- Surfers who follow the ice cream truck don't attack. They follow for 6 to 11 seconds and then ignore the music for 5.
+- The chain is upgraded with the suspension, and the music with the armor.
 - No kind of ground ever slows a car below half its speed.
 - Paying to fix a knocked-out tower costs a quarter of its build price. Parking next to it takes 3 seconds.
 - The drive-thru fully repairs the car in 4 seconds, then needs 40 seconds before it works again.
@@ -357,7 +405,7 @@ The values to paste in are in [data/README.md](../data/README.md#what-each-level
 The PC needs Node 22 or newer and nothing else. Run these from the repo folder. They use two cores at low priority. `WORKERS=3` uses three, `READY=11` or `READY=15` plays with that many weapons whatever the `Ready` column says, `ALL=1` offers all 27, and `CAR=new`, `today`, `full` or levels like `10-0-0-5` pick the car (engine, suspension, tires, armor).
 
 1. `node sim/load.mjs` checks the files. Run it after every edit.
-2. `node sim/cars.mjs 40` gives the win rates of a new, today's and full buggy. Add `Motorcycle` or `MonsterTruck` for the others.
+2. `node sim/cars.mjs 40` gives the win rates of a new, today's and full buggy. Add `Motorcycle`, `MonsterTruck`, `TowTruck` or `IceCreamTruck` for the others.
 3. `node sim/feel.mjs` shows what you notice at each garage level.
 4. `node sim/progress.mjs 5` plays whole careers and counts the rounds until a car is full.
 5. `node sim/rounds.mjs 100` gives more details per way of playing. Add `Hard Normal table` for a wave-by-wave table.

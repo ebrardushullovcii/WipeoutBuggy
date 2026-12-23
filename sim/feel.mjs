@@ -16,6 +16,8 @@ const LOOK = {
   SoftGroundSlowdown: ['km/h on the beach', c => c.TopSpeed*surface(T, c, 'Sand').TopSpeed*3.6],
   Health: ['hits from a car hunter you survive in wave 8', c => c.Health/(hunter.CarDamage*wave)],
   RamDamage: ['damage of a ram at top speed', c => c.RamDamage],
+  DragMost: ['surfers on the chain at once', c => c.DragMost],
+  LureRadius: ['metres the music reaches', c => c.LureRadius],
   RepairTime: ['seconds in the drive-thru', c => d.rule.RepairSeconds*c.RepairTime],
 };
 const n2 = x => x.toFixed(2).padStart(6);
