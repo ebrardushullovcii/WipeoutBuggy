@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-632 effects in 2166 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+657 effects in 2229 files and 21 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -169,6 +169,12 @@ The times are the ones in [finale.md](../map-dam/finale.md).
 - `ride_ring` counts up: play number 1 for the first ring you get, whichever it is. `ride_lift_call` and `ride_lift_jump` go by lift.
 
 **He wins:** `tank_burst` at 0, `king_sip` at 2.5, `king_fanfare` at 4, `ultimate_wave_swallows` at 4.7, `music_lose` at 7.5, `camera_click` at 9. If the tank bursts before wave 15, play `far_cheer` when his wave jumps.
+
+## Big Phony's bag, and things you throw
+
+- **The bag:** `decoy_bag_take`, then one of the throws (`decoy_purse_throw`, `decoy_bag_throw`, `decoy_bag_punch`, `decoy_bag_shop`), `bag_flies` when it's off, `bag_lands`, `bag_fight_loop`, `bag_strains_loop`, `bag_bursts`. On frame 9 of the burst `bag_pops_out` for the next one, and `bag_teeth_out`, `bag_teeth_loop`, `bag_teeth_gone` at the very end.
+- **The springboard** works for everything you'll throw: `board_out`, `board_bends_loop` while you hold, `board_fling` and `board_away`. For a tap only `board_flick`.
+- **Grandpa:** `grandpa_sleeps_loop` flies along with him, then `grandpa_lands`, `grandpa_wakes`, `grandpa_shouts`, `grandpa_folds`, `grandpa_stomps_loop`.
 
 ## The drivers
 
@@ -724,6 +730,22 @@ The speeds and distances are proposals.
 | `guard_snore` | The guard of the dam. He is asleep, the sign says so. | 3 | no | 1.6 s | -24 | 1 | 1500 ms | ±4% | In 3D on his hut during the whole round, every 4 s while a car is within 25 m. And once at second 39.0, while the music holds its breath |
 | `camera_click` **!** | A camera from the king's youth takes the postcard. | 1 | no | 0.5 s | -20 | 1 | - | - | Second 39.6 of the finale, the last chord of music_ride comes 0.01 s later. Also second 9 of the losing scene |
 
+### Road items
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `board_out` | The springboard folds out of the side of the car. | 3 | no | 0.3 s | -27 | 1 | 150 ms | ±5% | On frame 1 of Board_Out, 0.25 s |
+| `board_bends_loop` | The springboard is bent all the way back and trembles. Let go! | 1 | yes | 3.2 s | -28 | 1 | - | - | While you hold the button. Pitch 0.8 for a short throw to 1.2 for the longest one |
+| `board_fling` **!** | The springboard lets go: BOING. | 5 | no | 1.3 s | -20.5 | 1 | 200 ms | ±5% | On frame 1 of Board_Fling, the item leaves on frame 4 |
+| `board_flick` | A quick tap: the springboard flicks something out behind the car. | 4 | no | 0.5 s | -24 | 1 | 150 ms | ±6% | On frame 1 of Board_Flick |
+| `board_away` | The springboard folds away again. | 3 | no | 0.5 s | -29 | 1 | 150 ms | ±5% | On frame 1 of Board_Away, 0.5 s |
+| `grandpa_sleeps_loop` **!** | Grandpa's Nap: he snores. In the air, too. | 1 | yes | 6.4 s | -24 | 1 | - | - | From the moment he leaves the board until he wakes up, with Grandpa_Sleep, 3.2 s. If nobody is near he just goes on |
+| `grandpa_lands` **!** | Grandpa's Nap: he lands in the crowd, chair, parasol and all, and sleeps through it. | 3 | no | 1.1 s | -21 | 1 | 400 ms | ±4% | On frame 11 of Grandpa_Drop, that is when he hits the ground |
+| `grandpa_wakes` **!** | Grandpa's Nap: hm? WHAT? | 3 | no | 0.7 s | -22 | 1 | 400 ms | ±4% | On frame 1 of Grandpa_Wake, 0.8 s |
+| `grandpa_shouts` **!** | Grandpa's Nap: he takes a very deep breath. QUIET!! | 3 | no | 2.6 s | -14 | 1 | 1000 ms | ±2% | On frame 1 of Grandpa_Shout, the shout starts on frame 21 and throws everybody back. Turn the music down by 6 dB for 1 s |
+| `grandpa_folds` | Grandpa's Nap: he folds his chair and catches his finger, as always. | 3 | no | 1.3 s | -24 | 1 | 800 ms | ±4% | On frame 1 of Grandpa_Fold, 1.3 s |
+| `grandpa_stomps_loop` **!** | Grandpa's Nap: he stomps off with everything under his arm. In his day... | 1 | yes | 6.4 s | -25 | 1 | - | - | With Grandpa_Stomp, two steps per 0.8 s. Fade out over 1 s as he leaves |
+
 ### Things to find
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -826,6 +848,20 @@ The speeds and distances are proposals.
 | `decoy_rocket_land` **!** | Stuntman 6: he lands on the X, on the biggest crowd on the map. | 2 | no | 3.2 s | -13.5 | 1 | - | - | On second 0 of BlastLand, up again from 1.23 s. The fall before it: mortar_fall at pitch 0.7 |
 | `decoy_fireworks` | Stuntman 5: the rockets in his shorts go off. | 4 | no | 1.0 s | -22 | 2 | 300 ms | ±6% | On every landing |
 | `decoy_death` **!** | Big Phony is knocked out. He dies like in an opera, and checks if you are watching. | 1 | no | 6.7 s | -14.5 | 1 | - | - | Instead of tower_knocked, 2D. On second 0 of KnockedOut, he falls at 4.65 s. Turn the music down by 6 dB for 5 s |
+| `decoy_bag_take` | Big Phony has something behind his back. Tadaa: a handbag that isn't his. | 4 | no | 0.9 s | -25 | 1 | 2000 ms | ±4% | On frame 1 of PurseTake or BagTake |
+| `decoy_bag_throw` | Big Phony swings the bag by its handles, once, twice, and lets go. | 3 | no | 1.9 s | -23.5 | 1 | 1500 ms | ±4% | On frame 1 of BagThrow, the bag is off after 1.40 s. For the purse use decoy_purse_throw |
+| `decoy_purse_throw` | Big Phony throws the purse, like one of his tomatoes. | 3 | no | 1.1 s | -25 | 1 | 1500 ms | ±5% | On frame 1 of PurseThrow, it is off after 0.63 s |
+| `decoy_bag_punch` | Big Phony tosses the bag up with one boxing glove and punches it away with the other. | 3 | no | 1.6 s | -22.5 | 1 | 1500 ms | ±4% | On frame 1 of BagPunch, the hit is at 1.07 s |
+| `decoy_bag_shop` | The souvenir shop fires a handbag. Ka-ching. | 2 | no | 1.5 s | -22.5 | 1 | 1500 ms | ±4% | On frame 1 of BagShop, the bag shoots out at 0.80 s |
+| `bag_flies` | Nana's Handbag turns somersaults in the air, and everybody looks up. | 3 | no | 1.6 s | -27 | 2 | 300 ms | ±5% | From the moment he lets go, 1.6 s long. If the bag flies longer, stretch the pitch |
+| `bag_lands` **!** | Nana's Handbag lands. Silence. Then everybody wants it. | 3, by bag | no | 1.0 s | -21.5 | 2 | 300 ms | - | On frame 1 of the bag's Land clip. 1 the big handbag, 2 the smaller one, 3 the purse |
+| `bag_fight_loop` **!** | They fight over Nana's Handbag. Mine! No, mine! | 1 | yes | 6.4 s | -26 | 2 | - | - | In 3D on the bag, while it plays its Tug clip. The more surfers, the louder: 8 people 0.7, 15 people 1.0 |
+| `bag_strains_loop` **!** | Nana's Handbag is about to burst. | 1 | yes | 3.2 s | -26 | 2 | - | - | Instead of bag_fight_loop when little of this bag's health is left, with its Strain clip |
+| `bag_bursts` **!** | Nana's Handbag bursts. Inside is another one. | 3, by bag | no | 1.6 s | -19.5 | 2 | 300 ms | - | On frame 1 of the bag's Burst clip, it goes off on frame 9. 1 the big handbag, 2 the smaller one, 3 the purse |
+| `bag_pops_out` | A smaller bag jumps out of the bag. | 2, by bag | no | 0.7 s | -24 | 1 | 300 ms | - | On frame 1 of PopOut, which starts on frame 9 of the burst before. 1 the smaller handbag, 2 the purse |
+| `bag_teeth_out` **!** | In the very last purse are only Nana's false teeth. Clack. | 2 | no | 1.0 s | -22.5 | 1 | 500 ms | ±4% | On frame 1 of Teeth_PopOut |
+| `bag_teeth_loop` **!** | Nana's false teeth run after them in little trainers, and snap. | 1 | yes | 3.2 s | -27 | 1 | - | - | With Teeth_Chatter, 0.4 s per round. Also for the World Premiere, when the teeth chase the crowd |
+| `bag_teeth_gone` | One last bite, one last jump, and the teeth are gone. | 2 | no | 0.8 s | -25 | 1 | 500 ms | ±4% | On frame 1 of Teeth_Gone |
 
 ### Ramp tower
 
@@ -1072,7 +1108,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py`, `drivers.py`, `newcomers.py`, `handbag.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
