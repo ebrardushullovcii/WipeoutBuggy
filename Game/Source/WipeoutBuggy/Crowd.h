@@ -253,6 +253,8 @@ public:
 	}
 	/** Bosses are bigger than the usual bump: this one checks their whole body against the car. */
 	void BossMeetsCar(FSurfer& S);
+	/** Where a hat sits on this one right now, in the space of its model. The scale is how big the hat has to be. False if it has no place for one. */
+	bool Hat(const FSurfer& S, FTransform& Out) const;
 	const FSurfer* Boss() const { return Surfers.FindByPredicate([](const FSurfer& S) { return S.Info->bBoss && !S.bDead; }); }
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
@@ -371,6 +373,7 @@ private:
 		TArray<FString> LookNames;
 		TArray<FLook> Looks;
 		FClip Clips[(int32)ESurferClip::Num];
+		TArray<FTransform> Hats; // where a hat sits in every frame, for the bosses
 		float Lands = 0.667f; // seconds into the swing when it hits
 		float Wide = 1.f;     // how much room it needs, next to a normal surfer
 		float Kick = 1.f;     // how far it flies when beaten

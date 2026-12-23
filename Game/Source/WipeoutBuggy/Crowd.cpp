@@ -82,7 +82,31 @@ void ACrowd::LoadClips()
 			if (!C) { K.Clips[i] = i ? K.Clips[0] : FClip(); K.Clips[i].bReal = false; continue; }
 			K.Clips[i] = { (float)(*C)->GetNumberField(TEXT("start")), (float)(*C)->GetNumberField(TEXT("count")), (float)(*C)->GetNumberField(TEXT("fps")), (*C)->GetBoolField(TEXT("loop")), true };
 		}
+		const TArray<TSharedPtr<FJsonValue>>* Hats = nullptr;
+		if (From->TryGetArrayField(TEXT("hat"), Hats)) for (int32 i = 0; i + 7 < Hats->Num(); i += 8)
+		{
+			const auto N = [&](int32 k) { return (*Hats)[i + k]->AsNumber(); };
+			K.Hats.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)), FVector(N(0), N(1), N(2)), FVector(N(7))));
+		}
 	}
+}
+
+bool ACrowd::Hat(const FSurfer& S, FTransform& Out) const
+{
+	const FKind& K = Kind(S);
+	if (K.Hats.IsEmpty()) return false;
+	// The same moment of both clips as in Draw.
+	const auto At = [&K](ESurferClip Clip, float Time)
+	{
+		const FClip& C = K.Clips[(int32)Clip];
+		const float Last = FMath::Max(C.Count - 1.f, 0.f), T = C.Start + (C.bLoop ? FMath::Fmod(Time * C.Fps, FMath::Max(Last, 1.f)) : FMath::Min(Time * C.Fps, Last));
+		const int32 F = FMath::Clamp(FMath::FloorToInt(T), 0, K.Hats.Num() - 1);
+		FTransform X;
+		X.Blend(K.Hats[F], K.Hats[FMath::Min(F + 1, K.Hats.Num() - 1)], T - F);
+		return X;
+	};
+	Out.Blend(At(S.LastClip, S.LastClipTime), At(S.Clip, S.ClipTime), S.ClipBlend);
+	return true;
 }
 
 void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)

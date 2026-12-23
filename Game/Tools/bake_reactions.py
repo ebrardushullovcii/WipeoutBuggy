@@ -68,4 +68,12 @@ for kind, data in kinds.items():
             b.save(os.path.join(folder, 'Suit_0.glb'), prims)
     b.exr(sheet, np.concatenate(rows)); data['clips'] = clips
     print(kind, len(own), 'moves of its own,', len(clips) - len(own), 'reactions,', count, 'frames:', ', '.join(k for k, c in clips.items() if c.get('added')))
+# The milkshake on a boss's head: where it sits at rest in the art (x, y, z in metres, its size, how far it nods), and then for every frame, in Unreal's axes and cm
+HATS = dict(SurfVan=('chassis', 0, -1, 7.15, 2.3, 0), BoardGiant=('head', 0, -.35, 13.1, 2.35, -4), SharkRider=('head', 0, -3.9, 4.75, 1.9, 8), KiteCaptain=('head', 0, -.05, 5.2, .95, 0), SurferKing=('head', 0, .05, 16.5, 2, 0))
+for kind, (bone, x, y, z, big, nod) in HATS.items():
+    if kind not in kinds or bone not in kinds[kind].get('bones', ()): continue
+    m = read_exr(os.path.join(crowd, kind, f'bones_{kind}.exr')).astype(float); m = m.reshape(len(m), -1, 3, 4)[:, kinds[kind]['bones'].index(bone)]; s, c = np.sin(-np.radians(nod)), np.cos(np.radians(nod))
+    at = (m[:, :, :3] @ [x, -y, z] + m[:, :, 3]) * 100; turn = m[:, :, :3] @ [[1, 0, 0], [0, c, -s], [0, s, c]]
+    kinds[kind]['hat'] = [round(float(v), 3) for p, r in zip(at, turn) for v in (*p, *b.to_quat(r), big)]
+    print(kind, 'has a place for a hat in', len(m), 'frames')
 json.dump(about or kinds['Surfer'], open(new if about else os.path.join(crowd, 'surfer_clips.json'), 'w'), indent=1)

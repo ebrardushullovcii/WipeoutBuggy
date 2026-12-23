@@ -289,6 +289,7 @@ PIECES.update({
     'flamingo-blender': dict(SawBallerina=dict(lod=1), MusicBlender=dict(lod=1, but=['MusicBlender_HitchArms']), MusicBlender_HitchArms=dict(root='MusicBlender', only=['MusicBlender_HitchArms'], clips=0)),
     'crab-bombers': dict(CrabBomber=dict(lod=1, but=['CrabBomber_Tips'], spots=['load']), CrabBomber_Tips=dict(root='CrabBomber', only=['CrabBomber_Tips'], lod=1, shadow=0), CrabBomb=dict(lod=1),
                          CrabTower=dict(lod=1, but=['CrabTower_HitchArms']), CrabTower_HitchArms=dict(root='CrabTower', only=['CrabTower_HitchArms'], clips=0)),
+    'smoothie': dict(SmoothieJug=dict(lod=1), SmoothieBlob=dict(lod=1, shadow=0), SmoothieSplash=dict(lod=1, shadow=0), SmoothiePuddle=dict(lod=1, shadow=0), SmoothieHat=dict(lod=1)),
     'surfer-ballet': dict(Tutu=dict(root='surfer', only=['Extra_Tutu'], lod=1, shadow=0)),
     'surfer-crab': dict(KartKit=dict(root='surfer', only=['Extra_KartKit'], lod=1)),
     # A kart for everybody who hasn't got the crowd's body, on a skeleton of its own, and the parts that make a racing car of a boss
