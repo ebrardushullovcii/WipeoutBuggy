@@ -34,6 +34,22 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 - **Named map points:** every gameplay marker except recovery points and road curves is a `TargetPoint` in the level. Its label is the marker's name and its tag is the part before the underscore: `Spawn`, `Attack`, `TowerSquare`, `TowerGroup`, `Loot`, `Tank`, `Garage`, `RaceGate`. They face the way of travel.
 - **The race gate:** the barrier is its own movable actor, `LOCK_rising_barrier`.
 
+## Around the round
+
+| File | Job |
+|---|---|
+| `Profile` | Points, garage, unlocks, records and the last picks. `UProfile::Get(anything)` gets it |
+| `SafeFile` | Writes both files so that a crash or a broken file never costs everything |
+| `GameSettings` | All settings and buttons. Read them from `FGameSettings::Live`, and key hints from `Hint(EAct::...)` |
+| `MenuScreens` | The menu widget: title, questions, sound and keys. `MenuPrep`, `MenuSettings` and `MenuResults` hold the other pages |
+| `MenuTest` + `Tools/Test-Menus.ps1` | Plays through the menus and takes pictures |
+| `ProgressPage` | The F1 page for all of it |
+
+- **A round from the menu** starts with `ARoundGame::UseSetup()`. Test rounds have no setup and no menu.
+- **The race:** set `FMenuHooks::Race`. Then the map page and the end of a round offer it instead of "coming soon". When it's over, call `UProfile::FinishRace()` and `Menu()->Open(EMenu::Map)`.
+- **A new car, driver or map:** add its name in `UProfile::InGame()`. Towers follow the `Ready` column of `towers.csv`.
+- **A new setting:** a row in `GameSettings.cpp`, and what it does in `Apply()`.
+
 ## Water and birds
 
 - **The sea needs nothing from the art except the ground.** When a level starts, `ASea` feels out the ground, piers and rocks. From that it knows the depth, the shoreline and how rivers run. A new map only needs `place_sea()` in `build_content.py`.

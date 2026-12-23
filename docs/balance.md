@@ -341,6 +341,87 @@ Boost used to fill in about 14 seconds in the simulation. In the game a normal d
 - **Coconut mortar** is a bit weaker. Ducks, octopus, bubbles, tornado and disco ball are a bit stronger. Nuclear ducks is stronger.
 - **Air time, Speed is power and Big tank** needed no change. Each adds 4 to 5 points on hard at level 2. Big tank takes the time spent boosting from 6 to 16%.
 
+## The five new towers
+
+They're suggestions and not in the game yet, see [proposals.md](proposals.md). Everything here is on hard with today's buggy and 11 weapons, a third of the rounds for each way of playing.
+
+### Which four do you bring?
+
+All 126 ways to bring 4 of the 9 towers, 24 rounds each. On average they win 70%.
+
+| Tower | Sets with it | Sets without it | Path A | Path B |
+|---|---:|---:|---|---|
+| Water cannon | 75% | 67% | Flood 69% | Pressure 84% |
+| **Decoy** | 74% | 68% | Superstar 74% | Stuntman 74% |
+| Lightning tower | 72% | 69% | Storm 73% | Overcharge 72% |
+| Giant fan | 71% | 70% | Hurricane 72% | Tailwind 70% |
+| Freezer | 70% | 70% | Blizzard 68% | Ice beam 73% |
+| **Lighthouse** | 69% | 71% | Searchlight 66% | Lookout 76% |
+| **Whirlpool** | 68% | 72% | Spin cycle 67% | Plughole 70% |
+| **Lifeguard post** | 68% | 73% | Beach patrol 60% | Rescue 76% |
+| **Ramp tower** | 67% | 73% | Stunt show 72% | Kickboxer 64% |
+
+- **No must-have.** The water cannon and the decoy help most, by 8 and 6 points.
+- **No dud.** 24 rounds are mostly luck, so the four best and the four worst sets were played again, 120 rounds each. The best win 70 to 78%, the worst 54 to 67%.
+- **Weakest set found:** freezer, giant fan, ramp tower and lifeguard post, with 54%. It has little plain damage.
+- **On medium** the sets win 87% on average. Only the water cannon moves that by more than 3 points, by 6.
+
+### One tower in the lead, and one tower alone
+
+The leading tower is built three times as often as three others. 60 rounds each, so 6 points either way are luck.
+
+| Tower | Path A leads | Path B leads | Only this tower |
+|---|---:|---:|---:|
+| Decoy | 68% | 75% | 58% |
+| Whirlpool | 72% | 80% | 57% |
+| Ramp tower | 75% | 65% | 42% |
+| Lighthouse | 67% | 82% | 30% |
+| Lifeguard post | 52% | 83% | 50% |
+| Water cannon | 63% | 85% | 70% |
+| Freezer | 63% | 75% | 53% |
+| Giant fan | 68% | 75% | 38% |
+| Lightning tower | 70% | 72% | 65% |
+
+- **The lighthouse is a team player** and weak alone, like the giant fan.
+- **Beach patrol is the weakest new path.** If it feels weak in the game too, raise `GuardDamage` first.
+
+### What testing changed
+
+- **Whirlpool, decoy and lifeguards couldn't touch kite surfers** at first, and lost nearly every round alone by wave 7. Now whirlpools and life rings pull kites down, and the decoy fools them.
+- **The decoy never had a crowd.** Surfers gave up or were beaten on the way over. Now he attracts them from farther away, they sprint, and their time only starts when they arrive. He also topples toward the biggest bunch instead of always toward the road.
+- **The Big Hunk did nothing,** because his own lifeguards stood in front of him. Now he steps right into the crowd.
+
+### Merged towers
+
+Two tier 6 towers side by side against a very tough crowd. How much more damage a second the team does when they merge:
+
+| Merged tower | More damage | Merged tower | More damage |
+|---|---:|---|---:|
+| Car Wash | 33% | Frankenfridge | 8% |
+| Eel of Fortune | 25% | Dunk Tank | 5% |
+| Bug Zapper | 21% | Snow Globe | 4% |
+| Bad Hair Day | 21% | Wacky Walter | 4% |
+| Slushie Machine | 17% | Free Samples | 3% |
+
+The ones on the right mostly stop surfers or throw them back, which this test doesn't count. None of them was tested in whole endless rounds.
+
+### Car tricks, tower bonuses and favorite ground
+
+| 90 rounds each | Without | With | Tricks a round |
+|---|---:|---:|---:|
+| Buggy | 81% | 73% | 26 |
+| Motorcycle | 70% | 63% | 32 |
+| Monster truck | 76% | 80% | 10 |
+
+Differences this small can be luck, so all we know is that they don't make a car too strong. Falling over during a wheelie isn't in the simulation.
+
+### My choices, not yours
+
+- Prices, tiers and tower XP work exactly like on the first four towers.
+- After being fooled, a surfer can't fall for any decoy for 12 seconds.
+- Merging is free.
+- The helicopter brings a wrecked car back once every four waves.
+
 ## On screen at once
 
 The most at one moment on hard, with a full buggy and 15 weapons. In 95 of 100 rounds it stays below the first number. The second is the highest of 75 rounds.
@@ -443,7 +524,8 @@ Change any of these if they feel wrong:
 5. **How often people jump, flip and drift.** The rewards are the game's, but how often a normal player earns them is a guess. Fire trail, tornado drift and the motorcycle depend on it most.
 6. **The 12 weapons without models.** Their damage was only matched on a test crowd.
 7. **Storm grid and ghost army.** They do 0.8 and 1.2 times the damage of the two weapons they replace. The others do 1.2 to 3.7 times. Both depend on where you drive, so I'd judge them in the game.
-8. **Merged towers** aren't in the simulation, because the plan doesn't say yet what each pair becomes.
+8. **Merged towers.** Only measured on a test crowd, because simulated players almost never get two linked tier 6 towers.
+9. **The new towers' car tricks.** How often you really ram the decoy, drift around a whirlpool or take the ramp is a guess. The simulation has no real ramp, it just sends the car into the air when it drives past.
 
 A simulation also can't tell whether driving is fun, whether a crowd is readable, or whether pausing to build breaks the flow. It knows the kind of ground everywhere, but ignores hills and obstacles.
 
@@ -478,12 +560,15 @@ The PC needs Node 22 or newer and nothing else. Run these from the repo folder. 
 4. `node sim/progress.mjs 5` plays whole careers and counts the rounds until a car is full.
 5. `node sim/rounds.mjs 100` gives more details per way of playing. Add `Hard Normal table` for a wave-by-wave table.
 6. `node sim/playtest.mjs` checks the 5-wave version.
-7. `node sim/check.mjs paths 60` compares the tower paths. Use `wait`, `bosses`, `drivers`, `garage`, `tiers`, `super`, `effects`, `weapons`, `skill`, `extremes` or `endless` in place of `paths`.
+7. `node sim/check.mjs paths 60` compares the paths of the towers that are `Ready`. Use `wait`, `bosses`, `drivers`, `garage`, `tiers`, `super`, `effects`, `weapons`, `skill`, `extremes` or `endless` in place of `paths`.
 8. `node sim/supers.mjs` compares each super weapon with the two weapons it replaces.
 9. `READY=15 node sim/picks.mjs 60` shows who gets which weapon and super weapon, and `node sim/gift.mjs 40` what each weapon is worth.
-10. `node sim/evenings.mjs 8 average` plays whole save games evening by evening and shows when what gets unlocked.
-11. `READY=11 node sim/habits.mjs 14 Motorcycle` compares ways of driving, and `node sim/screen.mjs` counts what is on screen.
-12. If the map changes, run `sim/read-map.py` and `sim/read-ground.py` in Blender, then `node sim/import-map.mjs`. Each file starts with the exact command. A new map also needs a row in `maps` and its own waves.
+10. `READY=11 node sim/habits.mjs 14 Motorcycle` compares ways of driving, and `node sim/screen.mjs` counts what is on screen.
+11. `node sim/sets.mjs alone 20` plays with one kind of tower only, `paths 20 Hard 1/4` lets one tower and path lead, `merge 6` measures merged towers and `extras 30` the cars' tricks and bonuses. These use towers that aren't `Ready` too.
+12. `node sim/sets.mjs sets 8 Hard 1/12` to `12/12` plays all 126 ways to bring 4 of the 9 towers, in parts of about a minute. `node sim/sets.mjs sum` adds them up. Empty `sim/out` first if the numbers changed.
+13. `TOWERS=all TOUGH=14 node sim/lab.mjs towers 6` shows what each tier adds.
+14. `node sim/evenings.mjs 8 average` plays whole save games evening by evening and shows when what gets unlocked.
+15. If the map changes, run `sim/read-map.py` and `sim/read-ground.py` in Blender, then `node sim/import-map.mjs`. Each file starts with the exact command. A new map also needs a row in `maps` and its own waves.
 
 ## Next
 

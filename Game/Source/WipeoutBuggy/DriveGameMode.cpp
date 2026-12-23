@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
 #include "MapActors.h"
+#include "MenuTest.h"
 #include "Misc/ConfigCacheIni.h"
 #include "RoundController.h"
 #include "RoundTest.h"
@@ -52,6 +53,7 @@ void ADriveGameMode::StartPlay()
 	GAreScreenMessagesEnabled = false; // engine warnings belong in the log, not over the game
 	FString Tests;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DriveTest="), Tests)) GetWorld()->SpawnActor<ADriveTest>()->Begin(Tests);
+	if (FParse::Value(FCommandLine::Get(), TEXT("MenuTest="), Tests)) GetWorld()->SpawnActor<AMenuTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundTest="), Tests)) GetWorld()->SpawnActor<ARoundTest>()->Begin(Tests);
 	if (FParse::Value(FCommandLine::Get(), TEXT("WeaponTest="), Tests)) GetWorld()->SpawnActor<AWeaponTest>()->Begin(Tests);
 }

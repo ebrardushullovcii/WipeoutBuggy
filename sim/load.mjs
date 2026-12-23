@@ -41,6 +41,13 @@ export function load() {
     need(d.tower_upgrades.some(u => u.Tower === t.Name && u.Path === p && u.Tier === k), `missing ${t.Name} ${p} ${k}`);
     need(d.tower_stats.some(u => u.Tower === t.Name && u.Path === p && u.Tier === k), `no numbers for ${t.Name} ${p} ${k}`);
   }
+  for (const s of d.tower_stats) need(tower.has(s.Tower) && ['Set', 'Add', 'Multiply'].includes(s.Op) && typeof s.Value === 'number', `tower_stats ${s.Name}: no such tower, no such Op, or no number`);
+  for (const s of d.tower_stats) if (s.Op !== 'Set') need(d.tower_stats.some(x => x.Tower === s.Tower && x.Stat === s.Stat && x.Op === 'Set' && (x.Tier === 0 || x.Path === s.Path && x.Tier < s.Tier)), `tower_stats ${s.Name}: changes ${s.Stat}, but nothing sets it first`);
+  // Every pair of the first five towers merges into something, and nothing is Ready before both its towers are.
+  const five = d.towers.slice(0, 5).map(t => t.Name), pairOf = m => [m.Tower1, m.Tower2].sort().join(' and ');
+  for (const [i, a] of five.entries()) for (const b of five.slice(i + 1)) need(d.merged_towers.filter(m => pairOf(m) === [a, b].sort().join(' and ')).length === 1, `merged_towers: ${a} and ${b} need exactly one row`);
+  for (const m of d.merged_towers) need(!m.Ready || [m.Tower1, m.Tower2].every(n => d.towers.find(t => t.Name === n)?.Ready), `merged_towers ${m.Name}: Ready, but one of its towers isn't`);
+  for (const c of d.car_extras) need(!c.Ready || d.cars.some(x => x.Name === c.Car), `car_extras ${c.Name}: Ready, but there's no such car in cars`);
   for (const l of d.weapon_levels) need(weapon.has(l.Weapon), `weapon_levels ${l.Name}: no weapon ${l.Weapon}`);
   for (const w of d.weapons) { const l = d.weapon_levels.filter(l => l.Weapon === w.Name).sort((a, b) => a.Level - b.Level); for (let i = 1; i < l.length; i++) for (const c of ['Damage', 'Count', 'Radius', 'Reach']) need(l[i][c] >= l[i-1][c], `weapon_levels ${l[i].Name}: ${c} drops when leveling up`); }
   for (const u of d.tower_upgrades) if (u.Tier > 1) need(u.XpCost >= d.tower_upgrades.find(x => x.Tower === u.Tower && x.Path === u.Path && x.Tier === u.Tier - 1).XpCost, `tower_upgrades ${u.Name}: cheaper than the tier before`);
