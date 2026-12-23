@@ -64,9 +64,9 @@ Single squares: 03, 04 and 05 at the tank, 06 on road 1, 18–20 on road 2, 21 a
 
 **Do finished towers clear each other?** `source/neighbours.py` loads all eight tier 6 + tier 2 builds of the four towers and tests every pair of them at 18 m.
 
-- 27 of the 36 pairs can never touch, with the heads turned any way and nodded fully up or down.
-- The other nine were tested on real triangles with level heads in 15° steps. Five of them touch at some angles. Over all pairs, 0.7% of head angles touch.
-- All five involve the water cannon. Two Tsunami Machines side by side overlap their waves by up to 3 m when both aim straight across the pair. A Boss Melter barrel can reach a neighboring water cannon, or a tier 6 freezer, when it points almost straight at it.
+- 29 of the 36 pairs can never touch, with the heads turned any way and nodded fully up or down.
+- The other seven were tested on real triangles with level heads in 15° steps. Four of them touch at some angles. Over all pairs, 0.35% of head angles touch.
+- All four involve the long barrel of a Boss Melter. It can reach another water cannon or a tier 6 freezer when it points almost straight at it. Two Tsunami Machines side by side keep their waves apart.
 - None of the builds touches the chain or bollards.
 - The test covers towers placed with the rotation of their square. That also points Livewire's charging boom away from its neighbors.
 

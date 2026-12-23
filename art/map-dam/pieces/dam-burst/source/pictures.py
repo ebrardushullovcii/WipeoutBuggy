@@ -6,7 +6,7 @@ import sys
 from PIL import Image
 
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PICTURES = {'postcard': 'postcard', 'ride': 'cracks-from-the-car', 'leaks': 'jets', 'above': 'burst-from-above', 'pour': 'after-the-burst', **{'studio-' + n: 'close-up-' + n for n in ('burst', 'guard', 'guard-face', 'fish', 'chunk', 'water', 'plaster', 'jets', 'cracks')}}
+PICTURES = {'postcard': 'postcard', 'ride': 'cracks-from-the-car', 'leaks': 'jets', 'above': 'burst-from-above', 'pour': 'after-the-burst', **{'studio-' + n: 'close-up-' + n for n in ('burst', 'guard', 'guard-face', 'fish', 'chunk', 'water', 'plaster', 'jets', 'jet', 'splash', 'cracks')}}
 os.makedirs(HOME + '/renders', exist_ok=True)
 for source, name in PICTURES.items():
     path = '%s/work/%s.png' % (HOME, source)

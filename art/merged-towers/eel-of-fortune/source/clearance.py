@@ -1,6 +1,6 @@
-"""Do the moving parts bump into anything? Looks at every third frame of every clip, and at how far Riptide can turn when the game aims her.
+"""Do the moving parts bump into anything? Looks at every frame of every clip, and at how far Riptide can turn when the game aims her.
 
-python clearance.py     about a minute. Prints which groups touch, in how many triangles. Frame 1 is what touches on purpose.
+python clearance.py     about two minutes. Prints which groups touch, in how many triangles. Frame 1 is what touches on purpose.
 """
 import os
 
@@ -47,7 +47,7 @@ for t in rig.animation_data.nla_tracks: t.mute = True
 for t in rig.animation_data.nla_tracks:
     t.mute = False
     worst = {}
-    for f in range(1, int(t.strips[0].frame_end) + 1, 3):
+    for f in range(1, int(t.strips[0].frame_end) + 1):
         s.frame_set(f)
         for k, v in touching(posed(), PAIRS).items():
             worst.setdefault(k, []).append((v[0], f, v[1], v[2]))
@@ -55,7 +55,7 @@ for t in rig.animation_data.nla_tracks:
         big = max(v, key=lambda x: x[0])
         if big[0]: print('OUT', t.name, k, 'first', v[0][0], 'most', big[0], 'in frame', big[1], 'near', big[3], big[2][:6], flush=True)
     t.mute = True
-for t in rig.animation_data.nla_tracks: t.mute = t.name != 'EelOfFortune_Idle'
+for b in rig.pose.bones: b.matrix_basis = Matrix()                  # every bone at 0, all clips are muted
 s.frame_set(1)
 p = posed()
 turn, gun = rig.pose.bones['riptide_turn'].head, rig.pose.bones['riptide_gun'].head

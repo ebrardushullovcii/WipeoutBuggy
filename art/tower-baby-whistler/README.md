@@ -77,7 +77,7 @@ The size is the space it needs in its clips, with the whistle flying. The limits
 - When the game turns the head all the way, the right shoulder slides along the body a little.
 - In the lightest version the whiskers and the short tusk are gone.
 - Unreal is not tested, and there are no collision shapes.
-- `Day Out`, the roof tower's evolution, was made for eight babies. He needs his walking legs there too.
+- In [Day Out](../evolutions/day-out), the roof tower's evolution, he gets new arms, because his flippers can't hold a bottle.
 
 ## Rebuild
 

@@ -34,7 +34,7 @@ One unit is one metre, Z is up and the front is −Y. In the GLB, up is +Y and f
 
 | Mesh | Size, x × y × z | Full | LOD1 | LOD2 |
 |---|---|---:|---:|---:|
-| `EelOfFortune_Mesh` | 29.4 × 9.8 m, 36.6 m high | 167,793 | 75,250 | 22,641 |
+| `EelOfFortune_Mesh` | 29.4 × 9.3 m, 36.6 m high | 167,925 | 75,325 | 22,666 |
 | `EelOfFortune_Zap`, the lightning | 25 × 13 × 38 m | 3,800 | 3,800 | 3,800 |
 
 The lighter versions are called `_LOD1` and `_LOD2` and use the same skeleton.
@@ -75,14 +75,14 @@ The clip is 6 seconds long and `data` has one spin every 8 seconds, so 2 seconds
 ## What the game has to do
 
 - **Water:** the game's own jet and puddles come out of `riptide_gun`. In the bone's resting place the opening is at (−9, −5.8, 12.0). The jet in the pictures is only there for the pictures.
-- **Aiming her by code:** outside the spin, turn `riptide_turn` between −10° (outwards) and +60° (towards the wheel), and `riptide_gun` between 20° up and 12° down. In that range nothing touches the wheel. Bring both back to 0 before a clip starts.
+- **Aiming her by code:** outside the spin, turn `riptide_turn` between −10° (outwards) and +60° (towards the wheel), and `riptide_gun` between 20° up and 12° down. In that range nothing touches the wheel. These are the angles of the bones themselves, not on top of a clip. The clips start and end with her half turned towards the wheel, at 30° and 9° down, so go back there before a clip starts.
 - **Bulbs:** they have two materials, `M_Eel_Bulbs_A` and `M_Eel_Bulbs_B`. Swap which one glows, about twice a second in the idle and faster in the spin, and the light runs around the wheel. The clips can't do that.
 - **Lightning:** the clip shows `EelOfFortune_Zap` only from frame 120 to 139 and scales it away otherwise, so hide it if no clip is playing. Add a short violet light in front of the wheel. A small bolt from the wheel to every wet surfer would show that it hits the whole map.
 - **The surfers:** no new clips needed. `Surfer_Zapped` and the X-ray bodies in [`last-weapons`](../../last-weapons) fit, and they're what the pictures show.
 - **Calm option:** the X-rays, the lightning and the bulbs all flash. Give them the same calm option the lightning weapon needs.
 - **F1 test menu:** when the tower goes into the game, add "spin now", "make everybody wet", the speed of the bulbs and the calm option.
 
-**Not decided:** `data/merged_towers.csv` has `Wet` on False for this tower, so its own water would only be for show and other towers have to make the surfers wet. If Riptide's jet in the spin should count, that needs a True. Also open is what the car does with this tower. My suggestion is that racing past pulls the wheel again.
+**Not decided:** `data/merged_towers.csv` has `Wet` on False for this tower, so its own water would only be for show and other towers have to make the surfers wet. My suggestion is True, because Riptide sprays the audience in every spin. Also open is what the car does with this tower. My suggestion is that racing past pulls the wheel again.
 
 ## Materials
 
@@ -91,14 +91,14 @@ Six materials. Three belong to the finished towers and use their maps, so load e
 ## What was checked
 
 - Every GLB was loaded again: triangles, materials, weights, skeleton and all three clips match the .blend, and the idle closes.
-- Moving parts don't bump into each other. That was looked at on every third frame of all clips.
+- Moving parts don't bump into each other. That was looked at on every single frame of all clips.
 - The way through was measured on every sixth frame of all clips, on the whole surface.
 
 ## Weak spots
 
-- **It's heavy:** 167,793 triangles, because both towers are in there nearly complete. My guess is that LOD1 is enough from about 50 m away.
+- **It's heavy:** 167,925 triangles, because both towers are in there nearly complete. My guess is that LOD1 is enough from about 50 m away.
 - **It's very tall:** 36.6 m, compared with 21.9 m for Speed Trap. The wheel needs the height so that the head gets past Riptide and Livewire. The game camera may cut off the hair when the car is close.
-- From straight ahead, Riptide's barrel hides most of her face. You see it best from the side or when she turns.
+- While Riptide sprays the far side of the audience, her barrel hides her face from straight ahead. The rest of the time she stands half turned and you see it.
 - Livewire's sequins stretch for the half second in which his arm is long.
 - LOD2 loses small things like the text at the bottom of the signs, and the stripe on Livewire's face gets jagged.
 - Not tested in Unreal.

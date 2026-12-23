@@ -8,18 +8,18 @@ The six surfers from [../crowd](../crowd/README.md), dressed for the third map, 
 
 | Look | On their head | What they ride | From | Triangles, LOD0 / 1 / 2 / 3 |
 |---|---|---|---|---|
-| `surfer-kip` | A plunger, to fix the plughole himself, and a clothes peg against the smell | The NO SURFING sign. He hasn't read it | the dam | 12,736 / 3,988 / 1,298 / 392 |
-| `surfer-coco` | The lampshade of a standard lamp, with fringe and pull switch. Her swimsuit is the wallpaper | The piano | the living room | 13,711 / 3,995 / 1,096 / 366 |
-| `surfer-finn` | A shower cap, still full of shampoo, and a towel. Somebody told him it's a giant bathtub | The toilet door | the bathroom | 10,771 / 4,000 / 1,211 / 395 |
+| `surfer-kip` | A plunger, to fix the plughole himself, and a clothes peg against the smell | The NO SURFING sign. He hasn't read it | the dam | 12,736 / 3,990 / 1,300 / 394 |
+| `surfer-coco` | The lampshade of a standard lamp, with fringe and pull switch. Her swimsuit is the wallpaper | The piano | the living room | 13,711 / 3,995 / 1,100 / 370 |
+| `surfer-finn` | A shower cap, still full of shampoo, and a towel. Somebody told him it's a giant bathtub | The toilet door | the bathroom | 10,797 / 4,000 / 1,217 / 401 |
 | `surfer-luna` | A colander, because every helmet should have drainage. Yesterday's spaghetti is still in it | The chopping board, with breakfast | the kitchen | 12,064 / 3,997 / 1,184 / 382 |
-| `surfer-bo` | Everybody told him to wear a bucket hat | The wet floor sign | the broom cupboard | 10,696 / 4,000 / 1,072 / 330 |
+| `surfer-bo` | Everybody told him to wear a bucket hat | The wet floor sign | the broom cupboard | 10,696 / 4,000 / 1,074 / 332 |
 | `surfer-june` | The weather vane, the only thing that still stuck out of the water, and a doily | The grandfather clock | the hall and the roof | 12,082 / 3,992 / 1,197 / 373 |
 
 All six together have 1.4% more triangles than the desert crowd. Skin, hair and faces are the same pictures as on the coast. Each one has a hat shape and a board of their own, so they stay apart on jade lake floor and on gold meadows.
 
 ![A hundred of them in the sunken town, from the driver's seat](renders/driver.jpg)
 
-More: [behind the car](renders/chase.jpg), [the desert crowd in the same spot](renders/desert-in-the-same-spot.jpg), [all six up close](renders/close-ups.jpg).
+More: [behind the car](renders/chase.jpg), [the desert crowd in the same spot](renders/desert-in-the-same-spot.jpg), [all six up close](renders/close-ups.jpg), [the backs of the boards](renders/board-backs.jpg), before and after they got one.
 
 ## For the game
 
@@ -27,6 +27,7 @@ More: [behind the car](renders/chase.jpg), [the desert crowd in the same spot](r
 - One 4096 colour picture and one 2048 roughness/metal picture, laid out exactly like the desert ones. The original surfer's own picture sits in the top left quarter, copied pixel for pixel.
 - Distances, spawning, speed, strength and collision stay as described for the coast crowd. Leave everything on their heads out of the collision.
 - The boards are as long as the surfboards and up to 2 cm narrower on each side where the hand holds them, so every grip and every clip still fits.
+- The boards have a back of their own at all four distances: the sign's post, the piano's lid, the door's braces and plain wood. So no mirrored writing and no breakfast on the wrong side.
 
 ## Checked
 
@@ -39,7 +40,7 @@ More: [behind the car](renders/chase.jpg), [the desert crowd in the same spot](r
   - Bo's sign presses up to 5 cm into his arms while he cheers. The desert board does the same, up to 3 cm.
   - The piano and the sign press up to 2 cm into a leg, for a few frames of the run and of one wipeout.
 - Unreal is not tested yet.
-- Weak spots: at the farthest distance June's rooster is only a small dark V, and the boards show their front picture on the back too. From straight ahead, Kip's quiff hides half of his plunger.
+- Weak spots: at the farthest distance June's rooster is only a small dark V. From straight ahead, Kip's quiff hides half of his plunger.
 
 ## Rebuild
 

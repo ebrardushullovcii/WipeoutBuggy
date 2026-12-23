@@ -104,7 +104,7 @@ def guard(b, bones):
     b.add([V((.74 * sin(a) * f, -.72 * cos(a) * f - (f - 1) * .25, .08 - (f - 1) * .16 + t)) for t in (0, .05) for f in (1., 1.42) for a in [-1.05 + 2.1 * q / 10 for q in range(11)]], [(q, q + 1, q + 12, q + 11) for q in range(10)] + [(22 + q, 33 + q, 34 + q, 23 + q) for q in range(10)] + [(11 + q, 12 + q, 34 + q, 33 + q) for q in range(10)] + [(q, 22 + q, 23 + q, q + 1) for q in range(10)] + [(0, 11, 33, 22), (10, 32, 43, 21)], '182b36', True)
     b.ball((0, -.96, .44), (.19, .07, .21), 'ffc93a', 12, 7); b.ball((0, -1.0, .44), (.09, .06, .11), 'ff7a2f', 8, 5); b.M = keep
     # the bubble of a deep sleeper
-    b.bone = bubble; p = bubble_at(); b.mat = 'Burst water'; b.ball(p, .42, 'a9e8ea', 16, 10); b.ball(p + V((-.14, -.31, .20)), (.09, .06, .09), 'ffffff', 8, 5)
+    b.bone = bubble; p = bubble_at(); b.mat = 'Burst paint'; b.ball(p, .42, 'a9e8ea', 16, 10); b.ball(p + V((-.14, -.31, .20)), (.09, .06, .09), 'ffffff', 8, 5)
     # one arm hangs over the side with his rubber duck
     b.bone = arm; b.mat = 'Burst paint'; a = [V((-.85, 1.05, 2.02)), V((-1.38, .72, 1.92)), V((-1.80, .42, 1.55)), V((-1.95, .28, 1.12))]; b.tube(a, [.25, .25, .20, .165], ('fff1d8'), 10, round_ends=True); b.tube([a[2] + (a[3] - a[2]) * .30, a[2] + (a[3] - a[2]) * .55], .225, 'ff7a2f', 10); q = a[3]
     b.ball(q + V((-.02, -.03, -.20)), (.19, .21, .24), skin, 12, 8)
