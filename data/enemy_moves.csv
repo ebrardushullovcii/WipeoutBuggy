@@ -1,0 +1,75 @@
+Name,Enemy,Stat,Value,What
+Beachcomber_CollectEvery,Beachcomber,CollectEvery,0.5,Picks up what lies around this often (s)
+Beachcomber_CollectReach,Beachcomber,CollectReach,8,Picks up XP this close to him (m)
+Beachcomber_SackXp,Beachcomber,SackXp,60,Runs home once his sack holds this much XP
+Beachcomber_SackBack,Beachcomber,SackBack,1.25,Beaten he drops this many times what he took
+Beachcomber_FleeSpeed,Beachcomber,FleeSpeed,7,How fast he runs home (m/s)
+Beachcomber_FleeMeters,Beachcomber,FleeMeters,220,Gone with the XP after running this far (m)
+MelonDad_ThrowFrom,MelonDad,ThrowFrom,80,Stops this far from the tank and throws (m)
+MelonDad_MelonFlight,MelonDad,MelonFlight,2,How long a melon is in the air (s)
+MelonDad_MelonCarRange,MelonDad,MelonCarRange,35,Sometimes throws at a car this close (m)
+MelonDad_MelonCarChance,MelonDad,MelonCarChance,0.35,How often he then throws at the car and not at the tank
+MelonDad_MelonRadius,MelonDad,MelonRadius,3,Hits a car this close to where the melon lands (m)
+WorriedMum_DressEvery,WorriedMum,DressEvery,5,Dresses the others this often (s)
+WorriedMum_DressCount,WorriedMum,DressCount,3,This many normal surfers at a time
+WorriedMum_DressReach,WorriedMum,DressReach,12,Only those this close to her (m)
+WorriedMum_GearHealth,WorriedMum,GearHealth,0.5,Extra health for each step of gear as a share of full health
+WorriedMum_GearMost,WorriedMum,GearMost,2,Steps of gear on one surfer. There is art for 2
+WorriedMum_MumSize,WorriedMum,MumSize,1.25,How big she is with her own model
+Sneak_FoundWithin,Sneak,FoundWithin,4,A car this close knocks his cardboard away (m)
+Sneak_ShameSpeed,Sneak,ShameSpeed,4,How fast he runs without it (m/s)
+Sneak_FreezeWithin,Sneak,FreezeWithin,18,Stands still like a tree when a car is this close (m)
+Sneak_FreezeEvery,Sneak,FreezeEvery,9,Not again for this long (s)
+Sneak_BoardStays,Sneak,BoardStays,6,How long his cardboard lies there (s)
+Hitchhiker_JumpReach,Hitchhiker,JumpReach,5,Jumps onto a car this close (m)
+Hitchhiker_JumpBelow,Hitchhiker,JumpBelow,13,Only when the car is slower than this (m/s)
+Hitchhiker_RidersMost,Hitchhiker,RidersMost,4,Hitchhikers on the car at once. There are 4 places
+Hitchhiker_RiderSlows,Hitchhiker,RiderSlows,0.06,Top speed the car loses for each one
+Hitchhiker_ThrowAirSeconds,Hitchhiker,ThrowAirSeconds,0.7,Landing after this long in the air throws them off (s)
+Hitchhiker_ThrowDriftSeconds,Hitchhiker,ThrowDriftSeconds,0.8,A drift this long throws them off (s)
+Hitchhiker_ThrownHealth,Hitchhiker,ThrownHealth,0.5,Share of her health she loses then
+Hitchhiker_LandOnReach,Hitchhiker,LandOnReach,4,Surfers this close to where she lands get hurt (m)
+Hitchhiker_LandOnMost,Hitchhiker,LandOnMost,4,This many of them at most
+Hitchhiker_LandOnHealth,Hitchhiker,LandOnHealth,0.25,Share of their health they lose
+Hitchhiker_HopOffAt,Hitchhiker,HopOffAt,25,Hops off this close to the tank (m)
+Hitchhiker_RiderSize,Hitchhiker,RiderSize,1,How big she is on the car. 1 is the size made for each car
+Hitchhiker_RideRest,Hitchhiker,RideRest,8,Doesn't jump on again for this long (s)
+Builder_BuildFrom,Builder,BuildFrom,170,Builds once he has less than this left to walk (m)
+Builder_BuildSeconds,Builder,BuildSeconds,8,How long he builds (s)
+Builder_GuestEvery,Builder,GuestEvery,5,A small surfer comes out this often (s)
+Builder_Guests,Builder,Guests,12,Small surfers from one castle
+Builder_GuestsBelow,Builder,GuestsBelow,450,Nobody comes out with this many surfers on the map
+Builder_CastleBreaksAt,Builder,CastleBreaksAt,7,Driving through it this fast breaks it (m/s)
+BalloonSeller_Balloons,BalloonSeller,Balloons,8,One hit pops one
+BalloonSeller_PopEvery,BalloonSeller,PopEvery,0.15,Not more than one in this time (s)
+BalloonSeller_PopSteadyEvery,BalloonSeller,PopSteadyEvery,0.5,The same for beams and fire (s)
+BalloonSeller_FallReach,BalloonSeller,FallReach,3,Falls on everybody this close (m)
+BalloonSeller_FallHealth,BalloonSeller,FallHealth,0.25,Share of their health they lose
+Lullaby_SingWithin,Lullaby,SingWithin,45,Sings for an awake tower this close (m)
+Lullaby_SingSeconds,Lullaby,SingSeconds,3,How long his song takes (s)
+Lullaby_SleepSeconds,Lullaby,SleepSeconds,12,How long the tower sleeps (s)
+Lullaby_WakeWithin,Lullaby,WakeWithin,15,A car this close wakes it (m)
+Lullaby_AwakeSeconds,Lullaby,AwakeSeconds,20,It can't fall asleep again for this long (s)
+Twins_WakeSeconds,Twins,WakeSeconds,4,Time to beat the second one before he wakes the first (s)
+Twins_WakeHealth,Twins,WakeHealth,0.5,Share of his health he wakes up with
+Twins_DragSpeed,Twins,DragSpeed,0.6,Share of the speed while one drags the other
+TireRoller_RollBack,TireRoller,RollBack,30,Rolls this far away from a car that rams him (m)
+TireRoller_RollSpeed,TireRoller,RollSpeed,17,How fast he rolls back (m/s)
+TireRoller_RamHealth,TireRoller,RamHealth,0.25,Share of his own health a ram costs him
+TireRoller_BowlMost,TireRoller,BowlMost,10,Surfers he knocks over on the way
+TireRoller_BowlHealth,TireRoller,BowlHealth,0.35,Share of their health they lose
+TireRoller_DizzySeconds,TireRoller,DizzySeconds,3,Lies there dizzy for this long (s)
+TireRoller_DizzyTaken,TireRoller,DizzyTaken,1.5,Takes this many times the damage meanwhile
+TireRoller_PushedFarther,TireRoller,PushedFarther,2,Pushes move him this many times as far
+TireRoller_Downhill,TireRoller,Downhill,1.3,Times his speed on a steep way down
+All_RobbedSeconds,All,RobbedSeconds,5,Nobody does their job for this long once somebody took their things (s)
+Beachcomber_InWaves,Beachcomber,InWaves,1,Comes in the waves. 0 leaves this enemy out
+MelonDad_InWaves,MelonDad,InWaves,1,Comes in the waves. 0 leaves this enemy out
+WorriedMum_InWaves,WorriedMum,InWaves,1,Comes in the waves. 0 leaves this enemy out
+Sneak_InWaves,Sneak,InWaves,1,Comes in the waves. 0 leaves this enemy out
+Hitchhiker_InWaves,Hitchhiker,InWaves,1,Comes in the waves. 0 leaves this enemy out
+Builder_InWaves,Builder,InWaves,1,Comes in the waves. 0 leaves this enemy out
+BalloonSeller_InWaves,BalloonSeller,InWaves,1,Comes in the waves. 0 leaves this enemy out
+Lullaby_InWaves,Lullaby,InWaves,1,Comes in the waves. 0 leaves this enemy out
+Twins_InWaves,Twins,InWaves,1,Comes in the waves. 0 leaves this enemy out
+TireRoller_InWaves,TireRoller,InWaves,1,Comes in the waves. 0 leaves this enemy out

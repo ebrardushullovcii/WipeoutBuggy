@@ -67,6 +67,22 @@ namespace
 			{ "SpeedTrapAttack", { { TEXT("speedtrap_attack") } } }, { "SpeedTrapKnocked", { { TEXT("speedtrap_knocked") } } }, { "SpeedTrapCaught", { { TEXT("speedtrap_caught") } } },
 			// Never played as an event. The import only brings in sounds that are named here, and these go on while the tower does.
 			{ "MergedLoops", { { TEXT("slushie_road_loop") }, { TEXT("frankenfridge_march_loop") }, { TEXT("carwash_brush_loop") }, { TEXT("walter_loop") }, { TEXT("zapper_loop") } } },
+			// ---- Auntie Ouch. No sounds of her own yet
+			{ "OuchVoice", { { TEXT("mother_call"), .5f, 1.1f } } }, { "OuchSend", { { TEXT("small_voice_cheer"), .5f, 1.3f } } }, { "OuchStep", { { TEXT("surfer_voice_hurt"), .6f, 1.2f }, { TEXT("bubble_pop") } } }, { "OuchLift", { { TEXT("duck_out"), 1.f, 1.2f } } },
+			{ "OuchSister", { { TEXT("small_voice_cheer"), 1.f, .7f } } }, { "OuchSchool", { { TEXT("whale_fall") }, { TEXT("small_voice_cheer"), 1.f, 1.3f, .4f } } }, { "OuchSitDown", { { TEXT("ballet_appear") } } }, { "OuchSitPop", { { TEXT("whale_flop"), 1.f, 1.2f } } }, { "OuchOut", { { TEXT("tower_knocked") } } },
+			// ---- Sublet. No sounds of his own yet
+			{ "SubletVoice", { { TEXT("pinchy_boost"), .5f, .7f } } }, { "SubletRise", { { TEXT("walkabout_rise") } } }, { "SubletStep", { { TEXT("tiny_step"), 1.f, 1.2f, 0.f, .5f } } }, { "SubletSlam", { { TEXT("crab_pinch"), 1.f, .7f }, { TEXT("tiny_smash"), .5f, 1.3f } } }, { "SubletSits", { { TEXT("whale_flop") } } },
+			{ "SubletKeys", { { TEXT("pinchy_win"), 1.f, .8f } } }, { "SubletRoll", { { TEXT("surfer_bonk") } } }, { "SubletPot", { { TEXT("palm_throw") } } }, { "SubletHotel", { { TEXT("van_doors_open") }, { TEXT("van_doors_close"), 1.f, 1.f, .6f } } }, { "SubletChute", { { TEXT("ufo_drop"), 1.f, 1.2f } } },
+			{ "SubletPinch", { { TEXT("crab_pinch"), 1.f, 1.3f } } }, { "SubletTape", { { TEXT("van_doors_close"), 1.f, 1.3f } } }, { "SubletDrill", { { TEXT("drain_open") } } }, { "SubletShipped", { { TEXT("meteor_land") } } }, { "SubletOut", { { TEXT("tower_knocked") } } },
+			// ---- Tank Topps. No sounds of his own yet
+			{ "ToppsVoice", { { TEXT("tina_torque_boost"), .4f, 1.3f } } }, { "ToppsFire", { { TEXT("mortar_fire"), 1.f, 1.3f } } }, { "ToppsWear", { { TEXT("bubble_pop") }, { TEXT("surfer_voice_cheer"), .4f } } }, { "ToppsCaptain", { { TEXT("ramp_team") } } }, { "ToppsHit", { { TEXT("surfer_bonk") } } },
+			{ "ToppsGoal", { { TEXT("ramp_score") } } }, { "ToppsShrink", { { TEXT("fan_pull"), 1.f, 1.5f, 0.f, .6f } } }, { "ToppsFinal", { { TEXT("lifeguard_whistle") } } }, { "ToppsMatch", { { TEXT("race_crowd_cheer") } } }, { "ToppsSign", { { TEXT("ramp_golden") } } }, { "ToppsBoss", { { TEXT("tiny_smash") } } }, { "ToppsOut", { { TEXT("tower_knocked") } } },
+			// ---- Norbert. No sounds of his own yet
+			{ "NorbertVoice", { { TEXT("professor_puddle_boost"), .5f, .8f } } }, { "NorbertPoint", { { TEXT("wheel_tick") } } }, { "NorbertArrow", { { TEXT("wheel_invite") } } }, { "NorbertSign", { { TEXT("surfer_bonk"), 1.f, .8f }, { TEXT("palm_throw"), .5f } } }, { "NorbertKnot", { { TEXT("wheel_curse") } } },
+			{ "NorbertBus", { { TEXT("van_horn") } } }, { "NorbertBell", { { TEXT("ui_click"), 1.f, 1.4f } } }, { "NorbertBump", { { TEXT("van_ram_hit") } } }, { "NorbertRush", { { TEXT("van_horn"), 1.f, .8f }, { TEXT("van_horn"), 1.f, 1.2f, .4f } } }, { "NorbertOut", { { TEXT("tower_knocked") } } },
+			// ---- Clamantha. No sounds of her own yet
+			{ "ClamVoice", { { TEXT("wheel_blessing"), .5f, 1.1f } } }, { "ClamCollect", { { TEXT("xp_small") } } }, { "ClamSnap", { { TEXT("shark_bite"), 1.f, .8f } } }, { "ClamPay", { { TEXT("xp_large") }, { TEXT("garage_buy"), 1.f, 1.f, .3f } } }, { "ClamDividend", { { TEXT("loot_epic") } } }, { "ClamRain", { { TEXT("tower_repair_done") } } },
+			{ "ClamShark", { { TEXT("shark_rider_rise"), 1.f, 1.2f } } }, { "ClamBite", { { TEXT("shark_rider_bite") } } }, { "ClamRepo", { { TEXT("thief_grab") } } }, { "ClamTake", { { TEXT("van_ram_hit"), 1.f, .7f } } }, { "ClamOut", { { TEXT("van_doors_close") }, { TEXT("tower_knocked") } } },
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
@@ -97,6 +113,15 @@ namespace
 			{ "VanArrives", { { TEXT("van_entrance") } } }, { "VanHorn", { { TEXT("van_horn") } } }, { "VanDoorsOpen", { { TEXT("van_doors_open") } } }, { "VanDrop", { { TEXT("van_drop") } } }, { "VanDoorsClose", { { TEXT("van_doors_close") } } }, { "VanRam", { { TEXT("van_ram") } } }, { "VanRamHit", { { TEXT("van_ram_hit") } } }, { "VanHit", { { TEXT("van_hit") } } }, { "VanWeak", { { TEXT("van_hit_weak") } } }, { "VanDown", { { TEXT("van_breakdown") } } },
 			{ "TinyArrives", { { TEXT("tiny_entrance") } } }, { "TinyStep", { { TEXT("tiny_step") } } }, { "TinyBlock", { { TEXT("tiny_block") } } }, { "TinyHurt", { { TEXT("tiny_hurt") } } }, { "TinyHit", { { TEXT("tiny_hit") } } }, { "TinySmash", { { TEXT("tiny_smash") } } }, { "TinyDown", { { TEXT("tiny_wipeout") } } },
 #include "FindsCues.inl"
+			// ---- the enemies with a job of their own
+			{ "MumDress", { { TEXT("worrier_dresses") } } }, { "MumSpit", { { TEXT("worrier_spits") } } }, { "MumAttack", { { TEXT("worrier_swings") } } }, { "MumDown", { { TEXT("worrier_down") } } },
+			{ "ComberScoop", { { TEXT("comber_scoop") } } }, { "ComberFull", { { TEXT("comber_full") } } }, { "ComberBursts", { { TEXT("comber_bursts") } } },
+			{ "MelonThrow", { { TEXT("melon_throw") } } }, { "MelonFlies", { { TEXT("melon_flies") } } }, { "MelonTank", { { TEXT("melon_tank") } } }, { "MelonLands", { { TEXT("melon_lands") } } }, { "MelonCheer", { { TEXT("melon_cheer") } } }, { "MelonDown", { { TEXT("melon_down") } } },
+			{ "SneakCaught", { { TEXT("sneak_caught") } } }, { "HitchHey", { { TEXT("hitch_hey") } } }, { "HitchOn", { { TEXT("hitch_on") } } }, { "HitchThanks", { { TEXT("hitch_thanks") } } }, { "HitchOff", { { TEXT("hitch_off") } } },
+			{ "BuilderOpens", { { TEXT("builder_opens") } } }, { "BuilderGuest", { { TEXT("builder_guest") } } }, { "BuilderBreaks", { { TEXT("builder_breaks") } } }, { "BuilderCries", { { TEXT("builder_cries") } } },
+			{ "BalloonPop", { { TEXT("balloon_pops") } } }, { "BalloonFalls", { { TEXT("balloon_falls") } } },
+			{ "LullabySong", { { TEXT("lullaby_song") } } }, { "LullabyBroken", { { TEXT("lullaby_broken") } } }, { "LullabySleeps", { { TEXT("lullaby_sleeps") } } }, { "LullabyWakes", { { TEXT("lullaby_wakes") } } }, { "LullabyDown", { { TEXT("lullaby_down") } } },
+			{ "TwinDown", { { TEXT("twins_one_down") } } }, { "TwinWaking", { { TEXT("twins_waking") } } }, { "TireRammed", { { TEXT("tire_rammed") } } }, { "TireFalls", { { TEXT("tire_falls") } } }, { "TireTank", { { TEXT("tire_tank") } } }, { "StrikePin", { { TEXT("strike_pin") } } },
 			{ "Win", { { TEXT("music_win") } } }, { "Lose", { { TEXT("music_lose"), 1.f, 1.f, 1.8f } } },
 		};
 		return Map;
@@ -167,12 +192,11 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	}
 	else
 		for (const FCue& C : *List) if (C.Chance >= 1.f || FMath::FRand() < C.Chance) Start(C.Sound, At, Volume * C.Volume, C.Pitch * Pitch, C.Delay, C.From);
-	if (!Cues().Contains(Event)) Start(Event, At, Volume, Pitch, 0.f, 0.f); // no cue: the sound with that name
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
 	if (AFinds::IsBig(Event)) DuckTime = 3.f;
-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f } }; // the music steps back this long
+	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 3.f } }; // the music steps back this long
 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
 }
 

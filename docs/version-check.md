@@ -21,7 +21,7 @@ The same two tests as before, now read properly:
 | Three drives (`garage`, `weave_keys`, `trick_backflip`) | One is missing, didn't reach its finish, the car hardly moved, was put back on the road, or stood still with the gas down |
 | 45 seconds of a round | There's no result, nobody was knocked out, or the car hardly moved |
 | Both | The game crashed, hung for 4 minutes, or the log has a kind of error that the desktop version doesn't have |
-| Biggest crowd, from the speed comparison | The game crashed |
+| Speed test (`-SpeedTest=all`) | The game crashed |
 
 - **A crash stops at once. Everything else gets a second try,** because Unreal now and then hangs while another program works hard. A test that needed two tries is mentioned.
 - **`weave_keys` always ends "out of time".** It has no finish, so that doesn't count.
@@ -43,12 +43,13 @@ The desktop version stays as it was, and the new one waits in `PackagedNew`. **`
 
 ## Speed
 
-After both tests pass, the old and the new version play `-RoundTest=crowd` by turns, three times each. That takes about five minutes (a guess, not measured). `-NoSpeed` leaves it out.
+After both tests pass, the old and the new version play `-SpeedTest=all` by turns, two times each (five fixed scenes — the fullest wave on each map, 35 finished towers in one picture, and six merged weapons in the thickest crowd; ~2 minutes per run, ~8 minutes total). See [speed-test.md](speed-test.md). `-NoSpeed` leaves it out.
 
-- **It only warns, it never stops.** A warning needs both: more than 5% slower, or 10% in the slowest 1% of the pictures, **and** more than the old version's own ups and downs. These limits are starting guesses.
+- **It only warns, it never stops.** Each scene is compared on its own. A warning needs both: more than 5% slower on average, or 10% in the slowest 1% of the pictures, **and** more than the old version's own ups and downs. Every scene also prints game, drawing and GPU frame times.
 - Both use the desktop version's picture settings, without a limit on frames.
+- If the old desktop version is from before `-SpeedTest`, the new version runs once to check for crashes and record a baseline; side-by-side comparison starts on the next version.
 - It's skipped with a message while the game is open.
-- Every result goes into `speed.csv`, together with the size of the content. Ten small losses in a row show up there.
+- Every scene result goes into `speed-scenes.csv` (and one overall summary row into `speed.csv`), together with the size of the content. Ten small losses in a row show up there.
 
 ## Logs and crash files
 

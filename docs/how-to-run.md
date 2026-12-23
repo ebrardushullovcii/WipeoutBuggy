@@ -138,7 +138,14 @@ Blue lines differ from the default.
 | Glare | The lighthouse at any tier, High Noon and the foghorn right now, 25 surfers for her, how fast she turns her head, how many burning shorts you see |
 | Whistler | The lifeguard post at any tier, everything he can do right now, 25 surfers for him, wrecking your car to see the helicopter, how fast his lifeguards run, how far they throw surfers |
 | Max Volume | The speaker at any tier, a tape for you, a tape for every tower, all the way up, how strong his boosts are, how far he reaches, how long tapes play, how often and how close you have to pass, whether boosts add up, who wears a sweatband and where it sits, lines to everybody he reaches, how loud he talks, and how much of the damage came from him |
-| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off |
+| New towers | For Auntie Ouch, Sublet, Tank Topps, Norbert and Clamantha: all five for free, the best trick of the closest one, knock it out, repair it, how hard they hit, how often they do things, how far they reach |
+| Auntie Ouch | The urchins at any tier, fill or clear the ground, eight on your bumper, her best trick right now, 25 surfers for her, how many lie there, how long they sleep, how long people hop, and circles where they lie down |
+| Sublet | The hermit crab at any tier, follow me, go home, his best trick right now, 25 surfers for him, how far he goes, how fast he walks, how long he follows you, and a line along his way |
+| Tank Topps | The shirt cannon at any tier, a shirt for everyone near you, his best trick right now, 25 surfers for him, how many are on the team, how long a shirt lasts, how hard the team hits, how many on the whole map, and one team member who never changes back |
+| Norbert | The signpost at any tier, point where your car looks, one bus now, his best trick right now, 25 surfers for him, how far they walk, how many follow a sign, how often one surfer believes him, and lines where the detours go |
+| Clamantha | The bank at any tier, fill the vault, pay out, send the shark, her best trick right now, 50 XP next to her, 25 surfers for her, interest, how much fits into the vault, credit on or off, and how much XP she saved in this round |
+| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off. The same page has the ten with a job of their own: drop them in, let the closest one show its next move, take his things, expose all cardboard sneaks, let a hitchhiker jump on, and what each of them does, from how many people the worried mum dresses to how long a tower sleeps |
+| Enemies in the waves | Which of the newer enemies come in the waves, all or one by one, whether those without a model come too, and how many. Good for leaving somebody out whose model or code doesn't work yet |
 | Merged towers | Put any of the twelve on the closest pair of squares, start its attack, send surfers, drive through it, knock it out, split it again. Damage, pauses, how long surfers are stuck, how many get the full show, a calm version, and merging in normal rounds or for free. How to switch them on is in [merged-towers.md](merged-towers.md) |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
@@ -159,6 +166,7 @@ Blue lines differ from the default.
 | Endless | Start endless right now, the swap screen, all 15 reactions on the surfers near the car, how strong they are, how long wet or cold lasts, the big names, both paths of a tower to tier 6, what comes back when you sell one |
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |
 | Merge numbers | Every number of these effects, such as how many sharks swim around the tank, or how far the dancer throws your car |
+| Speed test | Run any of the five fixed speed scenes (fullest wave on each map, 35 finished towers in one picture, 6 merged weapons in the thickest crowd) or all five in about two minutes, read average, worst 1%, longest frame and game/draw/GPU times on screen, stop early, change scene length, unlock the fixed camera |
 | Sound | How loud the engine, music and everything else is, and the pause between two lines of a driver |
 
 New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
@@ -184,7 +192,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
 | Only the cars changed | `.\Import-Art.ps1 -Only cars` |
-| Rubber surfers, leaders, chains or their gear changed | `.\Import-Enemies.ps1` |
+| Any of the newer enemies changed: rubber surfers, leaders, chains, their gear, or the ten with a job of their own | `.\Import-Enemies.ps1` |
 | New drivers | `.\Import-Art.ps1 -Only drivers` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |

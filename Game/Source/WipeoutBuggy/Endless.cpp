@@ -5,10 +5,13 @@
 #include "EndlessScreen.h"
 #include "Engine/GameViewportClient.h"
 #include "FxField.h"
+#include "DamFinale.h"
 #include "GameData.h"
+#include "MergedTowers.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "TowerAct.h"
 #include "TowerActor.h"
 #include "Widgets/SWeakWidget.h"
 
@@ -164,15 +167,19 @@ int32 AEndless::Refund(const ATowerActor& T) const
 
 bool AEndless::Sell(ATowerActor& T)
 {
-	if (!CanSwap() || !Round->Towers.Contains(&T)) return false;
+	// A merged tower is its two halves. Selling one of them brings the other one back.
+	if (!CanSwap() || !Round->Towers.Contains(&T) || MergedTowers::IsMerged(T)) return false;
+	if (ATowerActor* Whole = MergedTowers::Whole(*Round, T)) MergedTowers::Split(*Round, *Whole);
 	const FVector At = T.GetActorLocation();
 	Round->Xp += Refund(T);
 	Round->News.XpGained = Now();
 	Worth.Remove(&T); Looks.Remove(&T);
 	// Towers go by their place in the list, so shots, storms and the last launch must not point at the one that moves up.
 	Round->Fx()->Clear(); Round->Tornadoes.Reset(); Round->Waters.Reset(); Round->LaunchedBy = INDEX_NONE;
+	const int32 Gone = T.Index;
 	Round->Towers.Remove(&T); T.Destroy();
 	for (int32 i = 0; i < Round->Towers.Num(); ++i) Round->Towers[i]->Index = i;
+	Round->Crowd()->ForgetTower(Gone);
 	Round->LinkTowers();
 	Round->Fx()->Confetti(At + FVector(0, 0, 500.f), 30);
 	Round->Noise2D("XpLarge");
@@ -181,11 +188,29 @@ bool AEndless::Sell(ATowerActor& T)
 
 bool AEndless::Move(ATowerActor& T, int32 Site)
 {
-	if (!CanSwap() || !Round->Towers.Contains(&T) || !Round->Map().Sites.IsValidIndex(Site) || Round->TowerAt(Site)) return false;
+	if (!CanSwap() || !Round->Towers.Contains(&T) || !Round->Map().Sites.IsValidIndex(Site) || Round->TowerAt(Site) || MergedTowers::IsMerged(T)) return false;
 	const FTowerSite& S = Round->Map().Sites[Site];
+	const FName Kind = T.Info->Name;
+	if (Round->IsCrowded(Site, Kind) || !TowerFit::Fits(*Round, S, Kind) || !ADamFinale::IsDry(*Round, Site)) return false;
+	if (ATowerActor* Whole = MergedTowers::Whole(*Round, T)) MergedTowers::Split(*Round, *Whole);
+	// A new one takes its place in the list. Ramps, blocks on slopes and people of their own don't come along when a tower is only pushed somewhere else.
+	ATowerActor* New = Round->GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), Round->Stand(Site, Kind));
+	if (!New) return false;
 	Round->Fx()->Clear(); Round->Tornadoes.Reset(); Round->Waters.Reset();
-	T.Site = &S;
-	T.SetActorLocationAndRotation(S.Where, FRotator(0, S.Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+	const int32 At = T.Index, Out = Round->News.KnockedOut, Want[2] = { T.Tier[0], T.Tier[1] };
+	Round->Towers[At] = New;
+	New->Build(Round, Kind, &S, At);
+	// The shorter path first, or the longer one would close it. Going past tier 2 first makes a path the main one, so its look comes along afterwards.
+	const int32 First = Want[0] <= Want[1] ? 0 : 1;
+	for (const int32 Path : { First, 1 - First }) while (New->Tier[Path] < Want[Path] && New->CanUpgrade(Path)) New->Upgrade(Path);
+	if (const FPathLook* L = Looks.Find(&T)) { const FPathLook Same = *L; Looks.Add(New, Same); const FIntPoint Look = LookOf(Round, *New); New->ShowTiers(Look.X, Look.Y); }
+	if (const int32* Paid = Worth.Find(&T)) { const int32 Same = *Paid; Worth.Add(New, Same); }
+	Worth.Remove(&T); Looks.Remove(&T);
+	New->Bar = T.Bar; New->bFree = T.bFree;
+	New->Earned = T.Earned; New->EarnedAtWaveStart = T.EarnedAtWaveStart; New->EarnedLastWave = T.EarnedLastWave;
+	if (T.IsKnockedOut()) { New->HurtTower(New->MaxHealth * 2.f); Round->News.KnockedOut = Out; } // it already counted
+	else New->Health = FMath::Min(T.Health, New->MaxHealth);
+	T.Destroy();
 	Round->LinkTowers();
 	Round->Fx()->Confetti(S.Where + FVector(0, 0, 500.f), 30);
 	Round->Noise2D("Build");

@@ -25,7 +25,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `leaves` | What a hit from one weapon or tower leaves on a surfer: wet, cold, hot, zappy, floaty or bonked |
 | `unlocks` | One thing you unlock, and what it takes |
 | `wave_scaling` | One wave: open roads, enemy health and damage, `XpMultiplier`, chests on the map |
-| `enemies`, `boss_moves` | One enemy, and one number of a boss's special move |
+| `enemies`, `boss_moves`, `enemy_moves` | One enemy, one number of a boss's special move, and one number of what an enemy does besides walking and hitting. Without `enemy_moves` they all just walk and hit |
 | `boss_tips` | One boss and the line about what helps, for the screens |
 | `water_tank` | One look of the tank, used from that share of health down |
 | `cars` | One car as you get it, before any upgrades |
@@ -446,6 +446,47 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `CarPep`, `CarPepSeconds` | How much harder your own weapons hit after a stop |
 | `PodcastEvery` | He gives the busiest tower a tape himself |
 | `LiveEvery`, `LiveSeconds` | Drive past and every tower gets a tape: the shortest wait, and how long it plays |
+| `NapEvery`, `NapCount`, `NapMost`, `NapSeconds` | Auntie Ouch: how often she sends urchins out, how many at once, how many may lie there, and how long they sleep |
+| `NapRadius`, `HopSeconds` | How wide one stings, and how long people hop |
+| `RollReach`, `HopNext`, `TankRing` | How far they roll towards somebody, whether people hop on to the next one, and how close to the tank they also lie |
+| `LiftCount`, `LiftReach` | How many ride on your bumper, and how close you have to pass |
+| `SchoolEvery`, `SchoolCount`, `SchoolRadius`, `SchoolDamage` | School's out: how often, how many, how wide, and how hard |
+| `LimpSlow`, `LimpSeconds`, `HopsBig` | How much slower they limp and for how long, and whether big ones hop too |
+| `SisterEvery`, `SisterHits`, `SisterRadius`, `SisterDamage`, `SisterGrow` | The big sister: how often she comes, how many steps she takes, how wide, how hard, and how much more with every step |
+| `SitEvery`, `SitRadius`, `SitSeconds`, `SitDamage` | The beanbag: how often, how wide, how long they sit, and how hard it pops |
+| `WalkSpeed` | Sublet: how fast he walks, in metres a second. `Range` is how far he goes from his square |
+| `FollowSeconds`, `FollowReach`, `FollowDamage` | How long he follows your car, how close you have to pass, and how much harder he hits meanwhile |
+| `PotEvery`, `PotRange`, `PotRadius`, `PotDamage` | Flowerpots from the balcony: how often, how far, how wide, how hard |
+| `BigDamage` | How many times harder his claw hits breakers and carriers |
+| `HotelEvery`, `HotelHolds`, `HotelSeconds`, `HotelDamage` | The hotel: how often, how many guests, how long they stay, and what the laundry chute does |
+| `RollDamage`, `RollRadius` | What running somebody over does, and how wide he is then |
+| `MateCount`, `MateDamage`, `MateRadius` | His flatmates: how many, how hard, how wide |
+| `ShipEvery`, `ShipRadius`, `ShipDamage` | Next-day delivery: how often, how wide, how hard |
+| `TeamMost`, `TeamSeconds`, `ShirtCount` | Tank Topps: how many are on his team at once, how long a shirt lasts, and how many shirts per shot |
+| `TeamHit`, `TeamRadius` | What a team member does in a second, as a share of its own full health, and how wide |
+| `TeamEndShare` | Share of its full health it loses when the shirt shrinks |
+| `TeamBig`, `HandDown`, `TrophySeconds` | Shirts fit big ones too, go on to the next one, and last longer for everybody the team beats |
+| `CaptainHit`, `CaptainSeconds` | How many times harder the captain hits, and how long he stays |
+| `HomeEvery`, `HomeShirts`, `HomeStop` | Home Game: how often, how many shirts, and how long the crowd does the wave |
+| `BossEvery`, `BossSeconds`, `BossHit` | Signs a boss: how often, for how long, and a quarter of what he does in a second, as a share of his full health |
+| `PointEvery`, `PointCount`, `PointLength`, `PointMost` | Norbert: how often he sends people another way, how many at once, how far, and how often one surfer believes any Norbert |
+| `PointBig` | Breakers and carriers follow the sign too |
+| `ArrowSeconds`, `ArrowReach` | How long the arrow points the way you drove, and how close you have to pass |
+| `LapSeconds`, `LapRadius`, `FileSeconds` | First so long in a circle this wide, and then so long in single file |
+| `KnotEvery`, `KnotRadius`, `KnotSeconds` | Spaghetti Junction: how often, how far, and how long they go round |
+| `SlipSeconds` | How long they lie on the wet paint |
+| `BusEvery`, `BusLength`, `BusWidth`, `BusDamage`, `BusBig` | The bus: how often, how far it drives at least, how wide, how hard, and how many times harder for big ones |
+| `StopSeconds`, `StopRadius` | How long they wait for it in one heap, and from how far |
+| `RushEvery`, `RushBuses`, `RushRadius`, `RushDamage` | Rush Hour: how often, how many buses, how far they come from, and twice what each of them does |
+| `VaultMost`, `Interest`, `PayReach` | Clamantha: how much XP fits into the vault, what comes on top, and how close you have to pass to get it |
+| `SnapReach` | Whoever comes this close gets snapped at |
+| `CouponShare`, `CouponRadius` | How much cheaper upgrades get, and how close the tower has to be |
+| `RainyRepairs`, `RainyRadius` | Free repairs in each wave, and how close the tower has to be |
+| `DividendMost` | Dividend Day: the free upgrade may be worth so much |
+| `CreditMost` | How far below zero you may go |
+| `SharkEvery`, `SharkReach`, `SharkDamage`, `SharkXp` | The loan shark: how often, how far, how hard, and what he brings you |
+| `RepoCount`, `RepoTaken`, `RepoSeconds` | Repo men: how many lose their gear, how much more damage they take, and for how long |
+| `TakeEvery`, `TakeShare`, `TakeBossShare` | Hostile Takeover: how often, and which share of the full health, from a boss less |
 | `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
 
 ## Walking grids

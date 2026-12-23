@@ -8,6 +8,11 @@ TSharedPtr<FTowerAct> MakeGurgle(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeWhistler(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeMax(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeOuch(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeSublet(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeTopps(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeNorbert(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeClam(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeMerged(ATowerActor& Tower);
 
 TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
@@ -17,6 +22,11 @@ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
 	if (Tower.Info->Name == "Lighthouse") return MakeGlare(Tower);
 	if (Tower.Info->Name == "LifeguardPost") return MakeWhistler(Tower);
 	if (Tower.Info->Name == "MaxVolume") return MakeMax(Tower);
+	if (Tower.Info->Name == "UrchinNursery") return MakeOuch(Tower);
+	if (Tower.Info->Name == "HermitCrab") return MakeSublet(Tower);
+	if (Tower.Info->Name == "ShirtCannon") return MakeTopps(Tower);
+	if (Tower.Info->Name == "Signpost") return MakeNorbert(Tower);
+	if (Tower.Info->Name == "Bank") return MakeClam(Tower);
 	return MakeMerged(Tower); // nothing for all the others
 }
 
@@ -164,7 +174,7 @@ void FTowerAct::Ignite(FSurfer& S, float PerSecond, float Seconds)
 bool FTowerAct::Cluster(const FVector2f& From, float Within, float Radius, int32 Tries, FVector& Out, const TArray<FVector>& Not) const
 {
 	TArray<FSurfer*> All = C->Gather(From, Within);
-	All.RemoveAll([&](const FSurfer* S) { return C->InAir(*S) || Not.ContainsByPredicate([&](const FVector& N) { return FVector::Dist2D(N, S->Pos) < Radius * 1.5f; }); });
+	All.RemoveAll([&](const FSurfer* S) { return C->InAir(*S) || C->Special.Hides(*S) || Not.ContainsByPredicate([&](const FVector& N) { return FVector::Dist2D(N, S->Pos) < Radius * 1.5f; }); });
 	int32 Most = 0;
 	for (int32 i = 0; i < Tries && All.Num(); ++i)
 	{
@@ -188,8 +198,7 @@ namespace TowerFit
 		return true;
 	}
 
-	/** Level enough for the ramp when it is turned this way? Low is the lower end, where the ramp has to start so that no step is left. */
-	static bool Level(const UWorld* W, const FVector& Where, float Yaw, float& Low)
+	static bool MeasureLevel(const UWorld* W, const FVector& Where, float Yaw, float& Low)
 	{
 		const FTransform At(FRotator(0, Yaw, 0), Where);
 		float Z, High = -1e9f, Top = -1e9f, Bottom = 1e9f; Low = 1e9f;
@@ -205,6 +214,20 @@ namespace TowerFit
 		}
 		// Her base goes 80 cm into the ground.
 		return High - Low < 45.f && Top - Low < 60.f && Low - Bottom < 70.f;
+	}
+
+	/** Level enough for the ramp when it is turned this way? Low is the lower end, where the ramp has to start so that no step is left.
+	 * That takes 15 traces, and the ground never changes. So every place is measured once, also while somebody points around with the ramp in hand: FBuildRules keeps her on half metres. */
+	static bool Level(const UWorld* W, const FVector& Where, float Yaw, float& Low)
+	{
+		static TWeakObjectPtr<const UWorld> On;
+		static TMap<TPair<FIntVector, int32>, TPair<bool, float>> Known;
+		if (On.Get() != W || Known.Num() > 8000) { On = W; Known.Reset(); }
+		const TPair<FIntVector, int32> Key(FIntVector(FMath::RoundToInt(Where.X), FMath::RoundToInt(Where.Y), FMath::RoundToInt(Where.Z)), FMath::RoundToInt(FRotator::ClampAxis(Yaw)));
+		if (const TPair<bool, float>* Is = Known.Find(Key)) { Low = Is->Value; return Is->Key; }
+		const bool bIs = MeasureLevel(W, Where, Yaw, Low);
+		Known.Add(Key, TPair<bool, float>(bIs, Low));
+		return bIs;
 	}
 
 	/** How many steps of 3 m a car can come from this side, up to 9. */
@@ -239,13 +262,9 @@ namespace TowerFit
 	bool Fits(const ARoundGame& Round, const FTowerSite& S, FName Type)
 	{
 		if (Type != "RampTower") return true;
-		const auto Look = [&] { float Low; for (int32 i = 0; i < 2; ++i) if (Level(Round.GetWorld(), S.Where, S.Yaw + 90.f * i, Low) && Clear(Round, S, S.Yaw + 90.f * i)) return true; return false; };
-		if (S.bAdded) return Look();
-		// The ground under a square never changes, so each one is measured once.
-		static TMap<TPair<TWeakObjectPtr<const UWorld>, FIntPoint>, bool> Known;
-		const TPair<TWeakObjectPtr<const UWorld>, FIntPoint> Key(Round.GetWorld(), FIntPoint(FMath::RoundToInt(S.Where.X / 10.), FMath::RoundToInt(S.Where.Y / 10.)));
-		if (const bool* Is = Known.Find(Key)) return *Is;
-		return Known.Add(Key, Look());
+		float Low;
+		for (int32 i = 0; i < 2; ++i) if (Level(Round.GetWorld(), S.Where, S.Yaw + 90.f * i, Low) && Clear(Round, S, S.Yaw + 90.f * i)) return true;
+		return false;
 	}
 
 	FTransform Stand(const ARoundGame& Round, const FTowerSite& S, FName Type)

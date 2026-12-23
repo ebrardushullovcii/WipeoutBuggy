@@ -93,8 +93,8 @@ private:
 	FString Now, Tag = TEXT("last"), ShotPlan;
 	FStyle Style;
 	FRandomStream Dice;
-	int32 Index = -1, MainPath[10] = {}, Surfers = 290, SavedSite = INDEX_NONE, SeenWave = 0;
-	float Like[10] = {}, Clock = 0.f, NextShop = 0.f, NextDecision = 0.f, Angle = 0.f, Orbit = 0.f, Rest = 0.f, NextShot = 0.f, ShotEvery = 0.f, Skill = 0.6f;
+	int32 Index = -1, MainPath[15] = {}, Surfers = 290, SavedSite = INDEX_NONE, SeenWave = 0;
+	float Like[15] = {}, Clock = 0.f, NextShop = 0.f, NextDecision = 0.f, Angle = 0.f, Orbit = 0.f, Rest = 0.f, NextShot = 0.f, ShotEvery = 0.f, Skill = 0.6f;
 	FName SavedType;
 	FVector2f Goal = FVector2f::ZeroVector;
 	bool bGoal = false, bRepair = false, bPlaying = false, bCrowdOut = false;
