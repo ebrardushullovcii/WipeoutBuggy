@@ -63,6 +63,12 @@ float ARaceTrack::HalfAt(float S, int32 Cut) const
 	return H.IsEmpty() ? 8.f : H[FMath::Clamp(FMath::RoundToInt((bCut ? S : S - First) / Step), 0, H.Num() - 1)];
 }
 
+float ARaceTrack::EdgeAt(float S) const
+{
+	const float Room = HalfAt(S) + 22.f;
+	return Shoulder.IsEmpty() ? Room : FMath::Max(Room, Shoulder[FMath::Clamp(FMath::RoundToInt((S - First) / Step), 0, Shoulder.Num() - 1)] + 6.f);
+}
+
 float ARaceTrack::BendAt(float S) const
 {
 	return Bend.IsEmpty() ? 0.f : Bend[FMath::Clamp(FMath::RoundToInt((S - First) / Step), 0, Bend.Num() - 1)];

@@ -300,13 +300,13 @@ protected:
 		Turn(Top, Round); Turn(Tail, Side);
 		if (B < 5) return;
 		if (bAway) for (const FName N : { Hull, Top, Tail }) Show(N, false);
-		const FName Names[] = { Hull, Top, Tail };
+		const FName Which[] = { Hull, Top, Tail };
 		const FVector Place[] = { FVector::ZeroVector, bBig ? Art3(0, 0.0725, 2.494) : Art3(0, 0.05, 1.72), bBig ? Art3(0.232, 4.8575, 1.5225) : Art3(0.16, 3.35, 1.05) };
 		// Nose down when it hurries.
 		const FQuat Facing = FPropArt::Facing(HeliYaw) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(-FMath::Clamp(HeliSpeed / 200.f, 0.f, 16.f)));
 		for (int32 i = 0; i < 3; ++i)
 		{
-			if (bAway && (!Loose[i] || LooseOf != Hull)) { if (Loose[i]) Loose[i]->SetVisibility(false); Loose[i] = Copy(Names[i]); }
+			if (bAway && (!Loose[i] || LooseOf != Hull)) { if (Loose[i]) Loose[i]->SetVisibility(false); Loose[i] = Copy(Which[i]); }
 			if (!Loose[i]) continue;
 			Loose[i]->SetVisibility(bAway);
 			if (bAway) Loose[i]->SetWorldTransform(FTransform(Facing * (i == 1 ? Round : i == 2 ? Side : FQuat::Identity), HeliAt + Facing.RotateVector(Place[i])));
