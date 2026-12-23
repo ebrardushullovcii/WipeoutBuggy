@@ -11,6 +11,7 @@
 class ABuggyPawn;
 class AFxField;
 class ARoundGame;
+class FWeaponAct;
 
 /** A weapon's numbers at the moment it fires, with every effect already in them. Lengths in cm. */
 struct FShot
@@ -21,6 +22,8 @@ struct FShot
 	float Reach = 0, Radius = 0, Damage = 0, Seconds = 0;
 	/** How big it looks. The radius says how far it hits. */
 	float Look = 1;
+	/** The weapon has learned its last trick. */
+	bool bEvolved = false;
 	FName Name() const { return Info ? Info->Name : NAME_None; }
 };
 
@@ -109,6 +112,11 @@ public:
 	static inline bool bHideParts = false;
 
 private:
+	/** Weapons in their own files, see WeaponAct.h. Made when they are first needed. */
+	friend class FWeaponAct;
+	TMap<FName, TSharedPtr<FWeaponAct>> Acts;
+	FWeaponAct* Act(FName Weapon);
+
 	/** One carried weapon: when it may fire again, and its part on the car. */
 	struct FGun
 	{
@@ -130,7 +138,6 @@ private:
 	struct FStorm { FShot W; FVector2f At; double Born = 0, Until = 0, Next = 0; float Spin = 0; int32 Caught[3] = {}; bool bSeen = true, bSaidBye = false; FPropMemo Memo; };
 	struct FBubble { FShot W; int32 Target = 0, Mood = 0; float T = 0, Yaw = 0; FVector From, At; bool bHeld = false; FPropMemo Memo; };
 	struct FFire { FVector At; FQuat Turn; double Born = 0, Until = 0, Next = 0; float Radius = 200, Length = 3; FShot W; bool bBlue = false; int32 Seed = 0; };
-	struct FWhale { FShot W; FVector To; int32 Target = 0; float T = -0.4f, Yaw = 0; bool bSeen = true, bLanded = false, bFalling = false, bLeft = false; FPropMemo Memo; };
 	struct FFlat { FVector At; float Yaw = 0, T = 0, Life = 1; bool bGone = false; FPropMemo Memo; };
 	struct FTide { FShot W; FVector At, Vel; float Front = 300, T = 0; bool bSeen = true; TSet<int32> Done; TArray<int32> Riders; FPropMemo Memo[10]; };
 	struct FBeat { FShot W; FVector At; float T = 0; bool bSeen = true; TSet<int32> Done; FPropMemo Memo; };
@@ -185,7 +192,6 @@ private:
 	bool FireBoards(const FShot& W);
 	bool FireStorms(const FShot& W);
 	bool FireBubbles(const FShot& W);
-	bool FireWhales(const FShot& W);
 	bool FireTide(const FShot& W);
 	bool FireBeat(const FShot& W);
 	bool FireParty(const FShot& W);
@@ -204,7 +210,6 @@ private:
 	void MoveStorms(float Dt);
 	void MoveBubbles(float Dt);
 	void MoveFire(float Dt);
-	void MoveWhales(float Dt);
 	void MoveTides(float Dt);
 	void MoveBeats(float Dt);
 	void MoveParty(float Dt);
@@ -238,7 +243,6 @@ private:
 	TArray<FStorm> Storms;
 	TArray<FBubble> Bubbles;
 	TArray<FFire> Fires;
-	TArray<FWhale> Whales;
 	TArray<FFlat> Pancakes;
 	TArray<FTide> Tides;
 	TArray<FBeat> Beats;

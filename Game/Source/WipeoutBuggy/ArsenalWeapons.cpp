@@ -3,6 +3,7 @@
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "RoundGame.h"
+#include "WeaponAct.h"
 
 namespace
 {
@@ -15,6 +16,7 @@ namespace
 
 bool AArsenal::Fire(FName N, const FShot& W)
 {
+	if (FWeaponAct* Mine = Act(N)) return W.bEvolved ? Mine->FireEvolved(W) : Mine->Fire(W);
 	if (N == "PersonalWave") return FireRing(W);
 	if (N == "SharkPack") return FireSharks(W);
 	if (N == "BeachBall") return FireBalls(W, false);
@@ -24,7 +26,6 @@ bool AArsenal::Fire(FName N, const FShot& W)
 	if (N == "TornadoDrift") return FireStorms(W);
 	if (N == "BubbleBlower") return FireBubbles(W);
 	if (N == "FireTrail") return true; // laid while driving, see MoveFire
-	if (N == "WhaleDrop") return FireWhales(W);
 	if (N == "Tsunami") return FireTide(W);
 	if (N == "Pinball") return FireBalls(W, true);
 	if (N == "LoudSpeakers") return FireBeat(W);
@@ -334,6 +335,7 @@ void AArsenal::MoveBombs(float Dt)
 void AArsenal::CarLanded(float AirTime)
 {
 	Landed = Now();
+	if (!Round->IsOver()) for (const FCarried& X : TArray<FCarried>(Load.Weapons)) if (FWeaponAct* Mine = Act(X.Name)) Mine->Landed(AirTime);
 	FGun* G = Guns.Find("MeteorLanding");
 	if (!G || Round->IsOver() || AirTime < 0.25f) return;
 	const FShot W = MakeShot("MeteorLanding");
@@ -760,66 +762,6 @@ void AArsenal::MoveFire(float Dt)
 	Fires.RemoveAll([T](const FFire& F) { return T >= F.Until + 0.5; });
 }
 
-// ---------------------------------------------------------------- whale drop
-
-bool AArsenal::FireWhales(const FShot& W)
-{
-	bool bAny = false;
-	int32 Out = Seen("WhaleDrop");
-	for (int32 i = 0; i < W.Count; ++i)
-	{
-		// She drops on the group that can take the most, so on the big ones first. The mortar counts heads.
-		const FSurfer* S = bTastes ? Choose(Near(CarFlat(), W.Reach, W), i ? 5 : 14, [&](const FSurfer& O) { float Sum = 0.f; Crowd->Near(O.Flat(), W.Radius, [&Sum](FSurfer& V) { Sum += V.Health; }); return Sum; }) : Thickest(CarFlat(), W.Reach, W.Radius, W, i ? 5 : 12);
-		if (!S) break;
-		bAny = true;
-		FWhale B;
-		B.W = W; B.Target = S->Id; B.To = Lead(*S, 1.4f); B.T = -0.4f - 0.7f * i;
-		B.Yaw = YawAlong(CarAt() - B.To); // she looks at you
-		B.bSeen = Out++ < 3;
-		Whales.Add(MoveTemp(B));
-	}
-	return bAny;
-}
-
-void AArsenal::MoveWhales(float Dt)
-{
-	AFxField* Fx = Round->Fx();
-	for (int32 k = 0; k < Whales.Num(); ++k)
-	{
-		FWhale& B = Whales[k];
-		B.T += Dt;
-		if (const FSurfer* S = Who(B.Target); S && B.T < 0.45f) B.To = FMath::VInterpTo(B.To, Lead(*S, 1.f - B.T), Dt, 5.f);
-		B.To.Z = Floor(FVector2f(B.To.X, B.To.Y), B.To.Z);
-		if (B.T >= 0.f && !B.bFalling) { B.bFalling = true; Say("WhaleFall", B.To); }
-		if (B.T >= 2.97f && !B.bLeft) { B.bLeft = true; if (B.bSeen) Say("WhaleExit", B.To); }
-		if (B.T < 1.f || B.bLanded) continue;
-		B.bLanded = true;
-		const FWhale Hit = B;
-		const FVector2f P(Hit.To.X, Hit.To.Y);
-		for (FSurfer* S : Near(P, Hit.W.Radius, Hit.W))
-		{
-			FBlow Blow;
-			const float Out = FVector2f::Distance(S->Flat(), P) / FMath::Max(Hit.W.Radius, 1.f);
-			// Under her belly they go flat. At the edge the splash throws them.
-			if (Out < 0.72f) Blow.bFlat = true;
-			else { Blow.End = ESurferClip::Blasted; Blow.Kick = (S->Pos - Hit.To).GetSafeNormal2D() * 900. + Skyward(Dice.FRandRange(900.f, 1400.f)); }
-			Strike(*S, Hit.W.Damage, Hit.W, Blow);
-		}
-		const float Size = Hit.W.Radius / 800.f;
-		if (Hit.bSeen)
-		{
-			const FTransform At(FPropArt::Facing(Hit.Yaw), Hit.To, FVector(Size));
-			Show("Splash", "Splash_Burst", FTransform(At.GetRotation(), At.GetLocation(), At.GetScale3D() * FMath::Lerp(0.35f, 1.f, FMath::Min(Hit.W.Look, 1.f))), 1.2f, 0.2f); // a small whale makes a small splash
-			Show("Whale_Puddle", NAME_None, FTransform(OnSlope(Hit.To, Hit.Yaw), Hit.To + Skyward(14), FVector(Size)), 7.f, 1.5f);
-			Fx->Splash(Hit.To, 2.6f); Fx->Splash(Hit.To, 2.2f);
-			Fx->Ring(Hit.To, Hit.W.Radius * 1.25f, Froth, 0.5f);
-		}
-		Say("WhaleFlop", Hit.To);
-		Shake(Hit.To, 0.95f);
-	}
-	Whales.RemoveAll([](const FWhale& B) { return B.T > 5.2f; });
-}
-
 // ---------------------------------------------------------------- tsunami
 
 bool AArsenal::FireTide(const FShot& W)
@@ -1189,6 +1131,7 @@ void AArsenal::DrawWeapons()
 	AFxField* Fx = Round->Fx();
 	const double T = Now();
 	const float Blink = ArtClock;
+	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Draw();
 
 	for (const FRipple& R : Ripples)
 	{
@@ -1297,18 +1240,6 @@ void AArsenal::DrawWeapons()
 			else if (Age < 0.4f) Props.Put(Flame, At, "Flame_Ignite", Age);
 			else Props.Put(Flame, At, "Flame_Dance", Age + F.Seed);
 		}
-	}
-	for (FWhale& B : Whales)
-	{
-		if (!B.bSeen) continue;
-		const float Size = B.W.Radius / 800.f;
-		if (B.T < 1.f && B.T > -0.3f)
-		{
-			const FQuat Turn = OnSlope(B.To, 0.f);
-			Props.Put("Warning_Ring", FTransform(Turn * FQuat(FVector::UpVector, Blink * 0.6f), B.To + Skyward(22), FVector(Size)), NAME_None, 0.f, nullptr, FMath::Clamp((B.T + 0.3f) * 6.f, 0.f, 1.f));
-			Props.Put("Whale_Shadow", FTransform(OnSlope(B.To, B.Yaw), B.To + Skyward(18), FVector(Size * FMath::Lerp(0.2f, 1.f, FMath::Clamp(B.T, 0.f, 1.f)))));
-		}
-		if (B.T >= 0.f) Props.Put("Whale", FTransform(FPropArt::Facing(B.Yaw), B.To, FVector(Size * B.W.Look)), "Whale_Drop", B.T, &B.Memo);
 	}
 	for (FFlat& F : Pancakes)
 	{

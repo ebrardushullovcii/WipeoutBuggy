@@ -12,6 +12,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "SignKit.h"
+#include "WeaponAct.h"
 
 namespace
 {
@@ -21,7 +22,7 @@ namespace
 		{ TEXT("BeachBall"), TEXT(""), TEXT("Pump"), 1.4f }, { TEXT("BoomerangSurfboard"), TEXT(""), TEXT("Catcher_Throw"), 1.3f },
 		{ TEXT("TornadoDrift"), TEXT("Washer_Idle"), TEXT("Washer_Spin"), 1.f }, { TEXT("BubbleBlower"), TEXT("Tuba_Idle"), TEXT("Tuba_Blow"), 1.7f },
 		{ TEXT("MeteorLanding"), TEXT("Rex_Wave"), TEXT("Rex_Brace"), 1.f }, { TEXT("FireTrail"), TEXT("Sauce_Idle"), TEXT("Sauce_Slap"), 1.f },
-		{ TEXT("WhaleDrop"), TEXT("Signal_Rest"), TEXT("Signal_Call"), 1.f }, { TEXT("LoudSpeakers"), TEXT("Speakers_Rest"), TEXT("Speakers_Beat"), 1.f },
+		{ TEXT("LoudSpeakers"), TEXT("Speakers_Rest"), TEXT("Speakers_Beat"), 1.f },
 		{ TEXT("DiscoBall"), TEXT("Dillo_Groove"), TEXT("Dillo_Tuck"), 1.f }, { TEXT("HarpoonChain"), TEXT("Kennel_Wait"), TEXT("Kennel_Fire"), 1.6f },
 		{ TEXT("GiantOctopus"), TEXT("Octopus_Read"), TEXT("Octopus_Swat"), 1.25f }, { TEXT("Pinball"), TEXT(""), TEXT("Machine_Fire"), 1.1f }, { TEXT("Tsunami"), TEXT(""), TEXT("Flippers_Wave"), 1.f },
 	};
@@ -52,11 +53,12 @@ void AArsenal::Setup(ARoundGame* InRound)
 
 void AArsenal::Start(FName Starting)
 {
-	Ripples.Reset(); Sharks.Reset(); Balls.Reset(); Bombs.Reset(); Ducks.Reset(); Boards.Reset(); Storms.Reset(); Bubbles.Reset(); Fires.Reset(); Whales.Reset(); Pancakes.Reset(); Tides.Reset(); Beats.Reset(); Dogs.Reset(); Arms.Reset();
+	Ripples.Reset(); Sharks.Reset(); Balls.Reset(); Bombs.Reset(); Ducks.Reset(); Boards.Reset(); Storms.Reset(); Bubbles.Reset(); Fires.Reset(); Pancakes.Reset(); Tides.Reset(); Beats.Reset(); Dogs.Reset(); Arms.Reset();
 	for (TPair<FName, float>& L : Loops) L.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
 	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Bowls.Reset(); Birds.Reset(); BallHits = 0; DucksRest = 0; Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset();
 	Party = FParty();
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false;
+	for (const TPair<FName, TSharedPtr<FWeaponAct>>& X : Acts) X.Value->Clear();
 	Load.Reset(Starting);
 	Refresh();
 }
@@ -76,14 +78,25 @@ void AArsenal::Welcome(FName Weapon)
 	if (Round->Car()) Round->Fx()->Confetti(PartPlace(Weapon).GetLocation(), 16);
 }
 
+FWeaponAct* AArsenal::Act(FName Weapon)
+{
+	if (const TSharedPtr<FWeaponAct>* Has = Acts.Find(Weapon)) return Has->Get();
+	const FWeaponActMaker* M = FWeaponActMaker::Find(Weapon);
+	if (!M) return nullptr;
+	TSharedPtr<FWeaponAct> New = MakeShareable(M->Make());
+	New->Arms = this; New->Weapon = Weapon;
+	return Acts.Add(Weapon, New).Get();
+}
+
 void AArsenal::Preload(FName Weapon)
 {
 	static const TMap<FName, TArray<FName>> Models = {
 		{ "PersonalWave", { "WaveTap_L", "WaveTap_R" } }, { "SharkPack", { "Shark", "Shark_Ripple" } }, { "BeachBall", { "BeachBall" } }, { "CoconutMortar", { "MortarTop", "Coconut_Bomb", "Coconut_Target", "Coconut_Halves" } }, { "RubberDuckArmy", { "Duck" } },
 		{ "BoomerangSurfboard", { "Boomerang" } }, { "TornadoDrift", { "Tornado" } }, { "BubbleBlower", { "Bubble" } }, { "MeteorLanding", { "Meteor", "Footprint" } }, { "FireTrail", { "Trail_Orange", "Trail_Blue", "Flame_Orange", "Flame_Blue" } },
-		{ "WhaleDrop", { "Whale", "Squashed", "Splash", "Warning_Ring", "Whale_Shadow", "Whale_Puddle" } }, { "LoudSpeakers", { "BeatRing" } }, { "DiscoBall", { "DiscoBall" } }, { "HarpoonChain", { "HarpoonDog", "Chain_Meter" } }, { "GiantOctopus", { "OctoArm", "Squashed" } }, { "InflatableFlamingo", { "Flamingo", "Chain_Meter" } },
+		{ "LoudSpeakers", { "BeatRing" } }, { "DiscoBall", { "DiscoBall" } }, { "HarpoonChain", { "HarpoonDog", "Chain_Meter" } }, { "GiantOctopus", { "OctoArm", "Squashed" } }, { "InflatableFlamingo", { "Flamingo", "Chain_Meter" } },
 		{ "GiantMode", { "Squashed" } }, { "Pinball", { "Boing", "Bonk" } }, { "Tsunami", { "FloWave" } } };
 	if (const TArray<FName>* List = Models.Find(Weapon)) for (const FName N : *List) Props.Need(N);
+	if (const FWeaponAct* X = Act(Weapon)) for (const FName N : X->Pieces()) Props.Need(N);
 	if (const FPartLook* L = Looks.FindByPredicate([&](const FPartLook& X) { return X.Weapon == Weapon; })) Props.Need(L->Part);
 }
 
@@ -215,6 +228,8 @@ void AArsenal::DrawParts(float Dt)
 		if (!G || !L || L->Places.IsEmpty()) continue;
 		const FPartMotion* M = nullptr;
 		for (const FPartMotion& X : Motions) if (C.Name == X.Weapon) M = &X;
+		FPartMotion Own;
+		if (const FWeaponAct* X = Act(C.Name)) { const FWeaponAct::FPartClips Clips = X->Part(); Own = { TEXT(""), Clips.Idle, Clips.Fire, Clips.Rate }; M = &Own; }
 		FTransform At = PartPlace(C.Name);
 		// Pops up out of nothing when it is new, and jumps a little with every shot.
 		const float Age = float(T - G->Born), Shot = float(T - G->Fired);
@@ -233,7 +248,6 @@ void AArsenal::DrawParts(float Dt)
 		else if (C.Name == "TornadoDrift") { bFire = DriftTime > 0.3f || Storms.Num() > 0; Time = ArtClock; }
 		else if (C.Name == "FireTrail") { bFire = Round->Car()->GetState().bBoosting; Time = FMath::Fmod((float)(T - G->Fired), Long); }
 		else if (C.Name == "MeteorLanding") { Time = float(T - BraceAt); bFire = Time < Long; }
-		else if (C.Name == "WhaleDrop") { Time = Shot; bFire = Shot < Long; }
 		else if (C.Name == "DiscoBall" && Party.bOn) { bFire = true; Time = Party.T; }
 		const FName Clip = bFire ? Fire : Idle;
 		if (!bFire) Time = ArtClock;
@@ -396,6 +410,7 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.Damage = W.L->Damage * Longer(TEXT("Damage")) * (1.f + (W.Info ? W.Info->MoreDamage : 0.f) * P.ExtraCount) * DamageScale;
 	W.Seconds = W.L->Seconds * Longer(TEXT("Seconds"));
 	W.Look = LookOf(Weapon);
+	W.bEvolved = Load.IsEvolved(Weapon);
 	// The effect a weapon needs for its merge has to be worth something before the merge, too.
 	if (W.Info && W.Info->Pattern == "Ball") W.Bounces += P.ExtraHits; // balls don't pass hits on, they jump more often instead
 	if (Weapon == "GiantOctopus" || Weapon == "HarpoonChain") { const float Big = FMath::Max(P.CarSize, 1.f); W.Radius *= Big; W.Reach *= Big; W.Look *= Big; } // a giant car has giant arms and a giant dog
@@ -508,6 +523,7 @@ void AArsenal::MoveBowls()
 
 void AArsenal::CarHurt()
 {
+	for (const FCarried& X : Load.Weapons) if (FWeaponAct* Mine = Act(X.Name)) Mine->CarHit();
 	const double T = Now();
 	if (!bDucksHitBack || Ducks.IsEmpty() || T < DucksRest) return;
 	const FShot W = MakeShot("RubberDuckArmy");
@@ -526,6 +542,7 @@ void AArsenal::CarHurt()
 
 void AArsenal::SurferBeaten(const FSurfer& S, const FDamageFrom& From)
 {
+	for (const FCarried& X : Load.Weapons) if (FWeaponAct* Mine = Act(X.Name)) Mine->Beaten(S, From.IsCar() && From.Weapon == X.Name);
 	const FPower& P = Load.Power;
 	if (!From.IsCar() || P.ExplodeChance <= 0.f || Dice.FRand() >= P.ExplodeChance) return;
 	// A moment later, so a chain reaction runs through the crowd instead of happening all at once.
@@ -556,7 +573,7 @@ int32 AArsenal::Seen(FName Weapon) const
 {
 	int32 N = 0;
 	const auto Count = [&](const auto& List) { for (const auto& X : List) N += X.bSeen && X.W.Name() == Weapon; };
-	Count(Ripples); Count(Balls); Count(Bombs); Count(Boards); Count(Storms); Count(Whales); Count(Tides); Count(Beats); Count(Dogs);
+	Count(Ripples); Count(Balls); Count(Bombs); Count(Boards); Count(Storms); Count(Tides); Count(Beats); Count(Dogs);
 	return N;
 }
 
@@ -612,7 +629,10 @@ void AArsenal::Advance(float Dt)
 		}
 	}
 	MoveBowls();
-	MoveRipples(Dt); MoveSharks(Dt); MoveBalls(Dt); MoveBombs(Dt); MoveDucks(Dt); MoveBoards(Dt); MoveStorms(Dt); MoveBubbles(Dt); MoveFire(Dt); MoveWhales(Dt); MoveTides(Dt); MoveBeats(Dt); MoveParty(Dt); MoveDogs(Dt); MoveArms(Dt); MoveBirds(Dt);
+	MoveRipples(Dt); MoveSharks(Dt); MoveBalls(Dt); MoveBombs(Dt); MoveDucks(Dt); MoveBoards(Dt); MoveStorms(Dt); MoveBubbles(Dt); MoveFire(Dt); MoveTides(Dt); MoveBeats(Dt); MoveParty(Dt); MoveDogs(Dt); MoveArms(Dt); MoveBirds(Dt);
+	// A copy, because a hit can end the round.
+	TArray<TSharedPtr<FWeaponAct>> Live; Acts.GenerateValueArray(Live);
+	for (const TSharedPtr<FWeaponAct>& X : Live) X->Move(Dt);
 
 	for (int32 i = Chain.Num() - 1; i >= 0; --i)
 	{
