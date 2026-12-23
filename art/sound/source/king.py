@@ -48,16 +48,16 @@ def fanfare(r, notes, unit=.16):
 @fx("king_entrance", KING, "Only a crown circles like a shark's fin. Then the wave shoots up, and he waves back at everybody.", 1, -12.5, 1, 0, 0, prio="high",
     real=((4.6, 6.4), (100, 1500), (1.7, 3.6), (.3, 5), "a king, a wave and a brass band of three"), note="On frame 1 of Entrance, the wave shoots up on frame 57, he lands on frame 79. The boss layer of the music opens on the next bar. Turn the music down by 8 dB until then", hits=(1.87,))
 def _(r, i):
-    d = 5.8
+    d = 6.2
     x = np.zeros(secs(d))
-    for k in range(4): add(x, rubber(r, 58 * 1.06 ** k, .5, .02, .2, .2), .10 + (.52, .48, .44, .42)[k] * k, .9)      # something circles
+    for k, at in enumerate((.04, .48, .84, 1.13, 1.36, 1.54, 1.68, 1.78)): add(x, rubber(r, (58, 65)[k % 2], .40, .02, .16, .2), at, .7 + .04 * k)      # something circles
     add(x, bp(foam(r, secs(1.8), 60), 250, 1500) * env([(0, .1), (1.7, 1), (1.8, .5)], 1.8), 0, .45)
     add(x, modes([1568, 2350, 3140], [.5, .3, .2], [1, .5, .3], .6, .0002), .5, .22)                         # the crown catches the light
     e = env([(0, 0), (.12, 1), (1.2, .7), (3.6, 0)], 3.6, 1.2)
     add(x, big_water(r, 3.6, e), 1.87, 1.6); add(x, quake(r, 1.4, .95), 1.87, 1.6)
     add(x, splash(r, 4, 1.4, .75), 2.6, .7); add(x, _thunk(r, .7, .9), 2.6, 1.0)
-    add(x, fanfare(r, ((62, 1), (62, 1), (67, 2), (66, 1), (67, 1), (71, 2), (69, 1), (74, 6))), 2.75, 1.0)
-    add(x, royal(r, [(0, "a"), (.3, "o"), (.9, "o")], [(0, 170), (.2, 290), (.5, 250), (.9, 200)], .95), 4.1, .9)
+    add(x, fanfare(r, ((62, 1), (62, 1), (67, 2), (66, 1), (67, 1), (71, 2), (69, 1), (74, 6))), 3.42, 1.0)
+    for k in range(5): q = .19; add(x, royal(r, [(0, "a"), (q, "o")], [(0, 215 * (1, 1.08, 1.0, .94, .88)[k]), (.05, 330 * (1, 1.08, 1.0, .94, .88)[k]), (q, 200)], q, [(0, 0), (.02, 1), (.12, .8), (q, .1)]), 2.55 + .21 * k, 1.35)      # HA ha ha ha ha, arms up
     return x
 
 
@@ -80,12 +80,14 @@ def _(r, i):
 def _(r, i):
     d = 3.8
     x = np.zeros(secs(d))
-    f = (1, 1.1)[i]
-    add(x, royal(r, [(0, "m"), (.3, "a")], [(0, 140 * f), (.3, 210 * f)], .32), .03, .55); add(x, _flap(r, .8, .2), .10, .6)      # he lifts the plunger
-    for k, at in enumerate((.42, 1.12, 1.80)):
+    f = (1, 1.2)[i]
+    add(x, royal(r, [(0, "m"), (.3, "a")], [(0, 140 * f), (.3, 210 * f)], .32), .03, .55); add(x, _flap(r, .8, .2), .06, .6); add(x, whoosh(r, .35, 200, 900, .85, 1.2, -.9), .33, .9)      # he lifts the plunger
+    for k, at in enumerate((.67, 1.10, 2.00)):
         add(x, plunger(r, f * (1, 1.12, 1.26)[k]), at, .8 + .25 * k)
         add(x, royal(r, [(0, "@"), (.2, "a")], [(0, 150 * f * 1.12 ** k), (.1, 230 * f * 1.12 ** k), (.2, 170 * f)], .22), at + .02, .5 + .15 * k)
-        if k < 2: add(x, gurgle(r, .45, 160 + 60 * k, 240 + 90 * k, 12), at + .18, .8)
+        if k == 0: add(x, gurgle(r, .28, 160, 240, 12), at + .14, .8)
+    add(x, royal(r, [(0, "m"), (.15, "@"), (.55, "a")], [(0, 150 * f), (.4, 260 * f), (.62, 390 * f)], .62, [(0, .1), (.5, 1), (.62, 0)], 1.0, .5), 1.32, .95)      # he works himself into a rage
+    add(x, gurgle(r, .55, 200, 420, 14), 1.38, .7)
     e = env([(0, 0), (.15, 1), (.7, .8), (1.8, 0)], 1.8, 1.2)
     add(x, big_water(r, 1.8, e), 2.0, 1.8); add(x, quake(r, 1.4, .95), 2.0, 1.9)
     return x
@@ -105,21 +107,21 @@ def _(r, i):
     d = 2.1
     f = (1, 1.12, .9)[i]
     e = env([(0, .3), (.3, 1), (.9, .5), (d, 0)], d, 1.2)
-    x = big_water(r, d, e, 260 * f, 2100 * f) * 1.3
+    x = big_water(r, d, e, 260 * f, 2100 * f) * 1.3                    # it tips over, and is gone after 0.87 s
     add(x, splash(r, 3.5, 1.2, .8), .28, .8)
-    add(x, gurgle(r, .7, 300 * f, 560 * f, 13), 1.35, .6)
+    add(x, gurgle(r, .7, 300 * f, 560 * f, 13), .84, .7)
     return x
 
 
 @fx("king_drop", KING, "He sends surfers off his wave with a flick of the hand, like staff.", 4, -20, 1, 800, 4, prio="high",
-    real=((1.1, 2.1), (250, 1900), (.2, 1.4), (.05, 1.8), "a monarch and five small splashes"), note="On frame 1 of Drop, they jump on frame 22", hits=(.73,))
+    real=((1.1, 2.1), (250, 1900), (.2, 1.4), (.05, 1.8), "a monarch and five small splashes"), note="On frame 1 of Drop, they jump on frame 22", hits=(.70,))
 def _(r, i):
     x = np.zeros(secs(1.75))
     f = (185, 205, 170, 195)[i]
     add(x, _flap(r, 1.1, .16), .02, .7)                            # a wet sleeve
     for k in range(2): add(x, lp(clap(k + i, 1, 1), 3500), .22 + .16 * k, .9)
     add(x, royal(r, ([(0, "o"), (.2, "o")], [(0, "a"), (.2, "e")], [(0, "u"), (.2, "o")], [(0, "e"), (.2, "o")])[i], [(0, f), (.08, f * 1.4), (.22, f * .9)], .24), .44, .6)
-    for k in range(5): add(x, splash(r, .8, .4, .85), .73 + .07 * k, (.9, .6, .5, .5, .4)[k]); add(x, plop(r, 330 * 1.1 ** k, .09, 2.2), .73 + .07 * k, .7)
+    for k in range(5): add(x, splash(r, .8, .4, .85), .70 + .07 * k, (.9, .6, .5, .5, .4)[k]); add(x, plop(r, 330 * 1.1 ** k, .09, 2.2), .70 + .07 * k, .7)
     add(x, people(r, .7, 6, lambda q: q.uniform(0, .3)), .80, .45)
     return x
 
@@ -142,6 +144,7 @@ def _(r, i):
     f = 2 ** ((i * 3 % 7) / 7 - .4)
     x = np.zeros(secs(.45))
     add(x, rubber(r, 125 * f, .35, .1, .11, .4), 0, 1.0); add(x, bp(white(r, secs(.1)), 300 * f, 1700 * f, 1) * np.exp(-tline(.1) / .012), 0, 1.1); add(x, splash(r, .5, .35, .8), .01, .35)
+    if i % 2 == 0: add(x, modes([1568 * f ** .3, 2350, 3520], [.12, .08, .05], [1, .5, .3], .2, .0002), .20, .22)      # the crown lands again
     return x
 
 
@@ -172,31 +175,84 @@ def _(r, i):
     f = (1, 1.1)[i]
     add(x, bp(white(r, secs(.35)), 600, 3300, 1) * (.4 + .6 * (np.sin(TAU * 70 * tline(.35)) > 0)) * env([(0, .5), (.3, 1), (.35, 0)], .35), 0, .5)      # rrrip
     add(x, _thunk(r, .5, 1.0), .27, 1.4); add(x, metal(r, 500, 2600, 9, .15, .4, .0006), .28, .6)
-    for k in range(6): add(x, quake(r, .4, 1.4 * f * (1, 1.12)[k % 2]), .62 + .22 * k, .8); add(x, splash(r, .8, .35, .8), .62 + .22 * k, .35)
+    for k in range(21):                                            # stamp, stamp, stamp: twelve a second
+        at = .15 + k / 12
+        add(x, _thunk(r, .12, (1.25, 1.45)[k % 2] * f), at, .55 + .2 * (k % 4 == 0)); add(x, bp(white(r, secs(.07)), 350, 1700, 1) * np.exp(-tline(.07) / .012), at, .55)
+        if k % 3 == 0: add(x, splash(r, .5, .25, .85), at, .30)
     y = royal(r, [(0, "a"), (.3, "u"), (.6, "a"), (.9, "u"), (1.4, "a")], [(0, 210 * f), (.15, 360 * f), (.45, 280 * f), (.7, 400 * f), (1.0, 300 * f), (1.4, 220 * f)], 1.45, None, 1.0, .5)
-    add(x, y, .55, 1.1)
+    add(x, y, .42, 1.1)
     return x
 
 
-@fx("king_wipeout", KING, "He plunges once too often. The plug pops, he spins down his own drain, and the crown lands last.", 1, -12, 1, 0, 0, prio="high",
-    real=((7, 8.8), (90, 1300), (.7, 4), (.3, 7), "the end of an empire, and of a bath"), note="On frame 1 of Wipeout: plug on frame 26, splash on 102, crown on 173. Stop the music with a 0.3 s fade, music_win after 7.6 s", hits=(.83, 3.37, 5.73))
+@fx("king_wipeout", KING, "He plunges once too often. The plug pops, he spins down his own drain, and the crown lands last.", 1, -13, 1, 0, 0, prio="high",
+    real=((7, 8.8), (90, 1300), (.7, 4), (.3, 7), "the end of an empire, and of a bath"), note="On frame 1 of Wipeout, the whole 7 s in one file. Stop the music at once, there is near silence from 0.9 to 1.5 s. Plug on frame 26, splash on 102, crown on 173. The last second is the shadow of the ultimate wave: its break at 7.0 s is another sound", hits=(.83, 3.37, 5.73))
 def _(r, i):
-    d = 7.9
+    d = 7.8
     x = np.zeros(secs(d))
-    add(x, royal(r, [(0, "m"), (.25, "a")], [(0, 150), (.25, 230)], .27), .03, .6)
-    add(x, plunger(r, .9), .30, 1.0)
-    add(x, _pop(r, .4), .83, 1.7); add(x, plop(r, 110, .3, 3.0), .83, 1.8); add(x, royal(r, [(0, "u"), (.2, "o")], [(0, 220), (.2, 330)], .22), 1.05, .7)
-    t = tline(2.1)
-    turn = np.sin(phase(glide([(0, 1.2), (2.1, 6)], 2.1)))
-    e = env([(0, .4), (.4, 1), (1.7, .8), (2.1, .2)], 2.1)
-    add(x, svf(foam(r, len(t), 100, .5, -.9), glide([(0, 1500), (2.1, 420)], 2.1) * (1 + .25 * turn), 1.3)[0] * e, 1.15, 1.6)      # round and round
-    y = royal(r, [(0, "a"), (.7, "o"), (1.4, "a"), (2.0, "u")], [(0, 260), (.5, 380), (1.2, 300), (2.0, 520)], 2.05, [(0, 0), (.1, 1), (1.6, .8), (2.05, .3)], 1.0, .0)
-    add(x, y * (.55 + .45 * turn[:len(y)]), 1.2, 1.0)
-    add(x, gurgle(r, .5, 300, 700, 16), 2.85, 1.2)
-    add(x, quake(r, 1.3, 1.0), 3.37, 1.7); add(x, splash(r, 5, 1.6, .75, .9, 1.1), 3.37, 1.0)
-    for k in range(5): add(x, plop(r, r.uniform(240, 520), .12, 1.7), 4.35 + .19 * k, .5 * .85 ** k)
-    add(x, royal(r, [(0, "m"), (.3, "@")], [(0, 160), (.3, 120)], .32), 4.95, .4)
-    add(x, modes([660, 1010, 1560, 2300, 3200], [.8, .6, .4, .25, .15], [1, .7, .5, .35, .2], 1.0, .0004), 5.73, 1.3); add(x, _thunk(r, .3, 1.5), 5.73, .8)      # bonk
-    for k in range(9): add(x, modes([660 * (1 + .01 * k), 1560], [.10, .05], [1, .4], .12, .0004), 6.05 + .55 * (1 - .80 ** k), .55 * .9 ** k)                    # it rolls to rest
-    add(x, squeak(r, [(0, 760), (.07, 1050), (.2, 600)], .2), 7.05, .55)                                      # and a duck swims by
+    add(x, _flap(r, .8, .14), .0, .5)
+    for k, at in enumerate((.20, .47, .77)):                       # three furious plunges, the last one too hard
+        add(x, _thunk(r, .22, 1.0 + .12 * k), at, (.8, 1.0, .7)[k]); add(x, plop(r, 150 * 1.12 ** k, .12, .55), at, (.8, .9, .5)[k])
+        add(x, royal(r, [(0, "@"), (.12, "a")], [(0, 190 * 1.13 ** k), (.12, 260 * 1.13 ** k)], .13), at - .06, .6 + .1 * k)
+    add(x, _pop(r, .4), .83, 3.0); add(x, plop(r, 110, .14, 3.0), .83, 2.6)
+    t = tline(.60); add(x, whistle([(0, 500), (.25, 1350), (.6, 900)], .6, .05, .01, r) * env([(0, .6), (.6, 0)], .6), .87, .10)      # the plug, far up
+    add(x, squeak(r, [(0, 420), (.3, 330)], .32, .4, 900), 1.05, .10)                                         # he slowly turns round
+    n = 1.75
+    t = tline(n)
+    speed = glide([(0, 1.0), (1.0, 3.2), (n, 8)], n)               # round he goes, faster and faster
+    turn = np.sin(phase(speed))
+    e = env([(0, 0), (.35, .8), (1.4, 1), (n, .3)], n)
+    add(x, svf(foam(r, len(t), 100, .5, -.9), glide([(0, 1300), (n, 480)], n) * (1 + .3 * turn), 1.3)[0] * e, 1.50, 1.6)
+    add(x, gurgle(r, n, 210, 620, 13) * e, 1.50, 1.1)              # a bathtub emptying
+    y = royal(r, [(0, "o"), (.5, "a"), (1.1, "o"), (1.6, "u")], [(0, 210), (.5, 330), (1.1, 300), (1.6, 560)], 1.62, [(0, 0), (.12, 1), (1.3, .9), (1.62, .2)])
+    add(x, y * (.55 + .45 * turn[:len(y)]), 1.55, 1.05)
+    add(x, quake(r, 1.3, 1.0), 3.37, 1.7); add(x, splash(r, 5, 1.4, .75, .9, 1.1), 3.37, 1.1)
+    for k in range(9): add(x, splash(r, .8, .3, .85), 3.62 + .145 * k, r.uniform(.4, .75)); add(x, bp(white(r, secs(.06)), 350, 1900, 1) * np.exp(-tline(.06) / .01), 3.62 + .145 * k, .7)      # fighting for his life
+    for at, v, h, l in ((3.60, "a", 1.5, .30), (3.98, "e", 1.7, .26), (4.32, "a", 1.4, .34)):
+        add(x, royal(r, [(0, "@"), (.06, v), (l, "u")], [(0, 200 * h), (.1, 250 * h), (l, 190 * h)], l, None, 1.0, .5), at, .95); add(x, gurgle(r, .14, 380, 700, 20), at + l - .02, .8)
+    for k in range(3): add(x, plop(r, (430, 520, 380)[k], .10, 1.7), 4.92 + .13 * k, .35 * .75 ** k)
+    add(x, royal(r, [(0, "o"), (.24, "o")], [(0, 235), (.24, 165)], .26), 5.22, .42)                          # oh.
+    f = np.array([660, 1010, 1560, 2300, 3200])
+    add(x, modes(f, [.55, .4, .3, .2, .12], [1, .7, .5, .35, .2], .9, .0004), 5.73, 1.3); add(x, _thunk(r, .3, 1.5), 5.73, .8)      # clonk
+    add(x, modes(f, [.22, .16, .12, .08, .05], [1, .7, .5, .35, .2], .3, .0004), 5.93, .28)                   # and a tiny bounce
+    for at in (6.00, 6.12): add(x, modes([1750, 2900, 4100], [.022, .015, .01], [1, .7, .4], .06, .0001), at, .55); add(x, click(r, 1900), at, .30)      # the crab
+    add(x, royal(r, [(0, "m"), (.12, "m"), (.3, "m")], [(0, 260), (.1, 330), (.16, 280), (.3, 240)], .32, [(0, 0), (.03, 1), (.11, .3), (.18, .9), (.32, 0)]), 6.28, .32)      # hm-hm
+    m = secs(d - 6.6)
+    g = env([(0, 0), (.5, .5), (1.05, 1), (d - 6.6, 0)], d - 6.6, 1.4)
+    add(x, (hp(lp(white(r, m), 130, 2), 45) * 6 + .35 * svf(pink(r, m, -.8), 380, .8)[0]) * g, 6.6, 1.0)      # something very big behind him
+    return x
+
+
+@fx("king_cheer_loop", KING, "He won. He jumps for joy, and lands four times per clip.", 1, -19, 1, loop=True, prio="high", note="With Cheer. 4.8 s, three rounds of the clip. He lands every 0.4 s, from frame 1")
+def _(r, i):
+    d = 4.8
+    x = np.zeros(secs(d))
+    for k in range(12):
+        add_wrapped(x, quake(r, .32, (1.25, 1.4)[k % 2]), .4 * k, .9); add_wrapped(x, splash(r, .7, .35, .8), .4 * k, .45)
+        add_wrapped(x, modes([1568, 2350, 3520], [.09, .06, .04], [1, .5, .3], .15, .0002), .4 * k + .06, .16)
+    for at, v, h, l in ((.05, "u", 1.3, .50), (.85, "a", 1.5, .26), (1.25, "a", 1.6, .26), (1.70, "i", 1.75, .75), (2.85, "o", 1.35, .45), (3.45, "a", 1.5, .28), (3.85, "u", 1.7, .70)):
+        add_wrapped(x, royal(r, [(0, "w"), (.08, v), (l, v)], [(0, 170 * h), (.12, 240 * h), (l * .7, 225 * h), (l, 180 * h)], l), at, .95)
+    return x
+
+
+@fx("king_puddle_loop", KING, "He sits in his puddle and waves shyly. The crab in his wig waves, too.", 1, -30, 1, loop=True, note="With Puddle_Wave, 7.2 s, three rounds of the clip. In 3D, up to 40 m")
+def _(r, i):
+    d = 7.2
+    x = np.zeros(secs(d))
+    for k in range(6): add_wrapped(x, bp(foam(r, secs(.5), 80), 300, 1600) * np.sin(np.pi * tline(.5) / .5), 1.2 * k, .40); add_wrapped(x, plop(r, r.uniform(380, 640), .09, 1.6), 1.2 * k + r.uniform(.4, .8), .35)
+    for at in (.9, 1.02, 4.1, 6.3, 6.42): add_wrapped(x, modes([1750, 2900, 4100], [.022, .015, .01], [1, .7, .4], .06, .0001), at, .40)
+    for at, a, b in ((.3, 200, 250), (3.0, 230, 190), (5.2, 190, 235)): add_wrapped(x, royal(r, [(0, "m"), (.3, "m")], [(0, a), (.15, b), (.3, a * .9)], .32), at, .55)
+    return x
+
+
+@fx("king_float_loop", KING, "He drifts past in his seahorse swim ring and pretends that was the plan.", 1, -27, 1, loop=True, prio="high", note="With Float, 8 s, four rounds of the clip. In 3D on him")
+def _(r, i):
+    d = 8.0
+    t = tline(d)
+    x = .5 * loop_of(lambda s: bp(foam(r, secs(s), 70), 250, 1300), d, .4) * (.6 + .4 * np.sin(TAU * t / 2))
+    for k in range(4):
+        add_wrapped(x, squeak(r, [(0, 310), (.2, 430), (.45, 340)], .46, .35, 900), 2.0 * k + .3, .42); add_wrapped(x, squeak(r, [(0, 420), (.25, 300)], .28, .35, 900), 2.0 * k + 1.35, .26)
+        add_wrapped(x, plop(r, (330, 390, 300, 360)[k], .13, 1.5), 2.0 * k + .95, .5)
+    for k, (m, l) in enumerate(((59, .5), (62, .5), (64, 1.0), (62, .5), (59, .5), (57, 1.0))):      # the tune he hummed on his wave, smaller
+        at = 2.0 + sum((.5, .5, 1.0, .5, .5, 1.0)[:k]); f = float(hz(m))
+        add_wrapped(x, lp(royal(r, [(0, "m"), (l, "m")], [(0, f * .97), (.06, f), (l, f)], l * .92), 1300), at, .50)
     return x

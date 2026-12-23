@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-460 effects in 1593 files and 15 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+463 effects in 1596 files and 15 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -113,7 +113,8 @@ The loops are as loud as the buggy after its 8 dB, so play them at volume 1.0.
 - **The Golden Duck:** start `duck_quack_loop` when she sits on the roof and stop it only for `duck_offended`, `duck_beam` and `duck_leap`.
 - **The Wheel:** one `wheel_tick` for each peg that passes, so the rattle always fits the speed. Stop `wheel_music_loop` before `wheel_cheat`.
 - **Gnorman:** `gnorman_too_small` is one file with all its silences. Keep everything else quiet from 5.6 to 10.2 s, or the joke is gone.
-- **King Kelvin:** `king_wave` warns for two seconds, then `king_wave_loop` rolls with the wave until `king_wave_break`.
+- **King Kelvin:** each move is one file that starts with its clip. `king_wave` warns for two seconds, then `king_wave_loop` rolls with the wave until `king_wave_break`.
+- **His fall:** stop the music at once and play `king_wipeout`. It has near silence from 0.9 to 1.5 s, and its last second is only the shadow of the ultimate wave. The breaking wave itself, at 7.0 s, is not made yet.
 
 ## The race
 
@@ -461,7 +462,7 @@ The speeds and distances are proposals.
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
-| `king_entrance` **!** | Only a crown circles like a shark's fin. Then the wave shoots up, and he waves back at everybody. | 1 | no | 5.8 s | -12.5 | 1 | - | - | On frame 1 of Entrance, the wave shoots up on frame 57, he lands on frame 79. The boss layer of the music opens on the next bar. Turn the music down by 8 dB until then |
+| `king_entrance` **!** | Only a crown circles like a shark's fin. Then the wave shoots up, and he waves back at everybody. | 1 | no | 6.2 s | -12.5 | 1 | - | - | On frame 1 of Entrance, the wave shoots up on frame 57, he lands on frame 79. The boss layer of the music opens on the next bar. Turn the music down by 8 dB until then |
 | `king_ride_loop` **!** | He rides the ultimate wave and hums to himself. | 1 | yes | 6.0 s | -24.5 | 1 | - | - | In 3D on the king, up to 100 m |
 | `king_wave` **!** | He plunges three times, and on the third the big wave leaves. | 2 | no | 3.9 s | -14 | 1 | - | - | On frame 1 of Big_Wave, the wave leaves on frame 61. The two seconds before are the warning. Then king_wave_loop on the wave |
 | `king_wave_loop` **!** | His wave rolls down the road, twelve metres a second. | 1 | yes | 3.0 s | -20 | 1 | - | - | In 3D on the wave, for about 3 s. End it with king_wave_break |
@@ -472,7 +473,10 @@ The speeds and distances are proposals.
 | `king_plug` **!** | A hit on the pink plug at his back: twice the damage. It should feel wonderful. | 5 | no | 0.4 s | -21 | 2 | 130 ms | ±5% |  |
 | `king_hurt` | 'How dare you!' About 1 hit in 6, always for the plug. | 6 | no | 0.5 s | -20 | 1 | 800 ms | ±5% |  |
 | `king_tantrum` **!** | He loses a piece of his costume, and then his temper. | 2 | no | 2.6 s | -15 | 1 | - | - | On frame 1 of Tantrum, switch the damage step on frame 9 |
-| `king_wipeout` **!** | He plunges once too often. The plug pops, he spins down his own drain, and the crown lands last. | 1 | no | 8.0 s | -12 | 1 | - | - | On frame 1 of Wipeout: plug on frame 26, splash on 102, crown on 173. Stop the music with a 0.3 s fade, music_win after 7.6 s |
+| `king_wipeout` **!** | He plunges once too often. The plug pops, he spins down his own drain, and the crown lands last. | 1 | no | 7.8 s | -13 | 1 | - | - | On frame 1 of Wipeout, the whole 7 s in one file. Stop the music at once, there is near silence from 0.9 to 1.5 s. Plug on frame 26, splash on 102, crown on 173. The last second is the shadow of the ultimate wave: its break at 7.0 s is another sound |
+| `king_cheer_loop` **!** | He won. He jumps for joy, and lands four times per clip. | 1 | yes | 4.8 s | -19 | 1 | - | - | With Cheer. 4.8 s, three rounds of the clip. He lands every 0.4 s, from frame 1 |
+| `king_puddle_loop` | He sits in his puddle and waves shyly. The crab in his wig waves, too. | 1 | yes | 7.2 s | -30 | 1 | - | - | With Puddle_Wave, 7.2 s, three rounds of the clip. In 3D, up to 40 m |
+| `king_float_loop` **!** | He drifts past in his seahorse swim ring and pretends that was the plan. | 1 | yes | 8.0 s | -27 | 1 | - | - | With Float, 8 s, four rounds of the clip. In 3D on him |
 
 ### Things to find
 
