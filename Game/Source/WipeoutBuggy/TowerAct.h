@@ -120,6 +120,8 @@ namespace TowerFit
 	/** For squares and for free places, also one that isn't in the map's list yet. Its Near has to be measured. */
 	bool Fits(const ARoundGame& Round, const FTowerSite& Site, FName Type);
 	FTransform Stand(const ARoundGame& Round, const FTowerSite& Site, FName Type);
+	/** These look around before they decide how to stand, so the same place can turn them another way later. */
+	inline bool LooksAround(FName Type) { return Type == "RampTower" || Type == "LifeguardPost"; }
 	/** How many steps of 3 m are free to drive in front and behind, up to 9. */
 	void Room(const ARoundGame& Round, int32 Site, FName Type, int32& Front, int32& Back);
 }

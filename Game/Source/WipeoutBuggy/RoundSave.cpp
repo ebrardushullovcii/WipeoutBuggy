@@ -7,6 +7,7 @@
 
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "BuildRules.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Endless.h"
@@ -24,7 +25,7 @@ namespace RoundFile
 {
 	using FList = TArray<TSharedPtr<FJsonValue>>;
 
-	/** Two digits are plenty, and what was read is written back exactly the same. */
+	/** Two digits are plenty for almost everything, and what was read is written back exactly the same. */
 	static void Put(const TSharedRef<FJsonObject>& O, const TCHAR* Field, double V) { O->SetNumberField(Field, FMath::RoundToDouble(V * 100.0) / 100.0); }
 	static void Put(const TSharedRef<FJsonObject>& O, const TCHAR* Field, FName V) { O->SetStringField(Field, V.ToString()); }
 	static void PutPlace(const TSharedRef<FJsonObject>& O, const FVector& P) { Put(O, TEXT("x"), P.X); Put(O, TEXT("y"), P.Y); Put(O, TEXT("z"), P.Z); }
@@ -92,6 +93,8 @@ namespace RoundFile
 		for (int32 i = 0; i < 6; ++i) { if (i < A) Sum += I.Upgrades[0][i].XpCost; if (i < B) Sum += I.Upgrades[1][i].XpCost; }
 		return Sum;
 	}
+
+	static const FMergedAct* MergeOf(const ATowerActor* T) { return T && T->Info && MergedTowers::IsMerged(*T) ? static_cast<const FMergedAct*>(T->Character()) : nullptr; }
 }
 
 using namespace RoundFile;
@@ -229,27 +232,39 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		if (!T || !T->Info || !T->Site || MergedTowers::IsMerged(*T)) continue; // the two inside are kept, and who belongs together
 		Places.Add(T, All.Num());
 		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
-		Put(One, TEXT("kind"), T->Info->Name); One->SetNumberField(TEXT("square"), T->Site->Id); PutPlace(One, T->Site->Where);
-		if (T->Site->bAdded) { One->SetBoolField(TEXT("anywhere"), true); Put(One, TEXT("yaw"), T->Site->Yaw); Put(One, TEXT("base"), T->Site->Base); } // not on one of the map's squares
+		Put(One, TEXT("kind"), T->Info->Name); PutPlace(One, T->Site->Where);
+		if (T->Site->bAdded)
+		{
+			// Not on one of the map's squares. To the last digit, because a merged tower looks up the ground here again, and a hair further on it may be another step of a slope.
+			One->SetBoolField(TEXT("anywhere"), true);
+			One->SetNumberField(TEXT("x"), T->Site->Where.X); One->SetNumberField(TEXT("y"), T->Site->Where.Y); One->SetNumberField(TEXT("z"), T->Site->Where.Z);
+			One->SetNumberField(TEXT("yaw"), T->Site->Yaw); One->SetNumberField(TEXT("base"), T->Site->Base);
+		}
+		else One->SetNumberField(TEXT("square"), T->Site->Id);
+		if (TowerFit::LooksAround(T->Info->Name))
+		{
+			// What stands around it may have changed since it was built, so how it stands is kept too. In a merged tower it's somewhere else for now.
+			const FMergedAct* In = MergeOf(MergedTowers::Whole(R, *T));
+			const FTransform Stand = In ? In->HomeOf(*T) : T->GetActorTransform();
+			Put(One, TEXT("turn"), Stand.Rotator().Yaw); Put(One, TEXT("foot"), Stand.GetLocation().Z);
+		}
 		One->SetNumberField(TEXT("a"), T->Tier[0]); One->SetNumberField(TEXT("b"), T->Tier[1]);
+		if (const int32 Lead = AEndless::LeadOf(&R, *T); Lead != INDEX_NONE) One->SetNumberField(TEXT("lead"), Lead);
 		float Bar = T->Bar;
 		const bool bGift = Finds && Finds->IsGift(*T, Bar); // the crown's upgrade is kept with the finds, or every tower would get one
-		Put(One, TEXT("bar"), Bar); One->SetBoolField(TEXT("free"), T->bFree && !bGift);
+		Put(One, TEXT("bar"), FMath::Min(Bar, FMath::Max(T->BarSize(), 0.f))); One->SetBoolField(TEXT("free"), T->bFree && !bGift);
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsKnockedOut());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank, or when Whistler rescues again
-		if (const AEndless* E = AEndless::Of(&R))
-		{
-			One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost, less what coupons saved
-			One->SetNumberField(TEXT("leads"), E->Leads(*T)); // the path that came first shows, when both are long
-		}
+		if (const AEndless* E = AEndless::Of(&R)) One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost, less what coupons saved
 		All.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("towers"), All);
-	for (const ATowerActor* T : R.Towers) if (T && T->Info && MergedTowers::IsMerged(*T))
+	for (const ATowerActor* T : R.Towers) if (const FMergedAct* Act = MergeOf(T))
 	{
-		const FMergedAct* Act = static_cast<const FMergedAct*>(T->Character());
-		const int32* One = Act ? Places.Find(Act->Part(0)) : nullptr; const int32* Two = Act ? Places.Find(Act->Part(1)) : nullptr;
+		// It has the square of the first one, and looks at the road that is closest to that. So who was first is kept as well.
+		const int32 First = Act->Part(1) && Act->Part(1)->Site == T->Site ? 1 : 0;
+		const int32* One = Places.Find(Act->Part(First)); const int32* Two = Places.Find(Act->Part(1 - First));
 		if (!One || !Two) continue;
 		const TSharedRef<FJsonObject> Pair = MakeShared<FJsonObject>();
 		Pair->SetNumberField(TEXT("one"), *One); Pair->SetNumberField(TEXT("two"), *Two);
@@ -389,8 +404,9 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	R.SeatDriver(); // adds everything up and bolts it onto the car
 
 	// ---- towers. One that has no place or no kind any more gives its XP back
-	R.bEndless = bEndless; // before they are built, or only one path of each could go past tier 2
 	int32 Back = 0;
+	R.bEndless = bEndless; // they ask, because only there both paths go all the way
+	TGuardValue<bool> Both(AEndless::bBothPaths, true); // and what is built stays built, whatever F1 says by now
 	TArray<ATowerActor*> Here; // in the order of the file, with holes
 	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("towers")))
 	{
@@ -399,13 +415,17 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		if (!I) continue;
 		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32), Worth = Whole(One, TEXT("worth"), 100000000, -100000000);
 		const FVector At = Place(One);
+		int32 Site = INDEX_NONE;
+		if (Yes(One, TEXT("anywhere"))) Site = R.Roads.AddSite(At, (float)Num(One, TEXT("yaw"), -360.0, 360.0), (float)Num(One, TEXT("base"), 0.0, 5000.0)); // exactly where it stood
 		// By place first, because squares can be numbered anew.
-		int32 Site = R.Roads.Sites.IndexOfByPredicate([&At](const FTowerSite& T) { return FVector::Dist2D(T.Where, At) < 300.0; });
-		if (Site == INDEX_NONE) Site = R.Roads.Sites.IndexOfByPredicate([Id, &At](const FTowerSite& T) { return T.Id == Id && FVector::Dist2D(T.Where, At) < 3000.0; });
-		if (Yes(One, TEXT("anywhere"))) Site = I->bReady ? R.Roads.AddSite(At, (float)Num(One, TEXT("yaw"), -360.0, 360.0), (float)Num(One, TEXT("base"), 0.0, 5000.0)) : INDEX_NONE; // exactly where it stood
-		if (Site == INDEX_NONE || R.TowerAt(Site) || !I->bReady) { Back += CostOf(*I, Want[0], Want[1]) + Worth; continue; }
+		else if (Site = R.Roads.Sites.IndexOfByPredicate([&At](const FTowerSite& T) { return FVector::Dist2D(T.Where, At) < 300.0; }); Site == INDEX_NONE) Site = R.Roads.Sites.IndexOfByPredicate([Id, &At](const FTowerSite& T) { return T.Id == Id && FVector::Dist2D(T.Where, At) < 3000.0; });
+		if (Site == INDEX_NONE || R.TowerAt(Site)) { Back += CostOf(*I, Want[0], Want[1]) + Worth; continue; }
 		const FTowerSite& Square = R.Roads.Sites[Site];
-		ATowerActor* T = R.GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), R.Stand(Site, I->Name));
+		// The two that look around stand like before, as long as their place hasn't moved.
+		constexpr double Unknown = 1000.0;
+		const double Turn = Num(One, TEXT("turn"), -360.0, 360.0, Unknown);
+		const bool bAsBefore = Turn != Unknown && TowerFit::LooksAround(I->Name) && FVector::Dist(Square.Where, At) < 1.0;
+		ATowerActor* T = R.GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), bAsBefore ? FTransform(FRotator(0, Turn, 0), FVector(Square.Where.X, Square.Where.Y, Num(One, TEXT("foot"), -1000000.0, 1000000.0, Square.Where.Z))) : R.Stand(Site, I->Name));
 		if (!T) { Back += CostOf(*I, Want[0], Want[1]) + Worth; continue; }
 		T->Build(&R, I->Name, &Square, R.Towers.Num());
 		R.Towers.Add(T);
@@ -413,7 +433,10 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		// The shorter path first, or the longer one would close it.
 		const int32 First = Want[0] <= Want[1] ? 0 : 1;
 		for (const int32 Path : { First, 1 - First }) while (T->Tier[Path] < Want[Path] && T->CanUpgrade(Path)) T->Upgrade(Path);
-		if (AEndless* E = AEndless::Of(&R)) { if (Worth) E->AddWorth(*T, Worth); E->SetLeads(*T, FMath::RoundToInt32(Num(One, TEXT("leads"), -1.0, 1.0, -1.0))); }
+		Back += CostOf(*I, Want[0], Want[1]) - CostOf(*I, T->Tier[0], T->Tier[1]); // if this version allows less
+		if (AEndless* E = AEndless::Of(&R); E && Worth) E->AddWorth(*T, Worth);
+		// Files from before this was kept: the longer path.
+		if (const int32 Lead = (int32)Num(One, TEXT("lead"), 0.0, 1.0, Want[0] >= Want[1] ? 0.0 : 1.0); T->Tier[Lead] > 2) AEndless::SetLead(&R, *T, Lead);
 		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, FMath::Max(T->BarSize(), 0.f));
 		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
 		if (Yes(One, TEXT("out"))) T->HurtTower(T->MaxHealth * 2.f);
@@ -443,7 +466,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 	// ---- where the round is
 	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), 100000) : Wave;
 	if (bEndless) R.AddExtraWave();
-	R.Xp = Whole(O, TEXT("xp"), 100000000, -100000) + Back; // below zero with credit from the bank
+	R.Xp = Whole(O, TEXT("xp"), 100000000, -100000000) + Back; // Clamantha's credit goes below zero
 	R.XpBank = (float)Num(O, TEXT("xpBank"), 0.0, 1.0);
 	R.TankHealth = FMath::Max((float)(Num(O, TEXT("tank"), 1.0, 1e9, R.TankMax) / Num(O, TEXT("tankMax"), 1.0, 1e9, R.TankMax)) * R.TankMax, 1.f);
 	R.TankHealth = FMath::Min(R.TankHealth, R.TankMax);
@@ -495,14 +518,41 @@ FString FRoundSave::Told(const UProfile& Me)
 	return FString::Printf(TEXT("%s, %s, %d towers, %d weapons, %d XP, %s in %.1f ms"), *Word(TEXT("map")).ToString(), *Line(), Parts(Held, TEXT("towers")).Num(), Parts(Held, TEXT("weapons")).Num(), Whole(Held, TEXT("xp")), bUnsaved ? TEXT("NOT written") : TEXT("written"), WriteMs);
 }
 
+namespace
+{
+	/** A tower as it really is, merged ones too. Comparing the files alone would only find what is written into them. */
+	struct FStanding { FName Kind; FVector At; float Yaw, Base; FIntPoint Tiers, Look; bool bOut; };
+
+	TArray<FStanding> Standing(const ARoundGame& R)
+	{
+		TArray<FStanding> Out;
+		for (const ATowerActor* T : R.AllTowers()) if (T && T->Info && T->Site)
+		{
+			const bool bWalks = T->Info->Name == "HermitCrab"; // Sublet goes for walks, so only his place counts
+			Out.Add({ T->Info->Name, bWalks ? T->Site->Where : T->GetActorLocation(), bWalks ? 0.f : (float)T->GetActorRotation().Yaw, T->Site->Base, FIntPoint(T->Tier[0], T->Tier[1]), AEndless::LookOf(&R, *T), T->IsKnockedOut() });
+		}
+		return Out;
+	}
+
+	/** The first tower that isn't there again. Merged ones may have another number in the list, so the order doesn't count. */
+	FString Moved(const TArray<FStanding>& Was, const TArray<FStanding>& Is)
+	{
+		for (const FStanding& W : Was)
+			if (!Is.ContainsByPredicate([&W](const FStanding& N) { return N.Kind == W.Kind && N.At.Equals(W.At, 2.0) && FMath::Abs(FMath::FindDeltaAngleDegrees(N.Yaw, W.Yaw)) < 1.f && FMath::Abs(N.Base - W.Base) < 1.f && N.Tiers == W.Tiers && N.Look == W.Look && N.bOut == W.bOut; }))
+				return TEXT("the tower ") + W.Kind.ToString();
+		return Was.Num() == Is.Num() ? FString() : FString(TEXT("how many towers there are"));
+	}
+}
+
 FString FRoundSave::Compare(ARoundGame& Round, const UProfile& Me)
 {
 	if (!bOn || !CanKeep(Round)) return TEXT("Only between waves, after the first one");
 	Keep(Round, Me);
 	const TSharedPtr<FJsonObject> Was = Held;
+	const TArray<FStanding> Stood = Standing(Round);
 	if (!Load(Round, Me)) return TEXT("This round can't be loaded");
 	Keep(Round, Me);
-	FString Off;
+	FString Off = Moved(Stood, Standing(Round));
 	for (const auto& F : Was->Values) if (const TSharedPtr<FJsonValue> New = Held->TryGetField(FString(F.Key)); !New || !FJsonValue::CompareEqual(*F.Value, *New)) Off += (Off.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(F.Key);
 	return Off;
 }
@@ -510,7 +560,7 @@ FString FRoundSave::Compare(ARoundGame& Round, const UProfile& Me)
 void FRoundSave::Example(ARoundGame& R)
 {
 	if (!R.HasSetup()) return;
-	R.SkipTo(FMath::Min(4, R.WaveCount()));
+	if (!R.IsEndless()) R.SkipTo(FMath::Min(4, R.WaveCount()));
 	R.Xp += 5000;
 	for (int32 i = 0; i < R.Kinds.Num() && i < R.Roads.Sites.Num(); ++i)
 	{
@@ -531,6 +581,53 @@ void FRoundSave::Example(ARoundGame& R)
 	R.HurtTank(R.TankMax * .3f, R.WaterTank ? R.WaterTank->GetActorLocation() : FVector::ZeroVector);
 	R.HurtCar(R.MaxHealth * .25f);
 	R.Chests->DropAhead();
+}
+
+FString FRoundSave::Tricky(ARoundGame& R)
+{
+	if (!R.HasSetup() || R.GetPhase() != ERoundPhase::Ready) return FString();
+	Example(R);
+	const int32 Had = R.Xp;
+	R.Xp += 100000;
+	TArray<FString> Got;
+	const auto Grow = [](ATowerActor& T, int32 A, int32 B) { const int32 Want[2] = { A, B }, First = A <= B ? 0 : 1; for (const int32 P : { First, 1 - First }) while (T.Tier[P] < Want[P] && T.CanUpgrade(P)) T.Upgrade(P); };
+	// Around the tank, every 8 metres
+	const auto Look = [&R](FName Type, TFunctionRef<bool(const FBuildSpot&)> Takes)
+	{
+		if (!FBuildRules::Knows(R) || !FBuildRules::bAnywhere) return;
+		for (int32 X = -120; X <= 120; X += 8) for (int32 Y = -120; Y <= 120; Y += 8) if (const FBuildSpot S = FBuildRules::Check(R, R.Map().Tank + FVector2f(X, Y) * 100.f, Type); S.bOk && Takes(S)) return;
+	};
+	// ---- a merged one, as steep as it gets
+	FBuildSpot Best;
+	Look("Freezer", [&Best](const FBuildSpot& S) { if (!Best.bOk || S.Base > Best.Base) Best = S; return false; });
+	if (ATowerActor* One = Best.bOk ? R.BuildAt(Best, "Freezer") : nullptr)
+	{
+		ATowerActor* Two = nullptr;
+		for (int32 k = 0; k < 16 && !Two; ++k)
+			if (const FBuildSpot S = FBuildRules::Check(R, FVector2f(FVector2D(Best.Where)) + FVector2f(FMath::Cos(k * PI / 8.f), FMath::Sin(k * PI / 8.f)) * FBuildRules::SnapTo * 100.f, "WaterCannon"); S.bOk && FVector::Dist2D(S.Where, Best.Where) < 2200.) Two = R.BuildAt(S, "WaterCannon");
+		if (Best.Base > 0.f) Got.Add(TEXT("a slope"));
+		Grow(*One, 6, 2);
+		if (Two) { Grow(*Two, 2, 6); if (MergedTowers::Merge(R, *Two, *One)) Got.Add(TEXT("a merged tower")); }
+	}
+	// ---- Kicker, who looks around before she decides how to stand. Then something beside her, so she would decide again.
+	ATowerActor* Ramp = nullptr;
+	Look("RampTower", [&R, &Ramp](const FBuildSpot& S) { Ramp = R.BuildAt(S, "RampTower"); return true; });
+	if (Ramp)
+	{
+		Got.Add(TEXT("a ramp"));
+		const FVector Before = Ramp->GetActorLocation() + Ramp->GetActorRightVector() * 1700.;
+		if (const FBuildSpot S = FBuildRules::Check(R, FVector2f(Before.X, Before.Y), "LightningTower"); S.bOk) R.BuildAt(S, "LightningTower");
+	}
+	// ---- in endless, two long paths. The second one leads until the first one is finished.
+	if (R.IsEndless() && AEndless::BothPaths(&R))
+	{
+		int32 n = 0;
+		for (ATowerActor* T : R.Towers) if (T && T->Site && !T->Site->bAdded && !T->IsKnockedOut() && n < 2) { Grow(*T, 0, 4); Grow(*T, n++ ? 6 : 5, 4); }
+		if (n) Got.Add(TEXT("two long paths"));
+	}
+	R.LinkTowers();
+	R.Xp = Had;
+	return Got.IsEmpty() ? FString(TEXT("No room on this map")) : TEXT("With ") + FString::Join(Got, TEXT(", "));
 }
 
 #endif
