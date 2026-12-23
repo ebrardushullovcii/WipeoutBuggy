@@ -133,7 +133,7 @@ Decided after research on Vampire Survivors, Megabonk, Bloons and others.
 
 ### Mini evolutions
 
-Every weapon changes once more at its last level, but only with the right effect. That's the same effect it needs for merging. It gets something new, not just more of the same: the black hole drain and the UFO normally stay in one spot, and evolved they roam around. It's a smaller step than merging, which stays the big one with its own special effects. The list for all 27 weapons is being worked out.
+Every weapon changes once more at its last level, but only with the right effect. That's the same effect it needs for merging. You always see something new, and it can do something it couldn't do before, like a fireball that turns into a flamethrower. The black hole drain and the UFO normally stay in one spot, for example, and evolved they roam around. Merging is the much bigger step on top, and what comes out depends on the partner. The list for all 27 weapons is being worked out.
 
 ### Super weapons
 
@@ -296,7 +296,8 @@ By default surfers go for the water tank and towers. Attack them and they can tu
 
 **They come from everywhere.** Decided on 23 December 2026, and it changes how the game plays: the roads are only a suggestion. Your towers can't cover everything, so your car helps wherever they're weak.
 
-- **Most surfers walk freely.** They start at one of the four places, spread out, and find their own way to the tank.
+- **Most surfers walk freely.** They start at one of the four places, spread out, and find their own way.
+- **Their goal stays your water tank.** Only car hunters go for you, and tower breakers for your towers. Things that draw them in, like Big Phony or Nana's Handbag, only distract those who come near.
 - **A few basic ones stay on the road.** That keeps it easy to read, above all in the first waves.
 - **Some strong ones need a fixed path.** That's their weakness, and your towers can be ready for them.
 - **Towers and weapons get new ranges and numbers for this.** Today's are temporary. Big Phony, the decoy, reaches much farther.
