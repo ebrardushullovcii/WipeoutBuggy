@@ -1,0 +1,81 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class UTunePanel;
+class UWorld;
+
+/** One line of the F1 menu. Make them with the functions of FTunePage below. */
+struct FTuneLine
+{
+	FString Name;
+	/** Name in the saved file. None means the line starts fresh every time. */
+	FName Key;
+	TFunction<FString()> Text;
+	/** Left is -1, right is 1. */
+	TFunction<void(int32)> Change;
+	/** Enter. */
+	TFunction<void()> Press;
+	TFunction<double()> Get;
+	TFunction<void(double)> Set;
+	TOptional<double> Default;
+	/** Smallest difference that counts as changed. */
+	double Tiny = 0.0001;
+	/** Part of the three driving setups, so it switches with F2. */
+	bool bSetup = false;
+	/** A driving number that belongs to every buggy, like the camera. The others only count for today's buggy. */
+	bool bAnyCar = false;
+	/** Reset all leaves it alone, like a record. */
+	bool bKeep = false;
+
+	FTuneLine& Starts(double V) { Default = V; return *this; }
+	FTuneLine& OnEnter(TFunction<void()> Do) { Press = MoveTemp(Do); return *this; }
+	FTuneLine& Kept() { bKeep = true; return *this; }
+	FTuneLine& EveryCar() { bAnyCar = true; return *this; }
+};
+
+/**
+ * A page of the F1 menu. To add one, put this in any .cpp file:
+ *
+ *   static FTunePageMaker Birds(TEXT("Birds"), 60, [](FTunePage& P, UTunePanel& Panel)
+ *   {
+ *       P.Number(TEXT("How many"), TEXT(""), "BirdCount", 5, 0, 200, 0, [] { return Flock.Count; }, [](double V) { Flock.Count = V; });
+ *       P.Switch(TEXT("Seagulls laugh"), "BirdLaugh", [] { return bLaugh; }, [](bool b) { bLaugh = b; });
+ *       P.Action(TEXT("Scare them all"), [] { Flock.Scare(); });
+ *   });
+ *
+ * Numbers in BuggyTuning.h only need P.Tuning(name, unit, field, step, least, most, digits).
+ * Everything with a key is saved, shows when it differs from the default, and can be reset.
+ */
+class FTunePage
+{
+public:
+	/** A number of UBuggyTuning. Show and Hide turn it into the unit people read, and back. */
+	FTuneLine& Tuning(const TCHAR* Name, const TCHAR* Unit, FName Field, double Step, double Least, double Most, int32 Digits, TFunction<double(double)> Show = {}, TFunction<double(double)> Hide = {});
+	FTuneLine& Number(const TCHAR* Name, const TCHAR* Unit, FName Key, double Step, double Least, double Most, int32 Digits, TFunction<double()> Get, TFunction<void(double)> Set);
+	/** Get and Set use the place in the list. */
+	FTuneLine& Choice(const TCHAR* Name, FName Key, TFunction<TArray<FString>()> Options, TFunction<int32()> Get, TFunction<void(int32)> Set);
+	FTuneLine& Switch(const TCHAR* Name, FName Key, TFunction<bool()> Get, TFunction<void(bool)> Set);
+	/** Does something when you press Enter. */
+	FTuneLine& Action(const TCHAR* Name, TFunction<void()> Do, TFunction<FString()> Text = {});
+
+	FString Name;
+	int32 Order = 0;
+	/** Pages can hide while they make no sense, like the round's page without a round. */
+	TFunction<bool(UWorld*)> Shown;
+	TArray<FTuneLine> Lines;
+	UTunePanel* Panel = nullptr;
+};
+
+/** Registers a page. Lower orders come first: driving 10, camera 20, playground 30, round 40, sound 50. */
+struct FTunePageMaker
+{
+	FTunePageMaker(const TCHAR* InName, int32 InOrder, TFunction<void(FTunePage&, UTunePanel&)> InFill, TFunction<bool(UWorld*)> InShown = {})
+		: Name(InName), Order(InOrder), Fill(MoveTemp(InFill)), Shown(MoveTemp(InShown)) { All().Add(this); }
+	static TArray<FTunePageMaker*>& All() { static TArray<FTunePageMaker*> List; return List; }
+
+	const TCHAR* Name;
+	int32 Order;
+	TFunction<void(FTunePage&, UTunePanel&)> Fill;
+	TFunction<bool(UWorld*)> Shown;
+};

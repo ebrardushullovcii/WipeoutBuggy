@@ -1,0 +1,47 @@
+// The round's page of the F1 menu, and its lines on the sound page.
+#include "BuggyPawn.h"
+#include "Crowd.h"
+#include "GameData.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "SoundBoard.h"
+#include "TunePanel.h"
+
+namespace RoundPage
+{
+	static ARoundGame* Round(const UWorld* W)
+	{
+		const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
+		return C ? C->GetRound() : nullptr;
+	}
+	static int32 Wave = 0, Many = 0, Tower = 0, Main = 0, Tier = 3, Side = 0;
+	static const int32 Counts[3] = { 10, 50, 300 };
+	static const FName Types[2] = { "WaterCannon", "Freezer" };
+
+	static FTunePageMaker Page(TEXT("Round"), 40, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		const auto G = [Me] { return Round(Me->World()); };
+		P.Switch(TEXT("Health never runs out"), NAME_None, [G] { const ARoundGame* R = G(); return R && R->bEndlessHealth; }, [G](bool b) { if (ARoundGame* R = G()) R->bEndlessHealth = b; });
+		P.Choice(TEXT("Skip to wave (Enter)"), NAME_None, [G] { TArray<FString> L; const ARoundGame* R = G(); for (int32 i = 1; R && i <= R->WaveCount(); ++i) L.Add(FString::FromInt(i)); return L; }, [] { return Wave; }, [](int32 I) { Wave = I; })
+			.OnEnter([G, Me] { if (ARoundGame* R = G()) { R->SkipTo(Wave + 1); Me->Say(FString::Printf(TEXT("Wave %d is waiting"), Wave + 1)); } });
+		P.Choice(TEXT("Drop in surfers (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
+			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many]); });
+		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
+		P.Number(TEXT("Personal wave level"), TEXT(""), NAME_None, 1, 1, 8, 0, [G] { const ARoundGame* R = G(); return R ? R->WeaponLevel() : 1; }, [G](double V) { if (ARoundGame* R = G()) R->SetWeaponLevel(FMath::RoundToInt(V)); }).Starts(1);
+		P.Choice(TEXT("Tower"), NAME_None, [] { return TArray<FString>{ TEXT("Water cannon"), TEXT("Freezer") }; }, [] { return Tower; }, [](int32 I) { Tower = I; });
+		P.Choice(TEXT("Main path"), NAME_None, [] { const FTowerInfo* I = FGameData::Get().Tower(Types[Tower]); return I ? TArray<FString>{ I->Paths[0].ToString(), I->Paths[1].ToString() } : TArray<FString>{}; }, [] { return Main; }, [](int32 I) { Main = I; });
+		P.Number(TEXT("Main path tier"), TEXT(""), NAME_None, 1, 0, 6, 0, [] { return Tier; }, [](double V) { Tier = FMath::RoundToInt(V); }).Starts(3);
+		P.Number(TEXT("Other path tier"), TEXT(""), NAME_None, 1, 0, 2, 0, [] { return Side; }, [](double V) { Side = FMath::RoundToInt(V); }).Starts(0);
+		P.Action(TEXT("Put it on the closest square, for free"), [G] { if (ARoundGame* R = G()) R->FreeTower(Types[Tower], Main == 0 ? Tier : Side, Main == 0 ? Side : Tier); });
+		P.Action(TEXT("500 XP"), [G] { if (ARoundGame* R = G()) R->Xp += 500; }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("You have %d"), R ? R->Xp : 0); });
+		P.Number(TEXT("Surfers' speed"), TEXT("%"), NAME_None, 10, 0, 400, 0, [G] { const ARoundGame* R = G(); return R && R->Crowd() ? R->Crowd()->SpeedScale * 100.0 : 100.0; }, [G](double V) { if (ARoundGame* R = G()) R->Crowd()->SpeedScale = V / 100.0; }).Starts(100);
+		P.Action(TEXT("Start the round over"), [G] { if (ARoundGame* R = G()) R->Restart(); });
+	}, [](UWorld* W) { return Round(W) != nullptr; });
+
+	static FTunePageMaker Volumes(TEXT("Round sound"), 51, [](FTunePage& P, UTunePanel&)
+	{
+		P.Number(TEXT("Music"), TEXT("%"), "MusicVolume", 10, 0, 200, 0, [] { return USoundBoard::MusicVolume * 100.0; }, [](double V) { USoundBoard::MusicVolume = V / 100.0; }).Starts(100);
+		P.Number(TEXT("Surfers, towers and signals"), TEXT("%"), "EffectVolume", 10, 0, 200, 0, [] { return USoundBoard::EffectVolume * 100.0; }, [](double V) { USoundBoard::EffectVolume = V / 100.0; }).Starts(100);
+	}, [](UWorld* W) { return Round(W) != nullptr; });
+}

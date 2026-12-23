@@ -1,0 +1,105 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "SignKit.h"
+#include "Widgets/SLeafWidget.h"
+
+class ARoundController;
+class ARoundGame;
+class ATowerActor;
+
+/** Driving, building and the end of a round, rebuilt from the art repo's screens folder. */
+class SRoundScreens : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SRoundScreens) {}
+	SLATE_END_ARGS()
+	void Construct(const FArguments&, ARoundController* InOwner);
+
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(1920, 1080); }
+	virtual void Tick(const FGeometry& Geo, const double Time, const float Dt) override;
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override;
+
+	/** Keys for menus. Returns true when the key was used. */
+	bool Press(const FKey& Key);
+	void Step(FVector2f Direction);
+	void MouseMoved(FVector2f ScreenPixels);
+	void Click();
+	bool IsModal() const;
+	bool IsBoardOpen() const { return Chosen.IsValid(); }
+	void Opened();
+	/** Where the build camera should look, and how close. */
+	void BuildView(FVector& Focus, float& Distance, float& Yaw, FVector2f& Shift) const;
+	void ToggleHelp() { bHelp = !bHelp; HelpFade = 1.f; }
+	void Pan(FVector2f By) { PanBy = By; }
+
+	/** For tests: open a certain state. */
+	void Select(ATowerActor* T, int32 Path);
+	int32 PickedSite() const { return Pad; }
+
+private:
+	void Drive(Sign::FPainter& P);
+	void WaveSign(const Sign::FPainter& P) const;
+	void TankBar(const Sign::FPainter& P) const;
+	void Minimap(const Sign::FPainter& P) const;
+	void CarCorner(const Sign::FPainter& P) const;
+	void WeaponCorner(const Sign::FPainter& P) const;
+	void Edges(const Sign::FPainter& P) const;
+	void Banner(const Sign::FPainter& P) const;
+	void Help(const Sign::FPainter& P) const;
+
+	void BuildMap(Sign::FPainter& P);
+	void Tag(Sign::FPainter& P, ATowerActor& T);
+	void Cards(Sign::FPainter& P);
+	void Wallet(const Sign::FPainter& P, float X) const;
+	void Board(Sign::FPainter& P);
+	void PathRow(Sign::FPainter& P, ATowerActor& T, int32 Path, FVector2f At);
+	void Choice(Sign::FPainter& P, ATowerActor& T, FVector2f At);
+	void TierSix(const Sign::FPainter& P);
+
+	void Won(Sign::FPainter& P);
+	void Lost(Sign::FPainter& P);
+	float Line(const Sign::FPainter& P, FVector2f At, float Width, const FString& Left, const FString& Right) const;
+
+	void Buy();
+	void TakeFree();
+	void Close();
+	void ChooseSite(int32 Site);
+	void ChooseCard(FName Type);
+	void Shake(FName What);
+	float ShakeOf(FName What) const;
+	bool Project(const FVector& World, FVector2f& Out) const;
+	FString TowerNumber(FName Type) const;
+	FString TowerPicture(FName Type, int32 Path, int32 Tier) const;
+	const FLinearColor& PathColor(FName Type, int32 Path) const;
+
+	TWeakObjectPtr<ARoundController> Owner;
+	ARoundGame* Round = nullptr;
+	mutable Sign::FSpots Spots;
+	float W = 1920, H = 1080, Scale = 1, Dt = 0;
+	double Now = 0;
+
+	float ShownBoost = 0, ShownXp = 0, ShownTank = 1, LagTank = 1, HelpFade = 1, OpenedAt = 0;
+	bool bHelp = true;
+	int32 LastWeapon = 1;
+	double WeaponNews = -100;
+	int32 LastPhase = 0;
+	double PhaseAt = 0;
+
+	// building
+	int32 Pad = INDEX_NONE;
+	FName Pick;
+	TWeakObjectPtr<ATowerActor> Chosen;
+	int32 SubPath = 0, SubTier = 1;
+	double SixAt = -100;
+	FString SixPicture, SixName, SixWhat;
+	TWeakObjectPtr<ATowerActor> Ghost;
+	FName GhostType;
+	int32 GhostSite = INDEX_NONE;
+	FVector LookAt = FVector::ZeroVector;
+	FVector2f PanBy = FVector2f::ZeroVector;
+	bool bMouse = false;
+	FName ShakeWhat;
+	double ShakeAt = -100;
+	bool bLeftSide = true;
+};

@@ -2,20 +2,23 @@
 .SYNOPSIS
   Compiles the game code. Add -Package to also make the playable build and the desktop shortcut.
 #>
-param([switch]$Package, [string]$Engine = $env:UE_ROOT)
+param([switch]$Package, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Engine = Find-Engine $Engine
 $batch = "$Engine\Engine\Build\BatchFiles"
-# Four compile jobs at a time keeps a 16 GB PC usable.
-& "$batch\Build.bat" WipeoutBuggyEditor Win64 Development "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity -MaxParallelActions=4
+# A few compile jobs at a time keep a 16 GB PC usable.
+& "$batch\Build.bat" WipeoutBuggyEditor Win64 Development "-Project=$Project" -WaitMutex -NoUBA -DisableAdaptiveUnity "-MaxParallelActions=$Jobs"
 if ($LASTEXITCODE) { throw 'Compile failed.' }
 if ($Package) {
   # Build next to the playable version, drive the new one for a few seconds, and only then swap them. There is always a working game.
   $out = Join-Path $Game 'Packaged'
   $new = Join-Path $Game 'PackagedNew'
+  # The numbers travel with the game. On this PC it still reads the data folder itself, so an edited CSV counts right away.
+  New-Item -ItemType Directory -Force (Join-Path $Game 'Content\Data') | Out-Null
+  Copy-Item (Join-Path $Game '..\data\*.csv') (Join-Path $Game 'Content\Data') -Force
   if (Test-Path $new) { Remove-Item $new -Recurse -Force }
-  & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output "-ubtargs=-NoUBA -DisableAdaptiveUnity -MaxParallelActions=4"
+  & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output "-ubtargs=-NoUBA -DisableAdaptiveUnity -MaxParallelActions=$Jobs"
   if ($LASTEXITCODE) { throw 'Packaging failed.' }
   $try = Start-Process (Join-Path $new 'Windows\WipeoutBuggy.exe') @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', '-DriveTest=garage+weave_keys+trick_backflip', "-DriveFile=$(Join-Path $Game 'Tests\drives.json')", '-DriveTag=package') -PassThru
   if (-not $try.WaitForExit(240000)) { $try.Kill(); throw 'The new version did not finish its test drive.' }

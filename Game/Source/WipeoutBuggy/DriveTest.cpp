@@ -192,13 +192,12 @@ void ADriveTest::PlaceProps(const TArray<TSharedPtr<FJsonValue>>& List)
 
 void ADriveTest::StartRun()
 {
-	// -DrivePanel shows the F1 panel and presses its keys: one line down, two steps up, then the next buggy and back
+	// -DrivePanel opens the F1 menu and turns a page with every run
 	if (FParse::Param(FCommandLine::Get(), TEXT("DrivePanel")))
 	{
 		UTunePanel* P = GetGameInstance()->GetSubsystem<UTunePanel>();
-		if (Index == 0) for (const FKey& K : { EKeys::F1, EKeys::Down, EKeys::Right, EKeys::Right }) P->Key(K);
-		if (Index == 1) for (const FKey& K : { EKeys::Up, EKeys::Right }) P->Key(K);
-		if (Index == 2) { P->Key(EKeys::Left); UE_LOG(LogTemp, Display, TEXT("DriveTest: after switching back, sides take %.1f s"), UBuggyTuning::Get().DriftSwitchSeconds); P->Key(EKeys::BackSpace); P->Key(EKeys::F1); }
+		P->Key(Index == 0 ? EKeys::F1 : EKeys::Tab);
+		for (int32 i = 0; i < Index; ++i) P->Key(EKeys::Down);
 	}
 	const TSharedPtr<FJsonObject>& Run = Runs[Index];
 	Path.Reset(); Speeds.Reset(); Jumps.Reset(); Pending.Reset();

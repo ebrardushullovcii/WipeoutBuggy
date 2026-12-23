@@ -14,19 +14,42 @@
 | Steer a little, in the air | A, D | Left stick |
 | Back on track | R | Y |
 | Show or hide controls | H | Menu |
-| Tuning panel | F1 | |
+| Menu for trying things out | F1 | |
+| Next setup | F2 | |
 
 The arrow keys work too. Landing flips and holding drifts fill the boost bar. A drift also slows you down, so you can brake into a bend with it. Keep Space held and steer the other way to swing from one drift into the next.
 
 Hold W or S over a big jump and the car flips by itself, also when you were holding it since the ground. It only starts a turn it can finish, so small hops stay level and holding W never ends on the roof. Let go and it straightens out. The other key stops the turn. Space does nothing in the air. To swap the direction of the flips, set `bGasFlipsForward=False` in `Game\Config\DefaultBuggy.ini`.
 
-## Tuning panel
+## The F1 menu
 
-F1 opens a small list of driving numbers. Up and Down pick a line, Left and Right change it, and the car reacts right away. Keep driving with W, A, S and D. Backspace resets everything.
+F1 opens a menu for trying things out while you play. Changes work right away.
 
-The top line switches between a new buggy, today's and a fully upgraded one. The other two have fixed numbers from `data/README.md`, so your changes only count for today's.
+| Key | What it does |
+|---|---|
+| Tab | Next page |
+| Up, Down | Pick a line |
+| Left, Right | Change it |
+| Enter | Do it, on lines like "Jump to a place" |
+| Delete | Reset this line |
+| Backspace | Reset everything |
+| F2 | Switch between your three saved setups, also while the menu is closed |
 
-Changed values are saved by themselves in `%LOCALAPPDATA%\WipeoutBuggy\Saved\DrivingTune.json`. That's outside the game's folder, so a new version never touches them. Test drives ignore the file.
+Keep driving with W, A, S and D while it's open. Blue lines differ from the default.
+
+| Page | What's on it |
+|---|---|
+| Driving | New, today's or fully upgraded buggy, the three setups, speed, grip, drifts, jumps, flips and springs |
+| Camera | Distance, height, how quickly it follows, width of the view, shake |
+| Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
+| Round | Endless health, skip to a wave, drop in surfers, any level of the personal wave, free towers at any tier, XP |
+| Sound | How loud the engine, music and everything else is |
+
+The new and the fully upgraded buggy have fixed numbers from `data/README.md`. Only today's buggy can be changed, except for the camera, which counts for all three.
+
+Everything is saved by itself in `%LOCALAPPDATA%\WipeoutBuggy\Saved\DrivingTune.json`. That's outside the game's folder, so a new version never touches it. Test drives ignore the file.
+
+**Adding a page or a line:** see the example at the top of `Game/Source/WipeoutBuggy/TuneMenu.h`. A page can live in any .cpp file.
 
 ## What you need to build it
 

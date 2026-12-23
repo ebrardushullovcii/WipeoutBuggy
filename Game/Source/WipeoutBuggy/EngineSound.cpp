@@ -68,7 +68,7 @@ int32 UEngineSound::OnGenerateAudio(float* Out, int32 Num)
 			Mix += (FMath::Sin(ChimePhase * 2.f * PI) + 0.3f * FMath::Sin(ChimePhase * 4.f * PI)) * 0.10f * ChimeEnv;
 			ChimeEnv *= FMath::Exp(-4.5f / Rate);
 		}
-		Out[i] = FMath::Tanh(Mix * 1.15f);
+		Out[i] = FMath::Tanh(Mix * 1.15f) * Volume;
 	}
 	return Num;
 }

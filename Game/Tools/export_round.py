@@ -1,0 +1,118 @@
+"""Exports the towers, the water tank and the items for a round. Every piece keeps its own pivot, so it can turn, slide or be swapped.
+
+  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tank|weapons|items> <output folder>
+
+Pieces share their textures: each GLB holds only shapes, and pieces.json says which material is which. Never saves the .blend.
+"""
+import bpy, json, os, re, sys, unicodedata
+from mathutils import Matrix
+
+kind, out = sys.argv[sys.argv.index('--') + 1:][:2]
+name = kind.replace('tower:', '')
+out = os.path.join(os.path.abspath(out), 'round', name)
+os.makedirs(out, exist_ok=True)
+
+
+def slug(s):
+    s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()
+    return re.sub(r'[^A-Za-z0-9]+', '_', s).strip('_') or 'Piece'
+
+
+def local(o):
+    """Place relative to its parent. Hidden objects have no up-to-date world matrix, so it is worked out here."""
+    return (o.matrix_parent_inverse if o.parent else Matrix()) @ o.matrix_basis
+
+
+def world(o, root=None):
+    m = local(o)
+    while o.parent and o.parent != root: o = o.parent; m = local(o) @ m
+    return m
+
+
+def place(m):
+    """Blender to Unreal: mirror Y, metres to centimetres."""
+    c = Matrix.Diagonal((1, -1, 1, 1)); m = c @ m @ c
+    loc, rot, size = m.decompose()
+    return dict(pivot=[round(v * 100, 3) for v in loc], rest=[round(v, 6) for v in (rot.x, rot.y, rot.z, rot.w)], scale=[round(v, 5) for v in size])
+
+
+materials, images = {}, {}
+
+
+def note(mat):
+    """What Unreal needs to rebuild a material: textures, colour, shine and glow."""
+    if mat.name in materials: return
+    tree = mat.node_tree; bsdf = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    def source(pin):
+        seen, todo = set(), [l.from_node for l in bsdf.inputs[pin].links]
+        while todo:
+            n = todo.pop()
+            if n in seen: continue
+            seen.add(n)
+            if n.type == 'TEX_IMAGE' and n.image: return n.image
+            todo += [l.from_node for i in n.inputs for l in i.links]
+    d = dict(color=list(bsdf.inputs['Base Color'].default_value), rough=bsdf.inputs['Roughness'].default_value, metal=bsdf.inputs['Metallic'].default_value,
+             glow=bsdf.inputs['Emission Strength'].default_value, glow_color=list(bsdf.inputs['Emission Color'].default_value), alpha=bsdf.inputs['Alpha'].default_value)
+    for key, pin in (('base', 'Base Color'), ('orm', 'Roughness'), ('glow_map', 'Emission Color')):
+        img = source(pin)
+        if not img: continue
+        file = slug(os.path.splitext(img.name)[0]); d[key] = file
+        if file not in images:
+            images[file] = 1
+            path = os.path.join(out, file + '.png')
+            if img.packed_file: open(path, 'wb').write(img.packed_file.data)
+            else: img.filepath_raw = path; img.file_format = 'PNG'; img.save()
+    if source('Alpha'): d['alpha_map'] = True
+    materials[mat.name] = d
+
+
+def write(file, objs, root=None):
+    """One GLB from one or more objects, in the space of the first one's pivot or of a common parent."""
+    copies = []
+    for o in objs:
+        me = o.data.copy()
+        if root is not None: me.transform(world(o, root))
+        for m in me.materials: note(m)
+        c = bpy.data.objects.new(file, me); stage.collection.objects.link(c); copies.append(c)
+    bpy.context.view_layer.update()
+    for c in copies: c.select_set(True)
+    bpy.context.view_layer.objects.active = copies[0]
+    if len(copies) > 1: bpy.ops.object.join()
+    c = bpy.context.view_layer.objects.active
+    bpy.ops.export_scene.gltf(filepath=os.path.join(out, file + '.glb'), export_format='GLB', use_selection=True, export_yup=True, export_apply=False,
+                              export_animations=False, export_normals=True, export_materials='PLACEHOLDER', export_skins=False, export_morph=False, use_active_scene=True)
+    bpy.data.objects.remove(c)
+
+
+source = bpy.context.scene
+objects = list(source.objects)
+stage = bpy.data.scenes.new('Export')
+bpy.context.window.scene = stage
+pieces = []
+
+if kind.startswith('tower:') or kind == 'tank':
+    ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave'}
+    todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X']; done = set()
+    while todo:  # parents first
+        o = next(o for o in todo if o.parent is None or o.parent.name in done); todo.remove(o); done.add(o.name)
+        p = dict(name=slug(o.name), **place(local(o)))
+        if o.parent: p['parent'] = slug(o.parent.name)
+        if kind == 'tank': p['states'] = o['states'].replace(',', '')
+        else:
+            p['module'] = str(o.get('module', o.get('Module')))
+            if o.name in ROLE: p['role'] = ROLE[o.name]
+            spin = o.get('Spin') or (o.get('Motion', '') if o.get('Motion', '').startswith('Spin') else '')
+            if spin: p['spin'] = [float(a in spin[-1]) for a in 'XYZ']; p['speed'] = {'B1': 540, 'P6': 150, 'B5': 200, 'E3': 220, 'E6': 90}.get(p['module'], 45)
+        if o.type == 'MESH': write(p['name'], [o])
+        pieces.append(p)
+elif kind == 'weapons':
+    by = {o.name: o for o in objects}
+    for n in ('Wave_L', 'Wave_R'): write(n, [by[n]], by['PersonalWave'])
+    for s in 'LR': write('WaveTap_' + s, [by[f'WaveTap_{s}_{k}'] for k in ('Body', 'Hot', 'Cold')], by['WaveTap_' + s])
+    for n in ('Wave_L', 'Wave_R', 'WaveTap_L', 'WaveTap_R'): pieces.append(dict(name=n, **place(local(by[n]))))
+elif kind == 'items':
+    by = {o.name: o for o in objects}
+    write('XP_Small', [by['XP_Small']]); write('XP_Large', [by['XP_Large_Star'], by['XP_Large_Orbit']], by['XP_Large'])
+    pieces += [dict(name=n) for n in ('XP_Small', 'XP_Large')]
+json.dump(dict(pieces=pieces, materials=materials), open(os.path.join(out, 'pieces.json'), 'w', encoding='utf8'), indent=1, ensure_ascii=False)
+print('ROUND', name, len(pieces), 'pieces', len(materials), 'materials', len(images), 'textures')

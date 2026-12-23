@@ -1,6 +1,6 @@
 """Rebuilds everything under /Game/Art and /Game/Maps from ArtCache. Run by Import-Art.ps1 inside the Unreal editor.
 
-Stages (environment variable WB_STAGES, comma separated): materials, car, driver, meshes, map
+Stages (environment variable WB_STAGES, comma separated): materials, car, driver, meshes, crowd, round, screens, sounds, map
 Imported assets are never edited by hand: change this script or map_settings.json and run it again.
 """
 import hashlib, json, math, os, re, traceback
@@ -423,7 +423,8 @@ def make_map():
     say('map', len(layout['places']), 'placements,', len(batches), 'batches,', len(trunks), 'palm trunks')
 
 
-for stage, fn in (('materials', make_materials), ('car', make_car), ('driver', make_driver), ('meshes', make_meshes), ('map', make_map)):
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_round.py'), encoding='utf8').read(), 'build_round.py', 'exec'))
+for stage, fn in (('materials', make_materials), ('car', make_car), ('driver', make_driver), ('meshes', make_meshes), *ROUND_STAGES, ('map', make_map)):
     if stage not in STAGES: continue
     try:
         fn()

@@ -1,0 +1,167 @@
+#include "FxField.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
+#include "PuffField.h"
+
+namespace
+{
+	template <class T> T* Load(const TCHAR* Path) { return Cast<T>(FSoftObjectPath(Path).TryLoad()); }
+}
+
+FLinearColor AFxField::Tint(EFxLook Look)
+{
+	switch (Look)
+	{
+	case EFxLook::Snow: return FLinearColor(0.88f, 0.96f, 1.f);
+	case EFxLook::Ice: return FLinearColor(0.42f, 0.84f, 1.f);
+	case EFxLook::Heat: return FLinearColor(1.f, 0.46f, 0.12f);
+	default: return FLinearColor(0.16f, 0.56f, 0.95f);
+	}
+}
+
+AFxField::AFxField()
+{
+	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	Puffs = CreateDefaultSubobject<UPuffField>("Puffs");
+	Puffs->SetupAttachment(RootComponent);
+}
+
+void AFxField::BeginPlay()
+{
+	Super::BeginPlay();
+	UMaterialInterface* Puff = Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Puff.M_Puff"));
+	UStaticMesh* Sphere = Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	Puffs->SetStaticMesh(Sphere);
+	if (Puff) Puffs->SetMaterial(0, Puff);
+	const auto Make = [&](FInstancePool& Pool, UStaticMesh* Mesh, UMaterialInterface* Look, int32 Floats, bool bShadow)
+	{
+		if (!Mesh) return;
+		Pool.Mesh = FInstancePool::Make(this, Mesh, Floats, bShadow);
+		if (Look) Pool.Mesh->SetMaterial(0, Look);
+		Meshes.Add(Pool.Mesh);
+	};
+	Make(Balls, Sphere, Puff, 5, true);
+	Make(Beams, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), Puff, 5, false);
+	Make(Discs, Load<UStaticMesh>(TEXT("/Engine/BasicShapes/Plane.Plane")), Load<UMaterialInterface>(TEXT("/Game/Art/Materials/M_Disc.M_Disc")), 5, false);
+	Make(WaveL, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_L.Wave_L")), nullptr, 1, true);
+	Make(WaveR, Load<UStaticMesh>(TEXT("/Game/Art/Items/Wave_R.Wave_R")), nullptr, 1, true);
+	Make(StarsSmall, Load<UStaticMesh>(TEXT("/Game/Art/Items/XP_Small.XP_Small")), nullptr, 0, false);
+	Make(StarsLarge, Load<UStaticMesh>(TEXT("/Game/Art/Items/XP_Large.XP_Large")), nullptr, 0, false);
+	Make(Snowmen, Load<UStaticMesh>(TEXT("/Game/Art/Items/Snowman.Snowman")), nullptr, 0, true);
+}
+
+void AFxField::Clear() { Shots.Reset(); Rings.Reset(); }
+
+void AFxField::Splash(const FVector& At, float Power, EFxLook Look, const FVector& Drift)
+{
+	const int32 N = FMath::Clamp(FMath::RoundToInt(5 + 15 * Power), 4, 40);
+	const FLinearColor C = Tint(Look);
+	for (int32 i = 0; i < N; ++i)
+	{
+		FPuff P;
+		const FVector Out = FMath::VRand().GetSafeNormal2D();
+		P.Pos = At + Out * 30.f + FVector(0, 0, 20);
+		P.Vel = Out * FMath::FRandRange(120.f, 520.f) * (0.5f + Power * 0.6f) + FVector(0, 0, FMath::FRandRange(180.f, 760.f) * (0.45f + Power * 0.5f)) + Drift * 0.3f;
+		const bool bWhite = FMath::FRand() < 0.4f;
+		P.Size = FMath::FRandRange(9.f, 34.f) * (0.7f + Power * 0.5f);
+		P.Grow = 0.6f; P.Life = FMath::FRandRange(0.35f, 0.85f); P.Gravity = 1200.f; P.Drag = 0.5f;
+		P.Color = bWhite ? FLinearColor(0.92f, 0.99f, 1.f) : C * FMath::FRandRange(0.9f, 1.25f);
+		P.Glow = 0.25f;
+		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+		Puffs->Add(P);
+	}
+}
+
+void AFxField::Foam(const FVector& At, float Power)
+{
+	const int32 N = FMath::Clamp(FMath::RoundToInt(9 * Power), 2, 16);
+	for (int32 i = 0; i < N; ++i)
+	{
+		FPuff P;
+		const FVector Out = FMath::VRand().GetSafeNormal2D();
+		P.Pos = At + Out * 25.f + FVector(0, 0, 25);
+		P.Vel = Out * FMath::FRandRange(60.f, 230.f) + FVector(0, 0, FMath::FRandRange(60.f, 260.f));
+		P.Size = FMath::FRandRange(16.f, 42.f) * (0.6f + 0.5f * Power);
+		P.Grow = 1.2f; P.Life = FMath::FRandRange(0.35f, 0.7f); P.Gravity = 260.f; P.Drag = 2.5f;
+		P.Color = FLinearColor(0.93f, 0.99f, 1.f); P.Glow = 0.22f;
+		Puffs->Add(P);
+	}
+}
+
+void AFxField::Confetti(const FVector& At, int32 Count)
+{
+	static const FLinearColor Colors[] = { { 0.9f, 0.07f, 0.02f }, { 0.98f, 0.48f, 0.02f }, { 0.01f, 0.24f, 0.23f }, { 0.95f, 0.87f, 0.63f }, { 0.4f, 0.11f, 0.89f } };
+	for (int32 i = 0; i < Count; ++i)
+	{
+		FPuff P;
+		P.Pos = At + FMath::VRand() * 120.f;
+		P.Vel = FMath::VRand() * FMath::FRandRange(200.f, 900.f) + FVector(0, 0, 700.f);
+		P.Size = FMath::FRandRange(14.f, 34.f); P.Grow = 0.8f; P.Life = FMath::FRandRange(0.8f, 1.7f); P.Gravity = 700.f; P.Drag = 1.8f;
+		P.Color = Colors[i % UE_ARRAY_COUNT(Colors)]; P.Glow = 0.4f;
+		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+		Puffs->Add(P);
+	}
+}
+
+void AFxField::Ring(const FVector& At, float Radius, const FLinearColor& Color, float Seconds) { Rings.Add({ At, Radius, 0.f, Seconds, Color }); }
+
+void AFxField::Advance(float Dt)
+{
+	Clock += Dt;
+	for (FRing& R : Rings) R.Time += Dt;
+	Rings.RemoveAll([](const FRing& R) { return R.Time >= R.Seconds; });
+	// Landing may throw more, so finished shots are pulled out first.
+	TArray<FFxShot> Landed;
+	for (int32 i = Shots.Num() - 1; i >= 0; --i)
+	{
+		FFxShot& S = Shots[i];
+		S.Time += Dt;
+		if (S.Follow) S.To = S.Follow();
+		if (S.Time >= S.Flight) { Landed.Add(MoveTemp(S)); Shots.RemoveAtSwap(i); }
+	}
+	for (FFxShot& S : Landed) if (S.Land) S.Land(S.To);
+	Puffs->Advance(Dt);
+}
+
+void AFxField::Wave(const FFxWave& W, bool bLeftAndRight)
+{
+	const FTransform T(FQuat(FRotator(0, W.Yaw - 90.f, 0)), W.At - FVector(0, 0, 40.f * W.Size * (1.f - W.Rise)), FVector(W.Size, W.Size, W.Size * FMath::Max(W.Rise, 0.02f)));
+	WaveL.Add(T, { Clock });
+	if (bLeftAndRight) WaveR.Add(T, { Clock });
+}
+
+void AFxField::Beam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow)
+{
+	const FVector D = To - From;
+	const float L = D.Size();
+	if (L < 1.f) return;
+	Beams.Add(FTransform(FRotationMatrix::MakeFromZ(D).ToQuat(), From + D * 0.5f, FVector(Width / 100.f, Width / 100.f, L / 100.f)), { Color.R, Color.G, Color.B, Glow, 1.f });
+}
+
+void AFxField::Star(const FVector& At, float Yaw, float Size, bool bLarge) { (bLarge ? StarsLarge : StarsSmall).Add(FTransform(FQuat(FRotator(0, Yaw, 0)), At, FVector(Size))); }
+void AFxField::Snowman(const FVector& At, float Yaw, float Size) { Snowmen.Add(FTransform(FQuat(FRotator(0, Yaw - 90.f, 0)), At, FVector(Size))); }
+void AFxField::Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha) { Discs.Add(FTransform(FQuat::Identity, At + FVector(0, 0, 14), FVector(Radius / 50.f, Radius / 50.f, 1.f)), { Color.R, Color.G, Color.B, 0.6f, Alpha }); }
+
+void AFxField::Draw()
+{
+	for (const FRing& R : Rings)
+	{
+		const float A = R.Time / R.Seconds;
+		Disc(R.At, R.Radius * (0.35f + 0.65f * FMath::Sqrt(A)), R.Color, 1.f - A);
+	}
+	for (const FFxShot& S : Shots)
+	{
+		const FLinearColor C = Tint(S.Look);
+		for (int32 k = 0; k < FMath::Max(S.Trail, 1); ++k)
+		{
+			const float A = FMath::Clamp(S.Time / S.Flight - k * 0.055f, 0.f, 1.f);
+			if (k > 0 && A <= 0.f) break;
+			FVector P = FMath::Lerp(S.From, S.To, A);
+			P.Z += S.Arch * 4.f * A * (1.f - A);
+			const float Size = S.Size * (1.f - k * 0.09f) / 100.f;
+			const FLinearColor K = k % 2 && S.Look == EFxLook::Water ? FLinearColor(0.8f, 0.95f, 1.f) : C;
+			Balls.Add(FTransform(FRotator(Clock * 300.f, k * 50.f, 0), P, FVector(Size)), { K.R, K.G, K.B, 0.25f, 1.f });
+		}
+	}
+	for (FInstancePool* P : { &Balls, &WaveL, &WaveR, &Beams, &StarsSmall, &StarsLarge, &Discs, &Snowmen }) { P->End(); P->Begin(); }
+}

@@ -78,6 +78,10 @@ public:
 	UPROPERTY(Config) float TravelDown = 0.27f;
 	UPROPERTY(Config) float LandingAbsorb = 0.16f;
 	UPROPERTY(Config) float AntiRoll = 0.35f;
+	/** Above 1 the car swings longer after a landing, below 1 it settles sooner. */
+	UPROPERTY(Config) float Bounciness = 1.f;
+	/** How much sand and mud slow the car down. 0 drives like dirt, 2 is twice as heavy. */
+	UPROPERTY(Config) float SoftGround = 1.f;
 	/** Tipping over sideways: the car leans freely up to FreeLean degrees, then gets pulled back onto its wheels. 0 turns the pull off. */
 	UPROPERTY(Config) float RollGuard = 1.f;
 	UPROPERTY(Config) float FreeLean = 16.f;
@@ -98,6 +102,8 @@ public:
 	/** A and D in the air: how fast the nose turns and how fast the flight path bends, in radians per second. */
 	UPROPERTY(Config) float AirLean = 0.9f;
 	UPROPERTY(Config) float AirTurn = 0.4f;
+	/** Scales both. */
+	UPROPERTY(Config) float AirSteer = 1.f;
 
 	// Rewards, as a share of a full boost bar
 	UPROPERTY(Config) float FlipReward = 0.13f;
@@ -119,6 +125,8 @@ public:
 	UPROPERTY(Config) float CamFov = 78.f;
 	UPROPERTY(Config) float CamFovFast = 94.f;
 	UPROPERTY(Config) float CamFovBoost = 104.f;
+	/** Scales how much wider the view gets at speed and with boost. */
+	UPROPERTY(Config) float CamWiden = 1.f;
 	UPROPERTY(Config) float CamTurn = 4.2f;
 	UPROPERTY(Config) float CamShake = 1.f;
 

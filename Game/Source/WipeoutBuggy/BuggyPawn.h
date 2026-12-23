@@ -42,13 +42,17 @@ public:
 	/** Rolls the car to a spot and keeps it there, for the garage. */
 	void HoldAt(const FVector& Where) { bHeld = true; HoldSpot = Where; }
 	void LetGo() { bHeld = false; }
-	/** This car's own driving numbers, by their names in BuggyTuning.h. Whatever isn't named keeps its usual value. */
-	void SetUpgrades(const TMap<FName, float>& Numbers);
+	/** Gives this car its own driving numbers, starting from today's defaults. */
+	void SetTuning(TFunctionRef<void(UBuggyTuning&)> Change);
+	/** Back to the shared numbers, which the F1 panel can change while driving. */
+	void UseUsualTuning() { FScopeLock Lock(&Guard); Own = nullptr; }
 	const UBuggyTuning& Tuning() const;
 	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
 	void Wear(const TCHAR* Mesh, const FVector& At);
 	void ForgetKeys() { Wanted = FBuggyInput(); }
 	UEngineSound* GetSound() const { return Sound; }
+	/** The round has music and a crowd, so the engine steps back there. */
+	float SoundScale = 1.f;
 	bool HasDriven() const { return bHasDriven; }
 	bool UsingGamepad() const { return bGamepad; }
 
