@@ -1,0 +1,23 @@
+{
+  "note": "The giant dam, a golden autumn morning in the mountains. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Dam. The lake starts full; the finale lowers it, see data/finale_stages.csv.",
+  "art": "map-dam/map-dam.blend",
+  "plants_from": "plants-dam",
+  "tank_from": "Coast",
+  "gulls": 0,
+  "water_level_m": 20,
+  "geyser_launch_mps": [-10.0, -41.75, 39.589],
+  "camera_sees_through": "Lake_house|Roof_wedge|Roof_bridge|Dam_bridge",
+  "look": {
+    "sun": 6.0,
+    "sun_color": [1.0, 0.86, 0.62],
+    "sky_light": 1.75,
+    "sky_light_color": [0.86, 0.93, 1.0],
+    "ground_bounce": [0.30, 0.27, 0.14],
+    "sky_horizon": [0.72, 0.84, 0.92],
+    "sky_top": [0.07, 0.32, 0.78],
+    "sky_power": 0.5,
+    "haze": 0.0026,
+    "haze_color": [0.62, 0.74, 0.86],
+    "warmth": 6700, "tint": 0.02, "saturation": 0.97
+  }
+}
