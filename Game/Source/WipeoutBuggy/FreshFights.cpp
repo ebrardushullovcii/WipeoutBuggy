@@ -9,6 +9,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "RoundGame.h"
+#include "ShoreKit.h"
 #include "TowerActor.h"
 
 namespace
@@ -226,7 +227,8 @@ bool FFreshBosses::Lobster(FSurfer& S, FMind& M, float Dt)
 		const bool bButter = Puddles.ContainsByPredicate([&](const FPuddle& P) { return Now() >= P.Since && FVector::Dist2D(P.At, S.Pos) < P.Radius + 200.f; });
 		M.Rolls -= Step / (bButter ? FMath::Max(N(TEXT("RollButter"), 2.f), 0.1f) : 1.f);
 		const FVector2f Ahead = S.Flat() + M.RollWay * (Step * 100.f + 400.f);
-		bool bSolid = (Crowd->Grid.CanWalk(S.Flat()) && !Crowd->Grid.CanWalk(Ahead)) || FVector2f::Distance(Ahead, Round->Map().Tank) < 1050.f;
+		const bool bBlocked = Crowd->Grid.CanWalk(S.Flat()) ? !Crowd->Grid.CanWalk(Ahead) : !FShore::Straight(*Round, S.Pos, FVector(Ahead.X, Ahead.Y, S.Pos.Z), 140.f);
+		bool bSolid = bBlocked || FVector2f::Distance(Ahead, Round->Map().Tank) < 1050.f;
 		for (const ATowerActor* T : Round->AllTowers())
 			if (T)
 			{
