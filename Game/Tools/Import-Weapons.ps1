@@ -5,7 +5,7 @@
   .\Import-Weapons.ps1               # everything that changed
   .\Import-Weapons.ps1 -Step export  # only one of: export (Blender), bake (Python), import (Unreal)
 #>
-param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @(), [string]$Stages = 'weapons,sounds,finds')
+param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @(), [string]$Stages = 'weapons,sounds,finds,tricks')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
@@ -15,6 +15,7 @@ New-Item -ItemType Directory -Force $glb | Out-Null
 if ($Step -in 'all', 'export') {
   Wait-Tool (Start-Tool $Blender (@('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_weapons.py'), '--', $Art, $glb) + $Files) 'export-weapons')
   Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_finds.py'), '--', $Art, (Join-Path $cache 'finds')) 'export-finds')
+  Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_tricks.py'), '--', $Art, (Join-Path $cache 'tricks')) 'export-tricks')
   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
 }
 if ($Step -in 'all', 'bake') {

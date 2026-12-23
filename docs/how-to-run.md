@@ -10,7 +10,7 @@
 | Steer | A, D | Left stick |
 | Boost | Shift | A |
 | Brake, and drift with steering | Space | B, X or RB |
-| The car's trick, crowd surfing for the buggy | F | Press the right stick (R3) |
+| The car's trick, crowd surfing for the buggy. A second press ends a wheelie | F | Press the right stick (R3) |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
 | Back on track | R | D-pad up |
@@ -134,7 +134,8 @@ Blue lines differ from the default.
 | Weapon habits | Old and new side by side: how often the personal wave comes and how hard it hits, whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
 | Mini evolutions | Evolve the weapons on the car right away, and how each evolution works: how many there are, how fast they are, how far they reach and when they do their thing |
 | Weapon sizes | How big weapons look, all at once or one by one. It changes nothing about how far they hit |
-| Trick | Crowd surfing or the belly flop on any car, how long and how hard, how much rest in between |
+| Trick | Any car's trick on any car, how long and how hard, how much rest in between |
+| More tricks | The wheelie, the hammer throw and the dropped scoop: do one right now, skip to its next part, how high, how wild, how many surfers and how far they fly |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
 | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
 | Merge effects | The one crazy effect of each merged weapon: all of them, one by one, and a button that starts those on the car now |

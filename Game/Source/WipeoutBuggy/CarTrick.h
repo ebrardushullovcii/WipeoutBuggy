@@ -2,7 +2,11 @@
 
 #include "CoreMinimal.h"
 
+/** The three tricks in CarTricksMore.cpp are hooked in. */
+#define WB_MORE_TRICKS 1
+
 class ARoundGame;
+class FPropArt;
 struct FBuggyLanding;
 struct FSurfer;
 
@@ -30,6 +34,10 @@ public:
 	/** Refills from 0 to 1. While the trick runs it empties. */
 	float Charge() const;
 	const TCHAR* Title() const;
+	/** How much faster the weapons fire right now, from a wheelie. 0.5 is 50%. */
+	float FireRate() const;
+	/** The chain, the giant scoop and what is left of it. Every frame, also while paused. */
+	void Draw(ARoundGame& Round, FPropArt& Art);
 	/** Changes when somebody pressed too early, so the sign can shake. */
 	int32 Refused = 0;
 	int32 Used = 0;
@@ -38,10 +46,30 @@ public:
 	static inline FName Forced;
 	static inline float RestScale = 1.f, LengthScale = 1.f, PowerScale = 1.f;
 	void MakeReady() { Rest = 0.f; }
+	/** On to the next part of a wheelie, a hammer throw or a dropped scoop. */
+	void HurryUp();
+	/** Speed in m/s a wheelie needs to start. */
+	static inline float WheelieFrom = 6.f;
 
 private:
 	void Stop(ARoundGame& Round);
 	float Share(const FSurfer& S) const;
+
+	// ---- in CarTricksMore.cpp
+	void StartWheelie(ARoundGame& Round);
+	void AdvanceWheelie(ARoundGame& Round, float Dt);
+	void StopWheelie(ARoundGame& Round);
+	void StartHammerThrow(ARoundGame& Round);
+	void AdvanceHammerThrow(ARoundGame& Round, float Dt);
+	void StopHammerThrow(ARoundGame& Round);
+	void StartDroppedScoop(ARoundGame& Round);
+	void AdvanceDroppedScoop(ARoundGame& Round, float Dt);
+	void StopDroppedScoop(ARoundGame& Round);
+	/** What stays for a moment after a trick is over: the splat, or the rider on his back. */
+	void AdvanceLeftovers(ARoundGame& Round, float Dt);
+	void ForgetMore();
+	float Value = 0.f;
+	TSharedPtr<struct FTrickMore> More;
 
 	FName Kind, Car;
 	float Every = 16.f, Seconds = 4.f, Radius = 9.f, HealthShare = .4f, BossShare = .03f;

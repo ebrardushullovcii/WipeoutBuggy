@@ -699,11 +699,25 @@ void ABuggyPawn::WearShape()
 void ABuggyPawn::Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale) const
 {
 	const FVector Foot(0, 0, -Shape->HullHeight);
+	if (NoseUp != 0.f)
+	{
+		// The rear wheel stays on the road. Flat on its back the seat would be in the ground, so all of it comes up a little.
+		const FVector Axle(Shape->Wheels[2].X, 0, Shape->Wheels[2].Z - Shape->HullHeight);
+		const FQuat Rear(FRotator(NoseUp, 0, 0));
+		At = Axle + Rear.RotateVector(At - Axle) + FVector(0, 0, 25.f * FMath::Clamp((NoseUp - 60.f) / 40.f, 0.f, 1.f));
+		Turn = Rear * Turn;
+	}
 	if (BikeLean != 0.f)
 	{
 		const FQuat Lean(FVector::ForwardVector, -FMath::DegreesToRadians(BikeLean));
 		At = Foot + Lean.RotateVector(At - Foot);
 		Turn = Lean * Turn;
+	}
+	if (StuntTurn != 0.f)
+	{
+		const FQuat Spin(FVector::UpVector, FMath::DegreesToRadians(StuntTurn));
+		At = Spin.RotateVector(At);
+		Turn = Spin * Turn;
 	}
 	// Giant mode: everything grows from the ground up. And a crowd carries all of it.
 	Part->SetRelativeTransform(FTransform(Turn, Foot + (At - Foot) * Size + FVector(0, 0, SurfLift), Scale * Size));
@@ -721,6 +735,7 @@ void ABuggyPawn::MoveParts(float Dt)
 	Swing = Surfed > 0.f ? Swing + Dt : 0.f;
 	const float Eased = Surfed * Surfed * (3.f - 2.f * Surfed);
 	SurfLift = 128.f * Eased + 7.f * Eased * FMath::Sin(Swing * 5.3f);
+	NoseUp = FMath::FInterpTo(NoseUp, WantNose, Dt, 8.f);
 	if (Board->GetStaticMesh())
 	{
 		// On the roof the piece sits where the art has it. Its middle is there, in cm.

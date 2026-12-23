@@ -50,6 +50,8 @@ namespace
 			{ "SpeakerBeat", { { TEXT("speaker_beat") } } }, { "SpeakerLoud", { { TEXT("speaker_loud") } } }, { "DiscoStart", { { TEXT("disco_start") } } }, { "DiscoVoice", { { TEXT("disco_voice") } } }, { "DiscoEnd", { { TEXT("disco_end") } } },
 			{ "HarpoonFire", { { TEXT("harpoon_fire") } } }, { "HarpoonBite", { { TEXT("harpoon_bite") } } }, { "HarpoonHome", { { TEXT("harpoon_home") } } }, { "OctopusSwat", { { TEXT("octopus_swat") } } }, { "OctopusBored", { { TEXT("octopus_bored") } } },
 			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } }, { "TrickNo", { { TEXT("ui_denied"), .8f } } },
+			{ "WheelieUp", { { TEXT("wheelie_up") } } }, { "WheelieDown", { { TEXT("wheelie_down") } } }, { "WheelieFalls", { { TEXT("wheelie_falls") } } }, { "HammerSpins", { { TEXT("hammer_spins") } } }, { "HammerThrow", { { TEXT("hammer_throw") } } },
+			{ "ScoopFalls", { { TEXT("scoop_falls") } } }, { "ScoopLands", { { TEXT("scoop_lands") } } }, { "ScoopShrinks", { { TEXT("scoop_shrinks") } } }, { "ScoopBursts", { { TEXT("scoop_bursts") } } },
 			// ---- loot
 			{ "LootDrop", { { TEXT("loot_drop") } } }, { "LootIdle", { { TEXT("loot_idle") } } }, { "LootOpen", { { TEXT("loot_open"), 1.f, 1.f, 0.f, 1.f, .6f } } }, { "LootChoose", { { TEXT("loot_choose") } } }, { "LootRare", { { TEXT("loot_rare") } } }, { "LootEpic", { { TEXT("loot_epic") } } },
 			{ "LootMerge", { { TEXT("loot_merge") } } }, { "ChestAppear", { { TEXT("chest_appear") } } }, { "ChestGone", { { TEXT("chest_gone") } } },
@@ -181,6 +183,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	}
 	else if (const int32* Step = FSoundStep::Now.Find(Name)) Pick = FMath::Clamp(*Step - 1, 0, S->Files.Num() - 1); // the weapon says how high
 	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
+	else if (Name == "scoop_shrinks") Pick = FMath::Min(S->Last == 0 ? 1 : 0, S->Files.Num() - 1); // half eaten, then nearly gone
 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
 	if (const int32 Step = AFinds::StepOf(Name); Step >= 0) Pick = FMath::Min(Step, S->Files.Num() - 1);
 	S->Last = Pick; S->Started = Now;
@@ -216,6 +219,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
 		C->bIsUISound = true;
 	}
 	if (Level > 0.f && !C->IsPlaying()) C->Play();
+	if (Name == "wheelie_loop" && Round->Trick.IsOn()) C->SetPitchMultiplier(1.f + .12f * (1.f - Round->Trick.Charge())); // climbs until he has to come down
 	if (Level <= 0.f) { if (C->IsPlaying()) C->Stop(); }
 	else C->SetVolumeMultiplier(FMath::Max(Level * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), 0.0001f));
 }
