@@ -158,6 +158,10 @@ The neck turns the sheet into a giant sock puppet with a sewn mouth. The eyes si
 - Board out, land and in, with the frog
 - Ghost swan
 
+## More pictures
+
+[Whole](renders/whole.jpg) · [side](renders/side.jpg) · [back](renders/back.jpg) · [chase camera](renders/chase.jpg) · [bow](renders/bow.jpg) · [stern](renders/sign.jpg) · [bench](renders/pit.jpg) · [pedals](renders/pedals.jpg) · [wing](renders/wing.jpg) · [wheel](renders/wheel.jpg) · [shocked face](renders/profile.jpg) · [board from behind](renders/board.jpg) · [ghost from behind](renders/ghost-back.jpg) · [lighter versions](renders/lods.jpg)
+
 ## What was tested
 
 All of it on the finished file. The export came back from a GLB import with every part in place.
@@ -188,7 +192,7 @@ All of it on the finished file. The export came back from a GLB import with ever
 - **With weapons on the roof rack** it is higher than the water tank's door. Weapons weren't tested in the tank.
 - **Steering** doesn't turn the steering wheel, because the drivers' hands are fixed to it, the same as in the buggy.
 - **Ghost:** the cloth bunches up at the front hem.
-- **LOD2** loses the eyelashes and the small paint edges. It is meant for about 60 m and more, which is a guess.
+- **LOD2** loses its pupils, the balls on the crown and the headlight grilles. It is meant for about 60 m and more, which is a guess. The textures inside the LOD file are small copies for a look, so its lettering is blurry there.
 
 ## Rebuild
 
