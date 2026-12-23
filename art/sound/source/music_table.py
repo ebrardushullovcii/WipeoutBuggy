@@ -25,12 +25,14 @@ LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_bat
           "redwater": [f"music_redwater_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")]}
 LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"], "redwater": ["Redwater's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
 DEMOS = [
+    dict(file="demo/demo_new.wav", title="The new sounds in one minute",
+         text="New. A round starts, then the new towers (11 s), the last weapons (20 s), the Dance floor and the Kraken (33 s), the Golden Duck (42 s) and King Kelvin, who arrives at 51 s and doesn't stay long."),
     dict(file="demo/demo_redwater.wav", title="Redwater, the desert's battle music",
          text="New. Hot wind first, then the layers: groove (4 s), drive (10 s), the guitar (16 s) and the whistler (28 s), wild (40 s), and the boss layer (52 s)."),
     dict(file="demo/demo_jingle.wav", title="The ice cream truck's jingle",
-         text="New. First alone, from 24 s on with the battle music. The tune comes back every 6 s in other clothes: organ, music box, waffles, two voices, a duck."),
+         text="First alone, from 24 s on with the battle music. The tune comes back every 6 s in other clothes: organ, music box, waffles, two voices, a duck."),
     dict(file="demo/demo_cars.wav", title="Five cars, the same short drive",
-         text="New. The buggy, then the monster truck (14 s), the motorcycle (27 s), the tow truck (41 s) and the ice cream truck (55 s). Each one waits, drives through three gears, boosts, jumps, lands and stops."),
+         text="The buggy, then the monster truck (14 s), the motorcycle (27 s), the tow truck (41 s) and the ice cream truck (55 s). Each one waits, drives through three gears, boosts, jumps, lands and stops."),
     dict(file="demo/demo_race_start.wav", title="The start of a race",
          text="3, 2, 1, GO into the music. Then a flamingo kart gets bumped, a rocket surfboard flies off, a shark boat comes up from behind on the right, and a bridge lands on two racers."),
     dict(file="demo/demo_late_wave_2.wav", title="A late wave with a tower in trouble",

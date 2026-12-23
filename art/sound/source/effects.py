@@ -785,6 +785,24 @@ def _(r, i):
     return verb(x, ir, .22)[:len(x)]
 
 
+@fx("round_start", "XP and waves", "A round begins: here we go, and first we build.", 1, -17, 1, 0, 0, prio="high",
+    real=((2.8, 4.2), (250, 1900), (0, 3.2), (.2, 3.6), "a band counting itself in"), note="For the game's event RoundStart, 2D. Exactly 3.0 s, four beats of music_build: start that 3.0 s after it", hits=(3.0,))
+def _(r, i):
+    d = 4.0
+    x = np.zeros(secs(d))
+    b = .75
+    for k in range(3):                                             # one, two, three on the sticks
+        add(x, modes([1250, 1980, 2900], [.035, .025, .015], [1, .6, .3], .08, .0002), b * k, 1.0)
+        add(x, kick(k), b * k, .35)
+    add(x, squeak(r, [(0, 620), (.05, 900), (.12, 740)], .13, .1, 1600), .36, .40)          # the duck is ready too
+    add(x, lick([(0, "d4", .18), (.1875, "g4", .18), (.375, "b4", .34, -2), (.75, "d5", .16), (.9375, "e5", .16), (1.125, "d5", .34)], 2.0, .55, .34), 1.5, .85)
+    for k in range(4): add(x, tom([5, 5, 0, -3][k], k, .5 + .1 * k), 2.25 + .1875 * k, .7)
+    add(x, chord("g", 1.0, .8, .022, .5, .5, 2.4, 1.1), 3.0, 1.1)
+    add(x, _thunk(r, .4, 1.1), 3.0, .7)
+    add(x, vibes(79, .9), 3.0, .5)
+    return x
+
+
 @fx("wave_last_rush", "XP and waves", "LAST RUSH! drops in during the final wave.", 1, -15.5, 1, prio="high")
 def _(r, i):
     d = 3.0

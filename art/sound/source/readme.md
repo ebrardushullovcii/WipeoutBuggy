@@ -52,6 +52,20 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Black hole drain | Gurgling, 200 to 500 Hz, and a burp | Every 8 s |
 | Seagull swarm | Short cries, 900 Hz to 1.6 kHz | Every 1 s |
 | Crab crew | Tiny ratchets, 1.5 to 3 kHz | Every 1.3 s |
+| Inflatable flamingo | A hollow plastic tock, 600 Hz to 1.4 kHz, and a hiss of air | Every 0.5 s |
+| Saw wheels | A thin singing ring, 500 Hz to 2 kHz, very quiet | Long |
+| Frost exhaust | A sneeze, 700 Hz to 2 kHz, with ice on top | Every 1 s |
+| Laser headlights | Two ants humming a fifth, 900 Hz and 1.3 kHz | Long |
+| Sunscreen slick | A pump bottle, 300 to 800 Hz | Long |
+| Lightning link | Purring, 100 to 300 Hz, with sparks on top | Long |
+| Ghost cars | A wavering "woo", 350 to 700 Hz | Long |
+| Roof tower | A pop and a baby's giggle, 700 Hz to 1.8 kHz | Every 1.4 s |
+| Kraken | A deep bark and paws, 150 Hz to 1 kHz | Every 1 s |
+| Dance floor | A sub-bass on the bar, with its own music | Every 3 s |
+| Alien abduction | A wet vacuum cleaner, 200 to 700 Hz, and a nagging mother on top | Every 5 s, long |
+| Flamingo blender | A music box, 1 to 2.5 kHz, in time with the battle music | Long |
+| Ghost army | Giant babies, 180 to 500 Hz: BOO, HOO | Every 0.6 s |
+| Storm grid | Purring thunder, 60 to 250 Hz, with sparks on top | Long |
 | Sharknado, fire tornado | Each plays its own music in time with the battle | Long |
 | Meteor shower | Deep wooden cracks | In groups of five |
 | Nuclear ducks | Three gulps going up, then a soft boom | In groups of six |
@@ -73,14 +87,14 @@ These numbers are proposals, tested in the demo mix but not in the game.
 
 ## Redwater, the second map
 
-- Its battle music follows.
+- `music_redwater_1_groove` to `_5_boss` replace `music_battle_…` with exactly the same length, tempo, bars and rules. Only the name changes with the map.
 - `redwater_loop` replaces `beach_loop`.
 - `music_build` and the ice cream truck's jingle work on both maps. They share the beat and most notes.
 - The shark rider and the kite captain are made from their moves in `data/boss_moves.csv`. Their models were not finished, so check the timing once they are in.
 
 ## Engines
 
-The buggy's engine is made by the game's code. The other four cars use loops, on the same values: `Rpm` (0.18 standing, 1.0 flat out), `Load` and `Boost`. `engines.csv` has all the numbers, `mix()` in `source/demo_cars.py` is this recipe as working code.
+The buggy's engine is made by the game's code. The other five cars use loops, on the same values: `Rpm` (0.18 standing, 1.0 flat out), `Load` and `Boost`. `engines.csv` has all the numbers, `mix()` in `source/demo_cars.py` is this recipe as working code.
 
 1. **Speed.** All three loops of a car always run at the same number of explosions per second: `FiresBase + FiresPerRpm × Rpm`. So the pitch of each loop is that number divided by the same formula with its own Rpm (`IdleRpm`, `DriveRpm`, `FullRpm`).
 2. **Volume.** `_drive_loop` takes over from `_idle_loop` between `DriveFrom` and `DriveTo`, `_full_loop` from there between `FullFrom` and `FullTo`. Use the square root of the share, so it stays equally loud.
@@ -91,6 +105,16 @@ The buggy's engine is made by the game's code. The other four cars use loops, on
 The loops are as loud as the buggy after its 8 dB, so play them at volume 1.0.
 
 **The jingle** of the ice cream truck always plays. It is as long as the battle music and shares its beat and notes, so start it together with the music and leave it running. It is quiet on purpose and changes every 6 s.
+
+**The shopping cart** has no engine worth the name. Its three loops are the rattling basket and the one wheel that always squeaks, on the same rules.
+
+## The finds and King Kelvin
+
+- **The Golden Duck:** start `duck_quack_loop` when she sits on the roof and stop it only for `duck_offended`, `duck_beam` and `duck_leap`.
+- **The Wheel:** one `wheel_tick` for each peg that passes, so the rattle always fits the speed. Stop `wheel_music_loop` before `wheel_cheat`.
+- **Gnorman:** `gnorman_too_small` is one file with all its silences. Keep everything else quiet from 5.6 to 10.2 s, or the joke is gone.
+- **King Kelvin:** each move is one file that starts with its clip. `king_wave` warns for two seconds, then `king_wave_loop` rolls with the wave until `king_wave_break`.
+- **His fall:** stop the music at once and play `king_wipeout`. It has near silence from 0.9 to 1.5 s, and its last second is only the shadow of the ultimate wave. The breaking wave itself, at 7.0 s, is not made yet.
 
 ## The race
 
@@ -137,9 +161,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `page.py` | Demo mixes, page and tables |

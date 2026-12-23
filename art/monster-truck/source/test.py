@@ -47,7 +47,7 @@ if what == 'wheels':
     print('RESULT', count, 'positions'); [print('RESULT HIT', k, len(v), v[:3], v[-1]) for k, v in hits.items()]; fail = len(hits)
 if what == 'drivers':
     pose(O); car = {n: bvh(n) for n in O}
-    for d in (part.split(',') if part else ('nana-nitro', 'captain-crumbs', 'big-tuna', 'dj-coconut')):
+    for d in (part.split(',') if part else sorted(n for n in os.listdir(ART + '/drivers') if os.path.exists(ART + '/drivers/%s/%s.blend' % (n, n)))):
         with bpy.data.libraries.load(ART + '/drivers/%s/%s.blend' % (d, d)) as (x, y): y.objects = x.objects; y.actions = [n for n in x.actions if 'Seated' in n or n.endswith('Drive')]
         for o in y.objects: S.collection.objects.link(o)
         rig = next(o for o in y.objects if o.type == 'ARMATURE'); sk = next(o for o in y.objects if o.type == 'MESH' and o.find_armature() == rig); rig.animation_data.use_nla = False; rig.location = C
@@ -59,7 +59,7 @@ if what == 'drivers':
                 for n, c in car.items():
                     for i, j in t.overlap(c):
                         b = {bone[v] for v in F_[i]}
-                        if n == 'Cockpit' and all(q.startswith(('hand', 'thumb', 'index', 'shape_tip', 'shape_primaries')) for q in b): hands |= {q[-1] for q in b}
+                        if n == 'Cockpit' and all(q.startswith(('hand', 'thumb', 'index', 'shape_tip', 'shape_primaries', 'nipper', 'crusher', 'fit_palm')) for q in b): hands |= {q[-1] for q in b}
                         else: bad.setdefault((n, sorted(b)[0]), set()).add(f)
                 nohand += hands != {'L', 'R'}
         print('RESULT', d, frames, 'frames, frames without both hands on the wheel:', nohand, '| highest point %.2f |' % hi, 'contacts:', {k: len(v) for k, v in bad.items()} or 'none'); fail += len(bad) + nohand

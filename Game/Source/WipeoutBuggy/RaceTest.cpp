@@ -1,7 +1,9 @@
 #include "RaceTest.h"
 #include "Audio.h"
 #include "BuggyPawn.h"
+#include "CarModels.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Containers/Ticker.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameViewportClient.h"
 #include "EngineSound.h"
@@ -10,8 +12,13 @@
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "MenuScreens.h"
+#include "Profile.h"
+#include "RaceController.h"
 #include "RaceDirector.h"
+#include "RaceGameMode.h"
 #include "RaceSound.h"
+#include "RoundController.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "UnrealClient.h"
@@ -210,5 +217,69 @@ void ARaceTest::Tick(float Dt)
 		FFileHelper::SaveStringToFile(TEXT("time,kind,file,volume,pitch,pan\n") + Cues, *FPaths::ChangeExtension(Video, TEXT("csv")));
 	}
 	SetActorTickEnabled(false);
-	FPlatformMisc::RequestExit(false);
+	if (!FParse::Param(FCommandLine::Get(), TEXT("RaceTrip"))) FPlatformMisc::RequestExit(false);
+}
+
+void ARaceTest::Trip(UWorld* Coast)
+{
+	static bool bRunning = false;
+	if (bRunning) return; // the way back leads through here as well
+	bRunning = true;
+	// Outside of any level, because it goes through three of them.
+	struct FTrip { int32 Step = 0, Before = 0; float Wait = 6.f; };
+	const TSharedRef<FTrip> T = MakeShared<FTrip>();
+	const auto Check = [](const TCHAR* What, bool bOk) { UE_LOG(LogTemp, Display, TEXT("RaceTrip: %s %s"), bOk ? TEXT("ok   ") : TEXT("WRONG"), What); };
+	const auto Picture = [](const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("RaceTests/shots/trip_") + Name + TEXT(".png")), true, false); };
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([T, Check, Picture, Game = TWeakObjectPtr<UGameInstance>(Coast->GetGameInstance())](float Dt)
+	{
+		UWorld* W = Game.IsValid() ? Game->GetWorld() : nullptr;
+		if (!W || (T->Wait -= FMath::Min(Dt, 0.1f)) > 0.f) return true;
+		UProfile& Me = *Game->GetSubsystem<UProfile>();
+		const ARaceGameMode* Mode = W->GetAuthGameMode<ARaceGameMode>();
+		ARaceDirector* Race = Mode ? Mode->GetDirector() : nullptr;
+		switch (T->Step)
+		{
+		case 0:
+			Me.WinMap("Coast", "Medium");
+			Check(TEXT("Redwater is still locked"), !Me.Owns("Map", "Redwater"));
+			Check(TEXT("the menus know the race"), (bool)FMenuHooks::Race);
+			T->Before = Me.Points();
+			if (FMenuHooks::Race) FMenuHooks::Race(W, "Redwater");
+			T->Step = 1; T->Wait = 8.f;
+			break;
+		case 1:
+			if (!Race) { Check(TEXT("the race level opened"), false); T->Step = 9; break; }
+			Check(TEXT("the race level opened, with eight racers"), Race->GetRacers().Num() == ARaceDirector::RivalCount + 1);
+			Check(TEXT("no round is running here"), Cast<ARoundController>(W->GetFirstPlayerController()) == nullptr);
+			Check(TEXT("in the car from the menu"), Race->GetPlayer() && Race->GetPlayer()->Car->Model().Name == Me.Loadout().Car);
+			Picture(TEXT("race"));
+			T->Step = 2; T->Wait = 1.f;
+			break;
+		case 2:
+			if (!Race || Race->GetPhase() != ERacePhase::Done || Race->GetDoneAge() < 3.f) { T->Wait = 0.5f; break; }
+			{
+				const bool bWon = Race->GetPlayer()->Place == 1;
+				UE_LOG(LogTemp, Display, TEXT("RaceTrip: place %d, %d points before, %d for the race, %d now"), Race->GetPlayer()->Place, T->Before, Race->GetGaragePoints(), Me.Points());
+				Check(TEXT("the points on the sign are the points in the garage"), Me.Points() - T->Before == Race->GetGaragePoints());
+				Check(TEXT("winning opens Redwater, losing doesn't"), Me.Owns("Map", "Redwater") == bWon);
+				Picture(TEXT("result"));
+			}
+			T->Step = 3; T->Wait = 2.f;
+			break;
+		case 3:
+			if (ARaceController* C = Cast<ARaceController>(W->GetFirstPlayerController())) C->Leave();
+			T->Step = 4; T->Wait = 8.f;
+			break;
+		case 4:
+			Check(TEXT("back on the coast, with its menus"), !Race && Cast<ARoundController>(W->GetFirstPlayerController()));
+			Picture(TEXT("back"));
+			T->Step = 9; T->Wait = 2.f;
+			break;
+		default:
+			UE_LOG(LogTemp, Display, TEXT("RaceTrip: finished"));
+			FPlatformMisc::RequestExit(false);
+			return false;
+		}
+		return true;
+	}));
 }

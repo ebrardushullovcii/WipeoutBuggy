@@ -20,6 +20,8 @@ class ARaceTest : public AActor
 public:
 	ARaceTest();
 	void Prepare(ARaceDirector& Race, int32 Races);
+	/** -RaceTrip -RaceTest=1 -ProfileDir=<empty folder>: from the coast through the menus' own way into the race, to the finish, and back to the maps. Checks points and unlocks. */
+	static void Trip(UWorld* Coast);
 	virtual void Tick(float Dt) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 

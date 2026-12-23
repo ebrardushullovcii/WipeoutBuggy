@@ -1,7 +1,7 @@
 """Gnorman, one metre tall. He fishes in a bucket and does nothing, until a boss walks past. Then: TOO SMALL.
-The joke needs a fishing rod that grows from half a metre to fourteen. It is eight pieces inside each other, held in one hand the whole time."""
+The joke needs a fishing rod that grows from half a metre to twenty-eight. It is eight pieces inside each other, held in one hand the whole time."""
 from base import *
-HAND = V((-.300, -.200, .497)); SEG = 8; UP = V((-.10, -.62, .78)).normalized(); P0 = HAND - UP * .12; STEP = .055; REACH = 1.72      # one piece slides out this far
+HAND = V((-.300, -.200, .497)); SEG = 8; UP = V((-.10, -.62, .78)).normalized(); P0 = HAND - UP * .12; STEP = .055; REACH = 3.50      # one piece slides out this far. The tallest boss is 18.4 m and has to hang free
 
 
 def gnome():
@@ -44,11 +44,11 @@ def gnome():
     m = kit.Mesh(); f.add('Catch', empty_(m, b - Z * .10), b - Z * .10, 'Bobber'); f.extra = fishing(f); return f
 HAND_L = np.array((.215, -.115, .365))
 def fishing(f):
-    """The line always hangs from the tip of the rod, whatever the arm does. In the game the hook flies to the boss, here to a spot 9 m ahead."""
-    tip, b = np.array(tuple(f.tip)), f.parts['Bobber']['at']; rest = tip[2] - b[2]; spot = np.array((0, -9., 2.6)); last = 'Rod_%d' % SEG
+    """The line always hangs from the tip of the rod, whatever the arm does. In the game the hook flies to the boss, here to a spot 16 m ahead."""
+    tip, b = np.array(tuple(f.tip)), f.parts['Bobber']['at']; rest = tip[2] - b[2]; spot = np.array((0, -16., 5.)); last = 'Rod_%d' % SEG
     def go(q, R, P, Z_):
-        a = P[last] + R[last] @ (tip - f.parts[last]['at']); sw = q.get('swing', (0, 0)); L = q.get('line', rest) - q.get('dip', 0); w = turn(radians(sw[0]), radians(sw[1]), 0); h = a + w @ np.array((0, 0, -L)); k = q.get('bite', 0); e = h + (spot - h) * k + np.array((0, 0, 1.6 * sin(pi * k) if 0 < k < 1 else 0)); d = a - e; n = np.linalg.norm(d); d /= n; x = np.cross((0, 1, 0), d); x /= np.linalg.norm(x); F_ = np.stack([x, np.cross(d, x), d], 1)
-        B = f.parts['Line']['B']; P['Line'] = a; R['Line'] = F_; g = q.get('big', 0); Z_['Line'] = B @ np.diag((1 + 4 * g, n / rest, 1 + 4 * g)) @ B.T; big = 1 + 8 * g
+        a = P[last] + R[last] @ (tip - f.parts[last]['at']); sw = q.get('swing', (0, 0)); L = q.get('line', rest) - q.get('dip', 0); w = turn(radians(sw[0]), radians(sw[1]), 0); h = a + w @ np.array((0, 0, -L)); k = q.get('bite', 0); e = h + (spot - h) * k + np.array((0, 0, 3.5 * sin(pi * k) if 0 < k < 1 else 0)); d = a - e; n = np.linalg.norm(d); d /= n; x = np.cross((0, 1, 0), d); x /= np.linalg.norm(x); F_ = np.stack([x, np.cross(d, x), d], 1)
+        B = f.parts['Line']['B']; P['Line'] = a; R['Line'] = F_; g = q.get('big', 0); Z_['Line'] = B @ np.diag((1 + 9 * g, n / rest, 1 + 9 * g)) @ B.T; big = 1 + 15 * g
         for m in ('Bobber', 'Hook', 'Catch'): Z_[m] = np.eye(3) * (1 if m == 'Catch' else big); R[m] = F_ if k == 0 else np.eye(3); P[m] = e + R[m] @ (big * (f.parts[m]['at'] - b))
         c = q.get('pull', 0)
         if c: R['Ruler'] = turn(0, radians(-6), radians(-14)) @ np.eye(3); P['Ruler'] = P['Fore_L'] + R['Fore_L'] @ (HAND_L - f.parts['Fore_L']['at']) + np.array((-.03, -.045, .055))
@@ -61,7 +61,7 @@ BEATS = [(0.0, 'Bite', 'The bobber dips twice'), (1.0, 'Look', 'One brow, then t
 T1 = 12.4
 def still(t): return dict(Ruler=dict(size=.001), dip=.004 * S(t, 2) - (.010 * sin((t - 5) / .5 * pi) if 5 < t < 5.5 else 0), Lid_L=(K(t, (6.4, 0), (6.5, 40), (6.6, 0)), 0, 0), Lid_R=(K(t, (6.4, 0), (6.5, 40), (6.6, 0)), 0, 0))
 def lift(t):      # how steep the rod is, in degrees above where he always holds it
-    return K(t, (1.9, 0), (2.15, 22), (2.5, -34), (3.2, -30), (3.85, -34), (4.25, 34), (4.7, 23), (5.0, 25), (10.15, 25), (10.34, 44), (10.40, 40), (10.56, 2), (10.9, 24), (11.5, 0))
+    return K(t, (1.9, 0), (2.15, 22), (2.5, -34), (3.2, -30), (3.85, -34), (4.25, 28), (4.7, 14), (5.0, 17), (10.15, 17), (10.34, 33), (10.40, 30), (10.56, -4), (10.9, 20), (11.5, 0))
 def out(t, i):      # piece i slides out, biggest first, and in again, smallest first
     return K(t, (2.15 + .10 * i, 0), (2.24 + .10 * i, 1), (11.0 + .08 * (SEG - i), 1), (11.08 + .08 * (SEG - i), 0))
 def bend(t): return K(t, (3.2, 0), (3.6, .6), (3.85, 1.2), (4.2, 5.4), (4.5, 2.4), (4.8, 3.6), (5.1, 3.0), (10.2, 3.0), (10.34, .8), (10.46, 6), (10.60, -3.5), (10.78, 1.8), (10.95, 0))
@@ -70,9 +70,9 @@ def too_small(t):
     q['Head'] = (look_up, 0, turn + no); q['Hat'] = (6 * shake(t, 4.25, 3, 4) + 4 * shake(t, 10.5, 3, 4), 0, 0); q['Body'] = (K(t, (2, 0), (2.15, -5), (2.5, 7), (3.85, 7), (4.2, -9), (4.7, -5), (10.2, -5), (10.3, 5), (10.55, -8), (11.2, 0)), 0, 0)
     wide = K(t, (1.2, 0), (1.5, -26), (2.4, -18), (4.5, -10), (11, -10), (11.8, 0)); one = K(t, (5.9, 0), (6.05, 62), (7.35, 62), (7.5, 0)); q['Lid_L'] = (wide, 0, 0); q['Lid_R'] = (wide + one, 0, 0); q['Brow_L'] = dict(rot=(0, 0, 0), move=(0, 0, K(t, (.75, 0), (.9, .030), (2.3, .012), (5.9, .012), (6.05, .030), (7.4, .030), (7.6, .0), (11.8, 0)))); q['Brow_R'] = dict(rot=(0, 0, 0), move=(0, 0, K(t, (1.2, 0), (1.4, .02), (5.9, .01), (6.05, -.014), (7.35, -.014), (7.5, 0))))
     q['Arm_R'] = (-a * .55, 0, 0); q['Fore_R'] = (-a * .45, 0, 0); b = bend(t); ext = [out(t, i) for i in range(1, SEG + 1)]
-    for i in range(1, SEG + 1): q['Rod_%d' % i] = dict(rot=(b * (.45 + .16 * i), 0, 0), move=tuple(UP * (REACH - STEP) * ext[i - 1]), size=1); fat = 1 + 1.7 * ext[i - 1]; q['Rod_%d' % i]['size'] = fat; q['Tube_%d' % i] = dict(size=(fat, 1, fat), stretch=1 + ext[i - 1] * (REACH - STEP) / (STEP * .98))
-    q['Crank'] = (720 * K(t, (3.9, 0), (4.4, 1), (11.0, 1), (12.0, 3), soft=False), 0, 0); q['line'] = K(t, (2.4, .68 + dip * 0), (3.15, 2.6), (3.8, 2.6), (4.3, 1.3), (10.4, 1.3), (10.7, 3.0), (11.2, 1.0), (11.8, .68)); q['dip'] = dip; q['swing'] = (26 * shake(t, 4.3, .55, .9), 14 * shake(t, 4.3, .43, .8)); q['big'] = K(t, (2.4, 0), (3.1, 1), (10.9, 1), (11.5, 0)); q['bite'] = K(t, (2.4, 0), (3.1, 1), (3.85, 1), (4.25, 0))
-    pull = K(t, (5.4, 0), (5.75, 1), (7.4, 1), (7.75, 0)); q['Arm_L'] = (-91 * pull, -41 * pull, -20 * pull); q['Fore_L'] = (27 * pull, -52 * pull, 43 * pull); q['pull'] = pull; q['Ruler'] = dict(size=max(.001, K(t, (5.3, .001), (5.45, 1), (7.6, 1), (7.75, .001)))); q['Sign'] = (0, 0, K(t, (8.4, 0), (8.55, -20), (8.9, 200), (9.0, 180), (11.9, 180), (12.25, 372), (12.35, 360)))
+    for i in range(1, SEG + 1): q['Rod_%d' % i] = dict(rot=(b * (.45 + .16 * i), 0, 0), move=tuple(UP * (REACH - STEP) * ext[i - 1]), size=1); fat = 1 + 3.2 * ext[i - 1]; q['Rod_%d' % i]['size'] = fat; q['Tube_%d' % i] = dict(size=(fat, 1, fat), stretch=1 + ext[i - 1] * (REACH - STEP) / (STEP * .98))
+    q['Crank'] = (720 * K(t, (3.9, 0), (4.4, 1), (11.0, 1), (12.0, 3), soft=False), 0, 0); q['line'] = K(t, (2.4, .68 + dip * 0), (3.15, 2.6), (3.8, 2.6), (4.3, 2.2), (10.4, 2.2), (10.7, 4.5), (11.2, 1.0), (11.8, .68)); q['dip'] = dip; q['swing'] = (26 * shake(t, 4.3, .55, .9), 14 * shake(t, 4.3, .43, .8)); q['big'] = K(t, (2.4, 0), (3.1, 1), (10.9, 1), (11.5, 0)); q['bite'] = K(t, (2.4, 0), (3.1, 1), (3.85, 1), (4.25, 0))
+    pull = K(t, (5.4, 0), (5.75, 1), (7.4, 1), (7.75, 0)); q['Arm_L'] = (-91 * pull, -41 * pull, -20 * pull); q['Fore_L'] = (27 * pull, -52 * pull, 43 * pull); q['pull'] = pull; q['Ruler'] = dict(size=max(.001, K(t, (5.44, .001), (5.60, 1), (7.50, 1), (7.66, .001)))); q['Sign'] = (0, 0, K(t, (8.4, 0), (8.55, -20), (8.9, 200), (9.0, 180), (11.9, 180), (12.25, 372), (12.35, 360)))
     return q
 CLIPS = {'Gnorman': dict(Idle=Clip(8, still, True, 'Nothing. He blinks once'), TooSmall=Clip(T1, too_small, False, 'The moment a boss walks past'))}
 FINDS = dict(Gnorman=gnome)

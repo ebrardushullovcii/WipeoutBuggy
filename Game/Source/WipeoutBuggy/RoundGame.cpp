@@ -367,10 +367,11 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 {
 	(From.IsCar() ? News.CarDamage : News.TowerDamage) += Real;
 	if (From.IsCar()) Weapons->CountDamage(From.Weapon, Real);
+	else { const ATowerActor* By = Tower(From.Tower); News.TowerBy.FindOrAdd(By ? By->Info->Name.ToString() : FString(TEXT("Other"))) += Real; }
 	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
 	const FName* Cry = Ouch.Find(S.Info->Name);
 	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
-	const float Share = Real / FMath::Max(S.MaxHealth, 0.01f) * S.Info->TowerXp;
+	const float Share = Real / FMath::Max(S.MaxHealth, 0.01f) * S.Info->TowerXp * XpShare();
 	if (ATowerActor* T = Tower(From.Tower)) T->Feed(Share);
 	if (S.HeldBy != INDEX_NONE && S.HeldBy != From.Tower && Surfers->Clock() < S.HeldUntil)
 		if (ATowerActor* Helper = Tower(S.HeldBy)) Helper->Feed(Share * Rule("TowerAssistShare"));
@@ -379,13 +380,13 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 {
 	++News.Kills; ++News.WaveKills;
-	XpBank += S.Info->KillXp;
-	News.XpEarned += S.Info->KillXp;
+	XpBank += S.Info->KillXp * XpShare();
+	News.XpEarned += S.Info->KillXp * XpShare();
 	const int32 Whole = FMath::FloorToInt(XpBank);
 	Xp += Whole; XpBank -= Whole;
-	if (Dice.FRand() < S.Info->DropChance) Drops.Add({ S.Pos, S.Info->DropXp, 0.f, -1.f, S.Pos });
+	if (Dice.FRand() < S.Info->DropChance * XpShare()) Drops.Add({ S.Pos, S.Info->DropXp, 0.f, -1.f, S.Pos });
 	// Now and then somebody carried a chest. Bosses always do.
-	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Dice.FRand() < S.Info->ChestChance ? 1 : 0;
+	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Dice.FRand() < S.Info->ChestChance * XpShare() ? 1 : 0;
 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z)), false); }
 	Weapons->SurferBeaten(S, From);
 	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
@@ -428,6 +429,7 @@ void ARoundGame::HurtCar(float Damage, const FString& By)
 	if (!bEndlessHealth) Health = FMath::Max(Health - Damage, 0.f);
 	News.CarLost += Damage;
 	News.CarBy.FindOrAdd(By) += Damage;
+	if (By != TEXT("Other") && !By.EndsWith(TEXT("rammed"))) Weapons->CarHurt();
 	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); Noise2D("CarHit"); }
 	if (Health <= 0.f) Lose(true);
 }

@@ -20,3 +20,19 @@ function Wait-Tool($Job) {
   $Job.Process.WaitForExit()
   if ($Job.Process.ExitCode -ne 0) { Get-Content $Job.Log -Tail 25; throw "$($Job.Name) failed ($($Job.Process.ExitCode)). See $($Job.Log)" }
 }
+
+# Runs build_content.py in Unreal for the given stages. Every single stage has to report that it's done, and an old log never counts.
+function Build-Content([string]$Engine, [string]$Art, [string]$Stages, [string]$Name) {
+  $env:WB_ART = $Art; $env:WB_STAGES = $Stages
+  $log = Join-Path $Game "Saved\Logs\$Name.log"
+  if (Test-Path $log) { Remove-Item $log }
+  # Starts in an empty level. Opening the whole coast first would take memory for nothing.
+  $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_content.py')", '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry', '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") "$Name-content"
+  $p.Process.WaitForExit()
+  if (-not (Test-Path $log)) { throw "Unreal didn't start. See $($p.Log)" }
+  $lines = @(Get-Content $log | Select-String 'WB:|LogPython: Error' | ForEach-Object { $_.Line })
+  $lines
+  $done = $lines | ForEach-Object { if ($_ -match 'WB: OK (\w+)') { $Matches[1] } }
+  $missing = $Stages -split ',' | Where-Object { $_ -notin $done }
+  if ($missing) { throw "Not finished: $($missing -join ', '). See $log" }
+}

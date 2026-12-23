@@ -27,6 +27,7 @@ PIECES = {
     'disco-ball': dict(DiscoBall=dict(shadow=0), Podium=dict(but=['Podium_RoofArms', 'Podium_BumperArms']), Podium_RoofArms=dict(root='Podium', only=['Podium_RoofArms'], clips=0), Podium_BumperArms=dict(root='Podium', only=['Podium_BumperArms'], clips=0)),
     'harpoon-chain': dict(HarpoonDog={}, Chain_Meter=dict(shadow=0), Kennel=dict(but=['Kennel_BumperArms'], spots=['Kennel_DogSpot']), Kennel_BumperArms=dict(root='Kennel', only=['Kennel_BumperArms'], clips=0)),
     'giant-octopus': dict(OctoArm={}, Octopus=dict(spots=['Arm_Spot'])),
+    'inflatable-flamingo': dict(Flamingo=dict(but=['Flamingo_Head_2', 'Flamingo_Head_3'])),
     'whale': dict(Whale={}), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
     'marks': dict(Warning_Ring=dict(shadow=0), Whale_Shadow=dict(shadow=0), Whale_Puddle=dict(shadow=0)),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),

@@ -75,7 +75,8 @@ public:
 	static inline bool bEndlessHealth = false, bDropBridges = true;
 	/** Pays garage points for ramming and dropping things on rivals, up to a limit. */
 	int32 StyleMost() const;
-	bool IsTest() const { return bBot || bBenched; }
+	/** Test races leave the garage and the records alone. A trip through the menus is the one test that plays for real, with a folder of its own. */
+	bool IsTest() const { return (bBot || bBenched) && !FParse::Param(FCommandLine::Get(), TEXT("RaceTrip")); }
 
 	// ---- For the drivers
 	const ARaceTrack* GetTrack() const { return Track; }
