@@ -342,6 +342,10 @@ void FMergedAct::KnockedOut(bool bOut)
 {
 	if (bOut)
 	{
+		// The two go down with it, or Shape() would take one that still stands for a repaired one and get the whole up again.
+		const int32 Before = R.News.KnockedOut;
+		for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (ATowerActor* Tower = Half.Get(); Tower && !Tower->IsKnockedOut()) { Tower->Health = 0.f; Tower->HurtTower(1.f); }
+		R.News.KnockedOut = Before;
 		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); DropRiders();
 		if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
 		Stopped();
