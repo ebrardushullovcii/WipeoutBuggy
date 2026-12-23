@@ -1,5 +1,7 @@
 # Model & GPU Cost Audit (RTX 4060 / 16 GB RAM Target)
 
+> **Checked afterwards (23 December):** these claims match the import scripts and the code: five towers without lighter versions and without Nanite, plants of Redwater and the dam without a distance and with shadows (being fixed with Redwater's import), merged towers switching at 50 and 115 m, menu pictures imported uncompressed. The rest is counted, but not checked a second time. What each change really brings has to be measured on the PC with the [speed test](speed-test.md), one change at a time. For the towers, try Nanite on the solid parts first: that's one import setting instead of ten new models.
+
 This report measures the geometry, draw-call, shadow, bone, and GPU memory cost of every model Wipeout Buggy uses or is about to use on branch `next` (Unreal Engine 5.9, Windows, target: smooth frame rate on an RTX 4060 with 8 GB VRAM and 16 GB system RAM).
 
 All numbers come from what the pipeline in `Game/Tools/` (`export_*.py`, `bake_*.py`, `build_*.py`) actually imports and what the C++ code (`Crowd.cpp`, `PropArt.cpp`, `TowerActor.cpp`, `MergedArt.cpp`, `WildArt.cpp`, `MapActors.cpp`, `TankActor.cpp`, `BuggyPawn.cpp`, `ArsenalWeapons.cpp`, `Weapon*.cpp`) actually draws — not raw Blender scene totals.
