@@ -1,0 +1,4 @@
+Name,DisplayName,EnemyHealth,BossHealth,EnemyDamage,EnemyCount,StartXp,GaragePoints
+Easy,Easy,0.75,0.7,0.7,0.9,170,1
+Medium,Medium,1,1,1,1,140,1.5
+Hard,Hard,1.35,1.35,1.25,1.1,140,2.25

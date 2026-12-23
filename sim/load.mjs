@@ -1,0 +1,53 @@
+// Loads every CSV in data/ and checks that the tables agree with each other.
+import fs from 'node:fs'; import path from 'node:path';
+const DIR = path.join(import.meta.dirname, '..', 'data');
+function parse(text) {
+  const rows = []; let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c; }
+    else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+const value = v => v === 'True' ? true : v === 'False' ? false : v !== '' && !isNaN(v) ? Number(v) : v;
+export function load() {
+  const d = {}, problems = [];
+  for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.csv'))) {
+    const [head, ...rows] = parse(fs.readFileSync(path.join(DIR, f), 'utf8')), seen = new Set();
+    d[f.slice(0, -4)] = rows.map((r, i) => {
+      if (r.length !== head.length) problems.push(`${f} line ${i+2}: ${r.length} cells, expected ${head.length}`);
+      if (seen.has(r[0])) problems.push(`${f}: the name ${r[0]} is used twice`); seen.add(r[0]);
+      return Object.fromEntries(head.map((h, k) => [h, value(r[k])]));
+    });
+  }
+  const names = t => new Set(d[t].map(r => r.Name));
+  const enemy = names('enemies'), tower = names('towers'), weapon = names('weapons'), effect = names('effects');
+  const need = (ok, msg) => { if (!ok) problems.push(msg); };
+  for (const w of d.waves) need(enemy.has(w.Enemy) || ['MidBoss', 'EndBoss'].includes(w.Enemy), `waves ${w.Name}: no enemy ${w.Enemy}`);
+  for (const e of d.enemies) need(e.BurstInto === 'None' || enemy.has(e.BurstInto), `enemies ${e.Name}: no enemy ${e.BurstInto}`);
+  for (const m of d.maps) need(enemy.has(m.MidBoss) && enemy.has(m.EndBoss), `maps ${m.Name}: unknown boss`);
+  for (const b of d.boss_moves) need(enemy.has(b.Boss), `boss_moves ${b.Name}: no boss ${b.Boss}`);
+  for (const u of d.tower_upgrades) need(tower.has(u.Tower), `tower_upgrades ${u.Name}: no tower ${u.Tower}`);
+  for (const t of d.towers) for (const p of [t.PathA, t.PathB]) for (let k = 1; k <= 6; k++) {
+    need(d.tower_upgrades.some(u => u.Tower === t.Name && u.Path === p && u.Tier === k), `missing ${t.Name} ${p} ${k}`);
+    need(d.tower_stats.some(u => u.Tower === t.Name && u.Path === p && u.Tier === k), `no numbers for ${t.Name} ${p} ${k}`);
+  }
+  for (const l of d.weapon_levels) need(weapon.has(l.Weapon), `weapon_levels ${l.Name}: no weapon ${l.Weapon}`);
+  for (const w of d.weapons) { const l = d.weapon_levels.filter(l => l.Weapon === w.Name).sort((a, b) => a.Level - b.Level); for (let i = 1; i < l.length; i++) for (const c of ['Damage', 'Count', 'Radius', 'Reach']) need(l[i][c] >= l[i-1][c], `weapon_levels ${l[i].Name}: ${c} drops when leveling up`); }
+  for (const u of d.tower_upgrades) if (u.Tier > 1) need(u.XpCost >= d.tower_upgrades.find(x => x.Tower === u.Tower && x.Path === u.Path && x.Tier === u.Tier - 1).XpCost, `tower_upgrades ${u.Name}: cheaper than the tier before`);
+  for (const s of d.super_weapons) need(weapon.has(s.Name) && weapon.has(s.Weapon1) && weapon.has(s.Weapon2) && effect.has(s.EffectNeeded), `super_weapons ${s.Name}: missing part`);
+  for (const c of d.cars) need(weapon.has(c.StartingWeapon), `cars ${c.Name}: no weapon ${c.StartingWeapon}`);
+  if (problems.length) throw new Error('Problems in data/:\n' + problems.join('\n'));
+  const by = t => Object.fromEntries(d[t].map(r => [r.Name, r]));
+  d.rule = Object.fromEntries(d.rules.map(r => [r.Name, r.Value]));
+  d.enemy = by('enemies'); d.tower = by('towers'); d.effect = by('effects'); d.weapon = by('weapons'); d.map = by('maps'); d.difficulty = by('difficulties'); d.car = by('cars'); d.driver = by('drivers');
+  d.bossMove = {}; for (const b of d.boss_moves) (d.bossMove[b.Boss] ??= {})[b.Stat] = b.Value;
+  d.weaponLevel = {}; for (const l of d.weapon_levels) (d.weaponLevel[l.Weapon] ??= [])[l.Level] = l;
+  return d;
+}
+if (process.argv[1] === import.meta.filename) { load(); console.log('All tables load and agree with each other.'); }

@@ -1,0 +1,108 @@
+// Simple but believable players. They see what a player sees: crowds, chests, XP on the ground, tower bars and prices.
+import { Round, DT } from './game.mjs';
+export const STYLES = {
+  // towers: how many they end up with. chest / xp: how keen they are to drive to each. fight: how early they meet a crowd.
+  car:   {towers: 5,  perWave: 0.35, chest: 1.0,  xp: 0.35, fight: 1.0, types: {GiantFan: 1, LightningTower: 1, Freezer: 1, WaterCannon: 1}},
+  mixed: {towers: 9,  perWave: 0.6,  chest: 0.65, xp: 0.8,  fight: 0.7, types: {GiantFan: 0.8, LightningTower: 1, Freezer: 1, WaterCannon: 1}},
+  tower: {towers: 15, perWave: 1.0,  chest: 0.22, xp: 1.2,  fight: 0.25, keepAway: 10, types: {GiantFan: 0.7, LightningTower: 1, Freezer: 0.9, WaterCannon: 1.1}},
+};
+const USEFUL = {MoreAtOnce: 1.2, BiggerArea: 1.15, FasterFiring: 1.15, LongerLasting: 0.8, Bounce: 1, CriticalHits: 1, SpeedIsPower: 1, AirTime: 0.85, GiantMode: 0.9, Lucky: 0.8, Magnet: 0.7, BigTank: 0.6, Armor: 0.75, ChainReaction: 1, LastStand: 0.6};
+const d2 = (a, b) => (a.x-b.x)**2 + (a.y-b.y)**2;
+export class Brain {
+  constructor(g, style, o = {}) {
+    this.st = {...STYLES[style], ...o.style}; this.style = style; this.o = o; this.picks = []; this.rand = g.rand; this.nextDecision = 0; this.nextShop = 0; this.goal = null; this.log = [];
+    const r = this.rand; this.path = {}; for (const t of g.d.towers) this.path[t.Name] = o.paths?.[t.Name] ?? (r() < 0.5 ? 'a' : 'b');
+    this.likeW = {}; for (const w of g.d.weapons) this.likeW[w.Name] = 0.7 + 0.6*r(); this.likeE = {}; for (const e of g.d.effects) this.likeE[e.Name] = 0.7 + 0.6*r();
+    this.likeT = {}; for (const t of g.d.towers) this.likeT[t.Name] = (o.types ? (o.types[t.Name] ?? 0) : (this.st.types[t.Name] ?? 1)) * (0.5 + r());
+    this.waitPlan = o.waitPlan ?? null; this.flat = o.waitAt ?? 0.5; this.first = o.first;
+  }
+  // How full a bar must be before this player waits. A plan can differ for waves 1 to 5, 6 to 10 and 11 onward.
+  get waitAt() { return this.waitPlan ? this.waitPlan[this.wave <= 5 ? 0 : this.wave <= 10 ? 1 : 2] : this.flat; }
+  // A thoughtful player looks at how fast each tower fills its bar: wait if it will be full within a wave, otherwise pay.
+  waits(g, tw) { const bar = g.bar(tw); if (this.o.fixed !== undefined || this.o.waitAt !== undefined || this.waitPlan) return tw.bar / bar >= this.waitAt; return bar - tw.bar <= Math.max(tw.last ?? 0, tw.earned - (tw.mark ?? 0)) * (this.o.patience ?? 1); }
+  // ---------- building ----------
+  cost(g, u) { return g.d.tower_upgrades.find(x => x.Tower === u.tw.type && x.Path === g.d.tower[u.tw.type][u.p === 'a' ? 'PathA' : 'PathB'] && x.Tier === u.tw[u.p] + 1)?.XpCost ?? Infinity; }
+  next(g, tw) {
+    const m = this.path[tw.type], o = m === 'a' ? 'b' : 'a', cap = Math.min(6, this.o.maxTier?.[tw.type + '.' + m] ?? this.o.maxTierAll ?? 6);
+    if (tw[m] >= 3 && tw[o] < Math.min(2, this.o.maxTierAll ?? 2) && !this.o.noOff) return {tw, p: o};
+    if (tw[m] < cap) return {tw, p: m}; if (tw[o] < Math.min(2, this.o.maxTierAll ?? 2) && !this.o.noOff) return {tw, p: o}; return null;
+  }
+  nextFree(g, tw) { const m = this.path[tw.type], o = m === 'a' ? 'b' : 'a', cap = Math.min(6, this.o.maxTier?.[tw.type + '.' + m] ?? this.o.maxTierAll ?? 6); return tw[m] < cap ? {tw, p: m} : tw[o] < 2 && !this.o.noOff && !this.o.maxTierAll ? {tw, p: o} : null; }
+  site(g, type) {
+    const range = g.d.tower_stats.find(s => s.Tower === type && s.Tier === 0 && s.Stat === 'Range').Value, open = g.scale(Math.min(g.wave + 1, 999)).roads;
+    const have = g.map.roads.map((_, r) => g.towers.filter(t => t.site.near[r].d < 25).length); let best = null, top = 0;
+    for (const s of g.map.sites) { if (g.towers.some(t => t.site === s)) continue; let v = 0; for (let r = 0; r < open; r++) { const n = s.near[r]; if (n.d < range) { const p = n.s / g.map.roads[r].len; v += Math.sqrt(range*range - n.d*n.d) / range * (0.5 + p) / (0.6 + have[r]); } }
+      for (const t of g.towers) if (d2(t, s) < 1600 && t.type !== type) v *= 1.06; v *= 0.85 + 0.3*this.rand(); if (v > top) { top = v; best = s; } }
+    return best;
+  }
+  shop(g) {
+    this.wave = g.wave;
+    if (this.o.noTowers) return; const cap = this.o.towerCap ?? this.st.towers;
+    for (let i = 0; i < 40; i++) {
+      let did = false;
+      for (const tw of g.towers) if (tw.free) { const u = this.nextFree(g, tw); tw.free = 0; if (u) { g.stats.freeXp += this.cost(g, u); tw[u.p]++; g.stats.free++; g.refreshTowers(); did = true; } }
+      for (const tw of g.towers) if (tw.ko) { const c = g.d.tower[tw.type].BuildXp * g.R.RepairCostShare; if (g.xp >= c) { g.xp -= c; g.stats.repairXp = (g.stats.repairXp ?? 0) + c; tw.ko = false; tw.hp = g.d.tower[tw.type].Health; did = true; } }
+      const want = this.want(g, cap); if (!want) { if (did) continue; break; }
+      if (g.xp < want.cost) break; g.xp -= want.cost; g.stats.spent += want.cost;
+      if (want.site) g.build(want.type, want.site); else { const f = want.tw.bar / g.bar(want.tw), k = f < 0.25 ? 'early' : f < 0.6 ? 'middle' : 'late', c = (g.stats.payAt ??= {early: 0, middle: 0, late: 0}); c[k]++; want.tw.bar = 0; want.tw[want.p]++; g.stats.paid++; g.refreshTowers(); } this.saved = null;
+    }
+  }
+  want(g, cap) {
+    if (this.saved && (this.saved.site || !this.saved.tw.ko && this.next(g, this.saved.tw)?.p === this.saved.p && this.cost(g, this.saved) === this.saved.cost && !this.waits(g, this.saved.tw))) return this.saved;
+    const w = g.wave + 1, open = g.scale(w).roads, goal = Math.min(cap, 1 + w*this.st.perWave), bare = [...Array(open).keys()].some(r => !g.towers.some(t => t.site.near[r].d < 25));
+    if (g.towers.length < cap && (g.towers.length < goal || bare)) {
+      let type = !g.towers.length && this.first ? this.first : null;
+      if (!type) { const n = t => g.towers.filter(x => x.type === t).length; let top = -1; for (const t of g.d.towers) { if (!this.likeT[t.Name]) continue; const v = this.likeT[t.Name] / (1 + n(t.Name)) * (!g.towers.length && t.Name === 'GiantFan' && !this.o.types ? 0.2 : 1); if (v > top) { top = v; type = t.Name; } } }
+      const site = this.site(g, type); if (site) return this.saved = {site, type, cost: g.d.tower[type].BuildXp};
+    }
+    let best = null, top = 0;
+    for (const tw of g.towers) { if (tw.ko || tw.free) continue; const u = this.next(g, tw); if (!u) continue; if (this.waits(g, tw)) continue; const cost = this.cost(g, u), busy = 0.4 + tw.earned / 400, v = busy * (1 + 0.5*tw[u.p]) / Math.sqrt(cost) * (0.7 + 0.6*this.rand()); if (v > top) { top = v; best = {...u, cost}; } }
+    return this.saved = best;
+  }
+  between(g) { for (const tw of g.towers) { tw.last = tw.earned - (tw.mark ?? 0); tw.mark = tw.earned; } this.saved = null; this.shop(g); }
+  think(g) { if (g.t >= this.nextShop) { this.nextShop = g.t + 14 - 6*g.skill(); this.shop(g); } }
+  // ---------- driving ----------
+  drive(g) {
+    if (this.o.parked) return null;
+    if (this.o.guard) { const p = this.o.guard, l = g.near(p, 40); g.car.angle += DT_ANGLE; let x = p.x, y = p.y; if (l.length) { const e = g.first(l); x = e.x; y = e.y; } return {x: x + Math.cos(g.car.angle)*7, y: y + Math.sin(g.car.angle)*7}; }
+    const c = g.car, t = g.t;
+    if (this.mode === 'repair') { g.garage(); if (c.hp >= c.max*0.99 || t < c.busyUntil) this.mode = null; else return g.map.tank; }
+    c.angle += DT_ANGLE; if (t >= this.nextDecision) { this.nextDecision = t + 1.1 - 0.7*g.skill(); this.decide(g); }
+    if (!this.goal) return null; if (this.goal.orbit) { const r = this.goal.orbit; return {x: this.goal.x + Math.cos(c.angle)*r, y: this.goal.y + Math.sin(c.angle)*r}; } return this.goal;
+  }
+  decide(g) {
+    const c = g.car, st = this.st, t = g.t, v = g.carSpeed(), tank = g.map.tank; let best = null, top = 0; const offer = (s, goal) => { if (s > top) { top = s; best = goal; } };
+    if (c.hp < c.max*0.4 && t + Math.sqrt(d2(c, tank))/v >= c.repairReady - 2) { this.mode = 'repair'; return; }
+    const hurt = c.hp < c.max*0.35;
+    for (const p of g.chests) { const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.chest * (p.boss ? 6 : 3) / (1 + eta/8), p); }
+    // Crowds: the front group of each road
+    let danger = 0;
+    for (let r = 0; r < g.map.roads.length; r++) {
+      const len = g.map.roads[r].len; let front = -1; for (const e of g.enemies) if (e.road === r && !e.fly && !e.hidden && e.s > front) front = e.s; if (front < 0) continue;
+      let x = 0, y = 0, n = 0, all = 0; for (const e of g.enemies) if (e.road === r && !e.fly) { all++; if (e.s > front - 30 && !e.offRoad) { x += e.x; y += e.y; n++; } } if (!n) continue;
+      const p = front/len, late = p > 0.8 ? 3 : p > 0.6 ? 1.6 : 1; danger = Math.max(danger, late*n/20); const eta = Math.sqrt((x/n-c.x)**2 + (y/n-c.y)**2)/v;
+      const backed = g.towers.some(tw => !tw.ko && d2(tw, {x: x/n, y: y/n}) < 900); const want = st.fight + (1 - st.fight) * (p > 0.72 ? 1.3 : backed ? 0.7 : 0.05); offer(want * late * Math.min(3, 0.6 + n/12) / (1 + eta/12) * (hurt ? 0.5 : 1), {x: x/n, y: y/n, orbit: hurt ? 13 : st.keepAway ?? 7});
+    }
+    const fl = g.enemies.filter(e => e.fly && d2(e, tank) < 8000); if (fl.length) offer((0.5 + fl.length/8)*(st.fight*0.5 + 0.5), {x: fl[0].x, y: fl[0].y, orbit: 5});
+    if (st.fight > 0.5) for (const e of g.enemies) if (e.boss && !e.hidden) offer(1.2, {x: e.x, y: e.y, orbit: 10});
+    if (g.drops.length) for (let i = 0; i < 5; i++) { const p = g.drops[Math.floor(this.rand()*g.drops.length)]; let xp = 0; for (const o of g.drops) if (d2(o, p) < 225) xp += o.xp; const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.xp * Math.min(3, xp/25) / (1 + eta/6) / (1 + danger*0.3), p); }
+    if (st.fight < 1 && !g.towers.every(tw => !tw.ko)) for (const tw of g.towers) if (tw.ko && g.xp < 30) offer(1, tw);
+    for (const tw of g.towers) if (tw.ko && d2(tw, c) < 100) { tw.near = (tw.near ?? 0) + 1.1 - 0.7*g.skill(); if (tw.near >= g.R.DriveRepairSeconds) { tw.ko = false; tw.near = 0; tw.hp = g.d.tower[tw.type].Health; } }
+    this.goal = best;
+  }
+  // ---------- loot ----------
+  pickLoot(g) {
+    const c = g.car, R = g.R, pool = [], nW = Object.keys(c.weapons).length, nE = Object.keys(c.effects).length, only = this.o.weapons;
+    for (const w of g.d.weapons) { if (g.d.super_weapons.some(s => s.Name === w.Name) || c.merged?.has(w.Name)) continue; if (only && !only.includes(w.Name)) continue; const l = c.weapons[w.Name]; if (l ? l < R.WeaponMaxLevel : nW < R.WeaponSlots) pool.push({w: w.Name, l: l ?? 0}); }
+    for (const e of g.d.effects) { if (this.o.noEffects || this.o.ban?.includes(e.Name)) continue; const l = c.effects[e.Name]; if (l ? l < R.EffectMaxLevel : nE < R.EffectSlots) pool.push({e: e.Name, l: l ?? 0}); }
+    const three = []; for (let i = 0; i < R.LootChoices && pool.length; i++) { const w = pool.map(o => o.l ? R.OwnedOfferWeight : 1); let x = this.rand() * w.reduce((a, b) => a+b, 0), k0 = 0; while (k0 < pool.length - 1 && (x -= w[k0]) > 0) k0++; const o = pool.splice(k0, 1)[0]; const u = this.rand(), k = c.s.Luck, [, ra, ep] = g.d.loot, pe = ep.BaseChance + ep.ChancePerLuck*k, pr = ra.BaseChance + ra.ChancePerLuck*k; o.n = u < pe ? ep.LevelsGiven : u < pe + pr ? ra.LevelsGiven : 1; three.push(o); }
+    if (!three.length) { c.hp = Math.min(c.max, c.hp + 25); return; }
+    const score = o => (o.w ? (o.l ? 1.1 + 0.08*o.l : nW < 3 ? 1.25 : 0.8) * this.likeW[o.w] : (USEFUL[o.e] ?? 1) * this.likeE[o.e] * (o.e === this.o.love ? 9 : 1) * (this.style === 'tower' && ['Magnet', 'Lucky', 'Armor'].includes(o.e) ? 1.3 : 1)) * (1 + 0.45*(o.n-1)) * (0.85 + 0.3*this.rand());
+    const sup = this.o.aim && g.d.super_weapons.find(s => s.Name === this.o.aim), wants = o => sup && (o.w === sup.Weapon1 || o.w === sup.Weapon2 || o.e === sup.EffectNeeded && !o.l) ? 5 : 1;
+    const o = three.map(o => [o, score(o)*wants(o)]).reduce((a, b) => b[1] > a[1] ? b : a)[0]; if (o.w) c.weapons[o.w] = Math.min(R.WeaponMaxLevel, o.l + o.n); else c.effects[o.e] = Math.min(R.EffectMaxLevel, o.l + o.n);
+    for (const s of g.d.super_weapons) if (c.weapons[s.Weapon1] >= R.WeaponMaxLevel && c.weapons[s.Weapon2] >= R.WeaponMaxLevel && (c.effects[s.EffectNeeded] ?? 0) >= s.EffectLevelNeeded && !c.weapons[s.Name]) { delete c.weapons[s.Weapon1]; delete c.weapons[s.Weapon2]; c.weapons[s.Name] = 1; (c.merged ??= new Set()).add(s.Weapon1).add(s.Weapon2); }
+    this.picks.push(o.w ?? o.e); g.refreshCar();
+  }
+}
+const DT_ANGLE = DT * 1.6;
+export function playRound(d, o) { const g = new Round(d, o); g.brain = new Brain(g, o.style ?? 'mixed', o.brain); return g.play(o.extraWaves ?? 0); }

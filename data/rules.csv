@@ -1,0 +1,31 @@
+Name,Value,Unit,What
+TankHealth,1000,health,The water tank. It never heals during a round
+RepairSeconds,4,seconds,Time standing in the drive-thru for a full repair
+RepairCooldown,40,seconds,Wait before the drive-thru works again
+AggroSeconds,6,seconds,How long a surfer you hit keeps chasing you
+AggroLeash,28,m,Surfers give up and walk back when you are farther than this
+CarHitLimit,8,surfers,Most surfers that can hit the car at the same moment
+XpDropSeconds,25,seconds,How long XP lies on the ground
+ChestSeconds,45,seconds,How long a chest on the map stays
+ChestFirstSecond,8,seconds,First map chest of a wave appears after this
+ChestEverySeconds,16,seconds,Time between map chests in one wave
+BossChests,2,chests,Chests dropped by a boss
+LootChoices,3,choices,You pick one
+OwnedOfferWeight,4,times,Weapons and effects you already have are offered this many times as often as new ones
+WeaponSlots,6,slots,
+EffectSlots,6,slots,
+WeaponMaxLevel,5,levels,
+EffectMaxLevel,3,levels,
+TowerAssistShare,0.35,share,Tower XP a tower gets from damage others do to enemies it slowed pushed or froze
+MostSlow,0.7,share,Slows never stack past this
+PushRestSeconds,2.5,seconds,After a push a surfer cannot be pushed again for this long
+StunRestSeconds,2.5,seconds,After a freeze or stun a surfer cannot be stopped again for this long
+OffPathTiers,2,tiers,Most tiers you can take on the second path
+RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause view as a share of its build price
+DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and it is repaired for free
+BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
+MostEnemiesAlive,450,enemies,Later groups wait on the ship when this many are alive
+EndlessHealthGrowth,1.16,multiplier,Enemy health per endless wave
+EndlessCountGrowth,1.05,multiplier,Enemy count per endless wave
+EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave
+EndlessBossEvery,5,waves,

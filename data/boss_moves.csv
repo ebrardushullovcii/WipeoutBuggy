@@ -1,0 +1,20 @@
+Name,Boss,Stat,Value,What
+SurfVan_DropEvery,SurfVan,DropEverySeconds,4,Drops surfers this often
+SurfVan_DropCount,SurfVan,DropCount,3,Surfers per drop
+SurfVan_ChargeEvery,SurfVan,ChargeEverySeconds,11,Tries to ram you this often
+SurfVan_ChargeRange,SurfVan,ChargeRange,40,Only charges when you are this close (m)
+SurfVan_ChargeSpeed,SurfVan,ChargeSpeed,17,Speed while charging (m/s). Slower than the buggy so you can dodge
+SurfVan_ChargeDamage,SurfVan,ChargeDamage,22,Damage to the car if the charge hits
+KiteCaptain_SwitchEvery,KiteCaptain,SwitchRoadSeconds,14,Flies to another road this often
+KiteCaptain_AirArmor,KiteCaptain,AirDamageTaken,0.5,Share of damage taken while flying
+KiteCaptain_DownSeconds,KiteCaptain,DownSeconds,7,How long a fan or a jump hit keeps him on the ground
+BoardGiant_Shield,BoardGiant,FrontDamageTaken,0.45,Share of damage taken from the front while the board is up
+BoardGiant_ShieldArc,BoardGiant,ShieldDegrees,140,Width of the board shield
+SharkRider_DiveEvery,SharkRider,DiveEverySeconds,12,Dives this often
+SharkRider_DiveSeconds,SharkRider,DiveSeconds,4,Cannot be hit while under the ground
+SharkRider_PopDamage,SharkRider,PopTowerDamage,50,Damage to the tower it pops up next to
+SurferKing_WaveEvery,SurferKing,WaveEverySeconds,16,Sends a big wave this often
+SurferKing_WaveDamage,SurferKing,WaveCarDamage,20,Damage to the car if the wave hits
+SurferKing_WaveKnock,SurferKing,WaveTowerDamage,35,Damage to towers within 25 m
+SurferKing_DropEvery,SurferKing,DropEverySeconds,6,Surfers jump off his wave this often
+SurferKing_DropCount,SurferKing,DropCount,5,Surfers per drop

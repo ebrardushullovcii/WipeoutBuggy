@@ -1,0 +1,8 @@
+Name,Points,PerWhat,What
+WaveCleared,8,wave,Also when you lose
+MidBoss,40,boss,
+EndBoss,80,boss,
+Win,100,round,
+FirstWinOnMap,150,once,Once per map and difficulty
+EndlessWave,12,wave,Endless waves
+EndlessEveryFive,40,five waves,Bonus at every fifth endless wave

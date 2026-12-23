@@ -1,0 +1,21 @@
+Name,Part,Level,Cost,Stat,Value,What
+Engine_1,Engine,1,100,TopSpeed,0.02,2% faster
+Engine_2,Engine,2,200,TopSpeed,0.04,4% faster
+Engine_3,Engine,3,350,TopSpeed,0.06,6% faster
+Engine_4,Engine,4,550,TopSpeed,0.08,8% faster
+Engine_5,Engine,5,800,TopSpeed,0.1,10% faster
+Suspension_1,Suspension,1,100,JumpHeight,0.03,3% higher jumps
+Suspension_2,Suspension,2,200,JumpHeight,0.06,6% higher jumps
+Suspension_3,Suspension,3,350,JumpHeight,0.09,9% higher jumps
+Suspension_4,Suspension,4,550,JumpHeight,0.12,12% higher jumps
+Suspension_5,Suspension,5,800,JumpHeight,0.15,15% higher jumps
+Tires_1,Tires,1,100,RoughGroundGrip,0.03,3% less slowdown on sand and mud
+Tires_2,Tires,2,200,RoughGroundGrip,0.06,6% less slowdown on sand and mud
+Tires_3,Tires,3,350,RoughGroundGrip,0.09,9% less slowdown on sand and mud
+Tires_4,Tires,4,550,RoughGroundGrip,0.12,12% less slowdown on sand and mud
+Tires_5,Tires,5,800,RoughGroundGrip,0.15,15% less slowdown on sand and mud
+Armor_1,Armor,1,100,CarHealth,0.02,2% more car health
+Armor_2,Armor,2,200,CarHealth,0.04,4% more car health
+Armor_3,Armor,3,350,CarHealth,0.06,6% more car health
+Armor_4,Armor,4,550,CarHealth,0.08,8% more car health
+Armor_5,Armor,5,800,CarHealth,0.1,10% more car health

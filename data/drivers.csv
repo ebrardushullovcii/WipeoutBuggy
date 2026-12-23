@@ -1,0 +1,11 @@
+Name,DisplayName,Stat,Op,Value,What
+NanaNitro,Nana Nitro,BoostSeconds,Multiply,1.15,Boost lasts 15% longer
+BigTuna,Big Tuna,Area,Add,0.1,Weapons cover 10% more ground
+DJCoconut,DJ Coconut,FireRate,Add,0.08,Weapons fire 8% faster
+CaptainCrumbs,Captain Crumbs,PickupRadius,Multiply,1.3,Picks up XP from 30% farther away
+Pinchy,Pinchy,CritChance,Add,0.06,6% chance to hit for 2.5 times the damage
+ProfessorPuddle,Professor Puddle,Duration,Add,0.12,Trails tornadoes and pets last 12% longer
+TinaTorque,Tina Torque,DamageTaken,Add,-0.1,The car takes 10% less damage
+LuckyLou,Lucky Lou,Luck,Add,0.12,Rare loot is a bit more common
+SirFloats,Sir Floats,IgnoreFirstHit,Set,1,Ignores the first hit of every wave
+Kevin,Kevin the intern,Random,Set,1,Gets one of the other nine bonuses at random every round

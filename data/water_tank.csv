@@ -1,0 +1,5 @@
+Name,DisplayName,LookState,FromHealthShare,What
+Healthy,Healthy,0,1,Full tank and calm eyes
+Damaged,Damaged,1,0.7,Three leaks and a worried face
+Critical,Critical,2,0.35,Eight leaks and crying. Alarm and screen arrow
+Burst,Burst,3,0,The flood. The round is lost
