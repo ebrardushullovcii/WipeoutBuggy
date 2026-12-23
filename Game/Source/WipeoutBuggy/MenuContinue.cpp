@@ -1,0 +1,166 @@
+// "Continue" on the title, "Save and leave" in the pause menu, and the F1 page about it. The saving itself is in RoundSave.cpp.
+#include "MenuScreens.h"
+#include "RoundGame.h"
+
+// Empty until docs/round-save/hooks.patch is in.
+#if defined(WB_ROUND_SAVE)
+
+#include "Engine/World.h"
+#include "GameData.h"
+#include "MapActors.h"
+#include "RoundController.h"
+#include "RoundSave.h"
+#include "TunePanel.h"
+
+using namespace Sign;
+
+bool SMenuScreens::CanWait() const { return Round && FRoundSave::Get().CanWait(*Round, Me()); }
+
+/** The title's first two planks while a round is waiting. Returns the next y. */
+float SMenuScreens::ContinuePlanks(FPainter& P, float Y)
+{
+	Y = Plank(P, "Continue", 58, Y, 386, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, MapTitle(FRoundSave::Get().Word(TEXT("map"))) + TEXT(", ") + FRoundSave::Get().Line());
+	return Plank(P, "Play", 58, Y, 386, TEXT("New round"), [this] { Play(); });
+}
+
+void SMenuScreens::Continue()
+{
+	FRoundSave& Saved = FRoundSave::Get();
+	if (!Round || bGoing || !Saved.Has(Me())) return;
+	const FName Where = Saved.Word(TEXT("map"));
+	Sound(TEXT("ui_click"), 3);
+	if (Where != Round->MapName())
+	{
+		// Another level. The menus there go on with it, see WatchSave.
+		Saved.bTravels = true;
+		if (ADriveMap::Travel(Round->GetWorld(), Where)) return;
+		Saved.bTravels = false;
+	}
+	bPaidOut = false;
+	Round->Mood = 0;
+	if (!Saved.Load(*Round, Me()))
+	{
+		// Made with a version of the game that had other maps, cars or waves. Its waves still count.
+		Round->Mood = 2;
+		Saved.CashIn(Me());
+		Open(EMenu::Title);
+		Me().Notice = TEXT("Your saved round doesn't fit this version of the game any more. You got its garage points.");
+		return;
+	}
+	// "Try again" at the end means the same map, car and towers.
+	Pick.Map = Where; Pick.Difficulty = Saved.Word(TEXT("difficulty")); Pick.Driver = Saved.Word(TEXT("driver")); Pick.Car = Saved.Word(TEXT("car"));
+	if (const TArray<FName> Towers4 = Saved.Towers(); Towers4.Num()) Pick.Towers = Towers4;
+	Open(EMenu::None);
+}
+
+/** From the last page before a round. Asks first if another round would be lost. */
+void SMenuScreens::NewRound()
+{
+	FRoundSave& Saved = FRoundSave::Get();
+	if (!Round || Saved.IsOf(*Round) || !Saved.Has(Me())) { StartRound(); return; }
+	const int32 Worth = Saved.Worth(Me());
+	FAsk Q;
+	Q.Title = TEXT("Another round is waiting!");
+	Q.Text = MapTitle(Saved.Word(TEXT("map"))) + TEXT(", ") + Saved.Line() + TEXT(". There is room for one.");
+	Q.Lose = TEXT("That round: its towers, its weapons and its XP.");
+	Q.Keep = Worth ? Number(Worth) + TEXT(" garage points for its waves.") : FString(TEXT("Everything in your garage."));
+	Q.Yes = TEXT("Start a new one"); Q.No = TEXT("Go back");
+	Q.OnYes = [this] { StartRound(); };
+	Ask(MoveTemp(Q));
+}
+
+/** A new round starts. One that was waiting pays for its waves, one that is running doesn't. */
+void SMenuScreens::DropSaved()
+{
+	FRoundSave& Saved = FRoundSave::Get();
+	if (Round && Saved.IsOf(*Round)) Saved.Forget(); else Saved.CashIn(Me());
+}
+
+void SMenuScreens::AskSaveAndLeave()
+{
+	FAsk Q;
+	Q.Title = TEXT("Save this round and leave?");
+	if (FRoundSave::CanKeep(*Round)) Q.Text = TEXT("It waits for you on the title, under Continue.");
+	else
+	{
+		Q.Lose = TEXT("This wave. It starts again from the beginning.");
+		Q.Keep = TEXT("Everything from before it. It waits on the title, under Continue.");
+	}
+	Q.YesKind = EPlate::Teal; Q.Yes = TEXT("Save and leave"); Q.No = TEXT("Keep playing");
+	Q.OnYes = [this] { SaveAndLeave(); };
+	Ask(MoveTemp(Q));
+}
+
+/** Nothing is paid yet: that comes when the round ends. */
+void SMenuScreens::SaveAndLeave()
+{
+	if (!Round || !KeepForLater()) return;
+	FRoundSave::Get().Leave();
+	Me().Keep(); // challenges count, however the round goes on
+	bPaidOut = false;
+	Round->Mood = 2; // quietly, the menu is next
+	Round->Restart();
+	Open(EMenu::Title);
+}
+
+/** Also when the game closes. False when this round can't wait, so it has to be paid. */
+bool SMenuScreens::KeepForLater()
+{
+	FRoundSave& Saved = FRoundSave::Get();
+	if (!CanWait()) { if (Round && Saved.IsOf(*Round)) Saved.Forget(); return false; }
+	if (FRoundSave::CanKeep(*Round)) Saved.Keep(*Round, Me());
+	return true;
+}
+
+void SMenuScreens::WatchSave(float RealDt)
+{
+	FRoundSave& Saved = FRoundSave::Get();
+	Saved.Watch(*Round, Me(), RealDt);
+	if (Saved.bTravels && bPainted && Saved.Word(TEXT("map")) == Round->MapName()) { Saved.bTravels = false; Continue(); }
+}
+
+// ---------------------------------------------------------------- the F1 page
+
+namespace SavePage
+{
+	static SMenuScreens* Menu(const UWorld* W)
+	{
+		const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
+		return C ? C->Menu() : nullptr;
+	}
+	static ARoundGame* Round(const UWorld* W)
+	{
+		const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr;
+		return C ? C->GetRound() : nullptr;
+	}
+
+	static FTunePageMaker Page(TEXT("Saved round"), 47, [](FTunePage& P, UTunePanel& Panel)
+	{
+		UTunePanel* Me = &Panel;
+		const auto G = [Me] { return UProfile::Get(Me->World()); };
+		// Most lines only make sense while you drive, and between two waves.
+		const auto Driving = [Me]() -> ARoundGame* { const SMenuScreens* M = Menu(Me->World()); ARoundGame* R = Round(Me->World()); if (M && !M->IsOpen() && R && R->HasSetup() && !R->IsOver()) return R; Me->Say(TEXT("Start a round first")); return nullptr; };
+		P.Switch(TEXT("Rounds can wait"), "RoundsWait", [] { return FRoundSave::bOn; }, [](bool b) { FRoundSave::bOn = b; });
+		P.Action(TEXT("Save now"), [G, Me, Driving]
+		{
+			const ARoundGame* R = Driving(); const UProfile* F = G();
+			if (!R || !F) return;
+			if (!FRoundSave::bOn || !FRoundSave::CanKeep(*R)) { Me->Say(TEXT("Only between waves, after the first one")); return; }
+			FRoundSave::Get().Keep(*R, *F);
+			Me->Say(FRoundSave::Get().bUnsaved ? TEXT("The file can't be written") : TEXT("Saved"));
+		}, [G] { const UProfile* F = G(); return F ? FRoundSave::Get().Told(*F) : FString(); });
+		P.Action(TEXT("Something to save: wave 4 with towers, weapons and damage"), [Driving] { if (ARoundGame* R = Driving()) FRoundSave::Example(*R); });
+		P.Action(TEXT("Save, load and compare"), [G, Me, Driving]
+		{
+			ARoundGame* R = Driving(); const UProfile* F = G();
+			if (!R || !F) return;
+			const FString Off = FRoundSave::Get().Compare(*R, *F);
+			Me->Say(Off.IsEmpty() ? FString(TEXT("All of it came back")) : TEXT("Look at: ") + Off, 4.f);
+		});
+		P.Action(TEXT("Save and leave"), [Driving, Me] { if (Driving()) { SMenuScreens* M = Menu(Me->World()); if (M->CanWait()) M->SaveAndLeave(); else Me->Say(TEXT("Only after the first wave")); } });
+		P.Action(TEXT("Continue"), [G, Me] { SMenuScreens* M = Menu(Me->World()); const UProfile* F = G(); if (M && F && FRoundSave::Get().Has(*F)) M->Continue(); else Me->Say(TEXT("Nothing is waiting")); });
+		P.Action(TEXT("Throw the saved round away"), [Me] { FRoundSave::Get().Forget(); Me->Say(TEXT("Gone, without points")); });
+	}, [](UWorld* W) { return Menu(W) != nullptr; });
+}
+
+#endif

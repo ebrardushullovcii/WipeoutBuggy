@@ -1,0 +1,469 @@
+// Puts a round away between two waves and brings it back. See RoundSave.h.
+#include "RoundSave.h"
+#include "RoundGame.h"
+
+// Empty until docs/round-save/hooks.patch is in, because the round has to let it look inside.
+#if defined(WB_ROUND_SAVE)
+
+#include "Arsenal.h"
+#include "BuggyPawn.h"
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
+#include "Engine/World.h"
+#include "HAL/PlatformTime.h"
+#include "LootField.h"
+#include "Profile.h"
+#include "TankActor.h"
+#include "TowerActor.h"
+
+namespace RoundFile
+{
+	using FList = TArray<TSharedPtr<FJsonValue>>;
+
+	/** Two digits are plenty, and what was read is written back exactly the same. */
+	static void Put(const TSharedRef<FJsonObject>& O, const TCHAR* Field, double V) { O->SetNumberField(Field, FMath::RoundToDouble(V * 100.0) / 100.0); }
+	static void Put(const TSharedRef<FJsonObject>& O, const TCHAR* Field, FName V) { O->SetStringField(Field, V.ToString()); }
+	static void PutPlace(const TSharedRef<FJsonObject>& O, const FVector& P) { Put(O, TEXT("x"), P.X); Put(O, TEXT("y"), P.Y); Put(O, TEXT("z"), P.Z); }
+	static void PutNames(const TSharedRef<FJsonObject>& O, const TCHAR* Field, const TArray<FName>& Given)
+	{
+		FList L;
+		for (const FName N : Given) L.Add(MakeShared<FJsonValueString>(N.ToString()));
+		O->SetArrayField(Field, L);
+	}
+	template <class K> static void PutSums(const TSharedRef<FJsonObject>& O, const TCHAR* Field, const TMap<K, float>& From, TFunctionRef<FString(const K&)> Name)
+	{
+		const TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+		for (const TPair<K, float>& S : From) Put(Out, *Name(S.Key), S.Value);
+		O->SetObjectField(Field, Out);
+	}
+
+	// Numbers and names from a file can be anything, so everything is checked on the way in.
+	static double Num(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, double Least, double Most, double Or = 0.0)
+	{
+		double V = 0.0;
+		return O && O->TryGetNumberField(Field, V) && FMath::IsFinite(V) ? FMath::Clamp(V, Least, Most) : Or;
+	}
+	static int32 Whole(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, int32 Most = 100000000, int32 Least = 0) { return FMath::RoundToInt32(Num(O, Field, Least, Most)); }
+	static bool Yes(const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { bool b = false; return O && O->TryGetBoolField(Field, b) && b; }
+	static FString Text(const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { FString S; return O && O->TryGetStringField(Field, S) && S.Len() < NAME_SIZE ? S : FString(); }
+	static FName Word(const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { const FString S = Text(O, Field); return S.IsEmpty() ? NAME_None : FName(*S); }
+	static FVector Place(const TSharedPtr<FJsonObject>& O) { constexpr double Far = 1000000.0; return FVector(Num(O, TEXT("x"), -Far, Far), Num(O, TEXT("y"), -Far, Far), Num(O, TEXT("z"), -Far, Far)); }
+	static TSharedPtr<FJsonObject> Part(const TSharedPtr<FJsonObject>& O, const TCHAR* Field) { const TSharedPtr<FJsonObject>* Is = nullptr; return O && O->TryGetObjectField(Field, Is) ? *Is : nullptr; }
+	static TArray<TSharedPtr<FJsonObject>> Parts(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
+	{
+		TArray<TSharedPtr<FJsonObject>> Out;
+		const FList* L = nullptr;
+		const TSharedPtr<FJsonObject>* Is = nullptr;
+		if (O && O->TryGetArrayField(Field, L)) for (const TSharedPtr<FJsonValue>& V : *L) if (V && V->TryGetObject(Is)) Out.Add(*Is);
+		return Out;
+	}
+	static TArray<FName> Names(const TSharedPtr<FJsonObject>& O, const TCHAR* Field)
+	{
+		TArray<FName> Out;
+		const FList* L = nullptr;
+		FString S;
+		if (O && O->TryGetArrayField(Field, L)) for (const TSharedPtr<FJsonValue>& V : *L) if (V && V->TryGetString(S) && !S.IsEmpty() && S.Len() < NAME_SIZE) Out.AddUnique(FName(*S));
+		return Out;
+	}
+	static void EachSum(const TSharedPtr<FJsonObject>& O, const TCHAR* Field, TFunctionRef<void(const FString&, float)> Do)
+	{
+		double V = 0.0;
+		if (const TSharedPtr<FJsonObject> From = Part(O, Field)) for (const auto& S : From->Values) if (S.Value && S.Value->TryGetNumber(V) && FMath::IsFinite(V)) Do(FString(S.Key), (float)FMath::Clamp(V, 0.0, 1e9));
+	}
+
+	/** The whole numbers of the round's news that go on counting. Knights and landings stay out: the challenges add those up themselves, and would count them twice. */
+	struct FCount { const TCHAR* Field; int32 FRoundNews::* Where; };
+	static const FCount AllCounts[] = {
+		{ TEXT("kills"), &FRoundNews::Kills }, { TEXT("tricks"), &FRoundNews::TricksLanded }, { TEXT("freeUpgrades"), &FRoundNews::FreeUpgrades }, { TEXT("repairs"), &FRoundNews::Repairs }, { TEXT("paid"), &FRoundNews::Paid },
+		{ TEXT("free"), &FRoundNews::Free }, { TEXT("knockedOut"), &FRoundNews::KnockedOut }, { TEXT("peak"), &FRoundNews::Peak }, { TEXT("dropsTaken"), &FRoundNews::DropsTaken } };
+	struct FSum { const TCHAR* Field; float FRoundNews::* Where; };
+	static const FSum AllSums[] = {
+		{ TEXT("seconds"), &FRoundNews::RoundSeconds }, { TEXT("xpEarned"), &FRoundNews::XpEarned }, { TEXT("carDamage"), &FRoundNews::CarDamage }, { TEXT("towerDamage"), &FRoundNews::TowerDamage },
+		{ TEXT("tankLost"), &FRoundNews::TankLost }, { TEXT("carLost"), &FRoundNews::CarLost }, { TEXT("bestTrickWorth"), &FRoundNews::BestTrickWorth } };
+
+	/** What a tower cost, for when it can't be put back. */
+	static int32 CostOf(const FTowerInfo& I, int32 A, int32 B)
+	{
+		int32 Sum = I.BuildXp;
+		for (int32 i = 0; i < 6; ++i) { if (i < A) Sum += I.Upgrades[0][i].XpCost; if (i < B) Sum += I.Upgrades[1][i].XpCost; }
+		return Sum;
+	}
+}
+
+using namespace RoundFile;
+
+FRoundSave& FRoundSave::Get() { static FRoundSave One; return One; }
+FRoundSave::FRoundSave() : File(TEXT("Round"), FSafeFile::IsTest()) {}
+
+// ---------------------------------------------------------------- the file
+
+void FRoundSave::Open()
+{
+	if (bRead) return;
+	bRead = true;
+	FSafeFile::EFound Found;
+	const TSharedPtr<FJsonObject> Root = File.Load(Found);
+	Rounds = Whole(Root, TEXT("rounds"));
+	Held = Part(Root, TEXT("round"));
+}
+
+void FRoundSave::Write()
+{
+	const double From = FPlatformTime::Seconds();
+	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+	Root->SetNumberField(TEXT("version"), 1);
+	Root->SetNumberField(TEXT("rounds"), Rounds);
+	if (Held) Root->SetObjectField(TEXT("round"), Held);
+	bUnsaved = !File.Save(Root);
+	SinceTry = 0.f;
+	WriteMs = (float)((FPlatformTime::Seconds() - From) * 1000.0);
+}
+
+bool FRoundSave::Has(const UProfile& Me) { Open(); return Held && Rounds == Me.Rounds(); }
+bool FRoundSave::IsOf(const ARoundGame& Round) const { return Held && !bLeft && Of.Get() == &Round && Serial == Round.Serial; }
+bool FRoundSave::CanKeep(const ARoundGame& Round) { return Round.HasSetup() && !Round.bQuiet && Round.GetPhase() == ERoundPhase::Ready && Round.Wave() > 0; }
+
+bool FRoundSave::CanWait(const ARoundGame& Round, const UProfile& Me) { return bOn && !Round.IsOver() && (CanKeep(Round) || (IsOf(Round) && Has(Me))); }
+
+void FRoundSave::Keep(const ARoundGame& Round, const UProfile& Me)
+{
+	if (!bOn || !CanKeep(Round)) return;
+	Open();
+	Held = Picture(Round, Me);
+	Rounds = Me.Rounds();
+	Of = &Round; Serial = Round.Serial; bLeft = false;
+	Write();
+}
+
+void FRoundSave::BeforeWave(const ARoundGame& Round) { if (const UProfile* Me = UProfile::Get(&Round)) Keep(Round, *Me); }
+
+void FRoundSave::Watch(const ARoundGame& Round, const UProfile& Me, float RealDt)
+{
+	if (bUnsaved && (SinceTry += RealDt) >= 5.f) Write();
+	// Won, lost, or started over from the F1 menu.
+	if (Held && !bLeft && Of.Get() == &Round && (Round.IsOver() || Serial != Round.Serial)) Forget();
+	const bool bStands = Round.IsPaused() || Round.IsBuilding() || Round.IsPicking(), bTurned = bStands != bStood;
+	bStood = bStands;
+	if (!bOn || !CanKeep(Round)) return;
+	// Writing takes a moment, so it happens when a wave is done and whenever the world stops or goes on between waves.
+	if (bTurned || !IsOf(Round) || Whole(Held, TEXT("wave")) != Round.Wave()) Keep(Round, Me);
+}
+
+void FRoundSave::Forget()
+{
+	Open();
+	const bool bHad = Held.IsValid();
+	Held.Reset(); Of.Reset(); Serial = -1; bLeft = bTravels = false;
+	// Emptied and not deleted: a missing file would send us to the copy from before.
+	if (bHad) Write();
+}
+
+// ---------------------------------------------------------------- what's in it
+
+FName FRoundSave::Word(const TCHAR* Field) const { return RoundFile::Word(Held, Field); }
+TArray<FName> FRoundSave::Towers() const { return Names(Held, TEXT("picked")); }
+int32 FRoundSave::Cleared() const { return Yes(Held, TEXT("endless")) ? Whole(Held, TEXT("extra")) : Whole(Held, TEXT("wave")); }
+
+FString FRoundSave::Line() const { return (Yes(Held, TEXT("endless")) ? TEXT("extra wave ") : TEXT("wave ")) + FString::FromInt(Cleared() + 1); }
+
+namespace
+{
+	FRoundResult ResultOf(const TSharedPtr<FJsonObject>& Held)
+	{
+		const TSharedPtr<FJsonObject> O = Part(Held, TEXT("result"));
+		FRoundResult R;
+		R.Map = Word(Held, TEXT("map")); R.Difficulty = Word(Held, TEXT("difficulty"));
+		R.Waves = Whole(O, TEXT("waves"), 1000); R.Cleared = Whole(O, TEXT("cleared"), R.Waves);
+		R.bMidBoss = Yes(O, TEXT("midBoss")); R.bEndBoss = Yes(O, TEXT("endBoss"));
+		R.Kills = Whole(O, TEXT("kills")); R.Flips = Whole(O, TEXT("flips")); R.Seconds = (float)Num(O, TEXT("seconds"), 0.0, 1e7);
+		return R;
+	}
+}
+
+int32 FRoundSave::Worth(const UProfile& Me) const
+{
+	if (!Held) return 0;
+	return Yes(Held, TEXT("endless")) ? UProfile::PointsForExtra(Whole(Held, TEXT("extra"), 100000), Word(TEXT("difficulty"))) : UProfile::PointsFor(ResultOf(Held), false);
+}
+
+void FRoundSave::CashIn(UProfile& Me)
+{
+	if (Has(Me))
+	{
+		// The same as leaving a round always was: what's cleared pays. The win before an endless round is paid already.
+		if (Yes(Held, TEXT("endless"))) Me.FinishEndless(Word(TEXT("map")), Word(TEXT("difficulty")), Whole(Held, TEXT("extra"), 100000));
+		else Me.FinishRound(ResultOf(Held));
+	}
+	Forget();
+}
+
+TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile& Me)
+{
+	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+	// ---- what the menus gave the round, and what it is at
+	Put(O, TEXT("map"), R.MapName()); Put(O, TEXT("difficulty"), R.Difficulty);
+	Put(O, TEXT("driver"), R.Setup.Driver); Put(O, TEXT("acting"), R.Acting);
+	Put(O, TEXT("car"), R.Buggy ? R.Buggy->Model().Name : R.Setup.Car); // the F1 menu may have switched it
+	PutNames(O, TEXT("picked"), R.Setup.Towers); PutNames(O, TEXT("kinds"), R.Kinds);
+	const TSharedRef<FJsonObject> Levels = MakeShared<FJsonObject>();
+	for (const TPair<FName, int32>& L : R.Setup.Levels) Levels->SetNumberField(L.Key.ToString(), L.Value);
+	O->SetObjectField(TEXT("levels"), Levels);
+	Put(O, TEXT("mode"), R.PlayedMode);
+	O->SetNumberField(TEXT("wave"), R.WaveNow);
+	O->SetBoolField(TEXT("endless"), R.bEndless); O->SetNumberField(TEXT("extra"), R.ExtraCleared());
+	O->SetNumberField(TEXT("seed"), R.RoundSeed); O->SetNumberField(TEXT("dice"), R.Dice.GetCurrentSeed()); O->SetNumberField(TEXT("lootDice"), R.Chests->Dice.GetCurrentSeed());
+	O->SetNumberField(TEXT("xp"), R.Xp); Put(O, TEXT("xpBank"), R.XpBank);
+	Put(O, TEXT("tank"), R.TankHealth); Put(O, TEXT("tankMax"), R.TankMax);
+	Put(O, TEXT("carHealth"), R.Health); Put(O, TEXT("repairWait"), R.RepairWait());
+
+	// ---- towers
+	FList All;
+	for (const ATowerActor* T : R.Towers)
+	{
+		if (!T || !T->Info || !T->Site) continue;
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		Put(One, TEXT("kind"), T->Info->Name); One->SetNumberField(TEXT("square"), T->Site->Id); PutPlace(One, T->Site->Where);
+		One->SetNumberField(TEXT("a"), T->Tier[0]); One->SetNumberField(TEXT("b"), T->Tier[1]);
+		Put(One, TEXT("bar"), T->Bar); One->SetBoolField(TEXT("free"), T->bFree);
+		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
+		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsKnockedOut());
+		All.Add(MakeShared<FJsonValueObject>(One));
+	}
+	O->SetArrayField(TEXT("towers"), All);
+
+	// ---- the car's weapons and effects, in the order of their places
+	const FLoadout& Load = R.Weapons->Load;
+	const auto Carried = [&O](const TCHAR* Field, const TArray<FCarried>& List)
+	{
+		FList L;
+		for (const FCarried& C : List) { const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>(); Put(One, TEXT("name"), C.Name); One->SetNumberField(TEXT("level"), C.Level); L.Add(MakeShared<FJsonValueObject>(One)); }
+		O->SetArrayField(Field, L);
+	};
+	Carried(TEXT("weapons"), Load.Weapons); Carried(TEXT("effects"), Load.Effects);
+	PutNames(O, TEXT("merged"), Load.Merged.Array());
+	Put(O, TEXT("cameWith"), R.CarInfo.StartingWeapon); O->SetNumberField(TEXT("ballHits"), R.Weapons->BallHits);
+	PutSums<FName>(O, TEXT("dealt"), R.Weapons->Dealt, [](const FName& N) { return N.ToString(); });
+
+	// ---- what lies around: chests, stars, and a chest that is open
+	FList Boxes, Stars, Signs;
+	for (const FChest& C : R.Chests->Boxes)
+	{
+		if (C.bLeaving) continue;
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		PutPlace(One, C.At); One->SetBoolField(TEXT("jump"), C.bJump); One->SetBoolField(TEXT("gold"), C.bGold); Put(One, TEXT("left"), R.Chests->SecondsLeft(C));
+		Boxes.Add(MakeShared<FJsonValueObject>(One));
+	}
+	for (int32 i = 0; i < FMath::Min(R.Drops.Num(), 300); ++i)
+	{
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		PutPlace(One, R.Drops[i].At); Put(One, TEXT("xp"), R.Drops[i].Xp); Put(One, TEXT("age"), R.Drops[i].Age);
+		Stars.Add(MakeShared<FJsonValueObject>(One));
+	}
+	if (R.Chests->bPicking) for (const FOffer& S : R.Chests->Signs)
+	{
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		Put(One, TEXT("name"), S.Name); One->SetBoolField(TEXT("effect"), S.bEffect); One->SetNumberField(TEXT("from"), S.From); One->SetNumberField(TEXT("to"), S.To); One->SetNumberField(TEXT("rarity"), S.Rarity);
+		Put(One, TEXT("leadsTo"), S.LeadsTo); One->SetBoolField(TEXT("completes"), S.bCompletes);
+		Signs.Add(MakeShared<FJsonValueObject>(One));
+	}
+	O->SetArrayField(TEXT("chests"), Boxes); O->SetArrayField(TEXT("stars"), Stars); O->SetArrayField(TEXT("signs"), Signs);
+	O->SetBoolField(TEXT("goldSigns"), Signs.Num() && R.Chests->bOpenGold);
+
+	// ---- what the end of the round talks about
+	const TSharedRef<FJsonObject> News = MakeShared<FJsonObject>();
+	for (const FCount& C : AllCounts) News->SetNumberField(C.Field, R.News.*C.Where);
+	for (const FSum& S : AllSums) Put(News, S.Field, R.News.*S.Where);
+	News->SetStringField(TEXT("bestTrick"), R.News.BestTrick);
+	PutSums<FString>(News, TEXT("tankBy"), R.News.TankBy, [](const FString& N) { return N; });
+	PutSums<FString>(News, TEXT("carBy"), R.News.CarBy, [](const FString& N) { return N; });
+	PutSums<FString>(News, TEXT("towerBy"), R.News.TowerBy, [](const FString& N) { return N; });
+	PutSums<FName>(News, TEXT("doneBy"), R.News.DoneBy, [](const FName& N) { return N.ToString(); });
+	O->SetObjectField(TEXT("news"), News);
+
+	// ---- what it pays if nobody ever comes back to it
+	const FRoundResult Pays = UProfile::Read(R, R.MapName());
+	const TSharedRef<FJsonObject> Result = MakeShared<FJsonObject>();
+	Result->SetNumberField(TEXT("cleared"), Pays.Cleared); Result->SetNumberField(TEXT("waves"), Pays.Waves);
+	Result->SetBoolField(TEXT("midBoss"), Pays.bMidBoss); Result->SetBoolField(TEXT("endBoss"), Pays.bEndBoss);
+	Result->SetNumberField(TEXT("kills"), Pays.Kills); Result->SetNumberField(TEXT("flips"), Pays.Flips); Put(Result, TEXT("seconds"), Pays.Seconds);
+	O->SetObjectField(TEXT("result"), Result);
+	return O;
+}
+
+// ---------------------------------------------------------------- back into the game
+
+bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
+{
+	if (!Has(Me)) return false;
+	const TSharedPtr<FJsonObject> O = Held;
+	const FName Mode = Word(TEXT("mode"));
+	const bool bEndless = Yes(O, TEXT("endless"));
+	const int32 Wave = Whole(O, TEXT("wave"), 100000);
+	{
+		const FGameData& Now = FGameData::Get();
+		const int32 Last = Now.Waves(Mode, R.MapName()).Num();
+		if (Word(TEXT("map")) != R.MapName() || !Now.Difficulties.Contains(Word(TEXT("difficulty"))) || !Now.Table("cars").Find(Word(TEXT("car"))) || !Now.Table("drivers").Find(Word(TEXT("driver"))) || !Last || (!bEndless && (Wave < 1 || Wave >= Last))) return false;
+	}
+
+	// First a new round like any other, then everything that is different.
+	FRoundSetup S;
+	S.Map = R.MapName(); S.Difficulty = Word(TEXT("difficulty")); S.Car = Word(TEXT("car")); S.Driver = Word(TEXT("driver")); S.Towers = Towers();
+	const TSharedPtr<FJsonObject> Levels = Part(O, TEXT("levels"));
+	for (const FName P : UProfile::Parts()) S.Levels.Add(P, Whole(Levels, *P.ToString(), UProfile::MostLevels));
+	const FName ModeWas = ARoundGame::Mode;
+	ARoundGame::Mode = Mode;
+	R.UseSetup(S);
+	R.Restart();
+	ARoundGame::Mode = ModeWas; // F1 decides about the next round, not this one
+	const FGameData& D = FGameData::Get(); // not earlier: a restart reads the tables again
+	const double Now = R.Surfers->Clock();
+
+	R.RoundSeed = Whole(O, TEXT("seed"), MAX_int32, MIN_int32);
+	R.Dice.Initialize(Whole(O, TEXT("dice"), MAX_int32, MIN_int32)); R.Chests->Dice.Initialize(Whole(O, TEXT("lootDice"), MAX_int32, MIN_int32));
+	if (TArray<FName> Kinds = Names(O, TEXT("kinds")); Kinds.Num()) { Kinds.RemoveAll([&D](FName K) { return !D.Tower(K) || !D.Tower(K)->bReady; }); if (Kinds.Num()) R.Kinds = Kinds; }
+
+	// ---- the driver, and Kevin's driver of the day
+	if (const FName Who = Word(TEXT("acting")); S.Driver == "Kevin" && D.Table("drivers").Find(Who)) R.Acting = Who;
+	R.TakeCar();
+
+	// ---- weapons and effects
+	FLoadout& Load = R.Weapons->Load;
+	if (const FName First = Word(TEXT("cameWith")); Load.Weapon(First)) R.CarInfo.StartingWeapon = First;
+	R.Weapons->Start(R.CarInfo.StartingWeapon);
+	const auto Carried = [&O](const TCHAR* Field, int32 Places, TFunctionRef<int32(FName)> Most)
+	{
+		TArray<FCarried> Out;
+		for (const TSharedPtr<FJsonObject>& One : Parts(O, Field))
+			if (const FName N = RoundFile::Word(One, TEXT("name")); Out.Num() < Places && !Out.ContainsByPredicate([N](const FCarried& C) { return C.Name == N; }))
+				if (const int32 Top = Most(N)) Out.Add({ N, FMath::Clamp(Whole(One, TEXT("level"), 100), 1, Top) });
+		return Out;
+	};
+	Load.Weapons = Carried(TEXT("weapons"), FMath::RoundToInt(D.Rule("WeaponSlots")), [&Load](FName N) { return Load.Weapon(N) ? FLoadout::MostWeaponLevel(N) : 0; });
+	Load.Effects = Carried(TEXT("effects"), FMath::RoundToInt(D.Rule("EffectSlots")), [&Load, &D](FName N) { return Load.Effect(N) ? FMath::RoundToInt(D.Rule("EffectMaxLevel")) : 0; });
+	if (Load.Weapons.IsEmpty()) Load.Weapons = { { R.CarInfo.StartingWeapon, 1 } };
+	Load.Merged.Append(Names(O, TEXT("merged")));
+	R.Weapons->BallHits = Whole(O, TEXT("ballHits"));
+	EachSum(O, TEXT("dealt"), [&R](const FString& N, float V) { R.Weapons->Dealt.Add(FName(*N), V); });
+	R.SeatDriver(); // adds everything up and bolts it onto the car
+
+	// ---- towers. One that has no place or no kind any more gives its XP back
+	int32 Back = 0;
+	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("towers")))
+	{
+		const FTowerInfo* I = D.Tower(RoundFile::Word(One, TEXT("kind")));
+		if (!I) continue;
+		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32);
+		const FVector At = Place(One);
+		// By place first, because squares can be numbered anew.
+		int32 Site = R.Roads.Sites.IndexOfByPredicate([&At](const FTowerSite& T) { return FVector::Dist2D(T.Where, At) < 300.0; });
+		if (Site == INDEX_NONE) Site = R.Roads.Sites.IndexOfByPredicate([Id, &At](const FTowerSite& T) { return T.Id == Id && FVector::Dist2D(T.Where, At) < 3000.0; });
+		if (Site == INDEX_NONE || R.TowerAt(Site) || !I->bReady) { Back += CostOf(*I, Want[0], Want[1]); continue; }
+		const FTowerSite& Square = R.Roads.Sites[Site];
+		ATowerActor* T = R.GetWorld()->SpawnActor<ATowerActor>(Square.Where, FRotator(0, Square.Yaw, 0));
+		if (!T) { Back += CostOf(*I, Want[0], Want[1]); continue; }
+		T->Build(&R, I->Name, &Square, R.Towers.Num());
+		R.Towers.Add(T);
+		// The shorter path first, or the longer one would close it.
+		const int32 First = Want[0] <= Want[1] ? 0 : 1;
+		for (const int32 Path : { First, 1 - First }) while (T->Tier[Path] < Want[Path] && T->CanUpgrade(Path)) T->Upgrade(Path);
+		T->bFree = Yes(One, TEXT("free")); T->Bar = (float)Num(One, TEXT("bar"), 0.0, FMath::Max(T->BarSize(), 0.f));
+		T->Earned = (float)Num(One, TEXT("earned"), 0.0, 1e9); T->EarnedAtWaveStart = (float)Num(One, TEXT("earnedAtStart"), 0.0, 1e9); T->EarnedLastWave = (float)Num(One, TEXT("earnedLast"), 0.0, 1e9);
+		if (Yes(One, TEXT("out"))) T->HurtTower(T->MaxHealth * 2.f);
+		else T->Health = (float)Num(One, TEXT("health"), 1.0, T->MaxHealth, T->MaxHealth);
+	}
+	R.LinkTowers();
+
+	// ---- where the round is
+	R.bEndless = bEndless;
+	R.WaveNow = bEndless ? R.UsualWaves + Whole(O, TEXT("extra"), 100000) : Wave;
+	if (bEndless) R.AddExtraWave();
+	R.Xp = Whole(O, TEXT("xp")) + Back; R.XpBank = (float)Num(O, TEXT("xpBank"), 0.0, 1.0);
+	R.TankHealth = FMath::Max((float)(Num(O, TEXT("tank"), 1.0, 1e9, R.TankMax) / Num(O, TEXT("tankMax"), 1.0, 1e9, R.TankMax)) * R.TankMax, 1.f);
+	R.TankHealth = FMath::Min(R.TankHealth, R.TankMax);
+	if (R.WaterTank) R.WaterTank->SetLook(R.TankLook());
+	R.Health = (float)Num(O, TEXT("carHealth"), 1.0, R.MaxHealth, R.MaxHealth);
+	R.RepairReady = Now + Num(O, TEXT("repairWait"), 0.0, 1000.0);
+
+	// ---- what the end of the round talks about
+	const TSharedPtr<FJsonObject> News = Part(O, TEXT("news"));
+	for (const FCount& C : AllCounts) R.News.*C.Where = Whole(News, C.Field);
+	for (const FSum& X : AllSums) R.News.*X.Where = (float)Num(News, X.Field, 0.0, 1e9);
+	R.News.BestTrick = Text(News, TEXT("bestTrick"));
+	EachSum(News, TEXT("tankBy"), [&R](const FString& N, float V) { R.News.TankBy.Add(N, V); });
+	EachSum(News, TEXT("carBy"), [&R](const FString& N, float V) { R.News.CarBy.Add(N, V); });
+	EachSum(News, TEXT("towerBy"), [&R](const FString& N, float V) { R.News.TowerBy.Add(N, V); });
+	EachSum(News, TEXT("doneBy"), [&R](const FString& N, float V) { R.News.DoneBy.Add(FName(*N), V); });
+
+	// ---- what lay around
+	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("chests")))
+	{
+		R.Chests->Drop(Place(One), Yes(One, TEXT("jump")));
+		R.Chests->Boxes.Last().bGold = Yes(One, TEXT("gold")); R.Chests->Boxes.Last().Until = Now + Num(One, TEXT("left"), 0.0, 1000.0);
+	}
+	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("stars"))) { const FVector At = Place(One); R.Drops.Add({ At, (float)Num(One, TEXT("xp"), 0.0, 10000.0), (float)Num(One, TEXT("age"), 0.0, 1000.0), -1.f, At }); }
+	for (const TSharedPtr<FJsonObject>& One : Parts(O, TEXT("signs")))
+	{
+		FOffer F;
+		F.Name = RoundFile::Word(One, TEXT("name")); F.bEffect = Yes(One, TEXT("effect")); F.LeadsTo = RoundFile::Word(One, TEXT("leadsTo")); F.bCompletes = Yes(One, TEXT("completes"));
+		F.From = Whole(One, TEXT("from"), 10); F.To = Whole(One, TEXT("to"), 10, 1); F.Rarity = Whole(One, TEXT("rarity"), 2);
+		if (F.bEffect ? Load.Effect(F.Name) != nullptr : Load.Weapon(F.Name) != nullptr) R.Chests->Signs.Add(F);
+	}
+	if (R.Chests->Signs.Num())
+	{
+		// The same three signs as before, so nobody leaves to roll them again.
+		for (const FOffer& F : R.Chests->Signs) for (const FName N : { F.Name, F.LeadsTo }) R.Weapons->Preload(N);
+		R.Chests->bOpenGold = Yes(O, TEXT("goldSigns")); R.Chests->bPicking = true;
+		R.Freeze(true);
+		R.Noise2D("LootOpen");
+	}
+	Of = &R; Serial = R.Serial; bLeft = bTravels = false;
+	return true;
+}
+
+// ---------------------------------------------------------------- trying things out
+
+FString FRoundSave::Told(const UProfile& Me)
+{
+	if (!Has(Me)) return TEXT("nothing");
+	return FString::Printf(TEXT("%s, %s, %d towers, %d weapons, %d XP, %s in %.1f ms"), *Word(TEXT("map")).ToString(), *Line(), Parts(Held, TEXT("towers")).Num(), Parts(Held, TEXT("weapons")).Num(), Whole(Held, TEXT("xp")), bUnsaved ? TEXT("NOT written") : TEXT("written"), WriteMs);
+}
+
+FString FRoundSave::Compare(ARoundGame& Round, const UProfile& Me)
+{
+	if (!bOn || !CanKeep(Round)) return TEXT("Only between waves, after the first one");
+	Keep(Round, Me);
+	const TSharedPtr<FJsonObject> Was = Held;
+	if (!Load(Round, Me)) return TEXT("This round can't be loaded");
+	Keep(Round, Me);
+	FString Off;
+	for (const auto& F : Was->Values) if (const TSharedPtr<FJsonValue> New = Held->TryGetField(FString(F.Key)); !New || !FJsonValue::CompareEqual(*F.Value, *New)) Off += (Off.IsEmpty() ? TEXT("") : TEXT(", ")) + FString(F.Key);
+	return Off;
+}
+
+void FRoundSave::Example(ARoundGame& R)
+{
+	if (!R.HasSetup()) return;
+	R.SkipTo(FMath::Min(4, R.WaveCount()));
+	R.Xp += 5000;
+	for (int32 i = 0; i < R.Kinds.Num() && i < R.Roads.Sites.Num(); ++i)
+	{
+		ATowerActor* T = R.TowerAt(i);
+		if (!T) T = R.Build(i, R.Kinds[i]);
+		if (!T) continue;
+		while (T->Tier[1] < i % 3 && T->CanUpgrade(1)) T->Upgrade(1);
+		while (T->Tier[0] < i + 1 && T->CanUpgrade(0)) T->Upgrade(0);
+		T->Feed(T->BarSize() * .4f);
+	}
+	if (R.Towers.Num() > 1) { R.Towers[0]->HurtTower(R.Towers[0]->MaxHealth * .5f); R.Towers[1]->HurtTower(R.Towers[1]->MaxHealth * 2.f); }
+	R.LinkTowers();
+	int32 Level = 1;
+	for (const FName N : { FName("SharkPack"), FName("BeachBall"), FName("FireTrail") }) R.Weapons->Load.Give(N, Level++ % 3 + 1);
+	for (int32 i = 0; i < 2 && i < R.Weapons->Load.EffectNames().Num(); ++i) R.Weapons->Load.Give(R.Weapons->Load.EffectNames()[i], i + 1);
+	R.Weapons->Refresh();
+	R.Xp = 777;
+	R.HurtTank(R.TankMax * .3f, R.WaterTank ? R.WaterTank->GetActorLocation() : FVector::ZeroVector);
+	R.HurtCar(R.MaxHealth * .25f);
+	R.Chests->DropAhead();
+}
+
+#endif
