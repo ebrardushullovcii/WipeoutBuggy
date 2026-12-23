@@ -101,12 +101,44 @@ def pinched(arm,f):
  a=tau*(f-1)/12;k=sin(2*a);h=abs(sin(a))
  pose(arm,(-6,16+3*k,8*sin(a)),(.10,0,0),(-6,-10,0),(-6,-10+3*k,6*sin(a)),(16,-6,16),
   ua=((-.72,-.15+.45*sin(a),.55+.35*cos(a)),(.86,-.10-.45*sin(a),.30-.35*cos(a))),fa=((-.62,-.30+.4*cos(a),.66),(.72,-.30-.4*cos(a),.52)),th=((-.74,-.52,-.30+.14*k),(.10,-.10*(1-h),-.99)),ca=((-.72,-.42,-.50+.30*k),(.02,.16*(1-h)+.04,-.98)),foot=((-10+18*k,0,-24),(12*h,0,10)))
-CLIPS={'Surfer_Spun':(25,spun,2),'Surfer_Bubble':(49,bubbled,3),'Surfer_Dropped':(13,dropped,1),'Surfer_Blasted':(13,blasted,1),'Surfer_HotFeet':(13,hotfeet,1),'Surfer_Loud':(25,loud,1),'Surfer_Dance_Point':(49,point,2),'Surfer_Dance_Swim':(49,swim,2),'Surfer_Dance_Twist':(25,twist,1),'Surfer_Dragged':(25,dragged,1),'Surfer_Swatted':(25,swatted,1),'Surfer_Clawed':(25,clawed,1),'Surfer_Swirled':(25,swirled,1),'Surfer_Flushed':(25,flushed,1),'Surfer_Pecked':(13,pecked,1),'Surfer_Pinched':(13,pinched,1)}
-FILE='surfer-actions';LOOPS=tuple(c for c in CLIPS if c!='Surfer_Flushed');LIMIT={'Kip':12000}
+def headshift(arm,dz,dy=0):
+ # head and neck up or down between the shoulders, in metres
+ p=arm.pose.bones['neck'];p.location+=p.bone.matrix_local.to_3x3().transposed()@V((0,dy,dz))
+def bonked(arm,f):
+ # the flamingo got him right on the top of the head: down between the shoulders, up like a cork, and little birds. Plays once
+ t=f-1;h=ease([(0,0),(2,-.17),(6,-.15),(9,.13),(12,-.05),(15,.03),(18,0),(24,0)],t);k=ease([(0,0),(2,1),(6,.9),(10,-.25),(14,.1),(24,0)],t);w=sin(t*.9)*smoothstep(9,14,t)*(1-smoothstep(21,24,t));u=smoothstep(0,2,t)*(1-smoothstep(7,12,t))
+ pose(arm,(3*k,4*w,5*w),(0,0,0),(4*k,3*w,0),(-3*k,5*w,0),(8*k,13*w,16*w),
+  ua=((-.45-.50*u,-.10,-.88+.80*u),(.45+.50*u,-.10,-.88+.80*u)),fa=((-.25-.55*u,-.35+.30*u,-.80+.95*u),(.25+.55*u,-.35+.30*u,-.80+.95*u)),
+  th=((-.18-.38*u,-.10-.30*u,-1),(.18+.38*u,-.10-.30*u,-1)),ca=((-.04-.02*u,.12+.30*u,-1),(.04+.02*u,.12+.30*u,-1)),foot=((0,0,-10-16*u),(0,0,10+16*u)))
+ headshift(arm,h)
+def sawn(arm,f):
+ # his board has just become two boards, and he has a foot on each. Stands across it. Goes with Half_Drift
+ a=tau*(f-1)/24;q=sin(a);c=cos(a);o=.035*q
+ pose(arm,(0,6*sin(2*a),-90),(0,0,0),(10+4*q,0,0),(12+5*q,8*sin(2*a+.5),0),(-16+6*c,0,22*q),
+  ua=((-.80,-.30*c,.50+.45*q),(.80,.30*c,.50-.45*q)),fa=((-.62,-.55*cos(a-.7),.58+.6*sin(a-.7)),(.62,.55*cos(a-.7),.58-.6*sin(a-.7))),
+  th=((-.90-o,-.06,-.42+o),(.90+o,-.06,-.42+o)),ca=((-.80-o,.03,-.58+o),(.80+o,.03,-.58+o)),foot=((0,24,-10),(0,-24,10)))
+def shiver(arm,f):
+ # hugs himself and hops from one cold foot to the other
+ a=tau*(f-1)/12;q=sin(a);l,r=max(0,q),max(0,-q);j=sin(4*a)
+ pose(arm,(10,5*q,4*j),(.012*j,0,0),(12,0,0),(14,0,3*j),(8,4*j,9*q),
+  ua=((-.52,-.62,-.62+.03*j),(.52,-.62,-.62-.03*j)),fa=((.86,-.38,.30+.05*j),(-.86,-.40,.12-.05*j)),th=((.06,-.42*r-.24,-.95),(-.06,-.42*l-.24,-.95)),ca=((-.10,.52*r+.26,-.92),(.10,.52*l+.26,-.92)),foot=((18*r,0,8),(18*l,0,-8)))
+def frozen(arm,f):
+ # stopped in the middle of running away. Only the eyebrows were still warm. Goes inside IceBlock
+ a=tau*(f-1)/24;w=max(0,sin(a))*sin(8*a)
+ pose(arm,(12,-5+.8*w,0),(.018*w,.02,0),(4,0,10),(4,0,8),(-10,5,-18),
+  ua=((-.72,-.20,.42),(.72,.25,.10)),fa=((-.18,-.42,.90),(.10,-.55,.82)),th=((-.24,-.86,-.42),(.16,.16,-.98)),ca=((-.08,.32,-.94),(.06,.42,-.90)),foot=((-8,0,-8),(24,0,8)))
+def scurry(arm,f):
+ # now he knows what it is like: on all fours, zigzag, like an ant under a magnifying glass. Moves towards -Y
+ a=tau*(f-1)/8;q=sin(a);c=cos(a);z=sin(a+.5)
+ pose(arm,(80,3*q,9*q),(0,0,0),(-4,0,7*c),(-8,0,8*c),(-62,0,14*sin(a)),
+  ua=((-.50,-.82,.34*q),(.50,-.82,-.34*q)),fa=((-.10,-.95,.16*q-.25*max(0,c)),(.10,-.95,-.16*q-.25*max(0,-c))),
+  th=((-.60,-.66,-.40-.34*q),(.60,-.66,-.40+.34*q)),ca=((-.16,-.86,-.46+.20*max(0,c)),(.16,-.86,-.46+.20*max(0,-c))),foot=((-30,0,-14),(-30,0,14)))
+CLIPS={'Surfer_Spun':(25,spun,2),'Surfer_Bubble':(49,bubbled,3),'Surfer_Dropped':(13,dropped,1),'Surfer_Blasted':(13,blasted,1),'Surfer_HotFeet':(13,hotfeet,1),'Surfer_Loud':(25,loud,1),'Surfer_Dance_Point':(49,point,2),'Surfer_Dance_Swim':(49,swim,2),'Surfer_Dance_Twist':(25,twist,1),'Surfer_Dragged':(25,dragged,1),'Surfer_Swatted':(25,swatted,1),'Surfer_Clawed':(25,clawed,1),'Surfer_Swirled':(25,swirled,1),'Surfer_Flushed':(25,flushed,1),'Surfer_Pecked':(13,pecked,1),'Surfer_Pinched':(13,pinched,1),'Surfer_Bonked':(25,bonked,1),'Surfer_Sawn':(25,sawn,1),'Surfer_Shiver':(13,shiver,1),'Surfer_Frozen':(25,frozen,1),'Surfer_Scurry':(9,scurry,1)}
+FILE='surfer-actions';LOOPS=tuple(c for c in CLIPS if c not in('Surfer_Flushed','Surfer_Bonked'));LIMIT={'Kip':12000}
 FREE=('Surfer_Spun','Surfer_Bubble','Surfer_Dropped','Surfer_Blasted','Surfer_Clawed','Surfer_Swirled','Surfer_Flushed')   # root at the middle of the body
 PRE='surf';MASTER='/surfers/surfer.blend';VIEW=2.6;MID=.9
 # clips that touch the ground, and how high the lowest point is in each frame
-GROUND={'Surfer_Pecked':lambda f:.07*abs(sin(tau*(f-1)/12)),'Surfer_Pinched':lambda f:.13*abs(sin(tau*(f-1)/12)),'Breaker_Clawed':lambda f:.03*abs(sin(tau*(f-1)/12)),'Breaker_Pecked':lambda f:0,'Breaker_Pinched':lambda f:.05*abs(sin(tau*(f-1)/12)),'Surfer_HotFeet':lambda f:.09*abs(sin(tau*(f-1)/12)),'Surfer_Loud':lambda f:0,'Surfer_Dance_Point':lambda f:0,'Surfer_Dance_Swim':lambda f:0,'Surfer_Dance_Twist':lambda f:0,'Surfer_Swatted':lambda f:0,'Surfer_Dragged':lambda f:.01+.09*abs(sin(2*tau*(f-1)/24)),
+GROUND={'Surfer_Bonked':lambda f:0,'Surfer_Sawn':lambda f:.085,'Surfer_Shiver':lambda f:.03*abs(sin(tau*(f-1)/12)),'Surfer_Frozen':lambda f:.05,'Surfer_Scurry':lambda f:.03*abs(sin(tau*(f-1)/8)),'Breaker_Bonked':lambda f:0,'Breaker_Sawn':lambda f:0,'Breaker_Shiver':lambda f:0,'Breaker_Frozen':lambda f:.05,'Breaker_Tan':lambda f:0,'Surfer_Pecked':lambda f:.07*abs(sin(tau*(f-1)/12)),'Surfer_Pinched':lambda f:.13*abs(sin(tau*(f-1)/12)),'Breaker_Clawed':lambda f:.03*abs(sin(tau*(f-1)/12)),'Breaker_Pecked':lambda f:0,'Breaker_Pinched':lambda f:.05*abs(sin(tau*(f-1)/12)),'Surfer_HotFeet':lambda f:.09*abs(sin(tau*(f-1)/12)),'Surfer_Loud':lambda f:0,'Surfer_Dance_Point':lambda f:0,'Surfer_Dance_Swim':lambda f:0,'Surfer_Dance_Twist':lambda f:0,'Surfer_Swatted':lambda f:0,'Surfer_Dragged':lambda f:.01+.09*abs(sin(2*tau*(f-1)/24)),
  'Breaker_HotFeet':lambda f:.22*abs(sin(tau*(f-1)/24)),'Breaker_Headbang':lambda f:0,'Breaker_Ballet':lambda f:0,'Breaker_Swatted':lambda f:0,'Breaker_Dragged':lambda f:.01+.04*abs(sin(2*tau*(f-1)/24))}
 def lowest(arm):
  import numpy as np
@@ -139,13 +171,18 @@ def save():
   for o in bpy.data.objects:
    if o.type in('MESH','ARMATURE') and (o==arm or o.parent==arm):o.select_set(True)
   bpy.ops.export_scene.gltf(filepath=ROOT+'/%s.glb'%FILE,export_format='GLB',use_selection=True,export_animation_mode='NLA_TRACKS',export_force_sampling=True,export_image_format='JPEG')
-  # small check pictures, three frames of each clip
-  for o in list(bpy.data.objects):
-   if o.type in('LIGHT','CAMERA'):bpy.data.objects.remove(o)
-   elif o.type in('MESH','CURVE') and o.parent!=arm:o.hide_render=True
-  bpy.context.scene.world=bpy.data.worlds.new('w');studio();i=0
-  for n,(k,fn,st_) in CLIPS.items():
-   if len(ARGS)>1 and n not in ARGS[1:]:continue   # name clips to look at only those
-   play(n)
-   for f in(1,k//4+1,k//2+1):bpy.context.scene.frame_set(f);snapshot(PRE+'_%02d'%i,25,8,(0,0,.1 if n in FREE else MID),VIEW,(300,340),6);i+=1
+  # name clips to look at them: three frames of each go side by side into work/scene_look_<FILE>.blend, and draft.py draws that
+  L=[n for n in CLIPS if n in ARGS[1:]]
+  if not L:return
+  kids=[o for o in bpy.data.objects if o.type=='MESH' and (o.parent==arm or o.find_armature()==arm) and not o.hide_render];out=[]
+  for r,n in enumerate(L):
+   play(n);k=CLIPS[n][0]
+   for c,f in enumerate((1,k//4+1,k//2+1)):
+    bpy.context.scene.frame_set(f);bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();i=r*3+c;M=Matrix.Translation(((i%6)*VIEW*.62,0,-(i//6)*VIEW*.80+(MID if n in FREE else 0)))@T(r=(8,0,0))@T(r=(0,0,-25))
+    for o in kids:m=bpy.data.meshes.new_from_object(o.evaluated_get(dg));m.transform(M@o.matrix_world);out.append(m)
+  for o in list(bpy.data.objects):bpy.data.objects.remove(o)
+  bpy.context.scene.world=bpy.data.worlds.new('w');collection('look');studio();S_=bpy.context.scene
+  for m in out:COL.objects.link(bpy.data.objects.new('v',m))
+  R_=(len(L)*3-1)//6+1;c=bpy.data.cameras.new('look');c.type='ORTHO';c.ortho_scale=VIEW*3.75;o=bpy.data.objects.new('look',c);COL.objects.link(o);S_.camera=o;o.location=(VIEW*1.55,-40,MID-(R_-1)*VIEW*.40);o.rotation_euler=(pi/2,0,0);c.clip_end=200
+  S_.render.resolution_x=1800;S_.render.resolution_y=int(1800*R_*.80/3.75);bpy.ops.wm.save_as_mainfile(filepath=ROOT+'/work/scene_look_%s.blend'%FILE,compress=False)
 if ARGS and ARGS[0]=='save' and 'BREAKERS' not in globals():save()
