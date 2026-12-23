@@ -6,13 +6,13 @@ A tower on a slope used to stand on a plain block. Now it stands on the base of 
 
 ## Switch it on
 
-The code is for the branch `next`, as it was at `c2bc8fe` on 23 December.
+The code is for the branch `next`, written at `c2bc8fe` on 23 December. Both patches also apply cleanly at `4526347`, later that evening.
 
 1. **Get the models:** the folder `art/tower-bases` from this branch.
 2. **Apply the first patch.** The second one, for merged towers, is optional and goes on top.
    ```
-   git -c core.autocrlf=false apply --3way docs/tower-bases/1-bases.patch
-   git -c core.autocrlf=false apply --3way docs/tower-bases/2-wide.patch
+   git -c core.autocrlf=false apply --3way --ignore-whitespace docs/tower-bases/1-bases.patch
+   git -c core.autocrlf=false apply --3way --ignore-whitespace docs/tower-bases/2-wide.patch
    ```
 3. **Build:** `Game\Tools\Build.ps1`
 4. **Import the models:** `Game\Tools\Import-Bases.ps1`. `Import-Art.ps1` has to have run once before. The export needs Blender. On a computer without it, run `python Game/Tools/export_bases.py -- art Game/ArtCache/bases` somewhere else with Blender 5.3 as a Python module, copy that folder over, and use `-Step import`.
@@ -53,7 +53,8 @@ Until now a merged tower on a slope stood as low as the lower one of its two hal
 - **When:** one of the two has a base, and the ground under the 30 × 12 m is more than 60 cm uneven. Otherwise everything is as before.
 - **How high:** 12 cm above the highest ground under it.
 - **How deep it has to be,** measured at 4,000 random pairs on each map that the game would allow: 6.2 m is enough for 96% on the coast, 95% in Redwater and 98% at the dam. The rest get stretched.
-- **Snow Globe** is a little bigger than the others, so its base is 4% longer and 10% wider.
+- **Seven of them have a sign or something else that sticks out,** so their base is moved or stretched to reach under it. Wacky Walter's gets the longest, 39 m. The numbers are in `FootprintOf()` in `TowerBase.cpp`, measured on the models.
+- **Go With The Flow and Good Coach, Bad Coach** aren't in the list yet, because they aren't in `merged_towers.csv` yet either. They'd get the plain 30 × 12 m.
 - **Flume of Doom** never gets one, because nobody could reach the ramp up there.
 - **Without the wide models** it's a wide plain block.
 
