@@ -6,19 +6,77 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 | Package | What | Size |
 |---|---|---:|
+| **`tools.patch`** | **All changes to the import scripts that `next` doesn't have yet, in one patch. Apply it first** | |
+| **`newest/ArtCache`** | Tank Topps with his shirts, Clamantha with Mr. Please, the lawnmower, the bumper car, the swan boat, the stretch limo, the bases for slopes, and what merged towers do to big enemies | 306 MB |
+| **`merged-towers/ArtCache`** | All fourteen merged towers, already baked, now with Max Volume's two, the foam hats and the frozen tongues | 771 MB |
+| **`finale`** | `finale-baked.zip`, now with the four new cars' surfboards and the hay bale | 68 MB |
+| `surprises/ArtCache` | The runaway chest and the nine hats for the water tank | 14 MB |
 | `ArtCache` | Gurgle, Glare, Whistler with his lifeguards, and the newer surfers | 213 MB |
-| `max-volume/ArtCache` | Max Volume. **Apply his patch before the import** | 34 MB |
-| `merged-towers/ArtCache` | All twelve merged towers, already baked | 695 MB |
-| `weapons/ArtCache` | The evolutions, weapon merges, effect charms, enemy karts, finds, the giant scoop, and weapons 5 to 8. **Apply the patch before you bake** | 642 MB |
+| `max-volume/ArtCache` | Max Volume | 34 MB |
+| `weapons/ArtCache` | The evolutions, weapon merges, effect charms, enemy karts, finds, the giant scoop, and weapons 5 to 8 | 642 MB |
 | `enemies/ArtCache` | The ten newest enemies, with everything they throw, build and lose | 264 MB |
 | `auntie-ouch/ArtCache` | Auntie Ouch, her children, Big Sister, the beanbag and the hop | 66 MB |
 | `animals/ArtCache` | Vulture, heron, beaver, tumbleweed and gopher, already baked | 6 MB |
-| `finale` | `finale-baked.zip`, the same file as in the Library | 67 MB |
-| `surprises/ArtCache` | The runaway chest and the nine hats for the water tank. **Apply the patch before you bake** | 14 MB |
 
-**The patches build on `next` and on each other. Apply them in this order,** and leave out what's already in: `max-volume/import.patch`, `merged-towers/lighter-versions.patch`, `weapons/smaller-picture.patch`, `enemies/import.patch`, `auntie-ouch/import.patch`, `surprises/import.patch`.
+**There is only one patch now.** `tools.patch` fits `next` at `5af304e4`. The six older ones are gone: five are already in `next`, and the one for the chest and the hats is part of the new one.
 
 Nothing here starts Blender. The import lines start Unreal.
+
+## The newest batch
+
+**1. Merge the art first.** The import reads moves and weapon places from it: PR 151 (Tank Topps), 154 (Clamantha), 145 at `613216bc` or later (big enemies), 134 (bases), 143, 146, 156 and 157 (cars), 149 and 140 (chest and hats).
+
+**2. Fetch and copy.** From the top folder of the repo, in PowerShell. Nothing gets checked out:
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/tools.patch game-export/newest game-export/merged-towers game-export/finale game-export/surprises
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+Remove-Item Game\Saved\export.tar
+git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\tools.patch
+Copy-Item Game\Saved\newest\ArtCache\*, Game\Saved\surprises\ArtCache\*, Game\Saved\merged-towers\ArtCache\* Game\ArtCache -Recurse -Force
+```
+
+**3. Bake and import.** From `Game\Tools`, one after the other:
+
+```
+.\Import-Weapons.ps1 -Step bake
+.\Import-Art.ps1 -Only round -NoBlender
+.\Import-Weapons.ps1 -Step import
+.\Import-Art.ps1 -Only cars -NoBlender
+.\Import-Bases.ps1 -Step import
+.\Import-Merged.ps1 -Step import
+.\Import-Finale.ps1 -Baked ..\Saved\finale\finale-baked.zip
+```
+
+- **For the merged towers not `-Step bake` or `all`.** That throws the finished files away and needs files that only Blender writes.
+- **The other packages have to be in `Game\ArtCache` already,** or the bake leaves them out and prints `missing`.
+
+### Names for the code
+
+| What | Where | Names |
+|---|---|---|
+| Tank Topps | tower `ShirtCannon` | Parts and moves as in `art/shirt-tower`. All moves come at 30 frames a second |
+| His loose shirts | `props.json` | `Shirt_Roll`, `Shirt_Shrunk`, `Shirt_Boss` |
+| Shirts on enemies | `/Game/Art/Crowd` | `Team_Shirt_<Kind>_0` to `_2`, `Captain_Set_<Kind>_0`, `Shirt_Shrunk_<Kind>_0`, all with `MI_Shirts`. The kite surfer has no captain's set |
+| New clips of the crowd | `crowd.json` | `ShirtOn`, `ShirtProud`, and `Surfer_Baled` for the hay bale. From the merged towers `Caught`, `Guilty`, `Shaken`, `Trapped`, `Scrubbed`, `Lick`, `LickStuck`, `LickFree`, for the bosses `Souvenir`, `Wash`, `Refuse` |
+| Clamantha | tower `Bank` | Parts and moves as in `art/bank-tower`. `show` and `hide` are lists of changes, like Tank Topps's. `CL_Head` stays where it is in the file, and its place and size for each pair of tiers are in `tower_parts.json` under `places` |
+| Her loose pieces | `props.json` | `Xp_Sack`, `Coupon`, `Contract`, `Clam_Star`, and `Loan_Shark` with `Shark_Walk` and `Shark_Bite` |
+| New cars | `/Game/Art/Cars/<Car>` | `Lawnmower`, `BumperCar`, `SwanBoat`, `StretchLimo`, each moving part under its own name, racks included |
+| Their ghosts | `props.json` | `Ghost_<Car>`, `Ghost_<Car>_Roses`, `Ghost_<Car>_Picnic` |
+| Their surfboards, the hay bale | `finale.json` | `Board_<Car>`, `Wake_<Car>`, `HayBale` |
+| The limo's trick | `props.json` | `Carpet`, 25 m long and flat, and `CarpetBurrito` |
+| Merged towers | `merged.json` | New: `GoWithTheFlow`, `FlowPool`, `FlowRing`, `FlowSlices`, `GoodCoachBadCoach`, `CoachArrows`, `SurferFoam`, `SurferTongue` |
+| Chest and hats | `props.json` | `RunawayChest`, `Spill`, `Sand`, and `Hat_SunHat`, `Hat_IceCreamCone`, `Hat_MoonCheese`, `Hat_CowboyHat`, `Hat_Cactus`, `Hat_SharkFin`, `Hat_HardHat`, `Hat_ShowerCap`, `Hat_Crown` |
+
+- **Some car parts are turned at rest.** `turn` in `car.json` isn't zero for the swan's `Wing_*` and `WingTip_*` and for the limo's springs, shocks, links and shafts. A part has to start from that turn, or the wings point the wrong way.
+- **Shape keys don't come along,** like for all cars. The limo's flags and tub water have some, so the code has to move those parts itself.
+- **The chest is at size 1** and needs 1.7, like the normal one. Where a hat goes is in `art/tank-hats/places.json`.
+- **The kite captain, the shark rider and the surfer king** get the same new clips as soon as their skeletons are in the crowd. That wasn't tested.
+
+# The earlier packages
+
+Their patches are in `next` already.
 
 ## 1. Gurgle, Glare, Whistler and the newer surfers
 
@@ -49,27 +107,17 @@ Then set `Ready` to `True` in `data/towers.csv` for the towers that are in.
 git fetch origin claude/project-thread-05kvdb
 git archive -o Game\Saved\export.tar FETCH_HEAD game-export/max-volume
 tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
-git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\max-volume\import.patch
 Copy-Item Game\Saved\max-volume\ArtCache\* Game\ArtCache -Recurse -Force
 ```
 
 - **Merge PR 137 first.** The import reads his moves from `art/speaker-tower/moves.json`.
-- **Without the patch he lands in the folder for items.** It adds him to `export_round.py`, `Import-Art.ps1` and `TOWERS` in `build_round.py`, the lines his guide asks for. It also gives his moves the names `MaxAct.cpp` uses, like `TapeThrow` for `tape_throw`.
 - Then `.\Import-Art.ps1 -Only round -NoBlender`.
 - **For the code:** his cassette, his sweatband and the drop of sweat are pieces that no tier shows: `X_Cassette` with two reels, `X_Band` and `X_Sweat`. All ten sheets of the flip chart show at once until the code picks one. From Big Talk 5 on, `MV_Legs` and `B3_Sign` go 4 m up.
 
 ## 3. Merged towers
 
-```
-git fetch origin claude/project-thread-05kvdb
-git archive -o Game\Saved\export.tar FETCH_HEAD game-export/merged-towers
-tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
-git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\merged-towers\lighter-versions.patch
-Copy-Item Game\Saved\merged-towers\ArtCache\* Game\ArtCache -Recurse -Force
-```
+They're in the newest batch above.
 
-- Then `.\Import-Merged.ps1 -Step import`. **Not `-Step bake` or `all`:** that would throw the finished files away and needs GLB files that only Blender writes.
-- **The patch fixes a mistake in `bake_merged.py`:** the lighter versions of the Frankenfridge had their parts up to 2.8 m away from where they belong, and those of Flume of Doom 14 cm. The files here are already right. The patch keeps it right the next time.
 - **Free Samples:** `BagReady` and `BagThrow` only move the drawer and its door. Played on the whole tower, they also show the ice and the sign SOLD OUT. His README says how to layer them. Nothing plays them yet.
 
 ## 4. Evolutions, merges, effects, karts, finds and tricks
@@ -78,7 +126,6 @@ Copy-Item Game\Saved\merged-towers\ArtCache\* Game\ArtCache -Recurse -Force
 git fetch origin claude/project-thread-05kvdb
 git archive -o Game\Saved\export.tar FETCH_HEAD game-export/weapons
 tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
-git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\weapons\smaller-picture.patch
 Copy-Item Game\Saved\weapons\ArtCache\* Game\ArtCache -Recurse -Force
 ```
 
@@ -89,7 +136,6 @@ Then from `Game\Tools`:
 .\Import-Weapons.ps1 -Step import
 ```
 
-- **Without the patch the bake makes a picture that no graphics card takes.** All movements lie in `props.exr`, one row for each frame. With everything in, that's 40,932 rows, and 16,384 is the most. The patch puts the pieces beside each other and keeps equal movements only once: 288 x 7,999. The shader and the C++ stay as they are, because `props.json` still says where each clip starts and the bones in the meshes are counted from the left edge.
 - **The 29 older weapon files aren't here,** because the PC exported them itself before 23 December, 19:14, and their art hasn't changed since. If the bake prints `missing` for one of them, say so and it gets added: `weapons`, `items`, `tornado-drift`, `bubble-blower`, `meteor-landing`, `fire-trail`, `loud-speakers`, `disco-ball`, `harpoon-chain`, `giant-octopus`, `inflatable-flamingo`, `surfer-actions`, `breaker-actions`, `ufo`, `crab-crew`, `whale`, `squashed-surfer`, `marks`, `splash`, `whale-signal`, `pinball`, `tsunami`, `surfer-super`, `ghost-cars`, `lightning-link`, `roof-tower`, `sunscreen-slick`, `saw-wheels`, `tower-babies`.
 - **The picture strips** for splashes, fire and lightning never need Blender: `.\Import-Art.ps1 -Only effects`.
 
@@ -101,12 +147,10 @@ Then from `Game\Tools`:
 git fetch origin claude/project-thread-05kvdb
 git archive -o Game\Saved\export.tar FETCH_HEAD game-export/enemies
 tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
-git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\enemies\import.patch
 Copy-Item Game\Saved\enemies\ArtCache\* Game\ArtCache -Recurse -Force
 ```
 
-- The patch adds two lines to `bake_props.py`, for the loose tire and the bursting balloons. PR 108 has them in `hooks.patch`, but that no longer fits `next` there.
-- Then `.\Import-Weapons.ps1 -Step bake`, which bakes the enemies too, and `.\Import-Enemies.ps1 -Step import`. Apply `smaller-picture.patch` before that, or the picture gets too high.
+- Then `.\Import-Weapons.ps1 -Step bake`, which bakes the enemies too, and `.\Import-Enemies.ps1 -Step import`.
 
 ## 6. Auntie Ouch
 
@@ -116,11 +160,10 @@ Copy-Item Game\Saved\enemies\ArtCache\* Game\ArtCache -Recurse -Force
 git fetch origin claude/project-thread-05kvdb
 git archive -o Game\Saved\export.tar FETCH_HEAD game-export/auntie-ouch
 tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
-git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\auntie-ouch\import.patch
 Copy-Item Game\Saved\auntie-ouch\ArtCache\* Game\ArtCache -Recurse -Force
 ```
 
-- **This patch replaces the `Game/Tools` part of `docs/new-tower-code/auntie-ouch.patch`,** which conflicts with `next` in five files. Apply that one with `--exclude='Game/Tools/*'`.
+- **From `docs/new-tower-code/auntie-ouch.patch` leave out the import scripts,** with `--exclude='Game/Tools/*'`. `next` has those lines already.
 - Then `.\Import-Weapons.ps1 -Step bake`, `.\Import-Art.ps1 -Only round -NoBlender` and `.\Import-Weapons.ps1 -Step import`.
 
 ## 7. Animals and the dam's finale
@@ -135,21 +178,6 @@ cd Game\Tools
 .\Import-Finale.ps1 -Baked ..\Saved\finale\finale-baked.zip
 ```
 
-## 8. The runaway chest and the tank hats
-
-```
-git fetch origin claude/project-thread-05kvdb
-git archive -o Game\Saved\export.tar FETCH_HEAD game-export/surprises
-tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
-git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\surprises\import.patch
-Copy-Item Game\Saved\surprises\ArtCache\* Game\ArtCache -Recurse -Force
-```
-
-- Then `.\Import-Weapons.ps1 -Step bake` and `.\Import-Weapons.ps1 -Step import`, once for this and the weapons together.
-- **The patch adds 12 pieces** to `export_weapons.py` and `bake_props.py`: `RunawayChest`, `Spill` and `Sand`, and `Hat_SunHat`, `Hat_IceCreamCone`, `Hat_MoonCheese`, `Hat_CowboyHat`, `Hat_Cactus`, `Hat_SharkFin`, `Hat_HardHat`, `Hat_ShowerCap` and `Hat_Crown`. The code draws them like the normal chest, `LootBox`.
-- **They're at size 1.** The chest needs 1.7, like the normal one. Where a hat goes on the tank is in `art/tank-hats/places.json`, PR 140.
-- **Nothing shows them yet.** Their code is still being written.
-
 ## What's in the first package
 
 | Folder | What | From |
@@ -162,7 +190,7 @@ Copy-Item Game\Saved\surprises\ArtCache\* Game\ArtCache -Recurse -Force
 
 The moves of Gurgle and Whistler aren't here: the import reads them from `moves.json` in `art`. Glare's moves are in `GlareAct.cpp`.
 
-Made with Blender 5.3.1 and the scripts of `next`: packages 1 to 3 at `5be26f86`, the others at `2e21c4d9`. The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
+Made with Blender 5.3.1. The newest batch uses the scripts of `next` at `5af304e4` with `tools.patch`, and the art of PR 134 at `a97d706b`, 143 at `880bba60`, 145 at `613216bc`, 146 at `519160a8`, 151 at `1eb3ac1e`, 154 at `8a6aff7d`, 156 at `41e285a0` and 157 at `b674182a`. The earlier packages were made with `next` at `5be26f86` (1 to 3) and `2e21c4d9` (the others). The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
 
 ## Checked
 
@@ -173,9 +201,14 @@ Everything was loaded back in and compared with its `.blend`:
 - **The lifeguards** went through `bake_props.py` with every move the game plays.
 
 - **Weapons, enemies and animals:** 131 GLB files, every mesh in two frames of every clip. The full versions match to less than 0.1 mm. In a few fast clips that were made with 24 frames a second, up to 8 cm, because the game plays 30.
-- **The bake ran through** with all of it: weapons, reactions, what surfers wear, all enemies, animals. With the patch for the smaller picture, all 469 pieces move exactly as without it.
+- **The bake ran through** with all of it: weapons, reactions, what surfers wear, all enemies, animals. All 469 pieces move exactly as without it.
 - **The finale:** exported and baked again from today's art, every file in the zip came out the same.
 - **The chest and the hats:** every mesh in several frames of every clip, no difference. With them in the bake, `props.exr` is 291 x 7,999 and the other pieces move exactly as before.
-- **All six patches** apply one after the other on a clean `next`.
+- **Towers:** Tank Topps with 94 parts and Clamantha with 107, all with two lighter versions, put together again from `pieces.json`. Every joint sits where it does in the art. Mr. Please matches his moves to about 1 mm.
+- **Cars:** every part and body of all four matches its `.blend` to 0.01 mm, with the same triangles and materials. Boards, ghosts, carpet and bale match to 0.3 mm.
+- **Shirts:** on five kinds of enemies in 24 poses each, within 1.6 mm.
+- **Merged towers:** all fourteen baked again together. The first twelve towers' files came out the same as before. Foam and tongues match in all 18 clips. In the lightest versions of a few towers, single parts are 0.3 to 1.3 m off the middle of the full ones, because thinning took triangles away.
+- **Bakes:** weapons, crowd, shirts, merged towers and finale all ran through with everything in. The 490 pieces that were there before move exactly as they did, and `props.exr` is 291 x 8,000.
+- **`tools.patch`** applies to a clean `next` at `5af304e4`, and all scripts compile in Python.
 
 **Not checked:** the import in Unreal, and the PowerShell lines on Windows.

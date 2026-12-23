@@ -390,6 +390,23 @@
   ],
   "see": true
  },
+ "M_SurferFoam": {
+  "color": [
+   0.9300000071525574,
+   0.9599999785423279,
+   1,
+   1
+  ],
+  "rough": 0.8500000238418579,
+  "metal": 0,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false
+ },
  "M_SnowGlobe_Glass": {
   "color": [
    0.6200000047683716,
@@ -960,5 +977,80 @@
   "see": false,
   "base": "Free_Paint",
   "glow_map": "Free_Paint"
+ },
+ "M_Flow_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Flow_Paint",
+  "orm": "Flow_ORM"
+ },
+ "M_Flow_Glow": {
+  "color": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "rough": 0.5,
+  "metal": 0,
+  "glow": 2.200000047683716,
+  "glow_color": [
+   1,
+   1,
+   1
+  ],
+  "see": false,
+  "glow_map": "Flow_Paint"
+ },
+ "M_Max_Enamel": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Max_Paint",
+  "orm": "Max_ORM"
+ },
+ "M_Coach_Paint": {
+  "color": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rough": 1,
+  "metal": 1,
+  "glow": 0,
+  "glow_color": [
+   0,
+   0,
+   0
+  ],
+  "see": false,
+  "base": "Coach_Paint",
+  "orm": "Coach_ORM"
  }
 }
