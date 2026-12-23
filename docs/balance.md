@@ -333,23 +333,23 @@ They're suggestions and not in the game yet, see [proposals.md](proposals.md). E
 
 ### Which four do you bring?
 
-All 126 ways to bring 4 of the 9 towers, 24 rounds each. On average they win 69%.
+All 126 ways to bring 4 of the 9 towers, 24 rounds each. On average they win 70%.
 
 | Tower | Sets with it | Sets without it | Path A | Path B |
 |---|---:|---:|---|---|
-| **Decoy** | 74% | 65% | Superstar 74% | Stuntman 74% |
-| Water cannon | 73% | 65% | Flood 67% | Pressure 82% |
-| Freezer | 69% | 68% | Blizzard 65% | Ice beam 74% |
-| Lightning tower | 68% | 69% | Storm 70% | Overcharge 67% |
-| Giant fan | 68% | 70% | Hurricane 68% | Tailwind 68% |
-| **Lifeguard post** | 67% | 70% | Beach patrol 61% | Rescue 74% |
-| **Ramp tower** | 67% | 70% | Stunt show 70% | Kickboxer 64% |
-| **Lighthouse** | 67% | 70% | Searchlight 65% | Lookout 70% |
-| **Whirlpool** | 66% | 70% | Spin cycle 68% | Plughole 68% |
+| Water cannon | 75% | 67% | Flood 69% | Pressure 84% |
+| **Decoy** | 74% | 68% | Superstar 74% | Stuntman 74% |
+| Lightning tower | 72% | 69% | Storm 73% | Overcharge 72% |
+| Giant fan | 71% | 70% | Hurricane 72% | Tailwind 70% |
+| Freezer | 70% | 70% | Blizzard 68% | Ice beam 73% |
+| **Lighthouse** | 69% | 71% | Searchlight 66% | Lookout 76% |
+| **Whirlpool** | 68% | 72% | Spin cycle 67% | Plughole 70% |
+| **Lifeguard post** | 68% | 73% | Beach patrol 60% | Rescue 76% |
+| **Ramp tower** | 67% | 73% | Stunt show 72% | Kickboxer 64% |
 
-- **No must-have.** The decoy and the water cannon help most, by 8 to 9 points.
-- **No dud.** 24 rounds are mostly luck, so the four best and the four worst sets were played again, 120 rounds each. The best win 68 to 75%, the worst 54 to 73%.
-- **Weakest set found:** freezer, giant fan, lighthouse and lifeguard post, with 54%. It has little plain damage.
+- **No must-have.** The water cannon and the decoy help most, by 8 and 6 points.
+- **No dud.** 24 rounds are mostly luck, so the four best and the four worst sets were played again, 120 rounds each. The best win 70 to 78%, the worst 54 to 67%.
+- **Weakest set found:** freezer, giant fan, ramp tower and lifeguard post, with 54%. It has little plain damage.
 - **On medium** the sets win 86% on average, and no tower moves that by more than 3 points.
 
 ### One tower in the lead, and one tower alone
@@ -358,19 +358,18 @@ The leading tower is built three times as often as three others. 60 rounds each,
 
 | Tower | Path A leads | Path B leads | Only this tower |
 |---|---:|---:|---:|
-| Decoy | 68% | 65% | 55% |
-| Whirlpool | 68% | 75% | 55% |
-| Ramp tower | 75% | 62% | 40% |
-| Lighthouse | 58% | 73% | 37% |
-| Lifeguard post | 53% | 75% | 58% |
-| Water cannon | 65% | 72% | 80% |
-| Freezer | 72% | 73% | 57% |
-| Giant fan | 50% | 63% | 35% |
-| Lightning tower | 68% | 68% | 67% |
+| Decoy | 68% | 75% | 58% |
+| Whirlpool | 72% | 80% | 57% |
+| Ramp tower | 75% | 65% | 42% |
+| Lighthouse | 67% | 82% | 30% |
+| Lifeguard post | 52% | 83% | 50% |
+| Water cannon | 63% | 85% | 70% |
+| Freezer | 63% | 75% | 53% |
+| Giant fan | 68% | 75% | 38% |
+| Lightning tower | 70% | 72% | 65% |
 
 - **The lighthouse is a team player** and weak alone, like the giant fan.
 - **Beach patrol is the weakest new path.** If it feels weak in the game too, raise `GuardDamage` first.
-- **Tower-focused players get little out of the Kickboxer** (30%), buggy-focused ones a lot (85%).
 
 ### What testing changed
 

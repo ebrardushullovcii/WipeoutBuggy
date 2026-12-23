@@ -166,9 +166,9 @@ Most tiers use what the game already plans: push, slow, stop, pull, burn, areas 
 
 Yes, with simulated players on hard. The details are in [balance.md](balance.md#the-five-new-towers).
 
-- **No must-have and no dud.** There are 126 ways to bring 4 of the 9 towers. The four best sets win 68 to 75%, the four worst 54 to 73%.
-- **The decoy and the water cannon help most:** sets with them win 8 to 9 points more often. The other new towers are 3 to 4 points below average.
-- **All ten new paths work.** With one path in the lead, players win 53 to 75%, and with the first four towers 50 to 73%.
+- **No must-have and no dud.** There are 126 ways to bring 4 of the 9 towers. The four best sets win 70 to 78%, the four worst 54 to 67%.
+- **The decoy and the water cannon help most:** sets with them win 6 to 8 points more often. Sets with one of the other new towers win 2 to 6 points less often.
+- **All ten new paths work.** With one path in the lead, players win 52 to 83%, and with the first four towers 63 to 85%.
 - **You don't have to ram the decoy.** Players who love it and players who never do it on purpose win equally often.
 - **The car tricks are for fun, not for winning.** They made no difference we could measure. The tow truck and the ice cream truck can't be tested yet.
 - **What it can't tell:** whether any of this is fun. The ramp especially needs a real test drive.
