@@ -43,7 +43,8 @@ namespace
 		static const TMap<FName, const TCHAR*> Sheets = {
 			{ "WaterCannon", TEXT("YOU'RE NOT\nLEAKING.\nYOU'RE\nGENEROUS.") }, { "Freezer", TEXT("YOU ARE NOT\nA FREEZER.\nYOU ARE\nA WINNER.") }, { "GiantFan", TEXT("BE YOUR OWN\nBIGGEST FAN.") },
 			{ "LightningTower", TEXT("YOU'RE\nELECTRIFYING.\nPLEASE\nSTAND BACK.") }, { "Decoy", TEXT("BE\nYOURSELF.") }, { "Whirlpool", TEXT("LET IT\nALL GO.") }, { "RampTower", TEXT("THAT WAS\nA TEN.") },
-			{ "Lighthouse", TEXT("I SEE YOU\nTOO.") }, { "LifeguardPost", TEXT("YOU MAY\nRUN.") } };
+			{ "Lighthouse", TEXT("I SEE YOU\nTOO.") }, { "LifeguardPost", TEXT("YOU MAY\nRUN.") }, { "UrchinNursery", TEXT("LET THEM\nSLEEP. YOU\nDID ENOUGH.") }, { "HermitCrab", TEXT("HOME IS\nWHERE YOU\nSTAND.") },
+			{ "ShirtCannon", TEXT("THERE IS\nNO I IN\nTEAM TANK.") }, { "Signpost", TEXT("YOU'RE NOT\nLOST. YOU'RE\nEXPLORING.") }, { "Bank", TEXT("YOU CAN'T\nSPEND LOVE.\nOR CAN YOU?") } };
 		const TCHAR* const* S = Sheets.Find(Tower);
 		return S ? *S : TEXT("YOU'RE DOING\nGREAT, MAX.");
 	}
