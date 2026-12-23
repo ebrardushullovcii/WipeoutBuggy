@@ -1,6 +1,6 @@
 # Balance
 
-**Status:** the numbers for the full 15 waves are ready, with 11 or 15 weapons and all five cars. The simulation now drives like the third test version: boost only comes from jumps, flips and drifts, and drifting slows the car down.
+**Status:** the numbers for the full 15 waves are ready on both maps, the coast and Redwater, with all five cars. The simulation now drives like the third test version: boost only comes from jumps, flips and drifts, and drifting slows the car down.
 
 The numbers are in [data](../data/README.md) and the simulation is in `sim`. All results come from simulated players, not real ones.
 
@@ -21,13 +21,13 @@ The numbers are in [data](../data/README.md) and the simulation is in `sim`. All
 | Health | 108 | 130 | 160 |
 | Time spent boosting, normal driver | 3% | 8% | 12% |
 | **Wins on easy** | **88%** | **97%** | **99%** |
-| **Wins on medium** | **67%** | **89%** | **95%** |
-| **Wins on hard** | **38%** | **71%** | **82%** |
+| **Wins on medium** | **71%** | **89%** | **90%** |
+| **Wins on hard** | **50%** | **75%** | **83%** |
 | 5 waves, easy | 100% | 100% | 100% |
 | 5 waves, medium | 96% | 97% | 98% |
 | 5 waves, hard | 75% | 77% | 72% |
 
-Average player with 11 weapons, all three ways to play together. Each number is 150 to 240 rounds, so luck moves it by up to 3 or 4 points. With 15 weapons, today's buggy wins 92% on medium and 75% on hard, so more weapons don't change the difficulty. A beginner in a new buggy wins 84% on easy and 54% on medium.
+On the coast, average player, all three ways to play together. Medium and hard are with 15 weapons, 120 rounds each, so luck moves them by up to 5 points. Easy and the 5 waves are from before. A beginner in a new buggy wins 84% on easy and 54% on medium.
 
 - **The 5-wave version is decided by the towers.** The car hardly matters there, and the small differences are luck.
 - **A full buggy doesn't make medium a walkover.** It nearly always wins, but on average a quarter of the tank is gone by the end. Hard is the challenge at that point.
@@ -40,12 +40,12 @@ Average player with 11 weapons, all three ways to play together. Each number is 
 
 | | Buggy-focused | Mixed | Tower-focused |
 |---|---:|---:|---:|
-| Medium, new | 60% | 83% | 57% |
+| Medium, new | 75% | 73% | 65% |
 | Medium, today | 80% | 95% | 93% |
-| Medium, full | 90% | 97% | 98% |
-| Hard, new | 37% | 48% | 30% |
-| Hard, today | 63% | 83% | 67% |
-| Hard, full | 73% | 88% | 83% |
+| Medium, full | 78% | 93% | 100% |
+| Hard, new | 53% | 63% | 35% |
+| Hard, today | 57% | 85% | 83% |
+| Hard, full | 70% | 95% | 83% |
 
 Tower-focused players suffer most from a new car. It picks up less XP because it's slow, and car hunters, who drive 13 m/s from wave 6 on, catch it more often.
 
@@ -160,6 +160,10 @@ Hard, at 65%, with everything else the same:
 
 The advice about weapons comes from how they work. In an earlier test, the coconut mortar helped both trucks most, but the differences were mostly luck.
 
+### A mistake that's fixed
+
+Between the first car upgrades and this version, fans and jumps couldn't bring down flyers in the simulation. For today's and the full buggy on the coast, the win rates changed by no more than luck. For a new one on hard they went up, from 38 to 50%. The tables above for all five cars, the weapons and the super weapons are from before the fix. The fan was probably rated a bit too low.
+
 ### Not in these numbers
 
 - **Tricks, tower bonuses and favorite grounds** from the proposals. The cars are balanced without them.
@@ -184,6 +188,55 @@ Medium, average player, mixing buggy and towers, with a buggy close to today's. 
 | 18:35 | 14 | Everything at once | 213 | 9 | 6 |
 | 20:20 | 15 | **Board giant**, the final boss | 211 | 9 | 6 |
 | 22:10 | | Win | | | |
+
+## Redwater, the second map
+
+The dunes are windy, so kites come early. The hard rims are made for geese, so there are two stampedes. All numbers are with 15 weapons.
+
+| Wave | Roads | What happens | Most on screen |
+|---:|---:|---|---:|
+| 1 | 1 | Warm-up on the salt flats | 20 |
+| 2 | 1 | More of the same | 27 |
+| 3 | 1 | A windy day. The first kites already | 35 |
+| 4 | 2 | Second road, first tower breakers | 51 |
+| 5 | 2 | The first geese | 51 |
+| 6 | 2 | Kites and breakers together | 67 |
+| 7 | 3 | Third road, crowd carriers | 83 |
+| 8 | 3 | **Kite captain**, the halfway boss | 75 |
+| 9 | 3 | Goose stampede | 91 |
+| 10 | 3 | Carriers and breakers | 111 |
+| 11 | 4 | Fourth road and a kite festival | 143 |
+| 12 | 4 | Heavy wave | 174 |
+| 13 | 4 | Stampede with air cover | 177 |
+| 14 | 4 | Everything at once | 226 |
+| 15 | 4 | **Shark rider**, the final boss | 223 |
+
+A round takes about 23 minutes without pauses, like on the coast.
+
+**A bit harder than the coast, especially on hard:**
+
+| Buggy | New | About 14 levels | Today (26 levels) | Full |
+|---|---:|---:|---:|---:|
+| Easy | 92% | | 99% | |
+| Medium | 62% | 82% | 87% | 93% |
+| Hard | 38% | 64% | 67% | 68% |
+
+14 levels is about what you have when you first get there.
+
+| At 65% | Buggy | Motorcycle | Monster truck | Tow truck | Ice cream truck |
+|---|---:|---:|---:|---:|---:|
+| Medium | 87% | 86% | 87% | 93% | 89% |
+| Hard | 67% | 69% | 77% | 87% | 67% |
+
+Each number is 90 to 120 rounds, so luck moves it by up to 5 points.
+
+- **The tow truck is the strongest here,** because it pulls kites out of the sky and keeps breakers off the towers. On medium that hardly shows.
+- **Tower-focused players have a harder time than on the coast:** 65% on medium and 40% on hard with today's buggy, against 93 and 83%. Tower squares are typically 25 m from the road here and 17 m on the coast, but moving them closer hardly helped. Towers get knocked out more than twice as often, and there's less XP to pick up.
+- **The kite captain** changes roads every 14 seconds and is on the ground about a quarter of the time. That needs a fan, the tow truck's chain or a jump right next to him.
+- **The shark rider** has 1,400 health as before. He now dives for 3 seconds instead of 4, does 38 instead of 40 damage to the tank, and 40 instead of 50 to a tower when he pops up.
+- **The sand hardly matters in a fight.** It covers 40% of the map, but the roads run on hard ground, so cars spend only 4 to 5% of a round on it. Better tires pay off when you explore, not in the waves.
+
+**Not in the simulation:** the cannon, the arches, the mine and the height of the mesas. The extra time in the air is only an estimate from the map's own test drives.
 
 ## The 5-wave version
 
@@ -334,7 +387,7 @@ Measured with a buggy close to today's.
 | Surf van | 92% | not tested |
 | Board giant | 85% | 92% |
 | Shark rider | 87% | 93% |
-| Kite captain | 82% | 95% |
+| Kite captain (before his flight was fixed) | 82% | 95% |
 | Surfer king | not tested | 73% |
 
 The first playtest has the surf van halfway and the board giant at the end. Together they gave 92%.
@@ -347,6 +400,7 @@ The first playtest has the surf van halfway and the board giant at the end. Toge
 
 Change any of these if they feel wrong:
 
+- Redwater's waves, and that the waves know their map through `WaveMode`.
 - What the races pay, and that a race pays the same on every difficulty.
 - The motorcycle earns boost faster than the others, and only the truck is made for ramming.
 - A new buggy does 62 km/h instead of 60, because 60 lost too many rounds on medium.
@@ -402,7 +456,7 @@ The values to paste in are in [data/README.md](../data/README.md#what-each-level
 
 ## Running the checks
 
-The PC needs Node 22 or newer and nothing else. Run these from the repo folder. They use two cores at low priority. `WORKERS=3` uses three, `READY=11` or `READY=15` plays with that many weapons whatever the `Ready` column says, `ALL=1` offers all 27, and `CAR=new`, `today`, `full` or levels like `10-0-0-5` pick the car (engine, suspension, tires, armor).
+The PC needs Node 22 or newer and nothing else. Run these from the repo folder. They use two cores at low priority. `WORKERS=3` uses three, `MAP=Redwater` plays on the second map, `READY=11` or `READY=15` plays with that many weapons whatever the `Ready` column says, `ALL=1` offers all 27, and `CAR=new`, `today`, `full` or levels like `10-0-0-5` pick the car (engine, suspension, tires, armor).
 
 1. `node sim/load.mjs` checks the files. Run it after every edit.
 2. `node sim/cars.mjs 40` gives the win rates of a new, today's and full buggy. Add `Motorcycle`, `MonsterTruck`, `TowTruck` or `IceCreamTruck` for the others.
@@ -414,7 +468,7 @@ The PC needs Node 22 or newer and nothing else. Run these from the repo folder. 
 8. `node sim/supers.mjs` compares each super weapon with the two weapons it replaces.
 9. `READY=15 node sim/picks.mjs 60` shows who gets which weapon and super weapon, and `node sim/gift.mjs 40` what each weapon is worth.
 10. `READY=11 node sim/habits.mjs 14 Motorcycle` compares ways of driving, and `node sim/screen.mjs` counts what is on screen.
-11. If the map changes, run `sim/read-map.py` and `sim/read-ground.py` in Blender, then `node sim/import-map.mjs`. Each file starts with the exact command.
+11. If the map changes, run `sim/read-map.py` and `sim/read-ground.py` in Blender, then `node sim/import-map.mjs`. Each file starts with the exact command. A new map also needs a row in `maps` and its own waves.
 
 ## Next
 

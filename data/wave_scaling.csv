@@ -19,18 +19,18 @@ P02,Playtest,2,1,1.5,0.9,0,1,Bigger groups
 P03,Playtest,3,2,4.5,0.9,0,2,A second road opens
 P04,Playtest,4,3,6.8,0.8,0,3,A third road opens
 P05,Playtest,5,4,8.4,0.8,0,3,All four roads and a last rush for the tank
-R01,Redwater,1,1,1.45,1.3,1,0,Warm-up on the salt flats
-R02,Redwater,2,1,1.75,1.3,1,0,More of the same
-R03,Redwater,3,1,2.1,1.3,1,0,A windy day. The first kites already
-R04,Redwater,4,2,2.45,1.35,2,0,A second road and the first tower breakers
-R05,Redwater,5,2,2.9,1.4,1,0,The first geese
-R06,Redwater,6,2,3.4,1.46,2,0,Kites and breakers together
-R07,Redwater,7,3,4,1.52,2,0,A third road and crowd carriers
-R08,Redwater,8,3,4.6,1.6,1,0,Halfway boss in the sky
-R09,Redwater,9,3,6.1,1.67,2,0,Goose stampede
-R10,Redwater,10,3,7.8,1.73,1,0,Carriers and breakers
-R11,Redwater,11,4,10.2,1.8,2,0,The fourth road and a kite festival
-R12,Redwater,12,4,13.4,1.86,2,0,Heavy wave
-R13,Redwater,13,4,17,1.93,2,0,Stampede with air cover
-R14,Redwater,14,4,20.5,2,2,0,Everything at once
-R15,Redwater,15,4,24.5,2.08,2,0,Final boss under the sand
+R01,Redwater,1,1,1.54,1.3,1,0,Warm-up on the salt flats
+R02,Redwater,2,1,1.85,1.3,1,0,More of the same
+R03,Redwater,3,1,2.23,1.3,1,0,A windy day. The first kites already
+R04,Redwater,4,2,2.6,1.35,2,0,A second road and the first tower breakers
+R05,Redwater,5,2,3.07,1.4,1,0,The first geese
+R06,Redwater,6,2,3.6,1.46,2,0,Kites and breakers together
+R07,Redwater,7,3,4.24,1.52,2,0,A third road and crowd carriers
+R08,Redwater,8,3,4.88,1.6,1,0,Halfway boss in the sky
+R09,Redwater,9,3,6.47,1.67,2,0,Goose stampede
+R10,Redwater,10,3,8.27,1.73,1,0,Carriers and breakers
+R11,Redwater,11,4,10.81,1.8,2,0,The fourth road and a kite festival
+R12,Redwater,12,4,14.2,1.86,2,0,Heavy wave
+R13,Redwater,13,4,18.02,1.93,2,0,Stampede with air cover
+R14,Redwater,14,4,21.73,2,2,0,Everything at once
+R15,Redwater,15,4,25.97,2.08,2,0,Final boss under the sand
