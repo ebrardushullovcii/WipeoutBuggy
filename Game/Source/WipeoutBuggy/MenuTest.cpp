@@ -243,6 +243,14 @@ void AMenuTest::Fill()
 		{ TEXT("chest"), 1.6f, [this] { Round->Loot()->DropAhead(); }, [this] { if (Round->Loot()->Chests().Num()) ChestTime = Round->Loot()->SecondsLeft(Round->Loot()->Chests().Last()); return ChestTime > 5.f; } },
 		{ TEXT("chest_build"), 3.f, Keys({ EKeys::B }), [this] { return Round->IsBuilding() && Round->Loot()->Chests().Num() && FMath::Abs(Round->Loot()->SecondsLeft(Round->Loot()->Chests().Last()) - ChestTime) < .9f; } },
 		{ TEXT("chest_back"), 2.4f, Keys({ EKeys::B }), [this] { return !Round->IsBuilding(); } },
+		// The piece of road for a square, and how it changes from tower to tower.
+		{ TEXT("reach"), 1.2f, [this] { Round->SetBuilding(true); }, [this] { return Round->IsBuilding(); } },
+		{ TEXT("reach_card"), .8f, Keys({ Enter }), [this] { return Round->IsBuilding(); } },
+		{ TEXT("reach_next"), .8f, Keys({ Right }), [this] { return Round->IsBuilding(); } },
+		{ TEXT("reach_out"), 2.6f, [this] { Then([this] { Round->SetBuilding(false); }); }, [this] { return !Round->IsBuilding(); }, false },
+		// The wave ends: who got through, and what helped.
+		{ TEXT("story"), 2.4f, [this] { Round->HurtTank(40.f, FVector::ZeroVector, TEXT("KiteSurfer")); Round->HurtTank(10.f, FVector::ZeroVector, TEXT("Surfer")); for (FSurfer& S : Round->Crowd()->Surfers) if (!S.bDead) Round->Crowd()->Hurt(S, S.MaxHealth * .5f, { INDEX_NONE, "PersonalWave" }); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { const FWaveStory& S = Round->LastWave(); return Round->GetPhase() == ERoundPhase::Ready && S.Worst == "KiteSurfer" && S.WorstShare > .5f && S.Best == "PersonalWave"; } },
+		{ TEXT("next_wave"), 1.f, [this] { Round->StartWave(); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
 		{ TEXT("pause"), .9f, Keys({ Esc }), [this] { return Menu->Current() == EMenu::Pause && GetWorld()->IsPaused(); } },
 		{ TEXT("pause_settings"), .6f, Keys({ Down, Down, Enter }), Is(EMenu::Settings) },
 		{ TEXT("pause_leave"), .8f, [this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },

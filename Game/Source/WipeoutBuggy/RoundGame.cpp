@@ -91,7 +91,7 @@ void ARoundGame::Restart()
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
-	News = FRoundNews();
+	News = FRoundNews(); Story = FWaveStory(); TankWas.Reset(); DoneWas.Reset();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
 	TankMax = TankHealth = Rule("TankHealth");
@@ -183,6 +183,7 @@ void ARoundGame::StartWave()
 	if (!CanStartWave()) return;
 	const FWaveInfo& W = Waves[WaveNow++];
 	Phase = ERoundPhase::Fighting;
+	TankWas = News.TankBy; DoneWas = News.DoneBy;
 	Queue.Reset();
 	WaveSize = 0;
 	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
@@ -287,6 +288,7 @@ void ARoundGame::CheckEnd()
 {
 	if (Phase != ERoundPhase::Fighting || Queue.Num() || Surfers->Alive()) return;
 	News.WaveCleared = Surfers->Clock();
+	Story = Tell(TankWas, DoneWas);
 	if (bEndless) AddExtraWave();
 	if (WaveNow >= Waves.Num())
 	{
@@ -299,6 +301,39 @@ void ARoundGame::CheckEnd()
 	}
 	Phase = ERoundPhase::Ready;
 	Noise2D("WaveClear");
+}
+
+FWaveStory ARoundGame::Tell(const TMap<FString, float>& Tank, const TMap<FName, float>& Done) const
+{
+	FWaveStory S;
+	S.Wave = WaveNow;
+	float Most = 0.f, Sum = 0.f;
+	for (const TPair<FString, float>& T : News.TankBy)
+	{
+		const float D = T.Value - Tank.FindRef(T.Key);
+		S.Lost += D;
+		if (D > Most) { Most = D; S.Worst = FName(*T.Key); }
+	}
+	// A scratch isn't worth a warning.
+	if (S.Lost < TankMax * .01f) S.Worst = NAME_None;
+	S.WorstShare = Most / FMath::Max(S.Lost, .01f);
+	Most = 0.f;
+	for (const TPair<FName, float>& T : News.DoneBy)
+	{
+		const float D = T.Value - Done.FindRef(T.Key);
+		Sum += D;
+		if (D > Most) { Most = D; S.Best = T.Key; }
+	}
+	S.BestShare = Most / FMath::Max(Sum, .01f);
+	S.bTower = FGameData::Get().Tower(S.Best) != nullptr;
+	return S;
+}
+
+FString ARoundGame::NameOf(const FWaveStory& S) const
+{
+	if (S.bTower) return FGameData::Get().Tower(S.Best)->DisplayName;
+	if (const FWeaponInfo* W = Weapons ? Weapons->Load.Weapon(S.Best) : nullptr) return W->DisplayName;
+	return S.Best == "Ram" ? TEXT("Ramming") : S.Best == "Trick" ? TEXT("Your trick") : S.Best.ToString();
 }
 
 void ARoundGame::FreeCar()
@@ -406,6 +441,7 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 {
 	(From.IsCar() ? News.CarDamage : News.TowerDamage) += Real;
+	if (const ATowerActor* T = From.IsCar() ? nullptr : Tower(From.Tower)) News.DoneBy.FindOrAdd(T->Info->Name) += Real; else if (From.IsCar()) News.DoneBy.FindOrAdd(From.Weapon) += Real;
 	if (From.IsCar()) Weapons->CountDamage(From.Weapon, Real);
 	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
 	const FName* Cry = Ouch.Find(S.Info->Name);

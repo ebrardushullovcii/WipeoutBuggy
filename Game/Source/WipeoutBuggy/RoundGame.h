@@ -70,6 +70,8 @@ struct FRoundNews
 	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
 	/** Who did it, by kind of enemy. Ramming someone counts extra, as "Surfer rammed". */
 	TMap<FString, float> TankBy, CarBy;
+	/** Damage to surfers by weapon or kind of tower. */
+	TMap<FName, float> DoneBy;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 	// For the drivers' challenges, see Challenges.h
 	int32 DropsTaken = 0, KnightsBeaten = 0, Landings = 0;
@@ -77,6 +79,19 @@ struct FRoundNews
 	bool bOnBoss = false;
 	/** Sir Floats took a hit without noticing. */
 	double Shielded = -100;
+};
+
+/** In two lines: what got through, and what helped. For one wave, or for the whole round. */
+struct FWaveStory
+{
+	int32 Wave = 0;
+	/** The enemy that hurt the tank most and its share of it. No name when nobody got through. */
+	FName Worst;
+	float WorstShare = 0, Lost = 0;
+	/** The weapon or tower that did the most, and its share of all damage. */
+	FName Best;
+	float BestShare = 0;
+	bool bTower = false;
 };
 
 /** One round on a map: waves, XP, the tank, the car's health, and the towers. Weapons are in Arsenal, chests in LootField. */
@@ -220,6 +235,10 @@ public:
 	bool HasAffordable() const;
 	const FDifficultyInfo& DifficultyInfo() const;
 	int32 GaragePoints() const;
+	/** The wave that ended last. */
+	const FWaveStory& LastWave() const { return Story; }
+	FWaveStory WholeRound() const { return Tell({}, {}); }
+	FString NameOf(const FWaveStory& S) const;
 	const TArray<FXpDrop>& Stars() const { return Drops; }
 
 	int32 QueueLeft() const { return Queue.Num(); }
@@ -260,6 +279,10 @@ private:
 	int32 UsualWaves = 0;
 	void AddExtraWave();
 	void Lose(bool bCar);
+	FWaveStory Story;
+	TMap<FString, float> TankWas;
+	TMap<FName, float> DoneWas;
+	FWaveStory Tell(const TMap<FString, float>& Tank, const TMap<FName, float>& Done) const;
 	/** Whatever held, carried or lifted the car ends here: at both ends of a round and before the next one. */
 	void FreeCar();
 	void DrawWater();

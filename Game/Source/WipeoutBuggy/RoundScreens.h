@@ -13,6 +13,12 @@ class ATowerActor;
 class SRoundScreens : public SLeafWidget
 {
 public:
+	/** The sticker of an enemy. */
+	static const TCHAR* EnemyIcon(FName Enemy);
+	/** "Kite surfers" */
+	static FString Many(FName Enemy);
+	/** From the F1 menu. */
+	static inline bool bReachShown = true, bStoryShown = true, bRoadsShown = true;
 	SLATE_BEGIN_ARGS(SRoundScreens) {}
 	SLATE_END_ARGS()
 	void Construct(const FArguments&, ARoundController* InOwner);
@@ -53,6 +59,11 @@ private:
 	void Drive(Sign::FPainter& P);
 	void WaveSign(const Sign::FPainter& P) const;
 	void Record(const Sign::FPainter& P) const;
+	/** After a wave: what got through to the tank, and what helped most. */
+	void Story(const Sign::FPainter& P) const;
+	/** In the building view: the piece of road a tower on this square would reach. */
+	void Reach(const Sign::FPainter& P) const;
+	FString StoryIcon(const struct FWaveStory& S) const;
 	void TankBar(const Sign::FPainter& P) const;
 	void BossBar(const Sign::FPainter& P);
 	float ShownBoss = 1.f;

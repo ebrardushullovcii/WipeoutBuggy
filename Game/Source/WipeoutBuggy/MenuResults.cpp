@@ -5,6 +5,7 @@
 #include "Crowd.h"
 #include "GameData.h"
 #include "LootScreen.h"
+#include "RoundScreens.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 
@@ -334,15 +335,20 @@ void SMenuScreens::ResultLost(FPainter& P)
 	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
 	const int32 Can = Me().CanAfford(Pick.Car);
 	float Y, An; Drop(T / .75f, Y, An);
-	const FVector2f At(W - 920, 56);
-	const FPainter S = P.Group(At + FVector2f(0, Y), { 860, 806 }, 1, An, { .5f, -.25f });
-	S.Rope(130, 0); S.Rope(712, 0); S.Plate(EPlate::Navy, { 0, 0 }, { 860, 806 });
+	const FWaveStory Story = Round->WholeRound();
+	const float More = !Story.Worst.IsNone() && !Story.Best.IsNone() ? 68.f : 0.f;
+	const FVector2f At(W - 920, More ? 28 : 56);
+	const FPainter S = P.Group(At + FVector2f(0, Y), { 860, 806 + More }, 1, An, { .5f, -.25f });
+	S.Rope(130, 0); S.Rope(712, 0); S.Plate(EPlate::Navy, { 0, 0 }, { 860, 806 + More });
 	for (const FVector2f& O : { FVector2f(-6, 0), FVector2f(6, 0), FVector2f(0, -6), FVector2f(0, 6), FVector2f(-4, -4), FVector2f(4, 4), FVector2f(-4, 4), FVector2f(4, -4) }) S.Text(TEXT("WIPEOUT!"), FVector2f(50, 30) + O, EFont::Sign, 108, Cream);
 	S.Text(TEXT("WIPEOUT!"), { 50, 30 }, EFont::Sign, 108, Red);
 	const FString Why = bCar ? FString::Printf(TEXT("Your car got wrecked on wave %d of %d."), Round->Wave(), Last.Waves) : FString::Printf(TEXT("The tank burst on wave %d of %d."), Round->Wave(), Last.Waves);
 	float L = 168 + S.Wrapped(Why, { 50, 168 }, 764, EFont::Sign, FMath::Min(36.f, 36.f * 750.f / FMath::Max(Measure(Why, Font(EFont::Sign, 36)).X, 1.f))) + 14;
-	L += Dotted(S, { 50, L }, 760, TEXT("Surfers wiped out"), Number(Last.Kills));
+	if (Story.Worst.IsNone() && Story.Best.IsNone()) L += Dotted(S, { 50, L }, 760, TEXT("Surfers wiped out"), Number(Last.Kills));
 	L += Dotted(S, { 50, L }, 760, TEXT("Waves cleared"), FString::FromInt(Last.Cleared) + (Pay.bBestWave && Last.Cleared > 0 ? TEXT(", your best") : TEXT("")));
+	// Where it went wrong and what worked, because this is where people decide what to do differently.
+	if (!Story.Worst.IsNone()) L += Dotted(S, { 50, L }, 760, TEXT("Hurt the tank most"), FString::Printf(TEXT("%s, %d%%"), *SRoundScreens::Many(Story.Worst), FMath::RoundToInt(Story.WorstShare * 100)));
+	if (!Story.Best.IsNone()) L += Dotted(S, { 50, L }, 760, TEXT("Helped you most"), FString::Printf(TEXT("%s, %d%%"), *Round->NameOf(Story), FMath::RoundToInt(Story.BestShare * 100)));
 	S.Text(TEXT("You keep"), { 50, L + 18 }, EFont::Sign, 30);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); Bolt(S, { 760, L + 12 }, 50);
 	L += 84;
@@ -361,6 +367,7 @@ void SMenuScreens::ResultLost(FPainter& P)
 		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };
 	P.Layer = S.Layer;
 	if (T < .5f) return;
-	Found(P, { W - 576, 884 }, false);
+	const FPainter Small = P.Group({ 0, 0 }, { W, H }, More ? .85f : 1.f, 0.f, { 1, 1 });
+	{ FPainter G = Small; Found(G, { W - 576, 884 }, false); P.Layer = G.Layer; }
 	for (const auto& B : Row) Button(P, B.Id, B.Kind, At + FVector2f(B.X, L), { B.Wide, 92 }, B.Text, 27, B.Act);
 }
