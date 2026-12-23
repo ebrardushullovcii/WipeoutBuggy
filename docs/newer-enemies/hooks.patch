@@ -1,0 +1,264 @@
+diff --git a/Game/Source/WipeoutBuggy/Crowd.cpp b/Game/Source/WipeoutBuggy/Crowd.cpp
+index e1e20860..a34d2003 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.cpp
++++ b/Game/Source/WipeoutBuggy/Crowd.cpp
+@@ -23,6 +23,7 @@ namespace
+ 		TEXT("Surfer_Spun|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_Bubble|Breaker_Bubble|Tumble|Fall|Hit"), TEXT("Surfer_Dropped|Breaker_Spun|Tumble|Fall|Hit"), TEXT("Surfer_Blasted|Breaker_Blasted|Tumble|Fall|Hit"), TEXT("Surfer_HotFeet|Breaker_HotFeet"), TEXT("Surfer_Loud|Breaker_Headbang|Hit"), TEXT("Surfer_Dance_Point|Breaker_Ballet|Cheer|Idle"), TEXT("Surfer_Dance_Swim|Breaker_Ballet|Cheer|Idle"), TEXT("Surfer_Dance_Twist|Breaker_Ballet|Cheer|Idle"), TEXT("Surfer_Dragged|Breaker_Dragged|Slide|Tumble|Fall|Hit"), TEXT("Surfer_Swatted|Breaker_Swatted|Hit"), TEXT("Surfer_Stuffed"), TEXT("Surfer_StadiumWave|Ride|Tumble|Fall|Hit") };
+ 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f; };
+ 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
++		{ TEXT("RubberSurfer"), 0.667f, 1.25f, 0.f, 2.4f }, { TEXT("SurferLeader"), 0.667f, 1.25f, 0.f, 2.1f },
+ 		{ TEXT("SurfVan"), 1.233f, 8.f, 0.f, 5.2f, 11.f }, { TEXT("BoardGiant"), 1.533f, 8.f, 0.f, 6.f } };
+ 	constexpr float KiteHeight = 330.f;    // cm between the ground and a flyer's board
+ 	constexpr float LaneHalf = 460.f;      // cm either side of the road's middle
+@@ -98,6 +99,7 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
+ 	}
+ 	// Someone without a mesh would be invisible, so their kind doesn't count until its art is in.
+ 	for (int32 i = Kinds.Num() - 1; i > 0; --i) if (Kinds[i].Looks.IsEmpty()) Kinds.RemoveAt(i);
++	Newer.Setup(*this, *Round, Meshes);
+ }
+ 
+ void ACrowd::MeasureRoads()
+@@ -142,6 +144,7 @@ void ACrowd::Clear()
+ {
+ 	Surfers.Reset(); Cells.Reset(); TakenSlots.Reset(); Births.Reset();
+ 	AliveCount = Swinging = 0;
++	Newer.Clear();
+ }
+ 
+ int32 ACrowd::PickLook(const FSurfer& Me)
+@@ -193,6 +196,7 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
+ 	if (S.Info->bFlies) { S.Lift = KiteHeight; S.Pos.Z += S.Lift; }
+ 	S.Was = S.Pos;
+ 	S.Model = S.Info->bBoss && S.Kind ? 0 : PickLook(S);
++	Newer.Spawned(S);
+ 	++AliveCount;
+ 	return S;
+ }
+@@ -268,7 +272,7 @@ void ACrowd::Advance(float Dt)
+ 		if (Now < Births[i].When) continue;
+ 		const FBirth B = Births[i];
+ 		Births.RemoveAtSwap(i, EAllowShrinking::No);
+-		FSurfer& S = Spawn(B.Enemy, B.Road, B.Along, Dice.FRandRange(-300.f, 300.f), B.Health, B.Hits);
++		FSurfer& S = Spawn(B.Enemy, B.Road, B.Along, Dice.FRandRange(-300.f, 300.f), Newer.Health(B.Enemy, B.Health), B.Hits);
+ 		const float A = Dice.FRand() * 2.f * PI, V = Dice.FRandRange(260.f, 620.f);
+ 		S.Lift = 0.f;
+ 		S.Pos = S.Was = B.At + FVector(FMath::Cos(A) * 60.f, FMath::Sin(A) * 60.f, Dice.FRandRange(120.f, 260.f));
+@@ -279,6 +283,7 @@ void ACrowd::Advance(float Dt)
+ 	}
+ 	FillCells();
+ 	Allure();
++	Newer.Advance(Dt);
+ 	Swinging = 0; Widest = 1.f; Bosses.Reset();
+ 	for (int32 i = 0; i < Surfers.Num(); ++i)
+ 	{
+@@ -294,7 +299,7 @@ void ACrowd::Advance(float Dt)
+ 		S.Was = S.Pos; S.WasYaw = S.Yaw;
+ 		S.MoodTime += Dt;
+ 		S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f);
+-		if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, NAME_None });
++		if (!S.bDead && Now < S.BurnUntil) Hurt(S, S.Burn * Dt, { S.BurnBy, S.BurnBy == INDEX_NONE ? FName() : FNewerEnemies::Burning() });
+ 		Move(S, Dt);
+ 	}
+ 	for (int32 i = Surfers.Num() - 1; i >= 0; --i)
+@@ -443,6 +448,9 @@ void ACrowd::Move(FSurfer& S, float Dt)
+ 	const float Stride = Kind(S).Stride > 0.f ? Kind(S).Stride * 100.f : S.Kind ? S.Info->Speed * 100.f : 400.f;
+ 	const auto WalkRate = [&](float V) { return FMath::Clamp(V / Stride, 0.25f, 1.6f); };
+ 
++	// ---- around the car, hand in hand
++	if (Newer.Move(S, Dt, Pace, Away)) return;
++
+ 	// ---- whatever the towers talked them into
+ 	if (MoveTricked(S, Dt, Pace, Away)) return;
+ 
+@@ -529,6 +537,15 @@ void ACrowd::Move(FSurfer& S, float Dt)
+ 		return;
+ 	}
+ 
++	// ---- the car is right here: one hit in passing, and on they go
++	if (Newer.HitsCar(S) && (S.bSwinging || Swinging < FMath::RoundToInt(Round->Rule("CarHitLimit"))))
++	{
++		if (Car) Face(FVector2f(Car->GetActorLocation().X, Car->GetActorLocation().Y) - S.Flat(), 9.f);
++		Swing(S, Dt, true);
++		Step(Away);
++		return;
++	}
++
+ 	// ---- at the tank
+ 	if (S.Mood == ESurferMood::HitTank)
+ 	{
+@@ -661,6 +678,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
+ 	Damage *= Taken(S);
+ 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
+ 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
++	Damage = Newer.Takes(S, Damage, From);
+ 	const float Real = FMath::Min(S.Health, Damage);
+ 	S.Health -= Real;
+ 	if (Real > S.MaxHealth * 0.02f) S.Flash = 1.f;
+@@ -935,6 +953,7 @@ void ACrowd::Draw(float Dt)
+ 	if (Kinds.IsEmpty() || Kinds[0].Looks.IsEmpty()) return;
+ 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
+ 	Suit.Begin();
++	Newer.Dress.Begin();
+ 	static const FQuat Art(FRotator(0, -90, 0)); // the model faces +Y once it is in Unreal
+ 	for (FSurfer& S : Surfers)
+ 	{
+@@ -966,13 +985,17 @@ void ACrowd::Draw(float Dt)
+ 		int32 L = Far < 1200.f ? 0 : Far < 3000.f ? 1 : Far < 6000.f ? 2 : 3;
+ 		FInstancePool* Pools = K.Looks[FMath::Min(S.Model, K.Looks.Num() - 1)].Pools;
+ 		while (L > 0 && !Pools[L].Mesh) --L;
+-		const float A = Frame(K.Clips[(int32)S.LastClip], S.LastClipTime), B = Frame(C, S.ClipTime);
++		float A = Frame(K.Clips[(int32)S.LastClip], S.LastClipTime), B = Frame(C, S.ClipTime), Blend = S.ClipBlend;
++		Newer.Dress.Jiggle(S, Now, B);
++		Newer.Chains.Pose(S, A, B, Blend);
+ 		const float Fade = S.bDead ? FMath::Clamp((float)(S.GoneAt - Now) * 5.f, 0.f, 1.f) : 1.f;
+ 		const float Ice = Now < S.FrozenUntil ? 1.f : Now < S.SlowUntil ? 0.35f : 0.f;
+-		Pools[L].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
++		Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
++		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+ 		if (S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+ 		S.WasFrame = B;
+ 	}
+ 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
+ 	Suit.End();
++	Newer.Dress.End();
+ }
+diff --git a/Game/Source/WipeoutBuggy/Crowd.h b/Game/Source/WipeoutBuggy/Crowd.h
+index 807f2a13..df2a3ae1 100644
+--- a/Game/Source/WipeoutBuggy/Crowd.h
++++ b/Game/Source/WipeoutBuggy/Crowd.h
+@@ -4,6 +4,7 @@
+ #include "GameData.h"
+ #include "GameFramework/Actor.h"
+ #include "InstancePool.h"
++#include "NewerEnemies.h"
+ #include "RoadMap.h"
+ #include "Crowd.generated.h"
+ 
+@@ -234,6 +235,8 @@ public:
+ 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
+ 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
+ 
++	/** The rubber surfer, the leader, the chain and the tough ones. */
++	FNewerEnemies Newer;
+ 	TArray<FSurfer> Surfers;
+ 	/** From the F1 menu. */
+ 	float SpeedScale = 1.f;
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
+index 89e59cd1..b3469661 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.cpp
++++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
+@@ -274,7 +274,7 @@ void ARoundGame::Fight(float Dt)
+ 			const FVector2f Ship = Roads.Roads[G.Road].At(4.f);
+ 			Noise("Arrive", FVector(Ship.X, Ship.Y, 300.));
+ 			for (int32 i = 0; i < G.Count; ++i)
+-				Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth : DifficultyInfo().EnemyHealth), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
++				Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * 6.f, Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth : DifficultyInfo().EnemyHealth)), W.DamageMultiplier * DifficultyInfo().EnemyDamage);
+ 		}
+ 	}
+ 	News.RoundSeconds += bRunning ? Dt : 0.f;
+@@ -479,7 +479,7 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
+ 	Xp += Whole; XpBank -= Whole;
+ 	if (Dice.FRand() < S.Info->DropChance * XpShare()) Drops.Add({ S.Pos, S.Info->DropXp, 0.f, -1.f, S.Pos });
+ 	// Now and then somebody carried a chest. Bosses always do.
+-	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Dice.FRand() < S.Info->ChestChance * XpShare() ? 1 : 0;
++	const int32 Boxes = S.Info->bBoss ? FMath::RoundToInt(Rule("BossChests")) : Surfers->Newer.Chests(S, Dice.FRand(), XpShare());
+ 	for (int32 i = 0; i < Boxes; ++i) { const FVector2f P = S.Flat() + FVector2f(i * 350.f, 0); Chests->Drop(FVector(P.X, P.Y, Weapons->Floor(P, S.Pos.Z)), false); }
+ 	Weapons->SurferBeaten(S, From);
+ 	if (From.IsCar() && S.Info->Name == "CarHunter") ++News.KnightsBeaten; // rammed or shot, off the goose is off the goose
+@@ -589,7 +589,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
+ 	for (int32 i = 0; i < Surfers->Surfers.Num(); ++i) if (Surfers->Surfers[i].Info->bBoss) Surfers->BossMeetsCar(Surfers->Surfers[i]);
+ 	for (FSurfer* S : Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f * Buggy->GetSize())))
+ 	{
+-		if (S->Info->bBoss) continue;
++		if (S->Info->bBoss || Surfers->Newer.InRing(*S)) continue;
+ 		const FVector L = Inv.InverseTransformPosition(S->Pos);
+ 		if (S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || S->Mood == ESurferMood::Held || Now < S->FlatUntil || FMath::Abs(L.X) > Box.X + 40.f || FMath::Abs(L.Y) > Box.Y + 40.f || L.Z < -230.f || L.Z > (S->Info->bFlies ? 230.f : 120.f)) continue;
+ 		if (Speed > CarInfo.RamMinSpeed * 0.8f && Now >= S->RammedUntil)
+diff --git a/Game/Source/WipeoutBuggy/RoundScreens.cpp b/Game/Source/WipeoutBuggy/RoundScreens.cpp
+index 98d9827e..dbcb21d7 100644
+--- a/Game/Source/WipeoutBuggy/RoundScreens.cpp
++++ b/Game/Source/WipeoutBuggy/RoundScreens.cpp
+@@ -508,7 +508,8 @@ void SRoundScreens::Edges(const FPainter& P) const
+ 
+ const TCHAR* SRoundScreens::EnemyIcon(FName Enemy)
+ {
+-	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") } };
++	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") },
++		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-tough") }, { "SurferKitchen", TEXT("enemy-tough") } };
+ 	const TCHAR* const* I = Icons.Find(Enemy);
+ 	return I ? *I : TEXT("enemy-surfer");
+ }
+diff --git a/Game/Tools/Import-Art.ps1 b/Game/Tools/Import-Art.ps1
+index 77fd58e2..a8e2b58e 100644
+--- a/Game/Tools/Import-Art.ps1
++++ b/Game/Tools/Import-Art.ps1
+@@ -95,6 +95,8 @@ if ($Only -in 'all', 'round') {
+   # That starts their files from nothing, so put their reactions to the car's weapons back in.
+   $glbs = Join-Path $cache 'weapons\glb'
+   if (Test-Path "$glbs\*.glb") { python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glbs; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' } }
++  # The newer enemies build on all of that, so they come last.
++  foreach ($s in 'export', 'bake') { & (Join-Path $PSScriptRoot 'Import-Enemies.ps1') -Step $s -Art $Art -Blender $Blender }
+ }
+ if ($Only -notin 'look', 'screens', 'drivers' -and -not (Test-Path "$cache\noise.png")) {
+   Add-Tool $Blender @('-b', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
+@@ -110,7 +112,7 @@ if ($Only -in 'all', 'map', 'plants') {
+ }
+ $jobs | ForEach-Object { Wait-Tool $_ }
+ 
+-$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,round,screens,sounds,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
++$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,screens,sounds,map'; round = 'crowd,enemies,round,screens,sounds'; screens = 'screens,sounds'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+ # Generated copies of the driver point at each other, so start those from nothing.
+ foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
+   $old = Join-Path $Game "Content\Art\$($pair[1])"
+diff --git a/Game/Tools/Import-Weapons.ps1 b/Game/Tools/Import-Weapons.ps1
+index 509bcc76..01e2154c 100644
+--- a/Game/Tools/Import-Weapons.ps1
++++ b/Game/Tools/Import-Weapons.ps1
+@@ -19,6 +19,7 @@ if ($Step -in 'all', 'export') {
+ if ($Step -in 'all', 'bake') {
+   python -X utf8 (Join-Path $PSScriptRoot 'bake_props.py') $glb (Join-Path $cache 'weapons\baked'); if ($LASTEXITCODE) { throw 'Could not bake the weapons.' }
+   python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glb; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' }
++  if (Test-Path (Join-Path $cache 'enemies\*.glb')) { & (Join-Path $PSScriptRoot 'Import-Enemies.ps1') -Step bake -Art $Art }
+ }
+ if ($Step -in 'all', 'import') {
+   $Engine = Find-Engine $Engine
+diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
+index 12610412..3ee51800 100644
+--- a/Game/Tools/build_round.py
++++ b/Game/Tools/build_round.py
+@@ -341,3 +341,4 @@ def make_sounds():
+ 
+ ROUND_STAGES = (('crowd', make_crowd), ('round', make_round), ('screens', make_screens), ('sounds', make_sounds))
+ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf8').read(), 'build_weapons.py', 'exec'))
++exec(compile(open(os.path.join(ROOT, 'Tools', 'build_enemies.py'), encoding='utf8').read(), 'build_enemies.py', 'exec'))
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index b40c7f1f..3f74fb98 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -67,6 +67,10 @@ The short list of 5 waves only has normal surfers. Switch to all 15 waves on the
+ - **Car hunters:** only want you. Your car is faster, so one alone is harmless, but they come in packs and cut off your way.
+ - **Kite surfers:** fly straight to the tank. Jump into them, or let the giant fan blow them down.
+ - **Crowd carriers:** nine small surfers in one coat. They all jump out when you beat it.
++- **Rubber surfers:** wear all their swim rings at once. Small hits bounce off and water does almost nothing. Use lightning, fire, strong hits or your car.
++- **Leaders:** carry a chest on their back. Beat one and it's yours. If he reaches the tank, it's gone.
++- **Chains:** run around your car, join hands and close the ring. Jump out, or drive through the one who needs the toilet.
++- **Tough surfers:** water wings and pool noodles mean tough, a cooking pot on the head means very tough.
+ - **Surf van:** the boss halfway. It stops to let surfers out, and it rams you. When it stops turning, get out of its way.
+ - **Board giant:** the last boss. His board takes most of the damage from the front. Ram him from behind to stun him.
+ 
+@@ -102,6 +106,7 @@ Blue lines differ from the default.
+ | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
+ | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, the lit road while building, the two lines after a wave |
+ | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
++| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off, everybody hits the car in passing |
+ | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
+@@ -133,6 +138,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
+ | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
+ | Only the map changed | `.\Import-Art.ps1 -Only map` |
+ | Only the cars changed | `.\Import-Art.ps1 -Only cars` |
++| Rubber surfers, leaders, chains or their gear changed | `.\Import-Enemies.ps1` |
+ | New drivers | `.\Import-Art.ps1 -Only drivers` |
+ | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
+ | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
