@@ -1,5 +1,6 @@
 #include "FxField.h"
 #include "WeaponAct.h"
+#include "WeaponBouncyWhale.h"
 
 /**
  * Whale drop, and the example for a weapon in its own file. WeaponAct.h explains how to write a new one.
@@ -102,4 +103,4 @@ private:
 	}
 };
 
-static TWeaponAct<FWhaleAct> WhaleDrop(TEXT("WhaleDrop"), TEXT("Whales"));
+static TWeaponAct<TEvolvingAct<FWhaleAct, FBouncyWhaleAct>> WhaleDrop(TEXT("WhaleDrop"), TEXT("Whales"));

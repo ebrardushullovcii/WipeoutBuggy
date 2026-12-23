@@ -1035,7 +1035,7 @@ bool AArsenal::FireArms(const FShot& W)
 
 void AArsenal::MoveArms(float Dt)
 {
-	if (!Load.WeaponLevel("GiantOctopus")) { Arms.Reset(); return; }
+	if (!Load.WeaponLevel("GiantOctopus") || Late("GiantOctopus")) { Arms.Reset(); return; } // once evolved, he juggles
 	const FShot Mine = MakeShot("GiantOctopus");
 	Arms.SetNum(FMath::Min(Mine.Count, 8));
 	const FVector From = PartPoint("GiantOctopus", "Arm_Spot", FVector(0, -8, 25));
@@ -1089,7 +1089,7 @@ void AArsenal::MoveArms(float Dt)
 
 void AArsenal::MoveBirds(float Dt)
 {
-	if (!Load.WeaponLevel("InflatableFlamingo")) { Birds.Reset(); return; }
+	if (!Load.WeaponLevel("InflatableFlamingo") || Late("InflatableFlamingo")) { Birds.Reset(); return; } // once evolved, he sits on the car and eats
 	const FShot W = MakeShot("InflatableFlamingo");
 	const double T = Now();
 	const FVector C = CarAt();

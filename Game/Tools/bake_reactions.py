@@ -11,8 +11,10 @@ import bake_props as b
 cache, art, src = sys.argv[1:4]
 crowd = os.path.join(cache, 'crowd'); new = os.path.join(crowd, 'crowd.json')
 BASE = dict(Surfer='surfers/crowd/surfer-crowd.glb', TowerBreaker='surfers/animated/tower-breaker.glb')
-MORE = dict(Surfer=['surfer-actions', 'surfer-super'], TowerBreaker=['breaker-actions'])
+MORE = dict(Surfer=['surfer-actions', 'surfer-super', 'surfer-cling', 'surfer-spare', 'surfer-gulped', 'surfer-boing', 'surfer-wrap', 'surfer-conga', 'surfer-juggled', 'surfer-huddled', 'surfer-wrapped'], TowerBreaker=['breaker-actions', 'breaker-cling', 'breaker-conga'])
 KEEPS_BOARD = {'Surfer_StadiumWave'}
+RENAME = {('surfer-wrap.glb', 'Surfer_Boing'): 'Surfer_Boing_Wrap'}  # two evolutions have a clip with the same name
+ONCE = {'Surfer_Flushed', 'Surfer_Plop', 'Spare_Catch', 'Spare_Boo', 'Surfer_Boing_Wrap'}  # everything else goes round
 
 
 def read_exr(path):
@@ -36,13 +38,13 @@ for kind, data in kinds.items():
         gone = set(order) - set(names)  # some clips were made without the board
         if gone - {'board'} or set(names) - set(order): raise SystemExit(f'{f}: different skeleton {sorted(set(names) ^ set(order))}')
         for a in h.j['animations']:
-            name = a['name'].split('|')[-1].strip(); c = b.Clip(h, a, None); c.span({n for n, _ in ((ch['target']['node'], 0) for ch in a['channels'])})
+            name = a['name'].split('|')[-1].strip(); name = RENAME.get((os.path.basename(f), name), name); c = b.Clip(h, a, None); c.span({n for n, _ in ((ch['target']['node'], 0) for ch in a['channels'])})
             m = np.stack([c.place(skin['joints'][names.index(n)]) @ inv[names.index(n)] if n in names else np.tile(np.eye(4), (c.n, 1, 1)) for n in order], 1)
             out = np.zeros((c.n, len(order), 3, 4)); out[..., :3] = b.P3 @ m[..., :3, :3] @ b.P3; out[..., 3] = m[..., :3, 3] @ b.P3
             if 'board' in order and (gone or name not in KEEPS_BOARD):
                 # Without their board: it shrinks to a point inside the body.
                 k = skin['joints'][names.index('pelvis')]; i = order.index('board'); out[:, i, :, :3] = 0; out[:, i, :, 3] = c.place(k)[:, :3, 3] @ b.P3
-            clips[name] = dict(start=count, count=c.n, fps=b.FPS, loop=name != 'Surfer_Flushed', added=True); rows.append(out.reshape(c.n, -1, 4)); count += c.n
+            clips[name] = dict(start=count, count=c.n, fps=b.FPS, loop=name not in ONCE, added=True); rows.append(out.reshape(c.n, -1, 4)); count += c.n
         suit = next((n for n in h.by if n == 'Extra_BeachBall'), None)
         if suit:
             to = np.array([order.index(n) for n in names]); folder = os.path.join(cache, 'weapons', 'suit'); os.makedirs(folder, exist_ok=True); prims = {}

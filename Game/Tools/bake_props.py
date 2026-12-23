@@ -26,7 +26,7 @@ PIECES = {
     'fire-trail': dict(Flame_Orange=dict(root='Flame', only=['Flame_Orange'], shadow=0), Flame_Blue=dict(root='Flame', only=['Flame_Blue'], shadow=0), Trail_Orange=dict(shadow=0), Trail_Blue=dict(shadow=0), HotSauce={}),
     'loud-speakers': dict(BeatRing=dict(shadow=0), Speakers=dict(but=['Speakers_RoofArms']), Speakers_RoofArms=dict(root='Speakers', only=['Speakers_RoofArms'], clips=0)),
     'disco-ball': dict(DiscoBall=dict(shadow=0), Podium=dict(but=['Podium_RoofArms', 'Podium_BumperArms']), Podium_RoofArms=dict(root='Podium', only=['Podium_RoofArms'], clips=0), Podium_BumperArms=dict(root='Podium', only=['Podium_BumperArms'], clips=0)),
-    'harpoon-chain': dict(HarpoonDog={}, Chain_Meter=dict(shadow=0), Kennel=dict(but=['Kennel_BumperArms'], spots=['Kennel_DogSpot']), Kennel_BumperArms=dict(root='Kennel', only=['Kennel_BumperArms'], clips=0)),
+    'harpoon-chain': dict(HarpoonDog={}, Chain_Meter=dict(shadow=0), Kennel=dict(but=['Kennel_BumperArms'], spots=['Kennel_DogSpot', 'Kennel_Turn']), Kennel_BumperArms=dict(root='Kennel', only=['Kennel_BumperArms'], clips=0)),
     'giant-octopus': dict(OctoArm={}, Octopus=dict(spots=['Arm_Spot'])),
     'inflatable-flamingo': dict(Flamingo=dict(but=['Flamingo_Head_2', 'Flamingo_Head_3'])),
     'whale': dict(Whale={}), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
@@ -44,7 +44,7 @@ PIECES = {
     # The next three show their part on the car themselves, so its pieces must not have the name from places.json: Cat, BabySeat and SawFish.
     'lightning-link': dict(Cat_Body=dict(root='Cat', but=['Balloon_'], spots=['Link_Spot_1', 'Link_Spot_2', 'Link_Spot_3', 'Link_Spot_4']), **{f'Cat_Balloon_{i}': dict(root='Cat', only=[f'Balloon_{i}']) for i in (1, 2, 3, 4)},
                            **{f'Bolt_{i}': dict(shadow=0) for i in (1, 2, 3, 4)}, Link_Paw=dict(but=['Paw_Balloon'], shadow=0), **{f'Paw_Balloon_{i}': dict(root='Link_Paw', only=[f'Paw_Balloon_{i}']) for i in (1, 2, 3, 4)}, Spark_Mouse=dict(shadow=0)),
-    'roof-tower': dict(BabySeat_Shell=dict(root='BabySeat', only=['Seat_Shell', 'Sign_']), Baby_Mobile=dict(root='BabySeat', only=['Seat_Mobile', 'Mobile_Toys']), Baby_Milk=dict(root='BabySeat', only=['Seat_Milk'], clips=0), Baby_Crown=dict(root='BabySeat', only=['Seat_Crown'], clips=0),
+    'roof-tower': dict(BabySeat_Shell=dict(root='BabySeat', only=['Seat_Shell', 'Sign_']), BabySeat_Empty=dict(root='BabySeat', only=['Seat_Shell', 'Sign_Spring'], clips=0), Baby_Mobile=dict(root='BabySeat', only=['Seat_Mobile', 'Mobile_Toys']), Baby_Milk=dict(root='BabySeat', only=['Seat_Milk'], clips=0), Baby_Crown=dict(root='BabySeat', only=['Seat_Crown'], clips=0),
                        **{'Baby_' + n: dict(root='BabySeat', only=['Baby_' + n], spots=['Shot_Spot_' + n]) for n in ('Riptide', 'BrainFreeze', 'Gusto', 'Livewire', 'BigPhony', 'Kicker')}, **{'Shot_' + n: dict(root='^Shot_' + n, shadow=0) for n in ('Riptide', 'BrainFreeze', 'Gusto', 'Livewire', 'BigPhony', 'Kicker')}),
     'tower-babies': dict(**{'Baby_' + n: dict(root=f'Baby_{n}_Rig', spots=['Shot_Spot_' + n]) for n in ('Glare', 'Gurgle')}, **{'Shot_' + n: dict(root='^Shot_' + n, shadow=0) for n in ('Glare', 'Gurgle')}),
     # The mini evolutions
@@ -62,6 +62,23 @@ PIECES = {
     'wall-of-sound': dict(SpeakerTower_A=dict(lod=1), SpeakerTower_B=dict(lod=1)),
     'walkies': dict(Walkies=dict(lod=1, spots=['lead'] + [f'catch_{i}' for i in range(1, 9)]), Lead={}, LeadKnot=dict(lod=1)),
     'saw-wheels': dict(SawFish_Fish=dict(root='SawFish', but=['SawFish_Nose']), SawFish_Saw=dict(root='SawFish', only=['SawFish_Nose']), HalfBoards=dict(shadow=0)),
+    # The mini evolutions. Sheets come off the pile one by one from the top, so those that can go are pieces of their own.
+    'spare-sheets': dict(**{'Spare_' + n: dict(root='SpareGhost', paint=dict(M_SpareSheets_White='M_SpareSheets_' + n) if n != 'White' else {}) for n in ('White', 'Roses', 'Picnic')}, FlipFlops=dict(shadow=0),
+                         Stack_Rest=dict(root='SheetStack', only=['Stack_1', 'Stack_2', 'Stack_3']), **{f'Stack_{i}': dict(root='SheetStack', only=[f'Stack_{i}']) for i in range(4, 10)}, Stack_Sign=dict(root='SheetStack', only=['Stack_Sign'])),
+    'day-out': dict(**{'Day_' + n: dict(root=f'Day_{n}_Rig', spots=['Day_Shot_' + n]) for n in ('Riptide', 'BrainFreeze', 'Gusto', 'Livewire', 'BigPhony', 'Kicker', 'Glare', 'Gurgle')}, Seat_Back={}),
+    'static-cling': dict(Fluff_Body=dict(root='FluffCat', but=['FluffCat_Balloon_'], spots=['Cling_Spot_1', 'Cling_Spot_2', 'Cling_Spot_3', 'Cling_Spot_4']), **{f'Fluff_Balloon_{i}': dict(root='FluffCat', only=[f'FluffCat_Balloon_{i}']) for i in (1, 2, 3, 4)},
+                         **{f'ClingLine_{i}': dict(root=f'^ClingLine_{i}', shadow=0) for i in (1, 2, 3, 4)}, **{f'ClingPeg_{i}': dict(root='ClingPeg', only=['Peg_Mesh', 'Peg_LOD', f'Peg_Bow_{i}'], lod=1, spots=['Peg_Grip']) for i in (1, 2, 3, 4)}, OddSock={}),
+    'loose-screws': dict(RoundSaw=dict(lod=1), SawHub=dict(spots=['Round_Spot'])),
+    # The flamingo's small heads are pieces of their own, because the one whose long neck is out has to go.
+    'gulp': dict(Gulp=dict(but=['Gulp_HitchArms', 'Gulp_Head_'], lod=1, spots=['Gulp_Spot_1', 'Gulp_Spot_2', 'Gulp_Spot_3']), **{f'Gulp_Head_{i}': dict(root='Gulp', only=[f'Gulp_Head_{i}'], lod=1) for i in (1, 2, 3)}, Gulp_HitchArms=dict(root='Gulp', only=['Gulp_HitchArms'], clips=0),
+                 GulpNeck=dict(lod=1, spots=['GulpNeck_Beak', 'GulpNeck_Guest']), BurpBlast=dict(lod=1, shadow=0), BurpWord=dict(shadow=0)),
+    'conga-line': dict(Bandleader=dict(root='Bandleader', lod=1), CongaDrum=dict(only=['CongaDrum_Mesh'], clips=0), CongaDrum_RoofArms=dict(root='CongaDrum', only=['CongaDrum_RoofArms'], clips=0), CongaDrum_BumperArms=dict(root='CongaDrum', only=['CongaDrum_BumperArms'], clips=0),
+                       CongaPlume=dict(lod=1, shadow=0), CongaStage=dict(lod=1)),
+    'juggling-act': dict(Juggler=dict(lod=1, spots=['Arm_Spot']), GrabArm=dict(lod=1, spots=['hold']), JuggledSurfers=dict(shadow=0, spots=['surfer_1', 'surfer_2', 'surfer_3'])),
+    'gift-wrap': dict(GiftBundle=dict(lod=1, spots=['Chain_Spot'] + [f'seat_{i}' for i in range(1, 7)]), WrapDog=dict(lod=1), Kennel_Bow=dict(lod=1)),
+    'bouncy-whale': dict(BouncyWhale=dict(only=['BouncyWhale_LOD1'], lod=1), BouncyWhale_Bubble=dict(root='BouncyWhale', only=['BouncyWhale_Bubble'], lod=1, shadow=0)),
+    'bubble-wrap': dict(Wrap_Film=dict(root='BubbleWrap', only=['Wrap_Film'], shadow=0), **{f'Wrap_Bumps_{i}': dict(root='BubbleWrap', only=[f'Wrap_Bumps_{i}'], lod=1, shadow=0) for i in (1, 2, 3)},
+                        Wrap_Print=dict(root='BubbleWrap', only=['Wrap_Tape', 'Wrap_Labels'], shadow=0), Wrap_Burst=dict(root='BubbleWrap', only=['Wrap_Burst'], lod=1, shadow=0)),
 }
 LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek')
 ONCE = {'Flippers_Wave'}
@@ -287,9 +304,10 @@ if __name__ == '__main__':
             frames.append(m); start += len(m)
             print(f'{name:18} {sum(sum(len(t) for t in p["tris"]) for p in prims.values()):6} triangles {m.shape[1]:3} bones {size:5.1f} m  {" ".join(f"{k}:{v[1]}{"~" if v[3] else ""}" for k, v in clips.items())}  {"/".join(prims)}')
         materials(g, used, os.path.join(out, 'pictures'), pictures, notes)
-        # The same material with another picture, for the ghosts' other two sheets.
+        # The same material with another picture, for the ghosts' other two sheets. The small ghosts' sheets are all in their file already.
         for spec in list_.values():
             for old, new in spec.get('paint', {}).items():
+                if new in notes: continue
                 notes[new] = dict(notes[old], base=new); shutil.copy(os.path.join(MAPS, new + '.png'), os.path.join(out, 'pictures'))
     wide = max(m.shape[1] for m in frames); sheet = np.zeros((start, wide * 3, 4)); y = 0
     for m in frames: sheet[y:y + len(m), :m.shape[1] * 3] = m.reshape(len(m), -1, 4); y += len(m)

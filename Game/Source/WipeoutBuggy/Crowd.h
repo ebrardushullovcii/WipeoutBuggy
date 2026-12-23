@@ -13,7 +13,11 @@ class ARoundGame;
 enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held, Roam };
 enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, WipeoutA, WipeoutB, WipeoutC, Cheer, Arrive, SpecialIn, SpecialLoop, SpecialOut, Dazed,
 	// What the car's weapons do to them
-	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave, Num };
+	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave,
+	// The mini evolutions Static Cling and Spare Sheets
+	ClingToe, ClingShorts, Plop, SpareCatch, SpareRun, SpareBoo,
+	// Gulp, Bouncy Whale, Bubble Wrap, Conga Line, Juggling Act and Gift Wrap
+	Gulped, Burped, Boing, FlatOnWrap, Conga, CongaFirst, Juggled, Thrown, Huddled, Wrapped, Num };
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash };
 
 /** Who caused some damage: the car's weapon, or a tower by its index in the round. */
