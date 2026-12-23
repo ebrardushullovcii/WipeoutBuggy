@@ -490,9 +490,9 @@ void ARoundTest::InTheCrowd(float Dt)
 	const float Since = Clock - StageAt;
 	switch (TourStep)
 	{
-	case 0: Start(0.85f, 60); break;
+	case 0: Round->StartWave(); Start(0.85f, 60); break; // with a wave running, the sign at the top stays small
 	case 1: if (Since > 0.4f) { Round->DropSurfers(Stands); ++TourStep; } break;
-	case 2: if (Since > 9.f || Along < 25.f) { Told(TEXT("driving fast through 60 surfers")); Round->Crowd()->Clear(); Start(0.85f, 120); } break;
+	case 2: if (Since > 6.f || Along < R.Length() * 0.5f) { Told(TEXT("driving fast through 60 surfers")); Round->Crowd()->Clear(); Start(0.85f, 120); } break;
 	case 3: if (Since > 0.4f) { Round->DropSurfers(Stands); ++TourStep; } break;
 	case 4: if (Since > 3.6f) { ++TourStep; StageAt = Clock; HealthWas = Round->CarHealth(); } break;
 	default:
