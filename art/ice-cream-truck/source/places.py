@@ -44,6 +44,17 @@ for n, q in spots.PLACES.items():
     if not g: print('RESULT not made yet:', n); continue
     v, f = pickle.load(open(max(g, key=os.path.getmtime), 'rb')); v = [V(p) for p in v]
     if n == 'WaveTaps': v = [V((p.x + 2.24 - 2 * spots.PLACES[n][0][0][0], p.y, p.z)) if p.x < -1.1 else p for p in v]        # the right tap sits as far out as the left one
+    if n == 'SawFish':          # spins about its own axis, so its outline turned once around is exact. Steered and moved with the wheels
+        one = [V((p.x - 1.19, p.y + 1.045, p.z - .493)) for p in v[:len(v) // 4]]; xs = np.linspace(-.02, 1.77, 25); rs = [max([math.hypot(p.y, p.z) for p in one if a_ - .01 <= p.x <= b_ + .01] or [.01]) for a_, b_ in zip(xs, xs[1:])]; v, f = [], []
+        for e in 'FR':
+            ay, wx, wr, ww, lock = END[e]
+            for s in (-1, 1):
+                for up in (-DN, 0, UP):
+                    for st in ((-lock, 0, lock) if lock else (0,)):
+                        M = T((s * wx, ay, wr + up)) @ RT(radians(st), 4, 'Z') @ T((s * (spots.HUBS[e] - wx), 0, 0)) @ RT(0 if s > 0 else pi, 4, 'Z'); k = len(v)
+                        for x_, r_ in zip([w for a_ in zip(xs, xs[1:]) for w in a_], [r for r in rs for _ in (0, 1)]): v += [M @ V((x_, r_ * cos(tau * j / 14), r_ * sin(tau * j / 14))) for j in range(14)]
+                        for i in range(2 * len(rs) - 1): f += [[k + i * 14 + j, k + i * 14 + (j + 1) % 14, k + (i + 1) * 14 + (j + 1) % 14, k + (i + 1) * 14 + j] for j in range(14)]
+    if n == 'Ant_L': x0 = spots.PLACES[n][0][0][0]; k_ = spots.LAMP_SCALE; v = [p * k_ if p.x > -.493 else V((-2 * x0 + (p.x + .986) * k_, p.y * k_, p.z * k_)) for p in v]
     for i, (p, rz, _) in enumerate(q): NODE[n, i] = node([T(p) @ RT(radians(rz), 4, 'Z') @ w for w in v], f)
 
 
@@ -65,7 +76,7 @@ K = list(NODE); X_ = {k: set() for k in K}; bad = 0
 for p, q in itertools.combinations(K, 2):
     if p[0] != q[0] and hit2(NODE[p], NODE[q], SIG[p], SIG[q]): X_[p].add(q); X_[q].add(p)
 for k in K:
-    lo, hi = NODE[k][1:]; touch = {n: h for n, c in CAR.items() if (h := hit2(NODE[k], c, SIG[k], CSIG[n]))}; b = [n for n in touch if n.startswith(('MOVING', 'DRIVER'))]; bad += bool(b)
+    lo, hi = NODE[k][1:]; touch = {n: h for n, c in CAR.items() if (h := hit2(NODE[k], c, SIG[k], CSIG[n]))}; b = [n for n in touch if n.startswith(('MOVING', 'DRIVER')) and not (k[0] == 'SawFish' and n == 'MOVING wheels')]; bad += bool(b)
     print('RESULT %-15s %d %-22s x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f' % (k[0], k[1] + 1, spots.PLACES[k[0]][k[1]][2], lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]), 'BAD' if b else '', touch, '|', ' '.join('%s%d' % (p, q + 1) for p, q in sorted(X_[k])))
 pickle.dump(MEMO, open(memo_, 'wb')); print('RESULT compared %d s' % (time.time() - t0), flush=True)
 BIT = {k: 1 << i for i, k in enumerate(K)}; BAN = {n: [((n, i), BIT[n, i], sum(BIT[b] for b in X_[n, i])) for i in range(len(spots.PLACES[n])) if (n, i) in BIT] for n in spots.PLACES}
