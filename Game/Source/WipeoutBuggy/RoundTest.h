@@ -19,6 +19,7 @@ class FJsonValue;
  * -RoundTest=tour             opens every screen once and takes a picture of each
  * -RoundVideo=file.mp4 -FFmpeg=...  films it   -FromWave=4 -Xp=900  starts there with that much XP   -RoundSeconds=60  stops after that long
  * -RoundTest=idle             nobody plays: how fast the tank falls
+ * -RoundTest=film             always the same route through the crowd on the first road, to film two versions side by side
  */
 UCLASS()
 class ARoundTest : public AActor
@@ -48,6 +49,7 @@ private:
 	TArray<FVector> Route;
 	FVector2f RouteTo = FVector2f::ZeroVector;
 	float NextRoute = 0.f;
+	int32 FilmStop = 0;
 	int32 PickLoot(const TArray<struct FOffer>& Offers);
 	void Crowd(float Dt);
 	void Tour(float Dt);
