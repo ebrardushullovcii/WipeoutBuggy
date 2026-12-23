@@ -123,6 +123,20 @@ for q,turn in zip(paths,ferry_turn):
 slope=np.hypot(*np.gradient(Z))
 # Sand is slow where it is painted as sand and lies low. Hard ground never dips under 1.7.
 sandy=(soft>.5)&(Z<SAND+.1)&(rock<Z-.25);Z=np.where(sandy|(soft>.35),Z,np.maximum(1.75,Z))
+# ---- Every bit of ground a car can reach is drivable: nothing steeper than 36 degrees, no sharp feet. The rule for all maps, see map-coast/source/steep.py
+import sys as _sys;_sys.path.append(str(Path('../map-coast/source').resolve()))
+import drivable
+_wall=np.zeros(Z.shape,bool)
+for _x,_y,_,_ in houses:_wall|=(abs(X-_x)<5.9)&(abs(Y-_y)<5.9)
+_mx,_my,_ml,_mw,_,_=mine_hall;_hall=(abs(X-_mx)<_ml/2-3)&(abs(Y-_my)<_mw/2+2.5)
+_keep=pinned|(D<4)|_hall|((abs((X-regatta_stand[0])*rc+(Y-regatta_stand[1])*rs_)<9.2)&(abs(-(X-regatta_stand[0])*rs_+(Y-regatta_stand[1])*rc)<3.7))|((abs(X-gate[0])<3.5)&(abs(Y-gate[1])<13.5))|(np.hypot(X-catch[0],Y-catch[1])<7)|(np.hypot(X-cannon[0],Y-cannon[1])<7)
+for _x,_y,_z,_a in ferries+[(*submarine[:2],submarine[3],submarine[2])]:
+ _c,_s=cos(radians(_a)),sin(radians(_a));_keep|=(abs((X-_x)*_c+(Y-_y)*_s)<17.5)&(abs(-(X-_x)*_s+(Y-_y)*_c)<6.2)
+for _x,_y in cones:_keep|=np.hypot(X-_x,Y-_y)<12.6
+for _x0,_x1,_y0,_y1,_side,_z in banks:                                      # the last metres of a bank in front of a roof
+ _run={'N':Y-_y1,'S':_y0-Y,'E':X-_x1,'W':_x0-X}[_side];_q=X if _side in 'NS' else Y;_a,_b=(_x0,_x1) if _side in 'NS' else (_y0,_y1);_keep|=(_run>-.5)&(_run<7)&(_q>_a+.4)&(_q<_b-.4)
+_old=Z.copy();Z,_moved=drivable.make(Z,X[0].astype(float),Y[:,0].astype(float),_keep,_wall,steep=.70,deep=-99.)
+print('made drivable: %.0f m2 changed, up to %+.1f and %+.1f m'%((abs(_moved)>.05).sum(),_moved.max(),_moved.min()));slope=np.hypot(*np.gradient(Z))
 labels=[g.name for g in groups]+['square %d'%i for i,q in enumerate(sites,1) if not q[-1]]
 uneven=[(n,round(float(abs(Z[edge<=.75]-h).max()),2)) for n,edge,h in zip(labels,regions,levels) if abs(Z[edge<=.75]-h).max()>.001];assert not uneven,uneven
 # ---- Paint: pale dunes, orange hardpan, red flanks, dark river, bright roads
