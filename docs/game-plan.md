@@ -301,7 +301,7 @@ By default surfers go for the water tank and towers. Attack them and they can tu
 - **Kite captain:** flies between roads, so you need jumps or fans to bring him down
 - **Board giant:** uses his board as a shield and smashes towers
 - **Shark rider:** dives underground and pops up next to towers
-- **Surfer king:** the final boss. In his wave, all four other bosses come back with a bit of health, the lake floods back twice, the last ride has things to collect, and the dam bursts behind you
+- **Surfer king:** the final boss
 
 By the last waves there should be hundreds of surfers and effects everywhere.
 
@@ -321,10 +321,18 @@ Maps are big, with rolling natural hills. They shouldn't be flat with ramps on t
 - **Ramps work from every side,** and ramps and bridges are wide.
 - **Ships and other big things** are easy to jump onto at full speed, with a way off at the other end.
 - **Water looks like water:** clear in the shallows, deeper and bluer farther out. Birds fly.
+- **Your car can surf.** At speed it skims over any water on its roof surfboard. When it gets slow, it sinks, and the shore gives it back.
 
 Falling into a gorge or off the edge should never feel like a punishment. There's always a quick and obvious way back.
 
-**Your car surfs on water,** on every map. When it's fast enough, it skims over deep water on a surfboard. When it gets too slow, it sinks and is put back on shore, as before. How to build it is in the [finale plan](../art/map-dam/finale.md#5-surfing-on-water), because the last map needs it most.
+**The last wave at the giant dam has it all:**
+
+1. **All four old bosses come back** to help their king, each with 30% of their health.
+2. **The lake comes back twice,** when the king falls below 66% and 33%. It rises to 9 m within 2 seconds, stays for 8 and drains in 2. That's when you need to surf.
+3. **The last ride counts:** along the way there are surfers and rings to collect by steering, all of them extra garage points. You still can't fail.
+4. **The dam bursts behind you:** cracks first, then water shoots through, and it breaks as you fly off the top.
+
+Every step of the king's entrance and the last ride is in [art/map-dam/finale.md](../art/map-dam/finale.md).
 
 **Hidden around the map**
 

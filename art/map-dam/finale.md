@@ -93,7 +93,7 @@ In 200 simulated rounds on medium and 150 on hard, that didn't change how hard t
 
 **The lake floods back twice,** when he drops below 66% and below 33%. One of his plunges makes the big wave slop over.
 
-- The water rises to 9 m in 2 seconds, stays for 8 and runs off in 2. At the start of the King's Road it's 3 m deep.
+- The water rises to 9 m in 2 seconds, stays for 8 and runs off in 2. Not 10 m: then the two squares below would have to stand so high that the king's road tilts. At the start of the King's Road it's 3 m deep.
 - Your car surfs on it, see [below](#5-surfing-on-water). **Without surfing, leave the flood out,** because it would only reset cars.
 - Surfers on the road grab their boards and keep coming at the same speed, at the height of the water. The king wades through it.
 - The two Throne view squares stand at 7.2 m and must not get wet. Raise them to 9.5 m with `need[9]=9.5` beside `need[7]=21.2` in `source/land.py`. Tried on a copy: `ways.py` finds 0 problems, and they still come up in wave 11. At 10.4 m and more, the ground beside the King's Road gets too uneven for him.

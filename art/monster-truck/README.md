@@ -135,4 +135,4 @@ GPU=1 ./run.sh package.py                        # bakes, then writes the .blend
 GPU=1 ./run.sh shots.py hero,side,face 100 40 renders  # pictures
 ```
 
-Render the two coast pictures, `chase` and `air`, one at a time, because two together ran out of graphics memory. The build reads the buggy's cockpit from `hero-buggy`. The modelling kit comes from `bosses`. Everything is original work, with no downloaded models, textures or generated images.
+`shots.py` can also render two pictures on the coast map, `chase` and `air`. Run them one at a time, because two together ran out of graphics memory. The build reads the buggy's cockpit from `hero-buggy`. The modelling kit comes from `bosses`. Everything is original work, with no downloaded models, textures or generated images.
