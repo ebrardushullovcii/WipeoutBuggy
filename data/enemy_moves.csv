@@ -43,6 +43,8 @@ Builder_CastleBreaksAt,Builder,CastleBreaksAt,7,Driving through it this fast bre
 BalloonSeller_Balloons,BalloonSeller,Balloons,8,One hit pops one
 BalloonSeller_PopEvery,BalloonSeller,PopEvery,0.15,Not more than one in this time (s)
 BalloonSeller_PopSteadyEvery,BalloonSeller,PopSteadyEvery,0.5,The same for beams and fire (s)
+BalloonSeller_FloatHeight,BalloonSeller,FloatHeight,4,Floats this high with all his balloons (m)
+BalloonSeller_SinkEach,BalloonSeller,SinkEach,0.35,Lower by this much for each one that is gone (m)
 BalloonSeller_FallReach,BalloonSeller,FallReach,3,Falls on everybody this close (m)
 BalloonSeller_FallHealth,BalloonSeller,FallHealth,0.25,Share of their health they lose
 Lullaby_SingWithin,Lullaby,SingWithin,45,Sings for an awake tower this close (m)

@@ -4,6 +4,7 @@
 .EXAMPLE
   .\Import-Art.ps1                 # everything
   .\Import-Art.ps1 -Only map       # just the map: export, meshes and level
+  .\Import-Art.ps1 -Map Redwater      # another map: its pieces, plants, paint and level. Tools/maps/Redwater.json says what's different there
   .\Import-Art.ps1 -Only round     # surfers, towers, tank, items, screens and sounds
   .\Import-Art.ps1 -Only drivers   # everybody who can sit in the buggy besides Nana
   .\Import-Art.ps1 -Only cars      # every car besides the buggy
@@ -14,6 +15,7 @@
 #>
 param(
   [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'effects', 'look')][string]$Only = 'all',
+  [string]$Map = 'Coast',
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
   [string]$Engine = $env:UE_ROOT,
@@ -25,6 +27,28 @@ $Engine = Find-Engine $Engine
 $Art = (Resolve-Path $Art).Path
 $cache = Join-Path $Game 'ArtCache'
 New-Item -ItemType Directory -Force $cache | Out-Null
+if ($Map -ne 'Coast') {
+  # Everything that isn't shared goes into folders with the map's name, so the coast stays as it is.
+  if ($Only -notin 'all', 'map', 'plants', 'look') { throw "Only a map's own things can be imported for ${Map}: -Only map, plants or look." }
+  $own = Get-Content (Join-Path $PSScriptRoot "maps\$Map.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+  if (-not $NoBlender -and $Only -in 'all', 'map') {
+    $out = Join-Path $cache "map-$Map"
+    if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+    Write-Host "Exporting $Map from Blender..."
+    Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $own.art), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_art.py'), '--', 'map', $cache, $Map) "export-$Map")
+  }
+  if (-not $NoBlender -and $Only -in 'all', 'map', 'plants') {
+    $out = Join-Path $cache "plants-$Map"
+    if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+    Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_plants.py'), '--', (Join-Path $Art $own.plants_from), $cache, $Map) "export-plants-$Map")
+  }
+  $env:WB_MAP = $Map
+  $stages = @{ all = 'paint,plants,meshes,map'; map = 'paint,plants,meshes,map'; plants = 'plants,map'; look = 'paint,map' }[$Only]
+  Write-Host "Building $Map in Unreal ($stages)..."
+  try { Build-Content $Engine $Art $stages "Import$Map" } finally { $env:WB_MAP = '' }
+  Write-Host 'Done.'
+  return
+}
 # Everything up to the stages below needs Blender. With -NoBlender, what another computer exported has to be in the cache already.
 if (-not $NoBlender) {
 

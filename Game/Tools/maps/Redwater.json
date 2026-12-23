@@ -1,0 +1,28 @@
+{
+  "note": "Redwater, the red canyon. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Redwater.",
+  "art": "map-redwater/redwater-look.blend",
+  "plants_from": "map-redwater/look/plants",
+  "ground": "desert_ground",
+  "tank_from": "Coast",
+  "sea": false,
+  "gulls": 0,
+  "water_level_m": -50,
+  "geyser_launch_mps": [52.17, 0, 29.19],
+  "cannon": { "target": [141, 24, 9.7], "seconds": 6, "muzzle": [-7.62, 0, 8.7] },
+  "camera_sees_through": "Mining_house|Roof_wedge|Roof_bridge|The_Drip|Harbour_lock|Water_mine_portal",
+  "desert": { "ripples": 1.0, "cracks": 1.0, "layers": 1.0 },
+  "look": {
+    "sun": 6.6,
+    "sun_color": [1.0, 0.76, 0.50],
+    "sky_light": 1.75,
+    "sky_light_color": [0.86, 0.90, 1.0],
+    "ground_bounce": [0.42, 0.20, 0.10],
+    "sky_horizon": [0.95, 0.66, 0.40],
+    "sky_top": [0.03, 0.22, 0.46],
+    "sky_power": 0.42,
+    "haze": 0.0032,
+    "haze_color": [0.86, 0.52, 0.34],
+    "exposure": 0.2,
+    "warmth": 6600, "tint": 0.0, "saturation": 1.0
+  }
+}
