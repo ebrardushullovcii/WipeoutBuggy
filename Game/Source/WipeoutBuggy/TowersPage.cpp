@@ -40,7 +40,7 @@ namespace TowersPage
 			R->Car()->PlaceAt(T->GetActorLocation() - Way * 3000. + FVector(0, 0, 200), Way, 14.f);
 			R->Car()->AddBoost(1.f);
 		}, [] { return FKicker::Score < 0 ? FString(TEXT("No jump yet")) : FString::Printf(TEXT("Last jump: %d of 10"), FKicker::Score); });
-		P.Number(TEXT("Extra push from the springy ramp"), TEXT("%"), "KickerSpring", 5, 0, 60, 0, [] { return FKicker::Spring; }, [](double V) { FKicker::Spring = V; }).Starts(15);
+		P.Number(TEXT("How hard her ramp throws you"), TEXT("%"), "KickerThrow", 5, 50, 200, 0, [] { return FKicker::Throw; }, [](double V) { FKicker::Throw = V; }).Starts(100);
 		P.Number(TEXT("How long you hang in the air"), TEXT("%"), "KickerHang", 10, 50, 250, 0, [] { return FKicker::Hang; }, [](double V) { FKicker::Hang = V; }).Starts(100);
 		P.Number(TEXT("Help with aiming at the ramp"), TEXT("%"), "KickerAim", 25, 0, 200, 0, [] { return FKicker::Aim; }, [](double V) { FKicker::Aim = V; }).Starts(100);
 		P.Number(TEXT("How far her boots shoot out"), TEXT("%"), "KickerReach", 10, 0, 100, 0, [] { return FKicker::Reach; }, [](double V) { FKicker::Reach = V; }).Starts(100);

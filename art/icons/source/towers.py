@@ -27,7 +27,7 @@ _L={};exec(open(ART+'/lightning-tower/source/tiers.py').read(),_L)
 def livewire(s,o):a={r[0] for r in _L['PARTS'] if r[1](s,o)};return lambda n:n in a
 _K=json.load(open(ART+'/ramp-tower/parts.json'))['visible'];_P=json.load(open(ART+'/decoy-tower/parts.json'))['when']
 def kicker(s,k):a=set(_K[f'{s},{k}']);return lambda n:n in a
-def phony(a,s):return lambda n:f'{a}{s}' in _P.get(n,[])
+def phony(a,s):return lambda n:f'{a}{s}' in _P.get(n,[]) and 'Beam' not in n   # crossed beams turn into a dark patch on a see-through picture
 RULE=dict(cannon=cannon,freezer=freezer,gusto=gusto,livewire=livewire,kicker=kicker,phony=phony)
 import re
 TIERS=['0']+['a%d'%i for i in range(1,7)]+['b%d'%i for i in range(1,7)]

@@ -95,12 +95,11 @@ public:
 		if (bFlying) Fly(Dt, Car);
 	}
 
-	/** The jump lasts as long as the numbers say when you come at full speed, and shorter when you are slower. */
+	/** Perfect Ten throws so high that a bit less gravity keeps the car below her chin. */
 	virtual float CarGravity() const override
 	{
 		if (!bFlying) return 1.f;
-		const float Usual = A >= 1 ? 1.95f : 1.6f; // what the shape alone gives at 75 km/h
-		return FMath::Clamp(Usual / FMath::Max(T.Stat("RampAir", Usual) * FKicker::Hang / 100.f, 0.5f), 0.3f, 1.4f);
+		return (A >= 6 ? 0.78f : 1.f) * 100.f / FMath::Max(FKicker::Hang, 25.f);
 	}
 
 	virtual FString CarLanded(const FBuggyLanding& L, int32 Flips) override
@@ -236,7 +235,12 @@ private:
 	{
 		bFlying = true; ++FKicker::Jumps; AirClock = 0.f; NextGawk = 0.f; bRewarded = T.Every("ramp", T.Stat("RampEvery", 6.f));
 		const FVector V = Car.GetState().Velocity;
-		if (A >= 1) { Car.Hop(V.Z * FKicker::Spring / 100.f); Bounce = 1.f; }
+		// The springs of a car get squeezed on the way up and throw it anywhere between a hop and a moon shot, different for every car.
+		// So the take-off is set to what the numbers promise: RampAir seconds at full speed, shorter when slower.
+		const float Pace = FMath::Clamp(V.Size2D() / 2100.f, 0.55f, 1.25f), Gravity = 981.f * CarGravity() * FKicker::Hang / 100.f, Seconds = T.Stat("RampAir", 1.7f) * Pace;
+		const float Up = (Gravity * Seconds * 0.5f - 150.f / Seconds) * FKicker::Throw / 100.f; // the crest is about 1.5 m above where it lands
+		Car.Hop(Up - V.Z);
+		if (A >= 1) Bounce = 1.f;
 		R.Noise("KickerLaunch", Car.GetActorLocation(), 1.f, A >= 1 ? 0.92f : 1.f);
 		Car.Shake(0.25f);
 		if (A >= 3)

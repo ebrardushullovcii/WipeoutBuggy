@@ -97,7 +97,7 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers |
-| Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the springy ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+| Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
 | Big Phony | The decoy at any tier, falling over or taking off right now, from how far surfers fall for him, how many fit around him and how long they stay |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |

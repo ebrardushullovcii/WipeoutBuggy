@@ -10,7 +10,6 @@ class ABuggyPawn;
 class ARoundController;
 class ARoundGame;
 class ATowerActor;
-class FJsonValue;
 
 /**
  * Tries out one tower. -TowerTest=sites+ramps+tiers+film  in that order  -Tower=RampTower  -TowerTag=name  -Site=12 (number on the map, otherwise a good one)
@@ -63,7 +62,7 @@ private:
 	float Clock = 0.f, Wait = 2.f;
 	TArray<FCase> Cases;
 	TArray<FIntPoint> Mixes;
-	TArray<TSharedPtr<FJsonValue>> Rows;
+	TArray<FString> Lines;
 	/** One line per car, tier and speed. */
 	struct FSum { int32 Tries = 0, Flew = 0, Clean = 0, Stopped = 0, Scraped = 0, Flips = 0; float Air = 0.f, High = 0.f, Far = 0.f, Keeps = 1.f; TArray<FString> Bad; };
 	TMap<FString, FSum> Sums;

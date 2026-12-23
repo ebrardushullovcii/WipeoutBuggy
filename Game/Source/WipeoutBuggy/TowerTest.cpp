@@ -79,7 +79,7 @@ void ATowerTest::NextPart()
 	if (Part == TEXT("ramps"))
 	{
 		if (!Car->OnLanded.IsBoundToObject(this)) Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& X, float) { if (bUp && !bLanded) { bLanded = true; Landing = X; } });
-		Cases.Reset(); Sums.Reset(); Rows.Reset();
+		Cases.Reset(); Sums.Reset(); Lines.Reset(); Lines.Add(TEXT("car,tier,kmh,off,turn,side,result,air,high,flips,clean,kept,touched_before,touched_last"));
 		TArray<FString> Cars = Split(TEXT("Cars="), TEXT(""));
 		if (Cars.IsEmpty()) for (const FName N : FCarModel::Ready()) Cars.Add(N.ToString());
 		for (const FString& N : Cars) for (const FString& Tier : Split(TEXT("Stunt="), TEXT("0+1+6"))) for (const FString& V : Split(TEXT("Speeds="), TEXT("60+75+95")))
@@ -137,7 +137,8 @@ void ATowerTest::StartCase()
 {
 	if (++At >= Cases.Num())
 	{
-		TArray<FString> Lines;
+		FFileHelper::SaveStringArrayToFile(Lines, *(FPaths::ProjectSavedDir() / FString::Printf(TEXT("TowerTests/%s_tries.csv"), *Tag)));
+		Lines.Reset();
 		for (const TPair<FString, FSum>& S : Sums)
 		{
 			const float N = FMath::Max(S.Value.Flew, 1);
@@ -159,6 +160,7 @@ void ATowerTest::StartCase()
 	const FTransform Flat(T.GetRotation(), T.GetLocation());
 	Car->PlaceAt(Flat.TransformPosition(Start) + FVector(0, 0, 100), Flat.TransformVector(Way), K.Speed);
 	Car->AddBoost(-1.f); Car->AddBoost(1.f);
+	Landing = FBuggyLanding(); bTouched = false;
 	Clock = 0.f; bUp = bLanded = false; Slowest = 1e9f; Highest = 0.f; Resting = 0.f;
 	Car->Touched.Reset();
 }
@@ -198,7 +200,8 @@ void ATowerTest::EndCase(const TCHAR* Why)
 		S.Air += Landing.AirTime; S.High += Highest; S.Far += FVector::Dist2D(From, Car->GetActorLocation()) / 100.f; S.Clean += Landing.bClean; S.Flips += FMath::FloorToInt(FMath::Abs(Landing.Flips) + 0.3f);
 		S.Keeps = FMath::Min(S.Keeps, Slowest / K.Speed);
 	}
-	else S.Bad.Add(FString::Printf(TEXT("[%s %+.0f m %+.0f deg %s %s]"), Why, K.Off, K.Turn, K.Side > 0 ? TEXT("front") : TEXT("back"), *Car->Touched));
+	Lines.Add(FString::Printf(TEXT("%s,%d,%.0f,%.0f,%.0f,%d,%s,%.2f,%.1f,%.2f,%d,%.2f,%s,%s"), *K.Car.ToString(), K.Tier, K.Speed * 3.6f, K.Off, K.Turn, K.Side, Why, Landing.AirTime, Highest, Landing.Flips, Landing.bClean, Slowest / K.Speed, bTouched ? TEXT("ramp") : TEXT("-"), *Car->Touched));
+	if (!bFlew) S.Bad.Add(FString::Printf(TEXT("[%s %+.0f m %+.0f deg %s %s]"), Why, K.Off, K.Turn, K.Side > 0 ? TEXT("front") : TEXT("back"), *Car->Touched));
 	StartCase();
 }
 
@@ -294,7 +297,7 @@ void ATowerTest::Smash(float Dt)
 		if (!Tower) { NextPart(); return; }
 		const FTowerSite& S = Round->Map().Sites[Site];
 		int32 Road = 0; for (int32 r = 1; r < S.Near.Num(); ++r) if (S.Near[r].X < S.Near[Road].X) Road = r;
-		C->Spawn("BoardGiant", Road, FMath::Max(S.Near[Road].Y - 8.f, 4.f), 0.f, 3.f, 1.f);
+		C->Spawn("BoardGiant", Road, FMath::Max(S.Near[Road].Y - 8.f, 4.f), 0.f, 20.f, 1.f);
 	}
 	const FSurfer* Boss = C->Boss();
 	if (!Boss || Clock > 45.f) { UE_LOG(LogTemp, Display, TEXT("TowerTest smash: %s"), Boss ? TEXT("FAILED, never frozen or never hit") : TEXT("the boss is gone")); NextPart(); return; }
