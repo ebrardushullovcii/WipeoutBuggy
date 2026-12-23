@@ -15,7 +15,7 @@ except ImportError:                 # only the bosses' own modelling needs it, a
     sys.modules['openvdb'] = types.ModuleType('openvdb')
 script = open(os.path.join(SUPER, 'shot.py'), encoding='utf8').read(); script = script[:script.index("exec(open(ROOT_+'/source/scene_%s.py'")]
 for a, b in ((("p.compute_device_type='METAL' if sys.platform=='darwin' else 'OPTIX'", "p.compute_device_type='NONE'"), ("cycles.device='GPU'", "cycles.device='CPU'")) if not os.getenv('GPU') else ()) + (
-        ("S.render.filepath='%s/%s/%s.png'%(ROOT_,WH,n)", "S.render.filepath='%s/%s/%s.png'%(EVO,WH,n)"), ("AR+'/more-weapons/surfer-actions.blend'):", "AR+'/more-weapons/surfer-actions.blend',AR+'/evolutions/bubble-wrap/surfer-boing.blend'):")):
+        ("S.render.filepath='%s/%s/%s.png'%(ROOT_,WH,n)", "S.render.filepath='%s/%s/%s.png'%(EVO,WH,n)"), ("AR+'/more-weapons/surfer-actions.blend',", "AR+'/more-weapons/surfer-actions.blend',AR+'/evolutions/bubble-wrap/surfer-boing.blend',")):
     assert a in script, a
     script = script.replace(a, b)
 __file__ = os.path.join(SUPER, 'shot.py'); sys.argv = ['blender', '--', name, percent, samples, folder]; exec(script); exec(open(os.path.join(EVO, 'source', 'scene_%s.py' % name.replace('-', '_')), encoding='utf8').read())
