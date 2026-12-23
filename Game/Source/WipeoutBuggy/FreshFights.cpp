@@ -1025,9 +1025,9 @@ bool FFreshBosses::Mouse(FSurfer& S, FMind& M, float Dt)
 	if (M.Does == "Land") { Settle(S, Dt); if (M.Time >= 35.f * Art30) Over(S, M); return true; }
 
 	if (S.bSwinging) return false;
-	if (M.Asked == "Belly_In" || (M.Asked != "Inhale" && Left(M) < FMath::RoundToInt(N(TEXT("RingHolds"), 4.f)))) { Do(S, M, "Belly_In"); M.bDown = true; Round->Noise("GoudaHiccup", S.Pos); return true; }
+	if (M.Asked == "Belly_In" || (!M.bRefills && M.Asked != "Inhale" && Left(M) < FMath::RoundToInt(N(TEXT("RingHolds"), 4.f)))) { Do(S, M, "Belly_In"); M.bDown = true; Round->Noise("GoudaHiccup", S.Pos); return true; }
 	const bool bWalks = S.Mood == ESurferMood::Walk && S.Along > 14.f;
-	if (Wants(M, "Inhale", bWalks || S.Mood == ESurferMood::HitTank)) { Do(S, M, "Inhale"); M.Rest.Add("Inhale", N(TEXT("InhaleEvery"), 17.f) * (M.Stage == 2 ? .5f : 1.f) + 4.2f); return true; }
+	if (M.bRefills || Wants(M, "Inhale", bWalks || S.Mood == ESurferMood::HitTank)) { Do(S, M, "Inhale"); M.Rest.Add("Inhale", N(TEXT("InhaleEvery"), 17.f) * (M.Stage == 2 ? .5f : 1.f) + 4.2f); return true; }
 	if (Wants(M, "Flat", M.Stage > 0 && bWalks && S.Along < Round->Map().Roads[S.Road].Length() - 45.f) && S.Mood == ESurferMood::Walk) { Do(S, M, "Flat"); Round->Noise("GoudaFlat", S.Pos); M.Rest.Add("Flat", N(TEXT("HopEvery"), 16.f)); return true; }
 	return false;
 }
