@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "MapActors.h"
 #include "BuggyPawn.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -59,11 +60,24 @@ void SMenuScreens::Watch(float RealDt)
 {
 	if (!Round || !Owner.IsValid()) return;
 	UWorld* World = Round->GetWorld();
+	if (bArriving)
+	{
+		Pick = Me().Loadout(); Pick.Map = Round->MapName(); ShowMap(Pick.Map);
+		bArriving = false; ArrivedAt = 0.;
+		StartRound();
+	}
+	if (!LeaveTo.IsNone() && Now - LeftAt > .75)
+	{
+		const FName To = LeaveTo;
+		LeaveTo = NAME_None;
+		if (ADriveMap::Travel(World, To, true)) { LeaveTo = To; LeftAt = Now - .6; } // stays covered until the level is gone
+		return;
+	}
 	Me().TryAgain(RealDt);
 	Goals.Watch(*Round, Me(), World->IsPaused() ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
 	if (Round->IsOver())
 	{
-		if (!bPaidOut) { bPaidOut = true; OverAt = Now; LastStar = 0; Last = UProfile::Read(*Round, Pick.Map); Pay = Round->IsEndless() ? Me().FinishEndless(Pick.Map, Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last); }
+		if (!bPaidOut) { bPaidOut = true; OverAt = Now; LastStar = 0; Last = UProfile::Read(*Round, Round->MapName()); Pay = Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last); }
 		else if (!IsOpen() && Now - OverAt > 1.6) Open(EMenu::Result);
 	}
 	else bPaidOut = false;
@@ -105,7 +119,7 @@ void SMenuScreens::Open(EMenu To)
 	else if (To == EMenu::Ride) { bCarInfo = false; Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
-	else if (To == EMenu::Title) { Pick = Me().Loadout(); Spots.Focus("Play"); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
+	else if (To == EMenu::Title) { Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus("Play"); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
 	else if (To == EMenu::Pause) Spots.Focus("Resume");
 	else if (To == EMenu::Result) Spots.Focus("First");
 	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
@@ -116,6 +130,7 @@ void SMenuScreens::Open(EMenu To)
 
 bool SMenuScreens::Press(const FKey& K, bool bRepeat)
 {
+	if (!LeaveTo.IsNone() || bArriving) return true;
 	if (!IsOpen()) return false;
 	if (bListening) { if (!bRepeat) Heard(K); return true; }
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
@@ -353,10 +368,14 @@ void SMenuScreens::Question(FPainter& P)
 int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
 	SMenuScreens* My = const_cast<SMenuScreens*>(this);
-	if (!Owner.IsValid() || !Round || Round->bQuiet) return Layer;
+	if (!Owner.IsValid()) return Layer;
 	FPainter P = FPainter(Out, Geo, Layer, Owner->UsingGamepad()).Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
+	if (bArriving) { My->bPainted = true; Wash(P, 1.f, ADriveMap::NameOf(Owner->GetWorld())); return P.Layer + 1; }
+	if (!Round || Round->bQuiet) return Layer;
+	// Time only starts once the new level is on the screen.
+	if (ArrivedAt == 0.) My->ArrivedAt = Now;
 	if (FGameSettings::Live.bFrames) Frames(P);
-	if (!IsOpen()) { if (Round->HasSetup() && !Round->IsBuilding() && !Round->IsPicking()) { My->Notes(P); My->Bits(P); } return P.Layer + 1; }
+	if (!IsOpen()) { if (Round->HasSetup() && !Round->IsBuilding() && !Round->IsPicking()) { My->Notes(P); My->Bits(P); } Wash(P, Washed(), Round->MapName()); return P.Layer + 1; }
 	My->bPainted = true;
 	Spots.Begin();
 	My->bUnder = bAsking || bCredits || bListening;
@@ -386,7 +405,8 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		P.Text(S, { W * .5f, Y + 17 }, EFont::Bold, 28, Cream, EAlign::Center);
 	}
 	My->Bits(P);
-	if (!bGoing) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
+	Wash(P, Washed(), LeaveTo);
+	if (!bGoing && LeaveTo.IsNone()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
 	return P.Layer + 1;
 }
 
@@ -492,9 +512,7 @@ void SMenuScreens::Title(FPainter& P)
 	if (bGoing)
 	{
 		// Water washes over the screen, and the map is behind it.
-		const float T = FMath::Clamp((Go - WashStart) / (WashEnd - WashStart), 0.f, 1.f), Y = FMath::Lerp(H * 1.05f, -60.f, T * T * (3.f - 2.f * T));
-		P.Fill({ 0, Y - 44 }, { W, 60 }, Cream);
-		P.Fill({ 0, Y }, { W, H - Y + 10 }, Water);
+		Wash(P, FMath::Clamp((Go - WashStart) / (WashEnd - WashStart), 0.f, 1.f));
 	}
 }
 

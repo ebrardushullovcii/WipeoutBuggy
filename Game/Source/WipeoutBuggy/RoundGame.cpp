@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "MapActors.h"
 #include "Arsenal.h"
 #include "Birds.h"
 #include "BuggyPawn.h"
@@ -17,6 +18,14 @@
 #include "TankActor.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
+
+FName ARoundGame::WaveList(FName Map)
+{
+	const FName Own = Mode == "Normal" ? FGameData::Get().Table("maps").Get(Map).Name("WaveMode") : NAME_None;
+	return Own.IsNone() ? Mode : Own;
+}
+
+FName ARoundGame::MapName() const { return ADriveMap::NameOf(GetWorld()); }
 
 ARoundGame::ARoundGame()
 {
@@ -42,7 +51,7 @@ void ARoundGame::BeginPlay()
 	Sounds = NewObject<USoundBoard>(this);
 	Sounds->Setup(this);
 	FGameData::Reload();
-	Roads.Load("Coast");
+	Roads.Load(ADriveMap::NameOf(GetWorld()));
 	// Squares can be turned: each has a marker in the level with its name on it.
 	TMap<FName, FTransform> Marks;
 	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It) if (It->Tags.Num() > 1) Marks.Add(It->Tags[1], It->GetActorTransform());
@@ -108,7 +117,7 @@ void ARoundGame::Restart()
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
-	Waves = D.Waves(Mode, bSetup ? Setup.Map : FName("Coast"));
+	Waves = D.Waves(WaveList(MapName()), MapName());
 	UsualWaves = Waves.Num(); bEndless = false;
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	if (bSetup && Setup.Towers.Num()) Kinds = Setup.Towers; // the four picked in the menu
@@ -397,7 +406,7 @@ void ARoundGame::AddExtraWave()
 {
 	const FGameData& D = FGameData::Get();
 	const TArray<FWaveInfo> Usual(Waves.GetData(), UsualWaves);
-	while (Waves.Num() <= WaveNow) Waves.Add(D.EndlessWave(Usual, Waves.Num() + 1 - UsualWaves, bSetup ? Setup.Map : FName("Coast")));
+	while (Waves.Num() <= WaveNow) Waves.Add(D.EndlessWave(Usual, Waves.Num() + 1 - UsualWaves, MapName()));
 }
 
 void ARoundGame::KeepGoing()

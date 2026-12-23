@@ -11,6 +11,7 @@
 #include "Arsenal.h"
 #include "LootField.h"
 #include "TimerManager.h"
+#include "MapActors.h"
 #include "MenuScreens.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -165,6 +166,21 @@ void AMenuTest::Fill()
 			{ TEXT("sea"), 1.f, [this, Send] { Round->Items()->Fill(); const FRoad& R = Round->Map().Roads[0]; const FVector2f P = R.At(12.f), F = -R.Forward(12.f); Round->Car()->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 3000.f) + 90.f), FVector(F.X, F.Y, 0)); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [Send] { Send(EKeys::RightMouseButton, true); }, .3f, false); }, [this] { UE_LOG(LogTemp, Display, TEXT("MENU: at the sea, blocked %d, height %.0f"), Round->Items()->IsBlocked(), Round->Items()->Spot().Z); return Round->Items()->IsAiming(); } },
 			{ TEXT("new_wave"), .8f, [this, Send] { Send(EKeys::RightMouseButton, false); Round->Crowd()->Clear(); FTimerHandle T; GetWorld()->GetTimerManager().SetTimer(T, [this] { Round->StartWave(); }, .4f, false); }, [this] { return Round->Wave() == 2 && Round->Items()->Left(1) == 1; }, false },
 			{ TEXT("over"), .5f, [this] { AItemThrower::Again = 3.f; Round->Restart(); }, [this] { return Round->Items()->Thrown == 0 && Round->Items()->Left(0) == 1; }, false } };
+		return;
+	}
+	if (Name == TEXT("travel"))
+	{
+		// From Sunbreak Cay to Redwater and into a round there, without anybody pressing a key. The new level starts this test again, on the other side.
+		const auto Here = [this] { return ADriveMap::NameOf(GetWorld()); };
+		if (Here() == "Coast") Stops = {
+			{ TEXT("map"), 1.2f, [this] { Me().Unlock("Map", "Redwater"); Menu->ShowMap("Redwater"); Menu->Open(EMenu::Map); }, [this] { return Me().CanUse("Map", "Redwater") && Menu->ShownMap == 1; } },
+			{ TEXT("under_water"), .6f, [this] { Menu->Next(); Then([this] { Menu->Pick.Difficulty = "Easy"; Menu->Pick.Driver = "NanaNitro"; Menu->StartRound(); }); }, [this] { return Menu->LeaveTo == "Redwater" && Menu->Washed() > .9f; } },
+			{ TEXT("too_long"), 30.f, [] {}, [] { return false; } } };
+		else Stops = {
+			{ TEXT("arrived"), 2.5f, [] {}, [this, Here] { UE_LOG(LogTemp, Display, TEXT("MENU: on %s, %d waves, %d roads, %d squares"), *Here().ToString(), Round->WaveCount(), Round->Map().Roads.Num(), Round->Map().Sites.Num()); return Here() == "Redwater" && Round->MapName() == "Redwater" && !Menu->IsOpen() && Menu->Washed() == 0.f && Round->HasSetup() && Round->DifficultyName() == "Easy" && Round->CanStartWave(); } },
+			{ TEXT("wave"), 6.f, [this] { Press(EKeys::Enter); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting && Round->Crowd()->Alive() > 0; } },
+			{ TEXT("won"), 6.f, [this] { Round->SkipTo(Round->WaveCount()); Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return (Menu->Current() == EMenu::Result || Menu->Current() == EMenu::Meet) && Me().HasWon("Redwater", "Easy") && !Me().HasWon("Coast", "Easy"); } },
+			{ TEXT("title"), 1.f, [this] { Menu->Open(EMenu::Title); }, [this] { return Menu->Pick.Map == "Redwater"; } } };
 		return;
 	}
 	if (Name == TEXT("stars"))

@@ -305,6 +305,40 @@ def bandleader():
     return cb
 
 
+GIANT = 4                                   # how much bigger he is while the line dances: his shell is then 1.92 m in radius, the disco ball's at level 5 is 1.70 m
+
+
+def stage():
+    """What the giant dances on: a flat drum as wide as a car, kept in the air by four bunches of balloons. In metres, for GIANT"""
+    root = empty('CongaStage')
+    H, R = .95, 1.62
+    b = B()
+    n = 28
+    b.lathe([(R * .70, 0), (R * .74, .06), (R * .86, .28), (R * .97, .56), (R, H - .20)], lambda i, j: 'gold' if i < 1 else ('eqcor', 'eqyel')[(j // 2) % 2], n)
+    b.lathe([(R * .985, H - .20), (R * .985, H - .03), (R * .95, H), (0, H + .01)], ['cream', 'cream', 'cream'], n, cap=False)
+    for z, r, c, k in ((.07, R * .745, 'gold', .055), (H - .19, R * 1.005, 'chrome', .06)):
+        b.ring((0, 0, z), r, k, c, 32, 7)
+    for i in range(14):
+        w = tau * i / 14
+        b.prism([(-.21, -.15), (.21, -.15), (0, .17)], .05, 'eqteal', 'eqteal', .012, aim((R * .925 * cos(w), R * .925 * sin(w), .43), (cos(w), sin(w), -.36)))
+    q = random.Random(7)
+    colours = ('pink', 'eqteal', 'eqyel', 'eqcor', 'blue', 'cream')
+    for k, a in enumerate((-22, 22, 158, 202)):                                 # left and right, so his belly and legs stay free
+        w = radians(a)
+        tie = V((R * 1.03 * cos(w), R * 1.03 * sin(w), H - .19))
+        b.ball(tie, .11, 'gold', 10, 6)
+        for j, (dw, r, z) in enumerate(((-9, 2.75, 1.75), (11, 2.65, 2.10), (0, 3.45, 2.35), (2, 3.20, 1.35))):
+            v = w + radians(dw)
+            c = V((r * cos(v), r * sin(v), z + q.uniform(-.1, .1)))
+            d = (c - tie).normalized()
+            col, size = colours[(k * 2 + j) % 6], q.uniform(.44, .54)
+            with b.on(aim(c, d)):                                               # narrower towards the knot
+                b.lathe([(.07, -1.30 * size), (.03, -1.20 * size), (.42 * size, -.94 * size), (.82 * size, -.50 * size), (size, .05 * size), (.90 * size, .52 * size), (.55 * size, .90 * size), (0, 1.04 * size)], [col] * 7, 16)
+            b.tube([tie, tie.lerp(c, .4) - Z * .10, c - d * 1.25 * size], .022, 'cream', 5, sm=2)
+    b.make('CongaStage_Mesh', root, sharp=40)
+    return root
+
+
 def plume():
     """Three small feathers for everyone in the line. The root is where they are stuck into the hair"""
     root = empty('CongaPlume')

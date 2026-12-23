@@ -59,6 +59,10 @@ public:
 	void SaveUnfinished();
 	/** For the F1 menu: the win is paid, and endless begins. */
 	void SkipToEndless();
+	/** This level was opened to play right away: no title, and the round starts with the saved choice. */
+	void Arrive();
+	/** A map by the name on its card. */
+	static FString MapTitle(FName Map);
 
 private:
 	friend class AMenuTest;
@@ -179,6 +183,14 @@ private:
 
 	// before a round
 	FMenuPick Pick;
+	/** On the way to another map, and just arrived from one. */
+	FName LeaveTo;
+	double LeftAt = 0, ArrivedAt = -1;
+	bool bArriving = false;
+	void ShowMap(FName Map);
+	/** How much of the screen is under water, from 0 to 1. */
+	float Washed() const;
+	void Wash(const Sign::FPainter& P, float T, FName To = NAME_None) const;
 	int32 ShownMap = 0, ShownDriver = 0, ShownCar = 0;
 	bool bCarInfo = false;
 	float ShownPoints = 0;
