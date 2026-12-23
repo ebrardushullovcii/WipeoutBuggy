@@ -189,7 +189,7 @@ A tower keeps its colour as long as it stays linked. `Link_Spot` at the tip of t
 
 `places.json` has all places with what blocks what, in the same format as `more-weapons/places.json`. Use both lists together with the same rule: give each part its first place that nothing blocks, and move the others if a new part finds none.
 
-**Checked.** `source/places.py` tests the four parts at level 5 through all their clips, on real triangles, against the car, Nana and all parts of the other weapons and the first six super weapons. It then tries all 266,352 sets of six with at least one of the four. **Every set fits.**
+**Checked.** `source/places.py` tests the four parts at all levels and through all their clips, on real triangles, against the car, Nana and all parts of the other weapons and the first six super weapons. It then tries all 266,352 sets of six with at least one of the four. **Every set fits.**
 
 ## Known limits
 
