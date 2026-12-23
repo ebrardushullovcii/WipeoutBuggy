@@ -1,8 +1,10 @@
 # Proposals
 
-Ideas for everything under "Still to decide" in the [game plan](game-plan.md). **Nothing here is decided until you say yes.**
+The details behind the decisions in the [game plan](game-plan.md).
 
-**How to answer:** "yes to all, except B4 and D2" is enough. The four real questions are [at the end](#four-questions).
+**Decided on 23 December 2026:** all five towers (A), one trick button per car (B), the shrines and secrets (D) and the driver unlocks (E). The game has **three maps**: the hilly coast, the red canyon and the giant dam.
+
+**Still open:** the merged towers (C), and how towers get unlocked (F), because that plan was made for five maps. The shopping cart's four wheels (D5) also need new places on three maps.
 
 ## The idea behind the towers
 
@@ -79,7 +81,7 @@ What every tier looks like is in [tower-designs.md](tower-designs.md).
 
 ## B · Cars
 
-Each car gets one trick on a new button, a bonus for towers and a favorite ground. On its favorite ground, flips and drifts fill 40% more boost. Speed and grip stay exactly as you approved them.
+Each car gets one trick on its own button, a bonus for towers and a favorite ground. On its favorite ground, flips and drifts fill 40% more boost. Speed and grip stay exactly as you approved them.
 
 | | Car | Trick | Tower bonus | Favorite ground |
 |---|---|---|---|---|
@@ -172,10 +174,3 @@ Yes, with simulated players on hard. The details are in [balance.md](balance.md#
 - **You don't have to ram the decoy.** Players who love it and players who never do it on purpose win equally often.
 - **The car tricks are for fun, not for winning.** They made no difference we could measure. The tow truck and the ice cream truck can't be tested yet.
 - **What it can't tell:** whether any of this is fun. The ramp especially needs a real test drive.
-
-## Four questions
-
-1. **Are the five towers a yes?** If one isn't, just say which.
-2. **Is a toilet okay for the whirlpool?** If it's too silly, he becomes a bathtub and everything else stays the same.
-3. **May each car have one trick button?** It would be the only new button in the game.
-4. **Five maps in total?** Coast, canyon, jungle, snow and the dam. Then each of the first four brings a new tower.

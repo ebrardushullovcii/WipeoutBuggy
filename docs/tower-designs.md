@@ -1,6 +1,6 @@
 # Tower designs
 
-One page for each tower that has no model yet. These are proposals until they're in the [game plan](game-plan.md). What each tier does is in `data/tower_upgrades.csv`, and the numbers are in `data/tower_stats.csv`.
+One page for each tower that has no model yet. All five are decided, see the [game plan](game-plan.md). What each tier does is in `data/tower_upgrades.csv`, and the numbers are in `data/tower_stats.csv`.
 
 | | Tower | Who it is | Silhouette in one word | Your car's part |
 |---|---|---|---|---|
