@@ -81,6 +81,8 @@ namespace EffectExtras
 		P.Action(TEXT("Show-off: as if you had landed a flip"), [G, Me] { if (ARoundGame* R = G()) { if (R->Arms()->Power().TrickReload <= 0) Me->Say(TEXT("Give the car Show-off first, on the page Effects")); R->Arms()->Extras().TrickDone(1); } });
 		P.Switch(TEXT("Grudge: show the numbers above enemies"), "GrudgeNumbers", [] { return FCarEffects::bNumbers; }, [](bool b) { FCarEffects::bNumbers = b; }).Starts(0);
 		P.Switch(TEXT("Aerial with a charm for each effect"), "EffectAerial", [] { return FCarEffects::bAerial; }, [](bool b) { FCarEffects::bAerial = b; }).Starts(1);
+		P.Number(TEXT("Size of the aerial with its charms"), TEXT("x"), "AerialScale", 0.1, 0.5, 3, 1, [] { return FCarEffects::AerialScale; }, [](double V) { FCarEffects::AerialScale = float(V); }).Starts(1);
+		P.Number(TEXT("Size of only the charms"), TEXT("x"), "CharmScale", 0.1, 0.5, 3, 1, [] { return FCarEffects::CharmScale; }, [](double V) { FCarEffects::CharmScale = float(V); }).Starts(1);
 		P.Switch(TEXT("All charms take turns on the aerial"), NAME_None, [] { return FCarEffects::bAllCharms; }, [](bool b) { FCarEffects::bAllCharms = b; }).Starts(0);
 		P.Number(TEXT("Enemies who show socks, notes and spines"), TEXT("closest"), "EffectSigns", 10, 0, 200, 0, [] { return FCarEffects::MostSigns; }, [](double V) { FCarEffects::MostSigns = FMath::RoundToInt(V); }).Starts(40);
 		P.Switch(TEXT("Nine merges take a second effect as their key"), "SecondKeys", [] { return FRecipe::bSecondKeys; }, [](bool b) { FRecipe::bSecondKeys = b; }).Starts(1);

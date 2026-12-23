@@ -424,10 +424,10 @@ void FCarEffects::DrawAerial()
 	{
 		// One metre long in its file, so it is stretched to reach from the car to the aerial.
 		const FVector Up = Place.Aerial - Place.Foot;
-		Put("Aerial_Rod", FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Up.GetSafeNormal()), Place.Foot, FVector(Place.Size, Place.Size, Up.Size() / 100.)) * Body, NAME_None, 0.f, &RodMemo);
+		Put("Aerial_Rod", FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Up.GetSafeNormal()), Place.Foot, FVector(Place.Size * AerialScale, Place.Size * AerialScale, Up.Size() / 100.)) * Body, NAME_None, 0.f, &RodMemo);
 	}
 	// Art looks along +Y, so leaning ahead turns around X and leaning to the right turns around Y.
-	const FTransform Stand = FTransform(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Lean.X)) * FQuat(FVector::RightVector, FMath::DegreesToRadians(-Lean.Y)), Place.Aerial, FVector(Place.Size)) * Body;
+	const FTransform Stand = FTransform(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Lean.X)) * FQuat(FVector::RightVector, FMath::DegreesToRadians(-Lean.Y)), Place.Aerial, FVector(Place.Size * AerialScale)) * Body;
 	const float Since = float(Now() - CameDown);
 	const bool bLands = Since >= 0.f && Since < ClipSeconds("Aerial", "Aerial_Land");
 	const FName Clip = bLands ? "Aerial_Land" : Car()->GetState().Velocity.Size2D() > 500. ? "Aerial_Drive" : "Aerial_Idle";
@@ -443,7 +443,7 @@ void FCarEffects::DrawAerial()
 		float CharmTime = 0.f;
 		const FName Moves = ClipOf(Effect, CharmTime);
 		// The charm swings a bit more than what it hangs on.
-		const FTransform Hang(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Lean.X * 1.5f)), FVector::ZeroVector, FVector(CharmSize[FMath::Clamp(CharmLevel, 1, 3) - 1]));
+		const FTransform Hang(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Lean.X * 1.5f)), FVector::ZeroVector, FVector(CharmSize[FMath::Clamp(CharmLevel, 1, 3) - 1] * CharmScale));
 		Put(Charm, Hang * Spot("Aerial", FName(*FString::Printf(TEXT("Hook_%d"), i + 1)), Clip, Time) * Stand, Moves, CharmTime, &CharmMemo[i]);
 	}
 }
