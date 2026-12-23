@@ -119,3 +119,63 @@ MaxVolume_Audiobook_3,MaxVolume,Audiobook,3,Box set,220,Three tapes per stop and
 MaxVolume_Audiobook_4,MaxVolume,Audiobook,4,In-car audio,400,Pick up a tape and your own weapons hit harder
 MaxVolume_Audiobook_5,MaxVolume,Audiobook,5,Podcast,650,He sends the busiest tower a tape by himself
 MaxVolume_Audiobook_6,MaxVolume,Audiobook,6,Live on Air,1000,Drive past and every tower on the map hears him
+UrchinNursery_Playtime_1,UrchinNursery,Playtime,1,Bigger class,60,"More urchins, and they lie down sooner"
+UrchinNursery_Playtime_2,UrchinNursery,Playtime,2,Field trip,110,They walk farther before their nap
+UrchinNursery_Playtime_3,UrchinNursery,Playtime,3,Hopscotch,220,"Three at a time, and whoever hops lands on the next one"
+UrchinNursery_Playtime_4,UrchinNursery,Playtime,4,Recess,400,A bell rings and urchins roll to the nearest surfer
+UrchinNursery_Playtime_5,UrchinNursery,Playtime,5,Sleepover,650,They also nap around the water tank
+UrchinNursery_Playtime_6,UrchinNursery,Playtime,6,School's Out,1000,Every 20 seconds the whole school rolls through the thickest crowd
+UrchinNursery_SharpLessons_1,UrchinNursery,SharpLessons,1,Extra pointy,60,Steps hurt more
+UrchinNursery_SharpLessons_2,UrchinNursery,SharpLessons,2,Splinters,110,Whoever stepped on one limps for a while
+UrchinNursery_SharpLessons_3,UrchinNursery,SharpLessons,3,Big Sister,220,One giant urchin that is not used up by the first step
+UrchinNursery_SharpLessons_4,UrchinNursery,SharpLessons,4,Growing pains,400,Big Sister hurts more with every step
+UrchinNursery_SharpLessons_5,UrchinNursery,SharpLessons,5,Steel toecaps,650,"Breakers and carriers hop too, and gear does not help"
+UrchinNursery_SharpLessons_6,UrchinNursery,SharpLessons,6,Please Sit Down,1000,A giant beanbag waits under the strongest enemy. It is not a beanbag
+HermitCrab_PropertyLadder_1,HermitCrab,PropertyLadder,1,Door knocker,60,His claw hits harder
+HermitCrab_PropertyLadder_2,HermitCrab,PropertyLadder,2,Housewarming,110,Hot coals set everyone around him on fire
+HermitCrab_PropertyLadder_3,HermitCrab,PropertyLadder,3,Beach villa,220,He sits down on them with a whole villa
+HermitCrab_PropertyLadder_4,HermitCrab,PropertyLadder,4,Nosy neighbors,400,Two old lobsters throw flowerpots from the balcony
+HermitCrab_PropertyLadder_5,HermitCrab,PropertyLadder,5,Extension,650,Flattens breakers and carriers
+HermitCrab_PropertyLadder_6,HermitCrab,PropertyLadder,6,Grand Hotel,1000,Surfers check in at the front door and leave through the laundry chute
+HermitCrab_AlwaysMoving_1,HermitCrab,AlwaysMoving,1,Running shoes,60,He runs instead of walking
+HermitCrab_AlwaysMoving_2,HermitCrab,AlwaysMoving,2,Long lease,110,He goes farther from home
+HermitCrab_AlwaysMoving_3,HermitCrab,AlwaysMoving,3,Camper van,220,He drives and runs people over on the way
+HermitCrab_AlwaysMoving_4,HermitCrab,AlwaysMoving,4,House keys,400,He follows your car longer and hits harder while he does
+HermitCrab_AlwaysMoving_5,HermitCrab,AlwaysMoving,5,Flatmates,650,Three small crabs go to other crowds
+HermitCrab_AlwaysMoving_6,HermitCrab,AlwaysMoving,6,Worldwide Shipping,1000,He mails himself under the thickest crowd anywhere on the map
+ShirtCannon_TeamSpirit_1,ShirtCannon,TeamSpirit,1,Bigger squad,60,Five team members at once
+ShirtCannon_TeamSpirit_2,ShirtCannon,TeamSpirit,2,Extra starch,110,Shirts last longer
+ShirtCannon_TeamSpirit_3,ShirtCannon,TeamSpirit,3,Triple shirt,220,Three shirts per shot
+ShirtCannon_TeamSpirit_4,ShirtCannon,TeamSpirit,4,Pompoms,400,The team hits everyone around them
+ShirtCannon_TeamSpirit_5,ShirtCannon,TeamSpirit,5,Hand-me-downs,650,"When a shirt comes off, the nearest surfer puts it on"
+ShirtCannon_TeamSpirit_6,ShirtCannon,TeamSpirit,6,Home Game,1000,"Every 30 seconds twelve shirts at once, and the crowd does the wave"
+ShirtCannon_StarSigning_1,ShirtCannon,StarSigning,1,Size XL,60,Team members hit harder
+ShirtCannon_StarSigning_2,ShirtCannon,StarSigning,2,Shin pads,110,Team members last longer and hit harder
+ShirtCannon_StarSigning_3,ShirtCannon,StarSigning,3,Team captain,220,One captain who hits much harder and stays longer
+ShirtCannon_StarSigning_4,ShirtCannon,StarSigning,4,Size XXXL,400,Shirts fit breakers and carriers now
+ShirtCannon_StarSigning_5,ShirtCannon,StarSigning,5,Trophy cabinet,650,Everyone a team member beats adds time to the shirt
+ShirtCannon_StarSigning_6,ShirtCannon,StarSigning,6,Transfer of the Century,1000,Signs a boss for a few seconds. He hits his own crowd
+Signpost_ScenicRoute_1,Signpost,ScenicRoute,1,Group ticket,60,Bigger groups follow the sign
+Signpost_ScenicRoute_2,Signpost,ScenicRoute,2,Scenic view,110,The detour gets longer
+Signpost_ScenicRoute_3,Signpost,ScenicRoute,3,Roundabout,220,They walk round in a circle first
+Signpost_ScenicRoute_4,Signpost,ScenicRoute,4,Guided tour,400,"They come out in single file, all looking the same way"
+Signpost_ScenicRoute_5,Signpost,ScenicRoute,5,Coach parties,650,Breakers and carriers follow the sign too
+Signpost_ScenicRoute_6,Signpost,ScenicRoute,6,Spaghetti Junction,1000,Every 25 seconds everybody near him drives in circles
+Signpost_RushHour_1,Signpost,RushHour,1,Heavy signs,60,Falling signs hurt more
+Signpost_RushHour_2,Signpost,RushHour,2,Wet paint,110,Surfers slip on the white line
+Signpost_RushHour_3,Signpost,RushHour,3,The Number 9,220,A bus drives along the arrow and takes nobody along
+Signpost_RushHour_4,Signpost,RushHour,4,Request stop,400,They wait for the bus in one neat heap
+Signpost_RushHour_5,Signpost,RushHour,5,Double-decker,650,A wider bus that flattens the big ones too
+Signpost_RushHour_6,Signpost,RushHour,6,Rush Hour,1000,Buses from every side drive through the thickest crowd
+Bank_Savings_1,Bank,Savings,1,Long gloves,60,She collects from farther away
+Bank_Savings_2,Bank,Savings,2,Bigger vault,110,Room for more savings
+Bank_Savings_3,Bank,Savings,3,Gold card,220,Much more interest
+Bank_Savings_4,Bank,Savings,4,Coupons,400,Upgrades for towers near her cost less
+Bank_Savings_5,Bank,Savings,5,Rainy day fund,650,Repairs one knocked-out tower near her for free in each wave
+Bank_Savings_6,Bank,Savings,6,Dividend Day,1000,After each wave the least upgraded tower gets its next upgrade for free
+Bank_LoanShark_1,Bank,LoanShark,1,Small print,60,The shell shuts harder
+Bank_LoanShark_2,Bank,LoanShark,2,Credit,110,You may go below zero
+Bank_LoanShark_3,Bank,LoanShark,3,The loan shark,220,He visits the strongest enemy and bites
+Bank_LoanShark_4,Bank,LoanShark,4,Better credit,400,You may go much further below zero
+Bank_LoanShark_5,Bank,LoanShark,5,Repo men,650,"Takes gear and boards away. No gear, no protection"
+Bank_LoanShark_6,Bank,LoanShark,6,Hostile Takeover,1000,Every 15 seconds he takes a tenth of the strongest enemy

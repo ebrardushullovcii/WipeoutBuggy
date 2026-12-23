@@ -1,6 +1,7 @@
 #include "Arsenal.h"
 #include "GlareAct.h"
 #include "WhistlerAct.h"
+#include "ShoreKit.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
@@ -636,5 +637,6 @@ void AArsenal::Draw(float Dt)
 	DrawWeapons();
 	Round->DrawLoot(Props, Dt);
 	FWhistler::Draw(*Round, Props);
+	FShore::Draw(*Round, Props);
 	Props.End();
 }

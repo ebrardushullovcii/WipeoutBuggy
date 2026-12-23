@@ -20,6 +20,7 @@
 #include "Serialization/JsonWriter.h"
 #include "KickerAct.h"
 #include "MaxAct.h"
+#include "ClamAct.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
 #include "Engine/GameInstance.h"
@@ -29,7 +30,7 @@ namespace
 {
 	const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	/** The first four keep their numbers, newer ones follow. */
-	int32 KindOf(FName Name) { for (int32 i = 0; i < 4; ++i) if (Types[i] == Name) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(Name), 0, 9); }
+	int32 KindOf(FName Name) { for (int32 i = 0; i < 4; ++i) if (Types[i] == Name) return i; return FMath::Clamp(FGameData::Get().TowerOrder.Find(Name), 0, 14); }
 	double R1(double V) { return FMath::RoundToDouble(V * 10) / 10; }
 	/** What was added to each since the last look. */
 	TSharedPtr<FJsonObject> Since(const TMap<FString, float>& Is, TMap<FString, float> Was)
@@ -77,7 +78,7 @@ void ARoundTest::StartRound()
 	Style = Now == TEXT("car") ? FStyle{ 5, 0.35f, 0.35f, 1.f, 7.f, 1.f } : Now == TEXT("tower") ? FStyle{ 15, 1.f, 1.2f, 0.25f, 10.f, 0.22f } : FStyle{ 9, 0.6f, 0.8f, 0.7f, 7.f };
 	for (int32 i = 0; i < 4; ++i) { MainPath[i] = Dice.RandRange(0, 1); Like[i] = 0.5f + Dice.FRand(); }
 	FRandomStream More(Dice.GetCurrentSeed() ^ 77); // so rounds with only the first four go on as they always did
-	for (int32 i = 4; i < 10; ++i) { MainPath[i] = More.RandRange(0, 1); Like[i] = 0.5f + More.FRand(); }
+	for (int32 i = 4; i < 15; ++i) { MainPath[i] = More.RandRange(0, 1); Like[i] = 0.5f + More.FRand(); }
 	FString Given;
 	if (Allowed.IsEmpty() && FParse::Value(FCommandLine::Get(), TEXT("Build="), Given)) { TArray<FString> L; Given.ParseIntoArray(L, TEXT("+")); for (const FString& S : L) Allowed.Add(FName(*S)); }
 	if (Allowed.Num() && FParse::Value(FCommandLine::Get(), TEXT("Path="), Given)) MainPath[KindOf(Allowed[0])] = Given == TEXT("b");
@@ -233,7 +234,7 @@ bool ARoundTest::Wants(int32& Site, FName& Type, ATowerActor*& Tower, int32& Pat
 		if (SavedSite == INDEX_NONE || Round->TowerAt(SavedSite))
 		{
 			// What this player likes best and doesn't have too many of yet. A giant fan is nobody's first tower.
-			int32 N[10] = {}; for (const ATowerActor* T : All) ++N[KindOf(T->Info->Name)];
+			int32 N[15] = {}; for (const ATowerActor* T : All) ++N[KindOf(T->Info->Name)];
 			float TopLike = -1.f;
 			for (const FName K : Allowed.Num() ? Allowed : Round->TowerKinds()) { const int32 i = KindOf(K); const float V = Like[i] / (1 + N[i]) * (All.IsEmpty() && i == 2 ? 0.2f : 1.f); if (V > TopLike) { TopLike = V; SavedType = K; } }
 			SavedSite = PickSite(SavedType);
@@ -262,7 +263,7 @@ void ARoundTest::Shop()
 			if (T->IsKnockedOut()) Round->PayRepair(*T);
 		}
 		int32 Site, Path = 0, Cost = 0; FName Type; ATowerActor* T;
-		if (!Wants(Site, Type, T, Path, Cost) || Round->Xp < Cost) return;
+		if (!Wants(Site, Type, T, Path, Cost) || FClam::Purse(*Round) < Cost) return;
 		if (Site != INDEX_NONE) { if (!Round->Build(Site, Type)) { SavedSite = INDEX_NONE; return; } SavedSite = INDEX_NONE; }
 		else if (!Round->PayUpgrade(*T, Path)) return;
 	}
@@ -333,7 +334,7 @@ void ARoundTest::Decide()
 		const float Eta = FVector::Dist2D(D.At, C) / 100.f / V;
 		Offer(Style.Xp * FMath::Min(3.f, Sum / 25.f) / (1.f + Eta / 6.f) / (1.f + Danger * 0.3f), FVector2f(D.At.X, D.At.Y), 0.f);
 	}
-	for (const ATowerActor* T : Round->AllTowers()) if (T->IsKnockedOut() && Round->Xp < Round->RepairPrice(*T)) Offer(1.f, FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) , 0.f);
+	for (const ATowerActor* T : Round->AllTowers()) if (T->IsKnockedOut() && FClam::Purse(*Round) < Round->RepairPrice(*T)) Offer(1.f, FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y) , 0.f);
 }
 
 FVector2f ARoundTest::Steer(const FVector2f& To, bool& bCorner, bool& bEnds)

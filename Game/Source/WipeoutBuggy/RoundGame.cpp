@@ -1,6 +1,8 @@
 #include "RoundGame.h"
 #include "WhistlerAct.h"
 #include "MaxAct.h"
+#include "ShoreKit.h"
+#include "ClamAct.h"
 #include "MapActors.h"
 #include "Arsenal.h"
 #include "Birds.h"
@@ -290,6 +292,7 @@ void ARoundGame::Fight(float Dt)
 		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt);
 		if (Buggy) { DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
 		FMax::Advance(*this, Dt);
+		FShore::Advance(*this, Dt);
 	}
 	Weapons->Advance(Dt);
 	if (bRunning) Chests->Advance(Dt);
@@ -574,7 +577,7 @@ int32 ARoundGame::TowerBeside(int32 Road, float Along) const
 {
 	for (int32 i = 0; i < Towers.Num(); ++i)
 	{
-		const FVector2f N = Towers[i]->Site->Near[Road];
+		const FVector2f N = FShore::Beside(*Towers[i], Road);
 		if (!Towers[i]->IsKnockedOut() && N.X < 20.f && FMath::Abs(N.Y - Along) < 3.f) return i;
 	}
 	return INDEX_NONE;
@@ -883,7 +886,7 @@ void ARoundGame::MoveDrops(float Dt)
 				Drops.RemoveAtSwap(i);
 			}
 		}
-		else if (D.Age > Life) Drops.RemoveAtSwap(i);
+		else if (D.Age > Life || (D.Age > Life - FClam::Before && FClam::Takes(*this, D.At, D.Xp))) Drops.RemoveAtSwap(i);
 	}
 }
 
@@ -964,7 +967,7 @@ ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
 bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
-	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Xp >= I->BuildXp && !IsOver() && Fits(SiteIndex, Type);
+	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && FClam::Purse(*this) >= I->BuildXp && !IsOver() && Fits(SiteIndex, Type);
 }
 
 bool ARoundGame::Fits(int32 SiteIndex, FName Type) const { return FWhistler::Room(*this, Type) && TowerFit::Fits(*this, SiteIndex, Type); }
@@ -986,7 +989,7 @@ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
 
 bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path)
 {
-	if (T.bFree || T.IsKnockedOut() || !T.CanUpgrade(Path) || Xp < T.Price(Path)) return false;
+	if (T.bFree || T.IsKnockedOut() || !T.CanUpgrade(Path) || FClam::Purse(*this) < T.Price(Path)) return false;
 	Xp -= T.Price(Path);
 	T.Bar = 0.f; // paying empties the bar
 	T.Upgrade(Path);
@@ -1013,7 +1016,7 @@ int32 ARoundGame::RepairPrice(const ATowerActor& T) const { return FMath::RoundT
 
 bool ARoundGame::PayRepair(ATowerActor& T)
 {
-	if (!T.IsKnockedOut() || Xp < RepairPrice(T)) return false;
+	if (!T.IsKnockedOut() || FClam::Purse(*this) < RepairPrice(T)) return false;
 	Xp -= RepairPrice(T);
 	T.Repair();
 	LinkTowers();
@@ -1023,12 +1026,13 @@ bool ARoundGame::PayRepair(ATowerActor& T)
 
 bool ARoundGame::HasAffordable() const
 {
+	const int32 Have = FClam::Purse(*this);
 	for (const ATowerActor* T : Towers)
 	{
-		if (T->IsKnockedOut()) { if (Xp >= RepairPrice(*T)) return true; continue; }
-		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Xp >= T->Price(p))) return true;
+		if (T->IsKnockedOut()) { if (Have >= RepairPrice(*T)) return true; continue; }
+		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Have >= T->Price(p))) return true;
 	}
-	if (Towers.Num() < Roads.Sites.Num()) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Xp >= I->BuildXp) return true;
+	if (Towers.Num() < Roads.Sites.Num()) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Have >= I->BuildXp) return true;
 	return false;
 }
 
