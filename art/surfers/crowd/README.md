@@ -58,4 +58,4 @@ blender -b -P source/shots.py -- driver 100 40      # or lineup, chase, top
 
 `people.py` has the hair, swimwear and boards, `atlas.py` the picture layout, `film.sh` makes the film on the Mac. The scripts read `../animated`, `../source`, `../../bosses/source`, the coast map and the buggy, and never change them.
 
-More: [behind the car](renders/chase.png), [building view](renders/top.png), [the crowd running at the camera](renders/crowd-run.mp4).
+More: [behind the car](renders/chase.png), [building view](renders/top.png).

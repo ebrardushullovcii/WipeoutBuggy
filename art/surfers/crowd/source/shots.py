@@ -5,6 +5,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); BOSS = os.path.abspath(os.pat
 sys.path.insert(0, HERE); import stage as st; sys.path.remove(HERE); sys.path.insert(0, BOSS)
 sys.argv = sys.argv[:sys.argv.index('--') + 1] + ['lineup' if NAME == 'lineup' else 'crowd', str(PCT_), str(SPP_), 'work']
 t = open(os.path.join(BOSS, 'shots.py'), encoding='utf8').read(); t = t[:t.index("exec(open(os.path.join(ROOT, 'source', 'scenes.py'))")].replace("COAST = NAME in ('van', 'giant')", "COAST = NAME != 'lineup'").replace('import anim\n', 'import anim\nROOT = st.ROOT; gpu = st.gpu\n', 1).replace("sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\n", '', 1)
+MAP = os.path.join(os.path.dirname(HERE), 'work', 'map.blend')      # a frozen copy, so the map can change while a film renders
+if os.path.exists(MAP): t = t.replace("ART + ('/map-coast/map-coast.blend' if COAST else '/hero-buggy/buggy.blend')", "(%r if COAST else ART + '/hero-buggy/buggy.blend')" % MAP)
 exec(compile(t, 'boss shots', 'exec')); NAME = a_[0]; arm, O = st.load(); [setattr(o, 'hide_viewport', True) for o in O.values()]; LOOKS = st.LOOKS; FULL = PCT_ >= 100; DEST = st.ROOT + ('/renders/' if FULL else '/work/')
 CACHE = {}
 def frozen(look, lod, clip, f):
