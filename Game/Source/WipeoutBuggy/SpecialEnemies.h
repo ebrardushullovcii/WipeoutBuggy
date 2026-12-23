@@ -75,6 +75,8 @@ public:
 	TArray<FWaveGroup> InWave(const TArray<FWaveGroup>& Planned) const;
 	/** Beaten for good. Opens the sack, lets go of the twin and so on. */
 	void Beaten(FSurfer& S, const FDamageFrom& From);
+	/** How high somebody who flies is above the ground, in cm. The balloon seller sinks with every balloon. */
+	float FliesAt(const FSurfer& S, float Usual) const;
 	/** The car drives into this one with this speed in cm/s. True if that is all that happens: no damage to the car, and no slowing down. */
 	bool Rammed(FSurfer& S, const FVector2f& Speed);
 	/** Sleeping towers do nothing. */
@@ -118,6 +120,8 @@ public:
 	bool JumpOnNow();
 	/** The closest tire roller within 60 m rolls away, as if the car had hit him. */
 	bool RamNow();
+	/** The closest balloon seller loses one balloon. */
+	bool PopNow();
 	FString Say() const;
 
 private:
@@ -299,6 +303,9 @@ private:
 	void LoseTire(const FSurfer& S, FJob& J);
 	float Pop(FSurfer& S, FJob& J, const FDamageFrom& From);
 	int32 Balloons(const FSurfer& S) const;
+	/** Which movement fits, in the air and pulled down. */
+	FName BalloonClip(const FSurfer& S, double& Time) const;
+	void ShowPop(const FSurfer& S, int32 Which);
 	void PairUp();
 	void RunTwins();
 	void KeepTogether(FSurfer& Lead, FJob& JL, FSurfer& Other, FJob& JO);

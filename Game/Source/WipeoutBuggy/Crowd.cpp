@@ -24,7 +24,7 @@ namespace
 	struct FWays { const TCHAR* Kind; float Lands, Wide, Kick, Lasts, Stride = 0.f; };
 	const FWays Ways[] = { { TEXT("SmallSurfer"), 0.4f, 0.75f, 1.f, 1.5f }, { TEXT("TowerBreaker"), 0.8f, 1.6f, 0.6f, 1.25f }, { TEXT("CarHunter"), 0.4f, 2.4f, 0.45f, 2.2f }, { TEXT("KiteSurfer"), 0.533f, 2.8f, 0.4f, 2.1f }, { TEXT("CrowdCarrier"), 0.667f, 2.6f, 0.f, 2.1f },
 		{ TEXT("RubberSurfer"), 0.667f, 1.25f, 0.f, 2.4f }, { TEXT("SurferLeader"), 0.667f, 1.25f, 0.f, 2.1f },
-		{ TEXT("WorriedMum"), 0.6f, 1.5f, 0.f, 2.8f }, { TEXT("MelonDad"), 0.667f, 1.6f, 0.f, 3.3f }, { TEXT("Lullaby"), 0.667f, 1.5f, 0.f, 3.3f, 2.9f }, { TEXT("Builder"), 0.6f, 1.25f, 0.f, 2.8f, 4.f }, { TEXT("Twins"), 0.667f, 1.25f, 0.f, 3.2f, 4.f }, { TEXT("TireRoller"), 0.133f, 1.8f, 0.f, 3.9f, 6.46f }, { TEXT("Beachcomber"), 0.533f, 1.6f, 0.f, 3.6f, 3.f }, { TEXT("Sneak"), 0.567f, 1.4f, 0.f, 3.f, 3.f }, { TEXT("Hitchhiker"), 0.4f, 1.4f, 0.f, 3.4f, 4.f },
+		{ TEXT("WorriedMum"), 0.6f, 1.5f, 0.f, 2.8f }, { TEXT("MelonDad"), 0.667f, 1.6f, 0.f, 3.3f }, { TEXT("Lullaby"), 0.667f, 1.5f, 0.f, 3.3f, 2.9f }, { TEXT("Builder"), 0.6f, 1.25f, 0.f, 2.8f, 4.f }, { TEXT("Twins"), 0.667f, 1.25f, 0.f, 3.2f, 4.f }, { TEXT("BalloonSeller"), 0.533f, 1.6f, 0.f, 3.4f }, { TEXT("TireRoller"), 0.133f, 1.8f, 0.f, 3.9f, 6.46f }, { TEXT("Beachcomber"), 0.533f, 1.6f, 0.f, 3.6f, 3.f }, { TEXT("Sneak"), 0.567f, 1.4f, 0.f, 3.f, 3.f }, { TEXT("Hitchhiker"), 0.4f, 1.4f, 0.f, 3.4f, 4.f },
 		{ TEXT("SurfVan"), 1.233f, 8.f, 0.f, 5.2f, 11.f }, { TEXT("BoardGiant"), 1.533f, 8.f, 0.f, 6.f } };
 	constexpr float KiteHeight = 330.f;    // cm between the ground and a flyer's board
 	constexpr float LaneHalf = 460.f;      // cm either side of the road's middle
@@ -418,7 +418,7 @@ void ACrowd::Move(FSurfer& S, float Dt)
 	if (Now < S.StopUntil) { if (Now >= S.FrozenUntil) Play(S, S.StopClip); else S.ClipRate = 0.f; return; }
 
 	const bool bLow = S.Info->bFlies && !InAir(S);
-	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : KiteHeight + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
+	if (S.Info->bFlies) S.Lift = FMath::FInterpTo(S.Lift, bLow ? 0.f : Special.FliesAt(S, KiteHeight) + 35.f * FMath::Sin(Now * 1.3 + S.Look * 20.f), Dt, bLow ? 7.f : 1.8f);
 	const float Usual = S.Info->Speed * 100.f * SpeedScale * (Now < S.SlowUntil ? 1.f - S.Slow : 1.f) * (bLow ? 0.6f : 1.f) * (S.Info->bBoss ? S.Boss.Haste : Special.Pace(S));
 	const float Pace = S.Info->bHuntsCar && Car ? FMath::Min(Usual, FMath::Max(Car->CouldDrive() * GoosePace, 300.f)) : Usual;
 	const auto Face = [&](const FVector2f& D, float Rate)
