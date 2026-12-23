@@ -292,12 +292,12 @@ There's no money. XP builds and upgrades towers, and never upgrades your car.
 
 ## Enemies
 
-By default surfers go for the water tank and towers. Attack them and they can turn on you, so you can pull them away.
+By default surfers go for the water tank. Attack them and they can turn on you, so you can pull them away.
 
 **They come from everywhere.** Decided on 23 December 2026, and it changes how the game plays: the roads are only a suggestion. Your towers can't cover everything, so your car helps wherever they're weak.
 
 - **Most surfers walk freely.** They start at one of the four places, spread out, and find their own way.
-- **Their goal stays your water tank.** Only car hunters go for you, and tower breakers for your towers. Things that draw them in, like Big Phony or Nana's Handbag, only distract those who come near.
+- **Their goal stays your water tank.** Only car hunters go for you. Big ones like tower breakers head for the tank too, and only turn on a tower when they come close to it, much closer than the tower can shoot. Things that draw them in, like Big Phony or Nana's Handbag, only distract those who come near.
 - **A few basic ones stay on the road.** That keeps it easy to read, above all in the first waves.
 - **Some strong ones need a fixed path.** That's their weakness, and your towers can be ready for them.
 - **Towers and weapons get new ranges and numbers for this.** Today's are temporary. Big Phony, the decoy, reaches much farther.
@@ -305,7 +305,7 @@ By default surfers go for the water tank and towers. Attack them and they can tu
 **Types**
 
 - **Basic surfers:** big, mixed crowds, with about six looks and the same strength. Their boards and gear change with the map.
-- **Tower breakers:** ignore you and knock out towers
+- **Tower breakers:** ignore you, and knock out towers they come close to on their way to the tank
 - **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. Fast, and only chase you
 - **Flyers:** kite surfers hanging from their kite by their underpants. They skip the roads
 - **Crowd carriers:** nine small surfers in one coat, pretending to be an adult until they burst out
