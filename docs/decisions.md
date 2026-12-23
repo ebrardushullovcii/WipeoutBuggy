@@ -37,8 +37,8 @@ What's decided about the game, and what's still open. Read this before you chang
 ### Car weapons · 23 December 2026
 
 - 27 weapons and 15 effects. You carry 6 of each. They fire by themselves and only come from loot, where you pick 1 of 3.
-- **New: every weapon gets a mini evolution.** It happens at the last level, and only with the right effect, the same one the weapon needs for merging. It adds something new to see and a new ability, not just more of the same. Merging stays the bigger step, with special effects of its own.
-- **New:** every weapon keeps a way to merge.
+- **New: every weapon gets a mini evolution.** It happens at the last level, and only with the right effect, the same one the weapon needs for merging. It adds something new to see and a new ability, not just more of the same.
+- **New: merging two weapons is something crazy.** It's a huge jump, clearly above a mini evolution, and it changes the whole round, because it takes a lot to get there. It has special effects of its own. Every weapon keeps a way to merge.
 - **New: the black hole drain and the UFO** appear in random places, not only on roads, and stay there. Evolved, they roam around.
 - **New: sizes.** Small but clear at level 1, bigger with every level, huge and dramatic near the end.
 - Strong from the start: the first surfers fall in one hit, and about three times as many come. Weapons that work up close hit less often, but much harder.
@@ -139,6 +139,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 - The support tower: what it looks like, what exactly it boosts and by how much, how far it reaches and what it costs.
 - Whether more towers should heal or strengthen others, besides the support tower.
 - Which mini evolution each weapon gets. There are suggestions for all 27, but none is picked.
+- How much stronger each merged weapon gets, in numbers.
 - Whether all 14 weapon merges stay. Every weapon should keep one, so dropping a merge means finding its weapons a new partner.
 - Which road items come after the first two.
 
