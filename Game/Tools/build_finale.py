@@ -63,7 +63,7 @@ def finale_materials(bones, flow):
     move = custom(g, '''float s = sin(Along * 47 + Now * 2.3) + 0.6 * sin(Along * 113 - Now * 3.7), h = Height * (1 + 0.02 * sin(Now * 0.698));
 float y = Back * h - Lean * Up * Up * h, z = Up * h + Shake * s * saturate(Up);
 return float3(0, -y, z) * 100;''', [('Back', back), ('Up', up), ('Along', along), ('Height', g.scalar('Height', 14)), ('Lean', g.scalar('Lean', 0)), ('Shake', g.scalar('Shake', 0)), ('Now', g.node('Time'))], 3, 'Wave')
-    g.out((move, 'return'), 'WORLD_POSITION_OFFSET')
+    g.out(move, 'WORLD_POSITION_OFFSET')  # an only output has no name
     col = g.lerp(dye(g), g.mul(dye(g), g.node('Constant3Vector', constant=ue.LinearColor(.75, 1.35, .8))), g.scalar('Green', 0))
     g.out(col, 'BASE_COLOR'); g.out(g.num(.35), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR'); g.out(g.mul(col, g.scalar('Glow', .06)), 'EMISSIVE_COLOR'); g.out(g.node('VertexNormalWS'), 'NORMAL')
     MEL.recompile_material(m); out['M_GreatWave'] = m
