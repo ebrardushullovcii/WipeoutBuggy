@@ -88,6 +88,8 @@ public:
 	/** The flying circus: gas pushes, steering turns, and the car keeps this height. */
 	bool bFly = false;
 	float FlyZ = 0.f;
+	/** From the big tank: seconds on top of the tuning, and how much more every reward gives. */
+	float ExtraBoostSeconds = 0.f, BoostGain = 1.f;
 
 private:
 	void Air(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBuggyInput& In, const UBuggyTuning& T);

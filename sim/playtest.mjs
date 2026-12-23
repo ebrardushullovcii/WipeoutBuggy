@@ -1,8 +1,8 @@
-// The 5-wave version: is it easy to win, and does the tank get hit? Use: node sim/playtest.mjs [rounds each]
+// The 5-wave version with its chests: is it easy to win, and does the tank get hit? Use: node sim/playtest.mjs [rounds each]
 import { runAll } from './pool.mjs';
 const N = +process.argv[2] || 40, jobs = [], rows = [];
 for (const [difficulty, skill, who] of [['Easy', 0.2, 'new player'], ['Medium', 0.2, 'new player'], ['Medium', 0.5, 'average'], ['Medium', 0.85, 'good player'], ['Hard', 0.5, 'average']]) for (const style of ['car', 'mixed', 'tower']) {
-  rows.push(`${difficulty}, ${who}, ${style}`); for (let i = 0; i < N; i++) jobs.push({difficulty, style, skill, seed: 300 + i*11, mode: 'Playtest', chests: false, brain: {types: {WaterCannon: 1, Freezer: 1}}});
+  rows.push(`${difficulty}, ${who}, ${style}`); for (let i = 0; i < N; i++) jobs.push({difficulty, style, skill, seed: 300 + i*11, mode: 'Playtest'});
 }
 const res = await runAll(jobs);
 rows.forEach((name, k) => {

@@ -43,6 +43,10 @@ public:
 	void Splash(const FVector& At, float Power, EFxLook Look = EFxLook::Water, const FVector& Drift = FVector::ZeroVector);
 	void Foam(const FVector& At, float Power);
 	void Confetti(const FVector& At, int32 Count);
+	/** Chunky bits of two colours flying apart, for anything that goes boom. */
+	void Burst(const FVector& At, int32 Count, float Power, const FLinearColor& A, const FLinearColor& B, float Glow = 0.3f, float Gravity = 900.f);
+	/** One soft puff, for trails behind fast things. */
+	void Puff(const FVector& At, float Size, const FLinearColor& Color, float Life = 0.4f, float Solid = 0.6f, float Glow = 0.1f, const FVector& Vel = FVector::ZeroVector);
 	void Ring(const FVector& At, float Radius, const FLinearColor& Color, float Seconds);
 
 	// Drawn for one frame, so call them every frame while they last.

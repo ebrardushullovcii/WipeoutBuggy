@@ -9,8 +9,10 @@
 
 class ARoundGame;
 
-enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer };
-enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, WipeoutA, WipeoutB, WipeoutC, Cheer, Arrive, SpecialIn, SpecialLoop, SpecialOut, Dazed, Num };
+enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held };
+enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, WipeoutA, WipeoutB, WipeoutC, Cheer, Arrive, SpecialIn, SpecialLoop, SpecialOut, Dazed,
+	// What the car's weapons do to them
+	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave, Num };
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash };
 
 /** Who caused some damage: the car's weapon, or a tower by its index in the round. */
@@ -51,6 +53,13 @@ struct FSurfer
 	double AngryUntil = 0, SlowUntil = 0, StopUntil = 0, StopRest = 0, FrozenUntil = 0, WetUntil = 0, PushRest = 0, BurnUntil = 0, NextAttack = 0, HeldUntil = 0, RammedUntil = 0;
 	float Slow = 0.f, Burn = 0.f, Brittle = 1.f, ShatterShare = 0.f, ShatterRadius = 0.f;
 	int32 HeldBy = INDEX_NONE, BurnBy = INDEX_NONE, FrozenBy = INDEX_NONE;
+	// ---- from the car's weapons
+	/** While held, whoever holds them sets the position. HotUntil: hopping over burning ground. FlatUntil: pressed flat, drawn by the weapon. */
+	double HoldUntil = 0, HotUntil = 0, FlatUntil = 0;
+	/** What they do while they can't move, and how they go down when the next hit beats them. Num means the usual. */
+	ESurferClip StopClip = ESurferClip::Hit, HoldClip = ESurferClip::Bubble, EndClip = ESurferClip::Num;
+	/** Where that hit throws them, if it has an opinion. */
+	FVector Kick = FVector::ZeroVector;
 	bool bSwinging = false;
 	float SwingTime = 0.f;
 	bool bSwingAtCar = false;
@@ -95,6 +104,10 @@ public:
 	void Stop(FSurfer& S, float Seconds, bool bFrozen, int32 ByTower = INDEX_NONE, bool bForce = false);
 	void Chill(FSurfer& S, float Share, float Seconds, int32 ByTower = INDEX_NONE);
 	void KnockDown(FSurfer& S, const FVector& Speed);
+	/** Somebody has them: a bubble, a tornado, a dog. The holder sets Pos and Yaw until then. False when they can't be held right now. */
+	bool Hold(FSurfer& S, float Seconds, ESurferClip Clip, bool bForce = false);
+	/** Lets go of them early, with this speed. */
+	void LetGo(FSurfer& S, const FVector& Speed);
 	/** Up onto a wave that moves with this speed. */
 	void StartRide(FSurfer& S, const FVector2f& Direction, float Seconds);
 	void Anger(FSurfer& S);
@@ -153,6 +166,8 @@ private:
 
 	struct FClip { float Start = 0, Count = 1, Fps = 24; bool bLoop = true, bReal = false; };
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
+	/** The beach ball that surfers get stuffed into. It follows the same bones. */
+	FInstancePool Suit;
 	/** Every look is its own set of up to four meshes, from close up to far away. */
 	struct FLook { FInstancePool Pools[4]; };
 	/** One sort of enemy. All its looks share one skeleton and all clips. */
