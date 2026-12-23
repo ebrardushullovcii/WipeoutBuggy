@@ -604,22 +604,22 @@ void AMenuTest::Tick(float)
 		Since = Now;
 		return;
 	}
-	if (At >= 0)
+	if (NowAt >= 0)
 	{
-		FStop& S = Stops[At];
+		FStop& S = Stops[NowAt];
 		if (Now - Since < S.Seconds && !(S.bUntil && S.Check && S.Check())) return;
 		if (!bShotTaken)
 		{
 			const bool bGood = !S.Check || S.Check();
 			Failed += !bGood;
 			UE_LOG(LogTemp, Display, TEXT("MENU: %-20s %s"), *S.Name, bGood ? TEXT("ok") : TEXT("FAILED"));
-			if (S.bShot && FApp::CanEverRender()) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("MenuTests/%s_%02d_%s.png"), *Tag, At, *S.Name), true, false);
+			if (S.bShot && FApp::CanEverRender()) FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("MenuTests/%s_%02d_%s.png"), *Tag, NowAt, *S.Name), true, false);
 			bShotTaken = true;
 			Since = Now - S.Seconds + .12; // the picture is taken at the end of this frame
 			return;
 		}
 	}
-	if (++At >= Stops.Num())
+	if (++NowAt >= Stops.Num())
 	{
 		UE_LOG(LogTemp, Display, TEXT("MENU: %s, %d of %d stops ok"), Failed ? TEXT("FAILED") : TEXT("ALL GOOD"), Stops.Num() - Failed, Stops.Num());
 		Tape.Stop();
@@ -628,5 +628,5 @@ void AMenuTest::Tick(float)
 		return;
 	}
 	bShotTaken = false; Since = Now;
-	if (Stops[At].Do) Stops[At].Do();
+	if (Stops[NowAt].Do) Stops[NowAt].Do();
 }

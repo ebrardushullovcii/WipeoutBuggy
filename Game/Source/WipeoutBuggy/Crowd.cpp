@@ -1025,9 +1025,9 @@ void ACrowd::Allure()
 		if (!A.bPulls || Now < A.Next || A.Coming + A.There >= A.Holds) continue;
 		A.Next = Now + 0.2;
 		const int32 Id = A.Id, Free = A.Holds - A.Coming - A.There;
-		TArray<FSurfer*> Around = Gather(FVector2f(A.At.X, A.At.Y), A.Reach * 100.f);
+		TArray<FSurfer*> Nearby = Gather(FVector2f(A.At.X, A.At.Y), A.Reach * 100.f);
 		int32 Sent = 0;
-		for (FSurfer* S : Around) if (Sent < Free && Lure(*S, Id)) ++Sent;
+		for (FSurfer* S : Nearby) if (Sent < Free && Lure(*S, Id)) ++Sent;
 	}
 }
 
