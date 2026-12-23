@@ -17,7 +17,7 @@ if ($Package) {
   if (Test-Path $new) { Remove-Item $new -Recurse -Force }
   & "$batch\RunUAT.bat" BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -iostore -archive "-archivedirectory=$new" -unattended -utf8output "-ubtargs=-NoUBA -DisableAdaptiveUnity -MaxParallelActions=4"
   if ($LASTEXITCODE) { throw 'Packaging failed.' }
-  $try = Start-Process (Join-Path $new 'Windows\WipeoutBuggy.exe') @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', '-DriveTest=garage+weave_keys+trick_backflip', '-DriveTag=package') -PassThru
+  $try = Start-Process (Join-Path $new 'Windows\WipeoutBuggy.exe') @('-RenderOffscreen', '-unattended', '-nosound', '-windowed', '-ResX=1280', '-ResY=720', '-DriveTest=garage+weave_keys+trick_backflip', "-DriveFile=$(Join-Path $Game 'Tests\drives.json')", '-DriveTag=package') -PassThru
   if (-not $try.WaitForExit(240000)) { $try.Kill(); throw 'The new version did not finish its test drive.' }
   if ($try.ExitCode) { throw "The new version stopped with code $($try.ExitCode)." }
   $drove = Get-ChildItem $new -Recurse -Filter package.json
