@@ -382,7 +382,8 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `RocketEvery`, `…Radius`, `…Damage`, `RocketRamSkip` | It lands on the biggest crowd on the map. Every ram saves this many seconds |
 | `PoolCount`, `…Radius`, `…Seconds`, `…Dps` | Whirlpools. They pull surfers and kites to the middle and hold them. Heavy ones are only slowed |
 | `HoldsBig`, `DizzySeconds` | Carriers and breakers are held too. Afterward surfers walk the wrong way |
-| `StirDamage`, `StirRadius` | Extra damage and size while you drift within 20 m |
+| `StirDamage`, `StirRadius`, `StirReach` | Extra damage and size while you drift, and how close you have to be |
+| `BigSlow` | How much slower the big ones get who are too heavy to be held |
 | `FlushBelow` | Surfers in a whirlpool below this share of their health are gone at once. Not bosses |
 | `GeyserDamage`, `GeyserRadius` | The blast where someone was flushed |
 | `GulpEvery`, `GulpDamage` | Hits the strongest surfer in reach |
@@ -412,6 +413,13 @@ How many surfers and towers there are is in [docs/balance.md](../docs/balance.md
 | `RideGuards`, `RideEvery`, `RideDamage` | Lifeguards who hop on your car, and their belly flop when they get off at the next crowd. They stay 14 seconds |
 | `CarHealShare`, `CarHealEvery` | Share of your car's health repaired when you drive past |
 | `AllyDamageTaken` | Share of damage that towers within `AllyRadius` take |
+| `PepRadius`, `PepDamage` | Max Volume: how far he reaches, and how much harder those towers hit. The best boost counts, they don't add up |
+| `KeynoteEvery`, `KeynoteSeconds`, `KeynoteDamage` | How often he turns all the way up, for how long, and how much comes on top of `PepDamage` |
+| `TapeEvery`, `TapeCount`, `TapeReach` | Seconds between two stops of your car, tapes per stop, and how close you have to pass, at him and at the other tower |
+| `TapeSeconds`, `TapeDamage`, `TapeFireRate` | How long a tape plays, and how much harder and faster that tower hits |
+| `CarPep`, `CarPepSeconds` | How much harder your own weapons hit after a stop |
+| `PodcastEvery` | He gives the busiest tower a tape himself |
+| `LiveEvery`, `LiveSeconds` | Drive past and every tower gets a tape: the shortest wait, and how long it plays |
 | `RescueWaves`, `RescueDamage` | A wrecked car comes back with full health once in this many waves, with a blast around the post |
 
 ## Walking grids

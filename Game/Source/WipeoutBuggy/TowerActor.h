@@ -34,6 +34,8 @@ public:
 	void Feed(float Xp);
 	float BarSize() const;
 	bool Every(FName Key, float Seconds);
+	/** The foghorn: shoots again at once, and everything it does now and then comes so much earlier. */
+	void Hurry(float Seconds) { Cooldown = 0.f; for (TPair<FName, double>& K : Timers) K.Value -= Seconds; }
 	/** A bolt of lightning that lasts a moment. */
 	void Zap(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Seconds);
 	void HurtTower(float Damage);

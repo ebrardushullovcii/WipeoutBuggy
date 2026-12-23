@@ -104,6 +104,10 @@ Blue lines differ from the default.
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave |
 | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+| Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how often he burps |
+| Glare | The lighthouse at any tier, High Noon and the foghorn right now, 25 surfers for her, how fast she turns her head, how many burning shorts you see |
+| Whistler | The lifeguard post at any tier, everything he can do right now, 25 surfers for him, wrecking your car to see the helicopter, how fast his lifeguards run, how far they throw surfers |
+| Max Volume | The speaker at any tier, a tape for you, a tape for every tower, all the way up, how strong his boosts are, how far he reaches, how long tapes play, how often and how close you have to pass, whether boosts add up, who wears a sweatband and where it sits, lines to everybody he reaches, how loud he talks, and how much of the damage came from him |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

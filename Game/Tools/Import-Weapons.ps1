@@ -14,6 +14,12 @@ $cache = Join-Path $Game 'ArtCache'; $glb = Join-Path $cache 'weapons\glb'
 New-Item -ItemType Directory -Force $glb | Out-Null
 if ($Step -in 'all', 'export') {
   Wait-Tool (Start-Tool $Blender (@('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_weapons.py'), '--', $Art, $glb) + $Files) 'export-weapons')
+  # Whistler's lifeguards write their own files, next to their .blend.
+  $crew = Join-Path $Art 'lifeguard-tower'; $names = 'lifeguard', 'lifeguard-muscle', 'lifeguard-hunk'
+  if ($names | Where-Object { -not (Test-Path "$crew\$_.glb") -or (Get-Item "$crew\$_.glb").LastWriteTime -lt (Get-Item "$crew\lifeguards.blend").LastWriteTime }) {
+    Wait-Tool (Start-Tool $Blender @('-b', "$crew\lifeguards.blend", '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$crew\source\export.py") 'export-lifeguards')
+  }
+  $names | ForEach-Object { Copy-Item "$crew\$_.glb" $glb -Force }
   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
 }
 if ($Step -in 'all', 'bake') {

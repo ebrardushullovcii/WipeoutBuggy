@@ -1,0 +1,184 @@
+diff --git a/Game/Source/WipeoutBuggy/Arsenal.cpp b/Game/Source/WipeoutBuggy/Arsenal.cpp
+index 3ce09e5..4fed3f5 100644
+--- a/Game/Source/WipeoutBuggy/Arsenal.cpp
++++ b/Game/Source/WipeoutBuggy/Arsenal.cpp
+@@ -1,4 +1,5 @@
+ #include "Arsenal.h"
++#include "GlareAct.h"
+ #include "BuggyPawn.h"
+ #include "Dom/JsonObject.h"
+ #include "Engine/World.h"
+@@ -369,7 +370,7 @@ FShot AArsenal::MakeShot(FName Weapon) const
+ 	W.Info = Load.Weapon(Weapon);
+ 	W.L = &FGameData::Get().Weapon(Weapon, FMath::Max(Load.WeaponLevel(Weapon), 1));
+ 	const FPower& P = Load.Power;
+-	const float Area = 1.f + P.Area;
++	const float Area = 1.f + P.Area + FGlare::CarArea(Now());
+ 	const auto Longer = [&](const TCHAR* Stat) { return W.Info && W.Info->LongerStat == FName(Stat) ? 1.f + P.Duration * W.Info->LongerShare : 1.f; };
+ 	W.Count = W.L->Count + P.ExtraCount;
+ 	W.Reach = W.L->Reach * Area * Longer(TEXT("Reach")) * 100.f;
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index 879bc8a..e652bca 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -40,6 +40,8 @@ namespace
+ 			{ "GurgleFlush", { { TEXT("whirlpool_flush") } } }, { "GurgleClose", { { TEXT("whirlpool_close") } } }, { "GurgleDab", { { TEXT("whirlpool_dab") } } }, { "GurgleSwallow", { { TEXT("whirlpool_swallow") } } }, { "GurgleBurp", { { TEXT("whirlpool_burp") } } },
+ 			{ "GurgleOffended", { { TEXT("whirlpool_offended") } } }, { "GurgleGulp", { { TEXT("whirlpool_gulp") } } }, { "GurgleLaugh", { { TEXT("whirlpool_laugh") } } }, { "GurgleGeyser", { { TEXT("whirlpool_geyser") } } },
+ 			{ "GurgleMaelstrom", { { TEXT("whirlpool_maelstrom") } } }, { "GurgleRoyal", { { TEXT("whirlpool_royal") } } }, { "GurgleOut", { { TEXT("whirlpool_knocked") } } },
++			// ---- Glare, the lighthouse
++			{ "GlareVoice", { { TEXT("lighthouse_voice") } } }, { "GlareBurn", { { TEXT("lighthouse_burn") } } }, { "GlareLit", { { TEXT("lighthouse_lit") } } }, { "GlareHorn", { { TEXT("lighthouse_horn") } } }, { "GlareNoon", { { TEXT("lighthouse_noon") } } }, { "GlareOut", { { TEXT("lighthouse_knocked") } } },
+ 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
+ 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
+ 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
+@@ -123,7 +125,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
+ 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
+ 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
+ 	if (Event == "PinballFire") BumperStep = 0;
+-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f } }; // the music steps back this long
++	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f } }; // the music steps back this long
+ 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerAct.cpp b/Game/Source/WipeoutBuggy/TowerAct.cpp
+index d7ab13e..112dd6b 100644
+--- a/Game/Source/WipeoutBuggy/TowerAct.cpp
++++ b/Game/Source/WipeoutBuggy/TowerAct.cpp
+@@ -5,11 +5,13 @@
+ 
+ TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower);
+ TSharedPtr<FTowerAct> MakeGurgle(ATowerActor& Tower);
++TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower);
+ 
+ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
+ {
+ 	if (Tower.Info->Name == "RampTower") return MakeKicker(Tower);
+ 	if (Tower.Info->Name == "Whirlpool") return MakeGurgle(Tower);
++	if (Tower.Info->Name == "Lighthouse") return MakeGlare(Tower);
+ 	return nullptr;
+ }
+ 
+diff --git a/Game/Source/WipeoutBuggy/TowerActor.h b/Game/Source/WipeoutBuggy/TowerActor.h
+index 89a5a4b..a1f9c71 100644
+--- a/Game/Source/WipeoutBuggy/TowerActor.h
++++ b/Game/Source/WipeoutBuggy/TowerActor.h
+@@ -34,6 +34,8 @@ public:
+ 	void Feed(float Xp);
+ 	float BarSize() const;
+ 	bool Every(FName Key, float Seconds);
++	/** The foghorn: shoots again at once, and everything it does now and then comes so much earlier. */
++	void Hurry(float Seconds) { Cooldown = 0.f; for (TPair<FName, double>& K : Timers) K.Value -= Seconds; }
+ 	/** A bolt of lightning that lasts a moment. */
+ 	void Zap(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Seconds);
+ 	void HurtTower(float Damage);
+diff --git a/Game/Source/WipeoutBuggy/TowerLooks.inl b/Game/Source/WipeoutBuggy/TowerLooks.inl
+index 5840b3b..5980ae7 100644
+--- a/Game/Source/WipeoutBuggy/TowerLooks.inl
++++ b/Game/Source/WipeoutBuggy/TowerLooks.inl
+@@ -6,3 +6,4 @@
+ 	{ TEXT("LightningTower"), TEXT("livewire"), TEXT("04"), TEXT("Zaps groups, loves wet surfers"), { TEXT("Damage"), TEXT("Speed"), TEXT("Targets") }, { 3, 3, 2 }, { { TEXT("Hit groups"), 0x6656D6, { { 5, 3, 2 }, { 5, 3, 5 }, { 6, 4, 7 }, { 7, 5, 8 }, { 8, 6, 9 }, { 10, 6, 10 } } }, { TEXT("Raw power"), 0xF24A22, { { 3, 5, 2 }, { 4, 5, 2 }, { 8, 4, 2 }, { 8, 6, 2 }, { 9, 7, 3 }, { 10, 9, 8 } } } } },
+ 	{ TEXT("RampTower"), TEXT("ramp"), TEXT("07"), TEXT("Her ramp makes you fly"), { TEXT("Damage"), TEXT("Jumps"), TEXT("Reach") }, { 2, 4, 4 }, { { TEXT("You're the weapon"), 0xE86A1C, { { 3, 6, 4 }, { 4, 7, 4 }, { 6, 7, 4 }, { 7, 8, 4 }, { 8, 9, 4 }, { 10, 10, 4 } } }, { TEXT("She's the weapon"), 0x3C9A3A, { { 2, 4, 5 }, { 4, 4, 5 }, { 6, 4, 6 }, { 7, 4, 7 }, { 8, 4, 7 }, { 10, 4, 10 } } } } },
+ 	{ TEXT("Whirlpool"), TEXT("whirlpool"), TEXT("06"), TEXT("Pulls surfers together"), { TEXT("Pull"), TEXT("Damage"), TEXT("Reach") }, { 3, 1, 3 }, { { TEXT("Big whirlpools"), 0x2B86DC, { { 5, 2, 3 }, { 6, 3, 3 }, { 8, 3, 3 }, { 8, 4, 3 }, { 9, 5, 3 }, { 10, 8, 4 } } }, { TEXT("Down the drain"), 0x6656D6, { { 3, 3, 3 }, { 3, 3, 3 }, { 4, 6, 3 }, { 4, 8, 4 }, { 4, 9, 4 }, { 4, 10, 4 } } } } },
++	{ TEXT("Lighthouse"), TEXT("lighthouse"), TEXT("08"), TEXT("Burns surfers, helps towers"), { TEXT("Fire"), TEXT("Help"), TEXT("Reach") }, { 2, 2, 5 }, { { TEXT("Set them on fire"), 0xF24A22, { { 3, 2, 5 }, { 4, 2, 5 }, { 6, 2, 5 }, { 7, 2, 5 }, { 8, 2, 6 }, { 10, 2, 6 } } }, { TEXT("Help other towers"), 0x0C8784, { { 2, 4, 6 }, { 2, 5, 6 }, { 2, 6, 7 }, { 3, 7, 7 }, { 3, 9, 8 }, { 3, 10, 10 } } } } },
+diff --git a/Game/Tools/Import-Art.ps1 b/Game/Tools/Import-Art.ps1
+index 2b43f4c..4b8c350 100644
+--- a/Game/Tools/Import-Art.ps1
++++ b/Game/Tools/Import-Art.ps1
+@@ -63,7 +63,7 @@ if ($Only -in 'all', 'round') {
+   # One after the other: these files carry large textures and the PC has 16 GB.
+   $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'
+     'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'
+-    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; tank = 'water-tank\water-tank.blend'
++    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; tank = 'water-tank\water-tank.blend'
+     weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend'; snowman = 'freezer\freezer.blend' }
+   foreach ($kind in $pieces.Keys) {
+     Write-Host "Exporting $kind from Blender..."
+diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
+index f300ff5..db32ac7 100644
+--- a/Game/Tools/build_round.py
++++ b/Game/Tools/build_round.py
+@@ -195,7 +195,7 @@ def make_crowd():
+     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
+ 
+ 
+-TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower'}  # and the folder in the art, if it comes with moves
++TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower'}  # and the folder in the art, if it comes with moves
+ 
+ 
+ def tower_mesh(src, dest, p, mats):
+@@ -238,7 +238,7 @@ def make_moves():
+         return out
+     done = {}
+     for tower, folder in TOWERS.items():
+-        if not folder: continue
++        if not folder or not os.path.exists(os.path.join(ART, folder, 'moves.json')): continue  # Glare's moves are in GlareAct.cpp
+         m = json.load(open(os.path.join(ART, folder, 'moves.json'), encoding='utf8')); moves = {}
+         if 'clips' in m:
+             for n, c in m['clips'].items():
+@@ -281,7 +281,8 @@ def make_round():
+                 o = mi.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); mi.set_editor_property('base_property_overrides', o); MEL.update_material_instance(mi)
+             mats[clean(name)] = mi
+         for f in sorted(glob.glob(os.path.join(src, '*.glb'))) if not TOWERS.get(folder) else (): plain_mesh(f, dest, mats)
+-        for p in info['pieces'] if TOWERS.get(folder) else (): tower_mesh(src, dest, p, mats)
++        for p in info['pieces'] if TOWERS.get(folder) else ():
++            if os.path.exists(os.path.join(src, p['name'] + '.glb')): tower_mesh(src, dest, p, mats)  # her joints have no shape
+         if folder == 'tank': data('tank_parts.json', dict(parts=info['pieces']))
+         elif dest.startswith('/Game/Art/Towers'): towers[folder] = info['pieces']
+         say('round', folder, len(info['pieces']), 'pieces')
+@@ -322,7 +323,7 @@ def make_sounds():
+     dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); rows = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
+     # Only what the game plays: every sound named in the code, in all its versions.
+     used = set(); code = os.path.join(ROOT, 'Source', 'WipeoutBuggy')
+-    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp', 'GurgleAct.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
++    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp', 'GurgleAct.cpp', 'GlareAct.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
+     files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
+     todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
+     import_files(todo, dest)
+diff --git a/Game/Tools/export_round.py b/Game/Tools/export_round.py
+index aeb3aa8..5d2e326 100644
+--- a/Game/Tools/export_round.py
++++ b/Game/Tools/export_round.py
+@@ -116,6 +116,12 @@ def when():
+         for mix, on in t['visible'].items():
+             for n in on: out[n].append(mix.replace(',', ''))
+     if name in ('Decoy', 'Whirlpool'): out = json.load(open(table, encoding='utf8'))['when']
++    if name == 'Lighthouse':
++        t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['extra']}
++        for a, b in legal:
++            on = set(t['base'] + t['pivots'])
++            for key in [f'S{i}' for i in range(1, a + 1)] + [f'L{i}' for i in range(1, b + 1)]: on |= set(t['tiers'][key]['show']); on -= set(t['tiers'][key]['hide'])
++            for n in on: out.setdefault(n, []).append(f'{a}{b}')
+     return out
+ 
+ 
+@@ -143,7 +149,7 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
+ 
+ if kind.startswith('tower:') or kind == 'tank':
+     ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
+-    todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X']; done = set()
++    todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X' or (o.type == 'EMPTY' and o.name in shows)]; done = set()
+     lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool') else {}
+     if lods:
+         # Shapes to bump into. Blocks are written as points, the ramp as a mesh.
+diff --git a/data/towers.csv b/data/towers.csv
+index 2379ba2..c90b746 100644
+--- a/data/towers.csv
++++ b/data/towers.csv
+@@ -6,5 +6,5 @@ LightningTower,Lightning tower,70,90,1,Storm,Overcharge,Zaps groups and hits wet
+ Decoy,Decoy,60,420,1,Superstar,Stuntman,Pretends to be the water tank so surfers waste their time on it,False
+ Whirlpool,Whirlpool,65,100,1,SpinCycle,Plughole,Opens a whirlpool in the road that pulls surfers together and holds them,True
+ RampTower,Ramp tower,65,110,1,StuntShow,Kickboxer,Shoots at surfers and your car can launch off it,True
+-Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,False
++Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,True
+ LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,False
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 0148ea1..b8dedac 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -105,6 +105,7 @@ Blue lines differ from the default.
+ | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave |
+ | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+ | Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how often he burps |
++| Glare | The lighthouse at any tier, High Noon and the foghorn right now, 25 surfers for her, how fast she turns her head, how many burning shorts you see |
+ | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |

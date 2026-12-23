@@ -195,7 +195,7 @@ def make_crowd():
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
 
 
-TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower'}  # and the folder in the art, if it comes with moves
+TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower'}  # and the folder in the art, if it comes with moves
 
 
 def tower_mesh(src, dest, p, mats):
@@ -238,13 +238,13 @@ def make_moves():
         return out
     done = {}
     for tower, folder in TOWERS.items():
-        if not folder: continue
+        if not folder or not os.path.exists(os.path.join(ART, folder, 'moves.json')): continue  # Glare's moves are in GlareAct.cpp
         m = json.load(open(os.path.join(ART, folder, 'moves.json'), encoding='utf8')); moves = {}
         if 'clips' in m:
             for n, c in m['clips'].items():
-                parts = {p: dict(loc=[place(v) for v in k['loc']], rot=[turn(*v) for v in k['rot']], **({'size': [[1, 1, round(v, 4)] for v in k['stretch_z']]} if 'stretch_z' in k else {})) for p, k in c['parts'].items()}
+                parts = {p: dict(loc=[place(v) for v in k['loc']], rot=[turn(*v) for v in k['rot']], **({'size': [[1, 1, round(v, 4)] for v in k['stretch_z']]} if 'stretch_z' in k else {'size': k['size']} if 'size' in k else {})) for p, k in c['parts'].items()}
                 moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=n == 'KnockedOut', parts=parts, show=c.get('show', {}), hide=c.get('hide', {}), tilt=c.get('tilt', []))
-            done[tower] = dict(fps=m['fps'], moves=moves, support=[[x * 100, -y * 100] for x, y in m['support']], ball=m['ball_radius'] * 100)
+            done[tower] = dict(fps=m['fps'], moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
         else:
             fps = 30
             for n, c in m['moves'].items():
@@ -281,7 +281,8 @@ def make_round():
                 o = mi.get_editor_property('base_property_overrides'); o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); mi.set_editor_property('base_property_overrides', o); MEL.update_material_instance(mi)
             mats[clean(name)] = mi
         for f in sorted(glob.glob(os.path.join(src, '*.glb'))) if not TOWERS.get(folder) else (): plain_mesh(f, dest, mats)
-        for p in info['pieces'] if TOWERS.get(folder) else (): tower_mesh(src, dest, p, mats)
+        for p in info['pieces'] if TOWERS.get(folder) else ():
+            if os.path.exists(os.path.join(src, p['name'] + '.glb')): tower_mesh(src, dest, p, mats)  # her joints have no shape
         if folder == 'tank': data('tank_parts.json', dict(parts=info['pieces']))
         elif dest.startswith('/Game/Art/Towers'): towers[folder] = info['pieces']
         say('round', folder, len(info['pieces']), 'pieces')
@@ -322,7 +323,7 @@ def make_sounds():
     dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); rows = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
     # Only what the game plays: every sound named in the code, in all its versions.
     used = set(); code = os.path.join(ROOT, 'Source', 'WipeoutBuggy')
-    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
+    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp', 'GurgleAct.cpp', 'GlareAct.cpp', 'WhistlerAct.cpp', 'MaxAct.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
     files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
     todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
     import_files(todo, dest)

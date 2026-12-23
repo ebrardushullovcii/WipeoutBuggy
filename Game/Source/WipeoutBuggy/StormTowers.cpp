@@ -2,6 +2,7 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FxField.h"
+#include "MaxAct.h"
 #include "GameData.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -166,7 +167,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 				{
 					if (Charge <= 0.f) break;
 					if (Shown++ < 30) Zap(Muzzle(), Up(S->Pos, 80.f), 80.f, Gold, 0.6f);
-					Charge -= C->Hurt(*S, FMath::Min(Charge, S->Health + 1.f), Me);
+					Charge -= C->Hurt(*S, FMath::Min(Charge, S->Health + 1.f), Me) / FMax::Boost(*Round, Me); // help from Max Volume comes on top of what was saved up
 				}
 				Round->Noise2D("Battery");
 			}

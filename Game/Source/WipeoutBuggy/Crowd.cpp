@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "MaxAct.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Dom/JsonObject.h"
@@ -670,7 +671,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
 	if (S.bDead || Damage <= 0.f) return 0.f;
-	Damage *= Taken(S);
+	Damage *= FMax::Boost(*Round, From) * Taken(S);
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
 	if (S.Info->bBoss && S.Kind) Damage = BossTakes(S, Damage, From);
 	const float Real = FMath::Min(S.Health, Damage);
@@ -722,7 +723,7 @@ void ACrowd::Beat(FSurfer& S, const FDamageFrom& From)
 	if (S.Info->bFlies) { S.Vel.Z = 0.f; S.GoneAt = Now + 8.0; Play(S, ESurferClip::Slide, 1.f, true); }
 	else Play(S, bOwnEnd ? S.EndClip : (ESurferClip)((int32)ESurferClip::WipeoutA + Dice.RandRange(0, 2)), 1.f, true);
 	if (Now < S.FlatUntil) S.GoneAt = Now; // a pancake doesn't fly, whoever pressed it shows the rest
-	if (S.Info->BurstCount > 0) Burst(S);
+	if (S.Info->BurstCount > 0 && !S.bWhole) Burst(S);
 	Round->SurferBeaten(S, From);
 	if (bFrozen && S.ShatterShare > 0.f)
 	{

@@ -99,6 +99,8 @@ struct FSurfer
 	float BackLeft = 0.f, Worn = 1.f, LitTaken = 1.f, Weak = 1.f, DizzyDamage = 0.f;
 	double WrongUntil = 0, WornUntil = 0, LitUntil = 0, WeakUntil = 0, DizzyUntil = 0, NextBonk = 0;
 	int32 Turns = 0, DizzyBy = INDEX_NONE;
+	/** Carried off in one piece: nobody jumps out of it. */
+	bool bWhole = false;
 	/** Its armor is gone. */
 	bool bWashed = false;
 	/** Which attraction it has fallen for, 0 for none, until when, and whether it has arrived. Kinds it is tired of, and until when. */

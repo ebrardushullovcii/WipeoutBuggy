@@ -59,12 +59,12 @@ Decoy_Stuntman_3,Decoy,Stuntman,3,Wobble man,220,Topples onto the crowd and boun
 Decoy_Stuntman_4,Decoy,Stuntman,4,Ten-ton bottom,400,Swings both ways and flattens more
 Decoy_Stuntman_5,Decoy,Stuntman,5,Firework shorts,650,Every landing sets off fireworks and burns
 Decoy_Stuntman_6,Decoy,Stuntman,6,Blockbuster,1000,Rockets into the sky and lands on the biggest crowd on the map. Ramming it makes that happen sooner
-Whirlpool_SpinCycle_1,Whirlpool,SpinCycle,1,Wider bowl,60,Bigger whirlpools
+Whirlpool_SpinCycle_1,Whirlpool,SpinCycle,1,Wider bowl,60,Bigger whirlpools and whoever comes out takes more damage from everything
 Whirlpool_SpinCycle_2,Whirlpool,SpinCycle,2,Stir it up,110,Drift next to a whirlpool and it spins faster and wider
 Whirlpool_SpinCycle_3,Whirlpool,SpinCycle,3,Double flush,220,Two whirlpools at once
-Whirlpool_SpinCycle_4,Whirlpool,SpinCycle,4,Dizzy,400,Surfers come out dizzy and stagger back the way they came
-Whirlpool_SpinCycle_5,Whirlpool,SpinCycle,5,Heavy duty,650,Crowd carriers and tower breakers get stuck too
-Whirlpool_SpinCycle_6,Whirlpool,SpinCycle,6,Maelstrom,1000,A giant whirlpool swallows the whole road
+Whirlpool_SpinCycle_4,Whirlpool,SpinCycle,4,Dizzy,400,Dizzy surfers swing their boards around and hit each other
+Whirlpool_SpinCycle_5,Whirlpool,SpinCycle,5,Heavy duty,650,The big ones get stuck too and their armor gets washed off
+Whirlpool_SpinCycle_6,Whirlpool,SpinCycle,6,Maelstrom,1000,Swallows a whole road and everything hurts twice as much in there
 Whirlpool_Plughole_1,Whirlpool,Plughole,1,Strong pull,60,Hurts more
 Whirlpool_Plughole_2,Whirlpool,Plughole,2,Soaked,110,Everyone comes out soaking wet
 Whirlpool_Plughole_3,Whirlpool,Plughole,3,Plughole,220,Surfers who are nearly beaten go straight down the drain
@@ -95,15 +95,27 @@ Lighthouse_Lookout_3,Lighthouse,Lookout,3,Caught in the light,220,Lit surfers ta
 Lighthouse_Lookout_4,Lighthouse,Lookout,4,High beams,400,Your weapons cover more ground near it
 Lighthouse_Lookout_5,Lighthouse,Lookout,5,Foghorn,650,One honk and every nearby tower shoots again at once
 Lighthouse_Lookout_6,Lighthouse,Lookout,6,All-Seeing Eye,1000,Every tower on the map reaches much farther
-LifeguardPost_BeachPatrol_1,LifeguardPost,BeachPatrol,1,Double shift,60,A third lifeguard
+LifeguardPost_BeachPatrol_1,LifeguardPost,BeachPatrol,1,Double shift,60,A third lifeguard. They pick up surfers and carry them off one by one
 LifeguardPost_BeachPatrol_2,LifeguardPost,BeachPatrol,2,Tough swim caps,110,Lifeguards last much longer
-LifeguardPost_BeachPatrol_3,LifeguardPost,BeachPatrol,3,Muscle Beach,220,Huge lifeguards who can hold big surfers too
+LifeguardPost_BeachPatrol_3,LifeguardPost,BeachPatrol,3,Muscle Beach,220,Strong enough for tower breakers and crowd carriers
 LifeguardPost_BeachPatrol_4,LifeguardPost,BeachPatrol,4,Belly flop,400,Every lifeguard arrives with a belly flop
 LifeguardPost_BeachPatrol_5,LifeguardPost,BeachPatrol,5,Beach closed,650,Lifeguards on every nearby road at once
-LifeguardPost_BeachPatrol_6,LifeguardPost,BeachPatrol,6,The Big Hunk,1000,One gigantic lifeguard blocks a whole road. Even bosses
+LifeguardPost_BeachPatrol_6,LifeguardPost,BeachPatrol,6,The Big Hunk,1000,One gigantic lifeguard carries off a whole armful and wrestles even bosses
 LifeguardPost_Rescue_1,LifeguardPost,Rescue,1,First aid kit,60,Repairs faster and keeps nearby towers healthy
 LifeguardPost_Rescue_2,LifeguardPost,Rescue,2,Taxi!,110,Drive past and two lifeguards hop on. They jump off at the next crowd
 LifeguardPost_Rescue_3,LifeguardPost,Rescue,3,Pit stop,220,Drive past and it patches up your car. Throws much bigger rescue rings
 LifeguardPost_Rescue_4,LifeguardPost,Rescue,4,Life jackets,400,Nearby towers take half the damage
 LifeguardPost_Rescue_5,LifeguardPost,Rescue,5,Rescue helicopter,650,Drops rings and repairs towers anywhere on the map
 LifeguardPost_Rescue_6,LifeguardPost,Rescue,6,Nobody Gets Left Behind,1000,Wrecked? The helicopter brings you back once every few waves
+MaxVolume_BigTalk_1,MaxVolume,BigTalk,1,Deep breath,60,Nearby towers hit harder
+MaxVolume_BigTalk_2,MaxVolume,BigTalk,2,The long cable,110,Reaches towers farther away
+MaxVolume_BigTalk_3,MaxVolume,BigTalk,3,Power suit,220,A real motivational show now. Nearby towers hit much harder
+MaxVolume_BigTalk_4,MaxVolume,BigTalk,4,Group hug,400,Nearby towers believe in themselves even more
+MaxVolume_BigTalk_5,MaxVolume,BigTalk,5,Bestseller,650,Everybody has read the book. Nearby towers hit harder still
+MaxVolume_BigTalk_6,MaxVolume,BigTalk,6,Maximum Volume,1000,Every 20 seconds he turns all the way up and nearby towers hit more than twice as hard
+MaxVolume_Audiobook_1,MaxVolume,Audiobook,1,Side B,60,Tapes last longer
+MaxVolume_Audiobook_2,MaxVolume,Audiobook,2,Fast forward,110,The tower with the tape fires faster too
+MaxVolume_Audiobook_3,MaxVolume,Audiobook,3,Box set,220,Three tapes per stop and each one helps much more
+MaxVolume_Audiobook_4,MaxVolume,Audiobook,4,In-car audio,400,Pick up a tape and your own weapons hit harder
+MaxVolume_Audiobook_5,MaxVolume,Audiobook,5,Podcast,650,He sends the busiest tower a tape by himself
+MaxVolume_Audiobook_6,MaxVolume,Audiobook,6,Live on Air,1000,Drive past and every tower on the map hears him

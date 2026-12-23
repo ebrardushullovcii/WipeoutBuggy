@@ -28,6 +28,7 @@ StunRestSeconds,2.5,seconds,After a freeze or stun a surfer cannot be stopped ag
 DecoyRestSeconds,12,seconds,After a decoy has fooled a surfer no decoy can fool that one again for this long
 OffPathTiers,2,tiers,Most tiers you can take on the second path
 RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause view as a share of its build price
+LifeguardsPerEntrance,1,towers,So many lifeguard posts can stand for every place where enemies come in
 DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and it is repaired for free
 BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
 MostEnemiesAlive,450,enemies,Later groups wait on the ship when this many are alive

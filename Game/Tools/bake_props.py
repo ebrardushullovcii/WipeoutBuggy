@@ -14,7 +14,8 @@ WIDTH = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
 P3 = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], float)  # glTF is Y up, Unreal is Z up and mirrored
 
 # File, then per piece: the node it hangs on. '^' in front: the object moves by itself, so its place is that of its parent.
-# only / but: which meshes below that node. spots: places the game asks for. lod: use the lighter mesh. loop: clips that go round, all others stop at the end.
+# only / but: which meshes below that node. spots: places the game asks for. lod: use the lighter mesh. clips: only these, or 0 for none. loop: clips that go round, all others stop at the end.
+CREW = ['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'Grab', 'CarryRun', 'Toss', 'Repair', 'Hold', 'GoHome']  # the moves of Whistler's lifeguards that the game plays
 PIECES = {
     'weapons': dict(Shark=dict(root='Shark', only=['Shark_Mesh']), Shark_Ripple=dict(shadow=0), ChumBucket={}, BeachBall=dict(root='BeachBall_Ball'), BeachBlaster={}, Coconut_Bomb={}, Coconut_Halves={}, Coconut_Target=dict(shadow=0),
                     Mortar=dict(but=['Mortar_Turntable', 'Mortar_Barrel']), MortarTop=dict(root='Mortar_Turntable'), Duck=dict(root='^Duck'), DuckDispenser={}, Boomerang=dict(root='^Boomerang'), Catcher={}, WaveTap_L={}, WaveTap_R={}),
@@ -31,6 +32,9 @@ PIECES = {
     'whale': dict(Whale={}), 'squashed-surfer': dict(Squashed=dict(shadow=0)), 'splash': dict(Splash=dict(shadow=0)), 'whale-signal': dict(WhaleSignal={}),
     'marks': dict(Warning_Ring=dict(shadow=0), Whale_Shadow=dict(shadow=0), Whale_Puddle=dict(shadow=0)),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
+    'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
+    'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW)),
+    'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
 }
 LOOPS = re.compile(r'Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave')
@@ -137,7 +141,7 @@ def bake(g, name, spec):
     for i in meshes:
         for k in (g.j['skins'][g.nodes[i]['skin']]['joints'] if 'skin' in g.nodes[i] else [i]): needs |= set(line(k))
     for i in spots.values(): needs |= set(line(i))
-    anims = [] if spec.get('clips') == 0 else [a for a in g.j.get('animations', []) if any(c['target'].get('node') in needs and c['target']['path'] != 'weights' for c in a['channels'])]
+    anims = [] if spec.get('clips') == 0 else [a for a in g.j.get('animations', []) if (not spec.get('clips') or a['name'].split('|')[-1].strip() in spec['clips']) and any(c['target'].get('node') in needs and c['target']['path'] != 'weights' for c in a['channels'])]
     anims.sort(key=lambda a: a['name'])
     clips = []
     for a in anims or [None]:

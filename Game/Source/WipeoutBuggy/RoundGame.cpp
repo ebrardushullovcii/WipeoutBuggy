@@ -1,4 +1,6 @@
 #include "RoundGame.h"
+#include "WhistlerAct.h"
+#include "MaxAct.h"
 #include "MapActors.h"
 #include "Arsenal.h"
 #include "Birds.h"
@@ -287,6 +289,7 @@ void ARoundGame::Fight(float Dt)
 	{
 		for (int32 i = 0; i < Towers.Num(); ++i) Towers[i]->Think(Dt);
 		if (Buggy) { DriveIntoSurfers(Dt); Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
+		FMax::Advance(*this, Dt);
 	}
 	Weapons->Advance(Dt);
 	if (bRunning) Chests->Advance(Dt);
@@ -469,6 +472,7 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
 	const float Share = Real / FMath::Max(S.MaxHealth, 0.01f) * S.Info->TowerXp * XpShare();
 	if (ATowerActor* T = Tower(From.Tower)) T->Feed(Share);
+	FMax::Paid(*this, From, Share, Real);
 	if (S.HeldBy != INDEX_NONE && S.HeldBy != From.Tower && Surfers->Clock() < S.HeldUntil)
 		if (ATowerActor* Helper = Tower(S.HeldBy)) Helper->Feed(Share * Rule("TowerAssistShare"));
 }
@@ -536,7 +540,7 @@ void ARoundGame::HurtCar(float Damage, const FString& By)
 	News.CarBy.FindOrAdd(By) += Damage;
 	if (By != TEXT("Other") && !By.EndsWith(TEXT("rammed"))) Weapons->CarHurt();
 	if (Damage > 1.f) { News.CarHit = Surfers->Clock(); Noise2D("CarHit"); }
-	if (Health <= 0.f) Lose(true);
+	if (Health <= 0.f && !FWhistler::Rescue(*this)) Lose(true);
 }
 
 float ARoundGame::GapToCar(const FVector& From) const
@@ -712,6 +716,7 @@ void ARoundGame::LinkTowers()
 			T->Rate = FMath::Max(T->Rate, 1.f + H->Stat("AllyFireRate"));
 		}
 	}
+	FMax::Link(*this);
 }
 
 void ARoundGame::TowersHelpCar(float Dt)
@@ -962,7 +967,7 @@ bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
 	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Xp >= I->BuildXp && !IsOver() && Fits(SiteIndex, Type);
 }
 
-bool ARoundGame::Fits(int32 SiteIndex, FName Type) const { return TowerFit::Fits(*this, SiteIndex, Type); }
+bool ARoundGame::Fits(int32 SiteIndex, FName Type) const { return FWhistler::Room(*this, Type) && TowerFit::Fits(*this, SiteIndex, Type); }
 FTransform ARoundGame::Stand(int32 SiteIndex, FName Type) const { return TowerFit::Stand(*this, SiteIndex, Type); }
 
 ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)

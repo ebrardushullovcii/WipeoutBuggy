@@ -1,4 +1,6 @@
 #include "Arsenal.h"
+#include "GlareAct.h"
+#include "WhistlerAct.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
@@ -369,7 +371,7 @@ FShot AArsenal::MakeShot(FName Weapon) const
 	W.Info = Load.Weapon(Weapon);
 	W.L = &FGameData::Get().Weapon(Weapon, FMath::Max(Load.WeaponLevel(Weapon), 1));
 	const FPower& P = Load.Power;
-	const float Area = 1.f + P.Area;
+	const float Area = 1.f + P.Area + FGlare::CarArea(Now());
 	const auto Longer = [&](const TCHAR* Stat) { return W.Info && W.Info->LongerStat == FName(Stat) ? 1.f + P.Duration * W.Info->LongerShare : 1.f; };
 	W.Count = W.L->Count + P.ExtraCount;
 	W.Reach = W.L->Reach * Area * Longer(TEXT("Reach")) * 100.f;
@@ -633,5 +635,6 @@ void AArsenal::Draw(float Dt)
 	DrawParts(Dt);
 	DrawWeapons();
 	Round->DrawLoot(Props, Dt);
+	FWhistler::Draw(*Round, Props);
 	Props.End();
 }
