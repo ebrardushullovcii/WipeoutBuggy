@@ -75,15 +75,14 @@ def make_merged():
         values = dict(Rough=s['rough'], Metal=s['metal'] if s.get('orm') else min(s['metal'], .2), Glow=min(s['glow'], 5), Alpha=min(s['color'][3], .6 if s['glow'] else .34), AlphaPainted=0)
         for k, v in values.items(): MEL.set_material_instance_scalar_parameter_value(mi, k, float(v))
         MEL.set_material_instance_vector_parameter_value(mi, 'Tint', ue.LinearColor(*tint, 1)); MEL.update_material_instance(mi); mats[clean(name)] = mi
-    models = json.load(open(os.path.join(src, 'merged.json')))['models']; n = 0
-    for f in sorted(glob.glob(os.path.join(src, 'pieces', '*.glb'))): plain_mesh(f, MERGED, mats, True); n += 1
+    models = json.load(open(os.path.join(src, 'merged.json')))['models']; files = sorted(glob.glob(os.path.join(src, 'pieces', '*.glb'))); n = len(files); new = plain_meshes(files, MERGED, mats, True)
     # What the car bumps into: one invisible shape per tower, made of a few simple blocks.
     for name, m in models.items():
         if not m['solid']: continue
         mesh = plain_mesh(os.path.join(src, 'solid', name + '_Solid.glb'), MERGED, dict(Solid=next(iter(mats.values()))))
         ue.ArtInstances.set_hulls(mesh, [ue.Vector(*v) for h in m['solid'] for v in h], [len(h) for h in m['solid']]); EAL.save_loaded_asset(mesh)
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'merged.json'), DATA)
-    say('merged', n, 'pieces,', len(mats), 'materials,', len(models), 'models')
+    say('merged', n, 'pieces,', new, 'new,', len(mats), 'materials,', len(models), 'models')
 
 
 try:
