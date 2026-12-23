@@ -33,6 +33,7 @@ FILES.update({n: 'super-weapons/' + n for n in ('sharknado', 'fire-tornado', 'kr
 FILES.update({n: f'super-weapons-cloud/{n}/{n}' for n in ('alien-abduction', 'crab-bombers', 'flamingo-blender', 'slip-and-slide')})
 FILES.update({'grown-up': 'super-weapons-cloud/ghost-army-grown-up/grown-up', 'tough-coast': 'new-enemies/tough-coast'})
 FILES.update({n: f'super-weapons-cloud/{d}/{n}' for d, n in (('slip-and-slide', 'surfer-bob'), ('flamingo-blender', 'surfer-ballet'), ('crab-bombers', 'surfer-crab'))})
+if os.path.exists(os.path.join(art, 'super-weapons-cloud/crab-bombers/enemy-karts.blend')): FILES['enemy-karts'] = 'super-weapons-cloud/crab-bombers/enemy-karts'  # comes with pull request 131
 for name, path in FILES.items():
     src, dst = os.path.join(art, path + '.blend'), os.path.join(out, name + '.glb')
     if (only and name not in only) or (os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src)): continue

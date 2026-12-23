@@ -20,6 +20,10 @@ MORE['Surfer'] += ['surfer-achoo', 'surfer-mirror', 'surfer-robbed']
 ONCE |= {'Surfer_Achoo', 'Surfer_Dazzled', 'Surfer_Robbed'}
 # Slip and slide, Flamingo blender and Crab bombers
 MORE['Surfer'] += ['surfer-bob', 'surfer-ballet', 'surfer-crab']
+# The other enemies drive karts of their own. All five drivers stand side by side in one file, each on his own skeleton. Where they have a board, it's part of the kart.
+DRIVERS = dict(TowerBreaker='tower-breaker', CarHunter='car-hunter', KiteSurfer='kite-surfer', SmallSurfer='small-surfer', CrowdCarrier='crowd-carrier')
+for kind in DRIVERS: MORE.setdefault(kind, []).append('enemy-karts')
+KEEPS_BOARD |= {'Kart', 'KartWheelie', 'KartPitStop'}
 
 
 def read_exr(path):
@@ -39,11 +43,13 @@ for kind, data in kinds.items():
     own = {k: c for k, c in data['clips'].items() if not c.get('added')}
     count = sum(c['count'] for c in own.values()); rows = [read_exr(sheet)[:count]]; clips = dict(own)
     for f in files:
-        h = b.Glb(f); skin = h.j['skins'][0]; names = [h.nodes[i]['name'] for i in skin['joints']]; inv = h.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
+        h = b.Glb(f); rig = h.by[DRIVERS[kind]] if f.endswith('enemy-karts.glb') else None
+        skin = next(s for s in h.j['skins'] if rig is None or s['joints'][0] in h.below(rig)); names = [h.nodes[i]['name'] for i in skin['joints']]; inv = h.get(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
+        if rig is not None: rest = b.Clip(h, None, None); rest.span(set()); inv = inv @ rest.place(rig)[0]  # from the place in the row back to the middle
         gone = set(order) - set(names)  # some clips were made without the board
         if gone - {'board'} or set(names) - set(order): raise SystemExit(f'{f}: different skeleton {sorted(set(names) ^ set(order))}')
         for a in h.j['animations']:
-            name = a['name'].split('|')[-1].strip(); name = RENAME.get((os.path.basename(f), name), name); c = b.Clip(h, a, None); c.span({n for n, _ in ((ch['target']['node'], 0) for ch in a['channels'])})
+            name = a['name'].split('|')[-1].strip(); name = RENAME.get((os.path.basename(f), name), name); c = b.Clip(h, a, rig); c.span({n for n, _ in ((ch['target']['node'], 0) for ch in a['channels'])})
             m = np.stack([c.place(skin['joints'][names.index(n)]) @ inv[names.index(n)] if n in names else np.tile(np.eye(4), (c.n, 1, 1)) for n in order], 1)
             out = np.zeros((c.n, len(order), 3, 4)); out[..., :3] = b.P3 @ m[..., :3, :3] @ b.P3; out[..., 3] = m[..., :3, 3] @ b.P3
             if 'board' in order and (gone or name not in KEEPS_BOARD):

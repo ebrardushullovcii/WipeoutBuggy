@@ -291,8 +291,11 @@ PIECES.update({
                          CrabTower=dict(lod=1, but=['CrabTower_HitchArms']), CrabTower_HitchArms=dict(root='CrabTower', only=['CrabTower_HitchArms'], clips=0)),
     'surfer-ballet': dict(Tutu=dict(root='surfer', only=['Extra_Tutu'], lod=1, shadow=0)),
     'surfer-crab': dict(KartKit=dict(root='surfer', only=['Extra_KartKit'], lod=1)),
+    # A kart for everybody who hasn't got the crowd's body, on a skeleton of its own, and the parts that make a racing car of a boss
+    'enemy-karts': dict(**{'Kart_' + n.title().replace('-', ''): dict(root='KartRig_' + n, lod=1) for n in ('tower-breaker', 'car-hunter', 'kite-surfer', 'small-surfer', 'crowd-carrier')},
+                        **{'BossKart_' + n: dict(root=f'BossKart_{n}_LOD1', lod=1, clips=0) for n in ('Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR', 'Wing')}),
 })
-LOOPS = re.compile(LOOPS.pattern + r'|Pirouette|Curtsy|_Blend$|Bob_Ride|Bomb_Fall|Bomb_Hang|Judges_Score|Surfer_Kart|Surfer_PitStop')
+LOOPS = re.compile(LOOPS.pattern + r'|Pirouette|Curtsy|_Blend$|Bob_Ride|Bomb_Fall|Bomb_Hang|Judges_Score|Surfer_Kart|Surfer_PitStop|^Kart')
 
 
 def exr(path, rgba):
