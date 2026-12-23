@@ -12,7 +12,24 @@ struct FTowerSite;
 
 /**
  * A tower with a character of its own: how it fights, what it does with the car, and its moves. TowerActor keeps the rest, like upgrades, health and parts.
- * A new one: a class like FKickerAct in KickerAct.cpp, one line in FTowerAct::For(), and its name in TOWERS in Tools/build_round.py.
+ * A new one: a class like FKickerAct in KickerAct.cpp with a Make function at the end, one line in FTowerAct::For(), and its name in TOWERS in Tools/build_round.py.
+ *
+ * Good to know:
+ * - Everything is in cm and seconds. The numbers in data/ are in metres, so T.Stat("Range") * 100. T.Stat gives the number for the current tiers, T.Rate is how
+ *   much faster helpers make it, and T.Every("name", Seconds / T.Rate) is true once per interval.
+ * - The models face +Y in Unreal, so the front of the tower is T.GetActorRightVector(). Moves are already turned into Unreal's axes by the import.
+ * - Begin and End run once, only for a tower that really stands there. The see-through preview gets neither, and no Think. Whatever Begin starts, End stops.
+ * - Think and MeetCar run in the steps of the fight and stop when the game is paused. Neither runs while the tower is knocked out. Animate and Shape are only for looks.
+ * - Shape runs last, after the moves are laid over the rest pose. Everything it changes in Pose and Shown lasts for one frame, so set it every time.
+ * - Parts show by themselves when parts.json has them for these tiers. Show() is for the ones a move or a moment brings in.
+ * - Never keep an FSurfer pointer for later. The list moves. Keep the Id and look it up again. Hurt() can beat somebody, so check bDead before going on with him.
+ * - Damage always comes from Me(). Without it, it counts as the car's and surfers get angry at the player.
+ * - T.Index can change when another tower is replaced. Read it fresh, don't store it.
+ * - What towers do to surfers is in Crowd.h and CrowdTricks.cpp: Stop, Chill, Push, Hold, TurnBack, Slip, Wear, Weaken, MakeDizzy. To make them gather around
+ *   something use Attract(), and whoever holds them in another way asks CanFool() first and then calls Fool().
+ * - Surfers will leave the roads soon. Ask BackFrom() where back is and LeftToTank() who is first, instead of using Road and Along.
+ * - Loose pieces that fly around: Copy() a part once and move it, don't make a new one for every shot.
+ * - Things the player may want to change go into a small struct like FKicker and get their lines in TowersPage.cpp.
  */
 class FTowerAct
 {
