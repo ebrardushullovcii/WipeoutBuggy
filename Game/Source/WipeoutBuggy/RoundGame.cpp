@@ -966,10 +966,18 @@ ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
 	return nullptr;
 }
 
+bool ARoundGame::IsCrowded(int32 SiteIndex) const
+{
+	const FTowerSite& S = Roads.Sites[SiteIndex];
+	if (S.bAdded) return false; // the rules looked already
+	for (const ATowerActor* T : Towers) if (T->Site->bAdded && FVector::Dist2D(T->Site->Where, S.Where) < FBuildRules::FromTowers * 100.f - 1.f) return true;
+	return false;
+}
+
 bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
-	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && Towers.Num() < FBuildRules::Most(*this) && Xp >= I->BuildXp && !IsOver();
+	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && !IsCrowded(SiteIndex) && Towers.Num() < FBuildRules::Most(*this) && Xp >= I->BuildXp && !IsOver();
 }
 
 ATowerActor* ARoundGame::BuildAt(const FBuildSpot& Spot, FName Type)

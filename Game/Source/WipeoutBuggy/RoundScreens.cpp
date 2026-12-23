@@ -822,7 +822,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	if (OnGround() || bHeld) Ground(P); else Reach(P);
 	for (int32 i = 0; i < M.Sites.Num(); ++i)
 	{
-		if (Round->TowerAt(i)) continue;
+		if (Round->TowerAt(i) || Round->IsCrowded(i)) continue;
 		const FTowerSite& S = M.Sites[i];
 		// The square itself, painted flat on the ground
 		TArray<FVector2f> Q; bool bSeen = true;

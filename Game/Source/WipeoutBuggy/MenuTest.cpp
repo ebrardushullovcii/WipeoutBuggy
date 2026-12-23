@@ -22,6 +22,7 @@
 #include "RoundScreens.h"
 #include "RoundTest.h"
 #include "SignKit.h"
+#include "TowerActor.h"
 #include "UnrealClient.h"
 
 AMenuTest::AMenuTest()
@@ -188,9 +189,64 @@ void AMenuTest::Fill()
 				UE_LOG(LogTemp, Display, TEXT("MENU: %d of %d places are fine, %.3f ms each%s. Road: %s. Tank: %s. Ship: %s"), Yes, All, Ms, *List, *Road, *Tank, *Ship);
 				return Yes > 60 && Ms < 1. && Road == TEXT("Too close to the road") && Tank == TEXT("Too close to the tank") && !Ship.IsEmpty() && No.Contains(TEXT("Not in the water"));
 			}, false },
+			// Green has to be right: nothing of the world may stick out of the ground where a tower would stand.
+			{ TEXT("green_is_right"), .3f, [] {}, [this, Why]
+			{
+				const FWalkGrid& Grid = Round->Crowd()->Grid; const FVector2f Tank = Round->Map().Tank;
+				int32 Green = 0, Wrong = 0, Slopes = 0, Wet = 0, WetGreen = 0, Beside = 0, BesideGreen = 0, RoadGreen = 0; TMap<FString, int32> In;
+				for (float x = -170; x <= 170; x += 5) for (float y = -170; y <= 170; y += 5)
+				{
+					const FVector2f P = Tank + FVector2f(x, y) * 100.f;
+					const FBuildSpot S = FBuildRules::Check(*Round, P, "WaterCannon");
+					if (Grid.IsInside(P) && Grid.HeightAt(P) < Grid.Water()) { ++Wet; WetGreen += S.bOk; }
+					// Free ground with a wall, a rock or a cliff within three metres
+					bool bWall = false; for (int32 k = 0; k < 8; ++k) bWall |= !Grid.CanWalk(P + FVector2f(FMath::Cos(k * PI / 4.f), FMath::Sin(k * PI / 4.f)) * 300.f);
+					if (Grid.CanWalk(P) && bWall) { ++Beside; BesideGreen += S.bOk; }
+					if (!S.bOk) continue;
+					++Green; Slopes += S.Base > 80.f;
+					bool bBad = false;
+					for (int32 i = -1; i <= 1; ++i) for (int32 j = -1; j <= 1; ++j)
+					{
+						const FVector2f Q = P + FVector2f(i, j).GetRotated(S.Yaw) * 380.f; FHitResult Hit;
+						if (!GetWorld()->LineTraceSingleByObjectType(Hit, FVector(Q.X, Q.Y, S.Where.Z + 1500.f), FVector(Q.X, Q.Y, S.Where.Z - 1500.f), FCollisionObjectQueryParams(ECC_WorldStatic)) || Hit.ImpactPoint.Z < S.Where.Z + 120.f) continue;
+						bBad = true; ++In.FindOrAdd(GetNameSafe(Hit.GetActor()) + TEXT(" ") + GetNameSafe(Hit.GetComponent()));
+					}
+					Wrong += bBad;
+				}
+				for (const FRoad& R : Round->Map().Roads) for (float M = 0; M < R.Length(); M += 4.f) for (const float Side : { -500.f, 0.f, 500.f }) RoadGreen += FBuildRules::Check(*Round, R.At(M, Side), "WaterCannon").bOk;
+				In.ValueSort([](int32 A, int32 B) { return A > B; }); FString List; int32 n = 0; for (const auto& One : In) if (n++ < 6) List += FString::Printf(TEXT(", %s %d"), *One.Key, One.Value);
+				UE_LOG(LogTemp, Display, TEXT("MENU: %d green, %d of them on slopes, %d with something in them%s"), Green, Slopes, Wrong, *List);
+				UE_LOG(LogTemp, Display, TEXT("MENU: in the water %d of %d green, beside walls %d of %d green, on roads %d green"), WetGreen, Wet, BesideGreen, Beside, RoadGreen);
+				return Green > 100 && Slopes > 0 && Wrong * 50 <= Green && WetGreen == 0 && BesideGreen == 0 && RoadGreen == 0;
+			}, false },
+			// Somebody builds as many as allowed, as close to the tank as allowed. The car, two metres to each side, must still get everywhere it could before.
+			{ TEXT("nobody_locked_in"), .3f, [] {}, [this]
+			{
+				const FWalkGrid& Grid = Round->Crowd()->Grid; const FVector2f Tank = Round->Map().Tank;
+				constexpr int32 N = 190; const auto At = [&](int32 i) { return Tank + FVector2f(i % N - N / 2, i / N - N / 2) * 200.f; };
+				const auto Reached = [&](const TArray<const ATowerActor*>& Towers)
+				{
+					TArray<uint8> Free; Free.SetNumZeroed(N * N);
+					for (int32 i = 0; i < N * N; ++i) { const FVector2f P = At(i); bool b = Grid.CanWalk(P); for (const ATowerActor* T : Towers) { const FVector2f D = (P - FVector2f(FVector2D(T->GetActorLocation()))).GetRotated(-T->GetActorRotation().Yaw); b &= FMath::Max(FMath::Abs(D.X), FMath::Abs(D.Y)) > 600.f; } Free[i] = b; }
+					TArray<int32> Todo; const FRoad& R = Round->Map().Roads[0]; const FVector2f From = (R.At(R.Length() * .5f) - Tank) / 200.f; const int32 First = (FMath::RoundToInt(From.Y) + N / 2) * N + FMath::RoundToInt(From.X) + N / 2;
+					if (Free.IsValidIndex(First) && Free[First]) { Free[First] = 2; Todo.Add(First); }
+					for (int32 t = 0; t < Todo.Num(); ++t) for (const int32 Step : { -1, 1, -N, N }) { const int32 To = Todo[t] + Step; if (Free.IsValidIndex(To) && Free[To] == 1) { Free[To] = 2; Todo.Add(To); } }
+					return Free;
+				};
+				const TArray<uint8> Before = Reached({});
+				Round->Xp = 1000000;
+				for (float r = 26.f; r < 150.f && Round->AllTowers().Num() < FBuildRules::Most(*Round); r += 2.f) for (int32 k = 0; k < 72; ++k) { const FBuildSpot S = FBuildRules::Check(*Round, Tank + FVector2f(FMath::Cos(k * PI / 36.f), FMath::Sin(k * PI / 36.f)) * r * 100.f, "Freezer"); if (S.bOk) Round->BuildAt(S, "Freezer"); }
+				TArray<const ATowerActor*> All; for (const ATowerActor* T : Round->AllTowers()) All.Add(T);
+				const TArray<uint8> After = Reached(All);
+				int32 Had = 0, Lost = 0; for (int32 i = 0; i < N * N; ++i) { Had += Before[i] == 2; Lost += Before[i] == 2 && After[i] == 1; }
+				UE_LOG(LogTemp, Display, TEXT("MENU: %d towers in a tight ring. The car reached %d places before, %d of them are cut off now"), All.Num(), Had, Lost);
+				const bool bGood = All.Num() >= 30 && Had > 3000 && Lost * 200 <= Had;
+				Round->Restart(); Round->Xp = 20000; Round->SetBuilding(true);
+				return bGood;
+			}, false },
 			// First the card, then the place, like in Bloons
 			{ TEXT("ghost"), 1.2f, [this, Good, Hand] { const FVector2f P = Good(45.f); Player->Screens()->TestPick("WaterCannon", P); Then([this, Hand] { Hand(Player->Screens()->TestAim().Where); }); Then([this, Hand] { Hand(Player->Screens()->TestAim().Where); }); }, [this] { return Player->Screens()->TestAim().bOk; } },
-			{ TEXT("built"), 1.f, [Click] { Click(); }, [this, Count, Why] { return Round->AllTowers().Num() == 1 && Count() == 1 && Round->TowerAt(Round->Map().OwnSites) == Round->AllTowers()[0] && Why(FVector2f(Round->AllTowers()[0]->GetActorLocation())) == TEXT("Too close to another tower"); } },
+			{ TEXT("built"), 1.f, [Click] { Click(); }, [this, Count, Why] { return Round->AllTowers().Num() == 1 && Count() == 1 && Round->TowerAt(Round->Map().OwnSites) == Round->AllTowers()[0] && Why(FVector2f(FVector2D(Round->AllTowers()[0]->GetActorLocation()))) == TEXT("Too close to another tower"); } },
 			// Right on top of it nothing is built, and the sign says why
 			{ TEXT("red"), .8f, [this, Hand, Click] { const FVector At = Round->AllTowers()[0]->GetActorLocation() + FVector(900, 0, 0); Player->Screens()->TestPick("Freezer", FVector2f(At.X, At.Y)); Then([Hand, At] { Hand(At); }); Then([Click] { Click(); }); }, [this, Count] { return Round->AllTowers().Num() == 1 && Count() == 1 && !Player->Screens()->TestAim().bOk; } },
 			// First the place, then the card
@@ -199,7 +255,19 @@ void AMenuTest::Fill()
 			// The stick moves the view, and its middle builds
 			{ TEXT("stick"), .8f, [this, Good] { Player->Screens()->Step(FVector2f(0, 0)); Player->Screens()->TestPick("GiantFan", Good(90.f)); Player->Screens()->Pan(FVector2f(.0001f, 0)); }, [this] { return Player->Screens()->TestAim().bOk; } },
 			{ TEXT("stick_built"), .8f, [this] { Player->Screens()->Pan(FVector2f(.0001f, 0)); Press(EKeys::Gamepad_FaceButton_Bottom); }, [this, Count] { return Round->AllTowers().Num() == 3 && Count() == 3; } },
-			{ TEXT("squares"), .5f, [this] { Round->Build(0, "LightningTower"); }, [this, Count] { return Round->AllTowers().Num() == 4 && Count() == 3 && Round->TowerAt(0); }, false },
+			// Beside an empty square: afterwards that square is gone, so no tower ends up inside another.
+			{ TEXT("beside_square"), .5f, [this]
+			{
+				KillsWas = INDEX_NONE; const FRoadMap& M = Round->Map();
+				for (int32 i = 1; i < M.OwnSites && KillsWas == INDEX_NONE; ++i) for (int32 k = 0; k < 16 && !Round->TowerAt(i) && !Round->IsCrowded(i); ++k)
+				{
+					const FBuildSpot S = FBuildRules::Check(*Round, FVector2f(FVector2D(M.Sites[i].Where)) + FVector2f(FMath::Cos(k * PI / 8.f), FMath::Sin(k * PI / 8.f)) * 600.f, "Freezer");
+					if (S.bOk && Round->BuildAt(S, "Freezer")) { KillsWas = i; break; }
+				}
+			}, [this, Count] { return KillsWas != INDEX_NONE && Count() == 4 && !Round->CanBuild(KillsWas, "Freezer") && !Round->Build(KillsWas, "Freezer"); } },
+			// On a slope it stands level on a block
+			{ TEXT("slope"), 1.2f, [this] { const FVector2f Tank = Round->Map().Tank; float Most = 0; FBuildSpot Best; for (float x = -120; x <= 120; x += 4) for (float y = -120; y <= 120; y += 4) if (const FBuildSpot S = FBuildRules::Check(*Round, Tank + FVector2f(x, y) * 100.f, "Freezer"); S.bOk && S.Base > Most) { Most = S.Base; Best = S; } ChestTime = Most; if (Best.bOk) { Round->BuildAt(Best, "Freezer"); Player->Screens()->TestPick(NAME_None, FVector2f(Best.Where.X, Best.Where.Y)); Player->Screens()->ZoomBy(.35f); } }, [this, Count] { UE_LOG(LogTemp, Display, TEXT("MENU: the steepest place is %.1f m uneven"), ChestTime / 100.f); return ChestTime > 80.f && Count() == 5; } },
+			{ TEXT("squares"), .5f, [this] { Round->Build(0, "LightningTower"); }, [this, Count] { return Round->AllTowers().Num() == 6 && Count() == 5 && Round->TowerAt(0); }, false },
 			{ TEXT("fight"), 5.f, [this] { Round->SetBuilding(false); Round->bEndlessHealth = true; Round->StartWave(); Round->DropSurfers(40); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; } },
 			{ TEXT("again"), .5f, [this] { Round->bEndlessHealth = false; Round->Restart(); }, [this, Count] { return Round->AllTowers().IsEmpty() && Count() == 0; }, false } };
 		return;

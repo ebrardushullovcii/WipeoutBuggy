@@ -16,7 +16,7 @@ float ACrowd::ShareOf(const FEnemyInfo& Who) const
 	// The first waves mostly keep to the roads, so a new player learns those first.
 	const int32 Wave = Round->Wave();
 	const float Calm = bCalmStart && Wave < 5 ? 0.25f + 0.1f * FMath::Max(Wave, 1) : 1.f;
-	return FMath::Clamp((Who.Kind == "Small" ? FreeShare / SureShare : FreeShare) * Calm, 0.f, 1.f);
+	return FMath::Clamp((Who.Name == "SmallSurfer" ? FreeShare / SureShare : FreeShare) * Calm, 0.f, 1.f);
 }
 
 void ACrowd::PlanWalk(FSurfer& S)

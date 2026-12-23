@@ -142,6 +142,8 @@ public:
 	static inline bool bCountDown = true;
 	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
+	/** A tower built away from the squares stands so close to this one that no other fits. */
+	bool IsCrowded(int32 Site) const;
 	ATowerActor* Build(int32 Site, FName Type);
 	/** Away from the squares. Checks the rules once more, pays and builds. */
 	ATowerActor* BuildAt(const FBuildSpot& Spot, FName Type);

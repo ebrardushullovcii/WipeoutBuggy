@@ -46,17 +46,19 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& At, FName
 
 	// The ground under its 8 x 8 metres
 	float Low = MAX_flt, High = -MAX_flt;
-	bool bWet = false, bBlocked = false;
-	for (int32 x = -2; x <= 2; ++x) for (int32 y = -2; y <= 2; ++y)
+	bool bBlocked = false;
+	// One look per metre, because that is how fine the grid is. Posts and tree trunks fit between anything wider.
+	for (int32 x = -4; x <= 4; ++x) for (int32 y = -4; y <= 4; ++y)
 	{
-		const FVector2f P = At + FVector2f(x, y).GetRotated(Out.Yaw) * 200.f;
+		const FVector2f P = At + FVector2f(x, y).GetRotated(Out.Yaw) * 100.f;
 		const float Z = Grid.HeightAt(P);
 		Low = FMath::Min(Low, Z); High = FMath::Max(High, Z);
-		if (!Grid.CanWalk(P)) { bBlocked = true; bWet |= Z < Grid.Water() - 20.f; }
+		bBlocked |= !Grid.CanWalk(P);
 	}
 	Out.Where.Z = High; Out.Base = High - Low > 10.f ? High - Low : 0.f;
 	if (!Grid.IsInside(At)) return No(TEXT("Off the map"));
-	if (bWet) return No(TEXT("Not in the water"));
+	// Surfers can wade, so walking is fine in shallow water. Building isn't.
+	if (Low < Grid.Water()) return No(TEXT("Not in the water"));
 	if (bBlocked) return No(High - Low > Uneven * 100.f ? TEXT("Too steep") : TEXT("Something is in the way"));
 	if (High - Low > Uneven * 100.f) return No(TEXT("Too steep"));
 
