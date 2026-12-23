@@ -18,15 +18,31 @@ The paint on top follows the marked tower squares of each map. The jokes sit bel
 
 [Riptide on the coast](renders/coast-steep.jpg) · [Brain Freeze at the dam](renders/dam-steep.jpg) · [The lighter versions](renders/lighter.jpg)
 
+## For merged towers
+
+Two towers that merge need more room. On a slope they get a wide base from the same parts, 30 × 12 m, one for each map. Some of them have a sign that sticks out on one side, so the game moves or stretches the base a little to reach under it.
+
+| Coast | Redwater | Dam |
+|---|---|---|
+| ![Slushie Machine on the coast](renders/coast-wide.jpg) | ![Speed Trap in Redwater](renders/redwater-wide.jpg) | ![Frankenfridge at the dam](renders/dam-wide.jpg) |
+| ![Without the tower](renders/coast-wide-base.jpg) | ![Without the tower](renders/redwater-wide-base.jpg) | ![Without the tower](renders/dam-wide-base.jpg) |
+
+The ground falls 3.3 to 3.7 m in these pictures.
+
 ## The files
 
-**tower-bases.blend** is for the game. **tower-bases-lods.blend** has the lighter versions, `Tower Base Coast_LOD1` to `_LOD3` and so on.
+How they get into the game: [docs/tower-bases.md](../../docs/tower-bases.md).
+
+**tower-bases.blend** is for the game. **tower-bases-lods.blend** has the lighter versions, `Tower Base Coast_LOD1` to `_LOD3` and so on. **wide-bases.blend** and **wide-bases-lods.blend** are the same for merged towers.
 
 | Mesh | Triangles | Lighter versions | Materials |
 |---|---:|---|---|
 | `Tower Base Coast` | 2,484 | 1,772 · 314 · 100 | `Salted cedar`, `Marine enamel` |
 | `Tower Base Redwater` | 2,786 | 1,450 · 264 · 74 | `Redwater stone`, `Redwater enamel`, `Redwater cedar`, `Redwater brass` |
 | `Tower Base Dam` | 2,706 | 1,553 · 298 · 42 | `Concrete • wet`, `Dam enamel`, `Rusty steel` |
+| `Tower Base Coast Wide` | 5,160 | 3,636 · 620 · 218 | the same as the small one |
+| `Tower Base Redwater Wide` | 6,574 | 3,186 · 542 · 128 | the same as the small one |
+| `Tower Base Dam Wide` | 5,312 | 2,983 · 718 · 42 | the same as the small one |
 | `… Solid`, one for each | 22 | | What cars, surfers and shots touch. Never drawn |
 
 - **Units:** metres, Z up, front −Y.
@@ -39,7 +55,7 @@ The paint on top follows the marked tower squares of each map. The jokes sit bel
 
 1. Measure the ground under the 8 × 8 m, turned like the tower. A grid of 2 m is enough.
 2. Put the base and the tower 0.12 m above the highest point.
-3. Turn the base in steps of 90° until its front looks downhill. That's where the lifebuoy, the gauge and the pipe are. The tower can look anywhere, as long as it stays on the same square.
+3. Turn the base in steps of 90°, or 180° for a wide one, until its front looks downhill. That's where the lifebuoy, the gauge and the pipe are. The tower can look anywhere, as long as it stays on the same square.
 4. If the lowest point is more than 6.2 m below the top, the spot is too steep.
 5. Hide plants and loose things under the base.
 
@@ -51,6 +67,8 @@ The paint on top follows the marked tower squares of each map. The jokes sit bel
 | Redwater | 2.8 m | 5.5 m | 75% | 97% |
 | Dam | 2.2 m | 5.3 m | 79% | 98% |
 
+**Under merged towers:** 4,000 pairs on each map, 18 m apart, each half on ground that is at most 2.5 m uneven, as the game allows. 6.2 m is enough for 96% on the coast, 95% in Redwater and 98% at the dam.
+
 That's why they are longer than the 4 m that were asked for. A stricter limit in the game is fine, the rest just stays in the ground.
 
 ## What's weak or not tested
@@ -59,7 +77,7 @@ That's why they are longer than the 4 m that were asked for. A stricter limit in
 - **The jetty is open underneath,** but its solid shape is a full block. Cars and shots stop at the edge, not between the posts.
 - **Half buried things look a bit odd:** on some slopes the pipe or a mooring ring sticks halfway out of the ground.
 - **The seam with the ground is a hard line.** There's no sand or grass piled up against the walls.
-- **Only for single towers.** A merged tower is wider and needs a base of its own on a slope.
+- **The wide ones block the way through a merged tower.** Cars can't drive up from below, and Flume of Doom doesn't fit on it.
 - **From far away** the third version loses the arches and the slanted boards.
 - **The flat coast picture** stands on a road, where the game won't let you build. It only shows the edge.
 
