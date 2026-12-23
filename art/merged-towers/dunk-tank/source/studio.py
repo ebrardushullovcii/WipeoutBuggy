@@ -31,7 +31,7 @@ VIEWS = {
     'sold-out': ('Dunk_Idle', 1, 184, 3, (-5.5, 0, 6.0), 25.0, 1.7),
     'below': ('Dunk_Idle', 1, -4, 1, (-.2, -2, 6.0), 21, 1.5),
     'handbag': ('Dunk_Bag', 18, -20, 5, (6.6, -3.5, 8.0), 21.0, 1),
-    'knocked-out': ('Dunk_KnockedOut', 91, -8, 4, (2.2, 0, 13.6), 33.0, 1.12),
+    'knocked-out': ('Dunk_KnockedOut', 91, -8, 4, (0, 0, 16.4), 39.0, 1.05),
     'surfer-throw': ('Surfer_BallThrow', 23, -34, 5, None, None, 1),
     'surfer-hit': ('Surfer_Dunked', 9, -40, 5, None, None, 1),
     'surfer-sitting': ('Surfer_Dunked', 61, -30, 8, None, None, 1),

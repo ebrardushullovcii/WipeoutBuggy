@@ -137,7 +137,8 @@ Two materials belong to Big Phony, `M_Phony_Paint` and `M_Phony_Glow`, and one t
 - The splash is one shape that grows. From close by you see that it doesn't flow, and that the water isn't see-through.
 - The surfers in the pictures were placed by hand. The wave running over the road is for the game.
 - With 184 thousand triangles it's a heavy tower. 30 thousand of those are the water, which can stay off most of the time. Use the lighter versions early.
-- From the side, the arch hides a part of its own name.
+- From the side, his head hides a part of the name on the arch.
+- Knocked out, his right hand hangs into the bell.
 - While he's down, the splash covers the front of the tank and the ring.
 - The soaked surfers sulk with their whole body, but the painted face keeps smiling. One of the sad ones from [the new faces](../../surfers/faces/README.md) would help. I haven't tried it.
 - Only Kip was looked at up close in the surfer clips. There are no clips for the big enemies.
