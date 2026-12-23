@@ -3,13 +3,17 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "GameData.h"
+#include "MergedTowers.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "TowerAct.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
+#include "WhistlerAct.h"
 
 bool FBuildRules::Knows(const ARoundGame& Round) { return Round.Crowd() && Round.Crowd()->Grid.IsLoaded(); }
 int32 FBuildRules::Most(const ARoundGame& Round) { return FMath::Max(MostTowers, Round.Map().OwnSites); }
+int32 FBuildRules::Count(const ARoundGame& Round) { int32 N = 0; for (const ATowerActor* T : Round.AllTowers()) N += T && !MergedTowers::IsMerged(*T); return N; }
 
 bool FBuildRules::CanMerge(FName A, FName B)
 {
@@ -62,8 +66,13 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& At, FName
 	if (bBlocked) return No(High - Low > Uneven * 100.f ? TEXT("Too steep") : TEXT("Something is in the way"));
 	if (High - Low > Uneven * 100.f) return No(TEXT("Too steep"));
 
-	if (Round.AllTowers().Num() >= Most(Round)) { Out.Why = FString::Printf(TEXT("%d towers is the most"), Most(Round)); return Out; }
-	for (const ATowerActor* T : Round.AllTowers()) if (T && FVector::Dist2D(T->GetActorLocation(), Out.Where) < FromTowers * 100.f - 1.f) return No(TEXT("Too close to another tower"));
+	if (Count(Round) >= Most(Round)) { Out.Why = FString::Printf(TEXT("%d towers is the most"), Most(Round)); return Out; }
+	for (const ATowerActor* T : Round.AllTowers()) if (T)
+	{
+		// The two halves of a merged tower stand in its middle, but they come back to their own places.
+		const float Room = Between(T->Info ? T->Info->Name : NAME_None, Type) * 100.f - 1.f;
+		if (FVector::Dist2D(T->GetActorLocation(), Out.Where) < Room || (T->Site && FVector::Dist2D(T->Site->Where, Out.Where) < Room)) return No(TEXT("Too close to another tower"));
+	}
 	const FVector2f D = At - Map.Tank;
 	if (D.Size() < FromTank * 100.f) return No(TEXT("Too close to the tank"));
 	// Both ways out of the garage stay free.
@@ -78,6 +87,10 @@ FBuildSpot FBuildRules::Look(const ARoundGame& Round, const FVector2f& At, FName
 	for (int32 k = 0; k < 16; ++k) Open += Grid.CanWalk(At + FVector2f(FMath::Cos(k * PI / 8.f), FMath::Sin(k * PI / 8.f)) * 800.f);
 	if (Open < 11) return No(TEXT("Too tight, nobody could get past"));
 	if (const ABuggyPawn* Car = Round.Car(); Car && FVector::Dist2D(Car->GetActorLocation(), Out.Where) < 650.f) return No(TEXT("Your car is in the way"));
+	if (!FWhistler::Room(Round, Type)) return No(TEXT("One post for each beach is enough"));
+	FTowerSite Site;
+	Site.Where = Out.Where; Site.Yaw = Out.Yaw; Site.Base = Out.Base; Site.bAdded = true;
+	if (!TowerFit::Fits(Round, Site, Type)) return No(TEXT("The ramp needs level ground"));
 	Out.bOk = true;
 	return Out;
 }

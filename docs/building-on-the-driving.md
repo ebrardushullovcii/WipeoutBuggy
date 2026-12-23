@@ -22,6 +22,10 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 | `Arsenal`, `ArsenalWeapons` | Fires the weapons, moves what they throw, and bolts their parts onto the car. |
 | `LootField`, `LootScreen` | Chests on the map, the pick of 1 of 3, and the 12 slots. |
 | `PropArt` | Shows the animated weapon models as instances. |
+| `TowerActor`, `StormTowers` | All towers: health, upgrades, parts and tiers, and how the first four fight. |
+| `TowerAct`, `KickerAct` | Towers with a character of their own. Moves come from `TowerMoves`, which reads what the art wrote. |
+| `MergedTowers`, `MergedArt`, `MergedShows`, `MergedCrowds` | Two finished towers that become one, see [merged-towers.md](merged-towers.md). |
+| `TowerTest` | Tries out one tower: squares it fits on, a picture of every tier, test drives over Kicker's ramp. Its options are at the top of the header. |
 | `WeaponTest` | Films every weapon in a crowd and measures the frame rate. Its options are at the top of the header. |
 | `Tools/Import-Weapons.ps1` | Exports, bakes and imports the weapon models. |
 | `Tools/build_content.py` | Imports the art and builds the whole level. |
@@ -71,6 +75,16 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 - **Marker details:** properties such as a square's route, group and size are in the same file and aren't copied to the level yet.
 - **The tank:** it is imported as two joined meshes for driving. The game version, with damage states and moving doors, should come from the `water-tank` folder in the `art` folder and replace those.
 - **New art:** add a stage to `export_art.py` and `build_content.py`. Never import by hand, because `Content` is rebuilt and isn't in Git.
+
+## Adding a tower with a character
+
+1. Its numbers are in `data/tower_stats.csv` and `data/tower_upgrades.csv`, and how it behaves is in `sim/more-towers.mjs`.
+2. Its art folder needs `parts.json` and `moves.json`. Add it to `when()` in `Tools/export_round.py`, to `TOWERS` in `Tools/build_round.py` and to the list in `Import-Art.ps1`.
+3. Write a class like `FKickerAct`, and add its line in `FTowerAct::For()`.
+4. Its line in `TowerLooks.inl` and `MenuPrep.cpp`, its pictures from `art/icons/source/towers.py`, its sounds in `SoundBoard.cpp`, and its page in `TowersPage.cpp`.
+5. Try it with `-TowerTest=tiers -Tower=Name`. When it looks good, set `Ready` to `True`.
+
+**Surfers can gather around anything.** `ACrowd::Attract()` takes a place, which may move, and how far it reaches, how many fit and how long they stay. It can tell you when somebody arrives and who is there at the end. `StopAttracting()` ends it.
 
 ## Adding a weapon
 

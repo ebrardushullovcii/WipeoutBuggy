@@ -21,7 +21,9 @@ namespace RoundPage
 	static int32 Who = 0;
 	static int32 Wave = 0, Many = 0, Tower = 0, Main = 0, Tier = 3, Side = 0;
 	static const int32 Counts[5] = { 1, 3, 10, 50, 300 };
-	static const FName Types[4] = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
+	/** Every tower that is in the game, so new ones show up by themselves. */
+	static TArray<FName> Types() { const FGameData& D = FGameData::Get(); return D.TowerOrder.FilterByPredicate([&D](FName N) { return D.Tower(N) && D.Tower(N)->bReady; }); }
+	static FName Picked() { const TArray<FName> L = Types(); return L.IsValidIndex(Tower) ? L[Tower] : FName("WaterCannon"); }
 
 	static FTunePageMaker Page(TEXT("Round"), 40, [](FTunePage& P, UTunePanel& Panel)
 	{
@@ -36,12 +38,12 @@ namespace RoundPage
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Enemies[Who]); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
 		P.Choice(TEXT("Waves, from the next round on"), "WaveList", [] { return TArray<FString>{ TEXT("5, the short test"), TEXT("15, all enemies") }; }, [] { return ARoundGame::Mode == "Normal" ? 1 : 0; }, [](int32 I) { ARoundGame::Mode = I ? "Normal" : "Playtest"; });
-		P.Number(TEXT("Kinds of towers, from the next round on"), TEXT(""), "TowerKinds", 1, 1, 4, 0, [] { return ARoundGame::KindsInPlay; }, [](double V) { ARoundGame::KindsInPlay = FMath::RoundToInt(V); }).Starts(4);
-		P.Choice(TEXT("Tower"), NAME_None, [] { return TArray<FString>{ TEXT("Water cannon"), TEXT("Freezer"), TEXT("Giant fan"), TEXT("Lightning tower") }; }, [] { return Tower; }, [](int32 I) { Tower = I; });
-		P.Choice(TEXT("Main path"), NAME_None, [] { const FTowerInfo* I = FGameData::Get().Tower(Types[Tower]); return I ? TArray<FString>{ I->Paths[0].ToString(), I->Paths[1].ToString() } : TArray<FString>{}; }, [] { return Main; }, [](int32 I) { Main = I; });
+		P.Number(TEXT("Kinds of towers, from the next round on"), TEXT(""), "TowerKinds", 1, 1, 9, 0, [] { return ARoundGame::KindsInPlay; }, [](double V) { ARoundGame::KindsInPlay = FMath::RoundToInt(V); }).Starts(4);
+		P.Choice(TEXT("Tower"), NAME_None, [] { TArray<FString> L; for (const FName N : Types()) L.Add(FGameData::Get().Tower(N)->DisplayName); return L; }, [] { return Tower; }, [](int32 I) { Tower = I; });
+		P.Choice(TEXT("Main path"), NAME_None, [] { const FTowerInfo* I = FGameData::Get().Tower(Picked()); return I ? TArray<FString>{ I->Paths[0].ToString(), I->Paths[1].ToString() } : TArray<FString>{}; }, [] { return Main; }, [](int32 I) { Main = I; });
 		P.Number(TEXT("Main path tier"), TEXT(""), NAME_None, 1, 0, 6, 0, [] { return Tier; }, [](double V) { Tier = FMath::RoundToInt(V); }).Starts(3);
 		P.Number(TEXT("Other path tier"), TEXT(""), NAME_None, 1, 0, 2, 0, [] { return Side; }, [](double V) { Side = FMath::RoundToInt(V); }).Starts(0);
-		P.Action(TEXT("Put it on the closest square, for free"), [G] { if (ARoundGame* R = G()) R->FreeTower(Types[Tower], Main == 0 ? Tier : Side, Main == 0 ? Side : Tier); });
+		P.Action(TEXT("Put it on the closest square, for free"), [G] { if (ARoundGame* R = G()) R->FreeTower(Picked(), Main == 0 ? Tier : Side, Main == 0 ? Side : Tier); });
 		P.Action(TEXT("500 XP"), [G] { if (ARoundGame* R = G()) R->Xp += 500; }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("You have %d"), R ? R->Xp : 0); });
 		P.Number(TEXT("Surfers' speed"), TEXT("%"), "SurferSpeed", 10, 0, 400, 0, [] { return ACrowd::SpeedScale * 100.0; }, [](double V) { ACrowd::SpeedScale = V / 100.0; }).Starts(100);
 		P.Switch(TEXT("Everybody hits the car when it's close"), "AllHitCar", [] { return ACrowd::bAllHitCar; }, [](bool b) { ACrowd::bAllHitCar = b; });

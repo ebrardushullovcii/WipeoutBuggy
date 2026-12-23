@@ -67,8 +67,9 @@ if ($Only -in 'all', 'drivers') {
 if ($Only -in 'all', 'round') {
   # One after the other: these files carry large textures and the PC has 16 GB.
   $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'
-    'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'; tank = 'water-tank\water-tank.blend'
-    weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend' }
+    'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'
+    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; 'tower:LifeguardPost' = 'lifeguard-tower\lifeguard-tower.blend'; tank = 'water-tank\water-tank.blend'
+    weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend'; snowman = 'freezer\freezer.blend' }
   foreach ($kind in $pieces.Keys) {
     Write-Host "Exporting $kind from Blender..."
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $pieces[$kind]), '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_round.py'), '--', $kind, $cache) "export-$($kind -replace ':', '-')")
@@ -99,6 +100,8 @@ if ($Only -in 'all', 'round') {
   # That starts their files from nothing, so put their reactions to the car's weapons back in.
   $glbs = Join-Path $cache 'weapons\glb'
   if (Test-Path "$glbs\*.glb") { python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glbs; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' } }
+  # The newer enemies build on all of that, so they come last.
+  foreach ($s in 'export', 'bake') { & (Join-Path $PSScriptRoot 'Import-Enemies.ps1') -Step $s -Art $Art -Blender $Blender }
 }
 if ($Only -in 'all', 'effects') {
   python -X utf8 (Join-Path $PSScriptRoot 'bake_effects.py') $cache $Art
@@ -119,7 +122,7 @@ if ($Only -in 'all', 'map', 'plants') {
 $jobs | ForEach-Object { Wait-Tool $_ }
 }
 
-$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,round,screens,sounds,effects,map'; round = 'crowd,round,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,screens,sounds,effects,map'; round = 'crowd,enemies,round,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
   $old = Join-Path $Game "Content\Art\$($pair[1])"

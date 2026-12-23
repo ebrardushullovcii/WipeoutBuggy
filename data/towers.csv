@@ -5,6 +5,7 @@ GiantFan,Giant fan,60,100,1,Hurricane,Tailwind,Blows flyers down and gives your 
 LightningTower,Lightning tower,70,90,1,Storm,Overcharge,Zaps groups and hits wet surfers harder,True
 Decoy,Decoy,60,420,1,Superstar,Stuntman,Pretends to be the water tank so surfers waste their time on it,False
 Whirlpool,Whirlpool,65,100,1,SpinCycle,Plughole,Opens a whirlpool in the road that pulls surfers together and holds them,False
-RampTower,Ramp tower,65,110,1,StuntShow,Kickboxer,Shoots at surfers and your car can launch off it,False
+RampTower,Ramp tower,65,110,1,StuntShow,Kickboxer,Shoots at surfers and your car can launch off it,True
 Lighthouse,Lighthouse,70,90,1,Searchlight,Lookout,Its beam sets surfers on fire and it helps other towers see farther,False
 LifeguardPost,Lifeguard post,65,120,1,BeachPatrol,Rescue,Sends lifeguards to block the road and repairs towers,False
+MaxVolume,Max Volume,65,110,1,BigTalk,Audiobook,Talks other towers into hitting harder and never shoots,False

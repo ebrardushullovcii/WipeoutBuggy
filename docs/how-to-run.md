@@ -65,6 +65,7 @@ Surfers come off the ships and walk to the water tank. Keep it from bursting for
 - **Two ways to upgrade:** pay with XP, or wait until the tower has filled its own bar by fighting. Paying empties that bar.
 - **Damaged buggy:** drive into the garage under the tank. It takes a few seconds.
 - **Knocked-out tower:** park next to it, or pay.
+- **Kicker, the ramp tower:** drive between her sneakers and hold the gas for a flip. The better your jump, the higher her score, and every flip makes her kid shoot faster for a few seconds.
 
 The short list of 5 waves only has normal surfers. Switch to all 15 waves on the Round page of the F1 menu to meet the rest:
 
@@ -73,6 +74,10 @@ The short list of 5 waves only has normal surfers. Switch to all 15 waves on the
 - **Car hunters:** only want you. Your car is faster, so one alone is harmless, but they come in packs and cut off your way.
 - **Kite surfers:** fly straight to the tank. Jump into them, or let the giant fan blow them down.
 - **Crowd carriers:** nine small surfers in one coat. They all jump out when you beat it.
+- **Rubber surfers:** wear all their swim rings at once. Small hits bounce off and water does almost nothing. Use lightning, fire, strong hits or your car.
+- **Leaders:** carry a chest on their back. Beat one and it's yours. If he reaches the tank, it's gone.
+- **Chains:** run around your car, join hands and close the ring. Jump out, or drive through the one who needs the toilet.
+- **Tough surfers:** water wings and pool noodles mean tough, a cooking pot on the head means very tough.
 - **Surf van:** the boss halfway. It stops to let surfers out, and it rams you. When it stops turning, get out of its way.
 - **Board giant:** the last boss. His board takes most of the damage from the front. Ram him from behind to stun him.
 
@@ -128,6 +133,13 @@ Blue lines differ from the default.
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave, how far away something has to be for an arrow, bosses in the preview, the lit road and the lines where surfers will walk while building |
 | Building | Towers anywhere or only on the squares, how close they may be to each other, to roads, to the tank and to where surfers land, how uneven the ground may be, how many there may be, 5,000 XP |
 | Race extras | The camera flight over the start grid and the one around the winner: on or off, how long, how fast, how far and how high, and each one right now. Also opens the race's own settings page |
+| Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+| Gurgle | The whirlpool at any tier, everything he can do right now, 25 surfers for him, how hard his whirlpools pull, how fast surfers go round, how often he burps |
+| Glare | The lighthouse at any tier, High Noon and the foghorn right now, 25 surfers for her, how fast she turns her head, how many burning shorts you see |
+| Whistler | The lifeguard post at any tier, everything he can do right now, 25 surfers for him, wrecking your car to see the helicopter, how fast his lifeguards run, how far they throw surfers |
+| Max Volume | The speaker at any tier, a tape for you, a tape for every tower, all the way up, how strong his boosts are, how far he reaches, how long tapes play, how often and how close you have to pass, whether boosts add up, who wears a sweatband and where it sits, lines to everybody he reaches, how loud he talks, and how much of the damage came from him |
+| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off |
+| Merged towers | Put any of the twelve on the closest pair of squares, start its attack, send surfers, drive through it, knock it out, split it again. Damage, pauses, how long surfers are stuck, how many get the full show, a calm version, and merging in normal rounds or for free. How to switch them on is in [merged-towers.md](merged-towers.md) |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Effect extras | Drop five hot dogs, get hungry, prick the nearest surfer, a trick without a trick, the grudge in numbers above every enemy, the aerial with its charms and all of them in turn, how many enemies show their socks, notes and spines, a second effect as the key for nine merges, and how long wet socks, show-off and the stumble last |
@@ -171,12 +183,14 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
 | Only the cars changed | `.\Import-Art.ps1 -Only cars` |
+| Rubber surfers, leaders, chains or their gear changed | `.\Import-Enemies.ps1` |
 | New drivers | `.\Import-Art.ps1 -Only drivers` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
 | Only the animals changed | `.\Import-Wildlife.ps1` |
 | New splashes, fire, smoke or lightning in `art/effects` | `.\Import-Art.ps1 -Only effects` |
 | The dam's finale | `.\Import-Finale.ps1 -Baked finale-baked.zip`, see [finale-code.md](finale-code.md) |
+| Merged towers | `.\Import-Merged.ps1` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the race track, rivals or items | `.\Import-Race.ps1` |
 | Changed the code | `.\Build.ps1` |

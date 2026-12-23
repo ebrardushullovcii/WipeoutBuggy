@@ -5,6 +5,8 @@
 #include "TowerActor.generated.h"
 
 class ARoundGame;
+class FTowerAct;
+class UStaticMeshComponent;
 struct FSurfer;
 struct FTowerInfo;
 struct FTowerSite;
@@ -18,6 +20,7 @@ class ATowerActor : public AActor
 public:
 	ATowerActor();
 
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	void Build(ARoundGame* InRound, FName Type, const FTowerSite* InSite, int32 InIndex);
 	/** One step of fighting. Follows sim/game.mjs, so balance results carry over. */
 	void Think(float Dt);
@@ -31,6 +34,8 @@ public:
 	void Feed(float Xp);
 	float BarSize() const;
 	bool Every(FName Key, float Seconds);
+	/** The foghorn: shoots again at once, and everything it does now and then comes so much earlier. */
+	void Hurry(float Seconds) { Cooldown = 0.f; for (TPair<FName, double>& K : Timers) K.Value -= Seconds; }
 	/** A bolt of lightning that lasts a moment. */
 	void Zap(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Seconds);
 	void HurtTower(float Damage);
@@ -63,7 +68,22 @@ public:
 	float Health = 100.f, MaxHealth = 100.f;
 	float ParkTime = 0.f;
 
-private:
+	// ---- for the towers with a character of their own, in TowerAct.h
+	FTowerAct* Character() const { return Act.Get(); }
+	ARoundGame* Game() const { return Round; }
+	/** Keeps something a character made for as long as the tower stands. */
+	void Keep(USceneComponent* C) { Parts.Add(C); }
+	/** Switches one of the shapes that stop the car. */
+	void SetSolid(FName Name, bool bOn);
+	/** How close attackers come to its middle, in cm. */
+	float Girth() const;
+	/** The simple round body, in cm. 0 lets cars through. */
+	void SetBlock(float Radius);
+	FSurfer* First(const TArray<FSurfer*>& From) const;
+	FSurfer* Strongest(const TArray<FSurfer*>& From) const;
+	int32 BusiestRoad(float Within) const;
+	float Cooldown = 0.f;
+	FRandomStream Dice;
 	struct FPiece
 	{
 		FName Name, Module;
@@ -76,6 +96,9 @@ private:
 		/** Tiers this part shows at, as path A times ten plus path B. Empty for towers whose modules decide. */
 		TArray<int32> When;
 	};
+	TArray<FPiece> Pieces;
+
+private:
 	void LoadPieces();
 	void PlugIn(float Dt, TArray<FSurfer*>& InRange);
 	void ThinkCannon(float Dt, TArray<FSurfer*>& InRange);
@@ -88,12 +111,8 @@ private:
 	struct FBolt { FVector From, To; float Width, Seconds, Time; int32 Seed; FLinearColor Color; };
 	TArray<FGust> Gusts;
 	TArray<FBolt> Bolts;
-	FRandomStream Dice;
-	FSurfer* First(const TArray<FSurfer*>& From) const;
-	FSurfer* Strongest(const TArray<FSurfer*>& From) const;
 	FSurfer* Locked() const;
 	TArray<FSurfer*> Line(const FSurfer& To, float Length, float Width) const;
-	int32 BusiestRoad(float Within) const;
 	void AimAt(const FVector& P);
 	FVector Muzzle() const;
 	bool Clear(float Dt);
@@ -101,11 +120,12 @@ private:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> Parts;
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Block;
-	TArray<FPiece> Pieces;
+	TSharedPtr<FTowerAct> Act;
+	UPROPERTY() TMap<FName, TObjectPtr<UStaticMeshComponent>> Solids;
 	int32 YawPiece = INDEX_NONE, PitchPiece = INDEX_NONE, HeavePiece = INDEX_NONE;
 	TMap<FName, float> Stats;
 	TMap<FName, double> Timers;
-	float Cooldown = 0.f, Ramp = 1.f, Kick = 0.f, Squash = 1.f, OutTime = 0.f;
+	float Ramp = 1.f, Kick = 0.f, Squash = 1.f, OutTime = 0.f;
 	int32 LockId = INDEX_NONE;
 	bool bOut = false;
 	/** Only set while it shoots, see FPluggedIn. Lump is how long the shot has been in the wool, below 0 when there is none. */

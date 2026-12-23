@@ -55,6 +55,12 @@ public:
 	bool IsFree() const { return !bHeld && !Sim.bFly; }
 	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now. */
 	void SetAir(float Gravity, bool bFly);
+	/** Helps the player steer: this many degrees a second to the right, until it is set again. */
+	void SetGuide(float Degrees) { FScopeLock Lock(&Guard); Sim.Guide = FMath::DegreesToRadians(Degrees); }
+	/** For driving under something: the camera stays below this height for one frame. Call it every frame. */
+	void KeepCameraBelow(float Z) { CamCeiling = Z; }
+	/** A push straight up, in cm/s on top of what the car has. */
+	void Hop(float Speed);
 	/** Gives this car its own driving numbers, starting from today's buggy. The player's camera settings stay. */
 	void SetTuning(TFunctionRef<void(UBuggyTuning&)> Change);
 	/** Back to the shared numbers, which the F1 panel can change while driving. */
@@ -222,6 +228,7 @@ private:
 	FVector CamFocus = FVector::ZeroVector;
 	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f, CamLift = 0.f;
 	bool bCutCamera = true;
+	float CamCeiling = 1e9f, CamDuck = 0.f;
 	TArray<const AActor*> RacersNearby;
 	struct FThinWall { TWeakObjectPtr<UStaticMeshComponent> Is; float Seen = 1.f, Hold = 0.f; };
 	TArray<FThinWall> Thin;

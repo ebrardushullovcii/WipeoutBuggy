@@ -148,6 +148,7 @@ private:
 	FVector2f MousePx = FVector2f::ZeroVector;
 	/** The see-through tower needs a square of its own while it moves around. */
 	FTowerSite AimSite;
+	FTransform AimStand;
 	bool bGhostOk = false, bGhostFree = false;
 	/** Whether pointing at the ground means building there right now. */
 	bool OnGround() const;

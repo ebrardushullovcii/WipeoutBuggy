@@ -42,7 +42,8 @@ struct FTornado
 	int32 Road = 0, Tower = INDEX_NONE;
 	float Along = 0, Radius = 500, Dps = 0, Spin = 0;
 	double Until = 0;
-	bool bChases = false;
+	/** Aimed at somebody with a kite, so it follows the straight line to the tank instead of a road. */
+	bool bChases = false, bAir = false;
 };
 
 struct FXpDrop
@@ -147,8 +148,12 @@ public:
 	static inline bool bCountDown = true;
 	static inline float WaveSizeShown = 0.75f;
 	bool CanBuild(int32 Site, FName Type) const;
-	/** A tower built away from the squares stands so close to this one that no other fits. */
-	bool IsCrowded(int32 Site) const;
+	/** Is the ground right for this kind of tower? */
+	bool Fits(int32 Site, FName Type) const;
+	/** Where on its place it will stand, and which way it looks. */
+	FTransform Stand(int32 Site, FName Type) const;
+	/** A tower built away from the squares stands so close to this one that this kind doesn't fit. Without a kind: that no other fits. */
+	bool IsCrowded(int32 Site, FName Type = NAME_None) const;
 	ATowerActor* Build(int32 Site, FName Type);
 	/** Away from the squares. Checks the rules once more, pays and builds. */
 	ATowerActor* BuildAt(const FBuildSpot& Spot, FName Type);
@@ -165,6 +170,7 @@ public:
 	/** Health and ramming follow when the car is switched in the middle of a round. */
 	void TakeCar();
 	void Splash(const FVector& At, float Size);
+	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
 	/** This many surfers land at one of the open places, like in a wave. */
 	void LandSurfers(int32 Count);
 	void DropSurfers(int32 Count, FName Enemy = "Surfer");
@@ -195,6 +201,7 @@ public:
 	void Jet(const FVector& From, const FVector& To, bool bHot);
 	void IceBurst(const FVector& At, float RadiusMetres);
 	void IceAge(const FVector& From);
+	void BossSmashed(const FVector& At);
 	void PlaceSnowmen(int32 Road, float Along, float Seconds);
 	void FoamPuff(const FVector& At, float Power);
 	void TowerReady(ATowerActor& T);

@@ -48,8 +48,8 @@ namespace
 	const FTowerFace TowerFaces[] = {
 		{ "WaterCannon", TEXT("Water cannon"), TEXT("cannon-0"), TEXT("Pushes crowds back") }, { "Freezer", TEXT("Freezer"), TEXT("freezer-0"), TEXT("Slows and freezes surfers") },
 		{ "GiantFan", TEXT("Giant fan"), TEXT("gusto-0"), TEXT("Blows flyers down, lifts your car") }, { "LightningTower", TEXT("Lightning tower"), TEXT("livewire-0"), TEXT("Zaps groups, loves wet surfers") },
-		{ "Decoy", TEXT("Decoy"), TEXT("tower-decoy"), TEXT("") }, { "Whirlpool", TEXT("Whirlpool"), TEXT("tornado-drift"), TEXT("") }, { "RampTower", TEXT("Ramp tower"), TEXT("part-suspension"), TEXT("") },
-		{ "Lighthouse", TEXT("Lighthouse"), TEXT("laser-headlights"), TEXT("") }, { "LifeguardPost", TEXT("Lifeguard post"), TEXT("driver-sir-floats"), TEXT("") } };
+		{ "Decoy", TEXT("Decoy"), TEXT("decoy-0"), TEXT("") }, { "Whirlpool", TEXT("Whirlpool"), TEXT("whirlpool-0"), TEXT("") }, { "RampTower", TEXT("Ramp tower"), TEXT("ramp-0"), TEXT("Her ramp makes you fly") },
+		{ "Lighthouse", TEXT("Lighthouse"), TEXT("lighthouse-0"), TEXT("") }, { "LifeguardPost", TEXT("Lifeguard post"), TEXT("lifeguard-0"), TEXT("") } };
 	const FTowerFace* FaceOf(FName Name) { for (const FTowerFace& T : TowerFaces) if (T.Name == Name) return &T; return nullptr; }
 
 	struct FPartCard { FName Name; const TCHAR* Icon; const TCHAR* Finished; FVector2f At; };

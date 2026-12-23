@@ -4,13 +4,14 @@
 #include "GameData.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
+#include "NewerEnemies.h"
 #include "RoadMap.h"
 #include "WalkGrid.h"
 #include "Crowd.generated.h"
 
 class ARoundGame;
 
-enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held, Roam };
+enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held, Gather, Roam };
 enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, WipeoutA, WipeoutB, WipeoutC, Cheer, Arrive, SpecialIn, SpecialLoop, SpecialOut, Dazed,
 	// What the car's weapons do to them
 	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave,
@@ -39,6 +40,43 @@ struct FBossState
 	float Time = 0.f, Haste = 1.f, Wait[3] = {};
 	int32 Count = 0;
 	FVector2f Aim = FVector2f::ZeroVector;
+};
+
+struct FSurfer;
+
+/**
+ * Something surfers leave the road for: a decoy, a shrine, the music of the ice cream truck. They run there, stand around it, and walk back to their road.
+ * Hand it to ACrowd::Attract() and keep the number it returns. While they are there, everything else works on them as usual.
+ */
+struct FAttraction
+{
+	/** After it, a surfer ignores this kind for Rest seconds. Other kinds still work. "Fooled" is for everything that holds them, and shares its rest with Fool(). */
+	FName Kind;
+	FVector At = FVector::ZeroVector;
+	/** For places that move. Asked every step. */
+	TFunction<FVector()> Where;
+	/** In metres: from how far it pulls them in, and how close they come. */
+	float Reach = 30.f, Ring = 4.f;
+	/** How many at once, how much faster than usual they run there, how long each one stays once it has arrived, and the longest it may take to get there. */
+	int32 Holds = 10;
+	float Speed = 1.f, Stay = 4.f, Rest = 12.f, Walk = 15.f;
+	/** Car hunters fall for it too. */
+	bool bHunters = false;
+	/** Off: nobody new comes by itself, only whoever Lure() sends. */
+	bool bPulls = true;
+	/** Whose work this is, for the tower's own XP. */
+	int32 Tower = INDEX_NONE;
+	/** What they do there. With Poke they also hit it now and then. */
+	ESurferClip Clip = ESurferClip::Cheer;
+	TFunction<void(FSurfer&)> Falls, Arrives, Poke;
+	/** When it is over, with everybody who is there. */
+	TFunction<void(const TArray<FSurfer*>&)> Ends;
+	/** Over by itself after so many seconds. 0 lasts until StopAttracting(). */
+	float Seconds = 0.f;
+
+	// Kept by the crowd
+	int32 Id = 0, Coming = 0, There = 0;
+	double Began = 0, Next = 0;
 };
 
 struct FSurfer
@@ -71,9 +109,27 @@ struct FSurfer
 	double AngryUntil = 0, SlowUntil = 0, StopUntil = 0, StopRest = 0, FrozenUntil = 0, WetUntil = 0, PushRest = 0, BurnUntil = 0, NextAttack = 0, HeldUntil = 0, RammedUntil = 0;
 	float Slow = 0.f, Burn = 0.f, Brittle = 1.f, ShatterShare = 0.f, ShatterRadius = 0.f;
 	int32 HeldBy = INDEX_NONE, BurnBy = INDEX_NONE, FrozenBy = INDEX_NONE;
+	/** A frozen boss takes this much once, from the first car that rams it. For Absolute Zero, the freezer FrozenBy. */
+	float Smash = 0.f;
 	// ---- from the car's weapons
 	/** While held, whoever holds them sets the position. HotUntil: hopping over burning ground. FlatUntil: pressed flat, drawn by the weapon. */
 	double HoldUntil = 0, HotUntil = 0, FlatUntil = 0;
+	/** From CrowdTricks.cpp: metres left to run back and how often it did, running the wrong way, taking more damage, hitting less hard, and dizzy with the board going round. */
+	float BackLeft = 0.f, Worn = 1.f, LitTaken = 1.f, Weak = 1.f, DizzyDamage = 0.f;
+	double WrongUntil = 0, WornUntil = 0, LitUntil = 0, WeakUntil = 0, DizzyUntil = 0, NextBonk = 0;
+	int32 Turns = 0, DizzyBy = INDEX_NONE;
+	/** Carried off in one piece: nobody jumps out of it. */
+	bool bWhole = false;
+	/** Its armor is gone. */
+	bool bWashed = false;
+	/** Which attraction it has fallen for, 0 for none, until when, and whether it has arrived. Kinds it is tired of, and until when. */
+	int32 Lure = 0;
+	double LureUntil = 0;
+	float LureStay = 0.f;
+	bool bLureThere = false;
+	TArray<TPair<FName, double>> Tired;
+	/** Nothing that holds surfers can catch this one again before then. */
+	double FooledRest = 0;
 	/** What they do while they can't move, and how they go down when the next hit beats them. Num means the usual. */
 	/** The last trick of the car that reached them, so each one counts once. */
 	int32 TrickUse = -1;
@@ -144,11 +200,56 @@ public:
 	/** Out of reach for water on the road and for anyone who isn't jumping. */
 	bool InAir(const FSurfer& S) const { return S.Info->bFlies && Now >= S.DownUntil; }
 	void Celebrate();
+
+	// ---- what towers talk them into, in CrowdTricks.cpp
+	/** Where this one would be if it went back so many metres, and how far it still has to go to the tank. */
+	FVector2f BackFrom(const FSurfer& S, float Metres) const;
+	float LeftToTank(const FSurfer& S) const;
+	/** Walks over the open ground instead of along a road. Along doesn't change for these, so never put them somewhere by it. */
+	bool IsOffRoad(const FSurfer& S) const { return OnTheWay(S) == ESurferMood::Roam; }
+	/** On the own feet to the tank, on whichever way, and nothing else in mind. */
+	static bool IsWalking(const FSurfer& S) { return S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam; }
+	/** Lets them go on from wherever they are: over the open ground, or back to the closest bit of their road within so many metres. */
+	void WalkOn(FSurfer& S, float Window = 60.f) { if (!IsOffRoad(S)) S.Along = Nearest(S, Window); SetMood(S, OnTheWay(S)); }
+	/** Wherever they land now, they have so many metres more to go. For everybody who is thrown or carried to BackFrom(). */
+	void SetBack(FSurfer& S, float Metres) const { S.Tower = INDEX_NONE; if (!IsOffRoad(S)) S.Along = FMath::Max(S.Along - Metres, 0.f); }
+	/** Runs back towards the beach for a while. False if this one can't or won't. */
+	bool TurnBack(FSurfer& S, int32 ByTower = INDEX_NONE);
+	/** Runs the wrong way for a moment. */
+	void WrongWay(FSurfer& S, float Seconds);
+	/** Lands on the nose. */
+	bool Slip(FSurfer& S, float Seconds, int32 ByTower = INDEX_NONE);
+	/** Takes so many times the damage. Doesn't add up with ice or light, the strongest one counts. */
+	void Wear(FSurfer& S, float Taken, float Seconds, bool bWash = false);
+	/** Only hits with this share of its strength. */
+	void Weaken(FSurfer& S, float Share, float Seconds);
+	void MakeDizzy(FSurfer& S, float Seconds, float DamagePerSecond, int32 ByTower = INDEX_NONE);
+	float Taken(const FSurfer& S) const;
+	float Force(const FSurfer& S) const;
+	bool IsTricked(const FSurfer& S) const;
+
+	// ---- one rest for everything that holds surfers, so nobody is held forever
+	/** False for bosses, for whoever is busy with something else, and during the rest. Kites can be fooled too. */
+	bool CanFool(const FSurfer& S) const { return !S.bDead && !S.Info->bBoss && !S.Lure && S.Mood != ESurferMood::Held && Now >= S.FooledRest; }
+	/** Call it when you start to hold one, with the longest time it may take, and with 0 when you let go early. The rest starts after that. Below 0 it's the usual one, DecoyRestSeconds. */
+	void Fool(FSurfer& S, float Seconds, float Rest = -1.f);
+
+	// ---- things to gather around
+	int32 Attract(FAttraction A);
+	/** Tells it who is there, and sends them back to their roads. */
+	void StopAttracting(int32 Id);
+	/** To change its numbers on the way. None once it is over. */
+	FAttraction* Attraction(int32 Id) { return Id ? Attractions.FindByPredicate([Id](const FAttraction& A) { return A.Id == Id; }) : nullptr; }
+	/** Sends this one, however far away it is. Stay below 0 takes the usual time. */
+	bool Lure(FSurfer& S, int32 Id, float Stay = -1.f);
+	/** Everybody who stands there right now. */
+	TArray<FSurfer*> Fans(int32 Id);
 	/** A tower is gone and the ones after it moved up one place. Everybody who remembers one by its place catches up. */
 	void ForgetTower(int32 Index)
 	{
 		const auto Fix = [Index](int32& T) { if (T == Index) T = INDEX_NONE; else if (T > Index) --T; };
-		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); }
+		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); Fix(S.DizzyBy); }
+		for (FAttraction& A : Attractions) Fix(A.Tower);
 	}
 	/** Bosses are bigger than the usual bump: this one checks their whole body against the car. */
 	void BossMeetsCar(FSurfer& S);
@@ -173,6 +274,8 @@ public:
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
 
+	/** The rubber surfer, the leader, the chain and the tough ones. */
+	FNewerEnemies Newer;
 	TArray<FSurfer> Surfers;
 	/** From the F1 menu. */
 	/** The share of basic surfers that leaves the roads, how far around the tank they go in degrees, how long a detour may be, how many share a plan, and how much they weave. */
@@ -228,6 +331,12 @@ private:
 	void Beat(FSurfer& S, const FDamageFrom& From);
 	void SetMood(FSurfer& S, ESurferMood Mood);
 	void Play(FSurfer& S, ESurferClip Clip, float Rate = 1.f, bool bRestart = false);
+	bool MoveTricked(FSurfer& S, float Dt, float Pace, const FVector2f& Away);
+	double& RestOf(FSurfer& S, FName Kind) const;
+	void Allure();
+	void Unlure(FSurfer& S);
+	TArray<FAttraction> Attractions;
+	int32 NextAttraction = 1;
 	void PickTankSlot(FSurfer& S);
 	void LoadClips();
 	/** Measures how far from the middle of each road the ground goes on, so nobody walks on air beside a bridge. */

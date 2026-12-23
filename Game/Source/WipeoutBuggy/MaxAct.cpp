@@ -1,0 +1,629 @@
+// Max Volume, the motivational speaker who really is a loudspeaker. He never shoots. Towers near him hit harder, and he throws tapes onto your roof for the ones he can't reach. Follows docs/max-volume.md.
+#include "MaxAct.h"
+#include "BuggyPawn.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/StaticMesh.h"
+#include "FxField.h"
+#include "GameData.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "RoundGame.h"
+#include "TowerAct.h"
+#include "TowerActor.h"
+
+namespace
+{
+	const FLinearColor Suit(0.32f, 0.58f, 0.86f), SuitDark(0.1f, 0.22f, 0.42f), Gold(0.95f, 0.6f, 0.08f), Towel(0.92f, 0.9f, 0.84f), Wood(0.2f, 0.09f, 0.035f), Dark(0.015f, 0.015f, 0.02f), Orange(0.9f, 0.3f, 0.04f);
+	/** Seconds into his moves: the tape leaves his hand and lands on your roof, and the needle hits MAX. The last two come from the sounds. */
+	constexpr float Leaves = 0.5f, Lands = 0.95f, NeedleHits = 1.15f;
+	/** He waits for a crowd before he turns all the way up, and for a small one before a podcast. */
+	constexpr int32 LoudCrowd = 8, PodcastCrowd = 4;
+	/** A tower without a range of its own counts who is this close, in cm. */
+	constexpr float NoRange = 4000.f;
+
+	/** Where a sweatband sits on a tower's head: which part carries it, the middle and the radii in metres in the art's axes, half its height, and how far it is tipped. Measured on the real models, tier 0 and both tier 6. */
+	struct FPlace { FName Tower, Part; FVector At, Size; float Tip = 0.f; };
+	const FPlace Places[] = {
+		{ "WaterCannon", "03_Riptide_nozzle_X", FVector(0, 0.2, 0.3), FVector(2, 2, 0.5), 90.f }, // around the barrel
+		{ "Freezer", "Core_Penguin_Yaw", FVector(0, -0.23, 5.08), FVector(2.92, 2.35, 0.45) },
+		{ "GiantFan", "GF_Tilt", FVector(0, -1.3, 8.6), FVector(2.4, 1.1, 0.45) }, // above both eyes
+		{ "LightningTower", "LW_Head", FVector(0, 0.09, 3.22), FVector(2.38, 2.45, 0.45) },
+		{ "RampTower", "KK_Head", FVector(0, 0.1, 1.95), FVector(1.55, 1.6, 0.4) },
+		{ "Decoy", "BP_Body", FVector(0, -0.05, 9.75), FVector(3.3, 3.35, 0.45) },
+		{ "Whirlpool", "GU_Lid", FVector(0, -2.98, 1.95), FVector(2.6, 2.7, 0.45) },
+		{ "Whirlpool", "C3_Lid_L", FVector(0, -2.97, 1.95), FVector(2.58, 2.68, 0.45) },
+		{ "Whirlpool", "C3_Lid_R", FVector(0, -2.97, 1.95), FVector(2.58, 2.68, 0.45) },
+		{ "Lighthouse", "GL_Pitch", FVector(0, 0, 1.6), FVector(1.95, 1.95, 0.45) },
+		{ "LifeguardPost", "LP_Head", FVector(0, -0.8, 1.85), FVector(1.25, 1.8, 0.4) },
+	};
+
+	/** The sheets of his flip chart. */
+	const TCHAR* SheetFor(FName Tower)
+	{
+		static const TMap<FName, const TCHAR*> Sheets = {
+			{ "WaterCannon", TEXT("YOU'RE NOT\nLEAKING.\nYOU'RE\nGENEROUS.") }, { "Freezer", TEXT("YOU ARE NOT\nA FREEZER.\nYOU ARE\nA WINNER.") }, { "GiantFan", TEXT("BE YOUR OWN\nBIGGEST FAN.") },
+			{ "LightningTower", TEXT("YOU'RE\nELECTRIFYING.\nPLEASE\nSTAND BACK.") }, { "Decoy", TEXT("BE\nYOURSELF.") }, { "Whirlpool", TEXT("LET IT\nALL GO.") }, { "RampTower", TEXT("THAT WAS\nA TEN.") },
+			{ "Lighthouse", TEXT("I SEE YOU\nTOO.") }, { "LifeguardPost", TEXT("YOU MAY\nRUN.") } };
+		const TCHAR* const* S = Sheets.Find(Tower);
+		return S ? *S : TEXT("YOU'RE DOING\nGREAT, MAX.");
+	}
+
+	/** A plain shape of the engine in one color. */
+	UStaticMeshComponent* Plain(AActor& Owner, USceneComponent* On, const TCHAR* Shape, const FLinearColor& Color, float Rough = 0.6f)
+	{
+		UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(&Owner);
+		S->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape)).TryLoad()));
+		if (UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Atlas.M_Atlas")).TryLoad()))
+		{
+			UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Paint, S);
+			M->SetVectorParameterValue("Tint", Color);
+			M->SetScalarParameterValue("Rough", Rough);
+			S->SetMaterial(0, M);
+		}
+		S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		S->SetMobility(EComponentMobility::Movable);
+		S->SetupAttachment(On);
+		S->RegisterComponent();
+		return S;
+	}
+	void Paint(UStaticMeshComponent* S, const FLinearColor& Color) { if (UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(S->GetMaterial(0))) M->SetVectorParameterValue("Tint", Color); }
+
+	bool Talks(const ATowerActor& T) { return T.Stat("PepRadius") > 0.f; }
+
+	/** What one tape does, as it was when he threw it. */
+	struct FTape { float Damage = 0.f, Rate = 0.f, Seconds = 0.f, Close = 0.f; TWeakObjectPtr<ATowerActor> From; };
+	struct FTalker { TWeakObjectPtr<ATowerActor> Who; double LoudFrom = 0, LoudUntil = 0; float LoudBy = 0.f; };
+	struct FBand { const FPlace* Place = nullptr; TWeakObjectPtr<USceneComponent> Head; TWeakObjectPtr<UStaticMeshComponent> Cloth, Stripe; };
+	/** A tower and everything Max has to do with it. */
+	struct FListener
+	{
+		TWeakObjectPtr<ATowerActor> Who;
+		FTape Tape;
+		double Until = 0;
+		TArray<FBand> Bands;
+		bool bMade = false, bOn = false;
+		float Grow = 0.f, Hop = 0.f, By = 0.f;
+	};
+	/** Everything of him that belongs to the round. */
+	struct FStage
+	{
+		TWeakObjectPtr<const ARoundGame> Round;
+		TArray<FTalker> Talkers;
+		TArray<FListener> Listeners;
+		/** On your roof. */
+		FTape Cargo;
+		int32 Tapes = 0;
+		double LandsAt = 0;
+		TArray<TWeakObjectPtr<UStaticMeshComponent>> OnRoof;
+		/** Your own weapons after a stop. */
+		double CarUntil = 0;
+		float CarBy = 0.f;
+		/** A tape started since the last step. */
+		bool bRelink = false;
+		double Gained = 0, Done = 0;
+		int32 Handed = 0;
+	};
+	FStage Current;
+	/** Only one round is played at a time. */
+	FStage& StageOf(const ARoundGame& R)
+	{
+		if (Current.Round.Get() != &R) { Current = FStage(); Current.Round = &R; }
+		return Current;
+	}
+
+	FListener& ListenerOf(FStage& S, ATowerActor& T)
+	{
+		if (FListener* L = S.Listeners.FindByPredicate([&T](const FListener& X) { return X.Who.Get() == &T; })) return *L;
+		FListener& New = S.Listeners.AddDefaulted_GetRef();
+		New.Who = &T;
+		return New;
+	}
+	const FListener* Listening(const FStage& S, const ATowerActor& T, double Now) { return S.Listeners.FindByPredicate([&T, Now](const FListener& X) { return X.Who.Get() == &T && Now < X.Until; }); }
+
+	/** How much harder a tower hits right now, thanks to whom, and whether one of him stands close enough. */
+	struct FHeard { float By = 0.f; ATowerActor* From = nullptr; bool bNear = false, bLoud = false; };
+	FHeard Hear(const FStage& S, const ATowerActor& T, double Now)
+	{
+		FHeard H;
+		if (Talks(T)) return H; // he motivates neither himself nor another one of him
+		float Best = 0.f;
+		const auto Take = [&H, &Best](float By, ATowerActor* From, bool bLoud)
+		{
+			if (By <= 0.f) return;
+			if (By > Best) { Best = By; H.From = From; H.bLoud = bLoud; }
+			H.By = FMax::bAdd ? H.By + By : Best;
+		};
+		for (const FTalker& K : S.Talkers)
+		{
+			ATowerActor* M = K.Who.Get();
+			if (!M || M->IsKnockedOut() || FVector::Dist2D(M->GetActorLocation(), T.GetActorLocation()) > FMax::Reach(*M)) continue;
+			H.bNear = true;
+			const bool bLoud = Now >= K.LoudFrom && Now < K.LoudUntil;
+			Take((M->Stat("PepDamage") + (bLoud ? K.LoudBy : 0.f)) * FMax::Near / 100.f, M, bLoud);
+		}
+		if (const FListener* L = Listening(S, T, Now)) Take(L->Tape.Damage * FMax::Tape / 100.f, L->Tape.From.Get(), false);
+		return H;
+	}
+
+	/** A tower gets a tape. A better one that is already playing stays in. */
+	void Give(FStage& S, const ARoundGame& R, ATowerActor& T, const FTape& Tape, float Seconds)
+	{
+		const double Now = R.Crowd()->Clock(), Until = Now + Seconds * FMax::Length / 100.f;
+		FListener& L = ListenerOf(S, T);
+		const bool bPlays = Now < L.Until;
+		++S.Handed; S.bRelink = true;
+		if (bPlays && L.Tape.Damage > Tape.Damage) return;
+		L.Until = bPlays && L.Tape.Damage == Tape.Damage ? FMath::Max(L.Until, Until) : Until;
+		L.Tape = Tape;
+	}
+}
+
+class FMaxAct : public FTowerAct
+{
+public:
+	using FTowerAct::FTowerAct;
+
+	virtual void Begin() override { bStands = true; Say("MaxTalks", 2.f); SayTime = 0.f; }
+
+	virtual void TiersChanged() override
+	{
+		if (T.Pieces.IsEmpty()) Dress();
+		T.SetBlock(400.f);
+		Girth = 520.f;
+		Loop("Idle");
+		if (bStands) { Say("MaxTalks", 2.f); SayTime = 0.f; }
+	}
+
+	virtual void KnockedOut(bool bOut) override
+	{
+		if (!bOut) { R.Noise2D("MaxRevives"); Play("Revive"); SayTime = 0.f; return; }
+		R.Noise2D("MaxOut");
+		Play("KnockedOut");
+		if (FTalker* K = Mine()) K->LoudUntil = 0;
+		Meets.Reset(); PointTime = ThrowTime = LoudTime = -1.f;
+	}
+
+	/** Somebody near him got a sweatband. YOU! */
+	void Meet(ATowerActor& O) { if (Meets.Num() < 4) Meets.AddUnique(&O); }
+
+	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override
+	{
+		const double Now = C->Clock();
+		FStage& S = StageOf(R);
+
+		// ---- all the way up
+		const bool bLoud = FMax::bLoud;
+		FMax::bLoud = false;
+		if (bLoud || (T.Stat("KeynoteEvery") > 0.f && C->Alive() > LoudCrowd && T.Every("keynote", T.Stat("KeynoteEvery") * FMax::LoudEvery / 100.f)))
+			if (FTalker* K = Mine())
+			{
+				// The needle needs a moment to climb. Then it stays up for the whole time.
+				K->LoudFrom = Now + NeedleHits; K->LoudUntil = K->LoudFrom + T.Stat("KeynoteSeconds", 6.f); K->LoudBy = T.Stat("KeynoteDamage", 0.6f);
+				LoudTime = 0.f; Loudest = NeedleHits + T.Stat("KeynoteSeconds", 6.f);
+				Play("Keynote"); R.Noise2D("MaxKeynote");
+			}
+
+		// ---- a tape for the busiest tower, all by himself
+		if (T.Stat("PodcastEvery") > 0.f && C->Alive() > PodcastCrowd && T.Every("podcast", T.Stat("PodcastEvery")))
+		{
+			ATowerActor* Busiest = nullptr;
+			int32 Most = 0;
+			for (ATowerActor* O : R.AllTowers())
+			{
+				if (Talks(*O) || O->IsKnockedOut() || Listening(S, *O, Now)) continue;
+				const FVector P = O->GetActorLocation();
+				const int32 N = C->Gather(FVector2f(P.X, P.Y), O->Range() > 0.f ? O->Range() : NoRange * O->Reach).Num();
+				if (N > Most) { Most = N; Busiest = O; }
+			}
+			if (Busiest)
+			{
+				Give(S, R, *Busiest, Tape(), T.Stat("TapeSeconds"));
+				Say("MaxPodcast", 0.f); R.Noise("MaxTapePlays", Busiest->GetActorLocation());
+				Meet(*Busiest);
+			}
+		}
+		if (FMax::bEverybody) { FMax::bEverybody = false; OnAir(FMath::Max(T.Stat("LiveSeconds"), 12.f)); }
+
+		// ---- whom he looks at
+		if (PointTime < 0.f && LoudTime < 0.f && Meets.Num())
+		{
+			const TWeakObjectPtr<ATowerActor> Next = Meets[0];
+			Meets.RemoveAt(0);
+			if (ATowerActor* O = Next.Get()) { LookAt(*O); PointTime = 0.f; Play("Point"); Say("MaxPoints", 1.f); }
+		}
+		if (PointTime < 0.f && LoudTime < 0.f && T.Every("chat", 9.f))
+		{
+			// Somebody else gets a new sheet now and then.
+			TArray<ATowerActor*> Near;
+			for (ATowerActor* O : R.AllTowers()) if (!Talks(*O) && !O->IsKnockedOut() && FVector::Dist2D(O->GetActorLocation(), T.GetActorLocation()) <= FMax::Reach(T)) Near.Add(O);
+			if (Near.Num()) LookAt(*Near[T.Dice.RandHelper(Near.Num())]);
+			else { Sheet = NAME_None; Seen = nullptr; }
+			if (C->Alive()) { SayTime = 0.f; Say("MaxTalks", 20.f); }
+		}
+	}
+
+	virtual void MeetCar(float Dt, ABuggyPawn& Car) override
+	{
+		const FVector At = Car.GetActorLocation();
+		const double Away = FVector::Dist2D(At, T.GetActorLocation());
+		if (Away < 2000. && T.Every("hello", 25.f)) { Say("MaxTalks", 0.f); SayTime = 0.f; }
+
+		const bool bAsked = FMax::bThrow;
+		FMax::bThrow = false;
+		if (!bAsked && (Away > T.Stat("TapeReach") * FMax::Pass || R.GetPhase() != ERoundPhase::Fighting || !C->Alive())) return;
+		if (!bAsked && !T.Every("tape", T.Stat("TapeEvery") * FMax::StopEvery / 100.f)) return;
+
+		// A stop fills the roof up, it never adds.
+		const double Now = C->Clock();
+		FStage& S = StageOf(R);
+		S.Cargo = Tape();
+		S.Tapes = FMath::Max(FMath::RoundToInt(T.Stat("TapeCount")), 1);
+		S.LandsAt = Now + Lands;
+		if (T.Stat("CarPep") > 0.f) { S.CarBy = T.Stat("CarPep"); S.CarUntil = Now + T.Stat("CarPepSeconds"); }
+		ThrowTime = 0.f;
+		Play("TapeThrow"); Say("MaxTapeThrow", 0.f);
+		if (T.Stat("LiveSeconds") > 0.f && T.Every("live", T.Stat("LiveEvery"))) OnAir(T.Stat("LiveSeconds"));
+	}
+
+	FTalker* Mine() const { return StageOf(R).Talkers.FindByPredicate([this](const FTalker& K) { return K.Who.Get() == &T; }); }
+
+protected:
+	virtual void Shape(float Dt) override
+	{
+		const auto Run = [Dt](float& Time, float Long) { if (Time >= 0.f && (Time += Dt) >= Long) Time = -1.f; };
+		Run(SayTime, 2.6f); Run(PointTime, 1.3f); Run(ThrowTime, 1.1f); Run(LoudTime, Loudest);
+		Beat += Dt;
+		const bool bOut = T.IsKnockedOut();
+		Sunk = FMath::FInterpConstantTo(Sunk, bOut ? 1.f : 0.f, Dt, bOut ? 0.3f : 1.6f);
+
+		// ---- the tape in the air
+		if (ThrowTime >= Leaves && ThrowTime < Lands && R.Car())
+		{
+			if (!Flying) { Flying = Cassette(T, T.GetRootComponent(), true); T.Keep(Flying); }
+			const float Q = (ThrowTime - Leaves) / (Lands - Leaves);
+			const FVector From = Hand(), To = R.Car()->GetActorLocation() + FVector(0, 0, 160);
+			Flying->SetWorldLocationAndRotation(FMath::Lerp(From, To, double(Q)) + FVector(0, 0, 500.f * Q * (1.f - Q)), FRotator(Q * 500.f, Q * 300.f, 0).Quaternion());
+			Flying->SetVisibility(true, true);
+		}
+		else if (Flying) Flying->SetVisibility(false, true);
+
+		const ATowerActor* O = Seen.Get();
+		float Want = 0.f;
+		if (O && !bOut) Want = FMath::Clamp(Side(O->GetActorLocation()), -100.f, 100.f);
+		if (ThrowTime >= 0.f && R.Car()) Want = FMath::Clamp(Side(R.Car()->GetActorLocation()), -130.f, 130.f);
+		if (LoudTime >= 0.f) Want = 0.f;
+		Facing = FMath::FInterpTo(Facing, Want, Dt, 6.f);
+
+		// How far the cone is out. He talks in words, not in one long tone.
+		const float Word = FMath::Abs(FMath::Sin(Beat * 17.f)) * (0.55f + 0.45f * FMath::Sin(Beat * 5.3f));
+		const float Talk = bOut ? FMath::Max(0.f, 1.f - Sunk) * FMath::Abs(FMath::Sin(Beat * 5.f)) : LoudTime >= NeedleHits ? 0.7f + 0.5f * FMath::Sin(Beat * 60.f) : SayTime >= 0.f || PointTime >= 0.f ? Word : 0.f;
+		if (!Waist) return;
+
+		const float Point = PointTime < 0.f ? 0.f : FMath::Clamp(FMath::Min(PointTime / 0.15f, (1.3f - PointTime) / 0.3f), 0.f, 1.f);
+		const float Throw = ThrowTime < 0.f ? 0.f : ThrowTime < Leaves ? -ThrowTime / Leaves : FMath::Max(0.f, 1.f - (ThrowTime - Leaves) / 0.5f);
+		const float Loud = LoudTime < 0.f ? 0.f : LoudTime < NeedleHits ? -0.6f * LoudTime / NeedleHits : FMath::Clamp((Loudest - LoudTime) / 0.4f, 0.f, 1.f);
+		const float Breath = FMath::Sin(Beat * 1.9f) * (1.f - Sunk);
+		// Forward is a turn about the side of the model, and minus leans him to the front.
+		const FQuat Lean = Gaze(Facing, -Sunk * 38.f - FMath::Max(Loud, 0.f) * 8.f + FMath::Max(-Loud, 0.f) * 22.f + Breath * 1.5f);
+		Waist->SetRelativeTransform(FTransform(Lean, FVector(0, 0, 250.f - Sunk * 60.f), FVector(Big + FMath::Max(Loud, 0.f) * 0.12f)));
+		Neck->SetRelativeTransform(FTransform(Gaze(0.f, -Sunk * 30.f + Breath * 2.f), FVector(0, 0, 760.f)));
+		Cone->SetRelativeTransform(FTransform(FRotator(0, 0, 90).Quaternion(), FVector(0, 175.f + Talk * 60.f, 130.f), FVector(2.4f + Talk * 0.3f, 2.4f + Talk * 0.3f, 0.5f)));
+		// Arms hang down along -Z. Plus lifts them to the front.
+		const float Count = SayTime >= 0.f ? 25.f + 18.f * FMath::Sin(Beat * 7.f) : 0.f;
+		ArmR->SetRelativeTransform(FTransform(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(8.f + Point * 85.f + Throw * 110.f + FMath::Max(Loud, 0.f) * 150.f)), FVector(-460.f, 0, 640.f)));
+		ArmL->SetRelativeTransform(FTransform(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(8.f + Count + FMath::Max(Loud, 0.f) * 150.f)), FVector(460.f, 0, 640.f)));
+		if (Paper && Sheet != Written) { Written = Sheet; Paper->SetText(FText::FromString(SheetFor(Sheet))); if (bStands) { Play("Flip"); Say("MaxFlips", 3.f); } }
+	}
+
+private:
+	/** Quieter or louder than the rest, as the F1 menu says. */
+	void Say(FName Sound, float Every) { if (FMax::Voice > 0.f && T.Index != INDEX_NONE && (Every <= 0.f || T.Every(Sound, Every))) R.Noise(Sound, T.GetActorLocation() + FVector(0, 0, 1100), FMax::Voice / 100.f); }
+	void LookAt(ATowerActor& O) { Seen = &O; Sheet = O.Info->Name; }
+	/** Degrees he has to turn to face a place. */
+	float Side(const FVector& At) const
+	{
+		const FVector D = T.GetActorTransform().InverseTransformPositionNoScale(At);
+		return FMath::UnwindDegrees(float(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X))) - 90.f);
+	}
+	FVector Hand() const { return T.GetActorLocation() + FVector(0, 0, 900) + (R.Car()->GetActorLocation() - T.GetActorLocation()).GetSafeNormal2D() * 450.; }
+
+	FTape Tape() const { return { T.Stat("TapeDamage"), T.Stat("TapeFireRate"), T.Stat("TapeSeconds"), T.Stat("TapeReach"), &T }; }
+
+	/** Live on Air: every tower on the map hears him. */
+	void OnAir(float Seconds)
+	{
+		FStage& S = StageOf(R);
+		TArray<ATowerActor*> All;
+		for (ATowerActor* O : R.AllTowers()) if (!Talks(*O)) { Give(S, R, *O, Tape(), Seconds); All.Add(O); }
+		const FVector At = R.Car() ? R.Car()->GetActorLocation() : T.GetActorLocation();
+		All.Sort([&At](const ATowerActor& X, const ATowerActor& Y) { return FVector::DistSquared2D(X.GetActorLocation(), At) < FVector::DistSquared2D(Y.GetActorLocation(), At); });
+		for (int32 i = 0; i < FMath::Min(All.Num(), 2); ++i) R.Noise("MaxTapePlays", All[i]->GetActorLocation());
+		Play("OnAir"); R.Noise2D("MaxOnAir");
+	}
+
+public:
+	/** One cassette, about 0.6 m wide, or big enough to see it fly. */
+	static UStaticMeshComponent* Cassette(AActor& Owner, USceneComponent* On, bool bLarge)
+	{
+		UStaticMeshComponent* S = Plain(Owner, On, TEXT("Cube"), Orange);
+		const float K = bLarge ? 2.f : 1.f;
+		S->SetRelativeScale3D(FVector(0.62f * K, 0.4f * K, 0.1f * K));
+		for (const float X : { -25.f, 25.f }) { UStaticMeshComponent* Reel = Plain(Owner, S, TEXT("Cylinder"), Dark); Reel->SetRelativeTransform(FTransform(FQuat::Identity, FVector(X, 0, 0), FVector(0.22f, 0.34f, 1.2f))); }
+		return S;
+	}
+
+private:
+	/** Until his model is there: a V of a suit with a loudspeaker for a mouth, out of the engine's plain shapes. */
+	void Dress()
+	{
+		if (!Waist)
+		{
+			const auto Joint = [this](USceneComponent* On) { USceneComponent* J = NewObject<USceneComponent>(&T); J->SetMobility(EComponentMobility::Movable); J->SetupAttachment(On); J->RegisterComponent(); T.Keep(J); return J; };
+			const auto Put = [this](USceneComponent* On, const TCHAR* Shape, const FLinearColor& Color, const FVector& At, const FVector& Size, const FRotator& Turned = FRotator::ZeroRotator)
+			{
+				UStaticMeshComponent* S = Plain(T, On, Shape, Color);
+				S->SetRelativeTransform(FTransform(Turned.Quaternion(), At, Size / 100.));
+				T.Keep(S);
+				return S;
+			};
+			USceneComponent* Root = T.GetRootComponent();
+			Put(Root, TEXT("Cylinder"), Wood, FVector(0, 0, 30), FVector(780, 780, 60));
+			for (const float X : { -110.f, 110.f }) Put(Root, TEXT("Cylinder"), SuitDark, FVector(X, 0, 155), FVector(130, 150, 200));
+			Waist = Joint(Root); Neck = Joint(Waist);
+			// The engine's cone points up, so he stands on its tip.
+			Coat.Add(Put(Waist, TEXT("Cone"), Suit, FVector(0, 0, 340), FVector(1000, 480, 820), FRotator(0, 0, 180)));
+			Coat.Add(Put(Waist, TEXT("Sphere"), Suit, FVector(-440, 0, 660), FVector(300, 330, 260)));
+			Coat.Add(Put(Waist, TEXT("Sphere"), Suit, FVector(440, 0, 660), FVector(300, 330, 260)));
+			Put(Waist, TEXT("Cube"), Towel, FVector(0, 190, 610), FVector(190, 40, 260));
+			Put(Waist, TEXT("Cube"), SuitDark, FVector(0, 215, 570), FVector(60, 30, 320));
+			Put(Neck, TEXT("Cylinder"), Wood, FVector(0, 0, 200), FVector(420, 360, 420));
+			Put(Neck, TEXT("Sphere"), Dark, FVector(0, -20, 430), FVector(470, 420, 220));
+			for (const float X : { -95.f, 95.f }) { Put(Neck, TEXT("Sphere"), Towel, FVector(X, 160, 310), FVector(150, 90, 170)); Put(Neck, TEXT("Sphere"), Dark, FVector(X, 200, 305), FVector(60, 40, 75)); }
+			Put(Neck, TEXT("Cylinder"), Dark, FVector(0, 172, 130), FVector(290, 290, 30), FRotator(0, 0, 90));
+			Cone = Put(Neck, TEXT("Cone"), Gold, FVector(0, 175, 130), FVector(240, 240, 50), FRotator(0, 0, 90));
+			ArmR = Joint(Waist); ArmL = Joint(Waist);
+			for (USceneComponent* Arm : { ArmR, ArmL }) { Coat.Add(Put(Arm, TEXT("Cylinder"), Suit, FVector(0, 0, -240), FVector(130, 130, 480))); Put(Arm, TEXT("Sphere"), Towel, FVector(0, 0, -520), FVector(190, 190, 190)); }
+			// The flip chart beside him.
+			Put(Root, TEXT("Cube"), Wood, FVector(-345, 250, 230), FVector(24, 24, 440));
+			Put(Root, TEXT("Cube"), Towel, FVector(-345, 270, 420), FVector(330, 14, 380));
+			Paper = NewObject<UTextRenderComponent>(&T);
+			Paper->SetMobility(EComponentMobility::Movable);
+			Paper->SetupAttachment(Root);
+			Paper->SetHorizontalAlignment(EHTA_Center);
+			Paper->SetVerticalAlignment(EVRTA_TextCenter);
+			Paper->SetWorldSize(44.f);
+			Paper->SetTextRenderColor(FColor(20, 45, 90));
+			Paper->SetRelativeLocationAndRotation(FVector(-345, 280, 420), FRotator(0, 90, 0)); // text looks along +X
+			Paper->SetText(FText::FromString(SheetFor(NAME_None)));
+			Paper->RegisterComponent();
+			T.Keep(Paper);
+		}
+		for (UStaticMeshComponent* S : Coat) Paint(S, A >= 6 ? Gold : Suit);
+		// A bit bigger with every tier. The stage and the chart stay.
+		Big = 1.f + 0.05f * FMath::Max(A, B);
+	}
+
+	bool bStands = false;
+	TArray<TWeakObjectPtr<ATowerActor>> Meets;
+	TWeakObjectPtr<ATowerActor> Seen;
+	FName Sheet = NAME_None, Written = NAME_None;
+	float SayTime = -1.f, PointTime = -1.f, ThrowTime = -1.f, LoudTime = -1.f, Loudest = 7.f, Beat = 0.f, Sunk = 0.f, Facing = 0.f, Big = 1.f;
+	// Kept alive by the tower.
+	USceneComponent* Waist = nullptr, *Neck = nullptr, *ArmL = nullptr, *ArmR = nullptr;
+	UStaticMeshComponent* Cone = nullptr, *Flying = nullptr;
+	UTextRenderComponent* Paper = nullptr;
+	TArray<UStaticMeshComponent*> Coat;
+};
+
+TSharedPtr<FTowerAct> MakeMax(ATowerActor& Tower) { return MakeShared<FMaxAct>(Tower); }
+static FMaxAct* ActOf(const ATowerActor* T) { return T && T->Info->Name == "MaxVolume" ? static_cast<FMaxAct*>(T->Character()) : nullptr; }
+
+// ---------------------------------------------------------------- the rest of the round
+
+namespace
+{
+	/** Ready to go on somebody's head, made the first time it's needed. */
+	void MakeBands(FListener& L, ATowerActor& T)
+	{
+		if (L.bMade) return;
+		L.bMade = true;
+		for (const FPlace& P : Places)
+		{
+			if (P.Tower != T.Info->Name) continue;
+			const ATowerActor::FPiece* Head = T.Pieces.FindByPredicate([&P](const ATowerActor::FPiece& X) { return X.Name == P.Part; });
+			if (!Head) continue;
+			FBand& B = L.Bands.AddDefaulted_GetRef();
+			B.Place = &P; B.Head = Head->Part.Get();
+			UStaticMeshComponent* Cloth = Plain(T, Head->Part, TEXT("Cylinder"), Towel, 0.95f), *Stripe = Plain(T, Head->Part, TEXT("Cylinder"), Suit, 0.95f);
+			for (UStaticMeshComponent* S : { Cloth, Stripe }) { S->SetVisibility(false); T.Keep(S); }
+			B.Cloth = Cloth; B.Stripe = Stripe;
+		}
+	}
+
+	/** Puts the bands on and takes them off, with a bounce when the boost goes up. Ghost is a see-through Max who isn't built yet. */
+	void Dress(FStage& S, ARoundGame& R, float Dt, const ATowerActor* Ghost)
+	{
+		const double Now = R.Crowd()->Clock();
+		S.Listeners.RemoveAll([](const FListener& L) { return !L.Who.IsValid(); });
+		for (ATowerActor* T : R.AllTowers())
+		{
+			if (!T || Talks(*T)) continue;
+			const FHeard H = Hear(S, *T, Now);
+			const bool bTries = Ghost && FVector::Dist2D(Ghost->GetActorLocation(), T->GetActorLocation()) <= FMax::Reach(*Ghost);
+			const bool bWant = FMax::Bands == 2 || (FMax::Bands == 1 && ((H.By > 0.f && !T->IsKnockedOut()) || bTries));
+			if (!bWant && !S.Listeners.ContainsByPredicate([T](const FListener& X) { return X.Who.Get() == T; })) continue;
+			FListener& L = ListenerOf(S, *T);
+			if (bWant) MakeBands(L, *T);
+			const FVector Over = L.Bands.Num() && L.Bands[0].Cloth.IsValid() ? L.Bands[0].Cloth->GetComponentLocation() : T->GetActorLocation() + FVector(0, 0, 1100);
+			if (bWant && !L.bOn && !bTries)
+			{
+				if (FMax::Bands == 1) R.Noise("MaxBand", Over);
+				if (FMaxAct* Coach = ActOf(H.From)) Coach->Meet(*T);
+			}
+			// Sweat flies when it gets better, and all the time while he is all the way up.
+			if (L.bOn && !Ghost && (H.By > L.By + 0.01f || (H.bLoud && L.Hop <= 0.f))) { L.Hop = 1.f; R.Fx()->Burst(Over, 5, 0.7f, Towel, Suit, 0.1f); }
+			L.bOn = bWant; L.By = H.By;
+			L.Grow = FMath::FInterpConstantTo(L.Grow, bWant ? 1.f : 0.f, Dt, 4.f);
+			L.Hop = FMath::Max(L.Hop - Dt * 2.2f, 0.f);
+			// Stretches over the head and snaps back.
+			const float Wide = (1.f + 0.35f * FMath::Sin(L.Grow * PI) + 0.08f * FMath::Sin(L.Hop * PI * 3.f)) * FMax::BandWide / 100.f, Up = 0.4f * FMath::Abs(FMath::Sin(L.Hop * PI * 2.f));
+			for (const FBand& B : L.Bands)
+			{
+				if (!B.Cloth.IsValid() || !B.Stripe.IsValid() || !B.Head.IsValid()) continue;
+				const bool bSeen = L.Grow > 0.05f && B.Head->GetVisibleFlag();
+				if (bSeen != B.Cloth->GetVisibleFlag()) { B.Cloth->SetVisibility(bSeen); B.Stripe->SetVisibility(bSeen); }
+				if (!bSeen) continue;
+				const FPlace& P = *B.Place;
+				const FQuat Tip(FVector::ForwardVector, FMath::DegreesToRadians(P.Tip));
+				// Art has the front at -Y. Slid along the way the band faces, so the one around the barrel moves along it.
+				const FVector At = FVector(P.At.X, -P.At.Y, P.At.Z) * 100. + Tip.RotateVector(FVector(0, 0, (Up + (FMax::BandHigh - 100.f) / 50.f) * 100.f));
+				// The engine's cylinder is 1 m wide and high. The band sits a little outside of the head, and the stripe a little outside of that.
+				B.Cloth->SetRelativeTransform(FTransform(Tip, At, FVector(P.Size.X * 2.08 * Wide, P.Size.Y * 2.08 * Wide, P.Size.Z * 2.)));
+				B.Stripe->SetRelativeTransform(FTransform(Tip, At, FVector(P.Size.X * 2.11 * Wide, P.Size.Y * 2.11 * Wide, P.Size.Z * 0.6)));
+			}
+		}
+	}
+
+	/** The tapes on your roof, one on top of the other. */
+	void Load(FStage& S, ABuggyPawn* Car, int32 Count)
+	{
+		S.OnRoof.RemoveAll([](const TWeakObjectPtr<UStaticMeshComponent>& X) { return !X.IsValid(); });
+		if (Car) while (S.OnRoof.Num() < Count) S.OnRoof.Add(FMaxAct::Cassette(*Car, Car->GetRootComponent(), false));
+		for (int32 i = 0; i < S.OnRoof.Num(); ++i)
+		{
+			UStaticMeshComponent* X = S.OnRoof[i].Get();
+			if (X->GetVisibleFlag() != (i < Count)) X->SetVisibility(i < Count, true);
+			if (!Car || i >= Count) continue;
+			const float Size = Car->GetSize();
+			X->SetRelativeTransform(FTransform(FRotator(0, 90 + i * 12, 0), (Car->Model().Roof + FVector(-35, 0, Car->Model().RoofSize.X + 8 + i * 11)) * Size, FVector(0.62, 0.4, 0.1) * Size));
+		}
+	}
+
+	/** A new round: nothing of the old one is left, but the tapes on the roof can be used again. */
+	void StartOver(FStage& S, const ARoundGame& R)
+	{
+		Load(S, R.Car(), 0);
+		TArray<TWeakObjectPtr<UStaticMeshComponent>> Roof = MoveTemp(S.OnRoof);
+		S = FStage(); S.Round = &R; S.OnRoof = MoveTemp(Roof);
+	}
+
+	void Lines(const ARoundGame& R, const ATowerActor& M)
+	{
+		const FVector From = M.GetActorLocation() + FVector(0, 0, 900);
+		for (const ATowerActor* T : R.AllTowers()) if (T && !Talks(*T) && FVector::Dist2D(T->GetActorLocation(), M.GetActorLocation()) <= FMax::Reach(M)) R.Fx()->Beam(From, T->GetActorLocation() + FVector(0, 0, 900), 34.f, Suit, 0.6f);
+	}
+
+	/** Towers he would reach from there. */
+	TArray<const ATowerActor*> InReach(const ARoundGame& R, const FVector& Where, float Metres)
+	{
+		TArray<const ATowerActor*> Out;
+		for (const ATowerActor* T : R.AllTowers()) if (T && !Talks(*T) && FVector::Dist2D(T->GetActorLocation(), Where) <= Metres * FMax::Far) Out.Add(T); // percent of metres are cm
+		return Out;
+	}
+}
+
+float FMax::Reach(const ATowerActor& Tower) { return Talks(Tower) ? Tower.Stat("PepRadius") * Far : Tower.Range(); }
+
+float FMax::Boost(const ARoundGame& Round, const FDamageFrom& From)
+{
+	const FStage& S = StageOf(Round);
+	const double Now = Round.Crowd()->Clock();
+	if (From.IsCar()) return Now < S.CarUntil && From.Weapon != "Ram" && From.Weapon != "Trick" ? 1.f + S.CarBy : 1.f;
+	if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return 1.f;
+	const ATowerActor* T = Round.Tower(From.Tower);
+	return T ? 1.f + Hear(S, *T, Now).By : 1.f;
+}
+
+void FMax::Paid(const ARoundGame& Round, const FDamageFrom& From, float Share, float Real)
+{
+	FStage& S = StageOf(Round);
+	const ATowerActor* T = From.IsCar() ? nullptr : Round.Tower(From.Tower);
+	if (!T) return;
+	S.Done += Real;
+	if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return;
+	const FHeard H = Hear(S, *T, Round.Crowd()->Clock());
+	if (H.By <= 0.f) return;
+	S.Gained += Real * H.By / (1.f + H.By);
+	if (H.From) H.From->Feed(Share * Round.Rule("TowerAssistShare"));
+}
+
+void FMax::Link(ARoundGame& Round)
+{
+	FStage& S = StageOf(Round);
+	const double Now = Round.Crowd()->Clock();
+	// The first tower of a round, and not the only one of this round getting an upgrade.
+	const TArray<TObjectPtr<ATowerActor>>& All = Round.AllTowers();
+	if (All.Num() == 1 && !S.Talkers.ContainsByPredicate([&All](const FTalker& K) { return K.Who.Get() == All[0]; })) StartOver(S, Round);
+	S.Talkers.RemoveAll([&Round](const FTalker& K) { return !K.Who.IsValid() || !Round.AllTowers().Contains(K.Who.Get()); });
+	for (ATowerActor* T : Round.AllTowers())
+	{
+		if (!T) continue;
+		if (Talks(*T) && !S.Talkers.ContainsByPredicate([T](const FTalker& K) { return K.Who.Get() == T; })) { FTalker K; K.Who = T; S.Talkers.Add(K); }
+		if (const FListener* L = Listening(S, *T, Now)) T->Rate = FMath::Max(T->Rate, 1.f + L->Tape.Rate);
+	}
+}
+
+void FMax::Advance(ARoundGame& Round, float Dt)
+{
+	FStage& S = StageOf(Round);
+	ABuggyPawn* Car = Round.Car();
+	const double Now = Round.Crowd()->Clock();
+	if (Round.AllTowers().IsEmpty())
+	{
+		StartOver(S, Round);
+		return;
+	}
+	// Nobody can answer these without him.
+	if (S.Talkers.IsEmpty()) bThrow = bLoud = bEverybody = false;
+
+	bool bLink = S.bRelink;
+	S.bRelink = false;
+	for (FListener& L : S.Listeners) if (L.Until > 0 && Now >= L.Until) { L.Until = 0; bLink = true; }
+
+	// ---- the next tower you pass that needs a tape
+	const bool bLanded = S.LandsAt > 0 && Now >= S.LandsAt;
+	if (bLanded) { S.LandsAt = 0; Round.Noise2D("MaxTapeLands"); if (Car && Now < S.CarUntil) Round.Fx()->Confetti(Car->GetActorLocation() + FVector(0, 0, 150), 14); }
+	if (S.Tapes > 0 && S.LandsAt <= 0 && Car && Round.GetPhase() == ERoundPhase::Fighting && Round.Crowd()->Alive() > 0)
+		for (ATowerActor* T : Round.AllTowers())
+		{
+			if (S.Tapes <= 0) break;
+			if (!T || T->IsKnockedOut() || Talks(*T) || FVector::Dist2D(T->GetActorLocation(), Car->GetActorLocation()) > S.Cargo.Close * Pass) continue;
+			if (Listening(S, *T, Now) || Hear(S, *T, Now).bNear) continue;
+			Give(S, Round, *T, S.Cargo, S.Cargo.Seconds);
+			Round.Noise("MaxTapePlays", T->GetActorLocation());
+			--S.Tapes; bLink = true; S.bRelink = false;
+		}
+	if (bLink) Round.LinkTowers();
+
+	Load(S, Car, S.LandsAt > 0 ? 0 : S.Tapes);
+	Dress(S, Round, Dt, nullptr);
+	if (bLines) for (const FTalker& K : S.Talkers) if (const ATowerActor* M = K.Who.Get(); M && !M->IsKnockedOut()) Lines(Round, *M);
+}
+
+void FMax::Preview(ARoundGame& Round, const ATowerActor* Ghost, const ATowerActor* Chosen, float Dt)
+{
+	if (Ghost && !Talks(*Ghost)) Ghost = nullptr;
+	if (const ATowerActor* M = Ghost ? Ghost : Chosen && Talks(*Chosen) ? Chosen : nullptr) Lines(Round, *M);
+	Dress(StageOf(Round), Round, Dt, Ghost);
+}
+
+FString FMax::Promise(const ARoundGame& Round, const FVector& Where, FName Type)
+{
+	const TMap<FName, float> Stats = FGameData::Get().TowerStats(Type, 0, 0);
+	const float Metres = Stats.FindRef("PepRadius");
+	const FTowerInfo* I = FGameData::Get().Tower(Type);
+	if (Metres <= 0.f || !I) return FString();
+	const int32 N = InReach(Round, Where, Metres).Num();
+	return N ? FString::Printf(TEXT("%s: +%d%% for %d %s"), *I->DisplayName, FMath::RoundToInt(Stats.FindRef("PepDamage") * Near), N, N == 1 ? TEXT("tower") : TEXT("towers")) : FString::Printf(TEXT("%s reaches no tower from here"), *I->DisplayName);
+}
+
+float FMax::Worth(const ARoundGame& Round, const FVector& Where, FName Type)
+{
+	const FStage& S = StageOf(Round);
+	float V = 0.f;
+	for (const ATowerActor* T : InReach(Round, Where, FGameData::Get().TowerStats(Type, 0, 0).FindRef("PepRadius"))) if (!Hear(S, *T, Round.Crowd()->Clock()).bNear) V += (60.f + T->Earned) / 100.f;
+	return V;
+}
+
+float FMax::Share() { return Current.Done > 0 ? float(Current.Gained / Current.Done) : 0.f; }
+int32 FMax::Handed() { return Current.Handed; }

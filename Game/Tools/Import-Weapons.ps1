@@ -16,12 +16,19 @@ if ($Step -in 'all', 'export') {
   Wait-Tool (Start-Tool $Blender (@('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_weapons.py'), '--', $Art, $glb) + $Files) 'export-weapons')
   Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_finds.py'), '--', $Art, (Join-Path $cache 'finds')) 'export-finds')
   Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_tricks.py'), '--', $Art, (Join-Path $cache 'tricks')) 'export-tricks')
+  # Whistler's lifeguards write their own files, next to their .blend.
+  $crew = Join-Path $Art 'lifeguard-tower'; $names = 'lifeguard', 'lifeguard-muscle', 'lifeguard-hunk'
+  if ($names | Where-Object { -not (Test-Path "$crew\$_.glb") -or (Get-Item "$crew\$_.glb").LastWriteTime -lt (Get-Item "$crew\lifeguards.blend").LastWriteTime }) {
+    Wait-Tool (Start-Tool $Blender @('-b', "$crew\lifeguards.blend", '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$crew\source\export.py") 'export-lifeguards')
+  }
+  $names | ForEach-Object { Copy-Item "$crew\$_.glb" $glb -Force }
   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
 }
 if ($Step -in 'all', 'bake') {
   python -X utf8 (Join-Path $PSScriptRoot 'bake_props.py') $glb (Join-Path $cache 'weapons\baked'); if ($LASTEXITCODE) { throw 'Could not bake the weapons.' }
   python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glb; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' }
   python -X utf8 (Join-Path $PSScriptRoot 'bake_worn.py') $cache $Art $glb; if ($LASTEXITCODE) { throw 'Could not bake what enemies wear.' }
+  if (Test-Path (Join-Path $cache 'enemies\*.glb')) { & (Join-Path $PSScriptRoot 'Import-Enemies.ps1') -Step bake -Art $Art }
 }
 if ($Step -in 'all', 'import') {
   $Engine = Find-Engine $Engine

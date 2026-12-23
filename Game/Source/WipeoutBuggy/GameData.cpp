@@ -1,5 +1,6 @@
 #include "GameData.h"
 #include "CarModels.h"
+#include "MergedTowers.h"
 #include "BuggyTuning.h"
 #include "Finds.h"
 #include "HAL/FileManager.h"
@@ -87,7 +88,7 @@ bool FGameData::Load(const FString& From)
 {
 	for (const TCHAR* Name : { TEXT("rules"), TEXT("endless"), TEXT("reactions"), TEXT("leaves"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
 		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_bars"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
-		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("merged_towers"), TEXT("boss_tips"), TEXT("boss_moves"),
+		TEXT("map_road_points"), TEXT("map_sites"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("merged_towers"), TEXT("merged_looks"), TEXT("boss_tips"), TEXT("boss_moves"),
 		TEXT("finds"), TEXT("wheel_fields"), TEXT("find_spots"), TEXT("duck_places"), TEXT("secret_towers"), TEXT("secret_cars") })
 	{
 		TArray<FString> Lines;
@@ -148,6 +149,7 @@ bool FGameData::Load(const FString& From)
 	}
 	for (const FDataRow& R : Files["water_tank"].Rows) TankLooks.Add({ R.Int("LookState"), R.Num("FromHealthShare") });
 	TankLooks.Sort([](const auto& A, const auto& B) { return A.Value > B.Value; });
+	MergedTowers::AddTo(Files["merged_towers"], Towers); // after the towers they are made of
 	AFinds::AddData(Files, Towers);
 	return Enemies.Num() && Towers.Num() && Difficulties.Num() && Files["cars"].Rows.Num() && WeaponLevels.Num();
 }

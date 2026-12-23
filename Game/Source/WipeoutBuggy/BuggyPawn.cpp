@@ -506,6 +506,8 @@ void ABuggyPawn::Toss(const FVector& Speed)
 	Hull->SetPhysicsLinearVelocity(Speed);
 }
 
+void ABuggyPawn::Hop(float Speed) { Hull->AddImpulse(FVector(0, 0, Speed), NAME_None, true); }
+
 void ABuggyPawn::Bump(float Keep, float Least)
 {
 	FScopeLock Lock(&Guard);
@@ -1129,6 +1131,9 @@ void ABuggyPawn::MoveCamera(float Dt)
 		const FVector Up(0, 0, CamLift);
 		Eye += GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Up, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(20.f), Q) && !Hit.bStartPenetrating ? Up * Hit.Time : Up;
 	}
+
+	CamDuck = FMath::FInterpTo(CamDuck, FMath::Max(float(Eye.Z) - CamCeiling, 0.f), Dt, 16.f); CamCeiling = 1e9f;
+	Eye.Z -= CamDuck;
 
 	const float Shake = T.CamShake * FGameSettings::Live.Shake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f : 0.f));
 	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (CamDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;

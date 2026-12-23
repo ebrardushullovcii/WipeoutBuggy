@@ -2,6 +2,7 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FxField.h"
+#include "MaxAct.h"
 #include "GameData.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
@@ -44,7 +45,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 			if (!S) continue;
 			FTornado T;
 			T.At = S->Flat(); T.Road = S->Road; T.Along = S->Along; T.Until = C->Clock() + Stat("TornadoSeconds", 10.f);
-			T.Radius = Stat("TornadoRadius", 5.f) * 100.f; T.Dps = Stat("TornadoDps"); T.Tower = Index; T.bChases = Stat("TornadoChases") > 0.f;
+			T.Radius = Stat("TornadoRadius", 5.f) * 100.f; T.Dps = Stat("TornadoDps"); T.Tower = Index; T.bChases = Stat("TornadoChases") > 0.f; T.bAir = C->InAir(*S);
 			Round->Tornadoes.Add(T);
 		}
 		Round->Noise("FanTornado", GetActorLocation());
@@ -69,11 +70,16 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 		float D = Stat("Damage");
 		if (Stat("LiftSeconds") > 0.f && S->Info->PushTaken >= 0.8f && !S->Info->bBoss)
 		{
-			// Up they go, and down again.
-			C->Stop(*S, Stat("LiftSeconds"), false, Index);
-			C->KnockDown(*S, FVector(To.X * 260.f, To.Y * 260.f, 980.f));
+			// Up they go, and down again. Then they get a short break: once back on their feet they can walk a bit before a fan lifts them again. It still hurts and pushes them.
 			D += Stat("FallDamage");
-			Round->Noise("FanLift", S->Pos);
+			if (C->CanStop(*S) && S->Mood != ESurferMood::Fly && S->Mood != ESurferMood::Held)
+			{
+				constexpr float Rise = 980.f, Air = 2.f * Rise / 1500.f, GettingUp = 0.6f;
+				C->Stop(*S, Stat("LiftSeconds"), false, Index);
+				C->KnockDown(*S, FVector(To.X * 260.f, To.Y * 260.f, Rise));
+				S->StopRest = C->Clock() + Air + GettingUp + Round->Rule("StunRestSeconds");
+				Round->Noise("FanLift", S->Pos);
+			}
 		}
 		C->Hurt(*S, D, Me);
 	}
@@ -161,7 +167,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 				{
 					if (Charge <= 0.f) break;
 					if (Shown++ < 30) Zap(Muzzle(), Up(S->Pos, 80.f), 80.f, Gold, 0.6f);
-					Charge -= C->Hurt(*S, FMath::Min(Charge, S->Health + 1.f), Me);
+					Charge -= C->Hurt(*S, FMath::Min(Charge, S->Health + 1.f), Me) / FMax::Boost(*Round, Me); // help from Max Volume comes on top of what was saved up
 				}
 				Round->Noise2D("Battery");
 			}

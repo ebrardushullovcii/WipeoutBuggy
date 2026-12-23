@@ -20,6 +20,7 @@ class FJsonValue;
  * -RoundTest=tour             opens every screen once and takes a picture of each
  * -RoundVideo=file.mp4 -FFmpeg=...  films it   -FromWave=4 -Xp=900  starts there with that much XP   -RoundSeconds=60  stops after that long
  * -RoundTest=cars             every car from outside and from the driver's seat, as pictures
+ * -Build=RampTower+Freezer    only these towers   -Path=a or b  always this path first, for the first of them
  * -RoundTest=idle             nobody plays: how fast the tank falls
  * -RoundTest=film             always the same route through the crowd on the first road, to film two versions side by side
  */
@@ -76,6 +77,11 @@ private:
 	TArray<TSharedPtr<FJsonValue>> CardLog;
 	int32 TourStep = 0, FromWave = 0, StartXp = 0;
 	float MostSeconds = 0.f;
+	/** Over a ramp on purpose: which tower, from which side (0 not now), and when next. */
+	int32 RampTower = INDEX_NONE, RampSide = 0, RampLeg = 0;
+	float NextRamp = 0.f, RampTime = 0.f;
+	bool TakeRamp(FBuggyInput& In, float Dt);
+	TArray<FName> Allowed;
 	/** Where the camera rides along beside the car, in the car's own directions, and what the car does meanwhile. For the tour of all cars. */
 	FVector Beside = FVector::ZeroVector;
 	FBuggyInput TourKeys;
@@ -87,8 +93,8 @@ private:
 	FString Now, Tag = TEXT("last"), ShotPlan;
 	FStyle Style;
 	FRandomStream Dice;
-	int32 Index = -1, MainPath[4] = { 0, 0, 0, 0 }, Surfers = 290, SavedSite = INDEX_NONE, SeenWave = 0;
-	float Like[4] = { 1, 1, 1, 1 }, Clock = 0.f, NextShop = 0.f, NextDecision = 0.f, Angle = 0.f, Orbit = 0.f, Rest = 0.f, NextShot = 0.f, ShotEvery = 0.f, Skill = 0.6f;
+	int32 Index = -1, MainPath[10] = {}, Surfers = 290, SavedSite = INDEX_NONE, SeenWave = 0;
+	float Like[10] = {}, Clock = 0.f, NextShop = 0.f, NextDecision = 0.f, Angle = 0.f, Orbit = 0.f, Rest = 0.f, NextShot = 0.f, ShotEvery = 0.f, Skill = 0.6f;
 	FName SavedType;
 	FVector2f Goal = FVector2f::ZeroVector;
 	bool bGoal = false, bRepair = false, bPlaying = false, bCrowdOut = false;

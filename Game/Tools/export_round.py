@@ -1,6 +1,6 @@
 """Exports the towers, the water tank and the items for a round. Every piece keeps its own pivot, so it can turn, slide or be swapped.
 
-  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tank|weapons|items> <output folder>
+  blender -b <file.blend> --python-exit-code 1 -P export_round.py -- <tower:WaterCannon|tower:Freezer|tower:GiantFan|tower:LightningTower|tower:RampTower|tower:Decoy|tank|weapons|items|snowman> <output folder>
 
 Pieces share their textures: each GLB holds only shapes, and pieces.json says which material is which. Never saves the .blend.
 """
@@ -85,6 +85,11 @@ def write(file, objs, root=None):
     bpy.data.objects.remove(c)
 
 
+def write_flat(file, o, m):
+    """One GLB in the space of the whole tower."""
+    keep, o.data = o.data, o.data.copy(); o.data.transform(m); write(file, [o]); o.data = keep
+
+
 source = bpy.context.scene
 objects = list(source.objects)
 stage = bpy.data.scenes.new('Export')
@@ -106,6 +111,33 @@ def when():
         found = {}; exec(compile(open(rules, encoding='utf8').read(), rules, 'exec'), found)
         for a, b in legal:
             for n in found['visible'](a, b): out.setdefault(n, []).append(f'{a}{b}')
+    if name in ('RampTower', 'LifeguardPost'):
+        t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['parts']}
+        for mix, on in t['visible'].items():
+            for n in on: out[n].append(mix.replace(',', ''))
+    if name in ('Decoy', 'Whirlpool'): out = json.load(open(table, encoding='utf8'))['when']
+    if name == 'Lighthouse':
+        t = json.load(open(table, encoding='utf8')); out = {n: [] for n in t['extra']}
+        for a, b in legal:
+            on = set(t['base'] + t['pivots'])
+            for key in [f'S{i}' for i in range(1, a + 1)] + [f'L{i}' for i in range(1, b + 1)]: on |= set(t['tiers'][key]['show']); on -= set(t['tiers'][key]['hide'])
+            for n in on: out.setdefault(n, []).append(f'{a}{b}')
+    return out
+
+
+def lighter():
+    """The same parts with fewer triangles, as {part: [first, second]}. Either in the same file with _LOD1 at the end, or in files of their own."""
+    out = {}
+    for k in (1, 2):
+        file = bpy.data.filepath[:-6] + f'-lod{k}.blend'
+        if os.path.exists(file):
+            with bpy.data.libraries.load(file) as (have, want): want.objects = [n for n in have.objects if n in shows]; names = list(want.objects)
+            found = dict(zip(names, want.objects))
+        else: found = {o.name[:-5]: o for o in objects if o.name.endswith(f'_LOD{k}')}
+        for n, o in found.items():
+            if not o or o.type != 'MESH': continue
+            for i, m in enumerate(o.data.materials): o.data.materials[i] = bpy.data.materials[slug(re.sub(r'\.\d+$', '', m.name))]  # a second file brings copies along
+            out.setdefault(n, []).append(o)
     return out
 
 
@@ -117,7 +149,16 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
 
 if kind.startswith('tower:') or kind == 'tank':
     ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
-    todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X']; done = set()
+    todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X' or (o.type == 'EMPTY' and o.name in shows)]; done = set()
+    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost') else {}
+    if lods:
+        # Shapes to bump into. Blocks are written as points, the ramp as a mesh.
+        solid = [o for o in todo if o.get('collision')]; todo = [o for o in todo if o.name in shows]
+        for o in solid:
+            m = world(o); pts = [m @ v.co for v in o.data.vertices]; mesh = o['collision'] == 'mesh'
+            pieces.append(dict(name=slug(o.name), module='', solid=[] if mesh else [[round(v.x * 100, 2), round(-v.y * 100, 2), round(v.z * 100, 2)] for v in pts]))
+            while o.data.materials and len(o.data.materials) > 1: o.data.materials.pop()
+            write_flat(slug(o.name), o, m)
     if shows: print('without a tier:', [o.name for o in todo if o.name not in shows], 'missing:', [n for n in shows if n not in [o.name for o in todo]])
     while todo:  # parents first
         o = next(o for o in todo if o.parent is None or o.parent.name in done); todo.remove(o); done.add(o.name)
@@ -131,7 +172,10 @@ if kind.startswith('tower:') or kind == 'tank':
             if o.name in ROLE: p['role'] = ROLE[o.name]
             spin = o.get('Spin') or (o.get('Motion', '') if o.get('Motion', '').startswith('Spin') else '')
             if spin: p['spin'] = [float(a in spin[-1]) for a in 'XYZ']; p['speed'] = {'B1': 540, 'P6': 150, 'B5': 200, 'E3': 220, 'E6': 90}.get(p['module'], 45)
-        if o.type == 'MESH': write(p['name'], [o])
+        if o.type == 'MESH':
+            write(p['name'], [o])
+            for k, l in enumerate(lods.get(o.name, [])): write(f"{p['name']}_LOD{k + 1}", [l])
+            if o.name in lods: p['lods'] = len(lods[o.name])
         pieces.append(p)
 elif kind == 'weapons':
     by = {o.name: o for o in objects}
@@ -142,5 +186,15 @@ elif kind == 'items':
     by = {o.name: o for o in objects}
     write('XP_Small', [by['XP_Small']]); write('XP_Large', [by['XP_Large_Star'], by['XP_Large_Orbit']], by['XP_Large'])
     pieces += [dict(name=n) for n in ('XP_Small', 'XP_Large')]
+elif kind == 'snowman':
+    # One of the two on the freezer's plough steps down onto the road: feet at zero, and small enough that five fit side by side.
+    import bmesh
+    o = next(o for o in objects if o.name == 'B4_RoadBlock'); keep, o.data = o.data, o.data.copy(); o.data.transform(world(o))
+    b = bmesh.new(); b.from_mesh(o.data)
+    bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().x < 0], context='FACES')
+    low = min(v.co.z for v in b.verts); bmesh.ops.transform(b, matrix=Matrix.Scale(.62, 4) @ Matrix.Translation((-2.33, 3.25, -low)), verts=b.verts)
+    size = [max(v.co[i] for v in b.verts) - min(v.co[i] for v in b.verts) for i in range(3)]; print('SNOWMAN', [round(v, 2) for v in size], len(b.faces), 'faces')
+    if not (1.4 < size[0] < 2.6 and 1.6 < size[2] < 3): raise SystemExit('that is not one snowman')
+    b.to_mesh(o.data); b.free(); write('Snowman', [o]); o.data = keep; pieces.append(dict(name='Snowman'))
 json.dump(dict(pieces=pieces, materials=materials), open(os.path.join(out, 'pieces.json'), 'w', encoding='utf8'), indent=1, ensure_ascii=False)
 print('ROUND', name, len(pieces), 'pieces', len(materials), 'materials', len(images), 'textures')

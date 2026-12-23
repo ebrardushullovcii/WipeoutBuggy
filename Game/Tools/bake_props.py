@@ -16,7 +16,8 @@ WIDTH = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
 P3 = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], float)  # glTF is Y up, Unreal is Z up and mirrored
 
 # File, then per piece: the node it hangs on. '^' in front: the object moves by itself, so its place is that of its parent.
-# only / but: which meshes below that node. spots: places the game asks for. lod: use the lighter mesh. hide: leave out what hangs on these bones. loop: clips that go round, all others stop at the end.
+# only / but: which meshes below that node. spots: places the game asks for. lod: use the lighter mesh. clips: only these, or 0 for none. hide: leave out what hangs on these bones. loop: clips that go round, all others stop at the end.
+CREW = ['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'Grab', 'CarryRun', 'Toss', 'Repair', 'Hold', 'GoHome']  # the moves of Whistler's lifeguards that the game plays
 PIECES = {
     'weapons': dict(Shark=dict(root='Shark', only=['Shark_Mesh']), Shark_Ripple=dict(shadow=0), ChumBucket={}, BeachBall=dict(root='BeachBall_Ball'), BeachBlaster={}, Coconut_Bomb={}, Coconut_Halves={}, Coconut_Target=dict(shadow=0),
                     Mortar=dict(but=['Mortar_Turntable', 'Mortar_Barrel']), MortarTop=dict(root='Mortar_Turntable', spots=['Mortar_Barrel']), Duck=dict(root='^Duck'), DuckDispenser={}, Boomerang=dict(root='^Boomerang'), Catcher={}, WaveTap_L={}, WaveTap_R={}),
@@ -37,6 +38,9 @@ PIECES = {
     # The vampire and his five bottles are drawn by WeaponSunscreen.cpp, so nothing here is called Coffin like in places.json.
     'sunscreen-slick': dict(Slick=dict(shadow=0, lod=1), Slick_Sun=dict(shadow=0, lod=1), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), Coffin_Bald=dict(root='Coffin', but=['Bottle_'], hide=['shade']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
+    'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
+    'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW)),
+    'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
     # WeaponFrostExhaust.cpp draws both snowmen itself. Once they are contagious, the ice bag goes and somebody else sits on the head.
     'frost-exhaust': dict(Snowman_Cold=dict(root='Snowman'), Snowman_Host=dict(root='Snowman', hide=['bag'], spots=['head']), FrostCloud=dict(shadow=0), FrostCloud_Plain=dict(root='FrostCloud', but=['FrostCloud_Germs'], shadow=0), IceBlock=dict(shadow=0)),
@@ -225,7 +229,7 @@ def bake(g, name, spec):
     for i in meshes:
         for k in (g.j['skins'][g.nodes[i]['skin']]['joints'] if 'skin' in g.nodes[i] else [i]): needs |= set(line(k))
     for i in spots.values(): needs |= set(line(i))
-    anims = [] if spec.get('clips') == 0 else [a for a in g.j.get('animations', []) if any(c['target'].get('node') in needs and c['target']['path'] != 'weights' for c in a['channels'])]
+    anims = [] if spec.get('clips') == 0 else [a for a in g.j.get('animations', []) if (not spec.get('clips') or a['name'].split('|')[-1].strip() in spec['clips']) and any(c['target'].get('node') in needs and c['target']['path'] != 'weights' for c in a['channels'])]
     anims.sort(key=lambda a: a['name'])
     clips = []
     for a in anims or [None]:
