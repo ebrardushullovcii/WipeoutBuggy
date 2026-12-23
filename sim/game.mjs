@@ -365,17 +365,23 @@ export class Round {
     const n = this.enemies.length; for (let i = 0; i < n; i++) if (!this.enemies[i].dead) this.moveEnemy(this.enemies[i]);
     for (const tw of this.towers) this.runTower(tw); if (this.tornadoes.length) this.runTornadoes();
     if (this.brain) { this.moveCar(this.brain.drive(this)); this.runWeapons(); if (this.zones.length) this.runZones(); this.pickUp(); this.brain.think(this); }
-    let k = 0; for (const e of this.enemies) if (!e.dead) this.enemies[k++] = e; this.enemies.length = k; this.stats.peak = Math.max(this.stats.peak, k);
+    let k = 0; for (const e of this.enemies) if (!e.dead) this.enemies[k++] = e; this.enemies.length = k; this.stats.peak = Math.max(this.stats.peak, k); if (this.t % 1 === 0) this.look();
+  }
+  // What is on screen right now: everywhere, and in front of the car within 120 m, the way the camera looks.
+  look() {
+    const c = this.car, m = this.stats.most ??= {}, up = (k, v) => { m[k] = Math.max(m[k] ?? 0, v); }, seen = p => { const x = p.x-c.x, y = p.y-c.y, l = Math.hypot(x, y); return l < 120 && (l < 12 || (x*c.dx + y*c.dy)/l > 0.62); }; let n = 0, close = 0;
+    for (const e of this.enemies) if (seen(e)) { n++; if (D2(e, c) < 1600) close++; }
+    up('view', n); up('close', close); up('xp', this.drops.length); up('xpView', this.drops.filter(seen).length); up('towers', this.towers.length); up('towersView', this.towers.filter(seen).length); up('towerTornadoes', this.tornadoes.length); up('chests', this.chests.length); const z = {}; for (const o of this.zones) z[o.w] = (z[o.w] ?? 0) + 1; for (const [w, v] of Object.entries(z)) up('piece ' + w, v);
   }
   clear() { return !this.queue.length && !this.enemies.length; }
   play(extraWaves = 0) {
     const last = this.d.wave_scaling.filter(w => w.Mode === this.mode).length;
     this.brain.between?.(this);
     for (let n = 1; n <= last + extraWaves; n++) {
-      const t0 = this.t, tank0 = this.tank, xp0 = this.stats.xpKill + this.stats.xpDrop, car0 = this.stats.car, tw0 = this.stats.tower, k0 = this.stats.kills, hits0 = this.stats.carHits; this.stats.peak = 0; const earn0 = this.towers.map(t => [t, t.earned, t.a + t.b]);
+      const t0 = this.t, tank0 = this.tank, xp0 = this.stats.xpKill + this.stats.xpDrop, car0 = this.stats.car, tw0 = this.stats.tower, k0 = this.stats.kills, hits0 = this.stats.carHits; this.stats.peak = 0; this.stats.most = {}; const earn0 = this.towers.map(t => [t, t.earned, t.a + t.b]);
       if (this.o.give?.wave === n) { for (const w of this.o.give.drop ?? []) delete this.car.weapons[w]; Object.assign(this.car.weapons, this.o.give.weapons); this.refreshCar(); }
       this.startWave(n); while (!this.over && !this.clear()) { this.step(); if (this.t - t0 > 400) { this.over = 'stuck'; } }
-      this.stats.waves.push({n, sec: this.t - t0, tankLost: tank0 - Math.max(0, this.tank), xp: this.stats.xpKill + this.stats.xpDrop - xp0, car: this.stats.car - car0, tower: this.stats.tower - tw0, kills: this.stats.kills - k0, peak: this.stats.peak, carHits: this.stats.carHits - hits0, towers: this.towers.length, top: Math.max(0, ...this.towers.map(t => Math.max(t.a, t.b))), tank: this.tank, hp: this.car.hp, earned: earn0.map(([t, e, u]) => [u, t.earned - e]), own: {...this.car.weapons}, supers: this.d.super_weapons.filter(s => this.car.weapons[s.Name]).length});
+      this.stats.waves.push({n, sec: this.t - t0, tankLost: tank0 - Math.max(0, this.tank), xp: this.stats.xpKill + this.stats.xpDrop - xp0, car: this.stats.car - car0, tower: this.stats.tower - tw0, kills: this.stats.kills - k0, peak: this.stats.peak, carHits: this.stats.carHits - hits0, towers: this.towers.length, top: Math.max(0, ...this.towers.map(t => Math.max(t.a, t.b))), tank: this.tank, hp: this.car.hp, earned: earn0.map(([t, e, u]) => [u, t.earned - e]), most: this.stats.most, own: {...this.car.weapons}, supers: this.d.super_weapons.filter(s => this.car.weapons[s.Name]).length});
       if (this.over) break; if (n === last) this.won = true;
       for (let i = 0; i < 8/DT; i++) this.step(); // collects leftovers, then starts the next wave
       this.brain.between?.(this); if (this.over) break;
