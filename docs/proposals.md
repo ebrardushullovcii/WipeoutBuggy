@@ -6,7 +6,7 @@ The details behind the decisions in the [game plan](game-plan.md).
 
 **Also decided:** the twelve merged towers (C). More may follow later.
 
-**Still open:** the numbers for endless mode (G).
+**Still open:** the numbers for endless mode (G), and one clear job for each of four similar tower paths (H).
 
 ## The idea behind the towers
 
@@ -231,6 +231,32 @@ After a win you can stay. Your win is safe.
 - **The fourth star** takes five extra waves, including the boss.
 - **Points:** 16 for each extra wave and 80 for every fifth, times the difficulty. That's about as much per minute as a new round, so you stay because it's fun, not because you have to.
 - **This is where towers merge (C).** Two finished towers next to each other usually exist from about wave 15 to 20 on, so just when endless begins. Merging costs 1,500 XP. Buggy-focused players have thousands of XP left by then and nothing to spend them on, so it gives them a goal too. It's a show more than an advantage: a typical player lasts no longer with it, only the best tenth gets 2 to 4 waves further.
+
+## H · Four paths, four jobs
+
+Blizzard, Superstar, Spin cycle and Beach patrol all do the same today: they hold a crowd in place. So it hardly matters which one you pick. **Suggestion: each one gets a single job that none of the others can do.** Names, looks and most tiers stay.
+
+| | Path | Its one job | Pick it when |
+|---|---|---|---|
+| **H1** | Blizzard (freezer) | **Slow, over a long stretch.** Nobody stops, but everybody crawls | your towers need more time and stand far apart |
+| **H2** | Superstar (decoy) | **Off the road.** They leave the road and lose time, and nobody walks past your other towers meanwhile | a road has too little defense, or the tank is in danger |
+| **H3** | Spin cycle (whirlpool) | **Packed tight.** It holds them only briefly, but squeezes them into one spot | you have things that hit an area: mortar, water cannon, a landing |
+| **H4** | Beach patrol (lifeguards) | **Holding the line.** A wall in one place that also stops the big ones | carriers, leaders and bosses come through |
+
+**What would change**
+
+| | Today | New |
+|---|---|---|
+| **Blizzard 4,** Snowmen | They block the road for 4 seconds | They stand along the road and breathe cold. The icy stretch gets three times as long |
+| **Blizzard 6,** Ice Age | Freezes the whole map for 5 seconds | The whole map is icy for 8 seconds. Everyone crawls, on every road |
+| **Superstar 3,** Paparazzi | The flash stuns everyone around it | The flash blinds them, and they walk the wrong way for 2 seconds, away from the road |
+| **Spin cycle,** all tiers | Holds a crowd for 3 seconds | Holds it for 1.5 seconds, but packs it twice as tightly. Whoever is inside takes 25% more damage from anything that hits an area |
+| **Spin cycle 4,** Dizzy | They stagger back the way they came | They come out in one tight bunch and stay together for 4 seconds |
+| **Beach patrol** | Holds the line already | Stays as it is, and is the only path of the four that really stops anyone |
+
+- **The Freezer still freezes:** its other path, Ice beam, keeps the freezing for single strong ones. So its two paths feel different too.
+- **They work well together:** Spin cycle packs a crowd, Beach patrol keeps it there. Blizzard and Superstar both buy time, but on different roads.
+- **Not simulated yet.** If you like the four jobs, I'll work out the numbers.
 
 ## What it costs to build
 
