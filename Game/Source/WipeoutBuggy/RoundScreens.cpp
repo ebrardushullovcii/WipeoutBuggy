@@ -19,6 +19,7 @@
 #include "Misc/ScopeExit.h"
 #include "ShoreKit.h"
 #include "ClamAct.h"
+#include "FrameCost.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SceneView.h"
@@ -97,6 +98,7 @@ void SRoundScreens::Opened()
 void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRoundScreens_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
@@ -232,6 +234,7 @@ bool SRoundScreens::Project(const FVector& World, FVector2f& Out) const
 int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SRoundScreens_OnPaint);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	SRoundScreens* Me = const_cast<SRoundScreens*>(this);
 	if (!Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;
 	Lens = MakeLens();
@@ -381,6 +384,7 @@ void SRoundScreens::BossBar(const FPainter& P)
 
 void SRoundScreens::Minimap(const FPainter& P) const
 {
+	const FFrameCost::FScope Cost(FFrameCost::Minimap);
 	const FVector2f At(W - 380.f, 28);
 	MiniNow = MiniMapOf(Round->MapName());
 	P.Piece(MiniNow.Picture, At, { 350, 291 });

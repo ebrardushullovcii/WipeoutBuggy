@@ -18,6 +18,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Finds.h"
+#include "FrameCost.h"
 #include "FxStrips.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
@@ -304,6 +305,7 @@ void ABuggyPawn::ReadInput(float Dt)
 void ABuggyPawn::Tick(float Dt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ABuggyPawn_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Buggy);
 	Super::Tick(Dt);
 	ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;

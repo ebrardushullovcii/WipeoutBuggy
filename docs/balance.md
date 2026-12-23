@@ -467,7 +467,7 @@ The most at one moment on hard, with a full buggy and 15 weapons. In 95 of 100 r
 | 14 | 321 / 365 | 93 / 105 | 39 / 52 | 121 / 131 | 15 | 9 |
 | 15 | 346 / 355 | 97 / 103 | 41 / 45 | 126 / 139 | 15 | 9 |
 
-- **Plan for 450 surfers.** No new ones land above that (`MostEnemiesAlive`), but bursting carriers can push it a little higher. Endless mode will get there.
+- **Plan for 700 surfers.** No new ones land above that (`MostEnemiesAlive`), but bursting carriers can push it a little higher. Endless mode will get there.
 - **From the car,** about 110 are in view. Only about 50 are close enough to need full detail.
 - **In the building view** all of them can be visible at once, but the game is paused then.
 - **Towers:** simulated players stop at 15. The map has 35 squares, so somebody will fill them all.

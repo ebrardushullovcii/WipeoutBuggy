@@ -2,6 +2,7 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "FrameCost.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameData.h"
@@ -174,6 +175,7 @@ bool SEndlessScreen::Stick(const FKey& K, float Value)
 void SEndlessScreen::Tick(const FGeometry& Geo, const double Time, const float InDt)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SEndlessScreen_Tick);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	Now = Clock(Time); Dt = FrameStep(InDt);
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y;
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
@@ -205,6 +207,7 @@ void SEndlessScreen::Tick(const FGeometry& Geo, const double Time, const float I
 int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SEndlessScreen_OnPaint);
+	const FFrameCost::FScope Cost(FFrameCost::Screens);
 	SEndlessScreen* Me = const_cast<SEndlessScreen*>(this);
 	const AEndless* E = Mine();
 	if (!E || !Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;

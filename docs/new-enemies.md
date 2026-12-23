@@ -82,7 +82,7 @@ The first numbers are in [enemies.csv](new-enemies/enemies.csv), with the same c
 
 ### 6 · Sandcastle builder
 - **When he has 170 m left to walk** (110 m was too late, he was beaten first), he stops and builds for **8 s**. Beat him in that time and there's no castle.
-- **The castle** lets out a small surfer every **5 s, 12** in all, then it closes and crumbles. It doesn't open when 450 surfers are already on the map.
+- **The castle** lets out a small surfer every **5 s, 12** in all, then it closes and crumbles. It doesn't open when 700 surfers are already on the map.
 - **Drive through it at 7 m/s or more** and it's gone. It doesn't slow or hurt the car. Towers ignore it.
 - He builds one, then walks on like everyone else. Never on a tower square, a road bridge, a ramp or in water.
 - **The wave isn't over while a castle is open.**

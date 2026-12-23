@@ -112,6 +112,8 @@ bool FGameData::Load(const FString& From)
 	// Rows point at their file's columns, which have settled now.
 	for (TPair<FName, FDataTableFile>& F : Files) for (FDataRow& R : F.Value.Rows) R.Columns = &F.Value.Columns;
 
+	Rules.Reset(); // read once, because the crowd asks for them hundreds of times a frame
+	if (const FDataTableFile* T = Files.Find("rules")) for (const FDataRow& R : T->Rows) Rules.Add(FName(*R.Cells[0]), R.Num("Value"));
 	for (const FDataRow& R : Files["enemies"].Rows)
 	{
 		FEnemyInfo E;
@@ -159,7 +161,12 @@ bool FGameData::Load(const FString& From)
 	return Enemies.Num() && Towers.Num() && Difficulties.Num() && Files["cars"].Rows.Num() && WeaponLevels.Num();
 }
 
-float FGameData::Rule(FName Name) const { return Files.Contains("rules") ? Files["rules"].Get(Name).Num("Value") : 0.f; }
+float FGameData::Rule(FName Name) const
+{
+	if (const float* V = Rules.Find(Name)) return *V;
+	if (Files.Num()) UE_LOG(LogTemp, Error, TEXT("Game data: no rule named %s"), *Name.ToString());
+	return 0.f;
+}
 
 const FDataTableFile& FGameData::Table(FName Name) const
 {

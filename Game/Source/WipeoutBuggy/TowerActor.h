@@ -105,6 +105,8 @@ public:
 		TObjectPtr<USceneComponent> Part;
 		/** Tiers this part shows at, as path A times ten plus path B. Empty for towers whose modules decide. */
 		TArray<int32> When;
+		/** Shows at the tower's tiers, or holds something that does. The others don't have to turn. */
+		bool bSeen = true;
 	};
 	TArray<FPiece> Pieces;
 

@@ -35,7 +35,7 @@ RepairCostShare,0.25,share,Price to repair a knocked-out tower from the pause vi
 LifeguardsPerEntrance,1,towers,So many lifeguard posts can stand for every place where enemies come in
 DriveRepairSeconds,3,seconds,Or park next to a knocked-out tower this long and it is repaired for free
 BallMostRadius,3.5,m,Beach balls stop growing at this size before Bigger area
-MostEnemiesAlive,450,enemies,Later groups wait on the ship when this many are alive
+MostEnemiesAlive,700,enemies,Later groups wait on the ship when this many are alive
 EndlessHealthGrowth,1.16,multiplier,Enemy health per endless wave
 EndlessCountGrowth,1.05,multiplier,Enemy count per endless wave
 EndlessDamageGrowth,1.08,multiplier,Enemy damage per endless wave

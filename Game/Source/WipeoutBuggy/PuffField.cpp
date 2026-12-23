@@ -1,5 +1,6 @@
 #include "PuffField.h"
 #include "BuggyTuning.h"
+#include "FrameCost.h"
 
 UPuffField::UPuffField()
 {
@@ -40,22 +41,33 @@ void UPuffField::Advance(float Dt)
 
 void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFunction* Me)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Splashes);
 	Super::TickComponent(Dt, Kind, Me);
 	if (!bMoved) return;
 	bMoved = false;
-	TArray<FTransform> Where;
-	Where.Reserve(FMath::Max(Puffs.Num(), GetInstanceCount()));
-	while (GetInstanceCount() < Puffs.Num()) AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), true);
-	const int32 Count = GetInstanceCount();
-	for (int32 i = 0; i < Count; ++i)
+	const int32 Used = Puffs.Num();
+	if (GetInstanceCount() < Used)
 	{
-		if (i >= Puffs.Num()) { Where.Emplace(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001)); continue; }
+		// A good deal at once, because the list gets rebuilt every time it grows.
+		TArray<FTransform> More;
+		More.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), FMath::Max(Used - GetInstanceCount(), 32));
+		AddInstances(More, false, true, false);
+	}
+	// Those that were shown last time and aren't any more have to go out of sight. The ones after them already are.
+	const int32 Touch = FMath::Max(Used, Shown);
+	Shown = Used;
+	if (Touch == 0) return;
+	Where.Reset(); Looks.Reset();
+	for (int32 i = 0; i < Touch; ++i)
+	{
+		if (i >= Used) { Where.Emplace(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001)); continue; }
 		const FPuff& P = Puffs[i];
 		const float A = P.Age / P.Life;
 		// Solid bits pop in and shrink away. Dust swells and thins out instead.
 		const float S = P.Size * FMath::Lerp(1.f, P.Grow, FMath::Sqrt(A)) * FMath::Min(A * 12.f, 1.f) * (P.Solid < 1.f ? 1.f : 1.f - FMath::Pow(A, 3.f)) / 100.f;
 		Where.Emplace(P.Rot, P.Pos, FVector(FMath::Max(S, 0.0001f)));
-		SetCustomData(i, { P.Color.R, P.Color.G, P.Color.B, P.Glow, P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f });
+		Looks.Append({ P.Color.R, P.Color.G, P.Color.B, P.Glow, P.Solid < 1.f ? P.Solid * FMath::Square(1.f - A) : 1.f });
 	}
-	if (Count) BatchUpdateInstancesTransforms(0, Where, true, true, true);
+	if (Used) SetCustomData(0, Used - 1, Looks, false);
+	BatchUpdateInstancesTransforms(0, Where, true, true, true);
 }
