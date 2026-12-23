@@ -51,6 +51,8 @@ struct FXpDrop
 	FVector At = FVector::ZeroVector;
 	float Xp = 5, Age = 0, Fly = -1.f;
 	FVector FlyFrom = FVector::ZeroVector;
+	/** The water reached it once. Since then it goes up and down with it. */
+	bool bAfloat = false;
 };
 
 /** What the menus give a round. Without one, so in tests, a round picks for itself. */

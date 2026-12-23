@@ -13,6 +13,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "MovingWater.h"
 #include "RoundGame.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -313,7 +314,7 @@ void AArsenal::DrawParts(float Dt)
 double AArsenal::Now() const { return Crowd ? Crowd->Clock() : 0.0; }
 FVector AArsenal::CarAt() const { return Elsewhere ? Elsewhere->GetLocation() : Round->Car() ? Round->Car()->GetActorLocation() : FVector::ZeroVector; }
 FVector2f AArsenal::CarFlat() const { const FVector C = CarAt(); return FVector2f(C.X, C.Y); }
-float AArsenal::Floor(const FVector2f& At, float FromZ) const
+float AArsenal::Floor(const FVector2f& At, float FromZ, bool bBed) const
 {
 	// Traced once per metre and per floor of about a house's height, then remembered.
 	const int32 Level = FMath::FloorToInt(FromZ / 400.f);
@@ -329,7 +330,8 @@ float AArsenal::Floor(const FVector2f& At, float FromZ) const
 	};
 	const float X = At.X / 100.f, Y = At.Y / 100.f;
 	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);
-	return FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j);
+	const float Bed = FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j);
+	return bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
 }
 
 FQuat AArsenal::OnSlope(const FVector& At, float Yaw) const

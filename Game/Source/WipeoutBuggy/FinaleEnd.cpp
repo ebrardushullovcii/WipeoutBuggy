@@ -11,6 +11,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
+#include "MovingWater.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -512,6 +513,7 @@ void ADamFinale::Plughole(float T, float EmptyFrom)
 	const bool bEmpty = T >= EmptyFrom;
 	const float Level = Now == EFinaleAct::Win ? Plan.Water.Line(20.f).X : FMath::Max(Lake, 2.f), When = bEmpty ? T - EmptyFrom : T;
 	const FTransform At = Place(Drain.X, Drain.Y, Level);
+	AMovingWater::Hole(GetWorld(), At.GetLocation());
 	Art.Put("PlugholeWhirl", At, bEmpty ? FName("Whirl_Empty") : FName("Whirl_Loop"), When);
 	if (Wish.bToys) Art.Put("PlugholeToys", At, bEmpty ? FName("Toys_Empty") : FName("Toys_Loop"), When);
 	FVector Ear = At.GetLocation();

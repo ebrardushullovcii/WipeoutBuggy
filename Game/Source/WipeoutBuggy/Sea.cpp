@@ -205,8 +205,10 @@ void ASea::ShowShore()
 		High.SetNumUninitialized(W * H);
 		for (int32 i = 0; i < W * H; ++i) High[i] = Ground[i] + FeltAt - New->Level;
 		FindShore(High, New->Far);
+		// A river that has drowned doesn't run any more, and neither does one whose lake is gone.
+		const float Run = 1.f - FMath::SmoothStep(100.f, 300.f, FMath::Abs(New->Level - FeltAt));
 		New->Picture = static_cast<FFloat16Color*>(FMemory::Malloc(W * H * sizeof(FFloat16Color)));
-		for (int32 i = 0; i < W * H; ++i) New->Picture[i] = FFloat16Color(FLinearColor(High[i] * .01f, FMath::Clamp(New->Far[i], -20.f, 400.f), Currents[i].X, Currents[i].Y));
+		for (int32 i = 0; i < W * H; ++i) New->Picture[i] = FFloat16Color(FLinearColor(High[i] * .01f, FMath::Clamp(New->Far[i], -20.f, 400.f), Currents[i].X * Run, Currents[i].Y * Run));
 	});
 }
 

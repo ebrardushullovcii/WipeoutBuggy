@@ -12,6 +12,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "MovingWater.h"
 #include "RoundGame.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -237,7 +238,7 @@ float ACrowd::Nearest(const FSurfer& S, float Window) const
 	for (int32 i = From; i <= Until; ++i)
 	{
 		// Steps up to a metre and a half are just rough ground.
-		const float D = FVector2f::DistSquared(R.Points[i], S.Flat()) + FMath::Square(FMath::Max(FMath::Abs(High[i] - Z) - 150.f, 0.f) * 4.f);
+		const float D = FVector2f::DistSquared(R.Points[i], S.Flat()) + FMath::Square(FMath::Max(FMath::Abs(FMath::Max(High[i], AMovingWater::SwimZ) - Z) - 150.f, 0.f) * 4.f);
 		if (D < Best) { Best = D; At = i; }
 	}
 	return (float)At;
@@ -268,7 +269,8 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 	};
 	const float X = At.X / 100.f, Y = At.Y / 100.f;
 	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);
-	return FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j);
+	// Where the water is too deep to wade, they swim.
+	return FMath::Max(FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j), AMovingWater::SwimZ);
 }
 
 void ACrowd::FillCells()
@@ -1019,6 +1021,7 @@ void ACrowd::Draw(float Dt)
 		FQuat Turn(FRotator(0, S.Yaw, 0));
 		FVector At = S.Pos;
 		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, ADamFinale::FloodZ); // on their boards while the lake is back
+		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, (double)(S.Info->bHuntsCar ? AMovingWater::GooseZ : AMovingWater::SwimZ)); // geese swim on top
 		At.Z += FCrowdHop::Lift(S, Now); // on the moon, and when the bass drops
 		if (S.Tilt != 0.f) Turn = Turn * FQuat(FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 		// These clips turn around the middle of the body, the others stand on the ground.

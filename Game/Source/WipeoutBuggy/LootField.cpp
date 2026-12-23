@@ -84,7 +84,7 @@ void ALootField::PlanWave(int32 Count)
 void ALootField::Drop(const FVector& At, bool bJump)
 {
 	FChest C;
-	C.At = At; C.Born = Now(); C.bJump = bJump;
+	C.At = At; C.Floor = At.Z; C.Born = Now(); C.bJump = bJump;
 	const int32 Place = bJump ? Places.IndexOfByPredicate([&](const FTransform& P) { return P.GetLocation().Equals(At, 50.); }) : INDEX_NONE;
 	C.bGold = Hard.IsValidIndex(Place) && Hard[Place];
 	C.Stay = StaySeconds > 0.f ? StaySeconds : Round->Rule("ChestSeconds");
@@ -112,6 +112,8 @@ void ALootField::Advance(float Dt)
 	const double T = Now();
 	while (Plan.Num() && T >= Plan[0].At) { const int32 P = Plan[0].Place; Plan.RemoveAt(0); if (Places.IsValidIndex(P)) Drop(Places[P].GetLocation(), true); }
 	const ABuggyPawn* Car = Round->Car();
+	const double Water = ADriveMap::WaterAt(GetWorld());
+	for (FChest& B : Boxes) B.At.Z = FMath::Max(B.Floor, Water);
 	if (!Car) return;
 	const FVector C = Car->GetActorLocation();
 	AFxField* Fx = Round->Fx();

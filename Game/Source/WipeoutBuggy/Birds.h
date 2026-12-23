@@ -36,7 +36,7 @@ public:
 
 private:
 	enum class EMood : uint8 { Circle, Land, Sit, Burst };
-	struct FPerch { FVector At; int32 Group = 0; bool bWater = false; int32 By = -1; };
+	struct FPerch { FVector At; int32 Group = 0; bool bWater = false; int32 By = -1; bool bSways = false; };
 	struct FFlock { FVector Middle; float Radius = 2000.f, Turn = 1.f, Clock = 0.f; TArray<int32> Perches; };
 	struct FBird
 	{
@@ -49,6 +49,9 @@ private:
 	};
 
 	void FindPerches();
+	/** Whether somebody could sit there now. Places on the water and on ships only count while it stands as it did at the start. */
+	bool Dry(const FPerch& P) const;
+	float Began = 0.f;
 	void Fly(FBird& B, const FVector& Want, float Speed, float Agile, float Dt);
 	void Leave(FBird& B, const FVector& From);
 

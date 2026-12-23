@@ -27,6 +27,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
+#include "MovingWater.h"
 #include "PuffField.h"
 #include "Sea.h"
 #include "TunePanel.h"
@@ -558,6 +559,7 @@ void ABuggyPawn::Recover(const TCHAR* Why)
 	while (Safe.Num() > 1 && Now - Safe.Last().Time < 1.f) Safe.Pop();
 	const bool bAgain = Now - LastRecovery < 5.f;
 	LastRecovery = Now;
+	Safe.RemoveAll([this](const FSafeSpot& S) { return S.Where.Z - Shape->HullHeight < AMovingWater::DryZ; }); // the water may have come up since
 	if (Safe.Num() && !bAgain)
 	{
 		const FSafeSpot Spot = Safe.Pop();

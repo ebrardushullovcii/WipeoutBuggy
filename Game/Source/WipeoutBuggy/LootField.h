@@ -12,6 +12,8 @@ class ARoundGame;
 struct FChest
 {
 	FVector At = FVector::ZeroVector;
+	/** What it lies on. It floats when the water is higher. */
+	double Floor = 0;
 	float Yaw = 0;
 	/** On the crowd's clock. */
 	double Born = 0, Until = 0;
