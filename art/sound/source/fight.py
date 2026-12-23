@@ -380,6 +380,31 @@ def bobrun(m, dur):
     for s in _groups(m, 6.0, dur, 2.5): m.play(("slide_score", "slide_judge_sneeze")[int(m.r.integers(2))], s, 0, .02, "slip and slide")
 
 
+def _evolved(loops=(), often=(), rare=()):
+    """A mini evolution. loops: names. often, rare: (name, every how many seconds, how many at once)."""
+    def play(m, dur):
+        fam = play.family
+        for n in loops: m.loop(n, 1, dur - 1, m.r.uniform(-.4, .4), .08, fam)
+        for n, every, count in (*often, *rare):
+            for s in _groups(m, every, dur, .6 + .3 * every):
+                for b in range(count): m.play(n, s + .13 * b, m.r.uniform(-.6, .6), m.r.uniform(.04, .16), fam)
+    return play
+
+
+EVOLVED = {
+    "dinosaur boots": _evolved(often=[("boots_step", .6, 1)], rare=[("boots_drop", 6, 1), ("boots_leave", 6, 1)]),
+    "angry palm": _evolved(often=[("palm_throw", .9, 2)], rare=[("palm_grow", 2.9, 2), ("palm_leave", 5, 1), ("palm_grumble", 4, 1)]),
+    "joyride": _evolved(["joyride_loop"], [("joyride_scoop", 2.4, 1), ("joyride_tip", 3.4, 1)]),
+    "walkabout": _evolved(["walkabout_loop"], [("walkabout_gulp", 2.2, 1)], [("walkabout_rise", 8, 1), ("walkabout_leave", 8, 1)]),
+    "finders keepers": _evolved(often=[("thief_grab", 1.1, 3), ("thief_victim", 1.3, 1)], rare=[("thief_drop", 2, 1), ("thief_board", 2, 1)]),
+    "wobbly tower": _evolved(["wobbly_loop"], rare=[("wobbly_build", 6, 1), ("wobbly_snap", 2.5, 1), ("wobbly_fall", 6, 1)]),
+    "frying pan": _evolved(["pan_sizzle_loop"], rare=[("pan_closes", 7, 1), ("pan_butter_drop", 7, 1), ("pan_butter_melt", 7, 1)]),
+    "walkies": _evolved(["fluffy_loop"], [("fluffy_lead", 1.1, 1), ("fluffy_bark", 2.2, 1)], [("fluffy_appear", 9, 1), ("fluffy_shake", 9, 1)]),
+    "sticky ball": _evolved(["sticky_loop"], [("sticky_stick", .4, 1)], [("sticky_full", 5, 1), ("sticky_burst", 5, 1)]),
+    "dizzy board": _evolved(["dizzy_loop"], [("dizzy_blown", .7, 2)], [("dizzy_unfold", 2.4, 1), ("dizzy_sick", 2.4, 1)])}
+for _n, _f in EVOLVED.items(): _f.family = _n
+
+
 WEAPONS = {"personal wave": personal_wave, "shark pack": shark_pack, "beach ball": beach_ball, "coconut mortar": coconut_mortar,
            "duck army": duck_army, "boomerang": boomerang, "whale": whale, "tornado": tornado, "bubble blower": bubbles_,
            "meteor landing": meteor, "fire trail": fire, "loud speakers": speakers, "disco ball": disco, "harpoon": harpoon, "octopus": octopus,
@@ -390,6 +415,7 @@ NEW = ("inflatable flamingo", "saw wheels", "frost exhaust", "laser headlights",
 SUPERS = {"pinball": pinball, "tsunami": tsunami, "sharknado": sharknado, "meteor shower": shower, "fire tornado": fire_tornado, "nuclear ducks": nuke, "kraken": kraken, "dance floor": dance,
           "alien abduction": abduction, "flamingo blender": ballet, "ghost army": army, "storm grid": storm, "crab bombers": bombers, "slip and slide": bobrun}
 WEAPONS.update(SUPERS)
+WEAPONS.update(EVOLVED)
 
 
 def background(m, dur, music=("1_groove", "2_drive", "3_tune", "4_wild")):
@@ -457,11 +483,13 @@ def trial(names):
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     r = rng("combos")
-    normal, supers = [n for n in WEAPONS if n not in SUPERS], list(SUPERS)
+    normal, supers = [n for n in WEAPONS if n not in SUPERS and n not in EVOLVED], list(SUPERS)
     names = list(WEAPONS)
     combos = [tuple(r.choice(normal, 6, replace=False)) for _ in range(9)]                       # six normal ones
     combos += [tuple(supers[k:k + 2]) + tuple(r.choice(normal, 4, replace=False)) for k in range(0, len(supers), 2)]      # two super weapons and four normal ones
     combos += [("personal wave", "UFO", "drain", "seagulls", "crab crew", "tornado"), NEW[:6], NEW[2:], ("inflatable flamingo", "saw wheels", "ghost cars", "roof tower", "kraken", "dance floor")]
+    e = list(EVOLVED)                                              # six evolved ones, and evolved ones next to normal ones and super weapons
+    combos += [tuple(e[:6]), tuple(e[4:]), tuple(e[::2]) + ("shark pack",), tuple(e[1::2]) + ("storm grid",)]
     part = os.environ.get("PART")                                  # PART=0/3: only every third set, to run several at once
     want = sys.argv[1:]                                            # only sets with these
     combos = [c for c in combos if not want or any(w in n for w in want for n in c)]

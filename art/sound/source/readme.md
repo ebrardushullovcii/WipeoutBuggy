@@ -72,6 +72,21 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Meteor shower | Deep wooden cracks | In groups of five |
 | Nuclear ducks | Three gulps going up, then a soft boom | In groups of six |
 
+**Mini evolutions** keep the place of their weapon and are quieter than the super weapons. Their loops replace the loop of the weapon, the notes say which. `evolve` is the one short jingle for all of them.
+
+| Evolution | Its place | Rhythm |
+|---|---|---|
+| Dinosaur Boots | Wet rubber, 90 to 300 Hz | Every 0.6 s |
+| Angry Palm | Grumbling, 300 to 700 Hz | Every 1 s |
+| Joyride | The UFO's hum with wind and a scarf | Long |
+| Walkabout | Lips and bath water, 150 to 500 Hz | Long |
+| Finders Keepers | A gull's laugh and an angry kettle, 900 Hz to 1.7 kHz | Every 1 s |
+| Wobbly Tower | Creaking and small feet, 500 Hz to 2 kHz | Long |
+| Frying Pan | Sizzling, 2 to 4 kHz | Long |
+| Walkies | A growl, 100 to 500 Hz | Long |
+| Sticky Ball | Chewing gum, 300 to 900 Hz | Long |
+| Dizzy Board | Chopped wind, 500 Hz to 1.5 kHz | Long |
+
 Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
 
 ## Music in the game
@@ -201,9 +216,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py`, `weapons3.py`, `king.py`, `finds.py`, `supers3.py`, `supers4.py`, `finale.py`, `evolutions.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `ride.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `page.py` | Demo mixes, page and tables |
