@@ -823,6 +823,7 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetNumberField(TEXT("peak"), N.Peak);
 	R->SetNumberField(TEXT("car_damage"), R1(N.CarDamage));
 	R->SetNumberField(TEXT("tower_damage"), R1(N.TowerDamage));
+	R->SetNumberField(TEXT("item_damage"), R1(N.ItemDamage));
 	R->SetNumberField(TEXT("car_lost"), R1(N.CarLost));
 	R->SetNumberField(TEXT("tank_lost"), R1(N.TankLost));
 	R->SetObjectField(TEXT("tank_lost_by"), Since(N.TankBy, {})); R->SetObjectField(TEXT("car_lost_by"), Since(N.CarBy, {}));

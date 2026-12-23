@@ -193,6 +193,8 @@ private:
 	void ResultWon(Sign::FPainter& P);
 	void ResultLost(Sign::FPainter& P);
 	void ResultEndless(Sign::FPainter& P);
+	/** What Grandpa and the goat did, in a line of its own. Nothing when neither was thrown at anybody. */
+	float Thrown(const Sign::FPainter& P, FVector2f At, float Width) const;
 	void Stay();
 	void Frames(const Sign::FPainter& P) const;
 

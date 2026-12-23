@@ -78,9 +78,10 @@ void AEndless::SetNum(FName Name, float To)
 void AEndless::NewRound()
 {
 	Serial = Round->Serial;
-	Marks.Reset(); Sparks.Reset(); Shows.Reset(); Places.Reset(); Swaps.Reset(); Looks.Reset();
-	// A saved round brings its towers and their worth before this. Only those of the last round go.
+	Marks.Reset(); Sparks.Reset(); Shows.Reset(); Places.Reset(); Swaps.Reset();
+	// A saved round brings its towers, their worth and their looks before this. Only those of the last round go.
 	for (auto It = Worth.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
+	for (auto It = Looks.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
 	Shout = FReactionShout(); Seen = 0; LastReaction = -100; Tidied = 0; Trying = EReaction::Num;
 	ReadTables();
 	if (Panel) Panel->Open(false);
@@ -211,7 +212,7 @@ bool AEndless::Move(ATowerActor& T, int32 Site)
 	if (!CanSwap() || !Round->Towers.Contains(&T) || !Round->Map().Sites.IsValidIndex(Site) || Round->TowerAt(Site) || MergedTowers::IsMerged(T)) return false;
 	const FTowerSite& S = Round->Map().Sites[Site];
 	const FName Kind = T.Info->Name;
-	if (Round->IsCrowded(Site, Kind) || !TowerFit::Fits(*Round, S, Kind) || !ADamFinale::IsDry(*Round, Site)) return false;
+	if (Round->IsCrowded(Site, Kind, &T) || !TowerFit::Fits(*Round, S, Kind) || !ADamFinale::IsDry(*Round, Site)) return false;
 	if (ATowerActor* Whole = MergedTowers::Whole(*Round, T)) MergedTowers::Split(*Round, *Whole);
 	// A new one takes its place in the list. Ramps, blocks on slopes and people of their own don't come along when a tower is only pushed somewhere else.
 	ATowerActor* New = Round->GetWorld()->SpawnActor<ATowerActor>(ATowerActor::StaticClass(), Round->Stand(Site, Kind));

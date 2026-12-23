@@ -2,6 +2,7 @@
 #include "MergedTowers.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "ClamAct.h"
 #include "Endless.h"
 #include "FxField.h"
 #include "GameData.h"
@@ -134,7 +135,7 @@ namespace MergedTowers
 		ATowerActor* Other = nullptr;
 		FMergeInfo Becomes;
 		const int32 Cost = Price(Round);
-		if (!Offered(Round, Tower, Other, Becomes) || Round.Xp < Cost || !Merge(Round, Tower, *Other)) return false;
+		if (!Offered(Round, Tower, Other, Becomes) || FClam::Purse(Round) < Cost || !Merge(Round, Tower, *Other)) return false;
 		Round.Xp -= Cost;
 		if (AEndless* Endless = AEndless::Of(&Round)) Endless->AddWorth(Tower, Cost); // comes back when this half is sold
 		++Round.News.Paid;
@@ -302,7 +303,8 @@ void FMergedAct::End()
 		Tower->SetActorTransform(Home[i], false, nullptr, ETeleportType::TeleportPhysics);
 		TInlineComponentArray<UStaticMeshComponent*> Meshes(Tower);
 		for (UStaticMeshComponent* M : Meshes) if (M->GetStaticMesh() && M->GetStaticMesh()->GetName().Contains(TEXT("_Col_"))) M->SetWorldTransform(FTransform(Home[i].GetRotation(), Home[i].GetLocation()), false, nullptr, ETeleportType::TeleportPhysics);
-		Tower->ShowTiers(Tower->Tier[0], Tower->Tier[1]);
+		const FIntPoint Look = AEndless::LookOf(&R, *Tower); // there are no shapes for two long paths
+		Tower->ShowTiers(Look.X, Look.Y);
 	}
 }
 

@@ -336,6 +336,8 @@ namespace ItemsPage
 		P.Switch(TEXT("Throwing"), "ItemsOn", [] { return AItemThrower::bInGame; }, [](bool b) { AItemThrower::bInGame = b; });
 		P.Switch(TEXT("Grandpa and the goat do their thing. Off: they only lie there"), "ItemsReal", [] { return AItemThrower::bReal; }, [](bool b) { AItemThrower::bReal = b; });
 		P.Action(TEXT("Fill both up"), [I] { if (AItemThrower* T = I()) T->Fill(); }, [I] { const AItemThrower* T = I(); return T ? FString::Printf(TEXT("%d and %d ready"), T->Left(0), T->Left(1)) : FString(); });
+		P.Action(TEXT("40 more hits, for their line at the end of the round"), [Me] { if (const ARoundController* C = Cast<ARoundController>(Me->World()->GetFirstPlayerController()); C && C->GetRound()) C->GetRound()->News.ItemHits += 40; },
+			[Me] { const ARoundController* C = Me->World() ? Cast<ARoundController>(Me->World()->GetFirstPlayerController()) : nullptr; return C && C->GetRound() ? FString::Printf(TEXT("%d so far"), C->GetRound()->News.ItemHits) : FString(); });
 		P.Choice(TEXT("Ready again by itself"), "ItemAgain", [] { TArray<FString> O; for (const float S : Pauses) O.Add(S < 0.f ? FString(TEXT("Only with a new wave")) : S == 0.f ? FString(TEXT("Right away")) : FString::Printf(TEXT("After %.0f s"), S)); return O; },
 			[] { for (int32 k = 0; k < UE_ARRAY_COUNT(Pauses); ++k) if (AItemThrower::Again == Pauses[k]) return k; return 0; }, [](int32 k) { AItemThrower::Again = Pauses[FMath::Clamp(k, 0, (int32)UE_ARRAY_COUNT(Pauses) - 1)]; });
 		P.Number(TEXT("How many per wave"), TEXT(""), "ItemsPerWave", 1, 1, 10, 0, [] { return AItemThrower::PerWave; }, [I](double V) { AItemThrower::PerWave = FMath::RoundToInt(V); if (AItemThrower* T = I()) T->Fill(); }).Starts(1);

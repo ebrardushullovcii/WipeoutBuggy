@@ -178,6 +178,40 @@ void AFinds::NewRound()
 	AddUp();
 }
 
+FFindsKept AFinds::Kept() const
+{
+	FFindsKept K;
+	if (Serial != Round->Serial) return K; // nothing has happened yet
+	K.bDuck = bDuckPaid; K.bCastle = bCrowned; K.bLeap = bLeapPaid; K.bFished = bFished;
+	// Whoever leaves in the middle of the first spin may spin again. After the blessing the curse is still to come.
+	K.Wheel = Wheel == EWheel::Waits || Wheel == EWheel::FirstSpin ? 0 : Wheel == EWheel::Curses || Wheel == EWheel::Done ? 2 : 1;
+	if (AllFields.IsValidIndex(Blessing)) K.Blessing = AllFields[Blessing].Name;
+	if (AllFields.IsValidIndex(Curse)) { K.Curse = AllFields[Curse].Name; K.CurseEnds = CurseEnds; }
+	for (const EPay What : Due) K.Due.Add(int32(What));
+	if (GiftAt > 0. || Gift.Num()) K.Due.Add(int32(EPay::Tower));
+	return K;
+}
+
+void AFinds::PutBack(const FFindsKept& K)
+{
+	NewRound();
+	if (K.bDuck) { Duck = EDuck::Swims; DuckSince = Now(); bDuckPaid = true; }
+	bCrowned = K.bCastle; bLeapPaid = K.bLeap; bFished = K.bFished;
+	const auto Field = [](FName Name) { return Name.IsNone() ? INDEX_NONE : AllFields.IndexOfByPredicate([Name](const FWheelField& F) { return F.Name == Name; }); };
+	Blessing = Field(K.Blessing); Curse = Field(K.Curse); CurseEnds = K.CurseEnds;
+	if (K.Wheel) Set(K.Wheel == 1 ? EWheel::Blesses : EWheel::Done);
+	for (const int32 What : K.Due) if (What >= 0 && What <= int32(EPay::Weapon)) Pay(EPay(What));
+	AddUp();
+}
+
+bool AFinds::IsGift(const ATowerActor& T, float& Bar) const
+{
+	const FGift* G = Gift.FindByPredicate([&T](const FGift& X) { return X.Tower.Get() == &T; });
+	if (!G || !T.bFree) return false;
+	Bar = G->Bar;
+	return true;
+}
+
 void AFinds::Refill()
 {
 	Duck = EDuck::Nest; bDuckPaid = false;

@@ -29,10 +29,14 @@ The part about towers below was written after the first real build of `next`, so
 | Merged towers | The two inside are saved, and which one was first, because that decides which way the merged one looks. Then they merge again. A wide base is measured again on the ground |
 | Both paths past tier 2, in endless | Both, and which one the tower looks like. What F1 says about both paths doesn't matter for towers that stand already |
 | Knocked out, health, XP bar, free upgrade | As they were |
+| Clamantha's vault, Whistler's rescue | The XP in it, and the wave from which he rescues again |
+| What a merge cost and a coupon saved | Counts when the tower is sold |
+
+**The finds** give what they have to give once per round: the duck, the castle, the leap, the fishing and the wheel. What was won and not handed out yet comes back, and so do the wheel's blessing and curse.
 
 A map's own list of waves comes back too: the save has the name of the list, and the map says which one that is there.
 
-**Not saved:** the undo of the last swap and which reactions you have seen in endless, the XP Clamantha keeps in her vault, whether the lifeguard has used his rescue, and free places where a tower was sold.
+**Not saved:** the undo of the last swap and which reactions you have seen in endless, and free places where a tower was sold.
 
 ## The files
 
