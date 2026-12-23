@@ -211,11 +211,13 @@ def limbs(M):
         m.lathe(S, d, [(.38, 1.0), (.4, 1.07), (.52, 1.07), (.54, 1.0)], M['orange'], 18)
         out.append(put(m.build('PG_%s_Sleeve%s' % ('S012' if s > 0 else 'S01', t)), 'arm_1' + t))
         q = lambda x, y, z: V((s * (x + .28), y, z)); pr = [('+', cone(q(2.95, -7.98, 3.0), q(2.45, -8.1, 2.95), .42, .52), 0), ('+', ell(q(2.2, -8.12, 2.92), (.52, .52, .68)), .2)]; ws = [('paw' + t, pr[0][1]), ('paw' + t, pr[1][1])]
-        for i in range(4): z = 3.42 - .33 * i; f = chain([q(2.12, -8.42, z), q(1.78, -8.72, z), q(1.36, -8.68, z + .02 * (1.5 - i))], [.2, .215, .19], .05); pr.append(('+', f, .06)); ws.append(('finger.R' if s < 0 and i == 0 else 'paw' + t, chain([q(1.9, -8.6, z), q(1.36, -8.68, z)], [.2, .19])))
+        for i in range(4): z = 3.42 - .33 * i; f = chain([q(2.12, -8.42, z), q(1.78, -8.72, z), q(1.36, -8.68, z + .02 * (1.5 - i))], [.2, .215, .19], .05); pr.append(('+', f, .06)); ws.append(('paw' + t, chain([q(1.9, -8.6, z), q(1.36, -8.68, z)], [.2, .19])))
         f = chain([q(2.3, -7.95, 3.4), q(2.0, -7.95, 3.95), q(1.55, -7.98, 4.12)], [.24, .22, .18], .05); pr.append(('+', f, .1)); ws.append(('paw' + t, f))
         o = solid_('PG_S012_Paw' + t, pr, 1250, M['paw'], .045); soft(o, ws, .1); out.append(o); m = Mesh()
         for i in range(4): z = 3.42 - .33 * i; m.ball(q(1.25, -8.76, z), (.13, .1, .1), M['light'], 7, 4)      # nails
-        n = len(m.v) // 4; k = np.r_[np.ones(n), np.zeros(3 * n)]; o = m.build('PG_S012_Nails' + t); put(o, {'finger.R': k, 'paw.R': 1 - k} if s < 0 else 'paw' + t); out.append(o)
+        out.append(put(m.build('PG_S012_Nails' + t), 'paw' + t))
+        if s < 0:      # one moment, please: a big finger that only comes out of the fist for that
+            o = solid_('PG_S012_Finger.R', [('+', chain([(-2.2, -8.42, 3.2), (-2.2, -8.46, 4.1), (-2.17, -8.42, 5.3)], [.40, .37, .40], .12), 0), ('+', ell((-2.2, -8.46, 4.3), (.42, .43, .28)), .15)], 260, M['paw'], .05); out.append(put(o, 'finger.R')); m = Mesh(); m.ball((-2.17, -8.75, 5.38), (.25, .12, .3), M['light'], 8, 5); out.append(put(m.build('PG_S012_FingerNail.R'), 'finger.R'))
         # legs and moon boots
         H, A = flip(HIP, s), flip(ANK, s); o = solid_('PG_S012_Leg' + t, [('+', cone(H + (H - A) * .4, A, 1.0, .62), 0)], 260, M['fur'], .09); out.append(put(o, 'leg' + t)); T = Matrix.Rotation(s * .28, 3, 'Z'); g = lambda x, y, z: A + T @ V((x, y, z)); Rt = Matrix.Rotation(s * .28, 3, 'Z')
         o = solid_('PG_S012_Boot' + t, [('+', cone(g(0, .1, .25), g(0, 0, -.15), .74, .74), 0), ('+', ell(g(0, -.75, -.3), (.78, 1.0, .6), Rt), .3), ('+', ell(g(0, -.1, -.35), (.72, .8, .5), Rt), .2), ('&', lambda P, z=A.z - .72: F(z) - P[2], .05)], 700, M['white'], .06); m = Mesh(); outline = lambda k, z: [(g(cos(a) * .8 * k, -.5 + sin(a) * 1.3 * k, z)) for a in [tau * i / 20 for i in range(20)]]

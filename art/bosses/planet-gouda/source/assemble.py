@@ -177,9 +177,9 @@ def finished_parts():
 
 # ------------------------------------------------------------------ three distances
 NAMES = {'S012': 'Body', 'S01': 'Suit', 'S0': 'Things', 'S12': 'Plasters', 'S1': 'Things', 'S2': 'Holes', 'S3': 'Tiny'}      # what the parts of a step are joined into
-GONE = {1: ('Crumbs', 'Uvula', 'Nails', 'Face'), 2: ('Crumbs', 'Uvula', 'Nails', 'Face', 'Trim', 'Seams', 'TailBandage', 'HeadPlaster', 'Tongue', 'Lid', 'Leg')}
-KEEP = {1: {'Ball': .42, 'Tufts': .30, 'Vest': .42, 'Trim': .22, 'Eye.': .6, 'Lid': .5, 'Whiskers': .7, 'Holes': .34, 'Cheese': .5, 'Nose': .5, 'Brow': .6, 'Suit': .42, 'Mouse': .6, 'Ear.': .42, 'Flag': .5},
-        2: {'Ball': .125, 'Tufts': .055, 'Vest': .10, 'Eye.': .24, 'Whiskers': .25, 'Holes': .07, 'Cheese': .15, 'Nose': .2, 'Brow': .3, 'Boot': .09, 'Pack': .11, 'Helmet': .13, 'Ear.': .15, 'EarIn': .14, 'Moons': .2, 'Paw': .13, 'Teeth': .15, 'Flag': .25, 'Suit': .16, 'Mouse': .3}}
+GONE = {1: ('Crumbs', 'Uvula', 'Nails', 'Face'), 2: ('Crumbs', 'Uvula', 'Nails', 'FingerNail', 'Face', 'Trim', 'Seams', 'TailBandage', 'HeadPlaster', 'Tongue', 'Lid', 'Leg')}
+KEEP = {1: {'Finger.': .5, 'Ball': .42, 'Tufts': .30, 'Vest': .42, 'Trim': .22, 'Eye.': .6, 'Lid': .5, 'Whiskers': .7, 'Holes': .34, 'Cheese': .5, 'Nose': .5, 'Brow': .6, 'Suit': .42, 'Mouse': .6, 'Ear.': .42, 'Flag': .5},
+        2: {'Ball': .125, 'Tufts': .055, 'Vest': .10, 'Eye.': .24, 'Whiskers': .25, 'Holes': .07, 'Cheese': .15, 'Nose': .2, 'Brow': .3, 'Boot': .09, 'Pack': .11, 'Helmet': .13, 'Ear.': .15, 'EarIn': .14, 'Moons': .2, 'Paw': .13, 'Finger.': .2, 'Teeth': .15, 'Flag': .25, 'Suit': .16, 'Mouse': .3}}
 def islands(bm):
     seen = set(); out = []
     for v in bm.verts:

@@ -8,9 +8,9 @@ The last boss of the moon. She has eaten so much moon cheese that she's now a pl
 |---|---|---|
 | File | `planet-gouda.blend` | `gouda-props.blend` |
 | Size | The ball is 14 m, 17 m high with ears. With arms and tail 19 × 19 m | 2.5 to 3.9 m each, the crumbs are a 5 m strip |
-| Triangles near | 45,838 / 46,630 / 48,013 / 18,081 in steps 0 / 1 / 2 / 3 | 760 to 895 each |
-| From 35 m (LOD1) | 17,541 / 17,791 / 18,293 / 7,636 | |
-| From 80 m (LOD2) | 4,988 / 4,996 / 5,084 / 2,715 | |
+| Triangles near | 46,162 / 46,954 / 48,337 / 18,081 in steps 0 / 1 / 2 / 3 | 760 to 895 each |
+| From 35 m (LOD1) | 17,693 / 17,943 / 18,445 / 7,636 | |
+| From 80 m (LOD2) | 5,040 / 5,048 / 5,136 / 2,715 | |
 | Skeleton | `PG_Rig`, 44 bones, at most 3 per vertex | none |
 | Pictures | One material. Color, roughness/metal and normal map, 2048 each | One material. Color and roughness/metal, 1024 each |
 
@@ -45,7 +45,7 @@ Frames count from 1. Loops end on a copy of their first frame. Everything plays 
 | `Entrance` | 120 | Rises 18 m out of the ground like a new moon, ears folded. Eyes open on 67, ears pop up from 73, **burp on 99** |
 | `Inhale_In`, `Inhale_Loop` | 36, 20 loop | Leans back, then the mouth opens and ears, whiskers and helmet are pulled forward |
 | `Swallow` | 20 | Mouth shut on 4. Starts and ends on `Inhale_Loop` |
-| `Burp` | 66 | Follows `Inhale_Loop`. Full cheeks and one finger up on 1–33, **blast on 35**, then she's a little sorry |
+| `Burp` | 66 | Follows `Inhale_Loop`. Full cheeks and one big finger up from 8, it wags. **Blast on 35**, then she's a little sorry |
 | `Flat` | 40 | Pancake, **leaves the ground on 40**. The next clip is `Air` |
 | `Air` | 30, loop | Arms up, cheese in one paw, very happy |
 | `Land` | 36 | **Touches the ground on 2**, wobbles like jelly |
@@ -53,7 +53,7 @@ Frames count from 1. Loops end on a copy of their first frame. Everything plays 
 | `Float` | 90, loop | On her back without gravity. One foot looks for the ground, the cheese floats away |
 | `Attack` | 60 | Licks the tank first, then bites. **Hit on 38**, her nose is 10 m in front of her origin then |
 | `Stunned` | 60, loop | Small moons circle her head. They're hidden in every other clip |
-| `Wipeout` | 150 | **Hiccup on 20**, swells up until 60, **leaves on 64** and gets smaller until nothing is left |
+| `Wipeout` | 150 | **Hiccup on 20**, swells up until 60 and holds one finger up from 42, **leaves on 64** and gets smaller until nothing is left |
 | `Tiny_Land`, `Tiny_Loop` | 60, 60 loop | Step 3. The suit lands on 14, boots, helmet and pack follow, she peeks out and nibbles a crumb |
 
 `Inhale_In`, `Inhale_Loop`, `Swallow` and `Burp` meet in the same pose, so they fit in any order. So do `Flat`, `Air` and `Land`, and the three belly clips.
@@ -93,7 +93,7 @@ Every bone points to +Y in the rest pose, so its axes are the model's axes.
 | `belly` | Belly | Breathes, hiccups, swells |
 | `head`, `jaw`, `tongue`, `nose`, `cheek`, `eye`, `lid`, `brow`, `whiskers` | Face | `.L` and `.R` for the last five |
 | `ear_1`, `ear_2`, `arm_1`, `arm_2`, `paw`, `leg`, `foot` | Joints | `.L` is her left, +X |
-| `finger.R` | Right paw | One moment, please |
+| `finger.R` | Right paw | One moment, please. A big finger of its own above a closed fist, only out in `Entrance`, `Burp` and `Wipeout`. **Everywhere else it's scaled to 0.001,** so keep scale keys when importing |
 | `helmet`, `badge`, `pack`, `crown`, `cheese`, `moons` | Things on her | `crown` has the flag. Scale any of them to 0.001 to hide it |
 | `tail_1` to `tail_5` | Tail | |
 
@@ -127,8 +127,7 @@ In the pictures the ring has a radius of 12.5 m around the middle of the ball, i
 ## What isn't perfect
 
 - **Not tried in Unreal.** Only in Blender and through a GLB. Uneven scale on `squash` and `belly` is the first thing to check there.
-- **Steps 1 and 2 are a little over the 45,000** triangles, because the cheese holes are real holes.
-- **The burp finger** is one finger of a chunky paw. From far away it looks like a wave.
+- **Steps 0 to 2 are 1,200 to 3,300 triangles over the 45,000,** step 2 the most, because the cheese holes are real holes.
 - **In `Float`** the tail hangs up to 5.6 m under her origin, and in `Air` 2.7 m. Give her that much room.
 - **Soft things go through each other** a bit: fur through the zip, the wheel into the belly while she's flat.
 - **The ring surfer is a simple one**, not one of the game's surfers. He's only a few hundred triangles.
@@ -154,4 +153,4 @@ python shots.py lineup 100 28                    the pictures
 
 ## Decided by agents
 
-The idea, sizes, colors and clips come from the brief for Planet Gouda. These are our own: the flag MINE, ALL OF IT, the backpack with the gauge that's always hungry, the label MOON, OLD, 4.5 BILLION YEARS, stripes like a planet in her fur, the signs on the ring pieces and the strip of crumbs.
+The idea, sizes, colors and clips come from the brief for Planet Gouda. These are our own: the flag MINE, ALL OF IT, the backpack with the gauge that's always hungry, the label MOON, OLD, 4.5 BILLION YEARS, stripes like a planet in her fur, the signs on the ring pieces, the strip of crumbs and the finger before the last burp.
