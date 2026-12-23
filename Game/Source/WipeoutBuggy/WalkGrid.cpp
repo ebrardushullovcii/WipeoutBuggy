@@ -8,7 +8,7 @@ namespace
 {
 	constexpr float Wade = 90.f; // they walk through water up to their hips
 	constexpr float Ring = 80.f; // metres from the tank to the gates
-	const FIntPoint Next[8] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
+	const FIntPoint Steps8[8] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
 }
 
 // ---------------------------------------------------------------- one layer of squares
@@ -24,7 +24,7 @@ FVector2f FWalkGrid::FLayer::Middle(int32 i) const { return FVector2f(X0 + (i % 
 template <class F> void FWalkGrid::FLayer::Around(int32 i, F&& Do) const
 {
 	const int32 X = i % W, Y = i / W;
-	for (const FIntPoint& D : Next)
+	for (const FIntPoint& D : Steps8)
 	{
 		const int32 A = X + D.X, B = Y + D.Y;
 		if (A < 0 || B < 0 || A >= W || B >= H) continue;
