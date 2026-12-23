@@ -44,7 +44,7 @@ void AArsenal::Setup(ARoundGame* InRound)
 	Props.Setup(this);
 	LoadPlaces();
 	// Tests compare the weapons' new habits with the old ones.
-	if (FParse::Param(FCommandLine::Get(), TEXT("NewHabits"))) { bTastes = bBowling = bDucksHitBack = true; BallGrowth = 2.5f; }
+	if (FParse::Param(FCommandLine::Get(), TEXT("OldHabits"))) { bTastes = bBowling = bDucksHitBack = false; BallGrowth = 0.f; }
 	if (Round->Car()) Round->Car()->OnCarChanged.AddWeakLambda(this, [this] { LoadPlaces(); PlaceParts(); });
 	// The pictures on the loot signs, so the first chest opens without a hitch.
 	for (const FName Table : { FName("weapons"), FName("effects"), FName("super_weapons") }) for (const FDataRow& R : FGameData::Get().Table(Table).Rows) if (Table == FName("effects") || R.Flag("Ready")) Sign::Picture(FLootScreen::Icon(FName(*R.Cells[0])));

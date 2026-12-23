@@ -89,7 +89,7 @@ public:
 	// ---- from the F1 menu
 	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;
 	/** Every weapon picks its targets its own way. Off: whoever happens to be in reach, as it used to be. */
-	static inline bool bTastes = false;
+	static inline bool bTastes = true;
 	/** How big weapons look, all of them and one by one. 1 is what weapon_levels.csv says. */
 	static inline float SizeAll = 1.f;
 	static inline TMap<FName, float> SizeOf;
@@ -98,11 +98,11 @@ public:
 	/** 0: the personal wave as in weapon_levels.csv. 1: it comes less often and hits harder, to compare how that feels. */
 	static inline int32 WaveBeat = 0;
 	/** Whoever gets blown away takes others along. */
-	static inline bool bBowling = false;
+	static inline bool bBowling = true;
 	/** Ducks also burst when somebody hits the car. */
-	static inline bool bDucksHitBack = false;
+	static inline bool bDucksHitBack = true;
 	/** How much the beach ball grows for good with every 50 hits, in percent. */
-	static inline float BallGrowth = 0.f;
+	static inline float BallGrowth = 2.5f;
 	/** Fires even with nobody around, to look at the weapons in peace. */
 	static inline bool bAlways = false;
 	/** Which of the car parts and effects are left out of the picture. */
