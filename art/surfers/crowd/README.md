@@ -22,6 +22,7 @@ The bodies are the same size. Hair and hats make some up to 14 cm taller than th
 - `surfer-crowd.glb` holds 24 meshes named `surfer-<look>_LOD0` to `_LOD3`, one skeleton with the same 21 bones, **one material for everybody** and the 11 clips. GLBs are not in git: `blender -b -P source/export.py` writes it.
 - One shared 4096 colour picture and one 2048 roughness/metal picture replace six 2048 sets. The original surfer's own picture sits in the top left quarter, copied pixel for pixel with his corrected mouth. One 2048 × 1024 space is still free for a seventh look.
 - **Dealing looks:** when a surfer spawns, skip the looks of the 4 nearest surfers and take the rarest one left. It only happens once per surfer. Pure random, or a shuffled bag of six, still gives visible twins.
+- **Three more faces**, frozen, screaming and dizzy, are in [../faces](../faces/README.md): one small extra picture for all looks and maps.
 - **Distances** used in the pictures: LOD0 to 12 m, LOD1 to 30 m, LOD2 to 60 m, LOD3 beyond. Tune them in Unreal.
 - Start each surfer at a random point of the Run loop.
 - Use the original surfer's collision for everyone. Leave hair and hats out of it.

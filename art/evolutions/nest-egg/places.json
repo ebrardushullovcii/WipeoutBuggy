@@ -1,0 +1,68 @@
+{
+  "note": "Where BroodNest goes for each place of DuckDispenser in the car's own list, in car space, metres. She is always there with the gumball machine. also_blocked_by: parts and their places that only get in her way, on top of blocked_by of the gumball machine. It counts in both directions.",
+  "hero-buggy": [
+    {"place": 1, "name": "Right rear fender", "at": [-0.93, 1.2, 2.34], "turn_z": 180, "size": 0.8, "also_blocked_by": []}
+  ],
+  "monster-truck": [
+    {"place": 1, "name": "Bed rail, right", "at": [-1.1, 2.13, 3.36], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 2, "name": "Right front fender, back", "at": [-1.08, -0.84, 3.375], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 3, "name": "Left front fender, back", "at": [1.08, -0.84, 3.375], "turn_z": 180, "size": 0.8, "also_blocked_by": []}
+  ],
+  "ice-cream-truck": [
+    {"place": 1, "name": "Right rear fender", "at": [-1.14, 1.65, 2.705], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 2, "name": "Behind the spoon", "at": [0.0, 3.48, 1.57], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 3, "name": "Deck behind the seats", "at": [0.0, 1.81, 2.455], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 4, "name": "Left rear fender", "at": [1.14, 1.74, 2.705], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 5, "name": "Roof, middle", "at": [0.0, 0.6, 3.355], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 6, "name": "Left front fender", "at": [1.03, -1.42, 2.375], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 7, "name": "Right front fender", "at": [-1.03, -1.42, 2.375], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 8, "name": "Hood", "at": [0.0, -0.94, 2.405], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Tuba 6", "PinballMachine 1"]}
+  ],
+  "tow-truck": [
+    {"place": 1, "name": "Right hip", "at": [-1.14, 1.68, 2.86], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Cat 3", "MumPhone 4"]},
+    {"place": 2, "name": "Tail step", "at": [1.28, 3.0, 1.68], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Mortar 4", "Flamingo 2", "Cat 2", "IroningBoard 2", "RexMortar 3", "KrakenKennel 4"]},
+    {"place": 3, "name": "Left hip", "at": [1.14, 1.68, 2.86], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Cat 2", "JudgeDesk 2"]},
+    {"place": 4, "name": "Left corner", "at": [1.42, 2.58, 2.69], "turn_z": 180, "size": 0.8, "also_blocked_by": ["MumPhone 1"]},
+    {"place": 5, "name": "Right corner", "at": [-1.3, 2.58, 2.69], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 6, "name": "Roof", "at": [0.0, 0.06, 3.455], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 7, "name": "Left front fender", "at": [1.02, -1.52, 2.72], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 8, "name": "Right front fender", "at": [-1.02, -1.52, 2.72], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 9, "name": "Hood", "at": [0.0, -1.27, 2.65], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Tuba 6", "RexMortar 5", "CrabTower 5"]}
+  ],
+  "motorcycle": [
+    {"place": 1, "name": "Tail rack", "at": [-0.01, 1.842, 1.939], "turn_z": 180, "size": 0.496, "also_blocked_by": []},
+    {"place": 2, "name": "Low rack", "at": [-0.01, 1.862, 1.139], "turn_z": 180, "size": 0.496, "also_blocked_by": ["ChumBucket 1", "ChumBucket 9", "BeachBlaster 1", "BeachBlaster 9", "Mortar 1", "Mortar 9", "Catcher 1", "Catcher 9", "WhaleSignal 1", "WhaleSignal 9", "Washer 1", "Washer 9", "Tuba 1", "Tuba 8", "Rex 1", "Rex 9", "Speakers 1", "Speakers 9", "Podium 1", "Podium 9", "Kennel 1", "Kennel 9", "Octopus 1", "Octopus 9", "Arcade 1", "Arcade 9", "Tub 1", "Tub 9", "FryBox 1", "FryBox 9", "Toolbox 1", "Toolbox 9", "Flamingo 1", "Flamingo 9", "Snowman 1", "Snowman 9", "Coffin 8", "Cat 1", "Cat 9", "IroningBoard 1", "IroningBoard 9", "BabySeat 1", "BabySeat 9", "PinballMachine 1", "PinballMachine 3", "SharkWasher 1", "SharkWasher 9", "RexMortar 1", "RexMortar 9", "KrakenKennel 1", "KrakenKennel 9", "DJBooth 1", "DJBooth 9", "NightShift 1", "NightShift 9", "LaserCat 1", "LaserCat 9", "MumPhone 8", "MumPhone 9", "CrabTower 1", "CrabTower 9", "JudgeDesk 1", "MusicBlender 1", "MusicBlender 9"]},
+    {"place": 3, "name": "Left side rack", "at": [0.99, 0.722, 1.499], "turn_z": 180, "size": 0.496, "also_blocked_by": ["WaveTaps 2", "Speakers 5", "Snowman 5", "Coffin 4", "Cat 5", "JudgeDesk 5"]},
+    {"place": 4, "name": "Right side rack", "at": [-1.01, 0.722, 1.499], "turn_z": 180, "size": 0.496, "skip": "touches nana-nitro, lucky-lou", "also_blocked_by": ["WaveTaps 2", "Speakers 6", "Snowman 6", "Coffin 5", "Cat 6", "JudgeDesk 6"]},
+    {"place": 5, "name": "Left rear rack", "at": [0.99, 1.362, 1.499], "turn_z": 180, "size": 0.496, "also_blocked_by": []},
+    {"place": 6, "name": "Right rear rack", "at": [-1.01, 1.362, 1.499], "turn_z": 180, "size": 0.496, "also_blocked_by": []},
+    {"place": 7, "name": "Left front rack", "at": [0.79, -0.318, 1.159], "turn_z": 180, "size": 0.496, "also_blocked_by": []},
+    {"place": 8, "name": "Right front rack", "at": [-0.81, -0.318, 1.159], "turn_z": 180, "size": 0.496, "also_blocked_by": []},
+    {"place": 9, "name": "Shelf", "at": [-0.01, 2.022, 2.659], "turn_z": 180, "size": 0.496, "also_blocked_by": []}
+  ],
+  "shopping-cart": [
+    {"place": 1, "name": "Rim crate, right", "at": [-1.09, 1.4, 3.2], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Mortar 21", "Mortar 23", "Tuba 18", "Flamingo 18", "RexMortar 15", "RexMortar 17", "LaserCat 11"]},
+    {"place": 2, "name": "Rim crate, left", "at": [1.09, 1.4, 3.2], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Mortar 20", "Mortar 22", "Tuba 17", "Flamingo 17", "RexMortar 14", "RexMortar 16", "LaserCat 10", "CrabTower 11"]},
+    {"place": 3, "name": "Rear crate, right", "at": [-0.5, 3.1, 2.53], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Tuba 16", "SauceDancer 8"]},
+    {"place": 4, "name": "Rear crate, left", "at": [0.5, 3.1, 2.53], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Tuba 15", "HotSauce 8", "JudgeDesk 3"]},
+    {"place": 5, "name": "Front crate, right", "at": [-0.5, -2.7, 2.05], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 6, "name": "Front crate, left", "at": [0.5, -2.7, 2.05], "turn_z": 180, "size": 0.8, "also_blocked_by": ["JudgeDesk 8"]},
+    {"place": 7, "name": "Pallet, front", "at": [0.0, -0.24, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Speakers 3", "Coffin 6"]},
+    {"place": 8, "name": "Pallet, back", "at": [0.0, 1.02, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 9, "name": "Pallet, middle", "at": [0.0, 0.38, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Mortar 12", "Mortar 13", "HotSauce 15", "Speakers 2", "Speakers 6", "Speakers 7", "Flamingo 6", "SharkWasher 2", "SauceDancer 15", "KrakenKennel 9", "NightShift 11", "MumPhone 9", "MusicBlender 12"]},
+    {"place": 10, "name": "Pallet, front left", "at": [0.52, -0.27, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Mortar 9", "HotSauce 16", "Speakers 3"]},
+    {"place": 11, "name": "Pallet, front right", "at": [-0.52, -0.27, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Mortar 9", "Speakers 3", "Flamingo 3"]},
+    {"place": 12, "name": "Pallet, back left", "at": [0.52, 1.02, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": ["RexMortar 14"]},
+    {"place": 13, "name": "Pallet, back right", "at": [-0.52, 1.02, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": ["RexMortar 15"]},
+    {"place": 14, "name": "Rim crate, right", "at": [-1.09, 1.4, 3.2], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Mortar 21", "Mortar 23", "Tuba 18", "Flamingo 18", "RexMortar 15", "RexMortar 17", "LaserCat 11"]},
+    {"place": 15, "name": "Rim crate, left", "at": [1.09, 1.4, 3.2], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Mortar 20", "Mortar 22", "Tuba 17", "Flamingo 17", "RexMortar 14", "RexMortar 16", "LaserCat 10", "CrabTower 11"]},
+    {"place": 16, "name": "Rear crate, right", "at": [-0.5, 3.1, 2.53], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Tuba 16", "SauceDancer 8"]},
+    {"place": 17, "name": "Rear crate, left", "at": [0.5, 3.1, 2.53], "turn_z": 180, "size": 0.8, "also_blocked_by": ["Tuba 15", "HotSauce 8", "JudgeDesk 3"]},
+    {"place": 18, "name": "Front crate, right", "at": [-0.5, -2.7, 2.05], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 19, "name": "Front crate, left", "at": [0.5, -2.7, 2.05], "turn_z": 180, "size": 0.8, "also_blocked_by": ["JudgeDesk 8"]},
+    {"place": 20, "name": "Back pallet, left", "at": [0.5, 2.24, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 21, "name": "Back pallet, right", "at": [-0.5, 2.24, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 22, "name": "Back pallet, left", "at": [0.5, 2.24, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": []},
+    {"place": 23, "name": "Back pallet, right", "at": [-0.5, 2.24, 4.01], "turn_z": 180, "size": 0.8, "also_blocked_by": []}
+  ]
+}

@@ -9,7 +9,7 @@ namespace
 	constexpr float Wide = 730.f, Row = 33.f, Edge = 20.f;
 	// Where things sit on a line, from the panel's left edge.
 	constexpr float NameWide = 300.f, ValueRight = 402.f, SlideAt = 414.f, SlideWide = 166.f, LessAt = 590.f, MoreAt = 624.f, ResetAt = 662.f, Knob = 28.f;
-	const FLinearColor Changed = Hex(0x73E6FF), Quiet = Hex(0xFBF0D0, .55f), Dull = Hex(0x8C99A6);
+	const FLinearColor Changed = Hex(0x73E6FF), Quiet = Hex(0xFBF0D0, .55f), Track = Hex(0x3A5672), Dull = Hex(0x8C99A6);
 
 	void Fit(const FPainter& P, const FString& S, FVector2f At, float Room, float Px, const FLinearColor& C, EAlign Align = EAlign::Left)
 	{
@@ -92,7 +92,7 @@ void STuneView::Paint(FPainter& P, float High) const
 	Top = FMath::Clamp(Top, 0.f, Most);
 	const float Tall = From + Fits * Row + Foot;
 	Spots.Add({ ETunePart::Panel, 0, { 0, 0 }, { Wide, Tall } });
-	P.Fill({ 0, 0 }, { Wide, Tall }, FLinearColor(0.012f, 0.03f, 0.055f, 0.9f), 14);
+	P.Fill({ 0, 0 }, { Wide, Tall }, FLinearColor(0.012f, 0.03f, 0.055f, 0.95f), 14);
 
 	// ---- pages
 	for (const FTuneSpot& S : Tabs)
@@ -130,7 +130,7 @@ void STuneView::Paint(FPainter& P, float High) const
 			Fit(P, Now, { ValueRight, Y + 3 }, 88, 19, C, EAlign::Right);
 			const float At01 = FMath::Clamp((float)L.Where(), 0.f, 1.f), Mid = Y + Row * .5f;
 			const bool bHot = Under.Is(ETunePart::Slider, i) || Held.Is(ETunePart::Slider, i);
-			P.Fill({ SlideAt, Mid - 4 }, { SlideWide, 8 }, Empty, 4);
+			P.Fill({ SlideAt, Mid - 4 }, { SlideWide, 8 }, Track, 4);
 			P.Fill({ SlideAt, Mid - 4 }, { FMath::Max(SlideWide * At01, 6.f), 8 }, bOff ? Dull : bNew ? Changed : Quiet, 4);
 			P.Fill({ SlideAt + SlideWide * At01 - 7, Mid - 11 }, { 14, 22 }, bOff ? Dull : bHot ? Mustard : Cream, 5);
 			Spots.Add({ ETunePart::Slider, i, { SlideAt, Y }, { SlideWide, Row } });
@@ -143,21 +143,23 @@ void STuneView::Paint(FPainter& P, float High) const
 			const bool bOn = L.Get() > .5;
 			Fit(P, Now, { ValueRight, Y + 3 }, 80, 19, C, EAlign::Right);
 			const FVector2f S(58, 26), O(SlideAt, Y + 3.5f);
-			P.Fill(O, S, bOn ? Teal : Empty, 13);
+			P.Fill(O, S, bOn ? Teal : Track, 13);
 			P.Fill(O + FVector2f(bOn ? 35.f : 3.f, 3), { 20, 20 }, Under.Is(ETunePart::Value, i) ? Mustard : Cream, 10);
 			Spots.Add({ ETunePart::Value, i, O - FVector2f(100, 3.5f), { 164, Row } });
 		}
 		else if (L.Change)
 		{
 			// One of several: arrows to both sides, and the name between them takes the next one.
-			Fit(P, L.Name, { Edge, Y + 3 }, 258, 19, C);
-			const float Left = 290.f, Right = MoreAt + Knob;
+			Fit(P, L.Name.Replace(TEXT(" (Enter)"), TEXT("")), { Edge, Y + 3 }, 258, 19, C);
+			// Some also do something with what was picked. Those get a button for it.
+			const float Left = 290.f, Right = L.Press ? 552.f : MoreAt + Knob;
 			Button(ETunePart::Less, i, { Left, B }, { Knob, Knob }, TEXT("<"), 19, bOff);
 			Button(ETunePart::More, i, { Right - Knob, B }, { Knob, Knob }, TEXT(">"), 19, bOff);
 			const FVector2f O(Left + Knob + 4, B), S(Right - Left - Knob * 2 - 8, Knob);
-			P.Fill(O, S, Under.Is(ETunePart::Value, i) ? Hex(0x3B6288) : Navy, 7);
+			P.Fill(O, S, !L.Press && Under.Is(ETunePart::Value, i) ? Hex(0x3B6288) : Navy, 7);
 			Fit(P, Now, { O.X + S.X * .5f, Y + 3 }, S.X - 14, 18, C, EAlign::Center);
-			Spots.Add({ ETunePart::Value, i, O, S });
+			if (L.Press) Button(ETunePart::Value, i, { Right + 6, B }, { MoreAt + Knob - Right - 6, Knob }, TEXT("Do it"), 18);
+			else Spots.Add({ ETunePart::Value, i, O, S });
 		}
 		else if (L.Press)
 		{
@@ -189,7 +191,7 @@ void STuneView::Paint(FPainter& P, float High) const
 	if (Most > 0.f)
 	{
 		const float Long = Fits * Row, Part = FMath::Max(Long * Fits / Lines.Num(), 30.f);
-		P.Fill({ Wide - 15, From }, { 8, Long }, Empty, 4);
+		P.Fill({ Wide - 15, From }, { 8, Long }, Track, 4);
 		P.Fill({ Wide - 15, From + (Long - Part) * Top / Most }, { 8, Part }, Held.Part == ETunePart::Scroll || Under.Part == ETunePart::Scroll ? Mustard : Quiet, 4);
 		Spots.Add({ ETunePart::Scroll, 0, { Wide - 20, From }, { 20, Long } });
 	}
