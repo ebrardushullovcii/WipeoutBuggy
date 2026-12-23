@@ -51,7 +51,7 @@ A minimap shows the crowds, and arrows on the edge of the screen point to danger
 
 Weapons fire automatically. They only come from loot, where you pick 1 of 3.
 
-You can carry **6 weapons and 6 effects**. Two maxed weapons plus the right effect merge into a super weapon, which frees up a weapon slot.
+You can carry **6 weapons and 6 effects**. Weapons have 5 levels. Two maxed weapons plus the right effect merge into a super weapon, which frees up a weapon slot.
 
 ### Weapons
 
@@ -165,7 +165,7 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 - Every tier changes how the tower looks, with a big transformation at tiers 3 and 6. The smaller tiers should also be easy to tell apart from far away.
 - Two tier 6 towers side by side can merge into one huge tower with both powers. That's rare in a normal round, so it's mostly for endless mode.
 - Some big towers take more squares but do more.
-- Some surfers can knock out some towers. A knocked-out tower stops working until you repair it.
+- Some surfers can knock out some towers. A knocked-out tower stops working until you repair it: park next to it for a few seconds for free, or pause and pay XP from anywhere.
 
 **First towers**
 
@@ -226,7 +226,7 @@ There's no money. XP builds and upgrades towers, and never upgrades your car.
 
 - **Your XP:** a little from every kill, plus more from driving over drops. Spend it on any tower.
 - **Tower XP:** each tower fills its own bar by fighting, then gets a free upgrade.
-- **The choice:** wait for the free upgrade, or spend your own XP to get it sooner.
+- **The choice:** wait for the free upgrade, or spend your own XP to get it sooner. Paying resets the tower's own bar to zero, so you lose the progress it had. The upgrade screen has to make that clear.
 
 ## Enemies
 
@@ -290,6 +290,8 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 - **The water tank:** a character too. It wears swimming goggles, and the garage is its mouth. It cracks, leaks and cries as it takes damage, then bursts into a flood.
 - **Making models:** ready-made packs for trees, rocks and props, and custom work for cars, towers and surfers.
 
+**Screens:** the look and layout of all game screens are approved, including the rubber duck cursor. A title screen, pause menu and settings are still missing.
+
 ## Later
 
 - Car-only survival mode with no towers
@@ -305,7 +307,6 @@ Beach Buggy Racing's kind of theme, but modern and much higher quality: chunky s
 
 ## Still to decide
 
-- What repairing a tower costs, and whether you must drive to it
 - The two upgrade paths for the decoy and the towers you unlock later
 - What each pair of merged towers becomes
 - Each car's favorite ground, tower bonus and unique trick
