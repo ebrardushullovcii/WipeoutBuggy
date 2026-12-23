@@ -111,7 +111,7 @@ public:
 				if (!bHere) { Clip = "Ghost_Vanish"; Time = Gone; }
 				else if (Age < ClipSeconds(Names[i], "Ghost_Appear")) { Clip = "Ghost_Appear"; Time = Age; }
 				else if (const float Ago = float(T - P.Boo); Ago >= 0.f && Ago < 0.6f) { Clip = "Ghost_BooHoo"; Time = Ago; }
-				const FTransform At(OnSlope(P.At, P.Yaw) * FPropArt::Facing(0.f), P.At, FVector(Size));
+				const FTransform At(OnSlope(P.At, P.Yaw), P.At, FVector(Size));
 				Put(Names[i], At, Clip, Time, &P.Memo);
 				if (!bHere && Gone > 4.f / 30.f) continue; // nobody home
 				Put(P.Baby, FTransform(FQuat::Identity, FVector::ZeroVector, FVector(BabySize)) * Seat(Names[i], Clip, Time) * At, "Baby_Suck", FMath::Fmod(Clock() + 0.4f * i, FMath::Max(ClipSeconds(P.Baby, "Baby_Suck"), 0.1f)), &P.Kid);
