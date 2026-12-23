@@ -6,8 +6,8 @@
 
 A giant clam who is a bank. Her shell is her face, two big pearls are her eyes and the brass hinge is her hair. She keeps your XP on a red velvet cushion, wears satin gloves, and trusts nobody. She goes soft when she hears a coin.
 
-- **Base tower:** 14.5 m tall with the feather on her hat, 36,504 triangles
-- **Heaviest allowed mix:** Savings 2 + Loan shark 5, 69,504 triangles, and 69,984 with the biggest pile
+- **Base tower:** 14.5 m tall with the feather on her hat, 35,578 triangles
+- **Heaviest allowed mix:** Savings 2 + Loan shark 5, 68,578 triangles, and 69,852 with the biggest pile
 - **Tallest:** 25 m
 - **Units:** meters, Z up, front is -Y, origin on the ground in the middle
 - **Materials:** `M_Clam_Paint`, `M_Clam_Pearl` (inside of the shell, with a little light of its own), `M_Clam_Glow` (XP, neon, screens) and `M_Clam_Glass` (umbrella). All four use one 4096 px color map and one 2048 px map with roughness in green and metal in blue
@@ -32,23 +32,23 @@ The GLB files are not in Git. `build.py save` writes them again.
 
 | Savings | Looks like | Show | Hide | Triangles |
 |---|---|---|---|---:|
-| 1 | Long gloves: four white gloves on folding arms, each with a net | `S1_Arm_…`, `S1_Glove_…` | - | 44,384 |
-| 2 | Vault: a round steel vault door, 5 m across, with a spoked wheel | `S2_Vault`, `S2_Wheel` | - | 47,888 |
-| 3 | **Golden shell:** gold and open almost twice as wide, with a crown of seven giant golden cards | `S3_Shell`, `S3_Jaw`, `S3_Lid`, `S3_Hat`, `S3_Cards` | `CL_Shell`, `CL_Jaw`, `CL_Lid`, `CL_Hat` | 50,706 |
-| 4 | Coupons: a cash register as big as a car, with a strip of coupons down to the ground | `S4_Register`, `S4_Drawer`, `S4_Coupons` | - | 54,682 |
-| 5 | Umbrella: a see-through umbrella upside down, full of coins and XP | `S5_Umbrella`, `S5_Glass` | - | 62,306 |
-| 6 | **Dividend Day:** a fountain of three golden shells with XP running down. She sits on top in an evening gown | `S6_Fountain`, `S6_XP`, `S6_Falls`, `S6_Stars`, `S6_Gown` | `S3_Cards`, `S4_Register`, `S4_Drawer`, `S4_Coupons`, `S5_Umbrella`, `S5_Glass` | 66,272 |
+| 1 | Long gloves: four white gloves on folding arms, each with a net | `S1_Arm_…`, `S1_Glove_…` | - | 43,458 |
+| 2 | Vault: a round steel vault door, 5 m across, with a spoked wheel | `S2_Vault`, `S2_Wheel` | - | 46,962 |
+| 3 | **Golden shell:** gold and open almost twice as wide, with a crown of seven giant golden cards | `S3_Shell`, `S3_Jaw`, `S3_Lid`, `S3_Hat`, `S3_Cards` | `CL_Shell`, `CL_Jaw`, `CL_Lid`, `CL_Hat` | 49,780 |
+| 4 | Coupons: a cash register as big as a car, with a strip of coupons down to the ground | `S4_Register`, `S4_Drawer`, `S4_Coupons` | - | 53,756 |
+| 5 | Umbrella: a see-through umbrella upside down, full of coins and XP | `S5_Umbrella`, `S5_Glass` | - | 61,380 |
+| 6 | **Dividend Day:** a fountain of three golden shells with XP running down. She sits on top in an evening gown | `S6_Fountain`, `S6_XP`, `S6_Falls`, `S6_Stars`, `S6_Gown` | `S3_Cards`, `S4_Register`, `S4_Drawer`, `S4_Coupons`, `S5_Umbrella`, `S5_Glass` | 65,346 |
 
 ![Loan shark, tier 1 to 6](renders/shark.jpg)
 
 | Loan shark | Looks like | Show | Hide | Triangles |
 |---|---|---|---|---:|
-| 1 | Small print: two contracts roll down the steps, and a fountain pen on a chain | `L1_Contracts`, `L1_Pen` | - | 37,616 |
-| 2 | Cash machine: it swallowed the left column. The money slot is a mouth | `L2_CashMachine` | - | 39,322 |
-| 3 | **Mr. Please:** a gray shark in a pinstripe suit leans out of a window that wasn't there yesterday. Black marble, neon sign EASY MONEY | `L3_Bank`, `L3_Columns`, `L3_Beam`, `L3_Neon`, `L3_Shark` | `CL_Bank`, `CL_Columns`, `CL_Beam` | 49,840 |
-| 4 | Second cash machine, red carpet and velvet ropes | `L4_CashMachine`, `L4_Carpet` | - | 53,066 |
-| 5 | Repo men: two pilot fish in overalls with a hand truck full of boards and pots | `L5_Fish_…`, `L5_HandTruck` | - | 58,120 |
-| 6 | **Hostile takeover:** a black skyscraper in the shape of a shark fin. He has the top office, feet on the desk. She is the reception | `L6_Tower`, `L6_Desk`, `L6_Reception`, `L6_Shark` | `L3_Bank`, `L3_Columns`, `L3_Beam`, `L3_Neon`, `L3_Shark` | 55,650 |
+| 1 | Small print: two contracts roll down the steps, and a fountain pen on a chain | `L1_Contracts`, `L1_Pen` | - | 36,690 |
+| 2 | Cash machine: it swallowed the left column. The money slot is a mouth | `L2_CashMachine` | - | 38,396 |
+| 3 | **Mr. Please:** a gray shark in a pinstripe suit leans out of a window that wasn't there yesterday. Black marble, neon sign EASY MONEY | `L3_Bank`, `L3_Columns`, `L3_Beam`, `L3_Neon`, `L3_Shark` | `CL_Bank`, `CL_Columns`, `CL_Beam` | 48,914 |
+| 4 | Second cash machine, red carpet and velvet ropes | `L4_CashMachine`, `L4_Carpet` | - | 52,140 |
+| 5 | Repo men: two pilot fish in overalls with a hand truck full of boards and pots | `L5_Fish_…`, `L5_HandTruck` | - | 57,194 |
+| 6 | **Hostile takeover:** a black skyscraper in the shape of a shark fin. He has the top office, feet on the desk. She is the reception | `L6_Tower`, `L6_Desk`, `L6_Reception`, `L6_Shark` | `L3_Bank`, `L3_Columns`, `L3_Beam`, `L3_Neon`, `L3_Shark` | 54,724 |
 
 **Mixing:** ask `visible(savings, loan_shark)` in `source/tiers.py`, or read `parts.json`.
 
@@ -65,13 +65,15 @@ The GLB files are not in Git. `build.py save` writes them again.
 
 ![Empty, the four sizes, and nearly shut with light in between](renders/pile.jpg)
 
+![Empty and the four sizes, 60 m from the driver's seat](renders/pile-far.jpg)
+
 | Part | Show it while she is |
 |---|---|
 | none | empty |
-| `CL_Pile_1` | up to a quarter full: a heap at her right |
-| `CL_Pile_2` | up to half full: a heap on each side |
-| `CL_Pile_3` | up to three quarters full: all along her lip. On in the file |
-| `CL_Pile_4` | full: much higher at both sides |
+| `CL_Pile_1` | up to a quarter full: one heap, on the right when you look at her |
+| `CL_Pile_2` | up to half full: a heap on both sides |
+| `CL_Pile_3` | up to three quarters full: both heaps as high as her brows. On in the file |
+| `CL_Pile_4` | full: a mountain behind her eyes as well, and it runs over her lip |
 | `CL_Glow` | nearly shut and not empty: violet light between the two halves |
 
 They are violet five-point stars like the XP the surfers drop in the game.
@@ -145,9 +147,9 @@ They go where her hat is. Hide `CL_Hat` (from Savings 3 on `S3_Hat`) and put the
 
 | Version | Base | Heaviest mix | Good from |
 |---|---:|---:|---|
-| Full | 36,504 | 69,504 | 0 m |
-| LOD1 | 16,411 | 31,056 | 45 m |
-| LOD2 | 5,909 | 11,167 | 110 m |
+| Full | 35,578 | 68,578 | 0 m |
+| LOD1 | 15,994 | 30,639 | 45 m |
+| LOD2 | 5,759 | 11,017 | 110 m |
 
 The distances are a starting point, tune them in the game.
 

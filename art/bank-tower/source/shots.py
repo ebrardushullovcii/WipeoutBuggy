@@ -1,5 +1,5 @@
 """Finished pictures. python shots.py name [width] [samples] -> renders/name.jpg from 1200 px on, else work/name.png
-On the beach: hero, beside, savings, shark, moves, pile, distance. On a plain background: every name in CLOSE.
+On the beach: hero, beside, savings, shark, moves, pile, pile-far, distance. On a plain background: every name in CLOSE.
 Borrows the beach, palms and light of the lightning tower, so all towers stand in the same place."""
 import json
 import random
@@ -106,6 +106,11 @@ if NAME == 'pile':                              # empty, the four sizes, and nea
     for i in range(6):
         x = (i - 2.5) * 15.2; q, sh, hi = at('Idle', .3) if i < 5 else at('Closed', 0); names = [n for n in g['visible'](0, 0) if 'Pile' not in n] + ([f'CL_Pile_{min(i, 4)}'] if i else []); st.tower(g, 0, 0, (x, 0, 0), -x * .3, q, sh, hi, names=names)
     cam((0, -150, 13), (0, 0, 7.2), 54, .21, s)
+if NAME == 'pile-far':                          # the same five, 60 m from the driver's eye
+    bloom(); beach(26, 95, 500, (44, -22, 8), 200, 70); backdrop(150, 75, (13, 1, 9), 125, 28, (7, 1, 6)); wide()
+    for i in range(5):
+        a = (i - 2) * .235; q, sh, hi = at('Idle', .3); names = [n for n in g['visible'](0, 0) if 'Pile' not in n] + ([f'CL_Pile_{i}'] if i else []); st.tower(g, 0, 0, (60 * sin(a), 60 * cos(a) - 60, 0), -degrees(a), q, sh, hi, names=names)
+    cam((0, -60, 1.75), (0, 0, 7), 25, .30, s)
 if NAME == 'distance':                          # full, lighter and lightest
     bloom(); beach(26, 95, 500, (44, -22, 8), 200, 70); backdrop(150, 75, (13, 1, 9), 125, 28, (7, 1, 6)); wide(); full = dict(g['P'])
     for i, k in enumerate(('', '-lod1', '-lod2')):

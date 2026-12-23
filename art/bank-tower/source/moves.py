@@ -166,7 +166,7 @@ def pose(g, clip, t, tiers=None):
         k = q[n]; m = lambda v: V((v.x * s, v.y, v.z)); u, fo, h = g['arm'](s, *(m(v) for v in k)); N = Matrix.Translation(HEAD); out['CL_Arm_' + n] = N.inverted() @ u; out['CL_Fore_' + n] = u.inverted() @ fo; out['CL_Hand_' + n] = fo.inverted() @ h
     r = B('CL_Star'); out['CL_Star'] = r @ Matrix.Scale(q['star'], 4); out['CL_Pearls'] = B('CL_Pearls') @ R3(q['pearls'], 'X')
     for k in (1, 2, 3, 4):
-        out[f'CL_Pile_{k}'] = B(f'CL_Pile_{k}') @ Matrix.Diagonal((1 - .04 * sink, 1 - .04 * sink, 1 - .30 * sink, 1)); a, l = B(f'S1_Arm_{k}'), q['stretch'][k - 1]; w = R3(-q['wave'][k - 1], 'Y'); p = a.translation
+        out[f'CL_Pile_{k}'] = B(f'CL_Pile_{k}') @ Matrix.Diagonal((1 - .06 * sink, 1 - .06 * sink, 1 - .68 * sink, 1)); a, l = B(f'S1_Arm_{k}'), q['stretch'][k - 1]; w = R3(-q['wave'][k - 1], 'Y'); p = a.translation
         arm_ = Matrix.Translation(p) @ w @ Matrix.Translation(-p); out[f'S1_Arm_{k}'] = arm_ @ a @ Matrix.Diagonal((1, 1, l, 1)); gl = B(f'S1_Glove_{k}'); d = gl.translation - p; out[f'S1_Glove_{k}'] = arm_ @ Matrix.Translation(d * (l - 1)) @ gl
     out['S2_Wheel'] = B('S2_Wheel') @ Matrix.Rotation(radians(q['wheel']), 4, g['OUT']); out['S4_Drawer'] = Matrix.Translation(V((0, -.80 * q['drawer'], 0))) @ B('S4_Drawer')
     out['CL_KO_Padlock'] = B('CL_KO_Padlock') @ Matrix.Scale(max(.001, q['lock']), 4); out['CL_KO_Sign'] = B('CL_KO_Sign') @ R3(q['sign'], 'Y'); out['CL_KO_Spill'] = B('CL_KO_Spill') @ Matrix.Scale(max(.001, q['spill']), 4)
