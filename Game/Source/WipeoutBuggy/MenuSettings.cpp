@@ -165,6 +165,17 @@ void SMenuScreens::Heard(const FKey& K)
 		Shake("Listen");
 		return;
 	}
+	// In a race some buttons have a job of their own. Nothing that works there may take one, and nothing may get one by swapping either.
+	const FGameSettings::FRaceButton* Race = FGameSettings::InRace(ListenFor) ? FGameSettings::RaceButton(K) : nullptr;
+	const FGameSettings::FRaceButton* Back = Had != EAct::Count && FGameSettings::InRace(Had) ? FGameSettings::RaceButton(S.KeyOf(ListenFor, bListenPad)) : nullptr;
+	if (Race || Back)
+	{
+		ListenNote = Race ? FString::Printf(TEXT("In a race, %s is “%s”. Press something else."), *FGameSettings::Label(K), *FString(Race->Name).ToLower())
+			: FString::Printf(TEXT("“%s” needs %s, also in a race. Press something else."), FGameSettings::NameOf(Had), *FGameSettings::Label(K));
+		ListenAt = Now;
+		Shake("Listen");
+		return;
+	}
 	bListening = false;
 	if (Had == EAct::Count) { S.Bind(ListenFor, bListenPad, K); Sound(TEXT("ui_click"), 3); return; }
 	FAsk Q;

@@ -389,7 +389,10 @@ void AMenuTest::Fill()
 		{ TEXT("settings_slider"), .6f, Keys({ Left, Left, Left }), [] { return FGameSettings::Get().Num("shake") == 70; } },
 		{ TEXT("settings_driving"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 1; } },
 		{ TEXT("settings_buttons"), .6f, Keys({ EKeys::E }), [this] { return Menu->Tabs == 2; } },
-		{ TEXT("settings_listen"), .6f, [this] { Point("Key_4_0"); Press(EKeys::Enter); }, [this] { return Menu->bListening; } },
+		// E uses the item in a race, so boost can't have it. Neither may drifting end up there because somebody swaps.
+		{ TEXT("settings_race"), .6f, [this] { Menu->Listen(EAct::Boost, false); Press(EKeys::E); }, [this] { return Menu->bListening && !Menu->ListenNote.IsEmpty() && FGameSettings::Get().KeyOf(EAct::Boost, false) == EKeys::LeftShift; } },
+		{ TEXT("settings_swap"), .6f, [this] { Press(EKeys::Escape); Then([this] { Menu->Listen(EAct::Item2, false); }); Press(EKeys::SpaceBar); }, [this] { return Menu->bListening && !Menu->bAsking && !Menu->ListenNote.IsEmpty() && FGameSettings::Get().KeyOf(EAct::Item2, false) == EKeys::E; }, false },
+		{ TEXT("settings_listen"), .6f, [this] { Press(EKeys::Escape); Point("Key_4_0"); Press(EKeys::Enter); }, [this] { return Menu->bListening; } },
 		{ TEXT("settings_taken"), .8f, Keys({ EKeys::SpaceBar }), [this] { return Menu->bAsking && !Menu->bListening; } },
 		{ TEXT("settings_swapped"), .5f, [this] { Menu->Answer(true); }, [] { const FGameSettings& S = FGameSettings::Get(); return S.KeyOf(EAct::Boost, false) == EKeys::SpaceBar && S.KeyOf(EAct::Drift, false) == EKeys::LeftShift; } },
 		{ TEXT("settings_reset"), .8f, Keys({ EKeys::R }), [this] { return Menu->bAsking; } },

@@ -233,6 +233,14 @@ const TCHAR* FGameSettings::IdOf(EAct A)
 
 const TCHAR* FGameSettings::NameOf(EAct A) { return A == EAct::Drift ? TEXT("Brake and drift") : A == EAct::Item1 ? TEXT("Throw item 1") : A == EAct::Item2 ? TEXT("Throw item 2") : IdOf(A); }
 
+const TArray<FGameSettings::FRaceButton>& FGameSettings::RaceButtons()
+{
+	static const TArray<FRaceButton> List = {
+		{ TEXT("Use your item"), { TEXT("E"), TEXT("Y") }, { EKeys::E, EKeys::Gamepad_FaceButton_Top, EKeys::Gamepad_LeftShoulder } },
+		{ TEXT("Race again"), { TEXT("Back"), TEXT("View") }, { EKeys::BackSpace, EKeys::Gamepad_Special_Left } } };
+	return List;
+}
+
 bool FGameSettings::IsStick(const FKey& K)
 {
 	return K == EKeys::Gamepad_LeftStick_Up || K == EKeys::Gamepad_LeftStick_Down || K == EKeys::Gamepad_LeftStick_Left || K == EKeys::Gamepad_LeftStick_Right
