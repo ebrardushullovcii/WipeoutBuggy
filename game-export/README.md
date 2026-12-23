@@ -27,7 +27,7 @@ Nothing here starts Blender. The import lines start Unreal.
 
 The models are those of pull requests 187, 188, 190, 192 and 195, and the names and numbers are those the code in pull request 185 asks for. Nothing here changes a model or the code.
 
-**1. Fetch, copy and patch.** From the top folder of the repo, on `next` at `c836f943` or newer, in PowerShell:
+**1. Fetch, copy and patch.** From the top folder of the repo, on `next` at `9a94d57b` or newer, in PowerShell:
 
 ```
 git fetch origin claude/project-thread-05kvdb
