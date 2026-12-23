@@ -1,0 +1,23 @@
+{
+ "note": "The deck leans by turning gravity, the sea and the sky. The ground, the towers and the walking grid never move. Positive leans make port, map +Y, the low side.",
+ "lean_degrees": 6.0,
+ "every_seconds": 45.0,
+ "seconds_to_get_there": 12.0,
+ "seconds_it_stays": 8.0,
+ "first_side": 1,
+ "eases": "k * k * (3 - 2 * k) on the way there and back",
+ "crowd_faster_downhill": 0.25,
+ "car_grip_share": 0.35,
+ "event": {
+  "wave": 10,
+  "lean_degrees": 12.0
+ },
+ "net": {
+  "throws_you_metres": 40,
+  "up_metres": 9,
+  "inside_from_edge_metres": [
+   3,
+   22
+  ]
+ }
+}
