@@ -16,8 +16,8 @@ def lighter(make, arm, col, n, whole):
     """Built again with fewer points in the water, so its stripes stay clean. Of the rest, loose bits nobody misses go first, then it is thinned. Same skeleton."""
     import bmesh
     global LEVEL
-    LEVEL = n; o = make(col, arm); LEVEL = 0; me = o.data; names = [m.name for m in me.materials]; water = names.index('Burst water'); rest = o.copy(); rest.data = me.copy(); col.objects.link(rest); small = (.95, 1.9)[n - 1]
-    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index != water], context='FACES'); bm.to_mesh(me); bm.free(); bm = bmesh.new(); bm.from_mesh(rest.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == water], context='FACES'); seen = set(); gone = []
+    LEVEL = n; o = make(col, arm); LEVEL = 0; me = o.data; names = [m.name for m in me.materials]; water = {names.index(n) for n in RUNNING if n in names}; rest = o.copy(); rest.data = me.copy(); col.objects.link(rest); small = (.95, 1.9)[n - 1]
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index not in water], context='FACES'); bm.to_mesh(me); bm.free(); bm = bmesh.new(); bm.from_mesh(rest.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in water], context='FACES'); seen = set(); gone = []
     for v in bm.verts:
         if v in seen: continue
         todo = [v]; seen.add(v); part = []
@@ -43,6 +43,7 @@ for title, make in (('01 The wall leaks', leak), ('02 The wall bursts', burst)):
     if not FAST: [low[n].append(lighter(make, arm, c, n, tris(o))) for n in (1, 2)]; [q.hide_set(True) for n in (1, 2) for q in low[n]]
     print('OUT', o.name, '|', tris(o), '|', *[tris(low[n][-1]) for n in (1, 2) if not FAST], '|', len(arm.data.bones), 'bones |', [round(x, 1) for x in o.dimensions], [m.name for m in o.data.materials], flush=True)
 s.frame_start, s.frame_end = 1, 109; s.frame_set(1); s.render.filepath = '//'
+for i in bpy.data.images: i.pack(); i.filepath = i.filepath_raw = '//source/maps/' + i.name
 for f in bpy.data.fonts: bpy.data.fonts.remove(f)               # the letters are shapes, so no font travels along
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 if not FAST:

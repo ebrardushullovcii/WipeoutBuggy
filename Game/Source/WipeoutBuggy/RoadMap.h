@@ -27,6 +27,8 @@ struct FTowerSite
 	int32 Id = 0, Group = 0;
 	FVector Where = FVector::ZeroVector;
 	float Yaw = 0.f;
+	/** On a slope: how far a block under the tower has to reach down, in cm. Where is the top of it. 0 on level ground. */
+	float Base = 0.f;
 	/** Per road: distance in metres, and where along the road that is. */
 	TArray<FVector2f> Near;
 };

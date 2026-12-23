@@ -21,12 +21,19 @@ def points(o, clip, f):
     bpy.context.scene.frame_set(f + 1); bpy.context.scene.frame_set(f); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = e.to_mesh(); p = np.empty(len(m.vertices) * 3, 'f'); m.vertices.foreach_get('co', p); e.to_mesh_clear(); return p.reshape(-1, 3)
 
 
+def run(o):
+    """How the water runs: lowest, highest and mean of both layers, over the corners of the triangles."""
+    o.data.calc_loop_triangles(); k = np.empty(len(o.data.loop_triangles) * 3, 'i'); o.data.loop_triangles.foreach_get('loops', k); out = []
+    for l in o.data.uv_layers: q = np.empty(len(o.data.loops) * 2, 'f'); l.uv.foreach_get('vector', q); q = q.reshape(-1, 2)[k]; out += [q.min(0), q.max(0), q.mean(0)]
+    return np.concatenate(out)
+
+
 def box(p): return np.r_[p.min(0), p.max(0), p.mean(0) * 0]
 
 
-bpy.ops.wm.open_mainfile(filepath=ROOT + '/dam-burst.blend'); info = {}; ref = {}; bones = {}
+bpy.ops.wm.open_mainfile(filepath=ROOT + '/dam-burst.blend'); info = {}; runs = {}; ref = {}; bones = {}
 for o in [o for o in bpy.data.objects if o.type == 'MESH']:
-    info[o.name] = (tris(o), len(o.data.materials)); names = {b.name for b in o.find_armature().data.bones}; bones[o.name] = names; groups = [g.name for g in o.vertex_groups]
+    info[o.name] = (tris(o), len(o.data.materials)); runs[o.name] = run(o); names = {b.name for b in o.find_armature().data.bones}; bones[o.name] = names; groups = [g.name for g in o.vertex_groups]
     for v in o.data.vertices:
         g = [x.weight for x in v.groups if x.weight > 0]
         if len(g) > 4 or abs(sum(g) - 1) > .01 or any(groups[x.group] not in names for x in v.groups): need(False, 'weights %s point %d %s' % (o.name, v.index, g)); break
@@ -40,7 +47,7 @@ for name, tail in (('dam-burst', '_Mesh'), ('dam-burst-lod1', '_LOD1'), ('dam-bu
     for k in CLIPS:
         o = bpy.data.objects.get(k + tail); need(o, 'missing ' + k + tail)
         if not o: continue
-        t, m = info[k + tail]; need(abs(tris(o) - t) <= t * .001, '%s triangles %d, now %d' % (k + tail, t, tris(o))); need(len(o.data.materials) == m, 'materials ' + k + tail); need(len(o.data.color_attributes) == 1, 'colour layer ' + k + tail); need(bones[k + tail] == {b.name for b in o.find_armature().data.bones}, 'skeleton ' + k + tail)
+        t, m = info[k + tail]; need(abs(tris(o) - t) <= t * .001, '%s triangles %d, now %d' % (k + tail, t, tris(o))); need(len(o.data.materials) == m, 'materials ' + k + tail); need(len(o.data.color_attributes) == 1, 'colour layer ' + k + tail); u = run(o); need(len(u) == len(runs[k + tail]) == 12 and np.abs(u - runs[k + tail]).max() < .001, 'how the water runs ' + k + tail); need(bones[k + tail] == {b.name for b in o.find_armature().data.bones}, 'skeleton ' + k + tail)
     if tail == '_Mesh':
         worst = 0
         for (k, clip, f), q in ref.items():

@@ -16,6 +16,8 @@ VIEWS = {
     'water': ('DamBurst', 'DamBurst_Break', 31, ('sheet_c2', 'sheet_d2', 'sheet_e2'), -30, 10, 1.25, 1.),
     'plaster': ('DamLeak', 'DamLeak_Run', 30, ('plaster',), 192, 48, 1.6, 1.),
     'jets': ('DamLeak', 'DamLeak_Loop', 10, ('jet07', 'jet05', 'jet03'), 118, 12, 1.6, 1.),
+    'jet': ('DamLeak', 'DamLeak_Loop', 10, ('jet05_1', 'jet05_2', 'jet05_3', 'jet05_4', 'jet05_drops'), 118, 12, 1.25, .9),
+    'splash': ('DamLeak', 'DamLeak_Loop', 10, ('jet05_splash', 'jet05_4'), 150, 22, 1.25, .8),
     'cracks': ('DamLeak', 'DamLeak_Run', 109, ('crack',), 172, 48, 1.6, .8),
 }
 
@@ -23,7 +25,7 @@ VIEWS = {
 def studio(az, view, floor_z, target):
     s = bpy.context.scene; n = 24; prof = [(-120, 0)] + [(60 + 30 * sin(t), 30 - 30 * cos(t)) for t in [pi / 2 * k / n for k in range(n + 1)]] + [(90, 260)]; g = bpy.data.meshes.new('floor'); g.from_pydata([(x, y, z) for y, z in prof for x in (-400, 400)], [], [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(prof) - 1)]); g.polygons.foreach_set('use_smooth', [True] * len(g.polygons))
     o = bpy.data.objects.new('floor', g); s.collection.objects.link(o); m = bpy.data.materials.new('floor'); m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']; p.inputs[0].default_value = (.40, .50, .60, 1); p.inputs['Roughness'].default_value = .95; g.materials.append(m); o.rotation_euler.z = radians(az); k = max(.05, view / 18); o.scale = (k,) * 3; o.location = (target.x, target.y, floor_z)
-    s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = int(os.getenv('SPP', '40')); s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'; s.cycles.max_bounces = 5; s.world = bpy.data.worlds.new('w'); s.world.use_nodes = True; w = s.world.node_tree.nodes['Background']; w.inputs[0].default_value = (.80, .88, 1, 1); w.inputs[1].default_value = .55; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Punchy'; s.view_settings.exposure = .3
+    s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = int(os.getenv('SPP', '40')); s.cycles.use_denoising = True; s.cycles.transparent_max_bounces = 32; s.cycles.denoiser = 'OPENIMAGEDENOISE'; s.cycles.max_bounces = 5; s.world = bpy.data.worlds.new('w'); s.world.use_nodes = True; w = s.world.node_tree.nodes['Background']; w.inputs[0].default_value = (.80, .88, 1, 1); w.inputs[1].default_value = .55; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Punchy'; s.view_settings.exposure = .3
 
 
 def ray(az, el): a, e = radians(az), radians(el); return V((sin(a) * cos(e), -cos(a) * cos(e), sin(e)))

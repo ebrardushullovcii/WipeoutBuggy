@@ -166,7 +166,7 @@ Each car has its own starting weapon, handling, favorite ground, tower bonus and
 | Tow truck | Heavy, drags crowds | Harpoon chain | **Hammer throw:** spins on the spot with everyone on its chain, then lets go |
 | Ice cream truck | Music attracts surfers | Loud speakers | **Dropped scoop:** surfers fight over a giant scoop until it bursts |
 
-**One trick button.** It's the only extra button in the game. The tricks are for fun first, and the approved driving stays exactly as it is.
+**One trick button.** Besides the two for [items](#items), it's the only extra button in the game. The tricks are for fun first, and the approved driving stays exactly as it is.
 
 **Garage:** spend points on engine, suspension, tires and armor. The driving from the second test version is how the buggy feels at 60 to 70% of its upgrades: a great standard car with good brakes, steering, grip and speed. A new one is clearly weaker, so you feel every upgrade, but it's still fun from the first minute. A fully upgraded one is even better. Other cars have different strengths. The weapons you find are still what make you powerful.
 
@@ -223,9 +223,10 @@ You pick a driver and a car separately, and any driver can use any car. Each dri
 
 You bring two kinds to every map, next to your four towers, and **throw them from the car,** like with a catapult. Each has its own button and its own reach, and you see where it will land. So you're the one who brings help to where the towers are weak.
 
-**The plan is being written, so please don't build them yet.** The first idea:
+A quick tap drops the item behind the car. Holding the button shows where it will land, and letting go throws it. The [plan](road-items.md) has the details. The first two are a suggestion and can change after playing:
 
-- **Grandpa's Nap:** he sleeps in a deckchair until the crowd gets too loud. Then his shout blasts them all back, and he stomps off.
+- **Grandpa's Nap:** he lands asleep in his deckchair, wakes up and shouts. That blasts everybody around him back, and he stomps off.
+- **Angry goat:** it runs to whoever is closest to the water tank and butts them back, one after the other, for half a minute.
 
 ### Upgrades
 
@@ -273,6 +274,8 @@ You bring two kinds to every map, next to your four towers, and **throw them fro
 - **Gurgle, the whirlpool:** a posh toilet with a crown. He pulls surfers together in the road, faster when you drift next to it.
 - **Whistler, the lifeguard post:** a strict walrus whose lifeguards only run in slow motion. They carry surfers off, fix towers and ride on your roof. At his last upgrade, he can bring your wrecked car back once every few waves. That's why he's only about middle strong, and why you can only build as many of him as the map has entrances.
 
+**One support tower.** Max Volume is a motivational speaker who really is a loudspeaker. He never shoots. Every tower near him puts on a sweatband and hits harder. Drive past him and he throws a cassette onto your roof, which motivates the next tower you pass. The plan is in [max-volume.md](max-volume.md).
+
 **Every path has a job of its own.** Four of them used to hold a crowd in place, so now they're completely different: Blizzard slows surfers for a long time, Superstar makes them turn around and run back, Spin cycle stops them briefly and then everything hurts them more, and Beach patrol carries them off one by one. Every tier is in the [proposals](proposals.md#h--four-paths-four-jobs).
 
 ## XP
@@ -312,6 +315,8 @@ By default surfers go for the water tank. Attack them and they can turn on you, 
 - **Rubber surfers:** wrapped in thick rubber, so small hits bounce off. Strong hits, burning and the car all work.
 - **Surfer leaders:** carry a chest on their back. Beat one and it's yours. Some of the chests that used to appear by themselves are now with them.
 - **Surfer chains:** link arms around your car. Drive through at the weakest spot, or jump over them.
+
+**Ten more are planned,** so that it's about 20. Which ones is our suggestion, not the owner's choice: [new-enemies.md](new-enemies.md).
 
 **You see who's tough.** Stronger surfers wear something you recognize from far away, like helmets or armbands. Weak ones still come in the late waves too, so you notice how strong you've become.
 

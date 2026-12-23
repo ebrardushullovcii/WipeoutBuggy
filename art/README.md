@@ -1,6 +1,6 @@
 # Wipeout Buggy art
 
-Everything you see and hear in the game: Blender files, pictures, sounds and screens. All of it is our own work, made in Blender or in code, except the fonts and a few borrowed icons listed in the [credits](screens/CREDITS.md). The [game plan](../docs/game-plan.md) explains the game.
+Everything you see and hear in the game: Blender files, pictures, sounds and screens. All of it is our own work, made in Blender or in code, except the [concept pictures](concepts/enemies), the fonts and a few borrowed icons listed in the [credits](screens/CREDITS.md). The [game plan](../docs/game-plan.md) explains the game.
 
 ![All ten drivers around the buggy](drivers/group/renders/all-drivers.png)
 
@@ -13,6 +13,7 @@ Most folders have their own README with more pictures, sizes, moving parts and h
 | [`hero-buggy`](hero-buggy/renders/hero.png) | The main car: a yellow-orange beach buggy with a grin, a roof surfboard and a rubber duck on the hood |
 | [`motorcycle`](motorcycle) | Scorchfin 77, a very fast drag bike that sets the ground on fire |
 | [`monster-truck`](monster-truck) | Cannonball, a grumpy pickup on huge wheels with a ten-ton weight in the bed |
+| [`car-tricks`](car-tricks) | What two tricks leave behind: the monster truck's crater with its three judges, and the ice cream truck's giant scoop |
 | [`astra-buggy`](astra-buggy/renders/hero.png), [`claude-buggy`](claude-buggy/renders/hero.png) | Two earlier buggies the main one was built from |
 
 ![Cannonball beside the buggy](monster-truck/renders/hero.png)
@@ -50,7 +51,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 
 ![The water cannon's two final forms](water-cannon-upgrades/renders/hero.png)
 
-[All 48 upgrades on one page](icons/towers-overview.png)
+[All 108 upgrades on one page](icons/towers-overview.png)
 
 ## Surfers and bosses
 
@@ -91,7 +92,7 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 | Folder | What it is |
 |---|---|
 | [`screens`](screens) | Every game screen as a clickable prototype, plus the pieces for Unreal. Download it and open `index.html` |
-| [`icons`](icons) | Stickers of all effects, enemies, drivers, cars and garage parts |
+| [`icons`](icons) | Stickers of all effects, enemies, bosses, drivers, cars and garage parts, and the pictures of all tower upgrades |
 | [`playtests`](playtests/01-driving) | Films and pictures from the game itself |
 
 ![The driving screen with a boss](screens/renders/drive-boss.png)
@@ -101,6 +102,10 @@ Every tower is a character about 15 meters tall, with two upgrade paths of six t
 ## Sound
 
 [`sound`](sound) has all effects and music, made with code: no samples, no libraries. Download it and open `index.html` to listen.
+
+## Concept pictures
+
+[`concepts`](concepts/enemies) has pictures for the people who build the models: ten new enemies, with more to come. They're made with an image generator and aren't used in the game.
 
 ## Working with these files
 

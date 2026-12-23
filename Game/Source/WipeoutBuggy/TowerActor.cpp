@@ -91,6 +91,24 @@ void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSit
 	Dice.Initialize(InRound->Seed() + InIndex * 31 + 7);
 	Stats = FGameData::Get().TowerStats(Type, 0, 0);
 	LoadPieces();
+	if (Site && Site->Base > 0.f && Type != "RampTower")
+	{
+		// A block down to the ground, so nobody floats on a slope. It doesn't squash and stretch with the tower.
+		UStaticMeshComponent* B = NewObject<UStaticMeshComponent>(this);
+		B->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Cube.Cube")).TryLoad()));
+		if (UMaterialInterface* M = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/MI_Marine_enamel.MI_Marine_enamel")).TryLoad())) B->SetMaterial(0, M);
+		B->SetCollisionEnabled(Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+		B->SetCollisionObjectType(ECC_WorldDynamic);
+		B->SetCollisionResponseToAllChannels(ECR_Ignore);
+		B->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+		B->SetMobility(EComponentMobility::Movable);
+		B->SetUsingAbsoluteLocation(true); B->SetUsingAbsoluteRotation(true); B->SetUsingAbsoluteScale(true);
+		B->SetupAttachment(RootComponent);
+		const float Deep = Site->Base + 40.f;
+		B->SetWorldTransform(FTransform(FRotator(0, GetActorRotation().Yaw, 0), Site->Where - FVector(0, 0, Deep * 0.5f - 2.f), FVector(8.3f, 8.3f, Deep / 100.f)));
+		B->RegisterComponent();
+		Keep(B);
+	}
 	Act = FTowerAct::For(*this);
 	ShowTiers(0, 0);
 	Squash = 0.2f;
