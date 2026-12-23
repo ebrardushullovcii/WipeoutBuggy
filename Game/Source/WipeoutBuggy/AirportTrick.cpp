@@ -1,13 +1,14 @@
 // The airport: six belts that carry everybody along, red buttons that turn them around, and in wave 11 Flight 9 lands. The numbers and places come from art/map-airport.
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MapActors.h"
 #include "MapTrick.h"
 #include "Misc/Paths.h"
 #include "RoundGame.h"
@@ -241,7 +242,7 @@ public:
 		const bool bFlies = Showing > 0.f && !bStands;
 		PlaceWalls(bStands);
 		if (Model) Model->SetVisibility(bFlies || bStands);
-		if (Waiting.IsValid()) Waiting->SetActorHiddenInGame(bFlies || bStands);
+		if (Waiting.IsValid()) Waiting->SetVisibility(!bFlies && !bStands);
 		if (!bFlies && !bStands) return;
 		const FVector P = bStands ? OnMap(Stop) : PlaneAt(Showing);
 		const float Nose = bFlies ? (Showing < Approach ? 6.f : 4.f * FMath::Sin((Showing - Approach) * 5.f)) : 0.f, Yaw = FMath::RadiansToDegrees(FMath::Atan2(Heading.Y, Heading.X));
@@ -395,7 +396,11 @@ private:
 		if (!Look) return;
 		// It never stops anybody itself. The one that waits outside the map goes away as long as this one is there.
 		Model = Wall(Look);
-		for (TActorIterator<AStaticMeshActor> It(Home->GetWorld()); It; ++It) if (It->GetStaticMeshComponent() && It->GetStaticMeshComponent()->GetStaticMesh() == Look) Waiting = *It;
+		for (TActorIterator<AArtInstances> It(Home->GetWorld()); It; ++It)
+		{
+			TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
+			for (UInstancedStaticMeshComponent* C : All) if (C->GetStaticMesh() == Look) Waiting = C;
+		}
 	}
 
 	void PlaceWalls(bool bThere)
@@ -442,7 +447,7 @@ private:
 	TArray<UStaticMeshComponent*> Solid;
 	UStaticMeshComponent* Skin = nullptr;
 	UStaticMeshComponent* Model = nullptr;
-	TWeakObjectPtr<AStaticMeshActor> Waiting;
+	TWeakObjectPtr<UInstancedStaticMeshComponent> Waiting;
 	TMap<int32, double> Grumpy;
 	FVector2f Ride = FVector2f::ZeroVector, Start = FVector2f::ZeroVector, Stop = FVector2f::ZeroVector, Heading = FVector2f(-1.f, 0.f);
 	float Showing = 0.f, HitRest = 0.f, StopZ = 0.f;
