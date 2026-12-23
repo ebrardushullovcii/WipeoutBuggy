@@ -70,6 +70,8 @@ struct FRoundNews
 	float CarDamage = 0, TowerDamage = 0, TankLost = 0, CarLost = 0;
 	/** Who did it, by kind of enemy. Ramming someone counts extra, as "Surfer rammed". */
 	TMap<FString, float> TankBy, CarBy;
+	/** What each kind of tower did. */
+	TMap<FString, float> TowerBy;
 	int32 Repairs = 0, Paid = 0, Free = 0, KnockedOut = 0, Peak = 0;
 };
 

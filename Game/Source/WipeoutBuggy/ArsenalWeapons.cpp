@@ -327,7 +327,7 @@ void AArsenal::CarLanded(float AirTime)
 	const FVector At(C.X, C.Y, Floor(CarFlat(), C.Z));
 	if (C.Z - At.Z > 400.) return; // on a roof or a bridge: nobody down there feels it
 	const float High = AirTime / 1.1f;
-	G->Fired = Landed;
+	G->Fired = Landed; ++Shots.FindOrAdd("MeteorLanding");
 	for (FSurfer* S : Near(CarFlat(), W.Radius, W))
 	{
 		const FVector Dir = (S->Pos - At).GetSafeNormal2D();
@@ -687,6 +687,7 @@ void AArsenal::MoveFire(float Dt)
 	const double T = Now();
 	const FBuggyState& State = Round->Car()->GetState();
 	const FVector C = CarAt();
+	Blaze = FMath::FInterpTo(Blaze, Load.WeaponLevel("FireTrail") && State.bBoosting && !Round->IsOver() ? 1.f : 0.f, Dt, 9.f);
 	if (Load.WeaponLevel("FireTrail") && State.bBoosting && !Round->IsOver())
 	{
 		const FVector At(C.X, C.Y, Floor(CarFlat(), C.Z));
@@ -1187,6 +1188,18 @@ void AArsenal::DrawWeapons()
 		Props.Put("Bubble", FTransform(FPropArt::Facing(B.Yaw), B.At, FVector(1.05f * Grow)), B.Mood == 2 ? FName("Bubble_Pop") : FName("Bubble_Float"), B.Mood == 2 ? B.T * 1.4f : Blink + B.Yaw, &B.Memo);
 	}
 	{
+		// While boosting, the rear wheels burn. The trail itself lies behind the camera, so this is what the driver sees of it.
+		if (Blaze > 0.05f)
+		{
+			const FTransform Body = Round->Car()->GetActorTransform();
+			const float Size = Round->Car()->GetSize();
+			const FName Flame = Load.WeaponLevel("FireTrail") >= 4 ? FName("Flame_Blue") : FName("Flame_Orange");
+			for (int32 i = 0; i < 4; ++i)
+			{
+				const FVector P = Body.TransformPosition(FVector(i < 2 ? -140. : -235., (i % 2 ? 1. : -1.) * (i < 2 ? 165. : 125.), -55.) * Size);
+				Props.Put(Flame, FTransform(FPropArt::Facing(Body.Rotator().Yaw + 180.f), P, FVector((i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 1.f : 0.7f) * Size * Blaze)), "Flame_Dance", Blink * 1.6f + i * 0.37f);
+			}
+		}
 		// Burning ground: the closest tiles count, far ones are left out first.
 		constexpr int32 Most = 110;
 		TArray<TPair<float, int32>> Order;

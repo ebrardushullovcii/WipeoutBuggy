@@ -48,7 +48,7 @@ void AArsenal::Setup(ARoundGame* InRound)
 void AArsenal::Start(FName Starting)
 {
 	Ripples.Reset(); Sharks.Reset(); Balls.Reset(); Bombs.Reset(); Ducks.Reset(); Boards.Reset(); Storms.Reset(); Bubbles.Reset(); Fires.Reset(); Whales.Reset(); Pancakes.Reset(); Tides.Reset(); Beats.Reset(); Dogs.Reset(); Arms.Reset();
-	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Loops.Reset(); Dealt.Reset(); Guns.Reset();
+	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Loops.Reset(); Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset();
 	Party = FParty();
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false;
 	Load.Reset(Starting);
@@ -473,7 +473,7 @@ void AArsenal::Advance(float Dt)
 			G = Guns.Find(C.Name);
 			if (!G) break;
 			G->Next = T + (bFired ? G->Every : 0.25f);
-			if (bFired) { G->Fired = T; Round->News.WeaponFired = T; }
+			if (bFired) { G->Fired = T; Round->News.WeaponFired = T; ++Shots.FindOrAdd(C.Name); }
 		}
 	}
 	MoveRipples(Dt); MoveSharks(Dt); MoveBalls(Dt); MoveBombs(Dt); MoveDucks(Dt); MoveBoards(Dt); MoveStorms(Dt); MoveBubbles(Dt); MoveFire(Dt); MoveWhales(Dt); MoveTides(Dt); MoveBeats(Dt); MoveParty(Dt); MoveDogs(Dt); MoveArms(Dt);

@@ -56,6 +56,9 @@ private:
 	/** Chests where a jump just went wrong, by the moment they appeared, and when to try again. As in the simulation a miss costs a few seconds, not the chest. */
 	TMap<double, float> Missed;
 	int32 Misses = 0;
+	/** Why chests stayed closed: a jump went wrong, the time ran out on the way, or this player never went there. */
+	TSet<double> Headed, Judged;
+	int32 LostJump = 0, LostTime = 0, LostNever = 0;
 	double GoalChest = -1;
 	TArray<TSharedPtr<FJsonValue>> Supers;
 	int32 TourStep = 0, FromWave = 0, StartXp = 0;

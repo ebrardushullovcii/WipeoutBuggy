@@ -55,7 +55,7 @@ public:
 	// ---- called by the round
 	void CarLanded(float AirTime);
 	void SurferBeaten(const FSurfer& S, const FDamageFrom& From);
-	void CountDamage(FName Weapon, float Real) { Dealt.FindOrAdd(Weapon) += Real; }
+	void CountDamage(FName Weapon, float Real) { Dealt.FindOrAdd(Weapon) += Real; ++Hits.FindOrAdd(Weapon); }
 	/** Flattens a small surfer in giant mode. False when this one can't be. */
 	bool Crush(FSurfer& S);
 	/** Call after anything in the loadout has changed. */
@@ -69,6 +69,8 @@ public:
 	const FPower& Power() const { return Load.Power; }
 	/** Damage of every weapon this round, for the tests. */
 	TMap<FName, float> Dealt;
+	/** How often each weapon fired, and how many hits came of it. */
+	TMap<FName, int32> Shots, Hits;
 	/** When a weapon last fired, on the crowd's clock. */
 	double FiredAt(FName Weapon) const { const FGun* G = Guns.Find(Weapon); return G ? G->Fired : -100.0; }
 	/** Sound loops that should be heard now, and how loud. */
@@ -226,5 +228,7 @@ private:
 	double Landed = -100;
 	FVector LastFire = FVector::ZeroVector;
 	bool bBoostWas = false, bBraced = false;
+	/** How high the flames at the rear wheels stand, 0 to 1. */
+	float Blaze = 0.f;
 	double BraceAt = -100;
 };
