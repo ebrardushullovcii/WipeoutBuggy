@@ -4,11 +4,12 @@
 #include "TowerActor.h"
 
 TSharedPtr<FTowerAct> MakeKicker(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeMerged(ATowerActor& Tower);
 
 TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
 {
 	if (Tower.Info->Name == "RampTower") return MakeKicker(Tower);
-	return nullptr;
+	return MakeMerged(Tower); // nothing for all the others
 }
 
 FTowerAct::FTowerAct(ATowerActor& InTower) : T(InTower), R(*InTower.Game()), C(InTower.Game()->Crowd()), Moves(FTowerMoves::Of(InTower.Info->Name))

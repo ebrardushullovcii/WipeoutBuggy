@@ -29,6 +29,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `towers`, `tower_upgrades` | One tower, and one of its 12 upgrades with price and text |
 | `tower_stats` | One number of a tower or upgrade |
 | `merged_towers` | What two tier 6 towers become, and the one extra power they get |
+| `merged_looks` | How each merged tower plays in the game: its model, sounds, where the two towers stand in it, how fast it moves and what caught surfers do |
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
 | `weapons`, `weapon_levels`, `super_weapons` | One weapon or super weapon, one of its levels, and one merge |
 | `effects`, `loot` | One effect with its 3 levels, and one rarity |

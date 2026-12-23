@@ -1,0 +1,78 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "InstancePool.h"
+
+class UMaterialInstanceDynamic;
+
+/** One thing on the screen from frame to frame: where it was, and which movement it is fading out of. Everything that moves keeps one. */
+struct FMergedMemo
+{
+	FTransform At;
+	float Frame = 0.f;
+	uint64 Seen = 0;
+};
+
+/** What a model is doing right now. When a new clip starts, the old one fades out below it. */
+struct FMergedPlay
+{
+	FName Clip, Was;
+	float Time = 0.f, WasTime = 0.f, Rate = 1.f, Blend = 1.f;
+
+	void Start(FName Name, float InRate = 1.f, float From = 0.f) { Was = Clip; WasTime = Time; Clip = Name; Time = From; Rate = InRate; Blend = Was.IsNone() ? 1.f : 0.f; }
+	void Advance(float Dt) { Time += Dt * Rate; Blend = FMath::Min(Blend + Dt / 0.15f, 1.f); }
+};
+
+/**
+ * The models of the merged towers and everything they send out: snowmen, slush, small globes. They work like the weapons in PropArt.h: instances that a small picture of bone
+ * movements bends on the graphics card. On top of that they have lighter versions for far away, a part that aims, and they fade from one clip into the next.
+ * Names, clips and places come from Content/Data/merged.json, written by Tools/bake_merged.py.
+ *
+ * All models face +Y, like the towers. Everything here is in cm and seconds.
+ */
+class FMergedArt
+{
+public:
+	/** Has the import run, and does this model exist? Without it a merged tower still works and shows its two towers. */
+	static bool Has(FName Model) { return Find(Model) != nullptr; }
+	/** Length of a clip, or 0 when there is none. */
+	static float Seconds(FName Model, FName Clip);
+	/** A named place on the model at that moment, in the model's own space. False when there is none. */
+	static bool Spot(FName Model, FName Name, FName Clip, float Time, FTransform& Out, float Aim = 0.f);
+
+	void Setup(AActor* InOwner) { Owner = InOwner; }
+	/** Loads a model before it shows for the first time. */
+	void Need(FName Model);
+	void Begin();
+	void End();
+	/** Shows a model for one frame. Aim turns the part that aims, in degrees. */
+	void Put(FName Model, const FTransform& At, const FMergedPlay& Play, FMergedMemo* Memo = nullptr, float Aim = 0.f, float Flash = 0.f, float Fade = 1.f);
+	/** The same for things without a movement. */
+	void Put(FName Model, const FTransform& At, float Fade = 1.f) { Put(Model, At, FMergedPlay(), nullptr, 0.f, 0.f, Fade); }
+	/** How bright every material with this in its name glows, for lamps that go on and off. */
+	void Glow(FName Model, const TCHAR* Material, float Value);
+	/** The shape that stops the car, switched off. None when the model has no shape. */
+	UStaticMeshComponent* MakeSolid(FName Model, const FTransform& At) const;
+
+private:
+	struct FClip { float Start = 0, Count = 1; bool bLoop = false; };
+	struct FModel
+	{
+		struct FPart { FString Mesh; int32 Lod = 0; bool bAim = false; };
+		TArray<FPart> Parts;
+		int32 Lods = 1;
+		TMap<FName, FClip> Clips;
+		FName First, Aim;
+		TSet<FName> Aimed;
+		TMap<FName, TMap<FName, TArray<FTransform>>> Spots;
+		bool bShadow = true, bSolid = false;
+	};
+	static const TMap<FName, FModel>& All();
+	static const FModel* Find(FName Model) { return All().Find(Model); }
+	static float Frame(const FModel& M, FName Clip, float Time);
+
+	struct FShown { TArray<FInstancePool> Pools; TMap<FString, TArray<UMaterialInstanceDynamic*>> Lamps; };
+	TMap<FName, FShown> Shown;
+	AActor* Owner = nullptr;
+	FVector Eye = FVector::ZeroVector;
+};

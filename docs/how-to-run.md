@@ -104,6 +104,7 @@ Blue lines differ from the default.
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave |
 | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
+| Merged towers | Put any of the twelve on the closest pair of squares, start its attack, send surfers, drive through it, knock it out, split it again. Damage, pauses, how long surfers are stuck, how many get the full show, a calm version, and merging in normal rounds or for free. How to switch them on is in [merged-towers.md](merged-towers.md) |
 | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
@@ -138,6 +139,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | New drivers | `.\Import-Art.ps1 -Only drivers` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
+| Merged towers | `.\Import-Merged.ps1` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |

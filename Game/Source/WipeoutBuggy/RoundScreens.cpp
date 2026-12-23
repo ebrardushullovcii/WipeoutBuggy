@@ -4,6 +4,7 @@
 #include "FxField.h"
 #include "GameSettings.h"
 #include "MenuScreens.h"
+#include "MergedTowers.h"
 #include "Profile.h"
 #include "LootField.h"
 #include "LootScreen.h"
@@ -309,6 +310,7 @@ void SRoundScreens::Minimap(const FPainter& P) const
 	for (const auto& G : Groups) P.Circle(At + MapDot(G.Value.Key / G.Value.Value), (4.f + FMath::Sqrt((float)G.Value.Value) * 1.5f) * Pulse, FGameSettings::Live.Danger, 3.f);
 	for (const ATowerActor* T : Round->AllTowers())
 	{
+		if (MergedTowers::IsMerged(*T)) continue; // its two halves have their pins
 		const FVector2f C = At + MapDot(FVector2f(T->GetActorLocation().X, T->GetActorLocation().Y));
 		if (T->IsKnockedOut()) { P.Fill(C - FVector2f(8, 8), { 16, 16 }, Ink, 3); P.Line(TArray<FVector2f>{ C - FVector2f(6, 6), C + FVector2f(6, 6) }, Red, 5); P.Line(TArray<FVector2f>{ C + FVector2f(-6, 6), C + FVector2f(6, -6) }, Red, 5); }
 		else P.Outlined(C - FVector2f(6.5f, 6.5f), { 13, 13 }, T->bFree ? Purple : Teal, 3, 3, Cream);
@@ -368,7 +370,7 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 	if (Round->HasAffordable() && Round->GetPhase() != ERoundPhase::Won)
 	{
 		int32 Free = 0, Broken = 0;
-		for (const ATowerActor* T : Round->AllTowers()) { Free += T->bFree; Broken += T->IsKnockedOut(); }
+		for (const ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) { Free += T->bFree; Broken += T->IsKnockedOut(); }
 		const FString S = Broken ? TEXT("Fix a tower") : Free ? FString::Printf(TEXT("Build: %d free upgrade%s"), Free, Free > 1 ? TEXT("s") : TEXT("")) : Round->AllTowers().Num() ? TEXT("Build or upgrade") : TEXT("Build a tower");
 		const float KW = FPainter::KeyWidth(HintFor(EAct::Build), P.bPad), TW = Measure(S, Font(EFont::ExtraBold, 28)).X;
 		const FVector2f A(26, H - 26 - 208 - 22 - 78);
@@ -751,7 +753,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const float Hw = FMath::Max(Size, 60.f);
 		Spots.Add({ Id, Mid - FVector2f(Hw, Hw) * .5f, { Hw, Hw }, [this, i] { ChooseSite(i); }, false, Flat(S.Where) });
 	}
-	for (ATowerActor* T : Round->AllTowers()) Tag(P, *T);
+	for (ATowerActor* T : Round->AllTowers()) if (!MergedTowers::IsMerged(*T)) Tag(P, *T); // the two inside keep their own tags
 	Wallet(P, 30);
 	P.Plate(EPlate::Navy, { W * .5f - 200, -20 }, { 400, 134 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 8 }, EFont::Sign, 42, Mustard, EAlign::Center);
@@ -1011,6 +1013,17 @@ void SRoundScreens::Choice(FPainter& P, ATowerActor& T, FVector2f At)
 		const int32 Cost = Round->RepairPrice(T);
 		Wide(EPlate::Red, TEXT("Fix this tower"), FString::Printf(TEXT("Surfers knocked it out. Or park next to it for %d seconds and it's free."), FMath::RoundToInt(Round->Rule("DriveRepairSeconds"))), Cost, "Fix", [this, &T] { if (!Round->PayRepair(T)) Shake("Fix"); });
 		return;
+	}
+	if (SubTier <= T.Tier[SubPath])
+	{
+		ATowerActor* Other = nullptr; FMergeInfo Becomes;
+		if (const ATowerActor* Whole = MergedTowers::Whole(*Round, T)) { Wide(EPlate::Teal, Whole->Info->DisplayName, Whole->Info->What + TEXT("."), -1, NAME_None, nullptr); return; }
+		if (MergedTowers::Offered(*Round, T, Other, Becomes))
+		{
+			Wide(EPlate::Mustard, FString::Printf(TEXT("Merge into the %s"), *Becomes.DisplayName), FString::Printf(TEXT("With your %s next to it. %s."), *Other->Info->DisplayName, *Becomes.What), MergedTowers::Price(*Round), "Merge",
+				[this, &T] { if (MergedTowers::Buy(*Round, T)) Close(); else Shake("Merge"); });
+			return;
+		}
 	}
 	if (SubTier <= T.Tier[SubPath]) { Wide(EPlate::Teal, TEXT("You have this one"), Next ? FString::Printf(TEXT("Next on this path: %s."), *I.Upgrades[SubPath][Next - 1].DisplayName) : TEXT("This path is finished."), -1, NAME_None, nullptr); return; }
 	if (SubTier != Next) { Wide(EPlate::Off, Next ? FString::Printf(TEXT("Get tier %d first"), SubTier - 1) : TEXT("This path is closed"), Next ? FString::Printf(TEXT("Tiers go in order. %s is next."), *I.Upgrades[SubPath][Next - 1].DisplayName) : TEXT("A tower gets one main path. The other one stops at tier 2."), U.XpCost, NAME_None, nullptr); return; }
