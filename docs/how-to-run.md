@@ -9,7 +9,10 @@
 | Gas, brake and reverse | W, S | RT, LT |
 | Steer | A, D | Left stick |
 | Boost | Shift | A |
-| Brake, and drift with steering | Space | B, X or RB |
+| Brake, and drift with steering | Space | B or X, in a race RB too |
+| Throw item 1. Hold to aim, let go to throw, tap to drop it behind you | Left mouse button or Q | LB |
+| Throw item 2 | Right mouse button or E | RB |
+| Move the ring while you aim | Mouse | Right stick |
 | The car's trick, crowd surfing for the buggy. A second press ends a wheelie | F | Press the right stick (R3) |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
@@ -157,6 +160,7 @@ Blue lines differ from the default.
 | Weapon sizes | How big weapons look, all at once or one by one. It changes nothing about how far they hit |
 | Trick | Any car's trick on any car, how long and how hard, how much rest in between |
 | More tricks | The wheelie, the hammer throw and the dropped scoop: do one right now, skip to its next part, how high, how wild, how many surfers and how far they fly |
+| Items | Grandpa and the goat: how far you can throw them, how big the ring is, how hard they hit and how far people fly, when he shouts, how long the goat stays. How many you get, how soon the next one is ready, how the ring finds crowds and moves, slow motion while aiming, RB for drifting again. The springboard and how deep it bends, the rope of floats or drawn lines, the column of light, and every movement of the models in front of the car |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
 | Surfing | Whether cars surf on water, never, only when the lake floods back or everywhere, from which speed on, and the boards under the wheels |
 | Moving water | Let the storm tide or Redwater's flood come and go, any height by hand, how high and how fast it comes, from which depth on surfers swim, whether ships and buckets float, a hole in the water. Only once it is [hooked in](moving-water.md) |
@@ -203,6 +207,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | What towers stand on where it's steep | `.\Import-Bases.ps1` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the race track, rivals or items | `.\Import-Race.ps1` |
+| Grandpa, the goat, the springboard or the marks for aiming | `.\Import-Items.ps1` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
 | Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |

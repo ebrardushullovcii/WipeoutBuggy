@@ -9,6 +9,7 @@
 #include "MenuScreens.h"
 #include "MergedTowers.h"
 #include "Profile.h"
+#include "Items.h"
 #include "LootField.h"
 #include "LootScreen.h"
 #include "MaxAct.h"
@@ -249,6 +250,7 @@ void SRoundScreens::Drive(FPainter& P)
 		const float A = .35f + .3f * Beat(Now * 6.0);
 		for (int32 i = 0; i < 7; ++i) { FLinearColor C = FGameSettings::Live.Danger; C.A = A * (1.f - i / 7.f) * .5f; const float T = 12.f + i * 13.f; P.Fill({ 0, 0 }, { W, T }, C); P.Fill({ 0, H - T }, { W, T }, C); P.Fill({ 0, 0 }, { T, H }, C); P.Fill({ W - T, 0 }, { T, H }, C); }
 	}
+	if (!Round->IsOver() && AItemThrower::bInGame) ItemAim(P);
 	WaveSign(P);
 	TankBar(P);
 	BossBar(P);
@@ -257,6 +259,7 @@ void SRoundScreens::Drive(FPainter& P)
 	Story(P);
 	CarCorner(P);
 	WeaponCorner(P);
+	if (!Round->IsOver() && AItemThrower::bInGame) ItemSlots(P);
 	if (!Round->IsOver()) { ChestTags(P); Edges(P); }
 	if (Round->CountDown() > 0.f)
 	{
@@ -470,6 +473,95 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 		C.Text(Round->News.TrickText.ToUpper() + TEXT("!"), { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
 		if (T > .18f) C.Text(Round->News.TrickWorth, { 8, 76 }, EFont::Black, 40, Cream, EAlign::Left, 5);
 		P.Layer = C.Layer;
+	}
+}
+
+namespace
+{
+	/** Every item has its own color: the drawn ring and the picture. */
+	FLinearColor ItemColor(int32 Slot) { return Slot ? Hex(0x2BC4BC) : Mustard; }
+}
+
+void SRoundScreens::ItemSlots(const FPainter& P) const
+{
+	const AItemThrower* T = Round->Items();
+	if (!T) return;
+	if (SeenNoItem != T->Refused) { SeenNoItem = T->Refused; const_cast<SRoundScreens*>(this)->Shake(T->RefusedSlot ? FName("Item1") : FName("Item0")); }
+	for (int32 i = 0; i < AItemThrower::Slots; ++i)
+	{
+		const bool bReady = T->Left(i) > 0, bHeld = T->HeldSlot() == i;
+		const float Hop = T->SinceFilled(i) < .45f && !FGameSettings::Live.bCalm ? FMath::Sin(T->SinceFilled(i) / .45f * PI) * 22.f : 0.f, R = bHeld ? 53.f : 47.f;
+		// Above the weapons, side by side
+		const FVector2f C(W - 28 - 170 - 60 + i * 122 + ShakeOf(i ? FName("Item1") : FName("Item0")), H - 28 - 178 - 74 - Hop);
+		P.Circle(C, R + 5.f, Ink);
+		P.Circle(C, R, bHeld ? ItemColor(i) : NavyLight, 4.f, bReady ? Cream : Hex(0x6C7E8E));
+		if (!bReady && T->Charge(i) > 0.f)
+		{
+			TArray<FVector2f> Rim;
+			for (int32 k = 0; k <= FMath::RoundToInt(28 * T->Charge(i)); ++k) { const float A = -PI * .5f + k * PI / 14.f; Rim.Add(C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (R - 2.f)); }
+			if (Rim.Num() > 1) P.Line(Rim, ItemColor(i), 6.f);
+		}
+		P.Image(i ? TEXT("item-goat") : TEXT("item-grandpa"), C - FVector2f(48, 56), { 96, 96 }, bReady ? FLinearColor::White : FLinearColor(.35f, .38f, .42f, .8f));
+		if (T->Left(i) > 1) P.Text(FString::Printf(TEXT("%d"), T->Left(i)), C + FVector2f(34, -52), EFont::Black, 34, Cream, EAlign::Center, 5);
+		if (P.bPad) { const FKeyName K = HintFor(i ? EAct::Item2 : EAct::Item1); P.Key(K, C + FVector2f(-FPainter::KeyWidth(K, true) * .5f, R - 24)); }
+		else
+		{
+			// A little mouse, with the button to press filled in
+			const FVector2f M = C + FVector2f(-17, R - 26);
+			P.Outlined(M, { 34, 46 }, Cream, 15, 4, Ink);
+			P.Fill(M + FVector2f(i ? 18 : 5, 5), { 11, 16 }, Red, 4);
+			P.Fill(M + FVector2f(5, 22), { 24, 3 }, Ink);
+			P.Fill(M + FVector2f(15.5f, 4), { 3, 19 }, Ink);
+		}
+	}
+}
+
+void SRoundScreens::ItemAim(const FPainter& P) const
+{
+	const AItemThrower* T = Round->Items();
+	if (!T) return;
+	for (const AItemThrower::FHit& Hit : T->Hits)
+	{
+		FVector2f O;
+		if (!AItemThrower::bShowHits || !Project(Hit.At + FVector(0, 0, 260), O)) continue;
+		const FPainter Q = P.Faded(FMath::Clamp((1.6f - Hit.Age) * 3.f, 0.f, 1.f));
+		Q.Text(Hit.People ? FString::Printf(TEXT("%d hit"), Hit.People) : FString(TEXT("Nobody")), O - FVector2f(0, 40 + 50 * EaseOut(FMath::Min(Hit.Age * 2.5f, 1.f))), EFont::Sign, 46, Hit.People ? Mustard : Cream, EAlign::Center, 7);
+	}
+	if (!T->IsAiming() || T->HasFloats()) return;
+	const int32 Slot = T->HeldSlot();
+	const FVector At = T->Spot(), From = T->Hand();
+	const FLinearColor C = T->IsBlocked() ? Red : ItemColor(Slot);
+	// The ring lies on the ground, also on a slope.
+	const float R = AItemThrower::RingOf(Slot) * 100.f;
+	constexpr int32 Corners = 56;
+	TArray<FVector2f> Rim; bool bAll = true;
+	const auto Flush = [&] { if (Rim.Num() > 1) { P.Line(Rim, Ink.CopyWithNewOpacity(.7f), 13.f); P.Line(Rim, C, 7.f); } };
+	TArray<FVector2f> Whole;
+	for (int32 k = 0; k <= Corners; ++k)
+	{
+		const float A = k * 2.f * PI / Corners;
+		const FVector2f G = FVector2f(At.X, At.Y) + FVector2f(FMath::Cos(A), FMath::Sin(A)) * R;
+		FVector2f O;
+		if (Project(FVector(G.X, G.Y, FMath::Clamp(T->Height(G, At.Z), At.Z - .5f * R, At.Z + .5f * R) + 12.f), O)) { Rim.Add(O); Whole.Add(O); }
+		else { bAll = false; Flush(); Rim.Reset(); }
+	}
+	if (bAll) P.Shape(Whole, C.CopyWithNewOpacity(.16f));
+	Flush();
+	// A thin column in the middle, so it shows over people's heads.
+	FVector2f Foot, Top;
+	if (Project(At + FVector(0, 0, 10), Foot) && Project(At + FVector(0, 0, 600), Top))
+	{
+		const TArray<FVector2f> Column = { Foot, Top };
+		P.Line(Column, Ink.CopyWithNewOpacity(.45f), 11.f); P.Line(Column, C.CopyWithNewOpacity(.9f), 6.f);
+		P.Circle(Top, 11.f, C, 4.f, Ink); P.Circle(Foot, 7.f, C, 3.f, Ink);
+	}
+	// The way through the air, in dots
+	const float Arch = T->ArchTo(At);
+	for (int32 k = 1; k < 16; ++k)
+	{
+		const float A = k / 16.f;
+		FVector2f O;
+		if (Project(FMath::Lerp(From, At, A) + FVector(0, 0, Arch * 4.f * A * (1.f - A)), O)) { P.Circle(O, 7.5f - 3.f * A, Ink.CopyWithNewOpacity(.6f)); P.Circle(O, 5.5f - 3.f * A, Cream); }
 	}
 }
 
@@ -799,7 +891,7 @@ void SRoundScreens::Help(const FPainter& P) const
 	const FString Gas = FString(Set.Hint(EAct::Go).Key) + TEXT(" ") + Set.Hint(EAct::Brake).Key, GasPad = FString(Set.Hint(EAct::Go).Pad) + TEXT(" ") + Set.Hint(EAct::Brake).Pad, Turn = FString(Set.Hint(EAct::Left).Key) + TEXT(" ") + Set.Hint(EAct::Right).Key;
 	const struct { FKeyName K; const TCHAR* What; } Rows[] = {
 		{ { *Gas, *GasPad }, TEXT("Gas, brake. Hold in the air to flip") }, { { *Turn, TEXT("L") }, TEXT("Steer") }, { Set.Hint(EAct::Boost), TEXT("Boost") },
-		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
+		{ Set.Hint(EAct::Drift), TEXT("Brake. With steering: drift") }, { Set.Hint(EAct::Trick), Round->Trick.Exists() ? Round->Trick.Title() : TEXT("The car's trick") }, { Set.Hint(EAct::Item1), TEXT("Hold: aim a box. Let go: throw it") }, { Set.Hint(EAct::Reset), TEXT("Back on track") } };
 	const FVector2f At(30, 196);
 	// The longest key and the longest line decide how wide it gets, also with a gamepad's labels.
 	float Keys = 0, Words = 0;
@@ -864,7 +956,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 	}
 	for (int32 i = 0; i < M.Sites.Num(); ++i)
 	{
-		if (Round->TowerAt(i) || Round->IsCrowded(i)) continue;
+		if (Round->TowerAt(i) || M.Sites[i].bAdded || Round->IsCrowded(i)) continue; // a free place without its tower is only ground again
 		const FTowerSite& S = M.Sites[i];
 		// The square itself, painted flat on the ground
 		TArray<FVector2f> Q; bool bSeen = true;
@@ -1135,7 +1227,7 @@ void SRoundScreens::ChooseCard(FName Type)
 	Pick = Pick == Type ? NAME_None : Type;
 	if (Pick.IsNone()) return;
 	int32 Best = INDEX_NONE;
-	for (int32 i = 0; i < Round->Map().Sites.Num(); ++i) if (!Round->TowerAt(i) && (Best == INDEX_NONE || FVector::DistSquared2D(Round->Map().Sites[i].Where, LookAt) < FVector::DistSquared2D(Round->Map().Sites[Best].Where, LookAt))) Best = i;
+	for (int32 i = 0; i < Round->Map().OwnSites; ++i) if (!Round->TowerAt(i) && (Best == INDEX_NONE || FVector::DistSquared2D(Round->Map().Sites[i].Where, LookAt) < FVector::DistSquared2D(Round->Map().Sites[Best].Where, LookAt))) Best = i;
 	if (Best != INDEX_NONE) Spots.Focus(SpotId(TEXT("Pad"), Best));
 }
 

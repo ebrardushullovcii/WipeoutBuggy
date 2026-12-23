@@ -1,12 +1,12 @@
 """The art for the car's weapons and loot, baked by bake_props.py and bake_reactions.py. Part of build_content.py, run by build_round.py with its helpers."""
 
 
-def prop_materials(bones):
+def prop_materials(bones, name='M_Prop'):
     """Three looks for everything the weapons throw: solid, see-through and flowing water. All bend with the bones in one shared picture.
-    Four numbers per piece: the frame, the frame before, how solid it is, and how much it flashes."""
+    Every picture of movements needs looks of its own, so the items bring another name. Four numbers per piece: the frame, the frame before, how solid it is, and how much it flashes."""
     white, out = EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'), {}
     for kind in ('M_Prop', 'M_PropGlass', 'M_PropWater'):
-        m = fresh(kind, MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+        m = fresh(kind.replace('M_Prop', name), MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
         m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False); m.set_editor_property('two_sided', True)
         per = lambda i: g.node('PerInstanceCustomData', data_index=i)
         tex = g.node('TextureObject', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)

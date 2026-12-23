@@ -50,6 +50,8 @@ public:
 	void Measure(FTowerSite& Site) const;
 	/** Room for one more free place. INDEX_NONE when the list is full. */
 	int32 AddSite(const FVector& Where, float Yaw, float Base);
+	/** Another free place where one has lost its tower, for example because somebody sold it. Nothing else moves. */
+	void ReuseSite(int32 Site, const FVector& Where, float Yaw, float Base);
 	void ForgetAdded() { Sites.SetNum(OwnSites, EAllowShrinking::No); }
 	FVector2f Tank = FVector2f::ZeroVector;
 };

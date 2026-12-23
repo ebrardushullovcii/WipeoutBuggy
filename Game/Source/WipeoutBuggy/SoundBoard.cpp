@@ -2,6 +2,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "GameSettings.h"
+#include "Items.h"
 #include "KickerAct.h"
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
@@ -96,6 +97,9 @@ namespace
 			{ "TowerRepair", { { TEXT("tower_repair_done") } } }, { "TowerRepairPaid", { { TEXT("tower_repair_paid") } } }, { "TowerPark", { { TEXT("tower_repair_park") } } }, { "Denied", { { TEXT("ui_denied") } } }, { "TowerFree", { { TEXT("xp_large"), 1.f, 1.12f } } }, { "TowerOut", { { TEXT("tower_knocked") } } }, { "Trick", { { TEXT("xp_large") } } },
 			// ---- the car's weapons
 			{ "SharkBite", { { TEXT("shark_bite") } } }, { "BallThrow", { { TEXT("ball_throw") } } }, { "BallBounce", { { TEXT("ball_bounce") } } }, { "MortarFire", { { TEXT("mortar_fire") } } }, { "MortarLand", { { TEXT("mortar_land") } } },
+			// ---- thrown from the car
+			{ "BoardFling", { { TEXT("board_fling") } } }, { "BoardFlick", { { TEXT("board_flick") } } }, { "GrandpaLands", { { TEXT("grandpa_lands") } } }, { "GrandpaWakes", { { TEXT("grandpa_wakes") } } }, { "GrandpaShouts", { { TEXT("grandpa_shouts") } } },
+			{ "BoardOut", { { TEXT("board_out") } } }, { "BoardAway", { { TEXT("board_away") } } }, { "GrandpaFolds", { { TEXT("grandpa_folds") } } }, { "GoatFlies", { { TEXT("goat_flies") } } }, { "GoatLands", { { TEXT("goat_lands") } } }, { "GoatButts", { { TEXT("goat_butts") } } }, { "GoatMad", { { TEXT("goat_mad") } } }, { "GoatLeaves", { { TEXT("goat_leaves") } } },
 			{ "DuckOut", { { TEXT("duck_out") } } }, { "DuckBoom", { { TEXT("duck_boom") } } }, { "BoardThrow", { { TEXT("boomerang_throw") } } }, { "BoardCatch", { { TEXT("boomerang_catch") } } },
 			{ "TornadoStart", { { TEXT("tornado_start") } } }, { "TornadoEnd", { { TEXT("tornado_end") } } }, { "BubbleBlow", { { TEXT("bubble_blow") } } }, { "BubblePop", { { TEXT("bubble_pop") } } },
 			{ "MeteorFall", { { TEXT("meteor_fall") } } }, { "MeteorLand", { { TEXT("meteor_land") } } }, { "MeteorRex", { { TEXT("meteor_rex") } } }, { "FireStart", { { TEXT("fire_start") } } },
@@ -321,6 +325,7 @@ void USoundBoard::Follow(float Dt)
 	// Weapons and the closest chest say what should hum. The world is quiet while it stands still.
 	const bool bStill = Round->GetWorld()->IsPaused();
 	if (Round->Arms()) for (const TPair<FName, float>& L : Round->Arms()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
+	if (Round->Items()) for (const TPair<FName, float>& L : Round->Items()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
 	for (const TPair<FName, float>& L : Extra) Loop(L.Key, bStill ? 0.f : L.Value, Dt, 2.f);
 	Music(Dt);
 }

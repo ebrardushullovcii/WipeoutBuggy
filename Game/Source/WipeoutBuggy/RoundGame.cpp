@@ -18,6 +18,7 @@
 #include "Finds.h"
 #include "FxField.h"
 #include "Kismet/GameplayStatics.h"
+#include "Items.h"
 #include "LootField.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -92,6 +93,8 @@ void ARoundGame::BeginPlay()
 	Surfers->Setup(this, &Roads);
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
 	Weapons->Setup(this);
+	Thrower = GetWorld()->SpawnActor<AItemThrower>();
+	Thrower->Setup(this);
 	Chests = GetWorld()->SpawnActor<ALootField>();
 	Chests->Setup(this);
 	GetWorld()->SpawnActor<AFinds>()->Setup(this);
@@ -158,6 +161,7 @@ void ARoundGame::Restart()
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
 	ResetTrick();
+	Thrower->Reset();
 	News = FRoundNews(); Story = FWaveStory(); TankWas.Reset(); DoneWas.Reset();
 	Xp = FMath::RoundToInt(DifficultyInfo().StartXp);
 	XpBank = 0;
@@ -267,6 +271,7 @@ void ARoundGame::StartWave()
 	// In a version without loot the first weapon levels up by itself.
 	if (W.StartingWeaponLevel > WeaponLevel() && WeaponLevel() > 0) SetWeaponLevel(W.StartingWeaponLevel);
 	Chests->PlanWave(W.Chests);
+	Thrower->Fill();
 	for (ATowerActor* T : Towers) { T->Charge = 0.f; T->bReleased = false; }
 	for (ATowerActor* T : Towers) { T->EarnedLastWave = T->Earned - T->EarnedAtWaveStart; T->EarnedAtWaveStart = T->Earned; }
 	News.WaveStarted = Now;
@@ -305,6 +310,7 @@ void ARoundGame::Tick(float Dt)
 	Surfers->Draw(Dt);
 	DrawWater();
 	Weapons->Draw(Dt);
+	Thrower->Draw(Dt);
 	Effects->Draw();
 }
 
@@ -341,6 +347,7 @@ void ARoundGame::Fight(float Dt)
 	}
 	Weapons->Advance(Dt);
 	Trick.Advance(*this, Dt);
+	Thrower->Advance(Dt);
 	// The Dance floor's Drop: everything fires at once and reloads from there.
 	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
 	if (bRunning && !IsOver()) Chests->Advance(Dt);
@@ -630,6 +637,7 @@ void ARoundGame::SwingAtCar(FSurfer& S)
 
 FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
 {
+	if (!From.Item.IsNone() && Thrower) return Thrower->LastAt(From.Item == "Goat" ? 1 : 0);
 	const AActor* A = From.IsCar() ? (const AActor*)Buggy.Get() : (const AActor*)Tower(FPluggedIn::Through(From.Tower));
 	return A ? FVector2f(A->GetActorLocation().X, A->GetActorLocation().Y) : FVector2f::ZeroVector;
 }
@@ -1071,11 +1079,14 @@ ATowerActor* ARoundGame::BuildAt(const FBuildSpot& Spot, FName Type)
 	// Things may have moved since somebody pointed there.
 	const FBuildSpot Now = FBuildRules::Check(*this, FVector2f(Spot.Where.X, Spot.Where.Y), Type);
 	if (!Now.bOk) return nullptr;
-	const int32 At = Roads.AddSite(Now.Where, Now.Yaw, Now.Base);
+	// Places whose tower was sold get used again first, or the list would run full.
+	int32 At = INDEX_NONE;
+	for (int32 i = Roads.OwnSites; i < Roads.Sites.Num() && At == INDEX_NONE; ++i) if (!TowerAt(i)) At = i;
+	if (At != INDEX_NONE) Roads.ReuseSite(At, Now.Where, Now.Yaw, Now.Base); else At = Roads.AddSite(Now.Where, Now.Yaw, Now.Base);
 	if (At == INDEX_NONE) return nullptr;
 	ATowerActor* T = Build(At, Type);
 	// A free place without a tower must never stay in the list.
-	if (!T) Roads.Sites.SetNum(At, EAllowShrinking::No);
+	if (!T && At == Roads.Sites.Num() - 1) Roads.Sites.SetNum(At, EAllowShrinking::No);
 	return T;
 }
 
