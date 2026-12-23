@@ -1,8 +1,12 @@
-# A round that waits: how to put it into the game
+# A round that waits
 
 A round takes about 20 minutes. Until now, leaving it ended it. With this, the round is saved between waves, and the title offers "Continue".
 
-**This code has never been compiled in Unreal.** A normal compiler read it together with the game's real headers and with the patch below, on `main` and on `main` with `car-export` merged in. It also ran outside Unreal: the real code of the round, towers, loot, weapons list, garage and menus, with the real tables, on hand-written stand-ins for the engine, the crowd, the weapons in action and the drawing. So saving, loading, paying and the menu's steps are checked. Nobody has seen it on a screen, and Unreal may still complain in the first build.
+It's hooked in on the branch `next`.
+
+**How it was checked:** outside Unreal. The real code of the round, towers, building rules, merged towers, endless mode, loot, garage and menus ran with the real tables and the real ground of all three maps, on hand-written stand-ins for the engine, the crowd, the weapons in action and the drawing. Thirty random rounds on each map, full of towers in free places, on slopes and bases, merged, knocked out, sold and moved, came back the same after the game was closed and started again. All three maps go on with their own 15 waves.
+
+The part about towers below was written after the first real build of `next`, so Unreal hasn't compiled that yet, and nobody has looked at it on a screen.
 
 ## How it works
 
@@ -13,54 +17,42 @@ A round takes about 20 minutes. Until now, leaving it ended it. With this, the r
 - **Gone** when the round is won or lost, with "Start over", with a restart from F1 and with a fresh start. A copy of an old file that turns up again doesn't count, because the number of finished rounds doesn't fit any more.
 - **Points:** "Save and leave" pays nothing yet. The round pays once, when it ends or when another one takes its place.
 - **The file** is `Round.json` beside `Profile.json`, with the same copies and the same care for broken files. Writing it happens a few times per wave, never while you fight.
-- **After an update** that no longer has the round's map, car or waves, the title says so and pays its points. A tower whose square or kind is gone gives its XP back.
+- **After an update** that no longer has the round's map, car or waves, the title says so and pays its points. A tower whose square is gone gives its XP back. So do upgrades that aren't allowed any more. A tower whose kind is gone is lost, because nobody knows what it cost.
 
-## What's new
+## How towers come back
+
+| What | How |
+|---|---|
+| On one of the map's squares | On the same square, found by its place first and by its number after that, because squares can be numbered anew |
+| Anywhere else | Exactly where it stood, with its direction and the height of its base |
+| Kicker's ramp and the lifeguard post | They look around before they decide how to stand. What stands around them may have changed since, so their direction and height are saved too |
+| Merged towers | The two inside are saved, and which one was first, because that decides which way the merged one looks. Then they merge again. A wide base is measured again on the ground |
+| Both paths past tier 2, in endless | Both, and which one the tower looks like. What F1 says about both paths doesn't matter for towers that stand already |
+| Knocked out, health, XP bar, free upgrade | As they were |
+| Clamantha's vault, Whistler's rescue | The XP in it, and the wave from which he rescues again |
+| What a merge cost and a coupon saved | Counts when the tower is sold |
+
+**The finds** give what they have to give once per round: the duck, the castle, the leap, the fishing and the wheel. What was won and not handed out yet comes back, and so do the wheel's blessing and curse.
+
+A map's own list of waves comes back too: the save has the name of the list, and the map says which one that is there.
+
+**Not saved:** the undo of the last swap and which reactions you have seen in endless, and free places where a tower was sold.
+
+## The files
 
 | File | What's in it |
 |---|---|
 | `Game/Source/WipeoutBuggy/RoundSave.h`, `RoundSave.cpp` | What's saved, when, and putting it back |
 | `Game/Source/WipeoutBuggy/MenuContinue.cpp` | "Continue", "New round", "Save and leave", and the F1 page "Saved round" |
-| `docs/round-save/hooks.patch` | Every line for existing files |
+| `docs/round-save/hooks.patch` | The lines in existing files. They're in `next`, so this is only for looking them up |
 
-Until the patch is in, both `.cpp` files are empty for the compiler, so merging them alone changes nothing.
+`#define WB_ROUND_SAVE 1` in `RoundGame.h` switches it all on.
 
-## Hook it in
-
-1. `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/round-save/hooks.patch`. It fits `main` at `e6bdd6eb`, and also `main` with `car-export` at `77f03e82` merged in, without a conflict.
-2. Build. Nothing has to be imported.
-
-If a file has moved on too far, these are the lines by hand. The exact text is in the patch.
-
-| File | Where | What |
-|---|---|---|
-| `RoundGame.h` | below the includes | `#define WB_ROUND_SAVE 1`, which switches the new files on |
-| | first lines after `private:` | `friend class FRoundSave;` and `FName PlayedMode = Mode;` |
-| `RoundGame.cpp` | `Restart`, before `Waves =` | `PlayedMode = Mode;` |
-| | `StartWave`, after the first line | `FRoundSave::Get().BeforeWave(*this);` |
-| `LootField.h` | after `private:` | `friend class FRoundSave;` |
-| `MenuScreens.h` | public, and below `LeaveRound` | the declarations of the new functions |
-| `MenuScreens.cpp` | `Watch`, after `else bPaidOut = false;` | `WatchSave(RealDt);`. It has to come after the pay |
-| | `Open`, title | the duck starts on "Continue" when a round waits |
-| | `Title` | `ContinuePlanks` instead of "Play", and Credits and Quit share a row so that everything fits |
-| | the red "can't save" sign | also for this file |
-| `MenuPrep.cpp` | `Next`, towers page | `NewRound()` instead of `StartRound()` |
-| | `StartRound`, first line | `DropSaved();` |
-| | above `StartRound` | `MapTitle`, the map's name on its card |
-| `MenuResults.cpp` | `LeaveRound`, after the pay | `FRoundSave::Get().Forget();` |
-| | `SaveUnfinished`, second line | `if (KeepForLater()) return;`, so closing the game keeps the round |
-| | `Pause`, last plank | "Save and leave" when the round can wait |
-| `Profile.cpp` | `StartFresh` | forgets the round |
-| `MenuTest.h`, `.cpp` | | the new test `continue`. In `tour`, the stop `loot_left` now ends on the title and not in the garage |
-| `docs/how-to-run.md` | Menus, saved game, F1 | what's new for players and testers |
-
-**New things in a round** have to be added to `FRoundSave::Picture` and `FRoundSave::Load`, one line each. The F1 line "Save, load and compare" only finds what `Picture` knows.
-
-**Towers anywhere:** each tower's exact place is in the file already. Loading still looks for the square closest to it, because `ATowerActor` needs one. When towers no longer need squares, change those lines in `Load`.
+**New things in a round** have to be added to `FRoundSave::Picture` and `FRoundSave::Load`, one line each. The F1 line "Save, load and compare" finds what `Picture` knows, and looks at the towers themselves: place, direction, base, tiers, look, and whether they're knocked out.
 
 ## What to test
 
-`.\Test-Menus.ps1 -Tests continue,tour` goes through most of it by itself. `continue` isn't in the list of tests that run without `-Tests` yet. Please add it to the first line of `Test-Menus.ps1`. It's left out of the patch because `car-export` changes the same line.
+`.\Test-Menus.ps1 -Tests continue,tour` goes through most of it by itself. `continue` also runs when you start it without `-Tests`.
 
 By hand, with F1, page "Saved round":
 
@@ -72,13 +64,16 @@ By hand, with F1, page "Saved round":
 6. Lose a round. "Continue" is gone, also after starting the game again.
 7. Win, stay for endless, clear a wave, leave, continue.
 8. Open a chest between two waves and leave: the same three signs are there again.
-9. Look at the title at 1280×720 and 1920×1080: five rows of planks, nothing under the "Honk" key, and the words on "Continue" fit.
+9. "The same with a merged tower on a slope…" builds the towers that are hardest to bring back and says which ones found room. Once in a normal round and once in endless: remember which way they look, then "Save, load and compare".
+10. With a merged tower on a slope, pause and "Start over". The game goes on, and the tower is gone.
+11. Look at the title at 1280×720 and 1920×1080: five rows of planks, nothing under the "Honk" key, and the words on "Continue" fit.
 
 | F1 line | What it does |
 |---|---|
 | Rounds can wait | On from the start. Off: leaving and closing pay right away, as before |
 | Save now | Shows what's saved and how long the last writing took |
 | Something to save | Wave 4 with towers, weapons, a chest and damage |
+| The same with a merged tower on a slope, a ramp, and long paths in endless | Builds them wherever there's room around the tank, and says what it built |
 | Save, load and compare | Names everything that came back different |
 | Save and leave, Continue | The same as in the menus |
 | Throw the saved round away | Without points |

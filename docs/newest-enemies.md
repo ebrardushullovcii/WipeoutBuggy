@@ -18,7 +18,7 @@ Until the second patch is in, the new files compile to nothing and the game stay
 Then:
 
 1. **Art and sounds.** The first five models and the sounds are on `main`, not on `towers`. Merge `main` first. The sneak, the hitchhiker, the beachcomber, the tire roller and the balloon seller are finished in pull requests 127, 128, 130, 141 and 147. Without them, a normal surfer stands in and stays silent.
-2. **Data.** The patch adds ten rows to `data/enemies.csv`. The table on `package-c` has four more columns. There, end each of the ten rows with `,True,0,1,1`.
+2. **Data.** The patch adds ten rows to `data/enemies.csv`. Each of them ends with `,True,0,1,1`, for the four columns of the newer enemies.
 3. **Build,** then `Game\Tools\Import-Enemies.ps1`. It also bakes the weapons' things again, because melons, castles and the nightcap share their picture.
 
 If an older version of the second patch is in already, take it out before you put this one in. Write the commit it came from instead of `7261f491`:
@@ -38,7 +38,7 @@ The patch puts all ten in `data/waves.csv`. In every map a player meets only one
 | Redwater | Cardboard sneak 6, hitchhiker 7, sandcastle builder 9, balloon seller 11 | 8, 10, 12 to 15, with those from the coast |
 | Dam | Worried mum 6, twins 7, lullaby singer 9 | 5, 8, 10 to 15, with those from before |
 
-**The four newer ones are in the waves of `package-c`.** Its `enemies.csv`, `rules.csv` and `waves.csv` belong together, so they come once those are in: on the coast tough ones with noodles in wave 3, the leader in 4, the pot in 6, chains in 7 and rubber in 10. The ten fit around them. The rows of the ten are at the top of `waves.csv`, so both fit together without a conflict.
+**The four newer ones are in the waves too.** On the coast tough ones with noodles in wave 3, the leader in 4, the pot in 6, chains in 7 and rubber in 10. The ten fit around them. The rows of the ten are at the top of `waves.csv`.
 
 The numbers are a first version. Nobody has balanced them.
 

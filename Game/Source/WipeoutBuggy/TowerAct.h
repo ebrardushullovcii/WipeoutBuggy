@@ -49,9 +49,9 @@ public:
 	/** After every landing. What it returns is added to the message about the trick. */
 	virtual FString CarLanded(const FBuggyLanding& L, int32 Flips) { return FString(); }
 	virtual void KnockedOut(bool bOut) {}
-	/** XP that lies inside it, for a saved round. */
+	/** The one number of its own that a saved round has to remember, like the XP in the bank. */
 	virtual float Savings() const { return 0.f; }
-	virtual void PutBack(float Xp) {}
+	virtual void PutBack(float Saved) {}
 	/** Share of gravity for the car right now, while it flies because of this tower. */
 	virtual float CarGravity() const { return 1.f; }
 	/** Degrees a second it helps the car to turn. */
@@ -69,6 +69,8 @@ protected:
 	void Loop(FName Move);
 	void StopMove(FName Move) { Plays.RemoveAll([Move](const FPlay& P) { return P.Name == Move; }); }
 	const FTowerMoves* AllMoves() const { return Moves; }
+	/** How fast the loop runs. For somebody who walks at his own speed, so his feet don't slide. */
+	float LoopPace = 1.f;
 	/** Seconds into a move, or -1. */
 	float Playing(FName Move) const;
 	virtual void OnEvent(FName Move, FName Event) {}
@@ -120,6 +122,8 @@ namespace TowerFit
 	/** For squares and for free places, also one that isn't in the map's list yet. Its Near has to be measured. */
 	bool Fits(const ARoundGame& Round, const FTowerSite& Site, FName Type);
 	FTransform Stand(const ARoundGame& Round, const FTowerSite& Site, FName Type);
+	/** These look around before they decide how to stand, so the same place can turn them another way later. */
+	inline bool LooksAround(FName Type) { return Type == "RampTower" || Type == "LifeguardPost"; }
 	/** How many steps of 3 m are free to drive in front and behind, up to 9. */
 	void Room(const ARoundGame& Round, int32 Site, FName Type, int32& Front, int32& Back);
 }

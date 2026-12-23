@@ -1,5 +1,6 @@
 // The tower bonuses, favorite grounds and habits of the five newest cars, and the plain shapes for everything they leave lying around.
 #include "NewCars.h"
+#include "Components/BoxComponent.h"
 
 #if defined(WB_NEW_CARS)
 #include "Arsenal.h"
@@ -334,7 +335,7 @@ void FNewCars::Draw(ARoundGame& Round, FPropArt& Art)
 		static TWeakObjectPtr<AActor> Holder;
 		if (Holder.Get() != Round.Fx()) { Holder = Round.Fx(); Painted.Setup(Round.Fx(), TEXT("finale.json")); }
 		Painted.Begin();
-		Trick->Draw(Round, Painted);
+		Trick->Draw(Round, Art, Painted);
 		Painted.End();
 	}
 

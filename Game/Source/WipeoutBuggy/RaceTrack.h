@@ -57,6 +57,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<FVector> Points;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<float> Half;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<float> Bank;
+	/** Half the width of everything level enough to drive on, much more than the road where jumps come down. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<float> Shoulder;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<FRaceCut> Cuts;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<float> Lips;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Race") TArray<float> Gaps;
@@ -69,6 +71,8 @@ public:
 	/** A point on the road, or on a shortcut if Cut is given (S then counts from its fork). U is metres to the right. */
 	FVector At(float S, float U = 0.f, int32 Cut = -1, FVector* Dir = nullptr) const;
 	float HalfAt(float S, int32 Cut = -1) const;
+	/** How far from the middle a car may be before it counts as off the course. */
+	float EdgeAt(float S) const;
 	/** How sharply the road bends in 1/m. Positive turns right. */
 	float BendAt(float S) const;
 	/** The fastest a car can be here and still land on the road if a crest throws it into the air, in m/s. */

@@ -25,6 +25,7 @@
 #include "Misc/Parse.h"
 #include "RoundSave.h"
 #include "SoundBoard.h"
+#include "Surprises.h"
 #include "TankActor.h"
 #include "TowerActor.h"
 #include "TowerAct.h"
@@ -102,6 +103,7 @@ void ARoundGame::BeginPlay()
 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
 	if (Buggy) Buggy->OnBounced.AddWeakLambda(this, [this](float) { FNewCars::Rang(*this); });
 	GetWorld()->SpawnActor<AEndless>()->Setup(this);
+	GetWorld()->SpawnActor<ASurprises>()->Setup(this);
 	Restart();
 }
 
@@ -135,6 +137,9 @@ void ARoundGame::TakeCar()
 
 void ARoundGame::Restart()
 {
+	// First, because merged towers still look at their tables when they go.
+	for (ATowerActor* T : Towers) if (T) T->Destroy();
+	Towers.Reset();
 	FGameData::Reload(); // so an edited CSV counts from the next round on
 	bBuilding = bMenu = bLooting = false; Waiting = 0.f;
 	UGameplayStatics::SetGamePaused(this, false);
@@ -156,9 +161,8 @@ void ARoundGame::Restart()
 	TakeCar();
 	if (bSetup) RoundSeed = FMath::Rand(); // a player's rounds are never the same twice
 	Dice.Initialize(RoundSeed);
-	for (ATowerActor* T : Towers) if (T) T->Destroy();
 	Roads.ForgetAdded();
-	Towers.Reset(); Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
+	Tornadoes.Reset(); ChargedUntil = FlyUntil = FlyReady = 0; LaunchedBy = INDEX_NONE; Queue.Reset(); Waters.Reset(); Drops.Reset(); Jets.Reset(); Snow.Reset();
 	Surfers->Clear(); Effects->Clear(); Chests->Clear();
 	Weapons->Start(CarInfo.StartingWeapon);
 	SeatDriver();
@@ -356,6 +360,7 @@ void ARoundGame::Fight(float Dt)
 	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
 	if (bRunning && !IsOver()) Chests->Advance(Dt);
 	if (AFinds* F = AFinds::Of(this)) F->Advance(Dt);
+	if (ASurprises* S = ASurprises::Of(this)) S->Advance(Dt);
 	MoveWaters(Dt);
 	MoveTornadoes(Dt);
 	MoveDrops(Dt);
@@ -506,7 +511,7 @@ void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.Starti
 int32 ARoundGame::WeaponLevel() const { return Weapons ? Weapons->Load.WeaponLevel(CarInfo.StartingWeapon) : 1; }
 float ARoundGame::CarCharge() const { return (Surfers->Clock() < ChargedUntil ? ChargeRate : 0.f) + Trick.FireRate(); }
 float ARoundGame::FlyBonus() const { return Surfers->Clock() < FlyUntil ? FlyDamage : 0.f; }
-void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); Trick.Draw(*this, Art); FNewCars::Draw(*this, Art); }
+void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); if (AFinds* F = AFinds::Of(this)) F->Draw(Art, Dt); if (ASurprises* S = ASurprises::Of(this)) S->Draw(Art); Trick.Draw(*this, Art); FNewCars::Draw(*this, Art); }
 
 ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 {
@@ -539,10 +544,12 @@ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
 
 void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 {
-	(From.IsCar() ? News.CarDamage : News.TowerDamage) += Real;
+	const bool bThrown = !From.Item.IsNone();
+	(bThrown ? News.ItemDamage : From.IsCar() ? News.CarDamage : News.TowerDamage) += Real;
+	News.ItemHits += bThrown;
 	if (const ATowerActor* T = From.IsCar() ? nullptr : Tower(From.Tower)) News.DoneBy.FindOrAdd(T->Info->Name) += Real; else if (From.IsCar()) News.DoneBy.FindOrAdd(From.Weapon) += Real;
 	if (From.IsCar()) Weapons->CountDamage(From.Weapon, Real);
-	else { const ATowerActor* By = Tower(From.Tower); News.TowerBy.FindOrAdd(By ? By->Info->Name.ToString() : FString(TEXT("Other"))) += Real; }
+	else if (!bThrown) { const ATowerActor* By = Tower(From.Tower); News.TowerBy.FindOrAdd(By ? By->Info->Name.ToString() : FString(TEXT("Other"))) += Real; }
 	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
 	const FName* Cry = Ouch.Find(S.Info->Name);
 	if (Real > S.MaxHealth * 0.05f && S.Health > 0.001f && !S.Info->bBoss) Noise(Cry ? *Cry : FName("WaterHit"), S.Pos);
@@ -1066,11 +1073,11 @@ ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
 	return nullptr;
 }
 
-bool ARoundGame::IsCrowded(int32 SiteIndex, FName Type) const
+bool ARoundGame::IsCrowded(int32 SiteIndex, FName Type, const ATowerActor* Leaving) const
 {
 	const FTowerSite& S = Roads.Sites[SiteIndex];
 	// Two squares are always fine. A free place whose tower was sold may have got a neighbour since.
-	for (const ATowerActor* T : Towers) if (T->Site != &S && (T->Site->bAdded || S.bAdded) && FVector::Dist2D(T->Site->Where, S.Where) < FBuildRules::Between(T->Info->Name, Type) * 100.f - 1.f) return true;
+	for (const ATowerActor* T : Towers) if (T->Site != &S && !(Leaving && T->Site == Leaving->Site) && (T->Site->bAdded || S.bAdded) && FVector::Dist2D(T->Site->Where, S.Where) < FBuildRules::Between(T->Info->Name, Type) * 100.f - 1.f) return true;
 	return false;
 }
 
@@ -1118,7 +1125,10 @@ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
 bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path)
 {
 	if (T.bFree || T.IsKnockedOut() || !T.CanUpgrade(Path) || FClam::Purse(*this) < T.Price(Path)) return false;
-	Xp -= T.Price(Path);
+	const int32 Costs = T.Price(Path);
+	Xp -= Costs;
+	// What Clamantha's coupon took off doesn't come back when the tower is sold.
+	if (const int32 Off = T.Info->Upgrades[Path][T.Tier[Path]].XpCost - Costs; Off > 0) if (AEndless* Endless = AEndless::Of(this)) Endless->AddWorth(T, -Off);
 	T.Bar = 0.f; // paying empties the bar
 	T.Upgrade(Path);
 	LinkTowers();

@@ -14,6 +14,9 @@ namespace ClamPage
 		P.Action(TEXT("Fill the vault"), [Me] { ShoreTry::Ask(Me, "Bank", "Fill", None); }, [Me] { const ARoundGame* R = TowerTry::Round(Me->World()); return FString::Printf(TEXT("%d XP saved this round"), R ? FMath::RoundToInt(FClam::Saved(*R)) : 0); });
 		P.Action(TEXT("Pay out now"), [Me] { ShoreTry::Ask(Me, "Bank", "Pay", None); }, [Me] { const ARoundGame* R = TowerTry::Round(Me->World()); return FString::Printf(TEXT("%d XP interest this round"), R ? FMath::RoundToInt(FClam::Earned(*R)) : 0); });
 		P.Action(TEXT("Send the shark"), [Me] { ShoreTry::Ask(Me, "Bank", "Shark", None); });
+		P.Choice(TEXT("Play one of her moves (Enter)"), NAME_None, [] { return FClam::Moves(); }, [] { return FClam::Move; }, [](int32 I) { FClam::Move = I; })
+			.OnEnter([Me] { ShoreTry::Ask(Me, "Bank", "Move", None); });
+		P.Choice(TEXT("How full she looks"), NAME_None, [] { return TArray<FString>{ TEXT("As full as she is"), TEXT("Empty"), TEXT("A few stars"), TEXT("Half full"), TEXT("Nearly full"), TEXT("Full") }; }, [] { return FClam::Pile + 1; }, [](int32 I) { FClam::Pile = I - 1; }).Starts(0);
 		P.Action(TEXT("Her best trick, right now"), [Me] { ShoreTry::Ask(Me, "Bank", "Moment", None); });
 		P.Action(TEXT("Drop 50 XP next to her"), [Me]
 		{

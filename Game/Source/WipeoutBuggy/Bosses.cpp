@@ -98,6 +98,7 @@ bool ACrowd::MoveBoss(FSurfer& S, float Dt)
 	{
 		if (B.Act != EBossAct::None) { EndAct(S); B.Wait[1] = FMath::Max(B.Wait[1], 4.f); }
 		if (Now < S.FrozenUntil) S.ClipRate = 0.f;
+		else if (S.StopClip == ESurferClip::Wrestled && Has(S, ESurferClip::Wrestled)) Play(S, ESurferClip::Wrestled);
 		else if (Kind(S).Clips[(int32)ESurferClip::Dazed].bReal) Play(S, ESurferClip::Dazed);
 		else S.ClipRate = 0.f;
 		return true;

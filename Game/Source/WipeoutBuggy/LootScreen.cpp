@@ -4,6 +4,7 @@
 #include "Crowd.h"
 #include "LootField.h"
 #include "RoundGame.h"
+#include "Surprises.h"
 #include "WeaponAct.h"
 
 using namespace Sign;
@@ -274,6 +275,7 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 
 	// The world behind it goes soft.
 	const float In = Step == EStep::Signs ? FMath::Clamp(T / .18f, 0.f, 1.f) : 1.f, Out = Step == EStep::Chosen ? FMath::Clamp((T - .8f) / .22f, 0.f, 1.f) : 0.f, Soft = In * (1.f - Out);
+	const TCHAR* Caught = ASurprises::Header(Round);
 	const FPainter S = Behind(P, Round, Soft, Step == EStep::Signs ? FMath::Clamp((T - BurstAt) / .25f, 0.f, 1.f) : 1.f);
 	if (!bTold && Step == EStep::Signs && T >= BurstAt)
 	{
@@ -282,9 +284,10 @@ void FLootScreen::Paint(FPainter& P, ARoundGame& Round, FSpots& Spots, float InW
 		int32 Best = 0; for (const FOffer& O : Offers) Best = FMath::Max(Best, O.Rarity);
 		if (Best == 2) Round.Noise2D("LootEpic"); else if (Best == 1) Round.Noise2D("LootRare");
 	}
-	const float HeadW = Measure(Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!"), Font(EFont::Sign, 50)).X + 108.f;
+	const TCHAR* Head = Caught ? Caught : Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!");
+	const float HeadW = Measure(Head, Font(EFont::Sign, 50)).X + 108.f;
 	S.Plate(EPlate::Navy, { W * .5f - HeadW * .5f, -26.f - 120.f * (1.f - In) }, { HeadW, 122 });
-	S.Text(Loot->IsGold() ? TEXT("WHAT A JUMP! PICK ONE!") : TEXT("PICK ONE!"), { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
+	S.Text(Head, { W * .5f, 12.f - 120.f * (1.f - In) }, EFont::Sign, 50, Mustard, EAlign::Center);
 
 	const int32 N = Offers.Num();
 	const float X0 = W * .5f - (N * CardW + (N - 1) * CardGap) * .5f;
@@ -363,9 +366,12 @@ FPainter FLootScreen::Behind(const FPainter& P, ARoundGame& Round, float Soft, f
 {
 	const float T = Now - Since;
 	const bool bComes = Step == EStep::Signs || Step == EStep::Ask;
-	if (Round.Car()) Round.Car()->SetBlur(Soft);
-	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .38f * Soft));
+	// The chest that ran away lies there itself, so it stays easy to see and no other one looks up from below.
+	const bool bCaught = ASurprises::Header(Round) != nullptr;
+	if (Round.Car()) Round.Car()->SetBlur(bCaught ? Soft * .3f : Soft);
+	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, (bCaught ? .2f : .38f) * Soft));
 	const FPainter S = P.Faded(Soft);
+	if (bCaught) return S;
 	if (Lid > 0.f)
 	{
 		const FVector2f C(W * .5f, H - 330.f);

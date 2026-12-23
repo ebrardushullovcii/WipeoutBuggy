@@ -1,22 +1,29 @@
-// Tank Topps, the seahorse with the shirt cannon. Whoever wears one of his shirts fights for you until it shrinks. Follows docs/new-towers.md.
+// Tank Topps, the seahorse with the shirt cannon. Whoever wears one of his shirts fights for you until it shrinks. Follows docs/new-towers.md. His model is in art/shirt-tower.
 #include "ToppsAct.h"
+#include "Algo/Find.h"
 #include "BuggyPawn.h"
-#include "Components/TextRenderComponent.h"
 #include "FxField.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
 
 namespace
 {
-	const FLinearColor Beige(0.72f, 0.5f, 0.26f), Navy(0.02f, 0.06f, 0.18f), Turquoise(0.02f, 0.55f, 0.55f), Orange(1.f, 0.3f, 0.02f), White(0.92f, 0.9f, 0.84f), Wood(0.2f, 0.09f, 0.035f), Steel(0.3f, 0.34f, 0.38f), Gold(0.9f, 0.52f, 0.08f), Dark(0.015f, 0.015f, 0.02f);
+	const FLinearColor Turquoise(0.02f, 0.55f, 0.55f), Orange(1.f, 0.3f, 0.02f);
 
-	const FToy Roll("Shirt_Roll", { { TEXT("Cylinder"), Turquoise, FVector(0, 0, 0), FVector(50, 50, 120), FRotator(90, 0, 0) }, { TEXT("Cylinder"), White, FVector(0, 0, 0), FVector(54, 54, 44), FRotator(90, 0, 0) }, { TEXT("Cylinder"), Orange, FVector(0, 0, 0), FVector(58, 58, 14), FRotator(90, 0, 0) } });
-	// Three rings of color, and a flag on a stick that can be seen from far away.
-	const FToy Shirt("Team_Shirt", { { TEXT("Cylinder"), Turquoise, FVector(0, 0, 88), FVector(82, 66, 24) }, { TEXT("Cylinder"), White, FVector(0, 0, 110), FVector(86, 70, 22) }, { TEXT("Cylinder"), Orange, FVector(0, 0, 131), FVector(92, 74, 22) }, { TEXT("Cylinder"), Wood, FVector(0, -30, 220), FVector(7, 7, 190) },
-		{ TEXT("Cube"), Turquoise, FVector(0, -62, 300), FVector(6, 62, 16), FRotator::ZeroRotator, 0.5f }, { TEXT("Cube"), White, FVector(0, -62, 284), FVector(6, 62, 16), FRotator::ZeroRotator, 0.5f }, { TEXT("Cube"), Orange, FVector(0, -62, 268), FVector(6, 62, 16), FRotator::ZeroRotator, 0.5f } });
-	const FToy Captain("Captain_Set", { { TEXT("Sphere"), Gold, FVector(46, 0, 145), FVector(44, 44, 30) }, { TEXT("Sphere"), Gold, FVector(-46, 0, 145), FVector(44, 44, 30) }, { TEXT("Cylinder"), Gold, FVector(0, -30, 330), FVector(9, 9, 120) }, { TEXT("Sphere"), Gold, FVector(0, -30, 400), FVector(34, 34, 34), FRotator::ZeroRotator, 1.f } });
-	const FToy Shrunk("Shirt_Shrunk", { { TEXT("Cylinder"), Turquoise, FVector(0, 0, 6), FVector(34, 28, 10) }, { TEXT("Cylinder"), Orange, FVector(0, 0, 16), FVector(38, 30, 10) } });
-	const FToy Scarf("Shirt_Boss", { { TEXT("Cylinder"), Turquoise, FVector(0, 0, 0), FVector(330, 330, 40) }, { TEXT("Cylinder"), White, FVector(0, 0, 38), FVector(345, 345, 36) }, { TEXT("Cylinder"), Orange, FVector(0, 0, 74), FVector(330, 330, 36) } });
+	/** Seconds of his moves: when the shirt leaves the snout in "Fire", how long that takes, and when he has signed and raises his fist. */
+	constexpr float Leaves = 0.5f, FireSeconds = 1.1f, Signs = 1.85f;
+	/** And of theirs: the shirt is over the head, it's on, and he has admired it. A kite surfer can't see a thing with it, so he crashes first. */
+	constexpr float ShirtShows = 11.f / 30.f, PutsOn = 0.8f, Admires = 1.2f, KiteCrash = 2.1f;
+	/** What the F1 menu can play. */
+	const FName MenuMoves[] = { "Fire", "Goal", "Wave", "Sign", "KnockedOut", "Revive", "Idle" };
+	/** Shirts fly in a bow this high, and the snout hangs down so many degrees by itself. */
+	constexpr float Arch = 260.f, Hangs = 10.f;
+
+	/** Where a boss has his neck, seen from the place for a hat on his head: in cm in the model's axes, how wide it is next to the shirt, and how far it tips forward. Measured on the models. The van has no neck, so it goes on the roof. */
+	struct FNeck { FName Boss; FVector Below; float Size, Tip; };
+	const FNeck Necks[] = {
+		{ "BoardGiant", FVector(0, -5, -340), 1.75f, 0.f }, { "SurferKing", FVector(0, -25, -430), 1.75f, 0.f }, { "KiteCaptain", FVector(0, 5, -185), 0.7f, 0.f },
+		{ "SharkRider", FVector(0, -230, -245), 2.7f, 80.f }, { "SurfVan", FVector(0, 0, -60), 2.f, 90.f } };
 
 	/** How fast the team runs in cm a second, how often it hits, and how far they look for somebody. */
 	constexpr float Runs = 600.f, HitsEvery = 0.5f, Sees = 2500.f;
@@ -28,10 +35,13 @@ namespace
 	constexpr float DizzySeconds = 1.5f, HandReach = 1000.f;
 	/** Home Game needs so many people, and a boss hits everybody this close to him. */
 	constexpr int32 MatchCrowd = 10;
-	constexpr float BossReach = 900.f;
+	constexpr float BossReach = 900.f, ThrowSeconds = 0.9f;
 
-	struct FMate { int32 Id = 0, Foe = INDEX_NONE; double On = 0, Until = 0, Look = 0, Hit = 0; float Power = 0.f, Swing = 0.f; bool bCaptain = false, bSecond = false; FPropMemo Memo; };
-	struct FPopped { FVector At, Speed; float Time = 0.f; };
+	struct FMate { int32 Id = 0, Foe = INDEX_NONE; double On = 0, Until = 0, Look = 0, Hit = 0; float Power = 0.f, Swing = 0.f; bool bCaptain = false, bSecond = false, bAsked = false; double Dressed = 0, Proud = 0; };
+	/** The shrunk shirt, once he's no longer dizzy and pulls it off his head. Until then Time is below 0. */
+	struct FPopped { int32 Id = 0; FVector At = FVector::ZeroVector, Speed = FVector::ZeroVector; float Time = 0.f; FPropMemo Memo; };
+	/** A shirt that is still in the snout. */
+	struct FShot { int32 Id = 0, Pipe = 0; float Wait = 0.f; };
 
 	/** Nobody wears a second shirt in the same round. */
 	TSet<int32>& Worn(const ARoundGame& R)
@@ -51,6 +61,7 @@ public:
 
 	virtual void End() override
 	{
+		Unload();
 		// Without him there's no team. They go home as they are.
 		while (Team.Num()) { FSurfer* S = Leave(Team.Num() - 1); if (S) C->LetGo(*S, FVector(0, 0, 200)); }
 		FShoreAct::End();
@@ -58,7 +69,7 @@ public:
 
 	virtual void TiersChanged() override
 	{
-		if (IsPlain()) Dress();
+		T.SetBlock(340.f); // the counter. High up he is wider, and cars fit below that
 		Girth = 480.f;
 		Loop("Idle");
 	}
@@ -66,9 +77,12 @@ public:
 	virtual void KnockedOut(bool bOut) override
 	{
 		FShoreAct::KnockedOut(bOut);
-		Play(bOut ? "KnockedOut" : "Revive");
+		for (const FName M : MenuMoves) StopMove(M);
+		// He gets up from where he lies, so nothing fades in.
+		if (bOut) Play("KnockedOut"); else Play("Revive", 1.f, 0.f);
 		R.Noise(bOut ? "ToppsOut" : "ToppsVoice", T.GetActorLocation());
 		if (!bOut) return;
+		Unload();
 		SignId = INDEX_NONE;
 		Final(false);
 	}
@@ -77,8 +91,22 @@ public:
 	{
 		Team.RemoveAll([this](const FMate& M) { return !Find(M.Id); });
 		// The whistle blows when nobody is left to play against.
-		if (Team.Num() && !R.QueueLeft() && C->Alive() <= Everybody()) Final(true);
+		if (Team.Num() && !R.QueueLeft() && C->Alive() <= Everybody() && !Team.ContainsByPredicate([](const FMate& M) { return M.bAsked; })) Final(true);
 		Drill(Dt);
+		Load(Dt);
+
+		// ---- from the F1 menu
+		if (Wants("Move")) { StopMove("KnockedOut"); Play(MenuMoves[FMath::Clamp(FTopps::Move, 0, int32(UE_ARRAY_COUNT(MenuMoves)) - 1)]); }
+		if (Wants("Shrink")) Final(false);
+		if (Wants("Captain") && Team.Num() && !Team[0].bCaptain) { Team[0].bCaptain = true; Team[0].Power *= T.Stat("CaptainHit", 3.f); }
+		if (Wants("SignNow") && C->Boss() && SignId == INDEX_NONE) Sign(C->Boss()->Id);
+		if (Wants("Dress"))
+		{
+			// The one who was dropped in last.
+			FSurfer* Newest = nullptr;
+			for (FSurfer& S : C->Surfers) if (S.Info->Name == FTopps::Wearer && !S.bDead && !S.bOurs && (!Newest || S.Id > Newest->Id)) Newest = &S;
+			if (Newest) Wear(*Newest, false, true);
+		}
 
 		const bool bNow = Wants("Moment");
 		// ---- Home Game
@@ -96,7 +124,8 @@ public:
 					if (!S->Info->bBoss) S->StopClip = ESurferClip::StadiumWave;
 				}
 				int32 Left = FMath::RoundToInt(T.Stat("HomeShirts"));
-				for (FSurfer* S : Crowd) if (Left > 0 && Free() > 0 && Fits(*S)) { --Left; Shoot(*S, 0.05f * Left); }
+				int32 N = 0;
+				for (FSurfer* S : Crowd) if (Left > 0 && Free() > 0 && Fits(*S)) { --Left; Shoot(*S, Leaves + 0.1f * N, N); ++N; }
 			}
 		}
 
@@ -104,6 +133,7 @@ public:
 		if (T.Stat("BossEvery") > 0.f && C->Boss() && SignId == INDEX_NONE && (bNow || Due("sign", T.Stat("BossEvery")))) Sign(C->Boss()->Id);
 		if (FSurfer* Boss = SignId == INDEX_NONE ? nullptr : Find(SignId))
 		{
+			if (!bThrown && Now() >= SignFrom - ThrowSeconds) ThrowTo(*Boss);
 			if (Now() >= SignUntil) SignId = INDEX_NONE;
 			else if (Now() >= SignFrom && T.Every("boss", HitsEvery))
 			{
@@ -118,15 +148,22 @@ public:
 		else SignId = INDEX_NONE;
 
 		// ---- free shirts
-		const bool bAll = Wants("Shirts");
-		if (bAll && R.Car()) for (FSurfer* S : C->Gather(FVector2f(R.Car()->GetActorLocation().X, R.Car()->GetActorLocation().Y), 1500.f)) if (Everybody() < FTopps::Most && Fits(*S)) Shoot(*S);
-		if (T.Cooldown > 0.f || Free() <= 0) return;
+		if (Wants("Shirts") && R.Car())
+		{
+			int32 N = 0;
+			for (FSurfer* S : C->Gather(FVector2f(R.Car()->GetActorLocation().X, R.Car()->GetActorLocation().Y), 1500.f)) if (Everybody() < FTopps::Most && Fits(*S)) { Shoot(*S, Leaves + 0.05f * N, N); ++N; }
+			if (N) Play("Fire");
+		}
+		// He needs both hands to sign and to conduct.
+		if (T.Cooldown > 0.f || Free() <= 0 || Playing("Sign") >= 0.f || Playing("Wave") >= 0.f) return;
 		TArray<FSurfer*> Fans = C->Gather(Here(), Reach());
 		Fans.RemoveAll([this](const FSurfer* S) { return !Fits(*S); });
 		if (Fans.Num() < 2) return;
 		Rest();
-		Play("Fire"); Nudge(0.6f);
-		R.Noise("ToppsFire", T.GetActorLocation() + FVector(0, 0, 1000));
+		// With enough help he shoots faster than the move takes.
+		const float Quick = FMath::Max(1.f, FireSeconds / FMath::Max(Wait(T.Stat("Interval", 2.f)), 0.1f));
+		StopMove("Goal");
+		Play("Fire", Quick);
 		const int32 N = FMath::Max(FMath::RoundToInt(T.Stat("ShirtCount", 1.f)), 1);
 		for (int32 i = 0; i < N && Free() > 0; ++i)
 		{
@@ -141,7 +178,9 @@ public:
 				const float V = (T.Stat("TeamBig") > 0.f ? S->MaxHealth : 1.f) * (1 + Around);
 				if (V > Most) { Most = V; Best = S; }
 			}
-			if (Best) Shoot(*Best, 0.08f * i);
+			if (!Best) continue;
+			if (i == 0) Aim(Best->Pos);
+			Shoot(*Best, Leaves / Quick + 0.06f * i, i);
 		}
 	}
 
@@ -150,38 +189,48 @@ public:
 		for (int32 i = Popped.Num() - 1; i >= 0; --i)
 		{
 			FPopped& P = Popped[i];
-			P.Time += Dt; P.Speed.Z -= 700.f * Dt; P.At += P.Speed * double(Dt);
+			P.Time += Dt;
+			if (P.Time < 0.f) continue;
+			if (P.At.IsZero())
+			{
+				const FSurfer* S = Find(P.Id);
+				if (!S || S->Mood == ESurferMood::Held) { Popped.RemoveAt(i); continue; }
+				P.At = S->Pos + FVector(0, 0, 190); P.Speed = FVector(T.Dice.FRandRange(-120.f, 120.f), T.Dice.FRandRange(-120.f, 120.f), 420.f);
+			}
+			P.Speed.Z -= 700.f * Dt; P.At += P.Speed * double(Dt);
 			if (P.Time > 1.2f) Popped.RemoveAt(i);
 		}
 	}
 
 	virtual void Draw(FPropArt& Art) override
 	{
-		const float Sec = float(FMath::Fmod(C->Clock(), 3600.0));
-		for (FMate& M : Team)
-		{
-			const FSurfer* S = Find(M.Id);
-			if (!S) continue;
-			// It shakes before it shrinks.
-			const float Left = float(M.Until - Now()), Size = S->Size * (Left < 1.5f ? 1.f - 0.08f * FMath::Abs(FMath::Sin(Sec * 20.f)) : 1.f);
-			FToy::Put(Art, "Team_Shirt", Stand(S->Pos, S->Yaw, Size), "Idle", Sec + S->Look, &M.Memo);
-			if (M.bCaptain) FToy::Put(Art, "Captain_Set", Stand(S->Pos, S->Yaw, Size));
-		}
-		for (const FPopped& P : Popped) FToy::Put(Art, "Shirt_Shrunk", FTransform(FRotator(P.Time * 400.f, P.Time * 250.f, 0), P.At, FVector(1.6f)));
-		if (const FSurfer* Boss = SignId == INDEX_NONE || Now() < SignFrom ? nullptr : Find(SignId)) FToy::Put(Art, "Shirt_Boss", Stand(Boss->Pos + FVector(0, 0, 330), Boss->Yaw));
+		// What the team wears is drawn with them, in ACrowd::Draw.
+		for (FPopped& P : Popped) if (P.Time > 0.f) Art.Put("Shirt_Shrunk", FTransform(FRotator(P.Time * 400.f, P.Time * 250.f, 0), P.At, FVector(0.45f)), NAME_None, 0.f, &P.Memo);
+		const FSurfer* Boss = SignId == INDEX_NONE || Now() < SignFrom ? nullptr : Find(SignId);
+		if (Boss) Art.Put("Shirt_Boss", NeckOf(*Boss), NAME_None, 0.f, &OnBoss);
 	}
 
 protected:
 	virtual void Shape(float Dt) override
 	{
-		Beat(Dt);
-		if (!Tail) return;
-		const float Blow = FMath::Sin(Bump * PI), Hop = FMath::Abs(FMath::Sin(Clock * 3.2f)) * (1.f - Sunk);
-		Tail->SetRelativeScale3D(FVector(1, 1, 1.f - 0.6f * Sunk));
-		Belly->SetRelativeLocation(FVector(0, 0, 560.f - 330.f * Sunk + 18.f * Hop));
-		Belly->SetRelativeScale3D(FVector(1.f + 0.12f * Blow, 1.f + 0.12f * Blow, 1.f - 0.1f * Blow));
-		Neck->SetRelativeRotation(Gaze(10.f * FMath::Sin(Clock * 1.3f), 78.f * Sunk - 14.f * Blow).Rotator());
-		for (int32 i = 0; i < Fins.Num(); ++i) Fins[i]->SetRelativeRotation(FRotator((i ? -1.f : 1.f) * (25.f + 35.f * Hop) * (1.f - Sunk), 0, 0));
+		// The counter, the pen and the ground he falls on don't turn with him, so for all of that he looks to the front.
+		const bool bFront = T.IsKnockedOut() || Playing("KnockedOut") >= 0.f || Playing("Revive") >= 0.f || Playing("Sign") >= 0.f || Playing("Wave") >= 0.f;
+		const bool bAims = !bFront && AimFor > 0.f;
+		AimFor = FMath::Max(AimFor - Dt, 0.f);
+		float Up = 0.f;
+		if (bAims)
+		{
+			const FVector D = AimAt - Spot("TT_Head");
+			Up = FMath::RadiansToDegrees(FMath::Atan2(float(D.Z) + 4.f * Arch, FMath::Max(float(D.Size2D()), 100.f)));
+		}
+		const float To = bAims ? Side(AimAt) : 0.f;
+		BodyYaw = FMath::UnwindDegrees(BodyYaw + FMath::FindDeltaAngleDegrees(BodyYaw, To) * FMath::Min(Dt * 6.f, 1.f));
+		// The head is there before the belly.
+		HeadYaw = FMath::FInterpTo(HeadYaw, FMath::Clamp(FMath::FindDeltaAngleDegrees(BodyYaw, To), -50.f, 50.f), Dt, 12.f);
+		SnoutUp = FMath::FInterpTo(SnoutUp, bAims ? FMath::Clamp(Up + Hangs, -20.f, 20.f) : 0.f, Dt, 8.f);
+		Turn("TT_Body", Gaze(BodyYaw, 0.f));
+		Turn("TT_Neck1", Gaze(HeadYaw * 0.3f, 0.f)); Turn("TT_Neck2", Gaze(HeadYaw * 0.3f, 0.f)); Turn("TT_Head", Gaze(HeadYaw * 0.4f, 0.f));
+		Turn("TT_Snout", Gaze(0.f, SnoutUp)); Turn("S4_Cannon", Gaze(0.f, SnoutUp));
 	}
 
 private:
@@ -200,37 +249,73 @@ private:
 	}
 	int32 Free() const { return FMath::Min(FMath::RoundToInt(T.Stat("TeamMost") * FTopps::Team / 100.f) - Mine(), FMath::RoundToInt(FTopps::Most) - Everybody()); }
 
-	void Shoot(FSurfer& S, float Later = 0.f)
+	void Aim(const FVector& At) { AimAt = At; AimFor = 1.6f; }
+
+	/** The end of a snout, as it was drawn last. From Team spirit 3 on he has three, and from Star signing 4 on the one in the middle is a cannon. */
+	FVector Muzzle(int32 Pipe) const
+	{
+		const FName Muzzles[] = { B >= 4 ? "S4_Cannon" : "TT_Snout", "T3_Snout_L", "T3_Snout_R" };
+		const FVector Ends[] = { FVector(0, 540, 0), FVector(-160, 385, -23), FVector(160, 455, -23) };
+		const int32 K = A >= 3 ? Pipe % 3 : 0, I = Piece(Muzzles[K]);
+		return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1230) : T.Pieces[I].Part->GetComponentTransform().TransformPosition(Ends[K]);
+	}
+
+	/** This one gets a shirt that leaves the snout in so many seconds. */
+	void Shoot(FSurfer& S, float Later, int32 Pipe)
 	{
 		Worn(R).Add(S.Id); // so nobody else shoots at the same one
 		++Flying;
-		FThrown P;
-		const int32 Id = S.Id;
-		P.Piece = "Shirt_Roll"; P.From = T.GetActorLocation() + T.GetActorRightVector() * 330. + FVector(0, 0, 1230); P.To = S.Pos;
-		P.Flight = 0.45f + Later + float(FVector::Dist(P.From, P.To)) / 9000.f; P.Arch = 260.f; P.Spin = 700.f;
-		P.Follow = [this, Id](FVector& Out) { const FSurfer* On = Find(Id); if (On) Out = On->Pos + FVector(0, 0, 130); return On != nullptr; };
-		P.Land = [this, Id](const FVector& Hit)
-		{
-			--Flying;
-			FSurfer* On = Find(Id);
-			if (On && !T.IsKnockedOut() && !On->bOurs && On->Mood != ESurferMood::Held) Wear(*On, false);
-			else Worn(R).Remove(Id);
-		};
-		Throw(MoveTemp(P));
+		Shots.Add({ S.Id, Pipe, Later });
 	}
 
-	void Wear(FSurfer& S, bool bSecond)
+	/** Whatever is still in the snout stays there. */
+	void Unload()
+	{
+		for (const FShot& X : Shots) { Worn(R).Remove(X.Id); --Flying; }
+		Shots.Reset();
+	}
+
+	void Load(float Dt)
+	{
+		for (int32 i = 0; i < Shots.Num(); ++i)
+		{
+			Shots[i].Wait -= Dt;
+			if (Shots[i].Wait > 0.f) continue;
+			const FShot X = Shots[i];
+			Shots.RemoveAt(i--);
+			const FSurfer* S = Find(X.Id);
+			if (!S) { Worn(R).Remove(X.Id); --Flying; continue; }
+			FThrown P;
+			const int32 Id = X.Id;
+			P.Piece = "Shirt_Roll"; P.From = Muzzle(X.Pipe); P.To = S->Pos;
+			P.Flight = 0.35f + float(FVector::Dist(P.From, P.To)) / 9000.f; P.Arch = Arch; P.Spin = 700.f;
+			P.Follow = [this, Id](FVector& Out) { const FSurfer* On = Find(Id); if (On) Out = On->Pos + FVector(0, 0, 130); return On != nullptr; };
+			P.Land = [this, Id](const FVector& Hit)
+			{
+				--Flying;
+				FSurfer* On = Find(Id);
+				if (On && !T.IsKnockedOut() && !On->bOurs && On->Mood != ESurferMood::Held) Wear(*On, false);
+				else Worn(R).Remove(Id);
+			};
+			if (T.Every("thoomp", 0.05f)) { R.Noise("ToppsFire", P.From); R.Fx()->Foam(P.From, 0.4f); }
+			Throw(MoveTemp(P));
+		}
+	}
+
+	void Wear(FSurfer& S, bool bSecond, bool bAsked = false)
 	{
 		const float Power = T.Stat("TeamHit"), Big = T.Stat("CaptainHit");
 		const bool bLeads = Big > 0.f && !bSecond && !Team.ContainsByPredicate([](const FMate& M) { return M.bCaptain; });
 		const float Lasts = (bLeads ? T.Stat("CaptainSeconds") : T.Stat("TeamSeconds")) * FTopps::Long / 100.f;
-		if (!C->Hold(S, Lasts + 5.f, ESurferClip::Cheer, true)) return;
+		if (!C->Hold(S, Lasts + 8.f, ESurferClip::ShirtOn, true)) return;
 		S.bOurs = true;
 		S.BurnUntil = 0; S.AngryUntil = 0; S.StopUntil = 0; S.FrozenUntil = 0; S.bSwinging = false;
 		Worn(R).Add(S.Id);
 		FMate& M = Team.AddDefaulted_GetRef();
-		M.Id = S.Id; M.Until = Now() + Lasts; M.Power = Power * (bLeads ? Big : 1.f); M.bCaptain = bLeads; M.bSecond = bSecond;
-		M.On = Now() + 0.8; // first the shirt goes on, and he has a proud look at it
+		// First the shirt goes on, and he has a proud look at it. That look doesn't count as time in the shirt.
+		const bool bKite = S.Info->Name == "KiteSurfer";
+		M.Dressed = Now() + (bKite ? 0.f : ShirtShows); M.Proud = Now() + PutsOn; M.On = M.Proud + (bKite ? KiteCrash : Admires);
+		M.Id = S.Id; M.Until = M.On - PutsOn + Lasts; M.Power = Power * (bLeads ? Big : 1.f); M.bCaptain = bLeads; M.bSecond = bSecond; M.bAsked = bAsked;
 		M.Hit = M.On + T.Dice.FRand() * HitsEvery;
 		++FTopps::Shirts;
 		R.Fx()->Burst(S.Pos + FVector(0, 0, 120), 8, 0.7f, Turquoise, Orange, 0.3f);
@@ -242,7 +327,7 @@ private:
 	{
 		FSurfer* S = Find(Team[i].Id);
 		Team.RemoveAt(i);
-		if (S) S->bOurs = false;
+		if (S) { S->bOurs = false; S->Kit = 0; }
 		return S;
 	}
 
@@ -254,12 +339,15 @@ private:
 		if (!S) return;
 		const FVector P = S->Pos;
 		const FVector2f Flat = S->Flat();
-		Popped.Add({ P + FVector(0, 0, 190), FVector(T.Dice.FRandRange(-120.f, 120.f), T.Dice.FRandRange(-120.f, 120.f), 420.f) });
+		FPopped& Small = Popped.AddDefaulted_GetRef();
+		Small.Id = Was.Id; Small.Time = -DizzySeconds;
+		S->ShrunkUntil = Now() + DizzySeconds;
 		R.Fx()->Foam(P + FVector(0, 0, 120), 0.5f);
 		if (T.Every("shrink", 0.12f)) R.Noise("ToppsShrink", P);
-		C->LetGo(*S, FVector(0, 0, 220));
+		// He stays on his feet, with the tiny shirt on his head.
+		C->WalkOn(*S);
 		C->Hurt(*S, S->MaxHealth * T.Stat("TeamEndShare"), Me());
-		if (!S->bDead) { C->Stop(*S, DizzySeconds, false, T.Index, true); S->StopClip = ESurferClip::Dazed; }
+		if (!S->bDead) C->Stop(*S, DizzySeconds, false, T.Index, true);
 		if (!bHand || Was.bSecond || T.Stat("HandDown") <= 0.f || Everybody() >= FTopps::Most) return;
 		FSurfer* Next = nullptr;
 		float Least = FMath::Square(HandReach);
@@ -284,13 +372,17 @@ private:
 		const float Wide = FMath::Max(Cm("TeamRadius"), 100.f), Follows = Cm("FollowReach"), Trophy = T.Stat("TrophySeconds");
 		for (int32 i = Team.Num() - 1; i >= 0; --i)
 		{
-			if (Now() >= Team[i].Until && !(FTopps::bForever && i == 0)) { Shrink(i, true); continue; }
+			if (Now() >= Team[i].Until && !(FTopps::bForever && i == 0 && !Team[i].bAsked)) { Shrink(i, true); continue; }
 			FMate& M = Team[i];
 			FSurfer* S = Find(M.Id);
 			if (!S || S->Mood != ESurferMood::Held) { Leave(i); continue; }
 			S->HoldUntil = Now() + 1.0; // he says when it's over
 			if (S->Info->bFlies) S->DownUntil = FMath::Max(S->DownUntil, Now() + 4.0);
-			if (Now() < M.On) { S->HoldClip = ESurferClip::Cheer; continue; }
+			S->Pos.Z = FMath::FInterpTo(S->Pos.Z, double(C->Ground(S->Flat(), S->Pos.Z)), double(Dt), 14.);
+			if (Now() >= M.Dressed) S->Kit = M.bCaptain ? 3 : 1;
+			// It flashes before it shrinks.
+			if (const float Ends = float(M.Until - Now()); Ends > 0.f && Ends < 1.5f && FMath::Fmod(Ends, 0.4f) < Dt) S->Flash = 0.7f;
+			if (Now() < M.On) { S->HoldClip = Now() < M.Proud ? ESurferClip::ShirtOn : ESurferClip::ShirtProud; continue; }
 
 			const FSurfer* Foe = M.Foe == INDEX_NONE ? nullptr : Find(M.Foe);
 			if (Foe && (Foe->bOurs || C->InAir(*Foe) || FVector::DistSquared2D(Foe->Pos, S->Pos) > FMath::Square(3000.))) Foe = nullptr;
@@ -322,7 +414,6 @@ private:
 				bRuns = Go(*S, Dir, By) || Go(*S, Dir.GetRotated(55.f), By) || Go(*S, Dir.GetRotated(-55.f), By);
 				if (!bRuns) { M.Foe = INDEX_NONE; M.Look = Now() + 0.6; }
 			}
-			S->Pos.Z = FMath::FInterpTo(S->Pos.Z, double(C->Ground(S->Flat(), S->Pos.Z)), double(Dt), 14.);
 			const FVector2f Face = Foe && ToFoe < Arm ? Foe->Flat() - Me2 : D;
 			if (Face.SizeSquared() > 1.f) S->Yaw += FMath::FindDeltaAngleDegrees(S->Yaw, YawOf(Face)) * FMath::Min(10.f * Dt, 1.f);
 			M.Swing -= Dt;
@@ -341,7 +432,7 @@ private:
 				if (!O->bDead) continue;
 				++FTopps::Beaten;
 				if (Trophy > 0.f) M.Until = FMath::Max(M.Until, FMath::Min(Now() + Longest, M.Until + Trophy));
-				if (T.Every("goal", 4.f)) { Play("Goal"); R.Noise("ToppsGoal", At); }
+				if (T.Every("goal", 4.f)) { if (Playing("Fire") < 0.f && Playing("Wave") < 0.f && Playing("Sign") < 0.f) Play("Goal"); R.Noise("ToppsGoal", At); }
 			}
 			if (T.Every("hits", 0.1f)) { R.Fx()->Foam(At + FVector(0, 0, 90), 0.4f); R.Noise("ToppsHit", At); }
 		}
@@ -361,80 +452,47 @@ private:
 	{
 		const FSurfer* Boss = Find(Id);
 		if (!Boss) return;
-		SignId = Id; SignFrom = Now() + 1.0; SignUntil = SignFrom + T.Stat("BossSeconds");
+		// He throws it when his fist goes up.
+		SignId = Id; SignFrom = Now() + Signs + ThrowSeconds; SignUntil = SignFrom + T.Stat("BossSeconds", 6.f); bThrown = false;
 		++FTopps::Signed;
-		Play("Sign"); Nudge(1.f);
+		Play("Sign");
 		R.Noise("ToppsSign", T.GetActorLocation(), 1.4f);
+	}
+
+	void ThrowTo(const FSurfer& Boss)
+	{
+		bThrown = true;
+		const int32 Id = Boss.Id;
 		FThrown P;
-		P.Piece = "Shirt_Boss"; P.From = T.GetActorLocation() + T.GetActorRightVector() * 330. + FVector(0, 0, 1230); P.To = Boss->Pos;
-		P.Flight = 1.f; P.Arch = 500.f; P.Spin = 200.f;
-		P.Follow = [this, Id](FVector& Out) { const FSurfer* S = Find(Id); if (S) Out = S->Pos + FVector(0, 0, 330); return S != nullptr; };
+		P.Piece = "Shirt_Boss"; P.From = Muzzle(0); P.To = Boss.Pos;
+		P.Flight = ThrowSeconds; P.Arch = 500.f; P.Spin = 200.f; P.Size = NeckOf(Boss).GetScale3D().X;
+		P.Follow = [this, Id](FVector& Out) { const FSurfer* S = Find(Id); if (S) Out = NeckOf(*S).GetLocation(); return S != nullptr; };
 		P.Land = [this](const FVector& Hit) { R.Fx()->Burst(Hit, 30, 1.6f, Turquoise, Orange, 0.4f); R.Noise("ToppsWear", Hit, 1.3f); };
 		Throw(MoveTemp(P));
 	}
 
-	// ---------------------------------------------------------------- until his model is there
-
-	void Dress()
+	/** Where the big shirt hangs on this boss right now. */
+	FTransform NeckOf(const FSurfer& S) const
 	{
-		if (!Tail)
-		{
-			USceneComponent* Root = Joint(T.GetRootComponent(), FVector::ZeroVector);
-			Put(Root, TEXT("Cube"), Wood, FVector(0, 0, 90), FVector(560, 400, 180)); // the counter
-			Put(Root, TEXT("Cube"), White, FVector(0, 0, 186), FVector(600, 440, 16));
-			Write(Root, TEXT("FREE SHIRTS"), FVector(0, 206, 100), 80.f, FColor(240, 235, 220));
-			Tail = Joint(Root, FVector(0, 0, 190));
-			Put(Tail, TEXT("Sphere"), Beige, FVector(0, -20, 70), FVector(330, 330, 150)); Put(Tail, TEXT("Sphere"), Navy, FVector(0, -20, 95), FVector(230, 230, 140)); Put(Tail, TEXT("Cylinder"), Beige, FVector(0, -40, 200), FVector(170, 170, 280));
-			Belly = Joint(Root, FVector(0, 0, 560));
-			Put(Belly, TEXT("Sphere"), Beige, FVector::ZeroVector, FVector(400, 420, 480));
-			for (const float Z : { -110.f, 0.f, 110.f }) Put(Belly, TEXT("Cylinder"), Navy, FVector(0, 0, Z), FVector(FMath::Abs(Z) > 50.f ? 372 : 412, FMath::Abs(Z) > 50.f ? 392 : 432, 36));
-			Add(A_, 3, 7, Put(Belly, TEXT("Cylinder"), Steel, FVector(0, 200, 0), FVector(270, 270, 50), FRotator(0, 0, 90)));
-			Add(A_, 3, 7, Put(Belly, TEXT("Sphere"), Turquoise, FVector(0, 215, 0), FVector(200, 60, 200)));
-			for (const float X : { -200.f, 200.f })
-			{
-				USceneComponent* Fin = Joint(Belly, FVector(X, 0, 90));
-				Fins.Add(Fin);
-				Put(Fin, TEXT("Sphere"), Beige, FVector(X * 0.45f, 0, 0), FVector(230, 60, 130));
-				Add(A_, 4, 7, Put(Fin, TEXT("Sphere"), Orange, FVector(X * 0.95f, 30, 20), FVector(200, 200, 200)));
-				Add(B_, 2, 7, Put(Fin, TEXT("Sphere"), White, FVector(X * 0.9f, 60, 0), FVector(120, 90, 150)));
-			}
-			Neck = Joint(Belly, FVector(0, 0, 210));
-			Put(Neck, TEXT("Cylinder"), Beige, FVector(0, 20, 110), FVector(170, 170, 300)); Put(Neck, TEXT("Cylinder"), Navy, FVector(0, 20, 120), FVector(180, 180, 40));
-			Put(Neck, TEXT("Sphere"), Beige, FVector(0, 60, 330), FVector(280, 330, 270));
-			Put(Neck, TEXT("Cylinder"), Turquoise, FVector(0, 110, 410), FVector(330, 380, 26)); // the visor
-			Eyes(Neck, FVector(0, 190, 370), 80.f, 110.f);
-			for (int32 i = 0; i < 3; ++i) // one snout, or three like an organ
-			{
-				const float X = i == 0 ? 0.f : i == 1 ? -95.f : 95.f;
-				UStaticMeshComponent* Pipe = Put(Neck, TEXT("Cylinder"), Beige, FVector(X, 360, 290), FVector(100, 100, 340), FRotator(0, 0, 90)), *End = Put(Neck, TEXT("Cylinder"), Dark, FVector(X, 532, 290), FVector(76, 76, 8), FRotator(0, 0, 90));
-				if (i) { Add(A_, 3, 7, Pipe); Add(A_, 3, 7, End); }
-			}
-			Add(B_, 4, 7, Put(Neck, TEXT("Cylinder"), Steel, FVector(0, 400, 290), FVector(150, 150, 270), FRotator(0, 0, 90)));
-			Add(A_, 1, 7, Put(Root, TEXT("Cube"), Orange, FVector(0, -330, 260), FVector(800, 90, 220))); Add(A_, 1, 7, Put(Root, TEXT("Cylinder"), Steel, FVector(0, -330, 385), FVector(16, 16, 840), FRotator(90, 0, 0)));
-			Add(A_, 2, 7, Put(Root, TEXT("Cylinder"), White, FVector(210, 90, 330), FVector(110, 110, 280)));
-			Add(A_, 5, 7, Put(Root, TEXT("Cube"), Turquoise, FVector(-400, 60, 160), FVector(240, 300, 320)));
-			for (int32 i = 0; i < 4; ++i) { const float Q = PI * (0.25f + 0.5f * i); Add(A_, 6, 7, Put(Root, TEXT("Cube"), i % 2 ? Turquoise : Orange, FVector(FMath::Cos(Q) * 640., FMath::Sin(Q) * 640., 900), FVector(120, 620, 1500), FRotator(0, FMath::RadiansToDegrees(Q), 0))); }
-			Add(B_, 1, 7, Put(Belly, TEXT("Cylinder"), Gold, FVector(0, 0, 200), FVector(260, 260, 40)));
-			Add(B_, 3, 7, Put(Belly, TEXT("Cube"), Navy, FVector(0, -230, 60), FVector(780, 40, 480))); Add(B_, 3, 7, Put(Belly, TEXT("Cylinder"), Navy, FVector(0, -10, -90), FVector(450, 470, 330)));
-			Add(B_, 5, 7, Put(Root, TEXT("Cube"), Gold, FVector(400, -60, 450), FVector(260, 260, 900)));
-			for (const float X : { -520.f, 520.f }) Add(B_, 6, 7, Put(Root, TEXT("Cylinder"), Gold, FVector(X, -260, 1250), FVector(60, 60, 2500)));
-			Add(B_, 6, 7, Put(Root, TEXT("Cube"), Turquoise, FVector(0, -260, 2050), FVector(980, 16, 800))); Add(B_, 6, 7, Put(Root, TEXT("Cylinder"), Orange, FVector(0, -248, 2050), FVector(560, 560, 16), FRotator(0, 0, 90)));
-		}
-		for (const FExtra& E : Extras) { const int32 Tier = E.bB ? B : A; E.Part->SetVisibility(Tier >= E.From && Tier < E.To); }
+		const FTransform Body = Stand(S.Pos, S.Yaw, S.Size);
+		FTransform Hat;
+		const FNeck* K = S.Kind ? Algo::FindBy(Necks, S.Info->Name, &FNeck::Boss) : nullptr;
+		// A boss without a model is a big surfer.
+		if (!K || !C->Hat(S, Hat)) return FTransform(FQuat::Identity, FVector(0, 0, S.Kind ? 330 : 147), FVector(S.Kind ? 1.f : 0.17f)) * Body;
+		Hat.SetScale3D(FVector::OneVector);
+		return FTransform(FQuat(FVector::ForwardVector, FMath::DegreesToRadians(-K->Tip)), K->Below, FVector(K->Size)) * Hat * Body;
 	}
-
-	enum EPath { A_, B_ };
-	struct FExtra { UStaticMeshComponent* Part; int32 From, To; bool bB; };
-	void Add(EPath Path, int32 From, int32 To, UStaticMeshComponent* Part) { Extras.Add({ Part, From, To, Path == B_ }); }
 
 	TArray<FMate> Team;
 	TArray<FPopped> Popped;
+	TArray<FShot> Shots;
 	int32 Flying = 0, SignId = INDEX_NONE;
 	double SignFrom = 0, SignUntil = 0;
-	// Kept alive by the tower.
-	USceneComponent* Tail = nullptr, *Belly = nullptr, *Neck = nullptr;
-	TArray<USceneComponent*> Fins;
-	TArray<FExtra> Extras;
+	bool bThrown = false;
+	FPropMemo OnBoss;
+	/** Where he looks and for how many seconds more, and how far he has turned, in degrees. */
+	FVector AimAt = FVector::ZeroVector;
+	float AimFor = 0.f, BodyYaw = 0.f, HeadYaw = 0.f, SnoutUp = 0.f;
 };
 
 TSharedPtr<FTowerAct> MakeTopps(ATowerActor& Tower) { return MakeShared<FToppsAct>(Tower); }

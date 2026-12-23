@@ -51,6 +51,8 @@ namespace TunePages
 		P.Tuning(TEXT("Jumps, floaty to heavy"), TEXT("%"), "Gravity", 5, 30, 250, 0, [](double V) { return V / 9.81 * 100.0; }, [](double V) { return V / 100.0 * 9.81; });
 		P.Tuning(TEXT("Speed of flips"), TEXT("turns/s"), "FlipRate", 0.05, 0.2, 2, 2, [](double V) { return V / (2.0 * PI); }, [](double V) { return V * 2.0 * PI; });
 		P.Tuning(TEXT("Shortest jump that flips"), TEXT("s"), "FlipMinAir", 0.05, 0.7, 4, 2);
+		P.Switch(TEXT("Only start flips that can be finished"), "FlipsFit", [] { return FBuggySim::bOnlyWhatFits; }, [](bool b) { FBuggySim::bOnlyWhatFits = b; }).Starts(1);
+		P.Choice(TEXT("Boost while a flip points down"), "FlipBoost", [] { return TArray<FString>{ TEXT("Pushes"), TEXT("Waits if time is short"), TEXT("Always waits, flies far") }; }, [] { return FBuggySim::BoostInFlips; }, [](int32 I) { FBuggySim::BoostInFlips = I; }).Starts(1);
 		P.Tuning(TEXT("Springs, soft to stiff"), TEXT("%"), "SpringHz", 5, 50, 220, 0, [](double V) { return V / 1.65 * 100.0; }, [](double V) { return V / 100.0 * 1.65; });
 		P.Tuning(TEXT("Bouncing after a landing"), TEXT("%"), "Bounciness", 10, 20, 500, 0, Percent, Share);
 		P.Tuning(TEXT("Tips over sideways, 0 never to 10 easily"), TEXT(""), "TipEase", 0.5, 0, 10, 1);

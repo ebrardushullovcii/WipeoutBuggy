@@ -5,7 +5,7 @@
 class UBuggyTuning;
 
 /** The five newest cars are hooked in: CarsNew, NewCars, NewCarTricks, NewCarLooks and NewCarPages. */
-#define WB_NEW_CARS 1
+#define WB_NEW_CARS 2
 
 /** How a part of a car follows the wheels. Places are in the art's own axes, in metres, as the README of each car lists them. */
 enum class ECarPart : uint8
@@ -81,6 +81,8 @@ struct FCarModel
 	float WaveSize = 1.f;
 	/** A boat: it floats at any speed and needs no surfboard. */
 	bool bFloats = false;
+	/** How deep its wheels are under water then, in cm. */
+	float Draft = 0.f;
 
 	/** The part of the driving that belongs to the kind of car and not to its upgrades: weight, springs, camera. Runs after the numbers from data/cars.csv. */
 	void (*Feel)(UBuggyTuning&) = nullptr;

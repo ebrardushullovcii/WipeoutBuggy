@@ -25,3 +25,10 @@ PackHold,0.22,share,Top speed rivals lose when far ahead of the player
 PackLag,34,m,The pack gathers this far behind the player
 LevelPace,0.86,times,Speed of all rivals. The main difficulty number
 GiveUpSeconds,40,seconds,The race ends this long after the first one finishes
+TubSeconds,3.7,seconds,Pipe Dream's bathtub launches this long before the first car reaches the jump over the leak
+TubMetresLeast,55,m,Pipe Dream's bathtub: but never later than this far before the jump
+TubMetresMost,95,m,Pipe Dream's bathtub: and never earlier than this
+FirsSneakMetres,132,m,Pipe Dream's firs start to tiptoe when the first car on the road is this close
+FirsFreezeMetres,64,m,Pipe Dream's firs freeze from here on
+FirsPanicMetres,37,m,Pipe Dream's firs run away from here on
+TollWakeSeconds,2.1,seconds,The guard at Pipe Dream's toll booth wakes up this long before the first car reaches his paper barrier

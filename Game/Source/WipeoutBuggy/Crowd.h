@@ -32,7 +32,13 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// Go With the Flow and Good Coach, Bad Coach
 	Drift, DriftDown, WhichWay, Bonk,
 	// What four merged towers do to the big enemies, and what the bosses make of it. From art/big-enemy-moves. Has() says who knows them.
-	Caught, Guilty, Shaken, Trapped, Scrubbed, Lick, LickStuck, LickFree, Souvenir, Wash, Refuse, Num };
+	Caught, Guilty, Shaken, Trapped, Scrubbed, Lick, LickStuck, LickFree, Souvenir, Wash, Refuse,
+	// Tied into a hay bale by the lawnmower
+	Baled,
+	// One of Tank Topps's shirts
+	ShirtOn, ShirtProud,
+	// What Whistler's lifeguards do to a crowd carrier, and The Big Hunk to a boss. Each follows a move of theirs frame by frame, see Pose()
+	Grabbed, Carried, Tossed, Flying, Wrestled, Num };
 /** In Show a boss stands still and plays one move for the player. */
 enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash, Show };
 
@@ -141,6 +147,9 @@ struct FSurfer
 	bool bWashed = false;
 	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
 	bool bOurs = false;
+	/** What of his things this one wears, by bit: 1 the shirt, 2 the captain's gear. After the shirt has shrunk it sits on the head until ShrunkUntil. */
+	uint8 Kit = 0;
+	double ShrunkUntil = 0;
 	/** Which attraction it has fallen for, 0 for none, until when, and whether it has arrived. Kinds it is tired of, and until when. */
 	int32 Lure = 0;
 	double LureUntil = 0;
@@ -283,10 +292,12 @@ public:
 	/** Whether this one's model knows a move, without anything standing in for it. */
 	bool Has(const FSurfer& S, ESurferClip Clip) const { return Kind(S).Clips[(int32)Clip].bReal; }
 	/** For the merged towers, from art/big-enemy-moves/moves.json: how big a small snow globe has to be to fit around this one, and how far it stands from a small cone and from Big Phony, in metres. */
-	struct FAtTowers { float Globe = 1.f, Cone = 0.f, Phony = 0.f; };
+	struct FAtTowers { float Globe = 1.f, Cone = 0.f, Phony = 0.f, /** From The Big Hunk while they wrestle. 0 for whoever can't. */ Wrestle = 0.f; };
 	const FAtTowers& AtTowers(const FSurfer& S) const { return Kind(S).Towers; }
 	/** Where something that belongs to its move sits in the world right now: "Foam" while it is washed, "Globe" on a boss with a souvenir. False at any other moment. */
 	bool Wears(const FSurfer& S, FName Thing, FTransform& Out) const;
+	/** Exactly this moment of a move, for somebody who is held or a boss who is stopped, so that it fits whoever has got hold of him. Call it every step. bCut is for a new place where the picture stays the same. */
+	void Pose(FSurfer& S, ESurferClip Clip, float Time, bool bCut = false);
 	/** A boss stops and plays this once. False when it doesn't know the move or is busy with something else. */
 	bool Show(FSurfer& S, ESurferClip Clip, int32 ByTower = INDEX_NONE);
 	/** Frozen all over. Whoever only hangs on the ice by the tongue still moves. */
@@ -416,6 +427,7 @@ private:
 		TArray<FLook> Looks;
 		FClip Clips[(int32)ESurferClip::Num];
 		TArray<FTransform> Hats; // where a hat sits in every frame, for the bosses
+		FInstancePool Kit[5]; // Tank Topps's shirt from close up to far away, the captain's gear and the shrunk shirt, on the same bones
 		struct FWorn { ESurferClip Clip = ESurferClip::Num; TArray<FTransform> At; };
 		TMap<FName, FWorn> Worn; // the same for what they wear during one move
 		FAtTowers Towers;

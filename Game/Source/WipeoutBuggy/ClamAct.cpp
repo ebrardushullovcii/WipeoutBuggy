@@ -1,32 +1,25 @@
 // Clamantha, the bank. She picks up the XP you leave behind and pays it back with interest, and later a shark collects the rest. Follows docs/new-towers.md.
 #include "ClamAct.h"
 #include "BuggyPawn.h"
-#include "Components/TextRenderComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "FxField.h"
 #include "RoundGame.h"
 #include "ShoreKit.h"
 
 namespace
 {
-	const FLinearColor Pearl(0.86f, 0.76f, 0.68f), Rose(0.8f, 0.46f, 0.44f), Mist(0.6f, 0.78f, 0.66f), Brass(0.78f, 0.46f, 0.09f), Velvet(0.34f, 0.01f, 0.03f), Marble(0.8f, 0.78f, 0.74f), Black(0.02f, 0.02f, 0.025f), Star(1.f, 0.72f, 0.1f), Suit(0.05f, 0.06f, 0.1f), Gray(0.24f, 0.29f, 0.35f), White(0.92f, 0.9f, 0.84f), Steel(0.3f, 0.34f, 0.38f);
-
-	const FToy Coin("Clam_Star", { { TEXT("Sphere"), Star, FVector::ZeroVector, FVector(60, 60, 60), FRotator::ZeroRotator, 1.5f } });
-	const FToy Sack("Xp_Sack", { { TEXT("Sphere"), Brass, FVector(0, 0, 40), FVector(110, 110, 100) }, { TEXT("Cone"), Brass, FVector(0, 0, 100), FVector(60, 60, 60) }, { TEXT("Sphere"), Star, FVector(0, 46, 45), FVector(46, 20, 46), FRotator::ZeroRotator, 1.f } });
-	const FToy Shark("Loan_Shark", { { TEXT("Cylinder"), Suit, FVector(0, 0, 120), FVector(120, 90, 240) }, { TEXT("Sphere"), Gray, FVector(0, 25, 290), FVector(150, 230, 150) }, { TEXT("Sphere"), White, FVector(0, 60, 262), FVector(120, 150, 80) }, { TEXT("Cone"), Gray, FVector(0, -30, 390), FVector(30, 100, 110) }, { TEXT("Cube"), Brass, FVector(105, 40, 100), FVector(30, 110, 80) },
-		{ TEXT("Sphere"), Black, FVector(62, 60, 320), FVector(22, 22, 26) }, { TEXT("Sphere"), Black, FVector(-62, 60, 320), FVector(22, 22, 26) }, { TEXT("Sphere"), Star, FVector(20, 128, 262), FVector(20, 14, 26), FRotator::ZeroRotator, 1.f } });
-	const FToy Contract("Contract", { { TEXT("Cube"), White, FVector(0, 0, 0), FVector(170, 8, 260) }, { TEXT("Cube"), Black, FVector(0, 5, 50), FVector(120, 4, 14) }, { TEXT("Cube"), Black, FVector(0, 5, 15), FVector(120, 4, 14) }, { TEXT("Cylinder"), Velvet, FVector(40, 6, -80), FVector(56, 56, 8), FRotator(0, 0, 90) } });
-	const FToy Coupon("Coupon", { { TEXT("Cube"), Star, FVector::ZeroVector, FVector(150, 12, 90), FRotator::ZeroRotator, 0.4f }, { TEXT("Cube"), Velvet, FVector(0, 7, 0), FVector(110, 4, 20) } });
-	const FToy Pile1("Pile_1", { { TEXT("Sphere"), Star, FVector(0, 0, 10), FVector(160, 130, 60), FRotator::ZeroRotator, 0.8f } });
-	const FToy Pile2("Pile_2", { { TEXT("Sphere"), Star, FVector(0, 0, 20), FVector(280, 220, 110), FRotator::ZeroRotator, 0.9f } });
-	const FToy Pile3("Pile_3", { { TEXT("Sphere"), Star, FVector(0, 0, 30), FVector(420, 320, 180), FRotator::ZeroRotator, 1.f }, { TEXT("Cone"), Star, FVector(0, 0, 130), FVector(200, 180, 110), FRotator::ZeroRotator, 1.f } });
-	const FToy Pile4("Pile_4", { { TEXT("Sphere"), Star, FVector(0, 0, 40), FVector(560, 420, 240), FRotator::ZeroRotator, 1.2f }, { TEXT("Cone"), Star, FVector(0, 0, 190), FVector(320, 280, 190), FRotator::ZeroRotator, 1.2f } });
+	const FLinearColor Pearl(0.86f, 0.76f, 0.68f), Brass(0.78f, 0.46f, 0.09f), Velvet(0.34f, 0.01f, 0.03f), Star(0.42f, 0.16f, 1.f), White(0.92f, 0.9f, 0.84f), Steel(0.3f, 0.34f, 0.38f);
 
 	/** Waits so long before she pays out again, and repairs a tower so long after it was knocked out. */
 	constexpr float PayRest = 5.f, RainWait = 10.f;
-	/** The shell is shut so long after the move began, and the shark's briefcase too. */
-	constexpr float Shuts = 0.25f, Bites = 0.6f;
-	/** The shark runs in cm a second, bites from here, and gives up after so many seconds. */
-	constexpr float SharkRuns = 2200.f, Arm = 260.f, GivesUp = 8.f;
+	/** Seconds into her moves: the shell is shut, the sack leaves her glove, and the shark's briefcase bites. While she is knocked out her savings are gone from here on, and after the repair they are back. */
+	constexpr float Shuts = 0.22f, Pays = 0.95f, Bites = 0.7f, Spilled = 0.8f, Back = 0.8f;
+	/** The shark runs in cm a second, bites from here, and gives up after so many seconds. One step of his walk is 2 m long, but nobody can see more than so many of them a second. */
+	constexpr float SharkRuns = 2200.f, Arm = 290.f, GivesUp = 8.f, Stride = 200.f, MostSteps = 3.5f;
+	/** A contract stays wrapped around somebody for so long. */
+	constexpr float Wrapped = 1.6f;
+	/** For the F1 menu. The first three loop, so they stay for a few seconds. */
+	const TCHAR* const MoveNames[] = { TEXT("Sleep"), TEXT("Closed"), TEXT("Laugh"), TEXT("Collect"), TEXT("Snap"), TEXT("PayOut"), TEXT("Shut"), TEXT("Open"), TEXT("KnockedOut"), TEXT("Revive"), TEXT("Shark_Bite") };
 	/** His men take the gear of everybody this close to the one he bites. */
 	constexpr float RepoReach = 800.f;
 
@@ -55,18 +48,23 @@ public:
 
 	virtual void TiersChanged() override
 	{
-		if (IsPlain()) Dress();
 		Girth = 560.f;
-		Loop("Idle");
+		T.SetBlock(430.f);
+		// On the fountain and above the black marble she sits higher. Her moves leave this part alone.
+		Seat = A >= 6 ? FVector(0, -55, 1325) : B >= 6 ? FVector(0, 160, -42) : B >= 3 ? FVector(0, 0, 325) : FVector::ZeroVector;
+		SeatSize = A >= 6 ? 0.6f : B >= 6 ? 0.62f : 1.f;
+		if (const int32 I = Piece("CL_Head"); I != INDEX_NONE) { T.Pieces[I].Part->SetRelativeLocation(T.Pieces[I].Pivot + Seat); T.Pieces[I].Part->SetRelativeScale3D(FVector(SeatSize)); } // also while the game is paused
+		Loop(bShut ? "Closed" : "Idle");
 	}
 
 	virtual void KnockedOut(bool bOut) override
 	{
 		FShoreAct::KnockedOut(bOut);
-		Play(bOut ? "KnockedOut" : "Revive");
+		// She stays shut with her padlock on until somebody repairs her.
+		if (bOut) Play("KnockedOut"); else { StopMove("KnockedOut"); Play("Revive", 1.f, 0.f); }
 		R.Noise(bOut ? "ClamOut" : "ClamVoice", T.GetActorLocation());
 		if (!bOut) return;
-		Snap = -1.f; Its.bOut = false;
+		Snap = Sack = -1.f; Its.bOut = false; bShut = false;
 		// Half of it rolls down the steps.
 		const float Spills = Vault * 0.5f;
 		Vault -= Spills;
@@ -89,9 +87,9 @@ public:
 		Books(R).Saved += X;
 		T.Feed(X);
 		FThrown P;
-		P.Piece = "Clam_Star"; P.From = At; P.To = Mouth(); P.Flight = 0.5f + float(FVector::Dist(At, P.To)) / 6000.f; P.Arch = 300.f;
+		P.Piece = "Clam_Star"; P.From = At; P.To = Pile(); P.Flight = 0.5f + float(FVector::Dist(At, P.To)) / 6000.f; P.Arch = 300.f;
 		Throw(MoveTemp(P));
-		if (T.Every("collect", 1.2f)) { Play("Collect"); R.Noise("ClamCollect", T.GetActorLocation()); }
+		if (Playing("PayOut") < 0.f && Playing("Snap") < 0.f && T.Every("collect", 1.2f)) { Play("Collect"); R.Noise("ClamCollect", T.GetActorLocation()); }
 		return X;
 	}
 
@@ -99,14 +97,17 @@ public:
 	{
 		if (Wants("Fill")) { Vault = Space(); R.Noise("ClamCollect", T.GetActorLocation()); }
 		if (Wants("Pay")) Pay();
+		if (Wants("Move")) Try();
 
 		// ---- when a wave is over
 		const bool bFights = R.GetPhase() == ERoundPhase::Fighting, bNow = Wants("Moment");
 		if (bFights && !bFought) bHelped = false; // a new wave, a new rainy day
 		if ((!bFights && bFought && !R.IsOver()) || (bNow && T.Stat("DividendMost") > 0.f)) { Pay(); Dividend(bNow); }
 		bFought = bFights;
-		if (!bFights) { Its.bOut = false; Loop("Closed"); return; }
-		Loop("Idle");
+		// After the wave she shuts, once the money is out. With somebody still to pay she opens for that and shuts again by herself.
+		if (Playing("PayOut") < 0.f && Playing("Revive") < 0.f && bShut == bFights) { bShut = !bFights; Play(bShut ? "Shut" : "Open"); }
+		if (Now() >= TriesUntil) Loop(bShut ? "Closed" : "Idle");
+		if (!bFights) { Its.bOut = false; return; }
 
 		// ---- not so close to the counter
 		if (Snap >= 0.f)
@@ -114,7 +115,7 @@ public:
 			const float Was = Snap;
 			Snap += Dt;
 			if (Was < Shuts && Snap >= Shuts) Shut();
-			if (Snap > 0.7f) Snap = -1.f;
+			if (Snap > 0.7f) Snap = -1.f; // the next one may start before the shell is all the way open
 		}
 		else if (T.Cooldown <= 0.f) if (const FSurfer* S = First(Cm("SnapReach"))) { Rest(); Snap = 0.f; SnapId = S->Id; Play("Snap"); }
 
@@ -137,13 +138,15 @@ public:
 			{
 				const int32 Id = S->Id;
 				FThrown P;
-				P.Piece = "Contract"; P.From = T.GetActorLocation() + FVector(0, 0, 1500); P.To = S->Pos; P.Flight = 0.9f; P.Arch = 700.f; P.Spin = 260.f; P.Size = S->Info->bBoss ? 2.5f : 1.4f;
+				P.Piece = "Contract"; P.From = Spot("CL_Hand_R"); P.To = S->Pos; P.Flight = 0.9f; P.Arch = 700.f; P.Spin = 260.f; P.Size = S->Info->bBoss ? 2.5f : 1.4f;
 				P.Follow = [this, Id](FVector& Out) { const FSurfer* On = Find(Id); if (On) Out = On->Pos + FVector(0, 0, 120); return On != nullptr; };
 				P.Land = [this, Id](const FVector& Hit)
 				{
 					FSurfer* On = Find(Id);
 					if (!On) return;
 					C->Hurt(*On, On->MaxHealth * T.Stat(On->Info->bBoss ? "TakeBossShare" : "TakeShare") * FShore::Hits / 100.f, Me());
+					if (!On->bDead) Wraps.Add({ Id, Now() + Wrapped });
+					Play("Laugh");
 					R.Fx()->Burst(Hit, 24, 1.4f, White, Velvet, 0.f); R.Fx()->Ring(Hit, 700.f, Velvet, 0.4f);
 					R.Noise("ClamTake", Hit, 1.3f);
 				};
@@ -158,14 +161,26 @@ public:
 
 	virtual void Draw(FPropArt& Art) override
 	{
-		// How full she is can be seen from far away.
-		static const FName Piles[] = { "Pile_1", "Pile_2", "Pile_3", "Pile_4" };
-		const float Full = Vault / FMath::Max(Space(), 1.f), Sec = float(FMath::Fmod(C->Clock(), 3600.0));
-		if (Vault >= 1.f) FToy::Put(Art, Piles[FMath::Clamp(FMath::FloorToInt(Full * 4.f), 0, 3)], FTransform(T.GetActorRotation(), Mouth() - FVector(0, 0, 90)));
-		if (Its.bOut) FToy::Put(Art, "Loan_Shark", Stand(Its.At, Its.Yaw), Its.Bite >= 0.f ? "Shark_Bite" : "Walk", Its.Bite >= 0.f ? Its.Bite : Sec, &Its.Memo, Its.Bite >= 0.f ? 0.f : 8.f * FMath::Sin(Sec * 16.f));
-		// A sticker on the roof of everybody who gets something off.
-		if (T.Stat("CouponShare") > 0.f && !T.IsKnockedOut() && (R.IsBuilding() || R.GetPhase() == ERoundPhase::Ready))
-			for (const TObjectPtr<ATowerActor>& O : R.AllTowers()) if (O && O.Get() != &T && Helps(*O)) FToy::Put(Art, "Coupon", Stand(O->GetActorLocation() + FVector(0, 0, 2000 + 30 * FMath::Sin(Sec * 2.f)), Sec * 40.f, 1.6f));
+		const float Sec = float(FMath::Fmod(C->Clock(), 3600.0));
+		if (Its.bOut)
+		{
+			const bool bBites = Its.Bite >= 0.f;
+			Art.Put("Loan_Shark", Stand(Its.At, Its.Yaw), bBites ? "Shark_Bite" : "Shark_Walk", bBites ? Its.Bite : Its.Steps, &Its.Memo);
+		}
+		for (const FWrap& W : Wraps) if (const FSurfer* S = Find(W.Id)) Art.Put("Contract", Stand(S->Pos, S->Yaw, S->Info->bBoss ? 2.5f : FMath::Max(S->Size, 1.f)));
+		// One on a spring on the roof of everybody who gets something off.
+		if (T.Stat("CouponShare") <= 0.f || T.IsKnockedOut() || !(R.IsBuilding() || R.GetPhase() == ERoundPhase::Ready)) { Roofs.Reset(); return; }
+		for (const TObjectPtr<ATowerActor>& O : R.AllTowers()) if (O && O.Get() != &T && Helps(*O))
+			Art.Put("Coupon", Stand(FVector(O->GetActorLocation().X, O->GetActorLocation().Y, Roof(*O) + 12. * FMath::Sin(Sec * 3.f)), O->GetActorRotation().Yaw + 90.f + 25.f * FMath::Sin(Sec * 1.1f)));
+	}
+
+	virtual void Always(float Dt) override
+	{
+		// Somebody sang to her. Whoever sleeps doesn't think, so it can't be done there.
+		if (Naps()) Loop("Sleep");
+		// The money is already yours. The sack is only for show, and it leaves when her glove lets go.
+		if (Sack > 0.f && (Sack -= Dt) <= 0.f) ThrowSack();
+		Wraps.RemoveAll([this](const FWrap& W) { return Now() > W.Until; });
 	}
 
 	float Space() const { return T.Stat("VaultMost") * FClam::Room / 100.f; }
@@ -177,17 +192,46 @@ public:
 protected:
 	virtual void Shape(float Dt) override
 	{
-		Beat(Dt);
-		if (!Lid) return;
-		const float Closed = FMath::Max(Sunk, Snap >= 0.f ? (Snap < Shuts ? Snap / Shuts : FMath::Max(1.f - (Snap - Shuts) / 0.4f, 0.f)) : 0.f), Pays = FMath::Sin(Bump * PI);
-		const float Rests = R.GetPhase() == ERoundPhase::Fighting ? 1.f : 0.45f;
-		Lid->SetRelativeRotation(Gaze(0.f, -(4.f + (A >= 3 ? 62.f : 44.f) * Rests * (1.f - Closed) + 14.f * Pays + 2.f * FMath::Sin(Clock * 1.4f))).Rotator());
-		Face->SetRelativeScale3D(FVector(1, 1, FMath::Max(1.f - Closed, 0.02f)));
-		for (int32 i = 0; i < Gloves.Num(); ++i) Gloves[i]->SetRelativeRotation(Gaze(0.f, 30.f + 14.f * FMath::Sin(Clock * 1.1f + i * 2.f) + 50.f * Pays - 60.f * Sunk).Rotator());
+		if (const int32 I = Piece("CL_Head"); I != INDEX_NONE) { Pose[I].AddToTranslation(Seat); Pose[I].SetScale3D(FVector(SeatSize)); }
+		// How full she is can be seen from far away. While she is shut for good it lies on the steps.
+		const bool bGone = Playing("KnockedOut") > Spilled || (Playing("Revive") >= 0.f && Playing("Revive") < Back) || (Vault < 1.f && FClam::Pile < 0) || FClam::Pile == 0;
+		const int32 High = FClam::Pile > 0 ? FClam::Pile : FMath::Clamp(FMath::CeilToInt(4.f * Vault / FMath::Max(Space(), 1.f)), 1, 4);
+		static const FName Piles[] = { "CL_Pile_1", "CL_Pile_2", "CL_Pile_3", "CL_Pile_4" };
+		for (int32 i = 0; i < 4; ++i) Show(Piles[i], !bGone && i + 1 == High);
+		if (bGone) Show("CL_Glow", false); // the light through the crack comes from her savings
+		// The stars on the fountain run down all the time. After 1.05 m the next one is exactly where this one was.
+		Runs = FMath::Fmod(Runs + Dt * 130.f, 105.f);
+		if (const int32 I = Piece("S6_Stars"); I != INDEX_NONE) Pose[I].AddToTranslation(FVector(0, 0, -Runs));
+		// The wheel on the vault door turns as long as there is something to earn interest on.
+		if (Vault >= 1.f && !T.IsKnockedOut() && !Naps()) Wheel = FMath::Fmod(Wheel + Dt * 40.f, 360.f);
+		Turn("S2_Wheel", FQuat(FVector(0.8, 0.6, 0), FMath::DegreesToRadians(-Wheel)));
+		// The nightcap goes where her hat is.
+		if (Naps()) { Show("CL_Hat", false); Show("S3_Hat", false); }
 	}
 
 private:
-	FVector Mouth() const { return T.GetActorLocation() + T.GetActorRightVector() * 60. + FVector(0, 0, 560); }
+	/** On her cushion, where the XP lies. */
+	FVector Pile() const { const int32 I = Piece("CL_Nod"); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 700) : T.Pieces[I].Part->GetComponentTransform().TransformPosition(FVector(0, 295, 190)); }
+	bool Naps() const { return C->Special.Sleeps(T); }
+
+	/** The F1 menu plays one of her moves. */
+	void Try()
+	{
+		const FName Name = MoveNames[FMath::Clamp(FClam::Move, 0, (int32)UE_ARRAY_COUNT(MoveNames) - 1)];
+		StopMove("KnockedOut");
+		if (FClam::Move < 3) { Loop(Name); TriesUntil = Now() + 5.0; }
+		else Play(Name, 1.f, Name == FName("Revive") ? 0.f : 0.12f);
+	}
+
+	/** The highest thing of a tower that shows right now. That doesn't change while a coupon stands on it. */
+	double Roof(const ATowerActor& O)
+	{
+		const int32 Tiers = O.Index * 100 + O.Tier[0] * 10 + O.Tier[1];
+		if (const double* Is = Roofs.Find(Tiers)) return *Is;
+		double Top = O.GetActorLocation().Z + 400.;
+		for (const ATowerActor::FPiece& P : O.Pieces) if (const UPrimitiveComponent* X = Cast<UPrimitiveComponent>(P.Part.Get()); X && X->IsVisible()) Top = FMath::Max(Top, X->Bounds.Origin.Z + X->Bounds.BoxExtent.Z);
+		return Roofs.Add(Tiers, Top);
+	}
 
 	/** On foot, close to her, and the closest of them to the tank. */
 	const FSurfer* First(float Within) const
@@ -226,12 +270,16 @@ private:
 		R.Xp += All;
 		R.News.XpEarned += All;
 		R.News.XpGained = C->Clock();
-		Play("PayOut"); Nudge(1.f);
+		Play("PayOut");
 		R.Noise("ClamPay", T.GetActorLocation(), 1.2f);
+		Sack = Pays; SackXp = All;
+	}
+
+	void ThrowSack()
+	{
 		if (!R.Car()) return;
-		// It's already yours. The sack is only for show.
 		FThrown P;
-		P.Piece = "Xp_Sack"; P.From = Mouth(); P.To = R.Car()->GetActorLocation(); P.Flight = 0.8f; P.Arch = 450.f; P.Spin = 200.f; P.Size = FMath::Clamp(All / 150.f, 0.8f, 2.2f);
+		P.Piece = "Xp_Sack"; P.From = Spot("CL_Hand_R"); P.To = R.Car()->GetActorLocation(); P.Flight = 0.8f; P.Arch = 450.f; P.Spin = 200.f; P.Size = FMath::Clamp(SackXp / 100.f, 1.2f, 3.f);
 		P.Follow = [this](FVector& Out) { if (!R.Car()) return false; Out = R.Car()->GetActorLocation(); return true; };
 		P.Land = [this](const FVector& Hit) { R.Fx()->Burst(Hit + FVector(0, 0, 100), 16, 1.f, Star, Brass, 0.6f); R.Noise2D("XpPickup"); };
 		Throw(MoveTemp(P));
@@ -310,76 +358,27 @@ private:
 		const FVector2f D = S->Flat() - FVector2f(Its.At.X, Its.At.Y);
 		const float Left = D.Size();
 		Its.Yaw = YawOf(D);
-		if (Left < Arm * FMath::Max(S->Size, 1.f)) { Its.Bite = 0.f; Play("Shark_Bite"); return; }
+		// His brother in the window bites along.
+		if (Left < Arm * FMath::Max(S->Size, 1.f)) { Its.Bite = 0.f; Play("Shark_Bite"); Play("Laugh"); return; }
 		const FVector2f By = D / Left * FMath::Min(SharkRuns * Dt, Left);
 		Its.At.X += By.X; Its.At.Y += By.Y;
+		Its.Steps += FMath::Min(By.Size() / Stride, MostSteps * Dt);
 		Its.At.Z = FMath::FInterpTo(Its.At.Z, double(C->Ground(FVector2f(Its.At.X, Its.At.Y), Its.At.Z)), double(Dt), 14.);
 	}
 
-	// ---------------------------------------------------------------- until her model is there
-
-	void Add(bool bShark, int32 From, UStaticMeshComponent* Part, int32 To = 7) { Extras.Add({ Part, From, To, bShark }); }
-
-	void Dress()
-	{
-		if (!Lid)
-		{
-			USceneComponent* Root = Joint(T.GetRootComponent(), FVector::ZeroVector);
-			for (int32 i = 0; i < 3; ++i) Put(Root, TEXT("Cube"), Marble, FVector(0, 0, 35 + i * 70), FVector(900 - i * 130, 860 - i * 130, 70));
-			for (const float X : { -330.f, 330.f })
-			{
-				Add(true, 0, Put(Root, TEXT("Cylinder"), Marble, FVector(X, 180, 400), FVector(90, 90, 400)), 3);
-				Add(true, 3, Put(Root, TEXT("Cylinder"), Black, FVector(X, 180, 400), FVector(100, 100, 400)));
-			}
-			Write(Root, TEXT("BANK"), FVector(0, 435, 45), 60.f, FColor(190, 120, 30));
-			// The lower half with a red cushion, and the upper half that opens and shuts.
-			Put(Root, TEXT("Sphere"), Pearl, FVector(0, 0, 400), FVector(1050, 800, 330)); Put(Root, TEXT("Sphere"), Velvet, FVector(0, 30, 470), FVector(850, 640, 230));
-			Lid = Joint(Root, FVector(0, -340, 500));
-			Upper = Put(Lid, TEXT("Sphere"), Pearl, FVector(0, 370, 60), FVector(1080, 820, 300));
-			for (int32 i = -2; i <= 2; ++i) Put(Lid, TEXT("Sphere"), i % 2 ? Rose : Mist, FVector(i * 190, 390, 100), FVector(130, 720, 250));
-			for (int32 i = -2; i <= 2; ++i) Put(Lid, TEXT("Sphere"), Brass, FVector(i * 150, -20, 30), FVector(130, 130, 130)); // the hairdo
-			Put(Lid, TEXT("Cylinder"), Black, FVector(150, 300, 235), FVector(210, 210, 26)); Put(Lid, TEXT("Cylinder"), Black, FVector(150, 300, 275), FVector(120, 120, 70));
-			Face = Joint(Root, FVector(0, 80, 580));
-			Eyes(Face, FVector(0, 60, 90), 130.f, 170.f);
-			for (const float X : { -470.f, 470.f })
-			{
-				USceneComponent* Glove = Joint(Root, FVector(X, 100, 520));
-				Gloves.Add(Glove);
-				Put(Glove, TEXT("Cylinder"), White, FVector(0, 0, -130), FVector(50, 50, 260)); Put(Glove, TEXT("Sphere"), White, FVector(0, 0, -280), FVector(110, 80, 120));
-			}
-			for (int32 i = 0; i < 4; ++i) Add(false, 1, Put(Root, TEXT("Cylinder"), White, FVector(i % 2 ? 560 : -560, i / 2 ? 200 : -200, 560), FVector(34, 34, 520), FRotator(i % 2 ? -50 : 50, 0, 0)));
-			Add(false, 2, Put(Root, TEXT("Cylinder"), Steel, FVector(-560, -60, 420), FVector(420, 420, 70), FRotator(90, 0, 0)));
-			for (int32 i = -2; i <= 2; ++i) Add(false, 3, Put(Root, TEXT("Cube"), Star, FVector(i * 230, -430, 1050 - FMath::Abs(i) * 90), FVector(300, 20, 460), FRotator(-i * 16, 0, 0)));
-			Add(false, 4, Put(Root, TEXT("Cube"), Rose, FVector(560, -120, 420), FVector(260, 300, 500))); Add(false, 4, Put(Root, TEXT("Cube"), White, FVector(560, 60, 350), FVector(120, 10, 560)));
-			Add(false, 5, Put(Root, TEXT("Cone"), Mist, FVector(-330, -260, 1350), FVector(520, 520, 260), FRotator(180, 0, 0)));
-			for (int32 i = 0; i < 3; ++i) { Add(false, 6, Put(Root, TEXT("Cylinder"), Star, FVector(0, -300, 1250 + i * 430), FVector(90, 90, 430))); Add(false, 6, Put(Root, TEXT("Sphere"), Pearl, FVector(0, -300, 1450 + i * 430), FVector(900 - i * 220, 900 - i * 220, 130))); }
-			Add(true, 1, Put(Root, TEXT("Cube"), White, FVector(-200, 480, 60), FVector(180, 420, 10), FRotator(0, 0, 14)));
-			Add(true, 2, Put(Root, TEXT("Cube"), Steel, FVector(330, 235, 330), FVector(120, 40, 170)));
-			Add(true, 3, Put(Root, TEXT("Sphere"), Gray, FVector(520, 60, 640), FVector(210, 330, 200))); Add(true, 3, Put(Root, TEXT("Cylinder"), Suit, FVector(520, 0, 470), FVector(200, 170, 300)));
-			Easy = Write(Root, TEXT("EASY MONEY"), FVector(0, 300, 680), 90.f, FColor(255, 60, 90));
-			Add(true, 4, Put(Root, TEXT("Cube"), Velvet, FVector(0, 620, 12), FVector(260, 560, 10)));
-			for (const float X : { -420.f, 420.f }) Add(true, 5, Put(Root, TEXT("Sphere"), Star, FVector(X, 420, 150), FVector(170, 200, 240)));
-			Add(true, 6, Put(Root, TEXT("Cone"), Black, FVector(0, -400, 1300), FVector(700, 420, 2500)));
-		}
-		Tint(Upper, A >= 3 ? Star : Pearl);
-		Easy->SetVisibility(B >= 3);
-		for (const FExtra& E : Extras) { const int32 Tier = E.bShark ? B : A; E.Part->SetVisibility(Tier >= E.From && Tier < E.To); }
-	}
-
-	struct FSharkOut { bool bOut = false; int32 Id = INDEX_NONE; FVector At = FVector::ZeroVector; float Yaw = 0.f, Time = 0.f, Bite = -1.f; FPropMemo Memo; };
-	struct FExtra { UStaticMeshComponent* Part; int32 From, To; bool bShark; };
-	float Vault = 0.f, Snap = -1.f;
+	struct FSharkOut { bool bOut = false; int32 Id = INDEX_NONE; FVector At = FVector::ZeroVector; float Yaw = 0.f, Time = 0.f, Bite = -1.f, Steps = 0.f; FPropMemo Memo; };
+	struct FWrap { int32 Id = INDEX_NONE; double Until = 0; };
+	float Vault = 0.f, Snap = -1.f, Sack = -1.f, SackXp = 0.f;
+	float SeatSize = 1.f, Runs = 0.f, Wheel = 0.f;
+	FVector Seat = FVector::ZeroVector;
 	int32 SnapId = INDEX_NONE;
-	bool bFought = false, bHelped = false;
+	bool bFought = false, bHelped = false, bShut = false;
+	double TriesUntil = 0;
+	TArray<FWrap> Wraps;
+	TMap<int32, double> Roofs;
 	TWeakObjectPtr<ATowerActor> Wet;
 	double WetSince = 0;
 	FSharkOut Its;
-	// Kept alive by the tower.
-	USceneComponent* Lid = nullptr, *Face = nullptr;
-	UStaticMeshComponent* Upper = nullptr;
-	UTextRenderComponent* Easy = nullptr;
-	TArray<USceneComponent*> Gloves;
-	TArray<FExtra> Extras;
 };
 
 static TArray<FClamAct*> BanksOf(const ARoundGame& Round)
@@ -396,6 +395,11 @@ bool FClam::Takes(ARoundGame& Round, const FVector& At, float& Xp)
 {
 	for (FClamAct* Bank : BanksOf(Round)) if (Xp > 0.f) Xp -= Bank->Save(At, Xp);
 	return Xp <= 0.01f;
+}
+
+TArray<FString> FClam::Moves()
+{
+	return { TEXT("Asleep"), TEXT("Shut, with a peek"), TEXT("Laugh"), TEXT("Collect"), TEXT("Snap"), TEXT("Pay out"), TEXT("Shut"), TEXT("Open"), TEXT("Knocked out"), TEXT("Back on her feet"), TEXT("The shark bites") };
 }
 
 int32 FClam::Purse(const ARoundGame& Round)

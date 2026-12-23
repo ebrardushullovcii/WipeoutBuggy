@@ -572,6 +572,7 @@ void SMenuScreens::GaragePage(FPainter& P)
 		}
 		Add(C.Name, Off + C.At, Size, [this, Part = C.Name, Middle = At + Size * .5f] { BuyPart(Part, Middle); });
 	}
+	HatSign(P, Off + FVector2f(28, 858));
 	const bool bNew = IsNew();
 	Button(P, "PickMap", EPlate::Mustard, { W * .5f - 190, H - 118 }, { 380, 92 }, TEXT("Pick a map"), 36, [this] { Next(); });
 	if (bNew) P.Text(TEXT("Every round pays points, even a lost one"), { W * .5f, H - 166 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4.5f);

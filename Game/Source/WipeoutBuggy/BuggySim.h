@@ -89,6 +89,11 @@ public:
 	/** The body touched something. The normal points away from what it hit. */
 	void Scrape(const FVector& Away) { bScraped = true; WallNormal = Away; WallTime = 0.12f; }
 
+	/** For the F1 menu: a flip only starts if there is time to finish it. */
+	static inline bool bOnlyWhatFits = true;
+	/** Boost while the nose of a flipping car points down. 0 pushes, 1 waits only if the flip is short on time, 2 always waits, which flies a lot farther. */
+	static inline int32 BoostInFlips = 1;
+
 	FBuggyState State;
 	/** Share of gravity that counts while no wheel touches the ground. */
 	float AirGravity = 1.f;
@@ -114,7 +119,7 @@ private:
 	FVector EtaNormal = FVector::UpVector;
 	int32 EtaCountdown = 0;
 	bool bAirborne = false;
-	bool bTrickHeld = false;
+	bool bTrickHeld = false, bHurry = false;
 	bool bScraped = false;
 	bool bBailed = false;
 	float DriftSide = 1.f;

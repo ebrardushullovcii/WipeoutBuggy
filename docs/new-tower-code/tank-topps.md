@@ -1,6 +1,6 @@
 # Tank Topps, the shirt cannon
 
-Data name `ShirtCannon`. **Not compiled, no 3D model yet.** Files: `ToppsAct.h`, `ToppsAct.cpp`, `ToppsPage.cpp`. Hooks: [tank-topps.patch](tank-topps.patch), after Sublet's. **`ToppsAct.cpp` needs this patch to compile** (`FSurfer::bOurs`). [Back to the overview](README.md)
+Data name `ShirtCannon`. **Not compiled.** This guide is about the first version, with a stand-in. The real parts and moves come with [finished-models.md](finished-models.md). Files: `ToppsAct.h`, `ToppsAct.cpp`, `ToppsPage.cpp`. Hooks: [tank-topps.patch](tank-topps.patch), after Sublet's. **`ToppsAct.cpp` needs this patch to compile** (`FSurfer::bOurs`). [Back to the overview](README.md)
 
 Whoever gets a shirt fights for you until it shrinks. He **holds** them the way a bubble does, and his code moves them, so the crowd's own rules leave them alone.
 
