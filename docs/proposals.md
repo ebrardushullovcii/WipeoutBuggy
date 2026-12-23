@@ -165,14 +165,14 @@ A win on a harder difficulty also gives you the easier stars. So nobody has to p
 |---:|---|
 | 1 | **Big Phony, the decoy,** and the race to Redwater opens |
 | 3 | **Kicker, the ramp tower** |
-| 5 | The race to the giant dam opens |
+| 4 | The race to the giant dam opens |
 | 6 | **Gurgle, the whirlpool** |
 | 8 | **Whistler, the lifeguard post** |
 | 10 | **Glare, the lighthouse** |
 
 - **On the first day there are exactly four towers.** You bring all of them and have nothing to choose. The choice starts with your first win.
-- **Why the dam needs 5 stars:** without that, an average player reached the finale after an hour and a half. Now it takes about two and a half.
-- **Only playing on easy isn't quite enough.** Coast and Redwater give 4 stars that way. For the dam you need one win on medium. By then the buggy is well upgraded, and medium is much easier.
+- **Why the dam needs 4 stars:** without that, an average player reached the finale after an hour and a half. Now it takes a bit more than two.
+- **You can play everything on easy.** Winning the coast and Redwater and staying for 5 waves of endless on both gives exactly 4 stars. That takes about 3 hours.
 
 ### F2 · Cars cost garage points
 
@@ -217,7 +217,7 @@ From 12 simulated save games of an average player. An evening is one round of ab
 - **With garage levels, 9 of 10 evenings bring something,** all the way to hour 20.
 - **The first five hours are the fullest:** all three maps, nearly all towers, most drivers and the first car. After that it's cars, stickers, the secrets and records in endless mode.
 - **The ice cream truck comes after about 20 hours,** if you also upgrade your other cars. Whoever saves for it gets it much sooner.
-- **Beginners and very good players hardly differ,** because beginners lose more but still earn points. Someone who mostly plays on easy reaches the dam after about 6 hours instead of 2, and ends up with 9 stars and four of the five towers.
+- **Beginners and very good players hardly differ,** because beginners lose more but still earn points. Someone who mostly plays on easy reaches the dam after about 3 hours instead of 2, and ends up with 9 stars and four of the five towers.
 
 **What these numbers don't know:** how long people really pause to build (I add a quarter to every round), how often they win a race, and how fast they manage the challenges that can't be simulated: Kevin, Professor Puddle, DJ Coconut, Lucky Lou and Big Tuna.
 
