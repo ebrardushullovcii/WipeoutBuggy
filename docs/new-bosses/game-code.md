@@ -10,6 +10,15 @@
 
 The patch fits before or after the map tricks (pull request 175), the older bosses' moves (183) and the balance numbers (182).
 
+**Merging all of them:** the pull requests add lines at the same spots of `data/enemies.csv`, `data/boss_moves.csv`, `Crowd.cpp` (one include), `docs/decisions.md` and `docs/how-to-run.md`. Keep the lines of both sides. In `enemies.csv`, take the five older bosses from 182. That one also raises the XP of a boss to 2.3 times, and it doesn't know these five yet, so raise theirs too:
+
+| | KillXp | DropXp |
+|---|---:|---:|
+| LordThermidor, BigBrenda | 205 | 370 |
+| ExcessBaggage | 230 | 415 |
+| CuckooKlaus | 255 | 460 |
+| PlanetGouda | 370 | 690 |
+
 | File | What's in it |
 |---|---|
 | `FreshBosses.h`, `FreshBosses.cpp` | What all five share: entrance, damage steps, warnings on the ground, hits, packed towers, drawing |
@@ -18,7 +27,7 @@ The patch fits before or after the map tricks (pull request 175), the older boss
 | `FreshBossCues.inl` | Their sounds. Until they have their own, sounds of others stand in at another pitch |
 | `BossForces.h` | What a boss does to the car: grip, speed, a push |
 
-**What the patch does:** the crowd owns one `FFreshBosses` and asks it in ten places. For these five it skips `MoveBoss`, so the older bosses don't change at all. The car gets one more set of forces, which does nothing while no boss uses it.
+**What the patch does:** the crowd owns one `FFreshBosses` and asks it in twelve places. For these five it skips `MoveBoss`, so the older bosses don't change at all. The car gets one more set of forces, which does nothing while no boss uses it.
 
 ## Which boss comes where
 
@@ -76,6 +85,8 @@ What the baking scripts have to know about these five. The numbers were read fro
 - **Bones scale unevenly** in Gouda (`squash`, `belly`) and Klaus (`arm_1` to `arm_4`), and small parts hide by shrinking to almost 0. The bake keeps whole matrices, so that works as long as nothing drops the scale keys.
 
 **Places,** at rest, in metres and Blender's axes. They're for `HATS` in `bake_reactions.py` and for `moves.json`. Klaus needs his hat place with **no nod**, because the hands of the clock hang on it. The suitcase's hat, foam and globe are those of the big one, and the middle one has its own in `Mid_Point_…`.
+
+**In the middle suitcase's own clips** foam and globe need two more entries in `wears`: `MidFoam` with a place for every frame of `Mid_Wash`, and `MidGlobe` with one for every frame of `Mid_Souvenir`. Without them it simply wears nothing there. Hats follow the frame of the boss's own clip, so `hats` needs a place for every frame of every clip. The small suitcase gets a small hat from the code.
 
 | | Hat: bone and place | Foam: bone and place | Globe: bone and place, size | From The Big Hunk |
 |---|---|---|---|---:|

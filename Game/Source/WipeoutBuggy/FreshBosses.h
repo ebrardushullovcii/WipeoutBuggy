@@ -47,6 +47,12 @@ public:
 	void MeetsCar(FSurfer& S);
 	/** Frames A and B of the picture of movements, and how far it is from one to the other. */
 	void Pose(FSurfer& S, float& A, float& B, float& Blend);
+	/** The place for a hat in the frame that is really drawn. False while he shows one of the crowd's own moves, which the crowd knows itself. */
+	bool Hat(const FSurfer& S, FTransform& Out) const;
+	/** True for the suitcases inside the big one. What they wear at a merged tower comes from Wears below, not from the big one. */
+	bool IsInside(const FSurfer& S) const;
+	/** Foam and snow globe on the middle suitcase, in the world. */
+	bool Wears(const FSurfer& S, FName Thing, FTransform& Out) const;
 	/** Eggs, butter, socks, the ring. Between the surfers and the end of the crowd's own drawing. */
 	void Draw();
 	/** Packed into a suitcase, or its ears still ring: it does nothing. */

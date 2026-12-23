@@ -515,6 +515,50 @@ void FFreshBosses::Pose(FSurfer& S, float& A, float& B, float& Blend)
 	Blend = FMath::Clamp((float)(T - M.Changed) * 7.f, 0.f, 1.f);
 }
 
+namespace
+{
+	/** One place for every frame of a picture of movements, at a moment between two of them. */
+	FTransform PlaceAt(const TArray<FTransform>& Places, float Frame)
+	{
+		const int32 F = FMath::Clamp(FMath::FloorToInt(Frame), 0, Places.Num() - 1);
+		FTransform X;
+		X.Blend(Places[F], Places[FMath::Min(F + 1, Places.Num() - 1)], FMath::Clamp(Frame - F, 0.f, 1.f));
+		return X;
+	}
+}
+
+bool FFreshBosses::IsInside(const FSurfer& S) const
+{
+	const FMind* M = S.Kind ? Minds.Find(S.Id) : nullptr;
+	return M && M->Who == EFreshBoss::Baggage && M->Stage > 0;
+}
+
+bool FFreshBosses::Hat(const FSurfer& S, FTransform& Out) const
+{
+	const FMind* M = S.Kind ? Minds.Find(S.Id) : nullptr;
+	if (!M || M->Shown.IsNone()) return false;
+	// The small suitcase has no place of its own in the art. It gets a small hat right on top.
+	if (M->Who == EFreshBoss::Baggage && M->Stage == 2) { Out = FTransform(FQuat::Identity, FVector(0, 0, 250), FVector(.5f)); return true; }
+	const TArray<FTransform>& Hats = Crowd->Kind(S).Hats;
+	if (Hats.IsEmpty()) return false;
+	Out.Blend(PlaceAt(Hats, M->FromFrame), PlaceAt(Hats, M->Frame), FMath::Clamp((float)(Now() - M->Changed) * 7.f, 0.f, 1.f));
+	return true;
+}
+
+bool FFreshBosses::Wears(const FSurfer& S, FName Thing, FTransform& Out) const
+{
+	const FMind* M = Minds.Find(S.Id);
+	const bool bFoam = Thing == "Foam";
+	if (!M || M->Stage != 1 || M->Shown != (bFoam ? FName("Mid_Wash") : FName("Mid_Souvenir"))) return false;
+	const auto* Worn = Crowd->Kind(S).Worn.Find(bFoam ? FName("MidFoam") : FName("MidGlobe"));
+	const FOwnMove* Move = Dress->Move(S.Info->Name, M->Shown);
+	if (!Worn || Worn->At.IsEmpty() || !Move) return false;
+	Out = PlaceAt(Worn->At, M->Frame - Move->Start);
+	Out.SetScale3D(Out.GetScale3D() * FMath::Clamp((float)(Now() - M->Changed) * 7.f, .05f, 1.f)); // it grows, like on all the others
+	Out = Out * FTransform(FQuat(FRotator(0, S.Yaw - 90.f, 0)), S.Pos, FVector(S.Size));
+	return true;
+}
+
 void FFreshBosses::Show(FName Piece, const FVector& At, const FQuat& Turn, float Size, float Radius, const FLinearColor& Color, bool bFlat)
 {
 	if (bArt && Art.Has(Piece)) { Art.Put(Piece, FTransform(Turn, At, FVector(Size))); return; }
