@@ -12,6 +12,7 @@ class FEnemyDress;
 enum class ESurferClip : uint8;
 struct FDamageFrom;
 struct FSurfer;
+struct FWaveGroup;
 
 /** What an enemy does besides walking and hitting. From the column Kind of data/enemies.csv. */
 enum class ESpecialJob : uint8 { None, Thief, Thrower, Helper, Sneak, Hitcher, Builder, Balloon, Singer, Twin, Roller };
@@ -70,8 +71,8 @@ public:
 	void EndDraw();
 
 	// ---- asked by the round and the towers
-	/** How many of these come when the wave wants so many. */
-	int32 InWave(FName Enemy, int32 Count) const;
+	/** What the wave wants, without whoever is left out. Everyone in the game's waves goes through here. */
+	TArray<FWaveGroup> InWave(const TArray<FWaveGroup>& Planned) const;
 	/** Beaten for good. Opens the sack, lets go of the twin and so on. */
 	void Beaten(FSurfer& S, const FDamageFrom& From);
 	/** The car drives into this one with this speed in cm/s. True if that is all that happens: no damage to the car, and no slowing down. */
@@ -96,6 +97,10 @@ public:
 	static ESpecialJob JobOf(FName Enemy);
 	/** All of them that data/enemies.csv knows. */
 	static TArray<FName> Known();
+	/** Whether this enemy may come in the waves. From the rows InWaves of data/enemy_moves.csv, unless the F1 menu says otherwise. Whoever has no row there comes. */
+	static bool Comes(FName Enemy);
+	static void SetComes(FName Enemy, bool bThey) { SetNum(WaveStat(Enemy), bThey ? 1.f : 0.f); }
+	static FName WaveStat(FName Enemy) { return FName(*(TEXT("InWaves_") + Enemy.ToString())); }
 	/** False until the model is in the game. A normal surfer with a few simple shapes stands in. */
 	bool HasModel(FName Enemy) const;
 

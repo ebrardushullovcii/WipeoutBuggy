@@ -63,3 +63,13 @@ TireRoller_DizzyTaken,TireRoller,DizzyTaken,1.5,Takes this many times the damage
 TireRoller_PushedFarther,TireRoller,PushedFarther,2,Pushes move him this many times as far
 TireRoller_Downhill,TireRoller,Downhill,1.3,Times his speed on a steep way down
 All_RobbedSeconds,All,RobbedSeconds,5,Nobody does their job for this long once somebody took their things (s)
+Beachcomber_InWaves,Beachcomber,InWaves,1,Comes in the waves. 0 leaves this enemy out
+MelonDad_InWaves,MelonDad,InWaves,1,Comes in the waves. 0 leaves this enemy out
+WorriedMum_InWaves,WorriedMum,InWaves,1,Comes in the waves. 0 leaves this enemy out
+Sneak_InWaves,Sneak,InWaves,1,Comes in the waves. 0 leaves this enemy out
+Hitchhiker_InWaves,Hitchhiker,InWaves,1,Comes in the waves. 0 leaves this enemy out
+Builder_InWaves,Builder,InWaves,1,Comes in the waves. 0 leaves this enemy out
+BalloonSeller_InWaves,BalloonSeller,InWaves,1,Comes in the waves. 0 leaves this enemy out
+Lullaby_InWaves,Lullaby,InWaves,1,Comes in the waves. 0 leaves this enemy out
+Twins_InWaves,Twins,InWaves,1,Comes in the waves. 0 leaves this enemy out
+TireRoller_InWaves,TireRoller,InWaves,1,Comes in the waves. 0 leaves this enemy out

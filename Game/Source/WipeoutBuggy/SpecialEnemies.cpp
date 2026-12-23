@@ -32,7 +32,7 @@ namespace
 
 const TMap<FName, float>& FSpecialEnemies::Table(bool bAgain)
 {
-	const auto Read = [] { TMap<FName, float> Out; for (const FDataRow& R : FGameData::Get().Table("enemy_moves").Rows) Out.Add(R.Name("Stat"), R.Num("Value")); return Out; };
+	const auto Read = [] { TMap<FName, float> Out; for (const FDataRow& R : FGameData::Get().Table("enemy_moves").Rows) Out.Add(R.Name("Stat") == "InWaves" ? FName(*(TEXT("InWaves_") + R.Text("Enemy"))) : R.Name("Stat"), R.Num("Value")); return Out; };
 	static TMap<FName, float> Values = Read(); // the F1 menu asks before the first round
 	if (bAgain) Values = Read();
 	return Values;
@@ -77,11 +77,30 @@ TArray<FName> FSpecialEnemies::Known()
 
 bool FSpecialEnemies::HasModel(FName Enemy) const { return Crowd && Crowd->HasModel(Enemy); }
 
-int32 FSpecialEnemies::InWave(FName Enemy, int32 Count) const
+bool FSpecialEnemies::Comes(FName Enemy)
 {
-	if (JobOf(Enemy) == ESpecialJob::None) return Count;
-	if (!bInWaves || (!bWithoutModel && !HasModel(Enemy))) return 0;
-	return FMath::RoundToInt(Count * HowMany);
+	const FName Stat = WaveStat(Enemy);
+	const float* V = Mine.Find(Stat);
+	return (V ? *V : Usual(Stat, 1.f)) > 0.f;
+}
+
+TArray<FWaveGroup> FSpecialEnemies::InWave(const TArray<FWaveGroup>& Planned) const
+{
+	TArray<FWaveGroup> Out;
+	for (FWaveGroup G : Planned)
+	{
+		const bool bJob = JobOf(G.Enemy) != ESpecialJob::None, bTough = G.Enemy == "SurferNoodles" || G.Enemy == "SurferKitchen";
+		const bool bNewer = bJob || bTough || G.Enemy == "RubberSurfer" || G.Enemy == "SurferLeader" || G.Enemy == "ChainSurfer";
+		if (bNewer && (!bInWaves || !Comes(G.Enemy) || (bJob && !bWithoutModel && !HasModel(G.Enemy))))
+		{
+			// The tough ones are part of the crowd itself, so without their gear they come as normal surfers. The others stay at home.
+			if (!bTough) continue;
+			G.Enemy = "Surfer";
+		}
+		else if (bJob) G.Count = FMath::RoundToInt(G.Count * HowMany);
+		if (G.Count > 0) Out.Add(G);
+	}
+	return Out;
 }
 
 // ---------------------------------------------------------------- coming and going

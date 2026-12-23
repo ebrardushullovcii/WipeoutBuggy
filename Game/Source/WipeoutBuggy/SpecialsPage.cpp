@@ -1,5 +1,6 @@
 // The enemies with a job of their own, on the page "Newer enemies" of the F1 menu. Which one to drop in is chosen at the top of that page, in EnemiesPage.cpp.
 #include "Crowd.h"
+#include "GameData.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SpecialEnemies.h"
@@ -18,9 +19,6 @@ namespace SpecialsPage
 	static FTunePageMaker Specials(TEXT("Newer enemies"), 43, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
-		P.Switch(TEXT("Special enemies come in the waves"), "SpecialsOn", [] { return FSpecialEnemies::bInWaves; }, [](bool b) { FSpecialEnemies::bInWaves = b; });
-		P.Number(TEXT("How many of them"), TEXT("x"), "SpecialsMany", 0.25, 0, 5, 2, [] { return FSpecialEnemies::HowMany; }, [](double V) { FSpecialEnemies::HowMany = (float)V; }).Starts(1);
-		P.Switch(TEXT("Also those without a model of their own"), "SpecialsPlain", [] { return FSpecialEnemies::bWithoutModel; }, [](bool b) { FSpecialEnemies::bWithoutModel = b; });
 		P.Switch(TEXT("Simple shapes show who has no model yet"), "SpecialsShapes", [] { return FSpecialEnemies::bShapes; }, [](bool b) { FSpecialEnemies::bShapes = b; }).Starts(1);
 		P.Action(TEXT("The closest one shows its next move"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); const FString Said = E ? E->ShowOff() : FString(); Me->Say(Said.IsEmpty() ? FString(TEXT("Nobody here who has a model of their own")) : Said); }, [] { const FSpecialEnemies* E = FSpecialEnemies::Get(); return E ? E->Say() : FString(); });
 		P.Action(TEXT("Somebody takes the closest one's things"), [Me] { FSpecialEnemies* E = FSpecialEnemies::Get(); if (!E || !E->RobClosest()) Me->Say(TEXT("Nobody here who still has something")); });
@@ -51,6 +49,19 @@ namespace SpecialsPage
 		Line(P, TEXT("Lullaby singer: towers sleep for"), TEXT("s"), TEXT("SleepSeconds"), 1, 1, 60, 0);
 		Line(P, TEXT("Twins: time to beat the second one"), TEXT("s"), TEXT("WakeSeconds"), 0.5, 0.5, 20, 1);
 		Line(P, TEXT("Tire roller: how far a rammed tire rolls"), TEXT("m"), TEXT("RollBack"), 5, 5, 100, 0);
+	});
+
+	/** Who comes in the waves by themselves, for leaving somebody out whose model or code doesn't work yet. Counts from the next wave on. */
+	static FTunePageMaker InWaves(TEXT("Enemies in the waves"), 44, [](FTunePage& P, UTunePanel&)
+	{
+		P.Switch(TEXT("Newer enemies come in the waves"), "SpecialsOn", [] { return FSpecialEnemies::bInWaves; }, [](bool b) { FSpecialEnemies::bInWaves = b; }).Starts(1);
+		P.Switch(TEXT("Also those without a model of their own"), "SpecialsPlain", [] { return FSpecialEnemies::bWithoutModel; }, [](bool b) { FSpecialEnemies::bWithoutModel = b; }).Starts(1);
+		P.Number(TEXT("How many of the ten with a job of their own"), TEXT("x"), "SpecialsMany", 0.25, 0, 5, 2, [] { return FSpecialEnemies::HowMany; }, [](double V) { FSpecialEnemies::HowMany = (float)V; }).Starts(1);
+		TArray<FName> All = { "SurferNoodles", "SurferKitchen", "RubberSurfer", "SurferLeader", "ChainSurfer" };
+		All.Append(FSpecialEnemies::Known());
+		for (const FName N : All)
+			if (const FDataRow* R = FGameData::Get().Table("enemies").Find(N))
+				P.Switch(*R->Text("DisplayName"), FName(*(TEXT("Comes") + N.ToString())), [N] { return FSpecialEnemies::Comes(N); }, [N](bool b) { FSpecialEnemies::SetComes(N, b); }).Starts(FSpecialEnemies::Usual(FSpecialEnemies::WaveStat(N), 1.f) > 0.f);
 	});
 }
 

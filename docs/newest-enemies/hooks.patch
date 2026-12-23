@@ -262,20 +262,19 @@ index f2ad21a1..02da637b 100644
  		const TArray<FString> Head = Split(Lines[0]);
  		for (int32 i = 0; i < Head.Num(); ++i) T.Columns.Add(FName(*Head[i].TrimStartAndEnd()), i);
 diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
-index cbf8cb37..4500ae0b 100644
+index cbf8cb37..ed514814 100644
 --- a/Game/Source/WipeoutBuggy/RoundGame.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
-@@ -202,7 +202,8 @@ void ARoundGame::StartWave()
+@@ -200,7 +200,7 @@ void ARoundGame::StartWave()
+ 	WaveSize = 0;
+ 	bShield = bSetup && bDriverBonus && FGameData::Get().Table("drivers").Get(Acting).Name("Stat") == "IgnoreFirstHit";
  	const double Now = Surfers->Clock();
- 	for (const FWaveGroup& G : W.Groups)
+-	for (const FWaveGroup& G : W.Groups)
++	for (const FWaveGroup& G : Surfers->Special.InWave(W.Groups))
  	{
--		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount), 1);
-+		const int32 Count = Surfers->Special.InWave(G.Enemy, FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount), 1));
-+		if (Count <= 0) continue;
+ 		const int32 Count = FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount), 1);
  		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, G.GroupSize), 1);
- 		const int32 Shift = Dice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
- 		int32 Left = Count;
-@@ -303,7 +304,7 @@ void ARoundGame::Fight(float Dt)
+@@ -303,7 +303,7 @@ void ARoundGame::Fight(float Dt)
  
  void ARoundGame::CheckEnd()
  {
@@ -284,7 +283,7 @@ index cbf8cb37..4500ae0b 100644
  	News.WaveCleared = Surfers->Clock();
  	Story = Tell(TankWas, DoneWas);
  	if (bEndless) AddExtraWave();
-@@ -475,6 +476,7 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
+@@ -475,6 +475,7 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
  
  void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
  {
@@ -292,7 +291,7 @@ index cbf8cb37..4500ae0b 100644
  	++News.Kills; ++News.WaveKills;
  	XpBank += S.Info->KillXp * XpShare();
  	News.XpEarned += S.Info->KillXp * XpShare();
-@@ -600,6 +602,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
+@@ -600,6 +601,7 @@ void ARoundGame::DriveIntoSurfers(float Dt)
  		{
  			S->RammedUntil = Now + 0.8;
  			if (Weapons->Crush(*S)) continue; // giant mode: like driving over bubble wrap
@@ -300,7 +299,7 @@ index cbf8cb37..4500ae0b 100644
  			const FVector2f Out = (S->Flat() - C).GetSafeNormal();
  			S->Vel = FVector(V.X, V.Y, 0) * 0.8;
  			const float Slow = 1.f - S->Info->RamSpeedLoss * CarInfo.RamSlowdown;
-@@ -882,6 +885,19 @@ void ARoundGame::MoveDrops(float Dt)
+@@ -882,6 +884,19 @@ void ARoundGame::MoveDrops(float Dt)
  	}
  }
  
@@ -334,7 +333,7 @@ index 8a60d3c4..ed877aba 100644
  	/** Sends nobody else this wave, so it ends with whoever is here. */
  	void SkipQueue() { Queue.Reset(); }
 diff --git a/Game/Source/WipeoutBuggy/RoundScreens.cpp b/Game/Source/WipeoutBuggy/RoundScreens.cpp
-index dbcb21d7..88202474 100644
+index dbcb21d7..c187dea8 100644
 --- a/Game/Source/WipeoutBuggy/RoundScreens.cpp
 +++ b/Game/Source/WipeoutBuggy/RoundScreens.cpp
 @@ -447,6 +447,8 @@ void SRoundScreens::Edges(const FPainter& P) const
@@ -364,6 +363,35 @@ index dbcb21d7..88202474 100644
  }
  
  FString SRoundScreens::StoryIcon(const FWaveStory& S) const
+@@ -562,22 +564,24 @@ void SRoundScreens::Banner(const FPainter& P) const
+ 		Q.Text(S, { X, Mid.Y }, EFont::Sign, Px);
+ 	};
+ 	// Every kind that is coming, with how many. Bosses come alone, so they need no number.
++	const TArray<FWaveGroup> Planned = Round->Crowd()->Special.InWave(Info->Groups);
+ 	TArray<TPair<FName, int32>> Coming;
+-	for (const FWaveGroup& G : Info->Groups)
++	for (const FWaveGroup& G : Planned)
+ 	{
+ 		const int32 N = FGameData::Get().Enemy(G.Enemy).bBoss ? 0 : FMath::RoundToInt(G.Count * Round->DifficultyInfo().EnemyCount);
+ 		if (TPair<FName, int32>* Had = Coming.FindByPredicate([&](const TPair<FName, int32>& C) { return C.Key == G.Enemy; })) Had->Value += N; else Coming.Add({ G.Enemy, N });
+ 	}
+-	// Three pictures are enough: bosses first, then whoever is special, then the big crowd.
++	// Three pictures are enough: bosses first, then whoever wasn't here before, then whoever is special, then the big crowd.
+ 	TMap<FName, TArray<int32>> Where;
+-	for (const FWaveGroup& G : Info->Groups)
++	for (const FWaveGroup& G : Planned)
+ 	{
+ 		TArray<int32>& On = Where.FindOrAdd(G.Enemy);
+ 		if (FGameData::Get().Enemy(G.Enemy).bFlies) continue; // they don't care about roads
+ 		if (G.Road > 0) On.AddUnique(G.Road); else for (int32 r = 1; r <= Info->RoadsOpen; ++r) On.AddUnique(r);
+ 		On.Sort();
+ 	}
+-	const auto Weight = [](const TPair<FName, int32>& C) { return !C.Value ? 0 : C.Key == "Surfer" || C.Key == "SmallSurfer" ? 2 : 1; };
++	const auto IsNew = [&](FName Enemy) { return !All.ContainsByPredicate([&](const FWaveInfo& Old) { return Old.Number < Info->Number && Old.Groups.ContainsByPredicate([&](const FWaveGroup& G) { return G.Enemy == Enemy; }); }); };
++	const auto Weight = [&](const TPair<FName, int32>& C) { return !C.Value ? 0 : C.Key == "Surfer" || C.Key == "SmallSurfer" ? 3 : IsNew(C.Key) ? 1 : 2; };
+ 	Coming.StableSort([&](const TPair<FName, int32>& A, const TPair<FName, int32>& B) { return Weight(A) != Weight(B) ? Weight(A) < Weight(B) : A.Value > B.Value; });
+ 	if (Coming.Num() > 3) Coming.SetNum(3);
+ 	const auto Chips = [&](const FPainter& Q, FVector2f At, float Icon, float Px, float Space, bool bMiddle)
 diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
 index f8a1335c..4e4144fd 100644
 --- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
@@ -487,20 +515,78 @@ index dbeb4b9d..66b46d5e 100644
  SurfVan,Surf van,Boss,1500,3,40,20,18,2.5,5,Tank,0,1,False,0.1,0.4,0.8,9,False,60,1,120,160,1,Surfer,12
  KiteCaptain,Kite captain,Boss,800,3.4,28,10,12,2.5,6,Tank,0,1,True,0.2,0.4,0.6,8,False,60,1,120,160,1,KiteSurfer,6
  BoardGiant,Board giant,Boss,3200,2.6,55,60,20,2.5,6,Tower,1,0.5,False,0.05,0.35,0.9,12,False,80,1,150,220,1,None,0
+diff --git a/data/waves.csv b/data/waves.csv
+index c170d0da..04976198 100644
+--- a/data/waves.csv
++++ b/data/waves.csv
+@@ -44,6 +44,52 @@ P03_Surfer,Playtest,3,Surfer,176,11,0,0,30
+ P04_Surfer,Playtest,4,Surfer,150,8,0,0,38
+ P05_Surfer,Playtest,5,Surfer,230,9,0,0,46
+ P05_Rush,Playtest,5,Surfer,60,8,0,46,10
++N09_Beachcomber,Normal,9,Beachcomber,3,1,0,8,25
++N10_Beachcomber,Normal,10,Beachcomber,4,1,0,8,25
++N11_MelonDad,Normal,11,MelonDad,4,1,0,8,25
++N12_Beachcomber,Normal,12,Beachcomber,6,1,0,8,25
++N12_MelonDad,Normal,12,MelonDad,7,1,0,8,25
++N13_TireRoller,Normal,13,TireRoller,8,3,0,8,25
++N14_TireRoller,Normal,14,TireRoller,12,3,0,8,25
++N14_Beachcomber,Normal,14,Beachcomber,7,1,0,8,25
++N15_MelonDad,Normal,15,MelonDad,8,1,0,8,25
++R06_Sneak,Redwater,6,Sneak,6,3,0,8,25
++R07_Hitchhiker,Redwater,7,Hitchhiker,5,3,0,8,25
++R08_Beachcomber,Redwater,8,Beachcomber,3,1,0,8,25
++R09_Builder,Redwater,9,Builder,2,1,0,8,25
++R10_Beachcomber,Redwater,10,Beachcomber,5,1,0,8,25
++R10_MelonDad,Redwater,10,MelonDad,4,1,0,8,25
++R10_Sneak,Redwater,10,Sneak,10,3,0,8,25
++R11_BalloonSeller,Redwater,11,BalloonSeller,8,3,0,8,25
++R11_Hitchhiker,Redwater,11,Hitchhiker,10,3,0,8,25
++R12_Builder,Redwater,12,Builder,4,1,0,8,25
++R12_MelonDad,Redwater,12,MelonDad,5,1,0,8,25
++R13_BalloonSeller,Redwater,13,BalloonSeller,12,3,0,8,25
++R13_Sneak,Redwater,13,Sneak,12,3,0,8,25
++R14_Beachcomber,Redwater,14,Beachcomber,7,1,0,8,25
++R14_Hitchhiker,Redwater,14,Hitchhiker,10,3,0,8,25
++R15_Builder,Redwater,15,Builder,3,1,0,8,25
++R15_MelonDad,Redwater,15,MelonDad,5,1,0,8,25
++D05_Beachcomber,Dam,5,Beachcomber,3,1,0,8,25
++D06_WorriedMum,Dam,6,WorriedMum,2,1,0,8,25
++D07_Twins,Dam,7,Twins,6,1,0,8,25
++D08_Builder,Dam,8,Builder,2,1,0,8,25
++D09_Lullaby,Dam,9,Lullaby,3,1,0,8,25
++D09_WorriedMum,Dam,9,WorriedMum,3,1,0,8,25
++D10_Lullaby,Dam,10,Lullaby,4,1,0,8,25
++D10_Sneak,Dam,10,Sneak,10,3,0,8,25
++D11_TireRoller,Dam,11,TireRoller,12,3,0,8,25
++D11_Twins,Dam,11,Twins,12,1,0,8,25
++D12_Beachcomber,Dam,12,Beachcomber,6,1,0,8,25
++D12_MelonDad,Dam,12,MelonDad,5,1,0,8,25
++D12_WorriedMum,Dam,12,WorriedMum,5,1,0,8,25
++D13_BalloonSeller,Dam,13,BalloonSeller,10,3,0,8,25
++D13_Hitchhiker,Dam,13,Hitchhiker,10,3,0,8,25
++D13_Lullaby,Dam,13,Lullaby,6,1,0,8,25
++D14_TireRoller,Dam,14,TireRoller,12,3,0,8,25
++D14_Twins,Dam,14,Twins,14,1,0,8,25
++D14_WorriedMum,Dam,14,WorriedMum,6,1,0,8,25
++D15_Builder,Dam,15,Builder,3,1,0,8,25
+ R01_Surfer,Redwater,1,Surfer,60,7,0,0,19
+ R02_Surfer,Redwater,2,Surfer,99,9,0,0,24
+ R03_Surfer,Redwater,3,Surfer,84,8,0,0,26
 diff --git a/docs/how-to-run.md b/docs/how-to-run.md
-index 217b45eb..933043e6 100644
+index 217b45eb..f3162800 100644
 --- a/docs/how-to-run.md
 +++ b/docs/how-to-run.md
-@@ -108,7 +108,7 @@ Blue lines differ from the default.
+@@ -108,7 +108,8 @@ Blue lines differ from the default.
  | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
  | Round | Endless health, skip to a wave, 5 or 15 waves, drop in any enemy or boss, free towers at any tier, how many kinds of towers there are, XP, the speed of surfers, whether everybody hits the car and how hard, what counts as fast and what that does to small surfers and the monster truck, how fast geese are, the lit road while building, the two lines after a wave |
  | Kicker | The ramp tower at any tier, a shortcut to her ramp, the score of your last jump, how hard the ramp throws you, how long you hang in the air, how much she helps you aim, how far her boots shoot out |
 -| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off |
-+| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off. The same page has the ten with a job of their own: drop them in, whether they come in the waves and how many, let the closest one show its next move, take his things, and what each of them does, from how many people the worried mum dresses to how long a tower sleeps |
++| Newer enemies | Drop in rubber surfers, leaders, chains and tough surfers, send the closest chain after you, how long a chain takes to close and how fast it runs, rubber and gear on or off. The same page has the ten with a job of their own: drop them in, let the closest one show its next move, take his things, expose all cardboard sneaks, let a hitchhiker jump on, and what each of them does, from how many people the worried mum dresses to how long a tower sleeps |
++| Enemies in the waves | Which of the newer enemies come in the waves, all or one by one, whether those without a model come too, and how many. Good for leaving somebody out whose model or code doesn't work yet |
  | Weapons | Every weapon at any level, and the super weapons. 0 takes it off the car |
  | Effects | Every effect at any level |
  | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
-@@ -140,7 +140,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
+@@ -140,7 +141,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
  | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
  | Only the map changed | `.\Import-Art.ps1 -Only map` |
  | Only the cars changed | `.\Import-Art.ps1 -Only cars` |
