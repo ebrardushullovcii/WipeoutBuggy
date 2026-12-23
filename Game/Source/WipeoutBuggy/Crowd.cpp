@@ -462,8 +462,10 @@ void ACrowd::Move(FSurfer& S, float Dt)
 				const float Ahead = FVector2f::DotProduct(Nose, To.GetSafeNormal());
 				if (S.bSwinging || (Gap < Reach && Ahead > 0.6f && Now >= S.NextAttack)) Swing(S, Dt, true);
 				else Play(S, ESurferClip::Run, WalkRate(Pace));
-				// Stops with the beak at the bumper instead of inside the car.
-				Step(Nose * Pace * FMath::Clamp((Gap - 150.f) / 260.f, Ahead > 0.3f ? 0.f : 0.5f, 1.f) + Away);
+				// Stops with the beak at the bumper instead of inside the car, but keeps up with a car that drives away.
+				const FVector& Drive = Car->GetState().Velocity;
+				const float Flees = FMath::Max(FVector2f::DotProduct(FVector2f(Drive.X, Drive.Y), To.GetSafeNormal()), 0.f);
+				Step(Nose * FMath::Min(Flees + Pace * FMath::Clamp((Gap - 150.f) / 260.f, Ahead > 0.3f ? 0.f : 0.5f, 1.f), Pace) + Away);
 				return;
 			}
 			Face(To, 9.f);

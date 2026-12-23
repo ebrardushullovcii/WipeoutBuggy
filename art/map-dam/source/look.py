@@ -1,5 +1,5 @@
-"""The finished look, first corner: the dam with sluice gate 2, the shore and the sunken town, on a golden autumn morning.
-blender -b map-dam.blend --python-exit-code 1 -P source/look.py   writes work/corner.blend. Needs work/paint.npz from paint.py.
+"""The finished look of the whole map, on a golden autumn morning.
+blender -b work/base.blend --python-exit-code 1 -P source/look.py   writes map-dam.blend. Needs work/paint.npz from paint.py.
 New pieces are only to look at. The solid shapes underneath stay as they are, so the car drives as tested."""
 import bpy,json,os,sys,random as ran
 import numpy as np
@@ -10,12 +10,29 @@ from mathutils import Vector as V,Matrix
 s=bpy.context.scene;data=bpy.data;Z_=V((0,0,1));X=V((1,0,0));Y=V((0,1,0));kit={}
 def part(start,end):t=Path('../map-coast/source/make.py').read_text(encoding='utf8');i=t.index(start);return t[i:t.index(end,i)]
 Z=Z_;exec(part('@lru_cache','soil=shader'));exec(part('def obj','def blend('))          # the coast's enamel, batches and materials, so the import treats both maps alike
+Plain=Batch
+class Batch(Plain):
+ """Unreal draws only the front of a face. Closed shapes are turned right side out, thin sheets get a back of their own."""
+ def __init__(q,sheet='both'):Plain.__init__(q);q.sheet=sheet
+ def add(q,v,f,c,sm=False):
+  v=[V(p) for p in v];f=[tuple(k) for k in f];e={}
+  for k in f:
+   for a,b in zip(k,k[1:]+k[:1]):e[(a,b)]=e.get((a,b),0)+1
+  if len(f)>3 and all(e.get((b,a))==n==1 for (a,b),n in e.items()):
+   vol=sum(v[k[0]].dot(v[k[i]].cross(v[k[i+1]])) for k in f for i in range(1,len(k)-1));f=[k[::-1] for k in f] if vol<0 else f
+  elif q.sheet=='both':
+   n=len(v);c=[dye(x) for x in c] if isinstance(c,list) else [dye(c)]*n;v=v+v;c=c+c;f=f+[tuple(i+n for i in k[::-1]) for k in f]
+  elif q.sheet=='up':
+   f=[k if (v[k[1]]-v[k[0]]).cross(v[k[2]]-v[k[0]]).z>=0 else k[::-1] for k in f]
+  Plain.add(q,v,f,c,sm)
 plan=json.loads(Path('work/map.json').read_text());X0,X1,Y0,Y1=plan['extent'];H=np.load('work/map.npz')['z'];rng=ran.Random(8)
 def ht(x,y):
  u=min(max(x-X0,0),X1-X0-1e-6);v=min(max(y-Y0,0),Y1-Y0-1e-6);i=int(u);j=int(v);a=u-i;b=v-j;return float((1-a)*((1-b)*H[j,i]+b*H[j+1,i])+a*((1-b)*H[j,i+1]+b*H[j+1,i+1]))
 col={c.name[:2]:c for c in s.collection.children};wood_=col['06'];deco=col['07'];far=col['09'];cams=col['10']
 concrete=shader('Concrete • wet',.35,.62,0,.03);enamel=shader('Dam enamel',.8,.36,0,.014);rusty=shader('Rusty steel',1.3,.58,0,.03);cloth=shader('Autumn leaves',0,.6,.10);planks=shader('Soaked timber',1.4,.55,0,.03);lamp=shader('Signal lamp',0,.3,3.);glossy=shader('Puddle ripples',.3,.06,0,.02)
-def look(name,b,mat,c=wood_,pos=(0,0,0),ang=0):o=b.save(name,mat,c);o.location=pos;o.rotation_euler.z=ang;o['solid']=0;return o
+def look(name,b,mat,c=wood_,pos=(0,0,0),ang=0):
+ if not b.f:return None
+ o=b.save(name,mat,c);o.location=pos;o.rotation_euler.z=ang;o['solid']=0;return o
 hexmix=lambda a,b,t:rgb(a)*(1-t)+rgb(b)*t
 # ================================================================ ground and light
 g=data.objects['Dam • ground'].data;C=np.load('work/paint.npz')['rgb'].reshape(-1,3);a=np.ones((len(C),4),'f');a[:,:3]=C**2.2;g.color_attributes['Dye'].data.foreach_set('color',a.ravel());g.materials.clear();g.materials.append(shader('Autumn ground',.55,.72,0,.045))
@@ -49,7 +66,7 @@ def panels(name,d0,d1,s0,s1,skip=lambda v,s_:False):
  while a+8<=v1:us+=[a+q for q in (0,.1,.24,1.3,2.4,3.5,4.6,5.7,6.8,7.76,7.9)];a+=8
  us.append(a);sg=1 if s1>0 else -1;q=abs(s0)
  while q+6<=abs(s1)+.01:ss+=[sg*(q+k) for k in (0,.1,.24,1.4,2.6,3.8,5.,5.76,5.9)];q+=6
- ss.append(sg*q);b=Batch();n=len(us);idx=[[None]*n for _ in ss]
+ ss.append(sg*q);b=Batch('up');n=len(us);idx=[[None]*n for _ in ss]
  for j,s_ in enumerate(ss):
   for i,v in enumerate(us):
    jo=i%11 in (0,) or j%9 in (0,);ed=i%11 in (1,10) or j%9 in (1,8);p=dam(v,s_,0);p.z+=(.03 if jo else .09 if ed else .125)*max(.12,min(1,(wall_z(s_)+1.5-p.z)/.9)) if not opening(v,s_) else (.03 if jo else .09 if ed else .125);idx[j][i]=len(b.v);b.v.append(p);b.c.append(concrete_colour(v,s_,jo,p.z))
@@ -65,13 +82,13 @@ def panels(name,d0,d1,s0,s1,skip=lambda v,s_:False):
  b.f=[f for f in b.f if bad[slab[min(f)]][0]<.3*bad[slab[min(f)]][1]];b.sm=[False]*len(b.f);return look(name,b,concrete)
 GATES=[-44,-20,20,44]
 def opening(v,s_):return any(abs(v-radians(g)*RAD)<30.6-.0*abs(s_) for g in GATES)
-D0,D1=-37,-1
-for g0 in (-20,):
+D0,D1=-56,56
+for g0 in GATES:
   for q0,q1 in ((14.2,44.3),(-14.2,-44.3)):panels('Dam opening %d • %s'%(g0,'back' if q0>0 else 'lake side'),g0-4.4,g0+4.4,q0,q1,lambda v,s_:not opening(v,s_))
 panels('Dam skin • lake side',D0,D1,-14,-62,opening);panels('Dam skin • back',D0,D1,14,68,opening)
 # ---- the road on the crest: big worn slabs, a dashed line, orange and white edges
-b=Batch();v=radians(D0)*RAD
-hump=lambda v:min(abs(v-radians(a)*RAD) for a in (-34.5,-28.5,-11.5))<11
+b=Batch('up');v=radians(D0)*RAD
+hump=lambda v:min(abs(v-radians(a)*RAD) for a in (-53,-34.5,-28.5,-11.5,11.5,28.5,34.5,53))<11
 while v<radians(D1)*RAD:
  if not opening(v+1,0):
   k=int(floor(v/2))
@@ -84,11 +101,12 @@ while v<radians(D1)*RAD:
  v+=2
 look('Dam road • paint',b,concrete)
 # ================================================================ letters, drawn by hand as strokes on a 4 x 6 grid
-A={'A':['0 0 0 4 1.4 6 2.6 6 4 4 4 0','0 2.4 4 2.4'],'B':['0 0 0 6 3 6 4 5 4 4 3 3.2 0 3.2','3 3.2 4 2.3 4 1 3 0 0 0'],'C':['4 5 3 6 1 6 0 5 0 1 1 0 3 0 4 1'],'D':['0 0 0 6 2.6 6 4 4.6 4 1.4 2.6 0 0 0'],'E':['4 0 0 0 0 6 4 6','0 3.1 3 3.1'],'F':['0 0 0 6 4 6','0 3.1 3 3.1'],'G':['4 5 3 6 1 6 0 5 0 1 1 0 3 0 4 1 4 2.8 2.4 2.8'],'H':['0 0 0 6','4 0 4 6','0 3 4 3'],'I':['2 0 2 6'],'K':['0 0 0 6','4 6 0 2.6','1.4 3.8 4 0'],'L':['0 6 0 0 4 0'],'M':['0 0 0 6 2 3 4 6 4 0'],'N':['0 0 0 6 4 0 4 6'],'O':['1 0 0 1 0 5 1 6 3 6 4 5 4 1 3 0 1 0'],'P':['0 0 0 6 3 6 4 5 4 3.8 3 2.8 0 2.8'],'R':['0 0 0 6 3 6 4 5 4 3.8 3 2.9 0 2.9','2 2.9 4 0'],'S':['4 5 3 6 1 6 0 5 0 4 1 3.2 3 2.8 4 2 4 1 3 0 1 0 0 1'],'T':['0 6 4 6','2 6 2 0'],'U':['0 6 0 1 1 0 3 0 4 1 4 6'],'V':['0 6 2 0 4 6'],'W':['0 6 .8 0 2 3.6 3.2 0 4 6'],'Y':['0 6 2 3 4 6','2 3 2 0'],'Z':['0 6 4 6 0 0 4 0'],':':['2 4.2 2 3.8','2 1.2 2 .8'],'1':['.8 4.8 2 6 2 0'],'2':['0 5 1 6 3 6 4 5 4 3.9 0 0 4 0'],'3':['0 5 1 6 3 6 4 5 4 4 3 3.1 1.6 3.1','3 3.1 4 2 4 1 3 0 1 0 0 1'],'!':['2 6 2 2','2 .5 2 0'],'.':['1.9 .5 1.9 0'],',':['2 .6 1.5 -.8'],'\'':['2 6 2 4.8'],'?':['0 5 1 6 3 6 4 5 4 4 2 2.8 2 1.8','2 .5 2 0']}
+A={'0':['1 0 0 1 0 5 1 6 3 6 4 5 4 1 3 0 1 0','1 1.4 3 4.6'],'4':['3 0 3 6 0 2 4 2'],'5':['4 6 0 6 0 3.4 3 3.4 4 2.6 4 1 3 0 1 0 0 1'],'6':['4 5 3 6 1 6 0 5 0 1 1 0 3 0 4 1 4 2.4 3 3.2 0 3.2'],'7':['0 6 4 6 1.4 0'],'8':['1 3.1 0 4 0 5 1 6 3 6 4 5 4 4 3 3.1 1 3.1 0 2.2 0 1 1 0 3 0 4 1 4 2.2 3 3.1'],'9':['0 1 1 0 3 0 4 1 4 5 3 6 1 6 0 5 0 3.6 1 2.8 4 2.8'],'J':['3 6 3 1 2 0 1 0 0 1'],'Q':['1 0 0 1 0 5 1 6 3 6 4 5 4 1 3 0 1 0','2.4 1.6 4 -.4'],'X':['0 0 4 6','0 6 4 0'],'-':['.6 3 3.4 3'],'A':['0 0 0 4 1.4 6 2.6 6 4 4 4 0','0 2.4 4 2.4'],'B':['0 0 0 6 3 6 4 5 4 4 3 3.2 0 3.2','3 3.2 4 2.3 4 1 3 0 0 0'],'C':['4 5 3 6 1 6 0 5 0 1 1 0 3 0 4 1'],'D':['0 0 0 6 2.6 6 4 4.6 4 1.4 2.6 0 0 0'],'E':['4 0 0 0 0 6 4 6','0 3.1 3 3.1'],'F':['0 0 0 6 4 6','0 3.1 3 3.1'],'G':['4 5 3 6 1 6 0 5 0 1 1 0 3 0 4 1 4 2.8 2.4 2.8'],'H':['0 0 0 6','4 0 4 6','0 3 4 3'],'I':['2 0 2 6'],'K':['0 0 0 6','4 6 0 2.6','1.4 3.8 4 0'],'L':['0 6 0 0 4 0'],'M':['0 0 0 6 2 3 4 6 4 0'],'N':['0 0 0 6 4 0 4 6'],'O':['1 0 0 1 0 5 1 6 3 6 4 5 4 1 3 0 1 0'],'P':['0 0 0 6 3 6 4 5 4 3.8 3 2.8 0 2.8'],'R':['0 0 0 6 3 6 4 5 4 3.8 3 2.9 0 2.9','2 2.9 4 0'],'S':['4 5 3 6 1 6 0 5 0 4 1 3.2 3 2.8 4 2 4 1 3 0 1 0 0 1'],'T':['0 6 4 6','2 6 2 0'],'U':['0 6 0 1 1 0 3 0 4 1 4 6'],'V':['0 6 2 0 4 6'],'W':['0 6 .8 0 2 3.6 3.2 0 4 6'],'Y':['0 6 2 3 4 6','2 3 2 0'],'Z':['0 6 4 6 0 0 4 0'],':':['2 4.2 2 3.8','2 1.2 2 .8'],'1':['.8 4.8 2 6 2 0'],'2':['0 5 1 6 3 6 4 5 4 3.9 0 0 4 0'],'3':['0 5 1 6 3 6 4 5 4 4 3 3.1 1.6 3.1','3 3.1 4 2 4 1 3 0 1 0 0 1'],'!':['2 6 2 2','2 .5 2 0'],'.':['1.9 .5 1.9 0'],',':['2 .6 1.5 -.8'],'\'':['2 6 2 4.8'],'?':['0 5 1 6 3 6 4 5 4 4 2 2.8 2 1.8','2 .5 2 0']}
 def words(b,text,place,size,c,thick=.95,centre=True,worn=0):
  """place(u, w) puts a point u to the right and w up, in metres. size is the height of a letter."""
- k=size/6;x=-(len(text)*5.4-1.4)*k/2 if centre else 0
+ old=b.sheet;b.sheet='keep';k=size/6;x=-(len(text)*5.4-1.4)*k/2 if centre else 0
  for ch in text:
+  assert ch==' ' or ch in A,'no letter for '+repr(ch)+' in '+text
   for line in A.get(ch,[]):
    q=list(map(float,line.split()));p=[(x+q[i]*k,q[i+1]*k) for i in range(0,len(q),2)]
    for (x0,y0),(x1,y1) in zip(p,p[1:]):
@@ -97,16 +115,19 @@ def words(b,text,place,size,c,thick=.95,centre=True,worn=0):
      f0,f1=i/n,(i+1)/n;u=[(x0+(x1-x0)*f-dy*t*e,y0+(y1-y0)*f+dx*t*e) for f,e in ((f0,-1),(f1,-1),(f1,1),(f0,1))]
      b.add([V(place(*z)) for z in u],[(0,1,2,3)],dye(c)*(1-worn*max(0,streak(u[0][0]*1.7+u[0][1])-.45)) if worn else c)
   x+=5.4*k
-b=Batch()
+ b.sheet=old
+b=Batch('keep')
 # from the lake you read it from left to right, so u runs against the angle
 def face_place(deg,s0,h=.2):return lambda u,w:dam(u,s0+w,h,deg)
 def lakeside(deg,s0,h):return lambda u,w:dam(-u,s0+w,h,deg)
-words(b,'NO SURFING',lakeside(-8.9,-32.5,.24),16.5,'fffaf0',1.35,worn=.12);words(b,'THIS MEANS YOU, KELVIN',lakeside(-8.9,-41.5,.24),6,'ff7a2f',1.25,worn=.1)
-for f in range(len(b.f)):b.f[f]=b.f[f][::-1]
+words(b,'NO SURFING',lakeside(-8.2,-32.5,.24),14.5,'fffaf0',1.35,worn=.12);words(b,'THIS MEANS YOU, KELVIN',lakeside(-8.2,-41.5,.24),6,'ff7a2f',1.25,worn=.1)
+for deg,big,small in ((-32,'MIND THE FISH','THEY BITE BACK'),(9.6,'NO DIVING','NOT EVEN A LITTLE'),(32,'DAM NICE VIEW','PLEASE LOOK LEFT')):words(b,big,lakeside(deg,-32.5,.24),12,'fffaf0',1.3,worn=.12);words(b,small,lakeside(deg,-41.5,.24),6,'ff7a2f',1.25,worn=.1)
+behind=lambda deg,s0,h=.24:(lambda u,w:dam(u,s0-w,h,deg))                  # the back of the dam, read from the valley
+words(b,'WELCOME TO THE DAM',behind(-1,38),11,'fffaf0',1.3,worn=.12);words(b,'SURFERS: PLEASE LEAVE',behind(-1,47),6,'ff7a2f',1.25,worn=.1);words(b,'BEWARE OF FALLING CARS',behind(32,37),7.5,'fffaf0',1.3,worn=.12)
 look('Dam letters • paint',b,concrete)
 # ================================================================ sluice gate 2: a raised orange gate over the bridge
 def steel(v,c='ff8430'):r=max(0,streak(v)-.7)*1.6;return rgb(c)*(1-r)+rgb('8f4527')*r
-def sluice(deg,number):
+def sluice(deg,number,back_text):
  t=radians(deg);er=V((sin(t),-cos(t),0));et=V((cos(t),sin(t),0));o=V((OX,OY,0))+er*RAD;P=lambda v,s_,z:o+et*v+er*s_+V((0,0,z));M=Matrix((et,-er,V((0,0,1)))).transposed();b=Batch();r=Batch();c=Batch()   # v right when seen from behind; the front looks at the lake
  bow=lambda v,z:-15.6-1.5*(1-((z-61.5)/9)**2)
  vs=np.linspace(-23,23,47);zs=np.linspace(53,70,18)
@@ -130,18 +151,21 @@ def sluice(deg,number):
  words(b,number,lambda u,w:P(-u,bow(0,58+w)-.75,57+w),9,'fff6e0',1.2)
  for z in (53.6,61.5,69.4):b.box(P(0,-14.75,z),(46.4,.5,.6),'f06a1c',M,.1)
  for v in range(-23,24,23):b.box(P(v*.985,-14.75,61.5),(.7,.5,16),'f06a1c',M,.1)
- for t_,z_ in (('SORRY,',65.1),("WE'RE",59.7),('OPEN',54.3)):words(b,t_,lambda u,w:P(u,-14.36,z_+w),4.1,'fff6e0',1.2)
+ for t_,z_ in zip(back_text,(65.1,59.7,54.3)):words(b,t_,lambda u,w:P(u,-14.36,z_+w),4.1,'fff6e0',1.2)
  for v in range(-26,27,4):r.box(P(v,0,43.1-.0009*v*v),(.7,25.4,.9),steel(v*3,'9c5a36'),M,.1)                             # rusty ribs under the deck
  for q in range(-24,25,3):                                             # striped edges of the deck
   for e in (-1,1):b.box(P(q,e*13.02,43.75+1.1*(1-(q/36)**2)),(2.96,.24,1.),'ff7a2f' if (q//3)%2 else 'f7f1e2',M,.04)
  look('Sluice gate %s • steel'%number,b,enamel);look('Sluice gate %s • ribs'%number,r,rusty);look('Sluice gate %s • beacons'%number,c,lamp);return P,M
-P,M=sluice(-20,'2')
+for g_,n_,t_ in ((-44,'1',('PLEASE','KNOCK','FIRST')),(20,'3',('BACK','IN 5','YEARS')),(44,'4',('PULL','TO','OPEN'))):sluice(g_,n_,t_)
+P,M=sluice(-20,'2',('SORRY,',"WE'RE",'OPEN'))
 arch=lambda v:44+1.45*(1-(v/36.5)**2)-.35                              # the deck of the bridge, painted like the road
-b=Batch()
-for i in range(-15,15):
- v=i*2.
- for j in range(6):b.add([P(v+u,w,arch(v+u)+.03) for u,w in ((.05,-11.9+4*j),(1.97,-11.9+4*j),(1.97,-8.1+4*j),(.05,-8.1+4*j))],[(0,1,2,3)],hexmix('b4c0c2','d2d8d4',tone(i//4*9.1+j*3.3))*(1-.25*max(0,streak(v*1.3+j*40)-.4)))
- if i%4<2:b.add([P(v+u,w,arch(v+u)+.06) for u,w in ((0,-.22),(2,-.22),(2,.22),(0,.22))],[(0,1,2,3)],'fff3d6')
+b=Batch('up')
+for g_ in (-44,20,44,-20):
+ t=radians(g_);er=V((sin(t),-cos(t),0));et=V((cos(t),sin(t),0));P=(lambda er,et:lambda v,q,z:V((OX,OY,0))+er*(RAD+q)+et*v+V((0,0,z)))(er,et)
+ for i in range(-15,15):
+  v=i*2.
+  for j in range(6):b.add([P(v+u,w,arch(v+u)+.03) for u,w in ((.05,-11.9+4*j),(1.97,-11.9+4*j),(1.97,-8.1+4*j),(.05,-8.1+4*j))],[(0,1,2,3)],hexmix('b4c0c2','d2d8d4',tone(i//4*9.1+j*3.3))*(1-.25*max(0,streak(v*1.3+j*40)-.4)))
+  if i%4<2:b.add([P(v+u,w,arch(v+u)+.06) for u,w in ((0,-.22),(2,-.22),(2,.22),(0,.22))],[(0,1,2,3)],'fff3d6')
 look('Bridge road • paint',b,concrete);_P=P;P=lambda v,q,z:_P(v+15.5,q,z)
 # ================================================================ the guard house, on brackets over the passage. Its guard has been asleep since 1974
 b=Batch();c=Batch();h=Batch()
@@ -166,6 +190,7 @@ P=_P
 look('Guard house',b,enamel);look('Guard house • flag',h,enamel)
 exec(Path('source/look_town.py').read_text(encoding='utf8'))
 exec(Path('source/look_shore.py').read_text(encoding='utf8'))
+exec(Path('source/look_lake.py').read_text(encoding='utf8'))
 exec(Path('source/look_air.py').read_text(encoding='utf8'))
-bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(Path('work/corner.blend').resolve()),compress=False)
-print('CORNER saved,',sum(len(o.data.polygons) for o in s.objects if o.type=='MESH' and not o.hide_render),'faces')
+bpy.context.preferences.filepaths.save_version=0;bpy.ops.wm.save_as_mainfile(filepath=str(Path(os.getenv('SAVE','map-dam.blend')).resolve()),compress=True)
+print('MAP saved,',sum(len(o.data.polygons) for o in s.objects if o.type=='MESH' and not o.hide_render),'faces')

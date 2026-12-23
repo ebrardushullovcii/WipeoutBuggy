@@ -76,7 +76,7 @@ def table():
     with open(os.path.join(ROOT, "engines.csv"), "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow("Car,Prefix,FiresBase,FiresPerRpm,IdleRpm,DriveRpm,FullRpm,DriveFrom,DriveTo,FullFrom,FullTo,VolumeNoGas,LowPassNoGas,LowPassGas".split(","))
-        for name, c in (("Motorcycle", "motorcycle"), ("MonsterTruck", "monster_truck"), ("TowTruck", "tow_truck"), ("IceCreamTruck", "ice_cream_truck")):
+        for name, c in (("Motorcycle", "motorcycle"), ("MonsterTruck", "monster_truck"), ("TowTruck", "tow_truck"), ("IceCreamTruck", "ice_cream_truck"), ("ShoppingCart", "shopping_cart")):
             w.writerow([name, c, *cars.SPEED[c], *cars.RPM.values(), *FADE[0], *FADE[1], QUIET, CALM, OPEN])
 
 

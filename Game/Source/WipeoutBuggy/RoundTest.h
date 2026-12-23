@@ -21,6 +21,7 @@ class FJsonValue;
  * -RoundVideo=file.mp4 -FFmpeg=...  films it   -FromWave=4 -Xp=900  starts there with that much XP   -RoundSeconds=60  stops after that long
  * -RoundTest=cars             every car from outside and from the driver's seat, as pictures
  * -RoundTest=idle             nobody plays: how fast the tank falls
+ * -RoundTest=film             always the same route through the crowd on the first road, to film two versions side by side
  */
 UCLASS()
 class ARoundTest : public AActor
@@ -50,6 +51,7 @@ private:
 	TArray<FVector> Route;
 	FVector2f RouteTo = FVector2f::ZeroVector;
 	float NextRoute = 0.f;
+	int32 FilmStop = 0;
 	int32 PickLoot(const TArray<struct FOffer>& Offers);
 	void Crowd(float Dt);
 	void Tour(float Dt);
@@ -60,6 +62,9 @@ private:
 	/** Chests where a jump just went wrong, by the moment they appeared, and when to try again. As in the simulation a miss costs a few seconds, not the chest. */
 	TMap<double, float> Missed;
 	int32 Misses = 0;
+	/** Why chests stayed closed: a jump went wrong, the time ran out on the way, or this player never went there. */
+	TSet<double> Headed, Judged;
+	int32 LostJump = 0, LostTime = 0, LostNever = 0;
 	double GoalChest = -1;
 	TArray<TSharedPtr<FJsonValue>> Supers;
 	int32 TourStep = 0, FromWave = 0, StartXp = 0;

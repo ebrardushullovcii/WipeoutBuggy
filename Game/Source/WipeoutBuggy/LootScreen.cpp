@@ -17,7 +17,7 @@ namespace
 	FString Many(FName Weapon)
 	{
 		static const TMap<FName, FString> Words = { { "SharkPack", TEXT("Sharks") }, { "BeachBall", TEXT("Balls") }, { "CoconutMortar", TEXT("Coconuts") }, { "RubberDuckArmy", TEXT("Ducks") }, { "BoomerangSurfboard", TEXT("Boards") }, { "BubbleBlower", TEXT("Bubbles") },
-			{ "WhaleDrop", TEXT("Whales") }, { "TornadoDrift", TEXT("Tornadoes") }, { "HarpoonChain", TEXT("Dogs") }, { "GiantOctopus", TEXT("Arms") }, { "MeteorLanding", TEXT("Meteors") }, { "PersonalWave", TEXT("Waves") } };
+			{ "WhaleDrop", TEXT("Whales") }, { "TornadoDrift", TEXT("Tornadoes") }, { "HarpoonChain", TEXT("Dogs") }, { "GiantOctopus", TEXT("Arms") }, { "InflatableFlamingo", TEXT("Flamingos") }, { "MeteorLanding", TEXT("Meteors") }, { "PersonalWave", TEXT("Waves") } };
 		const FString* W = Words.Find(Weapon);
 		return W ? *W : TEXT("Shots");
 	}

@@ -1,0 +1,543 @@
+[
+ {
+  "test": "full laps with shoves",
+  "kmh": 55,
+  "arrived": 99,
+  "of": 100,
+  "seconds": 146.6,
+  "air_percent": 8,
+  "metres_between_jumps": 218,
+  "stopped": {
+   "STOPPED ground near 2100": 1
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 62,
+  "arrived": 98,
+  "of": 100,
+  "seconds": 129.4,
+  "air_percent": 8,
+  "metres_between_jumps": 224,
+  "stopped": {
+   "STOPPED ground near 2080": 1,
+   "STOPPED ground near 460": 1
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 76,
+  "arrived": 97,
+  "of": 100,
+  "seconds": 107.5,
+  "air_percent": 14,
+  "metres_between_jumps": 169,
+  "stopped": {
+   "STOPPED Maple_01_LOD0 near 1570": 1,
+   "STOPPED Boathouse_2 near 280": 1,
+   "time  near 1650": 1
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 95,
+  "arrived": 33,
+  "of": 100,
+  "seconds": 86.4,
+  "air_percent": 26,
+  "metres_between_jumps": 85,
+  "stopped": {
+   "STOPPED ground near 1290": 5,
+   "STOPPED ground near 450": 5,
+   "STOPPED Ironstone_3 near 80": 4,
+   "STOPPED ground near 1250": 4,
+   "STOPPED Ironstone_3 near 150": 3,
+   "STOPPED Fir_01_LOD0 near 2170": 3,
+   "STOPPED Ironstone_0 near 210": 3,
+   "STOPPED ground near 2080": 2,
+   "STOPPED Ironstone_2 near 160": 2,
+   "STOPPED ground near 1740": 2,
+   "STOPPED Breakaway_trestle near 1100": 2,
+   "STOPPED ground near 850": 1,
+   "STOPPED Ironstone_3 near 100": 1,
+   "STOPPED ground near 1750": 1,
+   "STOPPED ground near 1650": 1,
+   "STOPPED Ironstone_0 near 170": 1,
+   "STOPPED Ironstone_3 near 180": 1,
+   "STOPPED Maple_00_LOD0 near 1690": 1,
+   "STOPPED Ironstone_2 near 350": 1,
+   "STOPPED ground near 860": 1,
+   "STOPPED Ironstone_3 near 130": 1,
+   "STOPPED Ironstone_3 near 560": 1,
+   "STOPPED Ironstone_3 near 330": 1,
+   "STOPPED Joshua_00_LOD0 near 320": 1,
+   "STOPPED Maple_01_LOD0 near 2140": 1,
+   "STOPPED Joshua_00_LOD0 near 170": 1,
+   "STOPPED Breakaway_trestle near 1900": 1,
+   "STOPPED ground near 1240": 1,
+   "STOPPED ground near 440": 1,
+   "STOPPED Ironstone_3 near 140": 1,
+   "STOPPED ground near 600": 1,
+   "STOPPED Ironstone_1 near 1500": 1,
+   "STOPPED Boathouse_2 near 280": 1,
+   "STOPPED Ironstone_0 near 70": 1,
+   "STOPPED Fir_00_LOD0 near 1990": 1,
+   "STOPPED Boathouse_0 near 130": 1,
+   "STOPPED ground near 550": 1,
+   "STOPPED Breakaway_trestle near 560": 1,
+   "STOPPED Fir_01_LOD0 near 2160": 1,
+   "STOPPED ground near 590": 1,
+   "STOPPED ground near 460": 1,
+   "STOPPED Ironstone_0 near 160": 1,
+   "STOPPED Ironstone_3 near 230": 1
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 99,
+  "arrived": 20,
+  "of": 100,
+  "seconds": 83.5,
+  "air_percent": 30,
+  "metres_between_jumps": 80,
+  "stopped": {
+   "STOPPED ground near 450": 7,
+   "STOPPED ground near 1290": 5,
+   "STOPPED Ironstone_3 near 150": 4,
+   "STOPPED ground near 1750": 3,
+   "STOPPED Ironstone_2 near 160": 3,
+   "STOPPED ground near 550": 3,
+   "STOPPED Boathouse_2 near 280": 3,
+   "STOPPED Ironstone_0 near 340": 3,
+   "STOPPED ground near 860": 2,
+   "STOPPED Ironstone_3 near 190": 2,
+   "STOPPED Ironstone_3 near 80": 2,
+   "STOPPED Ironstone_0 near 270": 2,
+   "STOPPED Ironstone_0 near 280": 2,
+   "STOPPED ground near 290": 2,
+   "STOPPED Open_Pipe_quay near 1640": 1,
+   "STOPPED Boathouse_1 near 270": 1,
+   "STOPPED Ironstone_1 near 270": 1,
+   "STOPPED Maple_00_LOD0 near 1690": 1,
+   "STOPPED Ironstone_3 near 730": 1,
+   "STOPPED Boathouse_0 near 130": 1,
+   "STOPPED Ironstone_0 near 290": 1,
+   "STOPPED ground near 940": 1,
+   "STOPPED Joshua_00_LOD0 near 110": 1,
+   "STOPPED ground near 930": 1,
+   "STOPPED Ironstone_0 near 660": 1,
+   "STOPPED ground near 530": 1,
+   "STOPPED ground near 460": 1,
+   "STOPPED Joshua_00_LOD0 near 170": 1,
+   "STOPPED Ironstone_3 near 130": 1,
+   "STOPPED Fir_01_LOD0 near 2160": 1,
+   "STOPPED Ironstone_0 near 540": 1,
+   "STOPPED Ironstone_3 near 1420": 1,
+   "STOPPED Ironstone_0 near 80": 1,
+   "STOPPED Ironstone_1 near 40": 1,
+   "STOPPED Breakaway_trestle near 1900": 1,
+   "STOPPED ground near 2100": 1,
+   "STOPPED Ironstone_0 near 210": 1,
+   "STOPPED ground near 1250": 1,
+   "STOPPED Joshua_00_LOD0 near 150": 1,
+   "STOPPED Fir_01_LOD0 near 1510": 1,
+   "STOPPED ground near 540": 1,
+   "STOPPED Ironstone_3 near 360": 1,
+   "STOPPED Ironstone_2 near 680": 1,
+   "STOPPED Ironstone_0 near 170": 1,
+   "STOPPED Ironstone_0 near 70": 1,
+   "time  near 1760": 1,
+   "STOPPED ground near 810": 1,
+   "STOPPED Ironstone_3 near 230": 1,
+   "STOPPED ground near 560": 1,
+   "STOPPED ground near 2110": 1,
+   "STOPPED Ironstone_3 near 330": 1
+  }
+ },
+ {
+  "test": "full laps with shoves",
+  "kmh": 104,
+  "arrived": 2,
+  "of": 100,
+  "seconds": 79.1,
+  "air_percent": 35,
+  "metres_between_jumps": 73,
+  "stopped": {
+   "STOPPED ground near 290": 16,
+   "STOPPED Ironstone_2 near 160": 8,
+   "STOPPED Ironstone_3 near 190": 6,
+   "STOPPED Ironstone_3 near 240": 6,
+   "STOPPED Ironstone_3 near 180": 4,
+   "STOPPED Ironstone_0 near 350": 3,
+   "STOPPED Ironstone_0 near 70": 3,
+   "STOPPED Boathouse_1 near 140": 3,
+   "STOPPED Boathouse_2 near 280": 3,
+   "STOPPED Ironstone_3 near 360": 3,
+   "STOPPED ground near 450": 2,
+   "STOPPED Breakaway_trestle near 570": 2,
+   "STOPPED ground near 1290": 2,
+   "STOPPED Boathouse_0 near 140": 2,
+   "STOPPED Ironstone_3 near 130": 2,
+   "STOPPED ground near 1250": 2,
+   "STOPPED Ironstone_3 near 150": 2,
+   "STOPPED Ironstone_2 near 360": 1,
+   "STOPPED ground near 940": 1,
+   "STOPPED Ironstone_3 near 230": 1,
+   "STOPPED ground near 580": 1,
+   "STOPPED Ironstone_2 near 840": 1,
+   "STOPPED Ironstone_2 near 820": 1,
+   "STOPPED Breakaway_trestle near 560": 1,
+   "STOPPED ground near 460": 1,
+   "STOPPED ground near 870": 1,
+   "STOPPED ground near 810": 1,
+   "STOPPED Maple_01_LOD0 near 1630": 1,
+   "STOPPED Ironstone_0 near 760": 1,
+   "STOPPED ground near 590": 1,
+   "STOPPED Ironstone_0 near 150": 1,
+   "STOPPED ground near 120": 1,
+   "STOPPED Ironstone_3 near 70": 1,
+   "STOPPED ground near 1760": 1,
+   "STOPPED ground near 560": 1,
+   "STOPPED ground near 1300": 1,
+   "STOPPED Fir_01_LOD0 near 1700": 1,
+   "STOPPED Joshua_00_LOD0 near 320": 1,
+   "STOPPED Ironstone_3 near 140": 1,
+   "STOPPED Ironstone_1 near 290": 1,
+   "STOPPED ground near 570": 1,
+   "STOPPED Ironstone_1 near 370": 1,
+   "STOPPED ground near 510": 1,
+   "STOPPED ground near 1740": 1,
+   "STOPPED ground near 850": 1,
+   "STOPPED Joshua_00_LOD0 near 620": 1
+  }
+ },
+ {
+  "test": "Pool Roofs",
+  "kmh": 55,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 23.6,
+  "stopped": {}
+ },
+ {
+  "test": "Pool Roofs",
+  "kmh": 62,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 21.1,
+  "stopped": {}
+ },
+ {
+  "test": "Pool Roofs",
+  "kmh": 76,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 17.3,
+  "stopped": {}
+ },
+ {
+  "test": "Pool Roofs",
+  "kmh": 95,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 13.8,
+  "stopped": {}
+ },
+ {
+  "test": "Pool Roofs",
+  "kmh": 99,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 13.3,
+  "stopped": {}
+ },
+ {
+  "test": "Pool Roofs",
+  "kmh": 104,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 12.6,
+  "stopped": {}
+ },
+ {
+  "test": "Open Pipe",
+  "kmh": 55,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 21.9,
+  "stopped": {}
+ },
+ {
+  "test": "Open Pipe",
+  "kmh": 62,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 19.5,
+  "stopped": {}
+ },
+ {
+  "test": "Open Pipe",
+  "kmh": 76,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 16.0,
+  "stopped": {}
+ },
+ {
+  "test": "Open Pipe",
+  "kmh": 95,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 12.7,
+  "stopped": {}
+ },
+ {
+  "test": "Open Pipe",
+  "kmh": 99,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 12.2,
+  "stopped": {}
+ },
+ {
+  "test": "Open Pipe",
+  "kmh": 104,
+  "arrived": 60,
+  "of": 60,
+  "seconds": 11.6,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 20,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 25,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 36,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 54,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 57,
+  "stopped": {}
+ },
+ {
+  "test": "jump 1, 18 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 62,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 23,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 27,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 40,
+  "stopped": {}
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 95,
+  "arrived": 41,
+  "of": 45,
+  "flight_m": 63,
+  "stopped": {
+   "STOPPED ground near 860": 2,
+   "STOPPED ground near 870": 2
+  }
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 99,
+  "arrived": 40,
+  "of": 45,
+  "flight_m": 68,
+  "stopped": {
+   "STOPPED ground near 860": 2,
+   "STOPPED ground near 870": 2,
+   "STOPPED ground near 1240": 1
+  }
+ },
+ {
+  "test": "jump 2, 24 m gap",
+  "kmh": 104,
+  "arrived": 40,
+  "of": 45,
+  "flight_m": 74,
+  "stopped": {
+   "STOPPED ground near 860": 2,
+   "STOPPED ground near 870": 2,
+   "STOPPED ground near 1240": 1
+  }
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 55,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 20,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 24,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 35,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 51,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 55,
+  "stopped": {}
+ },
+ {
+  "test": "jump 3, 16 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 59,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 55,
+  "arrived": 44,
+  "of": 45,
+  "flight_m": 24,
+  "stopped": {
+   "time  near 2100": 1
+  }
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 62,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 27,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 76,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 40,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 95,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 62,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 99,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 67,
+  "stopped": {}
+ },
+ {
+  "test": "jump 4, 26 m gap",
+  "kmh": 104,
+  "arrived": 45,
+  "of": 45,
+  "flight_m": 73,
+  "stopped": {}
+ },
+ {
+  "test": "crests",
+  "kmh": 95,
+  "arrived": 23,
+  "of": 23,
+  "stopped": []
+ },
+ {
+  "test": "crests",
+  "kmh": 104,
+  "arrived": 23,
+  "of": 23,
+  "stopped": []
+ },
+ {
+  "test": "through the open gate, and up to the closed one",
+  "kmh": 62,
+  "arrived": 18,
+  "of": 18,
+  "stopped": {}
+ },
+ {
+  "test": "through the open gate, and up to the closed one",
+  "kmh": 95,
+  "arrived": 18,
+  "of": 18,
+  "stopped": {}
+ }
+]

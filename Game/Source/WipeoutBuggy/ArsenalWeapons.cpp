@@ -31,6 +31,7 @@ bool AArsenal::Fire(FName N, const FShot& W)
 	if (N == "DiscoBall") return FireParty(W);
 	if (N == "HarpoonChain") return FireDogs(W);
 	if (N == "GiantOctopus") return FireArms(W);
+	if (N == "InflatableFlamingo") return false; // he never stops, see MoveBirds
 	return false;
 }
 
@@ -85,11 +86,13 @@ void AArsenal::MoveRipples(float Dt)
 
 bool AArsenal::FireSharks(const FShot& W)
 {
-	const TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
+	TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
 	if (List.IsEmpty()) return false;
 	for (int32 i = 0; i < FMath::Max(W.Count, 1); ++i)
 	{
-		FSurfer* S = List[Dice.RandRange(0, List.Num() - 1)];
+		// Like real ones: whoever strays from the group.
+		FSurfer* S = Choose(List, 14, [this](const FSurfer& O) { return -float(Around(O.Flat(), 450.f)); });
+		if (bTastes && List.Num() > W.Count) List.RemoveSingleSwap(S);
 		if (S->bDead) continue;
 		if (!Sharks.IsValidIndex(i)) { for (FSurfer* O : Near(S->Flat(), W.Radius, W)) Strike(*O, W.Damage, W); continue; }
 		FShark& K = Sharks[i];
@@ -173,10 +176,11 @@ bool AArsenal::FireBalls(const FShot& W, bool bSuper)
 	int32 Out = Seen(Mine);
 	for (int32 i = 0; i < W.Count; ++i)
 	{
-		const FSurfer* S = List[Dice.RandRange(0, List.Num() - 1)];
+		// Right into the thickest group. The others may land somewhere else.
+		const FSurfer* S = Choose(List, i ? 5 : 14, [this](const FSurfer& O) { return float(Around(O.Flat(), 350.f)); });
 		FBall B;
 		B.W = W; B.bSuper = bSuper; B.bBonk = bSuper && i % 5 >= 3; B.Target = S->Id; B.From = B.At = From; B.To = S->Pos;
-		B.Radius = FMath::Max(W.Radius, 40.f);
+		B.Radius = FMath::Max(W.Radius, 40.f) * (bSuper ? 1.f : BallSize());
 		B.Flight = FMath::Clamp(float(FVector::Dist2D(From, S->Pos)) / 3200.f, 0.26f, 0.8f);
 		B.Arch = 160.f + FVector::Dist2D(From, S->Pos) * 0.22f;
 		B.T = bSuper ? -0.13f * (i % 5) / B.Flight : -0.1f * i / B.Flight;
@@ -228,6 +232,7 @@ void AArsenal::MoveBalls(float Dt)
 			++Hit;
 		}
 		if (b >= Balls.Num()) return; // the round ended with this hit
+		if (!bSuper) BallHits += Hit;
 		if (bSeenBall)
 		{
 			Fx->Burst(B.To, bSuper ? 7 : 4, 0.5f + Radius / 500.f, bSuper ? Sun : FLinearColor(0.95f, 0.2f, 0.12f), FLinearColor::White, bSuper ? 1.6f : 0.4f);
@@ -237,8 +242,9 @@ void AArsenal::MoveBalls(float Dt)
 			if (Radius > 250.f) Shake(B.To, 0.14f);
 		}
 		++B.Hits;
-		B.Radius = FMath::Min(B.Radius * (1.f + W.L->Grow * 0.5f), Round->Rule("BallMostRadius") * 100.f * (1.f + Load.Power.Area));
-		FSurfer* Next = B.Hits < W.Bounces ? Any(Near(P, 1200.f, W)) : nullptr;
+		B.Radius = FMath::Min(B.Radius * (1.f + W.L->Grow * 0.5f), Round->Rule("BallMostRadius") * 100.f * (1.f + Load.Power.Area) * (bSuper ? 1.f : BallSize()));
+		// On to the next thick group, but not the one it just flattened.
+		FSurfer* Next = B.Hits < W.Bounces ? Choose(Near(P, 1200.f, W), 10, [&](const FSurfer& O) { return float(Around(O.Flat(), Radius + 100.f)) - (FVector2f::Distance(O.Flat(), P) < Radius ? 100.f : 0.f); }) : nullptr;
 		B.From = B.To + Skyward(B.Radius * 0.9f);
 		if (!Next) { B.Out = 0.f; B.Zip = Skyward(1000.f) + FMath::VRand() * 700.f; continue; }
 		B.Target = Next->Id; B.To = Next->Pos; B.T = 0.f;
@@ -328,7 +334,9 @@ void AArsenal::CarLanded(float AirTime)
 	if (C.Z - At.Z > 400.) return; // on a roof or a bridge: nobody down there feels it
 	const float High = AirTime / 1.1f;
 	G->Fired = Landed;
-	for (FSurfer* S : Near(CarFlat(), W.Radius, W))
+	const TArray<FSurfer*> Under = Near(CarFlat(), W.Radius, W);
+	if (Under.Num()) ++Shots.FindOrAdd("MeteorLanding"); // a landing far from everybody says nothing about the weapon
+	for (FSurfer* S : Under)
 	{
 		const FVector Dir = (S->Pos - At).GetSafeNormal2D();
 		FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = Dir * Dice.FRandRange(600.f, 1100.f) + Skyward(FMath::Min(700.f + 350.f * High, 1600.f));
@@ -462,12 +470,20 @@ bool AArsenal::FireBoards(const FShot& W)
 	{
 		// Each board takes its own direction if it can.
 		FVector Dir = FVector::ZeroVector; float Best = -2.f;
-		for (int32 k = 0; k < 5; ++k)
+		for (int32 k = 0; k < (bTastes ? 14 : 5); ++k)
 		{
 			const FVector D = (List[Dice.RandRange(0, List.Num() - 1)]->Pos - From).GetSafeNormal2D();
 			float Gap = 1.f; for (const FVector& U : Used) Gap = FMath::Min(Gap, 1.f - float(D | U));
-			if (Gap > Best) { Best = Gap; Dir = D; }
-			if (Used.IsEmpty()) break;
+			float Score = Gap;
+			if (bTastes)
+			{
+				// The line with the most surfers on it.
+				int32 Line = 0;
+				for (const FSurfer* O : List) { const FVector To = O->Pos - From; Line += FMath::Abs(To.X * D.Y - To.Y * D.X) < W.Radius + 60.f && To.X * D.X + To.Y * D.Y > 0.; }
+				Score = Line * (Gap < 0.12f ? 0.25f : 1.f);
+			}
+			if (Score > Best) { Best = Score; Dir = D; }
+			if (Used.IsEmpty() && !bTastes) break;
 		}
 		Used.Add(Dir);
 		FBoard B;
@@ -624,9 +640,9 @@ bool AArsenal::FireBubbles(const FShot& W)
 	int32 Out = Bubbles.Num();
 	for (int32 i = 0; i < W.Count && List.Num(); ++i)
 	{
-		const int32 k = Dice.RandRange(0, List.Num() - 1);
-		FSurfer* S = List[k];
-		if (List.Num() > W.Count) List.RemoveAtSwap(k);
+		// Whoever has got closest to the tank. Off they float.
+		FSurfer* S = Choose(List, 400, [this](const FSurfer& O) { return -FVector2f::DistSquared(O.Flat(), Round->Map().Tank); });
+		if (List.Num() > W.Count) List.RemoveSingleSwap(S);
 		if (S->bDead) continue;
 		if (Out++ >= 20) { Strike(*S, W.Damage, W); continue; }
 		FBubble B;
@@ -687,6 +703,7 @@ void AArsenal::MoveFire(float Dt)
 	const double T = Now();
 	const FBuggyState& State = Round->Car()->GetState();
 	const FVector C = CarAt();
+	Blaze = FMath::FInterpTo(Blaze, Load.WeaponLevel("FireTrail") && State.bBoosting && !Round->IsOver() ? 1.f : 0.f, Dt, 9.f);
 	if (Load.WeaponLevel("FireTrail") && State.bBoosting && !Round->IsOver())
 	{
 		const FVector At(C.X, C.Y, Floor(CarFlat(), C.Z));
@@ -743,7 +760,8 @@ bool AArsenal::FireWhales(const FShot& W)
 	int32 Out = Seen("WhaleDrop");
 	for (int32 i = 0; i < W.Count; ++i)
 	{
-		const FSurfer* S = Thickest(CarFlat(), W.Reach, W.Radius, W, i ? 5 : 12);
+		// She drops on the group that can take the most, so on the big ones first. The mortar counts heads.
+		const FSurfer* S = bTastes ? Choose(Near(CarFlat(), W.Reach, W), i ? 5 : 14, [&](const FSurfer& O) { float Sum = 0.f; Crowd->Near(O.Flat(), W.Radius, [&Sum](FSurfer& V) { Sum += V.Health; }); return Sum; }) : Thickest(CarFlat(), W.Reach, W.Radius, W, i ? 5 : 12);
 		if (!S) break;
 		bAny = true;
 		FWhale B;
@@ -960,9 +978,9 @@ bool AArsenal::FireDogs(const FShot& W)
 	int32 Out = Seen("HarpoonChain");
 	for (int32 i = 0; i < W.Count && List.Num(); ++i)
 	{
-		const int32 k = Dice.RandRange(0, List.Num() - 1);
-		FSurfer* S = List[k];
-		if (List.Num() > W.Count) List.RemoveAtSwap(k);
+		// Kite surfers and tower breakers first, then whoever is furthest away.
+		FSurfer* S = Choose(List, 400, [this](const FSurfer& O) { return (O.Info->bFlies || O.Info->Name == "TowerBreaker" ? 1e6f : 0.f) + FVector2f::Distance(O.Flat(), CarFlat()); });
+		if (List.Num() > W.Count) List.RemoveSingleSwap(S);
 		FDog D;
 		D.W = W; D.Target = S->Id; D.From = D.At = From; D.T = -0.13f - 0.08f * i; D.Yaw = YawAlong(S->Pos - From); D.bSeen = Out++ < 8;
 		Dogs.Add(MoveTemp(D));
@@ -1041,11 +1059,14 @@ void AArsenal::MoveDogs(float Dt)
 
 bool AArsenal::FireArms(const FShot& W)
 {
-	const TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
+	TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
 	if (List.IsEmpty()) return false;
+	const FVector2f C = CarFlat();
 	for (int32 i = 0; i < W.Count; ++i)
 	{
-		FSurfer* S = List[Dice.RandRange(0, List.Num() - 1)];
+		// Whoever gets too close.
+		FSurfer* S = Choose(List, 400, [&C](const FSurfer& O) { return -FVector2f::DistSquared(O.Flat(), C); });
+		if (bTastes && List.Num() > W.Count) List.RemoveSingleSwap(S);
 		if (!Arms.IsValidIndex(i)) { if (!S->bDead) for (FSurfer* O : Near(S->Flat(), W.Radius, W)) Strike(*O, W.Damage, W); continue; }
 		Arms[i].W = W; Arms[i].Target = S->Id; Arms[i].Aim = S->Pos; Arms[i].T = -0.06f * i; Arms[i].bHit = false;
 	}
@@ -1105,6 +1126,54 @@ void AArsenal::MoveArms(float Dt)
 	}
 }
 
+// ---------------------------------------------------------------- inflatable flamingo
+
+void AArsenal::MoveBirds(float Dt)
+{
+	if (!Load.WeaponLevel("InflatableFlamingo")) { Birds.Reset(); return; }
+	const FShot W = MakeShot("InflatableFlamingo");
+	const double T = Now();
+	const FVector C = CarAt();
+	const int32 Want = FMath::Clamp(W.Count, 1, 6);
+	while (Birds.Num() > Want) Birds.Pop();
+	while (Birds.Num() < Want) Birds.AddDefaulted();
+	// Once around in a bit over two seconds. On a rope this long he stays clear of the car, and you swing him through the crowd by driving past it.
+	constexpr float Pace = 160.f;
+	BirdTurn = FMath::Fmod(BirdTurn + Pace * Dt, 360.f);
+	const float Wide = 175.f * (1.f + Load.Power.Area);
+	for (int32 i = 0; i < Birds.Num(); ++i)
+	{
+		FBird& B = Birds[i];
+		B.Out = FMath::FInterpTo(B.Out, 1.f, Dt, 3.f);
+		B.Hop = FMath::Max(B.Hop - Dt * 3.f, 0.f);
+		const float A = BirdTurn + 360.f * i / Birds.Num();
+		const FVector2f P = CarFlat() + FVector2f(FMath::Cos(FMath::DegreesToRadians(A)), FMath::Sin(FMath::DegreesToRadians(A))) * (W.Reach * B.Out);
+		const float Ground = Floor(P, C.Z);
+		// He skims the ground, and comes along when the car takes off.
+		const float High = FMath::Max(Ground, Airborne() ? float(C.Z) - 120.f : Ground) + 90.f * B.Hop;
+		B.At = FVector(P.X, P.Y, B.bNew ? High : FMath::FInterpTo(float(B.At.Z), High, Dt, 14.f));
+		B.bNew = false;
+		B.Yaw = A + 90.f;
+		const FVector Go = Toward(B.Yaw);
+		for (FSurfer* S : Near(P, Wide, W))
+		{
+			if (S->bDead || FMath::Abs(S->Pos.Z - B.At.Z) > 420.) continue;
+			double& Rest = B.Rest.FindOrAdd(S->Id);
+			if (T < Rest) continue;
+			Rest = T + 1.2; // once on every way around
+			++Shots.FindOrAdd("InflatableFlamingo");
+			B.Hop = 1.f;
+			FBlow Blow; Blow.End = ESurferClip::Swatted;
+			Blow.Kick = Go * Dice.FRandRange(700.f, 1000.f) + Toward(A) * 250.f + Skyward(Dice.FRandRange(480.f, 760.f));
+			Strike(*S, W.Damage, W, Blow);
+			Say("BallBounce", B.At, 1.f, 1.35f);
+			if (!Birds.IsValidIndex(i)) return;
+		}
+		if (B.Rest.Num() > 200) B.Rest.Reset();
+	}
+	if (FGun* G = Guns.Find("InflatableFlamingo")) G->Fired = T;
+}
+
 // ---------------------------------------------------------------- showing it all
 
 void AArsenal::DrawWeapons()
@@ -1118,7 +1187,7 @@ void AArsenal::DrawWeapons()
 		if (!R.bSeen) continue;
 		const float Reach = R.W.Reach, A = R.Front / Reach;
 		// Low enough to look over: the crowd behind it is what the player wants to see.
-		const float Size = FMath::Clamp(R.Front / 700.f, 0.3f, 1.5f) * ARoundGame::WaveSizeShown, Rise = FMath::Clamp(FMath::Min(A * 5.f, (1.f + 500.f / Reach - A) * 2.6f), 0.f, 1.f);
+		const float Size = FMath::Clamp(R.Front / 700.f, 0.3f, 1.5f) * ARoundGame::WaveSizeShown * Round->Car()->Model().WaveSize, Rise = FMath::Clamp(FMath::Min(A * 5.f, (1.f + 500.f / Reach - A) * 2.6f), 0.f, 1.f);
 		const auto Put = [&](float Yaw)
 		{
 			FVector P = R.At + Toward(Yaw) * (R.Front - 200.f * Size);
@@ -1187,6 +1256,18 @@ void AArsenal::DrawWeapons()
 		Props.Put("Bubble", FTransform(FPropArt::Facing(B.Yaw), B.At, FVector(1.05f * Grow)), B.Mood == 2 ? FName("Bubble_Pop") : FName("Bubble_Float"), B.Mood == 2 ? B.T * 1.4f : Blink + B.Yaw, &B.Memo);
 	}
 	{
+		// While boosting, the rear wheels burn. The trail itself lies behind the camera, so this is what the driver sees of it.
+		if (Blaze > 0.05f)
+		{
+			const FTransform Body = Round->Car()->GetActorTransform();
+			const float Size = Round->Car()->GetSize();
+			const FName Flame = Load.WeaponLevel("FireTrail") >= 4 ? FName("Flame_Blue") : FName("Flame_Orange");
+			for (int32 i = 0; i < 4; ++i)
+			{
+				const FVector P = Body.TransformPosition(FVector(i < 2 ? -140. : -235., (i % 2 ? 1. : -1.) * (i < 2 ? 165. : 125.), -55.) * Size);
+				Props.Put(Flame, FTransform(FPropArt::Facing(Body.Rotator().Yaw + 180.f), P, FVector((i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 0.8f : 0.6f) * Size, (i < 2 ? 1.f : 0.7f) * Size * Blaze)), "Flame_Dance", Blink * 1.6f + i * 0.37f);
+			}
+		}
 		// Burning ground: the closest tiles count, far ones are left out first.
 		constexpr int32 Most = 110;
 		TArray<TPair<float, int32>> Order;
@@ -1263,6 +1344,18 @@ void AArsenal::DrawWeapons()
 		const int32 N = FMath::Clamp(FMath::RoundToInt(Long / 100.f), 1, 34);
 		const FQuat Turn = FRotationMatrix::MakeFromYZ(Way2.GetSafeNormal(), FVector::UpVector).ToQuat();
 		for (int32 i = 0; i < N; ++i) Props.Put("Chain_Meter", FTransform(Turn, Kennel + Way2 * (float(i + 1) / N), FVector(1.f, Long / N / 100.f, 1.f)));
+	}
+	for (FBird& B : Birds)
+	{
+		const float Size = 1.7f * (1.f + Load.Power.Area) * (0.3f + 0.7f * B.Out);
+		// He leans outwards, like anybody on a rope.
+		const FQuat Lean(Toward(B.Yaw), FMath::DegreesToRadians(-14.f - 10.f * B.Hop));
+		Props.Put("Flamingo", FTransform(Lean * FPropArt::Facing(B.Yaw), B.At, FVector(Size)), "Flamingo_Idle", Blink * 1.6f + B.Yaw * 0.001f, &B.Memo);
+		const FVector Roof = CarAt() + Skyward(120.f * Round->Car()->GetSize()), Rope = B.At + Skyward(75.f * Size) - Roof;
+		const float Long = Rope.Size();
+		const int32 N = FMath::Clamp(FMath::RoundToInt(Long / 100.f), 1, 30);
+		const FQuat Turn = FRotationMatrix::MakeFromYZ(Rope.GetSafeNormal(), FVector::UpVector).ToQuat();
+		for (int32 i = 0; i < N; ++i) Props.Put("Chain_Meter", FTransform(Turn, Roof + Rope * (float(i + 1) / N), FVector(0.7f, Long / N / 100.f, 0.7f)));
 	}
 	const FVector Shoulder = Arms.Num() ? PartPoint("GiantOctopus", "Arm_Spot", FVector(0, -8, 25)) : FVector::ZeroVector;
 	for (int32 i = 0; i < Arms.Num(); ++i)

@@ -72,16 +72,16 @@ rollers=[.045,.125,.215,.265,.335,.385,.52,.60,.665,.735,.80,.895,.945]
 # The mine: x, y, length, width, floor and roof. Hills lean against both long sides, so its roof is a runway.
 mine_hall=(-137,67,68,24,5.4,13.6)
 # Mining town. Houses are 12 x 12 m, wall to wall inside a block. (x, y, roof, colour)
-STREET=7.
-houses=[(x,-107,14.4,k%3) for k,x in enumerate([-54,-42,-22,-10,10,22])]+[(x,-131,12.6,(k+1)%3) for k,x in enumerate(range(-54,19,12))]
+STREET=3.6
+houses=[(x,-107,11.0,k%3) for k,x in enumerate([-54,-42,-22,-10,10,22])]+[(x,-131,9.2,(k+1)%3) for k,x in enumerate(range(-54,19,12))]
 town_box=(-62,30,-138,-100)
 # Banks up to a roof edge: x0, x1, y0, y1 of the block, side it climbs from, roof height
-banks=[(-60,-36,-113,-101,'N',14.4),(-60,-36,-107,-101,'W',14.4),(4,28,-107,-101,'E',14.4),(-60,24,-137,-131,'W',12.6),(-60,24,-137,-131,'E',12.6),(-60,24,-137,-125,'S',12.6)]
+banks=[(-60,28,-113,-101,'N',11.0),(-60,-36,-107,-101,'W',11.0),(4,28,-107,-101,'E',11.0),(-60,24,-137,-131,'W',9.2),(-60,24,-137,-131,'E',9.2),(-60,24,-137,-125,'S',9.2)]
 # Launch humps at the north edge of the southern row, and plank bridges over the alleys of the northern one
-wedges=[(-48,-131,12.6),(-16,-131,12.6),(12,-131,12.6)]
-bridges=[(-32,-107,14.4),(0,-107,14.4)]
+wedges=[(-48,-131,9.2),(-16,-131,9.2),(12,-131,9.2)]
+bridges=[(-32,-107,11.0),(0,-107,11.0)]
 # Tailings cones: round kickers, 24 m across, on hard ground
-cones=[]
+cones=[(53.0, -12.0), (-65.0, -10.0), (31.0, 69.0), (64.0, 36.0), (55.0, -138.0), (-93.0, -125.0)]
 # Launch markers: x, y, heading
 lips=[(-60,-107,0),(-43,-203,0),(132,54,0),(-137,10,180)]
 gate=(224,14)

@@ -4,7 +4,9 @@
 #include "Engine/World.h"
 #include "FxField.h"
 #include "LootScreen.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "RoundGame.h"
 #include "Serialization/JsonReader.h"
@@ -41,6 +43,8 @@ void AArsenal::Setup(ARoundGame* InRound)
 	Dice.Initialize(Round->Seed() * 31 + 7);
 	Props.Setup(this);
 	LoadPlaces();
+	// Tests compare the weapons' new habits with the old ones.
+	if (FParse::Param(FCommandLine::Get(), TEXT("NewHabits"))) { bTastes = bBowling = bDucksHitBack = true; BallGrowth = 2.5f; }
 	if (Round->Car()) Round->Car()->OnCarChanged.AddWeakLambda(this, [this] { LoadPlaces(); PlaceParts(); });
 	// The pictures on the loot signs, so the first chest opens without a hitch.
 	for (const FName Table : { FName("weapons"), FName("effects"), FName("super_weapons") }) for (const FDataRow& R : FGameData::Get().Table(Table).Rows) if (Table == FName("effects") || R.Flag("Ready")) Sign::Picture(FLootScreen::Icon(FName(*R.Cells[0])));
@@ -49,7 +53,8 @@ void AArsenal::Setup(ARoundGame* InRound)
 void AArsenal::Start(FName Starting)
 {
 	Ripples.Reset(); Sharks.Reset(); Balls.Reset(); Bombs.Reset(); Ducks.Reset(); Boards.Reset(); Storms.Reset(); Bubbles.Reset(); Fires.Reset(); Whales.Reset(); Pancakes.Reset(); Tides.Reset(); Beats.Reset(); Dogs.Reset(); Arms.Reset();
-	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Loops.Reset(); Dealt.Reset(); Guns.Reset();
+	for (TPair<FName, float>& L : Loops) L.Value = 0.f; // silent instead of gone, or nobody would tell the hum to stop
+	Decor.Reset(); Waiting.Reset(); Way.Reset(); BurnRest.Reset(); Chain.Reset(); Bowls.Reset(); Birds.Reset(); BallHits = 0; DucksRest = 0; Dealt.Reset(); Shots.Reset(); Hits.Reset(); Guns.Reset();
 	Party = FParty();
 	DriftTime = 0; Landed = -100; BraceAt = -100; bBoostWas = bBraced = false;
 	Load.Reset(Starting);
@@ -76,7 +81,7 @@ void AArsenal::Preload(FName Weapon)
 	static const TMap<FName, TArray<FName>> Models = {
 		{ "PersonalWave", { "WaveTap_L", "WaveTap_R" } }, { "SharkPack", { "Shark", "Shark_Ripple" } }, { "BeachBall", { "BeachBall" } }, { "CoconutMortar", { "MortarTop", "Coconut_Bomb", "Coconut_Target", "Coconut_Halves" } }, { "RubberDuckArmy", { "Duck" } },
 		{ "BoomerangSurfboard", { "Boomerang" } }, { "TornadoDrift", { "Tornado" } }, { "BubbleBlower", { "Bubble" } }, { "MeteorLanding", { "Meteor", "Footprint" } }, { "FireTrail", { "Trail_Orange", "Trail_Blue", "Flame_Orange", "Flame_Blue" } },
-		{ "WhaleDrop", { "Whale", "Squashed", "Splash", "Warning_Ring", "Whale_Shadow", "Whale_Puddle" } }, { "LoudSpeakers", { "BeatRing" } }, { "DiscoBall", { "DiscoBall" } }, { "HarpoonChain", { "HarpoonDog", "Chain_Meter" } }, { "GiantOctopus", { "OctoArm", "Squashed" } },
+		{ "WhaleDrop", { "Whale", "Squashed", "Splash", "Warning_Ring", "Whale_Shadow", "Whale_Puddle" } }, { "LoudSpeakers", { "BeatRing" } }, { "DiscoBall", { "DiscoBall" } }, { "HarpoonChain", { "HarpoonDog", "Chain_Meter" } }, { "GiantOctopus", { "OctoArm", "Squashed" } }, { "InflatableFlamingo", { "Flamingo", "Chain_Meter" } },
 		{ "GiantMode", { "Squashed" } }, { "Pinball", { "Boing", "Bonk" } }, { "Tsunami", { "FloWave" } } };
 	if (const TArray<FName>* List = Models.Find(Weapon)) for (const FName N : *List) Props.Need(N);
 	if (const FPartLook* L = Looks.FindByPredicate([&](const FPartLook& X) { return X.Weapon == Weapon; })) Props.Need(L->Part);
@@ -309,6 +314,26 @@ TArray<FSurfer*> AArsenal::Near(const FVector2f& At, float Radius, const FShot& 
 	return Out;
 }
 
+FSurfer* AArsenal::Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score)
+{
+	if (!bTastes || List.Num() < 2) return Any(List);
+	FSurfer* Best = nullptr; float Top = -MAX_flt;
+	const bool bAll = Tries >= List.Num();
+	for (int32 i = 0; i < FMath::Min(Tries, List.Num()); ++i)
+	{
+		FSurfer* S = List[bAll ? i : Dice.RandRange(0, List.Num() - 1)];
+		if (const float V = Score(*S); V > Top) { Top = V; Best = S; }
+	}
+	return Best;
+}
+
+int32 AArsenal::Around(const FVector2f& At, float Radius) const
+{
+	int32 N = 0;
+	Crowd->Near(At, Radius, [&N](FSurfer&) { ++N; });
+	return N;
+}
+
 FSurfer* AArsenal::Thickest(const FVector2f& At, float Reach, float Blast, const FShot& W, int32 Tries)
 {
 	const TArray<FSurfer*> List = Near(At, Reach, W);
@@ -326,6 +351,13 @@ FSurfer* AArsenal::Thickest(const FVector2f& At, float Reach, float Blast, const
 FVector AArsenal::Lead(const FSurfer& S, float Seconds) const
 {
 	if (S.Mood != ESurferMood::Walk || Now() < S.StopUntil) return S.Pos;
+	if (Crowd->InAir(S))
+	{
+		// Flyers don't follow the road, they go straight for the tank.
+		const FVector2f To = Round->Map().Tank - S.Flat();
+		const FVector2f P2 = S.Flat() + To.GetSafeNormal() * FMath::Min(S.Info->Speed * (Now() < S.SlowUntil ? 1.f - S.Slow : 1.f) * Crowd->SpeedScale * Seconds * 100.f, To.Size());
+		return FVector(P2.X, P2.Y, Floor(P2, S.Pos.Z));
+	}
 	const FRoad& R = Round->Map().Roads[S.Road];
 	const FVector2f P = R.At(S.Along + S.Info->Speed * (Now() < S.SlowUntil ? 1.f - S.Slow : 1.f) * Crowd->SpeedScale * Seconds, S.Off);
 	return FVector(P.X, P.Y, Floor(P, S.Pos.Z));
@@ -389,6 +421,7 @@ void AArsenal::Wound(FSurfer& S, float Damage, const FShot& W, const FBlow& Blow
 	if (Blow.bFlat && D >= S.Health) Flatten(S, 1.f, true);
 	Crowd->Hurt(S, D, { INDEX_NONE, W.Name() });
 	S.Kick = FVector::ZeroVector; S.EndClip = ESurferClip::Num;
+	if (bBowling && S.bDead && Blow.Kick.Size2D() > 350. && Bowls.Num() < 40) Bowls.Add({ At, Blow.Kick.GetSafeNormal2D(), D * 0.35f, Now() + 0.2 });
 	if (Blow.bFlat && !S.bDead) Flatten(S, FMath::Max(W.L->StopSeconds, 0.8f), false);
 	if (P.ExtraHits > 0 && !Blow.bAlone)
 	{
@@ -429,6 +462,42 @@ bool AArsenal::Crush(FSurfer& S)
 	Round->Fx()->Foam(S.Pos + FVector(0, 0, 30), 0.6f);
 	Say("Squash", S.Pos, 0.8f, Dice.FRandRange(0.9f, 1.2f));
 	return true;
+}
+
+void AArsenal::MoveBowls()
+{
+	const double T = Now();
+	for (int32 i = Bowls.Num() - 1; i >= 0; --i)
+	{
+		if (T < Bowls[i].When) continue;
+		const FBowl B = Bowls[i];
+		Bowls.RemoveAtSwap(i);
+		int32 Hit = 0;
+		for (FSurfer* S : Crowd->Gather(FVector2f(B.At.X + B.Dir.X * 260., B.At.Y + B.Dir.Y * 260.), 210.f))
+		{
+			if (S->bDead || S->Info->bBoss || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Held || Crowd->InAir(*S) || ++Hit > 3) continue;
+			Crowd->Hurt(*S, B.Damage, { INDEX_NONE, "Bowling" });
+			if (!S->bDead && S->Info->PushTaken >= 0.8f) Crowd->KnockDown(*S, B.Dir * Dice.FRandRange(420.f, 640.f) + FVector(0, 0, Dice.FRandRange(360.f, 520.f)));
+		}
+	}
+}
+
+void AArsenal::CarHurt()
+{
+	const double T = Now();
+	if (!bDucksHitBack || Ducks.IsEmpty() || T < DucksRest) return;
+	const FShot W = MakeShot("RubberDuckArmy");
+	const FVector2f C = CarFlat();
+	const FSurfer* S = nullptr; float Best = MAX_flt;
+	for (const FSurfer* O : Near(C, 900.f, W)) if (const float D = FVector2f::DistSquared(O->Flat(), C); !O->bDead && D < Best) { Best = D; S = O; }
+	if (!S) return;
+	// Two of them, right away, at whoever stands closest.
+	int32 Sent = 0;
+	for (int32 i = 0; i < Ducks.Num() && Sent < 2; ++i)
+		if (FDuck& D = Ducks[i]; D.Mood == 2) { D.Mood = 3; D.T = -0.06f * Sent; D.Target = S->Id; D.W = W; D.From = D.At; D.Ready = T + 0.7 + 0.13 * i; ++Sent; }
+	if (!Sent) return;
+	DucksRest = T + 0.8;
+	Say("DuckOut", CarAt(), 1.f, 1.25f);
 }
 
 void AArsenal::SurferBeaten(const FSurfer& S, const FDamageFrom& From)
@@ -515,10 +584,11 @@ void AArsenal::Advance(float Dt)
 			G = Guns.Find(C.Name);
 			if (!G) break;
 			G->Next = T + (bFired ? G->Every : 0.25f);
-			if (bFired) { G->Fired = T; Round->News.WeaponFired = T; }
+			if (bFired) { G->Fired = T; Round->News.WeaponFired = T; ++Shots.FindOrAdd(C.Name); }
 		}
 	}
-	MoveRipples(Dt); MoveSharks(Dt); MoveBalls(Dt); MoveBombs(Dt); MoveDucks(Dt); MoveBoards(Dt); MoveStorms(Dt); MoveBubbles(Dt); MoveFire(Dt); MoveWhales(Dt); MoveTides(Dt); MoveBeats(Dt); MoveParty(Dt); MoveDogs(Dt); MoveArms(Dt);
+	MoveBowls();
+	MoveRipples(Dt); MoveSharks(Dt); MoveBalls(Dt); MoveBombs(Dt); MoveDucks(Dt); MoveBoards(Dt); MoveStorms(Dt); MoveBubbles(Dt); MoveFire(Dt); MoveWhales(Dt); MoveTides(Dt); MoveBeats(Dt); MoveParty(Dt); MoveDogs(Dt); MoveArms(Dt); MoveBirds(Dt);
 
 	for (int32 i = Chain.Num() - 1; i >= 0; --i)
 	{

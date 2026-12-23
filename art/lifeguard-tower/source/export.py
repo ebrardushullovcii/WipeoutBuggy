@@ -2,9 +2,24 @@
 blender -b lifeguard-tower.blend --factory-startup --python-exit-code 1 -P source/export.py            all of them
 blender -b lifeguard-tower.blend --factory-startup --python-exit-code 1 -P source/export.py -- lod1    only one of tower, lod1, lod2, collision
 The lifeguards have their own file and need their own run:
-blender -b lifeguards.blend --factory-startup --python-exit-code 1 -P source/export.py            writes lifeguard.glb, lifeguard-muscle.glb and lifeguard-hunk.glb"""
+blender -b lifeguards.blend --factory-startup --python-exit-code 1 -P source/export.py            writes lifeguard.glb, lifeguard-muscle.glb and lifeguard-hunk.glb
+blender -b surfers-carried.blend --factory-startup --python-exit-code 1 -P source/export.py        writes surfer-carried.glb and tower-breaker-carried.glb"""
 import bpy,os,sys,json
 D=os.path.dirname(bpy.data.filepath);ARG=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+if bpy.data.filepath.endswith('surfers-carried.blend'):         # skeletons with moves for the surfers' own meshes, plus one plain body to look at
+ NAMES=dict(surfer='surfer-carried',breaker='tower-breaker-carried');keep=ARG[0] if ARG else None
+ if not keep:
+  import subprocess
+  for k in NAMES:subprocess.run([bpy.app.binary_path,'-b',bpy.data.filepath,'--factory-startup','--python-exit-code','1','-P',os.path.abspath(__file__),'--',k],check=True)
+  sys.exit(0)
+ for a in list(bpy.data.actions):
+  if not a.name.startswith(keep+'_'):bpy.data.actions.remove(a)
+  else:a.name=a.name[len(keep)+1:]
+ for o in list(bpy.data.objects):
+  if not o.name.startswith(keep):bpy.data.objects.remove(o)
+  else:o.hide_viewport=False;o.hide_set(False);o.select_set(True)
+ r=bpy.data.objects[keep+'-carried'];r.location=(0,0,0);bpy.context.view_layer.objects.active=r
+ bpy.ops.export_scene.gltf(filepath=D+'/'+NAMES[keep]+'.glb',use_selection=True,export_animations=True,export_skins=True,export_animation_mode='ACTIONS',export_frame_range=False,export_force_sampling=True,export_rest_position_armature=True,export_optimize_animation_size=False,export_anim_slide_to_zero=True,export_anim_single_armature=True);print('OUT',NAMES[keep]+'.glb');sys.exit(0)
 if bpy.data.filepath.endswith('lifeguards.blend'):
  NAMES=dict(Lifeguard='lifeguard',Muscle='lifeguard-muscle',Hunk='lifeguard-hunk');keep=ARG[0] if ARG else None
  if not keep:                                                # one fresh Blender per file, because each keeps only its own moves

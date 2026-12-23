@@ -3,7 +3,7 @@ FireTornado,Fire tornado,FireTrail,TornadoDrift,LongerLasting,1,False
 Sharknado,Sharknado,SharkPack,TornadoDrift,MoreAtOnce,1,False
 MeteorShower,Meteor shower,MeteorLanding,CoconutMortar,AirTime,1,False
 GhostArmy,Ghost army,GhostCars,RoofTower,LongerLasting,1,False
-Tsunami,Tsunami,PersonalWave,WhaleDrop,BiggerArea,1,False
+Tsunami,Tsunami,PersonalWave,WhaleDrop,BiggerArea,1,True
 Kraken,Kraken,GiantOctopus,HarpoonChain,GiantMode,1,False
 DanceFloor,Dance floor,DiscoBall,LoudSpeakers,BiggerArea,1,False
 StormGrid,Storm grid,LightningLink,LaserHeadlights,Bounce,1,False

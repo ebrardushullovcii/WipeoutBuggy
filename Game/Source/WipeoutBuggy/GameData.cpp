@@ -214,6 +214,7 @@ TArray<FWaveInfo> FGameData::Waves(FName Mode, FName MapName) const
 		if (R.Name("Mode") != Mode) continue;
 		FWaveInfo W;
 		W.Number = R.Int("Wave"); W.RoadsOpen = R.Int("RoadsOpen"); W.HealthMultiplier = R.Num("HealthMultiplier"); W.DamageMultiplier = R.Num("DamageMultiplier");
+		if (const float X = R.Num("XpMultiplier"); X > 0.f) W.XpMultiplier = X;
 		W.StartingWeaponLevel = R.Int("StartingWeaponLevel"); W.Theme = R.Text("Theme"); W.Chests = R.Int("MapChests");
 		for (const FDataRow& G : Table("waves").Rows)
 			if (G.Name("Mode") == Mode && G.Int("Wave") == W.Number)

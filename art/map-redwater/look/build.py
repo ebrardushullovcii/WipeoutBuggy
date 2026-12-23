@@ -25,7 +25,7 @@ old={o.name for o in s.objects}
 for o in list(s.objects):
  if o.type!='MESH':continue
  n=o.data.name.split('.')[0].removeprefix('layout ')
- if n.startswith('Mining house'):low=o.location.z<13.5;o.data=kit[re.match(r'Mining house \d',n)[0]+('' if low else ' tall')]
+ if n.startswith('Mining house'):low=o.location.z<10.1;o.data=kit[re.match(r'Mining house \d',n)[0]+('' if low else ' tall')]
  elif n in('Roof wedge','Roof bridge'):o.data=kit[n]
  elif n.startswith('Rim'):db.objects.remove(o)
  elif o is not g:
@@ -50,13 +50,13 @@ u,v=TAP[0],TAP[1]-15;put('Bathtub',u,v,None,25,1.15,lean=.8,sink=.06)
 qx,qy=u+2.6,v-.6                                                       # one tidy line of buckets, waiting
 for i in range(11):t=radians(-28+i*7.5);put('Bucket %d'%(i*3%4),qx,qy,None,r.uniform(0,360),(1.,.8,1.15,.9,1.5,.75,1.05,.85,1.25,.8,1.)[i],lean=.8,sink=.04);qx+=1.45*cos(t);qy+=1.45*sin(t)
 put('Sign • next drop',88.5,-80.5,None,62)
-put('Harbour gate',33.5,-119,7.,0,1,'06',0);put('Harbour pier',35.,-117.6,7.06,12,1,'06',1);put('Pier posts',35.,-117.6,7.06,12,1,'06',0);put('Sign • no diving',69.2,-117.2,None,80,1.1)
+put('Harbour gate',33.5,-119,3.6,0,1,'06',0);put('Harbour pier',35.,-117.6,3.66,12,1,'06',1);put('Pier posts',35.,-117.6,3.66,12,1,'06',0);put('Sign • no diving',69.2,-117.2,None,80,1.1)
 put('Fishing boat Hope',40.5,-79.5,None,-24,1.,'06',1,0,11,-3,.35)
 for k,(x,y,t,q) in enumerate([(57.5,-91.,18,8),(60.5,-95.4,34,-13),(59.,-86.2,-8,14)]):put('Rowing boat %d'%k,x,y,None,t,1.1,'06',0,.7,q,0,.1)
 put('Rowing boat 1',92.,-107.5,None,205,1.1,'06',0,.8,-10,0,.12)
 put('Lifeguard chair',96.5,-100.,None,-75,1.,'06',0,.2);put('Deck chairs',101.2,-97.,None,-95,1.1,'06',0,.7);put('Sign • tide',36.5,-108.,None,60,1.05)
 for x,y,t in ((29.,-114.6,0),(-3.6,-123.4,180),(-31,-114.6,20)):put('Rain barrels',x,y,None,t,1.)
-put('Sign • boat hire',10,-113.42,11.95);put('Sign • surf school',22,-113.42,11.95);put('Sign • surf school',-42,-113.42,11.95)
+put('Sign • boat hire',10,-113.42,8.55);put('Sign • surf school',22,-113.42,8.55);put('Sign • surf school',-42,-113.42,8.55)
 R=np.vstack([np.array(q)[:,:2] for q in plan['roads']+[plan['river']]])
 for n,x,y,t,q,k in [('balanced 2',64.2,-65.6,20,.95,1),('balanced 1',80.5,-126.5,0,1.,1),('balanced 0',65,-187,0,1.05,1),('boulders 0',61.8,-189.,100,.75,1)]:put('Red rock • '+n,x,y,None,t,q,'03',k,.15,sink=.25)
 # ---- Plants in groups: a tall one, some chunky ones, a skirt of flowers and grass

@@ -53,23 +53,38 @@ def numbered():
   out+=alone+own+shared if r%2 else shared+own+alone
  return out
 sites=numbered()
-# ---- The sunken town: three rows of flat roofs. When the lake is full only the roofs look out of it
-STREET=14.6
-houses=[(x,98,24.7,k%3) for k,x in enumerate([-70,-58,-38,-26,-6,6])]+[(x,122,22.9,(k+1)%3) for k,x in enumerate(range(-70,3,12))]+[(x,146,21.1,(k+2)%3) for k,x in enumerate([-70,-58,-38,-26,-6,6])]
-town_box=(-78,14,90,154)
-wedges=[(-64,122,22.9),(-19,122,22.9),(-64,146,21.1),(-19,146,21.1)]      # launch humps on the lower rows: 18 m wide
-bridges=[(-48,98,24.7),(-16,98,24.7),(-48,146,21.1),(-16,146,21.1)]
-banks=[(-76,12,140,152,'N',21.1)]                                       # long back up to the last row; the street ends stay open
+# ---- The sunken town: three rows of flat roofs. When the lake is full only the roofs look out of it.
+# The eastern half stands 6 m further north, so the streets bend. In between lies the square with its fountain,
+# open to the lake.
+STREET=14.6;SHIFT=6
+ROWS=[(98,24.7,[-70,-58,-38,-26],[-6,6]),(122,22.9,[-70,-58,-46],[-10,2]),(146,21.1,[-70,-58,-46],[-6,6])]      # y, roof, houses west, houses east
+houses=[(x,y+(SHIFT if x>-16 else 0),z,(k+r)%3) for r,(y,z,w,e) in enumerate(ROWS) for k,x in enumerate(w+e)]
+town_box=(-78,14,90,160);square=(-28,125)
+wedges=[(-32,98,24.7),(-64,122,22.9),(-4,128,22.9),(-64,146,21.1),(0,152,21.1)]      # launch humps, 18 m wide. The first throws you over the square
+bridges=[(-48,98,24.7)]
+banks=[(-76,-40,140,152,'N',21.1),(-12,12,146,158,'N',21.1)]           # long backs up to the last row; the street ends stay open
+# Ramps from the tank side, as wide as the first row, and a chute through the gap between its two halves down to the square
+fronts=[(-76,-20,92,104,'S',24.7),(-12,12,98,110,'S',24.7)];chute=(-19.7,-12.3,86,110,22.6)
+# A sandbar from the last western roof to the Lonely island: somewhere dry to land in every wave. West of the square, so that stays open to the lake
+sandbar=((-65,152),(-47,216),11,20.9)
+roofboat=(-46,122,22.9)                                                 # a boat that sank into a roof: drive up its deck and fly over the square
 spit=((-52,46),(-52,90),17.,24.7)                                      # the tongue of land you race down to the first roof: from, to, half width, height
 # ---- Islands and hills: x, y, radius of the top, height, bench half way
-mesas=[(-325,165,18,38.,1),(-236,232,17,32.,1),(-38,238,15,27.,1),(290,62,17,38.,1),(302,205,17,36.,1),(-172,-74,14,32.,0)]
+mesas=[(-325,165,18,38.,1),(-236,232,17,32.,1),(-38,238,15,27.,1),(290,62,17,38.,1),(302,205,17,36.,1),(-172,-74,17,32.,0)]
 buttes=[(-150,296,5,17.),(118,308,5,16.),(262,300,5,20.),(-300,300,5,28.),(-70,-296,5,31.),(90,-300,5,31.),(-250,-300,5,31.),(255,-298,5,31.),(360,-130,5,31.),(-358,-150,5,31.)]
+bigplug=(136,268)                                                       # the bathtub plug of the Plughole, lying on the lake floor: a round ramp
 plug=(188,238,25,28.5,20.6)                                           # the Plughole: x, y, rim radius, rim height, floor
 catch=(108,-96);FLIGHT=8.
 # Waves turned to stone on the lake floor, longer hills on land: x, y, direction, crest spacing. They come at you whichever way you drive
 wind=[(-90,250,-70,44),(20,310,100,46),(130,260,30,44),(-200,280,20,46),(260,250,-40,46),(-180,130,60,46),(60,150,-20,42),(250,140,75,48),(-320,240,-60,52),(-330,80,40,54),(330,130,120,54),(-240,-40,-30,52),(-60,-105,15,46),(120,-90,65,50),(230,0,100,52),(-300,-240,20,54),(-120,-270,75,50),(0,-300,-10,52),(140,-275,110,50),(300,-230,-35,54),(350,-120,70,54)]
-cones=[];barges=[]                                                     # found by land.py on open ground, then written down here
-lips=[(-52,92,90),on_dam(6,11)+(276,),(-22,152,90),(188+25,238,0)]
+# Kickers and ferries: found by land.py on open ground, then written down, so later changes of the ground don't move them
+cones=[(-271.0, -17.0), (273.0, -29.0), (133.0, -115.0), (164.0, -27.0), (-170.0, 44.0), (29.0, -97.0), (222.0, -274.0), (329.0, 128.0), (360.0, 209.0), (230.0, 31.0), (-4.0, -290.0)]
+barges=[(-172.0, 258.0), (-116.0, 306.0), (-206.0, 169.0), (152.0, 118.0), (-222.0, 315.0), (80.0, 307.0)]
+# Round humps in the ring around the tank, part of the ground, at least 5 m from every tower square: x, y, radius
+rounds=[(-66,-27,12.),(45,-4,12.),(76,13,12.),(-54,1,12.),(0,78,12.),(-20,49,11.),(-52,-46,9.2),(81,51,11.)]
+lips=[(-52,92,90),on_dam(6,11)+(276,),(-58,152,90),(188+25,238,0)]
+# Trees are solid and stop cars, so only three small groves stand inside the map: x, y, how many, radius. The rest line its edge.
+groves=[(-262,-30,5,8),(170,-62,5,8),(258,122,5,8)];edge_trees=150
 # ---- Things to find
 duck=(-296,112);pond=(226,-22);wheel=(-66,-116);castle=mesas[5][:3];leap=-6;cartwheel=(33.,31.)      # cartwheel: degrees along the dam, metres downstream
 # ---- The finale
@@ -78,7 +93,7 @@ king=[(24,428,20),(26,410,11.6),(28,392,6.6),(30,368,5),(32,345,5),(32,322,5),(3
 # The last ride, on the flooded lake: from the breaking wave round the Plughole, over the town's roofs, past the tank, up the dam and off the top
 RIDE_LEVEL=26.5;ride=[(40,330),(105,326)]+[(188+66*cos(radians(a)),238+66*sin(radians(a))) for a in range(95,-125,-24)]+[(98,176),(40,200),(-8,192),(-30,150),(-36,98),(-52,44),(-54,-6),(-38,-58),(-12,-105),(0,-150),(0,-188)]
 def barriers():
- return [('Garage wall',d*8,0,5,28,0,37) for d in (-1,1)]+[('Race post',gate[0],gate[1]+d*12,3,3,0,34) for d in (-1,1)]+[('LOCK • rising barrier',*gate,1,21,0,30)]
+ return [('Garage wall',d*8,0,5,28,0,37) for d in (-1,1)]+[('Race post',gate[0],gate[1]+d*12,3,3,0,34) for d in (-1,1)]+[('LOCK • rising barrier',*gate,1,21,0,33.9)]
 resets=[(0,-43,90),(0,38,270),(-30,28,150),(28,-27,-60),(-236,84,-120),(-176,2,-10),(-84,-60,0),(56,-32,-150),(134,14,-120),(214,84,-120),(-150,128,-90),(-104,58,-70),(-60,40,-10),(98,116,-110),(82,212,-100),(-300,40,0),(300,120,180),(0,-116,90),(-215,-243,0),(-60,-262,90),(60,-262,90),(215,-240,150),(320,-190,120),(-330,-190,60),(-142,-130,70),(142,-130,110),(250,-60,150),(-52,60,90),(-290,205,-20),(330,20,150)]
 if __name__=='__main__':
  print('roads',[round(float(np.linalg.norm(np.diff(q,axis=0),axis=1).sum()),1) for q in paths]);trees=[cKDTree(q) for q in paths]

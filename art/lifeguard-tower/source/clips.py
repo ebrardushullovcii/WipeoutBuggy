@@ -7,13 +7,16 @@ def key(t,*k):
  for (a,x),(b,y) in zip(k,k[1:]):
   if t<=b:u=max(0,(t-a)/(b-a));u=u*u*(3-2*u);return x+(y-x)*u
  return k[-1][1]
-def solve(kind,R,hip=(0,0,0),feet=None,root=None):
+def solve(kind,R,hip=(0,0,0),feet=None,root=None,aim=None):
  "R: turns per bone. feet: ankle targets for .L and .R (x, y, z in body units, foot pitch) keep the soles where they belong"
+ # aim: a bone points somewhere, given in the chest's own directions
  J=bones(kind);h=GK[kind]['h'];A={'root':root or Matrix.Identity(4)}
  def rot(r):return Euler([radians(q) for q in r]).to_matrix().to_4x4()
  for n in ORDER:
   p=A[PARENT[n]]@Matrix.Translation(J[n]);
   if n=='hips':p=p@Matrix.Translation(V(hip)*h)
+  if aim and n in aim:
+   rest_=(J[SEG[n]]-J[n]) if SEG[n] else (J[n]-J[PARENT[n]]);A[n]=Matrix.Translation(A[PARENT[n]]@J[n])@(A['chest'].to_quaternion()@rest_.rotation_difference(V(aim[n]))).to_matrix().to_4x4()@Matrix.Translation(-J[n]);continue
   q=R.get(n,(0,0,0));A[n]=p@Matrix.Translation(V(q[3:6])*h if len(q)>3 else V((0,0,0)))@rot(q[:3])@Matrix.Translation(-J[n])
  for s,d in(('.L',1),('.R',-1)):
   if feet and feet.get(s):
@@ -24,6 +27,7 @@ def solve(kind,R,hip=(0,0,0),feet=None,root=None):
  return A
 FX,FZ=.14,.12                                                 # where the ankles rest
 def move(kind,clip,t):
+ if clip in PAIRED:return lifted(kind,paired(kind,clip,t))
  N,loop=CLIPS[clip];ph=tau*t/N;s1,c1=sin(ph),cos(ph);big=kind!='guard';h=GK[kind]['h'];wide=1.25 if big else 1.;R={};hip=[0,0,-.02];root=None
  wh=lambda a,b,sp=1:R.update({'whisker.L':(a+b*sin(ph*sp),0,8+6*sin(ph*sp+1)),'whisker.R':(a+b*sin(ph*sp),0,-8-6*sin(ph*sp+1))})
  arms=lambda L,LF,RR,RF,LH=(0,0,0),RH=(0,0,0):R.update({'upperarm.L':L,'forearm.L':LF,'flipper.L':LH,'upperarm.R':RR,'forearm.R':RF,'flipper.R':RH})
@@ -31,7 +35,7 @@ def move(kind,clip,t):
  if clip=='Stand':                                            # chest out, hands on hips, checking the beach
   b=.5-.5*cos(ph*2);hip=[0,.0,-.025];look=key(t,(0,0),(18,0),(30,28),(48,28),(62,-24),(78,-24),(90,0))
   R.update({'spine':(-4-2*b,0,0),'chest':(-6-3*b,0,look*.15),'neck':(5,0,look*.35),'head':(3+2*b,0,look*.6)});arms((10,-30-akimbo*.5,0),(-20,52,-40),(10,30+akimbo*.5,0),(-20,-52,40),(0,30,0),(0,-30,0))
- elif clip in('Run','RunLook'):                                            # slow motion: long floating bounds, everything flows
+ elif clip in('Run','RunLook','CarryRun','ArmfulRun'):                                            # slow motion: long floating bounds, everything flows
   u=t/N;fl=lambda v:max(0,sin(v))**1.0
   bound=abs(sin(ph));hip=[.012*c1,0,-.085+.31*bound**1.25];lean=13
   R.update({'hips':(lean*.4,3*c1,-9*c1),'spine':(lean*.4,-2*c1,6*c1),'chest':(-14+5*bound,-4*c1,16*c1),'neck':(-2+7*sin(2*ph-.6),5*sin(ph-.3),-6*c1),'head':(-5+13*sin(2*ph-1.2),13*sin(ph-.7),-7*c1+14*sin(ph-.8)),'tail':(12*sin(2*ph-1),0,8*s1)})
@@ -89,4 +93,5 @@ def move(kind,clip,t):
   else:feet={'.L':(FX,-.25*key(t,(30,0),(50,1)),FZ,0,8+6*k),'.R':(-FX,.0,FZ,0,8+6*k)}
  elif clip=='Cheer':
   j=max(0,sin(ph));sq=max(0,-sin(ph));hip=[0,0,-.03+.42*j-.16*sq];R.update({'spine':(-6*j+6*sq,0,0),'belly':(0,0,0,0,0,.035*sin(ph*2-1.4)),'pecs':(0,0,0,0,0,.028*sin(ph*2-.8)),'quiff':(18*sin(ph*2-1),0,0),'chest':(-10*j+6*sq,0,0),'head':(-12*j,8*sin(ph*2),0)});arms((-150*j-20,-30,0),(-20-24*sq,0,0),(-150*j-20,30,0),(-20-24*sq,0,0),(12*sin(ph*4),0,0),(12*sin(ph*4),0,0));feet={'.L':(FX*1.2,.03*j,FZ+.42*j,38*j),'.R':(-FX*1.2,.03*j,FZ+.42*j,38*j)};wh(-10*j,10,2)
+ if clip in('CarryRun','ArmfulRun'):return lifted(kind,carried_run(kind,clip,t,R,hip,feet))
  return solve(kind,R,hip,feet,root)
