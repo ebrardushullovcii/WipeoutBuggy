@@ -279,6 +279,7 @@ public:
 	bool bQuiet = false;
 
 private:
+	friend class AEndless; // sells and moves towers
 	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; };
 	void Fight(float Dt);
 	void DriveIntoSurfers(float Dt);

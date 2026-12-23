@@ -1,4 +1,5 @@
 #include "TowerActor.h"
+#include "Endless.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
@@ -195,7 +196,7 @@ bool ATowerActor::CanUpgrade(int32 Path) const
 	if (Tier[Path] >= 6 || Info->Name == "Gnorman") return false;
 	const int32 Side = FMath::RoundToInt(FGameData::Get().Rule("OffPathTiers"));
 	// Going past the side limit makes this the main path, and only one path can be that.
-	return Tier[Path] < Side || Tier[1 - Path] <= Side;
+	return Tier[Path] < AEndless::SideTiers(Round, Side) || Tier[1 - Path] <= AEndless::SideTiers(Round, Side);
 }
 
 TMap<FName, float> ATowerActor::StatsWith(int32 Path) const
@@ -208,7 +209,8 @@ void ATowerActor::Upgrade(int32 Path)
 	if (!CanUpgrade(Path)) return;
 	++Tier[Path];
 	Stats = FGameData::Get().TowerStats(Info->Name, Tier[0], Tier[1]);
-	ShowTiers(Tier[0], Tier[1]);
+	const FIntPoint Look = AEndless::LookOf(Round, *this);
+	ShowTiers(Look.X, Look.Y);
 	Squash = 0.f;
 	LockId = INDEX_NONE;
 }

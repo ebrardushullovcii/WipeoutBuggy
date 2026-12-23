@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "Endless.h"
 #include "BuggyPawn.h"
 #include "Challenges.h"
 #include "FxField.h"
@@ -973,17 +974,20 @@ void SRoundScreens::Reach(const FPainter& P, const FVector& Where, FName Kind, b
 	P.Text(S, At + FVector2f(26, 11), EFont::Bold, 27);
 }
 
-void SRoundScreens::Cards(FPainter& P)
+void SRoundScreens::Cards(FPainter& All)
 {
 	const TArray<FName>& Types = Round->TowerKinds();
-	float X = W * .5f - (Types.Num() * 422 - 22) * .5f;
+	// Endless brings more kinds than the usual four, so the cards shrink until all of them fit.
+	const float Row = FMath::Max(Types.Num() * 422.f - 22.f, 1.f), Fit = FMath::Min(1.f, (W - 40.f) / Row);
+	float X = W * .5f - Row * Fit * .5f;
 	for (const FName Type : Types)
 	{
 		const FTowerInfo* I = FGameData::Get().Tower(Type);
 		if (!I) continue;
 		const bool bPoor = Round->Xp < I->BuildXp;
 		const FName Id(*(TEXT("Card") + Type.ToString()));
-		const FVector2f At(X + ShakeOf(Id), H - 28 - 206), Size(400, 206);
+		const FVector2f Place(X + ShakeOf(Id), H - 28 - 206 * Fit), At(0, 0), Size(400, 206);
+		FPainter P = All.Group(Place, Size, Fit, 0.f, { 0, 0 });
 		if (Spots.Is(Id)) P.FocusRing(At, Size);
 		P.Plate(bPoor ? EPlate::Off : Pick == Type ? EPlate::Mustard : EPlate::Navy, At, Size);
 		const FLinearColor Text = Pick == Type && !bPoor ? Ink : Cream;
@@ -993,8 +997,9 @@ void SRoundScreens::Cards(FPainter& P)
 		if (bPoor) P.Text(FString::Printf(TEXT("%d more"), I->BuildXp - Round->Xp), At + FVector2f(158, 154), EFont::ExtraBold, 25, Mustard);
 		const float PW = P.Text(FString::FromInt(I->BuildXp), At + FVector2f(380, 142), EFont::Black, 42, Text, EAlign::Right);
 		P.Piece(TEXT("xp-star"), At + FVector2f(380 - PW - 50, 146), { 44, 44 });
-		Spots.Add({ Id, At, Size, [this, Type] { ChooseCard(Type); }, false, FVector2f(At.X + 200, H + 4000.f) });
-		X += 422;
+		All.Layer = P.Layer;
+		Spots.Add({ Id, Place, Size * Fit, [this, Type] { ChooseCard(Type); }, false, FVector2f(Place.X + 200 * Fit, H + 4000.f) });
+		X += 422 * Fit;
 	}
 }
 
@@ -1125,7 +1130,7 @@ void SRoundScreens::Board(FPainter& P)
 		for (int32 k = 0; k < 10; ++k) { FLinearColor Col = k < Was ? Cream : k < Then ? Mustard : Ink; if (k >= Was && k < Then) Col.A = .65f + .35f * Beat(Now * 7.0); P.Fill(L + FVector2f(154 + k * 29.4f, 3), { 25.4f, 21 }, Col, 4); }
 		if (Then > Was) P.Text(FString::Printf(TEXT("+%d"), Then - Was), L + FVector2f(460, -4), EFont::ExtraBold, 26, Mustard);
 	}
-	if (SubTier == 3 && NextTier(T, SubPath) == 3)
+	if (SubTier == 3 && NextTier(T, SubPath) == 3 && !AEndless::BothPaths(Round))
 	{
 		P.Piece(TEXT("lock"), R + FVector2f(0, 196), { 32, 32 });
 		P.Text(FString::Printf(TEXT("Makes %s the main path. %s then stops at tier 2."), *PathName(I, SubPath), *PathName(I, 1 - SubPath)), R + FVector2f(44, 196), EFont::ExtraBold, 26, Mustard);
@@ -1143,7 +1148,7 @@ void SRoundScreens::PathRow(FPainter& P, ATowerActor& T, int32 Path, FVector2f A
 	P.Text(LookOf(I.Name).Path[Path].What, At + FVector2f(NW + 14, 5), EFont::Bold, 27);
 	P.Fill(At + FVector2f(10, 112), { 1036, 30 }, Ink, 8);
 	if (T.Tier[Path]) P.Fill(At + FVector2f(14, 116), { FMath::Min(1.f, (T.Tier[Path] - .5f) / 6.f + .08f) * 1028.f, 22 }, Col, 5);
-	const bool bShut = T.Tier[1 - Path] > 2;
+	const bool bShut = T.Tier[1 - Path] > 2 && !AEndless::BothPaths(Round);
 	for (int32 i = 0; i < 6; ++i)
 	{
 		const int32 N = i + 1;

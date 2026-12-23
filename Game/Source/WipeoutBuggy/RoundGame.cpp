@@ -1,4 +1,5 @@
 #include "RoundGame.h"
+#include "Endless.h"
 #include "MapActors.h"
 #include "Arsenal.h"
 #include "Birds.h"
@@ -88,6 +89,7 @@ void ARoundGame::BeginPlay()
 	Chests->Setup(this);
 	GetWorld()->SpawnActor<AFinds>()->Setup(this);
 	if (Buggy) Buggy->OnLanded.AddUObject(this, &ARoundGame::CarLanded);
+	GetWorld()->SpawnActor<AEndless>()->Setup(this);
 	Restart();
 }
 
@@ -339,6 +341,7 @@ void ARoundGame::Fight(float Dt)
 	Jets.RemoveAll([](const FJet& J) { return J.Time > 0.3f; });
 	for (FSnowRow& S : Snow) S.Time += Dt;
 	Snow.RemoveAll([](const FSnowRow& S) { return S.Time > S.Seconds; });
+	if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);
 	Effects->Advance(Dt);
 	if (bRunning) CheckEnd();
 }
@@ -435,6 +438,7 @@ void ARoundGame::KeepGoing()
 {
 	if (Phase != ERoundPhase::Won) return;
 	bEndless = true;
+	AEndless::AddKinds(this, Kinds);
 	AddExtraWave();
 	Phase = ERoundPhase::Ready;
 	News.Ended = -100;

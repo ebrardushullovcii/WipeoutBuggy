@@ -1,4 +1,5 @@
 #include "LootField.h"
+#include "Endless.h"
 #include "MapActors.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -165,7 +166,7 @@ void ALootField::Open(bool bGold)
 	if (Signs.IsEmpty())
 	{
 		// Nothing left to improve: the chest fixes the car instead.
-		Round->HealCar(25.f);
+		AEndless::FullChest(Round);
 		Round->Noise2D("RepairDone");
 		return;
 	}
@@ -196,6 +197,7 @@ void ALootField::Close()
 
 void ALootField::Draw(FPropArt& Art, float Dt)
 {
+	if (AEndless* E = AEndless::Of(Round)) E->Draw(Art, Dt);
 	const double T = Now();
 	AFxField* Fx = Round->Fx();
 	for (FChest& B : Boxes)

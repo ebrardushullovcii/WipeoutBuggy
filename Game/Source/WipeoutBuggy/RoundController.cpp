@@ -1,4 +1,5 @@
 #include "RoundController.h"
+#include "Endless.h"
 #include "MapActors.h"
 #include "BuggySim.h"
 #include "BuggyPawn.h"
@@ -179,8 +180,8 @@ void ARoundController::PlayerTick(float Dt)
 	const bool bModal = bMenu || Panel->IsModal();
 	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-	const bool bTune = Tune && Tune->IsOpen(), bMouse = bTune || bModal;
-	bShowMouseCursor = bTune || (bModal && !bPadNow);
+	const bool bTune = Tune && Tune->IsOpen(), bSwap = AEndless::WantsMouse(Round), bMouse = bTune || bModal || bSwap;
+	bShowMouseCursor = bTune || (bModal && !bPadNow) || bSwap;
 	CurrentMouseCursor = EMouseCursor::Default;
 	if (bMouse != bMouseInMenus)
 	{

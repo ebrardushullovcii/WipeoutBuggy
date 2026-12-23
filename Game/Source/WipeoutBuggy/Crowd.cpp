@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "Endless.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Dom/JsonObject.h"
@@ -682,6 +683,7 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	S.Health -= Real;
 	if (Real > S.MaxHealth * 0.02f) S.Flash = 1.f;
 	Round->SurferHurt(S, Real, From);
+	AEndless::Touched(Round, S, From);
 	if (From.IsCar() && Dice.FRand() < S.Info->TurnsOnCarChance) Anger(S);
 	if (S.Health <= 0.001f) Beat(S, From);
 	return Real;
