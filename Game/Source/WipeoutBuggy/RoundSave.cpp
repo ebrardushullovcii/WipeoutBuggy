@@ -234,7 +234,7 @@ TSharedRef<FJsonObject> FRoundSave::Picture(const ARoundGame& R, const UProfile&
 		Put(One, TEXT("earned"), T->Earned); Put(One, TEXT("earnedAtStart"), T->EarnedAtWaveStart); Put(One, TEXT("earnedLast"), T->EarnedLastWave);
 		Put(One, TEXT("health"), T->Health); One->SetBoolField(TEXT("out"), T->IsKnockedOut());
 		Put(One, TEXT("saved"), T->Character() ? T->Character()->Savings() : 0.f); // what lies in Clamantha's bank
-		if (const AEndless* E = AEndless::Of(&R)) One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost
+		if (const AEndless* E = AEndless::Of(&R)) One->SetNumberField(TEXT("worth"), E->AddedWorth(*T)); // what a merge cost, less what coupons saved
 		All.Add(MakeShared<FJsonValueObject>(One));
 	}
 	O->SetArrayField(TEXT("towers"), All);
@@ -374,7 +374,7 @@ bool FRoundSave::Load(ARoundGame& R, const UProfile& Me)
 		Here.Add(nullptr);
 		const FTowerInfo* I = D.Tower(RoundFile::Word(One, TEXT("kind")));
 		if (!I) continue;
-		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32), Worth = Whole(One, TEXT("worth"));
+		const int32 Want[2] = { Whole(One, TEXT("a"), 6), Whole(One, TEXT("b"), 6) }, Id = Whole(One, TEXT("square"), MAX_int32), Worth = Whole(One, TEXT("worth"), 100000000, -100000000);
 		const FVector At = Place(One);
 		// By place first, because squares can be numbered anew.
 		int32 Site = R.Roads.Sites.IndexOfByPredicate([&At](const FTowerSite& T) { return FVector::Dist2D(T.Where, At) < 300.0; });

@@ -1110,7 +1110,10 @@ ATowerActor* ARoundGame::Build(int32 SiteIndex, FName Type)
 bool ARoundGame::PayUpgrade(ATowerActor& T, int32 Path)
 {
 	if (T.bFree || T.IsKnockedOut() || !T.CanUpgrade(Path) || FClam::Purse(*this) < T.Price(Path)) return false;
-	Xp -= T.Price(Path);
+	const int32 Costs = T.Price(Path);
+	Xp -= Costs;
+	// What Clamantha's coupon took off doesn't come back when the tower is sold.
+	if (const int32 Off = T.Info->Upgrades[Path][T.Tier[Path]].XpCost - Costs; Off > 0) if (AEndless* Endless = AEndless::Of(this)) Endless->AddWorth(T, -Off);
 	T.Bar = 0.f; // paying empties the bar
 	T.Upgrade(Path);
 	LinkTowers();
