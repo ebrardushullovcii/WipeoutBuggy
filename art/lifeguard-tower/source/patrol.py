@@ -1,33 +1,4 @@
 """Beach patrol: his body, the slides and the ground in front. Runs inside build.py after whistler.py."""
-def posed(kind,at,turn,k=1.,cap=False,flt=False,pose=None):
- "a lifeguard standing or sitting on the tower, as a fixed figure. pose maps bones to a turn (x,y,z degrees)"
- i0=len(G.vs);guard(kind,cap=cap,flt=flt,fine=.72);vs=G.vs[i0:]
- if pose:
-  J=bones(kind);W=weights([p for p in vs],J,i0);A={'root':Matrix.Identity(4)}
-  from mathutils import Euler
-  for n in ORDER:
-   par=A[PARENT[n]];r=Euler([radians(q) for q in pose.get(n,(0,0,0))]).to_matrix().to_4x4();A[n]=par@Matrix.Translation(J[n])@r@Matrix.Translation(-J[n])
-  vs=[sum(((A[b]@p)*w for b,w in ww),V((0,0,0))) for p,ww in zip(vs,W)]
- M=Matrix.Translation(V(at))@Matrix.Rotation(radians(turn),4,'Z')@Matrix.Scale(k,4);G.vs[i0:]=[M@p for p in vs]
-ORDER='hips spine chest neck head jaw tail upperarm.L forearm.L flipper.L upperarm.R forearm.R flipper.R thigh.L shin.L foot.L thigh.R shin.R foot.R whisker.L whisker.R'.split()
-SEG=dict(hips='spine',spine='chest',chest='neck',neck='head',head=None,jaw=None,tail=None);[SEG.update({'upperarm'+n:'forearm'+n,'forearm'+n:'flipper'+n,'flipper'+n:None,'thigh'+n:'shin'+n,'shin'+n:'foot'+n,'foot'+n:None,'whisker'+n:None}) for n in('.L','.R')]
-def weights(vs,J,i0=0):
- "up to three bones per vertex, by distance to the bones. Whatever was built inside a tag follows one bone only"
- fixed={}
- for a,b,n in TAGS:
-  for i in range(a,b):fixed[i-i0]=n
- segs=[(n,J[n],J[SEG[n]] if SEG[n] else J[n]+(J[n]-J[PARENT[n]])*.5) for n in ORDER if not n.startswith(('jaw','whisker'))];h=J['head'].z;out=[]
- for i,p in enumerate(vs):
-  if i in fixed:out.append([(fixed[i],1.)]);continue
-  D_=[]
-  for n,a,b in segs:
-   if n[-2:]=='.L' and p.x<-.02*h or n[-2:]=='.R' and p.x>.02*h:continue
-   d=b-a;t=max(0,min(1,(p-a).dot(d)/max(d.length_squared,1e-9)));q=(p-a-d*t).length
-   if n.startswith('thigh') and p.z>a.z+.03*h:q*=2.2
-   if n.startswith('upperarm') and abs(p.x)<abs(a.x)*.72:q*=2.0
-   D_.append((q/h+.012,n))
-  D_.sort();D_=D_[:3];w=[(D_[0][0]/q)**4 for q,_ in D_];s=sum(w);out.append([(n,x/s) for (q,n),x in zip(D_,w) if x/s>.03])
- k=[sum(x for _,x in o) for o in out];return [[(n,x/z) for n,x in o] for o,z in zip(out,k)]
 # 1 double shift: a second slide and three rescue floats on a rack
 slide(-1,'LP_Platform','P1_Slide')
 def rescuefloat(p,d,L,r):
@@ -38,45 +9,54 @@ for z in(.35,2.6):timber_(RK+V((-.05,-1.25,z)),RK+V((-.05,1.25,z)),(.18,.26),red
 for j in(-1,0,1):rescuefloat(RK+V((-.42,j*.72,.25)),(-.06,0,1),2.9,.31)
 done('P1_Rack',RK,'LP_Platform')
 # 2 spiky swim cap
-e=HEAD+V((0,.10,.55));r=1.42;shell(e,(r,r*1.02,r*.98),yellow,2,89,26,7,thick=.10);ring(e+Z*.05,Z,r*.99,.12,red,28,6);q=random.Random(3)
-for k,(el,m) in enumerate(((14,15),(33,13),(52,9),(70,5),(89,1))):
+e=HEAD+V((0,.14,.42));r=1.36;shell(e,(r,r*1.02,r*.98),yellow,10,89,26,7,thick=.10);ring(e+Z*.24,Z,r*.985,.12,red,28,6);q=random.Random(3)
+for k,(el,m) in enumerate(((22,14),(40,12),(57,8),(74,4),(89,1))):
  for j in range(m):a=tau*(j+.5*(k%2))/m;d=V((cos(a)*cos(radians(el)),sin(a)*cos(radians(el)),sin(radians(el))));p=e+d*r*.99;lat(p,d,[(-.04,.23),(.18,.17),(.55,.07),(.78,.012)],yellow if (j+k)%3 else red,8,False)
-for s in(1,-1):sticker(e+V((s*.95,-1.13,.33)),V((s*.75,-1,.2)),.62,.62,emblem,True)
+for s in(1,-1):p=e+V((s*.74,-.94,.62));sticker(p*1.0+(p-e)*.02,(p-e),.58,.58,emblem,True)
 done('P2_SwimCap',HP,'LP_Head')
-# 3 Muscle Beach: he got ripped
-def tankc(p,n):return tank
-soft([((0,.25,8.15),(2.15,1.90,1.30)),((0,-.05,9.35),(1.80,1.62,1.25)),((0,.10,11.05),(2.75,1.75,1.20)),((1.05,-.95,11.15),(1.25,.95,.85)),((-1.05,-.95,11.15),(1.25,.95,.85)),((1.9,.25,12.0),(1.2,1.0,.75)),((-1.9,.25,12.0),(1.2,1.0,.75))]+[((sx*.48,-1.52,9.95-.62*k),(.46,.32,.34)) for sx in(1,-1) for k in range(3)],skin,.25,4)
-b0=len(G.vs)
-def shell_top(z0,z1,k,m):                                    # a tank top two sizes too small, laid onto the chest
- from mathutils.bvhtree import BVHTree
- t=BVHTree.FromPolygons(G.vs,G.fs);R=[];n=40
- for j in range(9):
-  v=j/8;r=[]
+# 3 Muscle Beach: he thinks he got ripped. The muscles are water wings, the belly hangs out of a tank top two sizes too small
+BELLY=[(z,rx*(1+.05*exp(-((z-8.7)/.9)**2)),ry*(1+.09*exp(-((z-8.7)/.9)**2)),cy-.16*exp(-((z-8.7)/.9)**2)) for z,rx,ry,cy in rings(DROP) if z<=11.05]
+def bare(name,parent,lo):
+ blubber(BELLY,lambda z0,z1:(shorts,.99-(z0-6.9)/(lo-6.9)*0-(lo-z0)/(lo-6.9)*.9,.99-(lo-z1)/(lo-6.9)*.9) if z1<=lo+.02 else (skin,(z0-6.9)/6.8,(z1-6.9)/6.8),lambda z,a:rollfold(z,a,((8.30,.045),(9.9,.05))))
+ r=min(BELLY,key=lambda q:abs(q[0]-lo));f=lambda a:rollfold(lo,a,((8.30,.045),));pipe([(r[1]*1.015*f(a)*sin(a),r[3]-r[2]*1.015*f(a)*cos(a),lo-.10*cos(a)) for a in[tau*i/36 for i in range(36)]],.13,cream,6,True)
+ ball(onto([V((0,-4,8.95))],-.02)[0],(.17,.10,.20),mouth,10,6);R=[];n=44
+ for k in range(8):                                          # the tank top
+  t=k/7;r_=[]
   for i in range(n):
-   a=tau*i/n;d=V((cos(a),sin(a),0));z=z0+(z1-z0)*v+(.28*abs(sin(a))*(v>.8)*0)-(.62*max(0,-sin(a))**3+.35*max(0,sin(a))**3)*(v if v>.6 else 0)*.9;o=V((0,.1,z));h_=t.ray_cast(o+d*6,-d);r.append((h_[0] if h_[0] else o+d*2)+d*.09)
-  R.append(r)
+   a=tau*i/n;dip=.55*exp(-((min(a,tau-a))/.55)**2)+.45*exp(-((a-pi)/.55)**2)+.75*exp(-((abs(abs(a-pi)-pi/2))/.40)**2)*1.0;z=10.05+(1.75-dip)*t;r_.append(girth(z,a,.10,big=1.0,smooth=True))
+  R.append(r_)
  b=len(G.vs);G.vs.extend(sum(R,[]))
- for j in range(8):
-  for i in range(n):q=(i+1)%n;u=lambda i_:((i_/n-.75)*2+.5)%2;us=(u(i),u(i+1) if u(i+1)>u(i) else u(i)+2/n);front=us[1]<=1.0001;face([b+j*n+i,b+j*n+q,b+j*n+n+q,b+j*n+n+i],m if front else cream,[(us[0]%1.0001,j/8),(us[1]%1.0001 if front else .9,j/8),(us[1]%1.0001 if front else .9,(j+1)/8),(us[0]%1.0001,(j+1)/8)])
- pipe(R[0],.07,red,6,True);pipe(R[-1],.07,red,6,True)
-shell_top(10.15,12.05,1.,tank)
-lat((0,.25,7.35),Z,[(0,2.05),(.35,2.28),(.95,2.26),(1.35,2.10)],shorts,30,False);pipe([(2.12*cos(a),.25+2.08*sin(a),8.70) for a in[tau*i/30 for i in range(30)]],.13,cream,7,True)
-done('P3_Body',SEAT,'LP_Torso')
-BAR=V((0,-1.15,17.35));PSH=V((2.85,.10,11.75))
-for s in(1,-1):arm('P3_',s,(s*3.55,-1.10,16.35),(s*8,.4,13.0),(0,-1,.1),None,1.45,False,parent='P3_Body',sh=PSH)
-rod(BAR-X*6.2,BAR+X*6.2,.17,steel,14)
+ for k in range(7):
+  for i in range(n):q=(i+1)%n;x0,x1=((i/n+.25)%1)*2,((i/n+.25)%1)*2+2/n;fr=x1<=1.001;face([b+k*n+i,b+k*n+q,b+k*n+n+q,b+k*n+n+i],tank if fr else cream,[(min(1,x0) if fr else .3,k/7),(min(1,x1) if fr else .4,k/7),(min(1,x1) if fr else .4,(k+1)/7),(min(1,x0) if fr else .3,(k+1)/7)])
+ pipe(R[0],.075,red,6,True);pipe(R[-1],.075,red,6,True)
+ for s in(1,-1):                                             # shoulder straps, stretched to the limit
+  S_=[girth(z,s*a,.10) for z,a in((11.55,.72),(12.05,.85),(12.45,1.15),(12.55,1.6),(12.35,2.05),(11.9,2.35),(11.4,2.45))];pipe(catmull(S_,3),.20,cream,6,flat=.4,up=F)
+ done(name,SEAT,parent)
+bare('P3_Body','LP_Torso',7.95)
+def wings_(S,E,k):
+ "inflatable water wings on the upper arm: his biceps"
+ u=(E-S).normalized()
+ for t,m,r in((.18,orange,1.0),(.62,yellow,.98)):c=S.lerp(E,t)+u*.35;lat(c-u*.42*k,u,[(0,.72*k*r),(.08*k,1.02*k*r),(.42*k,1.24*k*r),(.76*k,1.02*k*r),(.84*k,.72*k*r)],m,20,False,colors=(lambda i,j:m if i%5 else cream))
+ c=S.lerp(E,.4)+u*.35;d=(c-V((0,c.y,c.z))).normalized();rod(c+F*1.12*k,c+F*1.32*k,.09,red,8)
+def muscle_arm(pre,s,target,pole,flat,k,W=1.0):
+ "an arm with water wings, for the tiers where he thinks he is strong"
+ n='L' if s>0 else 'R';S=mx(SH,s);E=ik(S,V(target),UP*k,LOW*k,pole);wings_(S,E,1.);arm(pre,s,target,pole,flat,k,W=W)
+BAR=V((0,-1.25,16.95))
+for s in(1,-1):muscle_arm('P3_',s,(s*3.70,-1.05,16.0),(s*7.5,-.6,12.6),(0,-1,.05),1.46,.80)
+rod(BAR-X*6.4,BAR+X*6.4,.17,steel,14)
 for s in(1,-1):
- lifering(BAR+X*s*5.0,X,1.72,.50,30,9);lifering(BAR+X*s*5.75,X,1.25,.36,26,8,teal,cream);rod(BAR+X*s*6.1,BAR+X*s*6.35,.30,gold,14);rod(BAR+X*s*4.35,BAR+X*s*4.5,.32,gold,14)
- for i in range(3):a=tau*i/3+.5;rod(BAR+X*s*5.0,BAR+X*s*5.0+(Y*cos(a)+Z*sin(a))*1.3,.09,steel,6)
-done('P3_Barbell',BAR,'P3_Body')
+ lifering(BAR+X*s*5.2,X,1.72,.50,30,9);lifering(BAR+X*s*5.95,X,1.25,.36,26,8,teal,cream);rod(BAR+X*s*6.3,BAR+X*s*6.55,.30,gold,14);rod(BAR+X*s*4.55,BAR+X*s*4.7,.32,gold,14)
+ for i in range(3):a=tau*i/3+.5;rod(BAR+X*s*5.2,BAR+X*s*5.2+(Y*cos(a)+Z*sin(a))*1.3,.09,steel,6)
+done('P3_Barbell',BAR,'LP_Torso')
 for s in(1,-1):
- for j in range(3):lifering(V((s*2.75,-1.75,DECK_Z+.26+j*.36)),Z,.62-.06*j,.19,20,7,navy if j%2 else red,cream)
- rod((s*2.75,-1.75,DECK_Z),(s*2.75,-1.75,DECK_Z+1.5),.09,steel,8)
+ for j in range(3):lifering(V((s*2.85,-1.95,DECK_Z+.26+j*.36)),Z,.62-.06*j,.19,20,7,navy if j%2 else red,cream)
+ rod((s*2.85,-1.95,DECK_Z),(s*2.85,-1.95,DECK_Z+1.5),.09,steel,8)
 done('P3_Gym',(0,0,DECK_Z),'LP_Platform')
 # 4 belly flop: a diving board that bends under a very round sea lion
 DB=V((3.2,.6,DECK_Z+.35));C=[DB+V((5.3*t,-.55*t,.12*t-1.25*t**2.4)) for t in[i/12 for i in range(13)]];rows=[]
 for i,c in enumerate(C):w=(C[min(i+1,12)]-C[max(i-1,0)]).normalized();sd=Z.cross(w).normalized();up=w.cross(sd);rows.append([c+sd*a+up*b for a,b in((-.72,-.07),(.72,-.07),(.72,.07),(-.72,.07))])
-join(rows,teal,4,False,colors=lambda i,j:cream if i==2 and j%4==3 else teal);done('P4_Board',DB,'LP_Platform')
+join(rows,teal,4,False,colors=lambda i,j:cream if i==2 and j%4==3 else teal);e_=C[10]+Z*.05;posed('round',e_,82,clip=None,pose_={'upperarm.L':(-20,-62,0),'upperarm.R':(-20,62,0),'chest':(-6,0,0),'head':(-6,0,-30)},k=1.25,fine=.6)
+done('P4_Board',DB,'LP_Platform')
 for y in(-.75,.75):timber_(DB+V((1.0,y,-.95)),DB+V((.9,y,.0)),(.2,.2))
 timber_(DB+V((-.6,0,-.42)),DB+V((1.25,0,-.95)),(.9,.2),red);rod(DB+V((.92,-.95,-.16)),DB+V((.92,.95,-.16)),.17,steel,12)
 for y in(-.85,.85):pipe(catmull([DB+V((-.7,y,-.3)),DB+V((-.7,y,1.3)),DB+V((.7,y,1.3)),DB+V((.8,y,-.05))],4),.06,steel,7)
@@ -99,26 +79,24 @@ p=V((0,-3.02,DECK_Z-1.52));box(p,(4.5,.14,1.08),navy,.04)
 for d in(F,Y):sticker(p+d*.085,d,4.35,.98,closed)
 for x in(-1.9,1.9):pipe([p+V((x,0,.5)),p+V((x,.05,1.2))],.05,steel,5)
 done('P5_Sign',p,'LP_Platform')
-# 6 the Big Hunk pose: he stands up, and the chair turns into his backpack
-for s,n in((1,'L'),(-1,'R')):
- h_=V((s*1.45,.20,8.15));k=V((s*3.72,-.75,5.05));f=V((s*4.05,.35,1.15))
- soft([(h_,h_.lerp(k,.55),1.45,1.38),(h_.lerp(k,.35)+V((s*.1,-.45,.1)),(1.15,1.05,1.15)),(h_.lerp(k,.55),k,1.22,.86),(k,k.lerp(f,.45),.84,.92),(k.lerp(f,.32)+Y*.30,(.78,.80,1.10)),(k.lerp(f,.45),f,.80,.56)],skin,.27,4)
- q=k-h_;cloth_pipe(catmull([h_-q*.02+Z*.25,h_.lerp(k,.25),h_.lerp(k,.50)],4),smooth1([1.52,1.60,1.62],4),shorts,24,.035);ring(h_.lerp(k,.5),q,1.56,.12,cream,24,6)
- for j in range(5):
-  b=f+V((s*(j-2)*.18,-.15,-.45));tip=V((s*(4.18+(j-2)*.44),-3.05+.22*abs(j-2),.22));pipe([b,b.lerp(tip,.45)+Z*.22,b.lerp(tip,.85)+Z*.10,tip],[.42,.36,.30,.10],skindark,9,flat=.62,up=Z);ball(b.lerp(tip,.92)+Z*.20,(.10,.11,.07),rub,6,4)
- done('P6_Leg_'+n,h_,'LP_Base')
-SHD=V((2.85,.10,11.75))
-for s in(1,-1):arm('P6_',s,(s*3.35,-1.0,14.55) if s<0 else (6.35,-1.25,14.75),(-9,.2,12.0) if s<0 else (6.2,.4,9.5),(1,-.2,-.3) if s<0 else (0,-1,0),None if s<0 else 'point',1.45,False,parent='P3_Body',sh=SHD)
-whistle('P6_Whistle',gold,1.75)
+# 6 the Big Hunk: he stands up on his tail flippers like a trained seal, with the chair on his back
+bare('P6_Body','LP_Torso',7.95)
+# one thick tail, curving down beside the way through, with a double flipper on the ground
+T_=catmull([(.9,.05,7.75),(-.9,.10,7.15),(-2.75,.20,6.55),(-4.05,.20,5.05),(-4.50,.15,3.30),(-4.55,.10,1.75),(-4.60,.05,.62)],6);RR=smooth1([1.95,2.15,1.85,1.45,1.16,.92,.74],6)
+pipe(T_,RR,skin,26,colors=lambda i,j:shorts if j<9 else skindark if j>31 else skin,mod=lambda i,a:1-(.10*exp(-(((i%5)-2)/.75)**2) if i>9 else 0)*(1+.3*sin(tau*a*2+i)));w=(T_[10]-T_[8]).normalized();ring(T_[9],w,RR[9]*1.0,.13,cream,28,6)
+for d in(-1,1):fan((-4.75,d*.25,.42),(-.42,d,-.04),(1,d*.42,0),3.3,1.50,.36,skindark,5)
+done('P6_Tail',(0,.10,7.4),'LP_Base')
+muscle_arm('P6_',-1,(-4.55,-1.35,14.6),(-7,-1.2,10.2),(.4,-1,0),1.18,.95)
+muscle_arm('P6_',1,(5.75,-1.75,14.0),(5.6,-1.0,9.0),(-.2,-1,.3),1.25,.95)
+whistle('P6_Whistle',gold,1.8)
 rows=[]                                                      # cape: his beach towel, blown to the side
 for j in range(11):
- t=j/10;rows.append([V((a*(1.9+1.5*t)-1.6*t*t,1.45+1.9*t+.45*sin(a*5+t*3)*t+.25*(1-a*a),12.35-5.0*t+.9*t*t+.22*sin(a*6+1)*t)) for a in[-1+2*i/12 for i in range(13)]])
-strip([r[::-1] for r in rows],towel,lambda j,i:(i/12,j/10));strip([[p-V((0,.05,0)) for p in r] for r in rows],towel,lambda j,i:(i/12,j/10));pipe([p-V((0,.02,0)) for p in rows[-1]],.09,cream,5);pipe([rows[0][0],V((-1.0,-1.35,12.15)),V((0,-1.75,11.75)),V((1.0,-1.35,12.15)),rows[0][-1]],.15,towel,7);done('P6_Cape',(0,1.4,12.3),'P3_Body')
+ t=j/10;rows.append([V((a*(2.1+1.7*t)-2.2*t*t,2.15+1.6*t+.45*sin(a*5+t*3)*t+.25*(1-a*a),12.45-5.0*t+.9*t*t+.22*sin(a*6+1)*t)) for a in[-1+2*i/12 for i in range(13)]])
+strip([r[::-1] for r in rows],towel,lambda j,i:(i/12,j/10));strip([[p-V((0,.05,0)) for p in r] for r in rows],towel,lambda j,i:(i/12,j/10));pipe([p-V((0,.02,0)) for p in rows[-1]],.09,cream,5);pipe(catmull([rows[0][0]]+[girth(12.35-.35*cos(a),a,.10) for a in(-1.7,-1.1,-.5,0,.5,1.1,1.7)]+[rows[0][-1]],3),.16,towel,7);done('P6_Cape',(0,1.4,12.3),'P6_Body')
 # the chair on his back: legs folded up and out, straps over his shoulders
 B0=V((0,3.35,9.2));box(B0,(5.9,.34,3.6),red,.06);[box(B0+V((0,.2,z)),(6.1,.18,.44),timber,.03) for z in(-1.2,-.4,.4,1.2)]
 j0=len(G.vs);chair_legs()                                    # the same chair, upside down: buckets on top, ladder and all
 for q in range(j0,len(G.vs)):v_=G.vs[q];G.vs[q]=V((v_.x*1.12,4.95-v_.y*.52,11.35+(DECK_Z-v_.z)*1.62))
 box((0,4.95,11.2),(7.2,3.1,.24),timber,.04);box((0,3.40,11.2),(7.3,.16,.6),red,.04)
-for sx in(1,-1):
- pipe(catmull([(sx*1.75,3.3,12.0),(sx*2.0,1.4,12.95),(sx*1.75,-1.35,12.35),(sx*1.95,-1.95,10.9),(sx*2.35,-.9,9.6),(sx*2.3,1.8,9.1),(sx*2.2,3.2,8.6)],4),.24,navy,8,flat=.45,up=X*sx)
-done('P6_Backpack',B0,'P3_Body')
+for sx in(1,-1):pipe(catmull([V((sx*1.6,3.3,12.4))]+[girth(z,sx*a,.13) for z,a in((12.75,2.5),(12.95,1.9),(12.75,1.25),(12.2,.80),(11.3,.66),(10.3,.78),(9.5,1.15),(9.1,1.75),(8.9,2.35))]+[V((sx*2.2,3.3,8.6))],3),.24,navy,7,flat=.45,up=X*sx)
+done('P6_Backpack',B0,'LP_Torso')

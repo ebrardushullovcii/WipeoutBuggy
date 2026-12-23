@@ -35,6 +35,7 @@
      "turn_z": 180,
      "blocked_by": [
       "Arcade 1",
+      "BabySeat 1",
       "BabySeat 10",
       "BabySeat 4",
       "Cat 10",
@@ -44,7 +45,9 @@
       "Flamingo 3",
       "Flamingo 4",
       "FryBox 1",
+      "IroningBoard 3",
       "IroningBoard 4",
+      "Kennel 1",
       "Rex 1",
       "SharkWasher 2",
       "Toolbox 1",
@@ -104,9 +107,11 @@
      "blocked_by": [
       "BabySeat 1",
       "BabySeat 10",
+      "BabySeat 4",
       "Cat 10",
       "Cat 3",
       "Cat 4",
+      "Catcher 1",
       "Flamingo 3",
       "Flamingo 4",
       "FryBox 2",
@@ -120,9 +125,9 @@
     {
      "name": "Left rear fender",
      "at": [
-      1.16,
-      1.46,
-      1.34
+      1.18,
+      1.8,
+      1.36
      ],
      "turn_z": 180,
      "blocked_by": [
@@ -135,9 +140,9 @@
     {
      "name": "Right rear fender",
      "at": [
-      -1.16,
-      1.46,
-      1.34
+      -1.18,
+      1.8,
+      1.36
      ],
      "turn_z": 180,
      "blocked_by": [
@@ -145,7 +150,8 @@
       "BathTub 1",
       "Cat 9",
       "DuckDispenser 1",
-      "SauceDancer 1"
+      "SauceDancer 1",
+      "Snowman 2"
      ]
     }
    ]
@@ -419,6 +425,7 @@
       "Cat 10",
       "Cat 3",
       "Catcher 1",
+      "Coffin 2",
       "Coffin 5",
       "Flamingo 3",
       "FryBox 2",
@@ -534,6 +541,8 @@
      "blocked_by": [
       "Cat 10",
       "Cat 3",
+      "Catcher 1",
+      "Coffin 2",
       "Coffin 5",
       "Flamingo 3",
       "FryBox 2",
@@ -600,6 +609,7 @@
       "Arcade 1",
       "Cat 4",
       "Coffin 2",
+      "Coffin 5",
       "Flamingo 4",
       "FryBox 1",
       "IroningBoard 4",

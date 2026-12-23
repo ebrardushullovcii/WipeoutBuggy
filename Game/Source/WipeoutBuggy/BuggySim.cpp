@@ -248,7 +248,9 @@ void FBuggySim::Step(float Dt, Chaos::FRigidBodyHandle_Internal& Body, const FBu
 		if (Vf > Cap && !State.bBoosting && !State.bDrifting) Push -= FMath::Min((Vf - Cap) * 0.9f, 7.f * Metre);
 		// Rolling drag. Holds the car still on gentle slopes when nothing is pressed.
 		if (FMath::Abs(In.Throttle) < 0.05f && !State.bBoosting && !State.bDrifting) Push -= FMath::Clamp(Vf / Dt, -Mix.Drag * Metre, Mix.Drag * Metre);
-		if (Depth > 25.f) Push -= Vf * FMath::Min((Depth - 25.f) * 0.02f, 1.6f);
+		// Big wheels wade deeper before the water holds the car back. For the buggy this is 25 cm.
+		const float Wade = 25.f * Radii[2] / 57.f;
+		if (Depth > Wade) Push -= Vf * FMath::Min((Depth - Wade) * 0.02f, 1.6f);
 
 		const float HillPull = -G * F.Z;
 		if (bHandbrake) { if (FMath::Abs(Vf) < 1.5f * Metre) Push -= HillPull; }
