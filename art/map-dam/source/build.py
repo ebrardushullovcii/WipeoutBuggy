@@ -1,4 +1,4 @@
-"""Put the dam into Blender, with the same 12 collections and 121 gameplay markers as the coast, plus the dam's own."""
+"""Put the plain shapes into Blender (work/base.blend; look.py turns them into map-dam.blend), with the same 12 collections and 121 gameplay markers as the coast, plus the dam's own."""
 import bpy,json,sys
 import numpy as np
 from math import *
@@ -29,7 +29,7 @@ def marker(n,p,theta=pi/2,**fields):
 def trace(n,q,**fields):
  if n not in game.objects:cu=db.curves.new(n,'CURVE');cu.dimensions='3D';game.objects.link(db.objects.new(n,cu))
  o=marker(n,(0,0,0),**fields);o.data.splines.clear();sp=o.data.splines.new('POLY');sp.points.add(len(q)-1);sp.points.foreach_set('co',np.c_[q,np.ones(len(q))].astype('f').ravel());return o
-SOLID=('Lake house','Roof','Buoy kicker','Stranded barge','Dam bridge','Gate leg','LOCK','Race post','Arch • gate')
+SOLID=('Lake house','Roof','Buoy kicker','Stranded barge','Dam bridge','Town fountain','Giant plug','Guard house','Gate leg','LOCK','Race post','Arch • gate')
 def obj(n,me,c,p,ang=0):
  o=db.objects.new(n,me);cols[c].objects.link(o);o.location=p;o.rotation_euler.z=ang
  if c in (3,4,6,7) and me:o['solid']=int(n.startswith(SOLID))
@@ -70,7 +70,8 @@ for n,x,y,z,t,up in put:
  o.location=(x,y,z);o.rotation_euler=Matrix(parts.matrix(t,up).tolist()).to_euler()
 for x,y,g in parts.gate_legs(plan):                                    # posts of the raised sluice gates; the gate itself hangs above every car
  v,f,c=parts.foot(x,y,42.8,72);mesh('Gate leg',v,f,orange)
-for x,y,g in plan['gates']:box('Sluice gate • float',(x-14.1*sin(radians(g)),y+14.1*cos(radians(g)),61.5),(46,1.2,17),orange,6,radians(g))
+for n,v,f,c in parts.solids(plan):
+ if n=='Guard house':mesh(n,v,f,orange)
 box('Garage frame',(0,0,36),(21,28,2),navy,12);drum('Tank base',(0,0,37),11.8,18,teal,12,16);drum('Tank crown',(0,0,55),12,3,orange,12,16,.74)
 for z in (38,52):drum('Tank band',(0,0,z),12,1.2,cream,12,16)
 # ---- The coast's markers, moved to the dam
@@ -96,7 +97,7 @@ o=drum('Blowhole • spring',(x,y,f+.1),4,.4,navy,7,16);o['trigger_radius_m']=4.
 assert original<=seen,original-seen
 # ---- New: shrines, the secret, the lake and the finale
 x,y=plan['duck'];marker('Shrine_GoldenDuck',here(x,y));drum('Duck • float',here(x,y),1.6,1.6,gold,7,12,.8);drum('Duck • float',here(x+1,y,1.6),.9,1.3,gold,7,10,.7)
-x,y=plan['pond'];marker('Shrine_DuckPond',here(x,y),radius_m=9.);z=ht(x,y);m=db.materials.new('Pond ripples');m.use_nodes=True;m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.05,.5,.6,1);mesh('Duck pond • float',[(10.8*cos(tau*i/28),10.8*sin(tau*i/28),0) for i in range(28)],[tuple(range(28))],teal,2,(x,y,z+.5),mt=m)
+x,y=plan['pond'];marker('Shrine_DuckPond',here(x,y),radius_m=9.);z=ht(x,y)-.5;m=db.materials.new('Pond ripples');m.use_nodes=True;m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.05,.5,.6,1);mesh('Duck pond • float',[(10.8*cos(tau*i/28),10.8*sin(tau*i/28),0) for i in range(28)],[tuple(range(28))],teal,2,(x,y,z+.5),mt=m)
 x,y=plan['wheel'];marker('Shrine_Wheel',here(x,y),radius_m=8.);f=[];pts=[(0,0,0)]+[(8*cos(tau*i/32),8*sin(tau*i/32),0) for i in range(32)]
 for i in range(8):
  q=[0]+[1+(4*i+k)%32 for k in range(5)];mesh('Wheel of Misfortune • flag',[pts[k] for k in q],[tuple(range(6))],[orange,cream,teal,gold][i%4],7,here(x,y,.12))
@@ -135,4 +136,4 @@ for j in range(46):                                                    # far hil
 Path('launch.json').write_text(json.dumps(dict(geyser_launch_mps=[round(float(v),4) for v in db.objects['Blowhole • spring']['velocity_mps']],water_level_m=plan['levels'][0],water_levels_m=plan['levels'],water_level_from_wave=plan['from_wave'],king_wave_height_m=plan['wave_height']),indent=1)+'\n')
 exec(Path('source/seats.py').read_text(encoding='utf8'))
 print('Markers',len(original),'from the coast,',len(seen-original),'new');bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(Path('map-dam.blend').resolve()),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(Path('work/base.blend').resolve()),compress=True)

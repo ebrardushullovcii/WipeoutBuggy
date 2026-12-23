@@ -25,7 +25,7 @@ if __name__=='__main__':
  lip=len(curve(ride))-1;v=np.full(len(P),SPEED);up=np.maximum(0,P[:lip,2]-RIDE_LEVEL-.9);v[:lip]=np.sqrt(np.maximum(24.**2,SPEED**2-2*G*up*.8));v[lip:]=24.
  t=START+np.r_[0,np.cumsum(np.diff(s)/((v[1:]+v[:-1])/2))];ground=Z[np.rint(P[:,1]-Y0).astype(int).clip(0,Z.shape[0]-1),np.rint(P[:,0]-X0).astype(int)]
  d1=np.gradient(P[:lip,:2],axis=0);d2=np.gradient(d1,axis=0);R=np.hypot(*d1.T)**3/np.maximum(1e-9,abs(d1[:,0]*d2[:,1]-d1[:,1]*d2[:,0]));W=np.interp(t,*np.array(WATER).T)
- high=V[V[:,2]>RIDE_LEVEL-.5];hit=cKDTree(high[:,:2]).query(P[:lip,:2])[0];roofs=C[(C[:,2]>20)&(C[:,2]<RIDE_LEVEL)]
+ high=V[V[:,2]>RIDE_LEVEL+.4];hit=cKDTree(high[:,:2]).query(P[:lip,:2])[0];roofs=C[(C[:,2]>20)&(C[:,2]<RIDE_LEVEL)]
  print('ride %.0f m in %.1f s, from %.1f s to %.1f s; flight %.0f m in %.1f s, top %.0f m; lands at'%(s[-1],t[-1]-t[0],t[0],t[-1],s[-1]-s[lip],t[-1]-t[lip],P[:,2].max()),P[-1].round())
  print('above the ground: %.1f m at least; tightest curve %.0f m, sideways pull %.1f g; nearest solid thing above the water %.1f m'%((P[:lip,2]-ground[:lip]).min(),R[20:-20].min(),SPEED**2/R[20:-20].min()/G,hit.min()))
  calm=t>15;print('water under the board from 15 s on: %.1f to %.1f m below it'%((P[calm&(np.arange(len(P))<lip-90),2]-W[calm&(np.arange(len(P))<lip-90)]).min(),(P[calm&(np.arange(len(P))<lip-90),2]-W[calm&(np.arange(len(P))<lip-90)]).max()))

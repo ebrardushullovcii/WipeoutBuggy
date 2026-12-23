@@ -25,7 +25,7 @@ def pipe_line(i, s):
 
 def paints():
     def add(k, *a, **q): P[k] = Paint('IC ' + k, *a, **q); return P[k]
-    add('sauce', 'f0305f', .16, wear=.22, wear_col='ff9fb4', grain=.45, ao=.5)
+    add('sauce', 'e81e50', .17, wear=.22, wear_col='ff9fb4', grain=.45, ao=.5)
     w = add('waffle', 'd8892f', .62, wear=.35, wear_col='ffd08a', grain=.5, image='waffle', height='waffle_height', image_scale=.34)
     for s, r in ((1, Y), (-1, -Y)): w.decal('roundel', projector('door%d' % s, (s * .82, .30, .80), r, Z, .46, .46, .3), .4)
     P['sauce'].decal('roundel', projector('door_s1', (.82, .30, .80), Y, Z, .46, .46, .3), .4).decal('roundel', projector('door_s2', (-.82, .30, .80), -Y, Z, .46, .46, .3), .4)
@@ -123,11 +123,12 @@ def dip(Q):
 
 def fields():
     def hole(b, r): c = [(b[0][i] + b[1][i]) / 2 for i in range(3)]; return rbox(c, [(b[1][i] - b[0][i]) / 2 for i in range(3)], r)
-    def coil(e): t = SPRING_T[e]; a = cone(V((t.x, t.y, t.z - COIL - .05)), V((t.x, t.y, t.z + .04)), .125, .125); return lambda Q: a((np.abs(Q[0]), Q[1], Q[2]))
+    def coil(e): t = SPRING_T[e]; a = cone(V((t.x, t.y, t.z - COIL - .05)), V((t.x, t.y, t.z - .075)), .125, .125); return lambda Q: a((np.abs(Q[0]), Q[1], Q[2]))
+    lump = ell((SPRING_T['F'].x, FY, SPRING_T['F'].z - .03), (.20, .30, .17)); dollop = lambda Q: lump((np.abs(Q[0]), Q[1], Q[2]))          # closes the body over the front springs
     core = [(run([(-2.30, .33, .66, 1.12, .17), (-2.10, .40, .70, 1.22, .18), (-1.9, .435, .84, 1.275, .17), (-1.5, .46, .86, 1.33, .15), (-1.1, .485, .80, 1.37, .14), (-.7, .54, .52, 1.40, .13), (-.12, .74, .46, 1.43, .11)], .13), 0),
             (run([(-.36, .77, .46, 1.43, .10), (-.12, .80, .44, 1.24, .10), (.10, .81, .44, 1.13, .10), (.62, .81, .44, 1.13, .10), (.88, .80, .44, 1.30, .10), (1.08, .78, .46, 1.40, .10)], .08), .05),
             (run([(.96, .77, .50, 1.41, .09), (1.12, .77, 1.02, 1.42, .09), (1.9, .77, 1.04, 1.42, .09), (2.22, .78, .64, 1.42, .09), (2.60, .76, .62, 1.38, .10)], .09), .05),
-            (fender(-1.62, .84, .74, .50, .66, 1.40, ((-2.4, .86), (-.75, .60)), .17, 2.4, .12), .07), (fender(1.46, .98, .90, .70, .72, 1.54, ((.6, .72), (2.4, .98)), .17, 2.5, .05), .08)]
+            (fender(-1.62, .84, .74, .50, .66, 1.40, ((-2.4, .86), (-.75, .60)), .17, 2.4, .12), .07), (fender(1.46, .98, .90, .70, .72, 1.54, ((.6, .72), (2.4, .98)), .17, 2.5, .05), .08), (dollop, .12)]
     W0, W1, C0, C1, HC = (lambda Q: well(Q, 'F')), (lambda Q: well(Q, 'R')), coil('F'), coil('R'), hole(CABIN, .06)
 
     def base(Q, grow=0):

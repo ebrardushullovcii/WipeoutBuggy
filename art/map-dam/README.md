@@ -2,7 +2,7 @@
 
 **The king steals the lake.** With every new road the lake drops 5 m and new land appears. The missing water stands at the north end as a wave that gets taller every time. In wave 15 the lake is empty, and the surfer king comes for your tank with all of it behind him.
 
-Open **map-dam.blend** in Blender 5.3.1. It is a layout in plain shapes and colors for the first test drive. The finished art comes once the layout is fun.
+Open **map-dam.blend** in Blender 5.3.1. It has the finished look. Plants are still stand-ins.
 
 ![The dam from above with its roads, tower squares and loot](renders/plan.jpg)
 
@@ -39,12 +39,13 @@ The ride is the reward after the win, so nothing can go wrong on it, and it work
 | --- | --- |
 | **The dam** | A smooth wall with a 24 m wide road on top, 900 m long, 44 m up, with 8 rollers. You can drive up from both sides anywhere. The top edge throws you off either way |
 | **4 openings** | 60 m wide, with a bridge over each. Drive through below or across on top. From behind the dam, one is always near |
-| **Sunken town** | Nineteen flat roofs in three rows that step down to the north. Race down the tongue of land and hop from row to row, whatever your speed. The ramp in front is as wide as the first row, and behind the last row a sandbar leads to the Lonely island. The streets are 12 m wide and open at both ends |
+| **Sunken town** | Sixteen flat roofs in three rows that step down to the north. Race down the tongue of land and hop from row to row, whatever your speed. The ramp in front is as wide as the first row, and a chute through the gap leads down to the square. Behind the last western roof, a sandbar leads to the Lonely island, 0.9 m above the full lake. The streets are 12 m wide, bend in the middle and are open at both ends |
+| **Town square** | Two jumps cross it: a hump on the first roof throws you over the fountain and out to the lake from 75 km/h on, and a boat stuck in a roof is a ramp to the roofs on the other side |
 | **The Plughole** | A giant drain with a pink rim. Drive in from any side, and it shoots you 343 m across the map, 80 m high |
 | **Stone waves** | The whole map rolls: long slopes up, sharp crests, 42 to 54 m apart |
 | **6 stranded ferries** | Ramps on all four sides. They lie on the lake floor and appear one after the other |
 | **6 lookout hills, 10 small ones** | Every side is a way up |
-| **11 kickers, 10 round humps** | Ramps for every direction. Nine of the humps stand round the tank |
+| **11 kickers, 8 round humps** | Ramps for every direction. The humps stand in the ring around the tank, at least 7 m from the nearest tower square, and wear an orange and cream ring |
 
 ## Roads
 
@@ -101,30 +102,35 @@ Tested at 47, 60, 75, 76 and 95 km/h on the empty lake. 02, 03 and 06 are island
 
 ## The finished look
 
-**A golden autumn morning in the mountains: warm in the sun, cool in the shade, clear air.** So far one corner has it: the dam with sluice gate 2, the shore and the sunken town. The rest follows once the corner is approved, so **map-dam.blend** still has the plain shapes.
+**A golden autumn morning in the mountains: warm in the sun, cool in the shade, clear air.**
 
 ![The sunken town, the tank and the dam with its raised gate](renders/corner-1-town-and-dam.jpg)
-
-[Town street](renders/corner-2-street.jpg) · [The gate, when you arrive](renders/corner-3-gate.jpg) · [The shore](renders/corner-4-shore.jpg) · [Guard house](renders/corner-5-guard-house.jpg)
 
 | Where | Colors |
 | --- | --- |
 | Meadows | Gold in the sun, emerald moss in the shade, a little rusty bracken |
 | Lake floor | Jade and blue-green, with a pale ring at every height where the water stood |
 | Dam | Blue-grey concrete with dark water streaks, moss and rust |
-| Gates, edges, signs | Bright orange and cream. Nothing else on the map is that orange |
-| Trees | Red, orange and gold, a few dark firs, in small dense groups |
-| Water and the king's wave | Jade green |
+| Gates, edges, signs | Bright orange and cream. Nothing else that big is orange |
+| Trees and bushes | Red, orange and gold, a few dark firs |
+| Water and the king's wave | Jade green, with a white crest you see from everywhere |
 
-**The dam has a sense of humor.** "NO SURFING. THIS MEANS YOU, KELVIN" stands on its wall, the open gate says sorry, and its guard has been asleep since 1974. In the lake there's a giant wet floor sign.
+**The dam has a sense of humor.** "NO SURFING. THIS MEANS YOU, KELVIN" stands on its wall, the open gate says sorry, and its guard is asleep. The six wrecked ferries are called UNSINKABLE, UNSINKABLE 2 and so on. The treasure chests are fish traps.
 
-- **The raised gates** are the landmark. They hang from posts on the bridge, high above every car. In the driving test, stops went from 5.6 to 6.0%.
-- **Everything new is only to look at,** so the car drives as tested. Exceptions are the gate posts. The trees and the guard house still need to become solid and be tested.
+**The town** has a bend, a square that opens to the lake, and a fountain full of fish, because it holds the last water in town. Washing lines hang over the streets.
+
+**The lake floor** is full of things people lost over the years: pianos, fridges, telephones, left boots. The plug of the Plughole lies there on its chain, 11 m across.
+
+- **The raised gates** are the landmark. They hang from posts on the bridges, high above every car.
+- **What is solid stays simple.** The plain shapes from the layout are still there, 2 to 10 cm under the painted ones. So the car drives exactly as tested.
+- **Everything whose mesh is called `Drum • …`** (signs and lost things) stands on its own foot and flies away when the car hits it.
+- **Signs about the missing lake stand low,** so they're under water until it is missing.
 - **The old water line** is at Z 20.4 on every wall and post. Above it colors are clean, below it there are algae, mussels and starfish.
+- **Trees are the only plants that stop a car.** Many solid trees almost tripled the crashes, so only three small groves stand inside the map. The others line its edge. Bushes, reeds and grass you drive through.
 
-**Plants are stand-ins.** The finished ones come as their own set in **art/plants-dam**, in the format of **art/plants**. The corner already places them by name, so only the meshes have to be swapped: `MapleRed_00–02`, `MapleGold_00–02`, `Birch_00–02`, `Fir_00–01`, `Reed_00–02`, `Tuft_00–02`, `Fern_00–02` and `Moss_00–02`, each with `_LOD0`. [plants-stand-in.blend](plants-stand-in.blend) shows all 23 in the right size. The weed on the lake bed and the houses belongs to the town and stays here.
+**Plants are stand-ins.** The finished ones come as their own set in **art/plants-dam**, in the format of **art/plants**. The map places them by name, so only the meshes have to be swapped: `MapleRed_00–02`, `MapleGold_00–02`, `Birch_00–02`, `Fir_00–01`, `Bush_00–02`, `Reed_00–02`, `Tuft_00–02`, `Fern_00–02` and `Moss_00–02`, each with `_LOD0`. [plants-stand-in.blend](plants-stand-in.blend) shows them all in the right size.
 
-`source/paint.py` paints the ground, `source/look.py` builds the corner with `look_town.py`, `look_shore.py` and `look_air.py`, and `source/corner_photo.py` takes the pictures.
+`source/paint.py` paints the ground. `source/look.py` builds the dam and runs `look_town.py`, `look_shore.py`, `look_lake.py` and `look_air.py`. `source/look_photo.py` takes the pictures.
 
 ## Import
 
@@ -146,27 +152,28 @@ The 12 collections and the coast's 121 markers have the same names. The settings
   - His puddle and his things need 15 m around him. The King's Road is within 0.7 m of level for that everywhere, if he is tilted with it.
   - The wave he sends is not a ramp. You jump over it, or it hurts.
 
-`RaceGate` is where the race from the canyon **arrives**, so its barrier always hangs open, 31 m up, and you drive in underneath. Nothing has to move it. `RaceGate` and `RaceTransfer` have `arrival` 1.
+`RaceGate` is where the race from the canyon **arrives**, so its barrier always hangs open under the arch, 10 m above the road, and you drive in underneath. Nothing has to move it. `RaceGate` and `RaceTransfer` have `arrival` 1.
 
 For the F1 menu: a slider for the lake, a button for each stage, and one that starts the last ride.
 
 ## What was checked
 
-The coast's test car starts from 4,000 random open spots in random directions, on the shapes from the game's own export.
+The coast's test car starts from 4,000 random open spots in random directions, on the solid shapes and tree trunks of the plan. `source/verify.py` checks that the game's own export has the same ones.
 
 | Speed | Dam, empty lake: stopped | between stops | in the air | a jump every | Redwater: stopped | between stops | in the air | a jump every |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 60 km/h | 5.7% | 4853 m | 28% | 73 m | 10% | 2570 m | 30% | 65 m |
-| 76 km/h | 5.0% | 6041 m | 42% | 66 m | 9% | 2966 m | 46% | 58 m |
-| 95 km/h | 5.2% | 6205 m | 58% | 68 m | 9% | 3217 m | 64% | 60 m |
+| 60 km/h | 7.8% | 3493 m | 28% | 72 m | 11% | 2154 m | 28% | 69 m |
+| 76 km/h | 7.6% | 3944 m | 42% | 66 m | 11% | 2343 m | 44% | 60 m |
+| 95 km/h | 7.3% | 4355 m | 58% | 68 m | 12% | 2328 m | 62% | 61 m |
 
-A drive lasts 25 seconds or until the car leaves the map, which 60 to 82% of them do. With the full lake, 27% end in the water. Then 4% are stopped at 60 km/h, and there is a jump every 77 m.
+A drive lasts 25 seconds or until the car leaves the map, which 59 to 81% of them do. With the full lake, 27% end in the water. Then 5% are stopped at 60 km/h, and there is a jump every 76 m.
 
 `source/ways.py` drives a new car with a weaker engine over all roads both ways, the way in from the race, the road on the dam, and every opening. It also tries the dam from both sides, all hills, kickers and ferries, the roofs, streets, loot, hoops, shrines and reset points. Result: 0 problems. It counts a few misses as fine:
 
 - 7 of 400 drives straight back over the dam get stopped, 6 of them by the edge of a bridge.
-- 7 of 1,800 starts from rest don't get 45 m far.
-- Going back over the roofs from the north only works all the way at 95 km/h on the east side. Otherwise you land in a street.
+- 6 of 1,800 starts from rest don't get 45 m far.
+- Going back over the roofs from the north only works all the way at 95 km/h on the west side. Otherwise you land in a street.
+- At 60 km/h the boat ramp is too slow for the roof on the other side. You land in the square, with a house ahead.
 
 These are checks on the shapes with a simple car. How it feels needs a drive in the game. `source/finale.py` checks the path of the last ride. The falling lake and the ride haven't been tried in the game either.
 

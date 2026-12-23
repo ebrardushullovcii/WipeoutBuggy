@@ -1,6 +1,6 @@
 # Wipeout Buggy · Sixteen more weapons
 
-Tornado drift, bubble blower, meteor landing, fire trail, loud speakers, disco ball, harpoon chain, giant octopus, UFO, black hole drain, seagull swarm, crab crew, inflatable flamingo, saw wheels, frost exhaust and laser headlights. Each has its own `.blend` and `.glb`, an icon and a picture on the coast map. `surfer-actions` and `breaker-actions` hold what they do to the approved surfer and tower breaker.
+Tornado drift, bubble blower, meteor landing, fire trail, loud speakers, disco ball, harpoon chain, giant octopus, UFO, black hole drain, seagull swarm, crab crew, inflatable flamingo, saw wheels, frost exhaust and laser headlights. Each has its own `.blend` and `.glb`, an icon and a picture on the coast map. Still missing are the pictures of the UFO, black hole drain and seagull swarm: `source/run.sh shot.py ufo 100 28 renders`, the same with `black-hole-drain` and `seagull-swarm`. `surfer-actions` and `breaker-actions` hold what they do to the approved surfer and tower breaker.
 
 One unit is one metre, Z is up, everything faces −Y like the buggy, 24 fps. Positions below are in Blender axes. No downloaded models or generated images were used.
 
@@ -67,7 +67,7 @@ The second places of the first four are in [renders/second-places.png](renders/s
 
 **How to use it.** Give each part its first place that nothing blocks. If a new part finds no place, move the others. `solve()` in `source/places.py` is the whole rule, and there is always an answer.
 
-**Checked.** `source/places.py` sweeps every part through all its clips, and the mortar through a full turn, on real triangles against the car, Nana and every other part. Then it tries all 298,042 possible sets of six, with the parts of all six super weapons. A super weapon never meets its own parents, because they are gone for the round. **Every set fits.** Add each new part to `source/place_list.py` and run it again, it takes a few minutes. Parts that have not changed are remembered in `work/sweeps`. `source/probe.py` tries out new positions.
+**Checked.** `source/places.py` sweeps every part through all its clips, and the mortar through a full turn, on real triangles against the car, Nana and every other part. Then it tries all 298,042 possible sets of six, with the parts of all six super weapons. A super weapon never meets its own parents, because they are gone for the round. **Every set fits.** Add each new part to `source/place_list.py` and run it again, it takes a few minutes. Parts that have not changed are remembered in `work/sweeps`. `source/probe.py` tries out new positions. The last four weapons have their own list in [last-weapons](../last-weapons), tested together with this one. After moving a place here, run `places.py` there too.
 
 - **Saw wheels, frost exhaust and laser headlights on every car.** `source/vehicles.py` tests them on the buggy, the motorcycle and Cannonball, with a driver. On the buggy and Cannonball the front wheels are also steered and all wheels moved up and down, on the motorcycle everything stands straight. Turn the saw fish at −X by 180°.
 
