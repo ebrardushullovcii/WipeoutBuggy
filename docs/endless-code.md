@@ -19,7 +19,7 @@ Replacing weapons and effects, selling and moving towers, both paths to tier 6, 
 
 ## Hook it in
 
-No existing code is changed yet. All the lines are in one patch, made on top of `14587b0`:
+No existing code is changed yet. **Apply the patch together with the merge: without its line in `RoundGame.h` the new files don't compile.** It was made on top of `14587b0`:
 
 ```
 git apply --3way docs/endless/hooks.patch
