@@ -1,0 +1,101 @@
+{
+ "units": "metres in the lifeguard's own space, Blender axes: he looks to -Y, +X is his left, Z is up. Frames start at 0, 30 a second",
+ "guilty": {
+  "clips": [
+   "Caught",
+   "Guilty"
+  ],
+  "who": [
+   "tower-breaker",
+   "crowd-carrier",
+   "car-hunter",
+   "kite-surfer",
+   "small-surfer"
+  ],
+  "frames": {
+   "Caught": 20,
+   "Guilty": 96
+  },
+  "loops": [
+   "Guilty"
+  ]
+ },
+ "carry": {
+  "rule": "Put the crowd carrier on the lifeguard: same position, same turn, scale 1. Start both clips on the same frame. Flying is the exception: there the origin is the middle of the coat and the game throws him.",
+  "pairs": [
+   [
+    "Grab_Carrier",
+    "Grabbed"
+   ],
+   [
+    "CarryRun_Carrier",
+    "Carried"
+   ],
+   [
+    "Toss_Carrier",
+    "Tossed"
+   ]
+  ],
+  "stands_before": [
+   0,
+   -2.15,
+   0
+  ],
+  "stands_turned": 180,
+  "middle_while_carried": [
+   0.006,
+   -0.182,
+   3.22
+  ],
+  "release_point": [
+   -0.1,
+   -1.342,
+   2.839
+  ],
+  "frames": {
+   "Grab_Carrier": 48,
+   "Grabbed": 48,
+   "CarryRun_Carrier": 72,
+   "Carried": 72,
+   "Toss_Carrier": 96,
+   "Tossed": 24,
+   "Flying": 26
+  },
+  "grab": {
+   "touches": 14,
+   "on_chest": 23,
+   "over_head": 37
+  },
+  "toss": {
+   "release": 24
+  },
+  "loops": [
+   "CarryRun_Carrier",
+   "Carried",
+   "Flying"
+  ]
+ },
+ "wrestling": {
+  "rule": "The boss stands this far in front of the Big Hunk, origin to origin, face to face, both at scale 1. Start Wrestled and Wrestle on the same frame.",
+  "pair": [
+   "Wrestle",
+   "Wrestled"
+  ],
+  "away": {
+   "board-giant": 4.1,
+   "surf-van": 8.2,
+   "kite-captain": 2.5,
+   "shark-rider": 8.3,
+   "surfer-king": 9.0
+  },
+  "frames": {
+   "Wrestle": 126,
+   "Wrestled": 150
+  },
+  "holds_from": 18,
+  "holds_until": 108,
+  "pushes_away": 116,
+  "lifeguard_done": 126,
+  "end": 150
+ }
+}
