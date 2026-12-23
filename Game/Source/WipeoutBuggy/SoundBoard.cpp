@@ -47,7 +47,7 @@ namespace
 			{ "TsunamiWave", { { TEXT("tsunami_wave") } } }, { "TsunamiCheer", { { TEXT("tsunami_cheer") } } }, { "TsunamiRide", { { TEXT("tsunami_ride") } } },
 			{ "SpeakerBeat", { { TEXT("speaker_beat") } } }, { "SpeakerLoud", { { TEXT("speaker_loud") } } }, { "DiscoStart", { { TEXT("disco_start") } } }, { "DiscoVoice", { { TEXT("disco_voice") } } }, { "DiscoEnd", { { TEXT("disco_end") } } },
 			{ "HarpoonFire", { { TEXT("harpoon_fire") } } }, { "HarpoonBite", { { TEXT("harpoon_bite") } } }, { "HarpoonHome", { { TEXT("harpoon_home") } } }, { "OctopusSwat", { { TEXT("octopus_swat") } } }, { "OctopusBored", { { TEXT("octopus_bored") } } },
-			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } }, { "TrickNo", { { TEXT("ui_shake"), .8f } } },
+			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } }, { "TrickNo", { { TEXT("ui_denied"), .8f } } },
 			// ---- loot
 			{ "LootDrop", { { TEXT("loot_drop") } } }, { "LootIdle", { { TEXT("loot_idle") } } }, { "LootOpen", { { TEXT("loot_open"), 1.f, 1.f, 0.f, 1.f, .6f } } }, { "LootChoose", { { TEXT("loot_choose") } } }, { "LootRare", { { TEXT("loot_rare") } } }, { "LootEpic", { { TEXT("loot_epic") } } },
 			{ "LootMerge", { { TEXT("loot_merge") } } }, { "ChestAppear", { { TEXT("chest_appear") } } }, { "ChestGone", { { TEXT("chest_gone") } } },

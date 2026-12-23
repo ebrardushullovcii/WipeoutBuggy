@@ -10,6 +10,7 @@
 | Steer | A, D | Left stick |
 | Boost | Shift | A |
 | Brake, and drift with steering | Space | B, X or RB |
+| The car's trick, crowd surfing for the buggy | F | LB |
 | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
 | Back on track | R | D-pad up |
