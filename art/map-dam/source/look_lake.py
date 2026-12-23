@@ -93,7 +93,7 @@ def lost_armchair():
 def lost_glasses():
  b=Batch()
  for f in (-1,1):
-  b.rows([[V((f*.8+.66*cos(tau*i/18)*k,.12*(k<1),.6+.5*sin(tau*i/18)*k)) for i in range(18)] for k in (1.,.84)],'ff7a2f',True,True);b.add([V((f*.8+.56*cos(tau*i/18),.05,.6+.43*sin(tau*i/18))) for i in range(18)],[tuple(range(18))],'24404f');b.pole((f*1.45,.05,.75),(f*1.35,1.6,.35),.07,'ff7a2f',n=6)
+  b.rows([[V((f*.8+.66*cos(tau*i/18)*k,.12*(k<1),.56+.5*sin(tau*i/18)*k)) for i in range(18)] for k in (1.,.84)],'ff7a2f',True,True);b.add([V((f*.8+.56*cos(tau*i/18),.05,.6+.43*sin(tau*i/18))) for i in range(18)],[tuple(range(18))],'24404f');b.pole((f*1.45,.05,.75),(f*1.35,1.75,.06),.07,'ff7a2f',n=6)
  b.pole((-.18,.04,.72),(.18,.04,.72),.08,'ff7a2f',n=6);return b
 def lost_trunk():
  b=Batch();r=Matrix.Rotation(.12,3,'Y');bx(b,(0,0,.42),(1.15,.42,.78),'c98a52',r,.08);[bx(b,(x_,0,.43),(.1,.45,.8),'8a4a33',r,.02) for x_ in (-.36,.36)];b.pole((-.16,0,.86),(.16,0,.86),.04,'8a4a33')
@@ -117,7 +117,7 @@ near_road=lambda x,y:np.hypot(rd[:,0]-x,rd[:,1]-y).min()
 for i,k in enumerate(bag):
  for _ in range(500):                                                    # two thirds beside the roads, where you see them; the rest anywhere on the lake bed
   x,y=rng.uniform(-300,310),rng.uniform(48,334);z=ht(x,y);d_=near_road(x,y)
-  if 3<z<19 and steep(x,y)<.26 and free(x,y,10) and (d_<30 or i%3==0) and all(hypot(x-a,y-c)>11 for a,c in used) and hypot(x-px,y-py)>34 and hypot(x-32,y-322)>24:break
+  if 3<z<19 and steep(x,y)<.26 and free(x,y,10) and (d_<30 or i%3==0) and all(hypot(x-a,y-c)>11 for a,c in used) and hypot(x-px,y-py)>34 and hypot(x-32,y-322)>24 and not (abs(x-58)<26 and 200<y<300):break
  else:continue
  used.append((x,y));ang=rng.uniform(0,tau);size=rng.uniform(1.15,1.5)
  if k not in first:first[k]=thing('lost '+k,kinds[k](),x,y,ang);first[k].scale=(size,)*3
@@ -155,7 +155,7 @@ def sign(x,y,ang,lines,c='ffc93a',ink='24303a',scale=1.):
 def low(x,y,lo,hi):
  """The nearest spot whose ground lies between two heights: signs about the missing lake wait under water until it is missing."""
  best=min(((hypot(u-x,w-y),u,w) for u in np.arange(x-60,x+61,3) for w in np.arange(y-60,y+61,3) if lo<ht(u,w)<hi and free(u,w,9) and steep(u,w)<.3),default=(0,x,y));return best[1:]
-for x,y,a_,t,c,ink,k in ((-118,62,-.5,['NO SWIMMING','ALSO, NO LAKE'],'ffc93a','24303a',1.),(-90,72,.25,['LOST: ONE LAKE','CALL THE TANK'],'fff6e0','24404f',1.),(196,104,-.9,['BEACH CLOSED','BEACH MISSING'],'ffc93a','24303a',1.),(108,196,1.3,['DEPTH: 20 M','GIVE OR TAKE'],'fff6e0','24404f',1.),(70,250,1.,['LIFEGUARD ON','LONG BREAK'],'ffc93a','24303a',1.),(-150,150,2.,['BOATS ONLY','WELL, THEY WERE'],'fff6e0','c93a22',1.),(60,150,.7,['SLOW DOWN','KING CROSSING'],'ffc93a','24303a',1.1),(-30,176,.1,['FREE FISH','BRING A LAKE'],'fff6e0','24404f',1.)):
+for x,y,a_,t,c,ink,k in ((-118,62,-.5,['NO SWIMMING','ALSO, NO LAKE'],'ffc93a','24303a',1.),(-132,112,.5,['LOST: ONE LAKE','CALL THE TANK'],'fff6e0','24404f',1.),(196,104,-.9,['BEACH CLOSED','BEACH MISSING'],'ffc93a','24303a',1.),(108,196,1.3,['DEPTH: 20 M','GIVE OR TAKE'],'fff6e0','24404f',1.),(70,250,1.,['LIFEGUARD ON','LONG BREAK'],'ffc93a','24303a',1.),(-150,150,2.,['BOATS ONLY','WELL, THEY WERE'],'fff6e0','c93a22',1.),(60,150,.7,['SLOW DOWN','KING CROSSING'],'ffc93a','24303a',1.1),(-30,176,.1,['FREE FISH','BRING A LAKE'],'fff6e0','24404f',1.)):
  u,w=low(x,y,5.5 if y>140 else 10.6,15.2);sign(u,w,a_,t,c,ink,k)
 for x,y,a_,t,c,ink,k in ((-183,-206,2.1-pi,['DAM AHEAD','PLEASE DO NOT POKE'],'fff6e0','c93a22',1.15),(-128,-118,-2.6+pi,['SURFBOARDS WILL','BE EATEN'],'ffc93a','24303a',1.1),(212,206,.9,['DO NOT PULL PLUG','WE MEAN IT'],'fff6e0','c93a22',1.),(-214,-224,.2,['VISITORS: 0','SURFERS: 9 TONS'],'ffc93a','24303a',1.),(52,-118,.1,['SHORTCUT','ONE WAY: DOWN'],'fff6e0','c93a22',1.1),(210,-206,.8,['LOST? GOOD.','TURN AROUND'],'ffc93a','24303a',1.)):sign(x,y,a_,t,c,ink,k)
 f_=Batch()                                                             # the giant wet floor sign, 5.4 m tall

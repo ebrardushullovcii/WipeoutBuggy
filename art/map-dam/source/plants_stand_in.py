@@ -1,5 +1,5 @@
 """Saves the stand-in plants in a row, each once, for whoever makes art/plants-dam.
-blender -b work/corner.blend --python-exit-code 1 -P source/plants_stand_in.py"""
+SHAPES=1 SAVE=work/shapes.blend blender -b work/base.blend --python-exit-code 1 -P source/look.py, then blender -b work/shapes.blend --python-exit-code 1 -P source/plants_stand_in.py"""
 import bpy
 from pathlib import Path
 kinds=('MapleRed','MapleGold','Birch','Fir','Reed','Tuft','Fern','Moss');keep=sorted((m for m in bpy.data.meshes if m.name.endswith('_LOD0') and m.name.split('_')[0] in kinds),key=lambda m:(kinds.index(m.name.split('_')[0]),m.name));old=bpy.context.scene

@@ -20,10 +20,10 @@ if any(int(os.getenv('STAGE') or s.objects[n].get('stage',3))==5 for n in want):
  with bpy.data.libraries.load(str(Path('../bosses/surfer-king/surfer-king.blend').resolve())) as (a,b):b.objects=[n for n in a.objects if n=='KK_Rig' or n.startswith('KK_S') and '0' in n.split('_')[1] and not n.endswith('Dizzy')];b.actions=['Ride']
  king=[o for o in b.objects if o];rig=next(o for o in king if o.type=='ARMATURE')
  for o in king:s.collection.objects.link(o)
- path=s.objects['KingPath'].data.splines[0].points;q=path[int(os.getenv('KING','30'))].co;rig.animation_data_create();rig.animation_data.action=b.actions[0]
+ path=s.objects['KingPath'].data.splines[0].points;q=path[int(os.getenv('KING','158'))].co;rig.animation_data_create();rig.animation_data.action=b.actions[0]
  for t in rig.animation_data.nla_tracks:t.mute=True
  if getattr(b.actions[0],'slots',None):rig.animation_data.action_slot=b.actions[0].slots[0]
- s.frame_set(12);rig.location=(q[0],q[1],q[2]);rig.rotation_euler=(radians(-14),0,0)
+ s.frame_set(12);rig.location=(q[0],q[1],q[2]);rig.rotation_euler=(radians(-14) if q[2]>9 else 0,0,radians(-22) if q[2]<=9 else 0)
 if os.getenv('GPU'):
  p=bpy.context.preferences.addons['cycles'].preferences;p.compute_device_type='METAL';p.get_devices()
  for d in p.devices:d.use=d.type=='METAL'
@@ -35,6 +35,8 @@ def stage(k):                                                           # lake a
   if o.name.startswith('Lake • jade'):o.hide_render=o.name!='Lake • jade preview %d'%k
   if o.name.startswith('King stand-in'):o.hide_render=True
  for o in king:o.hide_render=k!=5
+if os.getenv('SEAT'):                                                 # another place for one driver's seat, without a new build: x y degrees up
+ x_,y_,a_,up=map(float,os.environ['SEAT'].split());q=radians(a_);o=s.objects[want[0]];u,v=x_-6.6*cos(q),y_-6.6*sin(q);o.location=(u,v,max(ht(x_,y_)+2.9,ht(u,v)+1.6));o.rotation_euler=(V((x_+9*cos(q),y_+9*sin(q),ht(x_,y_)+up))-o.location).to_track_quat('-Z','Y').to_euler();o['car']=[x_,y_,q]
 for n in want:
  stage(int(os.getenv('STAGE') or s.camera and s.objects[n].get('stage',3)))
  s.camera=s.objects[n];q=s.camera.get('car');car.hide_render=q is None

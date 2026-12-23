@@ -77,7 +77,7 @@ def solids(plan):
  for n,x,y,z,t,up in put:v,f,c=shapes[n];out.append((n,v@matrix(t,up).T+[x,y,z],f,c))
  for n,x,y,w,d,t,h in plan['barriers']:v,f,c=box_at(x,y,w,d,t,31.4 if n.startswith('LOCK') else 0,h,gold if n.startswith('LOCK') else teal);out.append((n,v,f,c))
  for x,y,g in plan['gates'][1:2]:                                      # the guard house, on brackets beside gate 2
-  t=radians(g);v=15.5;s_=16.6;out.append(('Guard house',*box_at(x+v*cos(t)+s_*sin(t),y+v*sin(t)-s_*cos(t),7,5.4,g,43.7,49,orange)))
+  t=radians(g);v=15.5;s_=16.6;out.append(('Guard house',*box_at(x+v*cos(t)+s_*sin(t),y+v*sin(t)-s_*cos(t),6.8,5.,g,43.8,48.5,cream)))
  for k,x,y,z,sc,_ in plan['trees']:v,f,c=foot(x,y,z-.4,z+4.*sc,.42*sc);out.append(('Tree trunk',v,f,c))
  for x,y,g in gate_legs(plan):out.append(('Gate leg',*foot(x,y,42.8,72)))
  v,f,c=box_at(0,0,21,28,0,35,37,navy);out.append(('Garage frame',v,f,c));out.append(('Tank base',*drum(0,0,37,11.8,18)));return out

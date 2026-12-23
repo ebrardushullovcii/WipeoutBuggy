@@ -24,7 +24,7 @@ for num,(hx,hy,roof,hue) in enumerate(plan['houses']):
    b.add([T(u,0,.03),T(v,0,.03),T(vo,o+.03,-.70),T(uo,o+.03,-.70),T(vo,o+.03,-1.05),T(uo,o+.03,-1.05),T(v,-.05,-1.3),T(u,-.05,-1.3)],[(0,3,2,1),(3,5,4,2),(5,7,6,4)],[c,c,c*.93,c*.93,rgb('b5643a'),rgb('b5643a'),c*.45,c*.45])
   if not open_:continue
   zz=np.arange(zs-1.2,-1.,.45);uu=np.linspace(-6,6,13)
-  b.rows([[T(u,-.06+.05*(j%2),z) for u in uu] for j,z in enumerate(zz)],[soaked(rgb(base)*(.94+.08*(j%2)),z+roof,sg(u*.9+side*20)) for j,z in enumerate(zz) for u in uu],False)
+  b.rows([[T(u,.03+.035*(j%2),z) for u in uu] for j,z in enumerate(zz)],[soaked(rgb(base)*(.94+.08*(j%2)),z+roof,sg(u*.9+side*20)) for j,z in enumerate(zz) for u in uu],False)
   for u in (-5.8,5.8):
    for z in np.arange(zs-1,-1.4,1.):b.box(T(u,.05,z+.5),(.42,.42,.98),soaked('fbf3df',z+roof+.5,sg(z+u)),m,.05)
   rows_=[zs+5.9] if zs<-9 else [];rows_+=[zs+2.3]
