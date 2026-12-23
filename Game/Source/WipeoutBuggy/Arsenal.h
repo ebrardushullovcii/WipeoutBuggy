@@ -74,6 +74,8 @@ public:
 	/** Sound loops that should be heard now, and how loud. */
 	TMap<FName, float> Loops;
 	FPropArt& Art() { return Props; }
+	/** Height of the ground below a place, looking down from there. Kept apart from the crowd's own memory: from inside the gorge the ground is the gorge, but for surfers it is still the bridge above. */
+	float Floor(const FVector2f& At, float FromZ) const;
 
 	// ---- from the F1 menu
 	static inline float DamageScale = 1.f, ShakeScale = 1.f, RateScale = 1.f;
@@ -120,8 +122,6 @@ private:
 	double Now() const;
 	FVector CarAt() const;
 	FVector2f CarFlat() const;
-	/** The closest the ground under a place is, remembered by the crowd. */
-	float Floor(const FVector2f& At, float FromZ) const;
 	FQuat OnSlope(const FVector& At, float Yaw) const;
 	FSurfer* Who(int32 Id);
 	TArray<FSurfer*> Near(const FVector2f& At, float Radius, const FShot& W);
@@ -196,6 +196,7 @@ private:
 	TArray<FPartLook> Looks;
 	FRandomStream Dice;
 	TMap<int32, int32> Index;
+	mutable TMap<FIntVector, float> Floors;
 
 	TArray<FRipple> Ripples;
 	TArray<FShark> Sharks;

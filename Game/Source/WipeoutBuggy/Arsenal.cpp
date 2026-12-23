@@ -1,6 +1,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
+#include "Engine/World.h"
 #include "FxField.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -219,7 +220,24 @@ void AArsenal::DrawParts(float Dt)
 double AArsenal::Now() const { return Crowd ? Crowd->Clock() : 0.0; }
 FVector AArsenal::CarAt() const { return Round->Car() ? Round->Car()->GetActorLocation() : FVector::ZeroVector; }
 FVector2f AArsenal::CarFlat() const { const FVector C = CarAt(); return FVector2f(C.X, C.Y); }
-float AArsenal::Floor(const FVector2f& At, float FromZ) const { return Crowd->Ground(At, FromZ); }
+float AArsenal::Floor(const FVector2f& At, float FromZ) const
+{
+	// Traced once per metre and per floor of about a house's height, then remembered.
+	const int32 Level = FMath::FloorToInt(FromZ / 400.f);
+	const float Top = (Level + 1) * 400.f + 120.f;
+	const auto Cell = [&](int32 X, int32 Y)
+	{
+		const FIntVector Key(X, Y, Level);
+		if (const float* H = Floors.Find(Key)) return *H;
+		FHitResult Hit;
+		const FVector P(X * 100., Y * 100., 0.);
+		const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(P.X, P.Y, Top), FVector(P.X, P.Y, -1200.), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(WeaponFloor), true));
+		return Floors.Add(Key, bHit ? (float)Hit.ImpactPoint.Z : FromZ);
+	};
+	const float X = At.X / 100.f, Y = At.Y / 100.f;
+	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);
+	return FMath::BiLerp(Cell(i, j), Cell(i + 1, j), Cell(i, j + 1), Cell(i + 1, j + 1), X - i, Y - j);
+}
 
 FQuat AArsenal::OnSlope(const FVector& At, float Yaw) const
 {

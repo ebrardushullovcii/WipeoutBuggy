@@ -32,7 +32,7 @@ void ALootField::Setup(ARoundGame* InRound)
 	{
 		if (R.Name("Map") != "Coast") continue;
 		const FVector2f P = ToGame(R.Num("X"), R.Num("Y"));
-		Places.Add(FTransform(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 9000.f))));
+		Places.Add(FTransform(FVector(P.X, P.Y, Round->Arms()->Floor(P, 9000.f))));
 	}
 }
 
@@ -97,7 +97,7 @@ void ALootField::DropAhead(bool bGold)
 	const ABuggyPawn* Car = Round->Car();
 	if (!Car) return;
 	const FVector P = Car->GetActorLocation() + Car->GetActorForwardVector().GetSafeNormal2D() * (1800. + Car->GetState().Velocity.Size2D() * 1.1);
-	Drop(FVector(P.X, P.Y, Round->Crowd()->Ground(FVector2f(P.X, P.Y), Car->GetActorLocation().Z)), false);
+	Drop(FVector(P.X, P.Y, Round->Arms()->Floor(FVector2f(P.X, P.Y), Car->GetActorLocation().Z)), false);
 	Boxes.Last().bGold = bGold;
 }
 

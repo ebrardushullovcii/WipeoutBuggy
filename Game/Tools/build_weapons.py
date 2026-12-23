@@ -35,7 +35,7 @@ def prop_materials(bones):
             g.out(g.mul(g.mul(g.lerp(g.num(1), (base, 'A'), g.scalar('AlphaPainted', 0)), g.scalar('Alpha', .3)), fade), 'OPACITY')
         else:
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-            g.out(near_fade(g, 60, 110, fade), 'OPACITY_MASK', 'Result')
+            g.out(near_fade(g, 170, 230, fade), 'OPACITY_MASK', 'Result')
         MEL.recompile_material(m); out[kind] = m
     return out
 

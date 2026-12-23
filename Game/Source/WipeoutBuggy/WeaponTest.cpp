@@ -85,12 +85,12 @@ void AWeaponTest::Next()
 	for (const FItem& E : Effects) Load.Give(E.Weapon, E.Level);
 	Round->Arms()->Refresh();
 	const FRoad& R = Round->Map().Roads[Road];
-	const float Along = R.Length() * 0.45f;
+	const float Along = R.Length() * 0.27f;
 	const FVector2f P = R.At(Along), F = -R.Forward(Along);
-	Car->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 6000.f)), FVector(F.X, F.Y, 0), 12.f);
+	Car->PlaceAt(FVector(P.X, P.Y, Round->Arms()->Floor(P, 2600.f)), FVector(F.X, F.Y, 0), 6.f);
 	Car->bAutoDrive = true;
 	Clock = 0.f; NextShot = 1.f; NextToss = 1.2f; bAbove = false; Taken = 0;
-	KeepCrowd(Crowd, 45.f);
+	KeepCrowd(Crowd, 38.f);
 }
 
 void AWeaponTest::Drive(float Dt)
@@ -100,15 +100,15 @@ void AWeaponTest::Drive(float Dt)
 	const FVector C = Car->GetActorLocation();
 	const FVector2f Me(C.X, C.Y);
 	// Up and down a stretch of road, right through them.
-	const float Mid = R.Length() * 0.45f, Here = R.Closest(Me);
+	const float Mid = R.Length() * 0.27f, Here = R.Closest(Me);
 	if (Step == 0) Step = -1;
-	if (Here < Mid - 40.f) Step = 1; else if (Here > Mid + 40.f) Step = -1;
+	if (Here < Mid - 28.f) Step = 1; else if (Here > Mid + 28.f) Step = -1;
 	const FVector2f To = R.At(FMath::Clamp(Here + Step * 14.f, 1.f, R.Length() - 1.f), 220.f * FMath::Sin(Clock * 0.9f));
 	const float Turn = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(To.Y - Me.Y, To.X - Me.X)));
 	FBuggyInput In;
 	const float Speed = Car->GetState().Velocity.Size2D() / 100.f;
 	In.Steer = FMath::Clamp(Turn / 22.f, -1.f, 1.f);
-	In.Throttle = Speed < 13.f ? 1.f : 0.2f;
+	In.Throttle = Speed < 9.f ? 0.8f : FMath::Abs(Turn) > 60.f ? 0.f : 0.15f;
 	if (W == "FireTrail" || Mode == TEXT("chaos")) { In.bBoost = FMath::Fmod(Clock, 3.f) < 1.6f && FMath::Abs(Turn) < 40.f; if (In.bBoost) { In.Throttle = 1.f; Car->AddBoost(0.02f); } }
 	if (W == "TornadoDrift") { In.bDrift = true; In.Steer = 1.f; In.Throttle = 1.f; }
 	if (W == "MeteorLanding" && Clock > NextToss) { NextToss = Clock + 2.6f; const FVector V = Car->GetActorForwardVector().GetSafeNormal2D() * 900.; Car->Toss(V + FVector(0, 0, 900)); }
@@ -140,8 +140,8 @@ void AWeaponTest::Tick(float Dt)
 			Round->Arms()->Refresh();
 			Road = 0;
 			const FRoad& R = Round->Map().Roads[Road];
-			const FVector2f P = R.At(R.Length() * 0.45f), F = -R.Forward(R.Length() * 0.45f);
-			Car->PlaceAt(FVector(P.X, P.Y, Round->Crowd()->Ground(P, 6000.f)), FVector(F.X, F.Y, 0), 12.f);
+			const FVector2f P = R.At(R.Length() * 0.27f), F = -R.Forward(R.Length() * 0.27f);
+			Car->PlaceAt(FVector(P.X, P.Y, Round->Arms()->Floor(P, 2600.f)), FVector(F.X, F.Y, 0), 6.f);
 			Car->bAutoDrive = true;
 		}
 	}
@@ -163,7 +163,7 @@ void AWeaponTest::Tick(float Dt)
 		return;
 	}
 	if (!Items.IsValidIndex(At)) return;
-	KeepCrowd(Crowd, 45.f);
+	KeepCrowd(Crowd, 38.f);
 	Drive(Dt);
 	// The last third from above, about as high as a tower
 	bAbove = Clock > Seconds * 0.66f;
@@ -187,7 +187,7 @@ void AWeaponTest::Loot(float Dt)
 	};
 	const TArray<FStop> LootStops = {
 		{ TEXT("slots"), 1.f, [Carry] { Carry({ TEXT("PersonalWave2"), TEXT("SharkPack4"), TEXT("BiggerArea2"), TEXT("FasterFiring3") }); } },
-		{ TEXT("chest_falling"), 0.5f, [this] { const FVector P = Car->GetActorLocation() + Car->GetActorForwardVector() * 1100.; Round->Loot()->Drop(FVector(P.X, P.Y, Round->Crowd()->Ground(FVector2f(P.X, P.Y), P.Z)), false); } },
+		{ TEXT("chest_falling"), 0.5f, [this] { const FVector P = Car->GetActorLocation() + Car->GetActorForwardVector() * 1100.; Round->Loot()->Drop(FVector(P.X, P.Y, Round->Arms()->Floor(FVector2f(P.X, P.Y), P.Z)), false); } },
 		{ TEXT("chest_waiting"), 1.6f, [] {} },
 		{ TEXT("signs_opening"), 0.62f, [this] { Round->Loot()->Open(); } },
 		{ TEXT("signs"), 0.8f, [] {} },

@@ -130,7 +130,7 @@ void AArsenal::MoveSharks(float Dt)
 	for (int32 i = 0; i < Sharks.Num(); ++i)
 	{
 		FShark& K = Sharks[i];
-		K.Size = Level >= 5 && i == 0 ? 2.f : 1.15f;
+		K.Size = Level >= 5 && i == 0 ? 1.8f : 1.15f;
 		const FVector Was = K.At;
 		if (K.T >= 0.f)
 		{
