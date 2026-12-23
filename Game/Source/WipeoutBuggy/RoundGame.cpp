@@ -1012,7 +1012,7 @@ bool ARoundGame::IsCrowded(int32 SiteIndex, FName Type) const
 bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
-	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && !IsCrowded(SiteIndex, Type) && Towers.Num() < FBuildRules::Most(*this) && Xp >= I->BuildXp && !IsOver() && Fits(SiteIndex, Type);
+	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && !IsCrowded(SiteIndex, Type) && FBuildRules::Count(*this) < FBuildRules::Most(*this) && Xp >= I->BuildXp && !IsOver() && Fits(SiteIndex, Type);
 }
 
 ATowerActor* ARoundGame::BuildAt(const FBuildSpot& Spot, FName Type)
@@ -1091,7 +1091,7 @@ bool ARoundGame::HasAffordable() const
 		if (T->IsKnockedOut()) { if (Xp >= RepairPrice(*T)) return true; continue; }
 		for (int32 p = 0; p < 2; ++p) if (T->CanUpgrade(p) && (T->bFree || Xp >= T->Price(p))) return true;
 	}
-	if (Towers.Num() < FBuildRules::Most(*this)) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Xp >= I->BuildXp) return true;
+	if (FBuildRules::Count(*this) < FBuildRules::Most(*this)) for (const FName N : Kinds) if (const FTowerInfo* I = FGameData::Get().Tower(N); I && Xp >= I->BuildXp) return true;
 	return false;
 }
 

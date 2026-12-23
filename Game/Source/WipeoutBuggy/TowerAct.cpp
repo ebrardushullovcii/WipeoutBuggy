@@ -8,6 +8,7 @@ TSharedPtr<FTowerAct> MakeGurgle(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeGlare(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeWhistler(ATowerActor& Tower);
 TSharedPtr<FTowerAct> MakeMax(ATowerActor& Tower);
+TSharedPtr<FTowerAct> MakeMerged(ATowerActor& Tower);
 
 TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
 {
@@ -16,7 +17,7 @@ TSharedPtr<FTowerAct> FTowerAct::For(ATowerActor& Tower)
 	if (Tower.Info->Name == "Lighthouse") return MakeGlare(Tower);
 	if (Tower.Info->Name == "LifeguardPost") return MakeWhistler(Tower);
 	if (Tower.Info->Name == "MaxVolume") return MakeMax(Tower);
-	return nullptr;
+	return MakeMerged(Tower); // nothing for all the others
 }
 
 FTowerAct::FTowerAct(ATowerActor& InTower) : T(InTower), R(*InTower.Game()), C(InTower.Game()->Crowd()), Moves(FTowerMoves::Of(InTower.Info->Name))

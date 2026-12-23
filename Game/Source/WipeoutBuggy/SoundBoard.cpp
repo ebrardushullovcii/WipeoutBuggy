@@ -49,6 +49,22 @@ namespace
 			// ---- Max Volume
 			{ "MaxTalks", { { TEXT("max_talks") } } }, { "MaxPoints", { { TEXT("max_points") } } }, { "MaxBand", { { TEXT("max_band") } } }, { "MaxFlips", { { TEXT("max_flips") } } }, { "MaxTapeThrow", { { TEXT("max_tape_throw") } } }, { "MaxTapeLands", { { TEXT("max_tape_lands") } } },
 			{ "MaxTapePlays", { { TEXT("max_tape_plays") } } }, { "MaxPodcast", { { TEXT("max_podcast") } } }, { "MaxKeynote", { { TEXT("max_keynote") } } }, { "MaxOnAir", { { TEXT("max_on_air") } } }, { "MaxOut", { { TEXT("max_knocked") } } }, { "MaxRevives", { { TEXT("max_revives") } } },
+			// ---- merged towers. Each one's names start with its Sound in data/merged_looks.csv
+			{ "TowersMerge", { { TEXT("towers_merge") } } },
+			{ "SlushieAttack", { { TEXT("slushie_attack") } } }, { "SlushieKnocked", { { TEXT("slushie_knocked") } } }, { "SlushieCaught", { { TEXT("slushie_stuck") } } }, { "SlushieIdle", { { TEXT("slushie_drinks") } } },
+			{ "CarWashAttack", { { TEXT("carwash_attack") } } }, { "CarWashKnocked", { { TEXT("carwash_knocked") } } }, { "CarWashCaught", { { TEXT("carwash_scrubbed") } } }, { "CarWashWash", { { TEXT("carwash_wash") } } },
+			{ "EelAttack", { { TEXT("eel_spin") } } }, { "EelKnocked", { { TEXT("eel_knocked") } } }, { "EelCaught", { { TEXT("link_zap") } } }, { "EelIdle", { { TEXT("eel_host") } } },
+			{ "DunkAttack", { { TEXT("dunk_attack") } } }, { "DunkKnocked", { { TEXT("dunk_knocked") } } }, { "DunkCaught", { { TEXT("dunk_wet") } } },
+			{ "GlobeAttack", { { TEXT("globe_attack") } } }, { "GlobeKnocked", { { TEXT("globe_knocked") } } }, { "GlobeCaught", { { TEXT("globe_trapped") } } }, { "GlobePops", { { TEXT("globe_pops") } } }, { "GlobeIdle", { { TEXT("globe_jiggle") } } },
+			{ "FridgeAttack", { { TEXT("frankenfridge_attack") } } }, { "FridgeKnocked", { { TEXT("frankenfridge_knocked") } } }, { "FridgeHug", { { TEXT("frankenfridge_hug") } } }, { "FridgeMelt", { { TEXT("frankenfridge_melt") } } }, { "FridgeIdle", { { TEXT("frankenfridge_bump") } } },
+			{ "SamplesAttack", { { TEXT("samples_attack") } } }, { "SamplesKnocked", { { TEXT("samples_knocked") } } }, { "SamplesCaught", { { TEXT("samples_stuck") } } }, { "SamplesFree", { { TEXT("samples_free") } } },
+			{ "HairDayAttack", { { TEXT("hairday_attack") } } }, { "HairDayKnocked", { { TEXT("hairday_knocked") } } }, { "HairDayCaught", { { TEXT("hairday_cling") } } },
+			{ "WalterAttack", { { TEXT("walter_slaps") } } }, { "WalterKnocked", { { TEXT("walter_knocked") } } }, { "WalterCaught", { { TEXT("walter_look") } } },
+			{ "ZapperAttack", { { TEXT("zapper_attack") } } }, { "ZapperKnocked", { { TEXT("zapper_knocked") } } }, { "ZapperCaught", { { TEXT("zapper_lured") } } }, { "ZapperZap", { { TEXT("link_zap") } } },
+			{ "FlumeAttack", { { TEXT("flume_ride") } } }, { "FlumeKnocked", { { TEXT("flume_knocked") } } },
+			{ "SpeedTrapAttack", { { TEXT("speedtrap_attack") } } }, { "SpeedTrapKnocked", { { TEXT("speedtrap_knocked") } } }, { "SpeedTrapCaught", { { TEXT("speedtrap_caught") } } },
+			// Never played as an event. The import only brings in sounds that are named here, and these go on while the tower does.
+			{ "MergedLoops", { { TEXT("slushie_road_loop") }, { TEXT("frankenfridge_march_loop") }, { TEXT("carwash_brush_loop") }, { TEXT("walter_loop") }, { TEXT("zapper_loop") } } },
 			{ "Build", { { TEXT("tower_build") } } }, { "Upgrade", { { TEXT("tower_upgrade") } } }, { "UpgradeMain", { { TEXT("tower_transform_3") } } }, { "UpgradeTop", { { TEXT("tower_transform_6") } } },
 			{ "TankHit", { { TEXT("tank_hit") } } }, { "TowerHit", { { TEXT("tower_hit") } } }, { "TowerAlarm", { { TEXT("tower_alarm") } } }, { "TankCrack", { { TEXT("tank_crack") } } }, { "TankCritical", { { TEXT("tank_crack"), 1.f, .9f } } }, { "TankBurst", { { TEXT("tank_burst") } } },
 			{ "XpPickup", { { TEXT("xp_small") } } }, { "XpLarge", { { TEXT("xp_large") } } },
@@ -142,7 +158,7 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
 	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
 	if (Event == "PinballFire") BumperStep = 0;
-	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f } }; // the music steps back this long
+	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f } }; // the music steps back this long
 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
 }
 
