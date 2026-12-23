@@ -2,13 +2,20 @@
 
 **Files to fetch, not to merge.** Everything here is made by the game's own export scripts from the `.blend` files in `art`, so the PC can import it without Blender. Once it's imported, this branch can go.
 
-There are three packages. Each has an `ArtCache` with the folders of `Game/ArtCache`, which Git ignores everywhere else, so you can take them one after the other.
+Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ignores everywhere else, so you can take them one after the other.
 
 | Package | What | Size |
 |---|---|---:|
 | `ArtCache` | Gurgle, Glare, Whistler with his lifeguards, and the newer surfers | 213 MB |
 | `max-volume/ArtCache` | Max Volume. **Apply his patch before the import** | 34 MB |
 | `merged-towers/ArtCache` | All twelve merged towers, already baked | 695 MB |
+| `weapons/ArtCache` | The evolutions, weapon merges, effect charms, enemy karts, finds, the giant scoop, and weapons 5 to 8. **Apply the patch before you bake** | 642 MB |
+| `enemies/ArtCache` | The ten newest enemies, with everything they throw, build and lose | 264 MB |
+| `auntie-ouch/ArtCache` | Auntie Ouch, her children, Big Sister, the beanbag and the hop | 66 MB |
+| `animals/ArtCache` | Vulture, heron, beaver, tumbleweed and gopher, already baked | 6 MB |
+| `finale` | `finale-baked.zip`, the same file as in the Library | 67 MB |
+
+**The patches build on `next` and on each other. Apply them in this order,** and leave out what's already in: `max-volume/import.patch`, `merged-towers/lighter-versions.patch`, `weapons/smaller-picture.patch`, `enemies/import.patch`, `auntie-ouch/import.patch`.
 
 Nothing here starts Blender. The import lines start Unreal.
 
@@ -64,6 +71,69 @@ Copy-Item Game\Saved\merged-towers\ArtCache\* Game\ArtCache -Recurse -Force
 - **The patch fixes a mistake in `bake_merged.py`:** the lighter versions of the Frankenfridge had their parts up to 2.8 m away from where they belong, and those of Flume of Doom 14 cm. The files here are already right. The patch keeps it right the next time.
 - **Free Samples:** `BagReady` and `BagThrow` only move the drawer and its door. Played on the whole tower, they also show the ice and the sign SOLD OUT. His README says how to layer them. Nothing plays them yet.
 
+## 4. Evolutions, merges, effects, karts, finds and tricks
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/weapons
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\weapons\smaller-picture.patch
+Copy-Item Game\Saved\weapons\ArtCache\* Game\ArtCache -Recurse -Force
+```
+
+Then from `Game\Tools`:
+
+```
+.\Import-Weapons.ps1 -Step bake
+.\Import-Weapons.ps1 -Step import
+```
+
+- **Without the patch the bake makes a picture that no graphics card takes.** All movements lie in `props.exr`, one row for each frame. With everything in, that's 40,932 rows, and 16,384 is the most. The patch puts the pieces beside each other and keeps equal movements only once: 288 x 7,999. The shader and the C++ stay as they are, because `props.json` still says where each clip starts and the bones in the meshes are counted from the left edge.
+- **The 29 older weapon files aren't here,** because the PC exported them itself before 23 December, 19:14, and their art hasn't changed since. If the bake prints `missing` for one of them, say so and it gets added: `weapons`, `items`, `tornado-drift`, `bubble-blower`, `meteor-landing`, `fire-trail`, `loud-speakers`, `disco-ball`, `harpoon-chain`, `giant-octopus`, `inflatable-flamingo`, `surfer-actions`, `breaker-actions`, `ufo`, `crab-crew`, `whale`, `squashed-surfer`, `marks`, `splash`, `whale-signal`, `pinball`, `tsunami`, `surfer-super`, `ghost-cars`, `lightning-link`, `roof-tower`, `sunscreen-slick`, `saw-wheels`, `tower-babies`.
+- **The picture strips** for splashes, fire and lightning never need Blender: `.\Import-Art.ps1 -Only effects`.
+
+## 5. The ten newest enemies
+
+**First merge the newest commits of PR 108,** which know the tire roller and the balloon seller, and the art from PRs 127, 128, 130, 141 and 147. The hitchhiker's places on the cars come from there.
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/enemies
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\enemies\import.patch
+Copy-Item Game\Saved\enemies\ArtCache\* Game\ArtCache -Recurse -Force
+```
+
+- The patch adds two lines to `bake_props.py`, for the loose tire and the bursting balloons. PR 108 has them in `hooks.patch`, but that no longer fits `next` there.
+- Then `.\Import-Weapons.ps1 -Step bake`, which bakes the enemies too, and `.\Import-Enemies.ps1 -Step import`. Apply `smaller-picture.patch` before that, or the picture gets too high.
+
+## 6. Auntie Ouch
+
+**First merge PR 144,** because the import reads her moves from `art/urchin-tower`, and her code from PR 122.
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/auntie-ouch
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+git -c core.autocrlf=false apply --3way --ignore-whitespace Game\Saved\auntie-ouch\import.patch
+Copy-Item Game\Saved\auntie-ouch\ArtCache\* Game\ArtCache -Recurse -Force
+```
+
+- **This patch replaces the `Game/Tools` part of `docs/new-tower-code/auntie-ouch.patch`,** which conflicts with `next` in five files. Apply that one with `--exclude='Game/Tools/*'`.
+- Then `.\Import-Weapons.ps1 -Step bake`, `.\Import-Art.ps1 -Only round -NoBlender` and `.\Import-Weapons.ps1 -Step import`.
+
+## 7. Animals and the dam's finale
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/animals/ArtCache game-export/finale
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+Copy-Item Game\Saved\animals\ArtCache\* Game\ArtCache -Recurse -Force
+cd Game\Tools
+.\Import-Wildlife.ps1 -Step import
+.\Import-Finale.ps1 -Baked ..\Saved\finale\finale-baked.zip
+```
+
 ## What's in the first package
 
 | Folder | What | From |
@@ -76,14 +146,19 @@ Copy-Item Game\Saved\merged-towers\ArtCache\* Game\ArtCache -Recurse -Force
 
 The moves of Gurgle and Whistler aren't here: the import reads them from `moves.json` in `art`. Glare's moves are in `GlareAct.cpp`.
 
-Made with Blender 5.3.1 from `next` at `5be26f86`, scripts included, and Max Volume from PR 137.
+Made with Blender 5.3.1 and the scripts of `next`: packages 1 to 3 at `5be26f86`, the others at `2e21c4d9`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
 
 ## Checked
 
 Everything was loaded back in and compared with its `.blend`:
 
-- **The four towers:** same size, materials, UV maps and pictures for every part. Put together again from `pieces.json`, every joint sits where it does in the art. Every part that a move needs is there. A few lighter versions lost triangles that lay exactly on another one.
+- **The towers:** same size, materials, UV maps and pictures for every part. Put together again from `pieces.json`, every joint sits where it does in the art. Every part that a move needs is there. A few lighter versions lost triangles that lay exactly on another one.
 - **The merged towers:** all models with all their pieces, compared in 1 to 3 frames of every move. Size, surface and place match to 2.3 mm. The lighter versions follow the full ones. The two bag moves of Free Samples were left out of that.
 - **The lifeguards** went through `bake_props.py` with every move the game plays.
 
-**Not checked:** the import in Unreal, and the newer surfers next to their art.
+- **Weapons, enemies and animals:** 131 GLB files, every mesh in two frames of every clip. The full versions match to less than 0.1 mm. In a few fast clips that were made with 24 frames a second, up to 8 cm, because the game plays 30.
+- **The bake ran through** with all of it: weapons, reactions, what surfers wear, all enemies, animals. With the patch for the smaller picture, all 469 pieces move exactly as without it.
+- **The finale:** exported and baked again from today's art, every file in the zip came out the same.
+- **All five patches** apply one after the other on a clean `next`.
+
+**Not checked:** the import in Unreal, and the PowerShell lines on Windows.

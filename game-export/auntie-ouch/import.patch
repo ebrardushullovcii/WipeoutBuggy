@@ -1,0 +1,119 @@
+diff --git a/Game/Tools/Import-Art.ps1 b/Game/Tools/Import-Art.ps1
+index 1623f6de..8006e73a 100644
+--- a/Game/Tools/Import-Art.ps1
++++ b/Game/Tools/Import-Art.ps1
+@@ -68,7 +68,7 @@ if ($Only -in 'all', 'round') {
+   # One after the other: these files carry large textures and the PC has 16 GB.
+   $pieces = [ordered]@{ 'tower:WaterCannon' = 'water-cannon-upgrades\water-cannon-upgrades.blend'; 'tower:Freezer' = 'freezer\freezer.blend'
+     'tower:GiantFan' = 'giant-fan\giant-fan.blend'; 'tower:LightningTower' = 'lightning-tower\lightning-tower.blend'
+-    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; 'tower:LifeguardPost' = 'lifeguard-tower\lifeguard-tower.blend'; 'tower:MaxVolume' = 'speaker-tower\speaker-tower.blend'; tank = 'water-tank\water-tank.blend'
++    'tower:RampTower' = 'ramp-tower\ramp-tower.blend'; 'tower:Whirlpool' = 'whirlpool-tower\whirlpool-tower.blend'; 'tower:Lighthouse' = 'lighthouse-tower\lighthouse-tower.blend'; 'tower:LifeguardPost' = 'lifeguard-tower\lifeguard-tower.blend'; 'tower:MaxVolume' = 'speaker-tower\speaker-tower.blend'; 'tower:UrchinNursery' = 'urchin-tower\urchin-tower.blend'; tank = 'water-tank\water-tank.blend'
+     weapons = 'weapons-and-items\weapons.blend'; items = 'weapons-and-items\items.blend'; snowman = 'freezer\freezer.blend' }
+   foreach ($kind in $pieces.Keys) {
+     Write-Host "Exporting $kind from Blender..."
+diff --git a/Game/Tools/Import-Weapons.ps1 b/Game/Tools/Import-Weapons.ps1
+index 24128278..a7273a33 100644
+--- a/Game/Tools/Import-Weapons.ps1
++++ b/Game/Tools/Import-Weapons.ps1
+@@ -22,6 +22,13 @@ if ($Step -in 'all', 'export') {
+     Wait-Tool (Start-Tool $Blender @('-b', "$crew\lifeguards.blend", '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$crew\source\export.py") 'export-lifeguards')
+   }
+   $names | ForEach-Object { Copy-Item "$crew\$_.glb" $glb -Force }
++  # So do Auntie Ouch's children, her beanbag and the surfer who hops on one foot.
++  $kids = Join-Path $Art 'urchin-tower'; $names = 'urchin-small', 'urchin-sister', 'urchin-beanbag', 'urchin-seatbelt', 'surfer-hop'
++  $newest = (Get-Item "$kids\urchins.blend", "$kids\surfer-hop.blend" | Sort-Object LastWriteTime | Select-Object -Last 1).LastWriteTime
++  if ($names | Where-Object { -not (Test-Path "$kids\$_.glb") -or (Get-Item "$kids\$_.glb").LastWriteTime -lt $newest }) {
++    Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$kids\source\export.py") 'export-urchins')
++  }
++  $names | ForEach-Object { Copy-Item "$kids\$_.glb" $glb -Force }
+   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
+ }
+ if ($Step -in 'all', 'bake') {
+diff --git a/Game/Tools/bake_props.py b/Game/Tools/bake_props.py
+index fb639eee..8a05f6b7 100644
+--- a/Game/Tools/bake_props.py
++++ b/Game/Tools/bake_props.py
+@@ -41,6 +41,9 @@ PIECES = {
+     'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
+     'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW)),
+     'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
++    'urchin-small': dict(Urchin_Small=dict(root='Urchin', only=['Urchin_Small']), Urchin_Yellow=dict(root='Urchin', only=['Urchin_Yellow'])),
++    'urchin-sister': dict(Urchin_Sister=dict(root='UrchinSister', only=['Urchin_Sister'])),
++    'urchin-beanbag': dict(Urchin_Beanbag={}, Urchin_Beanbag_Popped={}), 'urchin-seatbelt': dict(Urchin_SeatBelt={}),
+     'tsunami': dict(FloWave=dict(lod=1, spots=['RideSpot_1', 'RideSpot_2', 'RideSpot_3', 'RideSpot_4']), TsunamiFlippers={}),
+     # WeaponFrostExhaust.cpp draws both snowmen itself. Once they are contagious, the ice bag goes and somebody else sits on the head.
+     'frost-exhaust': dict(Snowman_Cold=dict(root='Snowman'), Snowman_Host=dict(root='Snowman', hide=['bag'], spots=['head']), FrostCloud=dict(shadow=0), FrostCloud_Plain=dict(root='FrostCloud', but=['FrostCloud_Germs'], shadow=0), IceBlock=dict(shadow=0)),
+@@ -112,7 +115,7 @@ for on, file in (('', 'coast'), ('_Desert', 'desert'), ('_Dam', 'dam')):
+     PIECES['tire-' + file] = {'TireLoose' + on: dict(root='tire_loose_LOD0', clips=0)}
+     PIECES['pops-' + file] = {f'BalloonPop{i}' + on: dict(root=f'balloon_pop_{i}_LOD0', clips=0, shadow=0) for i in range(1, 9)}
+ PIECES['sleep'] = dict(Nightcap=dict(root='nightcap'), Zzz=dict(root='zzz', lod=1, shadow=0))
+-LOOPS = re.compile(r'Cap_Sleep|Hotel_Open|Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob')
++LOOPS = re.compile(r'Cap_Sleep|Hotel_Open|Swim|March|Spin|Idle|Loop|Float|Strain|Fly|Wave$|Dance|Rest|Party|Groove|Wait|Hold|Hover|Read|Walk|Flutter|StadiumWave|Peek|Sniffle|Scrub|Guard|Aerial_Drive|WetSocks_Drip|Grudge_Flap|ShowOff_Swing|Snacks_Swing|HotDog_Bob|Urchin_Waddle|Urchin_Sleep|Urchin_Ride')
+ ONCE = {'Flippers_Wave', 'Walkabout_Rise', 'Walkabout_Gulp', 'Walkabout_Leave'}
+ 
+ 
+diff --git a/Game/Tools/bake_reactions.py b/Game/Tools/bake_reactions.py
+index d2ffbc5e..83867e63 100644
+--- a/Game/Tools/bake_reactions.py
++++ b/Game/Tools/bake_reactions.py
+@@ -20,6 +20,9 @@ MORE['Surfer'] += ['surfer-achoo', 'surfer-mirror', 'surfer-robbed']
+ ONCE |= {'Surfer_Achoo', 'Surfer_Dazzled', 'Surfer_Robbed'}
+ # Slip and slide, Flamingo blender and Crab bombers
+ MORE['Surfer'] += ['surfer-bob', 'surfer-ballet', 'surfer-crab']
++# Auntie Ouch
++MORE['Surfer'] += ['surfer-hop']
++KEEPS_BOARD |= {'Surfer_Hop'}
+ # The other enemies drive karts of their own. All five drivers stand side by side in one file, each on his own skeleton. Where they have a board, it's part of the kart.
+ DRIVERS = dict(TowerBreaker='tower-breaker', CarHunter='car-hunter', KiteSurfer='kite-surfer', SmallSurfer='small-surfer', CrowdCarrier='crowd-carrier')
+ for kind in DRIVERS: MORE.setdefault(kind, []).append('enemy-karts')
+diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
+index 55b9526c..45db7c8b 100644
+--- a/Game/Tools/build_round.py
++++ b/Game/Tools/build_round.py
+@@ -195,7 +195,7 @@ def make_crowd():
+     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
+ 
+ 
+-TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'MaxVolume': 'speaker-tower'}  # and the folder in the art, if it comes with moves
++TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'MaxVolume': 'speaker-tower', 'UrchinNursery': 'urchin-tower'}  # and the folder in the art, if it comes with moves
+ 
+ 
+ def tower_mesh(src, dest, p, mats):
+@@ -256,6 +256,8 @@ def make_moves():
+                     if 'rotation_wxyz' in k: e['rot'] = [turn(v[1], v[2], v[3], v[0]) for v in even(k['rotation_wxyz'], s, fps, True)]
+                     if 'scale' in k: e['size'] = [[round(x, 4) for x in v] for v in even(k['scale'], s, fps, False)]
+                 moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=bool(c.get('hold', False)), events=c.get('events', {}), parts=parts)
++                for p in [p for p in parts if p.endswith(' (throne)')]:  # Auntie Ouch's last chair rocks in its own way
++                    other = parts.pop(p); moves[n + '_throne'] = {**moves[n], 'parts': {**parts, p[:-9]: other}}
+             done[tower] = dict(fps=fps, moves=moves)
+     data('tower_moves.json', done); say('moves', {k: len(v['moves']) for k, v in done.items()})
+ 
+diff --git a/Game/Tools/export_round.py b/Game/Tools/export_round.py
+index a43b2a00..93e3514f 100644
+--- a/Game/Tools/export_round.py
++++ b/Game/Tools/export_round.py
+@@ -111,7 +111,7 @@ def when():
+         found = {}; exec(compile(open(rules, encoding='utf8').read(), rules, 'exec'), found)
+         for a, b in legal:
+             for n in found['visible'](a, b): out.setdefault(n, []).append(f'{a}{b}')
+-    if name in ('RampTower', 'LifeguardPost', 'MaxVolume'):
++    if name in ('RampTower', 'LifeguardPost', 'MaxVolume', 'UrchinNursery'):
+         t = json.load(open(table, encoding='utf8')); out = {n: [] for n in [*t['parts'], *(t['extras'] if name == 'MaxVolume' else ())]}  # his cassette, sweatband and drop of sweat come along as loose pieces
+         for mix, on in t['visible'].items():
+             for n in on: out[n].append(mix.replace(',', ''))
+@@ -150,12 +150,12 @@ SPIN = {  # axis and degrees per second, from the moving parts tables of the two
+ if kind.startswith('tower:') or kind == 'tank':
+     ROLE = {'02 • Slew carriage [Z]': 'yaw', 'RT_Tilt_X': 'pitch', 'Core_Penguin_Yaw': 'yaw', 'Core_Gimbal_Pitch': 'pitch', 'B3_Flipper_Heave': 'heave', 'GF_Yaw': 'yaw', 'GF_Tilt': 'pitch', 'LW_Head': 'yaw'}
+     todo = [o for o in objects if o.type == 'MESH' or o.name == 'RT_Tilt_X' or (o.type == 'EMPTY' and o.name in shows)]; done = set()
+-    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost', 'MaxVolume') else {}
++    lods = lighter() if name in ('RampTower', 'Decoy', 'Whirlpool', 'LifeguardPost', 'MaxVolume', 'UrchinNursery') else {}
+     if lods:
+         # Shapes to bump into. Blocks are written as points, the ramp as a mesh.
+-        solid = [o for o in todo if o.get('collision')]; todo = [o for o in todo if o.name in shows]
++        solid = [o for o in todo if o.get('collision') or '_Col_' in o.name]; todo = [o for o in todo if o.name in shows]
+         for o in solid:
+-            m = world(o); pts = [m @ v.co for v in o.data.vertices]; mesh = o['collision'] == 'mesh'
++            m = world(o); pts = [m @ v.co for v in o.data.vertices]; mesh = o.get('collision') == 'mesh'
+             pieces.append(dict(name=slug(o.name), module='', solid=[] if mesh else [[round(v.x * 100, 2), round(-v.y * 100, 2), round(v.z * 100, 2)] for v in pts]))
+             while o.data.materials and len(o.data.materials) > 1: o.data.materials.pop()
+             write_flat(slug(o.name), o, m)
