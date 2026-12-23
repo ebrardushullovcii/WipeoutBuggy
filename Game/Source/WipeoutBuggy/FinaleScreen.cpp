@@ -1,4 +1,5 @@
 #include "FinaleScreen.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "DamFinale.h"
 #include "FinalePlan.h"
 #include "MenuScreens.h"
@@ -42,6 +43,7 @@ int32 SFinaleScreen::ButtonAt(FVector2f Mouse, FVector2f Window)
 
 int32 SFinaleScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_SFinaleScreen_OnPaint);
 	const ADamFinale* F = Of.Get();
 	const ARoundController* PC = F && F->GetRound() ? F->Player() : nullptr;
 	if (!PC || (PC->Menu() && PC->Menu()->IsOpen())) return Layer;

@@ -1,4 +1,5 @@
 #include "Leaves.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -68,6 +69,7 @@ void ALeaves::Burst(const FVector& At, const FVector& Along, int32 Count, bool b
 
 void ALeaves::Tick(float Dt)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(WB_ALeaves_Tick);
 	Super::Tick(Dt);
 	const float Now = GetWorld()->GetTimeSeconds();
 	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
