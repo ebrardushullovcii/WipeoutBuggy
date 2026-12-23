@@ -43,7 +43,7 @@ A minimap shows the crowds, and arrows on the edge of the screen point to danger
 
 - Fun, bouncy arcade driving over big hills.
 - **Moves:** boost, drift and air tricks. Landing tricks fills your boost, and bigger tricks fill more.
-- **Speed:** 76 km/h without boost feels right. Boost goes up to about 95 km/h and fills slowly enough that you don't always have it.
+- **Speed:** 76 km/h without boost feels right for a well upgraded car. Boost goes up to about 95 km/h and fills slowly enough that you don't always have it. A new car is slower, see [Cars](#cars).
 - **Space** is the brake. With steering it drifts, which also slows you down a bit. While you hold it, you can swing from a drift on one side straight into one on the other.
 - **In the air:** W and S flip the car forward and backward, like in Hill Climb Racing. The longer you hold, the more it turns. A and D steer it slightly, and Space does nothing.
 - **Never stuck:** nothing low stops the car, and if it gets caught anyway, the game frees it by itself.
@@ -139,7 +139,7 @@ Each car has its own starting weapon, handling, favorite ground, tower bonus and
 | Tow truck | Heavy, drags crowds | Harpoon chain |
 | Ice cream truck | Music attracts surfers | Loud speakers |
 
-**Garage:** spend points on engine, suspension, tires and armor. Each level is a small improvement, so the weapons you find are still what make you powerful.
+**Garage:** spend points on engine, suspension, tires and armor. The driving from the first test versions is how a car feels late in the game, after good upgrades. A new car is clearly weaker, so you feel every upgrade, but it's still fun from the first minute. The weapons you find are still what make you powerful.
 
 ## Drivers
 
@@ -238,11 +238,11 @@ By default surfers go for the water tank and towers. Attack them and they can tu
 
 **Types**
 
-- **Basic surfers:** big crowds. Their boards change with the map: surf, sand or snow.
+- **Basic surfers:** big, mixed crowds, with about six looks and the same strength. Their boards change with the map: surf, sand or snow.
 - **Tower breakers:** ignore you and knock out towers
-- **Car hunters:** fast, and only chase you
-- **Flyers:** kite surfers who skip the roads
-- **Crowd carriers:** burst into lots of small surfers
+- **Car hunters:** knights with sandcastle buckets as helmets, riding furious geese. Fast, and only chase you
+- **Flyers:** kite surfers hanging from their kite by their underpants. They skip the roads
+- **Crowd carriers:** nine small surfers in one coat, pretending to be an adult until they burst out
 
 **Bosses**
 
