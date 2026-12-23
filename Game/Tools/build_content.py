@@ -3,7 +3,7 @@
 Stages (environment variable WB_STAGES, comma separated): materials, plants, car, driver, meshes, crowd, round, screens, sounds, map
 Imported assets are never edited by hand: change this script or map_settings.json and run it again.
 """
-import hashlib, json, math, os, re, traceback
+import hashlib, json, math, os, re, shutil, traceback
 import unreal as ue
 
 ROOT = ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())
@@ -385,18 +385,42 @@ def make_car():
     say('car', len(EAL.list_assets(CAR)))
 
 
+def make_cars():
+    """Every car besides the buggy. All parts of a car share the materials that came in with its Look mesh."""
+    root = os.path.join(CACHE, 'cars')
+    for car in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+        os.makedirs(os.path.join(ROOT, 'Content', 'Data', 'cars'), exist_ok=True); shutil.copy(os.path.join(root, car, 'car.json'), os.path.join(ROOT, 'Content', 'Data', 'cars', car + '.json'))  # where weapons go
+        dest = f'/Game/Art/Cars/{car}'; made = import_meshes(f'cars/{car}', dest); looks = {}
+        for slot in made['Look'].static_materials: looks[str(slot.material_slot_name)] = slot.material_interface
+        for name, mesh in made.items():
+            if name == 'Look': continue
+            for i, slot in enumerate(mesh.static_materials):
+                look = looks.get(str(slot.material_slot_name))
+                if look: mesh.set_material(i, look)
+                else: ue.log_warning(f'WB: {car} {name} has no material for {slot.material_slot_name}')
+            nanite(mesh, False, True)
+        say('cars', car, len(made), 'meshes', list(looks))
+
+
 def make_driver():
+    make_person('driver', 'Driver', DRIVER, 'Nitro_Drive')
+    make_person('rider', 'Rider', '/Game/Art/Rider', 'Nana_Ride')
+
+
+def make_person(folder, file, dest, clip):
     # Skeleton, mesh and animation refer to each other, so they are imported in place rather than moved.
-    if EAL.does_directory_exist(DRIVER): EAL.delete_directory(DRIVER)
-    import_files([os.path.join(CACHE, 'driver', 'Driver.glb')], DRIVER)
+    src = os.path.join(CACHE, folder, file + '.glb')
+    if not os.path.exists(src): return ue.log_warning(f'WB: {file}.glb is missing')
+    if EAL.does_directory_exist(dest): EAL.delete_directory(dest)
+    import_files([src], dest)
     found = {}
-    for p in EAL.list_assets(DRIVER, recursive=True):
+    for p in EAL.list_assets(dest, recursive=True):
         found.setdefault(str(EAL.find_asset_data(p).asset_class_path.asset_name), []).append(p.split('.')[0])
-    say('driver files', found)
-    for kind, name in (('SkeletalMesh', 'Driver'), ('AnimSequence', 'Nitro_Drive')):
-        if found[kind][0] != f'{DRIVER}/{name}': EAL.rename_asset(found[kind][0], f'{DRIVER}/{name}')
-    mesh = EAL.load_asset(f'{DRIVER}/Driver')
-    if not mesh.get_editor_property('skeleton'): raise RuntimeError('the driver has no skeleton')
+    say(folder, 'files', {k: len(v) for k, v in found.items()})
+    for kind, name in (('SkeletalMesh', file), ('AnimSequence', clip)):
+        if found[kind][0] != f'{dest}/{name}': EAL.rename_asset(found[kind][0], f'{dest}/{name}')
+    mesh = EAL.load_asset(f'{dest}/{file}')
+    if not mesh.get_editor_property('skeleton'): raise RuntimeError(f'the {folder} has no skeleton')
 
 
 MESH_RECIPE = 5  # raise this when the import settings below change
@@ -607,7 +631,7 @@ def make_map():
 
 
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_round.py'), encoding='utf8').read(), 'build_round.py', 'exec'))
-for stage, fn in (('materials', make_materials), ('plants', make_plants), ('car', make_car), ('driver', make_driver), ('meshes', make_meshes), *ROUND_STAGES, ('map', make_map)):
+for stage, fn in (('materials', make_materials), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('meshes', make_meshes), *ROUND_STAGES, ('map', make_map)):
     if stage not in STAGES: continue
     try:
         fn()

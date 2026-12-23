@@ -34,7 +34,7 @@ for n,(f,p,z) in MORE.items():
 P[PART].parent=None;P[PART].location=SPOT;P[PART].rotation_euler.z=radians(TURN)
 for n,o in list(W.items())+list(P.items()):
  if o not in keepW and o not in keepP:D.objects.remove(o,do_unlink=True)
-W={o.name:o for o in keepW};rig=next(o for o in keepP if o.type=='ARMATURE');ARMS=bool(os.getenv('ARMS'));[setattr(o,'hide_render',True) for o in keepP if 'HitchArms' in o.name and not ARMS];body=[o for o in keepP if o.type=='MESH' and '_LOD' not in o.name and (ARMS or 'HitchArms' not in o.name)];[setattr(o,'hide_render',True) for o in keepP if '_LOD' in o.name]
+W={o.name:o for o in keepW};rig=next(o for o in keepP if o.type=='ARMATURE');ARMS=bool(os.getenv('ARMS'));[setattr(o,'hide_render',True) for o in keepP if 'HitchArms' in o.name and not ARMS];NOARMS=bool(os.getenv('NOARMS'));[setattr(o,'hide_render',True) for o in keepP if 'Arms' in o.name and NOARMS];body=[o for o in keepP if o.type=='MESH' and '_LOD' not in o.name and (ARMS or 'HitchArms' not in o.name) and not (NOARMS and 'Arms' in o.name)];[setattr(o,'hide_render',True) for o in keepP if '_LOD' in o.name]
 C=load(ART+'/hero-buggy/buggy.blend',['HERO BUGGY'])
 with D.libraries.load(ART+'/drivers/nana-nitro/nana-nitro.blend') as (x,y):y.objects=x.objects;y.actions=[n for n in x.actions if 'Seated' in n]
 for o in y.objects:S.collection.objects.link(o)

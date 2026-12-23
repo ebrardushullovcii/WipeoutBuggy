@@ -29,7 +29,7 @@ def marker(n,p,theta=pi/2,**fields):
 def trace(n,q,**fields):
  if n not in game.objects:cu=db.curves.new(n,'CURVE');cu.dimensions='3D';game.objects.link(db.objects.new(n,cu))
  o=marker(n,(0,0,0),**fields);o.data.splines.clear();sp=o.data.splines.new('POLY');sp.points.add(len(q)-1);sp.points.foreach_set('co',np.c_[q,np.ones(len(q))].astype('f').ravel());return o
-SOLID=('Lake house','Roof','Buoy kicker','Stranded barge','Dam bridge','LOCK','Race post','Arch • gate')
+SOLID=('Lake house','Roof','Buoy kicker','Stranded barge','Dam bridge','Gate leg','LOCK','Race post','Arch • gate')
 def obj(n,me,c,p,ang=0):
  o=db.objects.new(n,me);cols[c].objects.link(o);o.location=p;o.rotation_euler.z=ang
  if c in (3,4,6,7) and me:o['solid']=int(n.startswith(SOLID))
@@ -68,6 +68,9 @@ for n,x,y,z,t,up in put:
  if n not in made:p,f,c=shapes[n];o=mesh(n,p,f,rgb(c));made[n]=o.data
  else:o=obj(n,made[n],6,(0,0,0))
  o.location=(x,y,z);o.rotation_euler=Matrix(parts.matrix(t,up).tolist()).to_euler()
+for x,y,g in parts.gate_legs(plan):                                    # posts of the raised sluice gates; the gate itself hangs above every car
+ v,f,c=parts.foot(x,y,42.8,72);mesh('Gate leg',v,f,orange)
+for x,y,g in plan['gates']:box('Sluice gate • float',(x-14.1*sin(radians(g)),y+14.1*cos(radians(g)),61.5),(46,1.2,17),orange,6,radians(g))
 box('Garage frame',(0,0,36),(21,28,2),navy,12);drum('Tank base',(0,0,37),11.8,18,teal,12,16);drum('Tank crown',(0,0,55),12,3,orange,12,16,.74)
 for z in (38,52):drum('Tank band',(0,0,z),12,1.2,cream,12,16)
 # ---- The coast's markers, moved to the dam

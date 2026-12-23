@@ -393,7 +393,7 @@ export class Round {
   pickUp() {
     const c = this.car, r = c.s.PickupRadius**2, t = this.t; let n = 0;
     for (const p of this.drops) { if (D2(p, c) < r) { this.xp += p.xp; this.stats.xpDrop += p.xp; this.stats.dropsTaken++; } else if (p.until > t) this.drops[n++] = p; else this.stats.xpLost += p.xp; } this.drops.length = n;
-    n = 0; for (const p of this.chests) { if (D2(p, c) < 25 && t >= c.busyUntil) { if (p.jump && this.rand() > 0.45 + 0.5*this.skill()) { c.busyUntil = t + 4; this.chests[n++] = p; continue; } this.stats.chests++; this.brain.pickLoot(this); } else if (p.until > t) this.chests[n++] = p; } this.chests.length = n;
+    n = 0; for (const p of this.chests) { if (D2(p, c) < 25 && t >= c.busyUntil) { if (p.jump && this.rand() > (this.o.jumps ?? 0.45 + 0.5*this.skill())) { c.busyUntil = t + 4; this.chests[n++] = p; continue; } this.stats.chests++; this.brain.pickLoot(this); } else if (p.until > t) this.chests[n++] = p; } this.chests.length = n;
   }
   garage() { const c = this.car; if (this.t >= c.repairReady && dist(c, this.map.tank) < 6) { c.busyUntil = this.t + this.R.RepairSeconds * c.base.RepairTime; c.repairReady = c.busyUntil + this.R.RepairCooldown; c.hp = c.max; c.goal = null; this.stats.repairs++; } }
   // ---------- one step ----------
@@ -413,15 +413,17 @@ export class Round {
     up('view', n); up('close', close); up('xp', this.drops.length); up('xpView', this.drops.filter(seen).length); up('towers', this.towers.length); up('towersView', this.towers.filter(seen).length); up('towerTornadoes', this.tornadoes.length); up('chests', this.chests.length); const z = {}; for (const o of this.zones) z[o.w] = (z[o.w] ?? 0) + 1; for (const [w, v] of Object.entries(z)) up('piece ' + w, v);
   }
   clear() { return !this.queue.length && !this.enemies.length; }
+  // On maps with EndBossEndsRound the last wave is over when the final boss falls, even with surfers left. Not in endless mode.
+  crowned() { return this.map.info.EndBossEndsRound && !this.queue.some(q => this.d.enemy[q.type].Kind === 'Boss') && !this.enemies.some(e => e.boss); }
   play(extraWaves = 0) {
     const last = this.d.wave_scaling.filter(w => w.Mode === this.mode).length;
     this.brain.between?.(this);
     for (let n = 1; n <= last + extraWaves; n++) {
       const t0 = this.t, tank0 = this.tank, xp0 = this.stats.xpKill + this.stats.xpDrop, car0 = this.stats.car, tw0 = this.stats.tower, k0 = this.stats.kills, hits0 = this.stats.carHits; this.stats.peak = 0; this.stats.most = {}; const earn0 = this.towers.map(t => [t, t.earned, t.a + t.b]);
       if (this.o.give?.wave === n) { for (const w of this.o.give.drop ?? []) delete this.car.weapons[w]; Object.assign(this.car.weapons, this.o.give.weapons); this.refreshCar(); }
-      this.startWave(n); while (!this.over && !this.clear()) { this.step(); if (this.t - t0 > 400) { this.over = 'stuck'; } }
+      this.startWave(n); while (!this.over && !this.clear() && !(n === last && this.crowned())) { this.step(); if (this.t - t0 > 400) { this.over = 'stuck'; } }
       this.stats.waves.push({n, sec: this.t - t0, tankLost: tank0 - Math.max(0, this.tank), xp: this.stats.xpKill + this.stats.xpDrop - xp0, car: this.stats.car - car0, tower: this.stats.tower - tw0, kills: this.stats.kills - k0, peak: this.stats.peak, carHits: this.stats.carHits - hits0, towers: this.towers.length, top: Math.max(0, ...this.towers.map(t => Math.max(t.a, t.b))), tank: this.tank, hp: this.car.hp, earned: earn0.map(([t, e, u]) => [u, t.earned - e]), most: this.stats.most, pairs: this.pairs(), own: {...this.car.weapons}, supers: this.d.super_weapons.filter(s => this.car.weapons[s.Name]).length});
-      if (this.over) break; if (n === last) this.won = true;
+      if (this.over) break; if (n === last) { this.won = true; this.queue = []; this.enemies = []; }
       for (let i = 0; i < 8/DT; i++) this.step(); // collects leftovers, then starts the next wave
       this.brain.between?.(this); if (this.over) break;
     }

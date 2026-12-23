@@ -13,8 +13,51 @@ float UEngineSound::Noise()
 	return (int32)Seed / 2147483648.f;
 }
 
+float UEngineSound::Recorded(const FCarVoice& V)
+{
+	// All three loops run at the same number of explosions per second, so they never beat against each other.
+	const float Fires = V.Fires(SmRpm);
+	const float A = FMath::Clamp((SmRpm - V.From[0]) / (V.To[0] - V.From[0]), 0.f, 1.f), B = FMath::Clamp((SmRpm - V.From[1]) / (V.To[1] - V.From[1]), 0.f, 1.f);
+	const float Part[3] = { FMath::Sqrt(1.f - A), FMath::Sqrt(A * (1.f - B)), FMath::Sqrt(B) };
+	float X = 0.f;
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const FSoundClip& C = V.Loops[i];
+		LoopAt[i] = FMath::Fmod(LoopAt[i] + Fires / V.Fires(V.LoopRpm[i]) * C.Rate / Rate, (double)C.Samples.Num());
+		if (Part[i] > 0.001f) X += C.Loop(LoopAt[i]) * Part[i];
+	}
+	if (PassCount++ % 32 == 0) PassK = 1.f - FMath::Exp(-2.f * PI * V.LowPassNoGas * FMath::Pow(V.LowPassGas / V.LowPassNoGas, SmLoad) / Rate);
+	PassA += (X * FMath::Lerp(V.VolumeNoGas, 1.f, SmLoad) - PassA) * PassK;
+	PassB += (PassA - PassB) * PassK;
+	float Y = PassB;
+	LoopAt[3] = FMath::Fmod(LoopAt[3] + V.Boost.Rate / Rate, (double)V.Boost.Samples.Num());
+	if (SmBoost > 0.002f) Y += V.Boost.Loop(LoopAt[3]) * SmBoost;
+	for (int32 i = Playing.Num() - 1; i >= 0; --i)
+	{
+		FPlaying& P = Playing[i];
+		if (P.At >= P.Clip->Samples.Num() - 1) { Playing.RemoveAtSwap(i, EAllowShrinking::No); continue; }
+		Y += P.Clip->Loop(P.At) * P.Loud;
+		P.At += P.Clip->Rate / Rate;
+	}
+	return Y;
+}
+
 int32 UEngineSound::OnGenerateAudio(float* Out, int32 Num)
 {
+	FScopeLock Lock(&VoiceGuard);
+	const FCarVoice* V = Voice.Get();
+	const auto Begin = [&](int32 Kind, float Loud)
+	{
+		if (!V || V->Cues[Kind].IsEmpty()) return;
+		Playing.RemoveAll([Kind](const FPlaying& P) { return P.Kind == Kind && P.At < 2000.0; }); // never the same thing twice at once
+		Seed = Seed * 1664525u + 1013904223u;
+		if (Playing.Num() < 8) Playing.Add({ &V->Cues[Kind][(Seed >> 16) % V->Cues[Kind].Num()], 0.0, Loud, Kind });
+	};
+	TPair<int32, float> Next;
+	while (Cues.Dequeue(Next)) Begin(Next.Key, Next.Value);
+	const bool bBoostNow = Boost.load() > 0.5f;
+	if (bBoostNow && !bBoosted) Begin(FCarVoice::BoostStart, 1.f);
+	bBoosted = bBoostNow;
 	const float Hit = Thump.exchange(0.f);
 	if (Hit > 0.f) { ThumpEnv = FMath::Max(ThumpEnv, Hit); ThumpPhase = 0.f; }
 	const float Ding = Chime.exchange(0.f);
@@ -31,14 +74,14 @@ int32 UEngineSound::OnGenerateAudio(float* Out, int32 Num)
 		SmSplash += (Splash.load() - SmSplash) * S;
 
 		// A flat four with a slightly uneven beat, softened so it can run for hours without nagging.
-		const float Hz = 34.f + SmRpm * 92.f + SmBoost * 16.f;
+		const float Hz = (34.f + SmRpm * 92.f + SmBoost * 16.f) * Pitch.load();
 		Phase += Hz / Rate;
 		if (Phase >= 2.f) Phase -= 2.f;
 		const float P = Phase * 2.f * PI;
 		float Eng = FMath::Sin(P) * 0.55f + FMath::Sin(P * 2.f + 0.4f) * 0.34f + FMath::Sin(P * 0.5f) * 0.3f + FMath::Sin(P * 3.f) * (0.08f + 0.2f * SmLoad);
 		Eng = FMath::Tanh(Eng * (1.2f + 1.8f * SmLoad));
 		LowA += (Eng - LowA) * FMath::Min((420.f + 1500.f * SmLoad + 700.f * SmRpm) * 6.28f / Rate, 0.9f);
-		float Mix = LowA * (0.11f + 0.10f * SmLoad);
+		float Mix = V ? 0.f : LowA * (0.11f + 0.10f * SmLoad);
 
 		const float N = Noise();
 		LowB += (N - LowB) * 0.24f;           // boost roar
@@ -47,7 +90,7 @@ int32 UEngineSound::OnGenerateAudio(float* Out, int32 Num)
 		LowE += (N - LowE) * 0.12f;           // splash
 		Whine += (260.f + 540.f * SmBoost + 120.f * SmRpm) / Rate;
 		if (Whine >= 1.f) Whine -= 1.f;
-		Mix += SmBoost * (LowB * 0.34f + FMath::Sin(Whine * 2.f * PI) * 0.035f);
+		if (!V) Mix += SmBoost * (LowB * 0.34f + FMath::Sin(Whine * 2.f * PI) * 0.035f);
 		Mix += SmWind * LowC * 0.55f;
 		Mix += SmSkid * (LowD - LowB) * 0.26f;
 		Mix += SmSplash * LowE * 0.5f;
@@ -68,7 +111,8 @@ int32 UEngineSound::OnGenerateAudio(float* Out, int32 Num)
 			Mix += (FMath::Sin(ChimePhase * 2.f * PI) + 0.3f * FMath::Sin(ChimePhase * 4.f * PI)) * 0.10f * ChimeEnv;
 			ChimeEnv *= FMath::Exp(-4.5f / Rate);
 		}
-		Out[i] = FMath::Tanh(Mix * 1.15f) * Volume;
+		// The recordings are as loud as the buggy is in a round, where its engine is turned down to 0.4.
+		Out[i] = V ? FMath::Clamp(FMath::Tanh(Mix * 1.15f) + Recorded(*V) * 2.5f, -1.5f, 1.5f) * Volume : FMath::Tanh(Mix * 1.15f) * Volume;
 	}
 	return Num;
 }

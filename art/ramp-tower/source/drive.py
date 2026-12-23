@@ -5,22 +5,9 @@ from math import *
 H=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[H,H+'/../../map-coast/source'];sys.dont_write_bytecode=True
 import roam,ramp
 kind=sys.argv[1];SPEEDS=[float(a) for a in sys.argv[2:]] or [60,75,95];os.makedirs(H+'/work',exist_ok=True)
-def world():
- T=[];I=[];xs=np.r_[np.arange(-6.6,6.61,.3)];ys=np.arange(-7.2,7.21,.2)
- Z=np.array([[ramp.height(x,y,kind)-(0 if ramp.height(x,y,kind)>0 else .05) for x in xs] for y in ys])
- P=lambda j,i:(xs[i],ys[j],Z[j,i])
- for j in range(len(ys)-1):
-  for i in range(len(xs)-1):T+=[(P(j,i),P(j,i+1),P(j+1,i+1)),(P(j,i),P(j+1,i+1),P(j+1,i))]
- I+=[0]*len(T);g=ramp.guide()
- for s in(1,-1):                                         # guides, up to the knees
-  n=len(g);q=[(x*s,y) for x,y in g]
-  for i in range(n):a,b=q[i],q[(i+1)%n];T+=[((*a,-.3),(*b,-.3),(*b,2.4)),((*a,-.3),(*b,2.4),(*a,2.4))]
-  I+=[1 if s>0 else 2]*(2*n)
- for x0,x1,y0,y1 in[(-3.,3.,-1.7,1.7)]:                  # her belly
-  T+=[((x0,y0,7.8),(x1,y0,7.8),(x1,y1,7.8)),((x0,y0,7.8),(x1,y1,7.8),(x0,y1,7.8)),((x0,y0,7.8),(x1,y0,7.8),(x1,y0,12.)),((x0,y0,7.8),(x1,y0,12.),(x0,y0,12.))];I+=[3]*4
- gx=np.arange(-150.,151.,10.);p=H+'/work/world-%s.npz'%kind
- np.savez(p,tri=np.array(T,'f4'),id=np.array(I,'i4'),names=np.array(['ramp','guide left','guide right','belly']),gx=gx,gy=gx,H=np.zeros((len(gx),len(gx)))+1.)
- return p
+def world():                                                 # exactly the shapes the game gets
+ z=np.load(H+'/work/collision.npz');names=[('S1_Col_Ramp' if kind=='springy' else 'KK_Col_Ramp')]+[n for n in z.files if 'Ramp' not in n];T=[z[n] for n in names];I=[np.full(len(t),i,'i4') for i,t in enumerate(T)]
+ gx=np.arange(-150.,151.,10.);p=H+'/work/world-%s.npz'%kind;np.savez(p,tri=np.concatenate(T),id=np.concatenate(I),names=np.array(names),gx=gx,gy=gx,H=np.zeros((len(gx),len(gx)))+1.);return p
 def lift(p):
  z=dict(np.load(p));z['tri'][:,:,2]+=1.;np.savez(p,**z);return roam.load(p)   # ground at 1 m, so nothing counts as sea
 w=lift(world());A=roam.args(w)
@@ -46,3 +33,15 @@ for v in SPEEDS:
  print('   ',out['crooked'][int(v)]);bad=R[R[:,2]>0]
  if len(bad):print('    stops (angle, offset):',sorted({(int(a),float(b)) for a,b in bad[:,:2]}))
 json.dump(out,open(H+'/work/drive-%s.json'%kind,'w'),indent=1)
+# how high the monster truck's roof gets at every metre, for check.py: plain cab, and with the tallest weapons on it
+R={}
+for name,pts in(('plain',[(-2.86,2.0),(-.9,3.04),(1.2,3.04),(2.86,1.7)]),('weapons',[(-1.2,4.05),(1.0,4.05)])):
+ env={}
+ for v in(60,75,95):
+  r,tr,_=go(v,0,0);y=tr[:,1];z=tr[:,2]-1
+  for i in range(1,len(tr)-1):
+   if abs(y[i])>16 or y[i+1]==y[i-1]:continue
+   a=atan2(z[i+1]-z[i-1],y[i+1]-y[i-1])
+   for l,h in pts:k=round((y[i]+l*cos(a)-h*sin(a))*2)/2;env[k]=max(env.get(k,0),round(float(z[i]+l*sin(a)+h*cos(a)),2))
+ R[name]=sorted(env.items())
+json.dump(R,open(H+'/work/roof-%s.json'%kind,'w'))

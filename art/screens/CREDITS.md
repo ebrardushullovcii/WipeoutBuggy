@@ -19,4 +19,3 @@ CC BY 3.0 also allows commercial use, but the game must then show this credit: "
 | `car-tow-truck.png` | tow-truck | delapouite |
 | `laser-headlights.png` | laser-blast | lorc |
 | `meteor-shower.png` | fragmented-meteor | lorc |
-| `tower-decoy.png` | target-dummy | lorc |

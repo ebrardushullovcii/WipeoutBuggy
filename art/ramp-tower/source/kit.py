@@ -6,7 +6,7 @@ from math import *
 SRC=os.path.dirname(os.path.abspath(__file__));D=os.path.dirname(SRC);sys.path.insert(0,SRC);sys.dont_write_bytecode=True
 from tiles import *
 X=V((1,0,0));Y=V((0,1,0));Z=V((0,0,1));F=-Y;O=V((0,0,0))
-T={n:i for i,n in enumerate(NAMES)};globals().update(T);GLOWS={T[n] for n in GLOW}
+T={n:i for i,n in enumerate(NAMES)};globals().update(T);leg_=T['leg'];GLOWS={T[n] for n in GLOW}
 class G:XF=None;vs=[];fs=[];uvs=[];sm=[];mi=[];sub=None
 P={};MATS=[]
 def materials():
@@ -138,6 +138,9 @@ def starpoly(R,r,k=5):return [((R if i%2==0 else r)*sin(-pi*i/k),(R if i%2==0 el
 def ik(s,h,l1,l2,pole):
  "elbow position for a shoulder, a hand and two lengths, bent towards pole"
  s,h=V(s),V(h);d=h-s;L=min(d.length,(l1+l2)*.999);w=d.normalized();a=(l1*l1-l2*l2+L*L)/(2*L);q=V(pole)-s;q=(q-w*q.dot(w)).normalized();return s+w*a+q*sqrt(max(0,l1*l1-a*a))
+def aimed(o,d):
+ "turn a part so that its own Z runs from its pivot to its far end: point Z at something and stretch Z"
+ q=Z.rotation_difference(V(d).normalized());o.data.transform(q.inverted().to_matrix().to_4x4());o.rotation_mode='QUATERNION';o.rotation_quaternion=q;o['length']=V(d).length
 def tris(o):return sum(len(p.vertices)-2 for p in o.data.polygons)
 
 def onto(pts,off=0.):
