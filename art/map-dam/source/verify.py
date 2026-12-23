@@ -25,4 +25,17 @@ for p in doc['places']:
  if f not in cache:a,b,_=load(f);cache[f]=a[np.vstack(b)]
  m=np.array(p['matrix']);t=cache[f]@m[:3,:3].T+m[:3,3];T.append(t.astype('f4'));I.append(np.full(len(t),len(names),'i4'));names.append(title[f])
 np.savez('work/collision-game.npz',tri=np.vstack(T),id=np.concatenate(I),names=np.array(names),gx=np.arange(X0,X1+1.),gy=np.arange(Y0,Y1+1.),H=z,water=-50.)
-ours=np.load('work/collision.npz');print('Export checked:',len(M),'markers, of which',len(new),'new;',len(doc['meshes']),'meshes; roles',roles);print('ground kinds',kinds);print('solid things: plan',len(ours['names']),'game',len(names),' triangles',len(ours['tri']),sum(map(len,T)))
+ours=np.load('work/collision.npz')
+# every solid shape of the plan stands in the export: same name, same place, same size (the tank and the gate's arch aside; tree trunks come with the plants)
+import re
+def boxes(tri,ids,names):
+ out={}
+ for k,n in enumerate(names):
+  n=re.sub(r'\.\d+$','',str(n))
+  if n.startswith(('Tree trunk','Garage','Tank','Water_tank','Arch')):continue
+  t=tri[ids==k].reshape(-1,3);out.setdefault(n,[]).append((*t.min(0),*t.max(0)))
+ return {n:np.array(sorted(v)) for n,v in out.items()}
+A,B=boxes(ours['tri'],ours['id'],ours['names']),boxes(np.vstack(T),np.concatenate(I),names);assert A.keys()==B.keys(),A.keys()^B.keys()
+for n in A:assert A[n].shape==B[n].shape and abs(A[n]-B[n]).max()<.02,(n,A[n].shape,B[n].shape)
+print('Solid shapes compared:',sum(map(len,A.values())),'of',len(A),'kinds, all in place. Tree trunks from the plan:',sum(str(n)=='Tree trunk' for n in ours['names']),' plants in the export:',roles.get('plant',0))
+print('Export checked:',len(M),'markers, of which',len(new),'new;',len(doc['meshes']),'meshes; roles',roles);print('ground kinds',kinds);print('solid things: plan',len(ours['names']),'game',len(names),' triangles',len(ours['tri']),sum(map(len,T)))
