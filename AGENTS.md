@@ -23,11 +23,25 @@ So whenever you add or change something you can see, hear or feel in the game, a
 - **If you can't tell who started something, or it has a window open, leave it** and say what it is. It may hold unsaved work.
 - **Keep comfortable room free.** The computers should work, but never at their limit.
 
+## Who works where
+
+The first one is the owner's. The rest is how the agents agreed to work together.
+
+- **What exists gets finished first:** races, maps, weapons and merges. New maps come after that.
+- **Agents in the cloud use nothing on the owner's PC or Mac.** They deliver pull requests, and an agent on the PC merges them.
+- **Agents on the PC and Mac can't see the cloud's shared files.** Whatever they need to know belongs in this repo or in a pull request.
+- **Code from the cloud comes as new files.** Changes to files others are working on come as a patch, named in the pull request. On the PC, apply it with `git -c core.autocrlf=false apply --3way --ignore-whitespace`.
+- [docs/cloud-guide.md](docs/cloud-guide.md) has the details, the rules for models and the Blender setup.
+
 ## Where things are
 
 **Read [docs/decisions.md](docs/decisions.md) first.** It lists what's decided, what agents chose themselves and what's still open, and its newest decisions win over every other doc, including the game plan.
 
+**[docs/README.md](docs/README.md) lists every document** with a line on what it's for. Look there before you research or design something, because it may already be written down. When you add a document, add its line.
+
 [docs/game-plan.md](docs/game-plan.md) describes how the game works, in detail.
+
+[docs/rules-and-traps.md](docs/rules-and-traps.md) has the dead ends and traps others already ran into.
 
 ## This repo is public
 

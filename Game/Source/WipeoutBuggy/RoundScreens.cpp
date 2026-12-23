@@ -465,8 +465,8 @@ void SRoundScreens::CarCorner(const FPainter& P) const
 	if (T < 1.6f)
 	{
 		float Angle; const float Sc = Slam(T / .32f, Angle);
-		// Above the build button, so neither covers the other
-		const FPainter C = P.Group({ 34, H - 360 - 110 }, { 900, 110 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((1.6f - T) * 5.f, 0.f, 1.f));
+		// Above the signs for building and the trick, so nothing covers anything
+		const FPainter C = P.Group({ 34, H - 446 - 110 }, { 900, 110 }, Sc, Angle - 4.f, { 0, 1 }).Faded(FMath::Clamp((1.6f - T) * 5.f, 0.f, 1.f));
 		C.Text(Round->News.TrickText.ToUpper() + TEXT("!"), { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
 		if (T > .18f) C.Text(Round->News.TrickWorth, { 8, 76 }, EFont::Black, 40, Cream, EAlign::Left, 5);
 		P.Layer = C.Layer;
@@ -577,7 +577,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		float X = X0 + Dx * T, Y = Y0 + Dy * T;
 		if (Y > H - 330 && FMath::Abs(X - X0) < 330) X = X0 + (X <= X0 + 1 ? -250 : 330);
 		if (Y > H - 330 && X >= 590 && X < 710) X = 710; // clear of the boost bar
-		if (X < 590 && Y > H - 450) Y = H - 450;
+		if (X < 590 && Y > H - 540) Y = H - 540; // clear of the signs for building and the trick
 		if (X > W - 600 && Y > H - 370) Y = H - 370;
 		if (Y <= Tp + 1 && FMath::Abs(X - X0) < 430) X = X0 + (X <= X0 ? -430 : 430);
 		if (X > W - 420 && Y < 430) Y = 430;
@@ -602,7 +602,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 const TCHAR* SRoundScreens::EnemyIcon(FName Enemy)
 {
 	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") }, { "KiteCaptain", TEXT("enemy-boss-kite-captain") }, { "SharkRider", TEXT("enemy-boss-shark-rider") }, { "SurferKing", TEXT("enemy-boss-surfer-king") },
-		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-tough") }, { "SurferKitchen", TEXT("enemy-tough") }, { "WorriedMum", TEXT("enemy-mum") }, { "MelonDad", TEXT("enemy-melon-dad") }, { "Twins", TEXT("enemy-twins") }, { "Builder", TEXT("enemy-builder") }, { "Lullaby", TEXT("enemy-lullaby") }, { "Beachcomber", TEXT("enemy-beachcomber") }, { "Sneak", TEXT("enemy-sneak") }, { "Hitchhiker", TEXT("enemy-hitchhiker") } };
+		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-tough") }, { "SurferKitchen", TEXT("enemy-tough") }, { "WorriedMum", TEXT("enemy-mum") }, { "MelonDad", TEXT("enemy-melon-dad") }, { "Twins", TEXT("enemy-twins") }, { "Builder", TEXT("enemy-builder") }, { "Lullaby", TEXT("enemy-lullaby") }, { "Beachcomber", TEXT("enemy-beachcomber") }, { "Sneak", TEXT("enemy-sneak") }, { "Hitchhiker", TEXT("enemy-hitchhiker") }, { "TireRoller", TEXT("enemy-tire-roller") }, { "BalloonSeller", TEXT("enemy-balloon-seller") } };
 	const TCHAR* const* I = Icons.Find(Enemy);
 	if (!I) return TEXT("enemy-surfer");
 	// The giant stands in for bosses whose picture isn't there yet.

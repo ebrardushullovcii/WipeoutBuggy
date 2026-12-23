@@ -1,7 +1,8 @@
 """Rebuilds everything under /Game/Art and /Game/Maps from ArtCache. Run by Import-Art.ps1 inside the Unreal editor.
 
-Stages (environment variable WB_STAGES, comma separated): materials, thin, plants, car, cars, driver, drivers, meshes, crowd, round, screens, sounds, effects, map
-Imported assets are never edited by hand: change this script or map_settings.json and run it again.
+Stages (environment variable WB_STAGES, comma separated): materials, paint, thin, plants, car, cars, driver, drivers, meshes, crowd, round, screens, sounds, effects, map
+WB_MAP is the map to build, Coast if it isn't set. What differs from map_settings.json for a map is in Tools/maps/<name>.json.
+Imported assets are never edited by hand: change this script or the settings and run it again.
 """
 import hashlib, json, math, os, re, shutil, traceback
 import unreal as ue
@@ -10,11 +11,21 @@ ROOT = ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())
 CACHE = os.path.join(ROOT, 'ArtCache')
 STAGES = os.environ.get('WB_STAGES', 'materials,plants,car,driver,meshes,map').split(',')
 SETTINGS = json.load(open(os.path.join(ROOT, 'Tools', 'map_settings.json'), encoding='utf8'))
+USUAL = dict(SETTINGS['look'])  # the coast's, which shared things are made with, whatever map is built
+# Which map this is about. The coast keeps the places it always had, every other map has folders of its own.
+MAP = os.environ.get('WB_MAP') or 'Coast'
+_own = os.path.join(ROOT, 'Tools', 'maps', MAP + '.json')
+if os.path.exists(_own):
+    for _k, _v in json.load(open(_own, encoding='utf8')).items(): SETTINGS[_k] = {**SETTINGS[_k], **_v} if isinstance(SETTINGS.get(_k), dict) else _v
+elif MAP != 'Coast': raise RuntimeError(f'there is no Tools/maps/{MAP}.json')
+MAP_CACHE = os.path.join(CACHE, 'map' if MAP == 'Coast' else f'map-{MAP}')
+PLANT_CACHE = os.path.join(CACHE, 'plants' if MAP == 'Coast' else f'plants-{MAP}')
 EAL, MEL = ue.EditorAssetLibrary, ue.MaterialEditingLibrary
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 SM = ue.get_editor_subsystem(ue.StaticMeshEditorSubsystem)
-MATS, CAR, DRIVER, MESH = '/Game/Art/Materials', '/Game/Art/Car', '/Game/Art/Driver', '/Game/Art/Map'
-PLANTS = '/Game/Art/Plants'
+MATS, CAR, DRIVER, MESH = '/Game/Art/Materials', '/Game/Art/Car', '/Game/Art/Driver', '/Game/Art/Map' if MAP == 'Coast' else f'/Game/Art/Maps/{MAP}/Meshes'
+PAINT = MATS if MAP == 'Coast' else f'/Game/Art/Maps/{MAP}/Materials'  # what the map's own pieces are painted with
+PLANTS = '/Game/Art/Plants' if MAP == 'Coast' else f'/Game/Art/Maps/{MAP}/Plants'
 
 
 def say(*a): ue.log('WB: ' + ' '.join(str(x) for x in a))
@@ -191,15 +202,23 @@ def make_plant_materials():
         MEL.recompile_material(m)
 
 
+def plant_rules(names):
+    """How far each kind of plant is seen and whether it casts a shadow, from map_settings.json. A kind nobody has thought about stops the import."""
+    rules = SETTINGS['plants']; new = sorted({n.split('_')[0] for n in names} - set(rules))
+    if new: raise RuntimeError(f'no entry under "plants" in Tools/map_settings.json for: {", ".join(new)}. Without one they would be drawn from everywhere, with shadows')
+    return {n: rules[n.split('_')[0]] for n in names}
+
+
 def make_plants():
     """One mesh per plant with its lighter versions for the distance, and its trunk as the only thing that stops a car."""
-    info = json.load(open(os.path.join(CACHE, 'plants', 'plants.json')))
-    memo = os.path.join(CACHE, 'plants_imported.json')
+    info = json.load(open(os.path.join(PLANT_CACHE, 'plants.json')))
+    plant_rules([n for n in info if not n.startswith('Scatter')])  # the loose leaves aren't placed one by one
+    memo = os.path.join(PLANT_CACHE + '_imported.json')
     old = json.load(open(memo)) if os.path.exists(memo) else {}
-    new = {n: hashlib.sha1(b''.join(open(os.path.join(CACHE, 'plants', l + '.glb'), 'rb').read() for l in e['lods']) + json.dumps([1, e['hulls']]).encode()).hexdigest() for n, e in info.items()}
+    new = {n: hashlib.sha1(b''.join(open(os.path.join(PLANT_CACHE, l + '.glb'), 'rb').read() for l in e['lods']) + json.dumps([1, e['hulls']]).encode()).hexdigest() for n, e in info.items()}
     todo = [n for n in new if old.get(n) != new[n] or not EAL.does_asset_exist(f'{PLANTS}/{n}_LOD0')]
     for n in todo:
-        got = import_meshes('plants', PLANTS, set(info[n]['lods'])); names = info[n]['lods']; mesh = got[names[0]]
+        got = import_meshes(os.path.basename(PLANT_CACHE), PLANTS, set(info[n]['lods'])); names = info[n]['lods']; mesh = got[names[0]]
         nanite(mesh, False, True); SM.remove_collisions(mesh)
         for k, extra in enumerate(names[1:], 1):
             if SM.set_lod_from_static_mesh(mesh, k, got[extra], 0, True) < 0: raise RuntimeError('no distance version for ' + extra)
@@ -230,13 +249,13 @@ def make_bird_materials():
 
 def place_plants(groups, held, spawn):
     """groups: plant name -> transforms. Small ones disappear in the distance, trees never do."""
-    info = json.load(open(os.path.join(CACHE, 'plants', 'plants.json')))
-    far = SETTINGS['plants_seen_m']
+    info = json.load(open(os.path.join(PLANT_CACHE, 'plants.json')))
+    rules = plant_rules(groups)
     for name, ts in sorted(groups.items()):
-        mesh = EAL.load_asset(f'{PLANTS}/{name}_LOD0'); kind = name.split('_')[0]
-        held.add_batch(mesh, ts, 'BlockAll' if info[name]['hulls'] else 'NoCollision', far.get(kind, 0) * 100, kind not in ('Dune', 'Oats'))
+        mesh = EAL.load_asset(f'{PLANTS}/{name}_LOD0'); rule = rules[name]
+        held.add_batch(mesh, ts, 'BlockAll' if info[name]['hulls'] else 'NoCollision', rule['seen_m'] * 100, rule['shadow'])
     leaves = spawn(ue.Leaves, 'Loose leaves')
-    leaves.get_editor_property('green').set_static_mesh(EAL.load_asset(PLANTS + '/Scatter_01_LOD0')); leaves.get_editor_property('petals').set_static_mesh(EAL.load_asset(PLANTS + '/Scatter_04_LOD0'))
+    for part, n in (('green', 1), ('petals', 4)): leaves.get_editor_property(part).set_static_mesh(EAL.load_asset(f'/Game/Art/Plants/Scatter_0{n}_LOD0'))
     say('plants placed', sum(map(len, groups.values())), 'of', len(groups), 'kinds')
 
 
@@ -299,6 +318,18 @@ def make_painted(names):
         g.out(g.mul(col, g.scalar('Glow', 0)), 'EMISSIVE_COLOR')
         MEL.recompile_material(m)
 
+def make_sky():
+    """Every map colours it in its own way, see make_light."""
+    # Sky: the same two colours as the Blender world.
+    m = fresh('M_Sky', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    m.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', True)
+    m.set_editor_property('is_sky', True)
+    up = g.op('Saturate', g.mask(g.op('Normalize', g.node('WorldPosition')), 'b'))
+    k = g.op('Power', up, g.scalar('Power', USUAL['sky_power']))
+    g.out(g.lerp(g.vector('Horizon', USUAL['sky_horizon'] + [1]), g.vector('Top', USUAL['sky_top'] + [1]), k), 'EMISSIVE_COLOR')
+    MEL.recompile_material(m)
+
+
 def make_materials():
     task = ue.AssetImportTask()
     for k, v in dict(filename=os.path.join(CACHE, 'noise.png'), destination_path=MATS, destination_name='T_Noise', automated=True, replace_existing=True, save=False).items():
@@ -324,31 +355,32 @@ def make_materials():
     g.out(g.mul(d3, d1), 'EMISSIVE_COLOR')
     MEL.recompile_material(m)
 
-    # Sky: the same two colours as the Blender world.
-    m = fresh('M_Sky', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
-    m.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('two_sided', True)
-    m.set_editor_property('is_sky', True)
-    up = g.op('Saturate', g.mask(g.op('Normalize', g.node('WorldPosition')), 'b'))
-    k = g.op('Power', up, g.num(SETTINGS['look']['sky_power']))
-    g.out(g.lerp(g.vector('Horizon', SETTINGS['look']['sky_horizon'] + [1]), g.vector('Top', SETTINGS['look']['sky_top'] + [1]), k), 'EMISSIVE_COLOR')
-    MEL.recompile_material(m)
+    make_sky()
 
     for i, s in enumerate(('Dirt', 'Grass', 'Sand', 'Mud', 'Wood')):
         p = fresh('PM_' + s, MATS, ue.PhysicalMaterial, ue.PhysicalMaterialFactoryNew())
         p.set_editor_property('surface_type', getattr(ue.PhysicalSurface, f'SURFACE_TYPE{i + 1}'))
         p.set_editor_property('friction', .5)
 
-    shaders = json.load(open(os.path.join(CACHE, 'map', 'layout.json'), encoding='utf8'))['shaders']
+    make_paint()
+
+
+def make_paint():
+    """One instance per material the map's .blend uses."""
+    if MAP != 'Coast' and 'Power' not in [str(n) for n in MEL.get_scalar_parameter_names(EAL.load_asset(MATS + '/M_Sky'))]: make_sky()  # from before maps had skies of their own
+    if 'ground' in SETTINGS: exec(compile(open(os.path.join(ROOT, 'Tools', SETTINGS['ground'] + '.py'), encoding='utf8').read(), SETTINGS['ground'] + '.py', 'exec'), globals())
+    ground = make_ground_material() if 'ground' in SETTINGS else None
+    shaders = json.load(open(os.path.join(MAP_CACHE, 'layout.json'), encoding='utf8'))['shaders']
     for name, s in shaders.items():
         low = name.lower()
         if 'ripples' in low: continue  # the sea has its own material
         parent = 'M_Leaf' if 'canopy' in low else 'M_Painted'
         surf = name.split('_')[1] if name.startswith('Ground_') else 'Wood' if 'cedar' in low else 'Dirt'
         # Each road has its own copy of the soil material, so those come out as Ground_Dirt.001 and so on.
-        mi = fresh('MI_' + clean(name), MATS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
-        MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/{parent}'))
+        mi = fresh('MI_' + clean(name), PAINT, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+        MEL.set_material_instance_parent(mi, ground if ground and name.startswith('Ground_') else EAL.load_asset(f'{MATS}/{parent}'))
         for k, v in dict(Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'],
-                         Bump=min(s['bump'] * 14, .8), WetHeight=0 if name.startswith(('Ground', 'Trade')) else 85).items():
+                         Bump=min(s['bump'] * 14, .8), WetHeight=0 if name.startswith(('Ground', 'Trade')) else 85, SeaLevel=SETTINGS['water_level_m'] * 100).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf.split(".")[0]}'))
         MEL.update_material_instance(mi)
@@ -478,36 +510,52 @@ def both_sides(mi):
     return m
 
 
+def share_tank(folder):
+    """The level's own tank is what a car hits. In a round nobody sees it, because the real tank with its moving parts stands in the same place.
+    It wears that one's paint, so the same pictures aren't loaded twice."""
+    for name in ('Water_tank', 'Water_tank_trim'):
+        if not EAL.does_asset_exist(f'{folder}/{name}'): continue
+        mesh = EAL.load_asset(f'{folder}/{name}'); slots = mesh.get_editor_property('static_materials')
+        paint = [f"{MATS}/MI_tank_{clean(str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name')))}" for s in slots]
+        gone = [p for p in paint if not EAL.does_asset_exist(p)]
+        if gone: say(name, 'keeps its own pictures, because the real tank is not imported yet:', *gone); continue
+        if SM.get_nanite_settings(mesh).get_editor_property('enabled'): nanite(mesh, False, True)
+        for i, p in enumerate(paint):
+            if slots[i].get_editor_property('material_interface') != EAL.load_asset(p): mesh.set_material(i, EAL.load_asset(p))
+        say(name, 'shares the paint of the real tank,', len(paint), 'kinds')
+
+
 def make_meshes():
-    layout = json.load(open(os.path.join(CACHE, 'map', 'layout.json'), encoding='utf8'))
+    layout = json.load(open(os.path.join(MAP_CACHE, 'layout.json'), encoding='utf8'))
     info = {m['file']: m for m in layout['meshes'].values()}
     # Importing is slow, so pieces whose file and settings are the same as last time are left alone.
-    memo = os.path.join(CACHE, 'imported.json')
+    memo = os.path.join(CACHE, 'imported.json') if MAP == 'Coast' else MAP_CACHE + '_imported.json'
     old = json.load(open(memo)) if os.path.exists(memo) else {}
-    new = {n: hashlib.sha1(open(os.path.join(CACHE, 'map', n + '.glb'), 'rb').read() + json.dumps([MESH_RECIPE + (i['role'] == 'tank_trim'), i['role'], i['material']]).encode()).hexdigest() for n, i in info.items()}
+    new = {n: hashlib.sha1(open(os.path.join(MAP_CACHE, n + '.glb'), 'rb').read() + json.dumps([MESH_RECIPE + (i['role'] == 'tank_trim'), i['role'], i['material']]).encode()).hexdigest() for n, i in info.items()}
     have = {p.split('/')[-1].split('.')[0] for p in EAL.list_assets(MESH)} if EAL.does_directory_exist(MESH) else set()
     todo = {n for n in new if old.get(n) != new[n] or n not in have}
     for gone in have - set(new): EAL.delete_asset(f'{MESH}/{gone}')
     if todo: say('importing', len(todo), 'of', len(new), 'pieces')
-    for name, mesh in (import_meshes('map', MESH, todo) if todo else {}).items():
+    for name, mesh in (import_meshes(os.path.basename(MAP_CACHE), MESH, todo) if todo else {}).items():
         role = info[name]['role']
         solid = role in ('ground', 'solid', 'tank', 'gate')
         slots = mesh.get_editor_property('static_materials') if info[name]['painted'] and role != 'pool' else []
         for i, s in enumerate(slots):
             label = str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name'))
-            mi = EAL.load_asset(f'{MATS}/MI_{clean(label)}') or EAL.load_asset(f'{MATS}/MI_{clean(info[name]["material"])}')
+            mi = EAL.load_asset(f'{PAINT}/MI_{clean(label)}') or EAL.load_asset(f'{PAINT}/MI_{clean(info[name]["material"])}')
             if not mi: raise RuntimeError(f'no material for {name}: {label}')
             if re.search('sail|flag|pennant', name, re.I): mi = both_sides(mi)
             mesh.set_material(i, mi)
         if role in ('pool', 'falls'):
             for i in range(len(mesh.get_editor_property('static_materials'))): mesh.set_material(i, EAL.load_asset(MATS + ('/MI_Pool' if role == 'pool' else '/M_Falls')))
-        nanite(mesh, role not in ('pool', 'falls', 'tank_trim'), solid)  # Nanite can't draw the tank's glass
+        nanite(mesh, role not in ('pool', 'falls', 'tank', 'tank_trim'), solid)  # Nanite can't draw the tank's glass, and share_tank puts paint on it that isn't made for Nanite
         body = mesh.get_editor_property('body_setup')
         if solid:
             body.set_editor_property('collision_trace_flag', ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         else:
             SM.remove_collisions(mesh)
             if role == 'knock': SM.add_simple_collisions(mesh, ue.ScriptCollisionShapeType.NDOP18)
+    share_tank(MESH)
     EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
     json.dump(new, open(memo, 'w'))
     say('meshes', len(info))
@@ -542,6 +590,10 @@ def make_light(m, spawn, place):
     c.set_editor_property('light_source_angle', 1.2)
     sky = place(EAL.load_asset('/Engine/EngineSky/SM_SkySphere'), ue.Transform(scale=ue.Vector(400, 400, 400)), 'Sky', 'NoCollision', shadow=False)
     sky.static_mesh_component.set_material(0, EAL.load_asset(MATS + '/M_Sky'))
+    if MAP != 'Coast':
+        own = fresh('MI_Sky', PAINT, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(own, EAL.load_asset(MATS + '/M_Sky'))
+        for k, c in (('Horizon', 'sky_horizon'), ('Top', 'sky_top')): MEL.set_material_instance_vector_parameter_value(own, k, ue.LinearColor(*look[c], 1))
+        MEL.set_material_instance_scalar_parameter_value(own, 'Power', look['sky_power']); MEL.update_material_instance(own); sky.static_mesh_component.set_material(0, own)
     amb = spawn(ue.SkyLight, 'Sky light', ue.Vector(0, 0, 3000)); c = amb.light_component
     c.set_mobility(ue.ComponentMobility.MOVABLE); c.set_intensity(look['sky_light']); c.set_light_color(ue.LinearColor(*look['sky_light_color'], 1)); c.set_editor_property('lower_hemisphere_is_black', False)
     c.set_editor_property('lower_hemisphere_color', ue.LinearColor(*look['ground_bounce'], 1))
@@ -591,12 +643,12 @@ def place_sea(falls, pools, low, high, spawn):
 
 
 def make_map():
-    layout = json.load(open(os.path.join(CACHE, 'map', 'layout.json'), encoding='utf8'))
+    layout = json.load(open(os.path.join(MAP_CACHE, 'layout.json'), encoding='utf8'))
     info = {m['file']: m for m in layout['meshes'].values()}
     look = SETTINGS['look']
     levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
     actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
-    path = '/Game/Maps/Coast'
+    path = f'/Game/Maps/{MAP}'
     if EAL.does_asset_exist(path):
         levels.load_level(path)
         actors.destroy_actors([a for a in actors.get_all_level_actors() if not isinstance(a, ue.WorldSettings)])
@@ -613,9 +665,19 @@ def make_map():
         c.set_static_mesh(mesh); c.set_collision_profile_name(collide); c.set_editor_property('cast_shadow', shadow)
         return a
 
+    # A map can use the finished tank of another one. That tank is stored where it stands there, so it moves by the difference.
+    lent = SETTINGS.get('tank_from')
+    if lent:
+        share_tank('/Game/Art/Map' if lent == 'Coast' else f'/Game/Art/Maps/{lent}/Meshes')
+        there = json.load(open(os.path.join(CACHE, 'map' if lent == 'Coast' else f'map-{lent}', 'layout.json'), encoding='utf8'))
+        a, b = (l['markers']['Tank']['matrix'] for l in (layout, there)); move = ue.Transform(location=ue.Vector((a[0][3] - b[0][3]) * 100, -(a[1][3] - b[1][3]) * 100, (a[2][3] - b[2][3]) * 100))
+        for p in there['places']:
+            if p['role'] in ('tank', 'tank_trim'): place(EAL.load_asset(f"{'/Game/Art/Map' if lent == 'Coast' else f'/Game/Art/Maps/{lent}/Meshes'}/{p['mesh']}"), move, p['mesh'], 'BlockAll' if p['role'] == 'tank' else 'NoCollision', shadow=p['role'] == 'tank')
+
     batches, geyser, pools = {}, None, []
     trunks = []
     for p in layout['places']:
+        if lent and p['role'] in ('tank', 'tank_trim'): continue
         mesh = EAL.load_asset(f'{MESH}/{p["mesh"]}') if p['mesh'] and p['role'] != 'plant' else None; role = p['role']; t = transform(p['matrix'])
         if role == 'pool': pools.append(place(mesh, t, p['mesh'], 'NoCollision', shadow=False))
         elif role == 'falls': place_falls(next(f for f in layout['falls'] if f['mesh'] == p['mesh']), mesh, place)
@@ -656,7 +718,8 @@ def make_map():
     box = EAL.load_asset(f'{MESH}/{ground["file"]}').get_bounding_box()
     edge = SETTINGS['edge_margin_m'] * 100
     dm = spawn(ue.DriveMap, 'Drive map')
-    dm.set_editor_property('play_min', ue.Vector(box.min.x + edge, box.min.y + edge, -1500))
+    dm.set_editor_property('map_name', MAP); dm.set_editor_property('desert', SETTINGS.get('ground') == 'desert_ground')
+    dm.set_editor_property('play_min', ue.Vector(box.min.x + edge, box.min.y + edge, min(-1500, box.min.z - 1500)))
     dm.set_editor_property('play_max', ue.Vector(box.max.x - edge, box.max.y - edge, 20000))
     dm.set_editor_property('water_level', SETTINGS['water_level_m'] * 100)
     dm.set_editor_property('start', heading(layout['markers']['PlayerStart']['matrix']))
@@ -672,10 +735,13 @@ def make_map():
         v = SETTINGS['geyser_launch_mps']
         g.set_editor_property('launch', ue.Vector(v[0] * 100, -v[1] * 100, v[2] * 100))
         g.set_editor_property('radius', geyser[1] * 100)
+        if gun := SETTINGS.get('cannon'):  # one that aims at a spot
+            at = geyser[0].translation - ue.Vector(0, 0, 130); m = gun['muzzle']; t = gun['target']
+            g.set_editor_property('target', ue.Vector(t[0] * 100, -t[1] * 100, t[2] * 100)); g.set_editor_property('seconds', gun['seconds']); g.set_editor_property('muzzle', at + ue.Vector(m[0] * 100, -m[1] * 100, m[2] * 100))
 
     more = ue.Vector(9000, 9000, 0)  # rocks stand in the sea beyond the ground too
-    place_sea(layout['falls'], pools, box.min - more, box.max + more, spawn)
-    place_birds(SETTINGS['gulls'], spawn)
+    if SETTINGS.get('sea', True): place_sea(layout['falls'], pools, box.min - more, box.max + more, spawn)
+    if SETTINGS['gulls']: place_birds(SETTINGS['gulls'], spawn)
 
     make_light(layout['suns'][0]['matrix'], spawn, place)
     levels.save_current_level()
@@ -684,8 +750,9 @@ def make_map():
 
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_round.py'), encoding='utf8').read(), 'build_round.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_effects.py'), encoding='utf8').read(), 'build_effects.py', 'exec'))
-for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted(['M_Thin'])), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('drivers', make_drivers), ('meshes', make_meshes), *ROUND_STAGES, *EFFECT_STAGES, ('map', make_map)):
+for stage, fn in (('materials', make_materials), ('thin', lambda: make_painted(['M_Thin'])), ('paint', make_paint), ('plants', make_plants), ('car', make_car), ('cars', make_cars), ('driver', make_driver), ('drivers', make_drivers), ('meshes', make_meshes), *ROUND_STAGES, *EFFECT_STAGES, ('map', make_map)):
     if stage not in STAGES: continue
+    if MAP != 'Coast' and stage not in ('paint', 'plants', 'meshes', 'map'): say('skipped', stage, 'because all maps share it. Run it without -Map'); continue
     try:
         fn()
         EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)

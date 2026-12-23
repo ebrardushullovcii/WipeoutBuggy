@@ -1,0 +1,776 @@
+{
+ "Riptide": {
+  "hose": {
+   "from_tier": [
+    0,
+    0
+   ],
+   "parent": "03 \u2022 Riptide nozzle [X]",
+   "position": [
+    0.0,
+    0.8315,
+    0.02
+   ],
+   "rotation_wxyz": [
+    0.85264,
+    -0.5225,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    2.076,
+    2.4891,
+    1.7021
+   ],
+   "outside_m": [
+    4.59,
+    5.5,
+    0.8
+   ]
+  },
+  "jaws": {
+   "from_tier": [
+    0,
+    3
+   ],
+   "parent": "P3_Jaws",
+   "position": [
+    0.0,
+    0.75,
+    0.48
+   ],
+   "rotation_wxyz": [
+    0.85264,
+    -0.5225,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    2.2553,
+    2.6596,
+    1.7021
+   ],
+   "outside_m": [
+    4.98,
+    5.88,
+    0.8
+   ]
+  },
+  "whale": {
+   "from_tier": [
+    3,
+    0
+   ],
+   "parent": "F3_Whale",
+   "position": [
+    0.0,
+    1.3585,
+    0.8863
+   ],
+   "rotation_wxyz": [
+    0.87462,
+    -0.48481,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    2.0415,
+    2.7806,
+    2.0213
+   ],
+   "outside_m": [
+    4.51,
+    6.15,
+    0.95
+   ]
+  }
+ },
+ "BrainFreeze": {
+  "beanie": {
+   "from_tier": [
+    0,
+    0
+   ],
+   "parent": "Core_Penguin_Yaw",
+   "position": [
+    0.0,
+    -0.03,
+    5.46
+   ],
+   "rotation_wxyz": [
+    0.99905,
+    -0.04362,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    2.234,
+    2.2553,
+    1.3191
+   ],
+   "outside_m": [
+    4.94,
+    4.98,
+    0.62
+   ]
+  },
+  "mortar": {
+   "from_tier": [
+    6,
+    0
+   ],
+   "parent": "Core_Penguin_Yaw",
+   "position": [
+    0.0,
+    0.0,
+    5.61
+   ],
+   "rotation_wxyz": [
+    0.99905,
+    -0.04362,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    2.3191,
+    2.3191,
+    1.3191
+   ],
+   "outside_m": [
+    5.13,
+    5.13,
+    0.62
+   ]
+  }
+ },
+ "Gusto": {
+  "eyes": {
+   "from_tier": [
+    0,
+    0
+   ],
+   "parent": "GF_Tilt",
+   "position": [
+    0.0,
+    -0.4664,
+    8.4882
+   ],
+   "rotation_wxyz": [
+    0.91355,
+    -0.40674,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    2.5661,
+    1.1347,
+    1.3191
+   ],
+   "outside_m": [
+    5.67,
+    2.51,
+    0.62
+   ]
+  }
+ },
+ "Livewire": {
+  "hair": {
+   "from_tier": [
+    0,
+    0
+   ],
+   "parent": "LW_Head",
+   "position": [
+    0.0,
+    -0.05,
+    4.2
+   ],
+   "rotation_wxyz": [
+    0.99452,
+    -0.10453,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.6489,
+    1.8298,
+    1.3191
+   ],
+   "outside_m": [
+    3.64,
+    4.04,
+    0.62
+   ]
+  }
+ },
+ "BigPhony": {
+  "lifebuoy": {
+   "from_tier": [
+    0,
+    0
+   ],
+   "parent": "BP_Body",
+   "position": [
+    0.0,
+    -0.0227,
+    11.28
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    4.4793,
+    4.4633,
+    2.0213
+   ],
+   "outside_m": [
+    9.9,
+    9.86,
+    0.95
+   ]
+  },
+  "statue": {
+   "from_tier": [
+    6,
+    0
+   ],
+   "parent": "BP_Body",
+   "position": [
+    0.0,
+    -0.45,
+    14.4
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    3.3005,
+    3.3005,
+    1.7021
+   ],
+   "outside_m": [
+    7.29,
+    7.29,
+    0.8
+   ]
+  }
+ },
+ "Gurgle": {
+  "crown": {
+   "from_tier": [
+    0,
+    0
+   ],
+   "parent": "GU_Lid",
+   "position": [
+    0.0,
+    -3.4791,
+    3.6838
+   ],
+   "rotation_wxyz": [
+    0.99813,
+    0.06105,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.3191,
+    1.1489,
+    1.0638
+   ],
+   "outside_m": [
+    2.92,
+    2.54,
+    0.5
+   ]
+  },
+  "bigcrown": {
+   "from_tier": [
+    0,
+    6
+   ],
+   "parent": "GU_Lid",
+   "position": [
+    0.0,
+    -2.9455,
+    3.907
+   ],
+   "rotation_wxyz": [
+    0.99692,
+    0.07846,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    2.6718,
+    2.5171,
+    1.4894
+   ],
+   "outside_m": [
+    5.9,
+    5.56,
+    0.7
+   ]
+  },
+  "left_twin": {
+   "from_tier": [
+    3,
+    0
+   ],
+   "parent": "C3_Lid_L",
+   "position": [
+    0.0,
+    -3.362,
+    3.6266
+   ],
+   "rotation_wxyz": [
+    0.99813,
+    0.06105,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.5071,
+    1.3593,
+    1.2411
+   ],
+   "outside_m": [
+    2.4,
+    2.16,
+    0.42
+   ]
+  },
+  "right_twin": {
+   "from_tier": [
+    3,
+    0
+   ],
+   "parent": "C3_Lid_R",
+   "position": [
+    -0.0,
+    -3.362,
+    3.6266
+   ],
+   "rotation_wxyz": [
+    0.99813,
+    0.06105,
+    -0.0,
+    0.0
+   ],
+   "scale": [
+    1.5071,
+    1.3593,
+    1.2411
+   ],
+   "outside_m": [
+    2.4,
+    2.16,
+    0.42
+   ]
+  }
+ },
+ "Kicker": {
+  "head": {
+   "from_tier": [
+    0,
+    0
+   ],
+   "parent": "KK_Head",
+   "position": [
+    0.0,
+    -0.02,
+    2.57
+   ],
+   "rotation_wxyz": [
+    0.99452,
+    -0.10453,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.4468,
+    1.5957,
+    1.1064
+   ],
+   "outside_m": [
+    3.2,
+    3.53,
+    0.52
+   ]
+  },
+  "helmet": {
+   "from_tier": [
+    3,
+    0
+   ],
+   "parent": "KK_Head",
+   "position": [
+    0.0,
+    1.0525,
+    2.7763
+   ],
+   "rotation_wxyz": [
+    0.99452,
+    -0.10453,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.9002,
+    2.236,
+    1.2766
+   ],
+   "outside_m": [
+    4.2,
+    4.94,
+    0.6
+   ]
+  }
+ },
+ "Glare": {
+  "roof": {
+   "from_tier": [
+    0,
+    0
+   ],
+   "parent": "GL_Pitch",
+   "position": [
+    0.0,
+    -0.02,
+    2.46
+   ],
+   "rotation_wxyz": [
+    0.99692,
+    -0.07846,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.5426,
+    1.5638,
+    1.1702
+   ],
+   "outside_m": [
+    3.41,
+    3.46,
+    0.55
+   ]
+  },
+  "cap": {
+   "from_tier": [
+    0,
+    3
+   ],
+   "parent": "GL_Pitch",
+   "position": [
+    0.0,
+    -1.25,
+    3.78
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.8723,
+    1.8723,
+    0.9787
+   ],
+   "outside_m": [
+    4.14,
+    4.14,
+    0.46
+   ]
+  },
+  "ball": {
+   "from_tier": [
+    0,
+    6
+   ],
+   "parent": "GL_Pitch",
+   "position": [
+    0.0,
+    0.2749,
+    0.2167
+   ],
+   "rotation_wxyz": [
+    0.86603,
+    -0.5,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    2.7608,
+    2.7993,
+    1.7021
+   ],
+   "outside_m": [
+    6.1,
+    6.19,
+    0.8
+   ]
+  },
+  "hat": {
+   "from_tier": [
+    6,
+    0
+   ],
+   "parent": "GL_Pitch",
+   "position": [
+    0.0,
+    -0.1313,
+    3.8
+   ],
+   "rotation_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    2.38,
+    2.4014,
+    1.4894
+   ],
+   "outside_m": [
+    5.26,
+    5.31,
+    0.7
+   ]
+  }
+ },
+ "Whistler": {
+  "cap": {
+   "from_tier": [
+    0,
+    0
+   ],
+   "parent": "LP_Head",
+   "position": [
+    0.0,
+    -0.2247,
+    2.8164
+   ],
+   "rotation_wxyz": [
+    0.99756,
+    -0.06976,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.4586,
+    1.5057,
+    1.0638
+   ],
+   "outside_m": [
+    3.22,
+    3.33,
+    0.5
+   ]
+  },
+  "flames": {
+   "from_tier": [
+    3,
+    0
+   ],
+   "parent": "LP_Head",
+   "position": [
+    0.0,
+    -0.3,
+    2.38
+   ],
+   "rotation_wxyz": [
+    0.99905,
+    -0.04362,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.5957,
+    1.5957,
+    1.0638
+   ],
+   "outside_m": [
+    3.53,
+    3.53,
+    0.5
+   ]
+  }
+ },
+ "_moves": {
+  "on": {
+   "seconds": 0.45,
+   "keys": [
+    {
+     "t": 0,
+     "lift": 6,
+     "wide": 1.45,
+     "tall": 1.1
+    },
+    {
+     "t": 0.12,
+     "lift": 0.4,
+     "wide": 1.4,
+     "tall": 1.0
+    },
+    {
+     "t": 0.2,
+     "lift": 0,
+     "wide": 0.93,
+     "tall": 1.3
+    },
+    {
+     "t": 0.28,
+     "lift": 0,
+     "wide": 1.06,
+     "tall": 0.85
+    },
+    {
+     "t": 0.36,
+     "lift": 0,
+     "wide": 0.98,
+     "tall": 1.06
+    },
+    {
+     "t": 0.45,
+     "lift": 0,
+     "wide": 1,
+     "tall": 1
+    }
+   ],
+   "sound_snap": 0.2
+  },
+  "off": {
+   "seconds": 0.35,
+   "keys": [
+    {
+     "t": 0,
+     "lift": 0,
+     "wide": 1,
+     "tall": 1
+    },
+    {
+     "t": 0.1,
+     "lift": 0,
+     "wide": 0.92,
+     "tall": 1.2
+    },
+    {
+     "t": 0.2,
+     "lift": 1.2,
+     "wide": 1.35,
+     "tall": 1.0
+    },
+    {
+     "t": 0.35,
+     "lift": 7,
+     "wide": 1.5,
+     "tall": 0.01
+    }
+   ]
+  },
+  "stronger": {
+   "seconds": 0.6,
+   "loop": true,
+   "keys": [
+    {
+     "t": 0,
+     "lift": 0,
+     "wide": 1,
+     "tall": 1
+    },
+    {
+     "t": 0.1,
+     "lift": 0,
+     "wide": 1.05,
+     "tall": 0.8
+    },
+    {
+     "t": 0.25,
+     "lift": 0.9,
+     "wide": 0.98,
+     "tall": 1.16
+    },
+    {
+     "t": 0.38,
+     "lift": 0,
+     "wide": 1.06,
+     "tall": 0.78
+    },
+    {
+     "t": 0.48,
+     "lift": 0.18,
+     "wide": 0.99,
+     "tall": 1.05
+    },
+    {
+     "t": 0.6,
+     "lift": 0,
+     "wide": 1,
+     "tall": 1
+    }
+   ],
+   "sweat": 0.4,
+   "drops": [
+    {
+     "angle": -80,
+     "up": 3.2,
+     "out": 1.6,
+     "turn": 20
+    },
+    {
+     "angle": -55,
+     "up": 4.0,
+     "out": 2.2,
+     "turn": -14
+    },
+    {
+     "angle": -20,
+     "up": 2.8,
+     "out": 2.6,
+     "turn": 30
+    },
+    {
+     "angle": 15,
+     "up": 3.6,
+     "out": 2.4,
+     "turn": -25
+    },
+    {
+     "angle": 60,
+     "up": 3.0,
+     "out": 2.1,
+     "turn": 12
+    },
+    {
+     "angle": 110,
+     "up": 3.8,
+     "out": 1.9,
+     "turn": -30
+    },
+    {
+     "angle": 170,
+     "up": 3.1,
+     "out": 2.5,
+     "turn": 18
+    },
+    {
+     "angle": 225,
+     "up": 3.7,
+     "out": 2.0,
+     "turn": -8
+    }
+   ],
+   "drop_seconds": 0.6,
+   "drop_note": "each drop starts on the band at this angle (0 = straight ahead, degrees around the band), flies with these speeds in m/s, up and out, under normal gravity, and points the way it flies"
+  }
+ }
+}

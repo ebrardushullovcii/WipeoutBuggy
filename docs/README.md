@@ -1,0 +1,103 @@
+# Every document, and what it's for
+
+**Start with [AGENTS.md](../AGENTS.md)** (standing rules) **and [decisions.md](decisions.md)** (what's decided). The newest decision wins over everything else on this page.
+
+**Adding a document?** Add its line here, and say in its second line whether the owner decided it, whether it's a suggestion, and its date.
+
+## Read first
+
+| Document | What it's for |
+|---|---|
+| [decisions.md](decisions.md) | What's decided, what agents chose themselves, and what's still open |
+| [game-plan.md](game-plan.md) | How the whole game works, in detail |
+| [how-to-run.md](how-to-run.md) | Playing, controls, the F1 menu, building and importing the art |
+| [building-on-the-driving.md](building-on-the-driving.md) | For whoever writes game code: files, hooks, axes, and rules that save time |
+| [rules-and-traps.md](rules-and-traps.md) | Design rules with their reasons, dead ends, traps and known gaps in the code |
+| [cloud-guide.md](cloud-guide.md) | Who works on which computer, how work gets handed over, rules for models, Blender in the cloud |
+
+## Plans to build from
+
+What's decided and what's a suggestion stands at the top of each one.
+
+| Document | What it's for |
+|---|---|
+| [proposals.md](proposals.md) | Details behind the game plan: towers, cars, merged towers, shrines, unlocks |
+| [tower-designs.md](tower-designs.md) | What every upgrade of the five newer towers looks like |
+| [big-phony.md](big-phony.md) | The taunt tower who throws Nana's Handbag |
+| [max-volume.md](max-volume.md) | The support tower |
+| [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
+| [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
+| [new-enemies.md](new-enemies.md) | Ten more enemies, with [models](new-enemies/models.md) |
+| [weapon-evolutions.md](weapon-evolutions.md) | The mini evolution of all 27 weapons |
+| [merge-effects.md](merge-effects.md) | One big effect for every merged weapon |
+| [more-effects.md](more-effects.md) | Five more effects, with [models](more-effects/models.md) |
+| [road-items.md](road-items.md) | Items you throw from the car |
+| [new-cars.md](new-cars.md) | Five more cars: looks, tricks, sizes and numbers |
+| [endless.md](endless.md) | Endless mode and its silly reactions |
+| [first-round.md](first-round.md) | The first round for a new player |
+| [progression.md](progression.md) | What opens when in the first 10 hours |
+| [storm-tide.md](storm-tide.md) | The coast's big event |
+| [the-drop.md](the-drop.md) | Redwater's big event |
+| [more-surprises.md](more-surprises.md) | Small jokes and places for the maps we have, with [models](more-surprises/models.md) |
+| [next-maps.md](next-maps.md) | The next five maps: [ship](next-maps/ship.md), [corn field](next-maps/corn.md), [airport](next-maps/airport.md), [ski valley](next-maps/ski.md), [moon](next-maps/moon.md). Not before the first three are finished |
+
+## Research
+
+What other games, players and tests show, with sources. **Nothing in here is decided.** Use it when you design something new or wonder why a plan looks the way it does.
+
+| Document | What it's for |
+|---|---|
+| [players-hate-and-love.md](research/players-hate-and-love.md) | What players complain about and praise in 33 similar games, and where ours stands |
+| [keeps-players-coming-back.md](research/keeps-players-coming-back.md) | How long people play such games, and what brings them back. Background to progression.md |
+| [first-ten-minutes.md](research/first-ten-minutes.md) | What a new player needs, and 14 fixes in order. Background to first-round.md |
+| [driving-and-building.md](research/driving-and-building.md) | Games that mix driving, fighting and building, and a playtest guide |
+| [driving-and-races.md](research/driving-and-races.md) | Races, ramming, drifts, rumble and gamepad, with first numbers |
+| [bosses-and-waves.md](research/bosses-and-waves.md) | Better bosses, the rhythm of 15 waves, comebacks and big moments |
+| [what-makes-maps-fun.md](research/what-makes-maps-fun.md) | What good maps do, ideas for our three, and four spare maps |
+| [merged-tower-ideas.md](research/merged-tower-ideas.md) | A move for the car at every merged tower, and 24 more pairs, with [numbers](research/merged-tower-ideas.csv) |
+| [sound-and-music.md](research/sound-and-music.md) | Mixing hundreds of sounds, music that grows, jingles, and which sound sources we may use |
+| [big-crowds.md](research/big-crowds.md) | Keeping big crowds fast in Unreal 5.9, how to measure it, and limits for models |
+| [balance-findings.md](research/balance-findings.md) | What a balance test found. For later, there's no balancing for now |
+| [steam.md](research/steam.md) | Launching on Steam: similar games, rules, costs, demo and wishlists |
+
+## Numbers
+
+| Document | What it's for |
+|---|---|
+| [data/README.md](../data/README.md) | What every table and column means. Read it before you change a CSV |
+| [balance.md](balance.md) | Why the numbers are what they are, and how to run the simulation in `sim` |
+
+## Art and sound
+
+| Document | What it's for |
+|---|---|
+| [art/README.md](../art/README.md) | Every model and folder. Each folder has a README with sizes, clips and weak spots |
+| [art/sound/README.md](../art/sound/README.md) | Every sound, and when it plays |
+| [art/sound/in-the-game.md](../art/sound/in-the-game.md) | What the game's sound code should change |
+| [art/map-dam/finale.md](../art/map-dam/finale.md) | The dam's last wave, second by second |
+| [art/screens/CREDITS.md](../art/screens/CREDITS.md) | Fonts and icons made by others |
+
+## Kept for reference
+
+| Document | What it's for |
+|---|---|
+| [ideas.md](ideas.md) | Ideas that didn't make the plan |
+| [tech.md](tech.md) | Why Unreal on the PC |
+| [original-notes.md](original-notes.md) | The first concept. The game plan replaces it |
+
+## Not here yet
+
+Some documents come with pull requests that were still open on 23 December 2026. Whoever merges one adds its line above.
+
+| Pull request | Brings |
+|---|---|
+| [83](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/83) | `finds.md`, the shrines and secrets |
+| [95](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/95) | `animals.md` |
+| [107](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/107) | `car-tricks.md` and `round-save.md` |
+| [108](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/108) | `newer-enemies.md` and `newest-enemies.md` |
+| [114](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/114) | `endless-code.md` |
+| [117](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/117) | `finale-code.md`, the dam's last wave and surfing |
+| [118](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/118) | `strips.md`, playing the picture strips |
+| [122](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/122) | `new-tower-code/`, code for Gurgle, Glare, Whistler and Max Volume |
+| [123](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/123) | `merged-towers.md`, code for all twelve |
+| [124](https://github.com/ebrardushullovcii/wipeoutbuggy/pull/124) | `testing-the-game.md` and `version-check.md` |

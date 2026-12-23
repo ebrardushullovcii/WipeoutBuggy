@@ -1,0 +1,54 @@
+# Design rules, dead ends and traps
+
+What agents learned while building the game, so nobody has to learn it twice. [decisions.md](decisions.md) wins wherever this says something else. The technical rules for driving, water and crowds are in [building-on-the-driving.md](building-on-the-driving.md#rules-that-will-save-you-time).
+
+## Design rules and their reasons
+
+- **The car matters, but nobody is forced to fight with it.** Playing mostly with the car, mostly with towers or with both should all work, so test all three.
+- **Found weapons are what make the car powerful.** If they're too weak, let them hit more surfers first and raise the numbers last.
+- **Ramming slows you down,** or you could plow through everything. The monster truck and giant mode are the exceptions.
+- **Tower XP counts damage, not last hits,** so the car can't steal it.
+- **Newer towers get better when you do something fun with the car,** and still work without it.
+- **Car tricks are for fun, not for winning,** and never change the approved driving.
+- **The best loot appears during waves and disappears again.** Fetching it is a risk.
+- **Falling is never a punishment.** A quick, obvious way back is always near.
+- **Nobody dies.** Surfers wipe out with a splash. No grim pictures, not even with nuclear ducks.
+- **Towers are characters with eyes,** about 15 m tall. Every tier is readable from far away, with big changes at tiers 3 and 6.
+- **Drivers need a head or hat you recognize from behind.** The seat hides the rest.
+- **Every gameplay number is a CSV in `data`,** shared by the game and the simulation.
+
+## On the computers
+
+These add to [AGENTS.md](../AGENTS.md#leave-the-computers-tidy).
+
+- **PC:** have at least 4 GB of memory free before you compile, import, package or run the game. Nothing heavy while `WipeoutBuggy.exe` is open. Heavy jobs take turns, and a new version for the owner goes first.
+- **Mac:** keep 3 GB of memory free. Pause heavy work when the battery is below 25%.
+- **Don't search a whole drive.**
+- **Several agents share one checkout.** Commit only your own files, merge instead of rebasing, and never stash, reset or delete what you didn't make.
+
+## Dead ends, don't try again
+
+- The first prototype models and maps, not even as a style reference.
+- One big mountain as a map, or flat land with ramps on it.
+- Space plus a direction for tricks, 360° spins, and a second press to flip.
+- Slowing down the switch between two drifts with a single number. It needs a value that eases over time.
+- Items that lie on a road and wait. Surfers come from all sides, so they'd mostly wait for nobody.
+
+## Traps
+
+- **A constructor in C++ can't set mass or centre of mass.** The editor accepts it, packaging fails. Do it in `BeginPlay`.
+- **Never set the car's velocity directly.** Use `LaunchFrom`, `PlaceAt`, `AddBoost` and `Recover`.
+- **Never edit `Content` or `ArtCache` by hand.** The import rebuilds them.
+- **If the driving changes in `BuggyTuning.h`,** change the 65% level in `data` too. `node sim/load.mjs` complains when they disagree.
+- **Sounds with a `VersionPer`** in `sounds.csv` have one version per thing, so don't pick them at random.
+- **Blender's own Python has no SciPy.**
+- **Patches from the cloud** need `git -c core.autocrlf=false apply --3way --ignore-whitespace` on the PC.
+
+## Known gaps in the code
+
+Found by reading the code at `e6bdd6e` on 23 December 2026. Nobody ran the game for this, so check before you fix.
+
+- **Water cannon, Flood from tier 4:** the rolling wave replaces the normal splash and only hits people on its road. It skips everyone in the air, and whoever has left the road or stands right at the tank can be missed (`TowerActor.cpp`, `RoundGame.cpp`, `W.Life`).
+- **Freezer, Absolute Zero:** no C++ reads `BossFreezeSeconds`, `BossFreezeEvery` and `BossSmashDamage`, so bosses don't seem to freeze.
+- **Snowmen:** the code loads `/Game/Art/Items/Snowman`, but no import script makes that model, so they're probably invisible.
+- **Tow truck:** its favorite ground is rock, and the driving seems to know no rock.

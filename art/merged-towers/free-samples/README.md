@@ -139,7 +139,7 @@ Three materials belong to the finished towers and use their maps: `Brain Freeze 
 - `BagFrost` doesn't bend with the bag. In the air the bag's sides move about 10 cm under it, and its handles more, so a few flakes float for a moment. The way from the freezer into `HandbagBig_Fly` is calculated, not looked at in motion.
 - The ice around the foot of the cone is one frozen shape that grows. Some cold mist from particles would help.
 - The hanging drips are thick and smooth, more like plastic than like melting ice cream.
-- Only Kip was looked at up close in the surfer clips. There are no clips for the big enemies. They could just walk past, or hold still.
+- Only Kip was looked at up close in the surfer clips. The clips for the big enemies are in [big-enemy-moves](../../big-enemy-moves#free-samples).
 
 ## Rebuild
 
