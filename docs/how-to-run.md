@@ -10,14 +10,23 @@
 | Steer | A, D | Left stick |
 | Boost | Shift | A |
 | Brake, and drift with steering | Space | X or RB |
-| Flip, in the air | Press W for forward, S for backward | Press RT or LT |
+| Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
 | Steer a little, in the air | A, D | Left stick |
 | Back on track | R | Y |
 | Show or hide controls | H | Menu |
+| Tuning panel | F1 | |
 
 The arrow keys work too. Landing flips and holding drifts fill the boost bar. A drift also slows you down, so you can brake into a bend with it. Keep Space held and steer the other way to swing from one drift into the next.
 
-Flips start when you press W or S in the air. The longer you hold, the faster the car turns, and the other key stops the turn. Let go and it straightens itself for the landing. If you were already holding W when you took off, nothing flips until you let go and press again. Space does nothing in the air. To swap the direction of the flips, set `bGasFlipsForward=False` in `Game\Config\DefaultBuggy.ini`.
+Hold W or S over a big jump and the car flips by itself, also when you were holding it since the ground. It only starts a turn it can finish, so small hops stay level and holding W never ends on the roof. Let go and it straightens out. The other key stops the turn. Space does nothing in the air. To swap the direction of the flips, set `bGasFlipsForward=False` in `Game\Config\DefaultBuggy.ini`.
+
+## Tuning panel
+
+F1 opens a small list of driving numbers. Up and Down pick a line, Left and Right change it, and the car reacts right away. Keep driving with W, A, S and D. Backspace resets everything.
+
+The top line switches between a new buggy, today's and a fully upgraded one. The other two have fixed numbers from `data/README.md`, so your changes only count for today's.
+
+Changed values are saved by themselves in `%LOCALAPPDATA%\WipeoutBuggy\Saved\DrivingTune.json`. That's outside the game's folder, so a new version never touches them. Test drives ignore the file.
 
 ## What you need to build it
 

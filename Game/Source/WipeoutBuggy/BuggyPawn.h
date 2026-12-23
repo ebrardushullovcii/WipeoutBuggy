@@ -34,6 +34,20 @@ public:
 
 	const FBuggyState& GetState() const { return State; }
 	FVector CameraSpot() const;
+	FTransform CameraPlace() const;
+	float CameraFov() const;
+	/** Broken cars don't drive. Smokes until it is whole again. */
+	void SetWrecked(bool bOn);
+	void BackToStart();
+	/** Rolls the car to a spot and keeps it there, for the garage. */
+	void HoldAt(const FVector& Where) { bHeld = true; HoldSpot = Where; }
+	void LetGo() { bHeld = false; }
+	/** This car's own driving numbers, by their names in BuggyTuning.h. Whatever isn't named keeps its usual value. */
+	void SetUpgrades(const TMap<FName, float>& Numbers);
+	const UBuggyTuning& Tuning() const;
+	/** Bolts a piece of art onto the body, for weapons. The place is in the art's own axes, in cm. */
+	void Wear(const TCHAR* Mesh, const FVector& At);
+	void ForgetKeys() { Wanted = FBuggyInput(); }
 	UEngineSound* GetSound() const { return Sound; }
 	bool HasDriven() const { return bHasDriven; }
 	bool UsingGamepad() const { return bGamepad; }
@@ -87,6 +101,7 @@ private:
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
 	UPROPERTY() TObjectPtr<UEngineSound> Sound;
 	UPROPERTY() TObjectPtr<ADriveMap> Map;
+	UPROPERTY() TObjectPtr<UBuggyTuning> Own;
 
 	UPROPERTY() TObjectPtr<UInputMappingContext> Keys;
 	UPROPERTY() TObjectPtr<UInputAction> GasAction;
@@ -104,7 +119,9 @@ private:
 
 	FBuggyState State;
 	FBuggyInput Wanted;
-	bool bHasDriven = false;
+	bool bHasDriven = false, bWrecked = false, bHeld = false;
+	FVector HoldSpot = FVector::ZeroVector;
+	float SmokeDebt = 0.f;
 	bool bGamepad = false;
 
 	struct FSafeSpot { FVector Where; FVector Heading; float Time; };

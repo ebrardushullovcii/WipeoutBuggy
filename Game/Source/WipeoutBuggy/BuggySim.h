@@ -101,9 +101,8 @@ private:
 	bool bBailed = false;
 	float DriftSide = 1.f;
 	float DriftExit = 0.f;
-	float HeldFromGround = 0.f; // gas or reverse that was already down at takeoff
 	float OtherWay = 0.f; // seconds the player has steered against the slide
-	float SwingOver = 0.f; // counts down while the car swings from one side to the other
+	float DriftLean = 1.f; // where the weight is while sliding, from -1 left to 1 right
 	FVector WallNormal = FVector::ZeroVector;
 	float WallTime = 0.f;
 	float WallSide = 0.f;

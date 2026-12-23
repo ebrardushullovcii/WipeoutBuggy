@@ -33,6 +33,8 @@ public:
 	UPROPERTY(Config) float BrakeAccel = 24.f;
 	/** Space while driving straight. With steering it becomes a drift. */
 	UPROPERTY(Config) float HandbrakeAccel = 15.f;
+	/** Scales everything Space does as a brake, straight on and in a drift. */
+	UPROPERTY(Config) float SpaceBrake = 1.f;
 	/** How much of a hill's pull the engine cancels while on the throttle. */
 	UPROPERTY(Config) float HillHelp = 0.6f;
 
@@ -59,6 +61,8 @@ public:
 	UPROPERTY(Config) float DriftAngle = 40.f;
 	/** How hard the path curves in a full drift, in m/s². */
 	UPROPERTY(Config) float DriftTurn = 32.f;
+	/** How long it takes to swing from a full slide on one side to a full slide on the other. */
+	UPROPERTY(Config) float DriftSwitchSeconds = 1.5f;
 	/** How eagerly the tail swings to its angle. */
 	UPROPERTY(Config) float DriftSnap = 0.075f;
 	/** The slide slows the car to this speed while the gas is down, and how eagerly it gets there. Higher brakes harder. */
@@ -77,17 +81,19 @@ public:
 	/** Tipping over sideways: the car leans freely up to FreeLean degrees, then gets pulled back onto its wheels. 0 turns the pull off. */
 	UPROPERTY(Config) float RollGuard = 1.f;
 	UPROPERTY(Config) float FreeLean = 16.f;
+	/** One dial for both: 0 hardly ever tips over, 3 is normal, 10 has no help at all. */
+	UPROPERTY(Config) float TipEase = 3.f;
 
 	// Air
 	UPROPERTY(Config) float Gravity = 9.81f;
 	/** True: gas flips forward and reverse flips backward. False: the other way round, like Hill Climb Racing. */
 	UPROPERTY(Config) bool bGasFlipsForward = true;
-	/** Fastest flip, in radians per second, how quickly holding the key builds up to it, and how quickly the other key stops it. */
-	UPROPERTY(Config) float FlipRate = 6.8f;
-	UPROPERTY(Config) float FlipBuild = 15.f;
+	/** Usual speed of a flip in radians per second, how quickly it builds up, and how quickly the other key stops it. Short jumps turn faster, so the turn is done in time. */
+	UPROPERTY(Config) float FlipRate = 3.4f;
+	UPROPERTY(Config) float FlipBuild = 13.f;
 	UPROPERTY(Config) float FlipStop = 30.f;
-	/** Shorter jumps than this never flip, because a whole turn doesn't fit. In seconds. */
-	UPROPERTY(Config) float FlipMinAir = 1.1f;
+	/** Shorter jumps than this never flip, and stay level even with the gas held. In seconds. */
+	UPROPERTY(Config) float FlipMinAir = 1.5f;
 	UPROPERTY(Config) float RightingRate = 5.5f;
 	/** A and D in the air: how fast the nose turns and how fast the flight path bends, in radians per second. */
 	UPROPERTY(Config) float AirLean = 0.9f;

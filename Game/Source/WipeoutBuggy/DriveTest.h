@@ -72,6 +72,8 @@ private:
 	float WeaveSide = 1.f, WeaveClock = 0.f, WeaveWorst = 0.f, WeaveSum = 0.f, SlowestWeave = 0.f;
 	int32 Weaves = 0;
 	bool bWeaveDone = true;
+	bool bWeaveStraight = true;
+	float WeaveStraight = 0.f;
 	float StandTime = 0.f, GasAtTakeoff = 1.f;
 	int32 Stands = 0, StartHops = 0;
 
