@@ -72,6 +72,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | Document | What it's for |
 |---|---|
 | [data/README.md](../data/README.md) | What every table and column means. Read it before you change a CSV |
+| [map-smoothness.md](map-smoothness.md) | Where cars get stuck, bump or miss a jump on three maps and in both races, with a fix for each spot, by test drives on 23 December. Suggestions |
 | [balance.md](balance.md) | Why the numbers are what they are, and how to run the simulation in `sim` |
 
 ## Art and sound
