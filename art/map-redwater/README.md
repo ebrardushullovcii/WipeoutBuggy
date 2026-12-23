@@ -1,75 +1,91 @@
-# Redwater • first drive
+# Redwater · the second map
 
-Open **map-redwater.blend** in Blender 5.3.1. This is a playable layout study. The mine, tank, mill and arches are simple volumes. Sand ships, sandboards, planting, props and finished architecture are deliberately left for the art pass after the coast drive.
+A red desert canyon. Hard ground lies high, and a sea of dunes is sunk between its rims. You race on the rims, fly off them and surf the sand. Open **map-redwater.blend** in Blender 5.3.1. It is still a layout in plain shapes and colors. The finished art comes after the coast has been driven.
 
-![Redwater route plan](renders/route.png)
+![Redwater with its roads, tower squares and loot](renders/plan.png)
 
-[Six driver views](renders/driver.jpg) · [Garage](renders/01-garage.png) · [Mill](renders/02-mill.png) · [Mine](renders/03-mine.png) · [Wash](renders/04-bed.png) · [Cannon](renders/05-cannon.png) · [Mesa](renders/06-rim.png)
+[Ten views from the driver's seat](renders/driver.jpg) · [From above](renders/overview.png)
 
-## First lap
+One unit is one metre, +Y north, up is +Z. The ground covers X -352…352 and Y -268…292.
 
-Start south of the tank facing north. Go through the garage to repair or turn off before the entrance. The bright, curved roads are fast hard ground. Soft yellow basins offer shorter crossings with a penalty for stock tires. The hard orange riverbed is a continuous 1,193 m loop under the two stone arches. The shore of the playable space is the edge of the desert, 6 m inside the ends of the terrain grid. The high blocks in the distance are backdrop.
+## What there is to play with
 
-Open the approaches in order. Each run ends on its own side of the tank. Route distance is measured in 3D.
+| Place | What you do there |
+| --- | --- |
+| **Dune sea** | Everything outside the dry river, plus pockets inside it. Long slopes that steepen to a sharp crest, 40 to 48 m apart and up to 9 m high. The wind turns over the map, so crests come at you whichever way you drive |
+| **Rims** | Every shore of the sea has a raised edge. It is a launch along its whole length |
+| **7 mesas** | Flat tops 18 to 22 m high with a kick at the edge. Five have a bench half way to land on. A new car gets up from nearly every side |
+| **7 natural arches** | Drive through, or up one side and over the top. The passage is a wide V, so its sides are ramps too |
+| **Mining town** | Thirteen houses in two rows with flat roofs, 12 m streets, plank bridges and launch humps. From the racetrack you can jump up over both rows |
+| **Racetrack** | The dry river, a hard loop of 1.2 km with 7 crests that throw you in both directions |
+| **Mine** | A shortcut for road 3. Hills lean against it, so its roof is a runway |
+| **Cannon** | Shoots you 313 m across the map in six seconds |
+| **Tailings cones** | Round kickers, 24 m across, for every direction |
 
-| Road | Spawn X, Y | Length | At 4 m/s | Max grade |
+**Fast and slow ground.** Hard ground is fast. Sand is slow and covers 46% of the map. Better tires pay off here. The import counts sand as slow up to a height of 3.4 m, so all dunes stay below that.
+
+## Roads
+
+| Road | Spawn X, Y | Length | At 4 m/s | Steepest over 4 m |
 | --- | --- | ---: | ---: | ---: |
-| 1 · Salt Flats | −254, −126 | 298.3 m | 74.6 s | 21.9% |
-| 2 · Kiln Bend | 250, −72 | 305.0 m | 76.2 s | 17.0% |
-| 3 · Old Mine | −255, 72 | 326.7 m | 81.7 s | 17.9% |
-| 4 · North Rim | 105, 203 | 242.6 m | 60.7 s | 22.8% |
+| 1 · Salt Flats | -254, -126 | 298.7 m | 75 s | 15.8% |
+| 2 · Kiln Bend | 250, -72 | 305.6 m | 76 s | 20.3% |
+| 3 · Old Mine | -255, 72 | 326.8 m | 82 s | 15.8% |
+| 4 · North Rim | 105, 203 | 243.2 m | 61 s | 21.2% |
 
-- Take the mine between the two bends of road 3. Its 141 m line replaces about 195 m of road. The tunnel itself is 68 m long and 24 m wide. Its underside is 4.6 m above the nominal floor.
-- Go east along Y −113 to jump onto the mill. At 60 and 75 km/h all three roofs link, each 1.55 m lower than the previous one. The gap is 7.5 m. There is no underfloor space. At 95 km/h the car clears the first roof, so slow down for its prize.
-- Start the long jump eastbound at −43, −181. The airborne prize is 31 m past the lip at the height of the 95 km/h flight. At 60, 75 and 95 the predicted ranges are 27.1, 38.5 and 57.4 m. A new car can land safely. Boost alone takes it below the high prize.
-- Cross the basin from the cannon at −172, 24 to the shelf at 141, 24. The design flight takes 6 seconds over 313 m. Its centre line reaches Z 52.3 m. Interior sightlines leave the tank in view.
-- Loot 01 and 02 mark the two main mesas, 03 and 04 the first and last roofs, 05 the tunnel, 06 the wash arch, 07 a low dune, 08 the northeast table, 09 the cannon landing, 10 the north rim, 11 the west table and 12 the long jump.
-- The gate stands at 224, 14. Raise **LOCK • rising barrier** by 6.2 m after victory. Transfer at 258, 14 facing east. Check victory at transfer as well, since it is possible to drive around the post.
+## Loot
+
+| Loot | Marker X, Y, Z | Speeds that reach it, km/h |
+| --- | --- | --- |
+| 01 · Copper table | -117, 10, 21.8 | 47, 60 |
+| 02 · Kiln table | 111, 54, 22.8 | 47, 60 |
+| 03 · Mill roof | -48, -107, 15.2 | 47, 60, 75, 76, 95 |
+| 04 · Pay office | 16, -131, 13.4 | 47, 60, 75, 76, 95 |
+| 05 · Mine floor | -132, 67, 6.2 | 47, 60, 75, 76, 95 |
+| 06 · Red bend | -10, 156, 4.5 | 47, 60, 75, 76, 95 |
+| 07 · Lee dune | -160, -196, 9.3 | 47, 60, 75, 76, 95 |
+| 08 · Sail rock | 168, 176, 21.8 | 47, 60 |
+| 09 · Cannon landing | 141, 24, 10.4 | 47, 60, 75, 76, 95 |
+| 10 · North rim | -72, 198, 22.8 | 47, 60 |
+| 11 · West wind | -256, -38, 19.8 | 47 |
+| 12 · Long jump | -12, -203, 15.4 | 95 |
+
+A new car drives about 60 km/h, or 75 with boost. An upgraded one drives 76, or 95 with boost. The long jump at (−43, −203) is meant for the upgraded car with boost.
 
 ## Import
 
-This build uses the same 12 collection names and all 121 gameplay names as **map-coast**. The Blender script appends just the marker collection, substitutes every transform and replaces the path points. It keeps the original group footprints, local outlines, route numbers and square numbering. Coordinates are metres, Z up, forward local +Y. The stock game exporter reads the layout without a schema change.
+The 12 collection names and all 121 marker names are the same as on the coast, so the game's import reads this file without new code. Give it its own destination and the settings in [launch.json](launch.json):
 
-| In collection 11 | Meaning |
-| --- | --- |
-| Tank, PlayerStart, Garage_Entry, Garage_Repair, Garage_Exit, GarageLine | Ground pivot at (0, 0, 8), start 44 m south, through lane on X 0 |
-| Spawn_01…04, SurferPath_01…04, Attack_01…04 | Dry landings, ordered 3D POLY paths and four attack points |
-| TowerSquare_01…35 | 8 × 8 m pads, 11 singles and 24 linked. Use the local rotation and group property |
-| TowerGroup_01…10, GroupOutline_01…10 | Seven pairs, two trios and a quad. 18 m spacing in a group and at least 24 m between unlinked centres. Outline is closed POLY |
-| Loot_01…12 | Nine on terrain, two on roofs, one airborne |
-| Launch_PearlKey, Launch_GullKey, Launch_NetLoft, Launch_SunLoft | Coast-compatible legacy identifiers for east mesa, west mesa, mill and long jump |
-| RaceGate, RaceTransfer, Recovery_01…30 | Victory blocker, onward transfer and facing-aware reset points |
+- `geyser_launch_mps` is the cannon. The import treats **Blowhole • spring** as its geyser, with a trigger radius of 4 m.
+- `water_level_m` is −50. **This is new and needed**, because the dunes go down to −7 m and there is no water on this map.
 
-**PC settings.** Point the map import at this scene and keep a separate Redwater destination. The future gate destination **race-redwater** is provisional. Keep the gate locked until the next race exists. The stock game importer treats the **Blowhole • spring** cylinder as its geyser actor. Its trigger radius is 4 m. Apply the single [launch setting](launch.json) to Redwater only. The stock importer reads geyser_launch_mps from map settings and ignores per-object velocity. The shared coast default only travels about 26 m and does not make this crossing. No game files were changed.
+**Solid:** the ground, `Mining house 0–2`, `Roof wedge`, `Roof bridge`, `Tailings cone`, `Rock arch 42` and `46`, `Mine roof`, `Race post`, `Arch • gate`, `LOCK • rising barrier` and the tank. They must collide with their own meshes, because their slopes are ramps. Everything else is only to look at. Every object in 03, 04, 06 and 07 carries the property `solid`.
 
-**Collision.** Use the ground, tank base, garage sides, mill volumes, mine, arches and gate. Tower squares, outlines, prizes, cannon art and flag blocks have no blocking response. Treat collection 12 as the healthy tank proxy. Collection 09 sits outside play. The terrain uses one Dye vertex colour layer. The supplied game exporter classified **71,911** slow sand faces and **166,097** hard dirt faces, with no mud or grass. The four lane centres, wash and mine stayed entirely on hard dirt.
+**Gate.** Raise **LOCK • rising barrier** by 6.2 m after victory. The race behind it does not exist yet, so keep `race-redwater` locked.
 
-## Replay
+## What was checked
 
-[Full measurements](drive-results.json). The checks read back the game's GLB ground, compare every exported vertex height with the simulation grid and reconstruct traction from exported material assignments. Four road centres, the mine and the wash passed at 60, 75 and 95 km/h. Each route run sampled its path at 60 Hz. The steepest route grade was 22.8%.
+The coast's test car drove both versions of Redwater and the coast. It starts from 4,000 random open spots in random directions, on the shapes the game collides with. It is slower on sand and loses speed in sharp kinks. "First" is the layout before this rework.
 
-A connected-space test rotates a 2.5 × 4.5 m car inside a 2.58 m radius, reserves that clearance around solid footprints, and rejects grades over 62%. It checks terrain cells at 1 m intervals. There were no isolated driveable cells. From PlayerStart it reached every sampled road point, all squares, all ten group centres, all resets and the nine ground prizes with the barrier down, plus the transfer after opening. Separate ballistic tests cover the roof and airborne pickups, using a 2.8 m wheelbase and gravity of 9.81 m/s².
+| Speed | First: stopped | between stops | in the air | a jump every | New: stopped | between stops | in the air | a jump every | Coast: stopped | between stops | in the air | a jump every |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 60 km/h | 11% | 1790 m | 5% | 293 m | 11% | 2154 m | 28% | 69 m | 26% | 687 m | 20% | 84 m |
+| 76 km/h | 12% | 1803 m | 11% | 182 m | 11% | 2343 m | 44% | 60 m | 25% | 759 m | 35% | 66 m |
+| 95 km/h | 12% | 1818 m | 20% | 135 m | 12% | 2328 m | 62% | 61 m | 22% | 859 m | 51% | 63 m |
 
-The random test repeats the same 4,000 starting positions and headings at each speed. Each drive ends at its first hard contact, the desert boundary, or 160 m. Boundary exits are counted separately. After a stop the car probes 16 directions out to 4 m from the last clear position. A wedge means none led out. The sand speed multiplier is 0.87 from the stock buggy settings.
+`source/ways.py` drives a new car with a weaker engine over all four roads both ways, the racetrack, the mine, the gate road and every arch, through and over. It also checks the cannon's flight, all reset points, and 600 starts from rest in the dunes. Result: 0 problems.
 
-| km/h | Mean travel | Median | Full 160 m | Boundary | Solid stops | Grade stops | Wedged |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 60 | 115.5 m | 152.4 m | 1,920 | 1,515 | 565 | 0 | 0 |
-| 75 | 115.6 m | 152.9 m | 1,925 | 1,516 | 559 | 0 | 0 |
-| 95 | 115.8 m | 153.4 m | 1,931 | 1,515 | 554 | 0 | 0 |
+These are checks on the shapes with a simple car. How the dunes feel needs a drive in the game.
 
-**Limits.** A grid and a simplified vehicle cannot prove that every possible pose is escapable. These checks use ground heights, expanded wall footprints and ideal ballistic travel. They omit suspension, real tire forces, midair contact with overhead beams, other cars, deployed towers, controller input and the live gate and cannon scripts. Roof-to-roof clearance at 60 km/h is only 0.56 m on the two final gaps. Check those and the cannon with the stock buggy in Unreal before dressing the town.
+## Rebuild
 
-## Reproduce
+From this folder, with **map-coast** and **hero-buggy** next to it. Python needs NumPy, SciPy, Pillow and Numba.
 
-Run from this folder with the sibling map-coast folder present and the code and art checkouts adjacent. The external Python steps use NumPy, SciPy and Pillow. Blender provides its own Python. On Mac set LABEL_FONT to a local bold TrueType path before the last command.
-
-```powershell
+```
 python source/land.py
-blender -b --factory-startup -t 3 --python-exit-code 1 -P source/build.py
-blender -b map-redwater.blend -t 3 --python-exit-code 1 -P ../../WipeoutBuggy/Game/Tools/export_art.py -- map work
-python source/verify.py
-python source/replay.py
-blender -b map-redwater.blend -t 3 --python-exit-code 1 -P source/photo.py
+blender -b --factory-startup --python-exit-code 1 -P source/build.py
+blender -b map-redwater.blend --python-exit-code 1 -P source/photo.py
 python source/atlas.py
 ```
+
+`source/design.py` holds the plan: where everything stands. `land.py` shapes the ground, `pieces.py` the houses, arches, humps and cones. `verify.py` compares the game's own export with the plan.

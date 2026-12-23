@@ -1,16 +1,19 @@
 """Build the first-drive layout and preserve Sunbreak's gameplay schema verbatim."""
 import bpy, numpy as np, os,json
 from math import *
-from mathutils import Vector as V
+from mathutils import Vector as V,Matrix
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path('source').resolve()))
+import pieces
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene;s.name='Redwater • first drive'
 s.unit_settings.system='METRIC'
 db=bpy.data
-plan=json.loads(Path('work/map.json').read_text())
+plan=json.loads(Path('work/map.json').read_text(encoding='utf8'));X0,X1,Y0,Y1=plan['extent']
 Z,C=(np.load('work/map.npz')[k] for k in ('z','rgb'))
 def ht(x,y):
- u=x+282;v=y+198;i=int(u);j=int(v);a=u-i;b=v-j
+ u=x-X0;v=y-Y0;i=int(u);j=int(v);a=u-i;b=v-j
  return float((1-a)*((1-b)*Z[j,i]+b*Z[j+1,i])+a*((1-b)*Z[j,i+1]+b*Z[j+1,i+1]))
 def here(x,y,h=0):return (x,y,ht(x,y)+h)
 # Bring in only the unrendered marker collection. Every location and path is replaced below.
@@ -36,7 +39,7 @@ def trace(n,q,**fields):
  return o
 def obj(n,me,c,p,ang=0):
  o=db.objects.new(n,me);cols[c].objects.link(o);o.location=p;o.rotation_euler.z=ang
- if c in (3,4,6,7):o['solid']=int(c==3 or n.startswith(('Mill','LOCK','Race post','Arch','Mine deck')))
+ if c in (3,4,6,7):o['solid']=int(c==3 or n.startswith(('Mining house','Roof','Tailings','Rock arch','Mine roof','LOCK','Race post','Arch • gate')))
  return o
 mat=db.materials.new('Redwater • study');mat.use_nodes=True
 nt=mat.node_tree;v=nt.nodes.new('ShaderNodeVertexColor');v.layer_name='Dye'
@@ -63,37 +66,25 @@ def drum(n,p,r,h,col,c=6,m=12,taper=1):
  pts=[(cos(tau*i/m)*r*f,sin(tau*i/m)*r*f,k*h) for k,f in [(0,1),(1,taper)] for i in range(m)]
  return mesh(n,pts,[tuple(reversed(range(m))),tuple(range(m,2*m))]+[(k,(k+1)%m,(k+1)%m+m,k+m) for k in range(m)],col,c,p)
 orange='e86636';rust='ac422c';gold='ffbc31';navy='17314a';mint='32d4be';teal='138995';cream='ffe1a2'
-Y,X=np.mgrid[-198:225,-282:283]
+Y,X=np.mgrid[Y0:Y1+1,X0:X1+1]
 idx=np.arange(Z.size).reshape(Z.shape)[:-1,:-1].ravel();nx=Z.shape[1]
 mesh('Redwater • ground',np.stack([X,Y,Z],-1).reshape(-1,3),np.stack([idx,idx+1,idx+nx+1,idx+nx],1),C.reshape(-1,3),1)
-# Broad shapes only. Collision follows these literal volumes.
+# Tank walls, race gate and barrier
 for tag,x,y,w,d,t,h in plan['barriers']:
  base=4 if tag.startswith('LOCK') else 0
- color={'Mill roof':'b75735','Garage wall':navy,'Race post':teal,'LOCK • rising barrier':gold}.get(tag,rust)
- ob=box(tag,(x,y,(base+h)/2),(w,d,h-base),color,12 if tag.startswith('Garage') else 6,radians(t))
+ ob=box(tag,(x,y,(base+h)/2),(w,d,h-base),{'Garage wall':navy,'Race post':teal,'LOCK • rising barrier':gold}[tag],12 if tag.startswith('Garage') else 6,radians(t))
  if tag.startswith('LOCK'):lock=ob
- if tag.startswith('Mill'):
-  box('Foundation • roof',(x,y,h+.018),(w,d,.035),cream)
-for i,(x,y,l,w,t,h) in enumerate(plan['spans']):
- # A few angular cuts show the arch and the flat-topped mine above its portal.
- def profile(n,outline,c):
-  pts=[(u,v,z) for u in (-l/2-.085,l/2+.085) for v,z in outline];k=len(outline)
-  faces=[tuple(reversed(range(k))),tuple(range(k,2*k))]+[(j,(j+1)%k,(j+1)%k+k,j+k) for j in range(k)]
-  mesh(n,pts,faces,c,6,(x,y,0),radians(t))
- a=w/2
- if i:
-  profile('Arch crown',[(-a-4,h),(-a,h-3),(-a+4,h+.1),(-a+9,h+2),(a-8,h+2.4),(a-4,h+.6),(a,h-2),(a+4,h),(a+3,h+5),(a-5,h+6),(-a+3,h+6),(-a-4,h+4)],orange)
- else:
-  box('Mine deck',(x,y,h+.65),(l,w+8,1.3),'96432f')
-  profile('Mine deck • mesa',[(-a-4,h+1), (a+4,h+1),(a+3,h+5),(a-2,h+11),(-a+3,h+11),(-a-3,h+6)],rust)
-  box('Mine deck • rim',(x,y,h+11),(l-3,w-1,2),orange)
- # A few stepped blocks give the two natural openings their silhouette.
- if i:
-  box('Arch cap',(x,y,h+6.2),(l-2,w*.83,1.7),'e67839',6,radians(t))
- else:
-  for a in (-1,1):
-   box('Mine deck frame',(x+a*33,y,h+1),(2.32,w+6,2),gold)
-   for j in [-1,1]:box('Mine deck jamb',(x+a*33,y+j*(w/2+1.9),h/2),(2.32,3.8,h),gold)
+# Houses, arches, the mine roof and the tailings cones: shared shapes from pieces.py
+shapes,put=pieces.lay(plan,None);made={}
+for n,x,y,z,t,up in put:
+ if n not in made:
+  p,f,c=shapes[n];ob=mesh(n,[tuple(q) for q in p],f,np.array([list(bytes.fromhex(k)) for k in c])/255);made[n]=ob.data
+ else:ob=obj(n,made[n],6,(0,0,0))
+ ob.location=(x,y,z);ob.rotation_euler=Matrix(pieces.matrix(t,up).tolist()).to_euler()
+x,y,l,w,lo,hi=plan['mine_hall']                                      # gold frames round both mouths of the mine, only to look at
+for k in (-1,1):
+ u=x+k*(l/2+.35);box('Mine portal • flag',(u,y,hi-2.3),(.7,w+1.4,1.5),gold)
+ for j in (-1,1):box('Mine portal • flag',(u,y+j*(w/2-.2),(lo+hi)/2-1.4),(.7,1.1,hi-lo-.4),gold)
 # Healthy tank proxy. Match the garage's north-facing clear bore.
 box('Garage frame',(0,0,18),(21,28,2),navy,12)
 drum('Tank base',(0,0,19),11.8,18,teal,12,16)
@@ -131,9 +122,9 @@ for i,(label,x,y,h) in enumerate(plan['loot'],1):
  drum('Cache • loot',(x,y,h-.63),1.21,1.4,gold,7,6,.1)
  drum('Cache • base',(x,y,h-.78),1.8,.15,navy,7,12)
 for tag,index in zip(['PearlKey','GullKey','NetLoft','SunLoft'],[2,3,0,1]):
- x,y,_=plan['lips'][index]
- marker('Launch_'+tag,here(x,y),0)
- for side in [-1,1]:box('Flag • lip',here(x,y+side*7,1.5),(.5,.5,3),gold,7)
+ x,y,q=plan['lips'][index];q=radians(q)
+ marker('Launch_'+tag,here(x,y),q)
+ for side in [-1,1]:box('Flag • lip',here(x-side*9*sin(q),y+side*9*cos(q),1.7),(.4,.4,3.4),gold,7)
 for i,(x,y,t) in enumerate(plan['resets'],1):marker('Recovery_%02d'%i,here(x,y,.25),radians(t))
 x,y=plan['cannon'];tx,ty=plan['catch'];h=ht(x,y)+1.3
 can=drum('Blowhole • spring',(x,y,h),2.5,7,navy,7,12,1.3)
@@ -147,12 +138,12 @@ drum('Spring • landing',here(tx,ty,.03),6,.12,mint,7)
 assert set(game.objects.keys())==seen,set(game.objects.keys())-seen
 print('Compatible',len(seen),'markers',flush=True)
 # Distant massing marks the outer canyon. Nothing from 09 in the drivable rectangle.
-for j in range(44):
- a=j*tau/44
- x=cos(a)*355;y=sin(a)*296
+for j in range(58):
+ a=j*tau/58
+ x=cos(a)*455;y=12+sin(a)*375
  r=29+9*cos(3*j)
- if abs(x)<282+r and -198-r<y<224+r:continue
+ if abs(x)<X1+r and Y0-r<y<Y1+r:continue
  drum('Rim',(x,y,-6),r,32+16*sin(j*4)+8*cos(j*3),'cb6040',9,8,.74)
-exec(Path('source/seats.py').read_text())
+exec(Path('source/seats.py').read_text(encoding='utf8'))
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(Path('map-redwater.blend').resolve()),compress=True)
