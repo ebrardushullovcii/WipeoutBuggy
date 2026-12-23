@@ -66,7 +66,7 @@ wedges=[(-32,98,24.7),(-64,122,22.9),(-4,128,22.9),(-64,146,21.1),(0,152,21.1)] 
 bridges=[(-48,98,24.7)]
 banks=[(-76,-40,140,152,'N',21.1),(-12,12,146,158,'N',21.1)]           # long backs up to the last row; the street ends stay open
 # Ramps from the tank side, as wide as the first row, and a chute through the gap between its two halves down to the square
-fronts=[(-76,-20,92,104,'S',24.7),(-12,12,98,110,'S',24.7)];chute=(-19.7,-12.3,86,110,22.6)
+fronts=[(-76,-20,92,104,'S',24.7),(-12,12,98,110,'S',24.7)];chute=(-19.7,-12.3,94,118,22.6)
 # A sandbar from the last western roof to the Lonely island: somewhere dry to land in every wave. West of the square, so that stays open to the lake
 sandbar=((-65,152),(-47,216),11,20.9)
 roofboat=(-46,122,22.9)                                                 # a boat that sank into a roof: drive up its deck and fly over the square

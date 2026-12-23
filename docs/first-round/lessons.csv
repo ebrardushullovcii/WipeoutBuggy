@@ -1,0 +1,17 @@
+Name,Order,Kind,FromWave,Key,Words,AttachedTo,ShowWhen,AfterSeconds,DoneWhen,Ready
+BackOnTrack,1,Help,1,Reset,Back on track,Car,"On its roof, or gas held and slower than 2 m/s",2,Pressed once,True
+Drive,2,Lesson,1,Go+Left+Right,Drive at them!,Car,Slower than 2 m/s,1.5,Drove 10 m,True
+Shoot,3,Lesson,1,,Get close. It shoots by itself.,NearestSurfer,A surfer within 40 m and nobody wiped out yet,4,First wipeout,True
+Build,4,Lesson,1,Build,Build a tower,GlowingSite,Wave 1 is over,0,First tower stands,True
+PickSite,5,Help,1,,Pick the glowing square,GlowingSite,Building view open and nothing picked,4,A site is picked,True
+Boost,6,Lesson,2,Boost,Boost!,BoostBar,Bar at least half full and nobody within 60 m,1,Boosted once,True
+Chest,7,Lesson,2,,Drive through it!,Chest,First chest within 60 m and in view,0,First chest opened,True
+SecondRoad,8,Lesson,2,Build,Build one on the new road,GlowingSite,Wave 2 is over,0,A tower reaches road 2,True
+Upgrade,9,Lesson,3,Build,Upgrade this one,FirstTower,Wave 3 is over and there's enough XP,0,First paid upgrade,True
+Throw,10,Lesson,3,Throw1,"Hold, let go, throw!",ItemButton,10 or more surfers in the ring,1,Thrown once,False
+FlipPays,11,Praise,1,,Flips fill your boost!,BoostBar,First flip landed,0,Shown once,True
+DriftPays,12,Praise,1,,Drifts fill your boost too!,BoostBar,First drift longer than 1 s,0,Shown once,True
+Flip,13,Lesson,4,Go,Hold it over a jump to flip,Car,No flip landed yet and nobody within 60 m,1,First flip landed,True
+Kites,14,Lesson,4,,Jump into the kites!,NearestKite,A kite surfer within 60 m and in view,0,First kite surfer hit in the air,True
+Repairs,15,Lesson,2,,Free repairs,RepairGarage,Car below 50% health,0,First repair,True
+Van,16,Help,5,,It stopped turning? Swerve!,SurfVan,The van rammed the car once,1,Shown once,True

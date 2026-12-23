@@ -180,15 +180,23 @@ The coast's test car starts from 4,000 random open spots in random directions, o
 
 | Speed | Dam, empty lake: stopped | between stops | in the air | a jump every | Redwater: stopped | between stops | in the air | a jump every |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 60 km/h | 9.2% | 2925 m | 28% | 73 m | 11% | 2154 m | 28% | 69 m |
-| 76 km/h | 8.8% | 3344 m | 42% | 66 m | 11% | 2343 m | 44% | 60 m |
-| 95 km/h | 8.6% | 3673 m | 58% | 68 m | 12% | 2328 m | 62% | 61 m |
+| 60 km/h | 8.9% | 3040 m | 27% | 74 m | 11% | 2154 m | 28% | 69 m |
+| 76 km/h | 8.7% | 3395 m | 41% | 67 m | 11% | 2343 m | 44% | 60 m |
+| 95 km/h | 8.4% | 3757 m | 57% | 68 m | 12% | 2328 m | 62% | 61 m |
 
-A drive lasts 25 seconds or until the car leaves the map, which 58 to 80% of them do. With the full lake, 27% end in the water. Then 6% are stopped at 60 km/h, and there is a jump every 77 m.
+A drive lasts 25 seconds or until the car leaves the map, which 58 to 80% of them do. With the full lake, 27% end in the water. Then 6% are stopped at 60 km/h, and there is a jump every 78 m.
+
+**All ground is drivable, the lake floor too.** Nothing open is steeper than 40 degrees, and no foot turns up too sharply. That holds for every water level, because the check looks at all the ground down to the bottom of the lake. It was 80 places before and is none now, without a single exception. 4% of the ground changed, by about 30 cm on average. In 8,600 test drives at those 80 places, the ground itself stopped the car 51 times before and never now.
+
+![The chute beside the first row of houses](renders/drivable-1-town.jpg)
+![The rim around a kicker](renders/drivable-2-kicker.jpg)
+![A bank on the lake floor](renders/drivable-3-lake-floor.jpg)
+
+`source/land.py` does this in its last step, with `drivable.py` from the coast. Its list `keep` holds what must not move: roads, tower squares, kickers, ferries, landmarks, the last metres before a roof, and the passages and shoulders of the bridges. `../map-coast/source/steep.py` measures the result.
 
 `source/ways.py` drives a new car with a weaker engine over all roads both ways, the way in from the race, the road on the dam, and every opening. It also tries the dam from both sides, all hills, kickers and ferries, the roofs, streets, loot, hoops, shrines and reset points. Result: 0 problems. It counts a few misses as fine:
 
-- 7 of 400 drives straight back over the dam get stopped, 6 of them by the edge of a bridge.
+- 10 of 400 drives straight back over the dam get stopped, 9 of them by the edge of a bridge. Where the ground falls away into an opening, the end of the deck is in the way.
 - 14 of 1,800 starts from rest don't get 45 m far.
 - Going back over the roofs from the north only works all the way at 95 km/h on the west side. Otherwise you land in a street.
 - At 60 km/h the boat ramp is too slow for the roof on the other side. You land in the square, with a house ahead.
@@ -210,6 +218,7 @@ blender -b work/base.blend --python-exit-code 1 -P source/look.py         # the 
 blender -b map-dam.blend --python-exit-code 1 -P source/look_photo.py && python source/atlas.py look
 blender -b map-dam.blend --python-exit-code 1 -P ../../Game/Tools/export_art.py -- map work
 python source/verify.py
+python ../map-coast/source/steep.py work/collision.npz      # is all the ground drivable?
 python source/roll.py 16.7 5
 python source/ways.py roads        # and places, loot, safe
 ```
