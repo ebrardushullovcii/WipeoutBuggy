@@ -10,15 +10,23 @@ TRACKS = [
     _t("music_battle_3_tune", "Battle, layer 3: the guitar tune.", True, "160, E minor", "On when it gets busy"),
     _t("music_battle_4_wild", "Battle, layer 4: fast picking, organ, rolling toms.", True, "160, E minor", "On for the wildest part and the last rush"),
     _t("music_battle_5_boss", "Battle, extra layer while a boss is there: shell horns, giant drums, a grumpy choir.", True, "160, E minor", "Runs along silently from the start, like the others. On with the bar after the entrance, off over 3 s when the boss is beaten. Keep layers 1 to 3 on"),
+    _t("music_redwater_1_groove", "Redwater, layer 1: a galloping bass, coconut hooves, a jaw harp.", True, "160, E with an F", "Same rules as music_battle_1_groove, only on the second map"),
+    _t("music_redwater_2_drive", "Redwater, layer 2: drums like a small steam train, ringing chords, claps.", True, "160, E with an F", "Like music_battle_2_drive"),
+    _t("music_redwater_3_tune", "Redwater, layer 3: the guitar, and somebody whistling.", True, "160, E with an F", "Like music_battle_3_tune"),
+    _t("music_redwater_4_wild", "Redwater, layer 4: fast picking, organ, castanets.", True, "160, E with an F", "Like music_battle_4_wild"),
+    _t("music_redwater_5_boss", "Redwater, extra layer while a boss is there: shell horns, giant drums, an anvil, the grumpy choir.", True, "160, E with an F", "Like music_battle_5_boss"),
     _t("music_build", "The building view and the time between waves.", True, "80, G major", "24 slow bars, exactly as long as the battle layers, on the same beat and scale"),
     _t("music_title", "The title screen, the garage and picking a map.", True, "128, G major", "32 bars. Starts light and grows, so it can begin at any time"),
     _t("music_race", "Races.", True, "180, A minor", "48 bars. Start it 3.0 s into race_countdown, on the same sample as GO. With race_final_loop raise the pitch of both to 1.03 over 2 s"),
     _t("music_win", "All waves cleared.", False, "160, G major", "Then beach_loop, or music_build after 2 s"),
     _t("music_lose", "Tank burst or buggy wrecked.", False, "100, E minor", "After tank_burst or car_wrecked, see there"),
 ]
-LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_battle_3_tune", "music_battle_4_wild", "music_battle_5_boss"]}
-LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
+LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_battle_3_tune", "music_battle_4_wild", "music_battle_5_boss"],
+          "redwater": [f"music_redwater_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")]}
+LABELS = {"battle": ["Battle music", "Groove", "Drive", "Tune", "Wild", "Boss"], "redwater": ["Redwater's battle music", "Groove", "Drive", "Tune", "Wild", "Boss"]}
 DEMOS = [
+    dict(file="demo/demo_redwater.wav", title="Redwater, the desert's battle music",
+         text="New. Hot wind first, then the layers: groove (4 s), drive (10 s), the guitar (16 s) and the whistler (28 s), wild (40 s), and the boss layer (52 s)."),
     dict(file="demo/demo_jingle.wav", title="The ice cream truck's jingle",
          text="New. First alone, from 24 s on with the battle music. The tune comes back every 6 s in other clothes: organ, music box, waffles, two voices, a duck."),
     dict(file="demo/demo_cars.wav", title="Five cars, the same short drive",

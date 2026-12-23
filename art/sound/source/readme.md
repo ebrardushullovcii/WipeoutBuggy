@@ -48,6 +48,13 @@ Every weapon has its own place, so any six work together. `source/fight.py` play
 | Disco ball | A funk groove in time with the battle music | 2 to 3 s |
 | Harpoon chain | Barks, 400 to 800 Hz, and rattling links on top | Every 2 s |
 | Giant octopus | A flat wet slap, 400 Hz to 2 kHz | Every 1.3 s |
+| UFO | A wobbling hum, 450 to 900 Hz, with toy bleeps | Every 3 s |
+| Black hole drain | Gurgling, 200 to 500 Hz, and a burp | Every 8 s |
+| Seagull swarm | Short cries, 900 Hz to 1.6 kHz | Every 1 s |
+| Crab crew | Tiny ratchets, 1.5 to 3 kHz | Every 1.3 s |
+| Sharknado, fire tornado | Each plays its own music in time with the battle | Long |
+| Meteor shower | Deep wooden cracks | In groups of five |
+| Nuclear ducks | Three gulps going up, then a soft boom | In groups of six |
 
 Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, tornadoes, the fan and the freezer each have one small bright detail between 3 and 4.5 kHz: tooth tips, a rattling zipper, blade ticks, ice crystals. Their strength is `LIFT` in `effects.py`. The number of enemies must never make a weapon louder. **At once** and **Gap** count for the whole game, not per enemy.
 
@@ -63,6 +70,13 @@ Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, t
 6. **Races:** start `music_race` on GO. **Title, garage and map:** `music_title`.
 
 These numbers are proposals, tested in the demo mix but not in the game.
+
+## Redwater, the second map
+
+- Its battle music follows.
+- `redwater_loop` replaces `beach_loop`.
+- `music_build` and the ice cream truck's jingle work on both maps. They share the beat and most notes.
+- The shark rider and the kite captain are made from their moves in `data/boss_moves.csv`. Their models were not finished, so check the timing once they are in.
 
 ## Engines
 
@@ -105,6 +119,7 @@ python3 -m venv ../work/venv
 ../work/venv/bin/pip install numpy scipy numba matplotlib
 ../work/venv/bin/python make.py              # all effects, or: make.py surfer cannon_shot
 ../work/venv/bin/python music.py             # all music, or: music.py build
+../work/venv/bin/python redwater.py          # the second map's battle music
 ../work/venv/bin/python check.py             # measures every effect and lists problems
 ../work/venv/bin/python check.py music
 ../work/venv/bin/python demo.py
@@ -122,9 +137,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
-| `music.py`, `music_table.py` | All music and its facts |
+| `music.py`, `redwater.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `page.py` | Demo mixes, page and tables |

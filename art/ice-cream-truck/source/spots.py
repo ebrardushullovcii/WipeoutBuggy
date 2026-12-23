@@ -7,12 +7,12 @@ TAIL = lambda a=0: ((0, 3.26, .54), a, 'Behind the spoon')
 FL, FR = (1.03, -1.60, 1.345), (-1.03, -1.60, 1.345)
 BACK_L, BACK_R = (1.14, 1.44, 1.675), (-1.14, 1.47, 1.675)
 PLACES = {
-    'Speakers': [((0, 1.55, DECK), 0, 'Deck behind the seats'), HOOD()],
+    'Speakers': [((0, 1.55, DECK), 0, 'Deck behind the seats'), ((0, -1.44, 1.335), 0, 'Hood, front')],
     'WaveTaps': [((1.06, -.06, .70), 0, 'Both running boards')],
     'ChumBucket': [((0, 3.00, .50), 180, 'Tow hitch')],
     'BeachBlaster': [((.42, .30, RT), 0, 'Roof, left half'), HOOD()],
     'Catcher': [((-.40, .40, RT), 0, 'Roof, right half'), HOOD()],
-    'PinballMachine': [((0, .22, RT + .02), 0, 'Whole roof')],
+    'PinballMachine': [((0, .20, RT + .02), 0, 'Whole roof')],
     'Mortar': [(BACK_L, 0, 'Left rear fender'), HOOD()], 'RexMortar': [((1.14, 1.30, 1.675), 0, 'Left rear fender'), HOOD(180)],
     'DuckDispenser': [(BACK_R, 0, 'Right rear fender')], 'BathTub': [(FR, 180, 'Right front fender'), (FL, 180, 'Left front fender')],
     'WhaleSignal': [(FL, 0, 'Left front fender')], 'Tuba': [(FR, 32, 'Right front fender'), (FL, -32, 'Left front fender')],
