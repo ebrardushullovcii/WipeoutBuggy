@@ -1,0 +1,9 @@
+Name,Map,Mesh,DraftM,BobCm
+Coast_Ships,Coast,Reef_runner,0.02,9
+Coast_Floats,Coast,Channel_float,0.02,5
+Redwater_Hope,Redwater,Fishing_boat_Hope,0.5,7
+Redwater_RowingBoats,Redwater,Rowing_boat,-0.15,6
+Redwater_Buoys,Redwater,Drum_buoy,0,6
+Redwater_Buckets,Redwater,Drum_bucket,0,4
+Redwater_Bathtub,Redwater,Bathtub,0,5
+Redwater_Duck,Redwater,Rubber_duck,0.6,8
