@@ -233,6 +233,12 @@ def check_track(name):
         " ".join(f"{b:+4.0f}" for b in balance(x)), [f"{name}: {b}" for b in bad], x
 
 
+def _redwater_tune():
+    import redwater
+    return [{**e, "n": e["n"] + (12 if whistled else 0)} for whistled in (False, True) for e in redwater.over(
+        lambda l, at, n: redwater.tune(redwater.TUNE[l][min(n % 2, len(redwater.TUNE[l]) - 1)], at=at) if (l == "B") == whistled else [])]
+
+
 def music_report(names):
     import music
     found = sorted(f[6:-4] for f in os.listdir(os.path.join(ROOT, "music")) if f.endswith(".wav"))
@@ -243,17 +249,20 @@ def music_report(names):
     bad = [b for r in res for b in r[1]]
     for r in res: print(r[0])
     x = dict(zip(names, (r[2] for r in res)))
-    if all(s in x for s in STEMS):
+    for STEMS_ in (STEMS, [q.replace("battle", "redwater") for q in STEMS]):
+        if not all(q in x for q in STEMS_):
+            continue
         for k in range(1, 6):
-            y = sum(x[s] for s in STEMS[:k])
+            y = sum(x[q] for q in STEMS_[:k])
             b = balance(y)
-            print(f"layers 1 to {k}: {integrated(y):6.1f} LUFS {true_peak(y):6.1f} peak   " + " ".join(f"{v:+4.0f}" for v in b))
+            print(f"{STEMS_[0][:-9]} layers 1 to {k}: {integrated(y):6.1f} LUFS {true_peak(y):6.1f} peak   " + " ".join(f"{v:+4.0f}" for v in b))
             if true_peak(y) > -1: bad.append(f"layers 1 to {k} together peak at {true_peak(y):.1f}")
         for v, (lo, hi, _, room_) in zip(b, BALANCE):
-            if abs(v) > room_: bad.append(f"full battle mix: {v:+.0f} dB at {lo} to {hi} Hz")
+            if abs(v) > room_: bad.append(f"full {STEMS_[0][:-9]} mix: {v:+.0f} dB at {lo} to {hi} Hz")
     tunes = {
         "battle_3_tune": (160, lambda: music.over_form(lambda l, at, n: music.tune(
             {"A": music.TUNE_A if n != 1 else music.TUNE_A2, "B": music.TUNE_B, "C": music.TUNE_C}[l], at=at)), .9),
+        "redwater_3_tune": (160, lambda: _redwater_tune(), .9),
         "title": (128, lambda: music.tune(music.TITLE_TUNE), .75),          # other instruments play at the same time
         "race": (180, lambda: music.tune(music.RACE["A"]), .75)}
     for t, (bpm, notes, least) in tunes.items():

@@ -90,7 +90,7 @@ def flo_wave():
  clip(rig,'Flo_StadiumWave',N+1,pose,1);rest(rig);return root
 # ------------------------------------------------------------------ the surfer who gets carried off and joins in
 def wave_kid(limit=5200):
- root=empty('WaveKid');old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=ART+'/surfers/surfer.glb');new=[o for o in bpy.data.objects if o not in old];arm=next(o for o in new if o.type=='ARMATURE');kip=next(o for o in new if o.type=='MESH' and o.name.startswith('Kip'));bd=next(o for o in new if o.type=='MESH' and 'ft' in o.name)
+ root=empty('WaveKid');old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=ART+'/surfers/surfer.glb');new_mouth();new=[o for o in bpy.data.objects if o not in old];arm=next(o for o in new if o.type=='ARMATURE');kip=next(o for o in new if o.type=='MESH' and o.name.startswith('Kip'));bd=next(o for o in new if o.type=='MESH' and 'ft' in o.name)
  if arm.animation_data:arm.animation_data_clear()
  for p in arm.pose.bones:p.rotation_mode='QUATERNION';p.matrix_basis=I4.copy()
  vl=bpy.context.view_layer;vl.update()

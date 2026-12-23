@@ -7,7 +7,7 @@ def ext(o):
  e=o.evaluated_get(bpy.context.evaluated_depsgraph_get());m=e.to_mesh();r=o.find_armature() or o;w=r.parent.matrix_world.inverted() if r.parent else r.matrix_world.inverted()
  P=[w@o.matrix_world@v.co for v in m.vertices];return [f(p[i] for p in P) for i in range(3) for f in(min,max)]
 def ntri(o):o.data.calc_loop_triangles();return len(o.data.loop_triangles)
-ONCE=('Appear','Vanish','Boom','Land','Blow','Arrive','Fuse');s=bpy.context.scene;bpy.ops.wm.open_mainfile(filepath=R+'/%s.blend'%SET);s=bpy.context.scene;REF={};INFO={}
+ONCE=('Appear','Vanish','Boom','Land','Blow','Arrive','Fuse','WalkTheDog','Throw','Drop');s=bpy.context.scene;bpy.ops.wm.open_mainfile(filepath=R+'/%s.blend'%SET);s=bpy.context.scene;REF={};INFO={}
 for i in bpy.data.images:
  if i.source=='FILE':need(i.packed_file,'not packed '+i.name)
 for o in bpy.data.objects:
