@@ -281,6 +281,10 @@ def build(lines, name, beside=Path()):
     for no, key, value in lines:
         if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "like the game's robot"):
             one[key] = value
+    race_ = {k: v for _, k, v in lines}
+    if "race" in race_:
+        import race
+        return race.build(race_, lines, name, tables)
     where = one.get("map", "Coast")
     known(where, tables, "maps")
     known(one.get("difficulty", "Medium"), tables, "difficulties")

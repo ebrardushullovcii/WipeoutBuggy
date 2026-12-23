@@ -87,6 +87,16 @@ It's the game's own test robot, and you can bend it.
 
 Add numbers to any of them: `player: mixed, skill 0.4, fight 0.5, keep away 6, chests 0.3, careless 0.3`. Or tastes: `likes SharkPack`, `avoids WhaleDrop`, `builds only Freezer GiantFan`, `path WaterCannon b`.
 
+### Races
+
+```
+race: SaltRush
+player: good
+rounds: 40
+```
+
+`SaltRush` or `PipeDream`, against all seven rivals. The driver is the game's own stand-in for a player: `average`, `careful`, `good`, `steady` (just drives) or `none`. `speed: 0.79` is a slower car, like a new one without upgrades, and `rivals: 3` leaves some at home. `set`, `data`, variants and sweeps work as for rounds, for example with `race_rules` and `race_rivals`. You get wins, places, times, falls, shortcuts and the spots where cars get into trouble. Nothing else from the lists above works in a race, and there are no pictures of it yet.
+
 ## Reading the results
 
 - **The range is what counts.** "Won 9 of 12" can mean anything from 47% to 91%. Telling 50% from 60% takes about 400 rounds for each side.
@@ -114,10 +124,11 @@ That's 40 rounds here against the 8 comparable rounds that exist from Unreal, on
 - Levels and paths, merged towers, effects, evolutions, merged weapons, chests, choices, repairs, building on slopes
 - The three cars whose code is in the game, all drivers' bonuses, garage levels
 - Starting at any wave, changing anything halfway
+- Both races with all rivals, items, shortcuts and falling bridges
 
 ## Not covered yet
 
-- **Races.** Both race maps load, but nobody drives a race in the harness yet
+- **Races against the real game.** They run from start to finish, but no result from Unreal exists here to compare them with
 - **A whole playthrough** from the first round to the last map, with the garage growing on the way
 - **Sound, pictures and speed.** Nothing is drawn, so it can't say how something looks or how fast it runs
 - **The towers' solid shape:** cars drive through towers here

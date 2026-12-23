@@ -71,16 +71,25 @@ def play(path, s, rounds, first, workers, quiet=False):
         seeds = [i for i in range(first, first + rounds) if not (out / f"{i}.json").exists()]
         todo.append((job, out, seeds))
     whole, done, start = sum(len(x[2]) for x in todo), 0, time.time()
+
+    def step():
+        nonlocal done
+        done += 1
+        if not quiet and sys.stderr.isatty():
+            print(f"\r{done} of {whole} rounds, {done / max(time.time() - start, 0.1) * 60:.0f} a minute ", end="", file=sys.stderr)
+
     for job, out, seeds in todo:
         if not seeds:
+            continue
+        if "race" in job:
+            import race
+            race.play(job, out, seeds, workers, sys.modules[__name__], step)
             continue
         f = out / "job.json"
         f.write_text(json.dumps({**job, "seeds": seeds, "workers": workers}), encoding="utf-8")
         p = subprocess.Popen([str(BUILD / "play"), "job", str(REPO), str(maps()), str(f), str(out)], stdout=subprocess.PIPE, text=True)
         for line in p.stdout:
-            done += 1
-            if not quiet and sys.stderr.isatty():
-                print(f"\r{done} of {whole} rounds, {done / max(time.time() - start, 0.1) * 60:.0f} a minute ", end="", file=sys.stderr)
+            step()
         if p.wait() not in (0, 1):
             sys.exit(f"The rounds of '{job['name']}' couldn't start")
     if whole and not quiet:
@@ -121,6 +130,8 @@ def main():
         for f in o.files:
             s = scenario.read(f)
             n, first = o.rounds or s["rounds"], o.seed or s["seed"]
+            if o.what in ("draw", "real") and any("race" in job for job in s["jobs"]):
+                raise scenario.Wrong("pictures and the comparison with the real game only work for rounds, not for races yet")
             if o.what == "draw":
                 import draw
                 draw.scenario(f, s, n, first, o, sys.modules[__name__])
@@ -132,6 +143,10 @@ def main():
             if o.what == "run":
                 play(f, s, n, first, o.workers)
             got = load(f, s, n, first)
+            if any("race" in job for job in s["jobs"]):
+                import race
+                every[s["title"]] = race.show(s, got)
+                continue
             every[s["title"]] = results.show(s, got, o.waves)
         if o.json:
             Path(o.json).write_text(json.dumps(every, indent=1), encoding="utf-8")
