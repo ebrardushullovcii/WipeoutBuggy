@@ -1,0 +1,13 @@
+Name,Map,DisplayName,X,Y
+Airport_Loot_01,Airport,Gate 1,-54,168
+Airport_Loot_02,Airport,Gate 2,0,174
+Airport_Loot_03,Airport,Gate 3,54,168
+Airport_Loot_04,Airport,Oversize baggage,-160,188
+Airport_Loot_05,Airport,Boarding,228,16
+Airport_Loot_06,Airport,East plane,104,-16
+Airport_Loot_07,Airport,West plane,-206,8
+Airport_Loot_08,Airport,South plane,-96,-206
+Airport_Loot_09,Airport,Runway hump,98,-132
+Airport_Loot_10,Airport,Nothing to declare,160,4
+Airport_Loot_11,Airport,Lost property,206,-148
+Airport_Loot_12,Airport,Fragile,126,200
