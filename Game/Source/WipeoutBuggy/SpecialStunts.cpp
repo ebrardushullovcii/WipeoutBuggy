@@ -18,6 +18,8 @@ namespace
 {
 	constexpr float Apart = 100.f;       // cm between the twins, their shirt is cut for that
 	constexpr float TireReach = 150.f;   // cm from the middle of the tire to whoever it knocks over
+	constexpr float TireTenth = 0.754f;  // m: a tenth of a turn
+	constexpr double Shaken = 10. / 30.; // rammed, the first ten frames shake
 	const FName RamName("Ram"), JumpSits("Hitch_Jump_A"), JumpHangs("Hitch_Jump_B"), Waves("Hitch_Wave"), GetsUp("GetUp"), RideSits("Hitch_Ride_A"), RideHangs("Hitch_Ride_B"), Thanks("Hitch_Thanks"), Thrown("Hitch_Off"), Wobble("Tire_Wobble"), Dizzy("Tire_Dizzy"), UpName("Tire_Up"), DragLeft("Twin_DragLeft"), DragRight("Twin_DragRight"), WakeLeft("Twin_WakeLeft"), WakeRight("Twin_WakeRight");
 	constexpr double TakesOff = 7. / 30.; // after frame 8 of her jump she leaves the ground
 	constexpr float OffLands = 21.f / 30.f, ThanksLands = 11.f / 30.f, TentOpens = 37.f / 30.f; // frames 22, 12 and 38
@@ -277,6 +279,8 @@ bool FSpecialEnemies::Rammed(FSurfer& S, const FVector2f& Speed)
 	Crowd->BackToRoad(S);
 	J->Way = (Speed.GetSafeNormal() * 1.5f + Out).GetSafeNormal();
 	J->Left = Num("RollBack");
+	// Whole turns, so the tire stands the way it has to when he falls over.
+	if (S.Kind) J->Left = FMath::Max(FMath::RoundToFloat((J->Left / TireTenth - J->Turned) / 10.f) * 10.f + J->Turned, 0.f) * TireTenth;
 	J->Bowled.Reset();
 	Enter(*J, 1);
 	Round->Noise("TireRammed", S.Pos);
@@ -289,8 +293,6 @@ bool FSpecialEnemies::MoveRoller(FSurfer& S, FJob& J, float Dt, const FVector2f&
 {
 	if (J.bNoTire) return false;
 	const double Now = Crowd->Clock();
-	// How far the tire has turned: ten pieces are once around, and that is 7.5 m.
-	J.Turned = FMath::Fmod(J.Turned + (J.Phase == 1 ? Num("RollSpeed") : !J.Phase && S.Clip == ESurferClip::Run ? S.Info->Speed : 0.f) * Dt / 0.75f, 10.f);
 	if (!J.Phase)
 	{
 		// How steep it is where he is going.
@@ -305,7 +307,8 @@ bool FSpecialEnemies::MoveRoller(FSurfer& S, FJob& J, float Dt, const FVector2f&
 	if (J.Phase == 1)
 	{
 		const float V = Num("RollSpeed") * 100.f * FMath::Clamp(J.Left / 6.f, 0.3f, 1.f);
-		Look(S, J.Way, Dt, 14.f);
+		// He goes backwards, still looking at whoever did this.
+		Look(S, S.Kind ? J.Way * -1.f : J.Way, Dt, 14.f);
 		Play(S, ESurferClip::Run, 1.6f);
 		const FVector2f Ahead = S.Flat() + J.Way * 130.f;
 		// A wall or the tank ends it early.
@@ -317,23 +320,73 @@ bool FSpecialEnemies::MoveRoller(FSurfer& S, FJob& J, float Dt, const FVector2f&
 			Bowl(S, J);
 		}
 		if (J.Left > 0.f) return true;
-		Crowd->Wear(S, Num("DizzyTaken"), Num("DizzySeconds"));
+		Crowd->Wear(S, Num("DizzyTaken"), Num("DizzySeconds") + Seconds(S, Wobble, 0.f));
 		Enter(J, 2, Wobble);
+		J.bDone = true; // still sliding a bit
 		Round->Noise("TireFalls", S.Pos);
 		return true;
 	}
+	const float Falls = Seconds(S, Wobble, 0.f);
 	if (J.Phase == 2)
 	{
-		if (J.Shown == Wobble && Now > J.ShownAt + Seconds(S, Wobble, 0.f)) Show(J, Dizzy);
+		if (J.Shown == Wobble && Now > J.ShownAt + Falls) Show(J, Dizzy);
 		Play(S, ESurferClip::Slide);
-		Step(S, FVector2f::ZeroVector, Dt);
-		if (Now >= J.Since + Num("DizzySeconds")) Enter(J, 3, UpName);
+		const float Slides = J.bDone && S.Kind ? FMath::Max(1.f - (float)(Now - J.Since) * 2.f, 0.f) : 0.f;
+		Step(S, J.Way * (Num("RollSpeed") * 30.f * Slides), Dt);
+		if (Now >= J.Since + Falls + Num("DizzySeconds")) Enter(J, 3, UpName);
 		return true;
 	}
 	if (Now < J.Since + Seconds(S, UpName, 0.6f)) { Play(S, ESurferClip::GetUp, 1.2f); Step(S, Away * 0.3f, Dt); return true; }
 	Crowd->BackToRoad(S);
 	Enter(J, 0);
 	return false;
+}
+
+void FSpecialEnemies::TurnTire(const FSurfer& S, FJob& J) const
+{
+	const FVector2f Went = S.Flat() - J.Rolled;
+	J.Rolled = S.Flat();
+	// Lying down, and at the start of every hit, it is where the movements expect it.
+	if (J.Phase > 1 || S.bSwinging) { J.Turned = 0.f; return; }
+	if (Went.Size() > 300.f) return; // somebody put him there
+	const FVector Ahead = FRotator(0, S.Yaw, 0).Vector();
+	J.Turned = FMath::Fmod(J.Turned + (Went.X * (float)Ahead.X + Went.Y * (float)Ahead.Y) / (TireTenth * 100.f) + 10.f, 10.f);
+}
+
+FName FSpecialEnemies::RollerClip(const FSurfer& S, const FJob& J, double& Time) const
+{
+	if (S.bSwinging) { Time = S.SwingTime; return FName(J.bNoTire ? "Plain_Attack" : "Attack"); }
+	const bool bHit = S.Clip == ESurferClip::Hit;
+	if (J.bNoTire)
+	{
+		Time = S.ClipTime;
+		return S.Clip == ESurferClip::Run ? FName("Plain_Run") : bHit ? FName("Plain_Hit") : FName();
+	}
+	if (S.Clip > ESurferClip::Ride && S.Clip != ESurferClip::Cheer) return FName();
+	// It turns as far as he rolls, also backwards. The shaken turn has the tire in the same place on every frame.
+	Time = J.Turned * 3.5 / 30.;
+	if (S.Clip == ESurferClip::Cheer) { Time = Crowd->Clock() + S.Look; return "Hit"; } // spins for joy
+	const bool bShaken = bHit || S.Clip == ESurferClip::Slide || S.Clip == ESurferClip::Ride || (J.Phase == 1 && Crowd->Clock() < J.Since + Shaken);
+	return FName(bShaken ? "Hit" : "Run");
+}
+
+void FSpecialEnemies::LoseTire(const FSurfer& S, FJob& J)
+{
+	if (J.bNoTire) return;
+	J.bNoTire = true;
+	Enter(J, 0);
+	const FName Tire = Local(TEXT("TireLoose"));
+	if (!S.Kind || !Props.Has(Tire)) return;
+	// It hops off without him and stays there for a while. Its origin is its middle.
+	const FVector Ahead = FRotator(0, S.Yaw, 0).Vector();
+	FShow X;
+	X.Piece = Tire;
+	X.Since = Crowd->Clock();
+	X.Seconds = Num("BoardStays");
+	X.At = FTransform(FPropArt::Facing(S.Yaw), S.Pos + FVector(0, 0, 120. * S.Size), FVector(S.Size));
+	X.Speed = Ahead * 420. + FVector(0, 0, 520.);
+	X.Lands = (520.f + FMath::Sqrt(520.f * 520.f + 3000.f * FMath::Max((float)S.Pos.Z - Crowd->Ground(S.Flat(), S.Pos.Z), 0.f))) / 1500.f;
+	Shows.Add(X);
 }
 
 void FSpecialEnemies::Bowl(FSurfer& S, FJob& J)
