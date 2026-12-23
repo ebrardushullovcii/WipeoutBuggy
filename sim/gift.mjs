@@ -1,0 +1,9 @@
+// What is one weapon worth? Every player gets it at wave 6 on level 3 and can't find it otherwise, and plays the round to the end.
+// Use: node sim/gift.mjs [rounds per way of playing] [Hard] [weapon,weapon] [level]. "none" is a round without a gift.
+import { runAll, SETS } from './pool.mjs'; import { load } from './load.mjs';
+const d = load(), [N0, difficulty = 'Hard', list, level = '3'] = process.argv.slice(2), N = +N0 || 40, ready = process.env.READY ?? '15', all = SETS[ready].filter(n => d.weapon[n].Kind === 'Weapon' && n !== 'PersonalWave'), W = list ? list.split(',') : ['none', ...all];
+const t0 = Date.now(), jobs = W.flatMap(w => ['car', 'mixed', 'tower'].flatMap(style => Array.from({length: N}, (_, i) => ({difficulty, style, ready, garage: process.env.CAR ?? 'today', seed: 31000 + i*7, brain: {weapons: ['PersonalWave', ...all.filter(x => x !== w)]}, give: w === 'none' ? undefined : {wave: 6, weapons: {[w]: +level}}}))));
+const res = await runAll(jobs), n = 3*N, a = (l, f) => l.reduce((q, x) => q + f(x), 0)/l.length;
+W.map((w, k) => { const l = res.slice(k*n, (k+1)*n), p = a(l, r => r.won); return {w, p, se: Math.sqrt(p*(1-p)/n), waves: a(l, r => r.wave - (r.over ? 1 : 0)), tank: a(l, r => r.tank), dps: a(l, r => (r.stats.by[w] ?? 0)/(r.stats.waves.filter(v => v.n >= 6).reduce((q, v) => q + v.sec, 0) || 1)), by: ['car', 'mixed', 'tower'].map((_, j) => a(l.slice(j*N, (j+1)*N), r => r.won))}; })
+  .sort((x, y) => y.p - x.p).forEach(r => console.log(`${r.w.padEnd(20)} win ${(r.p*100).toFixed(0).padStart(3)}% ±${(r.se*100).toFixed(0)}  (${r.by.map(x => (x*100).toFixed(0)).join('/')})  waves ${r.waves.toFixed(1)}  tank ${r.tank.toFixed(0).padStart(4)}  ${r.dps.toFixed(0).padStart(4)} damage a second`));
+console.log(`${jobs.length} rounds in ${((Date.now()-t0)/1000).toFixed(0)} s`);

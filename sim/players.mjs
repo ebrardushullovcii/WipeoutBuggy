@@ -64,11 +64,11 @@ export class Brain {
   // ---------- driving ----------
   drive(g) {
     if (this.o.parked) return null;
-    if (this.o.guard) { const p = this.o.guard, l = g.near(p, 40); g.car.angle += DT_ANGLE; let x = p.x, y = p.y; if (l.length) { const e = g.first(l); x = e.x; y = e.y; } return {x: x + Math.cos(g.car.angle)*7, y: y + Math.sin(g.car.angle)*7}; }
+    if (this.o.guard) { const p = this.o.guard, l = g.near(p, 40); g.car.circling = true; g.car.angle += DT_ANGLE; let x = p.x, y = p.y; if (l.length) { const e = g.first(l); x = e.x; y = e.y; } return {x: x + Math.cos(g.car.angle)*7, y: y + Math.sin(g.car.angle)*7}; }
     const c = g.car, t = g.t;
     if (this.mode === 'repair') { g.garage(); if (c.hp >= c.max*0.99 || t < c.busyUntil) this.mode = null; else return g.map.tank; }
     c.angle += DT_ANGLE; if (t >= this.nextDecision) { this.nextDecision = t + 1.1 - 0.7*g.skill(); this.decide(g); }
-    if (!this.goal) return null; if (this.goal.orbit) { const r = this.goal.orbit; return {x: this.goal.x + Math.cos(c.angle)*r, y: this.goal.y + Math.sin(c.angle)*r}; } return this.goal;
+    c.circling = !!this.goal?.orbit; if (!this.goal) return null; if (this.goal.orbit) { const r = this.goal.orbit; return {x: this.goal.x + Math.cos(c.angle)*r, y: this.goal.y + Math.sin(c.angle)*r}; } return this.goal;
   }
   decide(g) {
     const c = g.car, st = this.st, t = g.t, v = g.carSpeed(), tank = g.map.tank; let best = null, top = 0; const offer = (s, goal) => { if (s > top) { top = s; best = goal; } };
