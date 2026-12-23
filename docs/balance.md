@@ -238,18 +238,51 @@ Each number is 90 to 120 rounds, so luck moves it by up to 5 points.
 
 **Not in the simulation:** the cannon, the arches, the mine and the height of the mesas. The extra time in the air is only an estimate from the map's own test drives.
 
-## The giant dam, not final yet
+## The giant dam
 
-The first 15 waves exist, with the shark rider halfway and the surfer king at the end. The numbers are in `data`, but **don't judge them yet:** they run on the first draft of the map, and players win far too rarely there. Two of its four roads have too few tower squares close by, so I'm waiting for the final layout before tuning.
+The last map, with the shark rider halfway and the surfer king at the end. It's meant to be the hardest one. Wins of an average player:
 
-- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11.
+| | Medium | Hard |
+|---|---:|---:|
+| New buggy | 43% | 12% |
+| Every part at level 5 | 69% | 40% |
+| **Today's buggy** | **79%** | **49%** |
+| Full buggy | 87% | 63% |
+| *Redwater, today's buggy* | *90%* | *71%* |
+
+Today's buggy has 120 rounds behind each number, the others 75, so differences under about 10 points can be luck.
+
+- **Every car can win it.** Upgraded as far as today's buggy, on medium: monster truck 88%, ice cream truck 85%, tow truck 78%, motorcycle 70%. Those are 60 rounds each.
+- **The king ends more rounds than any other wave,** as he should. Only a new buggy on hard mostly loses earlier, often in waves 6 and 11.
+- **Close tower squares matter most.** On the first layout, players won 27% on medium. With the same waves and closer squares it was 53%. Shorter roads and the flooded squares made no measurable difference.
+- **The round is won when the king falls,** even with surfers left. He reaches his road at second 15 and then needs about 142 seconds to the tank. The whole finale is in [its own plan](../art/map-dam/finale.md).
+- **The lake drains** in stages, and each stage opens a road: waves 1, 4, 7 and 11. It falls right after the wave before, so you can already build there in the break. 28 of the 35 squares are dry from the start. `FromWave` in `map_sites` says when the others are.
 - **King Kelvin** was agreed with whoever is modelling him. He warns with three plunges, then a wave rolls 35 m down his road, and you can jump over it. Hits from behind him, on the pink plug, do double damage. Below a third of his health he gets angry: a wave every 10 seconds instead of 16, and 8 surfers per drop instead of 5.
+- **His normal hits are weak on purpose.** He reaches 13 m, so he hits often. With his first numbers, those hits alone decided most lost finales.
 
 ## A change to the simulated player
 
-**The simulated player now drives back when the tank is being hit.** Before, they ignored a few kites at the tank if a bigger crowd was somewhere else. The test driver in the real game weighs it about the same way.
+**The simulated player now drives back when the tank is being hit.** Before, they ignored a few kites at the tank if a bigger crowd was somewhere else. How quickly people really react decides a lot, so here are both. Today's buggy, average player:
 
-That makes all maps easier: today's buggy now wins 97% on medium and 86% on hard on the coast, and 90% and 71% on Redwater. **The tables above are from before this change.** I'll measure them again when the first automatic rounds with 15 waves from the real game are in, because then I can check which player is closer to the truth.
+| Wins | Medium, drives back | Medium, doesn't | Hard, drives back | Hard, doesn't |
+|---|---:|---:|---:|---:|
+| Coast | 97% | 89% | 86% | 70% |
+| Redwater | 90% | 87% | 71% | 64% |
+| Giant dam | 79% | 56% | 49% | 27% |
+
+The tables further up are from before this change, so they belong to "doesn't". The giant dam's own table belongs to "drives back".
+
+## The first rounds from the real game
+
+Three rounds on the coast on medium, one for each way of playing, all won by the game's test driver. Three rounds are far too few to change numbers, but they show where the simulation is right and where it isn't.
+
+- **Nearly the same:** XP, number of towers and crowd sizes in each wave, speed, boosting and drifting.
+- **Kites hurt the tank more in the game:** 473 and 587 health in two of the three rounds. The simulated player who drives back loses over 400 in at most 5% of rounds, the one who doesn't in up to 43%. The test driver has no rule for driving back, so that fits.
+- **The buggy does less of the damage in the game:** 24 to 35%, against 31 to 64% in the simulation. The reason isn't found yet.
+- **The buggy gets hit less in the game:** 133 to 195 damage, against 200 to 330. One reason is a bug that keeps car hunters from hitting a moving car. But hunters do only about 12 of that in the simulation, so there must be more.
+- **Rounds take longer in the game,** by up to a quarter.
+
+**Are waves 10 to 15 too easy?** The three rounds lost no tank health there. That's normal: in 48 to 83% of simulated rounds it's the same, depending on how you play. Still, nearly all lost rounds are lost in these waves.
 
 ## The 5-wave version
 

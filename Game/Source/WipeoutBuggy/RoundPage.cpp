@@ -30,7 +30,8 @@ namespace RoundPage
 		P.Switch(TEXT("Health never runs out"), NAME_None, [G] { const ARoundGame* R = G(); return R && R->bEndlessHealth; }, [G](bool b) { if (ARoundGame* R = G()) R->bEndlessHealth = b; });
 		P.Choice(TEXT("Skip to wave (Enter)"), NAME_None, [G] { TArray<FString> L; const ARoundGame* R = G(); for (int32 i = 1; R && i <= R->WaveCount(); ++i) L.Add(FString::FromInt(i)); return L; }, [] { return Wave; }, [](int32 I) { Wave = I; })
 			.OnEnter([G, Me] { if (ARoundGame* R = G()) { R->SkipTo(Wave + 1); Me->Say(FString::Printf(TEXT("Wave %d is waiting"), Wave + 1)); } });
-		P.Choice(TEXT("Who to drop in"), NAME_None, [] { TArray<FString> L; for (const FName E : Enemies) L.Add(FGameData::Get().Enemy(E).DisplayName); return L; }, [] { return Who; }, [](int32 I) { Who = I; });
+		P.Choice(TEXT("Who to drop in"), NAME_None, [] { TArray<FString> L; for (const FName E : Enemies) L.Add(FGameData::Get().Enemy(E).DisplayName); return L; }, [] { return Who; }, [](int32 I) { Who = I; })
+			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Enemies[Who]); });
 		P.Choice(TEXT("Drop them in ahead of you (Enter)"), NAME_None, [] { return TArray<FString>{ TEXT("1"), TEXT("3"), TEXT("10"), TEXT("50"), TEXT("300") }; }, [] { return Many; }, [](int32 I) { Many = I; })
 			.OnEnter([G] { if (ARoundGame* R = G()) R->DropSurfers(Counts[Many], Enemies[Who]); });
 		P.Action(TEXT("Send all surfers home"), [G] { if (ARoundGame* R = G()) R->Crowd()->Clear(); }, [G] { const ARoundGame* R = G(); return FString::Printf(TEXT("%d on the island"), R && R->Crowd() ? R->Crowd()->Alive() : 0); });
@@ -50,7 +51,7 @@ namespace RoundPage
 		P.Action(TEXT("Start the round over"), [G] { if (ARoundGame* R = G()) R->Restart(); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });
 
-	static FTunePageMaker Volumes(TEXT("Music and effects"), 51, [](FTunePage& P, UTunePanel&)
+	static FTunePageMaker Volumes(TEXT("Sound"), 51, [](FTunePage& P, UTunePanel&)
 	{
 		P.Number(TEXT("Music"), TEXT("%"), "MusicVolume", 10, 0, 200, 0, [] { return USoundBoard::MusicVolume * 100.0; }, [](double V) { USoundBoard::MusicVolume = V / 100.0; }).Starts(100);
 		P.Number(TEXT("Surfers, towers, rivals and signals"), TEXT("%"), "EffectVolume", 10, 0, 200, 0, [] { return USoundBoard::EffectVolume * 100.0; }, [](double V) { USoundBoard::EffectVolume = V / 100.0; }).Starts(100);

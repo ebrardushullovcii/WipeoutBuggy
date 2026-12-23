@@ -1,7 +1,7 @@
 """Exports the Blender art to GLB files plus a layout file that Unreal rebuilds the map from.
 
 Run through Import-Art.ps1, or directly:
-  blender -b <file.blend> --python-exit-code 1 -P export_art.py -- <map|car|driver> <output folder>
+  blender -b <file.blend> --python-exit-code 1 -P export_art.py -- <map|car|driver|rider> <output folder> [riding-actions.blend]
 
 Never saves the .blend. Everything is found by collection, name pattern and vertex colour,
 so a newer version of the map can be exported without editing this script.
@@ -349,18 +349,24 @@ def do_car():
     print('CAR', info)
 
 
-def do_driver():
+def do_driver(name='Driver', action='Nitro_Drive'):
     rig = next(o for o in scene.objects if o.type == 'ARMATURE')
     skin = [o for o in scene.objects if o.type == 'MESH' and (o.parent == rig or o.find_armature() == rig)]
-    act = bpy.data.actions['Nitro_Drive']
+    act = bpy.data.actions[action]
     for a in list(bpy.data.actions):
         if a != act: bpy.data.actions.remove(a)
     rig.animation_data_create(); rig.animation_data.action = act
     if act.slots: rig.animation_data.action_slot = act.slots[0]
     scene.frame_start, scene.frame_end = 1, 49
-    export([rig] + skin, 'Driver', export_animations=True, export_animation_mode='ACTIVE_ACTIONS',
+    export([rig] + skin, name, export_animations=True, export_animation_mode='ACTIVE_ACTIONS',
            export_force_sampling=True, export_skins=True, export_def_bones=False, export_frame_range=True)
     print('DRIVER', len(skin), 'skins', len(rig.data.bones), 'bones')
 
 
-{'map': do_map, 'car': do_car, 'driver': do_driver}[kind]()
+def do_rider():
+    """The same driver on the saddle of the motorcycle, with the move from art/motorcycle."""
+    with bpy.data.libraries.load(os.path.abspath(sys.argv[-1])) as (src, dst): dst.actions = ['Nana_Ride']
+    do_driver('Rider', 'Nana_Ride')
+
+
+{'map': do_map, 'car': do_car, 'driver': do_driver, 'rider': do_rider}[kind]()

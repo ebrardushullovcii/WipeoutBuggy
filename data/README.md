@@ -70,11 +70,13 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 
-**Tower squares.** Squares in `map_sites` with the same `Group` are neighbors that can merge. Group 0 is a single square.
+**Tower squares.** Squares in `map_sites` with the same `Group` are neighbors that can merge. Group 0 is a single square. A square can be used from the break before wave `FromWave` on. On the giant dam some are under water before that.
 
 **Merged towers.** Two linked squares with a tier 6 tower each. Both keep all their numbers, and every `Every` seconds they do one more thing together. It hits the busiest road from end to end if `WholeRoad` is `True`, every wet surfer on the map if `OnlyWet` is `True`, and otherwise everyone within `Radius`. `HoldSeconds` stops them, `PushBack` throws them that many meters back, `Wet` makes them wet, `Lures` pulls them up to 12 m closer first, and `BoostFill` fills that share of your boost when you drive past within 25 m.
 
-**The giant dam is a draft.** Its roads, squares, loot and waves come from the first plan of the map and will change. Don't offer it in a menu yet.
+**The last wave** is over when nobody is left. Where `EndBossEndsRound` in `maps` is `True`, it's won as soon as the final boss is beaten, even with surfers still alive. Endless waves always need everyone gone.
+
+**The giant dam** has only a layout in plain shapes so far, and nobody has test-driven it. The game also has to respect `FromWave` before the map can go into a menu, or players build under water.
 
 **Lengths.** `LengthM` in `map_roads` is the length used everywhere. Change it to try a longer or shorter road.
 

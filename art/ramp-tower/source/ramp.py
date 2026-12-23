@@ -4,7 +4,6 @@ HALF=7.0      # half length
 DECK=3.5      # half width of the flat deck, also the inner face of the guides
 SIDE=.58      # slope of the crash mats beside the deck, 30 degrees
 STAND=.70     # height of the step the sneakers stand on
-STAND_X,STAND_Y=5.2,3.3
 # launch angle in degrees, crest radius, entry radius
 SHAPES={'base':(26.,4.,9.),'springy':(30.,4.,8.)}
 def curve(kind='base'):
@@ -20,14 +19,11 @@ def profile(y,kind='base'):
  if d<=c:return h-rc+sqrt(rc*rc-d*d)
  if d<=c+ls*cos(a):return h-rc*(1-cos(a))-(d-c)*tan(a)
  e=HALF-d;return re-sqrt(re*re-e*e)
-def smax(a,b,k):
- h=max(k-abs(a-b),0)/k;return max(a,b)+h*h*k*.25
 def height(x,y,kind='base'):
- "deck, mats at the four corners and the step under the sneakers, one surface without edges"
+ "the deck and the crash mats beside it, one surface with rounded shoulders. The guides stand where the sneakers are"
  p=profile(y,kind);o=abs(x)-DECK;k=.35
- q=-log(exp(-p/k*4)+exp(-(p-SIDE*o)/k*4))*k/4+k/4*log(2)*exp(-abs(o)*3) if o>-1.5 else p   # rounded shoulder
- s=min(STAND,STAND-(abs(x)-STAND_X)*1.0,STAND-(abs(y)-STAND_Y)*1.0)
- return max(0.,smax(q,s,.25) if s>-.3 else q)
+ if o<-1.5:return p
+ return max(0.,-log(exp(-p/k*4)+exp(-(p-SIDE*o)/k*4))*k/4+k/4*log(2)*exp(-abs(o)*3))
 # Guides: her sneaker in the middle, with a soft bumper flaring out from each end of it. Together a funnel, seen from above:
 # a car always meets it at a flat angle, and the tips are far outside
 TIP_X,TIP_Y,MID=5.5,5.5,1.0

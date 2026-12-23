@@ -1,7 +1,8 @@
 #include "TunePanel.h"
-#include "GameData.h"
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
+#include "CarModels.h"
+#include "GameData.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -37,15 +38,7 @@ private:
 namespace
 {
 	const TCHAR* CarNames[3] = { TEXT("New, no upgrades"), TEXT("Today's"), TEXT("Fully upgraded") };
-	const TCHAR* NewCar = TEXT("TopSpeed=17.2;EngineAccel=10;BoostTopSpeed=20.8;BoostAccel=14;BoostSeconds=2;SteerAngleFast=19.162;DriftHoldSpeed=13.105;DampingIn=0.224;DampingOut=0.182;LandingAbsorb=0.112;"
-		"FlipReward=0.091;SpinReward=0.07;AirReward=0.021;DriftBoostPerSecond=0.056;Sand=(Grip=0.623,Accel=0.6,TopSpeed=0.675,Drag=3.4,Rumble=0.5);Mud=(Grip=0.41,Accel=0.5,TopSpeed=0.5,Drag=3.2,Rumble=1.1);Water=(Grip=0.574,Accel=0.55,TopSpeed=0.5,Drag=4.2,Rumble=0.3)");
-	const TCHAR* FullCar = TEXT("TopSpeed=22;EngineAccel=16.5;BoostTopSpeed=27.5;BoostAccel=21;BoostSeconds=3.8;SteerAngleFast=13.905;DriftHoldSpeed=16.762;DampingIn=0.368;DampingOut=0.299;LandingAbsorb=0.184;"
-		"FlipReward=0.149;SpinReward=0.115;AirReward=0.034;Gravity=8.53;DriftBoostPerSecond=0.1;BrakeAccel=27.6;HandbrakeAccel=17.25;SideGrip=31.9;Sand=(Grip=0.836,Accel=0.92,TopSpeed=0.935,Drag=3.4,Rumble=0.5);Mud=(Grip=0.55,Accel=0.88,TopSpeed=0.87,Drag=3.2,Rumble=1.1);Water=(Grip=0.77,Accel=0.91,TopSpeed=0.89,Drag=4.2,Rumble=0.3)");
 
-	void Copy(const UBuggyTuning* From, UBuggyTuning* To)
-	{
-		for (TFieldIterator<FProperty> P(UBuggyTuning::StaticClass()); P; ++P) P->CopyCompleteValue_InContainer(To, From);
-	}
 	const FFloatProperty* FloatField(FName Name) { return CastField<FFloatProperty>(UBuggyTuning::StaticClass()->FindPropertyByName(Name)); }
 	FString AsText(double V, int32 Digits, const FString& Unit) { return FString::Printf(TEXT("%.*f %s"), Digits, V, *Unit).TrimEnd(); }
 }
@@ -113,7 +106,20 @@ FTuneLine& FTunePage::Action(const TCHAR* LineName, TFunction<void()> Do, TFunct
 
 double UTunePanel::Field(FName Name) const { const FFloatProperty* P = FloatField(Name); return P ? P->GetPropertyValue_InContainer(GetDefault<UBuggyTuning>()) : 0.0; }
 
-double UTunePanel::PlainField(FName Name) const { const FFloatProperty* P = FloatField(Name); return P && Plain ? P->GetPropertyValue_InContainer(Plain.Get()) : 0.0; }
+double UTunePanel::PlainField(FName Name) const { const FFloatProperty* P = FloatField(Name); return P ? P->GetPropertyValue_InContainer(&UBuggyTuning::Plain()) : 0.0; }
+
+void UTunePanel::AddChanges(UBuggyTuning& Into) const
+{
+	for (const FTunePage& Page1 : Pages) for (const FTuneLine& L : Page1.Lines)
+	{
+		// The camera and other shared lines go straight to every car.
+		const FFloatProperty* P = L.bSetup && !L.bAnyCar ? FloatField(L.Key) : nullptr;
+		const double* Was = P ? Untouched.Find(L.Key) : nullptr;
+		if (!Was || !Changed(L)) continue;
+		const double Now = Field(L.Key);
+		P->SetPropertyValue_InContainer(&Into, FMath::Abs(*Was) > 1e-6 ? P->GetPropertyValue_InContainer(&Into) * Now / *Was : Now);
+	}
+}
 
 void UTunePanel::SetField(FName Name, double Value, bool bAnyCar)
 {
@@ -121,69 +127,84 @@ void UTunePanel::SetField(FName Name, double Value, bool bAnyCar)
 	const FFloatProperty* P = FloatField(Name);
 	if (!P) return;
 	P->SetPropertyValue_InContainer(GetMutableDefault<UBuggyTuning>(), Value);
-	if (bAnyCar && Car != 1) P->SetPropertyValue_InContainer(Mine.Get(), Value);
-}
-
-void UTunePanel::PickCar(int32 Which)
-{
-	++Version;
-	UBuggyTuning* T = GetMutableDefault<UBuggyTuning>();
-	if (Car == 1) Copy(T, Mine);
-	Car = FMath::Clamp(Which, 0, 2);
-	if (Car == 1) { Copy(Mine, T); return; }
-	Copy(Plain, T);
-	TArray<FString> List;
-	FString(Car == 0 ? NewCar : FullCar).ParseIntoArray(List, TEXT(";"));
-	for (const FString& One : List)
-	{
-		FString Name, Value;
-		One.Split(TEXT("="), &Name, &Value);
-		const FProperty* P = T->GetClass()->FindPropertyByName(*Name);
-		if (!P || !P->ImportText_InContainer(*Value, T, T, PPF_None)) UE_LOG(LogTemp, Error, TEXT("F1 menu: cannot set %s"), *One);
-	}
-	// The camera and the like stay as the player set them, whatever the car.
-	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (L.bSetup && L.bAnyCar) if (const FFloatProperty* F = FloatField(L.Key)) F->SetPropertyValue_InContainer(T, F->GetPropertyValue_InContainer(Mine.Get()));
 }
 
 void UTunePanel::KeepSetup()
 {
-	Setups[Setup].Reset();
-	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (L.bSetup && Changed(L)) Setups[Setup].Add(L.Key, Field(L.Key));
-}
-
-void UTunePanel::UseSetup()
-{
+	TMap<FName, double>& Kept = Mine();
 	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines)
 	{
-		if (!L.bSetup) continue;
-		if (const double* V = Setups[Setup].Find(L.Key)) SetField(L.Key, *V, L.bAnyCar); else L.Set(L.Default.Get(0.0));
+		// A new or fully upgraded car has fixed numbers. Only the shared lines, like the camera, can have changed there.
+		if (!L.bSetup || (Car != 1 && !L.bAnyCar)) continue;
+		if (Changed(L)) Kept.Add(L.Key, Field(L.Key)); else Kept.Remove(L.Key);
 	}
+}
+
+void UTunePanel::UseNumbers()
+{
+	UBuggyTuning* T = GetMutableDefault<UBuggyTuning>();
+	++Version;
+	// Today's version of this car is what "default" means in the menu.
+	FCarModel::Numbers(Showing, 1, *T);
+	Untouched.Reset();
+	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (L.bSetup && !L.Key.IsNone()) Untouched.Add(L.Key, Field(L.Key));
+	for (FTunePage& P : Pages) for (FTuneLine& L : P.Lines) if (L.bSetup && L.Get) L.Default = L.Get();
+	if (Car != 1) FCarModel::Numbers(Showing, Car, *T);
+	const TMap<FName, double>& Kept = Mine();
+	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (L.bSetup && (Car == 1 || L.bAnyCar)) if (const double* V = Kept.Find(L.Key)) SetField(L.Key, *V, L.bAnyCar);
+}
+
+void UTunePanel::PickCar(int32 Which)
+{
+	KeepSetup();
+	Car = FMath::Clamp(Which, 0, 2);
+	UseNumbers();
+}
+
+void UTunePanel::ShowVehicle(FName Which)
+{
+	if (Which == Showing) return;
+	KeepSetup();
+	Showing = Which;
+	UseNumbers();
 }
 
 void UTunePanel::PickSetup(int32 Which)
 {
-	if (Car != 1) PickCar(1);
 	KeepSetup();
+	Car = 1;
 	Setup = (Which + 3) % 3;
-	UseSetup();
+	UseNumbers();
 	Save();
-	Say(FString::Printf(TEXT("Setup %d%s"), Setup + 1, Setups[Setup].Num() ? TEXT("") : TEXT(", all default")));
+	Say(FString::Printf(TEXT("Setup %d%s"), Setup + 1, Mine().Num() ? TEXT("") : TEXT(", all default")));
 }
 
 bool UTunePanel::CheckCars()
 {
 	const auto All = [] { FString S; const UBuggyTuning* T = GetDefault<UBuggyTuning>(); for (TFieldIterator<FProperty> P(T->GetClass()); P; ++P) { FString V; P->ExportTextItem_InContainer(V, T, nullptr, nullptr, PPF_None); S += P->GetName() + TEXT("=") + V + TEXT("\n"); } return S; };
-	const FString Untouched = All();
+	const FString Untouched1 = All();
 	const double Was = Field("DriftAngle"), Cam = Field("CamDistance");
 	SetField("DriftAngle", Was + 6, false); SetField("CamDistance", Cam + 1, true); // as if the player had changed something
 	const FString Before = All();
 	PickCar(0); const FString New = All(); const bool bView = FMath::IsNearlyEqual(Field("CamDistance"), Cam + 1, 0.001) && FMath::IsNearlyEqual(Field("DriftAngle"), Was, 0.001);
 	PickCar(2); const FString Full = All(); PickCar(1);
 	bool bGood = All() == Before && New != Before && Full != Before && New != Full && bView;
-	PickSetup(1); bGood &= All() == Untouched;
+	PickSetup(1); bGood &= All() == Untouched1;
 	PickSetup(0); bGood &= All() == Before;
 	SetField("DriftAngle", Was, false); SetField("CamDistance", Cam, true);
-	return bGood && All() == Untouched;
+	bGood &= All() == Untouched1;
+	// Every other car has to leave the buggy's numbers exactly as they were, too.
+	for (const FName Other : { FName("MonsterTruck"), FName("Motorcycle") }) { ShowVehicle(Other); bGood &= All() != Untouched1; PickCar(2); PickCar(1); ShowVehicle("Buggy"); bGood &= All() == Untouched1; }
+	// A garage car keeps its level when setups change, and a change in F1 counts on top of the level.
+	UBuggyTuning* Garage = NewObject<UBuggyTuning>();
+	const auto Speed = [&] { FCarModel::Numbers("Buggy", 1, *Garage); FGameData::Get().Car("Buggy", { { "Engine", 3 } }).Drive(*Garage); AddChanges(*Garage); return Garage->TopSpeed; };
+	const float Level3 = Speed(), Top = Field("TopSpeed");
+	SetField("TopSpeed", Top * 1.1, false); bGood &= FMath::IsNearlyEqual(Speed(), Level3 * 1.1f, 0.01f);
+	PickSetup(1); bGood &= FMath::IsNearlyEqual(Speed(), Level3, 0.001f);
+	PickSetup(0); bGood &= FMath::IsNearlyEqual(Speed(), Level3 * 1.1f, 0.01f);
+	SetField("TopSpeed", Top, false); bGood &= All() == Untouched1 && FMath::IsNearlyEqual(Speed(), Level3, 0.001f);
+	UE_LOG(LogTemp, Display, TEXT("F1 menu: engine level 3 drives %.1f m/s, and still does after F2"), Level3);
+	return bGood;
 }
 
 bool UTunePanel::Changed(const FTuneLine& L) const { return !L.Key.IsNone() && L.Get && L.Default.IsSet() && FMath::Abs(L.Get() - L.Default.GetValue()) > L.Tiny; }
@@ -201,17 +222,21 @@ void UTunePanel::Initialize(FSubsystemCollectionBase& Collection)
 	FString Test;
 	const TCHAR* Line = FCommandLine::Get();
 	const bool bTest = FParse::Value(Line, TEXT("DriveTest="), Test) || FParse::Value(Line, TEXT("RoundTest="), Test) || FParse::Value(Line, TEXT("WeaponTest="), Test) || FParse::Value(Line, TEXT("RaceTest="), Test);
-	Plain = DuplicateObject(GetDefault<UBuggyTuning>(), this);
-	Mine = DuplicateObject(GetDefault<UBuggyTuning>(), this);
+	UBuggyTuning::Plain(); // remembers the untouched numbers before anything changes them
 	FTunePageMaker::All().Sort([](const FTunePageMaker& A, const FTunePageMaker& B) { return A.Order < B.Order; });
-	Pages.SetNum(FTunePageMaker::All().Num()); // all at once: lines remember which page they are on
-	for (int32 i = 0; i < Pages.Num(); ++i)
+	// Makers with the same name share a page, so any file can add lines to one that exists.
+	TArray<FString> Names;
+	for (const FTunePageMaker* M : FTunePageMaker::All()) Names.AddUnique(M->Name);
+	Pages.SetNum(Names.Num()); // all at once: lines remember which page they are on
+	for (const FTunePageMaker* M : FTunePageMaker::All())
 	{
-		const FTunePageMaker& M = *FTunePageMaker::All()[i];
-		Pages[i].Name = M.Name; Pages[i].Order = M.Order; Pages[i].Shown = M.Shown; Pages[i].Panel = this;
-		M.Fill(Pages[i], *this);
-		for (FTuneLine& L : Pages[i].Lines) if (!L.Default.IsSet() && L.Get) L.Default = L.Get();
+		FTunePage& P = Pages[Names.Find(M->Name)];
+		const bool bFirst = P.Name.IsEmpty();
+		if (bFirst) { P.Name = M->Name; P.Order = M->Order; P.Shown = M->Shown; P.Panel = this; }
+		else if (!M->Shown) P.Shown = {}; // it shows whenever one of its makers does
+		M->Fill(P, *this);
 	}
+	for (FTunePage& P : Pages) for (FTuneLine& L : P.Lines) if (!L.Default.IsSet() && L.Get) L.Default = L.Get();
 	if (IsRunningCommandlet() || !FSlateApplication::IsInitialized()) return;
 	Last = FPlatformTime::Seconds();
 	Ticker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UTunePanel::Tick));
@@ -277,11 +302,12 @@ bool UTunePanel::Key(const FKey& K, bool bRepeat)
 	if (K == EKeys::Up || K == EKeys::Down) { Picked = (Picked + (K == EKeys::Up ? Lines.Num() - 1 : 1)) % Lines.Num(); return true; }
 	if (K == EKeys::Left || K == EKeys::Right)
 	{
-		if (Locked(L)) { Say(TEXT("Only today's buggy can be changed")); return true; }
+		if (Locked(L)) { Say(TEXT("Only today's version of a car can be changed")); return true; }
 		if (L.Change) { L.Change(K == EKeys::Right ? 1 : -1); if (!L.Key.IsNone()) Save(); }
 		return true;
 	}
-	if (K == EKeys::Enter && L.Press) { if (!bRepeat) L.Press(); return true; }
+	// Never let Enter through while the menu is open: in a round it would start the wave.
+	if (K == EKeys::Enter) { if (L.Press && !bRepeat) L.Press(); return true; }
 	if (K == EKeys::Delete) { if (!Locked(L)) { Reset(L); Save(); } return true; }
 	if (K == EKeys::BackSpace)
 	{
@@ -308,12 +334,16 @@ void UTunePanel::Load()
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	const TSharedPtr<FJsonObject>* One = nullptr;
 	// The first version of this file only knew one setup, called "changed".
-	if (Root->TryGetArrayField(TEXT("setups"), List)) { for (int32 i = 0; i < FMath::Min(List->Num(), 3); ++i) if ((*List)[i]->TryGetObject(One)) Read(*One, Setups[i]); }
-	else if (Root->TryGetObjectField(TEXT("changed"), One)) Read(*One, Setups[0]);
+	if (Root->TryGetArrayField(TEXT("setups"), List)) { for (int32 i = 0; i < FMath::Min(List->Num(), 3); ++i) if ((*List)[i]->TryGetObject(One)) Read(*One, Cars.FindOrAdd("Buggy").Of[i]); }
+	else if (Root->TryGetObjectField(TEXT("changed"), One)) Read(*One, Cars.FindOrAdd("Buggy").Of[0]);
 	double Which = 1;
 	Root->TryGetNumberField(TEXT("setup"), Which);
 	Setup = FMath::Clamp(FMath::RoundToInt(Which) - 1, 0, 2);
-	UseSetup();
+	if (Root->TryGetObjectField(TEXT("cars"), One))
+		for (const auto& Pair : (*One)->Values)
+			if (const TArray<TSharedPtr<FJsonValue>>* Three = nullptr; Pair.Value->TryGetArray(Three))
+				for (int32 i = 0; i < FMath::Min(Three->Num(), 3); ++i) if (const TSharedPtr<FJsonObject>* Values = nullptr; (*Three)[i]->TryGetObject(Values)) Read(*Values, Cars.FindOrAdd(FName(*FString(Pair.Key))).Of[i]);
+	UseNumbers();
 	TMap<FName, double> Others;
 	if (Root->TryGetObjectField(TEXT("other"), One)) Read(*One, Others);
 	for (FTunePage& P : Pages) for (FTuneLine& L : P.Lines) if (!L.bSetup && !L.Key.IsNone() && L.Set) if (const double* V = Others.Find(L.Key)) L.Set(*V);
@@ -321,12 +351,7 @@ void UTunePanel::Load()
 
 void UTunePanel::Save()
 {
-	if (Car == 1) KeepSetup();
-	else
-	{
-		// On another buggy only the shared lines can change, and those already went into today's numbers too.
-		for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (L.bSetup && L.bAnyCar) { if (Changed(L)) Setups[Setup].Add(L.Key, Field(L.Key)); else Setups[Setup].Remove(L.Key); }
-	}
+	KeepSetup();
 	if (!Keys) return; // test drives never write the player's file
 	// Only what differs from the default is kept, so everything else follows a new version's defaults.
 	const auto Entry = [this](const FTuneLine& L, double Raw, const FString& Now)
@@ -340,14 +365,23 @@ void UTunePanel::Save()
 	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetStringField(TEXT("note"), TEXT("Written by the F1 menu. In the setups, 'value' is the number for BuggyTuning.h. 'shown' is what the menu says."));
 	Root->SetNumberField(TEXT("setup"), Setup + 1);
-	TArray<TSharedPtr<FJsonValue>> List;
-	for (int32 i = 0; i < 3; ++i)
+	const auto Three = [&](FName Which)
 	{
-		const TSharedRef<FJsonObject> Values = MakeShared<FJsonObject>();
-		for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (L.bSetup) if (const double* V = Setups[i].Find(L.Key)) Values->SetObjectField(L.Key.ToString(), Entry(L, *V, i == Setup && Car == 1 ? L.Text() : FString()));
-		List.Add(MakeShared<FJsonValueObject>(Values));
-	}
-	Root->SetArrayField(TEXT("setups"), List);
+		TArray<TSharedPtr<FJsonValue>> List;
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const TSharedRef<FJsonObject> Values = MakeShared<FJsonObject>();
+			for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (L.bSetup) if (const double* V = Cars.FindOrAdd(Which).Of[i].Find(L.Key)) Values->SetObjectField(L.Key.ToString(), Entry(L, *V, i == Setup && Car == 1 && Which == Showing ? L.Text() : FString()));
+			List.Add(MakeShared<FJsonValueObject>(Values));
+		}
+		return List;
+	};
+	// The buggy keeps its old place in the file, so an older version still finds it.
+	Root->SetArrayField(TEXT("setups"), Three("Buggy"));
+	const TSharedRef<FJsonObject> Rest = MakeShared<FJsonObject>();
+	TArray<FName> Known; Cars.GetKeys(Known);
+	for (const FName K : Known) if (K != "Buggy" && (Cars[K].Of[0].Num() || Cars[K].Of[1].Num() || Cars[K].Of[2].Num())) Rest->SetArrayField(K.ToString(), Three(K));
+	Root->SetObjectField(TEXT("cars"), Rest);
 	const TSharedRef<FJsonObject> Others = MakeShared<FJsonObject>();
 	for (const FTunePage& P : Pages) for (const FTuneLine& L : P.Lines) if (!L.bSetup && Changed(L)) Others->SetObjectField(L.Key.ToString(), Entry(L, L.Get(), L.Text()));
 	Root->SetObjectField(TEXT("other"), Others);
@@ -430,15 +464,4 @@ void UTunePanel::Draw()
 		]
 	];
 	View->AddViewportWidgetContent(Panel.ToSharedRef(), 100);
-}
-
-void UTunePanel::OnTop(const UTunePanel* Panel, const FCarInfo& Info, UBuggyTuning& T)
-{
-	// The garage sets these five outright. What F1 changed counts on top of them, as a share.
-	float* const Direct[] = { &T.TopSpeed, &T.EngineAccel, &T.BoostTopSpeed, &T.BoostAccel, &T.BoostSeconds };
-	const FName Names[] = { "TopSpeed", "EngineAccel", "BoostTopSpeed", "BoostAccel", "BoostSeconds" };
-	float Share[5];
-	for (int32 i = 0; i < 5; ++i) { const double Plain = Panel ? Panel->PlainField(Names[i]) : *Direct[i]; Share[i] = Plain > 0.0 ? *Direct[i] / Plain : 1.f; *Direct[i] = Plain; }
-	Info.Drive(T);
-	for (int32 i = 0; i < 5; ++i) *Direct[i] *= Share[i];
 }

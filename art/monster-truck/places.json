@@ -1,0 +1,2827 @@
+{
+ "note": "Blender axes, monster truck space, metres and degrees about Z. Use the first place that is not blocked by a part already on the car; if that fails, move the others.",
+ "parts": {
+  "Rex": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Tailgate",
+     "at": [
+      0,
+      2.41,
+      2.25
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "SauceDancer 2"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Flamingo 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Mortar 3",
+      "Octopus 4",
+      "Podium 4",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "FryBox 4",
+      "Kennel 2",
+      "Mortar 2",
+      "Octopus 5",
+      "Podium 5",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 1",
+      "WhaleSignal 2"
+     ]
+    }
+   ]
+  },
+  "WaveTaps": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Steps on the side tanks",
+     "at": [
+      1.05,
+      0.05,
+      1.47
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "TsunamiFlippers 1"
+     ]
+    }
+   ]
+  },
+  "ChumBucket": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Tow hitch",
+     "at": [
+      0,
+      3.02,
+      1.14
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 4",
+      "FryBox 3",
+      "SharkWasher 6",
+      "Toolbox 2",
+      "Tub 3"
+     ]
+    }
+   ]
+  },
+  "BeachBlaster": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, front",
+     "at": [
+      0,
+      -0.1,
+      2.99
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Flamingo 1",
+      "Kennel 4",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Speakers 1",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "Catcher 3",
+      "Flamingo 3",
+      "FryBox 4",
+      "Kennel 2",
+      "Mortar 2",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 3",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "Catcher 2",
+      "Flamingo 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Mortar 3",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 2",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    }
+   ]
+  },
+  "Catcher": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof rack",
+     "at": [
+      0,
+      0.98,
+      2.95
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Flamingo 1",
+      "PinballMachine 1",
+      "SharkWasher 1",
+      "Speakers 1",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Flamingo 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Mortar 3",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 2",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Flamingo 3",
+      "FryBox 4",
+      "Kennel 2",
+      "Mortar 2",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 3",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    }
+   ]
+  },
+  "PinballMachine": {
+   "replaces": [
+    "BeachBlaster",
+    "Catcher"
+   ],
+   "places": [
+    {
+     "name": "Whole roof",
+     "at": [
+      0,
+      0.42,
+      2.99
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Flamingo 1",
+      "Kennel 4",
+      "Octopus 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Speakers 1",
+      "Washer 2"
+     ]
+    }
+   ]
+  },
+  "Mortar": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Bed rail, left",
+     "at": [
+      1.1,
+      1.95,
+      2.33
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Flamingo 6",
+      "FryBox 6",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Speakers 6",
+      "Tub 7"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "FryBox 4",
+      "Kennel 2",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 3",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Flamingo 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 2",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    }
+   ]
+  },
+  "RexMortar": {
+   "replaces": [
+    "Mortar",
+    "Rex"
+   ],
+   "places": [
+    {
+     "name": "Bed rail, left",
+     "at": [
+      1.15,
+      2.36,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Flamingo 6",
+      "FryBox 6",
+      "Mortar 1",
+      "Octopus 6",
+      "Podium 6",
+      "Speakers 6",
+      "Tub 7"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "FryBox 4",
+      "Kennel 2",
+      "Kennel 6",
+      "Mortar 2",
+      "Octopus 3",
+      "Octopus 5",
+      "Podium 3",
+      "Podium 5",
+      "Rex 3",
+      "Rex 5",
+      "SharkWasher 3",
+      "SharkWasher 4",
+      "Speakers 2",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 2",
+      "Tub 5",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 1",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Kennel 5",
+      "Mortar 3",
+      "Octopus 2",
+      "Octopus 4",
+      "Podium 2",
+      "Podium 4",
+      "Rex 2",
+      "Rex 4",
+      "SharkWasher 2",
+      "SharkWasher 5",
+      "Speakers 3",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 1",
+      "Tub 4",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    }
+   ]
+  },
+  "DuckDispenser": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Bed rail, right",
+     "at": [
+      -1.1,
+      1.95,
+      2.33
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BathTub 1",
+      "Flamingo 7",
+      "FryBox 7",
+      "Octopus 7",
+      "Podium 7",
+      "Speakers 7",
+      "Tub 6"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 2"
+     ]
+    }
+   ]
+  },
+  "BathTub": {
+   "replaces": [
+    "DuckDispenser",
+    "Tuba"
+   ],
+   "places": [
+    {
+     "name": "Bed rail, right",
+     "at": [
+      -1.12,
+      1.95,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "DuckDispenser 1",
+      "Flamingo 7",
+      "FryBox 7",
+      "Octopus 7",
+      "Podium 7",
+      "Speakers 7",
+      "Tub 6"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 3",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Kennel 5",
+      "Mortar 3",
+      "Octopus 2",
+      "Octopus 4",
+      "Podium 2",
+      "Podium 4",
+      "Rex 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "SharkWasher 5",
+      "Speakers 3",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 2",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "FryBox 4",
+      "Kennel 2",
+      "Kennel 6",
+      "Mortar 2",
+      "Octopus 3",
+      "Octopus 5",
+      "Podium 3",
+      "Podium 5",
+      "Rex 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "SharkWasher 4",
+      "Speakers 2",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "DuckDispenser 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "DuckDispenser 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 2"
+     ]
+    }
+   ]
+  },
+  "Washer": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      0.16,
+      1.8599999999999999
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 1",
+      "Kennel 3",
+      "Toolbox 1"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.16,
+      2.99
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Flamingo 1",
+      "Kennel 4",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Speakers 1"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "WhaleSignal 3"
+     ]
+    }
+   ]
+  },
+  "SharkWasher": {
+   "replaces": [
+    "ChumBucket",
+    "Washer"
+   ],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.16,
+      2.99
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Flamingo 1",
+      "Kennel 4",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "Speakers 1",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "FryBox 4",
+      "Kennel 2",
+      "Mortar 2",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 3",
+      "RexMortar 2",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Flamingo 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Mortar 3",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 2",
+      "RexMortar 3",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Behind the bumper",
+     "at": [
+      0,
+      3.2,
+      1.16
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "ChumBucket 1",
+      "FryBox 3",
+      "Snowman 1",
+      "Toolbox 2",
+      "Tub 3"
+     ]
+    }
+   ]
+  },
+  "Tuba": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right front fender",
+     "at": [
+      -1.06,
+      -1.62,
+      2.345
+     ],
+     "turn_z": 32,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Kennel 5",
+      "Mortar 3",
+      "Octopus 2",
+      "Octopus 4",
+      "Podium 2",
+      "Podium 4",
+      "Rex 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "SharkWasher 5",
+      "Speakers 3",
+      "Speakers 5",
+      "Toolbox 3",
+      "Toolbox 5",
+      "Tub 1",
+      "Tub 4",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender",
+     "at": [
+      1.06,
+      -1.62,
+      2.345
+     ],
+     "turn_z": -32,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "FryBox 4",
+      "Kennel 2",
+      "Kennel 6",
+      "Mortar 2",
+      "Octopus 3",
+      "Octopus 5",
+      "Podium 3",
+      "Podium 5",
+      "Rex 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "SharkWasher 4",
+      "Speakers 2",
+      "Speakers 4",
+      "Toolbox 4",
+      "Toolbox 6",
+      "Tub 2",
+      "Tub 5",
+      "Washer 3",
+      "WhaleSignal 1",
+      "WhaleSignal 2"
+     ]
+    }
+   ]
+  },
+  "WhaleSignal": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Left front fender",
+     "at": [
+      1.06,
+      -1.78,
+      2.35
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 4",
+      "Kennel 2",
+      "Kennel 6",
+      "Mortar 2",
+      "Octopus 3",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Toolbox 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4"
+     ]
+    }
+   ]
+  },
+  "Speakers": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.16,
+      2.99
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Flamingo 1",
+      "Kennel 4",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "FryBox 4",
+      "Kennel 2",
+      "Mortar 2",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 3",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Flamingo 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Mortar 3",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 2",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Bed rail, left",
+     "at": [
+      1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Flamingo 6",
+      "FryBox 6",
+      "Mortar 1",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Tub 7"
+     ]
+    },
+    {
+     "name": "Bed rail, right",
+     "at": [
+      -1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BathTub 1",
+      "DuckDispenser 1",
+      "Flamingo 7",
+      "FryBox 7",
+      "Octopus 7",
+      "Podium 7",
+      "Tub 6"
+     ]
+    }
+   ]
+  },
+  "Podium": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.16,
+      2.99
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Flamingo 1",
+      "Kennel 4",
+      "Octopus 1",
+      "PinballMachine 1",
+      "SharkWasher 1",
+      "Speakers 1",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Flamingo 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Mortar 3",
+      "Octopus 4",
+      "Rex 2",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "FryBox 4",
+      "Kennel 2",
+      "Mortar 2",
+      "Octopus 5",
+      "Rex 3",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Bed rail, left",
+     "at": [
+      1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Flamingo 6",
+      "FryBox 6",
+      "Mortar 1",
+      "Octopus 6",
+      "RexMortar 1",
+      "Speakers 6",
+      "Tub 7"
+     ]
+    },
+    {
+     "name": "Bed rail, right",
+     "at": [
+      -1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BathTub 1",
+      "DuckDispenser 1",
+      "Flamingo 7",
+      "FryBox 7",
+      "Octopus 7",
+      "Speakers 7",
+      "Tub 6"
+     ]
+    }
+   ]
+  },
+  "Octopus": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.16,
+      2.99
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Flamingo 1",
+      "Kennel 4",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Speakers 1",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 1",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Flamingo 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Mortar 3",
+      "Podium 4",
+      "Rex 2",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "FryBox 4",
+      "Kennel 2",
+      "Mortar 2",
+      "Podium 5",
+      "Rex 3",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Bed rail, left",
+     "at": [
+      1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Flamingo 6",
+      "FryBox 6",
+      "Mortar 1",
+      "Podium 6",
+      "RexMortar 1",
+      "Speakers 6",
+      "Tub 7"
+     ]
+    },
+    {
+     "name": "Bed rail, right",
+     "at": [
+      -1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BathTub 1",
+      "DuckDispenser 1",
+      "Flamingo 7",
+      "FryBox 7",
+      "Podium 7",
+      "Speakers 7",
+      "Tub 6"
+     ]
+    }
+   ]
+  },
+  "Flamingo": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.16,
+      2.99
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Catcher 1",
+      "Kennel 4",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Speakers 1",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 3",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "DuckDispenser 2",
+      "FryBox 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Kennel 5",
+      "Mortar 3",
+      "Octopus 2",
+      "Octopus 4",
+      "Podium 2",
+      "Podium 4",
+      "Rex 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "SharkWasher 5",
+      "Speakers 3",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "Arcade 2",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "DuckDispenser 3",
+      "FryBox 1",
+      "FryBox 4",
+      "Kennel 2",
+      "Kennel 6",
+      "Mortar 2",
+      "Octopus 3",
+      "Octopus 5",
+      "Podium 3",
+      "Podium 5",
+      "Rex 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "SharkWasher 4",
+      "Speakers 2",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "TsunamiFlippers 1",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 1",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "TsunamiFlippers 1",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Bed rail, left",
+     "at": [
+      1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "FryBox 6",
+      "Mortar 1",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Speakers 6",
+      "Tub 7"
+     ]
+    },
+    {
+     "name": "Bed rail, right",
+     "at": [
+      -1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BathTub 1",
+      "DuckDispenser 1",
+      "FryBox 7",
+      "Octopus 7",
+      "Podium 7",
+      "Speakers 7",
+      "Tub 6"
+     ]
+    }
+   ]
+  },
+  "Kennel": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Flamingo 2",
+      "FryBox 5",
+      "Mortar 3",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 2",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "FryBox 4",
+      "Mortar 2",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 3",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      0.16,
+      1.8599999999999999
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 1",
+      "Toolbox 1",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Roof, middle",
+     "at": [
+      0,
+      0.16,
+      2.99
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BeachBlaster 1",
+      "Flamingo 1",
+      "Octopus 1",
+      "PinballMachine 1",
+      "Podium 1",
+      "SharkWasher 1",
+      "Speakers 1",
+      "Washer 2"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 1",
+      "WhaleSignal 2"
+     ]
+    }
+   ]
+  },
+  "Arcade": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      0.16,
+      1.83
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Kennel 3",
+      "Toolbox 1",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BathTub 3",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BathTub 2",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Behind the bumper",
+     "at": [
+      0,
+      3.2,
+      1.16
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "ChumBucket 1",
+      "FryBox 3",
+      "SharkWasher 6",
+      "Toolbox 2",
+      "Tub 3"
+     ]
+    }
+   ]
+  },
+  "Tub": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Behind the bumper",
+     "at": [
+      0,
+      3.2,
+      1.16
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "ChumBucket 1",
+      "FryBox 3",
+      "SharkWasher 6",
+      "Toolbox 2"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Flamingo 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Mortar 3",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 2",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "FryBox 4",
+      "Kennel 2",
+      "Mortar 2",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 3",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Bed rail, right",
+     "at": [
+      -1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BathTub 1",
+      "DuckDispenser 1",
+      "Flamingo 7",
+      "FryBox 7",
+      "Octopus 7",
+      "Podium 7",
+      "Speakers 7"
+     ]
+    },
+    {
+     "name": "Bed rail, left",
+     "at": [
+      1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Flamingo 6",
+      "FryBox 6",
+      "Mortar 1",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Speakers 6"
+     ]
+    }
+   ]
+  },
+  "FryBox": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 3",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 3",
+      "Flamingo 4",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "RexMortar 2",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Toolbox 4",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 2",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 2",
+      "Flamingo 5",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "RexMortar 3",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Toolbox 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Behind the bumper",
+     "at": [
+      0,
+      3.2,
+      1.16
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "ChumBucket 1",
+      "SharkWasher 6",
+      "Toolbox 2",
+      "Tub 3"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "Kennel 2",
+      "Mortar 2",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 3",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Toolbox 6",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Flamingo 2",
+      "Kennel 1",
+      "Mortar 3",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 2",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Speakers 5",
+      "Toolbox 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Bed rail, left",
+     "at": [
+      1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Flamingo 6",
+      "Mortar 1",
+      "Octopus 6",
+      "Podium 6",
+      "RexMortar 1",
+      "Speakers 6",
+      "Tub 7"
+     ]
+    },
+    {
+     "name": "Bed rail, right",
+     "at": [
+      -1.12,
+      1.98,
+      2.33
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "BathTub 1",
+      "DuckDispenser 1",
+      "Flamingo 7",
+      "Octopus 7",
+      "Podium 7",
+      "Speakers 7",
+      "Tub 6"
+     ]
+    }
+   ]
+  },
+  "Toolbox": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Passenger seat",
+     "at": [
+      0.33,
+      0.1,
+      1.8599999999999999
+     ],
+     "turn_z": -90,
+     "blocked_by": [
+      "Arcade 1",
+      "Kennel 3",
+      "Washer 1"
+     ]
+    },
+    {
+     "name": "Behind the bumper",
+     "at": [
+      0,
+      3.2,
+      1.16
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Arcade 4",
+      "ChumBucket 1",
+      "FryBox 3",
+      "SharkWasher 6",
+      "Tub 3"
+     ]
+    },
+    {
+     "name": "Right front fender, back",
+     "at": [
+      -1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 3",
+      "BathTub 4",
+      "DuckDispenser 2",
+      "Flamingo 5",
+      "FryBox 2",
+      "Kennel 5",
+      "Octopus 2",
+      "Podium 2",
+      "Rex 4",
+      "SharkWasher 2",
+      "Speakers 3",
+      "Tub 1",
+      "Tuba 1",
+      "Washer 4",
+      "WhaleSignal 3"
+     ]
+    },
+    {
+     "name": "Left front fender, back",
+     "at": [
+      1.08,
+      -1.02,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Arcade 2",
+      "BathTub 5",
+      "DuckDispenser 3",
+      "Flamingo 4",
+      "FryBox 1",
+      "Kennel 6",
+      "Octopus 3",
+      "Podium 3",
+      "Rex 5",
+      "SharkWasher 3",
+      "Speakers 2",
+      "Tub 2",
+      "Tuba 2",
+      "Washer 3",
+      "WhaleSignal 1",
+      "WhaleSignal 2"
+     ]
+    },
+    {
+     "name": "Right front fender, front",
+     "at": [
+      -1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Flamingo 2",
+      "FryBox 5",
+      "Kennel 1",
+      "Mortar 3",
+      "Octopus 4",
+      "Podium 4",
+      "Rex 2",
+      "RexMortar 3",
+      "SharkWasher 5",
+      "Speakers 5",
+      "Tub 4",
+      "Tuba 1"
+     ]
+    },
+    {
+     "name": "Left front fender, front",
+     "at": [
+      1.06,
+      -1.98,
+      2.345
+     ],
+     "turn_z": 180,
+     "blocked_by": [
+      "Ant_L 1",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "Catcher 3",
+      "Flamingo 3",
+      "FryBox 4",
+      "Kennel 2",
+      "Mortar 2",
+      "Octopus 5",
+      "Podium 5",
+      "Rex 3",
+      "RexMortar 2",
+      "SharkWasher 4",
+      "Speakers 4",
+      "Tub 5",
+      "Tuba 2",
+      "WhaleSignal 1"
+     ]
+    }
+   ]
+  },
+  "HotSauce": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Right tailpipe",
+     "at": [
+      -0.56,
+      2.6,
+      1.41
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "SauceDancer 1",
+      "Snowman 2"
+     ]
+    },
+    {
+     "name": "Left tailpipe",
+     "at": [
+      0.56,
+      2.6,
+      1.41
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "SauceDancer 2",
+      "Snowman 1"
+     ]
+    }
+   ]
+  },
+  "SauceDancer": {
+   "replaces": [
+    "HotSauce",
+    "Washer"
+   ],
+   "places": [
+    {
+     "name": "Right tailpipe",
+     "at": [
+      -0.56,
+      2.6,
+      1.41
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "HotSauce 1",
+      "Snowman 2"
+     ]
+    },
+    {
+     "name": "Left tailpipe",
+     "at": [
+      0.56,
+      2.6,
+      1.41
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "HotSauce 2",
+      "Rex 1",
+      "Snowman 1"
+     ]
+    }
+   ]
+  },
+  "Snowman": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Left tailpipe",
+     "at": [
+      0.56,
+      2.6,
+      1.41
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "HotSauce 2",
+      "SauceDancer 2",
+      "SharkWasher 6"
+     ]
+    },
+    {
+     "name": "Right tailpipe",
+     "at": [
+      -0.56,
+      2.6,
+      1.41
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "HotSauce 1",
+      "SauceDancer 1"
+     ]
+    }
+   ]
+  },
+  "SawFish": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "All four hubs",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "turn_z": 0,
+     "blocked_by": []
+    }
+   ]
+  },
+  "Ant_L": {
+   "replaces": [],
+   "places": [
+    {
+     "name": "Both headlights",
+     "at": [
+      1.0,
+      -2.685,
+      2.0
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "BathTub 2",
+      "BathTub 3",
+      "BeachBlaster 2",
+      "BeachBlaster 3",
+      "Catcher 2",
+      "Catcher 3",
+      "Flamingo 2",
+      "Flamingo 3",
+      "FryBox 5",
+      "Kennel 1",
+      "Kennel 2",
+      "Mortar 2",
+      "Mortar 3",
+      "Octopus 4",
+      "Octopus 5",
+      "Podium 4",
+      "Podium 5",
+      "Rex 2",
+      "Rex 3",
+      "RexMortar 2",
+      "RexMortar 3",
+      "SharkWasher 4",
+      "SharkWasher 5",
+      "Speakers 4",
+      "Speakers 5",
+      "Toolbox 5",
+      "Toolbox 6",
+      "Tub 4",
+      "Tub 5"
+     ]
+    }
+   ]
+  },
+  "TsunamiFlippers": {
+   "replaces": [
+    "WaveTaps",
+    "WhaleSignal"
+   ],
+   "places": [
+    {
+     "name": "Steps on the side tanks",
+     "at": [
+      0,
+      -0.14,
+      0.75
+     ],
+     "turn_z": 0,
+     "blocked_by": [
+      "Flamingo 4",
+      "Flamingo 5",
+      "WaveTaps 1"
+     ]
+    }
+   ]
+  }
+ }
+}

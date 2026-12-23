@@ -4,7 +4,7 @@ rub steel gold orange red teal
 blue yellow white pink wood rope
 coconut mouth flame glow deck mat
 sign badge coach oooh digits watch
-star warn spark belt plum gift'''.split()
+star leg spark belt plum cloth'''.split()
 GRID=6
 GLOW={'flame','glow','spark'}
 # score cards: 0 to 10 and an empty one, four across, three down

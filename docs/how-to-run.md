@@ -105,7 +105,7 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Page | What's on it |
 |---|---|
 | World | Height of the waves, how clear the water is, wind in the plants, how many seagulls there are and how shy they are |
-| Driving | New, today's or fully upgraded buggy, the three setups, speed, grip, drifts, jumps, flips and springs |
+| Driving | Which car you drive, new, today's or fully upgraded, three setups for each car, speed, grip, drifts, jumps, flips and springs |
 | Camera | Distance, height, how quickly it follows, width of the view, shake |
 | Playground | Jump to a place, slow motion, endless boost, a jump meter with your records |
 | Go racing | Drive the first race, from the coast |
@@ -117,7 +117,7 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Progress | Garage points, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
 | Sound | How loud the engine, music and everything else is |
 
-The new and the fully upgraded buggy have fixed numbers from `data/README.md`. Only today's buggy can be changed, except for the camera, which counts for all three.
+New and fully upgraded cars have fixed numbers from `data/cars.csv`. Only today's version of a car can be changed, except for the camera, which counts for all three.
 
 Everything is saved by itself in `%LOCALAPPDATA%\WipeoutBuggy\Saved\DrivingTune.json`. That's outside the game's folder, so a new version never touches it. Test drives ignore the file.
 
@@ -139,6 +139,7 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 |---|---|
 | First time, or when the art changes | `.\Build.ps1`, then `.\Import-Art.ps1` |
 | Only the map changed | `.\Import-Art.ps1 -Only map` |
+| Only the cars changed | `.\Import-Art.ps1 -Only cars` |
 | New pictures for screens and menus, or new sounds | `.\Import-Art.ps1 -Only screens` |
 | Only the plants changed | `.\Import-Art.ps1 -Only plants` |
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |

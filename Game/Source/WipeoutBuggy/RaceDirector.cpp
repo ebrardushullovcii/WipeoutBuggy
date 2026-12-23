@@ -1,6 +1,7 @@
 #include "RaceDirector.h"
 #include "Animation/AnimSequence.h"
 #include "BuggyPawn.h"
+#include "CarModels.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -188,9 +189,19 @@ void ARaceDirector::DressPlayer()
 	const UProfile* Mine = UProfile::Get(this);
 	const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	SeenTuning = Panel ? Panel->Version : 0;
-	if (!Mine || (Panel && Panel->PickedCar() != 1)) { Me.Car->UseUsualTuning(); return; }
-	const FCarInfo Info = FGameData::Get().Car(Mine->Loadout().Car, Mine->Levels(Mine->Loadout().Car));
-	Me.Car->SetTuning([&Info, Panel](UBuggyTuning& T) { UTunePanel::OnTop(Panel, Info, T); });
+	// It starts in the car picked in the menu. After that the F1 menu may put the player into any other one.
+	if (!bDressed)
+	{
+		bDressed = true;
+		if (Mine) Me.Car->DriveThis(Mine->Loadout().Car);
+		Me.Car->OnCarChanged.AddWeakLambda(this, [this] { SeenTuning = -1; });
+	}
+	const FName Which = Me.Car->Model().Name;
+	// A new or a finished car from the F1 menu wins over the garage.
+	const int32 Stage = Panel ? Panel->PickedCar() : 1;
+	const bool bGarage = Mine && Stage == 1;
+	const FCarInfo Info = FGameData::Get().Car(Which, bGarage ? Mine->Levels(Which) : FCarModel::Levels(Stage));
+	Me.Car->SetTuning([&Info, Panel, bGarage](UBuggyTuning& T) { Info.Drive(T); if (Panel && bGarage) Panel->AddChanges(T); });
 	Me.Type.Toughness = Info.Health;
 }
 

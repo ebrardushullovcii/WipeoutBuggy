@@ -3,7 +3,7 @@
 Big shapes are signed distance fields (metres), meshed with OpenVDB, decimated and
 given the field's own gradient as normals. Small hardware is lofted directly.
 """
-import bpy, bmesh, math, os, random
+import bpy, bmesh, math, os, random, sys
 import numpy as np
 import openvdb
 from math import pi, tau, sin, cos, radians, sqrt
@@ -601,8 +601,8 @@ def unwrap(obs, margin=.0016, angle=62):
 
 def gpu(s, samples):
     s.render.engine = 'CYCLES'
-    p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices()
-    for d in p.devices: d.use = d.type == 'OPTIX'
+    p = bpy.context.preferences.addons['cycles'].preferences; kind = 'METAL' if sys.platform == 'darwin' else 'OPTIX'; p.compute_device_type = kind; p.get_devices()
+    for d in p.devices: d.use = d.type == kind
     s.cycles.device = 'GPU'; s.cycles.samples = samples; s.cycles.use_denoising = False
 
 

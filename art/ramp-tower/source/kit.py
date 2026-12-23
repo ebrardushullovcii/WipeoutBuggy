@@ -6,7 +6,7 @@ from math import *
 SRC=os.path.dirname(os.path.abspath(__file__));D=os.path.dirname(SRC);sys.path.insert(0,SRC);sys.dont_write_bytecode=True
 from tiles import *
 X=V((1,0,0));Y=V((0,1,0));Z=V((0,0,1));F=-Y;O=V((0,0,0))
-T={n:i for i,n in enumerate(NAMES)};globals().update(T);GLOWS={T[n] for n in GLOW}
+T={n:i for i,n in enumerate(NAMES)};globals().update(T);leg_=T['leg'];GLOWS={T[n] for n in GLOW}
 class G:XF=None;vs=[];fs=[];uvs=[];sm=[];mi=[];sub=None
 P={};MATS=[]
 def materials():
@@ -57,7 +57,7 @@ def rod(a,b,r,m,n=12,be=0,r2=None):
  a,b=V(a),V(b);l=(b-a).length;rr=r if r2 is None else r2
  lat(a,b-a,[(0,r),(l,rr)] if not be else [(0,r-be),(be,r),(l-be,rr),(l,rr-be)],m,n)
 def bolt(p,d,r=.08,m=steel):p=V(p);d=V(d).normalized();rod(p-d*.02,p+d*r*.73,r,m,6)
-def pipe(pts,r,m,n=10,closed=False,colors=None,flat=1,up=None):
+def pipe(pts,r,m,n=10,closed=False,colors=None,flat=1,up=None,mod=None):
  "tube; r may be a list; flat squeezes it across `up`"
  pts=list(map(V,pts));rows=[]
  for i,p in enumerate(pts):
@@ -65,7 +65,7 @@ def pipe(pts,r,m,n=10,closed=False,colors=None,flat=1,up=None):
   if up is not None:v=(V(up)-w*w.dot(up)).normalized();u=v.cross(w)
   elif not i:u,v,w=frame(w)
   else:v=w.cross(u).normalized();u=v.cross(w)
-  q=r[i] if isinstance(r,(list,tuple)) else r;rows.append([p+q*(u*cos(tau*j/n)+v*flat*sin(tau*j/n)) for j in range(n)])
+  q=r[i] if isinstance(r,(list,tuple)) else r;rows.append([p+q*(mod(i,j/n) if mod else 1)*(u*cos(tau*j/n)+v*flat*sin(tau*j/n)) for j in range(n)])
  join(rows,m,n,True,not closed,closed,colors)
 def ring(p,d,R,r,m,n=24,k=8,cols=None,rep=1,flat=1):
  u,v,w=frame(d);p=V(p);join([[p+w*r*flat*sin(tau*i/k)+(R+r*cos(tau*i/k))*(u*cos(tau*j/n)+v*sin(tau*j/n)) for j in range(n)] for i in range(k+1)],m,n,True,False,False,cols,True,rep)
@@ -138,6 +138,9 @@ def starpoly(R,r,k=5):return [((R if i%2==0 else r)*sin(-pi*i/k),(R if i%2==0 el
 def ik(s,h,l1,l2,pole):
  "elbow position for a shoulder, a hand and two lengths, bent towards pole"
  s,h=V(s),V(h);d=h-s;L=min(d.length,(l1+l2)*.999);w=d.normalized();a=(l1*l1-l2*l2+L*L)/(2*L);q=V(pole)-s;q=(q-w*q.dot(w)).normalized();return s+w*a+q*sqrt(max(0,l1*l1-a*a))
+def aimed(o,d):
+ "turn a part so that its own Z runs from its pivot to its far end: point Z at something and stretch Z"
+ q=Z.rotation_difference(V(d).normalized());o.data.transform(q.inverted().to_matrix().to_4x4());o.rotation_mode='QUATERNION';o.rotation_quaternion=q;o['length']=V(d).length
 def tris(o):return sum(len(p.vertices)-2 for p in o.data.polygons)
 
 def onto(pts,off=0.):
@@ -147,3 +150,16 @@ def onto(pts,off=0.):
  for p in pts:c,n,_,_=t.find_nearest(V(p));r.append(c+n*off)
  return r
 def bigger(c,k,shift=O):G.XF=Matrix.Translation(V(c)+V(shift))@Matrix.Scale(k,4)@Matrix.Translation(-V(c)) if c is not None else None
+def decal(c,d,w,h,m,nx=8,ny=6,off=.03,up=Z,sub=None):
+ "a picture laid onto the curved surface built so far"
+ from mathutils.bvhtree import BVHTree
+ t=BVHTree.FromPolygons(G.vs,G.fs);d=V(d).normalized();u=V(up).cross(d).normalized();v=d.cross(u);c=V(c);rows=[]
+ for j in range(ny+1):
+  r=[]
+  for i in range(nx+1):
+   p=c+u*w*(i/nx-.5)+v*h*(j/ny-.5)+d*3;hit=t.ray_cast(p,-d);r.append((hit[0] if hit[0] else p-d*3)+d*off)
+  rows.append(r)
+ b=len(G.vs);G.vs.extend(sum(rows,[]));G.sub=sub
+ for j in range(ny):
+  for i in range(nx):q=[(j,i),(j,i+1),(j+1,i+1),(j+1,i)];face([b+a*(nx+1)+e for a,e in q],m,[(e/nx,a/ny) for a,e in q])
+ G.sub=None
