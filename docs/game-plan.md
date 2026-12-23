@@ -43,6 +43,10 @@ A minimap shows the crowds, and arrows on the edge of the screen point to danger
 
 - Fun, bouncy arcade driving over big hills.
 - **Moves:** boost, drift and air tricks. Landing tricks fills your boost, and bigger tricks fill more.
+- **Speed:** 76 km/h without boost feels right. Boost goes up to about 95 km/h and fills slowly enough that you don't always have it.
+- **Space** is the brake. With steering it drifts, which also slows you down a bit. While you hold it, you can swing from a drift on one side straight into one on the other.
+- **In the air:** W and S flip the car forward and backward, like in Hill Climb Racing. The longer you hold, the more it turns. A and D steer it slightly, and Space does nothing.
+- **Never stuck:** nothing low stops the car, and if it gets caught anyway, the game frees it by itself.
 - **Ground:** rock, sand and mud each change how the car drives.
 - **Ramming** slows you down, so you can't just plow through a crowd. Giant mode is the exception for small surfers.
 - **Repairs:** the base has a drive-thru garage only you can enter. It takes a few seconds, and the surfers keep attacking.
@@ -255,6 +259,15 @@ By the last waves there should be hundreds of surfers and effects everywhere.
 The first map is a **hilly coast**: green hills and cliffs, with a beach where surfers land by ship. Later ideas are a desert canyon, a muddy jungle and a snowy mountain.
 
 Maps are big, with rolling natural hills. They shouldn't be flat with ramps on top, and they shouldn't be one big mountain to climb either. You can drive over most of the land in any direction, and rock and cliffs are only accents. The way to the next map is visible, like a locked bridge that opens when you win.
+
+**Maps are playgrounds for jumping.** After the first test drive, these rules hold for every map:
+
+- **Room to move:** few trees, rocks and houses, grouped into a few dense places with open hills between them.
+- **Towns with flat roofs,** close enough together to jump from one to the next.
+- **Nothing to get trapped in,** like the space under houses on stilts.
+- **Ramps work from every side,** and ramps and bridges are wide.
+- **Ships and other big things** are easy to jump onto at full speed, with a way off at the other end.
+- **Water looks like water:** clear in the shallows, deeper and bluer farther out. Birds fly.
 
 Falling into a gorge or off the edge should never feel like a punishment. There's always a quick and obvious way back.
 
