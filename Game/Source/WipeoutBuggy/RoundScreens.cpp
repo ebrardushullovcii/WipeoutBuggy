@@ -1,4 +1,5 @@
 #include "RoundScreens.h"
+#include "Arsenal.h"
 #include "Endless.h"
 #include "BuggyPawn.h"
 #include "Challenges.h"
@@ -571,6 +572,24 @@ void SRoundScreens::ItemAim(const FPainter& P) const
 void SRoundScreens::WeaponCorner(const FPainter& P) const
 {
 	FLootScreen::Slots(P, *Round, W, H, Now);
+	// A weapon has learned its trick: its new name flies in above the slots, and the game goes on.
+	const FRoundNews& News = Round->News;
+	const float T = float(Round->Crowd()->Clock() - News.Evolved);
+	const FEvolution* Trick = T >= 0.f && T < 4.f ? FLoadout::Evolution(News.EvolvedWhat) : nullptr;
+	if (const FWeaponInfo* Info = Trick ? Round->Arms()->Load.Weapon(News.EvolvedWhat) : nullptr)
+	{
+		const FString Name = Trick->DisplayName + (Trick->DisplayName.EndsWith(TEXT("!")) ? TEXT("") : TEXT("!")), Whose = Info->DisplayName + TEXT(" has learned a new trick");
+		const float Wide = FMath::Max(Measure(Name, Font(EFont::Sign, 46)).X, Measure(Whose, Font(EFont::Bold, 28)).X) + 166.f;
+		float Angle; const float Sc = Slam(T / .32f, Angle);
+		const FPainter G = P.Group({ W - 28.f - Wide, H - 28.f - 178.f - 18.f - 126.f }, { Wide, 126 }, Sc, Angle, { 1.f, 1.f }).Faded(FMath::Clamp((4.f - T) * 4.f, 0.f, 1.f));
+		G.Plate(EPlate::Navy, { 0, 0 }, { Wide, 126 });
+		const FVector2f Mid(74, 63);
+		FLootScreen::TrickRing(G, Mid, 42.f + 3.f * FMath::Sin(Now * 9.0));
+		G.Image(FLootScreen::Icon(News.EvolvedWhat), Mid - FVector2f(42, 42), { 84, 84 });
+		G.Text(Name, { 136, 14 }, EFont::Sign, 46, Hex(0xD3AEFF));
+		G.Text(Whose, { 136, 74 }, EFont::Bold, 28);
+		P.Layer = G.Layer;
+	}
 	if (Round->RepairProgress() > 0.f)
 	{
 		const FVector2f R(W * .5f - 320, H - 64 - 128);
@@ -641,7 +660,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		}
 	}
 	// The chest that runs away has no arrow, unless the F1 menu wants one.
-	if (FVector Runner; ASurprises::Arrow(Round, Runner)) Point(Runner, TEXT("edge-loot"), TEXT("chest"), 0, TEXT("Runs away"), 2, false);
+	if (FVector Runner; ASurprises::Arrow(Round, Runner)) Point(Runner, TEXT("edge-loot"), TEXT("chest"), 0, ASurprises::ArrowText(Round), 2, false);
 	{
 		// The circle around the tank in eight: on each side, the group that is closest to it. Whoever is near the car is in plain sight, and spotting those who are after the car is up to you.
 		struct FSide { float Front = MAX_flt; FVector2f Sum = FVector2f::ZeroVector; int32 N = 0; } Sides[8];

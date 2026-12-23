@@ -22,11 +22,13 @@ What's decided about the game, and what's still open. Read this before you chang
    | Cars | 5 | 10 |
    | Towers | 10, with Max Volume | More. No number from the owner, agents aim for 15 |
    | Drivers | 10 | 10 |
-   | Bosses | 5 | 5 |
+   | Bosses | 5 | 10. New, because of the many maps |
 
 3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
 
-**No balancing for now.** The owner loves the game so far and knows that it isn't balanced yet. Agents fix what's broken or no fun, but don't spend rounds on numbers until he asks for it.
+**New: balancing has started** (23 December, evening). So far the game felt a bit too easy, and in the first waves you could just run everyone over. Two teams work out numbers independently of each other: strength, waves, XP and prices. The owner gets one proposal made from the best of both. The driving stays as it is.
+
+**New: the whale drop is far too strong.** It's insanely big and beats everything in one hit, so its size and damage come down.
 
 **Mini evolutions** can go in as soon as agents like them. The owner gives feedback once they're in the game. The same goes for small upgrades: build them, don't wait.
 

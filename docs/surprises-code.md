@@ -1,4 +1,4 @@
-# The runaway chest and the tank's hats: how to put them into the game
+# The runaway chest and the tank's hats: how they work
 
 The chest with legs and the nine hats, as planned in [more-surprises.md](more-surprises.md). What they look like, every clip and the places they sit in come with the [chest's](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/149) and the [hats'](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/140) models.
 
@@ -19,50 +19,9 @@ The chest with legs and the nine hats, as planned in [more-surprises.md](more-su
 
 ## Hook it in
 
-No existing code is changed yet. The new files compile without the patch, but then nothing happens. All the lines are in one patch, made on top of `5af304e4`:
+**The chest and the hats are in the game.** The six small surprises have a page of their own: [small-surprises-code.md](small-surprises-code.md).
 
-```
-git apply --3way docs/surprises/hooks.patch
-```
-
-On Windows, `git -c core.autocrlf=false apply --3way --ignore-whitespace docs/surprises/hooks.patch`.
-
-It also applies cleanly after `game-export/tools.patch` of [PR 142](https://github.com/ebrardushullovcii/WipeoutBuggy/pull/142), which has the import lines for the models. If a file has moved on too far, these are the lines by hand.
-
-| File | Where | Line |
-|---|---|---|
-| `GameData.cpp` | `Load`, in the list of tables | `TEXT("surprises"), TEXT("tank_hats")` |
-| `RoundGame.cpp` | top | `#include "Surprises.h"` |
-| | `BeginPlay`, with the other `SpawnActor` lines | `GetWorld()->SpawnActor<ASurprises>()->Setup(this);` |
-| | `Fight`, after the finds' `Advance` | `if (ASurprises* S = ASurprises::Of(this)) S->Advance(Dt);` |
-| | `DrawLoot`, after the finds' `Draw` | `if (ASurprises* S = ASurprises::Of(this)) S->Draw(Art);` |
-| `LootField.cpp` | top | `#include "Surprises.h"` |
-| | `Advance`, after `if (!Car) return;` | `ASurprises::Watch(Round, Boxes);` |
-| | `Close`, the last line | `ASurprises::PickDone(Round);` |
-| `LootScreen.cpp` | `Paint` | Another title, less blur and no second chest when it was the runaway one. Five small changes, see the patch |
-| `RoundSave.cpp` | top | `#include "Surprises.h"` |
-| | `Picture` | `O->SetObjectField(TEXT("surprises"), ASurprises::Picture(R));` |
-| | `Load` | `ASurprises::Load(R, Part(O, TEXT("surprises")));` |
-| `RoundScreens.cpp` | top | `#include "Surprises.h"` |
-| | `Edges`, with the other arrows | The arrow that's off by default, see the patch |
-| `TankActor.cpp` | top | `#include "TankHats.h"` |
-| | `Animate`, once `Face` and `Look` are known | `FTankHats::Face = Face; FTankHats::Look = Look;` |
-| `Wildlife.cpp` | top | `#include "TankHats.h"` |
-| | `Tumble`, where the car bumps one | `++FTankHats::Bumped;` |
-| `MenuScreens.h` | before the class | `#define WB_HAT_SIGN 1`, which switches `MenuHats.cpp` on |
-| | in the class | `void HatSign(Sign::FPainter& P, FVector2f At);`, `int32 ShownHat = -1;`, `FName HatSeen;` |
-| `MenuPrep.cpp` | end of `GaragePage` | `HatSign(P, Off + FVector2f(28, 858));` |
-| `MenuResults.cpp` | `ResultWon`, the list of what opened | It starts with the hats from `FTankHats::NewLines()`, see the patch |
-| `Profile.cpp` | top | `#include "TankHats.h"` |
-| | `StartFresh` | `FTankHats::ForgetAll();` |
-| `SoundBoard.cpp` | in the list of cues | `#include "SurprisesCues.inl"` |
-| `Game/Tools/build_round.py` | `make_screens`, the list of pictures | `glob.glob(ART + '/tank-hats/icons/*.png')` |
-
-### By hand, not in the patch
-
-- **The models.** Import `runaway-chest` and `tank-hats` with the usual import of the round, after PR 142's lines are in. Until then the chest stays an ordinary chest and the tank stays bare. Nothing else changes.
-- **Once it runs,** take "Not hooked in yet" out of the line "Surprises" in [how-to-run.md](how-to-run.md).
-- **Sounds.** None of these moments has its own sound yet, so they borrow from others. When there are real ones, put their names into `SurprisesCues.inl`.
+**Sounds.** None of these moments has its own sound yet, so they borrow from others. When there are real ones, put their names into `SurprisesCues.inl`.
 
 ## How it works
 
@@ -86,11 +45,11 @@ It also applies cleanly after `game-export/tools.patch` of [PR 142](https://gith
 | Cowboy hat | Bump 25 tumbleweeds in one round in Redwater | Yes |
 | Cactus | Win in Redwater with the Cactus hug on level 3 | Yes |
 | Shark fin | Beat Joanie in Redwater without being wrecked once | Yes |
-| Hard hat | Beat 20 surfers while they queue for the inspection | **No,** the inspection isn't in the game yet |
+| Hard hat | Beat 20 surfers while they queue for the inspection | Yes, once the inspection's patch is in, see [small-surprises-code.md](small-surprises-code.md) |
 | Shower cap | Get spat out by the Plughole five times in one round | Yes |
 | King Kelvin's crown | Beat King Kelvin at the dam | Yes |
 
-The two that can't be won yet stay hidden in the garage. When their part is in the game, `Count` in `TankHats.cpp` needs a line for the goal, and `Ready` in the table becomes True.
+The moon cheese stays hidden in the garage until it can be won. When its part is in the game, `Count` in `TankHats.cpp` needs a line for the goal, and `Ready` in the table becomes True.
 
 ## Test it
 
@@ -122,4 +81,3 @@ The plan left these open. They're the simplest choice each time, and the numbers
 ## Not in here
 
 - **The golden hat** for the twelfth star.
-- **The six small surprises.** Their models are being made now. The code follows once they're there.

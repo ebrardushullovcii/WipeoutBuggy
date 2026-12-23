@@ -22,6 +22,17 @@ function Wait-Tool($Job) {
 }
 
 # What the merged towers and Whistler's lifeguards do to the big enemies and the bosses writes its own files, next to its .blend. Gives back the ones that belong to the crowd and the lifeguards, or the two that belong to the merged towers: the foam hat and the tongue.
+# How a film gets its final form: on the graphics card where there's one that can, otherwise with four threads of the processor.
+# The graphics card is four times as fast, and leaves the processor and gigabytes of memory to everyone else.
+function Get-FilmCodec([string]$FFmpeg, [string]$Most, [string]$Buffer) {
+  $ways = @(@('h264_nvenc', '-preset', 'p5', '-rc', 'vbr', '-cq', '21', '-b:v', '0'), @('h264_videotoolbox', '-q:v', '65'))
+  foreach ($way in $ways) {
+    & $FFmpeg -y -loglevel quiet -f lavfi -i color=black:s=256x256:d=0.1 -c:v $way[0] -f null -
+    if (-not $LASTEXITCODE) { return @('-c:v') + $way + @('-maxrate', $Most, '-bufsize', $Buffer, '-pix_fmt', 'yuv420p') }
+  }
+  return '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-threads', '4', '-maxrate', $Most, '-bufsize', $Buffer, '-pix_fmt', 'yuv420p'
+}
+
 function Export-BigMoves([string]$Blender, [string]$Art, [switch]$ForTowers) {
   $big = Join-Path $Art 'big-enemy-moves'; $from = 'guilty', 'snow-globe', 'car-wash', 'free-samples', 'carry-off', 'wrestling'
   if ($from | Where-Object { -not (Test-Path "$big\$_.blend") }) { return }

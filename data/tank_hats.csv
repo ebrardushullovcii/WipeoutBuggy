@@ -5,6 +5,6 @@ MoonCheese,Moon cheese,Coast,CheesePoints,,10,False,moon-cheese,Get 10 points fr
 CowboyHat,Cowboy hat,Redwater,Tumbleweeds,,25,True,cowboy-hat,Bump 25 tumbleweeds in one round in Redwater
 Cactus,Cactus,Redwater,CactusHug,,3,True,cactus,Win in Redwater with the Cactus hug on level 3
 SharkFin,Shark fin,Redwater,BossInOneCar,SharkRider,0,True,shark-fin,Beat Joanie in Redwater without being wrecked once
-HardHat,Hard hat,Dam,Queue,,20,False,hard-hat,Beat 20 surfers while they queue for the inspection
+HardHat,Hard hat,Dam,Queue,,20,True,hard-hat,Beat 20 surfers while they queue for the inspection
 ShowerCap,Shower cap,Dam,Plughole,,5,True,shower-cap,Get spat out by the Plughole five times in one round
 Crown,King Kelvin's crown,Dam,Boss,SurferKing,0,True,crown,Beat King Kelvin at the dam

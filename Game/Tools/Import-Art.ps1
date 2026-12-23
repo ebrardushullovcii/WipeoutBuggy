@@ -72,7 +72,7 @@ if ($Only -in 'all', 'cars', 'driver') {
 }
 if ($Only -in 'all', 'cars') {
   $jobs | ForEach-Object { Wait-Tool $_ }
-  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend'; ShoppingCart = 'finds\shopping-cart.blend'; Lawnmower = 'lawnmower\lawnmower.blend'; BumperCar = 'bumper-car\bumper-car.blend'; SwanBoat = 'swan-boat\swan-boat.blend'; StretchLimo = 'stretch-limo\stretch-limo.blend' }
+  $cars = [ordered]@{ MonsterTruck = 'monster-truck\monster-truck.blend'; Motorcycle = 'motorcycle\motorcycle.blend'; ShoppingCart = 'finds\shopping-cart.blend'; Lawnmower = 'lawnmower\lawnmower.blend'; BumperCar = 'bumper-car\bumper-car.blend'; SwanBoat = 'swan-boat\swan-boat.blend'; StretchLimo = 'stretch-limo\stretch-limo.blend'; Dragster = 'dragster\dragster.blend' }
   foreach ($car in $cars.Keys) {
     Write-Host "Exporting $car from Blender..."
     Wait-Tool (Start-Tool $Blender @('-b', '-t', '2', (Join-Path $Art $cars[$car]), '--factory-startup', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_cars.py'), '--', $car, $cache) "export-$car")
@@ -147,7 +147,7 @@ if ($Only -in 'all', 'map', 'plants') {
 $jobs | ForEach-Object { Wait-Tool $_ }
 }
 
-$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,screens,sounds,effects,map'; round = 'crowd,enemies,round,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,haze,screens,sounds,effects,map'; round = 'crowd,enemies,round,haze,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
   $old = Join-Path $Game "Content\Art\$($pair[1])"

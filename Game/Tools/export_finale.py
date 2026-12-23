@@ -25,6 +25,7 @@ FILES = {
     'bumper-car-board': ('bumper-car/bumper-car-board', None),
     'swan-boat-board': ('swan-boat/swan-boat-board', None),
     'stretch-limo-board': ('stretch-limo/limo-board', None),
+    'dragster-board': ('dragster/dragster-board', None),
     # Pipe Dream's surprises beside the road
     'pipe-tub': ('race-canyon/pieces/bathtub/bathtub', None),
     'sneaky-firs': ('race-canyon/pieces/sneaking-forest/sneaking-forest', None),

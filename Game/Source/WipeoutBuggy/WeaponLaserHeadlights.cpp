@@ -80,7 +80,6 @@ public:
 	{
 		Rays.Reset(); Lit = Got[0] = Got[1] = -100; Turn = 0;
 		Zigzags.Reset(); Vains.Reset(); Flipped = Flashed[0] = Flashed[1] = -100; Next = 0;
-		FTricks::Rests.Reset();
 	}
 
 	/** One beam that jumps, from one ant after the other. Two ants, so half as many beams as before. */

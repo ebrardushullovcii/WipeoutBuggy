@@ -4,6 +4,7 @@
 #include "EngineUtils.h"
 #include "GameData.h"
 #include "LootField.h"
+#include "MovingWater.h"
 #include "RoundGame.h"
 
 ASurprises::ASurprises() { RootComponent = CreateDefaultSubobject<USceneComponent>("Root"); }
@@ -34,6 +35,7 @@ void ASurprises::NewRound()
 	Serial = Round->Serial;
 	Dice.Initialize(Round->Seed() * 19 + 7);
 	Chest.Reset(*Round, Dice);
+	Small.Reset(*Round, Dice);
 	Hats.Reset();
 }
 
@@ -41,6 +43,7 @@ void ASurprises::Advance(float Dt)
 {
 	NewRound();
 	Chest.Advance(*Round, Dt);
+	Small.Advance(*Round, Dt);
 	Hats.Advance(*Round);
 }
 
@@ -48,6 +51,7 @@ void ASurprises::Draw(FPropArt& Art)
 {
 	NewRound();
 	Chest.Draw(*Round, Art);
+	Small.Draw(*Round, Art);
 	Hats.Draw(*Round, Art);
 }
 
@@ -69,16 +73,34 @@ const TCHAR* ASurprises::Header(const ARoundGame& Game)
 
 bool ASurprises::Arrow(const ARoundGame* Game, FVector& At)
 {
-	const ASurprises* S = FRunawayChest::bArrow ? Of(Game) : nullptr;
-	if (!S || !S->Chest.IsRunning()) return false;
+	const ASurprises* S = Of(Game);
+	if (!S) return false;
+	if (S->Small.Points(At)) return true;
+	if (!FRunawayChest::bArrow || !S->Chest.IsRunning()) return false;
 	At = S->Chest.Where();
 	return true;
+}
+
+const TCHAR* ASurprises::ArrowText(const ARoundGame* Game)
+{
+	FVector At;
+	const ASurprises* S = Of(Game);
+	return S && S->Small.Points(At) ? TEXT("Your stars") : TEXT("Runs away");
+}
+
+bool ASurprises::IsQuietWave(const ARoundGame& Game)
+{
+	const FWaveInfo* Info = Game.WaveInfo();
+	if (!Info) return false;
+	for (const FWaveGroup& G : Info->Groups) if (FGameData::Get().Enemy(G.Enemy).bBoss) return false;
+	const FWaterRise* Rise = AMovingWater::RiseOf(Game.MapName());
+	return !Rise || !Rise->IsUp(Game.Wave(), Game.WaveCount(), Game.IsEndless());
 }
 
 TSharedRef<FJsonObject> ASurprises::Picture(const ARoundGame& Game)
 {
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
-	if (ASurprises* S = Of(&Game)) { S->NewRound(); S->Chest.Save(*O); S->Hats.Save(*O); }
+	if (ASurprises* S = Of(&Game)) { S->NewRound(); S->Chest.Save(*O); S->Small.Save(*O); S->Hats.Save(*O); }
 	return O;
 }
 
@@ -88,5 +110,5 @@ void ASurprises::Load(const ARoundGame& Game, const TSharedPtr<FJsonObject>& Fro
 	if (!S) return;
 	S->NewRound();
 	// A round from an older version knows nothing of all this, and starts fresh.
-	if (From) { S->Chest.Load(*S->Round, *From); S->Hats.Load(*From); }
+	if (From) { S->Chest.Load(*S->Round, *From); S->Small.Load(*From); S->Hats.Load(*From); }
 }

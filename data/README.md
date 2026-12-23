@@ -38,6 +38,7 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
 | `merge_effect_stats` | One number of a merged weapon's round effect. The `On` row turns the effect off, and the weapon still works. The rules are in [docs/merge-effects.md](../docs/merge-effects.md) |
 | `weapons`, `weapon_levels`, `super_weapons` | One weapon or super weapon, one of its levels, and one merge |
+| `weapon_evolutions`, `weapon_evolution_stats` | The mini evolution of one weapon, and one number of it. See [weapon-evolutions.md](../docs/weapon-evolutions.md) |
 | `effects`, `loot` | One effect with its 3 levels, and one rarity |
 | `drivers` | One driver |
 | `strips`, `strip_paints` | One picture strip of `art/effects`: its grid, speed, size and where it stands; and one set of colors for them. See [docs/strips.md](../docs/strips.md) |
@@ -320,7 +321,9 @@ The simulation can play with weapons that aren't ready: `READY=11` or `READY=15`
 
 **"Leads to" on the loot screen.** Look up the offered weapon or effect in `Weapon1`, `Weapon2`, `EffectNeeded` and `Effect2` of `super_weapons`. Only show rows that are `Ready`, or players will chase something they can't get.
 
-**Merging.** Both weapons at level 5 plus the effect at `EffectLevelNeeded`. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
+**Mini evolutions.** A weapon at `WeaponMaxLevel` learns a new trick as soon as an effect that opens one of its merges has `EvolutionEffectLevel`. That effect isn't in `weapon_evolutions`, so the tables can't disagree: it's always `EffectNeeded` or `Effect2` of a merge with that weapon. `DamageShare` multiplies the damage of the last level. With `Ready` at `False` the weapon doesn't change, but it still counts as evolved for merging.
+
+**Merging.** Both weapons evolved, plus the effect at `EffectLevelNeeded`. It never happens by itself: `MergeWaitSeconds` after the second one evolved, the next chest asks, and whoever says no is asked again by the one after that. Nine merges have a second effect in `Effect2` that opens them just as well, and with both on the car the higher level counts. The others say `None` there. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
 
 **`Pattern`** says how a weapon works, so 41 weapons need only 10 pieces of code:
 

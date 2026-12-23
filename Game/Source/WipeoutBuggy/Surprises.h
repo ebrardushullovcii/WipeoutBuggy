@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "RunawayChest.h"
+#include "SmallSurprises.h"
 #include "TankHats.h"
 #include "Surprises.generated.h"
 
@@ -11,7 +12,7 @@ class FJsonObject;
 struct FChest;
 
 /**
- * Surprises in a round: the treasure chest that runs away, and the hats the water tank wears. docs/more-surprises.md is the plan, docs/surprises-code.md says where the game calls all this.
+ * Surprises in a round: the treasure chest that runs away, six small ones in waves 5 and 13, and the hats the water tank wears. docs/more-surprises.md is the plan, docs/surprises-code.md says where the game calls all this.
  * Every number is in data/surprises.csv. A model that isn't imported yet keeps its surprise away, and nothing else changes.
  */
 UCLASS()
@@ -35,8 +36,11 @@ public:
 	static void PickDone(const ARoundGame* Game);
 	/** What the sign over the cards says, or nothing for the usual one. */
 	static const TCHAR* Header(const ARoundGame& Game);
-	/** Where an arrow should point. False without one. */
+	/** Where an arrow should point, and what it says. False without one. */
 	static bool Arrow(const ARoundGame* Game, FVector& At);
+	static const TCHAR* ArrowText(const ARoundGame* Game);
+	/** No boss and no rising water in this wave, so there is room for a joke. */
+	static bool IsQuietWave(const ARoundGame& Game);
 	/** For the saved round. */
 	static TSharedRef<FJsonObject> Picture(const ARoundGame& Game);
 	static void Load(const ARoundGame& Game, const TSharedPtr<FJsonObject>& From);
@@ -46,6 +50,7 @@ public:
 	static void SetNum(FName Name, float To);
 
 	FRunawayChest Chest;
+	FSmallSurprises Small;
 	FTankHats Hats;
 
 private:
