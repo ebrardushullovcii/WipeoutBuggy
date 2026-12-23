@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-311 effects in 1063 files and 10 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
+373 effects in 1285 files and 10 music files, all made with code in `source`. No samples, libraries, generators or existing melodies, so the game owns everything.
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -435,6 +435,92 @@ The speeds and distances are proposals.
 | `bolt_battery_loop` | Overcharge 6: the Mega Battery fills up all wave long. | 1 | yes | 4.0 s | -36 | 1 | - | - | Raise pitch from 0.7 when empty to 1.4 when full |
 | `bolt_battery_fire` **!** | The Mega Battery lets everything out at once. | 1 | no | 4.2 s | -14 | 1 | - | - | Turn the music down by 6 dB for 2.5 s |
 
+### Decoy
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `decoy_wave` | Big Phony calls his fans: 'yoo-hoo, over here!' | 6 | no | 1.3 s | -24 | 1 | 4000 ms | ±4% | With Wave, when surfers come into reach |
+| `decoy_throw` | Big Phony throws a tomato back. | 5 | no | 1.1 s | -26 | 2 | 200 ms | ±6% | On second 0 of Throw, it leaves his hand at 0.62 s |
+| `decoy_tomato` | A tomato lands: splat. | 7 | no | 0.4 s | -25.5 | 3 | 90 ms | ±9% |  |
+| `decoy_sweat` | Somebody pokes him: nervous giggles and wobbling plywood. | 5 | no | 0.7 s | -25 | 1 | 900 ms | ±6% | With Sweat, about every second poke |
+| `decoy_punch` | Stuntman 1: both boxing gloves, left and right. | 5 | no | 0.8 s | -23 | 2 | 200 ms | ±5% | On second 0 of Punch, hits at 0.16 and 0.34 s |
+| `decoy_topple` **!** | Stuntman 3: he topples onto the crowd and bounces back up. | 4 | no | 3.5 s | -18.5 | 1 | 800 ms | ±4% | On second 0 of Topple, he hits the ground at 0.72 s and comes up from 1.95 s |
+| `decoy_flash` | Superstar 3: the paparazzi. Flashes pop on all sides. | 5 | no | 0.8 s | -24 | 1 | 500 ms | ±4% | Every 3 s |
+| `decoy_premiere` **!** | Superstar 6: World Premiere. Lights, trumpets, and a whole road walks off to see it. | 1 | no | 6.0 s | -14.5 | 1 | - | - | Every 20 s, the show lasts 7 s. Turn the music down by 5 dB for 5 s |
+| `decoy_rocket` **!** | Stuntman 6: the fuse burns, he regrets it, he flies. | 1 | no | 3.6 s | -14.5 | 1 | - | - | On second 0 of BlastLaunch, ignites at 0.45 s, leaves the pad at 1.35 s |
+| `decoy_rocket_land` **!** | Stuntman 6: he lands on the X, on the biggest crowd on the map. | 2 | no | 3.2 s | -13.5 | 1 | - | - | On second 0 of BlastLand, up again from 1.23 s. The fall before it: mortar_fall at pitch 0.7 |
+| `decoy_fireworks` | Stuntman 5: the rockets in his shorts go off. | 4 | no | 1.0 s | -22 | 2 | 300 ms | ±6% | On every landing |
+| `decoy_death` **!** | Big Phony is knocked out. He dies like in an opera, and checks if you are watching. | 1 | no | 6.7 s | -14.5 | 1 | - | - | Instead of tower_knocked, 2D. On second 0 of KnockedOut, he falls at 4.65 s. Turn the music down by 6 dB for 5 s |
+
+### Ramp tower
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `ramp_coach` | Kicker shouts through her megaphone: 'Faster! Again! That was a six!' | 7 | no | 0.7 s | -23 | 1 | 4000 ms | ±4% | When you drive towards the ramp, about every 8 s |
+| `ramp_shoot` | The kid in the pouch shoots a coconut. | 7 | no | 0.8 s | -26 | 2 | 100 ms | ±6% | On second 0 of shoot, it leaves at 0.10 s. Kickboxer 2 and up: pitch 0.8 |
+| `ramp_coconut` | The coconut hits. | 6 | no | 0.2 s | -26 | 3 | 90 ms | ±8% |  |
+| `ramp_launch` **!** | Your car flies off the ramp. | 5 | no | 0.9 s | -19 | 1 | 400 ms | ±4% | When the wheels leave the ramp. Stunt show 1 and up: pitch 0.92 |
+| `ramp_score` | Stunt show 2: a flip counts. The judges hold up their cards. | 4, by score | no | 1.6 s | -20.5 | 1 | 600 ms | - | 1 one flip, 2 two, 3 three, 4 more. On second 0 of score, the card shows at 0.22 s |
+| `ramp_cover_eyes` | Kicker can't look: that landing was a disgrace. One careful peek. | 4 | no | 1.8 s | -23 | 1 | 1500 ms | ±4% | After a bad landing. On second 0 of cover_eyes, she peeks at 1.55 s |
+| `ramp_ooh` | Stunt show 4: the grandstand on her back goes 'Ooooh!' | 3 | no | 1.6 s | -21 | 1 | 1500 ms | ±4% | While you fly over surfers |
+| `ramp_hoop` **!** | Stunt show 3: through the ring of fire. | 4 | no | 0.9 s | -20 | 1 | 300 ms | ±5% |  |
+| `ramp_fire_land` **!** | Stunt show 3: a landing with a fiery blast. | 4 | no | 1.6 s | -18 | 1 | 300 ms | ±4% | After the car's own landing. Perfect Ten: louder by 1 dB for every flip, up to 5 |
+| `ramp_team` | Stunt show 5: three little stunt buggies jump along. | 3 | no | 1.6 s | -21 | 1 | 800 ms | ±5% |  |
+| `ramp_perfect` **!** | Stunt show 6: a Perfect Ten. She has never said that before. | 1 | no | 4.0 s | -14.5 | 1 | - | - | After a landing through all three hoops, or with 3 flips. Turn the music down by 6 dB for 3 s |
+| `ramp_kick` | Kickboxer 3: a surfer is kicked into everybody behind him. Strike. | 6 | no | 1.4 s | -21 | 2 | 250 ms | ±5% | On second 0 of kick, hits at 0.34 s |
+| `ramp_one_two` | Kickboxer 4: one, two. | 4 | no | 1.6 s | -20.5 | 1 | 400 ms | ±5% | On second 0 of one_two, hits at 0.34 and 0.60 s. Then coach and team are proud |
+| `ramp_golden` **!** | Kickboxer 6: the Golden Boot. The strongest one flies down the whole road. | 2 | no | 3.0 s | -15.5 | 1 | - | - | Every 12 s, hits at 0.55 s. Turn the music down by 3 dB for 1.5 s |
+| `ramp_knocked` **!** | Kicker is knocked out: the megaphone dies first. | 1 | no | 2.8 s | -15.5 | 1 | - | - | Instead of tower_knocked, 2D. On second 0 of knocked_out |
+
+### Whirlpool
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `whirlpool_flush` | Gurgle pulls his own chain, and a whirlpool opens on the road. | 5 | no | 2.2 s | -21 | 2 | 400 ms | ±4% | On second 0 of Flush, the pool opens at 0.45 s |
+| `whirlpool_loop` | His whirlpool turns and pulls. One loop per pool. | 1 | yes | 4.0 s | -27 | 2 | - | - | In 3D on the pool, 3 s. The bigger the pool, the lower: pitch 1.0 at 5 m, 0.7 at 18 m. Stirred by your drifting: up to 1.35 |
+| `whirlpool_close` | The whirlpool runs dry. | 4 | no | 1.0 s | -25 | 2 | 300 ms | ±5% | On second 0 of WhirlClose |
+| `whirlpool_dab` | Gurgle dabs his mouth: 'mm-hm'. After every flush. | 5 | no | 1.2 s | -27 | 1 | 2500 ms | ±4% | On second 0 of Dab |
+| `whirlpool_swallow` | Plughole 3: a surfer goes down in the finest way. | 5 | no | 1.2 s | -23 | 2 | 300 ms | ±6% | On second 0 of Swallow, gone at 0.6 s |
+| `whirlpool_burp` | One small burp. He is terribly sorry. | 4 | no | 1.8 s | -23.5 | 1 | 5000 ms | ±4% | On second 0 of Burp, the burp is at 0.34 s. About 1 meal in 4 |
+| `whirlpool_offended` | Somebody hit him. 'Hmpf!' The lid shuts. | 5 | no | 0.6 s | -22.5 | 1 | 1200 ms | ±5% | On second 0 of Offended |
+| `whirlpool_gulp` **!** | Plughole 4: he swallows the strongest one. Whole. | 3 | no | 1.6 s | -19.5 | 1 | 800 ms | ±4% | On second 0 of Gulp, bites at 0.5 s |
+| `whirlpool_laugh` | Gurgle laughs, and his lid claps. | 4 | no | 1.0 s | -24 | 1 | 3000 ms | ±4% | With Laugh, when the pool is full |
+| `whirlpool_geyser` | Plughole 5: everybody who went down comes back up. | 4 | no | 1.7 s | -19.5 | 2 | 300 ms | ±6% |  |
+| `whirlpool_maelstrom` **!** | Spin cycle 6: the Maelstrom. The sea comes to him. | 1 | no | 6.9 s | -15 | 1 | - | - | Every 16 s, lasts 6 s. Turn the music down by 4 dB for 4 s |
+| `whirlpool_royal` **!** | Plughole 6: the Royal Flush. Even a boss goes back to the start. | 2 | no | 4.0 s | -14.5 | 1 | - | - | On second 0 of RoyalFlush, he pulls twice and the flush leaves at 1.0 s. Turn the music down by 4 dB for 3 s |
+| `whirlpool_knocked` **!** | Gurgle faints, peeks, and waves the paper as a white flag. | 1 | no | 5.2 s | -15.5 | 1 | - | - | Instead of tower_knocked, 2D. On second 0 of KnockedOut |
+
+### Lighthouse
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `lighthouse_voice` | Glare saw that. 'Mm-hm.' | 5 | no | 0.8 s | -24.5 | 1 | 6000 ms | ±4% | Now and then, when the beam finds you |
+| `lighthouse_sweep_loop` | The lamp turns. For the closest lighthouse only. | 1 | yes | 6.0 s | -35 | 1 | - | - | 6 s, one turn |
+| `lighthouse_burn` | The beam sets somebody on fire: a hiss, smoke, and flapping hands. | 6 | no | 0.7 s | -25.5 | 3 | 130 ms | ±7% |  |
+| `lighthouse_spot_loop` | Searchlight 3: the hot spot under the magnifying glass. | 1 | yes | 4.0 s | -28 | 1 | - | - | In 3D on the spot. Second eye: a second one at pitch 1.1 |
+| `lighthouse_lit` | Lookout 3: caught in the light. Clunk. | 5 | no | 0.7 s | -24.5 | 2 | 250 ms | ±4% |  |
+| `lighthouse_horn` **!** | Lookout 5: the foghorn. Every tower nearby jumps and shoots. | 4 | no | 1.9 s | -20.5 | 1 | 1500 ms | - | Every 7 s, so it is short and round. No random pitch, the notes fit the music |
+| `lighthouse_noon` **!** | Searchlight 6: High Noon. She opens her eye all the way. | 1 | no | 6.5 s | -15 | 1 | - | - | Every 16 s, lasts 6 s. Turn the music down by 5 dB for 4 s |
+| `lighthouse_knocked` **!** | Glare is knocked out. She blinked first. | 1 | no | 3.5 s | -15.5 | 1 | - | - | Instead of tower_knocked, 2D |
+
+### Lifeguard post
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `lifeguard_whistle` | Whistler blows his whistle. No running! | 6 | no | 0.8 s | -25 | 1 | 1800 ms | ±3% | At 0.42 s of whistle. Every shot has one, but not more often than every 1.8 s |
+| `lifeguard_voice` | Whistler reminds everybody of the rules. | 5 | no | 0.6 s | -22.5 | 1 | 5000 ms | ±4% | With point, now and then |
+| `lifeguard_guard` | A sea lion in red shorts comes down the slide: ork! | 6 | no | 1.4 s | -23 | 2 | 250 ms | ±6% | When a lifeguard leaves the tower, he lands after 0.75 s |
+| `lifeguard_slowmo` | The lifeguards run in slow motion. The world follows. | 3 | no | 2.5 s | -25 | 1 | 5000 ms | ±3% | When a lifeguard starts to run, about 1 in 3 |
+| `lifeguard_flop` **!** | Beach patrol 4: he arrives with a belly flop. | 4 | no | 1.6 s | -19 | 2 | 300 ms | ±5% | On second 0 of board_bounce, he lands after 0.7 s. In the game cut or delay it to the flight |
+| `lifeguard_ring` | Whistler throws a life ring. | 5 | no | 0.6 s | -26 | 2 | 150 ms | ±6% | At 0.36 s of throw_ring. Pit stop: pitch 0.75 |
+| `lifeguard_ring_hit` | A life ring lands around somebody: boing, stuck. | 6 | no | 0.4 s | -25.5 | 3 | 100 ms | ±7% |  |
+| `lifeguard_repair` | Tape, a hammer and a plaster: a tower or your car is patched up. | 4 | no | 1.6 s | -20.5 | 1 | 500 ms | ±4% | On second 0 of pit_stop, fixed at 0.75 s. Same sound for towers |
+| `lifeguard_taxi` | Rescue 2: two lifeguards hop onto your car. | 3 | no | 1.1 s | -21 | 1 | 1500 ms | ±4% |  |
+| `lifeguard_helicopter_loop` **!** | Rescue 5: a round little helicopter. | 1 | yes | 3.0 s | -28 | 1 | - | - | In 3D on the helicopter |
+| `lifeguard_hunk` **!** | Beach patrol 6: the Big Hunk stands up. The road is closed. | 1 | no | 4.1 s | -14.5 | 1 | - | - | Every 14 s. Turn the music down by 5 dB for 3 s |
+| `lifeguard_rescue` **!** | Rescue 6: nobody gets left behind. The helicopter brings you back. | 1 | no | 4.5 s | -15 | 1 | - | - | Instead of car_wrecked's end, while the car hangs on the rope. It lands after 3.6 s |
+| `lifeguard_knocked` **!** | Whistler is knocked out. The whistle goes down with him. | 1 | no | 3.2 s | -15.5 | 1 | - | - | Instead of tower_knocked, 2D. On second 0 of knocked_out |
+
 ### Building
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -450,7 +536,7 @@ The speeds and distances are proposals.
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
 | `tower_alarm` **!** | A tower is being smashed. Heard everywhere on the map. | 2 | no | 1.1 s | -17.5 | 1 | 2500 ms | - | 2D at full volume, only panned to the side where the tower is. On the first smash, then every 6 s per tower while it goes on |
 | `tower_hit` | Other surfers hit a tower. | 6 | no | 0.2 s | -24 | 2 | 160 ms | ±7% |  |
-| `tower_knocked` **!** | A tower is knocked out: it groans, sags and switches off. | 4, by tower | no | 3.0 s | -15.5 | 1 | 300 ms | - | 1 water cannon, 2 freezer, 3 giant fan, 4 lightning tower. Other towers: 1. 2D like tower_alarm, turn the music down by 3 dB for 1.5 s |
+| `tower_knocked` **!** | A tower is knocked out: it groans, sags and switches off. | 4, by tower | no | 3.0 s | -15.5 | 1 | 300 ms | - | 1 water cannon, 2 freezer, 3 giant fan, 4 lightning tower. The decoy, ramp tower, whirlpool, lighthouse and lifeguard post have their own _knocked sound. 2D like tower_alarm, turn the music down by 3 dB for 1.5 s |
 | `tower_down_loop` | A knocked-out tower drips, creaks and lets off steam, so you can find it. | 1 | yes | 4.0 s | -27.5 | 2 | - | - | In 3D on the tower, up to 60 m |
 | `tower_repair_park` **!** | You park next to a broken tower: the free repair. Exactly 3 s, the last second counts up. | 1 | no | 3.1 s | -20 | 1 | - | - | Start when the buggy stands still. If you leave, fade out in 0.15 s. At 3 s play tower_repair_done |
 | `tower_repair_done` **!** | The tower works again. | 2 | no | 1.6 s | -17.5 | 1 | 200 ms | - |  |
@@ -472,6 +558,7 @@ The speeds and distances are proposals.
 | `xp_small` | Picking up a small drop. | 5, step up | no | 0.2 s | -30 | 3 | 35 ms | ±2% | Versions are 5 notes going up. In a row of pickups play 1, 2, 3, 4, 5 and stay on 5. Start again after 0.6 s |
 | `xp_large` | Picking up a big drop. | 3 | no | 0.9 s | -23 | 2 | 120 ms | ±2% |  |
 | `wave_start` **!** | The start signal: the sign drops and the ships land. | 1 | no | 3.3 s | -16 | 1 | - | - | 2.9 s, as long as the sign hangs |
+| `round_start` **!** | A round begins: here we go, and first we build. | 1 | no | 4.0 s | -17 | 1 | - | - | For the game's event RoundStart, 2D. Exactly 3.0 s, four beats of music_build: start that 3.0 s after it |
 | `wave_last_rush` **!** | LAST RUSH! drops in during the final wave. | 1 | no | 3.0 s | -15.5 | 1 | - | - |  |
 | `road_open` **!** | A new road opens. Play it at the new landing, and quieter for everyone. | 1 | no | 2.7 s | -17 | 1 | - | - |  |
 | `wave_clear` **!** | All clear: the wave is beaten. | 1 | no | 3.5 s | -16 | 1 | - | - | The battle music goes back to its first layer |
@@ -597,7 +684,7 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py`, `weapons2.py`, `bosses2.py`, `towers2.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `music_table.py` | All music and its facts |
