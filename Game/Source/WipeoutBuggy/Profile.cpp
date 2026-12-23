@@ -236,7 +236,9 @@ FRoundResult UProfile::Read(const ARoundGame& Round, FName Map)
 	R.bWon = Round.GetPhase() == ERoundPhase::Won;
 	const bool bAll = R.bWon || Round.GetPhase() == ERoundPhase::Ready;
 	R.Cleared = FMath::Max(bAll ? Round.Wave() : Round.Wave() - 1, 0);
-	for (const FWaveInfo& W : Round.AllWaves()) if (W.Number <= R.Cleared) for (const FWaveGroup& G : W.Groups) { R.bMidBoss |= G.Enemy == "MidBoss"; R.bEndBoss |= G.Enemy == "EndBoss"; }
+	// Which bosses come is written with the map.
+	const FDataRow* Place = FGameData::Get().Table("maps").Find(Map);
+	if (Place) for (const FWaveInfo& W : Round.AllWaves()) if (W.Number <= R.Cleared) for (const FWaveGroup& G : W.Groups) { R.bMidBoss |= G.Enemy == Place->Name("MidBoss"); R.bEndBoss |= G.Enemy == Place->Name("EndBoss"); }
 	R.Kills = Round.News.Kills; R.Flips = Round.News.TricksLanded; R.Seconds = Round.News.RoundSeconds;
 	return R;
 }

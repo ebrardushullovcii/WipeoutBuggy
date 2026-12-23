@@ -168,6 +168,7 @@ void SRoundScreens::Drive(FPainter& P)
 	}
 	WaveSign(P);
 	TankBar(P);
+	BossBar(P);
 	Minimap(P);
 	CarCorner(P);
 	WeaponCorner(P);
@@ -228,6 +229,21 @@ void SRoundScreens::TankBar(const FPainter& P0) const
 		P.Plate(EPlate::Red, { W * .5f - 215.f, 170 }, { 430, 52 });
 		P.Text(TEXT("TANK IS LEAKING!"), { W * .5f, 179 }, EFont::Sign, 28, Cream, EAlign::Center);
 	}
+}
+
+void SRoundScreens::BossBar(const FPainter& P)
+{
+	const FSurfer* B = Round->Crowd()->Boss();
+	if (!B) { ShownBoss = 1.f; return; }
+	const float Share = FMath::Clamp(B->Health / FMath::Max(B->MaxHealth, 1.f), 0.f, 1.f);
+	ShownBoss = Share > ShownBoss ? Share : FMath::FInterpTo(ShownBoss, Share, FApp::GetDeltaTime(), 6.f);
+	const FVector2f At(W * .5f - 310.f, Round->TankLook() >= 2 ? 250.f : 178.f);
+	P.Plate(EPlate::Navy, At, { 620, 88 });
+	P.Text(B->Info->DisplayName, At + FVector2f(104, 9), EFont::Sign, 30);
+	P.Fill(At + FVector2f(100, 46), { 502, 34 }, Ink, 9);
+	P.Fill(At + FVector2f(104, 50), { 494.f * ShownBoss, 26 }, Red, 7);
+	if (ShownBoss > .02f) P.Fill(At + FVector2f(101 + 494.f * ShownBoss, 50), { 5, 26 }, Cream);
+	P.Image(B->Info->Name == "SurfVan" ? TEXT("enemy-boss-van") : TEXT("enemy-boss"), At + FVector2f(-14, -22), { 122, 122 });
 }
 
 void SRoundScreens::Minimap(const FPainter& P) const
@@ -379,6 +395,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 		int32 N = 0; for (const FSurfer& S : Round->Crowd()->Surfers) N += !S.bDead && S.Mood == ESurferMood::HitTank;
 		Point(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, 1900), TEXT("edge-hit"), TEXT("enemy-surfer"), N, TEXT("Hitting tank"), 0, true);
 	}
+	if (const FSurfer* Big = Round->Crowd()->Boss()) Point(Big->Pos + FVector(0, 0, 500), TEXT("edge-hit"), Big->Info->Name == "SurfVan" ? TEXT("enemy-boss-van") : TEXT("enemy-boss"), 0, TEXT("Boss"), 2, true);
 	if (Clock - Round->News.TowerHit < 3.0) if (const ATowerActor* T = Round->Tower(Round->News.TowerHitIndex)) Point(T->GetActorLocation(), TEXT("edge-hit"), TEXT("enemy-surfer"), 0, TEXT("Hitting tower"), 1, true);
 	if (Round->CarHealth() <= Round->CarMax() * .3f && Round->RepairWait() <= 0.f) Point(FVector(Round->Map().Tank.X, Round->Map().Tank.Y, 1900), TEXT("edge-home"), TEXT("driver-nana-nitro"), 0, TEXT("Repairs"), 1, false);
 	for (int32 r = 0; r < Round->Map().Roads.Num(); ++r)
@@ -427,13 +444,20 @@ void SRoundScreens::Edges(const FPainter& P) const
 	}
 }
 
+static const TCHAR* EnemyIcon(FName Enemy)
+{
+	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") } };
+	const TCHAR* const* I = Icons.Find(Enemy);
+	return I ? *I : TEXT("enemy-surfer");
+}
+
 void SRoundScreens::Banner(const FPainter& P) const
 {
 	const FWaveInfo* Info = Round->WaveInfo();
 	if (!Info) return;
 	const int32 New = Info->Number > 1 && Info->RoadsOpen > 1 ? Info->RoadsOpen : 0;
 	const FWaveInfo* Before = nullptr;
-	static TArray<FWaveInfo> All; All = FGameData::Get().Waves("Playtest");
+	const TArray<FWaveInfo>& All = Round->AllWaves();
 	if (All.IsValidIndex(Info->Number - 2)) Before = &All[Info->Number - 2];
 	const bool bOpens = New && (!Before || Before->RoadsOpen < New);
 	const auto RoadLine = [&](const FPainter& Q, FVector2f Mid, float Px, float Flag)
@@ -444,7 +468,26 @@ void SRoundScreens::Banner(const FPainter& P) const
 		if (bOpens) { const FVector2f C(X + Flag * .5f, Mid.Y + Px * .62f); Q.Circle(C, Flag * .5f + 8, Cream); Q.Circle(C, Flag * .5f + 4, Ink); Q.Circle(C, Flag * .5f, RoadTints[(New - 1) % 4]); Q.Text(FString::FromInt(New), C - FVector2f(0, Flag * .36f), EFont::Sign, Flag * .55f, Ink, EAlign::Center); X += Flag + 20; }
 		Q.Text(S, { X, Mid.Y }, EFont::Sign, Px);
 	};
-	int32 Count = 0; for (const FWaveGroup& G : Info->Groups) Count += FMath::RoundToInt(G.Count * Round->DifficultyInfo().EnemyCount);
+	// Every kind that is coming, with how many. Bosses come alone, so they need no number.
+	TArray<TPair<FName, int32>> Coming;
+	for (const FWaveGroup& G : Info->Groups)
+	{
+		const int32 N = FGameData::Get().Enemy(G.Enemy).bBoss ? 0 : FMath::RoundToInt(G.Count * Round->DifficultyInfo().EnemyCount);
+		if (TPair<FName, int32>* Had = Coming.FindByPredicate([&](const TPair<FName, int32>& C) { return C.Key == G.Enemy; })) Had->Value += N; else Coming.Add({ G.Enemy, N });
+	}
+	const auto Chips = [&](const FPainter& Q, FVector2f At, float Icon, float Px, float Space, bool bMiddle)
+	{
+		float All3 = -Space;
+		for (const auto& C : Coming) All3 += Icon + Space + (C.Value ? 8 + Measure(FString::Printf(TEXT("×%d"), C.Value), Font(EFont::Black, Px)).X : 0.f);
+		float X = At.X - (bMiddle ? All3 * .5f : 0.f);
+		for (const auto& C : Coming)
+		{
+			Q.Image(EnemyIcon(C.Key), { X, At.Y }, { Icon, Icon }); X += Icon;
+			if (C.Value) X += 8 + Q.Text(FString::Printf(TEXT("×%d"), C.Value), { X + 8, At.Y + Icon * .5f - Px * .62f }, EFont::Black, Px);
+			X += Space;
+		}
+		return All3;
+	};
 	if (Round->GetPhase() == ERoundPhase::Ready)
 	{
 		const FVector2f At(W * .5f - 280, 172);
@@ -459,21 +502,22 @@ void SRoundScreens::Banner(const FPainter& P) const
 			P.Text(TEXT("Difficulty: ") + Round->DifficultyInfo().DisplayName, B + FVector2f(42 + A1, 19), EFont::Bold, 30);
 			P.Text(Cars[Round->Stage()], B + FVector2f(42 + A2, 75), EFont::Bold, 30);
 		}
-		P.Plate(EPlate::Navy, At, { 560, 226 });
+		const float More = Coming.Num() > 1 ? 58.f : 0.f; // several kinds get a row of their own
+		P.Plate(EPlate::Navy, At, { 560, 226 + More });
 		P.Text(FString::Printf(TEXT("Wave %d is waiting"), Info->Number), At + FVector2f(26, 14), EFont::Sign, 38);
-		P.Image(TEXT("enemy-surfer"), At + FVector2f(26, 62), { 62, 62 });
-		const float CW = P.Text(FString::Printf(TEXT("×%d"), Count), At + FVector2f(96, 72), EFont::Black, 38);
+		const float Row = Chips(P, At + FVector2f(26, 62), 62, More > 0.f ? 34 : 38, 22, false);
+		const float CW = More > 0.f ? -96.f : Row - 70.f;
 		// The theme starts right after the count and shrinks if it is long.
 		const FString Theme = bOpens ? Round->Map().Roads[New - 1].DisplayName + TEXT(" road opens") : Info->Theme;
 		const float Room = 560.f - 96.f - CW - 52.f - (bOpens ? 60.f : 0.f), Px = FMath::Min(26.f, 26.f * Room / FMath::Max(Measure(Theme, Font(EFont::Sign, 26)).X, 1.f));
-		RoadLine(P, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f - Px * .5f), Px, 40);
-		const float KW = P.Key(HintFor(EAct::Wave), At + FVector2f(26, 154));
-		P.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157), EFont::Bold, 30);
+		RoadLine(P, At + FVector2f(96.f + CW + 26.f + (Measure(Theme, Font(EFont::Sign, Px)).X + (bOpens ? 60.f : 0.f)) * .5f, 90.f + More * 1.05f - Px * .5f), Px, 40);
+		const float KW = P.Key(HintFor(EAct::Wave), At + FVector2f(26, 154 + More));
+		P.Text(TEXT("Bring them on"), At + FVector2f(42 + KW, 157 + More), EFont::Bold, 30);
 		return;
 	}
 	const float T = Round->Crowd()->Clock() - Round->News.WaveStarted;
 	// The rush at the end of the last wave gets its own sign.
-	const FWaveGroup* Rush = Info->Groups.Num() > 1 ? &Info->Groups.Last() : nullptr;
+	const FWaveGroup* Rush = Info->Rush();
 	const bool bRush = Rush && T >= Rush->StartSecond;
 	const float Since = bRush ? T - Rush->StartSecond : T;
 	if (Since < 0.f || Since > 3.f || Round->IsOver()) return;
@@ -485,8 +529,8 @@ void SRoundScreens::Banner(const FPainter& P) const
 	B.Hazard({ 34, 22 }, { 912, 20 }); B.Hazard({ 34, 286 }, { 912, 20 });
 	B.Text(bRush ? TEXT("LAST RUSH!") : FString::Printf(TEXT("WAVE %d"), Info->Number), { 490, 40 }, EFont::Sign, 112, Mustard, EAlign::Center);
 	if (bRush) B.Text(TEXT("More ships, all for the tank"), { 490, 168 }, EFont::Sign, 44, Cream, EAlign::Center); else RoadLine(B, { 490, 168 }, 44, 50);
-	B.Image(TEXT("enemy-surfer"), { 400, 214 }, { 70, 70 });
-	B.Text(FString::Printf(TEXT("×%d"), bRush ? FMath::RoundToInt(Rush->Count * Round->DifficultyInfo().EnemyCount) : Count), { 480, 220 }, EFont::Black, 46);
+	if (bRush) { const FString Rest = FString::Printf(TEXT("×%d"), FMath::RoundToInt(Rush->Count * Round->DifficultyInfo().EnemyCount)); B.Image(EnemyIcon(Rush->Enemy), { 400, 214 }, { 70, 70 }); B.Text(Rest, { 480, 226 }, EFont::Black, 44); }
+	else Chips(B, { 490, 212 }, 70, 42, 34, true);
 	P.Layer = B.Layer;
 }
 
@@ -591,7 +635,7 @@ void SRoundScreens::BuildMap(FPainter& P)
 		const float SW = Measure(S, Font(EFont::Bold, 30)).X + 56;
 		P.Plate(EPlate::Cream, { W * .5f - SW * .5f, 138 }, { SW, 64 }); P.Text(S, { W * .5f, 150 }, EFont::Bold, 30, Ink, EAlign::Center);
 	}
-	P.Text(P.bPad ? TEXT("Right stick: move     Triggers: zoom") : TEXT("Drag or W A S D: move     Mouse wheel: zoom"), { W * .5f, H - 268 }, EFont::Bold, 25, Cream, EAlign::Center, 4);
+	P.Text(P.bPad ? TEXT("Right stick: move     Triggers: zoom") : TEXT("Drag or W A S D: move     Mouse wheel: zoom"), { W * .5f, H - 306 }, EFont::Bold, 25, Cream, EAlign::Center, 4);
 	Cards(P);
 }
 

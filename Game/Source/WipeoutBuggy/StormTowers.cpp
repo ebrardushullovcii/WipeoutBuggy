@@ -29,6 +29,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 			FSurfer& S = C->Surfers[i];
 			if (S.bDead || S.Road != Road) continue;
 			S.HeldBy = Index; S.HeldUntil = C->Clock() + 3.0;
+			if (C->InAir(S)) { C->Hurt(S, Stat("HurricaneDamage"), Me); continue; }
 			C->BlowToSea(S, Dice.FRandRange(0.f, 14.f));
 			C->Hurt(S, Stat("HurricaneDamage"), Me);
 		}
@@ -48,10 +49,14 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 		}
 		Round->Noise("FanTornado", GetActorLocation());
 	}
-	if (const FSurfer* S = First(InRange)) AimAt(S->Pos);
-	if (Cooldown > 0.f || InRange.IsEmpty()) return;
-	const FSurfer* Main = First(InRange);
-	if (!Main) return;
+	// Tailwind 3 keeps everyone with a kite around the fan on the ground.
+	if (const float Pull = Stat("PullRange"); Pull > 0.f)
+		C->Near(Here, Pull * 100.f * Reach, [&](FSurfer& S) { if (S.Info->bFlies) { C->Ground(S, 1.f, Stat("GroundedDamageTaken", 1.f)); S.HeldBy = Index; S.HeldUntil = C->Clock() + 3.0; } });
+	// Flyers first: nobody else can reach them.
+	TArray<FSurfer*> Flyers = InRange.FilterByPredicate([](const FSurfer* S) { return S->Info->bFlies; });
+	const FSurfer* Main = First(Flyers.Num() ? Flyers : InRange);
+	if (Main) AimAt(Main->Pos);
+	if (Cooldown > 0.f || !Main) return;
 	Cooldown = Stat("Interval", 2.f);
 	Kick = 1.f;
 	const FVector2f To = (Main->Flat() - Here).GetSafeNormal();
@@ -60,6 +65,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 	{
 		if (S->bDead || FVector2f::DotProduct((S->Flat() - Here).GetSafeNormal(), To) < Half) continue;
 		C->Push(*S, Stat("Push"), FVector2f::ZeroVector, Index);
+		C->Ground(*S, Stat("GroundSeconds"));
 		float D = Stat("Damage");
 		if (Stat("LiftSeconds") > 0.f && S->Info->PushTaken >= 0.8f && !S->Info->bBoss)
 		{

@@ -121,7 +121,9 @@ public:
 	/** Clears the island and gets this wave ready. */
 	void SkipTo(int32 WaveNumber);
 	/** Puts a crowd on the closest road, just ahead of the car. */
-	void DropSurfers(int32 Count);
+	const FCarInfo& CarStats() const { return CarInfo; }
+	void Splash(const FVector& At, float Size);
+	void DropSurfers(int32 Count, FName Enemy = "Surfer");
 	/** Sends nobody else this wave, so it ends with whoever is here. */
 	void SkipQueue() { Queue.Reset(); }
 	void SetWeaponLevel(int32 Level);
@@ -130,6 +132,8 @@ public:
 	bool bEndlessHealth = false;
 	/** The first so many of the four towers can be built. */
 	int32 KindsInPlay = 4;
+	/** Which list of waves the next round uses: Playtest is the short one with 5, Normal the real one with 15. */
+	static inline FName Mode = "Playtest";
 	void NextDifficulty() { Difficulty = Difficulty == "Easy" ? "Medium" : Difficulty == "Medium" ? "Hard" : "Easy"; }
 
 	// ---- called by surfers and towers
@@ -237,7 +241,7 @@ private:
 	FRoadMap Roads;
 	TArray<FWaveInfo> Waves;
 	FCarInfo CarInfo;
-	FName Difficulty = "Medium", Mode = "Playtest";
+	FName Difficulty = "Medium";
 	ERoundPhase Phase = ERoundPhase::Ready;
 	bool bBuilding = false, bWrecked = false, bMenu = false;
 	float Waiting = 0;

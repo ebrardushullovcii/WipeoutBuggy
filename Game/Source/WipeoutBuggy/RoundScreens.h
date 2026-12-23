@@ -50,6 +50,8 @@ private:
 	void Drive(Sign::FPainter& P);
 	void WaveSign(const Sign::FPainter& P) const;
 	void TankBar(const Sign::FPainter& P) const;
+	void BossBar(const Sign::FPainter& P);
+	float ShownBoss = 1.f;
 	void Minimap(const Sign::FPainter& P) const;
 	void CarCorner(const Sign::FPainter& P) const;
 	void WeaponCorner(const Sign::FPainter& P) const;
