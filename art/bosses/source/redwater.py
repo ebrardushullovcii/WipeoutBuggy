@@ -11,12 +11,7 @@ if STEP == 'bake':
     bake_atlas(NAME, obs, int(ARGS[2]) if len(ARGS) > 2 else 4096, 12)
     for o in obs: del o['texel']
     bpy.ops.wm.save_as_mainfile(filepath=WORK + '/%s-baked.blend' % NAME); sys.exit()
-names = dict(shark=['SR_S012_J_Grin'], kite=[])[WHICH]       # small shape fixes made after the bake: same points, new places
-if names:
-    with D.libraries.load(WORK + '/%s.blend' % RAW) as (a, b): b.objects = list(names)
-    for n, r in zip(names, b.objects):
-        o = D.objects[n]; assert len(o.data.vertices) == len(r.data.vertices), n; c = coords(r); print('REFIT', n, 'moved up to %.3f m' % np.abs(c - coords(o)).max()); o.data.vertices.foreach_set('co', c.ravel()); o.data.update()
-    D.batch_remove([r for r in b.objects])
+if WHICH == 'shark': __import__('pony').tuck_teeth(D.objects['SR_S012_J_Grin'], D.objects['SR_S0123_J_Head'], model.SEAT, next(i for i in D.images if i.name.startswith('shark-rider_color')))
 clips = __import__(WHICH + '_anim').clips; code = lambda o: o.name.split('_')[1]; full = []
 groups = {}; [groups.setdefault(code(o), []).append(o) for o in obs]
 for c in sorted(groups): full.append(join('%s_%s_LOD0' % (PRE, c), groups[c]))

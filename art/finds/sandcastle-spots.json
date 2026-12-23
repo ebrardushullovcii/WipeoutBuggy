@@ -1,0 +1,125 @@
+{
+ "note": "Blender axes, metres, from the middle of the hill on the ground. Flags sit at the same x and y as their tower.",
+ "top_radius_m": 5.6,
+ "top_height_m": 2.7,
+ "foot_radius_m": 15.0,
+ "crown_z": 7.2,
+ "spots": [
+  {
+   "part": "Tower",
+   "at": [
+    6.788,
+    6.788,
+    1.51
+   ],
+   "turn_z": 135,
+   "flag_low": 7.46,
+   "flag_high": 9.51
+  },
+  {
+   "part": "Small",
+   "at": [
+    7.341,
+    3.872,
+    2.033
+   ],
+   "turn_z": 117.8
+  },
+  {
+   "part": "Small",
+   "at": [
+    3.872,
+    7.341,
+    2.033
+   ],
+   "turn_z": 152.2
+  },
+  {
+   "part": "Tower",
+   "at": [
+    -6.788,
+    6.788,
+    1.51
+   ],
+   "turn_z": 225,
+   "flag_low": 7.46,
+   "flag_high": 9.51
+  },
+  {
+   "part": "Small",
+   "at": [
+    -3.872,
+    7.341,
+    2.033
+   ],
+   "turn_z": 207.8
+  },
+  {
+   "part": "Small",
+   "at": [
+    -7.341,
+    3.872,
+    2.033
+   ],
+   "turn_z": 242.2
+  },
+  {
+   "part": "Tower",
+   "at": [
+    -6.788,
+    -6.788,
+    1.51
+   ],
+   "turn_z": 315,
+   "flag_low": 7.46,
+   "flag_high": 9.51
+  },
+  {
+   "part": "Small",
+   "at": [
+    -7.341,
+    -3.872,
+    2.033
+   ],
+   "turn_z": 297.8
+  },
+  {
+   "part": "Small",
+   "at": [
+    -3.872,
+    -7.341,
+    2.033
+   ],
+   "turn_z": 332.2
+  },
+  {
+   "part": "Tower",
+   "at": [
+    6.788,
+    -6.788,
+    1.51
+   ],
+   "turn_z": 405,
+   "flag_low": 7.46,
+   "flag_high": 9.51
+  },
+  {
+   "part": "Small",
+   "at": [
+    3.872,
+    -7.341,
+    2.033
+   ],
+   "turn_z": 387.8
+  },
+  {
+   "part": "Small",
+   "at": [
+    7.341,
+    -3.872,
+    2.033
+   ],
+   "turn_z": 422.2
+  }
+ ]
+}

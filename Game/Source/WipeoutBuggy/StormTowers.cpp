@@ -158,7 +158,7 @@ void ATowerActor::ThinkLightning(float Dt, TArray<FSurfer*>& InRange)
 		{
 			TArray<FSurfer*> Near = C->Gather(Here, Stat("BatteryRadius", 60.f) * 100.f);
 			Near.Sort([](const FSurfer& A, const FSurfer& B) { return A.Health > B.Health; });
-			if (Near.Num() > 5)
+			if (Near.Num() > 5 || Near.ContainsByPredicate([](const FSurfer* S) { return S->Info->bBoss; }))
 			{
 				bReleased = true;
 				int32 Shown = 0;

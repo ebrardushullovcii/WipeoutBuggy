@@ -87,10 +87,10 @@ void ARoundTest::StartRound()
 	if (Index > 0) Round->Restart();
 	if (FromWave > 1) Round->SkipTo(FromWave);
 	if (StartXp > 0) Round->Xp = StartXp;
-	Taste.Reset(); Missed.Reset(); Misses = 0; Supers.Reset(); GoalChest = -1;
+	Taste.Reset(); Missed.Reset(); Headed.Reset(); Judged.Reset(); Misses = LostJump = LostTime = LostNever = 0; Supers.Reset(); GoalChest = -1;
 	Round->Loot()->Decide = [this](const TArray<FOffer>& Offers) { return PickLoot(Offers); };
 	if (!Finder.IsReady()) for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Finder.Measure(GetWorld(), It->PlayMin, It->PlayMax, It->WaterLevel, It->MaxWaterDepth);
-	Route.Reset(); NextRoute = 0.f;
+	Route.Reset(); NextRoute = 0.f; FilmStop = 0;
 	Car->bAutoDrive = true;
 	bPlaying = true;
 }
@@ -119,6 +119,13 @@ void ARoundTest::Tick(float Dt)
 	if (Now == TEXT("crowd")) { Crowd(Dt); return; }
 	if (Now == TEXT("tour") || Now == TEXT("enemies") || Now == TEXT("cars")) { Tour(Dt); return; }
 
+	if (GoalChest >= 0.) Headed.Add(GoalChest);
+	for (const FChest& B : Round->Loot()->Chests())
+	{
+		if (!B.bLeaving || Judged.Contains(B.Born)) continue;
+		Judged.Add(B.Born);
+		++(Missed.Contains(B.Born) ? LostJump : Headed.Contains(B.Born) ? LostTime : LostNever);
+	}
 	const bool bFights = Round->GetPhase() == ERoundPhase::Fighting;
 	if (bFights)
 	{
@@ -152,14 +159,14 @@ void ARoundTest::Tick(float Dt)
 	if (Round->IsOver()) { EndRound(Round->GetPhase() == ERoundPhase::Won ? TEXT("won") : Round->LostByCar() ? TEXT("car wrecked") : TEXT("tank burst")); return; }
 	if (Clock > 3000.f) { EndRound(TEXT("took too long")); return; }
 
-	const bool bPlays = Now != TEXT("idle");
+	const bool bPlays = Now != TEXT("idle"), bShops = bPlays && Now != TEXT("film");
 	if (Round->GetPhase() == ERoundPhase::Ready)
 	{
-		if (bPlays) Shop();
+		if (bShops) Shop();
 		// A breath between waves, as a player would take to look around and collect stars.
 		if (Round->Crowd()->Clock() - Round->News.WaveCleared > 6.0 && Clock > 2.f) Round->StartWave();
 	}
-	else if (bPlays && Clock >= NextShop) { NextShop = Clock + 14.f - 6.f * Skill; Shop(); }
+	else if (bShops && Clock >= NextShop) { NextShop = Clock + 14.f - 6.f * Skill; Shop(); }
 	if (bPlays) Drive(Dt);
 }
 
@@ -262,6 +269,16 @@ void ARoundTest::Decide()
 	const bool bHurt = Hp < 0.35f;
 	const TArray<FSurfer>& All = Round->Crowd()->Surfers;
 	bGoal = false; Orbit = 0.f; GoalChest = -1;
+	if (Now == TEXT("film"))
+	{
+		// Down the road to the ship, then up and down again, right through everybody. Nothing here depends on the crowd.
+		static const float Stops[] = { 0.55f, 0.1f, 0.4f, 0.12f, 0.5f, 0.2f, 0.6f, 0.3f, 0.7f, 0.4f };
+		const FRoad& R = Round->Map().Roads[0];
+		if (FVector2f::Distance(Me, R.At(Stops[FilmStop % UE_ARRAY_COUNT(Stops)] * R.Length())) < 900.f) ++FilmStop;
+		const float Here = R.Closest(Me), Stop = Stops[FilmStop % UE_ARRAY_COUNT(Stops)] * R.Length();
+		Goal = R.At(FMath::Clamp(Stop, Here - 28.f, Here + 28.f)); bGoal = true;
+		return;
+	}
 	if (bHurt && Dice.FRand() < 0.4f + 0.6f * Skill)
 	{
 		// Nearly wrecked and the garage isn't ready: keep a distance until it is.
@@ -673,10 +690,9 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	TArray<TSharedPtr<FJsonValue>> T;
 	for (const ATowerActor* A : Round->AllTowers()) T.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d/%d"), *A->Info->Name.ToString(), A->Tier[0], A->Tier[1])));
 	R->SetArrayField(TEXT("towers"), T);
-	TSharedPtr<FJsonObject> Kinds = MakeShared<FJsonObject>();
-	for (const TPair<FName, float>& X : N.TowerBy) Kinds->SetNumberField(X.Key.ToString(), FMath::RoundToInt(X.Value));
-	R->SetObjectField(TEXT("tower_damage_by"), Kinds); R->SetNumberField(TEXT("ramp_jumps"), FKicker::Jumps); R->SetNumberField(TEXT("flips_landed"), N.TricksLanded);
+	R->SetNumberField(TEXT("ramp_jumps"), FKicker::Jumps); R->SetNumberField(TEXT("flips_landed"), N.TricksLanded);
 	R->SetNumberField(TEXT("chests"), Round->Loot()->Opened); R->SetNumberField(TEXT("chests_seen"), Round->Loot()->Seen); R->SetNumberField(TEXT("missed_jumps"), Misses);
+	R->SetNumberField(TEXT("chests_lost_to_jumps"), LostJump); R->SetNumberField(TEXT("chests_lost_to_time"), LostTime); R->SetNumberField(TEXT("chests_never_tried"), LostNever);
 	TArray<TSharedPtr<FJsonValue>> Picks, Own;
 	for (const FString& P : Round->Loot()->Picks) Picks.Add(MakeShared<FJsonValueString>(P));
 	for (const FCarried& X : Round->Arms()->Load.Weapons) Own.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.Level)));
@@ -684,6 +700,10 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	TSharedPtr<FJsonObject> By = MakeShared<FJsonObject>();
 	for (const TPair<FName, float>& X : Round->Arms()->Dealt) By->SetNumberField(X.Key.ToString(), FMath::RoundToInt(X.Value));
 	R->SetArrayField(TEXT("picks"), Picks); R->SetArrayField(TEXT("carries"), Own); R->SetArrayField(TEXT("supers"), Supers); R->SetObjectField(TEXT("damage_by"), By);
+	TSharedPtr<FJsonObject> Fired = MakeShared<FJsonObject>(), Landed = MakeShared<FJsonObject>();
+	for (const TPair<FName, int32>& X : Round->Arms()->Shots) Fired->SetNumberField(X.Key.ToString(), X.Value);
+	for (const TPair<FName, int32>& X : Round->Arms()->Hits) Landed->SetNumberField(X.Key.ToString(), X.Value);
+	R->SetObjectField(TEXT("shots"), Fired); R->SetObjectField(TEXT("hits"), Landed); R->SetObjectField(TEXT("tower_damage_by"), Since(N.TowerBy, {}));
 	TArray<TSharedPtr<FJsonValue>> Where;
 	for (const FString& P : StandPlaces) Where.Add(MakeShared<FJsonValueString>(P));
 	for (const FString& P : Car->Troubles) Where.Add(MakeShared<FJsonValueString>(P));

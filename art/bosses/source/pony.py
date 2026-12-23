@@ -105,3 +105,21 @@ def make(M, S):
 
 
 def asin_(v): return math.asin(min(1, max(-1, v)))
+
+
+def tuck_teeth(o, head, S, im):
+    """For a model that was baked before the teeth were moved under the lip: finds the white parts of the grin and pulls whatever is above the lip line below it. Safe to run on a new model too."""
+    me = o.data; n = len(me.vertices); up = list(range(n))
+    def root(a):
+        while up[a] != a: up[a] = up[up[a]]; a = up[a]
+        return a
+    for e in me.edges: a, b = e.vertices; up[root(a)] = root(b)
+    w, h = im.size; px = np.empty(w * h * 4, F); im.pixels.foreach_get(px); px = px.reshape(h, w, 4); uv = me.uv_layers[0].data; col = {}
+    for l in me.loops: u, v = uv[l.index].uv; col.setdefault(root(l.vertex_index), []).append(px[min(h - 1, max(0, int(v * h))), min(w - 1, max(0, int(u * w))), :3])
+    white = {r for r, c in col.items() if np.median(np.array(c), 0).min() > .55}; on = caster([head]); old = lambda x: -.405 + .13 * (x / .3312) ** 2; new = lambda x: -.424 + .13 * (x / .36) ** 2; c = coords(o); before = c.copy(); k = 0
+    for i in range(n):
+        if root(i) not in white: continue
+        x, z = float(c[i, 0] - S.x), float(c[i, 2] - S.z - HEAD.z); X_ = x * .98; Z_ = min(z, new(X_) - .5 * max(0, z - old(x))); q = on(S + V((X_, -.4, HEAD.z + Z_)), -Y, .02, 3); assert q, (x, z); c[i] = tuple(q); k += 1
+    assert 20 < k < n * .6, (k, n, [(len(v), np.median(np.array(v), 0).round(2).tolist()) for v in col.values()])
+    P = [(float(c[a, 0] * (1 - t) + c[b, 0] * t - S.x), float(c[a, 2] * (1 - t) + c[b, 2] * t - S.z - HEAD.z)) for e in me.edges for a, b in [e.vertices] if root(a) in white for t in (0, .25, .5, .75, 1)]; top = max(z - (-.40 + .13 * (x / .36) ** 2) for x, z in P)      # also between the points
+    me.vertices.foreach_set('co', c.ravel()); me.update(); print('REFIT teeth', k, 'of', n, 'points, moved up to %.3f m, highest place %.3f m from the middle of the lip' % (np.abs(c - before).max(), top)); assert top < -.005

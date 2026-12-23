@@ -78,6 +78,7 @@ void AWeaponTest::Next()
 	if (++At >= Items.Num()) { Finish(); return; }
 	Round->Restart();
 	Round->bEndlessHealth = true;
+	ALootField::StaySeconds = 0.1f; // a chest that somebody drops would stop the test
 	if (Player()) Player()->Watch.Reset();
 	FLoadout& Load = Round->Arms()->Load;
 	Load.Weapons.Reset();
@@ -110,7 +111,14 @@ void AWeaponTest::Drive(float Dt)
 	In.Steer = FMath::Clamp(Turn / 22.f, -1.f, 1.f);
 	In.Throttle = Speed < 9.f ? 0.8f : FMath::Abs(Turn) > 60.f ? 0.f : 0.15f;
 	if (W == "FireTrail" || Mode == TEXT("chaos")) { In.bBoost = FMath::Fmod(Clock, 3.f) < 1.6f && FMath::Abs(Turn) < 40.f; if (In.bBoost) { In.Throttle = 1.f; Car->AddBoost(0.02f); } }
-	if (W == "TornadoDrift") { In.bDrift = true; In.Steer = 1.f; In.Throttle = 1.f; }
+	if (W == "TornadoDrift")
+	{
+		// Slides in circles around one spot in the middle of the crowd.
+		const FVector2f Spot = R.At(Mid) - Me;
+		const float Back = FMath::FindDeltaAngleDegrees(Car->GetActorRotation().Yaw, FMath::RadiansToDegrees(FMath::Atan2(Spot.Y, Spot.X)));
+		In.bDrift = Speed > 8.f; In.Throttle = Speed < 13.f ? 1.f : 0.3f;
+		In.Steer = Spot.Size() < 700.f ? 1.f : FMath::Clamp(Back / 40.f, -1.f, 1.f);
+	}
 	if (W == "MeteorLanding" && Clock > NextToss) { NextToss = Clock + 2.6f; const FVector V = Car->GetActorForwardVector().GetSafeNormal2D() * 900.; Car->Toss(V + FVector(0, 0, 900)); }
 	Car->AutoInput = In;
 }

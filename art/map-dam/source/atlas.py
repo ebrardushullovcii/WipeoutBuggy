@@ -77,15 +77,8 @@ def small(im,name):
  for q in range(90,40,-4):
   im.convert('RGB').save('renders/%s.jpg'%name,quality=q,optimize=True,progressive=True)
   if Path('renders/%s.jpg'%name).stat().st_size<390000:break
-def sheet():
- """The ten driver's seats on one page: python source/atlas.py seats, after photo.py."""
- names=['The tank, wave 1','Down to the first roof, wave 1','On top of the dam','Under a bridge','Into the Plughole, wave 7','Lake floor, wave 11','Town street, wave 7','From an island, wave 4','Up the dam','The king comes, wave 15'];files=sorted(Path('renders').glob('[0-9][0-9]-*.jpg'));w,h=960,540;out=Image.new('RGB',(2*w+24,5*(h+52)+8),ink);d=ImageDraw.Draw(out)
- for j,(f,n) in enumerate(zip(files,names)):
-  x=8+j%2*(w+8);y=j//2*(h+52);d.text((x+10,y+27),n.upper(),font=face(24),fill=cream,anchor='lm');out.paste(Image.open(f).convert('RGB').resize((w,h),Image.LANCZOS),(x,y+50))
- small(out,'driver')
-if __name__=='__main__' and 'seats' in sys.argv:                          # after photo.py: its pictures from work/photos, and all ten seats on one page
- for f in sorted([*Path('work/photos').glob('*.png'),*Path('work/corner').glob('*.png')]):small(Image.open(f),f.stem)
- sheet()
+if __name__=='__main__' and 'look' in sys.argv:                           # after look_photo.py: its pictures as small JPGs
+ for f in sorted(Path('work/look').glob('*.png')):small(Image.open(f),f.stem)
 elif __name__=='__main__':
  small(draw(plan['levels'][0],0),'plan')
  ims=[draw(L,k,False).resize((nx*5//12,ny*5//12),Image.LANCZOS) for k,L in enumerate(plan['levels'])];w,h=ims[0].size;sheet=Image.new('RGB',(3*w+40,2*h+30),ink)
