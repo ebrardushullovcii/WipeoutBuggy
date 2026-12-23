@@ -361,6 +361,6 @@ Whole rounds on the coast with all 27 weapons and today's upgraded buggy, 180 ro
 
 - **Rounds stay about as hard.** Players win 89 to 93% on medium and 82 to 83% on hard today. With evolutions it's 91 to 93% and 77 to 84%, and with the stronger merges on top 91 to 94% and 78 to 83%. Differences up to about 10 points can be luck here.
 - **The 30 seconds matter.** With today's rule, the second evolution would merge the moment it appears. With the wait, you play with it for about a minute first. The first one lasts about four.
-- **In whole rounds, merges look weaker** than in the table above, because the crowd runs out. Even there, a merge should never feel like a loss, so check it with real play.
+- **In whole rounds, merges look weaker** than in the table above, because the crowd runs out. On hard, from wave 11 on and with today's numbers, they do 0.6 to 2.1 times the damage of the two evolved weapons. Storm grid (×0.6), Ghost army and Tsunami (both ×0.8) even do less. More damage doesn't fix that, but a stronger special effect can. Check with real play that no merge feels like a loss.
 
 **Careful with `sim/supers.mjs`.** It compares each merge with its two weapons at level 5. But a simulated player who has the effect merges them at the next pick, and from then on their damage is missing. That makes merges look much stronger than they are. Turn merging off for the first group before you use its numbers.
