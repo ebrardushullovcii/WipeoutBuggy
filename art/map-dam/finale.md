@@ -136,7 +136,7 @@ Zero is the moment he is beaten. His clip is `Wipeout`.
 **The water**
 
 - The breaking wave is the same model as before. Its foot moves south from the north end to the dam in 18 seconds, while it shrinks from 90 m to nothing. `breaking_wave_foot_y_height` has the values.
-- The lake comes back behind it. For the game that's still one water level: from the empty floor to 26.5 m between second 7 and 15. Foam at the wave's foot hides that the low spots fill first.
+- The lake comes back behind it. For the game that's still one water level: from the empty floor to 26.5 m between second 7 and 7.6, while the foam fills the picture. So there is water under the board from the first moment on. Foam at the wave's foot hides that the low spots fill first.
 - 26.5 m covers the town and wets the tank's feet. The board stays at least 0.6 m above the ground all the way and 31 m away from anything that sticks out of the water.
 - From second 43 the Plughole swallows everything. After 14 seconds the lake is empty, behind the results.
 
