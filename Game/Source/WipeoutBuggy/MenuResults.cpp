@@ -166,8 +166,8 @@ void SMenuScreens::ResultWon(FPainter& P)
 	if (const float A = EaseOut((T - .5f) / .35f); A > 0.f)
 	{
 		const FPainter Q = P.Faded(A); const FVector2f At(40, 232 + (1 - A) * 60);
-		Q.Plate(EPlate::Navy, At, { 560, 480.f });
-		FVector2f L = At + FVector2f(32, 26);
+		Q.Plate(EPlate::Navy, At, { 560, 486.f });
+		FVector2f L = At + FVector2f(32, 20);
 		L.Y += Dotted(Q, L, 496, TEXT("Surfers wiped out"), Number(Last.Kills));
 		L.Y += Dotted(Q, L, 496, TEXT("Water saved"), FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Round->TankShare() * 100)));
 		L.Y += Dotted(Q, L, 496, TEXT("Your time"), ClockOf(Last.Seconds));
@@ -175,7 +175,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 		const int32 Shown = FMath::RoundToInt(Pay.Points * FMath::Clamp((T - .7f) / .9f, 0.f, 1.f));
 		Q.Text(TEXT("Garage points"), L + FVector2f(0, 18), EFont::Sign, 30);
 		Q.Text(TEXT("+") + Number(Shown), L + FVector2f(436, 4), EFont::Black, 54, Mustard, EAlign::Right); Bolt(Q, L + FVector2f(446, 12), 50);
-		StarRow(Q, L + FVector2f(248, 116), 58, Pay.Stars, Pay.StarsBefore, T - 1.1f);
+		StarRow(Q, L + FVector2f(248, 108), 56, Pay.Stars, Pay.StarsBefore, T - 1.1f);
 		FPainter R = P.Faded(A);
 		Found(R, { W - 556, 232 + (1 - A) * 60 }, true);
 		// What the new stars opened, right under the title.

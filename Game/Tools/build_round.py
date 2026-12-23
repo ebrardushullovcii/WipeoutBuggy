@@ -230,6 +230,10 @@ def make_screens():
     for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'attack', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage']:
         texture(os.path.normpath(f'{img}/img/bg/{f}.jpg'), dest, 'photo'); n += 1
     texture(os.path.normpath(img + '/img/props/title-car.png'), dest, 'ui'); n += 1
+    # The other maps, for their cards
+    for name, f in (('map-redwater', 'map-redwater/renders/look-harbour.png'), ('map-dam', 'map-dam/renders/look-01-town-and-dam.jpg')):
+        os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True); to = os.path.join(CACHE, 'photos', name + os.path.splitext(f)[1])
+        shutil.copy(f'{ART}/{f}', to); texture(to, dest, 'photo'); n += 1
     # Every driver on the beach. The files are all called hero.png, so they get names here.
     os.makedirs(os.path.join(CACHE, 'photos'), exist_ok=True)
     for f in sorted(glob.glob(ART + '/drivers/*/renders/hero.png')):
