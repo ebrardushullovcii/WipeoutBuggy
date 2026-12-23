@@ -2,6 +2,7 @@
 #include "Endless.h"
 #include "BuggyPawn.h"
 #include "Camera/PlayerCameraManager.h"
+#include "DamFinale.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -884,6 +885,7 @@ void ACrowd::Draw(float Dt)
 		const FClip& C = K.Clips[(int32)S.Clip];
 		FQuat Turn(FRotator(0, S.Yaw, 0));
 		FVector At = S.Pos;
+		if (!S.Info->bBoss) At.Z = FMath::Max(At.Z, ADamFinale::FloodZ); // on their boards while the lake is back
 		At.Z += FCrowdHop::Lift(S, Now); // on the moon, and when the bass drops
 		if (S.Tilt != 0.f) Turn = Turn * FQuat(FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 		// These clips turn around the middle of the body, the others stand on the ground.

@@ -6,6 +6,7 @@
 #include "BuggyPawn.h"
 #include "CarEffects.h"
 #include "CarModels.h"
+#include "DamFinale.h"
 #include "BuggyTuning.h"
 #include "Engine/GameInstance.h"
 #include "Engine/TargetPoint.h"
@@ -1012,7 +1013,7 @@ bool ARoundGame::IsCrowded(int32 SiteIndex) const
 bool ARoundGame::CanBuild(int32 SiteIndex, FName Type) const
 {
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
-	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && !IsCrowded(SiteIndex) && Towers.Num() < FBuildRules::Most(*this) && Xp >= I->BuildXp && !IsOver();
+	return I && Roads.Sites.IsValidIndex(SiteIndex) && !TowerAt(SiteIndex) && !IsCrowded(SiteIndex) && Towers.Num() < FBuildRules::Most(*this) && Xp >= I->BuildXp && !IsOver() && ADamFinale::IsDry(*this, SiteIndex);
 }
 
 ATowerActor* ARoundGame::BuildAt(const FBuildSpot& Spot, FName Type)

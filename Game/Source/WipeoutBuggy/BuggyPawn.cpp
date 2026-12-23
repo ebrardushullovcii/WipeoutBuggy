@@ -30,6 +30,7 @@
 #include "PuffField.h"
 #include "Sea.h"
 #include "TunePanel.h"
+#include "WaterSkin.h"
 
 namespace
 {
@@ -302,6 +303,7 @@ void ABuggyPawn::Tick(float Dt)
 	{
 		FScopeLock Lock(&Guard);
 		State = Sim.State;
+		if (Map) Sim.WaterLevel = AWaterSkin::LevelFor(*Map); // the lake falls, and a surfing car needs water under its wheels
 		for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
 	}
 	for (const FBuggyLanding& L : Landed) HandleLanding(L);

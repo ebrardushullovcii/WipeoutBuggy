@@ -1,6 +1,7 @@
 #include "MenuScreens.h"
 #include "MapActors.h"
 #include "BuggyPawn.h"
+#include "DamFinale.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -78,7 +79,7 @@ void SMenuScreens::Watch(float RealDt)
 	if (Round->IsOver())
 	{
 		if (!bPaidOut) { bPaidOut = true; OverAt = Now; LastStar = 0; Last = UProfile::Read(*Round, Round->MapName()); Pay = Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last); }
-		else if (!IsOpen() && Now - OverAt > 1.6) Open(EMenu::Result);
+		else if (!IsOpen() && Now - OverAt > 1.6 && !ADamFinale::HoldsResults(World)) Open(EMenu::Result);
 	}
 	else bPaidOut = false;
 
