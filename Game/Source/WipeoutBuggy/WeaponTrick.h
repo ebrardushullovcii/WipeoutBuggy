@@ -54,7 +54,7 @@ public:
 	virtual bool KeepsWeapon() const { return false; }
 	/** True: Draw() draws the whole part on the car, so the old one is left out. OnPart() is its place. */
 	virtual bool OwnPart() const { return false; }
-	/** With KeepsWeapon(): something of the weapon has just burst here, a coconut or a duck. */
+	/** With KeepsWeapon(): something of the weapon has just come down here: a coconut or a duck burst, the car landed, or a new tile of the burning trail lies there. */
 	virtual void LandedAt(const FVector& At, const FShot& W) {}
 	/** For what sits on a part that turns by itself. Turned is that piece's place, and Since the seconds since the last shot. */
 	virtual void DrawOn(const FTransform& Turned, float Since) {}
