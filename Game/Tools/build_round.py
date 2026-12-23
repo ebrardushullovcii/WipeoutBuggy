@@ -109,7 +109,7 @@ def import_shape(path, dest, mats, full_uvs=False):
         SM.set_lod_build_settings(mesh, 0, b)
         for i, s in enumerate(mesh.get_editor_property('static_materials')):
             label = clean(str(s.get_editor_property('imported_material_slot_name')) or str(s.get_editor_property('material_slot_name')))
-            m = mats.get(label) or (next(iter(mats.values())) if len(mats) == 1 else None)
+            m = mats.get(label) or (next(iter(mats.values())) if len(mats) == 1 or '_Col_' in name else None)  # nobody sees what only stops the car, so any paint will do
             if not m: raise RuntimeError(f'{name}: no material called {label}, have {sorted(mats)}')
             mesh.set_material(i, m)
         EAL.delete_directory(tmp)
