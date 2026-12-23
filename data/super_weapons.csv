@@ -1,17 +1,17 @@
 Name,DisplayName,Weapon1,Weapon2,EffectNeeded,Effect2,EffectLevelNeeded,Ready
-FireTornado,Fire tornado,FireTrail,TornadoDrift,LongerLasting,BigTank,1,False
-Sharknado,Sharknado,SharkPack,TornadoDrift,MoreAtOnce,None,1,False
-MeteorShower,Meteor shower,MeteorLanding,CoconutMortar,AirTime,ShowOff,1,False
-GhostArmy,Ghost army,GhostCars,RoofTower,LongerLasting,None,1,False
+FireTornado,Fire tornado,FireTrail,TornadoDrift,LongerLasting,BigTank,1,True
+Sharknado,Sharknado,SharkPack,TornadoDrift,MoreAtOnce,None,1,True
+MeteorShower,Meteor shower,MeteorLanding,CoconutMortar,AirTime,ShowOff,1,True
+GhostArmy,Ghost army,GhostCars,RoofTower,LongerLasting,None,1,True
 Tsunami,Tsunami,PersonalWave,WhaleDrop,BiggerArea,WetSocks,1,True
-Kraken,Kraken,GiantOctopus,HarpoonChain,GiantMode,Grudge,1,False
-DanceFloor,Dance floor,DiscoBall,LoudSpeakers,BiggerArea,LastStand,1,False
-StormGrid,Storm grid,LightningLink,LaserHeadlights,Bounce,None,1,False
-AlienAbduction,Alien abduction,UFO,BlackHoleDrain,Magnet,None,1,False
-NuclearDucks,Nuclear ducks,RubberDuckArmy,BubbleBlower,ChainReaction,Armor,1,False
+Kraken,Kraken,GiantOctopus,HarpoonChain,GiantMode,Grudge,1,True
+DanceFloor,Dance floor,DiscoBall,LoudSpeakers,BiggerArea,LastStand,1,True
+StormGrid,Storm grid,LightningLink,LaserHeadlights,Bounce,None,1,True
+AlienAbduction,Alien abduction,UFO,BlackHoleDrain,Magnet,None,1,True
+NuclearDucks,Nuclear ducks,RubberDuckArmy,BubbleBlower,ChainReaction,Armor,1,True
 Pinball,Pinball,BeachBall,BoomerangSurfboard,Bounce,Lucky,1,True
-CrabBombers,Crab bombers,SeagullSwarm,CrabCrew,FasterFiring,CactusHug,1,False
-SlipAndSlide,Slip and slide,SunscreenSlick,FrostExhaust,SpeedIsPower,None,1,False
-FlamingoBlender,Flamingo blender,InflatableFlamingo,SawWheels,CriticalHits,Snacks,1,False
+CrabBombers,Crab bombers,SeagullSwarm,CrabCrew,FasterFiring,CactusHug,1,True
+SlipAndSlide,Slip and slide,SunscreenSlick,FrostExhaust,SpeedIsPower,None,1,True
+FlamingoBlender,Flamingo blender,InflatableFlamingo,SawWheels,CriticalHits,Snacks,1,True
 DriveIn,Drive-in,PopcornCannon,FlipFlopLauncher,ChainReaction,Bounce,1,False
 FireBrigade,Fire brigade,SquirtGun,FireTrail,Grudge,None,1,False
