@@ -16,6 +16,8 @@ public:
 	bool Press(const FKey& Key, ARoundGame& Round, Sign::FSpots& Spots);
 	/** Mouse, Enter and gamepad A. */
 	void Act(ARoundGame& Round, Sign::FSpots& Spots);
+	/** Nobody is picking. Also when a round was left in the middle of it, so the next chest starts from the beginning. */
+	void Reset() { Step = EStep::Closed; }
 
 	/** Six weapons and six effects, bottom right. The slot a sign would fill glows. */
 	static void Slots(const Sign::FPainter& P, const ARoundGame& Round, float W, float H, double Now, const FOffer* Hot = nullptr);

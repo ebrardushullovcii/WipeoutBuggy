@@ -235,11 +235,12 @@ void SMenuScreens::ResultLost(FPainter& P)
 	const int32 Can = Me().CanAfford(Pick.Car);
 	float Y, An; Drop(T / .75f, Y, An);
 	const FVector2f At(W - 920, 56);
-	const FPainter S = P.Group(At + FVector2f(0, Y), { 860, 780 }, 1, An, { .5f, -.25f });
-	S.Rope(130, 0); S.Rope(712, 0); S.Plate(EPlate::Navy, { 0, 0 }, { 860, 780 });
+	const FPainter S = P.Group(At + FVector2f(0, Y), { 860, 806 }, 1, An, { .5f, -.25f });
+	S.Rope(130, 0); S.Rope(712, 0); S.Plate(EPlate::Navy, { 0, 0 }, { 860, 806 });
 	for (const FVector2f& O : { FVector2f(-6, 0), FVector2f(6, 0), FVector2f(0, -6), FVector2f(0, 6), FVector2f(-4, -4), FVector2f(4, 4), FVector2f(-4, 4), FVector2f(4, -4) }) S.Text(TEXT("WIPEOUT!"), FVector2f(50, 30) + O, EFont::Sign, 108, Cream);
 	S.Text(TEXT("WIPEOUT!"), { 50, 30 }, EFont::Sign, 108, Red);
-	float L = 168 + S.Wrapped(bCar ? FString::Printf(TEXT("Your car got wrecked on wave %d of %d."), Round->Wave(), Last.Waves) : FString::Printf(TEXT("The tank burst on wave %d of %d."), Round->Wave(), Last.Waves), { 50, 168 }, 760, EFont::Sign, 36) + 14;
+	const FString Why = bCar ? FString::Printf(TEXT("Your car got wrecked on wave %d of %d."), Round->Wave(), Last.Waves) : FString::Printf(TEXT("The tank burst on wave %d of %d."), Round->Wave(), Last.Waves);
+	float L = 168 + S.Wrapped(Why, { 50, 168 }, 764, EFont::Sign, FMath::Min(36.f, 36.f * 750.f / FMath::Max(Measure(Why, Font(EFont::Sign, 36)).X, 1.f))) + 14;
 	L += Dotted(S, { 50, L }, 760, TEXT("Surfers wiped out"), Number(Last.Kills));
 	L += Dotted(S, { 50, L }, 760, TEXT("Waves cleared"), FString::FromInt(Last.Cleared) + (Pay.bBestWave && Last.Cleared > 0 ? TEXT(", your best") : TEXT("")));
 	S.Text(TEXT("You keep"), { 50, L + 18 }, EFont::Sign, 30);
@@ -253,13 +254,13 @@ void SMenuScreens::ResultLost(FPainter& P)
 		: !bTip ? FString::Printf(TEXT("Only %s points to go for %s %d in the garage."), *Number(Offer.Cost - Me().Points()), *Offer.Part.ToString(), Offer.Level)
 		: bCar ? FString(TEXT("Drive through the tank's garage to fix your car. It takes a few seconds, even mid-wave.")) : FString(TEXT("When a new road opens, keep some XP for a tower there."));
 	S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);
-	L += 154;
+	L += 182; // room for the duck
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
 		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 262, [this] { StartRound(); } },
 		{ "Second", TEXT("Change towers"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); } },
 		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };
 	P.Layer = S.Layer;
 	if (T < .5f) return;
-	Found(P, { W - 576, 860 }, false);
+	Found(P, { W - 576, 884 }, false);
 	for (const auto& B : Row) Button(P, B.Id, B.Kind, At + FVector2f(B.X, L), { B.Wide, 92 }, B.Text, 27, B.Act);
 }

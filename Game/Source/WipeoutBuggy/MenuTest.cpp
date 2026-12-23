@@ -154,6 +154,10 @@ void AMenuTest::Fill()
 		{ TEXT("pause_leave"), .8f, [this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); }, [this] { return Menu->bAsking; } },
 		{ TEXT("count"), .5f, Keys({ Esc, Esc }), [this] { return Round->CountDown() > 0.f && !Menu->IsOpen(); } },
 		{ TEXT("after_count"), 3.f, [] {}, [this] { return Round->CountDown() <= 0.f && !GetWorld()->IsPaused(); } },
+		// Leaving in the middle of a pick, and the next chest is a fresh one.
+		{ TEXT("loot_left"), 1.8f, [this] { Round->Loot()->Open(); Then([this] { Press(EKeys::Escape); Point("LeaveRound"); Press(EKeys::Enter); Then([this] { Menu->Answer(true); }); }); }, [this] { return Menu->Current() == EMenu::Garage && !Round->IsPicking(); } },
+		{ TEXT("loot_next"), 1.8f, [this] { Menu->StartRound(); Round->StartWave(); Round->Loot()->Open(); }, [this] { return Round->IsPicking() && Round->Loot()->Offers().Num() > 0; } },
+		{ TEXT("loot_next_taken"), 2.6f, Keys({ Enter }), [this] { return !Round->IsPicking() && !GetWorld()->IsPaused(); } },
 		{ TEXT("lost_tank"), 4.f, Finish(false), Is(EMenu::Result) },
 		{ TEXT("again"), 1.f, Keys({ Enter }), [this] { return !Menu->IsOpen() && Round->Wave() == 0; } },
 		{ TEXT("lost_car"), 4.f, Finish(false, true), Is(EMenu::Result) },

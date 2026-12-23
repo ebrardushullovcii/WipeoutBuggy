@@ -73,6 +73,10 @@ void SMenuScreens::Watch(float RealDt)
 	Round->Mood = Mood;
 	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld();
 
+	// Behind a lost round the world goes soft. The pick of 1 of 3 looks after its own blur.
+	Soft = FMath::FInterpConstantTo(Soft, Page == EMenu::Result && !Last.bWon ? .8f : 0.f, RealDt, Page == EMenu::Result ? 1.6f : 100.f);
+	if (Round->Car() && !Round->IsPicking()) Round->Car()->SetBlur(Soft);
+
 	// The title tune plays in all menus with a full picture and fades under the rest.
 	MusicLevel = FMath::FInterpConstantTo(MusicLevel, CoversWorld() ? 1.f : 0.f, RealDt, CoversWorld() ? 1.2f : 1.8f);
 	if (MusicLevel > 0.f && !Music)

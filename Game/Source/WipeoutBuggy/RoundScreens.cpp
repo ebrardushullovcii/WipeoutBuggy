@@ -62,6 +62,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
 	if (!Round || !Round->Car()) return;
+	if (!Round->IsPicking()) Loot.Reset();
 	const FBuggyState& S = Round->Car()->GetState();
 	ShownBoost = FMath::FInterpTo(ShownBoost, S.Boost, Dt, 12.f);
 	const float Xp = Round->Xp;
