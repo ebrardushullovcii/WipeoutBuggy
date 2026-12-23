@@ -89,7 +89,6 @@ Everything is saved by itself in `%LOCALAPPDATA%\WipeoutBuggy\Saved\DrivingTune.
 - Unreal Engine 5.9 (on this PC: `D:\Epic Games\UE_5.9`)
 - Visual Studio 2022 Build Tools with the C++ workload, and a Windows 11 SDK
 - Blender 5.3
-- The private `WipeoutBuggy-art` repo, next to this one
 
 If Unreal is somewhere else, set `UE_ROOT` to its folder.
 
@@ -105,9 +104,10 @@ All of these are in `Game\Tools`. Run them in PowerShell.
 | Changed light or colors in `map_settings.json` | `.\Import-Art.ps1 -Only look` |
 | Changed the code | `.\Build.ps1` |
 | Make the playable game and the desktop shortcut | `.\Build.ps1 -Package` |
+| Make it, but try it before it replaces the desktop version | `.\Build.ps1 -Package -NoSwap`, then `.\Build.ps1 -Swap` |
 | Open the editor | `Game\WipeoutBuggy.uproject` |
 
-Importing never edits the art repo. It exports from Blender into `Game\ArtCache`, then rebuilds `Game\Content`. Both folders are ignored by Git because this repo is public and the art isn't. Don't edit anything in `Content` by hand, since the next import replaces it.
+Importing never edits the `art` folder. It exports from Blender into `Game\ArtCache`, then rebuilds `Game\Content`. Git ignores both folders because the import makes them. Don't edit anything in `Content` by hand, since the next import replaces it.
 
 If scripts are blocked, start them with `powershell -ExecutionPolicy Bypass -File .\Build.ps1`.
 

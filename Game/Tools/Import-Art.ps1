@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Rebuilds all game content from the private art repo. Run it again whenever the art changes.
+  Rebuilds all game content from the art folder. Run it again whenever the art changes.
 .EXAMPLE
   .\Import-Art.ps1                 # everything
   .\Import-Art.ps1 -Only map       # just the map: export, meshes and level
@@ -9,7 +9,7 @@
 #>
 param(
   [ValidateSet('all', 'map', 'plants', 'car', 'driver', 'round', 'look')][string]$Only = 'all',
-  [string]$Art = (Join-Path $PSScriptRoot '..\..\..\WipeoutBuggy-art'),
+  [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
   [string]$Engine = $env:UE_ROOT
 )

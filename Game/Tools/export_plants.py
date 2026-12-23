@@ -1,4 +1,4 @@
-"""Exports the shared plants: blender -b --factory-startup -P export_plants.py -- <art repo>/plants <ArtCache>
+"""Exports the shared plants: blender -b --factory-startup -P export_plants.py -- <art folder>/plants <ArtCache>
 
 One GLB per plant and distance version, plus plants.json with the versions and the trunk colliders of every plant.
 Reads the blends without changing them. Vertex colour RGB is paint, alpha is how far the wind moves a point.

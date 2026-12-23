@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Wipeout Buggy · Settings</title><link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/hud.css"><link rel="stylesheet" href="css/menu.css">
+<style>
+.settings>.world>img.bg{filter:blur(8px) saturate(.8);transform:translate(-50%,-50%) scale(1.05)}.settings>.world::after{content:"";position:absolute;inset:0;background:rgba(14,27,40,.45)}
+.tabs{left:30px;top:26px;display:flex;gap:14px;align-items:center}.tabs .btn{min-height:74px;font-size:29px;padding:8px 26px}.tabs .on{--c:var(--mus);--t:var(--ink);--k:var(--ink)}.bk{right:30px;top:28px;min-height:70px;font-size:28px;padding:8px 26px 8px 20px}
+.list{left:96px;top:132px;width:1020px;bottom:34px;padding:32px 28px}.rw{display:flex;align-items:center;justify-content:space-between;height:72px;padding:0 14px 0 26px;border-radius:12px;font-size:31px;position:relative}.rw+.rw{margin-top:6px}.rw:nth-child(odd){background:rgba(14,27,40,.34)}
+.rw.focus{background:var(--mus);color:var(--ink);box-shadow:0 0 0 4px var(--ink)}.ct{display:flex;align-items:center;gap:12px;width:470px}.ar{width:46px;height:52px;flex:none;display:grid;place-items:center;border-radius:9px;cursor:pointer}.ar svg{width:26px}.ar path{fill:var(--cream);stroke:var(--ink);stroke-width:5;stroke-linejoin:round}.focus .ar{background:var(--ink)}.ar.end{visibility:hidden}
+.val{flex:1;text-align:center;font-weight:900;font-size:32px;white-space:nowrap}.sl{flex:1;height:34px;border-radius:9px;background:var(--ink);overflow:hidden;position:relative}.sl i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffffff40 0 9px,transparent 9px),var(--water)}.focus .sl{box-shadow:inset 0 0 0 4px var(--ink)}.sl+.val{flex:none;width:94px;text-align:right}
+.rst{position:absolute!important;left:28px;bottom:26px;min-height:64px;font-size:26px;padding:6px 24px 6px 16px}.sv{position:absolute!important;right:34px;bottom:44px;font-size:27px;font-weight:800;color:var(--sand)}
+.pv{left:1146px;right:30px;top:132px;padding:30px 30px 40px}.pw{position:relative;height:386px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 4px var(--ink);background:var(--ink)}.pv h2{font:400 40px/1.05 Sign;color:var(--mus);margin:28px 0 12px}.pv p{font-size:31px;line-height:1.24}.pv .nt{display:flex;gap:16px;align-items:center;background:var(--ink);border-radius:12px;padding:16px 20px;margin-top:24px;font-size:29px;line-height:1.2}.nt img{width:64px;flex:none}
+/* preview scene, drawn at 1920 x 1080 and scaled down */
+.sc{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:scale(.361);overflow:hidden}.sc .cam{position:absolute;inset:0}.sc .cam>img:not(.en1){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc .en1{position:absolute;transform-origin:50% 100%;animation:hopp .5s infinite}@keyframes hopp{50%{transform:translateY(-16px) rotate(2deg)}}.sc .cam .en1{inset:auto}
+.sc.shake2 .cam{animation:shk .9s infinite}@keyframes shk{0%,55%,100%{transform:none}5%{transform:translate(calc(var(--v)*-1px),calc(var(--v)*.7px))}12%{transform:translate(calc(var(--v)*.9px),calc(var(--v)*-.8px))}20%{transform:translate(calc(var(--v)*-.6px),calc(var(--v)*-.5px))}30%{transform:translate(calc(var(--v)*.5px),calc(var(--v)*.4px))}42%{transform:translate(calc(var(--v)*-.2px),0)}}
+.sc.tilt .cam{animation:tlt 3.4s ease-in-out infinite}@keyframes tlt{0%,100%{transform:scale(1.2) rotate(-6deg)}50%{transform:scale(1.2) rotate(6deg)}}
+.zoomb{-webkit-mask:radial-gradient(circle at 46% 62%,transparent 24%,#000 62%);mask:radial-gradient(circle at 46% 62%,transparent 24%,#000 62%)}.zoomb img{position:absolute;inset:0;width:100%;height:100%}
+.wv{position:absolute;left:0;right:0;bottom:0;height:640px}.vg{position:absolute;inset:0;box-shadow:inset 0 0 0 24px var(--dng),inset 0 0 200px 20px color-mix(in srgb,var(--dng) 72%,transparent)}
+.word{position:absolute;font-size:150px;--w:24px;white-space:nowrap}
+.pp{position:absolute;inset:0;display:grid;place-items:center;background:var(--navy2)}.pp.vib .gamepad{animation:jit2 .09s infinite}@keyframes jit2{50%{transform:translate(calc(var(--v)*.08px),calc(var(--v)*-.05px))}}
+.eq{display:flex;gap:14px;align-items:flex-end;height:230px}.eq i{width:44px;background:var(--water);border-radius:8px 8px 0 0;box-shadow:0 0 0 4px var(--ink);transform-origin:50% 100%;animation:eqq .7s infinite alternate ease-in-out}@keyframes eqq{from{transform:scaleY(.35)}}
+/* buttons */
+.hdr{display:grid;grid-template-columns:1fr 230px 230px;gap:14px;font:800 26px Road;letter-spacing:.05em;padding:0 0 10px 26px;text-align:center}.br{display:grid;grid-template-columns:1fr 230px 230px;gap:14px;align-items:center;height:69px;padding-left:26px;font-size:31px;border-radius:12px}.br:nth-child(odd){background:rgba(14,27,40,.34)}.kc{height:59px;border-radius:12px;background:var(--navy2);box-shadow:0 0 0 4px var(--ink);display:grid;place-items:center}.kc.focus{background:var(--mus);box-shadow:0 0 0 4px var(--ink),0 0 0 10px var(--mus),0 0 0 14px var(--ink)}.kc.lk{background:none;box-shadow:none}.kc.lk span{display:flex;align-items:center;gap:12px}.kc svg.l{width:32px}.kc .k{top:-1px}
+.kb{width:92%}.kb rect{fill:var(--navy);stroke:var(--ink);stroke-width:5}.kb text{fill:var(--cream);font:900 24px Road;text-anchor:middle}.kb .lit rect{fill:var(--mus)}.kb .lit text{fill:var(--ink)}.kb .lit{animation:pulse .9s infinite;transform-box:fill-box;transform-origin:center}
+.pp .gamepad{width:560px;max-height:350px}
+</style><body><script src="js/mapdata.js"></script><script src="js/ui.js"></script><script src="js/menu.js"></script><script>
+/* key, label, type (s slider, c choice), options, sentence. SET and DEF live in ui.js */
+const P100=[0,100,10,'%'],ONOFF=[[0,'Off'],[1,'On']];
+const TABS={
+comfort:['Comfort',[
+['shake','Screen shake','s',P100,'How much landings, hits and explosions move the camera.'],
+['level','Keep the horizon level','c',ONOFF,'The camera no longer leans with the car on hills. Helps against feeling sick.'],
+['blur','Speed blur','s',P100,'The blurry edges while you boost.'],
+['calm','Flashing and pulsing','c',[[0,'Full'],[1,'Calm']],'Calm stops blinking edges, shaking signs and spinning rays. Danger still changes color.'],
+['hud','HUD size','s',[80,120,5,'%'],'Signs and gauges while driving. The game keeps them from touching each other.'],
+['fx','Your weapon effects','s',[30,100,10,'%'],'See through your own waves, sharks and ducks when the screen gets full. They hit just as hard.'],
+['line','Outline around surfers','c',[[0,'Off'],[1,'Thin'],[2,'Thick']],'Makes surfers stand out from grass, sand and water.'],
+['danger','Danger color','c',[[0,'Red'],[1,'Pink'],[2,'White']],'For arrows, crowds on the map and the screen edge. Pick what you see best on green.'],
+['speed','Game speed','c',[[70,'70%'],[80,'80%'],[90,'90%'],[100,'100%']],'Slows everything down in tower defense. You still earn all your points.'],
+['count','Countdown after a pause','c',ONOFF,'A short 3, 2, 1 before the surfers move again.']]],
+driving:['Driving',[
+['mouse','Mouse look speed','s',[5,100,5,''],'How fast the camera turns with the mouse.'],
+['stick','Stick look speed','s',[5,100,5,''],'How fast the camera turns with the right stick.'],
+['flip','Flip up and down','c',ONOFF,'Pushing up looks down.'],
+['dead','Stick dead zone','s',[0,40,2,'%'],'If the car steers by itself, turn this up until the dot stays inside the red circle.'],
+['vib','Vibration','s',P100,'How hard the gamepad shakes.'],
+['boost','Boost','c',[[0,'Hold'],[1,'Press once']],'Press once boosts until you press again or the board is empty.'],
+['gas','Automatic gas','c',ONOFF,'The car drives by itself. You steer, brake and boost.'],
+['sym','Gamepad buttons show','c',[[0,'Letters'],[1,'Positions']],'Positions show where the button sits, so they are right on every gamepad.']]],
+buttons:['Buttons',[]],
+picture:['Picture',[
+['mode','Screen','c',[[0,'Full screen'],[1,'Borderless'],[2,'Window']],'Borderless makes it easy to switch to other programs.'],
+['res','Resolution','c',[[0,'1280 × 720'],[1,'1920 × 1080'],[2,'2560 × 1440'],[3,'3840 × 2160']],'More pixels look sharper and cost speed. The game asks if you can see the new picture.'],
+['fps','Frame limit','c',[[30,'30'],[60,'60'],[120,'120'],[144,'144'],[0,'No limit']],'A steady lower number feels better than a jumping higher one.'],
+['sync','V-Sync','c',ONOFF,'Stops the picture from tearing, but adds a little delay.'],
+['qual','Picture quality','c',[[0,'Low'],[1,'Medium'],[2,'High'],[3,'Ultra']],'Shadows, water, grass and distance. The first thing to lower when hundreds of surfers slow things down.'],
+['rend','Render size','s',[50,100,5,'%'],'Draws the world smaller and sharpens it. Signs and text always stay sharp.'],
+['bright','Brightness','s',[50,150,5,'%'],'You should just see the rocks in the dark corner.'],
+['fov','Field of view','s',[70,100,2,'°'],'Higher shows more road at the sides and feels faster.'],
+['ctr','Show frames per second','c',ONOFF,'A small number in the bottom middle.']]],
+sound:['Sound',[
+['all','Everything','s',P100,'All sound in the game.'],
+['music','Music','s',P100,'The tunes, and the ice cream truck.'],
+['sfx','Effects','s',P100,'Splashes, engines, quacks and wipeouts.'],
+['voice','Voices','s',P100,'Nana, the surfers and the seagull.'],
+['soft','Softer big booms','c',ONOFF,'Makes explosions quieter and small sounds easier to hear. Good at night.'],
+['mono','Same sound in both ears','c',ONOFF,'For one earbud, or if you hear better on one side.'],
+['words','Show sounds as words','c',ONOFF,'Important sounds also appear on screen, at the side they come from.'],
+['bgs','Sound in the background','c',ONOFF,'Keep playing sound when you switch to another program.']]]};
+const ORD=Object.keys(TABS);
+/* action, label, key, gamepad button. 1 at the end: can't be changed */
+const ACTS=[['go','Go'],['brake','Brake and reverse'],['left','Steer left',1],['right','Steer right',1],['boostb','Boost'],['drift','Drift'],['build','Build towers'],['wave','Start the next wave'],['item','Use race item'],['menu','Pause menu',2]].filter(a=>!W5||a[0]!='item');
+const NAME={LT:'LT',RT:'RT',LS:'Left stick'};
+let tab='comfort',sel={},overlay=null,pend=null,timer=0,from=Q.get('from')||'title',before=null;
+const row=k=>TABS[tab][1].find(r=>r[0]==k);
+const label=r=>r[2]=='s'?SET[r[0]]+r[3][3]:r[3].find(o=>o[0]==SET[r[0]])[1];
+const ARR=d=>`<svg viewBox="0 0 30 34"><path d="${d<0?'M24 4v26L5 17z':'M6 4v26l19-13z'}"/></svg>`;
+function ctl(r){const s=r[2]=='s',[a,b]=s?r[3]:[0,r[3].length-1],v=s?SET[r[0]]:r[3].findIndex(o=>o[0]==SET[r[0]]);return `<span class="ar ${v<=a?'end':''}" data-d="-1">${ARR(-1)}</span>${s?`<span class="sl"><i style="width:${(v-a)/(b-a)*100}%"></i></span>`:''}<span class="val num">${label(r)}</span><span class="ar ${v>=b?'end':''}" data-d="1">${ARR(1)}</span>`}
+const rowsH=()=>TABS[tab][1].map(r=>`<div class="rw" data-f data-duck="l" data-row="${r[0]}" ${r[0]==(sel[tab]||TABS[tab][1][0][0])?'data-auto':''}><span>${r[1]}</span><span class="ct">${ctl(r)}</span></div>`).join('');
+const bind=a=>SET.keys[a],lockc=t=>`<div class="kc lk"><span>${t}<svg class="l" viewBox="0 0 60 60">${LOCK.replace(/<\/?svg[^>]*>/g,'')}</svg></span></div>`;
+const btnsH=()=>`<div class="hdr"><span></span><span>KEYBOARD</span><span>GAMEPAD</span></div>`+ACTS.map(([a,l,lk])=>{const[k,g]=bind(a),c=(i,x)=>`<div class="kc" data-f data-duck="${i?'n':'l2'}" data-noduck data-a="${a}" data-i="${i}" ${(sel.buttons||'boostb0')==a+i?'data-auto':''}>${x}</div>`;return `<div class="br"><span>${l}</span>${lk==2?lockc(keyK(k)):c(0,keyK(k))}${lk==1?lockc('Left stick'):lk==2?lockc(keyG(g)):c(1,keyG(g))}</div>`}).join('');
+const keyK=k=>`<i class="k">${k}</i>`,keyG=g=>`<i class="k g${g.length>1?' w':''}" style="--gc:${PADC[g]||'#fff'}">${SET.sym&&PADC[g]?SPOT(g):g}</i>`;
+/* ---- previews */
+const WAVE=o=>`<svg class="wv" viewBox="0 0 1920 640" preserveAspectRatio="none" style="opacity:${o}"><path d="M0 250C160 90 330 60 460 190c40-90 150-110 220-10 90 130 20 300-90 330C380 560 120 520 0 470z" fill="#2B86DC" stroke="#CFF1FF" stroke-width="26"/><path d="M1920 210c-160-150-330-170-470-40-50-80-150-90-215 0-90 130-20 290 90 320 210 50 470 20 595-40z" fill="#2B86DC" stroke="#CFF1FF" stroke-width="26"/><g fill="#FBF0D0">${[[380,130,46],[470,90,30],[700,120,40],[790,200,26],[1200,150,42],[1290,90,28],[1500,80,48],[1600,40,26],[620,420,34],[1380,400,36]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g></svg>`;
+const EN=[[1210,470,300],[1380,440,270],[1090,430,230],[1540,520,350],[300,420,230],[180,450,270]];
+function surfers(){const w=[0,7,15][SET.line],o=w?['','-'].map(s=>`drop-shadow(${s}${w}px 0 0 #FBF0D0) drop-shadow(0 ${s}${w}px 0 #FBF0D0)`).join(' '):'';return EN.map(([x,y,h],i)=>`<img class="en1" src="img/props/surfer.png" style="left:${x}px;top:${y}px;height:${h}px;filter:${o||'none'};animation-duration:${(.5*100/SET.speed).toFixed(2)}s;animation-delay:${-i*.13}s">`).join('')}
+function scene(k){const hk=SET.hud/100,hit=['danger','calm'].includes(k),v=SET[k],bg='img/bg/drive-open.jpg',z=k=='fov'?1.32-(v-70)*.0105:1;
+return `<div class="sc ${k=='shake'?'shake2':k=='level'&&!v?'tilt':''}" style="--v:${SET.shake*.75}"><div class="cam" style="${k=='bright'?`filter:brightness(${v/100})`:''}${k=='fov'?`transform:scale(${z});transform-origin:42% 74%`:''}${k=='level'&&v?'transform:scale(1.2)':''}${k=='rend'&&v<100?`filter:blur(${((100-v)*.05).toFixed(2)}px)`:''}"><img src="${bg}">${surfers()}</div>
+${k=='blur'?`<div class="cam zoomb" style="opacity:${v/100}"><img src="${bg}" style="filter:blur(16px);transform:scale(1.08)"></div>`:''}${k=='fx'?WAVE(v/100):''}${k=='bright'?`<div class="cam" style="background:linear-gradient(60deg,#05080b,transparent 45%);filter:brightness(${v/100})"><img src="img/bg/race-finish.jpg" style="opacity:.0"></div>`:''}
+<div class="abs hudtl" style="transform:scale(${hk});transform-origin:0 0"><div class="wave plate red"><div class="a"><div class="lbl">WAVE</div><b>4</b><small>/${WAVES}</small></div><div class="b"><img src="${ICON('enemy-surfer')}"><div><b class="num left">150</b><span class="lbl">LEFT</span></div><div class="bar"><i style="width:80%"></i></div></div></div></div><div class="abs hudtc" style="transform:translateX(-50%) scale(${hk});transform-origin:50% 0">${tank(hit?24:84)}</div>
+<div class="abs hudtr" style="transform:scale(${hk});transform-origin:100% 0">${minimap({roads:3,crowd:[[0,.5,60],[1,.6,40],[2,.7,70]],towers:[[0],[1],[4]],car:[-30,40,-70]})}</div><div class="abs hudbl" style="transform:scale(${hk});transform-origin:0 100%"><div class="me">${lifeRing(76,'nana-nitro')}<div class="stack"><div class="xp">${STAR}<b class="num lined">165</b></div>${board(80)}</div></div></div><div class="abs hudbr" style="transform:scale(${hk});transform-origin:100% 100%">${slot1(['personal-wave',3])}</div>
+${hit?`<div class="vg" style="${k=='calm'&&!v||k=='danger'&&!SET.calm?'animation:blink .8s infinite':''}"></div><div style="position:absolute;left:1700px;top:560px;transform:scale(1.7)">${edge({a:90,icon:'enemy-surfer',n:41,kind:'hit',tag:'Hitting tank'})}</div>`:''}
+${k=='count'?(v?'<span class="paint word" style="left:850px;top:330px;font-size:330px;--f:#FDB92A">2</span>':'<span class="paint word" style="left:760px;top:420px;--f:#FDB92A">GO!</span>'):''}${k=='words'&&v?'<span class="paint word" style="left:1130px;top:300px;font-size:120px;--f:#CFF1FF">SPLASH!</span><span class="paint word" style="left:60px;top:560px;font-size:100px;--f:#FDB92A">SHIP HORN</span>':''}${k=='ctr'&&v?'<span class="lined num" style="position:absolute;left:900px;bottom:30px;font-size:80px">60</span>':''}</div>`}
+const litPad=b=>PADSVG.replace(`data-b="${b}"`,`data-b="${b}" class="lit"`);
+function padp(k){const v=SET[k];if(k=='dead')return `<div class="pp"><svg viewBox="0 0 300 300" style="height:330px"><circle cx="150" cy="150" r="140" fill="#0E1B28"/><circle cx="150" cy="150" r="126" fill="#1D3349" stroke="#FBF0D0" stroke-width="5"/><circle cx="150" cy="150" r="${v/100*126}" fill="#F24A22" fill-opacity=".75" stroke="#0E1B28" stroke-width="4"/><circle id="dot" cx="155" cy="147" r="6" fill="#FDB92A" stroke="#0E1B28" stroke-width="3"/></svg></div>`;
+if(k=='sym')return `<div class="pp"><div style="display:flex;gap:44px;zoom:2.1">${['A','B','X','Y'].map(keyG).join('')}</div></div>`;
+if(k=='mouse')return `<div class="pp"><svg viewBox="0 0 200 240" style="height:300px"><g><animateTransform attributeName="transform" type="translate" values="-${v*.5} 0;${v*.5} 0;-${v*.5} 0" dur="1.8s" repeatCount="indefinite"/><rect x="50" y="30" width="100" height="170" rx="50" fill="#FBF0D0" stroke="#0E1B28" stroke-width="9"/><path d="M50 100h100M100 30v70" stroke="#0E1B28" stroke-width="7"/><rect x="91" y="50" width="18" height="38" rx="9" fill="#FDB92A" stroke="#0E1B28" stroke-width="6"/></g></svg></div>`;
+return `<div class="pp ${k=='vib'&&v?'vib':''}" style="--v:${v}">${litPad({stick:'RS',flip:'RS',boost:'A',gas:'RT'}[k]||'')}</div>`}
+const eqp=k=>`<div class="pp"><div class="eq">${[60,95,75,100,55,85,70,90,50].map((h,i)=>`<i style="height:${h*2.1*Math.max(.05,(k=='all'?SET.all:SET[k]*SET.all/100)/100)}px;animation-delay:${-i*.17}s;${i%2?'background:var(--mus)':''}"></i>`).join('')}</div></div>`;
+const KB=(()=>{const R=[[['Esc',60],['1',50],['2',50],['3',50],['4',50],['5',50],['6',50],['7',50],['8',50],['9',50],['0',50]],[['Tab',74],...'QWERTYUIOP'.split('').map(c=>[c,50])],[['Caps',88],...'ASDFGHJKL'.split('').map(c=>[c,50]),['Enter',86]],[['Shift',114],...'ZXCVBNM'.split('').map(c=>[c,50]),['Up',50],['.',50]],[['Ctrl',70],['Alt',64],['Space',330],['Left',58],['Down',64],['Right',62]]];return lit=>`<svg class="kb" viewBox="0 0 726 300">${R.map((r,j)=>{let x=8;return r.map(([k,w])=>{const o=`<g ${k==lit?'class="lit"':''}><rect x="${x}" y="${8+j*58}" width="${w}" height="50" rx="9"/><text x="${x+w/2}" y="${41+j*58}">${k}</text></g>`;x+=w+8;return o}).join('')}).join('')}</svg>`})();
+const SCENE={comfort:1,picture:1};
+function side(){let h,t,p,n='';if(tab=='buttons'){const c=cur&&cur.dataset.a?[cur.dataset.a,+cur.dataset.i]:[(sel.buttons||'boostb0').slice(0,-1),+(sel.buttons||'boostb0').slice(-1)],a=ACTS.find(a=>a[0]==c[0])||ACTS[0],b=bind(a[0])[c[1]];h=`<div class="pp">${c[1]?litPad(b):KB(b)}</div>`;t=a[1];p=c[1]?'Press A, then the button you want on your gamepad.':'Press Enter, then the key you want.';n=`<div class="nt"><img src="img/props/duck.png">All hints in the game change with it. Menus always work with arrows, Enter and Esc, or the D-pad, A and B.</div>`}
+else{const r=row(sel[tab])||TABS[tab][1][0],k=r[0];h=tab=='driving'?padp(k):tab=='sound'&&r[2]=='s'?eqp(k):scene(k);t=r[1];p=r[4];const m=k=='hud'&&hudMax()<SET.hud?`On this screen it stops at ${hudMax()}%, so the signs don't touch.`:k=='dead'?'Let go of the left stick to test it.':'';if(m)n=`<div class="nt"><img src="img/props/duck.png">${m}</div>`}
+const e=$('.pv',stage);if(e){e.innerHTML=`<div class="pw"><div class="world">${h}</div></div><h2>${t}</h2><p>${p}</p>${n}`}}
+/* the largest HUD where the wave sign stays 16 px away from the tank bar */
+const hudMax=()=>{const w=SHOT?innerWidth:window.SIM720?1280:$('#frame').clientWidth,h=SHOT?innerHeight:window.SIM720?720:$('#frame').clientHeight;return Math.floor(hudCap(w,h)*20)*5};
+function change(r,d){const s=r[2]=='s';let v;if(s){v=clamp(SET[r[0]]+d*r[3][2],r[3][0],r[3][1])}else{const i=r[3].findIndex(o=>o[0]==SET[r[0]]);v=r[3][clamp(i+d,0,r[3].length-1)][0]}put(r,v)}
+function put(r,v){if(v==SET[r[0]])return;if(r[0]=='res'){before=SET.res;SET.res=v;save();return go('keep')}SET[r[0]]=v;save();if(r[0]=='sym')paintKeys();if(['danger','calm'].includes(r[0]))applySet();const e=$(`[data-row="${r[0]}"]`);$('.ct',e).innerHTML=ctl(r);arrows(e);side()}
+function arrows(e){const r=row(e.dataset.row);$$('.ar',e).forEach(a=>a.onclick=v=>{v.stopPropagation();focus(e);change(r,+a.dataset.d)});const s=$('.sl',e);if(s)s.onpointerdown=v=>{v.preventDefault();focus(e);const b=s.getBoundingClientRect(),[lo,hi,st]=r[3],mv=q=>{const f=clamp((q.clientX-b.left)/b.width,0,1);const i=$('.sl',e);put(r,clamp(Math.round((lo+f*(hi-lo))/st)*st,lo,hi))},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up);mv(v)}}
+/* ---- pages and questions */
+const D={
+listen:()=>{const[a,i]=pend||['boostb',1],n=ACTS.find(x=>x[0]==a)[1];return ask({t:n,d:i?'Press a button on your gamepad.':'Press a key.',secs:5,pic:`<div style="width:420px;margin:0 auto 12px">${i?PADSVG:KB('')}</div>`,no:['Keep '+bind(a)[i],'back',i?['5 s','5 s']:['Esc','Esc']]})},
+swap:()=>{const[a,i,b]=pend||['boostb',0,'Space'],o=ACTS.find(x=>bind(x[0])[i]==b)||ACTS[5],n=ACTS.find(x=>x[0]==a);return ask({t:`${b} is taken`,d:`It's used for “${o[1]}”. Swap them? Then “${o[1]}” gets ${bind(a)[i]}.`,yes:['Swap','doswap','teal'],no:['Leave it','back']})},
+keep:()=>ask({t:'Can you see this?',d:`${TABS.picture[1][1][3][SET.res][1]}. If you do nothing, the old picture comes back.`,secs:10,yes:['Yes, keep it','dokeep','teal'],no:['Go back','back']}),
+reset:()=>ask({t:`Reset “${TABS[tab][0]}”?`,d:'Everything on this page goes back to how it came. The other pages stay.',yes:['Reset','doreset'],no:['Leave it','back']})};
+const TABOF={listen:'buttons',swap:'buttons',keep:'picture',calm:'comfort'};
+function render(s){clearTimeout(timer);overlay=D[s]?s:null;if(TABS[s])tab=s;else if(TABOF[s])tab=TABOF[s];if(s=='calm'){Object.assign(SET,{shake:0,level:1,blur:20,calm:1,fx:40,line:2,danger:1,hud:110});sel.comfort='danger'}applySet();
+if(SHOT){if(s=='driving')sel.driving='dead';if(s=='picture')sel.picture='fov';if(s=='sound')sel.sound='words',SET.words=1;if(s=='comfort')sel.comfort='fx',SET.fx=60;if(s=='keep')SET.res=2}
+stage.innerHTML=`<div class="world"><img class="bg" src="img/bg/${{title:'title',race:'race',build:'build-clean'}[from]||'late'}.jpg"></div><div ${overlay?'data-hide':''}><div class="abs tabs">${key('Q','LB')}${ORD.map(k=>`<div class="btn plate ${k==tab?'on':''}" data-f data-noduck data-tab="${k}">${TABS[k][0]}</div>`).join('')}${key('E','RB')}</div><div class="abs bk btn plate cream" data-f data-noduck data-m="exit">${key('Esc','B')}Back</div>
+<div class="abs list plate">${tab=='buttons'?btnsH():rowsH()}<div class="rst btn plate cream" data-f data-noduck data-m="reset">${key('R','X')}Reset this page</div><span class="sv">Saved right away</span></div><div class="abs pv plate"></div></div>${overlay?`<div class="dimmer"></div>${D[s]()}`:''}`;
+$$('.rw',stage).forEach(e=>{const r=row(e.dataset.row);arrows(e);e.addEventListener('pick',()=>{sel[tab]=r[0];side()});e.onside=d=>{change(r,d);return true};act(e,()=>{if(r[2]=='c'){const i=r[3].findIndex(o=>o[0]==SET[r[0]]);put(r,r[3][(i+1)%r[3].length][0])}})});
+$$('.kc[data-a]',stage).forEach(e=>{e.addEventListener('pick',()=>{sel.buttons=e.dataset.a+e.dataset.i;side()});act(e,()=>{pend=[e.dataset.a,+e.dataset.i];go('listen')})});
+$$('[data-tab]',stage).forEach(e=>act(e,()=>go(e.dataset.tab)));$$('[data-m]',stage).forEach(e=>act(e,()=>DO[e.dataset.m]()));side();
+if(s=='listen'&&!SHOT)timer=setTimeout(()=>DO.back(),5000);if(s=='keep'&&!SHOT)timer=setTimeout(()=>DO.back(),10000)}
+const DO={exit:()=>nav(from=='title'?'title.html':`pause.html#${from}`),reset:()=>go('reset'),back:()=>{if(state=='keep'&&before!=null){SET.res=before;before=null;save()}pend=null;go(tab)},
+doswap:()=>{const[a,i,b]=pend,o=ACTS.find(x=>bind(x[0])[i]==b);const old=bind(a)[i];if(o)bind(o[0])[i]=old;bind(a)[i]=b;pend=null;save();go('buttons')},dokeep:()=>{before=null;save();go('picture')},
+doreset:()=>{if(tab=='buttons')SET.keys=JSON.parse(JSON.stringify(DEF.keys));else TABS[tab][1].forEach(r=>SET[r[0]]=DEF[r[0]]);save();go(tab)}};
+/* waiting for a key or button: the next press belongs to the setting, not to the menu */
+function got(b,i){if(!pend||pend[1]!=i)return;const[a]=pend;if(bind(a)[i]==b)return DO.back();const o=ACTS.find(x=>x[0]!=a&&bind(x[0])[i]==b);if(o&&o[2]){const e=$('.ask');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');$('.ask p').textContent=`${b} always does “${o[1].toLowerCase()}”. Press something else.`;return}if(o){pend=[a,i,b];return go('swap')}bind(a)[i]=b;pend=null;save();go('buttons')}
+addEventListener('keydown',e=>{if(state!='listen'||!pend)return;e.preventDefault();e.stopImmediatePropagation();if(e.key=='Escape')return DO.back();if(!pend[1])got(e.key==' '?'Space':e.key.startsWith('Arrow')?e.key.slice(5):e.key=='Control'?'Ctrl':e.key.length==1?e.key.toUpperCase():e.key,0)},true);
+window.onpad=b=>{if(state!='listen'||!pend)return false;if(pend[1]&&!'UDLR'.includes(b))got(b,1);return true};
+/* live dot for the dead zone */
+setInterval(()=>{const d=$('#dot');if(!d)return;const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(Boolean);if(g){d.setAttribute('cx',150+g.axes[0]*126);d.setAttribute('cy',150+g.axes[1]*126)}},40);
+const tabTo=n=>{if(overlay)return;go(ORD[(ORD.indexOf(tab)+n+5)%5])},esc=()=>overlay?DO.back():DO.exit(),rst=()=>overlay||go('reset');
+boot({name:'settings',both:1,render,stop:()=>clearTimeout(timer),keys:{Escape:esc,'pad:B':esc,'pad:Menu':esc,Q:()=>tabTo(-1),E:()=>tabTo(1),'pad:LB':()=>tabTo(-1),'pad:RB':()=>tabTo(1),R:rst,'pad:X':rst},
+states:[['comfort','Comfort'],['calm','Comfort, everything calm'],['driving','Driving'],['buttons','Buttons'],['listen','Press a button'],['swap','Already taken'],['picture','Picture'],['keep','Keep this picture?'],['sound','Sound'],['reset','Reset?']]});
+</script></html>

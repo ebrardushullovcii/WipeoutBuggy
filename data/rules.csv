@@ -4,6 +4,8 @@ RepairSeconds,4,seconds,Time standing in the drive-thru for a full repair
 RepairCooldown,40,seconds,Wait before the drive-thru works again
 AggroSeconds,6,seconds,How long a surfer you hit keeps chasing you
 AggroLeash,28,m,Surfers give up and walk back when you are farther than this
+LureRestSeconds,5,seconds,After following the ice cream truck a surfer ignores its music for this long
+DragDamageShare,1,share,Damage each second on the harpoon chain while the car moves as a share of the hit
 CarHitLimit,8,surfers,Most surfers that can hit the car at the same moment
 XpDropSeconds,25,seconds,How long XP lies on the ground
 ChestSeconds,45,seconds,How long a chest on the map stays

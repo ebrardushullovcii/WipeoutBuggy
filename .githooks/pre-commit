@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stops private paths, font files and working notes before they become public. Turn on once per clone: git config core.hooksPath .githooks
+for p in "$BLENDER_PYTHON" "/c/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" /Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13; do
+  [ -x "$p" ] && exec "$p" -B art/privacy.py staged
+done
+echo "Blender's Python was not found. Set BLENDER_PYTHON to it."; exit 1

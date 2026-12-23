@@ -16,7 +16,7 @@ class FJsonValue;
  * -RoundTest=mixed+car+tower  one round per name, in that order   -Rounds=3  that many of each   -Difficulty=Medium  -Seed=1  -RoundTag=name
  * -RoundTest=crowd            the biggest crowd at once, to measure the frame rate   -Surfers=290
  * -RoundTest=tour             opens every screen once and takes a picture of each
- * -RoundVideo=file.mp4 -FFmpeg=...  films it   -FromWave=4 -Xp=900  starts there with that much XP   -Seconds=60  stops after that long
+ * -RoundVideo=file.mp4 -FFmpeg=...  films it   -FromWave=4 -Xp=900  starts there with that much XP   -RoundSeconds=60  stops after that long
  * -RoundTest=idle             nobody plays: how fast the tank falls
  */
 UCLASS()

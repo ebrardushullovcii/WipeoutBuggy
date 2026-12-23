@@ -9,7 +9,7 @@ class ARoundController;
 class ARoundGame;
 class ATowerActor;
 
-/** Driving, building and the end of a round, rebuilt from the art repo's screens folder. */
+/** Driving, building and the end of a round, rebuilt from the art/screens folder. */
 class SRoundScreens : public SLeafWidget
 {
 public:

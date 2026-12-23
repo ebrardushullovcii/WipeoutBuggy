@@ -1,0 +1,6 @@
+const {chromium}=require('playwright-core'),fs=require('fs');const d=JSON.parse(fs.readFileSync('x-iconify-json-game-icons-1.2.4/package/icons.json')).icons,g=JSON.parse(fs.readFileSync('glyphs.json'));
+const exe=process.env.HOME+'/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell';
+(async()=>{const b=await chromium.launch({executablePath:exe});const p=await b.newPage({viewport:{width:256,height:256}});let miss=[];for(const[k,[n,c]]of Object.entries(g)){if(!d[n]){miss.push(n);continue}const body=d[n].body.replace(/fill="currentColor"/g,'');
+const lay=(st,w,f)=>`<g fill="${f}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round">${body}</g>`;
+await p.setContent(`<style>*{margin:0;background:transparent}</style><svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-70 -70 652 652">${lay('#FBF0D0',118,'#FBF0D0')}${lay('#0E1B28',78,'#0E1B28')}${lay('none',0,c)}<g fill="#fff" opacity=".22" clip-path="inset(0 0 55% 0)">${body}</g></svg>`);await p.screenshot({path:`../img/icons/${k}.png`,omitBackground:true})}
+console.log('missing',miss,Object.keys(d).filter(n=>/pinball|padlock|motorbike|engine|monster/.test(n)).join(' '));await b.close()})();

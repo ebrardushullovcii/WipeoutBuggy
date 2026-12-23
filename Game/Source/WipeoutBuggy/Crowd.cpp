@@ -107,11 +107,14 @@ void ACrowd::MeasureRoads()
 		TArray<float>& Wide = Rooms.AddDefaulted_GetRef();
 		const int32 N = R.Points.Num();
 		float Z = 1500.f;
-		int32 Tight = 0;
+		int32 Tight = 0, WorstAt = 0;
+		float Worst = 0.f;
 		for (int32 i = 0; i < N; ++i)
 		{
 			// Following the road from the ship keeps this on top of bridges, and remembers their height before anyone walks below them.
+			const float Before = Z;
 			Z = Ground(R.At(i), Z);
+			if (i && FMath::Abs(Z - Before) > Worst) { Worst = FMath::Abs(Z - Before); WorstAt = i; }
 			float Most = LaneHalf;
 			for (const float Way : { -1.f, 1.f })
 			{
@@ -128,7 +131,7 @@ void ACrowd::MeasureRoads()
 		// They close up a few metres before a narrow stretch instead of jumping aside.
 		for (int32 i = 1; i < N; ++i) Wide[i] = FMath::Min(Wide[i], Wide[i - 1] + 45.f);
 		for (int32 i = N - 2; i >= 0; --i) Wide[i] = FMath::Min(Wide[i], Wide[i + 1] + 45.f);
-		UE_LOG(LogTemp, Display, TEXT("Crowd: road %d is %d m long, %d m of it are narrow, the tightest spot leaves %.1f m to each side, at %d m"), R.Id, N, Tight, FMath::Min(Wide) / 100.f, Wide.Find(FMath::Min(Wide)));
+		UE_LOG(LogTemp, Display, TEXT("Crowd: road %d is %d m long, %d m of it are narrow, the tightest spot leaves %.1f m to each side, at %d m. Largest step up or down in 1 m: %.1f m, at %d m"), R.Id, N, Tight, FMath::Min(Wide) / 100.f, Wide.Find(FMath::Min(Wide)), Worst / 100.f, WorstAt);
 	}
 }
 
@@ -197,11 +200,18 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 	const auto Cell = [&](int32 X, int32 Y)
 	{
 		if (const float* H = Heights.Find(FIntPoint(X, Y))) return *H;
-		FHitResult Hit;
-		FCollisionQueryParams Q(SCENE_QUERY_STAT(CrowdGround), true);
-		const FVector P(X * 100.f, Y * 100.f, 0);
-		const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(P.X, P.Y, FromZ + 300.f), FVector(P.X, P.Y, -1200.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q);
-		return Heights.Add(FIntPoint(X, Y), bHit ? (float)Hit.ImpactPoint.Z : FromZ);
+		// The middle of three points off the grid. The gaps between a bridge's planks can lie exactly on whole metres, and a post can stand there.
+		static const FVector2f Points[3] = { { 11.f, 7.f }, { 31.f, 23.f }, { -17.f, 37.f } };
+		float Found[3];
+		for (int32 i = 0; i < 3; ++i)
+		{
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(CrowdGround), true);
+			const float PX = X * 100.f + Points[i].X, PY = Y * 100.f + Points[i].Y;
+			const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(PX, PY, FromZ + 300.f), FVector(PX, PY, -1200.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q);
+			Found[i] = bHit ? (float)Hit.ImpactPoint.Z : FromZ;
+		}
+		return Heights.Add(FIntPoint(X, Y), FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2])));
 	};
 	const float X = At.X / 100.f, Y = At.Y / 100.f;
 	const int32 i = FMath::FloorToInt(X), j = FMath::FloorToInt(Y);

@@ -119,3 +119,83 @@ MonsterTruck_Armor_7,MonsterTruck,Armor,7,580,Car health 156 to 175
 MonsterTruck_Armor_8,MonsterTruck,Armor,8,700,Car health 175 to 200
 MonsterTruck_Armor_9,MonsterTruck,Armor,9,840,Ramming hurts 43% more
 MonsterTruck_Armor_10,MonsterTruck,Armor,10,1000,Car health 200 to 225
+TowTruck_Engine_1,TowTruck,Engine,1,60,Top speed 55 to 60 km/h
+TowTruck_Engine_2,TowTruck,Engine,2,130,Boost speed 70 to 78 km/h
+TowTruck_Engine_3,TowTruck,Engine,3,200,Boost lasts 2 to 2.6 seconds
+TowTruck_Engine_4,TowTruck,Engine,4,280,Top speed 60 to 64 km/h
+TowTruck_Engine_5,TowTruck,Engine,5,370,Boost speed 78 to 87 km/h
+TowTruck_Engine_6,TowTruck,Engine,6,470,Boost lasts 2.6 to 3.1 seconds
+TowTruck_Engine_7,TowTruck,Engine,7,580,Top speed 64 to 68 km/h
+TowTruck_Engine_8,TowTruck,Engine,8,700,Picks up speed 14% faster
+TowTruck_Engine_9,TowTruck,Engine,9,840,Boost lasts 3.1 to 3.6 seconds
+TowTruck_Engine_10,TowTruck,Engine,10,1000,A bit more of everything. Top speed 68 to 71 km/h
+TowTruck_Suspension_1,TowTruck,Suspension,1,40,Bounces less and grips sooner after a landing
+TowTruck_Suspension_2,TowTruck,Suspension,2,80,The chain holds 8 surfers instead of 5 and for longer
+TowTruck_Suspension_3,TowTruck,Suspension,3,120,Bounces less and grips sooner after a landing
+TowTruck_Suspension_4,TowTruck,Suspension,4,170,Tricks and jumps fill 19% more boost
+TowTruck_Suspension_5,TowTruck,Suspension,5,220,Bounces less and grips sooner after a landing
+TowTruck_Suspension_6,TowTruck,Suspension,6,280,The chain holds 12 surfers instead of 8 and for longer
+TowTruck_Suspension_7,TowTruck,Suspension,7,350,Bounces less and grips sooner after a landing
+TowTruck_Suspension_8,TowTruck,Suspension,8,420,Tricks and jumps fill 16% more boost
+TowTruck_Suspension_9,TowTruck,Suspension,9,500,The chain holds 16 surfers instead of 12 and for longer
+TowTruck_Suspension_10,TowTruck,Suspension,10,600,Tricks and jumps fill 15% more boost
+TowTruck_Tires_1,TowTruck,Tires,1,40,Faster and more grip on sand mud and water
+TowTruck_Tires_2,TowTruck,Tires,2,80,Drifting fills 18% more boost
+TowTruck_Tires_3,TowTruck,Tires,3,120,Drifting fills 15% more boost
+TowTruck_Tires_4,TowTruck,Tires,4,170,Faster and more grip on sand mud and water
+TowTruck_Tires_5,TowTruck,Tires,5,220,Drifting fills 15% more boost
+TowTruck_Tires_6,TowTruck,Tires,6,280,Faster and more grip on sand mud and water
+TowTruck_Tires_7,TowTruck,Tires,7,350,Faster and more grip on sand mud and water
+TowTruck_Tires_8,TowTruck,Tires,8,420,Brakes 14% harder
+TowTruck_Tires_9,TowTruck,Tires,9,500,Drifting fills 14% more boost
+TowTruck_Tires_10,TowTruck,Tires,10,600,Corners with 10% more grip
+TowTruck_Armor_1,TowTruck,Armor,1,60,Car health 102 to 111
+TowTruck_Armor_2,TowTruck,Armor,2,130,Ramming hurts 50% more
+TowTruck_Armor_3,TowTruck,Armor,3,200,Repairs take 6.4 to 5.5 seconds
+TowTruck_Armor_4,TowTruck,Armor,4,280,Car health 111 to 120
+TowTruck_Armor_5,TowTruck,Armor,5,370,Ramming hurts 44% more
+TowTruck_Armor_6,TowTruck,Armor,6,470,Repairs take 5.5 to 4.6 seconds
+TowTruck_Armor_7,TowTruck,Armor,7,580,Car health 120 to 130
+TowTruck_Armor_8,TowTruck,Armor,8,700,Car health 130 to 146
+TowTruck_Armor_9,TowTruck,Armor,9,840,Ramming hurts 38% more
+TowTruck_Armor_10,TowTruck,Armor,10,1000,Car health 146 to 164
+IceCreamTruck_Engine_1,IceCreamTruck,Engine,1,60,Top speed 59 to 63 km/h
+IceCreamTruck_Engine_2,IceCreamTruck,Engine,2,130,Boost speed 72 to 81 km/h
+IceCreamTruck_Engine_3,IceCreamTruck,Engine,3,200,Boost lasts 2.3 to 3 seconds
+IceCreamTruck_Engine_4,IceCreamTruck,Engine,4,280,Top speed 63 to 68 km/h
+IceCreamTruck_Engine_5,IceCreamTruck,Engine,5,370,Boost speed 81 to 91 km/h
+IceCreamTruck_Engine_6,IceCreamTruck,Engine,6,470,Boost lasts 3 to 3.7 seconds
+IceCreamTruck_Engine_7,IceCreamTruck,Engine,7,580,Top speed 68 to 71 km/h
+IceCreamTruck_Engine_8,IceCreamTruck,Engine,8,700,Picks up speed 15% faster
+IceCreamTruck_Engine_9,IceCreamTruck,Engine,9,840,Boost lasts 3.7 to 4.3 seconds
+IceCreamTruck_Engine_10,IceCreamTruck,Engine,10,1000,A bit more of everything. Top speed 71 to 75 km/h
+IceCreamTruck_Suspension_1,IceCreamTruck,Suspension,1,40,Bounces less and grips sooner after a landing
+IceCreamTruck_Suspension_2,IceCreamTruck,Suspension,2,80,Tricks and jumps fill 14% more boost
+IceCreamTruck_Suspension_3,IceCreamTruck,Suspension,3,120,Bounces less and grips sooner after a landing
+IceCreamTruck_Suspension_4,IceCreamTruck,Suspension,4,170,Tricks and jumps fill 12% more boost
+IceCreamTruck_Suspension_5,IceCreamTruck,Suspension,5,220,Bounces less and grips sooner after a landing
+IceCreamTruck_Suspension_6,IceCreamTruck,Suspension,6,280,Tricks and jumps fill 11% more boost
+IceCreamTruck_Suspension_7,IceCreamTruck,Suspension,7,350,Bounces less and grips sooner after a landing
+IceCreamTruck_Suspension_8,IceCreamTruck,Suspension,8,420,Jumps go 7% higher and farther
+IceCreamTruck_Suspension_9,IceCreamTruck,Suspension,9,500,Tricks and jumps fill 15% more boost
+IceCreamTruck_Suspension_10,IceCreamTruck,Suspension,10,600,Jumps go 7% higher and farther
+IceCreamTruck_Tires_1,IceCreamTruck,Tires,1,40,Faster and more grip on sand mud and water
+IceCreamTruck_Tires_2,IceCreamTruck,Tires,2,80,Drifting fills 16% more boost
+IceCreamTruck_Tires_3,IceCreamTruck,Tires,3,120,Drifting fills 14% more boost
+IceCreamTruck_Tires_4,IceCreamTruck,Tires,4,170,Faster and more grip on sand mud and water
+IceCreamTruck_Tires_5,IceCreamTruck,Tires,5,220,Drifting fills 14% more boost
+IceCreamTruck_Tires_6,IceCreamTruck,Tires,6,280,Faster and more grip on sand mud and water
+IceCreamTruck_Tires_7,IceCreamTruck,Tires,7,350,Faster and more grip on sand mud and water
+IceCreamTruck_Tires_8,IceCreamTruck,Tires,8,420,Brakes 14% harder
+IceCreamTruck_Tires_9,IceCreamTruck,Tires,9,500,Drifting fills 13% more boost
+IceCreamTruck_Tires_10,IceCreamTruck,Tires,10,600,Corners with 10% more grip
+IceCreamTruck_Armor_1,IceCreamTruck,Armor,1,60,Car health 100 to 111
+IceCreamTruck_Armor_2,IceCreamTruck,Armor,2,130,The music reaches 20 m instead of 16 and they follow for longer
+IceCreamTruck_Armor_3,IceCreamTruck,Armor,3,200,Repairs take 6 to 5.1 seconds
+IceCreamTruck_Armor_4,IceCreamTruck,Armor,4,280,Car health 111 to 122
+IceCreamTruck_Armor_5,IceCreamTruck,Armor,5,370,The music reaches 23 m instead of 20 and they follow for longer
+IceCreamTruck_Armor_6,IceCreamTruck,Armor,6,470,Repairs take 5.1 to 4.2 seconds
+IceCreamTruck_Armor_7,IceCreamTruck,Armor,7,580,Car health 122 to 133
+IceCreamTruck_Armor_8,IceCreamTruck,Armor,8,700,Car health 133 to 150
+IceCreamTruck_Armor_9,IceCreamTruck,Armor,9,840,The music reaches 26 m instead of 23 and they follow for longer
+IceCreamTruck_Armor_10,IceCreamTruck,Armor,10,1000,Car health 150 to 167
