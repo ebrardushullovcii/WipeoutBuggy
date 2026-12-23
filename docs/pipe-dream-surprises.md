@@ -1,0 +1,52 @@
+# Pipe Dream's three surprises: how they get into the game
+
+The bathtub, the sneaking forest and the toll booth in the mountain half of Pipe Dream. What they look like and every clip are in the read-me files next to the models in [art/race-canyon/pieces](../art/race-canyon/pieces).
+
+**This code has never been compiled in Unreal, and nobody has played it.** A normal compiler read it together with the game's real headers and a hand-written stand-in for the engine, without errors. Expect a few things to fix in the first build.
+
+## What's new
+
+| File | What's in it |
+|---|---|
+| `PipeDreamShows.h`, `PipeDreamShows.cpp` | The three of them: what starts when, where they stand, their sounds |
+| `PipeDreamPage.cpp` | The F1 page "Pipe Dream's surprises" |
+| `data/race_rules.csv` | Seven new lines at the end: how early each one starts |
+
+## Hook it in
+
+**There's nothing to hook in.** They start by themselves on a race track called `PipeDream`, and no existing code had to change. Without the models, each one stays off and the race is as it was.
+
+The models come through the finale's import, which already knows them:
+
+```
+.\Import-Finale.ps1 -Baked finale-baked.zip
+```
+
+Use the newest `finale-baked.zip`, the one with `PipeTub`, `SneakyFir_…`, `TollBooth` and `TollPaper` in it.
+
+## How it works
+
+Each one starts **once per race, for whoever comes first**, also for a rival. A new race puts everything back. Nobody loses speed to any of them.
+
+| | When | What happens |
+|---|---|---|
+| Bathtub | 3.7 seconds before the first car reaches the jump over the leak, but between 55 and 95 m | The pipe spits out the tub with Kip in it. It flies over the gap, hangs there for a moment and lands in the pool, where it floats until the race is over. Whoever comes out of the pipe's shortcut counts too |
+| Sneaking forest | The first car on the road is 132 m away | Five firs tiptoe towards the road. At 64 m they freeze. At 37 m they scream, run back and act like trees |
+| Toll booth | 2.1 seconds before the first car reaches the paper barrier | The guard wakes up and whistles. The car tears the paper, which stays torn. A car that flies higher than 4.2 m doesn't tear it |
+
+## Test it
+
+On the F1 page, only in this race:
+
+1. **"Race from just before it"** puts the race a bit before each surprise. Stay on the road for the firs.
+2. **Set each one off right now**, without a car near it. For the guard there's also "tear the paper" and "new paper".
+3. **"They wait for you, not for the first car"** makes them wait when rivals are ahead.
+4. Look at these first: does the tub land in the water and not next to it, does Kip sit in the tub, do the firs stand on the ground while they walk, and does the paper stand across the whole road?
+5. Drive into the booth. It stops a car like a wall, and there's a line to switch that off.
+
+## Decided while writing
+
+- **They play for the first car, not for you.** In last place you see the tub floating and the paper torn. The switch above changes that.
+- **All sounds are borrowed** from the round: the drain, the geyser, the whistle, the guard's snoring. They're good enough to test with.
+- **Firs that wait for a car that never comes** stop after 9 seconds of tiptoeing.
+- **The booth is solid,** because it stands beside the road and looks like a building.
