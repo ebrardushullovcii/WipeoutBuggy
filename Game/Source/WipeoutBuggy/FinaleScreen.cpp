@@ -174,9 +174,9 @@ void SFinaleScreen::Results(const FPainter& P, float T) const
 	for (int32 i = 0; i < 3; ++i)
 	{
 		const FVector2f At = ButtonPlace(i), Size(ButtonW, ButtonH);
+		if (F->Choice() == i) K.FocusRing(At - FVector2f(7, 7), Size + FVector2f(14, 14)); // first, because it is filled
 		K.Plate(i ? EPlate::Cream : EPlate::Mustard, At, Size);
 		K.Text(Labels[i], At + FVector2f(ButtonW * .5f, 22), EFont::Sign, 28, i ? Navy : Ink, EAlign::Center);
-		if (F->Choice() == i) K.FocusRing(At - FVector2f(7, 7), Size + FVector2f(14, 14));
 	}
 	P.Layer = K.Layer;
 }
