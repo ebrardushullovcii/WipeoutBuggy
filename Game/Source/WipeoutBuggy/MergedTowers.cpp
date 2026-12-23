@@ -340,7 +340,7 @@ void FMergedAct::KnockedOut(bool bOut)
 {
 	if (bOut)
 	{
-		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); DropRiders();
+		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Placed.Reset(); DropRiders();
 		if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
 		Stopped();
 		PlayClip("KnockedOut");
@@ -427,6 +427,7 @@ void FMergedAct::Think(float Dt, TArray<FSurfer*>& InRange)
 	if (T.IsKnockedOut()) return;
 	Settle();
 	StrikeDue();
+	MovePlaced();
 	if (AttackAt >= 0.f)
 	{
 		const float Before = AttackAt;
@@ -493,7 +494,9 @@ void FMergedAct::Hit(FSurfer& S, float Share)
 	const FDamageFrom By = Either();
 	if (Merge.bWet) S.WetUntil = FMath::Max(S.WetUntil, C->Clock() + WetFor);
 	if (S.Info->bFlies) C->Ground(S, DownFor);
-	if (HoldFor() > 0.f && S.Mood != ESurferMood::Held)
+	bool bJoins = false;
+	if (S.Info->bBoss && FMerged::Bosses > 0 && BossClip() != ESurferClip::Num && Own(S, BossClip()) && (FMerged::Bosses > 1 || !Joined.Contains(S.Id)) && C->Show(S, BossClip(), By.Tower)) { Joined.Add(S.Id); bJoins = true; }
+	if (HoldFor() > 0.f && S.Mood != ESurferMood::Held && !bJoins)
 	{
 		C->Stop(S, HoldFor(), Merge.bFrozen, By.Tower, !S.Info->bBoss);
 		if (!S.Info->bBoss) S.StopClip = ClipFor(S);
@@ -505,6 +508,34 @@ void FMergedAct::Hit(FSurfer& S, float Share)
 	if (Merge.HurtAfter > 0.f && Share >= 1.f && !S.Info->bBoss) Hurts.Add(S.Id, C->Clock() + Merge.HurtAfter); else Harm(S, Share);
 	if (S.bDead) return;
 	if (bBack) { S.Kick = FVector::ZeroVector; ThrowBack(S, Merge.PushBack); }
+}
+
+void FMergedAct::Place(FSurfer& S, const FVector2f& To, float Yaw)
+{
+	if (S.bDead || !Stands(S)) return;
+	const int32 Id = S.Id;
+	Placed.RemoveAll([Id](const FPlaced& P) { return P.Id == Id; });
+	Placed.Add({ Id, S.Flat(), To, S.Yaw, Yaw, S.Lift, C->Clock() });
+}
+
+void FMergedAct::MovePlaced()
+{
+	const double Now = C->Clock();
+	for (FPlaced& P : Placed)
+	{
+		FSurfer* S = Someone(P.Id);
+		if (!S || Now >= S->StopUntil || !Stands(*S)) { P.Id = INDEX_NONE; continue; }
+		const float In = FMath::SmoothStep(0.f, 0.25f, float(Now - P.Began));
+		const FVector2f At = FMath::Lerp(P.From, P.To, In);
+		S->Lift = P.Lift * (1.f - In);
+		S->Pos = FVector(At.X, At.Y, C->Ground(At, S->Pos.Z) + S->Lift);
+		S->Yaw = P.YawFrom + FMath::FindDeltaAngleDegrees(P.YawFrom, P.Yaw) * In;
+		if (In < 1.f) continue;
+		P.Id = INDEX_NONE;
+		// Off its way now, so it walks back later instead of jumping there.
+		if (S->Mood == ESurferMood::Walk && !S->Info->bFlies) C->WalkOn(*S, 40.f);
+	}
+	Placed.RemoveAll([](const FPlaced& P) { return P.Id == INDEX_NONE; });
 }
 
 FVector FMergedAct::BackSpeed(const FSurfer& S, float Metres, float& Back) const
@@ -537,7 +568,7 @@ void FMergedAct::PickRiders(TArray<FSurfer*>& Them, const TCHAR* Spots, int32 Mo
 	Them.Sort([Here](const FSurfer& X, const FSurfer& Y) { return FVector2f::DistSquared(X.Flat(), Here) < FVector2f::DistSquared(Y.Flat(), Here); });
 	for (int32 i = 0, N = 0; i < Them.Num() && N < Most;)
 	{
-		if (!Light(*Them[i]) || Them[i]->Mood == ESurferMood::Held || Them[i]->Info->bFlies) { ++i; continue; }
+		if (!CanRide(*Them[i]) || Them[i]->Mood == ESurferMood::Held) { ++i; continue; }
 		FRide& Ride = Rides.AddDefaulted_GetRef();
 		Ride.Id = Them[i]->Id; Ride.Spot = FName(*FString::Printf(TEXT("%s%d"), Spots, ++N));
 		When(N - 1, Ride);
@@ -555,7 +586,7 @@ void FMergedAct::MoveRides(float Is, float Dt)
 		if (!Ride.bOn)
 		{
 			Ride.bOn = true; Ride.Start = S->Pos;
-			if (!C->Hold(*S, Ride.Until - Is + 0.5f, Merge.Clip, true)) { Ride.Id = INDEX_NONE; Strike(*S); continue; }
+			if (!C->Hold(*S, Ride.Until - Is + 0.5f, RideClip(*S), true)) { Ride.Id = INDEX_NONE; Strike(*S); continue; }
 		}
 		if (S->Mood != ESurferMood::Held) { Ride.Id = INDEX_NONE; continue; }
 		FTransform Seat;
@@ -587,7 +618,7 @@ void FMergedAct::RideEnds(FSurfer& S, const FVector& Speed)
 	if (Merge.PushBack > 0.f) ThrowBack(S, Merge.PushBack); else C->LetGo(S, Speed);
 }
 
-void FMergedAct::Lure(const FVector& To, float Seconds, float Ring)
+void FMergedAct::Lure(const FVector& To, float Seconds, float Ring, TFunction<float(const FSurfer&)> Own, ESurferClip OwnClip)
 {
 	if (Attraction) C->StopAttracting(Attraction);
 	FAttraction Pretty;
@@ -595,6 +626,7 @@ void FMergedAct::Lure(const FVector& To, float Seconds, float Ring)
 	Pretty.Reach = Merge.Radius * T.Reach / 100.f; Pretty.Ring = Ring; Pretty.Holds = 80;
 	// In the short time before the hit they come about as much closer as the 12 m of the simulator.
 	Pretty.Speed = 1.8f; Pretty.Stay = Seconds; Pretty.Walk = Seconds; Pretty.Rest = 1.f; Pretty.Seconds = Seconds + 0.5f;
+	Pretty.Own = MoveTemp(Own); Pretty.OwnClip = OwnClip;
 	if (const ATowerActor* Tower = Halves[1].Get()) Pretty.Tower = Tower->Index;
 	Attraction = C->Attract(MoveTemp(Pretty));
 }
