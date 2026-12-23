@@ -167,6 +167,6 @@ def dust(pts,r,sw='dust',n=5):
  for p in pts:
   for i in range(n):q=r*U(.35,.9);b.ball(V(p)+V((U(-1,1),U(-1,1),U(0,.8)))*r,(q,q,q*.85),sw,9,6)
  b.make('Dust')
-SPOTS_={'Octopus':[((0,.28,2.18),180,'')],'Kennel':[((0,1.60,1.505),180,'')],'Podium':[((-.80,.13,2.0),180,'')],'Speakers':[((.80,.13,2.0),0,'')],'Washer':[((0,.28,2.18),0,'')],'Rex':[((0,1.72,1.505),180,'')],'HotSauce':[((-.56,1.835,.78),0,'')],'Tuba':[((-.76,-1.24,1.165),32,'')]};RB_=1.3
+SPOTS_={};RB_=1.3
 _pl={};exec(open(SRC+'/place_list.py').read(),_pl);PARTS=_pl['PARTS'];SPOTS_.update({k:v['spots'] for k,v in PARTS.items()})
 exec(SCENE)

@@ -83,7 +83,7 @@ def tub():
  rim=[V((.376*copysign(abs(cos(t))**.86,cos(t)),.201*copysign(abs(sin(t))**.86,sin(t)),.385)) for t in(tau*i/32 for i in range(32))];b.tube(rim,.024,'white',8,up=Z,closed=True);b.lathe([(.076,-.004),(.076,.006)],'navy',18,aim((0,.193,.262),(0,1,-.10)));b.disc((0,.2015,.262),(0,1,-.10),.070,'five',18)
  # taps at one end, plug chain over the edge with a big ring to pull
  b.tube([(.36,0,.37),(.40,0,.47),(.33,0,.53),(.26,0,.50)],[.022,.022,.022,.026],'gold',9,sm=3);[b.tube([(.385,y,.40),(.385,y*1.5,.40)],.016,'gold',6) or b.ball((.385,y*1.65,.40),.026,'red' if y>0 else 'blue',7,5) for y in(-.05,.05)]
- P=[(-.10,.12,.34),(-.10,.17,.41),(-.10,.215,.415),(-.10,.235,.34),(-.10,.238,.26),(-.10,.236,.19)];chain_(b,catmull(P,4),.0125);b.make('Tub_Bath',cb);hitch_arms().make('Tub_HitchArms',cb)
+ P=[(-.10,.12,.34),(-.10,.17,.41),(-.10,.215,.415),(-.10,.235,.34),(-.10,.238,.26),(-.10,.236,.19)];chain_(b,catmull(P,4),.0125);b.make('Tub_Bath',cb);hitch_arms().make('Tub_HitchArms',cb);bumper_arms(-1).make('Tub_BumperArms',cb)
  b=B();b.ring((0,0,0),.034,.009,'gold',14,5,M=BACK((0,0,-.034)));rg=b.make('Tub_Ring',cb);rg.location=(-.10,.236,.185)
  b=B();b.loft([el(.340,.170,0),el(.335,.166,.012),el(.05,.03,.020)],['swirl','swirl'],28,k=.86);q=random.Random(4)
  for i in range(22):a=i*2.4;r=sqrt((i+.5)/22);b.ball((.30*r*cos(a),.145*r*sin(a),.022),(q.uniform(.028,.055),)*2+(q.uniform(.022,.040),),'foam',8,5)
@@ -121,7 +121,7 @@ def tub():
   t=f-1;l=ease([(0,0),(3,0),(16,1),(30,1),(46,0),(48,0)],t);z=W0-.165*l;k=1-.34*l;wt.scale=(max(.05,k),max(.05,k),1);wt.location=(0,0,z);wt.rotation_euler=(0,0,0) if t<3 or t>=46 else (0,0,0);wt.rotation_euler=(radians(5*sin(t*1.7)*(3<t<16)),radians(5*cos(t*1.7)*(3<t<16)),0);rg.location.z=.185-.05*ease([(0,0),(2,1.3),(4,0),(6,.6),(9,0),(48,0)],t);rg.rotation_euler=(0,radians(20*sin(t*1.8)*max(0,1-t/12)),0)
  for nm,N,fd,fo in(('Tub_Drain',49,out,out_o),('Tub_Scrub',49,scrub,scrub_o)):absclip(rig,nm,N,fd);clip([wt,rg],nm,N,fo,1)
  return cb
-SPOTS={'Tub':[((0,2.42,.50),0,'Rear bumper'),((0,-1.02,1.045),180,'Hood, middle'),((1.50,-.02,.42),-90,'Left running board')]}
+SPOTS={'Tub':[((0,2.42,.50),0,'Rear bumper'),((0,-1.02,1.045),180,'Hood, middle'),((0,-2.08,.60),180,'Front bumper')]}
 INSPECT={'Drain':(0,0,0),'Tub':(6.6,0,0)}
 FILE='black-hole-drain';LOOPS=('Drain_Swirl','Tub_Scrub');LIMIT={}
 def build():

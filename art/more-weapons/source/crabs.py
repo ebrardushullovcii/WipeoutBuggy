@@ -73,7 +73,7 @@ def toolbox():
  # open top tray with tools standing in it
  b.box((.52,.34,.026),'red',.010,T((0,0,.458)),1);b.box((.46,.28,.010),'ink',.002,T((0,0,.474)),1)
  for s in(-1,1):b.box((.022,.32,.075),'red',.006,T((s*.249,0,.505)),1);b.box((.50,.022,.075),'red',.006,T((0,s*.155,.505)),1)
- b.make('Toolbox_Chest',cb);hitch_arms().make('Toolbox_HitchArms',cb)
+ b.make('Toolbox_Chest',cb);hitch_arms().make('Toolbox_HitchArms',cb);bumper_arms(-1).make('Toolbox_BumperArms',cb)
  b=B()
  with b.at((-.15,-.05,.50),(8,-14,0)):b.box((.030,.012,.20),'chrome',.004,T((0,0,.06)),1);b.lathe([(.020,-.008),(.044,-.008),(.044,.008),(.020,.008)],'chrome',6,aim((0,0,.185),Y),cap=False)
  with b.at((-.05,-.08,.50),(6,6,0)):b.tube([(0,0,-.02),(0,0,.12)],.009,'chrome',6);b.lathe([(.020,.12),(.027,.14),(.024,.21),(.014,.225)],'yellow',9)
@@ -112,7 +112,7 @@ def toolbox():
   for i,(o,z) in enumerate(dr):
    s=3*i;q=ease([(0,0),(s+1,0),(s+4,.225),(s+6,.195),(18,.20),(24+0*i,.0),(29,0)],t) if i<2 else ease([(0,0),(29,0)],t);o.location=(0,q,z+.004*sin(t*3.1)*(q>.05));o.rotation_euler=(0,0,radians(2.5*sin(t*2.2)*(q>.05)*max(0,1-t/20)))
  clip(parts,'Toolbox_Out',30,out,1);clip(parts,'Toolbox_Peek',97,idle,2);return cb
-SPOTS={'Toolbox':[((0,2.40,.50),0,'Rear bumper'),((1.50,-.02,.42),-90,'Left running board'),((.33,.04,.96),0,'Passenger seat')]}
+SPOTS={'Toolbox':[((0,2.40,.50),0,'Rear bumper'),((.33,-.02,.96),-90,'Passenger seat'),((0,-2.08,.60),180,'Front bumper')]}
 INSPECT={'CrabKing':(1.6,0,0),'Toolbox':(3.4,0,0)}
 FILE='crab-crew';LOOPS=('Crab_Run','Crab_Hold','Crab_Cheer','King_Run','King_Hold','King_Cheer','Toolbox_Peek');LIMIT={'King_Mesh':5500}
 def build():

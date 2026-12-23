@@ -12,21 +12,10 @@ SHOT={'kite-surfer':(14,-55,'Fly',20,None),'car-hunter':(10,6,'Run',2,(.15,.17,.
  'pinchy':(8,4,'Garage',1,(0,.36,1,1)),'professor-puddle':(10,2,'Seated',1,(0,.6,1,1)),'tina-torque':(10,2,'Seated',1,(.14,.62,1,1)),'lucky-lou':(6,2,'Garage',1,(0,.585,.94,1)),'monster-truck':(34,8,None,1,None)}
 exec(open(HERE+'/worried.py').read())
 def mouth():
- # The surfer's painted teeth touch his nose, which reads as a white band over the mouth. In memory only: heal the skin, paint the mouth lower with a lip line and clear skin above it.
+ # The still model has the old painted face. Use the corrected one of the animated surfer, in memory only.
+ im=next(i for i in bpy.data.images if i.name.startswith('face0'));new=bpy.data.images.load(ART+'/surfers/crowd/source/maps/surfer-face.png');assert tuple(im.size)==tuple(new.size)
  import numpy as np
- im=next(i for i in bpy.data.images if i.name.startswith('face0'));w,h=im.size;a=np.empty(w*h*4,np.float32);im.pixels.foreach_get(a);a=a.reshape(h,w,4)[::-1].copy();C=a[...,:3];Y_,X_=np.mgrid[:h,:w].astype(np.float32)
- def blur(q,r):
-  k=np.exp(-.5*(np.arange(-3*r,3*r+1)/r)**2);k/=k.sum()
-  for ax in(0,1):q=np.apply_along_axis(lambda v:np.convolve(v,k,'same'),ax,q)
-  return q
- y0,y1,x0,x1=440,960,700,1310;P=C[y0:y1,x0:x1].copy();x,y=X_[y0:y1,x0:x1],Y_[y0:y1,x0:x1]
- u=(x-1010)/222;old=(abs(u)<1)&(y>572+62*(1-u*u)-30*np.clip(u,0,1)**2)&(y<600+246*(1-np.clip(abs(u),0,1)**2.2));keep=(~old).astype(np.float32)
- r=58;B_=np.stack([blur(P[...,k]*keep,r) for k in range(3)],2)/np.maximum(blur(keep,r),1e-4)[...,None];G=C[y0:y1,60:60+x1-x0];G=G-np.stack([blur(G[...,k],10) for k in range(3)],2);m=np.clip(blur(old.astype(np.float32),3)*1.0,0,1)[...,None];P=P*(1-m)+(B_+G)*m
- u=(x-1006)/176;q=np.sqrt(np.clip(1-u*u,0,1));top=742-44*u*u-10*u;low=top+118*q**1.15
- cov=lambda d:np.clip(d+.5,0,1)[...,None];ins=abs(u)<1;mix=lambda P,c,k:P*(1-k)+np.array([int(c[i:i+2],16)/255 for i in(0,2,4)],np.float32)*k
- d=np.where(ins,np.minimum(y-top,low-y),-9);P=mix(P,'a8402a',cov(np.where(ins,np.minimum(y-top+7*q**.5,low+11*q**.5-y),-9)));P=mix(P,'431424',cov(d))
- P=mix(P,'ff6d72',cov(np.minimum(d-6,34-np.hypot((x-990)/2.1,(y-(742+122))/1.0))));P=mix(P,'fff8e4',cov(np.minimum(np.minimum(d-9,top+9+30*q-y),(.90-abs(u))*176)));P=mix(P,'5a1c22',cov(np.minimum(np.minimum(d-9,top+10+30*q-y),(y-top-14)*.30-abs(x-1016))))
- C[y0:y1,x0:x1]=np.clip(P,0,1);im.pixels.foreach_set(a[::-1].ravel());im.update()
+ a=np.empty(im.size[0]*im.size[1]*4,np.float32);new.pixels.foreach_get(a);im.pixels.foreach_set(a);im.update()
 def fetch(n):
  with bpy.data.libraries.load(ART+'/'+F[n]+'.blend') as (a,b):
   b.objects=[o for o in a.objects if not o.endswith(('_LOD1','_LOD2')) and not (o[:3] in('SV_','BG_') and o[3]=='S' and o[4].isdigit() and '0' not in o.split('_')[1]) and 'Dizzy' not in o];names=list(a.actions);b.actions=list(names)
@@ -48,5 +37,5 @@ for n,out,(az,el,act,fr,crop) in jobs:
   obs,A=fetch(n);last=n
  for o in obs:
   if o.type=='ARMATURE' and act:o.animation_data_create();o.animation_data.use_nla=False;x=A[act];o.animation_data.action=x;o.animation_data.action_slot=x.slots[0]
- bpy.context.scene.frame_set(fr);M=[o for o in obs if o.type=='MESH' and not o.hide_render];P=points(M);X=worry(n,M,view(az,el)) if out.endswith('-worried') else None;snap(out,view(az,el),P,1.03 if crop else 1.16,crop,X and X[0])
- if X:X[1]();last=None if n!=last else last
+ bpy.context.scene.frame_set(fr);M=[o for o in obs if o.type=='MESH' and not o.hide_render];P=points(M);fear=worry(n,M,view(az,el)) if out.endswith('-worried') else None;snap(out,view(az,el),P,1.03 if crop else 1.16,crop,fear and fear[0])
+ if fear:fear[1]();last=None if n!=last else last

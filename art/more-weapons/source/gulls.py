@@ -104,7 +104,7 @@ def box():
  def toss_o(f):t=f-1;ct.rotation_euler=(radians(ease([(0,0),(3,-7),(5,9),(9,-4),(14,1),(23,0)],t)),0,0);q=ease([(0,0),(3,-.06),(6,.08),(10,-.02),(23,0)],t);ct.scale=(1-q*.5,1-q*.5,1+q);sp.rotation_euler=(radians(ease([(0,0),(2,12),(5,-128),(8,-112),(14,-118),(23,0)],t)),0,0)
  for nm,N,fd,fo in(('FryBox_Toss',24,toss,toss_o),('FryBox_Guard',73,guard,guard_o)):absclip(rig,nm,N,fd);clip(parts,nm,N,fo,1)
  shrink(st,.36);st.location=(0,.015,.385);st.rotation_euler=(0,0,pi);return cb
-SPOTS={'FryBox':[((0,2.38,.50),0,'Rear bumper'),((-1.50,-.02,.42),90,'Right running board'),((0,-1.02,1.045),180,'Hood, middle')]}
+SPOTS={'FryBox':[((0,2.38,.50),0,'Rear bumper'),((.09,1.62,1.505),0,'Rear wing, middle'),((1.50,-.02,.42),-90,'Left running board')]}
 INSPECT={'Fry':(2.4,0,0),'FryBox':(4.2,0,0)}
 FILE='seagull-swarm';LOOPS=('Gull_Fly','Gull_Dive','FryBox_Guard','Fry_Spin');LIMIT={'Gull_Mesh':6500,'Guard_Mesh':6500}
 def build():

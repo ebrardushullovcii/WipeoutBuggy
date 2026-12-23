@@ -1,7 +1,7 @@
-# Writes the .glb files again from the .blend files alone, all ten or the ones named: blender -b -P export.py -- tornado-drift
+# Writes the .glb files again from the .blend files alone, all fourteen or the ones named: blender -b -P export.py -- tornado-drift
 import bpy,os,sys
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));A=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-for n in A or ['tornado-drift','bubble-blower','meteor-landing','fire-trail','loud-speakers','disco-ball','harpoon-chain','giant-octopus','surfer-actions','breaker-actions']:
+for n in A or ['tornado-drift','bubble-blower','meteor-landing','fire-trail','loud-speakers','disco-ball','harpoon-chain','giant-octopus','ufo','black-hole-drain','seagull-swarm','crab-crew','surfer-actions','breaker-actions']:
  bpy.ops.wm.open_mainfile(filepath=R+'/%s.blend'%n,load_ui=False);bpy.context.scene.frame_set(1);sel=[]
  for o in bpy.data.objects:
   o.select_set(False)

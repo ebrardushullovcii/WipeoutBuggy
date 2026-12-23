@@ -1,6 +1,6 @@
 # Every weapon part in every place it may have on the buggy, swept through all its clips, tested on real triangles against the car, Nana and
 # every other part. Then every possible set of six weapons is checked. places.py [table] writes ../places.json and the table for the README.
-import os,json,itertools,time;exec(open(os.path.dirname(os.path.abspath(__file__))+'/kit.py').read())
+import os,json,itertools,time,pickle,hashlib;exec(open(os.path.dirname(os.path.abspath(__file__))+'/kit.py').read())
 from mathutils.bvhtree import BVHTree
 ART=os.path.dirname(ROOT);bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;T0=time.time()
 exec(open(SRC+'/place_list.py').read())
@@ -29,14 +29,22 @@ def sweep(root,obs,step,aim_=None,skip=()):
     v,g=tris_of(obs,root.matrix_world.inverted());k=len(V_);V_+=v;F_+=[[k+i for i in x] for x in g]
  return V_,F_
 def place(v,f,q):M=T(q[0],(0,0,q[1]) if not isinstance(q[1],tuple) else q[1]);w=[M@x for x in v];return BVHTree.FromPolygons(w,f),[min(p[i] for p in w) for i in range(3)],[max(p[i] for p in w) for i in range(3)]
-NODE={}
+NODE={};SHAPE={};MEM=ROOT+'/work/sweeps';os.makedirs(MEM,exist_ok=True)
 for path,names in FILES.items():
  if not os.path.exists(ART+'/'+path):print('RESULT missing',path);continue
- load(ART+'/'+path)
+ # a part is swept again only when its file or its entry in the list has changed. work/sweeps can be deleted at any time
+ h=hashlib.md5(open(ART+'/'+path,'rb').read()+open(__file__,'rb').read().split(b'NODE={}')[0]).hexdigest();key={n:MEM+'/%s-%s.pickle'%(n,hashlib.md5((h+repr({k:v for k,v in PARTS[n].items() if k!='spots'})).encode()).hexdigest()[:12]) for n in names}
+ if any(not os.path.exists(k) for k in key.values()):load(ART+'/'+path)
  for n in names:
-  P=PARTS[n];r=bpy.data.objects[P['root']];obs=[r]+[o for o in r.children_recursive if not any(k in o.name for k in('RoofArms','BumperArms','HitchArms','Beam'))]
+  P=PARTS[n]
+  if os.path.exists(key[n]):
+   v,f=pickle.load(open(key[n],'rb'));v=[V(p) for p in v];SHAPE[n]=v,f
+   for i,q in enumerate(P['spots']):NODE[n,i]=place(v,f,q)
+   continue
+  r=bpy.data.objects[P['root']];obs=[r]+[o for o in r.children_recursive if not any(k in o.name for k in('RoofArms','BumperArms','HitchArms','Beam','_LOD'))]
   v,f=sweep(r,obs,P.get('step',4),bpy.data.objects.get(P.get('aim','')),P.get('skip',()))
   if P.get('root2'):v2,f2=sweep(bpy.data.objects[P['root2']],list(bpy.data.objects[P['root2']].children_recursive),4);M2=T(P['shift2']);k=len(v);v+=[M2@x for x in v2];f+=[[k+i for i in x] for x in f2]
+  pickle.dump(([tuple(p) for p in v],f),open(key[n],'wb'));SHAPE[n]=v,f
   for i,q in enumerate(P['spots']):NODE[n,i]=place(v,f,q)
  for o in list(bpy.data.objects):bpy.data.objects.remove(o)
 print('RESULT parts swept %.0f s'%(time.time()-T0))
@@ -50,13 +58,13 @@ for a,b in itertools.combinations(K,2):
 for k in K:
  lo,hi=NODE[k][1:];touch={n:hit(NODE[k],c) for n,c in CAR.items() if hit(NODE[k],c)};bad=[n for n in touch if n in('NANA',) or n.startswith('Wheel')]
  print('RESULT %-10s %d x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f'%(k[0],k[1]+1,lo[0],hi[0],lo[1],hi[1],lo[2],hi[2]),'BAD' if bad else '','car',touch,'| parts',sorted('%s %d'%(a,b+1) for a,b in X_[k]))
-def solve(s,got=()):
+BIT={k:1<<i for i,k in enumerate(K)};BAN={n:[((n,i),BIT[n,i],sum(BIT[b] for b in X_[n,i])) for i in range(len(PARTS[n]['spots'])) if (n,i) in BIT] for n in PARTS}
+def solve(s,got=(),used=0):
  # first free place for each, earliest places first
  if len(got)==len(s):return got
- n=s[len(got)]
- for i in range(len(PARTS[n]['spots'])):
-  if not any(g in X_[n,i] for g in got):
-   r=solve(s,got+((n,i),))
+ for k,bit,ban in BAN[s[len(got)]]:
+  if not used&ban:
+   r=solve(s,got+(k,),used|bit)
    if r:return r
 names=[n for n in PARTS if (n,0) in NODE];sets=fail=0;worst={};FAIL=[];moves=0
 for s in itertools.combinations(names,min(6,len(names))):

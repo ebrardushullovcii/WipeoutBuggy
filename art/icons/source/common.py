@@ -11,7 +11,7 @@ def view(az,el):a,e=radians(az),radians(el);return V((sin(a)*cos(e),-cos(a)*cos(
 def stage():
  s=bpy.context.scene;s.render.engine='CYCLES';p=bpy.context.preferences.addons['cycles'].preferences
  s.render.threads_mode='FIXED';s.render.threads=3;s.render.use_persistent_data=False
- if sys.platform=='darwin':
+ if sys.platform=='darwin' and os.getenv('DEV')!='CPU':
   p.compute_device_type='METAL';p.get_devices()
   for d in p.devices:d.use=d.type=='METAL'
   s.cycles.device='GPU'

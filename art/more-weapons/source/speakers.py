@@ -38,7 +38,7 @@ def speakers():
   for t in(-1,1):b.box((.09,.09,.09),'steel',.025,T((s*.245,t*.205,.375)),1)
  b.make('Speakers_Box',cb);b=B()
  # only on the roof: two arms that reach the roof bar
- for y in(-.16,.16):b.tube([(-.10,y,-.012),(-.33,y,-.012)],.022,'steel',8,ends=True);b.ring((0,0,0),.045,.02,'chrome',12,6,M=frame(X,Z,-Y,(-.355,y,-.012)))
+ for y in(-.16,.16):b.tube([(-.10,y,-.012),(-.42,y,-.012)],.022,'steel',8,ends=True);b.ring((0,0,0),.045,.02,'chrome',12,6,M=frame(X,Z,-Y,(-.445,y,-.012)))
  b.make('Speakers_RoofArms',cb);b=B()
  # woofer rim on top
  b.lathe([(.236,.39),(.236,.445),(.225,.458),(.200,.458),(.192,.445),(.190,.408),(0,.4075)],['navy','chrome','chrome','chrome','ink','ink'],28)
@@ -86,7 +86,7 @@ def speakers():
  for nm,N,fn in(('Speakers_Beat',25,beat),('Speakers_Rest',49,rest_)):
   absclip(rig,nm,N,fn);clip([cn,kn],nm,N,fn,1)
  return cb
-SPOTS={'Speakers':[((.80,.13,2.0),0,'Left edge of the roof'),((0,-1.02,1.045),0,'Hood, middle')]}
+SPOTS={'Speakers':[((.89,-.10,2.0),0,'Left edge of the roof'),((0,-1.02,1.045),0,'Hood, middle')]}
 INSPECT={'BeatRing':(13,0,0)}
 FILE='loud-speakers';LOOPS=('Speakers_Beat','Speakers_Rest');LIMIT={'Speakers_Bass':5000}
 def build():

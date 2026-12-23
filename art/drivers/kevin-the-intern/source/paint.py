@@ -16,68 +16,66 @@ def put(key,im,x,y,w,h,r=.48,m=0,noise=0):
 colors="""cream fff2ce 42
 white fffaf3 28
 black 24122b 41
-brow 462331 50
-rose fa3f40 37
-red cc1b38 42
-wine 811a29 52
-gold ffab20 26 55
-lemon ffd335 35
-teal 00b4b3 34
-mint 78ffe3 30
+brow 4a271c 50
+skin f9a970 47
+blush ee8658 47
+lip a83b2e 54
+gold ffb22b 26 55
+steel c9d6e2 24 65
+azure 1f7fe0 34
 deep 203259 38
 ink 191d33 44
-boot 6a3926 35
-coral e88858 49
-tan f8a674 51
-nose f38157 44
-line a83b2e 54
-lash 2e1223 44
-silver d5fcfa 43
-root 729db3 46
-yellow ffbd08 34
-gum 954930 50
-steel c5f5fa 24 65
-azure 1974ce 31 20
-rust 993620 32 49
-cyan 12daf8 33 22
-sea 055b79 39
-orange b9683b 38
-foam a4f3fb 27 19
-brass ec8727 29 62
-ice ddfffa 26"""
+sole 3a2119 55
+shoe 7d3f22 28
+lace f1d9b4 60
+sock 11b5a9 62
+stripe fff2ce 60
+odd ff8a2b 62
+spot ffe07a 60
+belt 5b2c1b 34
+cuff a5def7 40
+cord 1c63c4 44
+cardedge 1f7fe0 32
+plastic 23407c 30
+paper fffaf0 52
+lid fbf4ea 33
+coffee 5a2c16 24
+pen 2230a8 28
+noteside f2b90a 58
+red d61433 40
+navy 13274b 44
+line b5623a 52"""
 for i,line in enumerate(colors.splitlines()):
  k,c,r,*m=line.split();put(k,c,(i%8)*128,1536+(i//8)*128,128,128,int(r)/100,int(m[0])/100 if m else 0,2)
 profile=[(-177,10,11,-75),(-171,54,56,-70),(-160,85,81,-69),(-147,106,102,-58),(-129,124,123,-43),(-109,143,136,-33),(-86,159,154,-21),(-61,175,164,-13),(-40,177,169,-6),(-15,178,166,-5),(13,175,165,-4),(48,186,166,0),(91,182,156,1),(126,170,135,3),(157,139,103,1),(179,77,62,0),(185,11,10,0)]
 z,a=np.mgrid[185:-177:768j,-np.pi:np.pi:2048j]
 x=np.sin(a)*np.interp(z,*np.array(profile).T[:2]);u=abs(x)
-base=rgb('ffb278')+((np.cos(a)-1)*15-14*(z/190)**2)[:,:,None]
+base=rgb('ffb57d')+((np.cos(a)-1)*13-12*(z/190)**2)[:,:,None]
 def blend(b,col,f):return b+(rgb(col)-b)*np.clip(f,0,1)[:,:,None]
+front=np.clip((1.62-abs(a))/.5,0,1);front=front*front*(3-2*front)
 def layer(col,f):
  global base
- base=blend(base,col,f*(abs(a)<1.48))
+ base=blend(base,col,f*front)
 g=lambda X,Z,w,h:np.exp(-((u-X)/w)**2-((z-Z)/h)**2)
-layer('f06053',g(127,-54,40,34)*.93)
-layer('b66449',g(76,17,65,52)*.74)
-layer('c54537',g(0,-60,49,25)*.83)
-for i in range(14):
- X,Z=rand.uniform(89,137),rand.uniform(-63,-38)
- layer('9d4123',g(X,Z,rand.uniform(1,3),rand.uniform(1,3))*.59)
+layer('ffc796',np.exp(-(x/70)**2-((z-70)/70)**2)*.5)
+layer('f4715a',g(122,-52,31,25)*.62)
+layer('c97a52',g(77,14,60,48)*.42)
+layer('ee7a52',g(0,-52,36,18)*.4)
 def edge(f):return np.clip(f*2+.45,0,1)
-# A nervous half smile, caught between volunteering and asking for help
-t=(x-8)/55
-T=-99+6*t+8*t*t-5*np.sin(t*3)
-B=T-(1-t**2)*19
-inside=edge(55-abs(x-8))*edge(T-z)*edge(z-B)
-layer('a34031',edge(57-abs(x-8))*edge(T+2-z)*edge(z-B+3))
-layer('501029',inside)
-layer('fff4dc',inside*edge(z-T+7)*edge(T-z-1))
-layer('e65c5c',inside*edge(-111-(x-6)**2*.009-z)*edge(z-B-1))
-for j in range(2):
- layer('ae432e',.53*g(60+3*j,-94,1.6,5))
- layer('bc694e',.32*g(72+j*3,-34-j*4,24,3))
-layer('9c472c',.25*g(0,-130,22,3))
-for i in range(2):
- layer('ba6038',.36*np.exp(-((z-108-11*i-.003*x**2)/2)**2-(x/53)**4))
+# "Sure! ... Wait, what?" One corner says yes. The lip line starts well below the nose, with skin above it
+X0,W=4,63
+t=(x-X0)/W;q=np.clip(1-t*t,0,1)
+T=-101+9*t+9*t*t-3.5*np.sin(t*3.1)
+B=T-23*q**.8
+lid=edge(W-abs(x-X0))
+layer('9c3d2c',edge(W+2-abs(x-X0))*edge(T+2.4*q**.4-z)*edge(z-B+3.6*q**.4))
+inside=lid*edge(T-z)*edge(z-B)
+layer('4d1128',inside)
+layer('fff6e2',inside*edge(z-(T-2-7.5*q**.6))*edge(T-1.6-z)*edge((.9-abs(t))*W))
+layer('ea6464',inside*edge(9-np.hypot((x-X0-6)/2.6,(z+127)/1.0))*edge(z-B-1))
+for d,h in ((-1,-101),(1,-86)):layer('a85636',.55*np.exp(-((x-X0-d*(W+5))/2.2)**2-((z-h)/6)**2))
+layer('c47248',.3*np.exp(-(x/24)**2-((z+138)/2.6)**2))
+for i in range(2):layer('c9764a',.42*np.exp(-((z-104-12*i-7*np.cos(x/26))/1.8)**2-((x-6)/46)**4))
 put('face',Image.fromarray(base.clip(0,255).astype('uint8')),0,0,2048,768,.52,noise=2.7)
 y,x=np.mgrid[-1:1:512j,-1:1:512j];r=np.hypot(x,y);a=np.arctan2(y,x)
 iris=rgb('584930')+y[:,:,None]*[136,89,27]+((np.sin(73*a+r*6)+np.cos(104*a))*12)[:,:,None]
@@ -93,36 +91,39 @@ def tile(key,col,x,y,w,h,rough=.45,noise=4,hair=False):
   a=rand.randrange(w);b=rand.randrange(h);l=rand.randrange(1,10)
   q.line((a,b,a+l,b+l//4),tuple(min(255,int(t)+24)for t in rgb(col)),1)
  put(key,d,x,y,w,h,rough,noise=noise)
-tile('hair','643224',512,768,512,512,.43,3,True)
-tile('pants','bc8d58',1024,1536,512,512,.52)
-tile('suit','78c9eb',1536,1536,512,512,.37)
-# Office ID, simple hand-lettered capitals
-glyphs={'K':['101','101','110','101','101'],'E':['111','100','110','100','111'],'V':['101','101','101','101','010'],'I':['111','010','010','010','111'],'N':['1001','1101','1111','1011','1001'],'T':['111','010','010','010','010'],'R':['110','101','110','101','101']}
-d=Image.new('RGB',(512,512),'#fffef2');q=ImageDraw.Draw(d)
-def label(word,x,y,k,c):
- for letter in word:
-  for j,row in enumerate(glyphs[letter]):
-   for i,b in enumerate(row):
-    if b=='1':q.rectangle((x+i*k,y+j*k,x+i*k+k,y+j*k+k),c)
-  x+=(len(row)+1)*k
-q.rectangle((0,0,512,136),'#204581')
-label('INTERN',35,25,18,'#ffffff')
-label('KEVIN',35,304,22,'#132240')
-q.rectangle((35,162,156,276),'#84daef')
-q.ellipse((60,176,131,267),'#f49d66')
-q.ellipse((55,169,134,218),'#593322')
-for x in [79,111]:q.ellipse((x-13,212,x+13,239),fill='#fff9ef',outline='#191d33',width=6)
-for y in [179,213,248]:q.rectangle((183,y,459 if y!=248 else 312,y+15),'#78b4cf')
-for i in range(50):
- x=35+9*i;q.rectangle((x,445,x+rand.randint(1,6),488),'#26305c')
-put('badge',d,1024,768,512,512,.35,noise=1.5)
+tile('hair','74401f',512,768,512,512,.6,3,True)
+tile('pants','c99a63',1024,1536,512,512,.52)
+tile('suit','8fd0f3',1536,1536,512,512,.5)
+# Shirt stripes
+d=A.crop((1536,1536,2048,2048));q=ImageDraw.Draw(d)
+for i in range(0,512,32):q.line((i,0,i,512),'#d4f0ff',5)
+A.paste(d,(1536,1536))
+# Friendly marker lettering: every letter is a few strokes on a unit box
+S={'I':[[(.5,0),(.5,1)]],'N':[[(.08,1),(.08,0),(.92,1),(.92,0)]],'T':[[(0,0),(1,0)],[(.5,0),(.5,1)]],'E':[[(.95,0),(.08,0),(.08,1),(.95,1)],[(.08,.5),(.8,.5)]],'R':[[(.08,1),(.08,0),(.6,0),(.88,.12),(.88,.36),(.6,.5),(.08,.5)],[(.48,.5),(.92,1)]],'K':[[(.08,0),(.08,1)],[(.92,0),(.1,.56)],[(.34,.42),(.95,1)]],'V':[[(.02,0),(.5,1),(.98,0)]],'L':[[(.08,0),(.08,1),(.92,1)]]}
+def write(q,word,x,y,w,h,c,k,gap=.34,wob=0):
+ n=sum(.35 if l=='I' else 1 for l in word)+gap*(len(word)-1);un=w/n
+ for j,l in enumerate(word):
+  lw=un*(.35 if l=='I' else 1);dy=wob*(-1)**j
+  for st in S[l]:
+   pts=[(x+a*lw,y+dy+b*h) for a,b in st];q.line(pts,c,k,joint='curve')
+   for a,b in pts:q.ellipse((a-k/2,b-k/2,a+k/2,b+k/2),c)
+  x+=lw+gap*un
+# Office ID. The photographer caught him mid-blink
+K=3;d=Image.new('RGB',(512*K,512*K),'#fffdf4');q=ImageDraw.Draw(d);r=lambda *v:tuple(int(i*K) for i in v)
+q.rectangle(r(0,0,512,150),'#1f7fe0');write(q,'INTERN',52*K,42*K,408*K,66*K,'#ffffff',19*K)
+q.rounded_rectangle(r(40,178,232,358),14*K,'#9fe3f5');q.ellipse(r(86,300,186,420),'#8fd0f3');q.rectangle(r(40,358,232,424),'#fffdf4')
+q.ellipse(r(84,214,96+4,246),'#f49d66');q.ellipse(r(172,214,188,246),'#f49d66');q.ellipse(r(90,196,182,316),'#ffb57d');q.pieslice(r(84,182,188,276),180,360,'#74401f');q.polygon(r(120,190,152,172,146,192),'#74401f')
+for x0 in (100,142):q.arc(r(x0,232,x0+30,254),15,165,'#191d33',6*K)
+q.ellipse(r(130,254,144,268),'#ee8658');q.arc(r(116,262,156,292),20,160,'#9c3d2c',5*K)
+for y,w in ((196,212),(238,212),(280,150),(322,96)):q.rounded_rectangle(r(262,y,262+w,y+18),8*K,'#a9c9e6')
+write(q,'KEVIN',56*K,392*K,400*K,84*K,'#13274b',24*K)
+put('badge',d.resize((512,512),Image.Resampling.LANCZOS),1024,768,512,512,.3,noise=1)
 # Yellow note with a wavering question mark
-d=Image.new('RGB',(512,512),'#ffe126');q=ImageDraw.Draw(d)
-q.rectangle((0,0,512,80),'#ffcb10')
-q.polygon([(418,512),(512,418),(512,512)],'#fff48d')
-pts=[(141,193),(146,151),(166,115),(206,92),(266,87),(321,94),(363,134),(362,184),(331,219),(268,257),(243,282),(237,323)]
-q.line(pts,'#292240',53,joint='curve')
-for x,y in [pts[0],pts[-1],(232,408)]:q.ellipse((x-28,y-27,x+27,y+27),'#292240')
+d=Image.new('RGB',(512*K,512*K),'#ffdf2b');q=ImageDraw.Draw(d);q.rectangle(r(0,0,512,86),'#ffce14')
+pts=[(256+118*np.cos(b),196-112*np.sin(b)) for b in np.linspace(np.pi*1.04,-np.pi*.33,40)]+[(272,300),(256,338),(254,366)]
+pts=[(int(a*K),int(b*K)) for a,b in pts];q.line(pts,'#1d2246',60*K,joint='curve')
+for a,b in (pts[0],pts[-1]):q.ellipse((a-30*K,b-30*K,a+30*K,b+30*K),'#1d2246')
+q.ellipse(r(220,410,290,480),'#1d2246');d=d.resize((512,512),Image.Resampling.LANCZOS)
 put('note',d,1536,768,512,512,.58,noise=3)
 d=Image.new('RGB',(1024,256),'#d61433');q=ImageDraw.Draw(d)
 for i in range(-1,6):
@@ -130,6 +131,10 @@ for i in range(-1,6):
   a=i*205+o
   q.polygon([(a,0),(a+w,0),(a+148+w,256),(a+148,256)],c)
 put('tie',d,1024,1280,1024,256,.44,noise=5)
-tile('leather','683627',0,1280,512,256,.38)
-tile('card','e7fbff',512,1280,512,256,.54)
+tile('leather','7d3f22',0,1280,512,256,.34)
+# Coffee sleeve, wrapped once around the cup. The name is close
+d=Image.new('RGB',(512*K,256*K),'#c98a4e');q=ImageDraw.Draw(d)
+for i in range(0,512,16):q.line(r(i,0,i,256),'#bd7d42',3*K)
+q.rounded_rectangle(r(140,30,372,226),22*K,'#fff6e2');write(q,'KELVIN',163*K,76*K,186*K,104*K,'#191d33',12*K,wob=6*K)
+put('cup',d.resize((512,256),Image.Resampling.LANCZOS),512,1280,512,256,.6,noise=2)
 A.save('source/Kevin_Paint.png');O.save('source/Kevin_ORM.png');json.dump([uv,profile],open('source/regions.json','w'))

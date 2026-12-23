@@ -112,7 +112,7 @@ def rex():
   for s,n in((1,'arm.L'),(-1,'arm.R')):D[n]=bo@about(SH[s],E3(-46*k,s*(-14-20*k+9*sin(t*2)*(9<t<20)),0))
   D['tail']=bo@about((0,.15,.3),E3(12*k,0,6*sin(t*1.7)));return D
  absclip(rig,'Rex_Brace',30,brace);absclip(rig,'Rex_Wave',25,wave_);shrink(cb,.86);return cb
-SPOTS={'Rex':[((0,1.72,1.505),180,'Rear wing, middle'),((0,-1.06,1.035),0,'Hood, middle')]}
+SPOTS={'Rex':[((.07,1.72,1.505),180,'Rear wing, middle'),((0,-1.06,1.035),0,'Hood, middle')]}
 INSPECT={'Footprint':(9.5,0,0),'Rex':(-3,0,0)}
 FILE='meteor-landing';LOOPS=('Meteor_Fly','Rex_Wave');LIMIT={'Rex_Mesh':7000}
 def build():

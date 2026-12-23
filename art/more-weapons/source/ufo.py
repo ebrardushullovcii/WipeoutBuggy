@@ -100,8 +100,8 @@ def arcade():
  def fire(f):
   # off he goes, and the small one takes over the parking space again
   t=f-1;idle(1);k=ease([(0,1),(3,1.12),(10,.55),(12,.001),(20,.001),(21,.5),(26,1.10),(29,1)],t);z=ease([(0,0),(3,-.015),(12,1.6),(20,1.6),(21,.7),(26,-.012),(29,0)],t);m.scale=(k,)*3;m.location.z=H0+.025+z;m.rotation_euler=(0,0,pi+radians(ease([(0,0),(12,540),(21,540),(29,720)],t)));jo.rotation_euler=(radians(24*sin(t*1.9)*(t<14)),radians(24*cos(t*1.6)*(t<14)-20*(1-smoothstep(0,2,t))*0),0);e=1-smoothstep(24,29,t);jo.rotation_euler.y=radians(24*cos(t*1.6)*(2<t<14)-20*(1-e))
- clip(parts,'Arcade_Fire',30,fire,1);clip(parts,'Arcade_Idle',73,idle,2);m.scale=(1,1,1);return cb
-SPOTS={'Arcade':[((0,2.42,.50),0,'Rear bumper'),((.33,.04,.96),0,'Passenger seat'),((-1.50,-.02,.42),90,'Right running board')]}
+ clip(parts,'Arcade_Fire',30,fire,1);clip(parts,'Arcade_Idle',73,idle,2);m.scale=(1,1,1);shrink(cb,.92);return cb   # so it fits under the roof on the passenger seat
+SPOTS={'Arcade':[((0,2.37,.50),0,'Rear bumper'),((.33,.04,.93),0,'Passenger seat'),((-1.45,-.02,.42),90,'Right running board')]}
 INSPECT={'Arcade':(3.2,0,0)}
 FILE='ufo';LOOPS=('UFO_Hover','UFO_Carry','Arcade_Idle');LIMIT={'UFO_Mesh':9000,'Arcade_Box':5500}
 def build():
