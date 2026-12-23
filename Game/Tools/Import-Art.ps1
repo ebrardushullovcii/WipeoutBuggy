@@ -9,6 +9,7 @@
   .\Import-Art.ps1 -Only drivers   # everybody who can sit in the buggy besides Nana
   .\Import-Art.ps1 -Only cars      # every car besides the buggy
   .\Import-Art.ps1 -Only car -NoBlender   # the files were exported on another computer and lie in Game\ArtCache
+  .\Import-Art.ps1 -Only round -Anew   # every model and picture again, not only what is new. For when the import itself has changed
   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
   .\Import-Art.ps1 -Only effects   # splashes, sand, fire and lightning: the picture strips. Needs no Blender
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
@@ -19,8 +20,10 @@ param(
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
   [string]$Engine = $env:UE_ROOT,
-  [switch]$NoBlender
+  [switch]$NoBlender,
+  [switch]$Anew
 )
+$env:WB_ANEW = if ($Anew) { '1' } else { '' }
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $Engine = Find-Engine $Engine

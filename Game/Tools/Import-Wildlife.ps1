@@ -1,11 +1,13 @@
 <#
 .SYNOPSIS
   Brings the animals from art/wildlife into the game. Import-Art.ps1 has to have run once before. Touches nothing else.
+.PARAMETER Anew
+  Imports everything again, not only what is new. For when the import itself has changed.
 .EXAMPLE
   .\Import-Wildlife.ps1               # everything
   .\Import-Wildlife.ps1 -Step import  # only one of: export (Blender), bake (Python), import (Unreal)
 #>
-param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT)
+param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [switch]$Anew)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
@@ -22,6 +24,7 @@ if ($Step -in 'all', 'bake') {
   python -X utf8 (Join-Path $PSScriptRoot 'bake_wildlife.py') $animals $baked $extra; if ($LASTEXITCODE) { throw 'Could not bake the animals.' }
 }
 if ($Step -in 'all', 'import') {
+  $env:WB_ANEW = if ($Anew) { '1' } else { '' }
   # The same as Build-Content in Common.ps1, but with a script of its own.
   $Engine = Find-Engine $Engine
   $env:WB_ART = $Art
