@@ -445,6 +445,7 @@ private:
 		float Kick = 1.f;     // how far it flies when beaten
 		float Lasts = 1.15f;  // seconds before the foam takes it
 		float Stride = 0.f;   // m/s at which its feet or wheels keep hold of the ground, if that isn't its usual speed
+		float Breaks = 0.f;   // seconds into a boss's end when he changes to his last damage step
 	};
 	TArray<FKind> Kinds;
 	int32 KindOf(FName Enemy) const;
