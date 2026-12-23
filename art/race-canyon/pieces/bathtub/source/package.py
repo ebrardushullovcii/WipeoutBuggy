@@ -24,7 +24,7 @@ def build():
     full = sum(len(f) - 2 for f in B[0].f)
     for light in (0, 1):
         bpy.ops.wm.read_factory_settings(use_empty=True); stage(); mats = materials(); rig = armature('Pipe Tub rig', tub.BONES); rig['front'] = '-Y'; rig['surfer'] = 'surfer-' + tub.SPEC['who']
-        for k in ((1, 2, 3) if light else (0,)): o = B[k].object('Pipe Tub' + (' LOD%d' % k if k else ''), mats, rig, max(0, k - 1), 1, int(full * tub.SPEC['lods'][k - 1]) if k else None); o.hide_set(k > 1); o.hide_render = k > 1; print('OUT', o.name, tris(o), [round(q, 1) for q in o.dimensions])
+        for k in ((1, 2, 3) if light else (0,)): o = B[k].object('Pipe Tub' + (' LOD%d' % k if k else ''), mats, rig, max(0, k - 1), 1, int(full * tub.SPEC['lods'][k - 1]) if k else None); o.data.validate(); o.hide_set(k > 1); o.hide_render = k > 1; print('OUT', o.name, tris(o), [round(q, 1) for q in o.dimensions])
         if not light: tub.clips(rig); play(rig, 'Tub_Launch', TOP + 10)
         save('bathtub-lods.blend' if light else 'bathtub.blend')
 
