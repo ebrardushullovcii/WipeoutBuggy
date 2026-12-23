@@ -261,6 +261,8 @@ bool FFreshBosses::Quiets(const ATowerActor& T) const
 	return Hushed.ContainsByPredicate([&](const FQuiet& Q) { return Q.Who.Get() == &T && At < Q.Until && At >= Q.Since + (Q.bCase ? 0.9 : 0.0); });
 }
 
+bool FFreshBosses::IsDown(const FSurfer& S) const { const FMind* M = Minds.Find(S.Id); return M && M->bDown; }
+
 bool FFreshBosses::Move(FSurfer& S, float Dt)
 {
 	FMind& M = Meet(S);
@@ -312,14 +314,14 @@ bool FFreshBosses::Move(FSurfer& S, float Dt)
 		if (S.Health < S.MaxHealth * .5f * (M.Stage == 0 ? 1.f + Big : M.Stage == 1 ? Big + Middle : Middle)) S.Model = 4 + M.Stage;
 	}
 
-	// Stopped by a tower, or somebody has got hold of him. What he does while he's helpless goes on.
-	if (Now() < S.StopUntil && !M.bDown)
+	// Stopped by a tower, or somebody has got hold of him. What he does while he's helpless goes on, unless The Big Hunk is wrestling him.
+	if (Now() < S.StopUntil && (!M.bDown || S.StopClip == ESurferClip::Wrestled))
 	{
 		const bool bOffGround = M.Does == "Air" || M.Does == "Float" || M.Does == "Hang";
 		const bool bHung = M.Does == "Hang";
 		if (!M.Does.IsNone()) Over(S, M);
 		if (bOffGround) { FromHere(S); if (bHung) S.RammedUntil = Now() + 1.; }
-		M.Rolls = 0.f;
+		M.Rolls = 0.f; M.bDown = false;
 		Settle(S, Dt);
 		if (Now() < S.FrozenUntil) S.ClipRate = 0.f;
 		else Crowd->Play(S, S.StopClip == ESurferClip::Wrestled && Crowd->Has(S, ESurferClip::Wrestled) ? ESurferClip::Wrestled : ESurferClip::Dazed);
