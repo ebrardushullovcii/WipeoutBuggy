@@ -72,7 +72,7 @@ What's decided about the game, and what's still open. Read this before you chang
 ### Driving and cars · 23 December 2026
 
 - **The driving is approved** as it was in the third test version. That's a buggy with 60 to 70% of its upgrades, so a new one is clearly weaker.
-- Ramming slows you down.
+- Ramming slows you down. **New:** driving fast into small surfers flattens them and costs you only a little. Getting stuck in a crowd hurts a lot.
 - Five cars. Each has one trick, and all tricks share one button.
 - Ten drivers. Any driver can use any car. Funny challenges unlock them.
 
@@ -136,7 +136,7 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Enemies away from the roads**
 - All the numbers: how many stay on the road, new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.
-- How far each enemy's attack on the car reaches and how much damage it does, and what ramming at speed costs you.
+- How far each enemy's attack on the car reaches and how much damage it does, and how much a fast ram costs you.
 - Whether a few strong enemies are tied to a fixed path as their weakness, and which ones. That's only a maybe so far.
 
 **Towers, weapons and items**
