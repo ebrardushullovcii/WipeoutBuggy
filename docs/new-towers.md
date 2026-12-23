@@ -312,6 +312,8 @@ From the [ten new enemies](new-enemies.md):
 | 7 | **Musical Chairs** | Auntie Ouch + Big Phony | There's always one chair too few, and all of them are urchins | The music plays and a crowd dances around a ring of chairs. The music stops, and they all sit down | 20% |
 | 8 | **The Wrong Harbor** | Norbert + Glare | Ships follow the light. The light follows Norbert | A crowd walks into the beam in single file, round and round, until nobody's left | 17% |
 
+**Watch out:** [more-surprises.md](more-surprises.md) has an idea for a customs crab on the coast, who is a hermit crab too and also checks passports. If that one gets built, make him another animal and give Passport, Please another joke.
+
 Rows for `merged_towers.csv` are in [new-towers/merged_towers.csv](new-towers/merged_towers.csv). Their numbers are close to the others and weren't simulated.
 
 **In the build view,** show which of your four towers can merge before the round starts. With 15 towers people can't know it by heart.
