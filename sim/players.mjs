@@ -19,7 +19,7 @@ export class Brain {
   // How full a bar must be before this player waits. A plan can differ for waves 1 to 5, 6 to 10 and 11 onward.
   get waitAt() { return this.waitPlan ? this.waitPlan[this.wave <= 5 ? 0 : this.wave <= 10 ? 1 : 2] : this.flat; }
   // A thoughtful player looks at how fast each tower fills its bar: wait if it will be full within a wave, otherwise pay.
-  waits(g, tw) { const bar = g.bar(tw); if (this.o.fixed !== undefined || this.o.waitAt !== undefined || this.waitPlan) return tw.bar / bar >= this.waitAt; return bar - tw.bar <= Math.max(tw.last ?? 0, tw.earned - (tw.mark ?? 0)) * (this.o.patience ?? 1); }
+  waits(g, tw) { const bar = g.bar(tw); if (this.o.rush?.includes(g.wave + 1)) return false; if (this.o.fixed !== undefined || this.o.waitAt !== undefined || this.waitPlan) return tw.bar / bar >= this.waitAt; return bar - tw.bar <= Math.max(tw.last ?? 0, tw.earned - (tw.mark ?? 0)) * (this.o.patience ?? 1); }
   // ---------- building ----------
   cost(g, u) { return g.d.tower_upgrades.find(x => x.Tower === u.tw.type && x.Path === g.d.tower[u.tw.type][u.p === 'a' ? 'PathA' : 'PathB'] && x.Tier === u.tw[u.p] + 1)?.XpCost ?? Infinity; }
   next(g, tw) {
@@ -74,6 +74,8 @@ export class Brain {
     const c = g.car, st = this.st, t = g.t, v = g.carSpeed(), tank = g.map.tank; let best = null, top = 0; const offer = (s, goal) => { if (s > top) { top = s; best = goal; } };
     if (c.hp < c.max*0.4 && t + Math.sqrt(d2(c, tank))/v >= c.repairReady - 2) { this.mode = 'repair'; return; }
     const hurt = c.hp < c.max*0.35;
+    // Nearly wrecked and the drive-thru isn't ready: most players keep their distance until it is. New players notice less often.
+    if (hurt && this.rand() < 0.4 + 0.6*g.skill()) { let far = -1; for (let i = 0; i < 6; i++) { const a = this.rand()*6.28, q = 30 + 45*this.rand(), p = {x: tank.x + Math.cos(a)*q, y: tank.y + Math.sin(a)*q}; let m = 1e9; for (const e of g.enemies) m = Math.min(m, d2(e, p)); if (m > far) { far = m; best = p; } } this.goal = best; return; }
     for (const p of g.chests) { const eta = Math.sqrt(d2(p, c))/v; if (t + eta < p.until) offer(st.chest * (p.boss ? 6 : 3) / (1 + eta/8), p); }
     // Crowds: the front group of each road
     let danger = 0;
@@ -93,12 +95,16 @@ export class Brain {
   // ---------- loot ----------
   pickLoot(g) {
     const c = g.car, R = g.R, pool = [], nW = Object.keys(c.weapons).length, nE = Object.keys(c.effects).length, only = this.o.weapons;
-    for (const w of g.d.weapons) { if (g.d.super_weapons.some(s => s.Name === w.Name) || c.merged?.has(w.Name)) continue; if (only && !only.includes(w.Name)) continue; const l = c.weapons[w.Name]; if (l ? l < R.WeaponMaxLevel : nW < R.WeaponSlots) pool.push({w: w.Name, l: l ?? 0}); }
+    for (const w of g.d.weapons) { if (w.Kind === 'Super' || !w.Ready && !g.o.allWeapons || c.merged?.has(w.Name)) continue; if (only && !only.includes(w.Name)) continue; const l = c.weapons[w.Name]; if (l ? l < R.WeaponMaxLevel : nW < R.WeaponSlots) pool.push({w: w.Name, l: l ?? 0}); }
     for (const e of g.d.effects) { if (this.o.noEffects || this.o.ban?.includes(e.Name)) continue; const l = c.effects[e.Name]; if (l ? l < R.EffectMaxLevel : nE < R.EffectSlots) pool.push({e: e.Name, l: l ?? 0}); }
-    const three = []; for (let i = 0; i < R.LootChoices && pool.length; i++) { const w = pool.map(o => o.l ? R.OwnedOfferWeight : 1); let x = this.rand() * w.reduce((a, b) => a+b, 0), k0 = 0; while (k0 < pool.length - 1 && (x -= w[k0]) > 0) k0++; const o = pool.splice(k0, 1)[0]; const u = this.rand(), k = c.s.Luck, [, ra, ep] = g.d.loot, pe = ep.BaseChance + ep.ChancePerLuck*k, pr = ra.BaseChance + ra.ChancePerLuck*k; o.n = u < pe ? ep.LevelsGiven : u < pe + pr ? ra.LevelsGiven : 1; three.push(o); }
+    // The missing part of a super weapon you already have a weapon for is offered more often. Recipes that can't be finished yet don't count.
+    const parts = new Set(); for (const s of g.d.super_weapons) if ((s.Ready || g.o.allWeapons) && !c.weapons[s.Name] && (c.weapons[s.Weapon1] || c.weapons[s.Weapon2])) for (const n of [s.Weapon1, s.Weapon2, s.EffectNeeded]) if (!c.weapons[n] && !c.effects[n]) parts.add(n);
+    const three = []; for (let i = 0; i < R.LootChoices && pool.length; i++) { const w = pool.map(o => o.l ? R.OwnedOfferWeight : parts.has(o.w ?? o.e) ? R.RecipeOfferWeight : 1); let x = this.rand() * w.reduce((a, b) => a+b, 0), k0 = 0; while (k0 < pool.length - 1 && (x -= w[k0]) > 0) k0++; const o = pool.splice(k0, 1)[0]; const u = this.rand(), k = c.s.Luck, [, ra, ep] = g.d.loot, pe = ep.BaseChance + ep.ChancePerLuck*k, pr = ra.BaseChance + ra.ChancePerLuck*k; o.n = u < pe ? ep.LevelsGiven : u < pe + pr ? ra.LevelsGiven : 1; three.push(o); }
     if (!three.length) { c.hp = Math.min(c.max, c.hp + 25); return; }
     const score = o => (o.w ? (o.l ? 1.1 + 0.08*o.l : nW < 3 ? 1.25 : 0.8) * this.likeW[o.w] : (USEFUL[o.e] ?? 1) * this.likeE[o.e] * (o.e === this.o.love ? 9 : 1) * (this.style === 'tower' && ['Magnet', 'Lucky', 'Armor'].includes(o.e) ? 1.3 : 1)) * (1 + 0.45*(o.n-1)) * (0.85 + 0.3*this.rand());
-    const sup = this.o.aim && g.d.super_weapons.find(s => s.Name === this.o.aim), wants = o => sup && (o.w === sup.Weapon1 || o.w === sup.Weapon2 || o.e === sup.EffectNeeded && !o.l) ? 5 : 1;
+    // Aiming: a player who follows the "Leads to" hint. 'Any' goes for the recipe they are closest to.
+    const have = s => (c.weapons[s.Weapon1] ?? 0) + (c.weapons[s.Weapon2] ?? 0) + (c.weapons[s.Weapon1] && c.weapons[s.Weapon2] ? 3 : 0) + (c.effects[s.EffectNeeded] ? 2 : 0), open = g.d.super_weapons.filter(s => (s.Ready || g.o.allWeapons) && !c.weapons[s.Name] && !c.merged?.has(s.Weapon1) && have(s) > 0);
+    const sup = this.o.aim === 'Any' ? open.reduce((a, b) => !a || have(b) > have(a) ? b : a, null) : this.o.aim && g.d.super_weapons.find(s => s.Name === this.o.aim), wants = o => sup && (o.w === sup.Weapon1 || o.w === sup.Weapon2 || o.e === sup.EffectNeeded && !o.l) ? 5 : 1;
     const o = three.map(o => [o, score(o)*wants(o)]).reduce((a, b) => b[1] > a[1] ? b : a)[0]; if (o.w) c.weapons[o.w] = Math.min(R.WeaponMaxLevel, o.l + o.n); else c.effects[o.e] = Math.min(R.EffectMaxLevel, o.l + o.n);
     for (const s of g.d.super_weapons) if (c.weapons[s.Weapon1] >= R.WeaponMaxLevel && c.weapons[s.Weapon2] >= R.WeaponMaxLevel && (c.effects[s.EffectNeeded] ?? 0) >= s.EffectLevelNeeded && !c.weapons[s.Name]) { delete c.weapons[s.Weapon1]; delete c.weapons[s.Weapon2]; c.weapons[s.Name] = 1; (c.merged ??= new Set()).add(s.Weapon1).add(s.Weapon2); }
     this.picks.push(o.w ?? o.e); g.refreshCar();

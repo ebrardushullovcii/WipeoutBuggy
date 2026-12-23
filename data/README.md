@@ -26,7 +26,7 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 | `towers`, `tower_upgrades` | One tower, and one of its 12 upgrades with price and text |
 | `tower_stats` | One number of a tower or upgrade |
 | `tower_bars` | How long a tower's own XP bar is after that many upgrades |
-| `weapons`, `weapon_levels`, `super_weapons` | One weapon, one of its levels, and one merge |
+| `weapons`, `weapon_levels`, `super_weapons` | One weapon or super weapon, one of its levels, and one merge |
 | `effects`, `loot` | One effect with its 3 levels, and one rarity |
 | `drivers`, `garage_upgrades`, `garage_points` | One driver, one garage level, and one way to earn points |
 | `maps`, `map_roads`, `map_road_points`, `map_sites`, `map_loot_spots` | The coast, copied from the map project |
@@ -35,7 +35,7 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 **Enemy health** = `Health` × the wave's `HealthMultiplier` × the difficulty. Bosses use `BossHealth` instead of `EnemyHealth`. Damage works the same way.
 
-**Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Normal` or `Playtest`. `MidBoss` and `EndBoss` are looked up in `maps`. In playtest rows, `StartingWeaponLevel` levels the personal wave up by itself, because that version has no loot. 0 means leave it alone.
+**Waves.** `Count` arrives in groups of `GroupSize`, spread over `OverSeconds` from `StartSecond`. `Road` 0 shares the groups between all open roads. `Mode` is `Normal` or `Playtest`. `MidBoss` and `EndBoss` are looked up in `maps`. In playtest rows, `StartingWeaponLevel` levels the personal wave up by itself, because that version has no loot. 0 means leave it alone. A wave can have two rows of the same enemy, like the last rush in the 5-wave version.
 
 **Endless.** After the last wave, repeat waves 13 and 14, with the last wave every fifth time. Multiply by the three `Endless…Growth` rules once per extra wave.
 
@@ -47,15 +47,46 @@ Run `node sim/load.mjs` after an edit. It reports misspelled names, missing tier
 
 **Player XP.** `KillXp` is added for every beaten enemy, whoever beat it. `DropXp` lies on the ground with chance `DropChance`.
 
-**Weapon damage** = level damage × (1 + the sum of the damage effects). A critical hit then multiplies by `CritDamage`. `FireRate` divides the interval by (1 + bonus), and `Area` multiplies radius and reach by (1 + bonus). `FlyerDamage` is the share that hits flyers in the air.
+**Weapon damage** = level damage × (1 + the sum of the damage effects). A critical hit then multiplies by `CritDamage`. `FireRate` divides the interval by (1 + bonus), and `Area` multiplies radius and reach by (1 + bonus). `FlyerDamage` is the share that hits flyers in the air. More on weapons [below](#weapons).
 
-**Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones.
+**Loot.** Roll a rarity for each of the 3 choices: `BaseChance` + `ChancePerLuck` × luck. `LevelsGiven` is how many levels it adds, up to the maximum. Things you already own are offered `OwnedOfferWeight` times as often as new ones. Once you own one weapon of a super weapon, the parts you don't have yet are offered `RecipeOfferWeight` times as often. Only offer weapons with `Kind` `Weapon` and `Ready` `True`, and only count super weapons that are `Ready`.
 
 **Knocked-out towers.** Park next to one for `DriveRepairSeconds` to fix it for free, or pay `RepairCostShare` of its build price from the pause view.
 
 **Tower squares.** Squares in `map_sites` with the same `Group` are neighbors that can merge. Group 0 is a single square.
 
 **Lengths.** `LengthM` in `map_roads` is the length used everywhere. Change it to try a longer or shorter road.
+
+## Weapons
+
+**`Ready`** is `True` when a weapon has its model and may be offered. Right now that's the personal wave, shark pack, beach ball, coconut mortar, rubber duck army and boomerang surfboard. A super weapon is `Ready` when both its weapons are, so only Pinball can be reached today. To add a weapon, set its `Ready` to `True`, and do the same for its super weapon in both `weapons` and `super_weapons` once both parts are in. `node sim/load.mjs` complains if they don't match.
+
+**"Leads to" on the loot screen.** Look up the offered weapon or effect in `Weapon1`, `Weapon2` and `EffectNeeded` of `super_weapons`. Only show rows that are `Ready`, or players will chase something they can't get.
+
+**Merging.** Both weapons at level 5 plus the effect at `EffectLevelNeeded`. The super weapon takes one slot, has one level, and both old weapons are gone for the round.
+
+**`Pattern`** says how a weapon works, so 41 weapons need only 10 pieces of code:
+
+| Pattern | What happens every `Interval` seconds |
+|---|---|
+| `Ring` | Hits everyone within `Reach`, inside `ArcDegrees`. The arc points forward, except for the frost exhaust, which points back |
+| `Pick` | Picks `Count` random surfers within `Reach`. Each hit also lands on everyone within `Radius`, or on that one only if it's 0 |
+| `Bomb` | Drops `Count` hits of size `Radius` on the biggest crowds within `Reach` |
+| `Ball` | `Count` balls that jump `Bounces` times and get `GrowPerHit` stronger with each |
+| `Line` | Hits everyone in `Count` lines of length `Reach` and half-width `Radius`. `Bounces` 1 means it comes back and hits again |
+| `Trail` | Leaves a patch of size `Radius` on the ground behind the car |
+| `Storm` | Starts `Count` storms of size `Radius` that chase crowds at 6 m/s |
+| `Blast` | Hits everyone within `Radius` of the car. `Count` above 1 also hits nearby crowds. Damage grows with air time: × seconds in the air ÷ 1.1 |
+| `Link` | Hits everyone within `Radius` of the lines between the car and its `Count` nearest towers within `Reach`. `Bounces` 1 also links each tower to its closest neighbor |
+| `Ghost` | `Count` ghosts drive where the car was, each `Seconds` behind the last, and hit everyone within `Radius` |
+
+**`Trigger`** is `Always`, or the weapon only works while boosting (`Boost`), when landing (`Landing`) or after drifting in a circle (`Drift`).
+
+**`Damage`** is per hit. For `Trail`, `Storm` and any `Bomb` with `Seconds` above 0 it's per second, and `Seconds` is how long the thing stays. `Slow` is a share of speed taken away for 2 seconds. `StopSeconds` is how long a surfer dances, floats, slips or is frozen, and `StunRestSeconds` applies afterward.
+
+**Longer lasting** multiplies the number named in `LongerLastingStat` by (1 + bonus × `LongerLastingShare`). **More at once** adds to `Count`. Weapons without a count get `MoreAtOnceDamage` more damage per extra instead, and the personal wave also gets a 20% wider arc.
+
+**Special cases.** The roof tower's damage is in its own rows, but it should act like the tower it copies, such as making surfers wet or slowing them. XP from surfers beaten by the seagull swarm or crab bombers goes straight to you.
 
 ## Tower number names
 

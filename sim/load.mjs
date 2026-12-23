@@ -41,6 +41,8 @@ export function load() {
   for (const w of d.weapons) { const l = d.weapon_levels.filter(l => l.Weapon === w.Name).sort((a, b) => a.Level - b.Level); for (let i = 1; i < l.length; i++) for (const c of ['Damage', 'Count', 'Radius', 'Reach']) need(l[i][c] >= l[i-1][c], `weapon_levels ${l[i].Name}: ${c} drops when leveling up`); }
   for (const u of d.tower_upgrades) if (u.Tier > 1) need(u.XpCost >= d.tower_upgrades.find(x => x.Tower === u.Tower && x.Path === u.Path && x.Tier === u.Tier - 1).XpCost, `tower_upgrades ${u.Name}: cheaper than the tier before`);
   for (const s of d.super_weapons) need(weapon.has(s.Name) && weapon.has(s.Weapon1) && weapon.has(s.Weapon2) && effect.has(s.EffectNeeded), `super_weapons ${s.Name}: missing part`);
+  for (const w of d.weapons) { need(['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost'].includes(w.Pattern), `weapons ${w.Name}: no pattern ${w.Pattern}`); need(d.weapon_levels.filter(l => l.Weapon === w.Name).length === (w.Kind === 'Super' ? 1 : 5), `weapons ${w.Name}: wrong number of levels`); need((w.Kind === 'Super') === d.super_weapons.some(s => s.Name === w.Name), `weapons ${w.Name}: no recipe, or not a super weapon`); }
+  for (const s of d.super_weapons) { const ready = n => d.weapons.find(w => w.Name === n)?.Ready; need(s.Ready === (ready(s.Weapon1) && ready(s.Weapon2)) && s.Ready === ready(s.Name), `super_weapons ${s.Name}: Ready must be True exactly when both weapons are`); }
   for (const c of d.cars) need(weapon.has(c.StartingWeapon), `cars ${c.Name}: no weapon ${c.StartingWeapon}`);
   if (problems.length) throw new Error('Problems in data/:\n' + problems.join('\n'));
   const by = t => Object.fromEntries(d[t].map(r => [r.Name, r]));

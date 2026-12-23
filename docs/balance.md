@@ -1,8 +1,23 @@
 # Balance
 
-**Status:** every number has a first version, and all the files load. Tuning isn't finished. It stopped on the Mac and continues on the PC.
+**Status:** the first full balance is done, on the final coast map. All three ways to play can win on every difficulty, and the 5-wave version is ready to try.
 
-The numbers are in [data](../data/README.md) and the simulation is in `sim`. All results below come from simulated players, not real ones.
+The numbers are in [data](../data/README.md) and the simulation is in `sim`. All results come from simulated players, not real ones.
+
+## Win rates
+
+| | Buggy-focused | Mixed | Tower-focused |
+|---|---:|---:|---:|
+| Easy | 98% | 98% | 98% |
+| **Medium** | **87%** | **86%** | **76%** |
+| Hard | 73% | 75% | 51% |
+| 5 waves, easy, new player | 100% | 100% | 100% |
+| 5 waves, medium | 93% | 94% | 98% |
+| 5 waves, hard | 72% | 57% | 74% |
+
+Each number is 100 to 130 rounds with an average player, except where it says new player. Luck alone moves them by up to 4 or 5 points. An earlier 100 rounds gave tower-focused play 84% on medium, so the truth is probably around 80%.
+
+The gap between styles on hard was 34 points and is now about 24. The buggy does 67%, 62% and 36% of the damage in the three styles on medium.
 
 ## How a normal round goes
 
@@ -10,52 +25,101 @@ Medium, average player, mixing buggy and towers. Pausing to build isn't counted.
 
 | Starts at | Wave | What happens | Most on screen | Towers | Best tier |
 |---:|---:|---|---:|---:|---:|
-| 0:00 | 1 | One road, 18 surfers, one tower | 18 | 1 | 0 |
-| 2:30 | 3 | First tower breakers | 34 | 3 | 0 |
-| 3:50 | 4 | Second road | 44 | 4 | 1 |
-| 5:05 | 5 | First kite surfers. The tank usually takes its first hits | 51 | 4–5 | 2 |
-| 6:30 | 6 | First car hunters | 63 | 6 | 2 |
-| 7:55 | 7 | Third road, first crowd carriers | 84 | 6 | 3 |
-| 9:40 | 8 | **Surf van**, the halfway boss | 70 | 7 | 3 |
-| 11:15 | 9 | Lots of kite surfers | 99 | 7 | 3–4 |
-| 14:20 | 11 | Fourth road and a pack of hunters | 148 | 9 | 4–5 |
-| 17:35 | 13 | Air raid | 204 | 9 | 5–6 |
-| 19:05 | 14 | Everything at once | 217 | 9 | 6 |
-| 20:55 | 15 | **Board giant**, the final boss | 207 | 9 | 6 |
-| 22:35 | | Win | | | |
+| 0:00 | 1 | One road, 18 surfers | 18 | 2 | 0 |
+| 2:20 | 3 | First tower breakers | 33 | 3 | 1 |
+| 3:30 | 4 | Second road | 46 | 4 | 2 |
+| 4:50 | 5 | First kite surfers. The tank takes its first hits | 50 | 4 | 2 |
+| 6:10 | 6 | First car hunters | 64 | 6 | 3 |
+| 7:30 | 7 | Third road, first crowd carriers | 86 | 6 | 3 |
+| 9:15 | 8 | **Surf van**, the halfway boss | 73 | 7 | 4 |
+| 10:50 | 9 | Lots of kite surfers | 105 | 7 | 4 |
+| 13:55 | 11 | Fourth road and a pack of hunters | 155 | 9 | 5 |
+| 17:10 | 13 | Air raid | 201 | 9 | 6 |
+| 18:35 | 14 | Everything at once | 213 | 9 | 6 |
+| 20:20 | 15 | **Board giant**, the final boss | 211 | 9 | 6 |
+| 22:10 | | Win | | | |
 
-## Win rates
+## The 5-wave version
 
-| | Buggy-focused | Mixed | Tower-focused | Measured |
-|---|---:|---:|---:|---|
-| Easy | 94% | 96% | 90% | Before the last change |
-| **Medium** | **85%** | **77%** | **67%** | **Current numbers** |
-| Hard | 68% | 54% | 34% | Before the last change |
-| 5 waves, easy | 100% | 100% | 100% | Before the last change |
-| 5 waves, medium | 98% | 95% | 100% | Before the last change |
-| 5 waves, hard | 80% | 80% | 88% | Before the last change |
+It only uses basic surfers, the water cannon and the freezer. It takes about 8 minutes without pauses.
 
-Each number is 40 to 60 rounds, so read it as give or take 5 to 7 points. The last change made towers 15% stronger and the two highest weapon levels slightly weaker.
+| Wave | Roads | Surfers | Lasts |
+|---:|---:|---:|---:|
+| 1 | 1 | 18 | 1:15 |
+| 2 | 1 | 38 | 1:20 |
+| 3 | 2 | 88 | 1:30 |
+| 4 | 3 | 150 | 1:45 |
+| 5 | 4 | 230, then a last rush of 60 | 2:05 |
 
-On medium, the buggy does 73%, 71% and 45% of the damage in those three styles.
+- **Before:** the tank was never hit. Tougher surfers didn't help, because it went from too easy to unfair within a small change.
+- **Now:** new roads open in the last two waves, so you can't cover everything. On medium the tank is hit in the last wave in 52 to 85% of rounds. It usually ends at 81 to 97% health, and at 49 to 88% in a bad round.
+- **Start on medium.** Even simulated beginners win 95 to 99% there. Easy is safe but calmer: the tank is only hit in the last wave in 27 to 60% of rounds.
 
-## Paying or waiting
+## Super weapons
 
-- Paying empties the tower's own bar. The free upgrade can be any tier the tower may take next.
-- Prices go 60, 110, 220, 400, 650 and 1000 XP. The bars are shorter: 45, 75, 130, 210, 320 and 480.
-- **Pay early** for towers on quiet roads, because their bars barely move.
-- **Wait** for busy towers. They fill a bar in roughly one to three waves.
-- **Pay late** only when you need the tower now, like before a boss.
+All 27 weapons and 14 super weapons have numbers now. Six weapons have models and can be offered: personal wave, shark pack, beach ball, coconut mortar, rubber duck army and boomerang surfboard.
 
-A simulated player who decides per tower pays 13 to 15 times with a nearly empty bar, 4 to 5 times midway and about once with a nearly full one. They also get 9 to 18 free upgrades. Only waiting looked worst for mixed play. The other habits were too close to call, so this choice needs more rounds.
+**With those six, only Pinball can be reached.** It needs the beach ball, the boomerang surfboard and Bounce. No other recipe in the plan uses two of the six.
 
-## What the checks caught
+| Medium | Buggy-focused | Mixed | Tower-focused |
+|---|---:|---:|---:|
+| Gets Pinball when following the loot screen's hints | 93% | 88% | 57% |
+| Gets Pinball when picking freely | 45% | 48% | 18% |
 
-- **The buggy killed everything at the ships,** so towers did nothing. Its first weapon is now much weaker.
-- **Water cannons could hold a road forever** by pushing. Surfers now resist a second push or freeze for 2.5 seconds.
-- **Stopping at tier 3 beat going for tier 6.** High tiers are now cheaper and stronger.
-- **Some weapons got weaker per hit as they leveled up.** The files now refuse to load if that happens.
-- **Super weapons came too late.** Loot now offers things you own 4 times as often. Aiming for Pinball got it in 83 to 88% of buggy and mixed rounds and 54% of tower rounds, usually by wave 12 or 13.
+It usually comes in wave 11 when aiming for it. Before, it came one or two waves later.
+
+**Best next model: the whale.** Everyone starts with the personal wave, so Tsunami would be half done from the first second. In the test, players aiming for it got it in 74 to 98% of rounds, around wave 9 to 11.
+
+## What changed and why
+
+- **Towers reach 20% farther.** Extra damage barely helped tower-focused players, but reach did.
+- **Towers cost about a third less, and their own XP bars are about 30% shorter.** Tower players spread the same XP over three times as many towers, so this helps them most.
+- **The top weapon levels are weaker and the early ones stronger.** Maxed weapons were what made buggy-focused play run away with it.
+- **Surfers hit the tank harder and the buggy softer.** Most losses were wrecked buggies. Now it's a mix, and the tank matters.
+- **The missing part of a super weapon is offered 3 times as often** once you own one of its weapons.
+- **Every tower path was brought closer together.** On hard, leaning on one wins 43 to 67% of rounds. Pressure and Ice Beam are still slightly ahead, Flood and Blizzard slightly behind.
+- **The buggy's speed matches the Unreal version.** Its test drives averaged 16.4 m/s on the roads, and the simulation uses 16.3.
+
+## Answers to the open questions
+
+**Is the water cannon a must-have?** No. Without it, tower-focused players win 58% on hard. Leaving out another tower gives 53 to 62%.
+
+**Should you pay or wait?** Results on hard:
+
+| | Mixed | Tower-focused |
+|---|---:|---:|
+| Decides per tower | 73% | 59% |
+| Always pays | 73% | 47% |
+| Always waits | 59% | 35% |
+
+- **Pay early** for quiet towers. This is most payments, about 18 per round.
+- **Wait** for busy towers. With many towers it beats always paying. With fewer it makes no difference.
+- **Pay late** only when the bar no longer matters, like before the last wave. That tested about the same as not doing it, so it's a fair choice but not a trick.
+- **Never paying** is the only clearly bad habit.
+
+**Do high tiers pay off?** Yes. On hard, stopping every tower at tier 3 wins 40% for mixed and 10% for tower-focused play. Going to tier 6 wins 73% and 60%. That's only 30 rounds each, but the gap is large.
+
+**Can you ignore half the game?** No. On medium, no towers wins 10%, no loot wins 40%, and parking the buggy never wins.
+
+**Flying enemies:** kite surfers do most of the tank damage. The worst moments are wave 5 for everyone and wave 13 for buggy-focused players. The fan helps but isn't required.
+
+**Bosses, medium, mixed play:**
+
+| | Halfway | Last wave |
+|---|---:|---:|
+| Surf van | 92% | not tested |
+| Board giant | 85% | 92% |
+| Shark rider | 87% | 93% |
+| Kite captain | 82% | 95% |
+| Surfer king | not tested | 73% |
+
+The first playtest has the surf van halfway and the board giant at the end. Together they gave 92%.
+
+**Drivers:** 63 to 90% on hard, against 73% without one. That's mostly luck of 60 rounds each. Tina Torque at 90% is the only one that might be too strong.
+
+**Garage:** buying everything takes hard from 73% to 88%. Tires do nothing in the simulation, because it has no sand or mud.
+
+**Endless:** after a win, players last about 6 to 9 more waves.
 
 ## My choices, not yours
 
@@ -66,34 +130,41 @@ Change any of these if they feel wrong:
 - The tank looks damaged below 70% health and critical below 35%. It never heals during a round.
 - The surf van and board giant are the bosses on the coast.
 - The 5-wave version has no loot, so the personal wave levels up by itself.
+- What each new weapon does at every level, and that a storm grid also runs lightning between towers.
 
 ## Least sure about
 
-1. **How often surfers hit you.** This depends on how the car really handles. The simulation guesses how well people dodge.
-2. **Tower-focused play.** It's still the weakest style, and it needs some loot. Skipping all loot almost never won.
-3. **Tank damage.** Nearly all of it comes from kite surfers. In the 5-wave version the tank is hardly ever hit.
-4. **The water cannon.** In one earlier check, tower-focused players on hard never won without it. The other towers got stronger since, but I haven't rechecked.
-5. **The other bosses.** The kite captain was far too hard halfway through. I weakened him and the shark rider without testing again.
+1. **How often surfers hit you.** The simulation guesses how well people dodge. If real players get hit twice as often, every win rate here is too high.
+2. **Whether the last wave of the 5-wave version is right.** It's sensitive: a draft with about 30% more surfer health and a few more surfers took beginners from at least 95% wins down to 78 to 90%.
+3. **Tower-focused play on hard.** 51% is fine, but these rounds vary the most.
+4. **The 21 weapons without models.** Their damage was matched to the six real ones on a test crowd. How they feel is unknown.
+5. **Storm grid and ghost army.** They do 0.8 and 1.2 times the damage of the two weapons they replace. The others do 1.2 to 3.7 times. Both depend on where you drive, so I'd judge them in the game.
+6. **Merged towers** aren't in the simulation, because the plan doesn't say yet what each pair becomes.
 
-A simulation also can't tell whether driving is fun, whether a crowd is readable, or whether pausing to build breaks the flow. It ignores hills and obstacles, and uses a guessed average speed.
+A simulation also can't tell whether driving is fun, whether a crowd is readable, or whether pausing to build breaks the flow. It ignores hills and obstacles.
 
-## What to watch in the first playtest
+## What to watch when you play the 5 waves
 
-- Does the first tower help in waves 1 to 3, or do you clear everything yourself?
-- Can you kill the whole crowd at the ship? If so, the start is too easy.
-- How often do you need the drive-thru? The simulation says about once per wave.
-- Does wave 5 feel tense if the tank never gets hit?
-- Do you look at a tower's bar before you pay?
+- **Wave 1:** does the first tower help, or do you clear everything yourself?
+- **At the ships:** can you beat a whole crowd as it lands? If so, the start is too easy.
+- **Waves 4 and 5:** did you notice the new road opening, and did you get there in time?
+- **Last rush:** tense or unfair? If it's unfair, lower `HealthMultiplier` of `P05` in `data/wave_scaling.csv` from 8.4 to about 7.5. If it's boring, raise it to about 9.
+- **Drive-thru:** the simulation says about 3 visits in the whole round. Many more means surfers hit too hard.
+- **Upgrades:** do you look at a tower's own bar before you pay?
 
-## Next steps for whoever continues
+## Running the checks
 
-The PC needs Node 22 or newer and nothing else. Run these from the repo folder:
+The PC needs Node 22 or newer and nothing else. Run these from the repo folder. They use two cores at low priority. `WORKERS=3` uses three, and `ALL=1` also offers the weapons that have no model yet.
 
-1. `node sim/load.mjs` checks the files.
-2. `node sim/rounds.mjs 60 Easy,Hard` and `node sim/rounds.mjs 40 Easy,Medium,Hard Playtest` fill in the results that predate the last change.
-3. Bring tower-focused play on hard up to about 45%, and buggy-focused down to about 60%. Raise base tower damage in `data/tower_stats.csv` or lower weapon levels 4 and 5 in `data/weapon_levels.csv`.
-4. `node sim/check.mjs paths 60` shows whether the water cannon is still a must and whether any path is weak.
-5. `node sim/check.mjs wait 100` settles paying against waiting. Deciding per tower should clearly beat always paying and always waiting. If it doesn't, change `data/tower_bars.csv`.
-6. `node sim/check.mjs bosses 40`, then `tiers`, `super`, `effects`, `weapons`, `drivers`, `extremes` and `endless` in place of `bosses`. Drivers and the garage haven't been tested at all.
-7. Put more pressure on the tank in the 5-wave version, for example with a few kite surfers if they're ready.
-8. The tower squares come from an unfinished map file. When the map is done, run `node sim/import-map.mjs <map-coast folder>` and repeat step 2.
+1. `node sim/load.mjs` checks the files. Run it after every edit.
+2. `node sim/rounds.mjs 100` gives the win rates. Add `Hard Normal table` for a wave-by-wave table.
+3. `node sim/playtest.mjs` checks the 5-wave version.
+4. `node sim/check.mjs paths 60` compares the tower paths. Use `wait`, `bosses`, `drivers`, `tiers`, `super`, `effects`, `weapons`, `skill`, `extremes` or `endless` in place of `paths`.
+5. `node sim/supers.mjs` compares each super weapon with the two weapons it replaces.
+6. If the map changes, run `sim/read-map.py` in Blender and then `node sim/import-map.mjs`. Both files start with the exact command.
+
+## Next
+
+1. Compare the first real playtest with these numbers, starting with how often surfers hit the buggy.
+2. When a new weapon gets its model, set it to `Ready` and run `node sim/check.mjs super`.
+3. Rerun the win rates once there are more than six weapons. With all 27, buggy-focused play got weaker in a quick test (70 to 86% on medium) because matching weapons are harder to find.

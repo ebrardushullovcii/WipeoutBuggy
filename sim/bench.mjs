@@ -10,6 +10,7 @@ export function bench(d, o) {
   const team = late ? [['WaterCannon', 3, 0], ['LightningTower', 3, 0]] : [['WaterCannon', 1, 0], ['LightningTower', 1, 0]];
   if (o.team !== false) team.forEach(([n, a, b], i) => { const t = g.build(n, sites[i+1]); t.a = a; t.b = b; });
   if (o.extra) g.build(o.extra, sites[3]);
+  if (o.props) for (const s of sites.slice(1, 4)) g.build('WaterCannon', s).cd = Infinity; // towers that never shoot, for weapons that need towers
   g.refreshTowers(); for (const t of g.towers) t.hp = 1e9;
   c.weapons = o.weapons ?? (late ? {PersonalWave: 4, SharkPack: 3, CoconutMortar: 3} : {PersonalWave: 2, SharkPack: 1}); c.effects = o.effects ?? {}; g.refreshCar(); c.max = c.hp = o.hurt ? 100 : 1e9; if (o.hurt) { c.max = 1e9; c.hp = 3.5e8; }
   g.brain = new Brain(g, 'mixed', {noTowers: true, guard: mid, parked: o.parked}); c.x = mid.x; c.y = mid.y; if (o.parked) { c.x = -999; c.y = -999; }

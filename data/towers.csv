@@ -1,5 +1,5 @@
 Name,DisplayName,BuildXp,Health,Squares,PathA,PathB,What
-WaterCannon,Water cannon,100,110,1,Flood,Pressure,Pushes crowds back and makes them wet
-Freezer,Freezer,90,100,1,Blizzard,IceBeam,Slows crowds and freezes the one in front
-GiantFan,Giant fan,90,100,1,Hurricane,Tailwind,Blows flyers down and gives your car extra air
-LightningTower,Lightning tower,120,90,1,Storm,Overcharge,Zaps groups and hits wet surfers harder
+WaterCannon,Water cannon,65,110,1,Flood,Pressure,Pushes crowds back and makes them wet
+Freezer,Freezer,60,100,1,Blizzard,IceBeam,Slows crowds and freezes the one in front
+GiantFan,Giant fan,60,100,1,Hurricane,Tailwind,Blows flyers down and gives your car extra air
+LightningTower,Lightning tower,70,90,1,Storm,Overcharge,Zaps groups and hits wet surfers harder

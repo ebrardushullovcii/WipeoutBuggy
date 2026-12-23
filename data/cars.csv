@@ -1,2 +1,2 @@
 Name,DisplayName,StartingWeapon,Health,TopSpeed,BoostSpeed,BoostSeconds,BoostRefillSeconds,RamDamage,RamMinSpeed,PickupRadius
-Buggy,Buggy,PersonalWave,100,20,28,3,14,14,5,5
+Buggy,Buggy,PersonalWave,100,21,30,3.2,14,14,5,5

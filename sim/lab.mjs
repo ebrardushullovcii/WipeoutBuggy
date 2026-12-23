@@ -11,7 +11,7 @@ if (what !== 'weapons' && what !== 'effects') for (const t of d.towers) for (con
   if (w === 13 && (t.Name === 'LightningTower' || t.Name === 'Freezer') && p === 'b') for (let k = 4; k <= 6; k++) ask(id(t.Name, p, k, 'car'), {...scene(t.Name, p, w), parked: false, [p]: k});
   for (let k = w === 6 ? 1 : 3; k <= (w === 6 ? 3 : 6); k++) ask(id(t.Name, p, k, w), {...scene(t.Name, p, w), [p]: k});
 }
-if (what === 'weapons' || what === 'all') for (const w of d.weapons) for (const l of d.weapon_levels.filter(l => l.Weapon === w.Name)) for (const wv of [6, 13]) ask(w.Name+l.Level+wv, {wave: wv, team: false, weapons: {[w.Name]: l.Level}});
+if (what === 'weapons' || what === 'all') for (const w of d.weapons) for (const l of d.weapon_levels.filter(l => l.Weapon === w.Name)) for (const wv of [6, 13]) ask(w.Name+l.Level+wv, {wave: wv, team: false, props: w.Pattern === 'Link', weapons: {[w.Name]: l.Level}});
 if (what === 'effects' || what === 'all') { const W = {PersonalWave: 4, SharkPack: 3, CoconutMortar: 3, BeachBall: 3}; ask('fx0', {wave: 13, team: false, weapons: W}); for (const e of d.effects) for (let l = 1; l <= 3; l++) ask('fx'+e.Name+l, {wave: 13, team: false, weapons: W, effects: {[e.Name]: l}}); ask('fxhurt', {wave: 13, team: false, weapons: W, hurt: true}); for (let l = 1; l <= 3; l++) ask('fxLastStandHurt'+l, {wave: 13, team: false, weapons: W, hurt: true, effects: {LastStand: l}}); }
 const t0 = Date.now(), res = await runAll(jobs), v = k => { const s = res.slice(at[k], at[k]+N); return s.reduce((a, b) => a+b, 0)/N; };
 const f = (x, n = 7) => String(Math.round(x)).padStart(n);

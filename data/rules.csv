@@ -12,6 +12,7 @@ ChestEverySeconds,16,seconds,Time between map chests in one wave
 BossChests,2,chests,Chests dropped by a boss
 LootChoices,3,choices,You pick one
 OwnedOfferWeight,4,times,Weapons and effects you already have are offered this many times as often as new ones
+RecipeOfferWeight,3,times,The missing weapon or effect of a super weapon is offered this many times as often once you own one of its weapons. Only for super weapons that are Ready
 WeaponSlots,6,slots,
 EffectSlots,6,slots,
 WeaponMaxLevel,5,levels,

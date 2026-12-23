@@ -4,7 +4,7 @@ SurfVan_DropCount,SurfVan,DropCount,3,Surfers per drop
 SurfVan_ChargeEvery,SurfVan,ChargeEverySeconds,11,Tries to ram you this often
 SurfVan_ChargeRange,SurfVan,ChargeRange,40,Only charges when you are this close (m)
 SurfVan_ChargeSpeed,SurfVan,ChargeSpeed,17,Speed while charging (m/s). Slower than the buggy so you can dodge
-SurfVan_ChargeDamage,SurfVan,ChargeDamage,22,Damage to the car if the charge hits
+SurfVan_ChargeDamage,SurfVan,ChargeDamage,16,Damage to the car if the charge hits
 KiteCaptain_SwitchEvery,KiteCaptain,SwitchRoadSeconds,14,Flies to another road this often
 KiteCaptain_AirArmor,KiteCaptain,AirDamageTaken,0.5,Share of damage taken while flying
 KiteCaptain_DownSeconds,KiteCaptain,DownSeconds,7,How long a fan or a jump hit keeps him on the ground
