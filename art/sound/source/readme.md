@@ -64,6 +64,20 @@ Up to about 2.5 kHz a late fight is full, above that there is room. So sharks, t
 
 These numbers are proposals, tested in the demo mix but not in the game.
 
+## Engines
+
+The buggy's engine is made by the game's code. The other four cars use loops, on the same values: `Rpm` (0.18 standing, 1.0 flat out), `Load` and `Boost`. `engines.csv` has all the numbers, `mix()` in `source/demo_cars.py` is this recipe as working code.
+
+1. **Speed.** All three loops of a car always run at the same number of explosions per second: `FiresBase + FiresPerRpm × Rpm`. So the pitch of each loop is that number divided by the same formula with its own Rpm (`IdleRpm`, `DriveRpm`, `FullRpm`).
+2. **Volume.** `_drive_loop` takes over from `_idle_loop` between `DriveFrom` and `DriveTo`, `_full_loop` from there between `FullFrom` and `FullTo`. Use the square root of the share, so it stays equally loud.
+3. **Gas.** Without gas multiply the volume by `VolumeNoGas` and put a low-pass at `LowPassNoGas` Hz. With full gas 1.0 and `LowPassGas`.
+4. **Boost.** `_boost_start` once, and `_boost_loop` on top of the engine while it lasts. The pitch of the boost loop stays 1.0.
+5. **From the game's code** keep wind, tires, splash and the trick chime. Switch off the engine tone, boost and thump for these cars.
+
+The loops are as loud as the buggy after its 8 dB, so play them at volume 1.0.
+
+**The jingle** of the ice cream truck always plays. It is as long as the battle music and shares its beat and notes, so start it together with the music and leave it running. It is quiet on purpose and changes every 6 s.
+
 ## The race
 
 1. **Start:** play `race_countdown`. 3, 2, 1 and GO are 1.0 s apart. Start `music_race` on the same sample as GO. `race_crowd_loop` runs at the gate, `race_crowd_cheer` comes at GO.
@@ -96,6 +110,7 @@ python3 -m venv ../work/venv
 ../work/venv/bin/python demo.py
 ../work/venv/bin/python demo_late.py trouble save    # also shows how clearly each sound is heard
 ../work/venv/bin/python demo_race.py save
+../work/venv/bin/python demo_cars.py save    # also writes engines.csv
 ../work/venv/bin/python fight.py             # any six weapons together
 ../work/venv/bin/python page.py              # index.html, README.md, sounds.csv
 ```
@@ -107,9 +122,9 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `core.py` | Filters, loudness, limiter, files |
 | `water.py`, `voice.py`, `band.py` | Models of water, small voices and the instruments |
 | `effects.py` | The first set and its facts |
-| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py` | Everything after it, same rules |
+| `weapons.py`, `loot.py`, `enemies.py`, `bosses.py`, `towers.py`, `breakers.py`, `screens.py`, `racing.py`, `party.py`, `pets.py`, `cars.py` | Everything after it, same rules |
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `music_table.py` | All music and its facts |
 | `check.py` | Compares every sound with real-life ranges |
-| `demo.py`, `demo_late.py`, `demo_race.py`, `page.py` | Demo mixes, page and tables |
+| `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `page.py` | Demo mixes, page and tables |

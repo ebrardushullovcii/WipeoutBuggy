@@ -68,6 +68,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 - **Threads:** `BuggySim` runs off the game thread. Only touch it while holding `Guard`, and only through `BuggyPawn`.
 - **Crowds:** hundreds of surfers shouldn't be physics bodies or full characters. Move them in one system, draw them as instances, and test them against the car with simple distance checks. Ramming should take speed from the car through a new call in `BuggySim`.
 - **Cost now:** the graphics card needs about 6 ms a frame at 1080p on the RTX 4060. The render thread, at about 8 ms, is the limit, so watch the number of separate objects.
+- **Compile time:** `WipeoutBuggyPCH.h` holds the engine headers that nearly every file needs, so they are only read once. A normal change compiles in under a minute that way. If a new engine header is slow and several files need it, add it there. Never put one of our own headers in it, because every change to that one would compile everything again.
 - **Memory:** this PC has 16 GB. Keep the compile jobs in `Build.ps1` low, and don't open the editor while another heavy job runs.
 - **After any driving change:** run `Tools/Test-Drive.ps1` and compare. Every route should finish.
 - **A constructor in C++ can't set a body's mass or centre of mass.** It works in the editor, but packaging then fails. Do it in `BeginPlay`.

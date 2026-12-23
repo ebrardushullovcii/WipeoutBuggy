@@ -1,6 +1,6 @@
-# shot.py <weapon file> <scene> [percent] [samples] [out]: action pictures on the real coast map. The map file is only read.
+# shot.py <scene> [percent] [samples] [out]: action pictures on the real coast map. The map file is only read.
 import os,time;exec(open(os.path.dirname(os.path.abspath(__file__))+'/kit.py').read())
-ART=os.path.dirname(ROOT);D=bpy.data;NAME=ARGS[0];PCT=int(ARGS[1]) if len(ARGS)>1 else 40;SPP=int(ARGS[2]) if len(ARGS)>2 else 12;OUT=ROOT+'/'+(ARGS[3] if len(ARGS)>3 else 'work')
+ART=os.path.dirname(ROOT);D=bpy.data;NAME=ARGS[0];PCT=int(ARGS[1]) if len(ARGS)>1 and ARGS[1].isdigit() else 40;SPP=int(ARGS[2]) if len(ARGS)>2 else 12;OUT=ROOT+'/'+(ARGS[3] if len(ARGS)>3 else 'work')
 SCENE=open(SRC+'/shots/%s.py'%NAME).read();PL=[int(x) for x in SCENE.split('PLACE ')[1].split()[:2]];CUT=ROOT+'/work/place_%d_%d.blend'%tuple(PL)
 if not os.path.exists(CUT):
  # a light working copy of this stretch of road: far undergrowth and far small things go, textures stay
@@ -142,25 +142,9 @@ def tracks(P,w=.98):
  b.make('Tracks')
 def render(tag=''):
  cull();S.cycles.texture_limit_render='2048';S.cycles.texture_limit='2048'
- gpu();S.render.engine='CYCLES';S.cycles.samples=SPP;S.cycles.use_denoising=True;S.cycles.max_bounces=4;S.cycles.use_adaptive_sampling=True;S.render.use_persistent_data=False;S.render.resolution_x=1600;S.render.resolution_y=1000;S.render.resolution_percentage=PCT;S.render.image_settings.file_format='PNG';S.render.filepath=OUT+'/'+NAME+tag+'.png';os.makedirs(OUT,exist_ok=True);bpy.ops.render.render(write_still=True)
-def dust(pts,r,sw='dust',n=9):
- # one lumpy puff per point: a big core with smaller lumps sunk into it
- b=B()
- for p in pts:
-  k=r*U(.8,1.2);b.ball(p,(k,k,k*.8),sw,12,8)
-  for i in range(n):t=tau*i/n+U(-.2,.2);q=k*U(.35,.62);b.ball(V(p)+V((cos(t)*k*.8,sin(t)*k*.8,k*U(-.3,.55))),q,sw,10,7)
- b.make('Dust',sharp=180)
-def tracks(P,w=.98):
- # two dark tyre marks along a path
- b=B()
- for s_ in(-1,1):
-  q=[]
-  for i,p in enumerate(P):
-   e=(V(P[min(i+1,len(P)-1)])-V(P[max(i-1,0)])).normalized();q.append(on(V(p)+V((-e.y,e.x,0))*s_*w,.012))
-  b.tube(q,[(.15,.01)]*len(q),'dust',6,up=Z)
- b.make('Tracks')
-def render(tag=''):
- cull();S.cycles.texture_limit_render='2048';S.cycles.texture_limit='2048'
+ if 'scene' in ARGS:
+  # only put the scene together. draft.py draws it, so the short part can run alone
+  S.render.resolution_x=1600;S.render.resolution_y=1000;bpy.ops.wm.save_as_mainfile(filepath=ROOT+'/work/scene_%s.blend'%NAME,compress=False);return
  gpu();S.render.engine='CYCLES';S.cycles.samples=SPP;S.cycles.use_denoising=True;S.cycles.max_bounces=4;S.cycles.use_adaptive_sampling=True;S.render.use_persistent_data=False;S.render.resolution_x=1600;S.render.resolution_y=1000;S.render.resolution_percentage=PCT;S.render.image_settings.file_format='PNG';S.render.filepath=OUT+'/'+NAME+tag+'.png';os.makedirs(OUT,exist_ok=True);bpy.ops.render.render(write_still=True)
 def dust(pts,r,sw='dust',n=5):
  b=B()
