@@ -23,7 +23,13 @@ FRAME = int(os.getenv('FRAME', '44'))
 if DRIVER: stretch(3, 430, back=6.6, side=0, up=2.9, look=(12, 0, 1.7))
 else: stretch(3, 430, back=9.6, side=1.2, up=3.5, look=(9, -1.7, 2.8))
 SPOT = CM @ Matrix.Translation((-.80, .13, 2.0)) @ Matrix.Rotation(pi, 4, 'Z')
-for mesh, c in (('Bandleader_Mesh', 'Bandleader_Conga'), ('CongaDrum_Mesh', None), ('CongaDrum_RoofArms', None)): place(piece(CL, mesh, c, FRAME), SPOT)
+for mesh in ('CongaDrum_Mesh', 'CongaDrum_RoofArms'): place(piece(CL, mesh), SPOT)
+# the giant flies ahead of the car, facing it. His drum is 3.4 m above the road, so the road below him stays free
+AHEAD, UP = float(os.getenv('AHEAD', '25')), 3.4
+p_ = road(AHEAD, 0)[0]
+STAGE = facing(p_ + Z * UP, CAM, yaw=0)
+place(piece(CL, 'CongaStage_Mesh'), STAGE)
+place(piece(CL, 'Bandleader_Mesh', 'Bandleader_Conga', FRAME), STAGE @ Matrix.Translation((0, 0, .954)) @ Matrix.Scale(4, 4) @ Matrix.Translation((0, 0, -.584)))
 
 # clips of the line, and where the head is, so the feathers can be stuck into the hair
 look('kip', 'Run', 1)
