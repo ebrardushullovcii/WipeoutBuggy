@@ -6,6 +6,7 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 
 | Package | What | Size |
 |---|---|---:|
+| **`bosses`** | The kite captain, the shark rider and the surfer king, with all their moves | 97 MB |
 | **`dragster-and-surprises/ArtCache`** | The dragster with its ghost, the six small surprises, and the lifeguards who carry off crowd carriers and wrestle bosses | 86 MB |
 | **`newest/ArtCache`** | Tank Topps with his shirts, Clamantha with Mr. Please, Sublet with the three small crabs, Norbert with his buses, the lawnmower, the bumper car, the swan boat, the stretch limo, the bases for slopes, and what merged towers do to big enemies | 476 MB |
 | **`merged-towers/ArtCache`** | All fourteen merged towers, already baked, now with Max Volume's two, the foam hats and the frozen tongues | 771 MB |
@@ -18,27 +19,72 @@ Each package has an `ArtCache` with the folders of `Game/ArtCache`, which Git ig
 | `auntie-ouch/ArtCache` | Auntie Ouch, her children, Big Sister, the beanbag and the hop | 66 MB |
 | `animals/ArtCache` | Vulture, heron, beaver, tumbleweed and gopher, already baked, now with the golden tumbleweed, the start numbers and the beaver's whistle and checklist | 8 MB |
 
-**The latest batch needs `tools.patch`.** All the others only need `next` at `d2b86586` or newer, which has their import lines and the art they read.
+**The bosses need `bosses-import.patch` and `bosses-code.patch`.** `tools.patch` is in `next` since `a2f3446a`, so nobody has to apply it any more. All the others only need `next` at `d2b86586` or newer, which has their import lines and the art they read.
 
 Nothing here starts Blender. The import lines start Unreal.
 
-## The latest batch: dragster, small surprises, lifeguards' moves, Clamantha
+## The newest: kite captain, shark rider and surfer king
 
-**1. Use `next` at `25d04834` or newer.** It has the art of the first three, and the lifeguards' code. **Then merge PR 154 at `48a32dda`:** Clamantha has a new necklace and new XP piles, and the import reads her moves from its `art/bank-tower/moves.json`. **Import "The batch before it" below first,** if it isn't in yet.
+**1. Use `next` at `700377f3` or newer.** What the lifeguards and merged towers do to these three lies in `newest` and `dragster-and-surprises`, so import those two batches below first, if they aren't in yet.
 
 **2. Fetch, copy and patch.** From the top folder of the repo, in PowerShell:
 
 ```
 git fetch origin claude/project-thread-05kvdb
-git archive -o Game\Saved\export.tar FETCH_HEAD game-export/dragster-and-surprises game-export/finale game-export/animals game-export/newest/ArtCache/round/Bank game-export/tools.patch
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/bosses game-export/bosses-import.patch game-export/bosses-code.patch
+tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
+Remove-Item Game\Saved\export.tar
+Copy-Item Game\Saved\bosses\art\* art -Recurse -Force
+git apply --3way Game\Saved\bosses-import.patch
+git apply --3way Game\Saved\bosses-code.patch
+```
+
+The three `.glb` files belong next to their `.blend` files, like those of the first two bosses. Git ignores them there.
+
+**3. Bake and import.** From `Game\Tools`, one after the other. Then build the game for the code:
+
+```
+.\Import-Weapons.ps1 -Step bake
+.\Import-Art.ps1 -Only round -NoBlender
+```
+
+The bake adds bosses who aren't in the crowd yet and leaves everyone else alone.
+
+### What the two patches do
+
+- **`bosses-import.patch`** changes five files in `Game/Tools`. `bake_crowd.py` can add kinds to a crowd that's there already, puts `_LOD1` and `_LOD2` in lighter versions of their own instead of stacking all three, and keeps a second and third picture. The surfer king needs those for his robe and his wave. His wave gets a material of its own, `M_CrowdWater`, with running water like in the finale.
+- **`bosses-code.patch`** is small and **has never been compiled**:
+  - when each attack hits, how long each end lasts, and when it changes to damage step 3, all from the art
+  - the kite captain flies 4.3 m high, comes in from the air, and goes down with his own end
+  - all three are in the F1 menu, on the Round page under "Who to drop in"
+
+### Names for the code
+
+| Who | Looks for damage steps 0 to 3 | Moves in `crowd.json` |
+|---|---|---|
+| `KiteCaptain` | `Captain0` to `Captain3`, each with two lighter versions | `Fly`, `Dash`, `Attack` (`Swoop` in the art), `Fall`, `Crash`, `Stunned` (`Down_Loop`), `Take_Off`, `Entrance`, `Wipeout` |
+| `SharkRider` | `Shark0` to `Shark3`, each with two lighter versions | `Run` (`Swim`), `Dive`, `Pop`, `Attack` (`Bite`), `Stunned`, `Entrance`, `Wipeout` |
+| `SurferKing` | `King0` to `King3`, with `MI_King0`, `MI_King0_robe` and `MI_King0_water` | `Run` (`Ride`), `Entrance`, `Drop`, `Big_Wave`, `Attack`, `Hit`, `Tantrum`, `Wipeout`, `Puddle_Wave`, `Float`, `Cheer` |
+| All three | | `Souvenir`, `Wash`, `Refuse` and `Wrestled`, with their places for hats, foam and globe, and `wrestle` under `towers` |
+
+- **These go round:** `Fly`, `Dash`, `Fall`, `Run`, `Stunned`, `Puddle_Wave`, `Float`, `Cheer`, `Souvenir` and `Wash`.
+- **Their special moves are in the import, but no code plays them yet.** That's the captain's change of road, the shark's dive and pop, and the king's big wave and drops. Their numbers are in `data/boss_moves.csv`. Until then the three come in, move, attack, get hurt and go down.
+- **The surfer king has no lighter versions** in the art, so he always has up to 94,000 triangles.
+
+## The batch before: dragster, small surprises, lifeguards' moves, Clamantha
+
+**1. Use `next` at `700377f3` or newer.** It has the import lines, the art and the lifeguards' code. **Import "The batch before that" below first,** if it isn't in yet.
+
+**2. Fetch, copy and patch.** From the top folder of the repo, in PowerShell:
+
+```
+git fetch origin claude/project-thread-05kvdb
+git archive -o Game\Saved\export.tar FETCH_HEAD game-export/dragster-and-surprises game-export/finale game-export/animals game-export/newest/ArtCache/round/Bank
 tar -xf Game\Saved\export.tar -C Game\Saved --strip-components 1
 Remove-Item Game\Saved\export.tar
 Copy-Item Game\Saved\dragster-and-surprises\ArtCache\*, Game\Saved\animals\ArtCache\* Game\ArtCache -Recurse -Force
 Copy-Item Game\Saved\newest\ArtCache\round\Bank Game\ArtCache\round -Recurse -Force
-git apply --3way Game\Saved\tools.patch
 ```
-
-The patch only changes import scripts in `Game/Tools`. Commit it, so the next export has the same lines.
 
 **3. Bake and import.** From `Game\Tools`, one after the other:
 
@@ -79,9 +125,9 @@ The patch only changes import scripts in `Game/Tools`. Commit it, so the next ex
 - **These clips go round,** everything else plays once: `Horn_Idle`, `Nest_Sway`, `Mirage_Idle`, `Lunch_Chew`, `Lunch_ChewFast`, `Mirage_Stuck`, `Beaver_Point`, `Carried`, `Flying`, `RollLoop`, `DashLoop`, `Rest`. All have 30 frames a second.
 - **Sandwiches and hard hats** lie on the surfers' own bones, like the shirts. Draw them with the surfer's place, clip and frame.
 - **The dragster's springs, shocks, links and `Shaft_R` are turned at rest,** like the limo's. `turn` in `car.json` says how much.
-- **The kite captain, the shark rider and the surfer king** have their `Wrestled` file in the package. It gets baked as soon as their skeletons are in the crowd, and that wasn't tested.
+- **The kite captain, the shark rider and the surfer king** have their `Wrestled` file in the package. It gets baked together with them, see the newest package above.
 
-## The batch before it
+## The batch before that
 
 **1. Use `next` at `d2b86586` or newer.** The import reads moves and weapon places from its `art` folder.
 
@@ -138,7 +184,7 @@ Copy-Item Game\Saved\newest\ArtCache\*, Game\Saved\surprises\ArtCache\*, Game\Sa
 - **Some car parts are turned at rest.** `turn` in `car.json` isn't zero for the swan's `Wing_*` and `WingTip_*` and for the limo's springs, shocks, links and shafts. A part has to start from that turn, or the wings point the wrong way.
 - **Shape keys don't come along,** like for all cars. The limo's flags and tub water have some, so the code has to move those parts itself.
 - **The chest is at size 1** and needs 1.7, like the normal one. Where a hat goes is in `art/tank-hats/places.json`.
-- **The kite captain, the shark rider and the surfer king** get the same new clips as soon as their skeletons are in the crowd. That wasn't tested.
+- **The kite captain, the shark rider and the surfer king** get the same new clips, see the newest package at the top.
 
 # The earlier packages
 
@@ -256,7 +302,7 @@ cd Game\Tools
 
 The moves of Gurgle and Whistler aren't here: the import reads them from `moves.json` in `art`. Glare's moves are in `GlareAct.cpp`.
 
-Made with Blender 5.3.1. The latest batch uses `next` at `25d04834` with `tools.patch`. The batch before it uses the scripts that `next` has since `d2b86586`, and the art of PR 134 at `a97d706b`, 143 at `880bba60`, 145 at `613216bc`, 146 at `519160a8`, 151 at `1eb3ac1e`, 154 at `48a32dda`, 156 at `41e285a0`, 157 at `b674182a`, 158 at `817fadd9`, 160 at `3f8b1a4d`, and 135 at `bd8acda4` for the surprises. The earlier packages were made with `next` at `5be26f86` (1 to 3) and `2e21c4d9` (the others). The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
+Made with Blender 5.3.1. The three bosses use `next` at `700377f3` with `bosses-import.patch`. The batch with the dragster uses `next` at `25d04834` with the lines that are in `next` since `a2f3446a`. The one before that uses the scripts that `next` has since `d2b86586`, and the art of PR 134 at `a97d706b`, 143 at `880bba60`, 145 at `613216bc`, 146 at `519160a8`, 151 at `1eb3ac1e`, 154 at `48a32dda`, 156 at `41e285a0`, 157 at `b674182a`, 158 at `817fadd9`, 160 at `3f8b1a4d`, and 135 at `bd8acda4` for the surprises. The earlier packages were made with `next` at `5be26f86` (1 to 3) and `2e21c4d9` (the others). The chest is from PR 149 at `7efd3700`, the hats from PR 140 at `7b5d7a99`. Max Volume is from PR 137, Auntie Ouch from PR 144, the ten newest enemies from `next`, PRs 127, 128, 130, 141 and 147, with the export lines of PR 108 at `769fe440`.
 
 ## Checked
 
@@ -279,10 +325,13 @@ Everything was loaded back in and compared with its `.blend`:
 - **Bakes:** weapons, crowd, shirts, merged towers and finale all ran through with everything in. The 490 pieces that were there before move exactly as they did, and `props.exr` is 291 x 7,999.
 - **The scripts** in `next` at `d2b86586` have every line that this export was made with.
 
+- **The three bosses:** every damage step and lighter version has the same triangles as in the `.blend`, and at rest every point sits where it does there. In all 27 moves of their own, the joints are at most 13.6 mm off. In the 12 moves with lifeguards and merged towers it's 8.4 mm.
+- **Single points of their skin** are up to 9 cm off on the captain, 5.5 cm on the shark, and 35 cm on the king, who is 17 m tall. The game bends each point with three bones and the art with four. 99 of 100 points are within 3 cm.
+- **The bake with the three bosses:** all other enemies came out the same as before, byte for byte. Both patches were tested on a clean `next` at `700377f3`.
 - **Dragster:** the body and 40 parts match the `.blend` to 0.01 mm, with the same triangles and materials, and so do all seven poses of the umbrella. Its surfboard is at most 2.5 mm off in all clips and its ghost 12 mm, because its clips were made with 24 frames a second and the game plays 30.
 - **Small surprises:** every piece in several frames of every clip, at most 8.8 mm off.
 - **Lifeguards' moves:** the joints of the crowd carrier and the two bosses are at most 6.1 mm off. `GuardMuscle` is up to 7.6 cm off at some points of his skin, because the game bends each point with three bones and not four. With three bones in Blender too, it's 1 mm.
 - **Clamantha again:** all 107 pieces with their lighter versions against the new `.blend`: same size, triangles, UV map, materials and pictures, and every joint sits where it does there. Her loose pieces came out the same as before.
-- **The bakes with the latest batch:** the old pieces of weapons, finale and animals and all old clips of the crowd move exactly as before, besides Tiny's board. `props.exr` is 297 x 7,999. `tools.patch` was tested on a clean `next` at `25d04834`.
+- **The bakes with the dragster's batch:** the old pieces of weapons, finale and animals and all old clips of the crowd move exactly as before, besides Tiny's board. `props.exr` is 297 x 7,999.
 
-**Not checked:** the import in Unreal, and the PowerShell lines on Windows.
+**Not checked:** the import in Unreal, `bosses-code.patch` in a compiler, and the PowerShell lines on Windows.
