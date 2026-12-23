@@ -357,7 +357,7 @@ bool FFreshBosses::SeesLine(const FSurfer& S, FMind& M) const
 	if (Line.Size() < Long || B.When - A.When > Long / 100.f / Fast * 1.4f) return false;
 	const FVector2f U = Line.GetSafeNormal();
 	for (int32 k = i; k < Trail.Num(); ++k) { const FVector2f D = Trail[k].At - A.At; if (FMath::Abs(D.X * U.Y - D.Y * U.X) > 90.f) return false; } // a curve is no line
-	const FVector2f F = Forward(S), Beak = S.Flat() + F * 600.f;
+	const FVector2f F = Forward(S), Beak = S.Flat() + F * 710.f;
 	for (float K = 0.f; K <= 1.f; K += .125f)
 	{
 		const FVector2f P = A.At + Line * K;
@@ -413,7 +413,7 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 			{
 				const FVector2f Way = (-F).GetRotated((i - (Count - 1) * .5f) * 50.f + Dice.FRandRange(-25.f, 25.f));
 				const float Far = Dice.FRandRange(.5f, 1.f) * N(TEXT("EggRolls"), 16.f), V = FMath::Sqrt(2.f * 300.f * Far * 100.f); // held back by 3 m/s2
-				const FVector2f P = S.Flat() + Way * 350.f;
+				const FVector2f P = S.Flat() - F * 490.f; // where it comes out of her
 				Eggs.Add({ FVector(P.X, P.Y, Crowd->Ground(P, S.Pos.Z + 200.f)), FVector(Way.X * V, Way.Y * V, 0), Now() + N(TEXT("EggHatches"), 9.f), S.Road, S.Along, HealthForOthers(S), S.Hits });
 			}
 			Round->Noise("BrendaLay", S.Pos);
@@ -1047,7 +1047,7 @@ void FFreshBosses::DrawFights()
 		const float Tired = FMath::Clamp(3.f - (float)(E.Hatches - T), 0.f, 3.f) / 3.f; // it wobbles before it opens
 		const FVector Way = E.Vel.IsNearlyZero(5.) ? FVector::ForwardVector : E.Vel.GetSafeNormal2D();
 		const FQuat Turn = FQuat(FVector(-Way.Y, Way.X, 0), E.Turned) * FQuat(FVector::ForwardVector, FMath::Sin((float)T * 26.f) * .22f * Tired);
-		Show(Tired > 0.f ? "Brenda_Egg_Cracked" : "Brenda_Egg", E.At + FVector(0, 0, 80), Turn, 1.f, 85.f, EggWhite);
+		Show(Tired > 0.f ? "Brenda_Egg_Cracked" : "Brenda_Egg", E.At + FVector(0, 0, 90), Turn, 1.f, 85.f, EggWhite);
 	}
 	for (const FLitter& L : Litter)
 		Show(L.Piece, L.At + FVector(0, 0, 3), FPropArt::Facing(L.Yaw), FMath::Clamp((float)(L.Until - T) * 2.f, .01f, 1.f), L.Radius, L.Color, true);
@@ -1092,6 +1092,8 @@ void FFreshBosses::DrawFights()
 		const FSurfer* S = ById(P.Key);
 		if (!S) continue;
 		const FMind& M = P.Value;
+		// The farmer's judge takes her rosette. From frame 60 on he has it and she doesn't, so he runs exactly with her last clip.
+		if (M.Who == EFreshBoss::Hen && S->bDead && bArt && Art.Has("Brenda_Judge", "Judge")) Art.Put("Brenda_Judge", FTransform(FPropArt::Facing(S->Yaw), S->Pos, FVector(S->Size)), "Judge", S->MoodTime);
 		if (M.Who == EFreshBoss::Hen && !S->bDead)
 		{
 			if (M.Does == "Stare_In" || M.Does == "Stare_Loop")

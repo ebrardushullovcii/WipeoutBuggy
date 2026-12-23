@@ -383,13 +383,25 @@ void FFreshBosses::After(float Dt)
 		const FFreshKind& Kind = *KindFor(M.Who);
 		if (M.Does != "Beaten")
 		{
-			M.Does = "Beaten"; M.MarkShare = 0.f; M.Rolls = 0.f; M.From = S->Pos; M.To = FVector(Forward(*S).X, Forward(*S).Y, 0);
+			M.Does = "Beaten"; M.Count = 0; M.MarkShare = 0.f; M.Rolls = 0.f; M.From = S->Pos; M.To = FVector(Forward(*S).X, Forward(*S).Y, 0);
 			Round->Noise(Kind.Beaten, S->Pos);
 			Hushed.RemoveAll([](const FQuiet& Q) { return Q.bCase; });
 			if (WaitersTo == S->Id) { Crowd->StopAttracting(WaitersCall); WaitersCall = 0; WaitersDue = 0; }
 		}
 		const float F = S->MoodTime * 30.f;
-		S->Model = F < Kind.Breaks ? (M.Who == EFreshBoss::Baggage ? 2 : M.Stage) : 3;
+		// Frames count from 1, and the beaten one shows on exactly that frame.
+		S->Model = F < Kind.Breaks - (M.Who == EFreshBoss::Mouse ? 0.f : 1.f) ? (M.Who == EFreshBoss::Baggage ? 2 : M.Stage) : 3;
+		// A cloud of feathers when she loses hers, and another one when she faints.
+		if (M.Who == EFreshBoss::Hen && M.Count < 2 && F >= (M.Count ? 91.f : 58.f))
+		{
+			++M.Count;
+			Round->FoamPuff(S->Pos + FVector(0, 0, M.Count > 1 ? 150 : 600), 3.f);
+			for (int32 i = 0; i < 6; ++i)
+			{
+				const FVector2f At = S->Flat() + FVector2f(Dice.FRandRange(350.f, 900.f), 0).GetRotated(Dice.FRandRange(0.f, 360.f));
+				Litter.Add({ "Brenda_Feather", FVector(At.X, At.Y, Crowd->Ground(At, S->Pos.Z + 200.f)), Dice.FRandRange(0.f, 360.f), Now(), Now() + 10., 40.f, FLinearColor(.95f, .88f, .75f) });
+			}
+		}
 		if (M.Who != EFreshBoss::Mouse || F < 64.f) continue;
 		// She leaves like a balloon: loops across the sky, smaller and smaller. Then a small mouse in a big suit falls into the dust.
 		const float K = FMath::Clamp((F - 64.f) / (Kind.Breaks - 64.f), 0.f, 1.f);
