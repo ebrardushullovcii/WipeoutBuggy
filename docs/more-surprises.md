@@ -177,9 +177,4 @@ PlugholeBurps,The Plughole burps,Dam,5,13,15,6,8,4,0.5,170,238,False,Lost things
 
 ## The next maps
 
-The owner wants more maps later, [after the first three are finished](decisions.md). Two suggestions, so nobody starts with a blank page:
-
-1. **UNSINKABLE 7, a cruise ship.** The dam's flood has carried the biggest ferry of all out to sea, with your tank bolted to the pool deck. **The landmark** is the ship itself. **The twist: the deck tilts.** Every few minutes a wave leans the whole ship over, and everything slides: cars, crowds, loungers, the golf ball from the pool bar. Surfers arrive over the railing from both sides, so you never defend just one end. In the game it's enough to lean gravity and turn the sea and the sky, the map itself doesn't move. It follows right after the dam, and the dam's ferries are already called UNSINKABLE.
-2. **A ski resort.** The surfers have found out that snow is only cold water. **The landmark** is a ski jump with your tank at the bottom of it. **The twist: they come downhill.** They race toward you on their boards, much faster than on foot, and ride the lifts back up over your towers. **Land hard enough on the big slope and you start an avalanche** that sweeps it clean once per wave.
-
-The ship first. It needs less new ground, and its twist works from the first second.
+The owner wants more maps later, [after the first three are finished](decisions.md). There's now a plan for five of them, a cruise ship first, with a page and a plan picture each: [next-maps.md](next-maps.md). It's a suggestion, too.
