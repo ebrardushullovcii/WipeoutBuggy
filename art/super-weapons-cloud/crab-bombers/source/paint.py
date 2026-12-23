@@ -127,4 +127,10 @@ fit(224,60,190,44,'TOO FAST','fff4d8',5);scuffs(90,16);stamp('deck',.3,0,3)
 canvas('sock','f8413a',k=2);[rect(i*64,0,i*64+32,128,'fff4d8') for i in range(4)];stamp('sock',.8,0,5)
 # ---- the eye of the others
 exec(t[t.index("def eye(n,iris="):t.index("canvas('five'")])
+# ---- plates of the big karts, painted last so everything above keeps its exact strokes
+for n,a_,e_,t_,c_,o_ in(('muscle','0b1b30','ffc21c','MUSCLE CAR','ff9a1f',0),('honk','fff4d8','f8413a','HONK HONK!','0b1b30',0),('there','ffc21c','0b1b30','ARE WE THERE YET?','0b1b30',0),('heavy','12a99b','fff4d8','NOT TOO HEAVY','fff4d8',7)):
+ canvas(n,a_,k=2);rect(0,0,512,9,e_);rect(0,87,512,96,e_);fit(256,45,440 if n!='there' else 470,64,t_,c_,o_)
+ if n=='heavy':
+  for x in(26,486):poly(starpts(x,48,20),'ffc21c')
+ scuffs(90,16);stamp(n,.36)
 atlas.save(D_+'/maps/Crab_Paint.png');orm.resize((2048,2048),Image.Resampling.LANCZOS).save(D_+'/maps/Crab_ORM.png')

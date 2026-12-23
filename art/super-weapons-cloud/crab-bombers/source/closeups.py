@@ -6,9 +6,9 @@ R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));A=sys.argv[sys.arg
 CB,SC=R+'/crab-bombers.blend',R+'/surfer-crab.blend'
 # name: file, [(rig, meshes, clip, frame, (x, y, z, turn))], (azimuth, height angle, distance), aim, lens, floor
 SHOTS={
- 'bomber':(CB,[('CrabBomber_Rig',('CrabBomber_Mesh','CrabBomber_Tips'),'Bomber_Fly',7,(0,0,0,0))],(26,3,18.5),(.1,-.4,.25),62,None),
- 'pilot':(CB,[('CrabBomber_Rig',('CrabBomber_Mesh',),'Bomber_Fly',9,(0,0,0,0))],(-24,5,13),(-.1,-1.2,1.85),75,None),
- 'snack':(CB,[('CrabBomber_Rig',('CrabBomber_Mesh',),'Bomber_Snack',17,(0,0,0,0))],(32,4,17),(0,-.6,1.2),62,None),
+ 'bomber':(CB,[('CrabBomber_Rig',('CrabBomber_Mesh','CrabBomber_Tips'),'Bomber_Fly',16,(0,0,0,0))],(26,3,20.5),(.1,-.4,.75),62,None),
+ 'pilot':(CB,[('CrabBomber_Rig',('CrabBomber_Mesh',),'Bomber_Fly',9,(0,0,0,0))],(-24,5,15),(-.1,-1.2,2.2),75,None),
+ 'snack':(CB,[('CrabBomber_Rig',('CrabBomber_Mesh',),'Bomber_Snack',15,(0,0,0,0))],(24,4,18),(0,-.6,1.3),62,None),
  'jump':(CB,[('CrabBomb_Rig',('CrabBomb_Mesh',),'Bomb_Fall',5,(0,0,0,0))],(18,-6,9.5),(0,0,1.35),68,None),
  'landing':(CB,[('CrabBomb_Rig',('CrabBomb_Mesh',),'Bomb_Land',5,(0,0,0,0))],(16,13,16),(0,0,1.95),62,0),
  'pit-stop':(CB,[('CrabBomb_Rig',('CrabBomb_Mesh',),'Bomb_Land',42,(0,0,0,0))],(16,15,16),(0,0,1.15),62,0),
