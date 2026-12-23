@@ -50,24 +50,24 @@ Motorcycle_Engine_8,Motorcycle,Engine,8,700,Picks up speed 12% faster
 Motorcycle_Engine_9,Motorcycle,Engine,9,840,Boost lasts 4 to 4.7 seconds
 Motorcycle_Engine_10,Motorcycle,Engine,10,1000,A bit more of everything. Top speed 86 to 90 km/h
 Motorcycle_Suspension_1,Motorcycle,Suspension,1,40,Bounces less and grips sooner after a landing
-Motorcycle_Suspension_2,Motorcycle,Suspension,2,80,Tricks and jumps fill 17% more boost
+Motorcycle_Suspension_2,Motorcycle,Suspension,2,80,Tricks and jumps fill 10% more boost
 Motorcycle_Suspension_3,Motorcycle,Suspension,3,120,Bounces less and grips sooner after a landing
-Motorcycle_Suspension_4,Motorcycle,Suspension,4,170,Tricks and jumps fill 14% more boost
+Motorcycle_Suspension_4,Motorcycle,Suspension,4,170,Tricks and jumps fill 9% more boost
 Motorcycle_Suspension_5,Motorcycle,Suspension,5,220,Bounces less and grips sooner after a landing
-Motorcycle_Suspension_6,Motorcycle,Suspension,6,280,Tricks and jumps fill 15% more boost
+Motorcycle_Suspension_6,Motorcycle,Suspension,6,280,Tricks and jumps fill 11% more boost
 Motorcycle_Suspension_7,Motorcycle,Suspension,7,350,Bounces less and grips sooner after a landing
 Motorcycle_Suspension_8,Motorcycle,Suspension,8,420,Jumps go 10% higher and farther
-Motorcycle_Suspension_9,Motorcycle,Suspension,9,500,Tricks and jumps fill 17% more boost
+Motorcycle_Suspension_9,Motorcycle,Suspension,9,500,Tricks and jumps fill 10% more boost
 Motorcycle_Suspension_10,Motorcycle,Suspension,10,600,Jumps go 9% higher and farther
 Motorcycle_Tires_1,Motorcycle,Tires,1,40,Faster and more grip on sand mud and water
-Motorcycle_Tires_2,Motorcycle,Tires,2,80,Drifting fills 17% more boost
-Motorcycle_Tires_3,Motorcycle,Tires,3,120,Drifting fills 14% more boost
+Motorcycle_Tires_2,Motorcycle,Tires,2,80,Drifting fills 13% more boost
+Motorcycle_Tires_3,Motorcycle,Tires,3,120,Drifting fills 11% more boost
 Motorcycle_Tires_4,Motorcycle,Tires,4,170,Faster and more grip on sand mud and water
-Motorcycle_Tires_5,Motorcycle,Tires,5,220,Drifting fills 16% more boost
+Motorcycle_Tires_5,Motorcycle,Tires,5,220,Drifting fills 10% more boost
 Motorcycle_Tires_6,Motorcycle,Tires,6,280,Faster and more grip on sand mud and water
 Motorcycle_Tires_7,Motorcycle,Tires,7,350,Faster and more grip on sand mud and water
 Motorcycle_Tires_8,Motorcycle,Tires,8,420,Brakes 18% harder
-Motorcycle_Tires_9,Motorcycle,Tires,9,500,Drifting fills 14% more boost
+Motorcycle_Tires_9,Motorcycle,Tires,9,500,Drifting fills 9% more boost
 Motorcycle_Tires_10,Motorcycle,Tires,10,600,Corners with 10% more grip
 Motorcycle_Armor_1,Motorcycle,Armor,1,60,Car health 75 to 81
 Motorcycle_Armor_2,Motorcycle,Armor,2,130,Ramming hurts 25% more

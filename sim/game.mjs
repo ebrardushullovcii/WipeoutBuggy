@@ -9,7 +9,6 @@ export const GUESS = {
   jumpSpeed: 15.8,     // average speed of a fully upgraded buggy, m/s
   airSeconds: 1.1,     // its average jump
   smallHop: 0.45,      // the shortest jump. Most are little longer than this and a few are much longer
-  flipSeconds: 1.9,    // one full turn, from the game plan
   driftSeconds: 2.8,   // an average drift
   cornerDrift: 0.35,   // drifting on the way somewhere, compared with circling a crowd
   tornadoDrift: 2,     // seconds in one drift, a bit over half a circle, that set off a Drift weapon
@@ -74,7 +73,7 @@ export class Round {
   }
   // Average speed on this ground. Boost is only slowed half as much by the ground, as in the game.
   carSpeed(ground = 'Dirt') { const c = this.car, k = this.surfaces[ground].TopSpeed, v = (c.boosting ? c.base.BoostSpeed*(1 + k)/2 : c.top*k) * GUESS.cruise; return c.drift > 0 ? Math.min(v, TUNING.DriftHoldSpeed*c.top/TUNING.TopSpeed*(1 + k)/2) : v; }
-  // Boost only comes from clean landings and from drifting, with the rewards the game uses.
+  // Boost only comes from clean landings and from drifting, with the rewards the game uses. Holding the gas flips the car by itself on every jump that is long enough.
   addBoost(x) { const c = this.car; c.bar = Math.min(1, c.bar + x*(1 + c.s.BoostRefill)); }
   boostAndDrift(far) {
     const c = this.car, st = this.stats, has = p => Object.keys(c.weapons).some(w => this.d.weapon[w].Trigger === p), air = this.airborne();
@@ -84,8 +83,8 @@ export class Round {
     else if (!air && c.v > 6) { const share = has('Drift') ? Math.max(0.55, this.habit.drift) : this.habit.drift; if (this.rand() < (c.circling && far < 12 ? 1 : GUESS.cornerDrift)*share/(1 - share)*DT/GUESS.driftSeconds) { c.drift = DT; c.driftEnd = this.t + GUESS.driftSeconds*(0.6 + 0.8*this.rand()); } }
   }
   land(air) {
-    const c = this.car, s = this.skill(), T = TUNING, turns = Math.floor((air - 0.2)/GUESS.flipSeconds), tries = this.habit.big > 1 ? 0.95 : 0.35 + 0.5*s; let got = 0;
-    if (turns > 0 && this.rand() < tries) { if (this.rand() > 0.55 + 0.4*s) return; this.stats.flips += turns; got = turns*T.FlipReward*turns**(T.ComboPower - 1); }
+    const c = this.car, s = this.skill(), T = TUNING, turns = air < T.FlipMinAir ? 0 : Math.max(1, Math.floor((air - 0.2)*T.FlipRate*1.45/6.283)), tries = this.habit.big > 1 ? 0.98 : 0.65 + 0.3*s; let got = 0;
+    if (turns > 0 && this.rand() < tries) { if (this.rand() > 0.85 + 0.12*s) return; this.stats.flips += turns; got = turns*T.FlipReward*turns**(T.ComboPower - 1); }
     if (air > 0.7) got += T.AirReward*air; this.addBoost(got*c.base.TrickBoost);
   }
   // ---------- enemies ----------
