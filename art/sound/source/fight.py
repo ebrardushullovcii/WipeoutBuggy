@@ -402,6 +402,13 @@ EVOLVED = {
     "walkies": _evolved(["fluffy_loop"], [("fluffy_lead", 1.1, 1), ("fluffy_bark", 2.2, 1)], [("fluffy_appear", 9, 1), ("fluffy_shake", 9, 1)]),
     "sticky ball": _evolved(["sticky_loop"], [("sticky_stick", .4, 1)], [("sticky_full", 5, 1), ("sticky_burst", 5, 1)]),
     "dizzy board": _evolved(["dizzy_loop"], [("dizzy_blown", .7, 2)], [("dizzy_unfold", 2.4, 1), ("dizzy_sick", 2.4, 1)])}
+EVOLVED.update({
+    "gulp": _evolved(often=[("gulp_swallow", 1.1, 2)], rare=[("gulp_burp", 6, 1)]),
+    "loose screws": _evolved(["loose_roll_loop", "saw_loop"], [("saw_hit", .4, 1)], [("loose_let_go", 3, 2), ("loose_turn", 3, 2), ("loose_clip_on", 3, 2)]),
+    "conga line": _evolved(["conga_loop"], rare=[("conga_ends", 9, 1)]),
+    "wall of sound": _evolved(often=[("wall_beat", .75, 1), ("wall_hop", .75, 2)], rare=[("wall_rises", 7, 2), ("wall_sinks", 7, 2)]),
+    "nest egg": _evolved(["duck_march_loop"], [("egg_drops", 1.6, 2), ("egg_hatches", 1.6, 2), ("duck_boom", 1.0, 2)], [("egg_sergeant", 3.3, 1)]),
+    "bubble wrap": _evolved(often=[("wrap_hit", 1.2, 1), ("bubble_blow", 2.1, 1)], rare=[("wrap_grows", 9, 1), ("wrap_bursts", 9, 1)])})
 for _n, _f in EVOLVED.items(): _f.family = _n
 
 
@@ -489,7 +496,8 @@ if __name__ == "__main__":
     combos += [tuple(supers[k:k + 2]) + tuple(r.choice(normal, 4, replace=False)) for k in range(0, len(supers), 2)]      # two super weapons and four normal ones
     combos += [("personal wave", "UFO", "drain", "seagulls", "crab crew", "tornado"), NEW[:6], NEW[2:], ("inflatable flamingo", "saw wheels", "ghost cars", "roof tower", "kraken", "dance floor")]
     e = list(EVOLVED)                                              # six evolved ones, and evolved ones next to normal ones and super weapons
-    combos += [tuple(e[:6]), tuple(e[4:]), tuple(e[::2]) + ("shark pack",), tuple(e[1::2]) + ("storm grid",)]
+    combos += [tuple(e[:6]), tuple(e[4:10]), tuple(e[:10:2]) + ("shark pack",), tuple(e[1:10:2]) + ("storm grid",)]
+    combos += [tuple(e[10:]), ("gulp", "nest egg", "wall of sound", "dizzy board", "kraken", "crab bombers"), ("loose screws", "conga line", "bubble wrap", "frying pan", "whale", "seagulls")]
     part = os.environ.get("PART")                                  # PART=0/3: only every third set, to run several at once
     want = sys.argv[1:]                                            # only sets with these
     combos = [c for c in combos if not want or any(w in n for w in want for n in c)]

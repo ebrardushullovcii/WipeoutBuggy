@@ -3,14 +3,47 @@
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/PackageName.h"
 #include "PhysicsEngine/BodySetup.h"
+#include "PuffField.h"
 #include "Sea.h"
+#include "UObject/Package.h"
 
 ADriveMap::ADriveMap()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+}
+
+static const ADriveMap* MapOf(const UWorld* World)
+{
+	if (World) for (TActorIterator<ADriveMap> It(World); It; ++It) return *It;
+	return nullptr;
+}
+
+FName ADriveMap::NameOf(const UWorld* World) { const ADriveMap* M = MapOf(World); return M ? M->MapName : FName("Coast"); }
+double ADriveMap::WaterAt(const UWorld* World) { const ADriveMap* M = MapOf(World); return M ? M->WaterLevel : 0.; }
+bool ADriveMap::IsDesert(const UWorld* World) { const ADriveMap* M = MapOf(World); return M && M->bDesert; }
+
+static FString LevelOf(FName Map) { return TEXT("/Game/Maps/") + Map.ToString(); }
+bool ADriveMap::Exists(FName Map)
+{
+	// Menus ask this every frame, and levels don't come and go while the game runs.
+	static TMap<FName, bool> Known;
+	const bool* Had = Known.Find(Map);
+	return Had ? *Had : Known.Add(Map, !Map.IsNone() && FPackageName::DoesPackageExist(LevelOf(Map)));
+}
+
+bool ADriveMap::Travel(const UWorld* World, FName Map, bool bPlay)
+{
+	// By the level itself, because a race level isn't any of the maps.
+	if (!World || !Exists(Map) || UWorld::RemovePIEPrefix(World->GetOutermost()->GetName()) == LevelOf(Map)) return false;
+	bComeToPlay = bPlay;
+	UGameplayStatics::SetGamePaused(World, false);
+	UGameplayStatics::OpenLevel(World, FName(*LevelOf(Map)));
+	return true;
 }
 
 AGeyser::AGeyser()
@@ -19,11 +52,46 @@ AGeyser::AGeyser()
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
 }
 
+FVector AGeyser::LaunchFor(const ABuggyPawn* Car) const
+{
+	if (Seconds <= 0.f || !Car) return Launch;
+	// The F1 menu and the jump upgrade change how fast a car falls, so this is worked out for every shot.
+	FVector Way = Target - Car->GetActorLocation();
+	Way.Z += 80.;
+	Way /= Seconds;
+	Way.Z += 0.5 * Car->Tuning().Gravity * 100. * Seconds;
+	return Way;
+}
+
+void AGeyser::Puff(int32 Count, float Power)
+{
+	if (!Smoke) return;
+	const FVector Out = Launch.GetSafeNormal();
+	for (int32 i = 0; i < Count; ++i)
+	{
+		FPuff P;
+		P.Pos = Muzzle + FMath::VRand() * 130.f * Power;
+		P.Vel = Out * FMath::FRandRange(150.f, 1500.f) * Power + FMath::VRand() * 420.f * Power + FVector(0, 0, 90);
+		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+		P.Color = FMath::Lerp(FLinearColor(.80f, .66f, .52f), FLinearColor(.95f, .90f, .82f), FMath::FRand());
+		P.Size = FMath::FRandRange(70.f, 190.f) * Power; P.Grow = 2.4f; P.Life = FMath::FRandRange(0.7f, 2.2f) * FMath::Sqrt(Power);
+		P.Gravity = -70.f; P.Drag = 1.9f; P.Solid = 0.8f;
+		Smoke->Add(P);
+	}
+}
+
 void AGeyser::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	Cooldown -= Dt;
 	Burst = FMath::Max(Burst - Dt * 0.9f, 0.f);
+	if (Seconds > 0.f)
+	{
+		if (!Smoke) { Smoke = NewObject<UPuffField>(this); Smoke->SetupAttachment(RootComponent); Smoke->RegisterComponent(); }
+		Smoke->Advance(Dt);
+		// It smokes a little while it waits for the next passenger.
+		for (Debt += Dt * 2.5f; Debt >= 1.f; Debt -= 1.f) Puff(1, 0.45f);
+	}
 	// Bubbles and small jets show where it is, then it lets go.
 	if (!Sea) Sea = ASea::Get(GetWorld());
 	const float Time = GetWorld()->GetTimeSeconds();
@@ -42,7 +110,8 @@ void AGeyser::Tick(float Dt)
 	{
 		Cooldown = 1.5f;
 		Burst = 1.f;
-		Car->LaunchFrom(Launch, GetActorLocation());
+		Car->LaunchFrom(LaunchFor(Car), GetActorLocation());
+		if (Seconds > 0.f) Puff(70, 1.6f);
 	}
 }
 

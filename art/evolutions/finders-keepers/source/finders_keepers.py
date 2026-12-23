@@ -88,10 +88,17 @@ def thief():
     return rig
 
 
-def boards(rig):
-    """The surfers' own boards, cut out of the finished crowd. One per look, at three distances."""
+def hold(me):
+    """The other maps' boards are narrower in the middle, where the hand goes. So measure the edge right under the claws and move it into them."""
+    cut = [a.lerp(b, (x - a.x) / (b.x - a.x)) for a, b in ([me.vertices[i].co for i in e.vertices] for e in me.edges) for x in (-.13, .13) if (a.x - x) * (b.x - x) < 0]
+    top = max(p.z for p in cut); y = [p.y for p in cut if p.z > top - .05]
+    return V((0, .010 - (min(y) + max(y)) / 2, -.520 - top))
+
+
+def boards(rig, crowd='crowd/surfer-crowd'):
+    """The surfers' own boards, cut out of a finished crowd. One per look, at three distances."""
     names = ['surfer-%s_LOD%d' % (l, n) for l in LOOKS for n in range(3)]
-    with D.libraries.load(os.path.join(ART, 'surfers', 'crowd', 'surfer-crowd.blend')) as (a, b_): b_.objects = list(names)
+    with D.libraries.load(os.path.join(ART, 'surfers', crowd + '.blend')) as (a, b_): b_.objects = list(names)
     out = []
     for name, o in zip(names, b_.objects):
         look, n = name[7:-5], int(name[-1]); COL.objects.link(o); o.parent = None; o.matrix_world = I4.copy(); me = o.data; g = o.vertex_groups['board'].index
@@ -102,6 +109,7 @@ def boards(rig):
         P = [v.co for v in me.vertices]; x0, x1 = min(p.x for p in P), max(p.x for p in P); ys = sorted(p.y for p in P); y = ys[len(ys) // 3]
         # lengthwise becomes sideways, and the upper edge lies in the claws
         me.transform(Matrix.Translation(GRIP - Z * (.012 + (x1 - x0) / 2)) @ Euler((0, pi / 2, 0)).to_matrix().to_4x4() @ Matrix.Translation(-V(((x0 + x1) / 2, y + .02, 1.085))))
+        if crowd != 'crowd/surfer-crowd': me.transform(Matrix.Translation(hold(me)))
         me.uv_layers[0].name = 'UVMap'; o.vertex_groups.clear(); o.vertex_groups.new(name='cargo').add(range(len(me.vertices)), 1, 'REPLACE')
         o.shape_key_clear() if me.shape_keys else None
         o.name = me.name = 'Loot_%s' % look.title() + ('_LOD%d' % n if n else ''); o.parent = rig; o.modifiers.new('Rig', 'ARMATURE').object = rig
