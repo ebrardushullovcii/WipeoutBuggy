@@ -65,7 +65,7 @@ Everything shares one material with one colour picture and one roughness/metal p
 
 ## Weak spots
 
-- The leader has about 30% more triangles than the coast's at LOD0 and 26% more at LOD1. Step 2 has about 45% more at both.
+- The leader has about 30% more triangles than the coast's at LOD0 and 26% more at LOD1. Step 2 has 43% more at LOD0 and 52% more at LOD1.
 - When the chest puts out its tongue, it comes close to the chandelier's candles.
 - June keeps her hat, so the rooster of her weather vane pokes out of the top of the dustbin. That is on purpose.
 - Duster handles are stiff. They go into the ground when a tough surfer lies on his back.
