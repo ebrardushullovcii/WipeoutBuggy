@@ -92,14 +92,14 @@ public:
 	virtual float Long(float Seconds) const { return Seconds; }
 
 protected:
-	explicit FNewCarTrick(FName InCar) : Car(InCar) {}
+	explicit FNewCarTrick(FName Car) : Owner(Car) {}
 	/** From the table, for the car it belongs to, whichever car is trying it out. */
-	float Num(const TCHAR* Column) const { return FNewCars::Num(Car, Column); }
+	float Num(const TCHAR* Column) const { return FNewCars::Num(Owner, Column); }
 	float Hits(const FSurfer& S) const;
 	/** Hits everybody once per use. False when this one has had it. */
 	static bool Once(const ARoundGame& Round, FSurfer& S);
-	const FName Car;
+	const FName Owner;
 	/** Seconds since it started, and how long it takes this time. */
-	float T = 0.f, Whole = 1.f;
+	float Since = 0.f, Whole = 1.f;
 	friend class FCarTrick;
 };

@@ -91,14 +91,14 @@ What every tier looks like is in [tower-designs.md](tower-designs.md).
 
 ## B · Cars
 
-Each car gets one trick on its own button, a bonus for towers and a favorite ground. On its favorite ground, flips and drifts fill 40% more boost. Speed and grip stay exactly as you approved them.
+Each car gets one trick on its own button, a bonus for towers and a favorite ground. On its favorite ground, flips and drifts fill 40% more boost. For the monster truck only jumps and flips count, and for the tow truck only drifts, but those fill 60% more: rock and mud are almost nowhere on the maps, so both got a ground that is, and still don't feel like the others. Speed and grip stay exactly as you approved them.
 
 | | Car | Trick | Tower bonus | Favorite ground |
 |---|---|---|---|---|
-| **B1** | Tow truck | **Hammer throw:** spins on the spot with everyone on its chain, then lets go | **Tows a tower to another square,** upgrades and all | Rock |
+| **B1** | Tow truck | **Hammer throw:** spins on the spot with everyone on its chain, then lets go | **Tows a tower to another square,** upgrades and all | Dirt roads, for drifts |
 | **B2** | Buggy | **Crowd surfing:** puts its roof surfboard under the wheels and rides over everyone's heads | Good neighbor: towers near it fill their own bar 25% faster | Grass |
 | **B3** | Ice cream truck | **Dropped scoop:** surfers fight over a giant scoop until it bursts | Queue here: surfers waiting for ice cream take 25% more damage from towers | Sand |
-| **B4** | Monster truck | **Belly flop:** slams down out of a jump and leaves a crater | Bodyguard: towers near it take half the damage | Mud |
+| **B4** | Monster truck | **Belly flop:** slams down out of a jump and leaves a crater | Bodyguard: towers near it take half the damage | Sand, for jumps |
 | **B5** | Motorcycle | **Wheelie:** weapons fire 50% faster while you balance. Hold it too long and you fall on your back | Pizza delivery: race past a tower and it fires faster for 6 seconds | Dirt roads |
 
 ## C · Merged towers

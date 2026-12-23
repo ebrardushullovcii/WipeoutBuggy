@@ -118,7 +118,7 @@ public:
 		const double Now = C.Clock();
 		Stripes.RemoveAll([Now](const FStripe& S) { return S.Until < Now; });
 		// ---- through the machine: a quarter of a second to get in, and then they wait for their turn at the chute
-		const FVector At = Car->GetActorLocation(), Foot = FootOf(*Car);
+		const FVector Foot = FootOf(*Car);
 		const FVector2f Nose = NoseOf(*Car);
 		const FVector Under = Foot + Up(Nose * Car->Model().Box.X * .5f, 20.f);
 		bool bWaiting = false;
@@ -456,7 +456,7 @@ public:
 		using namespace NewCarTricks;
 		ABuggyPawn& Car = *Round.Car();
 		if (bTurned) { Car.SetPace(FMath::Max(Car.Tuning().BoostTopSpeed / FMath::Max(Car.Tuning().TopSpeed * Car.GetState().GroundPace, 1.f), 1.f)); return; }
-		const float Stops = FMath::Max(FNewCars::ParasolStop, .1f), A = T / Stops;
+		const float Stops = FMath::Max(FNewCars::ParasolStop, .1f), A = Since / Stops;
 		FNewCarMoves::Get().bInsideOut = A > .45f;
 		if (A < 1.f || Car.GetState().GroundedWheels < 2)
 		{
@@ -529,9 +529,9 @@ public:
 		if (Points.Num() < 2) return;
 		ACrowd& C = *Round.Crowd();
 		const double Now = C.Clock();
-		const float Long1 = float(Points.Num() - 1), Rolls = FMath::Min(.9f, Whole * .3f), Head = Long1 * Soft(T / FMath::Min(.6f, Whole * .25f));
+		const float Long1 = float(Points.Num() - 1), Rolls = FMath::Min(.9f, Whole * .3f), Head = Long1 * Soft(Since / FMath::Min(.6f, Whole * .25f));
 		const float Before = Tail;
-		Tail = Long1 * FMath::Square(FMath::Clamp((T - (Whole - Rolls)) / Rolls, 0.f, 1.f));
+		Tail = Long1 * FMath::Square(FMath::Clamp((Since - (Whole - Rolls)) / Rolls, 0.f, 1.f));
 		if (Before <= 0.f && Tail > 0.f) Round.Noise("CarpetRolls", Points[0]);
 		FNewCarMoves::Get().Roll = 1.f - Head / Long1;
 
@@ -551,7 +551,7 @@ public:
 			if (!IsFree(C, *S)) continue;
 			if (Tail > 0.f && Along < Tail + .8f)
 			{
-				if (C.Hold(*S, Whole - T + 1.f, ESurferClip::Juggled, true)) { S->TrickUse = Round.Trick.Used; Inside.Add(S->Id); Round.Noise("CarpetGrabs", S->Pos); }
+				if (C.Hold(*S, Whole - Since + 1.f, ESurferClip::Juggled, true)) { S->TrickUse = Round.Trick.Used; Inside.Add(S->Id); Round.Noise("CarpetGrabs", S->Pos); }
 				continue;
 			}
 			C.Stop(*S, .35f, false, INDEX_NONE, true);
@@ -593,7 +593,7 @@ public:
 	{
 		using namespace NewCarTricks;
 		if (Points.Num() < 2) return;
-		const float Long1 = float(Points.Num() - 1), Head = Long1 * Soft(T / FMath::Min(.6f, Whole * .25f));
+		const float Long1 = float(Points.Num() - 1), Head = Long1 * Soft(Since / FMath::Min(.6f, Whole * .25f));
 		for (int32 i = 0; i + 1 < Points.Num(); ++i)
 		{
 			// Each piece is one metre and follows the ground, so it bends over bumps.
