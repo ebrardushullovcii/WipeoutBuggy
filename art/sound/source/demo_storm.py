@@ -182,7 +182,7 @@ def tide():
     P("storm tide", "barry_deflates", 46.2, -.3, .04)
     # Redwater: the drop falls at 50, the water is up at 67
     P("the flood", "flood_plip", 49.5); P("the flood", "flood_rises", 52.5); P("the flood", "regatta_wakes", 64.5, -.2, .03); P("the flood", "regatta_starts", 67.5, .2, .02)
-    for k in range(3): m.loop("regatta_loop", 69, 80, (-.5, .1, .6)[k], (.05, .10, .15)[k], "boats", (1, 1.07, .94)[k])
+    for k in range(3): m.loop("regatta_loop", 69 + .4 * k, 80, (-.5, .1, .6)[k], (.05, .10, .15)[k], "boats")
     for k, (name, at) in enumerate((("regatta_knocks", 70.5), ("regatta_head", 72), ("regatta_chest", 74), ("regatta_jump", 76), ("regatta_knocks", 77.5), ("regatta_head", 78.5))): P("regatta", name, at, (-.3, .3)[k % 2], .03)
     for s in np.arange(69, 80, .9): P("bathers", "river_splash", s, m.r.uniform(-.7, .7), .10)
     P("the flood", "flood_slurps", 80.5); P("the flood", "flood_hiccup", 92.2)

@@ -165,16 +165,17 @@ def _(r, i):
     return x + .4 * lp(x, 200)
 
 
-@fx("flood_plip", DROP, "The Drop: after 115 years it falls. Plip. And then: nothing.", 1, -15.5, 1, 0, 0, prio="high", real=((2.2, 5.2), (300, 2100), (0, 1.9), (.2, 4.4), "one drop in a cathedral"), note="Second 0, when the drop lets go. It lands at 1.7 s. Fade all music out before, and keep everything quiet until second 3: the silence belongs to it", hits=(1.7,))
+@fx("flood_plip", DROP, "The Drop: after 115 years it falls. Plip. And then: nothing.", 1, -15.5, 1, 0, 0, prio="high", real=((2.2, 5.2), (300, 2100), (0, 1.9), (.2, 4.4), "one drop in a cathedral"), note="Second 0, when the drop lets go. It lands at 1.7 s, that's frame 1 of Drop_Crown, and the last small droplet falls back at 3.17 s. Fade all music out before, and keep everything quiet until second 3: the silence belongs to it", hits=(1.7,))
 def _(r, i):
-    d = 3.6
+    d = 3.8
     x = np.zeros(secs(d))
     add(x, plop(r, 150, .2, 1.6), 0, .16); t = tline(1.6); add(x, np.sin(phase(glide([(0, 1050), (1.6, 520)], 1.6))) * env([(0, 0), (.3, .5), (1.6, 1)], 1.6), .06, .022)
     p = np.zeros(secs(.4)); t = tline(.4)
     add(p, np.sin(phase(740 * (1 + .75 * np.clip(t / .07, 0, 1)))) * np.exp(-t / .05), 0, 1.0); add(p, plop(r, 420, .12, 2.6), .012, .8)
     y = np.zeros(secs(d - 1.7)); add(y, p, 0)
     add(x, y + 1.3 * verb(y, room(rng("the canyon"), 1.9, 3000, 12), .8)[:len(y)], 1.7, 1.2)
-    return x * env([(0, 1), (2.9, 1), (d, 0)], d)
+    add(x, plop(r, 900, .05, 1.9), 3.17, .09)                      # one last droplet, and that was it
+    return x * env([(0, 1), (3.3, 1), (d, 0)], d)
 
 
 @fx("flood_rises", DROP, "The Drop: it was a very concentrated drop. The ground rumbles, and then the whole desert goes under.", 1, -19, 1, 0, 0, prio="high", real=((13, 16.5), (100, 1300), (2, 13), (2, 14), "a harbour that is finally getting its water"), note="Seconds 3 to 17. 2D. The river fills in the last 3 s. regatta_wakes comes at second 15, regatta_starts at 18")
@@ -189,19 +190,23 @@ def _(r, i):
     return x
 
 
-@fx("regatta_wakes", DROP, "The Drop: eight crews of skeletons sit up in their boats, stretch, and grab their oars.", 1, -20, 1, 0, 0, prio="high", real=((1.6, 3.0), (500, 3300), (.02, 2.2), (.05, 2.6), "a xylophone waking up"), note="Second 15")
-def _(r, i):
-    x = np.zeros(secs(2.5))
-    for k in range(22): add(x, bone(r, (59, 62, 64, 67, 69, 71, 74, 76)[k % 8] + 12 * (k > 10)), .05 + .055 * k * r.uniform(.85, 1.15), .7)
-    for k in range(3): add(x, small(r, [(0, .5, "@a", (1.0, 1.3, .8), 1)], (190, 240, 160)[k], 1.0, .3, 2300), .75 + .17 * k, .45)      # aaah
-    for k in range(4): add(x, modes(np.array([260, 480, 820]) * (1 + .07 * k), [.06, .04, .025], [1, .7, .4], .1, .0008), 1.75 + .11 * k, .9)                                              # oars
-    return x
-
-
 def bone(r, m):
     """A rib. They have practised."""
     f = float(hz(m + 12))
     return modes([f, 2.71 * f, 5.2 * f * .8], [.05, .025, .012], [1, .45, .2], .1, .0002)
+
+
+@fx("regatta_wakes", DROP, "The Drop: eight skeletons sit up in their boats, look left, look right, stretch, and grab their oars.", 1, -20, 1, 0, 0, prio="high", real=((2.4, 3.6), (500, 3300), (.3, 2.95), (.05, 3.3), "a xylophone waking up"), note="Second 15, on frame 1 of Rower_Sit_Up, once for all eight. They take the oars at 2.9 s, right before the pistol")
+def _(r, i):
+    x = np.zeros(secs(3.2))
+    add(x, bone(r, 52), 0, .5); add(x, bone(r, 55), .18, .5)
+    for k in range(12): add(x, bone(r, (59, 62, 64, 67, 69, 71, 74, 76, 79, 81, 83, 86)[k]), .47 + .03 * k, .8)      # up they come
+    for at, m in ((1.10, 71), (1.16, 74), (1.30, 74), (1.36, 71)): add(x, bone(r, m), at, .8)                       # left, right
+    for k in range(5): add(x, bone(r, (71, 67, 64, 62, 59)[k]), 1.60 + .035 * k, .7)                                  # down on the bench
+    for k in range(3): add(x, small(r, [(0, .62, "@a", (1.0, 1.35, .8), 1)], (190, 240, 160)[k], 1.0, .3, 2300), 1.80 + .06 * k, .45)      # aaah
+    for k in range(5): add(x, creak(r, .3, [(0, 45), (.3, 75)], (300, 660, 1250)), 2.52 + .02 * k, .25)
+    for k in range(4): add(x, modes(np.array([260, 480, 820]) * (1 + .07 * k), [.06, .04, .025], [1, .7, .4], .1, .0008), 2.86 + .04 * k, 1.0)      # oars
+    return x
 
 
 @fx("regatta_starts", DROP, "The Drop: the starting pistol. Click. ...Click. They go anyway.", 1, -17.5, 1, 0, 0, prio="high", real=((1.4, 2.8), (300, 3000), (.02, 1.8), (.05, 2.4), "a pistol that has been wet for a second and dry for 115 years"), note="Second 18, when the flag says NOW!")
@@ -214,14 +219,17 @@ def _(r, i):
     return x
 
 
-@fx("regatta_loop", DROP, "The Drop: a boat full of skeletons rows by. Clack, clack, clack, splash.", 1, -21.5, 3, loop=True, prio="high", note="In 3D on a boat, for the three closest. Pitch 1.0, 1.07 and 0.94. One stroke per 0.75 s, on the beat of the battle music if you start it there")
+@fx("regatta_loop", DROP, "The Drop: a skeleton rows by. Clack, splash, creak. He couldn't be happier.", 1, -21.5, 3, loop=True, prio="high", note="In 3D on a boat, for the three closest, always at pitch 1.0. Five strokes of 1.2 s, exactly like Rower_Row: start it on frame 1 of the move, the blades go in on frame 3. If a crew rows at half the rate, leave it out")
 def _(r, i):
     d = 6.0
     x = .55 * loop_of(lambda s: svf(foam(r, secs(s), 110, .5, -.6), 900, .9)[1], d, .4)
-    for k in range(8):
-        for q in range(5): add_wrapped(x, bone(r, (59, 64, 67, 71, 76)[(q + k) % 5]), .75 * k + .035 * q, .75)                                                                             # everybody leans forward
-        add_wrapped(x, splash(r, 1.6, .5, .85), .75 * k + .24, .6); add_wrapped(x, creak(r, .2, [(0, 45), (.2, 70)], (300, 660, 1250)), .75 * k + .22, .5)
-        add_wrapped(x, small(r, [(0, .14, "@o" if k % 2 else "@a", (1.2, .9), 1)], 165, .98, .3, 1900), .75 * k + .22, .7)                                                                    # hoh!
+    for k in range(5):
+        at = 1.2 * k
+        add_wrapped(x, splash(r, 1.8, .5, .85), at + .067, .9); add_wrapped(x, creak(r, .32, [(0, 45), (.32, 72)], (300, 660, 1250)), at + .08, .6)
+        add_wrapped(x, small(r, [(0, .16, ("@o", "@a", "@o", "@e", "@a")[k], (1.2, .9), 1)], 165, .98, .3, 1900), at + .07, .8)      # hoh!
+        for q in range(5): add_wrapped(x, bone(r, (59, 64, 67, 71, 76)[(q + k) % 5]), at + .16 + .05 * q, .8)      # he leans back, rib by rib
+        for q in range(3): add_wrapped(x, plop(r, r.uniform(500, 850), .05, 1.7), at + .52 + .07 * q, .4)            # the blades drip
+        for q in range(4): add_wrapped(x, bone(r, (76, 71, 67, 64)[q]), at + .78 + .06 * q, .5)                      # and forward again
     return x
 
 
@@ -235,24 +243,29 @@ def _(r, i):
     return x
 
 
-@fx("regatta_head", DROP, "The Drop: you bump into a boat and its rower loses his head. He catches it again.", 5, -20.5, 2, 300, 5, prio="high", real=((.8, 1.8), (400, 2900), (.02, 1.2), (.04, 1.5), "a coconut that says thank you"), note="When your car touches a boat, he has it back after 0.9 s")
+@fx("regatta_head", DROP, "The Drop: you bump into a boat, and its rower loses his head. He catches it, puts it on the wrong way round, and turns it.", 5, -20.5, 2, 300, 5, prio="high", real=((1.5, 2.4), (400, 2900), (.02, 1.6), (.04, 2.1), "a coconut that says thank you"), note="On frame 1 of Rower_Bonk. The head flies off on frame 5, he catches it on frame 32 and turns it from 48, the hat lands on 51", hits=(.13,))
 def _(r, i):
-    x = np.zeros(secs(1.5))
+    x = np.zeros(secs(2.05))
     f = 2 ** ((i * 2 % 5) / 11 - .18)
-    add(x, _pop(r, 1.1 * f), 0, 1.5); add(x, modes(np.array([620, 1130, 1850]) * f, [.06, .04, .025], [1, .6, .3], .1, .0003), 0, 1.1)
-    y = small(r, [(0, .75, "uauau", (1.0, 1.4, 1.0, 1.4, 1.1), 1)], 210 * f, 1.0, 0, 2100); add(x, y * (.5 + .5 * np.sin(phase(np.full(len(y), 5.0)))), .08, .8)      # round it goes
-    add(x, modes(np.array([620, 1130, 1850]) * f, [.05, .035, .02], [1, .6, .3], .1, .0003), .90, 1.6); y = small(r, [(0, .24, "@a", (1.0, .8), 1)], 200 * f, 1.0); add(x, y * np.linspace(1, 0, len(y)) ** .7, 1.05, .8); add(x, modes([620 * f], [.12], [1], .4, .0003), 1.06, .12)
-    return x * env([(0, 1), (1.3, 1), (1.5, 0)], 1.5)
+    skull = lambda l=1.0: modes(np.array([620, 1130, 1850]) * f, [.06 * l, .04 * l, .025 * l], [1, .6, .3], .1, .0003)
+    add(x, _thunk(r, .12, 1.7 * f), 0, .35); add(x, _pop(r, 1.1 * f), .13, 1.9); add(x, skull(), .13, 1.5)
+    y = small(r, [(0, .78, "uauau", (1.0, 1.4, 1.0, 1.4, 1.1), 1)], 210 * f, 1.0, 0, 2100); add(x, y * (.5 + .5 * np.sin(phase(np.full(len(y), 5.0)))), .20, .8)      # round it goes
+    add(x, skull(), 1.03, 1.4); add(x, small(r, [(0, .16, "@o", (1.0, 1.2), 1)], 190 * f, 1.0, 0, 1500), 1.14, .4)      # got it. hm?
+    for k in range(4): add(x, bp(white(r, secs(.03)), 500, 2300, 1) * np.exp(-tline(.03) / .004), 1.57 + .035 * k, .6)     # krrrk
+    add(x, _flap(r, 1.3, .06), 1.67, .8); add(x, skull(.8), 1.71, .6)
+    y = small(r, [(0, .24, "@a", (1.0, .8), 1)], 200 * f, 1.0); add(x, y * np.linspace(1, 0, len(y)) ** .7, 1.74, .8)      # ah!
+    return x * env([(0, 1), (1.9, 1), (2.05, 0)], 2.05)
 
 
-@fx("regatta_chest", DROP, "The Drop: you catch up with a boat, and the crew throws you its chest.", 3, -18, 1, 400, 4, prio="high", real=((.9, 1.9), (300, 2700), (.02, 1.0), (.05, 1.6), "pirates in a very good mood"), note="Within 4 m of a boat with a chest. The chest is in your car after 0.7 s, then the normal chest sounds", hits=(.7,))
+@fx("regatta_chest", DROP, "The Drop: you catch up with a boat, and the rower throws you his chest.", 3, -18, 1, 400, 4, prio="high", real=((1.2, 2.3), (300, 2700), (.02, 1.4), (.05, 2.0), "pirates in a very good mood"), note="On frame 1 of Rower_Toss, within 4 m of a boat with a chest. It leaves his hands on frame 20. Let it land in your car 0.5 s later, at 1.13 s, then the normal chest sounds", hits=(1.13,))
 def _(r, i):
-    x = np.zeros(secs(1.65))
+    x = np.zeros(secs(2.1))
+    add(x, bone(r, 64), 0, .4)
     f = (1, 1.16, .86)[i]
-    for k in range(3): add(x, small(r, [(0, .24, ("@e", "oa", "ei")[i], (1.0, 1.3), 1)], (165, 205, 250)[k] * f, 1.0), .02 + .015 * k, .55)                                                                       # hey!
-    add(x, whoosh(r, .5, 260, 1100, .5, 1.3, -.8), .22, 1.0); add(x, rattle(r, .4, 9, lambda k: modes([r.uniform(1500, 2500)], [.05], [1], .08, .0002)), .26, .5)
-    add(x, _thunk(r, .3, 1.2 * f), .70, 1.6); add(x, modes(np.array([270, 510, 890]) * f, [.09, .06, .04], [1, .7, .4], .18, .001), .70, 1.6)
-    for k, m in enumerate(((74, 79, 83, 86), (76, 83, 88, 91), (71, 74, 79, 83))[i]): add(x, vibes(m, .8), .78 + .07 * k, .6); add(x, marimba(m, .4), .78 + .07 * k, .8)
+    for k in range(3): add(x, small(r, [(0, .24, ("@e", "oa", "ei")[i], (1.0, 1.3), 1)], (165, 205, 250)[k] * f, 1.0), .08 + .015 * k, .55)                                                                       # hey!
+    add(x, whoosh(r, .5, 260, 1100, .5, 1.3, -.8), .55, 1.0); add(x, rattle(r, .4, 9, lambda k: modes([r.uniform(1500, 2500)], [.05], [1], .08, .0002)), .22, .5)
+    add(x, _thunk(r, .3, 1.2 * f), 1.13, 1.6); add(x, modes(np.array([270, 510, 890]) * f, [.09, .06, .04], [1, .7, .4], .18, .001), 1.13, 1.6)
+    for k, m in enumerate(((74, 79, 83, 86), (76, 83, 88, 91), (71, 74, 79, 83))[i]): add(x, vibes(m, .8), 1.21 + .07 * k, .6); add(x, marimba(m, .4), 1.21 + .07 * k, .8)
     return x
 
 

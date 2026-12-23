@@ -211,7 +211,7 @@ Every second is in the notes of the table. **All of it is 2D unless the note say
 | Second 0 | `flood_plip`. Fade the music out before it, and **keep everything quiet until second 3.** The silence is the joke |
 | 3 to 17 | `flood_rises` |
 | 15 and 18 | `regatta_wakes`, `regatta_starts` |
-| Wave 9 | `regatta_loop` on the three closest boats, one stroke per 0.75 s, that's two beats of the battle music. `regatta_knocks`, `regatta_head`, `regatta_chest`, `regatta_jump`, `river_splash` when they happen |
+| Wave 9 | `regatta_loop` on the three closest boats, started together with `Rower_Row`, one stroke per 1.2 s. `regatta_knocks`, `regatta_head`, `regatta_chest`, `regatta_jump`, `river_splash` when they happen |
 | Wave 9 is beaten: 0 to 11 | `flood_slurps`, the pop is at 11.0 s |
 | 11.5 | `flood_hiccup` |
 
@@ -1074,14 +1074,14 @@ The speeds and distances are proposals.
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
 | `flood_wobbles` | The Drop: the fat drop on the giant tap wobbles. Not yet. | 3 | no | 1.3 s | -26 | 1 | 1500 ms | ±4% | In wave 8, each time the boss lands a hit. In 3D on the tap, up to 200 m |
-| `flood_plip` **!** | The Drop: after 115 years it falls. Plip. And then: nothing. | 1 | no | 3.6 s | -15.5 | 1 | - | - | Second 0, when the drop lets go. It lands at 1.7 s. Fade all music out before, and keep everything quiet until second 3: the silence belongs to it |
+| `flood_plip` **!** | The Drop: after 115 years it falls. Plip. And then: nothing. | 1 | no | 3.9 s | -15.5 | 1 | - | - | Second 0, when the drop lets go. It lands at 1.7 s, that's frame 1 of Drop_Crown, and the last small droplet falls back at 3.17 s. Fade all music out before, and keep everything quiet until second 3: the silence belongs to it |
 | `flood_rises` **!** | The Drop: it was a very concentrated drop. The ground rumbles, and then the whole desert goes under. | 1 | no | 15.0 s | -19 | 1 | - | - | Seconds 3 to 17. 2D. The river fills in the last 3 s. regatta_wakes comes at second 15, regatta_starts at 18 |
-| `regatta_wakes` **!** | The Drop: eight crews of skeletons sit up in their boats, stretch, and grab their oars. | 1 | no | 2.1 s | -20 | 1 | - | - | Second 15 |
+| `regatta_wakes` **!** | The Drop: eight skeletons sit up in their boats, look left, look right, stretch, and grab their oars. | 1 | no | 3.0 s | -20 | 1 | - | - | Second 15, on frame 1 of Rower_Sit_Up, once for all eight. They take the oars at 2.9 s, right before the pistol |
 | `regatta_starts` **!** | The Drop: the starting pistol. Click. ...Click. They go anyway. | 1 | no | 1.9 s | -17.5 | 1 | - | - | Second 18, when the flag says NOW! |
-| `regatta_loop` **!** | The Drop: a boat full of skeletons rows by. Clack, clack, clack, splash. | 1 | yes | 6.0 s | -21.5 | 3 | - | - | In 3D on a boat, for the three closest. Pitch 1.0, 1.07 and 0.94. One stroke per 0.75 s, on the beat of the battle music if you start it there |
+| `regatta_loop` **!** | The Drop: a skeleton rows by. Clack, splash, creak. He couldn't be happier. | 1 | yes | 6.0 s | -21.5 | 3 | - | - | In 3D on a boat, for the three closest, always at pitch 1.0. Five strokes of 1.2 s, exactly like Rower_Row: start it on frame 1 of the move, the blades go in on frame 3. If a crew rows at half the rate, leave it out |
 | `regatta_knocks` | The Drop: a boat goes through the surfers in the river. Sorry! We have waited 115 years! | 6 | no | 0.8 s | -21.5 | 3 | 200 ms | ±7% | When a boat pushes surfers aside, once per group |
-| `regatta_head` **!** | The Drop: you bump into a boat and its rower loses his head. He catches it again. | 5 | no | 1.3 s | -20.5 | 2 | 300 ms | ±5% | When your car touches a boat, he has it back after 0.9 s |
-| `regatta_chest` **!** | The Drop: you catch up with a boat, and the crew throws you its chest. | 3 | no | 1.7 s | -18 | 1 | 400 ms | ±4% | Within 4 m of a boat with a chest. The chest is in your car after 0.7 s, then the normal chest sounds |
+| `regatta_head` **!** | The Drop: you bump into a boat, and its rower loses his head. He catches it, puts it on the wrong way round, and turns it. | 5 | no | 2.1 s | -20.5 | 2 | 300 ms | ±5% | On frame 1 of Rower_Bonk. The head flies off on frame 5, he catches it on frame 32 and turns it from 48, the hat lands on 51 |
+| `regatta_chest` **!** | The Drop: you catch up with a boat, and the rower throws you his chest. | 3 | no | 2.1 s | -18 | 1 | 400 ms | ±4% | On frame 1 of Rower_Toss, within 4 m of a boat with a chest. It leaves his hands on frame 20. Let it land in your car 0.5 s later, at 1.13 s, then the normal chest sounds |
 | `regatta_jump` **!** | The Drop: you drive up a boat's wave and fly over it. Eight skulls look up. | 3 | no | 0.9 s | -21 | 1 | 800 ms | ±4% | When you take off behind a boat |
 | `river_splash` | The Drop: surfers have come to a desert for water, and here it is. They splash like children. | 6 | no | 1.1 s | -25 | 2 | 350 ms | ±7% | When a group reaches the river and stops for 3 s |
 | `flood_slurps` **!** | The Drop: the tap wants its water back. All of it, through a straw. | 1 | no | 11.7 s | -17 | 1 | - | - | Seconds 0 to 11 when wave 9 is beaten. The last bit goes in with a pop at 11.0 s, then flood_hiccup |
