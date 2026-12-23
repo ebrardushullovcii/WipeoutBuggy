@@ -62,7 +62,7 @@ void SMenuScreens::Watch(float RealDt)
 	Goals.Watch(*Round, Me(), World->IsPaused() ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
 	if (Round->IsOver())
 	{
-		if (!bPaidOut) { bPaidOut = true; OverAt = Now; Last = UProfile::Read(*Round, Pick.Map); Pay = Me().FinishRound(Last); }
+		if (!bPaidOut) { bPaidOut = true; OverAt = Now; LastStar = 0; Last = UProfile::Read(*Round, Pick.Map); Pay = Round->IsEndless() ? Me().FinishEndless(Pick.Map, Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last); }
 		else if (!IsOpen() && Now - OverAt > 1.6) Open(EMenu::Result);
 	}
 	else bPaidOut = false;

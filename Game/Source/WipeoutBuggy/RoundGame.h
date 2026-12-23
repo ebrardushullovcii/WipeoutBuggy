@@ -97,6 +97,7 @@ public:
 	bool HasSetup() const { return bSetup; }
 	/** Goes up with every new round. */
 	int32 Serial = 0;
+	FName MapName() const { return bSetup ? Setup.Map : FName("Coast"); }
 	FName DriverName() const { return bSetup ? Setup.Driver : FName("NanaNitro"); }
 	/** Whose bonus counts. The same, except for Kevin, who tries somebody else's every round. */
 	FName ActingDriver() const { return Acting; }
@@ -107,6 +108,7 @@ public:
 	uint8 Mood = 0;
 	FName DifficultyName() const { return Difficulty; }
 	const TArray<FWaveInfo>& AllWaves() const { return Waves; }
+	void CheckEnd();
 	bool CanStartWave() const { return Phase == ERoundPhase::Ready && !bBuilding && WaveNow < Waves.Num(); }
 	void StartWave();
 	void SetBuilding(bool bOn);
@@ -192,7 +194,12 @@ public:
 	bool IsBuilding() const { return bBuilding; }
 	bool IsOver() const { return Phase == ERoundPhase::Won || Phase == ERoundPhase::Lost; }
 	int32 Wave() const { return WaveNow; }
-	int32 WaveCount() const { return Waves.Num(); }
+	int32 WaveCount() const { return UsualWaves; }
+	/** After a win the player can stay. The win is safe, whatever happens. */
+	void KeepGoing();
+	bool IsEndless() const { return bEndless; }
+	/** Extra waves that are done. */
+	int32 ExtraCleared() const { return bEndless ? FMath::Max((Phase == ERoundPhase::Ready ? WaveNow : WaveNow - 1) - UsualWaves, 0) : 0; }
 	/** The wave that is running, or the next one between waves. */
 	const FWaveInfo* WaveInfo() const;
 	int32 RoadsOpen() const;
@@ -240,7 +247,6 @@ private:
 	double ChargedUntil = 0, FlyUntil = 0, FlyReady = 0;
 	float ChargeRate = 0, FlyDamage = 1;
 	int32 LaunchedBy = INDEX_NONE;
-	void CheckEnd();
 	/** The car from the garage, with the driver's bonus and whatever the F1 menu changed. */
 	void TuneCar();
 	/** Puts the driver in the seat and adds their bonus to the weapons. */
@@ -250,6 +256,9 @@ private:
 	FRoundSetup Setup;
 	bool bSetup = false;
 	int32 SeenTuning = -1;
+	bool bEndless = false;
+	int32 UsualWaves = 0;
+	void AddExtraWave();
 	void Lose(bool bCar);
 	void DrawWater();
 	void CarLanded(const struct FBuggyLanding& L, float Earned);

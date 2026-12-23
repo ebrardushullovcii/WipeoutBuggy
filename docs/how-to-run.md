@@ -100,7 +100,7 @@ Keep driving with W, A, S and D while it's open. Blue lines differ from the defa
 | Effects | Every effect at any level |
 | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
 | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
-| Progress | Garage points, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
+| Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
 | Sound | How loud the engine, music and everything else is |
 
 The new and the fully upgraded buggy have fixed numbers from `data/README.md`. Only today's buggy can be changed, except for the camera, which counts for all three.

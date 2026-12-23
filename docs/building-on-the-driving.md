@@ -49,6 +49,7 @@ Everything is C++ in `Game/Source/WipeoutBuggy`. There are no Blueprints, and th
 
 - **A round from the menu** starts with `ARoundGame::UseSetup()`. Test rounds have no setup and no menu.
 - **The race:** set `FMenuHooks::Race`. Then the map page and the end of a round offer it instead of "coming soon". When it's over, call `UProfile::FinishRace()` and `Menu()->Open(EMenu::Map)`.
+- **Stars** are counted in `UProfile::StarsOn()` and open what `data/unlocks.csv` says. `ARoundGame::KeepGoing()` starts endless mode after a win.
 - **A new car or map:** add its name in `UProfile::InGame()`. A driver is in as soon as the model is imported. Towers follow the `Ready` column of `towers.csv`.
 - **A new setting:** a row in `GameSettings.cpp`, and what it does in `Apply()`.
 

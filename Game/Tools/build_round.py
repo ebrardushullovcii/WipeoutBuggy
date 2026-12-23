@@ -227,7 +227,7 @@ def make_screens():
     dest = '/Game/Art/Screens'; n = 0
     img = os.path.join(ART, 'screens')
     # The menus' full pictures. Photos are packed, everything with sharp edges isn't.
-    for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage']:
+    for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'attack', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage']:
         texture(os.path.normpath(f'{img}/img/bg/{f}.jpg'), dest, 'photo'); n += 1
     texture(os.path.normpath(img + '/img/props/title-car.png'), dest, 'ui'); n += 1
     # Every driver on the beach. The files are all called hero.png, so they get names here.

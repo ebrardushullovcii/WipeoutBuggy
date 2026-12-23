@@ -52,6 +52,7 @@ public:
 private:
 	void Drive(Sign::FPainter& P);
 	void WaveSign(const Sign::FPainter& P) const;
+	void Record(const Sign::FPainter& P) const;
 	void TankBar(const Sign::FPainter& P) const;
 	void BossBar(const Sign::FPainter& P);
 	float ShownBoss = 1.f;

@@ -6,6 +6,7 @@
 #include "Profile.generated.h"
 
 class ARoundGame;
+struct FDataRow;
 
 /** What a player brings to a round. Remembered, so the next one starts with a few presses of Enter. */
 struct FMenuPick
@@ -29,6 +30,10 @@ struct FPay
 {
 	int32 Points = 0, Before = 0;
 	bool bFirstWin = false, bBestWave = false, bBestTime = false;
+	/** Stars on this map before and after, bit by bit: easy, medium, hard, endless. */
+	int32 StarsBefore = 0, Stars = 0;
+	/** What the new stars opened, by its name in data/unlocks.csv. */
+	TArray<FName> Opened;
 };
 
 /** The next level of a part in the garage. */
@@ -83,6 +88,18 @@ public:
 	const TArray<FName>& NewDrivers() const { return Welcome; }
 	void Met(FName Driver);
 	bool HasWon(FName Map, FName Difficulty = NAME_None) const;
+	/** Four stars for each map: easy, medium, hard, and five waves of endless. A harder win counts for the easier ones too. Bit by bit. */
+	int32 StarsOn(FName Map) const;
+	int32 Stars() const;
+	static constexpr int32 EndlessForStar = 5;
+	int32 BestExtra(FName Map) const { return Extras.FindRef(Map); }
+	/** The race to this map: enough stars, and the map before it is open. */
+	bool IsRaceOpen(FName Map) const;
+	static int32 StarsForRace(FName Map);
+	/** How many stars a tower takes, 0 when it's there from the start. */
+	static int32 StarsForTower(FName Tower);
+	/** The next thing stars will open, or nothing. */
+	const FDataRow* NextForStars() const;
 	/** Best wave and fastest win, 0 when there is none. */
 	int32 BestWave(FName Map, FName Difficulty) const;
 	float BestSeconds(FName Map, FName Difficulty) const;
@@ -91,6 +108,9 @@ public:
 
 	// ---- earning
 	FPay FinishRound(const FRoundResult& R);
+	/** The extra waves after a win. The win itself was paid already. */
+	FPay FinishEndless(FName Map, FName Difficulty, int32 Extra);
+	static int32 PointsForExtra(int32 Extra, FName Difficulty);
 	/** For the race: pays, and the first win opens the next map. */
 	FPay FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits);
 	static int32 PointsFor(const FRoundResult& R, bool bFirstWin);
@@ -104,6 +124,7 @@ public:
 	void SetPoints(int32 To);
 	void UnlockEverything();
 	void WinMap(FName Map, FName Difficulty);
+	void SetStars(int32 Many);
 	/** Everybody but Nana has to be earned again. */
 	void LockDrivers();
 	/** Back to the buggy alone. The upgrades stay, in case a car comes back. */
@@ -134,6 +155,10 @@ private:
 	/** By map and difficulty. */
 	TMap<FName, TMap<FName, FRecord>> Records;
 	TSet<FName> RacesWon;
+	/** Most extra waves by map. */
+	TMap<FName, int32> Extras;
+	/** Notes in Pay what the difference in stars opened. */
+	void Compare(FPay& Pay, FName Map, int32 Before) const;
 	TMap<FName, float> Challenges;
 	/** Unlocked, but not introduced yet. */
 	TArray<FName> Welcome;

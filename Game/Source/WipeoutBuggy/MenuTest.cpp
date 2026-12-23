@@ -101,6 +101,27 @@ void AMenuTest::Fill()
 		for (const FName Who : FChallenges::Everyone()) Stops.Add({ TEXT("seat_") + Who.ToString(), .5f, [this, Who] { Round->SwapDriver(Who); }, [this, Who] { return Round->DriverName() == Who && UProfile::InGame("Driver", Who); } });
 		return;
 	}
+	if (Name == TEXT("stars"))
+	{
+		const auto Wave = [this] { return TFunction<void()>([this] { Round->StartWave(); Round->SkipQueue(); Round->Crowd()->Clear(); }); };
+		Stops = {
+			{ TEXT("map_none"), 1.2f, [this] { Me().SetStars(0); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 0 && !Me().IsRaceOpen("Redwater") && !Me().Owns("Tower", "Decoy") && Me().Owns("Tower", "Freezer"); } },
+			{ TEXT("start"), 1.f, [this] { Menu->Pick.Difficulty = "Medium"; Menu->StartRound(); }, [this] { return !Menu->IsOpen(); }, false },
+			// A win on medium is worth the easy star too, and one star opens a tower and a race.
+			{ TEXT("won"), 6.f, [this, Finish] { Finish(true)(); }, [this] { return Menu->Current() == EMenu::Result && Menu->Pay.Stars == 3 && Menu->Pay.StarsBefore == 0 && Menu->Pay.Opened.Num() == 2 && Me().IsRaceOpen("Redwater") && !Me().IsRaceOpen("Dam") && Me().Owns("Tower", "Decoy") && !Me().Owns("Tower", "RampTower"); } },
+			{ TEXT("stay"), 1.6f, [this] { KillsWas = Me().Points(); Press(EKeys::Two); }, [this] { return !Menu->IsOpen() && Round->IsEndless() && Round->GetPhase() == ERoundPhase::Ready && Me().Points() == KillsWas; } },
+			{ TEXT("extra_1"), 2.f, [this] { Round->StartWave(); }, [this] { const FWaveInfo* W = Round->WaveInfo(); return W && W->Number == Round->WaveCount() + 1 && W->HealthMultiplier > Round->AllWaves()[Round->WaveCount() - 1].HealthMultiplier * 1.15f; } },
+			{ TEXT("extra_1_done"), 1.5f, [this] { Round->SkipQueue(); Round->Crowd()->Clear(); }, [this] { return Round->ExtraCleared() == 1 && Round->CanStartWave(); } },
+			{ TEXT("extra_2"), .5f, Wave(), nullptr, false }, { TEXT("extra_3"), .5f, Wave(), nullptr, false }, { TEXT("extra_4"), 1.5f, Wave(), [this] { return Round->ExtraCleared() == 4; } }, { TEXT("extra_5"), .5f, Wave(), [this] { return Round->ExtraCleared() == 5; }, false },
+			{ TEXT("pause"), .8f, Keys({ EKeys::Escape }), Is(EMenu::Pause) },
+			{ TEXT("extra_6"), 1.f, [this] { Press(EKeys::Escape); Then([this] { Round->StartWave(); }); }, [this] { return Round->GetPhase() == ERoundPhase::Fighting; }, false },
+			{ TEXT("end"), 6.f, [this] { Round->HurtTank(1000000.f, FVector::ZeroVector); }, [this] { return Menu->Current() == EMenu::Result && Me().Points() == KillsWas + UProfile::PointsForExtra(5, "Medium") && Me().StarsOn("Coast") == 11 && Me().BestExtra("Coast") == 5 && Me().HasWon("Coast", "Medium"); } },
+			{ TEXT("map_three"), 1.2f, [this] { Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 3; } },
+			{ TEXT("map_dam"), .8f, Keys({ EKeys::Right, EKeys::Right }), [this] { return Menu->ShownMap == 2; } },
+			{ TEXT("towers"), 1.f, [this] { Menu->Open(EMenu::Towers); }, Is(EMenu::Towers) },
+			{ TEXT("all_stars"), 1.f, [this] { Me().SetStars(12); Menu->Open(EMenu::Map); }, [this] { return Me().Stars() == 12 && !Me().NextForStars() && Me().Owns("Tower", "Lighthouse"); } } };
+		return;
+	}
 	if (Name == TEXT("real"))
 	{
 		Stops = {

@@ -15,7 +15,7 @@ namespace
 	const FMapCard Maps[] = {
 		{ "Coast", TEXT("Sunbreak Cay"), TEXT("Green hills, sandy beaches, and surfers arriving by ship."), TEXT("overview"), TEXT("overview"), TEXT("") },
 		{ "Redwater", TEXT("Redwater"), TEXT("A hot red canyon with a tall tank and nowhere to hide."), TEXT("race-finish"), TEXT("race-finish"), TEXT("Win the Salt Rush race to open this map.") },
-		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), nullptr, nullptr, TEXT("Win on Redwater first.") } };
+		{ "Dam", TEXT("The giant dam"), TEXT("The biggest tank of all, and the surfer king is on his way."), nullptr, nullptr, TEXT("Its race starts in Redwater, for whoever has 5 stars.") } };
 	const FName Difficulties[] = { "Easy", "Medium", "Hard" };
 	const TCHAR* HowHard[] = { TEXT("Fewer surfers. Good for a first try."), TEXT("The normal crowd. Start here."), TEXT("Bigger crowds that hit harder.") };
 
@@ -170,7 +170,7 @@ void SMenuScreens::Map(FPainter& P)
 		Add(Id, At, Size, [this, i] { ShownMap = i; Next(); });
 	}
 
-	const float High = bOpen ? 588.f : 420.f;
+	const float High = bOpen ? 700.f : 420.f;
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
 	P.Plate(EPlate::Rivets, At, { 560, High });
 	Fitted(P, M.Title, In, 492, EFont::Sign, 58, Mustard);
@@ -209,20 +209,31 @@ void SMenuScreens::Map(FPainter& P)
 			const FString Rate = FString::Printf(TEXT("×%s"), *FString::SanitizeFloat(Info ? Info->GaragePoints : 1.f, 0));
 			const float RW = Measure(Rate, Font(EFont::ExtraBold, 26)).X;
 			Bolt(P, C + FVector2f(77 - (RW + 36) * .5f, 111), 30); P.Text(Rate, C + FVector2f(77 - (RW + 36) * .5f + 36, 109), EFont::ExtraBold, 26, bHere ? Ink : Cream);
-			if (Me().HasWon(M.Name, Difficulties[i])) P.Piece(TEXT("check"), C + FVector2f(118, -8), { 44, 44 });
 			Add(Id, C, Size, [this, i, bHere] { if (bHere) { Next(); return; } Pick.Difficulty = Difficulties[i]; Sound(TEXT("pick_difficulty"), 3, i + 1); }, true);
 		}
 		P.Wrapped(HowHard[D], { In.X, Y + 178 }, 492, EFont::Bold, 27, Cream, 1.18f);
+		StarRow(P, { In.X + 246, Y + 250 }, 56, Me().StarsOn(M.Name));
+		// What all the stars together open next.
+		{
+			const FDataRow* Next = Me().NextForStars();
+			const int32 Short = Next ? Next->Int("Amount") - Me().Stars() : 0;
+			const FString Text = FString::Printf(TEXT("%d of 12 stars. "), Me().Stars()) + (Next ? FString::Printf(TEXT("%d more: %s"), Short, *OpensText(FName(*Next->Cells[0]))) : FString(TEXT("That's all of them!")));
+			const float TW = FMath::Min(Measure(Text, Font(EFont::ExtraBold, 26)).X, 470.f);
+			P.Plate(EPlate::Navy, { W - 90 - TW, At.Y + High + 22 }, { TW + 60, 66 });
+			Fitted(P, Text, { W - 60 - TW, At.Y + High + 37 }, 470, EFont::ExtraBold, 26, Mustard);
+		}
 		Button(P, "Go", EPlate::Mustard, { W - 410, H - 134 }, { 380, 104 }, TEXT("Next"), 42, [this] { Next(); }, &KeyNext);
 	}
 	else
 	{
 		Lock(P, { In.X + 27, Y + 30 }, 54);
 		P.Wrapped(bSoon ? TEXT("The road there is open. The map is coming soon.") : M.LockedText, { In.X + 68, Y + (bSoon ? 0 : 12) }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
-		if (ShownMap == 1 && !bSoon)
+		if (!bSoon)
 		{
-			if (!Me().HasWon("Coast")) Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, TEXT("Win Sunbreak Cay first"), 30, [this] { Shake("Go"); });
-			else if (FMenuHooks::Race) Button(P, "Go", EPlate::Red, { W - 450, H - 134 }, { 420, 104 }, TEXT("Go race for it"), 38, [this] { Keep(); Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), "Redwater"); });
+			const FName To = M.Name;
+			if (ShownMap > 1 && !Me().Owns("Map", Maps[ShownMap - 1].Name)) {}
+			else if (!Me().IsRaceOpen(To)) { const int32 Short = UProfile::StarsForRace(To) - Me().Stars(); Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, FString::Printf(TEXT("%d more star%s first"), Short, Short == 1 ? TEXT("") : TEXT("s")), 34, [this] { Shake("Go"); }); }
+			else if (FMenuHooks::Race) Button(P, "Go", EPlate::Red, { W - 450, H - 134 }, { 420, 104 }, TEXT("Go race for it"), 38, [this, To] { Keep(); Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), To); });
 			else Button(P, "Go", EPlate::Off, { W - 510, H - 134 }, { 480, 104 }, TEXT("Race: coming soon"), 34, [this] { Shake("Go"); });
 		}
 	}
@@ -346,7 +357,7 @@ void SMenuScreens::Towers(FPainter& P)
 		P.Image(T.Picture, At + FVector2f(72 - S.X * K * .5f, 75 - S.Y * K * .5f), S * K, bUse ? FLinearColor::White : Shadow);
 		if (!bUse) Lock(P, At + FVector2f(72, 76), 56);
 		if (bUse) P.Wrapped(T.Title, At + FVector2f(10, 144), 124, EFont::ExtraBold, 24, Cream, 1.02f, EAlign::Center);
-		else { Fitted(P, T.Title, At + FVector2f(72, 142), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(TEXT("Soon"), At + FVector2f(72, 167), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
+		else { Fitted(P, T.Title, At + FVector2f(72, 142), 124, EFont::ExtraBold, 24, Cream, EAlign::Center); P.Text(*(UProfile::InGame("Tower", T.Name) ? FString::Printf(TEXT("%d stars"), UProfile::StarsForTower(T.Name)) : FString(TEXT("Soon"))), At + FVector2f(72, 167), EFont::ExtraBold, 24, Mustard, EAlign::Center); }
 		if (bIn) P.Piece(TEXT("check"), At + FVector2f(106, -10), { 46, 46 });
 		Add(Id, { At.X - ShakeOf(Id), At.Y }, Size, [this, Id, bUse, Name = T.Name]
 		{

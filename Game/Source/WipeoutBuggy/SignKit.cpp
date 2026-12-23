@@ -276,6 +276,28 @@ namespace Sign
 		FSlateDrawElement::MakeLines(Out, ++Layer, Geo.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, C, true, Thick);
 	}
 
+	void FPainter::Star(FVector2f Center, float Radius, const FLinearColor& Color, float Degrees) const
+	{
+		const FSlateResourceHandle White = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush"));
+		const FSlateRenderTransform& T = Geo.GetAccumulatedRenderTransform();
+		// First the outline, then the star on top of it.
+		for (int32 Pass = 0; Pass < 2; ++Pass)
+		{
+			FLinearColor C = Pass ? Color : Ink; C.A *= Fade * (Pass ? 1.f : Color.A);
+			const FColor A = C.QuantizeRound();
+			const float Out2 = Radius * (Pass ? 1.f : 1.24f), In = Out2 * .52f;
+			TArray<FSlateVertex> V; TArray<SlateIndex> I;
+			V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, Center, FVector2f(.5f, .5f), A));
+			for (int32 k = 0; k < 10; ++k)
+			{
+				const float Angle = FMath::DegreesToRadians(Degrees - 90.f + k * 36.f), Far = k % 2 ? In : Out2;
+				V.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(T, Center + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Far, FVector2f(.5f, .5f), A));
+				I.Append({ (SlateIndex)0, (SlateIndex)(k + 1), (SlateIndex)((k + 1) % 10 + 1) });
+			}
+			FSlateDrawElement::MakeCustomVerts(Out, ++Layer, White, V, I, nullptr, 0, 0);
+		}
+	}
+
 	void FPainter::Fan(FVector2f Center, float Radius, int32 Wedges, float Degrees, const FLinearColor& Color, float Rim) const
 	{
 		const FSlateResourceHandle White = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush"));

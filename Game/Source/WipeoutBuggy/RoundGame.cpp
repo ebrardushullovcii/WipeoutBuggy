@@ -70,6 +70,7 @@ void ARoundGame::Restart()
 	UGameplayStatics::SetGamePaused(this, false);
 	const FGameData& D = FGameData::Get();
 	Waves = D.Waves(Mode, bSetup ? Setup.Map : FName("Coast"));
+	UsualWaves = Waves.Num(); bEndless = false;
 	Kinds = { "WaterCannon", "Freezer", "GiantFan", "LightningTower" };
 	if (bSetup && Setup.Towers.Num()) Kinds = Setup.Towers; // the four picked in the menu
 	else for (const FName K : D.TowerOrder) Kinds.AddUnique(K); // the first four keep their numbers, newer ones follow
@@ -285,6 +286,7 @@ void ARoundGame::CheckEnd()
 {
 	if (Phase != ERoundPhase::Fighting || Queue.Num() || Surfers->Alive()) return;
 	News.WaveCleared = Surfers->Clock();
+	if (bEndless) AddExtraWave();
 	if (WaveNow >= Waves.Num())
 	{
 		Phase = ERoundPhase::Won;
@@ -314,11 +316,28 @@ void ARoundGame::Lose(bool bCar)
 
 // ---------------------------------------------------------------- trying things out
 
+void ARoundGame::AddExtraWave()
+{
+	const FGameData& D = FGameData::Get();
+	const TArray<FWaveInfo> Usual(Waves.GetData(), UsualWaves);
+	while (Waves.Num() <= WaveNow) Waves.Add(D.EndlessWave(Usual, Waves.Num() + 1 - UsualWaves, bSetup ? Setup.Map : FName("Coast")));
+}
+
+void ARoundGame::KeepGoing()
+{
+	if (Phase != ERoundPhase::Won) return;
+	bEndless = true;
+	AddExtraWave();
+	Phase = ERoundPhase::Ready;
+	News.Ended = -100;
+	Noise2D("WaveClear");
+}
+
 void ARoundGame::SkipTo(int32 WaveNumber)
 {
 	if (IsOver()) Restart();
 	Surfers->Clear(); Queue.Reset(); Waters.Reset();
-	WaveNow = FMath::Clamp(WaveNumber - 1, 0, Waves.Num() - 1);
+	WaveNow = FMath::Clamp(WaveNumber - 1, 0, UsualWaves - 1);
 	WaveSize = 0; RushAt = 0;
 	Phase = ERoundPhase::Ready;
 }
