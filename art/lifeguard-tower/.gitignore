@@ -1,0 +1,5 @@
+work/
+__pycache__/
+*.glb
+*.blend1
+source/Whistler_*.png
