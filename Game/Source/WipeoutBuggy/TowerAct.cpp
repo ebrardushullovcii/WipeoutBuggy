@@ -85,7 +85,7 @@ void FTowerAct::Lay(const FTowerMove& M, float Time, float Weight)
 
 void FTowerAct::Animate(float Dt)
 {
-	if (LoopMove) LoopTime = FMath::Fmod(LoopTime + Dt, LoopMove->Seconds);
+	if (LoopMove) LoopTime = FMath::Fmod(LoopTime + Dt * LoopPace, LoopMove->Seconds);
 	LoopFade = FMath::Min(LoopFade + Dt * 4.f, 1.f);
 	TArray<TPair<FName, FName>> Happened;
 	for (int32 i = 0; i < Plays.Num(); ++i)
@@ -270,7 +270,7 @@ namespace TowerFit
 	FTransform Stand(const ARoundGame& Round, const FTowerSite& S, FName Type)
 	{
 		FTransform Out(FRotator(0, S.Yaw, 0), S.Where);
-		if (Type != "RampTower" && Type != "LifeguardPost") return Out; // both have a way through
+		if (!LooksAround(Type)) return Out; // both have a way through
 		const UWorld* W = Round.GetWorld();
 		// She looks at the closest road, because that's where she kicks.
 		FVector Road = FVector::ForwardVector; float Near = 1e9f;

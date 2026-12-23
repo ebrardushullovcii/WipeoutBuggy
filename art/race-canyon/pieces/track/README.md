@@ -33,7 +33,8 @@ Everything along the road that was still a plain shape after the canyon, the sta
 | `LOCK • rising barrier` | the plain barrier, still open | 08 | No | 520 | 520 · 168 · 32 |
 | `Dam sign` | the plain sign | 08 | No | 465 | 394 · 193 · 77 |
 | `Open Pipe • planks` | new: 2 cm above both wooden ends | 08 | No | 4,432 | 4,336 · 1,504 · 800 |
-| `Slope rocks 1` to `8` | new | 08 | No | 53,674 | 39,940 · 18,173 · 5,801 |
+| `Slope rocks 1` to `8` | new | 08 | No, the next line does | 49,544 | 36,680 · 16,583 · 5,545 |
+| `Slope rocks 1_Solid` to `8_Solid` | new: simple shapes that nobody sees | 04 | Yes | 14,014 | |
 | `Hill grass 1` to `4` | new | 08 | No | 65,607 | 49,551 · 10,396 · 2,409 |
 | `Road edge 1` to `8` | new | 08 | No | 8,568 | 5,612 · 1,658 · 926 |
 
@@ -44,8 +45,9 @@ Everything along the road that was still a plain shape after the canyon, the sta
 
 ## For the game
 
-- **You can drive through the rocks and the grass.** They have no collision on purpose, so nobody gets stuck beside the road.
-- **The maples need a line.** The game swaps the plain trees for finished ones with the same name. The race calls its maples `Maple_00` and `Maple_01`, but [plants-dam](../../../plants-dam) has `MapleRed` and `MapleGold`. Without a line for them, the maples stay plain.
+- **The big rocks stop the car, up to 25 m beside a road.** 689 ledges and stones have a simple shape of their own in `Slope rocks 1_Solid` to `8_Solid`. These are hidden in pictures, and the name follows the maps: the import places `_Solid` invisibly. You drive through pebbles, grass and leaves, and through rocks farther out.
+- **The import skips hidden objects,** so without its patch the rocks are only to look at.
+- **The driving test with solid rocks** gives the same laps at 62 km/h and one more of 100 at 76 km/h. With boost held all lap, 33 instead of 37 of 100 arrive at 95 km/h. At 104 km/h, one of 45 cars that land far off line at jump 3 ends at a rock.
 - **The barrier** keeps its settings `closed_z` and `blocking`, so it can still come down.
 - **For the F1 menu:** a switch for `Slope rocks` and one for `Hill grass`, to compare the frame rate with and without them, and one that closes the dam's gate.
 

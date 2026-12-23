@@ -29,10 +29,14 @@ if ($Step -in 'all', 'export') {
     Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', "$kids\source\export.py") 'export-urchins')
   }
   $names | ForEach-Object { Copy-Item "$kids\$_.glb" $glb -Force }
+  Export-BigMoves $Blender $Art | ForEach-Object { Copy-Item $_.FullName $glb -Force }
   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
 }
 if ($Step -in 'all', 'bake') {
   python -X utf8 (Join-Path $PSScriptRoot 'bake_props.py') $glb (Join-Path $cache 'weapons\baked'); if ($LASTEXITCODE) { throw 'Could not bake the weapons.' }
+  # A boss who isn't in the crowd yet comes first, so the reactions find him.
+  $bosses = @(if (Test-Path (Join-Path $cache 'crowd\crowd.json')) { Get-BossLooks $Art $cache })
+  if ($bosses) { python -X utf8 (Join-Path $PSScriptRoot 'bake_crowd.py') $cache --add @bosses; if ($LASTEXITCODE) { throw 'Could not bake the bosses.' } }
   python -X utf8 (Join-Path $PSScriptRoot 'bake_reactions.py') $cache $Art $glb; if ($LASTEXITCODE) { throw 'Could not bake the reactions.' }
   python -X utf8 (Join-Path $PSScriptRoot 'bake_worn.py') $cache $Art $glb; if ($LASTEXITCODE) { throw 'Could not bake what enemies wear.' }
   if (Test-Path (Join-Path $cache 'enemies\*.glb')) { & (Join-Path $PSScriptRoot 'Import-Enemies.ps1') -Step bake -Art $Art }

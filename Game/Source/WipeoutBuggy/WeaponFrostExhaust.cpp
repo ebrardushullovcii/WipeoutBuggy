@@ -58,7 +58,7 @@ public:
 	static inline FTrickNumber GermSize = FTrickNumber(TEXT("GermSize"), 1.f);
 
 	virtual TArray<FName> Pieces() const override { return { "Snowman_Cold", "Snowman_Host", "Passenger", "FrostCloud", "FrostCloud_Plain", "IceBlock", "Germ", "Germ_Hat_1", "Germ_Hat_2", "Germ_Hat_3" }; }
-	virtual void Clear() override { Sneezes.Reset(); Blocks.Reset(); Germs.Reset(); FTricks::Rests.Reset(); }
+	virtual void Clear() override { Sneezes.Reset(); Blocks.Reset(); Germs.Reset(); }
 
 	virtual bool Fire(const FShot& W) override
 	{

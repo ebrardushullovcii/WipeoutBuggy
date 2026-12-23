@@ -1,0 +1,12 @@
+// The surprises' lines for the list in SoundBoard.cpp. No sounds of their own yet, so these borrow from others: art/finds/runaway-chest/README.md has every moment.
+{ "RunawayNotice", { { TEXT("rubber_boing"), 1.f, .8f }, { TEXT("kite_fall"), 1.f, 1.35f, .27f } } }, { "RunawayStep", { { TEXT("small_slap"), 1.f, .8f } } }, { "RunawaySkid", { { TEXT("surfer_slide"), 1.f, 1.2f } } },
+{ "RunawayTrip", { { TEXT("castle_squash"), 1.f, 1.2f }, { TEXT("tough_off"), 1.f, 1.f, .43f } } }, { "RunawayGone", { { TEXT("chest_gone") } } }, { "RunawayDig", { { TEXT("drain_open"), 1.f, .9f }, { TEXT("small_voice_cheer"), 1.f, .8f, 2.2f } } },
+{ "HatSlips", { { TEXT("surfer_slide"), 1.f, .7f } } }, { "HatBounce", { { TEXT("rubber_boing"), .5f, .7f, 0.f, .6f } } }, { "HatWon", { { TEXT("unlock_new") } } },
+// The six small ones. art/small-surprises/README.md says what each moment should sound like.
+{ "LunchHorn", { { TEXT("dam_horn"), 1.f, 1.5f } } }, { "LunchPaper", { { TEXT("juggle_paper"), .5f, 1.2f } } }, { "LunchChew", { { TEXT("snack_bite"), .5f, 1.f, 0.f, .6f } } },
+{ "GullsCome", { { TEXT("race_gull_call") }, { TEXT("gull_squabble"), 1.f, 1.f, .8f } } }, { "GullTakes", { { TEXT("race_gull_grab"), .6f, 1.15f, 0.f, .7f } } }, { "NestBursts", { { TEXT("castle_squash"), 1.f, .8f }, { TEXT("gull_squabble"), 1.f, 1.2f, .2f } } },
+{ "MirageAppears", { { TEXT("wheel_blessing") }, { TEXT("tide_ooh"), 1.f, 1.f, .6f } } }, { "MirageCheer", { { TEXT("small_voice_cheer"), 1.f, .9f } } }, { "MirageDive", { { TEXT("castle_squash"), 1.f, 1.3f } } }, { "MirageGone", { { TEXT("ballet_vanish") } } },
+{ "DerbyStart", { { TEXT("race_countdown"), 1.f, 1.2f }, { TEXT("race_crowd_cheer"), 1.f, 1.f, .8f } } }, { "DerbyBump", { { TEXT("rubber_boing"), .8f, 1.3f } } }, { "DerbyGold", { { TEXT("loot_epic") } } },
+{ "InspectionWhistle", { { TEXT("lifeguard_whistle"), 1.f, 1.1f } } }, { "InspectionHat", { { TEXT("tough_hit_pot"), 1.f, 1.3f, 0.f, .6f } } },
+{ "BurpRumble", { { TEXT("whirlpool_burp"), 1.f, .6f } } }, { "Burp", { { TEXT("king_burp"), 1.f, 1.1f }, { TEXT("whale_fall"), .5f, 1.2f, .5f, .6f } } },
+{ "BurpPiano", { { TEXT("whale_flop") }, { TEXT("pinball_bumper"), 1.f, .5f } } }, { "BurpMetal", { { TEXT("tough_off"), 1.f, .7f } } }, { "BurpSoft", { { TEXT("bag_lands"), 1.f, .8f } } },

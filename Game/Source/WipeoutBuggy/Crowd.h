@@ -16,6 +16,9 @@
 class ARoundGame;
 
 enum class ESurferMood : uint8 { Walk, Chase, GoHome, HitTank, HitTower, Ride, Slide, GetUp, Fly, Cheer, Held, Gather, Roam };
+/** Tells SmallSurprises.h that the clips and the things in hand below are there. */
+#define WB_SMALL_SURPRISES 1
+
 enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, WipeoutA, WipeoutB, WipeoutC, Cheer, Arrive, SpecialIn, SpecialLoop, SpecialOut, Dazed,
 	// What the car's weapons do to them
 	Spun, Bubble, Dropped, Blasted, HotFeet, Loud, DancePoint, DanceSwim, DanceTwist, Dragged, Swatted, Stuffed, StadiumWave,
@@ -30,8 +33,19 @@ enum class ESurferClip : uint8 { Run, Idle, Attack, Hit, Slide, GetUp, Ride, Wip
 	// Whoever stepped on one of Auntie Ouch's children
 	Hop,
 	// Go With the Flow and Good Coach, Bad Coach
-	Drift, DriftDown, WhichWay, Bonk, Num };
-enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash };
+	Drift, DriftDown, WhichWay, Bonk,
+	// What four merged towers do to the big enemies, and what the bosses make of it. From art/big-enemy-moves. Has() says who knows them.
+	Caught, Guilty, Shaken, Trapped, Scrubbed, Lick, LickStuck, LickFree, Souvenir, Wash, Refuse,
+	// Tied into a hay bale by the lawnmower
+	Baled,
+	// One of Tank Topps's shirts
+	ShirtOn, ShirtProud,
+	// What Whistler's lifeguards do to a crowd carrier, and The Big Hunk to a boss. Each follows a move of theirs frame by frame, see Pose()
+	Grabbed, Carried, Tossed, Flying, Wrestled,
+	// Lunch Break and Mirage, from art/small-surprises
+	LunchSit, LunchChew, LunchChewFast, LunchGetUp, MirageDive, MirageStuck, MirageOut, Num };
+/** In Show a boss stands still and plays one move for the player. */
+enum class EBossAct : uint8 { Arrive, None, DoorsOpen, Unload, DoorsClose, Warn, Charge, Shield, Smash, Show };
 
 /** Who caused some damage: the car's weapon, or a tower by its index in the round. */
 struct FDamageFrom
@@ -50,6 +64,7 @@ struct FBossState
 	float Time = 0.f, Haste = 1.f, Wait[3] = {};
 	int32 Count = 0;
 	FVector2f Aim = FVector2f::ZeroVector;
+	ESurferClip Shows = ESurferClip::Num;
 };
 
 struct FSurfer;
@@ -78,6 +93,9 @@ struct FAttraction
 	int32 Tower = INDEX_NONE;
 	/** What they do there. With Poke they also hit it now and then. */
 	ESurferClip Clip = ESurferClip::Cheer;
+	/** Some stand at exactly this distance in cm and do something else there. Below 0 for everybody else. */
+	TFunction<float(const FSurfer&)> Own;
+	ESurferClip OwnClip = ESurferClip::Cheer;
 	TFunction<void(FSurfer&)> Falls, Arrives, Poke;
 	/** When it is over, with everybody who is there. */
 	TFunction<void(const TArray<FSurfer*>&)> Ends;
@@ -134,6 +152,9 @@ struct FSurfer
 	bool bWashed = false;
 	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
 	bool bOurs = false;
+	/** What of his things this one wears, by bit: 1 the shirt, 2 the captain's gear. After the shirt has shrunk it sits on the head until ShrunkUntil. */
+	uint8 Kit = 0;
+	double ShrunkUntil = 0;
 	/** Which attraction it has fallen for, 0 for none, until when, and whether it has arrived. Kinds it is tired of, and until when. */
 	int32 Lure = 0;
 	double LureUntil = 0;
@@ -150,6 +171,8 @@ struct FSurfer
 	FVector Kick = FVector::ZeroVector;
 	/** Small things they wear for a moment, by bit: see OnSurfer in CarEffects.h. */
 	uint8 Wears = 0;
+	/** Sandwiches and hard hats, by bit: see SmallCrowd in SmallSurprises.h. */
+	uint8 Props = 0;
 	bool bSwinging = false;
 	float SwingTime = 0.f;
 	bool bSwingAtCar = false;
@@ -273,6 +296,19 @@ public:
 	void BossMeetsCar(FSurfer& S);
 	/** Where a hat sits on this one right now, in the space of its model. The scale is how big the hat has to be. False if it has no place for one. */
 	bool Hat(const FSurfer& S, FTransform& Out) const;
+	/** Whether this one's model knows a move, without anything standing in for it. */
+	bool Has(const FSurfer& S, ESurferClip Clip) const { return Kind(S).Clips[(int32)Clip].bReal; }
+	/** For the merged towers, from art/big-enemy-moves/moves.json: how big a small snow globe has to be to fit around this one, and how far it stands from a small cone and from Big Phony, in metres. */
+	struct FAtTowers { float Globe = 1.f, Cone = 0.f, Phony = 0.f, /** From The Big Hunk while they wrestle. 0 for whoever can't. */ Wrestle = 0.f; };
+	const FAtTowers& AtTowers(const FSurfer& S) const { return Kind(S).Towers; }
+	/** Where something that belongs to its move sits in the world right now: "Foam" while it is washed, "Globe" on a boss with a souvenir. False at any other moment. */
+	bool Wears(const FSurfer& S, FName Thing, FTransform& Out) const;
+	/** Exactly this moment of a move, for somebody who is held or a boss who is stopped, so that it fits whoever has got hold of him. Call it every step. bCut is for a new place where the picture stays the same. */
+	void Pose(FSurfer& S, ESurferClip Clip, float Time, bool bCut = false);
+	/** A boss stops and plays this once. False when it doesn't know the move or is busy with something else. */
+	bool Show(FSurfer& S, ESurferClip Clip, int32 ByTower = INDEX_NONE);
+	/** Frozen all over. Whoever only hangs on the ice by the tongue still moves. */
+	bool Stiff(const FSurfer& S) const { return Now < S.FrozenUntil && !(S.StopClip >= ESurferClip::Lick && S.StopClip <= ESurferClip::LickFree && Has(S, S.StopClip)); }
 	const FSurfer* Boss() const { return Surfers.FindByPredicate([](const FSurfer& S) { return S.Info->bBoss && !S.bDead; }); }
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
@@ -388,6 +424,8 @@ private:
 	FInstancePool Suit;
 	/** Wet socks, notes and spines from the car's effects, on the same bones as well. */
 	FInstancePool WornBits[5];
+	/** A sandwich, a bitten one and a hard hat, each in three levels of detail. */
+	FInstancePool PropBits[3][3];
 	/** Every look is its own set of up to four meshes, from close up to far away. */
 	struct FLook { FInstancePool Pools[4]; };
 	/** One sort of enemy. All its looks share one skeleton and all clips. */
@@ -398,11 +436,16 @@ private:
 		TArray<FLook> Looks;
 		FClip Clips[(int32)ESurferClip::Num];
 		TArray<FTransform> Hats; // where a hat sits in every frame, for the bosses
+		FInstancePool Kit[5]; // Tank Topps's shirt from close up to far away, the captain's gear and the shrunk shirt, on the same bones
+		struct FWorn { ESurferClip Clip = ESurferClip::Num; TArray<FTransform> At; };
+		TMap<FName, FWorn> Worn; // the same for what they wear during one move
+		FAtTowers Towers;
 		float Lands = 0.667f; // seconds into the swing when it hits
 		float Wide = 1.f;     // how much room it needs, next to a normal surfer
 		float Kick = 1.f;     // how far it flies when beaten
 		float Lasts = 1.15f;  // seconds before the foam takes it
 		float Stride = 0.f;   // m/s at which its feet or wheels keep hold of the ground, if that isn't its usual speed
+		float Breaks = 0.f;   // seconds into a boss's end when he changes to his last damage step
 	};
 	TArray<FKind> Kinds;
 	int32 KindOf(FName Enemy) const;

@@ -1,4 +1,4 @@
-"""What the surfers wear because of the car's effects: wet socks, up to three notes and cactus spines. Runs after bake_reactions.py, as often as you like.
+"""What the surfers wear because of the car's effects: wet socks, up to three notes and cactus spines. And the shirts of Tank Topps's team. Runs after bake_reactions.py, as often as you like.
 
   python bake_worn.py <ArtCache> <art folder> <folder with effect-charms.glb>
 
@@ -12,6 +12,8 @@ import bake_props as b
 HANGS = dict(Note1=('Note_KickMe', 'chest', (0, .112, 1.17), (-4, 7), 1), Note2=('Note_KickMe', 'pelvis', (.05, .165, .86), (4, -12), .8), Note3=('Note_KickMe', 'board', (.60, -.222, 1.42), (0, 9), 1),
              Spines=('Spines', 'pelvis', (.04, .12, .70), (8, 0), 1.5))
 SURFER = 'surfers/crowd/surfer-crowd.glb'
+# Tank Topps's team, from art/shirt-tower: the crowd's name for each kind and the one in team-shirts.blend. Every shirt lies on the kind's own bones.
+TEAM = dict(Surfer='surfer', SmallSurfer='small', TowerBreaker='breaker', CarHunter='hunter', KiteSurfer='kite', CrowdCarrier='carrier')
 AXES = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)  # Blender to glTF
 
 
@@ -31,8 +33,55 @@ def put(prims, g, p, v, n, j, w):
     s['tris'].append(g.get(p['indices']).reshape(-1, 3).astype(int) + s['n']); s['n'] += len(v)
 
 
+def shirts(cache, art, src):
+    """Team_Shirt_<kind>_0 to _2 for the three distances, Captain_Set_<kind>_0, and Shirt_Shrunk_<kind>_0, which sits on one bone. All of them on the bones of bake_crowd.py, in its order."""
+    file, about = os.path.join(src, 'team-shirts.glb'), os.path.join(cache, 'crowd', 'crowd.json')
+    if not os.path.exists(file) or not os.path.exists(about): print('missing team-shirts'); return
+    g = b.Glb(file); kinds = json.load(open(about))['kinds']; where = json.load(open(os.path.join(art, 'shirt-tower', 'team-shirts.json'), encoding='utf8'))['shrunk']; out = os.path.join(cache, 'weapons', 'shirts'); os.makedirs(out, exist_ok=True); made = {}
+    for kind, short in TEAM.items():
+        order = kinds.get(kind, {}).get('bones')
+        if not order: continue
+        for new, old in {**{f'Team_Shirt_{kind}_{i}': f'Team_Shirt_{short}_LOD{i}' for i in range(3)}, f'Captain_Set_{kind}_0': f'Captain_Set_{short}'}.items():
+            if old not in g.by: continue  # the kite surfer is never captain
+            x = g.nodes[g.by[old]]; names = list(skeleton(g, g.j['skins'][x['skin']])); made[new] = {}
+            for p in g.j['meshes'][x['mesh']]['primitives']:
+                at = p['attributes']; j, w = g.get(at['JOINTS_0']).astype(int), g.get(at['WEIGHTS_0']).astype(float); q = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, q, 1), np.take_along_axis(w, q, 1); w /= w.sum(1, keepdims=True); j = np.where(w > 1e-4, j, j[:, :1])
+                lost = {names[i] for i in np.unique(j)} - set(order)
+                if lost: raise SystemExit(f'{old}: {kind} has no {sorted(lost)}')
+                put(made[new], g, p, g.get(at['POSITION']), g.get(at['NORMAL']), np.array([order.index(n) if n in order else 0 for n in names])[j], w)
+        s = where[short]; new = f'Shirt_Shrunk_{kind}_0'; made[new] = {}
+        for p in g.j['meshes'][g.nodes[g.by['Shirt_Shrunk']]['mesh']]['primitives']:
+            v = g.get(p['attributes']['POSITION']) * s['width'] + AXES @ np.array(s['at'], float); put(made[new], g, p, v, g.get(p['attributes']['NORMAL']), np.full((len(v), 3), order.index(s['bone'])), np.tile([1., 0, 0], (len(v), 1)))
+    for name, prims in made.items(): b.save(os.path.join(out, name + '.glb'), prims)
+    m = g.j['materials'][g.j['meshes'][g.nodes[g.by['Shirt_Shrunk']]['mesh']]['primitives'][0]['material']]['pbrMetallicRoughness']
+    open(os.path.join(out, 'T_Shirts_Base.png'), 'wb').write(g.view(g.j['images'][g.j['textures'][m['baseColorTexture']['index']]['source']]['bufferView'])[0])
+    print('The team wears', len(made), 'pieces:', ', '.join(f"{n} ({sum(len(t) for t in p['Crowd']['tris'])} triangles)" for n, p in made.items()))
+
+
+def small_surprises(cache, src):
+    """The sandwich, whole and with a bite out of it, and the inspector's hard hat: <name>_0 to _2 for the three distances, on the surfer's bones."""
+    about = os.path.join(cache, 'crowd', 'crowd.json'); out = os.path.join(cache, 'weapons', 'lunch-and-hats')
+    order = json.load(open(about))['kinds']['Surfer'].get('bones') if os.path.exists(about) else None
+    for file, names in (('surfer-lunch', ('Sandwich', 'SandwichBite')), ('surfer-hat', ('HardHat',))):
+        path = os.path.join(src, file + '.glb')
+        if not order or not os.path.exists(path): print('missing', file); continue
+        os.makedirs(out, exist_ok=True); g = b.Glb(path)
+        for name in names:
+            for i in range(3):
+                x = g.nodes[g.by[f'{name}_LOD{i}']]; bones = list(skeleton(g, g.j['skins'][x['skin']])); prims = {}
+                for p in g.j['meshes'][x['mesh']]['primitives']:
+                    at = p['attributes']; j, w = g.get(at['JOINTS_0']).astype(int), g.get(at['WEIGHTS_0']).astype(float); q = np.argsort(-w, 1)[:, :3]; j, w = np.take_along_axis(j, q, 1), np.take_along_axis(w, q, 1); w /= w.sum(1, keepdims=True); j = np.where(w > 1e-4, j, j[:, :1])
+                    put(prims, g, p, g.get(at['POSITION']), g.get(at['NORMAL']), np.array([order.index(n) for n in bones])[j], w)
+                b.save(os.path.join(out, f'{name}_{i}.glb'), prims)
+        m = g.j['materials'][g.j['meshes'][x['mesh']]['primitives'][0]['material']]['pbrMetallicRoughness']
+        open(os.path.join(out, f'T_{file}_Base.png'), 'wb').write(g.view(g.j['images'][g.j['textures'][m['baseColorTexture']['index']]['source']]['bufferView'])[0])
+        print('The surfers also have', ', '.join(names))
+
+
 if __name__ == '__main__':
     cache, art, src = sys.argv[1:4]
+    shirts(cache, art, src)
+    small_surprises(cache, src)
     file = os.path.join(src, 'effect-charms.glb')
     if not os.path.exists(file): print('missing effect-charms'); raise SystemExit
     base = b.Glb(os.path.join(art, SURFER)); own = skeleton(base, base.j['skins'][0]); about = os.path.join(cache, 'crowd', 'crowd.json')

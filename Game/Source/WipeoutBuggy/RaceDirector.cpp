@@ -66,6 +66,7 @@ void ARaceDirector::BeginPlay()
 	Super::BeginPlay();
 	for (TActorIterator<ARaceTrack> It(GetWorld()); It; ++It) Track = *It;
 	if (!Track) { UE_LOG(LogTemp, Error, TEXT("Race: this level has no track")); SetActorTickEnabled(false); return; }
+	SeaZ = ADriveMap::WaterAt(GetWorld());
 
 	for (const TCHAR* Name : { TEXT("ItemBox_Frame"), TEXT("ItemBox_Panels"), TEXT("ItemBox_Question"), TEXT("ItemBox_Corner"), TEXT("WaterBalloon"), TEXT("BananaBoard"), TEXT("MiniWave") })
 		Meshes.Add(Name, Load<UStaticMesh>(*FString::Printf(TEXT("/Game/Art/Race/Items/%s.%s"), Name, Name)));
@@ -166,7 +167,7 @@ void ARaceDirector::Begin(FRacer& X)
 	X.Health = X.MostHealth;
 	X.Item = ERaceItem::None;
 	X.Mercy = X.Down = X.Fall = X.Ghost = X.Stuck = X.Away = X.Time = X.MarkAge = 0.f;
-	X.HitBy = X.WasCut = -1; X.HitAge = 100.f;
+	X.HitBy = X.WasCut = X.OffCut = -1; X.HitAge = 100.f;
 	X.bFinished = false;
 	X.Overtakes = X.Falls = X.StuckCount = X.Wipeouts = X.Hits = X.HitsTaken = X.Cuts = 0;
 	X.Troubles.Reset();
@@ -319,8 +320,12 @@ void ARaceDirector::Look()
 		Track->Follow(X.Pos, X.Spot);
 		if (X.Spot.Cut >= 0 && Old.Cut < 0) ++X.Cuts;
 		// Off the side of a pier
-		if (Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS < Track->Cuts[Old.Cut].Length - 14.f && X.Pos.Z < Track->At(Old.CutS, 0.f, Old.Cut).Z - 150.f)
-			StartFall(X, Old.CutS + 3.f, 0.f, Old.Cut, TEXT("fell off the shortcut"));
+		const bool bLeft = Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS < Track->Cuts[Old.Cut].Length - 14.f;
+		if (bLeft) { X.OffCut = Old.Cut; X.OffCutS = Old.CutS; X.OffUntil = Clock + 2.f; }
+		if (X.Spot.Cut >= 0 || Clock > X.OffUntil) X.OffCut = -1;
+		// Whoever flies off fast is still high up at first. Over dry land no water stops them later, so look again until they are down.
+		if (X.OffCut >= 0 && (bLeft || FMath::Abs(X.Spot.U) > X.Spot.Half + 2.f) && X.Pos.Z < Track->At(X.OffCutS, 0.f, X.OffCut).Z - 150.f)
+			StartFall(X, X.OffCutS + 3.f, 0.f, X.OffCut, TEXT("fell off the shortcut"));
 		else if (Old.Cut >= 0 && X.Spot.Cut < 0 && Old.CutS > Track->Cuts[Old.Cut].Length - 14.f && X.bPlayer) Award("Shortcut", FString(), TEXT("Clean"));
 	}
 }
@@ -436,9 +441,9 @@ void ARaceDirector::Watch(float Dt)
 				const float Land = Track->Lips[G] + Track->Gaps[G];
 				if (X.Pos.Z < Track->At(Land).Z - 160.f) { StartFall(X, Land + 7.f, 0.f, -1, TEXT("missed the jump")); continue; }
 			}
-			X.Away = FMath::Abs(P.U) > P.Half + 22.f ? X.Away + Dt : 0.f;
+			X.Away = FMath::Abs(P.U) > Track->EdgeAt(P.S) ? X.Away + Dt : 0.f;
 			const bool bWet = X.State().WaterDepth > 90.f && X.State().GroundedWheels > 0;
-			if (P.Above < -7.f || X.Away > 0.7f || bWet || X.Pos.Z < -120.f) { StartFall(X, P.S, 0.f, -1, bWet ? TEXT("in the water") : TEXT("off the course")); continue; }
+			if (P.Above < -7.f || X.Away > 0.7f || bWet || X.Pos.Z < SeaZ - 120.f) { StartFall(X, P.S, 0.f, -1, bWet ? TEXT("in the water") : TEXT("off the course")); continue; }
 		}
 
 		// ---- Going nowhere
@@ -469,9 +474,9 @@ void ARaceDirector::StartFall(FRacer& X, float S, float U, int32 Cut, const TCHA
 	X.Troubles.Add(FString::Printf(TEXT("%s at %.0f m, %.1f m to the side"), Why, X.Spot.S, X.Spot.U));
 	X.Fall = R("FallSeconds");
 	X.BackS = S; X.BackU = U; X.BackCut = Cut;
-	if (X.Pos.Z < 250.f) Noise("race_wave_hit", X.Pos);
+	if (X.Pos.Z < SeaZ + 250.f) Noise("race_wave_hit", X.Pos);
 	else if (X.Rival && X.HitAge < 3.f) Bang(X, TEXT("off"));
-	if (X.Pos.Z < 250.f) Splash(FVector(X.Pos.X, X.Pos.Y, 10), 1.3f, Foam, 34);
+	if (X.Pos.Z < SeaZ + 250.f) Splash(FVector(X.Pos.X, X.Pos.Y, SeaZ + 10.f), 1.3f, Foam, 34);
 	else Bits(X.Pos, 1.f, Dust, 14, 300.f);
 	if (X.HitBy == PlayerId && PlayerId >= 0 && !X.bPlayer && X.HitAge < 3.f) { Award("Shove", NameOf(X.Id) + TEXT(" is gone")); X.HitBy = -1; }
 }
@@ -479,6 +484,7 @@ void ARaceDirector::StartFall(FRacer& X, float S, float U, int32 Cut, const TCHA
 void ARaceDirector::PutBack(FRacer& X, float Speed)
 {
 	X.Fall = 0.f;
+	X.OffCut = -1;
 	float S = X.BackS;
 	if (X.BackCut >= 0) S = FMath::Clamp(S, 20.f, Track->Cuts[X.BackCut].Length - 20.f);
 	else
@@ -512,7 +518,7 @@ void ARaceDirector::PutBack(FRacer& X, float Speed)
 	X.Brain.Lane = U; X.Brain.DriftSide = 0.f; X.Brain.Slip = FRaceBrain::ESlip::None; X.Brain.bTakeCut = X.BackCut >= 0;
 	if (X.BackCut >= 0) X.Brain.CutAsked = X.BackCut;
 	if (X.Rival) { X.Rival->SetGhost(true); X.Ghost = 1.1f; }
-	Splash(At + FVector(0, 0, 40), 0.7f, Foam, 16);
+	Splash(At + FVector(0, 0, 40), 0.7f, HasSea() ? Foam : Dust, 16);
 }
 
 void ARaceDirector::Finish(FRacer& X)
@@ -696,7 +702,7 @@ void ARaceDirector::WipeOut(FRacer& X, const FVector& Push)
 		X.Knock(Push * 0.5f + FVector(0, 0, 560), 1.6f, 1.f);
 		Call = TEXT("WIPEOUT!"); CallSub = TEXT("Shake it off"); CallAge = 0.f;
 	}
-	Splash(X.Pos, 1.2f, Foam, 30);
+	Splash(X.Pos, 1.2f, HasSea() ? Foam : Dust, 30);
 }
 
 void ARaceDirector::Award(FName Key, const FString& Sub, const FString& Worth)
@@ -1116,9 +1122,11 @@ void ARaceDirector::MoveBridges(float Dt)
 		// Anyone under it when it lands, or driving into the wreck right after
 		if (B.Stage == FRaceBridge::EStage::Gone && B.Time < 0.4f)
 		{
+			// It lies across the road, but not always all the way: whoever squeezes past its end is fine.
+			const float Side = Span->GetStaticMeshComponent()->GetStaticMesh()->GetBoundingBox().GetExtent().X * 0.01f + 0.8f;
 			for (FRacer& X : Racers)
 			{
-				if (X.Id == B.By || B.Hit.Contains(X.Id) || FMath::Abs(X.Spot.S - At) > Reach || X.Spot.Above > 4.f) continue;
+				if (X.Id == B.By || B.Hit.Contains(X.Id) || FMath::Abs(X.Spot.S - At) > Reach || FMath::Abs(X.Spot.U) > Side || X.Spot.Above > 4.f) continue;
 				B.Hit.Add(X.Id);
 				if (Hit(X, B.By, X.bPlayer ? R("BridgeDamage") : 200.f, X.Spot.Right * FMath::FRandRange(-250.f, 250.f) - X.Vel * 0.6f, 1.3f, "Bridge", B.Victims)) { Bits(X.Pos, 1.f, Plank, 12, 400.f); Noise("bridge_flat", X.Pos); }
 			}

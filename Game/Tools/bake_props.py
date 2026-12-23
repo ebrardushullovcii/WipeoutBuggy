@@ -40,7 +40,7 @@ PIECES = {
     'sunscreen-slick': dict(Slick=dict(shadow=0), Slick_Sun=dict(shadow=0), Glob=dict(lod=1), Coffin_Count=dict(root='Coffin', but=['Bottle_']), Coffin_Bald=dict(root='Coffin', but=['Bottle_'], hide=['shade']), **{f'Bottle_{i}': {} for i in range(1, 6)}),
     'pinball': dict(Boing=dict(lod=1), Bonk=dict(lod=1), PinballMachine=dict(spots=['Ball_Spawn'])),
     'lifeguard': dict(Guard=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Hair', 'Lifeguard_Float'], lod=1, clips=CREW), GuardCap=dict(root='Lifeguard', only=['Lifeguard_Body', 'Lifeguard_Cap', 'Lifeguard_Float'], lod=1, clips=CREW)),
-    'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW)),
+    'lifeguard-muscle': dict(GuardMuscle=dict(root='Muscle', only=['Muscle_Body', 'Muscle_Cap'], lod=1, clips=CREW + ['Grab_Carrier', 'CarryRun_Carrier', 'Toss_Carrier'])),
     'lifeguard-hunk': dict(GuardHunk=dict(root='Hunk', only=['Hunk_Body', 'Hunk_Cap'], lod=1, clips=['Arrive', 'Stand', 'Block', 'Flex', 'Run', 'Cheer', 'ScoopUp', 'ArmfulRun', 'ArmfulToss', 'Wrestle', 'GoHome'])),
     'urchin-small': dict(Urchin_Small=dict(root='Urchin', only=['Urchin_Small']), Urchin_Yellow=dict(root='Urchin', only=['Urchin_Yellow'])),
     'urchin-sister': dict(Urchin_Sister=dict(root='UrchinSister', only=['Urchin_Sister'])),
@@ -142,8 +142,35 @@ PIECES.update({
     # What Mum takes off the surfers
     'tough-coast': {f'Loose_{n.title()}': dict(root=f'loose_{n}', clips=0) for n in ('pot', 'noodle', 'mitt', 'wing', 'grate')},
 })
-LOOPS = re.compile(LOOPS.pattern + r'|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
+# The surprises. The chest, what falls out of it and the sand stand on the same spot. The hats all bounce the same way.
+PIECES['runaway-chest'] = dict(RunawayChest={}, Spill=dict(shadow=0), Sand=dict(shadow=0))
+PIECES['tank-hats'] = {'Hat_' + n: dict(root=f'Hat_{n}_Rig') for n in ('SunHat', 'IceCreamCone', 'MoonCheese', 'CowboyHat', 'Cactus', 'SharkFin', 'HardHat', 'ShowerCap', 'Crown')}
+# The new cars' ghosts, in the same three patterns as the others
+for n, file in dict(Lawnmower='lawnmower', BumperCar='bumper-car', SwanBoat='swan-boat', StretchLimo='stretch-limo', Dragster='dragster').items():
+    PIECES[file + '-ghost'] = {'Ghost_' + n + p: dict(root='Ghost_' + n, spots=['Puff_Spot_' + n], paint=dict(M_Weapons6_Sheet_White='Sheet' + p) if p else {}) for p in ('', '_Roses', '_Picnic')}
+# The limo wears all three cloths at once, so they change places
+PIECES['stretch-limo-ghost']['Ghost_StretchLimo_Roses']['paint'] = dict(M_Weapons6_Sheet_White='Sheet_Roses', M_Weapons6_Sheet_Roses='Sheet_Picnic', M_Weapons6_Sheet_Picnic='M_Weapons6_Sheet_White')
+PIECES['stretch-limo-ghost']['Ghost_StretchLimo_Picnic']['paint'] = dict(M_Weapons6_Sheet_White='Sheet_Picnic', M_Weapons6_Sheet_Roses='M_Weapons6_Sheet_White', M_Weapons6_Sheet_Picnic='Sheet_Roses')
+PIECES['red-carpet'] = dict(Carpet={}, CarpetBurrito={})
+# Tank Topps's loose shirts. The ones on the enemies' skeletons are in bake_worn.py.
+PIECES['shirt-roll'] = dict(Shirt_Roll=dict(root='X_Shirt_Roll'))
+PIECES['team-shirts'] = dict(Shirt_Shrunk=dict(clips=0), Shirt_Boss=dict(clips=0))
+# Clamantha's loose pieces, and Mr. Please, the loan shark, on his feet
+PIECES['bank-loose'] = dict(Xp_Sack=dict(root='X_Sack', clips=0), Coupon=dict(root='X_Coupon', clips=0), Contract=dict(root='X_Contract', clips=0), Loan_Shark=dict(root='X_Shark', clips=['Shark_Walk', 'Shark_Bite']), Clam_Star=dict(root='CL_Star', clips=0))
+# Sublet's loose pieces and his three flatmates, who share their bones and clips
+PIECES['sublet-loose'] = dict(Sublet_Sign=dict(root='HC_Post'), Flowerpot=dict(root='P4_Pot_L'), Flowerpot_Broken=dict(root='P4_Pot_Broken'), Sublet_Mound=dict(root='M6_Mound'))
+PIECES['flatmates'] = {'Flatmate_' + n: dict(root='Flatmate', only=['Flatmate_' + n]) for n in ('Teapot', 'Boot', 'Bucket')}
+# Norbert's loose pieces. The buses play Drive, 4.8 m for each round
+PIECES['norbert-loose'] = {n: {} for n in ('Sign_Ground', 'Sign_Ground_2', 'Sign_Ground_3', 'Guide_Umbrella', 'Bus', 'Bus_Double')}
+# The six small surprises. One mesh each, in full: most of them stand there once
+PIECES.update({'lunch-break': dict(LunchHorn={}), 'gull-heist': dict(Nest={}), 'mirage': dict(Mirage=dict(shadow=0)), 'mirage-dive': dict(DiveHeap=dict(root='DiveHeap_LOD0', shadow=0)),
+               'safety-inspection': {n: dict(root=n + '_LOD0') for n in ('InspectionSign', 'HatCrate')},
+               'plughole-burps': dict(**{n: dict(root=n + '_LOD0') for n in ('Piano', 'Fridge', 'TelephoneBox', 'LeftBoot', 'Bathtub', 'FishingRod', 'Sofa', 'WeedyChest')}, Burp_Shadow=dict(root='Shadow', shadow=0))})
+LOOPS = re.compile(LOOPS.pattern + r'|^Nest_Sway$|^Drive$|Chest_Sit|Chest_Run|Chest_Spilled|BooHoo$|NightShift|Coco_Fall|Headspin|Worm|Storm_Chase|Wool_Crackle|Dot_Jitter|WoolBall_Roll|LaserCat_')
 ONCE.add('Kraken_WalkTheDog')
+
+# Clips that lie in a file of their own, on the same skeleton. The lifeguard carries off the crowd carrier: art/big-enemy-moves/source/export.py writes both sides of it.
+ALSO = {'lifeguard-muscle': ['carry-off-muscle']}
 
 
 class Glb:
@@ -164,6 +191,13 @@ class Glb:
         else: out = np.frombuffer(raw, t, a['count'] * w, o).reshape(a['count'], w)
         out = out / np.iinfo(t).max if a.get('normalized') else out
         self.kept[i] = out; return out
+
+    def borrow(self, other):
+        """The clips of another file with the same bones."""
+        def mine(i): key = other, i; self.kept[key] = other.get(i); return key
+        for a in other.j['animations']:
+            chans = [dict(c, target=dict(c['target'], node=self.by[other.nodes[c['target']['node']]['name']])) for c in a['channels'] if other.nodes[c['target']['node']]['name'] in self.by]
+            self.j['animations'].append(dict(name=a['name'], channels=chans, samplers=[dict(s, input=mine(s['input']), output=mine(s['output'])) for s in a['samplers']]))
 
     def below(self, i):
         out = [i]
@@ -388,6 +422,9 @@ if __name__ == '__main__':
         path = os.path.join(src, file + '.glb')
         if not os.path.exists(path): print('missing', file); continue
         g = Glb(path); used = set()
+        for more in ALSO.get(file, ()):
+            if os.path.exists(os.path.join(src, more + '.glb')): g.borrow(Glb(os.path.join(src, more + '.glb')))
+            else: print('missing', more)
         for name, spec in list_.items():
             prims, m, clips, places, size = finds_pieces.bake_cut(bake, g, name, spec)
             shapes[name] = prims; used |= set(prims)

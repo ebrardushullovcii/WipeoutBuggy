@@ -1,0 +1,5 @@
+Name,Map,Road,DisplayName,LengthM,BuggyDriveM,StartZ
+Ship_1,Ship,1,Port back,329.7,329.7,1.2
+Ship_2,Ship,2,Starboard front,321.9,321.9,1.2
+Ship_3,Ship,3,Starboard back,343.9,343.9,1.2
+Ship_4,Ship,4,Port front,316.6,316.6,1.2

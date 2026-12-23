@@ -107,6 +107,7 @@ void SMenuScreens::SaveAndLeave()
 bool SMenuScreens::KeepForLater()
 {
 	FRoundSave& Saved = FRoundSave::Get();
+	if (Saved.HasGuest()) return true; // a round from a report or a test. The player's own one is safe in its file
 	if (!CanWait()) { if (Round && Saved.IsOf(*Round)) Saved.Forget(); return false; }
 	if (FRoundSave::CanKeep(*Round)) Saved.Keep(*Round, Me());
 	return true;
@@ -150,6 +151,7 @@ namespace SavePage
 			Me->Say(FRoundSave::Get().bUnsaved ? TEXT("The file can't be written") : TEXT("Saved"));
 		}, [G] { const UProfile* F = G(); return F ? FRoundSave::Get().Told(*F) : FString(); });
 		P.Action(TEXT("Something to save: wave 4 with towers, weapons and damage"), [Driving] { if (ARoundGame* R = Driving()) FRoundSave::Example(*R); });
+		P.Action(TEXT("The same with a merged tower on a slope, a ramp, and long paths in endless"), [Driving, Me] { if (ARoundGame* R = Driving()) { const FString Got = FRoundSave::Tricky(*R); Me->Say(Got.IsEmpty() ? FString(TEXT("Only between waves")) : Got, 4.f); } });
 		P.Action(TEXT("Save, load and compare"), [G, Me, Driving]
 		{
 			ARoundGame* R = Driving(); const UProfile* F = G();

@@ -3,6 +3,7 @@ Both files go through a GLB and are compared with themselves. The GLB leaves out
 import json
 from base import *
 import act, fir
+sys.path.insert(0, os.path.dirname(HOME)); from faces import backs
 R = act.R; bad = []
 def say(ok, *t): print('OUT', 'ok ' if ok else 'BAD', *t); ok or bad.append(t)
 def shape(o): dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); m = e.to_mesh(); v = np.empty(len(m.vertices) * 3); m.vertices.foreach_get('co', v); M = np.array(o.matrix_world); e.to_mesh_clear(); return v.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
@@ -66,4 +67,8 @@ for speed in (15., 26.4, 36.):
             d = np.hypot(*(L - np.array(p[:2])).T); near = min(near, (d - W).min() - 1.2 * act.CAST[i][3]); z, n = ground(p); on.add(n.split('.')[0]); steep = max(steep, g := degrees(atan(max(abs(ground(p + V(q))[0] - z) for q in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)))))); g > 40 and print('OUT     steep', i, round(t, 1), speed, round(g)); tree = min(tree, min((q - p).xy.length for q in trees))
             clash = min([clash] + [(p - q).xy.length / (3.0 * (act.CAST[i][3] + act.CAST[j][3])) for j, q in enumerate(P) if j != i])
 say(near > 2.5, 'no foot comes closer to the edge of the road than %.1f m' % near); say(steep < 42, 'steepest ground under a fir: %.0f degrees, on' % steep, on); say(tree > 5, 'nearest other tree: %.1f m' % tree); print('OUT     crowns: distance between two firs is at least %.2f of what they need to not touch' % clash)
+for file in ('sneaking-forest', 'sneaking-forest-lods'):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    with bpy.data.libraries.load(os.path.join(HOME, file + '.blend')) as (a, b): b.objects = [n for n in a.objects if 'rig' not in n and n != 'Sun']
+    for o in b.objects: much, who = backs(o); say(much < (4 if 'LOD' in o.name else 1.5), '%-24s %.1f%% of what you see is the back of a face' % (o.name, much), who)
 print('OUT', len(bad), 'problems'); assert not bad

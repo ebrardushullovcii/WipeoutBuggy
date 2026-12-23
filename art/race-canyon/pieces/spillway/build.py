@@ -158,10 +158,10 @@ def drains():
  w,b=Batch(26),Batch(27)
  for s in (-1,1):spout(w,s*23.4,far(-12.2)-.9,-12.6,1.32,WET,s+4)
  y=far(-12.2)-1.1;M=at(-23.4,y,-12.75)@Matrix.Scale(1.05,4);duck(b,M,10,None,False,30,50);b.torus(1.0,.28,24,8,[CORAL,CREAM]*4,M@at(0,.05,.55));return {'river':w,'enamel':b}
-MODELS={'Timber face 3':walls,'Spillway • falls 2':falls,'River • spillway':river,'Spillway • weir':weir,'Spillway • drains':drains,'Spillway jury • trestle':stand,'Spillway • jury':judges}
+MODELS={'Timber face 3':walls,'Spillway • curtain 2':falls,'River • spillway':river,'Spillway • weir':weir,'Spillway • drains':drains,'Spillway jury • trestle':stand,'Spillway • jury':judges}
 def flow(name,me):
  """The same two sets of coordinates as the game's own falls: UVMap is metres across and down, Part runs from 0 to 1 over each sheet."""
- if 'falls' not in name:return
+ if 'curtain' not in name:return
  z=[-q[1] for q in curve];way=np.concatenate([[0],np.cumsum([hypot(a[0]-b[0],a[1]-b[1]) for a,b in zip(curve,curve[1:])])])
  for layer in ('UVMap','Part'):
   uv=me.uv_layers.new(name=layer)

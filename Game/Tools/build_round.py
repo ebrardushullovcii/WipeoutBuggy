@@ -150,9 +150,10 @@ return mul(M, float4(Pos * 0.01, 1)) * 100 - Pos;
 '''
 
 
-def crowd_material(bones):
-    """Moves every point with its bones, on the graphics card. Nine numbers per surfer say which frame, and how wet, icy or hurt it is."""
-    m = fresh('M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+def crowd_material(bones, water=False):
+    """Moves every point with its bones, on the graphics card. Nine numbers per surfer say which frame, and how wet, icy or hurt it is.
+    water: the one for the surfer king's wave. Its picture runs down, its painted points say how deep it is, and it's shinier."""
+    m = fresh('M_CrowdWater' if water else 'M_Crowd', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
     m.set_editor_property('used_with_instanced_static_meshes', True); m.set_editor_property('tangent_space_normal', False)
     per = lambda i: g.node('PerInstanceCustomData', data_index=i)
     tex = g.node('TextureObjectParameter', parameter_name='Bones', texture=bones, sampler_type=ue.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
@@ -168,12 +169,13 @@ def crowd_material(bones):
     through = g.node('VertexInterpolator'); g.link(back((move, 'Turned')), through)
     g.out(g.op('Normalize', through), 'NORMAL')
     base = g.node('TextureSampleParameter2D', parameter_name='Base', texture=EAL.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
+    if water: pan = g.node('Panner', speed_x=0.0, speed_y=1.0); g.link(g.mul(g.node('Time'), g.num(.35)), pan, 'Time'); g.link(pan, base, 'UVs')
     flash, ice, wet, fade = per(4), per(5), per(6), per(8)
-    col = g.lerp((base, 'RGB'), g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, g.num(.72)))
+    col = g.lerp(g.mul((base, 'RGB'), dye(g)) if water else (base, 'RGB'), g.node('Constant3Vector', constant=ue.LinearColor(.35, .78, 1)), g.mul(ice, g.num(.72)))
     col = g.lerp(col, g.node('Constant3Vector', constant=ue.LinearColor(1, 1, 1)), g.mul(flash, g.num(.75)))
     g.out(col, 'BASE_COLOR')
-    g.out(g.op('Saturate', g.op('Subtract', g.num(.62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
-    g.out(g.mul(col, g.add(g.mul(flash, g.num(.9)), g.mul(ice, g.num(.12)))), 'EMISSIVE_COLOR')
+    g.out(g.op('Saturate', g.op('Subtract', g.num(.2 if water else .62), g.mul(g.add(wet, ice), g.num(.4)))), 'ROUGHNESS'); g.out(g.num(.35), 'SPECULAR')
+    g.out(g.mul(col, g.add(g.mul(flash, g.num(.9)), g.mul(ice, g.num(.12))) if not water else g.add(g.mul(flash, g.num(.9)), g.num(.16))), 'EMISSIVE_COLOR')
     m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
     g.out(near_fade(g, 90, 160, fade), 'OPACITY_MASK', 'Result')
     MEL.recompile_material(m)
@@ -181,21 +183,23 @@ def crowd_material(bones):
 
 
 def make_crowd():
-    src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'; about = json.load(open(os.path.join(src, 'crowd.json'))); parent = None
+    src = os.path.join(CACHE, 'crowd'); dest = '/Game/Art/Crowd'; about = json.load(open(os.path.join(src, 'crowd.json'))); parent = water = None
     for kind, k in sorted(about['kinds'].items(), key=lambda x: x[0] != 'Surfer'):
         at = os.path.join(src, kind); bones = texture(os.path.join(at, f'bones_{kind}.exr'), dest, 'data')
         parent = parent or crowd_material(bones)
         for look in k['looks']:
-            look, picture = look['name'], look['picture']
-            mi = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, parent)
-            MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(at, f'T_{picture}_Base.png'), dest, 'crowd'))
-            MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi)
-            for f in sorted(glob.glob(os.path.join(at, look + '_*.glb'))): plain_mesh(f, dest, dict(Crowd=mi))
+            mats = {}
+            for slot, picture in dict(Crowd=look['picture'], **look.get('more', {})).items():
+                if slot == 'Crowd_water': water = water or crowd_material(bones, True)
+                mi = mats[slot] = fresh('MI_' + picture, dest, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew()); MEL.set_material_instance_parent(mi, water if slot == 'Crowd_water' else parent)
+                MEL.set_material_instance_texture_parameter_value(mi, 'Base', texture(os.path.join(at, f'T_{picture}_Base.png'), dest, 'crowd'))
+                MEL.set_material_instance_texture_parameter_value(mi, 'Bones', bones); MEL.update_material_instance(mi)
+            for f in sorted(glob.glob(os.path.join(at, look['name'] + '_*.glb'))): plain_mesh(f, dest, mats)
         say('crowd', kind, [l['name'] for l in k['looks']])
     os.makedirs(DATA, exist_ok=True); shutil.copy(os.path.join(src, 'crowd.json'), DATA)
 
 
-TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower', 'MaxVolume': 'speaker-tower'}  # and the folder in the art, if it comes with moves
+TOWERS = {'WaterCannon': None, 'Freezer': None, 'GiantFan': None, 'LightningTower': None, 'RampTower': 'ramp-tower', 'Decoy': 'decoy-tower', 'Whirlpool': 'whirlpool-tower', 'Lighthouse': 'lighthouse-tower', 'LifeguardPost': 'lifeguard-tower', 'UrchinNursery': 'urchin-tower', 'MaxVolume': 'speaker-tower', 'ShirtCannon': 'shirt-tower', 'Bank': 'bank-tower', 'HermitCrab': 'hermit-crab-tower', 'Signpost': 'signpost-tower'}  # and the folder in the art, if it comes with moves
 
 
 def tower_mesh(src, dest, p, mats):
@@ -242,11 +246,18 @@ def make_moves():
         m = json.load(open(os.path.join(ART, folder, 'moves.json'), encoding='utf8')); moves = {}
         if 'clips' in m:
             for n, c in m['clips'].items():
+                for way in ('show', 'hide') if tower == 'Bank' else ():  # Clamantha: from when to when. The game wants to know every change, and what lasts until the end stays
+                    c = dict(c, **{way: {p: [[0, 0], [a, 1], *([[b, 0]] if b < c['seconds'] else [])] for p, (a, b) in c.get(way, {}).items()}})
+                if 'fps' in c:  # Tank Topps: every move has a rate of its own, and scale stands where the others have size
+                    rows = lambda v, spin: even([[i / c['fps'], *x] for i, x in enumerate(v)], c['seconds'], 30, spin)
+                    c = dict(c, parts={p: {('size' if q == 'scale' else q): rows(v, q == 'rot') for q, v in k.items()} for p, k in c['parts'].items()})
                 parts = {p: dict(loc=[place(v) for v in k['loc']], rot=[turn(*v) for v in k['rot']], **({'size': [[1, 1, round(v, 4)] for v in k['stretch_z']]} if 'stretch_z' in k else {'size': k['size']} if 'size' in k else {})) for p, k in c['parts'].items()}
                 moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=n == 'KnockedOut', parts=parts, show=c.get('show', {}), hide=c.get('hide', {}), tilt=c.get('tilt', []))
-            done[tower] = dict(fps=m['fps'], moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
+            done[tower] = dict(fps=m.get('fps', 30), moves=moves, support=[[x * 100, -y * 100] for x, y in m.get('support', [])], ball=m.get('ball_radius', 0) * 100)
         else:
-            fps = 30
+            fps = 40 if tower in ('HermitCrab', 'Signpost') else 30  # their hits don't fall on a thirtieth
+            if tower == 'HermitCrab':  # Sublet's legs move differently under a hotel, in a van and in a parcel: one move for each, like walk_hotel, with what they share
+                m = dict(m, moves={n + ('' if len(c['modes']) == 1 else '_' + mode): dict(c, parts={p: {**c['parts'].get(p, {}), **own.get(p, {})} for p in [*c['parts'], *(p for p in own if p not in c['parts'])]}) for n, c in m['moves'].items() for mode, own in c['modes'].items()})
             for n, c in m['moves'].items():
                 if tower == 'MaxVolume': n = ''.join(w.capitalize() for w in n.split('_'))  # his tape_throw is TapeThrow in the code. The others keep theirs
                 parts = {}
@@ -255,7 +266,7 @@ def make_moves():
                     if 'position' in k: e['loc'] = [place(v) for v in even(k['position'], s, fps, False)]
                     if 'rotation_wxyz' in k: e['rot'] = [turn(v[1], v[2], v[3], v[0]) for v in even(k['rotation_wxyz'], s, fps, True)]
                     if 'scale' in k: e['size'] = [[round(x, 4) for x in v] for v in even(k['scale'], s, fps, False)]
-                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=bool(c.get('hold', False)), events=c.get('events', {}), parts=parts)
+                moves[n] = dict(seconds=c['seconds'], loop=c['loop'], hold=bool(c.get('hold', c.get('holds_last_pose', False))), events=c.get('events', {}), parts=parts)
                 for p in [p for p in parts if p.endswith(' (throne)')]:  # Auntie Ouch's last chair rocks in its own way
                     other = parts.pop(p); moves[n + '_throne'] = {**moves[n], 'parts': {**parts, p[:-9]: other}}
             done[tower] = dict(fps=fps, moves=moves)
@@ -318,7 +329,7 @@ def make_screens():
             f = f'{ART}/{car}/renders/{shot}.png'
             if not os.path.exists(f): continue
             shutil.copy(f, os.path.join(CACHE, 'photos', f'{name}{car}.png')); texture(os.path.join(CACHE, 'photos', f'{name}{car}.png'), dest, 'photo'); n += 1
-    for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png', img + '/img/bg/build-clean-5.jpg', img + '/img/bg/late.jpg']:
+    for f in glob.glob(img + '/unreal/*.png') + glob.glob(img + '/img/icons/*.png') + glob.glob(img + '/unreal/towers/*.png') + glob.glob(ART + '/tank-hats/icons/*.png') + [img + '/img/props/buggy.png', img + '/img/props/tank-3.png', img + '/img/bg/build-clean-5.jpg', img + '/img/bg/late.jpg']:
         if any(k in os.path.basename(f) for k in ('race',)) or os.path.basename(f) == 'logo.png': continue
         texture(os.path.normpath(f), dest, 'ui'); n += 1
     fonts = os.path.join(ROOT, 'Content', 'UI', 'Fonts'); os.makedirs(fonts, exist_ok=True)
@@ -354,3 +365,4 @@ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_finds.py'), encoding='utf8'
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tricks.py'), encoding='utf8').read(), 'build_tricks.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_items.py'), encoding='utf8').read(), 'build_items.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_enemies.py'), encoding='utf8').read(), 'build_enemies.py', 'exec'))
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_haze.py'), encoding='utf8').read(), 'build_haze.py', 'exec'))

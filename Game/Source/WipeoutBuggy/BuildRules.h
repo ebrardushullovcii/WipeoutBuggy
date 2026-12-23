@@ -31,8 +31,8 @@ public:
 	static int32 Most(const ARoundGame& Round);
 	/** How many there are. A merged tower is still the two it was made of. */
 	static int32 Count(const ARoundGame& Round);
-	/** How far apart these two have to stand, in metres. Kicker's ramp is longer than a square. */
-	static float Between(FName A, FName B) { return A == "RampTower" || B == "RampTower" ? FMath::Max(FromTowers, 16.f) : FromTowers; }
+	/** How far apart these two have to stand, in metres. Kicker's ramp is longer than a square, and so is Sublet's camper van. */
+	static float Between(FName A, FName B) { return A == "RampTower" || B == "RampTower" || (A == "HermitCrab" && B == "HermitCrab") ? FMath::Max(FromTowers, 16.f) : FromTowers; }
 	/** Without a walking grid nobody knows the ground, so only the squares are left. */
 	static bool Knows(const ARoundGame& Round);
 

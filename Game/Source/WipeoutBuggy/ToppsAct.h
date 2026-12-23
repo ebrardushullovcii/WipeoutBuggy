@@ -11,6 +11,9 @@ struct FTopps
 	static inline bool bForever = false;
 	/** So many at once on the whole map, however many of him there are. */
 	static inline float Most = 30.f;
+	/** Which of his moves the menu plays next, and who it drops in with a shirt on. */
+	static inline int32 Move = 0;
+	static inline FName Wearer = "Surfer";
 	/** Shirts put on, enemies beaten by the team, and bosses signed. */
 	static inline int32 Shirts = 0, Beaten = 0, Signed = 0;
 };

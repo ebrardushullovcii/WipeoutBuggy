@@ -22,11 +22,13 @@ What's decided about the game, and what's still open. Read this before you chang
    | Cars | 5 | 10 |
    | Towers | 10, with Max Volume | More. No number from the owner, agents aim for 15 |
    | Drivers | 10 | 10 |
-   | Bosses | 5 | 5 |
+   | Bosses | 5 | 10. New, because of the many maps |
 
 3. **Only after that, more maps:** 7 to 10 in total, about 8, with a race between each of them, so 6 to 9 races. Until then the next five are only designed.
 
-**No balancing for now.** The owner loves the game so far and knows that it isn't balanced yet. Agents fix what's broken or no fun, but don't spend rounds on numbers until he asks for it.
+**New: balancing has started** (23 December, evening). So far the game felt a bit too easy, and in the first waves you could just run everyone over. Two teams work out numbers independently of each other: strength, waves, XP and prices. The owner gets one proposal made from the best of both. The driving stays as it is.
+
+**New: the whale drop is far too strong.** It's insanely big and beats everything in one hit, so its size and damage come down.
 
 **Mini evolutions** can go in as soon as agents like them. The owner gives feedback once they're in the game. The same goes for small upgrades: build them, don't wait.
 
@@ -157,6 +159,7 @@ What's decided about the game, and what's still open. Read this before you chang
 - **The lifeguard tower's rescue** comes with the last upgrade of his Rescue path and works once every four waves. The number is today's and can be tuned.
 - **Merging two towers** costs 1,500 XP.
 - **Building anywhere:** not in water, on steep ground, inside houses or right beside another tower, and never so that the car or the surfers can't get past. You see the tower in green or red before you build it, and a short reason when it's red. At most 35 towers, as many as there are squares today. The squares stay as good places. Two towers that could merge snap to the right distance from each other, about 18 m, because the merged models are made for that.
+- **Flips end on the wheels** (23 December): a flip only starts if there is time to finish it, and boost waits while the nose points down if a flip is short on time. Otherwise boost still pushes where the nose points. Letting it always wait would make flips with boost fly about 20 m farther. Both are in the F1 menu under Driving.
 - **Max Volume** raises damage and nothing else, because no other tower does that for its neighbours. The best boost counts and boosts never add up. Two merged towers join the twelve for him, one with Gurgle and one with Kicker, so every team of four still has a pair that can merge. All of it is in [max-volume.md](max-volume.md).
 - **Endless:** you can sell towers for all their XP and build every kind you've unlocked. Replaced effects also restart at level 1. Super weapons can't be picked directly. Empty slots stay for chests, only swapping can be undone, and a tower with two long paths shows the one that finished first, with a crown. The rest is in [endless-code.md](endless-code.md).
 - **Items:** a tap drops one behind the car, holding shows an arc and a ring, and letting go throws it. The ring finds the thickest crowd by itself. Items are on the mouse buttons, on Q and E, and on LB and RB, so RB no longer drifts, only B and X. The catapult is a springboard. All of this and every number is in [road-items.md](road-items.md) and can change after playing.

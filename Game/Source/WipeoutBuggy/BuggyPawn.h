@@ -53,8 +53,10 @@ public:
 	void LetGo() { bHeld = false; }
 	/** Neither held in place nor flying. */
 	bool IsFree() const { return !bHeld && !Sim.bFly; }
-	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now. */
-	void SetAir(float Gravity, bool bFly);
+	/** From the giant fan: how much gravity counts in the air, and whether the car flies like a plane right now, this many cm above the ground. */
+	void SetAir(float Gravity, bool bFly, float High = 780.f);
+	/** A trick that makes the car faster without boost: 1.2 is 20% more top speed and push. 1 is as always. */
+	void SetPace(float To) { FScopeLock Lock(&Guard); Sim.Pace = To; }
 	/** Helps the player steer: this many degrees a second to the right, until it is set again. */
 	void SetGuide(float Degrees) { FScopeLock Lock(&Guard); Sim.Guide = FMath::DegreesToRadians(Degrees); }
 	/** For driving under something: the camera stays below this height for one frame. Call it every frame. */
@@ -75,8 +77,14 @@ public:
 	void SetDriver(FName Name);
 	/** Takes the surfboard off the roof and rides on it, up on the heads of the crowd. Only looks: the wheels still drive on the ground. */
 	void SetSurfing(bool bOn) { bSurfing = bOn; }
+	/** The racks that weapons need to stand on, for the lawnmower and the bumper car. */
+	void ShowRacks(const TArray<FString>& Names);
+	/** Plain shapes stand in for a car whose model isn't imported yet. */
+	bool HasPlainLooks() const;
 	/** For a wheelie: the nose goes this many degrees up about the rear axle, smoothly. For a hammer throw: everything is turned this far, at once. Only looks, too. */
 	void SetStunt(float InNoseUp, float InTurn) { WantNose = InNoseUp; StuntTurn = InTurn; }
+	/** The same wheelie for a car that always does it on boost, so no trick has to know. For one frame, call it every frame. */
+	void LiftNose(float Degrees) { Rears = Degrees; }
 	static FString DriverFolder(FName Name);
 	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
 	USceneComponent* GetBody() const;
@@ -130,6 +138,9 @@ public:
 
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FOnBuggyLanded, const FBuggyLanding&, float /*Boost earned*/);
 	FOnBuggyLanded OnLanded;
+	/** The bumper car bounced off something, this fast in m/s. */
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnBuggyBounced, float);
+	FOnBuggyBounced OnBounced;
 	int32 Recoveries = 0;
 	/** How often it went into deep water. The rescue is so quick that nobody else may see it. */
 	int32 Dips = 0;
@@ -147,10 +158,15 @@ private:
 	int32 SeenKeys = 0;
 	FName DriverNow = "NanaNitro";
 	void LoadDriver();
+	/** In NewCars.cpp. True when it bounced off instead of sliding along. */
+	bool Bounce(const FVector& Away);
+	float BounceRest = 0.f;
+	/** The parts that only one of the five newest cars has. Empty for all others. */
+	TSharedPtr<struct FNewCarLooks> NewLooks;
 	bool bSurfing = false;
 	/** How far the board is under the wheels, from 0 to 1, how long it has been swaying, and how high that lifts the car in cm. */
 	float Surfed = 0.f, Swing = 0.f, SurfLift = 0.f;
-	float WantNose = 0.f, NoseUp = 0.f, StuntTurn = 0.f;
+	float WantNose = 0.f, NoseUp = 0.f, StuntTurn = 0.f, Rears = 0.f;
 	bool bBoostHeld = false, bBoostOn = false;
 	void ReadInput(float Dt);
 	void HandleLanding(const FBuggyLanding& L);

@@ -3,6 +3,7 @@
 #include "Crowd.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "NewCars.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
@@ -11,7 +12,7 @@ namespace
 {
 	const FName Surf("CrowdSurf"), Flop("BellyFlop"), Wheelie("Wheelie"), Hammer("HammerThrow"), Scoop("DroppedScoop");
 	/** What exists in the game so far. The other cars get theirs with their models. */
-	bool IsReady(FName Kind) { return Kind == Surf || Kind == Flop || Kind == Wheelie || Kind == Hammer || Kind == Scoop; }
+	bool IsReady(FName Kind) { return Kind == Surf || Kind == Flop || Kind == Wheelie || Kind == Hammer || Kind == Scoop || FNewCarTrick::Knows(Kind); }
 	const FDamageFrom ByTrick{ INDEX_NONE, "Trick" };
 }
 
@@ -20,17 +21,19 @@ void FCarTrick::Reset(FName InCar)
 	Car = InCar;
 	Kind = NAME_None; bOn = false; Rest = Left = Beat = 0.f;
 	ForgetMore();
+	New.Reset();
 	for (const FDataRow& R : FGameData::Get().Table("car_extras").Rows)
 	{
 		if (Forced.IsNone() ? R.Name("Car") != Car : R.Name("Trick") != Forced) continue;
 		if (!IsReady(R.Name("Trick"))) return;
 		Kind = R.Name("Trick"); Every = R.Num("TrickEvery"); Seconds = R.Num("TrickSeconds"); Radius = R.Num("TrickRadius"); HealthShare = R.Num("TrickHealthShare"); BossShare = R.Num("TrickBossShare"); Value = R.Num("TrickValue");
+		New = FNewCarTrick::Make(Kind);
 		return;
 	}
 }
 
-const TCHAR* FCarTrick::Title() const { return Kind == Surf ? TEXT("Crowd surf") : Kind == Flop ? TEXT("Belly flop") : Kind == Wheelie ? TEXT("Wheelie") : Kind == Hammer ? TEXT("Hammer throw") : Kind == Scoop ? TEXT("Dropped scoop") : TEXT(""); }
-float FCarTrick::Charge() const { return bOn && Seconds > 0.f ? Left / (Seconds * LengthScale) : 1.f - FMath::Clamp(Rest / FMath::Max(Every * RestScale, .1f), 0.f, 1.f); }
+const TCHAR* FCarTrick::Title() const { return Kind == Surf ? TEXT("Crowd surf") : Kind == Flop ? TEXT("Belly flop") : Kind == Wheelie ? TEXT("Wheelie") : Kind == Hammer ? TEXT("Hammer throw") : Kind == Scoop ? TEXT("Dropped scoop") : FNewCarTrick::TitleOf(Kind); }
+float FCarTrick::Charge() const { return bOn && New ? FMath::Clamp(Left / FMath::Max(New->Whole, .1f), 0.f, 1.f) : bOn && Seconds > 0.f ? Left / (Seconds * LengthScale) : 1.f - FMath::Clamp(Rest / FMath::Max(Every * RestScale, .1f), 0.f, 1.f); }
 float FCarTrick::Share(const FSurfer& S) const { return S.MaxHealth * (S.Info->bBoss ? BossShare : HealthShare) * PowerScale; }
 
 bool FCarTrick::Press(ARoundGame& Round)
@@ -41,14 +44,16 @@ bool FCarTrick::Press(ARoundGame& Round)
 	const FBuggyState& B = Buggy->GetState();
 	const bool bAir = B.GroundedWheels == 0;
 	// A flop needs height, and a surfboard needs something under it.
-	if (Rest > 0.f || (Kind == Flop ? !bAir || B.AirTime < .15f : bAir) || (Kind == Wheelie && B.ForwardSpeed < WheelieFrom * 100.f)) { ++Refused; Round.Noise2D("TrickNo"); return false; }
+	if (Rest > 0.f || (Kind == Flop ? !bAir || B.AirTime < .15f : bAir) || (Kind == Wheelie && B.ForwardSpeed < WheelieFrom * 100.f) || (New && !New->CanStart(Round))) { ++Refused; Round.Noise2D("TrickNo"); return false; }
 	bOn = true; ++Used;
 	Left = Kind == Flop ? 3.f : Seconds * LengthScale;
 	Beat = 0.f;
+	if (New) { New->Since = 0.f; New->Whole = Left = New->Long(Left); }
 	if (Kind == Surf) { Buggy->SetSurfing(true); Round.Noise("BoardThrow", Buggy->GetActorLocation(), 1.2f); Round.Noise2D("TsunamiCheer", .5f); }
 	else if (Kind == Wheelie) StartWheelie(Round);
 	else if (Kind == Hammer) StartHammerThrow(Round);
 	else if (Kind == Scoop) StartDroppedScoop(Round);
+	else if (New) New->Start(Round);
 	else
 	{
 		// Down, now. A little of the way forward stays.
@@ -66,6 +71,7 @@ void FCarTrick::Stop(ARoundGame& Round)
 	if (Kind == Wheelie) StopWheelie(Round);
 	else if (Kind == Hammer) StopHammerThrow(Round);
 	else if (Kind == Scoop) StopDroppedScoop(Round);
+	else if (New) New->Stop(Round, Left > 0.f);
 	Left = 0.f;
 	if (Kind == Surf && Round.Car()) { Round.Car()->SetSurfing(false); Round.Noise("BoardCatch", Round.Car()->GetActorLocation(), 1.2f); }
 }
@@ -74,6 +80,12 @@ void FCarTrick::Advance(ARoundGame& Round, float Dt)
 {
 	if (!Exists()) return;
 	AdvanceLeftovers(Round, Dt);
+	if (New)
+	{
+		// The F1 menu can change these in the middle of it.
+		Every = New->Num(TEXT("TrickEvery")); Seconds = New->Num(TEXT("TrickSeconds"));
+		New->Always(Round, Dt);
+	}
 	if (!bOn) { Rest = FMath::Max(Rest - Dt, 0.f); return; }
 	Left -= Dt;
 	ABuggyPawn* Buggy = Round.Car();
@@ -81,6 +93,7 @@ void FCarTrick::Advance(ARoundGame& Round, float Dt)
 	if (Kind == Wheelie) { AdvanceWheelie(Round, Dt); return; }
 	if (Kind == Hammer) { AdvanceHammerThrow(Round, Dt); return; }
 	if (Kind == Scoop) { AdvanceDroppedScoop(Round, Dt); return; }
+	if (New) { New->Since += Dt; New->Advance(Round, Dt); return; }
 	if (Kind != Surf) return;
 	const FVector At = Buggy->GetActorLocation();
 	const float Speed = Buggy->GetState().Velocity.Size2D() / 100.f;
@@ -93,6 +106,7 @@ void FCarTrick::Advance(ARoundGame& Round, float Dt)
 
 bool FCarTrick::Meets(ARoundGame& Round, FSurfer& S)
 {
+	if (bOn && New) return New->Meets(Round, S);
 	if (!bOn || Kind != Surf || Round.Crowd()->InAir(S)) return false;
 	if (S.TrickUse == Used) return true; // each of them carries the car once
 	S.TrickUse = Used;
@@ -108,6 +122,7 @@ bool FCarTrick::Meets(ARoundGame& Round, FSurfer& S)
 
 void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
 {
+	if (New && Round.Car()) New->Landed(Round);
 	if (!bOn || Kind != Flop || !Round.Car()) return;
 	Stop(Round);
 	const FVector At = Round.Car()->GetActorLocation();
@@ -131,14 +146,14 @@ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
 namespace TrickPage
 {
 	static ARoundGame* RoundOf(const UWorld* W) { const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; return C ? C->GetRound() : nullptr; }
-	static const FName Kinds[6] = { NAME_None, "CrowdSurf", "BellyFlop", "Wheelie", "HammerThrow", "DroppedScoop" };
+	static const FName Kinds[11] = { NAME_None, "CrowdSurf", "BellyFlop", "Wheelie", "HammerThrow", "DroppedScoop", "FreshCut", "DingDing", "UglyTakeoff", "ParasolBrake", "RedCarpet" };
 
 	static FTunePageMaker Page(TEXT("Trick"), 42, [](FTunePage& P, UTunePanel& Panel)
 	{
 		UTunePanel* Me = &Panel;
 		const auto R = [Me] { return RoundOf(Me->World()); };
-		P.Choice(TEXT("Trick on the button"), "TrickKind", [] { return TArray<FString>{ TEXT("The car's own"), TEXT("Crowd surfing"), TEXT("Belly flop"), TEXT("Wheelie"), TEXT("Hammer throw"), TEXT("Dropped scoop") }; }, [] { for (int32 i = 1; i < 6; ++i) if (FCarTrick::Forced == Kinds[i]) return i; return 0; },
-			[R](int32 I) { FCarTrick::Forced = Kinds[FMath::Clamp(I, 0, 5)]; if (ARoundGame* G = R()) G->ResetTrick(); });
+		P.Choice(TEXT("Trick on the button"), "TrickKind", [] { return TArray<FString>{ TEXT("The car's own"), TEXT("Crowd surfing"), TEXT("Belly flop"), TEXT("Wheelie"), TEXT("Hammer throw"), TEXT("Dropped scoop"), TEXT("Fresh cut"), TEXT("Ding ding"), TEXT("Ugly takeoff"), TEXT("Parasol brake"), TEXT("Red carpet") }; }, [] { for (int32 i = 1; i < 11; ++i) if (FCarTrick::Forced == Kinds[i]) return i; return 0; },
+			[R](int32 I) { FCarTrick::Forced = Kinds[FMath::Clamp(I, 0, 10)]; if (ARoundGame* G = R()) G->ResetTrick(); });
 		P.Number(TEXT("Rest between two tricks"), TEXT("%"), "TrickRest", 10, 0, 300, 0, [] { return FCarTrick::RestScale * 100.0; }, [](double V) { FCarTrick::RestScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How long tricks last, all but the belly flop"), TEXT("%"), "TrickLength", 10, 20, 500, 0, [] { return FCarTrick::LengthScale * 100.0; }, [](double V) { FCarTrick::LengthScale = V / 100.0; }).Starts(100);
 		P.Number(TEXT("How hard tricks hit"), TEXT("%"), "TrickPower", 10, 0, 500, 0, [] { return FCarTrick::PowerScale * 100.0; }, [](double V) { FCarTrick::PowerScale = V / 100.0; }).Starts(100);

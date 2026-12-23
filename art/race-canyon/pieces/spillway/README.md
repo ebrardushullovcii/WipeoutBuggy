@@ -19,7 +19,7 @@ Five gates let the water in, and two old drains spit out more. A duck in a swim 
 | Mesh | Replaces | Stops the car | Triangles | Lighter versions |
 | --- | --- | --- | ---: | --- |
 | `Timber face 3` | the planks under the lip and the far side | No | 9,170 | 5,614 · 1,495 · 782 |
-| `Spillway • falls 2` | the plain curtain of water | No | 1,120 | 640 · 160 · 80 |
+| `Spillway • curtain 2` | the plain curtain of water | No | 1,120 | 640 · 160 · 80 |
 | `River • spillway` | the plain water | No | 6,960 | 1,856 · 522 · 100 |
 | `Spillway • weir` | new: the gates | No | 8,870 | 6,060 · 2,278 · 558 |
 | `Spillway • drains` | new: the drains' water and the duck | No | 4,144 | 1,686 · 602 · 266 |
@@ -34,7 +34,7 @@ Five gates let the water in, and two old drains spit out more. A duck in a swim 
 
 ## For the game
 
-- **The game skips water in collection 03** unless its mesh is called `curtain`. So `River • spillway` and `Spillway • falls 2` need a line in the race's import, or the gorge stays dry.
+- **The game skips water in collection 03** unless its mesh is called `curtain`. So `River • spillway` needs the import patch, or the falls land on dry ground.
 - **Don't rebuild the falls as one sheet.** They are five sheets between concrete piers. They bring the coordinates the game's falling water needs: `UVMap` in metres across and down, `Part` from 0 to 1 on each sheet.
 - **Sounds:** a deep roar at the gates, 85 m to the right of the jump, and splashing at the two drains, 23 m to each side.
 - **An idea:** the jury could hold up marks for the player's jump. The numbers are part of its mesh for now.

@@ -81,13 +81,13 @@ Nothing here has been in Unreal yet. Only the game can show:
 
 ## Try it in the game
 
-The rows are in `data/race_tracks.csv` and `data/race_places.csv`, so F1 lists the race under **Go racing** and twelve places under **Race → Start from**. The level still has to be made once, on a computer with Unreal:
+The rows are in `data/race_tracks.csv` and `data/race_places.csv`, so F1 will list the race under **Go racing** and twelve places under **Race → Start from**. The level still has to be made once, on a computer with Unreal:
 
 ```
 Game\Tools\Import-Race.ps1 -Only track,map -Track AbandonShip
 ```
 
-The first half of that opens Blender. Where Blender mustn't run, do that half elsewhere with `-ExportOnly`, copy `Game/ArtCache/race_AbandonShip`, and add `-NoExport`. Until then the line in F1 has no level to open. A packaged build also needs the level in `MapsToCook`. The race opens the map `Corn`, which isn't in `data/maps.csv` yet. Until it is, a win leads back to the maps.
+The first half of that opens Blender. Where Blender mustn't run, do that half elsewhere with `-ExportOnly`, copy `Game/ArtCache/race_AbandonShip`, and add `-NoExport`. F1 shows the race as soon as its level is there. A packaged build also needs the level in `MapsToCook` in `Game/Config/DefaultGame.ini`. The race opens the map `Corn`, which isn't in `data/maps.csv` yet. Until it is, a win leads back to the maps.
 
 ## Solid or not
 

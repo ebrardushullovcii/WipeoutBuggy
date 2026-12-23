@@ -10,7 +10,8 @@ class FJsonValue;
 /**
  * Runs races by itself and writes down what happened.
  * -RaceTest=5 -RacePlayer=average|careful|good|none -RaceSeed=1 -RaceTag=name. Results go to Saved/RaceTests.
- * -RaceVideo=file.mp4 -FFmpeg=ffmpeg.exe films it, -RaceFilm=20-60 only those seconds. -RaceShots=12.5+40 saves pictures.
+ * -RaceVideo=file.mp4 -FFmpeg=ffmpeg.exe films it, -RaceFilm=20-60 only those seconds. -RaceShots=12.5+40 saves pictures at those seconds,
+ * -RaceShotsAt=795+905 when the player is that far along the road, and also of every bridge that falls in front of them.
  */
 UCLASS()
 class ARaceTest : public AActor
@@ -22,6 +23,8 @@ public:
 	void Prepare(ARaceDirector& Race, int32 Races);
 	/** -RaceTrip -RaceTest=1 -ProfileDir=<empty folder>: from the coast through the menus' own way into the race, to the finish, and back to the maps. Checks points and unlocks. */
 	static void Trip(UWorld* Coast);
+	/** -RaceLook -ProfileDir=<empty folder>, on the race level and without -RaceTest: both camera flights, the pause, its settings and the result, each with a picture. */
+	static void Look(UWorld* World);
 	virtual void Tick(float Dt) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
@@ -35,7 +38,11 @@ private:
 	TArray<TSharedPtr<FJsonValue>> Report;
 	TArray<TSharedPtr<FJsonValue>> Places;
 	TArray<TSharedPtr<FJsonValue>> Spread;
-	TArray<float> Shots, Sound;
+	TArray<float> Shots, ShotsAt, Sound;
+	/** Which bridges have been photographed, and when the next one is at its best. */
+	TSet<int32> SeenFall;
+	float FallShot = -1.f;
+	void Picture(const FString& Name) const;
 	float NextNote = 0.f, FilmFrom = -100.f, FilmTo = 1e6f, Near = 0.f, NearAll = 0.f;
 	double Started = 0.0;
 	int32 Frames = 0;

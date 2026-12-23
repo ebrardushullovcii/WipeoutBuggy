@@ -1,6 +1,6 @@
 # Clamantha, the bank
 
-Data name `Bank`. **Not compiled, no 3D model yet.** Files: `ClamAct.h`, `ClamAct.cpp`, `ClamPage.cpp`. Hooks: [clamantha.patch](clamantha.patch), the last one. [Back to the overview](README.md)
+Data name `Bank`. **Not compiled.** This guide is about the first version, with a stand-in. The real parts and moves come with [finished-models.md](finished-models.md). Files: `ClamAct.h`, `ClamAct.cpp`, `ClamPage.cpp`. Hooks: [clamantha.patch](clamantha.patch), the last one. [Back to the overview](README.md)
 
 She takes XP 6 seconds before it vanishes and pays it back with interest. The design says it too: **she's the riskiest of the five for balance,** so build her last.
 
@@ -35,7 +35,6 @@ She takes XP 6 seconds before it vanishes and pays it back with interest. The de
 ## Good to know
 
 - **Pieces:** `Pile_1` to `Pile_4`. I chose `Clam_Star`, `Xp_Sack`, `Loan_Shark`, `Contract` and `Coupon`. The shark plays `Walk` and `Shark_Bite`.
-- The piles sit 4.7 m up, at `Mouth()`. Move that when the shell is there.
 - A free upgrade empties the tower's own bar, like every free upgrade does (`FreeUpgrade`).
 - Her shark, the contract and the shell leave kites in the air alone. The design doesn't say.
 - `Wear(..., true)` takes armor off. Gear and pots from the pull request about rubber and tough surfers need a line of their own there.

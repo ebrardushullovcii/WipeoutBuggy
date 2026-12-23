@@ -41,6 +41,14 @@ public:
 	/** Gives up a waiting round: the waves it cleared are paid now. */
 	void CashIn(UProfile& Me);
 
+	// ---- for reports, pictures and tests, never for the player's own file. See Moments.h
+	/** The round as it is right now, also in the middle of a wave. The same as a saved round, and its part "moment" says where the car and every surfer are. */
+	static TSharedRef<FJsonObject> Snap(const ARoundGame& Round, const UProfile& Me);
+	/** Goes on from something like that, or from anybody's saved round. The player's own one keeps waiting. False when it belongs to another map or another version of the game. */
+	bool LoadOther(ARoundGame& Round, const UProfile& Me, const TSharedRef<FJsonObject>& Given);
+	/** The round that is on came from there, so it never takes the place of the player's own. */
+	bool HasGuest() const;
+
 	// ---- for the menus
 	/** The wave that comes next: "wave 7", or "extra wave 3". */
 	FString Line() const;
@@ -57,6 +65,8 @@ public:
 	FString Compare(ARoundGame& Round, const UProfile& Me);
 	/** Wave 4 with towers, weapons, a chest and some damage, so there is something to save. */
 	static void Example(ARoundGame& Round);
+	/** That, and the towers that are hardest to bring back: merged on a slope, a ramp, and in endless two long paths. Says which of them found room. */
+	static FString Tricky(ARoundGame& Round);
 
 	/** The last try to write the file failed. It's tried again every few seconds. */
 	bool bUnsaved = false;
@@ -69,6 +79,8 @@ private:
 	void Open();
 	void Write();
 	static TSharedRef<FJsonObject> Picture(const ARoundGame& Round, const UProfile& Me);
+	/** The car, the surfers and the wave from the part "moment". */
+	static void PutMoment(ARoundGame& Round, const TSharedPtr<FJsonObject>& Moment);
 
 	FSafeFile File;
 	/** The round itself, or nothing. */
@@ -79,4 +91,8 @@ private:
 	float SinceTry = 0.f;
 	TWeakObjectPtr<const ARoundGame> Of;
 	int32 Serial = -1;
+	/** Somebody else's round, and whether the player's own one waits meanwhile. */
+	TWeakObjectPtr<const ARoundGame> Guest;
+	int32 GuestSerial = -1;
+	bool bLoadsOther = false, bOwnWaits = false;
 };

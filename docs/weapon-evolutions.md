@@ -213,69 +213,15 @@ This goes on top of the rules in [endless.md](endless.md) *(detail)*:
 
 ### The tables
 
-**`data/weapon_evolutions.csv`**, one row per weapon. `Effect2` is only for the tornado, where either effect is enough. `DamageShare` multiplies the damage of level 5. If a trick hits many more surfers, lower it until the whole weapon does about 25% more.
+**`data/weapon_evolutions.csv`** has one row per weapon: its new name, what it does, `DamageShare` and `Ready`. `DamageShare` multiplies the damage of level 5. If a trick hits many more surfers, lower it until the whole weapon does about 25% more.
 
-```csv
-Name,DisplayName,Effect,Effect2,DamageShare,Ready,What
-UFO,Joyride,Magnet,None,1.25,False,Roams and drags a net of surfers from group to group
-BlackHoleDrain,Walkabout,Magnet,None,1.25,False,The hole roams to the nearest group and eats
-BeachBall,Sticky Ball,Bounce,None,1.25,False,Rolls and everyone sticks to it until it bursts
-BoomerangSurfboard,Dizzy Board,Bounce,None,1.25,False,Hovers at the far end as a propeller and bats surfers away
-LightningLink,Static Cling,Bounce,None,1.25,False,Surfers stick to the lightning until it breaks
-LaserHeadlights,Hall of Mirrors,Bounce,None,1.25,False,The beam zigzags from surfer to surfer
-PersonalWave,Grabby Water,BiggerArea,None,1.25,False,Two hands of water pull surfers into a dizzy heap
-WhaleDrop,Bouncy Whale,BiggerArea,None,1.25,False,She naps as a bouncy castle and you can jump off her
-DiscoBall,Conga Line,BiggerArea,None,1.25,False,Surfers dance in a line behind your car
-LoudSpeakers,Wall of Sound,BiggerArea,None,1.25,False,Speakers shoot out of the ground among the crowds
-FireTrail,Frying Pan,LongerLasting,None,1.25,False,Close a circle and everything inside sizzles
-TornadoDrift,Walkies,LongerLasting,MoreAtOnce,1.25,False,The tornado is on a lead behind your car
-GhostCars,Spare Sheets,LongerLasting,None,1.25,False,Scared surfers become small ghosts and scare others
-RoofTower,Day Out,LongerLasting,None,1.25,False,Baby towers climb out and shoot from the grass
-SharkPack,Synchronised Sharks,MoreAtOnce,None,1.25,False,They circle one group and leap together
-MeteorLanding,Dinosaur Boots,AirTime,None,1.25,False,The feet walk on to the nearest group
-CoconutMortar,Angry Palm,AirTime,None,1.25,False,A palm grows where it lands and throws coconuts
-GiantOctopus,Juggling Act,GiantMode,None,1.25,False,Juggles surfers and throws them at the others
-HarpoonChain,Gift Wrap,GiantMode,None,1.25,False,The dog ties up a whole group and you drag the parcel
-RubberDuckArmy,Nest Egg,ChainReaction,None,1.25,False,Every duck leaves an egg that hatches on the spot
-BubbleBlower,Bubble Wrap,ChainReaction,None,1.25,False,A bubble around your car bounces attackers off
-SeagullSwarm,Finders Keepers,FasterFiring,None,1.25,False,Gulls steal surfboards and the owners chase them
-CrabCrew,Wobbly Tower,FasterFiring,None,1.25,False,Crabs stack up and fall over onto the crowd
-SunscreenSlick,Strike!,SpeedIsPower,None,1.25,False,Whoever slips slides on like a bowling ball
-FrostExhaust,It's Catching,SpeedIsPower,None,1.25,False,The cold jumps to the surfers next to him
-InflatableFlamingo,Gulp,CriticalHits,None,1.25,False,Swallows surfers and burps them out
-SawWheels,Loose Screws,CriticalHits,None,1.25,False,The blades roll off in four directions and return
-```
+**The effect isn't in there.** The game works it out from `super_weapons`: every effect that opens a merge of a weapon also evolves it. So the two tables can't disagree.
 
-**`data/weapon_evolution_stats.csv`** holds the numbers of single tricks, built like `tower_stats`. More rows come as each trick gets built. All of them are starting values.
-
-```csv
-Name,Weapon,Stat,Value
-WhaleDrop_NapSeconds,WhaleDrop,NapSeconds,6
-DiscoBall_HoldSeconds,DiscoBall,HoldSeconds,10
-LoudSpeakers_Count,LoudSpeakers,Count,4
-RoofTower_Count,RoofTower,Count,3
-RoofTower_StaySeconds,RoofTower,StaySeconds,15
-MeteorLanding_Steps,MeteorLanding,Steps,6
-CoconutMortar_StaySeconds,CoconutMortar,StaySeconds,8
-GiantOctopus_Count,GiantOctopus,Count,3
-RubberDuckArmy_Generations,RubberDuckArmy,Generations,2
-SeagullSwarm_ChaseSeconds,SeagullSwarm,ChaseSeconds,5
-CrabCrew_Height,CrabCrew,Height,9
-FrostExhaust_Jumps,FrostExhaust,Jumps,3
-SawWheels_Directions,SawWheels,Directions,4
-```
+**`data/weapon_evolution_stats.csv`** has every number of the single tricks. A number that changes there counts from the next round on, and the F1 menu shows it as the normal value.
 
 **`data/rules.csv`**
 
-```csv
-EvolutionEffectLevel,1,level,An effect needs this level to evolve a weapon
-MergeWaitSeconds,30,seconds,Chests offer a merge only this long after the second weapon evolved
-EvolutionHoldSeconds,6,seconds,An evolved weapon carries or leads a surfer at most this long
-EvolutionDizzySeconds,1,seconds,After that he stands still and dizzy for this long before he can attack
-EvolutionRestSeconds,6,seconds,No evolution can catch him again for this long
-```
-
-Add both tables to the list in `data/README.md`, or `check-data.mjs` complains. Teach it one new check: **`Effect` and `Effect2` have to match `EffectNeeded` in `super_weapons`,** so the two never disagree.
+`EvolutionEffectLevel` (1), `EvolutionHoldSeconds` (6), `EvolutionRestSeconds` (6) and `MergeWaitSeconds` (30). The dizzy second after being held is part of each trick, so it has no rule of its own.
 
 `Ready` works for each evolution by itself. **Until a weapon's own evolution is ready, level 5 counts as evolved,** so Pinball and Tsunami keep working in the meantime.
 

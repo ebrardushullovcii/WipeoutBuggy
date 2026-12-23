@@ -132,7 +132,8 @@ protected:
 	/** Pressed flat. bGone: they don't get up again. */
 	void Flatten(FSurfer& S, float Seconds, bool bGone) const;
 	/** Picks somebody up. From then on you set S.Pos yourself, every frame. False if that one can't be caught now: bosses, big ones, and whoever is still resting from the last time. Nobody is held forever, so at most 6 seconds. */
-	bool Catch(FSurfer& S, float Seconds, ESurferClip Clip) const;
+	bool Catch(FSurfer& S, float Seconds, ESurferClip Clip, float Rest = -1.f) const;
+	/** Lets go before the time is over. The rest starts now. */
 	void Release(FSurfer& S, const FVector& Speed) const;
 
 	// ---- showing and sounding

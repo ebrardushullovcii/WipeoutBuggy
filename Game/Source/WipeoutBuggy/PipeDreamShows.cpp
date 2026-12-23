@@ -1,0 +1,285 @@
+#include "PipeDreamShows.h"
+#include "Components/BoxComponent.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "RaceData.h"
+#include "RaceDirector.h"
+#include "RaceGameMode.h"
+#include "RaceSound.h"
+#include "RaceTrack.h"
+
+namespace PipeDreamFacts
+{
+	// ---- from bathtub.json, sneaking-forest.json and toll-booth.json in art/race-canyon/pieces. Metres and degrees in Blender's axes, and stations along the road
+	static constexpr double TubX = 988.08, TubY = -371.309, TubZ = 40.2;
+	static constexpr float TubYaw = 60.f, LipStation = 1745.06f, TubLaunch = 5.f;
+	static const FVector HangSpot(98873.9, 38496.8, 4340.), SplashSpot(98873.9, 38496.8, 2238.);
+
+	static constexpr float ForestStation = 1578.f;
+	struct FFir { const ANSICHAR* Piece; float Size, Late; double X, Y; float Yaw, Speed; double ToX, ToY; float Run; };
+	static const FFir Firs[5] = {
+		{ "SneakyFir_Flowers", 0.97f, 0.00f, 825.56, -407.48, -113.4f, 2.47f, 788.01, -401.25, 10.39f },
+		{ "SneakyFir_Stripes", 1.05f, 0.12f, 835.97, -409.70, -105.6f, 2.68f, 801.87, -405.92, 11.25f },
+		{ "SneakyFir_Flowers", 0.85f, 0.22f, 846.54, -408.53, -98.1f, 2.17f, 820.80, -410.84, 9.11f },
+		{ "SneakyFir_Stripes", 0.94f, 0.10f, 857.27, -408.11, -90.3f, 2.40f, 856.70, -411.73, 10.07f },
+		{ "SneakyFir_Kid", 0.60f, 0.55f, 865.03, -403.92, -84.3f, 1.53f, 870.43, -408.50, 6.43f } };
+	/** Nobody tiptoes longer than this, for the case that the car they wait for never comes. */
+	static constexpr float LongestSneak = 9.f;
+
+	static constexpr float PaperStation = 1831.f, PaperHigh = 4.2f, CarNose = 2.2f;
+	static constexpr double PaperX = 1047.856, PaperY = -438.601, PaperZ = 32.268, BoothX = 1043.203, BoothY = -454.118, BoothZ = 33.213;
+	static constexpr float TollYaw = 253.31f, PaperRoll = 5.37f;
+
+	static FVector ToGame(double X, double Y, double Z) { return FVector(X * 100., -Y * 100., Z * 100.); }
+	static FVector2D ToGame(double X, double Y) { return FVector2D(X * 100., -Y * 100.); }
+	/** Blender turns the other way round. The art's front is -Y there and +Y here, so nothing else is needed. */
+	static FQuat Turned(float Yaw) { return FQuat(FVector::UpVector, FMath::DegreesToRadians(-Yaw)); }
+	static FVector2D FrontOf(float Yaw) { const double A = FMath::DegreesToRadians(Yaw); return FVector2D(FMath::Sin(A), FMath::Cos(A)); }
+	static float YawOf(const FVector2D& Way) { return float(FMath::RadiansToDegrees(FMath::Atan2(Way.X, Way.Y))); }
+	static float Smooth(float T) { T = FMath::Clamp(T, 0.f, 1.f); return T * T * (3.f - 2.f * T); }
+}
+using namespace PipeDreamFacts;
+
+void UPipeDreamStarter::OnWorldBeginPlay(UWorld& World)
+{
+	Super::OnWorldBeginPlay(World);
+	for (TActorIterator<ARaceTrack> It(&World); It; ++It) if (It->TrackName == "PipeDream") { World.SpawnActor<APipeDreamShows>(); return; }
+}
+
+APipeDreamShows::APipeDreamShows()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostPhysics; // after the cars have moved
+	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	RootComponent->SetMobility(EComponentMobility::Movable);
+	Booth = CreateDefaultSubobject<UBoxComponent>("Booth");
+	Booth->SetupAttachment(RootComponent);
+	Booth->SetMobility(EComponentMobility::Movable);
+	Booth->SetCollisionProfileName("BlockAll");
+	Booth->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
+APipeDreamShows* APipeDreamShows::Get(const UWorld* World)
+{
+	if (World) if (TActorIterator<APipeDreamShows> It(World); It) return *It;
+	return nullptr;
+}
+
+float APipeDreamShows::Num(FName Name)
+{
+	const float* Mine = Changed.Find(Name);
+	return Mine ? *Mine : FRaceData::Get().Rule(Name);
+}
+
+void APipeDreamShows::SetNum(FName Name, float To)
+{
+	// Back at the table's number means the table counts again, also after somebody edits it.
+	if (FMath::IsNearlyEqual(FRaceData::Get().Rule(Name), To, 0.0001f)) Changed.Remove(Name); else Changed.Add(Name, To);
+}
+
+void APipeDreamShows::BeginPlay()
+{
+	Super::BeginPlay();
+	for (TActorIterator<ARaceTrack> It(GetWorld()); It; ++It) Track = *It;
+	Art.Setup(this, TEXT("finale.json"));
+	bTub = Art.Has("PipeTub") && Art.Has("PipeTub_Kip");
+	bFirs = Art.Has("SneakyFir_Flowers") && Art.Has("SneakyFir_Stripes") && Art.Has("SneakyFir_Kid");
+	bToll = Art.Has("TollBooth") && Art.Has("TollPaper");
+	// The level is still loading, so now is the time for the models as well.
+	if (bTub) for (const FName N : { FName("PipeTub"), FName("PipeTub_Kip") }) Art.Need(N);
+	if (bFirs) for (const FFir& F : Firs) Art.Need(F.Piece);
+	if (bToll) for (const FName N : { FName("TollBooth"), FName("TollPaper") }) Art.Need(N);
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It) if (It->ActorHasTag("RockStop")) Rocks.Add(*It);
+	// In the booth's own space, from its README: from -3.65, -3.92 to 4.35, 2.61, and 8 m high.
+	Booth->SetBoxExtent(FVector(400., 326.5, 400.));
+	Booth->SetWorldLocationAndRotation(ToGame(BoothX, BoothY, BoothZ) + Turned(TollYaw).RotateVector(FVector(35., 65.5, 400.)), Turned(TollYaw));
+	Reset();
+}
+
+void APipeDreamShows::Reset()
+{
+	TubAt = SneakAt = FreezeAt = PanicAt = WokeAt = TornAt = Never;
+	for (FVector& F : Feet) F = FVector(1e9);
+}
+
+void APipeDreamShows::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	if (!Race) if (const ARaceGameMode* M = GetWorld()->GetAuthGameMode<ARaceGameMode>()) Race = M->GetDirector();
+	if (!Race || !Track) return;
+	Was = Clock;
+	Clock = Race->GetClock();
+	Loop += Dt;
+	// A new race, or one that starts somewhere else: the clock jumps.
+	if (FMath::Abs(Clock - Was - Dt) > 0.5f) { Was = Clock; Reset(); }
+	Watch();
+	Art.Begin();
+	if (bTub && bTubOn) ShowTub();
+	if (bFirs && bFirsOn) ShowFirs();
+	if (bToll && bTollOn) ShowToll();
+	Art.End();
+	const bool bSolid = bToll && bTollOn && bBoothSolid;
+	if (bSolid != (Booth->GetCollisionEnabled() != ECollisionEnabled::NoCollision)) Booth->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+}
+
+bool APipeDreamShows::Counts(const FRacer& X) const { return X.Down <= 0.f && X.Fall <= 0.f && (!bWaitForPlayer || X.bPlayer); }
+
+void APipeDreamShows::Watch()
+{
+	if (Race->GetPhase() == ERacePhase::Count) return;
+	const float Sneak = Num("FirsSneakMetres"), Freeze = Num("FirsFreezeMetres"), Panic = Num("FirsPanicMetres");
+	for (const FRacer& X : Race->GetRacers())
+	{
+		if (!Counts(X)) continue;
+		const float Speed = float(X.Vel.Size()) * 0.01f, S = X.Spot.S;
+		const bool bRoad = X.Spot.Cut < 0;
+
+		// The bathtub. The shortcut through the pipe ends just before the jump, so whoever is in there counts too, along their own way.
+		if (TubAt <= Never)
+		{
+			float ToLip = LipStation - S;
+			if (!bRoad)
+			{
+				const FRaceCut& C = Track->Cuts[X.Spot.Cut];
+				ToLip = C.End > LipStation - 120.f && C.End < LipStation ? C.Length - X.Spot.CutS + LipStation - C.End : -1.f;
+			}
+			if (ToLip > 0.f && ToLip <= FMath::Clamp(Speed * Num("TubSeconds"), Num("TubMetresLeast"), Num("TubMetresMost"))) TubAt = Clock;
+		}
+
+		if (!bRoad) continue;
+		// The firs. Only the road leads past them.
+		const float ToForest = ForestStation - S;
+		if (ToForest > -40.f)
+		{
+			if (SneakAt <= Never && ToForest <= Sneak) SneakAt = Clock;
+			if (FreezeAt <= Never && ToForest <= Freeze) FreezeAt = Clock;
+			if (PanicAt <= Never && ToForest <= Panic) PanicAt = Clock;
+		}
+
+		// The guard and his paper. After it, nobody sets it off any more.
+		const float ToPaper = PaperStation - S - CarNose;
+		if (ToPaper > -20.f)
+		{
+			if (WokeAt <= Never && ToPaper <= Speed * Num("TollWakeSeconds")) WokeAt = Clock;
+			if (TornAt <= Never && ToPaper <= 0.f && X.Spot.Above < PaperHigh) TornAt = Clock;
+		}
+	}
+}
+
+void APipeDreamShows::Say(const ANSICHAR* Sound, const FVector& At, float Volume, float Pitch) const
+{
+	if (URaceSound* S = Race->GetSound()) S->Say(Sound, &At, Volume, Pitch);
+}
+
+// ---------------------------------------------------------------- the bathtub
+
+void APipeDreamShows::ShowTub()
+{
+	if (TubAt <= Never) return; // the bulge in the pipe is there from the start of the clip
+	const float T = Clock - TubAt;
+	const FTransform At(Turned(TubYaw), ToGame(TubX, TubY, TubZ), FVector(TubSize));
+	const bool bFloats = T >= TubLaunch;
+	const FName Clip = bFloats ? "Tub_Float" : "Tub_Launch";
+	const float Time = bFloats ? T - TubLaunch : T;
+	// Kip is a piece of his own with the same clips. His seat is already in them.
+	Art.Put("PipeTub", At, Clip, Time, &TubMemo);
+	Art.Put("PipeTub_Kip", At, Clip, Time, &RiderMemo);
+
+	const FVector Mouth = At.GetLocation();
+	if (Passes(TubAt, 0.f)) Say("drain_open", Mouth);
+	if (Passes(TubAt, 0.5f)) Say("whirlpool_geyser", Mouth);
+	if (Passes(TubAt, 1.33f)) Say("castle_flag", HangSpot);
+	if (Passes(TubAt, 2.07f)) Say("walkabout_gulp", HangSpot);
+	if (Passes(TubAt, 2.47f)) Say("surfer_voice_wipeout", HangSpot);
+	if (Passes(TubAt, 3.03f)) { Say("cannon_splash", SplashSpot); Say("whirlpool_geyser", SplashSpot, 0.8f, 0.8f); }
+	if (Passes(TubAt, 5.f)) Say("surfer_voice_cheer", SplashSpot);
+}
+
+// ---------------------------------------------------------------- the sneaking forest
+
+float APipeDreamShows::Ground(const FVector2D& At) const
+{
+	// The road beside them says where to look.
+	const double Road = Track->At(ForestStation).Z;
+	FCollisionQueryParams Q;
+	Q.AddIgnoredActor(this);
+	for (const TWeakObjectPtr<AActor>& R : Rocks) if (R.IsValid()) Q.AddIgnoredActor(R.Get());
+	FHitResult Hit;
+	const FVector Top(At.X, At.Y, Road + 2500.), Bottom(At.X, At.Y, Road - 3000.);
+	return float(GetWorld()->LineTraceSingleByObjectType(Hit, Top, Bottom, FCollisionObjectQueryParams(ECC_WorldStatic), Q) ? Hit.ImpactPoint.Z : Road);
+}
+
+void APipeDreamShows::FirsNow()
+{
+	// As if a car came at a normal speed.
+	SneakAt = Clock;
+	FreezeAt = Clock + 3.f;
+	PanicAt = Clock + 4.5f;
+}
+
+void APipeDreamShows::ShowFirs()
+{
+	FVector First = FVector::ZeroVector;
+	for (int32 i = 0; i < FMath::Clamp(FirCount, 0, 5); ++i)
+	{
+		const FFir& F = Firs[i];
+		const FVector2D From = ToGame(F.X, F.Y), Goal = ToGame(F.ToX, F.ToY);
+		FName Clip = "Fir_Peek";
+		float Time = Loop + i * 0.7f, Yaw = F.Yaw;
+		FVector2D At = From;
+		if (SneakAt > Never)
+		{
+			// Everybody notices a little later than the one in front, and gets scared at different moments too.
+			const float T = Clock - SneakAt;
+			const float Stops = FreezeAt > Never ? FMath::Min(FreezeAt - SneakAt + F.Late, LongestSneak) : LongestSneak;
+			const float Flees = PanicAt > Never ? FMath::Max(PanicAt - SneakAt + F.Late * 0.5f, Stops) : 1e9f;
+			const FVector2D Stopped = From + FrontOf(F.Yaw) * (F.Speed * 100. * FMath::Clamp(T, 0.f, Stops));
+			const FVector2D Way = Goal - Stopped;
+			const float Runs = float(Way.Size()) / (F.Run * 100.f), Away = YawOf(Way);
+			At = Stopped;
+			if (T < Stops) { Clip = "Fir_Sneak"; Time = T + i * 0.23f; }
+			else if (T < FMath::Min(Flees, Stops + 1.f)) { Clip = "Fir_Freeze"; Time = T - Stops; }
+			else if (T < Flees) { Clip = "Fir_Frozen"; Time = T - Stops - 1.f; }
+			else
+			{
+				const float P = T - Flees, R = P - 0.5f;
+				if (R < 0.f) { Clip = "Fir_Panic"; Time = P; Yaw = F.Yaw + FMath::FindDeltaAngleDegrees(F.Yaw, Away) * Smooth((P * 30.f - 3.f) / 9.f); }
+				else if (R < Runs) { Clip = "Fir_Run"; Time = R; Yaw = Away; At = Stopped + Way * (R / Runs); }
+				else { Clip = R < Runs + 1.f ? "Fir_Plant" : "Fir_Peek"; Time = R < Runs + 1.f ? R - Runs : R - Runs - 1.f; Yaw = Away; At = Goal; }
+			}
+			const FVector Here(Feet[i].X, Feet[i].Y, Feet[i].Z + 300.);
+			if (Passes(SneakAt, Stops)) Say("rubber_boing", Here, 0.6f, 1.2f + i * 0.08f);
+			if (Passes(SneakAt, Flees)) Say("small_voice_hurt", Here, 1.f, i == 4 ? 1.25f : 0.8f + i * 0.06f);
+			if (Passes(SneakAt, Flees + 0.5f + Runs)) Say("palm_leave", Here, 0.8f, 0.9f + i * 0.05f);
+		}
+		if (FVector2D(Feet[i].X, Feet[i].Y) != At) Feet[i] = FVector(At.X, At.Y, Ground(At));
+		if (i == 0) First = Feet[i];
+		Art.Put(F.Piece, FTransform(Turned(Yaw), Feet[i], FVector(F.Size * FirSize)), Clip, Time, &FirMemos[i]);
+	}
+	// Two steps in every round of the clip. Only the one in front can be heard.
+	if (SneakAt <= Never || First.IsZero()) return;
+	const float T = Clock - SneakAt, Stops = FreezeAt > Never ? FMath::Min(FreezeAt - SneakAt, LongestSneak) : LongestSneak;
+	if (T < Stops && FMath::FloorToInt(T * 1.5f) != FMath::FloorToInt((Was - SneakAt) * 1.5f)) Say("tiny_step", First, 1.f, 0.7f);
+}
+
+// ---------------------------------------------------------------- the toll booth
+
+void APipeDreamShows::ShowToll()
+{
+	const FVector Guard = ToGame(BoothX, BoothY, BoothZ), Paper = ToGame(PaperX, PaperY, PaperZ);
+	const float Woke = WokeAt > Never ? Clock - WokeAt : -1.f;
+	const bool bAwake = Woke >= 0.f && Woke < Art.Seconds("TollBooth", "Toll_Wake");
+	Art.Put("TollBooth", FTransform(Turned(TollYaw), Guard), bAwake ? "Toll_Wake" : "Toll_Sleep", bAwake ? Woke : Loop, &BoothMemo);
+
+	const float Torn = TornAt > Never ? Clock - TornAt : -1.f, Bursts = Art.Seconds("TollPaper", "Toll_Paper_Burst");
+	// The road leans a little there. This turn goes the other way in Blender's file, and that axis keeps its direction here.
+	const FTransform At(Turned(TollYaw) * FQuat(FVector::RightVector, FMath::DegreesToRadians(-PaperRoll)), Paper);
+	Art.Put("TollPaper", At, Torn < 0.f ? "Toll_Paper" : Torn < Bursts ? "Toll_Paper_Burst" : "Toll_Paper_Torn", Torn < 0.f ? Loop : Torn < Bursts ? Torn : Torn - Bursts, &PaperMemo);
+
+	const FVector Head = Guard + FVector(0, 0, 450);
+	if (!bAwake && FMath::FloorToInt(Loop / 6.f) != FMath::FloorToInt((Loop - GetWorld()->GetDeltaSeconds()) / 6.f)) Say("guard_snore", Head, 0.7f);
+	if (Passes(WokeAt, 0.f)) Say("bubble_pop", Head);
+	if (Passes(WokeAt, 0.53f)) Say("boots_step", Head);
+	if (Passes(WokeAt, 0.97f)) Say("lifeguard_whistle", Head);
+	if (Passes(TornAt, 0.f)) Say("kraken_paper", Paper);
+}

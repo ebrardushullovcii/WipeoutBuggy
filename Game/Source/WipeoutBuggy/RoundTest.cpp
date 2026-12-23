@@ -12,6 +12,7 @@
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Moments.h"
 #include "RenderTimer.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -39,6 +40,10 @@ namespace
 		for (const TPair<FString, float>& X : Is) if (const float More = X.Value - Was.FindRef(X.Key); More > 0.05f) Out->SetNumberField(X.Key, R1(More));
 		return Out;
 	}
+
+	/** What stays when a test goes on to a moment on another map, because that opens another level. */
+	struct FRoundTrip { TArray<FString> Files; int32 Next = 0; TArray<TSharedPtr<FJsonValue>> Report, Moments; };
+	FRoundTrip Trip;
 }
 
 ARoundTest::ARoundTest()
@@ -57,6 +62,7 @@ void ARoundTest::Begin(const FString& Names)
 	FParse::Value(FCommandLine::Get(), TEXT("CrowdTowers="), CrowdTowers);
 	FParse::Value(FCommandLine::Get(), TEXT("CrowdArms="), CrowdArms, false);
 	FParse::Value(FCommandLine::Get(), TEXT("RoundShots="), ShotEvery);
+	bMoments = FParse::Param(FCommandLine::Get(), TEXT("RoundMoments"));
 	FParse::Value(FCommandLine::Get(), TEXT("Skill="), Skill);
 	int32 Seed = 1;
 	FParse::Value(FCommandLine::Get(), TEXT("Seed="), Seed);
@@ -68,7 +74,26 @@ void ARoundTest::Begin(const FString& Names)
 	if (FParse::Value(FCommandLine::Get(), TEXT("RoundVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) Tape.Start(Video, FFmpeg);
 	TArray<FString> List;
 	Names.ParseIntoArray(List, TEXT("+"));
-	for (int32 i = 0; i < Times; ++i) Plan.Append(List);
+	bPlaysOn = bMoments;
+	if (FString Where; FParse::Value(FCommandLine::Get(), TEXT("RoundFrom="), Where) && List.Num())
+	{
+		if (Trip.Files.IsEmpty())
+		{
+			// One map after the other, and the one that's open first.
+			TMap<FString, FString> MapOf;
+			for (const FString& F : FMoments::Find(Where)) { const TSharedPtr<FJsonObject> Is = FMoments::Read(F); Trip.Files.Add(F); MapOf.Add(F, Is ? FMoments::MapOf(*Is).ToString() : FString()); }
+			const FString Here = ADriveMap::NameOf(GetWorld()).ToString();
+			Trip.Files.StableSort([&MapOf, &Here](const FString& A, const FString& B) { const FString& X = MapOf[A]; const FString& Y = MapOf[B]; return X != Y && (X == Here || (Y != Here && X < Y)); });
+		}
+		Files = Trip.Files; Report = Trip.Report; MomentRows = Trip.Moments;
+		Index = Trip.Next - 1;
+		for (int32 i = 0; i < Files.Num(); ++i) Plan.Add(List[0]);
+		bMoments = true;
+		FString View;
+		FParse::Value(FCommandLine::Get(), TEXT("MomentView="), View);
+		bFromCar = View != TEXT("above"); bFromAbove = View != TEXT("car");
+	}
+	else for (int32 i = 0; i < Times; ++i) Plan.Append(List);
 	Rest = 1.5f;
 }
 
@@ -87,17 +112,25 @@ void ARoundTest::StartRound()
 	Clock = NextShop = NextDecision = NextShot = StandTime = 0.f;
 	SavedSite = INDEX_NONE; SavedType = NAME_None;
 	SeenWave = Stands = KillsWas = WavePeak = ChestsWas = 0;
+	MiddleAt = BossAt = NextLeak = NextStuck = LeakSince = 0.f; LeakFrom = 1.f;
+	MomentWave = StandsSeen = 0; ResetsSeen = Car->Recoveries; bBossSeen = bResultNext = false;
 	Drove = Flew = Boosted = Drifted = Metres = 0.f;
 	TankByWas.Reset(); CarByWas.Reset();
 	WaveTankWas = 1.f;
 	bGoal = bRepair = bCrowdOut = false;
 	WaveRows.Reset(); Frames.Reset();
 	Round->bEndlessHealth = false;
-	if (Index > 0) Round->Restart();
-	if (FromWave > 1) Round->SkipTo(FromWave);
-	if (StartXp > 0) Round->Xp = StartXp;
+	PhotoAt.Reset(); NextPhoto = Above = 0; Brought.Reset();
+	if (Files.IsValidIndex(Index)) { if (!Bring(Files[Index])) return; }
+	else
+	{
+		if (Index > 0) Round->Restart();
+		if (FromWave > 1) Round->SkipTo(FromWave);
+		if (StartXp > 0) Round->Xp = StartXp;
+	}
 	Taste.Reset(); Missed.Reset(); Headed.Reset(); Judged.Reset(); Misses = LostJump = LostTime = LostNever = 0; Supers.Reset(); CardLog.Reset(); GoalChest = -1;
 	Round->Loot()->Decide = [this](const TArray<FOffer>& Offers) { return PickLoot(Offers); };
+	Round->Loot()->DecideMerge = [this](const TArray<FName>& Asks) { Supers.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s in wave %d"), *Asks[0].ToString(), Round->Wave()))); return Asks[0]; };
 	if (!Finder.IsReady()) for (TActorIterator<ADriveMap> It(GetWorld()); It; ++It) Finder.Measure(GetWorld(), It->PlayMin, It->PlayMax, It->WaterLevel, It->MaxWaterDepth);
 	Route.Reset(); NextRoute = 0.f; FilmStop = 0;
 	Car->bAutoDrive = true;
@@ -110,14 +143,32 @@ void ARoundTest::Tick(float Dt)
 	if (!Round) if (const ARoundController* C = Cast<ARoundController>(GetWorld()->GetFirstPlayerController())) Round = C->GetRound();
 	if (!Car) Car = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Round || !Car || !Round->Crowd()) return;
+	// One picture per frame: a second request would replace the first.
+	if (PicturesWaiting.Num() && !FScreenshotRequest::IsScreenshotRequested())
+	{
+		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("RoundTests/shots") / PicturesWaiting[0], true, false);
+		PicturesWaiting.RemoveAt(0);
+	}
 	if (!bPlaying)
 	{
 		Rest -= Dt;
+		if (bResultNext && Rest < 3.f) { bResultNext = false; Moment(TEXT("result")); }
 		if (Rest > 0.f) return;
 		if (++Index >= Plan.Num()) { Finish(); return; }
 		StartRound();
 	}
 	Clock += Dt;
+	if (!Brought.IsEmpty())
+	{
+		// The world stands still while a chest is open, and pictures of that are fine too.
+		if (!PhotosDone()) TakePhotos(GetWorld()->IsPaused() ? (float)FApp::GetDeltaTime() : Dt);
+		else if (!bPlaysOn) { EndRound(TEXT("photographed")); return; }
+		else if (Round->IsPicking())
+		{
+			ALootField* Loot = Round->Loot();
+			if (Loot->Asks().IsEmpty() || Loot->Answer(Loot->Asks()[0])) Loot->Take(PickLoot(Loot->Offers()));
+		}
+	}
 	if (Tape.IsOn()) Tape.Frame(GetWorld());
 	if (MostSeconds > 0.f && Clock > MostSeconds) { EndRound(TEXT("time is up")); return; }
 	if (ShotEvery > 0.f && Clock >= NextShot)
@@ -167,10 +218,11 @@ void ARoundTest::Tick(float Dt)
 		WaveRows.Add(MakeShared<FJsonValueObject>(W));
 		SeenWave = 0;
 	}
-	if (Round->IsOver()) { EndRound(Round->GetPhase() == ERoundPhase::Won ? TEXT("won") : Round->LostByCar() ? TEXT("car wrecked") : TEXT("tank burst")); return; }
+	if (bPlaysOn) WatchMoments();
+	if (Round->IsOver() && PhotosDone()) { EndRound(Round->GetPhase() == ERoundPhase::Won ? TEXT("won") : Round->LostByCar() ? TEXT("car wrecked") : TEXT("tank burst")); return; }
 	if (Clock > 3000.f) { EndRound(TEXT("took too long")); return; }
 
-	const bool bPlays = Now != TEXT("idle"), bShops = bPlays && Now != TEXT("film");
+	const bool bPlays = Now != TEXT("idle"), bShops = bPlays && Now != TEXT("film") && PhotosDone();
 	if (Round->GetPhase() == ERoundPhase::Ready)
 	{
 		if (bShops) Shop();
@@ -179,6 +231,113 @@ void ARoundTest::Tick(float Dt)
 	}
 	else if (bShops && Clock >= NextShop) { NextShop = Clock + 14.f - 6.f * Skill; Shop(); }
 	if (bPlays) Drive(Dt);
+}
+
+// ---------------------------------------------------------------- pictures of the moments worth looking at
+
+/** Wants a picture of right now. Its name says where and when, the list in the report says the rest. */
+void ARoundTest::Moment(const FString& What)
+{
+	if (!bMoments) return;
+	const FVector At = Car->GetActorLocation();
+	const FString File = FString::Printf(TEXT("%s_%d_%s_w%02d_%04ds_x%.0f_y%.0f_%s.png"), *Tag, Index, *Now, Round->Wave(), FMath::RoundToInt(Clock), At.X / 100, -At.Y / 100, *What);
+	PicturesWaiting.Add(File);
+	TSharedPtr<FJsonObject> M = MakeShared<FJsonObject>();
+	M->SetStringField(TEXT("picture"), File); M->SetStringField(TEXT("what"), What); M->SetStringField(TEXT("map"), UGameplayStatics::GetCurrentLevelName(this)); M->SetNumberField(TEXT("round"), Index);
+	M->SetNumberField(TEXT("wave"), Round->Wave()); M->SetNumberField(TEXT("seconds"), R1(Clock)); M->SetNumberField(TEXT("x"), R1(At.X / 100)); M->SetNumberField(TEXT("y"), R1(-At.Y / 100)); M->SetNumberField(TEXT("z"), R1(At.Z / 100));
+	M->SetNumberField(TEXT("tank"), R1(Round->TankShare() * 100)); M->SetNumberField(TEXT("car"), R1(Round->CarHealth())); M->SetNumberField(TEXT("xp"), Round->Xp); M->SetNumberField(TEXT("surfers"), Round->Crowd()->Alive());
+	TArray<TSharedPtr<FJsonValue>> Stand, Own;
+	for (const ATowerActor* A : Round->AllTowers()) Stand.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d/%d"), *A->Info->Name.ToString(), A->Tier[0], A->Tier[1])));
+	for (const FCarried& X : Round->Arms()->Load.Weapons) Own.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.Level)));
+	for (const FCarried& X : Round->Arms()->Load.Effects) Own.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %d"), *X.Name.ToString(), X.Level)));
+	M->SetArrayField(TEXT("towers"), Stand); M->SetArrayField(TEXT("carries"), Own);
+	if (!Brought.IsEmpty()) M->SetStringField(TEXT("from"), FPaths::GetCleanFilename(Brought));
+	// The same moment as a file beside the picture, so that anybody can go on from there.
+	if (const TSharedPtr<FJsonObject> All = FMoments::Take(*Round, What); All && FMoments::Write(FPaths::ProjectSavedDir() / TEXT("RoundTests/shots") / FPaths::ChangeExtension(File, TEXT("json")), All.ToSharedRef())) M->SetStringField(TEXT("moment"), FPaths::ChangeExtension(File, TEXT("json")));
+	MomentRows.Add(MakeShared<FJsonValueObject>(M));
+}
+
+bool ARoundTest::Bring(const FString& File)
+{
+	const auto Failed = [this, &File](const FString& Why)
+	{
+		TSharedPtr<FJsonObject> R = MakeShared<FJsonObject>();
+		R->SetStringField(TEXT("from"), FPaths::GetCleanFilename(File)); R->SetStringField(TEXT("result"), TEXT("can't start: ") + Why);
+		Report.Add(MakeShared<FJsonValueObject>(R));
+		UE_LOG(LogTemp, Warning, TEXT("RoundTest: can't start %s, %s"), *File, *Why);
+		Rest = 0.1f;
+		return false;
+	};
+	const TSharedPtr<FJsonObject> Is = FMoments::Read(File);
+	if (!Is) return Failed(TEXT("the file is missing or broken"));
+	const FName Map = FMoments::MapOf(*Is);
+	if (Map != Round->MapName())
+	{
+		if (!ADriveMap::Exists(Map)) return Failed(FString::Printf(TEXT("the map %s isn't in this version"), *Map.ToString()));
+		// The test starts anew over there, with this file.
+		Trip.Next = Index; Trip.Report = Report; Trip.Moments = MomentRows;
+		if (!ADriveMap::Travel(GetWorld(), Map)) return Failed(FString::Printf(TEXT("the map %s doesn't open"), *Map.ToString()));
+		Rest = 1000.f;
+		return false;
+	}
+	if (FString Why; !FMoments::Start(*Round, Is.ToSharedRef(), Why)) return Failed(Why);
+	Brought = File; PhotoOf = TEXT("moment"); PhotoClock = 0.f;
+	// Somebody on the road already: look right away. A wave from its start needs a while until there is something to see.
+	const TSharedPtr<FJsonObject>* M = nullptr;
+	const TArray<TSharedPtr<FJsonValue>>* Who = nullptr;
+	const bool bHas = Is->TryGetObjectField(TEXT("moment"), M) && M && *M;
+	double After = bHas && (*M)->TryGetArrayField(TEXT("surfers"), Who) && Who && Who->Num() ? 1.5 : 25.0;
+	if (bHas) { (*M)->TryGetNumberField(TEXT("after"), After); (*M)->TryGetStringField(TEXT("what"), PhotoOf); }
+	for (TCHAR& C : PhotoOf.GetCharArray()) if (C && !FChar::IsAlnum(C)) C = TEXT('-'); // it becomes part of the file's name
+	PhotoOf = PhotoOf.Left(40);
+	if (FString Given; FParse::Value(FCommandLine::Get(), TEXT("MomentAfter="), Given)) { TArray<FString> L; Given.ParseIntoArray(L, TEXT("+")); for (const FString& S : L) PhotoAt.Add(FCString::Atof(*S)); PhotoAt.Sort(); }
+	if (PhotoAt.IsEmpty()) PhotoAt.Add((float)After);
+	return true;
+}
+
+void ARoundTest::TakePhotos(float Dt)
+{
+	PhotoClock += Dt;
+	// First from behind the car. Then the camera needs a moment to get up there, and the picture is taken one frame after it was asked for.
+	if (Above == 1 && PhotoClock >= AboveAt) { LookFromAbove(true); Above = 2; AboveAt = PhotoClock + 0.4f; }
+	else if (Above == 2 && PhotoClock >= AboveAt) { Moment(PhotoOf + TEXT("-above")); Above = 3; AboveAt = PhotoClock + 0.3f; }
+	else if (Above == 3 && PhotoClock >= AboveAt) { LookFromAbove(false); Above = 0; }
+	if (Above || !PhotoAt.IsValidIndex(NextPhoto) || PhotoClock < PhotoAt[NextPhoto]) return;
+	++NextPhoto;
+	if (bFromCar) Moment(PhotoOf);
+	if (bFromAbove) { Above = 1; AboveAt = PhotoClock + (bFromCar ? 0.3f : 0.f); }
+}
+
+void ARoundTest::LookFromAbove(bool bOn)
+{
+	ARoundController* C = Cast<ARoundController>(GetWorld()->GetFirstPlayerController());
+	if (!C) return;
+	if (!bOn) { C->Watch.Reset(); return; }
+	// From the far side, so the tank is in the picture as well.
+	const FVector At = Car->GetActorLocation(), Tank(Round->Map().Tank.X, Round->Map().Tank.Y, At.Z);
+	const FVector Way = FVector::Dist2D(At, Tank) > 1500. ? (Tank - At).GetSafeNormal2D() : Car->GetActorForwardVector().GetSafeNormal2D();
+	const FVector Eye = At - Way * 4200. + FVector(0, 0, 5200.);
+	C->Watch = FTransform((At + Way * 1200. - Eye).Rotation(), Eye);
+}
+
+void ARoundTest::WatchMoments()
+{
+	const bool bFights = Round->GetPhase() == ERoundPhase::Fighting;
+	if (bFights && Round->Wave() != MomentWave) { MomentWave = Round->Wave(); MiddleAt = Clock + 20.f; Moment(TEXT("wave")); }
+	// The start of a wave shows what stands there, and the middle how it goes.
+	if (MiddleAt > 0.f && Clock >= MiddleAt) { MiddleAt = 0.f; if (bFights) Moment(TEXT("middle")); }
+	const bool bBoss = Round->Crowd()->Boss() != nullptr;
+	if (bBoss && !bBossSeen) BossAt = Clock + 3.f;
+	bBossSeen = bBoss;
+	if (BossAt > 0.f && Clock >= BossAt) { BossAt = 0.f; Moment(TEXT("boss")); }
+	// A lot of water gone within five seconds.
+	const float Tank = Round->TankShare();
+	if (Tank > LeakFrom || Clock >= LeakSince + 5.f) { LeakFrom = Tank; LeakSince = Clock; }
+	if (LeakFrom - Tank > 0.08f && Clock >= NextLeak) { NextLeak = Clock + 15.f; LeakFrom = Tank; LeakSince = Clock; Moment(TEXT("leak")); }
+	if (Stands != StandsSeen && Clock >= NextStuck) { NextStuck = Clock + 10.f; Moment(TEXT("stuck")); }
+	StandsSeen = Stands;
+	if (Car->Recoveries > ResetsSeen) Moment(TEXT("reset"));
+	ResetsSeen = Car->Recoveries;
 }
 
 // ---------------------------------------------------------------- buying
@@ -463,14 +622,13 @@ int32 ARoundTest::PickLoot(const TArray<FOffer>& Offers)
 		if (!Liked) Liked = &Taste.Add(O.Name, 0.7f + 0.6f * Dice.FRand());
 		const float Base = O.bEffect ? Useful.FindRef(O.Name) * (Now == TEXT("tower") && (O.Name == "Magnet" || O.Name == "Lucky" || O.Name == "Armor") ? 1.3f : 1.f) : O.From ? 1.1f + 0.08f * O.From : L.Weapons.Num() < 3 ? 1.25f : 0.8f;
 		// Skilled players follow the hint on the sign.
-		const float Hint = O.bCompletes ? 6.f : !O.LeadsTo.IsNone() && Skill > 0.6f ? 1.6f : 1.f;
+		const float Hint = O.IsBig() ? 6.f : !O.LeadsTo.IsNone() && Skill > 0.6f ? 1.6f : 1.f;
 		const float Score = Base * *Liked * (1.f + 0.45f * (O.To - O.From - 1)) * (0.85f + 0.3f * Dice.FRand()) * Hint;
 		if (Score > Top) { Top = Score; Best = i; }
 	}
 	FString Cards;
-	for (const FOffer& O : Offers) Cards += FString::Printf(TEXT("%s%s %d%s"), Cards.IsEmpty() ? TEXT("") : TEXT(", "), *O.Name.ToString(), O.To, O.bCompletes ? *(TEXT(" completes ") + O.LeadsTo.ToString()) : TEXT(""));
+	for (const FOffer& O : Offers) Cards += FString::Printf(TEXT("%s%s %d%s"), Cards.IsEmpty() ? TEXT("") : TEXT(", "), *O.Name.ToString(), O.To, *(FString(O.bEvolves ? TEXT(" evolves ") + O.Evolves.ToString() : FString()) + (O.bCompletes ? TEXT(" opens ") + O.LeadsTo.ToString() : FString())));
 	CardLog.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("wave %d: %s | took %s"), Round->Wave(), *Cards, *Offers[Best].Name.ToString())));
-	if (Offers[Best].bCompletes) Supers.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s in wave %d"), *Offers[Best].LeadsTo.ToString(), Round->Wave())));
 	return Best;
 }
 
@@ -761,6 +919,8 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	const FRoundNews& N = Round->News;
 	TSharedPtr<FJsonObject> R = MakeShared<FJsonObject>();
 	R->SetStringField(TEXT("style"), Now);
+	if (!Brought.IsEmpty()) R->SetStringField(TEXT("from"), FPaths::GetCleanFilename(Brought));
+	R->SetStringField(TEXT("map"), Round->MapName().ToString());
 	R->SetStringField(TEXT("difficulty"), Round->DifficultyInfo().DisplayName);
 	R->SetStringField(TEXT("result"), Why);
 	R->SetNumberField(TEXT("wave"), Round->Wave());
@@ -771,6 +931,7 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetNumberField(TEXT("peak"), N.Peak);
 	R->SetNumberField(TEXT("car_damage"), R1(N.CarDamage));
 	R->SetNumberField(TEXT("tower_damage"), R1(N.TowerDamage));
+	R->SetNumberField(TEXT("item_damage"), R1(N.ItemDamage));
 	R->SetNumberField(TEXT("car_lost"), R1(N.CarLost));
 	R->SetNumberField(TEXT("tank_lost"), R1(N.TankLost));
 	R->SetObjectField(TEXT("tank_lost_by"), Since(N.TankBy, {})); R->SetObjectField(TEXT("car_lost_by"), Since(N.CarBy, {}));
@@ -808,9 +969,12 @@ void ARoundTest::EndRound(const TCHAR* Why)
 	R->SetArrayField(TEXT("waves"), WaveRows);
 	Report.Add(MakeShared<FJsonValueObject>(R));
 	UE_LOG(LogTemp, Display, TEXT("RoundTest: %s %s on wave %d after %.0f s, tank %.0f%%"), *Now, Why, Round->Wave(), N.RoundSeconds, Round->TankShare() * 100);
+	if (bPlaysOn) Moment(FString(Why).Replace(TEXT(" "), TEXT("-")));
+	bResultNext = bPlaysOn;
+	LookFromAbove(false);
 	Car->AutoInput = FBuggyInput();
 	bPlaying = false;
-	Rest = ShotEvery > 0.f ? 6.f : 0.5f;
+	Rest = ShotEvery > 0.f || bPlaysOn ? 6.f : 0.5f;
 }
 
 void ARoundTest::Finish()
@@ -818,6 +982,7 @@ void ARoundTest::Finish()
 	Tape.Stop();
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetArrayField(TEXT("rounds"), Report);
+	if (bMoments) Root->SetArrayField(TEXT("moments"), MomentRows);
 	FString Json;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));
 	FFileHelper::SaveStringToFile(Json, *(FPaths::ProjectSavedDir() / TEXT("RoundTests") / Tag + TEXT(".json")));

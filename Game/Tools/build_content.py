@@ -527,7 +527,7 @@ def share_tank(folder):
 
 def make_meshes():
     layout = json.load(open(os.path.join(MAP_CACHE, 'layout.json'), encoding='utf8'))
-    info = {m['file']: m for m in layout['meshes'].values()}
+    info = {m['file']: m for m in layout['meshes'].values() if not (SETTINGS.get('tank_from') and m['role'] in ('tank', 'tank_trim'))}  # a borrowed tank is there already
     # Importing is slow, so pieces whose file and settings are the same as last time are left alone.
     memo = os.path.join(CACHE, 'imported.json') if MAP == 'Coast' else MAP_CACHE + '_imported.json'
     old = json.load(open(memo)) if os.path.exists(memo) else {}
@@ -611,12 +611,13 @@ def make_light(m, spawn, place):
     pp.set_editor_property('settings', s)
 
 
-def place_falls(f, mesh, place):
+def place_falls(f, mesh, place, dark=None):
     """Two sheets: one with gaps in front, a darker one just behind it."""
-    MEL.set_material_instance_scalar_parameter_value(EAL.load_asset(MATS + '/MI_Falls_Back'), 'Width', f['width'])
+    if not dark:
+        dark = EAL.load_asset(MATS + '/MI_Falls_Back'); MEL.set_material_instance_scalar_parameter_value(dark, 'Width', f['width'])
     place(mesh, ue.Transform(), f['mesh'], 'NoCollision', shadow=False)
     back = ue.Transform(location=ue.Vector(-f['face'][0] * 38, f['face'][1] * 38, -6))
-    place(mesh, back, f['mesh'] + ' back', 'NoCollision', shadow=False).static_mesh_component.set_material(0, EAL.load_asset(MATS + '/MI_Falls_Back'))
+    place(mesh, back, f['mesh'] + ' back', 'NoCollision', shadow=False).static_mesh_component.set_material(0, dark)
 
 
 def place_sea(falls, pools, low, high, spawn):
