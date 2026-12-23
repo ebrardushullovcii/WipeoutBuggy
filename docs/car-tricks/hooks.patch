@@ -1,0 +1,354 @@
+diff --git a/Game/Config/DefaultGame.ini b/Game/Config/DefaultGame.ini
+index fcad0245..d5275d37 100644
+--- a/Game/Config/DefaultGame.ini
++++ b/Game/Config/DefaultGame.ini
+@@ -16,6 +16,7 @@ bCompressed=True
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Drivers")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Rider")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Props")
+++DirectoriesToAlwaysCook=(Path="/Game/Art/Tricks")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Materials")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Crowd")
+ +DirectoriesToAlwaysCook=(Path="/Game/Art/Items")
+diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.cpp b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+index fd7cf07b..51946afd 100644
+--- a/Game/Source/WipeoutBuggy/BuggyPawn.cpp
++++ b/Game/Source/WipeoutBuggy/BuggyPawn.cpp
+@@ -674,12 +674,26 @@ void ABuggyPawn::WearShape()
+ void ABuggyPawn::Pose(USceneComponent* Part, FVector At, FQuat Turn, const FVector& Scale) const
+ {
+ 	const FVector Foot(0, 0, -Shape->HullHeight);
++	if (NoseUp != 0.f)
++	{
++		// The rear wheel stays on the road. Flat on its back the seat would be in the ground, so all of it comes up a little.
++		const FVector Axle(Shape->Wheels[2].X, 0, Shape->Wheels[2].Z - Shape->HullHeight);
++		const FQuat Rear(FRotator(NoseUp, 0, 0));
++		At = Axle + Rear.RotateVector(At - Axle) + FVector(0, 0, 25.f * FMath::Clamp((NoseUp - 60.f) / 40.f, 0.f, 1.f));
++		Turn = Rear * Turn;
++	}
+ 	if (BikeLean != 0.f)
+ 	{
+ 		const FQuat Lean(FVector::ForwardVector, -FMath::DegreesToRadians(BikeLean));
+ 		At = Foot + Lean.RotateVector(At - Foot);
+ 		Turn = Lean * Turn;
+ 	}
++	if (StuntTurn != 0.f)
++	{
++		const FQuat Spin(FVector::UpVector, FMath::DegreesToRadians(StuntTurn));
++		At = Spin.RotateVector(At);
++		Turn = Spin * Turn;
++	}
+ 	// Giant mode: everything grows from the ground up. And a crowd carries all of it.
+ 	Part->SetRelativeTransform(FTransform(Turn, Foot + (At - Foot) * Size + FVector(0, 0, SurfLift), Scale * Size));
+ }
+@@ -696,6 +710,7 @@ void ABuggyPawn::MoveParts(float Dt)
+ 	Swing = Surfed > 0.f ? Swing + Dt : 0.f;
+ 	const float Eased = Surfed * Surfed * (3.f - 2.f * Surfed);
+ 	SurfLift = 128.f * Eased + 7.f * Eased * FMath::Sin(Swing * 5.3f);
++	NoseUp = FMath::FInterpTo(NoseUp, WantNose, Dt, 8.f);
+ 	if (Board->GetStaticMesh())
+ 	{
+ 		// On the roof the piece sits where the art has it. Its middle is there, in cm.
+diff --git a/Game/Source/WipeoutBuggy/BuggyPawn.h b/Game/Source/WipeoutBuggy/BuggyPawn.h
+index 6ff67508..6ab21a3a 100644
+--- a/Game/Source/WipeoutBuggy/BuggyPawn.h
++++ b/Game/Source/WipeoutBuggy/BuggyPawn.h
+@@ -68,6 +68,8 @@ public:
+ 	void SetDriver(FName Name);
+ 	/** Takes the surfboard off the roof and rides on it, up on the heads of the crowd. Only looks: the wheels still drive on the ground. */
+ 	void SetSurfing(bool bOn) { bSurfing = bOn; }
++	/** For a wheelie: the nose goes this many degrees up about the rear axle, smoothly. For a hammer throw: everything is turned this far, at once. Only looks, too. */
++	void SetStunt(float InNoseUp, float InTurn) { WantNose = InNoseUp; StuntTurn = InTurn; }
+ 	static FString DriverFolder(FName Name);
+ 	/** Where weapon parts are bolted on: the body, with its origin on the ground under the car. */
+ 	USceneComponent* GetBody() const;
+@@ -126,6 +128,7 @@ private:
+ 	bool bSurfing = false;
+ 	/** How far the board is under the wheels, from 0 to 1, how long it has been swaying, and how high that lifts the car in cm. */
+ 	float Surfed = 0.f, Swing = 0.f, SurfLift = 0.f;
++	float WantNose = 0.f, NoseUp = 0.f, StuntTurn = 0.f;
+ 	bool bBoostHeld = false, bBoostOn = false;
+ 	void ReadInput(float Dt);
+ 	void HandleLanding(const FBuggyLanding& L);
+diff --git a/Game/Source/WipeoutBuggy/CarTrick.cpp b/Game/Source/WipeoutBuggy/CarTrick.cpp
+index d4898e45..3472f240 100644
+--- a/Game/Source/WipeoutBuggy/CarTrick.cpp
++++ b/Game/Source/WipeoutBuggy/CarTrick.cpp
+@@ -9,9 +9,9 @@
+ 
+ namespace
+ {
+-	const FName Surf("CrowdSurf"), Flop("BellyFlop");
++	const FName Surf("CrowdSurf"), Flop("BellyFlop"), Wheelie("Wheelie"), Hammer("HammerThrow"), Scoop("DroppedScoop");
+ 	/** What exists in the game so far. The other cars get theirs with their models. */
+-	bool IsReady(FName Kind) { return Kind == Surf || Kind == Flop; }
++	bool IsReady(FName Kind) { return Kind == Surf || Kind == Flop || Kind == Wheelie || Kind == Hammer || Kind == Scoop; }
+ 	const FDamageFrom ByTrick{ INDEX_NONE, "Trick" };
+ }
+ 
+@@ -19,31 +19,36 @@ void FCarTrick::Reset(FName InCar)
+ {
+ 	Car = InCar;
+ 	Kind = NAME_None; bOn = false; Rest = Left = Beat = 0.f;
++	ForgetMore();
+ 	for (const FDataRow& R : FGameData::Get().Table("car_extras").Rows)
+ 	{
+ 		if (Forced.IsNone() ? R.Name("Car") != Car : R.Name("Trick") != Forced) continue;
+ 		if (!IsReady(R.Name("Trick"))) return;
+-		Kind = R.Name("Trick"); Every = R.Num("TrickEvery"); Seconds = R.Num("TrickSeconds"); Radius = R.Num("TrickRadius"); HealthShare = R.Num("TrickHealthShare"); BossShare = R.Num("TrickBossShare");
++		Kind = R.Name("Trick"); Every = R.Num("TrickEvery"); Seconds = R.Num("TrickSeconds"); Radius = R.Num("TrickRadius"); HealthShare = R.Num("TrickHealthShare"); BossShare = R.Num("TrickBossShare"); Value = R.Num("TrickValue");
+ 		return;
+ 	}
+ }
+ 
+-const TCHAR* FCarTrick::Title() const { return Kind == Surf ? TEXT("Crowd surf") : Kind == Flop ? TEXT("Belly flop") : TEXT(""); }
++const TCHAR* FCarTrick::Title() const { return Kind == Surf ? TEXT("Crowd surf") : Kind == Flop ? TEXT("Belly flop") : Kind == Wheelie ? TEXT("Wheelie") : Kind == Hammer ? TEXT("Hammer throw") : Kind == Scoop ? TEXT("Dropped scoop") : TEXT(""); }
+ float FCarTrick::Charge() const { return bOn && Seconds > 0.f ? Left / (Seconds * LengthScale) : 1.f - FMath::Clamp(Rest / FMath::Max(Every * RestScale, .1f), 0.f, 1.f); }
+ float FCarTrick::Share(const FSurfer& S) const { return S.MaxHealth * (S.Info->bBoss ? BossShare : HealthShare) * PowerScale; }
+ 
+ bool FCarTrick::Press(ARoundGame& Round)
+ {
+ 	ABuggyPawn* Buggy = Round.Car();
++	if (bOn && Kind == Wheelie) { if (Charge() < .93f) Stop(Round); return true; } // again: down he comes, before he falls over
+ 	if (!Exists() || bOn || !Buggy || Round.IsOver()) return false;
+ 	const FBuggyState& B = Buggy->GetState();
+ 	const bool bAir = B.GroundedWheels == 0;
+ 	// A flop needs height, and a surfboard needs something under it.
+-	if (Rest > 0.f || (Kind == Flop ? !bAir || B.AirTime < .15f : bAir)) { ++Refused; Round.Noise2D("TrickNo"); return false; }
++	if (Rest > 0.f || (Kind == Flop ? !bAir || B.AirTime < .15f : bAir) || (Kind == Wheelie && B.ForwardSpeed < WheelieFrom * 100.f)) { ++Refused; Round.Noise2D("TrickNo"); return false; }
+ 	bOn = true; ++Used;
+-	Left = Kind == Surf ? Seconds * LengthScale : 3.f;
++	Left = Kind == Flop ? 3.f : Seconds * LengthScale;
+ 	Beat = 0.f;
+ 	if (Kind == Surf) { Buggy->SetSurfing(true); Round.Noise("BoardThrow", Buggy->GetActorLocation(), 1.2f); Round.Noise2D("TsunamiCheer", .5f); }
++	else if (Kind == Wheelie) StartWheelie(Round);
++	else if (Kind == Hammer) StartHammerThrow(Round);
++	else if (Kind == Scoop) StartDroppedScoop(Round);
+ 	else
+ 	{
+ 		// Down, now. A little of the way forward stays.
+@@ -55,18 +60,27 @@ bool FCarTrick::Press(ARoundGame& Round)
+ 
+ void FCarTrick::Stop(ARoundGame& Round)
+ {
+-	bOn = false; Left = 0.f;
++	bOn = false;
+ 	Rest = Every * RestScale;
++	// These look at Left: nothing left means it ran its full time.
++	if (Kind == Wheelie) StopWheelie(Round);
++	else if (Kind == Hammer) StopHammerThrow(Round);
++	else if (Kind == Scoop) StopDroppedScoop(Round);
++	Left = 0.f;
+ 	if (Kind == Surf && Round.Car()) { Round.Car()->SetSurfing(false); Round.Noise("BoardCatch", Round.Car()->GetActorLocation(), 1.2f); }
+ }
+ 
+ void FCarTrick::Advance(ARoundGame& Round, float Dt)
+ {
+ 	if (!Exists()) return;
++	AdvanceLeftovers(Round, Dt);
+ 	if (!bOn) { Rest = FMath::Max(Rest - Dt, 0.f); return; }
+ 	Left -= Dt;
+ 	ABuggyPawn* Buggy = Round.Car();
+ 	if (Left <= 0.f || !Buggy) { Stop(Round); return; }
++	if (Kind == Wheelie) { AdvanceWheelie(Round, Dt); return; }
++	if (Kind == Hammer) { AdvanceHammerThrow(Round, Dt); return; }
++	if (Kind == Scoop) { AdvanceDroppedScoop(Round, Dt); return; }
+ 	if (Kind != Surf) return;
+ 	const FVector At = Buggy->GetActorLocation();
+ 	const float Speed = Buggy->GetState().Velocity.Size2D() / 100.f;
+@@ -117,16 +131,16 @@ void FCarTrick::Landed(ARoundGame& Round, const FBuggyLanding& L)
+ namespace TrickPage
+ {
+ 	static ARoundGame* RoundOf(const UWorld* W) { const ARoundController* C = W ? Cast<ARoundController>(W->GetFirstPlayerController()) : nullptr; return C ? C->GetRound() : nullptr; }
+-	static const FName Kinds[3] = { NAME_None, "CrowdSurf", "BellyFlop" };
++	static const FName Kinds[6] = { NAME_None, "CrowdSurf", "BellyFlop", "Wheelie", "HammerThrow", "DroppedScoop" };
+ 
+ 	static FTunePageMaker Page(TEXT("Trick"), 42, [](FTunePage& P, UTunePanel& Panel)
+ 	{
+ 		UTunePanel* Me = &Panel;
+ 		const auto R = [Me] { return RoundOf(Me->World()); };
+-		P.Choice(TEXT("Trick on the button"), "TrickKind", [] { return TArray<FString>{ TEXT("The car's own"), TEXT("Crowd surfing"), TEXT("Belly flop") }; }, [] { for (int32 i = 1; i < 3; ++i) if (FCarTrick::Forced == Kinds[i]) return i; return 0; },
+-			[R](int32 I) { FCarTrick::Forced = Kinds[FMath::Clamp(I, 0, 2)]; if (ARoundGame* G = R()) G->ResetTrick(); });
++		P.Choice(TEXT("Trick on the button"), "TrickKind", [] { return TArray<FString>{ TEXT("The car's own"), TEXT("Crowd surfing"), TEXT("Belly flop"), TEXT("Wheelie"), TEXT("Hammer throw"), TEXT("Dropped scoop") }; }, [] { for (int32 i = 1; i < 6; ++i) if (FCarTrick::Forced == Kinds[i]) return i; return 0; },
++			[R](int32 I) { FCarTrick::Forced = Kinds[FMath::Clamp(I, 0, 5)]; if (ARoundGame* G = R()) G->ResetTrick(); });
+ 		P.Number(TEXT("Rest between two tricks"), TEXT("%"), "TrickRest", 10, 0, 300, 0, [] { return FCarTrick::RestScale * 100.0; }, [](double V) { FCarTrick::RestScale = V / 100.0; }).Starts(100);
+-		P.Number(TEXT("How long crowd surfing lasts"), TEXT("%"), "TrickLength", 10, 20, 500, 0, [] { return FCarTrick::LengthScale * 100.0; }, [](double V) { FCarTrick::LengthScale = V / 100.0; }).Starts(100);
++		P.Number(TEXT("How long tricks last, all but the belly flop"), TEXT("%"), "TrickLength", 10, 20, 500, 0, [] { return FCarTrick::LengthScale * 100.0; }, [](double V) { FCarTrick::LengthScale = V / 100.0; }).Starts(100);
+ 		P.Number(TEXT("How hard tricks hit"), TEXT("%"), "TrickPower", 10, 0, 500, 0, [] { return FCarTrick::PowerScale * 100.0; }, [](double V) { FCarTrick::PowerScale = V / 100.0; }).Starts(100);
+ 		P.Action(TEXT("Ready again, and a crowd ahead"), [R] { if (ARoundGame* G = R()) { G->Trick.MakeReady(); G->DropSurfers(60); } }, [R] { const ARoundGame* G = R(); return G && G->Trick.Exists() ? FString::Printf(TEXT("%s, used %d times"), G->Trick.Title(), G->Trick.Used) : FString(TEXT("This car has none yet")); });
+ 	}, [](UWorld* W) { return RoundOf(W) != nullptr; });
+diff --git a/Game/Source/WipeoutBuggy/CarTrick.h b/Game/Source/WipeoutBuggy/CarTrick.h
+index ad0c2fcd..c468beb3 100644
+--- a/Game/Source/WipeoutBuggy/CarTrick.h
++++ b/Game/Source/WipeoutBuggy/CarTrick.h
+@@ -2,7 +2,11 @@
+ 
+ #include "CoreMinimal.h"
+ 
++/** The three tricks in CarTricksMore.cpp are hooked in. */
++#define WB_MORE_TRICKS 1
++
+ class ARoundGame;
++class FPropArt;
+ struct FBuggyLanding;
+ struct FSurfer;
+ 
+@@ -30,6 +34,10 @@ public:
+ 	/** Refills from 0 to 1. While the trick runs it empties. */
+ 	float Charge() const;
+ 	const TCHAR* Title() const;
++	/** How much faster the weapons fire right now, from a wheelie. 0.5 is 50%. */
++	float FireRate() const;
++	/** The chain, the giant scoop and what is left of it. Every frame, also while paused. */
++	void Draw(ARoundGame& Round, FPropArt& Art);
+ 	/** Changes when somebody pressed too early, so the sign can shake. */
+ 	int32 Refused = 0;
+ 	int32 Used = 0;
+@@ -38,11 +46,31 @@ public:
+ 	static inline FName Forced;
+ 	static inline float RestScale = 1.f, LengthScale = 1.f, PowerScale = 1.f;
+ 	void MakeReady() { Rest = 0.f; }
++	/** On to the next part of a wheelie, a hammer throw or a dropped scoop. */
++	void HurryUp();
++	/** Speed in m/s a wheelie needs to start. */
++	static inline float WheelieFrom = 6.f;
+ 
+ private:
+ 	void Stop(ARoundGame& Round);
+ 	float Share(const FSurfer& S) const;
+ 
++	// ---- in CarTricksMore.cpp
++	void StartWheelie(ARoundGame& Round);
++	void AdvanceWheelie(ARoundGame& Round, float Dt);
++	void StopWheelie(ARoundGame& Round);
++	void StartHammerThrow(ARoundGame& Round);
++	void AdvanceHammerThrow(ARoundGame& Round, float Dt);
++	void StopHammerThrow(ARoundGame& Round);
++	void StartDroppedScoop(ARoundGame& Round);
++	void AdvanceDroppedScoop(ARoundGame& Round, float Dt);
++	void StopDroppedScoop(ARoundGame& Round);
++	/** What stays for a moment after a trick is over: the splat, or the rider on his back. */
++	void AdvanceLeftovers(ARoundGame& Round, float Dt);
++	void ForgetMore();
++	float Value = 0.f;
++	TSharedPtr<struct FTrickMore> More;
++
+ 	FName Kind, Car;
+ 	float Every = 16.f, Seconds = 4.f, Radius = 9.f, HealthShare = .4f, BossShare = .03f;
+ 	float Rest = 0.f, Left = 0.f, Beat = 0.f;
+diff --git a/Game/Source/WipeoutBuggy/RoundGame.cpp b/Game/Source/WipeoutBuggy/RoundGame.cpp
+index 513e4842..334a64c3 100644
+--- a/Game/Source/WipeoutBuggy/RoundGame.cpp
++++ b/Game/Source/WipeoutBuggy/RoundGame.cpp
+@@ -143,7 +143,7 @@ void ARoundGame::Restart()
+ 
+ void ARoundGame::ResetTrick()
+ {
+-	if (Buggy) Buggy->SetSurfing(false);
++	if (Buggy) { Buggy->SetSurfing(false); Buggy->SetStunt(0.f, 0.f); }
+ 	Trick.Reset(Buggy ? Buggy->Model().Name : FName("Buggy"));
+ }
+ 
+@@ -434,9 +434,9 @@ void ARoundGame::DropSurfers(int32 Count, FName Enemy)
+ 
+ void ARoundGame::SetWeaponLevel(int32 Level) { Weapons->Load.Give(CarInfo.StartingWeapon, FMath::Clamp(Level, 1, FLoadout::MostWeaponLevel(CarInfo.StartingWeapon))); Weapons->Refresh(); }
+ int32 ARoundGame::WeaponLevel() const { return Weapons ? Weapons->Load.WeaponLevel(CarInfo.StartingWeapon) : 1; }
+-float ARoundGame::CarCharge() const { return Surfers->Clock() < ChargedUntil ? ChargeRate : 0.f; }
++float ARoundGame::CarCharge() const { return (Surfers->Clock() < ChargedUntil ? ChargeRate : 0.f) + Trick.FireRate(); }
+ float ARoundGame::FlyBonus() const { return Surfers->Clock() < FlyUntil ? FlyDamage : 0.f; }
+-void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); }
++void ARoundGame::DrawLoot(FPropArt& Art, float Dt) { Chests->Draw(Art, Dt); Trick.Draw(*this, Art); }
+ 
+ ATowerActor* ARoundGame::FreeTower(FName Type, int32 TierA, int32 TierB)
+ {
+diff --git a/Game/Source/WipeoutBuggy/SoundBoard.cpp b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+index 848e909b..81093e71 100644
+--- a/Game/Source/WipeoutBuggy/SoundBoard.cpp
++++ b/Game/Source/WipeoutBuggy/SoundBoard.cpp
+@@ -48,6 +48,8 @@ namespace
+ 			{ "SpeakerBeat", { { TEXT("speaker_beat") } } }, { "SpeakerLoud", { { TEXT("speaker_loud") } } }, { "DiscoStart", { { TEXT("disco_start") } } }, { "DiscoVoice", { { TEXT("disco_voice") } } }, { "DiscoEnd", { { TEXT("disco_end") } } },
+ 			{ "HarpoonFire", { { TEXT("harpoon_fire") } } }, { "HarpoonBite", { { TEXT("harpoon_bite") } } }, { "HarpoonHome", { { TEXT("harpoon_home") } } }, { "OctopusSwat", { { TEXT("octopus_swat") } } }, { "OctopusBored", { { TEXT("octopus_bored") } } },
+ 			{ "ChainBoom", { { TEXT("duck_boom") } } }, { "Squash", { { TEXT("ball_bounce") } } }, { "TrickNo", { { TEXT("ui_denied"), .8f } } },
++			{ "WheelieUp", { { TEXT("wheelie_up") } } }, { "WheelieDown", { { TEXT("wheelie_down") } } }, { "WheelieFalls", { { TEXT("wheelie_falls") } } }, { "HammerSpins", { { TEXT("hammer_spins") } } }, { "HammerThrow", { { TEXT("hammer_throw") } } },
++			{ "ScoopFalls", { { TEXT("scoop_falls") } } }, { "ScoopLands", { { TEXT("scoop_lands") } } }, { "ScoopShrinks", { { TEXT("scoop_shrinks") } } }, { "ScoopBursts", { { TEXT("scoop_bursts") } } },
+ 			// ---- loot
+ 			{ "LootDrop", { { TEXT("loot_drop") } } }, { "LootIdle", { { TEXT("loot_idle") } } }, { "LootOpen", { { TEXT("loot_open"), 1.f, 1.f, 0.f, 1.f, .6f } } }, { "LootChoose", { { TEXT("loot_choose") } } }, { "LootRare", { { TEXT("loot_rare") } } }, { "LootEpic", { { TEXT("loot_epic") } } },
+ 			{ "LootMerge", { { TEXT("loot_merge") } } }, { "ChestAppear", { { TEXT("chest_appear") } } }, { "ChestGone", { { TEXT("chest_gone") } } },
+@@ -158,6 +160,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
+ 		XpAt = Now; Pick = XpStep;
+ 	}
+ 	else if (Name == "pinball_bumper") Pick = FMath::Min(BumperStep++, S->Files.Num() - 1); // the bells climb with every hit
++	else if (Name == "scoop_shrinks") Pick = FMath::Min(S->Last == 0 ? 1 : 0, S->Files.Num() - 1); // half eaten, then nearly gone
+ 	else if (Pick == S->Last) Pick = (Pick + 1) % S->Files.Num();
+ 	S->Last = Pick; S->Started = Now;
+ 	const float Tone = Pitch * (1.f + FMath::FRandRange(-S->Pitch, S->Pitch));
+@@ -184,6 +187,7 @@ void USoundBoard::Loop(FName Name, float Want, float Dt, float Rate)
+ 		C->bIsUISound = true;
+ 	}
+ 	if (Level > 0.f && !C->IsPlaying()) C->Play();
++	if (Name == "wheelie_loop" && Round->Trick.IsOn()) C->SetPitchMultiplier(1.f + .12f * (1.f - Round->Trick.Charge())); // climbs until he has to come down
+ 	if (Level <= 0.f) { if (C->IsPlaying()) C->Stop(); }
+ 	else C->SetVolumeMultiplier(FMath::Max(Level * (Name.ToString().StartsWith(TEXT("music")) ? MusicVolume * FGameSettings::Live.Music : EffectVolume * FGameSettings::Live.Effects), 0.0001f));
+ }
+diff --git a/Game/Tools/Import-Weapons.ps1 b/Game/Tools/Import-Weapons.ps1
+index 509bcc76..1dec9a88 100644
+--- a/Game/Tools/Import-Weapons.ps1
++++ b/Game/Tools/Import-Weapons.ps1
+@@ -5,7 +5,7 @@
+   .\Import-Weapons.ps1               # everything that changed
+   .\Import-Weapons.ps1 -Step export  # only one of: export (Blender), bake (Python), import (Unreal)
+ #>
+-param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @(), [string]$Stages = 'weapons,sounds')
++param([ValidateSet('all', 'export', 'bake', 'import')][string]$Step = 'all', [string]$Art, [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe', [string]$Engine = $env:UE_ROOT, [string[]]$Files = @(), [string]$Stages = 'weapons,sounds,tricks')
+ $ErrorActionPreference = 'Stop'
+ . (Join-Path $PSScriptRoot 'Common.ps1')
+ if (-not $Art) { $Art = Join-Path $PSScriptRoot '..\..\art' }
+@@ -14,6 +14,7 @@ $cache = Join-Path $Game 'ArtCache'; $glb = Join-Path $cache 'weapons\glb'
+ New-Item -ItemType Directory -Force $glb | Out-Null
+ if ($Step -in 'all', 'export') {
+   Wait-Tool (Start-Tool $Blender (@('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_weapons.py'), '--', $Art, $glb) + $Files) 'export-weapons')
++  Wait-Tool (Start-Tool $Blender @('-b', '--factory-startup', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'export_tricks.py'), '--', $Art, (Join-Path $cache 'tricks')) 'export-tricks')
+   Get-Content (Join-Path $Game 'Saved\Logs\export-weapons.out.txt') | Select-String '^WEAPONS' | ForEach-Object { $_.Line }
+ }
+ if ($Step -in 'all', 'bake') {
+diff --git a/Game/Tools/build_round.py b/Game/Tools/build_round.py
+index 908f80ce..dfcb7486 100644
+--- a/Game/Tools/build_round.py
++++ b/Game/Tools/build_round.py
+@@ -258,7 +258,7 @@ def make_sounds():
+     dest = '/Game/Art/Sound'; src = os.path.join(ART, 'sound'); rows = open(os.path.join(src, 'sounds.csv'), encoding='utf8').read()
+     # Only what the game plays: every sound named in the code, in all its versions.
+     used = set(); code = os.path.join(ROOT, 'Source', 'WipeoutBuggy')
+-    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
++    for f in ['SoundBoard.cpp', 'ArsenalWeapons.cpp', 'LootField.cpp', 'CarTricksMore.cpp'] + [os.path.basename(m) for m in glob.glob(os.path.join(code, 'Menu*.cpp'))]: used |= set(re.findall(r'"([a-z]+(?:_[a-z0-9]+)+)"', open(os.path.join(code, f), encoding='utf8').read()))
+     files = [f for f in glob.glob(src + '/effects/*.wav') + glob.glob(src + '/music/*.wav') if clean_file(f) in used or re.sub(r'_\d\d$', '', clean_file(f)) in used]
+     todo = [f for f in files if changed(f'{dest}/{clean_file(f)}', f, 'sound 1')]
+     import_files(todo, dest)
+@@ -277,3 +277,4 @@ def make_sounds():
+ 
+ ROUND_STAGES = (('crowd', make_crowd), ('round', make_round), ('screens', make_screens), ('sounds', make_sounds))
+ exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf8').read(), 'build_weapons.py', 'exec'))
++exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tricks.py'), encoding='utf8').read(), 'build_tricks.py', 'exec'))
+diff --git a/docs/how-to-run.md b/docs/how-to-run.md
+index 5173d993..77b8672a 100644
+--- a/docs/how-to-run.md
++++ b/docs/how-to-run.md
+@@ -10,7 +10,7 @@
+ | Steer | A, D | Left stick |
+ | Boost | Shift | A |
+ | Brake, and drift with steering | Space | B, X or RB |
+-| The car's trick, crowd surfing for the buggy | F | Press the right stick (R3) |
++| The car's trick, crowd surfing for the buggy. A second press ends a wheelie | F | Press the right stick (R3) |
+ | Flip, in the air | Hold W for forward, S for backward | Hold RT or LT |
+ | Steer a little, in the air | A, D | Left stick |
+ | Back on track | R | D-pad up |
+@@ -106,7 +106,8 @@ Blue lines differ from the default.
+ | Effects | Every effect at any level |
+ | Loot | A chest right in front of the car or on every spot, six weapons at once, one pick away from a super weapon, how many chests there are and how long they stay, damage, firing speed and shaking |
+ | Weapon habits | Old and new side by side: whether every weapon picks its own targets, surfers who knock others over, ducks that burst when somebody hits you, and how fast the beach ball grows |
+-| Trick | Crowd surfing or the belly flop on any car, how long and how hard, how much rest in between |
++| Trick | Any car's trick on any car, how long and how hard, how much rest in between |
++| More tricks | The wheelie, the hammer throw and the dropped scoop: do one right now, skip to its next part, how high, how wild, how many surfers and how far they fly |
+ | Drivers | Anybody behind the wheel right now, their bonuses, a new driver's entrance, one step before a challenge is done, locking everybody again |
+ | Progress | Garage points, any number of stars, staying for endless, unlocking everything, winning the map, single garage levels, ending a round, starting fresh |
+ | Sound | How loud the engine, music and everything else is |
