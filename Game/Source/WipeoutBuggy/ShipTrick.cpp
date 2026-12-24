@@ -7,6 +7,7 @@
 #include "FxField.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
+#include "ShipRest.h"
 #include "TunePanel.h"
 
 namespace ShipTrick
@@ -159,11 +160,17 @@ public:
 	virtual void Draw() override
 	{
 		using namespace ShipTrick;
-		for (const FThing& T : Bits)
+		// They are drawn where they were until you could see that they moved, see ShipRest.h.
+		FShipRest Resting(Home->GetWorld());
+		for (const FThing& T : Bits) Resting.Look(T.Drawn, T.At, T.Turn, T.bBall);
+		Resting.Done();
+		for (FThing& T : Bits)
 		{
-			if (T.bBall) { Put(EToyShape::Sphere, OnGround(T.At, 60.f), FVector(120), T.Tint, FQuat(FRotator(T.Turn, 0, T.Turn * .6f))); continue; }
-			const FQuat Q(FRotator(0, T.Turn, 0));
-			const FVector P = OnGround(T.At, 40.f);
+			if (Resting.Follows(T.bBall)) T.Drawn = { T.At, T.Turn, float(High(T.At)), true };
+			const FShipRest::FShown& D = T.Drawn;
+			if (T.bBall) { Put(EToyShape::Sphere, FVector(D.At.X, D.At.Y, D.High + 60.f), FVector(120), T.Tint, FQuat(FRotator(D.Turn, 0, D.Turn * .6f))); continue; }
+			const FQuat Q(FRotator(0, D.Turn, 0));
+			const FVector P(D.At.X, D.At.Y, D.High + 40.f);
 			Put(EToyShape::Cube, P, FVector(190, 70, 12), T.Tint, Q);
 			Put(EToyShape::Cube, P + Q.RotateVector(FVector(-105, 0, 32)), FVector(80, 70, 10), T.Tint, Q * FQuat(FRotator(-50, 0, 0)));
 			for (const float X : { -80.f, 80.f }) Put(EToyShape::Cube, P + Q.RotateVector(FVector(X, 0, -22)), FVector(8, 60, 36), White, Q);
@@ -204,7 +211,7 @@ public:
 	}
 
 private:
-	struct FThing { FVector2f At, Vel; FLinearColor Tint; float Turn; bool bBall; };
+	struct FThing { FVector2f At, Vel; FLinearColor Tint; float Turn; bool bBall; FShipRest::FShown Drawn; };
 
 	/** Loungers and beach balls. They come and go with their line in the F1 menu. */
 	void MoveThings(float Dt)

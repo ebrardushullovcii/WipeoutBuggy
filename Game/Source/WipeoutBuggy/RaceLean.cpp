@@ -1,6 +1,7 @@
 #include "RaceLean.h"
 #include "BuggyPawn.h"
 #include "EngineUtils.h"
+#include "KeptNumbers.h"
 #include "MapTrick.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
@@ -38,6 +39,14 @@ float ARaceLean::Num(FName Name)
 {
 	const float* Mine = Changed.Find(Name);
 	return Mine ? *Mine : FRaceData::Get().Rule(Name);
+}
+
+/** The same for a name written in the code. The race's rules are numbers already, so only the name is kept, and a rule that is being tried counts at once. */
+float ARaceLean::Num(const ANSICHAR* Name)
+{
+	static FKeptNumbers Once;
+	const FKeptNumbers::FOne* One = Once.One(Name);
+	return Num(One ? One->Name : FName(Name));
 }
 
 void ARaceLean::SetNum(FName Name, float To)
