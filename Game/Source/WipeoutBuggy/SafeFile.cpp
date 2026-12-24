@@ -24,7 +24,8 @@ bool FSafeFile::IsTest()
 	const TCHAR* Line = FCommandLine::Get();
 	// A test that names its own folder may save there. That's how saving itself is tested.
 	if (FParse::Value(Line, TEXT("ProfileDir="), Test)) return false;
-	return IsRunningCommandlet() || FParse::Value(Line, TEXT("DriveTest="), Test) || FParse::Value(Line, TEXT("RoundTest="), Test) || FParse::Value(Line, TEXT("WeaponTest="), Test) || FParse::Value(Line, TEXT("MenuTest="), Test) || FParse::Value(Line, TEXT("RaceTest="), Test);
+	// Every test is called something with Test=. No list, because a new test that was forgotten in it would play with the real save.
+	return IsRunningCommandlet() || FCString::Stristr(Line, TEXT("Test=")) != nullptr;
 }
 
 TSharedPtr<FJsonObject> FSafeFile::Read(const FString& File)
