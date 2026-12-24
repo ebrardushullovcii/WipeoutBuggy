@@ -55,6 +55,11 @@ namespace TowersPage
 		P.Number(TEXT("Buggy, good neighbor: how close it has to be"), TEXT("m"), "NeighborReach", 5, 0, 200, 0, [] { return FNewCars::Num("Buggy", "TowerBonusRadius"); }, [](double V) { FNewCars::Set("Buggy", "TowerBonusRadius", float(V)); }).Starts(FNewCars::Usual("Buggy", "TowerBonusRadius"));
 		P.Number(TEXT("Monster truck, bodyguard: how much less damage towers close to it take"), TEXT("%"), "GuardLess", 5, 0, 100, 0, [] { return FNewCars::Num("MonsterTruck", "TowerBonusValue") * 100.0; }, [](double V) { FNewCars::Set("MonsterTruck", "TowerBonusValue", float(V / 100.0)); }).Starts(FNewCars::Usual("MonsterTruck", "TowerBonusValue") * 100.0);
 		P.Number(TEXT("Monster truck, bodyguard: how close it has to be"), TEXT("m"), "GuardReach", 5, 0, 200, 0, [] { return FNewCars::Num("MonsterTruck", "TowerBonusRadius"); }, [](double V) { FNewCars::Set("MonsterTruck", "TowerBonusRadius", float(V)); }).Starts(FNewCars::Usual("MonsterTruck", "TowerBonusRadius"));
+		P.Number(TEXT("Freezers: time between two Ice Ages, however many can do it"), TEXT("s"), "IceAgeApart", 1, 0, 60, 0, [G] { const ARoundGame* R = G(); return R ? R->IceAgeRest() : 0.f; }, [](double V)
+		{
+			// The number from the table isn't kept, so later changes there still count.
+			ARoundGame::IceAgeApart = FMath::IsNearlyEqual(float(V), FGameData::Get().Rule("IceAgeRestSeconds"), 0.001f) ? -1.f : float(V);
+		}).Starts(FGameData::Get().Rule("IceAgeRestSeconds"));
 		P.Action(TEXT("Every tower earns 100 XP for its own bar"), [G] { if (ARoundGame* R = G()) for (ATowerActor* T : R->AllTowers()) T->Feed(100.f); },
 			[G] { const ARoundGame* R = G(); int32 Free = 0; if (R) for (const ATowerActor* T : R->AllTowers()) Free += T->bFree; return FString::Printf(TEXT("%d free upgrades wait"), Free); });
 	}, [](UWorld* W) { return Round(W) != nullptr; });
