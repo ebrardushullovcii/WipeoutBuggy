@@ -35,7 +35,7 @@ def race_materials(layout):
         surf = name.split('_')[1].split('.')[0] if name.startswith('Ground_') else 'Wood' if 'cedar' in low else 'Dirt'
         mi = fresh('MI_' + clean(name), LOOKS, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
         MEL.set_material_instance_parent(mi, EAL.load_asset(f'{MATS}/{parent}'))
-        for k, v in dict(Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'], Bump=min(s['bump'] * 14, .8)).items():
+        for k, v in dict(DyeGamma=SETTINGS['look']['dye_gamma'], Freq=s['freq'] or 1, Mottle=1 if s['freq'] else 0, Rough=s['rough'], Glow=s['glow'] * SETTINGS['look']['glow_scale'], Bump=min(s['bump'] * 14, .8)).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
         mi.set_editor_property('phys_material', EAL.load_asset(f'{MATS}/PM_{surf}'))
         if 'enamel' in low:  # the arrows on one of the bend signs are built inside out
