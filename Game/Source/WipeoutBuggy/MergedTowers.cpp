@@ -349,7 +349,7 @@ void FMergedAct::KnockedOut(bool bOut)
 		const int32 Before = R.News.KnockedOut;
 		for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (ATowerActor* Tower = Half.Get(); Tower && !Tower->IsKnockedOut()) { Tower->Health = 0.f; Tower->HurtTower(1.f); }
 		R.News.KnockedOut = Before;
-		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Placed.Reset(); DropRiders();
+		AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Placed.Reset(); DropRiders(); bHushed = false;
 		if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
 		Stopped();
 		PlayClip("KnockedOut");
@@ -665,6 +665,22 @@ void FMergedAct::Shape(float Dt)
 {
 	// Think stops while it's knocked out, so a repaired half is noticed here.
 	if (T.IsKnockedOut()) for (const TWeakObjectPtr<ATowerActor>& Half : Halves) if (Half.IsValid() && !Half->IsKnockedOut()) { T.Repair(); R.LinkTowers(); break; }
+	// Boss pack-up, boss silence and lullabies skip Think() too: drop riders and keep shared health synced while hushed.
+	if (!T.IsKnockedOut())
+	{
+		const bool bQuietNow = C->Special.Sleeps(T);
+		if (bQuietNow)
+		{
+			ShareHealth();
+			if (!bHushed)
+			{
+				AttackAt = -1.f; WantAim = 0.f; Due.Reset(); Hurts.Reset(); Placed.Reset(); DropRiders();
+				if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
+				Stopped();
+			}
+		}
+		bHushed = bQuietNow;
+	}
 	if (!bArt) return;
 	const bool bOut = T.IsKnockedOut();
 	const float Length = FMergedArt::Seconds(Merge.Name, Play.Clip);

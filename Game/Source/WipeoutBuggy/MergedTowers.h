@@ -218,7 +218,7 @@ private:
 	/** Bosses that have stopped for this tower already. */
 	TSet<int32> Joined;
 	int32 Attraction = 0;
-	bool bLeaving = false, bFlushed = false;
+	bool bLeaving = false, bFlushed = false, bHushed = false;
 	/** The tiers of both when their shapes were last put in order. */
 	int32 SettledAt = -1;
 	float IdleWas = 0.f;
