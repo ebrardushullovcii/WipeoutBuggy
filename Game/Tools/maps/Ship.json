@@ -1,8 +1,31 @@
 {
-  "note": "The cruise ship, in plain gray shapes. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Ship. It has no plants, so plants_from finds none in its folder. Launcher and water level come from art/map-ship/launch.json.",
+  "note": "UNSINKABLE 7, the cruise ship at high noon. Only what differs from map_settings.json. Import with Import-Art.ps1 -Map Ship. Launcher and water level come from art/map-ship/launch.json.",
   "art": "map-ship/map-ship.blend",
-  "plants_from": "map-ship",
+  "plants_from": "plants",
+  "ground": "deck_ground",
   "tank_from": "Coast",
   "water_level_m": 0.02,
-  "geyser_launch_mps": [49.4286, 6.8571, 34.3598]
+  "geyser_launch_mps": [49.4286, 6.8571, 34.3598],
+  "deck": { "planks": 1.0, "tiles": 1.0, "ropes": 1.0 },
+  "shadow_note": "Loose things cast no shadow, because shadows of moving things cost the most. Neither do flat paint, letters and small things.",
+  "knock_shadow": false,
+  "no_shadow": "_paint$|_letters$|_label$|_flags$|^Flower_box|^Kicker_foot|^Tower_squares|^Beach_ball",
+  "look_note": "Compared with the coast in the running game: with the usual dye_gamma of 2.2 the planks turn red, and with 1 and a sun of 6.2 everything is pale. The ship is mostly white, so its sun is weaker than the coast's.",
+  "look": {
+    "dye_gamma": 1.5,
+    "sun": 4.6,
+    "sun_color": [1.0, 0.94, 0.83],
+    "sky_light": 1.6,
+    "sky_light_color": [0.90, 0.95, 1.0],
+    "ground_bounce": [0.32, 0.24, 0.15],
+    "sky_horizon": [0.50, 0.80, 0.97],
+    "sky_middle": [0.20, 0.55, 0.93],
+    "sky_middle_at": 0.4,
+    "sky_top": [0.03, 0.20, 0.72],
+    "sky_power": 0.5,
+    "haze": 0.0020,
+    "haze_color": [0.45, 0.72, 0.94],
+    "haze_spares_sky": true,
+    "warmth": 6600, "tint": 0.01, "saturation": 1.0
+  }
 }
