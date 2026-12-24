@@ -26,6 +26,7 @@ Or import it yourself: `.\Import-Race.ps1 -Track DownTheDrain`. It took half an 
 ## Look at this on the PC first
 
 - **Kerbs.** A cloud machine has no Nanite and draws a coarser road, so they look torn there. On the PC they should be whole
+- **The sea at the horizon.** In the cloud it has patches of green and blue noise. It's the coast's own sea, which this look didn't touch, so it's probably the cloud's graphics
 - **How bright it is.** The cloud can't show the final colours. `look` in `Game/Tools/races/DownTheDrain.json` changes it
 - **The three toys in the drain.** The ferry, the piano and the boots should ride on the water all the way round
 
