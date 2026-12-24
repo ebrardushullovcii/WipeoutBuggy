@@ -57,7 +57,7 @@ def paint(dest, name, looks, color, rest):
     n.set_editor_property('inputs', [pin(x) for x in ('Which', 'Color3', 'Rest4')])
     n.set_editor_property('additional_outputs', [way(*o) for o in (('Metal', 1), ('Rough', 1), ('Coat', 1), ('CoatRough', 1), ('Glow', 3), ('Normal', 3))])
     g.link(which, n, 'Which'); g.link((c, 'RGB'), n, 'Color3'); g.link((r, 'RGBA'), n, 'Rest4')
-    for a, b in (('return', 'BASE_COLOR'), ('Metal', 'METALLIC'), ('Rough', 'ROUGHNESS'), ('Coat', 'CUSTOM_DATA_0'), ('CoatRough', 'CUSTOM_DATA_1'), ('Glow', 'EMISSIVE_COLOR'), ('Normal', 'NORMAL')): g.out((n, a), b)
+    for a, b in (('return', 'BASE_COLOR'), ('Metal', 'METALLIC'), ('Rough', 'ROUGHNESS'), ('Coat', 'CUSTOM_DATA0'), ('CoatRough', 'CUSTOM_DATA1'), ('Glow', 'EMISSIVE_COLOR'), ('Normal', 'NORMAL')): g.out((n, a), b)
     MEL.recompile_material(m); return m
 
 
