@@ -2,6 +2,8 @@
 
 **A suggestion from an agent in the cloud, 24 December 2026. Nothing here is decided, and nothing here is measured on the PC yet.** The cloud has no graphics card, so every saving below is a guess until the PC has run its line. All settings were checked against the source of Unreal 5.9: they exist and can be changed while the game runs.
 
+**Where the code stands (24 December, 16:01 UTC):** the F1 page "Light & shadows", its switches, `-SpeedTry` and the simple shadow meshes compile. They haven't run in the game yet, and nobody has looked at their shadows. Next: a run in the cloud, then pictures of before and after.
+
 ## How to run them
 
 **With this branch built**, one run does everything. Each switch is compared off, on, on, off within the same run, so nothing else gets in the way:

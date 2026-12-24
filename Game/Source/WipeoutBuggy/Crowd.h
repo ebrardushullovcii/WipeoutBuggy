@@ -402,6 +402,9 @@ public:
 	/** F1 "What costs speed": skip shadows on 3-LOD enemies past 60 m and on hats/shirts/gear drawn atop shadowed surfers. */
 	static inline bool bTrimExtraShadows = true;
 	void SyncExtraShadows();
+	/** One simple mesh per kind of surfer casts the shadow for all its looks and levels, instead of up to 18 (F1, "Light & shadows"). */
+	static inline bool bShadowStandIns = false;
+	void SyncShadowStandIns();
 	void TrackExtraShadow(UInstancedStaticMeshComponent* Comp) { if (Comp) ExtraShadowPools.Add(Comp); }
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
@@ -635,6 +638,7 @@ private:
 		FName Name;
 		TArray<FString> LookNames;
 		TArray<FLook> Looks;
+		FInstancePool Shade; // the simple mesh that only casts shadows, see bShadowStandIns
 		FClip Clips[(int32)ESurferClip::Num];
 		TArray<FTransform> Hats; // where a hat sits in every frame, for the bosses
 		FInstancePool Kit[5]; // Tank Topps's shirt from close up to far away, the captain's gear and the shrunk shirt, on the same bones

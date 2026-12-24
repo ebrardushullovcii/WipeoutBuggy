@@ -188,6 +188,16 @@ void ACrowd::SyncExtraShadows()
 		if (C) C->SetCastShadow(!bTrimExtraShadows);
 }
 
+void ACrowd::SyncShadowStandIns()
+{
+	for (FKind& K : Kinds)
+	{
+		if (!K.Shade.Mesh) continue;
+		K.Shade.Mesh->SetCastShadow(bShadowStandIns);
+		for (FLook& O : K.Looks) for (int32 L = 0; L < 3; ++L) if (O.Pools[L].Mesh) O.Pools[L].Mesh->SetCastShadow(!bShadowStandIns);
+	}
+}
+
 void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 {
 	Round = InRound;
@@ -266,6 +276,21 @@ void ACrowd::Setup(ARoundGame* InRound, const FRoadMap* InMap)
 		}
 	// Someone without a mesh would be invisible, so their kind doesn't count until its art is in.
 	for (int32 i = Kinds.Num() - 1; i > 0; --i) if (Kinds[i].Looks.IsEmpty()) Kinds.RemoveAt(i);
+	for (FKind& K : Kinds)
+	{
+		if (K.Looks.IsEmpty() || FGameData::Get().Enemy(K.Name).bBoss) continue;
+		const FInstancePool* Pools = K.Looks[0].Pools;
+		const int32 L = Pools[2].Mesh ? 2 : Pools[1].Mesh ? 1 : 0;
+		if (!Pools[L].Mesh) continue;
+		UInstancedStaticMeshComponent* C = FInstancePool::Make(this, Pools[L].Mesh->GetStaticMesh(), 9, bShadowStandIns, false, K.Name == "Surfer" ? 64 : 8);
+		C->SetWorldPositionOffsetDisableDistance(0);
+		C->BoundsScale = 2.5f;
+		C->SetHiddenInGame(true);
+		C->SetCastHiddenShadow(true);
+		Meshes.Add(C);
+		K.Shade.Mesh = C;
+	}
+	if (bShadowStandIns) SyncShadowStandIns();
 	// Tank Topps's shirts. Six of them have their own. Everybody else on foot has a surfer's bones, so a surfer's shirt follows them too.
 	for (FKind& K : Kinds)
 	{
@@ -1487,6 +1512,7 @@ void ACrowd::Draw(float Dt)
 	if (Kinds.IsEmpty() || Kinds[0].Looks.IsEmpty()) return;
 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
 	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.Begin();
+	for (FKind& K : Kinds) K.Shade.Begin();
 	Suit.Begin();
 	for (FInstancePool& P : WornBits) P.Begin();
 	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.Begin();
@@ -1566,6 +1592,7 @@ void ACrowd::Draw(float Dt)
 		Newer.Dress.Add(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		Special.Carry(S, L, Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		Pools[L].Add(Tf, Was, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
+		if (bShadowStandIns && L < 3) K.Shade.Add(Tf, { A, B, Blend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (S.Clip == ESurferClip::Stuffed && S.Kind == 0) Suit.Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, S.Flash, Ice, Now < S.WetUntil ? 1.f : 0.f, S.Look, Fade });
 		if (S.Wears && S.Kind == 0) for (int32 i = 0; i < UE_ARRAY_COUNT(WornBits); ++i) if (S.Wears & 1 << i) WornBits[i].Add(Tf, Was, { A, B, S.ClipBlend, S.WasFrame, 0.f, 0.f, 0.f, S.Look, Fade });
 		if (S.Props && S.Kind == 0) for (int32 i = 0; i < 3; ++i) if (S.Props & SmallCrowd::Sandwich << i)
@@ -1588,6 +1615,7 @@ void ACrowd::Draw(float Dt)
 	Fresh.Draw();
 	for (FKind& K : Kinds) for (FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
 	for (FKind& K : Kinds) for (FInstancePool& P : K.Kit) P.End();
+	for (FKind& K : Kinds) K.Shade.End();
 	Suit.End();
 	for (FInstancePool& P : WornBits) P.End();
 	for (auto& Three : PropBits) for (FInstancePool& P : Three) P.End();
