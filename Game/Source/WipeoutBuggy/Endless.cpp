@@ -4,6 +4,7 @@
 #include "BuggyPawn.h"
 #include "EndlessScreen.h"
 #include "Engine/GameViewportClient.h"
+#include "Finds.h"
 #include "FxField.h"
 #include "DamFinale.h"
 #include "GameData.h"
@@ -234,6 +235,7 @@ bool AEndless::Move(ATowerActor& T, int32 Site)
 	else New->Health = FMath::Min(T.Health, New->MaxHealth);
 	// When he can rescue again. Clamantha's vault is another matter, it's paid out when she goes.
 	if (Kind == "LifeguardPost" && T.Character() && New->Character()) New->Character()->PutBack(T.Character()->Savings());
+	if (AFinds* Finds = AFinds::Of(Round)) Finds->GiftMoved(T, *New); // the sandcastle crown's free upgrade is still one for all of them
 	T.Destroy();
 	Round->LinkTowers();
 	Round->Fx()->Confetti(S.Where + FVector(0, 0, 500.f), 30);

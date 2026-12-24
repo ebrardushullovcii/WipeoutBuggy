@@ -245,6 +245,8 @@ void AFinds::PutBack(const FFindsKept& K)
 
 bool AFinds::IsGift(const ATowerActor& T) const { return T.bFree && Gift.ContainsByPredicate([&T](const FGift& X) { return X.Tower.Get() == &T; }); }
 
+void AFinds::GiftMoved(const ATowerActor& Old, ATowerActor& New) { for (FGift& G : Gift) if (G.Tower.Get() == &Old) G.Tower = &New; }
+
 void AFinds::Refill()
 {
 	Duck = EDuck::Nest; bDuckPaid = false;
