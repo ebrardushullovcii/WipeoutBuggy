@@ -40,6 +40,8 @@ struct FInstancePool
 	static inline bool bFastBounds = true;
 	/** Skip uploads on stationary pools up to 512 instances (O(1) probe + non-gliding FightBeat) & sleep idle UPuffFields (F1, "What costs speed"). */
 	static inline bool bPoolSleep = true;
+	/** Unregisters empty pooled ISMCs instead of merely hiding them, and re-registers on first use (F1, "What costs speed"). */
+	static inline bool bUnregEmpty = false;
 
 	static UInstancedStaticMeshComponent* Make(AActor* Owner, UStaticMesh* StaticMesh, int32 CustomFloats, bool bShadow, bool bPrevTransforms = true, int32 InitialCapacity = 1, UMaterialInterface* OverrideMaterial = nullptr);
 

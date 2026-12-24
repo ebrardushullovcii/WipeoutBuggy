@@ -150,6 +150,8 @@ public:
 	void UpdateLodFromDistance(double DistCm, double LodDistScale = 1.0);
 	/** Switches between shared instanced groups and per-piece components live (F1 > Speed test). */
 	void SetGrouped(bool bGroup);
+	/** Syncs standing tower base visuals between shared FTowerArt instancing and per-tower Under component. */
+	void SyncBaseVisual();
 	/** The models of every upgrade of one kind of tower. */
 	static void ArtOf(FName Tower, TArray<FString>& Out);
 
@@ -202,6 +204,7 @@ private:
 	float Yaw = 0.f, Pitch = 0.f, Clock = 0.f;
 	float LastAimYaw = 1e9f, LastAimPitch = 1e9f, LastKick = -1.f, CoreSkipped = 0.f, CachedRangeBase = 0.f;
 	int32 CurrentLod = 0;
+	int32 BaseArtHandle = INDEX_NONE;
 	bool bGhostLook = false, bInstanced = false, bIsMerged = false, bVisualHidden = false, bVisualDirty = true, bWasOut = false, bWasCulled = false;
 	bool bHasContinuousRange = false, bHasBossFreeze = false, bHasFlood = false, bHasSnowman = false, bHasTornado = false;
 	mutable double CachedTopZ = -1e12;

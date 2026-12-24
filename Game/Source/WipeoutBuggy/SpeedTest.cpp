@@ -4,13 +4,16 @@
 #include "SpeedTest.h"
 #include "SpeedCount.h"
 #include "Arsenal.h"
+#include "Birds.h"
 #include "BuggyPawn.h"
 #include "BuildRules.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
 #include "DynamicRHI.h"
 #include "Engine/DirectionalLight.h"
+#include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
@@ -22,8 +25,10 @@
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Leaves.h"
 #include "LootField.h"
 #include "MapActors.h"
+#include "Materials/Material.h"
 #include "MergedTowers.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -38,18 +43,21 @@
 #include "RenderTimer.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "Sea.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "SpeedPieces.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
 #include "Surprises.h"
+#include "TankActor.h"
 #include "TowerActor.h"
 #include "TunePanel.h"
 #include "UObject/Package.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
 #include "WeaponCalm.h"
+#include "Wildlife.h"
 
 extern float GMaxWeaponAboveCm;
 
@@ -86,6 +94,7 @@ namespace SpeedTestLocal
 		bool bFromMenu = false;
 		bool bExitWhenDone = false;
 		bool bCsv = false;
+		bool bDumpDraws = false;
 		FString Tag = TEXT("last");
 		float MeasureSeconds = 20.f;
 		double StartedAt = 0.0;
@@ -245,6 +254,7 @@ const TArray<ASpeedTest::FSceneInfo>& ASpeedTest::Scenes()
 		{ "merged_14",           TEXT("45 towers and all 14 merged towers (700 surfers)"),             "Redwater",          606, "redwater_wave", 700,  "optin",   45, "SharkRider", false },
 		// ---- Opt-in 4 mini-evolution light shows (Conga Line, Wall of Sound, Sticky Ball, Roaming Hole) in a full fight
 		{ "light_shows",         TEXT("4 mini-evolution light shows in a full fight (450 surfers)"),   "Coast",             506, "light_shows",   450,  "optin",    8, "BoardGiant", false },
+		{ "quiet",               TEXT("Quiet moment: Coast with car parked, no surfers or towers"),    "Coast",             101, "quiet",         0,    "optin",    0, NAME_None,    false },
 
 		// ---- True endgame: 650 surfers, 45 towers with merges, 6 maxed+merged weapons, last boss, Dustin
 		{ "endgame",             TEXT("End of round: 650 surfers, 45 towers (merged), 6 super weapons, boss, Dustin"), "Dam",      606, "endgame",       650,  "endgame", 45, "SurferKing", false },
@@ -291,6 +301,7 @@ void ASpeedTest::Start(UWorld* World, const FString& Names)
 		Session.bFromMenu = false;
 		Session.bExitWhenDone = true;
 		Session.bCsv = FParse::Param(FCommandLine::Get(), TEXT("SpeedCsv"));
+		Session.bDumpDraws = FParse::Param(FCommandLine::Get(), TEXT("SpeedDumpDraws"));
 		if (int32 ViewOpt = 0; FParse::Value(FCommandLine::Get(), TEXT("ViewMode="), ViewOpt))
 		{
 			FCalmView::bOn = ViewOpt != 1;
@@ -952,6 +963,11 @@ void ASpeedTest::Tick(float Dt)
 #endif
 		if (FSpeedPieces::Wanted()) FSpeedPieces::Sample(GetWorld());
 		if (FSpeedCount::Wanted()) FSpeedCount::Sample(GetWorld(), Scene->Name);
+		if (Session.bDumpDraws && !bDrawsDumped && Clock >= Warmup + 1.5f)
+		{
+			bDrawsDumped = true;
+			DumpSceneDraws(*Scene);
+		}
 		const float CurFrameMs = RealDt * 1000.f;
 		const float CurGameMs = FPlatformTime::ToMilliseconds(GGameThreadTime);
 		const float CurDrawMs = FPlatformTime::ToMilliseconds(GRenderThreadTime);
@@ -970,6 +986,7 @@ void ASpeedTest::Tick(float Dt)
 		DrawCallsSum += CurDrawCalls;
 		TrisSum += CurTris;
 		InstUploadSum += FSpeedLab::LastInstancesUploaded;
+		PoolsChangedSum += FSpeedLab::LastPoolsChanged;
 		ProxyRebuildSum += FSpeedLab::LastProxiesRebuilt;
 		SurfersSeenSum += FSpeedLab::LastSurfersSeen;
 
@@ -1263,6 +1280,7 @@ void ASpeedTest::SetupRaceScene(const FSceneInfo& Scene)
 	SpawnCounter = 0;
 	Clock = 0.f;
 	bCsvStarted = false;
+	bDrawsDumped = false;
 	bDustinReady = false;
 	LastSay = -10.f;
 	Warmup = 3.f;
@@ -1270,7 +1288,7 @@ void ASpeedTest::SetupRaceScene(const FSceneInfo& Scene)
 	if (Session.bExitWhenDone && FSpeedSwitches::StartCompare(Scene.Name.ToString())) Measure = FSpeedSwitches::CompareSeconds();
 	CrowdMoveSum = CrowdDrawSum = 0.0;
 	SwapSum = DrawCallsSum = TrisSum = 0.0;
-	InstUploadSum = ProxyRebuildSum = SurfersSeenSum = 0.0;
+	InstUploadSum = PoolsChangedSum = ProxyRebuildSum = SurfersSeenSum = 0.0;
 	Costs.Reset(); Costs.Reserve(3000);
 	FrameMs.Reset(); GameMs.Reset(); RenderMs.Reset(); GpuMs.Reset(); RhiMs.Reset();
 	FrameMs.Reserve(3000); GameMs.Reserve(3000); RenderMs.Reserve(3000); GpuMs.Reserve(3000); RhiMs.Reserve(3000);
@@ -1323,6 +1341,10 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	FLoadout& Load = Round->Arms()->Load;
 	Load.Clear();
 	if (FSpeedCount::IsItem(Scene.Name)) FSpeedCount::Build(Scene, *Round);
+	else if (Scene.Like == "quiet")
+	{
+		// Quiet moment: no towers, no weapons, no crowd.
+	}
 	else if (Scene.Like == "towers_35")
 	{
 		BuildFinishedTowers(35, Tank, true, 0);
@@ -1402,6 +1424,13 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 		Focus = FVector(Pos2.X, Pos2.Y, GroundZ + 250.f);
 		Eye = FVector(Pos2.X - 2200.f, Pos2.Y - 3200.f, GroundZ + 2400.f);
 	}
+	else if (Scene.Like == "quiet")
+	{
+		const FVector2f Park = Tank + FVector2f(200.f, -1800.f);
+		Car->PlaceAt(FVector(Park.X, Park.Y, Round->Arms()->Floor(Park, 3000.f) + 60.f), FVector(0.2f, 1.f, 0.f).GetSafeNormal(), 0.f);
+		Focus = FVector(Tank.X + 600.f, Tank.Y + 1800.f, TankZ + 400.f);
+		Eye = FVector(Tank.X - 1200.f, Tank.Y - 7200.f, TankZ + 4200.f);
+	}
 	else
 	{
 		const float Along = Road0.Length() * 0.78f;
@@ -1475,13 +1504,14 @@ void ASpeedTest::SetupRoundScene(const FSceneInfo& Scene)
 	SpawnCounter = 0;
 	Clock = 0.f;
 	bCsvStarted = false;
+	bDrawsDumped = false;
 	LastSay = -10.f;
 	Warmup = 3.f;
 	Measure = Session.MeasureSeconds;
 	if (Session.bExitWhenDone && FSpeedSwitches::StartCompare(Scene.Name.ToString())) Measure = FSpeedSwitches::CompareSeconds();
 	CrowdMoveSum = CrowdDrawSum = 0.0;
 	SwapSum = DrawCallsSum = TrisSum = 0.0;
-	InstUploadSum = ProxyRebuildSum = SurfersSeenSum = 0.0;
+	InstUploadSum = PoolsChangedSum = ProxyRebuildSum = SurfersSeenSum = 0.0;
 	Costs.Reset(); Costs.Reserve(3000);
 	FrameMs.Reset(); GameMs.Reset(); RenderMs.Reset(); GpuMs.Reset(); RhiMs.Reset();
 	FrameMs.Reserve(3000); GameMs.Reserve(3000); RenderMs.Reserve(3000); GpuMs.Reserve(3000); RhiMs.Reserve(3000);
@@ -1545,7 +1575,7 @@ void ASpeedTest::TopUpCrowd(const FSceneInfo& Scene)
 
 void ASpeedTest::DriveLoop(const FSceneInfo& Scene, float Dt)
 {
-	if (Scene.Like == "towers_35")
+	if (Scene.Like == "towers_35" || Scene.Like == "quiet")
 	{
 		Car->AutoInput = FBuggyInput();
 		return;
@@ -1570,6 +1600,271 @@ void ASpeedTest::DriveLoop(const FSceneInfo& Scene, float Dt)
 }
 
 // ---------------------------------------------------------------- reporting
+
+void ASpeedTest::DumpSceneDraws(const FSceneInfo& InScene)
+{
+	using namespace SpeedTestLocal;
+	UWorld* WorldPtr = GetWorld();
+	if (!WorldPtr) return;
+	if (GEngine)
+	{
+		const FString DumpTag = FString::Printf(TEXT("%s_%s"), *Session.Tag, *InScene.Name.ToString());
+		GEngine->Exec(WorldPtr, *FString::Printf(TEXT("r.MeshDrawCommands.DumpStats %s"), *DumpTag));
+		UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: requested r.MeshDrawCommands.DumpStats %s"), *InScene.Name.ToString(), *DumpTag);
+	}
+
+	struct FDrawCatStat
+	{
+		int32 Comps = 0, Visible = 0, Hidden = 0, Ismcs = 0, Hisms = 0;
+		int32 EmptyIsmcs = 0, EmptyOrHiddenIsmcs = 0, SingleInstIsmcs = 0, Instances = 0, HiddenZInst = 0;
+		int32 VisSections = 0, ShadowSections = 0, WpoSections = 0, PrevTfComps = 0;
+		int32 MovableVis = 0, StaticVis = 0, VsmStaticCacheVis = 0;
+	};
+	struct FMeshBucket
+	{
+		FString Category;
+		int32 Comps = 0, VisibleComps = 0, EmptyIsmcs = 0, SingleInstIsmcs = 0;
+		int32 Instances = 0, Materials = 0, VisSections = 0, ShadowSections = 0;
+		bool bIsIsm = false, bIsHism = false, bMovable = false, bHasPrev = false;
+	};
+
+	TMap<FString, FDrawCatStat> CatStats;
+	TMap<FString, FMeshBucket> MeshBuckets;
+	TMap<FString, int32> NonSmClasses;
+
+	auto ClassifyDraw = [](const UStaticMeshComponent& InComp, const FString& InPath, const FString& InName) -> FString
+	{
+		const AActor* OwnerActor = InComp.GetOwner();
+		if (InName.StartsWith(TEXT("TowerBase_"))) return TEXT("TowerBases");
+		if (InComp.IsA<UPuffField>()) return TEXT("Puffs");
+		if (OwnerActor)
+		{
+			if (OwnerActor->IsA<ABuggyPawn>()) return TEXT("Buggy");
+			if (OwnerActor->IsA<ATankActor>()) return TEXT("Tank");
+			if (OwnerActor->IsA<AFxStrips>()) return TEXT("Strips");
+			if (OwnerActor->IsA<AFxField>()) return TEXT("FxField");
+			if (OwnerActor->IsA<ATowerActor>()) return TEXT("Towers");
+			if (OwnerActor->IsA<ASea>()) return TEXT("Water");
+			if (OwnerActor->IsA<ABirds>() || OwnerActor->IsA<AWildlife>()) return TEXT("Animals");
+			if (OwnerActor->IsA<ALeaves>()) return TEXT("Plants");
+		}
+		if (InPath.StartsWith(TEXT("/Game/Art/Effects/"))) return TEXT("Strips");
+		if (InPath.StartsWith(TEXT("/Game/Art/Crowd/"))) return TEXT("Surfers");
+		if (InPath.StartsWith(TEXT("/Game/Art/Merged/"))) return TEXT("MergedTowers");
+		if (InPath.StartsWith(TEXT("/Game/Art/Towers/"))) return TEXT("Towers");
+		if (InPath.StartsWith(TEXT("/Game/Art/Props/")) || InPath.StartsWith(TEXT("/Game/Art/Items/"))) return TEXT("Weapons");
+		if (InName.Contains(TEXT("SkySphere")) || InPath.Contains(TEXT("SM_SkySphere"))) return TEXT("Sky");
+
+		const UMaterialInterface* MatIface = InComp.GetMaterial(0);
+		const UMaterial* BaseMat = MatIface ? MatIface->GetMaterial() : nullptr;
+		if (BaseMat)
+		{
+			const FString MatStr = BaseMat->GetName();
+			if (MatStr.Contains(TEXT("M_Sky"))) return TEXT("Sky");
+			if (BaseMat->GetShadingModels().HasShadingModel(MSM_SingleLayerWater) || MatStr.Contains(TEXT("M_Sea")) || MatStr.Contains(TEXT("Falls")) || MatStr.Contains(TEXT("Pool"))) return TEXT("Water");
+			if (MatStr.StartsWith(TEXT("M_Plant"))) return TEXT("Plants");
+		}
+		if (InComp.ComponentHasTag(TEXT("Fades")) || InName.Contains(TEXT("House")) || InName.Contains(TEXT("Shack")) || InName.Contains(TEXT("Cabin"))
+			|| InName.Contains(TEXT("Building")) || InName.Contains(TEXT("Roof")) || InName.Contains(TEXT("Barn")) || InName.Contains(TEXT("Hangar"))
+			|| InName.Contains(TEXT("Dock")) || InName.Contains(TEXT("Pier")) || InName.Contains(TEXT("Shop")) || InName.Contains(TEXT("Cafe")))
+			return TEXT("Houses");
+		if (InName.Contains(TEXT("Ground")) || InName.Contains(TEXT("Terrain")) || InName.Contains(TEXT("Island")) || InName.Contains(TEXT("Canyon"))
+			|| InName.Contains(TEXT("Basin")) || InName.Contains(TEXT("Floor")) || InName.Contains(TEXT("Cliff")) || InName.Contains(TEXT("Road"))
+			|| InName.Contains(TEXT("Sand")) || InName.Contains(TEXT("Dam_Wall")) || InName.Contains(TEXT("DamWall")))
+			return TEXT("Terrain");
+		if (InComp.IsSimulatingPhysics() || (OwnerActor && OwnerActor->IsA<AArtInstances>())
+			|| InPath.StartsWith(TEXT("/Game/Art/Map")) || InPath.StartsWith(TEXT("/Game/Art/Maps/")))
+			return TEXT("LooseProps");
+		return TEXT("Other");
+	};
+
+	for (TObjectIterator<UPrimitiveComponent> PrimIt; PrimIt; ++PrimIt)
+	{
+		const UPrimitiveComponent* PrimComp = *PrimIt;
+		if (PrimComp->GetWorld() != WorldPtr || !PrimComp->IsRegistered()) continue;
+		const UStaticMeshComponent* SmComp = Cast<UStaticMeshComponent>(PrimComp);
+		if (!SmComp)
+		{
+			if (PrimComp->IsVisible() && !PrimComp->bHiddenInGame)
+			{
+				NonSmClasses.FindOrAdd(PrimComp->GetClass()->GetName()) += 1;
+			}
+			continue;
+		}
+		const UStaticMesh* MeshObj = SmComp->GetStaticMesh();
+		if (!MeshObj) continue;
+
+		const FString MeshPath = MeshObj->GetPathName();
+		const FString MeshName = MeshObj->GetName();
+		const FString CatKey = ClassifyDraw(*SmComp, MeshPath, MeshName);
+		FDrawCatStat& Stat = CatStats.FindOrAdd(CatKey);
+		++Stat.Comps;
+
+		const bool bVis = SmComp->IsVisible() && !SmComp->bHiddenInGame;
+		if (bVis) ++Stat.Visible;
+		else ++Stat.Hidden;
+
+		const UInstancedStaticMeshComponent* IsmComp = Cast<UInstancedStaticMeshComponent>(SmComp);
+		const bool bIsHism = SmComp->IsA<UHierarchicalInstancedStaticMeshComponent>();
+		int32 InstCount = 1;
+		int32 HiddenZCount = 0;
+		bool bEmptyIsm = false;
+		bool bSingleIsm = false;
+		bool bHasPrev = false;
+		if (IsmComp)
+		{
+			++Stat.Ismcs;
+			if (bIsHism) ++Stat.Hisms;
+			InstCount = IsmComp->GetInstanceCount();
+			if (InstCount == 0) { ++Stat.EmptyIsmcs; bEmptyIsm = true; }
+			else if (InstCount == 1) { ++Stat.SingleInstIsmcs; bSingleIsm = true; }
+			Stat.Instances += InstCount;
+			for (int32 InstIdx = 0; InstIdx < InstCount; ++InstIdx)
+			{
+				FTransform InstTf;
+				if (IsmComp->GetInstanceTransform(InstIdx, InstTf, true) && InstTf.GetLocation().Z < -50000.0) ++HiddenZCount;
+			}
+			Stat.HiddenZInst += HiddenZCount;
+			if (bEmptyIsm || !bVis || HiddenZCount >= InstCount) ++Stat.EmptyOrHiddenIsmcs;
+			bHasPrev = IsmComp->PerInstancePrevTransform.Num() > 0;
+			if (bVis && bHasPrev) ++Stat.PrevTfComps;
+		}
+		else
+		{
+			Stat.Instances += 1;
+		}
+
+		const int32 MatCount = FMath::Max(SmComp->GetNumMaterials(), 1);
+		if (bVis)
+		{
+			Stat.VisSections += MatCount;
+			if (SmComp->CastShadow) Stat.ShadowSections += MatCount;
+			if (SmComp->bEvaluateWorldPositionOffset) Stat.WpoSections += MatCount;
+			if (SmComp->Mobility == EComponentMobility::Movable) ++Stat.MovableVis;
+			else if (SmComp->Mobility == EComponentMobility::Static) ++Stat.StaticVis;
+			if (SmComp->ShadowCacheInvalidationBehavior == EShadowCacheInvalidationBehavior::Static) ++Stat.VsmStaticCacheVis;
+		}
+
+		FMeshBucket& Bucket = MeshBuckets.FindOrAdd(MeshName);
+		Bucket.Category = CatKey;
+		++Bucket.Comps;
+		if (bVis)
+		{
+			++Bucket.VisibleComps;
+			Bucket.VisSections += MatCount;
+			if (SmComp->CastShadow) Bucket.ShadowSections += MatCount;
+		}
+		if (bEmptyIsm) ++Bucket.EmptyIsmcs;
+		if (bSingleIsm) ++Bucket.SingleInstIsmcs;
+		Bucket.Instances += InstCount;
+		Bucket.Materials = FMath::Max(Bucket.Materials, MatCount);
+		Bucket.bIsIsm |= (IsmComp != nullptr);
+		Bucket.bIsHism |= bIsHism;
+		Bucket.bMovable |= (SmComp->Mobility == EComponentMobility::Movable);
+		Bucket.bHasPrev |= bHasPrev;
+	}
+
+	TSharedRef<FJsonObject> OutRoot = MakeShared<FJsonObject>();
+	OutRoot->SetStringField(TEXT("scene"), InScene.Name.ToString());
+	OutRoot->SetStringField(TEXT("map"), InScene.Map.ToString());
+
+	TArray<TPair<FString, FDrawCatStat>> SortedCats;
+	for (const TPair<FString, FDrawCatStat>& Pair : CatStats) SortedCats.Add(Pair);
+	SortedCats.Sort([](const TPair<FString, FDrawCatStat>& A, const TPair<FString, FDrawCatStat>& B) { return A.Value.VisSections > B.Value.VisSections; });
+
+	TArray<TSharedPtr<FJsonValue>> OutCats;
+	int32 TotalVisComps = 0, TotalVisSections = 0, TotalEmptyIsmcs = 0, TotalEmptyOrHiddenIsmcs = 0, TotalIsmcs = 0, TotalSingleIsmcs = 0, TotalHisms = 0;
+	for (const TPair<FString, FDrawCatStat>& Pair : SortedCats)
+	{
+		const FDrawCatStat& S = Pair.Value;
+		TotalVisComps += S.Visible;
+		TotalVisSections += S.VisSections;
+		TotalIsmcs += S.Ismcs;
+		TotalEmptyIsmcs += S.EmptyIsmcs;
+		TotalEmptyOrHiddenIsmcs += S.EmptyOrHiddenIsmcs;
+		TotalSingleIsmcs += S.SingleInstIsmcs;
+		TotalHisms += S.Hisms;
+		TSharedPtr<FJsonObject> RowObj = MakeShared<FJsonObject>();
+		RowObj->SetStringField(TEXT("category"), Pair.Key);
+		RowObj->SetNumberField(TEXT("comps"), S.Comps);
+		RowObj->SetNumberField(TEXT("visible"), S.Visible);
+		RowObj->SetNumberField(TEXT("hidden"), S.Hidden);
+		RowObj->SetNumberField(TEXT("ismcs"), S.Ismcs);
+		RowObj->SetNumberField(TEXT("hisms"), S.Hisms);
+		RowObj->SetNumberField(TEXT("empty_ismcs"), S.EmptyIsmcs);
+		RowObj->SetNumberField(TEXT("empty_or_hidden_ismcs"), S.EmptyOrHiddenIsmcs);
+		RowObj->SetNumberField(TEXT("single_inst_ismcs"), S.SingleInstIsmcs);
+		RowObj->SetNumberField(TEXT("instances"), S.Instances);
+		RowObj->SetNumberField(TEXT("hidden_z_instances"), S.HiddenZInst);
+		RowObj->SetNumberField(TEXT("vis_sections"), S.VisSections);
+		RowObj->SetNumberField(TEXT("shadow_sections"), S.ShadowSections);
+		RowObj->SetNumberField(TEXT("wpo_sections"), S.WpoSections);
+		RowObj->SetNumberField(TEXT("prev_tf_comps"), S.PrevTfComps);
+		RowObj->SetNumberField(TEXT("movable_vis"), S.MovableVis);
+		RowObj->SetNumberField(TEXT("static_vis"), S.StaticVis);
+		RowObj->SetNumberField(TEXT("vsm_static_cache_vis"), S.VsmStaticCacheVis);
+		OutCats.Add(MakeShared<FJsonValueObject>(RowObj));
+		UE_LOG(LogTemp, Display, TEXT("DrawAudit %s | %-12s vis=%4d sec=%4d shad=%4d ism=%4d (empty=%3d single=%3d hism=%2d) inst=%5d (hidZ=%4d) mov=%4d stat=%3d vsmStat=%3d prev=%3d"),
+			*InScene.Name.ToString(), *Pair.Key, S.Visible, S.VisSections, S.ShadowSections, S.Ismcs, S.EmptyIsmcs, S.SingleInstIsmcs, S.Hisms, S.Instances, S.HiddenZInst, S.MovableVis, S.StaticVis, S.VsmStaticCacheVis, S.PrevTfComps);
+	}
+	OutRoot->SetNumberField(TEXT("total_visible_comps"), TotalVisComps);
+	OutRoot->SetNumberField(TEXT("total_visible_sections"), TotalVisSections);
+	OutRoot->SetNumberField(TEXT("total_ismcs"), TotalIsmcs);
+	OutRoot->SetNumberField(TEXT("total_empty_ismcs"), TotalEmptyIsmcs);
+	OutRoot->SetNumberField(TEXT("total_empty_or_hidden_ismcs"), TotalEmptyOrHiddenIsmcs);
+	OutRoot->SetNumberField(TEXT("pools_changed_last"), FSpeedLab::LastPoolsChanged);
+	OutRoot->SetNumberField(TEXT("total_single_inst_ismcs"), TotalSingleIsmcs);
+	OutRoot->SetNumberField(TEXT("total_hisms"), TotalHisms);
+	OutRoot->SetArrayField(TEXT("categories"), OutCats);
+
+	TArray<TPair<FString, FMeshBucket>> SortedMeshes;
+	for (const TPair<FString, FMeshBucket>& Pair : MeshBuckets) SortedMeshes.Add(Pair);
+	SortedMeshes.Sort([](const TPair<FString, FMeshBucket>& A, const TPair<FString, FMeshBucket>& B)
+	{
+		return A.Value.VisSections != B.Value.VisSections ? A.Value.VisSections > B.Value.VisSections : A.Value.Comps > B.Value.Comps;
+	});
+	TArray<TSharedPtr<FJsonValue>> OutTop;
+	const int32 TopLimit = FMath::Min(SortedMeshes.Num(), 50);
+	for (int32 TopIdx = 0; TopIdx < TopLimit; ++TopIdx)
+	{
+		const FMeshBucket& B = SortedMeshes[TopIdx].Value;
+		TSharedPtr<FJsonObject> MeshObjJson = MakeShared<FJsonObject>();
+		MeshObjJson->SetStringField(TEXT("mesh"), SortedMeshes[TopIdx].Key);
+		MeshObjJson->SetStringField(TEXT("category"), B.Category);
+		MeshObjJson->SetNumberField(TEXT("comps"), B.Comps);
+		MeshObjJson->SetNumberField(TEXT("visible_comps"), B.VisibleComps);
+		MeshObjJson->SetNumberField(TEXT("empty_ismcs"), B.EmptyIsmcs);
+		MeshObjJson->SetNumberField(TEXT("single_inst_ismcs"), B.SingleInstIsmcs);
+		MeshObjJson->SetNumberField(TEXT("instances"), B.Instances);
+		MeshObjJson->SetNumberField(TEXT("materials"), B.Materials);
+		MeshObjJson->SetNumberField(TEXT("vis_sections"), B.VisSections);
+		MeshObjJson->SetNumberField(TEXT("shadow_sections"), B.ShadowSections);
+		MeshObjJson->SetBoolField(TEXT("is_ism"), B.bIsIsm);
+		MeshObjJson->SetBoolField(TEXT("is_hism"), B.bIsHism);
+		MeshObjJson->SetBoolField(TEXT("movable"), B.bMovable);
+		MeshObjJson->SetBoolField(TEXT("has_prev"), B.bHasPrev);
+		OutTop.Add(MakeShared<FJsonValueObject>(MeshObjJson));
+	}
+	OutRoot->SetArrayField(TEXT("top_meshes"), OutTop);
+
+	TSharedPtr<FJsonObject> NonSmObj = MakeShared<FJsonObject>();
+	for (const TPair<FString, int32>& Pair : NonSmClasses) NonSmObj->SetNumberField(Pair.Key, Pair.Value);
+	OutRoot->SetObjectField(TEXT("other_visible_primitives"), NonSmObj);
+
+	FString JsonOut;
+	FJsonSerializer::Serialize(OutRoot, TJsonWriterFactory<>::Create(&JsonOut));
+	const FString FileName = FString::Printf(TEXT("%s-%s-draws.json"), *Session.Tag, *InScene.Name.ToString());
+	const FString PrimaryFile = FPaths::ProjectSavedDir() / TEXT("SpeedTests") / FileName;
+	FFileHelper::SaveStringToFile(JsonOut, *PrimaryFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	if (Session.bExitWhenDone && FPaths::ShouldSaveToUserDir())
+	{
+		const FString LocalFile = FPaths::ProjectDir() / TEXT("Saved/SpeedTests") / FileName;
+		if (FPaths::ConvertRelativePathToFull(LocalFile) != FPaths::ConvertRelativePathToFull(PrimaryFile))
+			FFileHelper::SaveStringToFile(JsonOut, *LocalFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	}
+	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: wrote draw audit (%d vis comps, %d vis sections) to %s"),
+		*InScene.Name.ToString(), TotalVisComps, TotalVisSections, *PrimaryFile);
+}
 
 void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 {
@@ -1618,6 +1913,7 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 	Res.DrawCallsAvg = float(DrawCallsSum * Inv);
 	Res.TrisAvg = float(TrisSum * Inv);
 	Res.InstancesUploadedAvg = float(InstUploadSum * Inv);
+	Res.PoolsChangedAvg = float(PoolsChangedSum * Inv);
 	Res.ProxiesRebuiltAvg = float(ProxyRebuildSum * Inv);
 	Res.SurfersSeenAvg = float(SurfersSeenSum * Inv);
 
@@ -1626,10 +1922,10 @@ void ASpeedTest::RecordScene(const FSceneInfo& Scene)
 	if (FSpeedCount::Wanted()) FSpeedCount::End(GetWorld(), Session.Tag, Scene);
 	Session.ByScene.Add(Scene.Name, Res);
 	Session.Banner = Res.BannerText();
-	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %d frames in %.1f s | avg %.1f fps (%.1f ms) | 1%% %.1f fps (%.1f ms) | worst %.1f ms | game %.1f/%.1f/%.1f | draw %.1f/%.1f/%.1f | gpu %.1f/%.1f/%.1f | rhi %.1f | dc %.0f tris %.0f | inst %.0f proxies %.1f"),
+	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %d frames in %.1f s | avg %.1f fps (%.1f ms) | 1%% %.1f fps (%.1f ms) | worst %.1f ms | game %.1f/%.1f/%.1f | draw %.1f/%.1f/%.1f | gpu %.1f/%.1f/%.1f | rhi %.1f | dc %.0f tris %.0f | inst %.0f pools_chg %.1f proxies %.1f"),
 		*Res.Name.ToString(), Res.Frames, Res.Seconds, Res.AvgFps(), Res.Frame.AvgMs, Res.Low1Fps(), Res.Frame.Low1Ms, Res.Frame.WorstMs,
 		Res.Game.AvgMs, Res.Game.Low1Ms, Res.Game.WorstMs, Res.Draw.AvgMs, Res.Draw.Low1Ms, Res.Draw.WorstMs,
-		Res.Gpu.AvgMs, Res.Gpu.Low1Ms, Res.Gpu.WorstMs, Res.Rhi.AvgMs, Res.DrawCallsAvg, Res.TrisAvg, Res.InstancesUploadedAvg, Res.ProxiesRebuiltAvg);
+		Res.Gpu.AvgMs, Res.Gpu.Low1Ms, Res.Gpu.WorstMs, Res.Rhi.AvgMs, Res.DrawCallsAvg, Res.TrisAvg, Res.InstancesUploadedAvg, Res.PoolsChangedAvg, Res.ProxiesRebuiltAvg);
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %d surfers (%.0f seen), %d towers (%d merged) | %s"),
 		*Res.Name.ToString(), Res.Alive, Res.SurfersSeenAvg, Res.Towers, Res.MergedCount, *Res.CostText(false));
 	UE_LOG(LogTemp, Display, TEXT("SpeedTest %s: %s"), *Res.Name.ToString(), *Res.CostText(true));
@@ -1740,6 +2036,7 @@ void ASpeedTest::WriteReport()
 		Obj->SetNumberField(TEXT("draw_calls_avg"), R1(Res.DrawCallsAvg));
 		Obj->SetNumberField(TEXT("tris_avg"), FMath::RoundToDouble(Res.TrisAvg));
 		Obj->SetNumberField(TEXT("instances_uploaded_avg"), R1(Res.InstancesUploadedAvg));
+		Obj->SetNumberField(TEXT("pools_changed_avg"), R1(Res.PoolsChangedAvg));
 		Obj->SetNumberField(TEXT("proxies_rebuilt_avg"), R2(Res.ProxiesRebuiltAvg));
 		Obj->SetNumberField(TEXT("crowd_move_ms"), R2(Res.CrowdMoveMs));
 		Obj->SetNumberField(TEXT("crowd_draw_ms"), R2(Res.CrowdDrawMs));

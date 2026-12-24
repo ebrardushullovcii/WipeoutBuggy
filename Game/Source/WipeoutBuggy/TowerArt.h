@@ -55,6 +55,14 @@ public:
 	static inline bool bThrottleFar = true;
 	/** Per-instance distance culling for tiny decorative tower pieces beyond 130-220 m (F1 > What costs speed), works live. */
 	static inline bool bCullSmall = true;
+	/** Splits tower ISMCs into 100 m grid cells for frustum culling & tight VSM bounds (keep true — disabling regresses +2.7–5.8 ms). */
+	static inline bool bUseCells = true;
+	/** Hides empty tower pools so FScene drops zero-instance proxies after upgrades, removals or LOD switches, works live. */
+	static inline bool bHideEmpty = true;
+	/** Promotes settled non-moving tower pools to VSM Static shadow caching (reverts to Auto on any change), works live. */
+	static inline bool bStaticShadow = true;
+	/** Instances standing tower base meshes through FTowerArt while keeping collision-only components hidden, works live. */
+	static inline bool bInstanceBases = true;
 
 	FTowerArt() = default;
 	void Setup(AActor* InOwner);
@@ -74,6 +82,12 @@ public:
 	void EndFrame();
 	/** Re-applies small-piece per-instance cull distances to all existing pools after bCullSmall toggles live. */
 	void RefreshCullDistances();
+	/** Migrates all live instances between cell-split pools and map-wide shared pools after bUseCells toggles live. */
+	void RebuildPools();
+	/** Syncs empty pool visibility across all existing pools after bHideEmpty toggles live. */
+	void RefreshEmptyVisibility();
+	/** Syncs VSM static shadow caching across all existing pools after bStaticShadow toggles live. */
+	void RefreshStaticShadows();
 
 	/** Distance thresholds matching build_round.py's 25 m / 65 m per-part screen-size LODs, scaled by view FOV/aspect/CVar with hysteresis. */
 	static int32 PickLod(double InDistCm, int32 InCurrentLod, double InLodDistScale = 1.0);
@@ -82,7 +96,7 @@ private:
 	static constexpr double CellSizeCm = 10000.0;
 	static constexpr double CellHysteresisCm = 1000.0;
 
-	static int32 CellCoord(double InCoordCm) { return FMath::FloorToInt(InCoordCm / CellSizeCm); }
+	static int32 CellCoord(double InCoordCm) { return bUseCells ? FMath::FloorToInt(InCoordCm / CellSizeCm) : 0; }
 
 	struct FPoolKey
 	{
@@ -113,6 +127,8 @@ private:
 		int32 CellY = 0;
 		bool bHasPrev = false;
 		bool bInDirtyList = false;
+		bool bShadowCachedStatic = false;
+		uint64 LastMutatedFrame = 0;
 		TArray<int32> DirtySlots;
 	};
 
@@ -133,6 +149,8 @@ private:
 	void EnsureComponent(FPool& InPool);
 	void ApplyCullDistances(FPool& InPool);
 	void EnablePrevTransforms(FPool& InPool);
+	void SyncPoolVisibility(FPool& InPool);
+	void MarkPoolMutated(FPool& InPool);
 
 	TWeakObjectPtr<AActor> Owner;
 	TMap<FPoolKey, int32> PoolMap;

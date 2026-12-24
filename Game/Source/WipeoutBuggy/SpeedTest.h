@@ -32,7 +32,7 @@ struct FSpeedResult
 	float SwapAvgMs = 0.f;
 	float CrowdMoveMs = 0.f, CrowdDrawMs = 0.f;
 	float DrawCallsAvg = 0.f, TrisAvg = 0.f;
-	float InstancesUploadedAvg = 0.f, ProxiesRebuiltAvg = 0.f, SurfersSeenAvg = 0.f;
+	float InstancesUploadedAvg = 0.f, PoolsChangedAvg = 0.f, ProxiesRebuiltAvg = 0.f, SurfersSeenAvg = 0.f;
 	/** Where the game's own time went on average, and in the slowest 1% of all frames. Whatever of the game thread is missing there is Unreal itself. */
 	float Cost[FFrameCost::Num] = {}, SlowCost[FFrameCost::Num] = {}, CostMs = 0.f, SlowCostMs = 0.f, SlowGameMs = 0.f;
 
@@ -113,6 +113,7 @@ private:
 	void TopUpCrowd(const FSceneInfo& Scene);
 	void DriveLoop(const FSceneInfo& Scene, float Dt);
 	void RecordScene(const FSceneInfo& Scene);
+	void DumpSceneDraws(const FSceneInfo& InScene);
 	void AdvanceOrFinish();
 	void WriteReport();
 	void RestorePlayer();
@@ -125,12 +126,12 @@ private:
 	FRandomStream Dice;
 	float Rest = 0.f, Clock = 0.f, Warmup = 3.f, Measure = 20.f, LastSay = -10.f, CsvWait = 0.f;
 	float SavedLootStay = 0.f;
-	bool bSavedEndless = false, bSceneReady = false, bSavedState = false, bCsvStarted = false, bWaitingExit = false, bDustinReady = false;
+	bool bSavedEndless = false, bSceneReady = false, bSavedState = false, bCsvStarted = false, bWaitingExit = false, bDustinReady = false, bDrawsDumped = false;
 	FName SavedMode = "Normal";
 	int32 LoopDir = 1, SpawnCounter = 0;
 	double CrowdMoveSum = 0.0, CrowdDrawSum = 0.0;
 	double SwapSum = 0.0, DrawCallsSum = 0.0, TrisSum = 0.0;
-	double InstUploadSum = 0.0, ProxyRebuildSum = 0.0, SurfersSeenSum = 0.0;
+	double InstUploadSum = 0.0, PoolsChangedSum = 0.0, ProxyRebuildSum = 0.0, SurfersSeenSum = 0.0;
 	/** What every part cost in every frame, snapped at OnBeginFrame just like DeltaTime and GGameThreadTime. */
 	struct FCosts { float Ms[FFrameCost::Num] = {}; };
 	TArray<FCosts> Costs;

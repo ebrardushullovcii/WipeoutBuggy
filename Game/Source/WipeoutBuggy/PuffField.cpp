@@ -37,6 +37,14 @@ FBoxSphereBounds UPuffField::CalcBounds(const FTransform& InBoundTransform) cons
 
 bool UPuffField::SetStaticMesh(UStaticMesh* Mesh) { return Super::SetStaticMesh(FLightShapes::For(Mesh)); }
 
+#if WITH_EDITOR
+bool UPuffField::Modify(bool bAlwaysMarkDirty)
+{
+	if (FInstancePool::bFastBounds) return false;
+	return Super::Modify(bAlwaysMarkDirty);
+}
+#endif
+
 void UPuffField::Prewarm()
 {
 	if (!GetStaticMesh()) return;
@@ -68,6 +76,7 @@ void UPuffField::Add(const FPuff& Puff)
 			return;
 		}
 	}
+	if (FInstancePool::bUnregEmpty && !IsRegistered() && GetOwner() && !GetOwner()->IsActorBeingDestroyed()) RegisterComponent();
 	if (Puffs.Num() < Max) Puffs.Add(Puff);
 	else { Next = (Next + 1) % Max; Puffs[Next] = Puff; }
 	if (FInstancePool::bPoolSleep) { bMoved = true; if (!IsComponentTickEnabled()) SetComponentTickEnabled(true); }
@@ -105,6 +114,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 				else
 				{
 					if (IsVisible()) SetVisibility(false);
+					if (FInstancePool::bUnregEmpty && IsRegistered()) UnregisterComponent();
 					if (FInstancePool::bPoolSleep) SetComponentTickEnabled(false);
 				}
 			}
@@ -162,7 +172,11 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	else if (FViewCull::bHideEmptyPools)
 	{
 		if (IdleFrames < 240) ++IdleFrames;
-		else if (IsVisible()) SetVisibility(false);
+		else
+		{
+			if (IsVisible()) SetVisibility(false);
+			if (FInstancePool::bUnregEmpty && IsRegistered()) UnregisterComponent();
+		}
 	}
 	else if (!IsVisible())
 	{
@@ -197,5 +211,6 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	const bool bMarkDirty = FInstancePool::bRebuild && !FSpeedLab::bNoProxyRebuild;
 	BatchUpdateInstancesTransforms(0, Where, !FInstancePool::bFastBounds, bMarkDirty, true);
 	FSpeedLab::CurInstancesUploaded += Touch;
+	++FSpeedLab::CurPoolsChanged;
 	if (bMarkDirty) ++FSpeedLab::CurProxiesRebuilt;
 }

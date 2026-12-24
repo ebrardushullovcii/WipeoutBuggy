@@ -248,8 +248,13 @@ void ATowerActor::EndPlay(const EEndPlayReason::Type Reason)
 
 void ATowerActor::ReleaseArtHandles()
 {
-	if (!bInstanced) return;
 	FTowerArt* Art = Round ? Round->TowerVisualsOrNull() : nullptr;
+	if (BaseArtHandle != FTowerArt::InvalidHandle)
+	{
+		if (Art) Art->Remove(BaseArtHandle);
+		else BaseArtHandle = FTowerArt::InvalidHandle;
+	}
+	if (!bInstanced) return;
 	for (FPiece& P : Pieces)
 	{
 		if (P.ArtHandle != FTowerArt::InvalidHandle)
@@ -260,15 +265,69 @@ void ATowerActor::ReleaseArtHandles()
 	}
 }
 
+void ATowerActor::SyncBaseVisual()
+{
+	FTowerArt* ArtPtr = Round ? Round->TowerVisualsOrNull() : nullptr;
+	if (!Under)
+	{
+		if (BaseArtHandle != FTowerArt::InvalidHandle)
+		{
+			if (ArtPtr) ArtPtr->Remove(BaseArtHandle);
+			else BaseArtHandle = FTowerArt::InvalidHandle;
+		}
+		return;
+	}
+	UStaticMesh* BaseMesh = Under->GetStaticMesh();
+	const bool bCanInstBase = bInstanced && FTowerArt::bInstanceBases && Index != INDEX_NONE && Round && BaseMesh
+		&& BaseMesh->GetName().StartsWith(TEXT("TowerBase_"));
+	if (bCanInstBase)
+	{
+		if (Under->IsVisible()) Under->SetVisibility(false);
+		if (!Under->bHiddenInGame) Under->SetHiddenInGame(true);
+		if (Under->CastShadow) Under->SetCastShadow(false);
+		if (!bVisualHidden)
+		{
+			const FTransform BaseTf = Under->GetComponentTransform();
+			if (BaseArtHandle == FTowerArt::InvalidHandle) BaseArtHandle = Round->TowerVisuals().Add(BaseMesh, 0, BaseTf, false);
+			else Round->TowerVisuals().Update(BaseArtHandle, BaseTf, false);
+		}
+		else if (BaseArtHandle != FTowerArt::InvalidHandle)
+		{
+			if (ArtPtr) ArtPtr->Remove(BaseArtHandle);
+			else BaseArtHandle = FTowerArt::InvalidHandle;
+		}
+	}
+	else
+	{
+		if (BaseArtHandle != FTowerArt::InvalidHandle)
+		{
+			if (ArtPtr) ArtPtr->Remove(BaseArtHandle);
+			else BaseArtHandle = FTowerArt::InvalidHandle;
+		}
+		if (Under->bHiddenInGame != bVisualHidden) Under->SetHiddenInGame(bVisualHidden);
+		if (Under->IsVisible() != !bVisualHidden) Under->SetVisibility(!bVisualHidden);
+		if (!Under->CastShadow) Under->SetCastShadow(true);
+	}
+}
+
 void ATowerActor::SetBase()
 {
+	if (BaseArtHandle != FTowerArt::InvalidHandle)
+	{
+		if (FTowerArt* ArtPtr = Round ? Round->TowerVisualsOrNull() : nullptr) ArtPtr->Remove(BaseArtHandle);
+		else BaseArtHandle = FTowerArt::InvalidHandle;
+	}
 	if (Under) { Parts.RemoveAll([this](const TObjectPtr<USceneComponent>& P) { return P.Get() == Under.Get(); }); Under->DestroyComponent(); Under = nullptr; }
 	if (!Site || !Info || bBaseHidden) return;
 	// A merged tower gets a wide one, or it stands on what its two halves have.
 	if (MergedTowers::Info(Info->Name).IsSet()) { if (WideDrop > 0.f) Under = FTowerBase::Make(*this, Foot, WideDrop, true); }
 	// The top is at its feet, so nobody floats on a slope. One with a way through may stand a little lower than its place. The ramp only goes where it's level.
 	else if (Site->Base > 0.f && Info->Name != "RampTower") Under = FTowerBase::Make(*this, Foot, Site->Base - (Site->Where.Z - Foot.GetLocation().Z));
-	if (Under) Keep(Under);
+	if (Under)
+	{
+		Keep(Under);
+		SyncBaseVisual();
+	}
 }
 
 bool ATowerActor::MoveTo(const FTransform& To)
@@ -439,9 +498,11 @@ void ATowerActor::SetVisualHidden(bool bHide)
 	{
 		if (bHide) ReleaseArtHandles();
 		else { bVisualDirty = true; SyncTierVisuals(); }
+		SyncBaseVisual();
 		return;
 	}
 	for (const FPiece& P : Pieces) if (P.Part) P.Part->SetHiddenInGame(bHide);
+	SyncBaseVisual();
 }
 
 double ATowerActor::VisibleTopZ() const
@@ -504,6 +565,7 @@ void ATowerActor::SetGrouped(bool bGroup)
 			P.Part = Comp;
 			Parts.Add(Comp);
 		}
+		SyncBaseVisual();
 		return;
 	}
 	for (FPiece& P : Pieces)
@@ -528,6 +590,7 @@ void ATowerActor::SetGrouped(bool bGroup)
 		}
 	}
 	SyncTierVisuals();
+	SyncBaseVisual();
 }
 
 void ATowerActor::SyncTierVisuals()

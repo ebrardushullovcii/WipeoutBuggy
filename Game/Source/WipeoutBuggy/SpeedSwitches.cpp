@@ -36,6 +36,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "PooledMesh.h"
 #include "PuffField.h"
 #include "RenderTimer.h"
 #include "RoundController.h"
@@ -66,6 +67,7 @@ namespace SpeedParts
 		VG_Crowd = 0,
 		VG_Towers,
 		VG_MergedTowers,
+		VG_TowerBase,
 		VG_Weapons,
 		VG_Puffs,
 		VG_Strips,
@@ -84,6 +86,9 @@ namespace SpeedParts
 	};
 
 	static bool bGone[VG_Num] = {};
+	static int32 CeilingLevel = 0;
+	static bool bCeilingShadowOff = false;
+	static TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> UnregEmptyComps;
 	/** Surfers cast shadows up to this LOD (0 = never, 1 = LOD0 <=12m, 2 = <=30m, 3 = all). Driven by scalability or F1. */
 	static int32 CrowdShadowLod = 3;
 	static int32 CrowdShadowLodSeen = 3;
@@ -161,6 +166,7 @@ namespace SpeedParts
 	{
 		if (&Comp == StandInWaterComp.Get() || &Comp == StandInTowerComp.Get() || &Comp == StandInHeroComp.Get()) return INDEX_NONE;
 		const AActor* OwnerActor = Comp.GetOwner();
+		if (MeshName.StartsWith(TEXT("TowerBase_"))) return VG_TowerBase;
 		if (Comp.IsA<UPuffField>()) return VG_Puffs;
 		if (OwnerActor)
 		{
@@ -375,8 +381,9 @@ namespace SpeedParts
 			}
 
 			const bool bWantHide = (Grp != INDEX_NONE && bGone[Grp])
+				|| (CeilingLevel > 0 && CeilingLevel < 4 && Grp == INDEX_NONE)
 				|| (FSpeedLab::bStandInSimpleWater && Grp == VG_Water)
-				|| (FSpeedLab::bStandInTowerJoined && (Grp == VG_Towers || Grp == VG_MergedTowers))
+				|| (FSpeedLab::bStandInTowerJoined && (Grp == VG_Towers || Grp == VG_MergedTowers || Grp == VG_TowerBase))
 				|| (FSpeedLab::bStandInSimpleBuggyTank && (Grp == VG_Buggy || Grp == VG_Tank));
 			const bool bWantWpoOff = (Grp == VG_Crowd && bSurferWpoOff);
 			const bool bWantPhysOff = (bDisableWorldPhysics && Grp == VG_LooseProps && !Comp->IsA<UInstancedStaticMeshComponent>());
@@ -698,10 +705,164 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		for (TObjectIterator<ARoundController> It; It; ++It)
 			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncHudCache();
 	};
+	const auto SetTowerHideEmptyNow = [](bool bOn)
+	{
+		FTowerArt::bHideEmpty = bOn;
+		for (TObjectIterator<ARoundGame> It; It; ++It)
+		{
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
+			{
+				if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->RefreshEmptyVisibility();
+			}
+		}
+	};
+	const auto SetTowerStaticShadowNow = [](bool bOn)
+	{
+		FTowerArt::bStaticShadow = bOn;
+		for (TObjectIterator<ARoundGame> It; It; ++It)
+		{
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
+			{
+				if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->RefreshStaticShadows();
+			}
+		}
+	};
+	const auto SetTowerBaseInstNow = [](bool bOn)
+	{
+		FTowerArt::bInstanceBases = bOn;
+		for (TObjectIterator<ATowerActor> It; It; ++It)
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld()) It->SyncBaseVisual();
+	};
+	const auto SetUnregEmptyGroupsNow = [](bool bOn)
+	{
+		FInstancePool::bUnregEmpty = bOn;
+		if (bOn)
+		{
+			int32 UnregCount = 0;
+			for (TObjectIterator<UInstancedStaticMeshComponent> It; It; ++It)
+			{
+				UInstancedStaticMeshComponent* Comp = *It;
+				if (!Comp || Comp->HasAnyFlags(RF_ClassDefaultObject) || !Comp->IsRegistered()) continue;
+				if (!Comp->IsA<UPooledMeshComponent>() && !Comp->IsA<UPuffField>()) continue;
+				UWorld* CompWorld = Comp->GetWorld();
+				if (!CompWorld || !CompWorld->IsGameWorld() || CompWorld->bIsTearingDown) continue;
+				const int32 NumInst = Comp->GetInstanceCount();
+				bool bEmptyNow = (NumInst == 0) || !Comp->IsVisible();
+				if (!bEmptyNow)
+				{
+					bool bAllHiddenZ = true;
+					for (int32 InstIdx = 0; InstIdx < NumInst; ++InstIdx)
+					{
+						FTransform InstTf;
+						if (Comp->GetInstanceTransform(InstIdx, InstTf, true) && InstTf.GetLocation().Z >= -50000.0)
+						{
+							bAllHiddenZ = false;
+							break;
+						}
+					}
+					bEmptyNow = bAllHiddenZ;
+				}
+				if (bEmptyNow)
+				{
+					Comp->UnregisterComponent();
+					UnregEmptyComps.Add(Comp);
+					++UnregCount;
+				}
+			}
+			UE_LOG(LogTemp, Display, TEXT("UnregEmptyGroups ON: unregistered %d empty pooled ISMCs"), UnregCount);
+		}
+		else
+		{
+			int32 ReRegCount = 0;
+			for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& WeakComp : UnregEmptyComps)
+			{
+				if (UInstancedStaticMeshComponent* Comp = WeakComp.Get())
+				{
+					if (!Comp->IsRegistered() && Comp->GetOwner() && !Comp->GetOwner()->IsActorBeingDestroyed())
+					{
+						UWorld* CompWorld = Comp->GetWorld();
+						if (CompWorld && CompWorld->IsGameWorld() && !CompWorld->bIsTearingDown)
+						{
+							Comp->RegisterComponent();
+							++ReRegCount;
+						}
+					}
+				}
+			}
+			UnregEmptyComps.Reset();
+			for (TObjectIterator<UInstancedStaticMeshComponent> It; It; ++It)
+			{
+				UInstancedStaticMeshComponent* Comp = *It;
+				if (!IsValid(Comp) || Comp->HasAnyFlags(RF_ClassDefaultObject) || Comp->IsRegistered() || Comp->IsBeingDestroyed()) continue;
+				if (!Comp->IsA<UPooledMeshComponent>() && !Comp->IsA<UPuffField>()) continue;
+				if (!Comp->GetAttachParent()) continue;
+				AActor* CompOwner = Comp->GetOwner();
+				if (!IsValid(CompOwner) || CompOwner->IsActorBeingDestroyed()) continue;
+				UWorld* CompWorld = CompOwner->GetWorld();
+				if (CompWorld && CompWorld->IsGameWorld() && !CompWorld->bIsTearingDown)
+				{
+					Comp->RegisterComponent();
+					++ReRegCount;
+				}
+			}
+			for (TObjectIterator<ARoundGame> It; It; ++It)
+			{
+				if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
+				{
+					if (FTowerArt* Art = It->TowerVisualsOrNull()) Art->RefreshEmptyVisibility();
+				}
+			}
+			UE_LOG(LogTemp, Display, TEXT("UnregEmptyGroups OFF: re-registered %d empty pooled ISMCs"), ReRegCount);
+		}
+	};
+	const auto SetCeilingLevelNow = [](int32 InLevel)
+	{
+		CeilingLevel = InLevel;
+		if (InLevel <= 0)
+		{
+			for (int32 GrpIdx = 0; GrpIdx < VG_Num; ++GrpIdx) bGone[GrpIdx] = false;
+			FSpeedLab::bNoHud = false;
+			FSpeedLab::bNoNumbers = false;
+			if (bCeilingShadowOff)
+			{
+				bCeilingShadowOff = false;
+				ApplyConsoleVars(TEXT("r.ShadowQuality=0"), 0.f, true);
+			}
+			bDirtyScan = true;
+			return;
+		}
+		bGone[VG_Buggy] = false;
+		bGone[VG_Terrain] = (InLevel < 3);
+		bGone[VG_Sky] = (InLevel < 3);
+		bGone[VG_Water] = (InLevel < 3);
+		bGone[VG_SmallPlants] = (InLevel < 4);
+		bGone[VG_Trees] = (InLevel < 4);
+		bGone[VG_Houses] = (InLevel < 4);
+		bGone[VG_LooseProps] = (InLevel < 4);
+		bGone[VG_Animals] = (InLevel < 4);
+		bGone[VG_Tank] = (InLevel < 5);
+		bGone[VG_Crowd] = (InLevel < 6);
+		bGone[VG_Towers] = (InLevel < 7);
+		bGone[VG_MergedTowers] = (InLevel < 7);
+		bGone[VG_TowerBase] = (InLevel < 7);
+		bGone[VG_Weapons] = (InLevel < 8);
+		bGone[VG_FxField] = (InLevel < 8);
+		bGone[VG_Strips] = (InLevel < 8);
+		bGone[VG_Puffs] = (InLevel < 8);
+		FSpeedLab::bNoHud = (InLevel < 9);
+		FSpeedLab::bNoNumbers = (InLevel < 9);
+		const bool bWantNoShad = (InLevel == 1);
+		if (bWantNoShad != bCeilingShadowOff)
+		{
+			bCeilingShadowOff = bWantNoShad;
+			ApplyConsoleVars(TEXT("r.ShadowQuality=0"), 0.f, !bWantNoShad);
+		}
+		bDirtyScan = true;
+	};
 
 	AddOpt("AllOpts", TEXT("OPT ALL: every optimization on vs all off (before)"),
 		{ { TEXT("All optimizations ON"), 1.f }, { TEXT("All optimizations OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow, SetTowerHideEmptyNow, SetTowerStaticShadowNow, SetTowerBaseInstNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -713,6 +874,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetTowerGroupsNow(bOn);
 			FTowerArt::bThrottleFar = bOn;
 			SetTowerSmallCullNow(bOn);
+			SetTowerHideEmptyNow(bOn);
+			SetTowerStaticShadowNow(bOn);
+			SetTowerBaseInstNow(bOn);
 			Sign::bBatch = bOn;
 			Sign::bMeasureCache = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
@@ -742,7 +906,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 
 	AddOpt("AllCodeOpts", TEXT("OPT CODE: all C++ opts (Rebuild+Bounds+Crowd+Calm+Sound+Towers+HUD+Shadows+Cull)"),
 		{ { TEXT("All C++ opts ON"), 1.f }, { TEXT("All C++ opts OFF (as before)"), 0.f } },
-		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow](float V)
+		[SetTowerGroupsNow, SetTowerSmallCullNow, SetWeaponShadowsNow, SetCrowdExtraShadowsNow, SetSceneryCullNow, SetTankStaticNow, SetBuggyCleanNow, SetTowerHideEmptyNow, SetTowerStaticShadowNow, SetTowerBaseInstNow](float V)
 		{
 			const bool bOn = V > 0.5f;
 			FInstancePool::bRebuild = !bOn;
@@ -754,6 +918,9 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 			SetTowerGroupsNow(bOn);
 			FTowerArt::bThrottleFar = bOn;
 			SetTowerSmallCullNow(bOn);
+			SetTowerHideEmptyNow(bOn);
+			SetTowerStaticShadowNow(bOn);
+			SetTowerBaseInstNow(bOn);
 			Sign::bBatch = bOn;
 			Sign::bMeasureCache = bOn;
 			SetWeaponShadowsNow(bOn ? 1 : 0);
@@ -797,6 +964,18 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOpt("TowerSmallCull", TEXT("OPT: Tiny tower details culled far away"),
 		{ { TEXT("Cull beyond 130-220 m"), 1.f }, { TEXT("Never cull, as before"), 0.f } },
 		[SetTowerSmallCullNow](float V) { SetTowerSmallCullNow(V > 0.5f); });
+
+	AddOpt("TowerHideEmpty", TEXT("OPT: Hide empty tower pools after upgrades or removals"),
+		{ { TEXT("Hide empty pools"), 1.f }, { TEXT("Keep visible, as before"), 0.f } },
+		[SetTowerHideEmptyNow](float V) { SetTowerHideEmptyNow(V > 0.5f); });
+
+	AddOpt("TowerStaticShadow", TEXT("OPT: Cache VSM shadows as Static on settled still tower pools"),
+		{ { TEXT("Static shadow cache"), 1.f }, { TEXT("Movable Auto, as before"), 0.f } },
+		[SetTowerStaticShadowNow](float V) { SetTowerStaticShadowNow(V > 0.5f); });
+
+	AddOpt("TowerBaseInst", TEXT("OPT: Instance standing tower base visuals in FTowerArt"),
+		{ { TEXT("Instanced bases"), 1.f }, { TEXT("One component per base, as before"), 0.f } },
+		[SetTowerBaseInstNow](float V) { SetTowerBaseInstNow(V > 0.5f); });
 
 	AddOpt("HudBatch", TEXT("OPT: HUD signs and minimap batching"),
 		{ { TEXT("Batched"), 1.f }, { TEXT("One layer per piece, as before"), 0.f } },
@@ -1010,6 +1189,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("LooseProps", TEXT("World"), TEXT("World: loose props, rocks & map clutter"), [](bool bOff) { bGone[VG_LooseProps] = bOff; bDirtyScan = true; });
 	AddOff("Houses", TEXT("World"), TEXT("World: houses and buildings"), [](bool bOff) { bGone[VG_Houses] = bOff; bDirtyScan = true; });
 	AddOff("Terrain", TEXT("World"), TEXT("World: ground and terrain mesh"), [](bool bOff) { bGone[VG_Terrain] = bOff; bDirtyScan = true; }, false);
+	AddOff("TowerBaseGone", TEXT("Towers"), TEXT("Towers: slope bases hidden"), [](bool bOff) { bGone[VG_TowerBase] = bOff; bDirtyScan = true; }, false);
 
 	// ================================================================ 7. EACH STEP OF THE PICTURE (RENDER PIPELINE — all perf-graphics keys preserved)
 	FSunShadows::AddSwitches(List);
@@ -1093,6 +1273,10 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{ { TEXT("High (2)"), 2.f }, { TEXT("Medium (1)"), 1.f }, { TEXT("Low (0)"), 0.f } });
 	AddVar("Size", TEXT("Picture"), TEXT("Picture: render resolution (fill check)"), TEXT("r.ScreenPercentage"),
 		{ { TEXT("83%"), 83.f }, { TEXT("67%"), 67.f }, { TEXT("50%"), 50.f } }, true, true, 3);
+	AddVar("RdgNoDebug", TEXT("Picture"), TEXT("Picture: disable Dev RDG validation & events"),
+		TEXT("r.RDG.Validation=0|r.RDG.Events=0"), { { TEXT("Off"), 1.f } }, false, true);
+	AddVar("NoRender", TEXT("Picture"), TEXT("Picture: 3D rendering off (ShowFlag.Rendering 0)"),
+		TEXT("ShowFlag.Rendering=0"), { { TEXT("Off"), 1.f } }, false, true);
 
 	// ================================================================ 7b. RESOLUTION x TSR HISTORY MATRIX (-SpeedCompare=resolutions)
 	AddVar("Res100Tsr200", TEXT("Resolutions"), TEXT("Res: 100% + TSR history 200%"),
@@ -1160,6 +1344,34 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddVar("AsyncEof", TEXT("Offscreen"), TEXT("Engine: EndOfFrameUpdates threading (0=GT, 1=Parallel, 2=Async)"),
 		TEXT("AllowAsyncRenderThreadUpdates|AllowAsyncRenderThreadUpdatesEditorGameWorld"),
 		{ { TEXT("Parallel (1)"), 1.f }, { TEXT("Async (2)"), 2.f } }, false, true);
+	AddVar("SceneCullDyn", TEXT("Offscreen"), TEXT("Offscreen: skip CPU SceneCulling hierarchy for dynamic ISMCs"),
+		TEXT("r.SceneCulling.TreatInstancedDynamicAsUnCullable"), { { TEXT("GPU cull dynamic ISMCs (1)"), 1.f } }, true, false);
+	AddVar("OccSubPrims", TEXT("Offscreen"), TEXT("Offscreen: disable HISM sub-primitive occlusion queries"),
+		TEXT("r.AllowSubPrimitiveQueries"), { { TEXT("Off (0)"), 0.f } }, true, false);
+	AddVar("OccCombo", TEXT("Offscreen"), TEXT("Offscreen: GPU culling combo (NoOccQueries+NoSubPrim+InstOcc+DynUncull)"),
+		TEXT("r.AllowOcclusionQueries=0|r.AllowSubPrimitiveQueries=0|r.InstanceCulling.OcclusionCull=1|r.SceneCulling.TreatInstancedDynamicAsUnCullable=1"),
+		{ { TEXT("On"), 1.f } }, true, false);
+	AddVar("GpuScenePar", TEXT("Offscreen"), TEXT("Offscreen: parallel GPU Scene upload threshold"),
+		TEXT("r.GPUScene.ParallelUpdate"),
+		{ { TEXT("64 items"), 64.f }, { TEXT("128 items"), 128.f } }, true, false);
+	AddOwn("UnregEmptyGroups", TEXT("Offscreen"), TEXT("Offscreen: unregister empty pooled groups (crowd, weapons, towers, puffs)"),
+		{ { TEXT("Registered (as before)"), 0.f }, { TEXT("Empty groups unregistered"), 1.f } },
+		[SetUnregEmptyGroupsNow](float V) { SetUnregEmptyGroupsNow(V > 0.5f); }, false, true);
+
+	AddOwn("CeilingLadder", TEXT("Groups"), TEXT("LADDER: car only -> put back block by block"),
+		{
+			{ TEXT("Full scene (normal)"), 0.f },
+			{ TEXT("1. Car only (no shadows, no HUD)"), 1.f },
+			{ TEXT("2. Car only (+ shadows)"), 2.f },
+			{ TEXT("3. + Terrain, sky, water"), 3.f },
+			{ TEXT("4. + Map scenery (plants, houses, props, animals)"), 4.f },
+			{ TEXT("5. + Water tank"), 5.f },
+			{ TEXT("6. + Surfers"), 6.f },
+			{ TEXT("7. + Towers & bases"), 7.f },
+			{ TEXT("8. + Weapons & FX"), 8.f },
+			{ TEXT("9. + HUD (full scene check)"), 9.f },
+		},
+		[SetCeilingLevelNow](float V) { SetCeilingLevelNow(FMath::RoundToInt(V)); }, false, true, false, 1, false);
 
 	// ================================================================ 9b. QUESTION-2 STAND-IN PROTOTYPES (all off by default; compare + picture pairs)
 	AddOwn("StandInCrowdBlobs", TEXT("StandIns"), TEXT("STAND-IN: surfer real shadows -> 1-DC soft oval blobs"),
