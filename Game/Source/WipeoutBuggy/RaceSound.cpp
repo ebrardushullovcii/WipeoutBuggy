@@ -38,8 +38,10 @@ void URaceSound::Begin(ARaceDirector* InRace)
 		if (!S) continue;
 		Motor.Last().File = Name;
 		if (!GEngine || !GEngine->UseSound()) continue;
-		S->Files[0]->bLooping = true;
-		Motors.Last() = UGameplayStatics::SpawnSoundAttached(S->Files[0], X.Rival->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 0.01f, 1.f, FMath::FRandRange(0.f, 3.5f), Near);
+		USoundWave* Wave = LoadedFile(*S, 0);
+		if (!Wave) continue;
+		Wave->bLooping = true;
+		Motors.Last() = UGameplayStatics::SpawnSoundAttached(Wave, X.Rival->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 0.01f, 1.f, FMath::FRandRange(0.f, 3.5f), Near);
 	}
 }
 

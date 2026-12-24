@@ -405,6 +405,48 @@ def generate_markdown(args, repo_dir):
                 ))
                 lines.append("")
 
+    # Section 8: Researcher Script Results (Opus & Big-Cuts)
+    if args.research and os.path.isdir(args.research):
+        res_blocks = []
+        patterns = [
+            ("Big Cuts (whole-block removals)", os.path.join(args.research, "big-cuts.md")),
+            ("Renderer / Shadow / Visibility A/B", os.path.join(args.research, "results", "ren-ab-*.txt")),
+            ("Crowds Shadow & Visibility Tests", os.path.join(args.research, "crowds", "results", "cr-shadow-*.txt")),
+            ("Painted / Quality A/B Tests", os.path.join(args.research, "painted", "results", "*.txt")),
+        ]
+        for label, pat in patterns:
+            files = sorted(glob.glob(pat), key=os.path.getmtime)
+            if not files:
+                continue
+            for fp in files:
+                try:
+                    raw = open(fp, encoding="utf-8-sig", errors="replace").read().strip()
+                except Exception:
+                    continue
+                if not raw:
+                    continue
+                # Strip any accidental local Windows paths before publishing to public repo
+                clean_lines = []
+                for ln in raw.splitlines()[:60]:
+                    if any(tok in ln for tok in ("C:/Users", "C:\\Users", "D:/Projects", "D:\\Projects", "D:/UnrealSetup", "D:\\UnrealSetup")):
+                        continue
+                    clean_lines.append(ln)
+                if clean_lines:
+                    res_blocks.append((f"{label}: `{os.path.basename(fp)}`", "\n".join(clean_lines)))
+        if res_blocks:
+            lines.append("## 8. Researcher Script Results (Opus & Big-Cuts)")
+            lines.append("")
+            for title, body in res_blocks:
+                lines.append(f"### {title}")
+                lines.append("")
+                if body.lstrip().startswith(("#", "|", "-")):
+                    lines.append(body)
+                else:
+                    lines.append("```text")
+                    lines.append(body)
+                    lines.append("```")
+                lines.append("")
+
     return "\n".join(lines) + "\n"
 
 
@@ -412,6 +454,7 @@ def main():
     ap = argparse.ArgumentParser(description="Generate docs/speed-map.md from newest perf results")
     ap.add_argument("--results", default="D:/UnrealSetup/perf/results")
     ap.add_argument("--traces", default="D:/UnrealSetup/perf/traces")
+    ap.add_argument("--research", default="D:/UnrealSetup/perf/research")
     ap.add_argument("--fullscreen-json", default=None)
     ap.add_argument("--out", default="docs/speed-map.md")
     args = ap.parse_args()

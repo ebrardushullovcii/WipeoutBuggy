@@ -420,11 +420,19 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 
 	for (ACrowd::FKind& K : Crowd.Kinds) for (ACrowd::FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.Begin();
 	for (ACrowd::FKind& K : Crowd.Kinds) for (FInstancePool& P : K.Kit) P.Begin();
+	for (ACrowd::FKind& K : Crowd.Kinds) K.Shade.Begin();
 	Crowd.Suit.Begin();
 	for (FInstancePool& P : Crowd.WornBits) P.Begin();
 	for (auto& Three : Crowd.PropBits) for (FInstancePool& P : Three) P.Begin();
 	Crowd.Newer.Dress.Begin();
 	Crowd.Special.BeginDraw();
+	Crowd.EnsureStandInPools();
+	if (Crowd.StandInBlobs.Mesh) Crowd.StandInBlobs.Begin();
+	if (Crowd.StandInCards.Mesh) Crowd.StandInCards.Begin();
+	const bool bNoBoss = FSpeedLab::bNoBosses;
+	const bool bNoGear = FSpeedLab::bNoCrowdGear;
+	const bool bBlobShadows = FSpeedLab::bStandInCrowdBlobs && Crowd.StandInBlobs.Mesh != nullptr;
+	const bool bFarCards = FSpeedLab::bStandInCrowdCards && Crowd.StandInCards.Mesh != nullptr;
 
 	const int32 Count = Crowd.Surfers.Num();
 	Scratch.SetNumUninitialized(Count, EAllowShrinking::No);
@@ -462,7 +470,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	{
 		FSurfer& S = SurferPtr[Idx];
 		FDrawPrep& P = PrepPtr[Idx];
-		if (CrowdNow < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under))
+		if (CrowdNow < S.FlatUntil || (S.bUnder && S.Boss.Act == EBossAct::Under) || (bNoBoss && S.Info->bBoss))
 		{
 			P.bSkip = true;
 			P.bFront = false;
@@ -653,16 +661,39 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		}
 
 		const TConstArrayView<float> Nums(P.Data, 9);
-		if (S.Kind == 0 && FEnemyDress::bGear) Crowd.Newer.Dress.Add(S, P.Lod, P.Tf, P.Was, Nums);
-		if (P.bSpecialJob) Crowd.Special.Carry(S, P.Lod, P.Tf, P.Was, Nums);
+		const FVector AtPos = P.Tf.GetLocation();
+		const float DistSqF = bBlobShadows || bFarCards ? float(FVector::DistSquared(Eye, AtPos)) : 0.f;
+		if (bBlobShadows && !S.Info->bBoss && DistSqF < 9000.f * 9000.f)
+		{
+			const float BlobScale = K.Wide * S.Size * 0.36f;
+			const FTransform BlobTf(FQuat::Identity, FVector(AtPos.X, AtPos.Y, AtPos.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
+			Crowd.StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, P.Data[8] * 0.55f, 0.f });
+		}
+		if (bFarCards && !S.Info->bBoss && DistSqF > 2800.f * 2800.f)
+		{
+			const FVector ToEye = (Eye - AtPos).GetSafeNormal2D();
+			const float YawToEye = FMath::RadiansToDegrees(FMath::Atan2(ToEye.Y, ToEye.X));
+			const FQuat CardRot = FQuat(FRotator(0.f, YawToEye, 0.f)) * FQuat(FRotator(90.f, 0.f, 0.f));
+			const float W = K.Wide * S.Size * 1.05f, H = S.Size * 1.75f;
+			const FTransform CardTf(CardRot, FVector(AtPos.X, AtPos.Y, AtPos.Z + 90.f * S.Size), FVector(H, W, 1.f));
+			const float Cr = 0.25f + 0.65f * FMath::Frac(S.Look * 3.17f);
+			const float Cg = 0.30f + 0.55f * FMath::Frac(S.Look * 7.31f);
+			const float Cb = 0.35f + 0.55f * FMath::Frac(S.Look * 11.73f);
+			Crowd.StandInCards.Add(CardTf, CardTf, { Cr, Cg, Cb });
+			S.WasFrame = P.Data[1];
+			continue;
+		}
+		if (!bNoGear && S.Kind == 0 && FEnemyDress::bGear) Crowd.Newer.Dress.Add(S, P.Lod, P.Tf, P.Was, Nums);
+		if (!bNoGear && P.bSpecialJob) Crowd.Special.Carry(S, P.Lod, P.Tf, P.Was, Nums);
 		K.Looks[P.Model].Pools[P.Lod].Add(P.Tf, P.Was, Nums);
+		if (ACrowd::bShadowStandIns && P.Lod < 3 && K.Shade.Mesh) K.Shade.Add(P.Tf, P.Tf, Nums);
 
-		if (S.Clip == ESurferClip::Stuffed && S.Kind == 0)
+		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0)
 		{
 			const float SuitNums[9] = { P.Data[0], P.Data[1], S.ClipBlend, P.Data[3], P.Data[4], P.Data[5], P.Data[6], P.Data[7], P.Data[8] };
 			Crowd.Suit.Add(P.Tf, P.Was, SuitNums);
 		}
-		if (S.Wears && S.Kind == 0)
+		if (!bNoGear && S.Wears && S.Kind == 0)
 		{
 			const float WornNums[9] = { P.Data[0], P.Data[1], S.ClipBlend, P.Data[3], 0.f, 0.f, 0.f, P.Data[7], P.Data[8] };
 			for (int32 BitIdx = 0; BitIdx < UE_ARRAY_COUNT(Crowd.WornBits); ++BitIdx)
@@ -670,7 +701,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				if (S.Wears & (1 << BitIdx)) Crowd.WornBits[BitIdx].Add(P.Tf, P.Was, WornNums);
 			}
 		}
-		if (S.Props && S.Kind == 0)
+		if (!bNoGear && S.Props && S.Kind == 0)
 		{
 			const float PropNums[9] = { P.Data[0], P.Data[1], P.Data[2], P.Data[3], P.Data[4], P.Data[5], 0.f, P.Data[7], P.Data[8] };
 			for (int32 PropIdx = 0; PropIdx < 3; ++PropIdx)
@@ -683,7 +714,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				}
 			}
 		}
-		if (S.Kit || CrowdNow < S.ShrunkUntil)
+		if (!bNoGear && (S.Kit || CrowdNow < S.ShrunkUntil))
 		{
 			int32 KitLod = FMath::Min(P.Lod, 2);
 			while (KitLod > 0 && !K.Kit[KitLod].Mesh) --KitLod;
@@ -694,12 +725,15 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		S.WasFrame = P.Data[1];
 	}
 
-	Crowd.Fresh.Draw();
+	if (!bNoBoss) Crowd.Fresh.Draw();
 	for (ACrowd::FKind& K : Crowd.Kinds) for (ACrowd::FLook& O : K.Looks) for (FInstancePool& P : O.Pools) P.End();
 	for (ACrowd::FKind& K : Crowd.Kinds) for (FInstancePool& P : K.Kit) P.End();
+	for (ACrowd::FKind& K : Crowd.Kinds) K.Shade.End();
 	Crowd.Suit.End();
 	for (FInstancePool& P : Crowd.WornBits) P.End();
 	for (auto& Three : Crowd.PropBits) for (FInstancePool& P : Three) P.End();
 	Crowd.Newer.Dress.End();
 	Crowd.Special.EndDraw();
+	if (Crowd.StandInBlobs.Mesh) Crowd.StandInBlobs.End();
+	if (Crowd.StandInCards.Mesh) Crowd.StandInCards.End();
 }
