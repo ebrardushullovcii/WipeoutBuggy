@@ -16,6 +16,8 @@ namespace
 	constexpr float ShirtShows = 11.f / 30.f, PutsOn = 0.8f, Admires = 1.2f, KiteCrash = 2.1f;
 	/** What the F1 menu can play. */
 	const FName MenuMoves[] = { "Fire", "Goal", "Wave", "Sign", "KnockedOut", "Revive", "Idle" };
+	/** What each of them sounds like. The cannon is only heard when a shirt leaves it. */
+	const FName MoveSounds[] = { NAME_None, "ToppsGoal", "ToppsMatch", "ToppsSign", "ToppsOut", "ToppsBack", "ToppsVoice" };
 	/** Shirts fly in a bow this high, and the snout hangs down so many degrees by itself. */
 	constexpr float Arch = 260.f, Hangs = 10.f;
 
@@ -80,7 +82,7 @@ public:
 		for (const FName M : MenuMoves) StopMove(M);
 		// He gets up from where he lies, so nothing fades in.
 		if (bOut) Play("KnockedOut"); else Play("Revive", 1.f, 0.f);
-		R.Noise(bOut ? "ToppsOut" : "ToppsVoice", T.GetActorLocation());
+		R.Noise(bOut ? "ToppsOut" : "ToppsBack", T.GetActorLocation());
 		if (!bOut) return;
 		Unload();
 		SignId = INDEX_NONE;
@@ -96,7 +98,12 @@ public:
 		Load(Dt);
 
 		// ---- from the F1 menu
-		if (Wants("Move")) { StopMove("KnockedOut"); Play(MenuMoves[FMath::Clamp(FTopps::Move, 0, int32(UE_ARRAY_COUNT(MenuMoves)) - 1)]); }
+		if (Wants("Move"))
+		{
+			const int32 I = FMath::Clamp(FTopps::Move, 0, int32(UE_ARRAY_COUNT(MenuMoves)) - 1);
+			StopMove("KnockedOut"); Play(MenuMoves[I]);
+			if (!MoveSounds[I].IsNone()) R.Noise(MoveSounds[I], T.GetActorLocation());
+		}
 		if (Wants("Shrink")) Final(false);
 		if (Wants("Captain") && Team.Num() && !Team[0].bCaptain) { Team[0].bCaptain = true; Team[0].Power *= T.Stat("CaptainHit", 3.f); }
 		if (Wants("SignNow") && C->Boss() && SignId == INDEX_NONE) Sign(C->Boss()->Id);
@@ -146,6 +153,8 @@ public:
 			}
 		}
 		else SignId = INDEX_NONE;
+
+		if (InRange.Num() && Playing("Wave") < 0.f && Playing("Sign") < 0.f && T.Every("talk", 14.f)) R.Noise("ToppsVoice", T.GetActorLocation() + FVector(0, 0, 900));
 
 		// ---- free shirts
 		if (Wants("Shirts") && R.Car())
@@ -467,7 +476,7 @@ private:
 		P.Piece = "Shirt_Boss"; P.From = Muzzle(0); P.To = Boss.Pos;
 		P.Flight = ThrowSeconds; P.Arch = 500.f; P.Spin = 200.f; P.Size = NeckOf(Boss).GetScale3D().X;
 		P.Follow = [this, Id](FVector& Out) { const FSurfer* S = Find(Id); if (S) Out = NeckOf(*S).GetLocation(); return S != nullptr; };
-		P.Land = [this](const FVector& Hit) { R.Fx()->Burst(Hit, 30, 1.6f, Turquoise, Orange, 0.4f); R.Noise("ToppsWear", Hit, 1.3f); };
+		P.Land = [this](const FVector& Hit) { R.Fx()->Burst(Hit, 30, 1.6f, Turquoise, Orange, 0.4f); R.Noise("ToppsBossShirt", Hit); };
 		Throw(MoveTemp(P));
 	}
 
