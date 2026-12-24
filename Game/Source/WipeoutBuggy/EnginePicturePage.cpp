@@ -5,7 +5,9 @@
 #include "MapActors.h"
 #include "RoundGame.h"
 #include "SignKit.h"
+#include "TankActor.h"
 #include "TunePanel.h"
+#include "UObject/UObjectIterator.h"
 #include "ViewCull.h"
 
 namespace EnginePicture
@@ -175,6 +177,16 @@ namespace EnginePicture
 			[] { return Sign::bMeasureCache; },
 			[](bool bOn) { Sign::bMeasureCache = bOn; }).EveryCar();
 
+		P.Switch(TEXT("Static water-tank shell parts"), "EngTankStatic",
+			[] { return ATankActor::bStaticSplit; },
+			[](bool bOn)
+			{
+				ATankActor::bStaticSplit = bOn;
+				for (TObjectIterator<ATankActor> It; It; ++It)
+					if (!It->HasAnyFlags(RF_ClassDefaultObject) && !It->IsActorBeingDestroyed() && It->GetWorld() && It->GetWorld()->IsGameWorld())
+						It->SyncMobility();
+			}).EveryCar();
+
 		P.Number(TEXT("Global puff limit"), TEXT(""), "EngMaxPuffs", 60, 120, 1200, 0,
 			[] { return double(FViewCull::MaxGlobalPuffs); },
 			[](double Val) { FViewCull::MaxGlobalPuffs = FMath::RoundToInt(Val); }).EveryCar();
@@ -186,6 +198,10 @@ namespace EnginePicture
 		P.Number(TEXT("Texture streaming pool"), TEXT("MB"), "EngTexPool", 250, 500, 3000, 0,
 			[] { return double(GetFloatVar(TEXT("r.Streaming.PoolSize"), 2000.f)); },
 			[](double Val) { SetFloatVar(TEXT("r.Streaming.PoolSize"), float(Val)); }).EveryCar();
+
+		P.Number(TEXT("Texture streaming scan cadence"), TEXT("f"), "EngStreamFrames", 5, 5, 60, 0,
+			[] { return double(GetIntVar(TEXT("r.Streaming.FramesForFullUpdate"), 30)); },
+			[](double Val) { SetIntVar(TEXT("r.Streaming.FramesForFullUpdate"), FMath::RoundToInt(Val)); }).EveryCar();
 
 		P.Number(TEXT("Memory cleanup interval"), TEXT("s"), "EngGcInterval", 30, 60, 300, 0,
 			[] { return double(GetFloatVar(TEXT("gc.TimeBetweenPurgingPendingKillObjects"), 180.f)); },

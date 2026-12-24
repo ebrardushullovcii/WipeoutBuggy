@@ -20,7 +20,7 @@ namespace
 		const FString Own = TEXT("race-") + Race.ToString().ToLower();
 		return HasPicture(Own) ? Own : Race == "SaltRush" ? FString(TEXT("race-start")) : FString();
 	}
-	FString TimeText(float T) { return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); }
+	FString TimeText(float T) { T = FMath::RoundToFloat(T * 10.f) / 10.f; return FString::Printf(TEXT("%d:%04.1f"), (int32)T / 60, FMath::Fmod(T, 60.f)); }
 	/** Shrinks until it fits. */
 	void Tight(const FPainter& P, const FString& S, FVector2f At, float Room, float Px, const FLinearColor& C, EAlign Align)
 	{

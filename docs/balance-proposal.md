@@ -178,6 +178,23 @@ For a while the real Unreal looked much easier than the harness: its robot won 5
 
 **Before you test other tower squares:** the game takes a square's place from its `TowerSquare` marker in the level, not from `map_sites.csv`. With only the table changed, towers stand in the old places and the round looks worse than it is.
 
+## The five new bosses (24 December)
+
+**They need no other numbers.** The rounds above were played while the five new maps still had the old bosses. So the same rounds were played again in the harness with the new ones from [new-bosses/game-code.md](new-bosses/game-code.md) and nothing else changed: medium, good setup, new car, the same seeds.
+
+| Map, 12 rounds each | Won, old bosses | Won, new bosses | End boss takes this much of the tank in wave 30 |
+|---|---:|---:|---|
+| Ship | 5 | 4 | Lord Thermidor 11% |
+| Corn field | 6 | 6 | Big Brenda 11% |
+| Airport | 7 | 7 | Excess Baggage 14% |
+| Ski valley | 8 | 7 | Cuckoo Klaus 24% |
+| Moon | 6 | 8 | Planet Gouda 13% |
+| **All 60** | **32** | **32** | |
+
+- **12 rounds on a map only show big differences.** They can be off by 25 of 100 either way.
+- **Cuckoo Klaus hits the tank hardest.** If the ski valley turns out too hard, try his health in `enemies.csv` first.
+- **The ship ends too often at the same place:** 6 of its 8 losses with the new bosses came in waves 24 and 25, and so did its first round in the real Unreal. It has 15 and 17 crowd carriers in waves 23 and 24, twice as many as the corn field, the airport and the ski valley. Fewer of them is the first thing to try, once the main roads are in.
+
 ## Still open
 
 - **The whirlpool is still a little behind the freezer,** 51 against 58 of 100. That can be luck.

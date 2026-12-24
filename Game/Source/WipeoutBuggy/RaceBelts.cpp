@@ -84,8 +84,8 @@ void ARaceBelts::BeginPlay()
 	for (TActorIterator<ARaceTrack> It(GetWorld()); It; ++It) Belts = Read(It->TrackName);
 	if (UStaticMesh* Cube = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Cube.Cube")).TryLoad()))
 	{
-		Look = FInstancePool::Make(this, Cube, 5, false);
-		if (UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad())) Look->SetMaterial(0, Paint);
+		UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad());
+		Look = FInstancePool::Make(this, Cube, 5, false, false, 16, Paint);
 		Arrows.Mesh = Look;
 	}
 }

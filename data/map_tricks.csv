@@ -13,6 +13,7 @@ Ship_Loose,Ship,Loose,1,m/s,0.1,0,6,1,How fast XP and chests slide
 Ship_Things,Ship,Things,75,None,15,0,240,0,Loungers and beach balls
 Ship_RailBounce,Ship,RailBounce,70,%,10,0,150,0,How hard the rail bounces you back
 Ship_NetThrow,Ship,NetThrow,40,m,5,0,80,0,How far the net throws you
+Ship_SeaThrow,Ship,SeaThrow,1,switch,1,0,1,0,The sea throws enemies back on deck
 Ship_CubeSize,Ship,CubeSize,12,m,1,4,24,0,Size of the ice cube
 Ship_CubeLean,Ship,CubeLean,12,deg,1,0,20,0,How far it leans in the big event
 Ship_CubeBumps,Ship,CubeBumps,5,None,1,1,20,0,Bumps until the cube breaks
@@ -21,7 +22,7 @@ Corn_Height,Corn,Height,1.5,m,0.1,0.3,3,1,Corn height
 Corn_LaneWidth,Corn,LaneWidth,6,m,1,2,14,0,Lane width
 Corn_LaneWaves,Corn,LaneWaves,2,waves,1,1,10,0,Lanes stay flat for
 Corn_Follow,Corn,Follow,1,switch,1,0,1,0,Enemies follow lanes
-Corn_FollowShare,Corn,FollowShare,100,%,5,0,100,0,How many follow them
+Corn_FollowShare,Corn,FollowShare,35,%,5,0,100,0,How many follow them
 Corn_Detour,Corn,Detour,3.5,x,0.1,1,6,1,Longest detour for a lane
 Corn_ShowWays,Corn,ShowWays,0,switch,1,0,1,0,Show their ways
 Corn_ShowCorn,Corn,ShowCorn,1,switch,1,0,1,0,Show corn

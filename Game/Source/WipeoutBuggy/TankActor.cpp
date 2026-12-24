@@ -17,6 +17,7 @@
 ATankActor::ATankActor()
 {
 	RootComponent = CreateDefaultSubobject<USceneComponent>("Root");
+	RootComponent->SetMobility(EComponentMobility::Static);
 }
 
 void ATankActor::BeginPlay()
@@ -46,6 +47,9 @@ void ATankActor::BeginPlay()
 			UStaticMeshComponent* S = NewObject<UStaticMeshComponent>(this);
 			S->SetStaticMesh(M);
 			S->SetCollisionEnabled(ECollisionEnabled::NoCollision); // the map's own tank is still there to drive against, only unseen
+			S->bReceivesDecals = false;
+			S->bAffectDynamicIndirectLighting = false;
+			S->bAffectDistanceFieldLighting = false;
 			C = S; ++Loaded;
 		}
 		else C = NewObject<USceneComponent>(this);
@@ -66,7 +70,65 @@ void ATankActor::BeginPlay()
 	Doors[0] = Piece(TEXT("Door_In_Upper")); Doors[1] = Piece(TEXT("Door_Out_Upper")); Doors[2] = Piece(TEXT("Door_In_Lower")); Doors[3] = Piece(TEXT("Door_Out_Lower"));
 	Brushes[0] = Piece(TEXT("Brush_Left")); Brushes[1] = Piece(TEXT("Brush_Right"));
 	for (int32 i = 0; i < Pieces.Num(); ++i) { if (Pieces[i].Name.Contains(TEXT("_Eye_"))) Eyes.Add(i); if (Pieces[i].Name.Contains(TEXT("_Arm_"))) Arms.Add(i); }
+
+	const auto MarkMoving = [this](int32 Idx) { if (Pieces.IsValidIndex(Idx)) Pieces[Idx].bMoves = true; };
+	MarkMoving(Wave); MarkMoving(Column); MarkMoving(Goggles); MarkMoving(Blink);
+	MarkMoving(NeedleL); MarkMoving(NeedleR);
+	for (const int32 DoorIdx : Doors) MarkMoving(DoorIdx);
+	for (const int32 BrushIdx : Brushes) MarkMoving(BrushIdx);
+	for (const int32 EyeIdx : Eyes) MarkMoving(EyeIdx);
+	for (const int32 ArmIdx : Arms) MarkMoving(ArmIdx);
+	bool bPropagated = true;
+	while (bPropagated)
+	{
+		bPropagated = false;
+		for (FPiece& PieceItem : Pieces)
+		{
+			if (!PieceItem.bMoves && Pieces.IsValidIndex(PieceItem.Parent) && Pieces[PieceItem.Parent].bMoves)
+			{
+				PieceItem.bMoves = true;
+				bPropagated = true;
+			}
+		}
+	}
+	SyncMobility();
 	Reset();
+}
+
+void ATankActor::SyncMobility()
+{
+	if (bStaticSplit)
+	{
+		// Set static parents before static children so attachment mobility is always valid.
+		bool bAnyLeft = true;
+		for (int32 Pass = 0; Pass < Pieces.Num() && bAnyLeft; ++Pass)
+		{
+			bAnyLeft = false;
+			for (FPiece& PieceItem : Pieces)
+			{
+				if (!PieceItem.Part) continue;
+				const EComponentMobility::Type Want = PieceItem.bMoves ? EComponentMobility::Movable : EComponentMobility::Static;
+				if (PieceItem.Part->Mobility == Want) continue;
+				if (Want == EComponentMobility::Static && Pieces.IsValidIndex(PieceItem.Parent)
+					&& Pieces[PieceItem.Parent].Part && Pieces[PieceItem.Parent].Part->Mobility != EComponentMobility::Static)
+				{
+					bAnyLeft = true;
+					continue;
+				}
+				PieceItem.Part->SetMobility(Want);
+			}
+		}
+	}
+	else
+	{
+		// Set movable children before movable parents so attachment mobility is always valid.
+		for (int32 Idx = Pieces.Num() - 1; Idx >= 0; --Idx)
+			if (Pieces[Idx].Part && Pieces[Idx].Part->Mobility != EComponentMobility::Movable)
+				Pieces[Idx].Part->SetMobility(EComponentMobility::Movable);
+		for (FPiece& PieceItem : Pieces)
+			if (PieceItem.Part && PieceItem.Part->Mobility != EComponentMobility::Movable)
+				PieceItem.Part->SetMobility(EComponentMobility::Movable);
+	}
 }
 
 int32 ATankActor::Piece(const TCHAR* Ending) const { return Pieces.IndexOfByPredicate([Ending](const FPiece& P) { return P.Name.EndsWith(Ending); }); }

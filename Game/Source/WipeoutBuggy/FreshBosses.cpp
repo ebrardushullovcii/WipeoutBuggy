@@ -85,6 +85,25 @@ void FFreshBosses::Setup(ACrowd& InCrowd, ARoundGame& InRound)
 			if (K.Name == F.Name) { K.Lands = (F.Lands - 1.f) / 30.f; K.Wide = 8.f; K.Kick = 0.f; K.Lasts = F.Lasts / 30.f; K.Stride = F.Stride; }
 	bArt = FPaths::FileExists(FPaths::ProjectContentDir() / TEXT("Data/boss_props.json"));
 	if (bArt) Art.Setup(Crowd, TEXT("boss_props.json"));
+	if (UStaticMesh* RampCube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")))
+	{
+		for (int32 RampIdx = 0; RampIdx < 2; ++RampIdx)
+		{
+			if (Ramps[RampIdx].IsValid()) continue;
+			UStaticMeshComponent* RampComp = NewObject<UStaticMeshComponent>(Crowd);
+			RampComp->SetMobility(EComponentMobility::Movable);
+			RampComp->SetStaticMesh(RampCube);
+			RampComp->SetVisibility(false);
+			RampComp->SetCanEverAffectNavigation(false);
+			RampComp->SetCollisionObjectType(ECC_WorldDynamic);
+			RampComp->SetCollisionResponseToAllChannels(ECR_Ignore);
+			RampComp->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+			RampComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			RampComp->RegisterComponent();
+			Crowd->AddInstanceComponent(RampComp);
+			Ramps[RampIdx] = RampComp;
+		}
+	}
 	Clear();
 }
 

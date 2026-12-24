@@ -2,7 +2,7 @@
 
 **A suggestion from an agent in the cloud, 24 December 2026. Nothing here is decided, and nothing here is measured on the PC yet.** The cloud has no graphics card, so every saving below is a guess until the PC has run its line. All settings were checked against the source of Unreal 5.9: they exist and can be changed while the game runs.
 
-**Where the code stands (24 December, 16:01 UTC):** the F1 page "Light & shadows", its switches, `-SpeedTry` and the simple shadow meshes compile. They haven't run in the game yet, and nobody has looked at their shadows. Next: a run in the cloud, then pictures of before and after.
+**Where the code stands (24 December, 16:20 UTC):** it compiles, and `ShadowTurns`, `ShadowStandIns`, `NoNanite` and two `-SpeedTry` tests ran through `crowd_700` in the cloud without a crash or an unknown setting. That run had a pretend graphics card that draws nothing, so it says nothing about savings or looks. Next: the PC measures them and takes pictures.
 
 ## How to run them
 
@@ -94,7 +94,7 @@ Unreal asks the card which things were hidden and, by default, reads the answer 
 | P6 | `r.TranslucencyLightingVolume.Dim 24, r.TranslucencyLightingVolume.Blur 0` | `merged_crowd` | the whole graphics card time | Light on see-through effects a little coarser |
 | P7 | `r.ReflectionEnvironment 0` | all | ReflectionEnvironment | Shiny things lose the sky's gleam |
 | P8 | `r.Tonemapper.Quality 2` | all | PostProcessing | Skips film grain, keeps the dark edges |
-| P9 | `r.Streaming.FramesForFullUpdate 30` | all | game thread, slowest 1% | Nothing to see. Unreal checks which textures it needs over 30 pictures instead of 5 |
+| P9 | `r.Streaming.FramesForFullUpdate 30` | all | game thread, slowest 1% | Nothing to see. Unreal checks which textures it needs over 30 pictures instead of 5. Meanwhile it's a switch in `perf-all` |
 
 ## Two runs that show how far this road goes
 
