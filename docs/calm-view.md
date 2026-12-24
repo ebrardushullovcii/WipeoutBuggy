@@ -186,6 +186,21 @@ With six merged weapons, pale clouds covered up to half of the screen. They were
 
 It's `ViewTwisters` in [rules.csv](../data/rules.csv), and 0 brings the clouds back. Only what you see changes. Damage is the same within luck, in 12 drives before and 12 now.
 
+## Solid instead of dots
+
+Whatever was in the way used to be drawn with a pattern of dots. Only an expensive smoothing (TSR) makes that look see-through, and on the Mac it costs a third of the time for each picture.
+
+- **Weapons in the way, and dust, get smaller and stay solid.** Something that should only be half visible covers half as much of the picture, and below 30% it shrinks away. Damage and reach don't change, so a weapon in the way can hit a bit further than it looks.
+- **Beaten surfers, animals, the bosses' things and the pieces of the finale shrink away** in the moment in which they used to dissolve.
+- **Tornadoes from towers can be clear jets,** like the merged ones, but stronger, because they're smaller. It's off, because the owner chose the single spinning piece. That one is still made of dots, and close to the car it covers a quarter of the picture. The jets are on in the picture below.
+- **Warning rings and the water around a shark's fin really are see-through now.** They can't shrink, because they show how far something hits.
+
+![Before and now, eight seconds into the same drive, without any smoothing](calm-view/no-dots.jpg)
+
+The switches are `ViewSolid` (weapons, dust and rings), `ViewShrinkAway` and `ViewTowerTwisters` (the jets) in [rules.csv](../data/rules.csv), and 0 is the old look. The first two are on. Damage is the same within luck: 1,097,321 in 21 drives before and 1,102,761 in 21 now.
+
+**Still made of dots:** the single spinning piece, what's right in front of the camera, walls between the camera and the car, trees and the edges of waterfalls. That's in the materials.
+
 ## Try it
 
 F1, page **Driver's view.**
@@ -197,6 +212,7 @@ F1, page **Driver's view.**
 - **Small ones like crabs, bubbles and coconuts are at level 1 at least so big** and **Lights around the mini evolutions** are for the two things above.
 - **Ghost cars, meteors and the roof tower's shots grow so much more until level 5** and **Beams and tails that show whom small and far things hit** are for the big end and its lights.
 - **Merged tornadoes without a model** makes their jets stronger or weaker, and 0 is the cloud from before. To see them, put a Sharknado and "More at once" on the car.
+- **Weapons in the way get smaller and stay solid** and **Beaten surfers, animals and the finale shrink away** bring the dots back with 0. **Tornadoes from towers** turns their jets on and makes them stronger or weaker, and 0 is the single spinning piece. To see one, build a Giant Fan and upgrade it on its hurricane path.
 - **Wide rings of towers and bosses are only a line** switches their old filled discs back on.
 - **Surfers keep their own colours in a fight** switches all of the last part off and on. The lines below it set the white, the ice and the foam one by one, and **Octopus arms and water hands stay low until there's somebody to grab** is a switch of its own. So is **Faded weapons right in front of the camera disappear instead of leaving dots**.
 - Below that: how much weapons take right now, the show and the size at each level, and all the limits.

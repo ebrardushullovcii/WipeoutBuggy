@@ -53,6 +53,7 @@
 #include "WeaponKraken.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
+#include "WeaponStage.h"
 #include "WeaponStormGrid.h"
 #include "Wildlife.h"
 
@@ -1124,7 +1125,7 @@ void ARoundGame::MoveTornadoes(float Dt)
 			Surfers->Hurt(*S, T.Dps * Dt, { T.Tower, NAME_None });
 		}
 		const float Fade = FMath::Clamp(float(T.Until - Now) * 2.f, 0.f, 1.f);
-		Effects->Tornado(FVector(T.At.X, T.At.Y, Surfers->Ground(T.At, 1500.f)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, T.Spin);
+		FWeaponStage::Funnel(*Effects, FVector(T.At.X, T.At.Y, Surfers->Ground(T.At, 1500.f)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, T.Spin);
 	}
 	Tornadoes.RemoveAll([Now](const FTornado& T) { return Now >= T.Until; });
 }

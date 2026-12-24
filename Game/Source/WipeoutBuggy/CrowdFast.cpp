@@ -591,6 +591,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.bFixup = bHasMapTrick || bNeedsSpecialPos || (!bNoAnim && ((bHasFresh && S.Info->bBoss) || bHasChains || (bHasBoings && S.Kind != 0)));
 	}, Count < 64);
 
+	const bool bShrinks = FClearFight::Shrinks();
 	for (int32 Idx = 0; Idx < Count; ++Idx)
 	{
 		FDrawPrep& P = PrepPtr[Idx];
@@ -671,6 +672,8 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			++FSpeedLab::CurSurfersSeen;
 		}
 
+		const float Left = P.Data[8];
+		if (Left < 1.f && bShrinks) FClearFight::Shrink(P.Data[8], P.Tf, &P.Was);
 		const TConstArrayView<float> Nums(P.Data, 9);
 		const FVector AtPos = P.Tf.GetLocation();
 		const float DistSqF = bBlobShadows || bFarCards ? float(FVector::DistSquared(Eye, AtPos)) : 0.f;
@@ -678,7 +681,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		{
 			const float BlobScale = K.Wide * S.Size * 0.36f;
 			const FTransform BlobTf(FQuat::Identity, FVector(AtPos.X, AtPos.Y, AtPos.Z + 12.f), FVector(BlobScale, BlobScale, 1.f));
-			Crowd.StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, P.Data[8] * 0.55f, 0.f });
+			Crowd.StandInBlobs.Add(BlobTf, BlobTf, { 0.f, 0.f, Left * 0.55f, 0.f });
 		}
 		if (bFarCards && !S.Info->bBoss && DistSqF > 2800.f * 2800.f)
 		{
