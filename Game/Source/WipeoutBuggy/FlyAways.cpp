@@ -1,4 +1,4 @@
-#include "LooseThings.h"
+#include "FlyAways.h"
 #include "BuggyPawn.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -7,7 +7,7 @@
 #include "MapActors.h"
 #include "TunePanel.h"
 
-namespace LooseThings
+namespace FlyAways
 {
 	constexpr float Square = 800.f, Gravity = 980.f;
 	constexpr int32 MostParts = 12;
@@ -33,7 +33,7 @@ namespace LooseThings
 	FIntPoint Cell(const FVector& P) { return FIntPoint(FMath::FloorToInt32(P.X / Square), FMath::FloorToInt32(P.Y / Square)); }
 }
 
-void FLooseThings::Begin(UWorld* InWorld, TConstArrayView<FKind> Kinds)
+void FFlyAways::Begin(UWorld* InWorld, TConstArrayView<FKind> Kinds)
 {
 	World = InWorld;
 	Things.Reset(); Near.Reset(); Out.Reset();
@@ -51,7 +51,7 @@ void FLooseThings::Begin(UWorld* InWorld, TConstArrayView<FKind> Kinds)
 				FThing& T = Things.AddDefaulted_GetRef();
 				T.Batch = M; T.Index = i; T.Box = M->GetStaticMesh()->GetBoundingBox(); T.bPost = Kind->bPost;
 				M->GetInstanceTransform(i, T.Home, true);
-				Near.Add(LooseThings::Cell(T.Home.GetLocation()), Things.Num() - 1);
+				Near.Add(FlyAways::Cell(T.Home.GetLocation()), Things.Num() - 1);
 			}
 		}
 	}
@@ -62,13 +62,13 @@ void FLooseThings::Begin(UWorld* InWorld, TConstArrayView<FKind> Kinds)
 	for (const FThing& T : Things) if (UInstancedStaticMeshComponent* M = T.Batch.Get()) Seen.AddUnique(M);
 	for (int32 i = 0; i < Seen.Num(); ++i)
 	{
-		if (Parts.Num() < LooseThings::MostParts) Parts.Emplace(LooseThings::NewPart(Seen[i]->GetOwner()));
-		if (UStaticMeshComponent* C = Parts[i % Parts.Num()].Get()) LooseThings::Dress(*C, *Seen[i]);
+		if (Parts.Num() < FlyAways::MostParts) Parts.Emplace(FlyAways::NewPart(Seen[i]->GetOwner()));
+		if (UStaticMeshComponent* C = Parts[i % Parts.Num()].Get()) FlyAways::Dress(*C, *Seen[i]);
 	}
 	for (const TWeakObjectPtr<UStaticMeshComponent>& P : Parts) if (P.IsValid()) P->SetStaticMesh(nullptr);
 }
 
-void FLooseThings::Show(int32 Thing, bool bThere)
+void FFlyAways::Show(int32 Thing, bool bThere)
 {
 	const FThing& T = Things[Thing];
 	UInstancedStaticMeshComponent* M = T.Batch.Get();
@@ -78,19 +78,19 @@ void FLooseThings::Show(int32 Thing, bool bThere)
 	M->UpdateInstanceTransform(T.Index, At, true, true, true);
 }
 
-void FLooseThings::PutAway(FFlight& F)
+void FFlyAways::PutAway(FFlight& F)
 {
 	if (Parts.IsValidIndex(F.Part) && Parts[F.Part].IsValid()) { Parts[F.Part]->SetVisibility(false); Parts[F.Part]->SetStaticMesh(nullptr); }
 	F.Part = INDEX_NONE;
 }
 
-void FLooseThings::Reset()
+void FFlyAways::Reset()
 {
 	for (FFlight& F : Out) { PutAway(F); Show(F.Thing, true); }
 	Out.Reset();
 }
 
-void FLooseThings::Throw(int32 Thing, const FVector& From, const FVector& Fast)
+void FFlyAways::Throw(int32 Thing, const FVector& From, const FVector& Fast)
 {
 	const FThing& T = Things[Thing];
 	UInstancedStaticMeshComponent* M = T.Batch.Get();
@@ -99,7 +99,7 @@ void FLooseThings::Throw(int32 Thing, const FVector& From, const FVector& Fast)
 	// A part that's free, a new one, or the one that has been out for longest.
 	int32 Part = INDEX_NONE;
 	for (int32 i = 0; i < Parts.Num() && Part == INDEX_NONE; ++i) if (Parts[i].IsValid() && !Out.ContainsByPredicate([i](const FFlight& F) { return F.Part == i; })) Part = i;
-	if (Part == INDEX_NONE && Parts.Num() < LooseThings::MostParts) Part = Parts.Emplace(LooseThings::NewPart(M->GetOwner()));
+	if (Part == INDEX_NONE && Parts.Num() < FlyAways::MostParts) Part = Parts.Emplace(FlyAways::NewPart(M->GetOwner()));
 	if (Part == INDEX_NONE)
 	{
 		FFlight* Oldest = nullptr;
@@ -121,18 +121,18 @@ void FLooseThings::Throw(int32 Thing, const FVector& From, const FVector& Fast)
 	// The car hits it low down, so its top tips back towards the car.
 	F.Spin = -FVector::CrossProduct(FVector::UpVector, Ahead) * Dice.FRandRange(3.f, 7.f) + FVector(Dice.FRandRange(-1.5f, 1.5f), Dice.FRandRange(-1.5f, 1.5f), Dice.FRandRange(-3.f, 3.f));
 	UStaticMeshComponent* C = Parts[Part].Get();
-	LooseThings::Dress(*C, *M);
+	FlyAways::Dress(*C, *M);
 	C->SetVisibility(true);
 }
 
-void FLooseThings::Fly(FFlight& F, float Dt)
+void FFlyAways::Fly(FFlight& F, float Dt)
 {
 	const FThing& T = Things[F.Thing];
 	UWorld* W = World.Get();
 	const FVector Half = T.Box.GetExtent() * T.Home.GetScale3D();
 	if (F.Lies <= 0.f)
 	{
-		F.Vel.Z -= LooseThings::Gravity * Dt;
+		F.Vel.Z -= FlyAways::Gravity * Dt;
 		F.At += F.Vel * Dt;
 		if (const float Angle = F.Spin.Size() * Dt; Angle > KINDA_SMALL_NUMBER) F.Turn = FQuat(F.Spin.GetSafeNormal(), Angle) * F.Turn;
 		F.Turn.Normalize();
@@ -163,7 +163,7 @@ void FLooseThings::Fly(FFlight& F, float Dt)
 	Parts[F.Part]->SetWorldTransform(FTransform(F.Turn, Middle - F.Turn.RotateVector(T.Box.GetCenter() * T.Home.GetScale3D()), T.Home.GetScale3D()));
 }
 
-void FLooseThings::Step(float Dt, const ABuggyPawn* Car, TFunctionRef<void(const FVector&, const FVector&, const FString&)> Hit)
+void FFlyAways::Step(float Dt, const ABuggyPawn* Car, TFunctionRef<void(const FVector&, const FVector&, const FString&)> Hit)
 {
 	if (Things.IsEmpty() || !World.IsValid()) return;
 	if (!bOn && Out.Num()) Reset();
@@ -181,7 +181,7 @@ void FLooseThings::Step(float Dt, const ABuggyPawn* Car, TFunctionRef<void(const
 	if (Fast.SizeSquared2D() < FMath::Square(250.)) return;
 	const FVector HalfCar = Car->Model().Hull, Front = Car->GetActorForwardVector() * FMath::Max(HalfCar.X - HalfCar.Y, 0.) * ((Car->GetActorForwardVector() | Fast) < 0. ? -1. : 1.);
 	const float Wide = HalfCar.Y + 25.f;
-	const FIntPoint Here = LooseThings::Cell(P);
+	const FIntPoint Here = FlyAways::Cell(P);
 	TArray<int32, TInlineAllocator<16>> Close;
 	for (int32 X = -1; X <= 1; ++X) for (int32 Y = -1; Y <= 1; ++Y) Near.MultiFind(Here + FIntPoint(X, Y), Close);
 	for (const int32 i : Close)
@@ -201,7 +201,7 @@ void FLooseThings::Step(float Dt, const ABuggyPawn* Car, TFunctionRef<void(const
 	}
 }
 
-void FLooseThings::Lines(FTunePage& P)
+void FFlyAways::Lines(FTunePage& P)
 {
 	P.Switch(TEXT("Fences, flags and signs fly away"), "LooseThings", [] { return bOn; }, [](bool b) { bOn = b; }).Starts(1);
 	P.Number(TEXT("How far they fly"), TEXT("%"), "LooseFar", 10, 0, 300, 0, [] { return Far; }, [](double V) { Far = V; }).Starts(100).EveryCar();

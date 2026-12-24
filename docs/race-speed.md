@@ -157,7 +157,7 @@ Two traps:
 
 They are not rebuilt here. All 141 are Nanite and asleep, and hiding them changed nothing that can be measured without drawing. `RaceNoLoose` says what drawing them costs.
 
-If that price shows: the ski valley's `LooseThings` (PR 221) keeps such things in the map's groups and lets up to twelve fly at once without the physics engine. For races it would still need two things. The rivals have to knock them over too, and today a tire weighs 14 kg and takes speed off a car, which `LooseThings` doesn't do.
+If that price shows: the ski valley's `FlyAways` (PR 221, `LooseThings` until the speed side's file of that name came) keeps such things in the map's groups and lets up to twelve fly at once without the physics engine. For races it would still need two things. The rivals have to knock them over too, and today a tire weighs 14 kg and takes speed off a car, which `LooseThings` doesn't do.
 
 ## Tried and dropped
 

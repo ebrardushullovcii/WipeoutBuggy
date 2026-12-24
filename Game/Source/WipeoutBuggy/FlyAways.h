@@ -12,7 +12,7 @@ class UWorld;
  * They stay in the map's own batches, so thousands of them cost nothing extra. Only what flies right now is a part of its own, at most twelve, without a shadow.
  * No physics engine: each one is thrown, bounces, falls flat, lies there, and stands up again when the car is far away.
  */
-class FLooseThings
+class FFlyAways
 {
 public:
 	/** One kind. The name is that of its mesh, or how it begins. Post: only the post in the middle counts, not the cloth or the disc beside it. */

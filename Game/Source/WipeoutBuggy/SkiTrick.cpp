@@ -6,9 +6,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
 #include "EngineUtils.h"
+#include "FlyAways.h"
 #include "FxField.h"
 #include "InstancePool.h"
-#include "LooseThings.h"
 #include "MapActors.h"
 #include "MapTrick.h"
 #include "RoundGame.h"
@@ -468,7 +468,7 @@ private:
 	FTransform HeadRest, HeadIs;
 
 	/** Fences, flags and signs that fly away when the car hits them. */
-	FLooseThings LooseThings;
+	FFlyAways LooseThings;
 
 	/** The lifts' chairs, part of the level. Where each one hangs in it, which place comes after that, and how far they are on the way there. */
 	UInstancedStaticMeshComponent* Chairs = nullptr;
@@ -489,7 +489,7 @@ static FTunePageMaker SkiPage(TEXT("Ski"), 6, [](FTunePage& P, UTunePanel& Panel
 		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->Text() : FString(TEXT("-")); });
 	FMapTables::Lines(P, "Ski", { TEXT("SnowWidth"), TEXT("SnowHurts"), TEXT("BuriedSeconds"), TEXT("RefillWaves"), TEXT("AirTime"), TEXT("SnowSpeed"), TEXT("SurfTheSnow"), TEXT("SledSpeed"), TEXT("SledOnSlopes"), TEXT("RinkSlippery"),
 		TEXT("HeadSize"), TEXT("HeadSpeed"), TEXT("HeadHolds"), TEXT("HeadLaps"), TEXT("HeadRams"), TEXT("HeadHurts"), TEXT("LiftSpeed") });
-	FLooseThings::Lines(P);
+	FFlyAways::Lines(P);
 	P.Action(TEXT("Stand them all up again"), AMapTricks::Do<FSkiTrick>(Me, [](FSkiTrick& T) { T.StandAll(); }),
 		[Me] { const FMapTrick* T = AMapTricks::On(Me); return T ? static_cast<const FSkiTrick*>(T)->LooseText() : FString(TEXT("-")); });
 	AMapTricks::WaveLines(P, TEXT("Ski"));
