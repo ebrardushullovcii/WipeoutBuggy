@@ -453,10 +453,15 @@ bool FFreshBosses::Hen(FSurfer& S, FMind& M, float Dt)
 		{
 			const float Ahead = FVector2f::DotProduct(To, F), Aside = FMath::Abs(To.X * F.Y - To.Y * F.X);
 			if (Ahead > 0.f && Ahead < Reach && Aside < 700.f) Feels.Push += FVector(F.X, F.Y, 0) * N(TEXT("FlapPush"), 18.f) * 100.f * (1.f - .5f * Ahead / Reach);
-			if (Dice.FRand() < Dt * 40.f)
+			if (Dice.FRand() < Dt * 18.f && Feathers.Num() < 36)
 			{
-				const FVector2f P = S.Flat() + F * Dice.FRandRange(300.f, 900.f) + FVector2f(-F.Y, F.X) * Dice.FRandRange(-450.f, 450.f);
-				Round->Fx()->Puff(FVector(P.X, P.Y, S.Pos.Z + Dice.FRandRange(80.f, 350.f)), Dice.FRandRange(60.f, 130.f), EggWhite, .7f, .5f, .1f, FVector(F.X, F.Y, 0) * 2600.f);
+				const FVector2f P = S.Flat() + F * Dice.FRandRange(280.f, 750.f) + FVector2f(-F.Y, F.X) * Dice.FRandRange(-450.f, 450.f);
+				const FVector Start(P.X, P.Y, S.Pos.Z + Dice.FRandRange(120.f, 520.f));
+				const FVector Gust = (FVector(F.X, F.Y, 0) + FVector(-F.Y, F.X, 0) * Dice.FRandRange(-.22f, .22f)) * Dice.FRandRange(1600.f, 2400.f) + FVector(0, 0, Dice.FRandRange(60.f, 260.f));
+				if (bArt && Art.Has("Brenda_Feather"))
+					Feathers.Add({ Start, Gust, FRotator(Dice.FRandRange(-40.f, 40.f), Dice.FRandRange(0.f, 360.f), Dice.FRandRange(-40.f, 40.f)), FRotator(Dice.FRandRange(-320.f, 320.f), Dice.FRandRange(-420.f, 420.f), Dice.FRandRange(-320.f, 320.f)), Dice.FRandRange(.75f, 1.35f), 0.f, Dice.FRandRange(.85f, 1.35f) });
+				else
+					Round->Fx()->Puff(Start, Dice.FRandRange(18.f, 34.f), EggWhite, .55f, .35f, .05f, Gust);
 			}
 		}
 		if (M.Time >= 99.f * Art30) Over(S, M);
@@ -1094,6 +1099,8 @@ void FFreshBosses::DrawFights()
 				if (bArt && Art.Has("Thermidor_BowTie")) Art.Put("Thermidor_BowTie", FTransform(FPropArt::Facing(W.Yaw), W.Pos + FVector(Forward(W).X * 8.f, Forward(W).Y * 8.f, 125.f)));
 			}
 
+	for (FFeather& Fl : Feathers)
+		if (bArt && Art.Has("Brenda_Feather")) Art.Put("Brenda_Feather", FTransform(FQuat(Fl.Rot), Fl.At, FVector(Fl.Size)), NAME_None, 0.f, &Fl.Memo, FMath::Clamp((Fl.Life - Fl.Age) * 4.f, 0.f, 1.f));
 	for (const TPair<int32, FMind>& P : Minds)
 	{
 		const FSurfer* S = ById(P.Key);
@@ -1107,7 +1114,19 @@ void FFreshBosses::DrawFights()
 		{
 			if (M.Does == "Stare_In" || M.Does == "Stare_Loop")
 				for (int32 i = 0; i <= 14; ++i) { const FVector2f At = FMath::Lerp(M.LineA, M.LineB, i / 14.f); Fx->Disc(FVector(At.X, At.Y, Crowd->Ground(At, S->Pos.Z + 200.f)), 45.f, FLinearColor::White, .9f); }
-			if (M.Does == "Lifted" && M.Time > .3f && M.Time < 2.2f) Fx->Beam(S->Pos, S->Pos + FVector(0, 0, 3500), 620.f, FLinearColor(.4f, 1.f, .55f), 1.2f);
+			if (M.Does == "Lifted" && M.Time > .3f && M.Time < 2.2f)
+			{
+				const float BeamFade = FMath::Clamp((M.Time - .3f) * 5.f, 0.f, 1.f) * FMath::Clamp((2.2f - M.Time) * 5.f, 0.f, 1.f);
+				const FLinearColor AlienGreen(.2f, 1.f, .45f);
+				const FVector Base(S->Pos.X, S->Pos.Y, Crowd->Ground(S->Flat(), S->Pos.Z + 200.f));
+				Fx->LightBeam(Base, Base + FVector(0, 0, 3500), 640.f, AlienGreen, 0.9f, 0.34f * BeamFade);
+				Fx->LightBeam(Base, Base + FVector(0, 0, 3500), 300.f, FLinearColor(.65f, 1.f, .78f), 1.4f, 0.28f * BeamFade);
+				for (int32 k = 0; k < 3; ++k)
+				{
+					const float Rise = FMath::Frac((float)T * 0.85f + k / 3.f);
+					Fx->Disc(Base + FVector(0, 0, 40.f + Rise * 1100.f), 320.f - 90.f * Rise, AlienGreen, 0.4f * (1.f - Rise) * BeamFade);
+				}
+			}
 		}
 		if (M.Who == EFreshBoss::Clock && (!S->bDead || S->MoodTime < 95.f * Art30))
 		{

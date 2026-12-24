@@ -138,6 +138,7 @@ private:
 	struct FLitter { FName Piece; FVector At; float Yaw = 0.f; double Since = 0, Until = 0; float Radius = 100.f; FLinearColor Color; };
 	struct FQuiet { TWeakObjectPtr<ATowerActor> Who; double Since = 0, Until = 0; bool bCase = false; FVector From = FVector::ZeroVector; };
 	struct FSock { FVector At, Vel; double StuckUntil = 0; bool bStuck = false; };
+	struct FFeather { FVector At, Vel; FRotator Rot, Spin; float Size = 1.f, Age = 0.f, Life = 1.f; FPropMemo Memo; };
 	struct FStepped { FVector2f At; double When = 0; };
 
 	// FreshBosses.cpp
@@ -219,6 +220,7 @@ private:
 	TArray<FLitter> Litter;
 	TArray<FQuiet> Hushed;
 	TArray<FSock> Socks;
+	TArray<FFeather> Feathers;
 	/** Where the car drove in the last seconds, a dot every metre. */
 	TArray<FStepped> Trail;
 	/** Waiters on their way: how many still have to come, to whom, and what holds them together. */

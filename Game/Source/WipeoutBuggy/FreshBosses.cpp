@@ -89,7 +89,7 @@ void FFreshBosses::Setup(ACrowd& InCrowd, ARoundGame& InRound)
 
 void FFreshBosses::Clear()
 {
-	Minds.Reset(); Puddles.Reset(); Eggs.Reset(); Litter.Reset(); Hushed.Reset(); Socks.Reset(); Trail.Reset();
+	Minds.Reset(); Puddles.Reset(); Eggs.Reset(); Litter.Reset(); Hushed.Reset(); Socks.Reset(); Feathers.Reset(); Trail.Reset();
 	if (Crowd && WaitersCall) Crowd->StopAttracting(WaitersCall);
 	WaitersDue = 0; WaitersTo = INDEX_NONE; WaitersCall = 0;
 	Feels = FBossForces();
@@ -393,6 +393,16 @@ void FFreshBosses::Advance(float Dt)
 	}
 	RunEggs(Dt);
 	RunSocks(Dt);
+	for (int32 i = Feathers.Num() - 1; i >= 0; --i)
+	{
+		FFeather& Fl = Feathers[i];
+		Fl.Age += Dt;
+		if (Fl.Age >= Fl.Life) { Feathers.RemoveAtSwap(i); continue; }
+		Fl.Vel *= FMath::Exp(-1.4f * Dt);
+		Fl.Vel.Z -= 140.f * Dt;
+		Fl.At += Fl.Vel * Dt;
+		Fl.Rot += Fl.Spin * Dt;
+	}
 	RunWaiters();
 }
 
@@ -600,7 +610,7 @@ void FFreshBosses::DrawMark(const FSurfer& S, const FMind& M)
 
 void FFreshBosses::Draw()
 {
-	if (Minds.IsEmpty() && Puddles.IsEmpty() && Eggs.IsEmpty() && Litter.IsEmpty() && Hushed.IsEmpty() && Socks.IsEmpty()) { if (bArt) { Art.Begin(); Art.End(); } return; }
+	if (Minds.IsEmpty() && Puddles.IsEmpty() && Eggs.IsEmpty() && Litter.IsEmpty() && Hushed.IsEmpty() && Socks.IsEmpty() && Feathers.IsEmpty()) { if (bArt) { Art.Begin(); Art.End(); } return; }
 	if (bArt) Art.Begin();
 	for (const TPair<int32, FMind>& P : Minds) if (const FSurfer* S = ById(P.Key); S && !S->bDead) DrawMark(*S, P.Value);
 	DrawFights();
