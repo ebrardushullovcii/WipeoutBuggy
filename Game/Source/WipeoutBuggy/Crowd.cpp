@@ -293,7 +293,7 @@ void ACrowd::MeasureRoads()
 
 void ACrowd::Clear()
 {
-	Surfers.Reset(); Bosses.Reset(); Cells.Reset(); TakenSlots.Reset(); Births.Reset(); Plans.Reset();
+	Surfers.Reset(); Bosses.Reset(); IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	AliveCount = Swinging = 0;
 	Waves.Reset(); Pieces.Reset();
 	for (TPair<FName, float>& H : Hums) H.Value = 0.f;
@@ -328,8 +328,11 @@ int32 ACrowd::PickLook(const FSurfer& Me)
 
 FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float HealthScale, float HitScale)
 {
+	const int32 Slot = Surfers.Num();
 	FSurfer& S = Surfers.AddDefaulted_GetRef();
 	S.Id = NextId++;
+	IdIndex.Add(S.Id, Slot);
+	bRoadDirty = true;
 	S.Info = &FGameData::Get().Enemy(Enemy);
 	S.Kind = KindOf(Enemy);
 	S.Road = FMath::Clamp(Road, 0, Map->Roads.Num() - 1);
@@ -421,14 +424,93 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 
 void ACrowd::FillCells()
 {
-	Cells.Fill(Surfers.Num(), [this](int32 i, FVector2f& At) { At = Surfers[i].Flat(); return !Surfers[i].bDead; });
+	const auto Take = [this](int32 i, FVector2f& At) { At = Surfers[i].Flat(); return !Surfers[i].bDead; };
+	Cells.Fill(Surfers.Num(), Take);
+	WideCells.Fill(Surfers.Num(), Take);
+	bRoadDirty = true;
+}
+
+void ACrowd::RebuildRoadSurfers() const
+{
+	bRoadDirty = false;
+	if (!Map || Map->Roads.IsEmpty() || Surfers.IsEmpty()) { RoadSurfers.Reset(); return; }
+	RoadSurfers.Fill(Map->Roads.Num(), [this](int32 r) { return FMath::FloorToInt(Map->Roads[r].Length() / FRoadBuckets::Step) + 1; }, Surfers.Num(), [this](int32 i, int32& OutRoad, float& OutAlong)
+	{
+		const FSurfer& S = Surfers[i];
+		if (S.bDead || S.bUnder) return false;
+		OutRoad = S.Road; OutAlong = S.Along;
+		return true;
+	});
+}
+
+void ACrowd::Gather(const FVector2f& At, float Radius, TArray<FSurfer*>& Out)
+{
+	Out.Reset();
+	Near(At, Radius, [&](FSurfer& S) { Out.Add(&S); });
 }
 
 TArray<FSurfer*> ACrowd::Gather(const FVector2f& At, float Radius)
 {
 	TArray<FSurfer*> Out;
-	Near(At, Radius, [&](FSurfer& S) { Out.Add(&S); });
+	Gather(At, Radius, Out);
 	return Out;
+}
+
+void ACrowd::Along(const FVector2f& From, const FVector2f& Dir, float Length, float HalfWidth, TArray<FSurfer*>& Out)
+{
+	Out.Reset();
+	if (Length <= 0.f || HalfWidth <= 0.f || Dir.IsNearlyZero()) return;
+	const auto Check = [&](int32 i)
+	{
+		if (!Surfers.IsValidIndex(i)) return;
+		FSurfer& S = Surfers[i];
+		if (S.bDead || S.bUnder) return;
+		const FVector2f V = S.Flat() - From;
+		const float A = FVector2f::DotProduct(V, Dir);
+		if (A > 0.f && A < Length && FMath::Abs(V.X * Dir.Y - V.Y * Dir.X) < HalfWidth) Out.Add(&S);
+	};
+	const FVector2f Perp(-Dir.Y * HalfWidth, Dir.X * HalfWidth);
+	const FVector2f End = From + Dir * Length;
+	const FVector2f C0 = From - Perp, C1 = From + Perp, C2 = End - Perp, C3 = End + Perp;
+	const float MinX = FMath::Min(FMath::Min(C0.X, C1.X), FMath::Min(C2.X, C3.X)) - 1.f;
+	const float MaxX = FMath::Max(FMath::Max(C0.X, C1.X), FMath::Max(C2.X, C3.X)) + 1.f;
+	const float MinY = FMath::Min(FMath::Min(C0.Y, C1.Y), FMath::Min(C2.Y, C3.Y)) - 1.f;
+	const float MaxY = FMath::Max(FMath::Max(C0.Y, C1.Y), FMath::Max(C2.Y, C3.Y)) + 1.f;
+	const float Step = Cells.Step;
+	const int64 ApproxCells = (int64)FMath::CeilToInt((Length + Step) / Step) * (int64)FMath::CeilToInt((2.f * HalfWidth * 1.42f + 2.f * Step) / Step);
+	if (ApproxCells > Surfers.Num())
+	{
+		for (int32 i = 0; i < Surfers.Num(); ++i) Check(i);
+		return;
+	}
+	if (FMath::Abs(Dir.X) >= FMath::Abs(Dir.Y))
+	{
+		const float Slope = Dir.Y / Dir.X;
+		const float Margin = HalfWidth / FMath::Abs(Dir.X) + 1.f;
+		const int32 X0 = Cells.Of(MinX), X1 = Cells.Of(MaxX);
+		for (int32 x = X0; x <= X1; ++x)
+		{
+			const float Y0 = From.Y + (x * Step - From.X) * Slope;
+			const float Y1 = From.Y + ((x + 1) * Step - From.X) * Slope;
+			const int32 Cy0 = Cells.Of(FMath::Max(FMath::Min(Y0, Y1) - Margin, MinY));
+			const int32 Cy1 = Cells.Of(FMath::Min(FMath::Max(Y0, Y1) + Margin, MaxY));
+			for (int32 y = Cy0; y <= Cy1; ++y) Cells.In(x, y, Check);
+		}
+	}
+	else
+	{
+		const float Slope = Dir.X / Dir.Y;
+		const float Margin = HalfWidth / FMath::Abs(Dir.Y) + 1.f;
+		const int32 Y0 = Cells.Of(MinY), Y1 = Cells.Of(MaxY);
+		for (int32 y = Y0; y <= Y1; ++y)
+		{
+			const float X0 = From.X + (y * Step - From.Y) * Slope;
+			const float X1 = From.X + ((y + 1) * Step - From.Y) * Slope;
+			const int32 Cx0 = Cells.Of(FMath::Max(FMath::Min(X0, X1) - Margin, MinX));
+			const int32 Cx1 = Cells.Of(FMath::Min(FMath::Max(X0, X1) + Margin, MaxX));
+			for (int32 x = Cx0; x <= Cx1; ++x) Cells.In(x, y, Check);
+		}
+	}
 }
 
 // ---------------------------------------------------------------- moving
@@ -488,7 +570,9 @@ void ACrowd::Advance(float Dt)
 		FSurfer& S = Surfers[i];
 		if (!S.bDead || Now < S.GoneAt) continue;
 		Round->FoamPuff(S.Pos, 1.f);
+		IdIndex.Remove(S.Id);
 		Surfers.RemoveAtSwap(i, EAllowShrinking::No);
+		if (i < Surfers.Num()) IdIndex.Add(Surfers[i].Id, i);
 	}
 	FillCells();
 }
@@ -905,7 +989,7 @@ void ACrowd::BlowToSea(FSurfer& S, float Along)
 	if (InAir(S) || S.Info->bBoss) return;
 	if (S.TankSlot != INDEX_NONE) { TakenSlots.Remove(S.TankSlot); S.TankSlot = INDEX_NONE; }
 	const FRoad& R = Map->Roads[S.Road];
-	S.Along = Along; S.Tower = INDEX_NONE; S.AngryUntil = 0; S.bSwinging = false;
+	S.Along = Along; bRoadDirty = true; S.Tower = INDEX_NONE; S.AngryUntil = 0; S.bSwinging = false;
 	const FVector2f P = R.At(Along, S.Off);
 	S.Pos = FVector(P.X, P.Y, Ground(P, 1500.f) + 700.f);
 	S.Was = S.Pos; S.Vel = FVector(0, 0, -200.f);
@@ -1008,8 +1092,8 @@ void ACrowd::Push(FSurfer& S, float Metres, const FVector2f& Direction, int32 By
 	if (S.bDead || S.bUnder || (Now < S.PushRest && !bForce) || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Ride || S.Mood == ESurferMood::Held) return;
 	const float P = Metres * S.Info->PushTaken;
 	if (P <= 0.05f) return;
-	if (Fresh.Pushed(S, P, Direction, ByTower, bForce)) return;
-	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) S.Along = FMath::Max(S.Along - P, 0.f); return; } // a boss only loses a little ground
+	if (Fresh.Pushed(S, P, Direction, ByTower, bForce)) { bRoadDirty = true; return; }
+	if (S.Info->bBoss) { S.PushRest = Now + Round->Rule("PushRestSeconds"); if (S.Mood == ESurferMood::Walk) { S.Along = FMath::Max(S.Along - P, 0.f); bRoadDirty = true; } return; } // a boss only loses a little ground
 	S.PushRest = Now + Round->Rule("PushRestSeconds");
 	const FVector2f D = Direction.IsNearlyZero() ? Uphill(S) : Direction.GetSafeNormal();
 	const float V = FMath::Sqrt(2.f * 1500.f * P * 100.f); // stops exactly P metres away

@@ -118,7 +118,7 @@ protected:
 	FVector2f Here() const { const FVector P = T.GetActorLocation(); return FVector2f(P.X, P.Y); }
 	/** Seconds on the clock of the fight. */
 	double Now() const { return C->Clock(); }
-	FSurfer* Find(int32 Id) const { return C->Surfers.FindByPredicate([Id](const FSurfer& S) { return S.Id == Id && !S.bDead; }); }
+	FSurfer* Find(int32 Id) const { return C->Find(Id); }
 	/** Everybody a tower on the ground can work on. */
 	bool OnFoot(const FSurfer& S) const { return !S.bDead && !C->InAir(S); }
 	/** Whoever others hurt soon gives this tower a share of the XP. */

@@ -282,9 +282,9 @@ public:
 	/** On the own feet to the tank, on whichever way, and nothing else in mind. */
 	static bool IsWalking(const FSurfer& S) { return S.Mood == ESurferMood::Walk || S.Mood == ESurferMood::GoHome || S.Mood == ESurferMood::Roam; }
 	/** Lets them go on from wherever they are: over the open ground, or back to the closest bit of their road within so many metres. */
-	void WalkOn(FSurfer& S, float Window = 60.f) { if (!IsOffRoad(S)) S.Along = Nearest(S, Window); SetMood(S, OnTheWay(S)); }
+	void WalkOn(FSurfer& S, float Window = 60.f) { if (!IsOffRoad(S)) { S.Along = Nearest(S, Window); MarkRoadDirty(); } SetMood(S, OnTheWay(S)); }
 	/** Wherever they land now, they have so many metres more to go. For everybody who is thrown or carried to BackFrom(). */
-	void SetBack(FSurfer& S, float Metres) const { S.Tower = INDEX_NONE; if (!IsOffRoad(S)) S.Along = FMath::Max(S.Along - Metres, 0.f); }
+	void SetBack(FSurfer& S, float Metres) const { S.Tower = INDEX_NONE; if (!IsOffRoad(S)) { S.Along = FMath::Max(S.Along - Metres, 0.f); MarkRoadDirty(); } }
 	/** Runs back towards the beach for a while. False if this one can't or won't. */
 	bool TurnBack(FSurfer& S, int32 ByTower = INDEX_NONE);
 	/** Runs the wrong way for a moment. */
@@ -322,7 +322,14 @@ public:
 		const auto Fix = [Index](int32& T) { if (T == Index) T = INDEX_NONE; else if (T > Index) --T; };
 		for (FSurfer& S : Surfers) { Fix(S.Tower); Fix(S.CheckedTower); Fix(S.HeldBy); Fix(S.BurnBy); Fix(S.FrozenBy); Fix(S.DizzyBy); Fix(S.Boss.Tower); }
 		for (FAttraction& A : Attractions) Fix(A.Tower);
+		MarkTowersDirty();
 	}
+	/** Call whenever a tower is built, sold, merged, split, knocked out, repaired, or moves. */
+	void MarkTowersDirty() { bTowersDirty = true; }
+	/** Call whenever a surfer's Road or Along changes outside ACrowd::Advance(). */
+	void MarkRoadDirty() const { bRoadDirty = true; }
+	/** First non-knocked-out tower within 20 m of Road and within 3 m of Along. */
+	int32 TowerBeside(int32 Road, float Along) const;
 	/** Bosses are bigger than the usual bump: this one checks their whole body against the car. */
 	void BossMeetsCar(FSurfer& S);
 
@@ -364,20 +371,93 @@ public:
 
 	template <class F> void Near(const FVector2f& At, float Radius, F&& Do)
 	{
-		const int32 X0 = CellOf(At.X - Radius), X1 = CellOf(At.X + Radius), Y0 = CellOf(At.Y - Radius), Y1 = CellOf(At.Y + Radius);
-		const float R2 = Radius * Radius;
-		if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) > Surfers.Num())
+		if (Radius < 0.f) return;
+		const float R2 = Radius * Radius, R2Pad = (Radius + 1.f) * (Radius + 1.f);
+		const auto Visit = [&](int32 i)
 		{
-			// So wide that asking everyone is quicker than looking into every cell.
-			for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
-				if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
-			return;
-		}
-		for (int32 x = X0; x <= X1; ++x) for (int32 y = Y0; y <= Y1; ++y)
-			Cells.In(x, y, [&](int32 i) { if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]); });
+			if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+		};
+		const auto Search = [&](const auto& Buckets)
+		{
+			const int32 X0 = Buckets.Of(At.X - Radius), X1 = Buckets.Of(At.X + Radius), Y0 = Buckets.Of(At.Y - Radius), Y1 = Buckets.Of(At.Y + Radius);
+			if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) > Surfers.Num()) return false;
+			for (int32 x = X0; x <= X1; ++x)
+			{
+				const float DX = FMath::Max(x * Buckets.Step - At.X, FMath::Max(At.X - (x + 1) * Buckets.Step, 0.f));
+				const float Rem = R2Pad - DX * DX;
+				if (Rem < 0.f) continue;
+				for (int32 y = Y0; y <= Y1; ++y)
+				{
+					const float DY = FMath::Max(y * Buckets.Step - At.Y, FMath::Max(At.Y - (y + 1) * Buckets.Step, 0.f));
+					if (DY * DY <= Rem) Buckets.In(x, y, Visit);
+				}
+			}
+			return true;
+		};
+		if (Radius <= 900.f ? Search(Cells) : Search(WideCells)) return;
+		// So wide (or so few alive) that asking everyone is quicker than looking into every cell.
+		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
+			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2) Do(Surfers[i]);
+	}
+	/** Same as Near(), but stops as soon as Match(S) returns true. */
+	template <class F> bool AnyNear(const FVector2f& At, float Radius, F&& Match) const
+	{
+		if (Radius < 0.f) return false;
+		const float R2 = Radius * Radius, R2Pad = (Radius + 1.f) * (Radius + 1.f);
+		const auto Test = [&](int32 i)
+		{
+			return Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2 && Match(Surfers[i]);
+		};
+		const auto Search = [&](const auto& Buckets, bool& bFound)
+		{
+			const int32 X0 = Buckets.Of(At.X - Radius), X1 = Buckets.Of(At.X + Radius), Y0 = Buckets.Of(At.Y - Radius), Y1 = Buckets.Of(At.Y + Radius);
+			if ((int64)(X1 - X0 + 1) * (Y1 - Y0 + 1) > Surfers.Num()) return false;
+			for (int32 x = X0; x <= X1; ++x)
+			{
+				const float DX = FMath::Max(x * Buckets.Step - At.X, FMath::Max(At.X - (x + 1) * Buckets.Step, 0.f));
+				const float Rem = R2Pad - DX * DX;
+				if (Rem < 0.f) continue;
+				for (int32 y = Y0; y <= Y1; ++y)
+				{
+					const float DY = FMath::Max(y * Buckets.Step - At.Y, FMath::Max(At.Y - (y + 1) * Buckets.Step, 0.f));
+					if (DY * DY <= Rem && Buckets.InUntil(x, y, Test)) { bFound = true; return true; }
+				}
+			}
+			bFound = false;
+			return true;
+		};
+		bool bFound = false;
+		if (Radius <= 900.f ? Search(Cells, bFound) : Search(WideCells, bFound)) return bFound;
+		for (int32 i = 0, Count = Surfers.Num(); i < Count && i < Surfers.Num(); ++i)
+			if (!Surfers[i].bDead && !Surfers[i].bOurs && !Surfers[i].bUnder && FVector2f::DistSquared(Surfers[i].Flat(), At) <= R2 && Match(Surfers[i])) return true;
+		return false;
 	}
 	/** Same, but gathered first, for actions that move or beat surfers while looping. */
 	TArray<FSurfer*> Gather(const FVector2f& At, float Radius);
+	/** Same, reusing the caller's list to avoid a heap allocation every step. */
+	void Gather(const FVector2f& At, float Radius, TArray<FSurfer*>& Out);
+	/** Surfers inside a beam from From along unit Dir of Length and HalfWidth, walking only the 3 m cells the beam touches. */
+	void Along(const FVector2f& From, const FVector2f& Dir, float Length, float HalfWidth, TArray<FSurfer*>& Out);
+	/** Alive, above-ground surfers on Road with Along in [MinAlong, MaxAlong], via lazy 10 m road buckets. */
+	template <class F> void OnRoad(int32 Road, float MinAlong, float MaxAlong, F&& Do)
+	{
+		if (MinAlong > MaxAlong) return;
+		if (bRoadDirty) RebuildRoadSurfers();
+		RoadSurfers.In(Road, MinAlong, MaxAlong, [&](int32 i)
+		{
+			if (Surfers.IsValidIndex(i) && !Surfers[i].bDead && !Surfers[i].bUnder && Surfers[i].Road == Road && Surfers[i].Along >= MinAlong && Surfers[i].Along <= MaxAlong) Do(Surfers[i]);
+		});
+	}
+	/** O(1) lookup by Id. Skips dead surfers unless bIncludeDead is true. */
+	FSurfer* Find(int32 Id, bool bIncludeDead = false)
+	{
+		if (Id <= 0) return nullptr;
+		const int32* At = IdIndex.Find(Id);
+		if (!At || !Surfers.IsValidIndex(*At) || Surfers[*At].Id != Id) return nullptr;
+		FSurfer& S = Surfers[*At];
+		return bIncludeDead || !S.bDead ? &S : nullptr;
+	}
+	const FSurfer* Find(int32 Id, bool bIncludeDead = false) const { return const_cast<ACrowd*>(this)->Find(Id, bIncludeDead); }
 
 	/** The rubber surfer, the leader, the chain and the tough ones. */
 	FNewerEnemies Newer;
@@ -425,7 +505,7 @@ public:
 	float Ground(const FVector2f& At, float FromZ);
 
 private:
-	static int32 CellOf(float V) { return FCrowdCells::Of(V); }
+	static int32 CellOf(float V) { return FCrowdCells<300>::Of(V); }
 	void FillCells();
 	void Move(FSurfer& S, float Dt);
 	// ---- away from the roads, in CrowdWalk.cpp
@@ -441,6 +521,8 @@ private:
 	/** The same way, but around towers and what they stand on. */
 	FVector2f AroundTowers(const FSurfer& S, const FVector2f& Way) const;
 	int32 TowerNear(const FSurfer& S) const;
+	void RebuildTowers() const;
+	void RebuildRoadSurfers() const;
 	/** Back to whatever they were doing before something got in the way. */
 	ESurferMood OnTheWay(const FSurfer& S) const { return S.bFree && S.Along >= S.LeaveAt ? ESurferMood::Roam : ESurferMood::GoHome; }
 	void MoveFlying(FSurfer& S, float Dt);
@@ -539,7 +621,16 @@ private:
 
 	ARoundGame* Round = nullptr;
 	const FRoadMap* Map = nullptr;
-	FCrowdCells Cells;
+	FCrowdCells<300> Cells;
+	FCrowdCells<1200> WideCells;
+	mutable FRoadBuckets RoadSurfers;
+	mutable bool bRoadDirty = true;
+	TMap<int32, int32> IdIndex;
+	mutable TArray<FTowerSnap> TowerSnaps;
+	mutable FCrowdCells<2400, 128> TowerCells;
+	mutable TArray<TArray<TArray<FRoadTower>>> RoadTowers;
+	mutable int32 BuiltForTowers = -1;
+	mutable bool bTowersDirty = true;
 	FGroundHeights Heights;
 	TSet<int32> TakenSlots;
 	double Now = 0;
