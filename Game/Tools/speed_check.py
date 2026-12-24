@@ -14,7 +14,7 @@ count   --only scenes,maps,towers,merged_towers,weapons,races   only these parts
         --tighten                 lowers every limit to what this run needs, and gives new scenes a limit. Never raises one
 time    --turns 3   --seconds 20   --offscreen   --exe Packaged/Windows/WipeoutBuggy.exe (the packaged game instead of the editor's)
         --save                    these numbers are what later runs on this computer are compared with
-lint    --base origin/perf-all    what to compare the limits and the code with
+lint    --base origin/next        what to compare the limits and the code with
 
 Exit code 0: fine. 1: over a limit, slower, or a limit raised without a reason. 2: it couldn't run.
 """
@@ -460,7 +460,7 @@ def git(*what):
 
 
 def lint(args):
-    base = args.base or (f'origin/{os.environ["GITHUB_BASE_REF"]}' if os.environ.get('GITHUB_BASE_REF') else 'origin/perf-all')
+    base = args.base or (f'origin/{os.environ["GITHUB_BASE_REF"]}' if os.environ.get('GITHUB_BASE_REF') else 'origin/next')
     hosted, bad = bool(os.environ.get('GITHUB_ACTIONS')), []
     if not LIMITS.is_file(): fail(f'{LIMITS} is missing.', 1)
     limits = read(LIMITS)

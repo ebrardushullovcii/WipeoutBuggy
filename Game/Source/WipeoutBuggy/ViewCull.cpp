@@ -98,15 +98,21 @@ const FViewCull& FViewCull::Current(const UWorld* World)
 	CachedSnap.Right = RotMat.GetUnitAxis(EAxis::Y);
 	CachedSnap.Up = RotMat.GetUnitAxis(EAxis::Z);
 
-	double Aspect = 16.0 / 9.0;
+	double Aspect = 16.0 / 9.0, Wider = 1.0;
 	if (GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport)
 	{
 		const FIntPoint Sz = GEngine->GameViewport->Viewport->GetSizeXY();
-		if (Sz.X > 0 && Sz.Y > 0) Aspect = FMath::Clamp(double(Sz.X) / double(Sz.Y), 1.2, 2.6);
+		if (Sz.X > 0 && Sz.Y > 0)
+		{
+			Aspect = FMath::Clamp(double(Sz.X) / double(Sz.Y), 1.2, 2.6);
+			// The field of view is the width of a 16:9 picture. A wider screen keeps the height and shows more at the sides, so the view is that much wider there.
+			Wider = FMath::Max(double(Sz.X) / double(Sz.Y) / (16.0 / 9.0), 1.0);
+		}
 	}
 	const double HalfFovRad = FMath::DegreesToRadians(FMath::Clamp(CamFov, 30.0, 150.0) * 0.5);
-	CachedSnap.TanH = FMath::Tan(HalfFovRad) * 1.18;
-	CachedSnap.TanV = FMath::Max(CachedSnap.TanH / Aspect, CachedSnap.TanH * 0.62) * 1.18;
+	const double Tan169 = FMath::Tan(HalfFovRad) * 1.18;
+	CachedSnap.TanH = Tan169 * Wider;
+	CachedSnap.TanV = FMath::Max(Tan169 / Aspect, Tan169 * 0.62) * 1.18;
 	CachedSnap.SecH = FMath::Sqrt(1.0 + CachedSnap.TanH * CachedSnap.TanH);
 	CachedSnap.SecV = FMath::Sqrt(1.0 + CachedSnap.TanV * CachedSnap.TanV);
 	CachedSnap.bValid = true;

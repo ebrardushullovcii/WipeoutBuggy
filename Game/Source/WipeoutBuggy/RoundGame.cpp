@@ -460,6 +460,8 @@ void ARoundGame::Tick(float Dt)
 				const FIntPoint ViewportSz = GEngine->GameViewport->Viewport->GetSizeXY();
 				if (ViewportSz.X > 0 && ViewportSz.Y > 0) ViewAspect = FMath::Max(double(ViewportSz.X) / double(ViewportSz.Y), 1.0);
 			}
+			// The field of view is the width of a 16:9 picture. A wider screen shows more at the sides, and the towers there are in view too.
+			View.TanHalfH *= FMath::Max(ViewAspect / (16.0 / 9.0), 1.0);
 			static IConsoleVariable* LodScaleVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.StaticMeshLODDistanceScale"));
 			const double UserLodScale = LodScaleVar ? FMath::Max(double(LodScaleVar->GetFloat()), 0.1) : 1.0;
 			const double ProjMult = ViewAspect / TanHalfFovH;
