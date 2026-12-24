@@ -435,7 +435,7 @@ void SRaceScreens::Result(const FPainter& P) const
 		const FVector2f A(52 + (i > 0 ? Wides[0] + 16 : 0) + (i > 1 ? Wides[1] + 16 : 0), L), Size(Wides[i], 92);
 		if (Spots.Is(Buttons[i].Id)) S.FocusRing(A, Size);
 		S.Plate(i ? EPlate::Cream : EPlate::Mustard, A, Size);
-		const float Px = i ? 27.f : 31.f, Shrunk = Px * FMath::Min(1.f, (Size.X - 28.f) / FMath::Max(Measure(Buttons[i].Text, Font(EFont::Sign, Px)).X, 1.f)); // some maps have long names
+		const float Px = i ? 27.f : 31.f, Shrunk = Px * FMath::Min(1.f, (Size.X - 56.f) / FMath::Max(Measure(Buttons[i].Text, Font(EFont::Sign, Px)).X, 1.f)); // some maps have long names
 		S.Text(Buttons[i].Text, A + FVector2f(Size.X * .5f, 25 + (Px - Shrunk) * .7f), EFont::Sign, Shrunk, Ink, EAlign::Center);
 		Spots.Add({ Buttons[i].Id, Base + A, Size, Buttons[i].Act });
 	}

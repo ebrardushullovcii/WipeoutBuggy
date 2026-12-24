@@ -4,6 +4,7 @@
 #include "Misc/PackageName.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
+#include "RoundController.h"
 #include "RoundGame.h"
 
 using namespace Sign;
@@ -106,7 +107,7 @@ void SMenuScreens::RaceInfo(FPainter& P)
 	FString Closed;
 	if (!bThere) Closed = TEXT("This race is coming soon.");
 	else if (!bOpen && !Me().Owns("Map", Start)) Closed = FString::Printf(TEXT("Open %s first, then win there."), *MapInWords(Start));
-	else if (!bOpen) Closed = UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s to open this race."), *MapInWords(Start)) : FString::Printf(TEXT("Get %d stars on %s to open this race."), UProfile::StarsForRace(), *MapInWords(Start));
+	else if (!bOpen) Closed = UProfile::StarsForRace() == 1 ? FString::Printf(TEXT("Win on %s to open it."), *MapInWords(Start)) : FString::Printf(TEXT("Get %d stars on %s to open this race."), UProfile::StarsForRace(), *MapInWords(Start));
 
 	const float WordsHigh = P.Faded(0.f).Wrapped(Words, { 0, 0 }, 492, EFont::Bold, 29, Cream, 1.2f), ClosedHigh = bOpen ? 0.f : P.Faded(0.f).Wrapped(Closed, { 0, 0 }, 424, EFont::ExtraBold, 29, Mustard, 1.2f);
 	const FVector2f At(W - 590 + ShakeOf("Info"), 128), In = At + FVector2f(34, 26);
@@ -160,9 +161,9 @@ void SMenuScreens::PickRace(FName Race)
 void SMenuScreens::GoRace()
 {
 	const FRaceTrackRow* T = CourseOf(Racing);
-	if (!T || !Round || bGoing) return;
+	if (!T || !Owner.IsValid() || bGoing) return;
 	Keep();
 	Sound(TEXT("ui_click"), 3);
 	bGoing = true; // the page stays until the race is there, and takes no more keys
-	UGameplayStatics::OpenLevel(Round->GetWorld(), FName(*T->Level()));
+	UGameplayStatics::OpenLevel(Owner.Get(), FName(*T->Level()));
 }
